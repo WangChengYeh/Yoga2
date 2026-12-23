@@ -59,7 +59,11 @@ test('issue 1865: an app closed or left while a model loads does not hold that a
   // A real kill still counts: the marker is read at the start.
   assert.match(kt, /prefs\.getString\("trying", null\)\?\.let \{ markFailed\(it\)/); assert.match(swift, /if let key = defaults\.string\(forKey: "llm\.trying"\) \{ markFailed\(key\)/); assert.match(cs, /state\["trying"\] is JsonValue trying\) \{ Failed\(state\)\.Add/);
   const { ai, sent } = bridge('ios'); ai.forget(); assert.equal(sent.at(-1).cmd, 'forget');
-  assert.match(read('src/coach/talk/voice-panel.js'), /clearWebFailures\(\);ai\.native\?\.forget\?\.\(\);startAI\(\);/);
+  assert.match(read('src/coach/talk/voice-panel.js'), /clearWebFailures\(\);ai\.native\?\.forget\?\.\(\);\};[\s\S]*tryAgain\(\);startAI\(\);/);
+});
+
+test('issue 1911: 「重試 AI 教練」 on Android forgets the backend that worked last as well, so a GPU that failed once is tried again', () => {
+  assert.match(kt, /"forget" -> prefs\.edit\(\)\.remove\("failed"\)\.remove\(REMEMBERED\)\.apply\(\)/);
 });
 
 test('issue 1854: a slow model download is told about every second, not every 20 MB (at 100 KB/s that was past the page\'s 3 minutes)', () => {

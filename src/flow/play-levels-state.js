@@ -27,7 +27,7 @@ export function reduceLevel(state, event, { order = [], isOpenAt = () => true } 
       const next = order[at(state.level) + 1];
       return next ? go(next.id) : Object.freeze({ phase: 'map', level: null });
     }
-    case 'map': return Object.freeze({ phase: 'map', level: null });
+    case 'map': return state.phase === 'map' ? state : initialLevelState(); // asked again on the way out: the way out goes on (begun anew, it stopped in the dark)
     default: return state;
   }
 }

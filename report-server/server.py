@@ -273,9 +273,17 @@ class Reports:
 ADDRESS = {}
 
 
+def there(part):
+    """A part whose Drive folder is there now, else None: off, as when it was not there at the start. Drive for desktop can go while the
+    host runs, and a building still waiting was then 「no such one」 (404), which the app gives up."""
+    return part if part and os.path.isdir(getattr(part, 'root', None) or part.keep) else None
+
+
 def handler(reports, outfits=None, buildings=None, pets=None, selftests=None):
     owners = OutfitOwners(outfits, buildings.names if buildings else dict) if outfits else None  # whose each 造型 is (issue 1087)
     thumbs = OutfitThumbs(outfits) if outfits else None  # each 造型's small picture (issue 1147)
+    parts = (outfits, buildings, pets)
+
     class Handler(BaseHTTPRequestHandler):
         def cors(self):
             self.send_header('Access-Control-Allow-Origin', '*')
@@ -294,8 +302,8 @@ def handler(reports, outfits=None, buildings=None, pets=None, selftests=None):
             self.end_headers()
             self.wfile.write(body)
 
-        def nothing_there(self):
-            """No route took it. A part that is off here (the Drive was not there when the host started) is 503, which the app reads as
+        def nothing_there(self, outfits, buildings, pets):
+            """No route took it. A part that is off here (its Drive folder is not there now) is 503, which the app reads as
             「the host is not there now」 and asks again later; 404 says there is no such one, and the app then gives it up."""
             path = self.path.split('?')[0]
             off = [part for part, on, routes in (('outfits', outfits, r'/api/(outfit(/|$)|player/[^/]+/outfits$)'),
@@ -321,8 +329,10 @@ def handler(reports, outfits=None, buildings=None, pets=None, selftests=None):
 
         def do_GET(self):  # noqa: N802
             if self.path.split('?')[0] in ('/api/status', '/'):
-                return self.reply(200, {'ready': True, 'repo': REPO, 'outfits': bool(outfits), 'buildings': bool(buildings), 'pets': bool(pets),
+                return self.reply(200, {'ready': True, 'repo': REPO, **{name: bool(part) for name, part in zip(('outfits', 'buildings', 'pets'), parts)},
                                         **({'address': dict(ADDRESS)} if ADDRESS else {})})
+            on = [there(part) for part in parts]
+            outfits, buildings, pets = on
             # 建築公司 (buildings.py): how far one is, and its zip, for whoever knows its ID.
             # A player's and the public list (issues 1084, 1075): names and IDs only.
             named = re.match(r'^/api/player/([0-9a-f]{16})/name$', self.path.split('?')[0])
@@ -355,14 +365,14 @@ def handler(reports, outfits=None, buildings=None, pets=None, selftests=None):
                     return self.reply(error.status, {'error': str(error)})
             # A player's 造型 (outfit_owners.py, issue 1087): IDs and coaches only.
             dressed = re.match(r'^/api/player/([0-9a-f]{16}|[a-z][a-z0-9_-]{2,31})/outfits$', self.path.split('?')[0])
-            if dressed and owners:
+            if dressed and outfits:
                 try:
                     return self.reply(200, owners.made(dressed.group(1)))
                 except OutfitError as error:
                     return self.reply(error.status, {'error': str(error)})
             # 客製化 (outfits.py): how far one is, and the GLB itself, for whoever knows its ID.
             drawn = re.match(r'^/api/outfit/([0-9a-f]{16})/thumb\.jpg$', self.path.split('?')[0])
-            if drawn and thumbs:
+            if drawn and outfits:
                 try:
                     picture = thumbs.get(drawn.group(1))
                     self.send_response(200)
@@ -393,9 +403,11 @@ def handler(reports, outfits=None, buildings=None, pets=None, selftests=None):
                     return None
                 except OutfitError as error:
                     return self.reply(error.status, {'error': str(error)})
-            self.nothing_there()
+            self.nothing_there(*on)
 
         def do_POST(self):  # noqa: N802
+            on = [there(part) for part in parts]
+            outfits, buildings, pets = on
             paired = re.match(r'^/api/player/pair(?:/([0-9]{6}))?$', self.path.split('?')[0])
             if paired and buildings:
                 try:
@@ -439,7 +451,7 @@ def handler(reports, outfits=None, buildings=None, pets=None, selftests=None):
                     print('building failed:', repr(error), file=sys.stderr)
                     return self.reply(500, {'error': 'server error'})
             wearer = re.match(r'^/api/outfit/([0-9a-f]{16})/(claim|remove)$', self.path.split('?')[0])
-            if wearer and owners:
+            if wearer and outfits:
                 try:
                     return self.reply(200, getattr(owners, wearer.group(2))(wearer.group(1), self.headers.get('X-Player-Id', '')))
                 except OutfitError as error:
@@ -467,7 +479,7 @@ def handler(reports, outfits=None, buildings=None, pets=None, selftests=None):
                 status = selftests.save(tested.group(1), tested.group(2), self.rfile.read(length))
                 return self.reply(status, {'ok': True} if status == 200 else {'error': 'not found' if status == 404 else 'too large'})
             if self.path.split('?')[0] != '/api/report':
-                return self.nothing_there()
+                return self.nothing_there(*on)
             try:
                 length = int(self.headers.get('Content-Length') or 0)
                 print(f'report: {length} bytes', flush=True)  # the size, to see what a refused report weighed

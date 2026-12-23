@@ -120,16 +120,16 @@ async function runModel(size) {
   } finally { chrome.kill(); tool?.stop(); }
 }
 
-const lines = ['# Voice AI control', '', `${cases.length} sentences, real app (?voice=ai), headless Chrome, ${new Date().toISOString().slice(0, 10)}. web: Gemma 4 E2B on WebGPU; system: the Mac's own AI (Apple Intelligence) through the apps' bridge.`, '',
+const lines = ['# Voice AI control', '', `${cases.length} sentences, real app (?voice=ai), headless Chrome, ${new Date().toISOString().slice(0, 10)}. web: ${webFile.split('_')[0]} on WebGPU; system: the Mac's own AI (Apple Intelligence) through the apps' bridge.`, '',
   '| Model | Right | Wrong action | Missed (answered instead) | Median reply | First load |', '|---|---|---|---|---|---|'];
-const details = [];
+const details = []; let failed = false; // a model that did not run: exit status 1 (release.sh reads it)
 for (const size of models) {
   try {
     const r = await runModel(size);
     lines.push(`| ${size} | ${r.right}/${r.cases} | ${r.wrongActions} | ${r.missed} | ${(r.medianMs / 1000).toFixed(1)} s | ${r.loadSeconds} s |`);
     details.push('', `## ${size}`, '', '| Sentence | Expected | AI ran | OK |', '|---|---|---|---|', ...r.rows.map(x => `| ${x.text} | ${x.expect == null ? '(answer)' : [x.expect].flat().join(' / ')} | ${x.ran ?? '(answer)'} | ${x.ok ? '✓' : x.wrongAction ? '✗ wrong' : '✗'} |`));
     if (r.errors.length) details.push('', 'Page errors:', ...r.errors.map(e => `- ${e}`));
-  } catch (error) { lines.push(`| ${size} | failed: ${error.message} | | | | |`); }
+  } catch (error) { failed = true; lines.push(`| ${size} | failed: ${error.message} | | | | |`); }
 }
 await mkdir(root, { recursive: true }); await writeFile(join(root, 'SUMMARY.md'), [...lines, ...details, ''].join('\n'));
-console.log(lines.join('\n')); server.close(); process.exit(0);
+console.log(lines.join('\n')); server.close(); process.exit(failed ? 1 : 0);

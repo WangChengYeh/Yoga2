@@ -4,26 +4,30 @@ M1 was accepted by the project owner on 2026-11-22 and #6 is closed. This docume
 
 ## The two numbers on screen (v0.13.1)
 
-`src/coach/watch/pose-score.js` gives the learner, and the AI, two numbers from 0 to 9, shown big in
-the top-left corner while the camera is on:
+`src/coach/watch/pose-score.js` (在鏡頭) and `pose-compare.js` (像教練) give the learner, and the AI, two numbers from 0 to 9, shown big in
+the top bar while the camera is on:
 
 - **在鏡頭 (inFrame)**: how far down the body the camera sees (a joint counts when
   `usableJoint` accepts it). Head and both shoulders, the usual phone selfie, is **5**; both
   hips 6, both knees 7, both ankles 8, and 9 only when all 15 joints the pose check needs
   (`REQUIRED_POINTS`, arms and feet too) are seen. Less than half: nose or one shoulder 2,
   two of the three 3, none 0.
-- **像教練 (match)**: how much of the coach's pose at this moment (`coursePoseTarget`) the learner does (issue 903).
-  Each part — upper arms, elbows, torso lean, feet apart, and fold, squat, front knee and turn — scores 1 when it is
-  like hers (8° are free) and 0 when the learner is as far off as standing still would be. A part counts by how much the
-  pose asks of it, or by how wrong it is: the straight elbows and the upright back that nobody has to do anything for no
-  longer fill the number. The least alike part pulls the mean down by a quarter.
+- **像教練 (match)**: how much of the coach's pose at this moment the learner does (`src/coach/watch/pose-compare.js`,
+  issue 1445). Twelve joint angles are compared, left and right: shoulder, elbow, wrist, hip, knee, ankle. The target is
+  the coach's own bones, mirrored (in a floor lesson seen from the side). Each joint starts at 100 and loses 1.7 for
+  every degree off; the joints seen are averaged. The whole may be at most 30 above the worst shoulder, elbow, hip or
+  knee, so one of those far off is never 「很接近」. That 0–100 (「吻合 N%」 on the line under the camera) becomes 0–9.
   It always has a number (the person, 2026-12-12: 「像教練的值不能是 - 要有值」) and compares
-  only what is in the picture; what is not seen is 在鏡頭's job (「沒看到的部分算'在鏡頭'」). Head
-  and shoulders only: the shoulder line against the coach's lean (0 over 30°). No person in view is 0.
+  only what is in the picture; what is not seen is 在鏡頭's job (「沒看到的部分算'在鏡頭'」). Nobody in view is 0.
+
+On the camera picture two skeletons are drawn (`pose-debug.js`): orange is the learner, green is the learner's own bone
+lengths in the coach's pose, so whoever does the pose right lies on it, whatever their build. The joint most off (over
+8°) has a red ring. The eight poses of `POSE_INFO` (山式, 樹式, 戰士二式, 三角式, 下犬式, 貓牛式, 眼鏡蛇式, 嬰兒式) also have a card, shown
+in turns on the line at the bottom while the move plays: how long to hold, how to breathe, what it trains, what to look out for.
 
 Unlike the hints, the numbers do not wait for the full-body gate, so a learner who is half
-in view sees a low first number at once. A number on screen changes only after the new value
-holds for three samples (`ScoreDisplay`). The AI gets both as `human.scores`
+in view sees a low first number at once. A jump of 2 or more shows at once; a change of 1 shows after two
+samples in a row (`ScoreDisplay`). The AI gets both as `human.scores`
 (`src/coach/talk/coach-context.js`), explained in the sensor text.
 
 ## Folds, squats, twists and lunges (course packs)
@@ -42,10 +46,18 @@ as a slight bend. `Standing` (pose-body.js) keeps how this person looks standing
 the lesson asks nothing of legs or chest, so long legs or a phone to one side are not a pose.
 
 - Only "not far enough" is said, never "go deeper than you are".
+- **How deep a fold has to be is the lesson's** (`anyDepth: true`: 站姿前彎, 前彎柔軟度, 晚間放鬆前彎, 兩腿水平拉筋, whose words say not to chase depth): from `FOLD_ENOUGH` (40°) on, any fold is right, shallower or deeper than the coach's; standing up is not. Without it (深度前彎) her own depth is the goal. `bodyTarget` turns it into `foldLeast`, `foldShort` says how far short.
+- **What can hurt comes first** (`warningOf`): the knees caving in in a squat (`knees-in`), a lunge's front knee falling in (`front-knee-in`), the tree's sole on the standing knee (`tree-foot-knee`). The comparison (`pose-compare.js` `evaluate`) puts it in the place of the joint most off, so the words, the voice, the red ring and the AI all have it, and no seconds are held while it is so. Each is judged only where the front picture can tell:
+  - `knees-in`: feet apart, facing the phone, and at least half her way down (straight legs apart have the knees closer than the feet too).
+  - `front-knee-in`, front to back: the knee inside its ankle. Side to side (warrior II) the knee bends in the picture's plane, and one not bent far enough is inside its ankle too: the straight back leg's length says how far out of the line hip–ankle the knee belongs, and only a knee closer to that line is falling in. Small caving in cannot be seen from the front.
+  - `tree-foot-knee`: the sole, from the ankle to the ball of the foot, at the height of the standing knee (the ankle alone is a hand's width to the side of it).
+- In a fold the arms are not compared (they hang, or rest on the legs or the floor), and in an `anyDepth` lesson the hips go by the 3D fold, not by the flat picture (in the deep fold too, when the knees are hidden).
+- A folded or squatting person is about half as tall in the same place: the "too small" gate is 0.2 of the picture for them, 0.35 standing.
+- Floor lessons, filmed from the side, use none of these.
 - While the body bends forward, turns, or the hands point at the camera, the flat-picture arm, elbow, side-bend and arm-symmetry checks rest, and the 0–9 match uses these measures instead.
 - The framing gate does not ask a bent person to face the phone because their torso looks short (`bent`), and a turned person is judged by hip width (`turned`).
 - Without 3D joints, these checks rest.
-- Tests (`tests/pose-body.test.js`) use the coach as the camera:
+- Tests: `tests/pose-warnings.test.js` follows a person in the lesson from the joints to the words shown. `tests/pose-body.test.js` uses the coach as the camera:
   - The coach's own pose at each hold gets no body hint.
   - The coach standing straight gets the hint.
   - A twist the other way is told which way to turn.
@@ -77,7 +89,7 @@ Output schema 1 includes `source`, `inputMirrored`, `status`, `capturedAt`, `eva
 
 Three distinct agreeing samples spanning at least 450 ms confirm the full set of hints. Confirmed hints use a narrower exit threshold to avoid threshold flicker. A changed candidate immediately clears old text/hints while stabilizing. Unknown data, duplicate/out-of-order captures, >1200 ms sample gaps, backward clocks or course window/play state changes reset confirmation. The panel also discards results from an old capture context. Corrected observations clear the previous correction and become matched after confirmation. No stale correction or praise is retained while waiting. Analysis never runs under 2 FPS (`MIN_ANALYSIS_FPS`), or three fresh samples would never come together.
 
-The seconds held (「保持 N 秒」, `pose-compare.js`) are real seconds, counted only while the lesson plays. A move's result is given when the next move begins or when the course ends on it.
+The seconds held (「保持 N 秒」, `pose-compare.js`) are real seconds, counted only while the lesson plays and no warning holds. A move's result is given when the next move begins or when the course ends on it.
 
 ## App integration and diagnostics
 

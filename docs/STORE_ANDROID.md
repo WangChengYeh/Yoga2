@@ -12,7 +12,7 @@
 | 原生程式庫對齊 16 KB 分頁 | `llvm-objdump -p` 每個 arm64 `.so` 的 LOAD 對齊 | 5 個都是 2**14 |
 | 下載大小不超過 200 MB | `bundletool get-size total` | v0.20.3：arm64 99.6 MB、x86_64 90.9 MB（v0.19.159 是 98.8 MB，v0.17.45 是 86 MB） |
 | 用上傳金鑰簽名 | `android/package.sh` 印出簽名者 | v0.20.3 用上傳金鑰簽名（CN=CY Wang；密碼在 macOS 鑰匙圈，`android/remember-key.sh`），versionCode 20003 |
-| 隱私權政策網址 | 網址回 200 | <https://wangchengyeh.github.io/Yoga2/privacy.html> |
+| 隱私權政策網址 | 網址回 200；App 裡在 ⋯ →「關於與授權」，旁邊是支援頁，都用瀏覽器打開 | <https://wangchengyeh.github.io/Yoga2/privacy.html> |
 | 權限只要用得到的 | 合併後的 manifest（`bundletool dump manifest`） | App 自己要的：相機、麥克風、網路、調整音訊。程式庫帶進來的：AICore（Gemini Nano）、WAKE_LOCK、網路狀態。LiteRT 帶進來、App 用不到的前景服務（dataSync）和開機啟動，這一版起拿掉（#1650）：留著的話 Play 要填前景服務聲明和影片 |
 | 不備份到雲端 | `allowBackup=false`、`data_rules.xml` | 是 |
 | 自適應圖示（含單色） | `mipmap-anydpi-v26/ic_launcher.xml` | 有 |
@@ -43,7 +43,7 @@
 1. Google Play Console 帳號（一次 25 美元）。
 2. 上傳金鑰：`keytool -genkeypair -v -keystore ~/Documents/Claude/keys/yoga2-upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000`（密碼自己輸入、自己保存，不進 repo）。
 3. `android/package.sh --keystore ~/Documents/Claude/keys/yoga2-upload.jks` → 上傳 `.aab`。密碼可以只輸入一次：`android/remember-key.sh ~/Documents/Claude/keys/yoga2-upload.jks`，macOS 收進鑰匙圈，之後打包不再問。
-4. Console 上的表單：資料安全（見四）、內容分級問卷、目標年齡、廣告（無）。
+4. Console 上的表單：資料安全（見四）、**健康應用程式聲明**（見四）、內容分級問卷、目標年齡、廣告（無）。
 5. 新的個人帳號：Google 要求先做封閉測試（12 位測試者、連續 14 天）才能申請正式發布。
 6. 手機截圖：5 張（`store/android/screenshots/`，1080×1920，0.19.150 開發版，#1573），教練外觀再改時重截。
 
@@ -67,14 +67,31 @@
 
   有系統內建 AI（Gemini Nano）的手機直接用；其他手機在 App 裡問過你才下載 AI 模型（依手機約 2.6 到 3.5 GB，建議用 Wi-Fi）；不下載也能練習。
 
-  需要 Android 12 以上。本 App 不是醫療建議；身體不適請停止並請教專業人員。
+  需要 Android 12 以上。本 App 提供一般運動資訊，不是醫療建議，也不是醫療器材，不診斷、治療、治癒或預防任何疾病。身體不適請停止，並請教專業人員。
 
 - **English short**: Practise yoga with a 3D coach. The camera's pose check and the AI run on your phone; control it by voice.
 - **分類**：健康與健身。**聯絡信箱**：帳號持有人填。
 
+### 健康應用程式聲明怎麼填
+
+Google 規定每個上架的 App 都要填，封閉測試也算，沒有健康功能也要填（[健康應用程式聲明](https://support.google.com/googleplay/android-developer/answer/14738291)，2026-12-23 查）。在 Play Console「應用程式內容」裡的「健康應用程式」。
+
+| 問題 | 答案 | 為什麼 |
+|---|---|---|
+| 健康與健身 | 活動與健身（Activity and Fitness） | 瑜伽課、看姿勢給提示 |
+| 醫療、醫療器材、健康研究 | 都不勾 | 不診斷、不治療，不收研究資料 |
+
+「壓力管理、放鬆」要不要一起勾，由帳號持有人看表單上的說明決定。
+
+[健康內容政策](https://support.google.com/googleplay/android-developer/answer/16679511)另外要三樣（2026-12-23 查，讀的是摘要，**送審前在 Play Console 對一次原文**）：
+
+- 不是醫療器材的健康 App，商店說明要寫明不是醫療器材，不診斷、治療、治癒或預防疾病：上面的完整說明最後一段。政策沒有單獨提瑜伽 App，照寫比較穩。
+- 提醒人請教專業人員：完整說明有寫；App 裡開始上課前也有一行（`src/devices/bars/hint.js` 的 `SAFETY_LINE`）。
+- 隱私權政策在 Play Console 和 App 裡都找得到：⋯ →「關於與授權」。
+
 ### 資料安全表單怎麼填
 
-App 版沒有造型、建築、寵物的上傳（`src/flow/custom.js`，#1566）。從手機匯入的教練 GLB 和課程包只存在手機上，不送出（#1656，`tests/store-local-import.test.js`），不算收集。會送出資料的只剩「回報問題」和「回報這句」（只送 AI 的那一句回答，不送人說的話，#1659）會送出資料。
+App 版沒有造型、建築、寵物的上傳（`src/flow/custom.js`，#1566）。從手機匯入的教練 GLB 和課程包只存在手機上，不送出（#1656，`tests/store-local-import.test.js`），不算收集。會送出資料的只剩「回報問題」和「回報這句」（只送 AI 的那一句回答，不送人說的話，#1659）。
 
 | 問題 | 答案 | 依據 |
 |---|---|---|

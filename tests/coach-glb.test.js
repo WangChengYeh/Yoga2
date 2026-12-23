@@ -57,7 +57,7 @@ test('issue 1107: 「換GLB 不需要退出，可能要久一點」: with a wear
   const old = createCoachSwitch({ store, load: async () => ({}), reload: () => reloads.push(1), wear: () => null });
   assert.equal(await old.luna(), false); assert.equal(reloads.length, 1, 'without one (a check of its own) the page starts again');
   const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
-  assert.match(app, /await wearCoach\(\); setCoachWearer\(wearCoach\)/, 'the start and every change put her on the stage the same way');
+  assert.match(app, /await wearCoach\(\); setCoachWearer\(wearCoach, \{ free: \(\) => !levels\?\.drivesCoach\(\) && !\['enter', 'show'\]\.includes\(levels\?\.state\.phase\) \}\)/, 'the start and every change put her on the stage the same way');
   assert.match(app, /const old = coachModel; if \(old\) \{[^\n]*disposeAvatar\(old\)/, 'the one there goes first: a phone holds one coach');
 });
 
@@ -74,4 +74,17 @@ test('issue 1656: a store app does not put on, and forgets, a coach the host mad
   const own = store('my-coach.glb');
   assert.ok(await loadSavedCoach({ store: own, load, hostMade: true }), 'a GLB imported from the device stays in the app');
   assert.equal(own.removed, false);
+});
+
+test('issue 1874: a coach changed while a show plays is kept, and put on when the show is over; a show that begins waits for one being put on', async () => {
+  const { createCoachSwitch, setCoachWearer, coachReady, AFTER_SHOW } = await import('../src/coach/model/coach-glb.js'); let show = true, there = null, let_ = null; const saved = [], worn = [], told = [];
+  const store = { save: async (b, n) => saved.push(n), remove: async () => saved.push(null) }, tick = ms => new Promise(r => setTimeout(r, ms));
+  setCoachWearer(async () => { await new Promise(r => { let_ = r; }); worn.push(there = saved.at(-1)); }, { free: () => !show });
+  try {
+    const change = createCoachSwitch({ store, load: async () => ({}) }), done = [change.use(new Uint8Array([1]), '阿橘', { checked: true, waits: t => told.push(t) }), change.use(new Uint8Array([1]), '阿中', { checked: true })];
+    await tick(300); assert.deepEqual([saved, worn, told, let_], [['阿橘', '阿中'], [], [AFTER_SHOW], null], 'kept, and not touched while the show has her'); assert.match(AFTER_SHOW, /表演結束就換上/); assert.equal(coachReady(), null, 'the show does not wait for what waits for it');
+    show = false; await tick(300); assert.ok(let_, 'the show is over: she comes'); const ready = coachReady(); assert.ok(ready);
+    const luna = change.luna(); let here = false; ready.then(() => { here = true; }); await tick(20); assert.equal(here, false); let_(); await ready; assert.equal(there, null, 'as it was kept last'); assert.deepEqual(await Promise.all(done), [true, true]); assert.equal(worn.length, 1, 'once for the two');
+    await tick(20); let_(); assert.equal(await luna, true); assert.equal(worn.length, 2, 'one after the other'); assert.equal(coachReady(), null);
+  } finally { setCoachWearer(null); }
 });

@@ -24,17 +24,19 @@ GITHUB_TOKEN=<token> python3 report-server/server.py # 或指定 token（要能�
 
 本機測試可以用 `http://localhost:8790`。
 
-沒有設定網址時，「回報問題」會請人下載「精簡日誌（不含圖片）」，再自己附到 issue。
+沒有設定網址時，「回報問題」會請人按「下載除錯包」（裡面有這一刻的螢幕照），再自己附到 issue。網頁加 `?report=off` 就不連主機，也是這樣。
 
 ## 介面
 
-- `GET /api/status` → `{"ready": true}`
+- `GET /api/status` → `{"ready": true, "outfits": …, "buildings": …, "pets": …}`：後三個說造型、建築公司、寵物店現在開著沒有
 - `POST /api/report`：
   - body 是 zip
   - 標頭 `X-Report-Id: <uuid>`
   - 可選標頭 `X-Report-Note`（URL 編碼的說明）
   - 成功回傳 `{"url": "https://github.com/WangChengYeh/Yoga2/issues/N", "reused": false}`
   - 錯誤回傳 `{"error": "..."}`，狀態碼 400／413／429／502
+
+**主機上關著的部分回 503**（建築公司、造型、寵物店：主機啟動時沒有 Drive 資料夾，或執行中 Drive 不見了；資料夾回來就自己恢復）。App 看到 503 就當主機現在不在，等一下再問；404 只表示「主機開著，但沒有這一個」。
 
 ## 測試
 
@@ -70,18 +72,41 @@ curl -H "ngrok-skip-browser-warning: 1" https://clad-unreached-thrill.ngrok-free
 
 玩家在網頁版的建築公司（商店 App 不連主機，沒有這一項）說想要的房子（可以加一張照片），送到這裡：
 - `POST /api/building`：標頭 `X-Building-Id`（16 個小寫十六進位字），body 是 JSON `{ "text": "…", "photo": "JPEG 的 base64" }`（照片可以沒有）。存進 Drive 的 `yoga2/buildings/<ID>/`（`request.json`、`photo.jpg`），在 GitHub 開一個只寫 ID 的 `[蓋樓請求] <ID>` issue（標籤 `building-request`），回 202。描述和照片不上 GitHub。
-- `GET /api/building/<ID>`：`{ "state": "queued" | "building" | "done" | "failed", "why"?, "name"? }`；沒有這個 ID 回 404。
+- `GET /api/building/<ID>`：`{ "state": "queued" | "building" | "done" | "failed", "why"?, "name"?, "version"? }`；沒有這個 ID 回 404。
+- `GET /api/building/<ID>/look.jpg`：這一棟的小圖，挑房子時看。
+- `POST /api/building/<ID>/redo`：重做一棟（issue 1241）。標頭 `X-Player-Id` 是主人的字串，body 和第一次一樣，再加 `once`（App 這次重做的編號，16 個小寫十六進位字：回答在路上掉了、App 從另一條網址再送一次時，同一個編號只算一次）；新的蓋好以前，大家看到的還是原本那一棟。
+- `POST /api/building/<ID>/claim`：以前蓋的房子認領一次，記成 `X-Player-Id` 的。
 - `GET /api/building/<ID>/building.zip`：蓋好（`done`）才給；重做中（有 `version`）給原本那一棟。
 - GitHub 當時不收 issue：請求照樣收下，要開的 issue 記在那一棟的 `unfiled.json`（只有 ID，沒有描述），下一則開得成時、或主機重開時補開。
 
 `state.json` 和 `building.zip` 由 Claude 蓋樓時用 `scripts/building-pack.mjs` 寫進 Drive。拒絕的條件在 `building-rules.json`，每次收請求都重新讀。程式在 `buildings.py`，測試在 `test_server.py` 的 `BuildingTests`。
 
+### 玩家字串和綁定碼（`buildings.py`）
+
+一台裝置一個字串（16 個小寫十六進位字，標頭 `X-Player-Id`），存在 `owner.json`；也可以有名字（`names.json`）。清單只給名字和 ID，沒有描述和照片。
+
+- `GET /api/player/<字串或名字>/buildings`：他蓋好的房子；`GET /api/buildings/public`：全部蓋好的房子。
+- `GET /api/players/public`：公開的字串，`[{"id", "count", "names"}]`，每個字串蓋了幾棟（issue 1088）。
+- `GET /api/player/<字串>/name`：這個字串叫什麼名字，沒有就是空的。
+- `POST /api/player/pair`：綁定新手機，給 `X-Player-Id` 的字串一個 6 位數的碼 `{"code", "seconds"}`，10 分鐘內有效、只能用一次。`POST /api/player/pair/<6 位數>`：新手機拿碼換回那個字串 `{"player"}`；同一個位址一小時打錯 8 次就擋下。
+
+## 寵物店（issue 1220，`pets.py`）
+
+- `POST /api/pet`：標頭 `X-Pet-Id`（16 個小寫十六進位字），body 是一張 JPG 或 PNG（最大 6 MB）。回 202。這台 Mac 用 Vision 看是貓還是狗和毛色，看完就刪掉照片；只把看出來的幾個數字存在 Drive 的 `yoga2/pets/<ID>/pet.json`。照片不上 GitHub，也不進 Drive。
+- `GET /api/pet/<ID>`：`{ "state": "queued" | "working" | "done" | "failed", "pet"?, "why"? }`。
+- 同一個 IP 一小時最多 10 張，一天全部最多 200 張。
+- 等著看的照片只在主機這一次執行的暫存資料夾：主機重開後，還沒看的回 `failed`，請人再送一次（和造型一樣）。
+
+## iPhone 自我測試的結果（`selftests.py`）
+
+`POST /api/self-test/<這一輪>/<檔名>`：TestFlight 版的 App 用 `--report-to` 開起來時，把自我測試的檔案送到這裡，存在這台 Mac 的 `~/Documents/Claude/runs/self-test/`。只收 `ios/device-test.sh --installed` 先開好資料夾的那一輪，只收 json、log、png，其他回 404。
+
+## 造型
+
+做一套造型的流程和 `/api/outfit` 在 [src/outfits/README.md](../src/outfits/README.md)「客製化」。
+
 造型是誰的（issue 1087，`outfit_owners.py`，Claude 的；做 GLB 的 `outfits.py` 是 ChatGPT 的）：`POST /api/outfit` 帶 `X-Player-Id` 就記成那個字串的；`POST /api/outfit/<id>/claim` 讓以前做的認領一次（別人的回 409）；`GET /api/player/<16 位或名字>/outfits` 回 `[{"id","coach"}]`，只列做好的。記在 Drive `yoga2/outfit-owners.json`，不放進造型自己的狀態檔。
 - `GET /api/outfit/<id>/thumb.jpg`：造型的小圖（outfit_thumbs.py，Blender 畫一次，存在 Drive thumbs/）。`POST /api/outfit/<id>/remove`：從主人的清單拿掉（outfit_owners.py，GLB 留著）。
-
-**主機上關著的部分回 503**（建築公司、造型、寵物店：主機啟動時沒有 Drive 資料夾）。App 看到 503 就當主機現在不在，等一下再問；404 只表示「主機開著，但沒有這一個」。
-
-寵物店等著看的照片只在主機這一次執行的暫存資料夾：主機重開後，還沒看的回 `failed`，請人再送一次（和造型一樣）。
 
 ## 公開網址：ngrok（固定）和 Cloudflare 臨時網址，兩條一起開
 

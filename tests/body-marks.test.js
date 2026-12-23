@@ -83,3 +83,9 @@ test('issue 1498: the app draws them in the lesson only, and says in the menu th
   assert.match(app, /coachMarks\?\.dispose\(\); coachMarks = null; disposeAvatar\(old\)/, 'they go before her file is freed');
   assert.match(html, /id="body-marks-toggle" type="checkbox" checked/); assert.match(html, /不是量你的身體/);
 });
+
+test('issue 1498: the switch is in the three lists of what the menu and the voice can do, and can be said', async () => {
+  const doc = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'), { classifyControl } = await import('../src/coach/talk/voice-controls.js');
+  assert.match(doc('README.md'), /\| 教練與畫面 \|[^\n]*受力點和肌肉/); assert.match(doc('docs/FEATURES.md'), /\| 教練與畫面 \| 受力點和肌肉 \|/); assert.match(doc('docs/FEATURES.md'), /打開／關閉：[^\n]*受力點和肌肉/); assert.match(doc('docs/VOICE.md'), /「關閉受力點」/);
+  assert.equal(classifyControl('關閉受力點').id, 'body-marks-toggle');
+});

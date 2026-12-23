@@ -21,9 +21,10 @@
     app downloads nothing and ends the load as `MODEL_NEEDS_OK` with the size; once pressed it downloads
     with no question of its own. A model file on the phone: `__yoga2NativeLLM.pickFile` (the app's file picker).
   - Context window: Apple Intelligence 4,096 tokens (measured, `contextSize`; 600 Chinese characters
-    are about 500 tokens); Gemini Nano about 4,000 (`getTokenLimit()`, per Google's page). The page asks
-    for 2,048 (`DEFAULT_CONTEXT_WINDOW`), so both fit.
-  - Measured 2026-12-10, the 34 voice sentences on this Mac ([voice-ai-results.md](voice-ai-results.md)):
+    are about 500 tokens); Gemini Nano about 4,000 (`getTokenLimit()`, per Google's page). The page in an app
+    asks for 4,096 (`src/devices/ai/context-settings.js`; the web page 2,048, an iPhone's web page 1,024),
+    the most these two hold.
+  - Measured 2026-12-10, the 34 voice sentences there were then, on this Mac ([voice-ai-results.md](voice-ai-results.md)):
     Apple Intelligence right 30, no wrong action, 1.5 s a reply; Gemma 4 (web) right 29, one wrong action.
     Gemini Nano is not measured: neither the Pixel 4 nor the emulator has it.
 - **Then Gemma 4 E2B** (Google, Apache 2.0) in the apps. Where neither can run there is
@@ -63,7 +64,7 @@
     the model put in the models folder (no GPU there).
   - A load that kills the app is remembered (a marker written before loading) and that
     file and backend are not tried again until the app is updated, or the person presses
-    「重試 AI 教練」 (`forget`). An app the person closes or leaves while a model loads did not
+    「重試 AI 教練」 or 「重新下載模型」, or chooses a model file (`forget`; the web page the same). An app the person closes or leaves while a model loads did not
     crash: the marker is taken away as it goes (`leaving` in each `NativeLLM`), and on the iPhone a
     try that failed while the app was in the background is not held against the model.
   - The page can let go of the AI at any time (`unload`: the town, a show). A load under way then ends
@@ -89,7 +90,7 @@
 - **Self-tests run both AIs** where the system has one: first the app's own choice (Apple
   Intelligence / Gemini Nano), then Gemma 4 with the system AI turned off (`--no-system-ai` on the
   Mac and iPhone, intent extra `noSystemAI` on Android). `run-voice-ai-qa.mjs --models system` runs
-  the 34 sentences through this Mac's Apple Intelligence with the apps' own code
+  the voice sentences through this Mac's Apple Intelligence with the apps' own code
   (`scripts/system-llm-tool.swift` + `SystemLLM.swift`).
 - **Tests use a local model file, not the network.** Keep the files in `.cache/models/`
   (gitignored): `node scripts/run-voice-ai-qa.mjs` (the web page) uses
@@ -125,9 +126,12 @@ All four apps behave the same:
     by sha256); they are not in git. The APK grows about 52 MB. On the Mac, Meijia's voice read
     the 49 test sentences: 41 came out right; it missed words such as 鏡頭 (「盡頭」), 仙人掌,
     繞一圈 and 舞蹈, and heard 墊子 as 電子 (the mishearing list already fixes that one).
-- **Every sentence goes to the AI** (`window.__yoga2AIControl`). The AI picks one
+- **Fixed phrases first, the rest to the AI** (`window.__yoga2AIControl`). The AI picks one
   app command from `AI_COMMANDS` (`src/coach/talk/voice-controls.js`) and the app runs it
-  at once, or the AI answers.
+  at once (the web page asks first), or the AI answers. Which phrases: [VOICE.md](VOICE.md).
+- A link to another site opens in the person's browser, not in the app. A course pack or a coach's GLB is
+  picked in the system's own file screen (Android: `FileChoice.java`; Mac: `runOpenPanelWith`).
+  Full screen: F11 on Windows, Control-Command-F on the Mac.
 
 | | Mac | Android | Windows |
 |---|---|---|---|
@@ -154,6 +158,8 @@ Each self-test runs inside the app's own web view and writes a JSON report.
 | WebGPU (only reported: the AI is native) | ✓ | ✓ | | ✓ |
 | native AI loads and runs sentences | GPU (Metal) | GPU, then CPU | CPU (NPU on its chips) | GPU, then CPU |
 | no AI: says so, fixed phrase works | | | ✓ | ✓ |
+| level 1 (the first with a show: 第 2 關): show, lesson, back to the map | ✓ | ✓ | ✓ | ✓ |
+| no player-made outfits, pets or buildings (#1650) | ✓ | ✓ | ✓ | ✓ |
 
 The model is put in each app's models folder for the test, so nothing is downloaded. The
 Android emulator needs 8 GB of memory for the AI (`hw.ramSize`); with less it checks the
@@ -199,7 +205,8 @@ then builds each app and uploads its files to that release as soon as they are r
 The Mac self-test, the Android phone test (if a phone is connected) and the voice-AI test
 run after the upload; their results are added to the release notes. Usually only the web is released (`--web`: the site and the Release, no app);
 the apps catch up at most once a day by running `--publish` again on the newest web release,
-which finds the Release already there and only adds the app files. Every app is built on
+which finds the Release already there and only adds the app files, built from that release's own commit
+(when `main` has moved on it stops and says what to do: [BUILD-TEST.md](BUILD-TEST.md) 「發布」). Every app is built on
 the Mac, Windows too (`windows/package.sh`); GitHub builds nothing for a release. Android files are uploaded
 only when signed with the Google Play upload key (`--android-files` with files the person
 built, or `--keystore`, which asks the password). `--team` adds the iPhone test build (`.ipa`, signed with the person's Personal Team: it

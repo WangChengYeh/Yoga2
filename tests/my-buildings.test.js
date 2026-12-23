@@ -268,7 +268,7 @@ test('issue 1241: 「要可以重做、然後更新」: its owner says it again;
   const mine = createMyBuildings({ host: h, store: { put: async (k, b) => kept.set(k, b), get: async k => kept.get(k) }, storage, free: () => true, reload: () => reloads++, later: fn => timers.push(fn) });
   assert.equal((await mine.redo(id, { text: '  ' })).ok, false, 'words first');
   assert.equal((await mine.redo('c'.repeat(16), { text: 'x' })).ok, false, 'only one in the block');
-  assert.deepEqual(await mine.redo(id, { text: '水更真實，加大滑水道' }), { ok: true }); assert.equal(timers.length, 1); assert.deepEqual(sent, [[`/api/building/${id}/redo`, { text: '水更真實，加大滑水道' }]]);
+  assert.deepEqual(await mine.redo(id, { text: '水更真實，加大滑水道' }), { ok: true }); assert.equal(timers.length, 1); assert.match(sent[0][1].once, /^[0-9a-f]{16}$/); assert.deepEqual(sent, [[`/api/building/${id}/redo`, { text: '水更真實，加大滑水道', once: sent[0][1].once }]]);
   for (const now of [{ state: 'queued', name: '水上樂園', version: 'v1' }, { state: 'building', name: '水上樂園', version: 'v1' }, { state: 'building' }]) {
     state = now; await timers.shift()(); assert.equal(timers.length, 1, 'looked for again later');
     assert.equal(mine.list[0].state, 'kept', `${JSON.stringify(now)}: still standing in the town`); assert.equal(mine.list[0].redo, true); assert.equal(reloads, 0);
@@ -359,4 +359,18 @@ test('the company room in an app shows no 「還可以蓋 N 棟」', async () =>
   assert.equal(room.view.note, '');
   const open = createCompany({ mine: { closed: '', list: [], room: 5, watch() {} } });
   assert.match(open.view.note, /還可以蓋 5 棟/);
+});
+
+// The first tunnel took 「重做」 and its answer was lost; the second got the same request, and the host made two of it.
+test('issue 1241: 「重做」 sent again after a lost answer carries the same number; a new one carries its own', async () => {
+  const { createHost } = await import('../src/devices/net/host.js');
+  const id = 'fa47398c4ea281ff', storage = memory(), bodies = []; storage.setItem(MY_BUILDINGS_KEY, JSON.stringify([{ id, state: 'kept', name: '水上樂園', version: 'v1', lot: 0, at: 1 }]));
+  const fetch = async (url, options = {}) => {
+    if (url === 'https://pages/report-url.json') return new Response(JSON.stringify({ urls: ['https://one.example', 'https://two.example'] }));
+    bodies.push([new URL(url).host, JSON.parse(options.body)]); if (url.startsWith('https://one.')) throw new TypeError('the answer was lost'); return new Response('{"state":"queued"}', { status: 202 });
+  };
+  const mine = createMyBuildings({ host: createHost({ file: 'https://pages/report-url.json', fetch }), store: { put: async () => {}, get: async () => null }, storage, later: () => {} });
+  assert.deepEqual(await mine.redo(id, { text: '改高一點' }), { ok: true }); assert.deepEqual(await mine.redo(id, { text: '再高一點' }), { ok: true });
+  assert.deepEqual(bodies.map(b => b[0]), ['one.example', 'two.example', 'one.example', 'two.example']);
+  const [a, b, c, d] = bodies.map(x => x[1].once); assert.match(a, /^[0-9a-f]{16}$/); assert.equal(a, b); assert.equal(c, d); assert.notEqual(a, c);
 });

@@ -28,14 +28,26 @@ async function fetchAgain(name) { const c = coachNow(name); return c?.file ? net
 // (issue 1107: 「換GLB 不需要退出，可能要久一點」) by the one way app.js puts a coach there, at the start and now (setCoachWearer).
 // Without it (a check of its own) the page starts again with it. checked: one of the app's own files, checked when it was
 // made; loadSavedCoach() looks at every file again anyway. → true: she was changed and the page stays.
-let wearer = null, panel = () => {}; // panel: the 「換教練」 card says who the coach is now, whoever changed it
-export const setCoachWearer = fn => { wearer = fn; };
+// free(): no show has her now. A show's rig takes hold of the coach's own bones at its start (show-rig.js): another one put on
+// in the middle lay under the floor to the show's end. Kept at once, put on when the show is over, one at a time.
+let wearer = null, noShow = () => true, panel = () => {}; // panel: the 「換教練」 card says who the coach is now, whoever changed it
+export const setCoachWearer = (fn, { free = () => true } = {}) => { wearer = fn; noShow = free; };
+export const AFTER_SHOW = '已經存好了，表演結束就換上。';
+let next = null, wearing = null; // next: waits for the show's end; wearing: being put on
+const puts = w => (next ??= (async () => {
+  do await (wearing ? wearing.catch(() => {}) : noShow() ? null : new Promise(done => setTimeout(done, 250))); while (wearing || !noShow());
+  next = null; // from here on a further change is a new one
+  wearing = (async () => w())(); try { await wearing; } finally { wearing = null; }
+})());
+/** One being put on just now, or null: a show that begins waits for her. */
+export const coachReady = () => wearing?.catch(() => {}) ?? null;
 export function createCoachSwitch({ store = createCoachStore(), load = loadUploadedAvatar, reload = () => globalThis.location.reload(), wear = () => wearer } = {}) {
-  const put = async () => { const w = wear(); if (w) { await w(); panel(); return true; } reload(); return false; };
+  const put = async waits => { const w = wear(); if (w) { if (!noShow()) waits(AFTER_SHOW); await puts(w); panel(); return true; } reload(); return false; };
   return {
     // glb: its bytes, or the file the person picked (read once, here).
-    async use(glb, name, { checked = false, before = () => {} } = {}) { const bytes = await glbBytes(glb); if (!checked) await load({ schema: 3, glb: bytes, name }); await store.save(bytes, name); before(); return put(); },
-    async luna({ before = () => {} } = {}) { await store.remove(); before(); return put(); },
+    // waits(text): a show is on; what to say until she is changed.
+    async use(glb, name, { checked = false, before = () => {}, waits = () => {} } = {}) { const bytes = await glbBytes(glb); if (!checked) await load({ schema: 3, glb: bytes, name }); await store.save(bytes, name); before(); return put(waits); },
+    async luna({ before = () => {}, waits = () => {} } = {}) { await store.remove(); before(); return put(waits); },
   };
 }
 
@@ -51,11 +63,11 @@ export function setupCoachPanel({ document, store = createCoachStore(), load = l
     if (!file) return;
     say(`正在檢查 ${file.name}…`);
     try {
-      await change.use(file, file.name, { before: () => say(`正在換成 ${file.name}…`) });
+      await change.use(file, file.name, { before: () => say(`正在換成 ${file.name}…`), waits: say });
     } catch (error) { say(`不能用這個檔案：${error?.message || error}`); }
   });
   $('coach-reset')?.addEventListener('click', async () => {
-    try { await change.luna({ before: () => say('正在換回 Luna…') }); }
+    try { await change.luna({ before: () => say('正在換回 Luna…'), waits: say }); }
     catch (error) { say(`還原失敗：${error?.message || error}`); }
   });
 }

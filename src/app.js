@@ -6,7 +6,7 @@ const coachModelUrl = coachUrl(); // early.js asked for it already
 const carModelUrl = versioned(new URL('taxi/taxi.glb', new URL(document.documentElement.dataset.modelUrl || './models/luna-v2.glb', location.href)).href);
 import { net, createNet } from './devices/net/index.js?v=0.20.7';
 import { coachUrl } from './flow/early.js?v=0.20.7';
-import { loadSavedCoach, setupCoachPanel, setCoachWearer } from './coach/model/coach-glb.js?v=0.20.7';
+import { loadSavedCoach, setupCoachPanel, setCoachWearer, coachReady } from './coach/model/coach-glb.js?v=0.20.7';
 import { disposeAvatar } from './coach/model/glb-avatar.js?v=0.20.7';
 import { createHallKittens } from './coach/roam/play-kittens.js?v=0.20.7';
 import { createCarCameras } from './coach/roam/car-cameras.js?v=0.20.7';
@@ -23,7 +23,7 @@ import { createMyPets } from './flow/my-pets.js?v=0.20.7';
 import { createHost, isHostCall } from './devices/net/host.js?v=0.20.7';
 import { coachNow, coachUnder } from './coach/model/coaches.js?v=0.20.7';
 import { createAvatarEnvelope, createAutoFraming, observeStageInsets, createStageCamera, EYES_OVER_HEAD } from './devices/stage-camera/index.js?v=0.20.7';
-import { setupCameraGestures, createStageGestures, createStageOwner } from './devices/touch/index.js?v=0.20.7';
+import { setupCameraGestures, createStageGestures, createStageOwner, dropSecondTaps } from './devices/touch/index.js?v=0.20.7';
 import { setupKeyboardRoom } from './devices/display/keyboard-room.js?v=0.20.7';
 import { createPause } from './flow/pause.js?v=0.20.7';
 import { registerPauseParts } from './flow/pause-parts.js?v=0.20.7';
@@ -102,6 +102,7 @@ const cameraCodeFailed=createCameraRetry({codeFiles,record:(t,d)=>runtimeLog.rec
 const bars = createBars(document);
 bars.scores.when(() => (stageCamera?.source ?? 'lesson') === 'lesson');
 // 觸控的主人 (devices/touch): the fingers on the stage belong to whoever the camera follows.
+dropSecondTaps(document);
 const stageOwner = createStageOwner(() => stageCamera?.source ?? null);
 const state = { ...createPlayback(), ready: false, powerSaving: false };
 const activityLog=createActivityLog({getState:()=>state});
@@ -228,10 +229,10 @@ async function init() {
   if (soundWish && !soundWish.value) playMode.cheer.setMuted(true); // the sound wish is off (issue 219)
   // 娛樂模式的關卡: a level teaches its own lessons through the same course engine.
   await myBuildings.restore().catch(() => 0); // the player's own buildings, in the town before it is laid out
-  levels = setupLevels({ pause, document, scene, clothes, mine: custom ? myOutfit : null, buildings: myBuildings, pets: myPets, coachName: () => coachName, practiceView: () => practiceView?.front(ORBIT.fov), code: codeFiles, onFailure: (module, code, data) => failureLog.record(module, code, data), selfProbe: showSoundProbe, ledger: gpuLedger, venueBytes: groupTextureBytes, renderer, picture, sound, stageCamera, voice: { /* rule 1 (devices/mic/rules.js): the microphone stays on through a show; only her lesson talk stops for it */ pause: () => { voicePanel?.quiet(); return true; }, resume: () => { voicePanel?.unquiet(); } }, quality: () => (state.powerSaving ? 'low' : 'normal'), camera, controls, getCoach: () => (coachModel ? { model: coachModel, stage: coachStage, rest: coachRest } : null), playMode, getScores: () => posePanel?.latestScores, onRuntime: (type, data) => runtimeLog.record(type, data), say: text => voicePanel?.say(text), sayInTurn: (text, how) => voicePanel?.sayInTurn(text, how), sayMore: () => soundOut.speech.expect(), speaking: () => Boolean(voicePanel?.speaking),
+  levels = setupLevels({ pause, document, scene, clothes, mine: custom ? myOutfit : null, buildings: myBuildings, pets: myPets, coachName: () => coachName, practiceView: () => practiceView?.front(ORBIT.fov), code: codeFiles, onFailure: (module, code, data) => failureLog.record(module, code, data), selfProbe: showSoundProbe, ledger: gpuLedger, venueBytes: groupTextureBytes, renderer, picture, sound, stageCamera, voice: { /* rule 1 (devices/mic/rules.js): the microphone stays on through a show; only her lesson talk stops for it */ pause: () => { voicePanel?.quiet(); return true; }, resume: () => { voicePanel?.unquiet(); }, over: () => voicePanel?.linesOver() }, quality: () => (state.powerSaving ? 'low' : 'normal'), camera, controls, getCoach: () => (coachModel ? { model: coachModel, stage: coachStage, rest: coachRest } : null), coachReady, playMode, getScores: () => posePanel?.latestScores, onRuntime: (type, data) => runtimeLog.record(type, data), say: text => voicePanel?.say(text), sayInTurn: (text, how) => voicePanel?.sayInTurn(text, how), sayMore: () => soundOut.speech.expect(), speaking: () => Boolean(voicePanel?.speaking),
     course: {
-      use: c => { yogaAI.lesson(Boolean(levels?.inLevel())); /* the hall's own course (its door, Tour, Yoga) is the hall's */ dispatch({ type: 'pause', by: 'level-course' }); useCourse(c); renderCourse(); dispatch({ type: 'seek', time: 0, pause: true }); setView('front'); /* a new scene: sceneNow (COURSE.id) */ },
-      leave: () => { yogaAI.lesson(false); dispatch({ type: 'pause', by: 'level-leave' }); useCourse(null); renderCourse(); dispatch({ type: 'seek', time: 0, pause: true }); },
+      use: c => { yogaAI.lesson(Boolean(levels?.inLevel())); /* the hall's own course (its door, Tour, Yoga) is the hall's */ dispatch({ type: 'pause', by: 'level-course' }); useCourse(c); renderCourse(); dispatch({ type: 'seek', time: 0, pause: true, by: 'level-course' }); setView('front'); /* a new scene: sceneNow (COURSE.id) */ },
+      leave: () => { yogaAI.lesson(false); dispatch({ type: 'pause', by: 'level-leave' }); useCourse(null); renderCourse(); dispatch({ type: 'seek', time: 0, pause: true, by: 'level-leave' }); },
       start: () => dispatch({ type: 'restart', by: 'level-course' }),
       resume: () => dispatch({ type: 'play', by: 'level-course' }),
       playing: () => state.playing,
@@ -315,7 +316,7 @@ async function init() {
     window.__yoga2CoachSkeleton=()=>coachSkeletonSource?{...coachSkeletonSource(),arms:coachSkeletonSource.armJoints()}:null; // full test (issue 285)
     voicePanel?.attachModel(model);
     };
-    await wearCoach(); setCoachWearer(wearCoach); setupCoachPanel({ document, current: () => coachName });
+    await wearCoach(); setCoachWearer(wearCoach, { free: () => !levels?.drivesCoach() && !['enter', 'show'].includes(levels?.state.phase) }); setupCoachPanel({ document, current: () => coachName });
     state.time = 0; state.playing = false;
     setView('front');
     scenePhase='shader-compile';
@@ -387,6 +388,7 @@ function animate(now) {
     turn = coachTurn(coachMotionAt(frame.lesson.id, frame.localTime)); // Luna does the person's mirror image (course.js 鏡子跟練)
     const down = kittenLook?.crouch || 0, cat = down && kittenLook.at; // before a kitten of the hall: she turns to it and crouches
     if (cat) kittenTurn = Math.atan2(cat.x, cat.z); if (down) turn += Math.atan2(Math.sin(kittenTurn - turn), Math.cos(kittenTurn - turn)) * down;
+    turn += levels?.turnLeft || 0; // out of a show she turns on the spot to the front (coach/show/player.js)
     if (coachStage && !playMode?.active()) coachStage.rotation.set(0, turn, 0);
     if (coachStage) turnPracticeMat(coachStage, matAcross(frame.lesson.id), Math.min(.1, (now - matTurned) / 1000)); matTurned = now;
     pose(frame.localTime, frame.lesson.id, down ? crouched(coachMotionAt(frame.lesson.id, frame.localTime), down) : coachMotionAt(frame.lesson.id, frame.localTime));

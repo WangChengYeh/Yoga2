@@ -86,7 +86,7 @@ export function createMyBuildings({ closed = '', host = createHost(), store = cr
       const one = list.find(o => o.id === which && o.state === 'kept'), words = String(text || '').trim().slice(0, MOST_WORDS);
       if (!one) return { ok: false, why: '只有在你街區裡的房子可以重做。' }; if (!words) return { ok: false, why: '先說說要怎麼改。' };
       try {
-        const { status, data } = await host.send(`/api/building/${one.id}/redo`, JSON.stringify({ text: words, ...(photo ? { photo: await base64(photo) } : {}) }), { 'Content-Type': 'application/json' });
+        const { status, data } = await host.send(`/api/building/${one.id}/redo`, JSON.stringify({ text: words, once: id() /* an answer lost on its way: sent again (host.js), and the host makes it once */, ...(photo ? { photo: await base64(photo) } : {}) }), { 'Content-Type': 'application/json' });
         if (status !== 202) return { ok: false, why: status === 403 ? '只有蓋這一棟的人可以重做。' : status === 429 ? '現在太多人在蓋，晚一點再送。' : status === 413 ? '照片太大了，換一張小一點的。' : `主機沒有收下（${data.error || status}）。` };
       } catch (error) { onFailure('levels', 'MY_BUILDING_FAILED', { stage: 'redo', error }); return { ok: false, why: '現在連不到主機，晚一點再送。' }; }
       set(one, { redo: true, why: undefined }); onRuntime('my-building', { phase: 'redo', code: one.id.slice(0, 4) }); this.watch(); return { ok: true };

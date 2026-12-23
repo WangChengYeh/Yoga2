@@ -110,13 +110,16 @@ function readChecks(l, refs, where) {
   return { references, checks };
 }
 
+/** The text of a pack as data. The browser's own words for a broken one are English, and different in each browser. */
+export function parsePack(input) { try { return JSON.parse(input); } catch { return fail('這不是完整的 JSON，看看是不是少了逗號、引號或括號。'); } }
+
 // Checks a pack (text or parsed) and builds its lessons and courses. Ids become "<pack>-<id>".
 // taken: names and ids already used (built-in courses, other packs), so voice commands stay clear.
 export function readPack(input, { taken = { ids: new Set(), names: new Set() } } = {}) {
   let pack = input;
   if (typeof input === 'string') {
     if (new TextEncoder().encode(input).length > PACK_MAX_BYTES) fail('課程包太大：最多 200 KB。');
-    try { pack = JSON.parse(input); } catch { fail('這不是課程包：檔案要是 JSON 格式。'); }
+    pack = parsePack(input);
   }
   if (!pack || typeof pack !== 'object' || pack.format !== PACK_FORMAT) fail(`這不是課程包：format 要是 "${PACK_FORMAT}"。`);
   const packId = id(pack.id, '課程包'), packName = text(pack.name, 40, '課程包名稱');
@@ -141,6 +144,7 @@ export function readPack(input, { taken = { ids: new Set(), names: new Set() } }
     });
     return flowLesson({ id: `${packId}-${lessonId}`, name: text(l.name, 20, `${where} name`), english: typeof l.english === 'string' ? l.english.slice(0, 60) : '',
       description: text(l.description ?? l.name, 80, `${where} description`), tip: text(l.tip ?? l.description ?? l.name, 200, `${where} tip`), ...(l.breath !== undefined && { breath: text(l.breath, 30, `${where} breath`) }),
+      ...(l.anyDepth !== undefined && { anyDepth: typeof l.anyDepth === 'boolean' ? l.anyDepth : fail(`${where} anyDepth：要是 true 或 false。`) }),
       ...(l.hold !== undefined && { hold: Number.isFinite(l.hold) && l.hold >= 1 && l.hold <= 600 ? Math.round(l.hold) : fail(`${where} hold：要是 1 到 600 秒。`) }),
       ...(l.muscle !== undefined && { muscle: text(l.muscle, 30, `${where} muscle`) }), ...(l.caution !== undefined && { caution: text(l.caution, 80, `${where} caution`) }), ...(l.poseCue !== undefined && { poseCue: text(l.poseCue, 40, `${where} poseCue`) }), ...(l.photo !== undefined && { photo: readPhoto(l.photo, `${where} photo`) }), steps,
       ...readChecks(l, refs, `${where}（${lessonId}）`) });

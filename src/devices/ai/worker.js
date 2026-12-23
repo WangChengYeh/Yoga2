@@ -57,6 +57,7 @@ self.onmessage=async({data})=>{
    const first=webCandidates(manifest,{features:[...adapter.features],failed:data.webFailed||[],local:data.localModels||[]})[0];
    if(!first){const listed=(manifest.web||[]).map(m=>m.id);self.postMessage({type:'error',stage,listed,failed:data.webFailed||[],code:adapter.features.has('shader-f16')?'GEMMA_FAILED_BEFORE':'GEMMA_NO_F16',error:aiErrorDetail(new Error(adapter.features.has('shader-f16')?'The web AI model failed in this browser before':'The web AI model needs WebGPU shader-f16'))});return;}
    const contextWindow=normalizeContextWindow(data.contextWindow);
+   if(data.reset&&!first.local)try{await forgetModel(first);}catch{/* storage off */} // 「重新下載模型」: the kept file goes first, or it was read again
    self.postMessage({type:'model-info',modelId:first.id,cacheBackend:'cache-api',contextWindow,size:first.label});enter('model');
    try{
     engine=await loadLitert(first,{contextWindow,app:data.app||'',allowDownload:Boolean(data.allowDownload),note:info=>self.postMessage({type:'model-store',...info}),step:name=>self.postMessage({type:'model-step',step:name}),engineRead:read=>self.postMessage({type:'model-step',step:'engine-create',read}),progress:(progress,text)=>self.postMessage({type:'progress',progress,detail:cleanAIText(text||'')})});

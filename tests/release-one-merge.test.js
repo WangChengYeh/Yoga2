@@ -17,7 +17,7 @@ test('issue 1666: release.sh --bump --on puts the version on the change\'s branc
 
 test('issue 1666: merge-release.sh bumps on the branch, then one squash merge, then publishes', () => {
   const m = read('scripts/merge-release.sh');
-  const order = ['release.sh $V --bump --on $B', 'wait_checks "$B"', 'gh pr merge "$B" --squash', 'release.sh $V --publish --web'].map(x => m.indexOf(x));
+  const order = ['release.sh $V --bump --on $B', 'wait_checks "$SHA"', 'gh pr merge "$B" --squash', 'release.sh $V --publish --web'].map(x => m.indexOf(x));
   assert.ok(order.every(i => i > 0), JSON.stringify(order));
   assert.deepEqual([...order].sort((a, b) => a - b), order, 'in this order');
   assert.doesNotMatch(m, /release\/v\$V"? --merge/, 'no separate version PR');

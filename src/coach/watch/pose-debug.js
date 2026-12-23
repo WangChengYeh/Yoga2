@@ -1,5 +1,5 @@
 import { aiSkeleton, skeletonFresh } from './skeleton.js?v=0.20.7';
-import { BONES, CLOSE } from './pose-compare.js?v=0.20.7';
+import { BONES, isOff } from './pose-compare.js?v=0.20.7';
 
 // Raw image observations, independent of full-body lesson validation/retarget.
 // The camera picture is a mirror (the person, 2026-12-21: 「頭向右，但是相機出來是向左」; it was shown unmirrored for a day, #1507):
@@ -46,7 +46,7 @@ export function drawPoseCompare(ctx,{width:w,height:h},cmp,now,{info=null}={}){
   const k=Math.min(w,h)/400;
   if(cmp.coach)figure(ctx,cmp.coach,w,h,COACH,11*k,5*k,true);
   figure(ctx,cmp.user,w,h,PERSON,5*k,4*k,false);
-  let ring=null;const worst=cmp.worst,wp=worst&&worst.diff>CLOSE?cmp.user[worst.j.b]:null;
+  let ring=null;const worst=cmp.worst,wp=isOff(worst)?cmp.user[worst.j.b]:null;
   if(wp){
     const pulse=(15+Math.sin(now/180)*4)*k,x=wp[0]*w,y=wp[1]*h,label=worst.j.name;
     ctx.strokeStyle=RED;ctx.lineWidth=3.5*k;ctx.beginPath();ctx.arc(x,y,pulse,0,7);ctx.stroke();
