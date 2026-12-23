@@ -116,6 +116,13 @@ export function coachTurn(motion) {
   const depth = Math.max((motion?.fold || 0) / (45 * DEG), (motion?.knee || 0) / (45 * DEG), lunge);
   return Math.max(floor, SIDE_TURN * Math.max(0, Math.min(1, depth)));
 }
+// Where her feet go wider than the mat (戰士二式, 三角式: 1.2 m apart, the mat 72 cm wide), it lies across, so both stand on it (#1906).
+const HALF_HIPS = .11, LEG = .8, HALF_MAT = .36, HALF_FOOT = .06, across = new Map();
+export function matAcross(id) {
+  const lesson = ALL_LESSONS[id]; if (!lesson) return false;
+  if (across.get(id)?.lesson !== lesson) across.set(id, { lesson, is: !lesson.side && (lesson.holds || []).some(([from, to]) => { const m = motionAt(id, (from + to) / 2); return HALF_HIPS + LEG * Math.sin(Math.max(m.legSpread || 0, m.lunge?.wide ? m.lunge.stride || 0 : 0)) > HALF_MAT - HALF_FOOT; }) });
+  return across.get(id).is;
+}
 export function cueAt(id, time) { return ALL_LESSONS[id].cue(time); }
 
 export function courseFrame(time) {

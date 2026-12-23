@@ -7,13 +7,14 @@ import { loadCharacter, position } from './helpers/character.js';
 import { prepareStandingCoach, BODY_MASS as RIG_MASS } from '../src/coach/lesson/rig.js';
 import { BODY_MASS, skinLow } from '../src/coach/body/mass.js';
 import { simulate, centres, GRIP, byAngle, STRENGTH } from '../src/coach/body/simulator.js';
+import { floorUnder } from './helpers/gravity.js';
 import { ALL_LESSONS } from '../src/courses/index.js';
 
 const model = await loadCharacter(), pose = prepareStandingCoach(model);
-const floor = Math.min(position(model, 'LeftToeBase').y, position(model, 'RightToeBase').y) - .02; // as the gravity check (#1496)
+const floor = floorUnder(model); // as the gravity check (#1496)
 const at = (b) => { const p = position(model, b); return [p.x, p.y, p.z]; };
 const boneOf = (n) => { let o; model.traverse((x) => { if (x.isBone && x.name.endsWith(n)) o = x; }); return o; };
-at.skin = (n) => skinLow(boneOf(n));   // the trunk and head on their skin, as the app's effort.js (#1648)
+at.skin = (n) => skinLow(boneOf(n));   // each part on its skin, as the app's effort.js (#1648)
 const sim = (id, t, weightKg = 55) => { pose(t, id, ALL_LESSONS[id].motion(t)); return simulate(at, { floor, weightKg }); };
 const on = (r, re) => r.contacts.filter((c) => re.test(c.bone)).reduce((s, c) => s + c.percent, 0);
 
@@ -66,7 +67,7 @@ test('issue 1498: every lesson, all through, the floor carries her and only know
   }
   assert.deepEqual(bad, []);
   // 貓牛式's getting-up no longer goes over since a deep fold rounds the back and hangs (#1733).
-  assert.deepEqual([...over].sort(), ['y1-child', 'y1-cobra', 'y1-down-dog']);
+  assert.deepEqual([...over].sort(), []);
 });
 
 // #1498 「大腿、手臂出力？膝蓋受力？」: what presses on each joint, against what is measured in people (single-leg stance: the

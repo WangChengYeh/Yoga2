@@ -418,6 +418,11 @@ try {
   const i1871 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), {effortText} = await import(new URL('./coach/body/effort.js' + v.search, v).href);
     const r={muscles:[{joint:'左髖',muscle:'臀中肌',percent:50,level:'重'}]}; return [effortText(r,{mirrored:true}),effortText(r)];`);
   check('issue 1871: 現在用力 is said on the person\'s own side in a mirrored lesson', /右髖/.test(i1871[0]) && /左髖/.test(i1871[1]), i1871);
+  // Issue 1906: 戰士一式 changes sides through her feet together, 嬰兒式 has the knees apart, and the mat lies across for a wide stand.
+  const i1906 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), {coachMotionAt, matAcross} = await import(new URL('./coach/lesson/course.js' + v.search, v).href);
+    let last = null, least = 9; for (let t = 20; t < 36; t += 1/30) { const l = coachMotionAt('y1-warrior-1', t).lunge; if (last && last.front !== l.front) least = Math.min(least, Math.max(last.stride, l.stride)); last = l; }
+    return {change: least, knees: coachMotionAt('y1-child', 30).floor.knees, across: matAcross('y1-warrior-2'), along: matAcross('reach')};`);
+  check('issue 1906: a lunge changes sides with her feet together, 嬰兒式 has the knees apart, a wide stand has the mat across', i1906 && i1906.change < .1 && i1906.knees > 10 && i1906.across === true && i1906.along === false, i1906);
   // Issue 219: the 聲音 button is the person's: off, remembered, back on.
   // Issue 219 / #1712: the 聲音 button is the person's: off, remembered, back on. Its aria-pressed has one writer
   // (flow/default-media.js): pressed is 「on」 (the wish, and sound not refused); off is never pressed. Each step waits

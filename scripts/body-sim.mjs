@@ -1,15 +1,15 @@
 // 身體模擬器 (issue 1498): a lesson's moments through src/coach/body/simulator.js, in words.
 //   node scripts/body-sim.mjs y1-warrior-2@15 y1-down-dog@20 [--kg 55]
-import { loadCharacter, position } from '../tests/helpers/character.js';
+import { loadCharacter } from '../tests/helpers/character.js';
 import { prepareStandingCoach } from '../src/coach/lesson/rig.js';
 import { ALL_LESSONS } from '../src/courses/index.js';
+import { stageBones, standFloor } from '../src/coach/body/effort.js';
 import { simulate } from '../src/coach/body/simulator.js';
 
 const args = process.argv.slice(2), kgAt = args.indexOf('--kg'), weightKg = kgAt >= 0 ? Number(args[kgAt + 1]) : 55;
 const model = await loadCharacter(), pose = prepareStandingCoach(model);
-// The floor as the gravity check has it (tests/rig.test.js #1496): under her toes standing, before any pose.
-const floor = Math.min(position(model, 'LeftToeBase').y, position(model, 'RightToeBase').y) - .02;
-const at = (name) => { const p = position(model, name); return [p.x, p.y, p.z]; };
+// The floor as the gravity check has it (#1496): under her soles standing, before any pose.
+const at = stageBones(model, model.parent || model), floor = standFloor(at);
 for (const a of args.filter((x, i) => !x.startsWith('--') && (kgAt < 0 || i !== kgAt + 1))) {
   const [id, t] = a.split('@'), lesson = ALL_LESSONS[id]; if (!lesson) { console.log(`${a}: no such lesson`); continue; }
   pose(+t, id, lesson.motion(+t)); model.updateMatrixWorld(true);

@@ -6,11 +6,11 @@ import { loadCharacter, position } from './helpers/character.js';
 import { prepareStandingCoach } from '../src/coach/lesson/rig.js';
 import { ALL_LESSONS } from '../src/courses/index.js';
 import { coachMotionAt } from '../src/coach/lesson/course.js';
-import { createEffort, effortText, stageBones, EFFORT_MS } from '../src/coach/body/effort.js';
+import { createEffort, effortText, stageBones, standFloor, EFFORT_MS } from '../src/coach/body/effort.js';
 
 test('issue 1498: 現在用力 names the muscles at work, the hardest first; nothing when she rests', async () => {
   const model = await loadCharacter(), pose = prepareStandingCoach(model), stage = model.parent || model;
-  const at = stageBones(model, stage), rest = Math.min(at('LeftToeBase')[1], at('RightToeBase')[1]) - .02;
+  const at = stageBones(model, stage), rest = standFloor(at);
   let time = 0; const effort = createEffort({ positions: at, floor: () => rest, now: () => time });
   pose(15, 'y1-warrior-2', ALL_LESSONS['y1-warrior-2'].motion(15)); model.updateMatrixWorld(true);
   assert.match(effort(), /^現在用力：右膝股四頭肌（重）/);
@@ -37,7 +37,7 @@ test('issue 1498: the hint bar takes 現在用力 among the lesson\'s turns, and
 // 「右腳往下踩」 while this line named 左髖 and 左膝.
 test('issue 1871: 現在用力 names the person\'s own side, as the cue does, not hers', async () => {
   const model = await loadCharacter(), pose = prepareStandingCoach(model), stage = model.parent || model;
-  const at = stageBones(model, stage), rest = Math.min(at('LeftToeBase')[1], at('RightToeBase')[1]) - .02;
+  const at = stageBones(model, stage), rest = standFloor(at);
   let time = 0, id; const effort = createEffort({ positions: at, floor: () => rest, mirrored: () => !ALL_LESSONS[id].side, now: () => time });
   const line = (lesson, t) => { id = lesson; time += EFFORT_MS; pose(t, id, coachMotionAt(id, t)); model.updateMatrixWorld(true); return effort(); };
   const { holds } = ALL_LESSONS['y1-tree']; assert.equal(holds.length, 2);
