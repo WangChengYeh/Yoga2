@@ -282,7 +282,7 @@ async function init() {
     // 換教練: a GLB saved in this browser replaces Luna; if it cannot load, Luna it is.
     // One way to put a coach on the stage, at the start and at every change (issue 1107: 「換GLB 不需要退出，可能要久一點」):
     // the one there goes first (a phone holds one coach), then the saved GLB or Luna comes as at the start; the page stays.
-    wearCoach = async () => {
+    wearCoach = async ({ luna = null /* her file, already here (coach-glb.js luna()) */ } = {}) => {
     const old = coachModel; if (old) { coachModel = null; pose = null; coachEnvelope = null; coachSkeletonSource = null; coachEffort = null; warningMarks?.dispose(); warningMarks = null; coachMarks?.dispose(); coachMarks = null; disposeAvatar(old); runtimeLog.record('coach-change', { phase: 'in-place' }); }
     let model = null, name = null; coachSource = coachModelUrl;
     try { const saved = await loadSavedCoach({ hostMade: !custom, onAgain: error => { runtimeLog.record('coach-glb-again', {}); failureLog.record('scene', 'COACH_GLB_FETCHED_AGAIN', { stage: 'saved-coach', error }); } }); if (saved) { model = saved.model; name = saved.name; coachSource = saved.glb; } }
@@ -290,7 +290,7 @@ async function init() {
     // Luna or the person's GLB: the same texture size and the same GPU ledger entry (issue 652).
     const coachFit = { textureLimit: coachTextureLimit(), onTextures: r => (window.__yoga2CoachTextures = () => ({ ...r }) /* checks, issue 585 */, gpuLedger.reserve('coach', r.bytesAfter), runtimeLog.record('coach-textures', { phase: r.cut ? 'cut' : 'kept', code: `${r.limit}:${r.cut}:${Math.round(r.bytesBefore / 1e6)}:${Math.round(r.bytesAfter / 1e6)}` })) };
     if (!model) {
-      model = await loadCoachModel(coachModelUrl, { ...coachFit, onProgress: p => loadingScreen.detail(downloadText(p)),
+      model = await loadCoachModel(coachModelUrl, { ...coachFit, ...(luna ? { download: async () => luna } : {}), onProgress: p => loadingScreen.detail(downloadText(p)),
         // Issue 761: each break and where it went on, so one bundle tells what the network did.
         onEvent: ({ phase, got, total, tries, ms, error }) => { const code = `${got}/${total}:${tries}:${ms}ms`; if (error) { loadingScreen.detail(`網路中斷，會從 ${(got / 1e6).toFixed(1)} MB 接著下載。`); failureLog.record('scene', phase === 'stalled' ? 'COACH_DOWNLOAD_STALLED' : 'COACH_DOWNLOAD_BROKEN', { stage: code, error }); } },
         onDownloaded: () => { loadingScreen.detail('Luna 已載入，正在準備材質與骨架。'); scenePhase = 'model-decode'; } });
@@ -318,7 +318,7 @@ async function init() {
     window.__yoga2CoachSkeleton=()=>coachSkeletonSource?{...coachSkeletonSource(),arms:coachSkeletonSource.armJoints()}:null; // full test (issue 285)
     voicePanel?.attachModel(model);
     };
-    await wearCoach(); setCoachWearer(wearCoach, { free: () => !levels?.drivesCoach() && !['enter', 'show'].includes(levels?.state.phase) }); setupCoachPanel({ document, current: () => coachName });
+    await wearCoach(); setCoachWearer(wearCoach, { free: () => !levels?.drivesCoach() && !['enter', 'show'].includes(levels?.state.phase), luna: () => net.get(coachModelUrl, { what: 'Model' }) }); setupCoachPanel({ document, current: () => coachName });
     state.time = 0; state.playing = false;
     setView('front');
     scenePhase='shader-compile';
