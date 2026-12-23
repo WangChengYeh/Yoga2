@@ -68,3 +68,8 @@ test('issue 1670: a loading step (a level, a show, the AI) is written at once; t
  log.record('show',{phase:'start',id:'beach'});assert.equal(writes,started+1,'a show starting is on disk at once');
  assert.ok(JSON.parse(values.get('yoga2.runtime.v1')).events.some(e=>e.type==='show'&&e.phase==='start'));
 });
+
+test('issue 1972: how the page began stays in the log, however many events come after it',()=>{
+ const h=harness();for(let i=0;i<900;i++)h.log.record('voice',{code:'e'+i});const all=h.log.diagnostics.current.events;
+ assert.equal(all.length,300);assert.equal(all[0].type,'app-start');assert.equal(all.at(-1).code,'e899');assert.equal(all[1].code,'e601');h.log.dispose();
+});
