@@ -443,7 +443,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
         case 'go_level': { const level = step.arguments.id ? order.find(l => l.id === step.arguments.id) : order[step.arguments.number - 1]; return level ? goTo(level) : `沒有第 ${step.arguments.number} 關，現在有 ${order.length} 關。`; }
         case 'next_level':
           if (at === 'result') { const next = after(level()); if (!next) return '這是最後一關了，可以說「回地圖」。'; sent(by); dispatch({ type: 'next' }); return `好，先回地圖，再走去第 ${next.number} 關：${next.name}。`; }
-          if (!inLevel) return goTo(firstOpen());
+          if (!inLevel || at === 'choose') return goTo(at === 'choose' && after(level()) || firstOpen()); // a room is no level to finish
           return null;
         case 'back_to_map':
           if (toMap(`command:${by}`)) return '好，回到關卡地圖。';
@@ -451,8 +451,8 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
           if (!playMode.active()) { playMode.setMode(true); render(); return playMode.active() ? '好，回到關卡地圖。' : null; }
           return flow.stopTour() ? '好，留在關卡地圖。' : '已經在關卡地圖了。'; // the Tour had her on her way to a door
         case 'again_level':
-          if (at !== 'result') return null;
-          sent(by); dispatch({ type: show?.interactive ? 'replay' : 'again' }); return '好，這一關再做一次。';
+          if (at !== 'result' && !(at === 'show' && cur().view?.ended)) return null; // a story's ending has 再玩一次
+          sent(by); dispatch({ type: show?.interactive || at === 'show' ? 'replay' : 'again' }); return '好，這一關再做一次。';
         default: return showSaid(step.name, step.arguments);
       }
     },

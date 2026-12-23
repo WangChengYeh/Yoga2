@@ -71,14 +71,14 @@ test('建築公司 said: a choice\'s name chooses it even while it listens; anyt
 
 test('issue 1056: while it listens the panel has a box to type in; what is typed is said, by the same one rule', async () => {
   const { createBars } = await import('../src/devices/bars/index.js'), mine = { list: [], room: 16, ask: async () => ({ ok: true }), watch() {} };
-  const c = createCompany({ mine }); c.enter(); assert.match(c.view.write, /例如/, 'she asks as they come in'); c.heard('一棟'); assert.match(c.view.write, /例如/, 'not sent: said or typed again, it is the new wish');
+  const c = createCompany({ mine }); c.enter(); assert.match(c.view.write, /例如/, 'she asks as they come in'); c.heard('一棟'); assert.equal(c.view.write, undefined);
   await c.choose(0); assert.match(c.view.write, /例如/);
   const made = []; const node = tag => { const n = { tagName: tag, children: [], dataset: {}, style: {}, listeners: {}, append(...k) { n.children.push(...k); }, replaceChildren(...k) { n.children = k; }, addEventListener(t, f) { n.listeners[t] = f; }, setAttribute() {} }; made.push(n); return n; };
   const box = node('div'), document = { getElementById: id => (id === 'show-choices' ? box : null), createElement: node };
   const typed = []; createBars(document).choices.set(c.view, () => {}, t => typed.push(t));
   const form = box.children.find(n => n.className === 'choice-write'); assert.ok(form, 'the box is in the same panel');
   form.children[0].value = ' 海邊的紅色燈塔 '; form.listeners.submit({ preventDefault() {} }); assert.deepEqual(typed, ['海邊的紅色燈塔']);
-  assert.match(c.heard(typed[0]), /記下來了/); assert.equal(c.view.options[0].side, '海邊的紅色燈塔');
+  assert.match(c.heard(typed[0]), /記下來了/); assert.equal(c.view.write, undefined, 'the box goes once it is heard');
 });
 
 test('我的街區 with none yet says so, and how to begin', async () => {
@@ -358,7 +358,8 @@ test('issue 1966: the company room listens while it asks what to build, and only
   const speak = createShowSaid({ phase: () => 'choose', player: {}, photo: {}, game: () => ({}), pause: { reasons: [] }, dispatch() {}, render() {}, wardrobe: room }), tick = () => new Promise(r => setTimeout(r, 0));
   room.enter(); assert.match(said[0], /想蓋什麼樣的房子/); assert.ok(room.view.write);
   assert.equal(speak('show_choose', { said: '停止聆聽', known: true }), null); assert.ok(room.view.write, 'still asked');
-  assert.match(speak('show_choose', { said: '海邊的紅色燈塔' }), /記下來了：「海邊的紅色燈塔」/); assert.ok(room.view.write, 'until it is sent');
+  assert.match(speak('show_choose', { said: '海邊的紅色燈塔' }), /記下來了：「海邊的紅色燈塔」/); assert.equal(room.view.write, undefined);
+  assert.match(speak('show_choose', { said: '好漂亮喔' }), /要改成「好漂亮喔」嗎/, 'the wish stays');
   speak('show_choose', { said: '說說想要的房子' }); assert.match(speak('show_choose', { said: '山上的圖書館' }), /山上的圖書館/);
   speak('show_choose', { said: '送出' }); await tick(); assert.deepEqual(sent, ['山上的圖書館']); assert.ok(room.view.write, 'the next one'); await room.choose(3); assert.equal(room.view.write, undefined);
   await room.choose(room.view.options.length - 1); assert.ok(room.view.write, 'back on the first page'); room.heard('河邊的茶館'); room.enter(); assert.match(said.at(-1), /上次說的是「河邊的茶館」.*「送出」/, 'one not sent is still there, and she says so'); assert.equal(sayable('③ 送出'), '送出');
@@ -398,11 +399,35 @@ test('issue 1241: 「重做」 sent again after a lost answer carries the same n
   assert.deepEqual(bodies.map(b => b[0]), ['one.example', 'two.example', 'one.example', 'two.example']);
   const [a, b, c, d] = bodies.map(x => x[1].once); assert.match(a, /^[0-9a-f]{16}$/); assert.equal(a, b); assert.equal(c, d); assert.notEqual(a, c);
 });
-test('issue 1970: 建築公司: 「我想一下」 is no house, nor is a question; the wish said after another takes its place; nothing said while thinking is sent as a 重做', async () => {
-  const { createCompany } = await import('../src/flow/company.js'), sent = [], redone = [];
-  const room = createCompany({ mine: { closed: '', list: [{ id: 'a'.repeat(16), state: 'kept', name: '燈塔' }], room: 5, watch() {}, ask: async a => { sent.push(a.text); return { ok: true }; }, redo: async (id, a) => { redone.push(a.text); return { ok: true }; } } });
-  const pick = name => room.choose(room.view.options.findIndex(o => o.text.includes(name))); room.enter();
-  for (const t of ['我想一下', '嗯，我再想想', '等等', '不用了。']) assert.match(room.heard(t), /不急/, t); assert.equal(room.heard('要多久才會蓋好'), null); assert.equal(room.view.options[2].lacks, '先說想要什麼');
-  assert.match(room.heard('我想要一間咖啡店'), /「我想要一間咖啡店」/); assert.match(room.heard('海邊的紅色燈塔'), /「海邊的紅色燈塔」/); await pick('送出'); assert.deepEqual(sent, ['海邊的紅色燈塔']);
-  await pick('我的街區'); await pick('重做一棟'); await room.choose(0); assert.match(room.heard('我想一下'), /不急/); assert.deepEqual(redone, []); room.heard('加一個休息區'); assert.deepEqual(redone, ['加一個休息區']);
+test('issue 1978: 建築公司: a question, a pause or a yes is no house; 「好，送出」「蓋吧」 sends; 「改成…」「我要加…」 add to the wish, ① says it anew; 重做 is not sent a 「取消」', async () => {
+  const { createCompany } = await import('../src/flow/company.js'), sent = [], redone = [], next = () => new Promise(r => setTimeout(r, 0)); let picked = 0;
+  const room = createCompany({ pick: async () => { picked++; return null; }, mine: { closed: '', list: [{ id: 'a'.repeat(16), state: 'kept', name: '燈塔' }], room: 5, watch() {}, ask: async a => { sent.push(a.text); return { ok: true }; }, redo: async (id, a) => { redone.push(a.text); return { ok: true }; } } });
+  const pick = name => room.choose(room.view.options.findIndex(o => o.text.includes(name))), wish = '海邊的紅色燈塔，裡面有海豚表演'; room.enter();
+  for (const t of ['我想一下', '嗯，我再想想', '等等',  '等我一下', '還沒想好耶', '不用了。', '取消', '好']) assert.match(room.heard(t), /不急/, t);
+  for (const t of ['可以蓋什麼', '有什麼可以蓋的', '給我一些建議']) assert.match(room.heard(t), /例如/, t); assert.match(room.heard('要多久才會蓋好'), /我的街區/); assert.equal(room.heard('多少錢'), null);
+  assert.match(room.heard('好，送出'), /先說/); assert.match(room.heard('幫我蓋'), /先說/); for (const t of ['我想蓋房子', '幫我蓋一棟房子', '我要回去']) assert.doesNotMatch(room.heard(t), /記下來了/, t); assert.equal(room.view.options[2].lacks, '先說想要什麼');
+  assert.match(room.heard(wish), /記下來了/);
+  for (const t of ['好了', '就這樣', '可以', 'OK', '我說完了', '先不要送出', '取消', '我想蓋房子']) assert.match(room.heard(t), /想蓋的是「海邊的紅色燈塔.*「送出」/, t); assert.match(room.heard('蓋好了嗎'), /我的街區/);
+  assert.match(room.heard('山上的圖書館'), /要改成「山上的圖書館」嗎/); assert.match(room.heard('蓋好了嗎'), /我的街區/); assert.match(room.heard('對'), /想蓋的是「海邊/, 'the offer is over'); room.heard('山上的圖書館'); assert.match(room.heard('對啊'), /改成「山上的圖書館」/); room.heard(wish); assert.match(room.heard('好'), /改成「海邊/);
+  assert.match(room.heard('改成藍色'), /加上了：「改成藍色」/); assert.match(room.heard('我要加一隻貓'), /加上了/); assert.equal(room.heard('我要加照片'), '好。'); assert.equal(picked, 1);
+  assert.equal(room.heard('蓋吧'), '好。'); await next(); assert.deepEqual(sent.splice(0), [`${wish}；改成藍色；我要加一隻貓`]);
+  for (const t of ['好，送出', '可以送出了', '幫我送出去', '那就送出吧', '幫我蓋這個']) { room.heard(wish); assert.equal(room.heard(t), '好。', t); await next(); assert.deepEqual(sent.splice(0), [wish], t); }
+  room.heard(wish); await pick('說說'); room.heard('山上的圖書館'); assert.equal(room.view.options[0].side, '山上的圖書館', '① says it anew');
+  for (const t of ['可以加照片嗎', '怎麼送出', '要送出嗎', '蓋好會在哪裡', '回家', '你決定', '謝謝你']) { const said = room.heard(t); assert.ok(said, t); assert.doesNotMatch(said, /記下來了|加上了/, t); } assert.match(room.heard('我可以蓋幾棟'), /5 棟/); assert.deepEqual(sent, []);
+  assert.match(room.heard('我想蓋別的'), /重新說/); assert.ok(room.view.write); for (const t of ['什麼都賣的雜貨店', '可以蓋圖書館嗎', '有免費飲料的咖啡店']) { assert.match(room.heard(t), /記下來了/, t); room.heard('重新說'); }
+  await pick('我的街區'); await pick('重做一棟'); await room.choose(0);
+  assert.match(room.heard('我想一下'), /不急/); assert.match(room.heard('送出'), /怎麼改/); assert.match(room.heard('加一張照片'), /怎麼改/); assert.match(room.heard('取消'), /不改/); assert.deepEqual(redone, []); assert.equal(room.view.write, undefined);
+  await room.choose(0); room.heard('加一個休息區'); assert.deepEqual(redone, ['加一個休息區']);
+});
+test('issue 1978: a picture asked for by voice alone: no picker can open, so she says what to press; just after a tap it opens', async () => {
+  const { createShowSaid } = await import('../src/flow/show-said.js'), { createPetShop } = await import('../src/flow/pet-shop.js'), { runControl } = await import('../src/coach/talk/voice-controls.js'), was = Object.getOwnPropertyDescriptor(globalThis, 'navigator'); let active = false, picked = 0;
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { userActivation: { get isActive() { return active; } } } });
+  try {
+    const shop = createPetShop({ pets: { town: [], list: [], room: 4, with: null, watch() {}, ask: async () => ({ ok: true }) }, pick: async () => { picked++; return null; } }); shop.enter();
+    const said = createShowSaid({ phase: () => 'choose', player: {}, photo: {}, game: () => ({}), pause: { reasons: [] }, dispatch() {}, render() {}, wardrobe: shop }), say = t => said('show_choose', { said: t });
+    for (const t of ['上傳照片', '我要上傳照片', '上傳你家寵物的照片']) assert.match(say(t), /用手按：請按「上傳你家寵物的照片」/, t); assert.equal(picked, 0);
+    const button = { getAttribute: () => 'false', click() { picked += 10; } }, full = () => runControl({ op: 'toggle', id: 'fullscreen-toggle', kind: 'pressed', value: true, label: '全螢幕' }, { document: { getElementById: () => button }, dispatch() {}, getState: () => ({}) });
+    assert.match(full(), /用手按：請按「全螢幕」/); assert.equal(picked, 0);
+    active = true; assert.equal(say('上傳照片'), '好。'); assert.equal(say('上傳你家寵物的照片'), '好。'); assert.equal(picked, 2); assert.equal(full(), '好，開啟全螢幕。');
+  } finally { Object.defineProperty(globalThis, 'navigator', was); }
 });

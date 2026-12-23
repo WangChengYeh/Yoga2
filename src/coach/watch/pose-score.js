@@ -1,5 +1,5 @@
 import { coursePoseTarget, jointAngle2D, trunkError, hiddenNow } from './pose-evaluation.js?v=0.20.19';
-import { REQUIRED_POINTS } from './pose-rules.js?v=0.20.19';
+import { REQUIRED_POINTS, sidePoints } from './pose-rules.js?v=0.20.19';
 import { bodyMetrics, bodyChecks } from './pose-body.js?v=0.20.19';
 import { usableJoint, seenHidden } from './seen.js?v=0.20.19';
 
@@ -70,7 +70,8 @@ export function poseScores(points,frame,aspect=1,world=null,standing=null){
   if(!Array.isArray(points))return {inFrame:0,match:0,parts:{},missing:['全身'],worst:null};
   const seen=i=>usableJoint(points[i]);
   let hidden=null;try{hidden=hiddenNow(frame);}catch{/* no lesson: nothing is hidden */}
-  const counts=i=>hidden?.has(i)?seenHidden(points[i]):seen(i),inFrame=inFrameDigit(counts); // 在鏡頭: as the pose check counts (one rule)
+  const near=frame?.lesson?.side?sidePoints(points):null; // on the floor the body hides the far arm and leg: the near ones count for them (pose-rules.js)
+  const counts=i=>{const at=near&&i>10&&!near.includes(i)?(i%2?i+1:i-1):i;return hidden?.has(at)?seenHidden(points[at]):seen(at);},inFrame=inFrameDigit(counts); // 在鏡頭: as the pose check counts (one rule)
   if(!frame?.lesson||!Number.isFinite(frame.localTime))return {inFrame,match:0,parts:{},missing:inFrame<9?missingJoints(counts):[],worst:null};
   let target;try{target=coursePoseTarget(frame);}catch{return {inFrame,match:0,parts:{},missing:inFrame<9?missingJoints(counts):[],worst:null};}
   const parts={},advice={},detail={};

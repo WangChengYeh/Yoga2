@@ -1,6 +1,7 @@
 import { coachBackground } from './coach-background.js?v=0.20.19';
 import { COURSES, COURSE, LESSONS, lessonStart, courseFrame, courseOf } from '../lesson/course.js?v=0.20.19';
 import { el, one } from '../../devices/display/dom.js?v=0.20.19';
+import { needsTap } from '../../devices/display/pick-picture.js?v=0.20.19';
 import { inApp } from '../../devices/platform/index.js?v=0.20.19';
 
 // Every control used while practising can be said instead of tapped. Matching
@@ -122,6 +123,7 @@ export function runControl(command, { document: doc, dispatch, getState, inLevel
     }
     const on = command.kind === 'checkbox' ? control.checked : control.getAttribute('aria-pressed') === 'true';
     if (on === command.value) return `${command.label}已經是${command.value ? '開啟' : '關閉'}的。`;
+    const tap = command.id === 'fullscreen-toggle' && command.value && needsTap(command.label); if (tap) return tap;
     if (command.kind === 'checkbox') { control.checked = command.value; control.dispatchEvent(new Event('change', { bubbles: true })); }
     else control.click();
     return `好，${command.value ? '開啟' : '關閉'}${command.label}。`;

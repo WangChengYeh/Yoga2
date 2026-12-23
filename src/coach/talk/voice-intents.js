@@ -22,7 +22,7 @@ const LOOSE = [
   // 「這速度我有點吃不消」: the web AI made her faster (the voice AI test, 2026-12-14).
   ['slow', /太快|跟不上|吃不消|受不了|慢慢來|慢慢来|慢一些|慢點|慢点|放慢/],
   ['pause', /休息|喝水|喝口水|好累|累了|等我一下|等等我|不舒服|會痛|会痛|好痛|有點痛|有点痛|上廁所|上厕所/],
-  ['repeat', /沒看清楚|没看清楚|沒看懂|没看懂|再示範|再示范|再看一次|再做一遍/],
+  ['repeat', /^(?:我要|我想|想|要|那)?(?:再[來来做玩練练]一[次遍]|再一遍)(?:吧|好了)?$|沒看清楚|没看清楚|沒看懂|没看懂|再示範|再示范|再看一次|再做一遍/],
   // 「好了我們繼續吧」 went to the AI, which asked back (Android test, issue 376); not 「不要繼續」.
   ['next', /下一[個个](?:動作|动作)?(?:是|叫|要|做|會|会){0,3}(?:什麼|什么|啥|哪一?[個个]?)(?:動作|动作)?$/],
   ['resume', /^(?:好了?|好啦|ok|那)?(?:我們|我们)?(?:繼續|继续)(?:吧|囉|啰|了|練習|练习|上課|上课|帶練|带练)?$/],
@@ -64,10 +64,15 @@ export function respondToUtterance(text, { state, pose = null, now = 0 }) {
     const seconds = Math.max(0, Math.ceil(COURSE_DURATION - state.time));
     return reply(`課程內容還剩${Math.floor(seconds / 60) ? `${Math.floor(seconds / 60)}分` : ''}${seconds % 60}秒，目前是${state.speed}倍速。`);
   }
-  if (intent === 'breath') return reply(frame.complete ? ALL_DONE : `${frame.lesson.name}。${frame.lesson.breath}。`);
+  if (intent === 'breath') return reply(frame.complete ? ALL_DONE : `${frame.lesson.name}。${frame.lesson.breath || '自然呼吸，不要憋氣'}。`);
   if (intent === 'how'||intent === 'tips') return reply(frame.complete?'課程已完成，先放鬆休息；想再練習可以按重播。':`${frame.lesson.name}。${GUIDANCE_TIPS[frame.lesson.id]}`);
   if (intent === 'pose') {
     if (!pose?.active) return reply('相機還沒開啟，暫時看不到你的動作。可以按開啟相機，或直接跟著示範。');
+    if (frame.complete) return reply(/做完：/.test(pose.message) ? `${pose.message.split('　')[0]}。` : ALL_DONE);
+    const fresh = Number.isFinite(pose.updatedAt) && now - pose.updatedAt <= 2500 && now >= pose.updatedAt;
+    if (fresh && pose.valid && pose.say) return reply(`${pose.say}。`); // short, and which way, as she corrects by herself
+    if (fresh && !pose.valid && pose.kind === 'setup' && /步|看不到/.test(pose.message)) return reply(pose.message);
+    if (fresh && !pose.valid && pose.inFrame) return reply('看得到你，全身都在畫面裡。停留的時候我再幫你看。');
     if (!pose.valid || !Number.isFinite(pose.updatedAt) || now - pose.updatedAt > 2500 || now < pose.updatedAt) return reply('目前還沒有穩定的姿勢觀察，請讓全身完整入鏡。我無法保證姿勢正確。');
     return reply(`${pose.message}這只是鏡頭中的有限觀察，不代表整個動作正確。`);
   }

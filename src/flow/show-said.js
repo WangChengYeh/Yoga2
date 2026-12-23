@@ -2,6 +2,8 @@
 // coach-tools.js parseShowPhrase()'s; what each does is the button's own (level-panel.js). And the choices on the screen: a show's that asks, and
 // who is to be the coach in the Cosplay 館.
 import { choiceSaid } from '../coach/talk/coach-tools.js?v=0.20.19';
+import { needsTap } from '../devices/display/pick-picture.js?v=0.20.19';
+import { sayable } from './level-game.js?v=0.20.19';
 
 /** The one reason in the one pause (pause.js) that the show's button, and the word for it, hold (report 699: 「表演可以跳過也要可以暫停」). */
 export const SHOW_PAUSE = 'show-button';
@@ -12,7 +14,10 @@ export function createShowSaid({ phase, player, photo, game, pause, dispatch, re
     show_pause() { if (!pause) return null; pause.hold(SHOW_PAUSE); render(); return '好，先停在這裡，想看再說「繼續」。'; },
     show_resume() { if (player.waitsForTap) { player.begin(); return '好，開始。'; } pause?.release(SHOW_PAUSE); render(); return '好，繼續。'; },
     show_skip() { dispatch({ type: game().view?.ended ? 'show-done' : 'skip', by: 'said' }); return '好，我們去上課。'; },
+    show_end() { if (!game().view?.ended) return null; dispatch({ type: 'show-done', by: 'said' }); return '好。'; }, // the ending's own button
     show_photo() { if (!photo.view.can) return '要到鐵塔上面才能拍照。'; photo.press('take'); return '好，拍一張！'; },
+    photo_save() { if (!photo.view.open) return null; const tap = needsTap('存照片'); if (!tap) photo.press('save'); return tap || '好。'; },
+    photo_close() { if (!photo.view.open) return null; photo.press('close'); return '好。'; },
     show_faster() { if (!game().view?.acting) return null; pause?.release(SHOW_PAUSE); game().hurry(); return '好。'; },
   };
   const choose = (said, known) => {
@@ -20,9 +25,9 @@ export function createShowSaid({ phase, player, photo, game, pause, dispatch, re
     // One rule: words that name a choice on the screen choose it; anything else said in a room may be for the room itself (the 建築公司's
     // description), unless it is a command of the app's (known: 「安靜」「關閉相機」「回報問題」). Choices first, so 「照片」「送出」 said while it listens are the choices, not a house called 「照片」.
     const one = choiceSaid(said, at.options || []);
-    if (!one) return room && !known ? wardrobe?.heard?.(said) || null : null; if (one.lacks) return `${one.text}：${one.lacks}。`;
+    if (!one) return room && !known ? wardrobe?.heard?.(said) || null : null; if (one.lacks) return `${one.text}：${one.lacks}。`; const tap = one.tap && needsTap(sayable(one.text)); if (tap) return tap;
     if (room) void wardrobe.choose(one.index); else { pause?.release(SHOW_PAUSE); game().choose(one.index); }
     return '好。';
   };
-  return (name, { said, known = false } = {}) => (name === 'show_choose' ? choose(said, known) : phase() === 'show' && does[name] ? does[name]() : null);
+  return (name, { said, known = false } = {}) => (name === 'show_choose' ? choose(said, known) : (phase() === 'show' || /photo/.test(name) && photo.view?.can) && does[name] ? does[name]() : null);
 }

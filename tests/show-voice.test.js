@@ -31,3 +31,20 @@ test('issue 987: the choices on the screen, said', async () => {
   const said = createShowSaid({ phase: () => phase, player: {}, photo: {}, game: () => ({ view: { acting: false, options: cabin }, choose: i => log.push('act ' + i) }), pause: { reasons: [], release() {} }, dispatch() {}, render() {}, wardrobe });
   assert.equal(said('show_choose', { said: '換阿橘' }), '好。'); assert.match(said('show_choose', { said: 'Luna' }), /現在的教練/); phase = 'show'; said('show_choose', { said: '撿木材' }); phase = 'lesson'; assert.equal(said('show_choose', { said: '第一個' }), null); assert.deepEqual(log, ['coach 1', 'act 2']);
 });
+
+test('issue 1978: 下一關 and 再一次 as people say them; the photo\'s own buttons, said, in the show and on the result page', async () => {
+  const { parseLevelPhrase, parseShowPhrase, describeTool } = await import('../src/coach/talk/coach-tools.js'), { classifyUtterance } = await import('../src/coach/talk/voice-intents.js'), { createShowSaid } = await import('../src/flow/show-said.js');
+  for (const t of ['下一關', '我要下一關', '我想去下一關', '帶我去下一關', '下一關好了']) assert.equal(parseLevelPhrase(t)?.name, 'next_level', t);
+  for (const t of ['再一次', '再做一次', '再玩一次', '我要再來一次', '再來一遍']) { assert.equal(parseLevelPhrase(t)?.name, 'again_level', t); assert.equal(classifyUtterance(t), 'repeat', t); }
+  assert.equal(parseShowPhrase('存照片').name, 'photo_save'); assert.equal(parseShowPhrase('幫我存照片').name, 'photo_save'); assert.equal(parseShowPhrase('關照片').name, 'photo_close'); assert.equal(describeTool({ name: 'photo_save' }), '存照片');
+  let phase = 'result', view = { can: true, open: false }; const pressed = [], said = createShowSaid({ phase: () => phase, player: {}, photo: { get view() { return view; }, press: w => pressed.push(w) }, game: () => ({}), pause: null, dispatch() {}, render() {} });
+  assert.match(said('show_photo'), /拍一張/); assert.equal(said('photo_save'), null, 'none open'); view = { can: true, open: true }; said('photo_save'); said('photo_close'); assert.deepEqual(pressed, ['take', 'save', 'close']);
+  view = { can: false, open: false }; assert.equal(said('show_photo'), null); assert.equal(said('show_pause'), null); phase = 'show'; assert.match(said('show_photo'), /鐵塔/);
+});
+
+test('issue 1978: a story\'s plain answers and its ending, said: 「算」, 「還」, 「完成」', async () => {
+  const { choiceSaid, parseShowPhrase } = await import('../src/coach/talk/coach-tools.js'), { createShowSaid } = await import('../src/flow/show-said.js'), brave = [{ text: '算，堅持就是勇敢' }, { text: '不算，要看為了什麼' }];
+  assert.equal(choiceSaid('算', brave), brave[0]); assert.equal(choiceSaid('不算', brave), brave[1]); assert.equal(choiceSaid('我', brave), null); assert.equal(choiceSaid('還', [{ text: '還給他，欠的要還' }, { text: '不還，太危險了' }]).text, '還給他，欠的要還');
+  let view = { ended: false }; const sent = [], said = createShowSaid({ phase: () => 'show', player: {}, photo: {}, game: () => ({ view }), pause: null, dispatch: e => sent.push(e.type), render() {} });
+  assert.equal(parseShowPhrase('完成').name, 'show_end'); assert.equal(said('show_end'), null, 'not while it plays'); view = { ended: true }; assert.equal(said('show_end'), '好。'); assert.deepEqual(sent, ['show-done']);
+});

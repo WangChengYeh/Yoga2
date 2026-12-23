@@ -118,3 +118,10 @@ test('issue 1970: in a room that takes a description, a command is the whole sen
   for (const t of ['安靜', '停止聆聽', '關閉相機', '回報問題', '暫停', '繼續', '慢一點']) assert.equal(known(t), true, t);
   const { readFileSync } = await import('node:fs'); assert.match(readFileSync(new URL('../src/coach/talk/voice-panel.js', import.meta.url), 'utf8'), /known:classifyUtterance\(text,\{exact:true\}\)/);
 });
+
+test('issue 1978: 「我做得對嗎」: what to move and which way; seen but between holds; not whole in the picture; the course done', async () => {
+  const { respondToUtterance } = await import('../src/coach/talk/voice-intents.js'), { COURSE_DURATION } = await import('../src/coach/lesson/course.js'), pose = { active: true, valid: false, kind: 'info', message: '動作銜接中，停留時再比較。', updatedAt: 900 };
+  const say = (p, time = 5) => respondToUtterance('我做得對嗎', { state: { ready: true, time, playing: true, speed: 1 }, pose: { ...pose, ...p }, now: 1000 }).reply;
+  assert.equal(say({ valid: true, kind: 'hint', say: '左手抬高一點', message: '調整左手臂高度' }), '左手抬高一點。'); assert.match(say({ inFrame: true }), /看得到你/); assert.match(say({ kind: 'setup', message: '看不到雙腳：往後退一步' }), /往後退一步/); assert.match(say({}), /還沒有穩定/); assert.match(say({ inFrame: true, updatedAt: -9000 }), /還沒有穩定/, 'an old one');
+  assert.match(say({ message: '展臂開胸做完：平均吻合 96%　███', kind: 'observed' }, COURSE_DURATION), /^展臂開胸做完：平均吻合 96%。$/); assert.match(say({}, COURSE_DURATION), /都做完了/);
+});
