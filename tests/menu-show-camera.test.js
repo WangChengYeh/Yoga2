@@ -74,15 +74,17 @@ test('issue 1903: what a show brings is made ready (picture.prepare) before its 
   const coach = { model: root, stage, rest: captureRest(root) }, camera = new THREE.PerspectiveCamera(40, 1, .1, 50), controls = { target: new THREE.Vector3(), update() {} };
   const foe = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial()), prepared = [];
   let release; const linking = new Promise(r => { release = r; });
-  const picture = { canvas: null, prepare: (group) => { prepared.push({ group, visible: group.visible }); clock += 50; return linking; } };
+  const drawn = [], picture = { canvas: null, prepare: (group) => { prepared.push({ group, visible: group.visible }); clock += 50; return linking; }, drawOnePixel: (scene, cam, whole) => drawn.push({ whole, visible: foe.visible, started }) };
   const theShow = { id: 'x', seconds: 30, build: async () => { world.add(foe); return { frame: () => ({ camera: { pos: [0, 1.5, 6], look: [0, 1, 0], fov: 40 }, caption: '', banner: '' }), dispose() {} }; } };
   const player = createShowPlayer({ document: globalThis.document, scene: world, camera, controls, picture, stageCamera: createStageCamera({ camera, controls }), getCoach: () => coach, show: () => theShow, venue: () => null, onRuntime() {}, changed() {}, sayInTurn() {} });
   let started = false; const go = player.start(() => true).then((ok) => { started = ok; });
   await new Promise(r => setTimeout(r, 20));
   assert.deepEqual(prepared.map(p => p.group), [foe], 'the fighter it brought is prepared');
   assert.equal(prepared[0].visible, true, 'visible while prepared (only what is visible is compiled)');
-  assert.equal(started, false, 'the show waits while its shaders are made'); assert.equal(foe.visible, false, 'unseen until then');
+  assert.equal(started, false, 'the show waits while its shaders are made'); assert.equal(foe.visible, false, 'unseen until then'); assert.equal(drawn.length, 0);
   release(); await go;
+  // 0.20.6: compile() alone made other shaders than the frames draw (and none for shadows): one real pixel drawn, the fighter in it.
+  assert.deepEqual(drawn.map(d => [d.whole, d.visible, d.started]), [[[foe], true, false]], 'one pixel drawn with all it brought, before the clock');
   assert.equal(started, true); assert.equal(foe.visible, true, 'then shown');
   player.stop();
 });
