@@ -46,3 +46,12 @@ test('issue 2070: a show that asks, on a phone lying down: its card is at the ri
   stageCamera.underBar(0, size); assert.ok(Math.abs(at()[0] - w / 2) < 1);
   const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8'); assert.match(css, /max-height:560px\)\{html\[data-level-phase="show"\] \.show-choices\{left:auto;width:calc\(50% - 20px/);
 });
+
+test('issue 2070: an upright phone: what the bar covers counts the message line on top of it', () => {
+  const canvas = rect(0, 0, 428, 926), panel = rect(12, 852, 416, 910), page = line => createBars({ defaultView: { getComputedStyle: (of, part) => (part === '::before' ? line : {}) }, getElementById: id => (id === 'level-panel' ? panel : null) });
+  assert.equal(page({ content: '""', height: '72px' }).covers(canvas), 74 + 72); assert.equal(page({ content: 'none', height: 'auto' }).covers(canvas), 74, 'lying down there is none');
+});
+test('issue 2070: 看房: the stones of the path are under her soles, not 3 cm lower', () => {
+  const code = readFileSync(new URL('../src/venues/house/build.js', import.meta.url), 'utf8'), [, high, middle] = code.match(/i < 9; i\+\+\) box\(1\.35, ([\d.]+), \.62, .*?1\.8, (-[\d.]+), \.9 \+ i \* \.82\)/), top = middle * 1 + high / 2;
+  assert.ok(top > -.01 && top <= 0, `${top}`); assert.ok(middle - high / 2 < -.09, 'and stand in the ground');
+});
