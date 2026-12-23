@@ -26,6 +26,10 @@ import { FINAL_LAG } from './echo.js?v=0.20.17';
 import { mayHear } from './rules.js?v=0.20.17';
 import { whereToAllow } from '../platform/permission-help.js?v=0.20.17';
 
+/** The recogniser is asked again this long after it ended. One that ends within QUICK of its start with nothing heard, several times in a row
+ *  (a phone whose browser ends it at once: 71 starts in 10 s, for ever, issue 1972), is asked less and less often, up to SLOWEST. */
+export const AGAIN = 150, QUICK = 1000, SLOWEST = 3000, againAfter = quick => Math.min(SLOWEST, AGAIN * 2 ** Math.max(0, quick - 2));
+
 export class Listener {
   /** ports: what it needs from the conversation (voice-session.js), by name, nothing else (issue 657). */
   constructor(ports) {
@@ -62,7 +66,7 @@ export class Listener {
     if(this.wanted&&this.recognition)return;
     this.detachRecognition();
     if(!this.p.Recognition){this.wanted=false;this.p.emit('unsupported','這裡不支援語音辨識，可用 ⋯ 選單裡「問教練」的按鈕或打字問。');return;}
-    this.wanted=true;this.emptyTurns=0;this.listen();
+    this.wanted=true;this.emptyTurns=0;this.quickEnds=0;this.listen();
   }
   disableListening(announce=true){
     this.wanted=false;this.detachRecognition();this.p.cancelInput();this.inputEvent('disabled');
@@ -83,19 +87,21 @@ export class Listener {
   scheduleListen() {
     if(this.recognition)return;
     const token=this.p.epoch;
-    if(this.wanted)this.p.timer(()=>{if(token===this.p.epoch&&this.wanted)this.listen();},150);
+    if(this.wanted)this.p.timer(()=>{if(token===this.p.epoch&&this.wanted)this.listen();},againAfter(this.quickEnds||0));
     else this.p.emit('off','可以再開啟語音，或用 ⋯ 選單裡「問教練」的按鈕。');
   }
   listen() {
     if(!this.wanted||this.recognition)return;
     const token=this.p.epoch;let recognition;const finals=new Set(),since=new Map() /* each result's words: when they were first heard */;
     try{recognition=new this.p.Recognition();}catch{this.failListening('recognition-create-error','瀏覽器無法建立語音辨識；教練仍可發聲，可使用文字問答。');return;}
+    const began=this.p.now();let heard=false;
     this.recognition=recognition;this.inputObserved={audioActive:null,soundActive:null,speechActive:null};this.inputCapabilities=Object.fromEntries(['onaudiostart','onaudioend','onsoundstart','onsoundend','onspeechstart','onspeechend','onnomatch','onresult'].map(key=>[key,key in recognition]));
     recognition.lang='zh-TW';recognition.continuous=true;recognition.interimResults=true;recognition.maxAlternatives=1;
     const current=()=>token===this.p.epoch&&this.recognition===recognition&&this.wanted;
     const empty=(ended=true)=>{
       if(!current())return;
       if(ended)this.inputEvent('ended',{native:true});this.detachRecognition();
+      this.quickEnds=!heard&&!this.p.utterance&&this.p.now()-began<QUICK?(this.quickEnds||0)+1:0;
       if(this.p.utterance||this.p.speechKind==='reply'){this.scheduleListen();return;}
       if(this.p.inputActive&&this.onsetOnly){this.onsetOnly=false;this.emptyOnsets=(this.emptyOnsets||0)+1;}
       if(this.p.inputActive){this.p.speak('我沒有聽清楚，請再說一次。');this.scheduleListen();return;}
@@ -106,8 +112,8 @@ export class Listener {
     // A sound alone pauses the coach so the person can talk; after two sounds in a row that held no words (a fan,
     // music, the coach's own voice coming back), a sound alone does not, until words come: interim words still
     // pause at once (onresult). Each empty one used to pause the lesson and say 「我沒有聽清楚」 (the full test, 2026-12-14).
-    recognition.onspeechstart=()=>{if(!current())return;this.inputEvent('speech-start',{native:true});if(!this.mayHear()){this.inputEvent('mouth-still',{native:true});return;}if(this.emptyOnsets>=2){this.inputEvent('onset-ignored',{native:true});return;}if(!this.p.utterance&&!this.p.echo.text&&!this.p.thinking){this.onsetOnly=true;this.p.interruptForInput();}};
-    for(const [handler,type] of Object.entries({onaudiostart:'audio-start',onaudioend:'audio-end',onsoundstart:'sound-start',onsoundend:'sound-end',onspeechend:'speech-end',onnomatch:'no-match'}))recognition[handler]=()=>{if(current())this.inputEvent(type,{native:true});};
+    recognition.onspeechstart=()=>{if(!current())return;heard=true;this.inputEvent('speech-start',{native:true});if(!this.mayHear()){this.inputEvent('mouth-still',{native:true});return;}if(this.emptyOnsets>=2){this.inputEvent('onset-ignored',{native:true});return;}if(!this.p.utterance&&!this.p.echo.text&&!this.p.thinking){this.onsetOnly=true;this.p.interruptForInput();}};
+    for(const [handler,type] of Object.entries({onaudiostart:'audio-start',onaudioend:'audio-end',onsoundstart:'sound-start',onsoundend:'sound-end',onspeechend:'speech-end',onnomatch:'no-match'}))recognition[handler]=()=>{if(current()){if(type==='sound-start')heard=true;this.inputEvent(type,{native:true});}};
     recognition.onend=()=>empty(true);
     recognition.onerror=(event)=>{
       if(!current())return;
@@ -115,7 +121,7 @@ export class Listener {
       this.failListening(event.error||'recognition-error',recognitionMessage(event.error),true);
     };
     recognition.onresult=(event)=>{
-      if(!current())return;
+      if(!current())return;heard=true;
       const results=event.results;this.inputEvent('result',{native:true,final:Array.from(results).slice(event.resultIndex||0).some(result=>result.isFinal)});
       for(let index=event.resultIndex||0;index<results.length;index++)if(!since.has(index))since.set(index,this.p.now()-(results[index]?.isFinal?FINAL_LAG:0));
       // Only while the camera sees the mouth moving (the person, 2026-12-14: 「camera 看到嘴巴在動，才把聲音分析，其它時候都
