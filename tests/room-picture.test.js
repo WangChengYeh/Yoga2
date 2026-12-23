@@ -55,3 +55,8 @@ test('issue 2070: 看房: the stones of the path are under her soles, not 3 cm l
   const code = readFileSync(new URL('../src/venues/house/build.js', import.meta.url), 'utf8'), [, high, middle] = code.match(/i < 9; i\+\+\) box\(1\.35, ([\d.]+), \.62, .*?1\.8, (-[\d.]+), \.9 \+ i \* \.82\)/), top = middle * 1 + high / 2;
   assert.ok(top > -.01 && top <= 0, `${top}`); assert.ok(middle - high / 2 < -.09, 'and stand in the ground');
 });
+
+test('issue 2070: the end of a level on an upright phone: she goes up by half of what the bar and its message line cover, not under the buttons', () => {
+  const [w, h] = [360, 740], camera = view(w, h), canvas = { ...rect(0, 0, w, h), clientWidth: w, clientHeight: h }, middle = () => (1 - new THREE.Vector3(0, 1, 0).project(camera).y) / 2 * h, was = middle();
+  createClearPicture({ stageCamera: createStageCamera({ camera }), picture: { canvas }, bars: { cardBeside: () => 0, covers: () => 146 }, now: () => 0 })('result'); assert.ok(Math.abs(was - middle() - 63) < .5, `${was - middle()}`);
+});
