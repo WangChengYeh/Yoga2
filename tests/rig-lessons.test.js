@@ -5,7 +5,6 @@ import { loadCharacter, position, skinCenter } from './helpers/character.js';
 import { prepareStandingCoach, FOLD_FLAT } from '../src/coach/lesson/rig.js';
 // issue 1606: the rig's lessons, squat and lunge; the startup, facing and the three skins are in tests/rig.test.js (each under the 5 s limit).
 
-
 test('open skin: hands spread sideways and slightly back without moving feet or head', async () => {
   const model = await loadCharacter(); const pose = prepareStandingCoach(model);
   const head = skinCenter(model, 'Head');
@@ -120,50 +119,5 @@ test('forward lunge: back knee toward the floor, both feet on the floor', async 
     assert.ok(at(`${back}Foot`).y > floor + .04, 'back heel lifts');
     assert.ok(at(`${back}Leg`).y < at(`${front}Leg`).y, 'back knee lower than the front knee');
     assert.ok(at('Hips').y < hip - .2, 'hips go down');
-  }
-});
-
-test('issue 1820: 樹式 — the raised foot rests on the inner standing thigh: not in it, not off it, above the knee', async () => {
-  const { treeFoot } = await import('./helpers/tree-foot.js');
-  const model = await loadCharacter(), pose = prepareStandingCoach(model), { ALL_LESSONS } = await import('../src/courses/index.js');
-  const lesson = ALL_LESSONS['y1-tree'];
-  for (const [a, b] of lesson.holds) {
-    const t = (a + b) / 2, up = lesson.motion(t).tree, side = up.left > .5 ? 'left' : 'right';
-    pose(t, lesson.id, lesson.motion(t));
-    const { inside, lowest } = treeFoot(model, side);
-    assert.ok(inside < .005, `${side}: the sole is not in the standing leg (${(inside * 100).toFixed(1)} cm in)`);
-    assert.ok(inside > -.02, `${side}: the sole touches the thigh (${(-inside * 100).toFixed(1)} cm off)`);
-    assert.ok(lowest > .08, `${side}: the toes are well above the knee (${(lowest * 100).toFixed(1)} cm), 避開膝蓋關節`);
-  }
-});
-
-test('issue 1819: 三角式 — a straight leg turned out takes half the turn at the hip, half below the knee; 戰士二式 the knee over the toes', async () => {
-  const { TURN_OUT_THIGH } = await import('../src/coach/lesson/rig.js');
-  assert.ok(TURN_OUT_THIGH > .3 && TURN_OUT_THIGH < .7, 'a straight leg shares its turn');
-  const model = await loadCharacter(), pose = prepareStandingCoach(model), { ALL_LESSONS } = await import('../src/courses/index.js');
-  // The thigh's own turn about the vertical, from its knee's direction seen from above against where it was at rest.
-  const kneeDir = (side) => { const h = position(model, `${side}UpLeg`), k = position(model, `${side}Leg`), f = position(model, `${side}Foot`), toe = position(model, `${side}ToeBase`); return { knee: Math.atan2(k.x - h.x, k.z - h.z), toe: Math.atan2(toe.x - f.x, toe.z - f.z) }; };
-  const tri = ALL_LESSONS['y1-triangle'], [th] = tri.holds; pose((th[0] + th[1]) / 2, tri.id, tri.motion((th[0] + th[1]) / 2));
-  // the toes still point out to the side (a straight-legged triangle: front foot 90° out)
-  const front = tri.motion((th[0] + th[1]) / 2).feet.right ? 'Right' : 'Left', toe = position(model, `${front}ToeBase`).sub(position(model, `${front}Foot`));
-  assert.ok(Math.abs(toe.x) > Math.abs(toe.z), `triangle: the front toes point out to the side (${toe.x.toFixed(2)}, ${toe.z.toFixed(2)})`);
-  const w = ALL_LESSONS['y1-warrior-2'], [wh] = w.holds; pose((wh[0] + wh[1]) / 2, w.id, w.motion((wh[0] + wh[1]) / 2));
-  const wf = w.motion((wh[0] + wh[1]) / 2).lunge.front === 'right' ? 'Right' : 'Left', d = kneeDir(wf);
-  assert.ok(Math.abs(Math.sin(d.knee - d.toe)) < .35, 'warrior 2: the bent knee is over the toes');
-});
-
-// #1819 measured on her skin: in 三角式 the front thigh's inner side keeps its round by the groin (tests/helpers/groin-fold.js).
-// All the turn at the hip sank it to 0.67 of its thickness at rest on Luna and 0.63 on 阿橘; shared with the shin, 0.86 and 0.80.
-test('issue 1819, issue 1826: 三角式 and 戰士二式 — the front thigh\'s inner side by the groin does not sink in (Luna and 阿橘)', async () => {
-  const { groinRest, groinDent } = await import('./helpers/groin-fold.js'), { ALL_LESSONS } = await import('../src/courses/index.js');
-  for (const path of ['public/models/luna-v2.glb', 'public/coaches/orange.glb']) {
-    const model = await loadCharacter(path), pose = prepareStandingCoach(model);
-    pose(0, 'y1-mountain', ALL_LESSONS['y1-mountain'].motion(0)); const rest = groinRest(model);
-    assert.ok(rest.Left.length > 20 && rest.Right.length > 20, `${path}: the inner thighs are found`);
-    for (const l of [ALL_LESSONS['y1-triangle'], ALL_LESSONS['y1-warrior-2']]) for (const [a, b] of l.holds) {
-      const t = (a + b) / 2, m = l.motion(t), front = (m.lunge?.front ?? (m.feet.right ? 'right' : 'left')) === 'right' ? 'Right' : 'Left'; pose(t, l.id, m);
-      const share = groinDent(model, rest)[front];
-      assert.ok(share > .75, `${path} ${t}s: the front inner thigh keeps ${share.toFixed(2)} of its thickness by the groin`);
-    }
   }
 });

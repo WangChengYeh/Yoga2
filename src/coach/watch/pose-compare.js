@@ -6,6 +6,7 @@
 // pose, and points are [x, y] in the camera picture (0…1, x to the picture's right, y down), as MediaPipe gives them.
 
 import { FOLD_ROOM, foldShort, warningOf } from './pose-body.js?v=0.20.13';
+import { spokenCue } from './spoken-cue.js?v=0.20.13';
 
 export const JOINTS = Object.freeze([
   { key: 'lsh', name: '左肩', a: 13, b: 11, c: 23, cue: '調整左手臂高度，讓上臂與軀幹夾角接近目標' },
@@ -23,6 +24,8 @@ export const JOINTS = Object.freeze([
 ]);
 export const BONES = Object.freeze([[11, 12], [11, 13], [13, 15], [15, 19], [12, 14], [14, 16], [16, 20], [11, 23], [12, 24], [23, 24],
   [23, 25], [25, 27], [27, 31], [24, 26], [26, 28], [28, 32]]);
+/** A twist's own part: which way the person turns. b: where the ring goes, the shoulder that comes forward. */
+const TURNS = Object.freeze({ left: { key: 'turn', name: '上半身', b: 12, cue: '從胸口往你的左邊轉，骨盆保持朝前', say: '上半身往左轉' }, right: { key: 'turn', name: '上半身', b: 11, cue: '從胸口往你的右邊轉，骨盆保持朝前', say: '上半身往右轉' } });
 export const HOLD_AT = 85, CLOSE = 8, HISTORY = 360, SMOOTH = .38, VOICE_EVERY_MS = 7000, VISIBLE = .35;
 
 // Its eight poses: how long to hold, breathing, what it trains, the cue and what to look out for. Yoga2's courses
@@ -115,34 +118,50 @@ export function learnLengths(lengths, user) {
 }
 const square = (p, aspect) => { const o = {}; for (const k in p) o[k] = [p[k][0] * aspect, p[k][1]]; return o; };
 const unsquare = (p, aspect) => { if (!p) return p; const o = {}; for (const k in p) o[k] = [p[k][0] / aspect, p[k][1]]; return o; };
-const ARMS = new Set(['lsh', 'rsh', 'lel', 'rel', 'lwr', 'rwr']), HIPS = new Set(['lhip', 'rhip']);
+const ARMS = new Set(['lsh', 'rsh', 'lel', 'rel', 'lwr', 'rwr']), HIPS = new Set(['lhip', 'rhip']), KNEES = new Set(['lknee', 'rknee']), WRISTS = new Set(['lwr', 'rwr']);
+/** Where her knee is straight (STRAIGHT_KNEE and over), one bent up to SOFT_KNEE more is right too: 「膝蓋可微彎，不鎖死」. In a forward fold up to FOLD_KNEE.
+ *  The hip and the ankle on that leg move with it: SOFT_ALONG of the bend. */
+const STRAIGHT_KNEE = 160, SOFT_KNEE = 15, FOLD_KNEE = 45, SOFT_ALONG = .65;
 /** body: { target, metrics } (pose-evaluation.js bodyNow): what the pose asks of the whole body and what the camera measures of it, or null.
- *  Bending forward, the trunk points at the phone: the flat picture's arm angles mean nothing and rest, and where any comfortable depth
- *  will do (lesson.anyDepth), or the knees are hidden behind her arms, the hips go by the measured fold. What can hurt (warningOf) is the one to fix, whatever else is off; holding: the warning the last reading had. */
-export function evaluate(user, coach, body = null, holding = null) {
+ *  Bending forward or turned, the trunk points at the phone or away: the flat picture's arm angles mean nothing and rest (a hand turned to the camera: its wrist), and where any comfortable depth
+ *  will do (lesson.anyDepth), or the knees are hidden behind her arms, the hips go by the measured fold. What can hurt (warningOf) is the one to fix, whatever else is off; holding: the warning the last reading had. side: filmed from the side. worst.say: what she says of it (spoken-cue.js). */
+export function evaluate(user, coach, body = null, holding = null, side = false) {
   const rows = []; let sum = 0, n = 0, worst = null;
   const folding = body?.target?.fold != null, comfortable = folding && body.target.foldLeast < body.target.fold, short = folding ? foldShort(body.target, body.metrics) : null;
+  // How far a knee is bent where hers is straight: that leg's hip and ankle follow it.
+  const bent = s => { const k = JOINTS.find(q => q.key === `${s}knee`), mine = angle(user, k.a, k.b, k.c), hers = angle(coach, k.a, k.b, k.c); return !folding && mine != null && hers >= STRAIGHT_KNEE ? Math.max(0, hers - mine) : 0; };
   for (const j of JOINTS) {
     let cur = angle(user, j.a, j.b, j.c); const tgt = angle(coach, j.a, j.b, j.c);
-    if (folding && ARMS.has(j.key)) cur = null;
+    if ((folding || body?.target?.twist != null) && ARMS.has(j.key) || body?.target?.handsToCamera && WRISTS.has(j.key)) cur = null;
+    if (folding && HIPS.has(j.key) && cur != null && tgt != null && cur < tgt) cur = tgt; // bent further than she is: nothing to put right
+    if (KNEES.has(j.key) && cur != null && tgt != null && cur < tgt) cur = Math.min(tgt, cur + (folding ? FOLD_KNEE : tgt >= STRAIGHT_KNEE ? SOFT_KNEE : 0));
+    if (cur != null && tgt != null && /hip|ank/.test(j.key)) { const room = Math.min(SOFT_KNEE, bent(j.key[0])) * SOFT_ALONG; cur = cur < tgt ? Math.min(tgt, cur + room) : Math.max(tgt, cur - room); }
     if (folding && HIPS.has(j.key) && tgt != null && (comfortable || cur == null)) cur = short == null ? null : tgt + (comfortable ? short : Math.max(0, short - FOLD_ROOM));
     if (cur == null || tgt == null) { rows.push({ j, tgt, cur: null, diff: null, score: null }); continue; }
     const diff = Math.abs(cur - tgt), score = Math.max(0, 100 - diff * 1.7);
     rows.push({ j, tgt, cur, diff, score }); sum += score; n++;
     if (!worst || diff > worst.diff) worst = rows[rows.length - 1];
   }
+  // A twist: not turned, or the other way, is no twist, whatever the legs do. From a third of her turn on it is right.
+  const turn = body?.target?.twist, turned = body?.metrics?.twist;
+  if (turn != null && Number.isFinite(turned)) {
+    const cur = turned * Math.sign(turn), tgt = Math.abs(turn), diff = Math.max(0, tgt / 3 - cur) * 2, score = Math.max(0, 100 - diff * 1.7);
+    rows.push({ j: TURNS[turn > 0 ? 'left' : 'right'], tgt, cur, diff, score }); sum += score; n++; if (!worst || diff > worst.diff) worst = rows[rows.length - 1];
+  }
+  if (worst && /hip|ank/.test(worst.j.key) && worst.diff > CLOSE && bent(worst.j.key[0]) > SOFT_KNEE) worst = rows.find(r => r.j.key === `${worst.j.key[0]}knee`);
   // One key joint far off is not 「很接近」 (the pose review, 2026-12-21: 40° off at one joint still scored about 94): the score
   // is at most that joint's own score plus KEY_ROOM. Wrists and ankles are left out: the picture reads them poorly.
   const key = rows.filter((r) => r.diff != null && KEY_JOINTS.has(r.j.key)).sort((a, b) => b.diff - a.diff)[0];
   const average = n ? sum / n : 0, score = key ? Math.min(average, key.score + KEY_ROOM) : average;
   const warning = body && warningOf(body.target, body.metrics, holding);
   if (warning) worst = { j: warning, tgt: null, cur: null, diff: warning.error, score: null, warning: true };
+  else if (worst) worst = { ...worst, say: spokenCue(worst, user, coach, { side, folding, lunge: body?.target?.frontKnee != null && !body.target.frontKnee.wide, knee: rows.find(r => r.j.key === `${worst.j.key[0]}knee`) }) };
   return { score, rows, worst };
 }
 /** Is the worst one to be told: a warning always, a joint when more than CLOSE off. */
 export const isOff = worst => Boolean(worst && (worst.warning || worst.diff > CLOSE));
 /** The joints one far off of which holds the whole score down, and by how much it may sit above that joint's own score. */
-export const KEY_JOINTS = new Set(['lsh', 'rsh', 'lel', 'rel', 'lhip', 'rhip', 'lknee', 'rknee']), KEY_ROOM = 30;
+export const KEY_JOINTS = new Set(['lsh', 'rsh', 'lel', 'rel', 'lhip', 'rhip', 'lknee', 'rknee', 'turn']), KEY_ROOM = 30;
 /** The hint under the picture: the joint most off and its cue, or 很接近 when nothing is more than 8° off. */
 export function hintOf(ev) {
   // No joint seen to compare (only the head and shoulders in the picture): not 很接近 (the person's iPhone, 2026-12-20).
@@ -262,7 +281,7 @@ export function createPoseCompare({ now = () => performance.now() } = {}) {
       user = smooth(user, raw);
       const seen = square(user, aspect); learnLengths(lengths, seen);
       const target = side ? faceLike(front, seen) : front;
-      const ev = evaluate(seen, target, body, latest?.worst?.warning ? latest.worst.j.key : null), dt = last == null ? 0 : Math.min(life, time - last) / 1000; last = time;
+      const ev = evaluate(seen, target, body, latest?.worst?.warning ? latest.worst.j.key : null, side), dt = last == null ? 0 : Math.min(life, time - last) / 1000; last = time;
       if (doing) { if (ev.score >= HOLD_AT && !ev.worst?.warning) held += dt; history.push(ev.score); if (history.length > HISTORY) history.shift(); }
       const ideal = idealCoach(target, seen, lengths);
       if (firstTime == null) firstTime = time;
@@ -276,6 +295,8 @@ export function createPoseCompare({ now = () => performance.now() } = {}) {
       lastVoice = time; return latest.worst.j.cue;
     },
     finish, lost,
+    /** The same move from its beginning again (再一次, 從頭開始): its seconds and its curve too. */
+    again() { held = 0; history = []; },
     get latest() { return latest; },
     /** The move just done: { key, average, best, held, curve }, or null. */
     get finished() { return finished; },

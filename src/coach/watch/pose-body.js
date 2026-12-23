@@ -19,6 +19,14 @@ export const KNEES_IN_MIN_FEET = 0.5;
 export const FOLD_ENOUGH = 40;
 /** The measured fold's own error (degrees): this far short of a whole fold is not told. */
 export const FOLD_ROOM = 25;
+// A forearm turned toward the camera: how the hand is bent does not show in the picture. A lesson that turns them there and back (前臂外轉): in
+// none of it, for who is half a second behind her has them turned when hers are not.
+const toCamera = motion => Math.max(motion?.left?.forearmDepth ?? 0, motion?.right?.forearmDepth ?? 0) > 1, turning = new WeakMap();
+function handsTurn(lesson) {
+  if (typeof lesson?.motion !== 'function') return false;
+  if (!turning.has(lesson)) { let any = false; for (let t = 0; t <= lesson.duration && !any; t += .5) any = toCamera(lesson.motion(t)); turning.set(lesson, any); }
+  return turning.get(lesson);
+}
 /** lesson: the lesson of this motion (anyDepth: its words say not to chase depth, so a shallower fold than hers is right). */
 export function bodyTarget(motion, lesson = null) {
   const fold = motion.fold || 0, knee = motion.knee || 0, twist = motion.twist || 0, stride = motion.lunge?.stride || 0;
@@ -31,6 +39,7 @@ export function bodyTarget(motion, lesson = null) {
   target.tree = (motion.tree?.left || 0) > .5 ? 'left' : (motion.tree?.right || 0) > .5 ? 'right' : null;
   // Arms in the flat picture mean little when the body bends forward or turns, or the hands
   // point at the camera: those checks rest while this pose is held.
+  target.handsToCamera = toCamera(motion) || handsTurn(lesson);
   target.feetApart = (motion.legSpread || 0) > .05;
   target.armsInPicture = fold <= .3 && Math.abs(twist) <= .2 && knee <= .2 && Math.max(motion.left?.depth ?? 0, motion.right?.depth ?? 0) <= 1;
   return target;

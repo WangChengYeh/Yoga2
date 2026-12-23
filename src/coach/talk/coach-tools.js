@@ -169,7 +169,7 @@ export function parseLevelPhrase(raw, levels = []) {
   }
   if ((m = said.match(new RegExp(`^(?:去|到|玩|進|进|開始|开始)?第(${NUM})關(?:吧|好了)?$`)))) { const n = chineseNumber(m[1]); return Number.isInteger(n) && n >= 1 ? checkTool('go_level', { number: n }) : null; }
   if (/^(?:去|到|玩|進入|进入)?下一關(?:吧)?$/.test(said)) return checkTool('next_level', {});
-  if (/^(?:回|回到|回去|返回)(?:關卡)?地圖(?:吧)?$/.test(said)) return checkTool('back_to_map', {});
+  if (/^(?:我要|我想|帶我)?(?:回|回到|回去|返回|去|到|打開)(?:關卡)?(?:地圖|小鎮)(?:吧|玩|看看)?$/.test(said)) return checkTool('back_to_map', {});
   if (/^(?:這關|这关|這一關)?(?:再一次|再來一次|再来一次|重來|重来)$/.test(said)) return { name: 'again_level', arguments: {} };
   if (/^(?:進去|进去|進入關卡|进入关卡|開始關卡|开始关卡)$/.test(said)) return checkTool('next_level', {});
   return null;

@@ -80,7 +80,7 @@ export function createTour({ levels, at, go, inTown, toTown, leaving = () => fal
       onRuntime('tour', { phase: stopped ? 'stopped' : 'done', code: stopped || String(walked) });
       return { walked, of: list.length, stopped };
     },
-    async yoga({ enterMs = 120000, levelMs = 15 * 60000, pauseMs = 1500, sleep = ms => new Promise(r => setTimeout(r, ms)) } = {}) {
+    async yoga({ enterMs = 120000, levelMs = 15 * 60000, pauseMs = 1500, sayMs = 800 /* a phone's voice has begun by then */, sleep = ms => new Promise(r => setTimeout(r, ms)) } = {}) {
       const my = ++run, alive = () => my === run, list = courses(), limit = () => levelMs + lasts();
       const until = waiter(alive, sleep);
       on = true; onRuntime('tour', { phase: 'yoga-start', code: String(list.length) });
@@ -89,7 +89,9 @@ export function createTour({ levels, at, go, inTown, toTown, leaving = () => fal
       const hall = levels().find(l => l.kind === 'hall');
       if (!stopped && hall && at().phase !== 'map') { const missed = await intoHall(hall, until, enterMs); if (missed) stopped = alive() ? missed : 'stopped'; }
       for (const c of stopped ? [] : list) {
-        teach(c); say(`Yoga，第 ${done + 1} 堂：${c.name}。`);
+        // Which course, to its end; then the course, whose first words name its first movement.
+        say(`Yoga，第 ${done + 1} 堂：${c.name}。`); await sleep(sayMs); await until(() => !speaking(), 10000); if (!alive()) { stopped = 'stopped'; break; }
+        teach(c);
         stopped = await toItsEnd(c.id, { until, alive, sleep, limit, pauseMs }); if (stopped) break;
         done += 1;
         if (c !== list.at(-1) && inTown()) { stopped = 'left'; break; }

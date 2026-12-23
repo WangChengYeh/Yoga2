@@ -18,7 +18,7 @@ export default play({
   rounds: [
     { ask: '第一站：雅典的廣場，西元前五世紀。', choices: [
       { text: '最有智慧的人', ...story('德爾菲的神諭說，沒有人比蘇格拉底更有智慧。他不信，到處去問自認聰明的人，發現他們其實不懂，自己至少知道自己不懂。', '我唯一知道的，就是我一無所知。', { act: 'tell', sets: 'oracle' }) },
-      { text: '先做瑜伽暖身', act: 'stretch', lesson: true, gives: { body: 1 }, tells: '思考之前，先讓身體醒過來。', say: '先暖身，腦袋會更清楚。' } ] },
+      { text: '先做瑜伽暖身', act: 'stretch', lesson: true, gives: { body: 1 }, tells: '思考之前，先讓身體醒過來。', say: '先暖身，腦袋會更清楚。', back: { tells: '身體醒了，頭腦也醒了。', say: '好，現在來問問題。' } } ] },
     { ask: '第二站：老人克法洛斯說，正義就是說實話、欠的要還。朋友借你一把刀，後來他發瘋了來要回去，你還嗎？', choices: [
       { text: '還給他，欠的要還', ...story('蘇格拉底會再問：他拿刀去傷人怎麼辦？大家都會說這時不該還。所以「欠的要還」不是正義的全部。', '定義一碰到反例，就要重新想。', { act: 'ask', sets: 'justice' }) },
       { text: '不還，太危險了', ...story('蘇格拉底也是這樣想：這時不該還。所以「說實話、欠的要還」不是正義的定義，還要再找。', '你剛剛就用了一個反例！', { act: 'proud', sets: 'justice' }) } ] },
@@ -37,7 +37,7 @@ export default play({
     { ask: '最後一站：他的學生們。', choices: [
       { text: '柏拉圖的洞穴', ...story('柏拉圖說：一群人被綁在洞裡，只看得到牆上的影子，就以為那是真的。有人走出洞口看到太陽，回來說，卻沒人相信。', '我們看到的，會不會只是影子？', { act: 'show', sets: 'cave' }) },
       { text: '亞里斯多德的中庸', ...story('柏拉圖的學生亞里斯多德說：美德在兩個極端的中間。勇氣在魯莽和膽小之間，大方在浪費和小氣之間。', '剛剛好，最難，也最好。', { act: 'think', sets: 'mean' }) },
-      { text: '做瑜伽收心', act: 'stretch', lesson: true, again: true, gives: { body: 1 }, tells: '問題問完了，換身體安靜下來。', say: '深呼吸，把今天的問題帶回家。' } ] },
+      { text: '做瑜伽收心', act: 'stretch', lesson: true, again: true, gives: { body: 1 }, tells: '問題問完了，換身體安靜下來。', say: '深呼吸，把今天的問題帶回家。', back: { tells: '身體靜下來了。', say: '今天的問題，帶回家慢慢想。' } } ] },
   ],
   acts: {
     hello: { caption: '歡迎來到雅典', camera, keys: [at(0, 'stand'), at(.5, 'wave'), at(1, 'wave2'), at(1.5, 'wave'), at(2.2, 'stand')] },

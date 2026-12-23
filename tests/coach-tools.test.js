@@ -68,6 +68,7 @@ test('the levels: fixed phrases and the AI lines for 第 N 關, 下一關, 回�
   assert.deepEqual(name('第二關'), ['go_level', 2]); assert.deepEqual(name('去第 3 关'), ['go_level', 3]); assert.deepEqual(name('玩第十二關吧'), ['go_level', 12]);
   assert.deepEqual(name('下一關'), ['next_level', null]); assert.deepEqual(name('進去'), ['next_level', null]);
   assert.deepEqual(name('回地圖'), ['back_to_map', null]); assert.deepEqual(name('回到关卡地图'), ['back_to_map', null]);
+  for (const said of ['去地圖', '去小鎮', '打開地圖', '我要去小鎮', '回小鎮']) assert.deepEqual(name(said), ['back_to_map', null], said);
   assert.deepEqual(name('再一次'), ['again_level', null]);
   for (const other of ['往前走兩公尺', '跳舞', '第二個動作', '下一個動作', '暫停']) assert.equal(parseLevelPhrase(other), null, other);
   // By name (「用語音到哪館」), and 「離開」 alone.

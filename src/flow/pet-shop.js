@@ -3,7 +3,6 @@
 // 建築公司 (company.js) and the Cosplay 館 (wardrobe.js).
 import { pickPicture } from '../devices/display/pick-picture.js?v=0.20.13';
 
-const STATE = { sent: '看照片中', failed: '沒做成' };
 export function createPetShop({ pets, pick = pickPicture, say = () => {}, changed = () => {}, onRuntime = () => {} } = {}) {
   let page = 'main', line = '', busy = false;
   const tell = t => { line = t; changed(); };
@@ -13,7 +12,8 @@ export function createPetShop({ pets, pick = pickPicture, say = () => {}, change
   const options = () => {
     if (page === 'mine') return [...pets.list.map(o => (o.state === 'kept'
       ? { text: o.name, side: pets.with === o.id ? '現在跟著你' : `一隻${o.pet.kind === 'dog' ? '狗' : '貓'}，按一下帶著走`, does: () => bring(o.id, o.name) }
-      : { text: o.name, lacks: STATE[o.state] || o.state, does: () => (o.why ? (tell(o.why), true) : false) })),
+      : o.state === 'failed' ? { text: o.name, side: '沒做成，按一下看原因', does: () => { tell(o.why || '這張照片看不出是貓還是狗。'); return true; } }
+        : { text: o.name, lacks: '看照片中', does: () => false })),
       ...(pets.list.length ? [{ text: '放走一隻', side: '從這支手機拿掉', does: () => turn('remove') }] : []), { text: '回上一頁', does: () => turn('main') }];
     if (page === 'town') return [...pets.town.map(t => ({ text: t.name, side: pets.with === t.id ? '現在跟著你' : '按一下帶著走', does: () => bring(t.id, t.name) })), { text: '回上一頁', does: () => turn('main') }];
     if (page === 'remove') return [...pets.list.map(o => ({ text: o.name, side: '按一下放走', does: () => { pets.remove(o.id); tell(`${o.name}放走了。`); page = 'mine'; changed(); return true; } })), { text: '回上一頁', does: () => turn('mine') }];

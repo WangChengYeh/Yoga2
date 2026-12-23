@@ -105,3 +105,8 @@ test('issue 1865: a page that comes after one whose process ended takes no answe
   // Android: the page's own mark on its address (a course has begun) forgets no permission question that is on the screen.
   assert.doesNotMatch(main, /void doUpdateVisitedHistory/); assert.match(main, /if \(request\.isForMainFrame\(\)\) runOnUiThread\(permissions::clear\);/);
 });
+
+test('issue 1862: Android: a wait for the phone\'s own AI to come down ends when its page has left, so that the next load is not behind it', () => {
+  const nano = kt.slice(kt.indexOf('private fun loadNano('), kt.indexOf('model.warmup()'));
+  assert.match(kt, /loadNano\(id, allowDownload, mine\)/); assert.match(nano, /while \(coming\.isActive && loads\.get\(\) == mine\)/); assert.match(nano, /if \(left\) return Download\.CANCELLED/);
+});
