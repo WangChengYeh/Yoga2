@@ -45,6 +45,14 @@ test('issue 1892: docs/FEATURES.md: every program, document and test it names is
   for (const t of tests) if (!existsSync(join(root, `tests/${t}.test.js`))) gone.push(`tests/${t}.test.js`);
   assert.ok(tests.length > 150, `${tests.length} tests named`); assert.deepEqual([...new Set(gone)], []);
 });
+test('issue 1892: docs/FEATURES.md leaves out no town tool, menu group or host address', async () => {
+  // Counted from the code, so a new one fails here until FEATURES.md has a row for it.
+  const doc = read('docs/FEATURES.md'), { COACH_TOOLS } = await import('../src/coach/talk/coach-tools.js'), { GROUPS } = await import('../src/devices/display/fullscreen-tools.js');
+  const routes = [...new Set([...read('report-server/server.py').matchAll(/\/api\/[a-z-]+/g)].map(m => m[0]))];
+  assert.ok(COACH_TOOLS.length > 10 && GROUPS.length > 5 && routes.length > 5);
+  const missing = [...COACH_TOOLS.map(t => t.name).filter(n => !doc.includes(`\`${n}\``)), ...GROUPS.map(([title]) => title).filter(t => !doc.includes(t)), ...routes.filter(r => !doc.includes(r))];
+  assert.deepEqual(missing, []);
+});
 test('issue 1892: docs/FEATURES.md counts the AI\'s commands and the town\'s tools as they are', async () => {
   const { COACH_TOOLS } = await import('../src/coach/talk/coach-tools.js'), { AI_COMMANDS } = await import('../src/coach/talk/voice-controls.js');
   const [, commands, tools] = read('docs/FEATURES.md').match(/`AI_COMMANDS`（(\d+) 個.*?`COACH_TOOLS`（(\d+) 個）/) || [];
