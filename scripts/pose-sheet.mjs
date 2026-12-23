@@ -1,4 +1,4 @@
-// Pose sheet: Luna in every lesson pose, for a person to review (the person,
+// Pose sheet: Luna in every lesson pose, for Claude to look at before a pose change is merged (docs/RULES.md 19; the person,
 // 2026-12-12: 「Luna 要擺出各種瑜伽姿勢都要漂亮，avatar 之前有一張姿勢圖做review」).
 // Each pose at the middle of its hold, from the front, the front-left and the
 // side, and a close look at the chest and armpits (from behind when bent forward).
@@ -180,7 +180,7 @@ const server = createServer(async (q, r) => {
 }).listen(port, '127.0.0.1');
 
 const profile = await mkdtemp(join(tmpdir(), 'yoga2-pose-sheet-'));
-const browser = spawn(chrome, ['--headless=new', `--user-data-dir=${profile}`, `--remote-debugging-port=${debugPort}`, '--no-first-run', '--no-sandbox', '--disable-dev-shm-usage',
+const browser = spawn(chrome, ['--headless=new', '--mute-audio', `--user-data-dir=${profile}`, `--remote-debugging-port=${debugPort}`, '--no-first-run', '--no-sandbox', '--disable-dev-shm-usage',
   '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--window-size=900,900', 'about:blank'], { stdio: 'ignore' });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let result, errors = [];

@@ -17,13 +17,14 @@ for P in CAMERA RECORD_AUDIO; do
     { echo "Allow the camera and microphone for Yoga2 on the phone, then run this again."; exit 1; }
 done
 mkdir -p test-results/android
-# #1636: quiet for the run (SOUND_VOLUME, default 15 % of the maximum: tests in the morning at home); only while the
+# At night silent (docs/RULES.md 9): the checks that need the speaker are skipped, and the report says so. By day they
+# run: SOUND_VOLUME (15 %) for the run, and only while the
 # self-test measures a sentence from the speaker is it MEASURE_VOLUME (default 40 %), then quiet again. Put back after,
 # however it ends (#1781: scripts/android-volume.sh).
-. scripts/android-volume.sh; quiet_volume ${SOUND_VOLUME:-15}
+. scripts/android-volume.sh; quiet_volume $TEST_PERCENT
 echo "$NOW of $MAX" > test-results/android/volume-before.txt
-export YOGA2_ADB="$ADB" YOGA2_QUIET_VOLUME=$(( MAX * ${SOUND_VOLUME:-15} / 100 )) YOGA2_MEASURE_VOLUME=$(( MAX * ${MEASURE_VOLUME:-40} / 100 ))
-echo "${MEASURE_VOLUME:-40} % only while measuring the speaker"
+export YOGA2_ADB="$ADB" YOGA2_QUIET_VOLUME=$(( MAX * TEST_PERCENT / 100 )) YOGA2_MEASURE_VOLUME=$(( MAX * ${MEASURE_VOLUME:-40} / 100 ))
+if [ "$TEST_PERCENT" != 0 ]; then echo "${MEASURE_VOLUME:-40} % only while measuring the speaker"; else echo "Night: silent, the speaker checks are skipped"; fi
 run() { # $1: report name, $2: --ez noSystemAI true|false
   "$ADB" shell am force-stop $PKG
   "$ADB" shell am start -n $PKG/io.github.wangchengyeh.yoga2.MainActivity --ez selftest true --ez noSystemAI $2 >/dev/null

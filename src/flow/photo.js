@@ -2,9 +2,9 @@
 // city, and the coach as she stands up there in a small print on it. It is taken from the 3D itself, laid out here, shown
 // in the middle of the screen and kept by the phone when the person says so. Nothing is sent anywhere.
 import * as THREE from 'three';
-import { bonesOf } from '../show-kit/bones.js?v=0.20.31';
-import { coachName } from '../show-kit/name.js?v=0.20.31';
-import { saveFile, savedMessage } from '../devices/platform/save-file.js?v=0.20.31';
+import { bonesOf } from '../show-kit/bones.js?v=0.20.32';
+import { coachName } from '../show-kit/name.js?v=0.20.32';
+import { saveFile, savedMessage } from '../devices/platform/save-file.js?v=0.20.32';
 
 const WIDE = 1200, HIGH = 1600, PRINT = { x: 60, y: 64, w: 400, h: 500, edge: 22, foot: 62, turn: -.07 };
 
@@ -41,7 +41,8 @@ export function createPhoto({ document, scene, picture, city, near = () => [], c
     g.textBaseline = 'middle'; g.textAlign = 'right'; g.shadowColor = 'rgba(10,30,40,.6)'; g.shadowBlur = 14; g.fillStyle = '#fff'; g.font = `700 46px ${font}`; g.fillText('Yoga Avatar 3D City', WIDE - 52, HIGH - 108); g.font = `500 34px ${font}`; g.fillText(`瞭望鐵塔　${now.getFullYear()}.${two(now.getMonth() + 1)}.${two(now.getDate())}`, WIDE - 52, HIGH - 56);
     if (coach) {
       g.save(); g.translate(x + w / 2, y + h / 2); g.rotate(lean); g.shadowColor = 'rgba(10,20,30,.45)'; g.shadowBlur = 34; g.shadowOffsetY = 12; g.fillStyle = '#fffdf7'; g.fillRect(-w / 2, -h / 2, w, h); g.shadowColor = 'transparent';
-      snap(ofHer(coach.at, coach.ahead), g, -w / 2 + edge, -h / 2 + edge, w - 2 * edge, h - edge - foot);
+      const { model } = who(), was = model.visible; model.visible = true; // from her own eyes she is not drawn (app.js); in her own print she is
+      try { snap(ofHer(coach.at, coach.ahead), g, -w / 2 + edge, -h / 2 + edge, w - 2 * edge, h - edge - foot); } finally { model.visible = was; }
       g.fillStyle = '#2b3a36'; g.textAlign = 'center'; g.font = `600 32px ${font}`; g.fillText(coachName(), 0, h / 2 - foot / 2); g.restore();
     }
     picture.wiped(2); return sheet;

@@ -1,6 +1,6 @@
-import { GUIDANCE_TIPS } from '../lesson/guidance.js?v=0.20.31';
-import { inApp } from '../../devices/platform/index.js?v=0.20.31';
-import { ALL_LESSONS, LESSONS, COURSE_DURATION, courseFrame } from '../lesson/course.js?v=0.20.31';
+import { GUIDANCE_TIPS } from '../lesson/guidance.js?v=0.20.32';
+import { inApp } from '../../devices/platform/index.js?v=0.20.32';
+import { ALL_LESSONS, LESSONS, COURSE_DURATION, courseFrame } from '../lesson/course.js?v=0.20.32';
 
 const phrases = {
   slow: ['慢一點','慢一点','放慢','放慢一點','放慢一点','速度調慢','速度调慢','調慢','调慢','慢點','慢点','速度慢一點','速度慢一点'],
@@ -19,7 +19,7 @@ const phrases = {
   pose: ['我的姿勢如何','我的姿势如何','我做得對嗎','我做得对吗','我的動作對嗎','我的动作对吗','你有看到我嗎','你有看到我吗'],
 };
 /** 「好了」「休息夠了」: on with the lesson that waits; where none is on it is only talk (voice-panel.js). */
-export const RESTED = /^我?(?:好了|可以了|休息(?:好|夠|够)了?)$/;
+export const RESTED = /^我?(?:好了|可以了|不累了|休息(?:好|夠|够)了?)$/;
 /** Pain, dizziness, a fall, now: the course stops, whichever words say it (each lesson: 「有疼痛就馬上停」). 「沒有很痛」 and 「現在好了」 are none.
  *  A question about one (「肩膀痛可以練什麼」「拉筋會痛嗎」) is for the coach; one on stopping or going on with it (「頭暈可以繼續嗎」) is of now. */
 const PAIN = '(?:痛|疼|暈|晕|不舒服|不[太大]舒服|想吐|抽筋|抽到|拉傷|拉伤|扭到|扭傷|扭伤|受傷|受伤|跌倒|摔倒|胸悶|胸闷|喘不過氣|喘不过气|不能呼吸|救命)';
@@ -34,9 +34,9 @@ export const hurts = (text) => {
 };
 const plainOf = (text) => String(text || '').normalize('NFKC').toLowerCase().replace(/[\s，。！？、,.!?：:；;]/g, '');
 /** 「休息好了繼續」「沒事了，繼續」「我回來了，繼續」: what was waited for is over, so on. */
-const GO_ON = /(?:好了|[沒没]事了?|回[來来]了?|[完夠够]了?|不[痛疼暈晕]了|ok)(?:我們|我们|我|那|就|可以)*(?:繼續|继续)(?:吧|囉|啰|啦|喔|了)?$/;
+const GO_ON = /(?:好了|[沒没]事了?|回[來来]了?|[完夠够]了?|不[痛疼暈晕累喘]了|不用休息了?|ok)(?:我們|我们|我|那|就|可以|再)*(?:繼續|继续|開始|开始)(?:吧|囉|啰|啦|喔|了)?$/;
 // Said on leaving, what is still to come: 「我去上廁所，回來繼續」「等我一下，好了繼續」: she waits.
-const LATER = /去(?![完过過])|等|先|[暂暫]停|累了|接.{0,2}[電电][話话]|按[門门][鈴铃]/;
+const LATER = /去(?![完过過])|等|先|再(?:繼續|继续)|[暂暫]停(?!好了|完了)|(?<!不)累了|接.{0,2}[電电][話话]|按[門门][鈴铃]/;
 // How people say one of the words above: 「我要暫停」「Luna，等一下喔」「慢一點啦」.
 const BEFORE = /^(?:luna|露娜|欸|誒|诶|那|好|先|我要|我想)+(?=.)/, AFTER = /(?:喔|哦|啦|囉|啰|嘍|耶|啊|呀|吧|好了)+$/, PLAIN = ['pause', 'resume', 'slow', 'normal', 'repeat'];
 const LOOSE = [
@@ -45,7 +45,7 @@ const LOOSE = [
   ['slow', /太快|跟不上|吃不消|受不了|慢慢來|慢慢来|慢一些|慢點|慢点|放慢/],
   ['resume', RESTED], // before 「休息」: rested, so on with it
   ['tips', /注意(?:些)?(?:什麼|什么|哪些)(?:事|地方)?$/],
-  ['pause', /休息|喝水|喝口水|好累|累了|等我一下|等等我|等我.{1,3}(?:秒|分)|累死|接(?:個|个)?電話|接(?:個|个)?电话|按門鈴|按门铃|上廁所|上厕所/],
+  ['pause', /休息|喝水|喝口水|好累|(?<!不)累了|等我一下|等等我|等我.{1,3}(?:秒|分)|累死|接(?:個|个)?電話|接(?:個|个)?电话|按門鈴|按门铃|上廁所|上厕所/],
   ['repeat', /^(?:我要|我想|想|要|那)?(?:再[來来做玩練练]一[次遍]|再一遍)(?:吧|好了)?$|沒看清楚|没看清楚|沒看懂|没看懂|再示範|再示范|再看一次|再做一遍/],
   // 「好了我們繼續吧」 went to the AI, which asked back (Android test, issue 376); not 「不要繼續」.
   ['next', /下一[個个](?:動作|动作)?(?:是|叫|要|做|會|会){0,3}(?:什麼|什么|啥|哪一?[個个]?)(?:動作|动作)?$/],
@@ -63,7 +63,7 @@ export function classifyUtterance(text, { exact = false } = {}) {
   const bare = exact ? '' : whole.replace(BEFORE, '').replace(AFTER, ''), plain = bare && bare !== whole && PLAIN.find(intent => phrases[intent].includes(bare)); if (plain) return plain;
   // Everyday ways of saying the same thing, anywhere in a short sentence.
   if (normalized.length <= 20 && hurts(text) && (!exact || new RegExp(`${PAIN}了?$`).test(normalized))) return 'pause';
-  if (!exact && normalized.length <= 20 && GO_ON.test(normalized)) return LATER.test(normalized) ? 'pause' : 'resume';
+  if (!exact && normalized.length <= 20 && GO_ON.test(normalized) && !/什麼時候|什么时候|幾點|几点/.test(normalized)) return LATER.test(normalized) ? 'pause' : 'resume';
   if (!exact && normalized.length <= 20) for (const [intent, pattern] of LOOSE) if (pattern.test(normalized)) return intent;
   return 'unknown';
 }

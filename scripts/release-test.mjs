@@ -23,6 +23,7 @@
 //   --level=<id>: of the levels only this one (after the rest of the checks).
 //   CHROMIUM_BIN=… to pick Chrome. Writes test-results/release/<device>/ (result.json, one picture
 //   per step) and exits 1 on any failure.
+import { SILENT_PAGE } from './silent-page.mjs';
 import { openSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
@@ -43,7 +44,6 @@ import { coachOk } from '../tests/helpers/coach-ok.js';
 import { looseFiles } from '../tests/helpers/file-versions.js';
 import { backFlaps } from '../tests/helpers/back-top.js';
 
-const TEST_VOLUME = 0.15; // the app test's sound level on the phone (0–1)
 const attach = Number(process.argv.find(a => a.startsWith('--attach='))?.slice(9)) || 0;
 const issuesOnly = process.argv.includes('--issues');
 const desktop = process.argv.includes('--desktop'), device = attach ? 'app' : desktop ? 'desktop' : 'phone';
@@ -130,15 +130,8 @@ try {
     const sp=window.speechSynthesis?.speak?.bind(window.speechSynthesis); if(sp)window.speechSynthesis.speak=u=>{P('speak',(u.text||'').slice(0,30));return sp(u);};` });
   if (!desktop && !attach) { await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }); await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }); }
   // Every play() of a sound, and whether it started.
-  // In an app (--attach) Chrome's --mute-audio does not reach the phone's speaker: every sound plays quietly
-  // (the person, 2026-12-12: 「Android test 要讓聲音小聲」). Quiet, not silent, and the same for all: media
-  // elements were muted while Web Audio played at full volume, so some shows had no sound at all and others
-  // were loud (the person, 2026-12-13: 「Android app full test, 有些show 沒有聲音」). TEST_VOLUME for all three:
-  // media elements, Web Audio (one gain in front of the speakers) and the coach's voice.
-  if (attach) await send('Page.addScriptToEvaluateOnNewDocument', { source: `{const V=${TEST_VOLUME};
-    const p=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){this.muted=false;this.volume=V;return p.call(this);};
-    const c=AudioNode.prototype.connect;AudioNode.prototype.connect=function(d,...r){if(typeof AudioDestinationNode!=='undefined'&&d instanceof AudioDestinationNode){const x=d.context;if(!x.__quiet){const g=x.createGain();g.gain.value=V;c.call(g,d);x.__quiet=g;}return c.call(this,x.__quiet,...r);}return c.call(this,d,...r);};
-    const s=window.speechSynthesis;if(s){const o=s.speak.bind(s);s.speak=u=>{u.volume=V;return o(u);};}}` });
+  // In an app or a phone's browser (--attach) Chrome's --mute-audio does not reach the speaker: silent in the page itself.
+  if (attach) await send('Page.addScriptToEvaluateOnNewDocument', { source: SILENT_PAGE });
   await send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__plays=[];{const p=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){const s=String(this.src),r=p.call(this),e={src:s.slice(-60),state:'asked'};window.__plays.push(e);r?.then?.(()=>e.state='playing',x=>e.state=x?.name||'refused');return r;};}` });
   // An app page reloads in place; a question sent before the new page is up is never answered (iPhone app through
   // pymobiledevice3's inspector bridge: the test sat at its first step). Wait for the new page's load first.

@@ -40,7 +40,7 @@ const server = createServer(async (q, r) => {
   catch { r.writeHead(404); r.end(); }
 }).listen(port, '127.0.0.1');
 const profile = await mkdtemp(join(tmpdir(), 'yoga2-coach-picture-'));
-const browser = spawn(chrome, ['--headless=new', `--user-data-dir=${profile}`, `--remote-debugging-port=${debugPort}`, '--no-first-run', '--no-sandbox', '--disable-dev-shm-usage',
+const browser = spawn(chrome, ['--headless=new', '--mute-audio', `--user-data-dir=${profile}`, `--remote-debugging-port=${debugPort}`, '--no-first-run', '--no-sandbox', '--disable-dev-shm-usage',
   '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--window-size=500,1100', 'about:blank'], { stdio: 'ignore' });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let result; const errors = [];

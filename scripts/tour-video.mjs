@@ -55,7 +55,7 @@ const PAGE = `(() => {
   window.__tourFlush = () => Promise.all([...taps.values()].map(({ rec }) => new Promise(ok => { if (rec.state === 'inactive') return ok(); rec.onstop = () => setTimeout(ok, 300); rec.stop(); })));
 })();`;
 
-const chrome = spawn(findChrome(), ['--headless=new', `--user-data-dir=${mkdtempSync(join(tmpdir(), 'tour-video-'))}`, '--remote-debugging-port=9871', '--no-first-run',
+const chrome = spawn(findChrome(), ['--headless=new', '--mute-audio', `--user-data-dir=${mkdtempSync(join(tmpdir(), 'tour-video-'))}`, '--remote-debugging-port=9871', '--no-first-run',
   '--autoplay-policy=no-user-gesture-required', '--use-angle=metal', '--enable-gpu', '--deny-permission-prompts', `--window-size=${W},${H}`, 'about:blank'], { stdio: 'ignore' });
 let ffmpeg = null;
 try {

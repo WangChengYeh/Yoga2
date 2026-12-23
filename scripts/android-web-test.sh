@@ -30,7 +30,8 @@ fi
 [ -f dist/index.html ] || npm run -s build
 # Served with no-store: the current code keeps the release's ?v=, so a cached copy would test old code.
 node -e "const h=require('http'),f=require('fs'),p=require('path'),t={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json','.css':'text/css','.wasm':'application/wasm','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.m4a':'audio/mp4','.mp3':'audio/mpeg','.mp3':'audio/mpeg','.glb':'model/gltf-binary','.svg':'image/svg+xml'};h.createServer((q,r)=>{let u=decodeURIComponent(new URL(q.url,'http://x').pathname);if(u.endsWith('/'))u+='index.html';if(u.includes('..')){r.writeHead(400);return r.end();}f.readFile(p.join('dist',u),(e,d)=>{if(e){r.writeHead(404);return r.end();}r.writeHead(200,{'content-type':t[p.extname(u)]||'application/octet-stream','cache-control':'no-store'});r.end(d);});}).listen($PORT,'127.0.0.1')" & SERVER=$!
-trap 'kill $SERVER 2>/dev/null; "$ADB" forward --remove tcp:$DEVTOOLS 2>/dev/null; "$ADB" reverse --remove tcp:$PORT 2>/dev/null; true' EXIT
+. scripts/android-volume.sh; quiet_volume 0   # silent, put back however it ends (docs/RULES.md 9)
+trap 'put_volume_back; kill $SERVER 2>/dev/null; "$ADB" forward --remove tcp:$DEVTOOLS 2>/dev/null; "$ADB" reverse --remove tcp:$PORT 2>/dev/null; true' EXIT
 "$ADB" reverse tcp:$PORT tcp:$PORT >/dev/null
 # A clean browser each run (issue 381): every run's tab stayed open with its 3D and AI, until ColorOS
 # killed Chromium for using over 4 GB of graphics memory (Athena: leak_type=GPU_LIMIT). The app, which

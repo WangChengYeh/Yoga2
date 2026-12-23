@@ -163,3 +163,7 @@ test('issue 2055: what is still to come is a wait: 「我去上廁所，回來�
   for (const t of ['我去上廁所，回來繼續', '我去喝口水，喝完繼續', '我接個電話，講完繼續', '等我一下，好了繼續', '暫停一下，回來繼續', '先暫停，回來繼續', '我去開門，回來繼續']) assert.equal(classifyUtterance(t), 'pause', t);
   for (const t of ['我回來了，繼續', '去完廁所回來了，繼續', '休息好了繼續', '喝完了，我們繼續']) assert.equal(classifyUtterance(t), 'resume', t);
 });
+test('issue 2066: rested, in any plain words, she goes on: 「我休息好了，開始吧」「我不累了，繼續」「我準備好了，開始」; what is still to come is a wait', () => {
+  for (const t of ['我休息好了，開始吧', '休息完了，開始', '我不累了，繼續', '我不累了', '不用休息了，繼續', '不喘了，繼續', '我準備好了，開始吧', '準備好了，我們開始', '沒事了，開始吧', '回來了，開始', '暫停好了，繼續', '墊子鋪好了，開始']) assert.equal(classifyUtterance(t), 'resume', t);
+  for (const t of ['我累了', '累了，休息好了再繼續', '休息完再繼續', '等我好了再開始', '等我回來再繼續']) assert.equal(classifyUtterance(t), 'pause', t); assert.equal(classifyUtterance('什麼時候好了可以開始'), 'unknown');
+});
