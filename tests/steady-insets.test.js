@@ -35,3 +35,10 @@ test('issue 1881: the view buttons in the open ⋯ menu take no room from her; o
   assert.deepEqual(insets(true), observeStageInsets({ Observer: null, later: () => 0, viewport: { getBoundingClientRect: () => rect(0, 0, 390, 700) }, now: () => 0, document: { querySelectorAll: () => [] } }).value);
   assert.notDeepEqual(insets(false), insets(true));
 });
+
+test('issue 566: another size of picture (the camera comes on beside her) has its own margins at once; nothing is held from the old one', () => {
+  const rect = (left, top, width, height) => ({ left, top, width, height, right: left + width, bottom: top + height }); let size = rect(0, 0, 390, 844), bar = rect(8, 640, 374, 196);
+  const overlay = { getClientRects: () => [bar], getBoundingClientRect: () => bar, closest: () => null };
+  const stage = observeStageInsets({ Observer: null, later: () => 0, now: () => 0, viewport: { getBoundingClientRect: () => size }, document: { querySelectorAll: () => [overlay] } }); const tall = stage.value.bottom;
+  size = rect(0, 0, 390, 466); bar = rect(8, 420, 374, 46); stage.refresh(); assert.ok(stage.value.bottom < tall && stage.value.bottom < 80, `${stage.value.bottom} of 466 (${tall} before)`);
+});

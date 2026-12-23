@@ -116,16 +116,20 @@ export function learnLengths(lengths, user) {
 }
 const square = (p, aspect) => { const o = {}; for (const k in p) o[k] = [p[k][0] * aspect, p[k][1]]; return o; };
 const unsquare = (p, aspect) => { if (!p) return p; const o = {}; for (const k in p) o[k] = [p[k][0] / aspect, p[k][1]]; return o; };
-const ARMS = new Set(['lsh', 'rsh', 'lel', 'rel', 'lwr', 'rwr']), HIPS = new Set(['lhip', 'rhip']);
+const ARMS = new Set(['lsh', 'rsh', 'lel', 'rel', 'lwr', 'rwr']), HIPS = new Set(['lhip', 'rhip']), KNEES = new Set(['lknee', 'rknee']), WRISTS = new Set(['lwr', 'rwr']);
+/** Where her knee is straight (STRAIGHT_KNEE and over), one bent up to SOFT_KNEE more is right too: 「膝蓋可微彎，不鎖死」. In a forward fold any soft knee is. */
+const STRAIGHT_KNEE = 160, SOFT_KNEE = 15;
 /** body: { target, metrics } (pose-evaluation.js bodyNow): what the pose asks of the whole body and what the camera measures of it, or null.
- *  Bending forward, the trunk points at the phone: the flat picture's arm angles mean nothing and rest, and where any comfortable depth
+ *  Bending forward or turned, the trunk points at the phone or away: the flat picture's arm angles mean nothing and rest (a hand turned to the camera: its wrist), and where any comfortable depth
  *  will do (lesson.anyDepth), or the knees are hidden behind her arms, the hips go by the measured fold. What can hurt (warningOf) is the one to fix, whatever else is off; holding: the warning the last reading had. side: filmed from the side. worst.say: what she says of it (spoken-cue.js). */
 export function evaluate(user, coach, body = null, holding = null, side = false) {
   const rows = []; let sum = 0, n = 0, worst = null;
   const folding = body?.target?.fold != null, comfortable = folding && body.target.foldLeast < body.target.fold, short = folding ? foldShort(body.target, body.metrics) : null;
   for (const j of JOINTS) {
     let cur = angle(user, j.a, j.b, j.c); const tgt = angle(coach, j.a, j.b, j.c);
-    if (folding && ARMS.has(j.key)) cur = null;
+    if ((folding || body?.target?.twist != null) && ARMS.has(j.key) || body?.target?.handsToCamera && WRISTS.has(j.key)) cur = null;
+    if (folding && HIPS.has(j.key) && cur != null && tgt != null && cur < tgt) cur = tgt; // bent further than she is: nothing to put right
+    if (KNEES.has(j.key) && cur != null && tgt != null && cur < tgt) cur = folding ? tgt : tgt >= STRAIGHT_KNEE ? Math.min(tgt, cur + SOFT_KNEE) : cur;
     if (folding && HIPS.has(j.key) && tgt != null && (comfortable || cur == null)) cur = short == null ? null : tgt + (comfortable ? short : Math.max(0, short - FOLD_ROOM));
     if (cur == null || tgt == null) { rows.push({ j, tgt, cur: null, diff: null, score: null }); continue; }
     const diff = Math.abs(cur - tgt), score = Math.max(0, 100 - diff * 1.7);
@@ -138,7 +142,7 @@ export function evaluate(user, coach, body = null, holding = null, side = false)
   const average = n ? sum / n : 0, score = key ? Math.min(average, key.score + KEY_ROOM) : average;
   const warning = body && warningOf(body.target, body.metrics, holding);
   if (warning) worst = { j: warning, tgt: null, cur: null, diff: warning.error, score: null, warning: true };
-  else if (worst) worst = { ...worst, say: spokenCue({ ...worst, knee: rows.find(r => r.j.key === `${worst.j.key[0]}knee`)?.tgt }, user, coach, { side, folding }) };
+  else if (worst) worst = { ...worst, say: spokenCue(worst, user, coach, { side, folding, lunge: body?.target?.frontKnee != null && !body.target.frontKnee.wide, knee: rows.find(r => r.j.key === `${worst.j.key[0]}knee`) }) };
   return { score, rows, worst };
 }
 /** Is the worst one to be told: a warning always, a joint when more than CLOSE off. */

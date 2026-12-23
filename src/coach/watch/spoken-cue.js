@@ -4,8 +4,9 @@
 // off, the trunk is what to move.
 
 const PART = { lsh: '左手', rsh: '右手', lel: '左手肘', rel: '右手肘', lwr: '左手腕', rwr: '右手腕', lhip: '左髖', rhip: '右髖', lknee: '左膝', rknee: '右膝', lank: '左腳', rank: '右腳' };
-/** Degrees. Leaning less than STANDS, an arm further from the side is an arm higher; a leg STRAIGHT at the knee is moved by its foot. */
-const STANDS = 35, STRAIGHT = 150, DEG = 180 / Math.PI;
+/** Degrees. Leaning less than STANDS, an arm further from the side is an arm higher, unless one of the two is OVER the head; a leg STRAIGHT at the
+ *  knee is moved by its foot; a knee this far OFF is told before the hip above it: the hip follows. */
+const STANDS = 35, OVER = 185, STRAIGHT = 150, OFF = 8, DEG = 180 / Math.PI;
 const middle = (p, a, b) => (p?.[a] && p[b] ? [(p[a][0] + p[b][0]) / 2, (p[a][1] + p[b][1]) / 2] : p?.[a] || p?.[b] || null);
 const from = (a, b) => (a && b ? Math.atan2(b[1] - a[1], b[0] - a[0]) : null);
 const trunkOf = p => from(middle(p, 23, 24), middle(p, 11, 12));
@@ -14,13 +15,15 @@ const apart = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 const sideways = (across, side, trunk) => (side ? (across * Math.cos(trunk) > 0 ? '往前' : '往後') : across > 0 ? '往左' : '往右');
 
 /** row: { j, tgt, cur } (pose-compare.js evaluate); user, coach: their points; side: filmed from the side; folding: the lesson
- *  bends forward, and the hips go by the measured fold. → 「左手抬高一點」 */
-export function spokenCue(row, user, coach, { side = false, folding = false } = {}) {
+ *  bends forward, and the hips go by the measured fold; lunge: one foot far in front, which the picture does not show; knee: the row of
+ *  the knee on that side. → 「左手抬高一點」 */
+export function spokenCue(row, user, coach, { side = false, folding = false, lunge = false, knee = null } = {}) {
   const key = row?.j?.key, part = PART[key]; if (!part || row.tgt == null || row.cur == null) return row?.j?.cue ?? '';
   const joint = key.slice(1), wider = row.tgt > row.cur; // hers is the wider angle
   if (joint === 'wr') return `${part}放鬆`;
   if (joint === 'ank') return `${part}踩穩`;
   if (joint === 'el' || joint === 'knee') return wider ? `${part}伸直一點` : `${part}彎一點`;
+  if (joint === 'hip' && !folding && knee?.diff > OFF) return spokenCue(knee, user, coach, { side });
   if (joint === 'hip' && folding) return wider ? '身體抬高一點' : '身體再往前彎';
   // The shoulder and the hip: the limb against the trunk. The limb's far end and the joint itself: the elbow and the shoulder, the knee and the hip.
   const [far, at] = joint === 'sh' ? [row.j.a, row.j.b] : [row.j.c, row.j.b], plain = joint === 'sh' ? (wider ? `${part}抬高一點` : `${part}放低一點`) : wider ? `${part}伸直一點` : `${part}再彎一點`;
@@ -32,7 +35,9 @@ export function spokenCue(row, user, coach, { side = false, folding = false } = 
     return side /* on the floor the chest goes up or down from the hips */ || Math.abs(down) > Math.abs(across) ? `上半身${down < 0 ? '抬高' : '再低'}一點` : `上半身${sideways(across, side, trunk)}一點`;
   }
   const goal = hers - lean, across = Math.cos(goal) - Math.cos(limb), down = Math.sin(goal) - Math.sin(limb), flat = Math.abs(across) > Math.abs(down);
-  if (joint === 'hip') return flat && !side ? `${row.knee > STRAIGHT ? part.replace('髖', '腳') : part.replace('髖', '膝')}${sideways(across, side, trunk)}一點` : plain;
-  if (!side && Math.abs(apart(trunk, -Math.PI / 2)) * DEG < STANDS) return plain;
+  if (joint === 'hip') return flat && !side && !lunge ? `${knee?.tgt > STRAIGHT ? part.replace('髖', '腳') : part.replace('髖', '膝')}${sideways(across, side, trunk)}一點` : plain;
+  // Standing: how high the arm is, from hanging (0) out to the side (90) and up (180) to over the head.
+  const high = v => { const d = Math.atan2(Math.cos(v) * (key[0] === 'l' ? 1 : -1), Math.sin(v)) * DEG; return d < -90 ? d + 360 : d; };
+  if (!side && Math.abs(apart(trunk, -Math.PI / 2)) * DEG < STANDS && Math.max(high(limb), high(goal)) < OVER) return plain;
   return `${part}${flat ? sideways(across, side, trunk) : down < 0 ? '抬高' : '放低'}一點`;
 }

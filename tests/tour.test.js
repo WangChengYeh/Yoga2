@@ -117,7 +117,7 @@ test('issue 1850: Tour and Yoga stopped, or the level left, in the rest after on
 test('issue 1879: stopped, Tour or Yoga is off at once: the next press begins it anew, and the old one, ending later, leaves the new one\'s button alone', async () => {
   const { createTour } = await import('../src/flow/tour.js'), rests = [], taught = []; let done = false;
   const tour = createTour({ levels: () => [], at: () => ({ phase: 'map' }), go() {}, inTown: () => false, toTown() {}, dispatch() {}, speaking: () => false, say() {}, onRuntime() {}, courses: () => [{ id: 'c1', name: '一' }, { id: 'c2', name: '二' }], teach: c => taught.push(c.id), taught: () => done });
-  const p = page(); p.document.getElementById('yoga-start'); setupMenu({ document: p.document, pause: { hold() {}, release() {} }, levels: () => ({ get tourRunning() { return tour.on; }, stopTour: () => tour.stop(), yoga: () => tour.yoga({ sleep: () => new Promise(r => rests.push(r)) }) }) });
+  const p = page(); p.document.getElementById('yoga-start'); setupMenu({ document: p.document, pause: { hold() {}, release() {} }, levels: () => ({ get tourRunning() { return tour.on; }, stopTour: () => tour.stop(), yoga: () => tour.yoga({ sayMs: 5, sleep: ms => (ms === 5 ? Promise.resolve() : new Promise(r => rests.push(r))) }) }) });
   const b = p.els['yoga-start'], tick = () => new Promise(r => setImmediate(r)); const old = b.on.click(); await tick(); done = true; assert.equal(b.textContent, '停止 Yoga');
   await b.on.click(); assert.equal(tour.on, false); assert.match(b.textContent, /^Yoga：/); done = false; const now = b.on.click(); await tick(); assert.equal(tour.on, true); assert.deepEqual(taught, ['c1', 'c1']);
   rests.shift()(); await old; assert.equal(tour.on, true, 'the old one woke'); assert.equal(b.textContent, '停止 Yoga'); assert.equal(taught.length, 2);
@@ -172,4 +172,11 @@ test('issue 1850: a course of the hall begun again in the rest after it: the Tou
   const walk = make(); assert.deepEqual(await walk.tour.walk({ pauseMs: 7, sleep: walk.sleep }), { walked: 1, of: 1, stopped: null }); assert.deepEqual(walk.log, ['out']);
   const yoga = make(); assert.deepEqual(await yoga.tour.yoga({ pauseMs: 7, sleep: yoga.sleep }), { taught: 2, of: 2, stopped: null }); assert.deepEqual(yoga.log, ['c1', 'c2']);
   const left = make({ leave: true }); assert.equal((await left.tour.yoga({ pauseMs: 7, sleep: left.sleep })).stopped, 'left'); assert.deepEqual(left.log, ['c1']);
+});
+
+test('issue 1394: Yoga says which course, to its end, before the course begins: its first words are heard', async () => {
+  const { createTour } = await import('../src/flow/tour.js'), log = []; let left = 0, taught = 0;
+  const tour = createTour({ levels: () => [], at: () => ({ phase: 'map' }), go() {}, inTown: () => false, toTown() {}, dispatch() {}, speaking: () => left > 0, say: t => { log.push(t); left = 6; }, onRuntime() {},
+    courses: () => [{ id: 'c1', name: '一' }, { id: 'c2', name: '二' }], teach: c => { log.push(`${c.id}${left ? ' while she speaks' : ''}`); taught = 0; }, taught: () => ++taught > 3 });
+  await tour.yoga({ sleep: async () => { left = Math.max(0, left - 1); } }); assert.deepEqual(log.slice(0, 4), ['Yoga，第 1 堂：一。', 'c1', 'Yoga，第 2 堂：二。', 'c2']);
 });

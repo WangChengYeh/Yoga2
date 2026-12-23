@@ -38,6 +38,12 @@ export function showEndHold({ now, until, speaking, quietSince }, { wait, breath
   return { done: now - since >= breath || now >= until + wait + breath, quietSince: since };
 }
 
+/** The lesson before a show goes on is over: done() each frame, true once her last words of it are said and a breath after. */
+export function saidOut() {
+  let since = null, quiet = 0;
+  return { reset() { since = null; quiet = 0; }, done(speaking, now = performance.now()) { since ??= now; const hold = showEndHold({ now, until: since, speaking, quietSince: quiet }); quiet = hold.quietSince; if (hold.done) this.reset(); return hold.done; } };
+}
+
 // The glide from the show's last shot to the practice view, and the mat opening under her feet.
 const SETTLE_MS = 1600, MAT_MS = 700, FACE = .16; // FACE: metres before her eyes for a shot from them (as kitten-look.js)
 const wrapAngle = a => Math.atan2(Math.sin(a), Math.cos(a));

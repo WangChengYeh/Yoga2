@@ -4,7 +4,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { lessonCamera, ASPECT } from './helpers/lesson-camera.js';
 import { ALL_LESSONS } from '../src/coach/lesson/course.js';
-import { coachPointsOf, evaluate, faceLike, JOINTS, mirrorCoach, pointsOf } from '../src/coach/watch/pose-compare.js';
+import { coachPointsOf, evaluate, faceLike, isOff, JOINTS, mirrorCoach, pointsOf } from '../src/coach/watch/pose-compare.js';
+import { bodyNow } from '../src/coach/watch/pose-evaluation.js';
 import { spokenCue } from '../src/coach/watch/spoken-cue.js';
 import { speechMs } from '../src/devices/sound-out/speaker.js';
 
@@ -30,4 +31,23 @@ test('issue 1445: which way to move, standing, in 三角式 and on the floor', (
 test('issue 1445: every one is short enough for a short hold, says how, and is never the words on the screen', () => {
   for (const j of JOINTS) for (const [cur, tgt] of [[150, 90], [90, 150]]) for (const folding of [true, false]) { const words = spokenCue({ j, cur, tgt }, {}, {}, { folding });
     assert.ok(speechMs(`${words}。`) < 2300, words); assert.notEqual(words, j.cue); if (!/踩穩|放鬆/.test(words)) assert.notEqual(words, spokenCue({ j, cur: tgt, tgt: cur }, {}, {}, { folding })); }
+});
+
+// As in the app: with what the camera measures of the whole body.
+const hears = (id, { t, change, move } = {}) => { const { data, frame, coach } = see(id, { t, change, move }), w = evaluate(square(pointsOf(data.landmarks[0])), mirrorCoach(coachPointsOf(coach)), bodyNow(data, frame, { aspect: ASPECT })).worst; return isOff(w) ? w.say : null; };
+const softKnees = p => { for (const [k, out] of [[25, .045], [26, -.045]]) p[k] = [p[k][0] + out, p[k][1], p[k][2] + .04]; };
+
+test('issue 1445: what her own words allow is not put right: soft knees in a fold, 山式 and 三角式; a smaller turn; the hand seen on its edge', () => {
+  for (const id of ['y1-fold', 'y1-fold-flex', 'y1-evening', 'y1-deep-fold', 'wide-fold', 'y1-mountain', 'y1-triangle']) assert.equal(hears(id, { move: softKnees }), null, id);
+  for (const l of Object.values(ALL_LESSONS)) if (/twist/.test(l.id)) for (const [a, b] of l.holds) assert.equal(hears(l.id, { t: (a + b) / 2, change: m => ({ ...m, twist: m.twist * .5 }) }), null, `${l.id}, half her turn`);
+});
+
+test('issue 1445: 向前馬步 a little too shallow: the knee, never the front foot toward the middle', () => {
+  for (const [a, b] of ALL_LESSONS.lunge.holds) assert.match(hears('lunge', { t: (a + b) / 2, change: m => ({ ...m, lunge: { ...m.lunge, stride: m.lunge.stride * .85 } }) }) ?? '膝彎一點', /膝彎一點|髖再彎一點/);
+});
+
+test('issue 1445: 前臂外轉 done as she does it, a second behind: no word about the wrists', () => {
+  const l = Object.values(ALL_LESSONS).find(x => x.name === '前臂外轉');
+  for (const [a, b] of l.holds) for (let t = a + 1; t < b; t += .5) { const person = see(l.id, { t: t - 1 }).data, now = see(l.id, { t });
+    const w = evaluate(square(pointsOf(person.landmarks[0])), mirrorCoach(coachPointsOf(now.coach)), bodyNow({ ...person }, now.frame, { aspect: ASPECT })).worst; assert.ok(!isOff(w) || !/手腕/.test(w.say), `${t}: ${w?.say}`); }
 });
