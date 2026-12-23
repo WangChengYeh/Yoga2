@@ -205,7 +205,7 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
         const ruled=runRules(text);
         if(ruled.done){ruleShown(text,ruled);return ruled.reply;} // the web page too shows 「→ 慢一點」 (issue 376)
         if(!ai.ready||typeof ai.ask!=='function'){
-          if(ruled.intent==='unknown')return ['off','error'].includes(ai.phase)?'我在這裡。可以說「開始」「暫停」，或「去健身房」到別的地方，也可以問我動作要領；完整對話暫時還沒準備好。':'我還在準備，先慢慢來。你可以先問今天的動作，準備好時再說開始。';
+          if(ruled.intent==='unknown')return ['off','error'].includes(ai.phase)?'我在這裡。可以說「開始」「暫停」，或「去健身房」到別的地方，也可以問我動作要領；完整對話暫時還沒準備好。':'我還在準備，先慢慢來。你可以先問「現在做什麼」或「動作要領」，準備好時再說「開始」。';
           return ruled.reply;
         }
         const ask=()=>ai.ask(text,getState(),currentContext(),currentContext).then(reply=>reply||ruled.reply);

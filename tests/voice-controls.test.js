@@ -180,3 +180,7 @@ test('issue 1840: 「換另一堂課」 while a level or Yoga teaches a course g
     assert.equal(say, `現在就是${COURSES[1].name}。`); assert.deepEqual(went, []);
   } finally { useCourse(null); }
 });
+test('issue 1985: 「音樂太吵了」「關掉音樂」 say where the button is; her own voice stays on; 「太吵了」 is about her', () => {
+  for (const t of ['音樂太吵了', '聲音太大了', '關掉音樂', '把音樂關掉', '打開音樂']) assert.deepEqual([classifyControl(t)?.op, /「聲音」/.test(classifyControl(t)?.reply)], ['say', true], t);
+  assert.equal(classifyControl('太吵了').id, 'voice-stop'); assert.equal(classifyControl('關閉帶練聲音').id, 'guidance-toggle'); assert.equal(classifyControl('重試聲音').id, 'audio-retry');
+});

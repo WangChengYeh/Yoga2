@@ -1,6 +1,6 @@
 import { GUIDANCE_TIPS } from '../lesson/guidance.js?v=0.20.21';
 import { inApp } from '../../devices/platform/index.js?v=0.20.21';
-import { LESSONS, COURSE_DURATION, courseFrame } from '../lesson/course.js?v=0.20.21';
+import { ALL_LESSONS, LESSONS, COURSE_DURATION, courseFrame } from '../lesson/course.js?v=0.20.21';
 
 const phrases = {
   slow: ['慢一點','慢一点','放慢','放慢一點','放慢一点','慢點','慢点','速度慢一點','速度慢一点'],
@@ -22,6 +22,7 @@ const LOOSE = [
   // 「這速度我有點吃不消」: the web AI made her faster (the voice AI test, 2026-12-14).
   ['slow', /太快|跟不上|吃不消|受不了|慢慢來|慢慢来|慢一些|慢點|慢点|放慢/],
   ['resume', /^我?(?:好了|可以了|休息(?:好|夠|够)了?)$/], // before 「休息」: rested, so on with it
+  ['tips', /注意(?:些)?(?:什麼|什么|哪些)(?:事|地方)?$/],
   ['pause', /休息|喝水|喝口水|好累|累了|等我一下|等等我|不舒服|會痛|会痛|好痛|有點痛|有点痛|上廁所|上厕所/],
   ['repeat', /^(?:我要|我想|想|要|那)?(?:再[來来做玩練练]一[次遍]|再一遍)(?:吧|好了)?$|沒看清楚|没看清楚|沒看懂|没看懂|再示範|再示范|再看一次|再做一遍/],
   // 「好了我們繼續吧」 went to the AI, which asked back (Android test, issue 376); not 「不要繼續」.
@@ -66,6 +67,7 @@ export function respondToUtterance(text, { state, pose = null, now = 0 }) {
     return reply(`課程內容還剩${Math.floor(seconds / 60) ? `${Math.floor(seconds / 60)}分` : ''}${seconds % 60}秒，目前是${state.speed}倍速。`);
   }
   if (intent === 'breath') return reply(frame.complete ? ALL_DONE : `${frame.lesson.name}。${frame.lesson.breath || '自然呼吸，不要憋氣'}。`);
+  if (intent === 'tips') { const named = Object.values(ALL_LESSONS).filter(l => GUIDANCE_TIPS[l.id] && String(text).includes(l.name)).sort((a, b) => b.name.length - a.name.length)[0]; if (named) return reply(`${named.name}。${GUIDANCE_TIPS[named.id]}`); }
   if (intent === 'how'||intent === 'tips') return reply(frame.complete?'課程已完成，先放鬆休息；想再練習可以按重播。':`${frame.lesson.name}。${GUIDANCE_TIPS[frame.lesson.id]}`);
   if (intent === 'pose') {
     if (!pose?.active) return reply('相機還沒開啟，暫時看不到你的動作。可以按開啟相機，或直接跟著示範。');

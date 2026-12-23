@@ -234,5 +234,5 @@ test('issue 1985: 嬰兒式 not all the way down: the chest or the seat is told,
   const hers = body(.1, .08), row = (key, tgt, cur) => ({ j: { key }, tgt, cur }), how = { side: true, seat: true };
   assert.equal(spokenCue(row('rsh', 170, 140), body(.1, .25), hers, how), '上半身再低一點');
   assert.equal(spokenCue(row('rel', 140, 175), body(.3, .3), hers, how), '臀部往後坐一點');
-  assert.doesNotMatch(spokenCue(row('rsh', 170, 40), body(.1, .08), hers, how), /上半身|臀部/); // arms along the body
+  assert.doesNotMatch(spokenCue(row('rsh', 170, 30), body(.1, .25), hers, how), /上半身|臀部/); // arms along the body, a bigger one
 });

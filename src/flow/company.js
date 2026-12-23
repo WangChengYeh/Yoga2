@@ -14,7 +14,8 @@ export function createCompany({ mine, pick = pickPicture, copy = copyText, say =
   const hears = () => listening || (page === 'main' && !text && !busy ? 'words' : false);
   // What is said here is a house, unless the whole of it is one of these (its last 耶, 啦… left out): thinking, a yes, no more; 「好，送出」「蓋吧」 is ③.
   const THINKING = /^(?:[嗯呃喔]|那個|讓?我?(?:再|先)?想(?:一下|一想|想看?)|等等我?|等我?一下|我?(?:還)?不知道|(?:我)?還?沒想好|不想蓋了?|沒有了?|沒了|沒事|好[的啊了]?|就?這樣(?:就好)?|可以了?|沒問題|ok|確定|我?說完了|謝謝你?|對啊?|是的?|隨便)$/i;
-  const CANCEL = /^(?:取消|返回|回去|不改了?|不用改?了?|算了|不要了?)$/, PHOTO = /^(?:我|想|要|幫我|再|請)*(?:加|放|選|上傳|傳)一?張?照片[吧了]?$/;
+  const // 「不要蓋了」「不要送」 is no; 「不要屋頂」 is a wish.
+    CANCEL = /^(?:取消|返回|回去|算了|(?:我|那|就|先|還是|都)*(?:不要?|不用|不想|別)再?(?:重?做|蓋|送出?去?|加|改)?(?:這[個棟間]|房子)?了?[吧啊]?)$/, PHOTO = /^(?:我|想|要|幫我|再|請)*(?:加|放|選|上傳|傳)一?張?照片[吧了]?$/;
   // Out of here, or the wish anew; asked, not wished: answered (「可以蓋圖書館嗎」 is a wish).
   const LEAVES = /^(?:我想|我要|先)*(?:回家|回去|走吧|走了|離開|再見|掰掰|拜拜)了?$/, ANEW = /^(?:我想|我要|全部|可以|想)*(?:重新說|重說|重來|重新來|蓋別的|蓋別棟|換一個|換一棟|換別的|說錯了)[了嗎]?$/;
   const BARE = /^(?:我想要?|我要|想要?|幫我|請|來)*蓋(?:一?[棟間個座])?(?:房子|房屋|建築)$/; // no word on which

@@ -433,3 +433,11 @@ test('issue 1978: a picture asked for by voice alone: no picker can open, so she
     active = true; assert.equal(say('上傳照片'), '好。'); assert.equal(say('上傳你家寵物的照片'), '好。'); assert.equal(picked, 2); assert.equal(full(), '好，開啟全螢幕。');
   } finally { Object.defineProperty(globalThis, 'navigator', was); }
 });
+test('issue 1985: 建築公司: 「不要蓋了」「不要送」 add nothing to the wish and send nothing; 「不要屋頂」 is a part of it', async () => {
+  const { createCompany } = await import('../src/flow/company.js'), sent = [], room = createCompany({ mine: { closed: '', list: [], room: 5, watch() {}, ask: async a => { sent.push(a.text); return { ok: true }; } } }); room.enter();
+  const no = ['不要蓋了', '不要送出', '不要送', '不要送了', '不要了啦', '我不要蓋了', '先不要送出', '還是不要蓋了', '不想蓋了', '別蓋了', '不蓋了', '不要這個', '不要加了', '不用蓋了', '不要'];
+  for (const t of no) assert.match(room.heard(t), /不急/, t);
+  room.heard('海邊的紅色燈塔'); for (const t of no) assert.match(room.heard(t), /想蓋的是「海邊的紅色燈塔」/, t);
+  for (const t of ['不要屋頂', '不要蓋太高', '不要加窗戶']) assert.match(room.heard(t), /加上了/, t);
+  room.heard('送出'); await new Promise(r => setTimeout(r, 0)); assert.deepEqual(sent, ['海邊的紅色燈塔；不要屋頂；不要蓋太高；不要加窗戶']);
+});

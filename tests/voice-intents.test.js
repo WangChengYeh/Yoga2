@@ -131,3 +131,7 @@ test('issue 1985: the plain words for stop, start and go on, without the AI', ()
   for (const t of ['不要開始', '夠了', '我想休息', '不要停', '好了嗎', '開始了嗎', '開始之前要做什麼', '這個動作我不想做']) assert.notEqual(classifyUtterance(t), 'resume', t);
   assert.notEqual(classifyUtterance('這個動作我不想做'), 'pause'); assert.equal(classifyUtterance('我想休息'), 'pause');
 });
+test('issue 1985: 「仙人掌手臂要注意什麼？」 (README) is answered without the AI, that movement or this one', () => {
+  assert.match(respond('仙人掌手臂要注意什麼？').reply, /^仙人掌手臂。/); assert.match(respond('深蹲肌力要注意什麼').reply, /^深蹲肌力。/); assert.match(respond('這個動作要注意什麼').reply, /^左右側伸展。/);
+  for (const t of ['現在做什麼', '動作要領']) assert.notEqual(classifyUtterance(t), 'unknown', t); // what she tells people to ask while the AI loads
+});

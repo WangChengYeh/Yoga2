@@ -84,3 +84,9 @@ test('issue 1445: a correction that cannot end before the hold does is not begun
 test('issue 1445: the AI is asked for a reason only when its own last answer took a second at most; not measured yet, it is not asked',()=>{
  for(const [ms,asks] of [[null,0],[1000,1],[1001,0]]){const h=harness();h.ai.answerMs=ms;for(let t=0;t<=4000;t+=500)h.sample(t);assert.equal(h.requests.length,asks,String(ms));}
 });
+test('issue 1985: put right, the same joint has another sentence: it is said once it holds; a steady one is said again after 30 s',()=>{
+ let now=0,hint=null;const spoken=[],router=new HintSpeechRouter({getHint:()=>hint,now:()=>now,speak:text=>{spoken.push([now,text]);return true;},canExplain:()=>false,getPolicy:()=>({intervalMs:7000,cooldownMs:20000}),setTimer:()=>1,clearTimer(){}});
+ const see=(to,say)=>{for(;now<=to;now+=500){hint={id:'joint-lsh',code:'joint-lsh',say,message:say,kind:'hint',timestamp:now,expiresAt:now+1500,context:{scope:'child:hold',generation:1},values:{error:30}};router.tick();router.speechEnded();}};
+ see(4000,'臀部往後坐一點');see(4500,'上半身再低一點');see(9000,'臀部往後坐一點');assert.deepEqual(spoken.map(s=>s[1]),['臀部往後坐一點'],'one reading is no change');
+ see(20000,'上半身再低一點');assert.equal(spoken.length,2);assert.equal(spoken[1][1],'上半身再低一點');see(39000,'上半身再低一點');assert.equal(spoken.length,2);see(60000,'上半身再低一點');assert.equal(spoken.length,3);see(120000,'上半身再低一點');assert.equal(spoken.length,3);
+});
