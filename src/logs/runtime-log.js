@@ -38,7 +38,7 @@ export function setupRuntimeLog({win=window,doc=document,getStorage=()=>win.loca
  // #1670: iOS closing the page for memory sends no pagehide: the steps that load something (a level, a show, the AI, the 3D,
  // a coach) are rare and are written at once; only the frequent ones (FREQUENT) wait for the next SAVE_MS.
  const soon=type=>{if(!FREQUENT.test(type)){if(pending!==null)clearTimer(pending);persist();return;}if(pending===null){pending=true;const id=setTimer(persist,SAVE_MS);if(pending!==null)pending=id;}};
- function record(type,data={}){if(disposed)return;const fingerprint=JSON.stringify(entry(type,data,''));if(fingerprint===lastFingerprint)return;lastFingerprint=fingerprint;events=events.concat(entry(type,data,now())).slice(-LIMIT);soon(token(type));}
+ function record(type,data={}){if(disposed)return;const fingerprint=JSON.stringify(entry(type,data,''));if(fingerprint===lastFingerprint)return;lastFingerprint=fingerprint;events=events.concat(entry(type,data,now()));if(events.length>LIMIT)events=events[0].type==='app-start'?[events[0],...events.slice(1-LIMIT)]:events.slice(-LIMIT) /* how the page began stays, however much comes after it (issue 1972) */;soon(token(type));}
  function error(event){
   const value=event.error||event.reason,description=String(value?.message||event.message||value||'');
   const hint=/out of memory|failed to allocate|allocation failed/i.test(description)?'memory-allocation-text':/device.*lost/i.test(description)?'gpu-device-lost-text':/webgl/i.test(description)?'webgl-text':/network|fetch/i.test(description)?'network-text':'unknown';

@@ -49,8 +49,8 @@ test('permission/network/microphone failures stop listening without retry loops'
   }
 });
 test('idle recognition endings restart without disabling the microphone',()=>{
-  const h=harness();h.session.enable();
-  for(let i=0;i<3;i++){h.instances.at(-1).onend();h.run(150);}
+  let clock=0;const h=harness({now:()=>clock});h.session.enable();
+  for(let i=0;i<3;i++){clock+=8000;h.instances.at(-1).onend();h.run(150);} // a quiet room: each listened for some seconds
   assert.equal(h.instances.length,4);assert.equal(h.session.wanted,true);h.session.stop();assert.equal(h.timers.size,0);
 });
 test('stop cancels microphone, queued speech, mouth animation and delayed restarts',()=>{
@@ -470,4 +470,14 @@ test('issue 1445: a correction cut by what was only noise is not said again from
     const h = harness(); h.session.enable(); h.session.speak('左膝再彎一點，慢慢來。', { kind }); h.utterances[0].onstart();
     h.instances[0].result('我', .9, false); h.instances[0].result('嗯嗯嗯'); h.run(SPEECH_SETTLE_MS); assert.equal(h.utterances.length, times, kind); h.session.stop();
   }
+});
+
+// Agent 2, phone-Chromium on 0.20.17: the recogniser ended itself 25-45 ms after each start, and was started again after 150 ms, for ever.
+test('issue 1972: a recogniser that ends at once with nothing heard is asked less and less often; once it hears, at once again',()=>{
+  let clock=0;const h=harness({now:()=>clock});h.session.enable();const waits=[];
+  const end=()=>{const r=h.instances.at(-1);clock+=30;r.onerror({error:'aborted'});r.onend?.();const [id,t]=[...h.timers].at(-1);waits.push(t.ms);h.timers.delete(id);clock+=t.ms;t.fn();};
+  for(let i=0;i<8;i++)end();assert.deepEqual(waits,[150,150,300,600,1200,2400,3000,3000],'the first two at once: one end is nothing');
+  const n=h.instances.length;h.instances.at(-1).onsoundstart();end();assert.equal(waits.at(-1),150,'it hears again');assert.equal(h.instances.length,n+1);
+  end();end();end();assert.equal(waits.at(-1),300);const slow=h.instances.at(-1);clock+=9000;slow.onend();assert.equal([...h.timers].at(-1)[1].ms,150,'one that listened for seconds is a quiet room, not a broken recogniser');
+  h.session.stop();h.session.enable();assert.ok(h.session.wanted,'asked for by hand: at once');h.session.stop();
 });
