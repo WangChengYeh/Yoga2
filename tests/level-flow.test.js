@@ -80,3 +80,15 @@ test('issues 1847, 1848, 1849: in the town, one flow', async s => {
     });
   } finally { t.end(); }
 });
+
+test('issue 420: a level\'s lesson is over: what she says of the level waits for the lesson\'s last words, and is let go when its page is left', async () => {
+  const cut = [], turn = []; let over = 0;
+  const t = levelFlow({ say: text => cut.push(text), sayInTurn: (text, how) => turn.push([text, how?.keep]), voice: { pause() {}, resume() {}, over: () => over++ } }); try {
+    await intoLesson(t); cut.length = turn.length = 0; const was = over;
+    t.flow.dispatch({ type: 'lesson-done' }); assert.ok(await t.until(() => t.flow.state.phase === 'result'));
+    assert.equal(turn.filter(([text, keep]) => /^第 \d+ 關/.test(text) && keep >= 10000).length, 1); assert.deepEqual(cut, []); assert.equal(over, was);
+    // The Tour, between the two sentences: she is silent for a moment, and the second is still to come.
+    assert.match(readFileSync('src/flow/play-levels.js', 'utf8'), /speaking: \(\) => Boolean\(speaking\(\)\) \|\| doneLine\?\.state === 'waiting', onRuntime/);
+    t.flow.dispatch({ type: 'map', by: 'test' }); assert.equal(over, was + 1);
+  } finally { t.end(); }
+});
