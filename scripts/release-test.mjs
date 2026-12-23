@@ -114,6 +114,8 @@ try {
     const r = await send('Runtime.evaluate', { expression: `(async () => { const sleep = ms => new Promise(r => setTimeout(r, ms)); return (async () => { ${body} })(); })()`, awaitPromise: true, returnByValue: true, timeout });
     if (r.result?.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description || r.result.exceptionDetails.text);
     // Chrome's own refusal (the page reloaded under the call, a timeout): said as it is, not an undefined that fails a later line.
+    // Chrome answers the call before it tells that the tab crashed or where the page went: a few seconds for that, and for whyWent.
+    if (r.error && !pageGone) await sleep(5000);
     if (r.error) throw new Error(`page: ${r.error.message}${r.error.data ? ` (${r.error.data})` : ''}${pageGone ? ` — ${pageGone}` : ''} — while: ${body.slice(0, 120)}`);
     return r.result?.result?.value;
   };
