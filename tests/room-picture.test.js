@@ -21,10 +21,11 @@ test('issue 1013: an upright phone: the card lies across the bottom, nothing mov
   const canvas = rect(0, 0, 428, 772), bars = createBars({ getElementById: id => (id === 'show-choices' ? rect(12, 640, 416, 850) : null) }); assert.equal(bars.cardBeside(canvas), 0);
   assert.equal(createBars({ getElementById: () => null }).cardBeside(canvas), 0);
 });
-test('issue 1220: the room\'s name on its wall is under the buttons along the top, on an upright phone', () => {
+test('issue 1220: the room\'s name on its wall is whole: under the buttons along the top on an upright phone, in the picture on one lying down', () => {
   for (const id of ['cosplay', 'company', 'pets']) {
     const [, high, y, z] = readFileSync(new URL(`../src/venues/${id}.js`, import.meta.url), 'utf8').match(/p\.sign\('[^']+', \[[\d.]+, ([\d.]+)\], \[0, ([\d.]+), (-[\d.]+)\]/).map(Number);
     for (const [w, h] of [[390, 844], [428, 926]]) { const tall = h - 154, top = (1 - new THREE.Vector3(0, y + high / 2, z).project(view(w, tall)).y) / 2 * tall; assert.ok(top >= 50, `${id} ${w}×${h}: ${top.toFixed(0)} px from the top`); }
+    for (const [w, h] of [[844, 390], [926, 428], [1440, 900]]) { const camera = view(w, h), px = (...at) => (1 - new THREE.Vector3(...at).project(camera).y) / 2 * h; assert.ok(px(0, y + high / 2, z) >= 0, `${id} ${w}×${h}: cut off at the top`); assert.ok(px(0, 0, 0) < h - 52, 'her feet above the bar'); }
   }
 });
 test('issue 1220: a room is named once on the bar', () => {
