@@ -1,5 +1,5 @@
 """python3 -m unittest report-server/test_server.py (npm run test:report-server)"""
-import base64, io, json, os, sys, threading, unittest, urllib.request, zipfile
+import base64, io, json, os, re, sys, threading, unittest, urllib.request, zipfile
 from http.server import ThreadingHTTPServer
 sys.path.insert(0, os.path.dirname(__file__))
 import server  # noqa: E402
@@ -440,16 +440,31 @@ class BuildingTests(unittest.TestCase):
         self.assertEqual(json.load(open(os.path.join(folder, 'request.json')))['text'], '水上樂園', 'the first words are kept')
         self.assertEqual(filed[-1][0], f'[重做請求] {one}')
         self.assertNotIn('滑水道', filed[-1][1], 'only the ID goes to GitHub')
+        state = lambda now: json.dump({'state': now, 'name': '水上樂園', 'version': 'v1'}, open(os.path.join(folder, 'state.json'), 'w'))
+        state('done')
         post(f'/api/building/{one}/redo', b'{"text":"again"}', {'X-Player-Id': me})
         self.assertTrue(os.path.exists(os.path.join(folder, 'redo-2.json')))
-        # The answer was lost and the app sent it again (its own number for it): one redo, one issue; another number is another redo.
+        # The answer was lost and the app sent it again (its own number for it): one redo, one issue.
+        state('done')
         asked = json.dumps({'text': '再高一點', 'once': '1234567890abcdef'}).encode()
         for _ in range(2):
             self.assertEqual(post(f'/api/building/{one}/redo', asked, {'X-Player-Id': me}).status, 202)
         self.assertEqual(sorted(f for f in os.listdir(folder) if f.startswith('redo-') and f.endswith('.json')), ['redo-1.json', 'redo-2.json', 'redo-3.json'])
         self.assertEqual([t for t, _ in filed].count(f'[重做請求] {one}'), 3)
-        post(f'/api/building/{one}/redo', json.dumps({'text': '再高一點', 'once': 'fedcba0987654321'}).encode(), {'X-Player-Id': me})
-        self.assertTrue(os.path.exists(os.path.join(folder, 'redo-4.json')))
+        # Every answer was lost and the person pressed again (a new number): still the one that waits, with the newest words.
+        redo = lambda text, once, **more: self.assertEqual(post(f'/api/building/{one}/redo', json.dumps({'text': text, 'once': once, **more}).encode(), {'X-Player-Id': me}).status, 202)
+        kept = lambda: (len([f for f in os.listdir(folder) if re.match(r'redo-\d+\.json$', f)]), [t for t, _ in filed].count(f'[重做請求] {one}'))
+        redo('再高一點', 'fedcba0987654321'); redo('再高兩點', 'fedcba0987654322', photo=jpeg)
+        self.assertEqual(kept(), (3, 3))
+        self.assertEqual(json.load(open(os.path.join(folder, 'redo-3.json')))['text'], '再高兩點')
+        self.assertTrue(os.path.exists(os.path.join(folder, 'redo-3.jpg')))
+        redo('再高三點', 'fedcba0987654323'); self.assertFalse(os.path.exists(os.path.join(folder, 'redo-3.jpg')), 'the picture belonged to the words before')
+        # Claude has read it and builds: the same words ask for nothing new, other words are another redo.
+        state('building'); redo('再高三點', 'fedcba0987654324'); self.assertEqual(kept(), (3, 3))
+        self.assertEqual(json.load(open(os.path.join(folder, 'state.json')))['state'], 'building')
+        redo('換成藍色', 'fedcba0987654325'); self.assertEqual(kept(), (4, 4))
+        # Done: the same words again are a new redo.
+        state('done'); redo('換成藍色', 'fedcba0987654326'); self.assertEqual(kept(), (5, 5))
         httpd.shutdown()
 
     def test_one_being_made_again_is_still_everyones(self):
@@ -673,7 +688,9 @@ class PartOffTest(unittest.TestCase):
                 return urllib.request.urlopen(urllib.request.Request(base + path, data=data, headers={'X-Building-Id': 'b' * 16, 'X-Player-Id': 'c' * 16})).status
             except urllib.error.HTTPError as error:
                 return error.code
+        parts = lambda: [json.load(urllib.request.urlopen(f'{base}/api/status'))[k] for k in ('outfits', 'buildings', 'pets')]
         self.assertEqual(status(f'/api/building/{one}'), 200)
+        self.assertEqual(parts(), [True] * 3)
         os.rename(keep, away)
         try:
             for path in (f'/api/building/{one}', '/api/buildings/public', '/api/players/public', f'/api/player/{one}/outfits', f'/api/outfit/{one}', f'/api/outfit/{one}/thumb.jpg', f'/api/pet/{one}'):
@@ -681,10 +698,12 @@ class PartOffTest(unittest.TestCase):
             for path in ('/api/building', f'/api/building/{one}/redo', '/api/pet', f'/api/outfit/{one}/claim'):
                 self.assertEqual(status(path, b'{"text":"x"}'), 503, path)
             self.assertEqual(status('/api/status'), 200)
+            self.assertEqual(parts(), [False] * 3, 'what is on now, not at the start')
             self.assertFalse(os.path.exists(keep), 'nothing written where the Drive was')
         finally:
             os.rename(away, keep)
         self.assertEqual(status(f'/api/building/{one}'), 200)
+        self.assertEqual(parts(), [True] * 3)
         self.assertEqual(status('/api/building/' + '0' * 16), 404, 'there, and no such one')
         httpd.shutdown()
 
