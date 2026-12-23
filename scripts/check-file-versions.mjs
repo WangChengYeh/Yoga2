@@ -6,14 +6,14 @@
 import { createServer } from 'node:http';
 import { readFile, mkdtemp, rm } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
-import { findChrome } from './chrome.mjs';
+import { findChrome, freePort } from './chrome.mjs';
 import { extname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { looseFiles } from '../tests/helpers/file-versions.js';
 
 // The page's port is the system's pick (listen 0): a random one in 48200–48299 lies in Linux's range for outgoing
 // connections, and on GitHub one was already in use (EADDRINUSE, interface 1.6 of test:building-api, b9fff9158).
-const root = resolve('.'), debugPort = 9640 + Math.floor(Math.random() * 60);
+const root = resolve('.'), debugPort = await freePort();
 let port = 0, origin = '';
 const version = JSON.parse(await readFile(join(root, 'version.json'), 'utf8')).version;
 const chrome = findChrome();

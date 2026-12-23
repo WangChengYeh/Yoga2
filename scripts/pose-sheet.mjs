@@ -10,7 +10,7 @@
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
-import { findChrome } from './chrome.mjs';
+import { findChrome, freePort } from './chrome.mjs';
 import { extname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import assert from 'node:assert/strict';
@@ -25,7 +25,7 @@ const skinArg = arg('skin'), TRY = ['top', 'legs', 'hair', 'skin'].some(k => arg
   top: hex('top', arg('top')), legs: hex('legs', arg('legs')), hair: hex('hair', arg('hair')),
   skin: skinArg === undefined ? undefined : skinArg.split(',').map(Number) }).filter(([, v]) => v !== undefined)) : null;
 if (TRY?.skin) assert.ok(TRY.skin.length === 3 && TRY.skin.every(x => x >= 0 && x <= 1.5), '--skin wants three factors like 0.9,0.8,0.7');
-const root = resolve('dist'), out = resolve('test-results/pose-sheet'), port = 48010 + Math.floor(Math.random() * 8), debugPort = 9500 + Math.floor(Math.random() * 30);
+const root = resolve('dist'), out = resolve('test-results/pose-sheet'), port = await freePort(), debugPort = await freePort();
 const chrome = findChrome();
 assert.ok(chrome, 'Set CHROMIUM_BIN to an installed Chromium/Chrome executable.');
 

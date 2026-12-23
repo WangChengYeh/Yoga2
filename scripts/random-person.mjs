@@ -12,7 +12,7 @@ import { spawn, execFileSync } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { extname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
-import { findChrome } from './chrome.mjs';
+import { findChrome, freePort } from './chrome.mjs';
 import { choose, dice } from './random-person/choose.mjs';
 import { COACHES } from '../src/coach/model/coaches.js';
 
@@ -28,7 +28,7 @@ const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/ja
 const server = arg('url') ? null : createServer(async (q, r) => { let path = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (path.endsWith('/')) path += 'index.html'; if (path.includes('..')) { r.writeHead(400); return r.end(); } try { const d = await readFile(join(process.cwd(), path)); r.writeHead(200, { 'content-type': types[extname(path)] || 'application/octet-stream' }); r.end(d); } catch { r.writeHead(404); r.end(); } });
 if (server) await new Promise(ok => server.listen(0, '127.0.0.1', ok));
 const url = arg('url') || `http://127.0.0.1:${server.address().port}/`, chrome = findChrome(); if (!chrome) { console.error('Set CHROMIUM_BIN to an installed Chrome/Chromium.'); process.exit(2); }
-const profile = await mkdtemp(join(tmpdir(), 'yoga2-random-')), debug = 9700 + Math.floor(Math.random() * 200);
+const profile = await mkdtemp(join(tmpdir(), 'yoga2-random-')), debug = await freePort();
 const browser = spawn(chrome, ['--headless=new', `--user-data-dir=${profile}`, `--remote-debugging-port=${debug}`, '--no-first-run', '--mute-audio', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', ...(process.platform === 'darwin' ? ['--use-angle=metal', '--enable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), 'about:blank'], { stdio: 'ignore' });
 // Who the coach is: another one at each walk, by a dice of its own (issue 914: every check had only Luna).
 const coach = COACHES.find(c => c.id === (again ? again.coach || 'luna' : arg('coach', COACHES[Math.floor(dice(seed + 914)() * COACHES.length)].id))); if (!coach) { console.error('--coach: ' + COACHES.map(c => c.id).join(', ')); process.exit(2); }

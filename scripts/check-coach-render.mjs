@@ -8,13 +8,13 @@
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
-import { findChrome } from './chrome.mjs';
+import { findChrome, freePort } from './chrome.mjs';
 import { extname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { inflateSync } from 'node:zlib';
 import assert from 'node:assert/strict';
 
-const root = resolve('dist'), out = resolve('test-results/coach-render'), port = 47990 + Math.floor(Math.random() * 8), debugPort = 9460 + Math.floor(Math.random() * 30);
+const root = resolve('dist'), out = resolve('test-results/coach-render'), port = await freePort(), debugPort = await freePort();
 const chrome = findChrome();
 assert.ok(chrome, 'Set CHROMIUM_BIN to an installed Chromium/Chrome executable.');
 

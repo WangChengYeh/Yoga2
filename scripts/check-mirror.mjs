@@ -12,10 +12,10 @@ import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { inflateSync } from 'node:zlib';
 import assert from 'node:assert/strict';
-import { findChrome } from './chrome.mjs';
+import { findChrome, freePort } from './chrome.mjs';
 
 const css = resolve('dist/style.css'), out = resolve('test-results/mirror');
-const port = 48010 + Math.floor(Math.random() * 8), debugPort = 9500 + Math.floor(Math.random() * 30);
+const port = await freePort(), debugPort = await freePort();
 const chrome = findChrome(); assert.ok(chrome, 'Set CHROMIUM_BIN to an installed Chromium/Chrome executable.');
 const page = `<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="/style.css"></head>
 <body style="margin:0"><main class="studio" style="position:relative;width:900px;height:1000px">
