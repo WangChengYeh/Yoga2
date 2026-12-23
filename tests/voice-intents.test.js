@@ -167,3 +167,7 @@ test('issue 2066: rested, in any plain words, she goes on: 「我休息好了，
   for (const t of ['我休息好了，開始吧', '休息完了，開始', '我不累了，繼續', '我不累了', '不用休息了，繼續', '不喘了，繼續', '我準備好了，開始吧', '準備好了，我們開始', '沒事了，開始吧', '回來了，開始', '暫停好了，繼續', '墊子鋪好了，開始']) assert.equal(classifyUtterance(t), 'resume', t);
   for (const t of ['我累了', '累了，休息好了再繼續', '休息完再繼續', '等我好了再開始', '等我回來再繼續']) assert.equal(classifyUtterance(t), 'pause', t); assert.equal(classifyUtterance('什麼時候好了可以開始'), 'unknown');
 });
+test('issue 2074: 「…再開始」 waits as 「…再繼續」 does; 「我休息好了，再繼續吧」 goes on', () => {
+  for (const t of ['休息完再開始', '休息好了再開始', '我回來再開始', '喝完再開始', '休息完再繼續']) assert.equal(classifyUtterance(t), 'pause', t);
+  for (const t of ['我休息好了，再繼續吧', '我回來了，再繼續吧', '墊子鋪好了，再開始吧']) assert.equal(classifyUtterance(t), 'resume', t);
+});

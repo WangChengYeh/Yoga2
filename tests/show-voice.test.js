@@ -48,3 +48,9 @@ test('issue 1978: a story\'s plain answers and its ending, said: 「算」, 「�
   let view = { ended: false }; const sent = [], said = createShowSaid({ phase: () => 'show', player: {}, photo: {}, game: () => ({ view }), pause: null, dispatch: e => sent.push(e.type), render() {} });
   assert.equal(parseShowPhrase('完成').name, 'show_end'); assert.equal(said('show_end'), null, 'not while it plays'); view = { ended: true }; assert.equal(said('show_end'), '好。'); assert.deepEqual(sent, ['show-done']);
 });
+
+test('issue 2074: 「你還嗎？」「算勇敢嗎？」 answered as people say it: 「不要還」「當然不還」「算勇敢」「不算勇敢」', async () => {
+  const { choiceSaid } = await import('../src/coach/talk/coach-tools.js'), give = [{ text: '還給他，欠的要還' }, { text: '不還，太危險了' }], brave = [{ text: '算，堅持就是勇敢' }, { text: '不算，還要想對不對' }], flee = [{ text: '不逃走' }, { text: '先做瑜伽暖身' }];
+  for (const [options, answers] of [[give, { 當然要還: 0, 我會還: 0, 應該還: 0, 不要還: 1, 不會還: 1, 當然不還: 1, 我不會還: 1, 不應該還: 1, 不知道: null, 會: null }], [brave, { 算勇敢: 0, 我覺得算: 0, 不算勇敢: 1, 當然不算: 1, 不一定: null }], [flee, { 不要逃走: 0, 不會逃走: 0, 逃走: null }]])
+    for (const [said, index] of Object.entries(answers)) assert.equal(choiceSaid(said, options), index == null ? null : options[index], said);
+});
