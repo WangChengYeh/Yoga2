@@ -26,6 +26,7 @@
 | [做一個自己的教練](../coaches/README.md) | 講幾句話讓 AI 做出教練 GLB：安裝、配方、檢查拍照、放進 App |
 | [教練的 GLB 怎樣算合格](COACH_GLB_OK.md) | GLB OK：骨架、大小、五張檢查照 |
 | [教練的臉型](COACH_FACE.md) | 照參考圖調輪廓 |
+| [Luna 眼球和角膜原型](LUNA_OPAL.md) | 眼瞼取樣、分區反光與三視角檢查 |
 | [真人照片 → GLB（實驗性）](PHOTO_COACH.md) | 本機從一張照片做教練 GLB |
 | [換教練 GLB](GLB_IMPORT.md) | 自備教練模型的交件與匯入規格 |
 | [姿勢評估](POSE_EVALUATION.md) | 角度／課程目標與信心限制 |

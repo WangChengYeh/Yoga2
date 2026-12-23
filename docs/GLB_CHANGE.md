@@ -3,6 +3,8 @@
 給改教練模型的人或 AI（例如 ChatGPT）照著做。改的是 `public/models/luna-v2.glb`（Luna），也適用 `public/coaches/` 裡的其他教練。
 怎樣算合格的規則在 [COACH_GLB_OK.md](COACH_GLB_OK.md)；這份只寫**步驟**。每一步都要做，順序不能換。
 
+眼部建模案例見 [Luna 的眼球、角膜與三視角檢查](LUNA_OPAL.md)。原型與正式製作順序的差異列在該文末尾。
+
 ## 0. 準備
 
 ```bash
