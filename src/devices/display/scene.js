@@ -19,8 +19,12 @@ import { REACH, createAim } from '../stage-camera/index.js?v=0.20.10';
 // from below. The town keeps PLAY_FOV (camera-director.js).
 export const ORBIT = Object.freeze({ fov: 12, near: 0.1, far: REACH.room });
 
+export const SHADER_CHECK = () => /[?&]shader-check\b/.test(globalThis.location?.search || '');
 export function createPracticeScene({ lowPower = false } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
+  // Each new shader was read back for errors as soon as it was made, so the page waited for every link: 1.4 s in one frame before
+  // a show on the Android phone (issue 1903). Unchecked, the browser makes them side by side; ?shader-check turns it on to look.
+  renderer.debug.checkShaderErrors = SHADER_CHECK();
   // Counted from the first texture on, for the debug pack (webgl-bytes.js).
   const gpuBytes = trackWebGL(renderer.getContext());
   const scene = new THREE.Scene();
