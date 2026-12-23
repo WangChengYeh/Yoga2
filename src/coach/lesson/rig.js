@@ -290,10 +290,11 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
   }
   // The upper arm turns about itself as the elbow bends (issue 2019, the person: 「手拉起來的過程裡面是需要旋轉的」): in 仙人掌 it had
   // turned 7° on the way up and the elbow folded sideways; it turns out a quarter turn, and the palm comes to face the front by itself.
+  // A quarter turn is also the most a shoulder has: beyond it the skin was wrung to .4 of its width (手後背接觸, issue 2031).
   function hinge(arm, forearm, way) {
     const crease = creases.get(arm); if (!crease) return;
     arm.getWorldPosition(origin); forearm.getWorldPosition(end); const bent = currentDir.subVectors(end, origin).normalize().angleTo(way);
-    roll(arm, forearm, crease, way, THREE.MathUtils.smoothstep(bent, ...HINGE));
+    roll(arm, forearm, crease, way, THREE.MathUtils.smoothstep(bent, ...HINGE), Math.PI / 2);
   }
   const handQ = new THREE.Quaternion(), twistQ = new THREE.Quaternion(), fingers = new THREE.Vector3(), palmNow = new THREE.Vector3(), palmWant = new THREE.Vector3(), forearmDir = new THREE.Vector3();
   // Straightens the wrist (fingers along the forearm), in every pose, and turns the palm toward the midline by amount k.
@@ -335,13 +336,13 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
   // Turns a bone about its own length (bone → child) until its side `local` (in its own frame) faces `want` as
   // nearly as it can; share < 1 turns only that part of the way. Returns the angle it still lacks.
   const rollAxis = new THREE.Vector3(), rollNow = new THREE.Vector3(), rollWant = new THREE.Vector3();
-  function roll(bone, child, local, want, share = 1) {
+  function roll(bone, child, local, want, share = 1, most = Math.PI) {
     bone.getWorldPosition(origin); child.getWorldPosition(end); rollAxis.subVectors(end, origin).normalize();
     rollNow.copy(local).applyQuaternion(bone.getWorldQuaternion(worldQ)); rollNow.addScaledVector(rollAxis, -rollNow.dot(rollAxis));
     rollWant.copy(want).addScaledVector(rollAxis, -want.dot(rollAxis));
     if (rollNow.lengthSq() < 1e-8 || rollWant.lengthSq() < 1e-8) return 0;
     rollNow.normalize(); rollWant.normalize();
-    const angle = Math.atan2(rollAxis.dot(new THREE.Vector3().crossVectors(rollNow, rollWant)), rollNow.dot(rollWant));
+    const angle = THREE.MathUtils.clamp(Math.atan2(rollAxis.dot(new THREE.Vector3().crossVectors(rollNow, rollWant)), rollNow.dot(rollWant)), -most, most);
     turn(bone, rollAxis.clone(), angle * share); return angle * (1 - share);
   }
   const restFeet = legs.map(() => ({ at: new THREE.Vector3(), q: new THREE.Quaternion() })), nowFoot = new THREE.Vector3();
