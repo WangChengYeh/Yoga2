@@ -22,7 +22,7 @@ the top bar while the camera is on:
 
 On the camera picture two skeletons are drawn (`pose-debug.js`): orange is the learner, green is the learner's own bone
 lengths in the coach's pose, so whoever does the pose right lies on it, whatever their build. The joint most off (over
-8°) has a red ring. The eight poses of `POSE_INFO` (山式, 樹式, 戰士二式, 三角式, 下犬式, 貓牛式, 眼鏡蛇式, 嬰兒式) also have a card, shown
+16°: the pose model reads the coach's own picture up to 15° off) has a red ring. Wrists and ankles, read up to 60° off, are drawn but not judged. The eight poses of `POSE_INFO` (山式, 樹式, 戰士二式, 三角式, 下犬式, 貓牛式, 眼鏡蛇式, 嬰兒式) also have a card, shown
 in turns on the line at the bottom while the move plays: how long to hold, how to breathe, what it trains, what to look out for.
 
 Unlike the hints, the numbers do not wait for the full-body gate, so a learner who is half

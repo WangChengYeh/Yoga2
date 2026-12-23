@@ -1934,7 +1934,7 @@ export default {
       "muscle": "單腳平衡、臀中肌、核心",
       "caution": "腳掌貼大腿內側或小腿，避開膝蓋關節；高血壓雙手不要高舉，放胸前；站不穩先扶牆，左右各做一次。",
       "poseCue": "單腳站穩，雙手往上延伸、手心相對，視線固定。",
-      "tip": "腳掌貼大腿內側或小腿內側，不要壓在膝蓋上。；站立腳往下踩穩，身體往上延伸。；站不穩就扶牆或把腳放低。有疼痛就馬上停。",
+      "tip": "腳掌貼大腿內側或小腿內側，不要壓在膝蓋上。；站立腳往下踩穩，身體往上延伸。；站不穩就扶牆，或把腳放低到小腿。有疼痛就馬上停。",
       "photo": {
         "image": "https://cdn.yogajournal.com/wp-content/uploads/2022/01/Tree-Pose_Alt-1_2400x1350_Andrew-Clark.jpeg",
         "page": "https://www.yogajournal.com/poses/tree-pose-2/",

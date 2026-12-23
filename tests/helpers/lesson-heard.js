@@ -22,8 +22,8 @@ function clock() {
   globalThis.requestAnimationFrame = f => setTimeout(() => f(T), 16); globalThis.cancelAnimationFrame = clearTimeout;
   return () => { timers = []; globalThis.setTimeout = real.setTimeout; globalThis.clearTimeout = real.clearTimeout; Date.now = real.date; performance.now = real.now; };
 }
-/** answerMs: how long the AI takes (null: no AI). steady: the same errors all the time, in a still picture. */
-export async function lesson(t, { course, answerMs = null, steady = false }) {
+/** answerMs: how long the AI takes (null: no AI). steady: the same errors all the time, in a still picture. wrong(motion, sway): more of them. */
+export async function lesson(t, { course, answerMs = null, steady = false, wrong = () => {} }) {
   t.after(clock()); useCourse(COURSES.find(c => c.name === course));
   const nodes = new Map(), node = id => { if (!nodes.has(id)) nodes.set(id, { checked: ['guidance-toggle', 'voice-output'].includes(id), dataset: {}, style: {}, value: '', textContent: '', options: [], videoWidth: 640 * 8 / 7, videoHeight: 640, classList: { toggle() {} }, addEventListener() {}, setAttribute() {}, getAttribute: () => null, querySelector: () => null, querySelectorAll: () => [], getContext: () => null }); return nodes.get(id); };
   globalThis.document = { hidden: false, documentElement: { dataset: { visionRoot: 'https://x.invalid/', poseModelUrl: 'https://x.invalid/a' } }, getElementById: node, querySelectorAll: () => [], querySelector: () => node('studio'), createElement: () => node('made'), addEventListener() {}, defaultView: { location: {} } };
@@ -37,8 +37,8 @@ export async function lesson(t, { course, answerMs = null, steady = false }) {
   const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, shake = () => (steady ? 0 : .004) * Math.sqrt(-2 * Math.log(rnd())) * Math.cos(6.283 * rnd());
   const { dispatch } = createCourseDispatch({ state, record() {}, page: { hidden: () => false, now: () => T, probe: () => false }, after: a => { panel?.contextChanged(); voice?.playbackChanged(a); } });
   const person = f => { const s = T / 1000, sway = (k, h) => 1 + (steady ? 0 : .12) * Math.sin(s * h + k), { data } = see(f.lesson.id, { t: Math.max(0, f.localTime - .4), at: T, change: m => {
-    for (const [k, g] of [['left', 1], ['right', -1]]) if (m[k]) { m[k].arm -= .244 * sway(g, .9); m[k].forearm -= (.244 + g * .227) * sway(g * 2, 1.1); }
-    m.lean = (m.lean || 0) + .07; if (m.knee) m.knee *= .8; return m; } });
+    for (const [k, g] of [['left', 1], ['right', -1]]) if (m[k]) { m[k].arm -= .38 * sway(g, .9); m[k].forearm -= (.38 + g * .227) * sway(g * 2, 1.1); }
+    m.lean = (m.lean || 0) + .07; if (m.knee) m.knee *= .8; wrong(m, k => sway(k, .7)); return m; } });
     for (const p of data.landmarks[0]) { p.x += shake(); p.y += shake(); } return { ...data, jawOpen: jaw?.() }; };
   const video = { readyState: 4, currentTime: 0, videoWidth: 640 * 8 / 7, videoHeight: 640, play: async () => {}, pause() {}, addEventListener() {} };
   const engine = { close() {}, detect: () => new Promise(done => { const data = person(at()); setTimeout(() => { coach = see(at().lesson.id, { t: at().localTime }).coach; reads++; done(data); }, 120); }) };

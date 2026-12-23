@@ -27,9 +27,10 @@ test('issue 1445: the one correction is the joint most off, by its cue (「也�
  for(const settings of [{armOffset:-.7},{elbowBend:1},{leanOffset:-.56}]){
   const r=evaluate(settings.leanOffset?26:8,settings),c=against(settings.leanOffset?26:8,settings);
   assert.equal(r.status,'correction',JSON.stringify(settings));assert.equal(r.hints.length,1,'one correction');
-  const hint=r.hints[0],joint=JOINTS.find(j=>j.key===hint.joint);
+  const hint=r.hints[0],joint=JOINTS.find(j=>j.key===hint.joint)||c.worst.j; // or a part of the whole body: the lean
+ 
   assert.equal(hint.code,`joint-${c.worst.j.key}`);assert.equal(hint.message,`${joint.cue}。`);assert.equal(r.message,hint.message);
-  assert.equal(hint.severity,'correction');assert.equal(hint.expiresAt,1500);assert.equal(hint.ttlMs,1500);assert.ok(hint.confidence>=.65);assert.equal(hint.tolerance,8);
+  assert.equal(hint.severity,'correction');assert.equal(hint.expiresAt,1500);assert.equal(hint.ttlMs,1500);assert.ok(hint.confidence>=.65);assert.equal(hint.tolerance,16);
  }
  const r=evaluatePose(poseSample(),courseFrame(8),{playing:true,now:0,aspect:.75});assert.equal(r.code,'no-coach');assert.equal(r.valid,false);assert.deepEqual(r.hints,[]);
 });

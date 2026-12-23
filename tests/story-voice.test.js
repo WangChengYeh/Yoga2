@@ -34,6 +34,6 @@ test('the game says nothing ahead: the story first, then what Luna says, each as
   const act = { keys: [{ t: 0, pose: 'stand' }, { t: 2, pose: 'stand' }] }, said = [], got = [];
   const show = play({ id: 'z', venue: 'z', name: 'z', rounds: [1, 2, 3].map(() => ({ ask: '?', choices: [{ text: 'a', act: 'a', tells: '旁白。', say: '台詞' }, { text: 'b', act: 'a', tells: '旁白。' }] })), acts: { a: act }, endings: [{ title: 'e', text: 'e', act: 'a' }] });
   const game = createLevelGame({ stage: () => ({ act: (n, o) => { got.push(o); return ''; }, finish() {}, know() {}, acting: true }), say: t => { said.push(t); return { state: 'over' }; } });
-  game.start(show, 'z-1'); game.step(); assert.deepEqual(said.splice(0), ['?', 'a，還是b？'], 'the question itself is read'); game.choose(0); assert.deepEqual(said, []); assert.deepEqual(got[0].lines.map(l => l.text), ['旁白。', '台詞']);
+  game.start(show, 'z-1'); game.step(); assert.deepEqual(said.splice(0), ['?', '可以選：a。或是：b。'], 'the question itself is read'); game.choose(0); assert.deepEqual(said, []); assert.deepEqual(got[0].lines.map(l => l.text), ['旁白。', '台詞']);
   for (const l of got[0].lines) got[0].voice(l.text); assert.deepEqual(said, ['旁白。', '台詞']);
 });

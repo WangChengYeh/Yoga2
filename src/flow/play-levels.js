@@ -26,7 +26,7 @@ import { createLevelPanel } from './level-panel.js?v=0.20.15';
 import { createWayOut } from './way-out.js?v=0.20.15';
 import { createTour } from './tour.js?v=0.20.15';
 import { createWardrobe } from './wardrobe.js?v=0.20.15'; import { createCompany } from './company.js?v=0.20.15'; import { createPetShop } from './pet-shop.js?v=0.20.15'; import { createRooms } from './rooms.js?v=0.20.15';
-import { createLevelGame } from './level-game.js?v=0.20.15';
+import { createLevelGame, sayable } from './level-game.js?v=0.20.15';
 import { named } from '../show-kit/name.js?v=0.20.15';
 import { createOverlook } from './overlook.js?v=0.20.15';
 import { createShowSaid, SHOW_PAUSE } from './show-said.js?v=0.20.15';
@@ -550,7 +550,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       if (state.phase !== 'map' || !playMode.active()) return null; const { x, z, heading } = playMode.state; return { x, z, heading, ...playMode.view };
     },
     standOnMap(at) { if (state.phase !== 'map') return false; if (!playMode.active()) playMode.setMode(true); playMode.place(at.x, at.z, at.heading); atDoor = null; fresh = true; mapView(at.facing ?? at.heading, { wide: at.wide }); render(); return true; },
-    tour: options => tour.walk(options), yoga: options => tour.yoga(options), tourWait: on => (on ? tour.wait() : tour.goOn()), stopTour() { if (!tour.stop()) return false; if (way.out) way.ask(null); else if (state.phase === 'map') playMode.run([{ name: 'stop' }]); return true; } /* the menu's 停止, 回地圖: her walk to a door for it ends there too */, get tourRunning() { return tour.on; },
+    tour: options => tour.walk(options), yoga: options => tour.yoga(options), offered: () => ((state.phase === 'choose' ? wardrobe.view : state.phase === 'show' ? cur().view : null)?.options || []).map(o => sayable(o.text)), tourWait: on => (on ? tour.wait() : tour.goOn()), stopTour() { if (!tour.stop()) return false; if (way.out) way.ask(null); else if (state.phase === 'map') playMode.run([{ name: 'stop' }]); return true; } /* the menu's 停止, 回地圖: her walk to a door for it ends there too */, get tourRunning() { return tour.on; },
     get enterTimes() { return enterTimes && { ...enterTimes, t0: undefined }; },
     get state() { return { ...state, chapter, showSeconds: player.playing || state.phase === 'show' ? show?.seconds ?? null : null, done: Object.keys(progress.done), levels: order.map(l => ({ id: l.id, number: l.number, name: l.name, chapter: l.chapter })) }; },
   };

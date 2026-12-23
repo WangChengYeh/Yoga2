@@ -7,6 +7,9 @@ import { begin, choose, choicesOf, scoreOf, badgesOf, restOf, warningOf } from '
 // { level id: [endings seen] } and { level id: [badges won] }, on this device.
 const KEY = 'yoga2.endings.v1', BADGES = 'yoga2.badges.v1';
 
+/** A choice as it is said: no pictures, arrows or what stands in brackets. */
+export const sayable = text => String(text).replace(/（[^）]*）|\([^)]*\)/g, '').replace(/\p{Extended_Pictographic}|\uFE0F|\u200D|[\u2190-\u21FF]/gu, '').replace(/[。！？!?…\s]+$/, '').trim() || String(text);
+
 /**
  * stage() → the show on screen ({ act, finish, know, acting }) or null; say(text) → its state (voice-panel.js sayInTurn): in turn, after what she is saying;
  * more(): more of the story's lines are coming (each frame while one is told); speaking() → she is talking; hush(): she stops talking, and what was to be said is dropped; changed(): draw the bars again; lesson(): to the mat now, start() follows when she is back;
@@ -30,8 +33,8 @@ export function createLevelGame({ stage, say: tellHer = () => {}, more = () => {
   const voice = text => say(text, { keep: 60000 });
   // The question is read out, and what can be chosen (the person, 2026-12-23: 「唸出來」): by the words on the buttons, which are what one says to choose.
   function readOut() {
-    read = state; const { ask, options } = game.view, words = options.filter(o => !o.lacks).map(o => o.text.replace(/[。！？!?…]+$/, ''));
-    voice(ask); if (words.length > 1 && words.some(w => /[，、：；。]/.test(w))) voice(`可以選：${words.join('。或是：')}。`); else if (words.length > 1) voice(`${words.slice(0, -1).join('、')}，還是${words.at(-1)}？`); else if (words.length) voice(`可以選：${words[0]}。`);
+    read = state; const { ask, options } = game.view, words = options.filter(o => !o.lacks).map(o => sayable(o.text));
+    voice(ask); if (words.length) voice(`可以選：${words.join('。或是：')}。`); // no choice stands alone in it: heard back, it is not an answer (devices/mic/echo.js)
   }
   function tale(choice, landed) {
     const first = landed.filter(l => !l.act), acts = []; mood = choice.mood || ''; told = Boolean(choice.tells);

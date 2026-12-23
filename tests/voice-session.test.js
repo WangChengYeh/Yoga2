@@ -214,6 +214,11 @@ test('microphone diagnostics distinguish requested listening from observed audio
  const d=h.session.microphoneDiagnostics;assert.equal(d.observed.audioActive,true);assert.equal(d.counts.audioStarts,1);assert.equal(d.counts.soundStarts,1);assert.equal(d.counts.speechStarts,1);assert.equal(d.counts.resultEvents,2);assert.equal(d.counts.acceptedFinals,1);assert.equal(d.counts.manualInputs,0);assert.equal(d.counts.noMatches,1);assert.ok(d.lastNativeEventAt);assert.ok(d.lastEvents['audio-start']);assert.ok(d.lastEvents.result);assert.doesNotMatch(JSON.stringify(d),/私人問題測試字串|好，已處理/);
  r.onspeechend();r.onsoundend();r.onaudioend();assert.equal(h.session.microphoneDiagnostics.observed.audioActive,false);assert.equal(h.session.wanted,true);h.session.stop();
 });
+test('issue 1954: one choice she has just read out, said alone, is the person\'s answer; the line with all of them, or a part of it, is her echo; so are 「下一關」 and 「回地圖」',()=>{
+ const offered=['還給他，欠的要還','不還，太危險了'],h=harness({offered:()=>offered});h.session.enable();const r=h.instances[0],line='可以選：還給他，欠的要還。或是：不還，太危險了。';
+ h.session.speak(line,{kind:'reply'});h.utterances.at(-1).onstart();r.result(line);r.result('或是不還太危險了');r.result('太危險了');assert.deepEqual(h.texts,[],'her own');r.result('不還太危險了');assert.deepEqual(h.texts,['不還太危險了']);
+ h.session.speak('可以說「下一關」去看房，或說「回地圖」。',{kind:'reply'});h.utterances.at(-1).onstart();r.result('下一關去看房');assert.equal(h.texts.length,1);r.result('下一關');assert.deepEqual(h.texts.slice(1),['下一關']);h.session.stop();
+});
 test('microphone history records detection during TTS and counts rejected echo independently of accepted input',()=>{
  const h=harness();h.session.enable();h.session.speak('教練口令獨特測試字串',{kind:'guidance'});h.utterances[0].onstart();const r=h.instances[0];r.onaudiostart();r.onspeechstart();r.result('教練口令獨特測試字串');
  const d=h.session.microphoneDiagnostics;assert.equal(d.counts.echoResults,1);assert.equal(d.counts.acceptedFinals,0);assert.ok(d.history.some(e=>e.type==='speech-start'&&e.whileSpeaking&&e.origin==='browser-event'&&e.outputKind==='guidance'));assert.doesNotMatch(JSON.stringify(d),/獨特測試字串/);h.session.stop();

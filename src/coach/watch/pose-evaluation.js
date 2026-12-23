@@ -1,6 +1,6 @@
 import { motionAt, ALL_LESSONS } from '../lesson/course.js?v=0.20.15';
 import { observePose, feedbackWindow, feedbackKey, REQUIRED_POINTS } from './pose-rules.js?v=0.20.15';
-import { bodyTarget, bodyMetrics, floorBody } from './pose-body.js?v=0.20.15';
+import { bodyTarget, bodyMetrics, floorBody, hiddenIn } from './pose-body.js?v=0.20.15';
 import { CLOSE, isOff } from './pose-compare.js?v=0.20.15';
 
 // Deterministic frontal image-plane comparison against the same course motion
@@ -43,6 +43,8 @@ export function coursePoseTarget(frame) {
 }
 /** What the pose asks of the whole body now and what the camera measures of it, for the comparison (pose-compare.js evaluate).
  *  Null for a floor lesson: filmed from the side, these measures (made from the front) say nothing. */
+/** The joints her pose hides at this moment: they need not be seen as clearly as the others. */
+export const hiddenNow=(frame,target=coursePoseTarget(frame))=>hiddenIn(ALL_LESSONS[frame.lesson.id].side?floorBody(ALL_LESSONS[frame.lesson.id])?.target:target.body);
 export function bodyNow(data,frame,{aspect=1,standing=null}={}) {
   const points=data?.landmarks?.[0];if(!points||!frame?.lesson||!Number.isFinite(frame.localTime)||!ALL_LESSONS[frame.lesson.id])return null;
   if(ALL_LESSONS[frame.lesson.id].side)return floorBody(ALL_LESSONS[frame.lesson.id]);
@@ -58,7 +60,7 @@ export function evaluatePose(data,frame,{now,playing=false,aspect=1,activeCodes=
   // Shared conservative framing/person/confidence gates; do not depend on its
   // old movement heuristics. All required joints must be visible, even for arms.
   const target=coursePoseTarget(frame);
-  const gate=observePose(data.landmarks,frame,{playing:false,aspect,brightness:data.brightness,bent:target.body.fold!==null||target.body.knee!==null,turned:target.body.twist!==null});
+  const hidden=hiddenNow(frame,target),gate=observePose(data.landmarks,frame,{playing:false,hidden,aspect,brightness:data.brightness,bent:target.body.fold!==null||target.body.knee!==null,turned:target.body.twist!==null});
   if(!gate.valid)return {...unknown(gate.code,gate.message,now),capturedAt:data.capturedAt};
   const points=data.landmarks[0],shoulder=midpoint(points[11],points[12]),hip=midpoint(points[23],points[24]);
   const down=vector(shoulder,hip,aspect),rightSign=Math.sign(points[12].x-points[11].x);
@@ -74,7 +76,7 @@ export function evaluatePose(data,frame,{now,playing=false,aspect=1,activeCodes=
   };
   if(Object.values(metrics).some(v=>v===null||!Number.isFinite(v)))return unknown('degenerate','部分骨段無法量測，暫停動作判斷。',now);
   metrics.armAsymmetry=Math.abs(metrics.leftArmElevation-metrics.rightArmElevation);
-  const confidence=Math.min(...REQUIRED_POINTS.map(i=>Math.min(points[i].visibility,points[i].presence??1)));
+  const confidence=Math.min(...REQUIRED_POINTS.filter(i=>!hidden.has(i)).map(i=>Math.min(points[i].visibility,points[i].presence??1)));
   const body=bodyMetrics(data.worldLandmarks?.[0],{points,aspect,standing,target:target.body});
   if(body)for(const [k,v] of Object.entries(body))if(Number.isFinite(v))metrics[k]=v;
   const base={schema:1,source:'original-mediapipe',inputMirrored:Boolean(data.mirrored),confidence:Math.min(1,confidence),capturedAt:data.capturedAt,evaluatedAt:now,
@@ -82,8 +84,9 @@ export function evaluatePose(data,frame,{now,playing=false,aspect=1,activeCodes=
   if(!playing||frame.complete)return {...base,status:'paused',code:'positioned',message:gate.message,kind:'info',valid:false};
   if(target.phase.endsWith('transition'))return {...base,status:'transition',code:'transition',message:'動作銜接中，停留時再比較。',kind:'info',valid:false};
   // 骨架對齊比對 (pose-compare.js, issue 1445; the person: 「也換成它的」): the one correction is the joint most off against the
-  // coach's own skeleton now, said by its cue; a warning (a knee caving in, a foot on the knee) goes before it; nothing more than 8° off is matched. No coach skeleton, nothing to compare.
+  // coach's own skeleton now, said by its cue; a warning (a knee caving in, a foot on the knee) goes before it; nothing more than CLOSE off is matched. No coach skeleton, nothing to compare.
   if(!compared?.rows)return {...base,...unknown('no-coach','等待教練骨架，暫停動作判斷。',now),capturedAt:data.capturedAt};
+  if(compared.rows.length&&!compared.rows.some(r=>r.diff!=null)&&!compared.worst)return {...base,...unknown('degenerate','部分骨段無法量測，暫停動作判斷。',now),capturedAt:data.capturedAt};
   const worst=compared.worst,off=isOff(worst),degrees=v=>v==null?null:round(v);
   const hints=off?[{code:`joint-${worst.j.key}`,joint:worst.j.key,severity:'correction',warning:Boolean(worst.warning),confidence,measured:degrees(worst.cur),target:degrees(worst.tgt),error:round(worst.diff),tolerance:CLOSE,
     ttlMs:Math.max(0,base.expiresAt-now),expiresAt:base.expiresAt,message:`${worst.j.cue}。`,say:`${worst.say||worst.j.cue}。`}]:[];

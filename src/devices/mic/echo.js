@@ -2,7 +2,8 @@
 // said is remembered here (letters only) while its echo can still arrive, and what is heard is compared with it.
 // Its own state (issue 657: it shared echoText and echoTimer with the conversation); timer / cancelTimer are given.
 export class Echo {
-  constructor({ timer, cancelTimer }) { this.timer = timer; this.cancelTimer = cancelTimer; this.text = ''; this.timerId = null; }
+  /** offered(): the words the person may say now to choose (the buttons on the screen), which she has just read out herself. */
+  constructor({ timer, cancelTimer, offered = () => [] }) { this.offered = offered; this.timer = timer; this.cancelTimer = cancelTimer; this.text = ''; this.timerId = null; }
   clear() { if (this.timerId) this.cancelTimer(this.timerId); this.timerId = null; this.text = ''; }
   remember(text){
     if(this.timerId)this.cancelTimer(this.timerId);
@@ -27,7 +28,8 @@ export class Echo {
   is(text){
     const value=String(text).replace(/[^\p{L}\p{N}]/gu,'').toLowerCase(),spoken=this.text;
     // Text-only echo filtering is conservative: do not discard a distinct short command.
-    const command=/^(暫停|停|停止|等一下|繼續|再一次|慢一點)$/.test(value);
+    // One choice alone, whole: the person's answer. Her echo is the line with all of them in it.
+    const command=/^(暫停|停|停止|等一下|繼續|再一次|慢一點|下一關|回地圖)$/.test(value)||this.offered().some(o=>String(o).replace(/[^\p{L}\p{N}]/gu,'').toLowerCase()===value);
     if(!value||!spoken)return false;
     if(value===spoken||!command&&value.length>=2&&(spoken.includes(value)||value.includes(spoken)))return true;
     // A microphone next to the speaker hears the coach a little wrong (a wrong or simplified

@@ -5,6 +5,10 @@
 export const usableJoint = (p) => !!p && Number.isFinite(p.x) && Number.isFinite(p.y) && p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1
   && Number.isFinite(p.visibility) && p.visibility >= .65 && (p.presence === undefined || (Number.isFinite(p.presence) && p.presence >= .6));
 
+/** A joint that her own pose hides (pose-body.js hiddenIn): in the picture, and the model finds it at all. */
+export const seenHidden = p => usableJoint(p && { ...p, visibility: p.visibility >= HIDDEN ? 1 : p.visibility });
+const HIDDEN = .3;
+
 // Who is in the picture (issue 1797: one person close to the phone was 「畫面中請只留一位練習者」): the model looks for two people
 // (pose-core.js numPoses 2) and, with a face filling the picture, found the same person twice or a ghost of a few joints.
 // A second person counts only with at least MIN_JOINTS joints seen, and only where they do not overlap the one already found

@@ -34,7 +34,7 @@ test('seconds held at 85 % and over, the last 360 scores, a new move starts over
   assert.ok(Math.abs(c.latest.held - 1) < .06, `held ${c.latest.held}`); assert.equal(c.latest.history.length, 21);
   c.update(lm(mountain), her, 'b', 1100); assert.equal(c.latest.held, 0, 'a new move starts over');
   for (let i = 0; i < 400; i++) c.update(lm(mountain), her, 'b', 1200 + i); assert.equal(c.latest.history.length, HISTORY);
-  c.update(lm({ ...mountain, 15: [.30, .40] }), her, 'b', 5000); assert.ok(c.cue(5000)); assert.equal(c.cue(6000), null); assert.ok(c.cue(12001));
+  for (const t of [4800, 4900, 5000]) c.update(lm({ ...mountain, 15: [.24, .38] }), her, 'b', t); assert.ok(c.cue(5000)); assert.equal(c.cue(6000), null); assert.ok(c.cue(12001));
   assert.equal(c.diagnostics.joints.lel.length, 3);
   assert.equal(infoOf('晨光山式').name, '山式'); assert.equal(infoOf('戰士二式').sec, 25); assert.equal(infoOf('深蹲'), null);
 });

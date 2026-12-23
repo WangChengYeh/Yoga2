@@ -17,7 +17,7 @@ function harness(caps={camera:60,analysis:15},view=null /* any lesson: at → { 
 }
 test('camera integration exposes stable structured evaluation, expires UI and stops stale praise',()=>{
  const h=harness();try{
-  for(const t of [0,250,500])h.send(t,{armOffset:-.7});assert.equal(h.panel.diagnostics.evaluation.status,'correction');assert.equal(h.nodes.get('camera-feedback').dataset.kind,'hint');assert.equal(h.panel.summary.valid,true);
+  for(const t of [0,250,500])h.send(t,{armOffset:-1});assert.equal(h.panel.diagnostics.evaluation.status,'correction');assert.equal(h.nodes.get('camera-feedback').dataset.kind,'hint');assert.equal(h.panel.summary.valid,true);
   h.expire(2000);assert.equal(h.panel.summary.valid,false);assert.equal(h.nodes.get('camera-feedback').dataset.kind,'setup');assert.deepEqual(h.panel.diagnostics.evaluation.hints,[]);
   // Its smoothing (0.38 a sample) takes a few samples to come back from the mistake.
   for(let t=2100;t<=4100;t+=250)h.send(t);assert.equal(h.panel.diagnostics.evaluation.status,'matched');
@@ -28,7 +28,7 @@ test('camera integration exposes stable structured evaluation, expires UI and st
 });
 test('a previous course result clears feedback; camera stale and off reset structured state',()=>{
  const h=harness();try{
-  for(const t of [0,250,500])h.send(t,{armOffset:-.7});h.setCourse(58);
+  for(const t of [0,250,500])h.send(t,{armOffset:-1});h.setCourse(58);
   const old=poseSample(8,{capturedAt:600});old.context.key=feedbackKey(courseFrame(8),true);h.options.onResult(old,600);
   assert.equal(h.panel.summary.valid,false);assert.equal(h.timers.size,0);
   for(const t of [700,950,1200])h.send(t);assert.equal(h.panel.diagnostics.evaluation.status,'matched');
