@@ -14,7 +14,7 @@
 
 ```sh
 npm run build                 # 靜態網站 dist/；index.html 必須和 src 同步
-npm run test:slow             # tests/slow/：每一版蓋樓介面的範例樓整套走一次；Luna 的每個點都不穿過墊子；上衣背面的貼圖（jpeg-js）；我的造型的讀圖（只有這個要 Mac、Blender，別的電腦跳過）
+npm run test:slow             # tests/slow/：每一版蓋樓介面的範例樓整套走一次；Luna 的每個點都不穿過墊子；每堂課、三個教練的上臂都不扭細；上衣背面的貼圖（jpeg-js）；我的造型的讀圖（只有這個要 Mac、Blender，別的電腦跳過）
 npm run test:settings-layout  # Chromium：全螢幕設定選單 6 種版面
 npm run test:building-api     # Chrome：走進範例樓、看表演、接瑜伽課
 npm run test:mirror          # Chrome：相機畫面和它的骨架一起鏡像（issue 1603）

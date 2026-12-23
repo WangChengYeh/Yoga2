@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { loadCharacter } from './helpers/character.js';
+import { armWidth } from './helpers/arm-width.js';
 import { prepareStandingCoach } from '../src/coach/lesson/rig.js';
 import { ALL_LESSONS } from '../src/courses/index.js';
 
@@ -59,16 +60,11 @@ test('issue 2019: the upper arm is not wrung on the way: never thinner than .6 o
 // 0.20.24 (issue 2031): 手後背接觸 has the deepest elbows (165°). Each arm's way in turned the crease over half way, and the upper arm was wrung to .4 of its
 // width at once. A shoulder turns a quarter at most, and the way in needs no more: up like 仙人掌 and back, or out behind the hips and in along the back.
 for (const [name, path] of Object.entries(coaches)) test(`issue 2031: ${name}, 手後背接觸: the upper arm turns one way only, a step at a time, and is never wrung thin`, async () => {
-  const model = await loadCharacter(path), pose = prepareStandingCoach(model), l = ALL_LESSONS['reach-behind'], bones = {}, skins = [], q = new THREE.Quaternion(), was = {};
-  model.traverse((o) => { if (o.isBone) bones[o.name] = o; if (o.isSkinnedMesh) skins.push(o); });
-  const mine = Object.fromEntries(['Left', 'Right'].map((side) => [side, skins.flatMap((mesh) => { const own = new Set(mesh.skeleton.bones.flatMap((x, i) => (x.name === side + 'Arm' || x.name === side + 'ArmSlim' ? [i] : []))), { position, skinIndex, skinWeight } = mesh.geometry.attributes, out = [];
-    for (let i = 0; i < position.count; i += 3) { let w = 0; for (let k = 0; k < 4; k++) if (own.has(skinIndex.getComponent(i, k))) w += skinWeight.getComponent(i, k); if (w >= .8) out.push([mesh, i]); } return out; })]));
-  const width = (side) => { const a = at(bones[side + 'Arm']), way = at(bones[side + 'ForeArm']).sub(a), long = way.length(), v = new THREE.Vector3(), n = Math.floor((long - .08) / .02), sum = new Array(n).fill(0), count = new Array(n).fill(0); way.normalize();
-    for (const [mesh, i] of mine[side]) { mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld).sub(a); const t = v.dot(way), s = Math.floor((t - .03) / .02); if (s >= 0 && s < n) { sum[s] += v.addScaledVector(way, -t).length(); count[s]++; } } return sum.map((x, i) => (count[i] > 6 ? x / count[i] : null)); };
-  pose(0, l.id, l.motion(0)); model.updateMatrixWorld(true); const rest = { Left: width('Left'), Right: width('Right') };
+  const model = await loadCharacter(path), pose = prepareStandingCoach(model), l = ALL_LESSONS['reach-behind'], q = new THREE.Quaternion(), was = {};
+  pose(0, l.id, l.motion(0)); model.updateMatrixWorld(true); const width = armWidth(model), arm = { Left: find(model, 'LeftArm'), Right: find(model, 'RightArm') };
   for (let t = 0; t <= l.duration; t += .1) { pose(t, l.id, l.motion(t)); model.updateMatrixWorld(true);
-    for (const side of ['Left', 'Right']) { bones[side + 'Arm'].getWorldQuaternion(q); if (was[side]) assert.ok(q.angleTo(was[side]) < .35, `${side} ${t.toFixed(1)} s: the upper arm turns ${(q.angleTo(was[side]) * 180 / Math.PI).toFixed(0)}° in a tenth of a second`); was[side] = q.clone();
-      width(side).forEach((w, i) => { if (w && rest[side][i]) assert.ok(w > rest[side][i] * .65, `${side} ${t.toFixed(1)} s: the upper arm is ${(w / rest[side][i]).toFixed(2)} of its width`); }); } }
+    for (const [side, w] of Object.entries(width())) { arm[side].getWorldQuaternion(q); if (was[side]) assert.ok(q.angleTo(was[side]) < .35, `${side} ${t.toFixed(1)} s: the upper arm turns ${(q.angleTo(was[side]) * 180 / Math.PI).toFixed(0)}° in a tenth of a second`); was[side] = q.clone();
+      assert.ok(w > .65, `${side} ${t.toFixed(1)} s: the upper arm is ${w.toFixed(2)} of its width`); } }
 });
 
 test('issue 2031: 手後背接觸: the lower hand slides in behind her, not through her', async () => {
