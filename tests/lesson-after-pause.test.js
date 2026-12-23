@@ -12,7 +12,7 @@ import { setupVoicePanel } from '../src/coach/talk/voice-panel.js';
 import { createHearing } from '../src/devices/mic/index.js';
 import { createCourseDispatch } from '../src/flow/course-dispatch.js';
 
-function app(t, { play = null, levels = () => null, flow = () => null, kitten = null, onCamera } = {}) {
+function app(t, { play = null, levels = () => null, flow = () => null, kitten = null, onCamera, createAI, getPose = () => null } = {}) {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const was = [globalThis.document, globalThis.window], els = new Map(), page = {}, said = [], recs = [];
   const element = id => { if (!els.has(id)) els.set(id, { id, on: {}, checked: ['guidance-toggle', 'voice-output'].includes(id), dataset: {}, value: '', textContent: '', classList: { toggle() {} },
@@ -30,7 +30,7 @@ function app(t, { play = null, levels = () => null, flow = () => null, kitten = 
   const parts = registerPauseParts(pause, { state, dispatch: a => dispatch(a), levels, voice: () => panel, soundOut: { pause() {}, resume() {} }, letGo });
   const { dispatch } = createCourseDispatch({ state, record() {}, page: { hidden: () => false, now: () => 0, probe: () => false }, after: a => { panel?.playbackChanged(a); parts.course(a); } });
   createLessonPanel({ document: globalThis.document, state, dispatch });
-  panel = setupVoicePanel({ mic: { Recognition: Rec, supported: true }, speech: { synthesis, Utterance: globalThis.window.SpeechSynthesisUtterance, supported: true }, getState: () => state, dispatch, getPose: () => null, onMove: letGo, onCamera,
+  panel = setupVoicePanel({ mic: { Recognition: Rec, supported: true }, speech: { synthesis, Utterance: globalThis.window.SpeechSynthesisUtterance, supported: true }, getState: () => state, dispatch, getPose, ...(createAI ? { createAI } : {}), onMove: letGo, onCamera,
     hearing: createHearing({ hold: r => pause.hold(r), release: r => pause.release(r) }), play: play?.(() => h) });
   menu = setupMenu({ document: globalThis.document, pause, levels: () => flow(h), say: x => panel.say(x) });
   const pass = ms => t.mock.timers.tick(ms);
@@ -159,4 +159,60 @@ test('issue 1882: 「開始」, 「繼續」, 「再一次」, 「從頭開始�
   const at = {}, h = app(t, { play: g => (at.play = town(g)) }); at.play.setMode(true);
   for (const text of ['開始', '繼續', '好了我們繼續上課', '再一次', '從頭開始']) { h.ask(text); assert.match(h.element('voice-reply').textContent, /現在沒有在上課.*「回瑜伽館」/, text); h.speak(); h.pass(13000); assert.deepEqual([h.state.time, h.state.playing], [0, false], text); }
   at.play.setMode(false); h.ask('開始'); h.speak(); assert.equal(h.state.playing, true, 'in the hall it starts');
+});
+
+test('issue 1428: after 「停止聆聽」, 「停止語音」 or 「太吵了」 the lesson goes on as her answer ends', t => {
+  for (const text of ['停止聆聽', '停止語音', '太吵了']) {
+    const h = app(t); h.dispatch({ type: 'play' }); h.speak(); h.panel.enableListening(); h.ask(text);
+    assert.equal(h.state.playing, false, text); h.begin(); assert.ok(h.saying, `${text}: she answers`); assert.equal(h.state.playing, false); h.end(); assert.equal(h.state.playing, true, text);
+    assert.equal(h.pause.reasons.length, 0); h.panel.silence(); t.mock.timers.reset();
+  }
+});
+
+test('issue 1882: on the page after a level\'s lesson 「從頭開始」 is the level once more; the lesson\'s other words move nothing and are told what can be said', t => {
+  const asked = [], level = () => s => (s.name === 'again_level' ? (asked.push(s.name), '好，這一關再做一次。') : null);
+  for (const active of [false, true]) {
+    const h = app(t, { play: g => ({ setMode() {}, active: () => active, run: () => null, speech() {}, level: level(g), levels: () => [], inLevel: () => true, showing: () => 'result' }) });
+    h.state.time = 999;
+    for (const text of ['從頭開始', '再一次']) { asked.length = 0; h.ask(text); assert.deepEqual(asked, ['again_level'], text); assert.match(h.element('voice-reply').textContent, /再做一次/); h.speak(); }
+    asked.length = 0;
+    for (const text of ['繼續', '開始', '上一個動作', '下一個', '第二個動作']) { h.ask(text); assert.match(h.element('voice-reply').textContent, /「再一次」「下一關」或「回地圖」/, text); h.speak(); h.pass(13000); assert.deepEqual([h.state.time, h.state.playing, asked.length], [999, false, 0], text); }
+    h.panel.silence(); t.mock.timers.reset();
+  }
+  assert.match(readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'), /showing:\(\)=>\['show','choose','result'\]/, 'app.js says the page after it');
+});
+
+const settle = async () => { for (let i = 0; i < 30; i++) await null; };
+/** An AI that answers a command when told. */
+const slowAI = made => o => Object.assign(made, { phase: 'ready', ready: true, diagnostics: {}, asked: [], command(text) { made.asked.push(text); return new Promise(r => (made.answer = r)); }, ask: () => Promise.resolve('我在聽。'), cancelReply() {}, cancelGuidance() {}, enable() {}, disable() {}, options: o });
+test('issue 1842: a command the AI finds late does not undo what the person did meanwhile', async t => {
+  t.after(() => { delete globalThis.__yoga2AIControl; });
+  const acts = { 'nothing': () => {}, 'the bar': h => h.dispatch({ type: 'toggle', by: 'stage-button' }), 'the menu': h => { h.openMenu(); h.menu.close(); }, '「暫停」': h => h.ask('暫停'), 'slower, by hand': h => h.dispatch({ type: 'speed', speed: .5 }), 'the voice stopped': h => h.panel.silence(), 'out of the hall': (h, at) => at.play.setMode(true) };
+  for (const control of [true, false]) for (const [name, act] of Object.entries(acts)) {
+    globalThis.__yoga2AIControl = control; const ai = {}, at = {}, h = app(t, { createAI: slowAI(ai), play: g => (at.play = town(g)) }); h.dispatch({ type: 'play' }); h.speak(); h.state.time = 20;
+    h.ask('我覺得這樣不太對我們換個方式吧'); await settle(); assert.equal(ai.asked.length, 1, name); act(h, at); await settle(); const before = [h.state.time, h.state.speed, h.state.playing];
+    ai.answer('從頭開始'); await settle(); const reply = h.element('voice-reply').textContent;
+    if (name === 'nothing') { if (control) assert.equal(h.state.time, 0, 'done'); else assert.match(reply, /你是要「從頭開始」嗎/); }
+    else {
+      assert.equal(h.state.time, before[0], `${name}: the place in the lesson`); assert.equal(h.state.speed, before[1], name); assert.doesNotMatch(reply, /從頭開始|無法回覆/, name);
+      if (name.startsWith('slower')) assert.deepEqual([h.state.playing, h.pause.reasons.length], [true, 0], 'and the lesson goes on');
+      h.ask('對'); assert.equal(h.state.time, before[0], `${name}: nor does a yes to nothing run it`);
+    }
+    h.panel.silence(); t.mock.timers.reset();
+  }
+});
+
+test('issue 376: 「要」 and 「可以」 are a yes to 「你是要「慢一點」嗎？」', async t => {
+  for (const yes of ['要', '可以']) {
+    const ai = {}, h = app(t, { createAI: slowAI(ai) }); h.dispatch({ type: 'play' }); h.speak(); h.ask('我覺得這樣不太對我們換個方式吧'); await settle(); ai.answer('慢一點'); await settle();
+    assert.match(h.element('voice-reply').textContent, /你是要「慢一點」嗎/); h.speak(); h.ask(yes); assert.equal(h.state.speed, .5, yes); h.panel.silence(); t.mock.timers.reset();
+  }
+});
+
+test('issue 1835: 「我做得對嗎」 is answered with how the person looked when they began to ask, however long the words take', t => {
+  let clock = 10000; const real = performance.now; performance.now = () => clock; t.after(() => { performance.now = real; });
+  const seen = { active: true, valid: true, message: '很接近教練示範，保持呼吸與穩定。', updatedAt: clock - 300 };
+  const h = app(t, { getPose: () => seen }); h.panel.enableListening(); h.dispatch({ type: 'play' }); h.speak();
+  h.heard('我做得', false); clock += 4000; h.heard('我做得對嗎', true); assert.match(h.element('voice-reply').textContent, /很接近教練示範/);
+  h.speak(); h.speak(); clock += 5000; h.heard('我做得', false); h.heard('我做得對嗎', true); assert.match(h.element('voice-reply').textContent, /還沒有穩定的姿勢觀察/, 'an old one is not told');
 });
