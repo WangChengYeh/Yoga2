@@ -140,9 +140,14 @@ test('issue 1885: the cautions of the original page\'s poses say the same as the
 test('issue 1885: folds do not tell people to straighten the knees; twists say the arms; the warriors say which foot', () => {
   const words = (id) => { const l = ALL_LESSONS[id]; return [l.tip, l.caution, ...l.guidance.map(([, s]) => s), ...l.guidance.map(([t]) => l.cue(t).cue)].join('；'); };
   for (const id of ['y1-fold', 'y1-fold-flex', 'y1-evening', 'y1-deep-fold']) { assert.doesNotMatch(words(id), /膝蓋(保持)?伸(長|直)|再伸直一點|腿重新伸長/, id); assert.match(words(id), /椎間盤/, id); }
-  for (const id of ['y1-twist', 'y1-twist-both', 'y1-twist-deep']) for (const [t, s] of ALL_LESSONS[id].guidance) if (/轉/.test(s) && /吐氣(往|向)/.test(s)) {
-    assert.match(s, /雙手.*平舉/, `${id}: ${s}`); assert.match(ALL_LESSONS[id].cue(t).cue, /吸氣.*雙手往前平舉.*吐氣/, id);
-    const m = motionAt(id, ALL_LESSONS[id].holds.find(([h]) => h > t)[0] + 3); assert.equal(m.twist > 0, /左轉/.test(s), `${id}: ${s}: the side she shows`);
+  for (const id of ['y1-twist', 'y1-twist-both', 'y1-twist-deep']) {
+    const turns = ALL_LESSONS[id].guidance.filter(([, s]) => /轉/.test(s) && /吐氣(往|向)/.test(s));
+    // Every twist lesson turns both ways, so both turns are read here; a line worded so this misses it would leave nothing to check.
+    assert.deepEqual(turns.map(([, s]) => (/左轉/.test(s) ? '左' : '右')).sort(), ['右', '左'].sort(), `${id}: one turn each way is checked`);
+    for (const [t, s] of turns) {
+      assert.match(s, /雙手.*平舉/, `${id}: ${s}`); assert.match(ALL_LESSONS[id].cue(t).cue, /吸氣.*雙手往前平舉.*吐氣/, id);
+      const m = motionAt(id, ALL_LESSONS[id].holds.find(([h]) => h > t)[0] + 3); assert.equal(m.twist > 0, /左轉/.test(s), `${id}: ${s}: the side she shows`);
+    }
   }
   for (const id of ['y1-warrior-1', 'y1-warrior-2']) {
     assert.doesNotMatch(words(id), /微外開/); const l = ALL_LESSONS[id], steps = l.guidance.map(([t]) => l.cue(t).cue), ready = steps.filter((s) => /一大步/.test(s));
