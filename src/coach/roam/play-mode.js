@@ -128,10 +128,11 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     return ride.riding ? '已經在計程車上了。' : `好，正要去${at.name}坐計程車。`;
   };
   const outAt = id => { onward = null; ride.getOff(id); return `好，${STOPS[id].name}下車。`; };
-  /** 「我要下車」: at the stop the taxi stands at now, or the next one it comes to; not in it yet: it is not taken. */
+  /** 「我要下車」: at the stop the taxi stands at now (while she gets in: the one where she does), or the next one it comes to; not in it yet: it is not taken. */
   const leaveTaxi = () => {
     if (!active || !worldShown) return null; if (!ride.on) return '現在沒有在坐計程車。';
-    if (ride.riding) return seated() ? outAt(ride.state.to) : '好，正在下車。';
+    const { phase, from, to } = ride.state; if (phase === 'door') { onward = null; ride.getOff(from); return '好，不坐了。'; }
+    if (ride.riding) return seated() ? outAt(phase === 'in' ? from : to) : '好，正在下車。';
     ride.cancel('command'); coach.run([{ name: 'stop' }]); return '好，不坐了。';
   };
   const stopNear = p => (p.hill || onHill(p) ? 'hill' : Object.values(STOPS).filter(s => !s.hill).reduce((a, b) => (walkLength(p, b) < walkLength(p, a) ? b : a)).id), nearestStop = () => stopNear(coach.state);
