@@ -9,7 +9,7 @@ import { coachMotionAt } from '../../src/coach/lesson/course.js';
 // → [{ id, t, hip: { Left, Right }, knee: { Left, Right }, ankle: { Left, Right } }], one for each different hold:
 //   hip: how much of its round the hip's skin keeps. The skin that the pelvis and the thigh share in the file: each point's way out
 //     from the hip joint against its own at rest, the most sunken tenth. 1 as at rest; .6 lost four tenths (a notch at the outer hip, a flat
-//     seat). HIP_ROUND or more is right.
+//     seat). HIP_ROUND or more is right. The front is left out: there the skin does fold (skin-outline.js looks at it).
 //   knee: how far the shin is turned about its own length against the thigh (degrees). A knee folds, it hardly turns: KNEE_TURN at most.
 //   ankle: how far the shin leans over the toes (degrees; − the toes are pointed). ANKLE_LEAN at most.
 // skinBad(rows) → those out of bounds, in words ([]: right).
@@ -24,7 +24,7 @@ export async function skinCheck(path) {
     if (!mesh.isSkinnedMesh) return; const names = mesh.skeleton.bones.map(name), { skinIndex, skinWeight } = mesh.geometry.attributes, hips = names.indexOf('Hips'); if (hips < 0) return;
     for (const side of SIDES) { const thigh = names.indexOf(`${side}UpLeg`), joint = at(`${side}UpLeg`), size = long(side); for (let i = 0; i < skinIndex.count; i++) {
       let a = 0, b = 0; for (let c = 0; c < 4; c++) { const j = skinIndex.getComponent(i, c), w = skinWeight.getComponent(i, c); if (j === hips) a += w; else if (j === thigh) b += w; }
-      if (a < .2 || b < .2) continue; const d = mesh.getVertexPosition(i, v()).applyMatrix4(mesh.matrixWorld).distanceTo(joint) / size; if (d > .15) skin.push({ mesh, i, side, d });
+      if (a < .2 || b < .2) continue; const p = mesh.getVertexPosition(i, v()).applyMatrix4(mesh.matrixWorld).sub(joint), d = p.length() / size; if (d > .15 && p.z < Math.hypot(p.x, p.z) * .5) skin.push({ mesh, i, side, d });
     } }
   });
   const pose = prepareStandingCoach(model); pose(0, 'y1-mountain', coachMotionAt('y1-mountain', 0)); model.updateMatrixWorld(true);

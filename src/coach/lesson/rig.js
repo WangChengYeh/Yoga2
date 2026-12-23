@@ -195,10 +195,14 @@ function roundKnees(model, legs) {
 // lumps in the groin. So a hip and an elbow have a half joint, a bone at the joint that
 // turns half as far as the limb. A point that both bones hold gives it the part they share: twice the smaller share, half from each,
 // so it still turns as far as before, in two steps of half the angle. The smaller share is then 0, and its place holds the half joint.
-// Once per model, at rest, before any pose; the returned function each pose.
+// The front of the hip has none: there the skin folds, and held round it left a slit beside the shorts in a squat (CREASE: where, by the way
+// out from the joint). In 樹式 the thigh turns out about its own length by as much as it lifts, and the groin does not turn with it: there the
+// half joint takes the lift and TREE_TURNS of its half of the turn (the shorts crumpled and a corner stood out in front).
+// Once per model, at rest, before any pose; the returned function each pose, with how far the foot is up in 樹式.
+const CREASE = [.35, .9], TREE_TURNS = .3;
 function halfJoints(model, pairs) {
   model.updateMatrixWorld(true);
-  const halves = pairs.map(({ from, to }) => { const half = new THREE.Bone(); half.name = to.name + 'Half'; half.userData.between = [from, to]; half.position.copy(to.position); half.quaternion.copy(to.quaternion); half.scale.copy(to.scale); to.parent.add(half); half.updateMatrixWorld(true); return { half, from, to, rest: to.quaternion.clone() }; }), rebuilt = new Map();
+  const halves = pairs.map(({ from, to }) => { const half = new THREE.Bone(); half.name = to.name + 'Half'; half.userData.between = [from, to]; half.position.copy(to.position); half.quaternion.copy(to.quaternion); half.scale.copy(to.scale); to.parent.add(half); half.updateMatrixWorld(true); return { half, from, to, rest: to.quaternion.clone(), at: to.getWorldPosition(new THREE.Vector3()), along: /UpLeg$/.test(to.name) ? to.children.find((c) => c.isBone && c !== half).position.clone().normalize() : null }; }), rebuilt = new Map(), v = new THREE.Vector3();
   model.traverse((mesh) => {
     if (!mesh.isSkinnedMesh || mesh.geometry.userData.halfJoints) return;
     let skeleton = rebuilt.get(mesh.skeleton);
@@ -209,17 +213,29 @@ function halfJoints(model, pairs) {
     }
     mesh.bind(skeleton, mesh.bindMatrix);
     const { skinIndex, skinWeight } = mesh.geometry.attributes;
-    const at = new Map(halves.map((h) => [skeleton.bones.indexOf(h.to), { from: skeleton.bones.indexOf(h.from), mid: skeleton.bones.indexOf(h.half) }]).filter(([to, h]) => to >= 0 && h.from >= 0));
+    const at = new Map(halves.map((h) => [skeleton.bones.indexOf(h.to), { from: skeleton.bones.indexOf(h.from), mid: skeleton.bones.indexOf(h.half), at: h.along ? h.at : null }]).filter(([to, h]) => to >= 0 && h.from >= 0));
     for (let i = 0; i < skinIndex.count; i++) for (let b = 0; b < 4; b++) {
       const h = at.get(skinIndex.getComponent(i, b)), wb = h ? skinWeight.getComponent(i, b) : 0; if (!wb) continue;
       for (let a = 0; a < 4; a++) {
         const wa = skinIndex.getComponent(i, a) === h.from ? skinWeight.getComponent(i, a) : 0; if (!wa) continue;
-        const least = wa < wb ? a : b, most = wa < wb ? b : a; skinWeight.setComponent(i, most, Math.abs(wa - wb)); skinIndex.setComponent(i, least, h.mid); skinWeight.setComponent(i, least, 2 * Math.min(wa, wb)); break;
+        if (h.at) mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld).sub(h.at);
+        const min = Math.min(wa, wb), share = h.at ? 1 - THREE.MathUtils.smoothstep(v.z / Math.max(1e-6, Math.hypot(v.x, v.z)), ...CREASE) : 1; if (share < .01) break;
+        // Part of what they share: all three have a place, the half joint in the smallest of the other two. With no small one, all or nothing.
+        let free = -1; for (let c = 0; c < 4; c++) if (c !== a && c !== b && (free < 0 || skinWeight.getComponent(i, c) < skinWeight.getComponent(i, free))) free = c;
+        const lost = skinWeight.getComponent(i, free), part = share < .99 && lost < .05; if (!part && share < .5) break;
+        if (part) { skinWeight.setComponent(i, a, wa - min * share + lost / 2); skinWeight.setComponent(i, b, wb - min * share + lost / 2); skinIndex.setComponent(i, free, h.mid); skinWeight.setComponent(i, free, 2 * min * share); break; }
+        const least = wa < wb ? a : b, most = wa < wb ? b : a; skinWeight.setComponent(i, most, Math.abs(wa - wb)); skinIndex.setComponent(i, least, h.mid); skinWeight.setComponent(i, least, 2 * min); break;
       }
     }
     skinIndex.needsUpdate = skinWeight.needsUpdate = true; mesh.geometry.userData.halfJoints = true;
   });
-  return () => { for (const h of halves) { h.half.quaternion.copy(h.rest).slerp(h.to.quaternion, .5); h.half.position.copy(h.to.position); h.half.updateMatrixWorld(true); } };
+  const swing = new THREE.Quaternion(), twist = new THREE.Quaternion(), none = new THREE.Quaternion(), back = new THREE.Quaternion(), shorter = (q) => (q.w < 0 ? q.set(-q.x, -q.y, -q.z, -q.w) : q);
+  return (tree = 0) => { for (const h of halves) {
+    if (tree && h.along) { // the lift and the turn about the thigh's own length, each by its share
+      swing.copy(h.rest).invert().multiply(h.to.quaternion); const d = h.along.dot(swing); shorter(twist.set(h.along.x * d, h.along.y * d, h.along.z * d, swing.w).normalize()); shorter(swing.multiply(back.copy(twist).invert()));
+      h.half.quaternion.copy(h.rest).multiply(swing.slerp(none, .5)).multiply(twist.slerp(none, 1 - .5 * THREE.MathUtils.lerp(1, TREE_TURNS, tree)));
+    } else h.half.quaternion.copy(h.rest).slerp(h.to.quaternion, .5);
+    h.half.position.copy(h.to.position); h.half.updateMatrixWorld(true); } };
 }
 
 // Set bone world directions using bind-pose orientations so twisting is preserved.
@@ -242,7 +258,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
   if (hips && legs.length === 2) keepBellyOnPelvis(model, hips, legs.map((l) => l.upLeg));
   const kneeHalf = legs.length && legs.every((l) => l.upLeg && l.leg) ? roundKnees(model, legs) : () => {};
   const bendHalves = hips && legs.length === 2 && legs.every((l) => l.leg) ? halfJoints(model, [...legs.map((l) => ({ from: hips, to: l.upLeg })), ...arms.map((a) => ({ from: a.arm, to: a.forearm }))]) : () => {};
-  const halfway = () => { kneeHalf(); bendHalves(); };
+  const halfway = (tree) => { kneeHalf(); bendHalves(tree); };
   const slimArm = slimRaisedArms(model, arms);
   const origin = new THREE.Vector3(), end = new THREE.Vector3();
   const currentDir = new THREE.Vector3(), worldQ = new THREE.Quaternion();
@@ -638,7 +654,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
   // 樹式's lifted foot: the whole sole lies on the inner standing thigh, heel up near the groin, toes down over the knee (#1484 「腳掌的方向錯了」, #1820;
   // Yoga Journal, Tree Pose). Laid by each coach's own skin (issue 2060): one place in numbers fitted Luna's heel alone, her toes hung 7 cm off and
   // 阿橘's heel was 5 cm in the leg. Taken at rest: how far the thigh's inner side is from its bones' line, knee (0) to hip (1), and the foot's sole.
-  const TREE_HEEL = .8, TREE_BINS = 20, TREE_PRESS = .005; // where on the thigh the heel's end is; the skin gives a little
+  const TREE_ROLL = .85 /* the rest of the turn out is the knee's own play */, TREE_HEEL = .8, TREE_BINS = 20, TREE_PRESS = .005; // where on the thigh the heel's end is; the skin gives a little
   // Luna's, for a figure with too few points to measure (coach/watch/luna-frame.js), in lengths of the thigh.
   const LUNA_INNER = [.18, .18, .21, .214, .219, .219, .214, .224, .222, .228, .231, .237, .241, .245, .255, .265, .27, .268, .298, .305], LUNA_FOOT = { sole: .183, heel: .099, tip: .466 };
   const treeSkin = new Map();
@@ -694,7 +710,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     // The knee folds on its own hinge: the thigh turns out until its front faces away from the heel, and the shin folds from the straight leg. Aimed
     // alone, the shin was wrung 67 to 101 degrees in the knee and the calf's skin with it (issue 2060).
     const kneeAt = lift.leg.getWorldPosition(new THREE.Vector3()), shin = lift.foot.getWorldPosition(new THREE.Vector3()).sub(kneeAt).normalize();
-    roll(lift.upLeg, lift.leg, mine.front, shin.clone().negate(), k); lift.leg.quaternion.copy(rest.get(lift.leg)); lift.leg.updateWorldMatrix(false, true); aim(lift.leg, lift.foot, shin);
+    roll(lift.upLeg, lift.leg, mine.front, shin.clone().negate(), k * TREE_ROLL); lift.leg.quaternion.copy(rest.get(lift.leg)); lift.leg.updateWorldMatrix(false, true); aim(lift.leg, lift.foot, shin);
     // At rest the foot looks ahead with its sole to the floor: now down along the thigh, its sole on it.
     const basis = (x, y) => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, x.clone().cross(y))), want = basis(down, off).multiply(basis(mine.ahead, new THREE.Vector3(0, 1, 0)).invert()).multiply(mine.rest);
     lift.foot.getWorldQuaternion(worldQ).slerp(want, k); lift.foot.parent.getWorldQuaternion(parentQ).invert(); lift.foot.quaternion.copy(parentQ.multiply(worldQ)).normalize(); lift.foot.updateWorldMatrix(false, true);
@@ -940,7 +956,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
       turn(neck, up, look * .45); turn(head, up, look * .55);
     }
     if (treeing) treeBalance(...treeing); else balance();
-    halfway();
+    halfway(treeing ? treeing[2] : 0);
     // Her lower sole is on the mat by its own skin, whichever way it is turned.
     if (Number.isFinite(stoodOn) && stoodOn !== null && hips?.parent && !motion.legSwing && !motion.bounce) { hips.getWorldPosition(origin); origin.y -= soles() - stoodOn; hips.position.copy(hips.parent.worldToLocal(origin)); hips.updateWorldMatrix(false, true); }
     // Hands that would go through the mat lie on it, the elbows bent.
