@@ -1,7 +1,7 @@
 // What the sound check on the phone may not call a fault (0.20.15 on the OnePlus, 2026-12-23), and what it still must.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { compare, coveredByHer, onlyBass, voicedSeconds } from '../scripts/sound-check.mjs';
+import { compare, coveredByHer, onlyBass, silentGaps, voicedSeconds } from '../scripts/sound-check.mjs';
 
 const show = (...lost) => { const blocks = Array.from({ length: 60 }, (_, i) => ({ at: i / 2, loud: true, found: !lost.includes(i / 2) })); return { blocks, missing: lost }; };
 test('issue 1636 the half second of music her line begins over (第 11 關, 22 s) is not a gap; one with no line of hers is', () => {
@@ -34,4 +34,13 @@ test('issue 1636 the song tells which half seconds are almost only bass', () => 
   const s = Float32Array.from({ length: 4 * RATE }, (_, i) => i >= 2 * RATE && i < 3 * RATE ? .4 * Math.sin(2 * Math.PI * 200 * i / RATE) : .4 * noise());
   const { blocks } = compare(s, s); assert.deepEqual(blocks.filter(b => b.faint).map(b => b.at), [2]); // 2.5 s: its last frame already holds the music after
   assert.ok(blocks.every(b => b.loud));
+});
+test('issue 1636 a gap of 1 s in the music is reported, wherever it is; the song\'s own pauses are not; a take too quiet says so', () => {
+  const RATE = 16000; let seed = 1; const noise = () => (seed = (seed * 16807) % 2147483647) / 2147483647 * 2 - 1;
+  // 12 s of music: a beat every half second, .15 s long, soft between; from 8 s to 9 s the song itself is silent.
+  const song = Float32Array.from({ length: 12 * RATE }, (_, i) => { const t = i / RATE; return noise() * (t >= 8 && t < 9 ? 0 : t % .5 < .15 ? .5 : .02); });
+  const take = (cutAt, level = .2) => Float32Array.from({ length: 16 * RATE }, (_, i) => { const t = i / RATE - 2; return noise() * .001 + (t >= 0 && t < 12 && !(t >= cutAt && t < cutAt + 1) ? song[Math.round(t * RATE)] * level : 0); });
+  assert.deepEqual(silentGaps(song, take(-9), 2).gaps, []);
+  for (const at of [1, 3.3, 5.6, 10.2]) { const { gaps } = silentGaps(song, take(at), 2); assert.equal(gaps.length, 1, `cut at ${at} s`); assert.ok(gaps[0].at < at + 1 && gaps[0].at + gaps[0].long > at + .8, JSON.stringify(gaps)); }
+  assert.ok(silentGaps(song, take(-9), 2).overRoom > 15); assert.ok(silentGaps(song, take(-9, .003), 2).overRoom < 15);
 });
