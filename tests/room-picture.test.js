@@ -39,10 +39,10 @@ test('issue 1220: a room is named once on the bar', () => {
   assert.match(readFileSync(new URL('../src/flow/level-panel.js', import.meta.url), 'utf8'), /doing === here\.name \? ''/);
 });
 
-test('issue 2070: a show that asks, on a phone lying down: the card is at the right and she glides to the middle of what it leaves, and back when it is gone', () => {
-  const [w, h] = [926, 428]; let card = null, t = 0; const canvas = { ...rect(0, 0, w, h), clientWidth: w, clientHeight: h }, camera = view(w, h);
-  const clear = createClearPicture({ stageCamera: createStageCamera({ camera }), picture: { canvas }, bars: createBars({ getElementById: id => (id === 'show-choices' ? card : null) }), now: () => t });
-  const x = () => (new THREE.Vector3(0, 1.2, 0).project(camera).x + 1) / 2 * w, run = ms => { let far = 0; for (const end = t + ms; t < end; t += 16) { const from = x(); clear('show'); far = Math.max(far, Math.abs(x() - from)); } return far; };
-  run(200); assert.ok(Math.abs(x() - w / 2) < 1); card = rect(483, 100, 914, 352); assert.ok(run(1500) < 60, 'no jump'); assert.ok(Math.abs(x() - 483 / 2) < 1, `${x()}`); card = null; run(1500); assert.ok(Math.abs(x() - w / 2) < 1);
+test('issue 2070: a show that asks, on a phone lying down: its card is at the right, and she stands in the middle of what the card and the bar leave', () => {
+  const [w, h] = [926, 428], camera = view(w, h), stageCamera = createStageCamera({ camera }), size = { width: w, height: h };
+  const at = () => { const p = new THREE.Vector3(0, 1.2, 0).project(camera); return [(p.x + 1) / 2 * w, (1 - p.y) / 2 * h]; };
+  const [, y] = at(); stageCamera.underBar(76, { ...size, right: 443 }); assert.ok(Math.abs(at()[0] - 483 / 2) < 1, `${at()}`); assert.ok(at()[1] < y, 'above the bar');
+  stageCamera.underBar(0, size); assert.ok(Math.abs(at()[0] - w / 2) < 1);
   const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8'); assert.match(css, /max-height:560px\)\{html\[data-level-phase="show"\] \.show-choices\{left:auto;width:calc\(50% - 20px/);
 });

@@ -6,19 +6,13 @@ const UP = 56; // px, the row of buttons along the top
  *  feet on a phone lying down). On an upright phone the card lies along the bottom: she goes up by half the row of buttons at the top (UP), so
  *  her feet are over the card and the room's name on its wall still under the buttons. Asked each frame with the phase; another phase: the picture is whole again, once. */
 export function createClearPicture({ stageCamera, picture, bars, now = () => performance.now() }) {
-  const OVER = {
-    choose: canvas => [bars.cardBeside(canvas), canvas.clientHeight > canvas.clientWidth ? UP : 0],
-    result: canvas => [0, bars.covers(canvas)],
-    show: canvas => [bars.cardBeside(canvas), 0], // a show that asks: on a phone lying down its card is at the right too (issue 2070)
-  };
-  let at = -Infinity, was = null, x = 0, y = 0, drawn = 0, last = 0;
+  let at = -Infinity, was = null, x = 0, y = 0;
   return phase => {
-    const over = OVER[phase], canvas = picture?.canvas;
-    if (!over) { if (was) { was = null; x = drawn = 0; stageCamera.shift(); } return; }
+    const over = phase === 'choose' ? canvas => [bars.cardBeside(canvas), canvas.clientHeight > canvas.clientWidth ? UP : 0] : phase === 'result' ? canvas => [0, bars.covers(canvas)] : null, canvas = picture?.canvas;
+    if (!over) { if (was) { was = null; stageCamera.shift(); } return; }
     if (!canvas?.clientWidth) return;
-    const t = now(); if (was !== phase || t - at > (phase === 'show' ? 60 : 250)) { at = t; [x, y] = over(canvas); }
-    if (phase === 'show' && was === 'show') { const go = Math.min(1, (t - last) / 1000 * 8); drawn = Math.abs(x - drawn) < 1 ? x : drawn + (x - drawn) * go; } else drawn = x; // the card comes and goes with each question: she glides aside
-    last = t; was = phase; stageCamera.shift(drawn / 2, y / 2, { width: canvas.clientWidth, height: canvas.clientHeight });
+    if (was !== phase || now() - at > 250) { at = now(); [x, y] = over(canvas); }
+    was = phase; stageCamera.shift(x / 2, y / 2, { width: canvas.clientWidth, height: canvas.clientHeight });
   };
 }
 export function createRooms({ kind, wardrobe, company, pets }) {

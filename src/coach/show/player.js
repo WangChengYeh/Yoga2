@@ -97,10 +97,13 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
   }
   let settle = null, unroll = null, turning = null; // turning: { start, heading }, her turn on the spot from where the show left her to the lesson's front
   // On its side a phone's bottom bar lies over the picture (it hid her feet and the ball): the shot is framed above it.
-  let barAt = -Infinity, bar = 0;
+  // The card of a show that asks lies at the right there (issue 2070): she glides to the middle of what it leaves, and back.
+  let barAt = -Infinity, bar = 0, card = 0, beside = 0, movedAt = 0;
   function aboveBar() {
     const canvas = picture?.canvas; if (!canvas?.clientHeight) return;
-    if (now() - barAt > 500) { barAt = now(); bar = slots.covers?.(canvas) || 0; } stageCamera.underBar?.(bar, { width: canvas.clientWidth, height: canvas.clientHeight });
+    const t = now(); if (t - barAt > 200) { barAt = t; bar = slots.covers?.(canvas) || 0; card = slots.cardBeside?.(canvas) || 0; }
+    beside = Math.abs(card - beside) < 1 ? card : beside + (card - beside) * Math.min(1, Math.max(0, t - movedAt) / 125); movedAt = t;
+    stageCamera.underBar?.(bar, { width: canvas.clientWidth, height: canvas.clientHeight, right: beside });
   }
   function prepareBrought(brought) {
     if (!picture?.prepare || !brought.length) return Promise.resolve();
@@ -108,7 +111,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     for (const o of brought) { o.visible = true; try { done.push(picture.prepare(o, camera, scene)); } catch { /* nothing to prepare */ } finally { o.visible = false; } }
     return Promise.all(done);
   }
-  function wholePicture() { const canvas = picture?.canvas; barAt = -Infinity; if (canvas?.clientHeight) stageCamera.underBar?.(0, { width: canvas.clientWidth, height: canvas.clientHeight }); }
+  function wholePicture() { const canvas = picture?.canvas; barAt = -Infinity; card = beside = 0; if (canvas?.clientHeight) stageCamera.underBar?.(0, { width: canvas.clientWidth, height: canvas.clientHeight }); }
   // How far she has still to turn (radians): app.js, which poses her in the lesson, lays it on the lesson's own way.
   function turnLeft() { if (!turning) return 0; const k = Math.min(1, (now() - turning.start) * 1.6 / SETTLE_MS); if (k >= 1) turning = null; return turning ? wrapAngle(turning.heading) * (1 - k * k * (3 - 2 * k)) : 0; }
   function settleStep() {

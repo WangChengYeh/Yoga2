@@ -140,11 +140,11 @@ export function createStageCamera({ camera, controls = null }) {
     project() { camera.updateProjectionMatrix(); },
     /** The picture is moved across and up by so many pixels, for the bars over it (the lesson); nothing: not moved. */
     shift(x = 0, y = 0, { width, height } = {}) { if (under) return; if (x || y) camera.setViewOffset(width, height, x, y, width, height); else if (camera.view?.enabled) { camera.clearViewOffset(); camera.updateProjectionMatrix(); } },
-    /** A bar covers the picture's lowest px: the shot is framed in what is above it, and the place goes on behind the bar. 0: the whole picture. */
-    underBar(px, { width, height } = {}) {
-      if (!(width > 0 && height > px)) return; if (!px) { if (under) { under = 0; camera.clearViewOffset(); camera.aspect = width / height; camera.updateProjectionMatrix(); } return; }
-      const key = `${px}:${width}:${height}`; if (under === key && camera.view?.enabled && camera.view.fullHeight === height - px) return; under = key;
-      camera.setViewOffset(width, height - px, 0, 0, width, height);
+    /** A bar covers the picture's lowest px, a card the rightmost (right): the shot is framed in what is left, and the place goes on behind them. 0: the whole picture. */
+    underBar(px, { width, height, right = 0 } = {}) {
+      if (!(width > right && height > px)) return; if (!px && !right) { if (under) { under = 0; camera.clearViewOffset(); camera.aspect = width / height; camera.updateProjectionMatrix(); } return; }
+      const key = `${px}:${right}:${width}:${height}`; if (under === key && camera.view?.enabled && camera.view.fullHeight === height - px) return; under = key;
+      camera.setViewOffset(width - right, height - px, 0, 0, width, height);
     },
     /** It looks at its point (once a frame, and after a jump). */
     update() { controls?.update(); },
