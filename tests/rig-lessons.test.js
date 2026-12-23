@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { loadCharacter, position, skinCenter } from './helpers/character.js';
 import { prepareStandingCoach, FOLD_FLAT } from '../src/coach/lesson/rig.js';
+import { motionAt, coachMotionAt } from '../src/coach/lesson/course.js';
 // issue 1606: the rig's lessons, squat and lunge; the startup, facing and the three skins are in tests/rig.test.js (each under the 5 s limit).
 
 test('open skin: hands spread sideways and slightly back without moving feet or head', async () => {
@@ -52,19 +53,19 @@ test('Yoga 1 standing lessons: feet stay on the mat, back stays straight, each p
   const mid = restFeet[0].clone().add(restFeet[1]).multiplyScalar(.5);
   for (const lesson of Object.values(ALL_LESSONS).filter((l) => l.id.startsWith('y1-') && !l.side)) { // floor lessons: the test below
     for (let t = 0; t <= lesson.duration; t += .5) { // her whole skin against the mat: tests/slow/mat.test.js
-      pose(t, lesson.id, lesson.motion(t));
+      pose(t, lesson.id, coachMotionAt(lesson.id, t));
       const feet = ['Left', 'Right'].map((side) => position(model, `${side}Foot`));
       const low = Math.min(feet[0].y, feet[1].y), now = feet[0].clone().add(feet[1]).multiplyScalar(.5);
       assert.ok(Math.abs(low - Math.min(restFeet[0].y, restFeet[1].y)) < .01, `${lesson.id} ${t}s: a foot stays on the mat`);
       // 樹式 (issue 1464): she stands on one foot, which stays where it stood; the other is up at her thigh.
-      const up = lesson.motion(t).tree, lifted = up && (up.left > .01 ? 0 : up.right > .01 ? 1 : -1);
+      const up = coachMotionAt(lesson.id, t).tree, lifted = up && (up.left > .01 ? 0 : up.right > .01 ? 1 : -1);
       if (lifted >= 0) { const stand = feet[1 - lifted], rest = restFeet[1 - lifted]; assert.ok(Math.hypot(stand.x - rest.x, stand.z - rest.z) < .01 && Math.abs(stand.y - rest.y) < .01, `${lesson.id} ${t}s: the standing foot stays`); }
       else assert.ok(Math.hypot(now.x - mid.x, now.z - mid.z) < .03, `${lesson.id} ${t}s: the coach does not slide`);
       // 「人不能駝背」: the three spine bones stay in one line, the bend is at the hips, up to FOLD_FLAT. A deep fold
       // (深度前彎, the person: 「深度前彎 3D 讓上身垂下」; #1782 「上身垂向腿」) hangs past it: only that hang may round the back.
       const s = ['Spine', 'Spine1', 'Spine2', 'Neck'].map((b) => position(model, b));
       const a = s[1].clone().sub(s[0]).normalize(), b = s[3].clone().sub(s[1]).normalize();
-      const hang = Math.max(0, (lesson.motion(t).fold || 0) - FOLD_FLAT) * .75;
+      const hang = Math.max(0, (coachMotionAt(lesson.id, t).fold || 0) - FOLD_FLAT) * .75;
       assert.ok(a.angleTo(b) < .35 + hang * 1.8, `${lesson.id} ${t}s: the back is not rounded`);
     }
   }
@@ -86,7 +87,6 @@ test('the older lessons are posed exactly as before the Yoga 1 fields', async ()
   const snap = () => ['Head', 'LeftHand', 'RightHand', 'LeftFoot', 'RightFoot', 'Hips'].map((b) => position(model, b).toArray()).flat();
   pose(8, 'side'); const before = snap();
   const { ALL_LESSONS } = await import('../src/courses/index.js');
-  const { motionAt } = await import('../src/coach/lesson/course.js');
   pose(8, 'side', { ...motionAt('side', 8), fold: 0, twist: 0, knee: 0, lunge: null }); 
   assert.deepEqual(snap(), before);
 });
