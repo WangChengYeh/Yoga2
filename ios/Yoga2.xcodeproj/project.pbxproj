@@ -230,7 +230,7 @@
 					"-weak_framework",
 					FoundationModels,
 				);
-				MARKETING_VERSION = 0.20.10;
+				MARKETING_VERSION = 0.20.11;
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.wangchengyeh.yoga2;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
@@ -268,7 +268,7 @@
 					"-weak_framework",
 					FoundationModels,
 				);
-				MARKETING_VERSION = 0.20.10;
+				MARKETING_VERSION = 0.20.11;
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.wangchengyeh.yoga2;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
