@@ -27,7 +27,7 @@ export function crouched(motion, k) {
 }
 
 export function createPlayCoach() {
-  const me = { x: 0, z: 0, heading: 0, y: 0, queue: [], current: null, gait: 0, clock: 0 };
+  const me = { x: 0, z: 0, heading: 0, y: 0, queue: [], current: null, going: false, gait: 0, clock: 0 };
 
   // Tool calls (coach-tools.js checkTool) → small actions on the queue.
   function plan(step) {
@@ -139,37 +139,37 @@ export function createPlayCoach() {
   }
 
   return {
-    get state() { const c = me.current; return { x: me.x, z: me.z, heading: wrap(me.heading), y: me.y, busy: Boolean(c || me.queue.length), doing: c?.type || null, dance: c?.type === 'dance' ? { id: c.id, style: c.style, t: c.t, seconds: c.duration } : null }; },
+    get state() { const c = me.current; return { x: me.x, z: me.z, heading: wrap(me.heading), y: me.y, busy: Boolean(c || me.queue.length), going: me.going, doing: c?.type || null, dance: c?.type === 'dance' ? { id: c.id, style: c.style, t: c.t, seconds: c.duration } : null }; },
     /** Adds checked tool calls; stop clears everything first. */
     run(steps) {
       for (const step of steps) {
-        if (step.name === 'stop') { me.queue = []; me.current = null; me.y = 0; continue; }
+        if (step.name === 'stop') { me.queue = []; me.current = null; me.y = 0; me.going = false; continue; }
         me.queue.push(...plan(step));
       }
     },
-    /** Walks through the points ([[x, z], …]) at speed (m/s), instead of whatever she was doing. */
+    /** Walks through the points ([[x, z], …]) at speed (m/s), instead of whatever she was doing. state.going: on that way still. */
     go(points, speed = SPEED.town) {
-      me.queue = []; me.current = null; me.y = 0;
+      me.queue = []; me.current = null; me.y = 0; me.going = false;
       let x = me.x, z = me.z;
       for (const [px, pz] of points) {
         const metres = Math.hypot(px - x, pz - z);
         if (metres < .05) continue;
         me.queue.push({ type: 'turn', to: Math.atan2(px - x, pz - z) }, { type: 'walk', metres, speed });
-        x = px; z = pz;
+        x = px; z = pz; me.going = true;
       }
     },
     /** Standing still, she turns on the spot to a heading (the short way round). Busy: nothing. */
     turnTo(heading) { if (me.current || me.queue.length) return false; me.queue.push({ type: 'turn', to: heading }); return true; },
     /** Standing at once at x, z facing heading (back at a building's door after its level). */
-    place(x, z, heading = 0) { Object.assign(me, { x, z, heading, y: 0, queue: [], current: null, gait: 0 }); },
+    place(x, z, heading = 0) { Object.assign(me, { x, z, heading, y: 0, queue: [], current: null, going: false, gait: 0 }); },
     /** Back on the mat at once, facing the camera (leaving 娛樂模式). */
-    reset() { Object.assign(me, { x: 0, z: 0, heading: 0, y: 0, queue: [], current: null, gait: 0 }); },
+    reset() { Object.assign(me, { x: 0, z: 0, heading: 0, y: 0, queue: [], current: null, going: false, gait: 0 }); },
     /** Advances dt seconds; returns the pose for rig.js. */
     update(dt) {
       let left = Math.max(0, Math.min(.25, dt)), motion = null;
       do {
         while (!me.current && me.queue.length) me.current = begin(me.queue.shift());
-        if (!me.current) { me.y = 0; return motion || { ...REST }; }
+        if (!me.current) { me.y = 0; me.going = false; return motion || { ...REST }; }
         const used = Math.min(left, Math.max(0, me.current.duration - me.current.t));
         me.current.t += used; left -= used;
         motion = motionFor(me.current, used || dt);
