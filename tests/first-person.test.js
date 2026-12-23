@@ -63,6 +63,14 @@ test('看東西一律第一人稱 (the person, 2026-12-19): a look over her shou
 // camera is her own eyes: 瞭望鐵塔's lift was "frozen" at 10.5 s on every Android run (0.20.1, 0.20.3). It looks only when the camera is not.
 test('issue 1895: the sound check does not call a show frozen while the picture is from her own eyes', () => {
   const check = readFileSync(new URL('../scripts/sound-check.mjs', import.meta.url), 'utf8'), levels = readFileSync(new URL('../src/flow/play-levels.js', import.meta.url), 'utf8');
-  assert.match(check, /const look=setInterval\(\(\)=>\{const p=L\.showProbe\?\.\(\); if\(!p\|\|L\.showWaitsForTap\)return; if\(L\.fromEyes\)\{same=0;pose=null;return;\}/);
+  assert.match(check, /const look=setInterval\(\(\)=>\{const p=L\.showProbe\?\.\(\), s=begun\(\); if\(!p\|\|L\.showWaitsForTap\|\|s==null\)return; if\(L\.fromEyes\)\{same=0;pose=null;return;\}/);
   assert.match(levels, /get fromEyes\(\) \{ return player\.fromEyes; \}/);
+});
+
+test('issue 1903: the sound check times the picture from the show\'s own start (its runtime event), not from the tap, and a show that never starts fails', () => {
+  const check = readFileSync(new URL('../scripts/sound-check.mjs', import.meta.url), 'utf8'), player = readFileSync(new URL('../src/coach/show/player.js', import.meta.url), 'utf8');
+  assert.match(player, /onRuntime\('show', \{ phase: 'start', code: theShow\.id \}\)/);
+  assert.match(check, /e\.type==='show'&&e\.phase==='start'&&Date\.parse\(e\.at\)>=window\.__goAt-1000/);
+  assert.match(check, /if\(s!=null&&now>s\)\{const dt=now-Math\.max\(last,s\);/, 'only the part of a frame gap after the start counts');
+  assert.match(check, /const pictureOk = picture\.started && /);
 });
