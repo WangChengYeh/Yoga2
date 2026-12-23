@@ -20,14 +20,16 @@ const phrases = {
 };
 /** 「好了」「休息夠了」: on with the lesson that waits; where none is on it is only talk (voice-panel.js). */
 export const RESTED = /^我?(?:好了|可以了|休息(?:好|夠|够)了?)$/;
-/** Pain, dizziness, a fall, now: the course stops, whichever words say it (each lesson: 「有疼痛就馬上停」). 「沒有很痛」 and 「好多了」 are none, and
- *  a question about one (「肩膀痛可以練什麼」「腰痛適合做瑜伽嗎」) is for the coach, unless it asks to stop or is of this very moment (「這樣會痛嗎」). */
-const PAIN = '(?:痛|疼|暈|晕|不舒服|想吐|抽筋|抽到|拉傷|拉伤|扭到|扭傷|扭伤|受傷|受伤|跌倒|摔倒|胸悶|胸闷|喘不過氣|喘不过气|不能呼吸|救命)';
-const NONE = new RegExp(`(?:不[會会是太算怕再很]?|不怎[麼么]|不那[麼么]|[沒没]有?|[沒没][那什][麼么])(?:很|再|有|會|会|受|那麼|那么|特別|特别|覺得|觉得|感覺|感觉|感到|[頭头腰背腿腳脚手肩頸颈]|膝蓋|膝盖)*${PAIN}|${PAIN}.{0,2}(?:好了|好多了|好很多|好一點|好一点|不見了|不见了|消失|過了|过了)|痛快|疼[愛爱]|[暈晕][車车]`);
-const HURT = new RegExp(PAIN), NOW = new RegExp(`停|等一?下|等我|休息|慢|[沒没][辦办]法|不能|不行|不想|不要|[練练做]到|怎[麼么][辦办]|(?:這樣|这样|這裡|这里).{0,3}[痛疼暈晕]`);
-const ABOUT = /[嗎吗哪]|什麼|什么|為何|为何|適合|适合|可以|能|好不好|會不會|会不会|幫助|帮助|改善|舒緩|舒缓|預防|预防|避免|正常|瑜[伽珈]|的(?:動作|动作|課|课|人)/;
+/** Pain, dizziness, a fall, now: the course stops, whichever words say it (each lesson: 「有疼痛就馬上停」). 「沒有很痛」 and 「好多了」 are none.
+ *  A question about one (「肩膀痛可以練什麼」「腰痛適合做瑜伽嗎」) is for the coach, unless it asks to stop or is felt (「有點痛，可以繼續嗎」). */
+const PAIN = '(?:痛|疼|暈|晕|不舒服|不[太大]舒服|想吐|抽筋|抽到|拉傷|拉伤|扭到|扭傷|扭伤|受傷|受伤|跌倒|摔倒|胸悶|胸闷|喘不過氣|喘不过气|不能呼吸|救命)';
+const NONE = new RegExp(`(?:不[会會是太算怕再很]?|不怎[麼么]|不那[麼么]|[沒没]有?|[沒没][那什][麼么])(?:很|再|有|會|会|受|那麼|那么|特別|特别|覺得|觉得|感覺|感觉|感到|[頭头腰背腿腳脚手肩頸颈]|膝蓋|膝盖)*${PAIN}|${PAIN}.{0,2}(?:好了|好多了|好很多|好一點|好一点|不見了|不见了|消失|過了|过了)|痛快|疼[愛爱]|[暈晕][車车]|可能`, 'g');
+const HURT = new RegExp(PAIN), FELT = /[會会好很點点太][痛疼暈晕]|不[太大]?舒服/, NOW = /停|等一?下|等我|休息|慢|[沒没][辦办]法|不能|不行|不想|不要|[練练做]到|怎[麼么][辦办]|(?:這樣|这样|這裡|这里).{0,3}[痛疼暈晕]/;
+const ASKS = /[嗎吗哪]|什麼|什么|為何|为何|可以|能|好不好|會不會|会不会|正常|瑜[伽珈]/, ABOUT = /[練练做][什哪]|哪[些個个]|適合|适合|幫助|帮助|改善|舒緩|舒缓|預防|预防|避免|的(?:動作|动作|課|课|人)/;
 export const HURT_SAYS = '先停下來。還是不舒服就不要再練，找人幫忙或看醫生。';
-export const hurts = (text) => { const said = plainOf(text); return HURT.test(said) && !NONE.test(said) && (NOW.test(said) || !ABOUT.test(said)); };
+export const hurts = (text) => String(text || '').split(/[，。！？,.!?；;]/).some((part) => { // a part of it is enough: 「有點痛，可以繼續嗎」
+  const said = plainOf(part).replace(NONE, ''); return HURT.test(said) && (NOW.test(said) || !ABOUT.test(said) && (FELT.test(said) || !ASKS.test(said)));
+});
 const plainOf = (text) => String(text || '').normalize('NFKC').toLowerCase().replace(/[\s，。！？、,.!?：:；;]/g, '');
 const LOOSE = [
   ['normal', /恢復正常|恢复正常|正常速度|速度正常|原本的速度|原速/],

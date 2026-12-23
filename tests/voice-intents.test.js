@@ -139,7 +139,7 @@ test('issue 2012: the course is over: 「開始」 begins it anew, as she says i
   const over = state({ time: 1e6, playing: false }); assert.equal(respond('開始', over).action.type, 'repeat'); assert.equal(respond('繼續', over).action, null);
 });
 test('issue 2012: a pain, dizziness or a fall, whichever words say it, stops the lesson; no pain, and what to do for one, does not', () => {
-  for (const t of ['膝蓋痛', '腰好痛', '這樣會痛嗎', '手腕疼', '頭暈', '我頭暈可以停嗎', '膝蓋痛沒辦法練', '我練到抽筋了', '膝蓋痛可以休息嗎', '腿抽筋可以停吗', '頭暈怎麼辦', '想吐', '腳抽筋了', '我扭到了', '我跌倒了', '喘不過氣', '我不舒服', '我膝蓋不能動很痛']) {
+  for (const t of ['膝蓋痛', '腰好痛', '這樣會痛嗎', '手腕疼', '頭暈', '我頭暈可以停嗎', '膝蓋痛沒辦法練', '我練到抽筋了', '膝蓋痛可以休息嗎', '腿抽筋可以停吗', '我膝蓋有點痛，可以繼續嗎', '膝蓋有點痛可以繼續嗎', '為什麼我的腰好痛', '我可能扭到了', '剛剛不會痛，現在好痛', '膝蓋不痛但是腰好痛', '我不太舒服', '頭暈怎麼辦', '想吐', '腳抽筋了', '我扭到了', '我跌倒了', '喘不過氣', '我不舒服', '我膝蓋不能動很痛']) {
     const { reply, action } = respond(t, state({ playing: true })); assert.equal(action?.type, 'pause', t); assert.match(reply, /^先停下來。.*不要再練/, t);
   }
   for (const t of ['不痛', '不會痛', '膝蓋不痛了', '沒有很痛', '沒有不舒服', '沒有頭暈', '不是很痛', '腰痛好了', '頭暈好多了', '腰痛適合做瑜伽嗎', '這個動作對腰痛好嗎', '膝蓋有點痛可以練什麼', '這樣會受傷嗎', '肩膀痛可以練什麼', '腰痛能做嗎', '怎麼避免受傷', '我會暈車']) assert.notEqual(classifyUtterance(t), 'pause', t);
