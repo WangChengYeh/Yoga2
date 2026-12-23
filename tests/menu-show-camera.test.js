@@ -61,6 +61,34 @@ test('issue 1751: a paused show stands still and goes on from where it stood, no
   player.stop();
 });
 
+// The Android sound check (0.20.4, 第 6 關 after levels 2–5): the show's second fighter and its props were first drawn on its first
+// frames, which linked about 20 shaders one after another, stuck 2.6 s. What a show brings is prepared before its clock starts.
+test('issue 1903: what a show brings is made ready (picture.prepare) before its clock starts, then shown', async (t) => {
+  const THREE = await import('three'), { createShowPlayer } = await import('../src/coach/show/player.js');
+  const { createStageCamera } = await import('../src/devices/stage-camera/index.js'), { captureRest } = await import('../src/coach/show/show-rig.js');
+  let clock = 1000; t.mock.method(performance, 'now', () => clock);
+  globalThis.document ||= { documentElement: { dataset: {} }, getElementById: () => null };
+  const root = new THREE.Group(), stage = new THREE.Group(), world = new THREE.Scene(); stage.add(root); world.add(stage); // the show's people stand beside her stage
+  const bone = (name, parent, y) => { const b = new THREE.Bone(); b.name = name; b.position.set(0, y, 0); (parent || root).add(b); return b; };
+  bone('Head', bone('Neck', bone('Spine', bone('Hips', null, 1), .3), .2), .1);
+  const coach = { model: root, stage, rest: captureRest(root) }, camera = new THREE.PerspectiveCamera(40, 1, .1, 50), controls = { target: new THREE.Vector3(), update() {} };
+  const foe = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial()), prepared = [];
+  let release; const linking = new Promise(r => { release = r; });
+  const drawn = [], picture = { canvas: null, prepare: (group) => { prepared.push({ group, visible: group.visible }); clock += 50; return linking; }, drawOnePixel: (scene, cam, whole) => drawn.push({ whole, visible: foe.visible, started }) };
+  const theShow = { id: 'x', seconds: 30, build: async () => { world.add(foe); return { frame: () => ({ camera: { pos: [0, 1.5, 6], look: [0, 1, 0], fov: 40 }, caption: '', banner: '' }), dispose() {} }; } };
+  const player = createShowPlayer({ document: globalThis.document, scene: world, camera, controls, picture, stageCamera: createStageCamera({ camera, controls }), getCoach: () => coach, show: () => theShow, venue: () => null, onRuntime() {}, changed() {}, sayInTurn() {} });
+  let started = false; const go = player.start(() => true).then((ok) => { started = ok; });
+  await new Promise(r => setTimeout(r, 20));
+  assert.deepEqual(prepared.map(p => p.group), [foe], 'the fighter it brought is prepared');
+  assert.equal(prepared[0].visible, true, 'visible while prepared (only what is visible is compiled)');
+  assert.equal(started, false, 'the show waits while its shaders are made'); assert.equal(foe.visible, false, 'unseen until then'); assert.equal(drawn.length, 0);
+  release(); await go;
+  // 0.20.6: compile() alone made other shaders than the frames draw (and none for shadows): one real pixel drawn, the fighter in it.
+  assert.deepEqual(drawn.map(d => [d.whole, d.visible, d.started]), [[[foe], true, false]], 'one pixel drawn with all it brought, before the clock');
+  assert.equal(started, true); assert.equal(foe.visible, true, 'then shown');
+  player.stop();
+});
+
 // The 0.19.160 web full test: 擂台摔角's page drew 2 frames in its first 29 s (the show's twins being built) and the checks saw
 // only its end. A page that stands still does not skip her show; its music goes back to where she is.
 test('issue 1298 (show): a page that stands still for seconds does not skip her show, its music, or its end', async (t) => {
