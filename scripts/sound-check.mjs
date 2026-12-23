@@ -116,6 +116,29 @@ export function compare(reference, recording, { blockS = .5, sure = 8, maybe = 5
   const firstLag = found[0]?.lagS ?? 0, lastLag = found.at(-1)?.lagS ?? 0;
   return { lag: +(lag / RATE).toFixed(3), clarity: +whole.clarity.toFixed(1), blocks, missing: loudBlocks.filter(b => !b.found).map(b => b.at), coverage: loudBlocks.length ? +(found.length / loudBlocks.length).toFixed(2) : 1, drift: +(lastLag - firstLag).toFixed(3) };
 }
+/**
+ * A missing half second in which one of her lines begins or is being said, with the music found right before and right
+ * after it, is music under her voice (about 20 dB louder on the phone), not a gap: 第 11 關 at 22 s, found when the same
+ * show is played with her silent (2026-12-23). Two in a row, or none of her lines there, is still a gap.
+ * lines: [{ start, end }] in seconds from the show's start. → { missing, covered }.
+ */
+export function coveredByHer({ blocks, missing }, lines, blockS = .5) {
+  const covered = missing.filter(at => {
+    const i = blocks.findIndex(b => b.at === at), near = [blocks[i - 1], blocks[i + 1]];
+    return near.every(b => b?.found && b.loud) && lines.some(l => l.start < at + blockS && (l.end ?? l.start) > at);
+  });
+  return { missing: missing.filter(at => !covered.includes(at)), covered };
+}
+/**
+ * How long her voice is in a line's part of the recording (10 values a second, dB): from its first loud tenth to its last,
+ * a pause at a comma (up to maxPause s) being part of the line. Counting only the loud tenths failed lines said to their
+ * end, 「換邊，輕輕側彎。」 with .5 s of pause (12 of 16 on 0.20.15). A line that breaks off stays short.
+ */
+export function voicedSeconds(envelope, over, maxPause = .8) {
+  let first = -1, last = -1, n = 0;
+  envelope.forEach((v, i) => { if (!(v > over)) return; n += last >= 0 && i - last - 1 <= maxPause * 10 ? i - last : 1; if (first < 0) first = i; last = i; });
+  return n / 10;
+}
 const plain = t => String(t).normalize('NFKC').replace(/[^\p{L}\p{N}]/gu, '').toLowerCase();
 function lcs(a, b) { const d = Array.from({ length: a.length + 1 }, () => new Uint16Array(b.length + 1)); for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = a[i - 1] === b[j - 1] ? d[i - 1][j - 1] + 1 : Math.max(d[i - 1][j], d[i][j - 1]); return d[a.length][b.length]; }
 /** A line she was asked to say against what the recogniser heard: { heard (share of its characters), end (its last characters heard), ok }. */
@@ -190,7 +213,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const lines = pieces.map(p => {
       const got = heard.find(x => x.file === p.file)?.text || '', words = lineHeard(p.text, got, { enough: .3 }), chars = plain(p.text).length;
       const spokenS = p.end != null ? (p.end - p.start) / 1000 : 0, from = Math.floor(p.start / 100), to = Math.ceil(((p.end ?? p.start) + 600) / 100);
-      const voiced = envelope.slice(from, to).filter(v => v > room + 15).length / 10;
+      const voiced = voicedSeconds(envelope.slice(from, to), room + 15);
       const ended = p.end != null && !p.error, longEnough = spokenS >= chars * .15, voicedEnough = voiced >= spokenS * .6;
       return { text: p.text, got, startS: +(p.start / 1000).toFixed(1), spokenS: +spokenS.toFixed(1), voicedS: +voiced.toFixed(1), ended, error: p.error, words: words.heard, ok: ended && longEnough && voicedEnough && words.heard >= .2 };
     });
@@ -227,7 +250,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       const look=setInterval(()=>{const p=L.showProbe?.(), s=begun(); if(!p||L.showWaitsForTap||s==null)return; if(L.fromEyes){same=0;pose=null;return;} const k=JSON.stringify([p.head,p.left,p.right,p.hips]); if(k===pose){if(!same)sameFrom=performance.now(); same++; if(same===4)still.push({at:+((sameFrom-s)/1000).toFixed(1)});}else{same=0;} pose=k;},500);
       const saidFrom=window.__said.length; for(let i=0;i<1600&&L.state.phase==='show';i++) await new Promise(r=>setTimeout(r,50)); const leftAt=performance.now(); run=false; clearInterval(look);
       const showS=(performance.now()-t0)/1000; await new Promise(r=>setTimeout(r,1500));
-      await new Promise(r=>setTimeout(r,4000)); const lines=window.__said.slice(saidFrom).map(e=>({text:e.text, start:e.start!=null?+((e.start-leftAt)/1000).toFixed(2):null, end:e.end!=null?+((e.end-leftAt)/1000).toFixed(2):null, error:e.error||null})); return {lines, phase:L.state.phase, started:window.__startPerf!=null, showS:Math.round(showS), stutters:gaps.filter(g=>g.ms<=1000), stuck:gaps.filter(g=>g.ms>1000), still:still.filter(x=>x.at<len)};`);   // after its end she holds the last pose while her last line finishes (issue 420): not frozen
+      await new Promise(r=>setTimeout(r,4000)); const lines=window.__said.slice(saidFrom).map(e=>({text:e.text, start:e.start!=null?+((e.start-leftAt)/1000).toFixed(2):null, end:e.end!=null?+((e.end-leftAt)/1000).toFixed(2):null, error:e.error||null})); return {lines, phase:L.state.phase, started:window.__startPerf!=null, toChangeS:window.__startPerf!=null?(leftAt-window.__startPerf)/1000:null, showS:Math.round(showS), stutters:gaps.filter(g=>g.ms<=1000), stuck:gaps.filter(g=>g.ms>1000), still:still.filter(x=>x.at<len)};`);   // after its end she holds the last pose while her last line finishes (issue 420): not frozen
     const file = await save(`show-${show}`, await page(`return await __rec.stop();`));
     const c = compare(decode(reference), decode(file));
     // Every loud half second of the music is there, and it keeps its time (a stall or skip shows as drift).
@@ -240,9 +263,11 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const showLines = ended.lines.filter(l => l.start != null && l.start < -.1);
     const cut = showLines.filter(l => l.end == null || l.end > .15 || l.error).map(l => ({ text: l.text, at: l.start, by: l.end == null && showLines.some(m => m.start > l.start) ? 'the next line' : 'the change' }));
     const linesOk = cut.length === 0;
-    const ok = steps.phase === 'show' && c.missing.length === 0 && Math.abs(c.drift) < .3 && pictureOk && linesOk;
-    result.shows.push({ level: level.number, name: level.name, show, ok, started: steps.phase === 'show', ...c, blocks: undefined, detail: c.blocks.filter(b => !b.found), picture, lines: ended.lines, cut });
-    console.log(`${ok ? 'ok  ' : 'FAIL'} 第 ${level.number} 關 ${level.name} (${show}): music found in ${Math.round(c.coverage * 100)} % of its half seconds, missing at ${JSON.stringify(c.missing)} s, drift ${c.drift} s, starts ${c.lag} s into the take; picture: ${picture.stutters} stutters (worst ${picture.worstMs} ms), ${picture.stuck.length} stuck, ${picture.still.length} frozen; her lines: ${showLines.length} said in the show, ${cut.filter(c => c.by === 'the next line').length} cut by the next line, ${cut.filter(c => c.by === 'the change').length} cut by the change (issue 420) — ${file}`);
+    // Her lines on the music's clock: they are told from the change to the lesson, which is the show's own length after its start.
+    const musicS = ended.toChangeS, { missing, covered } = coveredByHer(c, musicS == null ? [] : ended.lines.filter(l => l.start != null).map(l => ({ start: l.start + musicS, end: l.end == null ? null : l.end + musicS })));
+    const ok = steps.phase === 'show' && missing.length === 0 && Math.abs(c.drift) < .3 && pictureOk && linesOk;
+    result.shows.push({ level: level.number, name: level.name, show, ok, started: steps.phase === 'show', ...c, missing, covered, blocks: undefined, detail: c.blocks.filter(b => !b.found), picture, lines: ended.lines, cut });
+    console.log(`${ok ? 'ok  ' : 'FAIL'} 第 ${level.number} 關 ${level.name} (${show}): music found in ${Math.round(c.coverage * 100)} % of its half seconds, missing at ${JSON.stringify(missing)} s${covered.length ? ` (under her voice at ${JSON.stringify(covered)} s)` : ''}, drift ${c.drift} s, starts ${c.lag} s into the take; picture: ${picture.stutters} stutters (worst ${picture.worstMs} ms), ${picture.stuck.length} stuck, ${picture.still.length} frozen; her lines: ${showLines.length} said in the show, ${cut.filter(c => c.by === 'the next line').length} cut by the next line, ${cut.filter(c => c.by === 'the change').length} cut by the change (issue 420) — ${file}`);
   }
   result.endedAt = new Date().toISOString(); result.ok = result.shows.length > 0 && result.shows.every(s => s.ok) && (result.voice ? result.voice.ok : true);
   await writeFile(join(out, 'result.json'), JSON.stringify(result, null, 2));
