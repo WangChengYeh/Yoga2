@@ -33,6 +33,10 @@ export const hurts = (text) => {
   const said = plainOf(text).replace(NONE, ''); return HURT.test(said) && !BETTER.test(plainOf(text)) && (NOW.test(said) || !ABOUT.test(said) && (FELT.test(said) || !ASKS.test(said)));
 };
 const plainOf = (text) => String(text || '').normalize('NFKC').toLowerCase().replace(/[\s，。！？、,.!?：:；;]/g, '');
+/** 「休息好了繼續」「沒事了，繼續」「我回來了，繼續」: what was waited for is over, so on. */
+const GO_ON = /(?:好了|[沒没]事了?|回[來来]了?|[完夠够]了?|不[痛疼暈晕]了|ok)(?:我們|我们|我|那|就|可以)*(?:繼續|继续)(?:吧|囉|啰|啦|喔|了)?$/;
+// How people say one of the words above: 「我要暫停」「Luna，等一下喔」「慢一點啦」.
+const BEFORE = /^(?:luna|露娜|欸|誒|诶|那|好|先|我要|我想)+(?=.)/, AFTER = /(?:喔|哦|啦|囉|啰|嘍|耶|啊|呀|吧|好了)+$/, PLAIN = ['pause', 'resume', 'slow', 'normal', 'repeat'];
 const LOOSE = [
   ['normal', /恢復正常|恢复正常|正常速度|速度正常|原本的速度|原速/],
   // 「這速度我有點吃不消」: the web AI made her faster (the voice AI test, 2026-12-14).
@@ -50,11 +54,14 @@ export function classifyUtterance(text, { exact = false } = {}) {
   let normalized = plainOf(text);
   if (normalized.length > 80) return 'unknown';
   normalized = normalized.replace(/^(?:教練|教练|老師|老师)/, '').replace(/^(?:請你|请你|麻煩你|麻烦你|請|请|幫我|帮我|可以(?!了$))/, '');
+  const whole = normalized;
   for (const [intent, values] of Object.entries(phrases)) if (values.includes(normalized)) return intent;
   if (!/^(?:好|可以|開始|开始)了[嗎吗]$/.test(normalized)) normalized = normalized.replace(/(?:一下|好嗎|好吗|可以嗎|可以吗|嗎|吗)$/, '');
   for (const [intent, values] of Object.entries(phrases)) if (values.includes(normalized)) return intent;
+  const bare = exact ? '' : whole.replace(BEFORE, '').replace(AFTER, ''), plain = bare && bare !== whole && PLAIN.find(intent => phrases[intent].includes(bare)); if (plain) return plain;
   // Everyday ways of saying the same thing, anywhere in a short sentence.
   if (normalized.length <= 20 && hurts(text) && (!exact || new RegExp(`${PAIN}了?$`).test(normalized))) return 'pause';
+  if (!exact && normalized.length <= 20 && GO_ON.test(normalized)) return 'resume';
   if (!exact && normalized.length <= 20) for (const [intent, pattern] of LOOSE) if (pattern.test(normalized)) return intent;
   return 'unknown';
 }

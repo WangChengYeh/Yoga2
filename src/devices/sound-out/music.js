@@ -110,7 +110,7 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
     get muted() { return muted; },
     get unlocked() { return speech && (music || ran || !player); },
     // The soundtrack is waiting for a tap. An iPhone stops its clock while she speaks and starts it again after: that is no tap's to do.
-    get blocked() { if (blocked) return true; if (!waiting.size) return false; if (ran && floor.hers) hersAt = clockNow(); return clockNow() - hersAt >= AFTER_HER; },
+    get blocked() { if (blocked) return true; if (ran && floor.hers) hersAt = clockNow(); if (!waiting.size) return false; return clockNow() - hersAt >= AFTER_HER; },
     resume,
     // The shows' soundtrack plays on this one element (play-levels.js); at(): where the show is now, s.
     // loop: again from its start when it ends, for a show without a fixed length (show-kit/play.js).

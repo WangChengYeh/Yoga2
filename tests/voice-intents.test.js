@@ -151,3 +151,11 @@ test('issue 2012: more of the plain words in a lesson, without the AI: to stop, 
   for (const [t, intent] of [['還要多久', 'remaining'], ['這是什麼動作', 'current'], ['這動作怎麼做', 'how'], ['示範一次', 'repeat'], ['速度調慢', 'slow'], ['要吸氣還是吐氣', 'breath'], ['start', 'resume'], ['第幾個動作', 'count'], ['等我變瘦', 'unknown']]) assert.equal(classifyUtterance(t), intent, t);
   assert.match(respond('還剩幾個動作').reply, /^這是第\d+個動作，總共\d+個。$/); assert.match(respond('還剩幾個動作', state({ time: 1e6, playing: false })).reply, /都做完了/);
 });
+test('issue 2050: the words she tells people to say, as people say them: 「我要暫停」「等一下喔」「Luna，慢一點啦」; what was waited for is over: 「休息好了繼續」', () => {
+  const same = { pause: ['我要暫停', '等一下喔', '暫停啦', 'Luna，暫停', '那先暫停', '好，等一下', '欸，停一下', '我要停', '我不想做了啦'], slow: ['慢一點啦', '我想慢一點', 'Luna，慢一點'], repeat: ['我要再一次', '再一次啦'], normal: ['正常速度啦'],
+    resume: ['繼續喔', '先開始吧', '休息好了繼續', '沒事了，繼續', '我回來了，繼續', '喝完了，我們繼續', '不痛了繼續'] };
+  for (const [intent, list] of Object.entries(same)) for (const t of list) { assert.equal(classifyUtterance(t), intent, t); assert.equal(classifyUtterance(t, { exact: true }), 'unknown', `${t}: to 建築公司 it is no command`); }
+  for (const t of ['先', '我要', '那好', '好啊', '好吧', '好耶', '停了嗎', '好了嗎', '我要做瑜伽', '我要去健身房', '等一下再繼續', '還沒好先不要繼續', '我喝個水再繼續']) assert.notEqual(classifyUtterance(t), 'resume', t);
+  for (const t of ['先', '我要', '那好', '好啊', '好吧', '停了嗎', '我要做瑜伽', '我要去健身房']) assert.equal(classifyUtterance(t), 'unknown', t);
+  assert.equal(respondToUtterance('等一下喔', { state: { playing: true, ready: true, time: 5, speed: 1 } }).action.type, 'pause');
+});

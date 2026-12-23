@@ -141,6 +141,7 @@ export function lengthDiagnostics(log) {
 export function learnLengths(lengths, user) {
   const t = torso(user), sh = mid(user, 11, 12), hp = mid(user, 23, 24); if (!t || !sh || !hp) return lengths;
   if (Math.abs(Math.atan2(sh[0] - hp[0], hp[1] - sh[1])) > 20 * Math.PI / 180) return lengths;
+  if (dist(user[11], user[12]) > t.len * .85) return lengths; // bent toward the phone the trunk itself looks short, and every limb over it would be learnt too long
   for (const [a, b] of LIMBS) if (user[a] && user[b]) { const k = `${a}-${b}`, r = dist(user[a], user[b]) / t.len; if (r < 2.5 && r > (lengths[k] || 0)) lengths[k] = r; }
   return lengths;
 }
@@ -397,7 +398,7 @@ export function createPoseCompare({ now = () => performance.now() } = {}) {
       if (!Object.keys(raw).length || !Object.keys(front).length) { latest = null; return null; }
       const share = last == null ? SMOOTH : 1 - (1 - SMOOTH) ** Math.max(1, (time - last) / 333); // by the time since the last reading: on a slow phone the arms judged came seconds after the arms seen
       user = smooth(user, raw, share);
-      const seen = square(user, aspect); learnLengths(lengths, seen);
+      const seen = square(user, aspect); if (body?.target?.fold == null && body?.target?.knee == null) learnLengths(lengths, seen);
       const target = side ? faceLike(front, seen) : front;
       if (body?.metrics) { const m = { ...body.metrics }; for (const k of ['knee', 'leftKnee', 'rightKnee', 'twist', 'fold']) if (Number.isFinite(m[k]) && Number.isFinite(was?.[k])) m[k] = was[k] + (m[k] - was[k]) * share; was = m; body = { ...body, metrics: m }; } else was = null;
       const ev = evaluate(seen, target, body, latest?.worst?.j.key ?? null, side, awayOf(coach, side), run >= 3), dt = last == null ? 0 : Math.min(life, (time - last) * hold.share) / 1000, last0 = last; last = time;
