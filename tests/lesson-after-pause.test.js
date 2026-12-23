@@ -216,3 +216,12 @@ test('issue 1835: 「我做得對嗎」 is answered with how the person looked w
   h.heard('我做得', false); clock += 4000; h.heard('我做得對嗎', true); assert.match(h.element('voice-reply').textContent, /很接近教練示範/);
   h.speak(); h.speak(); clock += 5000; h.heard('我做得', false); h.heard('我做得對嗎', true); assert.match(h.element('voice-reply').textContent, /還沒有穩定的姿勢觀察/, 'an old one is not told');
 });
+
+test('issue 376: 「好了我們繼續吧」 right after 「我累了想休息一下」, while her answer to it is still said: it runs at once', async t => {
+  for (const when of ['not yet begun', 'begun', 'over']) await t.test(when, st => {
+    const h = app(st); h.dispatch({ type: 'play' }); h.speak(); h.ask('我累了想休息一下'); assert.match(h.element('voice-transcript').textContent, /→ 暫停/);
+    if (when !== 'not yet begun') h.begin(); if (when === 'over') h.end();
+    h.element('voice-transcript').textContent = ''; h.element('voice-reply').textContent = ''; h.ask('好了我們繼續吧'); h.pass(50);
+    assert.match(h.element('voice-transcript').textContent, /好了我們繼續吧 → 繼續/, when); assert.ok(h.element('voice-reply').textContent, when);
+  });
+});
