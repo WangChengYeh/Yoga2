@@ -40,6 +40,7 @@ export class HintSpeechRouter{
   const now=this.now(),h=this.getHint(),k=key(h),live=Boolean(this.enabled()&&h&&h.expiresAt>now),hint=live&&h.kind==='hint';
   this.unseen=live&&h.kind==='setup'?this.unseen||{at:now,reading:h.timestamp}:null;
   const missed=this.unseen&&(now-this.unseen.at<UNSEEN_MS||h.timestamp===this.unseen.reading);
+  if(live&&h.kind==='observed'&&h.code!=='compare-done')for(const r of this.said.values())r.right=true; // put right
   if(this.output&&!(live&&h.context?.scope===this.output.scope&&(hint||h.code==='stabilizing'||missed))){this.cut();this.cancelSpeech();}
   if(!hint){if(this.aggregate||this.flight)this.forget();return;}
   if(this.aggregate?.key!==k){this.forget();this.aggregate={key:k,id:h.id,scope:h.context?.scope,since:now,last:now,count:0,errorMin:Infinity,errorMax:-Infinity,localSpoken:false,explained:false};}
@@ -50,8 +51,9 @@ export class HintSpeechRouter{
   // The same correction is said once, then once more after 30 s if nothing changed, then not
   // again until the pose changes (the correction is gone for 20 s) or the person speaks to the coach.
   // One correction is one sentence: the hand too low, then too high, are two; 「上半身往左一點」 is the same from either hip.
+  // Put right, and back in another hold: it is told anew.
+  for(const [c,r] of this.said)if(now-r.seen>REPEAT_RESET_MS||r.right&&r.scope!==h.context?.scope)this.said.delete(c);
   const code=h.say||h.code||h.id,said=this.said.get(code);if(said)said.seen=now;
-  for(const [c,r] of this.said)if(now-r.seen>REPEAT_RESET_MS)this.said.delete(c);
   const allowed=!said||(said.count<REPEAT_MAX&&now-said.last>=REPEAT_GAP_MS);
   // A warning does not wait for the interval, and is said in place of a correction she is on (over). A correction begins only when there is time to end it.
   const warning=Boolean(h.warning),over=warning&&Boolean(this.output)&&!this.output.warning;
@@ -61,7 +63,7 @@ export class HintSpeechRouter{
    if((pending||!a.localSpoken)&&(warning||this.timeLeft()>=speechMs(message)+SPEECH_SETTLE_MS)){
     this.cut(); // still here though she is free: its end never came
     this.output={code,scope:h.context?.scope,warning,before:said?{...said}:null,started:false};
-    if(this.speak(message,{over})!==false){this.lastSpeech=now;this.said.set(code,{count:(said?.count||0)+1,last:now,seen:now});this.counts.ttsSubmitted++;this.counts.lastSpeechLatencyMs=Math.max(0,now-h.timestamp);a.localSpoken=true;this.pendingSpeech=null;}
+    if(this.speak(message,{over})!==false){this.lastSpeech=now;this.said.set(code,{count:(said?.count||0)+1,last:now,seen:now,scope:h.context?.scope});this.counts.ttsSubmitted++;this.counts.lastSpeechLatencyMs=Math.max(0,now-h.timestamp);a.localSpoken=true;this.pendingSpeech=null;}
     else {this.output=null;this.counts.ttsDropped++;}
    }
   }

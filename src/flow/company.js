@@ -89,7 +89,7 @@ export function createCompany({ mine, pick = pickPicture, copy = copyText, say =
       if (listening === 'pair') { listening = false; void mine.pair(said).then(got => { if (!got.ok) tell(got.why); }); return '好，綁定中，好了會重新開始。'; }
       text = String(said).trim().slice(0, 500); listening = false; tell(''); return `好，我記下來了：「${cut(text)}」。要送出就說「送出」，要改就說「說說想要的房子」。`; },
     tell: t => { if (!busy) tell(t); },
-    enter() { turn('main'); if (mine.closed) { say(mine.closed); return; } say('想蓋什麼樣的房子？先說說看。'); mine.watch(); mine.myName?.().then(n => { if (n && n !== named) { named = n; changed(); } }); },
+    enter() { turn('main'); if (mine.closed) { say(mine.closed); return; } say(text ? `你上次說的是「${cut(text)}」。要送出就說「送出」，要改就說「說說想要的房子」。` : '想蓋什麼樣的房子？先說說看。'); mine.watch(); mine.myName?.().then(n => { if (n && n !== named) { named = n; changed(); } }); },
     people: async () => ({ me: '', others: [] }),
   };
 }

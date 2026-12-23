@@ -48,14 +48,14 @@ test('the camera shows the two skeletons and the ring, nothing else; the numbers
   assert.deepEqual(calls.filter(c => c[0] === 'fillText').map(c => c[1]), ['左肘'], 'no score, seconds, curve or hint on the camera');
   assert.equal(calls.filter(c => c[0] === 'fillRect').length, 0, 'no boxes');
   assert.ok(calls.some(c => c[0] === 'scale' && c[1] === -1), 'words mirrored back');
-  assert.match(readFileSync('src/coach/watch/pose-panel.js', 'utf8'), /compare\.update\(people\[0\],coachPoints\(\)\?\.points,move\.id,now,aspect,data\.capturedAt,Boolean\(move\.side\),Boolean\(data\.context\.playing\)&&evaluator\.raw\?\.valid!==false .*?,bodyNow\(data,data\.context\.frame,\{aspect,standing\}\),Math\.min\(READING_GAP_MAX,readingLife\(/);
+  assert.match(readFileSync('src/coach/watch/pose-panel.js', 'utf8'), /compare\.update\(people\[0\],coachPoints\(\)\?\.points,move\.id,now,aspect,data\.capturedAt,Boolean\(move\.side\),Boolean\(data\.context\.playing\)&&evaluator\.raw\?\.status!=='unknown' .*?,bodyNow\(data,data\.context\.frame,\{aspect,standing\}\),Math\.min\(READING_GAP_MAX,readingLife\(/);
   assert.equal(compareText('左手肘伸直。', { score: 71.4, held: 2.04 }), '左手肘伸直。（吻合 71%・保持 2.0 秒）');
   const c = createPoseCompare(), lm = []; for (const [k, [x, y]] of Object.entries(user)) lm[k] = { x, y, visibility: 1 };
   const her = []; for (const [k, [x, y]] of Object.entries(mountain)) her[k] = [x, -y, 0];
   for (let t = 0; t <= 1200; t += 100) c.update(lm, her, 'a', t, 1, t - 40);
   assert.equal(c.diagnostics.latencyMs, 40); assert.equal(c.diagnostics.fps, 10); assert.equal(c.diagnostics.joints.lel.length, 3, 'every joint\'s numbers in the bundle');
   assert.ok(calls.some(c => c[0] === 'scale' && c[1] === -1), 'words mirrored back');
-  assert.match(readFileSync('src/coach/watch/pose-panel.js', 'utf8'), /compare\.update\(people\[0\],coachPoints\(\)\?\.points,move\.id,now,aspect,data\.capturedAt,Boolean\(move\.side\),Boolean\(data\.context\.playing\)&&evaluator\.raw\?\.valid!==false .*?,bodyNow\(data,data\.context\.frame,\{aspect,standing\}\),/);
+  assert.match(readFileSync('src/coach/watch/pose-panel.js', 'utf8'), /compare\.update\(people\[0\],coachPoints\(\)\?\.points,move\.id,now,aspect,data\.capturedAt,Boolean\(move\.side\),Boolean\(data\.context\.playing\)&&evaluator\.raw\?\.status!=='unknown' .*?,bodyNow\(data,data\.context\.frame,\{aspect,standing\}\),/);
   assert.match(readFileSync('src/coach/watch/skeleton.js', 'utf8'), /\[\[19,find\('LeftHandIndex1'\)\],\[20,find\('RightHandIndex1'\)\]\]/);
 });
 
@@ -192,4 +192,13 @@ test('issue 1966: both arms as low as each other: the one told stays the one whi
   assert.notEqual(told(.6, .59, null), told(.59, .6, null), 'read alone, now the one, now the other');
   for (const holding of ['lsh', 'rsh']) for (const [l, r] of [[.6, .59], [.59, .6]]) assert.equal(told(l, r, holding), holding);
   assert.equal(told(.9, .5, 'lsh'), told(.9, .5, null)); assert.equal(told(1, .6, 'lsh'), told(1, .6, null), 'put right: not told');
+});
+
+test('issue 1966: the ring, the words on the screen and her voice name the same part', async () => {
+  const { lessonCamera, ASPECT } = await import('./helpers/lesson-camera.js'), see = await lessonCamera();
+  const child = see('y1-child', { t: 30, change: m => ({ ...m, floor: { ...m.floor, thigh: m.floor.thigh - 45 } }) }), square = pts => Object.fromEntries(Object.entries(pointsOf(pts)).map(([k, [x, y]]) => [k, [x * ASPECT, y]]));
+  const me = square(child.data.landmarks[0]), seat = evaluate(me, faceLike(coachPointsOf(child.coach, true), me), { target: { padded: true }, metrics: null }, null, true).worst;
+  assert.match(seat.say, /臀部/); assert.equal(seat.j.name, '臀部'); assert.ok([23, 24].includes(seat.j.b)); assert.match(seat.j.cue, /臀部/);
+  const leaning = see('y1-mountain', { change: m => ({ ...m, lean: .4 }) }), trunk = evaluate(square(leaning.data.landmarks[0]), mirrorCoach(coachPointsOf(leaning.coach))).worst;
+  assert.match(trunk.say, /上半身/); assert.equal(trunk.j.name, '上半身'); assert.ok([11, 12].includes(trunk.j.b)); assert.match(trunk.j.cue, /上半身/);
 });

@@ -9,7 +9,7 @@ export function toldToSay(line){
   return (quoted.length?quoted:from.split(/[：:、，,。；;]|或/u)).map(letters).filter(w=>w.length>1&&w.length<=8);
 }
 /** What the microphone hears this soon after her line, or that was first heard as a finished word this long after, can still be her voice (ms). */
-export const HER_TAIL=400, FINAL_LAG=1500;
+export const HER_TAIL=600, FINAL_LAG=1500;
 export class Echo {
   /** offered(): the words the person may say now to choose (the buttons on the screen), which she has just read out herself. */
   constructor({ timer, cancelTimer, offered = () => [], now = () => performance.now() }) { this.offered = offered; this.timer = timer; this.cancelTimer = cancelTimer; this.now = now; this.timerId = null; this.forget(); }
@@ -47,6 +47,7 @@ export class Echo {
     const value=letters(text),spoken=this.text;
     // Text-only echo filtering is conservative: do not discard a distinct short command.
     if(!value||!spoken)return false;
+    if(since>=(this.line?.endedAt??Infinity)+HER_TAIL)return false; // begun when she had finished: the person's, though the words are hers (「我選先做瑜伽暖身」)
     const stop=/^(暫停|停|停止|等一下)$/.test(value),choice=!stop&&(this.told.includes(value)||this.offered().some(o=>letters(o)===value));
     if(choice){
       const hers=since<(this.owed.get(value)?.endedAt??-Infinity)+HER_TAIL;

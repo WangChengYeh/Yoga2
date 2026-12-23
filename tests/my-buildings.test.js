@@ -45,9 +45,9 @@ test('asked by an ID made here; looked for until it is made; kept; the page star
   const mine = createMyBuildings({ host: h, store: { put: async (id, b) => kept.set(id, b), get: async id => kept.get(id) }, storage, free: () => free, reload: () => reloads++, later: fn => timers.push(fn) });
   assert.deepEqual(await mine.ask({ text: '   ' }), { ok: false, why: '先說說想要什麼樣的房子。' });
   assert.equal((await mine.ask({ text: '海邊的紅色燈塔，裡面有海豚表演' })).ok, true); const [, path, id, body] = h.did[0]; assert.equal(path, '/api/building'); assert.match(id, /^[0-9a-f]{16}$/); assert.equal(body.text, '海邊的紅色燈塔，裡面有海豚表演'); assert.equal(body.photo, undefined);
-  while (timers.length) await timers.shift()();
+  for (let i = 0; i < 9 && timers.length; i++) await timers.shift()();
   assert.deepEqual(h.did.filter(d => d[0] === 'take'), [['take', `/api/building/${id}/building.zip`]]); assert.ok(kept.has(id)); assert.equal(mine.list[0].state, 'kept'); assert.equal(mine.list[0].name, '海邊燈塔');
-  assert.equal(reloads, 0, 'not in a lesson'); free = true; mine.watch(); while (timers.length) await timers.shift()(); assert.ok(JSON.parse(storage.data[MY_BUILDINGS_KEY])[0].id === id);
+  assert.equal(reloads, 0, 'not in a lesson'); free = true; mine.watch(); for (let i = 0; i < 9 && timers.length; i++) await timers.shift()(); assert.ok(JSON.parse(storage.data[MY_BUILDINGS_KEY])[0].id === id);
 });
 test('建築公司: what is said while it listens is the description; sent; the block shows how far each is', async () => {
   const sent = [], mine = { list: [{ id: 'a'.repeat(16), state: 'building' }], room: 15, ask: async a => { sent.push(a); return { ok: true }; }, watch() {} };
@@ -107,9 +107,9 @@ test('issue 1076: a kept one is taken again at the start when Claude packed a ne
   storage.setItem(MY_BUILDINGS_KEY, JSON.stringify([{ id, state: 'kept', name: '歷史課堂', at: 1 }])); // kept before versions: taken again once
   const h = { send: async () => ({ status: 202, data: {} }), ask: async () => ({ status: 200, data: { state: 'done', name: '歷史課堂', version } }), take: async path => { took.push(path); return new Uint8Array([1]); } };
   const start = () => { const mine = createMyBuildings({ host: h, store: { put: async (k, b) => kept.set(k, b), get: async k => kept.get(k) }, storage, free: () => true, reload: () => reloads++, later: fn => timers.push(fn) }); mine.watch(); return mine; };
-  start(); while (timers.length) await timers.shift()(); assert.equal(took.length, 1); assert.equal(reloads, 1);
-  start(); while (timers.length) await timers.shift()(); assert.equal(took.length, 1, 'the same version: not again'); assert.equal(reloads, 1);
-  version = 'v2'; const mine = start(); while (timers.length) await timers.shift()(); assert.equal(took.length, 2); assert.equal(mine.list[0].version, 'v2'); assert.equal(mine.list[0].state, 'kept');
+  start(); for (let i = 0; i < 9 && timers.length; i++) await timers.shift()(); assert.equal(took.length, 1); assert.equal(reloads, 1);
+  start(); for (let i = 0; i < 9 && timers.length; i++) await timers.shift()(); assert.equal(took.length, 1, 'the same version: not again'); assert.equal(reloads, 1);
+  version = 'v2'; const mine = start(); for (let i = 0; i < 9 && timers.length; i++) await timers.shift()(); assert.equal(took.length, 2); assert.equal(mine.list[0].version, 'v2'); assert.equal(mine.list[0].state, 'kept');
 });
 
 test('issue 1075: a friend\'s building comes in by its ID, looked up first; mine are given by their IDs', async () => {
@@ -118,7 +118,7 @@ test('issue 1075: a friend\'s building comes in by its ID, looked up first; mine
   const mine = createMyBuildings({ host: h, store: { put: async () => {}, get: async () => null }, storage, free: () => false, later: fn => timers.push(fn) });
   assert.match((await mine.take('hello')).why, /16 個/);
   assert.match((await mine.take('d'.repeat(16))).why, /找不到/); assert.match((await mine.take('c'.repeat(16))).why, /沒有蓋成/); assert.equal(mine.list.length, 0, 'nothing kept for a wrong ID');
-  assert.equal((await mine.take('ID：637502EB60B8D988')).ok, true); while (timers.length) await timers.shift()();
+  assert.equal((await mine.take('ID：637502EB60B8D988')).ok, true); for (let i = 0; i < 9 && timers.length; i++) await timers.shift()();
   assert.deepEqual(mine.list.map(o => [o.id, o.state, o.from, o.name]), [['637502eb60b8d988', 'kept', 'other', '歷史課堂']]);
   assert.match((await mine.take('637502eb60b8d988')).why, /已經在/);
   const copied = [], c = createCompany({ mine, copy: async t => (copied.push(t), true) }); c.enter(); await c.choose(c.view.options.findIndex(o => o.text === '我的街區'));
@@ -161,9 +161,9 @@ test('issue 1084: one string per device goes with every request; a friend\'s str
     take: async () => new Uint8Array([0xff, 0xd8]) };
   storage.setItem(MY_BUILDINGS_KEY, JSON.stringify([{ id: '637502eb60b8d988', state: 'kept', name: '歷史課堂', version: 'v1', at: 1 }, { id: 'b'.repeat(16), state: 'kept', name: '舊屋', version: 'v1', at: 2 }, { id: 'd'.repeat(16), state: 'kept', from: 'other', name: '別人', version: 'v1', at: 3 }]));
   const timers = []; const mine = createMyBuildings({ host: h, store: { put: async () => {}, get: async () => null }, storage, me: () => me, free: () => false, later: fn => timers.push(fn) });
-  mine.watch(); while (timers.length) await timers.shift()();
+  mine.watch(); for (let i = 0; i < 9 && timers.length; i++) await timers.shift()();
   assert.deepEqual(posted.filter(p => p.endsWith('/claim')), ['/api/building/637502eb60b8d988/claim', `/api/building/${'b'.repeat(16)}/claim`], 'only its own, not one taken from a friend');
-  assert.deepEqual(mine.list.map(o => o.claimed), [true, 'other', undefined]); posted.length = 0; mine.watch(); while (timers.length) await timers.shift()(); assert.equal(posted.filter(p => p.endsWith('/claim')).length, 0, 'once');
+  assert.deepEqual(mine.list.map(o => o.claimed), [true, 'other', undefined]); posted.length = 0; mine.watch(); for (let i = 0; i < 9 && timers.length; i++) await timers.shift()(); assert.equal(posted.filter(p => p.endsWith('/claim')).length, 0, 'once');
   assert.match((await mine.browse('a b')).why, /16 個/); assert.match((await mine.browse('nobody')).why, /還沒有蓋好/);
   const c = createCompany({ mine, copy: async () => true }); c.enter(); await c.choose(c.view.options.findIndex(o => o.text === '我的街區'));
   await c.choose(c.view.options.findIndex(o => o.text === '我的字串')); assert.match(c.view.warning, /1111222233334444/);
@@ -236,7 +236,7 @@ test('issue 1104: 「改成：第一次加進來，第二次才走過去」: the
   const tower = () => c.view.options.find(o => o.text === '燈塔');
   assert.equal(tower().side, '按一下加進來'); await c.choose(tower().index); assert.match(c.view.warning, /再按一下就走過去/); assert.deepEqual(went, [], 'the first tap only adds it');
   assert.equal(tower().lacks, '下載中，好了再按一下');
-  while (timers.length) await timers.shift()();
+  for (let i = 0; i < 9 && timers.length; i++) await timers.shift()();
   assert.deepEqual(added, ['own-aaaaaaaa'], 'into the town where she is'); assert.equal(grew.length, 1); assert.equal(reloads.length, 0, 'no start again: she stays in the room');
   assert.equal(tower().side, '按一下走過去'); await c.choose(tower().index); assert.deepEqual(went, [`own-${'a'.repeat(8)}`], 'the second walks her there');
 });
@@ -361,13 +361,19 @@ test('issue 1966: the company room listens while it asks what to build, and only
   assert.match(speak('show_choose', { said: '海邊的紅色燈塔' }), /記下來了：「海邊的紅色燈塔」/); assert.equal(room.view.write, undefined);
   assert.equal(speak('show_choose', { said: '好漂亮喔' }), null, 'the wish stays'); speak('show_choose', { said: '說說想要的房子' }); assert.match(speak('show_choose', { said: '山上的圖書館' }), /山上的圖書館/);
   speak('show_choose', { said: '送出' }); await tick(); assert.deepEqual(sent, ['山上的圖書館']); assert.ok(room.view.write, 'the next one'); await room.choose(3); assert.equal(room.view.write, undefined);
-  await room.choose(room.view.options.length - 1); assert.ok(room.view.write, 'back on the first page'); assert.equal(sayable('③ 送出'), '送出');
+  await room.choose(room.view.options.length - 1); assert.ok(room.view.write, 'back on the first page'); room.heard('河邊的茶館'); room.enter(); assert.match(said.at(-1), /上次說的是「河邊的茶館」.*「送出」/, 'one not sent is still there, and she says so'); assert.equal(sayable('③ 送出'), '送出');
 });
 
 test('issue 1966: a building taken away: the page starts anew once they have left the room, its ID on the screen till then', async () => {
   const storage = memory(); storage.setItem(MY_BUILDINGS_KEY, JSON.stringify([{ id: 'a'.repeat(16), state: 'kept', name: '燈塔', from: 'other' }])); let inside = true, starts = 0; const timers = [];
   const mine = createMyBuildings({ host: { ask: async () => ({ status: 200, data: {} }), send: async () => ({ status: 200, data: {} }), take: async () => new Uint8Array() }, store: { put: async () => {}, get: async () => null, remove: async () => {} }, storage, inRoom: () => inside, reload: () => starts++, later: fn => timers.push(fn) });
   assert.equal(await mine.remove('a'.repeat(16)), true); await timers.shift()(); assert.equal(starts, 0); inside = false; await timers.shift()(); assert.equal(starts, 1); assert.equal(timers.length, 0);
+});
+test('issue 1966: a house made again comes into the town once they are out of the show and the rooms, by itself', async () => {
+  const id = 'a'.repeat(16), storage = memory(), timers = []; storage.setItem(MY_BUILDINGS_KEY, JSON.stringify([{ id, state: 'kept', name: '燈塔', version: 'v1', lot: 0, redo: true, claimed: true }])); let busy = true, inside = false, starts = 0;
+  const mine = createMyBuildings({ host: { ask: async () => ({ status: 200, data: { state: 'done', name: '新燈塔', version: 'v2' } }), send: async () => ({ status: 200, data: {} }), take: async () => new Uint8Array([1]) }, store: { put: async () => {}, get: async () => null }, storage, unpack: async () => ({}), free: () => !busy, inRoom: () => inside, reload: () => starts++, later: fn => timers.push(fn), slowly: () => 1 });
+  const next = async () => { const all = timers.splice(0); for (const f of all) await f(); };
+  mine.watch(); await next(); await next(); assert.equal(starts, 0, 'in a show'); busy = false; inside = true; await next(); assert.equal(starts, 0, 'typing in the room'); inside = false; await next(); assert.equal(starts, 1);
 });
 
 // #1578: where nothing can be built, the room does not say how many more can be.

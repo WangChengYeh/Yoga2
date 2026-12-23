@@ -141,3 +141,9 @@ test('issue 1966: with the legs out of the picture nothing is judged and no 保�
   for(let t=4250;t<=8000;t+=250)h.send(t);assert.ok(held()>=3,`${held()} s`);
  }finally{h.dispose();}
 });
+test('issue 1966: a move with short holds gets its result on a slow phone too: the way in and out of a hold can be judged, half a body cannot',()=>{
+ const h=harness(),name=courseFrame(8).lesson.name;let told='';try{
+  for(let t=0;t<=30000&&!told;t+=900){h.setCourse(t/1000);h.send(t,{late:600});const text=h.nodes.get('camera-feedback').textContent;if(text.includes('做完'))told=text;}
+  assert.ok(told.startsWith(`${name}做完`),told||'no result');
+ }finally{h.dispose();}
+});

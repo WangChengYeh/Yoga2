@@ -33,7 +33,7 @@ export function createMyBuildings({ closed = '', host = createHost(), store = cr
   // a new one takes the first empty lot; one taken away leaves its lot empty; one that failed holds none. Those from before
   // there were lots get them in the order they had, so nothing moves.
   const placed = () => { for (const o of list) if (o.state === 'failed') delete o.lot; const used = new Set(list.map(o => o.lot)); for (const o of list) if (o.state !== 'failed' && !Number.isInteger(o.lot)) { let n = 0; while (used.has(n)) n++; o.lot = n; used.add(n); } };
-  let list = read(), busy = false, watching = false, ready = false, told = false /* the ID of one just taken away is on the screen */, slow = null; // list: [{ id, state: 'sent' | 'building' | 'kept' | 'failed', lot, name?, why?, at, redo? (being made again), unkept? (failed only because this device could not keep it) }]
+  let list = read(), busy = false, watching = false, ready = false, settling = false, slow = null; // list: [{ id, state: 'sent' | 'building' | 'kept' | 'failed', lot, name?, why?, at, redo? (being made again), unkept? (failed only because this device could not keep it) }]
   const unkept = new Set(); // `id:version` this device could not keep: its zip is not fetched again until the person asks for it (anew()), or the next start
   const anew = id => { for (const key of unkept) if (key.startsWith(`${id}:`)) unkept.delete(key); }; // there may be room now
   placed();
@@ -79,10 +79,15 @@ export function createMyBuildings({ closed = '', host = createHost(), store = cr
       try { const { status } = await host.send(`/api/building/${one.id}/claim`, '', {}); if (status === 200 || status === 409) set(one, { claimed: status === 200 ? true : 'other' }); } catch { /* next start */ }
     }
   }
+  // The town as it is now needs a start: at the first free moment, and out of the rooms, where words are on the screen or being typed.
+  function settle() {
+    if (!ready || settling) return; if (free() && !inRoom()) { ready = false; reload(); return; }
+    settling = true; later(() => { settling = false; settle(); }, 2000);
+  }
   async function round(kept = false) {
     if (busy) return; busy = true;
     try { if (kept) await claim(); for (const one of list.filter(o => o.state === 'sent' || o.state === 'building' || (kept && o.state === 'kept') || o.redo)) await look(one); } finally { busy = false; }
-    if (ready && free() && !(told && inRoom())) { ready = false; reload(); } // a new one stands in the town after a start; never in a lesson or a show
+    settle(); // a new one stands in the town after a start; never in a lesson or a show
   }
   return {
     /** '' or why this device takes no player's building (closedOn). */
@@ -176,7 +181,7 @@ export function createMyBuildings({ closed = '', host = createHost(), store = cr
       const one = list.find(o => o.id === gone); if (!one) return false;
       list = list.filter(o => o.id !== gone); keep(); onRuntime('my-building', { phase: 'removed', code: gone.slice(0, 4) });
       try { await store.remove?.(gone); } catch (error) { onFailure('levels', 'MY_BUILDING_FAILED', { stage: 'remove', error }); }
-      if (one.state === 'kept') { ready = told = true; const settle = () => { if (!ready) return; if (free() && !inRoom()) { ready = false; reload(); } else later(settle, 2000); }; settle(); } // once they left the room, not over the words
+      if (one.state === 'kept') { ready = true; settle(); } // once they left the room, not over the words
       return true;
     },
     watch() { if (closed) return undefined;

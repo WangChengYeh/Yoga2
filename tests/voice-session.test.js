@@ -230,6 +230,10 @@ test('issue 1966: a choice, or what she tells the person to say, heard as a piec
   say(line);for(const word of words)hear(word,{after:300,interim:false});done();assert.deepEqual(h.texts,[],line);hear(line.split('。')[0]);assert.deepEqual(h.texts,[]);
   say(line);done();hear(words.at(-1),{after:1200,interim:false});assert.deepEqual(h.texts,[],'as late as her last word comes back');hear(words[0],{after:900,interim:false});assert.deepEqual(h.texts,[words[0]]);h.texts.length=0;
  }
+ // In the person's own words, begun once she has finished; begun while she still says it, the same words are hers.
+ for(const [line,text] of [['可以選：還給他，欠的要還。或是：不還，太危險了。','我選還給他'],['想蓋什麼樣的房子？先說說看。','想蓋紅色的房子'],['現在沒有在上課。可以說「去健身房」，或「回瑜伽館」。','去健身房吧']]){
+  say(line);hear(line.slice(0,9));assert.deepEqual(h.texts,[]);done();hear(text,{after:700});assert.deepEqual(h.texts,[text]);h.texts.length=0;
+ }
  // 「暫停」 is never held back.
  say('現在是表演時間，可以說「暫停」「繼續」或「跳過」。');r.result('暫停');assert.deepEqual(h.texts,['暫停']);h.session.stop();
  assert.deepEqual(toldToSay('蘇格拉底問大家什麼是正義。'),[]);assert.deepEqual(toldToSay('好，我記下來了：「海邊的紅色燈塔」。要送出就說「送出」。'),['送出']);
