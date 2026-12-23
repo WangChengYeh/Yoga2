@@ -169,3 +169,13 @@ test('issue 2055: the ideal skeleton lies on who does the pose right, also where
     for (const i of [13, 14, 15, 16, 25, 26, 27, 28]) assert.ok(far(c.latest.coach[i], c.latest.user[i]) < .08, `${id} ${n}: joint ${i} is ${far(c.latest.coach[i], c.latest.user[i]).toFixed(3)} of the picture off`);
   }
 });
+test('issue 2065: coming up from a forward fold more slowly than she does, the person\'s own build stays learnt: the ideal skeleton lies on who stands right again', () => {
+  let now = 0; const c = createPoseCompare({ now: () => now }), sizes = () => ({ ...c.diagnostics.lengths });
+  const read = (id, t, late = 0) => { const person = see(id, { t: Math.max(0, t - late), at: now }), { frame, coach } = see(id, { t, at: now }); c.update(person.data.landmarks[0], coach, id, now, ASPECT, now, false, true, bodyNow(person.data, frame, { aspect: ASPECT })); now += 330; };
+  for (let i = 0; i < 12; i++) read('y1-mountain', 1 + i * .33); const own = sizes(), fold = 'y1-fold'; for (let t = 0; t < ALL_LESSONS[fold].duration; t += .33) read(fold, t, 1.2);
+  const after = sizes(); for (const k of ['11-13', '13-15', '23-25', '25-27']) { const v = after[k]; assert.ok(v < own[k] * 1.08, `${k}: ${own[k].toFixed(2)} → ${v.toFixed(2)}`); }
+});
+test('issue 2065: 前臂外轉: a forearm on its way out that looks bent up (a phone on the floor) is right; a forearm that hangs is not', () => {
+  const id = 'forearm-turn', up = by => p => { for (const [el, wr, ...tips] of [[13, 15, 17, 19, 21], [14, 16, 18, 20, 22]]) { const y = p[el][1], x = p[wr][0] - p[el][0], r = Math.hypot(x, p[wr][1] - y), a = Math.atan2(p[wr][1] - y, Math.abs(x)) + by * deg, dx = Math.sign(x) * r * Math.cos(a) - x, dy = r * Math.sin(a) + y - p[wr][1]; for (const i of [wr, ...tips]) if (p[i]) { p[i][0] += dx; p[i][1] += dy; } } };
+  assert.doesNotMatch(told(id, { t: 6, move: up(28) }).message, /手肘/); assert.match(told(id, { t: 6, move: up(-60) }).message, /手肘/);
+});

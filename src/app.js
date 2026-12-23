@@ -121,10 +121,11 @@ const clothes = createClothes({ onRuntime: (type, data) => runtimeLog.record(typ
 // 我的造型 (flow/my-outfit.js): the coach in clothes of the person's own, made by our host.
 const freeNow = () => !state.playing && !levels?.drivesCoach() && (!levels?.inLevel() || Boolean(levels?.changing())); // a moment when the page may start again
 const onHerWay = () => { const s = playMode?.state; return Boolean(levels?.leaving?.() || s?.active && (s.busy || s.ride)); }; // sent somewhere, on foot or in the taxi: a start of the page would lose it
+const atSomething = () => Boolean(pause.reasons.length || levels?.tourRunning || !playMode?.active() && !levels?.changing() && state.time > 0); // a lesson that waits or its result, the menu, a question, between two of Yoga's courses
 const host = createHost({ fixed: reportEndpoint({ search: location.search, fallback: document.documentElement.dataset.reportUrl || '' }) });
 const wired = wireCustom({ app: appOf(), host }); // flow/custom.js (#1650, #1751): what this app takes, and what was asked of the host
 // 我的街區 (flow/my-buildings.js): buildings of the player's own, made by Claude, fetched by their ID.
-const myBuildings = createMyBuildings({ closed: closedOn(appOf()), host, free: () => freeNow() && !onHerWay(), inRoom: () => Boolean(levels?.changing()), grown: () => levels?.grown?.(), changed: () => levels?.redraw?.(), onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) });
+const myBuildings = createMyBuildings({ closed: closedOn(appOf()), host, free: () => freeNow() && !onHerWay() && !atSomething(), inRoom: () => Boolean(levels?.changing()), grown: () => levels?.grown?.(), changed: () => levels?.redraw?.(), onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) });
 setupDeveloper({ document }); // 開發者選項: the developer's parts of the menu (#1577)
 const awake = createAwake({ onRuntime: (type, data) => runtimeLog.record(type, data) });
 const custom = wired.custom; // the apps take nothing made for one player

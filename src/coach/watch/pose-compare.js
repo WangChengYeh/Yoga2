@@ -168,8 +168,9 @@ function handsAtChest(p) {
 /** 前臂外轉: her forearms point at the phone. The person's in the picture as long as the upper arm: they hang, or are out to the side. */
 const inFull = (p, j) => Boolean(p[j.a] && p[j.b] && p[j.c] && dist(p[j.b], p[j.c]) > dist(p[j.a], p[j.b]) * .7);
 /** How far off a joint may be here, on top of CLOSE. 手後背接觸, a towel between the hands: the elbows as far as it is long, the arms lower. 下犬式: the
- *  knees bent, the back first. 嬰兒式: the hips as high as the towel under them. 樹式: the lifted leg, which the pose model reads poorly. wider: opened further than hers. */
+ *  knees bent, the back first. 嬰兒式: the hips as high as the towel under them. 樹式: the lifted leg, which the pose model reads poorly. 前臂外轉: the elbows. wider: opened further than hers. */
 function roomFor(j, target, wider) {
+  if (target?.foreOnly && ELBOWS.has(j.key) && !wider) return PAD; // from a phone on the floor a forearm on its way out looks bent up
   if (target?.behind) return ELBOWS.has(j.key) ? TOWEL : /sh/.test(j.key) ? PAD : 0;
   if (target?.kneesBend) return KNEES.has(j.key) && !wider ? FOLD_KNEE : 0;
   if (target?.padded) return /hip|knee/.test(j.key) ? PAD : 0;
@@ -408,7 +409,7 @@ export function createPoseCompare({ now = () => performance.now() } = {}) {
       if (!Object.keys(raw).length || !Object.keys(front).length) { latest = null; return null; }
       const share = last == null ? SMOOTH : 1 - (1 - SMOOTH) ** Math.max(1, (time - last) / 333); // by the time since the last reading: on a slow phone the arms judged came seconds after the arms seen
       user = smooth(user, raw, share);
-      const seen = square(user, aspect); if (body?.target?.fold == null && body?.target?.knee == null) learnLengths(lengths, seen);
+      const seen = square(user, aspect); if (body?.target?.fold == null && body?.target?.knee == null && !(Math.max(body?.metrics?.fold ?? 0, was?.fold ?? 0) > 10) /* on the way up she is ahead of the person */) learnLengths(lengths, seen);
       const target = side ? faceLike(front, seen) : front;
       if (body?.metrics) { const m = { ...body.metrics }; for (const k of ['knee', 'leftKnee', 'rightKnee', 'twist', 'fold']) if (Number.isFinite(m[k]) && Number.isFinite(was?.[k])) m[k] = was[k] + (m[k] - was[k]) * share; was = m; body = { ...body, metrics: m }; } else was = null;
       const ev = evaluate(seen, target, body, latest?.worst?.j.key ?? null, side, awayOf(coach, side), run >= 3), dt = last == null ? 0 : Math.min(life, (time - last) * hold.share) / 1000, last0 = last; last = time;

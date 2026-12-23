@@ -15,7 +15,7 @@ function page({ can = true } = {}) {
   const model = new THREE.Group(), hips = new THREE.Bone(), place = { up: false }; hips.name = 'Hips'; model.add(hips);
   const canvas = { width: 1170, height: 2532, parentElement: { append: e => on.push(e) } }, saved = [], fails = []; let drawnBar = 0, wiped = 0;
   const photo = createPhoto({ document: { createElement: make }, scene: new THREE.Scene(), picture: { canvas, draw: (s, c) => drawn.push(c), wiped: () => wiped++ }, city: () => ({ pos: [0, 10, 9], look: [0, 0, 0], fov: 60 }), coach: () => ({ model }), up: () => place.up, changed: () => drawnBar++, onFailure: (...a) => fails.push(a[1]), save: async (b, n, o) => { saved.push([n, o]); return 'shared'; } });
-  return { photo, place, on, drawn, saved, fails, get bar() { return drawnBar; }, get wiped() { return wiped; } };
+  return { photo, model, place, on, drawn, saved, fails, get bar() { return drawnBar; }, get wiped() { return wiped; } };
 }
 test('a photo: the city and the coach are drawn, it is on the screen, saved when asked, put away by a tap, gone with the level', async () => {
   const p = page(); assert.equal(await p.photo.take(), true); assert.equal(p.drawn.length, 2); assert.equal(p.wiped, 1, 'the screen\'s own picture is drawn again'); assert.equal(p.photo.open, true); assert.equal(p.on.length, 1);
@@ -73,4 +73,9 @@ test('issue 935: the photo the person took stays; the show\'s own does not take 
     const p = page(), show = { photoAt: 5 }; p.place.up = true; const mine = p.photo.take(); if (already === 'shown') await mine; p.photo.step({ show, time: 5.1 }); assert.equal(await mine, true); const img = p.on[0]; p.photo.step({ show, time: 5.2 }); await new Promise(r => setTimeout(r, 5));
     assert.equal(p.drawn.length, 2, `${already}: one photo`); assert.equal(p.on[0], img); p.on[0].listeners.click(); p.photo.step({ show, time: 6 }); await new Promise(r => setTimeout(r, 5)); assert.equal(p.photo.open, false, 'nor after it is put away'); p.photo.leave();
   }
+});
+
+test('issue 2065: from her own eyes (「整個城市都在眼底」) she is not drawn; in her own small print she is, and after it she is put away again', async () => {
+  const p = page(), was = []; p.model.visible = false; const push = p.drawn.push; p.drawn.push = function (c) { was.push(p.model.visible); return push.call(this, c); };
+  assert.equal(await p.photo.take(), true); assert.deepEqual(was, [false, true]); assert.equal(p.model.visible, false);
 });
