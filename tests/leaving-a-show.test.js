@@ -27,3 +27,21 @@ test('issue 1877: Tour or Yoga chosen while the camera glides from a show to the
     } finally { t.end(); }
   }
 });
+
+test('issue 1876: out by 回地圖 from the result screen of a level come to by 下一關, the button turns to 進入瑜伽館 with nothing else pressed', async () => {
+  const button = { textContent: '', attrs: {}, getAttribute(k) { return this.attrs[k]; }, setAttribute(k, v) { this.attrs[k] = v; }, addEventListener(type, f) { this[type] = f; } };
+  const document = { getElementById: id => (id === 'play-mode' ? button : null), querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, removeEventListener() {}, documentElement: { dataset: {} }, defaultView: { innerWidth: 390, innerHeight: 844, navigator: {} } };
+  const t = levelFlow({ document }); try {
+    t.play.setMode(true); t.flow.dispatch({ type: 'go', id: 'beach-1' }); assert.ok(await t.until(() => t.flow.state.phase === 'show')); t.flow.dispatch({ type: 'skip' });
+    assert.ok(await t.until(() => t.flow.state.phase === 'lesson', 5000), t.flow.state.phase); t.flow.dispatch({ type: 'lesson-done' }); assert.equal(t.flow.state.phase, 'result'); await t.until(() => false, 300);
+    const first = t.flow.state.level; t.flow.dispatch({ type: 'next' }); assert.ok(await t.until(() => t.flow.state.level && t.flow.state.level !== first && ['show', 'to-mat', 'lesson', 'choose'].includes(t.flow.state.phase), 40000), JSON.stringify(t.flow.state).slice(0, 80)); // out, a walk, in // 第 4 關 came by 下一關
+    if (t.flow.state.phase === 'show') t.flow.dispatch({ type: 'skip' }); if (t.flow.state.phase === 'choose') t.flow.dispatch({ type: 'skip' });
+    assert.ok(await t.until(() => t.flow.state.phase === 'lesson', 8000), JSON.stringify(t.flow.state)); t.flow.dispatch({ type: 'lesson-done' }); assert.equal(t.flow.state.phase, 'result'); await t.until(() => false, 300);
+    button.click(); assert.ok(await t.until(() => t.play.active())); await t.until(() => false, 1500);
+    assert.equal(button.textContent, '進入瑜伽館', 'the web full tests of 0.20.9 and 0.20.13 found 回地圖 at 第 4 關');
+  } finally { t.end(); }
+});
+
+test('issue 1876: the way out draws the top button as it ends (she stands in the street)', () => {
+  assert.match(readFileSync('src/flow/play-levels.js', 'utf8'), /const id = way\.end\(\); render\(\);/);
+});
