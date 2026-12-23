@@ -15,7 +15,7 @@
 // positions(name) → [x, y, z] in metres, y up (the rig's bones). Nothing here knows three.js.
 
 const G = 9.81;
-import { BODY_MASS, CONTACT, TOUCH, restOf } from './mass.js?v=0.20.6';
+import { BODY_MASS, CONTACT, TOUCH, restOf } from './mass.js?v=0.20.7';
 export { CONTACT, TOUCH };
 const PART = { Head: '頭頸', Spine2: '上軀幹', Spine: '中軀幹', Hips: '下軀幹', UpLeg: '大腿', Leg: '小腿', Foot: '腳', Arm: '上臂', ForeArm: '前臂', Hand: '手' };
 const partName = (bone) => { const side = bone.startsWith('Left') ? '左' : bone.startsWith('Right') ? '右' : ''; return side + PART[bone.replace(/^(Left|Right)/, '')]; };
