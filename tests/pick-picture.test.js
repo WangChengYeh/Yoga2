@@ -30,5 +30,5 @@ test('issue 1751: a small picture is not made larger; an older browser that know
 
 test('issue 1751: nothing chosen is null; a file that is no picture, or one that cannot be drawn, is an error; the input never stays', async t => {
   for (const end of [p => p.made.input.on.cancel(), p => p.choose(null)]) { const p = page(t), picked = pickPicture({ document: p.document }); end(p); assert.equal(await picked, null); assert.equal(p.body.length, 0); }
-  for (const over of [{ image: new Error('not a picture') }, { blob: null }]) { const p = page(t, over), picked = pickPicture({ document: p.document }); p.choose({}); await assert.rejects(picked); assert.equal(p.body.length, 0); }
+  for (const over of [{ image: new Error('not a picture') }, { blob: null }]) { const p = page(t, over), picked = pickPicture({ document: p.document }); p.choose({}); await assert.rejects(picked, e => e.unreadable === true); assert.equal(p.body.length, 0); }
 });

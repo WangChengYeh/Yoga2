@@ -171,3 +171,16 @@ test('the iPhone self-test, 2026-12-20 (「every file from inside the app」 fai
   for (const u of ['https://cdn.example.com/model.glb', 'https://a-b.ngrok-free.dev.evil.com/x', 'https://api.github.com/repos/other/x']) assert.equal(isHostCall(u), false, u);
   const swift = await (await import('node:fs/promises')).readFile('ios/Yoga2/SelfTest.swift', 'utf8'); assert.match(swift, /!window\.__yoga2HostCall\?\.\(r\.name\)/);
 });
+test('issue 2039: a new picture sent: the one worn stays marked as worn, also when the new one comes to nothing', async () => {
+  const A = 'a'.repeat(16), storage = memory({ [MY_OUTFIT_KEY]: JSON.stringify({ base: 'man', id: A, state: 'worn' }) }), states = ['failed'];
+  const mine = createMyOutfit({ base: () => 'man', host: { send: async () => ({ status: 202, data: {} }), ask: async p => (/player/.test(p) ? { status: 404 } : { status: 200, data: { state: states[0], why: '圖裡沒有看到新的衣服' } }), take: async () => new Uint8Array([1]) }, pick: async () => new Blob(['x']), storage, later: () => {}, player: () => '' });
+  const worn = () => mine.made.find(o => o.id === A)?.worn; assert.equal(worn(), true); assert.equal(await mine.upload(), true); assert.equal(worn(), true); assert.equal(mine.view.state, 'sent'); assert.equal(mine.base, 'man'); assert.equal(await mine.upload(), false, 'one at a time');
+  assert.equal(await mine.look(), true); assert.equal(worn(), true); assert.equal(mine.view.state, 'worn'); assert.match(mine.view.line, /沒有看到新的衣服/);
+});
+test('issue 2039: a photo the browser cannot open (HEIC in Chrome on a computer): 我的造型, 寵物店 and 建築公司 say so, and nothing is sent', async () => {
+  const { createPetShop } = await import('../src/flow/pet-shop.js'), { createCompany } = await import('../src/flow/company.js'), { UNREADABLE } = await import('../src/devices/display/pick-picture.js');
+  const sent = [], pick = async () => { throw Object.assign(new Error('the picture could not be opened'), { unreadable: true }); };
+  const mine = createMyOutfit({ host: { send: async () => { sent.push('outfit'); } }, pick, storage: memory(), later: () => {}, onFailure: () => sent.push('failure') }); assert.equal(await mine.upload(), false); assert.equal(mine.view.line, UNREADABLE);
+  const shop = createPetShop({ pets: { list: [], room: 4, town: [], ask: async () => { sent.push('pet'); return { ok: true }; }, watch() {} }, pick }); shop.enter(); assert.equal(await shop.choose(0), false); assert.equal(shop.view.warning, UNREADABLE);
+  const c = createCompany({ mine: { list: [], room: 16, me: '1'.repeat(16), ask: async () => ({ ok: true }), watch() {} }, pick }); c.enter(); assert.equal(await c.choose(1), false); assert.equal(c.view.warning, UNREADABLE); assert.deepEqual(sent, []); assert.match(UNREADABLE, /打不開.*JPG/);
+});
