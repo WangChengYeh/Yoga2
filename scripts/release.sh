@@ -88,7 +88,7 @@ if [ -n "$BUMP" ]; then
     fi
     grep -q "^## v$VERSION（20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]）" CHANGELOG.md || { echo "CHANGELOG.md on $ON has no '## v$VERSION（YYYY-MM-DD）' section (dated, CLAUDE.md)."; exit 1; }
   else
-    { git fetch -q origin main && git checkout -q -b "release/v$VERSION" origin/main; } || { echo "Cannot start release/v$VERSION from GitHub's main (is that branch here already?): nothing changed."; exit 1; }
+    { git fetch -q origin main && git checkout -q -B "release/v$VERSION" origin/main; } || { echo "Cannot start release/v$VERSION from GitHub's main: nothing changed."; exit 1; }
     undo_if_stopped
   fi
   npm version "$VERSION" --no-git-tag-version --allow-same-version >/dev/null
@@ -113,8 +113,11 @@ if [ -n "$BUMP" ]; then
   git commit -qm "Version $VERSION"
   trap - EXIT INT TERM HUP
   if [ -n "$ON" ]; then git push -q origin "HEAD:$ON"; echo "Version $VERSION is on $ON: merging its pull request publishes code and version together."; exit 0; fi
-  git push -qu origin "release/v$VERSION"
-  gh pr create --base main --title "Version $VERSION" --body "Sets the version to $VERSION (package.json, the ?v= stamps, version.json, index.html). After merge: \`scripts/release.sh $VERSION --publish\` on main."
+  # This branch is the script's own: made afresh from main each time, so a run that stopped here (GitHub did not answer) is simply run again.
+  stopped() { git checkout -q "$FROM"; echo "GitHub did not take $1 (above): this command again goes on from here."; exit 1; }
+  git push -qu --force-with-lease origin "release/v$VERSION" || stopped "the branch release/v$VERSION"
+  [ "$(gh pr view "release/v$VERSION" --json state -q .state 2>/dev/null)" != OPEN ] || { echo "Its pull request is there already."; exit 0; }
+  gh pr create --base main --title "Version $VERSION" --body "Sets the version to $VERSION (package.json, the ?v= stamps, version.json, index.html). After merge: \`scripts/release.sh $VERSION --publish\` on main." || stopped "the pull request"
   exit 0
 fi
 

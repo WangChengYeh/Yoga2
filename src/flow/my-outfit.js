@@ -30,7 +30,8 @@ export function createMyOutfit({ clothes = null /* coach/model/clothes.js */, fr
   made = made.filter(o => !removed.has(o.id));
   // Each one's small picture (issue 1147, 「造型要給小圖」): drawn by the host once, fetched one at a time, kept here as a data URL.
   let pictures = readList(PICTURES_KEY) || {}, fetching = false; const wanted = [];
-  const keepPictures = () => { const live = new Set([...made.map(o => o.id), ...wanted]); pictures = Object.fromEntries(Object.entries(pictures).filter(([k]) => live.has(k))); try { storage?.setItem(PICTURES_KEY, JSON.stringify(pictures)); } catch { /* until the page closes */ } };
+  // Kept on the device: one's own. Another person's (看別人的造型) are here until the page closes.
+  const keepPictures = () => { const live = new Set(made.map(o => o.id)); try { storage?.setItem(PICTURES_KEY, JSON.stringify(Object.fromEntries(Object.entries(pictures).filter(([k]) => live.has(k))))); } catch { /* until the page closes */ } };
   const toUrl = bytes => { let text = ''; for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return `data:image/jpeg;base64,${btoa(text)}`; };
   async function fetchPictures() {
     if (fetching) return; fetching = true;

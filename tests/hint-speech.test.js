@@ -54,10 +54,14 @@ function talk(){
 }
 test('issue 1445: she ends the correction she is on while others or 「正在確認動作」 come in the same hold; right, gone or another hold, she stops',()=>{
  const still={kind:'info'};
- for(const [what,...last] of [['the pose is right','reach-matched',{kind:'observed'}],['nobody seen','missing',{kind:'setup'}],['no reading',null],['another hold','stabilizing',{kind:'info',scope:'next:true'}]]){
+ for(const [what,...last] of [['the pose is right','reach-matched',{kind:'observed'}],['no reading',null],['another hold','stabilizing',{kind:'info',scope:'next:true'}]]){
   const h=talk();h.at(0,'elbow');h.at(300,'stabilizing',still);h.at(1200,'knee');h.at(1500,'stabilizing',still);h.at(2400,'elbow');
   assert.deepEqual([h.asked,h.cut],[['elbow'],[]],'not stopped');h.at(2700,...last);assert.deepEqual(h.cut,['elbow'],what);
  }
+});
+test('one reading in which a wrist is not seen does not stop the correction; the person gone from the picture does',()=>{
+ const gone={kind:'setup'},h=talk();h.at(0,'elbow');h.at(500,'uncertain',gone);h.at(900,'elbow');h.at(1400,'uncertain',gone);h.at(1900,'stabilizing',{kind:'info'});h.at(2400,'elbow');
+ assert.deepEqual([h.asked,h.cut],[['elbow'],[]]);h.at(3000,'missing',gone);h.at(3500,'missing',gone);assert.deepEqual(h.cut,[]);h.at(4300,'missing',gone);assert.deepEqual(h.cut,['elbow']);
 });
 test('issue 1445: a correction that was cut is not taken as said: it comes again without waiting 30 s; one heard whole waits',()=>{
  const h=talk();h.at(0,'elbow');h.at(1000,'reach-matched',{kind:'observed'});h.at(8000,'elbow');assert.deepEqual(h.asked,['elbow','elbow']);

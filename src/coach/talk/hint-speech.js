@@ -1,8 +1,8 @@
 // Corrections use local phrases first. One aggregate/one optional explanation;
 // no FIFO, no per-frame LLM, no waiting for speech in the display pipeline.
 // A correction she has begun is said to its end while the hold lasts and there is still something to put right: which joint is most
-// off changes from one reading to the next. It stops when the pose is right, the hold is over, the lesson pauses or the person speaks,
-// and for a warning (what can hurt, coach/watch/pose-body.js), which goes before it.
+// off changes from one reading to the next, and one reading in which a wrist or a foot is not seen says nothing about
+// the pose. It stops when the pose is right, the hold is over, the lesson pauses, the person walks out of the picture or speaks, and for a warning (what can hurt, coach/watch/pose-body.js), which goes before it.
 import { speechMs, SPEECH_SETTLE_MS } from '../../devices/sound-out/speaker.js?v=0.20.13';
 export function hintSpeechPreferences(getStorage=()=>window.localStorage){
  // 7 s: 骨架對齊比對's own pace, the default (issue 1445, the person: 「7秒就7秒，不能擴充嗎？」); the others stay to choose.
@@ -20,10 +20,12 @@ const key=h=>h?`${h.context?.scope}:${h.context?.generation}:${h.id}`:null;
 /** Judging the pose comes before explaining it: the AI and the camera take turns at the one place (devices/gpu/scheduler.js), and while the AI
  *  answers nothing is judged, warnings neither. It is asked only on a device whose own last answer took no longer than this. */
 export const EXPLAIN_WITHIN_MS=1000;
+/** Not seen for this long, and in more than one reading: she is no longer in front of the camera. */
+export const UNSEEN_MS=1200;
 const REPEAT_MAX=2,REPEAT_GAP_MS=30000,REPEAT_RESET_MS=20000;
 export class HintSpeechRouter{
  constructor({getHint,enabled=()=>true,canSpeak=()=>true,canExplain=()=>true,timeLeft=()=>Infinity /* ms there is for a correction now: the hold lasts, and no course cue is kept waiting past its time */,speak,cancelSpeech=()=>{},ai,publish=()=>false,getState,getContext=()=>null,getPolicy=()=>({intervalMs:15000,cooldownMs:20000}),now=()=>performance.now(),setTimer=(f,ms)=>setTimeout(f,ms),clearTimer=id=>clearTimeout(id)}){
-  Object.assign(this,{getHint,enabled,canSpeak,canExplain,timeLeft,speak,cancelSpeech,ai,publish,getState,getContext,getPolicy,now,setTimer,clearTimer});this.aggregate=null;this.flight=null;this.output=null;this.pendingSpeech=null;this.lastSpeech=-Infinity;this.said=new Map();this.lastLLM=-Infinity;this.timer=null;this.serial=0;
+  Object.assign(this,{getHint,enabled,canSpeak,canExplain,timeLeft,speak,cancelSpeech,ai,publish,getState,getContext,getPolicy,now,setTimer,clearTimer});this.aggregate=null;this.flight=null;this.output=null;this.unseen=null;this.pendingSpeech=null;this.lastSpeech=-Infinity;this.said=new Map();this.lastLLM=-Infinity;this.timer=null;this.serial=0;
   this.counts={generated:0,merged:0,dropped:0,llmTriggered:0,llmSkipped:0,ttsSubmitted:0,ttsPlayed:0,ttsDropped:0,lastLLMLatencyMs:null,lastSpeechLatencyMs:null};
  }
  start(){if(this.timer!==null)return;const run=()=>{this.timer=null;this.tick();this.start();};this.timer=this.setTimer(run,250);this.timer?.unref?.();}
@@ -36,7 +38,9 @@ export class HintSpeechRouter{
  current(k){const h=this.getHint();return this.enabled()&&h?.kind==='hint'&&h.expiresAt>this.now()&&key(h)===k?h:null;}
  tick(){
   const now=this.now(),h=this.getHint(),k=key(h),live=Boolean(this.enabled()&&h&&h.expiresAt>now),hint=live&&h.kind==='hint';
-  if(this.output&&!(live&&h.context?.scope===this.output.scope&&(hint||h.code==='stabilizing'))){this.cut();this.cancelSpeech();}
+  this.unseen=live&&h.kind==='setup'?this.unseen||{at:now,reading:h.timestamp}:null;
+  const missed=this.unseen&&(now-this.unseen.at<UNSEEN_MS||h.timestamp===this.unseen.reading);
+  if(this.output&&!(live&&h.context?.scope===this.output.scope&&(hint||h.code==='stabilizing'||missed))){this.cut();this.cancelSpeech();}
   if(!hint){if(this.aggregate||this.flight)this.forget();return;}
   if(this.aggregate?.key!==k){this.forget();this.aggregate={key:k,id:h.id,scope:h.context?.scope,since:now,last:now,count:0,errorMin:Infinity,errorMax:-Infinity,localSpoken:false,explained:false};}
   const a=this.aggregate;

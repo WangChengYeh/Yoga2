@@ -136,6 +136,15 @@ test('「我的造型？cywang」: 我的造型 also lists what the host has und
   assert.deepEqual(asked, [`/api/player/${'f'.repeat(16)}/outfits`]);
   assert.deepEqual(mine.made.map(o => [o.id[0], o.coach]), [['a', 'Luna'], ['c', 'Luna'], ['b', '阿橘']], 'the ones here first, then the host\'s newest first; none twice'); assert.ok(drawn > 0);
 });
+test('看別人的造型: each small picture is fetched once and all of them stay; only one\'s own are kept on the device', async () => {
+  const { createMyOutfit, MADE_KEY } = await import('../src/flow/my-outfit.js');
+  const mineId = 'a'.repeat(16), theirs = ['b', 'c', 'd'].map(x => x.repeat(16)), taken = [];
+  const store = new Map([[MADE_KEY, JSON.stringify([{ id: mineId, coach: 'luna' }])]]), storage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
+  let mine, list = []; const draw = () => { list = theirs.map(id => mine.picture(id)); void mine.made; };
+  mine = createMyOutfit({ host: { take: async path => { taken.push(path); return new Uint8Array([1]); }, ask: async () => ({ status: 200, data: [] }), send: async () => ({ status: 200, data: {} }) }, storage, later: () => {}, changed: () => { if (taken.length < 20) draw(); } });
+  draw(); await new Promise(r => setTimeout(r, 20)); assert.equal(taken.length, 4, taken.join()); assert.ok(list.every(Boolean));
+  assert.deepEqual([...store].filter(([k]) => /picture/i.test(k)).map(([, v]) => Object.keys(JSON.parse(v))), [[mineId]]);
+});
 test('issue 1146 「不滿意的要移除」 and 1147 「造型要給小圖」: one taken off stays off; each has the host\'s small picture', async () => {
   const { createMyOutfit, MADE_KEY } = await import('../src/flow/my-outfit.js');
   const a = 'a'.repeat(16), b = 'b'.repeat(16);
