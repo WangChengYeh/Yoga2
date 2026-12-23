@@ -31,7 +31,7 @@ final class SpeechBridge {
     private String lastText = "";
     private boolean finished = true, heard, onDevice;
     /** The phone's on-device recognizer may not know the language (Pixel 4: zh-TW "Locale not supported"): then use the normal one. */
-    private boolean onDeviceUnsupported, packRequested;
+    private boolean onDeviceUnsupported;
 
     // Echo cancel. The phone's recognizer opens the microphone for speech recognition, which has no
     // echo cancel: it heard the coach's own 「繼續」 from the speaker as the person's command. On
@@ -178,13 +178,10 @@ final class SpeechBridge {
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang);
         intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
-        // Offline only while the phone has this language; otherwise the normal (online) Google
-        // recognizer, and ask the phone to fetch the offline language pack for later.
+        // Offline only while the phone has this language; otherwise the normal (online) Google recognizer. The language pack
+        // is not asked for (#2034): on a Pixel that opens the system's own download question over the app, unasked, and with the app
+        // behind it the listening and the AI's loading stop. A person who wants it adds it in the phone's settings.
         intent.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, !onDeviceUnsupported);
-        if (onDeviceUnsupported && !packRequested && android.os.Build.VERSION.SDK_INT >= 33) {
-            packRequested = true;
-            try { SpeechRecognizer helper = SpeechRecognizer.createOnDeviceSpeechRecognizer(activity); helper.triggerModelDownload(intent); helper.destroy(); } catch (Exception ignored) { }
-        }
         ready = false;
         headphones = call.headphones();   // #1630: one answer for the round, for the microphone and for EchoGuard
         ownMic = android.os.Build.VERSION.SDK_INT >= 33 && !headphones && ownMicRetry.tryOwn() && openMicrophone();   // not with headphones on

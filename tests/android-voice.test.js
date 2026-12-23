@@ -51,3 +51,9 @@ test('issue 1630 #1660 with headphones on, listening stays out of call mode; a B
   // #1745: the app's own recognizer too.
   assert.match(java('SpeechBridge'), /headphones = call\.headphones\(\);\s*if \(!headphones\) call\.enter\(\); \/\/ before the microphone opens/);
 });
+
+test('issue 2034 listening never asks the phone to download a language pack: a Pixel opens a window over the app for it', () => {
+  const speech = java('SpeechBridge');
+  assert.doesNotMatch(speech, /triggerModelDownload/);
+  assert.match(speech, /EXTRA_PREFER_OFFLINE, !onDeviceUnsupported/, 'without the pack the online recognizer listens');
+});
