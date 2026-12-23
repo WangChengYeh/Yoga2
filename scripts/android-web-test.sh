@@ -1,7 +1,7 @@
 #!/bin/sh
 # The full test of the WEB version on the Android phone's Chromium (issue 338: 「在Android的系統上完整的測試
 # Web版本」), with no one at the phone (the person, 2026-12-13: 「不需要人介入」):
-#   - the phone over USB, else over Wi-Fi (scripts/android-wifi.sh finds it by mDNS); ANDROID_SERIAL picks one;
+#   - the phone over USB or Wi-Fi (scripts/android-wifi.sh finds it by mDNS); with two, ANDROID_SERIAL must name one;
 #   - the screen kept on while powered (「改成USB 供電，螢幕跳暗，always on」), woken and unlocked (no lock code);
 #   - this checkout's dist/ served from the Mac and reached on the phone as 127.0.0.1 (adb reverse): the
 #     current code, not a web release (「不用卡web tag version」);
@@ -13,10 +13,11 @@ set -eu
 cd "$(dirname "$0")/.."
 ADB=${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools/adb
 PKG=org.chromium.chrome PORT=${PORT:-8777} DEVTOOLS=${DEVTOOLS:-9333}
-pick() { "$ADB" devices | awk 'NR>1 && $2=="device" {print $1}' | { usb=""; wifi=""; while read -r d; do case "$d" in *:*|*_adb-tls-connect*) wifi=${wifi:-$d};; *) usb=${usb:-$d};; esac; done; echo "${usb:-$wifi}"; }; }
+pick() { "$ADB" devices | awk 'NR>1 && $2=="device" {print $1}'; }   # two test phones: never guess which one
 SERIAL=${ANDROID_SERIAL:-$(pick)}
 if [ -z "$SERIAL" ]; then scripts/android-wifi.sh >/dev/null 2>&1 || true; SERIAL=$(pick); fi
 [ -n "$SERIAL" ] || { echo "No phone: no USB, and no Wi-Fi debugging found (turn on 無線偵錯 on the phone, same Wi-Fi)." >&2; exit 2; }
+[ "$(echo "$SERIAL" | wc -l)" -eq 1 ] || { echo "More than one phone: name one with ANDROID_SERIAL:" >&2; echo "$SERIAL" >&2; exit 2; }
 export ANDROID_SERIAL=$SERIAL
 echo "phone: $SERIAL"
 # Set once (it stays after a reboot); ColorOS refuses it over Wi-Fi and svc can hang there, so only when it is off.

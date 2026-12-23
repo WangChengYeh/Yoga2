@@ -25,8 +25,13 @@ mkdirSync(STATE_DIR, { recursive: true });
 
 const sh = (cmd, args, opts = {}) => execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], ...opts }).trim();
 const ADB = join(HOME, 'Library/Android/sdk/platform-tools/adb');
-// The phone: over USB if plugged in for data, else its Wi-Fi debugging connection.
-const phone = () => { const ds = sh(ADB, ['devices']).split('\n').slice(1).map(l => l.split('\t')).filter(([, st]) => st === 'device').map(([d]) => d); return ds.find(d => !/:|_adb-tls-connect/.test(d)) || ds[0] || null; };
+// The phone: the one ANDROID_SERIAL names, else the only one there is. Two test phones (2026-12-23) and no name: none is picked.
+const phone = () => {
+  const ds = sh(ADB, ['devices']).split('\n').slice(1).map(l => l.split('\t')).filter(([, st]) => st === 'device').map(([d]) => d), named = process.env.ANDROID_SERIAL;
+  if (named) return ds.includes(named) ? named : null;
+  if (ds.length > 1) throw new Error(`${ds.length} phones (${ds.join(', ')}): name one with ANDROID_SERIAL`);
+  return ds[0] || null;
+};
 const log = text => { const line = `${new Date().toISOString()} ${text}`; console.log(line); writeFileSync(join(STATE_DIR, 'tester.log'), line + '\n', { flag: 'a' }); };
 const state = () => existsSync(STATE) ? JSON.parse(readFileSync(STATE, 'utf8')) : {};
 const save = s => writeFileSync(STATE, JSON.stringify(s, null, 2));
