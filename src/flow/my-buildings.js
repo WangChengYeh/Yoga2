@@ -26,14 +26,14 @@ async function unpackBuilding(bytes) {
  *  There none is asked for, made again, taken, listed, looked for, or put in the town from what the device kept. The words
  *  name no other platform (App Store review 2.3.10). */
 export const closedOn = app => (noCustom(app) ? '新的房子會跟著 App 更新一起出現在小鎮裡。' : '');
-export function createMyBuildings({ closed = '', host = createHost(), store = createBundleStore(), storage = globalThis.localStorage, id = newId, free = () => true, reload = () => globalThis.location?.reload(),
+export function createMyBuildings({ closed = '', host = createHost(), store = createBundleStore(), storage = globalThis.localStorage, id = newId, free = () => true, inRoom = () => false /* the person is in a room, where words are on the screen */, reload = () => globalThis.location?.reload(),
   later = setTimeout, slowly = fn => { const t = setInterval(fn, KEPT_EVERY); t?.unref?.(); return t; }, add = addOwn, unpack = unpackBuilding, grown = () => {}, me = playerId, use = usePlayer, changed = () => {}, onRuntime = () => {}, onFailure = () => {} } = {}) {
   const read = () => { try { const v = JSON.parse(storage?.getItem(MY_BUILDINGS_KEY)); return Array.isArray(v) ? v : []; } catch { return []; } };
   // Each one has a lot of its own in the block, kept for good (the person: 「新房子就是選一個空地蓋」, chose 「自動挑空地，已蓋好的不動」):
   // a new one takes the first empty lot; one taken away leaves its lot empty; one that failed holds none. Those from before
   // there were lots get them in the order they had, so nothing moves.
   const placed = () => { for (const o of list) if (o.state === 'failed') delete o.lot; const used = new Set(list.map(o => o.lot)); for (const o of list) if (o.state !== 'failed' && !Number.isInteger(o.lot)) { let n = 0; while (used.has(n)) n++; o.lot = n; used.add(n); } };
-  let list = read(), busy = false, watching = false, ready = false, slow = null; // list: [{ id, state: 'sent' | 'building' | 'kept' | 'failed', lot, name?, why?, at, redo? (being made again), unkept? (failed only because this device could not keep it) }]
+  let list = read(), busy = false, watching = false, ready = false, settling = false, slow = null; // list: [{ id, state: 'sent' | 'building' | 'kept' | 'failed', lot, name?, why?, at, redo? (being made again), unkept? (failed only because this device could not keep it) }]
   const unkept = new Set(); // `id:version` this device could not keep: its zip is not fetched again until the person asks for it (anew()), or the next start
   const anew = id => { for (const key of unkept) if (key.startsWith(`${id}:`)) unkept.delete(key); }; // there may be room now
   placed();
@@ -79,10 +79,15 @@ export function createMyBuildings({ closed = '', host = createHost(), store = cr
       try { const { status } = await host.send(`/api/building/${one.id}/claim`, '', {}); if (status === 200 || status === 409) set(one, { claimed: status === 200 ? true : 'other' }); } catch { /* next start */ }
     }
   }
+  // The town as it is now needs a start: at the first free moment, and out of the rooms, where words are on the screen or being typed.
+  function settle() {
+    if (!ready || settling) return; if (free() && !inRoom()) { ready = false; reload(); return; }
+    settling = true; later(() => { settling = false; settle(); }, 2000);
+  }
   async function round(kept = false) {
     if (busy) return; busy = true;
     try { if (kept) await claim(); for (const one of list.filter(o => o.state === 'sent' || o.state === 'building' || (kept && o.state === 'kept') || o.redo)) await look(one); } finally { busy = false; }
-    if (ready && free()) { ready = false; reload(); } // a new one stands in the town after a start; never in a lesson or a show
+    settle(); // a new one stands in the town after a start; never in a lesson or a show
   }
   return {
     /** '' or why this device takes no player's building (closedOn). */
@@ -171,12 +176,12 @@ export function createMyBuildings({ closed = '', host = createHost(), store = cr
     },
     /** Its picture to choose by: a URL, or '' when it has none. */
     async look(one) { if (closed) return ''; try { const bytes = await host.take(`/api/building/${one}/look.jpg`); return URL.createObjectURL(new Blob([bytes], { type: 'image/jpeg' })); } catch { return ''; } },
-    /** Out of the block (issue 1075): off this device; it stays on our Drive, so its ID brings it back. The town is laid out again at a free moment. */
+    /** Out of the block (issue 1075): off this device; it stays on our Drive, so its ID brings it back. The town is laid out again at a free moment, out of the room. */
     async remove(gone) {
       const one = list.find(o => o.id === gone); if (!one) return false;
       list = list.filter(o => o.id !== gone); keep(); onRuntime('my-building', { phase: 'removed', code: gone.slice(0, 4) });
       try { await store.remove?.(gone); } catch (error) { onFailure('levels', 'MY_BUILDING_FAILED', { stage: 'remove', error }); }
-      if (one.state === 'kept') { if (free()) reload(); else ready = true; }
+      if (one.state === 'kept') { ready = true; settle(); } // once they left the room, not over the words
       return true;
     },
     watch() { if (closed) return undefined;

@@ -35,10 +35,23 @@ const WHOLE = Object.freeze({
   feet: { whole: true, key: 'feet', name: '雙腳', b: 27, cue: '雙腳再打開一點，比肩膀寬', say: '雙腳再打開一點' },
   leanRight: { whole: true, key: 'lean', name: '上半身', b: 12, cue: '上半身再往右邊側彎一點，雙腳踩穩', say: '上半身往右一點' },
 });
-/** 前後站 with the other foot in front: which one it is to be. */
-const swapped = side => { const foot = side === 'left' ? '左' : '右'; return { name: '前後腳', cue: `前後腳換過來，${foot}腳在前`, say: `換${foot}腳在前` }; };
+/** The other leg does it (前後站, 戰士二式, 樹式): which one it is to be. */
+const swapped = (side, how) => { const s = side === 'left' ? '左' : '右', o = s === '左' ? '右' : '左', b = side === 'left' ? 25 : 26;
+  return { whole: true, key: 'down', b, ...{ front: { name: '前後腳', cue: `前後腳換過來，${s}腳在前`, say: `換${s}腳在前` }, bend: { name: '彎的膝蓋', cue: `換邊：${s}膝彎，${o}腿伸直`, say: `換${s}膝彎` },
+    lift: { name: '抬起來的腳', cue: `換腳：${s}腳抬起來，${o}腳站穩`, say: `換${s}腳抬起來` } }[how] }; };
+/** 樹式, 戰士二式: does the person lift, or bend, the other leg? */
+function otherLeg(user, target) {
+  const t = torso(user), side = target?.tree || target?.frontKnee?.wide && target.frontKnee.side; if (!t || !side) return null;
+  const [mine, other] = side === 'left' ? [27, 28] : [28, 27], knee = i => angle(user, i - 4, i - 2, i);
+  if (target.tree) return user[mine] && user[other] && user[mine][1] - user[other][1] > t.len * .3 ? swapped(side, 'lift') : null;
+  return knee(mine) != null && knee(other) != null && knee(mine) - knee(other) > 25 ? swapped(side, 'bend') : null;
+}
 /** Nothing done of it is this far off, and the other way at most twice that: too far for 保持 to count (HOLD_AT, KEY_ROOM). */
 const WHOLE_OFF = 30;
+/** A joint told already stays the one to fix until another is this much further off (degrees). */
+const STAYS = 8;
+/** The whole body's part (how far down, turned), once told, is right when this much closer than what is told at first (degrees): at the edge the words do not come and go. */
+const LEAVES = 4;
 export const HOLD_AT = 85, CLOSE = 16 /* degrees. What the pose model reads of the coach's own picture is up to 15 off at a shoulder, an elbow, a hip or a knee: less is not told */, CLOSE_WHOLE = 8, HISTORY = 360, SMOOTH = .38, VOICE_EVERY_MS = 7000, VISIBLE = .35;
 
 // Its eight poses: how long to hold, breathing, what it trains, the cue and what to look out for. Yoga2's courses
@@ -180,11 +193,21 @@ export function awayOf(points, side = false) {
   for (const j of JOINTS) if (short(j.a, j.b) || short(j.b, j.c)) out.add(side ? j.key : (j.key[0] === 'l' ? 'r' : 'l') + j.key.slice(1));
   return out;
 }
+/** The part she names is the part the ring goes round and the words on the screen are about (docs/RULES.md: one answer): the seat, the trunk or
+ *  the knee, told in place of the joint that measures it. The key stays the joint's. */
+function spokenPart(j, say, user) {
+  const seen = (...ids) => ids.find(i => user[i]) ?? j.b, near = j.key[0] === 'l' ? [0, 1] : [1, 0], of = (...pair) => seen(...near.map(i => pair[i]));
+  if (j.say || !say) return j;
+  if (say.startsWith('臀部')) return { ...j, name: '臀部', b: of(23, 24), cue: say.includes('後') ? '臀部往後坐向腳跟，上半身跟著放低' : '臀部往上往後推，背拉長' };
+  if (say.startsWith('上半身') && j.name !== '上半身') return { ...j, name: '上半身', b: of(11, 12), cue: say };
+  const knee = /髖/.test(j.name) && say.match(/^([左右])膝/) ? JOINTS.find(q => q.name === say.slice(0, 2)) : null;
+  return knee ? { ...j, name: knee.name, b: knee.b, cue: /彎一點|伸直一點/.test(say) ? knee.cue : say } : j;
+}
 /** body: { target, metrics } (pose-evaluation.js bodyNow): what the pose asks of the whole body and what the camera measures of it, or null.
  *  Bending forward or turned, the trunk points at the phone or away: the flat picture's arm angles mean nothing and rest (a hand turned to the camera: its wrist), and where any comfortable depth
- *  will do (lesson.anyDepth), or the knees are hidden behind her arms, the hips go by the measured fold. What can hurt (warningOf) is the one to fix, whatever else is off; holding: the warning the last reading had. side: filmed from the side. worst.say: what she says of it (spoken-cue.js). away: the joints
+ *  will do (lesson.anyDepth), or the knees are hidden behind her arms, the hips go by the measured fold. What can hurt (warningOf) is the one to fix, whatever else is off; holding: what the last reading told (a warning, a joint); said: it has been told long enough to be on the screen. side: filmed from the side. worst.say: what she says of it (spoken-cue.js). away: the joints
  *  whose own bones point at the phone in her pose (awayOf). */
-export function evaluate(user, coach, body = null, holding = null, side = false, away = null) {
+export function evaluate(user, coach, body = null, holding = null, side = false, away = null, said = false) {
   const rows = []; let sum = 0, n = 0, worst = null;
   const okay = allowed(user, coach, body?.target);
   const folding = body?.target?.fold != null, comfortable = folding && body.target.foldLeast < body.target.fold, short = folding ? foldShort(body.target, body.metrics) : null;
@@ -215,13 +238,16 @@ export function evaluate(user, coach, body = null, holding = null, side = false,
   const { twist = null, knee = null, frontKnee = null } = body?.target || {}, seen = body?.metrics || {};
   if (twist != null) whole(WHOLE[twist > 0 ? 'left' : 'right'], Math.abs(twist), seen.twist * Math.sign(twist), 1 / 3);
   if (knee != null) whole(WHOLE.squat, 180 - knee, 180 - seen.knee, .6);
-  else if (frontKnee && !frontKnee.wide) whole({ ...WHOLE.lunge, ...(seen.otherFoot && swapped(frontKnee.side)), b: frontKnee.side === 'left' ? 25 : 26 }, 180 - frontKnee.angle, 180 - seen[`${frontKnee.side}Knee`], 1 / 2);
-  if (seen.otherFoot) worst = rows.find(r => r.j.say && r.j.key === 'down') ?? worst; // the rest follows from it
+  else if (frontKnee && !frontKnee.wide) whole({ ...WHOLE.lunge, b: frontKnee.side === 'left' ? 25 : 26, ...(seen.otherFoot && swapped(frontKnee.side, 'front')) }, 180 - frontKnee.angle, 180 - seen[`${frontKnee.side}Knee`], 1 / 2);
+  const other = side ? null : otherLeg(user, body?.target); if (other) whole(other, 1, 0, 1);
   if (body?.target?.apart) whole(WHOLE.feet, gap(coach), gap(user), .65, 60);
   if (!side && !folding && twist == null) { // leaning to a side: the trunks in the picture
     const lean = p => { const t = [mid(p, 11, 12), mid(p, 23, 24)]; return t[0] && t[1] ? Math.atan2(t[0][0] - t[1][0], t[1][1] - t[0][1]) * 180 / Math.PI : NaN; }, hers = lean(coach);
     if (Math.abs(hers) > LEANS) whole(WHOLE[hers > 0 ? 'leanLeft' : 'leanRight'], Math.abs(hers), lean(user) * Math.sign(hers), 1 / 3);
   }
+  // Both arms off by as much: the one she told stays the one, or each reading names the other and nothing is said.
+  const told = rows.find(r => r.j.key === holding && r.diff != null); if (told?.j.whole && said) told.kept = LEAVES; if (told && over(told) > 0 && over(worst) - over(told) < STAYS) worst = told;
+  if (seen.otherFoot || other) worst = rows.findLast(r => r.j.key === 'down') ?? worst; // the rest follows from it
   if (worst && HIPS.has(worst.j.key) && worst.diff > CLOSE && bent(worst.j.key[0]) > SOFT_KNEE) { const knee = rows.find(r => r.j.key === `${worst.j.key[0]}knee`); if (knee?.diff > CLOSE) worst = knee; }
   // One key joint far off is not 「很接近」 (the pose review, 2026-12-21: 40° off at one joint still scored about 94): the score
   // is at most that joint's own score plus KEY_ROOM. Wrists and ankles are left out: the picture reads them poorly.
@@ -230,10 +256,11 @@ export function evaluate(user, coach, body = null, holding = null, side = false,
   const warning = body && warningOf(body.target, body.metrics, holding);
   if (warning) worst = { j: warning, tgt: null, cur: null, diff: warning.error, score: null, warning: true };
   else if (worst) worst = { ...worst, say: spokenCue(worst, user, coach, { side, folding, seat: Boolean(body?.target?.padded), lunge: body?.target?.frontKnee != null && !body.target.frontKnee.wide, knee: rows.find(r => r.j.key === `${worst.j.key[0]}knee`) }) };
+  if (worst && !worst.warning) worst.j = spokenPart(worst.j, worst.say, user);
   return { score, rows, worst };
 }
 /** How far past what is right (a part of the whole body: CLOSE_WHOLE, its share is already taken off). */
-const over = row => row.diff - (row.j.whole ? CLOSE_WHOLE : CLOSE);
+const over = row => row.diff - (row.j.whole ? CLOSE_WHOLE : CLOSE) + (row.kept || 0);
 /** Is the worst one to be told: a warning always, a joint when more than CLOSE off. */
 export const isOff = worst => Boolean(worst && (worst.warning || over(worst) > 0));
 /** The joints one far off of which holds the whole score down, and by how much it may sit above that joint's own score. */
@@ -328,7 +355,7 @@ export function createWarningHold() {
   };
 }
 export function createPoseCompare({ now = () => performance.now() } = {}) {
-  let user = null, last = null, held = 0, history = [], latest = null, lastVoice = -Infinity, scope = null;
+  let user = null, last = null, held = 0, history = [], latest = null, lastVoice = -Infinity, run = 0 /* readings in a row that told the same */, was = null /* the whole body's measures, smoothed as the points are */, scope = null;
   const lengths = {};  // the person's build, kept across moves
   let latency = null, fps = 0, frames = 0, since = null;  // 辨識延遲 and fps: in the debug bundle only
   // 完美骨架每段長度 over time (the person, 2026-12-21: 「應該隨著時間不大變化，但是可能因為角度，量測偏差，要記錄，好debugging」):
@@ -339,7 +366,7 @@ export function createPoseCompare({ now = () => performance.now() } = {}) {
   const finish = (time = last) => { if (history.length >= 10) finished = { key: scope, at: time, ...tally(history, held) }; held = 0; history = []; };
   // Nobody to compare now (a reading without the person, the camera off): the points are let go, the move, its seconds and its curve
   // stay, for it goes on when they are seen again. The time away is not held.
-  const lost = (key = scope, time = last) => { if (key !== scope) reset(key, time); user = null; last = null; latest = null; };
+  const lost = (key = scope, time = last) => { if (key !== scope) reset(key, time); user = null; last = null; latest = null; was = null; run = 0; };
   const reset = (key = null, time = last) => { finish(time ?? last); scope = key; lost(); };
   return {
     /** landmarks: the person's (MediaPipe); coach: her points (skeleton.js); key: the lesson and move (a new one starts over). */
@@ -357,8 +384,10 @@ export function createPoseCompare({ now = () => performance.now() } = {}) {
       user = smooth(user, raw);
       const seen = square(user, aspect); learnLengths(lengths, seen);
       const target = side ? faceLike(front, seen) : front;
-      const ev = evaluate(seen, target, body, latest?.worst?.warning ? latest.worst.j.key : null, side, awayOf(coach, side)), dt = last == null ? 0 : Math.min(life, time - last) / 1000; last = time;
+      if (body?.metrics) { const m = { ...body.metrics }; for (const k of ['knee', 'leftKnee', 'rightKnee', 'twist', 'fold']) if (Number.isFinite(m[k]) && Number.isFinite(was?.[k])) m[k] = was[k] + (m[k] - was[k]) * SMOOTH; was = m; body = { ...body, metrics: m }; } else was = null;
+      const ev = evaluate(seen, target, body, latest?.worst?.j.key ?? null, side, awayOf(coach, side), run >= 3), dt = last == null ? 0 : Math.min(life, time - last) / 1000; last = time;
       if (doing) { if (ev.score >= HOLD_AT && !ev.worst?.warning) held += dt; history.push(ev.score); if (history.length > HISTORY) history.shift(); }
+      run = isOff(ev.worst) ? (latest?.worst?.j.key === ev.worst.j.key ? run + 1 : 1) : 0;
       const ideal = idealCoach(target, seen, lengths);
       if (firstTime == null) firstTime = time;
       if (time - lastLength >= 1000) { lastLength = time; const row = limbLengths(ideal, seen); if (row) { lengthLog.push({ t: Math.round((time - firstTime) / 100) / 10, key: scope, ...row }); if (lengthLog.length > LENGTH_LOG) lengthLog.shift(); } }

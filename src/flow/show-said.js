@@ -15,14 +15,14 @@ export function createShowSaid({ phase, player, photo, game, pause, dispatch, re
     show_photo() { if (!photo.view.can) return '要到鐵塔上面才能拍照。'; photo.press('take'); return '好，拍一張！'; },
     show_faster() { if (!game().view?.acting) return null; pause?.release(SHOW_PAUSE); game().hurry(); return '好。'; },
   };
-  const choose = said => {
+  const choose = (said, known) => {
     const room = phase() === 'choose', at = room ? wardrobe?.view : phase() === 'show' ? game().view : null; if (!at || at.acting) return null;
     // One rule: words that name a choice on the screen choose it; anything else said in a room may be for the room itself (the 建築公司's
-    // description). Choices first, so 「照片」「送出」 said while it listens are the choices, not a house called 「照片」.
+    // description), unless it is a command of the app's (known: 「安靜」「關閉相機」「回報問題」). Choices first, so 「照片」「送出」 said while it listens are the choices, not a house called 「照片」.
     const one = choiceSaid(said, at.options || []);
-    if (!one) return room ? wardrobe?.heard?.(said) || null : null; if (one.lacks) return `${one.text}：${one.lacks}。`;
+    if (!one) return room && !known ? wardrobe?.heard?.(said) || null : null; if (one.lacks) return `${one.text}：${one.lacks}。`;
     if (room) void wardrobe.choose(one.index); else { pause?.release(SHOW_PAUSE); game().choose(one.index); }
     return '好。';
   };
-  return (name, { said } = {}) => (name === 'show_choose' ? choose(said) : phase() === 'show' && does[name] ? does[name]() : null);
+  return (name, { said, known = false } = {}) => (name === 'show_choose' ? choose(said, known) : phase() === 'show' && does[name] ? does[name]() : null);
 }

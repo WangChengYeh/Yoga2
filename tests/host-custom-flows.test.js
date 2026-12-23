@@ -92,6 +92,14 @@ test('issue 1859: 我的造型: one taken off and then taken again stays on the 
   m.watch(); await later(); assert.equal(asked, 2, 'once it has answered, not again');
 });
 
+test('issue 1966: an old 造型 put on while a new one is being made: the new one still comes, and one that fails takes nothing off', async () => {
+  const storage = memory({ [MY_OUTFIT_KEY]: JSON.stringify({ id: B, coach: 'luna', state: 'sent' }), [MADE_KEY]: JSON.stringify([{ id: A, coach: 'luna' }]) }), worn = []; let answer = { state: 'working' };
+  const make = () => createMyOutfit({ storage, player: () => '', later: () => {}, host: { ask: async path => ({ status: 200, data: path.endsWith(B) ? answer : {} }), send: async () => ({ status: 200, data: {} }), take: async path => { worn.push(path.split('/')[3]); return new Uint8Array(4); } }, change: { use: async () => true } });
+  let m = make(); assert.equal(await m.again(A), true); assert.equal(m.view.state, 'sent'); assert.equal(m.base, 'luna'); assert.equal(await m.upload(), false, 'one at a time');
+  m = make(); assert.equal(await m.look(), false); answer = { state: 'done' }; assert.equal(await m.look(), true); assert.deepEqual(worn, [A, B]); assert.equal(m.view.state, 'worn'); assert.deepEqual(m.made.map(o => [o.id, o.worn]), [[B, true], [A, false]]);
+  storage.setItem(MY_OUTFIT_KEY, JSON.stringify({ base: 'luna', id: A, state: 'worn', next: { id: B, coach: 'luna' } })); answer = { state: 'failed', why: '看不清楚衣服' }; m = make(); assert.equal(await m.look(), true); assert.equal(m.view.state, 'worn'); assert.equal(m.view.line, '看不清楚衣服'); assert.equal(await m.look(), false);
+});
+
 test('issue 1859: the Cosplay 館 entered anew listens for no string: the next thing said is not taken for one', async () => {
   const w = createWardrobe({ mine: { view: { state: 'none', line: '', coach: 'Luna' }, made: [], watch() {}, browse: async () => ({ ok: false, why: '' }) } }), pick = t => w.choose(w.view.options.findIndex(o => o.text === t));
   w.enter(); await pick('我的造型'); await pick('看別人的造型'); assert.ok(w.view.write); w.enter(); assert.equal(w.view.write, undefined); assert.equal(w.heard('今天天氣好'), null);

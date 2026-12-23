@@ -215,15 +215,27 @@ test('microphone diagnostics distinguish requested listening from observed audio
  const d=h.session.microphoneDiagnostics;assert.equal(d.observed.audioActive,true);assert.equal(d.counts.audioStarts,1);assert.equal(d.counts.soundStarts,1);assert.equal(d.counts.speechStarts,1);assert.equal(d.counts.resultEvents,2);assert.equal(d.counts.acceptedFinals,1);assert.equal(d.counts.manualInputs,0);assert.equal(d.counts.noMatches,1);assert.ok(d.lastNativeEventAt);assert.ok(d.lastEvents['audio-start']);assert.ok(d.lastEvents.result);assert.doesNotMatch(JSON.stringify(d),/私人問題測試字串|好，已處理/);
  r.onspeechend();r.onsoundend();r.onaudioend();assert.equal(h.session.microphoneDiagnostics.observed.audioActive,false);assert.equal(h.session.wanted,true);h.session.stop();
 });
-test('issue 1954: one choice she has just read out, said alone, is the person\'s answer; the line with all of them, or a part of it, is her echo; so are 「下一關」 and 「回地圖」',()=>{
- const offered=['還給他，欠的要還','不還，太危險了'],h=harness({offered:()=>offered});h.session.enable();const r=h.instances[0],line='可以選：還給他，欠的要還。或是：不還，太危險了。';
- h.session.speak(line,{kind:'reply'});h.utterances.at(-1).onstart();r.result(line);r.result('或是不還太危險了');r.result('太危險了');assert.deepEqual(h.texts,[],'her own');r.result('不還太危險了');assert.deepEqual(h.texts,['不還太危險了']);
- h.session.speak('可以說「下一關」去看房，或說「回地圖」。',{kind:'reply'});h.utterances.at(-1).onstart();r.result('下一關去看房');assert.equal(h.texts.length,1);r.result('下一關');assert.deepEqual(h.texts.slice(1),['下一關']);h.session.stop();
-});
-test('issue 1961: what she has just told the person to say, said alone, is the person\'s; the rest of her line is her echo, and so is it all once a line that tells nothing follows',()=>{
- const h=harness();h.session.enable();const r=h.instances[0],say=line=>{h.session.speak(line,{kind:'reply'});h.utterances.at(-1).onstart();};
- say('現在沒有在上課。可以說「去健身房」，或「回瑜伽館」。');r.result('可以說去健身房或回瑜伽館');r.result('現在沒有在上課');assert.deepEqual(h.texts,[]);r.result('去健身房');assert.deepEqual(h.texts,['去健身房']);
- say('準備好可以說開始。');r.result('可以說開始');assert.equal(h.texts.length,1);r.result('開始');assert.deepEqual(h.texts.slice(1),['開始']);h.session.stop();
+// The browser may cut her one line at its pauses: each piece comes back as finished words of its own, a choice among them.
+test('issue 1966: a choice, or what she tells the person to say, heard as a piece of her own line is her voice; said when she has finished, or once more, it is the person\'s',()=>{
+ let at=0;const offered=['還給他，欠的要還','不還，太危險了'],h=harness({offered:()=>offered,now:()=>at});h.session.enable();const r=h.instances[0];
+ const say=line=>{h.session.speak(line,{kind:'reply'});h.utterances.at(-1).onstart();},hear=(text,{after=0,interim=true}={})=>{at+=after;if(interim){r.result(text.slice(0,2),.9,false);at+=600;}r.result(text);},done=()=>{at+=2000;h.utterances.at(-1).onend();};
+ // The choices, read out and heard back in pieces.
+ say('可以選：還給他，欠的要還。或是：不還，太危險了。');for(const piece of ['可以選','還給他欠的要還','或是'])hear(piece);done();hear('不還太危險了',{after:-200});assert.deepEqual(h.texts,[],'every piece is hers');
+ hear('不還太危險了',{after:700});assert.deepEqual(h.texts,['不還太危險了']);h.texts.length=0;
+ // The same line, and the person speaks: after her; into her line, once more.
+ say('可以選：還給他，欠的要還。或是：不還，太危險了。');done();hear('還給他欠的要還',{after:600});assert.deepEqual(h.texts,['還給他欠的要還']);h.texts.length=0;
+ say('可以選：還給他，欠的要還。或是：不還，太危險了。');hear('太危險了');hear('不還太危險了');assert.deepEqual(h.texts,[]);hear('不還太危險了');assert.deepEqual(h.texts,['不還太危險了']);h.texts.length=0;
+ // Where to go, the same; no interim words: how late finished words come counts.
+ for(const [line,...words] of [['現在沒有在上課。可以說「去健身房」，或「回瑜伽館」。','去健身房','回瑜伽館'],['這一關做完了。可以說「再一次」「下一關」或「回地圖」。','再一次','下一關','回地圖'],['準備好可以說開始。','開始']]){
+  say(line);for(const word of words)hear(word,{after:300,interim:false});done();assert.deepEqual(h.texts,[],line);hear(line.split('。')[0]);assert.deepEqual(h.texts,[]);
+  say(line);done();hear(words.at(-1),{after:1200,interim:false});assert.deepEqual(h.texts,[],'as late as her last word comes back');hear(words[0],{after:900,interim:false});assert.deepEqual(h.texts,[words[0]]);h.texts.length=0;
+ }
+ // In the person's own words, begun once she has finished; begun while she still says it, the same words are hers.
+ for(const [line,text] of [['可以選：還給他，欠的要還。或是：不還，太危險了。','我選還給他'],['想蓋什麼樣的房子？先說說看。','想蓋紅色的房子'],['現在沒有在上課。可以說「去健身房」，或「回瑜伽館」。','去健身房吧']]){
+  say(line);hear(line.slice(0,9));assert.deepEqual(h.texts,[]);done();hear(text,{after:700});assert.deepEqual(h.texts,[text]);h.texts.length=0;
+ }
+ // 「暫停」 is never held back.
+ say('現在是表演時間，可以說「暫停」「繼續」或「跳過」。');r.result('暫停');assert.deepEqual(h.texts,['暫停']);h.session.stop();
  assert.deepEqual(toldToSay('蘇格拉底問大家什麼是正義。'),[]);assert.deepEqual(toldToSay('好，我記下來了：「海邊的紅色燈塔」。要送出就說「送出」。'),['送出']);
 });
 test('microphone history records detection during TTS and counts rejected echo independently of accepted input',()=>{

@@ -66,7 +66,11 @@ test('issue 1445: one reading in which a wrist is not seen does not stop the cor
 test('issue 1445: a correction that was cut is not taken as said: it comes again without waiting 30 s; one heard whole waits',()=>{
  const h=talk();h.at(0,'elbow');h.at(1000,'reach-matched',{kind:'observed'});h.at(8000,'elbow');assert.deepEqual(h.asked,['elbow','elbow']);
  h.end();h.at(16000,'elbow');assert.equal(h.asked.length,2);h.at(38500,'elbow');assert.equal(h.asked.length,3);
- h.end();h.at(69000,'elbow');assert.equal(h.asked.length,3,'twice whole is enough');
+ h.end();for(let t=43000;t<=69000;t+=5000)h.at(t,'elbow');assert.equal(h.asked.length,3,'twice whole is enough');
+});
+test('issue 1966: put right, and off again in the next hold: said there too; in the same hold it waits',()=>{
+ const h=talk(),right={kind:'observed'};h.at(0,'elbow');h.end();h.at(4000,'reach-matched',right);h.at(9000,'elbow');h.at(14000,'elbow');assert.equal(h.asked.length,1);
+ h.at(16000,'reach-matched',right);h.at(22000,'elbow',{scope:'next:true'});assert.equal(h.asked.length,2);h.end();h.at(30000,'elbow',{scope:'third:true'});assert.equal(h.asked.length,2,'not put right between them: as before');
 });
 test('issue 1445: what can hurt is said at once in place of a correction, and no correction stops it',()=>{
  const h=talk();h.at(0,'elbow');h.at(900,'knees-in',{warning:true});assert.deepEqual([h.asked,h.cut],[['elbow','knees-in'],['elbow']]);

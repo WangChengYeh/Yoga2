@@ -22,6 +22,7 @@ export function isNoise(text) {
   return false;
 }
 
+import { FINAL_LAG } from './echo.js?v=0.20.17';
 import { mayHear } from './rules.js?v=0.20.17';
 import { whereToAllow } from '../platform/permission-help.js?v=0.20.17';
 
@@ -87,7 +88,7 @@ export class Listener {
   }
   listen() {
     if(!this.wanted||this.recognition)return;
-    const token=this.p.epoch;let recognition;const finals=new Set();
+    const token=this.p.epoch;let recognition;const finals=new Set(),since=new Map() /* each result's words: when they were first heard */;
     try{recognition=new this.p.Recognition();}catch{this.failListening('recognition-create-error','瀏覽器無法建立語音辨識；教練仍可發聲，可使用文字問答。');return;}
     this.recognition=recognition;this.inputObserved={audioActive:null,soundActive:null,speechActive:null};this.inputCapabilities=Object.fromEntries(['onaudiostart','onaudioend','onsoundstart','onsoundend','onspeechstart','onspeechend','onnomatch','onresult'].map(key=>[key,key in recognition]));
     recognition.lang='zh-TW';recognition.continuous=true;recognition.interimResults=true;recognition.maxAlternatives=1;
@@ -116,6 +117,7 @@ export class Listener {
     recognition.onresult=(event)=>{
       if(!current())return;
       const results=event.results;this.inputEvent('result',{native:true,final:Array.from(results).slice(event.resultIndex||0).some(result=>result.isFinal)});
+      for(let index=event.resultIndex||0;index<results.length;index++)if(!since.has(index))since.set(index,this.p.now()-(results[index]?.isFinal?FINAL_LAG:0));
       // Only while the camera sees the mouth moving (the person, 2026-12-14: 「camera 看到嘴巴在動，才把聲音分析，其它時候都
       // 忽略麥克風的聲音，聲音讀進來不處理」): otherwise what the microphone heard is dropped, unread.
       if(!this.mayHear()){for(let index=event.resultIndex||0;index<results.length;index++)if(results[index]?.isFinal)finals.add(index);this.inputEvent('mouth-still',{native:true});return;}
@@ -124,7 +126,7 @@ export class Listener {
         if(!text||finals.has(index))continue;
         // The coach's own voice, a cough, a dog: not the person. It does not cut the coach off, and
         // if a half-heard word already did, the practice goes on and the cut sentence is said again.
-        const echo=this.p.echo.is(text),noise=!echo&&isNoise(text);
+        const echo=this.p.echo.is(text,{since:since.get(index),final:Boolean(result.isFinal)}),noise=!echo&&isNoise(text);
         if(echo||noise){
           this.inputEvent(echo?'echo-result':'noise-result',{native:true,final:Boolean(result.isFinal)});
           if(result.isFinal){finals.add(index);this.p.resumeAfterNothing();}

@@ -248,11 +248,11 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
     if(play.inLevel?.()){
       // While the show plays, its own buttons can be said; the lesson's words would work the lesson behind it.
       const on=play.showing?.();if(!on)return null;
-      const picked={name:'show_choose',arguments:{said:text}},chosen=play.level?go.level(picked):null;
+      const picked={name:'show_choose',arguments:{said:text,known:Boolean(isFixedPhrase(text)||classifyControl(text))}},chosen=play.level?go.level(picked):null;
       if(chosen!=null){shown(describeTool(picked),'rule');onRuntime('voice-play',{phase:'rule',code:picked.name});return chosen;}
       const asked=parseShowPhrase(text),done=asked&&play.level?go.level(asked):null;
       if(done!=null){shown(describeTool(asked),'rule');onRuntime('voice-play',{phase:'rule',code:asked.name});return done;}
-      return on==='show'&&isFixedPhrase(text)&&!/看/.test(said)&&classifyControl(text)?.id!=='voice-stop'?'現在是表演時間，可以說「暫停」「繼續」或「跳過」。':ofLesson(text)?NO_LESSON:null;
+      return on==='show'&&(isFixedPhrase(text)||ofLesson(text))&&!/看/.test(said)&&classifyControl(text)?.id!=='voice-stop'?'現在是表演時間，可以說「暫停」「繼續」或「跳過」。':ofLesson(text)?NO_LESSON:null;
     }
     const steps=parseMovement(text);
     if(steps){shown(steps.map(describeTool).join('；'),'rule');onRuntime('voice-play',{phase:'rule',code:steps.map(s=>s.name).join('+')});return go.run(steps,text);}
@@ -310,7 +310,7 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
     if(await copyText(text))$('audio-copy-status').textContent='聲音診斷已複製，可貼回對話。';
     else{$('audio-details').open=true;$('audio-copy-status').textContent='請長按診斷文字複製。';}
   });
-  let guidanceSource='基本口令',hushed=false;
+  let guidanceSource='基本口令',hushed=false,showQuiet=false /* 「安靜」 in a show: the rest of it is on the screen only */;
   const speechPreference=hintSpeechPreferences();
   const speechAllowed=()=>guidanceToggle.checked&&!conversation&&!answering&&!hushed&&!document.hidden&&!session.waitsForTap&&session.speechKind!=='reply'&&session.speechKind!=='welcome'&&!welcomePreparing&&(!welcomeTextReady||welcomeCompleted||welcomeEngaged);
   hintSpeech=new HintSpeechRouter({getHint,ai,getState,getContext:currentContext,publish:publishHint,getPolicy:()=>({...speechPreference.value,cooldownMs:speechPreference.value.cooldownMs*(getBudget().cooldownScale||1)}),enabled:()=>guidanceToggle.checked&&getState().playing&&!document.hidden,canSpeak:over=>speechAllowed()&&((over&&session.speechKind==='correction')||(!session.sentence&&!session.queuedKind)) /* a correction begins when she has nothing to say: the course's own words go first */,timeLeft:()=>{const s=getState();return Math.min(holdLeft(courseFrame(s.time)),freeUntil(s.time)-s.time)*1000/(s.speed||1);},canExplain:()=>getBudget().optionalLLM!==false&&speechAllowed()&&!session.inputActive,speak:(text,{over})=>{session.speak(text,{kind:'correction',over});return Boolean(session.utterance&&session.speechKind==='correction')||session.queuedKind==='correction';},cancelSpeech:()=>{session.cancelSpeech('correction');if(session.failedSpeech?.kind==='correction')session.failedSpeech=null;}});
@@ -371,7 +371,7 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
   function activateAudio(){if(session.retryAudio())return;if(!welcome({gesture:true}))session.primeAudio();}
   guidanceToggle.addEventListener('change',()=>{hintSpeech.invalidate();narrator.setEnabled(guidanceToggle.checked,getState());if(!guidanceToggle.checked)guidanceStatus.textContent='帶練語音已關閉。';});
   if(!Recognition){$('voice-toggle').disabled=true;$('voice-status').textContent='此瀏覽器不支援語音辨識，仍可使用按鈕或輸入問題。';}
-  $('voice-stop').addEventListener('click',()=>{guidanceToggle.checked=false;narrator.setEnabled(false);hintSpeech.invalidate();lines.clear({stop:true});session.stop();guidanceStatus.textContent='帶練語音已關閉。';welcomeEngaged=true;ai.cancelReply?.();});
+  $('voice-stop').addEventListener('click',()=>{guidanceToggle.checked=false;narrator.setEnabled(false);hintSpeech.invalidate();lines.clear({stop:true});showQuiet=play?.showing?.()==='show';session.stop();guidanceStatus.textContent='帶練語音已關閉。';welcomeEngaged=true;ai.cancelReply?.();});
   $('voice-output').addEventListener('change',()=>{if(!$('voice-output').checked){session.cancelSpeech('reply');session.cancelSpeech('welcome');}else activateAudio();onMediaState();});
   for(const button of all(document, '[data-voice-text]'))button.addEventListener('click',()=>session.acceptText(button.dataset.voiceText));
   $('voice-form').addEventListener('submit',(event)=>{event.preventDefault();const text=$('voice-input').value.trim();if(text)session.acceptText(text);});
@@ -392,7 +392,7 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
      *  keep: longer, for a story that is told (nothing runs on without it).
      *  Returns the line, for whoever writes the same words on the screen (issue 778): state 'waiting' (not heard yet),
      *  'speaking', or 'over' (said, dropped, or not to be heard at all: voice off). */
-    sayInTurn(text,how){return lines.say(text,how);},
+    sayInTurn(text,how){return showQuiet?{state:'over',drop(){}}:lines.say(text,how);},
     /** Says it once the line she is saying now has ended (at most 12 s): the end of a lesson used to cut 「完成了，放鬆肩膀，
      *  休息一下」 with 「這一節做完了…」 said in the same moment (the sound check on the phone, 2026-12-14). */
     sayAfter(text){lines.say(text,{keep:12000});},
@@ -430,10 +430,10 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
     holdLines(){lines.hold();},
     goLines(){lines.go();},
     /** Whom her lines were for is gone (a show left, skipped or over): nothing of them is said any more, nor stays on the hint line. An answer goes on. */
-    linesOver(){lines.clear({stop:true});if(lineSaid&&$('voice-reply').textContent===lineSaid)$('voice-reply').textContent='';lineSaid='';},
+    linesOver(){showQuiet=false;lines.clear({stop:true});if(lineSaid&&$('voice-reply').textContent===lineSaid)$('voice-reply').textContent='';lineSaid='';},
     get hushed(){return hushed;},
     // A show begins: her lesson talk (cues, hints, a greeting) stops; she keeps listening (rule 1) and can still be told things.
-    quiet(){lines.clear();cancelWelcome();narrator.suspend();hintSpeech?.stop();session.cancelSpeech();},
+    quiet(){showQuiet=false;lines.clear();cancelWelcome();narrator.suspend();hintSpeech?.stop();session.cancelSpeech();},
     unquiet(){hintSpeech?.start();},
     silence(){lines.clear();conversation=null;hearing.ended();cancelWelcome();narrator.suspend();hintSpeech.stop();session.stop(false);clearResume();clearTimeout(stuckTimer);stuckTimer=null;owed=false;onMediaState();},
     requestMemory:()=>ai.requestMemory?.(),
