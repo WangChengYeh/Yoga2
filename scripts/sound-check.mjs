@@ -93,24 +93,27 @@ const peakOf = c => { let at = 0; for (let i = 1; i < c.length; i++) if (c[i] > 
 
 /**
  * Where the show's music is in the recording, and second by second whether it is there.
- * Returns { lag (s), clarity, blocks: [{ at (s), loud, found, clarity, lagS }], missing: [s…], coverage, drift (s) }.
+ * Returns { lag (s), clarity, blocks: [{ at (s), loud, faint (the music there is almost only bass), found, clarity, lagS }], missing: [s…], coverage, drift (s) }.
  */
-export function compare(reference, recording, { blockS = .5, sure = 8, maybe = 5, aboveFloor = 10, quiet = 20, slack = .1 } = {}) {
+export function compare(reference, recording, { blockS = .5, sure = 8, maybe = 5, aboveFloor = 10, quiet = 20, slack = .1, bass = 22 } = {}) {
   // The whole show first: where it starts in the take (anywhere: walking to the door takes 5–20 s).
   const whole = peakOf(gccPhat(reference, recording, 0, Math.max(0, recording.length - Math.round(reference.length / 2))));
   const lag = whole.at, B = Math.round(blockS * RATE), S = Math.round(slack * RATE), r = bands(reference), maxRef = Math.max(...r.loud), blocks = [];
+  // What the phone's small speaker can play of the music: its bands from 500 Hz up, per frame.
+  const mid = Math.ceil(BANDS * Math.log(500 / 150) / Math.log(7000 / 150)), highs = r.frames.map(v => 10 * Math.log10(v.slice(mid).reduce((sum, x) => sum + 10 ** x, 0))), maxHighs = highs.reduce((x, y) => Math.max(x, y), -200);
   // The room's own level: the quietest tenth of the take. A second that holds only that is silence.
   const q = bands(recording), floor = [...q.loud].sort((x, y) => x - y)[Math.floor(q.loud.length / 10)] ?? -120;
   for (let from = 0; from < reference.length; from += B) {
     const piece = reference.subarray(from, Math.min(reference.length, from + B));
     const fi = Math.floor(from / HOP), ti = Math.ceil((from + piece.length) / HOP), loud = Math.max(-200, ...r.loud.slice(fi, ti)) > maxRef - quiet;   // the soft passages are not judged
+    const faint = Math.max(-200, ...highs.slice(fi, ti)) < maxHighs - bass;
     // The same second in the take, ±slack around where the whole show says it is.
     const start = Math.max(0, from + lag - S), window = recording.subarray(start, Math.min(recording.length, from + lag + piece.length + S));
     const p = window.length > piece.length ? peakOf(gccPhat(piece, window, 0, window.length - piece.length)) : { at: 0, clarity: 0 };
     const wf = Math.floor(start / HOP), wt = Math.ceil((start + window.length) / HOP), recLoud = Math.max(-200, ...q.loud.slice(wf, wt));
     // Found: a clear match; or a weaker one where the take is clearly louder than the room (music under noise).
     const found = !loud || p.clarity >= sure || (p.clarity >= maybe && recLoud >= floor + aboveFloor);
-    blocks.push({ at: +(from / RATE).toFixed(2), loud, found, clarity: +p.clarity.toFixed(1), overFloorDb: +(recLoud - floor).toFixed(1), lagS: +((start + p.at - from) / RATE).toFixed(3) });
+    blocks.push({ at: +(from / RATE).toFixed(2), loud, faint, found, clarity: +p.clarity.toFixed(1), overFloorDb: +(recLoud - floor).toFixed(1), lagS: +((start + p.at - from) / RATE).toFixed(3) });
   }
   const loudBlocks = blocks.filter(b => b.loud), found = loudBlocks.filter(b => b.found);
   const firstLag = found[0]?.lagS ?? 0, lastLag = found.at(-1)?.lagS ?? 0;
@@ -128,6 +131,15 @@ export function coveredByHer({ blocks, missing }, lines, blockS = .5) {
     return near.every(b => b?.found && b.loud) && lines.some(l => l.start < at + blockS && (l.end ?? l.start) > at);
   });
   return { missing: missing.filter(at => !covered.includes(at)), covered };
+}
+/**
+ * A missing half second where the song itself is almost only bass, with the music found right before and right after it, is
+ * not a gap: 第 6 關 at 24 s, the last of the K.O. dying away, 200–400 Hz, which the phone hardly plays. Three takes held it
+ * at the same level, and two of them fell just under the mark (2026-12-23). Two in a row is still a gap. → { missing, faint }.
+ */
+export function onlyBass({ blocks, missing }) {
+  const faint = missing.filter(at => { const i = blocks.findIndex(b => b.at === at); return blocks[i]?.faint && [blocks[i - 1], blocks[i + 1]].every(b => b?.found && b.loud); });
+  return { missing: missing.filter(at => !faint.includes(at)), faint };
 }
 /**
  * How long her voice is in a line's part of the recording (10 values a second, dB): from its first loud tenth to its last,
@@ -264,10 +276,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const cut = showLines.filter(l => l.end == null || l.end > .15 || l.error).map(l => ({ text: l.text, at: l.start, by: l.end == null && showLines.some(m => m.start > l.start) ? 'the next line' : 'the change' }));
     const linesOk = cut.length === 0;
     // Her lines on the music's clock: they are told from the change to the lesson, which is the show's own length after its start.
-    const musicS = ended.toChangeS, { missing, covered } = coveredByHer(c, musicS == null ? [] : ended.lines.filter(l => l.start != null).map(l => ({ start: l.start + musicS, end: l.end == null ? null : l.end + musicS })));
+    const musicS = ended.toChangeS, { missing: apart, covered } = coveredByHer(c, musicS == null ? [] : ended.lines.filter(l => l.start != null).map(l => ({ start: l.start + musicS, end: l.end == null ? null : l.end + musicS }))), { missing, faint } = onlyBass({ blocks: c.blocks, missing: apart });
     const ok = steps.phase === 'show' && missing.length === 0 && Math.abs(c.drift) < .3 && pictureOk && linesOk;
-    result.shows.push({ level: level.number, name: level.name, show, ok, started: steps.phase === 'show', ...c, missing, covered, blocks: undefined, detail: c.blocks.filter(b => !b.found), picture, lines: ended.lines, cut });
-    console.log(`${ok ? 'ok  ' : 'FAIL'} 第 ${level.number} 關 ${level.name} (${show}): music found in ${Math.round(c.coverage * 100)} % of its half seconds, missing at ${JSON.stringify(missing)} s${covered.length ? ` (under her voice at ${JSON.stringify(covered)} s)` : ''}, drift ${c.drift} s, starts ${c.lag} s into the take; picture: ${picture.stutters} stutters (worst ${picture.worstMs} ms), ${picture.stuck.length} stuck, ${picture.still.length} frozen; her lines: ${showLines.length} said in the show, ${cut.filter(c => c.by === 'the next line').length} cut by the next line, ${cut.filter(c => c.by === 'the change').length} cut by the change (issue 420) — ${file}`);
+    result.shows.push({ level: level.number, name: level.name, show, ok, started: steps.phase === 'show', ...c, missing, covered, faint, blocks: undefined, detail: c.blocks.filter(b => !b.found), picture, lines: ended.lines, cut });
+    console.log(`${ok ? 'ok  ' : 'FAIL'} 第 ${level.number} 關 ${level.name} (${show}): music found in ${Math.round(c.coverage * 100)} % of its half seconds, missing at ${JSON.stringify(missing)} s${covered.length ? ` (under her voice at ${JSON.stringify(covered)} s)` : ''}${faint.length ? ` (almost only bass at ${JSON.stringify(faint)} s)` : ''}, drift ${c.drift} s, starts ${c.lag} s into the take; picture: ${picture.stutters} stutters (worst ${picture.worstMs} ms), ${picture.stuck.length} stuck, ${picture.still.length} frozen; her lines: ${showLines.length} said in the show, ${cut.filter(c => c.by === 'the next line').length} cut by the next line, ${cut.filter(c => c.by === 'the change').length} cut by the change (issue 420) — ${file}`);
   }
   result.endedAt = new Date().toISOString(); result.ok = result.shows.length > 0 && result.shows.every(s => s.ok) && (result.voice ? result.voice.ok : true);
   await writeFile(join(out, 'result.json'), JSON.stringify(result, null, 2));
