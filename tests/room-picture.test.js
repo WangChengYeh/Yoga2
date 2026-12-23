@@ -9,6 +9,7 @@ import { rowShot } from '../src/devices/stage-camera/director.js';
 import { createClearPicture } from '../src/flow/rooms.js';
 
 const rect = (left, top, right, bottom) => ({ getBoundingClientRect: () => ({ left, top, right, bottom, width: right - left, height: bottom - top }) });
+const lay = (camera, w, h) => createClearPicture({ stageCamera: createStageCamera({ camera }), picture: { canvas: { ...rect(0, 0, w, h), clientWidth: w, clientHeight: h } }, bars: { cardBeside: () => 0 }, now: () => 0 })('choose');
 const view = (w, h) => { const camera = new THREE.PerspectiveCamera(PLAY_FOV, w / h, .1, 100), shot = rowShot(PLAY_FOV, w / h); camera.position.set(...shot.pos); camera.lookAt(...shot.target); camera.updateMatrixWorld(); return camera; };
 
 test('issue 1013: a phone lying down: the picture is the whole screen, and she stands in the middle of what the card at the right leaves', () => {
@@ -24,7 +25,7 @@ test('issue 1013: an upright phone: the card lies across the bottom, nothing mov
 test('issue 1220: the room\'s name on its wall is whole: under the buttons along the top on an upright phone, in the picture on one lying down', () => {
   for (const id of ['cosplay', 'company', 'pets']) {
     const [, high, y, z] = readFileSync(new URL(`../src/venues/${id}.js`, import.meta.url), 'utf8').match(/p\.sign\('[^']+', \[[\d.]+, ([\d.]+)\], \[0, ([\d.]+), (-[\d.]+)\]/).map(Number);
-    for (const [w, h] of [[390, 844], [428, 926]]) { const tall = h - 154, top = (1 - new THREE.Vector3(0, y + high / 2, z).project(view(w, tall)).y) / 2 * tall; assert.ok(top >= 50, `${id} ${w}×${h}: ${top.toFixed(0)} px from the top`); }
+    for (const [w, h] of [[360, 740], [390, 844], [428, 926]]) { const camera = view(w, h); lay(camera, w, h); const top = (1 - new THREE.Vector3(0, y + high / 2, z).project(camera).y) / 2 * h; assert.ok(top >= 52, `${id} ${w}×${h}: ${top.toFixed(0)} px from the top`); }
     for (const [w, h] of [[844, 390], [926, 428], [1440, 900]]) { const camera = view(w, h), px = (...at) => (1 - new THREE.Vector3(...at).project(camera).y) / 2 * h; assert.ok(px(0, y + high / 2, z) >= 0, `${id} ${w}×${h}: cut off at the top`); assert.ok(px(0, 0, 0) < h - 52, 'her feet above the bar'); }
   }
 });
