@@ -1,12 +1,12 @@
 // 換教練：a GLB the person chooses replaces Luna as the coach. The file is checked like any
 // imported model (Yoga2-Humanoid-1 skeleton, glb-avatar.js), kept in this browser (IndexedDB)
 // and used on every visit until it is removed. It never leaves the device.
-import { loadUploadedAvatar } from './glb-avatar.js?v=0.20.12';
-import { el } from '../../devices/display/dom.js?v=0.20.12';
-import { createCoachStore, glbBytes } from './coach-store.js?v=0.20.12';
-import { MINE, coachFile, coachNow } from './coaches.js?v=0.20.12';
-import { net } from '../../devices/net/index.js?v=0.20.12';
-export { createCoachStore } from './coach-store.js?v=0.20.12';
+import { loadUploadedAvatar } from './glb-avatar.js?v=0.20.13';
+import { el } from '../../devices/display/dom.js?v=0.20.13';
+import { createCoachStore, glbBytes } from './coach-store.js?v=0.20.13';
+import { MINE, coachFile, coachNow } from './coaches.js?v=0.20.13';
+import { net } from '../../devices/net/index.js?v=0.20.13';
+export { createCoachStore } from './coach-store.js?v=0.20.13';
 
 // The model to use as coach: the saved GLB, checked again, or null for Luna.
 // hostMade: in a store app (#1656), a coach the host made (我的造型, kept by an app before 0.19.114) is not put on and is

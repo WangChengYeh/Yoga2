@@ -3,7 +3,7 @@
 // A correction she has begun is said to its end while the hold lasts and there is still something to put right: which joint is most
 // off changes from one reading to the next. It stops when the pose is right, the hold is over, the lesson pauses or the person speaks,
 // and for a warning (what can hurt, coach/watch/pose-body.js), which goes before it.
-import { speechMs, SPEECH_SETTLE_MS } from '../../devices/sound-out/speaker.js?v=0.20.12';
+import { speechMs, SPEECH_SETTLE_MS } from '../../devices/sound-out/speaker.js?v=0.20.13';
 export function hintSpeechPreferences(getStorage=()=>window.localStorage){
  // 7 s: 骨架對齊比對's own pace, the default (issue 1445, the person: 「7秒就7秒，不能擴充嗎？」); the others stay to choose.
  let storage,value={intervalMs:7000,cooldownMs:20000};
