@@ -54,7 +54,8 @@ export function createTaxiRide({ coach, car: one = null, cars = [one], onStep = 
     else if (phase === 'door' && still()) set('in');
     else if (phase === 'in') {
       const k = Math.min(1, t / RIDE.step), [x, z] = along(from.door, seat(), ease(k)); coach.place(x, z, outward(from));
-      if (k >= 1) { car.drive({ to: to.s, top: RIDE.speed * pace() }); set('ride'); }
+      // Told to get out at the stop she is getting in at (issue 1912): out again, here, without a ride.
+      if (k >= 1) { if (to === from) set('out'); else { car.drive({ to: to.s, top: RIDE.speed * pace() }); set('ride'); } }
     } else if (phase === 'ride' || phase === 'halt') {
       const p = car.state; coach.place(p.x, p.z, p.heading);
       if (phase === 'ride' && car.arrived) set(off === to.id ? 'out' : 'halt');
@@ -69,7 +70,7 @@ export function createTaxiRide({ coach, car: one = null, cars = [one], onStep = 
     if (!STOPS[id] || !['door', 'in', 'ride', 'halt'].includes(phase)) return false;
     off = id; if (phase === 'halt' && to.id === id) { set('out'); return true; }
     if (to.id !== id && (phase === 'ride' || phase === 'halt')) { to = STOPS[id]; car.drive({ to: to.s, top: RIDE.speed * pace() }); if (phase === 'halt') set('ride'); }
-    else if (to.id !== id) to = STOPS[id]; // still getting in: it goes there when she sits
+    else if (to.id !== id) to = STOPS[id]; // still getting in: it goes there when she sits (her own stop: out again at once)
     onStep('off', { from: from.id, to: id }); return true;
   }
   return {

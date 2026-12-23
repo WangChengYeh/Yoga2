@@ -131,7 +131,8 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   /** 「我要下車」: at the stop the taxi stands at now, or the next one it comes to; not in it yet: it is not taken. */
   const leaveTaxi = () => {
     if (!active || !worldShown) return null; if (!ride.on) return '現在沒有在坐計程車。';
-    if (ride.riding) return seated() ? outAt(ride.state.to) : '好，正在下車。';
+    // Still getting in (door, in): out at the stop she is at, not the next one (issue 1912).
+    if (ride.riding) return seated() ? outAt(['door', 'in'].includes(ride.state.phase) ? ride.state.from : ride.state.to) : '好，正在下車。';
     ride.cancel('command'); coach.run([{ name: 'stop' }]); return '好，不坐了。';
   };
   const stopNear = p => (p.hill || onHill(p) ? 'hill' : Object.values(STOPS).filter(s => !s.hill).reduce((a, b) => (walkLength(p, b) < walkLength(p, a) ? b : a)).id), nearestStop = () => stopNear(coach.state);
