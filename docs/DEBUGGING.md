@@ -169,5 +169,6 @@ App 預設 4K，網頁 2K，iPhone 網頁 1K（AI 和 3D 共用約 1.5 GB，issu
 - 頁面、程式和樣式由 `scripts/prepare-release.mjs` 蓋；教練模型、表演的 `manifest.json`、場景包 `packs/*.bin`、表演音樂經過 `src/versioned.js` 的 `versioned()`。別的網站的檔案（AI 模型、MediaPipe）不動。
 - **測試**：完整測試（`node scripts/release-test.mjs`）有一條「every file from the site carries the release version」，
   頁面向自己網站要的檔案只要有一個沒帶版本號就失敗並列出來。單元測試 `tests/versioned.test.js`、`tests/level-prefetch.test.js`。
+- 頁面一直開著、中間發了新版：後來進的樓是新版的程式，這是正常的；它和 App 共用的狀態整頁只有一份（`src/show-kit/shared.js`，`tests/two-releases.test.js`）。
 - **除錯**：除錯包（回報問題、下載除錯包）裡的 `staleFiles` 列出這次載入、版本號跟 App 不一樣或沒有版本號的檔案，
   `cached: true` 表示是從瀏覽器快取拿的。看到混版時先看這一欄。

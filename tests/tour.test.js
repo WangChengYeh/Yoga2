@@ -161,3 +161,15 @@ test('issue 1850: the Tour\'s limits count only time that runs: not a pause, not
     const [why, at] = await run({}); assert.equal(why, 'timeout c'); assert.ok(at > 14.9 && at < 15.1, `still 15 min when nothing comes (${at})`);
   } finally { performance.now = real; }
 });
+
+// Found by a tracer: 「再練一次」 pressed in the rest after a course of the hall: the Tour took her out seconds later, Yoga began the next course over it.
+test('issue 1850: a course of the hall begun again in the rest after it: the Tour and Yoga wait for its end, then go on; left meanwhile, they stop', async () => {
+  const { createTour } = await import('../src/flow/tour.js');
+  const make = ({ leave = false } = {}) => { const log = [], at = { phase: 'map', level: null }; let outside = true, left = 0, again = false;
+    const tour = createTour({ levels: () => [{ id: 'hall', number: 1, kind: 'hall' }], at: () => at, inTown: () => outside, toTown: () => { log.push(left ? 'out in the middle' : 'out'); outside = true; }, speaking: () => false, say() {}, onRuntime() {}, dispatch() {},
+      courses: () => [{ id: 'c1', name: '一' }, { id: 'c2', name: '二' }], teach: c => { log.push(left ? `${c.id} over it` : c.id); outside = false; left = 5; }, go: () => { outside = false; left = 5; }, taught: () => left === 0 });
+    return { tour, log, sleep: async ms => { if (ms === 7) { if (!again) { again = true; left = 9; } return; } if (left) left -= 1; if (leave && again && left === 4) outside = true; } }; };
+  const walk = make(); assert.deepEqual(await walk.tour.walk({ pauseMs: 7, sleep: walk.sleep }), { walked: 1, of: 1, stopped: null }); assert.deepEqual(walk.log, ['out']);
+  const yoga = make(); assert.deepEqual(await yoga.tour.yoga({ pauseMs: 7, sleep: yoga.sleep }), { taught: 2, of: 2, stopped: null }); assert.deepEqual(yoga.log, ['c1', 'c2']);
+  const left = make({ leave: true }); assert.equal((await left.tour.yoga({ pauseMs: 7, sleep: left.sleep })).stopped, 'left'); assert.deepEqual(left.log, ['c1']);
+});

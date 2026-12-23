@@ -334,7 +334,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       playMode.run([{ name: 'jump', arguments: { times: 2 } }]);
       render(scores);
       const next = after(here);
-      doneLine = sayInTurn(tour.on ? `第 ${here.number} 關完成了！` : `第 ${here.number} 關完成了！${next ? `可以說「下一關」去${next.name}，或說「回地圖」。` : '全部的關卡都完成了。'}`, { keep: 12000 }); // after the lesson's last words, said in this same moment
+      doneLine = sayInTurn(tour.on ? `第 ${here.number} 關完成了！` : `第 ${here.number} 關完成了！${next ? `可以說「下一關」去${next.name}，或說「回地圖」。` : order.every(l => !isLesson(l) || progress.done[l.id]) ? '全部的關卡都完成了。' : '這是最後一關，可以說「回地圖」去選別關。'}`, { keep: 12000 }); // after the lesson's last words, said in this same moment
     }
   }
 
@@ -449,7 +449,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
           if (toMap(`command:${by}`)) return '好，回到關卡地圖。';
           // From the yoga hall it is the button's way out: out of its door, with the view over the town (said, the camera stayed where the lesson had it).
           if (!playMode.active()) { playMode.setMode(true); render(); return playMode.active() ? '好，回到關卡地圖。' : null; }
-          if (!sent(by)) return '已經在關卡地圖了。'; playMode.run([{ name: 'stop' }]); return '好，留在關卡地圖。'; // the Tour had her on her way to a door
+          return flow.stopTour() ? '好，留在關卡地圖。' : '已經在關卡地圖了。'; // the Tour had her on her way to a door
         case 'again_level':
           if (at !== 'result') return null;
           sent(by); dispatch({ type: show?.interactive ? 'replay' : 'again' }); return '好，這一關再做一次。';
@@ -550,7 +550,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       if (state.phase !== 'map' || !playMode.active()) return null; const { x, z, heading } = playMode.state; return { x, z, heading, ...playMode.view };
     },
     standOnMap(at) { if (state.phase !== 'map') return false; if (!playMode.active()) playMode.setMode(true); playMode.place(at.x, at.z, at.heading); atDoor = null; fresh = true; mapView(at.facing ?? at.heading, { wide: at.wide }); render(); return true; },
-    tour: options => tour.walk(options), yoga: options => tour.yoga(options), stopTour: () => tour.stop(), get tourRunning() { return tour.on; },
+    tour: options => tour.walk(options), yoga: options => tour.yoga(options), stopTour() { if (!tour.stop()) return false; if (way.out) way.ask(null); else if (state.phase === 'map') playMode.run([{ name: 'stop' }]); return true; } /* the menu's 停止, 回地圖: her walk to a door for it ends there too */, get tourRunning() { return tour.on; },
     get enterTimes() { return enterTimes && { ...enterTimes, t0: undefined }; },
     get state() { return { ...state, chapter, showSeconds: player.playing || state.phase === 'show' ? show?.seconds ?? null : null, done: Object.keys(progress.done), levels: order.map(l => ({ id: l.id, number: l.number, name: l.name, chapter: l.chapter })) }; },
   };

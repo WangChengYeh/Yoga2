@@ -27,7 +27,7 @@
 13. **例外：CI 也跑不用手機的 App 純邏輯測試**（#1752 第 4 點）：第 2 條的「只跑網頁版」不包括這些，因為它們不到一分鐘、不用模擬器：單元測試裡用 `javac` 編 Android 純 Java 類別的測試檔（沒有 JDK 就跳過），和 whole-app 用 .NET 跑的 `windows/Tests/RoundGateTest.csproj`。不加新的 App 建置或模擬器。
 14. **whole-app 失敗不自動開 issue**（#1752 第 3 點）：公開 repo 不給 CI 寫入權限；Agent 3 每一輪例行檢查先看 `gh run list --branch main --workflow pages.yml`，紅了就開 issue。
 15. **App 發版時的 Android 手機測試由 Agent 2 跑**（#1780；Android 手機只有 Agent 2 用，見上表）：`android/test.sh`（自我測試），0.X.0 再加 `scripts/android-sound-check.sh`（表演聲音）。Agent 1 發 App 版時不接 Android 手機，跑完由 Agent 2 把結果補進 Release。
-16. **看到成功才往下走**：合併、發版的腳本要看到「這個 commit 的檢查通過」才做下一步。沒有結果、還在跑、連不上、被取消都不算通過；失敗要說出來，不拿上一次的結果來填。停到一半，再跑同一個指令要接得下去；App 用那個版本自己的 commit 建。做法在 `docs/BUILD-TEST.md`，測試 `tests/release-run.test.js`、`tests/release-merge.test.js`、`tests/release-again.test.js`。
+16. **看到成功才往下走**：合併、發版的腳本要看到「這個 commit 的檢查通過」才做下一步。沒有結果、還在跑、連不上、被取消都不算通過；失敗要說出來，不拿上一次的結果來填。停到一半，再跑同一個指令要接得下去：換版號換到一半停下來就整個還原；資料夾裡有還沒提交的東西就什麼都不動，說出清乾淨的指令；App 用那個版本自己的 commit 建。做法在 `docs/BUILD-TEST.md`，測試 `tests/release-run.test.js`、`tests/release-merge.test.js`、`tests/release-again.test.js`、`tests/release-undo.test.js`、`tests/release-killed.test.js`、`tests/release-steps.test.js`。
 17. **測試要真的跑那條規則**：一條規則跨好幾個模組時，要有一個測試把真的模組照 `app.js` 的接法接起來，照人的走法跑，含做到一半離開（例：`tests/lesson-after-pause.test.js`、`tests/level-flow.test.js`）。替身的回答要跟真的一樣。只有跑不起來的（Swift、Kotlin、C# 的原生程式）才用讀文字的方式檢查，而且要寫進 `docs/BUILD-TEST.md`「改了原生程式，要在真的裝置上試的」。
 18. **文件和註解只寫現在怎麼做和為什麼**（人 2026-12-23：「一些舊得錯誤的做法，不用一直標記，記新的，舊的放changelog」）：以前怎麼錯、哪一版改的，寫進 `CHANGELOG.md`，或留在 git 記錄。原因、人的原話、issue 編號留著。行為改了，同一個 PR 就改文件；整份不用了的文件移到 `docs/archive/`。
 
@@ -59,7 +59,7 @@
 
 | 事情 | 唯一的規則 | 規則在哪 | 各個地方只給什麼 | 測試 |
 |---|---|---|---|---|
-| **離開和停止** | 每個地方只有一個出口：按的、說的、選單的 Tour／Yoga 都走它，她從那棟樓的門口出來。做到一半的事在離開的當下結束：鏡頭滑行、還在開的門、之後才載好的場地（放掉）、她排隊的話。還沒走完時，要去的地方等她出來才去；這時按或說「回地圖」，那個地方就不去了，再按一次也不多做什麼。「停止」馬上算停止。**人叫她去別的地方**（按的、說的、點樓、點地面、坐計程車、下一關、再一次、回地圖）Tour／Yoga 馬上結束，接下來就是人自己玩的；在關卡裡做的（跳過、選選項、暫停）不算。Tour／Yoga 等多久才放棄，只算有在走的時間：暫停、手機放在背景都不算，課照自己的長度和速度算。程式每次等待之後，先問人還要不要，再往下做 | `flow/way-out.js`（出來了沒、接著去哪）、`flow/play-levels.js`、`flow/tour.js` | 自己有什麼做到一半的事、怎麼結束 | `tests/level-flow.test.js`、`tests/leaving-a-show.test.js`、`tests/lesson-spot.test.js`、`tests/tour.test.js`、`tests/sent-elsewhere.test.js` |
+| **離開和停止** | 每個地方只有一個出口：按的、說的、選單的 Tour／Yoga 都走它，她從那棟樓的門口出來。做到一半的事在離開的當下結束：鏡頭滑行、還在開的門、之後才載好的場地（放掉）、她排隊的話。還沒走完時，要去的地方等她出來才去；這時按或說「回地圖」，那個地方就不去了，再按一次也不多做什麼。「停止」馬上算停止，選單的「停止 Tour」「停止 Yoga」也一樣：她正走去門口就停在那裡。**人叫她去別的地方**（按的、說的、點樓、點地面、坐計程車、下一關、再一次、回地圖）Tour／Yoga 馬上結束，接下來就是人自己玩的；在關卡裡做的（跳過、選選項、暫停）不算。Tour／Yoga 等多久才放棄，只算有在走的時間：暫停、手機放在背景都不算，課照自己的長度和速度算。程式每次等待之後，先問人還要不要，再往下做：瑜伽館的課做完、休息的時候人又開始做（再練一次、再一次、選動作），Tour／Yoga 等它做完才往下走 | `flow/way-out.js`（出來了沒、接著去哪）、`flow/play-levels.js`、`flow/tour.js` | 自己有什麼做到一半的事、怎麼結束 | `tests/level-flow.test.js`、`tests/leaving-a-show.test.js`、`tests/lesson-spot.test.js`、`tests/tour.test.js`、`tests/sent-elsewhere.test.js` |
 | **換教練** | 在原地換，不重新開頁面（issue 1107）；表演中選的先存好，表演結束才換上，並說出來；一次換一位。先拿到新教練的檔案（換回 Luna 也一樣），才動現在這位：網路斷了就留著現在這位，並說出來。跟著教練的東西（寵物、衣服、名牌、「換教練」卡片）每次都問現在站著的是誰，不記住上一位的骨架 | `coach/model/coach-glb.js`（`createCoachSwitch`）；放上舞台：`app.js` 的 `wearCoach` | 要換成誰 | `tests/coach-glb.test.js`、`tests/pets.test.js`、`tests/host-custom-flows.test.js` |
 | **連按兩下** | 第二下只算在第一下點的時候就在那裡的東西上：0.4 秒內、同一個地方，手指下的按鈕是第一下之後才出現、才移過來，或換了字，就不算，不管第一下點在按鈕、3D 還是面板的空白。3D 本身、本來就在旁邊的按鈕，照樣連點。整頁一條，按鈕不用自己擋 | `devices/touch/second-tap.js` | 無 | `tests/second-tap.test.js` |
 | **人做的優先於程式自己做的** | 程式自動拍的照片不換掉人開著的那張；程式自己接著開始的課不關人打開的選單，等人關了才開始；用說的「打開相機」「關閉相機」直接設成要或不要，不是去按那顆會切換的按鈕 | `flow/photo.js`、`flow/pause-parts.js`、`flow/default-media.js` | 這一次是人做的，還是程式做的 | `tests/photo.test.js`、`tests/lesson-after-pause.test.js`、`tests/default-media.test.js` |
@@ -101,7 +101,7 @@
 | **聲音歸誰** | 一次只給一邊，她先說 | `devices/sound-out/floor.js` | 要說的話、要放的音樂 | `tests/sound-out.test.js` |
 | **她自己要說的話** | 只排一個隊，一句說完才下一句；暫停、人在說話時都留著，回來從被切斷的那句重說。離開表演時先清掉它的話，再放開它的暫停，提示列也不留；她回答人的話照樣說完。去上課之前要說的（選項的 `tells`、`say`），說完才開始上課 | `coach/talk/lines.js`；`coach/talk/voice-panel.js`（`linesOver`） | 要說的句子 | `tests/lines.test.js`、`tests/leaving-a-show.test.js`、`tests/lesson-after-pause.test.js`、`tests/level-game.test.js` |
 | **什麼時候聽人說話** | 人要聽就一直聽，表演時也聽；相機看到嘴巴在動才算在說話，看嘴巴的時間跟著相機的快慢放長。只有一個例外：AI 在想的時候相機沒得看，她也沒出聲，聽到的就照收，但只有「暫停」這類指令會打斷，說到一半的字和閒聊都不會。iPhone 放音樂時麥克風先關，看到開口才開。錄音出錯、換了耳機，這一輪結束，下一輪重新開；真的不能聽（含沒有網路），要告訴人。App 的畫面關掉或重建時，舊畫面跟手機登記的（來電、通話模式、正在說話）全部放掉 | `devices/mic/rules.js`（`mayHear`）、`coach/watch/mouth-activity.js`；App：各自的語音程式 | 相機多久看一次 | `tests/show-hears-mouth.test.js`、`tests/voice-session.test.js`、`tests/lesson-voice.test.js`、`tests/mic-keeper.test.js`、`tests/app-native-gaps.test.js`、`tests/apple-speech.test.js`、`tests/call-release.test.js` |
-| **說得懂的話** | README、商店文字和畫面上教人說的每一句，沒有 AI 也要聽得懂、照做；那個地方做不到（小鎮裡、過關畫面上沒有課）就直接說那裡能說什麼，不答應了卻不做。AI 想到指令時，人已經又說了話、按了課的按鈕或換了地方，就不做 | `coach/talk/voice-controls.js`、`coach/talk/coach-tools.js` | 現在有沒有課、在哪裡 | `tests/voice-controls.test.js`、`tests/taxi-ride.test.js`、`tests/lesson-after-pause.test.js` |
+| **說得懂的話** | README、商店文字和畫面上教人說的每一句，沒有 AI 也要聽得懂、照做；那個地方做不到（小鎮裡、過關畫面上沒有課）就直接說那裡能說什麼，不答應了卻不做。AI 想到指令時，人已經又說了話、按了課的按鈕或換了地方，就不做 | `coach/talk/voice-controls.js`、`coach/talk/coach-tools.js` | 現在有沒有課、在哪裡 | `tests/voice-controls.test.js`、`tests/taxi-said.test.js`、`tests/lesson-after-pause.test.js` |
 | **在前面還是在背景** | `away`／`back` 每次只說一次；整頁要走了再說 `gone` | `devices/display/front.js`（只有它監聽 `visibilitychange`、`pagehide`、`pageshow`、`focus`、`blur`） | 自己要停什麼、回來要做什麼 | `tests/front.test.js` |
 | **螢幕什麼時候不睡** | 課在上、或表演在演的時候；選單開著或表演暫停時，照手機自己的時間鎖 | `flow/stage-rules.js`（`screenAwake`），叫 `devices/display/awake.js` 做 | 無 | `tests/awake.test.js` |
 | **3D 被系統收走** | 等它回來；在前面等滿 10 秒還沒回來才請人重新載入，在背景不算時間。回來後，載入卡片回到原本說的事（還在下載就說下載到哪，已經開始就收起來） | `devices/gpu/index.js`（`onContext`）、`devices/display/loading-screen.js`（`away`、`back`） | 無 | `tests/context-lost.test.js`、`tests/boot-watch.test.js` |
@@ -116,6 +116,7 @@
 | **小鎮的樣子** | 草地、影子、牆面明暗、樹叢花叢、樹形、天空和雲、淺海，都在一個檔案算出來，不下載圖；每種一次畫完 | `coach/roam/town-look.js` | 種在哪裡 | `tests/town-look.test.js` |
 | **樹的樣子** | 樹葉一叢一叢、亮暗和偏黃，樹皮直紋；用每棵樹自己的座標在顯示卡上算，不下載圖。小鎮的松樹、圓樹、椰子樹、櫻花、樹叢、山上的植物全部用這一個 | `coach/roam/tree-look.js` | 樹的形狀和種在哪裡 | `tests/tree-look.test.js` |
 | **東西放在場地的哪裡** | 位置只寫一次，場地照它蓋，表演照它擺姿勢 | `show-kit/<場地>-spots.js`（健身房：`gym-spots.js`） | 無 | `tests/shows.test.js` |
+| **App 和場地、表演共用的狀態** | 整頁只有一份：頁面開著時發了新版，後來進的那棟樓是新版的程式（GitHub Pages 不看 `?v=`），它的模組是另一份，也要讀到 App 寫的（手機用小圖、打包檔、下載到哪、教練的名字）。兩邊都 import 的模組，一邊寫、另一邊讀的才放這裡；只是自己算出來的不放。東西的樣子改了就換新名字 | `show-kit/shared.js` | 名字、一開始的值 | `tests/two-releases.test.js` |
 | **拍整個城市的照片** | 從 3D 直接畫兩張（整個城市、教練）排成一張；顯示、存檔都在這裡；存檔走 `devices/platform/save-file.js` | `flow/photo.js`（取景：`flow/overlook.js` 的 `city()`） | 表演：第幾秒拍（`photoAt`） | `tests/photo.test.js` |
 | **教練叫什麼名字** | 表演和場地一律寫 `Luna`；畫出來、說出來時換成現在的教練（自己的 GLB 叫「教練」）。是 Luna 就一個字都不變 | `show-kit/name.js`（`named(文字)`、`coachName()`） | 照作者的原文寫 | `tests/name.test.js` |
 | **骨頭叫什麼名字** | 檔案裡骨頭名字前面加的字都去掉，用同一套名字找；少了表演要用的骨頭，記進除錯包 | `show-kit/bones.js` | 教練的模型 | `tests/character-asset.test.js` |
@@ -134,4 +135,4 @@
 | 事情 | 唯一的規則 | 規則在哪 | 各個地方只給什麼 | 測試 |
 |---|---|---|---|---|
 | **主機的回答是什麼意思** | 503 是現在沒開（例如雲端硬碟不見了），等一下再問，什麼都不改；404 才是沒有這一個。同一份送兩次（回答在路上掉了）只算一份：編號由裝置給，剛給的編號回 409 就是收到了；重做還在等的時候，人再按一次也是同一份。等回答最多 60 秒，上傳另外照檔案大小給時間 | `devices/net/host.js`、`report-server/server.py`、`report-server/buildings.py` | 這一份的編號 | `tests/host-custom-flows.test.js`、`report-server/test_server.py` |
-| **已經有的留著** | 收下的建築、造型，在新的做好之前，或主機沒有它的紀錄時，都照樣能用；重做中、重做被拒絕，別人拿到的也是原本那一棟。主機重開後還沒做完的，要說清楚再送一次；開不了的 issue 記下來補開。這台裝置存不下就說，房間照樣能用；做好的房子存不下只說一次，不一直重抓，人按那一棟才再拿 | `flow/my-buildings.js`、`flow/my-outfit.js`、`flow/my-pets.js`；`report-server/buildings.py`、`report-server/pets.py` | 無 | `tests/host-custom-flows.test.js`、`tests/my-buildings.test.js`、`report-server/test_server.py` |
+| **已經有的留著** | 收下的建築、造型，在新的做好之前，或主機沒有它的紀錄時，都照樣能用；重做中、重做被拒絕，別人拿到的也是原本那一棟。主機重開後還沒做完的，要說清楚再送一次；開不了的 issue 記下來補開。這台裝置存不下就說，房間照樣能用；做好的房子存不下只說一次，不一直重抓，人要它（按那一棟，或再加一次）才再拿 | `flow/my-buildings.js`、`flow/my-outfit.js`、`flow/my-pets.js`；`report-server/buildings.py`、`report-server/pets.py` | 無 | `tests/host-custom-flows.test.js`、`tests/my-buildings.test.js`、`report-server/test_server.py` |

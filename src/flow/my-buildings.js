@@ -34,7 +34,8 @@ export function createMyBuildings({ closed = '', host = createHost(), store = cr
   // there were lots get them in the order they had, so nothing moves.
   const placed = () => { for (const o of list) if (o.state === 'failed') delete o.lot; const used = new Set(list.map(o => o.lot)); for (const o of list) if (o.state !== 'failed' && !Number.isInteger(o.lot)) { let n = 0; while (used.has(n)) n++; o.lot = n; used.add(n); } };
   let list = read(), busy = false, watching = false, ready = false, slow = null; // list: [{ id, state: 'sent' | 'building' | 'kept' | 'failed', lot, name?, why?, at, redo? (being made again), unkept? (failed only because this device could not keep it) }]
-  const unkept = new Set(); // `id:version` this device could not keep: its zip is not fetched again until asked for, or the next start
+  const unkept = new Set(); // `id:version` this device could not keep: its zip is not fetched again until the person asks for it (anew()), or the next start
+  const anew = id => { for (const key of unkept) if (key.startsWith(`${id}:`)) unkept.delete(key); }; // there may be room now
   placed();
   const keep = () => { placed(); try { storage?.setItem(MY_BUILDINGS_KEY, JSON.stringify(list)); } catch { /* until the page closes */ } changed(); };
   const set = (one, change) => { Object.assign(one, change); keep(); };
@@ -120,14 +121,13 @@ export function createMyBuildings({ closed = '', host = createHost(), store = cr
         if (status === 404) return { ok: false, why: '主機找不到這個 ID，請再確認一次。' };
         if (data.state === 'failed') return { ok: false, why: '這一棟沒有蓋成，不能加。' };
       } catch (error) { onFailure('levels', 'MY_BUILDING_FAILED', { stage: 'take', error }); return { ok: false, why: '現在連不到主機，晚一點再加。' }; }
-      list = list.filter(o => o.id !== one); list.push({ id: one, state: 'sent', from: 'other', at: Date.now()}); keep(); onRuntime('my-building', { phase: 'taken', code: one.slice(0, 4) }); this.watch(); return { ok: true };
+      anew(one); list = list.filter(o => o.id !== one); list.push({ id: one, state: 'sent', from: 'other', at: Date.now()}); keep(); onRuntime('my-building', { phase: 'taken', code: one.slice(0, 4) }); this.watch(); return { ok: true };
     },
     /** One that is made but did not fit on this device: fetched again, on the person's word (there may be room now). → { ok, why? } */
     again(which) {
       const one = list.find(o => o.id === which && o.state === 'failed' && o.unkept); if (closed || !one) return { ok: false, why: closed || '這一棟不能再拿。' };
       if (this.room <= 0) return { ok: false, why: `你的街區已經有 ${MINE.most} 棟了。` };
-      for (const key of unkept) if (key.startsWith(`${one.id}:`)) unkept.delete(key);
-      set(one, { state: 'sent', why: undefined, unkept: undefined }); this.watch(); return { ok: true };
+      anew(one.id); set(one, { state: 'sent', why: undefined, unkept: undefined }); this.watch(); return { ok: true };
     },
     /** This device's player string (issue 1084): given to a friend, it lists what is made here. */
     get me() { return me(); },
