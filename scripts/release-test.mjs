@@ -97,7 +97,8 @@ try {
   ws.addEventListener('message', e => {
     const m = JSON.parse(e.data); if (m.id) waiting.get(m.id)?.(m);
     // A page gone under a check is said as what it was: the tab crashed, or it went to another address (and which).
-    if (m.method === 'Inspector.targetCrashed') { pageGone = 'the tab crashed (renderer gone; memory?)'; console.log(`page gone: ${pageGone}`); }
+    if (m.method === 'Inspector.targetCrashed') { pageGone = 'the tab crashed (renderer gone; memory?)'; console.log(`page gone: ${pageGone}`);
+      for (const [n, answer] of waiting) answer({ id: n, error: { message: 'no answer' } }); } // Chrome never answers a call to a crashed tab: the run would wait for good
     if (m.method === 'Page.frameNavigated' && !m.params.frame.parentId) { const to = m.params.frame.url; if (navigations++ > 0) { pageGone = `the page went to ${to}`; setTimeout(whyWent, 3000); console.log(`page went to ${to.replace(/^https?:\/\/[^/]+/, "")} (after: ${lastCheck})`); } }
     // The first line, where it was thrown, and the check that ran then (Android 0.19.136: 「matrixWorld」 ×5 with no place to look).
     if (m.method === 'Runtime.exceptionThrown') { const d = m.params.exceptionDetails, lines = String(d?.exception?.description || d?.text || '').split('\n'), frame = d?.stackTrace?.callFrames?.[0];
@@ -114,6 +115,8 @@ try {
     const r = await send('Runtime.evaluate', { expression: `(async () => { const sleep = ms => new Promise(r => setTimeout(r, ms)); return (async () => { ${body} })(); })()`, awaitPromise: true, returnByValue: true, timeout });
     if (r.result?.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description || r.result.exceptionDetails.text);
     // Chrome's own refusal (the page reloaded under the call, a timeout): said as it is, not an undefined that fails a later line.
+    // Chrome answers the call a moment before it tells where the page went: a few seconds for that, and for whyWent.
+    if (r.error && !pageGone) await sleep(5000);
     if (r.error) throw new Error(`page: ${r.error.message}${r.error.data ? ` (${r.error.data})` : ''}${pageGone ? ` — ${pageGone}` : ''} — while: ${body.slice(0, 120)}`);
     return r.result?.result?.value;
   };
