@@ -205,7 +205,7 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
         const ruled=runRules(text);
         if(ruled.done){ruleShown(text,ruled);return ruled.reply;} // the web page too shows 「→ 慢一點」 (issue 376)
         if(!ai.ready||typeof ai.ask!=='function'){
-          if(ruled.intent==='unknown')return ['off','error'].includes(ai.phase)?'我在這裡。可以說「開始」「暫停」，或「去健身房」到別的地方，也可以問我動作要領；完整對話暫時還沒準備好。':'我還在準備，先慢慢來。你可以先問今天的動作，準備好時再說開始。';
+          if(ruled.intent==='unknown')return ['off','error'].includes(ai.phase)?'我在這裡。可以說「開始」「暫停」，或「去健身房」到別的地方，也可以問我動作要領；完整對話暫時還沒準備好。':'我還在準備，先慢慢來。你可以先問「現在做什麼」或「動作要領」，準備好時再說「開始」。';
           return ruled.reply;
         }
         const ask=()=>ai.ask(text,getState(),currentContext(),currentContext).then(reply=>reply||ruled.reply);
@@ -252,7 +252,7 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
       if(chosen!=null){shown(describeTool(picked),'rule');onRuntime('voice-play',{phase:'rule',code:picked.name});return chosen;}
       const asked=parseShowPhrase(text),done=asked&&play.level?go.level(asked):null;
       if(done!=null){shown(describeTool(asked),'rule');onRuntime('voice-play',{phase:'rule',code:asked.name});return done;}
-      return on==='show'&&(isFixedPhrase(text)||ofLesson(text))&&!/看/.test(said)&&classifyControl(text)?.id!=='voice-stop'?'現在是表演時間，可以說「暫停」「繼續」或「跳過」。':ofLesson(text)?NO_LESSON:null;
+      return on==='show'&&(isFixedPhrase(text)||ofLesson(text))&&!/看/.test(said)&&classifyControl(text)?.id!=='voice-stop'&&classifyControl(text)?.op!=='say'?'現在是表演時間，可以說「暫停」「繼續」或「跳過」。':ofLesson(text)?NO_LESSON:null;
     }
     const steps=parseMovement(text);
     if(steps){shown(steps.map(describeTool).join('；'),'rule');onRuntime('voice-play',{phase:'rule',code:steps.map(s=>s.name).join('+')});return go.run(steps,text);}
@@ -374,7 +374,7 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
   $('voice-stop').addEventListener('click',()=>{guidanceToggle.checked=false;narrator.setEnabled(false);hintSpeech.invalidate();lines.clear({stop:true});showQuiet=play?.showing?.()==='show';session.stop();guidanceStatus.textContent='帶練語音已關閉。';welcomeEngaged=true;ai.cancelReply?.();});
   $('voice-output').addEventListener('change',()=>{if(!$('voice-output').checked){session.cancelSpeech('reply');session.cancelSpeech('welcome');}else activateAudio();onMediaState();});
   for(const button of all(document, '[data-voice-text]'))button.addEventListener('click',()=>session.acceptText(button.dataset.voiceText));
-  $('voice-form').addEventListener('submit',(event)=>{event.preventDefault();const text=$('voice-input').value.trim();if(text)session.acceptText(text);});
+  $('voice-form').addEventListener('submit',(event)=>{event.preventDefault();const text=$('voice-input').value.trim();if(text&&session.acceptText(text)!==false)$('voice-input').value='';/* not taken while the AI thinks: it stays to be sent again */});
   // In the apps, listening that was on comes back after switching away and back (the web page asks again).
   let listenOnReturn=false,linesHeld=false;
   const quiet=()=>{cancelWelcome();narrator.suspend();session.stop();hintSpeech.stop();};

@@ -96,6 +96,8 @@ export function classifyControl(raw, now = Date.now(), { exact = false /* as cla
     // 「我想換另一堂課」: the next course (the voice AI test, 2026-12-14: both AIs answered 「現在就是基本課程一」).
     if (/換另一堂課|换另一堂课|換一堂課|换一堂课|換別的課|换别的课|換其他課|换其他课|下一堂課|下一堂课/.test(text)) return { op: 'course', id: COURSES[(COURSES.findIndex(c => c.id === courseOf()) + 1) % COURSES.length]?.id };
     if (/畫面太小|画面太小|看不清楚畫面|看不清楚画面|放大畫面|放大画面/.test(text)) return { op: 'toggle', id: 'fullscreen-toggle', kind: 'pressed', value: true, label: '全螢幕' };
+    // The one button for the music and her voice; 「太吵了」 alone is about her.
+    if (/(?:音樂|音乐|聲音|声音).{0,2}(?:太吵|太大|關|关)|(?:關|关|停|不要|打開|打开|開|开|播|放).{0,3}(?:音樂|音乐|聲音|声音)$/.test(text)) return { op: 'say', reply: '要開關音樂和我的聲音，請按上面的「聲音」。' };
     if (/不要講話|不要讲话|不要說話|不要说话|別講了|别讲了|太吵/.test(text)) return { op: 'click', id: 'voice-stop', reply: '好，先安靜，帶練語音已關閉。' };
   }
   return null;
