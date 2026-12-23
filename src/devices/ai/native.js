@@ -51,8 +51,11 @@ export function createNativeWorker(bridge,{manifest=loadManifest}={}){
       try{
         const facts=await bridge.probe?.()||{};
         if(stopped)return; // shut off meanwhile (she left the hall): `unload` went out already, a `load` after it would keep the model in the town (issue 1189)
-        const candidates=nativeCandidates(await manifest(),facts);
+        const list=await manifest(),candidates=nativeCandidates(list,facts);
         if(stopped)return;
+        // One would fit, but every way to run it is marked as failed (a load that did not end: a crash, or the app stopped in the middle): the file
+        // may well be here. 「重試 AI 教練」 clears the marks (issue 1986: it said that no model fits).
+        if(!candidates.length&&facts.failed?.length&&nativeCandidates(list,{...facts,failed:[]}).length)throw Object.assign(new Error(`did not finish loading before: ${facts.failed.join(', ')}`),{code:'FAILED_BEFORE'});
         if(!candidates.length)throw Object.assign(new Error('No model fits this device (memory or free space).'),{code:'NO_MODEL'});
         // iPhone and Mac (the quality check, 2026-12-21: 「第一次打開連跳權限…按「先不要」也不會被記住」): a model that has to be
         // downloaded is asked for in the page, with the 「允許下載 AI 模型」 button, and not by a question of the system's at
