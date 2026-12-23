@@ -1,5 +1,7 @@
 // 顯示／選一張圖 (docs/MODULES.md): the person chooses a picture on their device; it comes back as a JPEG no longer than `max` on a side, drawn anew,
 // so nothing the file carried besides the picture (where and when it was taken) goes on. Must be called from a tap. null: nothing was chosen.
+/** A browser opens the picker only just after a tap: asked by voice alone, what to say instead of a 「好」 that does nothing; else null. */
+export const needsTap = name => (globalThis.navigator?.userActivation?.isActive === false ? `這一步要用手按：請按「${name}」。` : null);
 export function pickPicture({ document = globalThis.document, max = 1600, quality = .9 } = {}) {
   return new Promise((ok, no) => {
     const input = document.createElement('input'); input.type = 'file'; input.accept = 'image/*'; input.hidden = true; document.body.append(input);

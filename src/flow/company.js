@@ -1,6 +1,6 @@
 // 流程層・建築公司 (docs/MODULES.md; issue 1007): the room where the player asks for a building of their own. It says what the bottom bar asks
 // (view), takes what is said there as the description (heard), and asks flow/my-buildings.js to send it. Like the Cosplay 館 (wardrobe.js).
-import { pickPicture } from '../devices/display/pick-picture.js?v=0.20.19';
+import { pickPicture, needsTap } from '../devices/display/pick-picture.js?v=0.20.19';
 import { stringOf } from './my-buildings.js?v=0.20.19';
 import { LEVELS } from '../levels/index.js?v=0.20.19';
 import { copyText } from '../devices/display/copy-text.js?v=0.20.19';
@@ -12,9 +12,14 @@ export function createCompany({ mine, pick = pickPicture, copy = copyText, say =
   const tell = t => { line = t; changed(); };
   // Asked on the first page, 「想蓋什麼樣的房子？」, until there is a wish; then ① or 「改成…」 changes it.
   const hears = () => listening || (page === 'main' && !text && !busy ? 'words' : false);
-  // Said while thinking, a yes, or a question: not a house. 「好，送出」 is ③.
-  const THINKING = /^(?:[嗯呃喔]|那個|讓?我?(?:再|先)?想(?:一下|一想|想看?)|等等|等一下|我?(?:還)?不知道|(?:我)?還?沒想好|不用了?|算了|不要了?|不想蓋了?|沒有了?|沒了|沒事|好[的啊了]?|就?這樣(?:就好)?|可以了?|沒問題|ok|確定|我?說完了|謝謝|對啊?|是的?|隨便)$/i, ASKS = /多久|幾天|要錢|免費|為什麼|怎麼|什麼時候|好了嗎/;
-  const SENDS = t => t.length <= 10 && /送出/.test(t) && !/不|別|還沒|等/.test(t), PHOTO = /^(?:我|想|要|幫我|再|請)*(?:加|放|選|上傳|傳)一?張?照片[吧了]?$/, CHANGES = /^(?:改成|換成|改為|我想要?|我要|想要|想蓋|幫我蓋|蓋)/, kept = () => `想蓋的是「${cut(text)}」。要送出就說「送出」，要改就說「改成…」。`;
+  // What is said here is a house, unless the whole of it is one of these (its last 耶, 啦… left out): thinking, a yes, no more; 「好，送出」「蓋吧」 is ③.
+  const THINKING = /^(?:[嗯呃喔]|那個|讓?我?(?:再|先)?想(?:一下|一想|想看?)|等等我?|等我?一下|我?(?:還)?不知道|(?:我)?還?沒想好|不想蓋了?|沒有了?|沒了|沒事|好[的啊了]?|就?這樣(?:就好)?|可以了?|沒問題|ok|確定|我?說完了|謝謝|對啊?|是的?|隨便)$/i;
+  const CANCEL = /^(?:取消|返回|回去|不改了?|不用改?了?|算了|不要了?)$/, PHOTO = /^(?:我|想|要|幫我|再|請)*(?:加|放|選|上傳|傳)一?張?照片[吧了]?$/;
+  const SENDS = t => t.length <= 10 && (/送出/.test(t) && !/不|別|還沒|等/.test(t) || /^(?:好|那|就|請|可以|開始|幫我|我要|直接)*蓋(?:這個|這棟|這間|起來)?[吧了]?$/.test(t));
+  // Asked, not wished: answered.
+  const ASKED = [[/多久|幾天|什麼時候|好了嗎/, '蓋好會出現在「我的街區」，關掉 App 也沒關係。'], [/錢|免費|為什麼|怎麼/, null], [/什麼|哪些|建議|推薦|範例/, '什麼房子都可以，例如：「海邊的紅色燈塔，裡面有海豚表演」。']];
+  // With a wish kept, these add to it (the builder reads all of it); ① says it anew; anything else is talk.
+  const ADDS = /^(?:改|換|再|還要|還有|加|不要|把|我想|我要|想要|想蓋|幫我蓋|蓋|要|裡面|外面|旁邊|門口|屋頂|顏色)/, kept = () => `想蓋的是「${cut(text)}」。要送出就說「送出」，要改就說「改成…」。`;
   const turn = to => { page = to; line = ''; listening = false; changed(); return true; };
   const options = () => {
     if (mine.closed) return []; // no building of a player's here (custom.js): the room says so and needs no host
@@ -56,7 +61,7 @@ export function createCompany({ mine, pick = pickPicture, copy = copyText, say =
       { text: '回上一頁', does: () => turn('main') }];
     return [
       { text: '① 說說想要的房子', side: text ? cut(text) : '還沒說', does: () => { listening = 'words'; tell('請直接說或打字，例如：「海邊的紅色燈塔，裡面有海豚表演」'); return true; } },
-      { text: '② 加一張照片', side: photo ? '已加一張' : '可以不加', does: async () => { const got = await pick(); if (got) { photo = got; tell('照片加好了。'); } return Boolean(got); } },
+      { text: '② 加一張照片', tap: true, side: photo ? '已加一張' : '可以不加', does: async () => { const got = await pick(); if (got) { photo = got; tell('照片加好了。'); } return Boolean(got); } },
       { text: '③ 送出', ...(busy ? { lacks: '送出中' } : !text ? { lacks: '先說想要什麼' } : mine.room <= 0 ? { lacks: '街區滿了' } : {}), does: send },
       { text: '我的街區', side: `${mine.list.filter(o => o.state === 'kept').length} 棟`, does: () => turn('mine') },
     ];
@@ -84,20 +89,22 @@ export function createCompany({ mine, pick = pickPicture, copy = copyText, say =
     /** What was said in the room: the description, while it is listened for. → the answer, or null when it was not for this. */
     heard(said) {
       if (mine.closed) return null;
-      const words = String(said || '').trim(), plain = words.replace(/[\s，。！？、,.!?]|^[嗯呃喔]+(?=.)/g, ''), on = hears() || (page === 'main' && !busy ? 'kept' : false); if (!on || !words) return null;
+      const words = String(said || '').trim(), plain = words.replace(/[\s，。！？、,.!?]|^[嗯呃喔]+(?=.)/g, '').replace(/(.)[耶啦喔哦欸囉呢]+$/, '$1'), on = hears() || (page === 'main' && !busy ? 'kept' : false); if (!on || !words) return null;
       if (on !== 'id' && on !== 'pair') {
-        if (on !== 'redo' && SENDS(plain)) { if (!text) return '先說想要什麼樣的房子。'; listening = false; void send(); return '好。'; }
-        if (on !== 'redo' && PHOTO.test(plain)) { void options()[1].does(); return '好。'; }
-        if (THINKING.test(plain)) return text && on !== 'redo' ? kept() : '好，不急，想好了再說。';
-        if (plain.length <= 20 && ASKS.test(plain)) return null;
-        if (on === 'kept' && !CHANGES.test(plain)) return kept();
+        const redo = on === 'redo', asked = plain.length <= 14 && ASKED.find(([is]) => is.test(plain));
+        if (redo && CANCEL.test(plain)) { redoing = null; turn('redo'); return '好，不改。'; }
+        if (SENDS(plain)) { if (redo) return '請先說要怎麼改。'; if (!text) return '先說想要什麼樣的房子。'; listening = false; void send(); return '好。'; }
+        if (PHOTO.test(plain)) { if (redo) return '重做不用照片，請說要怎麼改。'; const tap = needsTap('加一張照片'); if (!tap) void options()[1].does(); return tap || '好。'; }
+        if (THINKING.test(plain) || CANCEL.test(plain)) return text && !redo ? kept() : '好，不急，想好了再說。';
+        if (asked) return asked[1];
+        if (on === 'kept') { if (!ADDS.test(plain)) return kept(); text = `${text}；${words}`.slice(0, 500); tell(''); return `好，加上了：「${cut(words)}」。要送出就說「送出」。`; }
       }
       if (listening === 'id') { listening = false; void browse(said); return '好，我去主機找。'; }
       if (listening === 'redo') { const one = redoing; listening = false; redoing = null; tell('送出中…');
         void mine.redo(one.id, { text: said }).then(got => { if (got.ok) { onRuntime('company', { phase: 'redo' }); page = 'mine'; tell(`收到了！「${one.name || '這一棟'}」重做好會自動換成新的，舊的先留著。`); } else tell(got.why); });
         return '好，我送去重做。'; }
       if (listening === 'pair') { listening = false; void mine.pair(said).then(got => { if (!got.ok) tell(got.why); }); return '好，綁定中，好了會重新開始。'; }
-      text = (words.replace(/^(?:改成|換成|改為)[，、\s]*/, '') || words).slice(0, 500); listening = false; tell(''); return `好，我記下來了：「${cut(text)}」。要送出就說「送出」，要改就說「改成…」。`; },
+      text = words.slice(0, 500); listening = false; tell(''); return `好，我記下來了：「${cut(text)}」。要送出就說「送出」，要改就說「改成…」。`; },
     tell: t => { if (!busy) tell(t); },
     enter() { turn('main'); if (mine.closed) { say(mine.closed); return; } say(text ? `你上次說的是「${cut(text)}」。要送出就說「送出」，要改就說「改成…」。` : '想蓋什麼樣的房子？先說說看。'); mine.watch(); mine.myName?.().then(n => { if (n && n !== named) { named = n; changed(); } }); },
     people: async () => ({ me: '', others: [] }),

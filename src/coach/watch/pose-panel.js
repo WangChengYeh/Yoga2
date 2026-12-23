@@ -51,7 +51,7 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
   function resetEvaluation(){clearTimer(evaluationTimer);evaluationTimer=null;evaluator.reset();hints.reset();warned.reset();latestObservation=null;}
   // No new reading in time: what the last one said is taken back (words, hint, the mark on her). What the readings agreed on so far is
   // kept: the next one, however late (READING_GAP_MAX), counts on from it.
-  function expireWords(){evaluationTimer=null;hints.reset();warned.reset();latestObservation=null;feedback('相機關節資料已過期，等待新的觀察。','setup');}
+  function expireWords(){evaluationTimer=null;if(getFrame().complete)return;hints.reset();warned.reset();latestObservation=null;feedback('相機關節資料已過期，等待新的觀察。','setup');}
   let key = null,latestObservation=null;const names=new Map();  // move id → its name, for the words after it
   let over=null /* a result already told */,doing={};  // the move and where in it the last reading was: 再一次 goes back in it
   const FINISHED_SHOWN_MS=15000;  // the move just done stays in the words for the pause after it
@@ -133,7 +133,9 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
       // The words under the camera carry the comparison (「吻合度、保持秒數、曲線和提示框，都在下面文字」): the hint with its 吻合
       // and 保持 while doing; between moves and after, the move just done with its curve. The voice says the hint alone.
       const done=compare.finished;if(['stabilizing','matched','correction'].includes(stable.status))over=done; // the next move's hold has begun: the last one's result has been told
-      if(done&&done!==over&&now-done.at<FINISHED_SHOWN_MS&&['transition','paused'].includes(stable.status))feedback(finishedText(done,names.get(done.key)),'observed');
+      const ended=data.context.frame.complete; // nothing is judged any more: they walk up to the phone to read it
+      if(done&&done!==over&&(ended||now-done.at<FINISHED_SHOWN_MS&&['transition','paused'].includes(stable.status)))feedback(finishedText(done,names.get(done.key)),'observed');
+      else if(ended)feedback('今天的練習完成了，可以休息或再練一次。','info');
       else feedback(compareText(shown.message,shown.status==='correction'||shown.status==='matched'?compared:null),shown.kind);
     },
   });
@@ -157,7 +159,8 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
     publishHint(hint,token){const accepted=hints.publish(hint,token);if(accepted)onHintChange();return accepted;},
     // The bar under the coach shows the hint with 吻合 and 保持, or the move just done with its curve (「都在下面文字」); the voice reads hints alone.
     get displayHint(){const h=hints.snapshot(),c=compare.latest,done=compare.finished;
-      if(summary.kind==='observed'&&done&&summary.message===finishedText(done,names.get(done.key)))return {id:`compare-done-${done.key}`,code:'compare-done',source:'camera',kind:'observed',message:summary.message,timestamp:summary.updatedAt,expiresAt:done.at+FINISHED_SHOWN_MS,context:{scope:getKey(),generation:0}};
+      if(summary.kind==='observed'&&done&&summary.message===finishedText(done,names.get(done.key)))return {id:`compare-done-${done.key}`,code:'compare-done',source:'camera',kind:'observed',message:summary.message,timestamp:summary.updatedAt,expiresAt:getFrame().complete?Infinity:done.at+FINISHED_SHOWN_MS,context:{scope:getKey(),generation:0}};
+      if(getFrame().complete)return null;
       if(h&&c&&(h.kind==='hint'||h.kind==='observed'))return {...h,tally:tallyText(c)};  // the second line: the hint's words stay, so no new hint each frame
       return h||(summary.kind==='setup'?{id:'camera-state',code:'camera-state',source:'camera',kind:'setup',message:summary.message,timestamp:summary.updatedAt,expiresAt:Infinity,context:{scope:getKey(),generation:0}}:null);},
     /** The warning to draw on her now (coach/body/warning-marks.js): { key, sides } or null. */

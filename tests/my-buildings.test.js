@@ -399,14 +399,32 @@ test('issue 1241: 「重做」 sent again after a lost answer carries the same n
   assert.deepEqual(bodies.map(b => b[0]), ['one.example', 'two.example', 'one.example', 'two.example']);
   const [a, b, c, d] = bodies.map(x => x[1].once); assert.match(a, /^[0-9a-f]{16}$/); assert.equal(a, b); assert.equal(c, d); assert.notEqual(a, c);
 });
-test('issue 1970: 建築公司: 「我想一下」 is no house, nor is a question; a yes keeps the wish, 「好，送出」 sends it, 「改成…」 and 「我想要…」 change it; nothing said while thinking is sent as a 重做', async () => {
-  const { createCompany } = await import('../src/flow/company.js'), sent = [], redone = [];
-  const room = createCompany({ pick: async () => null, mine: { closed: '', list: [{ id: 'a'.repeat(16), state: 'kept', name: '燈塔' }], room: 5, watch() {}, ask: async a => { sent.push(a.text); return { ok: true }; }, redo: async (id, a) => { redone.push(a.text); return { ok: true }; } } });
-  const pick = name => room.choose(room.view.options.findIndex(o => o.text.includes(name))); room.enter();
-  for (const t of ['我想一下', '嗯，我再想想', '等等', '不用了。']) assert.match(room.heard(t), /不急/, t); assert.equal(room.heard('要多久才會蓋好'), null); assert.equal(room.view.options[2].lacks, '先說想要什麼');
-  assert.match(room.heard('好，送出'), /先說/); assert.match(room.heard('海邊的燈塔'), /「海邊的燈塔」/); assert.match(room.heard('我想要一間咖啡店'), /「我想要一間咖啡店」/); assert.match(room.heard('改成海邊的紅色燈塔'), /「海邊的紅色燈塔」/);
-  for (const t of ['好了', '就這樣', '可以', 'OK', '我說完了', '好漂亮喔', '先不要送出']) { assert.match(room.heard(t), /「海邊的紅色燈塔」.*「送出」/, t); } assert.equal(room.heard('蓋好了嗎'), null);
-  for (const t of ['好，送出', '可以送出了', '幫我送出去', '那就送出吧']) { room.heard('改成海邊的紅色燈塔'); assert.equal(room.heard(t), '好。', t); await new Promise(r => setTimeout(r, 0)); assert.deepEqual(sent.splice(0), ['海邊的紅色燈塔'], t); }
-  room.heard('山上的圖書館'); assert.equal(room.heard('我要加照片'), '好。'); assert.equal(room.view.options[0].side, '山上的圖書館');
-  await pick('我的街區'); await pick('重做一棟'); await room.choose(0); assert.match(room.heard('我想一下'), /不急/); assert.deepEqual(redone, []); room.heard('加一個休息區'); assert.deepEqual(redone, ['加一個休息區']);
+test('issue 1978: 建築公司: a question, a pause or a yes is no house; 「好，送出」「蓋吧」 sends; 「改成…」「我要加…」 add to the wish, ① says it anew; 重做 is not sent a 「取消」', async () => {
+  const { createCompany } = await import('../src/flow/company.js'), sent = [], redone = [], next = () => new Promise(r => setTimeout(r, 0)); let picked = 0;
+  const room = createCompany({ pick: async () => { picked++; return null; }, mine: { closed: '', list: [{ id: 'a'.repeat(16), state: 'kept', name: '燈塔' }], room: 5, watch() {}, ask: async a => { sent.push(a.text); return { ok: true }; }, redo: async (id, a) => { redone.push(a.text); return { ok: true }; } } });
+  const pick = name => room.choose(room.view.options.findIndex(o => o.text.includes(name))), wish = '海邊的紅色燈塔，裡面有海豚表演'; room.enter();
+  for (const t of ['我想一下', '嗯，我再想想', '等等', '等我一下', '還沒想好耶', '不用了。', '取消', '好']) assert.match(room.heard(t), /不急/, t);
+  for (const t of ['可以蓋什麼', '有什麼可以蓋的', '給我一些建議']) assert.match(room.heard(t), /例如/, t); assert.match(room.heard('要多久才會蓋好'), /我的街區/); assert.equal(room.heard('多少錢'), null);
+  assert.match(room.heard('好，送出'), /先說/); assert.match(room.heard('幫我蓋'), /先說/); assert.equal(room.view.options[2].lacks, '先說想要什麼');
+  assert.match(room.heard(wish), /記下來了/);
+  for (const t of ['好了', '就這樣', '可以', 'OK', '我說完了', '好漂亮喔', '先不要送出', '取消']) assert.match(room.heard(t), /想蓋的是「海邊的紅色燈塔.*「送出」/, t); assert.match(room.heard('蓋好了嗎'), /我的街區/);
+  assert.match(room.heard('改成藍色'), /加上了：「改成藍色」/); assert.match(room.heard('我要加一隻貓'), /加上了/); assert.equal(room.heard('我要加照片'), '好。'); assert.equal(picked, 1);
+  assert.equal(room.heard('蓋吧'), '好。'); await next(); assert.deepEqual(sent.splice(0), [`${wish}；改成藍色；我要加一隻貓`]);
+  for (const t of ['好，送出', '可以送出了', '幫我送出去', '那就送出吧', '幫我蓋這個']) { room.heard(wish); assert.equal(room.heard(t), '好。', t); await next(); assert.deepEqual(sent.splice(0), [wish], t); }
+  room.heard(wish); await pick('說說'); room.heard('山上的圖書館'); assert.equal(room.view.options[0].side, '山上的圖書館', '① says it anew');
+  await pick('我的街區'); await pick('重做一棟'); await room.choose(0);
+  assert.match(room.heard('我想一下'), /不急/); assert.match(room.heard('送出'), /怎麼改/); assert.match(room.heard('加一張照片'), /怎麼改/); assert.match(room.heard('取消'), /不改/); assert.deepEqual(redone, []); assert.equal(room.view.write, undefined);
+  await room.choose(0); room.heard('加一個休息區'); assert.deepEqual(redone, ['加一個休息區']);
+});
+test('issue 1978: a picture asked for by voice alone: no picker can open, so she says what to press; just after a tap it opens', async () => {
+  const { createShowSaid } = await import('../src/flow/show-said.js'), { createPetShop } = await import('../src/flow/pet-shop.js'), { runControl } = await import('../src/coach/talk/voice-controls.js'), was = Object.getOwnPropertyDescriptor(globalThis, 'navigator'); let active = false, picked = 0;
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { userActivation: { get isActive() { return active; } } } });
+  try {
+    const shop = createPetShop({ pets: { town: [], list: [], room: 4, with: null, watch() {}, ask: async () => ({ ok: true }) }, pick: async () => { picked++; return null; } }); shop.enter();
+    const said = createShowSaid({ phase: () => 'choose', player: {}, photo: {}, game: () => ({}), pause: { reasons: [] }, dispatch() {}, render() {}, wardrobe: shop }), say = t => said('show_choose', { said: t });
+    for (const t of ['上傳照片', '我要上傳照片', '上傳你家寵物的照片']) assert.match(say(t), /用手按：請按「上傳你家寵物的照片」/, t); assert.equal(picked, 0);
+    const button = { getAttribute: () => 'false', click() { picked += 10; } }, full = () => runControl({ op: 'toggle', id: 'fullscreen-toggle', kind: 'pressed', value: true, label: '全螢幕' }, { document: { getElementById: () => button }, dispatch() {}, getState: () => ({}) });
+    assert.match(full(), /用手按：請按「全螢幕」/); assert.equal(picked, 0);
+    active = true; assert.equal(say('上傳照片'), '好。'); assert.equal(say('上傳你家寵物的照片'), '好。'); assert.equal(picked, 2); assert.equal(full(), '好，開啟全螢幕。');
+  } finally { Object.defineProperty(globalThis, 'navigator', was); }
 });

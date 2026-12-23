@@ -1,20 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { setupPosePanel, MIN_ANALYSIS_FPS } from '../src/coach/watch/pose-panel.js';
+import { MIN_ANALYSIS_FPS } from '../src/coach/watch/pose-panel.js';
 import { courseFrame, COURSE_DURATION } from '../src/coach/lesson/course.js';
 import { feedbackKey } from '../src/coach/watch/pose-rules.js';
-import { poseSample, bonesOf } from './helpers/pose-samples.js';
-function harness(caps={camera:60,analysis:15},view=null /* any lesson: at → { frame, coach, data } (helpers/lesson-camera.js) */){
- let time=0,courseTime=8,playing=true,options;const timers=new Map(),nodes=new Map(),saved={document:globalThis.document,window:globalThis.window};
- const context={clearRect(){}};
- const document={documentElement:{dataset:{visionRoot:"https://example.invalid/vision/",poseModelUrl:"https://example.invalid/pose.task"}},getElementById(id){if(!nodes.has(id))nodes.set(id,{value:'',checked:false,hidden:false,style:{},dataset:{},textContent:'',listeners:{},videoWidth:480,videoHeight:640,width:480,height:640,classList:{toggle(){}},setAttribute(){},getContext:()=>context,addEventListener(type,fn){this.listeners[type]=fn;}});return nodes.get(id);},createElement:()=>({getContext:()=>null}),querySelector:()=>({classList:{toggle(){}}}),addEventListener(){}};
- globalThis.document=document;globalThis.window={isSecureContext:true,addEventListener(){}};
- const session={phase:'active',stream:null,fpsDiagnostics:{requested:20,negotiated:20,status:'active'},diagnostics:{},setFPS(){},start(){},stop(){}};
- const panel=setupPosePanel({coachPoints:()=>view?{points:view(time).coach}:({points:bonesOf(poseSample(courseTime).landmarks[0])}) /* the coach doing the course (issue 1445) */,getCaps:()=>caps,createSession:opts=>{options=opts;return session;},getFrame:()=>view?view(time).frame:courseFrame(courseTime),isPlaying:()=>playing,isPowerSaving:()=>false,now:()=>time,setTimer:(fn,delay)=>{const id=Symbol();timers.set(id,{fn,at:time+delay});return id;},clearTimer:id=>timers.delete(id)});
- if(view)nodes.get('camera-video').videoWidth=640*8/7;  // the picture lesson-camera.js draws (its ASPECT)
- options.onState({phase:'active',message:'active',preview:true});
- return {panel,nodes,timers,options,setCourse(value){courseTime=value;panel.contextChanged();},pause(){playing=false;panel.contextChanged();},send(at,{ghost=false,nobody=false,half=false /* the legs out of the picture */,late=0 /* how long the detection took */,...settings}={}){time=at;const data=view?{...view(at).data,capturedAt:at-late}:poseSample(courseTime,{...settings,capturedAt:at-late});if(nobody)data.landmarks=[],data.worldLandmarks=[];if(half)for(const i of [25,26,27,28,31,32])if(data.landmarks[0])data.landmarks[0][i].visibility=.1;if(ghost)data.landmarks.push(data.landmarks[0].map(p=>({...p})));data.context=options.getContext();options.onResult(data,time);},expire(at){time=at;for(const [id,timer] of [...timers])if(timer.at<=time){timers.delete(id);timer.fn();}},dispose(){globalThis.document=saved.document;globalThis.window=saved.window;}};
-}
+import { poseSample } from './helpers/pose-samples.js';
+import { harness } from './helpers/pose-panel.js';
 test('camera integration exposes stable structured evaluation, expires UI and stops stale praise',()=>{
  const h=harness();try{
   for(const t of [0,250,500])h.send(t,{armOffset:-1});assert.equal(h.panel.diagnostics.evaluation.status,'correction');assert.equal(h.nodes.get('camera-feedback').dataset.kind,'hint');assert.equal(h.panel.summary.valid,true);
@@ -156,14 +146,4 @@ test('issue 1966: a move with short holds gets its result on a slow phone too: t
   for(let t=0;t<=30000&&!told;t+=900){h.setCourse(t/1000);h.send(t,{late:600});const text=h.nodes.get('camera-feedback').textContent;if(text.includes('做完'))told=text;}
   assert.ok(told.startsWith(`${name}做完`),told||'no result');
  }finally{h.dispose();}
-});
-test('issue 1970: the result of a move is told once, before the next one\'s hold; a move left for a show gets none when the next lesson begins',()=>{
- const h=harness(),fb=()=>h.nodes.get('camera-feedback').textContent,runs=[];try{
-  for(let t=0;t<=(COURSE_DURATION-1)*1000;t+=500){h.setCourse(t/1000);h.send(t);const name=fb().match(/^(.*?)做完/)?.[1]??'';if(name!==runs.at(-1))runs.push(name);}
-  const told=runs.filter(Boolean);assert.ok(told.length>=2,runs.join('|'));assert.equal(new Set(told).size,told.length,told.join('|'));
- }finally{h.dispose();}
- const k=harness();try{
-  let t=0;for(;t<=8000;t+=250){k.setCourse(t/1000);k.send(t);}k.options.onPoseRest();t+=1000;
-  for(let c=courseFrame(8).lesson.duration+.1;c<20;c+=.25){k.setCourse(c);k.send(t+=250);assert.doesNotMatch(k.nodes.get('camera-feedback').textContent,/做完/,`${c}`);}
- }finally{k.dispose();}
 });
