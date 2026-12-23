@@ -4,7 +4,7 @@
 // asks the system. In the iPhone and Mac apps the app does it (AwakeBridge: iPhone isIdleTimerDisabled, Mac a display-sleep activity);
 // Android's app gives the page a navigator.wakeLock (assets/wakelock-shim.js → FLAG_KEEP_SCREEN_ON, #1663), driven like a browser's; a browser is asked for a screen wake
 // lock, which it takes back whenever the page is hidden, so it is asked again when the page is back and still playing.
-import { frontOf } from './front.js?v=0.20.23';
+import { frontOf } from './front.js?v=0.20.24';
 
 export function createAwake({ window: win = globalThis.window, document: doc = globalThis.document, onRuntime = () => {} } = {}) {
   const native = win?.webkit?.messageHandlers?.yoga2Awake, locks = win?.navigator?.wakeLock;
