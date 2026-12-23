@@ -10,7 +10,6 @@
 "app-package.test.js :: ${file} copies the web files with links resolved",
 "app-package.test.js :: the iPhone app carries the App Store privacy manifest and the encryption answer",
 "app-package.test.js :: the store privacy policy page says what leaves the phone and how to reach us",
-"app-package.test.js :: the app full test plays every sound quietly, none muted (some shows had no sound)",
 "app-shims.test.js :: speech shim: start / stop / abort go to the app as JSON; its events come back as SpeechRecognition events",
 "app-shims.test.js :: speech shim: without the app nothing is replaced",
 "app-shims.test.js :: speech shim: the Mac and iPhone apps load this one file behind their WebKit handler",

@@ -9,6 +9,7 @@
 // sound out). Listening for commands is off meanwhile unless --listening=on (the Android sound check passes it, #1636).
 // A tone is played and recorded first: no tone heard means the volume or the microphone is wrong, and the run is
 // void (exit 2), not a failure of the app. Writes per show: the recording (.webm), and result.json.
+import { NIGHT, mayBeHeard } from './silent-page.mjs';
 import { writeFile, mkdir, readFile } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
@@ -193,6 +194,7 @@ export function toneHeard(samples) {
 
 // ---- the run on the phone ----
 if (import.meta.url === `file://${process.argv[1]}`) {
+  const byDay = () => { if (!mayBeHeard()) { console.error(NIGHT); process.exit(3); } }; byDay();
   await mkdir(out, { recursive: true });
   const target = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === 'page');
   if (!target) { console.error('No page to inspect.'); process.exit(1); }
@@ -263,6 +265,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const levels = (await page(`return window.__yoga2Levels.state.levels.map((l,i)=>({number:i+1,id:l.id,name:l.name}));`));
   const { LEVELS, SHOWS } = await import('../src/levels/index.js');
   for (const level of levels) {
+    byDay();   // a run begun by day stops when the evening comes
     const show = LEVELS.find(l => l.id === level.id)?.show; if (!show || (only.length && !only.includes(level.number))) continue;
     if ((await SHOWS[show]()).default.interactive) { console.log(`  --  ${level.name}: its show asks and has no length: not compared`); continue; }
     let reference; try { await readFile(`public/shows/${show}/audio.mp3`); reference = `public/shows/${show}/audio.mp3`; } catch { continue; }

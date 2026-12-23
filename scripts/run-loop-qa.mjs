@@ -35,7 +35,7 @@ async function runCase(c, out) {
   if (coach) query.set('coach', './qa-coach.glb'); if (model) query.set('model', './qa-pose.task');
   for (const key of ['course', 'yaw', 'dist', 'camh', 'w', 'h', 'step', 'speed', 'fps']) if (c[key] !== undefined) query.set(key, String(c[key]));
   const debug = await freePort();
-  const chrome = spawn(chromePath, ['--headless=new', `--user-data-dir=${resolve(out)}/.chrome`, ...(process.env.YOGA2_GPU ? ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), `--remote-debugging-port=${debug}`, 'about:blank'], { stdio: 'ignore' });
+  const chrome = spawn(chromePath, ['--headless=new', '--mute-audio', `--user-data-dir=${resolve(out)}/.chrome`, ...(process.env.YOGA2_GPU ? ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), `--remote-debugging-port=${debug}`, 'about:blank'], { stdio: 'ignore' });
   try {
     let tabs = []; for (let i = 0; i < 80 && !tabs.length; i++) { try { tabs = (await (await fetch(`http://127.0.0.1:${debug}/json`)).json()).filter(t => t.type === 'page'); } catch { /* starting */ } await sleep(250); }
     const ws = new WebSocket(tabs[0].webSocketDebuggerUrl); await new Promise(r => ws.onopen = r);

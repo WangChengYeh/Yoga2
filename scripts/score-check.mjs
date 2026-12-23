@@ -62,7 +62,7 @@ if (process.argv[1]?.endsWith('score-check.mjs')) {
   }).listen(0, '127.0.0.1');
   await new Promise(r => server.once('listening', r)); await mkdir(out, { recursive: true });
   const debug = await freePort(), gpu = process.env.YOGA2_GPU ? ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
-  const chrome = spawn(process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', `--user-data-dir=${out}/.chrome`, ...gpu, `--remote-debugging-port=${debug}`, 'about:blank'], { stdio: 'ignore' });
+  const chrome = spawn(process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', '--mute-audio', `--user-data-dir=${out}/.chrome`, ...gpu, `--remote-debugging-port=${debug}`, 'about:blank'], { stdio: 'ignore' });
   try {
     let tab; for (let i = 0; i < 80 && !tab; i++) { try { tab = (await (await fetch(`http://127.0.0.1:${debug}/json`)).json()).find(t => t.type === 'page'); } catch { /* starting */ } await new Promise(r => setTimeout(r, 250)); }
     const ws = new WebSocket(tab.webSocketDebuggerUrl); await new Promise(r => { ws.onopen = r; });

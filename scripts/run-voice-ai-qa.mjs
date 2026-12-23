@@ -73,7 +73,7 @@ async function runModel(size) {
   const status = tool ? await tool.ask({ cmd: 'status' }) : null;
   if (tool && !status.available) { tool.stop(); throw new Error(`system AI not available: ${status.status} ${status.reason}`); }
   const debug = await freePort(), out = join(root, size);
-  const chrome = spawn(chromePath, ['--headless=new', `--user-data-dir=${resolve('.cache/voice-ai-chrome')}`, '--enable-unsafe-webgpu', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream',
+  const chrome = spawn(chromePath, ['--headless=new', '--mute-audio', `--user-data-dir=${resolve('.cache/voice-ai-chrome')}`, '--enable-unsafe-webgpu', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream',
     '--autoplay-policy=no-user-gesture-required', '--window-size=1280,900', `--remote-debugging-port=${debug}`, 'about:blank'], { stdio: 'ignore' });
   try {
     let tabs = []; for (let i = 0; i < 240 && !tabs.length; i++) { try { tabs = (await (await fetch(`http://127.0.0.1:${debug}/json`)).json()).filter(t => t.type === 'page' && !t.url.startsWith('chrome://')); } catch { /* starting */ } await sleep(250); }
