@@ -21,7 +21,7 @@
 | 功能 | 程式 | 平台差異 | 文件 | 測試 |
 |---|---|---|---|---|
 | 開啟：先下載教練，顯示「正在載入 Luna：幾 MB」；失敗有「重新載入」。瀏覽器封鎖網站儲存也開得起來，只是重開就忘記 | `src/flow/early.js`、`src/devices/display/loading-screen.js`、`src/index.html`（`boot-watch`） | App：教練在 App 裡，不下載；失敗的話說「關掉 App 再重新打開」 | MODULES.md（網路）、RULES.md | `net`、`net-file`、`boot-watch`、`own-storage`；完整 761；自測「3D scene ready」 |
-| 3D 被系統收走又還回來：說「3D 畫面正在恢復」，在前面等 10 秒沒回來才請人重新載入，在背景不算 | `src/devices/gpu/index.js`（`onContext`）、`src/devices/gpu/drawn.js` | 一樣 | RULES.md、MODULES.md（顯示卡） | `context-lost`、`drawn-pictures`、`coach-textures-refresh`；完整 372、1339 |
+| 3D 被系統收走又還回來：說「3D 畫面正在恢復」，回來後卡片回到原本的樣子（第一次載入時就是下載到哪裡）；在前面等 10 秒沒回來才請人重新載入，在背景不算 | `src/devices/gpu/index.js`（`onContext`）、`src/devices/gpu/drawn.js` | 一樣 | RULES.md、MODULES.md（顯示卡） | `context-lost`、`boot-watch`（卡片）、`drawn-pictures`、`coach-textures-refresh`；完整 372、1339 |
 | 全螢幕：畫面一直填滿 | `src/devices/display/fullscreen.js` | 網頁：第一次點畫面時連瀏覽器的列也藏起來（iPhone Safari 不行）。App 沒有這顆按鈕。Mac 開啟就全螢幕（Control+Command+F 切換），Windows 按 F11 | MAC_APP.md、APPS.md、README.md | `fullscreen`、`fullscreen-tools`；完整「first tap goes full screen」；自測（Android）「opens full screen」 |
 | 上面一條：兩個分數、麥克風、相機、聲音、離開／進入瑜伽館（關卡裡是「回地圖」）、⋯ | `src/index.html`、`src/flow/level-panel.js`、`src/devices/bars/` | 一樣 | MODULES.md（畫面的原則） | `bars`、`level-panel`、`touch-size-1599`（比對文字）；完整 1599 |
 | 下面一條：課程名稱、開始帶練／暫停／繼續；上一行是提示或字幕 | `src/coach/lesson/panel.js`、`src/devices/bars/hint.js` | 一樣 | MODULES.md | `hint-display`、`controls-at-bottom`；完整 583 |
@@ -75,7 +75,7 @@
 | 表演：暫停、繼續、跳過；要先點一下才有聲音時有「點一下開始表演」「開啟聲音」 | `src/coach/show/player.js`、`src/flow/level-panel.js` | 一樣 | PLAY_LEVELS.md | `level-panel`、`show-needs-tap`、`show-voice`、`show-end-time`；完整 337、575、578 |
 | 表演中點地上：表演停住，她走過去再走回來 | `src/flow/show-walk.js` | 一樣 | README.md、PLAY_LEVELS.md | `show-walk`；完整 1298 |
 | 會問問題的表演：點選項或用說的，「快一點」跳到下一題，結局會記住 | `src/flow/level-game.js`、`src/show-kit/play.js` | 一樣（內建的只有哲學課堂；成就只有玩家蓋的樓用到，網頁版才有） | YOGA_CITY_BUILDING.md | `level-game`、`story-voice`、`show-voice` |
-| 即時遊戲：手指左右拖或方向鍵控制她 | `src/flow/live-game.js`、`src/devices/touch/live-input.js` | 內建的樓都沒有用；只有玩家蓋的樓，所以 App 沒有 | MODULES.md | 這兩個檔：缺（CI `test:building-api` 只測範例樓自己的遊戲） |
+| 即時遊戲：手指左右拖或方向鍵控制她 | `src/flow/live-game.js`、`src/devices/touch/live-input.js` | 內建的樓都沒有用；只有玩家蓋的樓，所以 App 沒有 | MODULES.md | `live-game`；CI `test:building-api`（範例樓自己的遊戲） |
 | 表演完在原地鋪瑜伽墊上課；看不到她就換到場地的墊子 | `src/flow/play-levels.js`、`src/flow/place-behind.js` | 一樣 | PLAY_LEVELS.md | `lesson-spot`、`place-behind`、`practice-mat` |
 | 過關：在鏡頭和像教練的平均、「下一關」「再一次」；進度記在裝置上，全部的關都可以直接去 | `src/flow/level-panel.js`、`src/flow/level-progress.js` | 一樣 | PLAY_LEVELS.md | `play-levels-state`、`levels`；完整「the lesson ends in the result」 |
 | 回地圖：右上按鈕（或說「離開」），從那棟樓的門口出來；門還在開、表演剛結束時也可以 | `src/flow/way-out.js`、`src/flow/play-levels.js` | 一樣 | PLAY_LEVELS.md | `way-out`、`level-flow`、`leaving-a-show`；完整「回地圖」 |
@@ -158,7 +158,7 @@ AI 可以選的指令是 `voice-controls.js` 的 `AI_COMMANDS`（32 個，含十
 |---|---|---|---|---|
 | 和 AI 教練說話 | `src/coach/talk/local-ai.js`、`src/devices/ai/runner.js` | 網頁：Qwen3.5 0.8B，要 WebGPU。iPhone 網頁沒有，畫面說要用 App。App：先用系統內建的（iPhone、Mac 的 Apple Intelligence，Android 的 Gemini Nano），沒有就用 Gemma 4；Windows 只有 Gemma 4 | APPS.md、ARCHITECTURE.md | `local-ai`、`llm-choice`、`native-llm`、`litert-web`；自測「local AI loads」「AI runs …」 |
 | 「允許下載 AI 模型」：按了才下載，按鈕寫大小 | `src/devices/ai/native.js`、`runner.js` | 網頁約 0.5 GB；App 約 2.6 到 3.5 GB。下載中相機照常用；離開瑜伽館，下載自己繼續 | RULES.md、README.md、APPS.md | `native-llm`、`model-size-words`；完整 328 |
-| 從本機檔案載入模型 | `src/coach/talk/voice-panel.js`、`src/devices/ai/native.js` | 網頁、Android 有按鈕選檔案；其他 App 把檔案放進 `models` 資料夾 | APPS.md、README.md | `native-llm`、`app-bridges`（App）；網頁：缺 |
+| 從本機檔案載入模型 | `src/coach/talk/voice-panel.js`、`src/devices/ai/native.js` | 網頁、Android 有按鈕選檔案；其他 App 把檔案放進 `models` 資料夾 | APPS.md、README.md | `native-llm`、`app-bridges`（App）、`local-ai`、`litert-web`（網頁） |
 | AI 只在練瑜伽時開：到小鎮、看表演時放掉模型，回來再載入 | `src/flow/ai-for-yoga.js`、`src/devices/ai/runner.js` | 一樣 | RULES.md | `ai-for-yoga`、`local-ai`、`app-bridges`；完整 1189；自測（Mac）1189 |
 | AI 準備好會打招呼；「和 Luna 打招呼」按鈕 | `src/coach/talk/voice-panel.js`、`src/flow/default-media.js` | 一樣（沒有 AI 就不會打招呼） | README.md | `default-media`、`voice-guidance-panel` |
 | 持續姿勢偏差時，AI 補充說明（預設 20 秒一次） | `src/coach/talk/hint-speech.js` | 沒有 AI 就沒有 | HINT_STATE.md | `hint-speech` |
@@ -167,7 +167,7 @@ AI 可以選的指令是 `voice-controls.js` 的 `AI_COMMANDS`（32 個，含十
 | 聲音按鈕：關掉就全部沒聲音，會記住 | `src/devices/sound-out/wish.js` | 一樣 | MODULES.md | `sound-wish`、`sound-out`；完整 219 |
 | 麥克風按鈕：可以單獨關；相機關了它也關 | `src/flow/default-media.js` | 一樣 | README.md | `default-media`；完整 1428 |
 | 表演的配樂；她說話時音樂讓開 | `src/devices/sound-out/music.js`、`floor.js` | iPhone 要先點過畫面才有聲音 | MODULES.md、SHOW_CHECKLIST.md | `sound-unlock`、`story-sound`；完整「its sound plays」；`scripts/check-shows.mjs` |
-| 來電時不聽，音量放回去 | `PhoneCall.java`、`CallAudio.java` | 只有 Android App | VOICE.md | `phone-call` |
+| 來電時不聽，音量放回去 | `PhoneCall.java`、`CallAudio.java` | 只有 Android App | VOICE.md | `phone-call`、`call-release` |
 
 ## 9. 造型、樓、寵物、照片、匯入
 
@@ -178,13 +178,13 @@ AI 可以選的指令是 `voice-controls.js` 的 `AI_COMMANDS`（32 個，含十
 | 連點 Luna 7 下換運動裝 | `src/coach/model/outfit.js` | 一樣，只在 Cosplay 館 | README.md、PLAY_LEVELS.md | `outfit` |
 | 我的造型：存參考圖、上傳新造型，主機做成 3D 自動換上；再穿、移除 | `src/flow/my-outfit.js`、`report-server/outfits.py` | 只有網頁版 | README.md、src/outfits/README.md | `my-outfit`、`wardrobe`、`host-custom-flows`；`report-server/test_server.py`；自測「no player-made …」（確認 App 沒有） |
 | 看別人的造型：輸入字串 | `src/flow/my-outfit.js` | 只有網頁版 | README.md | `my-outfit` |
-| 建築公司：說想要的房子、加照片、送出；重做（蓋好前原來那棟還在）、移走 | `src/flow/company.js`、`my-buildings.js` | 只有網頁版。App 進得去，只說「新的房子會跟著 App 更新一起出現在小鎮裡」 | README.md、report-server/README.md | `my-buildings`、`host-custom-flows`；`report-server/test_server.py` |
+| 建築公司：說想要的房子、加照片、送出；重做（蓋好前原來那棟還在）、移走；蓋好了但存不下就說，按那一棟再拿一次 | `src/flow/company.js`、`my-buildings.js` | 只有網頁版。App 進得去，只說「新的房子會跟著 App 更新一起出現在小鎮裡」 | README.md、report-server/README.md | `my-buildings`、`host-custom-flows`；`report-server/test_server.py` |
 | 我的街區：最多 16 棟；複製字串和 ID、看別人的房子、公開的房子、公開的字串 | `src/flow/company.js`、`src/flow/town-registry.js` | 只有網頁版 | README.md、MODULES.md | `my-buildings` |
 | 綁定新手機：6 位數綁定碼 | `src/flow/my-buildings.js`、`src/devices/net/player.js` | 只有網頁版 | README.md、report-server/README.md | `my-buildings` |
 | 寵物店：上傳寵物照片（最多 4 隻）；小鎮的三隻貓、一隻柴犬；不帶 | `src/flow/my-pets.js`、`pet-shop.js` | 上傳照片只有網頁版；App 只有小鎮的 | README.md、MODULES.md | `pets`、`my-buildings` |
 | 從鐵塔拍整個城市的照片，存照片 | `src/flow/photo.js` | 手機網頁、iPhone：分享選單；Android：「下載」；電腦：下載 | RULES.md | `photo`、`save-file`；完整 1333、1377 |
 | 換教練 GLB：選自己的模型，先檢查再換上（表演中選的，表演結束才換）；還原 Luna | `src/coach/model/coach-glb.js`、`glb-file.js` | 一樣，只存在裝置上 | GLB_IMPORT.md | `coach-glb`、`glb-upload`、`store-local-import` |
-| 課程包：上傳、貼上、下載範本、複製範本、下載、移除、還原 | `src/flow/pack-panel.js`、`src/courses/pack.js` | 一樣，只存在裝置上（Mac 用 macOS 的選檔案畫面） | src/courses/README.md、course-packs/README.md | `course-pack`、`pack-in-use`、`store-local-import`；移除、還原、複製的畫面：缺 |
+| 課程包：上傳、貼上、下載範本、複製範本、下載、移除、還原；瀏覽器不讓網頁存東西就說，不加入 | `src/flow/pack-panel.js`、`src/courses/pack.js` | 一樣，只存在裝置上（Mac 用 macOS 的選檔案畫面） | src/courses/README.md、course-packs/README.md | `course-pack`、`pack-in-use`、`pack-panel`、`store-local-import` |
 
 ## 10. ⋯ 選單，每一項
 
@@ -212,7 +212,7 @@ AI 可以選的指令是 `voice-controls.js` 的 `AI_COMMANDS`（32 個，含十
 | 語音與 AI | AI 狀態、允許下載、重試、從本機檔案載入 | 見第 8 節 | 上下文和失敗診斷要開「開發者選項」 | APPS.md | `ai-context-settings`、`local-ai` |
 | 效能 | 省電模式 | 畫面和場景簡單一點 | 一樣 | PERFORMANCE.md、PLAY_LEVELS.md | `shadow-quality`、`workload-budget` |
 | 效能 | 3D FPS、CPU／GPU 降載、自動降規、AI 等待上限、效能監測 | 開發者用 | App 預設看不到 | PERFORMANCE.md、TASK_PERFORMANCE.md | `performance-policy`、`task-performance`、`task-performance-panel` |
-| 螢幕照與回報 | 回報問題 | 寫一行，把日誌和螢幕照公開到 GitHub | 一樣 | README.md、`privacy.html` | `report-panel`、`report`；完整 250、297、348 |
+| 螢幕照與回報 | 回報問題 | 寫一行，把日誌和螢幕照公開到 GitHub；沒送出時同一行字重送同一份，換一行字就是新的一份 | 一樣 | README.md、`privacy.html` | `report-panel`、`report`；完整 250、297、348 |
 | 螢幕照與回報 | 下載除錯包、展示用螢幕照 | 只存在裝置上 | iPhone：分享選單；Android：「下載」；Mac：「下載」資料夾；其他：瀏覽器下載 | README.md | `report-panel`、`save-file` |
 | 螢幕照與回報 | 開發者選項 | 顯示上面那些開發者的項目，會記住 | 網頁預設開，App 預設關 | ARCHITECTURE.md | `developer` |
 
@@ -227,7 +227,7 @@ AI 可以選的指令是 `voice-controls.js` 的 `AI_COMMANDS`（32 個，含十
 | 字大小跟著系統，可以放大網頁 | `src/style.css`、`ios/Yoga2/PracticeView.swift`（`TextSize`） | iPhone App 跟系統的字級，其他跟瀏覽器或 WebView | README.md、MODULES.md | `text-size-1598`（比對文字）；完整 1598 |
 | 按鈕至少 44 px | `src/style.css` | 一樣 | MODULES.md | `touch-size-1599`（比對文字）；完整 1599 |
 | 螢幕閱讀器：被 3D 蓋住的不念 | `src/devices/display/fullscreen-tools.js`（`inert`） | 一樣 | MODULES.md | `fullscreen-tools` |
-| Esc 關選單、關課程清單 | `src/flow/menu.js`、`src/coach/lesson/panel.js` | 一樣 | README.md、MODULES.md | `menu-one-at-a-time`（選單）；課程清單：缺 |
+| Esc 關選單、關課程清單 | `src/flow/menu.js`、`src/coach/lesson/panel.js` | 一樣 | README.md、MODULES.md | `menu-one-at-a-time`（選單）、`lesson-panel`（課程清單） |
 
 ## 12. App 才有的
 
@@ -238,7 +238,7 @@ AI 可以選的指令是 `voice-controls.js` 的 `AI_COMMANDS`（32 個，含十
 | 選檔案 | `FileChoice.java`、`MainActivity.java`；Mac 的 `main.swift` | Android、Mac（其他的網頁元件自己有） | APPS.md、MAC_APP.md | `file-chooser`、`app-bridges` |
 | 頁面的程序被系統收走：自己再打開頁面 | `MainActivity.java`、`PracticeView.swift`、`MainForm.cs` | App（Mac 的 WebKit 自己會） | APPS.md | `app-bridges`（只讀程式）；要在裝置上試：BUILD-TEST.md |
 | 接上鍵盤、摺疊機打開：課不中斷 | `AndroidManifest.xml` | Android | BUILD-TEST.md | `app-bridges`（只讀程式） |
-| 返回鍵：有上一頁就回上一頁，沒有就離開 | `MainActivity.java`（`onBackPressed`） | Android | STORE_ANDROID.md | 缺（人工測過） |
+| 返回鍵：有上一頁就回上一頁，沒有就離開 | `MainActivity.java`（`onBackPressed`） | Android | STORE_ANDROID.md（二、執行品質） | 缺（人工測過） |
 | 選單列：關於、結束、重新載入、全螢幕、剪下貼上 | `mac/Yoga2/main.swift` | Mac | MAC_APP.md | 缺 |
 | 外部連結在瀏覽器打開 | 四個 App 的殼 | App | APPS.md | 缺 |
 | 自我測試：頁面、語音、3D、AI、第一個有表演的關卡、沒有玩家做的東西 | `SelfTest.swift`、`SelfTest.cs`、`scripts/android-self-test.mjs` | App | APPS.md、BUILD-TEST.md | `ios-self-test`、`app-words-1577` |

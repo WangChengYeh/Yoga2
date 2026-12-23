@@ -46,7 +46,16 @@ final class CallAudio {
 
     CallAudio(Context context) {
         this.context = context.getApplicationContext(); audio = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
-        try { audio.addOnModeChangedListener(this.context.getMainExecutor(), this::modeChanged); } catch (Exception ignored) { }
+        try { audio.addOnModeChangedListener(this.context.getMainExecutor(), watch); } catch (Exception ignored) { }
+    }
+    /** The phone keeps this until it is taken off, also after the screen it was made for is gone: a screen made again has a
+     *  CallAudio of its own, and the old one would take the new one's call mode for a phone call and put `on` out. */
+    private final AudioManager.OnModeChangedListener watch = this::modeChanged;
+    private boolean released;
+    /** The screen is closed: the phone gets its own sound back, and its calls are not followed here any more. */
+    void release() {
+        leaveNow(); released = true;
+        try { audio.removeOnModeChangedListener(watch); } catch (Exception ignored) { }
     }
 
     void onCall(java.util.function.Consumer<Boolean> then) { onCall = then; }
@@ -57,6 +66,7 @@ final class CallAudio {
      *  call mode is the phone app's now: our state and volume are let go without touching the mode, and listening waits;
      *  when the call is over, listening comes back (as the iPhone app does after an interruption). */
     private void modeChanged(int reported) {
+        if (released) return;   // posted before it was taken off
         // The mode now, not the one reported: the report is posted, and our own call mode left meanwhile must not read as a call.
         int mode = audio.getMode();
         // #1744: ours is our request, held through a call, not only while listening. #1785: the steps and their order are
@@ -72,7 +82,7 @@ final class CallAudio {
     /** Listening starts (or goes on): enter call mode, or stay in it. */
     void enter() {
         main.removeCallbacks(leave);
-        if (!CallMode.enter(active, call.busy())) return;
+        if (released || !CallMode.enter(active, call.busy())) return;
         try {
             audio.setMode(AudioManager.MODE_IN_COMMUNICATION); call.held(true);
             // Out loud unless something is plugged in or paired: only replace the earpiece.
@@ -98,6 +108,7 @@ final class CallAudio {
     /** Our call mode let go: the coach's level kept, the phone's call volume put back; normal: also the phone's mode
      *  (not while a call has it). */
     private void let(boolean normal) {
+        if (released) return;   // `on` is the next screen's now
         main.removeCallbacks(leave); main.removeCallbacks(level);
         on = false;
         if (!active) return;

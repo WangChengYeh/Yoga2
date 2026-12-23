@@ -23,7 +23,7 @@ npm run test:pose-sheet       # Chrome：Luna 擺出每一課的姿勢，畫成�
 npm run test:pose-photo       # Luna 的半身圖跑 MediaPipe 骨架（需要 Python 3.12）
 ```
 
-whole-app 也用 .NET 編譯、執行 Windows App 不需要 Windows 的那段（`windows/Tests/RoundGateTest.csproj`，issue 679）。單元測試裡有 13 個檔用 javac 編 Android 的純 Java 類別（沒有 JDK 就跳過）。這兩種是「CI 只跑網頁版」的例外（不到一分鐘、不用模擬器），見 [RULES.md](RULES.md)「工作方式」第 13 條。
+whole-app 也用 .NET 編譯、執行 Windows App 不需要 Windows 的那段（`windows/Tests/RoundGateTest.csproj`，issue 679）。單元測試裡有十幾個檔用 javac 編 Android 的純 Java 類別（沒有 JDK 就跳過）；`call-release` 連 `CallAudio.java`、`TtsBridge.java` 也編，用幾個小替身代替它們叫到的 Android（`tests/helpers/java.js` 的 `stubs`）。這兩種是「CI 只跑網頁版」的例外（不到一分鐘、不用模擬器），見 [RULES.md](RULES.md)「工作方式」第 13 條。
 
 改到哪一塊，合併前在本機跑那一塊的就好，例如改選單跑 `test:settings-layout`，改蓋樓介面或主機的讀圖（`scripts/coach/read_clothes.py`）跑 `test:slow`。
 

@@ -34,7 +34,9 @@ export function createCompany({ mine, pick = pickPicture, copy = copyText, say =
       does: () => { redoing = o; listening = 'redo'; tell(`${o.why ? `上次：${o.why}` : ''}請說或打「${o.name || '這一棟'}」要怎麼改，例如：「水更真實，加一座大滑水道」`); return true; } })), { text: '回上一頁', does: () => turn('mine') }];
     if (page === 'remove') return [...mine.list.map(o => ({ text: o.name || `#${o.id.slice(0, 4)}`, side: '按一下移走', does: async () => { await mine.remove(o.id); tell(`移走了「${o.name || '這一棟'}」。要加回來，用 ID：${o.id}`); page = 'mine'; changed(); return true; } })), { text: '回上一頁', does: () => turn('mine') }];
     if (page === 'mine') return [...mine.list.map(o => (o.state === 'kept' ? { text: o.name || `#${o.id.slice(0, 4)}`, side: '按一下走過去', does: () => { const said = go(`own-${o.id.slice(0, 8)}`); if (said) say(said); return Boolean(said); } }
-      : { text: o.name || `#${o.id.slice(0, 4)}`, lacks: STATE[o.state] || o.state, does: () => (o.why ? (tell(o.why), true) : false) })),
+      // Not made: a tap says why. Made, but it did not fit on this device: a tap fetches it again.
+      : o.state === 'failed' ? { text: o.name || `#${o.id.slice(0, 4)}`, side: o.unkept ? '存不下，按一下再拿一次' : STATE.failed, does: () => { const got = o.unkept ? mine.again(o.id) : { ok: false, why: o.why || '這一棟沒有蓋成。' }; tell(got.ok ? '再拿一次，下載中…' : got.why); return true; } }
+      : { text: o.name || `#${o.id.slice(0, 4)}`, lacks: STATE[o.state] || o.state, does: () => false })),
       // Issue 1075: a building goes to a friend by its ID; one of theirs comes in by the ID they give.
       { text: '我的字串', side: named || '複製給朋友', does: async () => { const mine_ = named || mine.me, done = await copy(mine_); tell(done ? `已複製你的字串：${mine_}。朋友輸入它，就能看到你所有的房子。` : `沒辦法自動複製，請長按選取：${mine_}`); return done; } },
       ...(mine.list.some(o => o.state === 'kept') ? [{ text: '房子的 ID', side: '複製給朋友', does: () => turn('ids') }] : []),

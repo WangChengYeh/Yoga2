@@ -59,9 +59,10 @@ sealed class SpeechBridge
         Send("audioend", new(), id); Send("end", new(), id);
     }
 
-    async Task<SpeechRecognizer?> RecognizerFor(string lang)
+    /// The recognizer for this language, or why there is none, in the page's words.
+    async Task<(SpeechRecognizer? ready, string why)> RecognizerFor(string lang)
     {
-        if (recognizer != null && recognizerLang == lang) return recognizer;
+        if (recognizer != null && recognizerLang == lang) return (recognizer, "");
         recognizer?.Dispose(); recognizer = null;
         var created = SpeechRecognizer.SupportedTopicLanguages.Count > 0 ? new SpeechRecognizer(new Language(lang)) : new SpeechRecognizer();
         created.Constraints.Add(new SpeechRecognitionTopicConstraint(SpeechRecognitionScenario.Dictation, "dictation"));
@@ -74,9 +75,9 @@ sealed class SpeechBridge
             Send("result", new() { ["transcript"] = heard, ["isFinal"] = false, ["confidence"] = 0.9 }, round);
         };
         var compiled = await created.CompileConstraintsAsync();
-        if (compiled.Status != SpeechRecognitionResultStatus.Success) { created.Dispose(); return null; }
+        if (compiled.Status != SpeechRecognitionResultStatus.Success) { created.Dispose(); return (null, SpeechErrors.OfLanguage(compiled.Status.ToString())); }
         recognizer = created; recognizerLang = lang;
-        return recognizer;
+        return (recognizer, "");
     }
 
     async Task StartAsync(int id, string lang)
@@ -89,9 +90,9 @@ sealed class SpeechBridge
             // changed for another language only when none runs.
             if (!await rounds.Free(LetGoMs)) { if (id == session && !ended) Fail("aborted", id); return; }
             if (id != session || ended) return;
-            var active = await RecognizerFor(lang);
+            var (active, why) = await RecognizerFor(lang);
             if (id != session || ended) return;
-            if (active == null) { Fail("language-not-supported", id); return; }
+            if (active == null) { Fail(why, id); return; }
             var done = rounds.TryBegin();   // never two at once, whatever came in between
             if (done == null) { Fail("aborted", id); return; }
             Send("start", new(), id); Send("audiostart", new(), id);
@@ -106,7 +107,7 @@ sealed class SpeechBridge
             ended = true;
             if (result.Status == SpeechRecognitionResultStatus.Success && !string.IsNullOrWhiteSpace(result.Text))
                 Send("result", new() { ["transcript"] = result.Text, ["isFinal"] = true, ["confidence"] = 0.9 }, id);
-            else Send("error", new() { ["error"] = result.Status == SpeechRecognitionResultStatus.MicrophoneUnavailable ? "audio-capture" : "no-speech" }, id);
+            else Send("error", new() { ["error"] = SpeechErrors.OfRound(result.Status.ToString()) }, id);
             Send("audioend", new(), id); Send("end", new(), id);
         }
         catch (UnauthorizedAccessException) { Fail("not-allowed", id); }

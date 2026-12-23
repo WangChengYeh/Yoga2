@@ -7,6 +7,7 @@
 除錯包 `diagnostics.json` 最上面的 `failures` 是每一次失敗的完整紀錄，重新開頁面也留著（`localStorage` 的 `yoga2.failures.v1`，最新 12 筆）。每筆有：時間、版號、模組（ai／camera／voice／speech／scene／webgl／js）、代碼、階段、原始錯誤（名稱、訊息、stack、位置），以及當時的狀況（`context`）。AI 的 `context` 包含模型 id、下載到幾 bytes（`modelStore.received`／`wanted`）、最後一次進度、失敗資源、GPU 能力、最近的階段。
 
 - 正在載入時頁面被關掉或殺掉（iOS 不給錯誤）：下次開啟時記一筆 `INTERRUPTED`，附上當時的階段和下載到幾 bytes。
+- `MODEL_LIST_UNREAD`：網頁讀不到模型清單（`llm-models.json`），是網路，不是模型或選的檔案；不記成這個瀏覽器載入失敗，下次再試。
 - `GEMMA_FAILED_BEFORE`：`firstFailure` 是第一次失敗的完整原因（`yoga2.llm.webFailedDetail`，「重試 AI 教練」也不刪）。
 - 斷線、重新整理或關頁面造成的下載中斷（Safari「Load failed」、AbortError、HTTP 5xx）不算 Gemma 在這個瀏覽器失敗，下次會再試。
 - 錯誤文字經 `cleanAIText` 處理：網址去掉 query、去掉 token。語音辨識到的話、問題與回答不記。

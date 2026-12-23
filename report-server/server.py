@@ -329,7 +329,7 @@ def handler(reports, outfits=None, buildings=None, pets=None, selftests=None):
 
         def do_GET(self):  # noqa: N802
             if self.path.split('?')[0] in ('/api/status', '/'):
-                return self.reply(200, {'ready': True, 'repo': REPO, **{name: bool(part) for name, part in zip(('outfits', 'buildings', 'pets'), parts)},
+                return self.reply(200, {'ready': True, 'repo': REPO, **{name: bool(there(part)) for name, part in zip(('outfits', 'buildings', 'pets'), parts)},
                                         **({'address': dict(ADDRESS)} if ADDRESS else {})})
             on = [there(part) for part in parts]
             outfits, buildings, pets = on
