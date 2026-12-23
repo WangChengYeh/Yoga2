@@ -61,7 +61,7 @@
 |---|---|---|---|---|
 | **離開和停止** | 每個地方只有一個出口：按的、說的、選單的 Tour／Yoga 都走它，她從那棟樓的門口出來。做到一半的事在離開的當下結束：鏡頭滑行、還在開的門、之後才載好的場地（放掉）、她排隊的話。還沒走完時再按「回地圖」不做事，要去的地方等她出來才去。「停止」馬上算停止。程式每次等待之後，先問人還要不要，再往下做 | `flow/way-out.js`（出來了沒、接著去哪）、`flow/play-levels.js`、`flow/tour.js` | 自己有什麼做到一半的事、怎麼結束 | `tests/level-flow.test.js`、`tests/leaving-a-show.test.js`、`tests/lesson-spot.test.js`、`tests/tour.test.js` |
 | **換教練** | 在原地換，不重新開頁面（issue 1107）；表演中選的先存好，表演結束才換上，並說出來；一次換一位。跟著教練的東西（寵物、衣服、名牌、「換教練」卡片）每次都問現在站著的是誰，不記住上一位的骨架 | `coach/model/coach-glb.js`（`createCoachSwitch`）；放上舞台：`app.js` 的 `wearCoach` | 要換成誰 | `tests/coach-glb.test.js`、`tests/pets.test.js`、`tests/host-custom-flows.test.js` |
-| **連按兩下** | 第二下只算在第一下點的東西上：0.4 秒內、同一個地方，手指下換成別的按鈕，或同一顆換了字，就不算。整頁一條，按鈕不用自己擋 | `devices/touch/second-tap.js` | 無 | `tests/second-tap.test.js` |
+| **連按兩下** | 第二下只算在第一下點的時候就在那裡的東西上：0.4 秒內、同一個地方，手指下的按鈕是第一下之後才出現、才移過來，或換了字，就不算，不管第一下點在按鈕、3D 還是面板的空白。3D 本身、本來就在旁邊的按鈕，照樣連點。整頁一條，按鈕不用自己擋 | `devices/touch/second-tap.js` | 無 | `tests/second-tap.test.js` |
 | **人做的優先於程式自己做的** | 程式自動拍的照片不換掉人開著的那張；程式自己接著開始的課不關人打開的選單，等人關了才開始；用說的「打開相機」「關閉相機」直接設成要或不要，不是去按那顆會切換的按鈕 | `flow/photo.js`、`flow/pause-parts.js`、`flow/default-media.js` | 這一次是人做的，還是程式做的 | `tests/photo.test.js`、`tests/lesson-after-pause.test.js`、`tests/default-media.test.js` |
 
 ## 上課的判斷和課程包
