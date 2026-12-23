@@ -364,3 +364,13 @@ test('issue 1751: 「重新下載模型」 removes the kept file before the mode
  const gone=[],entry={id:'web',label:'x'};const {self,loads}=await litertWorker({engine:{},candidates:[entry],forgetModel:async e=>{gone.push(e);assert.equal(loads.length,1);return 1;}});
  await self.onmessage({data:{type:'load'}});assert.deepEqual(gone,[]);await self.onmessage({data:{type:'load',reset:true}});assert.deepEqual(gone,[entry]);assert.equal(loads.length,2);
 });
+test('issue 1445: how long this device takes over an answer is measured on its own: a sentence said, or one stopped later than the last took; a command is no measure', async t => {
+ t.mock.timers.enable({ apis: ['Date'], now: 1e12 }); const h = harness({ responseDeadlineMs: 30000 }); await h.ai.enable(); h.ready(); const w = h.workers[0], state = { time: 8 }; assert.equal(h.ai.answerMs, null);
+ const reply = ms => { t.mock.timers.tick(ms); w.onmessage({ data: { type: 'reply', id: w.messages.at(-1).id, text: '慢慢來。' } }); };
+ const hint = () => h.ai.explainHint({ message: '留意手肘。' }, { samples: 3 }, state);
+ let p = hint(); t.mock.timers.tick(200); h.ai.cancelGuidance(); await p; assert.equal(h.ai.answerMs, null, 'stopped before the first: nothing known');
+ p = h.ai.command('慢一點'); reply(300); await p; assert.equal(h.ai.answerMs, null);
+ p = h.ai.greet(state); reply(700); await p; assert.equal(h.ai.answerMs, 700);
+ p = hint(); t.mock.timers.tick(200); h.ai.cancelGuidance(); await p; assert.equal(h.ai.answerMs, 700);
+ p = hint(); t.mock.timers.tick(2500); h.ai.cancelGuidance(); await p; assert.equal(h.ai.answerMs, 2500); h.ai.disable();
+});

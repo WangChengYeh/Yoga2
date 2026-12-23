@@ -401,6 +401,33 @@ test('issue 1482: a lesson\'s line is heard to its end when a correction comes b
   }
 });
 
+// The course's own words and the corrections share her voice: a cue due during a correction is said after it, or not at all once its time is over.
+test('issue 1482: a course cue waits for a correction to end and none takes its place; too late to be true, it is let go', () => {
+  const h = harness(), speak = (text, how) => h.session.speak(text, how), last = () => h.utterances.at(-1);
+  speak('左膝再彎一點。', { kind: 'correction' }); last().onstart(); const cancels = h.cancelled;
+  speak('慢慢回正。', { kind: 'guidance', within: 5000 }); speak('右肘伸直。', { kind: 'correction' });
+  assert.equal(h.utterances.length, 1); assert.equal(h.cancelled, cancels); last().onend(); assert.equal(last().text, '慢慢回正。'); said(last());
+  assert.equal(h.utterances.length, 2, 'the correction did not wait behind it');
+  speak('左膝再彎一點。', { kind: 'correction' }); last().onstart(); speak('慢慢回正。', { kind: 'guidance', within: -1 }); last().onend();
+  assert.equal(h.utterances.length, 3); assert.equal(h.session.audioEvents.at(-1).event, 'too-late'); h.session.stop();
+});
+test('issue 1482: the correction stopped, the cue that waited is said; the cues stopped, it is not', () => {
+  for (const [stop, then] of [['correction', '慢慢回正。'], ['guidance', '左膝再彎一點。'], [undefined, '左膝再彎一點。']]) {
+    const h = harness(); h.session.speak('左膝再彎一點。', { kind: 'correction' }); h.session.speak('慢慢回正。', { kind: 'guidance' });
+    h.session.cancelSpeech(stop); h.utterances[0].onend?.(); assert.equal(h.utterances.at(-1).text, then, String(stop)); h.session.stop();
+  }
+});
+test('issue 1482: a warning takes the place of the correction she is on; the cue that waited is said after it', () => {
+  const h = harness(); h.session.speak('左膝再彎一點。', { kind: 'correction' }); h.session.speak('慢慢回正。', { kind: 'guidance' });
+  h.session.speak('膝蓋對齊腳尖。', { kind: 'correction', over: true }); assert.equal(h.utterances.at(-1).text, '膝蓋對齊腳尖。'); said(h.utterances.at(-1));
+  assert.equal(h.utterances.at(-1).text, '慢慢回正。'); h.session.stop();
+});
+test('issue 1482: a correction whose voice fails twice does not take the waiting cue with it', () => {
+  const h = harness(); h.session.speak('左膝再彎一點。', { kind: 'correction' }); h.session.speak('慢慢回正。', { kind: 'guidance' });
+  h.utterances[0].onerror({ error: 'network' }); assert.equal(h.utterances.length, 1); h.run(1500); assert.equal(h.utterances.at(-1).text, '左膝再彎一點。');
+  h.utterances.at(-1).onerror({ error: 'network' }); assert.equal(h.utterances.at(-1).text, '慢慢回正。'); h.session.stop();
+});
+
 // Heard while the AI thinks: half a word is not yet anything, more talk waits, a command stops it.
 test('issue 1842: half a word while the AI thinks leaves its answer on its way; so does more talk; 「暫停」 stops it', async () => {
   for (const [words, answers] of [[[['有', false], ['嗯嗯嗯', true]], true], [[['喂', false], ['喂你好嗎有聽到嗎', true]], true], [[['暫', false], ['暫停', true]], false]]) {
@@ -413,4 +440,10 @@ test('issue 1842: with no reading of the mouth to tell by, what is heard is look
   const h = harness({ mouthOpen: () => false, mouthUnseen: () => true, onText: text => { h.texts.push(text); return text === '暫停' ? '好。' : new Promise(() => {}); }, holdWhileThinking: () => false });
   h.session.enable(); h.instances.at(-1).result('腰有點緊'); assert.deepEqual(h.texts, [], 'not in the lesson'); h.session.acceptText('腰有點緊'); h.instances.at(-1).result('暫停');
   assert.deepEqual(h.texts, ['腰有點緊', '暫停']); h.instances.at(-1).result('繼續'); assert.deepEqual(h.texts, ['腰有點緊', '暫停'], 'nor while she speaks'); h.session.stop();
+});
+test('issue 1445: a correction cut by what was only noise is not said again from here: it comes by itself while it is still true', () => {
+  for (const [kind, times] of [['guidance', 2], ['correction', 1]]) {
+    const h = harness(); h.session.enable(); h.session.speak('左膝再彎一點，慢慢來。', { kind }); h.utterances[0].onstart();
+    h.instances[0].result('我', .9, false); h.instances[0].result('嗯嗯嗯'); h.run(SPEECH_SETTLE_MS); assert.equal(h.utterances.length, times, kind); h.session.stop();
+  }
 });

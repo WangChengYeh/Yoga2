@@ -63,8 +63,9 @@ export class VoiceSession {
     if(this.onsetOnly){this.onsetOnly=false;this.emptyOnsets=(this.emptyOnsets||0)+1;}
     if(!this.inputActive||this.utterance||this.speechKind)return;
     this.finishInput('noise');
-    // What she goes on with by herself (the lesson's cue, a story's line) may be that very sentence, begun again already.
-    if(cut&&!this.utterance&&!this.speechKind)this.speak(cut.text,{kind:cut.kind});
+    // What she goes on with by herself (the lesson's cue, a story's line) may be that very sentence, begun again already. A correction
+    // comes again by itself while it is still true (hint-speech.js): said from here, nothing would stop it when the hold is over.
+    if(cut&&cut.kind!=='correction'&&!this.utterance&&!this.speechKind)this.speak(cut.text,{kind:cut.kind});
   }
   /** Waiting for the AI's answer to the last sentence (nothing said yet). */
   get thinking(){return this.awaiting!=null&&this.awaiting===this.turn&&this.speechKind==='reply'&&!this.utterance;}

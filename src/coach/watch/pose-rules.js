@@ -20,6 +20,11 @@ export function feedbackWindow(frame) {
   const hold = (ALL_LESSONS[id]?.holds || []).find(([start, end]) => t >= start && t < end);
   return hold ? hold[2] : `${id}-transition`;
 }
+/** How long the hold at this moment still lasts, in seconds of the lesson (0 outside one). */
+export function holdLeft(frame) {
+  const t = frame.localTime, hold = !frame.complete && (ALL_LESSONS[frame.lesson.id]?.holds || []).find(([start, end]) => t >= start && t < end);
+  return hold ? hold[1] - t : 0;
+}
 export const feedbackKey = (frame, playing) => `${feedbackWindow(frame)}:${Boolean(playing)}`;
 export const isFreshResult = (data, currentKey, now) => data?.context?.key === currentKey && Number.isFinite(data.capturedAt) && now >= data.capturedAt && now - data.capturedAt <= 1500;
 

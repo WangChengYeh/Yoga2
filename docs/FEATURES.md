@@ -110,7 +110,7 @@
 | 取景提示：往後退、往左走一步、開燈 | `src/coach/watch/framing-hint.js` | 一樣 | POSE_EVALUATION.md | `framing-hint`、`seen-one-rule` |
 | 姿勢提示和安全提醒；做完一個動作（最後一個也是）顯示吻合和保持幾秒；旁邊有人一閃而過不影響 | `src/coach/watch/pose-evaluation.js`、`pose-body.js` | 一樣 | POSE_EVALUATION.md、HINT_STATE.md | `pose-evaluation`、`pose-panel-evaluation`、`pose-body`、`pose-review`；完整「the words under the camera」 |
 | 膝蓋內扣、前膝內倒、樹式踩到膝蓋：畫在 Luna 身上，✕ 是不對的關節，粗箭頭是該往哪裡移；她會轉到正面 | `src/coach/body/warning-marks.js`、`src/coach/watch/pose-compare.js`（`createWarningHold`） | 一樣 | README.md、POSE_EVALUATION.md、RULES.md | `warning-marks`、`pose-panel-evaluation` |
-| 用說的糾正：預設 7 秒最多一次，可以改 | `src/coach/talk/hint-speech.js` | 一樣 | HINT_STATE.md | `hint-speech`、`hint-manager`；完整 1445 |
+| 用說的糾正：說了就說完，講不完就不開口；預設 7 秒最多一次，可以改；可能受傷的馬上說 | `src/coach/talk/hint-speech.js` | 一樣 | HINT_STATE.md | `hint-speech`、`hint-manager`、`lesson-voice`；完整 1445 |
 | 強制打開相機／骨架畫面（開發者） | `src/coach/watch/debug-view.js` | App 預設看不到 | MODULES.md | `camera-debug-default`、`developer` |
 
 ## 7. 用說的操作
@@ -161,7 +161,7 @@ AI 可以選的指令是 `voice-controls.js` 的 `AI_COMMANDS`（32 個，含十
 | 從本機檔案載入模型 | `src/coach/talk/voice-panel.js`、`src/devices/ai/native.js` | 網頁、Android 有按鈕選檔案；其他 App 把檔案放進 `models` 資料夾 | APPS.md、README.md | `native-llm`、`app-bridges`（App）、`local-ai`、`litert-web`（網頁） |
 | AI 只在練瑜伽時開：到小鎮、看表演時放掉模型，回來再載入 | `src/flow/ai-for-yoga.js`、`src/devices/ai/runner.js` | 一樣 | RULES.md | `ai-for-yoga`、`local-ai`、`app-bridges`；完整 1189；自測（Mac）1189 |
 | AI 準備好會打招呼；「和 Luna 打招呼」按鈕 | `src/coach/talk/voice-panel.js`、`src/flow/default-media.js` | 一樣（沒有 AI 就不會打招呼） | README.md | `default-media`、`voice-guidance-panel` |
-| 持續姿勢偏差時，AI 補充說明（預設 20 秒一次） | `src/coach/talk/hint-speech.js` | 沒有 AI 就沒有 | HINT_STATE.md | `hint-speech` |
+| 持續姿勢偏差時，AI 補充說明（預設 20 秒一次） | `src/coach/talk/hint-speech.js` | 沒有 AI、或這台裝置回答超過 1 秒就沒有 | HINT_STATE.md | `hint-speech` |
 | 回報這句：按兩次，把 AI 的那一句公開回報 | `src/flow/report-panel.js` | 一樣 | STORE_ANDROID.md、`privacy.html` | `report-panel`、`report-answer-size` |
 | 教練說話 | `src/devices/sound-out/speaker.js`、`src/coach/talk/lines.js` | 網頁、Mac、Windows：瀏覽器或 WebView 的聲音。iPhone、Android：App 播放。沒有中文語音會說去哪裡下載 | ARCHITECTURE.md | `voice-session`、`lines`、`android-voice`、`tts-shim`；自測「speech output …」 |
 | 聲音按鈕：關掉就全部沒聲音，會記住 | `src/devices/sound-out/wish.js` | 一樣 | MODULES.md | `sound-wish`、`sound-out`；完整 219 |

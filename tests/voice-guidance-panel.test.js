@@ -377,8 +377,8 @@ test('context selection defaults to 4K and reloads selected mode while pausing m
 test('shared correction uses TTS without AI; corrected pose or a user question cancels it',()=>{
  let hint=null,guides=0;const ai={phase:'ready',ready:true,diagnostics:{},guide(){guides++;},disable(){}};
  const h=harness(()=>ai,()=>null,()=>null,()=>{},{getHint:()=>hint});try{
-  h.state.time=8;h.dispatch({type:'play'});hint={id:'left-elbow-bent',code:'left-elbow-bent',kind:'hint',message:'留意手肘，維持舒適伸展。',timestamp:performance.now(),expiresAt:performance.now()+1500,context:{scope:'reach-hold:true',generation:1}};
-  h.panel.refreshHints();h.spoken.at(-1).onend();assert.equal(h.panel.diagnostics.kind,'correction');assert.equal(h.spoken.at(-1).text,hint.message);assert.equal(guides,0);h.spoken.at(-1).onstart();assert.equal(h.panel.diagnostics.hintSpeech.ttsPlayed,1);
+  h.state.time=8;h.dispatch({type:'play'});hint={id:'left-elbow-bent',code:'left-elbow-bent',kind:'hint',message:'留意手肘。',timestamp:performance.now(),expiresAt:performance.now()+1500,context:{scope:'reach-hold:true',generation:1}};
+  h.spoken.at(-1).onend();h.panel.refreshHints();assert.equal(h.panel.diagnostics.kind,'correction');assert.equal(h.spoken.at(-1).text,hint.message);assert.equal(guides,0);h.spoken.at(-1).onstart();assert.equal(h.panel.diagnostics.hintSpeech.ttsPlayed,1);
   hint=null;h.panel.refreshHints();assert.equal(h.panel.diagnostics.kind,null);assert.equal(h.state.playing,true);
   h.state.time=10;h.dispatch({type:'tick'});assert.equal(h.panel.diagnostics.kind,'guidance');ask(h,'暫停');assert.equal(h.panel.diagnostics.kind,'reply');assert.equal(h.state.playing,false);
  }finally{h.close();}
@@ -387,7 +387,7 @@ test('shared correction uses TTS without AI; corrected pose or a user question c
 test('a failed correction is not replayable after the source pose is cleared',()=>{
  let hint=null;const h=harness(undefined,()=>null,()=>null,()=>{},{getHint:()=>hint});try{
   h.state.time=8;h.dispatch({type:'play'});hint={id:'left-elbow-bent',code:'left-elbow-bent',kind:'hint',message:'留意手肘。',timestamp:performance.now(),expiresAt:performance.now()+1500,context:{scope:'reach-hold:true',generation:1}};
-  h.panel.refreshHints();h.spoken.at(-1).onend();h.spoken.at(-1).onerror({error:'synthesis-failed'});assert.equal(h.panel.diagnostics.audioRetryAvailable,true);
+  h.spoken.at(-1).onend();h.panel.refreshHints();h.spoken.at(-1).onerror({error:'synthesis-failed'});assert.equal(h.panel.diagnostics.audioRetryAvailable,true);
   hint=null;h.panel.refreshHints();assert.equal(h.panel.diagnostics.audioRetryAvailable,false);assert.equal(h.state.playing,true);
  }finally{h.close();}
 });
@@ -396,7 +396,7 @@ test('low GPU budget preserves deterministic correction and user question routin
  let hint=null,asks=0;const ai={phase:'ready',ready:true,disable(){},ask:async()=>{asks++;return '保持自然呼吸。';}};
  const h=harness(()=>ai,()=>null,()=>null,()=>{},{getHint:()=>hint,getBudget:()=>({optionalLLM:false,cooldownScale:4})});try{
   h.state.time=8;h.dispatch({type:'play'});hint={id:'elbow',code:'elbow',kind:'hint',message:'留意手肘。',timestamp:performance.now(),expiresAt:performance.now()+1500,context:{scope:'reach',generation:1}};
-  h.panel.refreshHints();h.spoken.at(-1).onend();assert.equal(h.panel.diagnostics.kind,'correction');assert.equal(h.panel.diagnostics.hintSpeech.policy.cooldownMs,80000);assert.equal(asks,0);ask(h,'如何呼吸？');await new Promise(r=>setImmediate(r));assert.equal(asks,1);assert.equal(h.spoken.at(-1).text,'保持自然呼吸。');
+  h.spoken.at(-1).onend();h.panel.refreshHints();assert.equal(h.panel.diagnostics.kind,'correction');assert.equal(h.panel.diagnostics.hintSpeech.policy.cooldownMs,80000);assert.equal(asks,0);ask(h,'如何呼吸？');await new Promise(r=>setImmediate(r));assert.equal(asks,1);assert.equal(h.spoken.at(-1).text,'保持自然呼吸。');
  }finally{h.close();}
 });
 test('free speech: the AI picks a command, the app runs it; chat still gets an AI answer',async()=>{
@@ -605,4 +605,12 @@ test('issue 1751: a model file chosen on the web page is loaded, also after the 
   let stopped=false;h.element('local-ai-file-pick').listeners.click({preventDefault(){stopped=true;}});assert.equal(stopped,false,'the browser\'s own picker opens');assert.equal(loads.length,2);
   wanted=false;pick(file);assert.equal(loads.length,2,'in the town no model is loaded');wanted=true;h.panel.startAI();assert.equal(loads.at(-1).modelFile,file);
  }finally{h.close();if(was)Object.defineProperty(globalThis,'localStorage',was);else delete globalThis.localStorage;}
+});
+test('issue 1577: a voice that fails at once is asked twice for a cue, not at every moment until the next one', async t => { t.mock.timers.enable({apis:['setTimeout']});
+ const h=harness();try{
+  let answered=0;const fail=()=>{for(;answered<h.spoken.length;answered++)h.spoken[answered].onerror({error:'network'});};
+  h.dispatch({type:'play'});for(let i=0;i<50;i++){fail();h.dispatch({type:'tick',delta:.1});await pass(t,100);}
+  assert.equal(h.state.playing,true);assert.deepEqual(h.spoken.map(u=>u.text===h.spoken[0].text),[true,true]);
+  h.state.time=6;h.dispatch({type:'tick',delta:.1});assert.equal(h.spoken.length,3,'the next cue is tried');assert.notEqual(h.spoken[2].text,h.spoken[0].text);
+ }finally{h.close();}
 });

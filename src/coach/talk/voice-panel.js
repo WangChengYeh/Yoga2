@@ -4,7 +4,9 @@ import { contextPreference, contextLabel, DEFAULT_CONTEXT_WINDOW } from '../../d
 import { APP_VERSION } from '../../release.js?v=0.20.10';
 import { HintSpeechRouter, hintSpeechPreferences } from './hint-speech.js?v=0.20.10';
 import { LocalCoachAI, clearWebFailures } from './local-ai.js?v=0.20.10';
-import { CourseNarrator } from '../lesson/guidance.js?v=0.20.10';
+import { CourseNarrator, freeUntil } from '../lesson/guidance.js?v=0.20.10';
+import { courseFrame } from '../lesson/course.js?v=0.20.10';
+import { holdLeft } from '../watch/pose-rules.js?v=0.20.10';
 import { VoiceSession } from './voice-session.js?v=0.20.10';
 import { createLines } from './lines.js?v=0.20.10';
 import { respondToUtterance, classifyUtterance } from './voice-intents.js?v=0.20.10';
@@ -148,7 +150,7 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
     // #1662: only the coach's answers go to voice-reply (the hint line's 「教練：…」, 回報這句); the course's own lines (guidance,
     // correction) one after another covered the pose hints there, and 回報這句 could report a scripted line. They show in the guidance status.
     onReply:(text,kind)=>{if(kind==='guidance'||kind==='correction'){guidanceStatus.textContent=`${guidanceSource==='AI'?'AI 教練 · ':''}${text}`;return;}$('voice-reply').textContent=text;},
-    onSpeechError:kind=>{if(kind==='correction')hintSpeech?.speechEnded(true);if(kind==='guidance'){narrator?.suspend();guidanceStatus.textContent='先保留帶練文字；點「重試聲音」重播這句。';}},
+    onSpeechError:kind=>{if(kind==='correction')hintSpeech?.speechEnded(true);if(kind==='guidance'){guidanceStatus.textContent='這句沒有聲音，文字先留著；會自己再試一次，點畫面任何地方也會重播。';} /* the cue was asked for: the speaker tries it once more, and the next one comes in its time */},
     onState:({phase,message,active,inputCode})=>{
       // Refused microphone (issue 219: the wish turns off); a new start clears it.
       if(inputCode==='not-allowed'||inputCode==='service-not-allowed')micDenied=true;else if(phase==='starting'||phase==='listening')micDenied=false;
@@ -307,9 +309,9 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
   let guidanceSource='基本口令',hushed=false;
   const speechPreference=hintSpeechPreferences();
   const speechAllowed=()=>guidanceToggle.checked&&!conversation&&!answering&&!hushed&&!document.hidden&&!session.waitsForTap&&session.speechKind!=='reply'&&session.speechKind!=='welcome'&&!welcomePreparing&&(!welcomeTextReady||welcomeCompleted||welcomeEngaged);
-  hintSpeech=new HintSpeechRouter({getHint,ai,getState,getContext:currentContext,publish:publishHint,getPolicy:()=>({...speechPreference.value,cooldownMs:speechPreference.value.cooldownMs*(getBudget().cooldownScale||1)}),enabled:()=>guidanceToggle.checked&&getState().playing&&!document.hidden,canSpeak:()=>speechAllowed()&&session.speechKind!=='correction'&&session.queuedKind!=='correction',canExplain:()=>getBudget().optionalLLM!==false&&speechAllowed()&&!session.inputActive,speak:text=>{session.speak(text,{kind:'correction'});return Boolean(session.utterance&&session.speechKind==='correction')||session.queuedKind==='correction';},cancelSpeech:()=>{session.cancelSpeech('correction');if(session.failedSpeech?.kind==='correction')session.failedSpeech=null;}});
+  hintSpeech=new HintSpeechRouter({getHint,ai,getState,getContext:currentContext,publish:publishHint,getPolicy:()=>({...speechPreference.value,cooldownMs:speechPreference.value.cooldownMs*(getBudget().cooldownScale||1)}),enabled:()=>guidanceToggle.checked&&getState().playing&&!document.hidden,canSpeak:over=>speechAllowed()&&(over?session.speechKind==='correction':!session.sentence&&!session.queuedKind) /* a correction begins when she has nothing to say: the course's own words go first */,timeLeft:()=>{const s=getState();return Math.min(holdLeft(courseFrame(s.time)),freeUntil(s.time)-s.time)*1000/(s.speed||1);},canExplain:()=>getBudget().optionalLLM!==false&&speechAllowed()&&!session.inputActive,speak:(text,{over})=>{session.speak(text,{kind:'correction',over});return Boolean(session.utterance&&session.speechKind==='correction')||session.queuedKind==='correction';},cancelSpeech:()=>{session.cancelSpeech('correction');if(session.failedSpeech?.kind==='correction')session.failedSpeech=null;}});
   hintSpeech.start();
-  narrator=new CourseNarrator({speak:(text,options)=>{guidanceSource='基本口令';return session.speak(text,options);},cancel:()=>session.cancelSpeech('guidance'),canSpeak:()=>speechAllowed()&&session.speechKind!=='correction',enabled:guidanceToggle.checked});
+  narrator=new CourseNarrator({speak:(text,options)=>{guidanceSource='基本口令';return session.speak(text,options);},cancel:()=>session.cancelSpeech('guidance'),canSpeak:speechAllowed,enabled:guidanceToggle.checked});
   for(const [id,key] of [['hint-speech-interval','intervalMs'],['hint-llm-cooldown','cooldownMs']]){const input=$(id);if(!input)continue;input.value=String(speechPreference.value[key]/1000);input.addEventListener('change',()=>{const policy=speechPreference.set({[key]:Number(input.value)*1000});input.value=String(policy[key]/1000);});}
   if(!speech.supported){guidanceToggle.checked=false;guidanceToggle.disabled=true;narrator.setEnabled(false);guidanceStatus.textContent='此瀏覽器不支援聲音帶練，仍可觀看示範。';}
   function currentContext(){return {...(getContext()||{}),interaction:{listening:session.wanted,recognitionAttached:Boolean(session.recognition),speaking:session.speaking,outputKind:session.speechKind||null,conversationPaused:Boolean(conversation),resumeAfterReply:Boolean(conversation?.resume)}};}
@@ -414,7 +416,7 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
         clearResume();clearTimeout(stuckTimer);stuckTimer=null;owed=false;   // the person works the course: no lesson comes back by itself
         onMediaState();
       }
-      hintSpeech.tick();narrator.update(getState(),action);
+      narrator.update(getState(),action);hintSpeech.tick(); // a cue due now goes before a correction; one that waits is said when the correction's hold is over
     },
     // Everything is paused (pause.js): she stops talking at once and says nothing new until it ends. Listening stays.
     // A lesson her cut answer had stopped goes on when the pause ends (pause-parts.js), not 12 s later behind the menu.

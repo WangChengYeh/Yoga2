@@ -13,7 +13,8 @@ export const sentenceMs=text=>Math.min(60000,4000+String(text).length*350);
  *  lasts at least this long for its words (courses/kit.js), and a line waits for the one being said (below). */
 export const SPEECH_CHAR_MS=230,SPEECH_PAD_MS=300,SPEECH_RATE=.95;
 export const speechMs=(text,rate=SPEECH_RATE)=>Math.round(String(text??'').length*SPEECH_CHAR_MS/rate+SPEECH_PAD_MS);
-/** Lines that wait for each other instead of cutting: the course's own words. A reply to the person still cuts in. */
+/** Lines that wait for each other instead of cutting: the course's own words. A reply to the person still cuts in, and a warning (over) cuts a
+ *  correction. One line waits: the newest cue, never replaced by a correction, and only as long as it is still true (within). */
 const WAITS=['guidance','correction'];
 export class Speaker {
   /** ports: what it needs from the conversation (voice-session.js), by name, nothing else (issue 657). */
@@ -74,14 +75,15 @@ export class Speaker {
     if(utterance){utterance.onstart=null;utterance.onend=null;utterance.onerror=null;this.stop();}
   }
   clearQueue(){this.queued=null;if(this.queueTimer){this.p.cancelTimer(this.queueTimer);this.queueTimer=null;}}
-  cancelSpeech(kind,{preserveInput=false}={}) {
-    this.clearQueue();
+  /** kind: only a sentence of that kind, said or waiting; a line of another kind that waited for it is said now. */
+  cancelSpeech(kind,{preserveInput=false,quiet=false}={}) {
+    if(!kind||this.queued?.kind===kind)this.clearQueue();
     if(!this.utterance){
       // A sentence that waits to be tried again is stopped too: it was said 0.3 s or 1.5 s later, into the pause.
       if(this.again&&(!kind||this.again.kind===kind)){if(this.failedSpeech===this.again)this.failedSpeech=null;this.again=null;}
       const waits=this.speechKind;if(!waits||(kind&&kind!==waits)||(waits!=='reply'&&!this.unsaid))return false;
       this.unsaid=null;this.speechKind=null;if(waits==='reply'){this.p.nextTurn();if(!preserveInput)this.p.cancelInput();}
-      this.p.scheduleListen();return true;
+      this.p.scheduleListen();if(!quiet)this.next();return true;
     }
     if(kind&&this.speechKind!==kind)return false;
     if(this.failedSpeech&&(!kind||this.failedSpeech.kind===kind))this.failedSpeech=null;
@@ -91,7 +93,7 @@ export class Speaker {
     try{this.stop();}catch{/* Already stopped by the browser. */}
     this.speaking=false;this.p.onSpeaking(false);
     if(cancelledKind==='reply'&&!preserveInput)this.p.cancelInput(); // after the stop: it may begin a line that waited
-    this.p.scheduleListen();return true;
+    this.p.scheduleListen();if(!quiet&&!this.utterance)this.next();return true;
   }
   /** Stops the browser's speech; when it cut one of ours while it was being said, notes when: a sentence asked for right
    *  after that is dropped on iPhone (#1482: each line cut the one before, and ended 5–18 ms later unsaid). */
@@ -104,19 +106,19 @@ export class Speaker {
   /** The line that waits is said once the sentence being said must be over (its end may never come). Counted from when her voice began it; not
    *  begun yet, it is given its whole time again (one that never begins fails by itself). */
   assumeEnd(){const now=this.utterance,left=(this.startedAt??Date.now())+speechMs(now.text,now.rate)*1.5-Date.now();
-    this.queueTimer=this.p.timer(()=>{this.queueTimer=null;if(this.utterance!==now||!this.queued)return;if(this.startedAt==null)return this.assumeEnd();this.audioSnapshot('end-assumed',now);this.endedQuietly();this.next();},Math.max(0,left));}
-  /** The line that waited, if any, is said now. */
-  next(){if(this.queueTimer){this.p.cancelTimer(this.queueTimer);this.queueTimer=null;}const q=this.queued;this.queued=null;if(q)this.speak(q.text,{kind:q.kind,rate:q.rate});}
-  speak(text,{kind='reply',rate=.95,retry=false,unsaid=0,sentence=null}={}) {
+    this.queueTimer=this.p.timer(()=>{this.queueTimer=null;if(!this.queued)return;if(this.utterance!==now||this.startedAt==null){if(this.utterance)this.assumeEnd();return;}this.audioSnapshot('end-assumed',now);this.endedQuietly();this.next();},Math.max(0,left));}
+  /** The line that waited, if any, is said now, unless its time is over. */
+  next(){if(this.queueTimer){this.p.cancelTimer(this.queueTimer);this.queueTimer=null;}const q=this.queued;this.queued=null;if(!q)return;if(Date.now()>q.until){this.audioSnapshot('too-late');return;}this.speak(q.text,{kind:q.kind,rate:q.rate});}
+  speak(text,{kind='reply',rate=.95,retry=false,unsaid=0,sentence=null,within=Infinity /* ms it may wait for the line being said */,over=false}={}) {
+    if(kind==='correction'&&this.queued?.kind==='guidance'&&!over&&!retry)return false;
     this.unsaid=null;
     if(retry){this.audioBlocked=false;if(this.audioNeedsGesture||this.lastAudioError==='start-timeout')this.systemVoice=true;this.audioNeedsGesture=false;}
     if(['guidance','correction'].includes(kind)&&['reply','welcome'].includes(this.speechKind))return false;
-    if(kind==='guidance'&&this.speechKind==='correction')return false;
-    // A course line while another is being said waits for it to end (the newest waiting one is said; older waiting ones
-    // no longer match the coach). An end the browser never sends (#1482: iPhone) is taken as come after half again the
+    // A course line while another is being said waits for it to end (a newer cue takes the place of one that waits: it
+    // no longer matches the coach). An end the browser never sends (#1482: iPhone) is taken as come after half again the
     // time the sentence takes, without stopping it: stopping it dropped the line after it.
-    if(WAITS.includes(kind)&&this.utterance&&WAITS.includes(this.speechKind)){
-      this.queued={text:String(text),kind,rate};
+    if(WAITS.includes(kind)&&this.utterance&&WAITS.includes(this.speechKind)&&!(over&&this.speechKind==='correction')){
+      this.queued={text:String(text),kind,rate,until:Date.now()+within};
       if(!this.queueTimer)this.assumeEnd();
       this.audioSnapshot('queued');return true;
     }
@@ -147,10 +149,11 @@ export class Speaker {
       if(!current())return;const failedKind=this.speechKind;
       this.lastAudioSnapshot=this.audioSnapshot(code,utterance);
       const failed={text:String(text),kind:failedKind,rate,at:Date.now(),sentence:said};
-      this.cancelSpeech(failedKind);this.failedSpeech=failed;const message=this.audioFailure(code);
+      this.cancelSpeech(failedKind,{quiet:true});this.failedSpeech=failed;const message=this.audioFailure(code);
       this.p.onSpeechError(failedKind,{code,message});
       // Tried again by itself once (not when the browser wants a tap: that waits for the next tap), unless it was stopped meanwhile.
-      if(!retry&&code!=='not-allowed'&&code!=='language-unavailable'&&!this.audioNeedsGesture&&this.failedSpeech===failed&&!this.utterance){this.again=failed;this.p.timer(()=>{if(this.again!==failed)return;this.again=null;if(this.failedSpeech===failed&&!this.utterance)this.retryAudio();},1500);}
+      if(!retry&&code!=='not-allowed'&&code!=='language-unavailable'&&!this.audioNeedsGesture&&this.failedSpeech===failed&&!this.utterance){this.again=failed;this.p.timer(()=>{if(this.again!==failed)return;this.again=null;if(this.failedSpeech===failed&&!this.utterance)this.retryAudio();if(!this.utterance)this.next();},1500);}
+      else if(this.waitsForTap)this.clearQueue();else if(!this.utterance)this.next(); // the line that waited
       try{this.p.onFailure('speech',code,{stage:'speak',context:{audio:this.lastAudioSnapshot,rate}});}catch{/* diagnostics only */}this.p.emit('error',message);
     };
     let watchdog=this.p.timer(()=>fail('start-timeout'),10000);this.speechTimer=watchdog;

@@ -50,7 +50,10 @@ export class LocalAIRunner {
     // card?). The apps' AI runs outside the page and is not asked.
     Object.assign(this,{mayLoad,native,nativeManifest,scheduler,onGPUCompletion,onMemoryEvent,failureLog,gpu,createWorker,onState,setTimer,clearTimer});
     this.diagnostics={environment:aiEnvironment(),stage:'idle',events:[],context:{selected:DEFAULT_CONTEXT_WINDOW,loading:null,active:null,status:'off'}};this.phase='off';this.generation=0;this.serial=0;this.pending=null;this.worker=null;this.history=[];this.contextWindow=DEFAULT_CONTEXT_WINDOW;this.inferenceLeases=new Map();this.retireTimers=new Map();this.setResponseDeadline(responseDeadlineMs);
+    /** How long this device took over its last answer in words (ms); null: not measured yet. One stopped later than that counts for as long as it ran. */
+    this.answerMs=null;
   }
+  took(pending,answered){const ms=pending.sentAt?Date.now()-pending.sentAt:null;if(ms!=null&&['reply','guidance'].includes(pending.kind)&&(answered||(this.answerMs!=null&&ms>this.answerMs)))this.answerMs=ms;}
   setResponseDeadline(ms){this.responseDeadlineMs=[3000,5000,8000,10000,15000,30000].includes(Number(ms))?Number(ms):30000;}
   // A cancel stops at the next decode step, but reading a long prompt (prefill) cannot be interrupted, and a
   // slow phone (Pixel 4: Adreno 640) needs many seconds for it: allow the same 45 s as a whole generation.
@@ -174,7 +177,7 @@ export class LocalAIRunner {
         if(data.type==='ready'){this.seat(false);this.loadAbort=null;this.diagnostics.context={selected:this.contextWindow,loading:null,active:this.diagnostics.model?.contextWindow||null,status:'ready'};this.record('ready');this.logDone();this.clearPending();this.emit('ready',`AI 對話已開啟 · 本機 ${this.modelLabel()}`);this.memoryEvent('model-load-after');}
         if(data.type==='error'){if(data.id&&data.id!==this.pending?.id)return;if(data.resource)this.diagnostics.failedResource=data.resource;if(data.listed)this.diagnostics.webChoice={listed:data.listed,failed:data.failed||[]};this.diagnostics.downloadBytes=Number(data.bytes)||0;if(data.code==='NATIVE_LLM_NOT_LOADED'&&data.id){void this.loadAgain(data.error);return;}this.fail(data.code||aiErrorCode(data.error,data.stage),data.error,data.stage||this.diagnostics.stage);return;}
         if(data.type==='reply'&&this.pending?.id===data.id){
-          const pending=this.pending;this.clearPending();this.pending=null;this.diagnostics.response={...this.diagnostics.response,outcome:'reply',elapsedMs:Date.now()-pending.startedAt};
+          const pending=this.pending;this.clearPending();this.pending=null;this.took(pending,true);this.diagnostics.response={...this.diagnostics.response,outcome:'reply',elapsedMs:Date.now()-pending.startedAt};
           this.diagnostics.usage=data.usage||null;
           const text=String(data.text||'').trim().slice(0,240);
           this.emit('ready',`AI 對話已開啟 · 本機 ${this.modelLabel()}`);this.memoryEvent('inference-after');pending.resolve(text||null);
@@ -189,13 +192,13 @@ export class LocalAIRunner {
   }
   cancelReply(reason='cancelled'){
     if(!['reply','command','tools'].includes(this.pending?.kind))return;
-    const pending=this.pending;this.clearPending();this.pending=null;pending.queueAbort?.abort();this.diagnostics.response={...this.diagnostics.response,outcome:reason,elapsedMs:Date.now()-pending.startedAt};this.retire(pending);pending.resolve(null);
+    const pending=this.pending;this.clearPending();this.pending=null;pending.queueAbort?.abort();this.diagnostics.response={...this.diagnostics.response,outcome:reason,elapsedMs:Date.now()-pending.startedAt};this.took(pending);this.retire(pending);pending.resolve(null);
     if(pending.sent)try{this.worker?.postMessage({type:'cancel-reply',id:pending.id});}catch{/* stale worker */}
     this.emit('ready',`AI 對話已開啟 · 本機 ${this.modelLabel()}`);
   }
   cancelGuidance(reason='cancelled'){
     if(this.pending?.kind!=='guidance')return;
-    const pending=this.pending;this.clearPending();this.pending=null;pending.queueAbort?.abort();this.diagnostics.response={...this.diagnostics.response,outcome:reason,elapsedMs:Date.now()-pending.startedAt};this.retire(pending);pending.resolve(null);
+    const pending=this.pending;this.clearPending();this.pending=null;pending.queueAbort?.abort();this.diagnostics.response={...this.diagnostics.response,outcome:reason,elapsedMs:Date.now()-pending.startedAt};this.took(pending);this.retire(pending);pending.resolve(null);
     if(pending.sent)try{this.worker?.postMessage({type:'cancel-guidance',id:pending.id});}catch{/* stale worker */}
     this.emit('ready',`AI 對話已開啟 · 本機 ${this.modelLabel()}`);
   }
@@ -213,7 +216,7 @@ export class LocalAIRunner {
         if(this.contextWindow===1024)this.diagnostics.sourceSensors=this.describe.source(context);else delete this.diagnostics.sourceSensors;
         this.diagnostics.sensorsRequest={id,kind,at:new Date().toISOString()};
         this.timer=this.setTimer(()=>this.fail('INFERENCE_TIMEOUT',new Error('Generation exceeded 45000 ms')),45000);
-        try{this.memoryEvent('inference-before');pending.sent=true;this.worker.postMessage({type:'ask',id,kind,messages});}catch(error){this.fail('WORKER_MESSAGE_ERROR',error);}
+        try{this.memoryEvent('inference-before');pending.sent=true;pending.sentAt=Date.now();this.worker.postMessage({type:'ask',id,kind,messages});}catch(error){this.fail('WORKER_MESSAGE_ERROR',error);}
       };
       if(this.scheduler)this.scheduler.acquire(kind==='guidance'?'ai-guidance':'ai-inference',{signal:pending.queueAbort.signal,...(kind==='guidance'?{key:'automatic-explanation',ttlMs:1000}:{})}).then(send,error=>{if(this.pending!==pending)return;this.clearPending();this.pending=null;resolve(null);if(error.name==='AbortError')this.emit('ready','運算排程已取消。');else this.fail('SCHEDULER_ERROR',error);});else send();
     });
