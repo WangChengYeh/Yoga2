@@ -62,6 +62,10 @@ test('issue 1865: an app closed or left while a model loads does not hold that a
   assert.match(read('src/coach/talk/voice-panel.js'), /clearWebFailures\(\);ai\.native\?\.forget\?\.\(\);startAI\(\);/);
 });
 
+test('issue 1911: 「重試 AI 教練」 on Android forgets the backend that worked last as well, so a GPU that failed once is tried again', () => {
+  assert.match(kt, /"forget" -> prefs\.edit\(\)\.remove\("failed"\)\.remove\(REMEMBERED\)\.apply\(\)/);
+});
+
 test('issue 1854: a slow model download is told about every second, not every 20 MB (at 100 KB/s that was past the page\'s 3 minutes)', () => {
   assert.doesNotMatch(kt + swift + cs, /20_000_000/);
   assert.match(kt, /if \(done != last\) \{ last = done;/); assert.match(swift, /timeIntervalSince\(told\) >= 1/); assert.match(cs, /TickCount64 - told >= 1000/);
