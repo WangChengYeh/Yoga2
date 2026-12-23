@@ -682,11 +682,12 @@ try {
       for (const [fx,fy] of [[.5,.85],[.35,.85],[.65,.85],[.5,.75],[.3,.72],[.7,.72],[.5,.65]]) { if (walking()) break; const x=r.left+r.width*fx, y=r.top+r.height*fy;
         for (const type of ['pointerdown','pointerup']) c.dispatchEvent(new PointerEvent(type,{clientX:x,clientY:y,pointerId:31,bubbles:true,cancelable:true,isPrimary:true,pointerType:'touch'})); await sleep(50); tried.push([fx,fy]); }
       // On a software-drawn page a tap's frame takes seconds, and the show's clock catches those up once: t0 is taken after it settles.
-      const started=walking(); await sleep(400); const t0=L.showTime; await sleep(1500); const t1=L.showTime; const back=await until(()=>!walking(),30000); const t2=L.showTime; await sleep(1500); const t3=L.showTime;
+      const started=walking(); await sleep(400); const t0=L.showTime; await sleep(1500); const t1=L.showTime; let held=t1; const back=await until(()=>{ if(!walking()) return true; held=L.showTime; return false; },30000); /* held: the last one read while she walked */ const t2=L.showTime; await until(()=>L.state.phase!=='show'||L.showTime>t1+.5,20000); await sleep(1500); const t3=L.showTime;
+      const stalls=(JSON.parse(localStorage.getItem('yoga2.runtime.v1')||'{}').events||[]).filter(e=>e.type==='show'&&e.phase==='stall').map(e=>+e.code).slice(-4);
       const log=(JSON.parse(localStorage.getItem('yoga2.runtime.v1')||'{}').events||[]).filter(e=>e.type==='show'&&e.phase==='walk-aside').map(e=>e.code).slice(-8);
       const phase=L.state.phase; await T.call('back_to_map',{}); await until(()=>L.state.phase==='map'&&!T.state.doing&&!T.state.busy,60000); // the level's own walk starts it again from its door
-      return {started,tried,t0,t1,t2,t3,back,log,phase};`);
-    check('issue 1298: a tap on the floor in a show: it stands still while she walks there and back, then goes on', i1298w.started && Math.abs(i1298w.t1 - i1298w.t0) < .05 && i1298w.back && (i1298w.t3 > i1298w.t2 + .5 || i1298w.phase !== 'show'), i1298w); // goes on: its clock runs, or it went on to its end (0.19.149: back at 31 s, the show over)
+      return {started,tried,t0,t1,held,t2,t3,back,log,stalls,phase};`);
+    check('issue 1298: a tap on the floor in a show: it stands still while she walks there and back, then goes on', i1298w.started && Math.abs(i1298w.t1 - i1298w.t0) < .05 && Math.abs(i1298w.held - i1298w.t0) < .05 && i1298w.back && (i1298w.t3 > i1298w.t1 + .5 || i1298w.phase !== 'show'), i1298w); // goes on: its clock runs past where it was held (t2 can be read inside a stalled frame, before player.js takes the stall back), or it went on to its end (0.19.149: back at 31 s, the show over)
   }
   // Issue 579 「無法向上/向下滑」: a menu opened during a show that ends meanwhile must not leave the camera switched off.
   {
