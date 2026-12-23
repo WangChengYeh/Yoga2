@@ -5,9 +5,14 @@ import { sourced } from '../references.js?v=0.20.25';
 const IN = 5, HOLD = 15, OUT = 4, SIDE = IN + HOLD + OUT;
 const amount = (t) => t < IN ? ease(t / IN) : t < IN + HOLD ? 1 : t < SIDE ? 1 - ease((t - IN - HOLD) / OUT) : 0;
 // The top hand comes over the shoulder and down the back; the bottom hand goes behind and up.
-// Forearm angles past 0 or 180° (-.76 and 4.18 rad here) point the hand in toward the spine.
-const top = (k) => ({ arm: DOWN + (2.9 - DOWN) * k, forearm: DOWN + (-.76 - DOWN) * k, depth: BASE.depth - .25 * k, forearmDepth: BASE.depth - .2 * k });
-const bottom = (k) => ({ arm: DOWN + (.3 - DOWN) * k, forearm: DOWN + (4.18 - DOWN) * k, depth: BASE.depth - .6 * k, forearmDepth: BASE.depth * (1 - k) });
+// The top forearm goes up past the head and folds behind it (5.52 rad, past 180°), so the upper arm turns out on the way as in 仙人掌; the
+// bottom one slides in along the back (-2.1). The other way round (-.76, 4.18) each arm had to turn over half way (issue 2031).
+const top = (k) => ({ arm: DOWN + (2.9 - DOWN) * k, forearm: DOWN + (5.52 - DOWN) * k, depth: BASE.depth - .25 * k, forearmDepth: BASE.depth - .2 * k });
+// The bottom arm comes a little away from her side (off), goes back, then the hand slides in and up along her back: straight in, it went through her.
+const bottom = (k) => {
+  const off = .12 * Math.sin(Math.PI * k ** .4);
+  return { arm: DOWN + (.3 - DOWN) * k + off, forearm: DOWN + (-2.1 - DOWN) * k ** 2 + off, depth: BASE.depth - .6 * k, forearmDepth: BASE.depth * (1 - k) - .7 * Math.sin(Math.PI * k ** .6) };
+};
 export default lesson({
   id: 'reach-behind', name: '手後背接觸', english: 'Hands meet behind the back', duration: 2 * SIDE,
   ...sourced('reach-behind'),
