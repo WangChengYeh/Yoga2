@@ -5,13 +5,13 @@
 
 ## 一、Google Play 的硬性規定（程式能量）
 
-| 規定 | 怎麼量 | 結果（v0.19.149，2026-12-22） |
+| 規定 | 怎麼量 | 結果（v0.19.149，2026-12-22；大小和簽名 v0.20.3，2026-12-23） |
 |---|---|---|
 | 目標 API 等級夠新 | `android/app/build.gradle` 的 `targetSdk` | 36（Android 16） |
 | 64 位元 | AAB 裡的 `lib/` 資料夾 | 只有 arm64-v8a、x86_64；minSdk 31 |
 | 原生程式庫對齊 16 KB 分頁 | `llvm-objdump -p` 每個 arm64 `.so` 的 LOAD 對齊 | 5 個都是 2**14 |
-| 下載大小不超過 200 MB | `bundletool get-size total` | arm64 98.8 MB、x86_64 90.1 MB（v0.17.45 是 86 MB） |
-| 用上傳金鑰簽名 | `android/package.sh` 印出簽名者 | v0.17.45 已用上傳金鑰簽名（人輸入密碼），`.aab` 在 GitHub Release |
+| 下載大小不超過 200 MB | `bundletool get-size total` | v0.20.3：arm64 99.6 MB、x86_64 90.9 MB（v0.19.159 是 98.8 MB，v0.17.45 是 86 MB） |
+| 用上傳金鑰簽名 | `android/package.sh` 印出簽名者 | v0.20.3 用上傳金鑰簽名（CN=CY Wang；密碼在 macOS 鑰匙圈，`android/remember-key.sh`），versionCode 20003 |
 | 隱私權政策網址 | 網址回 200；App 裡在 ⋯ →「關於與授權」，旁邊是支援頁，都用瀏覽器打開 | <https://wangchengyeh.github.io/Yoga2/privacy.html> |
 | 權限只要用得到的 | 合併後的 manifest（`bundletool dump manifest`） | App 自己要的：相機、麥克風、網路、調整音訊。程式庫帶進來的：AICore（Gemini Nano）、WAKE_LOCK、網路狀態。LiteRT 帶進來、App 用不到的前景服務（dataSync）和開機啟動，這一版起拿掉（#1650）：留著的話 Play 要填前景服務聲明和影片 |
 | 不備份到雲端 | `allowBackup=false`、`data_rules.xml` | 是 |
@@ -21,23 +21,23 @@
 
 | 項目 | 怎麼量 | 結果 |
 |---|---|---|
-| 自我測試 | `android/test.sh`（模擬器 Android 16，v0.17.45） | 全部通過，2 項跳過（模擬器沒有 Gemini Nano、聽不到自己的喇叭） |
+| 自我測試（模擬器） | `android/test.sh`（模擬器 Android 16，v0.17.45） | 全部通過，2 項跳過（模擬器沒有 Gemini Nano、聽不到自己的喇叭） |
 | 第一次啟動 | `am start -W` | 0.26–0.29 秒（真手機 OnePlus，3 次，v0.19.149）；模擬器 3.1 秒（v0.17.45） |
 | 只允許相機、拒絕麥克風 | 模擬器：`pm revoke` 加 user-fixed（像人按了不允許），進課程讀頁面（v0.19.149） | 相機照開 640×480，麥克風鈕顯示未取得權限。反過來（只拒絕相機）麥克風照開 |
 | 兩個都拒絕 | 同上（v0.19.149） | 不當掉，3D 教練和課程照常，兩個鈕都顯示未取得權限，頁面 0 個錯誤 |
 | 切到背景再回來 3 次、旋轉 4 次、返回鍵 | `adb`，查 crash 紀錄（v0.19.149） | 沒有當掉、沒有「沒回應」。真手機做背景和返回鍵；旋轉在模擬器做（OnePlus 的 ColorOS 不讓 adb 轉螢幕） |
 | 亂點 2500 次（monkey） | `adb shell monkey`，真手機 OnePlus（SM8750，Android 15，v0.19.149） | 沒有當掉、沒有「沒回應」，同一個程序。模擬器上曾出現一次「沒回應」，是模擬器沒有真的 GPU |
-| 真手機自我測試 | `android/test.sh`，開發版 v0.19.149（也用拿掉前景服務的版本跑過，結果一樣） | 16 項通過，1 項跳過（這支手機沒有 Gemini Nano），1 項沒量到：「麥克風聽得到人」要 Mac 唸一句，Mac 靜音時聽不到。AI 在 GPU 上，一句 1.6–1.7 秒 |
+| 真手機自我測試 | `android/test.sh`，開發版 v0.20.3（2026-12-23） | 16 項通過，1 項跳過（這支手機沒有 Gemini Nano），1 項沒量到：「麥克風聽得到人」要 Mac 唸一句，Mac 靜音時聽不到。AI（Gemma 4 E2B）在 GPU 上，一句 1.6 秒 |
 | 瘋狂測試 30 分鐘 | `scripts/android-stress.mjs --minutes 30`，真手機，開發版 v0.19.145（2026-12-22） | 182 輪亂點、切背景 30 次：0 重開、0 當掉、0 沒回應、App 自己 0 個錯誤；記憶體 737→559 MB（最高 1378 MB） |
 | 手機上錄一堂課 | 每 2 秒截一張（`screenrecord` 在 ColorOS 不能用），開發版 v0.19.149 | 170 秒、86 張：六個動作照順序，面板和倒數正常，頁面 0 個錯誤 |
-| 完整測試（App 版） | `YOGA2_DEV=1 scripts/android-release-test.sh`，開發版 v0.17.55（2026-12-14） | 107 項全過：每一關的表演、聲音、課程、語音 AI |
+| 完整測試（App 版） | `YOGA2_DEV=1 scripts/android-release-test.sh`，真手機 OnePlus，開發版 v0.20.3（2026-12-23） | 218 項全過：每一關的表演、聲音、課程、語音 AI |
 | 完整測試（網頁版） | `scripts/android-web-test.sh`，手機的 Chromium（2026-12-14） | 108 項全過 |
-| 表演聲音、教練語音、畫面 | `scripts/android-sound-check.sh`，手機麥克風錄音比對（2026-12-14） | 6 支表演聲音完整，教練 17 句全講完，0 卡頓、0 卡住、0 凍住 |
+| 表演聲音、教練語音、畫面 | `scripts/android-sound-check.sh`，手機麥克風錄音比對，音量 15 %，真手機 OnePlus | 開發版 v0.20.3（2026-12-23）9 支表演：6 支全過，瞭望鐵塔的「凍住」是量法誤判（那段鏡頭是她的眼睛，#1895 已修）。v0.20.4 複測第 2–6 關：教練 16 句全講完，第 2、4、5 關全過，音樂都 100 %；沙灘排球和夜市格鬥在表演開始後 1–3 秒各卡住一次（1.1 秒、2.6 秒），是表演自己的人物和道具第一次畫的時候才編譯著色器，還在修。有寵物時每關每秒卡一次的問題 #1868 已修（沙灘排球每秒 7.4 → 13.7 張） |
 | 使用者自己按「下載」取得 AI 模型 | 真手機上按「下載」，等檔案下完，再跑 `android/test.sh` | 通過：2.6 GB 約 1.5 分鐘（Wi-Fi），下載完 AI 在 GPU 上載入，14 項通過 |
 
 ## 三、只有人能做的
 
-**現況（2026-12-19）**：新的 Play 開發者帳號 Google 核准了。簽好上傳金鑰的 v0.18.105 AAB 在 GitHub Release（<https://github.com/WangChengYeh/Yoga2/releases/tag/v0.18.105>）。下一步是人在 Play Console：建立 App、上傳 AAB 到封閉測試、填表單（四）、加 12 位測試者。隱私權政策寫明我的造型、建築公司、寵物店和玩家字串只有網頁版有，App 沒有；資料安全表單照四的表填。
+**現況（2026-12-23）**：新的 Play 開發者帳號 Google 已核准（2026-12-19）。上架用的 v0.20.3 AAB 已用上傳金鑰簽好（`android/package.sh --keystore …`，檢查見一），在打包的 Mac 上（`android/build/out/`）；之前放上 GitHub Release 的是 v0.18.105。下一步是人在 Play Console：建立 App、上傳 AAB 到封閉測試、填表單（四）、加 12 位測試者。隱私權政策寫明我的造型、建築公司、寵物店和玩家字串只有網頁版有，App 沒有；資料安全表單照四的表填。
 
 
 1. Google Play Console 帳號（一次 25 美元）。
