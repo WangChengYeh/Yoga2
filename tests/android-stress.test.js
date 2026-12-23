@@ -140,7 +140,7 @@ test('issue 1781: the volume is put back however the script ends: its end, an ex
   assert.equal(back, 3);
 });
 
-test('issue 1781: the shell scripts keep the volume the same way, put it back on kill, and are silent by default', async () => {
+test('issue 1781: the shell scripts keep the volume the same way, put it back on kill, and are silent at night', async () => {
   const { mkdtempSync, writeFileSync: write, readFileSync: readFile, chmodSync, existsSync } = await import('node:fs');
   const { tmpdir } = await import('node:os'); const { join } = await import('node:path'); const { spawn, spawnSync } = await import('node:child_process');
   const dir = mkdtempSync(join(tmpdir(), 'yoga2-volume-')), adb = join(dir, 'adb'), state = join(dir, 'volume'), mark = join(dir, 'mark');
@@ -170,6 +170,6 @@ esac
   r = spawnSync('sh', ['-c', script('true')], { encoding: 'utf8' });
   assert.match(r.stdout, /did not put it back; putting back 90, not 0/); assert.equal(readFile(state, 'utf8').trim(), '90'); assert.ok(!existsSync(mark));
   for (const f of ['android/test.sh', 'scripts/android-sound-check.sh']) {
-    const s = read(f); assert.match(s, /\. scripts\/android-volume\.sh; quiet_volume \$TEST_PERCENT/, `${f}: silent unless it may be heard`); assert.match(s, /volume-before\.txt/, `${f}: the volume before written down`);
+    const s = read(f); assert.match(s, /\. scripts\/android-volume\.sh; quiet_volume \$TEST_PERCENT/, `${f}: silent at night`); assert.match(s, /volume-before\.txt/, `${f}: the volume before written down`);
   }
 });

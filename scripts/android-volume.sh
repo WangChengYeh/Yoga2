@@ -4,9 +4,9 @@
 # so hard that it could not put it back (kill -9, the Mac asleep, the cable out) leaves it there, and the next test puts
 # back that one, not the test volume it finds.
 #   . scripts/android-volume.sh; quiet_volume $TEST_PERCENT     sets that % of the maximum; NOW and MAX are set
-# TEST_PERCENT is 0: tests make no sound (docs/RULES.md 9). Only with YOGA2_LOUD=1, when ChengYeh said this run may be
-# heard, is it SOUND_VOLUME (15 when not given).
-if [ "${YOGA2_LOUD:-}" = 1 ]; then TEST_PERCENT=${SOUND_VOLUME:-15}; else TEST_PERCENT=0; fi
+# TEST_PERCENT is for a test that must be heard: by day SOUND_VOLUME (15 when not given), at night 0 (docs/RULES.md 9;
+# scripts/silent-page.mjs says when). Run from the repository's folder. Every other test takes 0.
+if node scripts/silent-page.mjs 2>/dev/null; then TEST_PERCENT=${SOUND_VOLUME:-15}; else TEST_PERCENT=0; fi
 YOGA2_VOLUME_MARK=/data/local/tmp/yoga2-volume-was
 # Both ways (as setVolumeCommand in android-phone-parts.mjs): ColorOS ignores media_session's --set while saying it set it.
 yoga2_set_volume() { echo "cmd media_session volume --stream 3 --set $1 >/dev/null 2>&1; cmd audio set-volume 3 $1 >/dev/null 2>&1; true"; }

@@ -2,13 +2,12 @@
 # The sound check (scripts/sound-check.mjs) in the Android app on the phone: the phone's own microphone records each
 # level's show as its speaker plays it, and the show's music must be found second by second (the person, 2026-12-14).
 # Phone over USB or Wi-Fi (scripts/android-wifi.sh); ANDROID_SERIAL picks one; YOGA2_DEV=1 the dev version.
-# It must be heard, so it runs only when ChengYeh said it may: YOGA2_LOUD=1 (docs/RULES.md 9); without it nothing is
-# touched and it ends with 3. The media volume is SOUND_VOLUME of its maximum (15 %) for the run and put back after,
-# however it ends (#1781: scripts/android-volume.sh).
-#   YOGA2_LOUD=1 scripts/android-sound-check.sh [--levels=2,3]
-[ "${YOGA2_LOUD:-}" = 1 ] || { echo "Not run: this check plays out loud. Ask ChengYeh first, then YOGA2_LOUD=1 (docs/RULES.md 9)." >&2; exit 3; }
+# It must be heard, so it runs only by day (docs/RULES.md 9); at night nothing is touched and it ends with 3.
+# The media volume is SOUND_VOLUME of its maximum (15 %) for the run and put back after, however it ends (#1781: scripts/android-volume.sh).
+#   scripts/android-sound-check.sh [--levels=2,3]
 set -e
 cd "$(dirname "$0")/.."
+node scripts/silent-page.mjs || exit 3
 ADB=${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools/adb
 PKG=io.github.wangchengyeh.yoga2${YOGA2_DEV:+.dev}
 "$ADB" shell pm grant $PKG android.permission.RECORD_AUDIO 2>/dev/null || true

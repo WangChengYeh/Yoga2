@@ -1,10 +1,12 @@
 // Tests make no sound (ChengYeh, 2026-12-24: 「測試都太吵了」; docs/RULES.md 「工作方式」 9).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { chmodSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { runInNewContext } from 'node:vm';
-import { SILENT_PAGE, mayBeHeard } from '../scripts/silent-page.mjs';
+import { NIGHT, SILENT_PAGE, mayBeHeard } from '../scripts/silent-page.mjs';
 import { GUARD } from '../scripts/android-phone-parts.mjs';
 
 const root = new URL('../', import.meta.url), read = f => readFileSync(new URL(f, root), 'utf8');
@@ -41,13 +43,15 @@ test('every test on a phone sets its volume to 0, and that of the page', () => {
   assert.match(read('scripts/android-self-test.mjs'), /if \(!HEARD\) await js\(`\$\{SILENT_PAGE\}/);
 });
 
-test('a test that must be heard runs only with YOGA2_LOUD=1, and says when it did not run', () => {
-  assert.equal(mayBeHeard({}), false); assert.equal(mayBeHeard({ YOGA2_LOUD: '0' }), false); assert.equal(mayBeHeard({ YOGA2_LOUD: '1' }), true);
-  const env = { ...process.env, ANDROID_HOME: '/nowhere' }; delete env.YOGA2_LOUD;
-  for (const [cmd, f] of [['sh', 'scripts/android-sound-check.sh'], ['node', 'scripts/sound-check.mjs']]) {
-    const r = spawnSync(cmd, [new URL(f, root).pathname], { env, encoding: 'utf8' }); assert.equal(r.status, 3, f); assert.match(r.stderr, /Not run: .*Ask ChengYeh/);
-  }
-  const percent = extra => spawnSync('sh', ['-c', `set -eu; . "${new URL('scripts/android-volume.sh', root).pathname}"; echo $TEST_PERCENT`], { env: { ...env, ...extra }, encoding: 'utf8' }).stdout.trim();
-  assert.equal(percent({}), '0'); assert.equal(percent({ SOUND_VOLUME: '40' }), '0', 'a volume alone is not a yes');
-  assert.equal(percent({ YOGA2_LOUD: '1' }), '15'); assert.equal(percent({ YOGA2_LOUD: '1', SOUND_VOLUME: '40' }), '40');
+test('a test that must be heard runs by day only, 9:00 to 21:00 in Taipei; at night it does not start, and says why', () => {
+  const at = time => mayBeHeard(new Date(`2026-12-24T${time}+08:00`));
+  assert.deepEqual(['08:59:59', '09:00:00', '20:59:59', '21:00:00', '00:00:00', '05:53:00'].map(at), [false, true, true, false, false, false]);
+  // The scripts ask that one rule: a made-up node on the PATH answers as by day (0) or at night (3).
+  const dir = mkdtempSync(join(tmpdir(), 'yoga2-night-')), cwd = root.pathname;
+  const run = (day, script, extra = {}) => { writeFileSync(join(dir, 'node'), `#!/bin/sh\nexit ${day ? 0 : 3}\n`); chmodSync(join(dir, 'node'), 0o755); return spawnSync('sh', script, { cwd, encoding: 'utf8', env: { ...process.env, ANDROID_HOME: '/nowhere', PATH: `${dir}:${process.env.PATH}`, SOUND_VOLUME: '', ...extra } }); };
+  assert.equal(run(false, ['scripts/android-sound-check.sh']).status, 3);
+  const percent = (day, extra) => run(day, ['-c', 'set -eu; . scripts/android-volume.sh; echo $TEST_PERCENT'], extra).stdout.trim();
+  assert.equal(percent(false), '0'); assert.equal(percent(false, { SOUND_VOLUME: '40' }), '0', 'a volume asked for does not make it day'); assert.equal(percent(true), '15'); assert.equal(percent(true, { SOUND_VOLUME: '40' }), '40');
+  assert.match(NIGHT, /9:00 to 21:00 in Taipei/); assert.match(read('scripts/sound-check.mjs'), /byDay\(\);\n/); assert.match(read('scripts/sound-check.mjs'), /for \(const level of levels\) \{\n    byDay\(\);/, 'and stops when the evening comes');
+  assert.match(read('scripts/android-self-test.mjs'), /if \(!HEARD\) \{ record\('the microphone hears a person', null, NIGHT\)/, 'skipped, not passed');
 });
