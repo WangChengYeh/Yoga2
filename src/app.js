@@ -319,6 +319,7 @@ async function init() {
     voicePanel?.attachModel(model);
     };
     await wearCoach(); setCoachWearer(wearCoach, { free: () => !levels?.drivesCoach() && !['enter', 'show'].includes(levels?.state.phase), luna: () => net.get(coachModelUrl, { what: 'Model' }) }); setupCoachPanel({ document, current: () => coachName });
+    const asked = state.playing; // begun while she was loading: it starts now that she is here
     state.time = 0; state.playing = false;
     setView('front');
     scenePhase='shader-compile';
@@ -336,6 +337,7 @@ async function init() {
     if (choice.lesson !== null) lessonPanel.start(choice.lesson, 'address'); else if (choice.fresh) dispatch({ type: 'play', by: 'address' });
     if (choice.fresh) history.replaceState(history.state, '', begunURL(location.href)); // once: a reload goes back to where she was
     syncPlayback(); syncTime();
+    if (asked && !state.playing) dispatch({ type: 'restart', by: 'level-course' });
     // Back after a restart for a level that would not load (issue 627): go there again.
     // Back after an update or a reload: in the street she stands where she stood (issue 787).
     { const at = codeFiles.takePlace(); if (at && !choice.fresh) { levels.standOnMap(at); runtimeLog.record('play-mode', { phase: 'kept-place' }); } codeFiles.keepPlace(() => levels.whereOnMap()); const view = codeFiles.takeView(); if (view) { stageCamera.person.set(view); runtimeLog.record('play-mode', { phase: 'kept-view' }); } codeFiles.keepView(() => stageCamera.person.value); }

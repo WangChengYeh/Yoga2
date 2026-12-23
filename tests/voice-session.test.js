@@ -1,6 +1,7 @@
 import {sentenceMs,SPEECH_SETTLE_MS,speechMs} from '../src/devices/sound-out/speaker.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { toldToSay } from '../src/devices/mic/echo.js';
 import { VoiceSession, isNoise } from '../src/coach/talk/voice-session.js';
 
 // A sentence the browser says: it starts, then ends (an end with no start was never said, #1482).
@@ -218,6 +219,12 @@ test('issue 1954: one choice she has just read out, said alone, is the person\'s
  const offered=['還給他，欠的要還','不還，太危險了'],h=harness({offered:()=>offered});h.session.enable();const r=h.instances[0],line='可以選：還給他，欠的要還。或是：不還，太危險了。';
  h.session.speak(line,{kind:'reply'});h.utterances.at(-1).onstart();r.result(line);r.result('或是不還太危險了');r.result('太危險了');assert.deepEqual(h.texts,[],'her own');r.result('不還太危險了');assert.deepEqual(h.texts,['不還太危險了']);
  h.session.speak('可以說「下一關」去看房，或說「回地圖」。',{kind:'reply'});h.utterances.at(-1).onstart();r.result('下一關去看房');assert.equal(h.texts.length,1);r.result('下一關');assert.deepEqual(h.texts.slice(1),['下一關']);h.session.stop();
+});
+test('issue 1961: what she has just told the person to say, said alone, is the person\'s; the rest of her line is her echo, and so is it all once a line that tells nothing follows',()=>{
+ const h=harness();h.session.enable();const r=h.instances[0],say=line=>{h.session.speak(line,{kind:'reply'});h.utterances.at(-1).onstart();};
+ say('現在沒有在上課。可以說「去健身房」，或「回瑜伽館」。');r.result('可以說去健身房或回瑜伽館');r.result('現在沒有在上課');assert.deepEqual(h.texts,[]);r.result('去健身房');assert.deepEqual(h.texts,['去健身房']);
+ say('準備好可以說開始。');r.result('可以說開始');assert.equal(h.texts.length,1);r.result('開始');assert.deepEqual(h.texts.slice(1),['開始']);h.session.stop();
+ assert.deepEqual(toldToSay('蘇格拉底問大家什麼是正義。'),[]);assert.deepEqual(toldToSay('好，我記下來了：「海邊的紅色燈塔」。要送出就說「送出」。'),['送出']);
 });
 test('microphone history records detection during TTS and counts rejected echo independently of accepted input',()=>{
  const h=harness();h.session.enable();h.session.speak('教練口令獨特測試字串',{kind:'guidance'});h.utterances[0].onstart();const r=h.instances[0];r.onaudiostart();r.onspeechstart();r.result('教練口令獨特測試字串');

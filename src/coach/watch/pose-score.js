@@ -132,8 +132,9 @@ export function poseScores(points,frame,aspect=1,world=null,standing=null){
     missing:inFrame<9?missingJoints(counts):[],worst:low?{part:low[0],advice:both(low[0])}:null,focus};
 }
 
-/** One more look at how this person looks standing, if the lesson has her standing now. */
+/** One more look at how this person looks standing, if the lesson has her standing now (never on the mat, seen from the side). */
 export function learnStanding(standing,points,frame,aspect=1){
+  if(frame?.lesson?.side)return;
   let target;try{target=coursePoseTarget(frame).body;}catch{return;}
   standing.see(points,aspect,target);
 }

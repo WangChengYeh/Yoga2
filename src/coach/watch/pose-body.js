@@ -3,6 +3,7 @@
 // the hips, x toward the person's left, y down, z away from the camera). The target comes from the same pose numbers the coach follows
 // (motion), so any course in a pack gets these checks without writing anything more.
 // Only "not far enough" is said, never "go deeper than you are"; the tolerances are wide.
+import { seenHidden } from './seen.js?v=0.20.15';
 const deg = 180 / Math.PI;
 const sub = (a, b) => [a.x - b.x, a.y - b.y, a.z - b.z];
 const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2 });
@@ -33,12 +34,12 @@ export function floorBody(lesson) {
   const says = lesson?.caution || '', target = { lower: /降低高度/.test(says), kneesBend: /背打直優先於腿伸直/.test(says), padded: /大腿和小腿之間墊/.test(says) };
   return Object.values(target).some(Boolean) ? { target, metrics: null } : null;
 }
-/** Joints (landmarks) that her own pose hides behind the body or the arms: 前彎 the legs, 前後站 the back foot, 樹式 the lifted foot, 嬰兒式 the
+/** Joints (landmarks) that her own pose hides behind the body or the arms: 前彎 the legs, 前後站 the leg behind (the other one when that foot is in front), 樹式 the lifted foot, 嬰兒式 the
  *  folded legs. They count as seen when the model places them in the picture at all (seen.js `seenHidden`). */
 export function hiddenIn(target) {
   const leg = side => (side === 'left' ? [25, 27, 31] : [26, 28, 32]);
   if (target?.fold != null || target?.padded) return new Set([...leg('left'), ...leg('right')]);
-  if (target?.frontKnee && !target.frontKnee.wide) return new Set(leg(target.frontKnee.side === 'left' ? 'right' : 'left'));
+  if (target?.frontKnee && !target.frontKnee.wide) return new Set([...leg('left'), ...leg('right')]);
   return new Set(target?.tree ? leg(target.tree) : []);
 }
 /** lesson: the lesson of this motion (anyDepth: its words say not to chase depth, so a shallower fold than hers is right). */
@@ -78,6 +79,8 @@ export function foldShort(target, metrics) {
 }
 // A straight leg reads 158° and a standing body 17° of fold.
 const STRAIGHT = 158, UPRIGHT = 14;
+// The other foot is in front when both the 3D and the picture put it this far ahead (degrees of her bend): less is the feet side by side, read unevenly.
+const OTHER_FOOT = 10;
 // Knees caving in, as hint thresholds (percent): a squat's knees 20 % closer than its ankles; a lunge's front knee 15 % of the
 // shoulders' width inside its ankle (in warrior II the thigh or the shin also seen 15 % shorter than the back leg's). A tree's lifted sole within KNEE_ZONE of the standing knee (shoulders' widths) is on it.
 const KNEES_IN = 20, FRONT_KNEE_IN = 15, KNEE_ZONE = .15;
@@ -113,7 +116,7 @@ export class Standing {
   get legs() { return this.#middle(this.heights, LEGS, 1.9, 3.1); }
   get turn() { return this.#middle(this.turns, 0, -35, 35); }
   see(points, aspect, target) {
-    if (!target || target.knee !== null || target.frontKnee || target.fold !== null || target.twist !== null || target.feetApart || !inView(points, 0, 11, 12, 23, 24, 25, 26, 27, 28)) return;
+    if (!target || target.knee !== null || target.frontKnee || target.fold !== null || target.twist !== null || target.tree || target.feetApart || !inView(points, 0, 11, 12, 23, 24, 25, 26, 27, 28)) return;
     const add = (list, value) => { if (!Number.isFinite(value)) return; list.push(value); if (list.length > 60) list.shift(); };
     add(this.turns, turnOf(points, aspect)); add(this.heights, (legHeight(points, 23, 27, aspect) + legHeight(points, 24, 28, aspect)) / 2);
   }
@@ -137,6 +140,9 @@ export function bodyMetrics(world, { points = null, aspect = 1, standing = null,
       if (inView(points, 11, 12, ankle, other)) ahead.push((points[ankle].y - points[other].y) / spread(points, aspect) / legs * 120);
       // The other foot in front: that knee is her back knee, bent or not.
       if (ahead.length && Math.max(...ahead) < -8) bends.length = 0, bends.push(0); else bends.push(...ahead);
+      // That foot is behind, so it may be half hidden: found at all (seen.js) is enough to see where it is.
+      const found = i => world?.[i] && seenHidden(points?.[i]);
+      if (found(ankle) && found(other) && inView(points, 11, 12) && Math.max((p(other).z - p(ankle).z), (points[ankle].y - points[other].y) / spread(points, aspect) / legs) * 120 < -OTHER_FOOT) out.otherFoot = true;
       // Hidden behind the other leg (inside the picture, not seen): not in front either.
       if (!bends.length && inView(points, other) && points[ankle].y < 1) bends.push(0);
     }

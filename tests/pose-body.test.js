@@ -85,3 +85,9 @@ test('the standing leg height is the person\'s own, learned only while the lesso
   assert.notEqual(person.legs, LEGS); const squat = { lesson: ALL_LESSONS['y1-squat'], localTime: holdMid('y1-squat') };
   assert.ok(poseScores(tall, squat, 1, null, person).match <= 1, 'short legs, standing: no squat');
 });
+
+test('issue 1961: on one leg (樹式) or on the mat her legs and chest say nothing of how the person stands', async () => {
+  const see = await camera(), person = new Standing();
+  for (const id of ['y1-tree', 'y1-cat-cow', 'y1-child']) for (let i = 0; i < 9; i++) learnStanding(person, see(id, holdMid(id)).image.map(p => ({ ...p, visibility: .99 })), { lesson: ALL_LESSONS[id], localTime: holdMid(id) }, 1);
+  assert.equal(person.legs, LEGS); assert.equal(person.turn, 0);
+});
