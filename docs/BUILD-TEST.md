@@ -200,6 +200,22 @@ node scripts/scenario.mjs tower --url https://wangchengye.github.io/Yoga2/
 - 一個地方的目的寫成一個情境（`scripts/scenario.mjs` 的 SCENARIOS）。修一個「目的沒做到」的 issue，先寫情境、確定它在修之前會失敗，再修到通過。
 - 目前的情境：`tower`（瞭望鐵塔：塔頂那一拍、上課、拉到最遠，數城市的房子）。
 
+## 每個畫面的圖
+
+人 2026-12-24：「這完全不夠」（測試都過了，畫面上欄杆擋住墊子卻沒人看到）。同一個時刻拍直拿的手機、橫拿的手機、電腦大小各一張，由 Claude 一張一張看（[RULES.md](RULES.md)「工作方式」第 19 條）。
+
+```sh
+npm run test:pictures                                    # 全部關卡
+npm run test:pictures -- --levels 4,7 --sizes side       # 只看幾關、只看橫拿
+npm run test:pictures -- --coach orange                  # 換一位教練
+npm run test:pictures -- --url https://wangchengyeh.github.io/Yoga2/   # 看線上版
+```
+
+- 圖和量到的數字在 `test-results/pictures/<教練>/`。瀏覽器靜音，不送回報，不下載 AI。
+- 量得出來的會直接失敗：表演沒有開始；上課時有東西擋在鏡頭和教練或墊子中間（墊子超過一成）；教練的頭、手、腳在畫面外；按鈕疊在一起、字被切掉、頁面比螢幕寬。
+- 上課時相機開和關各拍一張。鏡頭的高度跟著姿勢變，所以關相機時整堂課每 3 秒量一次，第一次出錯的那一刻也存一張圖。
+- 量不出來的（姿勢怪不怪、手有沒有拿到東西、字好不好讀）靠看。
+
 ## 隨機的人
 
 人，2026-12-17：「模擬人的使用測試，下一步是隨機的，要去哪裡就看有什麼選項，看到貓咪也許就點他，畫面隨機抽樣，Claude 檢查是否有問題，是否需要送issue」。固定步驟的測試只走想得到的路，這個走想不到的。

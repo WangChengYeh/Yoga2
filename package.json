@@ -38,6 +38,7 @@
     "pack-shows": "node scripts/pack-shows.mjs",
     "test:release": "node scripts/release-test.mjs",
     "test:random": "node scripts/random-person.mjs",
+    "test:pictures": "node scripts/screen-pictures.mjs",
     "twin": "node scripts/pose-sheet.mjs",
     "test:report-server": "python3 -m unittest report-server/test_server.py",
     "test:luna-front": "node scripts/compare-luna-front.mjs"
