@@ -127,3 +127,10 @@ test('issue 1782: on the page, half of the deep fold in 晚間放鬆前彎 is ri
   assert.match(h.nodes.get('camera-feedback').textContent,/^很接近教練示範，保持呼吸與穩定。（吻合 (9\d|100)%・保持 [23]\.\d 秒）$/);
  }finally{h.dispose();}
 });
+test('issue 1836: 「保持」 is real seconds on a slow phone too (a reading every 2 s and more); the time nobody was seen is not held',()=>{
+ for(const [took,gap] of [[120,333],[900,1700],[1400,2250]]){const h=harness();try{
+  const held=()=>h.panel.diagnostics.compare.held;let t=took;for(;t<=30000;t+=gap)h.send(t,{late:took});t-=gap;
+  assert.ok(Math.abs(held()-(t-took)/1000)<.2,`${took} ms: held ${held()} of ${(t-took)/1000}`);
+  const was=held();h.send(t+=gap,{nobody:true,late:took});h.send(t+=gap,{late:took});assert.equal(held(),was);h.send(t+=20000,{late:took});assert.ok(held()-was<=3,`a camera that stood still 20 s: ${held()-was}`);
+ }finally{h.dispose();}}
+});

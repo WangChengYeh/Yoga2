@@ -3,7 +3,7 @@ import { poseFiles } from './pose-files.js?v=0.20.12';
 import { setupCameraPreviewLayout } from '../../devices/display/camera-preview-layout.js?v=0.20.12';
 import { createBars } from '../../devices/bars/index.js?v=0.20.12';
 import { HintManager } from '../talk/hint-manager.js?v=0.20.12';
-import { PoseEvaluationEngine, bodyNow } from './pose-evaluation.js?v=0.20.12';
+import { PoseEvaluationEngine, bodyNow, readingLife, READING_GAP_MAX } from './pose-evaluation.js?v=0.20.12';
 import { createPoseCompare, createWarningHold, infoOf, withCompare, compareText, finishedText, tallyText } from './pose-compare.js?v=0.20.12';
 import { createPoseDebugOverlay } from './pose-debug.js?v=0.20.12';
 import { CAMERA_FPS, ANALYSIS_FPS, cameraPreferences } from '../../devices/stage-camera/camera-settings.js?v=0.20.12';
@@ -109,7 +109,7 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
       const aspect=video.videoWidth/video.videoHeight||1;if(people.length===1&&data.context?.frame)learnStanding(standing,people[0],data.context.frame,aspect);
       // 骨架對齊比對 (pose-compare.js, issue 1445): her skeleton now against the person's. Its score is 像教練, its joint most
       // off is the hint and the voice (「也換成它的」); 在鏡頭 stays pose-score.js's.
-      const move=data.context?.frame?.lesson;if(move)names.set(move.id,move.name);const compared=people.length===1&&move?compare.update(people[0],coachPoints()?.points,move.id,now,aspect,data.capturedAt,Boolean(move.side),Boolean(data.context.playing),bodyNow(data,data.context.frame,{aspect,standing})):(compare.lost(move?.id,now),null);
+      const move=data.context?.frame?.lesson;if(move)names.set(move.id,move.name);const compared=people.length===1&&move?compare.update(people[0],coachPoints()?.points,move.id,now,aspect,data.capturedAt,Boolean(move.side),Boolean(data.context.playing),bodyNow(data,data.context.frame,{aspect,standing}),Math.min(READING_GAP_MAX,readingLife(now-data.capturedAt,evaluator.gap))):(compare.lost(move?.id,now),null);
       if(data.context?.frame?.complete)compare.finish(now); // the course ended on this move: its words come now, not when the next one begins
       const scores=withCompare(people.length===1?poseScores(people[0],data.context?.frame,aspect,data.worldLandmarks?.[0],standing):{inFrame:0,match:0,parts:{}},compared);
       showScores(scores);
@@ -163,6 +163,8 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
     get diagnostics(){return {debugView:debugView?.diagnostics??null,ring:debugOverlay.ring,compare:compare.diagnostics,mouth:mouth.diagnostics,people:company.diagnostics,scores:latestScores,settings:preference.value,effective:effective(),processingFPSCap:Math.min(effective().camera,effective().analysis),phase:session.phase,mode:session.engine?.mode||null,pipeline:session.diagnostics,summary:{...summary},evaluation:evaluator.snapshot(now()),hints:hints.diagnostics,video:{width:video.videoWidth,height:video.videoHeight,readyState:video.readyState}};},
     /** The mouth is moving now (or just was): the microphone is listened to only then. */
     mouthTalking(){return session.phase==='active'&&mouth.talking();},
+    /** The camera is on, but had no reading lately to tell by (the AI has the one place): devices/mic/rules.js, rule 2. */
+    mouthUnseen(){return session.phase==='active'&&mouth.unseen();},
     get mouth(){return mouth.diagnostics;},
     get summary() { return { ...summary,valid:summary.valid&&evaluator.snapshot(now()).valid, active: session.phase === 'active' }; },
     contextChanged() {

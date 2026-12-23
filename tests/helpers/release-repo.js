@@ -2,7 +2,7 @@
 // of their own in the temp folder, with stand-ins for gh, npm and the apps' own scripts. Nothing leaves this computer.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { tempDir } from './temp-dir.js';
 
@@ -56,3 +56,9 @@ echo "# tests 9"; echo "# pass 9"; echo "# fail 0"\n`, true);
     merge: () => { const zsh = spawnSync('zsh', ['--version']).status === 0; return spawnSync(zsh ? 'zsh' : 'bash', ['scripts/merge-release.sh', 'fix-x', '9.9.9'], { cwd: work, env, encoding: 'utf8' }); },
     put: (name, text) => writeFileSync(join(hub, name), text), body: () => readFileSync(join(hub, 'body'), 'utf8'), calls: () => readFileSync(join(hub, 'calls'), 'utf8') };
 }
+
+/** The next `npm version 9.9.9` does its work, and then this happens to the script that asked for it ($PPID), once. */
+export const stopAt = (r, what) => {
+  const npm = join(r.work, '../bin/npm'); if (!existsSync(`${npm}-real`)) { renameSync(npm, `${npm}-real`); writeFileSync(npm, '#!/bin/sh\n"$0-real" "$@" || exit 1\n[ "$2" != 9.9.9 ] || [ ! -f "$FAKE_GH/stop" ] || { S=$(cat "$FAKE_GH/stop"); rm "$FAKE_GH/stop"; eval "$S"; }\n'); chmodSync(npm, 0o755); }
+  r.put('stop', what);
+};

@@ -23,7 +23,7 @@ export const JOINTS = Object.freeze([
 ]);
 export const BONES = Object.freeze([[11, 12], [11, 13], [13, 15], [15, 19], [12, 14], [14, 16], [16, 20], [11, 23], [12, 24], [23, 24],
   [23, 25], [25, 27], [27, 31], [24, 26], [26, 28], [28, 32]]);
-export const HOLD_AT = 85, CLOSE = 8, HISTORY = 360, SMOOTH = .38, MAX_STEP_S = 1.5 /* the most one reading adds to the seconds held: the camera is read about 3 times a second, not 30 */, VOICE_EVERY_MS = 7000, VISIBLE = .35;
+export const HOLD_AT = 85, CLOSE = 8, HISTORY = 360, SMOOTH = .38, VOICE_EVERY_MS = 7000, VISIBLE = .35;
 
 // Its eight poses: how long to hold, breathing, what it trains, the cue and what to look out for. Yoga2's courses
 // read them by name (山式 …) where a move is one of these.
@@ -251,8 +251,9 @@ export function createPoseCompare({ now = () => performance.now() } = {}) {
     /** aspect: the camera picture's width over height; angles and lengths are measured in a square picture. */
     /** side: the lesson is filmed from the side (lesson.side, a floor lesson). */
     /** body: what the camera measures of the whole body (evaluate). While a warning holds, no seconds are counted. */
+    /** life: how long (ms) a reading speaks for on this phone (pose-evaluation.js readingLife): the most one adds to the seconds held. */
     /** doing: the lesson plays; paused, she is compared but no seconds and no curve are counted. */
-    update(landmarks, coach, key = null, time = now(), aspect = 1, capturedAt = null, side = false, doing = true, body = null) {
+    update(landmarks, coach, key = null, time = now(), aspect = 1, capturedAt = null, side = false, doing = true, body = null, life = 1500) {
       if (capturedAt != null && Number.isFinite(capturedAt)) latency = Math.max(0, time - capturedAt);
       if (since == null) since = time; else { frames++; if (time - since >= 1000) { fps = frames * 1000 / (time - since); frames = 0; since = time; } }
       if (key !== scope) reset(key, time);
@@ -261,7 +262,7 @@ export function createPoseCompare({ now = () => performance.now() } = {}) {
       user = smooth(user, raw);
       const seen = square(user, aspect); learnLengths(lengths, seen);
       const target = side ? faceLike(front, seen) : front;
-      const ev = evaluate(seen, target, body, latest?.worst?.warning ? latest.worst.j.key : null), dt = last == null ? 0 : Math.min(MAX_STEP_S, (time - last) / 1000); last = time;
+      const ev = evaluate(seen, target, body, latest?.worst?.warning ? latest.worst.j.key : null), dt = last == null ? 0 : Math.min(life, time - last) / 1000; last = time;
       if (doing) { if (ev.score >= HOLD_AT && !ev.worst?.warning) held += dt; history.push(ev.score); if (history.length > HISTORY) history.shift(); }
       const ideal = idealCoach(target, seen, lengths);
       if (firstTime == null) firstTime = time;

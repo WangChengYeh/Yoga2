@@ -120,6 +120,15 @@ test('issue 1857: a finished house this device cannot keep is told so once, not 
   full = false; await pick('燈塔'); await h.timers.shift()(); assert.deepEqual(kept, [A]); assert.equal(h.mine.list[0].state, 'kept'); assert.equal(h.mine.list[0].why, undefined);
 });
 
+// Found by a tracer: added again by its ID, it waited at 「排隊中」 until the page was opened anew.
+test('issue 1857: a house that did not fit, added again by its ID (as it is, or after it was taken away): fetched again', async () => {
+  for (const away of [false, true]) {
+    let full = true; const h = block([], { ask: async () => ({ status: 200, data: { state: 'done', name: '燈塔', version: 'v1' } }) }, { store: { get: async () => null, remove: async () => {}, put: async () => { if (full) throw new Error('full'); } } });
+    assert.deepEqual(await h.mine.take(A), { ok: true }); await h.timers.shift()(); assert.equal(h.mine.list[0].state, 'failed'); assert.equal(h.timers.length, 0);
+    full = false; if (away) await h.mine.remove(A); assert.deepEqual(await h.mine.take(A), { ok: true }); await h.timers.shift()(); assert.deepEqual([h.mine.list[0].state, h.took.length], ['kept', 2]);
+  }
+});
+
 test('issue 1857: a new version that does not fit: the old house stays, says why, and the new one is not fetched again and again', async () => {
   const slow = [], h = block([{ id: A, state: 'kept', name: '燈塔', version: 'v1', lot: 0, claimed: true, redo: true }], { ask: async () => ({ status: 200, data: { state: 'done', name: '燈塔', version: 'v2' } }) }, { slowly: f => slow.push(f),
     store: { get: async () => null, put: async () => { throw new Error('full'); } } });

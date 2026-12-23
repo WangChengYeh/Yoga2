@@ -34,3 +34,8 @@ test('issue 607: an ordinary speaking mouth counts, a still one does not, and th
   const d = mouth.diagnostics;
   assert.equal(d.needs, MOUTH.swing); assert.ok(d.swingMax30s >= .04); assert.ok(Array.isArray(d.jaw) && d.jaw.length >= 2); assert.ok(Number.isFinite(d.swing));
 });
+test('issue 1842: the camera kept from reading (the AI thinks) says it cannot tell, not that the mouth is still', () => {
+  const m = createMouthActivity({ now: () => 0 }); assert.equal(m.unseen(0), true);
+  for (let t = 0; t <= 3000; t += 300) m.add(.05, t); assert.equal(m.unseen(3200), false); assert.equal(m.unseen(4600), true);
+  m.add(.05, 15000); assert.equal(m.unseen(15100), true, 'one reading says nothing'); m.add(.05, 15300); assert.equal(m.unseen(15400), false);
+});

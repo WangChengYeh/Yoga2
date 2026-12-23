@@ -13,7 +13,7 @@ export const TURN_OUT_LUNGE = .8;
 export const FOLD_FLAT = THREE.MathUtils.degToRad(100);
 // Her weight (地心引力, #1496): one table, src/coach/body/mass.js.
 export { BODY_MASS } from '../body/mass.js?v=0.20.12';
-import { BODY_MASS, LIMB_SKIN, SKIN, SKIN_MARK, skinLow } from '../body/mass.js?v=0.20.12';
+import { BODY_MASS, SKIN, SKIN_MARK, skinLow, LIMB_SKIN } from '../body/mass.js?v=0.20.12';
 export function prepareStandingCoach(model, {boneMap={},life=null}={}) {
   const bones = [];
   model.traverse((object) => {

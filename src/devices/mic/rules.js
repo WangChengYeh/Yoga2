@@ -8,6 +8,9 @@
 //      the first movement of the mouth, and rule 3 then stops the music for what is said.
 //   2. What it hears is looked at only while the camera sees the person's mouth moving. With the mouth still
 //      (or no face in the picture, or the camera off) what was heard is dropped unread.
+//      One exception: while the AI thinks the camera rests (one place for both, devices/gpu/scheduler.js), so nobody can see
+//      whether the mouth moves. She says nothing then, so nothing of hers can come back: what is heard is looked at, and only a
+//      command (「暫停」) cuts in (voice-session.js, holdWhileThinking).
 //   3. Input stops output. From the first word until the coach has answered, everything that sounds or moves
 //      stands still (pause.js, held as 'hearing'): her sentence, a show and its music, the cheer music, the
 //      lesson. Only her answer is let through. Then it all goes on from where it stood.
@@ -15,8 +18,8 @@
 // with no word in them (嗯、啊), and the coach's own last sentence heard back (echo.js).
 export const HEARING = 'hearing';
 
-/** Is what the microphone heard to be looked at? Rule 2. */
-export const mayHear = ({ mouthMoving }) => Boolean(mouthMoving);
+/** Is what the microphone heard to be looked at? Rule 2. unseen: the camera is on and has had no reading to tell by. */
+export const mayHear = ({ mouthMoving, thinking = false, unseen = false }) => Boolean(mouthMoving || (thinking && unseen));
 
 /**
  * Rule 3 as two calls for whoever runs the conversation: started() when input begins, ended() when the answer

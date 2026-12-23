@@ -1,5 +1,9 @@
 // Corrections use local phrases first. One aggregate/one optional explanation;
 // no FIFO, no per-frame LLM, no waiting for speech in the display pipeline.
+// A correction she has begun is said to its end while the hold lasts and there is still something to put right: which joint is most
+// off changes from one reading to the next. It stops when the pose is right, the hold is over, the lesson pauses or the person speaks,
+// and for a warning (what can hurt, coach/watch/pose-body.js), which goes before it.
+import { speechMs, SPEECH_SETTLE_MS } from '../../devices/sound-out/speaker.js?v=0.20.12';
 export function hintSpeechPreferences(getStorage=()=>window.localStorage){
  // 7 s: 骨架對齊比對's own pace, the default (issue 1445, the person: 「7秒就7秒，不能擴充嗎？」); the others stay to choose.
  let storage,value={intervalMs:7000,cooldownMs:20000};
@@ -13,40 +17,51 @@ export function validHintExplanation(text){
  return s;
 }
 const key=h=>h?`${h.context?.scope}:${h.context?.generation}:${h.id}`:null;
+/** Judging the pose comes before explaining it: the AI and the camera take turns at the one place (devices/gpu/scheduler.js), and while the AI
+ *  answers nothing is judged, warnings neither. It is asked only on a device whose own last answer took no longer than this. */
+export const EXPLAIN_WITHIN_MS=1000;
 const REPEAT_MAX=2,REPEAT_GAP_MS=30000,REPEAT_RESET_MS=20000;
 export class HintSpeechRouter{
- constructor({getHint,enabled=()=>true,canSpeak=()=>true,canExplain=()=>true,speak,cancelSpeech=()=>{},ai,publish=()=>false,getState,getContext=()=>null,getPolicy=()=>({intervalMs:15000,cooldownMs:20000}),now=()=>performance.now(),setTimer=(f,ms)=>setTimeout(f,ms),clearTimer=id=>clearTimeout(id)}){
-  Object.assign(this,{getHint,enabled,canSpeak,canExplain,speak,cancelSpeech,ai,publish,getState,getContext,getPolicy,now,setTimer,clearTimer});this.aggregate=null;this.flight=null;this.output=null;this.pendingSpeech=null;this.lastSpeech=-Infinity;this.said=new Map();this.lastLLM=-Infinity;this.timer=null;this.serial=0;
+ constructor({getHint,enabled=()=>true,canSpeak=()=>true,canExplain=()=>true,timeLeft=()=>Infinity /* ms there is for a correction now: the hold lasts, and no course cue is kept waiting past its time */,speak,cancelSpeech=()=>{},ai,publish=()=>false,getState,getContext=()=>null,getPolicy=()=>({intervalMs:15000,cooldownMs:20000}),now=()=>performance.now(),setTimer=(f,ms)=>setTimeout(f,ms),clearTimer=id=>clearTimeout(id)}){
+  Object.assign(this,{getHint,enabled,canSpeak,canExplain,timeLeft,speak,cancelSpeech,ai,publish,getState,getContext,getPolicy,now,setTimer,clearTimer});this.aggregate=null;this.flight=null;this.output=null;this.pendingSpeech=null;this.lastSpeech=-Infinity;this.said=new Map();this.lastLLM=-Infinity;this.timer=null;this.serial=0;
   this.counts={generated:0,merged:0,dropped:0,llmTriggered:0,llmSkipped:0,ttsSubmitted:0,ttsPlayed:0,ttsDropped:0,lastLLMLatencyMs:null,lastSpeechLatencyMs:null};
  }
  start(){if(this.timer!==null)return;const run=()=>{this.timer=null;this.tick();this.start();};this.timer=this.setTimer(run,250);this.timer?.unref?.();}
  stop(){this.clearTimer(this.timer);this.timer=null;this.invalidate();}
- invalidate(){this.serial++;if(this.flight&&!this.flight.cancelled){this.flight.cancelled=true;this.ai?.cancelGuidance?.();}this.aggregate=null;this.pendingSpeech=null;this.cancelSpeech();if(this.output){this.counts.ttsDropped++;}this.output=null;}
+ invalidate(){this.forget();this.cut();this.cancelSpeech();}
+ /** What was gathered about the hint, and the explanation asked for; the sentence she is on goes on. */
+ forget(){this.serial++;if(this.flight&&!this.flight.cancelled){this.flight.cancelled=true;this.ai?.cancelGuidance?.();}this.aggregate=null;this.pendingSpeech=null;}
+ /** The sentence she is on is over before its end: it was not said, and may be said again without waiting REPEAT_GAP_MS. A voice that failed is no such sentence. */
+ cut(){const o=this.output;if(!o)return;this.output=null;this.counts.ttsDropped++;if(o.failed)return;const said=this.said.get(o.code);if(!said)return;if(o.before)Object.assign(said,{count:o.before.count,last:o.before.last});else this.said.delete(o.code);}
  current(k){const h=this.getHint();return this.enabled()&&h?.kind==='hint'&&h.expiresAt>this.now()&&key(h)===k?h:null;}
  tick(){
-  const now=this.now(),h=this.getHint(),k=key(h);
-  if(!this.enabled()||!h||h.kind!=='hint'||h.expiresAt<=now){if(this.aggregate||this.flight||this.output)this.invalidate();return;}
-  if(this.aggregate?.key!==k){this.invalidate();this.aggregate={key:k,id:h.id,scope:h.context?.scope,since:now,last:now,count:0,errorMin:Infinity,errorMax:-Infinity,localSpoken:false,explained:false};}
+  const now=this.now(),h=this.getHint(),k=key(h),live=Boolean(this.enabled()&&h&&h.expiresAt>now),hint=live&&h.kind==='hint';
+  if(this.output&&!(live&&h.context?.scope===this.output.scope&&(hint||h.code==='stabilizing'))){this.cut();this.cancelSpeech();}
+  if(!hint){if(this.aggregate||this.flight)this.forget();return;}
+  if(this.aggregate?.key!==k){this.forget();this.aggregate={key:k,id:h.id,scope:h.context?.scope,since:now,last:now,count:0,errorMin:Infinity,errorMax:-Infinity,localSpoken:false,explained:false};}
   const a=this.aggregate;
   // Count source observations, not 4-Hz polling/render callbacks.
   if(a.timestamp!==h.timestamp){a.timestamp=h.timestamp;a.count++;a.last=now;this.counts.generated++;if(a.count>1)this.counts.merged++;const error=h.values?.error;if(Number.isFinite(error)){a.errorMin=Math.min(a.errorMin,error);a.errorMax=Math.max(a.errorMax,error);}}
-  if(this.output&&this.output.key!==k){this.cancelSpeech();this.output=null;this.counts.ttsDropped++;}
   const policy=this.getPolicy();
   // The same correction is said once, then once more after 30 s if nothing changed, then not
   // again until the pose changes (the correction is gone for 20 s) or the person speaks to the coach.
   const code=h.code||h.id,said=this.said.get(code);if(said)said.seen=now;
   for(const [c,r] of this.said)if(now-r.seen>REPEAT_RESET_MS)this.said.delete(c);
   const allowed=!said||(said.count<REPEAT_MAX&&now-said.last>=REPEAT_GAP_MS);
-  if(allowed&&this.canSpeak()&&now-this.lastSpeech>=policy.intervalMs){
+  // A warning does not wait for the interval, and is said in place of a correction she is on (over). A correction begins only when there is time to end it.
+  const warning=Boolean(h.warning),over=warning&&Boolean(this.output)&&!this.output.warning;
+  if(allowed&&(warning||now-this.lastSpeech>=policy.intervalMs)&&this.canSpeak(over)){
    const pending=this.pendingSpeech?.key===k?this.pendingSpeech:null;
-   if(pending||!a.localSpoken){const message=pending?.text||h.message;
-    this.output={key:k,started:false};
-    if(this.speak(message)!==false){this.lastSpeech=now;this.said.set(code,{count:(said?.count||0)+1,last:now,seen:now});this.counts.ttsSubmitted++;this.counts.lastSpeechLatencyMs=Math.max(0,now-h.timestamp);a.localSpoken=true;this.pendingSpeech=null;}
+   const message=pending?.text||h.message;
+   if((pending||!a.localSpoken)&&(warning||this.timeLeft()>=speechMs(message)+SPEECH_SETTLE_MS)){
+    this.cut(); // still here though she is free: its end never came
+    this.output={code,scope:h.context?.scope,warning,before:said?{...said}:null,started:false};
+    if(this.speak(message,{over})!==false){this.lastSpeech=now;this.said.set(code,{count:(said?.count||0)+1,last:now,seen:now});this.counts.ttsSubmitted++;this.counts.lastSpeechLatencyMs=Math.max(0,now-h.timestamp);a.localSpoken=true;this.pendingSpeech=null;}
     else {this.output=null;this.counts.ttsDropped++;}
    }
   }
   if(!a.localSpoken||a.explained||a.count<3||now-a.since<3000||this.flight||!this.canExplain())return;
-  if(!this.ai?.ready||this.ai.pending||typeof this.ai.explainHint!=='function'||now-this.lastLLM<policy.cooldownMs){this.counts.llmSkipped++;return;}
+  if(!this.ai?.ready||this.ai.pending||typeof this.ai.explainHint!=='function'||!(this.ai.answerMs!=null&&this.ai.answerMs<=EXPLAIN_WITHIN_MS)||now-this.lastLLM<policy.cooldownMs){this.counts.llmSkipped++;return;}
   a.explained=true;this.lastLLM=now;this.counts.llmTriggered++;
   const flight={key:k,serial:this.serial,started:now};this.flight=flight;
   const stats={samples:a.count,durationMs:now-a.since,errorMin:Number.isFinite(a.errorMin)?a.errorMin:null,errorMax:Number.isFinite(a.errorMax)?a.errorMax:null};
@@ -63,6 +78,7 @@ export class HintSpeechRouter{
  // The person spoke to the coach: corrections may be said again.
  allowAgain(){this.said.clear();}
  speechStarted(){if(this.output&&!this.output.started){this.output.started=true;this.counts.ttsPlayed++;}}
- speechEnded(error=false){if(error)this.counts.ttsDropped++;this.output=null;}
+ // A voice that failed is tried once more by the speaker: until then the sentence is kept, to be stopped with the hold.
+ speechEnded(error=false){if(error){this.counts.ttsDropped++;if(this.output)this.output.failed=true;return;}this.output=null;}
  get diagnostics(){return {...this.counts,pendingLLM:Boolean(this.flight),pendingSpeech:Boolean(this.pendingSpeech),queueSize:0,aggregate:this.aggregate?{id:this.aggregate.id,scope:this.aggregate.scope,samples:this.aggregate.count,durationMs:this.now()-this.aggregate.since,errorMin:Number.isFinite(this.aggregate.errorMin)?this.aggregate.errorMin:null,errorMax:Number.isFinite(this.aggregate.errorMax)?this.aggregate.errorMax:null}:null,policy:this.getPolicy()};}
 }

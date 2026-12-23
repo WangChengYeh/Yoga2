@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {speechMs} from '../src/devices/sound-out/speaker.js';
 import {HintSpeechRouter,hintSpeechPreferences,validHintExplanation} from '../src/coach/talk/hint-speech.js';
 function harness(policy={intervalMs:15000,cooldownMs:20000}){
  let now=0,hint=null,enabled=true,busy=false;const spoken=[],requests=[],published=[];let cancelled=0,speechCancelled=0;
- const ai={ready:true,explainHint(h,stats){return new Promise(resolve=>requests.push({h,stats,resolve}));},cancelGuidance(){cancelled++;}};
+ const ai={ready:true,answerMs:800,explainHint(h,stats){return new Promise(resolve=>requests.push({h,stats,resolve}));},cancelGuidance(){cancelled++;}};
  const router=new HintSpeechRouter({getHint:()=>hint,now:()=>now,enabled:()=>enabled,canSpeak:()=>!busy,canExplain:()=>!busy,ai,speak:text=>{spoken.push(text);return true;},cancelSpeech:()=>speechCancelled++,publish:(h,t)=>{published.push({h,t});return true;},getState:()=>({time:8,playing:true}),getPolicy:()=>policy,setTimer:()=>1,clearTimer(){}});
  return {router,spoken,requests,published,ai,get cancelled(){return cancelled;},get speechCancelled(){return speechCancelled;},sample(at,id='left-elbow-bent',generation=1){now=at;hint={id,code:id,message:'手肘可在舒適範圍內伸展。',kind:'hint',timestamp:at,expiresAt:at+1500,context:{scope:'reach-hold:true',generation},values:{error:40,measured:140,target:180}};router.tick();},poll(){router.tick();},set enabled(v){enabled=v;},set busy(v){busy=v;},clear(at){now=at;hint=null;router.tick();},expire(at){now=at;router.tick();}};
 }
@@ -21,9 +22,9 @@ test('delayed explanation uses a fresh TTL and the speech interval while correct
 });
 test('changed/expired/paused hints cancel output, invalidate replies and retain a single flight',async()=>{
  const h=harness({intervalMs:1000,cooldownMs:20000});for(const t of [0,1000,2000,3000])h.sample(t);const stale=h.requests[0];
- h.sample(4000,'right-elbow-bent',2);for(const t of [5000,6000,7000])h.sample(t,'right-elbow-bent',2);assert.equal(h.requests.length,1);assert.equal(h.cancelled,1);assert.ok(h.speechCancelled>=1);
+ h.sample(4000,'right-elbow-bent',2);for(const t of [5000,6000,7000])h.sample(t,'right-elbow-bent',2);assert.equal(h.requests.length,1);assert.equal(h.cancelled,1);
  stale.resolve('保持舒適幅度，自然呼吸。');await new Promise(r=>setImmediate(r));assert.equal(h.published.length,0);assert.equal(h.router.diagnostics.pendingLLM,false);
- h.expire(9000);assert.equal(h.router.diagnostics.aggregate,null);h.sample(10000);h.enabled=false;h.poll();assert.equal(h.router.diagnostics.aggregate,null);
+ h.expire(9000);assert.equal(h.router.diagnostics.aggregate,null);assert.ok(h.speechCancelled>=1);h.sample(10000);h.enabled=false;h.poll();assert.equal(h.router.diagnostics.aggregate,null);
 });
 test('user-priority busy state does not enqueue auto speech/LLM, cooldown spans semantic changes',async()=>{
  const h=harness({intervalMs:1000,cooldownMs:20000});h.busy=true;for(const t of [0,1000,2000,3000])h.sample(t);assert.equal(h.spoken.length,0);assert.equal(h.requests.length,0);
@@ -44,4 +45,34 @@ test('the same correction: said, said again after 30 s, then not again until the
  run(31500,120000);assert.equal(h.spoken.length,2);
  h.router.allowAgain();run(120500,121000);assert.equal(h.spoken.length,3);
  run(121500,160000,'other');run(181000,182000);assert.equal(h.spoken.at(-1),'手肘可在舒適範圍內伸展。');
+});
+// One correction at a time, whole: said(h) hands the router a hint as the camera's readings do.
+function talk(){
+ let now=0,hint=null,left=Infinity;const asked=[],cut=[];let on=null;
+ const router=new HintSpeechRouter({getHint:()=>hint,now:()=>now,timeLeft:()=>left,canSpeak:over=>over?Boolean(on):!on,speak:(text,{over})=>{if(over&&on)cut.push(on);on=text;asked.push(text);},cancelSpeech:()=>{if(on)cut.push(on);on=null;},getState:()=>({}),getPolicy:()=>({intervalMs:7000,cooldownMs:20000}),setTimer:()=>1,clearTimer(){}});
+ return {router,asked,cut,set left(v){left=v;},end(){on=null;router.speechEnded();},at(ms,code,{kind='hint',scope='hold:true',warning=false}={}){now=ms;hint=code&&{id:code,code,message:code,kind,warning,timestamp:ms,expiresAt:ms+1500,context:{scope,generation:ms}};router.tick();}};
+}
+test('issue 1445: she ends the correction she is on while others or 「正在確認動作」 come in the same hold; right, gone or another hold, she stops',()=>{
+ const still={kind:'info'};
+ for(const [what,...last] of [['the pose is right','reach-matched',{kind:'observed'}],['nobody seen','missing',{kind:'setup'}],['no reading',null],['another hold','stabilizing',{kind:'info',scope:'next:true'}]]){
+  const h=talk();h.at(0,'elbow');h.at(300,'stabilizing',still);h.at(1200,'knee');h.at(1500,'stabilizing',still);h.at(2400,'elbow');
+  assert.deepEqual([h.asked,h.cut],[['elbow'],[]],'not stopped');h.at(2700,...last);assert.deepEqual(h.cut,['elbow'],what);
+ }
+});
+test('issue 1445: a correction that was cut is not taken as said: it comes again without waiting 30 s; one heard whole waits',()=>{
+ const h=talk();h.at(0,'elbow');h.at(1000,'reach-matched',{kind:'observed'});h.at(8000,'elbow');assert.deepEqual(h.asked,['elbow','elbow']);
+ h.end();h.at(16000,'elbow');assert.equal(h.asked.length,2);h.at(38500,'elbow');assert.equal(h.asked.length,3);
+ h.end();h.at(69000,'elbow');assert.equal(h.asked.length,3,'twice whole is enough');
+});
+test('issue 1445: what can hurt is said at once in place of a correction, and no correction stops it',()=>{
+ const h=talk();h.at(0,'elbow');h.at(900,'knees-in',{warning:true});assert.deepEqual([h.asked,h.cut],[['elbow','knees-in'],['elbow']]);
+ h.at(1200,'elbow');h.at(1500,'foot-on-knee',{warning:true});assert.deepEqual(h.cut,['elbow'],'the warning goes on');
+ h.end();h.at(8200,'elbow');assert.equal(h.asked.at(-1),'elbow','the one it cut comes again');
+});
+test('issue 1445: a correction that cannot end before the hold does is not begun; a warning is',()=>{
+ const h=talk(),text='左膝彎曲幅度再調整，對齊腳尖方向。';h.left=speechMs(text)-100;h.at(0,text);assert.equal(h.asked.length,0);h.at(300,'knees-in',{warning:true});assert.equal(h.asked.length,1);
+ h.end();h.left=speechMs(text)+500;h.at(8000,text);assert.equal(h.asked.length,2);
+});
+test('issue 1445: the AI is asked for a reason only when its own last answer took a second at most; not measured yet, it is not asked',()=>{
+ for(const [ms,asks] of [[null,0],[1000,1],[1001,0]]){const h=harness();h.ai.answerMs=ms;for(let t=0;t<=4000;t+=500)h.sample(t);assert.equal(h.requests.length,asks,String(ms));}
 });

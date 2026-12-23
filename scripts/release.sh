@@ -61,16 +61,22 @@ signer() { keytool -J-Duser.language=en -printcert -jarfile "$1" 2>/dev/null | s
 
 if [ -n "$BUMP" ]; then
   step "Version $VERSION as a pull request"
-  [ -z "$(git status --porcelain -- src tests scripts package.json CHANGELOG.md)" ] || { git status --short; echo "Commit or stash first."; exit 1; }
+  # Every file git knows, not only the code: what stops half-way is undone below, and that puts them all back.
+  [ -z "$(git status --porcelain --untracked-files=no; git status --porcelain -- src tests scripts)" ] || { git status --short; echo "Commit or stash first."; exit 1; }
   # With --on the section is on the change's branch: looked for there (the first --on release stopped here on main).
   [ -n "$ON" ] || grep -q "^## v$VERSION（20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]）" CHANGELOG.md || { echo "CHANGELOG.md has no '## v$VERSION（YYYY-MM-DD）' section (dated, CLAUDE.md)."; exit 1; }
-  # Undo a bump that stops: a release/ branch is dropped; a change's own branch (--on) is left as it was pushed.
-  undo() { git checkout -q -- . ; git checkout -q - ; [ -n "$ON" ] || git branch -qD "release/v$VERSION"; }
+  # From the first change until the version is committed, whatever stops the script (a step that fails, Ctrl-C, a closed terminal)
+  # undoes it: the branch it began on, without the half-made version. Left in the tree, those files make main look as if it were
+  # at the new version already. A release/ branch is dropped; a change's own branch (--on) is left as it was pushed.
+  FROM=$(git symbolic-ref -q --short HEAD || git rev-parse HEAD)
+  undo() { CODE=$?; set +e; trap - EXIT INT TERM HUP; git reset -q --hard; git checkout -q "$FROM"; [ -n "$ON" ] || git branch -qD "release/v$VERSION"; echo "The version change is undone: on $FROM again, nothing left of it."; exit $CODE; }
+  undo_if_stopped() { trap undo EXIT; trap 'exit 130' INT; trap 'exit 143' TERM HUP; }
   if [ -n "$ON" ]; then
     # #1666: on the change's own branch. First its ?v= stamps as main's, so merging main conflicts only where both changed
     # the same code (every stamp differs between two versions), then main merged in, then the new version on top.
     # A list with && does not stop the script by itself: without the branch, all that follows would be done on main.
     { git fetch -q origin main "$ON" && git checkout -q -B "$ON" "origin/$ON"; } || { echo "Cannot get $ON from GitHub (is it there, or merged already?): nothing changed."; exit 1; }
+    undo_if_stopped
     MAINV=$(git show origin/main:version.json | sed -n 's/.*"version": *"\([0-9.]*\)".*/\1/p')
     npm version "$MAINV" --no-git-tag-version --allow-same-version >/dev/null && node scripts/prepare-release.mjs >/dev/null
     git commit -qam "Stamps as main (v$MAINV)" || true
@@ -78,11 +84,12 @@ if [ -n "$BUMP" ]; then
     if ! git -c merge.conflictStyle=diff3 merge -q --no-edit origin/main; then
       CONFLICTED=$(git diff --name-only --diff-filter=U)
       if node scripts/resolve-stamps.mjs $CONFLICTED && git add $CONFLICTED && git commit -q --no-edit; then echo "Stamp-only conflicts resolved: $CONFLICTED"
-      else git merge --abort; git checkout -q -; echo "$ON conflicts with main: merge main into it by hand first."; exit 1; fi
+      else git merge --abort; echo "$ON conflicts with main: merge main into it by hand first."; exit 1; fi
     fi
-    grep -q "^## v$VERSION（20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]）" CHANGELOG.md || { git checkout -q -; echo "CHANGELOG.md on $ON has no '## v$VERSION（YYYY-MM-DD）' section (dated, CLAUDE.md)."; exit 1; }
+    grep -q "^## v$VERSION（20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]）" CHANGELOG.md || { echo "CHANGELOG.md on $ON has no '## v$VERSION（YYYY-MM-DD）' section (dated, CLAUDE.md)."; exit 1; }
   else
     { git fetch -q origin main && git checkout -q -b "release/v$VERSION" origin/main; } || { echo "Cannot start release/v$VERSION from GitHub's main (is that branch here already?): nothing changed."; exit 1; }
+    undo_if_stopped
   fi
   npm version "$VERSION" --no-git-tag-version --allow-same-version >/dev/null
   # #1609: the Xcode project's own version too, so a build from Xcode shows this version (ios/package.sh sets it on the command line).
@@ -92,7 +99,7 @@ if [ -n "$BUMP" ]; then
   # Every file the page fetches carries this version, or an update mixes new files with old ones (the person,
   # 2026-12-16: 「release check 要加」). Before the pull request: merging it already publishes the site. About a minute.
   step "File versions (v$VERSION)"
-  node scripts/check-file-versions.mjs || { undo; echo "A file without this version (above, with the code that asked for it): no version PR."; exit 1; }
+  node scripts/check-file-versions.mjs || { echo "A file without this version (above, with the code that asked for it): no version PR."; exit 1; }
   # A 0.X.0 release (a new minor version) must pass the stable release test first: the whole web
   # app as a person uses it, every level (scripts/release-test.mjs, about 15 minutes). Patch
   # releases (0.X.Y, Y > 0) skip it (the person, 2026-12-12: 「0.16.0 這種0.X.0 版本才需要stable
@@ -100,10 +107,11 @@ if [ -n "$BUMP" ]; then
   # A web release is meant to be fast (the person, 2026-12-13): it never runs the release test.
   [ -n "$WEB" ] || case "$VERSION" in *.*.0)
     step "Stable release test (v$VERSION is a minor release)"
-    node scripts/release-test.mjs || { undo; echo "Release test failed: no version PR. Pictures and result in test-results/release/."; exit 1; } ;;
+    node scripts/release-test.mjs || { echo "Release test failed: no version PR. Pictures and result in test-results/release/."; exit 1; } ;;
   esac
   git add package.json package-lock.json version.json index.html src ios/Yoga2.xcodeproj/project.pbxproj
   git commit -qm "Version $VERSION"
+  trap - EXIT INT TERM HUP
   if [ -n "$ON" ]; then git push -q origin "HEAD:$ON"; echo "Version $VERSION is on $ON: merging its pull request publishes code and version together."; exit 0; fi
   git push -qu origin "release/v$VERSION"
   gh pr create --base main --title "Version $VERSION" --body "Sets the version to $VERSION (package.json, the ?v= stamps, version.json, index.html). After merge: \`scripts/release.sh $VERSION --publish\` on main."
