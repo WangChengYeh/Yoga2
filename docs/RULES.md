@@ -113,6 +113,7 @@
 | **小鎮的樣子** | 草地、影子、牆面明暗、樹叢花叢、樹形、天空和雲、淺海，都在一個檔案算出來，不下載圖；每種一次畫完 | `coach/roam/town-look.js` | 種在哪裡 | `tests/town-look.test.js` |
 | **樹的樣子** | 樹葉一叢一叢、亮暗和偏黃，樹皮直紋；用每棵樹自己的座標在顯示卡上算，不下載圖。小鎮的松樹、圓樹、椰子樹、櫻花、樹叢、山上的植物全部用這一個 | `coach/roam/tree-look.js` | 樹的形狀和種在哪裡 | `tests/tree-look.test.js` |
 | **東西放在場地的哪裡** | 位置只寫一次，場地照它蓋，表演照它擺姿勢 | `show-kit/<場地>-spots.js`（健身房：`gym-spots.js`） | 無 | `tests/shows.test.js` |
+| **App 和場地、表演共用的狀態** | 整頁只有一份：頁面開著時發了新版，後來進的那棟樓是新版的程式（GitHub Pages 不看 `?v=`），它的模組是另一份，也要讀到 App 寫的（手機用小圖、打包檔、下載到哪、教練的名字）。兩邊都 import 的模組，一邊寫、另一邊讀的才放這裡；只是自己算出來的不放。東西的樣子改了就換新名字 | `show-kit/shared.js` | 名字、一開始的值 | `tests/two-releases.test.js` |
 | **拍整個城市的照片** | 從 3D 直接畫兩張（整個城市、教練）排成一張；顯示、存檔都在這裡；存檔走 `devices/platform/save-file.js` | `flow/photo.js`（取景：`flow/overlook.js` 的 `city()`） | 表演：第幾秒拍（`photoAt`） | `tests/photo.test.js` |
 | **教練叫什麼名字** | 表演和場地一律寫 `Luna`；畫出來、說出來時換成現在的教練（自己的 GLB 叫「教練」）。是 Luna 就一個字都不變 | `show-kit/name.js`（`named(文字)`、`coachName()`） | 照作者的原文寫 | `tests/name.test.js` |
 | **骨頭叫什麼名字** | 檔案裡骨頭名字前面加的字都去掉，用同一套名字找；少了表演要用的骨頭，記進除錯包 | `show-kit/bones.js` | 教練的模型 | `tests/character-asset.test.js` |

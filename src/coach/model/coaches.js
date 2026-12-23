@@ -3,6 +3,7 @@
 // being made. was: the name before, under which a phone may still keep it. sha: the start of the file's SHA-256: the address carries it, so a phone downloads it once, not at every
 // version. Every GLB here was seen and agreed to by the person first (coaches/README.md).
 import { versioned } from '../../versioned.js?v=0.20.10';
+import { shared } from '../../show-kit/shared.js?v=0.20.10';
 export const COACHES = Object.freeze([
   Object.freeze({ id: 'luna', name: 'Luna', picture: 'luna.webp', ready: true }),
   Object.freeze({ id: 'orange', name: '阿橘', was: '橘子', picture: 'orange.webp', ready: true, file: 'orange.glb', sha: 'caa9d80f25b8', bytes: 6325108 }),
@@ -20,10 +21,10 @@ export const coachNow = name => (name ? COACHES.find(c => c.file && (c.name === 
 export const coachUnder = name => (String(name || '').endsWith(MINE) ? COACHES.find(c => c.name === String(name).slice(0, -MINE.length)) || null : null);
 // What the coach is called in what is said and written: the greeting said 「我是 Luna」 with 阿橘 on the mat. The person's
 // own GLB has only a file's name: that is 教練.
-let called = COACHES[0].name;
+const now = shared('coach', () => ({ called: COACHES[0].name })); // a show's signs ask it too
 /** app.js, when her GLB is there: the name it was kept under, or null for Luna. */
-export const callCoach = kept => { const c = coachNow(kept) || coachUnder(kept); return (called = c ? c.name : '教練'); };
-export const coachCalled = () => called;
+export const callCoach = kept => { const c = coachNow(kept) || coachUnder(kept); return (now.called = c ? c.name : '教練'); };
+export const coachCalled = () => now.called;
 /** 「我是 Luna」, 「我是阿橘」, 「我是你的教練」; and a name within a Chinese sentence. */
-export const coachIs = () => (called === '教練' ? '我是你的教練' : `我是${spaced(called)}`.trimEnd());
+export const coachIs = () => (now.called === '教練' ? '我是你的教練' : `我是${spaced(now.called)}`.trimEnd());
 export const spaced = name => (/^[\x20-\x7e]+$/.test(name) ? ` ${name} ` : name);
