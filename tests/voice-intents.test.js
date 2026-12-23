@@ -135,3 +135,6 @@ test('issue 1985: 「仙人掌手臂要注意什麼？」 (README) is answered w
   assert.match(respond('仙人掌手臂要注意什麼？').reply, /^仙人掌手臂。/); assert.match(respond('深蹲肌力要注意什麼').reply, /^深蹲肌力。/); assert.match(respond('這個動作要注意什麼').reply, /^左右側伸展。/);
   for (const t of ['現在做什麼', '動作要領']) assert.notEqual(classifyUtterance(t), 'unknown', t); // what she tells people to ask while the AI loads
 });
+test('issue 2012: the course is over: 「開始」 begins it anew, as she says it can', () => {
+  const over = state({ time: 1e6, playing: false }); assert.equal(respond('開始', over).action.type, 'repeat'); assert.equal(respond('繼續', over).action, null);
+});

@@ -17,11 +17,13 @@ const phrases = {
   breath: ['怎麼呼吸','怎么呼吸','要怎麼呼吸','要怎么呼吸','呼吸','怎麼換氣','怎么换气'],
   pose: ['我的姿勢如何','我的姿势如何','我做得對嗎','我做得对吗','我的動作對嗎','我的动作对吗','你有看到我嗎','你有看到我吗'],
 };
+/** 「好了」「休息夠了」: on with the lesson that waits; where none is on it is only talk (voice-panel.js). */
+export const RESTED = /^我?(?:好了|可以了|休息(?:好|夠|够)了?)$/;
 const LOOSE = [
   ['normal', /恢復正常|恢复正常|正常速度|速度正常|原本的速度|原速/],
   // 「這速度我有點吃不消」: the web AI made her faster (the voice AI test, 2026-12-14).
   ['slow', /太快|跟不上|吃不消|受不了|慢慢來|慢慢来|慢一些|慢點|慢点|放慢/],
-  ['resume', /^我?(?:好了|可以了|休息(?:好|夠|够)了?)$/], // before 「休息」: rested, so on with it
+  ['resume', RESTED], // before 「休息」: rested, so on with it
   ['tips', /注意(?:些)?(?:什麼|什么|哪些)(?:事|地方)?$/],
   ['pause', /休息|喝水|喝口水|好累|累了|等我一下|等等我|不舒服|會痛|会痛|好痛|有點痛|有点痛|上廁所|上厕所/],
   ['repeat', /^(?:我要|我想|想|要|那)?(?:再[來来做玩練练]一[次遍]|再一遍)(?:吧|好了)?$|沒看清楚|没看清楚|沒看懂|没看懂|再示範|再示范|再看一次|再做一遍/],
@@ -56,7 +58,7 @@ export function respondToUtterance(text, { state, pose = null, now = 0 }) {
   if (intent === 'normal') return state.speed === 1 ? reply('現在就是正常速度。') : reply('好，恢復一倍速。', { type:'speed', speed: 1 });
   if (intent === 'pause') return reply(state.playing ? '好，我等你。準備好再叫我繼續。' : '好，不急，我等你。準備好再叫我繼續。', { type:'pause', by:'voice-intent' }); // standing still already (the menu, a kitten) too: it is not to go on by itself after
   if (intent === 'resume') {
-    if (frame.complete) return reply('這段課程已完成。想重新練習，可以說再一次。');
+    if (frame.complete) return /開始|开始/.test(text) ? reply('好，從第一個動作重新帶練。', { type:'repeat' }) : reply('這段課程已完成。想重新練習，可以說再一次。');
     return state.playing ? reply('已經在帶練中，跟著教練慢慢來。') : reply('好，繼續帶練。', { type:'play' });
   }
   if (intent === 'repeat') return reply(frame.complete ? '好，從第一個動作重新帶練。' : `好，再做一次${frame.lesson.name}。`, { type:'repeat' });

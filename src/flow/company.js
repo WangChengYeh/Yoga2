@@ -20,8 +20,10 @@ export function createCompany({ mine, pick = pickPicture, copy = copyText, say =
   const LEAVES = /^(?:我想|我要|先)*(?:回家|回去|走吧|走了|離開|再見|掰掰|拜拜)了?$/, ANEW = /^(?:我想|我要|全部|可以|想)*(?:重新說|重說|重來|重新來|蓋別的|蓋別棟|換一個|換一棟|換別的|說錯了)[了嗎]?$/;
   const BARE = /^(?:我想要?|我要|想要?|幫我|請|來)*蓋(?:一?[棟間個座])?(?:房子|房屋|建築)$/; // no word on which
   const SENDS = t => t.length <= 10 && (/送出/.test(t) && !/不|別|還沒|等|怎麼|嗎/.test(t) || /^(?:好|那|就|請|可以|開始|幫我|我要|直接|這樣)*蓋(?:這個|這棟|這間|起來|房子)?[吧了]?$/.test(t));
-  const ASKED = [[/照片.*嗎$|怎麼.*照片/, '可以，請按「② 加一張照片」。'], [/送出.*嗎$|怎麼送/, '說「送出」，我就請主機開始蓋。'], [/幾棟|多少棟|幾間/, () => `還可以蓋 ${Math.max(0, mine.room)} 棟。`], [/多久|幾天|什麼時候|好了嗎|在哪|哪裡/, '蓋好會出現在「我的街區」，關掉 App 也沒關係。'], [/錢|免費|為什麼|怎麼/, null], [/什麼|哪些|建議|推薦|範例|你決定|你選/, '什麼房子都可以，例如：「海邊的紅色燈塔，裡面有海豚表演」。']];
+  const ASKED = [[/照片.*嗎$|怎麼.*照片/, '可以，請按「② 加一張照片」。'], [/送出.*嗎$|怎麼送/, '說「送出」，我就請主機開始蓋。'], [/幾棟|多少棟|幾間/, () => `還可以蓋 ${Math.max(0, mine.room)} 棟。`], [/^(?:我|這裡|這)(?:現在)?(?:在|是)哪|去哪|哪些地方/, '這裡是建築公司。想蓋房子就說說看，要離開就說「回地圖」。'], [/多久|幾天|什麼時候|好了嗎|在哪|哪裡/, '蓋好會出現在「我的街區」，關掉 App 也沒關係。'], [/錢|免費|為什麼|怎麼/, null], [/什麼|哪些|建議|推薦|範例|你決定|你選/, '什麼房子都可以，例如：「海邊的紅色燈塔，裡面有海豚表演」。']];
   // With a wish kept, these add to it (the builder reads all of it); ① says it anew; anything else she asks about.
+  // What sounds like a building is noted at once; 「早安」「我累了」「聽不懂」 is asked about first, not written down as a house.
+  const HOUSE = /[房屋家樓館塔店堡城宮院廟寺園廳站校橋殿閣亭廠場莊棟間座]|蓋|的/, note = t => { text = t.slice(0, 500); listening = false; tell(''); return `好，我記下來了：「${cut(text)}」。要送出就說「送出」，要改就說「改成…」。`; };
   let offer = ''; // another house said while one is kept: hers to ask, the person's to say 「對」
   const YES = /^(?:對|好|是|我?要|可以|ok|嗯|就這樣|改)+[啊的呀吧]*$/i, ADDS = /^(?:改|換|再|還要|還有|加|不要|不想要|不用|把|我想|我要|想要|想蓋|幫我蓋|蓋|要|裡面|外面|旁邊|門口|屋頂|顏色)/, kept = () => `想蓋的是「${cut(text)}」。要送出就說「送出」，要改就說「改成…」，想蓋別的就說「重新說」。`;
   const turn = to => { page = to; line = ''; listening = false; changed(); return true; };
@@ -97,7 +99,8 @@ export function createCompany({ mine, pick = pickPicture, copy = copyText, say =
       if (on !== 'id' && on !== 'pair') {
         const redo = on === 'redo', asked = plain.length <= 14 && !/的.{2,}$/.test(plain) && ASKED.find(([is]) => is.test(plain)); // 「什麼都賣的雜貨店」 is a wish
         const meant = offer, sends = SENDS(plain); offer = '';
-        if (meant && (YES.test(plain) || sends && /^(?:對|好|是|要|可以)/.test(plain))) { text = `${text}；改成${meant}`.slice(0, 500); tell(''); if (!sends) return `好，加上了：「改成${cut(meant)}」。要送出就說「送出」。`; }
+        if (meant && !text && (YES.test(plain) || sends && /^(?:對|好|是|要|可以)/.test(plain))) { const said = note(meant); if (!sends) return said; }
+        else if (meant && text && (YES.test(plain) || sends && /^(?:對|好|是|要|可以)/.test(plain))) { text = `${text}；改成${meant}`.slice(0, 500); tell(''); if (!sends) return `好，加上了：「改成${cut(meant)}」。要送出就說「送出」。`; }
         if (redo && CANCEL.test(plain)) { redoing = null; turn('redo'); return '好，不改。'; }
         if (LEAVES.test(plain)) return '要離開就說「回地圖」。';
         if (asked) return typeof asked[1] === 'function' ? asked[1]() : asked[1];
@@ -113,7 +116,8 @@ export function createCompany({ mine, pick = pickPicture, copy = copyText, say =
         void mine.redo(one.id, { text: said }).then(got => { if (got.ok) { onRuntime('company', { phase: 'redo' }); page = 'mine'; tell(`收到了！「${one.name || '這一棟'}」重做好會自動換成新的，舊的先留著。`); } else tell(got.why); });
         return '好，我送去重做。'; }
       if (listening === 'pair') { listening = false; void mine.pair(said).then(got => { if (!got.ok) tell(got.why); }); return '好，綁定中，好了會重新開始。'; }
-      text = words.slice(0, 500); listening = false; tell(''); return `好，我記下來了：「${cut(text)}」。要送出就說「送出」，要改就說「改成…」。`; },
+      if (!HOUSE.test(plain) && plain.length <= 8) { offer = words; return `要蓋「${cut(words)}」嗎？要就說「對」。`; }
+      return note(words); },
     tell: t => { if (!busy) tell(t); },
     enter() { turn('main'); if (mine.closed) { say(mine.closed); return; } say(text ? `你上次說的是「${cut(text)}」。要送出就說「送出」，要改就說「改成…」。` : '想蓋什麼樣的房子？先說說看。'); mine.watch(); mine.myName?.().then(n => { if (n && n !== named) { named = n; changed(); } }); },
     people: async () => ({ me: '', others: [] }),
