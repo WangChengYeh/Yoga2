@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {setupFullscreenTools} from '../src/devices/display/fullscreen-tools.js';
+import {readFileSync} from 'node:fs';
+import {setupFullscreenTools,GROUPS} from '../src/devices/display/fullscreen-tools.js';
 const voiceParts={};
 function harness(){
  class Node{constructor(id){this.id=id;this.childNodes=[];this.listeners={};this.value=id;this.open=false;}get nextSibling(){const a=this.parentNode?.childNodes||[];return a[a.indexOf(this)+1]||null;}insertBefore(node,before){if(node.parentNode){const old=node.parentNode.childNodes;old.splice(old.indexOf(node),1);}let index=before?this.childNodes.indexOf(before):this.childNodes.length;if(index<0)throw Error('Invalid marker');this.childNodes.splice(index,0,node);node.parentNode=this;return node;}appendChild(node){return this.insertBefore(node,null);}addEventListener(type,fn){this.listeners[type]=fn;}hasAttribute(name){return name==='data-view'&&this.id==='front';}closest(){return this;}removeChild(node){this.childNodes.splice(this.childNodes.indexOf(node),1);node.parentNode=null;return node;}}
@@ -29,8 +30,9 @@ test('fullscreen: 退出全螢幕 heads the ⋯ menu, the controls sit in groups
 test('repeated fullscreen toggles preserve nodes, settings and original placement without duplicates',()=>{
  const h=harness(),original=h.nodes['quality'];for(let i=0;i<4;i++){h.menu.open=true;h.tools.setActive(true);h.tools.setActive(false);}assert.equal(h.nodes['quality'],original);assert.equal(h.actions.childNodes.filter(n=>n===original).length,1);assert.equal(h.panel.childNodes.length,0);assert.equal(h.menu.open,false);
 });
-test('report and view selection close settings before capture; adjusting quality keeps menu open',()=>{
- const h=harness();h.tools.setActive(true);for(const id of ['report-problem','report-download','front']){h.menu.open=true;h.panel.listeners.click({target:h.nodes[id]});assert.equal(h.menu.open,false);}h.menu.open=true;h.panel.listeners.click({target:h.nodes.quality});assert.equal(h.menu.open,true);
+test('issue 1873: a view chosen shuts the menu; 回報問題, 下載除錯包 and the quality keep it open: what the report answers is in there, under its button',()=>{
+ const h=harness();h.tools.setActive(true);h.menu.open=true;h.panel.listeners.click({target:h.nodes.front});assert.equal(h.menu.open,false);
+ for(const id of ['report-problem','report-download','quality']){h.menu.open=true;h.panel.listeners.click({target:h.nodes[id]});assert.equal(h.menu.open,true,id);}
 });
 test('older entry without a settings menu remains usable',()=>{assert.doesNotThrow(()=>setupFullscreenTools({document:{getElementById:()=>null}}).setActive(true));});
 
@@ -78,4 +80,12 @@ test('issue 1676: what moves into the ⋯ menu is not inert; the rest of the pag
  tools.setActive(false);
  for(const n of [header,...cards])assert.equal(n.inert,false,n.id);
  assert.equal(cards[0].parentElement,main,'back in its place');
+});
+
+test('issue 1881: nothing that full screen moves into the ⋯ menu is hidden there by a rule for some screen (an upright phone had no 正面, 側面, 背面, ↺)',()=>{
+ const css=readFileSync(new URL('../src/style.css',import.meta.url),'utf8').replace(/\/\*[\s\S]*?\*\//g,''),keys=GROUPS.flatMap(([,k])=>k).map(k=>k.startsWith('.')?k:`#${k}`);
+ const hiding=[...css.matchAll(/([^{};]+)\{([^{}]*)\}/g)].filter(([,,body])=>/(?:^|;)\s*(?:display:\s*none|visibility:\s*hidden)/.test(body)).flatMap(([,selectors])=>selectors.split(',').map(s=>s.trim()));
+ assert.ok(hiding.length>10,'the rules that hide something were read');
+ // A state ([hidden], :not([open]), the developer options off) may hide it; a screen's size may not.
+ for(const key of keys)assert.deepEqual(hiding.filter(s=>!s.includes('developer-off')).filter(s=>s===key||s.endsWith(` ${key}`)||s.endsWith(`>${key}`)),[],key);
 });

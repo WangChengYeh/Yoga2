@@ -46,7 +46,7 @@ Windows 版可以在 Mac 上用 `windows/package.sh` 建置；在真的 Windows 
 |---|---|
 | `mac/test.sh [--packed] [--ai system\|gemma]` | Mac App 在自己的 WebKit 裡：頁面、macOS 語音辨識、3D、中文語音、本機 AI 跑兩句；有 Apple Intelligence 時跑兩次（Apple 內建 AI 一次、Gemma 4 一次）；WebGPU 只回報 |
 | `node scripts/android-self-test.mjs` | 接上的 Android 手機：語音輸出（TextToSpeech）、麥克風聽到手機自己說的「慢一點」、原生 AI |
-| `npm run qa:voice-ai` | 34 句語音指令經過真的模型（網頁版是 Qwen3.5 0.8B，`.cache/models/` 的模型檔），結果寫到 [voice-ai-results.md](voice-ai-results.md)；加 `-- --models web,system` 也跑這台 Mac 的 Apple Intelligence（用 App 自己的 `SystemLLM.swift`，經 `scripts/system-llm-tool.swift`） |
+| `npm run qa:voice-ai` | 38 句語音指令經過真的模型（網頁版是 Qwen3.5 0.8B，`.cache/models/` 的模型檔），結果寫到 [voice-ai-results.md](voice-ai-results.md)；加 `-- --models web,system` 也跑這台 Mac 的 Apple Intelligence（用 App 自己的 `SystemLLM.swift`，經 `scripts/system-llm-tool.swift`） |
 | `YOGA2_GPU=1 node scripts/release-test.mjs`（full test；一次只跑一個，不和別的測試搶機器） | 整個網頁照人的走法：瑜伽館帶練、issue 段（每個修好的 issue 一個 case：219 沒有重試聲音按鈕、說「重試聲音」有用、聲音按鈕關開；285 教練骨架肩膀；241 瑜伽館縮放與點兩下復原、小鎮拖曳以 Luna 為中心；250 回報問題的訊息在按鈕下方；227 應援舞有音樂、準時結束；251、266 在這裡做不到，看單元測試）、每一關表演和瑜伽、回瑜伽館，約 15 分鐘；`--issues` 只跑到 issue 段。所有 issue 修完最後跑一次；App 的 0.X.0 版發布前也跑（唯一的例外，見 [RULES.md](RULES.md)「工作方式」第 12 條），網頁版發版不跑 |
 | `node scripts/check-file-versions.mjs` | 發版前自動跑（`scripts/release.sh`，約半分鐘）：開網頁走過瑜伽館、小鎮和一個關卡，每個從自己網站抓的檔案都要帶這一版的版本號；沒有就擋下不發，並列出是哪支程式、哪一行要的 |
 | `node scripts/prepare-loop-qa.mjs && YOGA2_GPU=1 node scripts/run-loop-qa.mjs --cases tests/loop-qa/cases.json`（先 `npm run build`） | 教練跑完課程，畫面交給真的 MediaPipe，正式的姿勢判斷讀結果（[LOOP_QA.md](LOOP_QA.md)） |
@@ -61,15 +61,17 @@ iPhone、Mac 的 Swift 聲音程式（`ios/Yoga2/`、`mac/Yoga2/` 的錄音、�
 |---|---|
 | 教練、動作、場景 | `character-asset`、`rig`、`motion`、`mouth`、`practice-scene`、`practice-stage`、`practice-layout`、`stage-lighting`、`auto-framing`、`coach-glb`、`glb-upload` |
 | 身體模擬器、受力點和肌肉 | `body-simulator`、`effort-text`、`body-marks` |
-| 課程 | `course`、`course2`、`courses` |
+| 課程 | `course`、`course2`、`courses`、`course-pack`、`pack-in-use`（課程包用在課裡：左右、名稱）、`lesson-after-pause`（暫停結束後課要不要繼續，真的模組照 `app.js` 接起來跑） |
 | 相機與姿勢 | `camera-session`、`camera-settings`、`camera-preview-layout`、`pose-core`、`pose-rules`、`pose-evaluation`、`pose-score`、`pose-panel-evaluation`、`pose-debug`、`pose-worker`、`skeleton`、`coach-context` |
-| 語音 | `voice-controls`、`voice-intents`、`voice-session`、`voice-guidance-panel`、`hint-speech`、`hint-display`、`hint-manager`、`guidance`、`default-media` |
-| 本機 AI | `local-ai`、`native-llm`、`litert-web`、`llm-choice`、`ai-context-settings` |
-| 效能與診斷 | `workload-scheduler`、`workload-budget`、`performance-policy`、`task-performance`、`task-performance-panel`、`gpu-completion`、`gpu-memory-tracker`、`webgl-memory`、`memory-diagnostics`、`runtime-log`、`activity-log` |
-| 小鎮、關卡、表演 | `levels`、`clothes`（換衣服、換褲子）、`play-levels-state`、`level-gates`、`level-venue`、`level-prefetch`、`level-panel`、`level-game`、`shows`、`show-*`、`buildings`、`building-api`、`play-*`、`taxi-ride`、`car-cameras`、`kitten`、`kitten-look`、`overlook`、`photo`、`town-look`、`name`、`wardrobe`、`tour`、`way-out` |
-| 鏡頭、手指、畫面 | `round-eyes`、`stage-gestures`、`camera-gestures`、`taps`、`sight`、`way-back`、`front`、`bars`、`picture`、`layers` |
+| 語音 | `voice-controls`、`voice-intents`、`voice-session`、`voice-guidance-panel`、`hint-speech`、`hint-display`、`hint-manager`、`guidance`、`default-media`、`mouth-activity`、`show-hears-mouth`（表演時也聽得到人說話） |
+| 本機 AI | `local-ai`、`native-llm`、`litert-web`、`llm-choice`、`ai-context-settings`、`ai-for-yoga` |
+| App 的原生程式（只讀程式，不執行） | `app-bridges`（網頁會叫 App 的 AI 做的事，四個 App 都接得住；頁面沒了會再出現）、`apple-speech`、`ios-mic-tap`、`app-shims`（這個會執行）；要在裝置上試的見 [BUILD-TEST.md](BUILD-TEST.md)「改了原生程式，要在真的裝置上試的」 |
+| 效能與診斷 | `context-lost`（3D 被系統收走）、`workload-scheduler`、`workload-budget`、`performance-policy`、`task-performance`、`task-performance-panel`、`gpu-completion`、`gpu-memory-tracker`、`webgl-memory`、`memory-diagnostics`、`runtime-log`、`activity-log` |
+| 小鎮、關卡、表演 | `levels`、`clothes`（換衣服、換褲子）、`play-levels-state`、`level-gates`、`level-venue`、`level-prefetch`、`level-panel`、`level-game`、`leaving-a-show`、`show-to-mat`（離開表演、從表演到墊子）、`level-flow`（整個關卡流程照人的走法跑，替身在 `tests/helpers/level-flow.js`）、`shows`、`show-*`、`buildings`、`building-api`、`play-*`、`taxi-ride`、`car-cameras`、`kitten`、`kitten-look`、`overlook`、`photo`、`town-look`、`name`、`wardrobe`、`tour`、`way-out` |
+| 玩家自己的東西和主機 | `my-outfit`、`my-buildings`、`pets`、`host-custom-flows`（主機和網頁對得上：重做、關著、第一個回答不見了）；主機自己的是 `npm run test:report-server` |
+| 鏡頭、手指、畫面 | `round-eyes`、`stage-gestures`、`camera-gestures`、`taps`、`second-tap`、`sight`、`way-back`、`front`、`bars`、`picture`、`layers` |
 | 聲音 | `sound-out`、`sound-unlock`、`sound-wish`、`cheer-music`、`lines`、`story-sound`、`story-voice`、`mic-rules` |
-| 下載與程式檔 | `net`、`net-file`、`code-files`、`file-versions`、`versioned-imports`、`killed-load` |
+| 下載與程式檔 | `net`、`net-file`、`code-files`、`file-versions`、`versioned-imports`、`killed-load`、`own-storage`（瀏覽器封鎖網站儲存） |
 | 回報與更新 | `report`、`report-panel`、`update`、`update-entry`、`fullscreen`、`fullscreen-tools` |
 
 還沒有直接測試：`coach/watch/pose-worker.js`（背景執行緒的接線）。

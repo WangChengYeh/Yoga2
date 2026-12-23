@@ -34,3 +34,14 @@ test('docs/RULES.md: every rule names a file and a test that exist', () => {
   for (const f of [...tests, ...files]) assert.ok(existsSync(join(root, f)), f);
   assert.match(read('docs/MODULES.md'), /docs\/RULES\.md/);
 });
+
+// Issue 1668 (every document has its place): docs/FEATURES.md, one row a feature. Its programs, documents and tests are named short there; each is a file that exists.
+test('issue 1892: docs/FEATURES.md: every program, document and test it names is there', () => {
+  const doc = read('docs/FEATURES.md'), code = new Set(['src', 'scripts', 'report-server', 'android/app/src/main', 'ios', 'mac', 'windows'].flatMap(d => readdirSync(join(root, d), { recursive: true })).map(f => String(f).split(/[\\/]/).pop()));
+  const gone = [];
+  for (const [, f] of doc.matchAll(/`([\w./-]+\.(?:m?js|py|swift|java|kt|cs|xml|json|html|css))`/g)) if (f.includes('/') ? !existsSync(join(root, f)) : !code.has(f) && !existsSync(join(root, f))) gone.push(f);
+  for (const [, f] of doc.matchAll(/(?<![\w/.-])((?:[\w-]+\/)*[A-Za-z_-]+\.md)\b/g)) if (!existsSync(join(root, f)) && !existsSync(join(root, 'docs', f))) gone.push(f);
+  const rows = doc.split('\n').filter(l => l.startsWith('| ') && !/^\|[-|]+$/.test(l)), tests = rows.flatMap(l => [...l.split(' | ').at(-1).matchAll(/`([a-z][a-z0-9-]*)`/g)].map(m => m[1]));
+  for (const t of tests) if (!existsSync(join(root, `tests/${t}.test.js`))) gone.push(`tests/${t}.test.js`);
+  assert.ok(tests.length > 150, `${tests.length} tests named`); assert.deepEqual([...new Set(gone)], []);
+});

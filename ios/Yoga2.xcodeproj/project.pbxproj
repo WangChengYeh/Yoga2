@@ -213,6 +213,7 @@
 				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
 				INFOPLIST_KEY_NSCameraUsageDescription = "練習時用相機看你的姿勢，畫面只在手機上處理。";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "用說的操作練習室，例如「暫停」「慢兩倍」。";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "把你在城市裡拍的照片存進相簿，不會讀取其他照片。";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "把你說的話轉成文字，用來操作練習室。";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIFileSharingEnabled = YES;
@@ -250,6 +251,7 @@
 				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
 				INFOPLIST_KEY_NSCameraUsageDescription = "練習時用相機看你的姿勢，畫面只在手機上處理。";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "用說的操作練習室，例如「暫停」「慢兩倍」。";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "把你在城市裡拍的照片存進相簿，不會讀取其他照片。";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "把你說的話轉成文字，用來操作練習室。";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIFileSharingEnabled = YES;

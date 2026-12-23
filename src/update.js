@@ -11,9 +11,12 @@ export function updateURL(current, version, nonce) {
   return url.href;
 }
 // busy(): the local AI model is downloading; reloading now would stop it, so the update waits.
-export function setupUpdater({ document, location, fetch, now=()=>Date.now(), busy=()=>Boolean(globalThis.yoga2ModelDownloading) }) {
+// app: inside a store app the button only shows the version: the app's files come with it, so a check read its own version.json and
+// always said 「已是最新版」. The store updates the app.
+export function setupUpdater({ document, location, fetch, app=false, now=()=>Date.now(), busy=()=>Boolean(globalThis.yoga2ModelDownloading) }) {
   const button=document.getElementById('app-version'),status=document.getElementById('update-status');
   button.textContent=`v${APP_VERSION}`;
+  if(app){button.disabled=true;button.style.cursor='default';button.setAttribute('aria-label',`版本 ${APP_VERSION}`);status.hidden=true;return;}
   let updating=false;
   button.addEventListener('click',async()=>{
     if(updating)return;

@@ -8,14 +8,14 @@
  * It stops when the person leaves a level or the map themselves, or calls stopTour(). Resolves to
  * { walked, of, stopped }. Timing knobs for tests: enterMs (to reach a level), levelMs (show + lesson; the hall's course), pauseMs.
  * levels() → the levels to walk; at() → the flow's state; taught() → the course in the hall is done; go(number) → what the coach says back; inTown() → she is
- * outside, toTown(): out to the map; a level of a show that asks plays itself (level-game.js, on).
+ * outside, toTown(): out to the map; leaving(): she is on her way out of a level (way-out.js): Tour and Yoga wait for that; a level of a show that asks plays itself (level-game.js, on).
  */
 /**
  * Yoga (issue 1389, named so in issue 1394 「純瑜伽 -> yoga」; issue 1389: 「Tour 是這樣闖關，還有純瑜伽，就是一直都是第一關，有每堂瑜伽課」): she stays in the yoga hall (第 1 關) and
  * teaches every course there, whole, one after the other (courses(): in the courses' order), no town between. It stops when the
  * person goes out to the town or stops it. yoga() resolves to { taught, of, stopped }; teach(course): that course from its start.
  */
-export function createTour({ levels, at, go, inTown, toTown, taught = () => true, courses = () => [], teach = () => {}, dispatch, say, speaking, onRuntime }) {
+export function createTour({ levels, at, go, inTown, toTown, leaving = () => false, taught = () => true, courses = () => [], teach = () => {}, dispatch, say, speaking, onRuntime }) {
   let on = false, run = 0;
   // Into the yoga hall, the one way for the Tour and Yoga: out of a level to the map first (from a show or a level's
   // page, issue: Yoga pressed in the Cosplay 館 began the courses there), then she walks to its door and goes in.
@@ -33,14 +33,14 @@ export function createTour({ levels, at, go, inTown, toTown, taught = () => true
       const my = ++run, alive = () => my === run, list = levels();
       const until = async (ok, ms) => { const end = performance.now() + ms; while (alive() && !ok() && performance.now() < end) await sleep(250); return alive() && ok(); };
       on = true; onRuntime('tour', { phase: 'start', code: String(list.length) });
-      let walked = 0, stopped = null;
-      for (const l of list) {
+      let walked = 0, stopped = null; await until(() => !leaving(), enterMs); if (!alive()) stopped = 'stopped';
+      for (const l of stopped ? [] : list) {
         if (l.kind === 'hall') {
           // Into the hall: from the map she walks to its door; already in the hall she goes out and back in.
           const missed = await intoHall(l, until, enterMs);
           if (missed) { stopped = alive() ? missed : 'stopped'; break; }
-          // Its whole course; out on the map before it is done: the person left it. Done, the app may take her out to dance by
-          // itself (「做完一節自動進入娛樂模式並跳舞」): that is no leaving, the Tour goes on (「Tour 第一關結束就停下來！」).
+          // Its whole course; out on the map before it is done: the person left it. Out once it is done is no leaving: the Tour
+          // goes on (「Tour 第一關結束就停下來！」).
           if (!await until(() => taught() || inTown(), levelMs) || !taught()) { stopped = alive() ? (inTown() ? 'left' : `timeout ${l.id}`) : 'stopped'; break; }
           walked += 1;
           await sleep(pauseMs); await until(() => !speaking(), 10000);
@@ -59,8 +59,7 @@ export function createTour({ levels, at, go, inTown, toTown, taught = () => true
         if (l !== list.at(-1) && at().phase !== 'result') { stopped = 'left'; break; } // 回地圖 on the page of this level done
       }
       const mine = alive();
-      if (mine) { run++; if (!stopped) { dispatch({ type: 'map' }); say(`Tour 結束，${walked} 關都走過了。`); } }
-      on = false;
+      if (mine) { run++; on = false; if (!stopped) { dispatch({ type: 'map' }); say(`Tour 結束，${walked} 關都走過了。`); } } // stopped, and another one begun meanwhile: `on` is that one's
       onRuntime('tour', { phase: stopped ? 'stopped' : 'done', code: stopped || String(walked) });
       return { walked, of: list.length, stopped };
     },
@@ -68,10 +67,10 @@ export function createTour({ levels, at, go, inTown, toTown, taught = () => true
       const my = ++run, alive = () => my === run, list = courses();
       const until = async (ok, ms) => { const end = performance.now() + ms; while (alive() && !ok() && performance.now() < end) await sleep(250); return alive() && ok(); };
       on = true; onRuntime('tour', { phase: 'yoga-start', code: String(list.length) });
-      let done = 0, stopped = null;
+      let done = 0, stopped = null; await until(() => !leaving(), enterMs); if (!alive()) stopped = 'stopped';
       // In a level (a show, the Cosplay 館…): to the hall first; in the town or the hall she goes in at once (teach).
       const hall = levels().find(l => l.kind === 'hall');
-      if (hall && at().phase !== 'map') { const missed = await intoHall(hall, until, enterMs); if (missed) stopped = alive() ? missed : 'stopped'; }
+      if (!stopped && hall && at().phase !== 'map') { const missed = await intoHall(hall, until, enterMs); if (missed) stopped = alive() ? missed : 'stopped'; }
       for (const c of stopped ? [] : list) {
         teach(c); say(`Yoga，第 ${done + 1} 堂：${c.name}。`);
         if (!await until(() => taught() || inTown(), levelMs) || !taught()) { stopped = alive() ? (inTown() ? 'left' : `timeout ${c.id}`) : 'stopped'; break; }
@@ -79,11 +78,12 @@ export function createTour({ levels, at, go, inTown, toTown, taught = () => true
         if (!alive()) { stopped = 'stopped'; break; }
         if (c !== list.at(-1) && inTown()) { stopped = 'left'; break; }
       }
-      if (alive()) { run++; if (!stopped) say(`Yoga 結束，${done} 堂課都上完了，辛苦了！`); }
-      on = false; onRuntime('tour', { phase: stopped ? 'yoga-stopped' : 'yoga-done', code: stopped || String(done) });
+      if (alive()) { run++; on = false; if (!stopped) say(`Yoga 結束，${done} 堂課都上完了，辛苦了！`); }
+      onRuntime('tour', { phase: stopped ? 'yoga-stopped' : 'yoga-done', code: stopped || String(done) });
       return { taught: done, of: list.length, stopped };
     },
-    stop() { if (!on) return false; run++; return true; },
+    /** At once: the run that was on finds out when it wakes, and does nothing further. */
+    stop() { if (!on) return false; run++; on = false; return true; },
     get on() { return on; },
   };
 }

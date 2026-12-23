@@ -4,15 +4,16 @@ import { setupPosePanel, MIN_ANALYSIS_FPS } from '../src/coach/watch/pose-panel.
 import { courseFrame, COURSE_DURATION } from '../src/coach/lesson/course.js';
 import { feedbackKey } from '../src/coach/watch/pose-rules.js';
 import { poseSample, bonesOf } from './helpers/pose-samples.js';
-function harness(caps={camera:60,analysis:15}){
+function harness(caps={camera:60,analysis:15},view=null /* any lesson: at → { frame, coach, data } (helpers/lesson-camera.js) */){
  let time=0,courseTime=8,playing=true,options;const timers=new Map(),nodes=new Map(),saved={document:globalThis.document,window:globalThis.window};
  const context={clearRect(){}};
  const document={documentElement:{dataset:{visionRoot:"https://example.invalid/vision/",poseModelUrl:"https://example.invalid/pose.task"}},getElementById(id){if(!nodes.has(id))nodes.set(id,{value:'',checked:false,hidden:false,style:{},dataset:{},textContent:'',listeners:{},videoWidth:480,videoHeight:640,width:480,height:640,classList:{toggle(){}},setAttribute(){},getContext:()=>context,addEventListener(type,fn){this.listeners[type]=fn;}});return nodes.get(id);},createElement:()=>({getContext:()=>null}),querySelector:()=>({classList:{toggle(){}}}),addEventListener(){}};
  globalThis.document=document;globalThis.window={isSecureContext:true,addEventListener(){}};
  const session={phase:'active',stream:null,fpsDiagnostics:{requested:20,negotiated:20,status:'active'},diagnostics:{},setFPS(){},start(){},stop(){}};
- const panel=setupPosePanel({coachPoints:()=>({points:bonesOf(poseSample(courseTime).landmarks[0])}) /* the coach doing the course (issue 1445) */,getCaps:()=>caps,createSession:opts=>{options=opts;return session;},getFrame:()=>courseFrame(courseTime),isPlaying:()=>playing,isPowerSaving:()=>false,now:()=>time,setTimer:(fn,delay)=>{const id=Symbol();timers.set(id,{fn,at:time+delay});return id;},clearTimer:id=>timers.delete(id)});
+ const panel=setupPosePanel({coachPoints:()=>view?{points:view(time).coach}:({points:bonesOf(poseSample(courseTime).landmarks[0])}) /* the coach doing the course (issue 1445) */,getCaps:()=>caps,createSession:opts=>{options=opts;return session;},getFrame:()=>view?view(time).frame:courseFrame(courseTime),isPlaying:()=>playing,isPowerSaving:()=>false,now:()=>time,setTimer:(fn,delay)=>{const id=Symbol();timers.set(id,{fn,at:time+delay});return id;},clearTimer:id=>timers.delete(id)});
+ if(view)nodes.get('camera-video').videoWidth=640*8/7;  // the picture lesson-camera.js draws (its ASPECT)
  options.onState({phase:'active',message:'active',preview:true});
- return {panel,nodes,timers,options,setCourse(value){courseTime=value;panel.contextChanged();},pause(){playing=false;panel.contextChanged();},send(at,{ghost=false,...settings}={}){time=at;const data=poseSample(courseTime,{...settings,capturedAt:at});if(ghost)data.landmarks.push(data.landmarks[0].map(p=>({...p})));data.context=options.getContext();options.onResult(data,time);},expire(at){time=at;for(const [id,timer] of [...timers])if(timer.at<=time){timers.delete(id);timer.fn();}},dispose(){globalThis.document=saved.document;globalThis.window=saved.window;}};
+ return {panel,nodes,timers,options,setCourse(value){courseTime=value;panel.contextChanged();},pause(){playing=false;panel.contextChanged();},send(at,{ghost=false,...settings}={}){time=at;const data=view?view(at).data:poseSample(courseTime,{...settings,capturedAt:at});if(ghost)data.landmarks.push(data.landmarks[0].map(p=>({...p})));data.context=options.getContext();options.onResult(data,time);},expire(at){time=at;for(const [id,timer] of [...timers])if(timer.at<=time){timers.delete(id);timer.fn();}},dispose(){globalThis.document=saved.document;globalThis.window=saved.window;}};
 }
 test('camera integration exposes stable structured evaluation, expires UI and stops stale praise',()=>{
  const h=harness();try{
@@ -66,5 +67,22 @@ test('issue 1797: a ghost for a frame or two changes nothing; a second person wh
   h.send(t+=333);for(let i=0;i<5;i++)h.send(t+=333,{ghost:true});assert.match(fb(),/只留一位/,'over a second of two');
   h.send(t+=333);assert.doesNotMatch(fb(),/只留一位/,'gone, gone at once');
   const p=h.panel.diagnostics.people;assert.equal(p.foundTwo,7);assert.equal(p.together,1);assert.equal(p.last.kept,1);
+ }finally{h.dispose();}
+});
+test('issue 1748: on the page, a foot on the standing knee is the words shown and the voice\'s hint, and 保持 stays at 0',async()=>{
+ const {lessonCamera}=await import('./helpers/lesson-camera.js'),see=await lessonCamera();
+ const move=p=>{const down=p[27][1]-(p[26][1]+.06);for(const i of [27,29,31])p[i][1]-=down;};
+ const h=harness(undefined,at=>see('y1-tree',{at,move}));try{
+  for(let t=0;t<=3000;t+=300)h.send(t);
+  assert.match(h.nodes.get('camera-feedback').textContent,/^腳掌放在大腿內側或小腿，避開膝蓋。（吻合 \d+%・保持 0\.0 秒）$/);
+  const hint=h.panel.displayHint;assert.equal(hint.message,'腳掌放在大腿內側或小腿，避開膝蓋。');assert.equal(hint.kind,'hint');assert.ok(!Number.isFinite(hint.values.measured),'no 「影像角度」 for it');
+  assert.equal(h.panel.scores.worst.advice,'腳掌放在大腿內側或小腿，避開膝蓋','and what the AI is told');
+ }finally{h.dispose();}
+});
+test('issue 1782: on the page, half of the deep fold in 晚間放鬆前彎 is right and its seconds are held',async()=>{
+ const {lessonCamera}=await import('./helpers/lesson-camera.js'),see=await lessonCamera(),change=m=>({...m,fold:1.4});
+ const h=harness(undefined,at=>see('y1-evening',{at,change}));try{
+  for(let t=0;t<=3000;t+=300)h.send(t);
+  assert.match(h.nodes.get('camera-feedback').textContent,/^很接近教練示範，保持呼吸與穩定。（吻合 (9\d|100)%・保持 [23]\.\d 秒）$/);
  }finally{h.dispose();}
 });

@@ -1,6 +1,6 @@
 import { overlapped } from './overlap.js?v=0.20.7';
 import { ALL_LESSONS as BUILT_IN_LESSONS, COURSES as BUILT_IN_COURSES, PACKS as BUILT_IN_PACKS } from '../../courses/index.js?v=0.20.7';
-import { readPack, savedPacks } from '../../courses/pack.js?v=0.20.7';
+import { readPack, parsePack, savedPacks } from '../../courses/pack.js?v=0.20.7';
 
 // Lessons and courses live in src/courses/. A standing lesson faces the phone, so the small (lite)
 // Pose Landmarker on an old phone sees every joint; a floor lesson (lesson.side, issue 1464) puts the
@@ -13,7 +13,7 @@ export function mergePacks(texts, { courses = BUILT_IN_COURSES, lessons = BUILT_
   const list = packs.map((p) => ({ id: p.id, name: p.name, builtIn: true, uploaded: false, courses: p.courses.map((c) => c.name), courseIds: p.courses.map((c) => c.id) })), errors = [];
   for (const text of texts) {
     try {
-      const packId = JSON.parse(text)?.id, old = allCourses.filter((c) => c.pack === packId);
+      const packId = parsePack(text)?.id, old = allCourses.filter((c) => c.pack === packId);
       const keep = allCourses.filter((c) => c.pack !== packId);
       const oldLessons = new Set(list.find((p) => p.id === packId)?.lessonIds || packs.find((p) => p.id === packId)?.lessons.map((l) => l.id) || []);
       for (const c of old) for (const id of c.lessons) if (id.startsWith(`${packId}-`)) oldLessons.add(id);

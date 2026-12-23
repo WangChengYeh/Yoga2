@@ -116,6 +116,21 @@ export const REFERENCES = Object.freeze({
     "url": "https://liforme.com/blogs/blog/wide-legged-standing-forward-bend-prasarita-padottanasana",
     "kind": "article"
   },
+  "weil-wide-fold": {
+    "title": "Dr. Weil：Wide-Legged Forward Bend",
+    "url": "https://www.drweil.com/?p=101441",
+    "kind": "article"
+  },
+  "kp-rotator-cuff": {
+    "title": "Kaiser Permanente：Rotator Cuff Exercises",
+    "url": "https://healthy.kaiserpermanente.org/health-wellness/health-encyclopedia/he.Rotator-Cuff-Exercises.ad1509",
+    "kind": "article"
+  },
+  "yb-side-bend": {
+    "title": "Yoga Basics：Crescent Moon Pose",
+    "url": "https://www.yogabasics.com/asana/crescent-moon/",
+    "kind": "article"
+  },
   "yuo-wide-fold": {
     "title": "YogaUOnline：Wide-Legged Standing Forward Bend Pose",
     "url": "https://yogauonline.com/yoga-poses/wide-legged-standing-forward-bend-pose/",
@@ -162,7 +177,8 @@ const LESSONS = {
   "side": {
     "references": [
       "ey-side-bend",
-      "yj-upward-salute"
+      "yj-upward-salute",
+      "yb-side-bend"
     ],
     "checks": [
       {
@@ -181,7 +197,7 @@ const LESSONS = {
       {
         "measure": "pelvisTurn",
         "max": 10,
-        "say": "骨盆不動、胸口朝前",
+        "say": "胸口朝前，骨盆不轉",
         "ref": "ey-side-bend"
       },
       {
@@ -378,7 +394,8 @@ const LESSONS = {
   "reach-behind": {
     "references": [
       "pdf-training",
-      "yj-cow-face"
+      "yj-cow-face",
+      "kp-rotator-cuff"
     ],
     "checks": [
       {
@@ -411,7 +428,8 @@ const LESSONS = {
     "references": [
       "pdf-training",
       "liforme-wide-fold",
-      "yuo-wide-fold"
+      "yuo-wide-fold",
+      "weil-wide-fold"
     ],
     "checks": [
       {

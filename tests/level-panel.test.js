@@ -42,9 +42,7 @@ test('report 699: a show can be paused and resumed beside 跳過, through the on
   assert.equal(stood, 0, 'and goes on'); assert.ok(!pause.paused); assert.deepEqual(labels(), ['暫停', '跳過']);
 });
 test('report 699: the show ending, skipped or left lets go of its pause (play-levels.js)', async () => {
-  const { readFileSync } = await import('node:fs');
-  const src = readFileSync('src/flow/play-levels.js', 'utf8');
-  assert.match(src, /if \(state\.phase !== 'show'\) pause\?\.release\(SHOW_PAUSE\);/);
+  const { readFileSync } = await import('node:fs'); // run in tests/leaving-a-show.test.js
   assert.match(readFileSync('src/app.js', 'utf8'), /setupLevels\(\{ pause, /);
 });
 

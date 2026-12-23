@@ -222,12 +222,12 @@ test('queued automatic explanations expire before inference; explicit user quest
 test('a cancel gets the full 45 s generation limit to settle (prefill on a slow phone cannot be interrupted)',async()=>{
  const h=harness();await h.ai.enable();h.ready();assert.equal(h.ai.cancelDeadlineMs(),45000);h.ai.disable();
 });
-async function litertWorker({adapter={features:new Set(['shader-f16'])},gpu=true,engine=null,load=null,candidates=[{id:'gemma-4-e2b',label:'Gemma 4 E2B'}],fetch=null}={}){
+async function litertWorker({webCandidates=()=>candidates,importModelFile=async()=>{},forgetModel=async()=>0,adapter={features:new Set(['shader-f16'])},gpu=true,engine=null,load=null,candidates=[{id:'gemma-4-e2b',label:'Gemma 4 E2B'}],fetch=null}={}){
  const {readFile}=await import('node:fs/promises');const {runInNewContext}=await import('node:vm');
  const source=(await readFile(new URL('../src/devices/ai/worker.js',import.meta.url),'utf8')).replace(/^import .*;\n/gm,'');
  const sent=[],loads=[],self={postMessage:m=>sent.push(m),location:{href:'https://app.test/local-ai-worker.js'}};
  const context={self,URL,setTimeout,clearTimeout,navigator:gpu?{gpu:{requestAdapter:async()=>adapter}}:{},aiErrorDetail,aiErrorCode,cleanAIText,normalizeContextWindow,trackWebGPU,trackWebGPUCompletion,generationOptions,
-  webCandidates:()=>candidates,importModelFile:async()=>{},corruptModel:()=>false,forgetModel:async()=>0,
+  webCandidates,importModelFile,corruptModel:()=>false,forgetModel,
   loadLitert:async(entry,options)=>{loads.push([entry,options]);return load?load(context.fetch):engine;},
   litertGenerate:(e,messages,options)=>e.generate(messages,options),
   fetch:fetch||(async()=>({ok:true,json:async()=>({web:[]})}))};
@@ -349,4 +349,18 @@ test('issue 1854: the AI holds the scheduler while it is read and made, not whil
  camera();await settle();assert.equal(scheduler.diagnostics.active.kind,'ai-load');h.ready();assert.equal(scheduler.diagnostics.active,null);assert.equal(scheduler.diagnostics.queued.length,0);
  h.ai.disable();await h.ai.enable();h.workers[1].onmessage({data:{type:'progress',progress:.2}});const other=await scheduler.acquire('vision-frame');h.workers[1].onmessage({data:{type:'progress',progress:1}});
  h.ai.disable();other();await settle();assert.equal(scheduler.diagnostics.active,null,'shut off while it waited: nothing is left holding');
+});
+
+test('issue 1751: 「從本機檔案載入模型」 on the web page: the chosen file goes to the worker, is kept first and then loaded; one that is no model says which file is meant',async()=>{
+ const h=harness(),file={name:'m-web.litertlm',size:5};await h.ai.enable({modelFile:file});assert.equal(h.workers[0].messages[0].modelFile,file);assert.equal(h.workers[0].messages[0].allowDownload,false,'the choice of a file is no yes to a download');h.ai.disable();
+ const did=[];let {self,sent,loads}=await litertWorker({engine:{},importModelFile:async(f,manifest,{progress})=>{did.push(f);assert.equal(loads.length,0);progress(1,'存入');}});
+ await self.onmessage({data:{type:'load',modelFile:file,contextWindow:2048}});assert.deepEqual(did,[file]);assert.equal(loads.length,1);assert.equal(sent.at(-1).type,'ready');assert.ok(sent.some(m=>m.type==='progress'&&m.detail==='存入'));
+ for(const [error,code] of [[Object.assign(new Error('wrong'),{code:'MODEL_FILE_WRONG'}),'MODEL_FILE_WRONG'],[new Error('no space'),'MODEL_FILE_SAVE']]){
+  ({self,sent,loads}=await litertWorker({engine:{},importModelFile:async()=>{throw error;}}));await self.onmessage({data:{type:'load',modelFile:file}});assert.equal(sent.at(-1).code,code);assert.equal(loads.length,0);
+ }
+});
+
+test('issue 1751: 「重新下載模型」 removes the kept file before the model is read again; any other start keeps it',async()=>{
+ const gone=[],entry={id:'web',label:'x'};const {self,loads}=await litertWorker({engine:{},candidates:[entry],forgetModel:async e=>{gone.push(e);assert.equal(loads.length,1);return 1;}});
+ await self.onmessage({data:{type:'load'}});assert.deepEqual(gone,[]);await self.onmessage({data:{type:'load',reset:true}});assert.deepEqual(gone,[entry]);assert.equal(loads.length,2);
 });

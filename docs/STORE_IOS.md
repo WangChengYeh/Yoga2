@@ -29,15 +29,16 @@ ios/package.sh --store --team TEAMID    # 付費團隊的 ID；做出 ios/build/
 | 圖示 1024×1024、沒有透明 | `sips -g hasAlpha` | 1024×1024，沒有透明 |
 | 隱私清單，含用到的系統功能的理由 | `ios/Yoga2/PrivacyInfo.xcprivacy` | 偏好設定、剩餘空間、檔案資訊、開機時間（後兩個是 LiteRT-LM 用的） |
 | 加密出口申報 | `ITSAppUsesNonExemptEncryption` | NO（沒有自己的加密） |
-| 相機、麥克風、語音辨識的用途說明 | `project.pbxproj` | 有 |
+| 相機、麥克風、語音辨識、存照片到相簿的用途說明 | `project.pbxproj` | 有 |
 | 不從網路下載要執行的程式 | App 的程式和關卡都在 App 裡（`web/`） | 是；只下載 AI 模型（資料），人答應才下載 |
-| 隱私權政策網址 | 網址回 200 | <https://wangchengyeh.github.io/Yoga2/privacy.html> |
+| 隱私權政策網址 | 網址回 200；App 裡在 ⋯ →「關於與授權」（5.1.1(i)），旁邊是支援頁，都用瀏覽器打開 | <https://wangchengyeh.github.io/Yoga2/privacy.html> |
 
 ## 三、App Store Connect 的表單
 
+- **隱私權政策**：要填在 App Store Connect，App 裡面也要容易找到（[審查準則](https://developer.apple.com/app-store/review/guidelines/) 5.1.1(i)，2026-12-23 查）。App 裡在 ⋯ →「關於與授權」。
 - **App 隱私權**：兩項，用途都是「App 功能」，都不與身分連結、不用於追蹤，都只在人自己按「回報問題」或「回報這句」（#1659：只送 AI 的那一句回答，不送人說的話；按第一次先說會公開）時送出：「其他診斷資料」（執行紀錄、版本、裝置類型、效能紀錄）和「其他使用者內容」（人寫的一行說明、一張 App 畫面的螢幕照，不含相機畫面）。送到開發者的主機，再公開放到 GitHub 的 Issue。App 版沒有造型、建築、寵物的上傳（`src/flow/custom.js`），不收照片。和 `ios/Yoga2/PrivacyInfo.xcprivacy` 一致。
 - **年齡分級**：照實填。關卡表演有擂台摔角和街頭格鬥，「卡通或幻想暴力」填「偶爾／輕微」。
-- **健康**：不是醫療 App，不給診斷。
+- **健康**：不是醫療 App，不給診斷，也不量血壓、心率這類數值；「在鏡頭」「像教練」只說鏡頭裡的姿勢有多像。審查準則 1.4.1 是寫給醫療 App 的，其中「提醒使用者先請教醫生」我們也照做：開始上課前的一句（`src/devices/bars/hint.js` 的 `SAFETY_LINE`）和下面說明的最後一段。
 - **類別**：健康健美；次要：娛樂。價格：免費。
 - **版權**：© 2026 的後面填人自己要公開的名字。
 - **支援網址**：<https://wangchengyeh.github.io/Yoga2/support.html>（聯絡信箱和常見問題，不需要 GitHub 帳號；#1574）

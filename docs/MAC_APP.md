@@ -9,19 +9,18 @@ It then runs offline.
 ## What it does
 
 - Opens in full screen; the page opens in its fullscreen view.
-- Camera and voice are on from the start (macOS asks once for camera,
-  microphone and speech recognition).
+- Camera and voice are asked for when the first lesson starts, or by their buttons
+  (macOS then asks once for camera, microphone and speech recognition).
 - Speech recognition comes from macOS (`SpeechBridge.swift`), on the Mac when
   the language allows.
-- **Every sentence goes to the AI** (`window.__yoga2AIControl`): the AI picks one
-  app command and the app runs it at once, or it answers. No fixed phrase rules.
-  The commands the AI can use are listed in `AI_COMMANDS` (`src/coach/talk/voice-controls.js`);
-  it can do nothing else.
+- What is said goes the same way as in the other apps: fixed phrases first, the rest to the AI
+  (`window.__yoga2AIControl`; [VOICE.md](VOICE.md)).
 - The files are served from inside the app on `http://127.0.0.1:47123`
   (`LocalServer.swift`). The AI runs natively (`NativeLLM.swift`, LiteRT-LM); the model it
   downloads stays in the `models` folder of the app's Application Support (`main.swift`) across launches.
-
 - A course pack or a coach's GLB is picked in macOS's own file panel (`main.swift`, `runOpenPanelWith`).
+- The menu bar has About, Quit, Reload (Command-R), Full Screen (Control-Command-F) and the editing commands.
+  A link to another site opens in the person's browser.
 
 ## Build
 
@@ -63,6 +62,8 @@ The self-test (`SelfTest.swift`) runs inside the app's own WebKit view and write
 | AI runs a sentence | 「太快了我跟不上」 → slower, 「速度恢復正常」 → 1× |
 | camera in the page | only when macOS already allows the camera |
 | zh-TW speech recognizer | available, on-device |
+| level 1: show, lesson, back to the map | the first level with a show (第 2 關): in, its show, its lesson, out again |
+| no player-made outfits, pets or buildings in the app | the app asks for none and has none (#1650) |
 
 `--packed` blocks every load that is not from `127.0.0.1` (a WebKit content rule),
 so a pass shows the app works offline. A self-test never makes macOS ask for

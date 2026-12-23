@@ -22,8 +22,9 @@ const chromePath = process.env.CHROME || '/Applications/Google Chrome.app/Conten
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary', '.json': 'application/json', '.css': 'text/css', '.task': 'application/octet-stream', '.png': 'image/png', '.svg': 'image/svg+xml' };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-// What is said, in order. course: said while the yoga plays; play: after the session ends (the app
-// goes into 娛樂模式 and dances on its own). check: what must be true after the coach is done.
+// What is said, in order. course: said while the yoga plays; play: after the session ends, in the town. check: what must be
+// true after the coach is done. Out of date (docs/VOICE.md 測試): the app went into 娛樂模式 on its own after a session until issue
+// 1423, and north was then the sea's way; this run still waits for the one and counts by the other.
 const SCRIPT = [
   { when: 'course', at: 8, text: '太快了我跟不上', check: s => s.speed === 0.5 },
   { when: 'course', at: 22, text: '速度恢復正常', check: s => s.speed === 1 },

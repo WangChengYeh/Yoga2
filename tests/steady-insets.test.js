@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { steadyInsets, INSET_HOLD_MS } from '../src/devices/stage-camera/framing.js';
+import { steadyInsets, observeStageInsets, INSET_HOLD_MS } from '../src/devices/stage-camera/framing.js';
 
 // Issue 566 「螢幕跟menu 同時在動」: the hint box changed height with every hint and the framing followed.
 const inset = bottom => ({ left: 0, right: 0, top: 60, bottom });
@@ -25,4 +25,13 @@ test('issue 566: growing again restarts the wait', () => {
   current = steadyInsets(current, inset(220), since, 3000);
   current = steadyInsets(current, inset(150), since, 3500);
   current = steadyInsets(current, inset(150), since, 3500 + INSET_HOLD_MS - 1); assert.equal(current.bottom, 220);
+});
+
+test('issue 1881: the view buttons in the open ⋯ menu take no room from her; on the stage they do', () => {
+  const rect = (left, top, width, height) => ({ left, top, width, height, right: left + width, bottom: top + height });
+  const box = (r, inMenu) => ({ getClientRects: () => [r], getBoundingClientRect: () => r, closest: s => (inMenu && s === '#practice-settings-content' ? {} : null) });
+  const insets = inMenu => observeStageInsets({ Observer: null, later: () => 0, viewport: { getBoundingClientRect: () => rect(0, 0, 390, 700) }, now: () => 0,
+    document: { querySelectorAll: () => [box(rect(98, 398, 250, 52), inMenu)] } }).value;
+  assert.deepEqual(insets(true), observeStageInsets({ Observer: null, later: () => 0, viewport: { getBoundingClientRect: () => rect(0, 0, 390, 700) }, now: () => 0, document: { querySelectorAll: () => [] } }).value);
+  assert.notDeepEqual(insets(false), insets(true));
 });

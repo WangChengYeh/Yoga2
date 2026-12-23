@@ -44,6 +44,7 @@ export default lesson({
     if (degrees * expected >= 6) return b.seen('side-seen', `目前觀察到上半身向你的${side}側傾斜。`);
     return b.hint('side-direction', `像照鏡子一樣跟著教練：向你的${side}側彎（和教練在畫面的同一邊）。`);
   },
+  caution: '肩、頸或背有傷先不要做，或手放低；有疑問先諮詢專業人員。',
   breath: '吸氣拉長身體，吐氣往旁邊彎',
   tip: '先站穩，雙臂上舉，再跟教練輕輕側彎。胸口朝前，不要往前倒，也不要憋氣；回到中間後再換邊。有疼痛就馬上停。',
   guidance: [

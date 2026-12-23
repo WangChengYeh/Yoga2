@@ -103,7 +103,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   function goTo(spot) {
     if (!active) return false; const walk = () => go(routeTo(coach.state, spot));
     // In the taxi (issue 1376: 「沒有點哪裡要下車就一直坐車」): a place tapped says where to get out: at the stop nearest it, and on from there on foot.
-    if (ride.riding && ride.state.phase !== 'out') { onward = walk; ride.getOff(stopNear(spot)); return true; }
+    if (seated()) { onward = walk; ride.getOff(stopNear(spot)); return true; }
     if (ride.on) ride.cancel('another-way');
     return walk();
   }
@@ -118,7 +118,22 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     onRuntime('tap', { phase: 'street', code: `${at.x.toFixed(1)}:${at.z.toFixed(1)}` }); mark('command', { said: '走到這裡', steps: ['walk-to'] });
     return goTo(at) !== false;
   }
-  const takeTaxi = id => { if (!active || !worldShown) return null; const at = STOPS[id]; return ride.call(id) ? `好，到${at.name}坐計程車，${ROUND.map(k => STOPS[k].name).join('、')}一直繞；要下車就點站牌，或點想去的地方。` : ride.riding ? '已經在計程車上了。' : `好，正要去${at.name}坐計程車。`; };
+  const seated = () => ride.riding && ride.state.phase !== 'out';
+  // id: the stop to get in at; to: where she wants to go (a stop), or null: round and round.
+  const takeTaxi = (id, to = null) => {
+    if (!active || !worldShown) return null; const at = STOPS[id];
+    if (to && seated()) return outAt(to);
+    if (to === id) return goTo(at) ? `好，走去${at.name}。` : null; // that one is the nearest: nothing to ride for
+    if (ride.call(id, to)) return to ? `好，到${at.name}坐計程車，去${STOPS[to].name}。` : `好，到${at.name}坐計程車，${ROUND.map(k => STOPS[k].name).join('、')}一直繞；要下車就點站牌，或點想去的地方。`;
+    return ride.riding ? '已經在計程車上了。' : `好，正要去${at.name}坐計程車。`;
+  };
+  const outAt = id => { onward = null; ride.getOff(id); return `好，${STOPS[id].name}下車。`; };
+  /** 「我要下車」: at the stop the taxi stands at now, or the next one it comes to; not in it yet: it is not taken. */
+  const leaveTaxi = () => {
+    if (!active || !worldShown) return null; if (!ride.on) return '現在沒有在坐計程車。';
+    if (ride.riding) return seated() ? outAt(ride.state.to) : '好，正在下車。';
+    ride.cancel('command'); coach.run([{ name: 'stop' }]); return '好，不坐了。';
+  };
   const stopNear = p => (p.hill || onHill(p) ? 'hill' : Object.values(STOPS).filter(s => !s.hill).reduce((a, b) => (walkLength(p, b) < walkLength(p, a) ? b : a)).id), nearestStop = () => stopNear(coach.state);
   const cats = createTownKittens({ lowPower }); world.add(cats.group);
   // Her own pet walks with her (issue 1220; which one: flow/my-pets.js), in the town and into every level (issue 1264: 「貓咪沒有跟
@@ -304,7 +319,8 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     if (level) return levelTool ? levelTool(level) : null;
     if (!active || !steps?.length) return null;
     for (const step of steps) if (step.name === 'camera') moveCamera(step.arguments.action);
-    if (steps.some(step => step.name === 'take_taxi')) { mark('command', { said, steps: ['坐計程車繞三站'] }); release('next-command'); const on = ride.on, text = takeTaxi(nearestStop()); if (text && !on) aim('street'); return text; }
+    const cab = steps.find(step => ['take_taxi', 'leave_taxi'].includes(step.name));
+    if (cab) { mark('command', { said, steps: [describeTool(cab)] }); release('next-command'); const on = ride.on, text = cab.name === 'leave_taxi' ? leaveTaxi() : takeTaxi(nearestStop(), cab.arguments?.to); if (text && !on && ride.on) aim('street'); return text; }
     if (ride.on && steps.some(step => step.name !== 'camera')) { ride.cancel('command'); coach.run([{ name: 'stop' }]); }
     const shot = shotForSteps(steps);
     if (shot) aim(shot);
@@ -388,7 +404,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   const stopAt = (x, y, high) => (active && worldShown ? stops.hit(x, y, camera, high, [world]) : null);
   const taxiStops = { what: (x, y, high) => { const id = stopAt(x, y, high); return id ? { kind: 'taxi-stop', name: id } : null; },
     tap(x, y, high) { const id = stopAt(x, y, high); if (!id) return false; onRuntime('tap', { phase: 'taxi-stop', code: id });
-      if (ride.riding && ride.state.phase !== 'out') { onward = null; if (ride.getOff(id) && ride.state?.phase !== 'out') say(`好，${STOPS[id].name}下車。`); return true; } // in the taxi: out there (issue 1376)
+      if (seated()) { const text = outAt(id); if (ride.state?.phase !== 'out') say(text); return true; } // in the taxi: out there (issue 1376)
       const on = ride.on, text = takeTaxi(id); if (!on || ride.state?.phase === 'walk') aim('street'); say(text); return true; } };
   // The town seen from above, out of a level (flow/overlook.js): its taxi drives and its cats move, she is not in it.
   let aliveAt = 0;

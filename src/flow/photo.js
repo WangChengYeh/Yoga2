@@ -21,7 +21,7 @@ export const photoName = (d = new Date()) => `yoga-city-${d.getFullYear()}-${two
 /** city() → { pos, look, fov }, the whole town from the tower (flow/overlook.js), or null; near() → what stands round the camera there and is not in that picture; coach() → { model }; up(): she is up there, and a photo
  *  may be taken now; changed(): draw the bar again. */
 export function createPhoto({ document, scene, picture, city, near = () => [], coach: who = () => null, up = () => false, changed = () => {}, onRuntime = () => {}, onFailure = () => {}, save = saveFile }) {
-  let kept = null, shown = null, said = '', timer = 0, turn = 0, could = false, byItself = null; // kept: { blob, url, name }; byItself: the show that has taken its own
+  let kept = null, shown = null, taking = 0, said = '', timer = 0, turn = 0, could = false, byItself = null; // taking: being made; kept: { blob, url, name }; byItself: the show that has taken its own
   // One picture of the scene, drawn on the screen's own canvas and copied off it at once: the next frame draws over it.
   function snap(shot, g, x, y, w, h) {
     const canvas = picture.canvas, part = cutFrom(canvas.width, canvas.height, w / h, shot.fov), eye = new THREE.PerspectiveCamera(part.fov, canvas.width / canvas.height, .05, 400);
@@ -59,18 +59,18 @@ export function createPhoto({ document, scene, picture, city, near = () => [], c
     /** Each frame in a level; show and time while a show plays: it takes one at its photoAt. */
     step({ show = null, time = 0 } = {}) {
       if (could !== up()) { could = !could; if (!could && shown) hide(); else changed(); } // up there now: the button comes; in the lesson there is none, so no photo lies over her either
-      if (show?.photoAt && byItself !== show && time >= show.photoAt) { byItself = show; void photo.take({ seconds: 7 }); }
+      if (show?.photoAt && byItself !== show && time >= show.photoAt) { byItself = show; if (!shown && !taking) void photo.take({ seconds: 7 }); } // not in the place of one the person took
     },
     get open() { return Boolean(shown); }, get kept() { return Boolean(kept); }, get said() { return said; },
     /** Takes one and shows it; seconds: then it goes away by itself, unless it is being saved. */
     async take({ seconds = 0 } = {}) {
-      const my = ++turn; clearTimeout(timer);
+      const my = ++turn; clearTimeout(timer); taking++;
       try {
         const sheet = lay(); if (!sheet) return false;
         const blob = await new Promise((done, no) => sheet.toBlob(b => (b ? done(b) : no(new Error('no picture'))), 'image/jpeg', .9)); if (my !== turn) return false;
         if (kept) URL.revokeObjectURL(kept.url); kept = { blob, url: URL.createObjectURL(blob), name: photoName() }; said = '拍好了'; put(); changed();
         if (seconds) timer = setTimeout(hide, seconds * 1000); onRuntime('photo', { phase: 'taken', code: `${Math.round(blob.size / 1000)} kB` }); return true;
-      } catch (error) { picture.wiped(2); onFailure('levels', 'PHOTO_FAILED', { stage: 'take', error }); return false; }
+      } catch (error) { picture.wiped(2); onFailure('levels', 'PHOTO_FAILED', { stage: 'take', error }); return false; } finally { taking--; }
     },
     /** The last one once more. */
     show() { if (!kept) return false; clearTimeout(timer); said = ''; put(); changed(); return true; },

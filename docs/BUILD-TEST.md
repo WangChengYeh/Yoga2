@@ -119,12 +119,37 @@ W="$PWD/devel/Wine Devel.app/Contents/Resources/wine/bin"
 WINEPREFIX=$PWD/prefix WINEDEBUG=-all PATH="$W:$PATH" wine <Yoga2 資料夾>/Yoga2.exe --self-test 'Z:\…\report.json'
 ```
 
+## 改了原生程式，要在真的裝置上試的
+
+單元測試只讀這些原生程式的文字，自我測試也碰不到。改到其中一項，出那個 App 的版本前照下面做一次（什麼時候做實機測試：[RULES.md](RULES.md)「工作方式」）。
+
+| App | 做什麼 | 應該看到 |
+|---|---|---|
+| Mac | 用沙盒版（`mac/package.sh` 打包的）：⋯ →「課程」上傳課程包，⋯ →「教練與畫面」選教練 GLB（#1863） | 跳出 macOS 的選檔案畫面；選了就換上，不是按了沒反應 |
+| Mac | 沒有任何麥克風（Mac mini、Mac Studio，或在音訊設定拿掉輸入裝置）時開始上課（#1863） | App 不會不見；課照上，麥克風顯示不能用 |
+| Mac | AI 載入中按 Command-Q，連續兩次，再打開（#1865） | AI 照樣再載入，不會說這個模型不能用 |
+| Mac | 用沙盒版：瞭望鐵塔拍城市照片、按存檔；⋯ →「課程」按「下載範本」 | 兩個檔案都在「下載」資料夾；App 的畫面還在，沒有變成照片或一頁文字 |
+| Mac | 正在聽的時候接上 AirPods，說一句「暫停」；拿掉 AirPods 再說一句 | 兩次都聽得到（換裝置後等一兩秒再說），不用再按麥克風 |
+| iPhone | 刪掉重裝，第一次「開始帶練」；相機、麥克風、語音辨識的詢問每個都放著超過 12 秒才按允許（#1658） | 按完就能用說的，不用再按一次麥克風 |
+| iPhone | AI 模型下載到一半時離開瑜伽館到小鎮，再回來（#1865） | 小鎮不卡；下載從原來的地方接下去，下載完 AI 就好 |
+| iPhone | AI 載入中（下載完之後）切到背景，再回來（#1865） | 回來後 AI 能再載入，不會說這個模型不能用 |
+| iPhone | 拍城市照片，分享選單選「儲存影像」 | 第一次問能不能加到相簿；允許後照片在相簿裡，App 沒有關掉 |
+| iPhone | 正在聽的時候接上 AirPods，說一句「暫停」；拿掉再說一句 | 兩次都聽得到；教練正在說的話不會卡住 |
+| Android | 開發版用自我測試的方式打開（`android/test.sh` 會開網頁檢查），在電腦的 `chrome://inspect` 進這一頁，把網址改成 `chrome://crash`（#1865） | 頁面自己重新出現，App 沒有關掉。10 秒內再一次就會關掉，那是對的 |
+| Android | 上課中接上藍牙鍵盤；摺疊機打開、闔上（#1865） | 課繼續，沒有重新載入 |
+| Android | AI 載入中到小鎮；再一次載入中把 App 從最近使用的 App 滑掉，重開（#1865） | 小鎮不卡；重開後 AI 照樣再載入 |
+| Android | 在 Android 12（API 31）的模擬器裝上、打開 | 看得到城市，不是一打開就關掉 |
+| Android | 沒有 Google 語音服務的手機（用 App 自己的辨識）：正在聽時，用別的 App 錄一段音，再回來說話 | 又聽得到，不用重開 App |
+| Windows | AI 準備好後到小鎮，看工作管理員裡 Yoga2 的記憶體（#1865） | 記憶體降下來；回瑜伽館再載入 |
+| Windows | AI 載入中按 Alt+F4，連續兩次，再打開（#1865） | AI 照樣再載入，不會說這個模型不能用 |
+| Windows | 硬碟只剩大約 3 GB 時下載 AI 模型，到一半關掉 App，再打開 | 還是可以載入 AI，從原來的地方接著下載，不會說空間不夠 |
+
 ## 發布
 
 發布流程見 [APPS.md](APPS.md) 的 Release 一節。
 
 1. 平常由 Agent 1 用 `scripts/merge-release.sh` 把版號放在最後一個 PR 上一次合併；沒有改動可帶時，`scripts/release.sh X.Y.Z --bump` 開一個改版本號的 PR（做法只寫在 [RULES.md](RULES.md)「工作方式」第 4 條）。X.Y.0（新的小版本，例如 0.16.0）會先跑**穩定版發布測試**（見下面），沒過就不開 PR；X.Y.Z（Z > 0）不跑（人，2026-12-12：「0.16.0 這種0.X.0 版本才需要stable release test」）。這是「完整測試放最後」唯一的例外（[RULES.md](RULES.md)「工作方式」第 12 條）。
-2. CI 過由 Agent 1（Avatar agent）合併（[RULES.md](RULES.md)「工作方式」）。
+2. CI 過由 Agent 1（Avatar agent）合併（[RULES.md](RULES.md)「工作方式」）。`scripts/merge-release.sh` 只在剛推上去的那個 commit 的 `build` 檢查成功時才合併；還沒有檢查、還在跑、連不到 GitHub 會再問，最多 20 分鐘；失敗、取消、逾時都印 `REL_FAIL checks`，不合併。
 3. 在 main 上跑：
    ```sh
    scripts/release.sh X.Y.Z --publish [--android-files DIR] [--team TEAMID]
@@ -132,7 +157,14 @@ WINEPREFIX=$PWD/prefix WINEDEBUG=-all PATH="$W:$PATH" wine <Yoga2 資料夾>/Yog
 
 平常只發網頁版：加 `--web`（人，2026-12-13：「feature 先過 web 版，最多一天一次 app 版跟上就可」），只更新網頁和 Release，不建 App。App 每天最多跟上一次：在最新的網頁版上再跑一次 `scripts/release.sh X.Y.Z --publish`，Release 已經存在就只補上 App 檔案。
 
-不加 `--web` 時，`--publish` 會先跑單元測試、建網頁版，接著打標籤、建 GitHub Release，然後依序建好每個 App 並上傳。上傳後再跑較慢的檢查（Mac 自我測試、Android 手機或模擬器、語音 AI 的 34 句），結果寫進發布說明。Windows 版也在 Mac 上建置並上傳，GitHub 不參與發布。
+App 一定要用那個 Release 自己的 commit 建。`main` 上已經有更新的 commit 時（版號常常還一樣），程式會停下來，說兩個做法：
+
+- 補那一版的 App：`git fetch origin tag vX.Y.Z && git checkout vX.Y.Z`，再跑同一個指令，跑完 `git checkout main`。
+- 要連新的改動一起：先發一個新版本，再跑新版本的指令。
+
+中途停下來（例如網路斷了）就再跑同一個指令：標籤已經在這個 commit 上就直接用，Release 已經有了就接著補 App。
+
+不加 `--web` 時，`--publish` 會先跑單元測試、建網頁版，接著打標籤、建 GitHub Release，然後依序建好每個 App 並上傳。上傳後再跑較慢的檢查（Mac 自我測試、Android 手機或模擬器、語音 AI 的 38 句），結果寫進發布說明。每次寫之前先讀 GitHub 上現在的說明，只動這一項自己的那一行（`scripts/release-note.mjs`），別人這段時間補的結果留著；沒寫進去的，最後會列出來，要人補上。語音 AI 有一個模型沒跑起來就算失敗，不會拿上一次的結果來填。Windows 版也在 Mac 上建置並上傳，GitHub 不參與發布。
 
 Android 檔案只有用上傳金鑰簽名的才會上傳。
 

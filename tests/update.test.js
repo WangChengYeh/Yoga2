@@ -41,3 +41,9 @@ test('while the local AI model downloads, the version button waits instead of re
   await h.click();assert.equal(calls,0);assert.equal(h.replaced.length,0);assert.match(h.status.textContent,/正在下載/);assert.equal(h.button.disabled,false);
   downloading=false;await h.click();assert.equal(h.replaced.length,1);
 });
+test('issue 1886: in a store app the version button only shows the version: no check of the app\'s own file, no reload',()=>{
+  let clicks=0,calls=0;const attributes={},button={style:{},addEventListener:()=>{clicks++;},setAttribute:(k,v)=>{attributes[k]=v;}},status={textContent:'點版號更新'};
+  setupUpdater({document:{getElementById:id=>id==='app-version'?button:status},location:{href:'http://127.0.0.1:8080/'},fetch:()=>{calls++;},app:true});
+  assert.equal(button.textContent,`v${APP_VERSION}`);assert.equal(button.disabled,true);assert.equal(clicks,0,'it does nothing');assert.equal(calls,0);
+  assert.equal(status.hidden,true,'no 「點版號更新」');assert.equal(attributes['aria-label'],`版本 ${APP_VERSION}`);
+});

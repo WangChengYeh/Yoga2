@@ -442,6 +442,14 @@ class BuildingTests(unittest.TestCase):
         self.assertNotIn('滑水道', filed[-1][1], 'only the ID goes to GitHub')
         post(f'/api/building/{one}/redo', b'{"text":"again"}', {'X-Player-Id': me})
         self.assertTrue(os.path.exists(os.path.join(folder, 'redo-2.json')))
+        # The answer was lost and the app sent it again (its own number for it): one redo, one issue; another number is another redo.
+        asked = json.dumps({'text': '再高一點', 'once': '1234567890abcdef'}).encode()
+        for _ in range(2):
+            self.assertEqual(post(f'/api/building/{one}/redo', asked, {'X-Player-Id': me}).status, 202)
+        self.assertEqual(sorted(f for f in os.listdir(folder) if f.startswith('redo-') and f.endswith('.json')), ['redo-1.json', 'redo-2.json', 'redo-3.json'])
+        self.assertEqual([t for t, _ in filed].count(f'[重做請求] {one}'), 3)
+        post(f'/api/building/{one}/redo', json.dumps({'text': '再高一點', 'once': 'fedcba0987654321'}).encode(), {'X-Player-Id': me})
+        self.assertTrue(os.path.exists(os.path.join(folder, 'redo-4.json')))
         httpd.shutdown()
 
     def test_one_being_made_again_is_still_everyones(self):
@@ -648,6 +656,36 @@ class PartOffTest(unittest.TestCase):
             self.assertEqual(status(path, b'x'), 503, path)
         for path in ('/api/nothing', '/favicon.ico', '/api/buildingsite'):
             self.assertEqual(status(path), 404, path)
+        httpd.shutdown()
+
+
+    def test_a_drive_that_goes_while_the_host_runs_is_503_until_it_is_back(self):
+        """A building still waiting was 404 then, and the app marked it as failed; asking for one made a folder where the Drive had been."""
+        import buildings, outfits, pets
+        keep = _temp_dir(self)
+        made, away, one = buildings.Buildings(keep, lambda t, b: 'u'), keep + '-away', 'a' * 16
+        made.take(one, b'{"text":"x"}')
+        httpd = ThreadingHTTPServer(('127.0.0.1', 0), server.handler(None, outfits.Outfits(keep, work=lambda *a: None), made, pets.Pets(keep, worker=False)))
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        base = f'http://127.0.0.1:{httpd.server_address[1]}'
+        def status(path, data=None):
+            try:
+                return urllib.request.urlopen(urllib.request.Request(base + path, data=data, headers={'X-Building-Id': 'b' * 16, 'X-Player-Id': 'c' * 16})).status
+            except urllib.error.HTTPError as error:
+                return error.code
+        self.assertEqual(status(f'/api/building/{one}'), 200)
+        os.rename(keep, away)
+        try:
+            for path in (f'/api/building/{one}', '/api/buildings/public', '/api/players/public', f'/api/player/{one}/outfits', f'/api/outfit/{one}', f'/api/outfit/{one}/thumb.jpg', f'/api/pet/{one}'):
+                self.assertEqual(status(path), 503, path)
+            for path in ('/api/building', f'/api/building/{one}/redo', '/api/pet', f'/api/outfit/{one}/claim'):
+                self.assertEqual(status(path, b'{"text":"x"}'), 503, path)
+            self.assertEqual(status('/api/status'), 200)
+            self.assertFalse(os.path.exists(keep), 'nothing written where the Drive was')
+        finally:
+            os.rename(away, keep)
+        self.assertEqual(status(f'/api/building/{one}'), 200)
+        self.assertEqual(status('/api/building/' + '0' * 16), 404, 'there, and no such one')
         httpd.shutdown()
 
 

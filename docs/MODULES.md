@@ -44,7 +44,7 @@
 
 **聲音歸誰，只有 `floor.js` 決定**（人 2026-12-17：「音樂跟語音現在是同一個module?」）。iPhone 一次只把聲音給一邊，後開始的會搶走。規則三條：沒有音樂要放，就不碰音樂的時鐘；她先說，說完安靜 0.4 秒音樂才回來，故事的句子之間不算安靜；音樂剛回來的 0.8 秒內，她等一下再開口。表演在準備時就先把音樂的時鐘叫起來（`prepare()`），開演時已經在走；等開演才叫，遇到一開場就講話的表演會整場沒有音樂。音樂、加油音樂、聲音開關和每次點畫面都問它，誰都不可以自己 `resume()`。
 
-**她自己要說的話只排一個隊**（`coach/talk/lines.js`）：主持人的口白、故事、課程結束的話都從這裡，一句說完才下一句；暫停時、人在說話時（規則 3）都留著，回來從被切斷的那句重說；選了下一個選項或離開關卡就清掉。真正發聲只有 `devices/sound-out/speaker.js`：一句失敗會重試一次，不影響後面的句子；只有瀏覽器要求先點畫面時才全部等。
+**她自己要說的話只排一個隊**（`coach/talk/lines.js`）：主持人的口白、故事、課程結束的話都從這裡，一句說完才下一句；暫停時、人在說話時（規則 3）都留著，回來從被切斷的那句重說；選了下一個選項或離開關卡就清掉（表演一結束，先清掉它的話，再放開它的暫停；提示列也不留那一句，她回答人的話照樣說完：`voice-panel.js` `linesOver()`）。真正發聲只有 `devices/sound-out/speaker.js`：一句失敗會重試一次，不影響後面的句子；只有瀏覽器要求先點畫面時才全部等。
 
 教練說的話、表演的音樂、加油的音樂，全部從這裡出去。
 
@@ -129,9 +129,9 @@
 
 **狀態：第一部分完成（步驟 5）。** 現在是 `src/devices/display/`：`scene.js`（原 `practice-scene.js`：建立 renderer、鏡頭、燈光、教練模型）、`picture.js`（`createPicture()`：畫一格、畫面大小和解析度、局部視窗、離屏畫一張圖、`canvas`）、`dom.js`（`el` / `one` / `all`：查找畫面元素唯一的入口）、`lighting.js`、`stage.js`、`coach-look.js`、`practice-layout.js`、`fullscreen.js`、`fullscreen-tools.js`、`keyboard-room.js`、`loading-screen.js`、`front.js`（在前面還是在背景）、`camera-preview-layout.js`。別處不能再直接向 `document` 查元素、不能直接叫 renderer 畫圖或改大小、不能自己建立 renderer 和 OrbitControls（`tests/layers.test.js`）。
 
-例外：`update.js`（更新程式必須在其他東西都載入失敗時還能動，所以不依賴任何模組）。
+例外：`update.js`（更新程式必須在其他東西都載入失敗時還能動，所以不依賴任何模組；它的入口 `update-entry.js` 只多問「在哪個 App」，那個檔自己也不依賴別的）。App 裡版號按鈕只顯示版號，不檢查更新：App 由商店更新。
 
-畫面上的具名位置（字幕、標題、分數、提示、選項）已經獨立成「上下兩列」`devices/bars`，見下面那一節。版面的邊界量測（`observeStageInsets`）在場景鏡頭的 `framing.js`。
+畫面上的具名位置（字幕、標題、分數、提示、選項）已經獨立成「上下兩列」`devices/bars`，見下面那一節。版面的邊界量測（`observeStageInsets`）在場景鏡頭的 `framing.js`；搬進 ⋯ 選單的按鈕（正面、側面……）不算擋住畫面。
 
 另外：`awake.js`（上課、看表演時螢幕不要睡：網頁用 Wake Lock，App 叫自己的橋）、`motion.js`（人的「減少動態效果」只在這裡讀：鏡頭直接切換、不滑過去，#1600）。
 
@@ -147,7 +147,7 @@
 
 畫面上的手指只有一個入口：`createStageGestures()`（人 2026-12-15：「往上下移，移動多少以上才是移，往左移也是，如果移動太少，就是點擊」）。手指左右、上下都沒超過 `MOVE`（20 像素）就是點擊，後面的鏡頭和手勢完全看不到移動；超過了才從那一刻交給它們。每個手勢都記進回報包（`touch`：點、拖、縮放，移多少、多久、幾根手指）。單一主人：`createStageOwner(who)`。畫面上的手指現在歸誰，和場景鏡頭跟隨的來源是同一個答案（`lesson`、`map`、`show`、`kitten`）；手指只改「人的調整量」，再由現在的來源畫出來，所以一次拖動不會同時動到兩樣東西。個別按鈕的 `click` 屬於顯示它的模組。
 
-另外：`taps.js`（什麼算一下點、什麼算雙擊：一根手指、在 `TAP.px` 和 `TAP.ms` 之內放開；所有數點擊的地方都問這裡，issue 663）。
+另外：`taps.js`（什麼算一下點、什麼算雙擊：一根手指、在 `TAP.px` 和 `TAP.ms` 之內放開；所有數點擊的地方都問這裡，issue 663）；`second-tap.js`（連點兩下的第二下只算在第一下點的東西上：按了「跳過」，手指下換成課的「暫停」，或同一顆按鈕換了字，0.4 秒內同一個地方的第二下不算；整頁一條規則，哪一顆按鈕都不用自己擋）。
 
 ### 場景鏡頭 `devices/stage-camera`
 
@@ -161,10 +161,10 @@
 | `walls`、`ground`：她所在的地方說的牆和地面 | 小鎮給小鎮的（房子、樹的粗圖，山坡和山丘的高度），進關卡換成場地的，出來還回去（`flow/place-behind.js`）。來源自己不給牆。 |
 
 **一套規則（人 2026-12-19：「統一成一套規則」）**，上課、小鎮、表演、計程車都一樣：
-- 遠近用公尺：最近是她的臉像在 1.2 m 外看到的那麼大（照畫面算，長鏡頭在遠處等於廣角在近處），最遠是鏡頭真的站多遠、這個地方多大（場地和瑜伽館 40 m、小鎮 170 m，`director.js` 的 `REACH`）；設定裡的距離每個地方一樣乘上去。
+- 遠近用公尺，多近、多遠的規則在 [RULES.md](RULES.md)「鏡頭碰到什麼才停」；設定裡的「3D 相機遠近」每個地方一樣乘上去。
 - 最低到攝影機底下的地面上 12 公分（小鎮的山坡、山丘也是），最高 89°（`round-eyes.js` 的 `FLOOR`、`HIGHEST`）。
 - 牆：作者放的鏡位（表演的分鏡，`placed`）人沒轉動就照放；人轉了、拉遠超過它、或是程式算的鏡位（上課、小鎮），碰到牆就停在牆前。停在牆前時鏡頭變廣角，她在畫面裡一樣大、一樣位置，最廣到上下 51°（不管原本是哪種鏡頭）；再往外捏畫面不會變，人的調整量也停在那裡，往內捏馬上有反應。
-| `personCanMove`：只讀 | 規則只有一條：沒暫停、來源允許。 |
+| `personCanMove`：只讀 | 規則只有一條，見下面「一件事一套邏輯」的「手動鏡頭歸誰」。 |
 
 **狀態：第一部分完成（步驟 3）。** 現在是 `src/devices/stage-camera/`：`index.js`（`createStageCamera()`：`setPosition` / `copyPosition` / `lerpPosition`、`setTarget` / `copyTarget` / `lerpTarget`、`lookAt`、`fov` / `near` / `far` / `aspect` 加 `project()`、`laid()`、`stand()`、`update()`、`personCanMove`）、`director.js`（原 `camera-director.js`）、`framing.js`（原 `auto-framing.js`）。主程式、關卡、娛樂模式裡 75 處直接改鏡頭的寫法都改成走這個介面；`tests/layers.test.js` 檢查別處不能再寫鏡頭的位置、鏡頭參數和看的點。讀（位置、距離、投影）不限制。 點小貓時鏡頭跟著來源 `kitten`（`coach/roam/kitten-look.js`，issues 780、782），地圖和課程的鏡頭不會跟它搶。看的時候她蹲下（`kittenLook.crouch`，`play-motion.js crouched()`，issue 795），鏡頭跟著她的眼睛。
 
@@ -245,6 +245,7 @@
 
 - 畫面只有兩條：**上面一條**（三個裝置的圖示：麥克風、相機、聲音；然後是少數幾個指令）和**下面一條**（唯一的控制列）。新的資訊放進這兩條，不新增浮在 3D 上的卡片、框或面板。要加任何元素之前，先說它放在哪一條。
 - 上面一條的內容，由左到右：分數（在鏡頭、像教練，兩個小數字）、麥克風、相機、聲音、地圖／瑜伽館（圖示）、選單。
+- 按鈕至少 44 px（issue 1599）；字的大小跟著手機或瀏覽器的設定（issue 1598）；螢幕閱讀器和鍵盤碰不到被 3D 蓋住的東西（`devices/display/fullscreen-tools.js` 的 `inert`，#1585）；Esc 關選單和課程清單。
 - 下面一條是一張卡、兩行、高度固定：上一行是訊息（提示、表演的字幕、過關的分數），下一行是標題和按鈕（課程是「課程＋開始帶練」，關卡的課是「第 N 關＋…」，表演是「關卡名＋暫停／跳過」）。訊息行沒有字時也留著，3D 畫面不會因為提示出現或消失而跳動。
 - 圖示優先於文字；文字留給螢幕閱讀器。
 - 每個裝置有三件事，分開管（`devices/platform/media-wish.js`）：
@@ -275,11 +276,11 @@
 |---|---|
 | `coach/lesson/` | `overlap.js`（關節錯開：各部位依序晚一點）、`life.js`（呼吸、重心、頭的微動，疊在姿勢上）、`course.js`（課程的時間和規則）、`rig.js`、`humanoid-rig.js`、`motion.js`（姿勢）、`guidance.js`（要領）、`panel.js`（課程清單、播放按鈕、時間和口令的畫面）；課程內容在 `courses/` |
 | `coach/show/` | `player.js`（播放一場表演）、`show-rig.js`（表演時接管教練的骨架）、`way-back.js`（鏡頭往後最遠到哪面牆）、`walk-aside.js`（表演中點地上，她走過去再走回來，issue 1298）；表演內容在 `shows/`，共用工具在 `show-kit/` |
-| `coach/roam/` | `play-mode.js`（地圖上的教練）、`pet-follow.js`（她的寵物跟著她走：在她左後方，她走牠走、她停牠坐下看她；issue 1220）、`play-motion.js`（走、轉、跳、舞的姿勢）、`play-world.js`、`play-decor.js`、`level-layout.js`（小鎮的街道和建築位置）、`tree-look.js`（所有樹、樹叢、山上植物的樹葉和樹皮，issue 1188）、`town-look.js`（小鎮的樣子：草地、影子、樹叢、天空）、`town-garden.js`（櫻花樹和花瓣、彩旗燈串、路口的拼花地磚）、`road.js`（ㄇ 形馬路）、`play-car.js`（計程車）、`car-cameras.js`（九宮格：八個自駕鏡頭和看駕駛的鏡頭）、`taxi-driver.js`（車裡和駕駛）、`taxi-stops.js`（兩個站牌）、`taxi-ride.js`（坐計程車：從點站牌到下車，只有它管）、`mountains.js`（山壁）、`hill.js`（鐵塔的山：路怎麼走、多高、山頂在哪）、`hill-road.js`（把那條路畫出來）、`play-kittens.js`（小鎮和瑜伽館的貓）、`kitten-look.js`（點貓，從教練的眼睛看）、`tap-box.js`（手指有沒有點到小鎮裡的東西） |
+| `coach/roam/` | `play-mode.js`（地圖上的教練）、`pet-follow.js`（她的寵物跟著她走：在她左後方，她走牠走、她停牠坐下看她；issue 1220）、`play-motion.js`（走、轉、跳、舞的姿勢）、`play-world.js`、`play-decor.js`、`level-layout.js`（小鎮的街道和建築位置）、`tree-look.js`（所有樹、樹叢、山上植物的樹葉和樹皮，issue 1188）、`town-look.js`（小鎮的樣子：草地、影子、樹叢、天空）、`town-garden.js`（櫻花樹和花瓣、彩旗燈串、路口的拼花地磚）、`road.js`（ㄇ 形馬路）、`play-car.js`（計程車）、`car-cameras.js`（九宮格：八個自駕鏡頭和看駕駛的鏡頭）、`taxi-driver.js`（車裡和駕駛）、`taxi-stops.js`（三個站牌）、`taxi-ride.js`（坐計程車：從點站牌到下車，只有它管）、`mountains.js`（山壁）、`hill.js`（鐵塔的山：路怎麼走、多高、山頂在哪）、`hill-road.js`（把那條路畫出來）、`play-kittens.js`（小鎮和瑜伽館的貓）、`kitten-look.js`（點貓，從教練的眼睛看）、`tap-box.js`（手指有沒有點到小鎮裡的東西） |
 | `coach/talk/` | `voice-panel.js`、`voice-session.js`（一段對話）、`voice-controls.js`、`voice-intents.js`（聽到的話是什麼意思）、`coach-tools.js`、`local-ai.js`（要問語言模型什麼）、`coach-context.js`、`coach-background.js`、`hint-manager.js`、`hint-speech.js` |
 | `coach/watch/` | `seen.js`（一個關節什麼時候算看到：在鏡頭數字、像教練分數、取景提示、姿勢檢查用同一條，#1505）、`debug-view.js`（相機／骨架除錯畫面什麼時候開、關，選單可以強制打開，issue 1421）、`pose-*.js`（相機看到的姿勢、分數、規則，含它的 worker）、`framing-hint.js`（手機要往哪移）、`skeleton.js`、`mouth.js`、`mouth-activity.js` |
 | `coach/body/` | `mass.js`（她的體重和哪些部位可以落地：骨架的重心、重力檢查都用這張表）、`simulator.js`（身體模擬器：姿勢停住時每個部位承受多少重量、哪些肌肉在用力，issue 1498）、`effort.js`（「現在主要用到的肌肉」，給提示列，左右照人的左右寫，跟口令一樣；模擬器每 0.5 秒只算一次，字和畫都用同一份結果）、`marks.js`（受力點和用力的肌肉畫在她身上：遠遠看得到，不用讀字） |
-| `coach/model/` | `coaches.js`（有哪些教練、現在叫什麼）、`glb-avatar.js`、`glb-file.js`（檢查一個模型檔）、`coach-glb.js`（換教練；讀不到就重新下載）、`coach-store.js`（存在瀏覽器；`glbBytes`：模型在記憶體裡一律是位元組，Blob 只有人自己選的檔案，進門時讀一次，issue 1100）、`clothes.js`（穿哪件衣服、哪條褲子：只有它決定、下載、記住，哪位教練來都穿上）、`wear.js`（布料怎麼貼在身上：照每位教練的骨架量身，一件衣服＝一張布料圖＋幾個尺寸，`AT_LEAST` 是最少要遮住的範圍；著色器在她第一次畫出來之前就準備好，換衣服不重新編譯）、`outfit.js`（Luna 的運動裝）、`head-tilt.js`（檢查用：頭仰幾度） |
+| `coach/model/` | `coaches.js`（有哪些教練、現在叫什麼）、`glb-avatar.js`、`glb-file.js`（檢查一個模型檔）、`coach-glb.js`（換教練；讀不到就重新下載；表演中選的先存好，表演結束才換上，一次換一位）、`coach-store.js`（存在瀏覽器；`glbBytes`：模型在記憶體裡一律是位元組，Blob 只有人自己選的檔案，進門時讀一次，issue 1100）、`clothes.js`（穿哪件衣服、哪條褲子：只有它決定、下載、記住，哪位教練來都穿上）、`wear.js`（布料怎麼貼在身上：照每位教練的骨架量身，一件衣服＝一張布料圖＋幾個尺寸，`AT_LEAST` 是最少要遮住的範圍；著色器在她第一次畫出來之前就準備好，換衣服不重新編譯）、`outfit.js`（Luna 的運動裝）、`head-tilt.js`（檢查用：頭仰幾度） |
 
 表演共用的工具（`src/show-kit/`）：
 
@@ -302,18 +303,18 @@
 | `flow/tour.js` | 選單的 Tour：一關一關走過去。 |
 | `flow/play-levels.js`、`play-levels-state.js` | 關卡流程：地圖 → 進場 → 表演 → 上墊 → 上課 → 結果。只決定順序和每一步要叫誰；規則是純函式。 |
 | `flow/level-venue.js`、`place-behind.js`（她身後的天空、霧、光，鏡頭最遠退到哪）、`curtain.js`（換場的黑幕）、`level-door.js`、`level-panel.js`、`level-gates.js`、`level-buildings.js`（樓本身一棟一個檔，在 `src/buildings/`）、`level-prefetch.js`、`level-progress.js`、`level-course.js` | 關卡用到的零件：場地載入和預熱、開門、上下兩條裡關卡的字和按鈕（只畫不決定）、地圖上的建築、預先下載、進度、這一關教哪一課。關卡內容在 `levels/`、場地在 `venues/`。 |
-| `flow/wardrobe.js` | Cosplay 館：可以當教練的有誰（名單在 `coach/model/coaches.js`），點了就下載（`devices/net`），在原地換上，不重新開始（issue 1107「換GLB 不需要退出，可能要久一點」）。Cosplay 館會場（`venues/cosplay.js`）的人和名牌，在教練換成別人時重畫（衣櫥的 `people().whenChanged`，issue 1126）。換教練這件事只有 `coach/model/coach-glb.js` 的 `createCoachSwitch` 做，「換教練」卡片和「我的造型」也用它；放上舞台只有一個做法：`app.js` 的 `wearCoach`，開始時和每次換教練都用它（先拿掉、釋放舊的那個，一支手機只放一個教練，再放上存著的 GLB 或 Luna），由 `setCoachWearer` 交給 `coach-glb.js`。「換衣服」「換褲子」是同一條面板的另外兩頁，穿脫都交給 `coach/model/clothes.js`；「我的造型」那一頁交給 `flow/my-outfit.js`，這支手機做過的每一套都列在那一頁（issue 1118「我有做GLB怎麼沒得選」：`yoga2.my-outfits.v1`，最多 12 套，最新的在前），點一下就從主機用 ID 拿回來、在原地換上；主機沒有了就從清單拿掉。 |
+| `flow/wardrobe.js` | Cosplay 館：可以當教練的有誰（名單在 `coach/model/coaches.js`），點了就下載（`devices/net`），在原地換上，不重新開始（issue 1107「換GLB 不需要退出，可能要久一點」）。Cosplay 館會場（`venues/cosplay.js`）的人和名牌，在教練換成別人時重畫（衣櫥的 `people().whenChanged`，issue 1126）。換教練這件事只有 `coach/model/coach-glb.js` 的 `createCoachSwitch` 做，「換教練」卡片和「我的造型」也用它；放上舞台只有一個做法：`app.js` 的 `wearCoach`，開始時和每次換教練都用它（先拿掉、釋放舊的那個，一支手機只放一個教練，再放上存著的 GLB 或 Luna），由 `setCoachWearer` 交給 `coach-glb.js`。「換衣服」「換褲子」是同一條面板的另外兩頁，穿脫都交給 `coach/model/clothes.js`；「我的造型」那一頁交給 `flow/my-outfit.js`，這支手機做過的每一套都列在那一頁（issue 1118「我有做GLB怎麼沒得選」：`yoga2.my-outfits.v1`，最多 40 套，最新的在前），點一下就從主機用 ID 拿回來、在原地換上；主機沒有了就從清單拿掉。 |
 | `devices/platform/developer.js` | 開發者選項：哪些選單項目是開發者的（效能、強制開相機骨架、AI 上下文、原始診斷），只在開關打開時顯示；App 預設關、網頁預設開，記住人的選擇（#1577）。 |
 | `devices/platform/permission-help.js` | 權限被拒之後：每種 App 要到哪裡把相機、麥克風打開（`whereToAllow`），能開的就直接開設定頁（iPhone、Android：`openSettings`）。相機和麥克風按鈕、相機和語音的訊息都問這裡（#1588）。 |
 | `devices/net/player.js` | 玩家字串（issue 1084）：這台裝置一個 16 位十六進位的字串，做一次就記住。字串也可以是名字（例如 `gkmike`，人說「gkmike 就是string」）：只有 Claude 打包別人的房子時在主機的 `owner.json` 寫上，裝置不能用名字送出或認領；查的時候兩種一樣（`player.js` 的 `stringOf`，房子和造型都用它）。換手機或多一支手機用「綁定碼」（人：「做「綁定碼」功能」）：舊的那支在我的街區按「綁定新手機」，主機給一個 6 位數、10 分鐘內有效、只能用一次的碼（`buildings.py` `pair_code`，只放在記憶體）；新的那支按「輸入綁定碼」，就改用同一個字串（`player.js` `usePlayer`），那個字串的房子也搬進來，然後重新開始。碼錯太多次（每個位址一小時 8 次）就擋下。裝置的字串也可以取一個名字（人說「My string is cywang」）：主機 Drive 上的 `buildings/names.json`（名字 → 一串或好幾串 16 位字串，Claude 手動寫），用名字或原字串查到的一樣，公開清單和「我的字串」顯示名字。每一棟在街區裡有自己固定的一塊地（人：「新房子就是選一個空地蓋」，選「自動挑空地，已蓋好的不動」）：`my-buildings.js` 給新的一棟第一塊空地，移走一棟就留下空地，沒蓋成的不占地；`level-layout.js` `lotsOf` 是地的固定順序，`gateSpots` 依 `{ lot }` 放。在別人的清單上按一棟（issue 1104「改成：第一次加進來，第二次才走過去」）：第一次加進來，人留在原地；下載好之後再按同一棟，才走過去。新的一棟下載好就直接加進小鎮（`my-buildings.js` `bring` → `town-registry.js` `addOwn` → `play-levels.js` `grown()` 重排關卡、重畫地圖），不重新開始；只有已經在小鎮裡的那一棟換新版本，才等空檔重新開始。打包時 `owner.json` 也可以寫 `core`：這一棟是小鎮裡哪一關的複本（gkmike 的三棟，人說「這三棟先在core 內」）；還在小鎮裡時，清單上按它是走過去，不另加一棟。`host.js` 送主機的每個請求都帶 `X-Player-Id`，主機靠它知道房子、教練是誰的；給朋友後，朋友能列出來挑。只能列，不能刪或改。 |
 | `flow/my-outfit.js` | 我的造型（客製化）：存教練的參考圖、選一張圖上傳給主機、記住這次的隨機碼、問主機好了沒、做好就取回 GLB 換上。跟主機講話只經過 `devices/net/host.js`，選圖只經過 `devices/display/pick-picture.js`。主機那一邊是 `report-server/outfits.py` 和 `scripts/outfit-job.mjs`（ChatGPT 的）。造型是誰的（issue 1087）：上傳時帶的 `X-Player-Id` 由 `report-server/outfit_owners.py`（Claude 的）記在 Drive 的 `outfit-owners.json`；這支手機以前做的，進 Cosplay 館時自動認領一次（`claim`）。Cosplay 館 → 我的造型 →「看別人的造型」輸入字串（或名字），列出那個字串做好的造型（`browse`，`GET /api/player/<字串>/outfits`），按一下就穿上，也加進這支手機的我的造型，但不算這支手機做的（不認領）。主機上這個字串（和它的名字）的造型也會補進來。每一套的小圖（issue 1147）由 `report-server/outfit_thumbs.py`（Claude 的）用 Blender 畫一次、存在 Drive 的 `thumbs/`，App 經 `host.take` 一張一張拿、存在手機上（`picture`）；「移除造型」（issue 1146，`remove`）只從清單拿掉，記在手機和主機的 `outfit-removed.json`，GLB 留著。 |
-| `flow/rooms.js` | 可以走進去選東西的房間（Cosplay 館、建築公司）：哪一關的房間就問哪一個，介面一樣（底下那條面板、點的和說的都可以）。 |
+| `flow/rooms.js` | 可以走進去選東西的房間（Cosplay 館、建築公司、寵物店）：哪一關的房間就問哪一個，介面一樣（底下那條面板、點的和說的都可以）。 |
 | `flow/custom.js` | 客製化在哪裡有：一條規則 `noCustom(app)`。所有 App（iPhone、Android、Mac、Windows）只有跟著 App 一起來的東西，不拿為單一玩家做的建築、造型、寵物（不問主機、不下載、不載入；App Store 4.7.2、1.2、2.1，Google Play 裝置與網路濫用、使用者產生內容）；只有網頁版有。my-buildings.js、my-pets.js、app.js 都問這裡。 |
 | `flow/company.js` | 建築公司（issue 1007）：說說想要的房子、加一張照片、送出、看我的街區；在我的街區按一下複製房子的 ID、複製「我的字串」、看別人的房子（輸入字串或 ID，有小圖，按一下加進來）、公開的房子、公開的字串（每個字串蓋了幾棟，按一個看他的房子，issue 1088）、移走一棟（issues 1075、1084）。說的話在描述時當描述（`heard`），送出交給 `flow/my-buildings.js`。 |
 | `flow/my-pets.js` | 寵物店（issue 1220）：上傳自家寵物的照片（只有這台裝置知道的 64 位元 ID）、問主機看懂了沒（`report-server/pets.py` 用 Mac 的 Vision 看出是貓還是狗、毛色）、存在裝置上、哪一隻跟著她（自己的、小鎮的貓狗、不帶）。 |
 | `flow/pet-shop.js` | 寵物店的房間：上傳照片、我的寵物、小鎮的貓狗、不帶寵物；問 `flow/my-pets.js`。 |
 | `flow/my-buildings.js` | 我的街區：送出蓋樓請求（只有這台裝置知道的 64 位元 ID）、問主機蓋好了沒、取回 zip 存在裝置上（`devices/code/bundle.js`）、啟動時把存著的樓加進小鎮（`flow/town-registry.js`）；`take(id)` 用別人給的 ID 先問主機有這一棟，再跟自己的一樣收下；`browse(字串)` 列出那個字串蓋好的房子，沒給字串就是公開清單；`players()` 列出公開的字串；`look(id)` 拿小圖；啟動時替自己以前蓋的房子向主機認領一次（`claim`）；`remove(id)` 從這台裝置移走（Drive 上還在，用 ID 能加回來）；已收下的有新版本就重新取回，蓋好時在空檔重新開始；主機沒有它的紀錄時，已收下的照樣留在小鎮。 |
-| `flow/town-registry.js` | 小鎮的名單：關卡、章節、場地、表演、外觀。內建的（產生的 `src/levels/index.js` 等）加上玩家自己的（`addOwn`，id 一律 `own-<8 位十六進位>`，放在「我的街區」：小鎮西邊同一張地圖上的街區，最多 16 棟，issue 1070）。要問有哪些樓的都來這裡問。 |
+| `flow/town-registry.js` | 小鎮的名單：關卡、章節、場地、表演、外觀。內建的（產生的 `src/levels/index.js` 等）加上玩家自己的（`addOwn`，id 一律 `own-<8 位十六進位>`，放在「我的街區」：小鎮北邊同一張地圖上的街區，最多 16 棟，issue 1070）。要問有哪些樓的都來這裡問。 |
 | `flow/pause.js` | 暫停：誰按住、哪些事要停（issue 578）。 |
 | `flow/pause-parts.js` | 暫停時停哪些事：她的課、表演和音樂、她的聲音（人說話時聲音不停）、歡呼音樂（#1785 從 app.js 搬出，tests/app-wiring.test.js 真的跑）。 |
 | `flow/course-dispatch.js` | 瑜伽課唯一的改變入口：動作經過 reducePlayback，記下是誰做的（最後 30 個，完整測試印出來）、寫進活動紀錄、同步下方列和她的聲音（#1785 從 app.js 搬出）。 |
@@ -323,7 +324,7 @@
 | `flow/show-walk.js` | 表演中點地上：用一個暫停（`walk`）停住表演，她走過去再走回來，放開後表演從停的地方繼續（issue 1298）。 |
 | `flow/show-said.js` | 表演的按鈕用講的：暫停、繼續、跳過、快一點、拍照。 |
 | `flow/overlook.js`、`photo.js` | 瞭望鐵塔：把真的小鎮搬到腳下；拍整個城市的照片、顯示、存檔。 |
-| `flow/way-out.js` | 離開關卡回到地圖：變暗、收場地、教練站回那棟樓門口。 |
+| `flow/way-out.js` | 離開關卡回到地圖：變暗、收場地、教練站回那棟樓門口。還沒走完時（`out`），再按「回地圖」不做事，Tour、Yoga、要去的下一關都等她出來。 |
 | `flow/early.js` | 網頁第一個跑的程式：App 還在下載時就先要教練的模型。 |
 | `flow/menu.js` | ⋯ 選單：打開時按住暫停；Tour 按鈕（從第 1 關瑜伽館開始，每一關走一次）、Yoga 按鈕（瑜伽館每堂課一堂接一堂，issue 1389）。 |
 | `flow/ai-for-yoga.js` | AI 只在練瑜伽時開（issue 1189）：在瑜伽館，或小鎮關卡正在教課；其他時候（小鎮、關卡的秀）關掉 AI，App 放掉模型，顯示卡記憶體留給 3D；回到瑜伽再載入。語音面板每次載入 AI 都先問這裡。 |
@@ -383,7 +384,7 @@ src/devices/      第 1 層  sound-out · mic · bars · display · touch · sta
 | 事情 | 擁有者 | 其他人怎麼用 |
 |---|---|---|
 | **暫停**：教練的所有事一起停、一起繼續 | `flow/pause.js` | 要暫停的人 `pause.hold('名字')`，好了 `pause.release('名字')`。會動、會出聲的東西 `pause.register('名字', { pause, resume })`；可以加 `{ except: ['hearing'] }` 表示某個原因不停它。現在按住的人有 `menu`（選單）、`show-button`（表演的暫停鈕）和 `hearing`（人在說話）。 |
-| **手動鏡頭歸誰** | 場景鏡頭的 `personCanMove`，只有 `app.js` 的 `whoMoves()` 設定它 | 沒有人設定它。規則每個地方都一樣：沒暫停、不在看貓、鏡頭不在滑向瑜伽墊 → 人可以動。 |
+| **手動鏡頭歸誰** | 場景鏡頭的 `personCanMove`，只有 `app.js` 的 `whoMoves()` 設定它 | 沒有人設定它。規則每個地方都一樣，暫停時也可以動：[RULES.md](RULES.md)「現在人能不能動鏡頭」（程式是 `flow/stage-rules.js` 的 `personMayMove`）。 |
 | **瑜伽課的時間和播放狀態** | `app.js` 的 `dispatch` | `dispatch({ type: 'play' / 'pause' / 'seek' / 'tick' })`。 |
 | **關卡走到哪一步** | `flow/play-levels-state.js`（規則）、`flow/play-levels.js`（執行） | `levels.command(...)`、畫面上的按鈕。 |
 | **表演的時間、音樂、結束時刻** | `coach/show/player.js`（流程只問它結束了沒） | `levels.pause()` / `levels.resume()`、`levels.showTime`（只讀）。 |

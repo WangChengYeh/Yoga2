@@ -3,7 +3,7 @@ import { el, one } from './dom.js?v=0.20.7'; // every element through dom.js (is
 // Full screen (the standard mode): the ⋯ menu holds 退出全螢幕 at the top, then the controls in
 // groups that open on a tap, like 效能監測 (the person, 2026-12-12: 「把退出全螢幕放進 ⋯ 內，另外 ⋯
 // 就是一群一群，有點它才展開，跟效能監測一樣」).
-const GROUPS = [
+export const GROUPS = [
   // #1585 (「全螢幕時語音按鈕、打字框和教練回覆被藏在 3D 後面」): the app is always full screen, and the voice card's touch
   // commands, the question box, what was heard and answered, and the lesson's speed and progress were under the 3D.
   ['問教練', ['.voice-dialogue', '.voice-commands', 'voice-form', '.voice-options']],
@@ -34,7 +34,8 @@ export function setupFullscreenTools({document}) {
     group.appendChild(summary);group.appendChild(body);
     return {group,body,members};
   }).filter(Boolean);
-  panel.addEventListener('click',event=>{const button=event.target.closest?.('button');if(button&&(button.id==='report-problem'||button.id==='report-download'||button.hasAttribute('data-view')||button.id==='reset-view'))menu.open=false;},{capture:true});
+  // A view is looked at: the menu goes out of its way. 回報問題 and 下載除錯包 answer under themselves, in here (report-panel.js, issues 250, 348): it stays.
+  panel.addEventListener('click',event=>{const button=event.target.closest?.('button');if(button&&(button.hasAttribute('data-view')||button.id==='reset-view'))menu.open=false;},{capture:true});
   const back=({element,marker})=>marker.parentNode.insertBefore(element,marker.nextSibling);
   // What the full-screen 3D covers is out of reach for the keyboard and a screen reader too (#1585: inert). Each ancestor's
   // other children, from the studio up to the body.
