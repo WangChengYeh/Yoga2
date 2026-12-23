@@ -22,8 +22,8 @@ export function isNoise(text) {
   return false;
 }
 
-import { mayHear } from './rules.js?v=0.20.13';
-import { whereToAllow } from '../platform/permission-help.js?v=0.20.13';
+import { mayHear } from './rules.js?v=0.20.14';
+import { whereToAllow } from '../platform/permission-help.js?v=0.20.14';
 
 export class Listener {
   /** ports: what it needs from the conversation (voice-session.js), by name, nothing else (issue 657). */
