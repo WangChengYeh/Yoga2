@@ -534,8 +534,8 @@ try {
   check('issue 343: opening the … menu pauses the lesson, closing it resumes', i343.before === '暫停課程' && i343.open !== '暫停課程' && i343.closed === '暫停課程', i343);
   // Issue 578, one answer to 「does the lesson go on」 (tests/lesson-after-pause.test.js has every way): 「暫停」 asked for in the menu
   // stays when it is closed; 「繼續」 on the bar, pressed with the menu open, goes on and stays on (a press, then its click).
-  const i578m = await page(`${H} const m=document.getElementById('practice-settings'), bar=document.getElementById('stage-play'), on=()=>window.__yoga2CourseActions().at(-1)?.playing;
-    const press=()=>{ bar.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})); return sleep(120).then(()=>bar.click()); };
+  const i578m = await page(`${H} const m=document.getElementById('practice-settings'), go=document.getElementById('stage-play'), on=()=>window.__yoga2CourseActions().at(-1)?.playing;
+    const press=()=>{ go.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})); return sleep(120).then(()=>go.click()); };
     if(!on()) await press(); await sleep(600); m.open=true; await sleep(300); await press(); await sleep(500); const bar1=on(), shut=!m.open;
     m.open=true; await sleep(300); document.querySelector('[data-voice-text="暫停"]').click(); await sleep(300); m.open=false; await sleep(4000); const said=on(); return {bar1,shut,said};`);
   check('issue 578: 「繼續」 on the bar over the open menu goes on; 「暫停」 asked for in the menu stays after it', i578m.bar1 === true && i578m.shut && i578m.said === false, i578m);
