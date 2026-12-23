@@ -60,7 +60,7 @@ test('forget(): what was chosen is put away, and the next coach comes in her own
   const a = make(); await a.clothes.arrive({}); await a.clothes.wear('top', a.clothes.all('top')[0].id); a.clothes.forget(); assert.equal(a.storage.data[CLOTHES_KEY], undefined);
 });
 
-test('the star sleeve uses the arm cross section and switching tops clears it', async () => {
+test('issue 1958: the star sleeve uses the arm cross section and switching tops clears it', async () => {
   const model = await loadCharacter(), dress = createWear(model);
   let uniforms;
   model.traverse(o => {
