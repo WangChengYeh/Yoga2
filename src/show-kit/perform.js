@@ -1,6 +1,6 @@
 // Her body moved by keys: the engine under story() (story.js) and play() (play.js). Not for a building to import.
-import { disposeTree } from './dispose.js?v=0.20.31';
-import { eyesAhead } from './head-up.js?v=0.20.31';
+import { disposeTree } from './dispose.js?v=0.20.32';
+import { eyesAhead } from './head-up.js?v=0.20.32';
 
 export const AIR = 'leap';
 const FREE = new Set(['stand', 'step', 'step2']); // her arms swing as she walks; in any other pose they have something to do
