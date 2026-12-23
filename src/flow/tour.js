@@ -25,6 +25,17 @@ export function createTour({ levels, at, go, inTown, toTown, leaving = () => fal
     for (let used = 0, last = performance.now(); alive() && !ok() && used < ms();) { await sleep(250); const at = performance.now(); used += Math.min(1000, at - last) * pace(); last = at; }
     return alive() && ok();
   };
+  // A course in the hall to its end, and her rest after it (pauseMs, then the end of what she says). Out in the town before it is
+  // done: the person left it; once it is done that is no leaving. Begun again in the rest (再練一次, 「再一次」, a movement picked):
+  // the person practises on, so to its end once more. → null: done; else why not.
+  async function toItsEnd(id, { until, alive, sleep, limit, pauseMs }) {
+    do {
+      if (!await until(() => taught() || inTown(), limit) || !taught()) return !alive() ? 'stopped' : inTown() ? 'left' : `timeout ${id}`;
+      await sleep(pauseMs); await until(() => !speaking(), 10000);
+      if (!alive()) return 'stopped'; // 停止 while she rests: no further
+    } while (!taught() && !inTown());
+    return null;
+  }
   // Into the yoga hall, the one way for the Tour and Yoga: out of a level to the map first (from a show or a level's
   // page, issue: Yoga pressed in the Cosplay 館 began the courses there), then she walks to its door and goes in.
   async function intoHall(l, until, enterMs) {
@@ -47,12 +58,9 @@ export function createTour({ levels, at, go, inTown, toTown, leaving = () => fal
           // Into the hall: from the map she walks to its door; already in the hall she goes out and back in.
           const missed = await intoHall(l, until, enterMs);
           if (missed) { stopped = alive() ? missed : 'stopped'; break; }
-          // Its whole course; out on the map before it is done: the person left it. Out once it is done is no leaving: the Tour
-          // goes on (「Tour 第一關結束就停下來！」).
-          if (!await until(() => taught() || inTown(), limit) || !taught()) { stopped = alive() ? (inTown() ? 'left' : `timeout ${l.id}`) : 'stopped'; break; }
+          // Its whole course; out once it is done is no leaving: the Tour goes on (「Tour 第一關結束就停下來！」).
+          stopped = await toItsEnd(l.id, { until, alive, sleep, limit, pauseMs }); if (stopped) break;
           walked += 1;
-          await sleep(pauseMs); await until(() => !speaking(), 10000);
-          if (!alive()) { stopped = 'stopped'; break; } // 停止 Tour while she rests: no further
           toTown();   // out to the map, on to 第 2 關
           continue;
         }
@@ -82,9 +90,8 @@ export function createTour({ levels, at, go, inTown, toTown, leaving = () => fal
       if (!stopped && hall && at().phase !== 'map') { const missed = await intoHall(hall, until, enterMs); if (missed) stopped = alive() ? missed : 'stopped'; }
       for (const c of stopped ? [] : list) {
         teach(c); say(`Yoga，第 ${done + 1} 堂：${c.name}。`);
-        if (!await until(() => taught() || inTown(), limit) || !taught()) { stopped = alive() ? (inTown() ? 'left' : `timeout ${c.id}`) : 'stopped'; break; }
-        done += 1; await sleep(pauseMs); await until(() => !speaking(), 10000);
-        if (!alive()) { stopped = 'stopped'; break; }
+        stopped = await toItsEnd(c.id, { until, alive, sleep, limit, pauseMs }); if (stopped) break;
+        done += 1;
         if (c !== list.at(-1) && inTown()) { stopped = 'left'; break; }
       }
       if (alive()) { run++; on = false; if (!stopped) say(`Yoga 結束，${done} 堂課都上完了，辛苦了！`); }
