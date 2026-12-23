@@ -10,6 +10,7 @@
 // The model comes from a local file, as an app's hand-placed model does (window.__yoga2LocalModels):
 // --model-file, or .cache/models/<web file> when it is there. No network for the model then.
 // --download tests the real download instead (into .cache/voice-ai-chrome, reused later).
+import { freePort } from './chrome.mjs';
 import { createServer } from 'node:http';
 import { readFile, mkdir, writeFile, stat } from 'node:fs/promises';
 import { createReadStream, existsSync } from 'node:fs';
@@ -71,7 +72,7 @@ async function runModel(size) {
   const tool = size === 'system' ? await systemTool() : null;
   const status = tool ? await tool.ask({ cmd: 'status' }) : null;
   if (tool && !status.available) { tool.stop(); throw new Error(`system AI not available: ${status.status} ${status.reason}`); }
-  const debug = 9500 + Math.floor(Math.random() * 400), out = join(root, size);
+  const debug = await freePort(), out = join(root, size);
   const chrome = spawn(chromePath, ['--headless=new', `--user-data-dir=${resolve('.cache/voice-ai-chrome')}`, '--enable-unsafe-webgpu', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream',
     '--autoplay-policy=no-user-gesture-required', '--window-size=1280,900', `--remote-debugging-port=${debug}`, 'about:blank'], { stdio: 'ignore' });
   try {

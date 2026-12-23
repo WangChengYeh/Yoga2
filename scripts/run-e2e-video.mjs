@@ -8,6 +8,7 @@
 // The coach's answers are spoken with `say -v Sandy` into the video's sound track (headless Chrome
 // has no sound). A caption at the bottom shows each step and how long it took. Every step is also
 // checked: what was heard, what the coach did, where she ended up; result.json and SUMMARY.md say.
+import { freePort } from './chrome.mjs';
 import { createServer } from 'node:http';
 import { readFile, mkdir, writeFile, rm } from 'node:fs/promises';
 import { spawn, execFile } from 'node:child_process';
@@ -63,7 +64,7 @@ await new Promise(r => server.once('listening', r));
 
 const tool = await systemTool(), status = await tool.ask({ cmd: 'status' });
 if (!status.available) { tool.stop(); server.close(); throw new Error(`Apple Intelligence not available: ${status.status} ${status.reason}`); }
-const debug = 9900 + Math.floor(Math.random() * 90);
+const debug = await freePort();
 // A fresh browser profile every run (a Chrome left holding an old one would take the new window over).
 await rm(resolve('.cache/e2e-chrome'), { recursive: true, force: true });
 const chrome = spawn(chromePath, ['--headless=new', `--user-data-dir=${resolve('.cache/e2e-chrome')}`, '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream',

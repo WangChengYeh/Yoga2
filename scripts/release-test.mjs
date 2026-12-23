@@ -27,7 +27,7 @@ import { openSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
-import { findChrome } from './chrome.mjs';
+import { findChrome, freePort } from './chrome.mjs';
 import { extname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { LEVELS, SHOWS } from '../src/levels/index.js';
@@ -48,7 +48,7 @@ const attach = Number(process.argv.find(a => a.startsWith('--attach='))?.slice(9
 const issuesOnly = process.argv.includes('--issues');
 const desktop = process.argv.includes('--desktop'), device = attach ? 'app' : desktop ? 'desktop' : 'phone';
 const root = resolve('.'), out = resolve('test-results/release', device);
-const port = 48100 + Math.floor(Math.random() * 50), debugPort = 9520 + Math.floor(Math.random() * 40);
+const port = await freePort(), debugPort = await freePort();
 const chrome = findChrome();
 if (!chrome && !attach) { console.error('Set CHROMIUM_BIN to an installed Chrome/Chromium.'); process.exit(2); }
 

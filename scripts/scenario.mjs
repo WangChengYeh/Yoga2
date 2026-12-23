@@ -9,7 +9,7 @@ import { spawn } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { extname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
-import { findChrome } from './chrome.mjs';
+import { findChrome, freePort } from './chrome.mjs';
 
 const arg = (name, or = null) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? or : process.argv[i + 1]; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -78,7 +78,7 @@ const url = arg('url') || `http://127.0.0.1:${server.address().port}/`, chrome =
 let failed = false;
 for (const name of run) {
   const out = resolve('test-results/scenario', name); await rm(out, { recursive: true, force: true }); await mkdir(out, { recursive: true });
-  const profile = await mkdtemp(join(tmpdir(), 'yoga2-scenario-')), debug = 9500 + Math.floor(Math.random() * 200);
+  const profile = await mkdtemp(join(tmpdir(), 'yoga2-scenario-')), debug = await freePort();
   const browser = spawn(chrome, ['--headless=new', `--user-data-dir=${profile}`, `--remote-debugging-port=${debug}`, `--window-size=${W},${H}`, '--no-first-run', '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-angle=metal'], { stdio: 'ignore' });
   const result = { scenario: name, url, size: `${W}x${H}`, startedAt: new Date().toISOString(), steps: [] };
   try {

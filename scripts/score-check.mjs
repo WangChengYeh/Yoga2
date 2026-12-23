@@ -2,6 +2,7 @@
 // right, three quarters, half, a quarter, not at all (standing), and on the wrong side. The real MediaPipe reads the
 // picture and the real poseScores gives the number; beside it stands the true difference, measured on the model's bones.
 //   npm run build && YOGA2_GPU=1 node scripts/score-check.mjs [--only side,y1-squat] [--yaw 15 (the phone to one side)] [--camh .3 (its height, metres)] [--coach ./models/x.glb (another body)] [--out test-results/score-check]
+import { freePort } from './chrome.mjs';
 import { createServer } from 'node:http';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
@@ -60,7 +61,7 @@ if (process.argv[1]?.endsWith('score-check.mjs')) {
     catch { res.writeHead(404); res.end(); }
   }).listen(0, '127.0.0.1');
   await new Promise(r => server.once('listening', r)); await mkdir(out, { recursive: true });
-  const debug = 9800 + Math.floor(Math.random() * 150), gpu = process.env.YOGA2_GPU ? ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
+  const debug = await freePort(), gpu = process.env.YOGA2_GPU ? ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
   const chrome = spawn(process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', `--user-data-dir=${out}/.chrome`, ...gpu, `--remote-debugging-port=${debug}`, 'about:blank'], { stdio: 'ignore' });
   try {
     let tab; for (let i = 0; i < 80 && !tab; i++) { try { tab = (await (await fetch(`http://127.0.0.1:${debug}/json`)).json()).find(t => t.type === 'page'); } catch { /* starting */ } await new Promise(r => setTimeout(r, 250)); }
