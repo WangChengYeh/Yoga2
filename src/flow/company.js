@@ -10,10 +10,11 @@ const STATE = { sent: '排隊中', building: '蓋房子中', kept: '在你的街
 export function createCompany({ mine, pick = pickPicture, copy = copyText, say = () => {}, changed = () => {}, onRuntime = () => {}, go = () => null /* walk to a level by id (play-levels.js) → what she says, or null */ } = {}) {
   let page = 'main', found = { title: '', list: [] }, people = [], named = '' /* this device's string's name */, text = '', photo = null, listening = false /* false | 'words' | 'id' | 'pair' | 'redo' */, redoing = null /* the one being made again */, line = '', busy = false;
   const tell = t => { line = t; changed(); };
-  // Asked on the first page, 「想蓋什麼樣的房子？」, until it is sent: said again, the new words are the wish.
-  const hears = () => listening || (page === 'main' && !busy ? 'words' : false);
-  // Said while thinking, or a question: not a house.
-  const THINKING = /^(?:[嗯呃喔]|那個|讓?我?(?:再|先)?想(?:一下|一想|想看?)|等等|等一下|我?(?:還)?不知道|(?:我)?還?沒想好|不用了?|算了|不要了?|不想蓋了?|沒有|沒事|好的?|好啊|謝謝|對|是|隨便)$/, ASKS = /多久|幾天|要錢|免費|為什麼|怎麼|什麼時候/;
+  // Asked on the first page, 「想蓋什麼樣的房子？」, until there is a wish; then ① or 「改成…」 changes it.
+  const hears = () => listening || (page === 'main' && !text && !busy ? 'words' : false);
+  // Said while thinking, a yes, or a question: not a house. 「好，送出」 is ③.
+  const THINKING = /^(?:[嗯呃喔]|那個|讓?我?(?:再|先)?想(?:一下|一想|想看?)|等等|等一下|我?(?:還)?不知道|(?:我)?還?沒想好|不用了?|算了|不要了?|不想蓋了?|沒有了?|沒了|沒事|好[的啊了]?|就?這樣(?:就好)?|可以了?|沒問題|ok|確定|我?說完了|謝謝|對啊?|是的?|隨便)$/i, ASKS = /多久|幾天|要錢|免費|為什麼|怎麼|什麼時候|好了嗎/;
+  const SENDS = t => t.length <= 10 && /送出/.test(t) && !/不|別|還沒|等/.test(t), PHOTO = /^(?:我|想|要|幫我|再|請)*(?:加|放|選|上傳|傳)一?張?照片[吧了]?$/, CHANGES = /^(?:改成|換成|改為|我想要?|我要|想要|想蓋|幫我蓋|蓋)/, kept = () => `想蓋的是「${cut(text)}」。要送出就說「送出」，要改就說「改成…」。`;
   const turn = to => { page = to; line = ''; listening = false; changed(); return true; };
   const options = () => {
     if (mine.closed) return []; // no building of a player's here (custom.js): the room says so and needs no host
@@ -83,16 +84,22 @@ export function createCompany({ mine, pick = pickPicture, copy = copyText, say =
     /** What was said in the room: the description, while it is listened for. → the answer, or null when it was not for this. */
     heard(said) {
       if (mine.closed) return null;
-      const words = String(said || '').trim(), plain = words.replace(/[\s，。！？、,.!?]|^[嗯呃喔]+(?=.)/g, ''); if (!hears() || !words) return null;
-      if (['words', 'redo'].includes(hears())) { if (THINKING.test(plain)) return '好，不急，想好了再說。'; if (plain.length <= 20 && ASKS.test(plain)) return null; }
+      const words = String(said || '').trim(), plain = words.replace(/[\s，。！？、,.!?]|^[嗯呃喔]+(?=.)/g, ''), on = hears() || (page === 'main' && !busy ? 'kept' : false); if (!on || !words) return null;
+      if (on !== 'id' && on !== 'pair') {
+        if (on !== 'redo' && SENDS(plain)) { if (!text) return '先說想要什麼樣的房子。'; listening = false; void send(); return '好。'; }
+        if (on !== 'redo' && PHOTO.test(plain)) { void options()[1].does(); return '好。'; }
+        if (THINKING.test(plain)) return text && on !== 'redo' ? kept() : '好，不急，想好了再說。';
+        if (plain.length <= 20 && ASKS.test(plain)) return null;
+        if (on === 'kept' && !CHANGES.test(plain)) return kept();
+      }
       if (listening === 'id') { listening = false; void browse(said); return '好，我去主機找。'; }
       if (listening === 'redo') { const one = redoing; listening = false; redoing = null; tell('送出中…');
         void mine.redo(one.id, { text: said }).then(got => { if (got.ok) { onRuntime('company', { phase: 'redo' }); page = 'mine'; tell(`收到了！「${one.name || '這一棟'}」重做好會自動換成新的，舊的先留著。`); } else tell(got.why); });
         return '好，我送去重做。'; }
       if (listening === 'pair') { listening = false; void mine.pair(said).then(got => { if (!got.ok) tell(got.why); }); return '好，綁定中，好了會重新開始。'; }
-      text = words.slice(0, 500); listening = false; tell(''); return `好，我記下來了：「${cut(text)}」。要送出就說「送出」，要改就再說一次。`; },
+      text = (words.replace(/^(?:改成|換成|改為)[，、\s]*/, '') || words).slice(0, 500); listening = false; tell(''); return `好，我記下來了：「${cut(text)}」。要送出就說「送出」，要改就說「改成…」。`; },
     tell: t => { if (!busy) tell(t); },
-    enter() { turn('main'); if (mine.closed) { say(mine.closed); return; } say(text ? `你上次說的是「${cut(text)}」。要送出就說「送出」，要改就再說一次。` : '想蓋什麼樣的房子？先說說看。'); mine.watch(); mine.myName?.().then(n => { if (n && n !== named) { named = n; changed(); } }); },
+    enter() { turn('main'); if (mine.closed) { say(mine.closed); return; } say(text ? `你上次說的是「${cut(text)}」。要送出就說「送出」，要改就說「改成…」。` : '想蓋什麼樣的房子？先說說看。'); mine.watch(); mine.myName?.().then(n => { if (n && n !== named) { named = n; changed(); } }); },
     people: async () => ({ me: '', others: [] }),
   };
 }

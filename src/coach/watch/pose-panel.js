@@ -53,7 +53,7 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
   // kept: the next one, however late (READING_GAP_MAX), counts on from it.
   function expireWords(){evaluationTimer=null;hints.reset();warned.reset();latestObservation=null;feedback('相機關節資料已過期，等待新的觀察。','setup');}
   let key = null,latestObservation=null;const names=new Map();  // move id → its name, for the words after it
-  let doing={};  // the move and where in it the last reading was: 再一次 goes back in it
+  let over=null /* a result already told */,doing={};  // the move and where in it the last reading was: 再一次 goes back in it
   const FINISHED_SHOWN_MS=15000;  // the move just done stays in the words for the pause after it
   let summary = {valid:false,message:'',updatedAt:0};
   const getKey = () => feedbackKey(getFrame(), isPlaying());
@@ -75,7 +75,7 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
   const updatePolicy=()=>{void session.setFPS(effective().camera);fpsStatus();};
   function fpsStatus(){const f=session.fpsDiagnostics;const text=`相機選擇 ${preference.value.cameraFPS} FPS，生效上限 ${f.requested} FPS，協商 ${f.negotiated??'未知'} FPS；辨識上限 ${effective().analysis} FPS。${f.status==='failed'?'設定失敗，維持原串流。':f.status==='unsupported'?'此瀏覽器不支援即時調整，重新開相機才套用。':''}`;$('camera-fps-status').textContent=text;}
   // A show began: no body is looked at until it ends, so what the last reading said (numbers, marks, words) is taken back.
-  function restPose(){compare.lost();latestObservation=null;showScores(null);clear();resetEvaluation();feedback('表演中，先不看姿勢。');}
+  function restPose(){compare.lost(null,now());over=compare.finished; /* a move left for a show is not 「做完」 */latestObservation=null;showScores(null);clear();resetEvaluation();feedback('表演中，先不看姿勢。');}
   const session = createSession({wantFace:mouthWanted,wantPose:()=>!inShow() /* issue 1965 */,onPoseRest:restPose,scheduler,onTiming,onSourceFrame,keepFrame:(v,at)=>debugOverlay.keep(v,at),requestedFPS:effective().camera,onFPS:fps=>{fpsStatus();onRuntime('camera-fps',{phase:fps.status,requestedFPS:fps.requested,negotiatedFPS:fps.negotiated,analysisFPS:preference.value.analysisFPS,code:fps.error||'none'});},
     video, mediaDevices: bodyCamera.mediaDevices, secure: bodyCamera.secure,
     createEngine: signal => models.with((model, face) => createPoseEngine({ moduleUrl: `${sdkRoot}vision_bundle.mjs`, wasmRoot: `${sdkRoot}wasm`, modelUrl: model, faceModelUrl: face },{signal}), {signal}),
@@ -132,8 +132,8 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
       onObservation(data,observation,shown);
       // The words under the camera carry the comparison (「吻合度、保持秒數、曲線和提示框，都在下面文字」): the hint with its 吻合
       // and 保持 while doing; between moves and after, the move just done with its curve. The voice says the hint alone.
-      const done=compare.finished;
-      if(done&&now-done.at<FINISHED_SHOWN_MS&&['transition','paused'].includes(stable.status))feedback(finishedText(done,names.get(done.key)),'observed');
+      const done=compare.finished;if(['stabilizing','matched','correction'].includes(stable.status))over=done; // the next move's hold has begun: the last one's result has been told
+      if(done&&done!==over&&now-done.at<FINISHED_SHOWN_MS&&['transition','paused'].includes(stable.status))feedback(finishedText(done,names.get(done.key)),'observed');
       else feedback(compareText(shown.message,shown.status==='correction'||shown.status==='matched'?compared:null),shown.kind);
     },
   });
