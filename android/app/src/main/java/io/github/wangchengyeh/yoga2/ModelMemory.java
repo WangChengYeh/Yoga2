@@ -11,11 +11,21 @@ import java.util.TreeSet;
  *  - A model that failed on a backend is kept as file|backend|version and forgotten when the app is updated.
  *  - The model that worked is remembered as file|backend|version, for this version only.
  *  - A model still coming down (a .part file, or a download job) counts as here: its space is already taken (issue 213).
+ *  - A load that was under way when the app ended is a failure only when the app ended by itself or was killed for what it used
+ *    (issue 1986; issue 1865 cleared the mark when the app is left; a force stop in front of the person passes no such moment).
  *  - A file the person picks on the phone is saved under its own name only: no folder in it. */
 final class ModelMemory {
     private ModelMemory() {}
 
     static String failedKey(String file, String backend, long version) { return file + "|" + backend + "|" + version; }
+
+    /** Does the end of the app, in the middle of a load, count against the model? reason: android.app.ApplicationExitInfo's,
+     *  null when the phone kept none. Only an end that someone asked for does not count: 10 user requested (a force stop),
+     *  11 user stopped, 8 permission changed, 15 package state changed, 16 package updated. A crash, no memory, a signal,
+     *  "other" (this maker's own memory guard) and an unknown end all count: a model that kills the app is not tried for ever. */
+    static boolean countsAgainstModel(Integer reason) {
+        return reason == null || !(reason == 8 || reason == 10 || reason == 11 || reason == 15 || reason == 16);
+    }
 
     /** The file|backend pairs that failed in this version. */
     static Set<String> failedFor(Collection<String> stored, long version) {

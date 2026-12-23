@@ -26,6 +26,10 @@ public final class ModelMemoryTest {
         check(ModelMemory.safeName("gemma-4-E2B-it.litertlm"), "a model file");
         for (String bad : new String[] { "../x.litertlm", "a/b.litertlm", "a\\b.litertlm", ".litertlm", "model.bin", null, ".hidden.litertlm" })
             check(!ModelMemory.safeName(bad), "not written: " + bad);
+        // How the app ended in the middle of a load (ApplicationExitInfo's numbers, issue 1986).
+        for (int asked : new int[] { 8, 10, 11, 15, 16 }) check(!ModelMemory.countsAgainstModel(asked), "someone ended the app, not the model: " + asked);
+        for (int own : new int[] { 0, 1, 2, 3, 4, 5, 6, 7, 9, 12, 13, 14 }) check(ModelMemory.countsAgainstModel(own), "a crash, no memory, a signal, other: " + own);
+        check(ModelMemory.countsAgainstModel(null), "an end the phone kept no record of");
         System.out.println("ok");
     }
 }
