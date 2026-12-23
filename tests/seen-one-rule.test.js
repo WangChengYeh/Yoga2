@@ -59,12 +59,12 @@ test('issue 1505: framingNow takes this frame\'s framing words over held ones', 
   assert.equal(framingNow(correction, { code: 'arms', message: '手再舉高一點', kind: 'hint' }), correction, 'pose corrections stay steadied');
 });
 
-test('issue 1980: at the picture\'s edge nothing is judged, and the 在鏡頭 number is not 9 either', async () => {
+test('issue 1981: at the picture\'s edge nothing is judged, and the 在鏡頭 number is not 9 either', async () => {
   const { poseScores } = await import('../src/coach/watch/pose-score.js'), { poseSample } = await import('./helpers/pose-samples.js'), { courseFrame } = await import('../src/coach/lesson/course.js');
   const points = poseSample(8).landmarks[0].map(p => ({ ...p })); assert.equal(poseScores(points, courseFrame(8), .75).inFrame, 9); for (const i of [31, 32]) points[i].y = .985;
   const s = poseScores(points, courseFrame(8), .75); assert.equal(s.inFrame, 8); assert.ok(s.missing.length && s.missing.every(n => /腳/.test(n)), s.missing.join());
 });
-test('issue 1980: a floor lesson: along the mat, toward the head or the feet, whichever way she lies; back is away from the phone', async () => {
+test('issue 1981: a floor lesson: along the mat, toward the head or the feet, whichever way she lies; back is away from the phone', async () => {
   const { edgeHint } = await import('../src/coach/watch/framing-hint.js'), { SIDE_POINTS } = await import('../src/coach/watch/pose-rules.js'), near = [...SIDE_POINTS.left];
   for (const head of [1, -1]) for (const shift of [.47, -.47]) {
     const points = Array.from({ length: 33 }, (_, i) => ({ x: .5 + shift + head * (i <= 10 ? .3 : i <= 22 ? .2 : i <= 24 ? 0 : -.3), y: .6 + (i % 2 ? .002 : -.002), visibility: .9 }));

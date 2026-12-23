@@ -204,7 +204,7 @@ test('issue 1406: a tap starts the stopped music at once, within the tap; while 
   assert.match(readFileSync('src/devices/sound-out/music.js', 'utf8'), /onDocument\(w, e, \(\) => \{ if \(ran\) floor\.tap\(\); \}, true\)/, 'music.js hands every later tap to floor.tap');
 });
 
-test('issue 1980: an iPhone stops the music\'s clock while she speaks: no 「開啟聲音」 for that, nor between two of her sentences; quiet, and it still does not start: the button', async () => {
+test('issue 1981: an iPhone stops the music\'s clock while she speaks: no 「開啟聲音」 for that, nor between two of her sentences; quiet, and it still does not start: the button', async () => {
   let now = 0, hers = false, state = 'running'; const w = fakeWindow({ blockMusic: true }), floor = { ...createFloor(), clock() {}, wants() {}, wake() {}, tap() {}, get hers() { return hers; } };
   w.performance = { now: () => now }; w.fetch = async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) });
   w.AudioContext = class { get state() { return state; } get currentTime() { return now / 1000; } destination = {}; resume() { return Promise.resolve(); } createBuffer() { return {}; } createBufferSource() { return { connect() {}, start() {}, stop() {} }; } createGain() { return { gain: { value: 1 }, connect() {}, disconnect() {} }; } decodeAudioData() { return Promise.resolve({ duration: 30 }); } };
