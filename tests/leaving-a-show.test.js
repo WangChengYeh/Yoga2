@@ -41,6 +41,17 @@ test('issue 1876: 回地圖 pressed twice: once out, before that level\'s door; 
   } finally { t.end(); }
 });
 
+test('issue 1912: 回地圖 pressed while she walks out toward another level: the map, as when said', async () => {
+  const button = { textContent: '', attrs: {}, getAttribute(k) { return this.attrs[k]; }, setAttribute(k, v) { this.attrs[k] = v; }, addEventListener(type, f) { this[type] = f; } };
+  const document = { getElementById: id => (id === 'play-mode' ? button : null), querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, removeEventListener() {}, documentElement: { dataset: {} }, defaultView: { innerWidth: 390, innerHeight: 844 } };
+  const t = levelFlow({ document }); try {
+    t.play.setMode(true); t.flow.dispatch({ type: 'go', id: 'robots' }); assert.ok(await t.until(() => t.flow.state.phase === 'show')); t.flow.dispatch({ type: 'skip' });
+    button.click(); await settle(50); const said = t.flow.command({ name: 'go_level', arguments: { id: 'robots' } }); /* on her way out, a level asked for */ assert.match(said, /走去/); button.click();
+    assert.ok(await t.until(() => t.play.active() && t.play.state.shot === 'town')); await t.until(() => false, 900);
+    const at = t.play.state; assert.deepEqual([at.x, at.z, at.doing], [24.6, -6.2, null], 'she stands before the door she came out by');
+  } finally { t.end(); }
+});
+
 test('issue 1876: the map asked for again on the way out: the way out goes on', async () => {
   const t = levelFlow(); try {
     t.play.setMode(true); t.flow.dispatch({ type: 'go', id: 'robots' }); assert.ok(await t.until(() => t.flow.state.phase === 'show'));

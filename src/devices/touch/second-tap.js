@@ -5,6 +5,8 @@
 export const DOUBLE = Object.freeze({ ms: 400, px: 40 });
 const PRESSED = 'button,summary,a,label,input,select,textarea,[role="button"]';
 const name = e => `${e.tagName} ${String(e.textContent || '').trim()}`; // the same button drawn anew is still that button
+// The first tap on no button (the 3D picture, a panel's blank part) that brought one under the finger: the second is not for it (issue 1912).
+const pressed = e => Boolean(e.matches?.(PRESSED));
 
 /** On the whole page, before the buttons hear of it; in the event's own time (a busy page hears of a tap late). → its removal. */
 export function dropSecondTaps(document, { ms = DOUBLE.ms, px = DOUBLE.px } = {}) {
@@ -16,12 +18,13 @@ export function dropSecondTaps(document, { ms = DOUBLE.ms, px = DOUBLE.px } = {}
   const down = event => {
     dropped = false; const on = event.target?.closest?.(PRESSED) || event.target, { clientX: x, clientY: y, timeStamp: t } = event;
     if (event.isPrimary === false || !on?.getBoundingClientRect || !under(on, x, y) /* no finger: made by a check */) { first = null; return; }
-    if (first && t - first.t < ms && Math.hypot(x - first.x, y - first.y) < px && name(on) !== first.name && (on === first.on || !still(first))) { dropped = true; first.t = t; block(event); return; } // first stays what it was: a third tap is no other
-    first = { on, name: name(on), x, y, t };
+    if (first && t - first.t < ms && Math.hypot(x - first.x, y - first.y) < px && name(on) !== first.name && (on === first.on || !still(first) || (!first.pressed && pressed(on)))) { dropped = true; first.t = t; block(event); return; } // first stays what it was: a third tap is no other
+    first = { on, name: name(on), x, y, t, pressed: pressed(on) };
   };
   // The rest of that press; what comes long after it (the keyboard's click) is its own.
   const after = event => { if (!dropped) return; if (event.timeStamp - first.t < 1000) block(event); if (event.type === 'click') dropped = false; };
-  const types = [['pointerdown', down], ['pointerup', after], ['click', after]];
+  // Touch events too: what waits for a tap on touchend (the show's 點一下開始) hears of a dropped one otherwise (issue 1912).
+  const types = [['pointerdown', down], ['touchstart', after], ['pointerup', after], ['touchend', after], ['click', after]];
   for (const [type, f] of types) document.addEventListener(type, f, true);
   return () => { for (const [type, f] of types) document.removeEventListener(type, f, true); };
 }

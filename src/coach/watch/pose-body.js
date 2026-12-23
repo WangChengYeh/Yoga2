@@ -137,7 +137,9 @@ export function bodyMetrics(world, { points = null, aspect = 1, standing = null,
       const [hip, bent, foot] = (left ? [23, 25, 27] : [24, 26, 28]).map(at), [backHip, backKnee, backFoot] = (left ? [24, 26, 28] : [23, 25, 27]).map(at);
       const span = gap(hip, foot), leg = gap(backHip, backKnee) + gap(backKnee, backFoot), belongs = Math.sqrt(Math.max(0, leg * leg - span * span)) / 2;
       const across = ((foot[0] - hip[0]) * (bent[1] - hip[1]) - (foot[1] - hip[1]) * (bent[0] - hip[0])) / Math.max(1e-6, span) * -Math.sign(foot[0] - hip[0]);
-      inward = belongs / spread(points, aspect) >= BENT_OUT ? (belongs - across) / spread(points, aspect) : 0;
+      // A knee over its ankle or out past it has not caved in, whatever the legs' lengths in the picture say (the back leg's length
+      // guesses the front's: unlike in the picture, a knee right over the ankle read 18 % in, issue 1912).
+      inward = belongs / spread(points, aspect) >= BENT_OUT ? Math.min(inward, (belongs - across) / spread(points, aspect)) : 0;
     }
     out.frontKneeIn = Math.max(0, inward);
   }
