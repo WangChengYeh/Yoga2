@@ -137,7 +137,7 @@ test('issue 1836: 「保持」 is real seconds on a slow phone too (a reading ev
 
 test('issue 1966: with the legs out of the picture nothing is judged and no 保持 is counted, though the arms are right; back in it, it goes on',()=>{
  const h=harness(),held=()=>h.panel.diagnostics.compare?.held??0;try{
-  h.send(0,{half:true});for(let t=250;t<=4000;t+=250)h.send(t,{half:true});assert.ok(held()<=.5,`${held()} s`);assert.match(h.nodes.get('camera-feedback').textContent,/往後退/);
+  h.send(0,{half:true});for(let t=250;t<=4000;t+=250)h.send(t,{half:true});assert.ok(held()<=.5,`${held()} s`);assert.match(h.nodes.get('camera-feedback').textContent,/暫停動作判斷/);
   for(let t=4250;t<=8000;t+=250)h.send(t);assert.ok(held()>=3,`${held()} s`);
  }finally{h.dispose();}
 });
