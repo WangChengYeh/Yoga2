@@ -142,6 +142,30 @@ export function onlyBass({ blocks, missing }) {
   return { missing: missing.filter(at => !faint.includes(at)), faint };
 }
 /**
+ * Where the take falls silent while the song plays on, 50 ms by 50 ms: compare() alone let a 1 s gap pass (its half seconds
+ * reach .1 s to each side and pick up the music there). Only the sound from 500 Hz up, which a phone's speaker plays. Silent:
+ * within floorUp dB of the room for at least `least` s, and in it at least `need` moments where the song, as loud as it is
+ * in the rest of the take, should have been `under` dB louder. The song's own pauses between beats prove nothing, so they
+ * neither make a gap nor end one. A gap under her voice is not seen.
+ * On 37 takes from the OnePlus (0.20.15-0.20.27) nothing is reported; with 1 s of them replaced by the room's sound, at ten
+ * places each, 365 of 370 are (the other: 第 6 關 at 24.5 s, only bass).
+ * → { gaps: [{ at, long }] (s), overRoom: how far the music is over the room (dB); under 15 the take is too quiet to judge }.
+ */
+export function silentGaps(reference, recording, lagS, { least = .7, need = 3, under = 12, floorUp = 8, soft = 28 } = {}) {
+  const mid = Math.ceil(BANDS * Math.log(500 / 150) / Math.log(7000 / 150)), highs = x => bands(x).frames.map(v => 10 * Math.log10(v.slice(mid).reduce((sum, y) => sum + 10 ** y, 0)));
+  const middle = a => [...a].sort((x, y) => x - y)[a.length >> 1] ?? NaN;
+  const song = highs(reference), all = highs(recording), shift = Math.round(lagS * RATE / HOP), take = song.map((_, i) => all[i + shift]);
+  const top = song.reduce((x, y) => Math.max(x, y), -200), room = [...all].sort((x, y) => x - y)[Math.floor(all.length / 10)] ?? NaN;
+  const plain = song.map((v, i) => i).filter(i => song[i] > top - 22 && take[i] != null), gain = middle(plain.map(i => take[i] - song[i])), gaps = [];
+  let from = -1, proof = 0;
+  for (let i = 0; i <= song.length; i++) {
+    if (i < song.length && take[i] < room + floorUp) { if (from < 0) { from = i; proof = 0; } if (song[i] > top - soft && take[i] < song[i] + gain - under) proof++; continue; }
+    if (from >= 0 && (i - from) * HOP / RATE >= least && proof >= need) gaps.push({ at: +(from * HOP / RATE).toFixed(2), long: +((i - from) * HOP / RATE).toFixed(2) });
+    from = -1;
+  }
+  return { gaps, overRoom: +(middle(plain.map(i => take[i])) - room).toFixed(1) };
+}
+/**
  * How long her voice is in a line's part of the recording (10 values a second, dB): from its first loud tenth to its last,
  * a pause at a comma (up to maxPause s) being part of the line. Counting only the loud tenths failed lines said to their
  * end, 「換邊，輕輕側彎。」 with .5 s of pause (12 of 16 on 0.20.15). A line that breaks off stays short.
@@ -264,7 +288,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       const showS=(performance.now()-t0)/1000; await new Promise(r=>setTimeout(r,1500));
       await new Promise(r=>setTimeout(r,4000)); const lines=window.__said.slice(saidFrom).map(e=>({text:e.text, start:e.start!=null?+((e.start-leftAt)/1000).toFixed(2):null, end:e.end!=null?+((e.end-leftAt)/1000).toFixed(2):null, error:e.error||null})); return {lines, phase:L.state.phase, started:window.__startPerf!=null, toChangeS:window.__startPerf!=null?(leftAt-window.__startPerf)/1000:null, showS:Math.round(showS), stutters:gaps.filter(g=>g.ms<=1000), stuck:gaps.filter(g=>g.ms>1000), still:still.filter(x=>x.at<len)};`);   // after its end she holds the last pose while her last line finishes (issue 420): not frozen
     const file = await save(`show-${show}`, await page(`return await __rec.stop();`));
-    const c = compare(decode(reference), decode(file));
+    const song = decode(reference), take = decode(file), c = compare(song, take), { gaps, overRoom } = silentGaps(song, take, c.lag), tooQuiet = !(overRoom >= 15);
     // Every loud half second of the music is there, and it keeps its time (a stall or skip shows as drift).
     const picture = { started: ended.started, stutters: ended.stutters.length, worstMs: Math.max(0, ...ended.stutters.map(g => g.ms), ...ended.stuck.map(g => g.ms)), stuck: ended.stuck, still: ended.still };
     const pictureOk = picture.started && picture.stuck.length === 0 && picture.still.length === 0 && picture.stutters <= 3;
@@ -277,9 +301,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const linesOk = cut.length === 0;
     // Her lines on the music's clock: they are told from the change to the lesson, which is the show's own length after its start.
     const musicS = ended.toChangeS, { missing: apart, covered } = coveredByHer(c, musicS == null ? [] : ended.lines.filter(l => l.start != null).map(l => ({ start: l.start + musicS, end: l.end == null ? null : l.end + musicS }))), { missing, faint } = onlyBass({ blocks: c.blocks, missing: apart });
-    const ok = steps.phase === 'show' && missing.length === 0 && Math.abs(c.drift) < .3 && pictureOk && linesOk;
-    result.shows.push({ level: level.number, name: level.name, show, ok, started: steps.phase === 'show', ...c, missing, covered, faint, blocks: undefined, detail: c.blocks.filter(b => !b.found), picture, lines: ended.lines, cut });
-    console.log(`${ok ? 'ok  ' : 'FAIL'} 第 ${level.number} 關 ${level.name} (${show}): music found in ${Math.round(c.coverage * 100)} % of its half seconds, missing at ${JSON.stringify(missing)} s${covered.length ? ` (under her voice at ${JSON.stringify(covered)} s)` : ''}${faint.length ? ` (almost only bass at ${JSON.stringify(faint)} s)` : ''}, drift ${c.drift} s, starts ${c.lag} s into the take; picture: ${picture.stutters} stutters (worst ${picture.worstMs} ms), ${picture.stuck.length} stuck, ${picture.still.length} frozen; her lines: ${showLines.length} said in the show, ${cut.filter(c => c.by === 'the next line').length} cut by the next line, ${cut.filter(c => c.by === 'the change').length} cut by the change (issue 420) — ${file}`);
+    const ok = steps.phase === 'show' && missing.length === 0 && gaps.length === 0 && !tooQuiet && Math.abs(c.drift) < .3 && pictureOk && linesOk;
+    result.shows.push({ level: level.number, name: level.name, show, ok, started: steps.phase === 'show', ...c, missing, covered, faint, gaps, overRoom, tooQuiet, blocks: undefined, detail: c.blocks.filter(b => !b.found), picture, lines: ended.lines, cut });
+    console.log(`${ok ? 'ok  ' : 'FAIL'} 第 ${level.number} 關 ${level.name} (${show}): music found in ${Math.round(c.coverage * 100)} % of its half seconds, missing at ${JSON.stringify(missing)} s${covered.length ? ` (under her voice at ${JSON.stringify(covered)} s)` : ''}${faint.length ? ` (almost only bass at ${JSON.stringify(faint)} s)` : ''}${gaps.length ? `, SILENT ${gaps.map(g => `at ${g.at} s for ${g.long} s`).join(', ')}` : ''}${tooQuiet ? `, TOO QUIET TO JUDGE (the music only ${overRoom} dB over the room: a louder phone or a quieter room; the seconds above mean nothing)` : ''}, drift ${c.drift} s, starts ${c.lag} s into the take; picture: ${picture.stutters} stutters (worst ${picture.worstMs} ms), ${picture.stuck.length} stuck, ${picture.still.length} frozen; her lines: ${showLines.length} said in the show, ${cut.filter(c => c.by === 'the next line').length} cut by the next line, ${cut.filter(c => c.by === 'the change').length} cut by the change (issue 420) — ${file}`);
   }
   result.endedAt = new Date().toISOString(); result.ok = result.shows.length > 0 && result.shows.every(s => s.ok) && (result.voice ? result.voice.ok : true);
   await writeFile(join(out, 'result.json'), JSON.stringify(result, null, 2));
