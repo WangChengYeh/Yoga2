@@ -20,7 +20,7 @@ npm run test:settings-layout  # Chromium：全螢幕設定選單 6 種版面
 npm run test:building-api     # Chrome：走進範例樓、看表演、接瑜伽課
 npm run test:mirror          # Chrome：相機畫面和它的骨架一起鏡像（issue 1603）
 npm run test:coach-render     # Chrome：第一次開網站，教練有畫出來（截圖留在 CI）
-npm run test:pose-sheet       # Chrome：Luna 擺出每一課的姿勢，畫成一張姿勢圖（留在 CI，人看）
+npm run test:pose-sheet       # Chrome：Luna 擺出每一課的姿勢，畫成一張姿勢圖（留在 CI；改了姿勢由 Claude 看，見 RULES.md「工作方式」第 19 條）
 npm run test:pose-photo       # Luna 的半身圖跑 MediaPipe 骨架（需要 Python 3.12）
 ```
 
@@ -33,8 +33,10 @@ whole-app 也用 .NET 編譯、執行 Windows App 不需要 Windows 的那段（
 ## Luna 的姿勢（2026-12-12：「Luna 要擺出各種瑜伽姿勢都要漂亮」）
 
 - `tests/pose-stretch.test.js`（在 `npm test` 裡）：每一課停留的中間，Luna 網格上每一條邊比站好時被拉長多少，超過 6 公分就失敗（破圖）。正常彎曲最多 5.4 公分（側彎）；7.6 公分時上衣側邊會翹出去。
-- `npm run test:pose-sheet`：同樣的姿勢畫成 `test-results/pose-sheet/poses.png`，一個姿勢一列：正面、左前 45°、側面、胸口腋下特寫（往前彎時換成背面）。改了模型（`scripts/build-coach.py`）、骨架（`src/coach/lesson/rig.js`）或動作，看這張圖再合併。
-- 同一個指令也畫各關卡的第二個人（沙灘隊友、NOVA、摔角對手，是 Luna 換顏色的複本），每人一張，姿勢和 Luna 的一樣：`poses-beach.png`、`poses-nova.png`、`poses-foe.png`。還會逐格檢查貼圖的換色，有一項超過門檻就失敗：衣服沒換到（上限 0.5%）、皮膚被染成衣服（0.05%）、短褲和上衣顏色互換（0.05%）、頭髮沒換到（2%）、臉被染成頭髮（0.1%）。衣服和皮膚、頭髮和臉交界 3 格內的混色不算。改了 `src/show-kit/twin.js` 或 Luna 的貼圖，看這張圖再合併。
+- `npm run test:pose-sheet`：同樣的姿勢畫成 `test-results/pose-sheet/poses.png`，一個姿勢一列：正面、左前 45°、側面、胸口腋下特寫（往前彎時換成背面）。改了模型（`scripts/build-coach.py`）、骨架（`src/coach/lesson/rig.js`）或動作，Claude 看過圖、把看到的寫進 PR 再合併（RULES.md「工作方式」第 19 條）；這張只有 Luna，阿橘、阿中也要畫、要看。
+- `tests/skin-check.test.js`（#2060「GLB file 形變很嚴重」）：三位教練、每個停留，量皮膚有沒有塌。髖部的皮膚保留多少圓度（1 是站著時的樣子，至少 0.75）、小腿在膝蓋裡扭了幾度（最多 50）、腳踝摺了幾度（最多 42）。量法在 `tests/helpers/skin-check.js`，給任何一個教練的 GLB 都能用：`skinCheck(路徑)` 回傳每個停留的 `{ id, t, hip, knee, ankle }`（各分左右），`skinBad(rows)` 回傳超出範圍的，沒有就是空的。
+- `tests/tree-pose.test.js`（#2060「樹式的姿勢很差」）：三位教練的樹式，整個腳掌離大腿多遠、骨盆和身體有沒有歪、兩手對不對稱、抬腳的路上有沒有穿過腿。
+- 同一個指令也畫各關卡的第二個人（沙灘隊友、NOVA、摔角對手，是 Luna 換顏色的複本），每人一張，姿勢和 Luna 的一樣：`poses-beach.png`、`poses-nova.png`、`poses-foe.png`。還會逐格檢查貼圖的換色，有一項超過門檻就失敗：衣服沒換到（上限 0.5%）、皮膚被染成衣服（0.05%）、短褲和上衣顏色互換（0.05%）、頭髮沒換到（2%）、臉被染成頭髮（0.1%）。衣服和皮膚、頭髮和臉交界 3 格內的混色不算。改了 `src/show-kit/twin.js` 或 Luna 的貼圖，Claude 看過這張圖再合併。
 - 試新的第二人顏色，不用改程式：`npm run build && npm run twin -- --top '#ff8800' --legs '#222222' --hair '#c8a060' --skin 0.95,0.88,0.82`（`--hair`、`--skin` 可以不給）。只畫這個人（每一個姿勢）到 `test-results/pose-sheet/twin-try.png`，也跑同樣的嚴格檢查。看過可以，再把顏色加進 `src/show-kit/twin.js` 的 `TWINS`，關卡寫 `dressTwin(THREE, twin, TWINS.名字)`。
 
 Windows 版可以在 Mac 上用 `windows/package.sh` 建置；在真的 Windows 上自我測試要手動執行 GitHub Actions `windows.yml`（那台電腦沒有能用的 GPU，AI 用 CPU 跑一句）。

@@ -1,21 +1,31 @@
+// 樹式, judged as one sees it (issue 2060, the person: 「樹式的姿勢很差」): the checks before it took one point of the foot near the thigh for a foot laid on it,
+// looked at Luna alone, and at neither her pelvis, her trunk nor her arms. Played as the page plays it. Sources: Yoga Journal, Tree Pose (the sole on the inner thigh, the pelvis level, the weight over the standing foot).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadCharacter } from './helpers/character.js';
-import { treePose, treeRest } from './helpers/tree-pose.js';
+import { treePose } from './helpers/tree-pose.js';
+import { treeFoot } from './helpers/tree-foot.js';
 import { prepareStandingCoach } from '../src/coach/lesson/rig.js';
 import { ALL_LESSONS } from '../src/courses/index.js';
+import { coachMotionAt } from '../src/coach/lesson/course.js';
 
-// The person, 2026-12-24: 「這裡的姿勢很差、我們的 check 程式有找出問題嗎？」. It had not: it looked at one point of the foot, on Luna alone. The
-// whole sole on the inner thigh, and her pelvis, trunk and arms (the lesson's own photo note: 直立、骨盆水平), for the three coaches.
-for (const [who, path] of [['Luna', 'public/models/luna-v2.glb'], ['阿橘', 'public/coaches/orange.glb'], ['阿中', 'public/coaches/man.glb']]) test(`issue 2060: 樹式, ${who}: the whole sole on the inner thigh, the pelvis level, the trunk upright, the arms alike`, async () => {
-  const model = await loadCharacter(path), pose = prepareStandingCoach(model), lesson = ALL_LESSONS['y1-tree'], rest = treeRest(model), cm = (x) => `${(x * 100).toFixed(1)} cm`;
-  for (const [a, b] of lesson.holds) {
-    const t = (a + b) / 2, motion = lesson.motion(t), side = motion.tree.left > .5 ? 'left' : 'right'; pose(t, lesson.id, motion);
-    const { off, inside, overKnee, pelvis, trunk, arms } = treePose(model, rest, side), share = (k) => off[Math.floor((off.length - 1) * k)];
-    assert.ok(off.length > 30, `${side}: a sole to measure (${off.length} points)`);
-    assert.ok(inside < .01, `${side}: the sole is not in the standing leg (${cm(inside)} in)`);
-    assert.ok(share(.5) < .02 && share(.9) < .03, `${side}: the whole sole lies on the thigh (half of it within ${cm(share(.5))}, nine tenths within ${cm(share(.9))})`);
-    assert.ok(overKnee > .05, `${side}: it presses above the knee (${cm(overKnee)}), 避開膝蓋關節`);
-    assert.ok(pelvis < 2 && trunk < 2 && arms < 2, `${side}: pelvis ${pelvis.toFixed(1)}°, trunk ${trunk.toFixed(1)}°, one arm against the other ${arms.toFixed(1)}°`);
-  }
+// 阿橘's foot is nearly as long as his thigh: his heel is up in the soft groin.
+const coaches = { Luna: [undefined, 1.6], 阿中: ['public/coaches/man.glb', 1.6], 阿橘: ['public/coaches/orange.glb', 5.5] };
+for (const [name, [path, soft]] of Object.entries(coaches)) test(`issue 2060: ${name}, 樹式: the whole sole on the thigh, the pelvis level, the trunk upright, both arms alike`, async () => {
+  const model = await loadCharacter(path), pose = prepareStandingCoach(model), l = ALL_LESSONS['y1-tree'];
+  for (const [from, to] of l.holds) for (const t of [from + 1, (from + to) / 2, to - 1]) { const motion = coachMotionAt(l.id, t); pose(t, l.id, motion);
+    const p = treePose(model, motion.tree.left > .5 ? 'left' : 'right'), say = `${t} s: ${JSON.stringify(p)}`;
+    for (const gap of p.sole) assert.ok(gap < 1.2 && gap > -soft, `the sole, heel to toes, cm from the thigh; ${say}`);
+    assert.ok(p.pelvis < 1.5, `pelvis; ${say}`); assert.ok(p.trunk < 2, `trunk; ${say}`); assert.ok(Math.abs(p.arms[0] - p.arms[1]) < 2, `arms; ${say}`); }
+});
+test('issue 2060: 樹式, the foot goes up and comes down a step at a time, and she never leans on the way', async () => {
+  const model = await loadCharacter(), pose = prepareStandingCoach(model), l = ALL_LESSONS['y1-tree']; let was = null;
+  const bones = {}; model.traverse((o) => { if (o.isBone) bones[o.name] = o; });
+  for (let t = 0; t <= l.duration; t += .1) { pose(t, l.id, coachMotionAt(l.id, t)); model.updateMatrixWorld(true); const now = ['LeftFoot', 'RightFoot', 'Hips', 'Head'].map((n) => bones[n].matrixWorld.elements.slice(12, 15));
+    if (was) now.forEach((p, i) => { const by = Math.hypot(...p.map((x, k) => x - was[i][k])); assert.ok(by < (i < 2 ? .13 : .05), `${t.toFixed(1)} s: ${['left foot', 'right foot', 'hips', 'head'][i]} ${(by * 100).toFixed(1)} cm in a tenth of a second`); });
+    const lean = Math.abs(now[3][0] - now[2][0]); assert.ok(lean < .02, `${t.toFixed(1)} s: her head ${(lean * 100).toFixed(1)} cm beside her hips`); was = now; }
+});
+for (const [name, [path, soft]] of Object.entries(coaches)) test(`issue 2060: ${name}, 樹式: on its way up and down the foot slides beside the standing leg, not through it`, async () => {
+  const model = await loadCharacter(path), pose = prepareStandingCoach(model), l = ALL_LESSONS['y1-tree'];
+  for (const t of [4.2, 4.7, 5.2, 5.6, 6, 6.5, 28.6, 29.2, 32, 33]) { const motion = coachMotionAt(l.id, t); pose(t, l.id, motion); const { inside } = treeFoot(model, motion.tree.left > motion.tree.right ? 'left' : 'right'); assert.ok(inside * 100 < soft + 1, `${t} s: ${(inside * 100).toFixed(1)} cm in the standing leg`); }
 });

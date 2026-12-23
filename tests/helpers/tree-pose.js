@@ -1,40 +1,23 @@
 import * as THREE from 'three';
 
-// 樹式 (issue 2060, the person: 「這裡的姿勢很差、我們的 check 程式有找出問題嗎？」). tree-foot.js looks at the deepest point alone: one point by
-// the thigh passed while the toes stood 8 cm off it. Here the whole sole is measured, against the standing leg's own skin (its
-// triangles, not only their corners), and the pose as a whole: her pelvis, trunk and arms.
-const name = (b) => b.name.replace(/^.*:/, '');
-// Every mesh that a leg moves (阿中's shorts are one of their own), as one list of points.
-const meshes = (model) => { const all = []; model.traverse((o) => { if (o.isSkinnedMesh && o.geometry.index && o.skeleton.bones.some((b) => name(b) === 'LeftUpLeg')) all.push(o); }); return all; };
-const skinOf = (list) => list.flatMap((mesh) => Array.from({ length: mesh.geometry.attributes.position.count }, (_, i) => mesh.getVertexPosition(i, new THREE.Vector3()).applyMatrix4(mesh.matrixWorld)));
-const owners = (list) => list.flatMap((mesh) => { const { skinIndex: si, skinWeight: sw } = mesh.geometry.attributes; return Array.from({ length: si.count }, (_, i) => { let k = 0; for (let s = 1; s < 4; s++) if (sw.getComponent(i, s) > sw.getComponent(i, k)) k = s; return name(mesh.skeleton.bones[si.getComponent(i, k)]); }); });
-const triangles = (list) => { let from = 0; return list.flatMap((mesh) => { const { index, attributes } = mesh.geometry, out = []; for (let i = 0; i < index.count; i += 3) out.push([0, 1, 2].map((k) => from + index.getX(i + k))); from += attributes.position.count; return out; }); };
-const joint = (list) => (n) => list[0].skeleton.bones.find((b) => name(b) === n).getWorldPosition(new THREE.Vector3());
-
-/** Call standing at rest: which points are each foot's sole, which triangles each leg's skin, and how long the thigh is. */
-export function treeRest(model) {
+// 樹式 as one sees it (issue 2060), on a coach's own skin and joints. (m, degrees)
+//  - sole: the gap between the lifted foot and the standing thigh's skin in four parts from the heel to the toes, the nearest point of each; below 0: in the thigh.
+//  - pelvis, trunk: how far from level and from upright, seen from the front (without a sign); arms: each from upright.
+export function treePose(model, lifted) {
   model.updateMatrixWorld(true);
-  const list = meshes(model), skin = skinOf(list), own = owners(list), all = triangles(list), at = joint(list), sides = {};
-  for (const side of ['Left', 'Right']) {
-    const isFoot = (n) => n === `${side}Foot` || n.startsWith(`${side}Toe`), foot = skin.map((_, i) => i).filter((i) => isFoot(own[i])), floor = Math.min(...foot.map((i) => skin[i].y));
-    const toe = at(`${side}ToeBase`), hip = at(`${side}UpLeg`), knee = at(`${side}Leg`), sign = Math.sign(hip.x - at('Hips').x);
-    // her standing leg from the hip to under the knee, on its own side
-    const leg = all.filter((t) => t.every((j) => skin[j].y < hip.y + .12 && skin[j].y > knee.y - .1 && (skin[j].x - at('Hips').x) * sign > -.01 && !/Arm|Hand|Foot|Toe/.test(own[j])));
-    // the sole that bears: the skin within 1 cm of the floor, from the heel to the ball of the foot
-    sides[side] = { sole: foot.filter((i) => skin[i].y < floor + .01 && skin[i].z < toe.z), leg };
-  }
-  return { list, sides, thigh: at('LeftUpLeg').distanceTo(at('LeftLeg')) };
-}
-/** lifted: 'left' | 'right'. off: how far each point of the sole is from the standing leg's skin (m, sorted); inside: its deepest
- *  point under it; overKnee: the sole's lowest point over the standing knee; pelvis, trunk, arms: degrees. */
-export function treePose(model, rest, lifted) {
-  model.updateMatrixWorld(true);
-  const { list, sides } = rest, side = lifted === 'left' ? 'Left' : 'Right', other = lifted === 'left' ? 'Right' : 'Left', skin = skinOf(list), at = joint(list);
-  const tri = sides[other].leg.map((t) => new THREE.Triangle(...t.map((i) => skin[i]))), p = new THREE.Vector3(), n = new THREE.Vector3();
-  // Distance to the leg's skin; under it (−) when the way to the nearest point runs along that triangle's own outward face (past the
-  // rim of the leg's skin it runs aslant, and is not under anything).
-  const toLeg = (q) => { let best = Infinity, sign = 1; for (const t of tri) { t.closestPointToPoint(q, p); const d = p.distanceTo(q); if (d < best - 1e-6) { best = d; t.getNormal(n); sign = p.sub(q).normalize().dot(n) > .7 ? -1 : 1; } } return best * sign; };
-  const off = sides[side].sole.map((i) => toLeg(skin[i])).sort((a, b) => a - b), inside = -off[0];
-  const deg = 180 / Math.PI, across = at('LeftUpLeg').sub(at('RightUpLeg')), trunk = at('Neck').sub(at('Hips')), arm = (s) => { const v = at(`${s}Hand`).sub(at(`${s}Arm`)); return Math.atan2(Math.abs(v.x), v.y) * deg; };
-  return { off, inside, overKnee: Math.min(...sides[side].sole.map((i) => skin[i].y)) - at(`${other}Leg`).y, pelvis: Math.abs(Math.atan2(across.y, Math.abs(across.x)) * deg), trunk: Math.abs(Math.atan2(trunk.x, trunk.y) * deg), arms: Math.abs(arm('Left') - arm('Right')) };
+  const side = lifted === 'left' ? 'Left' : 'Right', other = lifted === 'left' ? 'Right' : 'Left', bones = {}, foot = [], thigh = [], v = new THREE.Vector3();
+  model.traverse((o) => { if (o.isBone) bones[o.name.replace(/^.*:/, '')] ||= o; });
+  const at = (n) => bones[n].getWorldPosition(new THREE.Vector3()), hip = at(`${other}UpLeg`), knee = at(`${other}Leg`);
+  model.traverse((o) => { if (!o.isSkinnedMesh) return; const { skinIndex: si, skinWeight: sw } = o.geometry.attributes, names = o.skeleton.bones.map((b) => b.name.replace(/^.*:/, ''));
+    for (let i = 0; i < si.count; i++) { let n = '', most = 0; for (let k = 0; k < 4; k++) if (sw.getComponent(i, k) > most) { most = sw.getComponent(i, k); n = names[si.getComponent(i, k)]; }
+      const to = n === `${side}Foot` || n.startsWith(`${side}Toe`) ? foot : n === `${other}UpLeg` || n === `${other}Leg` || n === `${other}LegHalf` ? thigh : null; if (to) to.push(o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld).clone()); } });
+  // Round the thigh's own axis: the skin's distance from it in the same direction and at the same height.
+  const axis = knee.clone().sub(hip), long = axis.length(); axis.normalize();
+  const round = (p) => { const t = p.clone().sub(hip).dot(axis), d = p.clone().sub(hip).addScaledVector(axis, -t); return { t, r: d.length(), way: d.normalize() }; }, skin = thigh.map(round);
+  const gap = (p) => { const a = round(p); if (a.t < 0 || a.t > long * 1.1) return null; let r = 0; for (const s of skin) if (Math.abs(s.t - a.t) < .015 && s.way.dot(a.way) > .97) r = Math.max(r, s.r); return r ? a.r - r : null; };
+  const along = foot.map((p) => p.clone().sub(hip).dot(axis)), from = Math.min(...along), to = Math.max(...along), sole = [Infinity, Infinity, Infinity, Infinity];
+  foot.forEach((p, i) => { const g = gap(p), k = Math.min(3, Math.floor((along[i] - from) / (to - from) * 4)); if (g !== null && g < sole[k]) sole[k] = g; });
+  const deg = (x) => +(Math.abs(x) * 180 / Math.PI).toFixed(1), hips = at('LeftUpLeg').sub(at('RightUpLeg')), up = at('Neck').sub(at('Hips'));
+  const arm = (s) => { const a = at(`${s}Hand`).sub(at(`${s}Arm`)); return deg(Math.atan2(Math.hypot(a.x), a.y)); };
+  return { sole: sole.map((g) => +(g * 100).toFixed(1)), pelvis: deg(Math.atan2(hips.y, hips.x)), trunk: deg(Math.atan2(up.x, up.y)), arms: [arm('Left'), arm('Right')] };
 }

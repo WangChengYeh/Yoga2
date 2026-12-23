@@ -38,6 +38,20 @@ test('issue 1494: a bent knee keeps its round front', async () => {
   }
 });
 
+test('issue 1820: 樹式 — the raised foot rests on the inner standing thigh: not in it, not off it, above the knee', async () => {
+  const { treeFoot } = await import('./helpers/tree-foot.js');
+  const model = await loadCharacter(), pose = prepareStandingCoach(model), { ALL_LESSONS } = await import('../src/courses/index.js');
+  const lesson = ALL_LESSONS['y1-tree'];
+  for (const [a, b] of lesson.holds) {
+    const t = (a + b) / 2, up = lesson.motion(t).tree, side = up.left > .5 ? 'left' : 'right';
+    pose(t, lesson.id, lesson.motion(t));
+    const { inside, lowest } = treeFoot(model, side);
+    assert.ok(inside < .012 /* the whole sole is pressed on it (issue 2060) */, `${side}: the sole is not in the standing leg (${(inside * 100).toFixed(1)} cm in)`);
+    assert.ok(inside > -.02, `${side}: the sole touches the thigh (${(-inside * 100).toFixed(1)} cm off)`);
+    assert.ok(lowest > .08, `${side}: the toes are well above the knee (${(lowest * 100).toFixed(1)} cm), 避開膝蓋關節`);
+  }
+});
+
 test('issue 1819: 三角式 — a straight leg turned out takes half the turn at the hip, half below the knee; 戰士二式 the knee over the toes', async () => {
   const { TURN_OUT_THIGH } = await import('../src/coach/lesson/rig.js');
   assert.ok(TURN_OUT_THIGH > .3 && TURN_OUT_THIGH < .7, 'a straight leg shares its turn');
