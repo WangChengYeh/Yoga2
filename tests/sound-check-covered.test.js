@@ -1,7 +1,7 @@
 // What the sound check on the phone may not call a fault (0.20.15 on the OnePlus, 2026-12-23), and what it still must.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { coveredByHer, voicedSeconds } from '../scripts/sound-check.mjs';
+import { compare, coveredByHer, onlyBass, voicedSeconds } from '../scripts/sound-check.mjs';
 
 const show = (...lost) => { const blocks = Array.from({ length: 60 }, (_, i) => ({ at: i / 2, loud: true, found: !lost.includes(i / 2) })); return { blocks, missing: lost }; };
 test('issue 1636 the half second of music her line begins over (第 11 關, 22 s) is not a gap; one with no line of hers is', () => {
@@ -20,4 +20,18 @@ test('issue 1636 a pause at a comma is part of her line; a line that breaks off 
   assert.equal(voicedSeconds([...quiet(3), ...v(7), ...quiet(22)], -56), .7);
   assert.equal(voicedSeconds([...v(5), ...quiet(12), ...v(5)], -56), 1); // 1.2 s of nothing in it is not a comma
   assert.equal(voicedSeconds(quiet(30), -56), 0);
+});
+test('issue 1636 a half second of the song that is almost only bass (第 6 關, 24 s) is not a gap; any other, or two in a row, is', () => {
+  const song = (faint, ...lost) => { const s = show(...lost); for (const b of s.blocks) b.faint = faint.includes(b.at); return s; };
+  assert.deepEqual(onlyBass(song([24, 24.5], 24)), { missing: [], faint: [24] });
+  assert.deepEqual(onlyBass(song([], 24)), { missing: [24], faint: [] });
+  assert.deepEqual(onlyBass(song([24, 24.5], 24, 24.5)).missing, [24, 24.5]);
+  assert.deepEqual(onlyBass(song([29.5], 29.5)).missing, [29.5]); // nothing after it to tell by
+});
+test('issue 1636 the song tells which half seconds are almost only bass', () => {
+  const RATE = 16000; let seed = 1; const noise = () => (seed = (seed * 16807) % 2147483647) / 2147483647 * 2 - 1;
+  // 4 s of music, its third second a 200 Hz tone alone, just as loud.
+  const s = Float32Array.from({ length: 4 * RATE }, (_, i) => i >= 2 * RATE && i < 3 * RATE ? .4 * Math.sin(2 * Math.PI * 200 * i / RATE) : .4 * noise());
+  const { blocks } = compare(s, s); assert.deepEqual(blocks.filter(b => b.faint).map(b => b.at), [2]); // 2.5 s: its last frame already holds the music after
+  assert.ok(blocks.every(b => b.loud));
 });
