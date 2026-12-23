@@ -38,7 +38,7 @@ export function isFixedPhrase(text){
   return Boolean(c&&(FIXED_OPS.has(c.op)||(c.op==='click'&&c.id==='voice-stop')));
 }
 // 「下一個」, 「開始」 and 「繼續」 are short and often said: in the town and in a room there is no lesson to step through or go on with, and she said 「好，…」 and nothing moved.
-const GO_ON='好，我們繼續。',SHOW_SAYS='現在是表演時間，可以說「暫停」「繼續」或「跳過」。',NO_LESSON='現在沒有在上課。可以說「去健身房」，或「回瑜伽館」。',ofLesson=text=>!reportPending()&&(['lesson','restart'].includes(classifyControl(text)?.op)||['next','resume','repeat','current','remaining','count','breath','how'].includes(classifyUtterance(text)));
+const GO_ON='好，我們繼續。',SHOW_SAYS='現在是表演時間，可以說「暫停」「繼續」或「跳過」。',PICK_SAYS='輪到你選。可以說畫面上的選項，或說「跳過」。',NO_LESSON='現在沒有在上課。可以說「去健身房」，或「回瑜伽館」。',ofLesson=text=>!reportPending()&&(['lesson','restart'].includes(classifyControl(text)?.op)||['next','resume','repeat','current','remaining','count','breath','how'].includes(classifyUtterance(text)));
 const ofSpeed=text=>!reportPending()&&(classifyControl(text)?.op==='speed'||['slow','normal'].includes(classifyUtterance(text)));
 export const AI_TOO_SLOW='我想得太久，沒來得及回答，請再說一次。';
 export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」: the person's wish is turned off where the buttons turn it (flow/default-media.js) */, onCamera=null /* 「打開相機」: the person's wish, on or off (flow/default-media.js) */, onMove=()=>{} /* told to move or to go on: the menu, which stops everything, closes (issue 861) */, aiMayLoad=()=>true /* is there room for the browser's model? (app.js asks the graphics card's ledger) */, aiWanted=()=>true /* is it yoga time? (flow/ai-for-yoga.js, issue 1189) */, hearing={started(){},ended(){}} /* rule 3 (devices/mic/rules.js): input stops output */, mic={Recognition:null,supported:false} /* the microphone device (app.js gives it); none given, she cannot hear */, speech={synthesis:null,Utterance:null,supported:false} /* her voice: the sound-out device's (app.js gives it); none given, she is silent */, soundWanted=()=>true, getState, dispatch, getPose, getHint=()=>null,getBudget=()=>({optionalLLM:true,cooldownScale:1}),publishHint=()=>false, getContext=()=>null, scheduler=null, onGPUCompletion=()=>{}, responseDeadlineMs=30000, conversationResumeMs=12000, conversationStuckMs=90000, mouthOpen=()=>true, mouthUnseen=()=>false, onMemoryEvent=()=>{}, failureLog=null, createAI=options=>new LocalCoachAI(options), onMediaState=()=>{},onRuntime=()=>{}, play=null }) {
@@ -226,9 +226,10 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
   // What she is told to do in the town, all of it through here (issue 861: 「好，走去第 2 關」 and she stood still behind the open menu).
   const told=what=>(...args)=>{onMove();return play[what](...args);},go={setMode:told('setMode'),level:told('level'),run:told('run')};
   // What can be said where she is now, for words nobody understood and for 「你會什麼」; null where there is a lesson: the hall, a level's lesson.
+  const showSays=()=>play.offered?.()?.length?PICK_SAYS:SHOW_SAYS;
   const hereSays=()=>{
     if(!play?.active?.())return null;const on=play.showing?.();
-    return on==='show'?SHOW_SAYS:on==='result'?LEVEL_DONE:on?'我在這裡。可以說畫面上的選項，或說「回地圖」。':play.inLevel?.()?null:'我在這裡。可以說「去健身房」到別的地方，叫我「轉身」「跳舞」，或說「回瑜伽館」。';
+    return on==='show'?showSays():on==='result'?LEVEL_DONE:on?'我在這裡。可以說畫面上的選項，或說「回地圖」。':play.inLevel?.()?null:'我在這裡。可以說「去健身房」到別的地方，叫我「轉身」「跳舞」，或說「回瑜伽館」。';
   };
   function playText(text){
     if(!play)return null;
@@ -258,7 +259,7 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
       if(chosen!=null){shown(describeTool(picked),'rule');onRuntime('voice-play',{phase:'rule',code:picked.name});return chosen;}
       const asked=parseShowPhrase(text),done=asked&&play.level?go.level(asked):null;
       if(done!=null){shown(describeTool(asked),'rule');onRuntime('voice-play',{phase:'rule',code:asked.name});return done;}
-      return on==='show'&&(isFixedPhrase(text)||ofLesson(text))&&!/看/.test(said)&&classifyControl(text)?.id!=='voice-stop'&&classifyControl(text)?.op!=='say'?SHOW_SAYS:RESTED.test(said)?hereSays():ofLesson(text)||on!=='show'&&ofSpeed(text)?NO_LESSON:null;
+      return on==='show'&&(isFixedPhrase(text)||ofLesson(text))&&!/看/.test(said)&&classifyControl(text)?.id!=='voice-stop'&&classifyControl(text)?.op!=='say'?showSays():RESTED.test(said)?hereSays():ofLesson(text)||on!=='show'&&ofSpeed(text)?NO_LESSON:null;
     }
     const steps=parseMovement(text);
     if(steps){shown(steps.map(describeTool).join('；'),'rule');onRuntime('voice-play',{phase:'rule',code:steps.map(s=>s.name).join('+')});return go.run(steps,text);}

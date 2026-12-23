@@ -15,3 +15,12 @@ test('issue 227: a tap wakes the cheer music; the page audio session is left alo
     assert.equal(m.prime(), true); assert.equal(resumed, 1); assert.equal(session.type, 'auto');
   } finally { Object.defineProperty(globalThis, 'navigator', { value: nav, configurable: true }); }
 });
+
+test('issue 2074: she stops dancing while the person is heard (「停」, 「去看房」): the cheer music does not start again after her answer; a dance that goes on gets its music back', async () => {
+  const { createCheerMusic } = await import('../src/devices/sound-out/cheer.js');
+  const P = () => ({ setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}, cancelScheduledValues() {}, value: 0 }), node = () => ({ connect: x => x, disconnect() {}, gain: P(), frequency: P(), start() {}, stop() {} });
+  const ctx = { currentTime: 0, sampleRate: 100, state: 'running', destination: {}, createDynamicsCompressor: node, createGain: node, createOscillator: node, createBiquadFilter: node, createBufferSource: node, createBuffer: () => ({ getChannelData: () => new Float32Array(100) }) };
+  const m = createCheerMusic({ shared: () => ctx, wake() {} });
+  m.start('homerun', 10); ctx.currentTime = 3; m.suspend(); ctx.currentTime = 5; m.resume(); assert.equal(m.playing, 'homerun');
+  m.suspend(); m.stop(); ctx.currentTime = 7; m.resume(); assert.equal(m.playing, null); assert.equal(m.wants, false);
+});

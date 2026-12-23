@@ -48,3 +48,8 @@ test('a new dance stops the one she is dancing (music too) before she answers; s
  globalThis.performance.now=()=>t;for(let i=0;i<5;i++){t+=1000;play.update(.25);}
  assert.equal(play.state.doing,null,'4 s dance done after 5 s of slow frames');
 });
+test('issue 2074: with the menu open the whole dance waits, and goes on from its own place: no jump ahead of the music',()=>{
+ const {play}=world();let t=0;globalThis.performance.now=()=>t;const go=(s,dt=.05)=>{for(let i=0;i<Math.round(s*20);i++){t+=50;play.update(dt);}};
+ play.run([checkTool('dance',{style:'homerun',seconds:10})]);go(2);const was=play.state.dance.t;assert.ok(was>1);
+ go(4,0);assert.equal(play.state.dance.t,was,'the menu is open');go(1);assert.ok(Math.abs(play.state.dance.t-was-1)<.2,`${was} → ${play.state.dance.t}`);
+});

@@ -356,6 +356,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     // A cheer dance keeps time with its music (the audio clock), not with the frames: slow frames
     // (a busy phone, a hidden page) made her fall seconds behind the music.
     const d = coach.state.dance;
+    if (!dt && cheering != null && d) cheerStart = clock() - d.t; // all of it paused: the music waits at its place too
     if (cheering != null && d?.id === cheering) dt = Math.max(dt, Math.min(d.seconds - d.t, clock() - cheerStart - d.t));
     for (; dt > .25; dt -= .25) coach.update(.25); // the coach takes at most 0.25 s a step
     const motion = crouched(coach.update(dt), ride.stoop), s = coach.state;
