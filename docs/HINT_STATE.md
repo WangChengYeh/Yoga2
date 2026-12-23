@@ -1,4 +1,4 @@
-# Shared Hint state — M3 software implemented (v0.9.29)
+# Shared Hint state
 
 `HintManager` is a bounded, synchronous state model shared by display and the speech router. It has no dependency on rendering, MediaPipe, LLM or TTS execution. `coach/watch/pose-panel.js` sends the latest confirmed evaluation; the camera feedback card and practice-screen display consume the selected message. Equal text is not rewritten on each frame.
 
@@ -14,7 +14,7 @@ Diagnostics count displayed/replaced/expired/suppressed hints and numeric update
 
 Diagnostics distinguish generated/merged/dropped, LLM triggered/skipped, TTS submitted/actually started/dropped and latency. A submission is not counted as playback until the speech service acknowledges start. Tests cover interruption, stale AI completion, expired pending speech and cancellation locks.
 
-#4/#5 software work is implemented. Human/device correction precision, real speech-service timing and sustained practice remain in #11 and do not block later milestones.
+Human/device correction precision, real speech-service timing and sustained practice remain open in #11.
 
-## v0.9.30 workload budget
+## Workload budget
 Repeated-value display cadence is 250 ms / CPU factor (up to 1 second). Semantic changes and invalid states still refresh immediately. Optional LLM cooldown is divided by GPU factor; CPU/GPU below 0.5 or multiple pending 3D fences suppress new optional explanations. Local correction speech and user questions remain available. Queued automatic explanation expires after one second and has lower priority than fresh vision; existing semantic/TTL rejection still applies.

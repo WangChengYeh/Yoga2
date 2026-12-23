@@ -8,5 +8,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../Yoga2/RoundGate.cs" />
+    <Compile Include="../Yoga2/SpeechErrors.cs" />
   </ItemGroup>
 </Project>

@@ -1,8 +1,8 @@
 // 流程層・關卡 (docs/MODULES.md): a show that asks (show-kit/play.js), played on the screen: the question, the person's
 // choice, the act, the yoga lesson in the middle and back, the ending. It owns where the game is; the rules are
 // show-kit/play-rules.js, the acting is the show's, the drawing is level-panel.js's and devices/bars'.
-import { named } from '../show-kit/name.js?v=0.20.7';
-import { begin, choose, choicesOf, scoreOf, badgesOf, restOf, warningOf } from '../show-kit/play-rules.js?v=0.20.7';
+import { named } from '../show-kit/name.js?v=0.20.11';
+import { begin, choose, choicesOf, scoreOf, badgesOf, restOf, warningOf } from '../show-kit/play-rules.js?v=0.20.11';
 
 // { level id: [endings seen] } and { level id: [badges won] }, on this device.
 const KEY = 'yoga2.endings.v1', BADGES = 'yoga2.badges.v1';
@@ -10,11 +10,11 @@ const KEY = 'yoga2.endings.v1', BADGES = 'yoga2.badges.v1';
 /**
  * stage() → the show on screen ({ act, finish, know, acting }) or null; say(text) → its state (voice-panel.js sayInTurn): in turn, after what she is saying;
  * more(): more of the story's lines are coming (each frame while one is told); speaking() → she is talking; hush(): she stops talking, and what was to be said is dropped; changed(): draw the bars again; lesson(): to the mat now, start() follows when she is back;
- * ended(): the Tour is at the ending and goes on.
+ * ended(): the Tour is at the ending and goes on. start(…, { tour }): tour() says each time whether the Tour plays it: stopped in the middle, the game is the person's.
  */
 export function createLevelGame({ stage, say: tellHer = () => {}, more = () => {}, speaking = () => false, hush = () => {}, changed = () => {}, lesson = () => {}, ended = () => {}, storage = null, onRuntime = () => {} }) {
   const say = (text, how) => tellHer(named(text), how); // who the coach is now (show-kit/name.js)
-  let play = null, id = null, state = null, busy = false, waiting = null, shown = false, tour = false, taught = false, opened = false, told = false, mood = '', fresh = [];
+  let play = null, id = null, state = null, busy = false, waiting = null, shown = false, tour = () => false, then = null /* what follows when her acts are done */, taught = false, opened = false, told = false, mood = '', fresh = [];
   const kept = key => { try { return JSON.parse(storage?.getItem(key) || '{}') || {}; } catch { return {}; } };
   const mine = (key, of) => { const s = kept(key)[id]; return Array.isArray(s) ? s.filter(n => of.some(x => (x.title || x.name) === n)) : []; };
   function keep(key, of, names) { const all = kept(key); all[id] = [...new Set([...mine(key, of), ...names])]; try { storage?.setItem(key, JSON.stringify(all)); } catch { /* a full or closed storage: the game goes on */ } }
@@ -26,7 +26,6 @@ export function createLevelGame({ stage, say: tellHer = () => {}, more = () => {
   // Her act with what it tells, in the bar's one line: what earlier choices led to, this one, what she says, what was won.
   const sentences = (text, who) => String(text || '').split(/(?<=[。！？…])(?![。！？…」])/).map(x => x.trim()).filter(Boolean).map(text => ({ text, who }));
   const story = (choice, landed) => [...landed.map(l => l.tells), choice.tells].filter(Boolean).join(' ');
-  const aloud = (choice, landed) => { for (const w of [story(choice, landed), choice.say]) if (w) say(w, { keep: 60000 }); };
   // A line on the screen is said as it is written, one by one (issue 778, 「語音與文字對不起來」): one list, one order.
   const voice = text => say(text, { keep: 60000 });
   function tale(choice, landed) {
@@ -41,7 +40,7 @@ export function createLevelGame({ stage, say: tellHer = () => {}, more = () => {
   // What she does now, one after another: her act, a rest if she is worn out, the ending.
   let acts = [];
   function nextAct() {
-    const a = acts.shift(), her = stage(); if (!a || !her) { busy = false; changed(); return; }
+    const a = acts.shift(), her = stage(); if (!a || !her) { const next = then; busy = false; then = null; if (next) next(); else changed(); return; }
     busy = true; if (a.ending) keep(KEY, play.endings, [a.ending]);
     tell(); const words = her.act(a.act, { ...named(a), voice }); if (words) say(words); changed();
   }
@@ -55,12 +54,12 @@ export function createLevelGame({ stage, say: tellHer = () => {}, more = () => {
   }
   return {
     /** The show of this level begins: from the first question, or after the lesson from where it was. */
-    start(show, levelId, { tour: walking = false } = {}) {
+    start(show, levelId, { tour: walking = () => false } = {}) {
       if (!show?.play) { this.stop(); return; }
       if (waiting && play === show.play) { const r = waiting; waiting = null; shown = false; taught = true; hush(); perform(r.choice.back ? { ...r, landed: [], choice: { ...r.choice, ...r.choice.back } } : r); return; } // back: the rest was said before it
       play = show.play; id = levelId; waiting = null; shown = false; tour = walking; onRuntime('game', { phase: 'start', code: id }); this.again();
     },
-    stop() { play = null; state = null; busy = false; acts = []; waiting = null; },
+    stop() { play = null; state = null; busy = false; acts = []; waiting = then = null; },
     get on() { return Boolean(play); },
     /** The yoga lesson of this play is done: after the ending there is no second one. */
     get taught() { return Boolean(play && taught); },
@@ -79,12 +78,16 @@ export function createLevelGame({ stage, say: tellHer = () => {}, more = () => {
       const r = choose(play, state, index); if (!r.choice) return false;
       if (r.choice.tells) hush(); // what was still to be said belongs to the choice before
       state = r.state; won(); onRuntime('game', { phase: 'choice', code: `${id}:${index}` });
-      if (r.choice.lesson) { waiting = r; if (r.choice.back) aloud(r.choice, r.landed); changed(); lesson(); return true; }
+      if (r.choice.lesson) {
+        const toMat = () => { waiting = r; changed(); lesson(); }; // told while the lesson begins, the words were cut: a show's lines are over with it
+        if (r.choice.back) { then = toMat; acts = tale({ ...r.choice, act: 'rest' }, r.landed); nextAct(); } else toMat();
+        return true;
+      }
       perform(r); return true;
     },
     /** 快一點: one tap goes on to the next question, or to the ending: not the rest of the act, the line or the rest after it (issue 751). */
     hurry() { if (!busy || !stage()) return false; acts = acts.filter(a => a.ending); stage().finish(); hush(); nextAct(); return true; },
-    again() { if (!play) return false; state = begin(play); busy = false; acts = []; fresh = []; waiting = null; taught = opened = told = false; mood = play.opening?.mood || ''; tell(); changed(); return true; },
+    again() { if (!play) return false; state = begin(play); busy = false; acts = []; fresh = []; waiting = then = null; taught = opened = told = false; mood = play.opening?.mood || ''; tell(); changed(); return true; },
     /** Each frame: an act that is over, and said to its end, is followed by the next thing. */
     step() {
       if (!play || !stage()) return;
@@ -94,8 +97,8 @@ export function createLevelGame({ stage, say: tellHer = () => {}, more = () => {
       if (busy && stage().acting) more();
       if (busy && !stage().acting && (told || !speaking())) nextAct();
       // The Tour walks on by itself: it takes the first thing there is, to the ending.
-      else if (tour && !busy && !waiting) {
-        if (endingOf()) { tour = false; ended(); return; }
+      else if (!busy && !waiting && tour()) {
+        if (endingOf()) { tour = () => false; ended(); return; }
         const c = this.view.options.find(o => !o.lacks && !o.lesson); if (c) this.choose(c.index); else ended();
       }
     },

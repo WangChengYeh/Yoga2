@@ -1,6 +1,6 @@
-import { GUIDANCE_TIPS } from '../lesson/guidance.js?v=0.20.7';
-import { inApp } from '../../devices/platform/index.js?v=0.20.7';
-import { LESSONS, COURSE_DURATION, courseFrame } from '../lesson/course.js?v=0.20.7';
+import { GUIDANCE_TIPS } from '../lesson/guidance.js?v=0.20.11';
+import { inApp } from '../../devices/platform/index.js?v=0.20.11';
+import { LESSONS, COURSE_DURATION, courseFrame } from '../lesson/course.js?v=0.20.11';
 
 const phrases = {
   slow: ['慢一點','慢一点','放慢','放慢一點','放慢一点','慢點','慢点','速度慢一點','速度慢一点'],
@@ -38,6 +38,7 @@ export function classifyUtterance(text) {
   return 'unknown';
 }
 
+const ALL_DONE = '這堂課的動作都做完了，先休息一下。';
 export function respondToUtterance(text, { state, pose = null, now = 0 }) {
   const intent = classifyUtterance(text), frame = courseFrame(state.time);
   const reply = (message, action = null) => ({ intent, reply: message, action });
@@ -55,8 +56,8 @@ export function respondToUtterance(text, { state, pose = null, now = 0 }) {
     return state.playing ? reply('已經在帶練中，跟著教練慢慢來。') : reply('好，繼續帶練。', { type:'play' });
   }
   if (intent === 'repeat') return reply(frame.complete ? '好，從第一個動作重新帶練。' : `好，再做一次${frame.lesson.name}。`, { type:'repeat' });
-  if (intent === 'current') return reply(frame.complete ? '三個動作都完成了，教練已回到站姿。' : `現在是${frame.lesson.name}。${frame.label}。`);
-  if (intent === 'next') return reply(frame.index < LESSONS.length - 1 ? `下一個動作是${LESSONS[frame.index + 1].name}。` : '這是最後一個動作，結束後就完成課程。');
+  if (intent === 'current') return reply(frame.complete ? ALL_DONE : `現在是${frame.lesson.name}。${frame.label}。`);
+  if (intent === 'next') return reply(frame.complete ? ALL_DONE : frame.index < LESSONS.length - 1 ? `下一個動作是${LESSONS[frame.index + 1].name}。` : '這是最後一個動作，結束後就完成課程。');
   if (intent === 'remaining') {
     const seconds = Math.max(0, Math.ceil(COURSE_DURATION - state.time));
     return reply(`課程內容還剩${Math.floor(seconds / 60) ? `${Math.floor(seconds / 60)}分` : ''}${seconds % 60}秒，目前是${state.speed}倍速。`);

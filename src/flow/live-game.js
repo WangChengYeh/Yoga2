@@ -4,14 +4,14 @@
 // key(dir), hurry(), backFromLesson(), phase, taught, ended, endedFor }; the show's own frame()
 // advances it. This file owns where the game is: the fingers (devices/touch), the yoga lesson in
 // the middle and back, the panel's redraws, and the Tour walking on when it is over.
-import { onLiveInput } from '../devices/touch/index.js?v=0.20.7';
+import { onLiveInput } from '../devices/touch/index.js?v=0.20.11';
 
 /**
  * document: the page (for the fingers); changed(): draw the bars again; lesson(): to the mat now,
- * start() follows when she is back; ended(): the Tour is at the ending and goes on.
+ * start() follows when she is back; ended(): the Tour is at the ending and goes on. start(…, { tour }): tour() says whether the Tour is on (the show itself is told once, at its start).
  */
 export function createLiveGame({ document, changed = () => {}, lesson = () => {}, ended = () => {}, onRuntime = () => {}, storage = null, seed = () => Math.floor(Math.random() * 1e9) }) {
-  let game = null, id = null, tour = false, waiting = false, off = null, lastKey = '', lastDraw = 0;
+  let game = null, id = null, tour = () => false, waiting = false, off = null, lastKey = '', lastDraw = 0;
   const draw = force => {
     if (!game) return;
     const view = game.view(), key = JSON.stringify(view), now = performance.now();
@@ -27,11 +27,11 @@ export function createLiveGame({ document, changed = () => {}, lesson = () => {}
   };
   return {
     /** The show of this level begins: fresh, or back from the lesson it asked for. */
-    start(show, levelId, { tour: walking = false } = {}) {
+    start(show, levelId, { tour: walking = () => false } = {}) {
       if (!show?.live) { this.stop(); return; }
       if (waiting && game) { waiting = false; game.backFromLesson(); listen(); draw(true); return; }
       tour = walking; id = levelId;
-      game = show.live.create({ seed: seed(), tour, storage, lesson: () => { waiting = true; off?.(); off = null; changed(); lesson(); } });
+      game = show.live.create({ seed: seed(), tour: tour(), storage, lesson: () => { waiting = true; off?.(); off = null; changed(); lesson(); } });
       onRuntime('game', { phase: 'live-start', code: id });
       listen(); draw(true);
     },
@@ -54,7 +54,7 @@ export function createLiveGame({ document, changed = () => {}, lesson = () => {}
     step() {
       if (!game) return;
       draw(false);
-      if (tour && game.ended && game.endedFor > 1.2) { tour = false; ended(); }
+      if (game.ended && game.endedFor > 1.2 && tour()) { tour = () => false; ended(); }
     },
   };
 }

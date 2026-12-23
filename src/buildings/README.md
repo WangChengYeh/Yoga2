@@ -238,13 +238,13 @@ play({ id, venue, name,
 
 #### 故事比較長的時候
 
-gkmike 的「破屋翻修」用到全部這些（它已搬出小鎮，劇情留在 [tests/fixtures/story-show.js](../../tests/fixtures/story-show.js)），照著抄就好。一樣只寫清單：
+gkmike 的「破屋翻修」用到全部這些（它不在小鎮裡，劇情在 [tests/fixtures/story-show.js](../../tests/fixtures/story-show.js)），照著抄就好。一樣只寫清單：
 
 | 詞 | 意思 |
 |---|---|
 | `tells` | 旁白：先一句一句慢慢寫出來，再輪到她說 `say`（字幕會寫 `Luna：「…」`）。每一句都會唸出來，字跟著聲音走，說完才換下一句。早先的後果先說，再說這一題的 |
 | `mood: 'joy'` | 這一題的心情：`joy`、`sad`、`anger`、`surprise`。場地的 `update(second, { mood, part })` 可以跟著變（光、亮片）；`part` 是這一段演到哪裡，0 到 1 |
-| `back: { tells, say, mood }` | 上課的選項：`tells`、`say` 去上課之前說，`back` 回來之後說 |
+| `back: { tells, say, mood }` | 上課的選項：`tells`、`say` 去上課之前說（她站著說，說完才去墊子），`back` 回來之後說，配 `act` 的動作 |
 | `gives: { temp: -10 }` | 可以是負的：不管剩多少都能選。`cost` 是要有才能選 |
 | `later: { after: 2, act, gives, sets, tells }` | 後果晚一點才來，可以有自己的動作。`after: 1` 這一題結束時，`2` 下一題選完時 |
 | `clears: 'hole'` | 這件事不再成立（牆補好了） |

@@ -3,14 +3,14 @@
 // these to the course, the camera panel and the voice coach.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { applyCoachLook, lookForCoach } from './coach-look.js?v=0.20.7';
-import { net } from '../net/index.js?v=0.20.7';
-import { fitModelTextures } from '../gpu/textures.js?v=0.20.7';
+import { applyCoachLook, lookForCoach } from './coach-look.js?v=0.20.11';
+import { net } from '../net/index.js?v=0.20.11';
+import { fitModelTextures } from '../gpu/textures.js?v=0.20.11';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { setupStageLighting } from './lighting.js?v=0.20.7';
-import { trackWebGL } from '../gpu/bytes.js?v=0.20.7';
-import { createPracticeMat } from './stage.js?v=0.20.7';
-import { REACH, createAim } from '../stage-camera/index.js?v=0.20.7';
+import { setupStageLighting } from './lighting.js?v=0.20.11';
+import { trackWebGL } from '../gpu/bytes.js?v=0.20.11';
+import { createPracticeMat } from './stage.js?v=0.20.11';
+import { REACH, createAim } from '../stage-camera/index.js?v=0.20.11';
 
 // The yoga room's lens.
 // fov: a long lens, so she looks as in her straight-on picture (docs/LUNA_FRONT_RENDER.md, issue 457:
@@ -19,8 +19,12 @@ import { REACH, createAim } from '../stage-camera/index.js?v=0.20.7';
 // from below. The town keeps PLAY_FOV (camera-director.js).
 export const ORBIT = Object.freeze({ fov: 12, near: 0.1, far: REACH.room });
 
+export const SHADER_CHECK = () => /[?&]shader-check\b/.test(globalThis.location?.search || '');
 export function createPracticeScene({ lowPower = false } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
+  // Each new shader was read back for errors as soon as it was made, so the page waited for every link: 1.4 s in one frame before
+  // a show on the Android phone (issue 1903). Unchecked, the browser makes them side by side; ?shader-check turns it on to look.
+  renderer.debug.checkShaderErrors = SHADER_CHECK();
   // Counted from the first texture on, for the debug pack (webgl-bytes.js).
   const gpuBytes = trackWebGL(renderer.getContext());
   const scene = new THREE.Scene();

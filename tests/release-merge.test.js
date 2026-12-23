@@ -1,7 +1,7 @@
 // issues 1666, 1779, 1780 second look: the voice AI check and scripts/merge-release.sh run from start to end in a repository of their own (helpers/release-repo.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, readFileSync, rmSync, writeFileSync, chmodSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync, chmodSync } from 'node:fs';
 import { join } from 'node:path';
 import { repo } from './helpers/release-repo.js';
 import { addNote, HEADING } from '../scripts/release-note.mjs';
@@ -18,7 +18,7 @@ test('issue 1891: a voice AI run that failed is a failure, and the last run\'s r
 });
 
 test('issue 1891: merge-release.sh merges only when the build check of the pushed commit has passed', () => {
-  const r = repo();
+  const r = repo({ at: '9.9.8' });
   r.git('checkout -q -b fix-x'); r.git('commit -q --allow-empty -m change'); r.git('push -q -u origin fix-x'); r.git('checkout -q main');
   // Its own release.sh stand-in: the bump is pushed already, the publish has nothing to do here.
   writeFileSync(join(r.work, 'scripts/release.sh'), '#!/bin/sh\nexit 0\n'); chmodSync(join(r.work, 'scripts/release.sh'), 0o755);
@@ -30,6 +30,14 @@ test('issue 1891: merge-release.sh merges only when the build check of the pushe
   const good = run(['NONE', 'NET', 'queued', 'in_progress', 'success']);
   assert.match(good.stdout, /REL_LIVE 9\.9\.9/, good.stdout + good.stderr); assert.match(r.calls(), new RegExp(`commits/${sha}/check-runs\\?check_name=build`)); assert.match(r.calls(), new RegExp(`pr merge fix-x --squash --delete-branch --match-head-commit ${sha}`));
   assert.match(readFileSync(new URL('../.github/workflows/pages.yml', import.meta.url), 'utf8'), /^ {2}build:$/m, 'the check it waits for is still called build');
+});
+
+test('issue 1891: Android files of an earlier run are not uploaded when this run\'s build fails, and the release says so', () => {
+  const r = repo(), put = (f, t) => { writeFileSync(join(r.work, f), t); chmodSync(join(r.work, f), 0o755); }, out = join(r.work, 'release/v9.9.9');
+  mkdirSync(out, { recursive: true }); for (const k of ['aab', 'apk']) writeFileSync(join(out, `Yoga2-9.9.9-android.${k}`), 'the code of an earlier run');
+  put('../bin/keytool', '#!/bin/sh\necho "Owner: CN=Upload"\n'); put('android/package.sh', '#!/bin/sh\necho half > "$2/Yoga2-9.9.9-android.aab"; exit 1\n'); r.git('commit -qam "newer code"'); r.git('push -q');
+  const run = r.release('--publish', '--skip-qa'); assert.notEqual(run.status, 0); assert.match(run.stdout, /Failed:.* android-build/, run.stdout + run.stderr);
+  assert.doesNotMatch(r.calls(), /release upload[^\n]*android/); assert.match(r.body(), /- Android 檔案：建置失敗，稍後補上/); assert.ok(!existsSync(join(out, 'Yoga2-9.9.9-android.aab')));
 });
 
 test('issue 1891: a line of the release text gives way only while it was waiting for its result', () => {

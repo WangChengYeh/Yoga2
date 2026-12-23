@@ -1,4 +1,4 @@
-import { APP_VERSION } from '../../release.js?v=0.20.7';
+import { APP_VERSION } from '../../release.js?v=0.20.11';
 export const AI_STAGE_NAMES={idle:'尚未啟動',environment:'瀏覽器環境',adapter:'取得 GPU',worker:'啟動背景執行緒',workerGpu:'背景 GPU 檢查（最多 10 秒）',sdk:'下載 AI 程式',model:'下載／載入模型',repair:'清除此模型快取並重新下載（只重試一次）',ready:'模型就緒',inference:'產生回答'};
 const descriptions={
  INSECURE_CONTEXT:'頁面不是安全環境，瀏覽器可能不開放 WebGPU。請用 HTTPS 開啟正式網站。',
@@ -6,6 +6,7 @@ const descriptions={
  NATIVE_LLM_PICK_CANCELLED:'沒有選模型檔。要用手機裡的模型檔，再按「從本機檔案載入模型」；也可以按「允許下載 AI 模型」。',
  NATIVE_LLM_PICK_FAILED:'選的檔案不能用（不是這個 AI 模型，或檔案不完整）。請選從本 App 說明下載的模型檔，或按「允許下載 AI 模型」。',
  MODEL_NEEDS_OK:'本機 AI 需要先下載 AI 模型（檔案很大，大小寫在按鈕上；建議用 Wi-Fi，只下載一次）。按「允許下載 AI 模型」才會開始；已經有模型檔可以按「從本機檔案載入」。基本語音指令現在就能用。',
+ MODEL_LIST_UNREAD:'網路連不上，讀不到 AI 模型的清單，所以還沒開始載入；不是模型或檔案的問題。網路好了再按「重試 AI 教練」，要用檔案就再選一次；基本語音指令仍可使用。',
  MODEL_FILE_WRONG:'這個檔案不是網頁版的 AI 模型檔。',
  MODEL_FILE_SAVE:'模型檔存不進這個瀏覽器（空間可能不夠）。',
  GEMMA_NO_F16:'本機 AI 需要顯示晶片支援 WebGPU 的 16 位元運算（shader-f16），這個瀏覽器或裝置沒有，所以不使用 AI；基本語音指令仍可使用。',

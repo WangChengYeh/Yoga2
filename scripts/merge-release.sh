@@ -3,6 +3,7 @@
 # The new version goes on the change's own branch (scripts/release.sh --bump --on), its checks run, it is squash-merged — code
 # and version reach main, and GitHub Pages, together — then the Release is published (scripts/release.sh --publish --web).
 # Before, the code merged first and the version two minutes later: Pages served the new code under the old ?v= meanwhile.
+# Stopped after the merge (unit tests, network): the same command again finds main at that version and goes on to publish.
 # Run it in a checkout of main that nothing else is using (it switches branches). Prints REL_LIVE <version> or REL_FAIL <why>.
 B=$1; V=$2; LOG=${MERGE_LOG:-release/merge-$V.log}
 [ -n "$B" ] && [ -n "$V" ] || { echo "usage: scripts/merge-release.sh <branch> <version>"; exit 2; }
@@ -18,12 +19,27 @@ wait_checks() {
   echo "REL_FAIL checks $1: ${said:-no build check}"; exit 1
 }
 git checkout -q main && git pull -q --ff-only || { echo "REL_FAIL pull"; exit 1; }
-{ scripts/release.sh $V --bump --on $B; } > $LOG 2>&1 || { echo "REL_FAIL bump"; tail -5 $LOG; git checkout -q main; exit 1; }
-SHA=$(git rev-parse "origin/$B")   # what the bump pushed: this is checked, and only this is merged
-git checkout -q main
-wait_checks "$SHA"
-gh pr merge "$B" --squash --delete-branch --match-head-commit "$SHA" >> $LOG 2>&1 || { echo "REL_FAIL merge $B"; exit 1; }
-git pull -q --ff-only --tags
-{ scripts/release.sh $V --publish --web; } >> $LOG 2>&1 || { echo "REL_FAIL publish"; tail -8 $LOG; exit 1; }
+# Is this change merged already? main is at $V, and its branch is gone from GitHub (or, not deleted, holds nothing main has not).
+git ls-remote --exit-code origin "refs/heads/$B" > /dev/null 2>&1; BRANCH=$?   # 0: there, 2: not there, else: GitHub did not answer
+case $BRANCH in 0|2) ;; *) echo "REL_FAIL GitHub does not answer"; exit 1 ;; esac
+MERGED=
+if grep -q "\"version\": *\"$V\"" package.json; then
+  if [ $BRANCH = 2 ]; then MERGED=1
+  elif git fetch -q origin "$B" && git diff --quiet main FETCH_HEAD; then MERGED=1
+  else echo "REL_FAIL version: main is at $V already and $B is still on GitHub: delete the branch if it is merged, else a new version"; exit 1; fi
+elif [ $BRANCH = 2 ]; then echo "REL_FAIL branch: no $B on GitHub, and main is not at $V"; exit 1; fi
+if [ -n "$MERGED" ]; then echo "$B is merged as $V already: going on to publish" | tee $LOG
+else
+  { scripts/release.sh $V --bump --on $B; } > $LOG 2>&1 || { echo "REL_FAIL bump"; tail -5 $LOG; git checkout -q main; exit 1; }
+  SHA=$(git rev-parse "origin/$B")   # what the bump pushed: this is checked, and only this is merged
+  git checkout -q main
+  wait_checks "$SHA"
+  gh pr merge "$B" --squash --delete-branch --match-head-commit "$SHA" >> $LOG 2>&1 || { echo "REL_FAIL merge $B"; exit 1; }
+  git pull -q --ff-only --tags
+fi
+# Out already, too (it stopped while waiting for the page): only the page is looked at.
+if [ -z "$MERGED" ] || ! gh release view "v$V" > /dev/null 2>&1; then
+  { scripts/release.sh $V --publish --web; } >> $LOG 2>&1 || { echo "REL_FAIL publish"; tail -8 $LOG; exit 1; }
+fi
 for i in $(seq 1 40); do curl -s "https://wangchengyeh.github.io/Yoga2/version.json?x=$RANDOM" | grep -q "\"$V\"" && { echo "REL_LIVE $V" | tee -a $LOG; exit 0; }; sleep 15; done
 echo "REL_FAIL not live in 10 min"; exit 1

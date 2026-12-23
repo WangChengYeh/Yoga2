@@ -1,12 +1,12 @@
 // 換教練：a GLB the person chooses replaces Luna as the coach. The file is checked like any
 // imported model (Yoga2-Humanoid-1 skeleton, glb-avatar.js), kept in this browser (IndexedDB)
 // and used on every visit until it is removed. It never leaves the device.
-import { loadUploadedAvatar } from './glb-avatar.js?v=0.20.7';
-import { el } from '../../devices/display/dom.js?v=0.20.7';
-import { createCoachStore, glbBytes } from './coach-store.js?v=0.20.7';
-import { MINE, coachFile, coachNow } from './coaches.js?v=0.20.7';
-import { net } from '../../devices/net/index.js?v=0.20.7';
-export { createCoachStore } from './coach-store.js?v=0.20.7';
+import { loadUploadedAvatar } from './glb-avatar.js?v=0.20.11';
+import { el } from '../../devices/display/dom.js?v=0.20.11';
+import { createCoachStore, glbBytes } from './coach-store.js?v=0.20.11';
+import { MINE, coachFile, coachNow } from './coaches.js?v=0.20.11';
+import { net } from '../../devices/net/index.js?v=0.20.11';
+export { createCoachStore } from './coach-store.js?v=0.20.11';
 
 // The model to use as coach: the saved GLB, checked again, or null for Luna.
 // hostMade: in a store app (#1656), a coach the host made (我的造型, kept by an app before 0.19.114) is not put on and is
@@ -30,14 +30,15 @@ async function fetchAgain(name) { const c = coachNow(name); return c?.file ? net
 // made; loadSavedCoach() looks at every file again anyway. → true: she was changed and the page stays.
 // free(): no show has her now. A show's rig takes hold of the coach's own bones at its start (show-rig.js): another one put on
 // in the middle lay under the floor to the show's end. Kept at once, put on when the show is over, one at a time.
-let wearer = null, noShow = () => true, panel = () => {}; // panel: the 「換教練」 card says who the coach is now, whoever changed it
-export const setCoachWearer = (fn, { free = () => true } = {}) => { wearer = fn; noShow = free; };
+// luna(): Luna's own file. It is here before the coach on the stage is touched (luna() below), and goes with the wearer: { luna: its bytes }.
+let wearer = null, noShow = () => true, lunaFile = null, brought = null, asked = 0, panel = () => {}; // panel: the 「換教練」 card says who the coach is now, whoever changed it
+export const setCoachWearer = (fn, { free = () => true, luna = null } = {}) => { wearer = fn; noShow = free; lunaFile = luna; brought = null; };
 export const AFTER_SHOW = '已經存好了，表演結束就換上。';
 let next = null, wearing = null; // next: waits for the show's end; wearing: being put on
 const puts = w => (next ??= (async () => {
   do await (wearing ? wearing.catch(() => {}) : noShow() ? null : new Promise(done => setTimeout(done, 250))); while (wearing || !noShow());
   next = null; // from here on a further change is a new one
-  wearing = (async () => w())(); try { await wearing; } finally { wearing = null; }
+  const luna = brought; brought = null; wearing = (async () => w({ luna }))(); try { await wearing; } finally { wearing = null; }
 })());
 /** One being put on just now, or null: a show that begins waits for her. */
 export const coachReady = () => wearing?.catch(() => {}) ?? null;
@@ -46,8 +47,17 @@ export function createCoachSwitch({ store = createCoachStore(), load = loadUploa
   return {
     // glb: its bytes, or the file the person picked (read once, here).
     // waits(text): a show is on; what to say until she is changed.
-    async use(glb, name, { checked = false, before = () => {}, waits = () => {} } = {}) { const bytes = await glbBytes(glb); if (!checked) await load({ schema: 3, glb: bytes, name }); await store.save(bytes, name); before(); return put(waits); },
-    async luna({ before = () => {}, waits = () => {} } = {}) { await store.remove(); before(); return put(waits); },
+    async use(glb, name, { checked = false, before = () => {}, waits = () => {} } = {}) { const bytes = await glbBytes(glb); if (!checked) await load({ schema: 3, glb: bytes, name }); asked++; await store.save(bytes, name); before(); return put(waits); },
+    // Without her file nothing changes: the coach there stays, on the stage and in the store.
+    async luna({ before = () => {}, waits = () => {} } = {}) {
+      const mine = ++asked; before();
+      if (wear() && lunaFile) {
+        let file; try { file = await lunaFile(); } catch (error) { if (mine !== asked) return true; throw new Error('Luna 沒有下載完，教練先不換，網路好一點再按一次。', { cause: error }); }
+        if (mine !== asked) return true; // another coach was chosen meanwhile: that one it is
+        brought = file;
+      }
+      await store.remove(); return put(waits);
+    },
   };
 }
 

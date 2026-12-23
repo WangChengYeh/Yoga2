@@ -4,8 +4,8 @@
 // own state; the conversation holds the three and is the only one that knows them all: each gets, by name, only
 // the conversation's steps it needs (its ports), and says what happened through them (issue 657: they used to be
 // installed on this class and read and wrote one another's fields).
-import { Speaker } from '../../devices/sound-out/speaker.js?v=0.20.7';
-import { Listener, Echo, recognitionMessage, isNoise } from '../../devices/mic/index.js?v=0.20.7';
+import { Speaker } from '../../devices/sound-out/speaker.js?v=0.20.11';
+import { Listener, Echo, recognitionMessage, isNoise } from '../../devices/mic/index.js?v=0.20.11';
 
 export { recognitionMessage, isNoise };
 
@@ -43,7 +43,9 @@ export class VoiceSession {
   }
   beginInput(){this.failedSpeech=null;if(!this.inputActive){this.inputActive=true;this.onInputStart();}}
   finishInput(reason){if(this.inputActive){this.inputActive=false;this.onReplyEnd({reason});}}
-  cancelInput(){if(this.inputActive){this.inputActive=false;this.onInputCancel();}}
+  /** While what was said is being carried out (onText), nothing cancels the conversation: 「停止聆聽」 and 「停止語音」 turn the microphone
+   *  or her voice off, and her answer, on its way, still ends it. */
+  cancelInput(){if(this.inputActive&&!this.answering){this.inputActive=false;this.onInputCancel();}}
   emit(phase,message) { this.onState({phase,message,active:this.wanted}); }
   timer(fn,ms) { const id=this.setTimer(()=>{this.timers.delete(id);fn();},ms);this.timers.add(id);return id; }
   cancelTimer(id) { this.clearTimer(id);this.timers.delete(id); }
@@ -79,8 +81,10 @@ export class VoiceSession {
     this.beginInput();
     const turn=this.turn=(this.turn||0)+1,epoch=this.epoch;
     let reply;
+    this.answering=true;
     try{reply=this.onText(String(text).slice(0,300));}
     catch{reply='暫時無法處理這句話，請使用觸控操作。';}
+    finally{this.answering=false;}
     if(reply&&typeof reply.then==='function'){
       this.speechKind='reply';this.awaiting=turn;this.emit('thinking','正在準備 AI 回覆，說「暫停」可以打斷。');this.listen();
       const done=()=>{if(this.awaiting===turn)this.awaiting=null;};

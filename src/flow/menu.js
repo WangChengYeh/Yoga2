@@ -2,11 +2,11 @@
 // and starts it again, issue 578; issue 343: 「選項在scrolling動，後面的教練也在動」); it says nothing else to
 // anybody. Its Tour button walks every level once from 第 1 關 (the person, 2026-12-14; 「把demo 改成tour」 2026-12-15), its Yoga
 // button teaches every course in the yoga hall (issue 1389); a press stops either.
-import { el } from '../devices/display/dom.js?v=0.20.7';
-import { onDocument } from '../devices/touch/index.js?v=0.20.7';
+import { el } from '../devices/display/dom.js?v=0.20.11';
+import { onDocument } from '../devices/touch/index.js?v=0.20.11';
 
-/** levels(): the levels' flow once the 3D is ready (null before). say(text): the coach says it. */
-export function setupMenu({ document, pause, levels = () => null, say = () => {}, onRuntime = () => {}, onFailure = () => {} }) {
+/** levels(): the levels' flow once the 3D is ready (null before). say(text): the coach says it. letGo(): the look at a kitten ends (it holds the lesson still). */
+export function setupMenu({ document, pause, levels = () => null, say = () => {}, letGo = () => {}, onRuntime = () => {}, onFailure = () => {} }) {
   const menu = el(document, 'practice-settings'); let isOpen = false;
   const told = () => {
     if (Boolean(menu.open) === isOpen) return; // toggle events can come late, after it changed back
@@ -33,7 +33,7 @@ export function setupMenu({ document, pause, levels = () => null, say = () => {}
     const flow = levels();
     if (!flow) { say('3D 還在準備，好了再試一次。'); return; }
     if (flow.tourRunning) { flow.stopTour(); for (const r of runs) label(r, false); return; }
-    shut();
+    shut(); letGo(); // the person asks for her, as with the bar's 播放: what holds her still ends (pause-parts.js)
     const mine = ++turn; label(run, true);
     try { const r = await run.start(flow); onRuntime('tour', { phase: r.stopped ? 'stopped' : 'done', code: `${r.walked ?? r.taught}/${r.of}` }); }
     catch (error) { onFailure('levels', 'TOUR_ERROR', { error }); }

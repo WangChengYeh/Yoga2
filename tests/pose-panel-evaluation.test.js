@@ -13,7 +13,7 @@ function harness(caps={camera:60,analysis:15},view=null /* any lesson: at → { 
  const panel=setupPosePanel({coachPoints:()=>view?{points:view(time).coach}:({points:bonesOf(poseSample(courseTime).landmarks[0])}) /* the coach doing the course (issue 1445) */,getCaps:()=>caps,createSession:opts=>{options=opts;return session;},getFrame:()=>view?view(time).frame:courseFrame(courseTime),isPlaying:()=>playing,isPowerSaving:()=>false,now:()=>time,setTimer:(fn,delay)=>{const id=Symbol();timers.set(id,{fn,at:time+delay});return id;},clearTimer:id=>timers.delete(id)});
  if(view)nodes.get('camera-video').videoWidth=640*8/7;  // the picture lesson-camera.js draws (its ASPECT)
  options.onState({phase:'active',message:'active',preview:true});
- return {panel,nodes,timers,options,setCourse(value){courseTime=value;panel.contextChanged();},pause(){playing=false;panel.contextChanged();},send(at,{ghost=false,...settings}={}){time=at;const data=view?view(at).data:poseSample(courseTime,{...settings,capturedAt:at});if(ghost)data.landmarks.push(data.landmarks[0].map(p=>({...p})));data.context=options.getContext();options.onResult(data,time);},expire(at){time=at;for(const [id,timer] of [...timers])if(timer.at<=time){timers.delete(id);timer.fn();}},dispose(){globalThis.document=saved.document;globalThis.window=saved.window;}};
+ return {panel,nodes,timers,options,setCourse(value){courseTime=value;panel.contextChanged();},pause(){playing=false;panel.contextChanged();},send(at,{ghost=false,nobody=false,late=0 /* how long the detection took */,...settings}={}){time=at;const data=view?{...view(at).data,capturedAt:at-late}:poseSample(courseTime,{...settings,capturedAt:at-late});if(nobody)data.landmarks=[],data.worldLandmarks=[];if(ghost)data.landmarks.push(data.landmarks[0].map(p=>({...p})));data.context=options.getContext();options.onResult(data,time);},expire(at){time=at;for(const [id,timer] of [...timers])if(timer.at<=time){timers.delete(id);timer.fn();}},dispose(){globalThis.document=saved.document;globalThis.window=saved.window;}};
 }
 test('camera integration exposes stable structured evaluation, expires UI and stops stale praise',()=>{
  const h=harness();try{
@@ -49,6 +49,35 @@ test('issue 1835: a busy phone (the load control at 25 %) still says how the per
   assert.ok(seen.matched>15&&seen.stabilizing<=2,JSON.stringify(seen));
  }finally{h.dispose();}
 });
+// A slow phone: [how long a detection takes, the least time between two (its reading speed)]; it rests half as long as it worked (devices/body-camera/session.js).
+const SLOW=[[500,500],[600,333],[700,333],[1000,333],[1400,333]],pace=([took,least])=>took+Math.max(least,took/2)+30;
+test('issue 1835: a detection of half a second to 1.4 s still tells how the person does, and the words do not come and go',()=>{
+ for(const phone of SLOW){const h=harness();try{
+  const [took]=phone,gap=pace(phone),fb=()=>h.nodes.get('camera-feedback').textContent;let told=false,n=0;
+  for(let t=0;t<30000;t+=gap){h.expire(t+took-1);if(told)assert.match(fb(),/很接近/,`${took} ms: before reading ${n}`);h.send(t+took,{late:took});n++;told||=/很接近/.test(fb());if(n>=5)assert.ok(told,`${took} ms: told after ${n} readings`);}
+  assert.ok(h.panel.diagnostics.compare.held>15,`held ${h.panel.diagnostics.compare.held}`);
+  h.expire(60000);assert.match(fb(),/已過期/,'no reading at all: the words go');assert.equal(h.panel.summary.valid,false);
+ }finally{h.dispose();}}
+});
+test('issue 1748: on a slow phone too a foot on the standing knee is told, and its mark on her does not flicker',async()=>{
+ const {lessonCamera}=await import('./helpers/lesson-camera.js'),see=await lessonCamera();
+ const move=p=>{const down=p[27][1]-(p[26][1]+.06);for(const i of [27,29,31])p[i][1]-=down;};
+ for(const phone of SLOW.filter((_,i)=>i%2===0)){const h=harness(undefined,at=>see('y1-tree',{at,move}));try{
+  const [took]=phone,gap=pace(phone);let n=0,drawn=false;
+  for(let t=0;t<9000;t+=gap){if(drawn)for(let u=t+took-gap+50;u<t+took;u+=50){h.expire(u);assert.equal(h.panel.warning?.key,'tree-foot-knee',`${took} ms, reading ${n}`);assert.match(h.nodes.get('camera-feedback').textContent,/避開膝蓋/);}
+   h.expire(t+took-1);h.send(t+took,{late:took});n++;drawn||=Boolean(h.panel.warning);if(n>=4)assert.ok(drawn,`${took} ms`);}
+ }finally{h.dispose();}}
+});
+test('issue 1837: a reading without the person lets their points go, not the seconds held; one result for each move, with all of it',()=>{
+ const h=harness();try{
+  const fb=()=>h.nodes.get('camera-feedback').textContent,held=()=>h.panel.diagnostics.compare.held,name=courseFrame(8).lesson.name;let t=0;
+  for(let i=0;i<12;i++)h.send(t+=333);const was=held();assert.ok(was>3);
+  h.send(t+=333,{nobody:true});assert.doesNotMatch(fb(),/做完/);assert.equal(h.panel.scores.match,0);
+  h.send(t+=20000);assert.equal(held(),was,'the time away is not held');for(let i=0;i<3;i++)h.send(t+=333);assert.ok(held()>was+.9&&held()<was+1.1,`it goes on: ${was} → ${held()}`);
+  const all=held();h.send(t+=333,{nobody:true});h.setCourse(30);h.send(t+=333,{nobody:true});h.pause();h.send(t+=333);
+  assert.match(fb(),new RegExp(`^${name}做完：平均吻合 \\d+%，最高 \\d+%，保持 ≥85% 共 ${all} 秒`),'the next move began while nobody was seen');
+ }finally{h.dispose();}
+});
 test('issue 1837: the last move of a course says its result when the course ends, and once',()=>{
  const h=harness();try{
   const fb=()=>h.nodes.get('camera-feedback').textContent,first=courseFrame(COURSE_DURATION-10).lesson;let t=0;
@@ -77,6 +106,18 @@ test('issue 1748: on the page, a foot on the standing knee is the words shown an
   assert.match(h.nodes.get('camera-feedback').textContent,/^腳掌放在大腿內側或小腿，避開膝蓋。（吻合 \d+%・保持 0\.0 秒）$/);
   const hint=h.panel.displayHint;assert.equal(hint.message,'腳掌放在大腿內側或小腿，避開膝蓋。');assert.equal(hint.kind,'hint');assert.ok(!Number.isFinite(hint.values.measured),'no 「影像角度」 for it');
   assert.equal(h.panel.scores.worst.advice,'腳掌放在大腿內側或小腿，避開膝蓋','and what the AI is told');
+ }finally{h.dispose();}
+});
+test('issue 1748: on the page, the warning to draw on her comes with the words, stays through a missed reading, goes when put right, on pause and with the camera',async()=>{
+ const {lessonCamera}=await import('./helpers/lesson-camera.js'),see=await lessonCamera();let wrong=true;
+ const move=p=>{if(!wrong)return;const down=p[27][1]-(p[26][1]+.06);for(const i of [27,29,31])p[i][1]-=down;},on={key:'tree-foot-knee',sides:['Left']}; // his right knee: her left
+ const h=harness(undefined,at=>see('y1-tree',{at,move}));try{
+  let t=0;const send=(n,w)=>{wrong=w;for(let i=0;i<n;i++)h.send(t+=300);return h.panel.warning;};
+  assert.equal(send(1,true),null);assert.equal(send(1,true),null);assert.deepEqual(send(2,true),on);assert.match(h.panel.displayHint.message,/避開膝蓋/);
+  assert.deepEqual(send(1,false),on);assert.deepEqual(send(1,true),on);assert.equal(send(5,false),null,'put right');
+  assert.deepEqual(send(4,true),on);h.expire(t+1600);assert.equal(h.panel.warning,null,'no new reading');t+=1600;
+  assert.deepEqual(send(4,true),on);h.options.onState({phase:'off',message:'off',preview:false});assert.equal(h.panel.warning,null);
+  h.options.onState({phase:'active',message:'active',preview:true});assert.deepEqual(send(4,true),on);h.pause();assert.equal(h.panel.warning,null,'paused, the words have none either');assert.equal(send(5,true),null);
  }finally{h.dispose();}
 });
 test('issue 1782: on the page, half of the deep fold in 晚間放鬆前彎 is right and its seconds are held',async()=>{

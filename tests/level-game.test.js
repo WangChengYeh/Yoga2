@@ -36,10 +36,10 @@ test('the steps of a level whose show has its lesson in the middle', () => {
 
 // The app around the game: a stage whose acts end when told, a storage, what was said.
 function table({ tour = false } = {}) {
-  const t = { acts: [], said: [], lessons: 0, ended: 0, acting: false, store: {}, talking: false };
-  const stage = { act(n, o) { t.acts.push([n, o.caption]); t.acting = true; return o.say || ''; }, finish() { t.acting = false; }, know(s) { t.known = s; }, get acting() { return t.acting; } };
+  const t = { acts: [], lines: [], said: [], lessons: 0, ended: 0, acting: false, store: {}, talking: false };
+  const stage = { act(n, o) { t.acts.push([n, o.caption]); t.lines.push(o.lines); t.acting = true; return o.say || ''; }, finish() { t.acting = false; }, know(s) { t.known = s; }, get acting() { return t.acting; } };
   t.game = createLevelGame({ stage: () => stage, say: x => { t.said.push(x); t.talking = true; }, speaking: () => t.talking, hush: () => { t.talking = false; }, lesson: () => t.lessons++, ended: () => t.ended++, storage: { getItem: k => t.store[k] ?? null, setItem: (k, v) => { t.store[k] = v; } } });
-  t.done = () => { t.acting = t.talking = false; t.game.step(); }; t.game.start(show, 'x-1', { tour }); t.game.step(); return t;
+  t.done = () => { t.acting = t.talking = false; t.game.step(); }; t.game.start(show, 'x-1', { tour: () => tour && !t.stopped }); t.game.step(); return t;
 }
 
 test('a round: asked, chosen, acted, asked again; a rest when worn out; the ending is remembered', () => {
@@ -87,4 +87,21 @@ test('a longer story: told a sentence at a time, then what she says; what comes 
   t.game.choose(0); t.done(); t.done(); t.done(); const end = t.game.view; assert.deepEqual([end.ended, end.title], [true, '凍僵'], 'in the middle'); assert.deepEqual(end.badges, [{ name: '🥫勇敢', hint: '吃罐頭', won: true }, { name: '倒下', hint: '凍僵', won: true }]);
   t.game.again(); assert.equal(t.game.view.acting, true, 'no question is seen before the opening'); t.game.step(); t.done(); assert.equal(t.game.view.warning, '');
   assert.equal(JSON.parse(t.store['yoga2.badges.v1'])['y-1'].length, 2, 'kept for the next play');
+});
+
+// Found by a tracer: 「去第 14 關」 in a Tour, and that show went on answering its own questions.
+test('issue 1850: a game begun by the Tour is the person\'s from the moment the Tour is stopped: it waits for their answer', () => {
+  const t = table({ tour: true }); assert.equal(t.game.view.acting, true, 'the Tour chose'); t.stopped = true;
+  for (let i = 0; i < 6; i++) t.done(); assert.equal(t.game.view.acting, false); assert.equal(t.game.view.ended, false); assert.equal(t.ended, 0); assert.ok(t.game.choose(0));
+});
+
+// What a lesson's choice with a `back` line tells first (src/buildings/README.md) was cut in the same moment: the lesson begins, and a show's lines are over.
+test('issue 1875: what a lesson\'s choice tells before the lesson is told to its end, and only then she goes to the mat; 快一點 goes at once; skipped, the next play begins anew', () => {
+  const s = play({ id: 'z', venue: 'z', name: '回', rounds: [{ ask: '一', choices: [{ text: '瑜伽', act: 'a', lesson: true, tells: '膝蓋有點僵。', say: '先暖身。', back: { tells: '身體醒了。', say: '繼續走。' } }, { text: '走', act: 'a' }] }, { ask: '二', choices: [{ text: '好', act: 'a' }, { text: '不好', act: 'a' }] }], acts: { a: act }, endings: [{ title: '完', text: '好', act: 'a' }] });
+  const t = table(), lines = () => t.lines.at(-1).map(l => l.text); t.game.start(s, 'z-1'); t.game.step();
+  assert.ok(t.game.choose(0)); assert.equal(t.lessons, 0, 'not yet'); assert.deepEqual([t.acts.at(-1)[0], lines()], ['rest', ['膝蓋有點僵。', '先暖身。']]); assert.equal(t.game.view.acting, true); assert.equal(t.game.choose(1), false);
+  t.game.step(); assert.equal(t.lessons, 0, 'she is still telling it'); t.done(); assert.equal(t.lessons, 1); t.game.step(); assert.equal(t.lessons, 1, 'once');
+  t.game.start(s, 'z-1'); t.game.step(); assert.deepEqual([t.acts.at(-1)[0], lines()], ['a', ['身體醒了。', '繼續走。']]); t.done(); assert.equal(t.game.view.ask, '二');
+  t.game.again(); t.game.step(); t.game.choose(0); t.game.hurry(); assert.equal(t.lessons, 2);
+  t.game.again(); t.game.step(); t.game.choose(0); t.game.start(s, 'z-1') /* skipped while it was told, and played once more from the level's end */; t.game.step(); assert.equal(t.game.view.ask, '一'); assert.equal(t.lessons, 2);
 });

@@ -1,23 +1,23 @@
-import { frontOf } from '../../devices/display/front.js?v=0.20.7';
-import { poseFiles } from './pose-files.js?v=0.20.7';
-import { setupCameraPreviewLayout } from '../../devices/display/camera-preview-layout.js?v=0.20.7';
-import { createBars } from '../../devices/bars/index.js?v=0.20.7';
-import { HintManager } from '../talk/hint-manager.js?v=0.20.7';
-import { PoseEvaluationEngine, bodyNow } from './pose-evaluation.js?v=0.20.7';
-import { createPoseCompare, infoOf, withCompare, compareText, finishedText, tallyText } from './pose-compare.js?v=0.20.7';
-import { createPoseDebugOverlay } from './pose-debug.js?v=0.20.7';
-import { CAMERA_FPS, ANALYSIS_FPS, cameraPreferences } from '../../devices/stage-camera/camera-settings.js?v=0.20.7';
-import { humanObservation, humanContext } from '../talk/coach-context.js?v=0.20.7';
-import { CameraSession, createBodyCamera } from '../../devices/body-camera/index.js?v=0.20.7';
-import { createPoseEngine } from './pose-engine.js?v=0.20.7';
-import { feedbackKey, isFreshResult } from './pose-rules.js?v=0.20.7';
-import { framingNow } from './framing-hint.js?v=0.20.7';
-import { poseScores, learnStanding, ScoreDisplay } from './pose-score.js?v=0.20.7';
-import { Standing } from './pose-body.js?v=0.20.7';
-import { createMouthActivity } from './mouth-activity.js?v=0.20.7';
-import { createCompany } from './seen.js?v=0.20.7';
-import { el, one } from '../../devices/display/dom.js?v=0.20.7';
-import { createDebugView } from './debug-view.js?v=0.20.7';
+import { frontOf } from '../../devices/display/front.js?v=0.20.11';
+import { poseFiles } from './pose-files.js?v=0.20.11';
+import { setupCameraPreviewLayout } from '../../devices/display/camera-preview-layout.js?v=0.20.11';
+import { createBars } from '../../devices/bars/index.js?v=0.20.11';
+import { HintManager } from '../talk/hint-manager.js?v=0.20.11';
+import { PoseEvaluationEngine, bodyNow } from './pose-evaluation.js?v=0.20.11';
+import { createPoseCompare, createWarningHold, infoOf, withCompare, compareText, finishedText, tallyText } from './pose-compare.js?v=0.20.11';
+import { createPoseDebugOverlay } from './pose-debug.js?v=0.20.11';
+import { CAMERA_FPS, ANALYSIS_FPS, cameraPreferences } from '../../devices/stage-camera/camera-settings.js?v=0.20.11';
+import { humanObservation, humanContext } from '../talk/coach-context.js?v=0.20.11';
+import { CameraSession, createBodyCamera } from '../../devices/body-camera/index.js?v=0.20.11';
+import { createPoseEngine } from './pose-engine.js?v=0.20.11';
+import { feedbackKey, isFreshResult } from './pose-rules.js?v=0.20.11';
+import { framingNow } from './framing-hint.js?v=0.20.11';
+import { poseScores, learnStanding, ScoreDisplay } from './pose-score.js?v=0.20.11';
+import { Standing } from './pose-body.js?v=0.20.11';
+import { createMouthActivity } from './mouth-activity.js?v=0.20.11';
+import { createCompany } from './seen.js?v=0.20.11';
+import { el, one } from '../../devices/display/dom.js?v=0.20.11';
+import { createDebugView } from './debug-view.js?v=0.20.11';
 
 // While a level's show plays nothing checks her pose; the camera reads only the mouth (the iPhone's microphone waits for it,
 // devices/mic). A detection takes ~0.5 s on a slow phone and stops the picture for 0.2 s (OnePlus, level 2: one stutter a
@@ -34,7 +34,7 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
   const video = $('camera-video'), overlay = $('camera-overlay'), preview = $('camera-preview');
   const previewLayout=setupCameraPreviewLayout({preview,frame:$('camera-debug-frame'),video});
   let debugView=null;
-  const compare=createPoseCompare(),company=createCompany();
+  const compare=createPoseCompare(),warned=createWarningHold(),company=createCompany();
   const debugOverlay=createPoseDebugOverlay({canvas:overlay,enabled:()=>Boolean(debugView?.shown)});
   const lightCanvas = document.createElement('canvas'); lightCanvas.width = lightCanvas.height = 16;
   const lightContext = lightCanvas.getContext('2d', { willReadFrequently: true });
@@ -48,7 +48,10 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
     latestScores=scores;bars.scores.set(scoreDisplay.update(scores));
   }
   let evaluationTimer=null;
-  function resetEvaluation(){clearTimer(evaluationTimer);evaluationTimer=null;evaluator.reset();hints.reset();latestObservation=null;}
+  function resetEvaluation(){clearTimer(evaluationTimer);evaluationTimer=null;evaluator.reset();hints.reset();warned.reset();latestObservation=null;}
+  // No new reading in time: what the last one said is taken back (words, hint, the mark on her). What the readings agreed on so far is
+  // kept: the next one, however late (READING_GAP_MAX), counts on from it.
+  function expireWords(){evaluationTimer=null;hints.reset();warned.reset();latestObservation=null;feedback('相機關節資料已過期，等待新的觀察。','setup');}
   let key = null,latestObservation=null;const names=new Map();  // move id → its name, for the words after it
   const FINISHED_SHOWN_MS=15000;  // the move just done stays in the words for the pause after it
   let summary = {valid:false,message:'',updatedAt:0};
@@ -91,12 +94,12 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
       // The button itself (its look, its tap) is flow/default-media.js's alone (issue 907).
       $('camera-status').textContent = phase === 'active' ? '本機觀察中' : phase === 'requesting' ? '等待相機權限' : phase === 'loading' ? '準備辨識中' : phase === 'error' ? '暫時無法啟用' : '相機未開啟';
       preview.hidden = !showPreview;
-      if (phase !== 'active') { company.reset(); latestObservation=null; clear(); resetEvaluation(); key = null; showScores(null); }
+      if (phase !== 'active') { company.reset(); compare.lost(); latestObservation=null; clear(); resetEvaluation(); key = null; showScores(null); }
       feedback(message, phase === 'error' ? 'setup' : 'info');
       onMediaState();
       one(document, '.studio').classList.toggle('camera-on', showPreview);
     },
-    onStale: () => {latestObservation=null;showScores(null);onRuntime('camera-stale',{phase:session.engine?.diagnostics?.stage||'unknown'}); clear(); resetEvaluation(); feedback('相機畫面未及時更新，暫停動作判斷。', 'setup'); },
+    onStale: () => {compare.lost();latestObservation=null;showScores(null);onRuntime('camera-stale',{phase:session.engine?.diagnostics?.stage||'unknown'}); clear(); resetEvaluation(); feedback('相機畫面未及時更新，暫停動作判斷。', 'setup'); },
     onResult: (given, now) => {const data=company.of(given,now);mouth.add(data.jawOpen??null);
       if (video.videoWidth && video.videoHeight) {
         previewLayout.update();
@@ -106,18 +109,19 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
       const aspect=video.videoWidth/video.videoHeight||1;if(people.length===1&&data.context?.frame)learnStanding(standing,people[0],data.context.frame,aspect);
       // 骨架對齊比對 (pose-compare.js, issue 1445): her skeleton now against the person's. Its score is 像教練, its joint most
       // off is the hint and the voice (「也換成它的」); 在鏡頭 stays pose-score.js's.
-      const move=data.context?.frame?.lesson;if(move)names.set(move.id,move.name);const compared=people.length===1&&move?compare.update(people[0],coachPoints()?.points,move.id,now,aspect,data.capturedAt,Boolean(move.side),Boolean(data.context.playing),bodyNow(data,data.context.frame,{aspect,standing})):(compare.reset(),null);
-      if(data.context?.frame?.complete)compare.finish(); // the course ended on this move: its words come now, not when the next one begins
+      const move=data.context?.frame?.lesson;if(move)names.set(move.id,move.name);const compared=people.length===1&&move?compare.update(people[0],coachPoints()?.points,move.id,now,aspect,data.capturedAt,Boolean(move.side),Boolean(data.context.playing),bodyNow(data,data.context.frame,{aspect,standing})):(compare.lost(move?.id,now),null);
+      if(data.context?.frame?.complete)compare.finish(now); // the course ended on this move: its words come now, not when the next one begins
       const scores=withCompare(people.length===1?poseScores(people[0],data.context?.frame,aspect,data.worldLandmarks?.[0],standing):{inFrame:0,match:0,parts:{}},compared);
       showScores(scores);
       debugOverlay.update(data,now,compared,infoOf(move?.name));
       if (!isFreshResult(data, getKey(), now)) { resetEvaluation(); feedback('等待目前課程的新關節資料。'); return; }
       const started=performance.now();
       const stable=evaluator.update(data,data.context.frame,{now,playing:data.context.playing,aspect:video.videoWidth/video.videoHeight,standing,compared});
+      warned.see(evaluator.raw?.valid?compared:null,stable.status==='correction',now,evaluator.gap);
       const observation=evaluator.raw||stable;
       const finished=performance.now();onEvaluationTiming(started,finished);
       clearTimer(evaluationTimer);
-      if(stable.expiresAt!==null)evaluationTimer=setTimer(()=>{resetEvaluation();feedback('相機關節資料已過期，等待新的觀察。','setup');},Math.max(0,stable.expiresAt-now));
+      if(stable.expiresAt!==null)evaluationTimer=setTimer(expireWords,Math.max(0,stable.expiresAt-now));
       const display=hints.acceptEvaluation(stable,{scope:getKey()});
       const shown=framingNow(display?{...stable,code:display.code,message:display.message,kind:display.kind}:stable,evaluator.raw);
       latestObservation=humanObservation(data,observation,shown,latestScores);
@@ -152,6 +156,8 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
       if(summary.kind==='observed'&&done&&summary.message===finishedText(done,names.get(done.key)))return {id:`compare-done-${done.key}`,code:'compare-done',source:'camera',kind:'observed',message:summary.message,timestamp:summary.updatedAt,expiresAt:done.at+FINISHED_SHOWN_MS,context:{scope:getKey(),generation:0}};
       if(h&&c&&(h.kind==='hint'||h.kind==='observed'))return {...h,tally:tallyText(c)};  // the second line: the hint's words stay, so no new hint each frame
       return h||(summary.kind==='setup'?{id:'camera-state',code:'camera-state',source:'camera',kind:'setup',message:summary.message,timestamp:summary.updatedAt,expiresAt:Infinity,context:{scope:getKey(),generation:0}}:null);},
+    /** The warning to draw on her now (coach/body/warning-marks.js): { key, sides } or null. */
+    get warning(){return warned.now(now());},
     get active() { return session.phase === 'active'; },
     get scores(){return latestScores?{...latestScores}:null;},
     get diagnostics(){return {debugView:debugView?.diagnostics??null,ring:debugOverlay.ring,compare:compare.diagnostics,mouth:mouth.diagnostics,people:company.diagnostics,scores:latestScores,settings:preference.value,effective:effective(),processingFPSCap:Math.min(effective().camera,effective().analysis),phase:session.phase,mode:session.engine?.mode||null,pipeline:session.diagnostics,summary:{...summary},evaluation:evaluator.snapshot(now()),hints:hints.diagnostics,video:{width:video.videoWidth,height:video.videoHeight,readyState:video.readyState}};},

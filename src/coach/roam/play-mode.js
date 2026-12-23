@@ -3,29 +3,29 @@
 // The course pauses; the practice AI is unchanged. The same tools are on the page as
 // window.__yoga2Tools (list / call), in the MCP tool shape, for any AI that drives the page.
 import * as THREE from 'three';
-import { COACH_TOOLS, LEVEL_TOOLS, checkTool, describeTool } from '../talk/coach-tools.js?v=0.20.7';
-import { createPlayCoach, crouched } from './play-motion.js?v=0.20.7';
-import { CHEERS } from '../../devices/sound-out/index.js?v=0.20.7';
-import { createPlayWorld } from './play-world.js?v=0.20.7';
-import { createCar, CAR_LOOP } from './play-car.js?v=0.20.7';
+import { COACH_TOOLS, LEVEL_TOOLS, checkTool, describeTool } from '../talk/coach-tools.js?v=0.20.11';
+import { createPlayCoach, crouched } from './play-motion.js?v=0.20.11';
+import { CHEERS } from '../../devices/sound-out/index.js?v=0.20.11';
+import { createPlayWorld } from './play-world.js?v=0.20.11';
+import { createCar, CAR_LOOP } from './play-car.js?v=0.20.11';
 const TAXIS = 3;
-import { STOPS, ROUND, createTaxiStops } from './taxi-stops.js?v=0.20.7';
-import { onHill, groundAt, offMat, TOWN_EXTENT } from './hill.js?v=0.20.7';
-import { townView, EXIT } from '../../devices/stage-camera/map-view.js?v=0.20.7';
-import { groundOut, inCity, sideOf } from './mountains.js?v=0.20.7';
-import { createWayBack } from '../show/way-back.js?v=0.20.7';
+import { STOPS, ROUND, createTaxiStops } from './taxi-stops.js?v=0.20.11';
+import { onHill, groundAt, offMat, TOWN_EXTENT } from './hill.js?v=0.20.11';
+import { townView, EXIT } from '../../devices/stage-camera/map-view.js?v=0.20.11';
+import { groundOut, inCity, sideOf } from './mountains.js?v=0.20.11';
+import { createWayBack } from '../show/way-back.js?v=0.20.11';
 const TOWN_WIDE = 90; // m round the town's middle the camera's walls are known: the town, the west block and the slopes (beyond: open)
-import { createTaxiRide } from './taxi-ride.js?v=0.20.7';
-import { createTownKittens, besideKitten } from './play-kittens.js?v=0.20.7';
-import { createPetFollow, findSeat } from './pet-follow.js?v=0.20.7';
-import { routeTo, walkLength, onWay, HOUSE_EXTENT as HOUSES } from './level-layout.js?v=0.20.7';
-import { ROAD } from './road.js?v=0.20.7';
+import { createTaxiRide } from './taxi-ride.js?v=0.20.11';
+import { createTownKittens, besideKitten } from './play-kittens.js?v=0.20.11';
+import { createPetFollow, findSeat } from './pet-follow.js?v=0.20.11';
+import { routeTo, walkLength, onWay, HOUSE_EXTENT as HOUSES } from './level-layout.js?v=0.20.11';
+import { ROAD } from './road.js?v=0.20.11';
 // The town with its car's road, in metres: how far the map's camera goes to fill the screen with it (map-view.js townFit).
 const TOWN_SIZE = TOWN_EXTENT; // the town, its road and the tower's hill (hill.js, issue 1400)
-import { streetShot, EYE_Y, CLOSE_TURNS, nearness, PLAY_FOV, REACH, closeShot, rideShot, rowShot, shotForSteps, onShot, createStageCamera, changeTo, seen } from '../../devices/stage-camera/index.js?v=0.20.7';
-import { solids, seesHer } from '../../show-kit/sight.js?v=0.20.7';
-import { el } from '../../devices/display/dom.js?v=0.20.7';
-import { reducedMotion } from '../../devices/display/motion.js?v=0.20.7';
+import { streetShot, EYE_Y, CLOSE_TURNS, nearness, PLAY_FOV, REACH, closeShot, rideShot, rowShot, shotForSteps, onShot, createStageCamera, changeTo, seen } from '../../devices/stage-camera/index.js?v=0.20.11';
+import { solids, seesHer } from '../../show-kit/sight.js?v=0.20.11';
+import { el } from '../../devices/display/dom.js?v=0.20.11';
+import { reducedMotion } from '../../devices/display/motion.js?v=0.20.11';
 
 const SKY = 0xcfe3ee;
 export const PLAY_TOOL = Object.freeze({ name: 'set_play_mode', description: '打開或關閉娛樂模式；只有打開時教練才會離開瑜伽墊走動。', inputSchema: { type: 'object', properties: { on: { type: 'boolean' } }, required: ['on'] } });
@@ -116,7 +116,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     const k = -camera.position.y / under.y, at = { x: camera.position.x + under.x * k, z: camera.position.z + under.z * k };
     if (!onWay(at.x, at.z)) return false;
     onRuntime('tap', { phase: 'street', code: `${at.x.toFixed(1)}:${at.z.toFixed(1)}` }); mark('command', { said: '走到這裡', steps: ['walk-to'] });
-    return goTo(at) !== false;
+    sent(); return goTo(at) !== false;
   }
   const seated = () => ride.riding && ride.state.phase !== 'out';
   // id: the stop to get in at; to: where she wants to go (a stop), or null: round and round.
@@ -128,11 +128,11 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     return ride.riding ? '已經在計程車上了。' : `好，正要去${at.name}坐計程車。`;
   };
   const outAt = id => { onward = null; ride.getOff(id); return `好，${STOPS[id].name}下車。`; };
-  /** 「我要下車」: at the stop the taxi stands at now, or the next one it comes to; not in it yet: it is not taken. */
+  /** 「我要下車」: at the stop the taxi stands at now (while she gets in: the one where she does), or the next one it comes to; not in it yet: it is not taken. */
   const leaveTaxi = () => {
     if (!active || !worldShown) return null; if (!ride.on) return '現在沒有在坐計程車。';
-    // Still getting in (door, in): out at the stop she is at, not the next one (issue 1912).
-    if (ride.riding) return seated() ? outAt(['door', 'in'].includes(ride.state.phase) ? ride.state.from : ride.state.to) : '好，正在下車。';
+    const { phase, from, to } = ride.state; if (phase === 'door') { onward = null; ride.getOff(from); return '好，不坐了。'; }
+    if (ride.riding) return seated() ? outAt(phase === 'in' ? from : to) : '好，正在下車。';
     ride.cancel('command'); coach.run([{ name: 'stop' }]); return '好，不坐了。';
   };
   const stopNear = p => (p.hill || onHill(p) ? 'hill' : Object.values(STOPS).filter(s => !s.hill).reduce((a, b) => (walkLength(p, b) < walkLength(p, a) ? b : a)).id), nearestStop = () => stopNear(coach.state);
@@ -314,12 +314,14 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     return on ? '離開瑜伽館，到外面的小鎮玩。可以說「向左轉九十度」「往前走兩公尺」「跳三下」「跳舞」「去第一關」「回瑜伽館」。' : '回到瑜伽館，繼續練習。';
   }
   // The levels' tools (go_level, next_level, back_to_map) go to play-levels.js (setLevelTool).
-  let levelTool = null;
+  // sent(): the person sends her somewhere here in the town that is no level's door (setSent: play-levels.js, the Tour is over then).
+  let levelTool = null, sent = () => {};
   function run(steps, { afterSpeech = false, said = null } = {}) {
     const level = steps?.find(step => LEVEL_TOOLS.includes(step.name));
     if (level) return levelTool ? levelTool(level) : null;
     if (!active || !steps?.length) return null;
     for (const step of steps) if (step.name === 'camera') moveCamera(step.arguments.action);
+    if (steps.some(step => step.name !== 'camera')) sent();
     const cab = steps.find(step => ['take_taxi', 'leave_taxi'].includes(step.name));
     if (cab) { mark('command', { said, steps: [describeTool(cab)] }); release('next-command'); const on = ride.on, text = cab.name === 'leave_taxi' ? leaveTaxi() : takeTaxi(nearestStop(), cab.arguments?.to); if (text && !on && ride.on) aim('street'); return text; }
     if (ride.on && steps.some(step => step.name !== 'camera')) { ride.cancel('command'); coach.run([{ name: 'stop' }]); }
@@ -392,7 +394,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     // The town's kittens and what can stand before them (kitten-look.js), while the open town is shown.
     get kittens() { return active && worldShown ? { key: 'town', cats, blockers: [world], busy: coach.state.doing === 'walk',
       // How far she is from one, whether she stands still, walking up to it and turning to it.
-      far: s => Math.hypot(s.x - coach.state.x, s.z - coach.state.z), still: !coach.state.busy, walk: s => goTo({ ...besideKitten(s, coach.state) }), face: s => coach.turnTo(Math.atan2(s.x - coach.state.x, s.z - coach.state.z)) } : null; },
+      far: s => Math.hypot(s.x - coach.state.x, s.z - coach.state.z), still: !coach.state.busy, walk: s => { sent(); return goTo({ ...besideKitten(s, coach.state) }); }, face: s => coach.turnTo(Math.atan2(s.x - coach.state.x, s.z - coach.state.z)) } : null; },
     cameraView: () => ({ camera: camera.position.toArray().map(v => +v.toFixed(2)), target: controls.target.toArray().map(v => +v.toFixed(2)) }),
   };
   // The open map shown or hidden while playing; shown again, its sky comes back too.
@@ -404,7 +406,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   // A tap on a taxi stop's sign: she takes the taxi from there (high: the screen's height in pixels).
   const stopAt = (x, y, high) => (active && worldShown ? stops.hit(x, y, camera, high, [world]) : null);
   const taxiStops = { what: (x, y, high) => { const id = stopAt(x, y, high); return id ? { kind: 'taxi-stop', name: id } : null; },
-    tap(x, y, high) { const id = stopAt(x, y, high); if (!id) return false; onRuntime('tap', { phase: 'taxi-stop', code: id });
+    tap(x, y, high) { const id = stopAt(x, y, high); if (!id) return false; onRuntime('tap', { phase: 'taxi-stop', code: id }); sent();
       if (seated()) { const text = outAt(id); if (ride.state?.phase !== 'out') say(text); return true; } // in the taxi: out there (issue 1376)
       const on = ride.on, text = takeTaxi(id); if (!on || ride.state?.phase === 'walk') aim('street'); say(text); return true; } };
   // The town seen from above, out of a level (flow/overlook.js): its taxi drives and its cats move, she is not in it.
@@ -412,7 +414,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   const alive = () => { const t = clock(), dt = Math.min(.25, Math.max(0, t - aliveAt)); aliveAt = t; drive(dt, null); cats.update(t); world.userData.update(t); };
   // What stands on a slope goes with it when that side is not drawn (issue 1159): the tower's house on the hill.
   const slope = { put: (object, x, z) => mountains.userData.alongSide(object, sideOf(x, z)), drop: object => mountains.userData.forget(object) };
-  return { follow, tapStreet, prepare: () => again(), setPet: next => { pet.set(next); again(); } /* her pet in the town: { kind, look } or null (flow/my-pets.js says which) */, get pet() { return pet.spot; }, get view() { return { facing: streetFacing, wide: base?.kind === 'town' }; } /* the way the street's view looks, or the whole town's: kept over a reload (issue 1185) */, slope, taxiStops, alive, setMode, run, speech, cheer, get timeline() { return timeline.map(e => ({ ...e })); }, go, goTo, place, update, setWorld, world, setLevelTool: fn => { levelTool = fn; }, setLeave: fn => { leave = fn; }, active: () => active,
+  return { follow, tapStreet, prepare: () => again(), setPet: next => { pet.set(next); again(); } /* her pet in the town: { kind, look } or null (flow/my-pets.js says which) */, get pet() { return pet.spot; }, get view() { return { facing: streetFacing, wide: base?.kind === 'town' }; } /* the way the street's view looks, or the whole town's: kept over a reload (issue 1185) */, slope, taxiStops, alive, setMode, run, speech, cheer, get timeline() { return timeline.map(e => ({ ...e })); }, go, goTo, place, update, setWorld, world, setLevelTool: fn => { levelTool = fn; }, setLeave: fn => { leave = fn; }, setSent: fn => { sent = fn; }, active: () => active,
     // The camera (issue 206): aim at a shot; hold the director while something else moves the camera
     // (a door opening); the bird's-eye view (「俯瞰街景」) and how far and how low it may go are the map's.
     // 相機遠近 changed (issue 222): it glides to the new distance.

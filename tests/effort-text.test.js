@@ -44,7 +44,8 @@ test('issue 1871: 現在用力 names the person\'s own side, as the cue does, no
   for (const [from, to] of holds) {
     const t = (from + to) / 2, { tree } = ALL_LESSONS['y1-tree'].motion(t), stands = tree.left > tree.right ? '右' : '左'; // the lesson's own sides are the person's
     const text = line('y1-tree', t), sides = text.match(/[左右](?=髖|膝|踝)/g) || [];
-    assert.ok(sides.length, `${t}s: ${text}`); assert.ok(sides.every((s) => s === stands), `${t}s, standing on the person's ${stands}: ${text}`);
+    assert.ok(sides.length, `${t}s: ${text}`); assert.equal(sides[0], stands, `${t}s, standing on the person's ${stands}: ${text}`); // the heaviest first: the standing hip; the raised leg's hip is held too
+    assert.doesNotMatch(text, new RegExp(`${stands}髖髂腰肌`), `the raised leg is the other one: ${text}`);
     const hers = effort.result().muscles[0].joint[0]; assert.notEqual(hers, stands, 'what is drawn on her stays on her own side');
   }
   const muscles = [{ joint: '左髖', muscle: '臀中肌', percent: 50, level: '重' }, { joint: '腰', muscle: '豎脊肌', percent: 25, level: '中' }];

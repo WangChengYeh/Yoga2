@@ -158,14 +158,18 @@ test('issue 1882: said in the town: a taxi to that stop; in it, out there; 「�
   } finally { globalThis.performance = real; }
 });
 
-test('issue 1912: 「我要下車」 while still getting in: out again at the stop she got in at, no ride', async () => {
-  const { setupPlayMode } = await import('../src/coach/roam/play-mode.js'); let now = 0; const real = globalThis.performance; globalThis.performance = { now: () => now };
+// While she gets in, the ride's next stop is already the one after: 「我要下車」 took her there.
+test('issue 1882: 「我要下車」 while she gets in: out where the taxi stands; still at its door: back to the kerb, not a ride', async () => {
+  const { setupPlayMode } = await import('../src/coach/roam/play-mode.js'), { checkTool } = await import('../src/coach/talk/coach-tools.js');
+  let now = 0; const real = globalThis.performance; globalThis.performance = { now: () => now };
   try {
-    const document = { getElementById: () => null, addEventListener() {}, removeEventListener() {}, documentElement: { dataset: {} } }, controls = { target: new THREE.Vector3(), update() {}, addEventListener() {}, minDistance: 1, maxDistance: 10, minPolarAngle: 0, maxPolarAngle: Math.PI }, camera = new THREE.PerspectiveCamera(); camera.position.set(0, 1.4, 4);
-    const play = setupPlayMode({ document, scene: new THREE.Scene(), coachStage: new THREE.Group(), camera, controls, say() {} }), run = until => { for (let i = 0; i < 9000 && !until(); i++) { now += 33; play.update(.033); } assert.ok(until()); }, say = text => play.run(parseMovement(text), { said: text }), at = () => play.api.ride, near = id => Math.hypot(play.state.x - STOPS[id].x, play.state.z - STOPS[id].z) < 1.5;
-    play.setMode(true); play.place(STOPS.east.x - 4, STOPS.east.z);
-    say('坐計程車'); run(() => at()?.phase === 'in'); const from = at().from, seen = new Set(); assert.match(say('我要下車'), new RegExp(`${STOPS[from].name}下車`));
-    for (let i = 0; i < 9000 && at(); i++) { seen.add(at().phase); now += 33; play.update(.033); }
-    assert.ok(!seen.has('ride'), `no ride: ${[...seen]}`); run(() => !play.state.busy); assert.ok(near(from), `out at ${from}`);
+    const document = { getElementById: () => null, addEventListener() {}, removeEventListener() {}, documentElement: { dataset: {} } }, camera = new THREE.PerspectiveCamera(), controls = { target: new THREE.Vector3(), update() {}, addEventListener() {} }; camera.position.set(0, 1.4, 4);
+    const play = setupPlayMode({ document, scene: new THREE.Scene(), coachStage: new THREE.Group(), camera, controls }), at = () => play.api.ride, run = until => { for (let i = 0; i < 9000 && !until(); i++) { now += 33; play.update(.033); } assert.ok(until()); };
+    play.setMode(true);
+    for (const id of ['east', 'west', 'hill']) for (const phase of ['door', 'in']) {
+      const stop = STOPS[id]; play.place(stop.x, stop.z); play.run([checkTool('take_taxi')]); run(() => at()?.phase === phase); assert.equal(at().from, id); assert.notEqual(at().to, id);
+      const text = play.run([checkTool('leave_taxi')]); assert.match(text, phase === 'door' ? /不坐了/ : new RegExp(`${stop.name}下車`)); const t0 = now; run(() => !at() && !play.state.busy);
+      assert.ok(now - t0 < 8000, `${id}, ${phase}: ${(now - t0) / 1000} s`); assert.ok(Math.hypot(play.state.x - stop.x, play.state.z - stop.z) < .1, `${id}, ${phase}`);
+    }
   } finally { globalThis.performance = real; }
 });

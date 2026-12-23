@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { loadCharacter, position } from './helpers/character.js';
 import { prepareStandingCoach, BODY_MASS as RIG_MASS } from '../src/coach/lesson/rig.js';
 import { BODY_MASS, skinLow } from '../src/coach/body/mass.js';
-import { simulate, GRIP, byAngle, STRENGTH } from '../src/coach/body/simulator.js';
+import { simulate, centres, GRIP, byAngle, STRENGTH } from '../src/coach/body/simulator.js';
 import { floorUnder } from './helpers/gravity.js';
 import { ALL_LESSONS } from '../src/courses/index.js';
 
@@ -119,4 +119,44 @@ test('issue 1498 E: holding a twist, the obliques; the thigh resting on the calf
   assert.ok(tw && tw.muscle === '腹斜肌' && tw.percent > 15, `twist: the obliques hold it (${tw?.percent.toFixed(0)})`);
   assert.ok(!sim('y1-mountain', 1).joints.some((j) => j.joint === '轉身'), 'facing ahead: no twist');
   assert.ok(sim('y1-child', 30).joints.filter((j) => j.joint.endsWith('膝')).every((j) => j.percent < 40), 'child: knees folded, thighs on calves');
+});
+
+// #1498 「有研究正確的姿勢，施力，跟我們的simulator 是否對齊」: against what is measured in people holding these poses.
+const pull = (r, joint, muscle) => r.joints.find((j) => j.joint === joint && j.muscle === muscle)?.percent || 0;
+test('issue 1498: the turning forces are those measured in people: tree and warrior-2 (Wang et al. 2013, PMC3557154)', () => {
+  const nm = (r, joint, muscle) => r.joints.find((j) => j.joint === joint && j.muscle === muscle).nm / 55;
+  // Tree: the standing hip's abductors 12 % over walking's .87 N·m/kg; warrior-2: both hips' adductors about 4 × walking's .08.
+  const tree = nm(sim('y1-tree', 17), '右髖', '臀中肌'); assert.ok(tree > .8 && tree < 1.15, `tree: ${tree.toFixed(2)} N·m/kg`);
+  const w = sim('y1-warrior-2', 19.5); for (const side of ['左髖', '右髖']) { const v = nm(w, side, '內收肌'); assert.ok(v > .2 && v < .55, `warrior-2 ${side}: ${v.toFixed(2)} N·m/kg`); }
+});
+test('issue 1498: her parts weigh what the floor carries: all of her', () => {
+  pose(0, 'y1-mountain', ALL_LESSONS['y1-mountain'].motion(0));
+  assert.ok(Math.abs(centres(at).reduce((s, c) => s + c.share, 0) - 1) < 1e-9);
+});
+test('issue 1498: a knee or elbow pushed sideways, or a straight elbow, is held by the joint, not by its muscles', () => {
+  let r = sim('y1-tree', 17); // standing on one leg pushes the knee sideways: muscles take 11–14 % of that (Lloyd and Buchanan)
+  assert.ok(pull(r, '右膝', '腿後肌群') < 25 && pull(r, '右膝', '股四頭肌') < 25, 'tree: the standing knee');
+  r = sim('y1-triangle', 19.5); assert.equal(pull(r, '右膝', '股四頭肌'), 0); assert.ok(pull(r, '右膝', '腿後肌群') > 10, 'triangle: over a straight front knee, its hamstrings');
+  for (const [id, t] of [['y1-warrior-2', 19.5], ['y1-mountain', 22], ['y1-down-dog', 23]]) assert.ok(sim(id, t).muscles.every((m) => !m.joint.endsWith('肘')), `${id}: straight arms`);
+  assert.ok(pull(sim('y1-fold', 12), '左膝', '腿後肌群') > 40, 'fold: the hamstrings still hold her');
+});
+test('issue 1498: a hip pushed two ways has two muscle groups at work, each with its own part', () => {
+  let r = sim('y1-warrior-1', 11); assert.ok(pull(r, '右髖', '臀大肌') > 10 && pull(r, '右髖', '臀中肌') > 10, 'warrior-1: the front hip, back and side');
+  r = sim('y1-tree', 17); assert.ok(pull(r, '左髖', '髂腰肌') > 10 && pull(r, '左髖', '臀中肌') < 30, 'tree: the lifted thigh is held up as well as out');
+});
+test('issue 1498: bending sideways, the side pulled long holds her', () => {
+  const right = sim('side', 10), left = sim('side', 22);
+  assert.ok(pull(right, '左腰', '腹斜肌') > 15 && !pull(right, '右腰', '腹斜肌') && !pull(right, '腰', '腹斜肌'), 'to her right: her left side');
+  assert.ok(pull(left, '右腰', '腹斜肌') > 15 && !pull(left, '左腰', '腹斜肌'), 'to her left: her right side');
+});
+test('issue 1498: the back holds a half fold and a back bend, and rests hanging all the way down', () => {
+  assert.ok(pull(sim('y1-fold', 21), '腰', '豎脊肌') > 40, 'half fold, the back flat');
+  assert.ok(pull(sim('y1-deep-fold', 21.5), '腰', '豎脊肌') < 10, 'deep fold: the tissues carry her (flexion–relaxation)');
+  const cobra = sim('y1-cobra', 18); assert.equal(cobra.muscles[0].muscle, '豎脊肌', 'cobra: her back works most'); assert.ok(cobra.muscles[0].percent < 42);
+  const cow = sim('y1-cat-cow', 9.5); assert.ok(pull(cow, '腰', '豎脊肌') > 5 && pull(cow, '腰', '豎脊肌') < 20 && !pull(cow, '腰', '腹直肌'), 'cow: the back, lightly');
+});
+test('issue 1498: of the ways to share her weight the least one is found: warrior-1 is the same on both sides', () => {
+  const list = (t, swap) => Object.fromEntries(sim('y1-warrior-1', t).muscles.filter((m) => m.percent > 6).map((m) => [swap ? m.joint.replace(/[左右]/, (c) => (c === '左' ? '右' : '左')) + m.muscle : m.joint + m.muscle, m.percent]));
+  const a = list(11), b = list(29, true); assert.deepEqual(Object.keys(a).sort(), Object.keys(b).sort());
+  for (const k of Object.keys(a)) assert.ok(Math.abs(a[k] - b[k]) < 3, `${k}: ${a[k].toFixed(0)} and ${b[k].toFixed(0)}`);
 });

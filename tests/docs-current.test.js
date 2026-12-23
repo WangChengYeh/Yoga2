@@ -39,11 +39,3 @@ test('issue 1607: the disabled debug-server is gone; reports go to report-server
   assert.equal(existsSync(new URL('../debug-server', import.meta.url)), false);
   assert.doesNotMatch(read('docs/DEBUGGING.md'), /debug-server/);
 });
-
-// Issue 1912: a tag on GitHub but not in this clone was made again here, and its push was refused with no word why.
-test('issue 1912: release.sh fetches the tag from GitHub before it decides whether to make one; FEATURES.md counts COACH_TOOLS', async () => {
-  const s = read('scripts/release.sh'), fetch = s.indexOf('git fetch -q origin "refs/tags/$TAG:refs/tags/$TAG"'), at = s.indexOf('AT=$(git rev-parse -q --verify "refs/tags/$TAG^{commit}"');
-  assert.ok(fetch > 0 && fetch < at, 'fetched first');
-  const { COACH_TOOLS } = await import('../src/coach/talk/coach-tools.js');
-  assert.match(read('docs/FEATURES.md'), new RegExp(`COACH_TOOLS\`（${COACH_TOOLS.length} 個）`));
-});

@@ -1,7 +1,7 @@
-import { coachBackground } from './coach-background.js?v=0.20.7';
-import { COURSES, COURSE, LESSONS, lessonStart, courseFrame, courseOf } from '../lesson/course.js?v=0.20.7';
-import { el, one } from '../../devices/display/dom.js?v=0.20.7';
-import { inApp } from '../../devices/platform/index.js?v=0.20.7';
+import { coachBackground } from './coach-background.js?v=0.20.11';
+import { COURSES, COURSE, LESSONS, lessonStart, courseFrame, courseOf } from '../lesson/course.js?v=0.20.11';
+import { el, one } from '../../devices/display/dom.js?v=0.20.11';
+import { inApp } from '../../devices/platform/index.js?v=0.20.11';
 
 // Every control used while practising can be said instead of tapped. Matching
 // is on the whole utterance after polite words are removed, so a sentence that
@@ -38,7 +38,8 @@ const speeds = [
 const NUMERAL = { '一': 1, '二': 2, '兩': 2, '两': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9, '十': 10 };
 const ordinalIndex = word => (NUMERAL[word] ?? Number(word)) - 1;
 const ORDINAL_WORD = '[一二兩两三四五六七八九十]|10|[1-9]';
-const normalize = text => String(text || '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}\p{M}.]/gu, '') /* punctuation, brackets, symbols: nobody says them, and 0.5倍 keeps its point */
+const spoken = text => String(text || '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}\p{M}.]/gu, ''); // punctuation, brackets, symbols: nobody says them, and 0.5倍 keeps its point
+const normalize = text => spoken(text)
   .replace(/^(?:教練|教练|老師|老师|luna)/, '').replace(/^(?:請你|请你|麻煩你|麻烦你|請|请|幫我|帮我|可以|我要|我想|要)/, '')
   .replace(/(?:一下|好嗎|好吗|可以嗎|可以吗|嗎|吗|吧|謝謝|谢谢)$/, '');
 // A name somebody wrote (a course pack's), as it is heard and safe inside a pattern: 「*新手課」 broke every spoken command.
@@ -101,8 +102,11 @@ export function classifyControl(raw, now = Date.now()) {
 
 export const HELP_TEXT = '可以說：開始、暫停、繼續、再一次、從頭開始、下一個動作、上一個動作、第二個動作、基本課程二、慢兩倍、慢四倍、一倍速、快一點、看正面、看側面、看背面、打開相機、關閉相機、全螢幕、離開全螢幕、打開教練骨架、關閉受力點、停止語音、關閉聆聽、截圖、回報問題＋發生什麼事。';
 
+/** Asked for a lesson's step when a level is done (its last movement, or the page after it). */
+export const LEVEL_DONE = '這一關做完了。可以說「再一次」「下一關」或「回地圖」。';
+
 // Carries out a command against the page. Returns the sentence to say back.
-export function runControl(command, { document: doc, dispatch, getState, navigate = url => globalThis.location.assign(url), listenOff = () => {}, camera = null }) {
+export function runControl(command, { document: doc, dispatch, getState, inLevel = () => false, navigate = url => globalThis.location.assign(url), listenOff = () => {}, camera = null }) {
   const $ = id => el(doc, id);
   const state = getState();
   if (command.op === 'help') return HELP_TEXT;
@@ -151,7 +155,7 @@ export function runControl(command, { document: doc, dispatch, getState, navigat
   if (command.op === 'restart') { dispatch({ type: 'restart' }); return '好，從頭開始。'; }
   if (command.op === 'lesson') {
     const now = courseFrame(state.time), index = command.index ?? (now.complete && command.step < 0 ? LESSONS.length - 1 : now.index + command.step);
-    if (now.complete && command.step > 0) return '這堂課的動作都做完了。可以說「再一次」，或「下一關」。';
+    if (now.complete && command.step > 0) return inLevel() ? LEVEL_DONE : '這堂課的動作都做完了。可以說「再一次」，或「下一堂課」。';
     if (index < 0) return '這已經是第一個動作。';
     if (index >= LESSONS.length) return '這是最後一個動作了。';
     // A lesson asked for by name starts at once (issue 210).
@@ -233,4 +237,6 @@ export function aiCommandPhrase(output) {
   return hits.sort((a, b) => b.length - a.length)[0] || null;
 }
 // Short yes / no answers to "你是要「…」嗎？".
-export const isYes = (text) => /^(?:對|对|是|是的|好|好的|要|沒錯|没错|對的|对的|嗯|恩|ok|yes)(?:啊|呀|喔|哦|吧)?$/.test(normalize(text));
+// 「要」 and 「可以」 are also the polite words normalize takes off the front of a command: alone they are the answer, so the words as said count too.
+const YES = /^(?:對|对|是|是的|好|好的|要|我要|可以|沒錯|没错|對的|对的|嗯|恩|ok|yes)(?:啊|呀|喔|哦|吧)?$/;
+export const isYes = (text) => YES.test(spoken(text)) || YES.test(normalize(text));

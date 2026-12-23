@@ -57,11 +57,11 @@ final class TtsBridge implements TextToSpeech.OnInitListener {
     private void listen() {
         ready = true;
         tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
-            @Override public void onStart(String id) { speaking = true; send(id, "start", null); }
-            @Override public void onDone(String id) { speaking = false; send(id, "end", null); }
-            @Override public void onError(String id) { speaking = false; send(id, "error", "synthesis-failed"); }
-            @Override public void onError(String id, int code) { speaking = false; send(id, "error", code == TextToSpeech.ERROR_NETWORK || code == TextToSpeech.ERROR_NETWORK_TIMEOUT ? "network" : "synthesis-failed"); }
-            @Override public void onStop(String id, boolean interrupted) { speaking = false; send(id, "error", "interrupted"); }
+            @Override public void onStart(String id) { said(true); send(id, "start", null); }
+            @Override public void onDone(String id) { said(false); send(id, "end", null); }
+            @Override public void onError(String id) { said(false); send(id, "error", "synthesis-failed"); }
+            @Override public void onError(String id, int code) { said(false); send(id, "error", code == TextToSpeech.ERROR_NETWORK || code == TextToSpeech.ERROR_NETWORK_TIMEOUT ? "network" : "synthesis-failed"); }
+            @Override public void onStop(String id, boolean interrupted) { said(false); send(id, "error", "interrupted"); }
         });
         send(null, "voices", null);
     }
@@ -103,13 +103,16 @@ final class TtsBridge implements TextToSpeech.OnInitListener {
         });
     }
 
-    @JavascriptInterface public void cancel() { main.post(() -> { speaking = false; if (ready) tts.stop(); }); }
+    @JavascriptInterface public void cancel() { main.post(() -> { said(false); if (ready) tts.stop(); }); }
+
+    /** A sentence began or ended; an engine that is closed has no say in what the next screen's coach is doing. */
+    private void said(boolean now) { if (!released) speaking = now; }
 
     /** #1745: closed while other engines were being tried: the default one (first) is shut down too, and an engine that
      *  answers after the close is shut down at its answer. */
     private volatile boolean released;
     void release() {
-        released = true; ready = false;
+        released = true; ready = false; speaking = false;   // closed in the middle of a sentence: no end is told, and speaking outlives this screen
         try { tts.shutdown(); } catch (Exception ignored) { }
         if (first != null && first != tts) try { first.shutdown(); } catch (Exception ignored) { }
     }
