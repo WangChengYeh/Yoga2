@@ -34,3 +34,9 @@ test('the picture before a show begins: a net post before her face is seen, one 
   const way = createWayBack(room(box(.08, 2.4, .08, [.1, 1.2, 2]), box(60, .1, 60, [0, -.05, 0]))); assert.equal(way.clear({ x: 0, z: 0 }, new THREE.Vector3(0, 1.3, 4)), false);
   assert.equal(way.clear({ x: 0, z: 0 }, new THREE.Vector3(3.7, 1.3, 1.4)), true);
 });
+
+test('issue 584: a lesson\'s camera stands before a rail right in front of it, not behind it (第 4 關, a phone lying down); a rail far from it, or grass all the way, does not move it', () => {
+  const rail = z => box(20, .06, .06, [0, 1.1, z]), to = (group, options) => createWayBack(group)(at, back, { most: 14.2, ...options });
+  assert.equal(to(room(rail(13.9))), 14.2, 'a show\'s shot is its maker\'s'); const near = to(room(rail(13.9)), { thin: 2 }); assert.ok(near < 13.6 && near > 12.5, `${near}`);
+  assert.equal(to(room(rail(9)), { thin: 2 }), 14.2); assert.equal(to(room(...Array.from({ length: 24 }, (_, i) => rail(1 + i * .55))), { thin: 2 }), 14.2);
+});

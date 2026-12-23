@@ -79,11 +79,28 @@ test('issue 1575: before a lesson the safety line is whole in large text too: it
  const css=readFileSync(new URL('../src/style.css',import.meta.url),'utf8');assert.match(css,/\[data-kind=safety\] #stage-hint-message\{-webkit-line-clamp:4\}/);assert.match(css,/\[data-kind=safety\]\{height:auto/);
 });
 
-test('issue 1013: a room on a wide screen: the choices are on the right, and on a phone lying down the picture keeps the left half',async()=>{
+test('issue 1013: a room on a wide screen: the choices are on the right, the room goes on behind them, and what the room says is no warning',async()=>{
  const {readFileSync}=await import('node:fs'),css=readFileSync(new URL('../src/style.css',import.meta.url),'utf8');
- assert.match(css,/@media\(orientation:landscape\) and \(max-height:560px\)\{html\[data-level-phase="choose"\] #viewport\{right:50%\}/);assert.match(css,/@media\(orientation:landscape\)\{html\[data-level-phase="choose"\] \.show-choices\{left:auto/);
+ assert.doesNotMatch(css,/data-level-phase="choose"\] #viewport/,'the yoga hall\'s pale green showed beside the picture');assert.match(css,/html\[data-level-phase="choose"\] \.choice-warning\{color:inherit\}/);assert.match(css,/@media\(orientation:landscape\)\{html\[data-level-phase="choose"\] \.show-choices\{left:auto/);
 });
 test('issue 1981: the camera is on, its models still loading: the line does not say to turn it on',async()=>{
  const {readFileSync}=await import('node:fs');
  assert.match(readFileSync('src/app.js','utf8'),/isCameraActive:\(\)=>Boolean\(posePanel\?\.mediaStatus\.open\)/);
+});
+
+// The person, 2026-12-23: 「文字遠遠看不到」. The cue was 13 px, cut off with 「…」 by a sentence about the camera behind it, over a line of 11 px.
+test('issue 605: the cue is whole and alone on the message line, camera on or off; the camera\'s sentence takes a turn on the second line',()=>{
+ let now=0;const nodes=new Map(),document={hidden:false,getElementById(id){if(!nodes.has(id))nodes.set(id,{textContent:'',hidden:true,dataset:{}});return nodes.get(id);},addEventListener(){},removeEventListener(){}},frame=courseFrame(8);
+ const panel=setupHintDisplay({document,getHint:()=>null,getFrame:()=>frame,isPlaying:()=>true,isCameraActive:()=>false,now:()=>now,setTimer:()=>1,clearTimer(){}}),seen=new Set();
+ for(;now<90000;now+=5000){panel.refresh();assert.equal(nodes.get('stage-hint-message').textContent,frame.cue);seen.add(nodes.get('stage-hint-values').textContent);}
+ assert.ok([...seen].some(t=>/開啟相機/.test(t)));panel.dispose();
+});
+test('issue 605: on an upright phone every cue fits its two lines, and no text of the lesson is under 13 px',async()=>{
+ const {readFileSync}=await import('node:fs'),css=readFileSync(new URL('../src/style.css',import.meta.url),'utf8'),{ALL_LESSONS}=await import('../src/courses/index.js');
+ const px=rule=>{const m=css.match(rule);assert.ok(m,String(rule));return Number(m[1])*16;},upright=css.slice(css.indexOf('Two bars only'));
+ const size=Number(upright.match(/\.stage-hint,body\.practice-fullscreen \.show-caption\{[^}]*font-size:([\d.]+)rem/)[1])*16,under=Number(upright.match(/#stage-hint-values\{font-size:([\d.]+)rem/)[1])*16;
+ assert.ok(size>=17&&under>=13,`${size} ${under}`);assert.ok(px(/\.stage-hint\{position:absolute[^}]*font-size:([\d.]+)rem/)>=16);
+ const line=Number(upright.match(/--bar-line:max\((\d+)px/)[1]);assert.ok(2*size*1.3+under*1.3+1+6<=line,'the message in two lines and the line under it');
+ const room=Math.floor((360-24-28-2)/size)*2,cues=new Set(Object.values(ALL_LESSONS).flatMap(l=>Array.from({length:Math.ceil(l.duration)},(_,t)=>l.cue(t).cue)));assert.ok(cues.size>50,`${cues.size}`);
+ for(const cue of cues)assert.ok(cue.length<=room,`${cue.length} > ${room}: ${cue}`);
 });

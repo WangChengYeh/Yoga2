@@ -8,6 +8,8 @@ import { solids, seesHer, learnPlace } from '../show-kit/sight.js?v=0.20.31';
 // A venue's fog is made for a show's camera, some 4 m from her. The lesson's long lens stands 10 m off, and all behind her was
 // one dark wall (第 6 關): there the fog begins as much farther away, and farther still when the person makes the picture smaller.
 const SHOW_STANDS = 4;
+// The lesson's 12° lens shows a hand's breadth at 1 m: no rail or rope so near before it (m; way-back.js `thin`). A show's shot is its maker's.
+const NO_RAIL = 2;
 // The mat is hers (docs/PLAY_LEVELS.md: she stands round 0, 0 and the mat opens there after the show). What of a venue stands on
 // it and hides her from the lesson's camera, as IC設計龍頭's train did (the lesson was all orange: its engine round her, issue 1057),
 // is put away for the lesson and back after it. What stands there and hides nothing (snow, a kitten beside her) stays.
@@ -32,7 +34,7 @@ export function createPlaceBehind({ scene, stageCamera, practiceView = null }) {
   let venue = null, before = null, own = 0, way = null, away = [], town = null;
   // What stops the camera in the venue (stageCamera.walls, the same rule as in the town): its walls; in the lesson the fog
   // begins behind her from where the camera is.
-  const walls = (at, toward, options) => { if (!way) return Infinity; const far = way(new THREE.Vector3(...at), new THREE.Vector3(...toward), options); if (own) fogFrom(Math.max(own, Math.min(options?.most ?? far, far))); return far; };
+  const walls = (at, toward, options) => { if (!way) return Infinity; const far = way(new THREE.Vector3(...at), new THREE.Vector3(...toward), own ? { ...options, thin: NO_RAIL } : options); if (own) fogFrom(Math.max(own, Math.min(options?.most ?? far, far))); return far; };
   const fogFrom = distance => { if (!venue.fog?.isFog || !scene.fog) return; const back = Math.max(0, distance - SHOW_STANDS); scene.fog.near = venue.fog.near + back; scene.fog.far = venue.fog.far + back; };
   const putBack = () => { if (!away.length) return; away.forEach(o => { o.visible = true; delete o.userData.offMat; }); away = []; if (venue?.group) way = createWayBack(venue.group); };
   const place = {

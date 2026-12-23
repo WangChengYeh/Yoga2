@@ -47,6 +47,11 @@ export function createBars(document) {
       const box = el(document, 'level-panel')?.getBoundingClientRect?.(), at = picture?.getBoundingClientRect?.(); if (!box?.height || !at?.height || box.top < at.top + at.height / 2) return 0;
       return Math.max(0, Math.round(at.bottom - box.top));
     },
+    /** How many px at the picture's right the card of choices lies over: a room's, on a wide screen; 0 where it lies across the bottom, or is not there. */
+    cardBeside(picture) {
+      const box = el(document, 'show-choices')?.getBoundingClientRect?.(), at = picture?.getBoundingClientRect?.(); if (!box?.width || !at?.width || box.left < at.left + at.width * .4) return 0;
+      return Math.max(0, Math.round(at.right - box.left));
+    },
     scores: {
       /** { inFrame, match } as 0–9 (null: no number yet); null: no scores, the place is empty. */
       set(scores) { last = scores || null; drawScores(); },

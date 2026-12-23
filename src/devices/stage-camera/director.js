@@ -55,10 +55,11 @@ export function rideShot(yaw = 0) {
 }
 
 // Three side by side, she in the middle (the Cosplay 館): as near as the picture's width allows, aimed low, so on an
-// upright phone they stand in the upper half, over the choices.
+// upright phone they stand in the upper half, over the choices. On its side the choices are beside her: aimed so that her feet stand on
+// the bar and the room's name on its wall is whole.
 export function rowShot(fov = 35, aspect = 1, half = 1.3) {
-  const t = Math.tan((fov * Math.PI) / 360), d = Math.max(1.45 / t, half / (t * Math.min(aspect, 2)));
-  return { pos: [0, 1.5, d], target: [0, 1.25 - .07 * d, 0], distance: d };
+  const t = Math.tan((fov * Math.PI) / 360), wide = aspect > 1, d = Math.max((wide ? 1.5 : 1.45) / t, half / (t * Math.min(aspect, 2)));
+  return { pos: [0, 1.5, d], target: [0, wide ? 1.5 - .09 * d : 1.25 - .07 * d, 0], distance: d };
 }
 
 // Where to try the close shot, in turn, when something stands between the camera and her (a house

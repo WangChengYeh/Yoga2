@@ -1,0 +1,40 @@
+// The rooms one walks into (Cosplay 館, 建築公司, 寵物店): what the person sees beside and behind the card of choices.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import * as THREE from 'three';
+import { createBars } from '../src/devices/bars/index.js';
+import { createStageCamera, PLAY_FOV } from '../src/devices/stage-camera/index.js';
+import { rowShot } from '../src/devices/stage-camera/director.js';
+import { createClearPicture } from '../src/flow/rooms.js';
+
+const rect = (left, top, right, bottom) => ({ getBoundingClientRect: () => ({ left, top, right, bottom, width: right - left, height: bottom - top }) });
+const lay = (camera, w, h) => createClearPicture({ stageCamera: createStageCamera({ camera }), picture: { canvas: { ...rect(0, 0, w, h), clientWidth: w, clientHeight: h } }, bars: { cardBeside: () => 0 }, now: () => 0 })('choose');
+const view = (w, h) => { const camera = new THREE.PerspectiveCamera(PLAY_FOV, w / h, .1, 100), shot = rowShot(PLAY_FOV, w / h); camera.position.set(...shot.pos); camera.lookAt(...shot.target); camera.updateMatrixWorld(); return camera; };
+
+test('issue 1013: a phone lying down: the picture is the whole screen, and she stands in the middle of what the card at the right leaves', () => {
+  const [w, h] = [926, 428], card = { ...rect(483, 100, 914, 352) }, canvas = { ...rect(0, 0, w, h), clientWidth: w, clientHeight: h }, camera = view(w, h), stageCamera = createStageCamera({ camera });
+  const bars = createBars({ getElementById: id => (id === 'show-choices' ? card : null) }), clear = createClearPicture({ stageCamera, picture: { canvas }, bars, now: () => 0 });
+  const x = () => (new THREE.Vector3(0, 1.2, 0).project(camera).x + 1) / 2 * w; assert.ok(Math.abs(x() - w / 2) < 1);
+  clear('choose'); assert.ok(Math.abs(x() - 483 / 2) < 1, `${x()}`); clear('map'); assert.ok(Math.abs(x() - w / 2) < 1, 'the next place has the whole picture');
+});
+test('issue 1013: an upright phone: the card lies across the bottom, nothing moves', () => {
+  const canvas = rect(0, 0, 428, 772), bars = createBars({ getElementById: id => (id === 'show-choices' ? rect(12, 640, 416, 850) : null) }); assert.equal(bars.cardBeside(canvas), 0);
+  assert.equal(createBars({ getElementById: () => null }).cardBeside(canvas), 0);
+});
+test('issue 1220: the room\'s name on its wall is whole: under the buttons along the top on an upright phone, in the picture on one lying down', () => {
+  for (const id of ['cosplay', 'company', 'pets']) {
+    const [, high, y, z] = readFileSync(new URL(`../src/venues/${id}.js`, import.meta.url), 'utf8').match(/p\.sign\('[^']+', \[[\d.]+, ([\d.]+)\], \[0, ([\d.]+), (-[\d.]+)\]/).map(Number);
+    for (const [w, h] of [[360, 740], [390, 844], [428, 926]]) { const camera = view(w, h); lay(camera, w, h); const top = (1 - new THREE.Vector3(0, y + high / 2, z).project(camera).y) / 2 * h; assert.ok(top >= 52, `${id} ${w}×${h}: ${top.toFixed(0)} px from the top`); }
+    for (const [w, h] of [[844, 390], [926, 428], [1440, 900]]) { const camera = view(w, h), px = (...at) => (1 - new THREE.Vector3(...at).project(camera).y) / 2 * h; assert.ok(px(0, y + high / 2, z) >= 0, `${id} ${w}×${h}: cut off at the top`); assert.ok(px(0, 0, 0) < h - 52, 'her feet above the bar'); }
+  }
+});
+test('issue 1013: the end of a level on a phone lying down: all of her is above the bar', () => {
+  const [w, h] = [926, 428], canvas = { ...rect(0, 0, w, h), clientWidth: w, clientHeight: h }, camera = new THREE.PerspectiveCamera(PLAY_FOV, w / h, .1, 100), stageCamera = createStageCamera({ camera });
+  camera.position.set(0, 1, 5); camera.updateMatrixWorld(); const middle = () => (1 - new THREE.Vector3(0, 1, 0).project(camera).y) / 2 * h, was = middle();
+  const clear = createClearPicture({ stageCamera, picture: { canvas }, bars: createBars({ getElementById: id => (id === 'level-panel' ? rect(12, 352, 914, 412) : null) }), now: () => 0 });
+  clear('result'); assert.ok(Math.abs(was - middle() - 38) < .5, 'up by half of what the bar covers'); clear('map'); assert.ok(Math.abs(middle() - was) < .5);
+});
+test('issue 1220: a room is named once on the bar', () => {
+  assert.match(readFileSync(new URL('../src/flow/level-panel.js', import.meta.url), 'utf8'), /doing === here\.name \? ''/);
+});

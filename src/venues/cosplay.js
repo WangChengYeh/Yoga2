@@ -21,7 +21,7 @@ export default {
     // The big mirror with its bulbs, as in a theatre's dressing room.
     p.box(0xd8a540, [3.5, 2.5, .06], [0, 1.55, -2.46]); p.box(0xe9f3f6, [3.3, 2.3, .06], [0, 1.55, -2.44], { roughness: .25 });
     p.many(new THREE.SphereGeometry(.055, 12, 8), 0xfff6da, 22, i => ({ at: i < 11 ? [-1.65 + i * .33, 2.76, -2.4] : [i % 2 ? -1.72 : 1.72, .55 + Math.floor((i - 11) / 2) * .42, -2.4] }), { emissive: 0xffe0a0, emissiveIntensity: 1 });
-    p.sign('Cosplay 館', [2, .42], [0, 3.15, -2.4], { color: '#b84a62', glow: true });
+    p.sign('Cosplay 館', [2, .42], [0, 2.8, -2.32], { color: '#b84a62', glow: true });
 
     // The people and their names, in a group of their own with looks of their own: drawn again, the old ones are freed.
     const crowd = new THREE.Group(); p.group.add(crowd); let stands = [];
