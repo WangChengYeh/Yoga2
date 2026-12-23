@@ -190,7 +190,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
     // Issue 625 (「按不到關卡、會移動」: back on the map 1.2 s into a show, and nothing said who asked): who moved it.
     onRuntime('level', { phase: state.phase, code: state.level || 'map', ...(event.by ? { source: event.by } : {}) });
     // Skipped, finished or left, a show's lines are over with it, and then its 暫停 (report 699): what the pause had kept was said again in the town.
-    if (state.phase !== 'show') { if (before.phase === 'show' || before.phase === 'result') voice.over?.(); pause?.release(SHOW_PAUSE); }
+    if (before.phase === 'result' || before.phase === 'show' && state.phase !== 'show') voice.over?.(); if (state.phase !== 'show') pause?.release(SHOW_PAUSE);
     run(before);
     return true;
   }

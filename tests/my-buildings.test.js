@@ -52,7 +52,7 @@ test('asked by an ID made here; looked for until it is made; kept; the page star
 test('建築公司: what is said while it listens is the description; sent; the block shows how far each is', async () => {
   const sent = [], mine = { list: [{ id: 'a'.repeat(16), state: 'building' }], room: 15, ask: async a => { sent.push(a); return { ok: true }; }, watch() {} };
   const c = createCompany({ mine, pick: async () => new Blob(['jpg']) }), pick = text => c.choose(c.view.options.findIndex(o => o.text.includes(text)));
-  c.enter(); assert.equal(c.heard('海邊燈塔'), null, 'not listening yet'); assert.equal(c.view.options.find(o => o.text.includes('送出')).lacks, '先說想要什麼');
+  c.enter(); assert.equal(c.view.options.find(o => o.text.includes('送出')).lacks, '先說想要什麼');
   await pick('說說'); assert.match(c.heard('海邊的紅色燈塔'), /記下來了/); await pick('照片'); assert.equal(c.view.options.find(o => o.text.includes('照片')).side, '已加一張');
   assert.equal(await pick('送出'), true); assert.equal(sent[0].text, '海邊的紅色燈塔'); assert.ok(sent[0].photo);
   await pick('我的街區'); assert.equal(c.view.options[0].lacks, '蓋房子中');
@@ -71,7 +71,7 @@ test('建築公司 said: a choice\'s name chooses it even while it listens; anyt
 
 test('issue 1056: while it listens the panel has a box to type in; what is typed is said, by the same one rule', async () => {
   const { createBars } = await import('../src/devices/bars/index.js'), mine = { list: [], room: 16, ask: async () => ({ ok: true }), watch() {} };
-  const c = createCompany({ mine }); c.enter(); assert.equal(c.view.write, undefined, 'no box before ①');
+  const c = createCompany({ mine }); c.enter(); assert.match(c.view.write, /例如/, 'she asks as they come in'); c.heard('一棟'); assert.equal(c.view.write, undefined);
   await c.choose(0); assert.match(c.view.write, /例如/);
   const made = []; const node = tag => { const n = { tagName: tag, children: [], dataset: {}, style: {}, listeners: {}, append(...k) { n.children.push(...k); }, replaceChildren(...k) { n.children = k; }, addEventListener(t, f) { n.listeners[t] = f; }, setAttribute() {} }; made.push(n); return n; };
   const box = node('div'), document = { getElementById: id => (id === 'show-choices' ? box : null), createElement: node };
@@ -350,6 +350,13 @@ test('pets where none is made from a photo: the town\'s cats and dogs, the host 
   const said = [], shop = createPetShop({ pets, say: (t) => said.push(t), pick: async () => { throw new Error('picked a photo'); } });
   shop.enter(); assert.doesNotMatch(said[0], /上傳|照片/);
   assert.equal(await shop.choose(1), true); assert.equal(pets.with, pets.town[1].id, 'a tap takes a town pet along');
+});
+
+test('issue 1961: the company room asks what to build and listens at once; a choice said is still the choice', async () => {
+  const { createCompany } = await import('../src/flow/company.js'), { sayable } = await import('../src/flow/level-game.js');
+  const said = [], room = createCompany({ mine: { closed: '', list: [], room: 5, watch() {} }, say: t => said.push(t) });
+  room.enter(); assert.match(said[0], /想蓋什麼樣的房子/); assert.ok(room.view.write); assert.match(room.heard('海邊的紅色燈塔'), /記下來了：「海邊的紅色燈塔」/); assert.equal(room.view.write, undefined);
+  assert.equal(sayable('③ 送出'), '送出');
 });
 
 // #1578: where nothing can be built, the room does not say how many more can be.

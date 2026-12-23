@@ -107,7 +107,7 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
         overlay.width = video.videoWidth; overlay.height = video.videoHeight;
       }
       const people=data.landmarks||[];
-      const aspect=video.videoWidth/video.videoHeight||1;if(people.length===1&&data.context?.frame)learnStanding(standing,people[0],data.context.frame,aspect);
+      const aspect=video.videoWidth/video.videoHeight||1;if(people.length===1&&data.context?.frame&&data.context.playing)learnStanding(standing,people[0],data.context.frame,aspect);
       // 骨架對齊比對 (pose-compare.js, issue 1445): her skeleton now against the person's. Its score is 像教練, its joint most
       // off is the hint and the voice (「也換成它的」); 在鏡頭 stays pose-score.js's.
       const move=data.context?.frame?.lesson,at=data.context?.frame?.localTime;if(move){names.set(move.id,move.name);const {index}=data.context.frame;if(doing.move===move.id&&at<doing.at-1){if(index===doing.index)compare.again();else compare.finish(now);}doing={move:move.id,index,at};}const compared=people.length===1&&move?compare.update(people[0],coachPoints()?.points,move.id,now,aspect,data.capturedAt,Boolean(move.side),Boolean(data.context.playing),bodyNow(data,data.context.frame,{aspect,standing}),Math.min(READING_GAP_MAX,readingLife(now-data.capturedAt,evaluator.gap))):(compare.lost(move?.id,now),null);

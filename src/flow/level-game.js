@@ -7,8 +7,8 @@ import { begin, choose, choicesOf, scoreOf, badgesOf, restOf, warningOf } from '
 // { level id: [endings seen] } and { level id: [badges won] }, on this device.
 const KEY = 'yoga2.endings.v1', BADGES = 'yoga2.badges.v1';
 
-/** A choice as it is said: no pictures, arrows or what stands in brackets. */
-export const sayable = text => String(text).replace(/（[^）]*）|\([^)]*\)/g, '').replace(/\p{Extended_Pictographic}|\uFE0F|\u200D|[\u2190-\u21FF]/gu, '').replace(/[。！？!?…\s]+$/, '').trim() || String(text);
+/** A choice as it is said: no pictures, arrows, numbers in a ring (③送出) or what stands in brackets. */
+export const sayable = text => String(text).replace(/（[^）]*）|\([^)]*\)/g, '').replace(/\p{Extended_Pictographic}|\uFE0F|\u200D|[\u2190-\u21FF\u2460-\u2473]/gu, '').replace(/[。！？!?…\s]+$/, '').trim() || String(text);
 
 /**
  * stage() → the show on screen ({ act, finish, know, acting }) or null; say(text) → its state (voice-panel.js sayInTurn): in turn, after what she is saying;

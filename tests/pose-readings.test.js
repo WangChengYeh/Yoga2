@@ -20,11 +20,15 @@ function judged({ lesson, t, image, world }) {
 }
 // name → what she says; every other one is right.
 const MISTAKES = { star: { 'feet 0': /雙腳再打開一點/ }, 'reach-behind': { 'low hangs': /手肘彎一點/ }, 'wide-fold': { 'feet 0': /雙腳再打開一點/ },
-  'y1-morning-sun': { '.85': /手抬高一點/, 'bent 45': /手肘伸直一點/, 'bent 70': /手肘伸直一點/ }, 'y1-cobra': { 'low .3': /手肘伸直一點/ } };
+  'y1-morning-sun': { '.85': /手抬高一點/, 'bent 45': /手肘伸直一點/, 'bent 70': /手肘伸直一點/ }, 'y1-cobra': { 'low .3': /手肘伸直一點/ },
+  lunge: { 'other foot': /換[左右]腳在前/ }, 'y1-warrior-1': { 'other foot': /換[左右]腳在前/, 'no step': /前腳再往前跨/ },
+  'y1-child': { 'hips 35': /臀部往後坐一點/, 'hips 45': /臀部往後坐一點/, 'hips 60': /臀部往後坐一點/ } };
+// Never held: the pose is not there.
+const NOT_HELD = new Set(['feet 0', 'other foot', 'no step', 'hips 45', 'hips 60']);
 test('issue 1954: her own picture, read by the pose model, is right in every hold and is held; so is what the words offer; a mistake is told', () => {
   assert.ok(readings.length > 80);
   for (const r of readings) {
     const j = judged(r), wrong = MISTAKES[r.lesson]?.[r.name], what = `${r.from} ${r.lesson} ${r.t} ${r.name}: ${j.status} ${j.said ?? j.message} ${Math.round(j.score)}`;
-    if (wrong) assert.match(j.said ?? '', wrong, what); else { assert.equal(j.status, 'matched', what); assert.ok(j.score >= HOLD_AT, what); }
+    if (wrong) { assert.match(j.said ?? '', wrong, what); if (NOT_HELD.has(r.name)) assert.ok(j.score < HOLD_AT, what); } else { assert.equal(j.status, 'matched', what); assert.ok(j.score >= HOLD_AT, what); }
   }
 });

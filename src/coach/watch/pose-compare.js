@@ -35,6 +35,8 @@ const WHOLE = Object.freeze({
   feet: { whole: true, key: 'feet', name: '雙腳', b: 27, cue: '雙腳再打開一點，比肩膀寬', say: '雙腳再打開一點' },
   leanRight: { whole: true, key: 'lean', name: '上半身', b: 12, cue: '上半身再往右邊側彎一點，雙腳踩穩', say: '上半身往右一點' },
 });
+/** 前後站 with the other foot in front: which one it is to be. */
+const swapped = side => { const foot = side === 'left' ? '左' : '右'; return { name: '前後腳', cue: `前後腳換過來，${foot}腳在前`, say: `換${foot}腳在前` }; };
 /** Nothing done of it is this far off, and the other way at most twice that: too far for 保持 to count (HOLD_AT, KEY_ROOM). */
 const WHOLE_OFF = 30;
 export const HOLD_AT = 85, CLOSE = 16 /* degrees. What the pose model reads of the coach's own picture is up to 15 off at a shoulder, an elbow, a hip or a knee: less is not told */, CLOSE_WHOLE = 8, HISTORY = 360, SMOOTH = .38, VOICE_EVERY_MS = 7000, VISIBLE = .35;
@@ -203,8 +205,8 @@ export function evaluate(user, coach, body = null, holding = null, side = false,
     rows.push({ j, tgt, cur, diff, score }); if (WRISTS.has(j.key) || ANKLES.has(j.key)) continue; // read 10 to 60 degrees wrong: drawn, not judged
     sum += score; n++; if (!worst || over(rows.at(-1)) > over(worst)) worst = rows.at(-1);
   }
-  // The feet wide (兩腿水平拉筋, 星星式): their gap over the hips' width.
-  const gap = p => (p[27] && p[28] && p[23] && p[24] ? Math.abs(p[27][0] - p[28][0]) / Math.max(1e-6, dist(p[23], p[24])) : NaN);
+  // The feet wide (兩腿水平拉筋, 星星式): how much further apart than the hips, over the hips' width.
+  const gap = p => (p[27] && p[28] && p[23] && p[24] ? Math.abs(p[27][0] - p[28][0]) / Math.max(1e-6, dist(p[23], p[24])) - 1 : NaN);
   // The whole body's part of the pose: `enough` of hers done is right; none of it is no pose, whatever the arms and legs do.
   const whole = (j, tgt, cur, enough, slope = WHOLE_OFF / enough) => {
     if (!Number.isFinite(cur)) return; const diff = Math.max(0, Math.min(2 * WHOLE_OFF, (enough - cur / tgt) * slope)), score = Math.max(0, 100 - diff * 1.7);
@@ -213,8 +215,9 @@ export function evaluate(user, coach, body = null, holding = null, side = false,
   const { twist = null, knee = null, frontKnee = null } = body?.target || {}, seen = body?.metrics || {};
   if (twist != null) whole(WHOLE[twist > 0 ? 'left' : 'right'], Math.abs(twist), seen.twist * Math.sign(twist), 1 / 3);
   if (knee != null) whole(WHOLE.squat, 180 - knee, 180 - seen.knee, .6);
-  else if (frontKnee && !frontKnee.wide) whole({ ...WHOLE.lunge, b: frontKnee.side === 'left' ? 25 : 26 }, 180 - frontKnee.angle, 180 - seen[`${frontKnee.side}Knee`], 1 / 2);
-  if (body?.target?.apart) whole(WHOLE.feet, gap(coach), gap(user), .65);
+  else if (frontKnee && !frontKnee.wide) whole({ ...WHOLE.lunge, ...(seen.otherFoot && swapped(frontKnee.side)), b: frontKnee.side === 'left' ? 25 : 26 }, 180 - frontKnee.angle, 180 - seen[`${frontKnee.side}Knee`], 1 / 2);
+  if (seen.otherFoot) worst = rows.find(r => r.j.say && r.j.key === 'down') ?? worst; // the rest follows from it
+  if (body?.target?.apart) whole(WHOLE.feet, gap(coach), gap(user), .65, 60);
   if (!side && !folding && twist == null) { // leaning to a side: the trunks in the picture
     const lean = p => { const t = [mid(p, 11, 12), mid(p, 23, 24)]; return t[0] && t[1] ? Math.atan2(t[0][0] - t[1][0], t[1][1] - t[0][1]) * 180 / Math.PI : NaN; }, hers = lean(coach);
     if (Math.abs(hers) > LEANS) whole(WHOLE[hers > 0 ? 'leanLeft' : 'leanRight'], Math.abs(hers), lean(user) * Math.sign(hers), 1 / 3);
@@ -226,7 +229,7 @@ export function evaluate(user, coach, body = null, holding = null, side = false,
   const average = n ? sum / n : 0, score = key ? Math.min(average, key.score + KEY_ROOM) : average;
   const warning = body && warningOf(body.target, body.metrics, holding);
   if (warning) worst = { j: warning, tgt: null, cur: null, diff: warning.error, score: null, warning: true };
-  else if (worst) worst = { ...worst, say: spokenCue(worst, user, coach, { side, folding, lunge: body?.target?.frontKnee != null && !body.target.frontKnee.wide, knee: rows.find(r => r.j.key === `${worst.j.key[0]}knee`) }) };
+  else if (worst) worst = { ...worst, say: spokenCue(worst, user, coach, { side, folding, seat: Boolean(body?.target?.padded), lunge: body?.target?.frontKnee != null && !body.target.frontKnee.wide, knee: rows.find(r => r.j.key === `${worst.j.key[0]}knee`) }) };
   return { score, rows, worst };
 }
 /** How far past what is right (a part of the whole body: CLOSE_WHOLE, its share is already taken off). */
