@@ -69,7 +69,8 @@ if [ -n "$BUMP" ]; then
   if [ -n "$ON" ]; then
     # #1666: on the change's own branch. First its ?v= stamps as main's, so merging main conflicts only where both changed
     # the same code (every stamp differs between two versions), then main merged in, then the new version on top.
-    git fetch -q origin main "$ON" && git checkout -q -B "$ON" "origin/$ON"
+    # A list with && does not stop the script by itself: without the branch, all that follows would be done on main.
+    { git fetch -q origin main "$ON" && git checkout -q -B "$ON" "origin/$ON"; } || { echo "Cannot get $ON from GitHub (is it there, or merged already?): nothing changed."; exit 1; }
     MAINV=$(git show origin/main:version.json | sed -n 's/.*"version": *"\([0-9.]*\)".*/\1/p')
     npm version "$MAINV" --no-git-tag-version --allow-same-version >/dev/null && node scripts/prepare-release.mjs >/dev/null
     git commit -qam "Stamps as main (v$MAINV)" || true
@@ -81,7 +82,7 @@ if [ -n "$BUMP" ]; then
     fi
     grep -q "^## v$VERSION（20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]）" CHANGELOG.md || { git checkout -q -; echo "CHANGELOG.md on $ON has no '## v$VERSION（YYYY-MM-DD）' section (dated, CLAUDE.md)."; exit 1; }
   else
-    git fetch -q origin main && git checkout -q -b "release/v$VERSION" origin/main
+    { git fetch -q origin main && git checkout -q -b "release/v$VERSION" origin/main; } || { echo "Cannot start release/v$VERSION from GitHub's main (is that branch here already?): nothing changed."; exit 1; }
   fi
   npm version "$VERSION" --no-git-tag-version --allow-same-version >/dev/null
   # #1609: the Xcode project's own version too, so a build from Xcode shows this version (ios/package.sh sets it on the command line).
@@ -151,11 +152,13 @@ if [ -n "$PUBLISH" ]; then
   step "5. Publish $TAG now (apps follow)"
   if gh release view "$TAG" >/dev/null 2>&1; then echo "$TAG is already released: adding the app files to it"
   else
-    # The tag is there already when a run stopped after it (GitHub did not make the release): it is used as it is.
+    # The tag is there already when a run stopped after it (GitHub did not make the release): it is used as it is. On GitHub
+    # (made from another computer, or this one's was taken off) it is on this very commit (step 1): that one is taken here too.
     AT=$(git rev-parse -q --verify "refs/tags/$TAG^{commit}" || true)
-    if [ -z "$AT" ]; then git tag -a "$TAG" -m "$TAG"
+    if [ -n "$RELEASED" ]; then echo "$TAG is on GitHub already, on this commit: used as it is"; git fetch -q origin "+refs/tags/$TAG:refs/tags/$TAG"
+    elif [ -z "$AT" ]; then git tag -a "$TAG" -m "$TAG"
     elif [ "$AT" != "$HEAD" ]; then echo "$TAG is a tag here on $(echo "$AT" | cut -c1-9), not this commit, and was never released: git tag -d $TAG, then this command again."; exit 1; fi
-    git push -q origin "$TAG"
+    [ -n "$RELEASED" ] || git push -q origin "$TAG" || { echo "GitHub did not take the tag $TAG (above): this command again goes on from here."; exit 1; }
     if [ -n "$WEB" ]; then printf '\n- App：這一版只更新網頁；App 每天最多跟上一次（用最新的網頁版）。\n' >> "$NOTES"; fi
     gh release create "$TAG" --title "Yoga Avatar 3D City $TAG" --notes-file "$NOTES"
   fi
@@ -201,8 +204,10 @@ step "7. Android"
 ADB=${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools/adb
 if [ -n "$ANDROID_FILES" ]; then
   cp "$ANDROID_FILES/Yoga2-$VERSION-android.apk" "$ANDROID_FILES/Yoga2-$VERSION-android.aab" "$OUT/"
-elif ! android/package.sh --out "$OUT" ${KEYSTORE:+--keystore "$KEYSTORE"}; then
-  FAILED="$FAILED android-build"
+else
+  # Only what this run builds: an earlier run's files, of other code, may still be here.
+  rm -f "$OUT/Yoga2-$VERSION-android."*
+  android/package.sh --out "$OUT" ${KEYSTORE:+--keystore "$KEYSTORE"} || { rm -f "$OUT/Yoga2-$VERSION-android."*; FAILED="$FAILED android-build"; note "Android 檔案：建置失敗，稍後補上"; }
 fi
 if [ -f "$OUT/Yoga2-$VERSION-android.aab" ]; then
   case "$(signer "$OUT/Yoga2-$VERSION-android.aab")" in
