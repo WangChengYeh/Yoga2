@@ -74,7 +74,7 @@ sealed class NativeLLM
             case "cancel": Cancel((int?)msg["target"] ?? -1); break;
             // Issue 1189: the AI is on only during yoga; a load under way ends first, at its next step.
             case "unload": ++loads; _ = Run(() => { CloseEngine(); return Task.CompletedTask; }); break;
-            case "forget": Change(state => state.Remove("failed")); break; // 「重試 AI 教練」: what failed before is tried again
+            case "forget": Change(state => { state.Remove("failed"); state.Remove("remembered"); }); break; // 「重試 AI 教練」: tried again from the best, as fresh (issue 1911)
         }
     }
 
