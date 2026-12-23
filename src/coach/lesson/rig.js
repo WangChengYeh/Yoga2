@@ -277,6 +277,21 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     const inv = hand.getWorldQuaternion(new THREE.Quaternion()).invert();
     handFrames.set(hand, { length: length.applyQuaternion(inv), palm: palm.applyQuaternion(inv) });
   }
+  // The elbow is a hinge: it bends only toward its crease. At rest (arms out, palms down) the crease faces her front: across the
+  // arm's length and the palm. Kept in the upper arm's own frame, so bend() can turn the arm until the crease is where the forearm goes.
+  const creases = new Map(), HINGE = [.1, .9]; // radians of elbow bend over which the arm turns: a straight arm has no crease to follow
+  for (const { arm, forearm, hand, sign } of arms) {
+    const f = handFrames.get(hand); if (!f || !arm || !forearm) continue;
+    const along = forearm.getWorldPosition(new THREE.Vector3()).sub(arm.getWorldPosition(new THREE.Vector3())).normalize(), palm = f.palm.clone().applyQuaternion(hand.getWorldQuaternion(new THREE.Quaternion()));
+    creases.set(arm, palm.cross(along).multiplyScalar(sign).normalize().applyQuaternion(arm.getWorldQuaternion(new THREE.Quaternion()).invert()));
+  }
+  // The upper arm turns about itself as the elbow bends (issue 2019, the person: 「手拉起來的過程裡面是需要旋轉的」): in 仙人掌 it had
+  // turned 7° on the way up and the elbow folded sideways; it turns out a quarter turn, and the palm comes to face the front by itself.
+  function hinge(arm, forearm, way) {
+    const crease = creases.get(arm); if (!crease) return;
+    arm.getWorldPosition(origin); forearm.getWorldPosition(end); const bent = currentDir.subVectors(end, origin).normalize().angleTo(way);
+    roll(arm, forearm, crease, way, THREE.MathUtils.smoothstep(bent, ...HINGE));
+  }
   const handQ = new THREE.Quaternion(), twistQ = new THREE.Quaternion(), fingers = new THREE.Vector3(), palmNow = new THREE.Vector3(), palmWant = new THREE.Vector3(), forearmDir = new THREE.Vector3();
   // Straightens the wrist (fingers along the forearm), in every pose, and turns the palm toward the midline by amount k.
   // The palm faces the midline, never away (2026-12-20: 「手掌朝內，不是朝外」). The turn is shared along the arm
@@ -284,31 +299,28 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
   function straightHand(forearm, hand, sign, k) {
     const f = handFrames.get(hand); if (!f) return;
     forearm.getWorldPosition(origin); hand.getWorldPosition(end); forearmDir.subVectors(end, origin).normalize();
-    // The palm's turn is shared by the upper arm (half), the forearm (a quarter) and the wrist, as a body
-    // shares it, so no one joint's skin twists.
-    for (const [bone, share] of [[forearm.parent, .5], [forearm, .25], [null, 0]]) {
+    // The palm's turn is shared by the upper arm (.3), the forearm (.5: it turns the most in a body) and the wrist, as a body
+    // shares it, so no one joint's skin twists. An arm going up turns OUT: the palm comes to the front on its way to the midline
+    // (issue 2019; it had turned in, the palm to the back, which pinches the shoulder). About half a turn, always that way round,
+    // so it never changes sides in the middle of a move (#1906). A forearm folded down behind the head (手後背接觸) takes the
+    // short way, and passes 180° with no turn at all.
+    const palmTurn = () => {
+      let angle = Math.atan2(palmNow.clone().cross(palmWant).dot(forearmDir), palmNow.dot(palmWant));
+      if (forearmDir.y < 0) return angle * Math.min(1, (Math.PI - Math.abs(angle)) / (Math.PI / 3)) * k;
+      if (angle * sign > .35) angle -= sign * 2 * Math.PI; // .35: already past the midline by a little is there, not a whole turn away
+      return angle * THREE.MathUtils.smoothstep(k, 0, .75); // from shoulder height on, done before the arm is up
+    };
+    for (const [bone, share] of [[forearm.parent, .3], [forearm, .5], [null, 0]]) {
       hand.getWorldQuaternion(worldQ);
       fingers.copy(f.length).applyQuaternion(worldQ);
       handQ.setFromUnitVectors(fingers, forearmDir);
       palmNow.copy(f.palm).applyQuaternion(worldQ).applyQuaternion(handQ); palmNow.addScaledVector(forearmDir, -palmNow.dot(forearmDir)).normalize();
       palmWant.set(-sign, 0, 0); own(palmWant); palmWant.addScaledVector(forearmDir, -palmWant.dot(forearmDir)).normalize();
       if (!share) break;
-      // An arm going up turns about half a turn, always the same way round, so it never changes sides in the middle
-      // of a move (#1906). A forearm folded down behind the head (手後背接觸) takes the short way, and
-      // passes 180° with no turn at all.
-      let angle = Math.atan2(palmNow.clone().cross(palmWant).dot(forearmDir), palmNow.dot(palmWant)), part = k;
-      if (forearmDir.y < 0) angle *= Math.min(1, (Math.PI - Math.abs(angle)) / (Math.PI / 3)); else if (angle * sign < 0) angle += sign * 2 * Math.PI;
-      if (forearmDir.y >= 0) part *= THREE.MathUtils.smoothstep(k, .1, .4); // it begins once the arm is on its way up
-      turn(bone, forearmDir, angle * share * part);
+      turn(bone, forearmDir, palmTurn() * share);
     }
-    hand.getWorldQuaternion(worldQ);
-    fingers.copy(f.length).applyQuaternion(worldQ);
-    handQ.setFromUnitVectors(fingers, forearmDir);
-    palmNow.copy(f.palm).applyQuaternion(worldQ).applyQuaternion(handQ);
-    palmWant.set(-sign, 0, 0); own(palmWant); palmWant.addScaledVector(forearmDir, -palmWant.dot(forearmDir)).normalize();
-    palmNow.addScaledVector(forearmDir, -palmNow.dot(forearmDir)).normalize();
-    twistQ.setFromUnitVectors(palmNow, palmWant);
-    handQ.premultiply(correction.identity().slerp(twistQ, k));
+    twistQ.setFromAxisAngle(forearmDir, palmTurn());
+    handQ.premultiply(twistQ);
     correction.copy(handQ);
     worldQ.premultiply(correction);
     hand.parent.getWorldQuaternion(parentQ).invert();
@@ -821,7 +833,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
       aim(arm, forearm, own(target));
       slimArm(sign > 0 ? 0 : 1, Math.max(0, Math.min(1, (side.arm - Math.PI / 2) / (Math.PI / 2))));
       target.set(sign * Math.sin(side.forearm), -Math.cos(side.forearm), side.forearmDepth ?? reach).normalize().applyAxisAngle(bendAxis, lean + tilt).applyAxisAngle(upAxis, twist);
-      aim(forearm, hand, own(target));
+      own(target); hinge(arm, forearm, target); aim(forearm, hand, target);
       straightHand(forearm, hand, sign, Math.max(0, Math.min(1, (side.arm - Math.PI / 2) / (Math.PI / 2))));
     }
     // Warrior 2 looks out over the front hand (the pose sheet, 2026-12-12: she faced the camera).
