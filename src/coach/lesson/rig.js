@@ -215,7 +215,7 @@ function roundKnees(model, legs) {
 const CREASE = [.35, .9], TREE_TURNS = .3;
 function halfJoints(model, pairs) {
   model.updateMatrixWorld(true);
-  const halves = pairs.map(({ from, to }) => { const half = new THREE.Bone(); half.name = to.name + 'Half'; half.userData.between = [from, to]; half.position.copy(to.position); half.quaternion.copy(to.quaternion); half.scale.copy(to.scale); to.parent.add(half); half.updateMatrixWorld(true); return { half, from, to, rest: to.quaternion.clone(), at: to.getWorldPosition(new THREE.Vector3()), along: /UpLeg$/.test(to.name) ? to.children.find((c) => c.isBone && c !== half).position.clone().normalize() : null }; }), rebuilt = new Map(), v = new THREE.Vector3();
+  const halves = pairs.map(({ from, to }) => { const half = new THREE.Bone(); half.name = to.name + 'Half'; half.userData.between = [from.name, to.name] /* names, not the bones: three copies userData as JSON when a show makes her double (beach, fighter, wrestle; issue 2090) */; half.position.copy(to.position); half.quaternion.copy(to.quaternion); half.scale.copy(to.scale); to.parent.add(half); half.updateMatrixWorld(true); return { half, from, to, rest: to.quaternion.clone(), at: to.getWorldPosition(new THREE.Vector3()), along: /UpLeg$/.test(to.name) ? to.children.find((c) => c.isBone && c !== half).position.clone().normalize() : null }; }), rebuilt = new Map(), v = new THREE.Vector3();
   model.traverse((mesh) => {
     if (!mesh.isSkinnedMesh || mesh.geometry.userData.halfJoints) return;
     let skeleton = rebuilt.get(mesh.skeleton);
@@ -430,7 +430,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     const inv = bone.matrixWorld.clone().invert(), pts = [];
     model.traverse((o) => {
       if (!o.isSkinnedMesh) return;
-      const k = o.skeleton.bones.indexOf(bone), halves = new Set(o.skeleton.bones.flatMap((b, j) => (b.userData.between?.includes(bone) ? [j] : []))), si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight; if (k < 0 || !si || !sw) return;
+      const k = o.skeleton.bones.indexOf(bone), halves = new Set(o.skeleton.bones.flatMap((b, j) => (b.userData.between?.includes(bone.name) ? [j] : []))), si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight; if (k < 0 || !si || !sw) return;
       for (let i = 0; i < o.geometry.attributes.position.count; i++) {
         let w = 0; for (let c = 0; c < 4; c++) if (si.getComponent(i, c) === k) w += sw.getComponent(i, c); else if (halves.has(si.getComponent(i, c))) w += sw.getComponent(i, c) / 2; // a half joint's point is half its bone's
         if (w >= .5) { o.getVertexPosition(i, vtx); pts.push(vtx.applyMatrix4(o.matrixWorld).applyMatrix4(inv).clone()); }
@@ -686,7 +686,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
       const mine = new Set([l.foot, l.toe]); l.toe.traverse((o) => mine.add(o));
       for (const mesh of skins) { const { position, skinIndex, skinWeight } = mesh.geometry.attributes, { bones } = mesh.skeleton;
         for (let n = 0; n < position.count; n++) { let bone = null, most = 0; for (let c = 0; c < 4; c++) { const w = skinWeight.getComponent(n, c); if (w > most) { most = w; bone = bones[skinIndex.getComponent(n, c)]; } }
-          if (bone?.userData.between) { const [a, b] = bone.userData.between; bone = b; for (let c = 0; c < 4; c++) if (bones[skinIndex.getComponent(n, c)] === a && skinWeight.getComponent(n, c)) bone = a; } // a half joint's point is the bone's that holds the rest of it
+          if (bone?.userData.between) { const [a, b] = bone.userData.between.map((name) => bones.find((x) => x.name === name)); bone = b; for (let c = 0; c < 4; c++) if (bones[skinIndex.getComponent(n, c)] === a && skinWeight.getComponent(n, c)) bone = a; } // a half joint's point is the bone's that holds the rest of it
           const thigh = bone === l.upLeg || bone === l.leg; if (!thigh && !mine.has(bone)) continue; mesh.getVertexPosition(n, v).applyMatrix4(mesh.matrixWorld);
           if (thigh) { v.sub(knee); const t = v.dot(up1) / long, bin = Math.floor(t * TREE_BINS); if (bin >= 0 && bin < TREE_BINS && Math.abs(v.z) < long * .09) inner[bin] = Math.max(inner[bin], v.dot(inward)); }
           else { low = Math.min(low, v.y); v.sub(ankle); const t = v.dot(ahead1); heel = Math.max(heel, -t); tip = Math.max(tip, t); } } }
@@ -762,7 +762,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     for (const a of arms) { put(a.arm, a.forearm); put(a.forearm, a.hand); } for (const l of legs) { put(l.upLeg, l.leg); put(l.leg, l.foot, true); put(l.foot, l.toe); } // of a shin its front too, where the hand goes: the calf is behind
     const inHead = new Set(); head.traverse((o) => inHead.add(o));
     model.traverse((mesh) => { if (!mesh.isSkinnedMesh) return; const { bones } = mesh.skeleton, { position, skinIndex, skinWeight } = mesh.geometry.attributes;
-      for (let i = 0; i < position.count; i++) { let k = 0; for (let c = 1; c < 4; c++) if (skinWeight.getComponent(i, c) > skinWeight.getComponent(i, k)) k = c; let bone = bones[skinIndex.getComponent(i, k)]; if (bone?.userData.between) bone = bone.userData.between[1]; else if (bone?.name.endsWith('Slim')) bone = arms.find((a) => bone.name === a.arm.name + 'Slim')?.arm;
+      for (let i = 0; i < position.count; i++) { let k = 0; for (let c = 1; c < 4; c++) if (skinWeight.getComponent(i, c) > skinWeight.getComponent(i, k)) k = c; let bone = bones[skinIndex.getComponent(i, k)]; if (bone?.userData.between) bone = bones.find((x) => x.name === bone.userData.between[1]); else if (bone?.name.endsWith('Slim')) bone = arms.find((a) => bone.name === a.arm.name + 'Slim')?.arm;
         const part = limb.get(bone); if (!part && !inHead.has(bone)) continue; mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld); if (!part) { skull.push(v.clone()); continue; }
         const d = v.clone().sub(part.from), t = d.dot(part.way) / part.long; if (t < 0 || t > 1) continue; d.addScaledVector(part.way, -t * part.long); const at_ = Math.min(5, Math.floor(t * 6)); part.all[at_].push(d.length()); part.front?.[at_].push(Math.max(0, d.z)); } });
     const share = (all, most) => { const each = all.map((a) => (a.length ? a.sort((x, y) => x - y)[Math.floor(a.length * most)] : 0)), known = each.filter(Boolean); return each.map((d) => d || (known.length ? known.reduce((x, y) => x + y) / known.length : .04)); };
