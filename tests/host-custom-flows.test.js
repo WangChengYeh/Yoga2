@@ -109,3 +109,25 @@ test('issue 1859: 「換教練」: 還原 Luna and the name on the card are what
   } finally { setCoachWearer(null); }
   assert.match(readFileSync('src/app.js', 'utf8'), /setupCoachPanel\(\{ document, current: \(\) => coachName \}\)/);
 });
+
+test('issue 1857: a finished house this device cannot keep is told so once, not fetched every half minute; a tap on it fetches it again', async () => {
+  let full = true; const kept = [], fails = [], store = { get: async () => null, put: async k => { if (full) throw new DOMException('The quota has been exceeded.', 'QuotaExceededError'); kept.push(k); } };
+  const h = block([{ id: A, state: 'sent', lot: 0 }], { ask: async () => ({ status: 200, data: { state: 'done', name: '燈塔', version: 'v1' } }) }, { store, onFailure: (a, b, c) => fails.push(c.stage) });
+  await h.once(); assert.equal(h.timers.length, 0, 'nothing more to look for'); assert.equal(h.took.length, 1); assert.deepEqual(fails, ['keep']);
+  assert.equal(h.mine.list[0].state, 'failed'); assert.match(h.mine.list[0].why, /存不下/);
+  const c = createCompany({ mine: h.mine }), pick = t => c.choose(c.view.options.findIndex(o => o.text === t)), house = () => c.view.options.find(o => o.text === '燈塔');
+  c.enter(); await pick('我的街區'); assert.match(house().side, /再拿一次/); assert.equal(house().lacks, undefined, 'it can be pressed');
+  full = false; await pick('燈塔'); await h.timers.shift()(); assert.deepEqual(kept, [A]); assert.equal(h.mine.list[0].state, 'kept'); assert.equal(h.mine.list[0].why, undefined);
+});
+
+test('issue 1857: a new version that does not fit: the old house stays, says why, and the new one is not fetched again and again', async () => {
+  const slow = [], h = block([{ id: A, state: 'kept', name: '燈塔', version: 'v1', lot: 0, claimed: true, redo: true }], { ask: async () => ({ status: 200, data: { state: 'done', name: '燈塔', version: 'v2' } }) }, { slowly: f => slow.push(f),
+    store: { get: async () => null, put: async () => { throw new Error('full'); } } });
+  await h.once(); slow[0](); await later(); await later(); assert.equal(h.took.length, 1); assert.equal(h.timers.length, 0);
+  assert.deepEqual([h.mine.list[0].state, h.mine.list[0].version, h.mine.list[0].redo], ['kept', 'v1', false]); assert.match(h.mine.list[0].why, /原來的還在/);
+});
+
+test('issue 1857: a house that was not made can be pressed, and says why', async () => {
+  const h = block([{ id: A, state: 'failed', name: '燈塔', why: '不放別人的角色' }], {}), c = createCompany({ mine: h.mine }), pick = t => c.choose(c.view.options.findIndex(o => o.text === t));
+  c.enter(); await pick('我的街區'); assert.equal(c.view.options[0].side, '沒蓋成'); assert.equal(c.view.options[0].lacks, undefined); await pick('燈塔'); assert.equal(c.view.warning, '不放別人的角色');
+});

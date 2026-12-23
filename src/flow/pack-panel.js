@@ -20,6 +20,8 @@ export function setupPackPanel({ doc = document, win = window, reload = (course)
   function add(text) {
     try {
       const pack = checkPack(text);
+      // A browser that blocks storage: the page starts again with a new course's address, and the pack would be gone (src/index.html own-storage).
+      if (globalThis.localStorage?.lasts === false) { say(`沒有加入「${pack.name}」：這個瀏覽器不讓網頁存東西。請在瀏覽器設定允許這個網站儲存資料，或換一個瀏覽器，再加一次。`); return false; }
       keepPack(text, pack.id);
       say(`已加入「${pack.name}」：${pack.courses.join('、')}。重新載入中…`);
       reload(pack.courseIds[0]);

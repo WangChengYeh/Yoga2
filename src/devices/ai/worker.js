@@ -49,12 +49,15 @@ self.onmessage=async({data})=>{
    // Gemma 4 when the GPU has 16-bit math and it has not failed here before (llm-choice.js);
    // otherwise there is no AI in the browser.
    // With the version and no cached copy (issue 359: v0.16.39 got the old list, still Gemma 4, and never tried Qwen).
-   const manifest=await net.json(new URL('./llm-models.json?v=0.20.7',self.location.href),{init:{cache:'no-cache'}}).then(m=>m||{web:[]}).catch(()=>({web:[]}));
+   const manifest=await net.json(new URL('./llm-models.json?v=0.20.7',self.location.href),{init:{cache:'no-cache'}}).then(m=>{if(!m)throw new Error('llm-models.json is not there');return m;}).catch(error=>({web:[],unread:error}));
+   const unread=()=>self.postMessage({type:'error',stage,code:'MODEL_LIST_UNREAD',error:aiErrorDetail(manifest.unread),resource}); // no list: nothing can be said of a model or a file
+   if(data.modelFile&&manifest.unread){unread();return;}
    if(data.modelFile){
     try{await importModelFile(data.modelFile,manifest,{progress:(progress,text)=>self.postMessage({type:'progress',progress,detail:cleanAIText(text||'')})});}
     catch(error){self.postMessage({type:'error',stage,code:error?.code==='MODEL_FILE_WRONG'?'MODEL_FILE_WRONG':'MODEL_FILE_SAVE',error:aiErrorDetail(error)});return;}
    }
    const first=webCandidates(manifest,{features:[...adapter.features],failed:data.webFailed||[],local:data.localModels||[]})[0];
+   if(!first&&manifest.unread){unread();return;}
    if(!first){const listed=(manifest.web||[]).map(m=>m.id);self.postMessage({type:'error',stage,listed,failed:data.webFailed||[],code:adapter.features.has('shader-f16')?'GEMMA_FAILED_BEFORE':'GEMMA_NO_F16',error:aiErrorDetail(new Error(adapter.features.has('shader-f16')?'The web AI model failed in this browser before':'The web AI model needs WebGPU shader-f16'))});return;}
    const contextWindow=normalizeContextWindow(data.contextWindow);
    if(data.reset&&!first.local)try{await forgetModel(first);}catch{/* storage off */} // 「重新下載模型」: the kept file goes first, or it was read again

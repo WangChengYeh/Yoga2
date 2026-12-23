@@ -73,7 +73,7 @@
 | **先提醒哪一個** | 可能受傷的先說（膝蓋內扣、前膝往內倒、樹式踩在膝蓋上），再說差最多的關節；畫面、語音、圈圈、AI 都用同一個答案。相機看不準的不說 | `coach/watch/pose-body.js`（`warningOf`）、`coach/watch/pose-compare.js` | 無 | `tests/pose-warnings.test.js` |
 | **不求深的前彎** | 課文寫「舒服就好」的課寫 `anyDepth: true`，彎到 40 度以上就算對；步驟、注意事項和比對要說同一件事 | `coach/watch/pose-body.js`（`FOLD_ENOUGH`） | 課程資料的 `anyDepth` | `tests/pose-warnings.test.js` |
 | **左右** | 站著的課照鏡子（人的右手跟她的左手），從側面拍的地板課照原本的左右；一堂課只決定一次，示範、口令、比對、轉身都用同一個 | `coach/lesson/course.js`（`coachMotionAt`、每課的 `side`） | 課程的動作 | `tests/pack-in-use.test.js`、`tests/course.test.js` |
-| **課程包** | 只能取代自己那一包的課和動作，撞到別的就擋下並說明；名稱可以有任何符號，說話時照字念的部分選；檔案壞掉用中文說哪裡要看，一行 | `src/courses/pack.js`、`coach/talk/voice-controls.js` | 一個 JSON，只當資料 | `tests/course-pack.test.js`、`tests/pack-in-use.test.js`、`tests/pack-panel.test.js` |
+| **課程包** | 只能取代自己那一包的課和動作，撞到別的就擋下並說明；名稱可以有任何符號，說話時照字念的部分選；檔案壞掉用中文說哪裡要看，一行。加了就要留得住：瀏覽器不讓網頁存東西時說明白，不加入、不重新開頁面 | `src/courses/pack.js`、`coach/talk/voice-controls.js` | 一個 JSON，只當資料 | `tests/course-pack.test.js`、`tests/pack-in-use.test.js`、`tests/pack-panel.test.js` |
 
 ## 顯示卡、記憶體、AI
 
@@ -82,7 +82,7 @@
 | **顯示卡記憶體一本帳** | 3D 的場地、教練、AI 都記在同一本帳。上限：**iPhone（網頁和 App 一樣）1.5 GB**；其他裝置是瀏覽器說的記憶體的一半；瀏覽器不說就不限。超過時，接下來進的場地改用小貼圖 | `devices/gpu/index.js`（`createLedger`、`ledgerLimit`） | 自己用了多少（`reserve`／`release`） | `tests/gpu-ledger-gate.test.js`、`tests/texture-budget.test.js` |
 | **AI 用了多少** | 用模型檔的實際大小記帳：網頁是下載了多少；App 是 App 量的檔案大小（沒有才用清單上的大小）；Apple 內建 AI 算 0 | `app.js` 的 `aiOnLedger()`；大小由 `devices/ai/native.js` 帶回 | 無 | `tests/gpu-ledger-gate.test.js`、`tests/ai-for-yoga.test.js` |
 | **AI 什麼時候開** | **只在練瑜伽時**：在瑜伽館，或小鎮關卡正在教課（到過關畫面為止）。瑜伽館自己的課算瑜伽館的，走出門就關。進小鎮、看關卡的秀就關掉，App 真的放掉模型；回到瑜伽再載入；關掉之後，還沒問完的載入就不再叫 App 載入。手機自己收回模型（iPhone 記憶體不夠）時，下一句話會重新載入，一次打開最多兩次。每一次載入 AI 都先問這裡（issue 1189） | `flow/ai-for-yoga.js` | 無 | `tests/ai-for-yoga.test.js`、release test「issue 1189」、Mac App 自我測試「issue 1189」 |
-| **AI 下載和載入** | 下載時不占運算的位置，相機和 3D 照常；下載完要讀模型時才排隊。3 分鐘完全沒有進度才算失敗，下載至少每 10 秒說一次進度；斷了接著下載，下載到一半的檔算「已經在這裡」。離開瑜伽時，載入在下一步停下，下載繼續。正常關掉 App、另一個分頁在載入，都不算這個模型當過機 | `devices/ai/runner.js`、`devices/ai/litert-web.js`；App：各自的 `NativeLLM` | App：進度、檔案在不在 | `tests/local-ai.test.js`、`tests/litert-web.test.js`、`tests/app-bridges.test.js`、`tests/failure-log.test.js` |
+| **AI 下載和載入** | 下載時不占運算的位置，相機和 3D 照常；下載完要讀模型時才排隊。3 分鐘完全沒有進度才算失敗，下載至少每 10 秒說一次進度；斷了接著下載，下載到一半的檔算「已經在這裡」。離開瑜伽時，載入在下一步停下，下載繼續。正常關掉 App、另一個分頁在載入，都不算這個模型當過機；網路連不上就說是網路，不說成模型壞了或檔案不對 | `devices/ai/runner.js`、`devices/ai/litert-web.js`；App：各自的 `NativeLLM` | App：進度、檔案在不在 | `tests/local-ai.test.js`、`tests/litert-web.test.js`、`tests/app-bridges.test.js`、`tests/failure-log.test.js` |
 | **教練貼圖多大** | 手機 2048（顯示卡約 45 MB），大螢幕 4096（issue 585） | `devices/gpu/textures.js` | 無 | `tests/texture-budget.test.js` |
 | **畫面解析度上限** | iPhone（網頁和 App 一樣）1.25 倍，其他 1.75 倍，省電模式 1 倍 | `devices/gpu/pacing.js` | 無 | `tests/layers.test.js` |
 | **AI 模型下載前怎麼問** | 內建 AI（Apple Intelligence、Gemini Nano）直接用，不問。要下載的模型只由網頁的「允許下載 AI 模型」按鈕問一次（大小寫在按鈕上）；按過就記住，之後不再問；沒按之前只試裝置上已有的。四個 App 和網頁一樣，App 不跳自己的對話框（#1661） | `src/devices/ai/native.js`（App）、`src/devices/ai/runner.js`（記住 `yoga2.llm.allowDownload`） | App：裝置上有哪些模型、能不能下載 | `tests/native-llm.test.js` |
@@ -101,7 +101,7 @@
 | **說得懂的話** | README、商店文字和畫面上教人說的每一句，沒有 AI 也要聽得懂、照做；那個地方做不到（小鎮裡沒有課）就直接說，不答應了卻不做 | `coach/talk/voice-controls.js`、`coach/talk/coach-tools.js` | 現在有沒有課、在哪裡 | `tests/voice-controls.test.js`、`tests/taxi-ride.test.js`、`tests/lesson-after-pause.test.js` |
 | **在前面還是在背景** | `away`／`back` 每次只說一次；整頁要走了再說 `gone` | `devices/display/front.js`（只有它監聽 `visibilitychange`、`pagehide`、`pageshow`、`focus`、`blur`） | 自己要停什麼、回來要做什麼 | `tests/front.test.js` |
 | **螢幕什麼時候不睡** | 課在上、或表演在演的時候；選單開著或表演暫停時，照手機自己的時間鎖 | `flow/stage-rules.js`（`screenAwake`），叫 `devices/display/awake.js` 做 | 無 | `tests/awake.test.js` |
-| **3D 被系統收走** | 等它回來；在前面等滿 10 秒還沒回來才請人重新載入，在背景不算時間 | `devices/gpu/index.js`（`onContext`） | 無 | `tests/context-lost.test.js` |
+| **3D 被系統收走** | 等它回來；在前面等滿 10 秒還沒回來才請人重新載入，在背景不算時間。回來後，載入卡片回到原本說的事（還在下載就說下載到哪，已經開始就收起來） | `devices/gpu/index.js`（`onContext`）、`devices/display/loading-screen.js`（`away`、`back`） | 無 | `tests/context-lost.test.js`、`tests/boot-watch.test.js` |
 | **暫停** | **暫停只是教練暫停**：教練的課、表演和音樂、她說話、她走跳舞一起停、一起繼續；畫面、小貓、鏡頭照常（見 `docs/MODULES.md` 的「暫停模組」）。選單開著時畫面停在最後一格（issue 618），人動鏡頭才重畫。**暫停中課不會自己跑**：回答完、「跳到下一個」都等暫停結束才繼續；暫停中說「暫停」、離開瑜伽館，就不再繼續 | `flow/pause.js`（誰按住、誰停）；`flow/pause-parts.js`（暫停結束後課要不要繼續）；選單開著畫面不畫：`app.js` 主迴圈的 `pause.reasons.includes('menu')` 那一段（`pausedAdjust`：打開時的鏡頭調整，人改了才重排表演鏡位、才重畫） | 自己怎麼停、怎麼繼續（課、表演和音樂、說話、走跳舞）；畫面、小貓、鏡頭不登記暫停 | `tests/lesson-after-pause.test.js`、`tests/issues-618-620.test.js`、`tests/level-panel.test.js`、`tests/menu-show-camera.test.js`、`tests/picture.test.js`、`scripts/release-test.mjs` issue 618 |
 | **重新開頁面記得什麼** | 地圖上的位置（issue 787，小鎮裡每個地方都記）、街景朝哪邊看，和人的鏡頭調整（issue 1185），只記到這次關掉 App 為止。瀏覽器封鎖網站儲存時，網頁用自己的記憶體代替（`src/index.html` 的 `own-storage`）：照常能用，重開就忘記，也不會自己重新開頁面。網址選的課程、動作（`?course=`、`&lesson=`）只開始一次：開始後網址記下 `begun`、拿掉 `lesson`，重新開頁面就回到原本的地方，不再自己開始那一課 | `devices/code/index.js`（`keepPlace`／`takePlace`、`keepView`／`takeView`）；網址：`coach/lesson/course.js`（`pageChoice`、`begunURL`、`courseURL`） | 無 | `tests/code-files.test.js`、`tests/course.test.js` |
 | **下載** | 都經過同一個入口，事先把要下載的提出來 | `devices/net` | 網址和用途 | `tests/layers.test.js` |
@@ -131,4 +131,4 @@
 | 事情 | 唯一的規則 | 規則在哪 | 各個地方只給什麼 | 測試 |
 |---|---|---|---|---|
 | **主機的回答是什麼意思** | 503 是現在沒開（例如雲端硬碟不見了），等一下再問，什麼都不改；404 才是沒有這一個。同一份送兩次（回答在路上掉了）只算一份：編號由裝置給，剛給的編號回 409 就是收到了。等回答最多 60 秒，上傳另外照檔案大小給時間 | `devices/net/host.js`、`report-server/server.py`、`report-server/buildings.py` | 這一份的編號 | `tests/host-custom-flows.test.js`、`report-server/test_server.py` |
-| **已經有的留著** | 收下的建築、造型，在新的做好之前，或主機沒有它的紀錄時，都照樣能用；重做中、重做被拒絕，別人拿到的也是原本那一棟。主機重開後還沒做完的，要說清楚再送一次；開不了的 issue 記下來補開。這台裝置存不下就說，房間照樣能用 | `flow/my-buildings.js`、`flow/my-outfit.js`、`flow/my-pets.js`；`report-server/buildings.py`、`report-server/pets.py` | 無 | `tests/host-custom-flows.test.js`、`tests/my-buildings.test.js`、`report-server/test_server.py` |
+| **已經有的留著** | 收下的建築、造型，在新的做好之前，或主機沒有它的紀錄時，都照樣能用；重做中、重做被拒絕，別人拿到的也是原本那一棟。主機重開後還沒做完的，要說清楚再送一次；開不了的 issue 記下來補開。這台裝置存不下就說，房間照樣能用；做好的房子存不下只說一次，不一直重抓，人按那一棟才再拿 | `flow/my-buildings.js`、`flow/my-outfit.js`、`flow/my-pets.js`；`report-server/buildings.py`、`report-server/pets.py` | 無 | `tests/host-custom-flows.test.js`、`tests/my-buildings.test.js`、`report-server/test_server.py` |

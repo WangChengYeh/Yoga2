@@ -49,6 +49,14 @@ test('a server error keeps the same report for retry, and local download still w
   await h.click('report-download');assert.equal(h.created.length,1);
  }finally{h.panel.dispose();}
 });
+test('issue 297: after a failed send another line is another problem: its own bundle and picture, and its own words reach the issue',async()=>{
+ // The host filed the first one and its answer was lost: sent under the same number, the new words were answered with the old issue.
+ let up=false;const filed=new Map(),h=harness({endpoint:'https://reports.example',note:'教練不見了',fetch:async(url,{headers})=>{const id=headers['X-Report-Id'];if(!filed.has(id))filed.set(id,decodeURIComponent(headers['X-Report-Note']));if(!up)throw new TypeError('Load failed');return {ok:true,status:200,json:async()=>({url:`https://github.com/WangChengYeh/Yoga2/issues/${[...filed.keys()].indexOf(id)+300}`})};}});try{
+  await h.click('report-problem');await h.click('report-problem');assert.equal(h.captures.length,1,'the same line: the same bundle');
+  up=true;h.node('report-note').value='小鎮的計程車卡住了';await h.click('report-problem');
+  assert.equal(h.captures.length,2);assert.deepEqual([...filed.values()],['教練不見了','小鎮的計程車卡住了']);assert.match(h.node('report-status').child.href,/issues\/301$/);
+ }finally{h.panel.dispose();}
+});
 test('without a report server it says to download the bundle, and a non-GitHub link is refused',async()=>{
  const none=harness();try{await none.click('report-problem');assert.match(none.node('report-status').textContent,/沒有開.*下載除錯包/);assert.equal(none.captures.length,1,'the picture was taken at the press');assert.equal(none.node('report-problem').disabled,false);}finally{none.panel.dispose();}
  const bad=harness({endpoint:'https://reports.example',fetch:async()=>({ok:true,status:200,json:async()=>({url:'https://evil.example/x'})})});try{await bad.click('report-problem');assert.match(bad.node('report-status').textContent,/沒有回傳 issue 連結/);}finally{bad.panel.dispose();}

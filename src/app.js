@@ -261,12 +261,12 @@ async function init() {
     // iPhone takes the 3D's memory back for a moment while the AI runs (issue 372: three losses in 45 s, each
     // one stopped the AI and asked for a reload). The browser usually gives it back: wait for that with
     // the AI still on; only a 3D that stays lost asks for a reload.
-    loadingScreen.working('3D 畫面正在恢復','手機暫時收回顯示記憶體，馬上恢復。');
+    loadingScreen.away('3D 畫面正在恢復','手機暫時收回顯示記憶體，馬上恢復。');
     },
     restored: () => {
     runtimeLog.record('webgl-context-restored');
     runtimeLog.record('webgl-drawn',{count:drawn.restore()}); // the street, the signs: before the next frame uploads them (issue 796)
-    if(state.ready)loadingScreen.hide();resize(true);picture.wiped(2);
+    loadingScreen.back();resize(true);picture.wiped(2);
     // Her pictures again (issue 533: on the iPhone she came back black).
     if(coachModel)refreshCoachTextures(coachModel,coachSource,{textureLimit:coachTextureLimit()}).then(count=>{runtimeLog.record('webgl-coach-textures',{count});picture.wiped();return outfit?.refreshed();}).catch(error=>{runtimeLog.record('webgl-coach-textures',{error:String(error?.message||error)});failureLog.record('webgl','COACH_TEXTURES',{stage:scenePhase,error});});
     },
