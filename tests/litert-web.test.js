@@ -6,7 +6,7 @@ import { createNet } from '../src/devices/net/index.js';
 import { cachedModel, keepStorage, litertGenerate, loadLitert, corruptModel, forgetModel } from '../src/devices/ai/litert-web.js';
 import { webCandidates } from '../src/devices/ai/choice.js';
 import { generationOptions } from '../src/devices/ai/native.js';
-import { aiErrorDetail, aiErrorCode, cleanAIText } from '../src/devices/ai/diagnostics.js';
+import { aiErrorDetail, aiErrorCode, cleanAIText, aiFailureMessage } from '../src/devices/ai/diagnostics.js';
 import { normalizeContextWindow } from '../src/devices/ai/context-settings.js';
 
 const manifest = JSON.parse(await readFile(new URL('../src/devices/ai/llm-models.json', import.meta.url), 'utf8'));
@@ -59,15 +59,15 @@ test('a request becomes a conversation: system text and examples first, the last
 });
 
 // The AI worker in a browser: the web model (Qwen3.5 0.8B, llm-models.json) or no AI (no WebLLM fallback).
-async function worker({ f16 = true, load = async () => ({}), failed = [], forget = async () => 0 } = {}) {
+async function worker({ f16 = true, load = async () => ({}), failed = [], forget = async () => 0, answer = async () => new Response(JSON.stringify(manifest)), modelFile = null, local = [] } = {}) {
   const source = (await readFile(new URL('../src/devices/ai/worker.js', import.meta.url), 'utf8')).replace(/^import .*;\n/gm, '');
   const sent = [], fetched = [], self = { postMessage: m => sent.push(m), location: { href: 'https://site.test/local-ai-worker.js' } };
   const context = { self, URL, setTimeout, clearTimeout, navigator: { gpu: { requestAdapter: async () => ({ features: new Set(f16 ? ['shader-f16'] : []) }) } },
-    fetch: async (url, init) => { fetched.push({ url: String(url), cache: init?.cache }); return new Response(JSON.stringify(manifest)); }, webCandidates, loadLitert: load, corruptModel, forgetModel: forget, litertGenerate: async () => '慢一點',
+    fetch: async (url, init) => { fetched.push({ url: String(url), cache: init?.cache }); return answer(); }, webCandidates, loadLitert: load, corruptModel, forgetModel: forget, litertGenerate: async () => '慢一點',
     aiErrorDetail, aiErrorCode, cleanAIText, normalizeContextWindow, generationOptions, trackWebGPU: () => ({ snapshot: null }), trackWebGPUCompletion: () => ({ flush() {}, snapshot: null }) };
-  context.net = createNet({ caches: null, fetch: (...a) => context.fetch(...a) });
+  context.net = createNet({ caches: null, wait: async () => {}, fetch: (...a) => context.fetch(...a) });
   runInNewContext(source, context);
-  await self.onmessage({ data: { type: 'load', contextWindow: 1024, webFailed: failed } });
+  await self.onmessage({ data: { type: 'load', contextWindow: 1024, webFailed: failed, localModels: local, ...(modelFile ? { modelFile } : {}) } });
   return { self, sent, fetched };
 }
 
@@ -86,6 +86,16 @@ test('issue 1784: browser without 16-bit WebGPU, or where the web model failed b
   const b = await worker({ failed: ['qwen3.5-0.8b-web'], load: async () => { loads++; } });
   assert.equal(b.sent.at(-1).code, 'GEMMA_FAILED_BEFORE');
   assert.equal(loads, 0);
+});
+
+test('issue 1784: no network for the list of models is told as that, not as a model that failed before or a wrong file', async () => {
+  const gone = async () => { throw new TypeError('Load failed'); };
+  for (const o of [{ answer: gone }, { answer: gone, modelFile: new File(['x'], manifest.web[0].file) }, { answer: async () => new Response('', { status: 404 }) }]) {
+    const { sent } = await worker(o), error = sent.at(-1); assert.equal(error.code, 'MODEL_LIST_UNREAD');
+    const text = aiFailureMessage(error); assert.match(text, /網路連不上/); assert.doesNotMatch(text, /之前在這個瀏覽器|不是網頁版/);
+    assert.ok(!sent.some(m => m.type === 'engine-failed'), 'nothing is remembered against the model');
+  }
+  assert.equal((await worker({ answer: gone, local: [{ file: 'own-web.litertlm', url: 'https://site.test/own-web.litertlm' }] })).sent.at(-1).type, 'ready', 'a file that is here needs no list');
 });
 
 test('issue 1784: the web model failing to load is remembered and leaves no AI (no WebLLM)', async () => {

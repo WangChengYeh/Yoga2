@@ -101,6 +101,10 @@ export class Speaker {
     this.utterance=null;const kind=this.speechKind;this.speechKind=null;this.speaking=false;this.p.onSpeaking(false);this.p.echo.expire();this.p.onSpeechEnd(kind);}
   /** The kind of the line waiting for the one being said, or null. */
   get queuedKind(){return this.queued?.kind??null;}
+  /** The line that waits is said once the sentence being said must be over (its end may never come). Counted from when her voice began it; not
+   *  begun yet, it is given its whole time again (one that never begins fails by itself). */
+  assumeEnd(){const now=this.utterance,left=(this.startedAt??Date.now())+speechMs(now.text,now.rate)*1.5-Date.now();
+    this.queueTimer=this.p.timer(()=>{this.queueTimer=null;if(this.utterance!==now||!this.queued)return;if(this.startedAt==null)return this.assumeEnd();this.audioSnapshot('end-assumed',now);this.endedQuietly();this.next();},Math.max(0,left));}
   /** The line that waited, if any, is said now. */
   next(){if(this.queueTimer){this.p.cancelTimer(this.queueTimer);this.queueTimer=null;}const q=this.queued;this.queued=null;if(q)this.speak(q.text,{kind:q.kind,rate:q.rate});}
   speak(text,{kind='reply',rate=.95,retry=false,unsaid=0,sentence=null}={}) {
@@ -113,8 +117,7 @@ export class Speaker {
     // time the sentence takes, without stopping it: stopping it dropped the line after it.
     if(WAITS.includes(kind)&&this.utterance&&WAITS.includes(this.speechKind)){
       this.queued={text:String(text),kind,rate};
-      if(!this.queueTimer){const now=this.utterance,left=(this.startedAt??Date.now())+speechMs(now.text,now.rate||rate)*1.5-Date.now();
-        this.queueTimer=this.p.timer(()=>{this.queueTimer=null;if(this.utterance!==now||!this.queued)return;this.audioSnapshot('end-assumed',now);this.endedQuietly();this.next();},Math.max(0,left));}
+      if(!this.queueTimer)this.assumeEnd();
       this.audioSnapshot('queued');return true;
     }
     if(this.speechTimer){this.p.cancelTimer(this.speechTimer);this.speechTimer=null;}
@@ -134,7 +137,7 @@ export class Speaker {
       const message=kind==='welcome'?'教練已準備好，點「打招呼」就能開始說話。':'點「開啟聲音」就能播放教練的回覆。';
       this.p.onAudioState({blocked:true,needsGesture:true,code:'activation-required',message});this.p.emit('awaiting-gesture',message);return;
     }
-    const token=this.p.epoch,utterance=new this.p.Utterance(String(text));this.utterance=utterance;const said=this.token=sentence||{};this.p.echo.remember(text);
+    const token=this.p.epoch,utterance=new this.p.Utterance(String(text));this.utterance=utterance;this.startedAt=null;const said=this.token=sentence||{};this.p.echo.remember(text);
     utterance.lang='zh-TW';utterance.rate=Math.max(.8,Math.min(1.25,rate));
     let voices=[];try{voices=this.p.synthesis.getVoices?.()||[];}catch{/* Let the browser choose its default voice. */}
     utterance.volume=1;utterance.pitch=1;

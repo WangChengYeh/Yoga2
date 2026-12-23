@@ -54,7 +54,7 @@ test('speech shim: the Mac and iPhone apps load this one file behind their WebKi
 test('Windows: stop gives what was heard, abort gives aborted, the recognizer is reused', () => {
   const cs = readFileSync(new URL('../windows/Yoga2/SpeechBridge.cs', import.meta.url), 'utf8');
   assert.match(cs, /cmd == "stop"[^\n]*Finish\(id, aborted: false\)/); assert.match(cs, /cmd == "abort"[^\n]*Finish\(id, aborted: true\)/);
-  assert.match(cs, /\["error"\] = "aborted"/); assert.match(cs, /recognizerLang == lang\) return recognizer/);
+  assert.match(cs, /\["error"\] = "aborted"/); assert.match(cs, /recognizerLang == lang\) return \(recognizer, ""\)/);
 });
 
 test('voice shim: speak goes to the app; start / end / cancel come back as utterance events', async (t) => {
@@ -199,4 +199,15 @@ test('issue 1663: Android keeps the screen awake only while the page holds a wak
   const java = name => readFileSync(new URL(`../android/app/src/main/java/io/github/wangchengyeh/yoga2/${name}.java`, import.meta.url), 'utf8');
   assert.match(java('MainActivity'), /new AppWebView\(this\)/); assert.doesNotMatch(java('MainActivity'), /new WebView\(/);
   assert.match(java('AppWebView'), /public void setKeepScreenOn\(boolean on\) \{(?![^}]*super\.setKeepScreenOn)/);
+});
+
+// The app's words for it from SpeechErrors.cs (run for real in windows/Tests), through the page's own shim and conversation.
+test('issue 679: Windows without network: the round says 「network」, and the page tells the person instead of listening for ever', async () => {
+  const cs = f => readFileSync(new URL(`../windows/Yoga2/${f}.cs`, import.meta.url), 'utf8'), bridge = cs('SpeechBridge');
+  assert.match(bridge, /return \(null, SpeechErrors\.OfLanguage\(compiled\.Status\.ToString\(\)\)\)/); assert.match(bridge, /SpeechErrors\.OfRound\(result\.Status\.ToString\(\)\)/); assert.match(bridge, /if \(active == null\) \{ Fail\(why, id\); return; \}/);
+  const error = cs('SpeechErrors').match(/"NetworkFailure" => "([\w-]+)"/)[1]; asset.current = asset('speech-shim.js'); let rounds = 0;
+  const w = page({ Yoga2SpeechNative: { post: s => { const { cmd, id } = JSON.parse(s); if (cmd !== 'start') return; rounds++; setTimeout(() => { for (const e of [{ type: 'start' }, { type: 'audiostart' }, { type: 'error', error }, { type: 'audioend' }, { type: 'end' }]) w.__yoga2Speech.receive({ id, ...e }); }, 0); } } });
+  const { VoiceSession } = await import('../src/coach/talk/voice-session.js'), said = [], s = new VoiceSession({ Recognition: w.webkitSpeechRecognition, onState: x => said.push([x.phase, x.message]) });
+  s.enable(); await new Promise(r => setTimeout(r, 400));
+  assert.equal(rounds, 1); assert.equal(s.wanted, false); assert.equal(said.at(-1)[0], 'error'); assert.match(said.at(-1)[1], /連線失敗/);
 });

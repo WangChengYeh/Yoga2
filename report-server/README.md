@@ -28,7 +28,7 @@ GITHUB_TOKEN=<token> python3 report-server/server.py # 或指定 token（要能�
 
 ## 介面
 
-- `GET /api/status` → `{"ready": true, "outfits": …, "buildings": …, "pets": …}`：後三個說造型、建築公司、寵物店現在開著沒有
+- `GET /api/status` → `{"ready": true, "outfits": …, "buildings": …, "pets": …}`：後三個說造型、建築公司、寵物店現在開著沒有（每次問都看雲端硬碟的資料夾還在不在）
 - `POST /api/report`：
   - body 是 zip
   - 標頭 `X-Report-Id: <uuid>`
@@ -74,7 +74,7 @@ curl -H "ngrok-skip-browser-warning: 1" https://clad-unreached-thrill.ngrok-free
 - `POST /api/building`：標頭 `X-Building-Id`（16 個小寫十六進位字），body 是 JSON `{ "text": "…", "photo": "JPEG 的 base64" }`（照片可以沒有）。存進 Drive 的 `yoga2/buildings/<ID>/`（`request.json`、`photo.jpg`），在 GitHub 開一個只寫 ID 的 `[蓋樓請求] <ID>` issue（標籤 `building-request`），回 202。描述和照片不上 GitHub。
 - `GET /api/building/<ID>`：`{ "state": "queued" | "building" | "done" | "failed", "why"?, "name"?, "version"? }`；沒有這個 ID 回 404。
 - `GET /api/building/<ID>/look.jpg`：這一棟的小圖，挑房子時看。
-- `POST /api/building/<ID>/redo`：重做一棟（issue 1241）。標頭 `X-Player-Id` 是主人的字串，body 和第一次一樣，再加 `once`（App 這次重做的編號，16 個小寫十六進位字：回答在路上掉了、App 從另一條網址再送一次時，同一個編號只算一次）；新的蓋好以前，大家看到的還是原本那一棟。
+- `POST /api/building/<ID>/redo`：重做一棟（issue 1241）。標頭 `X-Player-Id` 是主人的字串，body 和第一次一樣，再加 `once`（App 這次重做的編號，16 個小寫十六進位字：回答在路上掉了、App 從另一條網址再送一次時，同一個編號只算一次）。人自己再按一次是新的編號，但前一次重做還在等的時候仍算同一個：還沒開始蓋就換成最新的描述，已經在蓋、描述又一樣就不再加，都不另開 issue；新的蓋好以前，大家看到的還是原本那一棟。
 - `POST /api/building/<ID>/claim`：以前蓋的房子認領一次，記成 `X-Player-Id` 的。
 - `GET /api/building/<ID>/building.zip`：蓋好（`done`）才給；重做中（有 `version`）給原本那一棟。
 - GitHub 當時不收 issue：請求照樣收下，要開的 issue 記在那一棟的 `unfiled.json`（只有 ID，沒有描述），下一則開得成時、或主機重開時補開。

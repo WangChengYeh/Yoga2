@@ -286,7 +286,7 @@ final class SpeechBridge {
         if (local != null) { local.stop(); local = null; }
     }
 
-    void release() { finished = true; heldId = 0; call.leaveNow(); teardown(); LocalSpeech.closeMicrophone(); }
+    void release() { finished = true; heldId = 0; call.release(); teardown(); LocalSpeech.closeMicrophone(); }
 
     private void result(String text, boolean isFinal) {
         // #1629: Android 12 listens through the recognition service's own microphone, with no echo cancel, and the coach does

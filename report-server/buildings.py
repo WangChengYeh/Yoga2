@@ -135,26 +135,39 @@ class Buildings:
     def redo(self, building_id, data, ip='?', owner=''):
         """Its owner asks for it again with new words (issue 1241: 「要可以重做、然後更新」). Kept beside the first request as redo-<n>.json
         (and redo-<n>.jpg); an issue carries only the ID. "once" is the app's own number for this asking (16 hex): the app sends it again when
-        the first answer was lost on its way (host.js, the second tunnel), and it is one redo, as the building's own ID makes the first request one. The made one stays (its name and version) until the new one is packed, so
+        the first answer was lost on its way (host.js, the second tunnel), and it is one redo, as the building's own ID makes the first request one.
+        Pressed again by hand (every answer was lost: a new number), it is still the one redo while that one waits: not read yet (queued), it takes
+        the newest words; being built, the same words ask for nothing new. The made one stays (its name and version) until the new one is packed, so
         the towns keep it meanwhile and take the new version by itself."""
         rule, folder = rules(), self.folder(building_id)
-        now = self.state(building_id)  # 404 when there is none
+        self.state(building_id)  # 404 when there is none
         if not ID_RE.match(owner or '') or self.owner(building_id) != owner:
             raise BuildingError(403, rule['why'].get('notYours', '只有蓋這一棟的人可以重做。'))
         text, photo = self.words(data, rule)
         once = str(json.loads(data.decode('utf-8')).get('once') or '')
         with self.lock:
-            before = [f for f in os.listdir(folder) if re.match(r'^redo-\d+\.json$', f)]
-            if ID_RE.match(once) and any(self.once(os.path.join(folder, f)) == once for f in before):
+            now = self.state(building_id)
+            before = [self.asked(os.path.join(folder, f)) for f in os.listdir(folder) if re.match(r'^redo-\d+\.json$', f)]
+            if ID_RE.match(once) and any(asked.get('once') == once for asked in before):
                 return {'state': 'queued'}
-            self.limit(ip)
-            n = 1 + len(before)
+            n = len(before)
+            last = self.asked(os.path.join(folder, f'redo-{n}.json')) if now['state'] in ('queued', 'building') else {}
+            waiting = bool(last) and now['state'] == 'queued'  # its issue is filed and nobody has read it: the newest words go in its place
+            if last and not waiting and last.get('text') == text and bool(last.get('photo')) == bool(photo):
+                return {'state': 'queued'}
+            if not waiting:
+                self.limit(ip)
+                n += 1
             when = time.strftime('%Y-%m-%d %H:%M', time.localtime(self.now()))
             with open(os.path.join(folder, f'redo-{n}.json'), 'w', encoding='utf-8') as f:
                 json.dump({'text': text, 'photo': bool(photo), 'at': when, **({'once': once} if ID_RE.match(once) else {})}, f, ensure_ascii=False)
             if photo:
                 with open(os.path.join(folder, f'redo-{n}.jpg'), 'wb') as f:
                     f.write(photo)
+            elif waiting and last.get('photo'):
+                os.remove(os.path.join(folder, f'redo-{n}.jpg'))
+            if waiting:
+                return {'state': 'queued'}
             self.write(building_id, 'queued', **{k: now[k] for k in ('name', 'version') if k in now})
         url = self.tell(building_id, f'[重做請求] {building_id}', f'建築公司收到一個重做請求（第 {n} 次，{when}，台灣時間）。\n\nID：`{building_id}`\n\n新的描述在主機 Drive 的 `yoga2/buildings/{building_id}/redo-{n}.json`'
                         f'{"（含一張照片）" if photo else ""}，原本的在 request.json。`node scripts/building-pack.mjs {building_id} --read` 都會印出來。原本那一棟留在大家的小鎮，打包新的就自動換掉。')
@@ -162,12 +175,13 @@ class Buildings:
         return {'state': 'queued'}
 
     @staticmethod
-    def once(path):
+    def asked(path):
+        """A request kept on the Drive ({} when it cannot be read)."""
         try:
             with open(path, encoding='utf-8') as f:
-                return json.load(f).get('once')
+                return json.load(f)
         except (OSError, ValueError):
-            return None
+            return {}
 
     def tell(self, building_id, title, body):
         """Files the issue Claude works from. When GitHub does not take it, it waits beside the request (unfiled.json: titles and bodies,

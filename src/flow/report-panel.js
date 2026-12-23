@@ -82,7 +82,7 @@ export function setupReportPanel({capture,endpoint,addressFile=REPORT_URL_FILE,w
   // inside its own menu, which stays open.
   let at=null;
   const showNotice=()=>{if(!notice)return;if(at&&notice.previousElementSibling!==at)at.after?.(notice);notice.classList?.add('in-place');notice.dataset.active='true';if(dismiss)dismiss.hidden=true;};
-  let report,busy=false,retryAt=0;
+  let report,reportNote='',busy=false,retryAt=0; // report: what was packed and not sent yet, with the line it was written for
   const message=(text,from)=>{if(from)at=from;status.textContent=text;showNotice();};
   const finish=()=>{busy=false;button.disabled=false;if(localURL)download.textContent='重新擷取除錯包';button.textContent=report?'重試回報':'回報問題';};
   const closeMenus=()=>{for(const id of ['report-local-controls','practice-settings']){const menu=el(doc, id);if(menu)menu.open=false;}};
@@ -160,10 +160,11 @@ export function setupReportPanel({capture,endpoint,addressFile=REPORT_URL_FILE,w
     noteBox?.removeAttribute?.('aria-invalid');noteBox?.classList?.remove('needs-note');
     busy=true;button.disabled=true;button.textContent='回報處理中';
     try{
-      // The picture is of the moment of the press: taken first, before finding the server. A retry
-      // sends the same bundle.
+      // The picture is of the moment of the press: taken first, before finding the server. A retry (the same line)
+      // sends the same bundle; another line is another problem: a report of its own, with the picture of now.
+      if(report&&reportNote!==note)report=null;
       message(report?'重試同一份回報…':'正在拍這一刻的螢幕照（不含相機畫面）並打包…');
-      report ||= await reportPack();if(disposed){finish();return;}
+      report ||= await reportPack();reportNote=note;if(disposed){finish();return;}
       let target=endpoint;
       if(!target&&addressFile){message('正在找回報服務…');target=await publishedEndpoint(win,addressFile);}
       if(!target){message('回報服務現在沒有開。請按「下載除錯包」，再自己附到 GitHub issue。');finish();return;}

@@ -123,3 +123,41 @@ test('issue 1879: stopped, Tour or Yoga is off at once: the next press begins it
   rests.shift()(); await old; assert.equal(tour.on, true, 'the old one woke'); assert.equal(b.textContent, '停止 Yoga'); assert.equal(taught.length, 2);
   await b.on.click(); for (const r of rests) r(); await now; assert.match(b.textContent, /^Yoga：/); assert.equal(tour.on, false);
 });
+
+// Found by a tracer: a kitten looked at in a lesson of the hall holds that lesson still. Yoga chosen from the ⋯ menu then began a course that stood still.
+test('issue 1879: Tour or Yoga pressed in the menu while a kitten is looked at: the look ends, and the course runs', async () => {
+  const { createPause } = await import('../src/flow/pause.js'), { registerPauseParts } = await import('../src/flow/pause-parts.js');
+  for (const id of ['tour-start', 'yoga-start']) {
+    const p = page(); p.document.getElementById('yoga-start'); const pause = createPause(), state = { playing: true }; let parts = null, looking = true;
+    const dispatch = a => { state.playing = ['play', 'restart'].includes(a.type); parts?.course(a); }, letGo = () => { if (looking) { looking = false; pause.release('kitten'); } };
+    parts = registerPauseParts(pause, { state, dispatch, levels: () => null, voice: () => null, soundOut: { pause() {}, resume() {} }, letGo });
+    pause.hold('kitten'); assert.equal(state.playing, false);
+    const begin = async () => { dispatch({ type: 'pause', by: 'level-course' }); dispatch({ type: 'restart', by: 'level-course' }); return { walked: 1, of: 1, stopped: null }; };
+    setupMenu({ document: p.document, pause, letGo, levels: () => ({ tourRunning: false, tour: begin, yoga: begin }) });
+    const menu = p.els['practice-settings']; menu.open = true; menu.on.toggle(); await p.els[id].on.click();
+    assert.deepEqual([looking, pause.reasons, state.playing], [false, [], true], id);
+  }
+  assert.match(readFileSync('src/app.js', 'utf8'), /setupMenu\(\{ document, pause, letGo: \(\) => kittenLook\?\.giveBack\(\),/);
+});
+
+// 「再一次」 on the last level's page, in the rest before the Tour ends: she was taken out to the map in the middle of it.
+test('issue 1850: the last level begun again before the Tour ends: it is left alone', async () => {
+  const { createTour } = await import('../src/flow/tour.js'), went = [], at = { phase: 'map', level: null };
+  const tour = createTour({ levels: () => [{ id: 'a', number: 2 }], at: () => at, inTown: () => true, toTown() {}, speaking: () => false, say() {}, onRuntime() {}, go: () => Object.assign(at, { phase: 'result', level: 'a' }), dispatch: e => went.push(e.type) });
+  assert.equal((await tour.walk({ pauseMs: 7, sleep: async ms => { if (ms === 7) at.phase = 'to-mat'; } })).walked, 1); assert.deepEqual(went, []); assert.equal(tour.on, false);
+});
+
+test('issue 1850: the Tour\'s limits count only time that runs: not a pause, not a page asleep; a course has its own length on top, and a slow one its own time', async () => {
+  const { createTour } = await import('../src/flow/tour.js'), real = performance.now; let now = 0; performance.now = () => now;
+  // Yoga: one course of 10 min at 慢 4 倍 is 40 min on the clock.
+  const run = async ({ pace = () => 1, lasts = 0, ends = Infinity, jump = 0 }) => {
+    now = 0; const tour = createTour({ levels: () => [], at: () => ({ phase: 'map' }), go() {}, inTown: () => false, toTown() {}, dispatch() {}, speaking: () => false, say() {}, onRuntime() {}, courses: () => [{ id: 'c', name: '一' }], pace, lasts: () => lasts, taught: () => now >= ends });
+    const got = await tour.yoga({ sleep: async ms => { now += ms; if (jump && now > 60000) { now += jump; jump = 0; } } }); return [got.stopped, now / 60000];
+  };
+  try {
+    assert.equal((await run({ ends: 40 * 60000, lasts: 10 * 60000, pace: () => .25 }))[0], null, '慢 4 倍, to its end');
+    assert.equal((await run({ ends: 200 * 60000, pace: () => (now > 60000 && now < 190 * 60000 ? 0 : 1) }))[0], null, 'paused for three hours');
+    assert.equal((await run({ ends: 130 * 60000, jump: 125 * 60000 }))[0], null, 'the phone was away for two');
+    const [why, at] = await run({}); assert.equal(why, 'timeout c'); assert.ok(at > 14.9 && at < 15.1, `still 15 min when nothing comes (${at})`);
+  } finally { performance.now = real; }
+});

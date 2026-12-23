@@ -2,20 +2,26 @@
 // after the system took it, or failed (with 重新載入).
 import { el, one } from './dom.js?v=0.20.10';
 
+/** What the card says while the town is getting ready: as in index.html, which shows it before any code is here. */
+export const STARTING = { title: '正在準備小鎮', detail: '正在載入教練 Luna，請稍候。' };
+
 export function createLoadingScreen({ document, reload = () => document.defaultView?.location.reload() }) {
   const $ = id => el(document, id), spinner = () => one(document, '.spinner');
   $('retry')?.addEventListener('click', () => reload());
-  // Late, but here: the page's own 「未能啟動」 (index.html, boot-watch) goes.
-  if (document.documentElement?.classList.contains('not-started')) { document.documentElement.classList.remove('not-started'); $('retry').hidden = true; }
   const show = (title, detail, working) => { $('loading').hidden = false; $('loading-title').textContent = title; $('loading-detail').textContent = detail; spinner().hidden = !working; };
+  let under = null; // what the card said when the system took the 3D (or that it was not there): it comes back with the 3D
+  // Late, but here: the page's own 「未能啟動」 (index.html, boot-watch) goes, and the card says what goes on now.
+  if (document.documentElement?.classList.contains('not-started')) { document.documentElement.classList.remove('not-started'); $('retry').hidden = true; show(STARTING.title, STARTING.detail, true); }
   return {
-    hide() { $('loading').hidden = true; },
-    // Still working (the spinner turns).
-    working(title, detail) { show(title, detail, true); },
+    hide() { if (under) under.hidden = true; else $('loading').hidden = true; },
+    // The 3D is with the system, still working (the spinner turns).
+    away(title, detail) { under ||= { hidden: $('loading').hidden, title: $('loading-title').textContent, detail: $('loading-detail').textContent, working: !spinner().hidden }; show(title, detail, true); },
+    // The 3D is here again: the card as it was, gone when nothing was being waited for.
+    back() { if (!under) return; const { hidden, title, detail, working } = under; under = null; show(title, detail, working); $('loading').hidden = hidden; },
     // Only the line under the title (how far the download is).
-    detail(text) { $('loading-detail').textContent = text; },
+    detail(text) { if (under) under.detail = text; else $('loading-detail').textContent = text; },
     // It failed: the reason and the reload button.
-    failed(title, detail) { show(title, detail, false); $('retry').hidden = false; },
+    failed(title, detail) { under = null; show(title, detail, false); $('retry').hidden = false; },
   };
 }
 

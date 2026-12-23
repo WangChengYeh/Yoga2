@@ -17,12 +17,12 @@ const scores=s=>{
 };
 export function humanObservation(data,observation,stable,poseScores=null){
  const poses=data.landmarks||[],points=poses.length===1?poses[0]:null;
- return {capturedAtMs:number(data.capturedAt),lesson:safe(data.context?.frame?.lesson?.id),lessonTime:number(data.context?.frame?.localTime),people:poses.length,brightness:number(data.brightness),scores:scores(poseScores),observation:{code:safe(observation.code),message:safe(observation.message),valid:Boolean(observation.valid)},stable:{code:safe(stable.code),message:safe(stable.message),valid:Boolean(stable.valid)},joints:Array.from({length:33},(_,i)=>{
+ return {capturedAtMs:number(data.capturedAt),expiresAtMs:number(observation.expiresAt) /* pose-evaluation.js readingLife: at a slow phone's own pace */,lesson:safe(data.context?.frame?.lesson?.id),lessonTime:number(data.context?.frame?.localTime),people:poses.length,brightness:number(data.brightness),scores:scores(poseScores),observation:{code:safe(observation.code),message:safe(observation.message),valid:Boolean(observation.valid)},stable:{code:safe(stable.code),message:safe(stable.message),valid:Boolean(stable.valid)},joints:Array.from({length:33},(_,i)=>{
   const p=points?.[i];return usableJoint(p)?[milli(p.x),milli(p.y),milli(p.z),milli(p.visibility)]:null;
  })};
 }
 export function humanContext(sample,{now,phase,lesson,videoWidth,videoHeight}={}){
- const age=sample?now-sample.capturedAtMs:null,fresh=phase==='active'&&sample&&Number.isFinite(sample.capturedAtMs)&&Number.isFinite(age)&&age>=0&&age<=1500&&sample.lesson===lesson;
+ const age=sample?now-sample.capturedAtMs:null,fresh=phase==='active'&&sample&&Number.isFinite(sample.capturedAtMs)&&Number.isFinite(age)&&age>=0&&(age<=1500||now<sample.expiresAtMs)&&sample.lesson===lesson;
  return {camera:phase||'off',video:{width:number(videoWidth),height:number(videoHeight),aspect:videoHeight>0?number(videoWidth/videoHeight):null},ageMs:number(age),fresh:Boolean(fresh),coordinates:'source-image,unmirrored;x/y/z and visibility x1000;z relative hip,not metric;null=unknown',order:HUMAN_JOINT_ORDER.slice(),...(fresh?structuredClone(sample):{observation:{code:phase!=='active'?'camera-off':'unavailable-or-stale',valid:false},joints:[]})};
 }
 export function coachContext(skeleton,{now,names,lesson,time,ready}={}){

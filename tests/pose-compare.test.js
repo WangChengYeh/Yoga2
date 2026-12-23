@@ -118,7 +118,7 @@ test('after a move: its average, best, seconds held and curve, in words', () => 
   for (let t = 0; t <= 2000; t += 100) c.update(lm, her, 'a', t);
   assert.equal(c.finished, null, 'nothing before the move is done');
   c.update(lm, her, 'b', 2100); const done = c.finished;
-  assert.equal(done.key, 'a'); assert.equal(done.at, 2000); assert.equal(done.best, 100); assert.equal(done.curve, '████████████');
+  assert.equal(done.key, 'a'); assert.equal(done.at, 2100, 'when the next one began'); assert.equal(done.best, 100); assert.equal(done.curve, '████████████');
   assert.equal(finishedText(done, '山式'), `山式做完：平均吻合 100%，最高 100%，保持 ≥85% 共 ${done.held} 秒　████████████`);
 });
 

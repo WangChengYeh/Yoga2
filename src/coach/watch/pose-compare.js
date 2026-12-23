@@ -118,8 +118,8 @@ const unsquare = (p, aspect) => { if (!p) return p; const o = {}; for (const k i
 const ARMS = new Set(['lsh', 'rsh', 'lel', 'rel', 'lwr', 'rwr']), HIPS = new Set(['lhip', 'rhip']);
 /** body: { target, metrics } (pose-evaluation.js bodyNow): what the pose asks of the whole body and what the camera measures of it, or null.
  *  Bending forward, the trunk points at the phone: the flat picture's arm angles mean nothing and rest, and where any comfortable depth
- *  will do (lesson.anyDepth), or the knees are hidden behind her arms, the hips go by the measured fold. What can hurt (warningOf) is the one to fix, whatever else is off. */
-export function evaluate(user, coach, body = null) {
+ *  will do (lesson.anyDepth), or the knees are hidden behind her arms, the hips go by the measured fold. What can hurt (warningOf) is the one to fix, whatever else is off; holding: the warning the last reading had. */
+export function evaluate(user, coach, body = null, holding = null) {
   const rows = []; let sum = 0, n = 0, worst = null;
   const folding = body?.target?.fold != null, comfortable = folding && body.target.foldLeast < body.target.fold, short = folding ? foldShort(body.target, body.metrics) : null;
   for (const j of JOINTS) {
@@ -135,7 +135,7 @@ export function evaluate(user, coach, body = null) {
   // is at most that joint's own score plus KEY_ROOM. Wrists and ankles are left out: the picture reads them poorly.
   const key = rows.filter((r) => r.diff != null && KEY_JOINTS.has(r.j.key)).sort((a, b) => b.diff - a.diff)[0];
   const average = n ? sum / n : 0, score = key ? Math.min(average, key.score + KEY_ROOM) : average;
-  const warning = body && warningOf(body.target, body.metrics);
+  const warning = body && warningOf(body.target, body.metrics, holding);
   if (warning) worst = { j: warning, tgt: null, cur: null, diff: warning.error, score: null, warning: true };
   return { score, rows, worst };
 }
@@ -213,19 +213,20 @@ export function mirrorCoach(coach) {
   for (const [k, p] of Object.entries(coach)) { const i = +k, other = i === 0 ? 0 : i <= 6 ? (i <= 3 ? i + 3 : i - 3) : i % 2 ? i + 1 : i - 1; o[other] = [-p[0], p[1]]; }
   return o;
 }
-/** How long (ms) a warning stays drawn after the last reading that had it: the longest the readings may lie apart and still agree
- *  (pose-evaluation.js: over 1.2 s it starts over). One reading without it, at the edge of a threshold or on a slow phone, is no flicker; put right, it is gone in about a second. */
-export const WARNING_HOLD_MS = 1200;
+/** How long (ms) a warning stays drawn after the last reading that had it: one reading without it is no flicker; put right, it is gone in
+ *  about a second. On a phone that reads slower, WARNING_HOLD_GAPS of its readings. */
+export const WARNING_HOLD_MS = 1200, WARNING_HOLD_GAPS = 2.2;
 /** The warning that holds now, for drawing it on the coach (coach/body/warning-marks.js): it begins when the words have it (told:
  *  three readings that agree) and stays while the readings have it. → { key, sides } or null; sides: the coach's own limbs. */
 export function createWarningHold() {
   let held = null, until = -Infinity;
   return {
-    see(compared, told, time) {
+    /** gap: the time between this phone's readings (pose-evaluation.js). */
+    see(compared, told, time, gap = 0) {
       const w = compared?.worst?.warning ? compared.worst.j : null; if (!w || !(told || held?.key === w.key && time < until)) return;
       // The person's left is her right, she is their mirror image (mirrorCoach); in a floor lesson it is her left too.
       const left = (w.b % 2 === 1) !== compared.mirrored;
-      held = { key: w.key, sides: w.both ? ['Left', 'Right'] : [left ? 'Left' : 'Right'] }; until = time + WARNING_HOLD_MS;
+      held = { key: w.key, sides: w.both ? ['Left', 'Right'] : [left ? 'Left' : 'Right'] }; until = time + Math.max(WARNING_HOLD_MS, WARNING_HOLD_GAPS * (gap || 0));
     },
     now: (time) => (time < until ? held : null),
     reset() { held = null; until = -Infinity; },
@@ -240,8 +241,11 @@ export function createPoseCompare({ now = () => performance.now() } = {}) {
   const lengthLog = []; let lastLength = -Infinity, firstTime = null;
   let finished = null;  // the move just done: its curve and seconds, given after it (「時間軸的分數也是做完給的」)
   // The move is over (another began, or the course ended on it): its words, and the count starts from nothing.
-  const finish = () => { if (history.length >= 10) finished = { key: scope, at: last, ...tally(history, held) }; held = 0; history = []; };
-  const reset = () => { finish(); user = null; last = null; latest = null; };
+  const finish = (time = last) => { if (history.length >= 10) finished = { key: scope, at: time, ...tally(history, held) }; held = 0; history = []; };
+  // Nobody to compare now (a reading without the person, the camera off): the points are let go, the move, its seconds and its curve
+  // stay, for it goes on when they are seen again. The time away is not held.
+  const lost = (key = scope, time = last) => { if (key !== scope) reset(key, time); user = null; last = null; latest = null; };
+  const reset = (key = null, time = last) => { finish(time ?? last); scope = key; lost(); };
   return {
     /** landmarks: the person's (MediaPipe); coach: her points (skeleton.js); key: the lesson and move (a new one starts over). */
     /** aspect: the camera picture's width over height; angles and lengths are measured in a square picture. */
@@ -251,13 +255,13 @@ export function createPoseCompare({ now = () => performance.now() } = {}) {
     update(landmarks, coach, key = null, time = now(), aspect = 1, capturedAt = null, side = false, doing = true, body = null) {
       if (capturedAt != null && Number.isFinite(capturedAt)) latency = Math.max(0, time - capturedAt);
       if (since == null) since = time; else { frames++; if (time - since >= 1000) { fps = frames * 1000 / (time - since); frames = 0; since = time; } }
-      if (key !== scope) { reset(); scope = key; }
+      if (key !== scope) reset(key, time);
       const raw = pointsOf(landmarks), front = side ? coachPointsOf(coach, true) : mirrorCoach(coachPointsOf(coach));
       if (!Object.keys(raw).length || !Object.keys(front).length) { latest = null; return null; }
       user = smooth(user, raw);
       const seen = square(user, aspect); learnLengths(lengths, seen);
       const target = side ? faceLike(front, seen) : front;
-      const ev = evaluate(seen, target, body), dt = last == null ? 0 : Math.min(MAX_STEP_S, (time - last) / 1000); last = time;
+      const ev = evaluate(seen, target, body, latest?.worst?.warning ? latest.worst.j.key : null), dt = last == null ? 0 : Math.min(MAX_STEP_S, (time - last) / 1000); last = time;
       if (doing) { if (ev.score >= HOLD_AT && !ev.worst?.warning) held += dt; history.push(ev.score); if (history.length > HISTORY) history.shift(); }
       const ideal = idealCoach(target, seen, lengths);
       if (firstTime == null) firstTime = time;
@@ -270,7 +274,7 @@ export function createPoseCompare({ now = () => performance.now() } = {}) {
       const h = latest?.hint; if (!h || h.close || time - lastVoice < VOICE_EVERY_MS) return null;
       lastVoice = time; return latest.worst.j.cue;
     },
-    reset, finish,
+    finish, lost,
     get latest() { return latest; },
     /** The move just done: { key, average, best, held, curve }, or null. */
     get finished() { return finished; },

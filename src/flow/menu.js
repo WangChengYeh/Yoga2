@@ -5,8 +5,8 @@
 import { el } from '../devices/display/dom.js?v=0.20.10';
 import { onDocument } from '../devices/touch/index.js?v=0.20.10';
 
-/** levels(): the levels' flow once the 3D is ready (null before). say(text): the coach says it. */
-export function setupMenu({ document, pause, levels = () => null, say = () => {}, onRuntime = () => {}, onFailure = () => {} }) {
+/** levels(): the levels' flow once the 3D is ready (null before). say(text): the coach says it. letGo(): the look at a kitten ends (it holds the lesson still). */
+export function setupMenu({ document, pause, levels = () => null, say = () => {}, letGo = () => {}, onRuntime = () => {}, onFailure = () => {} }) {
   const menu = el(document, 'practice-settings'); let isOpen = false;
   const told = () => {
     if (Boolean(menu.open) === isOpen) return; // toggle events can come late, after it changed back
@@ -33,7 +33,7 @@ export function setupMenu({ document, pause, levels = () => null, say = () => {}
     const flow = levels();
     if (!flow) { say('3D 還在準備，好了再試一次。'); return; }
     if (flow.tourRunning) { flow.stopTour(); for (const r of runs) label(r, false); return; }
-    shut();
+    shut(); letGo(); // the person asks for her, as with the bar's 播放: what holds her still ends (pause-parts.js)
     const mine = ++turn; label(run, true);
     try { const r = await run.start(flow); onRuntime('tour', { phase: r.stopped ? 'stopped' : 'done', code: `${r.walked ?? r.taught}/${r.of}` }); }
     catch (error) { onFailure('levels', 'TOUR_ERROR', { error }); }

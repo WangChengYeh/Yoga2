@@ -65,3 +65,8 @@ test('issue 688: a pack with broken JSON is refused in Chinese, in one line that
   const c = card(), box = c.document.getElementById('pack-text'); for (const text of ['{"id":1', 'nope', '{"format":"yoga2-course-pack/1",}']) { box.value = text; c.els['pack-apply'].click(); assert.equal(c.status(), '沒有加入：這不是完整的 JSON，看看是不是少了逗號、引號或括號。', text); }
   assert.deepEqual(c.reloads, []);
 });
+
+test('issue 1751: a browser that blocks storage: the pack is not added and why is said; the page does not start again into another course', () => {
+  const c = card(), before = savedPacks(); localStorage.lasts = false;   // src/index.html own-storage
+  try { c.document.getElementById('pack-text').value = MINE; c.els['pack-apply'].click(); assert.match(c.status(), /^沒有加入「我的」：這個瀏覽器不讓網頁存東西/); assert.deepEqual(c.reloads, []); assert.deepEqual(savedPacks(), before); } finally { delete localStorage.lasts; }
+});

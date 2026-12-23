@@ -12,6 +12,7 @@ import { noCustom } from './custom.js?v=0.20.10';
 // A string: a device's (16 hex) or a maker's name given by Claude (「gkmike 就是string」). → the string, or ''.
 export { stringOf }; // the one rule is player.js's
 export const MY_BUILDINGS_KEY = 'yoga2.my-buildings.v1', EVERY = 30000, KEPT_EVERY = 5 * 60000, MOST_WORDS = 500;
+const NOT_KEPT = '房子蓋好了，但是這個瀏覽器存不下（空間不夠，或不讓網頁存東西）。清出一點空間，再從「我的街區」按那一棟。', NEW_NOT_KEPT = '新的做好了，但是這個瀏覽器存不下，原來的還在。清出一點空間，再重做一次。';
 const newId = () => [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join('');
 const base64 = async blob => { const b = new Uint8Array(await blob.arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); };
 
@@ -32,7 +33,8 @@ export function createMyBuildings({ closed = '', host = createHost(), store = cr
   // a new one takes the first empty lot; one taken away leaves its lot empty; one that failed holds none. Those from before
   // there were lots get them in the order they had, so nothing moves.
   const placed = () => { for (const o of list) if (o.state === 'failed') delete o.lot; const used = new Set(list.map(o => o.lot)); for (const o of list) if (o.state !== 'failed' && !Number.isInteger(o.lot)) { let n = 0; while (used.has(n)) n++; o.lot = n; used.add(n); } };
-  let list = read(), busy = false, watching = false, ready = false, slow = null; // list: [{ id, state: 'sent' | 'building' | 'kept' | 'failed', lot, name?, why?, at, redo? (being made again) }]
+  let list = read(), busy = false, watching = false, ready = false, slow = null; // list: [{ id, state: 'sent' | 'building' | 'kept' | 'failed', lot, name?, why?, at, redo? (being made again), unkept? (failed only because this device could not keep it) }]
+  const unkept = new Set(); // `id:version` this device could not keep: its zip is not fetched again until asked for, or the next start
   placed();
   const keep = () => { placed(); try { storage?.setItem(MY_BUILDINGS_KEY, JSON.stringify(list)); } catch { /* until the page closes */ } changed(); };
   const set = (one, change) => { Object.assign(one, change); keep(); };
@@ -56,8 +58,14 @@ export function createMyBuildings({ closed = '', host = createHost(), store = cr
       if (!made) return;
       // Done with the version already here, while it was to be made again: that was refused, and why comes with it.
       if (one.state === 'kept' && data.version === one.version) { if (one.redo) set(one, { redo: false, why: data.why || '重做沒有成功，原來的還在。' }); return; }
-      const zip = await host.take(`/api/building/${one.id}/building.zip`), was = one.state; await store.put(one.id, zip);
-      set(one, { state: 'kept', name: data.name || one.name, version: data.version, redo: false, why: undefined }); onRuntime('my-building', { phase: 'kept', code: one.id.slice(0, 4) });
+      if (unkept.has(`${one.id}:${data.version}`)) return;
+      const zip = await host.take(`/api/building/${one.id}/building.zip`), was = one.state;
+      // It came, but this device cannot keep it (full, or a browser that blocks storage): said once, not fetched again every half minute.
+      try { await store.put(one.id, zip); } catch (error) {
+        unkept.add(`${one.id}:${data.version}`); onFailure('levels', 'MY_BUILDING_FAILED', { stage: 'keep', error });
+        return set(one, was === 'kept' ? (one.redo ? { redo: false, why: NEW_NOT_KEPT } : {}) : { state: 'failed', name: data.name || one.name, unkept: true, why: NOT_KEPT });
+      }
+      set(one, { state: 'kept', name: data.name || one.name, version: data.version, redo: false, why: undefined, unkept: undefined }); onRuntime('my-building', { phase: 'kept', code: one.id.slice(0, 4) });
       // A new one goes into the town where she is (issue 1104: she stays, and the next tap walks her there); a new version of
       // one already standing there needs a start, at a free moment.
       if (was !== 'kept' && await bring(one, zip)) grown(); else ready = true;
@@ -113,6 +121,13 @@ export function createMyBuildings({ closed = '', host = createHost(), store = cr
         if (data.state === 'failed') return { ok: false, why: '這一棟沒有蓋成，不能加。' };
       } catch (error) { onFailure('levels', 'MY_BUILDING_FAILED', { stage: 'take', error }); return { ok: false, why: '現在連不到主機，晚一點再加。' }; }
       list = list.filter(o => o.id !== one); list.push({ id: one, state: 'sent', from: 'other', at: Date.now()}); keep(); onRuntime('my-building', { phase: 'taken', code: one.slice(0, 4) }); this.watch(); return { ok: true };
+    },
+    /** One that is made but did not fit on this device: fetched again, on the person's word (there may be room now). → { ok, why? } */
+    again(which) {
+      const one = list.find(o => o.id === which && o.state === 'failed' && o.unkept); if (closed || !one) return { ok: false, why: closed || '這一棟不能再拿。' };
+      if (this.room <= 0) return { ok: false, why: `你的街區已經有 ${MINE.most} 棟了。` };
+      for (const key of unkept) if (key.startsWith(`${one.id}:`)) unkept.delete(key);
+      set(one, { state: 'sent', why: undefined, unkept: undefined }); this.watch(); return { ok: true };
     },
     /** This device's player string (issue 1084): given to a friend, it lists what is made here. */
     get me() { return me(); },

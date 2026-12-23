@@ -24,3 +24,24 @@ test('a slow network is told after 20 s, not started again; an app that is up is
 test('the whole page is the message\'s, so nothing lies on its button', async () => {
   const css = await readFile('src/style.css', 'utf8'); assert.match(css, /\.not-started body \*\{visibility:hidden\}/); assert.match(css, /\.not-started #loading\{[^}]*position:fixed;inset:0/);
 });
+
+// The card over the stage (devices/display/loading-screen.js) with the page's own elements.
+const { createLoadingScreen, STARTING } = await import('../src/devices/display/loading-screen.js');
+function card({ late = false } = {}) {
+  const make = (textContent = '') => ({ textContent, hidden: false, addEventListener() {} });
+  const els = { loading: make(), 'loading-title': make(late ? '小鎮未能啟動' : STARTING.title), 'loading-detail': make(late ? '請確認網路連線，再按「重新載入」。' : STARTING.detail), retry: { ...make(), hidden: !late }, '.spinner': { ...make(), hidden: late } }, classes = new Set(late ? ['not-started'] : []);
+  const document = { getElementById: id => els[id], querySelector: q => els[q], documentElement: { classList: { contains: c => classes.has(c), remove: c => classes.delete(c) } } };
+  return { screen: createLoadingScreen({ document, reload() {} }), says: () => [els.loading.hidden ? 'gone' : els['loading-title'].textContent, els['loading-detail'].textContent, els['.spinner'].hidden ? 'still' : 'turning', els.retry.hidden ? '' : 'reload'].join('|') };
+}
+test('issue 839: the code came after 20 s: the card says the town is getting ready again, not that it did not start', async () => {
+  const c = card({ late: true }); assert.equal(c.says(), `${STARTING.title}|${STARTING.detail}|turning|`);
+  c.screen.detail('正在載入 Luna：3.0 / 14.0 MB（21%）'); assert.equal(c.says(), `${STARTING.title}|正在載入 Luna：3.0 / 14.0 MB（21%）|turning|`);
+  const html = await readFile('src/index.html', 'utf8'); assert.ok(html.includes(`<strong id="loading-title">${STARTING.title}</strong><p id="loading-detail">${STARTING.detail}</p>`), 'the same words as the page itself');
+});
+test('issue 372: the 3D lost and given back in the first load: the card is as it was, with how far the download is by now', () => {
+  const c = card(); c.screen.detail('3 MB'); c.screen.away('3D 畫面正在恢復', '馬上'); assert.equal(c.says(), '3D 畫面正在恢復|馬上|turning|');
+  c.screen.detail('9 MB'); assert.match(c.says(), /\|馬上\|/); c.screen.back(); assert.equal(c.says(), `${STARTING.title}|9 MB|turning|`);
+  c.screen.away('3D 畫面正在恢復', '馬上'); c.screen.hide(); assert.match(c.says(), /^3D/, 'ready, but there is no 3D to show yet'); c.screen.back(); assert.match(c.says(), /^gone/);
+  c.screen.away('3D 畫面正在恢復', '馬上'); c.screen.back(); assert.match(c.says(), /^gone/, 'later, over nothing');
+  c.screen.away('3D 畫面正在恢復', '馬上'); c.screen.failed('3D 畫面已暫停', '請重新載入'); c.screen.back(); assert.equal(c.says(), '3D 畫面已暫停|請重新載入|still|reload');
+});

@@ -68,6 +68,8 @@ export function createTaxiRide({ coach, car: one = null, cars = [one], onStep = 
   /** In the taxi: out at the stop `id` (standing there now: at once; else it drives there, the way round). False: she is not in it. */
   function getOff(id) {
     if (!STOPS[id] || !['door', 'in', 'ride', 'halt'].includes(phase)) return false;
+    // She is only on her way to its door: back to where she waited, and it drives on.
+    if (phase === 'door' && id === from.id) { car.free(); coach.go([[from.x, from.z]], SPEED.walk); set(null); return true; }
     off = id; if (phase === 'halt' && to.id === id) { set('out'); return true; }
     if (to.id !== id && (phase === 'ride' || phase === 'halt')) { to = STOPS[id]; car.drive({ to: to.s, top: RIDE.speed * pace() }); if (phase === 'halt') set('ride'); }
     else if (to.id !== id) to = STOPS[id]; // still getting in: it goes there when she sits (her own stop: out again at once)

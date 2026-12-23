@@ -32,17 +32,45 @@ test('issue 1748: a front knee falling in is the hint, first, and no seconds are
     assert.equal(r.message, '前膝對齊第二腳趾，不要往內倒。', `${id} ${n}`); assert.equal(r.held, 0, `${id} ${n}`);
   }
 });
-test('issue 1748: warrior 2 bent less than hers, the knee over its own line, is not told its knee falls in', () => {
-  for (const back of [3, 5, 7]) {   // she stands up a little: the back leg turns about its foot, the front knee straightens in its own plane
-    const r = told('y1-warrior-2', { move(p) {
-      const v = [p[23][0] - p[27][0], p[23][1] - p[27][1]], a = -back * deg, d = [v[0] * Math.cos(a) - v[1] * Math.sin(a) - v[0], v[0] * Math.sin(a) + v[1] * Math.cos(a) - v[1]];
-      assert.ok(d[1] > 0, 'the hips go up'); const thigh = Math.hypot(...p[24].map((x, i) => x - p[26][i])), shin = Math.hypot(...p[28].map((x, i) => x - p[26][i]));
-      for (const i of [0, 11, 12, 13, 14, 15, 16, 19, 20, 23, 24]) { p[i][0] += d[0]; p[i][1] += d[1]; } p[25][0] += d[0] / 2; p[25][1] += d[1] / 2;
-      const h = p[24], f = p[28], span = Math.hypot(f[0] - h[0], f[1] - h[1]), u = [(f[0] - h[0]) / span, (f[1] - h[1]) / span], along = (thigh ** 2 - shin ** 2 + span ** 2) / 2 / span, out = Math.sqrt(thigh ** 2 - along ** 2);
-      p[26] = [h[0] + u[0] * along + u[1] * out, h[1] + u[1] * along - u[0] * out, f[2]];
-    } });
-    assert.doesNotMatch(r.message, /往內倒/, `${back}°`); assert.ok(!r.compared.worst.warning, `${back}°`);
+/** Warrior II not as deep as hers: the back leg turns about its foot by so many degrees, the front knee opens in its own plane, over its line. */
+const higher = (left, back) => (p) => {
+  const [hip, knee, foot, bHip, bKnee, bFoot, s] = left ? [23, 25, 27, 24, 26, 28, -1] : [24, 26, 28, 23, 25, 27, 1];
+  const v = [p[bHip][0] - p[bFoot][0], p[bHip][1] - p[bFoot][1]], a = -s * back * deg, d = [v[0] * Math.cos(a) - v[1] * Math.sin(a) - v[0], v[0] * Math.sin(a) + v[1] * Math.cos(a) - v[1]];
+  assert.ok(back === 0 || d[1] > 0, 'the hips go up'); const thigh = Math.hypot(...p[hip].map((x, i) => x - p[knee][i])), shin = Math.hypot(...p[foot].map((x, i) => x - p[knee][i]));
+  for (const i of [0, 11, 12, 13, 14, 15, 16, 19, 20, 23, 24]) { p[i][0] += d[0]; p[i][1] += d[1]; } p[bKnee][0] += d[0] / 2; p[bKnee][1] += d[1] / 2;
+  const h = p[hip], f = p[foot], span = Math.hypot(f[0] - h[0], f[1] - h[1]), u = [(f[0] - h[0]) / span, (f[1] - h[1]) / span], along = (thigh ** 2 - shin ** 2 + span ** 2) / 2 / span, out = Math.sqrt(Math.max(0, thigh ** 2 - along ** 2));
+  p[knee] = [h[0] + u[0] * along + s * u[1] * out, h[1] + u[1] * along - s * u[0] * out, f[2]];
+};
+/** One leg looks longer or shorter than the other: grown from its hip. */
+const grown = (left, by) => (p) => { const h = p[left ? 23 : 24]; for (const i of left ? [25, 27, 29, 31] : [26, 28, 30, 32]) if (p[i]) p[i] = p[i].map((x, k) => h[k] + (x - h[k]) * by); };
+/** The phone stands to one side of her. */
+const aside = (angle) => (p) => { const c = Math.cos(angle * deg), s = Math.sin(angle * deg); for (const i in p) if (p[i]) p[i] = [p[i][0] * c + p[i][2] * s, p[i][1], p[i][2] * c - p[i][0] * s]; };
+let seed = 7; const chance = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+/** The camera's own error: each joint up to this far (m) off, another way in every reading. */
+const shaky = (by) => (p) => { for (const i in p) if (p[i]) for (const k of [0, 1]) p[i][k] += (chance() - .5) * 2 * by; };
+const kneeIn = (left, by) => (p) => { const k = left ? 25 : 26; p[k][0] -= Math.sign(p[k][0]) * by * gap(p, 11, 12); };
+test('issue 1748: a good warrior 2 is never told its knee falls in, however deep, whichever side, one leg looking longer, the phone aside; a knee .35 shoulder widths in is', () => {
+  let good = 0;
+  for (const n of [0, 1]) {
+    const t = holdMid('y1-warrior-2', n), left = motionAt('y1-warrior-2', t).lunge.front === 'left';
+    for (const back of [0, 3, 5, 7, 10]) for (const long of [.92, 1, 1.08]) for (const leg of [left, !left]) for (const angle of [-15, 0, 15]) {
+      const all = [higher(left, back), grown(leg, long), aside(angle), shaky(.006)], name = `front ${left ? 'left' : 'right'}, ${back}° higher, ${leg === left ? 'front' : 'back'} leg × ${long}, phone ${angle}°`;
+      const c = createPoseCompare({ now: () => 0 }); let now = 0;
+      for (let i = 0; i < 2; i++, good++) { const { data, frame, coach } = see('y1-warrior-2', { t, move: (p) => all.forEach((f) => f(p)) }), r = c.update(data.landmarks[0], coach, 'w', now += 300, ASPECT, null, false, true, bodyNow(data, frame, { aspect: ASPECT })); assert.ok(!r.worst.warning, name); }
+    }
+    for (const long of [.95, 1, 1.05]) for (const angle of [-10, 0, 10]) {
+      const r = told('y1-warrior-2', { t, move: (p) => [kneeIn(left, .35), grown(left, long), aside(angle), shaky(.004)].forEach((f) => f(p)) });
+      assert.match(r.message, /往內倒/, `front ${left}, × ${long}, ${angle}°`);
+    }
   }
+  assert.ok(good > 300);
+});
+test('issue 1748: a warning at the edge of its limit does not come and go', () => {
+  const t = holdMid('y1-warrior-1', 0), left = motionAt('y1-warrior-1', t).lunge.front === 'left', c = createPoseCompare({ now: () => 0 }); let now = 0;
+  const at = (by) => { const { data, frame, coach } = see('y1-warrior-1', { t, move: kneeIn(left, by) }); return Boolean(c.update(data.landmarks[0], coach, 'w', now += 300, ASPECT, null, false, true, bodyNow(data, frame, { aspect: ASPECT })).worst?.warning); };
+  let on = 0; while (!at(on)) on += .01;                       // the knee goes in until it is told
+  assert.deepEqual([-.02, 0, -.03, .01, -.04].map((d) => at(on + d)), [true, true, true, true, true], 'about there: it stays');
+  assert.equal(at(on - .1), false, 'put right'); assert.equal(at(on - .04), false, 'and it does not come back before the limit');
 });
 test('issue 1670: knees caving in a squat is the hint, first, and no seconds are held; standing with the feet apart is not caving in', () => {
   const caving = told('y1-squat', { move(p) { const c = (p[27][0] + p[28][0]) / 2, half = gap(p, 27, 28) * .7 / 2; p[25][0] = c + half; p[26][0] = c - half; } });

@@ -37,6 +37,11 @@ static class RoundGateTest
         await Task.WhenAll(all);
         Check(most == 1, $"at most one round at a time (saw {most}, {aborted} aborted)");
         Check(!gate.Busy, "every round ended");
+
+        // No network is told to the person; only a round that heard nothing is listened to again without a word.
+        Check(SpeechErrors.OfRound("NetworkFailure") == "network" && SpeechErrors.OfLanguage("NetworkFailure") == "network", "no network: told as that");
+        Check(SpeechErrors.OfRound("MicrophoneUnavailable") == "audio-capture" && SpeechErrors.OfLanguage("TopicLanguageNotSupported") == "language-not-supported", "no microphone, no such language");
+        Check(SpeechErrors.OfRound("TimeoutExceeded") == "no-speech" && SpeechErrors.OfRound("Success") == "no-speech", "nothing said");
         return 0;
     }
 }

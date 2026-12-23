@@ -6,6 +6,12 @@ import { CLOSE, isOff } from './pose-compare.js?v=0.20.10';
 // Deterministic frontal image-plane comparison against the same course motion
 // parameters that drive Luna. No rendered avatar, AI model or world-depth claims.
 export const POSE_TTL_MS = 1500;
+/** Two readings farther apart than this do not count together. The slowest camera that is still on time (devices/body-camera:
+ *  a detection of 1.5 s, then a wait of 1.5 s) reads once in this long. */
+export const READING_GAP_MAX = 3000;
+/** How long (ms from its picture) a reading speaks for: until the next one has had time to come, at this phone's own pace. gap: the time
+ *  between its readings; before two of them, the detection's own time and the rest after it (session.js). */
+export const readingLife = (latency, gap = null) => Math.max(POSE_TTL_MS, latency + 1.5 * (gap ?? latency * 1.5 + 500));
 const deg = 180 / Math.PI;
 const round = n => Math.round(n * 10) / 10;
 const midpoint = (a,b) => ({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
@@ -42,7 +48,7 @@ export function bodyNow(data,frame,{aspect=1,standing=null}={}) {
   const target=coursePoseTarget(frame).body;return {target,metrics:bodyMetrics(data.worldLandmarks?.[0],{points,aspect,standing,target})};
 }
 const unknown = (code,message,now) => ({schema:1,source:'original-mediapipe',status:'unknown',code,message,kind:'setup',valid:false,confidence:0,capturedAt:null,evaluatedAt:now,expiresAt:null,target:null,metrics:null,hints:[]});
-export function evaluatePose(data,frame,{now,playing=false,aspect=1,activeCodes=new Set(),standing=null,compared=null}={}) {
+export function evaluatePose(data,frame,{now,playing=false,aspect=1,activeCodes=new Set(),standing=null,compared=null,life=POSE_TTL_MS}={}) {
   if(!Number.isFinite(now)||!Number.isFinite(data?.capturedAt)||data.capturedAt>now||now-data.capturedAt>POSE_TTL_MS)
     return unknown('stale','相機關節資料已過期，等待新的觀察。',now);
   if(!Number.isFinite(aspect)||aspect<=0)return unknown('invalid-aspect','相機尺寸尚未就緒，暫停動作判斷。',now);
@@ -71,7 +77,7 @@ export function evaluatePose(data,frame,{now,playing=false,aspect=1,activeCodes=
   const body=bodyMetrics(data.worldLandmarks?.[0],{points,aspect,standing,target:target.body});
   if(body)for(const [k,v] of Object.entries(body))if(Number.isFinite(v))metrics[k]=v;
   const base={schema:1,source:'original-mediapipe',inputMirrored:Boolean(data.mirrored),confidence:Math.min(1,confidence),capturedAt:data.capturedAt,evaluatedAt:now,
-    expiresAt:data.capturedAt+POSE_TTL_MS,target,metrics:Object.fromEntries(Object.entries(metrics).map(([k,v])=>[k,round(v)])),hints:[]};
+    expiresAt:data.capturedAt+life,target,metrics:Object.fromEntries(Object.entries(metrics).map(([k,v])=>[k,round(v)])),hints:[]};
   if(!playing||frame.complete)return {...base,status:'paused',code:'positioned',message:gate.message,kind:'info',valid:false};
   if(target.phase.endsWith('transition'))return {...base,status:'transition',code:'transition',message:'動作銜接中，停留時再比較。',kind:'info',valid:false};
   // 骨架對齊比對 (pose-compare.js, issue 1445; the person: 「也換成它的」): the one correction is the joint most off against the
@@ -87,16 +93,17 @@ export function evaluatePose(data,frame,{now,playing=false,aspect=1,activeCodes=
 // Require independent samples, not render frames. No old correction/praise is
 // shown during a changed candidate, unknown sample, pause, transition or expiry.
 export class PoseEvaluationEngine {
-  constructor(){this.reset();}
+  constructor(){this.gap=null;/* the time between this phone's readings: kept from pose to pose */this.reset();}
   reset(){this.key=null;this.lastCapture=-Infinity;this.lastSample=-Infinity;this.candidate=null;this.count=0;this.since=0;this.confirmed=[];this.latest=null;this.raw=null;}
   update(data,frame,options={}) {
     const {now,playing=false}=options,key=frame?.lesson?feedbackKey(frame,playing):'invalid-target';
-    if(this.key!==key||now<this.lastSample||now-this.lastSample>1200){this.reset();this.key=key;}
+    const since=now-this.lastSample;if(since>0&&since<=READING_GAP_MAX)this.gap=since;
+    if(this.key!==key||since<0||since>READING_GAP_MAX){this.reset();this.key=key;}
     if(Number.isFinite(data?.capturedAt)&&data.capturedAt<=this.lastCapture){
       this.reset();this.key=key;return this.latest=unknown('duplicate','等待新的相機關節資料。',now);
     }
     this.lastCapture=data?.capturedAt;this.lastSample=now;
-    const raw=evaluatePose(data,frame,{...options,activeCodes:new Set(this.confirmed)});this.raw=raw;
+    const raw=evaluatePose(data,frame,{...options,life:readingLife(now-data?.capturedAt,this.gap),activeCodes:new Set(this.confirmed)});this.raw=raw;
     if(!raw.valid){this.candidate=null;this.count=0;this.confirmed=[];return this.latest=raw;}
     const signature=raw.hints.map(h=>h.code).join('|')||raw.code;
     if(signature!==this.candidate){this.candidate=signature;this.count=1;this.since=now;}else this.count++;

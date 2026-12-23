@@ -45,3 +45,8 @@ test('issue 1892: docs/FEATURES.md: every program, document and test it names is
   for (const t of tests) if (!existsSync(join(root, `tests/${t}.test.js`))) gone.push(`tests/${t}.test.js`);
   assert.ok(tests.length > 150, `${tests.length} tests named`); assert.deepEqual([...new Set(gone)], []);
 });
+test('issue 1892: docs/FEATURES.md counts the AI\'s commands and the town\'s tools as they are', async () => {
+  const { COACH_TOOLS } = await import('../src/coach/talk/coach-tools.js'), { AI_COMMANDS } = await import('../src/coach/talk/voice-controls.js');
+  const [, commands, tools] = read('docs/FEATURES.md').match(/`AI_COMMANDS`（(\d+) 個.*?`COACH_TOOLS`（(\d+) 個）/) || [];
+  assert.deepEqual([Number(commands), Number(tools)], [Object.keys(AI_COMMANDS).length, COACH_TOOLS.length]);
+});
