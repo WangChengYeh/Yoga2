@@ -76,7 +76,8 @@ export function classifyControl(raw, now = Date.now(), { exact = false /* as cla
   if (!exact) for (const [view, names] of Object.entries(views)) if (new RegExp(`(?:從|从|在)(?:${names})看|看(?:教練|教练|老師|老师|她)?的?(?:${names})`).test(text) && text.length <= 20) return { op: 'view', view };
   for (const [speed, names, label] of speeds) if (whole(text, `(?:調成|调成|改成|換成|换成|用)?(?:${names})(?:播放|速度)?`)) return { op: 'speed', speed, label };
   if (whole(text, '從頭開始|从头开始|從頭重播|从头重播|重新開始|重新开始|從頭來|从头来|重頭開始|重头开始')) return { op: 'restart' };
-  if (whole(text, '換一個動作|换一个动作|換動作|换动作|不要做這個|不要做这个|不要這個動作|不要这个动作|next|下一個|下一个|下一個動作|下一个动作|跳到下一個|跳到下一个|跳到下一個動作|跳到下一个动作|換下一個|换下一个|換下一個動作|换下一个动作|下一個動作開始|下一个动作开始|跳過這個動作|跳过这个动作|跳過|跳过')) return { op: 'lesson', step: 1 };
+  if (!exact && whole(text, '換一個動作|换一个动作|換動作|换动作|不要做這個|不要做这个|不要這個動作|不要这个动作|next')) return { op: 'lesson', step: 1 };
+  if (whole(text, '下一個|下一个|下一個動作|下一个动作|跳到下一個|跳到下一个|跳到下一個動作|跳到下一个动作|換下一個|换下一个|換下一個動作|换下一个动作|下一個動作開始|下一个动作开始|跳過這個動作|跳过这个动作|跳過|跳过')) return { op: 'lesson', step: 1 };
   if (whole(text, '上一個|上一个|上一個動作|上一个动作|回到上一個|回到上一个|回到上一個動作|回到上一个动作|跳到上一個|跳到上一个')) return { op: 'lesson', step: -1 };
   const ordinal = text.match(new RegExp(`^(?:跳到|做|練|练|去|到)?第(${ORDINAL_WORD})個?(?:動作|动作)$`));
   if (ordinal) return { op: 'lesson', index: ordinalIndex(ordinal[1]) };

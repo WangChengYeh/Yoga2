@@ -203,3 +203,10 @@ test('issue 1394: Yoga says which course, to its end, before the course begins: 
     courses: () => [{ id: 'c1', name: '一' }, { id: 'c2', name: '二' }], teach: c => { log.push(`${c.id}${left ? ' while she speaks' : ''}`); taught = 0; }, taught: () => ++taught > 3 });
   await tour.yoga({ sleep: async () => { left = Math.max(0, left - 1); } }); assert.deepEqual(log.slice(0, 4), ['Yoga，第 1 堂：一。', 'c1', 'Yoga，第 2 堂：二。', 'c2']);
 });
+test('issue 2030: Yoga: 「開始」 said while the next course is announced is a yes to it, not the old course once more', async () => {
+  const { createTour } = await import('../src/flow/tour.js'), log = []; let over = 0, tour = null, asked = null;
+  tour = createTour({ levels: () => [], at: () => ({ phase: 'map' }), go() {}, inTown: () => false, toTown() {}, dispatch() {}, speaking: () => false, onRuntime() {}, say: t => log.push(t),
+    courses: () => [{ id: 'c1', name: '一' }, { id: 'c2', name: '二' }], teach: c => { log.push(c.id); over = 3; }, taught: () => over === 0 });
+  await tour.yoga({ pauseMs: 7, sayMs: 1, sleep: async ms => { if (over) { over -= 1; if (ms !== 7) assert.equal(tour.goOn(), false, 'in a course it is the course\'s'); } if (ms === 7) asked = tour.goOn(); } });
+  assert.equal(asked, true); assert.deepEqual(log.filter(t => /^c/.test(t)), ['c1', 'c2']); assert.equal(tour.goOn(), false);
+});
