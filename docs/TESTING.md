@@ -76,11 +76,15 @@ iPhone、Mac 的 Swift 聲音程式（`ios/Yoga2/`、`mac/Yoga2/` 的錄音、�
 
 還沒有直接測試：`coach/watch/pose-worker.js`（背景執行緒的接線）。
 
+## 測試不出聲
+
+測試一律靜音，規則在 [RULES.md](RULES.md)「工作方式」第 9 條。腳本開的 Chrome 都帶 `--mute-audio`；在 App 或手機瀏覽器裡跑時，`scripts/silent-page.mjs` 把頁面的音樂、音效和教練的聲音設成音量 0（還是照常播放，時間照走，所以「聲音有沒有在播」照樣測得到），手機的媒體音量也設成 0，結束放回。`tests/silent-tests.test.js` 會擋住沒靜音的新腳本。
+
 ## 表演聲音：手機麥克風錄音比對（2026-12-14）
 
 人：「要確保 show 都有完整聲音…麥克風應該要開啟，把全部只錄製，就有完整聲音可以比對」。
 
-- `scripts/android-sound-check.sh`（`YOGA2_DEV=1` 測開發版；`--levels=3` 只測某幾關）：手機的麥克風錄下
+- `YOGA2_LOUD=1 scripts/android-sound-check.sh`（會出聲：ChengYeh 說可以才跑，沒有 `YOGA2_LOUD=1` 就不跑、結束碼 3；`YOGA2_DEV=1` 測開發版；`--levels=3` 只測某幾關）：手機的麥克風錄下
   喇叭真的放出來的聲音，每一關的表演錄一段，在 Mac 上跟 `public/shows/<id>/audio.mp3` 比對。程式：`scripts/sound-check.mjs`。
 - 錄音是原始的：不消除回音、不抑制雜訊、不自動調音量（那些會把手機自己的聲音濾掉）。測試時聆聽關掉，
   頁面的「聲音」打開，媒體音量設成最大的 15%（`SOUND_VOLUME`，RULES 第 9 條），結束後放回（#1781：怎麼結束都放回，見下面 BUILD-TEST）。

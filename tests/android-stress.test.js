@@ -8,10 +8,10 @@ import * as parts from '../scripts/android-phone-parts.mjs';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
-test('issue 1651: the stress run is 30 minutes, the dev build and quiet unless asked; the screen turned only with --rotate', () => {
-  assert.deepEqual(parts.stressSettings(['node', 'x']), { minutes: 30, pkg: 'io.github.wangchengyeh.yoga2.dev', out: 'test-results/android-stress', rotate: false, volume: 15 });
-  assert.deepEqual(parts.stressSettings(['node', 'x', '--minutes', '5', '--rotate', '--volume', '20', '--package', 'p']), { minutes: 5, pkg: 'p', out: 'test-results/android-stress', rotate: true, volume: 20 });
-  assert.equal(parts.runVolume(parts.mediaVolume('volume is 9 in range [0..160]'), 15), 24, 'quiet by default (「測試太吵了」, docs/RULES.md 9: about 15 %)');
+test('issue 1651: the stress run is 30 minutes and the dev build unless asked; the screen turned only with --rotate', () => {
+  assert.deepEqual(parts.stressSettings(['node', 'x']), { minutes: 30, pkg: 'io.github.wangchengyeh.yoga2.dev', out: 'test-results/android-stress', rotate: false });
+  assert.deepEqual(parts.stressSettings(['node', 'x', '--minutes', '5', '--rotate', '--package', 'p']), { minutes: 5, pkg: 'p', out: 'test-results/android-stress', rotate: true });
+  assert.equal(parts.runVolume(parts.mediaVolume('volume is 9 in range [0..160]'), 15), 24);
   assert.equal(parts.runVolume({ now: 9, most: 15 }, 20), 3);
   assert.deepEqual(parts.mediaVolume('[V] volume is 9 in range [0..15]'), { now: 9, most: 15 }, 'the volume to put back');
   assert.equal(parts.mediaVolume('unknown command'), null, 'a phone that does not say: left alone');
@@ -38,7 +38,7 @@ test('issue 1651: nothing leaves the app while it runs (the guard, run on a made
   const calls = [];
   class XMLHttpRequest { open(m, u) { calls.push(['xhr', u]); } }
   const window = { fetch: async (u) => { calls.push(['fetch', u]); return 'ok'; }, open: () => 'a window' };
-  const page = { window, location: { href: 'https://appassets.androidplatform.net/index.html', origin: 'https://appassets.androidplatform.net' }, XMLHttpRequest, URL, TypeError, Promise };
+  const page = { window, location: { href: 'https://appassets.androidplatform.net/index.html', origin: 'https://appassets.androidplatform.net' }, XMLHttpRequest, URL, TypeError, Promise, HTMLMediaElement: class {}, AudioNode: class {} };
   const run = () => vm.runInNewContext(`(() => { ${parts.GUARD} })()`, page);
   assert.equal(run(), true);
   assert.equal(await page.window.fetch('/models/x.json'), 'ok', 'the app\'s own files');
@@ -72,7 +72,7 @@ test('issue 1651: the stress script uses these parts, puts the phone back, and r
   assert.match(s, /stressSettings\(process\.argv\)/); assert.match(s, /monkeyProblem\(sh\(monkeyCommand\(PKG, round\)\)\)/);
   assert.match(s, /p\.js\(GUARD\)/); assert.match(s, /stressResult\(\{/); assert.match(s, /KEYCODE_HOME/); assert.match(s, /nextMemory \+= 30000/);
   assert.match(s, /settings put system user_rotation \$\{rotation\.user\}/, 'rotation put back'); assert.match(s, /volume\.putBack\(\);\n/, 'volume put back at the end');
-  assert.match(s, /const volume = holdVolume\(sh, VOLUME\); onEveryEnd\(process, volume\.putBack\);/, 'also however the run ends (#1781)');
+  assert.match(s, /const volume = holdVolume\(sh, 0\); onEveryEnd\(process, volume\.putBack\);/, 'also however the run ends (#1781)');
   assert.match(s, /volume-before\.json/, 'the volume before written down at the start'); assert.match(s, /NOTE: the screen never turned/);
 });
 
@@ -81,7 +81,7 @@ test('issue 1651: the lesson recorded on the phone becomes a frame every 2 s, in
   const f = parts.frameFilter(170); assert.match(f, /^fps=0\.5,/); assert.match(f, /tile=5x17$/, '5 across, every frame in');
   const s = read('scripts/android-lesson-video.mjs');
   assert.match(s, /screenrecord --time-limit/); assert.match(s, /frameFilter\(SECONDS\)/); assert.match(s, /L\.yoga\(\)/);
-  assert.match(s, /holdVolume\(\(cmd\) => adb\('shell', cmd\)\.stdout \|\| '', 15\); onEveryEnd\(process, volume\.putBack\)/, 'quiet while recording, put back however it ends');
+  assert.match(s, /holdVolume\(\(cmd\) => adb\('shell', cmd\)\.stdout \|\| '', 0\); onEveryEnd\(process, volume\.putBack\)/, 'silent while recording, put back however it ends');
   const pkg = JSON.parse(read('package.json')).scripts;
   assert.equal(pkg['test:android-stress'], 'node scripts/android-stress.mjs'); assert.equal(pkg['android-lesson-video'], 'node scripts/android-lesson-video.mjs');
 });
@@ -140,7 +140,7 @@ test('issue 1781: the volume is put back however the script ends: its end, an ex
   assert.equal(back, 3);
 });
 
-test('issue 1781: the shell scripts keep the volume the same way, put it back on kill, and are quiet by default', async () => {
+test('issue 1781: the shell scripts keep the volume the same way, put it back on kill, and are silent by default', async () => {
   const { mkdtempSync, writeFileSync: write, readFileSync: readFile, chmodSync, existsSync } = await import('node:fs');
   const { tmpdir } = await import('node:os'); const { join } = await import('node:path'); const { spawn, spawnSync } = await import('node:child_process');
   const dir = mkdtempSync(join(tmpdir(), 'yoga2-volume-')), adb = join(dir, 'adb'), state = join(dir, 'volume'), mark = join(dir, 'mark');
@@ -170,6 +170,6 @@ esac
   r = spawnSync('sh', ['-c', script('true')], { encoding: 'utf8' });
   assert.match(r.stdout, /did not put it back; putting back 90, not 0/); assert.equal(readFile(state, 'utf8').trim(), '90'); assert.ok(!existsSync(mark));
   for (const f of ['android/test.sh', 'scripts/android-sound-check.sh']) {
-    const s = read(f); assert.match(s, /\. scripts\/android-volume\.sh; quiet_volume \$\{SOUND_VOLUME:-15\}/, `${f}: 15 % by default`); assert.match(s, /volume-before\.txt/, `${f}: the volume before written down`);
+    const s = read(f); assert.match(s, /\. scripts\/android-volume\.sh; quiet_volume \$TEST_PERCENT/, `${f}: silent unless it may be heard`); assert.match(s, /volume-before\.txt/, `${f}: the volume before written down`);
   }
 });

@@ -2,15 +2,17 @@
 # The sound check (scripts/sound-check.mjs) in the Android app on the phone: the phone's own microphone records each
 # level's show as its speaker plays it, and the show's music must be found second by second (the person, 2026-12-14).
 # Phone over USB or Wi-Fi (scripts/android-wifi.sh); ANDROID_SERIAL picks one; YOGA2_DEV=1 the dev version.
-# The media volume is set to SOUND_VOLUME of its maximum (default 15 %, docs/RULES.md 9) for the run and put back after,
+# It must be heard, so it runs only when ChengYeh said it may: YOGA2_LOUD=1 (docs/RULES.md 9); without it nothing is
+# touched and it ends with 3. The media volume is SOUND_VOLUME of its maximum (15 %) for the run and put back after,
 # however it ends (#1781: scripts/android-volume.sh).
-#   scripts/android-sound-check.sh [--levels=2,3]
+#   YOGA2_LOUD=1 scripts/android-sound-check.sh [--levels=2,3]
+[ "${YOGA2_LOUD:-}" = 1 ] || { echo "Not run: this check plays out loud. Ask ChengYeh first, then YOGA2_LOUD=1 (docs/RULES.md 9)." >&2; exit 3; }
 set -e
 cd "$(dirname "$0")/.."
 ADB=${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools/adb
 PKG=io.github.wangchengyeh.yoga2${YOGA2_DEV:+.dev}
 "$ADB" shell pm grant $PKG android.permission.RECORD_AUDIO 2>/dev/null || true
-. scripts/android-volume.sh; quiet_volume ${SOUND_VOLUME:-15}
+. scripts/android-volume.sh; quiet_volume $TEST_PERCENT
 mkdir -p test-results/sound/android; echo "$NOW of $MAX" > test-results/sound/android/volume-before.txt
 "$ADB" shell input keyevent KEYCODE_WAKEUP
 "$ADB" shell am force-stop $PKG

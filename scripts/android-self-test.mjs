@@ -5,6 +5,7 @@
 import { writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { setVolumeCommand } from './android-phone-parts.mjs';
+import { SILENT_PAGE, mayBeHeard } from './silent-page.mjs';
 const [port, output] = process.argv.slice(2);
 const started = Date.now(); const checks = [];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -50,7 +51,9 @@ function mediaVolume(level) {
   if (!process.env.YOGA2_ADB || level == null || level === '') return;
   try { execFileSync(process.env.YOGA2_ADB, ['shell', setVolumeCommand(Number(level))], { stdio: 'ignore', timeout: 10000 }); } catch {}   // #1781: both ways (ColorOS)
 }
+const HEARD = mayBeHeard(), NOT_RUN = 'not run: it plays out loud, and ChengYeh has not said it may (YOGA2_LOUD=1, docs/RULES.md 9)';
 async function speakerLoudness(text) {
+  if (!HEARD) return { ok: null, detail: NOT_RUN };
   mediaVolume(process.env.YOGA2_MEASURE_VOLUME);
   try { return await measureSpeaker(text); } finally { mediaVolume(process.env.YOGA2_QUIET_VOLUME); }
 }
@@ -69,6 +72,7 @@ async function measureSpeaker(text) {
 
 const page = await wait(`return document.readyState==='complete'&&document.getElementById('play')?location.href:null`, 60);
 record('page loads from the app (offline)', page?.startsWith('https://appassets.androidplatform.net/'), page);
+if (!HEARD) await js(`${SILENT_PAGE} return true`);
 const flags = await js(`return {control:window.__yoga2AIControl===true,app:window.__yoga2App,native:typeof window.__yoga2NativeLLM?.generate==='function'}`);
 record('AI control flags, native AI bridge', flags?.control && flags?.app === 'android' && flags?.native, JSON.stringify(flags));
 const shim = await js(`return window.webkitSpeechRecognition&&window.webkitSpeechRecognition.name`);
@@ -108,7 +112,8 @@ if (ready && !ready.startsWith('ERROR')) for (const [text, want] of [['太快了
 // the camera sees a mouth move; on a test bench nobody is in front of it, so the page drops everything and a check through
 // the page could never fail, nor pass). The page's listening is turned off and the test listens with its own
 // webkitSpeechRecognition (the app's speech shim → SpeechBridge), the same microphone, echo canceller and recognizer.
-{
+if (!HEARD) { record('the microphone hears a person', null, NOT_RUN); record('echo cancel: the phone does not hear its own speaker', null, NOT_RUN); record('speech output is heard from the speaker while listening (phone microphone)', null, NOT_RUN); }
+else {
   await js(`document.querySelector('[data-speed="1"]')?.click();const b=document.getElementById('voice-toggle');if(b.getAttribute('aria-pressed')==='true')b.click();return true`);
   await sleep(1500);
   // The phone's own speaker: with echo cancel it must not be heard; without it (an older phone) it must be.

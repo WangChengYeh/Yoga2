@@ -2,13 +2,14 @@
 // 就有完整聲音可以比對」): the phone's own microphone records what its speaker really played during each level's show,
 // and every second of the show's music (public/shows/<id>/audio.mp3) must be found in the recording.
 //
-//   scripts/android-sound-check.sh            the Android app on the phone (YOGA2_DEV=1: the dev version)
-//   node scripts/sound-check.mjs --attach=9334 [--levels=2,3] [--out=test-results/sound/app] [--break=10] [--listening=on]
+//   YOGA2_LOUD=1 scripts/android-sound-check.sh   the Android app on the phone (YOGA2_DEV=1: the dev version)
+//   YOGA2_LOUD=1 node scripts/sound-check.mjs --attach=9334 [--levels=2,3] [--out=test-results/sound/app] [--break=10] [--listening=on]
 //
 // The recording is raw: no echo cancel, no noise suppression, no automatic gain (those would take the phone's own
 // sound out). Listening for commands is off meanwhile unless --listening=on (the Android sound check passes it, #1636).
 // A tone is played and recorded first: no tone heard means the volume or the microphone is wrong, and the run is
 // void (exit 2), not a failure of the app. Writes per show: the recording (.webm), and result.json.
+import { mayBeHeard } from './silent-page.mjs';
 import { writeFile, mkdir, readFile } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
@@ -193,6 +194,7 @@ export function toneHeard(samples) {
 
 // ---- the run on the phone ----
 if (import.meta.url === `file://${process.argv[1]}`) {
+  if (!mayBeHeard()) { console.error('Not run: this check plays out loud. Ask ChengYeh first, then YOGA2_LOUD=1 (docs/RULES.md 9).'); process.exit(3); }
   await mkdir(out, { recursive: true });
   const target = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === 'page');
   if (!target) { console.error('No page to inspect.'); process.exit(1); }

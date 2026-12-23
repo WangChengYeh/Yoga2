@@ -40,15 +40,6 @@ test('issue 429: the show-drag self-test waits up to a second for the camera, no
   assert.match(s, /for \(let n = 0; n < 60 && camera\.position\.distanceTo\(before\) <= \.2; n\+\+\) await frames\(1\);/);
 });
 
-test('the app full test plays every sound quietly, none muted (some shows had no sound)', () => {
-  const s = readFileSync(new URL('../scripts/release-test.mjs', import.meta.url), 'utf8');
-  assert.match(s, /const TEST_VOLUME = 0\.15;/);
-  assert.match(s, /this\.muted=false;this\.volume=V;/);
-  assert.match(s, /AudioDestinationNode/);
-  assert.match(s, /u\.volume=V;/);
-  assert.doesNotMatch(s, /this\.muted=true/);
-});
-
 test('issue 842: a later Android version has a larger version code', async () => {
   const { readFileSync } = await import('node:fs'), formula = readFileSync('android/app/build.gradle', 'utf8').match(/versionCode (parts\[0\].*)/)[1];
   const code = v => new Function('parts', `return ${formula}`)(v.split('.').map(Number)), order = ['0.17.89', '0.17.116', '0.17.117', '0.18.0', '0.18.7', '0.18.999', '0.19.0', '1.0.0', '1.0.1'].map(code);

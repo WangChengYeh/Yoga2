@@ -67,7 +67,7 @@ if (!status.available) { tool.stop(); server.close(); throw new Error(`Apple Int
 const debug = await freePort();
 // A fresh browser profile every run (a Chrome left holding an old one would take the new window over).
 await rm(resolve('.cache/e2e-chrome'), { recursive: true, force: true });
-const chrome = spawn(chromePath, ['--headless=new', `--user-data-dir=${resolve('.cache/e2e-chrome')}`, '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream',
+const chrome = spawn(chromePath, ['--headless=new', '--mute-audio', `--user-data-dir=${resolve('.cache/e2e-chrome')}`, '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream',
   '--autoplay-policy=no-user-gesture-required', '--window-size=1280,800', `--remote-debugging-port=${debug}`, 'about:blank'], { stdio: 'ignore' });
 const rows = [], audio = [], frames = [];
 let recordStart = null;

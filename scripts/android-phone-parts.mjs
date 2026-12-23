@@ -1,14 +1,16 @@
 // #1651 #1751: the parts of the phone scripts (android-stress.mjs, android-lesson-video.mjs) that decide something, kept apart
 // from adb so tests/android-stress.test.js runs them with made-up phone answers instead of only reading the scripts' text.
 
+import { SILENT_PAGE } from './silent-page.mjs';
+
 /** --name value from the command line, or the fallback. */
 export const arg = (argv, name, fallback) => { const i = argv.indexOf(`--${name}`); return i > 0 ? argv[i + 1] : fallback; };
 
-/** The stress run's settings: 30 minutes, the dev build and quiet (15 %, docs/RULES.md 9) unless asked; the screen turned only when asked
+/** The stress run's settings: 30 minutes, the dev build unless asked; the screen turned only when asked
  *  (it changes a phone setting for the run). */
 export function stressSettings(argv) {
   return { minutes: Number(arg(argv, 'minutes', 30)), pkg: arg(argv, 'package', 'io.github.wangchengyeh.yoga2.dev'),
-    out: arg(argv, 'out', 'test-results/android-stress'), rotate: argv.includes('--rotate'), volume: Number(arg(argv, 'volume', 15)) };
+    out: arg(argv, 'out', 'test-results/android-stress'), rotate: argv.includes('--rotate') };
 }
 
 /** Random taps and swipes inside the app only: no system keys, no app switch, no other events (they would leave it). */
@@ -32,7 +34,7 @@ export const memoryMB = (meminfo) => { const m = meminfo.match(/TOTAL PSS:\s*(\d
 /** The media volume from `cmd media_session volume --get`: { now, most }, or null. */
 export const mediaVolume = (text) => { const m = text.match(/volume is (\d+) in range \[\d+\.\.(\d+)\]/); return m ? { now: Number(m[1]), most: Number(m[2]) } : null; };
 
-/** The run's volume: percent of the most (15 % by default, docs/RULES.md 9: 「測試太吵了」). */
+/** The run's volume: percent of the most (0 for a test: docs/RULES.md 9). */
 export const runVolume = (was, percent) => Math.round(was.most * percent / 100);
 
 /** The phone shell command that sets the media volume. Both ways: ColorOS (OnePlus) accepts `cmd media_session volume
@@ -65,8 +67,8 @@ export function onEveryEnd(proc, putBack) {
   for (const [signal, code] of [['SIGINT', 130], ['SIGTERM', 143], ['SIGHUP', 129]]) proc.on(signal, () => proc.exit(code));
 }
 
-/** Runs in the app's page: nothing leaves the app (no 回報問題 reaching the host, no model download, no window opened). */
-export const GUARD = `if (!window.__yoga2StressGuard) { window.__yoga2StressGuard = true; const own = (u) => { try { return new URL(u, location.href).origin === location.origin; } catch { return false; } };
+/** Runs in the app's page: no sound, and nothing leaves the app (no 回報問題 reaching the host, no model download, no window opened). */
+export const GUARD = SILENT_PAGE + `; if (!window.__yoga2StressGuard) { window.__yoga2StressGuard = true; const own = (u) => { try { return new URL(u, location.href).origin === location.origin; } catch { return false; } };
   const f = window.fetch; window.fetch = (u, ...a) => own(u?.url || u) ? f(u, ...a) : Promise.reject(new TypeError('stress test: nothing leaves the app'));
   const o = XMLHttpRequest.prototype.open; XMLHttpRequest.prototype.open = function (m, u, ...a) { if (!own(u)) throw new TypeError('stress test: nothing leaves the app'); return o.call(this, m, u, ...a); };
   window.open = () => null; } return true;`;
