@@ -56,8 +56,8 @@ test('issue 1865: an app closed or left while a model loads does not hold that a
   assert.match(swift, /leavings \+= 1 \}\s*self\.defaults\.removeObject\(forKey: "llm\.trying"\)/);
   assert.match(swift, /leavings != leftBefore \}\) \{ interrupted = true \} else \{ markFailed\(key\) \}/, 'iOS refuses the GPU to an app in the background: no fault of the model');
   assert.match(read('windows/Yoga2/MainForm.cs'), /FormClosing \+= \(_, _\) => llm\.Leaving\(\)/); assert.match(cs, /public void Leaving\(\)[^\n]*Remove\("trying"\)/);
-  // A real kill still counts: the marker is read at the start.
-  assert.match(kt, /prefs\.getString\("trying", null\)\?\.let \{ markFailed\(it\)/); assert.match(swift, /if let key = defaults\.string\(forKey: "llm\.trying"\) \{ markFailed\(key\)/); assert.match(cs, /state\["trying"\] is JsonValue trying\) \{ Failed\(state\)\.Add/);
+  // A real kill still counts: the marker is read at the start (Android asks first how the app ended, issue 1986: native-llm-memory.test.js).
+  assert.match(kt, /prefs\.getString\("trying", null\)\?\.let \{[\s\S]{0,400}?if \(counts\) markFailed\(it\)/); assert.match(swift, /if let key = defaults\.string\(forKey: "llm\.trying"\) \{ markFailed\(key\)/); assert.match(cs, /state\["trying"\] is JsonValue trying\) \{ Failed\(state\)\.Add/);
   const { ai, sent } = bridge('ios'); ai.forget(); assert.equal(sent.at(-1).cmd, 'forget');
   assert.match(read('src/coach/talk/voice-panel.js'), /clearWebFailures\(\);ai\.native\?\.forget\?\.\(\);\};[\s\S]*tryAgain\(\);startAI\(\);/);
 });

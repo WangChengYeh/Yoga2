@@ -93,10 +93,22 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
 
   init {
     Engine.setNativeMinLogSeverity(LogSeverity.ERROR)
-    // A load that killed the app last time: the marker is still there, so never try that again.
-    prefs.getString("trying", null)?.let { markFailed(it); prefs.edit().remove("trying").apply() }
+    // The marker is still there: the app ended in the middle of a load. If the load killed it, never try that again; a force stop
+    // is no crash (two of them, on the GPU and then on the CPU, and there was no AI until the next version: issue 1986).
+    prefs.getString("trying", null)?.let {
+      val reason = lastEnd(prefs.getLong("tryingAt", 0L)); val counts = ModelMemory.countsAgainstModel(reason)
+      Log.w(TAG, "the app ended while loading $it: reason $reason, counts $counts")
+      if (counts) markFailed(it)
+      prefs.edit().remove("trying").remove("tryingAt").apply()
+    }
     Thread({ nanoStatus = checkNano(); nanoChecked.countDown() }, "yoga2-nano-check").start()
   }
+
+  /** Why the app itself (not a page's process) ended last, if that was after `since`; null: the phone kept no record. */
+  private fun lastEnd(since: Long): Int? = try {
+    (activity.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).getHistoricalProcessExitReasons(activity.packageName, 0, 0)
+      .filter { it.processName == activity.packageName && it.timestamp >= since }.maxByOrNull { it.timestamp }?.reason
+  } catch (t: Throwable) { Log.w(TAG, "no exit record", t); null }
 
   @Synchronized private fun nanoModel(): GenerativeModel = nano ?: Generation.getClient().also { nano = it }
 
@@ -205,7 +217,7 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
       if (loads.get() != mine) return fail(id, "LEFT", "the page let go of the AI")
       progress(id, 1.0, "載入 ${c.optString("label")}（${backendName.uppercase()}）…")
       val key = ModelMemory.failedKey(name, backendName, version)
-      if (!away) prefs.edit().putString("trying", key).commit() // commit: must be on disk if the load kills the app
+      if (!away) prefs.edit().putString("trying", key).putLong("tryingAt", System.currentTimeMillis()).commit() // commit: must be on disk if the load kills the app
       try {
         val backend = when (backendName) {
           "npu" -> if (name.contains("Google_Tensor")) Backend.GOOGLE_TENSOR() else Backend.NPU(activity.applicationInfo.nativeLibraryDir)
