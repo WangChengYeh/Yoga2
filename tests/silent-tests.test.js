@@ -33,7 +33,7 @@ test('every Chrome a script or a test starts is muted', () => {
   assert.deepEqual(starts.filter(f => !read(f).includes("'--mute-audio'")), []);
 });
 
-test('every test on a phone sets its volume to 0, and the page's too', () => {
+test('every test on a phone sets its volume to 0, and that of the page', () => {
   for (const f of ['scripts/android-web-test.sh', 'scripts/android-release-test.sh']) assert.match(read(f), /\. scripts\/android-volume\.sh; quiet_volume 0/, f);
   assert.match(read('scripts/android-web-test.sh'), /trap 'put_volume_back; /, 'its own end puts the volume back');
   assert.match(read('scripts/release-test.mjs'), /if \(attach\) await send\('Page\.addScriptToEvaluateOnNewDocument', \{ source: SILENT_PAGE \}\)/);
