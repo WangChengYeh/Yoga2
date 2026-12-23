@@ -91,11 +91,13 @@ function keepBellyOnPelvis(model, hips, upLegs) {
 // it; the arm's own share of the skin from the joint to ARM_SLIM.to along the bone follows it, most at ARM_SLIM.most,
 // none at either end (ARM_SLIM.from before the joint). Raised above shoulder height the bone narrows across the arm (not along it), up to ARM_SLIM.by
 // with the arm straight up; at or below shoulder height it does nothing. Once per model; the returned function each pose.
-export const ARM_SLIM = Object.freeze({ from: .03, most: .05, to: .19, by: .3 });
+// The same bone spreads the arm's turn about itself (issue 2019): the shoulder's skin does not turn with the arm all at once, as it does
+// on a body; ARM_SLIM.back of the turn is taken back there, and it comes in along the arm. All at the joint, a quarter turn wrung the skin thin.
+export const ARM_SLIM = Object.freeze({ from: .03, most: .05, to: .19, by: .3, back: .7 });
 function slimRaisedArms(model, arms) {
   model.updateMatrixWorld(true);
-  const sides = arms.map(({ arm, forearm }) => { const slim = new THREE.Bone(); slim.name = arm.name + 'Slim'; arm.add(slim); slim.updateMatrixWorld(true);
-    const joint = arm.getWorldPosition(new THREE.Vector3()); return { slim, arm, joint, along: forearm.getWorldPosition(new THREE.Vector3()).sub(joint).normalize() }; });
+  const sides = arms.map(({ arm, forearm }) => { const slim = new THREE.Bone(); slim.name = arm.name + 'Slim'; arm.add(slim); slim.updateMatrixWorld(true); const long = forearm.position.clone().normalize(); // the arm's length in its own frame
+    const joint = arm.getWorldPosition(new THREE.Vector3()); return { slim, arm, long, joint, along: forearm.getWorldPosition(new THREE.Vector3()).sub(joint).normalize() }; });
   const v = new THREE.Vector3(), rebuilt = new Map();
   model.traverse((mesh) => {
     if (!mesh.isSkinnedMesh || mesh.geometry.userData.armsSlim) return;
@@ -126,8 +128,9 @@ function slimRaisedArms(model, arms) {
     }
     skinIndex.needsUpdate = skinWeight.needsUpdate = true; mesh.geometry.userData.armsSlim = true;
   });
-  /** raise: 0 at or below shoulder height, 1 straight up. */
-  return (index, raise) => { const k = 1 - ARM_SLIM.by * raise, slim = sides[index].slim; slim.scale.set(k, 1, k); slim.updateMatrixWorld(true); };
+  /** raise: 0 at or below shoulder height, 1 straight up. turned: what the arm has turned since it was aimed (in its own frame), of which only the turn about itself counts. */
+  return (index, raise, turned = null) => { const k = 1 - ARM_SLIM.by * raise, { slim, long } = sides[index], half = turned ? Math.atan2(long.x * turned.x + long.y * turned.y + long.z * turned.z, turned.w) : 0, about = 2 * (Math.abs(half) > Math.PI / 2 ? half - Math.sign(half) * Math.PI : half); // the short way: q and -q are one turn
+    slim.scale.set(k, 1, k); slim.quaternion.setFromAxisAngle(long, -ARM_SLIM.back * about); slim.updateMatrixWorld(true); };
 }
 
 // 膝蓋的弧度 (the person, 2026-12-21 #1494 「膝蓋邊的弧度GLB有問題」): the skin round the knee was weighted to the thigh or
@@ -831,10 +834,11 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
       turn(collar, bend, sign * SHOULDER_LIFT * Math.max(0, Math.min(1, (side.arm - Math.PI / 2) / (Math.PI / 2))));
       target.set(sign * Math.sin(side.arm), -Math.cos(side.arm), reach).normalize().applyAxisAngle(bendAxis, lean + tilt).applyAxisAngle(upAxis, twist);
       aim(arm, forearm, own(target));
-      slimArm(sign > 0 ? 0 : 1, Math.max(0, Math.min(1, (side.arm - Math.PI / 2) / (Math.PI / 2))));
+      const aimed = arm.quaternion.clone();
       target.set(sign * Math.sin(side.forearm), -Math.cos(side.forearm), side.forearmDepth ?? reach).normalize().applyAxisAngle(bendAxis, lean + tilt).applyAxisAngle(upAxis, twist);
       own(target); hinge(arm, forearm, target); aim(forearm, hand, target);
-      straightHand(forearm, hand, sign, Math.max(0, Math.min(1, (side.arm - Math.PI / 2) / (Math.PI / 2))));
+      const raise = Math.max(0, Math.min(1, (side.arm - Math.PI / 2) / (Math.PI / 2))); straightHand(forearm, hand, sign, raise);
+      aimed.invert().multiply(arm.quaternion); slimArm(sign > 0 ? 0 : 1, raise, aimed);
     }
     // Warrior 2 looks out over the front hand (the pose sheet, 2026-12-12: she faced the camera).
     if (lunge?.stride && lunge.wide && neck && head) {

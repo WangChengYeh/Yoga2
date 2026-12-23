@@ -41,6 +41,16 @@ export const REFERENCES = Object.freeze({
     "url": "https://www.commonspirit.org/conditions-treatments/goalpost-stretch",
     "kind": "article"
   },
+  "ob-glenohumeral": {
+    "title": "Orthobullets：Glenohumeral Joint, Biomechanics（手往旁邊抬高時，上臂要往外轉）",
+    "url": "https://www.orthobullets.com/shoulder-and-elbow/3032/glenohumeral-joint-anatomy-stabilizer-and-biomechanics",
+    "kind": "article"
+  },
+  "uw-humeroscapular": {
+    "title": "UW Orthopaedics：Humeroscapular Positions and Motion",
+    "url": "https://orthop.washington.edu/patient-care/articles/shoulder/humeroscapular-positions-and-motion.html",
+    "kind": "article"
+  },
   "wl-star": {
     "title": "WorkoutLabs：Five Pointed Star (Utthita Tadasana)",
     "url": "https://workoutlabs.com/yoga-poses-guide/five-pointed-star-utthita-tadasana",
@@ -143,7 +153,9 @@ const LESSONS = {
     "references": [
       "yj-upward-salute",
       "yuo-upward-salute",
-      "cc-mountain"
+      "cc-mountain",
+      "ob-glenohumeral",
+      "uw-humeroscapular"
     ],
     "checks": [
       {
@@ -178,7 +190,9 @@ const LESSONS = {
     "references": [
       "ey-side-bend",
       "yj-upward-salute",
-      "yb-side-bend"
+      "yb-side-bend",
+      "ob-glenohumeral",
+      "uw-humeroscapular"
     ],
     "checks": [
       {
@@ -231,7 +245,9 @@ const LESSONS = {
   },
   "cactus": {
     "references": [
-      "cs-goalpost"
+      "cs-goalpost",
+      "ob-glenohumeral",
+      "uw-humeroscapular"
     ],
     "checks": [
       {
@@ -253,7 +269,9 @@ const LESSONS = {
   "alternate": {
     "references": [
       "yj-upward-salute",
-      "cc-mountain"
+      "cc-mountain",
+      "ob-glenohumeral",
+      "uw-humeroscapular"
     ],
     "checks": [
       {

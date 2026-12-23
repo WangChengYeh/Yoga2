@@ -41,7 +41,7 @@ ONLY=y1-squat,side npm run test:pose-review     # 只拍幾課
 | 站姿上舉伸展、晨光山式 | 雙手上舉，可成 V 字；肩膀放鬆；腳與髖同寬（[Yoga Journal](https://www.yogajournal.com/poses/upward-salute/)、[YogaUOnline](https://yogauonline.com/?p=11881)） | 臂 158–166°，兩臂夾 27°；膝微彎 9° | 正確 |
 | 左右側伸展 | 雙手在頭上、從腰側彎、胸口朝前、骨盆不轉（要不要把髖推向對側，來源不一） | 上身側傾 15–16°，兩臂平行（夾 2°），骨盆不轉 | 正確 |
 | 展臂開胸、山式暖身（山式的變化：手平舉；山式本身手垂在身側） | 手臂在肩膀高度，不要拱腰撐開胸口（[Fitwill](https://fitwill.app/exercise/9682/standing-hands-behind-chest-stretch/)） | 臂 90°，上身不後仰（軀前 1°） | 正確 |
-| 仙人掌手臂 | 上臂平舉、手肘 90°（[CommonSpirit](https://www.commonspirit.org/conditions-treatments/goalpost-stretch)） | 臂 90°、肘 90° | 正確 |
+| 仙人掌手臂 | 上臂平舉、手肘 90°（[CommonSpirit](https://www.commonspirit.org/conditions-treatments/goalpost-stretch)） | 臂 90°、肘 90°；抬手時上臂往外轉約 80°，掌心朝前 | 2026-12-23 改正（#2019）：以前停住的角度對，抬手的過程上臂只轉 7°，手肘往旁邊折、掌心朝外。舉過肩的動作（站姿上舉、側伸展、單手上舉）本來往內轉，也改成往外轉（[Orthobullets](https://www.orthobullets.com/shoulder-and-elbow/3032/glenohumeral-joint-anatomy-stabilizer-and-biomechanics)、[UW Orthopaedics](https://orthop.washington.edu/patient-care/articles/shoulder/humeroscapular-positions-and-motion.html)）。過程用 `ONLY=cactus AT=1.5,2,2.5,3,5 npm run test:pose-review` 看 |
 | 左右單手上舉 | 單手上舉，身體不歪 | 臂 166°，軀側 1° | 正確 |
 | 星星式 | 雙腳打開、腳尖微外，身體直立，手臂展開（[WorkoutLabs](https://workoutlabs.com/yoga-poses-guide/five-pointed-star-utthita-tadasana)） | 腳寬 1.9 倍肩寬，手臂斜上 135° | 正確（手臂斜上是 X 形的變化；腳比網頁說的 3–4 呎窄，適合初學） |
 | 站姿前彎 | 從髖關節前傾、膝蓋可微彎，不追求深度（課程寫 `anyDepth`：比教練淺不扣分）（[Yoga International](https://yogainternational.com/article/view/standing-forward-bend)、PDF 腳筋拉伸「從髖關節前傾、不弓背」） | 髖彎 60°、上身前傾 52°、膝 9° | 正確 |
