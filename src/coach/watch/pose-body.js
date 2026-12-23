@@ -40,6 +40,8 @@ export function bodyTarget(motion, lesson = null) {
   // Arms in the flat picture mean little when the body bends forward or turns, or the hands
   // point at the camera: those checks rest while this pose is held.
   target.handsToCamera = toCamera(motion) || handsTurn(lesson);
+  // Its own words offer the hands before the chest instead of over the head.
+  target.handsAtChest = /放胸前/.test(lesson?.caution || '');
   target.feetApart = (motion.legSpread || 0) > .05;
   target.armsInPicture = fold <= .3 && Math.abs(twist) <= .2 && knee <= .2 && Math.max(motion.left?.depth ?? 0, motion.right?.depth ?? 0) <= 1;
   return target;

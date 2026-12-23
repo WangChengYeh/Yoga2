@@ -108,6 +108,13 @@ test('levels with a mistake in the order are refused', () => {
   assert.throws(() => levelOrder([fake[0], fake[0]], [{ id: 'c', name: 'c', levels: ['level-1'] }]), /share an id/);
 });
 
+test('issue 1944: two tabs: what one has done is not lost when the other saves; the later of the two counts', () => {
+  const store = new Map(), storage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) }, empty = loadProgress(storage);
+  const a = saveProgress(recordDone(empty, 'one', { match: 5 }, '2026-12-23T01:00:00Z'), storage), b = saveProgress(recordDone(empty, 'two', {}, '2026-12-23T02:00:00Z'), storage);
+  assert.deepEqual(Object.keys(b.done).sort(), ['one', 'two'], 'and the map of this tab shows it'); assert.deepEqual(loadProgress(storage).done, b.done);
+  saveProgress(recordDone(b, 'one', { match: 8 }, '2026-12-23T03:00:00Z'), storage); assert.equal(saveProgress(a, storage).done.one.match, 8);
+});
+
 test('progress: by level id, versioned; broken or old data starts empty and nothing throws', () => {
   const store = new Map(), storage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
   assert.deepEqual(loadProgress(storage), { version: 1, done: {}, last: null });

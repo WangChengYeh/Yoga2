@@ -44,7 +44,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
   let progress = loadProgress(storage), state = initialLevelState(), chapter = currentChapter(order, progress.done);
   let showQuiet = null, doneLine = null; const lastWords = saidOut(); // doneLine: 「第 N 關完成了」, in turn after the lesson's last words: the Tour hears it before it goes on
   // The menu's Tour and Yoga (tour.js). sent(): the person sends her somewhere, or begins a level again (a button, a word, a tap): the one that was on is over at once. What they do within a level (跳過, a choice, 暫停) leaves it on.
-  const tour = createTour({ levels: () => order.filter((l, i) => l.kind === 'hall' || (isLesson(l) && open(i))), at: () => state, go: number => flow.command({ name: 'go_level', arguments: { number } }, 'tour'), taught: () => course.complete(), courses: allCourses, teach: c => { if (playMode.active()) mode(false); course.use({ id: `yoga:${c.id}`, from: c.id, name: `瑜伽館・${c.name}`, lessons: c.lessons }); course.start(); },
+  const tour = createTour({ levels: () => order.filter((l, i) => l.kind === 'hall' || (isLesson(l) && open(i))), at: () => state, go: number => flow.command({ name: 'go_level', arguments: { number } }, 'tour'), taught: () => course.complete(), courses: allCourses, teach: c => { if (playMode.active()) mode(false); course.use({ id: `yoga:${c.id}`, from: c.id, name: `瑜伽館・${c.name}`, lessons: c.lessons }); course.start(); }, still: () => course.still?.(),
     inTown: () => playMode.active(), leaving: () => way.out, toTown: () => { outOfHall(); render(); }, dispatch: event => dispatch(event), say: text => say(text), speaking: () => Boolean(speaking()) || doneLine?.state === 'waiting', onRuntime, pace: () => (pausedAt != null || document.hidden ? 0 : state.phase === 'lesson' || (state.phase === 'map' && !playMode.active() && !way.out) ? (course.playing() ? course.speed?.() ?? 1 : 0) : 1), lasts: () => course.lasts?.() ?? 0 }), sent = (by = 'person') => by !== 'tour' && tour.stop();
   let venue = null, show = null, samples = [], token = 0, driving = false, soundBlocked = false;
   // Play mode switched by the level itself (not by the person): playModeChanged ignores these.
@@ -274,7 +274,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       // her at the venue's centre, not where the door left it in the town. A show takes it from here;
       // after the show the glide to the mat ends here too.
       playMode.aim?.('close', { now: true, open: behind.clear });
-      progress = { ...progress, last: here.id }; saveProgress(progress, storage);
+      progress = { ...progress, last: here.id }; progress = saveProgress(progress, storage);
       mark('placed');
       // Draw the venue once while the screen is still dark: its first frame (shaders, textures)
       // is the slow one, and the fade-in after it then runs smoothly.
@@ -327,7 +327,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       const avg = key => { const v = samples.map(s => s?.[key]).filter(Number.isFinite); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
       const scores = { inFrame: avg('inFrame'), match: avg('match') };
       // The menu's Tour walks every level: it does not count as the person's own (their progress stays as it was).
-      if (!tour.on) { progress = recordDone(progress, here.id, scores); saveProgress(progress, storage); }
+      if (!tour.on) { progress = saveProgress(recordDone(progress, here.id, scores), storage); }
       chapter = currentChapter(order, progress.done);
       mode(true); playMode.setWorld(false); behind.show();
       playMode.aim?.('close', { now: true, open: behind.clear });

@@ -10,8 +10,13 @@ export function loadProgress(storage = globalThis.localStorage) {
     return { version: 1, done: { ...value.done }, last: typeof value.last === 'string' ? value.last : null };
   } catch { return empty(); }
 }
+/** With what another tab has done meanwhile: a level done in either is done, by the later of the two. → what is kept now. */
 export function saveProgress(progress, storage = globalThis.localStorage) {
+  const done = { ...loadProgress(storage).done };
+  for (const [id, mine] of Object.entries(progress.done)) if (!(String(done[id]?.at ?? '') > String(mine?.at ?? ''))) done[id] = mine;
+  progress = { ...progress, done };
   try { storage?.setItem(PROGRESS_KEY, JSON.stringify(progress)); } catch { /* full or blocked: progress stays in memory */ }
+  return progress;
 }
 // A level finished: its scores (null without the camera) and when.
 export function recordDone(progress, id, { inFrame = null, match = null } = {}, at = new Date().toISOString()) {

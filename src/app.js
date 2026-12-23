@@ -235,7 +235,7 @@ async function init() {
       use: c => { yogaAI.lesson(Boolean(levels?.inLevel())); /* the hall's own course (its door, Tour, Yoga) is the hall's */ dispatch({ type: 'pause', by: 'level-course' }); useCourse(c); renderCourse(); dispatch({ type: 'seek', time: 0, pause: true, by: 'level-course' }); setView('front'); /* a new scene: sceneNow (COURSE.id) */ },
       leave: () => { yogaAI.lesson(false); dispatch({ type: 'pause', by: 'level-leave' }); useCourse(null); renderCourse(); dispatch({ type: 'seek', time: 0, pause: true, by: 'level-leave' }); },
       start: () => dispatch({ type: 'restart', by: 'level-course' }),
-      resume: () => dispatch({ type: 'play', by: 'level-course' }),
+      resume: () => dispatch({ type: 'play', by: 'level-course' }), still: () => dispatch({ type: 'pause', by: 'level-course' }),
       playing: () => state.playing, speed: () => state.speed, lasts: () => COURSE_DURATION * 1000,
       complete: () => state.time >= COURSE_DURATION && !state.playing,
     } });

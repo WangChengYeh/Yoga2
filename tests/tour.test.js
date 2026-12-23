@@ -174,6 +174,14 @@ test('issue 1850: a course of the hall begun again in the rest after it: the Tou
   const left = make({ leave: true }); assert.equal((await left.tour.yoga({ pauseMs: 7, sleep: left.sleep })).stopped, 'left'); assert.deepEqual(left.log, ['c1']);
 });
 
+test('issue 1944: Yoga pressed while a lesson runs in the hall: that lesson stands before she says which course is next', async () => {
+  const { createTour } = await import('../src/flow/tour.js'), log = []; let taught = 0;
+  const tour = createTour({ levels: () => [], at: () => ({ phase: 'map' }), go() {}, inTown: () => false, toTown() {}, dispatch() {}, speaking: () => false, say: () => log.push('say'), onRuntime() {}, still: () => log.push('still'),
+    courses: () => [{ id: 'c1', name: '一' }], teach: () => { log.push('teach'); taught = 0; }, taught: () => ++taught > 3 });
+  await tour.yoga({ sleep: async () => {} }); assert.deepEqual(log.slice(0, 3), ['still', 'say', 'teach']);
+  assert.match(readFileSync('src/app.js', 'utf8'), /still: \(\) => dispatch\(\{ type: 'pause'/); assert.match(readFileSync('src/flow/play-levels.js', 'utf8'), /still: \(\) => course\.still\?\.\(\)/);
+});
+
 test('issue 1394: Yoga says which course, to its end, before the course begins: its first words are heard', async () => {
   const { createTour } = await import('../src/flow/tour.js'), log = []; let left = 0, taught = 0;
   const tour = createTour({ levels: () => [], at: () => ({ phase: 'map' }), go() {}, inTown: () => false, toTown() {}, dispatch() {}, speaking: () => left > 0, say: t => { log.push(t); left = 6; }, onRuntime() {},
