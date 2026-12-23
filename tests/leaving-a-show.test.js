@@ -34,7 +34,7 @@ test('issue 1876: out by 回地圖 from the result screen, the button turns to �
   const t = levelFlow({ document }); try {
     t.play.setMode(true); t.flow.dispatch({ type: 'go', id: 'beach-1' }); assert.ok(await t.until(() => t.flow.state.phase === 'show')); t.flow.dispatch({ type: 'skip' });
     assert.ok(await t.until(() => t.flow.state.phase === 'lesson', 5000), t.flow.state.phase); t.flow.dispatch({ type: 'lesson-done' }); assert.equal(t.flow.state.phase, 'result'); await t.until(() => false, 300);
-    button.click(); assert.ok(await t.until(() => t.play.active())); await t.until(() => false, 1500);
+    button.click(); assert.ok(await t.until(() => t.play.active())); await t.until(() => button.textContent === '進入瑜伽館', 60000); // a loaded machine takes 4 to 9 s of the test's own time (issue 1975)
     assert.equal(button.textContent, '進入瑜伽館', 'the web full tests of 0.20.9 and 0.20.13 found 回地圖 at 第 4 關');
   } finally { t.end(); }
 });
