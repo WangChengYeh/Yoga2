@@ -73,7 +73,7 @@ export class VoiceSession {
     if(source==='recognition'&&isNoise(text)){this.inputEvent('noise-ignored');this.resumeAfterNothing();return;}
     // The AI is still answering the last sentence (a phone takes ~20 s): talking again does not restart it,
     // only a fixed command (暫停, 慢一點…) does; otherwise it was cancelled each time and never answered.
-    if(this.thinking&&this.holdWhileThinking(String(text))){this.inputEvent('held-while-thinking');this.emit('thinking','還在想上一句，請稍等。');return;}
+    if(this.thinking&&this.holdWhileThinking(String(text))){this.inputEvent('held-while-thinking');this.emit('thinking','還在想上一句，請稍等。');return false;}
     this.resumable=null;
     if(source!=='recognition')this.inputEvent('manual-input');
     if(!this.inputActive)this.cutSentence=this.sentence;

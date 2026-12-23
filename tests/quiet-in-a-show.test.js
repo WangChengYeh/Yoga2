@@ -12,3 +12,7 @@ test('issue 1966: 「安靜」 in a show: the rest of it is on the screen only; 
   h.panel.linesOver();h.panel.sayInTurn('下一場。',{keep:60000});await later();assert.equal(said().at(-1),'下一場。');
  }finally{h.close();}
 });
+test('issue 1985: 「音樂太吵了」 and 「關掉音樂」 in a show say where the button is; 「慢一點」 still gets the show\'s words',async()=>{
+ const h=harness(undefined,undefined,undefined,undefined,{play:{setMode:()=>'',active:()=>true,run:()=>null,speech(){},level:()=>null,levels:()=>[],inLevel:()=>true,showing:()=>'show',tourWait:()=>false}});
+ try{for(const [t,says] of [['音樂太吵了',/請按上面的「聲音」/],['關掉音樂',/請按上面的「聲音」/],['慢一點',/表演時間/]]){ask(h,t);assert.match(h.element('voice-reply').textContent,says,t);}}finally{h.close();}
+});

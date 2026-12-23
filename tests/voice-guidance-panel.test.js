@@ -604,3 +604,10 @@ test('issue 1577: a voice that fails at once is asked twice for a cue, not at ev
   h.state.time=6;h.dispatch({type:'tick',delta:.1});assert.equal(h.spoken.length,3,'the next cue is tried');assert.notEqual(h.spoken[2].text,h.spoken[0].text);
  }finally{h.close();}
 });
+test('issue 1985: the box is empty once the sentence is taken, so the next one is not typed after it; its examples are understood',async()=>{
+ const h=harness();try{
+  ask(h,'怎麼呼吸');assert.equal(h.element('voice-input').value,'');
+  const {readFileSync}=await import('node:fs'),{classifyUtterance}=await import('../src/coach/talk/voice-intents.js'),told=readFileSync('src/index.html','utf8').match(/id="voice-input"[^>]*placeholder="例如：([^"]+)"/)[1].split('、');
+  assert.ok(told.length>1);for(const t of [...told,'今天怎麼練'])assert.notEqual(classifyUtterance(t),'unknown',t);
+ }finally{h.close();}
+});
