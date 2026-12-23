@@ -47,3 +47,7 @@ test('issue 2012: a greeting and a rest where no lesson is on teach no 「開始
  }
  const h=harness(undefined,undefined,undefined,undefined,townOf(null,false,{tourWait:()=>true}));try{ask(h,'休息一下');assert.match(h.element('voice-reply').textContent,/再叫我繼續/,'the Tour waits for it');}finally{h.close();}
 });
+test('issue 2012: 「怎麼呼吸」 and 「這動作怎麼做」 where no lesson is on: that there is none, not a movement nobody does; a movement by its name is told',()=>{
+ const h=harness(undefined,undefined,undefined,undefined,townOf()),reply=()=>h.element('voice-reply').textContent;
+ try{for(const t of ['怎麼呼吸','這動作怎麼做','還剩幾個動作']){ask(h,t);assert.match(reply(),/沒有在上課/,t);}ask(h,'仙人掌手臂要注意什麼');assert.match(reply(),/^仙人掌手臂。/);}finally{h.close();}
+});

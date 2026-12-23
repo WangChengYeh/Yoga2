@@ -30,3 +30,7 @@ test('issue 2012: 「保持」, the average and the best are of the holds alone,
  const inHold=c=>lesson.holds.some(([from,to])=>c>=from-1.5&&c<to);
  const [average,best,held]=walk(333,1,c=>inHold(c)?{armOffset:-1}:{});assert.equal(held,0,'right on the way only');assert.ok(average<85&&best<85,`${average} ${best}`);
 });
+test('issue 2012: the shortest move has its result on the slowest camera too; one only passed by has none',()=>{
+ const {lesson}=courseFrame(8),walk=(gap,from,to)=>{const h=harness();try{let t=0;for(let c=from;c<to;c+=gap/1000){h.setCourse(c);h.send(t+=gap,{late:Math.min(1400,gap/2)});}h.setCourse(lesson.duration+.2);h.send(t+=gap,{late:100});return h.nodes.get('camera-feedback').textContent;}finally{h.dispose();}};
+ for(const gap of [333,1600,1800,2400])assert.match(walk(gap,.1,lesson.duration),/做完：/,`every ${gap} ms`);assert.doesNotMatch(walk(333,7.5,8.6),/做完：/);
+});

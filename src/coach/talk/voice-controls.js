@@ -63,7 +63,7 @@ export function classifyControl(raw, now = Date.now(), { exact = false /* as cla
   const report = text.match(new RegExp(`^(?:${REPORT})(.*)$`));
   if (report) return report[1] ? { op: 'report', note: reportLine(raw) } : { op: 'report-ask' };
   if (!text || text.length > 30) return null;
-  if (whole(text, '你會什麼|你会什么|可以說什麼|可以说什么|有哪些指令|語音指令|语音指令|有什麼指令|有什么指令|怎麼用語音|怎么用语音|說明|说明')) return { op: 'help' };
+  if (whole(text, '你會什麼|你会什么|可以說什麼|可以说什么|有哪些指令|語音指令|语音指令|有什麼指令|有什么指令|怎麼用語音|怎么用语音|說明|说明|幫助|帮助|help')) return { op: 'help' };
   for (const t of toggles) {
     if (whole(text, `${ON}(?:${t.names})|(?:${t.names})${ON}`) || (t.id === 'fullscreen-toggle' && whole(text, '全螢幕|全屏|進入全螢幕|进入全屏|放大畫面|放大画面'))) return { op: 'toggle', id: t.id, kind: t.kind, value: true, label: t.label };
     if (whole(text, `${OFF}(?:${t.names})|(?:${t.names})${OFF}`) || (t.id === 'fullscreen-toggle' && whole(text, '離開全螢幕|离开全屏|退出全螢幕|退出全屏|縮小畫面|缩小画面'))) return { op: 'toggle', id: t.id, kind: t.kind, value: false, label: t.label };
@@ -76,7 +76,7 @@ export function classifyControl(raw, now = Date.now(), { exact = false /* as cla
   if (!exact) for (const [view, names] of Object.entries(views)) if (new RegExp(`(?:從|从|在)(?:${names})看|看(?:教練|教练|老師|老师|她)?的?(?:${names})`).test(text) && text.length <= 20) return { op: 'view', view };
   for (const [speed, names, label] of speeds) if (whole(text, `(?:調成|调成|改成|換成|换成|用)?(?:${names})(?:播放|速度)?`)) return { op: 'speed', speed, label };
   if (whole(text, '從頭開始|从头开始|從頭重播|从头重播|重新開始|重新开始|從頭來|从头来|重頭開始|重头开始')) return { op: 'restart' };
-  if (whole(text, '下一個|下一个|下一個動作|下一个动作|跳到下一個|跳到下一个|跳到下一個動作|跳到下一个动作|換下一個|换下一个|換下一個動作|换下一个动作|下一個動作開始|下一个动作开始|跳過這個動作|跳过这个动作|跳過|跳过')) return { op: 'lesson', step: 1 };
+  if (whole(text, '換一個動作|换一个动作|換動作|换动作|不要做這個|不要做这个|不要這個動作|不要这个动作|next|下一個|下一个|下一個動作|下一个动作|跳到下一個|跳到下一个|跳到下一個動作|跳到下一个动作|換下一個|换下一个|換下一個動作|换下一个动作|下一個動作開始|下一个动作开始|跳過這個動作|跳过这个动作|跳過|跳过')) return { op: 'lesson', step: 1 };
   if (whole(text, '上一個|上一个|上一個動作|上一个动作|回到上一個|回到上一个|回到上一個動作|回到上一个动作|跳到上一個|跳到上一个')) return { op: 'lesson', step: -1 };
   const ordinal = text.match(new RegExp(`^(?:跳到|做|練|练|去|到)?第(${ORDINAL_WORD})個?(?:動作|动作)$`));
   if (ordinal) return { op: 'lesson', index: ordinalIndex(ordinal[1]) };
@@ -85,7 +85,7 @@ export function classifyControl(raw, now = Date.now(), { exact = false /* as cla
   const course = text.match(new RegExp(`^${GO}(?:基本)?(?:課程|课程)(${ORDINAL_WORD})$`));
   if (course) return { op: 'course', id: COURSES[ordinalIndex(course[1])]?.id };
   for (const [index, lesson] of LESSONS.entries()) if (spokenName(lesson.name) && whole(text, `(?:跳到|做|練|练|去|到)?${spokenName(lesson.name)}`)) return { op: 'lesson', index };
-  if (/^(?:可以|再|說話|说话|你)*(?:(?:聲音|声音|音量|音樂|音乐)*(?:太)?(?:大聲|大声|小聲|小声)|(?:聲音|声音|音量|音樂|音乐)(?:太)?(?:大|小))(?:一?[點点些])?(?:嗎|吗|了)?$|^我?(?:聽不到|听不到|聽不見|听不见|聽不清楚|听不清楚)(?:你|聲音|声音|音樂|音乐|你說話|你说话)?$/.test(text)
+  if (/^(?:可以|再|說話|说话|你)*(?:(?:聲音|声音|音量|音樂|音乐)*(?:太)?(?:大聲|大声|小聲|小声)|(?:聲音|声音|音量|音樂|音乐)(?:太)?(?:大|小))(?:一?[點点些])?(?:嗎|吗|了)?$|^我?(?:聽不到|听不到|沒聲音|没声音|沒有聲音|没有声音|聽不見|听不见|聽不清楚|听不清楚)(?:你|聲音|声音|音樂|音乐|你說話|你说话)?$/.test(text)
     && !/(?:聲音|声音|音樂|音乐)太大/.test(text)) return { op: 'say', reply: '我的音量跟著這台裝置，按音量鍵就能調；上面的「聲音」也要開著。' };
   // Everyday ways of saying a command, anywhere in a short sentence.
   if (!exact && text.length <= 20) {
