@@ -164,7 +164,7 @@ App 一定要用那個 Release 自己的 commit 建。`main` 上已經有更新�
 - 補那一版的 App：`git fetch origin tag vX.Y.Z && git checkout vX.Y.Z`，再跑同一個指令，跑完 `git checkout main`。
 - 要連新的改動一起：先發一個新版本，再跑新版本的指令。
 
-中途停下來（例如網路斷了）就再跑同一個指令：標籤已經在這個 commit 上就直接用（只在 GitHub 上有也一樣），Release 已經有了就接著補 App。`scripts/merge-release.sh` 也是：`main` 已經是這個版號、分支也不在 GitHub 上了，就是合併過了，接著發布；分支拿不到、`main` 又不是這個版號，就停下來，`main` 上什麼都不做。
+中途停下來（例如網路斷了）就再跑同一個指令：標籤已經在這個 commit 上就直接用（只在 GitHub 上有也一樣），Release 已經有了就接著補 App。`scripts/merge-release.sh` 也是：`main` 已經是這個版號、分支也不在 GitHub 上了，就是合併過了，接著發布；分支拿不到、`main` 又不是這個版號，就停下來，`main` 上什麼都不做。換版號換到一半停下來（有一步失敗、按 Ctrl-C、關掉終端機），`release.sh` 自己還原。被強制結束（`kill -9`、斷電）來不及還原，或資料夾裡本來就有還沒提交的檔案，會印 `REL_FAIL not committed`、列出檔案和清乾淨的指令（`git stash`），什麼都不改；照做後再跑同一個指令。
 
 不加 `--web` 時，`--publish` 會先跑單元測試、建網頁版，接著打標籤、建 GitHub Release，然後依序建好每個 App 並上傳。上傳後再跑較慢的檢查（Mac 自我測試、Android 手機或模擬器、語音 AI 的 38 句），結果寫進發布說明。每次寫之前先讀 GitHub 上現在的說明，只動這一項自己的那一行（`scripts/release-note.mjs`），別人這段時間補的結果留著；沒寫進去的，最後會列出來，要人補上。語音 AI 有一個模型沒跑起來就算失敗，不會拿上一次的結果來填。Windows 版也在 Mac 上建置並上傳，GitHub 不參與發布。
 
