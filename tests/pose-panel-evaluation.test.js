@@ -157,3 +157,13 @@ test('issue 1966: a move with short holds gets its result on a slow phone too: t
   assert.ok(told.startsWith(`${name}做完`),told||'no result');
  }finally{h.dispose();}
 });
+test('issue 1970: the result of a move is told once, before the next one\'s hold; a move left for a show gets none when the next lesson begins',()=>{
+ const h=harness(),fb=()=>h.nodes.get('camera-feedback').textContent,runs=[];try{
+  for(let t=0;t<=(COURSE_DURATION-1)*1000;t+=500){h.setCourse(t/1000);h.send(t);const name=fb().match(/^(.*?)做完/)?.[1]??'';if(name!==runs.at(-1))runs.push(name);}
+  const told=runs.filter(Boolean);assert.ok(told.length>=2,runs.join('|'));assert.equal(new Set(told).size,told.length,told.join('|'));
+ }finally{h.dispose();}
+ const k=harness();try{
+  let t=0;for(;t<=8000;t+=250){k.setCourse(t/1000);k.send(t);}k.options.onPoseRest();t+=1000;
+  for(let c=courseFrame(8).lesson.duration+.1;c<20;c+=.25){k.setCourse(c);k.send(t+=250);assert.doesNotMatch(k.nodes.get('camera-feedback').textContent,/做完/,`${c}`);}
+ }finally{k.dispose();}
+});

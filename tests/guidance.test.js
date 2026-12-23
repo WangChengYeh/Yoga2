@@ -40,5 +40,6 @@ test('Mandarin key-point questions return lesson-specific essentials, with no in
 });
 test('issue 1970: 「怎麼呼吸」 is answered with the movement\'s own breathing; a 要領 says nothing of the person that nobody saw',async()=>{
  const {ALL_LESSONS}=await import('../src/coach/lesson/course.js');const r=respondToUtterance('怎麼呼吸',{state:{ready:true,time:20,playing:true,speed:1}});assert.equal(r.intent,'breath');assert.ok(Object.values(ALL_LESSONS).some(l=>r.reply===`${l.name}。${l.breath}。`),r.reply);
+ const {readFileSync}=await import('node:fs');assert.match(readFileSync(new URL('../src/coach/talk/voice-intents.js',import.meta.url),'utf8'),/lesson\.breath \|\| '/,'a pack may leave it out');
  for(const l of Object.values(ALL_LESSONS)){assert.ok(l.breath,l.id);assert.doesNotMatch(l.tip,/現在有點|你現在/,l.id);}
 });
