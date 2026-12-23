@@ -123,7 +123,9 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
       "generate" -> worker.execute { generate(id, msg) }
       "cancel" -> cancel(msg.optInt("target"))
       "unload" -> { loads.incrementAndGet(); worker.execute { closeEngine() } } // issue 1189: only during yoga; a load under way ends first, at its next step
-      "forget" -> prefs.edit().remove("failed").apply() // 「重試 AI 教練」: what failed before is tried again
+      // 「重試 AI 教練」: what failed before is tried again, and the choice that worked last is forgotten too: after a GPU that
+      // failed once, the CPU was remembered and went first, and the GPU was never tried again (issue 1911).
+      "forget" -> prefs.edit().remove("failed").remove(REMEMBERED).apply()
     }
   }
 
