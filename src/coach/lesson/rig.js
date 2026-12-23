@@ -93,11 +93,24 @@ function keepBellyOnPelvis(model, hips, upLegs) {
 // with the arm straight up; at or below shoulder height it does nothing. Once per model; the returned function each pose.
 // The same bone spreads the arm's turn about itself (issue 2019): the shoulder's skin does not turn with the arm all at once, as it does
 // on a body; ARM_SLIM.back of the turn is taken back there, and it comes in along the arm. All at the joint, a quarter turn wrung the skin thin.
-export const ARM_SLIM = Object.freeze({ from: .03, most: .05, to: .19, by: .3, back: .7 });
+// Only the bulk she has goes: by is for arms bulk times as wide by the shoulder as by the elbow (Luna's); 阿中's and 阿橘's are less, and lose less, or they thin out.
+export const ARM_SLIM = Object.freeze({ from: .03, most: .05, to: .19, by: .3, bulk: 1.385, back: .7 });
+/** How much of each upper arm goes when it is raised (side.by): how wide its skin is by the shoulder, over how wide by the elbow. */
+function bulks(model, sides) {
+  const v = new THREE.Vector3(), wide = sides.map(() => [0, 0, 0, 0]);
+  model.traverse((mesh) => { if (!mesh.isSkinnedMesh) return; const { position, skinIndex, skinWeight } = mesh.geometry.attributes, own = sides.map((side) => mesh.skeleton.bones.indexOf(side.arm));
+    for (let i = 0; i < position.count; i++) for (let s = 0; s < sides.length; s++) {
+      let w = 0; for (let b = 0; b < 4; b++) if (skinIndex.getComponent(i, b) === own[s]) w += skinWeight.getComponent(i, b); if (own[s] < 0 || w < .5) continue;
+      const { joint, along, length } = sides[s], t = mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld).sub(joint).dot(along), at = t / length, part = at > .15 && at < .35 ? 0 : at > .6 && at < .85 ? 2 : -1; if (part < 0) continue;
+      wide[s][part]++; wide[s][part + 1] += v.addScaledVector(along, -t).length();
+    } });
+  sides.forEach((side, s) => { const [n, near, m, far] = wide[s], bulk = n && m ? near / n / (far / m) : 1; side.by = ARM_SLIM.by * THREE.MathUtils.clamp((bulk - 1) / (ARM_SLIM.bulk - 1), 0, 1); });
+}
 function slimRaisedArms(model, arms) {
   model.updateMatrixWorld(true);
   const sides = arms.map(({ arm, forearm }) => { const slim = new THREE.Bone(); slim.name = arm.name + 'Slim'; arm.add(slim); slim.updateMatrixWorld(true); const long = forearm.position.clone().normalize(); // the arm's length in its own frame
-    const joint = arm.getWorldPosition(new THREE.Vector3()); return { slim, arm, long, joint, along: forearm.getWorldPosition(new THREE.Vector3()).sub(joint).normalize() }; });
+    const joint = arm.getWorldPosition(new THREE.Vector3()); const along = forearm.getWorldPosition(new THREE.Vector3()).sub(joint), length = along.length(); return { slim, arm, long, joint, along: along.normalize(), length, by: 0 }; });
+  bulks(model, sides);
   const v = new THREE.Vector3(), rebuilt = new Map();
   model.traverse((mesh) => {
     if (!mesh.isSkinnedMesh || mesh.geometry.userData.armsSlim) return;
@@ -129,7 +142,7 @@ function slimRaisedArms(model, arms) {
     skinIndex.needsUpdate = skinWeight.needsUpdate = true; mesh.geometry.userData.armsSlim = true;
   });
   /** raise: 0 at or below shoulder height, 1 straight up. turned: what the arm has turned since it was aimed (in its own frame), of which only the turn about itself counts. */
-  return (index, raise, turned = null) => { const k = 1 - ARM_SLIM.by * raise, { slim, long } = sides[index], half = turned ? Math.atan2(long.x * turned.x + long.y * turned.y + long.z * turned.z, turned.w) : 0, about = 2 * (Math.abs(half) > Math.PI / 2 ? half - Math.sign(half) * Math.PI : half); // the short way: q and -q are one turn
+  return (index, raise, turned = null) => { const { slim, long, by } = sides[index], k = 1 - by * raise, half = turned ? Math.atan2(long.x * turned.x + long.y * turned.y + long.z * turned.z, turned.w) : 0, about = 2 * (Math.abs(half) > Math.PI / 2 ? half - Math.sign(half) * Math.PI : half); // the short way: q and -q are one turn
     slim.scale.set(k, 1, k); slim.quaternion.setFromAxisAngle(long, -ARM_SLIM.back * about); slim.updateMatrixWorld(true); };
 }
 
