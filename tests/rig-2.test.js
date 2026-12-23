@@ -122,7 +122,7 @@ test('tree: the lifted foot is on the inner standing thigh, toes down', async ()
     const ankle = position(model, `${up}Foot`), toe = position(model, `${up}ToeBase`), hip = position(model, `${st}UpLeg`), knee = position(model, `${st}Leg`), kneeUp = position(model, `${up}Leg`);
     assert.ok(ankle.y > knee.y + .1 && ankle.y < hip.y - .05, `${t}s: the foot is above the knee, below the hip (${ankle.y.toFixed(2)})`);
     // The ankle bone sits a foot's thickness off the thigh's skin; how the sole meets the skin is measured on the skin
-    // itself in issue 1820 (rig-lessons.test.js): at < .14 here the sole was 6.7 cm inside the standing leg.
+    // itself in issue 1820 (rig-legs.test.js): at < .14 here the sole was 6.7 cm inside the standing leg.
     assert.ok(Math.hypot(ankle.x - hip.x, ankle.z - hip.z) < .22, `${t}s: the foot is at the standing thigh`);
     assert.ok(toe.y < ankle.y - .05, `${t}s: the toes point down`);
     assert.ok(Math.abs(kneeUp.x - hip.x) > .3, `${t}s: the knee opens out to the side`);

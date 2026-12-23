@@ -87,7 +87,7 @@
 | 三位教練：Luna、阿橘、阿中 | `src/coach/model/coaches.js`、`src/coach/model/coach-glb.js` | 一樣 | README.md、coaches/README.md、COACH_GLB_OK.md | `wardrobe`、`coach-glb`、`coach-ok`（只量 Luna）；完整「the coach's GLB is OK」 |
 | 嘴巴照說的字開合，不說話時閉上 | `src/coach/watch/mouth.js` | 一樣 | GLB_CHANGE.md | `mouth`、`character-asset`；完整 1347 |
 | 站著時呼吸、重心微動 | `src/coach/lesson/life.js` | 一樣 | MODULES.md | `natural-motion`（多半比對文字） |
-| 十套課程、31 個動作 | `src/courses/index.js` | 一樣 | README.md、src/courses/README.md | `courses`、`course-pack`、`rig-lessons`、`pose-references` |
+| 十套課程、31 個動作 | `src/courses/index.js` | 一樣 | README.md、src/courses/README.md | `courses`、`course-pack`、`rig-lessons`、`rig-legs`、`pose-references` |
 | 選課程和動作：下面的「課程」按鈕，點了就開始 | `src/coach/lesson/panel.js` | 一樣 | README.md | `courses`；完整 1401 |
 | 暫停、繼續、再練一次；拖進度 | `src/coach/lesson/course.js` | 一樣 | README.md | `course`；完整「開始帶練」 |
 | 播放速度：1×、慢 2×、慢 4×、1.5× | `src/coach/lesson/course.js` | 一樣 | README.md | `course`、`voice-intents` |
