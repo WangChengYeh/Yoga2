@@ -26,7 +26,7 @@ import { createLevelPanel } from './level-panel.js?v=0.20.15';
 import { createWayOut } from './way-out.js?v=0.20.15';
 import { createTour } from './tour.js?v=0.20.15';
 import { createWardrobe } from './wardrobe.js?v=0.20.15'; import { createCompany } from './company.js?v=0.20.15'; import { createPetShop } from './pet-shop.js?v=0.20.15'; import { createRooms } from './rooms.js?v=0.20.15';
-import { createLevelGame } from './level-game.js?v=0.20.15';
+import { createLevelGame, sayable } from './level-game.js?v=0.20.15';
 import { named } from '../show-kit/name.js?v=0.20.15';
 import { createOverlook } from './overlook.js?v=0.20.15';
 import { createShowSaid, SHOW_PAUSE } from './show-said.js?v=0.20.15';
@@ -45,7 +45,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
   let showQuiet = null, doneLine = null; const lastWords = saidOut(); // doneLine: 「第 N 關完成了」, in turn after the lesson's last words: the Tour hears it before it goes on
   // The menu's Tour and Yoga (tour.js). sent(): the person sends her somewhere, or begins a level again (a button, a word, a tap): the one that was on is over at once. What they do within a level (跳過, a choice, 暫停) leaves it on.
   const tour = createTour({ levels: () => order.filter((l, i) => l.kind === 'hall' || (isLesson(l) && open(i))), at: () => state, go: number => flow.command({ name: 'go_level', arguments: { number } }, 'tour'), taught: () => course.complete(), courses: allCourses, teach: c => { if (playMode.active()) mode(false); course.use({ id: `yoga:${c.id}`, from: c.id, name: `瑜伽館・${c.name}`, lessons: c.lessons }); course.start(); }, still: () => course.still?.(),
-    inTown: () => playMode.active(), leaving: () => way.out, toTown: () => { outOfHall(); render(); }, dispatch: event => dispatch(event), say: text => say(text), speaking: () => Boolean(speaking()) || doneLine?.state === 'waiting', onRuntime, pace: () => (pausedAt != null || document.hidden ? 0 : state.phase === 'lesson' || (state.phase === 'map' && !playMode.active() && !way.out) ? (course.playing() ? course.speed?.() ?? 1 : 0) : 1), lasts: () => course.lasts?.() ?? 0 }), sent = (by = 'person') => by !== 'tour' && tour.stop();
+    inTown: () => playMode.active(), leaving: () => way.out, toTown: () => { outOfHall(); render(); }, dispatch: event => dispatch(event), say: text => say(text), speaking: () => Boolean(speaking()) || pausedAt != null || document.hidden || doneLine?.state === 'waiting', playing: () => course.playing(), onRuntime, pace: () => (pausedAt != null || document.hidden ? 0 : state.phase === 'lesson' || (state.phase === 'map' && !playMode.active() && !way.out) ? (course.playing() ? course.speed?.() ?? 1 : 0) : 1), lasts: () => course.lasts?.() ?? 0 }), sent = (by = 'person') => by !== 'tour' && tour.stop();
   let venue = null, show = null, samples = [], token = 0, driving = false, soundBlocked = false;
   // Play mode switched by the level itself (not by the person): playModeChanged ignores these.
   // The practice background, so play mode never keeps a venue's sky as the one to go back to.
@@ -550,7 +550,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       if (state.phase !== 'map' || !playMode.active()) return null; const { x, z, heading } = playMode.state; return { x, z, heading, ...playMode.view };
     },
     standOnMap(at) { if (state.phase !== 'map') return false; if (!playMode.active()) playMode.setMode(true); playMode.place(at.x, at.z, at.heading); atDoor = null; fresh = true; mapView(at.facing ?? at.heading, { wide: at.wide }); render(); return true; },
-    tour: options => tour.walk(options), yoga: options => tour.yoga(options), stopTour() { if (!tour.stop()) return false; if (way.out) way.ask(null); else if (state.phase === 'map') playMode.run([{ name: 'stop' }]); return true; } /* the menu's 停止, 回地圖: her walk to a door for it ends there too */, get tourRunning() { return tour.on; },
+    tour: options => tour.walk(options), yoga: options => tour.yoga(options), offered: () => ((state.phase === 'choose' ? wardrobe.view : state.phase === 'show' ? cur().view : null)?.options || []).map(o => sayable(o.text)), tourWait: on => (on ? tour.wait() : tour.goOn()), stopTour() { if (!tour.stop()) return false; if (way.out) way.ask(null); else if (state.phase === 'map') playMode.run([{ name: 'stop' }]); return true; } /* the menu's 停止, 回地圖: her walk to a door for it ends there too */, get tourRunning() { return tour.on; },
     get enterTimes() { return enterTimes && { ...enterTimes, t0: undefined }; },
     get state() { return { ...state, chapter, showSeconds: player.playing || state.phase === 'show' ? show?.seconds ?? null : null, done: Object.keys(progress.done), levels: order.map(l => ({ id: l.id, number: l.number, name: l.name, chapter: l.chapter })) }; },
   };

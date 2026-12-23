@@ -27,6 +27,20 @@ function handsTurn(lesson) {
   if (!turning.has(lesson)) { let any = false; for (let t = 0; t <= lesson.duration && !any; t += .5) any = toCamera(lesson.motion(t)); turning.set(lesson, any); }
   return turning.get(lesson);
 }
+/** Filmed from the side only what its words offer counts: 眼鏡蛇式, the chest as low as is comfortable; 下犬式, the back long before the legs are
+ *  straight; 嬰兒式, a towel between the calves and the thighs. null: nothing. */
+export function floorBody(lesson) {
+  const says = lesson?.caution || '', target = { lower: /降低高度/.test(says), kneesBend: /背打直優先於腿伸直/.test(says), padded: /大腿和小腿之間墊/.test(says) };
+  return Object.values(target).some(Boolean) ? { target, metrics: null } : null;
+}
+/** Joints (landmarks) that her own pose hides behind the body or the arms: 前彎 the legs, 前後站 the back foot, 樹式 the lifted foot, 嬰兒式 the
+ *  folded legs. They count as seen when the model places them in the picture at all (seen.js `seenHidden`). */
+export function hiddenIn(target) {
+  const leg = side => (side === 'left' ? [25, 27, 31] : [26, 28, 32]);
+  if (target?.fold != null || target?.padded) return new Set([...leg('left'), ...leg('right')]);
+  if (target?.frontKnee && !target.frontKnee.wide) return new Set(leg(target.frontKnee.side === 'left' ? 'right' : 'left'));
+  return new Set(target?.tree ? leg(target.tree) : []);
+}
 /** lesson: the lesson of this motion (anyDepth: its words say not to chase depth, so a shallower fold than hers is right). */
 export function bodyTarget(motion, lesson = null) {
   const fold = motion.fold || 0, knee = motion.knee || 0, twist = motion.twist || 0, stride = motion.lunge?.stride || 0;
@@ -39,9 +53,13 @@ export function bodyTarget(motion, lesson = null) {
   target.tree = (motion.tree?.left || 0) > .5 ? 'left' : (motion.tree?.right || 0) > .5 ? 'right' : null;
   // Arms in the flat picture mean little when the body bends forward or turns, or the hands
   // point at the camera: those checks rest while this pose is held.
-  target.handsToCamera = toCamera(motion) || handsTurn(lesson);
-  // Its own words offer the hands before the chest instead of over the head.
-  target.handsAtChest = /放胸前/.test(lesson?.caution || '');
+  target.handsToCamera = toCamera(motion) || handsTurn(lesson); target.foreOnly = target.handsToCamera && Math.max(motion.left?.depth ?? 0, motion.right?.depth ?? 0) <= 1; // the upper arms hang
+  // What its own words offer instead: the hands before the chest, not over the head; 樹式: the sole on the calf, or a hand on the wall.
+  target.handsAtChest = /放胸前/.test(lesson?.caution || ''); target.calf = /小腿/.test(lesson?.caution || ''); target.wall = /扶牆/.test(lesson?.caution || '');
+  target.higher = Math.abs(motion.tilt || 0) > .3 && target.calf; // 三角式: the hand on the shin or a block, so the trunk a little higher than hers
+  target.topRests = /上手不舉高/.test(lesson?.caution || ''); target.handsLow = /手放低/.test(lesson?.caution || ''); target.notHighest = /不必勉強舉到最高/.test(lesson?.tip || '');
+  target.behind = /毛巾/.test(lesson?.caution || ''); // 手後背接觸: a towel between the hands
+  target.apart = (motion.legSpread || 0) > .2 && target.knee === null; // the feet wide
   target.feetApart = (motion.legSpread || 0) > .05;
   target.armsInPicture = fold <= .3 && Math.abs(twist) <= .2 && knee <= .2 && Math.max(motion.left?.depth ?? 0, motion.right?.depth ?? 0) <= 1;
   return target;

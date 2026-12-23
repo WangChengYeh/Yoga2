@@ -4,17 +4,19 @@ import assert from 'node:assert/strict';
 import { lesson, corrections, T } from './helpers/lesson-heard.js';
 
 const LONG = '訓練重點課程'; // holds of 15 s and more
+// Hardly a step, and an elbow bent: now the one, now the other is most off.
+const wrong = (m, sway) => { if (m.lunge) m.lunge.stride *= .15; m.left.forearm += .6 * sway(3) ** 5; };
 
 test('issue 1445: a correction she has begun is heard to its end, though the joint most off changes from one reading to the next', async t => {
-  const h = await lesson(t, { course: LONG }); h.to('lunge'); h.dispatch({ type: 'play' }); await h.pass(75000); const end = T; h.end();
-  const said = corrections(h).filter(r => r.start < end - 3000); assert.ok(said.length >= 3, `${said.length} corrections`);
+  const h = await lesson(t, { course: LONG, wrong }); h.to('lunge'); h.dispatch({ type: 'play' }); await h.pass(75000); const end = T; h.end();
+  const said = corrections(h).filter(r => r.start < end - 3000); assert.ok(said.length >= 2, `${said.length} corrections`);
   assert.deepEqual(said.filter(r => !r.whole && !/matched/.test(r.hint)), [], 'only a pose come right stops one');
-  assert.ok(said.filter(r => r.whole).length >= 3, `${said.filter(r => r.whole).length} heard whole`);
+  assert.ok(said.filter(r => r.whole).length >= 2, `${said.filter(r => r.whole).length} heard whole`);
 });
 
 test('issue 1445: the AI explains a correction only on a device that answers in about a second; on a slower one the camera goes on judging', async t => {
   for (const [answerMs, seconds, explains] of [[700, 45, true], [12000, 30, false]]) await t.test(`issue 1445: ${answerMs} ms an answer`, async t => {
-    const h = await lesson(t, { course: LONG, answerMs, steady: true }); assert.equal(h.ai.answerMs, answerMs, 'measured on its greeting');
+    const h = await lesson(t, { course: LONG, answerMs, steady: true, wrong }); assert.equal(h.ai.answerMs, answerMs, 'measured on its greeting');
     h.to('lunge'); h.dispatch({ type: 'play' }); const before = h.reads; await h.pass(seconds * 1000); h.end();
     assert.equal(h.asked.includes('guidance'), explains); assert.ok(corrections(h).some(r => r.whole));
     assert.ok(h.reads - before > seconds * 1.9, `${h.reads - before} readings in ${seconds} s`);

@@ -3,16 +3,7 @@ import {reducePlayback} from '../src/coach/lesson/course.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {setupVoicePanel,AI_TOO_SLOW} from '../src/coach/talk/voice-panel.js';
-function harness(createAI,getPose=()=>null,getContext=()=>null,onRuntime=()=>{},extra={}){
- const oldDocument=globalThis.document,oldWindow=globalThis.window,elements=new Map(),spoken=[],primers=[],events={};let microphones=0,cancelled=0;const recognitions=[];
- const element=id=>{if(!elements.has(id))elements.set(id,{id,checked:['guidance-toggle','voice-output'].includes(id),dataset:{},value:'',listeners:{},textContent:'',addEventListener(type,fn){this.listeners[type]=fn;},setAttribute(){}});return elements.get(id);};
- globalThis.document={hidden:false,getElementById:element,querySelectorAll:()=>[],addEventListener:(type,fn)=>events[type]=fn};
- globalThis.window={SpeechRecognition:class{constructor(){microphones++;recognitions.push(this);}start(){this.onstart?.();}abort(){}},SpeechSynthesisUtterance:class{constructor(text){this.text=text;}},speechSynthesis:{getVoices:()=>[{lang:'zh-TW',localService:true}],/* A browser starts a sentence before it ends it (an end with no start was never said, #1482). */speak:u=>{(u.volume===0?primers:spoken).push(u);const start=u.onstart,end=u.onend;let begun=false;u.onstart=()=>{begun=true;start?.();};u.onend=()=>{if(!begun){begun=true;start?.();}end?.();};},cancel:()=>cancelled++},addEventListener:(type,fn)=>events[type]=fn,...(extra.window||{})};
- const state={ready:true,time:0,playing:false,speed:1};let panel;
- const dispatch=action=>{Object.assign(state,reducePlayback(state,action));panel.playbackChanged(action);};
- panel=setupVoicePanel({mic:{Recognition:globalThis.window.SpeechRecognition,supported:true},speech:{synthesis:globalThis.window.speechSynthesis,Utterance:globalThis.window.SpeechSynthesisUtterance,supported:true},getState:()=>state,dispatch,getPose,getContext,onRuntime,...extra,...(createAI?{createAI}:{})});
- return {state,panel,spoken,primers,element,events,dispatch,recognitions,get microphones(){return microphones;},get cancelled(){return cancelled;},close(){panel.silence();globalThis.document=oldDocument;globalThis.window=oldWindow;}};
-}
+import {harness,ask} from './helpers/voice-panel.js';
 // A line that cuts one being said is asked for SPEECH_SETTLE_MS later (#1482).
 const settled=()=>new Promise(r=>setTimeout(r,SPEECH_SETTLE_MS+20));
 test('playback wiring speaks movement names without microphone, pauses immediately and resumes current cue',()=>{
@@ -81,7 +72,6 @@ test('AI error exposes exact diagnostic and copy fallback never needs microphone
  }finally{h.close();}
 });
 
-const ask=(h,text)=>{h.element('voice-input').value=text;h.element('voice-form').listeners.submit({preventDefault(){}});};
 const recognitionResult=(recognition,text,final=true)=>{const results=recognition.results||=[],index=results.at(-1)?.isFinal?results.length:Math.max(0,results.length-1);results[index]=Object.assign([{transcript:text,confidence:.9}],{isFinal:final});recognition.results=results;recognition.onresult({resultIndex:index,results});};
 test('speech onset pauses before final recognition; interim words never execute a command',()=>{
  const h=harness();try{

@@ -8,6 +8,8 @@ const PART = { lsh: '左手', rsh: '右手', lel: '左手肘', rel: '右手肘',
  *  knee is moved by its foot; a knee this far OFF is told before the hip above it: the hip follows. */
 const STANDS = 35, OVER = 185, STRAIGHT = 150, OFF = 8, DEG = 180 / Math.PI;
 const middle = (p, a, b) => (p?.[a] && p[b] ? [(p[a][0] + p[b][0]) / 2, (p[a][1] + p[b][1]) / 2] : p?.[a] || p?.[b] || null);
+/** How far the hips stand above both the shoulders and the ankles, in trunks (y down). */
+const peak = p => { const h = middle(p, 23, 24), s = middle(p, 11, 12), a = middle(p, 27, 28); return h && s && a ? (Math.min(s[1], a[1]) - h[1]) / Math.max(1e-6, Math.hypot(s[0] - h[0], s[1] - h[1])) : -1; };
 const from = (a, b) => (a && b ? Math.atan2(b[1] - a[1], b[0] - a[0]) : null);
 const trunkOf = p => from(middle(p, 23, 24), middle(p, 11, 12));
 const apart = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -21,8 +23,8 @@ export function spokenCue(row, user, coach, { side = false, folding = false, lun
   if (row?.j?.say) return row.j.say;
   const key = row?.j?.key, part = PART[key]; if (!part || row.tgt == null || row.cur == null) return row?.j?.cue ?? '';
   const joint = key.slice(1), wider = row.tgt > row.cur; // hers is the wider angle
-  if (joint === 'wr') return `${part}放鬆`;
-  if (joint === 'ank') return `${part}踩穩`;
+  // 下犬式: her hips are the highest part, the person's lower: that is what to move, not the chest or a leg.
+  if (side && /sh|hip/.test(joint) && peak(coach) > .3 && peak(user) < peak(coach) - .2) return '臀部往上推一點';
   if (joint === 'el' || joint === 'knee') return wider ? `${part}伸直一點` : `${part}彎一點`;
   if (joint === 'hip' && !folding && knee?.diff > OFF) return spokenCue(knee, user, coach, { side });
   if (joint === 'hip' && folding) return wider ? '身體抬高一點' : '身體再往前彎';

@@ -1,7 +1,7 @@
-import { coursePoseTarget, jointAngle2D, trunkError } from './pose-evaluation.js?v=0.20.15';
+import { coursePoseTarget, jointAngle2D, trunkError, hiddenNow } from './pose-evaluation.js?v=0.20.15';
 import { REQUIRED_POINTS } from './pose-rules.js?v=0.20.15';
 import { bodyMetrics, bodyChecks } from './pose-body.js?v=0.20.15';
-import { usableJoint } from './skeleton.js?v=0.20.15';
+import { usableJoint, seenHidden } from './seen.js?v=0.20.15';
 
 // Two 0–9 numbers for the learner and the AI:
 //   inFrame: how far down the body the camera sees. Head and both shoulders (half body,
@@ -69,9 +69,10 @@ export function missingJoints(seen){return [...new Set(REQUIRED_POINTS.filter(i=
 export function poseScores(points,frame,aspect=1,world=null,standing=null){
   if(!Array.isArray(points))return {inFrame:0,match:0,parts:{},missing:['全身'],worst:null};
   const seen=i=>usableJoint(points[i]);
-  const inFrame=inFrameDigit(seen);
-  if(!frame?.lesson||!Number.isFinite(frame.localTime))return {inFrame,match:0,parts:{},missing:inFrame<9?missingJoints(seen):[],worst:null};
-  let target;try{target=coursePoseTarget(frame);}catch{return {inFrame,match:0,parts:{},missing:inFrame<9?missingJoints(seen):[],worst:null};}
+  let hidden=null;try{hidden=hiddenNow(frame);}catch{/* no lesson: nothing is hidden */}
+  const counts=i=>hidden?.has(i)?seenHidden(points[i]):seen(i),inFrame=inFrameDigit(counts); // 在鏡頭: as the pose check counts (one rule)
+  if(!frame?.lesson||!Number.isFinite(frame.localTime))return {inFrame,match:0,parts:{},missing:inFrame<9?missingJoints(counts):[],worst:null};
+  let target;try{target=coursePoseTarget(frame);}catch{return {inFrame,match:0,parts:{},missing:inFrame<9?missingJoints(counts):[],worst:null};}
   const parts={},advice={},detail={};
   const all=(...ids)=>ids.every(seen);
   const ASKED={'fold-more':()=>target.body.fold,'squat-deeper':()=>180-target.body.knee,'twist-direction':()=>Math.abs(target.body.twist)};
@@ -128,7 +129,7 @@ export function poseScores(points,frame,aspect=1,world=null,standing=null){
   const focus=focusOf(parts,detail,{...advice,...Object.fromEntries(Object.keys(advice).map(k=>[k,both(k)]))});
   const low=match<=LOW_MATCH&&focus?[focus.part]:null;
   return {inFrame,match,parts:Object.fromEntries(Object.entries(parts).map(([k,v])=>[k,round(v.score)])),
-    missing:inFrame<9?missingJoints(seen):[],worst:low?{part:low[0],advice:both(low[0])}:null,focus};
+    missing:inFrame<9?missingJoints(counts):[],worst:low?{part:low[0],advice:both(low[0])}:null,focus};
 }
 
 /** One more look at how this person looks standing, if the lesson has her standing now. */

@@ -30,7 +30,8 @@ export function createLines({ speak, busy, current, cut = () => null, stop = () 
         drop() { if (saying(l)) stop(); queue = queue.filter(x => x !== l); },
       };
     },
-    hold() { if (held) return; held = true; if (saying(line) || (line?.said && cut() === line.said)) { line.went = false; line.said = null; queue.unshift(line); } line = null; clearTimer(timer); timer = null; },
+    /** → whether it was this call that held them. */
+    hold() { if (held) return false; held = true; if (saying(line) || (line?.said && cut() === line.said)) { line.went = false; line.said = null; queue.unshift(line); } line = null; clearTimer(timer); timer = null; return true; },
     go() { if (!held) return; held = false; for (const l of queue) l.at = now(); pump(); },
     clear({ stop: cutIt = false } = {}) { if (cutIt && saying(line)) stop(); queue = []; line = null; clearTimer(timer); timer = null; },
     get waiting() { return queue.length; },
