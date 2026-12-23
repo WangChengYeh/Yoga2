@@ -1,6 +1,6 @@
 import { motionAt, ALL_LESSONS } from '../lesson/course.js?v=0.20.14';
 import { observePose, feedbackWindow, feedbackKey, REQUIRED_POINTS } from './pose-rules.js?v=0.20.14';
-import { bodyTarget, bodyMetrics } from './pose-body.js?v=0.20.14';
+import { bodyTarget, bodyMetrics, floorBody } from './pose-body.js?v=0.20.14';
 import { CLOSE, isOff } from './pose-compare.js?v=0.20.14';
 
 // Deterministic frontal image-plane comparison against the same course motion
@@ -44,7 +44,8 @@ export function coursePoseTarget(frame) {
 /** What the pose asks of the whole body now and what the camera measures of it, for the comparison (pose-compare.js evaluate).
  *  Null for a floor lesson: filmed from the side, these measures (made from the front) say nothing. */
 export function bodyNow(data,frame,{aspect=1,standing=null}={}) {
-  const points=data?.landmarks?.[0];if(!points||!frame?.lesson||!Number.isFinite(frame.localTime)||!ALL_LESSONS[frame.lesson.id]||ALL_LESSONS[frame.lesson.id].side)return null;
+  const points=data?.landmarks?.[0];if(!points||!frame?.lesson||!Number.isFinite(frame.localTime)||!ALL_LESSONS[frame.lesson.id])return null;
+  if(ALL_LESSONS[frame.lesson.id].side)return floorBody(ALL_LESSONS[frame.lesson.id]);
   const target=coursePoseTarget(frame).body;return {target,metrics:bodyMetrics(data.worldLandmarks?.[0],{points,aspect,standing,target})};
 }
 const unknown = (code,message,now) => ({schema:1,source:'original-mediapipe',status:'unknown',code,message,kind:'setup',valid:false,confidence:0,capturedAt:null,evaluatedAt:now,expiresAt:null,target:null,metrics:null,hints:[]});

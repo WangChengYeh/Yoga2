@@ -14,7 +14,7 @@ const KEY = 'yoga2.endings.v1', BADGES = 'yoga2.badges.v1';
  */
 export function createLevelGame({ stage, say: tellHer = () => {}, more = () => {}, speaking = () => false, hush = () => {}, changed = () => {}, lesson = () => {}, ended = () => {}, storage = null, onRuntime = () => {} }) {
   const say = (text, how) => tellHer(named(text), how); // who the coach is now (show-kit/name.js)
-  let play = null, id = null, state = null, busy = false, waiting = null, shown = false, tour = () => false, then = null /* what follows when her acts are done */, taught = false, opened = false, told = false, mood = '', fresh = [];
+  let play = null, id = null, state = null, busy = false, waiting = null, shown = false, tour = () => false, then = null /* what follows when her acts are done */, taught = false, opened = false, told = false, mood = '', fresh = [], read = null /* the question that was read out: the state it belongs to */;
   const kept = key => { try { return JSON.parse(storage?.getItem(key) || '{}') || {}; } catch { return {}; } };
   const mine = (key, of) => { const s = kept(key)[id]; return Array.isArray(s) ? s.filter(n => of.some(x => (x.title || x.name) === n)) : []; };
   function keep(key, of, names) { const all = kept(key); all[id] = [...new Set([...mine(key, of), ...names])]; try { storage?.setItem(key, JSON.stringify(all)); } catch { /* a full or closed storage: the game goes on */ } }
@@ -28,6 +28,11 @@ export function createLevelGame({ stage, say: tellHer = () => {}, more = () => {
   const story = (choice, landed) => [...landed.map(l => l.tells), choice.tells].filter(Boolean).join(' ');
   // A line on the screen is said as it is written, one by one (issue 778, 「語音與文字對不起來」): one list, one order.
   const voice = text => say(text, { keep: 60000 });
+  // The question is read out, and what can be chosen (the person, 2026-12-23: 「唸出來」): by the words on the buttons, which are what one says to choose.
+  function readOut() {
+    read = state; const { ask, options } = game.view, words = options.filter(o => !o.lacks).map(o => o.text.replace(/[。！？!?…]+$/, ''));
+    voice(ask); if (words.length > 1 && words.some(w => /[，、：；。]/.test(w))) voice(`可以選：${words.join('。或是：')}。`); else if (words.length > 1) voice(`${words.slice(0, -1).join('、')}，還是${words.at(-1)}？`); else if (words.length) voice(`可以選：${words[0]}。`);
+  }
   function tale(choice, landed) {
     const first = landed.filter(l => !l.act), acts = []; mood = choice.mood || ''; told = Boolean(choice.tells);
     if (told) { acts.push({ act: choice.act, lines: [...sentences(story(choice, first)), ...([...(choice.say || '')].length > 30 ? sentences(choice.say, 'luna') : choice.say ? [{ text: choice.say, who: 'luna' }] : [])] }); }
@@ -52,14 +57,14 @@ export function createLevelGame({ stage, say: tellHer = () => {}, more = () => {
     else if (e) acts.push({ act: e.act, caption: e.title, say: e.title, ending: e.title });
     nextAct();
   }
-  return {
+  const game = {
     /** The show of this level begins: from the first question, or after the lesson from where it was. */
     start(show, levelId, { tour: walking = () => false } = {}) {
       if (!show?.play) { this.stop(); return; }
       if (waiting && play === show.play) { const r = waiting; waiting = null; shown = false; taught = true; hush(); perform(r.choice.back ? { ...r, landed: [], choice: { ...r.choice, ...r.choice.back } } : r); return; } // back: the rest was said before it
       play = show.play; id = levelId; waiting = null; shown = false; tour = walking; onRuntime('game', { phase: 'start', code: id }); this.again();
     },
-    stop() { play = null; state = null; busy = false; acts = []; waiting = then = null; },
+    stop() { play = null; state = read = null; busy = false; acts = []; waiting = then = null; },
     get on() { return Boolean(play); },
     /** The yoga lesson of this play is done: after the ending there is no second one. */
     get taught() { return Boolean(play && taught); },
@@ -76,7 +81,7 @@ export function createLevelGame({ stage, say: tellHer = () => {}, more = () => {
     choose(index) {
       if (!play || busy || waiting || toOpen() || !stage()) return false;
       const r = choose(play, state, index); if (!r.choice) return false;
-      if (r.choice.tells) hush(); // what was still to be said belongs to the choice before
+      if (r.choice.tells || read === state) hush(); // what was still to be said belongs to the choice before, or is the question itself
       state = r.state; won(); onRuntime('game', { phase: 'choice', code: `${id}:${index}` });
       if (r.choice.lesson) {
         const toMat = () => { waiting = r; changed(); lesson(); }; // told while the lesson begins, the words were cut: a show's lines are over with it
@@ -100,7 +105,8 @@ export function createLevelGame({ stage, say: tellHer = () => {}, more = () => {
       else if (!busy && !waiting && tour()) {
         if (endingOf()) { tour = () => false; ended(); return; }
         const c = this.view.options.find(o => !o.lacks && !o.lesson); if (c) this.choose(c.index); else ended();
-      }
+      } else if (!busy && !waiting && !toOpen() && !endingOf() && read !== state) readOut();
     },
   };
+  return game;
 }

@@ -283,6 +283,8 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
   function runRules(text){
     const response=respondToUtterance(text,{state:getState(),pose:conversation?.pose||getPose(),now:conversation?.pose?conversation.at:performance.now()}); // how she looked when the person began to ask, and how old that was then
     if(response.intent==='pause'&&conversation)conversation.resume=false;
+    if(response.intent==='pause')play?.tourWait?.(true); // between two courses of the Tour or Yoga: she waits there
+    if(response.intent==='resume'&&play?.tourWait?.(false))return {done:true,reply:'好，我們繼續。',intent:'resume'};
     // Anything on screen used while practising can also be said (voice-controls.js).
     // After 「發生什麼事？」 the next sentence is the report's line, whatever it is about (issue 297).
     const command=response.intent==='unknown'||reportPending()?classifyControl(text):null;

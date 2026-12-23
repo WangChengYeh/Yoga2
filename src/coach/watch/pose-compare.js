@@ -128,13 +128,31 @@ export function learnLengths(lengths, user) {
 }
 const square = (p, aspect) => { const o = {}; for (const k in p) o[k] = [p[k][0] * aspect, p[k][1]]; return o; };
 const unsquare = (p, aspect) => { if (!p) return p; const o = {}; for (const k in p) o[k] = [p[k][0] / aspect, p[k][1]]; return o; };
-const ARMS = new Set(['lsh', 'rsh', 'lel', 'rel', 'lwr', 'rwr']), HIPS = new Set(['lhip', 'rhip']), KNEES = new Set(['lknee', 'rknee']), WRISTS = new Set(['lwr', 'rwr']), ANKLES = new Set(['lank', 'rank']) /* from the front a foot points at the phone */;
+const ARMS = new Set(['lsh', 'rsh', 'lel', 'rel', 'lwr', 'rwr']), HIPS = new Set(['lhip', 'rhip']), KNEES = new Set(['lknee', 'rknee']), WRISTS = new Set(['lwr', 'rwr']), ELBOWS = new Set(['lel', 'rel']), ANKLES = new Set(['lank', 'rank']) /* from the front a foot points at the phone */;
 /** Where her knee is straight (STRAIGHT_KNEE and over), one bent up to SOFT_KNEE more is right too: 「膝蓋可微彎，不鎖死」. In a forward fold up to FOLD_KNEE.
  *  The hip and the ankle on that leg move with it: SOFT_ALONG of the bend. */
-const LEANS = 12 /* degrees: her trunk leans to a side */, STRAIGHT_KNEE = 160, SOFT_KNEE = 15, FOLD_KNEE = 45, SOFT_ALONG = .65;
+const SHIN = 15 /* degrees: 三角式 with the hand on the shin or a block */, LEANS = 12 /* degrees: her trunk leans to a side */, STRAIGHT_KNEE = 160, SOFT_KNEE = 15, FOLD_KNEE = 45, SOFT_ALONG = .65;
 /** Both hands before the chest (樹式, 戰士一式 for who has high blood pressure: 「雙手不要高舉，放胸前」). */
 function handsAtChest(p) {
   const t = torso(p), at = i => p[i] && Math.abs(p[i][0] - t.cx) < t.len * .45 && Math.abs(p[i][1] - t.cy) < t.len * .55; return Boolean(t && at(15) && at(16));
+}
+/** 前臂外轉: her forearms point at the phone. The person's in the picture as long as the upper arm: they hang, or are out to the side. */
+const inFull = (p, j) => Boolean(p[j.a] && p[j.b] && p[j.c] && dist(p[j.b], p[j.c]) > dist(p[j.a], p[j.b]) * .7);
+/** The joints that rest because the person does what the lesson's own words offer instead (bodyTarget, floorBody). */
+function allowed(user, coach, target) {
+  const out = new Set(), rest = (s, ...parts) => { for (const part of parts) out.add(s + part); };
+  if (target?.handsAtChest && handsAtChest(user)) for (const s of 'lr') rest(s, 'sh', 'el', 'wr');
+  if (target?.tree) {
+    const [s, foot, stands, knee] = target.tree === 'left' ? ['l', 27, 28, 26] : ['r', 28, 27, 25];
+    if (target.calf && user[foot] && user[stands] && user[knee]) { const up = (user[stands][1] - user[foot][1]) / (user[stands][1] - user[knee][1]); if (up > .25 && up < .85) rest(s, 'hip', 'knee'); }
+    // By the wall one arm is out to the side, the other up.
+    const [l, r] = [angle(user, 13, 11, 23), angle(user, 14, 12, 24)]; if (target.wall) { if (l > 60 && r > 140) rest('l', 'sh', 'el', 'wr'); else if (r > 60 && l > 140) rest('r', 'sh', 'el', 'wr'); }
+  }
+  if (target?.lower) { // the chest up, as low as is comfortable: a third of hers at least
+    const lift = p => { const a = either(p, 11, 12), h = either(p, 23, 24); return a && h ? Math.atan2(h[1] - a[1], Math.abs(a[0] - h[0])) : 0; }, mine = lift(user), hers = lift(coach);
+    if (mine > hers / 3 && mine < hers) for (const s of 'lr') rest(s, 'sh', 'el', 'wr', 'hip');
+  }
+  return out;
 }
 /** Joints with a bone that points at the phone, or away from it, in her own pose: under AWAY of its length is in the picture, and there a
  *  small move or the phone's height changes the angle more than the pose does. points: hers in space (skeleton.js); the keys are the person's. */
@@ -150,18 +168,19 @@ export function awayOf(points, side = false) {
  *  whose own bones point at the phone in her pose (awayOf). */
 export function evaluate(user, coach, body = null, holding = null, side = false, away = null) {
   const rows = []; let sum = 0, n = 0, worst = null;
-  const atChest = Boolean(body?.target?.handsAtChest) && handsAtChest(user);
+  const okay = allowed(user, coach, body?.target);
   const folding = body?.target?.fold != null, comfortable = folding && body.target.foldLeast < body.target.fold, short = folding ? foldShort(body.target, body.metrics) : null;
   // How far a knee is bent where hers is straight: that leg's hip and ankle follow it.
   const bent = s => { const k = JOINTS.find(q => q.key === `${s}knee`), mine = angle(user, k.a, k.b, k.c), hers = angle(coach, k.a, k.b, k.c); return !folding && mine != null && hers >= STRAIGHT_KNEE ? Math.max(0, hers - mine) : 0; };
   for (const j of JOINTS) {
     let cur = angle(user, j.a, j.b, j.c); const tgt = angle(coach, j.a, j.b, j.c);
-    if (away?.has(j.key) || !side && ANKLES.has(j.key) || atChest && ARMS.has(j.key)) cur = null;
+    if (away?.has(j.key) && !(ELBOWS.has(j.key) && body?.target?.foreOnly && inFull(user, j)) || !side && ANKLES.has(j.key) || okay.has(j.key)) cur = null;
     if ((folding || body?.target?.twist != null) && ARMS.has(j.key) || body?.target?.handsToCamera && WRISTS.has(j.key)) cur = null;
     if (folding && HIPS.has(j.key) && cur != null && tgt != null && cur < tgt) cur = tgt; // bent further than she is: nothing to put right
     if (KNEES.has(j.key) && cur != null && tgt != null && cur < tgt) cur = Math.min(tgt, cur + (folding ? FOLD_KNEE : tgt >= STRAIGHT_KNEE ? SOFT_KNEE : 0));
     if (cur != null && tgt != null && /hip|ank/.test(j.key)) { const room = Math.min(SOFT_KNEE, bent(j.key[0])) * SOFT_ALONG; cur = cur < tgt ? Math.min(tgt, cur + room) : Math.max(tgt, cur - room); }
     if (folding && HIPS.has(j.key) && tgt != null && (comfortable || cur == null)) cur = short == null ? null : tgt + (comfortable ? short : Math.max(0, short - FOLD_ROOM));
+    if (body?.target?.higher && cur != null && tgt != null && /sh|hip/.test(j.key) && Math.abs(cur - tgt) < SHIN) cur = tgt;
     if (cur == null || tgt == null) { rows.push({ j, tgt, cur: null, diff: null, score: null }); continue; }
     const diff = Math.abs(cur - tgt), score = Math.max(0, 100 - diff * 1.7);
     rows.push({ j, tgt, cur, diff, score }); sum += score; n++;
@@ -174,7 +193,7 @@ export function evaluate(user, coach, body = null, holding = null, side = false,
   };
   const { twist = null, knee = null, frontKnee = null } = body?.target || {}, seen = body?.metrics || {};
   if (twist != null) whole(WHOLE[twist > 0 ? 'left' : 'right'], Math.abs(twist), seen.twist * Math.sign(twist), 1 / 3);
-  if (knee != null) whole(WHOLE.squat, 180 - knee, 180 - seen.knee, 3 / 4);
+  if (knee != null) whole(WHOLE.squat, 180 - knee, 180 - seen.knee, .6);
   else if (frontKnee && !frontKnee.wide) whole({ ...WHOLE.lunge, b: frontKnee.side === 'left' ? 25 : 26 }, 180 - frontKnee.angle, 180 - seen[`${frontKnee.side}Knee`], 1 / 2);
   if (!side && !folding && twist == null) { // leaning to a side: the trunks in the picture
     const lean = p => { const t = [mid(p, 11, 12), mid(p, 23, 24)]; return t[0] && t[1] ? Math.atan2(t[0][0] - t[1][0], t[1][1] - t[0][1]) * 180 / Math.PI : NaN; }, hers = lean(coach);

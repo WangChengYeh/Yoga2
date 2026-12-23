@@ -182,6 +182,21 @@ test('issue 1944: Yoga pressed while a lesson runs in the hall: that lesson stan
   assert.match(readFileSync('src/app.js', 'utf8'), /still: \(\) => dispatch\(\{ type: 'pause'/); assert.match(readFileSync('src/flow/play-levels.js', 'utf8'), /still: \(\) => course\.still\?\.\(\)/);
 });
 
+// Found by a tracer: 「暫停」 or a question in her rest between two courses: 「好，我等你」, and seconds later the next course began by itself.
+test('issue 1949: 「暫停」 between two courses, in the announcement or on the page of a level done: she waits until 「繼續」; stopped, or out to the town meanwhile, it ends', async () => {
+  const { createTour } = await import('../src/flow/tour.js');
+  const make = (when, then) => { const log = [], at = { phase: 'map', level: null }; let ticks = 0, over = 0, outside = false, waited = 0, tour = null, asleep = 0;
+    tour = createTour({ levels: () => [{ id: 'a', number: 2 }, { id: 'b', number: 3 }], at: () => at, go: n => { log.push(`go ${n}`); at.phase = 'result'; at.level = n === 2 ? 'a' : 'b'; }, inTown: () => outside, toTown() {}, dispatch() {}, speaking: () => false, onRuntime() {},
+      say: t => log.push(t), courses: () => [{ id: 'c1', name: '一' }, { id: 'c2', name: '二' }], teach: c => { log.push(c.id); over = 3; }, taught: () => over === 0 });
+    const sleep = async ms => { if (over) over -= 1; if (ms === when && !waited) { assert.equal(tour.wait(), true); waited = 1; asleep = log.length; } else if (waited && ++ticks === 200) { assert.equal(log.length, asleep, 'nothing goes on by itself'); then({ tour, town: () => { outside = true; } }); } };
+    return { get tour() { return tour; }, log, sleep }; };
+  for (const [how, pauseMs, sayMs] of [['yoga', 7, 1], ['yoga', 1, 7], ['walk', 7, 1]]) {
+    const on = make(7, ({ tour }) => assert.equal(tour.goOn(), true)); assert.equal((await on.tour[how]({ pauseMs, sayMs, sleep: on.sleep })).stopped, null, how); assert.equal(on.tour.goOn(), false); assert.equal(on.tour.wait(), false, 'over: nothing to wait for');
+    const off = make(7, ({ tour }) => tour.stop()); assert.equal((await off.tour[how]({ pauseMs, sayMs, sleep: off.sleep })).stopped, 'stopped', how);
+  }
+  const out = make(7, ({ town }) => town()); assert.equal((await out.tour.yoga({ pauseMs: 7, sayMs: 1, sleep: out.sleep })).stopped, 'left');
+});
+
 test('issue 1394: Yoga says which course, to its end, before the course begins: its first words are heard', async () => {
   const { createTour } = await import('../src/flow/tour.js'), log = []; let left = 0, taught = 0;
   const tour = createTour({ levels: () => [], at: () => ({ phase: 'map' }), go() {}, inTown: () => false, toTown() {}, dispatch() {}, speaking: () => left > 0, say: t => { log.push(t); left = 6; }, onRuntime() {},

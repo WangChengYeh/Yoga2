@@ -45,10 +45,21 @@ function table({ tour = false } = {}) {
 test('a round: asked, chosen, acted, asked again; a rest when worn out; the ending is remembered', () => {
   const t = table(); assert.equal(t.game.view.ask, '窗戶？'); assert.equal(t.game.view.options.length, 3);
   assert.ok(t.game.choose(1)); assert.equal(t.game.view.acting, true); assert.equal(t.game.choose(1), false, 'nothing is chosen while she acts');
-  t.done(); assert.deepEqual(t.acts.at(-1), ['rest', '累了，歇一下。']); assert.deepEqual(t.said, ['累了，歇一下。']); t.done();
+  t.done(); assert.deepEqual(t.acts.at(-1), ['rest', '累了，歇一下。']); assert.deepEqual(t.said.slice(2), ['累了，歇一下。']); t.done();
   assert.equal(t.game.view.ask, '晚上了'); t.game.choose(0); t.game.hurry(); t.game.step(); assert.deepEqual(t.acts.at(-1), ['a', '平安']); t.done();
   const end = t.game.view; assert.deepEqual([end.ended, end.title, end.seen, end.of, end.options.length], [true, '平安', 1, 3, 0]);
   t.game.again(); assert.equal(t.game.view.ask, '窗戶？'); assert.deepEqual(t.known.has, []);
+});
+
+// The person, 2026-12-23: 「唸出來」.
+test('issue 1949: the question and what can be chosen are read out, once each; chosen meanwhile she stops; after the lesson the next one; in the Tour and at the ending nothing is', () => {
+  const t = table(); assert.deepEqual(t.said, ['窗戶？', '換新、不管，還是瑜伽？']); t.game.step(); t.talking = false; t.game.step(); assert.equal(t.said.length, 2, 'once');
+  t.talking = true; t.said.length = 0; t.game.choose(0); assert.equal(t.talking, false, 'she stops reading'); t.done(); t.game.step(); assert.deepEqual(t.said, ['窗外有貓', '可以選：開窗。'], 'not the fish that cannot be paid for');
+  t.game.choose(0); t.done(); t.said.length = 0; t.game.step(); assert.deepEqual(t.said, ['晚上了', '睡，還是瑜伽？']); t.game.choose(1); t.game.start(show, 'x-1'); t.said.length = 0; t.done(); t.done(); t.done(); assert.ok(t.game.view.ended); assert.equal(t.said.some(x => x.includes('？')), false);
+  t.game.again(); t.said.length = 0; t.game.step(); assert.equal(t.said[0], '窗戶？', 'played again: read again');
+  const long = play({ id: 'q', venue: 'q', name: '問', rounds: [1, 2, 3].map(() => ({ ask: '還嗎？', choices: [{ text: '還給他，欠的要還', act: 'a' }, { text: '不還！', act: 'a' }] })), acts: { a: act }, endings: [{ title: '完', text: '好', act: 'a' }] });
+  t.said.length = 0; t.game.start(long, 'q-1'); t.game.step(); assert.deepEqual(t.said, ['還嗎？', '可以選：還給他，欠的要還。或是：不還。'], 'a choice with a comma in it stays one choice');
+  const tour = table({ tour: true }); assert.equal(tour.said.some(x => x.includes('窗戶')), false);
 });
 
 // The person, 2026-12-16 (issue 751): 「快一點要好幾次是正常的嗎？」

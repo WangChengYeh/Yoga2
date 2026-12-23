@@ -18,7 +18,7 @@ const arms = f => m => { for (const s of ['left', 'right']) f(m[s], s); return m
 const down = k => m => ({ ...m, knee: m.knee * k, shin: m.shin * k, fold: m.fold * k }), toesOut = p => { for (const [a, toe, s] of [[27, 31, 1], [28, 32, -1]]) p[toe][0] = p[a][0] + s * .09; };
 
 test('issue 1944: not down, no step or not leaning: told what to do, and no seconds are held; as she does it, nothing is', () => {
-  for (const [id, change, words] of [['y1-squat', down(.3), ['再往下蹲一點']], ['y1-squat-strength', down(0), ['再往下蹲一點']], ['lunge', stride(0), ['前腳再往前跨', '前腳再往前跨']], ['y1-warrior-1', stride(0), ['前腳再往前跨', '前腳再往前跨']],
+  for (const [id, change, words] of [['y1-squat', down(.15), ['再往下蹲一點']], ['y1-squat-strength', down(0), ['再往下蹲一點']], ['lunge', stride(0), ['前腳再往前跨', '前腳再往前跨']], ['y1-warrior-1', stride(0), ['前腳再往前跨', '前腳再往前跨']],
     ['side', m => ({ ...m, lean: 0 }), ['上半身往右一點', '上半身往左一點']]]) words.forEach((say, n) => {
     assert.deepEqual([seen(id, { change }, n).say, seen(id, { change }, n).held], [say, 0], `${id} ${n}`);
     const right = seen(id, {}, n); assert.equal(right.say, null, `${id} ${n}`); assert.ok(right.held > 1.5, `${id} ${n} is held`);
@@ -37,4 +37,14 @@ test('issue 1944: hands before the chest, where the lesson offers that instead o
   const change = arms(a => { a.arm = .5; a.forearm = -2.3; });
   for (const id of ['y1-tree', 'y1-warrior-1']) { const r = seen(id, { change }); assert.equal(r.say, null, id); assert.ok(r.score >= HOLD_AT && r.held > 1.5, id); }
   assert.notEqual(seen('y1-morning-sun', { change }).say, null); assert.notEqual(seen('y1-tree', { change: arms(a => { a.arm = .19; a.forearm = .19; }) }).say, null, 'hanging arms');
+});
+test('issue 1949: what the lesson\'s own words offer is right and held: the sole on the calf or a hand on the wall in 樹式, a lower chest in 眼鏡蛇式, the hand on the shin in 三角式, a shallower squat', () => {
+  const calf = k => p => { const [hip, knee, foot, toe, stands, other] = p[27][1] > p[28][1] ? [23, 25, 27, 31, 28, 26] : [24, 26, 28, 32, 27, 25], top = p[foot][1]; p[foot][1] = p[stands][1] + (p[other][1] - p[stands][1]) * k; p[toe][1] += p[foot][1] - top; p[knee][1] -= (top - p[foot][1]) * .4; assert.ok(p[hip][1] > p[knee][1]); };
+  const wall = p => { p[13] = [p[11][0] + .27, p[11][1] - .02, p[11][2]]; p[15] = [p[11][0] + .5, p[11][1] + .03, p[11][2]]; p[19] = [p[15][0] + .02, p[15][1] + .09, p[15][2]]; };
+  const lower = k => p => { const hip = [p[23], p[24]].map(q => q[1]).reduce((a, b) => a + b) / 2; for (const i of [0, 11, 12]) p[i][1] = hip + (p[i][1] - hip) * k; for (const i of [13, 14]) { p[i][1] -= .02; p[i][2] -= .08; } };
+  for (const [name, id, options] of [['calf', 'y1-tree', { move: calf(.55) }], ['wall', 'y1-tree', { move: wall }], ['lower', 'y1-cobra', { move: lower(.7) }], ['shin', 'y1-triangle', { change: m => ({ ...m, tilt: m.tilt * .82 }) }], ['shallow', 'y1-squat', { change: down(.6) }]]) {
+    const r = seen(id, options); assert.equal(r.say, null, name); assert.ok(r.held > 1.5, `${name} is held`);
+  }
+  for (const [name, id, options] of [['foot down', 'y1-tree', { change: m => ({ ...m, tree: { left: 0, right: 0 } }) }], ['lying flat', 'y1-cobra', { move: lower(0) }], ['no tilt', 'y1-triangle', { change: m => ({ ...m, tilt: 0 }) }],
+    ['前臂外轉, arms hanging', 'forearm-turn', { change: arms(a => { a.arm = .19; a.forearm = .19; a.depth = .06; a.forearmDepth = .06; }) }]]) { const r = seen(id, options); assert.notEqual(r.say, null, name); assert.equal(r.held, 0, name); }
 });

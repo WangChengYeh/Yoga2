@@ -88,7 +88,7 @@ test('issue 420: a level\'s lesson is over: what she says of the level waits for
     t.flow.dispatch({ type: 'lesson-done' }); assert.ok(await t.until(() => t.flow.state.phase === 'result'));
     assert.equal(turn.filter(([text, keep]) => /^第 \d+ 關/.test(text) && keep >= 10000).length, 1); assert.deepEqual(cut, []); assert.equal(over, was);
     // The Tour, between the two sentences: she is silent for a moment, and the second is still to come.
-    assert.match(readFileSync('src/flow/play-levels.js', 'utf8'), /speaking: \(\) => Boolean\(speaking\(\)\) \|\| doneLine\?\.state === 'waiting', onRuntime/);
+    assert.match(readFileSync('src/flow/play-levels.js', 'utf8'), /speaking: \(\) => Boolean\(speaking\(\)\) \|\| pausedAt != null \|\| document\.hidden \|\| doneLine\?\.state === 'waiting',/);
     t.flow.dispatch({ type: 'map', by: 'test' }); assert.equal(over, was + 1);
   } finally { t.end(); }
 });

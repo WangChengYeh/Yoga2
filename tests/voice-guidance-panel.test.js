@@ -526,6 +526,14 @@ test('Android app full test, 2026-12-14: in a level\'s lesson nothing heard move
  }finally{h.close();}
 });
 
+test('issue 1949: between two courses of the Tour or Yoga 「暫停」 has her wait, and 「繼續」 goes on with it, not 「這段課程已完成」',async()=>{
+ const asked=[];let held=false;const h=harness(undefined,undefined,undefined,undefined,{play:{setMode:()=>'',active:()=>false,run:()=>null,speech(){},level:()=>null,levels:()=>[],inLevel:()=>false,tourWait:on=>{asked.push(on);const was=held;held=on;return on||was;}}});try{
+  h.state.playing=false;h.state.time=1e6;ask(h,'暫停');await new Promise(r=>setTimeout(r,0));assert.deepEqual(asked,[true]);
+  ask(h,'繼續');await new Promise(r=>setTimeout(r,0));assert.deepEqual(asked,[true,false]);assert.match(h.spoken.at(-1).text,/我們繼續/);
+  ask(h,'繼續');await new Promise(r=>setTimeout(r,0));assert.match(h.spoken.at(-1).text,/已完成/);
+ }finally{h.close();}
+});
+
 // The clock is the test's own: nothing here waits for real time.
 const pass=async(t,ms)=>{for(let i=0;i<ms;i+=10){t.mock.timers.tick(10);await Promise.resolve();}};
 test('the sound check, 2026-12-14: a line said after the current one waits for it; both are heard whole', async t => { t.mock.timers.enable({apis:['setTimeout']});
