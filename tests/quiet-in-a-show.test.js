@@ -22,3 +22,10 @@ test('issue 2009: 「現在做什麼」 and 「還有多久」 where no lesson i
   try{for(const t of ['現在做什麼','還有多久']){ask(h,t);assert.match(h.element('voice-reply').textContent,says,`${showing} ${t}`);}}finally{h.close();}
  }
 });
+test('issue 2011: words nobody understands, and 「你會什麼」: she tells what can be said where she is, and that is understood there',async()=>{
+ for(const [showing,inLevel,says] of [[null,false,/「去健身房」.*「回瑜伽館」/],['choose',true,/畫面上的選項.*「回地圖」/],['show',true,/「跳過」/],['result',true,/「下一關」/],[null,true,/開始/]]){
+  const h=harness(undefined,undefined,undefined,undefined,{play:{setMode:()=>'',active:()=>true,run:()=>'好。',speech(){},level:()=>null,levels:()=>[],inLevel:()=>inLevel,showing:()=>showing,tourWait:()=>false}}),reply=()=>h.element('voice-reply').textContent;
+  try{for(const t of ['這裡有什麼好玩的','你會什麼']){ask(h,t);assert.match(reply(),says,`${showing} ${t}`);if(showing!=null||!inLevel)assert.doesNotMatch(reply(),/開始/);}
+   if(!inLevel)for(const t of ['轉身','跳舞']){ask(h,t);assert.equal(reply(),'好。',t);}}finally{h.close();}
+ }
+});
