@@ -152,6 +152,8 @@ if [ -n "$PUBLISH" ]; then
   if gh release view "$TAG" >/dev/null 2>&1; then echo "$TAG is already released: adding the app files to it"
   else
     # The tag is there already when a run stopped after it (GitHub did not make the release): it is used as it is.
+    # On GitHub but not here (another clone made it, issue 1912): fetched first, so it is judged like one made here.
+    git fetch -q origin "refs/tags/$TAG:refs/tags/$TAG" 2>/dev/null || true
     AT=$(git rev-parse -q --verify "refs/tags/$TAG^{commit}" || true)
     if [ -z "$AT" ]; then git tag -a "$TAG" -m "$TAG"
     elif [ "$AT" != "$HEAD" ]; then echo "$TAG is a tag here on $(echo "$AT" | cut -c1-9), not this commit, and was never released: git tag -d $TAG, then this command again."; exit 1; fi
