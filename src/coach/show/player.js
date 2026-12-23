@@ -27,6 +27,9 @@ export const SHOW_END = { wait: 6000, breath: 800 };
 export const STALL_STEP = .5, STALL_AFTER = 2;
 // The longest a show waits, before its clock starts, for its music and for what it brought to be ready (ms).
 export const SHOW_READY_WAIT = 4000;
+export const SHOW_GETTING_READY = '準備中…';
+// Two frames: the one that draws the words, and the one after it (the first may come before they are laid out).
+const painted = () => new Promise(r => { const f = globalThis.requestAnimationFrame; if (typeof f !== 'function') return r(); f(() => f(() => r())); setTimeout(r, 200); });
 export function showEndHold({ now, until, speaking, quietSince }, { wait, breath } = SHOW_END) {
   if (now < until) return { done: false, quietSince: null };
   if (speaking && now < until + wait) return { done: false, quietSince: 0 };          // 0: talking, seen after the end
@@ -236,6 +239,9 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       for (const o of brought) o.visible = true;
       // Then one real draw of a pixel, all it brought in view: the shaders as its frames draw them, shadows' too (compile() alone
       // made other ones: 0.20.6 still linked them again on its first frames, 3 s). Before its clock: not part of the show.
+      // That draw can hold the page 2 s on a phone (the browser links ~30 shaders in it, Android 0.20.11 第 6 關, issue 1903): 「準備中…」
+      // is put on the screen and painted first, so the tap is answered and the screen is not still for nothing.
+      if (brought.length) { slots.caption.set(SHOW_GETTING_READY); await painted(); if (!alive()) { slots.caption.hide(); rig.end(); player.dispose?.(); gone(); return true; } }
       try { if (brought.length) picture?.drawOnePixel?.(scene, camera, brought); } catch { /* the frames make them */ }
       if (!alive()) { rig.end(); player.dispose?.(); gone(); return true; }
       // The show's soundtrack (public/shows/<id>/audio.mp3: MP3 plays in every browser; the open-source Chromium
