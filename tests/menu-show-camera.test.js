@@ -135,3 +135,14 @@ test('issue 578: a pause with no frames drawn goes on from where it stood, not b
   assert.ok(Math.abs(at.at(-1) - 3.1) < 1e-9, `on from 3 s (${at.at(-1)})`);
   player.stop();
 });
+
+// Issue 1903 (Agent 2's link log on 0.20.7): the one-pixel draw before a show waited 1.4 s on each shader's error read-back.
+test('issue 1903: shaders are not read back for errors one by one, unless ?shader-check asks', async () => {
+  const { SHADER_CHECK } = await import('../src/devices/display/scene.js');
+  const was = globalThis.location; try {
+    globalThis.location = { search: '' }; assert.equal(SHADER_CHECK(), false);
+    globalThis.location = { search: '?x=1&shader-check' }; assert.equal(SHADER_CHECK(), true);
+  } finally { globalThis.location = was; }
+  const { readFileSync } = await import('node:fs');
+  assert.match(readFileSync('src/devices/display/scene.js', 'utf8'), /renderer\.debug\.checkShaderErrors = SHADER_CHECK\(\);/);
+});
