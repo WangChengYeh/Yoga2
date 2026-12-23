@@ -10,8 +10,8 @@ export function whereToAllow(what, win = globalThis.window) {
   return ({
     ios: `按${what}按鈕到「設定 > Yoga 3D City」打開${what}`,
     android: `按${what}按鈕到手機的「設定 > 應用程式 > Yoga 3D City > 權限」允許${what}`,
-    mac: `到「系統設定 > 隱私權與安全性 > ${what}」允許 Yoga Avatar 3D City`,
-    windows: `到「設定 > 隱私權與安全性 > ${what}」允許 Yoga Avatar 3D City`,
+    mac: `到「系統設定 > 隱私權與安全性 > ${what}」允許 Yoga 3D City`,
+    windows: `到「設定 > 隱私權與安全性 > ${what}」允許 Yoga 3D City`,
   })[app(win)] || `在瀏覽器網址列旁的網站設定允許${what}`;
 }
 /** Opens the app's page in the system settings. → true when it could (the iPhone and Android apps). */

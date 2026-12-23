@@ -7,7 +7,7 @@ Copyright (c) 2026 WangChengYeh. All rights reserved. (English below)
 - Luna 的 3D 模型、貼圖和外型：`public/models/luna-v2.glb`、`tools/coach-glb/face-outlines-20.json`，以及由它們做出來的檔案。
   - 她是在作者的 [Avatar 專案](https://github.com/WangChengYeh/Avatar) 裡，用 MakeHuman 的人體做成的。保留的是作者自己做的部分：臉和身形的調整、貼圖、骨架和整體造型。裡面別人做的素材（MakeHuman 的身體、punkduck 的上衣、Rehman Polanski 的頭髮）照它們自己的授權，這份文件不限制你去用那些原本的素材：[清單](THIRD_PARTY_ASSETS.md)。
 - 有 Luna 的圖片和影片：`docs/`、`store/`、`tests/fixtures/` 裡的圖、Release 和網站上的畫面。
-- 名稱「Yoga Avatar 3D City」、角色 Luna 的名字和造型、App 圖示和宣傳圖（`store/`、`mac/icon/`、`ios/`、`android/`、`windows/` 裡的圖示，`public/favicon.svg`）。
+- 名稱「Yoga 3D City」和「Yoga Avatar 3D City」、角色 Luna 的名字和造型、App 圖示和宣傳圖（`store/`、`mac/icon/`、`ios/`、`android/`、`windows/` 裡的圖示，`public/favicon.svg`）。
 
 ## 可以做的
 
@@ -20,7 +20,7 @@ Copyright (c) 2026 WangChengYeh. All rights reserved. (English below)
 
 - 把 Luna 的模型、貼圖、外型或圖片用在別的 App、遊戲、影片、商品或服務裡。
 - 單獨散布、販賣 Luna 的模型，或拿她的模型和圖片訓練 AI。
-- 用「Yoga Avatar 3D City」或 Luna 的名字、圖示，發布看起來像官方的 App 或網站。
+- 用「Yoga 3D City」「Yoga Avatar 3D City」或 Luna 的名字、圖示，發布看起來像官方的 App 或網站。
 
 想用這裡的程式做自己的 App：可以，請換成你自己的教練模型（[規格](docs/GLB_IMPORT.md)）、名稱和圖示。
 
@@ -37,7 +37,7 @@ Copyright (c) 2026 WangChengYeh. All rights reserved. (English below)
 
 # Luna, this app's name and its pictures: all rights reserved
 
-The code of this project is open (MIT, see LICENSE). Luna is not: she is the author's own character. Not under the MIT license: Luna's 3D model, textures and look (`public/models/luna-v2.glb`, `tools/coach-glb/face-outlines-20.json` and what is made from them), pictures and videos of her, the name "Yoga Avatar 3D City", Luna's name and design, the app's icons and store graphics.
+The code of this project is open (MIT, see LICENSE). Luna is not: she is the author's own character. Not under the MIT license: Luna's 3D model, textures and look (`public/models/luna-v2.glb`, `tools/coach-glb/face-outlines-20.json` and what is made from them), pictures and videos of her, the names "Yoga 3D City" and "Yoga Avatar 3D City", Luna's name and design, the app's icons and store graphics.
 
 She was made in the author's Avatar project on a MakeHuman body. What is kept is the author's own part: the shaping of her face and body, the textures, the rig and the look as a whole. The parts in her made by others (MakeHuman's body, the top by punkduck, the hair by Rehman Polanski) keep their own licenses, and nothing here limits your use of those originals: see THIRD_PARTY_ASSETS.md.
 

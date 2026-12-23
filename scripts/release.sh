@@ -171,7 +171,7 @@ if [ -n "$PUBLISH" ]; then
     elif [ "$AT" != "$HEAD" ]; then echo "$TAG is a tag here on $(echo "$AT" | cut -c1-9), not this commit, and was never released: git tag -d $TAG, then this command again."; exit 1; fi
     [ -n "$RELEASED" ] || git push -q origin "$TAG" || { echo "GitHub did not take the tag $TAG (above): this command again goes on from here."; exit 1; }
     if [ -n "$WEB" ]; then printf '\n- App：這一版只更新網頁；App 每天最多跟上一次（用最新的網頁版）。\n' >> "$NOTES"; fi
-    gh release create "$TAG" --title "Yoga Avatar 3D City $TAG" --notes-file "$NOTES"
+    gh release create "$TAG" --title "Yoga 3D City $TAG" --notes-file "$NOTES"
   fi
   echo "Released: $(gh release view "$TAG" --json url -q .url)"
 fi
