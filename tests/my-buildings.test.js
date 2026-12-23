@@ -352,11 +352,22 @@ test('pets where none is made from a photo: the town\'s cats and dogs, the host 
   assert.equal(await shop.choose(1), true); assert.equal(pets.with, pets.town[1].id, 'a tap takes a town pet along');
 });
 
-test('issue 1961: the company room asks what to build and listens at once; a choice said is still the choice', async () => {
-  const { createCompany } = await import('../src/flow/company.js'), { sayable } = await import('../src/flow/level-game.js');
-  const said = [], room = createCompany({ mine: { closed: '', list: [], room: 5, watch() {} }, say: t => said.push(t) });
-  room.enter(); assert.match(said[0], /想蓋什麼樣的房子/); assert.ok(room.view.write); assert.match(room.heard('海邊的紅色燈塔'), /記下來了：「海邊的紅色燈塔」/); assert.equal(room.view.write, undefined);
-  assert.equal(sayable('③ 送出'), '送出');
+test('issue 1966: the company room listens while it asks what to build, and only then; a command of the app is not a wish; a choice said is still the choice', async () => {
+  const { createCompany } = await import('../src/flow/company.js'), { sayable } = await import('../src/flow/level-game.js'), { createShowSaid } = await import('../src/flow/show-said.js');
+  const said = [], sent = [], room = createCompany({ mine: { closed: '', list: [], room: 5, watch() {}, ask: async a => { sent.push(a.text); return { ok: true }; } }, say: t => said.push(t) });
+  const speak = createShowSaid({ phase: () => 'choose', player: {}, photo: {}, game: () => ({}), pause: { reasons: [] }, dispatch() {}, render() {}, wardrobe: room }), tick = () => new Promise(r => setTimeout(r, 0));
+  room.enter(); assert.match(said[0], /想蓋什麼樣的房子/); assert.ok(room.view.write);
+  assert.equal(speak('show_choose', { said: '停止聆聽', known: true }), null); assert.ok(room.view.write, 'still asked');
+  assert.match(speak('show_choose', { said: '海邊的紅色燈塔' }), /記下來了：「海邊的紅色燈塔」/); assert.equal(room.view.write, undefined);
+  assert.equal(speak('show_choose', { said: '好漂亮喔' }), null, 'the wish stays'); speak('show_choose', { said: '說說想要的房子' }); assert.match(speak('show_choose', { said: '山上的圖書館' }), /山上的圖書館/);
+  speak('show_choose', { said: '送出' }); await tick(); assert.deepEqual(sent, ['山上的圖書館']); assert.ok(room.view.write, 'the next one'); await room.choose(3); assert.equal(room.view.write, undefined);
+  await room.choose(room.view.options.length - 1); assert.ok(room.view.write, 'back on the first page'); assert.equal(sayable('③ 送出'), '送出');
+});
+
+test('issue 1966: a building taken away: the page starts anew once they have left the room, its ID on the screen till then', async () => {
+  const storage = memory(); storage.setItem(MY_BUILDINGS_KEY, JSON.stringify([{ id: 'a'.repeat(16), state: 'kept', name: '燈塔', from: 'other' }])); let inside = true, starts = 0; const timers = [];
+  const mine = createMyBuildings({ host: { ask: async () => ({ status: 200, data: {} }), send: async () => ({ status: 200, data: {} }), take: async () => new Uint8Array() }, store: { put: async () => {}, get: async () => null, remove: async () => {} }, storage, inRoom: () => inside, reload: () => starts++, later: fn => timers.push(fn) });
+  assert.equal(await mine.remove('a'.repeat(16)), true); await timers.shift()(); assert.equal(starts, 0); inside = false; await timers.shift()(); assert.equal(starts, 1); assert.equal(timers.length, 0);
 });
 
 // #1578: where nothing can be built, the room does not say how many more can be.

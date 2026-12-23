@@ -10,6 +10,8 @@ const STATE = { sent: '排隊中', building: '蓋房子中', kept: '在你的街
 export function createCompany({ mine, pick = pickPicture, copy = copyText, say = () => {}, changed = () => {}, onRuntime = () => {}, go = () => null /* walk to a level by id (play-levels.js) → what she says, or null */ } = {}) {
   let page = 'main', found = { title: '', list: [] }, people = [], named = '' /* this device's string's name */, text = '', photo = null, listening = false /* false | 'words' | 'id' | 'pair' | 'redo' */, redoing = null /* the one being made again */, line = '', busy = false;
   const tell = t => { line = t; changed(); };
+  // Asked on the first page, 「想蓋什麼樣的房子？」, until there is a wish; changing it is ①.
+  const hears = () => listening || (page === 'main' && !text && !busy ? 'words' : false);
   const turn = to => { page = to; line = ''; listening = false; changed(); return true; };
   const options = () => {
     if (mine.closed) return []; // no building of a player's here (custom.js): the room says so and needs no host
@@ -73,21 +75,21 @@ export function createCompany({ mine, pick = pickPicture, copy = copyText, say =
     if (done.ok) { text = ''; photo = null; onRuntime('company', { phase: 'sent' }); tell('收到了！蓋好會出現在「我的街區」，關掉 App 也沒關係。'); } else tell(done.why); return done.ok;
   }
   return {
-    get view() { return { doing: mine.closed ? '建築公司' : '蓋一棟自己的房子', ask: mine.closed ? mine.closed : page === 'strings' ? '公開的字串：按一個看他的房子' : page === 'browse' ? found.title : page === 'ids' ? '複製哪一棟的 ID？' : page === 'remove' ? '要移走哪一棟？' : page === 'redo' ? '要重做哪一棟？' : page !== 'mine' ? '想蓋什麼樣的房子？' : mine.list.length ? '我的街區' : '我的街區還沒有房子：回上一頁說說想要的房子，或看看別人的房子', note: mine.closed ? '' : `還可以蓋 ${Math.max(0, mine.room)} 棟`, warning: line, meters: [], ...(listening ? { write: listening === 'id' ? '例如：637502eb60b8d988' : '例如：海邊的紅色燈塔' } : {}), options: options().map(({ does, ...o }, index) => ({ index, ...o })) }; },
+    get view() { return { doing: mine.closed ? '建築公司' : '蓋一棟自己的房子', ask: mine.closed ? mine.closed : page === 'strings' ? '公開的字串：按一個看他的房子' : page === 'browse' ? found.title : page === 'ids' ? '複製哪一棟的 ID？' : page === 'remove' ? '要移走哪一棟？' : page === 'redo' ? '要重做哪一棟？' : page !== 'mine' ? '想蓋什麼樣的房子？' : mine.list.length ? '我的街區' : '我的街區還沒有房子：回上一頁說說想要的房子，或看看別人的房子', note: mine.closed ? '' : `還可以蓋 ${Math.max(0, mine.room)} 棟`, warning: line, meters: [], ...(hears() ? { write: listening === 'id' ? '例如：637502eb60b8d988' : '例如：海邊的紅色燈塔' } : {}), options: options().map(({ does, ...o }, index) => ({ index, ...o })) }; },
     async choose(i) { return (await options()[i]?.does()) || false; },
     chooseById: async () => false,
     /** What was said in the room: the description, while it is listened for. → the answer, or null when it was not for this. */
     heard(said) {
       if (mine.closed) return null;
-      if (!listening || !String(said || '').trim()) return null;
+      if (!hears() || !String(said || '').trim()) return null;
       if (listening === 'id') { listening = false; void browse(said); return '好，我去主機找。'; }
       if (listening === 'redo') { const one = redoing; listening = false; redoing = null; tell('送出中…');
         void mine.redo(one.id, { text: said }).then(got => { if (got.ok) { onRuntime('company', { phase: 'redo' }); page = 'mine'; tell(`收到了！「${one.name || '這一棟'}」重做好會自動換成新的，舊的先留著。`); } else tell(got.why); });
         return '好，我送去重做。'; }
       if (listening === 'pair') { listening = false; void mine.pair(said).then(got => { if (!got.ok) tell(got.why); }); return '好，綁定中，好了會重新開始。'; }
-      text = String(said).trim().slice(0, 500); listening = false; tell(''); return `好，我記下來了：「${cut(text)}」。要送出就說「送出」。`; },
+      text = String(said).trim().slice(0, 500); listening = false; tell(''); return `好，我記下來了：「${cut(text)}」。要送出就說「送出」，要改就說「說說想要的房子」。`; },
     tell: t => { if (!busy) tell(t); },
-    enter() { turn('main'); if (mine.closed) { say(mine.closed); return; } listening = 'words'; changed(); say('想蓋什麼樣的房子？先說說看。'); mine.watch(); mine.myName?.().then(n => { if (n && n !== named) { named = n; changed(); } }); },
+    enter() { turn('main'); if (mine.closed) { say(mine.closed); return; } say('想蓋什麼樣的房子？先說說看。'); mine.watch(); mine.myName?.().then(n => { if (n && n !== named) { named = n; changed(); } }); },
     people: async () => ({ me: '', others: [] }),
   };
 }

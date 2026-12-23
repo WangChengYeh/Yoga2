@@ -8,23 +8,30 @@ export function toldToSay(line){
   const quoted=[...from.matchAll(/「([^」]+)」/gu)].map(m=>m[1]);
   return (quoted.length?quoted:from.split(/[：:、，,。；;]|或/u)).map(letters).filter(w=>w.length>1&&w.length<=8);
 }
+/** What the microphone hears this soon after her line, or that was first heard as a finished word this long after, can still be her voice (ms). */
+export const HER_TAIL=400, FINAL_LAG=1500;
 export class Echo {
   /** offered(): the words the person may say now to choose (the buttons on the screen), which she has just read out herself. */
-  constructor({ timer, cancelTimer, offered = () => [] }) { this.offered = offered; this.timer = timer; this.cancelTimer = cancelTimer; this.text = ''; this.told = []; this.timerId = null; }
-  clear() { if (this.timerId) this.cancelTimer(this.timerId); this.timerId = null; this.text = ''; this.told = []; }
+  constructor({ timer, cancelTimer, offered = () => [], now = () => performance.now() }) { this.offered = offered; this.timer = timer; this.cancelTimer = cancelTimer; this.now = now; this.timerId = null; this.forget(); }
+  /** line: the one she says now ({ endedAt }); owed: the words to say that have not come back yet, each with the line that said it. */
+  forget() { this.text = ''; this.told = []; this.owed = new Map(); }
+  clear() { if (this.timerId) this.cancelTimer(this.timerId); this.timerId = null; this.forget(); }
   remember(text){
     if(this.timerId)this.cancelTimer(this.timerId);
     // The line before stays remembered with this one while its echo can still come back: the coach often goes
     // straight on (「膝蓋伸長，到舒服就好」 then 「停在這裡」) and the first line's echo came after the second began.
     const line=letters(text);
-    this.told=[...(this.text?this.told:[]),...toldToSay(text)].slice(-24);
+    if(!this.text)this.forget();
+    this.told=[...this.told,...toldToSay(text)].slice(-24);if(this.line)this.line.endedAt=Math.min(this.line.endedAt,this.now());this.line={endedAt:Infinity};
+    for(const word of new Set([...this.told,...this.offered().map(letters)]))if(word&&line.includes(word))this.owed.set(word,this.line);
     this.timerId=null;this.text=((this.text||'')+line).slice(-80);
   }
   expire(){
+    if(this.line)this.line.endedAt=Math.min(this.line.endedAt,this.now());
     if(this.timerId)this.cancelTimer(this.timerId);
     // 3 s: the recogniser's final words come 1–2 s after the sound (the full test, 2026-12-14: it was 1.2 s and a
     // line the coach had finished came back as the person's).
-    this.timerId=this.timer(()=>{this.text='';this.told=[];this.timerId=null;},3000);
+    this.timerId=this.timer(()=>{this.forget();this.timerId=null;},3000);
   }
   /** Half or more of the characters are the coach's last lines (while they are remembered). */
   likely(text){
@@ -33,12 +40,20 @@ export class Echo {
     const own=new Set(spoken);let same=0;for(const ch of value)if(own.has(ch))same++;
     return same/value.length>=.5;
   }
-  is(text){
+  /** since: when these words were first heard; final: they are finished. One word she told the person to say, or a choice she read out, heard alone:
+   *  the recogniser may cut her own line at its pauses, so while she says it, and just after, it is hers, once. The person
+   *  says it when she has finished, or once more. */
+  is(text,{since=this.now(),final=false}={}){
     const value=letters(text),spoken=this.text;
     // Text-only echo filtering is conservative: do not discard a distinct short command.
-    // One choice alone, whole, or what she has just told them to say: the person's answer. Her echo is the line with all of them in it.
-    const command=/^(暫停|停|停止|等一下|繼續|再一次|慢一點|下一關|回地圖)$/.test(value)||this.told.includes(value)||this.offered().some(o=>letters(o)===value);
     if(!value||!spoken)return false;
+    const stop=/^(暫停|停|停止|等一下)$/.test(value),choice=!stop&&(this.told.includes(value)||this.offered().some(o=>letters(o)===value));
+    if(choice){
+      const hers=since<(this.owed.get(value)?.endedAt??-Infinity)+HER_TAIL;
+      if(hers&&final)this.owed.delete(value);
+      return hers;
+    }
+    const command=stop||/^(繼續|再一次|慢一點|下一關|回地圖)$/.test(value);
     if(value===spoken||!command&&value.length>=2&&(spoken.includes(value)||value.includes(spoken)))return true;
     // A microphone next to the speaker hears the coach a little wrong (a wrong or simplified
     // character): four or more characters, nearly all of them the coach's own, are the coach.

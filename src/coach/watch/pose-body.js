@@ -34,13 +34,13 @@ export function floorBody(lesson) {
   const says = lesson?.caution || '', target = { lower: /降低高度/.test(says), kneesBend: /背打直優先於腿伸直/.test(says), padded: /大腿和小腿之間墊/.test(says) };
   return Object.values(target).some(Boolean) ? { target, metrics: null } : null;
 }
-/** Joints (landmarks) that her own pose hides behind the body or the arms: 前彎 the legs, 前後站 the leg behind (the other one when that foot is in front), 樹式 the lifted foot, 嬰兒式 the
+/** Joints (landmarks) that her own pose hides behind the body or the arms: 前彎 the legs, 前後站 the leg behind (the other one when that foot is in front), 樹式 the lifted foot (whichever it is), 嬰兒式 the
  *  folded legs. They count as seen when the model places them in the picture at all (seen.js `seenHidden`). */
 export function hiddenIn(target) {
   const leg = side => (side === 'left' ? [25, 27, 31] : [26, 28, 32]);
-  if (target?.fold != null || target?.padded) return new Set([...leg('left'), ...leg('right')]);
+  if (target?.fold != null || target?.padded || target?.tree) return new Set([...leg('left'), ...leg('right')]);
   if (target?.frontKnee && !target.frontKnee.wide) return new Set([...leg('left'), ...leg('right')]);
-  return new Set(target?.tree ? leg(target.tree) : []);
+  return new Set([]);
 }
 /** lesson: the lesson of this motion (anyDepth: its words say not to chase depth, so a shallower fold than hers is right). */
 export function bodyTarget(motion, lesson = null) {

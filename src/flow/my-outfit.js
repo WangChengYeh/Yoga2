@@ -20,8 +20,9 @@ const newId = () => [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.to
 export function createMyOutfit({ clothes = null /* coach/model/clothes.js */, free = () => true, base = () => 'luna', host = createHost(), net = theNet, pick = pickPicture, save = saveFile, change = createCoachSwitch(), storage = globalThis.localStorage, id = newId, later = setTimeout, player = playerId,
   changed = () => {}, onRuntime = () => {}, onFailure = () => {} } = {}) {
   const read = () => { try { return JSON.parse(storage?.getItem(MY_OUTFIT_KEY)) || {}; } catch { return {}; } };
-  let kept = read(), line = '', busy = false, watching = false, gone = false, away = false; // kept: { id, coach, state: 'sent' | 'failed', why }
+  let kept = read(), line = '', busy = false, watching = false, gone = false, away = false; // kept: { id, coach, state: 'sent' | 'failed', why }, or the one worn: { base, id, state: 'worn', next (one still being made: { id, coach }) }
   const keep = next => { kept = next; try { storage?.setItem(MY_OUTFIT_KEY, JSON.stringify(kept)); } catch { /* until the page closes */ } };
+  const job = () => (kept.state === 'sent' ? { id: kept.id, coach: kept.coach } : kept.next || null); // the one the host is making
   const ID = /^[0-9a-f]{16}$/, readMade = () => { try { const l = JSON.parse(storage?.getItem(MADE_KEY)); return Array.isArray(l) ? l.filter(o => ID.test(o?.id || '')) : []; } catch { return []; } };
   let made = readMade();
   // Taken off the list (issue 1146, 「不滿意的要移除」): never listed again here, even when the host still has it under this string.
@@ -51,19 +52,20 @@ export function createMyOutfit({ clothes = null /* coach/model/clothes.js */, fr
     if (removed.delete(id)) try { storage?.setItem(REMOVED_KEY, JSON.stringify([...removed])); } catch { /* until the page closes */ }
     remember(id, c.id, other); tell('換上造型，馬上就好…'); let stays;
     try { stays = await change.use(glb, `${c.name}${MINE}`, { before: () => clothes?.forget(), waits: tell }); } catch (error) { throw Object.assign(new Error(error?.message || String(error)), { notKept: true }); } // it came, but this device could not keep it
-    keep({ base: c.id, id, state: 'worn' }); gone = !stays; onRuntime('my-outfit', { phase: 'worn', code: c.id }); // worn only once it is on her
+    const next = job(); keep({ base: c.id, id, state: 'worn', ...(next && next.id !== id ? { next } : {}) }); gone = !stays; onRuntime('my-outfit', { phase: 'worn', code: c.id }); // worn only once it is on her
     if (stays) tell('換上造型了。'); // the new clothes are seen, not those chosen before; the page stays (issue 1107)
   }
-  const take = () => wear(kept.id, kept.coach);
+  /** The one being made came to nothing: why. What is worn stays worn. */
+  const lost = why => { keep(kept.state === 'worn' ? { base: kept.base, id: kept.id, state: 'worn' } : { ...kept, state: 'failed', why }); tell(kept.state === 'worn' ? why : ''); };
   /** How far it is; takes it when it is made. True: something changed. */
   async function look() {
-    if (kept.state !== 'sent' || busy || gone) return false; busy = true;
+    const one = job(); if (!one || busy || gone) return false; busy = true;
     try {
-      const { status, data } = await host.ask(`/api/outfit/${kept.id}`); away = false;
-      if (data.state === 'done') { if (!free()) { tell('新造型做好了，這一段結束就換上。'); return false; } await take(); return true; }
-      if (data.state === 'failed' || status === 404) { keep({ ...kept, state: 'failed', why: data.why || '主機沒有收到這張圖，請再傳一次。' }); tell(''); onRuntime('my-outfit', { phase: 'failed', code: kept.coach }); return true; }
+      const { status, data } = await host.ask(`/api/outfit/${one.id}`); away = false;
+      if (data.state === 'done') { if (!free()) { tell('新造型做好了，這一段結束就換上。'); return false; } await wear(one.id, one.coach); return true; }
+      if (data.state === 'failed' || status === 404) { lost(data.why || '主機沒有收到這張圖，請再傳一次。'); onRuntime('my-outfit', { phase: 'failed', code: one.coach }); return true; }
       tell(data.state === 'working' ? '主機正在做你的新造型…' : data.ahead ? `排隊中，前面還有 ${data.ahead} 位。` : '排隊中…'); return false;
-    } catch (error) { if (!away || error?.notKept) onFailure('levels', 'MY_OUTFIT_FAILED', { stage: 'look', error }); away = true; /* asked every 15 s: said once, not until the log holds nothing else */ if (error?.notKept) { keep({ ...kept, state: 'failed', why: NOT_KEPT }); tell(''); return true; } tell('現在連不到主機，等一下會再看。'); return false; } finally { busy = false; }
+    } catch (error) { if (!away || error?.notKept) onFailure('levels', 'MY_OUTFIT_FAILED', { stage: 'look', error }); away = true; /* asked every 15 s: said once, not until the log holds nothing else */ if (error?.notKept) { lost(NOT_KEPT); return true; } tell('現在連不到主機，等一下會再看。'); return false; } finally { busy = false; }
   }
   // Made before the host knew owners (issue 1087): told once that they are this player's, so they list under its string. 409: another's.
   let claiming = false;
@@ -77,9 +79,9 @@ export function createMyOutfit({ clothes = null /* coach/model/clothes.js */, fr
       if (more.length) { keepMade([...made, ...more]); changed(); }
     } catch { claiming = false; /* next time in the room */ }
   }
-  function watch() { void claim(); if (watching) return; watching = true; const again = async () => { if (kept.state !== 'sent' || gone || !watching) { watching = false; return; } await look(); later(again, EVERY); }; later(again, 0); }
+  function watch() { void claim(); if (watching) return; watching = true; const again = async () => { if (!job() || gone || !watching) { watching = false; return; } await look(); later(again, EVERY); }; later(again, 0); }
   return {
-    get view() { return { state: gone ? 'worn' : kept.state || 'none', line: line || (kept.state === 'failed' ? kept.why : kept.state === 'sent' ? '已經送出，主機做好就會自動換上（約幾分鐘）。' : ''), coach: who().name }; },
+    get view() { return { state: gone ? 'worn' : job() ? 'sent' : kept.state || 'none', line: line || (kept.state === 'failed' ? kept.why : job() ? '已經送出，主機做好就會自動換上（約幾分鐘）。' : ''), coach: who().name }; },
     /** The coach this one was made of, for a coach of the person's own making. */
     get base() { return kept.state === 'worn' ? kept.base : null; },
     /** Step 1: the coach's picture, to take to an AI. */
@@ -90,7 +92,7 @@ export function createMyOutfit({ clothes = null /* coach/model/clothes.js */, fr
     },
     /** Step 2 (from a tap): choose the new picture and send it. */
     async upload() {
-      if (busy || gone) return false; if (kept.state === 'sent') { tell('上一張還在做，做好會自動換上。'); return false; } busy = true;
+      if (busy || gone) return false; if (job()) { tell('上一張還在做，做好會自動換上。'); return false; } busy = true;
       try {
         const picture = await pick(); if (!picture) { tell(''); return false; }
         const c = who(), mine = id(); tell('上傳中…');

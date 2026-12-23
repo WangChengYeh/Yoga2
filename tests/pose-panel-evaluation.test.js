@@ -13,7 +13,7 @@ function harness(caps={camera:60,analysis:15},view=null /* any lesson: at → { 
  const panel=setupPosePanel({coachPoints:()=>view?{points:view(time).coach}:({points:bonesOf(poseSample(courseTime).landmarks[0])}) /* the coach doing the course (issue 1445) */,getCaps:()=>caps,createSession:opts=>{options=opts;return session;},getFrame:()=>view?view(time).frame:courseFrame(courseTime),isPlaying:()=>playing,isPowerSaving:()=>false,now:()=>time,setTimer:(fn,delay)=>{const id=Symbol();timers.set(id,{fn,at:time+delay});return id;},clearTimer:id=>timers.delete(id)});
  if(view)nodes.get('camera-video').videoWidth=640*8/7;  // the picture lesson-camera.js draws (its ASPECT)
  options.onState({phase:'active',message:'active',preview:true});
- return {panel,nodes,timers,options,setCourse(value){courseTime=value;panel.contextChanged();},pause(){playing=false;panel.contextChanged();},send(at,{ghost=false,nobody=false,late=0 /* how long the detection took */,...settings}={}){time=at;const data=view?{...view(at).data,capturedAt:at-late}:poseSample(courseTime,{...settings,capturedAt:at-late});if(nobody)data.landmarks=[],data.worldLandmarks=[];if(ghost)data.landmarks.push(data.landmarks[0].map(p=>({...p})));data.context=options.getContext();options.onResult(data,time);},expire(at){time=at;for(const [id,timer] of [...timers])if(timer.at<=time){timers.delete(id);timer.fn();}},dispose(){globalThis.document=saved.document;globalThis.window=saved.window;}};
+ return {panel,nodes,timers,options,setCourse(value){courseTime=value;panel.contextChanged();},pause(){playing=false;panel.contextChanged();},send(at,{ghost=false,nobody=false,half=false /* the legs out of the picture */,late=0 /* how long the detection took */,...settings}={}){time=at;const data=view?{...view(at).data,capturedAt:at-late}:poseSample(courseTime,{...settings,capturedAt:at-late});if(nobody)data.landmarks=[],data.worldLandmarks=[];if(half)for(const i of [25,26,27,28,31,32])if(data.landmarks[0])data.landmarks[0][i].visibility=.1;if(ghost)data.landmarks.push(data.landmarks[0].map(p=>({...p})));data.context=options.getContext();options.onResult(data,time);},expire(at){time=at;for(const [id,timer] of [...timers])if(timer.at<=time){timers.delete(id);timer.fn();}},dispose(){globalThis.document=saved.document;globalThis.window=saved.window;}};
 }
 test('camera integration exposes stable structured evaluation, expires UI and stops stale praise',()=>{
  const h=harness();try{
@@ -133,4 +133,11 @@ test('issue 1836: 「保持」 is real seconds on a slow phone too (a reading ev
   assert.ok(Math.abs(held()-(t-took)/1000)<.2,`${took} ms: held ${held()} of ${(t-took)/1000}`);
   const was=held();h.send(t+=gap,{nobody:true,late:took});h.send(t+=gap,{late:took});assert.equal(held(),was);h.send(t+=20000,{late:took});assert.ok(held()-was<=3,`a camera that stood still 20 s: ${held()-was}`);
  }finally{h.dispose();}}
+});
+
+test('issue 1966: with the legs out of the picture nothing is judged and no 保持 is counted, though the arms are right; back in it, it goes on',()=>{
+ const h=harness(),held=()=>h.panel.diagnostics.compare?.held??0;try{
+  h.send(0,{half:true});for(let t=250;t<=4000;t+=250)h.send(t,{half:true});assert.ok(held()<=.5,`${held()} s`);assert.match(h.nodes.get('camera-feedback').textContent,/往後退/);
+  for(let t=4250;t<=8000;t+=250)h.send(t);assert.ok(held()>=3,`${held()} s`);
+ }finally{h.dispose();}
 });

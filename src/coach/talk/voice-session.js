@@ -10,13 +10,13 @@ import { Listener, Echo, recognitionMessage, isNoise } from '../../devices/mic/i
 export { recognitionMessage, isNoise };
 
 export class VoiceSession {
-  constructor({ offered = () => [], Recognition, Utterance, synthesis, onText = () => '', onState = () => {}, onReply = () => {}, onSpeaking = () => {}, onSpeechError = () => {}, onInputStart = () => {}, onReplyEnd = () => {}, onInputCancel = () => {}, onAudioState = () => {}, onSpeechEnd = () => {}, onMicrophoneEvent = () => {}, onInterrupt = () => {}, holdWhileThinking = () => false, mouthOpen = () => true, mouthUnseen = () => false /* the camera is on but had no reading to see the mouth by */, setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id) => clearTimeout(id), audioEnabled = () => true, getActivation = () => globalThis.navigator?.userActivation, refreshRecognitionAfterSpeech = false, onFailure = () => {}, soundSettles = () => 0 }) {
+  constructor({ offered = () => [], Recognition, Utterance, synthesis, onText = () => '', onState = () => {}, onReply = () => {}, onSpeaking = () => {}, onSpeechError = () => {}, onInputStart = () => {}, onReplyEnd = () => {}, onInputCancel = () => {}, onAudioState = () => {}, onSpeechEnd = () => {}, onMicrophoneEvent = () => {}, onInterrupt = () => {}, holdWhileThinking = () => false, mouthOpen = () => true, mouthUnseen = () => false /* the camera is on but had no reading to see the mouth by */, setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id) => clearTimeout(id), audioEnabled = () => true, getActivation = () => globalThis.navigator?.userActivation, refreshRecognitionAfterSpeech = false, onFailure = () => {}, soundSettles = () => 0, now = () => performance.now() }) {
     this.onFailure=onFailure;
     Object.assign(this,{ Recognition, Utterance, synthesis, onText, onState, onReply, onSpeaking, onSpeechError, onInputStart, onReplyEnd, onInputCancel, onAudioState, onSpeechEnd, onMicrophoneEvent, onInterrupt, holdWhileThinking, mouthOpen, mouthUnseen, setTimer, clearTimer, audioEnabled, getActivation, refreshRecognitionAfterSpeech, soundSettles });
     this.epoch = 0; this.timers = new Set();
     const session = this, call = name => (...a) => session[name](...a);
-    this.echo = new Echo({ timer: call('timer'), cancelTimer: call('cancelTimer'), offered });
-    const shared = { timer: call('timer'), cancelTimer: call('cancelTimer'), emit: call('emit'), cancelInput: call('cancelInput'), onFailure: call('onFailure'), echo: this.echo,
+    this.echo = new Echo({ timer: call('timer'), cancelTimer: call('cancelTimer'), offered, now });
+    const shared = { timer: call('timer'), cancelTimer: call('cancelTimer'), emit: call('emit'), cancelInput: call('cancelInput'), onFailure: call('onFailure'), echo: this.echo, now,
       get epoch() { return session.epoch; }, get inputActive() { return session.inputActive; } };
     // What saying a sentence needs from the conversation.
     this.speaker = new Speaker(Object.defineProperties({ ...shared, finishInput: call('finishInput'), listen: call('listen'), scheduleListen: call('scheduleListen'),
@@ -52,7 +52,7 @@ export class VoiceSession {
   stop(announce=true) {
     ++this.epoch;this.wanted=false;this.cancelInput();
     for(const id of this.timers)this.clearTimer(id);this.timers.clear();
-    this.speechTimer=null;this.echo.timerId=null;this.echo.text='';this.failedSpeech=null;
+    this.speechTimer=null;this.echo.timerId=null;this.echo.forget();this.failedSpeech=null;
     this.detachRecognition();
     this.dropSpeech();
     this.speaking=false;this.speechKind=null;this.onSpeaking(false);this.inputEvent('stopped');

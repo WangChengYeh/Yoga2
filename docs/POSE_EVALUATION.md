@@ -14,7 +14,8 @@ the top bar while the camera is on:
   two of the three 3, none 0.
 - **像教練 (match)**: how much of the coach's pose at this moment the learner does (`src/coach/watch/pose-compare.js`,
   issue 1445). Twelve joint angles are compared, left and right: shoulder, elbow, wrist, hip, knee, ankle. The target is
-  the coach's own bones, mirrored (in a floor lesson seen from the side). Each joint starts at 100 and loses 1.7 for
+  the lesson done by Luna's build, mirrored (in a floor lesson seen from the side). Another coach's limbs are not the person's, so
+  while another coach teaches, `luna-frame.js` (her joints and outermost skin, made by `scripts/luna-frame.mjs`) does the lesson unseen. Each joint starts at 100 and loses 1.7 for
   every degree off; the joints seen are averaged. The whole may be at most 30 above the worst shoulder, elbow, hip or
   knee, so one of those far off is never 「很接近」. That 0–100 (「吻合 N%」 on the line under the camera) becomes 0–9.
   It always has a number (the person, 2026-12-12: 「像教練的值不能是 - 要有值」) and compares
@@ -93,7 +94,7 @@ Output schema 1 includes `source`, `inputMirrored`, `status`, `capturedAt`, `eva
 
 Three distinct agreeing samples spanning at least 450 ms confirm the full set of hints. Confirmed hints use a narrower exit threshold to avoid threshold flicker. A changed candidate immediately clears old text/hints while stabilizing. Unknown data, duplicate/out-of-order captures, >3 s sample gaps (`READING_GAP_MAX`: the slowest camera still on time), backward clocks or course window/play state changes reset confirmation. The panel also discards results from an old capture context. Corrected observations clear the previous correction and become matched after confirmation. No stale correction or praise is retained while waiting. When the TTL runs out the panel takes back the words, the hint and the mark on her, and keeps the count: the next reading goes on from it. So a phone whose detection takes over a second still says how the person does. Analysis never runs under 2 FPS (`MIN_ANALYSIS_FPS`).
 
-The seconds held (「保持 N 秒」, `pose-compare.js`) are real seconds, counted only while the lesson plays and no warning holds. A reading without the person lets their points go, not the seconds or the curve: the move goes on when they are seen again, and the time away is not held. A move's result is given when the next move begins or when the course ends on it.
+The seconds held (「保持 N 秒」, `pose-compare.js`) are real seconds, counted only while the lesson plays, no warning holds and the last reading could be judged (framing, light). A reading without the person lets their points go, not the seconds or the curve: the move goes on when they are seen again, and the time away is not held. A move's result is given when the next move begins or when the course ends on it.
 
 ## App integration and diagnostics
 

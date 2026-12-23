@@ -248,7 +248,7 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
     if(play.inLevel?.()){
       // While the show plays, its own buttons can be said; the lesson's words would work the lesson behind it.
       const on=play.showing?.();if(!on)return null;
-      const picked={name:'show_choose',arguments:{said:text}},chosen=play.level?go.level(picked):null;
+      const picked={name:'show_choose',arguments:{said:text,known:Boolean(isFixedPhrase(text)||classifyControl(text))}},chosen=play.level?go.level(picked):null;
       if(chosen!=null){shown(describeTool(picked),'rule');onRuntime('voice-play',{phase:'rule',code:picked.name});return chosen;}
       const asked=parseShowPhrase(text),done=asked&&play.level?go.level(asked):null;
       if(done!=null){shown(describeTool(asked),'rule');onRuntime('voice-play',{phase:'rule',code:asked.name});return done;}
