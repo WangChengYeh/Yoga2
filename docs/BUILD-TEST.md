@@ -55,6 +55,7 @@ android/test.sh                                      # 安裝最新的 APK，跑
   ~/Library/Android/sdk/emulator/emulator -avd yoga2-test
   ```
 - 自我測試檢查：頁面、3D 場景、手機的語音辨識和語音輸出、手機有沒有 Gemini Nano（只回報）、本機 AI 跑兩句話。手機有 Gemini Nano 時跑兩次：Gemini Nano 一次、Gemma 4 一次（`noSystemAI`）。2026-12-10 在 8 GB 模擬器上（沒有 Gemini Nano，用 Gemma 4 CPU）：一句 3.8～6.9 秒、一句 1.8 秒。
+- 模擬器用 Mac 的顯示卡畫圖時（預設），新 Luna 身上會有黑塊，同一版每次開還不太一樣（臉有時正常）。`wear.js` 和 `coach-look.js` 的著色一起關掉，黑塊照樣在；OnePlus 真手機、同一台 Mac 的 Chrome、模擬器的軟體繪圖都畫得正常，所以多半是模擬器轉譯繪圖指令的問題（沒有證實）。要看她的樣子或拍圖，用真手機，或開模擬器時加 `-gpu swiftshader_indirect`（慢很多）。
 - 量手機效能（3D 每秒幾格、AI 回答要幾秒）：`scripts/android-perf.mjs`，用法見 [APPS.md](APPS.md)。
 - **要人動手**：用上傳金鑰簽名時要輸入金鑰密碼，這一步由人自己輸入。
 
