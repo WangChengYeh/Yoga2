@@ -1,5 +1,5 @@
 import { ALL_LESSONS } from '../lesson/course.js?v=0.20.19';
-import { framingHint, edgeHint } from './framing-hint.js?v=0.20.19';
+import { framingHint, edgeHint, atEdge } from './framing-hint.js?v=0.20.19';
 import { usableJoint, seenHidden } from './seen.js?v=0.20.19';
 // Conservative, image-space observations only. These are prototype thresholds,
 // not a clinical assessment or a verdict that a yoga pose is safe/correct.
@@ -49,9 +49,9 @@ export function observePose(poses, frame, { playing = false, aspect = 1, brightn
   if (!required.every((index) => visible(points?.[index]))) {
     // A joint the model places outside the picture is not seen (seen.js); the body is cut off there, so 'cropped'.
     const outside = required.some((index) => { const p = points?.[index]; return p && !visible(p) && Number.isFinite(p.visibility) && p.visibility >= .65 && (p.x < 0 || p.x > 1 || p.y < 0 || p.y > 1); });
-    const hint = framingHint(points, required, visible); return { ...result(outside ? 'cropped' : 'uncertain', hint.message, 'setup'), step: hint.step, parts: hint.parts };
+    const hint = framingHint(points, required, visible, side); return { ...result(outside ? 'cropped' : 'uncertain', hint.message, 'setup'), step: hint.step, parts: hint.parts };
   }
-  if (required.some((index) => points[index].x < .025 || points[index].x > .975 || points[index].y < .025 || points[index].y > .975)) { const hint = edgeHint(points, required); return { ...result('cropped', hint.message, 'setup'), step: hint.step, parts: hint.parts }; }
+  if (required.some((index) => atEdge(points[index]))) { const hint = edgeHint(points, required, side); return { ...result('cropped', hint.message, 'setup'), step: hint.step, parts: hint.parts }; }
   const shoulder = midpoint(points[11], points[12]), hip = midpoint(points[23], points[24]);
   const torso = hip.y - shoulder.y;
   const ratio = Number.isFinite(aspect) && aspect > 0 ? aspect : 1;

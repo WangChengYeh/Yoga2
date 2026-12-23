@@ -1,4 +1,5 @@
 import { coursePoseTarget, jointAngle2D, trunkError, hiddenNow } from './pose-evaluation.js?v=0.20.19';
+import { atEdge } from './framing-hint.js?v=0.20.19';
 import { REQUIRED_POINTS, sidePoints } from './pose-rules.js?v=0.20.19';
 import { bodyMetrics, bodyChecks } from './pose-body.js?v=0.20.19';
 import { usableJoint, seenHidden } from './seen.js?v=0.20.19';
@@ -71,9 +72,10 @@ export function poseScores(points,frame,aspect=1,world=null,standing=null){
   const seen=i=>usableJoint(points[i]);
   let hidden=null;try{hidden=hiddenNow(frame);}catch{/* no lesson: nothing is hidden */}
   const near=frame?.lesson?.side?sidePoints(points):null; // on the floor the body hides the far arm and leg: the near ones count for them (pose-rules.js)
-  const counts=i=>{const at=near&&i>10&&!near.includes(i)?(i%2?i+1:i-1):i;return hidden?.has(at)?seenHidden(points[at]):seen(at);},inFrame=inFrameDigit(counts); // 在鏡頭: as the pose check counts (one rule)
-  if(!frame?.lesson||!Number.isFinite(frame.localTime))return {inFrame,match:0,parts:{},missing:inFrame<9?missingJoints(counts):[],worst:null};
-  let target;try{target=coursePoseTarget(frame);}catch{return {inFrame,match:0,parts:{},missing:inFrame<9?missingJoints(counts):[],worst:null};}
+  const counts=i=>{const at=near&&i>10&&!near.includes(i)?(i%2?i+1:i-1):i;return hidden?.has(at)?seenHidden(points[at]):seen(at);},whole=inFrameDigit(counts),cut=whole===9?(near||REQUIRED_POINTS).filter(i=>atEdge(points[i])):[]; // 在鏡頭: as the pose check counts (one rule): what lies at the picture's edge is not in it
+  const inFrame=cut.length?8:whole,lacks=()=>cut.length?missingJoints(i=>!cut.includes(i)):inFrame<9?missingJoints(counts):[];
+  if(!frame?.lesson||!Number.isFinite(frame.localTime))return {inFrame,match:0,parts:{},missing:lacks(),worst:null};
+  let target;try{target=coursePoseTarget(frame);}catch{return {inFrame,match:0,parts:{},missing:lacks(),worst:null};}
   const parts={},advice={},detail={};
   const all=(...ids)=>ids.every(seen);
   const ASKED={'fold-more':()=>target.body.fold,'squat-deeper':()=>180-target.body.knee,'twist-direction':()=>Math.abs(target.body.twist)};
@@ -130,7 +132,7 @@ export function poseScores(points,frame,aspect=1,world=null,standing=null){
   const focus=focusOf(parts,detail,{...advice,...Object.fromEntries(Object.keys(advice).map(k=>[k,both(k)]))});
   const low=match<=LOW_MATCH&&focus?[focus.part]:null;
   return {inFrame,match,parts:Object.fromEntries(Object.entries(parts).map(([k,v])=>[k,round(v.score)])),
-    missing:inFrame<9?missingJoints(counts):[],worst:low?{part:low[0],advice:both(low[0])}:null,focus};
+    missing:lacks(),worst:low?{part:low[0],advice:both(low[0])}:null,focus};
 }
 
 /** One more look at how this person looks standing, if the lesson has her standing now (never on the mat, seen from the side). */

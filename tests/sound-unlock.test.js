@@ -203,3 +203,12 @@ test('issue 1406: a tap starts the stopped music at once, within the tap; while 
   quiet.tap(); assert.equal(starts, 1, 'no music wanted: nothing started');
   assert.match(readFileSync('src/devices/sound-out/music.js', 'utf8'), /onDocument\(w, e, \(\) => \{ if \(ran\) floor\.tap\(\); \}, true\)/, 'music.js hands every later tap to floor.tap');
 });
+
+test('issue 1980: an iPhone stops the music\'s clock while she speaks: no 「開啟聲音」 for that, nor between two of her sentences; quiet, and it still does not start: the button', async () => {
+  let now = 0, hers = false, state = 'running'; const w = fakeWindow({ blockMusic: true }), floor = { ...createFloor(), clock() {}, wants() {}, wake() {}, tap() {}, get hers() { return hers; } };
+  w.performance = { now: () => now }; w.fetch = async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) });
+  w.AudioContext = class { get state() { return state; } get currentTime() { return now / 1000; } destination = {}; resume() { return Promise.resolve(); } createBuffer() { return {}; } createBufferSource() { return { connect() {}, start() {}, stop() {} }; } createGain() { return { gain: { value: 1 }, connect() {}, disconnect() {} }; } decodeAudioData() { return Promise.resolve({ duration: 30 }); } };
+  const sound = setupSoundUnlock({ window: w, floor, load: async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) }) }), tick = () => new Promise(r => setTimeout(r, 5)); w.listeners.get('touchend')(); await tick();
+  hers = true; state = 'suspended'; sound.play('./shows/gym/audio.m4a', { at: () => 1 }); await tick();
+  assert.equal(sound.blocked, false, 'she speaks'); hers = false; now += 700; assert.equal(sound.blocked, false, 'between two sentences'); hers = true; assert.equal(sound.blocked, false); hers = false; now += 1600; assert.equal(sound.blocked, true, 'quiet, and it did not start');
+});
