@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { loadCharacter } from './character.js';
 import { prepareStandingCoach } from '../../src/coach/lesson/rig.js';
 import { ALL_LESSONS } from '../../src/courses/index.js';
+import { coachMotionAt } from '../../src/coach/lesson/course.js';
 
 // 皮膚形變 (issue 2060, the person: 「GLB file 形變很嚴重」): one measure for any coach's GLB, in every lesson's holds, as the app poses it.
 //   import { skinCheck, skinBad } from './helpers/skin-check.js';   await skinCheck('public/models/luna-v2.glb')
@@ -26,11 +27,11 @@ export async function skinCheck(path) {
       if (a < .2 || b < .2) continue; const d = mesh.getVertexPosition(i, v()).applyMatrix4(mesh.matrixWorld).distanceTo(joint) / size; if (d > .15) skin.push({ mesh, i, side, d });
     } }
   });
-  const pose = prepareStandingCoach(model); pose(0, 'y1-mountain', ALL_LESSONS['y1-mountain'].motion(0)); model.updateMatrixWorld(true);
+  const pose = prepareStandingCoach(model); pose(0, 'y1-mountain', coachMotionAt('y1-mountain', 0)); model.updateMatrixWorld(true);
   const rest = Object.fromEntries(SIDES.map((s) => { const back = turned(`${s}Foot`).invert(); return [s, { knee: turned(`${s}UpLeg`).invert().multiply(turned(`${s}Leg`)), along: bones[`${s}Foot`].position.clone().normalize(), sole: v().set(0, -1, 0).applyQuaternion(back), toes: at(`${s}ToeBase`).sub(at(`${s}Foot`)).setY(0).normalize().applyQuaternion(back) }]; }));
   const rows = [], seen = new Set();
   for (const lesson of Object.values(ALL_LESSONS)) for (const [from, to] of lesson.holds || []) {
-    const t = (from + to) / 2, motion = lesson.motion(t), key = JSON.stringify(motion); if (seen.has(key)) continue; seen.add(key);
+    const t = (from + to) / 2, motion = coachMotionAt(lesson.id, t), key = JSON.stringify(motion); if (seen.has(key)) continue; seen.add(key);
     pose(t, lesson.id, motion); model.updateMatrixWorld(true); const row = { id: lesson.id, t, hip: {}, knee: {}, ankle: {} };
     for (const s of SIDES) {
       const joint = at(`${s}UpLeg`), size = long(s), out = skin.filter((p) => p.side === s).map(({ mesh, i, d }) => mesh.getVertexPosition(i, v()).applyMatrix4(mesh.matrixWorld).distanceTo(joint) / size / d).sort((a, b) => a - b); row.hip[s] = out.length ? out[Math.floor(out.length / 10)] : 1;
