@@ -6,7 +6,7 @@ import { REQUIRED_POINTS } from '../src/coach/watch/pose-rules.js';
 import { JOINTS } from '../src/coach/watch/pose-compare.js';
 import { poseSample, comparedWith } from './helpers/pose-samples.js';
 // The person (settings: their mistakes) against the coach doing the course at `time` (issue 1445: 骨架對齊比對 judges).
-const against=(time,settings={})=>comparedWith(poseSample(time,settings).landmarks[0],poseSample(time,{aspect:settings.aspect||.75}).landmarks[0]);
+const against=(time,settings={})=>comparedWith(poseSample(time,settings).landmarks[0],poseSample(time,{aspect:settings.aspect||.75,mirror:settings.mirror||false}).landmarks[0]);
 const evaluate=(time=8,settings={},options={})=>evaluatePose(poseSample(time,settings),courseFrame(time),{playing:true,now:0,aspect:settings.aspect||.75,compared:against(time,settings),...options});
 
 test('who follows the coach is matched in every hold; the targets are the course motion',()=>{

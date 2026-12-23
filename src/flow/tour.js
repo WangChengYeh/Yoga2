@@ -13,9 +13,10 @@
 /**
  * Yoga (issue 1389, named so in issue 1394 「純瑜伽 -> yoga」; issue 1389: 「Tour 是這樣闖關，還有純瑜伽，就是一直都是第一關，有每堂瑜伽課」): she stays in the yoga hall (第 1 關) and
  * teaches every course there, whole, one after the other (courses(): in the courses' order), no town between. It stops when the
- * person goes out to the town or stops it. yoga() resolves to { taught, of, stopped }; teach(course): that course from its start.
+ * person goes out to the town or stops it. yoga() resolves to { taught, of, stopped }; teach(course): that course from its start; still():
+ * the lesson on now stands, so that which course is next is not said over its words.
  */
-export function createTour({ levels, at, go, inTown, toTown, leaving = () => false, taught = () => true, courses = () => [], teach = () => {}, pace = () => 1, lasts = () => 0, dispatch, say, speaking, onRuntime }) {
+export function createTour({ levels, at, go, inTown, toTown, leaving = () => false, taught = () => true, courses = () => [], teach = () => {}, still = () => {}, pace = () => 1, lasts = () => 0, dispatch, say, speaking, onRuntime }) {
   let on = false, run = 0;
   // How long something may take is counted in time that runs. pace(): how fast it does now: 0 while everything is paused, a lesson
   // stands still or the phone is away; a lesson's own speed in one, so that a course at 慢 4 倍 has the same limit (lasts(): how
@@ -90,7 +91,7 @@ export function createTour({ levels, at, go, inTown, toTown, leaving = () => fal
       if (!stopped && hall && at().phase !== 'map') { const missed = await intoHall(hall, until, enterMs); if (missed) stopped = alive() ? missed : 'stopped'; }
       for (const c of stopped ? [] : list) {
         // Which course, to its end; then the course, whose first words name its first movement.
-        say(`Yoga，第 ${done + 1} 堂：${c.name}。`); await sleep(sayMs); await until(() => !speaking(), 10000); if (!alive()) { stopped = 'stopped'; break; }
+        still(); say(`Yoga，第 ${done + 1} 堂：${c.name}。`); await sleep(sayMs); await until(() => !speaking(), 10000); if (!alive()) { stopped = 'stopped'; break; }
         teach(c);
         stopped = await toItsEnd(c.id, { until, alive, sleep, limit, pauseMs }); if (stopped) break;
         done += 1;
