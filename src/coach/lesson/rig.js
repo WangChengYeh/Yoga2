@@ -192,6 +192,38 @@ function roundKnees(model, legs) {
 
 // Set bone world directions using bind-pose orientations so twisting is preserved.
 // The GLB's embedded SambaDance clip is deliberately not used.
+// The outside of the hip (issue 2060): in 樹式 the thigh goes out 65° and the skin there folded into a hard corner between the pelvis and the thigh.
+// A half joint, as the knee's: a bone at the hip, child of the pelvis, that turns HIP_HALF as far as the thigh and comes out by HIP_FILL as the thigh goes
+// out (the muscle over the joint bunches). Only the skin on the outside follows it; the groin and the seat are as they were.
+export const HIP_BAND = .15, HIP_HALF = .5, HIP_FILL = .012;
+function roundHips(model, hips, legs) {
+  model.updateMatrixWorld(true);
+  const halves = legs.map(({ upLeg, sign }) => {
+    const half = new THREE.Bone(); half.name = upLeg.name + 'Half'; half.position.copy(upLeg.position); half.quaternion.copy(upLeg.quaternion); half.scale.copy(upLeg.scale);
+    hips.add(half); half.updateMatrixWorld(true); const world = hips.getWorldQuaternion(new THREE.Quaternion()).invert(), at = upLeg.getWorldPosition(new THREE.Vector3());
+    return { half, upLeg, sign, at, rest: upLeg.quaternion.clone(), out: new THREE.Vector3(sign, 0, 0).applyQuaternion(world), long: 1 / hips.getWorldScale(new THREE.Vector3()).x, down: upLeg.children.find((c) => c.isBone).position.clone().normalize() };
+  });
+  const v = new THREE.Vector3(), rebuilt = new Map();
+  model.traverse((mesh) => {
+    if (!mesh.isSkinnedMesh || mesh.geometry.userData.hipsRound) return;
+    let skeleton = rebuilt.get(mesh.skeleton);
+    if (!skeleton) { const bones = [...mesh.skeleton.bones], inverses = mesh.skeleton.boneInverses.map((m) => m.clone()); for (const h of halves) { const at = bones.indexOf(h.upLeg); if (at < 0) continue; bones.push(h.half); inverses.push(inverses[at].clone()); } skeleton = new THREE.Skeleton(bones, inverses); rebuilt.set(mesh.skeleton, skeleton); }
+    mesh.bind(skeleton, mesh.bindMatrix); const { bones } = skeleton, { position, skinIndex, skinWeight } = mesh.geometry.attributes;
+    for (const h of halves) { const from = [bones.indexOf(h.upLeg), bones.indexOf(hips)], mid = bones.indexOf(h.half); if (mid < 0) continue;
+      for (let i = 0; i < position.count; i++) {
+        mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld).sub(h.at); const high = Math.abs(v.y); if (high >= HIP_BAND || v.x * h.sign <= 0) continue;
+        const outer = THREE.MathUtils.smoothstep(v.x * h.sign / Math.max(1e-6, Math.hypot(v.x, v.z)), .35, .9), c = 1 - high / HIP_BAND, share = c * c * (3 - 2 * c) * outer; if (share < .02) continue;
+        let both = 0, least = 0; for (let s = 0; s < 4; s++) { const w = skinWeight.getComponent(i, s), its = from.includes(skinIndex.getComponent(i, s)); if (its) both += w; if (w < skinWeight.getComponent(i, least)) least = s; }
+        if (both < .5 || skinWeight.getComponent(i, least) > .02) continue; const spare = skinWeight.getComponent(i, least);
+        for (let s = 0; s < 4; s++) if (from.includes(skinIndex.getComponent(i, s))) skinWeight.setComponent(i, s, skinWeight.getComponent(i, s) * (1 - share));
+        skinIndex.setComponent(i, least, mid); skinWeight.setComponent(i, least, spare + both * share);
+      } }
+    mesh.normalizeSkinWeights(); skinIndex.needsUpdate = skinWeight.needsUpdate = true; mesh.geometry.userData.hipsRound = true;
+  });
+  const now = new THREE.Vector3(), was = new THREE.Vector3();
+  return () => { for (const h of halves) { h.half.quaternion.copy(h.rest).slerp(h.upLeg.quaternion, HIP_HALF); was.copy(h.down).applyQuaternion(h.rest); now.copy(h.down).applyQuaternion(h.upLeg.quaternion); const gone = Math.max(0, now.dot(h.out) - was.dot(h.out)); h.half.position.copy(h.upLeg.position).addScaledVector(h.out, HIP_FILL * h.long * gone); h.half.updateMatrixWorld(true); } };
+}
+
 export function makeStretchPose(model, {boneMap={}, life=null}={}) {
   const bones = [];
   model.traverse((o) => { if (o.isBone) bones.push(o); });
@@ -208,7 +240,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
   const legs = ['Left', 'Right'].map((side, i) => ({ upLeg: find(`${side}UpLeg`), leg: find(`${side}Leg`), foot: find(`${side}Foot`), toe: find(`${side}ToeBase`), sign: i === 0 ? 1 : -1, key: i === 0 ? 'left' : 'right' })).filter((leg) => leg.upLeg && leg.foot);
   const hips = find('Hips'), hipsRest = hips?.position.clone(), neck = find('Neck'), head = find('Head');
   if (hips && legs.length === 2) keepBellyOnPelvis(model, hips, legs.map((l) => l.upLeg));
-  const kneeHalf = legs.length && legs.every((l) => l.upLeg && l.leg) ? roundKnees(model, legs) : () => {};
+  const knees = legs.length && legs.every((l) => l.upLeg && l.leg) ? roundKnees(model, legs) : () => {}, hipHalf = hips && legs.length === 2 && legs.every((l) => l.upLeg?.children.some((c) => c.isBone)) ? roundHips(model, hips, legs) : () => {}, kneeHalf = () => { knees(); hipHalf(); };
   const slimArm = slimRaisedArms(model, arms);
   const origin = new THREE.Vector3(), end = new THREE.Vector3();
   const currentDir = new THREE.Vector3(), worldQ = new THREE.Quaternion();
