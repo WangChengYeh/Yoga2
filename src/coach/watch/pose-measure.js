@@ -2,7 +2,7 @@
 // references (the person, 2026-12-12: 「每一個動作…引用的來源…列成 reference…根據這些 reference 去
 // check 我們的知識有沒有正確」). She faces +z, her left is +x, up is +y (as the rig poses her).
 // Angles in degrees, distances in centimetres. docs/POSE_REVIEW.md lists them for every pose.
-import { bonesOf } from '../../show-kit/bones.js?v=0.20.27';
+import { bonesOf } from '../../show-kit/bones.js?v=0.20.28';
 import * as THREE from 'three';
 
 // name: [what it means (shown when a check fails), unit]

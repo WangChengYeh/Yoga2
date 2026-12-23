@@ -3,7 +3,7 @@
 // host reads it (a cat or a dog, and its colours: report-server/pets.py) and the app draws that animal with the town's own kit
 // (show-kit/kitten.js), so nothing is downloaded but a few numbers. The town's own cats and a dog can be taken along too, or none.
 // This module owns that: what was sent, how far each is, which one is along (coach/roam/pet-follow.js walks it).
-import { createHost } from '../devices/net/host.js?v=0.20.27';
+import { createHost } from '../devices/net/host.js?v=0.20.28';
 
 export const MY_PETS_KEY = 'yoga2.my-pets.v1', EVERY = 15000, MOST = 4;
 /** The town's own, to take along without a photo. */
