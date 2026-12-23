@@ -80,3 +80,48 @@ Opal 距離當時匯入上限 33,554,432 像素只剩 **18,608**。縮小 PNG �
 - Opal SHA-256 `3857298173ea8e915599f96c7744403c85a58e1a8642297f35a894a66cf85338`
 
 **正式整合有兩項差異要先處理。** 新增四個材質要先取得同意。原型在已有嘴唇片的 Lotus 上加入眼部，雖然 LipPatch 仍排在最後，製作順序和正式流程不同。整合時把眼部製作移到接縫處理前，依序執行 `seam_paint.py`、`weld_seam.py`、`lip_patch.py`，重新建兩次，照 [改 GLB 的流程](GLB_CHANGE.md) 完成驗收。
+
+## 補充實驗：Lily 的嘴角與下顎
+
+Lily 從 Opal 開始，保留眼部結構。下面是另一次原型測試，數值不適用於其他頭型。
+
+- **嘴寬與嘴角深度。** 在閉嘴時以嘴部中線為中心，靠近唇線的水平偏移量縮小 14%，往兩頰漸退。嘴角附近向前移，最大位移約 5.7 mm。只縮正面寬度會讓 45° 的嘴角看起來仍然過長。
+- **下顎曲線。** 讓下巴兩側到耳下的曲線連續。將 Head 和 Body 同位置的點合併計算，在下顎遮罩內用相鄰頂點的平均位置與法線做 18 次局部平滑，再把共用點寫回兩個網格。對照側面以防過度平滑使下巴縮短。平滑方法的背景見文獻 6。
+- **說話。** 用同一相機依序檢查閉嘴、露齒、半開和全開。若牙齒下有一條不隨下唇移動的粉線，單獨顯示 TeethPhoto 與 LipPhoto，確認牙齒貼圖的透明遮罩是否夾帶下唇。Lily 修剪了這段遮罩，並把 mouthOpen 的位移倍率調為 0.68。正式採用前仍須確認嘴型變更，檢查語音同步和各角度的牙齒遮擋。
+
+量測用 1000 × 1000 正面閉嘴圖，取第 737 至 796 列（從 0 起算）每欄綠色通道的最小值，沿水平方向用 σ = 1 像素的高斯濾波平滑。在第 316 至 684 欄內，以低於 75 的最外兩點之差估計深色唇線跨度。Opal 為 275 像素，Lily 為 237 像素，縮小約 13.8%。此量法受陰影與唇色影響，只用於同光源下的版本對照，不能代表解剖嘴寬或美感分數。
+
+Lily SHA-256 `45d28ba7c62c29c2c672a37e35847cd4a39ca135eb1b6b9d97983f22568c57ef`。該檔通過 26 項模型檢查，以及下顎接縫與嘴唇片共 3 項測試。尚未完成全站與實機驗收。
+
+## 參考文獻與實作依據
+
+查閱日期為 2026-12-24。下列來源說明演算法、渲染原理與檔案格式。眼瞼座標、曲面偏移、粗糙度、相機設定、網格統計、SHA-256 及嘴寬量測來自本頁各版原型。模型與參考圖沒有隨文件提交。
+
+### 眼部幾何與數值方法
+
+1. Pascal Berard、Derek Bradley、Maurizio Nitti、Thabo Beeler、Markus Gross（2014），[High-Quality Capture of Eyes](https://studios.disneyresearch.com/2014/11/19/high-quality-capture-of-eyes/)，ACM SIGGRAPH Asia。說明鞏膜、角膜與虹膜的獨立形狀。Opal 採用眼裂取樣，沒有使用論文的多相機掃描系統。
+2. F. N. Fritsch、J. Butland（1984），[A Method for Constructing Local Monotone Piecewise Cubic Interpolants](https://doi.org/10.1137/0905021)，SIAM Journal on Scientific and Statistical Computing 5(2)，300–304。上、下眼瞼保形插值的數學背景。
+3. SciPy，[PchipInterpolator](https://docs.scipy.org/doc/scipy/reference/generated/scipy.interpolate.PchipInterpolator.html)。眼瞼分段三次插值、斜率選擇與避免過衝。
+4. Three.js，[Triangle](https://threejs.org/docs/pages/Triangle.html) 的 `getBarycoord`。說明用三角形重心座標插值。原型在 XY 平面自行算權重，再套用至 Z。
+5. SciPy，[cKDTree.query](https://docs.scipy.org/doc/scipy/reference/generated/scipy.spatial.cKDTree.query.html)。髮絲與底層頭部網格的近鄰查詢。
+6. Open3D，[Mesh](https://www.open3d.org/docs/release/tutorial/geometry/mesh.html) 的 Mesh properties、Average、Laplacian。網格邊界、鄰點平滑與收縮風險。Lily 用稀疏鄰接矩陣自行實作。
+
+### 材質、頭髮與渲染
+
+7. Epic Games，[Photorealistic Character](https://dev.epicgames.com/documentation/en-us/unreal-engine/photorealistic-character?application_version=4.27)，Unreal Engine 4.27。對照 Skin Shading、Hair Shading 及 Eye Shading，理解粗糙度分區、髮片邊緣、虹膜深度與角膜折射。Opal 使用 glTF 透明混合，沒有移植 Unreal 的眼球著色器。
+8. Epic Games，[Hair Rendering and Simulation](https://dev.epicgames.com/documentation/en-us/unreal-engine/hair-rendering-and-simulation-in-unreal-engine)。髮絲與髮片表現方式的延伸閱讀。
+9. Arti Sergeev（2018），[Tips On Normal Map Baking For Hair Cards](https://80.lv/articles/tips-on-normal-map-baking-for-hair-cards)，80 Level。髮片法線與高光的製作案例。
+10. Three.js，[MeshStandardMaterial](https://threejs.org/docs/pages/MeshStandardMaterial.html) 的 `roughness` 和 `roughnessMap`。核對綠色通道、線性資料與材質係數的乘法關係。
+11. Three.js，[OrthographicCamera](https://threejs.org/docs/pages/OrthographicCamera.html)。核對正交視野、裁切範圍及相機距離與成像大小的關係。
+12. Khronos Group，[glTF 2.0 Specification](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html)，§3.7.2.2、§3.7.3、§3.8、§3.9.2、§3.9.4。核對表情目標、蒙皮關節索引、貼圖、金屬度與粗糙度、透明混合。
+13. Three.js，[GLTFLoader](https://threejs.org/docs/pages/GLTFLoader.html)。載入 GLB，檢查網格、材質與表情目標。
+
+### Yoga2 專案內的依據
+
+| 要核對的項目 | 文件或程式 |
+|---|---|
+| 換模順序與合格門檻 | [改 GLB 的流程](GLB_CHANGE.md)、[教練模型檢查](COACH_GLB_OK.md)、[臉型擬合](COACH_FACE.md) |
+| 匯入容量和貼圖像素 | [GLB 匯入規格](GLB_IMPORT.md)、[glb-file.js](../src/coach/model/glb-file.js) |
+| 閉嘴片與說話表情 | [lip_patch.py](../tools/coach-glb/lip_patch.py)、[mouth.js](../src/coach/watch/mouth.js) |
+| 接縫與嘴型回歸測試 | [luna-jaw-weld.test.js](../tests/luna-jaw-weld.test.js)、[luna-lip-patch.test.js](../tests/luna-lip-patch.test.js) |
+| 模型數據與姿勢檢查 | [glb-ok.mjs](../scripts/glb-ok.mjs)、[coach.mjs](../scripts/coach.mjs) |
