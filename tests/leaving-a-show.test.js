@@ -59,3 +59,13 @@ test('issue 1876: the map asked for again on the way out: the way out goes on', 
     assert.ok(await t.until(() => t.play.state.shot === 'town'), 'she came out'); assert.equal(t.play.state.x, 24.6);
   } finally { t.end(); }
 });
+
+test('issue 1876: out by 回地圖 once, the button turns to 進入瑜伽館 when she stands in the street, with nothing else pressed', async () => {
+  const button = { textContent: '', attrs: {}, getAttribute(k) { return this.attrs[k]; }, setAttribute(k, v) { this.attrs[k] = v; }, addEventListener(type, f) { this[type] = f; } };
+  const document = { getElementById: id => (id === 'play-mode' ? button : null), querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, removeEventListener() {}, documentElement: { dataset: {} }, defaultView: { innerWidth: 390, innerHeight: 844, navigator: {} } };
+  const t = levelFlow({ document }); try {
+    t.play.setMode(true); t.flow.dispatch({ type: 'go', id: 'robots' }); assert.ok(await t.until(() => t.flow.state.phase === 'show')); t.flow.dispatch({ type: 'skip' });
+    button.click(); assert.ok(await t.until(() => t.play.active())); await t.until(() => false, 1500);
+    assert.equal(button.textContent, '進入瑜伽館', 'out: the button is the town\'s (the web full test of 0.20.9 found 回地圖 at 第 4 關)');
+  } finally { t.end(); }
+});
