@@ -38,3 +38,11 @@ test('issue 1013: the end of a level on a phone lying down: all of her is above 
 test('issue 1220: a room is named once on the bar', () => {
   assert.match(readFileSync(new URL('../src/flow/level-panel.js', import.meta.url), 'utf8'), /doing === here\.name \? ''/);
 });
+
+test('issue 2070: a show that asks, on a phone lying down: the card is at the right and she glides to the middle of what it leaves, and back when it is gone', () => {
+  const [w, h] = [926, 428]; let card = null, t = 0; const canvas = { ...rect(0, 0, w, h), clientWidth: w, clientHeight: h }, camera = view(w, h);
+  const clear = createClearPicture({ stageCamera: createStageCamera({ camera }), picture: { canvas }, bars: createBars({ getElementById: id => (id === 'show-choices' ? card : null) }), now: () => t });
+  const x = () => (new THREE.Vector3(0, 1.2, 0).project(camera).x + 1) / 2 * w, run = ms => { let far = 0; for (const end = t + ms; t < end; t += 16) { const from = x(); clear('show'); far = Math.max(far, Math.abs(x() - from)); } return far; };
+  run(200); assert.ok(Math.abs(x() - w / 2) < 1); card = rect(483, 100, 914, 352); assert.ok(run(1500) < 60, 'no jump'); assert.ok(Math.abs(x() - 483 / 2) < 1, `${x()}`); card = null; run(1500); assert.ok(Math.abs(x() - w / 2) < 1);
+  const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8'); assert.match(css, /max-height:560px\)\{html\[data-level-phase="show"\] \.show-choices\{left:auto;width:calc\(50% - 20px/);
+});

@@ -42,3 +42,15 @@ test('issue 2055: 「整個城市都在眼底」: from her own eyes every house 
     assert.ok(off.length <= 1, `${name}, ${aspect.toFixed(2)}: ${off.map(o => `${o.cx}, ${o.cz}`).join(' | ')}`);
   }
 });
+
+test('issue 2070: from her own eyes no rail, post or telescope of the deck lies across the town; before and after them the railing stands', async () => {
+  const brush = new Proxy({}, { get: (o, k) => (k in o ? o[k] : () => ({ addColorStop() {}, width: 1, data: [] })), set: (o, k, v) => { o[k] = v; return true; } }), was = globalThis.document;
+  globalThis.document = { createElement: () => ({ width: 1, height: 1, style: {}, getContext: () => brush }) };
+  try {
+    const venue = await (await import('../src/venues/tower.js')).default.build({ THREE, quality: 'high' }), ray = new THREE.Raycaster(), eyes = new THREE.Vector3(.6, 1.5, -1.4);
+    const cam = new THREE.PerspectiveCamera(62, 390 / 844, .05, 300); cam.position.copy(eyes); cam.lookAt(...TOWN_VIEW.look); cam.updateMatrixWorld(true);
+    const solid = second => { venue.update({ t: second }); venue.group.updateMatrixWorld(true); const seen = []; venue.group.traverseVisible(o => { if (o.isMesh && !o.material.transparent) seen.push(o); }); let hits = 0;
+      for (let y = -.7; y <= .95; y += .015) for (let x = -.9; x <= .9; x += .3) { ray.setFromCamera(new THREE.Vector2(x, y), cam); ray.far = 6; if (ray.intersectObjects(seen, false).length) hits++; } return hits; };
+    assert.equal(solid(TOWN_VIEW.from + 1), 0); assert.ok(solid(TOWN_VIEW.to + 1) > 0, 'the railing is there again');
+  } finally { globalThis.document = was; }
+});

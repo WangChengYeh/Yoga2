@@ -25,6 +25,7 @@ const SKIN = .012; // from a knuckle's bone to the skin of the palm (m)
  *  wrap(side, r, k): the fingers close round a bar of that radius lying in her palm.
  *  hold(side, { at, along, palm, elbow, r, k }): at: the point of the bar in her palm; along: the bar's way, towards her thumb;
  *  palm: where the palm faces; elbow: the way the elbow points; r: the bar's radius (the fingers wrap it); k: 0 the pose's own arm … 1 holding.
+ *  both({ at, r, k }): both palms on the sides of a round thing whose middle is at `at` (a ball, an egg).
  *  → how far the hand is from it (m; more than nothing only where the arm is too short), or null: no hand to do it with. */
 export function holder({ THREE, rig }) {
   const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), B = rig.BONES;
@@ -73,5 +74,13 @@ export function holder({ THREE, rig }) {
     if (k < 1) { [arm, fore, hand].forEach((b, i) => b.quaternion.copy(before[i].slerp(b.quaternion, k))); arm.updateWorldMatrix(false, true); }
     wrap(side, r, k); return Math.max(0, far - d);
   }
-  return { hold, wrap, palm };
+  // Both palms on the sides of a round thing: each hand round its middle, the fingers away from her shoulders.
+  function both({ at, r, k = 1 }) {
+    const side = world(B.LeftArm).sub(world(B.RightArm)), shoulders = world(B.LeftArm).add(world(B.RightArm)).multiplyScalar(.5); side.normalize();
+    for (const [name, g] of SIDES) {
+      const faces = side.clone().multiplyScalar(-g), toward = at.clone().sub(shoulders); toward.addScaledVector(faces, -toward.dot(faces)).normalize();
+      hold(name, { at, along: V().crossVectors(faces, toward).multiplyScalar(g), palm: faces, elbow: side.clone().multiplyScalar(g).add(new THREE.Vector3(0, -.4, 0)), r, k });
+    }
+  }
+  return { hold, wrap, palm, both };
 }
