@@ -4,16 +4,16 @@
 // given at once and lost when she was put at the door).
 /** leave(by): out of the level she is in; false: she is in none. */
 export function createWayOut({ leave = () => false } = {}) {
-  let out = false, next = null;
+  let out = false, next = null, from = null;
   return {
     get out() { return out; },
-    /** The screen begins to darken. */
-    begin() { out = true; },
+    /** The screen begins to darken, out of level `level` (undefined: the one begun before, cut off in its dark by a newer step) → that level. */
+    begin(level) { out = true; if (level !== undefined) from = level; return from; },
     /** Where to go once she is out: a level's id, a chapter, or null for nowhere. The last one asked counts. */
     ask(place) { next = place; return true; },
     /** 回地圖, pressed or said, in a level or on the way out of one: the one way. On the way out, where she was to go from there is called off. → false: she is in neither. */
     toMap(by) { if (!out) return leave(by); next = null; return true; },
     /** She stands on the street: where to now (or null). */
-    end() { const place = next; out = false; next = null; return place; },
+    end() { const place = next; out = false; next = null; from = null; return place; },
   };
 }

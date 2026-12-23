@@ -569,12 +569,14 @@ try {
   // phrases now, run at once and shown as 「… → 慢一點」.
   // In the hall: in the town 「繼續」 is answered that no lesson is there (issue 1882), and the checks before can end in the town.
   const i376 = await page(`const $=id=>document.getElementById(id),sleep=ms=>new Promise(r=>setTimeout(r,ms)),out={};
-    if($('play-mode')?.textContent==='進入瑜伽館'){$('voice-input').value='回瑜伽館';$('voice-form').requestSubmit();for(let i=0;i<200&&$('play-mode')?.textContent!=='離開瑜伽館';i++)await sleep(100);await sleep(500);}
+    const town=$('play-mode')?.textContent==='進入瑜伽館'; if(town){$('voice-input').value='回瑜伽館';$('voice-form').requestSubmit();for(let i=0;i<200&&$('play-mode')?.textContent!=='離開瑜伽館';i++)await sleep(100);await sleep(500);}
     for(const t of ['太快了我跟不上','我累了想休息一下','好了我們繼續吧','我想從旁邊看教練']){$('voice-transcript').textContent='';$('voice-reply').textContent='';$('voice-input').value=t;$('voice-form').requestSubmit();
       for(let i=0;i<20&&!$('voice-reply').textContent;i++)await sleep(100); out[t]=($('voice-transcript').textContent||'').split(' → ')[1]||null;}
     // Back to normal speed and the front: 「太快了我跟不上」 left the course at half speed, and the 3-minute
     // level-3 lesson then took 6 minutes and missed its wait (Mac full test v0.17.0; Android v0.16.45).
-    if($('play-label')?.textContent==='暫停課程')$('play').click(); document.querySelector('[data-speed="1"]')?.click(); document.querySelector('[data-view="front"]')?.click(); await sleep(300); return out;`);
+    if($('play-label')?.textContent==='暫停課程')$('play').click(); document.querySelector('[data-speed="1"]')?.click(); document.querySelector('[data-view="front"]')?.click(); await sleep(300);
+    // Back where it found her: the checks after it (issue 227's dance) are the town's.
+    if(town){$('voice-input').value='離開瑜伽館';$('voice-form').requestSubmit();for(let i=0;i<200&&$('play-mode')?.textContent!=='進入瑜伽館';i++)await sleep(100);await sleep(800);} return out;`);
   check('issue 376: 太快了我跟不上 / 我累了想休息一下 / 好了我們繼續吧 / 我想從旁邊看教練 run as fixed phrases', i376['太快了我跟不上'] === '慢一點' && i376['我累了想休息一下'] === '暫停' && i376['好了我們繼續吧'] === '繼續' && i376['我想從旁邊看教練'] === '看側面', i376);
   // Issue 454 (「人物要美美的，標準如下，全場景都要遵守」): Luna is shaded as the Blender Studio picture in every
   // scene, and no venue's fog changes her. The picture itself is compared by npm run test:luna-front.

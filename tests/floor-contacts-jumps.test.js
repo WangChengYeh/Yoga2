@@ -1,0 +1,24 @@
+// 哪些點應該著地 (the person, 2026-12-23: 「所以哪些點應該著地要檢查」「姿勢一堆bug, 可以修正先」, #1906): by her whole skin, in the
+// middle of every hold, what a teacher says rests on the mat does, and nothing jumps on the way there.
+// Sources: Cleveland Clinic, Cat-Cow (「let the tops of your feet rest flat on the floor」), Child's Pose and Downward Dog (the toes hold the
+// floor, the heels need not); Peloton, Cobra (the tops of the feet, thighs, pelvis and hands).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { position } from './helpers/character.js';
+import { coachMotionAt } from '../src/coach/lesson/course.js';
+import { coach, both, FLOOR, holdsRight } from './helpers/floor-contacts.js';
+
+const luna = await coach(), { model, pose, floor, heights } = luna;
+// The coaches one can change to have other lengths (阿橘: a big head on short arms and legs), the pack's angles are Luna's.
+const OTHERS = { 阿橘: await coach('public/coaches/orange.glb'), 阿中: await coach('public/coaches/man.glb') };
+test('issue 1906: no part of her jumps from one frame to the next: going down to the floor, up again, and to the other side', () => {
+  const bones = ['Hips', 'Head', 'LeftHand', 'RightHand', 'LeftForeArm', 'RightForeArm', 'LeftLeg', 'RightLeg', 'LeftFoot', 'RightFoot'], bad = [];
+  const windows = { 'y1-cat-cow': [[0, 2.2], [70.5, 73.5]], 'y1-cobra': [[0, 5]], 'y1-warrior-1': [[20, 25], [33, 36]], 'y1-warrior-2': [[38.5, 41], [67.5, 70]], 'y1-tree': [[3, 5], [28.5, 31.5]], 'y1-squat': [[3, 5]], reach: [[2.5, 5]], 'reach-behind': [[3, 5]], 'y1-fold': [[7.5, 9.5]], 'y1-deep-fold': [[5, 14.5]] };
+  for (const [name, who, most] of [['Luna', luna, 12], ...Object.entries(OTHERS).map(([n, c]) => [n, c, 15])]) for (const [id, spans] of Object.entries(windows)) for (const [from, to] of spans) {
+    let last = null; for (let t = from; t <= to; t += 1 / 30) {
+      who.pose(t, id, coachMotionAt(id, t)); who.model.updateMatrixWorld(true); const now = bones.map((b) => position(who.model, b));
+      if (last) now.forEach((p, i) => { const d = p.distanceTo(last[i]) * 100; if (d > most) bad.push(`${name} ${id} ${t.toFixed(2)}s ${bones[i]} ${d.toFixed(0)} cm`); }); last = now;
+    }
+  }
+  assert.deepEqual(bad, []);
+});
