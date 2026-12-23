@@ -110,7 +110,7 @@ export default story({
       fingers.forEach((f, i) => { const s = i ? 1 : -1; f.position.set(H.x + s * gap, H.y - .11, H.z); f.rotation.z = s * .12 * (1 - Math.min(1, now.shut)); });
       const press = now.force + (now.force ? Math.sin(second * 23) * .012 : 0); needle.position.x = tip.position.x = -.47 + .94 * press; tip.material = press > .7 ? RED : press > .35 ? GREEN : EYES;
       eggs.forEach((egg, i) => {
-        if (i === HERS) { egg.position.set(...slot(LEFT, i)); if (second > TAKEN) { const k = ease((second - 17.5) / .45), p = grip.palm('left'), lies = p ? p.at.addScaledVector(p.facing, EGG + .012) : hand('left'); if (!k) { egg.position.lerp(lies, ease((second - TAKEN) / .25)); } else { egg.position.copy(lies.lerp(hand(), k)); grip.both(egg.position, EGG, k); } } return; }
+        if (i === HERS) { egg.position.set(...slot(LEFT, i)); if (second > TAKEN) { const k = ease((second - 17.5) / .45), p = grip.palm('left'), lies = p ? p.at.addScaledVector(p.facing, EGG + .012) : hand('left'); if (!k) { egg.position.lerp(lies, ease((second - TAKEN) / .25)); } else { egg.position.copy(lies.lerp(hand(), k)); grip.both(egg.position, EGG, k, true); } } return; }
         const { at: where, whole } = eggAt(i, second); egg.position.set(...where); egg.visible = whole;
       });
       for (const { when, from, floor, bits, yolk, white } of broken) {

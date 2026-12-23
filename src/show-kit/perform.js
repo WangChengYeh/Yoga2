@@ -18,7 +18,7 @@ export function performer({ THREE, rig, POSE, props, gaze = 'ahead' }) {
   const hand = (side = 'both') => side === 'both' ? hand('left').clone().add(hand('right')).multiplyScalar(.5) : rig.where(rig.BONES[side === 'left' ? 'LeftHandMiddle1' : 'RightHandMiddle1'] ? (side === 'left' ? 'LeftHandMiddle1' : 'RightHandMiddle1') : side === 'left' ? 'LeftHand' : 'RightHand', side === 'left' ? a : b);
   const group = new THREE.Group(), world = rig.stage.parent, off = rig.offset(); group.name = 'Yoga2ShowThings'; /* flow/photo.js leaves them out of the city's photo */ group.position.set(-off.x, 0, -off.z); world?.add(group);
   const inShow = v => v.clone().add({ x: off.x, y: 0, z: off.z }); // positions are given in the show's own metres
-  const hands = holder({ THREE, rig }), grip = { palm: side => { const p = hands.palm(side === 'left' ? 'Left' : 'Right'); return p && { at: inShow(p.at), facing: p.facing }; }, both: (at, r, k = 1) => hands.both({ at: at.clone().sub({ x: off.x, y: 0, z: off.z }), r, k }) };
+  const hands = holder({ THREE, rig }), grip = { palm: side => { const p = hands.palm(side === 'left' ? 'Left' : 'Right'); return p && { at: inShow(p.at), facing: p.facing }; }, both: (at, r, k = 1, cup = false) => hands.both({ at: at.clone().sub({ x: off.x, y: 0, z: off.z }), r, k, cup }) };
   const things = props?.({ THREE, group, grip, hand: side => inShow(hand(side)), where: bone => inShow(rig.where(bone, new THREE.Vector3())) }) || {};
   function moves({ KEYS, PARTS, name = '' }) {
     let walked = 0;
