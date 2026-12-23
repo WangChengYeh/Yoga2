@@ -203,15 +203,15 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
     if (state.phase !== 'map') way.end();
     if (['to-mat', 'lesson', 'choose', 'result'].includes(state.phase)) lift(); // 跳過 while the show was still getting ready
     if (state.phase === 'map') {
-      if (before.phase !== 'map') {
-        way.begin(); await fadeTo(true); if (my !== token) return;
+      if (before.phase !== 'map' || way.out) { // way.out: one cut off in its dark by a newer step is ended by this one
+        const from = way.begin(before.phase !== 'map' ? before.level : undefined); await fadeTo(true); if (my !== token) return;
         leaveVenue(); course.leave();
-        chapter = mapOf(order, order.find(l => l.id === before.level)?.chapter) || chapter; mode(true); playMode.setWorld(true); drawMap(); // out on its own map (issue 1069)
+        chapter = mapOf(order, order.find(l => l.id === from)?.chapter) || chapter; mode(true); playMode.setWorld(true); drawMap(); // out on its own map (issue 1069)
         // Out of a level: she comes out of its building's door onto the street in front of it,
         // facing out of the door, east or west (issues 1282, 1285) (the person, 2026-12-11: 「出gate 居然回到地圖原點，應該是離開
         // building , 回到當初的入口」). The street's middle, not the door's ring: a building facing
         // north would hide her at its door from the camera.
-        const door = before.level && town?.gates.find(g => g.id === before.level);
+        const door = from && town?.gates.find(g => g.id === from);
         const facing = door ? door.spot.heading : null; if (door) { const at = doorFront(door.spot); playMode.place(at.x, at.z, facing); }
         mapView(facing, { wide: true });
         await fadeTo(false); if (my !== token) return;
