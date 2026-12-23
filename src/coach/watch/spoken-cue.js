@@ -18,6 +18,7 @@ const sideways = (across, side, trunk) => (side ? (across * Math.cos(trunk) > 0 
  *  bends forward, and the hips go by the measured fold; lunge: one foot far in front, which the picture does not show; knee: the row of
  *  the knee on that side. → 「左手抬高一點」 */
 export function spokenCue(row, user, coach, { side = false, folding = false, lunge = false, knee = null } = {}) {
+  if (row?.j?.say) return row.j.say;
   const key = row?.j?.key, part = PART[key]; if (!part || row.tgt == null || row.cur == null) return row?.j?.cue ?? '';
   const joint = key.slice(1), wider = row.tgt > row.cur; // hers is the wider angle
   if (joint === 'wr') return `${part}放鬆`;

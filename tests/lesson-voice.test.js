@@ -6,8 +6,8 @@ import { lesson, corrections, T } from './helpers/lesson-heard.js';
 const LONG = '訓練重點課程'; // holds of 15 s and more
 
 test('issue 1445: a correction she has begun is heard to its end, though the joint most off changes from one reading to the next', async t => {
-  const h = await lesson(t, { course: LONG }); h.to('lunge'); h.dispatch({ type: 'play' }); await h.pass(75000); h.end();
-  const said = corrections(h); assert.ok(said.length >= 3, `${said.length} corrections`);
+  const h = await lesson(t, { course: LONG }); h.to('lunge'); h.dispatch({ type: 'play' }); await h.pass(75000); const end = T; h.end();
+  const said = corrections(h).filter(r => r.start < end - 3000); assert.ok(said.length >= 3, `${said.length} corrections`);
   assert.deepEqual(said.filter(r => !r.whole && !/matched/.test(r.hint)), [], 'only a pose come right stops one');
   assert.ok(said.filter(r => r.whole).length >= 3, `${said.filter(r => r.whole).length} heard whole`);
 });

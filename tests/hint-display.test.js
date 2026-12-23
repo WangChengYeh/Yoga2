@@ -71,3 +71,15 @@ test('what the coach just answered shows on the hint line, then the lesson again
  now=1000;said='慢慢吐氣，肩膀放鬆。';panel.refresh();assert.equal(nodes.get('stage-hint-message').textContent,'教練：慢慢吐氣，肩膀放鬆。');
  now=1000+COACH_LINE_MS+1;panel.refresh();assert.doesNotMatch(nodes.get('stage-hint-message').textContent,/教練：/);panel.dispose();
 });
+
+test('issue 1575: before a lesson the safety line is whole in large text too: it is marked, and the style gives it the lines it needs',async()=>{
+ const {SAFETY_LINE}=await import('../src/devices/bars/hint.js'),{readFileSync}=await import('node:fs'),nodes=new Map(),document={hidden:false,getElementById(id){if(!nodes.has(id))nodes.set(id,{textContent:'',hidden:true,dataset:{}});return nodes.get(id);},addEventListener(){},removeEventListener(){}};
+ const panel=setupHintDisplay({document,getInterval:()=>250,getHint:()=>null,getFrame:()=>courseFrame(0),isPlaying:()=>false,isCameraActive:()=>false,now:()=>0,setTimer:()=>1,clearTimer(){}});
+ assert.equal(nodes.get('stage-hint-message').textContent,SAFETY_LINE);assert.equal(nodes.get('stage-hint').dataset.kind,'safety');panel.dispose();
+ const css=readFileSync(new URL('../src/style.css',import.meta.url),'utf8');assert.match(css,/\[data-kind=safety\] #stage-hint-message\{-webkit-line-clamp:4\}/);assert.match(css,/\[data-kind=safety\]\{height:auto/);
+});
+
+test('issue 1013: a room on a wide screen: the choices are on the right, and on a phone lying down the picture keeps the left half',async()=>{
+ const {readFileSync}=await import('node:fs'),css=readFileSync(new URL('../src/style.css',import.meta.url),'utf8');
+ assert.match(css,/@media\(orientation:landscape\) and \(max-height:560px\)\{html\[data-level-phase="choose"\] #viewport\{right:50%\}/);assert.match(css,/@media\(orientation:landscape\)\{html\[data-level-phase="choose"\] \.show-choices\{left:auto/);
+});

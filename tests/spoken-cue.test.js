@@ -51,3 +51,14 @@ test('issue 1445: 前臂外轉 done as she does it, a second behind: no word abo
   for (const [a, b] of l.holds) for (let t = a + 1; t < b; t += .5) { const person = see(l.id, { t: t - 1 }).data, now = see(l.id, { t });
     const w = evaluate(square(pointsOf(person.landmarks[0])), mirrorCoach(coachPointsOf(now.coach)), bodyNow({ ...person }, now.frame, { aspect: ASPECT })).worst; assert.ok(!isOff(w) || !/手腕/.test(w.say), `${t}: ${w?.say}`); }
 });
+
+test('issue 1445: a twist: not turned, or the other way, is told which way, and is not 很接近; half her turn is right', () => {
+  for (const id of ['y1-twist', 'y1-twist-both', 'y1-twist-deep']) for (const [a, b] of ALL_LESSONS[id].holds) { const t = (a + b) / 2, way = ALL_LESSONS[id].motion(t).twist > 0 ? '左' : '右';
+    for (const by of [0, -1]) assert.equal(hears(id, { t, change: m => ({ ...m, twist: m.twist * by }) }), `上半身往${way}轉`, `${id} at ${t}, × ${by}`); }
+});
+
+test('issue 1445: a knee bent where hers is straight: up to 15 degrees is right for the hip and the foot too; more is the knee, not the foot', () => {
+  // The knee goes out to the side, the foot stays: the thigh and the shin as long as before.
+  const bend = degrees => p => { for (const [h, k, f, out] of [[23, 25, 27, 1], [24, 26, 28, -1]]) { const up = Math.hypot(p[h][0] - p[k][0], p[h][1] - p[k][1]), r = degrees * Math.PI / 360; p[k] = [p[k][0] + out * Math.sin(r) * up, p[k][1], p[k][2]]; } };
+  for (const id of ['y1-triangle', 'y1-mountain', 'star', 'reach']) { assert.equal(hears(id, { move: bend(14) }), null, `${id}, 14`); assert.match(hears(id, { move: bend(40) }) ?? '', /膝伸直一點/, `${id}, 40`); }
+});
