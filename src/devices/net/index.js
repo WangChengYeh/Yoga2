@@ -3,6 +3,7 @@
 //   net.get(url)      a file someone needs now: its bytes. Broken off, it goes on (file.js).
 //   net.ahead(url)    a file someone will need: asked for in advance, kept in this browser; a get() later joins it
 //                     where it is, or takes it from the browser.
+//   net.sooner(url)   one asked for already is wanted now: it goes first.
 //   net.json / small  small files, not queued: a few tries.
 // Big files come one at a time, the most wanted first (NOW > SOON > LATER): side by side they share a slow line and
 // none arrives. One pushed back keeps its bytes and goes on after.
@@ -81,6 +82,8 @@ export function createNet({ fetch = (...a) => globalThis.fetch(...a) /* looked u
     },
     /** Ask for a file before it is needed. Nothing to wait for; a failure shows when someone needs it. */
     ahead(url, { priority = LATER, ...rest } = {}) { const job = jobFor(url, { priority, ...rest }); job.ahead = true; if (job.state === 'left') job.state = 'queued'; pump(); },
+    /** One asked for already is wanted sooner. Not asked for: nothing. */
+    sooner(url, priority = NOW) { const job = jobs.get(url); if (job && job.priority > priority) { job.priority = priority; pump(); } },
     /** A small file's Response, with a few tries; a 4xx is the answer, not a failure. */
     async small(url, { tries = 3, init, signal, fetch: ask = fetch } = {}) {
       for (let i = 0; ; i++) {

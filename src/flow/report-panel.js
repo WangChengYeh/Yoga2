@@ -39,7 +39,7 @@ export async function captureReport({stage, human, render, diagnostics, screensh
   const data={schema:1,id,version:APP_VERSION,createdAt:new Date().toISOString(),captureMode:'full',staleFiles:staleFiles(),captureTime:stamp,page:{origin:win.location.origin,path:win.location.pathname},localServer:win.__yoga2LocalServer||null,userAgent:win.navigator.userAgent,viewport:viewportDiagnostics(win,doc,stage,canvas),frame,cameraSource:!camera?'omitted':frame?'inference-frame':input?'live-fallback-unpaired':'missing',missingCamera:!input,...diagnostics(),captureErrors:errors};
   let scene;
   try {
-    const rect=stage.getBoundingClientRect();
+    const rect=stage.getBoundingClientRect(),view=el(doc,'viewport')?.getBoundingClientRect?.();
     const scale=Math.min(1.5,2048/Math.max(rect.width,rect.height));
     // html2canvas clones DOM synchronously; onclone replaces WebGL with the
     // synchronous frozen raster instead of relying on preserveDrawingBuffer.
@@ -55,6 +55,9 @@ export async function captureReport({stage, human, render, diagnostics, screensh
       if(!camera)for(const selector of ['#camera-preview','#camera-debug-frame','#camera-video','#camera-overlay','video']){for(const el of clone.querySelectorAll(selector))el.remove();}
       drawMasks(clone);
       const notice=clone.querySelector('.report-notice');if(notice){notice.hidden=true;notice.style.setProperty('display','none','important');}
+      // The 3D stays where it is on the screen: without the camera picture in the copy, the rule that keeps it above that
+      // (style.css :has(.camera-debug-visible)) let go, and she came out 1.8 times too tall.
+      const place=clone.querySelector('#viewport');if(place&&view)for(const [k,v] of [['inset','auto'],['left',`${view.left-rect.left}px`],['top',`${view.top-rect.top}px`],['width',`${view.width}px`],['height',`${view.height}px`]])place.style?.setProperty(k,v,'important');
       const target=clone.querySelector('#viewport canvas');if(target&&frozen){const replacement=clone.createElement('canvas');replacement.width=frozen.width;replacement.height=frozen.height;replacement.style.cssText=target.style.cssText;replacement.getContext('2d').drawImage(frozen,0,0);target.replaceWith(replacement);}}});
     data.screenshot={width:scene.width,height:scene.height,scope:'practice-stage-with-controls',omittedTransientUi:['download-menu','settings-menu','report-notice']};
   } catch(e){errors.push(`場景截圖: ${e.message}`);}

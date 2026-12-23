@@ -210,3 +210,9 @@ test('walking into a level with no files (or all here) stops nothing: the pack d
   open(); await p.start({ venue: 'robots', show: 'robots' });
   assert.deepEqual(files(log).filter(u => u.startsWith('P/')), ['P/robots.bin'], 'once');
 });
+test('issue 2042: she walks to the level whose pack is coming ahead already: the net is told that it is wanted now', async () => {
+  const told = [], asked = []; let give;
+  const net = { json: async () => ({ pack: { file: 'a.bin', bytes: 9 } }), get: (url, o) => { asked.push([url.replace(/\?.*/, ''), o.priority]); return new Promise((_, no) => { give = () => no(new Error('over')); }); }, sooner: (url, p) => told.push([url.replace(/\?.*/, ''), p]) };
+  const p = levelPrefetch({ base: 'S/', packs: 'P/', net, Blob: class {}, URL: { createObjectURL() {} } }); p.ahead([{ venue: 'a' }]); await new Promise(r => setTimeout(r, 5)); assert.deepEqual(asked, [['P/a.bin', 2]]); assert.deepEqual(told, []);
+  const at = p.start({ venue: 'a' }); assert.deepEqual(told, [['P/a.bin', 0]]); assert.equal(asked.length, 1, 'asked for once'); give(); await at;
+});

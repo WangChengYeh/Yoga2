@@ -99,3 +99,11 @@ test('issue 2039: 阿橘: her tail is no muscle; her back, her seat and the back
   });
   assert.ok(tail > 1000, `${tail} points of a tail`); assert.equal(glow, 0); for (const m of ['Left 豎脊肌', 'Right 臀大肌', 'Left 腿後肌群', 'Right 背闊肌']) assert.ok(seen.has(m), m);
 });
+test('issue 2042: a glow that has begun stays while her breathing moves it up and down; it begins at 11 % and goes under 5 %', () => {
+  const at = (percent) => ({ contacts: [], muscles: [{ joint: '左肩', muscle: '三角肌前束', percent }] }), key = 'Left 三角肌前束', lit = (k) => k === key;
+  assert.deepEqual(workingMuscles(at(9)), {}); assert.deepEqual(workingMuscles(at(9), lit), { [key]: 9 }); assert.deepEqual(workingMuscles(at(4), lit), {}); assert.deepEqual(workingMuscles(at(12)), { [key]: 12 });
+  const marks = createBodyMarks({ stage, model }); let time = 0, changes = 0, was = false; const step = (p) => { marks.update(p === null ? null : at(p), time += .1); const now = key in marks.shown.muscles; if (now !== was) changes++; was = now; };
+  for (let i = 0; i < 300; i++) step(7.5 + 2.4 * Math.sin(i / 8)); assert.equal(changes, 0, 'never strong enough to begin');
+  for (let i = 0; i < 300; i++) step(9 + 3.5 * Math.sin(i / 8)); assert.equal(changes, 1, 'on once, and it stays');
+  for (let i = 0; i < 40; i++) step(3); assert.equal(changes, 2); step(12); step(12); step(null); step(9); assert.deepEqual(marks.shown.muscles, {}, 'a new lesson begins anew'); marks.dispose();
+});

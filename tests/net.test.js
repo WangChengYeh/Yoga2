@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { createNet, NOW, SOON } from '../src/devices/net/index.js';
+import { createNet, NOW, SOON, LATER } from '../src/devices/net/index.js';
 import { createStore, PIECE } from '../src/devices/net/store.js';
 import { askEarly } from '../src/flow/early.js';
 import { poseFiles } from '../src/coach/watch/pose-files.js';
@@ -118,4 +118,10 @@ test('the camera\'s models: from another site through the net, read from memory 
 // prepare-release.mjs rewrites every version written after ?v= in src/: a hash written there as text would be lost at each release.
 test('no file in src writes a content hash after ?v= by hand (the release would rewrite it)', () => {
   for (const f of ['flow/level-prefetch.js', 'flow/early.js', 'devices/net/index.js', 'devices/net/file.js', 'devices/net/store.js']) assert.doesNotMatch(readFileSync(`src/${f}`, 'utf8'), /\?v=(?!\d+\.\d+\.\d+')/, f);
+});
+test('issue 2042: sooner: a file asked for ahead goes before the one coming down once it is wanted now; one nobody asked for is nothing', async () => {
+  const a = bytes(3000, 1), b = bytes(300, 2), { fetch, asked, given } = site({ a, b }), net = createNet({ ...quick, fetch, caches: null }), done = [];
+  const model = net.get('a', { priority: SOON }).then(d => { done.push('a'); same(d, a); }); await until(() => given.a >= 300);
+  const pack = net.get('b', { priority: LATER }).then(d => { done.push('b'); same(d, b); }); net.sooner('b'); net.sooner('nothing'); await Promise.all([model, pack]);
+  assert.deepEqual(done, ['b', 'a']); assert.equal(asked.includes('nothing'), false); assert.match(asked.at(-1), /^a@\d+$/, 'the other goes on from where it was');
 });

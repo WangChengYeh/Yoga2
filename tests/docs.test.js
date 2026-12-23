@@ -23,6 +23,9 @@ test('docs/MODULES.md names every module of the flow, the coach and the show kit
 test('README.md names every building of the town and every course', async () => {
   const doc = read('README.md'), { LEVELS } = await import('../src/levels/index.js'), { COURSES } = await import('../src/coach/lesson/course.js');
   for (const { name } of [...LEVELS, ...COURSES]) assert.ok(doc.includes(name), name);
+  // Its table says how long each takes, as the lessons are now.
+  const { ALL_LESSONS } = await import('../src/coach/lesson/course.js');
+  for (const c of COURSES) { const s = Math.floor(c.lessons.reduce((n, l) => n + (l.duration || ALL_LESSONS[l].duration), 0)); assert.match(doc, new RegExp(`\\| ${c.name}[^|]*\\|[^|]*\\| ${s} 秒 \\|`), `${c.name}: ${s} 秒`); }
 });
 
 // 「文件寫清楚有那些rule」(2026-12-19): docs/RULES.md lists every rule once; the files and tests it names exist.
