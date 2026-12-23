@@ -69,7 +69,7 @@
 | 事情 | 唯一的規則 | 規則在哪 | 各個地方只給什麼 | 測試 |
 |---|---|---|---|---|
 | **姿勢多久看一次** | 照人選的速度（預設每秒 3 次），手機忙時可以降，最低每秒 2 次。三次結果一致才說；一次結果管到下一次該來的時候（照這支手機量到的快慢，最少 1.5 秒），過了就先收掉字和提醒，已經一致的次數留著。隔 3 秒以上才重算 | `coach/watch/pose-panel.js`（`MIN_ANALYSIS_FPS`）、`coach/watch/pose-evaluation.js`（`readingLife`、`READING_GAP_MAX`） | 無 | `tests/pose-panel-evaluation.test.js` |
-| **「保持」幾秒、做完的結果** | 照真的時間算，跟一秒看幾次無關；暫停時不算，有受傷提醒時不算，看不到人的時間不算；一次沒看到人，秒數和曲線都留著。每個動作只有一個結果，結束時說，最後一個在課結束時說 | `coach/watch/pose-compare.js`、`coach/watch/pose-panel.js` | 無 | `tests/pose-compare.test.js`、`tests/pose-panel-evaluation.test.js`、`tests/pose-warnings.test.js` |
+| **「保持」幾秒、做完的結果** | 照真的時間算，跟一秒看幾次無關（一次結果最多算到它管得到的時間，看得慢的手機也算得足）；暫停時不算，有受傷提醒時不算，看不到人的時間不算；一次沒看到人，秒數和曲線都留著。每個動作只有一個結果，結束時說，最後一個在課結束時說 | `coach/watch/pose-compare.js`、`coach/watch/pose-panel.js` | 無 | `tests/pose-compare.test.js`、`tests/pose-panel-evaluation.test.js`、`tests/pose-warnings.test.js` |
 | **先提醒哪一個** | 可能受傷的先說（膝蓋內扣、前膝往內倒、樹式踩在膝蓋上），再說差最多的關節；畫面、語音、圈圈、AI 都用同一個答案。相機看不準的不說。開始提醒和收掉用兩個界線，在邊邊上不會一下有一下沒有 | `coach/watch/pose-body.js`（`warningOf`）、`coach/watch/pose-compare.js` | 無 | `tests/pose-warnings.test.js` |
 | **不求深的前彎** | 課文寫「舒服就好」的課寫 `anyDepth: true`，彎到 40 度以上就算對；步驟、注意事項和比對要說同一件事 | `coach/watch/pose-body.js`（`FOLD_ENOUGH`） | 課程資料的 `anyDepth` | `tests/pose-warnings.test.js` |
 | **左右** | 站著的課照鏡子（人的右手跟她的左手），從側面拍的地板課照原本的左右；一堂課只決定一次，示範、口令、比對、轉身都用同一個 | `coach/lesson/course.js`（`coachMotionAt`、每課的 `side`） | 課程的動作 | `tests/pack-in-use.test.js`、`tests/course.test.js` |
