@@ -39,3 +39,9 @@ test('issue 1599: on a narrow phone the scores are smaller, so that the menu sta
   for (const [, wide, zoom] of rules) assert.ok(12 + 116 * zoom + 4 + 240 <= (wide === '345' ? 320 : 346), `${wide}: ${zoom}`);
   assert.doesNotMatch(css, /\.studio-top\{zoom:/);
 });
+test('issue 2044: with the phone\'s larger text the scores take no more of the row than the screen has: ⋯ stays on it', () => {
+  // What the row holds: five round buttons, the gaps and the edges (measured on the page: 390 wide, text 16), and two scores of two digits at most as wide as 1.15 of their size.
+  const rule = css.match(/\.studio-top \.pose-digit span\{font-size:min\(([\d.]+)rem,([\d.]+)vw\)/), size = (width, root) => Math.min(rule[1] * root, rule[2] * width / 100);
+  assert.equal(size(390, 16) > 63.9, true, 'as large as ever with ordinary text'); for (const width of [375, 390, 393, 402, 412, 428]) for (const root of [16, 20, 22, 26]) assert.ok(size(width, root) <= width * .165, `${width} ${root}`);
+  assert.match(css, /\.studio-top \.pose-digit small\{font-size:min\(0\.75rem,/); assert.match(css, /\.practice-settings>summary\{[^}]*font-size:min\(1\.5625rem,30px\)/);
+});
