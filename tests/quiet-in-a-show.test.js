@@ -16,3 +16,9 @@ test('issue 1985: 「音樂太吵了」 and 「關掉音樂」 in a show say whe
  const h=harness(undefined,undefined,undefined,undefined,{play:{setMode:()=>'',active:()=>true,run:()=>null,speech(){},level:()=>null,levels:()=>[],inLevel:()=>true,showing:()=>'show',tourWait:()=>false}});
  try{for(const [t,says] of [['音樂太吵了',/請按上面的「聲音」/],['關掉音樂',/請按上面的「聲音」/],['慢一點',/表演時間/]]){ask(h,t);assert.match(h.element('voice-reply').textContent,says,t);}}finally{h.close();}
 });
+test('issue 2009: 「現在做什麼」 and 「還有多久」 where no lesson is on: that there is none, not a movement nobody does',async()=>{
+ for(const [showing,says] of [[null,/沒有在上課/],['choose',/沒有在上課/],['show',/表演時間/]]){
+  const h=harness(undefined,undefined,undefined,undefined,{play:{setMode:()=>'',active:()=>true,run:()=>null,speech(){},level:()=>null,levels:()=>[],inLevel:()=>Boolean(showing),showing:()=>showing,tourWait:()=>false}});
+  try{for(const t of ['現在做什麼','還有多久']){ask(h,t);assert.match(h.element('voice-reply').textContent,says,`${showing} ${t}`);}}finally{h.close();}
+ }
+});
