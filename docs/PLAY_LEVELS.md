@@ -196,7 +196,7 @@ export default {
 ### 效能
 
 - 目標：OnePlus（Snapdragon 8 Elite）和 iPhone 13 表演時 30 fps 以上；上課時和現在一樣。
-- 表演時 AI 停下，姿勢不判斷；相機只讀嘴巴（要聽人說話），最多兩秒一次（`coach/watch/pose-panel.js` 的 `SHOW_GAP`）。回到上課再照常。
+- 表演時 AI 停下，姿勢不判斷，姿勢模型和量光線都不跑；要聽人說話時相機只讀嘴巴，最多兩秒一次（`coach/watch/pose-panel.js` 的 `SHOW_GAP`），不用聽的時候完全不讀（讀一次畫面會等一下，#1965）。回到上課再照常。
 - 場景的量照 `quality` 分級：觀眾人數、影子、彩帶數量；用現有的自動降規（[PERFORMANCE.md](PERFORMANCE.md)）。
 - 運動場在省電模式（`quality: 'low'`）：看台 6 排（平常 14 排）、主燈不投影子、彩帶 300 片（平常 900）。Mac 瀏覽器量：進場建場地 0.8 秒（平常約 3 秒），表演 60 fps；看起來前排仍坐滿。
 - 省電模式表演照演，只是畫得少。表演真的開不起來時，教練跳一段現有的舞代替（`show.dance`），流程照走。

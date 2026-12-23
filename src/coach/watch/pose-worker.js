@@ -10,7 +10,7 @@ self.onmessage = async ({ data }) => {
       processor = createFrameProcessor({detector:await createDetector(data.config),face,onStage:stage=>self.postMessage({type:'pose-stage',stage,resources:processor?.diagnostics})});
       self.postMessage({ id: data.id, ready: true });
     } else if (data.type === 'frame') {
-      const result = await processor.detect(data.bitmap, data.timestamp, { face: data.face !== false });
+      const result = await processor.detect(data.bitmap, data.timestamp, { face: data.face !== false, pose: data.pose !== false });
       self.postMessage({ id: data.id, ...result,resources:processor.diagnostics });
     }
   } catch (error) { self.postMessage({ id: data.id, error: String(error?.message || error) }); }

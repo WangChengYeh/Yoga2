@@ -19,8 +19,8 @@ import { createCompany } from './seen.js?v=0.20.17';
 import { el, one } from '../../devices/display/dom.js?v=0.20.17';
 import { createDebugView } from './debug-view.js?v=0.20.17';
 
-// While a level's show plays nothing checks her pose; the camera reads only the mouth (the iPhone's microphone waits for it,
-// devices/mic). A detection takes ~0.5 s on a slow phone and stops the picture for 0.2 s (OnePlus, level 2: one stutter a
+// While a level's show plays nothing checks her pose: no body model and no light reading run, and while the microphone is not
+// wanted no frame is read at all (issue 1965). The camera reads only the mouth (the iPhone's microphone waits for it, devices/mic). A detection takes ~0.5 s on a slow phone and stops the picture for 0.2 s (OnePlus, level 2: one stutter a
 // second, 2026-12-22), so in a show it runs at most once every SHOW_GAP.
 export const SHOW_GAP = 2000;
 // The slowest a lesson is read: three readings that agree, each still fresh (POSE_TTL_MS), are what a word to the person needs. At .75
@@ -74,7 +74,9 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
   const effective=()=>{const caps=getCaps(),f=caps.cpuFactor??1,camera=Math.min(preference.value.cameraFPS*f,caps.camera);return {camera:CAMERA_FPS.filter(v=>v<=camera).at(-1)||5,analysis:Math.max(MIN_ANALYSIS_FPS,Math.min(preference.value.analysisFPS*f,caps.analysis))};};
   const updatePolicy=()=>{void session.setFPS(effective().camera);fpsStatus();};
   function fpsStatus(){const f=session.fpsDiagnostics;const text=`相機選擇 ${preference.value.cameraFPS} FPS，生效上限 ${f.requested} FPS，協商 ${f.negotiated??'未知'} FPS；辨識上限 ${effective().analysis} FPS。${f.status==='failed'?'設定失敗，維持原串流。':f.status==='unsupported'?'此瀏覽器不支援即時調整，重新開相機才套用。':''}`;$('camera-fps-status').textContent=text;}
-  const session = createSession({wantFace:mouthWanted,scheduler,onTiming,onSourceFrame,keepFrame:(v,at)=>debugOverlay.keep(v,at),requestedFPS:effective().camera,onFPS:fps=>{fpsStatus();onRuntime('camera-fps',{phase:fps.status,requestedFPS:fps.requested,negotiatedFPS:fps.negotiated,analysisFPS:preference.value.analysisFPS,code:fps.error||'none'});},
+  // A show began: no body is looked at until it ends, so what the last reading said (numbers, marks, words) is taken back.
+  function restPose(){compare.lost();latestObservation=null;showScores(null);clear();resetEvaluation();feedback('表演中，先不看姿勢。');}
+  const session = createSession({wantFace:mouthWanted,wantPose:()=>!inShow() /* issue 1965 */,onPoseRest:restPose,scheduler,onTiming,onSourceFrame,keepFrame:(v,at)=>debugOverlay.keep(v,at),requestedFPS:effective().camera,onFPS:fps=>{fpsStatus();onRuntime('camera-fps',{phase:fps.status,requestedFPS:fps.requested,negotiatedFPS:fps.negotiated,analysisFPS:preference.value.analysisFPS,code:fps.error||'none'});},
     video, mediaDevices: bodyCamera.mediaDevices, secure: bodyCamera.secure,
     createEngine: signal => models.with((model, face) => createPoseEngine({ moduleUrl: `${sdkRoot}vision_bundle.mjs`, wasmRoot: `${sdkRoot}wasm`, modelUrl: model, faceModelUrl: face },{signal}), {signal}),
     minInterval: () => visionGap({ powerSaving: isPowerSaving(), fps: Math.min(effective().camera, effective().analysis), show: inShow() }),
@@ -101,7 +103,8 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
       one(document, '.studio').classList.toggle('camera-on', showPreview);
     },
     onStale: () => {compare.lost();latestObservation=null;showScores(null);onRuntime('camera-stale',{phase:session.engine?.diagnostics?.stage||'unknown'}); clear(); resetEvaluation(); feedback('相機畫面未及時更新，暫停動作判斷。', 'setup'); },
-    onResult: (given, now) => {const data=company.of(given,now);mouth.add(data.jawOpen??null);
+    onResult: (given, now) => {if(given.pose===false){mouth.add(given.jawOpen??null);return;} // a show: the mouth alone (issue 1965)
+      const data=company.of(given,now);mouth.add(data.jawOpen??null);
       if (video.videoWidth && video.videoHeight) {
         previewLayout.update();
         overlay.width = video.videoWidth; overlay.height = video.videoHeight;
