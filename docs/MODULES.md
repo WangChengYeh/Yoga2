@@ -300,7 +300,7 @@
 |---|---|
 | `flow/level-game.js` | 互動表演（`show-kit/play.js`，例如 gkmike 的破屋翻修，現在在建築公司）：現在第幾題、演完接什麼、中間上課再回來、看過的結局。規則在 `show-kit/play-rules.js`，畫面是 `devices/bars` 的 `choices`。 |
 | `flow/live-game.js` | 即時遊戲（例如 gkmike 的數字門大作戰、IC設計龍頭，現在在建築公司）：show 給 `show.live.create({ lesson, seed, tour })` 回傳控制器（`view/choose/drag/key/hurry/backFromLesson`），show 自己的 `frame()` 推進模擬；這裡管手指（`devices/touch` 的 `onLiveInput`）、中間上課再回來、面板重畫、Tour 結束後往下走。面板形狀和 `level-game.js` 的 view 相同。 |
-| `flow/tour.js` | 選單的 Tour：一關一關走過去。 |
+| `flow/tour.js` | 選單的 Tour：一關一關走過去；Yoga：一堂接一堂。人叫她去別的地方就結束（`play-levels.js` 的 `sent()`；小鎮裡的地面、貓、計程車由 `play-mode.js` 的 `setSent` 告訴它）。等的時間只算有在走的（`pace()`、`lasts()`）。 |
 | `flow/play-levels.js`、`play-levels-state.js` | 關卡流程：地圖 → 進場 → 表演 → 上墊 → 上課 → 結果。只決定順序和每一步要叫誰；規則是純函式。 |
 | `flow/level-venue.js`、`place-behind.js`（她身後的天空、霧、光，鏡頭最遠退到哪）、`curtain.js`（換場的黑幕）、`level-door.js`、`level-panel.js`、`level-gates.js`、`level-buildings.js`（樓本身一棟一個檔，在 `src/buildings/`）、`level-prefetch.js`、`level-progress.js`、`level-course.js` | 關卡用到的零件：場地載入和預熱、開門、上下兩條裡關卡的字和按鈕（只畫不決定）、地圖上的建築、預先下載、進度、這一關教哪一課。關卡內容在 `levels/`、場地在 `venues/`。 |
 | `flow/wardrobe.js` | Cosplay 館：可以當教練的有誰（名單在 `coach/model/coaches.js`），點了就下載（`devices/net`），在原地換上，不重新開始（issue 1107「換GLB 不需要退出，可能要久一點」）。Cosplay 館會場（`venues/cosplay.js`）的人和名牌，在教練換成別人時重畫（衣櫥的 `people().whenChanged`，issue 1126）。換教練這件事只有 `coach/model/coach-glb.js` 的 `createCoachSwitch` 做，「換教練」卡片和「我的造型」也用它；放上舞台只有一個做法：`app.js` 的 `wearCoach`，開始時和每次換教練都用它（先拿掉、釋放舊的那個，一支手機只放一個教練，再放上存著的 GLB 或 Luna），由 `setCoachWearer` 交給 `coach-glb.js`。「換衣服」「換褲子」是同一條面板的另外兩頁，穿脫都交給 `coach/model/clothes.js`；「我的造型」那一頁交給 `flow/my-outfit.js`，這支手機做過的每一套都列在那一頁（issue 1118「我有做GLB怎麼沒得選」：`yoga2.my-outfits.v1`，最多 40 套，最新的在前），點一下就從主機用 ID 拿回來、在原地換上；主機沒有了就從清單拿掉。 |
@@ -324,7 +324,7 @@
 | `flow/show-walk.js` | 表演中點地上：用一個暫停（`walk`）停住表演，她走過去再走回來，放開後表演從停的地方繼續（issue 1298）。 |
 | `flow/show-said.js` | 表演的按鈕用講的：暫停、繼續、跳過、快一點、拍照。 |
 | `flow/overlook.js`、`photo.js` | 瞭望鐵塔：把真的小鎮搬到腳下；拍整個城市的照片、顯示、存檔。 |
-| `flow/way-out.js` | 離開關卡回到地圖：變暗、收場地、教練站回那棟樓門口。還沒走完時（`out`），再按「回地圖」不做事，Tour、Yoga、要去的下一關都等她出來。 |
+| `flow/way-out.js` | 離開關卡回到地圖：變暗、收場地、教練站回那棟樓門口。還沒走完時（`out`），Tour、Yoga、要去的下一關都等她出來；這時的「回地圖」（按的、說的都走 `play-levels.js` 的 `toMap()`）把要去的下一關取消。 |
 | `flow/early.js` | 網頁第一個跑的程式：App 還在下載時就先要教練的模型。 |
 | `flow/menu.js` | ⋯ 選單：打開時按住暫停；Tour 按鈕（從第 1 關瑜伽館開始，每一關走一次）、Yoga 按鈕（瑜伽館每堂課一堂接一堂，issue 1389）。 |
 | `flow/ai-for-yoga.js` | AI 只在練瑜伽時開（issue 1189）：在瑜伽館，或小鎮關卡正在教課；其他時候（小鎮、關卡的秀）關掉 AI，App 放掉模型，顯示卡記憶體留給 3D；回到瑜伽再載入。語音面板每次載入 AI 都先問這裡。 |

@@ -192,7 +192,7 @@ AI 可以選的指令是 `voice-controls.js` 的 `AI_COMMANDS`（32 個，含十
 
 | 組 | 項目 | 說明 | 平台差異 | 文件 | 測試 |
 |---|---|---|---|---|---|
-| 最上面 | Tour | 從第 1 關每一關走一次；再按停 | 一樣 | PLAY_LEVELS.md、TERMS.md | `tour`；自測（iPhone `--rounds`） |
+| 最上面 | Tour | 從第 1 關每一關走一次；再按停 | 一樣 | PLAY_LEVELS.md、TERMS.md | `tour`、`sent-elsewhere`；自測（iPhone `--rounds`） |
 | 最上面 | Yoga | 在瑜伽館一堂接一堂上完十套課程；再按停 | 一樣 | TERMS.md | `tour`；完整 1389、1473 |
 | 最上面 | 關於與授權 | 素材的作者和授權、隱私權政策、使用說明與支援 | 一樣（連結用瀏覽器打開） | README.md、STORE_IOS.md | `credits` |
 | 最上面 | 版號 | 點了檢查並載入最新版 | App 只顯示版號，更新在商店 | DEBUGGING.md、README.md | `update`、`update-entry`（比對文字）；完整「the page is the release version」 |
