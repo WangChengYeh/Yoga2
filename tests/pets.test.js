@@ -126,13 +126,13 @@ test('issue 1764: every pet seat in a level is out of her reach on the mat', asy
 // the real Luna, and no pet seat may lie within the pet's own size (FOOT reaches 0.25 m out) plus 0.1 m of her hands, feet, head
 // or hips. Measured on 0.19.156: the nearest is 0.50 m (樹式 at 32 s, her left hand).
 test('issue 1787: in every lesson, second by second, her hands, feet and head stay clear of every pet seat', async () => {
-  const [{ loadCharacter, position }, { prepareStandingCoach }, { ALL_LESSONS }, { SEATS }] = await Promise.all([
-    import('./helpers/character.js'), import('../src/coach/lesson/rig.js'), import('../src/courses/index.js'), import('../src/coach/roam/pet-follow.js')]);
+  const [{ loadCharacter, position }, { prepareStandingCoach }, { ALL_LESSONS }, { coachMotionAt }, { SEATS }] = await Promise.all([
+    import('./helpers/character.js'), import('../src/coach/lesson/rig.js'), import('../src/courses/index.js'), import('../src/coach/lesson/course.js'), import('../src/coach/roam/pet-follow.js')]);
   const model = await loadCharacter(), pose = prepareStandingCoach(model), clear = .25 + .1;
   const parts = ['LeftHand', 'RightHand', 'LeftForeArm', 'RightForeArm', 'LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase', 'LeftLeg', 'RightLeg', 'Head', 'Hips'];
   let nearest = { d: Infinity };
   for (const [id, lesson] of Object.entries(ALL_LESSONS)) for (let t = 0; t <= lesson.duration; t += 1) {
-    pose(t, id, lesson.motion(t)); model.updateMatrixWorld(true);
+    pose(t, id, coachMotionAt(id, t)); model.updateMatrixWorld(true);
     for (const part of parts) {
       const p = position(model, part);
       for (const s of SEATS) { const d = Math.hypot(p.x - s.x, p.z - s.z); if (d < nearest.d) nearest = { d, id, t, part, seat: `${s.x.toFixed(2)}, ${s.z.toFixed(2)}` }; }

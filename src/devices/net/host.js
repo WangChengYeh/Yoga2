@@ -1,7 +1,7 @@
 // 網路・我們的主機 (docs/MODULES.md): the one way the app talks to the host on the person's Mac (report-server/): where it is now, sending it
 // something, asking it something, taking a file from it. Its address changes whenever its tunnel starts again (issue 251), so it is read from the
 // file GitHub Pages serves (HOST_FILE) each time it is older than a few minutes; `fixed` is an address set by hand (?report=, the page's data-report-url).
-import { playerId } from './player.js?v=0.20.28';
+import { playerId } from './player.js?v=0.20.29';
 
 // Where the address is read: a plain JSON file GitHub Pages serves ({ url, urls, at }; report-server/tunnel.py writes it at the
 // root of main). Not api.github.com (the branch report-url): without a token it answers 60 times an hour for each address, and
