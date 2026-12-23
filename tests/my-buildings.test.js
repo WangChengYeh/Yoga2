@@ -453,5 +453,5 @@ test('issue 2012: 建築公司: what is said to her (「早安」「聽不懂」
   for (const t of ['恐龍', '紅色燈塔', '图书馆', '好漂亮的塔', '不是很高的塔', '加幾個窗戶的家']) { assert.match((await run(t)).reply, /記下來了/, t); assert.deepEqual((await run(t, '送出')).sent, [t], t); }
   assert.deepEqual((await run('海邊的燈塔', '加幾個窗戶', '送出')).sent, ['海邊的燈塔；加幾個窗戶']); for (const t of ['還可以蓋幾個', '可以蓋幾間房子', '可以蓋幾間嗎']) assert.match((await run(t)).reply, /5 棟/, t);
   for (const yes of ['對', '沒錯', '當然', '就是這個', '对啊']) assert.deepEqual((await run('海邊的燈塔', '有兩層樓', yes, '送出')).sent, ['海邊的燈塔；改成有兩層樓'], yes);
-  assert.deepEqual((await run('海邊的燈塔', '①', '恐龍', '送出')).sent, ['恐龍']); assert.match((await run('我在哪裡')).reply, /這裡是建築公司/); assert.match((await run('還要多久')).reply, /我的街區/);
+  assert.deepEqual((await run('海邊的燈塔', '①', '恐龍', '送出')).sent, ['恐龍']); assert.match((await run('我在哪裡')).reply, /這裡是建築公司/); for (const t of ['還要多久', '我的房子蓋好了嗎', '我的房子在哪裡', '我蓋的房子什麼時候會好']) assert.match((await run(t)).reply, /我的街區/, t); assert.match((await run('我想要什麼時候都開著的店')).reply, /記下來了/);
 });

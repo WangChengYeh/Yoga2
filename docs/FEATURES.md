@@ -134,10 +134,11 @@
 | 上課 | 開始、繼續、準備好了；暫停、等一下；我累了、喝水；膝蓋痛、頭暈、抽筋、不舒服 | 繼續；暫停；停課，叫人不要硬練 | `src/coach/talk/voice-intents.js` | `voice-intents` |
 | 上課 | 慢一點、太快、跟不上；正常速度、一倍速 | 慢一級；回到 1 倍 | `voice-intents.js` | `voice-intents` |
 | 上課 | 快一點、一點五倍；慢兩倍、半速；慢四倍、最慢 | 換速度 | `src/coach/talk/voice-controls.js` | `voice-controls` |
+| 都可以 | 大聲一點、小聲一點、聽不到 | 說按音量鍵 | `src/coach/talk/voice-controls.js` | `voice-controls` |
 | 上課 | 再一次、重播、沒看清楚；從頭開始、重新開始 | 這個動作再做；整堂重來 | 兩個檔 | `voice-intents`、`voice-controls` |
 | 上課 | 下一個、下一個動作、跳過、不想做；上一個動作；第二個動作 | 換動作。問「下一個動作是什麼」只說名稱 | `voice-controls.js`、`voice-intents.js` | `voice-controls`、`voice-intents` |
 | 上課 | 基本課程二、課程三、換到深蹲課程；換一堂課；這一堂的動作名稱 | 換課程（重新載入），「換一堂課」是下一堂；跳到那個動作。別堂課的動作名稱聽不懂 | `voice-controls.js` | `courses`、`voice-controls` |
-| 上課 | 現在做什麼、接下來做什麼、還有多久、怎麼做、要領、怎麼呼吸、我做得對嗎、你好 | 用說的回答 | `voice-intents.js` | `voice-intents` |
+| 上課 | 現在做什麼、接下來做什麼、還有多久、還剩幾個動作、怎麼做、要領、怎麼呼吸、我做得對嗎、你好 | 用說的回答 | `voice-intents.js` | `voice-intents` |
 | 都可以 | 看正面、看側面、看背面、重設視角 | 換鏡頭 | `voice-controls.js` | `voice-controls` |
 | 都可以 | 打開／關閉：相機、全螢幕、省電模式、教練骨架、受力點和肌肉、帶練語音、教練語音回覆、自動取景、除錯畫面 | 切換那一項 | `voice-controls.js` | `voice-controls` |
 | 都可以 | 停止語音、安靜、太吵；停止聆聽、不要聽了 | 她不說話；只關麥克風，相機照舊 | `voice-controls.js` | `voice-controls`、`default-media` |

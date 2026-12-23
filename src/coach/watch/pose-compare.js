@@ -210,6 +210,8 @@ function spokenPart(j, say, user) {
   const knee = /髖/.test(j.name) && say.match(/^([左右])膝/) ? JOINTS.find(q => q.name === say.slice(0, 2)) : null;
   return knee ? { ...j, name: knee.name, b: knee.b, cue: /彎一點|伸直一點/.test(say) ? knee.cue : say } : j;
 }
+/** How far the wrist is over the elbow, in upper arms; level: 0 unless the upper arm is level (仙人掌). */
+const raisedFore = (p, j, level = 0) => { const sh = p[j.key === 'lel' ? 11 : 12], el = p[j.b], wr = p[j.c], long = dist(sh, el) || 1; return level && Math.abs(sh[1] - el[1]) > long * .5 ? 0 : (el[1] - wr[1]) / long; };
 /** body: { target, metrics } (pose-evaluation.js bodyNow): what the pose asks of the whole body and what the camera measures of it, or null.
  *  Bending forward or turned, the trunk points at the phone or away: the flat picture's arm angles mean nothing and rest (a hand turned to the camera: its wrist), and where any comfortable depth
  *  will do (lesson.anyDepth), or the knees are hidden behind her arms, the hips go by the measured fold. What can hurt (warningOf) is the one to fix, whatever else is off; holding: what the last reading told (a warning, a joint); said: it has been told long enough to be on the screen. side: filmed from the side. worst.say: what she says of it (spoken-cue.js). away: the joints
@@ -231,8 +233,9 @@ export function evaluate(user, coach, body = null, holding = null, side = false,
     if (cur != null && tgt != null) { const room = roomFor(j, body?.target, cur > tgt); cur = cur < tgt ? Math.min(tgt, cur + room) : Math.max(tgt, cur - room); }
     if (body?.target?.higher && cur != null && tgt != null && /sh|hip/.test(j.key) && Math.abs(cur - tgt) < SHIN) cur = tgt;
     if (cur == null || tgt == null) { rows.push({ j, tgt, cur: null, diff: null, score: null }); continue; }
-    const diff = Math.abs(cur - tgt), score = Math.max(0, 100 - diff * 1.7);
-    rows.push({ j, tgt, cur, diff, score }); if (WRISTS.has(j.key) || ANKLES.has(j.key)) continue; // read 10 to 60 degrees wrong: drawn, not judged
+    const turned = !side && ELBOWS.has(j.key) && raisedFore(coach, j, 1) > .8 && raisedFore(user, j) < .4; // hers up from a level arm, the person's down or ahead: the elbow's angle alone is the same
+    const diff = turned ? Math.max(45, Math.abs(cur - tgt)) : Math.abs(cur - tgt), score = Math.max(0, 100 - diff * 1.7);
+    rows.push({ j: turned ? { ...j, cue: '前臂往上轉，指尖朝天花板，掌心朝前', say: '前臂往上轉' } : j, tgt, cur, diff, score }); if (WRISTS.has(j.key) || ANKLES.has(j.key)) continue; // read 10 to 60 degrees wrong: drawn, not judged
     sum += score; n++; if (!worst || over(rows.at(-1)) > over(worst)) worst = rows.at(-1);
   }
   // The feet wide (兩腿水平拉筋, 星星式): how much further apart than the hips, over the hips' width.
@@ -397,7 +400,7 @@ export function createPoseCompare({ now = () => performance.now() } = {}) {
       const target = side ? faceLike(front, seen) : front;
       if (body?.metrics) { const m = { ...body.metrics }; for (const k of ['knee', 'leftKnee', 'rightKnee', 'twist', 'fold']) if (Number.isFinite(m[k]) && Number.isFinite(was?.[k])) m[k] = was[k] + (m[k] - was[k]) * share; was = m; body = { ...body, metrics: m }; } else was = null;
       const ev = evaluate(seen, target, body, latest?.worst?.j.key ?? null, side, awayOf(coach, side), run >= 3), dt = last == null ? 0 : Math.min(life, (time - last) * hold.share) / 1000, last0 = last; last = time;
-      if (doing) { done += last0 == null ? 0 : Math.min(life, time - last0) / 1000; if (hold.now) { right = ev.score >= HOLD_AT && !ev.worst?.warning; history.push(ev.score); if (history.length > HISTORY) history.shift(); } if (right) held += dt; if (!hold.now) right = false; }
+      if (doing) { done += last0 == null ? 0 : Math.min(life, time - last0) / 1000; if (hold.now) { right = ev.score >= HOLD_AT && !ev.worst?.warning && !(ev.worst?.j.whole && isOff(ev.worst)) /* no step, no turn: told so, not held */; history.push(ev.score); if (history.length > HISTORY) history.shift(); } if (right) held += dt; if (!hold.now) right = false; }
       run = isOff(ev.worst) ? (latest?.worst?.j.key === ev.worst.j.key ? run + 1 : 1) : 0;
       const ideal = idealCoach(target, seen, lengths);
       if (firstTime == null) firstTime = time;

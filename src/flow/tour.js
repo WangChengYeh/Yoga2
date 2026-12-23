@@ -112,7 +112,7 @@ export function createTour({ levels, at, go, inTown, toTown, leaving = () => fal
     stop() { if (!on) return false; run++; on = false; return true; },
     /** 「暫停」 between two courses or levels: she waits there. → false: nothing to wait between now. 「繼續」: goOn(). */
     wait() { if (!on || !resting) return false; held = true; return true; },
-    goOn() { const was = on && held; held = false; return was; },
+    goOn() { const was = on && (held || resting); held = false; /* resting: the next course is coming by itself, 「開始」 is a yes to it */ return was; },
     get on() { return on; },
   };
 }

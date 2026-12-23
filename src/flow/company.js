@@ -22,7 +22,7 @@ export function createCompany({ mine, pick = pickPicture, copy = copyText, say =
   const LEAVES = /^(?:我想|我要|先)*(?:回家|回去|走吧|走了|離開|再見|掰掰|拜拜)了?$/, ANEW = /^(?:我想|我要|全部|可以|想)*(?:重新說|重說|重來|重新來|蓋別的|蓋別棟|換一個|換一棟|換別的|說錯了)[了嗎]?$/;
   const BARE = /^(?:我想要?|我要|想要?|幫我|請|來)*蓋(?:一?[棟間個座])?(?:房子|房屋|建築)$/; // no word on which
   const SENDS = t => t.length <= 10 && (/送出/.test(t) && !/不|別|還沒|等|怎麼|嗎/.test(t) || /^(?:好|那|就|請|可以|開始|幫我|我要|直接|這樣)*蓋(?:這個|這棟|這間|起來|房子)?[吧了]?$/.test(t));
-  const ASKED = [[/照片.*嗎$|怎麼.*照片/, '可以，請按「② 加一張照片」。'], [/送出.*嗎$|怎麼送/, '說「送出」，我就請主機開始蓋。'], [/幾棟|多少棟|(?:^|蓋|有|剩)幾[間個](?:房子|房屋)?[嗎啊呀]?$/, () => `還可以蓋 ${Math.max(0, mine.room)} 棟。`], [/^(?:我|這裡|這)(?:現在)?(?:在|是)哪|去哪|哪些地方/, '這裡是建築公司。想蓋房子就說說看，要離開就說「回地圖」。'], [/多久|幾天|什麼時候|好了嗎|在哪|哪裡/, '蓋好會出現在「我的街區」，關掉 App 也沒關係。'], [/錢|免費|為什麼|怎麼/, null], [/什麼|哪些|建議|推薦|範例|你決定|你選/, '什麼房子都可以，例如：「海邊的紅色燈塔，裡面有海豚表演」。']];
+  const ASKED = [[/照片.*嗎$|怎麼.*照片/, '可以，請按「② 加一張照片」。'], [/送出.*嗎$|怎麼送/, '說「送出」，我就請主機開始蓋。'], [/幾棟|多少棟|(?:^|蓋|有|剩)幾[間個](?:房子|房屋)?[嗎啊呀]?$/, () => `還可以蓋 ${Math.max(0, mine.room)} 棟。`], [/^(?:我|這裡|這)(?:現在)?(?:在|是)哪|去哪|哪些地方/, '這裡是建築公司。想蓋房子就說說看，要離開就說「回地圖」。'], [/多久|幾天|什麼時候|好了[嗎沒]|在哪|哪裡/, '蓋好會出現在「我的街區」，關掉 App 也沒關係。'], [/錢|免費|為什麼|怎麼/, null], [/什麼|哪些|建議|推薦|範例|你決定|你選/, '什麼房子都可以，例如：「海邊的紅色燈塔，裡面有海豚表演」。']];
   // With a wish kept, these add to it (the builder reads all of it); ① says it anew; anything else she asks about.
   // Said to her, not of a house: 「早安」「你好棒」「聽不懂」「我累了」.
   const CHAT = /^(?:你|妳)?(?:早|早安|午安|晚安|哈囉|哈+|嗨|hi|hello|好?棒|太棒了?|好厲害|好(?:漂亮|可愛|酷|美|玩))[啊的了]?$|^(?:你|妳)(?:好|是誰|叫什麼.*|幾歲)[啊呀]?$|^我?(?:聽|看)?不[懂到]了?$|^什麼意思$|^再說一[次遍]$|^我?(?:有點|好|很|肚子|口)*(?:累|餓|渴|冷|熱|無聊|睏)(?:死?了)?$|^(?:不會?|沒有?)痛了?$|^(?:轉身|跳舞|唱歌|講笑話)$/i;
@@ -100,7 +100,7 @@ export function createCompany({ mine, pick = pickPicture, copy = copyText, say =
       if (mine.closed) return null;
       const words = String(said || '').trim(), plain = understood(words).replace(/[\s，。！？、,.!?]|^[嗯呃喔]+(?=.)/g, '').replace(/(.)[耶啦喔哦欸囉呢]+$/, '$1'), on = hears() || (page === 'main' && !busy ? 'kept' : false); if (!on || !words) return null;
       if (on !== 'id' && on !== 'pair') {
-        const redo = on === 'redo', asked = plain.length <= 14 && !/的.{2,}$/.test(plain) && ASKED.find(([is]) => is.test(plain)); // 「什麼都賣的雜貨店」 is a wish
+        const redo = on === 'redo', asked = plain.length <= 14 && (!/的.{2,}$/.test(plain) || /^我.*(?:好了[嗎沒]|在哪裡?|多久|什麼時候[^的]*)$/.test(plain)) && ASKED.find(([is]) => is.test(plain)); // 「什麼都賣的雜貨店」 is a wish
         const meant = offer, sends = SENDS(plain); offer = '';
         if (meant && (YES.test(plain) || sends && /^(?:對|好|是|要|可以)/.test(plain))) { text = `${text}；改成${meant}`.slice(0, 500); tell(''); if (!sends) return `好，加上了：「改成${cut(meant)}」。要送出就說「送出」。`; }
         if (redo && CANCEL.test(plain)) { redoing = null; turn('redo'); return '好，不改。'; }

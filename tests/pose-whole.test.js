@@ -48,3 +48,14 @@ test('issue 1949: what the lesson\'s own words offer is right and held: the sole
   for (const [name, id, options] of [['foot down', 'y1-tree', { change: m => ({ ...m, tree: { left: 0, right: 0 } }) }], ['lying flat', 'y1-cobra', { move: lower(0) }], ['no tilt', 'y1-triangle', { change: m => ({ ...m, tilt: 0 }) }],
     ['前臂外轉, arms hanging', 'forearm-turn', { change: arms(a => { a.arm = .19; a.forearm = .19; a.depth = .06; a.forearmDepth = .06; }) }]]) { const r = seen(id, options); assert.notEqual(r.say, null, name); assert.equal(r.held, 0, name); }
 });
+test('issue 2030: 仙人掌手臂: forearms hanging down or pointing ahead are told to turn up and are not held; up, a little bent or low, they are right', () => {
+  const D = Math.PI / 180, set = (arm, fore, depth = .06) => ({ change: arms(a => { a.arm = arm * D; a.forearm = fore * D; a.depth = .06; a.forearmDepth = depth; }) });
+  for (const [arm, fore, depth] of [[90, 0], [90, 20], [80, -5], [90, 90, 6]]) { const r = seen('cactus', set(arm, fore, depth)); assert.equal(r.say, '前臂往上轉', `${arm} ${fore}`); assert.equal(r.held, 0, `${arm} ${fore}`); }
+  for (const [arm, fore] of [[90, 180], [90, 170], [80, 175], [90, 165]]) { const r = seen('cactus', set(arm, fore)); assert.equal(r.say, null, `${arm} ${fore}`); assert.ok(r.held > 1.5, `${arm} ${fore}`); }
+});
+test('issue 2030: whoever only stands through a lunge or a twist holds nothing, whatever the score', () => {
+  for (const [id, k] of [['lunge', 'lunge'], ['y1-warrior-1', 'lunge'], ['y1-twist', 'twist'], ['y1-twist-deep', 'twist']]) for (const part of [0, .12]) {
+    const r = seen(id, { change: m => ({ ...m, knee: 0, shin: 0, ...(k === 'twist' ? { twist: m.twist * part } : { lunge: { ...m.lunge, stride: m.lunge.stride * part, back: 0 } }) }) });
+    assert.ok(r.say, `${id} ${part}: told`); assert.equal(r.held, 0, `${id} ${part}: ${r.score}`);
+  }
+});
