@@ -238,3 +238,10 @@ test('issue 1753: closed while 回報這句 is sending: the button is left alone
   assert.equal(h.node('voice-reply-report').textContent, said);
   assert.equal(h.node('voice-reply-report').listeners.click, undefined);
 });
+test('issue 2042: with the camera open and left out, the 3D in the picture is where it is on the screen, not stretched over the whole stage', async () => {
+  const canvas = { width: 390, height: 844, toBlob: fn => fn(new Blob(['png'])) }, set = {}, node = { style: { setProperty: (k, v, p) => { set[k] = [v, p]; } } };
+  const viewport = { getBoundingClientRect: () => ({ left: 10, top: 60, width: 390, height: 466 }) };
+  await captureReport({ id, camera: false, stage: { getBoundingClientRect: () => ({ left: 10, top: 20, width: 390, height: 844 }) }, human: {}, render: () => null, diagnostics: () => ({}), doc: { getElementById: k => (k === 'viewport' ? viewport : null), body: { classList: { contains: () => false } } }, win: { screen: {}, innerWidth: 390, innerHeight: 844, location: {}, navigator: {} },
+    screenshot: async (_, o) => { o.onclone({ querySelector: s => (s === '#viewport' ? node : null), querySelectorAll: () => [] }); return canvas; } });
+  assert.deepEqual(set, { inset: ['auto', 'important'], left: ['0px', 'important'], top: ['40px', 'important'], width: ['390px', 'important'], height: ['466px', 'important'] });
+});

@@ -342,7 +342,8 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     rollWant.copy(want).addScaledVector(rollAxis, -want.dot(rollAxis));
     if (rollNow.lengthSq() < 1e-8 || rollWant.lengthSq() < 1e-8) return 0;
     rollNow.normalize(); rollWant.normalize();
-    const angle = THREE.MathUtils.clamp(Math.atan2(rollAxis.dot(new THREE.Vector3().crossVectors(rollNow, rollWant)), rollNow.dot(rollWant)), -most, most);
+    const angle = THREE.MathUtils.clamp(Math.atan2(rollAxis.dot(new THREE.Vector3().crossVectors(rollNow, rollWant)), rollNow.dot(rollWant)), -most, most)
+      * (most < Math.PI ? Math.min(1, (Math.PI - rollNow.angleTo(rollWant)) / (Math.PI / 6)) : 1); // straight behind: neither way round, not from one limit to the other in a frame
     turn(bone, rollAxis.clone(), angle * share); return angle * (1 - share);
   }
   const restFeet = legs.map(() => ({ at: new THREE.Vector3(), q: new THREE.Quaternion() })), nowFoot = new THREE.Vector3();

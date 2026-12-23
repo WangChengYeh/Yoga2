@@ -34,7 +34,7 @@ export function levelPrefetch({ base, packs = null, withFiles = null, wait = nul
   const packUrl = p => versioned(`${packs}${p.file}`, ...(p.sha256 ? [`h-${p.sha256.slice(0, 12)}`] : []));
   // The pack: read as it arrives (progress), then cut into its files.
   async function viaPack(j, p, signal) {
-    j.total = p.bytes;
+    j.total = p.bytes; j.sooner = () => net.sooner?.(packUrl(p), NOW);
     const buf = new Uint8Array(await net.get(packUrl(p), { priority: j.first ? NOW : LATER, bytes: p.bytes, signal, what: 'Pack', onProgress: ({ got }) => { j.got = got; } }));
     j.got = buf.length;
     if (String.fromCharCode(...buf.subarray(0, 4)) !== 'YPK1') throw new Error(`${p.file} is not a pack`);
@@ -81,7 +81,7 @@ export function levelPrefetch({ base, packs = null, withFiles = null, wait = nul
   }
   function enqueue(ids, first) {
     const list = ids.map(job).filter(j => !j.done);
-    for (const j of list) j.first ||= first;
+    for (const j of list) { j.first ||= first; if (first && j === running) j.sooner?.(); } // coming already, asked for ahead: now she waits at its door
     for (const j of list) { const i = queue.indexOf(j); if (i >= 0) queue.splice(i, 1); }
     if (first) {
       queue.unshift(...list.filter(j => j !== running));

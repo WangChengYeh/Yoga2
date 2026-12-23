@@ -12,7 +12,7 @@ import { bonesOf } from '../../show-kit/bones.js?v=0.20.27';
 export const LIMBS = Object.freeze({ LeftHand: 'LeftHand', LeftHandMiddle1: 'LeftHand', RightHand: 'RightHand', RightHandMiddle1: 'RightHand', LeftFoot: 'LeftFoot', LeftToeBase: 'LeftFoot',
   RightFoot: 'RightFoot', RightToeBase: 'RightFoot', LeftLeg: 'LeftLeg', RightLeg: 'RightLeg', Hips: 'Hips', Spine2: 'Spine2', Head: 'Head' });
 /** A circle's radius (m) when it carries all of her; one carrying less than LOAD_AT % is not drawn. */
-export const LOAD_RADIUS = .175, LOAD_AT = 3, MUSCLE_AT = 8;
+export const LOAD_RADIUS = .175, LOAD_AT = 3, MUSCLE_AT = 11, MUSCLE_GONE = 5;
 export const radiusOf = (percent) => LOAD_RADIUS * Math.sqrt(Math.max(0, percent) / 100);
 /** { limb: { at, percent } } from a result of simulate(). */
 export function loadPoints(result) {
@@ -24,12 +24,13 @@ export function loadPoints(result) {
   for (const k of Object.keys(out)) if (out[k].percent < LOAD_AT) delete out[k];
   return out;
 }
-/** { 'Left 股四頭肌': percent } from a result of simulate(): the trunk's muscles are both sides', but one side's where the joint names it (左腰: a side bend). */
-export function workingMuscles(result) {
+/** { 'Left 股四頭肌': percent } from a result of simulate(): the trunk's muscles are both sides', but one side's where the joint names it (左腰: a side bend).
+ *  lit(key): it glows already. One begins at MUSCLE_AT and stays until it is under MUSCLE_GONE: her breathing moves many between 5 and 10 %, and at one limit they came and went by themselves. */
+export function workingMuscles(result, lit = () => false) {
   const out = {};
   for (const m of result?.muscles || []) {
-    if (m.percent < MUSCLE_AT || !REGIONS[m.muscle]) continue;
-    for (const side of m.joint.startsWith('左') ? ['Left'] : m.joint.startsWith('右') ? ['Right'] : ['Left', 'Right']) { const k = `${side} ${m.muscle}`; out[k] = Math.max(out[k] || 0, Math.min(100, m.percent)); }
+    if (m.percent < MUSCLE_GONE || !REGIONS[m.muscle]) continue;
+    for (const side of m.joint.startsWith('左') ? ['Left'] : m.joint.startsWith('右') ? ['Right'] : ['Left', 'Right']) { const k = `${side} ${m.muscle}`; if (m.percent >= MUSCLE_AT || lit(k)) out[k] = Math.max(out[k] || 0, Math.min(100, m.percent)); }
   }
   return out;
 }
@@ -153,15 +154,15 @@ export function createBodyMarks({ stage, model }) {
   const quad = new THREE.PlaneGeometry(2, 2), ring = new THREE.InstancedBufferAttribute(new Float32Array(LIMB_NAMES.length), 1); quad.setAttribute('ring', ring);
   const circle = new THREE.ShaderMaterial({ vertexShader: LOAD.vertex, fragmentShader: LOAD.fragment, transparent: true, depthTest: false, depthWrite: false, toneMapped: false });
   const loads = new THREE.InstancedMesh(quad, circle, LIMB_NAMES.length); loads.count = 0; loads.frustumCulled = false; loads.renderOrder = 21; loads.name = 'Yoga2Loads'; group.add(loads); owned.push(quad, circle, loads);
-  const shown = LIMB_NAMES.map(() => ({ at: null, percent: 0 })), m = new THREE.Matrix4(); let disposed = false, last = null;
+  const shown = LIMB_NAMES.map(() => ({ at: null, percent: 0 })), m = new THREE.Matrix4(); let disposed = false, last = null, lit = {};
   return {
     group, loads,
     /** What is drawn now (checks): { loads: { limb: percent }, muscles: { key: 0–1 } }. */
     get shown() { return { loads: Object.fromEntries(LIMB_NAMES.map((n, i) => [n, shown[i].percent]).filter(([, p]) => p > .5)), muscles: Object.fromEntries(MUSCLES.map((n, i) => [n, work.value[i]]).filter(([, p]) => p > .005)) }; },
     update(result, seconds) {
       if (disposed) return; const dt = last === null ? 0 : Math.max(0, seconds - last), k = 1 - Math.exp(-dt / EASE_S); last = seconds;
-      if (!result) { if (group.visible) { group.visible = false; work.value.fill(0); for (const s of shown) s.percent = 0; } return; }
-      const points = loadPoints(result), muscles = workingMuscles(result); let count = 0, any = false;
+      if (!result) { if (group.visible) { group.visible = false; lit = {}; work.value.fill(0); for (const s of shown) s.percent = 0; } return; }
+      const points = loadPoints(result), muscles = lit = workingMuscles(result, (k) => k in lit); let count = 0, any = false;
       shown.forEach((s, i) => {
         const to = points[LIMB_NAMES[i]]; if (to) s.at = s.at && s.percent > .5 ? s.at.map((v, j) => v + (to.at[j] - v) * k) : [...to.at];
         s.percent += ((to?.percent || 0) - s.percent) * k; if (s.percent <= .5 || !s.at) return;
