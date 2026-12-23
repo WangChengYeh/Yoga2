@@ -185,7 +185,7 @@ try {
       if($('local-ai-retry')?.dataset.allow==='1')$('local-ai-retry').click();
       // A load the phone killed in an earlier run is remembered and not tried again by itself (issue 347);
       // on the test phone that was the last run's browser, not this version (issue 388): try again, as 重試 does.
-      else if(/GEMMA_FAILED_BEFORE/.test($('local-ai-status')?.textContent||'')&&!$('local-ai-retry').hidden)$('local-ai-retry').click();
+      else if(/FAILED_BEFORE/.test($('local-ai-status')?.textContent||'')&&!$('local-ai-retry').hidden)$('local-ai-retry').click();
       for(let i=0;i<600&&!($('local-ai-status')?.textContent||'').startsWith('AI 對話已開啟');i++)await new Promise(r=>setTimeout(r,500));
       return {status:($('local-ai-status')?.textContent||'').slice(0,80),s:Math.round((performance.now()-t0)/1000)};`, 330000);
     check('the AI loads on the phone', ai.status.startsWith('AI 對話已開啟'), `${ai.s} s: ${ai.status}`);

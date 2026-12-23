@@ -12,6 +12,8 @@ const descriptions={
  GEMMA_NO_F16:'本機 AI 需要顯示晶片支援 WebGPU 的 16 位元運算（shader-f16），這個瀏覽器或裝置沒有，所以不使用 AI；基本語音指令仍可使用。',
  GPU_NO_ROOM:'3D 畫面已經用掉大部分顯示記憶體，這台裝置放不下 AI 模型；基本語音指令仍可使用。離開目前的場地後可以再按「重試 AI 教練」。',
  IOS_USE_APP:'iPhone 的網頁版不能下載 AI：模型太大，載入後 Safari 會被系統關掉。AI 對話教練要用 iPhone App；網頁版的課程、關卡、語音帶練和基本語音指令都照常可以用。',
+ NATIVE_LLM_FAILED_BEFORE:'本機 AI 之前載入到一半就停了，所以沒有自動再試；模型檔不用重新下載。按「重試 AI 教練」再試一次；基本語音指令仍可使用。',
+ NATIVE_LLM_NO_MODEL:'這台裝置的記憶體或剩餘空間不夠放 AI 模型；基本語音指令仍可使用。',
  GEMMA_FAILED_BEFORE:'本機 AI 之前在這個瀏覽器載入失敗，不再自動重試；基本語音指令仍可使用。',
  GPU_ADAPTER_NULL:'WebGPU API 存在，但 requestAdapter() 回傳 null，瀏覽器未提供可用 GPU。瀏覽器沒有回傳更詳細原因；不能據此判定記憶體不足。',
  GPU_CHECK_TIMEOUT:'取得 GPU 超過 10 秒，瀏覽器未完成 requestAdapter()。尚未開始下載模型；這不能證明記憶體不足。已取消本次啟動，可稍後重試。',

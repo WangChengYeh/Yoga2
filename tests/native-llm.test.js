@@ -111,6 +111,17 @@ test('a device where no model fits says so', async () => {
   assert.equal(app.calls.filter(c => c[0] === 'load').length, 0);
 });
 
+// Agent 2's Android full test of 0.20.21: the file was there, a load cut off on the GPU and one on the CPU, and the AI said that no model fits.
+test('issue 1986: every way marked as failed is not 「no model」: it says so, and 重試 tries them again', async () => {
+  const { aiFailureMessage } = await import('../src/devices/ai/diagnostics.js'), facts = { failed: ['gemma-4-E2B-it.litertlm|npu', 'gemma-4-E2B-it.litertlm|gpu', 'gemma-4-E2B-it.litertlm|cpu'], present: ['gemma-4-E2B-it.litertlm'] };
+  const app = fakeApp({ facts }), { ai } = coach(app); await ai.enable(); await tick(); await tick();
+  assert.equal(ai.diagnostics.failure.code, 'NATIVE_LLM_FAILED_BEFORE'); assert.equal(app.calls.filter(c => c[0] === 'load').length, 0, 'not tried by itself: it may be what closed the app');
+  const said = aiFailureMessage(ai.diagnostics.failure); assert.match(said, /重試 AI 教練/); assert.match(said, /不用重新下載/); assert.doesNotMatch(said, /未分類/);
+  facts.failed = []; await ai.enable(); await tick(); await tick(); await tick();
+  assert.equal(app.calls.filter(c => c[0] === 'load').length, 1, 'the marks cleared (forget): it loads');
+  assert.match(aiFailureMessage({ code: 'NATIVE_LLM_NO_MODEL' }), /記憶體或剩餘空間不夠/);
+});
+
 // The quality check, 2026-12-21: 「第一次打開連跳權限…2.6 GB 下載一起問，按「先不要」也不會被記住」. On iPhone and Mac a model that has
 // to be downloaded is asked for in the page (the 「允許下載 AI 模型」 button, code MODEL_NEEDS_OK), not by the system at every start.
 test('iPhone and Mac: nothing on the device and no OK yet → MODEL_NEEDS_OK, the app is not asked to load (no system question)', async () => {
