@@ -132,4 +132,4 @@
 | 事情 | 唯一的規則 | 規則在哪 | 各個地方只給什麼 | 測試 |
 |---|---|---|---|---|
 | **主機的回答是什麼意思** | 503 是現在沒開（例如雲端硬碟不見了），等一下再問，什麼都不改；404 才是沒有這一個。同一份送兩次（回答在路上掉了）只算一份：編號由裝置給，剛給的編號回 409 就是收到了；重做還在等的時候，人再按一次也是同一份。等回答最多 60 秒，上傳另外照檔案大小給時間 | `devices/net/host.js`、`report-server/server.py`、`report-server/buildings.py` | 這一份的編號 | `tests/host-custom-flows.test.js`、`report-server/test_server.py` |
-| **已經有的留著** | 收下的建築、造型，在新的做好之前，或主機沒有它的紀錄時，都照樣能用；重做中、重做被拒絕，別人拿到的也是原本那一棟。主機重開後還沒做完的，要說清楚再送一次；開不了的 issue 記下來補開。這台裝置存不下就說，房間照樣能用；做好的房子存不下只說一次，不一直重抓，人按那一棟才再拿 | `flow/my-buildings.js`、`flow/my-outfit.js`、`flow/my-pets.js`；`report-server/buildings.py`、`report-server/pets.py` | 無 | `tests/host-custom-flows.test.js`、`tests/my-buildings.test.js`、`report-server/test_server.py` |
+| **已經有的留著** | 收下的建築、造型，在新的做好之前，或主機沒有它的紀錄時，都照樣能用；重做中、重做被拒絕，別人拿到的也是原本那一棟。主機重開後還沒做完的，要說清楚再送一次；開不了的 issue 記下來補開。這台裝置存不下就說，房間照樣能用；做好的房子存不下只說一次，不一直重抓，人要它（按那一棟，或再加一次）才再拿 | `flow/my-buildings.js`、`flow/my-outfit.js`、`flow/my-pets.js`；`report-server/buildings.py`、`report-server/pets.py` | 無 | `tests/host-custom-flows.test.js`、`tests/my-buildings.test.js`、`report-server/test_server.py` |
