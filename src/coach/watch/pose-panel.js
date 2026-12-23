@@ -10,7 +10,7 @@ import { CAMERA_FPS, ANALYSIS_FPS, cameraPreferences } from '../../devices/stage
 import { humanObservation, humanContext } from '../talk/coach-context.js?v=0.20.23';
 import { CameraSession, createBodyCamera } from '../../devices/body-camera/index.js?v=0.20.23';
 import { createPoseEngine } from './pose-engine.js?v=0.20.23';
-import { feedbackKey, isFreshResult } from './pose-rules.js?v=0.20.23';
+import { feedbackKey, isFreshResult, holdOf } from './pose-rules.js?v=0.20.23';
 import { framingNow } from './framing-hint.js?v=0.20.23';
 import { poseScores, learnStanding, ScoreDisplay } from './pose-score.js?v=0.20.23';
 import { Standing } from './pose-body.js?v=0.20.23';
@@ -113,7 +113,7 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
       const aspect=video.videoWidth/video.videoHeight||1;if(people.length===1&&data.context?.frame&&data.context.playing)learnStanding(standing,people[0],data.context.frame,aspect);
       // 骨架對齊比對 (pose-compare.js, issue 1445): her skeleton now against the person's. Its score is 像教練, its joint most
       // off is the hint and the voice (「也換成它的」); 在鏡頭 stays pose-score.js's.
-      const move=data.context?.frame?.lesson,at=data.context?.frame?.localTime;if(move){names.set(move.id,move.name);const {index}=data.context.frame;if(doing.move===move.id&&at<doing.at-1){if(index===doing.index)compare.again();else compare.finish(now);}doing={move:move.id,index,at};}const compared=people.length===1&&move?compare.update(people[0],coachPoints()?.points,move.id,now,aspect,data.capturedAt,Boolean(move.side),Boolean(data.context.playing)&&evaluator.raw?.status!=='unknown' /* what the last reading could not judge (half the body, no light) is not held */,bodyNow(data,data.context.frame,{aspect,standing}),Math.min(READING_GAP_MAX,readingLife(now-data.capturedAt,evaluator.gap))):(compare.lost(move?.id,now),null);
+      const move=data.context?.frame?.lesson,at=data.context?.frame?.localTime,hold=move&&holdOf(data.context.frame,doing.move===move.id?doing.at:null);if(move){names.set(move.id,move.name);const {index}=data.context.frame;if(doing.move===move.id&&at<doing.at-1){if(index===doing.index)compare.again();else compare.finish(now);}doing={move:move.id,index,at};}const compared=people.length===1&&move?compare.update(people[0],coachPoints()?.points,move.id,now,aspect,data.capturedAt,Boolean(move.side),Boolean(data.context.playing)&&evaluator.raw?.status!=='unknown' /* what the last reading could not judge (half the body, no light) is not held */,bodyNow(data,data.context.frame,{aspect,standing}),Math.min(READING_GAP_MAX,readingLife(now-data.capturedAt,evaluator.gap)),hold):(compare.lost(move?.id,now),null);
       if(data.context?.frame?.complete)compare.finish(now); // the course ended on this move: its words come now, not when the next one begins
       const scores=withCompare(people.length===1?poseScores(people[0],data.context?.frame,aspect,data.worldLandmarks?.[0],standing):{inFrame:0,match:0,parts:{}},compared);
       showScores(scores);

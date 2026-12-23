@@ -53,6 +53,8 @@ const STAYS = 8;
 /** The whole body's part (how far down, turned), once told, is right when this much closer than what is told at first (degrees): at the edge the words do not come and go. */
 const LEAVES = 4;
 export const HOLD_AT = 85, CLOSE = 16 /* degrees. What the pose model reads of the coach's own picture is up to 15 off at a shoulder, an elbow, a hip or a knee: less is not told */, CLOSE_WHOLE = 8, HISTORY = 360, SMOOTH = .38, VOICE_EVERY_MS = 7000, VISIBLE = .35;
+/** A move seen done for less than this (seconds) was only passed by: no result. */
+const SHORTEST = 1.5;
 
 // Its eight poses: how long to hold, breathing, what it trains, the cue and what to look out for. Yoga2's courses
 // read them by name (山式 …) where a move is one of these.
@@ -360,18 +362,19 @@ export function createWarningHold() {
   };
 }
 export function createPoseCompare({ now = () => performance.now() } = {}) {
-  let user = null, last = null, held = 0, history = [], latest = null, lastVoice = -Infinity, run = 0 /* readings in a row that told the same */, was = null /* the whole body's measures, smoothed as the points are */, scope = null;
+  let user = null, last = null, held = 0, history = [], done = 0 /* seconds of this move seen done, on the way in and out too */, right = false /* the last one in a hold was held */, latest = null, lastVoice = -Infinity, run = 0 /* readings in a row that told the same */, was = null /* the whole body's measures, smoothed as the points are */, scope = null;
   const lengths = {};  // the person's build, kept across moves
   let latency = null, fps = 0, frames = 0, since = null;  // 辨識延遲 and fps: in the debug bundle only
   // 完美骨架每段長度 over time (the person, 2026-12-21: 「應該隨著時間不大變化，但是可能因為角度，量測偏差，要記錄，好debugging」):
   // once a second, each limb of the ideal skeleton and of the person as seen, over the person's trunk; the last LENGTH_LOG of them.
   const lengthLog = []; let lastLength = -Infinity, firstTime = null;
   let finished = null;  // the move just done: its curve and seconds, given after it (「時間軸的分數也是做完給的」)
+  const again = () => { held = 0; history = []; done = 0; right = false; };
   // The move is over (another began, or the course ended on it): its words, and the count starts from nothing.
-  const finish = (time = last) => { if (history.length >= 10) finished = { key: scope, at: time, ...tally(history, held) }; held = 0; history = []; };
+  const finish = (time = last) => { if (done >= SHORTEST && history.length) finished = { key: scope, at: time, ...tally(history, held) }; again(); };
   // Nobody to compare now (a reading without the person, the camera off): the points are let go, the move, its seconds and its curve
   // stay, for it goes on when they are seen again. The time away is not held.
-  const lost = (key = scope, time = last) => { if (key !== scope) reset(key, time); user = null; last = null; latest = null; was = null; run = 0; };
+  const lost = (key = scope, time = last) => { if (key !== scope) reset(key, time); user = null; last = null; latest = null; was = null; run = 0; right = false; };
   const reset = (key = null, time = last) => { finish(time ?? last); scope = key; lost(); };
   return {
     /** landmarks: the person's (MediaPipe); coach: her points (skeleton.js); key: the lesson and move (a new one starts over). */
@@ -380,7 +383,9 @@ export function createPoseCompare({ now = () => performance.now() } = {}) {
     /** body: what the camera measures of the whole body (evaluate). While a warning holds, no seconds are counted. */
     /** life: how long (ms) a reading speaks for on this phone (pose-evaluation.js readingLife): the most one adds to the seconds held. */
     /** doing: the lesson plays; paused, she is compared but no seconds and no curve are counted. */
-    update(landmarks, coach, key = null, time = now(), aspect = 1, capturedAt = null, side = false, doing = true, body = null, life = 1500) {
+    /** hold: is she holding the pose now, and which share of the time since the last reading she was (pose-rules.js holdOf). Only
+     *  the hold gives seconds and a curve, not the way in or out; the hold's last piece goes by its last reading. */
+    update(landmarks, coach, key = null, time = now(), aspect = 1, capturedAt = null, side = false, doing = true, body = null, life = 1500, hold = { now: true, share: 1 }) {
       if (capturedAt != null && Number.isFinite(capturedAt)) latency = Math.max(0, time - capturedAt);
       if (since == null) since = time; else { frames++; if (time - since >= 1000) { fps = frames * 1000 / (time - since); frames = 0; since = time; } }
       if (key !== scope) reset(key, time);
@@ -391,8 +396,8 @@ export function createPoseCompare({ now = () => performance.now() } = {}) {
       const seen = square(user, aspect); learnLengths(lengths, seen);
       const target = side ? faceLike(front, seen) : front;
       if (body?.metrics) { const m = { ...body.metrics }; for (const k of ['knee', 'leftKnee', 'rightKnee', 'twist', 'fold']) if (Number.isFinite(m[k]) && Number.isFinite(was?.[k])) m[k] = was[k] + (m[k] - was[k]) * share; was = m; body = { ...body, metrics: m }; } else was = null;
-      const ev = evaluate(seen, target, body, latest?.worst?.j.key ?? null, side, awayOf(coach, side), run >= 3), dt = last == null ? 0 : Math.min(life, time - last) / 1000; last = time;
-      if (doing) { if (ev.score >= HOLD_AT && !ev.worst?.warning) held += dt; history.push(ev.score); if (history.length > HISTORY) history.shift(); }
+      const ev = evaluate(seen, target, body, latest?.worst?.j.key ?? null, side, awayOf(coach, side), run >= 3), dt = last == null ? 0 : Math.min(life, (time - last) * hold.share) / 1000, last0 = last; last = time;
+      if (doing) { done += last0 == null ? 0 : Math.min(life, time - last0) / 1000; if (hold.now) { right = ev.score >= HOLD_AT && !ev.worst?.warning; history.push(ev.score); if (history.length > HISTORY) history.shift(); } if (right) held += dt; if (!hold.now) right = false; }
       run = isOff(ev.worst) ? (latest?.worst?.j.key === ev.worst.j.key ? run + 1 : 1) : 0;
       const ideal = idealCoach(target, seen, lengths);
       if (firstTime == null) firstTime = time;
@@ -407,7 +412,7 @@ export function createPoseCompare({ now = () => performance.now() } = {}) {
     },
     finish, lost,
     /** The same move from its beginning again (再一次, 從頭開始): its seconds and its curve too. */
-    again() { held = 0; history = []; },
+    again,
     get latest() { return latest; },
     /** The move just done: { key, average, best, held, curve }, or null. */
     get finished() { return finished; },

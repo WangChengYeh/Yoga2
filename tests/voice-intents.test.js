@@ -116,7 +116,7 @@ test('issue 1970: in a room that takes a description, a command is the whole sen
   const { classifyControl } = await import('../src/coach/talk/voice-controls.js'), known = t => classifyUtterance(t, { exact: true }) !== 'unknown' || Boolean(classifyControl(t, Date.now(), { exact: true }));
   for (const t of ['湖邊可以休息的小木屋', '加一個休息區', '船跑太快了', '不要太吵的咖啡店', '可以從旁邊看海的房子', '球掉下來太慢了']) assert.equal(known(t), false, t);
   for (const t of ['安靜', '停止聆聽', '關閉相機', '回報問題', '暫停', '繼續', '慢一點']) assert.equal(known(t), true, t);
-  const { readFileSync } = await import('node:fs'); assert.match(readFileSync(new URL('../src/coach/talk/voice-panel.js', import.meta.url), 'utf8'), /known:classifyUtterance\(text,\{exact:true\}\)/);
+  const { readFileSync } = await import('node:fs'); assert.match(readFileSync(new URL('../src/coach/talk/voice-panel.js', import.meta.url), 'utf8'), /known:.{0,60}classifyUtterance\(text,\{exact:true\}\)/);
 });
 
 test('issue 1978: 「我做得對嗎」: what to move and which way; seen but between holds; not whole in the picture; the course done', async () => {
@@ -134,4 +134,20 @@ test('issue 1985: the plain words for stop, start and go on, without the AI', ()
 test('issue 1985: 「仙人掌手臂要注意什麼？」 (README) is answered without the AI, that movement or this one', () => {
   assert.match(respond('仙人掌手臂要注意什麼？').reply, /^仙人掌手臂。/); assert.match(respond('深蹲肌力要注意什麼').reply, /^深蹲肌力。/); assert.match(respond('這個動作要注意什麼').reply, /^左右側伸展。/);
   for (const t of ['現在做什麼', '動作要領']) assert.notEqual(classifyUtterance(t), 'unknown', t); // what she tells people to ask while the AI loads
+});
+test('issue 2012: the course is over: 「開始」 begins it anew, as she says it can', () => {
+  const over = state({ time: 1e6, playing: false }); assert.equal(respond('開始', over).action.type, 'repeat'); assert.equal(respond('繼續', over).action, null);
+});
+test('issue 2012: a pain, dizziness or a fall, whichever words say it, stops the lesson; no pain, and what to do for one, does not', () => {
+  for (const t of ['膝蓋痛', '腰好痛', '這樣會痛嗎', '手腕疼', '頭暈', '我頭暈可以停嗎', '膝蓋痛沒辦法練', '我練到抽筋了', '膝蓋痛可以休息嗎', '腿抽筋可以停吗', '頭暈怎麼辦', '想吐', '腳抽筋了', '我扭到了', '我跌倒了', '喘不過氣', '我不舒服', '我膝蓋不能動很痛']) {
+    const { reply, action } = respond(t, state({ playing: true })); assert.equal(action?.type, 'pause', t); assert.match(reply, /^先停下來。.*不要再練/, t);
+  }
+  for (const t of ['不痛', '不會痛', '膝蓋不痛了', '沒有很痛', '沒有不舒服', '沒有頭暈', '不是很痛', '腰痛好了', '頭暈好多了', '腰痛適合做瑜伽嗎', '這個動作對腰痛好嗎', '膝蓋有點痛可以練什麼', '這樣會受傷嗎', '肩膀痛可以練什麼', '腰痛能做嗎', '怎麼避免受傷', '我會暈車']) assert.notEqual(classifyUtterance(t), 'pause', t);
+  assert.match(respond('我累了', state({ playing: true })).reply, /再叫我繼續/, 'tired: she waits');
+  for (const [t, told] of [['膝蓋痛', 'pause'], ['頭暈', 'pause'], ['受傷動物的醫院', 'unknown'], ['會讓人頭暈的高塔', 'unknown']]) assert.equal(classifyUtterance(t, { exact: true }), told, `建築公司: ${t}`);
+});
+test('issue 2012: more of the plain words in a lesson, without the AI: to stop, how many are left, which one it is', () => {
+  for (const t of ['我不做了', '今天到這裡', '先這樣', '我去接電話', '等我十秒', '累死了', 'stop']) assert.equal(classifyUtterance(t), 'pause', t);
+  for (const [t, intent] of [['還要多久', 'remaining'], ['這是什麼動作', 'current'], ['這動作怎麼做', 'how'], ['示範一次', 'repeat'], ['速度調慢', 'slow'], ['要吸氣還是吐氣', 'breath'], ['start', 'resume'], ['第幾個動作', 'count'], ['等我變瘦', 'unknown']]) assert.equal(classifyUtterance(t), intent, t);
+  assert.match(respond('還剩幾個動作').reply, /^這是第\d+個動作，總共\d+個。$/); assert.match(respond('還剩幾個動作', state({ time: 1e6, playing: false })).reply, /都做完了/);
 });

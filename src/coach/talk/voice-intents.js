@@ -3,27 +3,39 @@ import { inApp } from '../../devices/platform/index.js?v=0.20.23';
 import { ALL_LESSONS, LESSONS, COURSE_DURATION, courseFrame } from '../lesson/course.js?v=0.20.23';
 
 const phrases = {
-  slow: ['慢一點','慢一点','放慢','放慢一點','放慢一点','慢點','慢点','速度慢一點','速度慢一点'],
+  slow: ['慢一點','慢一点','放慢','放慢一點','放慢一点','速度調慢','速度调慢','調慢','调慢','慢點','慢点','速度慢一點','速度慢一点'],
   normal: ['正常速度','恢復正常','恢复正常','原速','一倍速','恢復速度','恢复速度','速度恢復正常','速度恢复正常','正常播放','速度正常'],
-  repeat: ['再一次','再來一次','再来一次','重播','重做一次'],
-  pause: ['暫停','暂停','先暫停','先暂停','停一下','等一下','先等等','停','停下來','停下来','停止','停一停','等等','等一等','等我','先等一下','先停一下','我不想做了','不做了','我不想練了','不練了'],
-  resume: ['繼續','继续','繼續播放','继续播放','開始','开始','開始帶練','开始带练','準備好了','准备好了','我準備好了','我准备好了'],
+  repeat: ['再一次','再來一次','再来一次','重播','重做一次','示範一次','示范一次'],
+  pause: ['暫停','暂停','先暫停','先暂停','停一下','等一下','先等等','停','停下來','停下来','停止','停一停','等等','等一等','等我','先等一下','先停一下','我不想做了','不做了','我不想練了','不練了','我不做了','我不練了','今天到這裡','今天到这里','今天先到這裡','今天先到这里','先到這裡','先到这里','先這樣','先这样','stop','pause','wait'],
+  resume: ['繼續','继续','繼續播放','继续播放','開始','开始','開始帶練','开始带练','準備好了','准备好了','我準備好了','我准备好了','start','go','continue','resume'],
   hello: ['你好','嗨','哈囉','哈啰','hello','hi'],
-  current: ['現在做什麼','现在做什么','現在是什麼動作','现在是什么动作','這個動作叫什麼','这个动作叫什么','今天怎麼練','今天怎么练','今天練什麼','今天练什么'],
+  current: ['這是什麼動作','这是什么动作','這個叫什麼','这个叫什么','這是哪個動作','这是哪个动作','做到哪了','做到哪裡了','做到哪里了','現在做什麼','现在做什么','現在是什麼動作','现在是什么动作','這個動作叫什麼','这个动作叫什么','今天怎麼練','今天怎么练','今天練什麼','今天练什么'],
   next: ['接下來做什麼','接下来做什么'], // asked, she says its name; 「下一個」 alone goes there (voice-controls.js)
-  remaining: ['還有多久','还有多久','剩多久','剩多少時間','剩多少时间'],
-  how: ['怎麼做','怎么做','這個怎麼做','这个怎么做'],
+  remaining: ['還要多久','还要多久','還要做多久','还要做多久','要做多久','還有多久','还有多久','剩多久','剩多少時間','剩多少时间'],
+  count: ['還剩幾個動作','还剩几个动作','還有幾個動作','还有几个动作','剩幾個動作','剩几个动作','還有幾個','还有几个','還剩幾個','还剩几个','第幾個了','第几个了','第幾個動作','第几个动作'],
+  how: ['這動作怎麼做','这动作怎么做','這個動作怎麼做','这个动作怎么做','教我','教我做','我不會','我不会','我不會做','我不会做','怎麼做','怎么做','這個怎麼做','这个怎么做'],
   tips: ['要領','重點','說重點','说重点','關鍵要領','关键要领','動作要領','动作要领','動作重點','动作重点','關鍵詞','关键词'],
-  breath: ['怎麼呼吸','怎么呼吸','要怎麼呼吸','要怎么呼吸','呼吸','怎麼換氣','怎么换气'],
+  breath: ['要吸氣還是吐氣','要吸气还是吐气','吸氣還是吐氣','吸气还是吐气','怎麼呼吸','怎么呼吸','要怎麼呼吸','要怎么呼吸','呼吸','怎麼換氣','怎么换气'],
   pose: ['我的姿勢如何','我的姿势如何','我做得對嗎','我做得对吗','我的動作對嗎','我的动作对吗','你有看到我嗎','你有看到我吗'],
 };
+/** 「好了」「休息夠了」: on with the lesson that waits; where none is on it is only talk (voice-panel.js). */
+export const RESTED = /^我?(?:好了|可以了|休息(?:好|夠|够)了?)$/;
+/** Pain, dizziness, a fall, now: the course stops, whichever words say it (each lesson: 「有疼痛就馬上停」). 「沒有很痛」 and 「好多了」 are none, and
+ *  a question about one (「肩膀痛可以練什麼」「腰痛適合做瑜伽嗎」) is for the coach, unless it asks to stop or is of this very moment (「這樣會痛嗎」). */
+const PAIN = '(?:痛|疼|暈|晕|不舒服|想吐|抽筋|抽到|拉傷|拉伤|扭到|扭傷|扭伤|受傷|受伤|跌倒|摔倒|胸悶|胸闷|喘不過氣|喘不过气|不能呼吸|救命)';
+const NONE = new RegExp(`(?:不[會会是太算怕再很]?|不怎[麼么]|不那[麼么]|[沒没]有?|[沒没][那什][麼么])(?:很|再|有|會|会|受|那麼|那么|特別|特别|覺得|觉得|感覺|感觉|感到|[頭头腰背腿腳脚手肩頸颈]|膝蓋|膝盖)*${PAIN}|${PAIN}.{0,2}(?:好了|好多了|好很多|好一點|好一点|不見了|不见了|消失|過了|过了)|痛快|疼[愛爱]|[暈晕][車车]`);
+const HURT = new RegExp(PAIN), NOW = new RegExp(`停|等一?下|等我|休息|慢|[沒没][辦办]法|不能|不行|不想|不要|[練练做]到|怎[麼么][辦办]|(?:這樣|这样|這裡|这里).{0,3}[痛疼暈晕]`);
+const ABOUT = /[嗎吗哪]|什麼|什么|為何|为何|適合|适合|可以|能|好不好|會不會|会不会|幫助|帮助|改善|舒緩|舒缓|預防|预防|避免|正常|瑜[伽珈]|的(?:動作|动作|課|课|人)/;
+export const HURT_SAYS = '先停下來。還是不舒服就不要再練，找人幫忙或看醫生。';
+export const hurts = (text) => { const said = plainOf(text); return HURT.test(said) && !NONE.test(said) && (NOW.test(said) || !ABOUT.test(said)); };
+const plainOf = (text) => String(text || '').normalize('NFKC').toLowerCase().replace(/[\s，。！？、,.!?：:；;]/g, '');
 const LOOSE = [
   ['normal', /恢復正常|恢复正常|正常速度|速度正常|原本的速度|原速/],
   // 「這速度我有點吃不消」: the web AI made her faster (the voice AI test, 2026-12-14).
   ['slow', /太快|跟不上|吃不消|受不了|慢慢來|慢慢来|慢一些|慢點|慢点|放慢/],
-  ['resume', /^我?(?:好了|可以了|休息(?:好|夠|够)了?)$/], // before 「休息」: rested, so on with it
+  ['resume', RESTED], // before 「休息」: rested, so on with it
   ['tips', /注意(?:些)?(?:什麼|什么|哪些)(?:事|地方)?$/],
-  ['pause', /休息|喝水|喝口水|好累|累了|等我一下|等等我|不舒服|會痛|会痛|好痛|有點痛|有点痛|上廁所|上厕所/],
+  ['pause', /休息|喝水|喝口水|好累|累了|等我一下|等等我|等我.{1,3}(?:秒|分)|累死|接(?:個|个)?電話|接(?:個|个)?电话|按門鈴|按门铃|上廁所|上厕所/],
   ['repeat', /^(?:我要|我想|想|要|那)?(?:再[來来做玩練练]一[次遍]|再一遍)(?:吧|好了)?$|沒看清楚|没看清楚|沒看懂|没看懂|再示範|再示范|再看一次|再做一遍/],
   // 「好了我們繼續吧」 went to the AI, which asked back (Android test, issue 376); not 「不要繼續」.
   ['next', /下一[個个](?:動作|动作)?(?:是|叫|要|做|會|会){0,3}(?:什麼|什么|啥|哪一?[個个]?)(?:動作|动作)?$/],
@@ -31,13 +43,14 @@ const LOOSE = [
 ];
 /** exact: the whole sentence is the command, not a word of it in a sentence about something else (a room that takes a description). */
 export function classifyUtterance(text, { exact = false } = {}) {
-  let normalized = String(text || '').normalize('NFKC').toLowerCase().replace(/[\s，。！？、,.!?：:；;]/g, '');
+  let normalized = plainOf(text);
   if (normalized.length > 80) return 'unknown';
   normalized = normalized.replace(/^(?:教練|教练|老師|老师)/, '').replace(/^(?:請你|请你|麻煩你|麻烦你|請|请|幫我|帮我|可以(?!了$))/, '');
   for (const [intent, values] of Object.entries(phrases)) if (values.includes(normalized)) return intent;
   if (!/^(?:好|可以|開始|开始)了[嗎吗]$/.test(normalized)) normalized = normalized.replace(/(?:一下|好嗎|好吗|可以嗎|可以吗|嗎|吗)$/, '');
   for (const [intent, values] of Object.entries(phrases)) if (values.includes(normalized)) return intent;
   // Everyday ways of saying the same thing, anywhere in a short sentence.
+  if (normalized.length <= 20 && hurts(text) && (!exact || new RegExp(`${PAIN}了?$`).test(normalized))) return 'pause';
   if (!exact && normalized.length <= 20) for (const [intent, pattern] of LOOSE) if (pattern.test(normalized)) return intent;
   return 'unknown';
 }
@@ -54,9 +67,9 @@ export function respondToUtterance(text, { state, pose = null, now = 0 }) {
     return state.speed <= .25 ? reply('目前已是最慢的慢動作四倍。') : reply(`好，已調整為${said[speed]}。`, { type:'speed', speed });
   }
   if (intent === 'normal') return state.speed === 1 ? reply('現在就是正常速度。') : reply('好，恢復一倍速。', { type:'speed', speed: 1 });
-  if (intent === 'pause') return reply(state.playing ? '好，我等你。準備好再叫我繼續。' : '好，不急，我等你。準備好再叫我繼續。', { type:'pause', by:'voice-intent' }); // standing still already (the menu, a kitten) too: it is not to go on by itself after
+  if (intent === 'pause') return reply(hurts(text) ? HURT_SAYS : state.playing ? '好，我等你。準備好再叫我繼續。' : '好，不急，我等你。準備好再叫我繼續。', { type:'pause', by:'voice-intent' }); // standing still already (the menu, a kitten) too: it is not to go on by itself after
   if (intent === 'resume') {
-    if (frame.complete) return reply('這段課程已完成。想重新練習，可以說再一次。');
+    if (frame.complete) return /開始|开始/.test(text) ? reply('好，從第一個動作重新帶練。', { type:'repeat' }) : reply('這段課程已完成。想重新練習，可以說再一次。');
     return state.playing ? reply('已經在帶練中，跟著教練慢慢來。') : reply('好，繼續帶練。', { type:'play' });
   }
   if (intent === 'repeat') return reply(frame.complete ? '好，從第一個動作重新帶練。' : `好，再做一次${frame.lesson.name}。`, { type:'repeat' });
@@ -66,6 +79,7 @@ export function respondToUtterance(text, { state, pose = null, now = 0 }) {
     const seconds = Math.max(0, Math.ceil(COURSE_DURATION - state.time));
     return reply(`課程內容還剩${Math.floor(seconds / 60) ? `${Math.floor(seconds / 60)}分` : ''}${seconds % 60}秒，目前是${state.speed}倍速。`);
   }
+  if (intent === 'count') return reply(frame.complete ? ALL_DONE : `這是第${frame.index + 1}個動作，總共${LESSONS.length}個。`);
   if (intent === 'breath') return reply(frame.complete ? ALL_DONE : `${frame.lesson.name}。${frame.lesson.breath || '自然呼吸，不要憋氣'}。`);
   if (intent === 'tips') { const named = Object.values(ALL_LESSONS).filter(l => GUIDANCE_TIPS[l.id] && String(text).includes(l.name)).sort((a, b) => b.name.length - a.name.length)[0]; if (named) return reply(`${named.name}。${GUIDANCE_TIPS[named.id]}`); }
   if (intent === 'how'||intent === 'tips') return reply(frame.complete?'課程已完成，先放鬆休息；想再練習可以按重播。':`${frame.lesson.name}。${GUIDANCE_TIPS[frame.lesson.id]}`);

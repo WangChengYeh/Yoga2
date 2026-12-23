@@ -20,3 +20,17 @@ test('issue 1978: the course done, they walk up to the phone: the last result st
  }finally{h.dispose();}
  const k=harness();try{k.setCourse(COURSE_DURATION);k.send(250,{half:true});assert.match(k.nodes.get('camera-feedback').textContent,/今天的練習完成了/);assert.equal(k.panel.displayHint,null);}finally{k.dispose();}
 });
+test('issue 2012: 「保持」, the average and the best are of the holds alone, not of getting ready and coming back; the same on a slow phone and at half speed',()=>{
+ const {lesson}=courseFrame(8),still=lesson.holds.reduce((sum,[from,to])=>sum+to-from,0);assert.ok(still<lesson.duration/2,'most of this move is the way in and out');
+ const walk=(gap,speed,settings=()=>({}))=>{const h=harness();try{
+  let t=0;const step=gap/1000*speed;for(let c=.1;c<lesson.duration+step;c+=step){h.setCourse(c);h.send(t+=gap,{late:gap>1000?900:0,...settings(c)});}
+  const text=h.nodes.get('camera-feedback').textContent;const said=text.match(/平均吻合 (\d+)%，最高 (\d+)%，保持 ≥85% 共 ([\d.]+) 秒/);assert.ok(said,text);return said.slice(1).map(Number);
+ }finally{h.dispose();}};
+ for(const [gap,speed] of [[100,1],[333,1],[1400,1],[333,.5],[900,.5]]){const [, ,held]=walk(gap,speed);assert.ok(Math.abs(held-still/speed)<=.15,`every ${gap} ms at ${speed}: ${held} s of ${still/speed}`);}
+ const inHold=c=>lesson.holds.some(([from,to])=>c>=from-1.5&&c<to);
+ const [average,best,held]=walk(333,1,c=>inHold(c)?{armOffset:-1}:{});assert.equal(held,0,'right on the way only');assert.ok(average<85&&best<85,`${average} ${best}`);
+});
+test('issue 2012: the shortest move has its result on the slowest camera too; one only passed by has none',()=>{
+ const {lesson}=courseFrame(8),walk=(gap,from,to)=>{const h=harness();try{let t=0;for(let c=from;c<to;c+=gap/1000){h.setCourse(c);h.send(t+=gap,{late:Math.min(1400,gap/2)});}h.setCourse(lesson.duration+.2);h.send(t+=gap,{late:100});return h.nodes.get('camera-feedback').textContent;}finally{h.dispose();}};
+ for(const gap of [333,1600,1800,2400])assert.match(walk(gap,.1,lesson.duration),/做完：/,`every ${gap} ms`);assert.doesNotMatch(walk(333,7.5,8.6),/做完：/);
+});

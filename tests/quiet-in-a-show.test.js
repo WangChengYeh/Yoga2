@@ -22,3 +22,32 @@ test('issue 2009: 「現在做什麼」 and 「還有多久」 where no lesson i
   try{for(const t of ['現在做什麼','還有多久']){ask(h,t);assert.match(h.element('voice-reply').textContent,says,`${showing} ${t}`);}}finally{h.close();}
  }
 });
+test('issue 2011: words nobody understands, and 「你會什麼」: she tells what can be said where she is, and that is understood there',async()=>{
+ for(const [showing,inLevel,says] of [[null,false,/「去健身房」.*「回瑜伽館」/],['choose',true,/畫面上的選項.*「回地圖」/],['show',true,/「跳過」/],['result',true,/「下一關」/],[null,true,/開始/]]){
+  const h=harness(undefined,undefined,undefined,undefined,{play:{setMode:()=>'',active:()=>true,run:()=>'好。',speech(){},level:()=>null,levels:()=>[],inLevel:()=>inLevel,showing:()=>showing,tourWait:()=>false}}),reply=()=>h.element('voice-reply').textContent;
+  try{for(const t of ['這裡有什麼好玩的','你會什麼']){ask(h,t);assert.match(reply(),says,`${showing} ${t}`);if(showing!=null||!inLevel)assert.doesNotMatch(reply(),/開始/);}
+   if(!inLevel)for(const t of ['轉身','跳舞']){ask(h,t);assert.equal(reply(),'好。',t);}}finally{h.close();}
+ }
+});
+const townOf=(showing=null,inLevel=false,more={})=>({play:{setMode:()=>'',active:()=>true,run:()=>'好。',speech(){},level:()=>null,levels:()=>[],inLevel:()=>inLevel,showing:()=>showing,tourWait:()=>false,...more}});
+test('issue 2012: 「好了」 and 「休息夠了」 go on with a lesson; where none is on they are talk: the AI answers, or she tells what can be said',async()=>{
+ for(const t of ['好了','可以了','我好了','休息夠了','我休息好了']){
+  let h=harness(undefined,undefined,undefined,undefined,townOf());try{ask(h,t);assert.match(h.element('voice-reply').textContent,/我在這裡.*「去健身房」/,t);assert.equal(h.state.playing,false,t);}finally{h.close();}
+  h=harness(undefined,undefined,undefined,undefined,townOf(null,true));try{ask(h,t);assert.match(h.element('voice-reply').textContent,/繼續帶練/,`a level's lesson: ${t}`);}finally{h.close();}
+  h=harness();try{ask(h,t);assert.match(h.element('voice-reply').textContent,/繼續帶練/,`the hall: ${t}`);}finally{h.close();}
+ }
+ const asked=[],ai=()=>({ready:true,phase:'ready',enable(){},disable(){},cancelReply(){},cancelGuidance(){},tools:async()=>[],ask:async t=>{asked.push(t);return '太好了！';}}),h=harness(ai,undefined,undefined,undefined,townOf());
+ try{ask(h,'好了');await new Promise(r=>setTimeout(r,20));assert.deepEqual(asked,['好了']);}finally{h.close();}
+});
+test('issue 2012: a greeting and a rest where no lesson is on teach no 「開始」 or 「繼續」; a speed there changes nothing',()=>{
+ for(const [showing,inLevel] of [[null,false],['choose',true],['result',true]]){
+  const h=harness(undefined,undefined,undefined,undefined,townOf(showing,inLevel)),reply=()=>h.element('voice-reply').textContent;
+  try{for(const t of ['你好','我累了','休息一下']){ask(h,t);assert.doesNotMatch(reply(),/開始|叫我繼續/,`${showing} ${t}`);assert.match(reply(),/「.+」/);}
+   if(showing!=='result'){ask(h,'快一點');assert.match(reply(),/沒有在上課/);}assert.equal(h.state.speed,1);}finally{h.close();}
+ }
+ const h=harness(undefined,undefined,undefined,undefined,townOf(null,false,{tourWait:()=>true}));try{ask(h,'休息一下');assert.match(h.element('voice-reply').textContent,/再叫我繼續/,'the Tour waits for it');}finally{h.close();}
+});
+test('issue 2012: 「怎麼呼吸」 and 「這動作怎麼做」 where no lesson is on: that there is none, not a movement nobody does; a movement by its name is told',()=>{
+ const h=harness(undefined,undefined,undefined,undefined,townOf()),reply=()=>h.element('voice-reply').textContent;
+ try{for(const t of ['怎麼呼吸','這動作怎麼做','還剩幾個動作']){ask(h,t);assert.match(reply(),/沒有在上課/,t);}ask(h,'仙人掌手臂要注意什麼');assert.match(reply(),/^仙人掌手臂。/);}finally{h.close();}
+});

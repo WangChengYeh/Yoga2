@@ -184,3 +184,9 @@ test('issue 1985: 「音樂太吵了」「關掉音樂」 say where the button i
   for (const t of ['音樂太吵了', '聲音太大了', '關掉音樂', '把音樂關掉', '打開音樂']) assert.deepEqual([classifyControl(t)?.op, /「聲音」/.test(classifyControl(t)?.reply)], ['say', true], t);
   assert.equal(classifyControl('太吵了').id, 'voice-stop'); assert.equal(classifyControl('關閉帶練聲音').id, 'guidance-toggle'); assert.equal(classifyControl('重試聲音').id, 'audio-retry');
 });
+test('issue 2012: 「大聲一點」 and 「聽不到」: which keys do it; 「我可以說什麼」 is the list of what can be said', () => {
+  for (const t of ['大聲一點', '可以大聲一點嗎', '太小聲了', '小聲一點', '聲音小一點', '聽不到', '我聽不到你說話']) assert.match(classifyControl(t).reply, /按音量鍵/, t);
+  assert.match(classifyControl('聲音太大').reply, /按上面的「聲音」/); assert.equal(classifyControl('太吵了').id, 'voice-stop'); for (const t of ['大一點的房子', '大一點', '小一點']) assert.equal(classifyControl(t), null, t);
+  assert.match(classifyControl('太大聲了').reply, /按音量鍵/); assert.equal(classifyControl('大聲一點', Date.now(), { exact: true }).op, 'say', '建築公司 too');
+  assert.equal(classifyControl('我可以說什麼').op, 'help');
+});
