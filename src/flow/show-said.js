@@ -14,6 +14,7 @@ export function createShowSaid({ phase, player, photo, game, pause, dispatch, re
     show_pause() { if (!pause) return null; pause.hold(SHOW_PAUSE); render(); return '好，先停在這裡，想看再說「繼續」。'; },
     show_resume() { if (player.waitsForTap) { player.begin(); return '好，開始。'; } pause?.release(SHOW_PAUSE); render(); return '好，繼續。'; },
     show_skip() { dispatch({ type: game().view?.ended ? 'show-done' : 'skip', by: 'said' }); return '好，我們去上課。'; },
+    show_end() { if (!game().view?.ended) return null; dispatch({ type: 'show-done', by: 'said' }); return '好。'; }, // the ending's own button
     show_photo() { if (!photo.view.can) return '要到鐵塔上面才能拍照。'; photo.press('take'); return '好，拍一張！'; },
     photo_save() { if (!photo.view.open) return null; const tap = needsTap('存照片'); if (!tap) photo.press('save'); return tap || '好。'; },
     photo_close() { if (!photo.view.open) return null; photo.press('close'); return '好。'; },

@@ -74,7 +74,7 @@ export function describeTool({ name, arguments: a }) {
     case 'stop': return '停下來';
     case 'back_to_practice': return '回到練習';
     case 'go_level': return `去第 ${a.number} 關`;
-    case 'show_pause': return '表演暫停'; case 'show_resume': return '表演繼續'; case 'show_skip': return '跳過表演'; case 'show_photo': return '拍照'; case 'photo_save': return '存照片'; case 'photo_close': return '關照片'; case 'show_faster': return '快一點'; case 'show_choose': return `選「${a.said}」`;
+    case 'show_pause': return '表演暫停'; case 'show_resume': return '表演繼續'; case 'show_skip': return '跳過表演'; case 'show_photo': return '拍照'; case 'show_end': return '完成'; case 'photo_save': return '存照片'; case 'photo_close': return '關照片'; case 'show_faster': return '快一點'; case 'show_choose': return `選「${a.said}」`;
     case 'next_level': return '去下一關';
     case 'back_to_map': return '回到關卡地圖';
     case 'again_level': return '這一關再做一次';
@@ -181,7 +181,7 @@ export function parseShowPhrase(raw) {
   const said = String(raw || '').replace(/[\s，。！？!?、]/g, '').replace(/^(?:教練|教练|請|请|幫我|帮我|我要|我想|我)+/, '').replace(/(?:吧|了|啦|好嗎|好吗|一下)$/, '');
   for (const [name, words] of [
     ['show_pause', /^(?:先)?(?:暫停|暂停|停|停下來|停下来|等|等等|先等|休息)(?:表演)?$/], ['show_resume', /^(?:好)?(?:繼續|继续|開始|开始|接著演|接着演|播放|繼續演|继续演|開始表演|开始表演)$/],
-    ['show_skip', /^(?:跳過|跳过|略過|略过|不看|不要看|不想看)(?:表演|這段|这段)?$|^(?:直接|去|開始|开始)?(?:上課|上课|做瑜伽|練瑜伽|练瑜伽)$/], ['show_photo', /^(?:再)?(?:拍照|照相|拍張照|拍张照|拍一張|拍一张|拍)(?:片|照|照片)?$/], ['photo_save', /^(?:存|儲存|储存|保存|留下|下載|下载)(?:這張|这张)?照片$|^(?:存起來|存起来|存下來|存下来)$/], ['photo_close', /^(?:關|关|關掉|关掉|關閉|关闭|收起|不要|不看)(?:這張|这张)?照片$/], ['show_faster', /^(?:講|说|說|演)?(?:快一點|快一点|快點|快点|快)$/],
+    ['show_skip', /^(?:跳過|跳过|略過|略过|不看|不要看|不想看)(?:表演|這段|这段)?$|^(?:直接|去|開始|开始)?(?:上課|上课|做瑜伽|練瑜伽|练瑜伽)$/], ['show_photo', /^(?:再)?(?:拍照|照相|拍張照|拍张照|拍一張|拍一张|拍)(?:片|照|照片)?$/], ['photo_save', /^(?:存|儲存|储存|保存|留下|下載|下载)(?:這張|这张)?照片$|^(?:存起來|存起来|存下來|存下来)$/], ['photo_close', /^(?:關|关|關掉|关掉|關閉|关闭|收起|不要|不看)(?:這張|这张)?照片$/], ['show_end', /^(?:完成|結束|结束)$/], ['show_faster', /^(?:講|说|說|演)?(?:快一點|快一点|快點|快点|快)$/],
   ]) if (words.test(said)) return { name, arguments: {} };
   return null;
 }
@@ -192,6 +192,7 @@ export function choiceSaid(raw, options = []) {
   const said = bare(raw).replace(/^(?:我要選|我要选|我選|我选|選擇|选择|選|选|我要|我想|我)+/, '').replace(/(?:吧|好了|好)$/, ''), nth = said.match(new RegExp(`^第?(${NUM})(?:個|个|項|项|號|号)(?:選項|选项)?$`));
   if (nth) return options[chineseNumber(nth[1]) - 1] || null;
   if (said === '最後一個' || said === '最后一个') return options.at(-1) || null;
+  if (said.length === 1) { const begun = options.filter(o => bare(o.text).startsWith(said)); return begun.length === 1 ? begun[0] : null; } // 「算勇敢嗎？」「算」
   const fits = options.filter(o => { const text = bare(o.text); return text && (text === said || (said.length >= 2 && text.includes(said)) || (text.length >= 2 && said.length <= text.length + 4 && said.includes(text))); });
   return fits.length === 1 ? fits[0] : null;
 }

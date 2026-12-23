@@ -451,8 +451,8 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
           if (!playMode.active()) { playMode.setMode(true); render(); return playMode.active() ? '好，回到關卡地圖。' : null; }
           return flow.stopTour() ? '好，留在關卡地圖。' : '已經在關卡地圖了。'; // the Tour had her on her way to a door
         case 'again_level':
-          if (at !== 'result') return null;
-          sent(by); dispatch({ type: show?.interactive ? 'replay' : 'again' }); return '好，這一關再做一次。';
+          if (at !== 'result' && !(at === 'show' && cur().view?.ended)) return null; // a story's ending has 再玩一次
+          sent(by); dispatch({ type: show?.interactive || at === 'show' ? 'replay' : 'again' }); return '好，這一關再做一次。';
         default: return showSaid(step.name, step.arguments);
       }
     },

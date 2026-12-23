@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { courseFrame } from '../src/coach/lesson/course.js';
+import { ALL_LESSONS, courseFrame } from '../src/coach/lesson/course.js';
 import { poseScores, ScoreDisplay, digit } from '../src/coach/watch/pose-score.js';
 import { humanObservation, sensorContext, sensorText } from '../src/coach/talk/coach-context.js';
 import { poseSample } from './helpers/pose-samples.js';
@@ -93,4 +93,11 @@ test('issue 1445: the part least like the coach is the focus, with its joints an
  if(low.worst)assert.equal(low.worst.part,low.focus.part,'one logic: the hint and the ring are the same part');
  assert.equal(focusOf({a:{score:1,weight:1}}),null,'every part right: nothing circled');
  assert.equal(focusOf({torso:{score:.4,weight:1},leftArm:{score:.8,weight:1}},{torso:{joints:[11,12,23,24],want:0,you:20,off:20}}).name,'上身');
+});
+
+test('issue 1978: a floor lesson: the head and the near side are the whole body; cut off, it is still less',()=>{
+ const at=Object.values(ALL_LESSONS).find(l=>l.id==='y1-child'),frame={lesson:at,localTime:at.duration/2,index:0};assert.ok(at.side);
+ const see=ids=>poseScores(poseSample(8).landmarks[0].map((p,i)=>ids(i)?p:{...p,visibility:.1}),frame,.75).inFrame,near=i=>i<=10||i%2===1;
+ assert.equal(see(near),9);assert.equal(see(i=>!near(i)||i===0),9);assert.ok(see(i=>near(i)&&i<27)<9,'no foot');assert.ok(see(i=>near(i)&&i>10)<=6,'no head');
+ assert.ok(poseScores(poseSample(8).landmarks[0].map((p,i)=>near(i)?p:{...p,visibility:.1}),courseFrame(8),.75).inFrame<9,'standing, both sides');
 });

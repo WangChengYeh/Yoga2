@@ -359,7 +359,7 @@ test('issue 1966: the company room listens while it asks what to build, and only
   room.enter(); assert.match(said[0], /想蓋什麼樣的房子/); assert.ok(room.view.write);
   assert.equal(speak('show_choose', { said: '停止聆聽', known: true }), null); assert.ok(room.view.write, 'still asked');
   assert.match(speak('show_choose', { said: '海邊的紅色燈塔' }), /記下來了：「海邊的紅色燈塔」/); assert.equal(room.view.write, undefined);
-  assert.match(speak('show_choose', { said: '好漂亮喔' }), /想蓋的是「海邊的紅色燈塔」.*「送出」/, 'the wish stays');
+  assert.match(speak('show_choose', { said: '好漂亮喔' }), /要改成「好漂亮喔」嗎/, 'the wish stays');
   speak('show_choose', { said: '說說想要的房子' }); assert.match(speak('show_choose', { said: '山上的圖書館' }), /山上的圖書館/);
   speak('show_choose', { said: '送出' }); await tick(); assert.deepEqual(sent, ['山上的圖書館']); assert.ok(room.view.write, 'the next one'); await room.choose(3); assert.equal(room.view.write, undefined);
   await room.choose(room.view.options.length - 1); assert.ok(room.view.write, 'back on the first page'); room.heard('河邊的茶館'); room.enter(); assert.match(said.at(-1), /上次說的是「河邊的茶館」.*「送出」/, 'one not sent is still there, and she says so'); assert.equal(sayable('③ 送出'), '送出');
@@ -403,11 +403,12 @@ test('issue 1978: 建築公司: a question, a pause or a yes is no house; 「好
   const { createCompany } = await import('../src/flow/company.js'), sent = [], redone = [], next = () => new Promise(r => setTimeout(r, 0)); let picked = 0;
   const room = createCompany({ pick: async () => { picked++; return null; }, mine: { closed: '', list: [{ id: 'a'.repeat(16), state: 'kept', name: '燈塔' }], room: 5, watch() {}, ask: async a => { sent.push(a.text); return { ok: true }; }, redo: async (id, a) => { redone.push(a.text); return { ok: true }; } } });
   const pick = name => room.choose(room.view.options.findIndex(o => o.text.includes(name))), wish = '海邊的紅色燈塔，裡面有海豚表演'; room.enter();
-  for (const t of ['我想一下', '嗯，我再想想', '等等', '等我一下', '還沒想好耶', '不用了。', '取消', '好']) assert.match(room.heard(t), /不急/, t);
+  for (const t of ['我想一下', '嗯，我再想想', '等等',  '等我一下', '還沒想好耶', '不用了。', '取消', '好']) assert.match(room.heard(t), /不急/, t);
   for (const t of ['可以蓋什麼', '有什麼可以蓋的', '給我一些建議']) assert.match(room.heard(t), /例如/, t); assert.match(room.heard('要多久才會蓋好'), /我的街區/); assert.equal(room.heard('多少錢'), null);
-  assert.match(room.heard('好，送出'), /先說/); assert.match(room.heard('幫我蓋'), /先說/); assert.equal(room.view.options[2].lacks, '先說想要什麼');
+  assert.match(room.heard('好，送出'), /先說/); assert.match(room.heard('幫我蓋'), /先說/); for (const t of ['我想蓋房子', '幫我蓋一棟房子', '我要回去']) assert.doesNotMatch(room.heard(t), /記下來了/, t); assert.equal(room.view.options[2].lacks, '先說想要什麼');
   assert.match(room.heard(wish), /記下來了/);
-  for (const t of ['好了', '就這樣', '可以', 'OK', '我說完了', '好漂亮喔', '先不要送出', '取消']) assert.match(room.heard(t), /想蓋的是「海邊的紅色燈塔.*「送出」/, t); assert.match(room.heard('蓋好了嗎'), /我的街區/);
+  for (const t of ['好了', '就這樣', '可以', 'OK', '我說完了', '先不要送出', '取消', '我想蓋房子']) assert.match(room.heard(t), /想蓋的是「海邊的紅色燈塔.*「送出」/, t); assert.match(room.heard('蓋好了嗎'), /我的街區/);
+  assert.match(room.heard('山上的圖書館'), /要改成「山上的圖書館」嗎/); assert.match(room.heard('蓋好了嗎'), /我的街區/); assert.match(room.heard('對'), /想蓋的是「海邊/, 'the offer is over'); room.heard('山上的圖書館'); assert.match(room.heard('對啊'), /改成「山上的圖書館」/); room.heard(wish); assert.match(room.heard('好'), /改成「海邊/);
   assert.match(room.heard('改成藍色'), /加上了：「改成藍色」/); assert.match(room.heard('我要加一隻貓'), /加上了/); assert.equal(room.heard('我要加照片'), '好。'); assert.equal(picked, 1);
   assert.equal(room.heard('蓋吧'), '好。'); await next(); assert.deepEqual(sent.splice(0), [`${wish}；改成藍色；我要加一隻貓`]);
   for (const t of ['好，送出', '可以送出了', '幫我送出去', '那就送出吧', '幫我蓋這個']) { room.heard(wish); assert.equal(room.heard(t), '好。', t); await next(); assert.deepEqual(sent.splice(0), [wish], t); }
