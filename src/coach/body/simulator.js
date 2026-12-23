@@ -256,7 +256,9 @@ export function solve(positions, { weightKg = 55, floor = 0 } = {}) {
     } else {
       // About the body's own axes (not where its end goes): arms hang down, the head stands up, so the same bend is the other sign.
       const bend = dot(turn, chestLeft) * (j.kind === 'neck' ? 1 : -1), out = dot(turn, chestFront) * (j.s === 'Right' ? -1 : 1);
-      turns = [[j.kind === 'neck' ? (bend > 0 ? '頸前肌群' : '頸後肌群') : Math.abs(out) > Math.abs(bend) ? (out > 0 ? '三角肌中束' : '胸大肌') : (bend > 0 ? '三角肌前束' : '背闊肌'), nm]];
+      // The neck held sideways (三角式) is held by its front and its back together, half each: named by the sign of a bend near none, the two took turns (issue 2043).
+      turns = j.kind === 'neck' ? [['頸前肌群', Math.max(0, bend) + Math.abs(out) / 2], ['頸後肌群', Math.max(0, -bend) + Math.abs(out) / 2]]
+        : [[Math.abs(out) > Math.abs(bend) ? (out > 0 ? '三角肌中束' : '胸大肌') : (bend > 0 ? '三角肌前束' : '背闊肌'), nm]];
     }
     turns.sort((a, b) => b[1] - a[1]);
     // Folded deep (kneeling on her heels, a deep squat), the thigh lies on the calf and carries what the knee's muscles would
