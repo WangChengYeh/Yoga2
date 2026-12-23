@@ -74,7 +74,7 @@ export function describeTool({ name, arguments: a }) {
     case 'stop': return '停下來';
     case 'back_to_practice': return '回到練習';
     case 'go_level': return `去第 ${a.number} 關`;
-    case 'show_pause': return '表演暫停'; case 'show_resume': return '表演繼續'; case 'show_skip': return '跳過表演'; case 'show_photo': return '拍照'; case 'show_faster': return '快一點'; case 'show_choose': return `選「${a.said}」`;
+    case 'show_pause': return '表演暫停'; case 'show_resume': return '表演繼續'; case 'show_skip': return '跳過表演'; case 'show_photo': return '拍照'; case 'photo_save': return '存照片'; case 'photo_close': return '關照片'; case 'show_faster': return '快一點'; case 'show_choose': return `選「${a.said}」`;
     case 'next_level': return '去下一關';
     case 'back_to_map': return '回到關卡地圖';
     case 'again_level': return '這一關再做一次';
@@ -168,9 +168,9 @@ export function parseLevelPhrase(raw, levels = []) {
     if (level && !/瑜伽/.test(level.name)) return checkTool('go_level', { number: level.number });
   }
   if ((m = said.match(new RegExp(`^(?:去|到|玩|進|进|開始|开始)?第(${NUM})關(?:吧|好了)?$`)))) { const n = chineseNumber(m[1]); return Number.isInteger(n) && n >= 1 ? checkTool('go_level', { number: n }) : null; }
-  if (/^(?:去|到|玩|進入|进入)?下一關(?:吧)?$/.test(said)) return checkTool('next_level', {});
+  if (/^(?:我要|我想|帶我|带我|請|请|直接|可以)*(?:去|到|玩|進入|进入)?下一關(?:吧|了|好了|嗎|吗)?$/.test(said)) return checkTool('next_level', {});
   if (/^(?:我要|我想|帶我)?(?:回|回到|回去|返回|去|到|打開)(?:關卡)?(?:地圖|小鎮)(?:吧|玩|看看)?$/.test(said)) return checkTool('back_to_map', {});
-  if (/^(?:這關|这关|這一關)?(?:再一次|再來一次|再来一次|重來|重来)$/.test(said)) return { name: 'again_level', arguments: {} };
+  if (/^(?:這關|这关|這一關)?(?:我要|我想|想|要|那)*(?:再[來来做玩練练]?一[次遍]|重來|重来)(?:吧|好了)?$/.test(said)) return { name: 'again_level', arguments: {} };
   if (/^(?:進去|进去|進入關卡|进入关卡|開始關卡|开始关卡)$/.test(said)) return checkTool('next_level', {});
   return null;
 }
@@ -181,7 +181,7 @@ export function parseShowPhrase(raw) {
   const said = String(raw || '').replace(/[\s，。！？!?、]/g, '').replace(/^(?:教練|教练|請|请|幫我|帮我|我要|我想|我)+/, '').replace(/(?:吧|了|啦|好嗎|好吗|一下)$/, '');
   for (const [name, words] of [
     ['show_pause', /^(?:先)?(?:暫停|暂停|停|停下來|停下来|等|等等|先等|休息)(?:表演)?$/], ['show_resume', /^(?:好)?(?:繼續|继续|開始|开始|接著演|接着演|播放|繼續演|继续演|開始表演|开始表演)$/],
-    ['show_skip', /^(?:跳過|跳过|略過|略过|不看|不要看|不想看)(?:表演|這段|这段)?$|^(?:直接|去|開始|开始)?(?:上課|上课|做瑜伽|練瑜伽|练瑜伽)$/], ['show_photo', /^(?:再)?(?:拍照|照相|拍張照|拍张照|拍一張|拍一张|拍)(?:片|照|照片)?$/], ['show_faster', /^(?:講|说|說|演)?(?:快一點|快一点|快點|快点|快)$/],
+    ['show_skip', /^(?:跳過|跳过|略過|略过|不看|不要看|不想看)(?:表演|這段|这段)?$|^(?:直接|去|開始|开始)?(?:上課|上课|做瑜伽|練瑜伽|练瑜伽)$/], ['show_photo', /^(?:再)?(?:拍照|照相|拍張照|拍张照|拍一張|拍一张|拍)(?:片|照|照片)?$/], ['photo_save', /^(?:存|儲存|储存|保存|留下|下載|下载)(?:這張|这张)?照片$|^(?:存起來|存起来|存下來|存下来)$/], ['photo_close', /^(?:關|关|關掉|关掉|關閉|关闭|收起|不要|不看)(?:這張|这张)?照片$/], ['show_faster', /^(?:講|说|說|演)?(?:快一點|快一点|快點|快点|快)$/],
   ]) if (words.test(said)) return { name, arguments: {} };
   return null;
 }

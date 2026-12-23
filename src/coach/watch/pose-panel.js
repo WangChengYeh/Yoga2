@@ -173,7 +173,7 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
     /** The camera is on, but had no reading lately to tell by (the AI has the one place): devices/mic/rules.js, rule 2. */
     mouthUnseen(){return session.phase==='active'&&mouth.unseen();},
     get mouth(){return mouth.diagnostics;},
-    get summary() { return { ...summary,valid:summary.valid&&evaluator.snapshot(now()).valid, active: session.phase === 'active' }; },
+    get summary() { return { ...summary,valid:summary.valid&&evaluator.snapshot(now()).valid, active: session.phase === 'active', inFrame: latestScores?.inFrame >= 9, say: summary.kind==='hint' ? compare.latest?.worst?.say || '' : '' }; },
     contextChanged() {
       const next = getKey();
       if (key !== next) {

@@ -31,3 +31,13 @@ test('issue 987: the choices on the screen, said', async () => {
   const said = createShowSaid({ phase: () => phase, player: {}, photo: {}, game: () => ({ view: { acting: false, options: cabin }, choose: i => log.push('act ' + i) }), pause: { reasons: [], release() {} }, dispatch() {}, render() {}, wardrobe });
   assert.equal(said('show_choose', { said: '換阿橘' }), '好。'); assert.match(said('show_choose', { said: 'Luna' }), /現在的教練/); phase = 'show'; said('show_choose', { said: '撿木材' }); phase = 'lesson'; assert.equal(said('show_choose', { said: '第一個' }), null); assert.deepEqual(log, ['coach 1', 'act 2']);
 });
+
+test('issue 1978: 下一關 and 再一次 as people say them; the photo\'s own buttons, said, in the show and on the result page', async () => {
+  const { parseLevelPhrase, parseShowPhrase, describeTool } = await import('../src/coach/talk/coach-tools.js'), { classifyUtterance } = await import('../src/coach/talk/voice-intents.js'), { createShowSaid } = await import('../src/flow/show-said.js');
+  for (const t of ['下一關', '我要下一關', '我想去下一關', '帶我去下一關', '下一關好了']) assert.equal(parseLevelPhrase(t)?.name, 'next_level', t);
+  for (const t of ['再一次', '再做一次', '再玩一次', '我要再來一次', '再來一遍']) { assert.equal(parseLevelPhrase(t)?.name, 'again_level', t); assert.equal(classifyUtterance(t), 'repeat', t); }
+  assert.equal(parseShowPhrase('存照片').name, 'photo_save'); assert.equal(parseShowPhrase('幫我存照片').name, 'photo_save'); assert.equal(parseShowPhrase('關照片').name, 'photo_close'); assert.equal(describeTool({ name: 'photo_save' }), '存照片');
+  let phase = 'result', view = { can: true, open: false }; const pressed = [], said = createShowSaid({ phase: () => phase, player: {}, photo: { get view() { return view; }, press: w => pressed.push(w) }, game: () => ({}), pause: null, dispatch() {}, render() {} });
+  assert.match(said('show_photo'), /拍一張/); assert.equal(said('photo_save'), null, 'none open'); view = { can: true, open: true }; said('photo_save'); said('photo_close'); assert.deepEqual(pressed, ['take', 'save', 'close']);
+  view = { can: false, open: false }; assert.equal(said('show_photo'), null); assert.equal(said('show_pause'), null); phase = 'show'; assert.match(said('show_photo'), /鐵塔/);
+});
