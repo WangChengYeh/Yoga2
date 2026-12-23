@@ -1,4 +1,4 @@
-// Pose sheet: Luna in every lesson pose, for a person to review (the person,
+// Pose sheet: Luna in every lesson pose, for Claude to look at before a pose change is merged (docs/RULES.md 19; the person,
 // 2026-12-12: 「Luna 要擺出各種瑜伽姿勢都要漂亮，avatar 之前有一張姿勢圖做review」).
 // Each pose at the middle of its hold, from the front, the front-left and the
 // side, and a close look at the chest and armpits (from behind when bent forward).
