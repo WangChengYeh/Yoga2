@@ -34,7 +34,7 @@ test('Luna: arms straight up, the shoulder joints end 2.5 to 5 cm under the head
   for (const side of ['Left', 'Right']) { const under = y('Head') - y(side + 'Arm'); assert.ok(under > .025 && under < .05, `${side}: ${(under * 100).toFixed(1)} cm under the head joint`); }
 });
 
-test('issue 2076: 阿中 and 阿橘, arms straight up: only the bulk each has by the shoulder goes, so the upper arm does not thin out there', async () => {
+test('issue 2077: 阿中 and 阿橘, arms straight up: only the bulk each has by the shoulder goes, so the upper arm does not thin out there', async () => {
   for (const [name, path, keeps] of [['阿中', 'public/coaches/man.glb', .66], ['阿橘', 'public/coaches/orange.glb', .72]]) {
     const model = await loadCharacter(path), pose = prepareStandingCoach(model), show = (id, t) => { pose(t, id, coachMotionAt(id, t)); model.updateMatrixWorld(true); }; show('cactus', 0); const width = armWidth(model);
     for (const [id, t] of [['reach', 6.3], ['side', 8.3], ['y1-tree', 34.3], ['y1-warrior-1', 6.7]]) { show(id, t); for (const [side, w] of Object.entries(width())) assert.ok(w > keeps, `${name} ${id} ${t} s: the ${side} upper arm is ${w.toFixed(2)} of its hanging width`); }
