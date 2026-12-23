@@ -15,17 +15,17 @@ export function createCompany({ mine, pick = pickPicture, copy = copyText, say =
   // Asked on the first page, 「想蓋什麼樣的房子？」, until there is a wish; then ① or 「改成…」 changes it.
   const hears = () => listening || (page === 'main' && !text && !busy ? 'words' : false);
   // What is said here is a house, unless the whole of it is one of these (its last 耶, 啦… left out): thinking, a yes, no more; 「好，送出」「蓋吧」 is ③.
-  const THINKING = /^(?:[嗯呃喔]|那個|讓?我?(?:再|先)?想(?:一下|一想|想看?)|等等我?|等我?一下|我?(?:還)?不知道|(?:我)?還?沒想好|不想蓋了?|沒有了?|沒了|沒事|好[的啊了]?|就?這樣(?:就好)?|可以了?|沒問題|ok|確定|我?說完了|謝謝你?|對啊?|是的?|隨便|我?不會(?:說|講)?|教我|我?不是|不對)$/i;
+  const THINKING = /^(?:[嗯呃喔]|那個|(?:讓|等)?我?(?:還在|再|先)?想(?:一下|一想|想看?)?|我?想不(?:出來|到)|我?沒(?:什麼)?想法|都(?:可以|好|行)|等等我?|等我?一下|我?(?:還)?不知道|(?:我)?還?沒想好|不想蓋了?|沒有了?|沒了|沒事|好[的啊了]?|就?這樣(?:就好)?|可以了?|沒問題|ok|確定|我?說完了|謝謝你?|對啊?|是的?|隨便|我?不會(?:說|講)?|教我|我?不是|不對)$/i;
   const // 「不要蓋了」「不要送」 is no; 「不要屋頂」 is a wish.
     CANCEL = /^(?:(?:幫我)?取消|返回|回去|算了|(?:我|那|就|先|還是|都)*(?:不要?|不用|不想要?|別)再?(?:重?做|蓋|送出?去?|加|改)?(?:這[個棟間]|房子)?了?[吧啊]?)$/, PHOTO = /^(?:我|想|要|幫我|再|請)*(?:加|放|選|上傳|傳)一?張?照片[吧了]?$/;
   // Out of here, or the wish anew; asked, not wished: answered (「可以蓋圖書館嗎」 is a wish).
   const LEAVES = /^(?:我想|我要|先)*(?:回家|回去|走吧|走了|離開|再見|掰掰|拜拜)了?$/, ANEW = /^(?:我想|我要|全部|可以|想)*(?:重新說|重說|重來|重新來|蓋別的|蓋別棟|換一個|換一棟|換別的|說錯了)[了嗎]?$/;
   const BARE = /^(?:我想要?|我要|想要?|幫我|請|來)*蓋(?:一?[棟間個座])?(?:房子|房屋|建築)$/; // no word on which
   const SENDS = t => t.length <= 10 && (/送出/.test(t) && !/不|別|還沒|等|怎麼|嗎/.test(t) || /^(?:好|那|就|請|可以|開始|幫我|我要|直接|這樣)*蓋(?:這個|這棟|這間|起來|房子)?[吧了]?$/.test(t));
-  const ASKED = [[/照片.*嗎$|怎麼.*照片/, '可以，請按「② 加一張照片」。'], [/送出.*嗎$|怎麼送/, '說「送出」，我就請主機開始蓋。'], [/幾棟|多少棟|幾[間個]$/, () => `還可以蓋 ${Math.max(0, mine.room)} 棟。`], [/^(?:我|這裡|這)(?:現在)?(?:在|是)哪|去哪|哪些地方/, '這裡是建築公司。想蓋房子就說說看，要離開就說「回地圖」。'], [/多久|幾天|什麼時候|好了嗎|在哪|哪裡/, '蓋好會出現在「我的街區」，關掉 App 也沒關係。'], [/錢|免費|為什麼|怎麼/, null], [/什麼|哪些|建議|推薦|範例|你決定|你選/, '什麼房子都可以，例如：「海邊的紅色燈塔，裡面有海豚表演」。']];
+  const ASKED = [[/照片.*嗎$|怎麼.*照片/, '可以，請按「② 加一張照片」。'], [/送出.*嗎$|怎麼送/, '說「送出」，我就請主機開始蓋。'], [/幾棟|多少棟|(?:^|蓋|有|剩)幾[間個](?:房子|房屋)?[嗎啊呀]?$/, () => `還可以蓋 ${Math.max(0, mine.room)} 棟。`], [/^(?:我|這裡|這)(?:現在)?(?:在|是)哪|去哪|哪些地方/, '這裡是建築公司。想蓋房子就說說看，要離開就說「回地圖」。'], [/多久|幾天|什麼時候|好了嗎|在哪|哪裡/, '蓋好會出現在「我的街區」，關掉 App 也沒關係。'], [/錢|免費|為什麼|怎麼/, null], [/什麼|哪些|建議|推薦|範例|你決定|你選/, '什麼房子都可以，例如：「海邊的紅色燈塔，裡面有海豚表演」。']];
   // With a wish kept, these add to it (the builder reads all of it); ① says it anew; anything else she asks about.
   // Said to her, not of a house: 「早安」「你好棒」「聽不懂」「我累了」.
-  const CHAT = /^(?:你|妳)?(?:早|早安|午安|晚安|哈囉|哈+|嗨|hi|hello|好?棒|太棒了?|好厲害|好(?:漂亮|可愛|酷|美|玩))[啊的了]?$|^(?:你|妳)(?:好|是誰|叫什麼.*|幾歲)$|^我?(?:聽|看)?不[懂到]了?$|^什麼意思$|^再說一[次遍]$|^我?(?:有點|好|很|肚子|口)*(?:累|餓|渴|冷|熱|無聊|睏)(?:死?了)?$|^(?:不會?|沒有?)痛了?$|^(?:轉身|跳舞|唱歌|講笑話)$/i;
+  const CHAT = /^(?:你|妳)?(?:早|早安|午安|晚安|哈囉|哈+|嗨|hi|hello|好?棒|太棒了?|好厲害|好(?:漂亮|可愛|酷|美|玩))[啊的了]?$|^(?:你|妳)(?:好|是誰|叫什麼.*|幾歲)[啊呀]?$|^我?(?:聽|看)?不[懂到]了?$|^什麼意思$|^再說一[次遍]$|^我?(?:有點|好|很|肚子|口)*(?:累|餓|渴|冷|熱|無聊|睏)(?:死?了)?$|^(?:不會?|沒有?)痛了?$|^(?:轉身|跳舞|唱歌|講笑話)$/i;
   const note = t => { text = t.slice(0, 500); listening = false; tell(''); return `好，我記下來了：「${cut(text)}」。要送出就說「送出」，要改就說「改成…」。`; };
   let offer = ''; // another house said while one is kept: hers to ask, the person's to say 「對」
   const YES = /^(?:對|好|是|我?要|可以|ok|yes|嗯|就這樣|改|沒錯|當然|正確|就是這個)+[啊的呀吧]*$/i, ADDS = /^(?:改|換|再|還要|還有|加|不要|不想要|不用|把|我想|我要|想要|想蓋|幫我蓋|蓋|要|裡面|外面|旁邊|門口|屋頂|顏色)/, kept = () => `想蓋的是「${cut(text)}」。要送出就說「送出」，要改就說「改成…」，想蓋別的就說「重新說」。`;
@@ -111,7 +111,7 @@ export function createCompany({ mine, pick = pickPicture, copy = copyText, say =
         if (sends) { if (redo) return '請先說要怎麼改。'; if (!text) return '先說想要什麼樣的房子。'; listening = false; void send(); return '好。'; }
         if (PHOTO.test(plain)) { if (redo) return '重做不用照片，請說要怎麼改。'; const tap = needsTap('加一張照片'); if (!tap) void options()[1].does(); return tap || '好。'; }
         if (THINKING.test(plain) || CANCEL.test(plain)) return text && !redo ? kept() : '好，不急，想好了再說。';
-        if (CHAT.test(plain) && !redo) return text ? kept() : '想蓋什麼樣的房子？先說說看。';
+        if (CHAT.test(plain)) return redo ? '請先說要怎麼改。' : text ? kept() : '想蓋什麼樣的房子？先說說看。';
         if (on === 'kept') { if (!ADDS.test(plain)) { if (plain.length < 3 || /送出|不.{0,2}蓋/.test(plain)) return kept(); offer = words.slice(0, 500); return `要改成「${cut(words)}」嗎？要就說「對」。`; } text = `${text}；${words}`.slice(0, 500); tell(''); return `好，加上了：「${cut(words)}」。要送出就說「送出」。`; }
       }
       if (listening === 'id') { listening = false; void browse(said); return '好，我去主機找。'; }
