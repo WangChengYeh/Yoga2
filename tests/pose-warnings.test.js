@@ -155,3 +155,8 @@ test('issue 1885: folds do not tell people to straighten the knees; twists say t
     assert.doesNotMatch(steps.at(-1), /準備換邊/, 'both sides are done');
   }
 });
+test('issue 2046: while she warns that a knee can get hurt, the score is no perfect one; done right it is', () => {
+  const score = r => r.compared.score ?? r.compared.ev?.score, knees = (p) => { const c = (p[27][0] + p[28][0]) / 2, half = gap(p, 27, 28) * .7 / 2; p[25][0] = c + half; p[26][0] = c - half; };
+  const caving = told('y1-squat', { move: knees }), right = told('y1-squat'); assert.ok(score(caving) <= 80, `${score(caving)}`); assert.ok(score(right) > 95, `${score(right)}`);
+  for (const id of ['y1-warrior-1', 'y1-warrior-2', 'lunge']) { const t = holdMid(id, 0), k = motionAt(id, t).lunge.front === 'left' ? 25 : 26, r = told(id, { t, move: (p) => { p[k][0] -= Math.sign(p[k][0]) * .35 * gap(p, 11, 12); } }); assert.ok(score(r) <= 80, `${id} ${score(r)}`); }
+});

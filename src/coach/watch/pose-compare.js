@@ -262,8 +262,9 @@ export function evaluate(user, coach, body = null, holding = null, side = false,
   // One key joint far off is not 「很接近」 (the pose review, 2026-12-21: 40° off at one joint still scored about 94): the score
   // is at most that joint's own score plus KEY_ROOM. Wrists and ankles are left out: the picture reads them poorly.
   const key = rows.filter((r) => r.diff != null && KEY_JOINTS.has(r.j.key)).sort((a, b) => b.diff - a.diff)[0];
-  const average = n ? sum / n : 0, score = key ? Math.min(average, key.score + KEY_ROOM) : average;
+  const average = n ? sum / n : 0; let score = key ? Math.min(average, key.score + KEY_ROOM) : average;
   const warning = body && warningOf(body.target, body.metrics, holding);
+  if (warning) score = Math.min(score, 100 - WHOLE_OFF * 1.7 + KEY_ROOM); // a knee that can get hurt is no 「像教練 9」: as with nothing done of the whole body's part
   if (warning) worst = { j: warning, tgt: null, cur: null, diff: warning.error, score: null, warning: true };
   else if (worst) worst = { ...worst, say: spokenCue(worst, user, coach, { side, folding, seat: Boolean(body?.target?.padded), lower: Boolean(body?.target?.lower), lunge: body?.target?.frontKnee != null && !body.target.frontKnee.wide, knee: rows.find(r => r.j.key === `${worst.j.key[0]}knee`) }) };
   if (worst && !worst.warning) worst.j = spokenPart(worst.j, worst.say, user);

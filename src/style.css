@@ -61,7 +61,7 @@ body.practice-fullscreen .gesture-hint{display:none}body.practice-fullscreen .co
 @media(max-width:650px){.report-notice{bottom:6rem;left:.75rem;max-width:16rem;font-size:.875rem;} .studio-actions{gap:.3rem;max-width:70%;}.studio-actions button{padding:.45rem .6rem;font-size:.8rem;}}
 
 /* Fullscreen is for the two people; secondary controls live in one menu. */
-.practice-settings{display:none;position:relative}.practice-settings>summary{display:grid;place-items:center;width:44px;height:40px;border-radius:20px;border:1px solid #c8d4c5;background:#ffffffd9;font-size:1.5625rem;line-height:1;cursor:pointer;list-style:none}.practice-settings>summary::-webkit-details-marker{display:none}
+.practice-settings{display:none;position:relative}.practice-settings>summary{display:grid;place-items:center;width:44px;height:40px;border-radius:20px;border:1px solid #c8d4c5;background:#ffffffd9;font-size:min(1.5625rem,30px);line-height:1;cursor:pointer;list-style:none}.practice-settings>summary::-webkit-details-marker{display:none}
 .practice-settings-content{position:absolute;right:0;top:calc(100% + 10px);width:min(310px,calc(100vw - 28px));max-height:calc(100dvh - 130px - var(--keyboard,0px));overflow:auto;display:flex;flex-wrap:wrap;gap:12px;padding:16px;background:#fffffff5;border:1px solid #d2dfcd;border-radius:16px;box-shadow:0 12px 35px #183d3526;color:#244f40;font-size:0.875rem}
 .practice-settings:not([open]) .practice-settings-content{display:none}.menu-report-consent{order:-1;flex-basis:100%;margin:0;font-size:0.875rem;line-height:1.6;color:#526d61}
 .practice-settings-content .tour-start{order:-2;flex-basis:100%;font-weight:600}
@@ -296,10 +296,10 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select{f
   body.practice-fullscreen .studio #viewport{bottom:var(--stage-footer)}
   body.practice-fullscreen .studio-top{justify-content:space-between;align-items:flex-start}
   body.practice-fullscreen .studio-top .pose-digits{position:static;gap:4px;flex:none}
-  body.practice-fullscreen .studio-top .pose-digit{min-width:56px;padding:2px 3px 4px;border-radius:14px}
+  body.practice-fullscreen .studio-top .pose-digit{min-width:min(56px,14vw);padding:2px 3px 4px;border-radius:14px}
   body.practice-fullscreen .studio-top{gap:4px}
-  body.practice-fullscreen .studio-top .pose-digit span{font-size:4rem;line-height:.92}
-  body.practice-fullscreen .studio-top .pose-digit small{font-size:0.75rem;margin:0;white-space:nowrap}
+  body.practice-fullscreen .studio-top .pose-digit span{font-size:min(4rem,16.4vw);line-height:.92} /* with the phone's larger text no wider than the screen has room for: ⋯ stays on it */
+  body.practice-fullscreen .studio-top .pose-digit small{font-size:min(0.75rem,3.1vw);margin:0;white-space:nowrap}
   body.practice-fullscreen .studio-actions{margin-left:auto}
   body.practice-fullscreen .stage-playback,body.practice-fullscreen .level-panel:is([data-phase="show"],[data-phase="result"],[data-phase="choose"]){bottom:var(--bar-bottom);left:12px;right:12px;height:var(--bar-row);max-width:none;border-radius:0 0 15px 15px;box-sizing:border-box}
   body.practice-fullscreen .stage-playback::before,body.practice-fullscreen .level-panel:is([data-phase="show"],[data-phase="result"],[data-phase="choose"])::before{content:"";position:absolute;left:-1px;right:-1px;bottom:100%;height:var(--bar-line);box-sizing:border-box;background:#fffffff0;border:1px solid #d2dfcd;border-bottom:0;border-radius:15px 15px 0 0;pointer-events:none}
@@ -322,7 +322,9 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select{f
 /* A narrow phone: in a lesson the scores and the five buttons are 366 px side by side, and the menu went off the right edge (seen at 320 and 360 px).
    Only the scores get smaller there: the buttons stay 44 px (#1599; zooming the whole bar made them 41, the Android full test). */
 @media(orientation:portrait) and (max-width:372px){body.practice-fullscreen .studio-top .pose-digits{zoom:.75}}
+@media(orientation:portrait) and (max-width:372px){body.practice-fullscreen .studio-top .pose-digit{min-width:56px}body.practice-fullscreen .studio-top .pose-digit span{font-size:min(4rem,17.8vw)}body.practice-fullscreen .studio-top .pose-digit small{font-size:min(0.75rem,3.4vw)}}
 @media(orientation:portrait) and (max-width:345px){body.practice-fullscreen .studio-top .pose-digits{zoom:.5}}
+@media(orientation:portrait) and (max-width:345px){body.practice-fullscreen .studio-top .pose-digit span{font-size:min(4rem,20vw)}}
 @media(orientation:portrait) and (max-width:345px){body.practice-fullscreen .studio-top .pose-digit small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}} /* issue 1787: at half size the labels were about 6 px: only the numbers show (the labels stay for screen readers) */
 /* The way out is a picture too: a map (leave the studio, back to the map) or a house (into the studio). Its words stay
    for a screen reader and for the tests. */
