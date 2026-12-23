@@ -71,7 +71,7 @@ test('issue 1751: the yoga lesson in the middle: the game waits with no fingers 
 
 test('issue 1751: each frame draws the bars when something changed; the Tour goes on once, a moment after the end', t => {
   let now = 1000; t.mock.method(performance, 'now', () => now);
-  const { calls, live } = make(), s = show(); live.start(s, 'gates', { tour: true }); const g = s.made[0]; assert.equal(g.options.tour, true);
+  const { calls, live } = make(), s = show(); live.start(s, 'gates', { tour: () => true }); const g = s.made[0]; assert.equal(g.options.tour, true);
   const drawn = calls.changed; now += 1000; live.step(); assert.equal(calls.changed, drawn, 'nothing changed');
   g.at = 1; live.step(); g.at = 2; now += 50; live.step(); assert.equal(calls.changed, drawn + 1, 'not 60 times a second'); now += 200; live.step(); assert.equal(calls.changed, drawn + 2);
   g.ended = true; g.endedFor = 1; live.step(); assert.equal(calls.ended, 0); g.endedFor = 1.3; live.step(); live.step(); assert.equal(calls.ended, 1);

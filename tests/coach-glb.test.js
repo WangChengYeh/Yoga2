@@ -57,7 +57,7 @@ test('issue 1107: 「換GLB 不需要退出，可能要久一點」: with a wear
   const old = createCoachSwitch({ store, load: async () => ({}), reload: () => reloads.push(1), wear: () => null });
   assert.equal(await old.luna(), false); assert.equal(reloads.length, 1, 'without one (a check of its own) the page starts again');
   const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
-  assert.match(app, /await wearCoach\(\); setCoachWearer\(wearCoach, \{ free: \(\) => !levels\?\.drivesCoach\(\) && !\['enter', 'show'\]\.includes\(levels\?\.state\.phase\) \}\)/, 'the start and every change put her on the stage the same way');
+  assert.match(app, /await wearCoach\(\); setCoachWearer\(wearCoach, \{ free: \(\) => !levels\?\.drivesCoach\(\) && !\['enter', 'show'\]\.includes\(levels\?\.state\.phase\), luna: \(\) => net\.get\(coachModelUrl, /, 'the start and every change put her on the stage the same way');
   assert.match(app, /const old = coachModel; if \(old\) \{[^\n]*disposeAvatar\(old\)/, 'the one there goes first: a phone holds one coach');
 });
 
@@ -87,4 +87,20 @@ test('issue 1874: a coach changed while a show plays is kept, and put on when th
     const luna = change.luna(); let here = false; ready.then(() => { here = true; }); await tick(20); assert.equal(here, false); let_(); await ready; assert.equal(there, null, 'as it was kept last'); assert.deepEqual(await Promise.all(done), [true, true]); assert.equal(worn.length, 1, 'once for the two');
     await tick(20); let_(); assert.equal(await luna, true); assert.equal(worn.length, 2, 'one after the other'); assert.equal(coachReady(), null);
   } finally { setCoachWearer(null); }
+});
+
+// Found by a tracer: 還原 with no network and Luna not kept here: 阿橘 was taken off first, and nobody stood on the mat.
+test('issue 1107: back to Luna without a network: her file is asked for first; it does not come, and the coach stays, on the stage and in the store', async () => {
+  const { createCoachSwitch, setCoachWearer, setupCoachPanel } = await import('../src/coach/model/coach-glb.js'); let kept = '阿橘', stage = '阿橘', gives = async () => { throw new Error('Model HTTP 503'); }; const log = [];
+  const store = { save: async (b, n) => { kept = n; }, remove: async () => { log.push('removed'); kept = null; } };
+  setCoachWearer(async ({ luna }) => { log.push(luna); stage = kept ?? 'Luna'; }, { luna: () => { log.push('asked'); return gives(); } });
+  try {
+    const change = createCoachSwitch({ store, load: async () => ({}) }); await assert.rejects(change.luna(), /Luna 沒有下載完，教練先不換/); assert.deepEqual([kept, stage, log], ['阿橘', '阿橘', ['asked']]);
+    const els = {}, document = { getElementById: id => (els[id] ||= { id, textContent: '', on: {}, addEventListener(t, f) { this.on[t] = f; } }) };
+    setupCoachPanel({ document, store, load: async () => ({}), current: () => (stage === 'Luna' ? null : stage) }); await els['coach-reset'].on.click(); assert.match(els['coach-glb-status'].textContent, /^還原失敗：Luna 沒有下載完/); assert.equal(els['coach-reset'].hidden, false, 'to press once more');
+    log.length = 0; gives = async () => 'her bytes'; await els['coach-reset'].on.click(); assert.deepEqual([kept, stage, log], [null, 'Luna', ['asked', 'removed', 'her bytes']], 'the file she is made of is that one, not asked for again');
+    // Another coach chosen while Luna's file is on its way: the last one asked for it is.
+    let come; gives = () => new Promise(r => { come = r; }); const luna = change.luna(); await change.use(new Uint8Array([1]), '阿中', { checked: true }); come('late'); await luna; assert.deepEqual([kept, stage], ['阿中', '阿中']);
+  } finally { setCoachWearer(null); }
+  assert.match(readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'), /luna \? \{ download: async \(\) => luna \} : \{\}/);
 });

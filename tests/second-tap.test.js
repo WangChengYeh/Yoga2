@@ -6,14 +6,15 @@ import { readFileSync } from 'node:fs';
 import { dropSecondTaps } from '../src/devices/touch/second-tap.js';
 
 function page() {
-  const on = { pointerdown: [], touchstart: [], pointerup: [], touchend: [], click: [] }, shown = [], pressed = [], touched = []; let now = 0;
-  const document = { addEventListener: (type, f, capture) => { assert.equal(capture, true, 'before the button hears of it'); on[type].push(f); }, removeEventListener: (type, f) => { on[type] = on[type].filter(g => g !== f); } };
-  const at = (x, y) => shown.find(b => x >= b.x && x <= b.x + 60 && y >= b.y && y <= b.y + 44);
-  const button = (text, x, y, does = () => {}) => ({ tagName: 'BUTTON', textContent: text, x, y, does, get isConnected() { return shown.includes(this); }, closest(s) { return s.includes('button') ? this : null; }, matches(s) { return this.tagName === 'BUTTON' && s.includes('button'); }, checkVisibility: () => true, getBoundingClientRect() { return { left: this.x, right: this.x + 60, top: this.y, bottom: this.y + 44 }; } });
-  const tap = (x, y) => { for (const type of ['pointerdown', 'touchstart', 'pointerup', 'touchend', 'click']) { const target = at(x, y); if (!target) continue; let stopped = false; const e = { type, target, clientX: x, clientY: y, timeStamp: now, cancelable: true, preventDefault() {}, stopPropagation() { stopped = true; } }; for (const f of on[type]) f(e); if (type === 'touchend' && !stopped) touched.push(target.textContent); if (type === 'click' && !stopped) { pressed.push(target.textContent); target.does(); } } };
+  const on = { pointerdown: [], pointerup: [], touchend: [], click: [] }, shown = [], pressed = [], heard = []; let now = 0;
+  const document = { addEventListener: (type, f, capture) => { assert.equal(capture, true, 'before the button hears of it'); on[type].push(f); }, removeEventListener: (type, f) => { on[type] = on[type].filter(g => g !== f); },
+    querySelectorAll: () => shown.filter(b => b.tagName === 'BUTTON'), elementFromPoint: (x, y) => at(x, y) || null };
+  let floor = null; const at = (x, y) => shown.find(b => x >= b.x && x <= b.x + 60 && y >= b.y && y <= b.y + 44) || floor;
+  const button = (text, x, y, does = () => {}) => ({ tagName: 'BUTTON', textContent: text, x, y, does, get isConnected() { return shown.includes(this); }, closest(s) { return s.includes('button') ? this : null; }, contains(e) { return e === this; }, checkVisibility: () => true, getBoundingClientRect() { return { left: this.x, right: this.x + 60, top: this.y, bottom: this.y + 44 }; } });
+  const tap = (x, y) => { for (const type of ['pointerdown', 'pointerup', 'touchend', 'click']) { const target = at(x, y); if (!target) continue; let stopped = false; const e = { type, target, clientX: x, clientY: y, timeStamp: now, cancelable: true, preventDefault() {}, stopPropagation() { stopped = true; } }; for (const f of on[type]) f(e); if (type === 'touchend' && !stopped) heard.push(target.textContent); if (type === 'click' && !stopped) { pressed.push(target.textContent); target.does(); } } };
   const off = dropSecondTaps(document);
   const key = () => { const b = shown[0]; let stopped = false; const e = { type: 'click', target: b, clientX: 0, clientY: 0, timeStamp: now, cancelable: true, preventDefault() {}, stopPropagation() { stopped = true; } }; for (const f of on.click) f(e); if (!stopped) pressed.push(`${b.textContent} (keyboard)`); };
-  return { shown, pressed, touched, button, tap, key, off, pass: ms => { now += ms; } };
+  return { anywhere: (what, does = () => {}) => { floor = Object.assign(what, { does }); }, shown, pressed, heard /* the touchends the page heard */, button, tap, key, off, pass: ms => { now += ms; } };
 }
 
 test('issue 1876: 「跳過」 tapped twice: the lesson\'s 暫停 that came under the finger is not pressed; a press of its own a moment later is', () => {
@@ -36,9 +37,21 @@ test('issue 1876: a button that left makes the 3D behind it no target either; th
   assert.match(readFileSync('src/app.js', 'utf8'), /^dropSecondTaps\(document\);$/m);
 });
 
-test('issue 1912: the first tap on the 3D picture brought a button under the finger: the second does not press it, nor its touchend', () => {
-  const p = page(), start = p.button('點一下開始', 100, 700), picture = { ...p.button('', 100, 700, () => p.shown.unshift(start)), tagName: 'CANVAS', closest: () => null, matches: () => false, getBoundingClientRect: () => ({ left: 0, right: 390, top: 0, bottom: 844 }) };
-  p.shown.push(picture); p.tap(120, 710); p.pass(200); p.tap(124, 712);
-  assert.deepEqual(p.pressed, [''], 'only the picture was pressed'); assert.deepEqual(p.touched, [''], 'the touchend the show waits for is the picture\'s only');
-  p.pass(600); p.tap(120, 710); assert.equal(p.pressed.at(-1), '點一下開始', 'a tap of its own later presses it');
+// The 3D, or the empty part of a panel: all of the screen, under whatever is shown before it.
+const behind = (p, tagName = 'CANVAS') => ({ ...p.button('', 0, 0), tagName, closest: () => null, isConnected: true, getBoundingClientRect: () => ({ left: 0, right: 390, top: 0, bottom: 844 }), get x() { return 0; }, get y() { return 0; } });
+
+test('issue 1876: the first tap on the 3D, or on an empty part of a panel, brings a button under the finger: the second does not press it, nor does a show that hears the finger leave begin', () => {
+  for (const tagName of ['CANVAS', 'DIV']) {
+    const p = page(), stop = p.button('暫停', 100, 700), under = behind(p, tagName);
+    p.anywhere(under, () => { if (!p.shown.includes(stop)) p.shown.push(stop); });
+    p.tap(130, 720); p.pass(200); p.tap(132, 722); assert.deepEqual(p.pressed, [''], tagName); assert.deepEqual(p.heard, [''], `${tagName}: the second's touchend is not heard either`);
+    p.pass(500); p.tap(130, 720); assert.deepEqual(p.pressed, ['', '暫停'], 'a press of its own');
+  }
+});
+
+test('issue 1876: as often as tapped: the 3D itself, and a button that lay beside the first tap all along; one that lay under a panel then is let go', () => {
+  const p = page(), next = p.button('下一關', 100, 700); p.shown.push(next); p.anywhere(behind(p));
+  p.tap(200, 300); p.pass(150); p.tap(204, 302); p.pass(900); p.tap(96, 720); p.pass(150); p.tap(104, 720); assert.deepEqual(p.pressed, ['', '', '', '下一關']); assert.equal(p.heard.length, 4);
+  p.pass(900); p.pressed.length = 0; const over = p.button('關閉', 100, 700, () => p.shown.splice(p.shown.indexOf(over), 1)); p.shown.unshift(over);
+  p.tap(120, 720); p.pass(150); p.tap(120, 720); assert.deepEqual(p.pressed, ['關閉'], 'what lay under it was not to be pressed then');
 });

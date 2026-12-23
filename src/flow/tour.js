@@ -5,7 +5,7 @@
  * teaches its whole course from the start (issue 1382: 「Tour 的第一關瑜伽課只有第一段沒完整」; flow/level-course.js),
  * then out to the map. Every other level: she walks to its
  * door, the show plays, she teaches its lesson, and on to the next. After the last one: back to the map, and it ends.
- * It stops when the person leaves a level or the map themselves, or calls stopTour(). Resolves to
+ * It stops when the person leaves a level or the map themselves, or sends her anywhere (play-levels.js sent()), or calls stopTour(). Resolves to
  * { walked, of, stopped }. Timing knobs for tests: enterMs (to reach a level), levelMs (show + lesson; the hall's course), pauseMs.
  * levels() → the levels to walk; at() → the flow's state; taught() → the course in the hall is done; go(number) → what the coach says back; inTown() → she is
  * outside, toTown(): out to the map; leaving(): she is on her way out of a level (way-out.js): Tour and Yoga wait for that; a level of a show that asks plays itself (level-game.js, on).
@@ -15,8 +15,16 @@
  * teaches every course there, whole, one after the other (courses(): in the courses' order), no town between. It stops when the
  * person goes out to the town or stops it. yoga() resolves to { taught, of, stopped }; teach(course): that course from its start.
  */
-export function createTour({ levels, at, go, inTown, toTown, leaving = () => false, taught = () => true, courses = () => [], teach = () => {}, dispatch, say, speaking, onRuntime }) {
+export function createTour({ levels, at, go, inTown, toTown, leaving = () => false, taught = () => true, courses = () => [], teach = () => {}, pace = () => 1, lasts = () => 0, dispatch, say, speaking, onRuntime }) {
   let on = false, run = 0;
+  // How long something may take is counted in time that runs. pace(): how fast it does now: 0 while everything is paused, a lesson
+  // stands still or the phone is away; a lesson's own speed in one, so that a course at 慢 4 倍 has the same limit (lasts(): how
+  // long the course is, in ms at 1 倍); else 1. One look counts at most a second: a page that was asleep wakes with hours on the clock.
+  const waiter = (alive, sleep) => async (ok, most) => {
+    const ms = () => (typeof most === 'function' ? most() : most);
+    for (let used = 0, last = performance.now(); alive() && !ok() && used < ms();) { await sleep(250); const at = performance.now(); used += Math.min(1000, at - last) * pace(); last = at; }
+    return alive() && ok();
+  };
   // Into the yoga hall, the one way for the Tour and Yoga: out of a level to the map first (from a show or a level's
   // page, issue: Yoga pressed in the Cosplay 館 began the courses there), then she walks to its door and goes in.
   async function intoHall(l, until, enterMs) {
@@ -30,8 +38,8 @@ export function createTour({ levels, at, go, inTown, toTown, leaving = () => fal
   }
   return {
     async walk({ enterMs = 120000, levelMs = 15 * 60000, pauseMs = 1500, sleep = ms => new Promise(r => setTimeout(r, ms)) } = {}) {
-      const my = ++run, alive = () => my === run, list = levels();
-      const until = async (ok, ms) => { const end = performance.now() + ms; while (alive() && !ok() && performance.now() < end) await sleep(250); return alive() && ok(); };
+      const my = ++run, alive = () => my === run, list = levels(), limit = () => levelMs + lasts();
+      const until = waiter(alive, sleep);
       on = true; onRuntime('tour', { phase: 'start', code: String(list.length) });
       let walked = 0, stopped = null; await until(() => !leaving(), enterMs); if (!alive()) stopped = 'stopped';
       for (const l of stopped ? [] : list) {
@@ -41,7 +49,7 @@ export function createTour({ levels, at, go, inTown, toTown, leaving = () => fal
           if (missed) { stopped = alive() ? missed : 'stopped'; break; }
           // Its whole course; out on the map before it is done: the person left it. Out once it is done is no leaving: the Tour
           // goes on (「Tour 第一關結束就停下來！」).
-          if (!await until(() => taught() || inTown(), levelMs) || !taught()) { stopped = alive() ? (inTown() ? 'left' : `timeout ${l.id}`) : 'stopped'; break; }
+          if (!await until(() => taught() || inTown(), limit) || !taught()) { stopped = alive() ? (inTown() ? 'left' : `timeout ${l.id}`) : 'stopped'; break; }
           walked += 1;
           await sleep(pauseMs); await until(() => !speaking(), 10000);
           if (!alive()) { stopped = 'stopped'; break; } // 停止 Tour while she rests: no further
@@ -52,20 +60,21 @@ export function createTour({ levels, at, go, inTown, toTown, leaving = () => fal
         if (said) say(said);
         if (!await until(() => at().level === l.id && at().phase !== 'map', enterMs)) { stopped = alive() ? `enter ${l.id}` : 'stopped'; break; }
         // 'map' while waiting: the person left the level.
-        if (!await until(() => at().phase === 'result' || at().phase === 'map', levelMs) || at().phase !== 'result') { stopped = alive() ? (at().phase === 'map' ? 'left' : `timeout ${l.id}`) : 'stopped'; break; }
+        if (!await until(() => at().phase === 'result' || at().phase === 'map', limit) || at().phase !== 'result') { stopped = alive() ? (at().phase === 'map' ? 'left' : `timeout ${l.id}`) : 'stopped'; break; }
         walked += 1;
         await sleep(pauseMs); await until(() => !speaking(), 10000);
         if (!alive()) { stopped = 'stopped'; break; }
         if (l !== list.at(-1) && at().phase !== 'result') { stopped = 'left'; break; } // 回地圖 on the page of this level done
       }
       const mine = alive();
-      if (mine) { run++; on = false; if (!stopped) { dispatch({ type: 'map' }); say(`Tour 結束，${walked} 關都走過了。`); } } // stopped, and another one begun meanwhile: `on` is that one's
+      // After the last level: out to the map, unless the person has already gone on from its page.
+      if (mine) { run++; on = false; if (!stopped) { if (at().phase === 'result') dispatch({ type: 'map', by: 'tour' }); say(`Tour 結束，${walked} 關都走過了。`); } } // stopped, and another one begun meanwhile: `on` is that one's
       onRuntime('tour', { phase: stopped ? 'stopped' : 'done', code: stopped || String(walked) });
       return { walked, of: list.length, stopped };
     },
     async yoga({ enterMs = 120000, levelMs = 15 * 60000, pauseMs = 1500, sleep = ms => new Promise(r => setTimeout(r, ms)) } = {}) {
-      const my = ++run, alive = () => my === run, list = courses();
-      const until = async (ok, ms) => { const end = performance.now() + ms; while (alive() && !ok() && performance.now() < end) await sleep(250); return alive() && ok(); };
+      const my = ++run, alive = () => my === run, list = courses(), limit = () => levelMs + lasts();
+      const until = waiter(alive, sleep);
       on = true; onRuntime('tour', { phase: 'yoga-start', code: String(list.length) });
       let done = 0, stopped = null; await until(() => !leaving(), enterMs); if (!alive()) stopped = 'stopped';
       // In a level (a show, the Cosplay 館…): to the hall first; in the town or the hall she goes in at once (teach).
@@ -73,7 +82,7 @@ export function createTour({ levels, at, go, inTown, toTown, leaving = () => fal
       if (!stopped && hall && at().phase !== 'map') { const missed = await intoHall(hall, until, enterMs); if (missed) stopped = alive() ? missed : 'stopped'; }
       for (const c of stopped ? [] : list) {
         teach(c); say(`Yoga，第 ${done + 1} 堂：${c.name}。`);
-        if (!await until(() => taught() || inTown(), levelMs) || !taught()) { stopped = alive() ? (inTown() ? 'left' : `timeout ${c.id}`) : 'stopped'; break; }
+        if (!await until(() => taught() || inTown(), limit) || !taught()) { stopped = alive() ? (inTown() ? 'left' : `timeout ${c.id}`) : 'stopped'; break; }
         done += 1; await sleep(pauseMs); await until(() => !speaking(), 10000);
         if (!alive()) { stopped = 'stopped'; break; }
         if (c !== list.at(-1) && inTown()) { stopped = 'left'; break; }
