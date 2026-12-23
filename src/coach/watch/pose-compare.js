@@ -381,10 +381,11 @@ export function createPoseCompare({ now = () => performance.now() } = {}) {
       if (key !== scope) reset(key, time);
       const raw = pointsOf(landmarks), front = side ? coachPointsOf(coach, true) : mirrorCoach(coachPointsOf(coach));
       if (!Object.keys(raw).length || !Object.keys(front).length) { latest = null; return null; }
-      user = smooth(user, raw);
+      const share = last == null ? SMOOTH : 1 - (1 - SMOOTH) ** Math.max(1, (time - last) / 333); // by the time since the last reading: on a slow phone the arms judged came seconds after the arms seen
+      user = smooth(user, raw, share);
       const seen = square(user, aspect); learnLengths(lengths, seen);
       const target = side ? faceLike(front, seen) : front;
-      if (body?.metrics) { const m = { ...body.metrics }; for (const k of ['knee', 'leftKnee', 'rightKnee', 'twist', 'fold']) if (Number.isFinite(m[k]) && Number.isFinite(was?.[k])) m[k] = was[k] + (m[k] - was[k]) * SMOOTH; was = m; body = { ...body, metrics: m }; } else was = null;
+      if (body?.metrics) { const m = { ...body.metrics }; for (const k of ['knee', 'leftKnee', 'rightKnee', 'twist', 'fold']) if (Number.isFinite(m[k]) && Number.isFinite(was?.[k])) m[k] = was[k] + (m[k] - was[k]) * share; was = m; body = { ...body, metrics: m }; } else was = null;
       const ev = evaluate(seen, target, body, latest?.worst?.j.key ?? null, side, awayOf(coach, side), run >= 3), dt = last == null ? 0 : Math.min(life, time - last) / 1000; last = time;
       if (doing) { if (ev.score >= HOLD_AT && !ev.worst?.warning) held += dt; history.push(ev.score); if (history.length > HISTORY) history.shift(); }
       run = isOff(ev.worst) ? (latest?.worst?.j.key === ev.worst.j.key ? run + 1 : 1) : 0;

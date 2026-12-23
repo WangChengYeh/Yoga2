@@ -111,3 +111,10 @@ test('the voice AI test, round 2 (2026-12-14): a rule-made command shows its pla
 test('issue 376: a course that is done says so whatever its number of movements, also when asked what comes next', () => {
   for (const text of ['現在做什麼', '接下來做什麼']) { const { reply, action } = respond(text, state({ time: 1e6, playing: false })); assert.match(reply, /這堂課的動作都做完了/, text); assert.doesNotMatch(reply, /三個/); assert.equal(action, null); }
 });
+
+test('issue 1970: in a room that takes a description, a command is the whole sentence, not a word in it', async () => {
+  const { classifyControl } = await import('../src/coach/talk/voice-controls.js'), known = t => classifyUtterance(t, { exact: true }) !== 'unknown' || Boolean(classifyControl(t, Date.now(), { exact: true }));
+  for (const t of ['湖邊可以休息的小木屋', '加一個休息區', '船跑太快了', '不要太吵的咖啡店', '可以從旁邊看海的房子', '球掉下來太慢了']) assert.equal(known(t), false, t);
+  for (const t of ['安靜', '停止聆聽', '關閉相機', '回報問題', '暫停', '繼續', '慢一點']) assert.equal(known(t), true, t);
+  const { readFileSync } = await import('node:fs'); assert.match(readFileSync(new URL('../src/coach/talk/voice-panel.js', import.meta.url), 'utf8'), /known:classifyUtterance\(text,\{exact:true\}\)/);
+});

@@ -202,3 +202,9 @@ test('issue 1966: the ring, the words on the screen and her voice name the same 
   const leaning = see('y1-mountain', { change: m => ({ ...m, lean: .4 }) }), trunk = evaluate(square(leaning.data.landmarks[0]), mirrorCoach(coachPointsOf(leaning.coach))).worst;
   assert.match(trunk.say, /上半身/); assert.equal(trunk.j.name, '上半身'); assert.ok([11, 12].includes(trunk.j.b)); assert.match(trunk.j.cue, /上半身/);
 });
+
+test('issue 1970: on a phone that reads every 0.8 s the arms judged keep up with the arms seen: up in time, two readings later nothing is off', async () => {
+  const { lessonCamera, ASPECT } = await import('./helpers/lesson-camera.js'), see = await lessonCamera(), low = m => { for (const s of ['left', 'right']) { m[s].arm *= .4; m[s].forearm *= .4; } return m; };
+  const worst = gap => { const c = createPoseCompare({ now: () => 0 }), up = see('y1-mountain'), down = see('y1-mountain', { change: low }); let t = 0, r; for (let i = 0; i < 4; i++) r = c.update(down.data.landmarks[0], down.coach, 'm', t += gap, ASPECT); assert.equal(Boolean(r.hint.close), false, 'low arms are told'); for (let i = 0; i < Math.round(1660 / gap); i++) r = c.update(up.data.landmarks[0], up.coach, 'm', t += gap, ASPECT); return r.hint; };
+  assert.ok(worst(830).close, JSON.stringify(worst(830))); assert.ok(worst(333).close);
+});

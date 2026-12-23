@@ -54,7 +54,7 @@ export const reportPending = (now = Date.now()) => Boolean(reportAskedAt && now 
 const reportLine = raw => String(raw || '').replace(new RegExp(`^[\\s\\S]*?(?:${REPORT})[\\s，,。：:、]*`), '').trim().slice(0, 80);
 
 // Returns null when the words are not a control command.
-export function classifyControl(raw, now = Date.now()) {
+export function classifyControl(raw, now = Date.now(), { exact = false /* as classifyUtterance's */ } = {}) {
   const text = normalize(raw);
   if (reportPending(now) && text) {
     return /^(?:算了|不用了|取消|不要了)$/.test(text) ? { op: 'report-cancel' } : { op: 'report', note: String(raw).trim().slice(0, 80) };
@@ -72,7 +72,7 @@ export function classifyControl(raw, now = Date.now()) {
   for (const b of buttons) if (whole(text, b.say)) return { op: 'click', id: b.id, reply: b.reply };
   for (const [view, names] of Object.entries(views)) if (whole(text, `(?:看|轉到|转到|切換到|切换到|換到|换到|從|从)?(?:${names})(?:看|視角|视角)?`)) return { op: 'view', view };
   // A sentence around it: 「我想從旁邊看教練」 went to the AI, which picked 看正面 (Android test, issue 376).
-  for (const [view, names] of Object.entries(views)) if (new RegExp(`(?:從|从|在)(?:${names})看|看(?:教練|教练|老師|老师|她)?的?(?:${names})`).test(text) && text.length <= 20) return { op: 'view', view };
+  if (!exact) for (const [view, names] of Object.entries(views)) if (new RegExp(`(?:從|从|在)(?:${names})看|看(?:教練|教练|老師|老师|她)?的?(?:${names})`).test(text) && text.length <= 20) return { op: 'view', view };
   for (const [speed, names, label] of speeds) if (whole(text, `(?:調成|调成|改成|換成|换成|用)?(?:${names})(?:播放|速度)?`)) return { op: 'speed', speed, label };
   if (whole(text, '從頭開始|从头开始|從頭重播|从头重播|重新開始|重新开始|從頭來|从头来|重頭開始|重头开始')) return { op: 'restart' };
   if (whole(text, '下一個|下一个|下一個動作|下一个动作|跳到下一個|跳到下一个|跳到下一個動作|跳到下一个动作|換下一個|换下一个|換下一個動作|换下一个动作|下一個動作開始|下一个动作开始|跳過這個動作|跳过这个动作|跳過|跳过')) return { op: 'lesson', step: 1 };
@@ -85,7 +85,7 @@ export function classifyControl(raw, now = Date.now()) {
   if (course) return { op: 'course', id: COURSES[ordinalIndex(course[1])]?.id };
   for (const [index, lesson] of LESSONS.entries()) if (spokenName(lesson.name) && whole(text, `(?:跳到|做|練|练|去|到)?${spokenName(lesson.name)}`)) return { op: 'lesson', index };
   // Everyday ways of saying a command, anywhere in a short sentence.
-  if (text.length <= 20) {
+  if (!exact && text.length <= 20) {
     if (/太慢|快一點|快一点|快點|快点/.test(text)) return { op: 'speed', speed: 1.5, label: '一點五倍速' };
     if (/速度正常|正常速度|原本的速度|原來的速度|原来的速度/.test(text)) return { op: 'speed', speed: 1, label: '一倍速' };
     // There is no 「only me」 view (the student's avatar was removed): an answer, not a guess (the web AI showed 看正面).
