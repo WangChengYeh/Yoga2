@@ -932,9 +932,11 @@ try {
       await page(`document.querySelector('#level-panel [data-level-action="show-done"]')?.click(); return 1;`);
     }
     // Who ended it (play-levels.js writes end-<type>:<show s>s:<by>): its clock or its own game, never a skip nobody asked for.
-    const showEnd = await page(`${H} const t0=performance.now(); const showOk=await until(()=>L.state.phase!=='show',150000);
-      const end=(JSON.parse(localStorage.getItem('yoga2.runtime.v1')||'{}').events||[]).filter(e=>e.type==='show'&&/^end-/.test(e.phase||'')).at(-1);
-      return {showOk,end:end?[end.phase,end.code].join(':'):null,showSecs:Math.round((performance.now()-t0)/1000)};`, 160000);
+    const showEnd = await page(`${H} const t0=performance.now(); const showOk=await until(()=>L.state.phase!=='show',240000); /* a 30 s show takes up to 163 s where Chrome draws in software */
+      // This show's own end: logged after its level's last 'show' step, so the level before is never read for it.
+      const ended=()=>{const log=JSON.parse(localStorage.getItem('yoga2.runtime.v1')||'{}').events||[]; return log.slice(log.findLastIndex(e=>e.type==='level'&&e.phase==='show'&&e.code==='${level.id}')+1).findLast(e=>e.type==='show'&&/^end-/.test(e.phase||''));};
+      if(showOk) await until(ended,3000); const end=ended();
+      return {showOk,end:end?[end.phase,end.code].join(':'):null,showSecs:Math.round((performance.now()-t0)/1000)};`, 250000);
     check(`${tag}: the show plays to its end (by its clock or its game)`, showEnd.showOk && (asks.has(level.show) /* its ending was pressed above */ || /:(clock|game|live)$/.test(showEnd.end || '')), showEnd);
     const yoga = await page(`${H}
       const inLesson=await until(()=>L.state.phase==='lesson',30000); await sleep(3000);
