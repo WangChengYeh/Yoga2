@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { loadCharacter, position, skinCenter } from './helpers/character.js';
 import { prepareStandingCoach } from '../src/coach/lesson/rig.js';
+import { coachMotionAt } from '../src/coach/lesson/course.js';
 import { CONTACT, restOf, skinLow } from '../src/coach/body/mass.js';
 import { floorUnder } from './helpers/gravity.js';
 // The second half of tests/rig.test.js (#1606: one file took over the 5 s limit on a busy machine).
@@ -66,7 +67,7 @@ test('floor lessons: hands, knees and feet on the mat, nothing through it, each 
   const floors = Object.values(ALL_LESSONS).filter((l) => l.side);
   assert.deepEqual(floors.map((l) => l.id).sort(), ['y1-cat-cow', 'y1-child', 'y1-cobra', 'y1-down-dog']);
   for (const lesson of floors) for (let t = 0; t <= lesson.duration; t += .5) {
-    pose(t, lesson.id, lesson.motion(t));
+    pose(t, lesson.id, coachMotionAt(lesson.id, t));
     const lows = Object.entries(parts).map(([b, r]) => restOf(b, r, (n) => position(model, n).toArray(), (n) => skinLow(bone(n)), floor).h);   // the trunk and head on their skin (#1648)
     assert.ok(Math.min(...lows) > -.005, `${lesson.id} ${t}s: nothing goes through the mat`);
     assert.ok(Math.min(...lows) < .01, `${lesson.id} ${t}s: she rests on the mat`);
@@ -107,7 +108,7 @@ test('triangle: both feet stay on the floor', async () => {
   const model = await loadCharacter(); const pose = prepareStandingCoach(model), l = ALL_LESSONS['y1-triangle'];
   const rest = ['LeftFoot', 'RightFoot'].map((n) => position(model, n).y);
   for (let t = 0; t <= l.duration; t += .5) {
-    pose(t, l.id, l.motion(t));
+    pose(t, l.id, coachMotionAt(l.id, t));
     for (const [i, n] of ['LeftFoot', 'RightFoot'].entries()) assert.ok(Math.abs(position(model, n).y - rest[i]) < .01, `${t}s: ${n} ${((position(model, n).y - rest[i]) * 100).toFixed(1)} cm off the floor`);
   }
 });
