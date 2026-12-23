@@ -10,7 +10,7 @@
 //               choices  what is asked in a show that asks, how full the meters are, and the choices as buttons. It opens
 //                        upwards out of the bar while a choice is waited for, and is gone while she acts
 //               hint     the lesson's hint line and its numbers (hint.js draws it 4 times a second)
-import { el } from '../display/dom.js?v=0.20.25';
+import { el } from '../display/dom.js?v=0.20.26';
 
 const text = (document, id) => {
   const node = () => el(document, id);
