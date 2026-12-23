@@ -1,14 +1,16 @@
 // 流程層・可以走進去選東西的房間 (docs/MODULES.md): the Cosplay 館 (wardrobe.js), the 建築公司 (company.js) and the 寵物店 (pet-shop.js) are rooms of one kind: no show, no
 // lesson, a bottom bar that asks (view), choices by tap and by voice. The flow asks the room of the level it is in; this says which.
-/** A room's picture: the card of choices lies over its right side on a wide screen, so she stands in the middle of what is left, and the room goes
- *  on behind the card. Asked each frame; inRoom false: the picture is whole again, once. */
-export function createBesideCard({ stageCamera, picture, bars, now = () => performance.now() }) {
-  let at = -Infinity, card = 0, moved = false;
-  return inRoom => {
-    const canvas = picture?.canvas; if (!inRoom) { if (moved) { moved = false; at = -Infinity; stageCamera.shift(); } return; }
+/** Between the lessons and the shows, what lies over the picture does not lie over her: in a room the card of choices at the right of a wide
+ *  screen (she stands in the middle of what is left, the room goes on behind the card), at a level's end the bar along the bottom (it hid her
+ *  feet on a phone lying down). Asked each frame with the phase; another phase: the picture is whole again, once. */
+export function createClearPicture({ stageCamera, picture, bars, now = () => performance.now() }) {
+  let at = -Infinity, was = null, x = 0, y = 0;
+  return phase => {
+    const over = phase === 'choose' ? canvas => [bars.cardBeside(canvas), 0] : phase === 'result' ? canvas => [0, bars.covers(canvas)] : null, canvas = picture?.canvas;
+    if (!over) { if (was) { was = null; stageCamera.shift(); } return; }
     if (!canvas?.clientWidth) return;
-    if (now() - at > 250) { at = now(); card = bars.cardBeside(canvas); }
-    moved = true; stageCamera.shift(card / 2, 0, { width: canvas.clientWidth, height: canvas.clientHeight });
+    if (was !== phase || now() - at > 250) { at = now(); [x, y] = over(canvas); }
+    was = phase; stageCamera.shift(x / 2, y / 2, { width: canvas.clientWidth, height: canvas.clientHeight });
   };
 }
 export function createRooms({ kind, wardrobe, company, pets }) {

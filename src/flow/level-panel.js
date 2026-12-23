@@ -71,7 +71,7 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
     const text = { enter: '進場中…', show: '教練表演中', 'to-mat': '走到瑜伽墊…', lesson: '上課中：跟著教練做', result: '過關！', choose: at.wardrobe?.doing === here.name ? '' : at.wardrobe?.doing || '' }[phase]; // a room says what one does in it (flow/rooms.js)
     const fmt = v => (v == null ? '–' : v.toFixed(1));
     if (phase === 'enter' && at.waiting) { status.textContent = at.loadingText; buttons.replaceChildren(); return; }
-    status.textContent = phase === 'result' && scores ? `${text} 在鏡頭 ${fmt(scores.inFrame)} · 像教練 ${fmt(scores.match)}` : text;
+    status.textContent = phase === 'result' && (scores?.inFrame != null || scores?.match != null) /* the camera was off: no numbers */ ? `${text} 在鏡頭 ${fmt(scores.inFrame)} · 像教練 ${fmt(scores.match)}` : text;
     const list = [];
     // A show can stand still as well as be skipped (report 699): the one pause (flow/pause.js) holds it all.
     if (phase === 'show' && at.canPause && !at.waitsForTap) list.push(button(at.showPaused ? '繼續' : '暫停', 'show-pause', () => act.showPause()));
