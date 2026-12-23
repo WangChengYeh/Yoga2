@@ -1,6 +1,6 @@
-import { CAMERA_FPS } from '../stage-camera/camera-settings.js?v=0.20.30';
-import { whereToAllow } from '../platform/permission-help.js?v=0.20.30';
-import { inApp } from '../platform/index.js?v=0.20.30';
+import { CAMERA_FPS } from '../stage-camera/camera-settings.js?v=0.20.31';
+import { whereToAllow } from '../platform/permission-help.js?v=0.20.31';
+import { inApp } from '../platform/index.js?v=0.20.31';
 /** Failed detections in a row before the camera is stopped (#1587); one or two are dropped frames. */
 export const INFERENCE_GIVE_UP = 4;
 /** No new result for this long: the picture is stale. Longer when the readings are asked for further apart (a level's show, every 2 s). */
