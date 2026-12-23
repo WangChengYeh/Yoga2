@@ -567,7 +567,9 @@ try {
   // headless Chrome has no shader-f16 for the AI); the screen lock with the menu open (awake.test.js: a headless screen never locks).
   // Issue 376 (Android test): these sentences went to the AI, which answered or asked back; they are fixed
   // phrases now, run at once and shown as 「… → 慢一點」.
+  // In the hall: in the town 「繼續」 is answered that no lesson is there (issue 1882), and the checks before can end in the town.
   const i376 = await page(`const $=id=>document.getElementById(id),sleep=ms=>new Promise(r=>setTimeout(r,ms)),out={};
+    if($('play-mode')?.textContent==='進入瑜伽館'){$('voice-input').value='回瑜伽館';$('voice-form').requestSubmit();for(let i=0;i<200&&$('play-mode')?.textContent!=='離開瑜伽館';i++)await sleep(100);await sleep(500);}
     for(const t of ['太快了我跟不上','我累了想休息一下','好了我們繼續吧','我想從旁邊看教練']){$('voice-transcript').textContent='';$('voice-reply').textContent='';$('voice-input').value=t;$('voice-form').requestSubmit();
       for(let i=0;i<20&&!$('voice-reply').textContent;i++)await sleep(100); out[t]=($('voice-transcript').textContent||'').split(' → ')[1]||null;}
     // Back to normal speed and the front: 「太快了我跟不上」 left the course at half speed, and the 3-minute
@@ -889,7 +891,7 @@ try {
     // Not here, they need our host or a full device: a building kept while the host has no record of it, a lost answer (409), a
     // refused 重做, a slow upload, 我的造型 that cannot be kept, a pet waiting when the host starts again (tests/host-custom-flows.test.js, report-server/test_server.py).
     const card = await page(`${H} const $=id=>document.getElementById(id), now=()=>({reset:!$('coach-reset').hidden,says:$('coach-glb-status').textContent}); const before=now();
-      const glb=await (await fetch(new URL('./public/coaches/orange.glb', document.baseURI)).then(r=>r.ok?r:fetch(new URL('./coaches/orange.glb', document.baseURI)))).blob(), files=new DataTransfer(); files.items.add(new File([glb],'mine.glb'));
+      const V=new URL(document.querySelector('script[src*="app.js?v="]').src).search /* of this release, as every file the site asks for */, glb=await (await fetch(new URL('./public/coaches/orange.glb'+V, document.baseURI)).then(r=>r.ok?r:fetch(new URL('./coaches/orange.glb'+V, document.baseURI)))).blob(), files=new DataTransfer(); files.items.add(new File([glb],'mine.glb'));
       $('coach-glb').files=files.files; $('coach-glb').dispatchEvent(new Event('change',{bubbles:true})); await until(()=>/目前教練：mine|不能用/.test($('coach-glb-status').textContent),120000); const own=now();
       $('coach-reset').click(); await until(()=>/Luna（預設）|還原失敗/.test($('coach-glb-status').textContent),120000); return {before,own,back:now()};`);
     check('換教練: after a GLB from the device 還原 Luna can be pressed, and after it Luna is named', card.own.reset && /mine\.glb（你的 GLB）/.test(card.own.says) && !card.back.reset && /Luna（預設）/.test(card.back.says), card);
