@@ -232,8 +232,9 @@ try {
   const i1445 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), m = await import(new URL('./coach/watch/pose-compare.js' + v.search, v).href), d = await import(new URL('./coach/watch/pose-debug.js' + v.search, v).href);
     const her = window.__yoga2CoachSkeleton?.()?.points; if (!her) return { her: false }; const pts = m.coachPointsOf(her), lm = []; for (const k in pts) lm[k] = { x: pts[k][0] * .3 + .5, y: pts[k][1] * .3 + .5, visibility: 1 };
     const c = m.createPoseCompare(); const x = c.update(lm, her, 'check', 0); const cv = document.createElement('canvas'); cv.width = 600; cv.height = 800;
-    d.drawPoseCompare(cv.getContext('2d'), cv, x, 0, {}); return { her: true, joints: x.rows.filter(r => r.cur != null).length, score: Math.round(x.score) };`);
-  check('issue 1445: 骨架對齊比對 — her own pose compared with itself scores 100 on every joint it has', i1445.her && i1445.joints >= 10 && i1445.score >= 99, i1445);
+    d.drawPoseCompare(cv.getContext('2d'), cv, x, 0, {}); return { her: true, joints: x.rows.filter(r => r.cur != null).length, rows: x.rows.length, away: [...m.awayOf(her)].length, score: Math.round(x.score) };`);
+  // Joints whose bones point at the phone in her pose, and the ankles from the front, are not judged by the picture (#1949): the rest are, and match.
+  check('issue 1445: 骨架對齊比對 — her own pose compared with itself scores 100 on every joint it judges', i1445.her && i1445.joints >= 6 && i1445.score >= 99, i1445);
   // 「也換成它的」: 像教練 is its score in tenths, the hint and the voice its joint most off with its cue.
   const i1445b = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), m = await import(new URL('./coach/watch/pose-compare.js' + v.search, v).href);
     const j = m.JOINTS[2], off = m.withCompare({ inFrame: 9 }, { score: 50, worst: { j, diff: 30 } }), on = m.withCompare({ inFrame: 9 }, { score: 100, worst: null }); return { off, on, cue: j.cue };`);
