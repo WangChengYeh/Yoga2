@@ -101,7 +101,7 @@ test('issue 2055: sent from one level to another, she is on her way: the page is
   } finally { t.end(); }
 });
 
-test('issue 2065: a building made again starts the page anew only between things: not in a lesson that waits, with the menu open, at a question, between two of Yoga\'s courses, before a result', () => {
+test('issue 2066: a building made again starts the page anew only between things: not in a lesson that waits, with the menu open, at a question, between two of Yoga\'s courses, before a result', () => {
   const [, body] = readFileSync('src/app.js', 'utf8').match(/const atSomething = \(\) => ([^\n;]*);/), at = ({ reasons = [], tour = false, town = false, room = false, time = 0 }) => new Function('pause', 'levels', 'playMode', 'state', `return ${body}`)({ reasons }, { tourRunning: tour, changing: () => room }, { active: () => town }, { time });
   assert.equal(at({}), false, 'the hall, nothing begun'); assert.equal(at({ town: true, time: 46 }), false, 'the town'); assert.equal(at({ room: true, time: 46 }), false, 'a room');
   for (const [why, now] of Object.entries({ 'a lesson that waits': { time: 46 }, 'the menu': { reasons: ['menu'] }, 'a question in the town': { reasons: ['hearing'], town: true }, 'the Tour': { tour: true, town: true } })) assert.equal(at(now), true, why);

@@ -75,7 +75,7 @@ test('issue 935: the photo the person took stays; the show\'s own does not take 
   }
 });
 
-test('issue 2065: from her own eyes (「整個城市都在眼底」) she is not drawn; in her own small print she is, and after it she is put away again', async () => {
+test('issue 2066: from her own eyes (「整個城市都在眼底」) she is not drawn; in her own small print she is, and after it she is put away again', async () => {
   const p = page(), was = []; p.model.visible = false; const push = p.drawn.push; p.drawn.push = function (c) { was.push(p.model.visible); return push.call(this, c); };
   assert.equal(await p.photo.take(), true); assert.deepEqual(was, [false, true]); assert.equal(p.model.visible, false);
 });
