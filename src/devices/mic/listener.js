@@ -27,7 +27,8 @@ import { mayHear } from './rules.js?v=0.20.20';
 import { whereToAllow } from '../platform/permission-help.js?v=0.20.20';
 
 /** The recogniser is asked again this long after it ended. One that ends within QUICK of its start with nothing heard, several times in a row
- *  (a phone whose browser ends it at once: 71 starts in 10 s, for ever, issue 1972), is asked less and less often, up to SLOWEST. */
+ *  (a phone whose browser ends it at once: 71 starts in 10 s, for ever, issue 1972), is asked less and less often, up to SLOWEST. listen()
+ *  itself keeps to it (notBefore): each sentence of hers asks for it too, and in a lesson that had it back at every 150 ms. */
 export const AGAIN = 150, QUICK = 1000, SLOWEST = 3000, againAfter = quick => Math.min(SLOWEST, AGAIN * 2 ** Math.max(0, quick - 2));
 
 export class Listener {
@@ -61,12 +62,13 @@ export class Listener {
     const recognition=this.recognition;this.recognition=null;
     if(recognition){recognition.onaudiostart=recognition.onaudioend=recognition.onsoundstart=recognition.onsoundend=recognition.onspeechend=recognition.onnomatch=null;recognition.onspeechstart=null;recognition.onresult=null;recognition.onend=null;recognition.onerror=null;recognition.onstart=null;try{recognition.abort();}catch{/* already ended */}this.inputEvent('detached');}
     if(this.listenTimer){this.p.cancelTimer(this.listenTimer);this.listenTimer=null;}
+    if(this.againTimer){this.p.cancelTimer(this.againTimer);this.againTimer=null;}
   }
   enable() {
     if(this.wanted&&this.recognition)return;
     this.detachRecognition();
     if(!this.p.Recognition){this.wanted=false;this.p.emit('unsupported','這裡不支援語音辨識，可用 ⋯ 選單裡「問教練」的按鈕或打字問。');return;}
-    this.wanted=true;this.emptyTurns=0;this.quickEnds=0;this.listen();
+    this.wanted=true;this.emptyTurns=0;this.quickEnds=0;this.notBefore=0;this.listen();
   }
   disableListening(announce=true){
     this.wanted=false;this.detachRecognition();this.p.cancelInput();this.inputEvent('disabled');
@@ -77,6 +79,7 @@ export class Listener {
     this.disableListening(false);this.inputEvent('error',{native,code});try{this.p.onFailure('voice',code,{stage:'recognition',context:{native,microphone:this.microphoneDiagnostics}});}catch{/* diagnostics only */}this.p.onState({phase:'error',message,active:false,inputCode:code});
   }
   refreshListeningAfterOutput(kind) {
+    this.notBefore=0; // she has finished: the person may answer now, so it is tried once at once, whatever came before
     // Some native continuous recognizers stop producing callbacks after TTS,
     // without firing onend/error. Rotate the input session at turn boundaries.
     // Never suspend input during speech or reopen input the user switched off.
@@ -86,12 +89,13 @@ export class Listener {
   }
   scheduleListen() {
     if(this.recognition)return;
-    const token=this.p.epoch;
-    if(this.wanted)this.p.timer(()=>{if(token===this.p.epoch&&this.wanted)this.listen();},againAfter(this.quickEnds||0));
-    else this.p.emit('off','可以再開啟語音，或用 ⋯ 選單裡「問教練」的按鈕。');
+    if(!this.wanted){this.p.emit('off','可以再開啟語音，或用 ⋯ 選單裡「問教練」的按鈕。');return;}
+    const token=this.p.epoch;if(this.againTimer)this.p.cancelTimer(this.againTimer); // one is waiting at most
+    this.againTimer=this.p.timer(()=>{this.againTimer=null;if(token===this.p.epoch&&this.wanted)this.listen();},Math.max(AGAIN,(this.notBefore||0)-this.p.now()));
   }
   listen() {
     if(!this.wanted||this.recognition)return;
+    if(this.p.now()<(this.notBefore||0)){this.scheduleListen();return;}
     const token=this.p.epoch;let recognition;const finals=new Set(),since=new Map() /* each result's words: when they were first heard */;
     try{recognition=new this.p.Recognition();}catch{this.failListening('recognition-create-error','瀏覽器無法建立語音辨識；教練仍可發聲，可使用文字問答。');return;}
     const began=this.p.now();let heard=false;
@@ -101,7 +105,7 @@ export class Listener {
     const empty=(ended=true)=>{
       if(!current())return;
       if(ended)this.inputEvent('ended',{native:true});this.detachRecognition();
-      this.quickEnds=!heard&&!this.p.utterance&&this.p.now()-began<QUICK?(this.quickEnds||0)+1:0;
+      this.quickEnds=!heard&&this.p.now()-began<QUICK?(this.quickEnds||0)+1:0;const wait=againAfter(this.quickEnds);this.notBefore=wait>AGAIN?this.p.now()+wait:0;
       if(this.p.utterance||this.p.speechKind==='reply'){this.scheduleListen();return;}
       if(this.p.inputActive&&this.onsetOnly){this.onsetOnly=false;this.emptyOnsets=(this.emptyOnsets||0)+1;}
       if(this.p.inputActive){this.p.speak('我沒有聽清楚，請再說一次。');this.scheduleListen();return;}
