@@ -60,9 +60,7 @@ export function createVenueLoader({ people, pause = untilOnline, scene, camera, 
       // One real draw into a single pixel of the screen (the next frame covers it): shadow maps,
       // reflections and the environment's conversion are only made on a draw. Same target as the
       // real frames, so the same shaders (a hidden render target would need a second set).
-      const viewport = picture.getViewport(new THREE.Vector4()), scissor = picture.getScissor(new THREE.Vector4()), scissorOn = picture.getScissorTest();
-      try { picture.setViewport(0, 0, 1, 1); picture.setScissor(0, 0, 1, 1); picture.setScissorTest(true); picture.draw(scene, camera); }
-      finally { picture.setViewport(viewport); picture.setScissor(scissor); picture.setScissorTest(scissorOn); }
+      picture.drawOnePixel(scene, camera);
       picture.prepare(venue.group, camera, scene); // its pictures on the GPU (the same way as the town, issue 1255)
     } catch {} finally { unstage(); }
   }

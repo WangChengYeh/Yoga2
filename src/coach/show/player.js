@@ -232,6 +232,9 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       const ready = prepareBrought(brought);
       await Promise.race([Promise.all([musicReady, ready]), new Promise(r => setTimeout(r, SHOW_READY_WAIT))]);
       for (const o of brought) o.visible = true;
+      // Then one real draw of a pixel, all it brought in view: the shaders as its frames draw them, shadows' too (compile() alone
+      // made other ones: 0.20.6 still linked them again on its first frames, 3 s). Before its clock: not part of the show.
+      try { if (brought.length) picture?.drawOnePixel?.(scene, camera, brought); } catch { /* the frames make them */ }
       if (!alive()) { rig.end(); player.dispose?.(); gone(); return true; }
       // The show's soundtrack (public/shows/<id>/audio.mp3: MP3 plays in every browser; the open-source Chromium
       // on the Android test phone has no AAC, so the .m4a played nothing there, 2026-12-13 「沒聲音不對，立刻改」).

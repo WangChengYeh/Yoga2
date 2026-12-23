@@ -1,3 +1,4 @@
+import { Vector4 } from 'three';
 // 顯示／3D 畫面 (docs/MODULES.md, issue 584): the picture the 3D is drawn on. Drawing a frame, its size and its
 // sharpness, and the part of it a second view is drawn into go through here; `canvas` is the element itself
 // (for touch and for a screenshot). `renderer` is kept for the graphics-card group's bookkeeping only.
@@ -36,6 +37,17 @@ export function createPicture(renderer) {
       const done = compileAsync(group, camera, scene).catch(() => {});
       group.traverseVisible(o => { for (const m of [o.material].flat()) if (m) for (const k of TEXTURES) if (m[k]?.isTexture) renderer.initTexture(m[k]); });
       return done;
+    },
+    /**
+     * One real draw into a single pixel of the screen (the next frame covers it): the shaders exactly as the frames draw them,
+     * with this scene's lights, fog and shadows, and the shadow maps' own (compile() makes neither: the Android show after levels
+     * 2–5 linked them again on its first frames, 3 s, issue 1903). `whole`: these are drawn even outside the camera's view.
+     */
+    drawOnePixel(scene, camera, whole = []) {
+      const culled = []; for (const g of whole) g.traverse(o => { if (o.frustumCulled) { culled.push(o); o.frustumCulled = false; } });
+      const v = renderer.getViewport(new Vector4()), sc = renderer.getScissor(new Vector4()), on = renderer.getScissorTest();
+      try { renderer.setViewport(0, 0, 1, 1); renderer.setScissor(0, 0, 1, 1); renderer.setScissorTest(true); renderer.render(scene, camera); }
+      finally { renderer.setViewport(v); renderer.setScissor(sc); renderer.setScissorTest(on); for (const o of culled) o.frustumCulled = true; }
     },
     setSize(...size) { renderer.setSize(...size); wiped(); },
     setPixelRatio(ratio) { renderer.setPixelRatio(ratio); wiped(); },
