@@ -85,13 +85,15 @@ export function classifyControl(raw, now = Date.now(), { exact = false /* as cla
   const course = text.match(new RegExp(`^${GO}(?:基本)?(?:課程|课程)(${ORDINAL_WORD})$`));
   if (course) return { op: 'course', id: COURSES[ordinalIndex(course[1])]?.id };
   for (const [index, lesson] of LESSONS.entries()) if (spokenName(lesson.name) && whole(text, `(?:跳到|做|練|练|去|到)?${spokenName(lesson.name)}`)) return { op: 'lesson', index };
+  if (/^(?:可以|再|說話|说话|你)*(?:(?:聲音|声音|音量|音樂|音乐)*(?:太)?(?:大聲|大声|小聲|小声)|(?:聲音|声音|音量|音樂|音乐)(?:太)?(?:大|小))(?:一?[點点些])?(?:嗎|吗|了)?$|^我?(?:聽不到|听不到|聽不見|听不见|聽不清楚|听不清楚)(?:你|聲音|声音|音樂|音乐|你說話|你说话)?$/.test(text)
+    && !/(?:聲音|声音|音樂|音乐)太大/.test(text)) return { op: 'say', reply: '我的音量跟著這台裝置，按音量鍵就能調；上面的「聲音」也要開著。' };
   // Everyday ways of saying a command, anywhere in a short sentence.
   if (!exact && text.length <= 20) {
     if (/太慢|快一點|快一点|快點|快点/.test(text)) return { op: 'speed', speed: 1.5, label: '一點五倍速' };
     if (/速度正常|正常速度|原本的速度|原來的速度|原来的速度/.test(text)) return { op: 'speed', speed: 1, label: '一倍速' };
     // There is no 「only me」 view (the student's avatar was removed): an answer, not a guess (the web AI showed 看正面).
     if (/只看自己|只看我|看我自己/.test(text)) return { op: 'say', reply: '現在沒有只看自己的畫面；可以說「打開相機」，我幫你看姿勢。' };
-    if (/你會做哪些|你会做哪些|你會做什麼|你会做什么|你能做什麼|你能做什么|你可以做什麼|你可以做什么|會做哪些事|会做哪些事/.test(text)) return { op: 'help' };
+    if (/你會做哪些|你会做哪些|你會做什麼|你会做什么|你能做什麼|你能做什么|你可以做什麼|你可以做什么|會做哪些事|会做哪些事|(?:可以|能|要)(?:對你|对你|跟你)?(?:說|说)(?:什麼|什么|哪些)/.test(text)) return { op: 'help' };
     if (/不想做|跳過|跳过|換下一個|换下一个/.test(text)) return { op: 'lesson', step: 1 };
     // 「我想換另一堂課」: the next course (the voice AI test, 2026-12-14: both AIs answered 「現在就是基本課程一」).
     if (/換另一堂課|换另一堂课|換一堂課|换一堂课|換別的課|换别的课|換其他課|换其他课|下一堂課|下一堂课/.test(text)) return { op: 'course', id: COURSES[(COURSES.findIndex(c => c.id === courseOf()) + 1) % COURSES.length]?.id };

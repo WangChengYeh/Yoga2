@@ -131,7 +131,7 @@
 
 | 在哪裡 | 說什麼 | 做什麼 | 程式 | 測試 |
 |---|---|---|---|---|
-| 上課 | 開始、繼續、準備好了；暫停、等一下；我累了、會痛、不舒服、喝水 | 繼續；暫停 | `src/coach/talk/voice-intents.js` | `voice-intents` |
+| 上課 | 開始、繼續、準備好了；暫停、等一下；我累了、喝水；膝蓋痛、頭暈、抽筋、不舒服 | 繼續；暫停；停課，叫人不要硬練 | `src/coach/talk/voice-intents.js` | `voice-intents` |
 | 上課 | 慢一點、太快、跟不上；正常速度、一倍速 | 慢一級；回到 1 倍 | `voice-intents.js` | `voice-intents` |
 | 上課 | 快一點、一點五倍；慢兩倍、半速；慢四倍、最慢 | 換速度 | `src/coach/talk/voice-controls.js` | `voice-controls` |
 | 上課 | 再一次、重播、沒看清楚；從頭開始、重新開始 | 這個動作再做；整堂重來 | 兩個檔 | `voice-intents`、`voice-controls` |

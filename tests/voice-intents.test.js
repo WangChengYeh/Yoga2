@@ -138,3 +138,11 @@ test('issue 1985: 「仙人掌手臂要注意什麼？」 (README) is answered w
 test('issue 2012: the course is over: 「開始」 begins it anew, as she says it can', () => {
   const over = state({ time: 1e6, playing: false }); assert.equal(respond('開始', over).action.type, 'repeat'); assert.equal(respond('繼續', over).action, null);
 });
+test('issue 2012: a pain, dizziness or a fall, whichever words say it, stops the lesson; no pain, and what to do for one, does not', () => {
+  for (const t of ['膝蓋痛', '腰好痛', '這樣會痛嗎', '手腕疼', '頭暈', '頭暈怎麼辦', '想吐', '腳抽筋了', '我扭到了', '我跌倒了', '喘不過氣', '我不舒服', '我膝蓋不能動很痛']) {
+    const { reply, action } = respond(t, state({ playing: true })); assert.equal(action?.type, 'pause', t); assert.match(reply, /^先停下來。.*不要再練/, t);
+  }
+  for (const t of ['不痛', '不會痛', '膝蓋不痛了', '沒有很痛', '沒有不舒服', '肩膀痛可以練什麼', '腰痛能做嗎', '怎麼避免受傷', '我會暈車']) assert.notEqual(classifyUtterance(t), 'pause', t);
+  assert.match(respond('我累了', state({ playing: true })).reply, /再叫我繼續/, 'tired: she waits');
+  for (const [t, told] of [['膝蓋痛', 'pause'], ['頭暈', 'pause'], ['受傷動物的醫院', 'unknown'], ['會讓人頭暈的高塔', 'unknown']]) assert.equal(classifyUtterance(t, { exact: true }), told, `建築公司: ${t}`);
+});

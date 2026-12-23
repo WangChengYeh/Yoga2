@@ -19,13 +19,19 @@ const phrases = {
 };
 /** 「好了」「休息夠了」: on with the lesson that waits; where none is on it is only talk (voice-panel.js). */
 export const RESTED = /^我?(?:好了|可以了|休息(?:好|夠|够)了?)$/;
+/** Pain, dizziness, a fall: the course stops, whichever words say it (each lesson: 「有疼痛就馬上停」). 「不痛」 is none, and what to do
+ *  for a pain (「肩膀痛可以練什麼」) is a question for the coach. */
+const PAIN = '(?:痛|疼|暈|晕|不舒服|想吐|抽筋|抽到|拉傷|拉伤|扭到|扭傷|扭伤|受傷|受伤|跌倒|摔倒|胸悶|胸闷|喘不過氣|喘不过气|不能呼吸|救命)';
+const HURT = new RegExp(`(?<![不沒没](?:會|会|有|太|再|怎麼|怎么|覺得|觉得)?(?:很|那麼|那么)?)${PAIN}(?![快愛爱車车])`), ASKS = /可以|能|什麼|什么|哪|為何|为何|練|练|改善|舒緩|舒缓|預防|预防|避免/, FELT = /(?<!不)(?:會痛|会痛|好痛|有點痛|有点痛)|(?<![沒没]有?)不舒服/;
+export const HURT_SAYS = '先停下來。還是不舒服就不要再練，找人幫忙或看醫生。';
+export const hurts = (text) => FELT.test(text) || HURT.test(text) && (!ASKS.test(text) || /怎麼辦|怎么办|不能/.test(text));
 const LOOSE = [
   ['normal', /恢復正常|恢复正常|正常速度|速度正常|原本的速度|原速/],
   // 「這速度我有點吃不消」: the web AI made her faster (the voice AI test, 2026-12-14).
   ['slow', /太快|跟不上|吃不消|受不了|慢慢來|慢慢来|慢一些|慢點|慢点|放慢/],
   ['resume', RESTED], // before 「休息」: rested, so on with it
   ['tips', /注意(?:些)?(?:什麼|什么|哪些)(?:事|地方)?$/],
-  ['pause', /休息|喝水|喝口水|好累|累了|等我一下|等等我|不舒服|會痛|会痛|好痛|有點痛|有点痛|上廁所|上厕所/],
+  ['pause', /休息|喝水|喝口水|好累|累了|等我一下|等等我|上廁所|上厕所/],
   ['repeat', /^(?:我要|我想|想|要|那)?(?:再[來来做玩練练]一[次遍]|再一遍)(?:吧|好了)?$|沒看清楚|没看清楚|沒看懂|没看懂|再示範|再示范|再看一次|再做一遍/],
   // 「好了我們繼續吧」 went to the AI, which asked back (Android test, issue 376); not 「不要繼續」.
   ['next', /下一[個个](?:動作|动作)?(?:是|叫|要|做|會|会){0,3}(?:什麼|什么|啥|哪一?[個个]?)(?:動作|动作)?$/],
@@ -40,6 +46,7 @@ export function classifyUtterance(text, { exact = false } = {}) {
   if (!/^(?:好|可以|開始|开始)了[嗎吗]$/.test(normalized)) normalized = normalized.replace(/(?:一下|好嗎|好吗|可以嗎|可以吗|嗎|吗)$/, '');
   for (const [intent, values] of Object.entries(phrases)) if (values.includes(normalized)) return intent;
   // Everyday ways of saying the same thing, anywhere in a short sentence.
+  if (normalized.length <= 20 && hurts(normalized) && (!exact || new RegExp(`${PAIN}了?$`).test(normalized))) return 'pause';
   if (!exact && normalized.length <= 20) for (const [intent, pattern] of LOOSE) if (pattern.test(normalized)) return intent;
   return 'unknown';
 }
@@ -56,7 +63,7 @@ export function respondToUtterance(text, { state, pose = null, now = 0 }) {
     return state.speed <= .25 ? reply('目前已是最慢的慢動作四倍。') : reply(`好，已調整為${said[speed]}。`, { type:'speed', speed });
   }
   if (intent === 'normal') return state.speed === 1 ? reply('現在就是正常速度。') : reply('好，恢復一倍速。', { type:'speed', speed: 1 });
-  if (intent === 'pause') return reply(state.playing ? '好，我等你。準備好再叫我繼續。' : '好，不急，我等你。準備好再叫我繼續。', { type:'pause', by:'voice-intent' }); // standing still already (the menu, a kitten) too: it is not to go on by itself after
+  if (intent === 'pause') return reply(hurts(String(text)) ? HURT_SAYS : state.playing ? '好，我等你。準備好再叫我繼續。' : '好，不急，我等你。準備好再叫我繼續。', { type:'pause', by:'voice-intent' }); // standing still already (the menu, a kitten) too: it is not to go on by itself after
   if (intent === 'resume') {
     if (frame.complete) return /開始|开始/.test(text) ? reply('好，從第一個動作重新帶練。', { type:'repeat' }) : reply('這段課程已完成。想重新練習，可以說再一次。');
     return state.playing ? reply('已經在帶練中，跟著教練慢慢來。') : reply('好，繼續帶練。', { type:'play' });

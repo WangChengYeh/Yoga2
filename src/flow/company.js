@@ -23,7 +23,7 @@ export function createCompany({ mine, pick = pickPicture, copy = copyText, say =
   const ASKED = [[/照片.*嗎$|怎麼.*照片/, '可以，請按「② 加一張照片」。'], [/送出.*嗎$|怎麼送/, '說「送出」，我就請主機開始蓋。'], [/幾棟|多少棟|幾間/, () => `還可以蓋 ${Math.max(0, mine.room)} 棟。`], [/^(?:我|這裡|這)(?:現在)?(?:在|是)哪|去哪|哪些地方/, '這裡是建築公司。想蓋房子就說說看，要離開就說「回地圖」。'], [/多久|幾天|什麼時候|好了嗎|在哪|哪裡/, '蓋好會出現在「我的街區」，關掉 App 也沒關係。'], [/錢|免費|為什麼|怎麼/, null], [/什麼|哪些|建議|推薦|範例|你決定|你選/, '什麼房子都可以，例如：「海邊的紅色燈塔，裡面有海豚表演」。']];
   // With a wish kept, these add to it (the builder reads all of it); ① says it anew; anything else she asks about.
   // What sounds like a building is noted at once; 「早安」「我累了」「聽不懂」 is asked about first, not written down as a house.
-  const HOUSE = /[房屋家樓館塔店堡城宮院廟寺園廳站校橋殿閣亭廠場莊棟間座]|蓋|的/, note = t => { text = t.slice(0, 500); listening = false; tell(''); return `好，我記下來了：「${cut(text)}」。要送出就說「送出」，要改就說「改成…」。`; };
+  const HOUSE = /[房屋家樓館塔店堡城宮院廟寺園廳站校橋殿閣亭廠場莊棟間座]|(?<!膝)蓋|的/, note = t => { text = t.slice(0, 500); listening = false; tell(''); return `好，我記下來了：「${cut(text)}」。要送出就說「送出」，要改就說「改成…」。`; };
   let offer = ''; // another house said while one is kept: hers to ask, the person's to say 「對」
   const YES = /^(?:對|好|是|我?要|可以|ok|嗯|就這樣|改)+[啊的呀吧]*$/i, ADDS = /^(?:改|換|再|還要|還有|加|不要|不想要|不用|把|我想|我要|想要|想蓋|幫我蓋|蓋|要|裡面|外面|旁邊|門口|屋頂|顏色)/, kept = () => `想蓋的是「${cut(text)}」。要送出就說「送出」，要改就說「改成…」，想蓋別的就說「重新說」。`;
   const turn = to => { page = to; line = ''; listening = false; changed(); return true; };

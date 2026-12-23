@@ -9,7 +9,7 @@ import { courseFrame } from '../lesson/course.js?v=0.20.23';
 import { holdLeft } from '../watch/pose-rules.js?v=0.20.23';
 import { VoiceSession } from './voice-session.js?v=0.20.23';
 import { createLines } from './lines.js?v=0.20.23';
-import { respondToUtterance, classifyUtterance, RESTED } from './voice-intents.js?v=0.20.23';
+import { respondToUtterance, classifyUtterance, RESTED, HURT_SAYS } from './voice-intents.js?v=0.20.23';
 import { classifyControl, runControl, isYes, reportPending, phraseOfCommand, LEVEL_DONE } from './voice-controls.js?v=0.20.23';
 import { parseMovement, parseLevelPhrase, parseShowPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.20.23';
 import { createMouthMotion, mouthAmount } from '../watch/mouth.js?v=0.20.23';
@@ -295,7 +295,7 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
     const waits=response.intent==='pause'&&play?.tourWait?.(true); // between two courses of the Tour or Yoga: she waits there
     // Where no lesson is on, 「開始」 and 「繼續」 have nothing to begin: a greeting and a rest end with what can be said there.
     const over=courseFrame(getState().time).complete&&'想再練一次，就說「再一次」。',there=hereSays()||(response.intent==='pause'&&over);
-    if(there&&(response.intent==='hello'||response.intent==='pause'&&!waits))return {done:true,intent:response.intent,reply:(response.intent==='hello'?'嗨，':'好，不急。')+there};
+    if(there&&(response.intent==='hello'||response.intent==='pause'&&!waits))return {done:true,intent:response.intent,reply:response.reply===HURT_SAYS?HURT_SAYS:(response.intent==='hello'?'嗨，':'好，不急。')+there};
     if(response.intent==='resume'&&play?.tourWait?.(false))return {done:true,reply:GO_ON,intent:'resume'};
     // Anything on screen used while practising can also be said (voice-controls.js).
     // After 「發生什麼事？」 the next sentence is the report's line, whatever it is about (issue 297).
