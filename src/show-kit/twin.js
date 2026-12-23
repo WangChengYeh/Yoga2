@@ -49,7 +49,7 @@ export function twinRegions(mesh) {
   const region = new Float32Array(index.count * 3);
   for (let i = 0; i < index.count; i++) {
     let best = 0; for (let k = 1; k < 4; k++) if (weight.getComponent(i, k) > weight.getComponent(i, best)) best = k;
-    const name = bones[index.getComponent(i, best)]?.name || '';
+    const name = (bones[index.getComponent(i, best)]?.name || '').replace(/(?:Half|Slim)$/, ''); // the rig's half joints (coach/lesson/rig.js) are of the bone they are named for
     region[i * 3] = TOP.has(name) ? 1 : 0; region[i * 3 + 1] = LEGS.has(name) ? 1 : 0; region[i * 3 + 2] = HEAD.has(name) ? 1 : 0;
   }
   return region;

@@ -123,7 +123,7 @@ test('issue 1978: 「我做得對嗎」: what to move and which way; seen but be
   const { respondToUtterance } = await import('../src/coach/talk/voice-intents.js'), { COURSE_DURATION } = await import('../src/coach/lesson/course.js'), pose = { active: true, valid: false, kind: 'info', message: '動作銜接中，停留時再比較。', updatedAt: 900 };
   const say = (p, time = 5) => respondToUtterance('我做得對嗎', { state: { ready: true, time, playing: true, speed: 1 }, pose: { ...pose, ...p }, now: 1000 }).reply;
   assert.equal(say({ valid: true, kind: 'hint', say: '左手抬高一點', message: '調整左手臂高度' }), '左手抬高一點。'); assert.match(say({ inFrame: true }), /看得到你/); assert.match(say({ kind: 'setup', message: '看不到雙腳：往後退一步' }), /往後退一步/); assert.match(say({}), /還沒有穩定/); assert.match(say({ inFrame: true, updatedAt: -9000 }), /還沒有穩定/, 'an old one');
-  assert.match(say({ message: '展臂開胸做完：平均吻合 96%　███', kind: 'observed' }, COURSE_DURATION), /^展臂開胸做完：平均吻合 96%。$/); assert.match(say({}, COURSE_DURATION), /都做完了/);
+  assert.match(say({ message: '展臂開胸做完：平均 96%　███', kind: 'observed' }, COURSE_DURATION), /^展臂開胸做完：平均 96%。$/); assert.match(say({}, COURSE_DURATION), /都做完了/);
 });
 test('issue 1985: the plain words for stop, start and go on, without the AI', () => {
   for (const t of ['停', '停下來', '停止', '等等', '等一等', '等我一下', '先等一下', '我不想做了', '不做了']) assert.equal(classifyUtterance(t), 'pause', t);
