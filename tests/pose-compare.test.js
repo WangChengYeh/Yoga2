@@ -208,3 +208,24 @@ test('issue 1970: on a phone that reads every 0.8 s the arms judged keep up with
   const worst = gap => { const c = createPoseCompare({ now: () => 0 }), up = see('y1-mountain'), down = see('y1-mountain', { change: low }); let t = 0, r; for (let i = 0; i < 4; i++) r = c.update(down.data.landmarks[0], down.coach, 'm', t += gap, ASPECT); assert.equal(Boolean(r.hint.close), false, 'low arms are told'); for (let i = 0; i < Math.round(1660 / gap); i++) r = c.update(up.data.landmarks[0], up.coach, 'm', t += gap, ASPECT); return r.hint; };
   assert.ok(worst(830).close, JSON.stringify(worst(830))); assert.ok(worst(333).close);
 });
+
+test('issue 1981: the floor moves: 嬰兒式 with the arms stretched is right; 貓牛式 with the hips behind the knees is told of the hips, never of one knee; 眼鏡蛇式 flat, of the chest', async () => {
+  const { lessonCamera, ASPECT } = await import('./helpers/lesson-camera.js'), see = await lessonCamera(), dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const at = (id, t) => { const s = see(id, { t }), me = Object.fromEntries(Object.entries(pointsOf(s.data.landmarks[0])).map(([k, [x, y]]) => [k, [x * ASPECT, y]])); return { me, hers: faceLike(coachPointsOf(s.coach, true), me) }; };
+  const child = at('y1-child', 30), p = child.me, ahead = Math.sign(p[11][0] - p[23][0]);
+  for (const [s, e, w] of [[11, 13, 15], [12, 14, 16]]) { const reach = dist(p[s], p[e]) + dist(p[e], p[w]), y = p[w][1], x = p[s][0] + ahead * Math.sqrt(Math.max(0, reach ** 2 - (y - p[s][1]) ** 2)); p[w] = [x, y]; p[e] = [(x + p[s][0]) / 2, (y + p[s][1]) / 2]; }
+  const right = evaluate(p, child.hers, { target: { padded: true }, metrics: null }, null, true); assert.ok(right.score >= 85, `${right.score}`); assert.ok(!right.worst || hintOf(right).close, right.worst?.say);
+  for (const back of [1, -1]) {
+    const cat = at('y1-cat-cow', 10), q = cat.me, way = Math.sign(q[11][0] - q[23][0]), thigh = dist(q[23], q[25]), lean = 25 * Math.PI / 180, dx = -back * way * Math.sin(lean) * thigh, dy = (1 - Math.cos(lean)) * thigh; for (const i of [...Array(25).keys()]) if (q[i]) q[i] = [q[i][0] + dx, q[i][1] + dy];
+    const said = evaluate(q, cat.hers, null, null, true).worst; assert.equal(said.say, back === 1 ? '臀部往前一點' : '臀部往後一點'); assert.equal(said.j.name, '臀部'); assert.match(said.j.cue, /膝蓋正上方/);
+  }
+  const cobra = at('y1-cobra', 8), c = cobra.me, hip = c[23], turn = Math.atan2(hip[1] - c[11][1], Math.abs(c[11][0] - hip[0])) * .9, sg = Math.sign(c[11][0] - hip[0]);
+  for (const i of [0, 7, 8, 11, 12, 13, 14, 15, 16]) if (c[i]) { const x = c[i][0] - hip[0], y = c[i][1] - hip[1], a = sg * turn; c[i] = [hip[0] + x * Math.cos(a) - y * Math.sin(a), hip[1] + x * Math.sin(a) + y * Math.cos(a)]; }
+  const flat = evaluate(c, cobra.hers, { target: { lower: true }, metrics: null }, null, true).worst; assert.doesNotMatch(flat?.say ?? '', /手肘伸直/);
+});
+test('issue 1981: 嬰兒式 with the seat well off the heels is not right, a towel under it is; 眼鏡蛇式 pushed up off the mat is told of the pelvis', async () => {
+  const { seatUp, spokenCue } = await import('../src/coach/watch/spoken-cue.js'), kneel = up => ({ 11: [.6, .8], 12: [.6, .8], 23: [.3, .9 - up * .3], 24: [.3, .9 - up * .3], 27: [.1, .9], 28: [.1, .9] });
+  const hers = kneel(.26); assert.equal(seatUp(kneel(.34), hers), false); assert.equal(seatUp(kneel(.45), hers), true);
+  const lying = (hip, chest) => ({ 11: [.6, .9 - chest], 12: [.6, .9 - chest], 23: [.3, .9 - hip], 24: [.3, .9 - hip], 25: [.1, .9], 26: [.1, .9], 27: [-.1, .9], 28: [-.1, .9] }), row = { j: { key: 'rknee' }, tgt: 175, cur: 150 };
+  assert.equal(spokenCue(row, lying(.14, .3), lying(.02, .22), { side: true, lower: true }), '骨盆放低一點'); assert.notEqual(spokenCue(row, lying(.03, .2), lying(.02, .22), { side: true, lower: true }), '骨盆放低一點');
+});

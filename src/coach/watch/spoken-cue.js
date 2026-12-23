@@ -12,6 +12,13 @@ const middle = (p, a, b) => (p?.[a] && p[b] ? [(p[a][0] + p[b][0]) / 2, (p[a][1]
 const peak = p => { const h = middle(p, 23, 24), s = middle(p, 11, 12), a = middle(p, 27, 28); return h && s && a ? (Math.min(s[1], a[1]) - h[1]) / Math.max(1e-6, Math.hypot(s[0] - h[0], s[1] - h[1])) : -1; };
 /** How far the hips stand above the ankles, in trunks. */
 const raised = p => { const h = middle(p, 23, 24), s = middle(p, 11, 12), a = middle(p, 27, 28); return h && s && a ? (a[1] - h[1]) / Math.max(1e-6, Math.hypot(s[0] - h[0], s[1] - h[1])) : 0; };
+/** How far the hips are ahead of the knees, toward the head, in trunks; on hands and knees: her hips over her knees. */
+const over = p => { const h = middle(p, 23, 24), k = middle(p, 25, 26), s = middle(p, 11, 12); return h && k && s ? (h[0] - k[0]) * Math.sign(s[0] - h[0]) / Math.max(1e-6, Math.hypot(s[0] - h[0], s[1] - h[1])) : 0; };
+const kneels = p => { const h = middle(p, 23, 24), k = middle(p, 25, 26), a = middle(p, 27, 28); return Boolean(h && k && a) && Math.abs(over(p)) < .25 && k[1] - h[1] > Math.abs(k[1] - a[1]) * 3; };
+/** The chest above the hips, as an angle. */
+const lift = p => { const h = middle(p, 23, 24), s = middle(p, 11, 12); return h && s ? Math.atan2(h[1] - s[1], Math.abs(s[0] - h[0])) : 0; };
+/** 嬰兒式: the hips well above the heels. */
+export const seatUp = (user, coach) => raised(user) > raised(coach) + .15;
 const from = (a, b) => (a && b ? Math.atan2(b[1] - a[1], b[0] - a[0]) : null);
 const trunkOf = p => from(middle(p, 23, 24), middle(p, 11, 12));
 const apart = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -21,13 +28,19 @@ const sideways = (across, side, trunk) => (side ? (across * Math.cos(trunk) > 0 
 /** row: { j, tgt, cur } (pose-compare.js evaluate); user, coach: their points; side: filmed from the side; folding: the lesson
  *  bends forward, and the hips go by the measured fold; lunge: one foot far in front, which the picture does not show; knee: the row of
  *  the knee on that side; seat: 嬰兒式, sitting on the heels. → 「左手抬高一點」 */
-export function spokenCue(row, user, coach, { side = false, folding = false, lunge = false, knee = null, seat = false } = {}) {
+export function spokenCue(row, user, coach, { side = false, folding = false, lunge = false, knee = null, seat = false, lower = false } = {}) {
   if (row?.j?.say) return row.j.say;
   const key = row?.j?.key, part = PART[key]; if (!part || row.tgt == null || row.cur == null) return row?.j?.cue ?? '';
   const joint = key.slice(1), wider = row.tgt > row.cur; // hers is the wider angle
   // 下犬式: her hips are the highest part, the person's lower: that is what to move, not the chest or a leg.
   if (side && /sh|hip/.test(joint) && peak(coach) > .3 && peak(user) < peak(coach) - .2) return '臀部往上推一點';
-  if (seat && /sh|hip|knee/.test(joint) && raised(user) > raised(coach) + .2) return '臀部往後坐一點';
+  if (seat && /sh|hip|knee/.test(joint) && seatUp(user, coach)) return '臀部往後坐一點';
+  // On hands and knees (貓牛式): the knees stay on the mat, so the hips go over them, not one knee straighter.
+  if (side && !seat && /hip|knee/.test(joint) && row.j && kneels(coach)) return `臀部往${over(user) < over(coach) ? '前' : '後'}一點`;
+  // 眼鏡蛇式, pushed up on the arms: the hips are off the mat; that is what to put right, not a knee.
+  if (side && lower && /sh|hip|knee/.test(joint) && raised(user) > raised(coach) + .2) return '骨盆放低一點';
+  // 眼鏡蛇式: the chest hardly up is the chest to lift with the back, not an elbow to push straight.
+  if (side && lower && /sh|el|hip/.test(joint) && wider && lift(user) < lift(coach) / 3) return '上半身抬高一點';
   if (joint === 'el' || joint === 'knee') return wider ? `${part}伸直一點` : `${part}彎一點`;
   if (joint === 'hip' && !folding && knee?.diff > OFF) return spokenCue(knee, user, coach, { side });
   if (joint === 'hip' && folding) return wider ? '身體抬高一點' : '身體再往前彎';

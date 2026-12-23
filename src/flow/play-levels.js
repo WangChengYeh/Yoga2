@@ -197,7 +197,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
 
   // What each step does when it starts.
   async function run(before) {
-    const my = ++token, here = level();
+    const my = ++token, here = level(); waiting = false; slow = 0; // the door she left was slow, not this one
     render();
     onPhase(state.phase, here);
     if (state.phase !== 'map') way.end();
@@ -394,7 +394,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
     }),
     act: { write: text => showSaid('show_choose', { said: text }), photo: what => void photo.press(what), showPause: () => { if (state.phase !== 'show' || !pause) return; if (pause.reasons.includes(SHOW_PAUSE)) pause.release(SHOW_PAUSE); else pause.hold(SHOW_PAUSE); render(); }, top: () => { if (!toMap('top-button')) playMode.setMode(!playMode.active()); }, choose: i => { if (state.phase === 'choose') { void wardrobe.choose(i); return; } pause?.release(SHOW_PAUSE); cur().choose(i); }, hurry: () => { pause?.release(SHOW_PAUSE); cur().hurry(); }, dispatch: event => { if (['next', 'again', 'replay'].includes(event.type)) sent(); dispatch(event); }, walk: id => { sent(); outOfHall(); walkTo(id); }, begin: () => player.begin(), sound: () => { sound.resume(); render(); } },
   });
-  function render(scores) { ui.render(scores); }
+  let kept = null; function render(scores) { kept = state.phase === 'result' ? scores || kept : null; ui.render(kept || scores); } // drawn again (the photo's button), the result keeps its numbers
 
   // A tap on the 3D view while on the map: the gate under the finger.
   const what = (x, y) => { const hit = state.phase === 'map' && playMode.active() ? gates.hit(x, y, camera) : null; return hit?.level ? { kind: 'level', name: hit.level, open: hit.open } : hit?.chapter ? { kind: 'chapter', name: `${hit.chapter}`, open: hit.open } : null; };

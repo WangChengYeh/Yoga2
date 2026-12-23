@@ -22,7 +22,7 @@ export function createCompany({ mine, pick = pickPicture, copy = copyText, say =
   const ASKED = [[/照片.*嗎$|怎麼.*照片/, '可以，請按「② 加一張照片」。'], [/送出.*嗎$|怎麼送/, '說「送出」，我就請主機開始蓋。'], [/幾棟|多少棟|幾間/, () => `還可以蓋 ${Math.max(0, mine.room)} 棟。`], [/多久|幾天|什麼時候|好了嗎|在哪|哪裡/, '蓋好會出現在「我的街區」，關掉 App 也沒關係。'], [/錢|免費|為什麼|怎麼/, null], [/什麼|哪些|建議|推薦|範例|你決定|你選/, '什麼房子都可以，例如：「海邊的紅色燈塔，裡面有海豚表演」。']];
   // With a wish kept, these add to it (the builder reads all of it); ① says it anew; anything else she asks about.
   let offer = ''; // another house said while one is kept: hers to ask, the person's to say 「對」
-  const YES = /^(?:對|好|是|要|可以|ok|嗯|就這樣|改)[啊的呀]*$/i, ADDS = /^(?:改|換|再|還要|還有|加|不要|把|我想|我要|想要|想蓋|幫我蓋|蓋|要|裡面|外面|旁邊|門口|屋頂|顏色)/, kept = () => `想蓋的是「${cut(text)}」。要送出就說「送出」，要改就說「改成…」，想蓋別的就說「重新說」。`;
+  const YES = /^(?:對|好|是|我?要|可以|ok|嗯|就這樣|改)+[啊的呀吧]*$/i, ADDS = /^(?:改|換|再|還要|還有|加|不要|把|我想|我要|想要|想蓋|幫我蓋|蓋|要|裡面|外面|旁邊|門口|屋頂|顏色)/, kept = () => `想蓋的是「${cut(text)}」。要送出就說「送出」，要改就說「改成…」，想蓋別的就說「重新說」。`;
   const turn = to => { page = to; line = ''; listening = false; changed(); return true; };
   const options = () => {
     if (mine.closed) return []; // no building of a player's here (custom.js): the room says so and needs no host
@@ -66,7 +66,7 @@ export function createCompany({ mine, pick = pickPicture, copy = copyText, say =
       { text: '① 說說想要的房子', side: text ? cut(text) : '還沒說', does: () => { listening = 'words'; tell('請直接說或打字，例如：「海邊的紅色燈塔，裡面有海豚表演」'); return true; } },
       { text: '② 加一張照片', tap: true, side: photo ? '已加一張' : '可以不加', does: async () => { const got = await pick(); if (got) { photo = got; tell('照片加好了。'); } return Boolean(got); } },
       { text: '③ 送出', ...(busy ? { lacks: '送出中' } : !text ? { lacks: '先說想要什麼' } : mine.room <= 0 ? { lacks: '街區滿了' } : {}), does: send },
-      { text: '我的街區', side: `${mine.list.filter(o => o.state === 'kept').length} 棟`, does: () => turn('mine') },
+      { text: '我的街區', side: `${mine.list.filter(o => o.state === 'kept').length} 棟${mine.list.some(o => o.state === 'failed') ? '，有一棟沒蓋成' : ''}`, does: () => turn('mine') },
     ];
   };
   async function strings() {
@@ -95,13 +95,14 @@ export function createCompany({ mine, pick = pickPicture, copy = copyText, say =
       const words = String(said || '').trim(), plain = words.replace(/[\s，。！？、,.!?]|^[嗯呃喔]+(?=.)/g, '').replace(/(.)[耶啦喔哦欸囉呢]+$/, '$1'), on = hears() || (page === 'main' && !busy ? 'kept' : false); if (!on || !words) return null;
       if (on !== 'id' && on !== 'pair') {
         const redo = on === 'redo', asked = plain.length <= 14 && !/的.{2,}$/.test(plain) && ASKED.find(([is]) => is.test(plain)); // 「什麼都賣的雜貨店」 is a wish
-        const meant = offer; offer = ''; if (meant && YES.test(plain)) { text = meant; tell(''); return `好，改成「${cut(text)}」。要送出就說「送出」。`; }
+        const meant = offer, sends = SENDS(plain); offer = '';
+        if (meant && (YES.test(plain) || sends && /^(?:對|好|是|要|可以)/.test(plain))) { text = `${text}；改成${meant}`.slice(0, 500); tell(''); if (!sends) return `好，加上了：「改成${cut(meant)}」。要送出就說「送出」。`; }
         if (redo && CANCEL.test(plain)) { redoing = null; turn('redo'); return '好，不改。'; }
         if (LEAVES.test(plain)) return '要離開就說「回地圖」。';
         if (asked) return typeof asked[1] === 'function' ? asked[1]() : asked[1];
         if (ANEW.test(plain) && !redo) { text = ''; listening = false; tell(''); return '好，重新說。想蓋什麼樣的房子？'; }
         if (BARE.test(plain) && !redo) return text ? kept() : '好，想蓋什麼樣的房子？先說說看。';
-        if (SENDS(plain)) { if (redo) return '請先說要怎麼改。'; if (!text) return '先說想要什麼樣的房子。'; listening = false; void send(); return '好。'; }
+        if (sends) { if (redo) return '請先說要怎麼改。'; if (!text) return '先說想要什麼樣的房子。'; listening = false; void send(); return '好。'; }
         if (PHOTO.test(plain)) { if (redo) return '重做不用照片，請說要怎麼改。'; const tap = needsTap('加一張照片'); if (!tap) void options()[1].does(); return tap || '好。'; }
         if (THINKING.test(plain) || CANCEL.test(plain)) return text && !redo ? kept() : '好，不急，想好了再說。';
         if (on === 'kept') { if (!ADDS.test(plain)) { if (plain.length < 3 || /送出|不.{0,2}蓋/.test(plain)) return kept(); offer = words.slice(0, 500); return `要改成「${cut(words)}」嗎？要就說「對」。`; } text = `${text}；${words}`.slice(0, 500); tell(''); return `好，加上了：「${cut(words)}」。要送出就說「送出」。`; }

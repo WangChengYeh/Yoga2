@@ -11,7 +11,8 @@ the top bar while the camera is on:
   `usableJoint` accepts it). Head and both shoulders, the usual phone selfie, is **5**; both
   hips 6, both knees 7, both ankles 8, and 9 only when all 15 joints the pose check needs
   (`REQUIRED_POINTS`, arms and feet too) are seen. In a floor lesson the body hides the far arm
-  and leg: the near side counts for both (`sidePoints`). Less than half: nose or one shoulder 2,
+  and leg: the near side counts for both (`sidePoints`). A joint at the picture's edge
+  (`atEdge`) is not judged, so it is not a 9 either. Side-on she is told to move toward her head or her feet. Less than half: nose or one shoulder 2,
   two of the three 3, none 0.
 - **像教練 (match)**: how much of the coach's pose at this moment the learner does (`src/coach/watch/pose-compare.js`,
   issue 1445). Twelve joint angles are compared, left and right: shoulder, elbow, wrist, hip, knee, ankle. The target is

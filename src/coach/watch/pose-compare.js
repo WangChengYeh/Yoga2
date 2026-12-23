@@ -6,7 +6,7 @@
 // pose, and points are [x, y] in the camera picture (0…1, x to the picture's right, y down), as MediaPipe gives them.
 
 import { FOLD_ROOM, foldShort, warningOf } from './pose-body.js?v=0.20.20';
-import { spokenCue } from './spoken-cue.js?v=0.20.20';
+import { seatUp, spokenCue } from './spoken-cue.js?v=0.20.20';
 
 export const JOINTS = Object.freeze([
   { key: 'lsh', name: '左肩', a: 13, b: 11, c: 23, cue: '調整左手臂高度，讓上臂與軀幹夾角接近目標' },
@@ -179,6 +179,10 @@ function allowed(user, coach, target) {
   if (target?.higher && target.topRests) { // the upper hand on the hip, not up
     const t = torso(user), up = coach[15]?.[1] < coach[16]?.[1] ? ['l', 15, 23] : ['r', 16, 24]; if (t && user[up[1]] && user[up[2]] && dist(user[up[1]], user[up[2]]) < t.len * .45) rest(up[0], 'sh', 'el', 'wr');
   }
+  // 嬰兒式, the seat down: the arms stretched further or straighter than hers (「雙手往前伸長」), on the mat.
+  if (target?.padded && !seatUp(user, coach)) for (const [s, a, b, c, d] of [['l', 11, 13, 15, 23], ['r', 12, 14, 16, 24]]) {
+    if (angle(user, b, a, d) > angle(coach, b, a, d)) rest(s, 'sh'); if (angle(user, a, b, c) > angle(coach, a, b, c)) rest(s, 'el');
+  }
   if (target?.lower) { // the chest up, as low as is comfortable: a third of hers at least
     const lift = p => { const a = either(p, 11, 12), h = either(p, 23, 24); return a && h ? Math.atan2(h[1] - a[1], Math.abs(a[0] - h[0])) : 0; }, mine = lift(user), hers = lift(coach);
     if (mine > hers / 3 && mine < hers) for (const s of 'lr') rest(s, 'sh', 'el', 'wr', 'hip');
@@ -198,7 +202,8 @@ export function awayOf(points, side = false) {
 function spokenPart(j, say, user) {
   const seen = (...ids) => ids.find(i => user[i]) ?? j.b, near = j.key[0] === 'l' ? [0, 1] : [1, 0], of = (...pair) => seen(...near.map(i => pair[i]));
   if (j.say || !say) return j;
-  if (say.startsWith('臀部')) return { ...j, name: '臀部', b: of(23, 24), cue: say.includes('後') ? '臀部往後坐向腳跟，上半身跟著放低' : '臀部往上往後推，背拉長' };
+  if (say.startsWith('骨盆')) return { ...j, name: '骨盆', b: of(23, 24), cue: '骨盆貼回墊子，胸口抬低一點也可以' };
+  if (say.startsWith('臀部')) return { ...j, name: '臀部', b: of(23, 24), cue: say.includes('後坐') ? '臀部往後坐向腳跟，上半身跟著放低' : say.includes('上') ? '臀部往上往後推，背拉長' : '臀部移到膝蓋正上方，手在肩膀正下方' };
   if (say.startsWith('上半身') && j.name !== '上半身') return { ...j, name: '上半身', b: of(11, 12), cue: say };
   const knee = /髖/.test(j.name) && say.match(/^([左右])膝/) ? JOINTS.find(q => q.name === say.slice(0, 2)) : null;
   return knee ? { ...j, name: knee.name, b: knee.b, cue: /彎一點|伸直一點/.test(say) ? knee.cue : say } : j;
@@ -255,7 +260,7 @@ export function evaluate(user, coach, body = null, holding = null, side = false,
   const average = n ? sum / n : 0, score = key ? Math.min(average, key.score + KEY_ROOM) : average;
   const warning = body && warningOf(body.target, body.metrics, holding);
   if (warning) worst = { j: warning, tgt: null, cur: null, diff: warning.error, score: null, warning: true };
-  else if (worst) worst = { ...worst, say: spokenCue(worst, user, coach, { side, folding, seat: Boolean(body?.target?.padded), lunge: body?.target?.frontKnee != null && !body.target.frontKnee.wide, knee: rows.find(r => r.j.key === `${worst.j.key[0]}knee`) }) };
+  else if (worst) worst = { ...worst, say: spokenCue(worst, user, coach, { side, folding, seat: Boolean(body?.target?.padded), lower: Boolean(body?.target?.lower), lunge: body?.target?.frontKnee != null && !body.target.frontKnee.wide, knee: rows.find(r => r.j.key === `${worst.j.key[0]}knee`) }) };
   if (worst && !worst.warning) worst.j = spokenPart(worst.j, worst.say, user);
   return { score, rows, worst };
 }

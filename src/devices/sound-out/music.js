@@ -27,7 +27,7 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
   // pauses the AudioContext when the microphone or another sound takes over (state suspended or
   // interrupted). It is started again at once, and on any later tap; a soundtrack asked for meanwhile
   // waits and starts at the show's own time as soon as it runs again.
-  let ran = false; const waiting = new Set();
+  let ran = false, hersAt = -Infinity; const waiting = new Set(), AFTER_HER = 1500;
   // When, and whether at all, is decided in floor.js: never while she speaks, and only if a soundtrack wants it.
   const following = new Set();   // soundtracks playing: after a stop they go on at the show's time
   floor.clock({ state: () => ctx?.state || 'closed', start: () => { try { ctx.resume?.()?.catch?.(() => {}); } catch {} } });
@@ -109,8 +109,8 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
     setMuted(on) { muted = Boolean(on); const a = make(); if (a) a.muted = muted; for (const g of gains) g.gain.value = muted ? 0 : 1; },
     get muted() { return muted; },
     get unlocked() { return speech && (music || ran || !player); },
-    // The soundtrack is waiting for a tap.
-    get blocked() { return Boolean(blocked) || waiting.size > 0; },
+    // The soundtrack is waiting for a tap. An iPhone stops its clock while she speaks and starts it again after: that is no tap's to do.
+    get blocked() { if (blocked) return true; if (!waiting.size) return false; if (ran && floor.hers) hersAt = clockNow(); return clockNow() - hersAt >= AFTER_HER; },
     resume,
     // The shows' soundtrack plays on this one element (play-levels.js); at(): where the show is now, s.
     // loop: again from its start when it ends, for a show without a fixed length (show-kit/play.js).

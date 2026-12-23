@@ -20,7 +20,7 @@ function judged({ lesson, t, image, world }) {
 }
 // name → what she says; every other one is right.
 const MISTAKES = { star: { 'feet 0': /雙腳再打開一點/ }, 'reach-behind': { 'low hangs': /手肘彎一點/ }, 'wide-fold': { 'feet 0': /雙腳再打開一點/ },
-  'y1-morning-sun': { '.85': /手抬高一點/, 'bent 45': /手肘伸直一點/, 'bent 70': /手肘伸直一點/ }, 'y1-cobra': { 'low .3': /手肘伸直一點/ },
+  'y1-morning-sun': { '.85': /手抬高一點/, 'bent 45': /手肘伸直一點/, 'bent 70': /手肘伸直一點/ }, 'y1-cobra': { 'low .3': /上半身抬高一點/ },
   lunge: { 'other foot': /換[左右]腳在前/ }, 'y1-warrior-1': { 'other foot': /換[左右]腳在前/, 'no step': /前腳再往前跨/ },
   'y1-warrior-2': { 'other foot': /換[左右]膝彎/ }, 'y1-tree': { 'other foot': /換[左右]腳抬起來/, 'foot down': /[左右]膝彎一點/ },
   'y1-child': { 'hips 35': /臀部往後坐一點/, 'hips 45': /臀部往後坐一點/, 'hips 60': /臀部往後坐一點/ } };
