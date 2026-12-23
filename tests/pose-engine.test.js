@@ -25,6 +25,7 @@ test('issue 1604: pose engine: the worker gets init, then each frame as a bitmap
   assert.deepEqual(result.landmarks, [[0.5, 0.5]]);
   const frame = w.sent[1];
   assert.equal(frame.message.type, 'frame'); assert.equal(frame.message.timestamp, 1234); assert.equal(frame.message.face, false);
+  assert.equal(frame.message.pose, true, 'the body unless told not to (issue 1965)');
   assert.deepEqual(frame.transfer, [frame.message.bitmap], 'the bitmap is transferred, not copied');
   assert.equal(frame.message.bitmap.closed, true, 'closed after the frame');
   assert.equal(engine.diagnostics.stage, 'idle');

@@ -38,6 +38,16 @@ test('a previous course result clears feedback; camera stale and off reset struc
  }finally{h.dispose();}
 });
 
+test('issue 1965: a show begins: the last numbers and words are taken back; a mouth reading alone changes none of them',()=>{
+ const h=harness();try{
+  for(const t of [0,250,500])h.send(t,{armOffset:-1});assert.equal(h.panel.summary.valid,true);assert.ok(h.panel.latestScores);
+  h.options.onPoseRest();assert.equal(h.panel.summary.valid,false);assert.equal(h.panel.latestScores,null);assert.equal(h.timers.size,0);
+  const words=h.nodes.get('camera-feedback').textContent,mouth=h.panel.mouth.samples;h.options.onResult({pose:false,landmarks:[],jawOpen:.2,context:null,capturedAt:900},1000);
+  assert.equal(h.nodes.get('camera-feedback').textContent,words);assert.equal(h.panel.mouth.samples,mouth+1);assert.equal(h.panel.latestScores,null);
+  for(const t of [1300,1550,1800])h.send(t);assert.equal(h.panel.diagnostics.evaluation.status,'matched','and the lesson after it is judged again');
+ }finally{h.dispose();}
+});
+
 test('CPU factor scales camera/pose budgets from user settings, including initial camera request',()=>{
  const h=harness({camera:60,analysis:15,cpuFactor:.25});try{assert.equal(h.options.requestedFPS,5);assert.equal(h.options.minInterval(),1000/MIN_ANALYSIS_FPS,'but a lesson is read often enough to say something');assert.equal(h.panel.diagnostics.effective.analysis,MIN_ANALYSIS_FPS);}finally{h.dispose();}
 });
