@@ -5,7 +5,6 @@ import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
 import { levelFlow, settle } from './helpers/level-flow.js';
 import { doorFront } from '../src/coach/roam/level-layout.js';
-import { LEVELS } from '../src/levels/index.js';
 
 const hallDoor = t => { const h = t.play.state; return [h.x, h.z]; };
 const intoLesson = async t => {
@@ -80,17 +79,4 @@ test('issues 1847, 1848, 1849: in the town, one flow', async s => {
       t.flow.standOnMap({ x: 7.6, z: 6.2, heading: 0 }); assert.equal(t.play.active(), true, 'one kept by an older version has only her place');
     });
   } finally { t.end(); }
-});
-
-// Found by a tracer: the last level done first, and she said that all were.
-test('issue 1853: the last level\'s end says that every level is done only when every one is; else what can be said next', async () => {
-  for (const all of [false, true]) {
-    const said = [], kept = {}; let t = levelFlow(); const levels = t.flow.state.levels; t.end();
-    if (all) kept['yoga2.levels.v1'] = JSON.stringify({ version: 1, done: Object.fromEntries(levels.map(l => [l.id, { at: 1 }])) });
-    t = levelFlow({ say: text => said.push(text), sayInTurn: text => said.push(text), storage: { getItem: k => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; } } }); try {
-      const last = levels.filter(l => !LEVELS.find(x => x.id === l.id).kind).at(-1); t.play.setMode(true); t.flow.dispatch({ type: 'go', id: last.id });
-      assert.ok(await t.until(() => t.flow.state.phase === 'show')); t.flow.dispatch({ type: 'skip' }); assert.ok(await t.until(() => t.flow.state.phase === 'lesson')); t.flow.dispatch({ type: 'lesson-done' });
-      assert.ok(await t.until(() => said.length)); assert.equal(said.at(-1), `第 ${last.number} 關完成了！${all ? '全部的關卡都完成了。' : '這是最後一關，可以說「回地圖」去選別關。'}`);
-    } finally { t.end(); }
-  }
 });

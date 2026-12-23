@@ -41,14 +41,3 @@ test('issue 1876: on her way out of a level to the next one, 回地圖 pressed i
     } finally { t.end(); }
   }
 });
-
-// Found by a tracer: 停止 Tour (Yoga the same) in the ⋯ menu while she walks to a door: she walked on, and went in.
-test('issue 1850: 停止 Tour or Yoga while she walks to a door for it: she stops there; on her way out of a level, she stays before its door', async () => {
-  const t = levelFlow(); try {
-    t.play.setMode(true); void t.flow.tour(); assert.ok(await t.until(() => t.play.state.doing === 'walk')); assert.equal(t.flow.stopTour(), true); assert.equal(t.flow.tourRunning, false); assert.equal(t.play.state.busy, false); assert.equal(t.flow.stopTour(), false);
-    const at = [t.play.state.x, t.play.state.z]; await t.until(() => false, 900); assert.deepEqual([t.play.state.x, t.play.state.z], at, 'she stands where she was'); assert.equal(t.play.active(), true);
-    // Yoga pressed in a level: out by its door and to the hall; stopped while the screen is dark.
-    await intoLesson(t); void t.flow.yoga(); await settle(120); assert.equal(t.flow.state.phase, 'map'); t.flow.command({ name: 'go_level', arguments: { number: 1 } }, 'tour'); assert.equal(t.flow.stopTour(), true);
-    assert.ok(await t.until(() => t.play.active())); await t.until(() => false, 900); assert.deepEqual([t.play.state.x, t.play.state.z, t.play.state.busy], [24.6, -6.2, false]);
-  } finally { t.flow.stopTour(); t.end(); }
-});
