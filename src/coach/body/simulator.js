@@ -198,6 +198,10 @@ function gauss(a) {
   return a.map((r, i) => (Math.abs(r[i]) < 1e-12 ? 0 : r[n] / r[i]));
 }
 
+/** The middle of a hip joint. A model's thighs turn 22 cm apart (Luna, 阿中); a person's hip joints are about 18 cm apart, and the standing leg's work is as that distance (issue 2060). */
+const HIP_IN = .2;
+function hipCentre(positions, s) { const mine = positions(`${s}UpLeg`), other = positions(`${s === 'Left' ? 'Right' : 'Left'}UpLeg`); return mine.map((x, i) => x + (other[i] - x) * HIP_IN / 2); }
+
 /** The floor's pushes (N, kg, % of her weight) and every joint's turning force, the muscle group holding it and how hard.
  *  unbalanced: how far (m, seen from above) the pushes' centre lies from her weight's; carried: the pushes against her weight;
  *  grip: a part's push along the mat against its push down (at most GRIP). */
@@ -205,7 +209,7 @@ export function solve(positions, { weightKg = 55, floor = 0 } = {}) {
   const W = weightKg * G, on = contacts(positions, floor), c = massCentre(positions), n = on.length;
   const seg = Object.fromEntries(centres(positions).map((x) => [x.name, x]));
   const per = JOINTS.map((j) => {
-    const J = positions(j.at); let t = [0, 0, 0];
+    const J = j.kind === 'hip' ? hipCentre(positions, j.s) : positions(j.at); let t = [0, 0, 0];
     for (const name of j.beyond) t = add(t, cross(sub(seg[name].at, J), [0, -seg[name].share * W, 0]));
     return { j, J, t, parts: j.parts, hold: holdOf(j) * weightKg };
   });
