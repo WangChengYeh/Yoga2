@@ -12,8 +12,8 @@
 //          look 'her': at her, wherever she is. follow: at is measured from her. wide: degrees of view (40).
 //          eyes: true (1.7): from her own eyes (the app puts the camera before her face), at look, or none: straight ahead.
 //   props  ({ THREE, group, hand, where }) => ({ update(second) {} })   things added to group, freed by themselves.
-import { POSES } from './poses.js?v=0.20.18';
-import { performer, AIR } from './perform.js?v=0.20.18';
+import { POSES } from './poses.js?v=0.20.19';
+import { performer, AIR } from './perform.js?v=0.20.19';
 
 export const SECONDS = 30;
 export { AIR };
