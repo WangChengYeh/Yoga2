@@ -138,7 +138,7 @@ export function createCheerMusic({ AudioContextImpl = globalThis.AudioContext ||
     if (ctx && ctx.state === 'running') return ctx.suspend().catch(() => {});
     return null;
   }
-  return { start, stop, prime, setMuted, resume, suspend, get muted() { return muted; },
+  return { start, stop() { held = null; stop(); } /* also what waits for the end of a pause */, prime, setMuted, resume, suspend, get muted() { return muted; },
     /** A cheer is on: the clock must run for it. */ get wants() { return Boolean(held || (playing && ctx && ctx.currentTime - playing.began < playing.seconds)); },
     get state() { return ctx?.state || 'none'; }, get playing() { return playing?.style || null; }, get held() { return held?.style || null; } };
 }

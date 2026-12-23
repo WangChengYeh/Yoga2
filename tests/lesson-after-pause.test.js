@@ -141,6 +141,7 @@ test('issue 1882: 「下一個」 where there is no lesson (the town, a room) sa
   for (const [where, says] of [['choose', /現在沒有在上課/], ['show', /現在是表演時間.*「跳過」/]]) {
     at.play.inLevel = () => true; at.play.showing = () => where; h.ask('下一個'); assert.match(h.element('voice-reply').textContent, says, where); h.speak(); assert.equal(h.state.time, 0, where);
   }
+  at.play.offered = () => ['還給他，欠的要還', '不還，太危險了']; h.ask('下一個'); assert.match(h.element('voice-reply').textContent, /輪到你選.*選項.*「跳過」/, 'issue 2074: a show that asks names the choices'); h.speak(); delete at.play.offered;
   at.play.showing = () => null; h.ask('下一個'); assert.ok(h.state.time > 0, 'a level\'s lesson: its next movement'); h.speak();
 });
 
