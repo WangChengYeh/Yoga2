@@ -13,6 +13,13 @@ test('background hides stale feedback and stops display timer; return restores c
  const h=harness();h.document.hidden=true;h.events.visibilitychange();assert.equal(h.nodes.get('stage-hint').hidden,true);assert.equal(h.timers.size,0);h.document.hidden=false;h.events.visibilitychange();assert.equal(h.nodes.get('stage-hint').hidden,false);assert.equal(h.timers.size,1);h.panel.dispose();
 });
 
+test('issue 1585: the same answer given twice is shown twice; it does not come back by itself',()=>{
+ let now=0,said='嗨',times=0;const nodes=new Map(),document={hidden:false,getElementById(id){if(!nodes.has(id))nodes.set(id,{textContent:'',hidden:true,dataset:{}});return nodes.get(id);},addEventListener(){},removeEventListener(){}};
+ const panel=setupHintDisplay({document,getCoachLine:()=>said,getCoachLines:()=>times,getInterval:()=>250,getHint:()=>null,getFrame:()=>courseFrame(8),isPlaying:()=>false,isCameraActive:()=>false,now:()=>now,setTimer:()=>1,clearTimer(){}});
+ const line=at=>{now=at;panel.refresh();return nodes.get('stage-hint-message').textContent;};
+ said='好，我等你。';times=1;assert.equal(line(1000),'教練：好，我等你。');assert.doesNotMatch(line(20000),/^教練：/);assert.doesNotMatch(line(40000),/^教練：/);times=2;assert.equal(line(60000),'教練：好，我等你。');panel.dispose();
+});
+
 test('CPU budget throttles only repeated numeric updates; semantic/unknown transitions remain immediate',()=>{
  const h=harness(1000);h.set(0);h.set(300,'left-elbow-bent',125);assert.match(h.nodes.get('stage-hint-values').textContent,/140/);h.poll(1000);assert.match(h.nodes.get('stage-hint-values').textContent,/125/);h.clear(1001);assert.doesNotMatch(h.nodes.get('stage-hint-values').textContent,/影像角度/);h.panel.dispose();
 });

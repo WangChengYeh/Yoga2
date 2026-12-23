@@ -111,6 +111,11 @@ test('issue 1836: the seconds held are real seconds however often the camera is 
   assert.ok(c.latest.score > 95, 'compared all the same');
 });
 
+test('issue 1836: 再一次 in the middle of a move: its seconds and its curve start over, and no result is given for the part left', () => {
+  const lm = [], her = []; for (const [k, [x, y]] of Object.entries(mountain)) { lm[k] = { x, y, visibility: 1 }; her[k] = [x, -y, 0]; }
+  const c = createPoseCompare(); let t = 0; const go = s => { for (let i = 0; i < s * 3; i++) c.update(lm, her, 'a', t += 1000 / 3); };
+  go(20); c.again(); go(5); assert.ok(c.latest.held <= 5.01, `${c.latest.held}`); assert.equal(c.latest.history.length, 15); assert.equal(c.finished, null); c.finish(t); assert.ok(c.finished.held <= 5.1);
+});
 test('after a move: its average, best, seconds held and curve, in words', () => {
   assert.deepEqual(tally([0, 50, 100, 100], 3.04), { average: 63, best: 100, held: 3, curve: '▁▁▁▅▅▅███████'.slice(0, 12) });
   const c = createPoseCompare(), lm = []; for (const [k, [x, y]] of Object.entries(mountain)) lm[k] = { x, y, visibility: 1 };

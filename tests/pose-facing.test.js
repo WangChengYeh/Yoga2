@@ -17,6 +17,11 @@ test('issue 1445: every standing hold done as deep as she does it: she faces the
   assert.deepEqual(told, []);
 });
 
+test('issue 1464: on the way down to the floor and up from it nobody is told to come nearer', () => {
+  const told = Object.values(ALL_LESSONS).filter(l => l.side).flatMap(l => { const out = []; for (let t = 0; t < l.duration; t += .25) { const { data } = see(l.id, { t }); for (const p of data.landmarks[0]) { p.x = .5 + (p.x - .5) * .8; p.y = .95 - (.95 - p.y) * .8; } if (observePose(data.landmarks, { lesson: l, localTime: t }, { aspect: ASPECT, playing: true }).code === 'small') out.push(t); } const holds = l.holds || []; return out.filter(t => !holds.some(([a, b]) => t >= a && t <= b)).map(t => [l.id, t]); });
+  assert.deepEqual(told, []);
+});
+
 test('issue 1445: turned away from the phone, or the phone on its side: told to face it', () => {
   for (const id of ['reach', 'y1-warrior-2']) { const [a, b] = ALL_LESSONS[id].holds[0]; assert.equal(gate(id, (a + b) / 2, { move: turned(80) }), 'front', id); }
   const { data } = see('reach', { t: 7 }), lying = data.landmarks[0].map(p => ({ ...p, x: p.y, y: p.x }));

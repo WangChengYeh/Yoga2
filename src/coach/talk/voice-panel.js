@@ -94,6 +94,7 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
   // playing, so the lesson never came back (the full test's third run, 2026-12-14).
   let resumeTimer=null,stuckTimer=null,owed=false,lineSaid=''; // lineSaid: the last of her own lines
   // What she says on her own, one line after the other (lines.js).
+  let answers=0; // how many answers she has given: the same words twice are two
   const lines=createLines({speak:text=>{lineSaid=text;$('voice-reply').textContent=text;session.speak(text,{kind:'reply'});},busy:()=>session.speaking?'speaking':Boolean(session.utterance||session.speechKind||session.retrying),current:()=>session.sentence,cut:()=>session.cutSentence,stop:()=>session.cancelSpeech('reply'),hidden:()=>document.hidden});
   const clearResume=()=>{clearTimeout(resumeTimer);resumeTimer=null;};
   function resumeLesson(by){owed=false;clearTimeout(stuckTimer);stuckTimer=null;if(!conversation&&!document.hidden&&getState().ready&&!getState().playing)conversationDispatch({type:'play',by});}
@@ -149,7 +150,7 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
     },
     // #1662: only the coach's answers go to voice-reply (the hint line's 「教練：…」, 回報這句); the course's own lines (guidance,
     // correction) one after another covered the pose hints there, and 回報這句 could report a scripted line. They show in the guidance status.
-    onReply:(text,kind)=>{if(kind==='guidance'||kind==='correction'){guidanceStatus.textContent=`${guidanceSource==='AI'?'AI 教練 · ':''}${text}`;return;}$('voice-reply').textContent=text;},
+    onReply:(text,kind)=>{if(kind==='guidance'||kind==='correction'){guidanceStatus.textContent=`${guidanceSource==='AI'?'AI 教練 · ':''}${text}`;return;}$('voice-reply').textContent=text;answers++;},
     onSpeechError:kind=>{if(kind==='correction')hintSpeech?.speechEnded(true);if(kind==='guidance'){guidanceStatus.textContent='這句沒有聲音，文字先留著；會自己再試一次，點畫面任何地方也會重播。';} /* the cue was asked for: the speaker tries it once more, and the next one comes in its time */},
     onState:({phase,message,active,inputCode})=>{
       // Refused microphone (issue 219: the wish turns off); a new start clears it.
@@ -437,6 +438,7 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
     startAI(){startAI();},
     get memoryStatus(){return ai.memoryStatus||null;},
     get contextState(){return {selected:preference.value,loading:ai.diagnostics?.context?.loading??null,active:ai.diagnostics?.context?.active??null,status:ai.diagnostics?.context?.status||ai.phase};},
+    get answers(){return answers;},
     get diagnostics(){return {welcomeDelivered,welcomeCompleted,welcomePreparing,welcomeEngaged,conversationPaused:Boolean(conversation),resumeAfterReply:Boolean(conversation?.resume),localAI:ai.phase,contextPreference:{selected:preference.value,persistent:preference.persistent},localAIDiagnostics:ai.diagnostics||null,lastAudioError:session.lastAudioError||null,lastRecognitionError:session.lastRecognitionError||null,microphone:session.microphoneDiagnostics,audioNeedsGesture:Boolean(session.audioNeedsGesture),audioBlocked,audioEngine:session.lastAudioSnapshot||null,audioEvents:session.audioEvents||[],audioRetryAvailable:Boolean(session.failedSpeech),guidanceSource,guidanceEnabled:guidanceToggle.checked,hintSpeech:hintSpeech.diagnostics,lastCue:narrator.lastKey,speaking,kind:session.speechKind||null,listening:session.wanted,recognitionAttached:Boolean(session.recognition),bargeInMode:'transcript-echo-filter',status:$('voice-status').textContent,guidanceStatus:guidanceStatus.textContent};},
     attachModel(model){mouth=createMouthMotion(model);},
     /** Whether the coach is saying something now (the levels wait for her sentence before the screen changes, issue 420). */

@@ -27,8 +27,9 @@ export function createMyPets({ custom = true, host = createHost(), storage = glo
   const read = () => { try { const v = JSON.parse(storage?.getItem(MY_PETS_KEY)); return v && Array.isArray(v.list) ? v : null; } catch { return null; } };
   let { list, with: chosen } = read() || { list: [], with: null }, watching = false, away = false;
   if (!custom) { list = []; if (chosen && !TOWN_PETS.some(t => t.id === chosen)) chosen = null; } // list: [{ id, state: 'sent' | 'kept' | 'failed', pet?, name, why?, at, comes? }]
+  if (!chosen && !list.some(o => o.comes)) { const sent = list.filter(o => o.state === 'sent').at(-1); if (sent && sent.comes === undefined) sent.comes = true; } // sent before the list said which one comes
   const keep = () => { try { storage?.setItem(MY_PETS_KEY, JSON.stringify({ list, with: chosen })); } catch { /* until the page closes */ } changed(); };
-  const stay = () => list.forEach(o => { delete o.comes; }); // comes: the one sent last, until the person chooses another
+  const stay = () => list.forEach(o => { o.comes = false; }); // comes: the one sent last, until the person chooses another
   const petNow = () => (chosen ? TOWN_PETS.find(t => t.id === chosen)?.pet || list.find(o => o.id === chosen && o.state === 'kept')?.pet || null : null);
   async function look(one) {
     try {
@@ -37,7 +38,7 @@ export function createMyPets({ custom = true, host = createHost(), storage = glo
       if (data.state === 'failed') { Object.assign(one, { state: 'failed', why: data.why || '這張照片看不出是貓還是狗。' }); return keep(); }
       const pet = data.state === 'done' ? petOf(data.pet) : null; if (!pet) return;
       Object.assign(one, { state: 'kept', pet }); onRuntime('my-pet', { phase: 'kept', kind: pet.kind });
-      if (!chosen || chosen === one.id || one.comes) { chosen = one.id; onAlong(pet); } // a new one comes along at once: that is what it was sent for
+      if (chosen === one.id || one.comes) { chosen = one.id; onAlong(pet); } // a new one comes along at once: that is what it was sent for
       delete one.comes;
       keep();
     } catch (error) { if (!away) onFailure('levels', 'MY_PET_FAILED', { stage: 'look', error }); away = true; /* asked every 15 s: said once */ }

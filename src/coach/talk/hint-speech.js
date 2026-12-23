@@ -49,14 +49,15 @@ export class HintSpeechRouter{
   const policy=this.getPolicy();
   // The same correction is said once, then once more after 30 s if nothing changed, then not
   // again until the pose changes (the correction is gone for 20 s) or the person speaks to the coach.
-  const code=h.code||h.id,said=this.said.get(code);if(said)said.seen=now;
+  // One correction is one sentence: the hand too low, then too high, are two; 「上半身往左一點」 is the same from either hip.
+  const code=h.say||h.code||h.id,said=this.said.get(code);if(said)said.seen=now;
   for(const [c,r] of this.said)if(now-r.seen>REPEAT_RESET_MS)this.said.delete(c);
   const allowed=!said||(said.count<REPEAT_MAX&&now-said.last>=REPEAT_GAP_MS);
   // A warning does not wait for the interval, and is said in place of a correction she is on (over). A correction begins only when there is time to end it.
   const warning=Boolean(h.warning),over=warning&&Boolean(this.output)&&!this.output.warning;
   if(allowed&&(warning||now-this.lastSpeech>=policy.intervalMs)&&this.canSpeak(over)){
    const pending=this.pendingSpeech?.key===k?this.pendingSpeech:null;
-   const message=pending?.text||h.message;
+   const message=pending?.text||h.say||h.message;
    if((pending||!a.localSpoken)&&(warning||this.timeLeft()>=speechMs(message)+SPEECH_SETTLE_MS)){
     this.cut(); // still here though she is free: its end never came
     this.output={code,scope:h.context?.scope,warning,before:said?{...said}:null,started:false};

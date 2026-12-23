@@ -115,7 +115,7 @@ if [ -n "$BUMP" ]; then
   if [ -n "$ON" ]; then git push -q origin "HEAD:$ON"; echo "Version $VERSION is on $ON: merging its pull request publishes code and version together."; exit 0; fi
   # This branch is the script's own: made afresh from main each time, so a run that stopped here (GitHub did not answer) is simply run again.
   stopped() { git checkout -q "$FROM"; echo "GitHub did not take $1 (above): this command again goes on from here."; exit 1; }
-  git push -qu --force-with-lease origin "release/v$VERSION" || stopped "the branch release/v$VERSION"
+  git push -qu --force origin "release/v$VERSION" || stopped "the branch release/v$VERSION"
   [ "$(gh pr view "release/v$VERSION" --json state -q .state 2>/dev/null)" != OPEN ] || { echo "Its pull request is there already."; exit 0; }
   gh pr create --base main --title "Version $VERSION" --body "Sets the version to $VERSION (package.json, the ?v= stamps, version.json, index.html). After merge: \`scripts/release.sh $VERSION --publish\` on main." || stopped "the pull request"
   exit 0

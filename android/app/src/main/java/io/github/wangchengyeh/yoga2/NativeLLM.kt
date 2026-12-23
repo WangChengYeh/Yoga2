@@ -36,8 +36,10 @@ import com.google.mlkit.genai.prompt.GenerateContentRequest
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -180,7 +182,7 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
       val c = candidates.getJSONObject(i)
       val name = c.getString("file"); val backendName = c.getString("backend")
       if (backendName == "system") {
-        when (loadNano(id, allowDownload)) {
+        when (loadNano(id, allowDownload, mine)) {
           Download.DONE -> {
             running = c
             prefs.edit().putString(REMEMBERED, "system|system|$version").apply()
@@ -247,7 +249,7 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
   private enum class Download { DONE, NEEDS_OK, CANCELLED, FAILED }
 
   // Gemini Nano ready to answer: the system fetches it first when it has to (after the person's OK).
-  private fun loadNano(id: Int, allowDownload: Boolean): Download {
+  private fun loadNano(id: Int, allowDownload: Boolean, mine: Int): Download {
     if (skipSystem) return Download.FAILED
     return try {
       val model = nanoModel()
@@ -255,15 +257,21 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
       if (status == FeatureStatus.DOWNLOADABLE && !allowDownload) return Download.NEEDS_OK
       if (status == FeatureStatus.DOWNLOADABLE || status == FeatureStatus.DOWNLOADING) {
         progress(id, 0.0, "系統正在下載 $NANO_NAME…")
-        runBlocking {
-          model.download().collect { s ->
-            when (s) {
-              is DownloadStatus.DownloadProgress -> progress(id, 0.5, "系統正在下載 $NANO_NAME：${s.totalBytesDownloaded / 1_000_000} MB")
-              is DownloadStatus.DownloadFailed -> throw s.e
-              else -> {}
+        // Left by its page (loads): it stops waiting and lets go of the worker. The next load finds the download and waits for it again.
+        val left = runBlocking {
+          val coming = launch {
+            model.download().collect { s ->
+              when (s) {
+                is DownloadStatus.DownloadProgress -> progress(id, 0.5, "系統正在下載 $NANO_NAME：${s.totalBytesDownloaded / 1_000_000} MB")
+                is DownloadStatus.DownloadFailed -> throw s.e
+                else -> {}
+              }
             }
           }
+          while (coming.isActive && loads.get() == mine) withTimeoutOrNull(500) { coming.join() }
+          val gone = coming.isActive; coming.cancel(); gone
         }
+        if (left) return Download.CANCELLED
         status = runBlocking { model.checkStatus() }
       }
       if (status != FeatureStatus.AVAILABLE) return Download.FAILED

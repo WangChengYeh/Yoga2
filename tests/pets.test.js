@@ -33,10 +33,10 @@ test('a photo that shows no cat or dog says why; the town\'s pets come along wit
 });
 
 test('issue 1220: a photo sent while another pet walks with her: the new one comes along when it is ready, unless the person has chosen again since', async () => {
-  for (const [again, ends] of [[null, 'photo'], ['town:black', 'town:black']]) {
+  for (const [again, ends] of [[undefined, 'photo'], ['town:black', 'town:black'], [null, null]]) {
     const timers = []; let state = { state: 'queued' };
     const pets = createMyPets({ host: { send: async () => ({ status: 202, data: {} }), ask: async () => ({ status: 200, data: state }) }, storage: memory(), later: fn => timers.push(fn) });
-    pets.bring('town:orange'); await pets.ask(new Blob(['x'])); await timers.shift()(); if (again) pets.bring(again);
+    pets.bring('town:orange'); await pets.ask(new Blob(['x'])); await timers.shift()(); if (again !== undefined) pets.bring(again);
     state = { state: 'done', pet: { kind: 'dog' } }; await timers.shift()(); assert.equal(pets.with, ends === 'photo' ? pets.list[0].id : ends);
   }
 });

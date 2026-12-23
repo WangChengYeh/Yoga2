@@ -6,6 +6,7 @@
 // pose, and points are [x, y] in the camera picture (0…1, x to the picture's right, y down), as MediaPipe gives them.
 
 import { FOLD_ROOM, foldShort, warningOf } from './pose-body.js?v=0.20.13';
+import { spokenCue } from './spoken-cue.js?v=0.20.13';
 
 export const JOINTS = Object.freeze([
   { key: 'lsh', name: '左肩', a: 13, b: 11, c: 23, cue: '調整左手臂高度，讓上臂與軀幹夾角接近目標' },
@@ -118,8 +119,8 @@ const unsquare = (p, aspect) => { if (!p) return p; const o = {}; for (const k i
 const ARMS = new Set(['lsh', 'rsh', 'lel', 'rel', 'lwr', 'rwr']), HIPS = new Set(['lhip', 'rhip']);
 /** body: { target, metrics } (pose-evaluation.js bodyNow): what the pose asks of the whole body and what the camera measures of it, or null.
  *  Bending forward, the trunk points at the phone: the flat picture's arm angles mean nothing and rest, and where any comfortable depth
- *  will do (lesson.anyDepth), or the knees are hidden behind her arms, the hips go by the measured fold. What can hurt (warningOf) is the one to fix, whatever else is off; holding: the warning the last reading had. */
-export function evaluate(user, coach, body = null, holding = null) {
+ *  will do (lesson.anyDepth), or the knees are hidden behind her arms, the hips go by the measured fold. What can hurt (warningOf) is the one to fix, whatever else is off; holding: the warning the last reading had. side: filmed from the side. worst.say: what she says of it (spoken-cue.js). */
+export function evaluate(user, coach, body = null, holding = null, side = false) {
   const rows = []; let sum = 0, n = 0, worst = null;
   const folding = body?.target?.fold != null, comfortable = folding && body.target.foldLeast < body.target.fold, short = folding ? foldShort(body.target, body.metrics) : null;
   for (const j of JOINTS) {
@@ -137,6 +138,7 @@ export function evaluate(user, coach, body = null, holding = null) {
   const average = n ? sum / n : 0, score = key ? Math.min(average, key.score + KEY_ROOM) : average;
   const warning = body && warningOf(body.target, body.metrics, holding);
   if (warning) worst = { j: warning, tgt: null, cur: null, diff: warning.error, score: null, warning: true };
+  else if (worst) worst = { ...worst, say: spokenCue({ ...worst, knee: rows.find(r => r.j.key === `${worst.j.key[0]}knee`)?.tgt }, user, coach, { side, folding }) };
   return { score, rows, worst };
 }
 /** Is the worst one to be told: a warning always, a joint when more than CLOSE off. */
@@ -262,7 +264,7 @@ export function createPoseCompare({ now = () => performance.now() } = {}) {
       user = smooth(user, raw);
       const seen = square(user, aspect); learnLengths(lengths, seen);
       const target = side ? faceLike(front, seen) : front;
-      const ev = evaluate(seen, target, body, latest?.worst?.warning ? latest.worst.j.key : null), dt = last == null ? 0 : Math.min(life, time - last) / 1000; last = time;
+      const ev = evaluate(seen, target, body, latest?.worst?.warning ? latest.worst.j.key : null, side), dt = last == null ? 0 : Math.min(life, time - last) / 1000; last = time;
       if (doing) { if (ev.score >= HOLD_AT && !ev.worst?.warning) held += dt; history.push(ev.score); if (history.length > HISTORY) history.shift(); }
       const ideal = idealCoach(target, seen, lengths);
       if (firstTime == null) firstTime = time;
@@ -276,6 +278,8 @@ export function createPoseCompare({ now = () => performance.now() } = {}) {
       lastVoice = time; return latest.worst.j.cue;
     },
     finish, lost,
+    /** The same move from its beginning again (再一次, 從頭開始): its seconds and its curve too. */
+    again() { held = 0; history = []; },
     get latest() { return latest; },
     /** The move just done: { key, average, best, held, curve }, or null. */
     get finished() { return finished; },

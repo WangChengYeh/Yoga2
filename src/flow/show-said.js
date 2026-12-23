@@ -13,7 +13,7 @@ export function createShowSaid({ phase, player, photo, game, pause, dispatch, re
     show_resume() { if (player.waitsForTap) { player.begin(); return '好，開始。'; } pause?.release(SHOW_PAUSE); render(); return '好，繼續。'; },
     show_skip() { dispatch({ type: game().view?.ended ? 'show-done' : 'skip', by: 'said' }); return '好，我們去上課。'; },
     show_photo() { if (!photo.view.can) return '要到鐵塔上面才能拍照。'; photo.press('take'); return '好，拍一張！'; },
-    show_faster() { if (!game().view?.acting) return null; game().hurry(); return '好。'; },
+    show_faster() { if (!game().view?.acting) return null; pause?.release(SHOW_PAUSE); game().hurry(); return '好。'; },
   };
   const choose = said => {
     const room = phase() === 'choose', at = room ? wardrobe?.view : phase() === 'show' ? game().view : null; if (!at || at.acting) return null;
@@ -21,7 +21,7 @@ export function createShowSaid({ phase, player, photo, game, pause, dispatch, re
     // description). Choices first, so 「照片」「送出」 said while it listens are the choices, not a house called 「照片」.
     const one = choiceSaid(said, at.options || []);
     if (!one) return room ? wardrobe?.heard?.(said) || null : null; if (one.lacks) return `${one.text}：${one.lacks}。`;
-    if (room) void wardrobe.choose(one.index); else { if (pause?.reasons.includes(SHOW_PAUSE)) return null; game().choose(one.index); }
+    if (room) void wardrobe.choose(one.index); else { pause?.release(SHOW_PAUSE); game().choose(one.index); }
     return '好。';
   };
   return (name, { said } = {}) => (name === 'show_choose' ? choose(said) : phase() === 'show' && does[name] ? does[name]() : null);

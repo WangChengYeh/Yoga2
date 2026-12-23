@@ -16,11 +16,18 @@ test('each does what its button does, and nothing outside a show', async () => {
   assert.deepEqual(log, ['hold ' + SHOW_PAUSE, 'release ' + SHOW_PAUSE, 'take', 'skip', 'show-done']); phase = 'lesson'; assert.equal(said('show_pause'), null); assert.equal(log.length, 5); assert.equal(said('go_level'), null);
 });
 
+test('issue 984: a choice or 「快一點」 said while the show is paused goes on with the show; it is not taken as talk', async () => {
+  const { createShowSaid, SHOW_PAUSE } = await import('../src/flow/show-said.js'), log = []; let acting = false; const pause = { reasons: [SHOW_PAUSE], release: r => { log.push('release ' + r); pause.reasons = []; } };
+  const said = createShowSaid({ phase: () => 'show', player: {}, photo: {}, game: () => ({ view: { acting, options: [{ index: 0, text: '還給他' }] }, choose: i => log.push('choose ' + i), hurry: () => log.push('hurry') }), pause, dispatch() {}, render() {} });
+  assert.equal(said('show_choose', { said: '還給他' }), '好。'); acting = true; pause.reasons = [SHOW_PAUSE]; assert.equal(said('show_faster'), '好。');
+  assert.deepEqual(log, ['release ' + SHOW_PAUSE, 'choose 0', 'release ' + SHOW_PAUSE, 'hurry']);
+});
+
 test('issue 987: the choices on the screen, said', async () => {
   const { choiceSaid } = await import('../src/coach/talk/coach-tools.js'), cabin = ['✨ 換新玻璃（金幣3）', '🛏️ 掛厚毯子當窗簾（舒適↑但毯子沒了）', '🪵 冒雪撿木材（木材↑↑體溫↓）', '🪓 砍牆壁的木頭（木材↑↑↑但更冷）'].map((text, index) => ({ text, index })), coaches = ['Luna', '阿橘', '阿中'].map((text, index) => ({ text, index }));
   for (const [said, index] of [['第一個', 0], ['選第三個', 2], ['3號', 2], ['最後一個', 3], ['換新玻璃', 0], ['掛毯子', null], ['厚毯子', 1], ['撿木材', 2], ['我要砍牆壁', 3], ['第九個', null], ['你好', null], ['木', null]]) assert.equal(choiceSaid(said, cabin)?.index ?? null, index, said);
   for (const [said, index] of [['阿橘', 1], ['換阿橘', 1], ['我要阿中', 2], ['luna', 0], ['換成 Luna', 0], ['教練', null]]) assert.equal(choiceSaid(said, coaches)?.index ?? null, index, said);
   const { createShowSaid } = await import('../src/flow/show-said.js'), log = []; let phase = 'choose'; const wardrobe = { view: { options: [{ index: 0, text: 'Luna', lacks: '現在的教練' }, { index: 1, text: '阿橘' }] }, choose: i => log.push('coach ' + i) };
-  const said = createShowSaid({ phase: () => phase, player: {}, photo: {}, game: () => ({ view: { acting: false, options: cabin }, choose: i => log.push('act ' + i) }), pause: { reasons: [] }, dispatch() {}, render() {}, wardrobe });
+  const said = createShowSaid({ phase: () => phase, player: {}, photo: {}, game: () => ({ view: { acting: false, options: cabin }, choose: i => log.push('act ' + i) }), pause: { reasons: [], release() {} }, dispatch() {}, render() {}, wardrobe });
   assert.equal(said('show_choose', { said: '換阿橘' }), '好。'); assert.match(said('show_choose', { said: 'Luna' }), /現在的教練/); phase = 'show'; said('show_choose', { said: '撿木材' }); phase = 'lesson'; assert.equal(said('show_choose', { said: '第一個' }), null); assert.deepEqual(log, ['coach 1', 'act 2']);
 });

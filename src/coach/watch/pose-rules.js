@@ -61,7 +61,9 @@ export function observePose(poses, frame, { playing = false, aspect = 1, brightn
   const facing = turned ? Math.abs(points[23].x - points[24].x) * ratio * 2 : bent ? width : Math.hypot(width, points[11].y - points[12].y);
   if (!side && (bent ? facing < .04 : long < .06 || torso < long * UPRIGHT || facing < long * .4)) return result('front', '請正面面向手機、保持手機直立，暫停動作判斷。', 'setup');
   const ys = required.map((index) => points[index].y), xs = required.map((index) => points[index].x * ratio);
-  if (Math.max(Math.max(...ys) - Math.min(...ys), side ? (Math.max(...xs) - Math.min(...xs)) / Math.max(1, ratio) : 0) < (bent && !side ? BENT_SMALL : SMALL)) return { ...result('small', '你在畫面中有點小：往前走一步，頭到腳仍要在畫面裡。', 'setup'), step: 'forward' };
+  // Going down to the floor or up from it she is short in the picture: nobody has to come nearer for that.
+  const goingDown = side && playing && !frame.complete && feedbackWindow(frame).endsWith('transition');
+  if (!goingDown && Math.max(Math.max(...ys) - Math.min(...ys), side ? (Math.max(...xs) - Math.min(...xs)) / Math.max(1, ratio) : 0) < (bent && !side ? BENT_SMALL : SMALL)) return { ...result('small', '你在畫面中有點小：往前走一步，頭到腳仍要在畫面裡。', 'setup'), step: 'forward' };
   if (!playing || frame.complete) return result('positioned', '主要關節已入鏡。按開始／繼續後，在動作停留時提供觀察。', 'info', true);
   const window = feedbackWindow(frame);
   if (window.endsWith('transition')) return result('transition', '目前是動作銜接，先跟著教練，停留時再觀察。', 'info', true);
