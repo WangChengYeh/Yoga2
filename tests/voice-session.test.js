@@ -400,3 +400,17 @@ test('issue 1482: a lesson\'s line is heard to its end when a correction comes b
     assert.deepEqual(heard, ['雙手慢慢往上舉高，肩膀放鬆', '停在這裡，保持呼吸', '左手肘再伸直一點'], `her voice begins ${late} ms late`); s.stop();
   }
 });
+
+// Heard while the AI thinks: half a word is not yet anything, more talk waits, a command stops it.
+test('issue 1842: half a word while the AI thinks leaves its answer on its way; so does more talk; 「暫停」 stops it', async () => {
+  for (const [words, answers] of [[[['有', false], ['嗯嗯嗯', true]], true], [[['喂', false], ['喂你好嗎有聽到嗎', true]], true], [[['暫', false], ['暫停', true]], false]]) {
+    let answer; const h = harness({ onText: text => (text === '暫停' ? '好，先停。' : new Promise(r => { answer = r; })), holdWhileThinking: text => text !== '暫停' }); h.session.enable();
+    h.instances.at(-1).result('腰有點緊怎麼做比較好'); for (const [text, final] of words) h.instances.at(-1).result(text, .9, final);
+    answer('側彎小一點。'); await new Promise(r => setImmediate(r)); assert.equal(h.utterances.some(u => u.text === '側彎小一點。'), answers, words.at(-1)[0]); h.session.stop();
+  }
+});
+test('issue 1842: with no reading of the mouth to tell by, what is heard is looked at only while she thinks', () => {
+  const h = harness({ mouthOpen: () => false, mouthUnseen: () => true, onText: text => { h.texts.push(text); return text === '暫停' ? '好。' : new Promise(() => {}); }, holdWhileThinking: () => false });
+  h.session.enable(); h.instances.at(-1).result('腰有點緊'); assert.deepEqual(h.texts, [], 'not in the lesson'); h.session.acceptText('腰有點緊'); h.instances.at(-1).result('暫停');
+  assert.deepEqual(h.texts, ['腰有點緊', '暫停']); h.instances.at(-1).result('繼續'); assert.deepEqual(h.texts, ['腰有點緊', '暫停'], 'nor while she speaks'); h.session.stop();
+});

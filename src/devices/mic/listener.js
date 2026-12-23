@@ -33,6 +33,8 @@ export class Listener {
     this.inputHistory = []; this.inputLastEvents = {}; this.inputPhase = 'off'; this.inputObserved = { audioActive: null, soundActive: null, speechActive: null };
     this.inputCounts = { starts: 0, audioStarts: 0, soundStarts: 0, speechStarts: 0, resultEvents: 0, acceptedFinals: 0, echoResults: 0, manualInputs: 0, noMatches: 0, errors: 0, reconnects: 0 };
   }
+  /** Rule 2 (rules.js), asked at the first sound and at every result. */
+  mayHear(){return mayHear({mouthMoving:this.p.mouthOpen(),thinking:this.p.thinking,unseen:this.p.mouthUnseen()});}
   inputEvent(type,{native=false,code,final}={}){
     const derived=['echo-result','accepted-final'].includes(type),at=new Date().toISOString(),entry={at,type,origin:derived?'recognition-result':native?'browser-event':'controller',outputKind:this.p.speechKind||null,whileSpeaking:this.p.speaking};
     if(code)entry.code=code;if(typeof final==='boolean')entry.final=final;
@@ -103,7 +105,7 @@ export class Listener {
     // A sound alone pauses the coach so the person can talk; after two sounds in a row that held no words (a fan,
     // music, the coach's own voice coming back), a sound alone does not, until words come: interim words still
     // pause at once (onresult). Each empty one used to pause the lesson and say 「我沒有聽清楚」 (the full test, 2026-12-14).
-    recognition.onspeechstart=()=>{if(!current())return;this.inputEvent('speech-start',{native:true});if(!mayHear({mouthMoving:this.p.mouthOpen()})){this.inputEvent('mouth-still',{native:true});return;}if(this.emptyOnsets>=2){this.inputEvent('onset-ignored',{native:true});return;}if(!this.p.utterance&&!this.p.echo.text&&!this.p.thinking){this.onsetOnly=true;this.p.interruptForInput();}};
+    recognition.onspeechstart=()=>{if(!current())return;this.inputEvent('speech-start',{native:true});if(!this.mayHear()){this.inputEvent('mouth-still',{native:true});return;}if(this.emptyOnsets>=2){this.inputEvent('onset-ignored',{native:true});return;}if(!this.p.utterance&&!this.p.echo.text&&!this.p.thinking){this.onsetOnly=true;this.p.interruptForInput();}};
     for(const [handler,type] of Object.entries({onaudiostart:'audio-start',onaudioend:'audio-end',onsoundstart:'sound-start',onsoundend:'sound-end',onspeechend:'speech-end',onnomatch:'no-match'}))recognition[handler]=()=>{if(current())this.inputEvent(type,{native:true});};
     recognition.onend=()=>empty(true);
     recognition.onerror=(event)=>{
@@ -116,7 +118,7 @@ export class Listener {
       const results=event.results;this.inputEvent('result',{native:true,final:Array.from(results).slice(event.resultIndex||0).some(result=>result.isFinal)});
       // Only while the camera sees the mouth moving (the person, 2026-12-14: 「camera 看到嘴巴在動，才把聲音分析，其它時候都
       // 忽略麥克風的聲音，聲音讀進來不處理」): otherwise what the microphone heard is dropped, unread.
-      if(!mayHear({mouthMoving:this.p.mouthOpen()})){for(let index=event.resultIndex||0;index<results.length;index++)if(results[index]?.isFinal)finals.add(index);this.inputEvent('mouth-still',{native:true});return;}
+      if(!this.mayHear()){for(let index=event.resultIndex||0;index<results.length;index++)if(results[index]?.isFinal)finals.add(index);this.inputEvent('mouth-still',{native:true});return;}
       for(let index=event.resultIndex||0;index<results.length;index++){
         const result=results[index],alternative=result?.[0],text=String(alternative?.transcript||'').trim();
         if(!text||finals.has(index))continue;
@@ -135,7 +137,8 @@ export class Listener {
         // Half-heard words that are mostly hers, while she talks or just did, do not pause her; the final words decide,
         // after the echo test (「站直」 half-heard as 「正直」 paused the lesson for 26 s). Other words still cut in at once.
         if(!result.isFinal&&this.p.echo.likely(text))continue;
-        this.onsetOnly=false;this.p.interruptForInput();
+        // While the AI thinks, only the final words are for the conversation to take or to hold (acceptText): half a word threw its answer away.
+        const thinking=this.p.thinking;if(!thinking){this.onsetOnly=false;this.p.interruptForInput();}
         if(!result.isFinal)continue;
         finals.add(index);this.emptyTurns=0;this.emptyOnsets=0;this.onsetOnly=false;this.inputEvent('accepted-final',{native:true});this.p.acceptText(text,{source:'recognition'});
       }

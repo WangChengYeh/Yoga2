@@ -174,8 +174,9 @@ test('speech while AI thinks cancels generation before accepting a new question 
  let resolve,cancelled=0;const ai={phase:'ready',get ready(){return this.phase==='ready';},disable(){},ask(){this.phase='thinking';return new Promise(r=>resolve=r);},cancelReply(){if(this.phase==='thinking'){cancelled++;this.phase='ready';}}};
  const h=harness(()=>ai);try{
   h.panel.enableListening();h.dispatch({type:'play'});ask(h,'手肘能彎嗎');const first=resolve,r=h.recognitions[0];
-  recognitionResult(r,'再問一個',false);assert.equal(cancelled,1);assert.equal(h.panel.mediaStatus.active,true);
-  recognitionResult(r,'手臂能放低嗎');const second=resolve;first('舊答案');await new Promise(r=>setImmediate(r));assert.ok(h.spoken.every(u=>u.text!=='舊答案'));assert.equal(h.state.playing,false);
+  recognitionResult(r,'再問一個',false);assert.equal(cancelled,0,'half a word leaves the answer on its way');assert.equal(h.panel.mediaStatus.active,true);
+  recognitionResult(r,'手臂能放低嗎');assert.equal(resolve,first,'more talk waits for it');
+  recognitionResult(r,'動作要領');assert.equal(cancelled,1,'what the rules know does not');const second=resolve;first('舊答案');await new Promise(r=>setImmediate(r));assert.ok(h.spoken.every(u=>u.text!=='舊答案'));assert.equal(h.state.playing,false);
   ai.phase='ready';second('新答案');await new Promise(r=>setImmediate(r));assert.equal(h.spoken.at(-1).text,'新答案');h.spoken.at(-1).onend();assert.equal(h.state.playing,true);
  }finally{h.close();}
 });
