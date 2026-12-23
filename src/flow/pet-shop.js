@@ -1,7 +1,7 @@
 // 流程層・寵物店 (docs/MODULES.md; issue 1220): the room where the player sends a photo of their own pet and chooses which one walks with
 // her: their own, one of the town's, or none. It says what the bottom bar asks (view) and asks flow/my-pets.js. A room like the
 // 建築公司 (company.js) and the Cosplay 館 (wardrobe.js).
-import { pickPicture, needsTap } from '../devices/display/pick-picture.js?v=0.20.26';
+import { pickPicture, needsTap, UNREADABLE } from '../devices/display/pick-picture.js?v=0.20.26';
 
 export function createPetShop({ pets, pick = pickPicture, say = () => {}, changed = () => {}, onRuntime = () => {} } = {}) {
   let page = 'main', line = '', busy = false, waits = null; // waits: the one just sent; the line says what became of it
@@ -29,7 +29,7 @@ export function createPetShop({ pets, pick = pickPicture, say = () => {}, change
   };
   async function send() {
     if (busy || pets.room <= 0) return false;
-    const photo = await pick(); if (!photo) return false;
+    const photo = await pick().catch(() => { tell(UNREADABLE); return null; }); if (!photo) return false;
     busy = true; tell('送出中…'); const done = await pets.ask(photo); busy = false;
     if (done.ok) { onRuntime('pet-shop', { phase: 'sent' }); tell('收到了！主機看懂照片就做好，好了會自動跟著你，關掉 App 也沒關係。'); waits = pets.list.filter(o => o.state === 'sent').at(-1)?.id || null; } else tell(done.why);
     return done.ok;

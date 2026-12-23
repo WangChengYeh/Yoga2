@@ -1,6 +1,6 @@
 // 流程層・建築公司 (docs/MODULES.md; issue 1007): the room where the player asks for a building of their own. It says what the bottom bar asks
 // (view), takes what is said there as the description (heard), and asks flow/my-buildings.js to send it. Like the Cosplay 館 (wardrobe.js).
-import { pickPicture, needsTap } from '../devices/display/pick-picture.js?v=0.20.26';
+import { pickPicture, needsTap, UNREADABLE } from '../devices/display/pick-picture.js?v=0.20.26';
 import { stringOf } from './my-buildings.js?v=0.20.26';
 import { LEVELS } from '../levels/index.js?v=0.20.26';
 import { copyText } from '../devices/display/copy-text.js?v=0.20.26';
@@ -70,7 +70,7 @@ export function createCompany({ mine, pick = pickPicture, copy = copyText, say =
       { text: '回上一頁', does: () => turn('main') }];
     return [
       { text: '① 說說想要的房子', side: text ? cut(text) : '還沒說', does: () => { listening = 'words'; tell('請直接說或打字，例如：「海邊的紅色燈塔，裡面有海豚表演」'); return true; } },
-      { text: '② 加一張照片', tap: true, side: photo ? '已加一張' : '可以不加', does: async () => { const got = await pick(); if (got) { photo = got; tell('照片加好了。'); } return Boolean(got); } },
+      { text: '② 加一張照片', tap: true, side: photo ? '已加一張' : '可以不加', does: async () => { const got = await pick().catch(() => { tell(UNREADABLE); return null; }); if (got) { photo = got; tell('照片加好了。'); } return Boolean(got); } },
       { text: '③ 送出', ...(busy ? { lacks: '送出中' } : !text ? { lacks: '先說想要什麼' } : mine.room <= 0 ? { lacks: '街區滿了' } : {}), does: send },
       { text: '我的街區', side: `${mine.list.filter(o => o.state === 'kept').length} 棟${mine.list.some(o => o.state === 'failed') ? '，有一棟沒蓋成' : ''}`, does: () => turn('mine') },
     ];

@@ -63,7 +63,7 @@ export function musclesUnder(mesh, names) {
   bones.forEach((b, i) => { const n = names.get(b); if (n) J[n] = new THREE.Vector3().setFromMatrixPosition(m.copy(boneInverses[i]).invert()); });
   if (!['Hips', 'Neck', 'Head', 'LeftArm', 'RightArm', 'LeftUpLeg', 'RightUpLeg', 'LeftHand', 'RightHand', 'LeftFoot', 'RightFoot'].every((n) => J[n])) return null;
   const up = J.Neck.clone().sub(J.Hips).normalize(), left = J.LeftArm.clone().sub(J.RightArm); left.addScaledVector(up, -left.dot(up)); const wide = left.length() / 2; left.normalize();
-  const front = new THREE.Vector3().crossVectors(left, up);
+  const front = new THREE.Vector3().crossVectors(left, up), hips = J.LeftUpLeg.clone().add(J.RightUpLeg).multiplyScalar(.5);
   // The rig's own helpers ('LeftArmSlim', 'LeftLegHalf', coach/lesson/rig.js) count as the bone they are named after.
   const places = PLACES.map((p, index) => {
     const of = (n) => J[p.side + n] || J[n], A = of(p.a), B = of(p.b); if (!A || !B) return null;
@@ -78,7 +78,8 @@ export function musclesUnder(mesh, names) {
   const { position, normal, skinIndex, skinWeight } = mesh.geometry.attributes, index = new Float32Array(position.count * 4), share = new Float32Array(position.count * 4);
   const v = new THREE.Vector3(), x = new THREE.Vector3(), n = new THREE.Vector3(), turn = new THREE.Matrix3().setFromMatrix4(mesh.bindMatrix); let any = false;
   for (let i = 0; i < position.count; i++) {
-    v.fromBufferAttribute(position, i).applyMatrix4(mesh.bindMatrix); n.fromBufferAttribute(normal, i).applyMatrix3(turn).normalize(); const found = [];
+    v.fromBufferAttribute(position, i).applyMatrix4(mesh.bindMatrix); if (x.copy(v).sub(hips).dot(front) < -wide) continue; // that far behind her: a tail (阿橘), no muscle of a person's
+    n.fromBufferAttribute(normal, i).applyMatrix3(turn).normalize(); const found = [];
     for (const p of places) {
       let held = 0; for (let j = 0; j < 4; j++) if (p.bones.has(skinIndex.getComponent(i, j))) held += skinWeight.getComponent(i, j); if (held < .3) continue;
       x.copy(v).sub(p.A); const t = x.dot(p.way) / p.long; if (t < p.from || t > p.to) continue;

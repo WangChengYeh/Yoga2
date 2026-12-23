@@ -90,3 +90,12 @@ test('issue 1498: the switch is in the three lists of what the menu and the voic
   assert.match(doc('README.md'), /\| 教練與畫面 \|[^\n]*受力點和肌肉/); assert.match(doc('docs/FEATURES.md'), /\| 教練與畫面 \| 受力點和肌肉 \|/); assert.match(doc('docs/FEATURES.md'), /打開／關閉：[^\n]*受力點和肌肉/); assert.match(doc('docs/VOICE.md'), /「關閉受力點」/);
   assert.equal(classifyControl('關閉受力點').id, 'body-marks-toggle');
 });
+test('issue 2039: 阿橘: her tail is no muscle; her back, her seat and the back of her thighs still are', async () => {
+  const cat = await loadCharacter('public/coaches/orange.glb'), of = new Map(Object.entries(bonesOf(cat)).map(([n, b]) => [b, n])), v = new THREE.Vector3(), seen = new Set(); let tail = 0, glow = 0;
+  cat.updateMatrixWorld(true); cat.traverse(o => {
+    if (!o.isSkinnedMesh) return; const under = musclesUnder(o, of); if (!under) return; const J = {}; o.skeleton.bones.forEach((b, i) => { J[of.get(b)] = new THREE.Vector3().setFromMatrixPosition(o.skeleton.boneInverses[i].clone().invert()); });
+    const hips = J.LeftUpLeg.clone().add(J.RightUpLeg).multiplyScalar(.5), wide = J.LeftArm.distanceTo(J.RightArm) / 2, { position } = o.geometry.attributes;
+    for (let i = 0; i < position.count; i++) { let k = 0; for (let j = 0; j < 4; j++) if (under.share[i * 4 + j] > .1) { k++; seen.add(MUSCLES[under.index[i * 4 + j]]); } if (v.fromBufferAttribute(position, i).applyMatrix4(o.bindMatrix).z < hips.z - wide * 1.05) { tail++; if (k) glow++; } }
+  });
+  assert.ok(tail > 1000, `${tail} points of a tail`); assert.equal(glow, 0); for (const m of ['Left 豎脊肌', 'Right 臀大肌', 'Left 腿後肌群', 'Right 背闊肌']) assert.ok(seen.has(m), m);
+});
