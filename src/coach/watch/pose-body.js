@@ -50,11 +50,11 @@ export function foldShort(target, metrics) {
 // A straight leg reads 158° and a standing body 17° of fold.
 const STRAIGHT = 158, UPRIGHT = 14;
 // Knees caving in, as hint thresholds (percent): a squat's knees 20 % closer than its ankles; a lunge's front knee 15 % of the
-// shoulders' width inside where it belongs. A tree's lifted sole within KNEE_ZONE of the standing knee (shoulders' widths) is on it.
+// shoulders' width inside its ankle (in warrior II the thigh or the shin also seen 15 % shorter than the back leg's). A tree's lifted sole within KNEE_ZONE of the standing knee (shoulders' widths) is on it.
 const KNEES_IN = 20, FRONT_KNEE_IN = 15, KNEE_ZONE = .15;
 // With the sole against the leg the ankle is still this far to the side of that leg's knee (Luna .46); the ball of the foot is
-// this part of the way from the ankle to the toes; a side lunge's knee is judged only bent at least this far out of its leg's line.
-const SOLE = .45, BALL = .7, BENT_OUT = .5;
+// this part of the way from the ankle to the toes.
+const SOLE = .45, BALL = .7;
 /** The turn of the chest, + to the person's left: how far the nose has moved over the shoulders, and which shoulder is nearer. */
 export function turnOf(points, aspect = 1) {
   if (!inView(points, 0, 11, 12)) return null;
@@ -129,15 +129,13 @@ export function bodyMetrics(world, { points = null, aspect = 1, standing = null,
   if (target?.frontKnee && inView(points, 11, 12, 23, 24, 25, 26, 27, 28) && facesPhone(points, aspect)) {
     const left = target.frontKnee.side === 'left', knee = points[left ? 25 : 26], ankle = points[left ? 27 : 28], middle = (points[23].x + points[24].x) / 2;
     let inward = Math.sign(middle - ankle.x) * (knee.x - ankle.x) * aspect / spread(points, aspect);
-    // Warrior II bends in the picture's plane: a knee not bent far enough is inside its ankle too, and that is no caving in. The back
-    // leg is straight, so its length says how far out of the line hip–ankle this knee comes when it stays over the toes; caving in,
-    // it turns toward the phone and is seen closer to that line.
+    // Warrior II bends in the picture's plane: a knee not bent far enough is inside its ankle too, its thigh and shin seen as long as the
+    // back leg's; caving in, it leaves that plane and one of them is seen shorter. Both have to be so: a knee over its ankle is right however
+    // long the legs look (one leg nearer the phone, hips turned), and a few percent shorter is the picture's own error.
     if (target.frontKnee.wide) {
       const at = (i) => [points[i].x * aspect, points[i].y], gap = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
       const [hip, bent, foot] = (left ? [23, 25, 27] : [24, 26, 28]).map(at), [backHip, backKnee, backFoot] = (left ? [24, 26, 28] : [23, 25, 27]).map(at);
-      const span = gap(hip, foot), leg = gap(backHip, backKnee) + gap(backKnee, backFoot), belongs = Math.sqrt(Math.max(0, leg * leg - span * span)) / 2;
-      const across = ((foot[0] - hip[0]) * (bent[1] - hip[1]) - (foot[1] - hip[1]) * (bent[0] - hip[0])) / Math.max(1e-6, span) * -Math.sign(foot[0] - hip[0]);
-      inward = belongs / spread(points, aspect) >= BENT_OUT ? (belongs - across) / spread(points, aspect) : 0;
+      inward = Math.min(inward, 1 - Math.min(gap(hip, bent) / Math.max(1e-6, gap(backHip, backKnee)), gap(bent, foot) / Math.max(1e-6, gap(backKnee, backFoot))));
     }
     out.frontKneeIn = Math.max(0, inward);
   }
@@ -186,9 +184,9 @@ export function bodyChecks(target, metrics) {
 }
 
 // What can hurt comes first (the pose review, 2026-12-21): the one warning that holds now, as the joint to fix (pose-compare.js shows it in
-// place of the joint most off): b is the MediaPipe joint the ring goes round; both: it is about the other knee too.
+// place of the joint most off). One that holds already (holding: its key) goes only under its lower limit, so at the edge it does not come and go. b is the MediaPipe joint the ring goes round; both: it is about the other knee too.
 const WARNINGS = { 'knees-in': '膝蓋', 'front-knee-in': '前膝', 'tree-foot-knee': '站立腳的膝蓋' }, RING = { knees: 25, leftKnee: 25, rightKnee: 26 };
-export function warningOf(target, metrics) {
-  const check = bodyChecks(target, metrics).find(([code, , , , error, enter]) => WARNINGS[code] && error >= enter);
+export function warningOf(target, metrics, holding = null) {
+  const check = bodyChecks(target, metrics).find(([code, , , , error, enter, exit]) => WARNINGS[code] && error >= (code === holding ? exit : enter));
   return check ? { key: check[0], name: WARNINGS[check[0]], b: RING[check[1]], both: check[1] === 'knees', cue: check[7].replace(/。$/, ''), error: check[4] } : null;
 }

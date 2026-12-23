@@ -51,8 +51,7 @@ test('a warrior\'s front knee drawn in is told so', async () => {
   const target = { fold: null, knee: null, frontKnee: { side: 'right', angle: 100, wide: true }, twist: null, tree: null };
   const p = front({ ...WARRIOR, 26: [.66, .68] });                // the right ankle out, its knee in toward the middle
   assert.ok(bodyChecks(target, bodyMetrics(null, { points: p, target })).some((c) => c[0] === 'front-knee-in'));
-  const ok = front({ ...WARRIOR, 26: [.77, .68] });
-  assert.ok(!bodyChecks(target, bodyMetrics(null, { points: ok, target })).some((c) => c[0] === 'front-knee-in'));
+  for (const x of [.77, .75]) assert.ok(!bodyChecks(target, bodyMetrics(null, { points: front({ ...WARRIOR, 26: [x, .68] }), target })).some((c) => c[0] === 'front-knee-in'), 'over its ankle or past it');
 });
 test('the tree\'s foot on the standing knee is told so; on the thigh it is not', async () => {
   const { bodyMetrics, bodyChecks, bodyTarget } = await import('../src/coach/watch/pose-body.js');
