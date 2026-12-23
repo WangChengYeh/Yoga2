@@ -11,7 +11,7 @@ import { GUARD } from '../scripts/android-phone-parts.mjs';
 
 const root = new URL('../', import.meta.url), read = f => readFileSync(new URL(f, root), 'utf8');
 
-test('a page made silent still plays everything, at volume 0: media, Web Audio, her voice', () => {
+test('issue 1781: a page made silent still plays everything, at volume 0: media, Web Audio, her voice', () => {
   const played = [], said = [], links = [];
   class HTMLMediaElement { muted = true; volume = 1; play() { played.push(this); return 'playing'; } }
   class AudioNode { constructor(context) { this.context = context; } connect(to) { links.push([this, to]); return to; } }
@@ -27,7 +27,7 @@ test('a page made silent still plays everything, at volume 0: media, Web Audio, 
   window.speechSynthesis.speak({ volume: 1 }); assert.equal(said.length, 1); assert.equal(said[0].volume, 0);
 });
 
-test('every Chrome a script or a test starts is muted', () => {
+test('issue 1781: every Chrome a script or a test starts is muted', () => {
   // The coach's photo tools (ChatGPT's, CLAUDE.md) draw a model on an empty page: nothing there plays.
   const all = dir => readdirSync(new URL(dir, root), { withFileTypes: true }).flatMap(e => e.isDirectory() ? all(`${dir}${e.name}/`) : [`${dir}${e.name}`]);
   const starts = [...all('scripts/'), ...all('tests/')].filter(f => /\.(mjs|js)$/.test(f) && !f.startsWith('scripts/coach/') && f !== 'tests/silent-tests.test.js').filter(f => /'--headless(=new)?'/.test(read(f)));
@@ -35,7 +35,7 @@ test('every Chrome a script or a test starts is muted', () => {
   assert.deepEqual(starts.filter(f => !read(f).includes("'--mute-audio'")), []);
 });
 
-test('every test on a phone sets its volume to 0, and that of the page', () => {
+test('issue 1781: every test on a phone sets its volume to 0, and that of the page', () => {
   for (const f of ['scripts/android-web-test.sh', 'scripts/android-release-test.sh']) assert.match(read(f), /\. scripts\/android-volume\.sh; quiet_volume 0/, f);
   assert.match(read('scripts/android-web-test.sh'), /trap 'put_volume_back; /, 'its own end puts the volume back');
   assert.match(read('scripts/release-test.mjs'), /if \(attach\) await send\('Page\.addScriptToEvaluateOnNewDocument', \{ source: SILENT_PAGE \}\)/);
@@ -43,7 +43,7 @@ test('every test on a phone sets its volume to 0, and that of the page', () => {
   assert.match(read('scripts/android-self-test.mjs'), /if \(!HEARD\) await js\(`\$\{SILENT_PAGE\}/);
 });
 
-test('a test that must be heard runs by day only, 9:00 to 21:00 in Taipei; at night it does not start, and says why', () => {
+test('issue 1781: a test that must be heard runs by day only, 9:00 to 21:00 in Taipei; at night it does not start, and says why', () => {
   const at = time => mayBeHeard(new Date(`2026-12-24T${time}+08:00`));
   assert.deepEqual(['08:59:59', '09:00:00', '20:59:59', '21:00:00', '00:00:00', '05:53:00'].map(at), [false, true, true, false, false, false]);
   // The scripts ask that one rule: a made-up node on the PATH answers as by day (0) or at night (3).
