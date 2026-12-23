@@ -83,3 +83,7 @@ test('issue 1013: a room on a wide screen: the choices are on the right, and on 
  const {readFileSync}=await import('node:fs'),css=readFileSync(new URL('../src/style.css',import.meta.url),'utf8');
  assert.match(css,/@media\(orientation:landscape\) and \(max-height:560px\)\{html\[data-level-phase="choose"\] #viewport\{right:50%\}/);assert.match(css,/@media\(orientation:landscape\)\{html\[data-level-phase="choose"\] \.show-choices\{left:auto/);
 });
+test('issue 1981: the camera is on, its models still loading: the line does not say to turn it on',async()=>{
+ const {readFileSync}=await import('node:fs');
+ assert.match(readFileSync('src/app.js','utf8'),/isCameraActive:\(\)=>Boolean\(posePanel\?\.mediaStatus\.open\)/);
+});
