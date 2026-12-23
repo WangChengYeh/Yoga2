@@ -13,7 +13,8 @@ const phrases = {
   next: ['接下來做什麼','接下来做什么'], // asked, she says its name; 「下一個」 alone goes there (voice-controls.js)
   remaining: ['還有多久','还有多久','剩多久','剩多少時間','剩多少时间'],
   how: ['怎麼做','怎么做','這個怎麼做','这个怎么做'],
-  tips: ['要領','重點','說重點','说重点','關鍵要領','关键要领','動作要領','动作要领','動作重點','动作重点','關鍵詞','关键词','怎麼呼吸','怎么呼吸'],
+  tips: ['要領','重點','說重點','说重点','關鍵要領','关键要领','動作要領','动作要领','動作重點','动作重点','關鍵詞','关键词'],
+  breath: ['怎麼呼吸','怎么呼吸','要怎麼呼吸','要怎么呼吸','呼吸','怎麼換氣','怎么换气'],
   pose: ['我的姿勢如何','我的姿势如何','我做得對嗎','我做得对吗','我的動作對嗎','我的动作对吗','你有看到我嗎','你有看到我吗'],
 };
 const LOOSE = [
@@ -26,7 +27,8 @@ const LOOSE = [
   ['next', /下一[個个](?:動作|动作)?(?:是|叫|要|做|會|会){0,3}(?:什麼|什么|啥|哪一?[個个]?)(?:動作|动作)?$/],
   ['resume', /^(?:好了?|好啦|ok|那)?(?:我們|我们)?(?:繼續|继续)(?:吧|囉|啰|了|練習|练习|上課|上课|帶練|带练)?$/],
 ];
-export function classifyUtterance(text) {
+/** exact: the whole sentence is the command, not a word of it in a sentence about something else (a room that takes a description). */
+export function classifyUtterance(text, { exact = false } = {}) {
   let normalized = String(text || '').normalize('NFKC').toLowerCase().replace(/[\s，。！？、,.!?：:；;]/g, '');
   if (normalized.length > 80) return 'unknown';
   normalized = normalized.replace(/^(?:教練|教练|老師|老师)/, '').replace(/^(?:請你|请你|麻煩你|麻烦你|請|请|幫我|帮我|可以)/, '');
@@ -34,7 +36,7 @@ export function classifyUtterance(text) {
   normalized = normalized.replace(/(?:一下|好嗎|好吗|可以嗎|可以吗|嗎|吗)$/, '');
   for (const [intent, values] of Object.entries(phrases)) if (values.includes(normalized)) return intent;
   // Everyday ways of saying the same thing, anywhere in a short sentence.
-  if (normalized.length <= 20) for (const [intent, pattern] of LOOSE) if (pattern.test(normalized)) return intent;
+  if (!exact && normalized.length <= 20) for (const [intent, pattern] of LOOSE) if (pattern.test(normalized)) return intent;
   return 'unknown';
 }
 
@@ -62,6 +64,7 @@ export function respondToUtterance(text, { state, pose = null, now = 0 }) {
     const seconds = Math.max(0, Math.ceil(COURSE_DURATION - state.time));
     return reply(`課程內容還剩${Math.floor(seconds / 60) ? `${Math.floor(seconds / 60)}分` : ''}${seconds % 60}秒，目前是${state.speed}倍速。`);
   }
+  if (intent === 'breath') return reply(frame.complete ? ALL_DONE : `${frame.lesson.name}。${frame.lesson.breath}。`);
   if (intent === 'how'||intent === 'tips') return reply(frame.complete?'課程已完成，先放鬆休息；想再練習可以按重播。':`${frame.lesson.name}。${GUIDANCE_TIPS[frame.lesson.id]}`);
   if (intent === 'pose') {
     if (!pose?.active) return reply('相機還沒開啟，暫時看不到你的動作。可以按開啟相機，或直接跟著示範。');

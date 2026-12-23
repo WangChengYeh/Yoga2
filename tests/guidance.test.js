@@ -35,6 +35,10 @@ test('playback speed changes speech rate only within understandable bounds and n
  const h=harness();h.state.playing=true;h.state.speed=1.5;h.update('play');assert.equal(h.said[0].options.rate,1.2);h.state.speed=.5;h.update('speed');assert.equal(h.said.length,1);h.state.time=6;h.update();assert.equal(h.said.at(-1).options.rate,.95);
 });
 test('Mandarin key-point questions return lesson-specific essentials, with no invented pose assessment',()=>{
- for(const phrase of ['關鍵要領','教練，請說重點','怎麼呼吸','關鍵詞']){const response=respondToUtterance(phrase,{state:{ready:true,time:20,playing:true,speed:1}});assert.equal(response.intent,'tips');assert.match(response.reply,/胸口朝前/);assert.equal(response.action,null);}
+ for(const phrase of ['關鍵要領','教練，請說重點','關鍵詞']){const response=respondToUtterance(phrase,{state:{ready:true,time:20,playing:true,speed:1}});assert.equal(response.intent,'tips');assert.match(response.reply,/胸口朝前/);assert.equal(response.action,null);}
  assert.match(respondToUtterance('要領',{state:{time:68}}).reply,/課程已完成/);
+});
+test('issue 1970: 「怎麼呼吸」 is answered with the movement\'s own breathing; a 要領 says nothing of the person that nobody saw',async()=>{
+ const {ALL_LESSONS}=await import('../src/coach/lesson/course.js');const r=respondToUtterance('怎麼呼吸',{state:{ready:true,time:20,playing:true,speed:1}});assert.equal(r.intent,'breath');assert.ok(Object.values(ALL_LESSONS).some(l=>r.reply===`${l.name}。${l.breath}。`),r.reply);
+ for(const l of Object.values(ALL_LESSONS)){assert.ok(l.breath,l.id);assert.doesNotMatch(l.tip,/現在有點|你現在/,l.id);}
 });
