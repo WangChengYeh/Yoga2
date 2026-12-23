@@ -197,7 +197,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
 
   // What each step does when it starts.
   async function run(before) {
-    const my = ++token, here = level();
+    const my = ++token, here = level(); waiting = false; slow = 0; // the door she left was slow, not this one
     render();
     onPhase(state.phase, here);
     if (state.phase !== 'map') way.end();

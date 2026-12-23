@@ -18,7 +18,7 @@ const kneels = p => { const h = middle(p, 23, 24), k = middle(p, 25, 26), a = mi
 /** The chest above the hips, as an angle. */
 const lift = p => { const h = middle(p, 23, 24), s = middle(p, 11, 12); return h && s ? Math.atan2(h[1] - s[1], Math.abs(s[0] - h[0])) : 0; };
 /** 嬰兒式: the hips well above the heels. */
-export const seatUp = (user, coach) => raised(user) > raised(coach) + .2;
+export const seatUp = (user, coach) => raised(user) > raised(coach) + .15;
 const from = (a, b) => (a && b ? Math.atan2(b[1] - a[1], b[0] - a[0]) : null);
 const trunkOf = p => from(middle(p, 23, 24), middle(p, 11, 12));
 const apart = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -37,6 +37,8 @@ export function spokenCue(row, user, coach, { side = false, folding = false, lun
   if (seat && /sh|hip|knee/.test(joint) && seatUp(user, coach)) return '臀部往後坐一點';
   // On hands and knees (貓牛式): the knees stay on the mat, so the hips go over them, not one knee straighter.
   if (side && !seat && /hip|knee/.test(joint) && row.j && kneels(coach)) return `臀部往${over(user) < over(coach) ? '前' : '後'}一點`;
+  // 眼鏡蛇式, pushed up on the arms: the hips are off the mat; that is what to put right, not a knee.
+  if (side && lower && /sh|hip|knee/.test(joint) && raised(user) > raised(coach) + .2) return '骨盆放低一點';
   // 眼鏡蛇式: the chest hardly up is the chest to lift with the back, not an elbow to push straight.
   if (side && lower && /sh|el|hip/.test(joint) && wider && lift(user) < lift(coach) / 3) return '上半身抬高一點';
   if (joint === 'el' || joint === 'knee') return wider ? `${part}伸直一點` : `${part}彎一點`;

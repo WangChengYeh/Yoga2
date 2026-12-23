@@ -223,3 +223,9 @@ test('issue 1981: the floor moves: 嬰兒式 with the arms stretched is right; �
   for (const i of [0, 7, 8, 11, 12, 13, 14, 15, 16]) if (c[i]) { const x = c[i][0] - hip[0], y = c[i][1] - hip[1], a = sg * turn; c[i] = [hip[0] + x * Math.cos(a) - y * Math.sin(a), hip[1] + x * Math.sin(a) + y * Math.cos(a)]; }
   const flat = evaluate(c, cobra.hers, { target: { lower: true }, metrics: null }, null, true).worst; assert.doesNotMatch(flat?.say ?? '', /手肘伸直/);
 });
+test('issue 1981: 嬰兒式 with the seat well off the heels is not right, a towel under it is; 眼鏡蛇式 pushed up off the mat is told of the pelvis', async () => {
+  const { seatUp, spokenCue } = await import('../src/coach/watch/spoken-cue.js'), kneel = up => ({ 11: [.6, .8], 12: [.6, .8], 23: [.3, .9 - up * .3], 24: [.3, .9 - up * .3], 27: [.1, .9], 28: [.1, .9] });
+  const hers = kneel(.26); assert.equal(seatUp(kneel(.34), hers), false); assert.equal(seatUp(kneel(.45), hers), true);
+  const lying = (hip, chest) => ({ 11: [.6, .9 - chest], 12: [.6, .9 - chest], 23: [.3, .9 - hip], 24: [.3, .9 - hip], 25: [.1, .9], 26: [.1, .9], 27: [-.1, .9], 28: [-.1, .9] }), row = { j: { key: 'rknee' }, tgt: 175, cur: 150 };
+  assert.equal(spokenCue(row, lying(.14, .3), lying(.02, .22), { side: true, lower: true }), '骨盆放低一點'); assert.notEqual(spokenCue(row, lying(.03, .2), lying(.02, .22), { side: true, lower: true }), '骨盆放低一點');
+});

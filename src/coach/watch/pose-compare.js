@@ -202,6 +202,7 @@ export function awayOf(points, side = false) {
 function spokenPart(j, say, user) {
   const seen = (...ids) => ids.find(i => user[i]) ?? j.b, near = j.key[0] === 'l' ? [0, 1] : [1, 0], of = (...pair) => seen(...near.map(i => pair[i]));
   if (j.say || !say) return j;
+  if (say.startsWith('骨盆')) return { ...j, name: '骨盆', b: of(23, 24), cue: '骨盆貼回墊子，胸口抬低一點也可以' };
   if (say.startsWith('臀部')) return { ...j, name: '臀部', b: of(23, 24), cue: say.includes('後坐') ? '臀部往後坐向腳跟，上半身跟著放低' : say.includes('上') ? '臀部往上往後推，背拉長' : '臀部移到膝蓋正上方，手在肩膀正下方' };
   if (say.startsWith('上半身') && j.name !== '上半身') return { ...j, name: '上半身', b: of(11, 12), cue: say };
   const knee = /髖/.test(j.name) && say.match(/^([左右])膝/) ? JOINTS.find(q => q.name === say.slice(0, 2)) : null;
