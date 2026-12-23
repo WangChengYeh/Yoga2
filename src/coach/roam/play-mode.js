@@ -329,6 +329,8 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     if (shot) aim(shot);
     const moves = steps.filter(step => step.name !== 'camera');
     mark('command', { said, steps: steps.map(describeTool) });
+    // On foot to a place, as in a taxi (above): what she is told now is instead of it. Behind the walk it was lost at the door: 「好，跳 10 秒輕快的舞」, and she went in (random walks 812810, 570194).
+    if (moves.length && coach.state.going) coach.run([{ name: 'stop' }]);
     // A new dance replaces the one she is dancing, at once (music too): not after it (issue 227).
     if (moves.some(step => step.name === 'dance') && coach.state.doing === 'dance') { coach.run([{ name: 'stop' }]); cheerFollows(null); }
     if (afterSpeech && moves.some(step => step.name === 'dance')) {
