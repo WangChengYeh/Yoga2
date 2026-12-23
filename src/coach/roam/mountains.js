@@ -4,9 +4,9 @@
 // worked out here, nothing is fetched, the same every time. Three sides: the one a camera comes to stand in is not drawn, so it looks out over the city.
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { levelled, bare, SHIFT } from './hill.js?v=0.20.15';
-import { ROAD, offRoad, roadAt, roadLength } from './road.js?v=0.20.15';
-import { treeSkin } from './tree-look.js?v=0.20.15';
+import { levelled, bare, SHIFT } from './hill.js?v=0.20.16';
+import { ROAD, offRoad, roadAt, roadLength } from './road.js?v=0.20.16';
+import { treeSkin } from './tree-look.js?v=0.20.16';
 
 const PAST = 10;                                     // it runs on this far past the road's ends, falling to the sand
 export const FOOT = ROAD.width / 2 + .9;             // the rock's foot: metres from the road's middle
