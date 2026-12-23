@@ -29,7 +29,7 @@ export function lesson(fields) {
 export const arms = (arm, depth = BASE.depth, forearm = arm, forearmDepth = depth) => ({ armAngle: arm, left: { arm, forearm, depth, forearmDepth }, right: { arm, forearm, depth, forearmDepth } });
 // floor (issue 1464, filmed from the side): on 0 → 1 and her parts' angles in her side plane, degrees from forward
 // toward up (rig.js floorPose). Standing in those angles, so easing from standing to a floor pose goes down, not round.
-export const FLOOR_STAND = Object.freeze({ on: 0, trunk: 90, arch: 0, head: 90, thigh: -90, shin: -90, foot: 0, arm: -90, forearm: -90, hand: -90 });
+export const FLOOR_STAND = Object.freeze({ on: 0, trunk: 90, arch: 0, head: 90, thigh: -90, knees: 0, shin: -90, foot: 0, arm: -90, forearm: -90, hand: -90 });
 // tilt: a side hinge at the hips (三角式); tree {left, right}: 0 → 1 lifts that foot to the other thigh (樹式) (issue 1464).
 export const stand = { ...BASE, ...arms(DOWN), fold: 0, twist: 0, knee: 0, shin: 0, tilt: 0, tree: { left: 0, right: 0 }, feet: { left: 0, right: 0 }, floor: FLOOR_STAND, lunge: { front: 'right', stride: 0, wide: 0, back: 0 } };
 // Named poses any pack can use; a pack names its own in "poses" (pack.js).
@@ -38,12 +38,26 @@ const mix = (a, b, k) => typeof a === 'number' ? a + (b - a) * k : typeof a === 
 // 地心引力 (the person, 2026-12-21: 「有些都漂浮半空中！」, #1496): between standing and the floor a body does not swing
 // down stiff. Going down she crouches, weight over her feet, hands toward the floor (FLOOR_BEND), then her hands and knees
 // come down; getting up is the same way back. Blending the angles straight across had her hang in the air on her toes, or tip onto her head.
-export const FLOOR_BEND = Object.freeze({ on: 1, trunk: 20, arch: 0, head: 10, thigh: 0, shin: -110, foot: 0, arm: -95, forearm: -95, hand: -40 });
-const between = (from, to, k) => {
+const ALL_FOURS = { on: 1, trunk: 8, arch: 0, head: 0, thigh: -90, knees: 0, shin: -180, foot: -180, arm: -90, forearm: -90, hand: 0 };
+export const FLOOR_BEND = Object.freeze({ ...ALL_FOURS, thigh: 0, shin: -104, foot: 0 });
+// On her hands, the feet slide back and the knees come down; her hips stay as high as they are, so nothing swings.
+const DOWN_PATH = [[0, -104, 0], [-8, -122, -5], [-30, -150, -40], [-59, -172, -110], [-90, -180, -180]].map(([thigh, shin, foot]) => Object.freeze({ ...ALL_FOURS, thigh, shin, foot }));
+// A lunge to the other side goes through her feet together: the front foot does not change places in one frame.
+const lunges = (a, b, k) => {
+  const same = a.front === b.front && a.wide === b.wide, none = (l, like) => ({ ...like, stride: 0, back: 0 });
+  if (same) return mix(a, b, k); if (!b.stride) return mix(a, none(b, a), k); if (!a.stride) return mix(none(a, b), b, k);
+  return k < .5 ? mix(a, none(b, a), k * 2) : mix(none(a, b), b, k * 2 - 1);
+};
+const between = (from, to, k) => { const now = through(from, to, k); return from.lunge && to.lunge ? { ...now, lunge: lunges(from.lunge, to.lunge, k) } : now; };
+const through = (from, to, k) => {
   if ((from.floor?.on > 0) === (to.floor?.on > 0)) return mix(from, to, k);
-  // Standing → fold over the first half, fold → floor over the second (and the other way round getting up).
-  if (from.floor?.on > 0) return k < .5 ? mix(from, { ...to, floor: FLOOR_BEND }, k * 2) : mix({ ...to, floor: FLOOR_BEND }, to, k * 2 - 1);
-  return k < .5 ? mix(from, { ...from, floor: FLOOR_BEND }, k * 2) : mix({ ...from, floor: FLOOR_BEND }, to, k * 2 - 1);
+  if (from.floor?.on > 0) return through(to, from, 1 - k); // getting up is the same way back
+  // Down to her hands, then her knees, then into the pose: what part of the time each takes.
+  const HANDS = .42, KNEES = .84, n = DOWN_PATH.length - 1; let a, b, part;
+  if (k < HANDS) [a, b, part] = [from, { ...from, floor: FLOOR_BEND }, k / HANDS];
+  else if (k >= KNEES) [a, b, part] = [{ ...to, floor: ALL_FOURS }, to, (k - KNEES) / (1 - KNEES)];
+  else { const at = (k - HANDS) / (KNEES - HANDS), i = Math.min(n - 1, Math.floor(at * n)); return { ...mix(from, to, at), floor: { ...mix(DOWN_PATH[i], DOWN_PATH[i + 1], at * n - i), plant: 1 } }; } // plant: on her hands, each foot finds the floor (rig.js)
+  return mix(a, b, part);
 };
 const LABELS = { SETUP: '準備', MOVEMENT: '進入動作', HOLD: '停留', TRANSITION: '回到站姿' };
 export function flowLesson({ steps, ...fields }) {
