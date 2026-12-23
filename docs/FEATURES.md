@@ -167,7 +167,7 @@ AI 可以選的指令是 `voice-controls.js` 的 `AI_COMMANDS`（32 個，含十
 | 聲音按鈕：關掉就全部沒聲音，會記住 | `src/devices/sound-out/wish.js` | 一樣 | MODULES.md | `sound-wish`、`sound-out`；完整 219 |
 | 麥克風按鈕：可以單獨關；相機關了它也關 | `src/flow/default-media.js` | 一樣 | README.md | `default-media`；完整 1428 |
 | 表演的配樂；她說話時音樂讓開 | `src/devices/sound-out/music.js`、`floor.js` | iPhone 要先點過畫面才有聲音 | MODULES.md、SHOW_CHECKLIST.md | `sound-unlock`、`story-sound`；完整「its sound plays」；`scripts/check-shows.mjs` |
-| 來電時不聽，音量放回去 | `PhoneCall.java`、`CallAudio.java` | 只有 Android App | VOICE.md | `phone-call` |
+| 來電時不聽，音量放回去 | `PhoneCall.java`、`CallAudio.java` | 只有 Android App | VOICE.md | `phone-call`、`call-release` |
 
 ## 9. 造型、樓、寵物、照片、匯入
 
