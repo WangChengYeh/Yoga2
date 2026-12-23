@@ -72,3 +72,7 @@ test('issue 1981: a floor lesson: along the mat, toward the head or the feet, wh
   }
   const wide = Array.from({ length: 33 }, (_, i) => ({ x: i <= 10 ? 1.1 : i > 24 ? -.1 : .5, y: .6, visibility: .9 })); assert.match(framingHint(wide, near, p => p.x >= 0 && p.x <= 1, true).message, /離手機遠一點/); assert.match(framingHint(wide, near, p => p.x >= 0 && p.x <= 1).message, /往後退一步/);
 });
+test('issue 1981: standing beside the mat, out past one side: a step to the left or right hand, not toward the head or the feet', async () => {
+  const { SIDE_POINTS } = await import('../src/coach/watch/pose-rules.js'), near = [...SIDE_POINTS.left];
+  for (const sway of [.01, -.01]) { const points = Array.from({ length: 33 }, (_, i) => ({ x: .95 + (i <= 10 ? sway : 0) + (i % 2 ? .06 : -.06), y: i <= 10 ? .15 : i <= 22 ? .3 : i <= 24 ? .5 : .85, visibility: .9 })); assert.match(framingHint(points, near, p => p.x <= 1, true).message, /手邊走一步/); }
+});

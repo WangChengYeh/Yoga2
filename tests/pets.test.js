@@ -191,3 +191,11 @@ test('issue 1868: a figure standing on the seat (bones posed, not the mesh\'s ow
   root.position.set(seat0.x, 0, seat0.z); g.updateMatrixWorld(true);
   assert.notDeepEqual(findSeat([g]), seat0, 'walked onto the seat by its bones');
 });
+
+test('issue 1981: 寵物店 and 建築公司 say what became of what was sent: not made, and why; made, and along', async () => {
+  const { createCompany } = await import('../src/flow/company.js'), list = [], pets = { town: [], list, room: 4, with: null, watch() {}, ask: async () => { list.push({ id: `p${list.length}`, state: 'sent', name: `寵物 ${list.length + 1}` }); return { ok: true }; } };
+  const shop = createPetShop({ pets, pick: async () => 'photo' }), mine = () => shop.view.options[1].side; shop.enter(); await shop.choose(0); assert.match(shop.view.warning, /收到了/); assert.match(mine(), /有一隻在做/);
+  Object.assign(list[0], { state: 'failed', why: '看不出是貓還是狗。' }); assert.equal(shop.view.warning, '看不出是貓還是狗。'); assert.match(mine(), /有一隻沒做成/); shop.enter(); assert.equal(shop.view.warning, ''); assert.match(mine(), /有一隻沒做成/);
+  await shop.choose(0); Object.assign(list[1], { state: 'kept', pet: { kind: 'cat' } }); assert.equal(shop.view.warning, '做好了，寵物 2 跟著你走。');
+  const room = createCompany({ mine: { closed: '', list: [{ id: 'a'.repeat(16), state: 'failed', why: 'x' }], room: 5, watch() {} } }); room.enter(); assert.match(room.view.options[3].side, /0 棟，有一棟沒蓋成/);
+});

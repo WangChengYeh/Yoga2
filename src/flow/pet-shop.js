@@ -4,9 +4,10 @@
 import { pickPicture, needsTap } from '../devices/display/pick-picture.js?v=0.20.19';
 
 export function createPetShop({ pets, pick = pickPicture, say = () => {}, changed = () => {}, onRuntime = () => {} } = {}) {
-  let page = 'main', line = '', busy = false;
-  const tell = t => { line = t; changed(); };
-  const turn = to => { page = to; line = ''; changed(); return true; };
+  let page = 'main', line = '', busy = false, waits = null; // waits: the one just sent; the line says what became of it
+  const tell = t => { line = t; waits = null; changed(); };
+  const lineNow = () => { const one = waits && pets.list.find(o => o.id === waits); return one?.state === 'failed' ? one.why || '這張照片看不出是貓還是狗。' : one?.state === 'kept' ? `做好了，${one.name} 跟著你走。` : line; };
+  const turn = to => { page = to; line = ''; waits = null; changed(); return true; };
   const nameOf = id => pets.town.find(t => t.id === id)?.name || pets.list.find(o => o.id === id)?.name || '';
   const bring = (id, name) => { pets.bring(id); tell(id ? `好，${name}跟著你走。` : '好，這次不帶寵物。'); return true; };
   const options = () => {
@@ -21,7 +22,7 @@ export function createPetShop({ pets, pick = pickPicture, say = () => {}, change
     if (pets.custom === false) return [...pets.town.map(t => ({ text: t.name, side: pets.with === t.id ? '現在跟著你' : '按一下帶著走', does: () => bring(t.id, t.name) })), { text: '不帶寵物', ...(pets.with ? { side: `現在跟著的是${nameOf(pets.with)}` } : { lacks: '現在沒帶' }), does: () => bring(null) }];
     return [
       { text: '① 上傳你家寵物的照片', tap: true, ...(busy ? { lacks: '送出中' } : pets.room <= 0 ? { lacks: '最多 4 隻' } : { side: '貓或狗，拍清楚全身' }), does: send },
-      { text: '我的寵物', side: `${pets.list.filter(o => o.state === 'kept').length} 隻${pets.list.some(o => o.state === 'sent') ? '，有一隻在做' : ''}`, does: () => turn('mine') },
+      { text: '我的寵物', side: `${pets.list.filter(o => o.state === 'kept').length} 隻${pets.list.some(o => o.state === 'sent') ? '，有一隻在做' : pets.list.some(o => o.state === 'failed') ? '，有一隻沒做成' : ''}`, does: () => turn('mine') },
       { text: '小鎮的貓狗', side: '不用照片，直接帶', does: () => turn('town') },
       { text: '不帶寵物', ...(pets.with ? { side: `現在跟著的是${nameOf(pets.with)}` } : { lacks: '現在沒帶' }), does: () => bring(null) },
     ];
@@ -30,11 +31,11 @@ export function createPetShop({ pets, pick = pickPicture, say = () => {}, change
     if (busy || pets.room <= 0) return false;
     const photo = await pick(); if (!photo) return false;
     busy = true; tell('送出中…'); const done = await pets.ask(photo); busy = false;
-    if (done.ok) { onRuntime('pet-shop', { phase: 'sent' }); tell('收到了！主機看懂照片就做好，好了會自動跟著你，關掉 App 也沒關係。'); } else tell(done.why);
+    if (done.ok) { onRuntime('pet-shop', { phase: 'sent' }); tell('收到了！主機看懂照片就做好，好了會自動跟著你，關掉 App 也沒關係。'); waits = pets.list.filter(o => o.state === 'sent').at(-1)?.id || null; } else tell(done.why);
     return done.ok;
   }
   return {
-    get view() { return { doing: '寵物店', ask: page === 'mine' ? (pets.list.length ? '我的寵物' : '還沒有：回上一頁上傳一張寵物照片') : page === 'town' ? '帶哪一隻？' : page === 'remove' ? '要放走哪一隻？' : '想帶什麼寵物一起走？', note: pets.with ? `跟著你的：${nameOf(pets.with)}` : '現在沒帶寵物', warning: line, meters: [], options: options().map(({ does, ...o }, index) => ({ index, ...o })) }; },
+    get view() { return { doing: '寵物店', ask: page === 'mine' ? (pets.list.length ? '我的寵物' : '還沒有：回上一頁上傳一張寵物照片') : page === 'town' ? '帶哪一隻？' : page === 'remove' ? '要放走哪一隻？' : '想帶什麼寵物一起走？', note: pets.with ? `跟著你的：${nameOf(pets.with)}` : '現在沒帶寵物', warning: lineNow(), meters: [], options: options().map(({ does, ...o }, index) => ({ index, ...o })) }; },
     async choose(i) { return (await options()[i]?.does()) || false; },
     chooseById: async () => false,
     /** 「上傳照片」「我要傳照片」: ①. */

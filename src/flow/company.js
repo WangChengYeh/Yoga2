@@ -66,7 +66,7 @@ export function createCompany({ mine, pick = pickPicture, copy = copyText, say =
       { text: '① 說說想要的房子', side: text ? cut(text) : '還沒說', does: () => { listening = 'words'; tell('請直接說或打字，例如：「海邊的紅色燈塔，裡面有海豚表演」'); return true; } },
       { text: '② 加一張照片', tap: true, side: photo ? '已加一張' : '可以不加', does: async () => { const got = await pick(); if (got) { photo = got; tell('照片加好了。'); } return Boolean(got); } },
       { text: '③ 送出', ...(busy ? { lacks: '送出中' } : !text ? { lacks: '先說想要什麼' } : mine.room <= 0 ? { lacks: '街區滿了' } : {}), does: send },
-      { text: '我的街區', side: `${mine.list.filter(o => o.state === 'kept').length} 棟`, does: () => turn('mine') },
+      { text: '我的街區', side: `${mine.list.filter(o => o.state === 'kept').length} 棟${mine.list.some(o => o.state === 'failed') ? '，有一棟沒蓋成' : ''}`, does: () => turn('mine') },
     ];
   };
   async function strings() {

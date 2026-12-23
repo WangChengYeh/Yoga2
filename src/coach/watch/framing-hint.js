@@ -26,6 +26,9 @@ export function leftward(points) {
   return 1;   // the front camera's picture, not mirrored: the person's left is on the right of the picture
 }
 
+/** Along the mat (or on hands and feet), not standing or kneeling up beside it: head and hips apart across the picture. */
+const lying = p => Math.abs(p[0].x - (p[23].x + p[24].x) / 2) > .25 * Math.abs(p[0].y - (p[23].y + p[24].y) / 2);
+
 /**
  * points: the 33 landmarks; required: the joints the check needs; seen(point): whether one counts as seen.
  * side: a floor lesson, filmed from the side: her length lies across the picture, so she moves along the mat, toward her
@@ -43,7 +46,7 @@ export function framingHint(points, required, seen, side = false) {
   if (low || high) {
     // Out past one side: step toward the middle of the picture, said as the person's own hand.
     const toward = low ? 1 : -1;
-    if (side) { const step = toward === (Math.sign(points[0].x - (points[23].x + points[24].x) / 2) || 1) ? 'head' : 'feet'; return out(step, `${said || '身體超出畫面'}：往${step === 'head' ? '頭' : '腳'}的方向移一點；暫停動作判斷。`); }
+    if (side && lying(points)) { const step = toward === (Math.sign(points[0].x - (points[23].x + points[24].x) / 2) || 1) ? 'head' : 'feet'; return out(step, `${said || '身體超出畫面'}：往${step === 'head' ? '頭' : '腳'}的方向移一點；暫停動作判斷。`); }
     const step = toward === leftward(points) ? 'left' : 'right';
     return out(step, `${said || '身體超出畫面'}：往你的${step === 'left' ? '左' : '右'}手邊走一步；暫停動作判斷。`);
   }
