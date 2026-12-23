@@ -25,6 +25,12 @@ export function holdLeft(frame) {
   const t = frame.localTime, hold = !frame.complete && (ALL_LESSONS[frame.lesson.id]?.holds || []).find(([start, end]) => t >= start && t < end);
   return hold ? hold[1] - t : 0;
 }
+/** Is this moment in a hold, and which share of the lesson's time since `from` was (null, or no time gone by: this moment's word). */
+export function holdOf(frame, from = null) {
+  const to = frame.localTime, now = holdLeft(frame) > 0; if (from == null || !(to > from)) return { now, share: now ? 1 : 0 };
+  const held = (ALL_LESSONS[frame.lesson.id]?.holds || []).reduce((sum, [start, end]) => sum + Math.max(0, Math.min(to, end) - Math.max(from, start)), 0);
+  return { now, share: Math.min(1, held / (to - from)) };
+}
 export const feedbackKey = (frame, playing) => `${feedbackWindow(frame)}:${Boolean(playing)}`;
 export const isFreshResult = (data, currentKey, now) => data?.context?.key === currentKey && Number.isFinite(data.capturedAt) && now >= data.capturedAt && now - data.capturedAt <= 1500;
 
