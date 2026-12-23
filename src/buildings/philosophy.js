@@ -1,7 +1,7 @@
 // 哲學課堂 on the town map: a small Greek temple of white marble: three steps, six columns along the front, a pediment over them,
 // a dark doorway inside the colonnade, a terracotta roof. Pieces of one colour are one mesh (kit roof().add).
 import * as THREE from 'three';
-import { B, roof, W, D } from './kit.js?v=0.20.19';
+import { B, roof, W, D } from './kit.js?v=0.20.20';
 
 export default function philosophyClass(paint) {
   const g = new THREE.Group(), k = roof(paint), marble = 0xf1ece0, shade = 0xd9d2c2, h = 2.4, front = D / 2 - .4, y0 = .42;

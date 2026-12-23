@@ -5,7 +5,7 @@
 //     patch is, so it reads without telling red from green. A muscle on her far side shows through her, dim.
 // It is Luna in this pose, held still; it measures nobody. Marks on her body, not a card over the picture (docs/MODULES.md 「畫面的原則」).
 import * as THREE from 'three';
-import { bonesOf } from '../../show-kit/bones.js?v=0.20.19';
+import { bonesOf } from '../../show-kit/bones.js?v=0.20.20';
 
 // ---- what is shown (no 3D: tests/body-marks.test.js) ----
 /** The parts of one limb are one circle, where their loads' middle is. */
