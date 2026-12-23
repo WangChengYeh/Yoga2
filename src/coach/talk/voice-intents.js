@@ -35,6 +35,8 @@ export const hurts = (text) => {
 const plainOf = (text) => String(text || '').normalize('NFKC').toLowerCase().replace(/[\s，。！？、,.!?：:；;]/g, '');
 /** 「休息好了繼續」「沒事了，繼續」「我回來了，繼續」: what was waited for is over, so on. */
 const GO_ON = /(?:好了|[沒没]事了?|回[來来]了?|[完夠够]了?|不[痛疼暈晕]了|ok)(?:我們|我们|我|那|就|可以)*(?:繼續|继续)(?:吧|囉|啰|啦|喔|了)?$/;
+// Said on leaving, what is still to come: 「我去上廁所，回來繼續」「等我一下，好了繼續」: she waits.
+const LATER = /去(?![完过過])|等|先|[暂暫]停|累了|接.{0,2}[電电][話话]|按[門门][鈴铃]/;
 // How people say one of the words above: 「我要暫停」「Luna，等一下喔」「慢一點啦」.
 const BEFORE = /^(?:luna|露娜|欸|誒|诶|那|好|先|我要|我想)+(?=.)/, AFTER = /(?:喔|哦|啦|囉|啰|嘍|耶|啊|呀|吧|好了)+$/, PLAIN = ['pause', 'resume', 'slow', 'normal', 'repeat'];
 const LOOSE = [
@@ -61,7 +63,7 @@ export function classifyUtterance(text, { exact = false } = {}) {
   const bare = exact ? '' : whole.replace(BEFORE, '').replace(AFTER, ''), plain = bare && bare !== whole && PLAIN.find(intent => phrases[intent].includes(bare)); if (plain) return plain;
   // Everyday ways of saying the same thing, anywhere in a short sentence.
   if (normalized.length <= 20 && hurts(text) && (!exact || new RegExp(`${PAIN}了?$`).test(normalized))) return 'pause';
-  if (!exact && normalized.length <= 20 && GO_ON.test(normalized)) return 'resume';
+  if (!exact && normalized.length <= 20 && GO_ON.test(normalized)) return LATER.test(normalized) ? 'pause' : 'resume';
   if (!exact && normalized.length <= 20) for (const [intent, pattern] of LOOSE) if (pattern.test(normalized)) return intent;
   return 'unknown';
 }

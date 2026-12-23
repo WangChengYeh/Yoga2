@@ -1,7 +1,7 @@
 // 瞭望鐵塔 (issue 918): an iron tower with a glass lift up its side and a deck with a glass floor. What is seen from it is no
 // picture: overTown says how high she is, and flow/overlook.js puts the town itself under her, with its houses, the taxi and the cats.
 import { place } from '../show-kit/place.js?v=0.20.29';
-import { HIGH, DECK, LIFT, SCOPE, POINT, heightAt, doorAt } from '../show-kit/tower-spots.js?v=0.20.29';
+import { HIGH, DECK, LIFT, SCOPE, POINT, TOWN_VIEW, heightAt, doorAt } from '../show-kit/tower-spots.js?v=0.20.29';
 
 const IRON = 0xc8452f, PALE = 0xf3ead8, STEEL = 0xd5dde0, GLASS = { transparent: true, opacity: .16, roughness: .08, depthWrite: false };
 // Half the tower's width at a height over the street: wide feet, slim under the deck.
@@ -45,7 +45,8 @@ export default {
     iron(top, STEEL);
     iron([rod(V(x - w / 2 - .06, HIGH + h, z), V(x - w / 2 - .06, HIGH + h + 3.6, z), .045)]); into(p.ball(0xff5a48, .09, [x - w / 2 - .06, HIGH + h + 3.65, z], { emissive: 0xff3020, shadow: false })); // the mast, over the lift
     // The telescope at the railing.
-    into(p.post(STEEL, .045, 1.28, [SCOPE.x, y + .64, SCOPE.z])); const tube = into(p.post(0x2f6f86, .075, .5, [SCOPE.x, y + SCOPE.y, SCOPE.z], { turn: [-82, 0, 0], metalness: .4 })); into(p.ring(0xe9c46a, .075, .018, [SCOPE.x, y + SCOPE.y + .034, SCOPE.z - .25], {})); void tube;
+    const scope = new THREE.Group(), lens = m => { scope.add(m); return m; }; scope.name = 'Yoga2Telescope'; into(scope);
+    lens(p.post(STEEL, .045, 1.28, [SCOPE.x, y + .64, SCOPE.z])); lens(p.post(0x2f6f86, .075, .5, [SCOPE.x, y + SCOPE.y, SCOPE.z], { turn: [-82, 0, 0], metalness: .4 })); lens(p.ring(0xe9c46a, .075, .018, [SCOPE.x, y + SCOPE.y + .034, SCOPE.z - .25], {}));
     // The cabin stays where she is: a floor, a roof, glass round it, doors towards the tower.
     const cabin = new THREE.Group(), of = m => { cabin.add(m); return m; }; p.group.add(cabin);
     of(p.box(0x8f9aa0, [w, .06, w], [x, -.03, z], { metalness: .3 })); of(p.box(STEEL, [w + .06, .1, w + .06], [x, h + .05, z], { metalness: .3 })); of(p.box(0xfff3cf, [w * .5, .02, w * .5], [x, h - .01, z], { emissive: 0xffe7a8, shadow: false }));
@@ -54,7 +55,7 @@ export default {
     of(p.box(0xd8f1f6, [.015, h, w], [x - w / 2, h / 2, z], { ...GLASS, opacity: .1, shadow: false })).renderOrder = 2;
     const doors = [-1, 1].map(s => { const d = of(p.box(0xbfe4ee, [.02, h - .05, w / 2 - .02], [x + w / 2 + .02, h / 2, z + s * w / 4], { ...GLASS, opacity: .3, shadow: false })); d.renderOrder = 2; return [d, s]; });
     let up = HIGH;
-    const show = second => { up = heightAt(second); tower.position.y = -up; const open = doorAt(second); for (const [d, s] of doors) d.position.z = z + s * (w / 4 + open * w * .46); };
+    const show = second => { scope.visible = second == null || second < TOWN_VIEW.from || second >= TOWN_VIEW.to; up = heightAt(second); tower.position.y = -up; const open = doorAt(second); for (const [d, s] of doors) d.position.z = z + s * (w / 4 + open * w * .46); };
     show(null); p.group.updateMatrixWorld(true);
     const venue = p.done({ sky: 0xbfe0f2, fog: [70, 260], mat: { x: 0, z: 0, heading: 0 } }), { dispose } = venue;
     return { ...venue, dispose, update({ t = null } = {}) { show(t); },

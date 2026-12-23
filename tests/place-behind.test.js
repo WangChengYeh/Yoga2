@@ -78,3 +78,8 @@ test('issue 1299 (鐵塔上「這裡的縮小倍率很低」): a venue lets the 
   behind.leave(); behind.enter({ sky: 0xbfe0f2, get overTown() { return 30; } }); assert.equal(stageCamera.reach, REACH.town); assert.ok(farthest() > 300, `the tower: ${farthest().toFixed(1)} m`);
   behind.leave(); assert.equal(stageCamera.reach, REACH.venue);
 });
+test('issue 2055: what moves in a venue is where it belongs before her front is looked at: not all of it at the middle, as it is built', () => {
+  const group = new THREE.Group(), fish = new THREE.Mesh(new THREE.BoxGeometry(2, 3, .4), new THREE.MeshBasicMaterial()); fish.position.set(0, 1, 1); group.add(fish);
+  const { behind } = setUp(); let asked = null; behind.enter({ group, update(t) { asked = t; fish.position.set(0, 1, -6); } });
+  assert.deepEqual(asked, { idle: 0 }); assert.equal(behind.clear(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 1.3, 3.7)), true); behind.leave();
+});

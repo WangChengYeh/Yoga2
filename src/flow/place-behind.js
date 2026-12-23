@@ -38,7 +38,8 @@ export function createPlaceBehind({ scene, stageCamera, practiceView = null }) {
   const place = {
     /** She is in this venue from now on. */
     enter(at) {
-      venue = at; way = venue.group ? createWayBack(venue.group) : null; if (venue.group) learnPlace(venue.group); /* before a show asks (issue 1969) */ before = { fog: scene.fog, environment: scene.environment, environmentIntensity: scene.environmentIntensity };
+      venue = at; at.update?.({ idle: 0 }); // what moves in it stands where it belongs, not all of it at the middle: her front counted as walled up (第 9 關)
+      way = venue.group ? createWayBack(venue.group) : null; if (venue.group) learnPlace(venue.group); /* before a show asks (issue 1969) */ before = { fog: scene.fog, environment: scene.environment, environmentIntensity: scene.environmentIntensity };
       town ??= { walls: stageCamera.walls, ground: stageCamera.ground }; stageCamera.walls = walls; stageCamera.ground = () => venue?.group?.position.y || 0;
       // As far as it is drawn: a venue 40 m round its mat; one with the whole town under her (the tower, flow/overlook.js) as far as the town (issue 1299: 「這裡的縮小倍率很低」).
       stageCamera.reach = venue.overTown != null ? REACH.town : REACH.venue;

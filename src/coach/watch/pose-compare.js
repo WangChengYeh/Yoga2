@@ -110,12 +110,14 @@ export const LIMBS = [[11, 13], [13, 15], [15, 19], [12, 14], [14, 16], [16, 20]
 /** The ideal skeleton (the person: 「改成理想骨架」, 2026-12-20): the person's own bone lengths set at the coach's angles, standing
  *  where the person stands. Who does the pose right lies on it, whatever their build. lengths: bone → length learned (see
  *  createPoseCompare), used when the bone looks shorter now (turned toward the camera). Points in a square picture (x × aspect).
+ *  shown(a, b): how much of that bone the picture shows in the coach's own pose (1: all of it): one that points at the phone there
+ *  (戰士一式, the front thigh) is drawn as short as it looks.
  *  Without a trunk the coach's own build is scaled onto the shoulders (alignCoach); without shoulders null. */
-export function idealCoach(coach, user, lengths = {}) {
+export function idealCoach(coach, user, lengths = {}, shown = () => 1) {
   const ct = torso(coach), ut = torso(user);
   if (!ct || !ut || !coach[11] || !coach[12] || !coach[23] || !coach[24]) return alignCoach(coach, user);
   const s = ut.len / ct.len, o = {};
-  const len = (a, b, fallback) => Math.max(user[a] && user[b] ? dist(user[a], user[b]) : 0, (lengths[`${a}-${b}`] || 0) * ut.len) || fallback * s;
+  const len = (a, b, fallback) => { const own = user[a] && user[b] ? dist(user[a], user[b]) : 0, learnt = (lengths[`${a}-${b}`] || 0) * ut.len, k = shown(a, b); return (learnt && k < .9 ? learnt * k : Math.max(own, learnt)) || fallback * s; };
   const put = (from, a, b, k) => { const d = unit(coach[a], coach[b]); o[k] = [from[0] + d[0] * len(a, b, dist(coach[a], coach[b])), from[1] + d[1] * len(a, b, dist(coach[a], coach[b]))]; };
   const hip = either(user, 23, 24), chip = mid(coach, 23, 24), csh = mid(coach, 11, 12);
   const up = unit(chip, csh), shoulder = [hip[0] + up[0] * ut.len, hip[1] + up[1] * ut.len];
@@ -124,6 +126,14 @@ export function idealCoach(coach, user, lengths = {}) {
   if (coach[0]) { const d = unit(csh, coach[0]), l = user[0] ? dist(either(user, 11, 12), user[0]) : dist(csh, coach[0]) * s; o[0] = [shoulder[0] + d[0] * l, shoulder[1] + d[1] * l]; }
   for (const [a, b] of LIMBS) if (o[a] && coach[a] && coach[b]) put(o[a], a, b, b);
   return o;
+}
+/** Of each bone of hers (coach: her points with their depth), how much a picture shows: from the front, or (side) from the side. The person mirrors her there. */
+export function shownOf(coach, side = false) {
+  const other = i => (side || !i ? i : i % 2 ? i + 1 : i - 1);
+  return (a, b) => {
+    const p = coach?.[other(a)], q = coach?.[other(b)]; if (!p || !q || ![...p, ...q].every(Number.isFinite) || p.length < 3) return 1;
+    const d = [0, 1, 2].map(i => p[i] - q[i]), long = Math.hypot(...d); return long ? Math.hypot(side ? d[2] : d[0], d[1]) / long : 1;
+  };
 }
 export const LENGTH_LOG = 120;
 /** Each limb's length over the person's trunk, in the ideal skeleton and in the person as seen (null: not seen); null without a trunk. */
@@ -404,7 +414,7 @@ export function createPoseCompare({ now = () => performance.now() } = {}) {
       const ev = evaluate(seen, target, body, latest?.worst?.j.key ?? null, side, awayOf(coach, side), run >= 3), dt = last == null ? 0 : Math.min(life, (time - last) * hold.share) / 1000, last0 = last; last = time;
       if (doing) { done += last0 == null ? 0 : Math.min(life, time - last0) / 1000; if (hold.now) { right = ev.score >= HOLD_AT && !ev.worst?.warning && !(ev.worst?.j.whole && isOff(ev.worst)) /* no step, no turn: told so, not held */; history.push(ev.score); if (history.length > HISTORY) history.shift(); } if (right) held += dt; if (!hold.now) right = false; }
       run = isOff(ev.worst) ? (latest?.worst?.j.key === ev.worst.j.key ? run + 1 : 1) : 0;
-      const ideal = idealCoach(target, seen, lengths);
+      const ideal = idealCoach(target, seen, lengths, body?.target?.fold != null ? undefined : shownOf(coach, side));
       if (firstTime == null) firstTime = time;
       if (time - lastLength >= 1000) { lastLength = time; const row = limbLengths(ideal, seen); if (row) { lengthLog.push({ t: Math.round((time - firstTime) / 100) / 10, key: scope, ...row }); if (lengthLog.length > LENGTH_LOG) lengthLog.shift(); } }
       latest = { ...ev, mirrored: !side, user, coach: unsquare(ideal, aspect), held, history: [...history], hint: hintOf(ev) };

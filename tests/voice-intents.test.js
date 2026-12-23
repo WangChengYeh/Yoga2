@@ -159,3 +159,7 @@ test('issue 2050: the words she tells people to say, as people say them: 「我�
   for (const t of ['先', '我要', '那好', '好啊', '好吧', '停了嗎', '我要做瑜伽', '我要去健身房']) assert.equal(classifyUtterance(t), 'unknown', t);
   assert.equal(respondToUtterance('等一下喔', { state: { playing: true, ready: true, time: 5, speed: 1 } }).action.type, 'pause');
 });
+test('issue 2055: what is still to come is a wait: 「我去上廁所，回來繼續」; back, it goes on: 「我回來了，繼續」', () => {
+  for (const t of ['我去上廁所，回來繼續', '我去喝口水，喝完繼續', '我接個電話，講完繼續', '等我一下，好了繼續', '暫停一下，回來繼續', '先暫停，回來繼續', '我去開門，回來繼續']) assert.equal(classifyUtterance(t), 'pause', t);
+  for (const t of ['我回來了，繼續', '去完廁所回來了，繼續', '休息好了繼續', '喝完了，我們繼續']) assert.equal(classifyUtterance(t), 'resume', t);
+});

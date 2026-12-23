@@ -1,7 +1,7 @@
 // 瞭望鐵塔's show, 30 seconds (issue 918): up in the glass lift, then round the deck: the town, the sea, the mountains.
 import { story, at } from '../show-kit/story.js?v=0.20.29';
 import { POSES, AXES } from '../show-kit/poses.js?v=0.20.29';
-import { LIFT, DOOR, SCOPE, POINT } from '../show-kit/tower-spots.js?v=0.20.29';
+import { LIFT, DOOR, SCOPE, POINT, TOWN_VIEW } from '../show-kit/tower-spots.js?v=0.20.29';
 
 const { X, Y, Z } = AXES, { x, z } = LIFT;
 const peep = { RightArm: [[Z, 8], [Y, 55]], RightForeArm: [[Y, 27], [Z, -114]], LeftArm: [[Z, -8], [Y, -55]], LeftForeArm: [[Y, -27], [Z, 114]], Spine: [[X, 6]] }; // both hands at the telescope, before her eyes
@@ -27,8 +27,8 @@ export default { photoAt: POINT.flash + .15, ...story({
     { from: 6.1, caption: '上樓囉！', camera: cabin },
     { from: 9.2, caption: '房子越來越小了', say: '哇，房子越來越小了', camera: { eyes: true, at: [x + .75, 2.35, z + 3.3], look: [x + .45, .75, z - .9] } },
     { from: 14.6, caption: '瞭望台到了', say: '瞭望台到了', camera: { at: [1.2, 1.9, 4.2], look: 'her' } },
-    { from: 17.3, caption: '整個城市都在眼底', say: '整個城市，都在眼底，還有大海', /* five seconds from her eyes (issue 1232: 「要用第一人視角看整個city, 停個5秒」) */ camera: { eyes: true, at: [1.3, 4.3, 1.5], look: [-30, -24, -36], wide: 52 } },
-    { from: 22.3, caption: '走到玻璃尖角', say: '站到尖角，拍一張', camera: { at: [.9, 2.5, 2.2], look: 'her', wide: 44 } },
+    { from: TOWN_VIEW.from, caption: '整個城市都在眼底', say: '整個城市，都在眼底，還有大海', /* five seconds from her eyes (issue 1232: 「要用第一人視角看整個city, 停個5秒」) */ camera: { eyes: true, at: [1.3, 4.3, 1.5], look: [...TOWN_VIEW.look], wide: 52 } },
+    { from: TOWN_VIEW.to, caption: '走到玻璃尖角', say: '站到尖角，拍一張', camera: { at: [.9, 2.5, 2.2], look: 'her', wide: 44 } },
     { from: 24.9, caption: '尖角可以拍照', camera: { at: [-.1, 3.7, .7], look: [-2.15, .35, -2.3], wide: 48 } },
     { from: 27.6, caption: '在塔頂做瑜伽吧', say: '在塔頂做瑜伽吧', camera: { at: [.3, 2.5, 4.6], look: [0, .75, -.4] } },
   ],
