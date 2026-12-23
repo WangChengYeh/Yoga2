@@ -1,8 +1,8 @@
 // What the app writes and a building reads (or the other way round), kept once for the whole page.
 // Why not simply in a module: GitHub Pages serves the newest release whatever ?v= asks for. A page left open across a release
-// loads the next building from the new one, and that building imports small.js?v=new, packed.js?v=new: to the browser other
-// modules than the app's small.js?v=old, each with state of its own. The phone's small pictures were off in that second copy
-// and the level's pack unknown to it: full-size pictures, three times the graphics memory.
+// loads the next building from the new one, and that building asks for small.js and packed.js with the new version's stamp: to the
+// browser other modules than the app's, each with state of its own. In that second copy the phone's small pictures are off
+// and the level's pack is unknown: full-size pictures, three times the graphics memory.
 // So: state in a module that the app and a building (src/venues, src/shows) both import, and that one of them writes for the
 // other, comes from here. What a module only works out for itself (a cache, a random seed) stays in the module.
 // The releases on one page read each other's: when the shape of something kept here changes, give it a new name.
