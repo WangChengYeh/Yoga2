@@ -8,6 +8,10 @@ import { solids, HER } from '../../show-kit/sight.js?v=0.20.31';
 const CELL = .5, LOW = .35, HIGH = 8.35, LAYERS = Math.ceil((HIGH - LOW) / CELL), WALL = .2; // m², of the .25 a wall has in a square (a venue: 40 m round its mat; the town is wider: createWayBack's wide)
 const LINES = [-.5, 0, .5].flatMap(x => [-.3, .1, .5].map(y => [x, y])), STOPS = 4, STEP = .25, BEFORE = .5;
 const THIN = .02;
+// A rail or a rope is no wall, but right before the long lens of a lesson it is a bar over the whole picture (第 4 關, a phone lying
+// down: the stand's 6 cm rail, 35 cm before the camera, hid the mat and her feet). Whoever asks says how near is too near (`thin`, m):
+// the camera then stands before it, unless that takes it more than MOST_IN nearer (tall grass: it goes on).
+const MOST_IN = 3;
 
 // A crowd: each of the many is in the square its middle is in, with all its surface.
 function many(mesh, m, add) {
@@ -45,18 +49,23 @@ function surfaces(place, WIDE, SIDE, skip) {
 /**
  * The map of a place (its group; it may be moved afterwards). The answer, once a frame: how many metres from `at` (what the
  * camera looks at) it may stand in the direction of `toward`. from: what is nearer does not count (a show's own shot).
- * wide: metres round the place's middle it knows (beyond: open); skip: what moves (the taxi, the cats), never a wall.
+ * thin: nothing thin, a rail or a rope, so many metres before the camera either. wide: metres round the place's middle it knows (beyond: open); skip: what moves (the taxi, the cats), never a wall.
  */
 export function createWayBack(place, { wide: WIDE = 40, skip = [] } = {}) {
   const SIDE = Math.ceil(2 * WIDE / CELL), map = surfaces(place, WIDE, SIDE, skip), dir = new THREE.Vector3(), side = new THREE.Vector3(), up = new THREE.Vector3(), o = new THREE.Vector3(); let last = null;
   const full = (x, y, z) => { const i = Math.floor((x + WIDE) / CELL), j = Math.floor((y - LOW) / CELL), k = Math.floor((z + WIDE) / CELL); return i >= 0 && k >= 0 && j >= 0 && i < SIDE && k < SIDE && j < LAYERS ? map[(j * SIDE + k) * SIDE + i] : 0; };
-  const wayBack = (at, toward, { from = .6, most = WIDE } = {}) => {
+  const wayBack = (at, toward, { from = .6, most = WIDE, thin = 0 } = {}) => {
     dir.subVectors(toward, at).normalize(); side.set(dir.z, 0, -dir.x).normalize(); up.crossVectors(dir, side);
     const stops = LINES.map(([x, y]) => {
       o.copy(at).addScaledVector(side, x).addScaledVector(up, y).sub(place.position); let before = 0;
       for (let d = from; d <= most + BEFORE; d += STEP) { const here = full(o.x + dir.x * d, o.y + dir.y * d, o.z + dir.z * d); if (Math.max(here, before) >= WALL) return d; before = here; }
       return Infinity;
-    }).sort((a, b) => a - b), way = Math.min(most, Math.max(from, stops[STOPS - 1] - BEFORE));
+    }).sort((a, b) => a - b), whole = Math.min(most, Math.max(from, stops[STOPS - 1] - BEFORE)); let way = whole;
+    if (thin) {
+      const there = d => LINES.some(([x, y]) => { o.copy(at).addScaledVector(side, x).addScaledVector(up, y).sub(place.position); return full(o.x + dir.x * d, o.y + dir.y * d, o.z + dir.z * d) > THIN; });
+      for (let d = whole; d > way - thin && d > from; d -= STEP) if (there(d)) way = d - BEFORE;
+      if (way < Math.max(from, whole - MOST_IN)) way = whole;
+    }
     // Square by square as it turns: a small step is glided over, a corner is not.
     return last = last == null || Math.abs(way - last) > 1 || Math.abs(way - last) < .02 ? way : last + (way - last) * .15;
   };

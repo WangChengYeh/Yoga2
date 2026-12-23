@@ -22,10 +22,10 @@ import { createCurtain } from './curtain.js?v=0.20.31';
 import { createPlaceBehind } from './place-behind.js?v=0.20.31';
 import { createVenueLoader } from './level-venue.js?v=0.20.31';
 import { createDoor } from './level-door.js?v=0.20.31';
-import { createLevelPanel } from './level-panel.js?v=0.20.31';
+import { createBars } from '../devices/bars/index.js?v=0.20.31'; import { createLevelPanel } from './level-panel.js?v=0.20.31';
 import { createWayOut } from './way-out.js?v=0.20.31';
 import { createTour } from './tour.js?v=0.20.31';
-import { createWardrobe } from './wardrobe.js?v=0.20.31'; import { createCompany } from './company.js?v=0.20.31'; import { createPetShop } from './pet-shop.js?v=0.20.31'; import { createRooms } from './rooms.js?v=0.20.31';
+import { createWardrobe } from './wardrobe.js?v=0.20.31'; import { createCompany } from './company.js?v=0.20.31'; import { createPetShop } from './pet-shop.js?v=0.20.31'; import { createRooms, createBesideCard } from './rooms.js?v=0.20.31';
 import { createLevelGame, sayable } from './level-game.js?v=0.20.31';
 import { named } from '../show-kit/name.js?v=0.20.31';
 import { createOverlook } from './overlook.js?v=0.20.31';
@@ -66,7 +66,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
   const live /* a live show (real-time game, live-game.js); cur() is whichever game is on */ = createLiveGame({ document, storage, changed: () => render(), lesson: () => dispatch({ type: 'game-lesson', by: 'live' }), ended: () => dispatch({ type: 'show-done', by: 'live' }), onRuntime });
   const cur = () => live.on ? live : game, startGame = (here, opts) => (show.live ? live : game).start(show, here.id, opts);
   // The rooms (rooms.js): the Cosplay 館 (wardrobe.js), who can be the coach and what they wear; the 建築公司 (company.js), a building of one's own.
-  const wardrobe = createRooms({ kind: () => level()?.kind, wardrobe: createWardrobe({ clothes, mine, current: coachName, say: text => say(text), changed: () => render(), onRuntime, onFailure }), company: createCompany({ mine: buildings, say: text => say(text), changed: () => render(), onRuntime, go: id => { const at = order.find(l => l.id === id); return at ? flow.command({ name: 'go_level', arguments: { number: at.number } }, 'company') : null; } }) , pets: pets && createPetShop({ pets, say: text => say(text), changed: () => render(), onRuntime }) });
+  const besideCard = createBesideCard({ stageCamera, picture, bars: createBars(document) }), wardrobe = createRooms({ kind: () => level()?.kind, wardrobe: createWardrobe({ clothes, mine, current: coachName, say: text => say(text), changed: () => render(), onRuntime, onFailure }), company: createCompany({ mine: buildings, say: text => say(text), changed: () => render(), onRuntime, go: id => { const at = order.find(l => l.id === id); return at ? flow.command({ name: 'go_level', arguments: { number: at.number } }, 'company') : null; } }) , pets: pets && createPetShop({ pets, say: text => say(text), changed: () => render(), onRuntime }) });
   // The door of the building she goes in by (level-door.js).
   const doorway = createDoor({ camera, controls, stageCamera: stageCamera.as('map') });
   const level = () => order.find(l => l.id === state.level) || null;
@@ -358,7 +358,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
   };
   function update() {
     doorway.step(); player.step(); if (pausedAt == null && state.phase === 'show') { cur().step(); }
-    if (!player.playing) overview();
+    if (!player.playing) overview(); besideCard(state.phase === 'choose');
     downloadAhead();
     ui.update();
     if (Boolean(sound?.blocked) !== soundBlocked) { soundBlocked = !soundBlocked; render(); }

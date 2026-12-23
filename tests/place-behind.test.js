@@ -83,3 +83,10 @@ test('issue 2055: what moves in a venue is where it belongs before her front is 
   const { behind } = setUp(); let asked = null; behind.enter({ group, update(t) { asked = t; fish.position.set(0, 1, -6); } });
   assert.deepEqual(asked, { idle: 0 }); assert.equal(behind.clear(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 1.3, 3.7)), true); behind.leave();
 });
+
+test('issue 584: no rail right before the lesson\'s lens; the show keeps its maker\'s shot', () => {
+  const scene = new THREE.Scene(), stageCamera = createStageCamera({ camera: new THREE.PerspectiveCamera(12, 2, .1, 40) });
+  const behind = createPlaceBehind({ scene, stageCamera, practiceView: () => ({ pos: new THREE.Vector3(0, 1, 14.2), target: new THREE.Vector3(0, 1, 0) }) }), group = new THREE.Group(); group.add(box(30, .06, .06, [0, 1, 13.9]));
+  behind.enter({ group }); assert.equal(stageCamera.walls([0, 1, 0], [0, 1, 1], { most: 14.2 }), 14.2);
+  behind.show({ lesson: true }); let way; for (let i = 0; i < 40; i++) way = stageCamera.walls([0, 1, 0], [0, 1, 1], { most: 14.2 }); /* it glides there */ assert.ok(way < 13.7, `${way}`); behind.leave();
+});

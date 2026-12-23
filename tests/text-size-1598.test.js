@@ -11,6 +11,6 @@ test('issue 1598: fonts in rem from a root that follows the reader; the page can
   const swift = read('ios/Yoga2/PracticeView.swift');
   assert.match(swift, /UIFontMetrics\(forTextStyle: \.body\)\.scaledValue\(for: 16\)/);
   assert.match(swift, /UIContentSizeCategory\.didChangeNotification[\s\S]{0,200}TextSize\.script/, 'a change in Settings applies at once');
-  assert.match(css, /--bar-line:max\(44px,2\.75rem\)/, 'the hint row grows with the text (two lines at 22 px)');
+  assert.match(css, /--bar-line:max\(72px,4\.5rem\)/, 'the hint row grows with the text (the message in two lines and the second line)');
   assert.match(read('src/devices/display/scene.js'), /touchAction = 'none'/, 'a pinch on the 3D stage stays the stage\'s');
 });

@@ -1,0 +1,32 @@
+// The rooms one walks into (Cosplay 館, 建築公司, 寵物店): what the person sees beside and behind the card of choices.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import * as THREE from 'three';
+import { createBars } from '../src/devices/bars/index.js';
+import { createStageCamera, PLAY_FOV } from '../src/devices/stage-camera/index.js';
+import { rowShot } from '../src/devices/stage-camera/director.js';
+import { createBesideCard } from '../src/flow/rooms.js';
+
+const rect = (left, top, right, bottom) => ({ getBoundingClientRect: () => ({ left, top, right, bottom, width: right - left, height: bottom - top }) });
+const view = (w, h) => { const camera = new THREE.PerspectiveCamera(PLAY_FOV, w / h, .1, 100), shot = rowShot(PLAY_FOV, w / h); camera.position.set(...shot.pos); camera.lookAt(...shot.target); camera.updateMatrixWorld(); return camera; };
+
+test('issue 1013: a phone lying down: the picture is the whole screen, and she stands in the middle of what the card at the right leaves', () => {
+  const [w, h] = [926, 428], card = { ...rect(483, 100, 914, 352) }, canvas = { ...rect(0, 0, w, h), clientWidth: w, clientHeight: h }, camera = view(w, h), stageCamera = createStageCamera({ camera });
+  const bars = createBars({ getElementById: id => (id === 'show-choices' ? card : null) }), beside = createBesideCard({ stageCamera, picture: { canvas }, bars, now: () => 0 });
+  const x = () => (new THREE.Vector3(0, 1.2, 0).project(camera).x + 1) / 2 * w; assert.ok(Math.abs(x() - w / 2) < 1);
+  beside(true); assert.ok(Math.abs(x() - 483 / 2) < 1, `${x()}`); beside(false); assert.ok(Math.abs(x() - w / 2) < 1, 'the next place has the whole picture');
+});
+test('issue 1013: an upright phone: the card lies across the bottom, nothing moves', () => {
+  const canvas = rect(0, 0, 428, 772), bars = createBars({ getElementById: id => (id === 'show-choices' ? rect(12, 640, 416, 850) : null) }); assert.equal(bars.cardBeside(canvas), 0);
+  assert.equal(createBars({ getElementById: () => null }).cardBeside(canvas), 0);
+});
+test('issue 1220: the room\'s name on its wall is under the buttons along the top, on an upright phone', () => {
+  for (const id of ['cosplay', 'company', 'pets']) {
+    const [, high, y, z] = readFileSync(new URL(`../src/venues/${id}.js`, import.meta.url), 'utf8').match(/p\.sign\('[^']+', \[[\d.]+, ([\d.]+)\], \[0, ([\d.]+), (-[\d.]+)\]/).map(Number);
+    for (const [w, h] of [[390, 844], [428, 926]]) { const tall = h - 154, top = (1 - new THREE.Vector3(0, y + high / 2, z).project(view(w, tall)).y) / 2 * tall; assert.ok(top >= 50, `${id} ${w}×${h}: ${top.toFixed(0)} px from the top`); }
+  }
+});
+test('issue 1220: a room is named once on the bar', () => {
+  assert.match(readFileSync(new URL('../src/flow/level-panel.js', import.meta.url), 'utf8'), /doing === here\.name \? ''/);
+});

@@ -291,6 +291,9 @@ try {
       const meta=document.querySelector('meta[name=viewport]')?.content||'',size=()=>e?parseFloat(getComputedStyle(e).fontSize):0,a=size();root.style.fontSize='20px';await sleep(100);const b=size();root.style.fontSize=was;await sleep(100);
       return {meta,what:e&&(e.id||e.className),a,b,back:size()};`);
     check('issue 1598: a bigger reader size makes the words bigger; the page may be zoomed', i1598.a > 0 && i1598.b / i1598.a > 1.15 && i1598.back === i1598.a && !/maximum-scale|user-scalable=no/.test(i1598.meta), i1598);
+    // 「文字遠遠看不到」: the lesson's message is 16 px or more, the line under it 13, and nothing of the message is cut off.
+    const cue = await page(`const m=document.getElementById('stage-hint-message'),v=document.getElementById('stage-hint-values'),size=e=>parseFloat(getComputedStyle(e).fontSize);return {text:m.textContent,shown:m.getClientRects().length>0,size:size(m),under:size(v),cut:m.scrollHeight>m.clientHeight+2};`);
+    check('the lesson\'s message can be read from the mat: 16 px or more, whole', cue.size >= 16 && cue.under >= 13 && !(cue.shown && cue.cut), cue);
     // Issue 1599: the buttons on the screen are 44 px at least.
     const i1599 = await page(`return [...document.querySelectorAll('.studio-actions button, .view-tools button')].filter(b=>b.getClientRects().length).map(b=>({id:b.id||b.textContent.trim().slice(0,8),h:Math.round(b.getBoundingClientRect().height)}));`);
     check('issue 1599: every button in the top bar is at least 44 px high (the view buttons too)', i1599.length > 0 && i1599.every((b) => b.h >= 44), i1599);

@@ -7,7 +7,7 @@ export const COACH_LINE_MS = 8000;
 /** #1575 (App Store 1.4.1): on the screen before a lesson starts, with who should ask first. The bottom line is what the app's full screen shows,
  *  two lines at most on a phone (a small one too), so it says nothing of 開始: the button is right under it. The side panel says it too. */
 export const SAFETY_LINE = '孕期、高血壓、青光眼、最近受傷或手術，請先問醫生。不適就停；本 App 不是醫療建議。';
-export const LESSON_TURN_MS=5000,LINE_CHARS=24;
+export const LESSON_TURN_MS=5000,LINE_CHARS=18;
 // A text a phone's one line holds at a time: its sentences (「；」), a long one in pieces at its commas.
 export function sentences(text=''){
  const out=[];for(const s of String(text||'').split('；').map(t=>t.trim()).filter(Boolean)){
@@ -23,7 +23,7 @@ export function setupHintDisplay({getCoachLine=()=>'' /* #1585: what the coach j
  function refresh(){
   if(!box||document.hidden||stopped)return;
   const hint=getHint(),frame=getFrame(),playing=isPlaying();
-  const fallback=frame.complete?'今天的練習完成了，可以休息或再練一次。':!playing?(frame.index>0||frame.localTime>0?'準備好時按繼續，跟著教練練習。':SAFETY_LINE):!isCameraActive()?`${frame.cue} 開啟相機後可觀察你的動作。`:frame.cue;
+  const fallback=frame.complete?'今天的練習完成了，可以休息或再練一次。':!playing?(frame.index>0||frame.localTime>0?'準備好時按繼續，跟著教練練習。':SAFETY_LINE):frame.cue;
   const said=String(getCoachLine()||'');const lines=getCoachLines();if(said!==lastSaid||lines!==lastLines){lastSaid=said;lastLines=lines;saidAt=now();}
   const coach=said&&now()-saidAt<COACH_LINE_MS?`教練：${said}`:'';
   const message=coach||hint?.message||fallback,kind=coach?'coach':hint?.kind||(message===SAFETY_LINE?'safety':'info') /* whole, also in large text (style.css) */,id=coach?`coach:${saidAt}`:hint?`${hint.context?.scope}:${hint.context?.generation}:${hint.id}:${kind}`:`course:${frame.lesson.id}:${frame.label}:${playing}`;
@@ -32,7 +32,7 @@ export function setupHintDisplay({getCoachLine=()=>'' /* #1585: what the coach j
   // 「口令，呼吸，都寫在下方文字」: the step's cue (when the first line is a hint, not the cue itself) and the lesson's breath.
   // One line is narrow on a phone, so the two take turns every LESSON_TURN_MS.
   // 「補建議保持、主要訓練、注意事項」「確保她提供的資訊都進來」: a lesson's card (its whole-pose 口令 too) (the eight poses of the original page) takes its turns too, 注意事項 a sentence at a time.
-  const l=frame.lesson,lessonParts=!frame.complete&&playing?[hint&&message!==frame.cue&&frame.cue?`口令：${frame.cue}`:'',l.breath?`呼吸：${l.breath}`:'',l.poseCue&&l.poseCue!==message?`口令：${l.poseCue}`:'',l.hold?`建議保持：${l.hold} 秒`:'',l.muscle?`主要訓練：${l.muscle}`:'',getEffort(),
+  const l=frame.lesson,lessonParts=!frame.complete&&playing?[hint&&message!==frame.cue&&frame.cue?`口令：${frame.cue}`:'',l.breath?`呼吸：${l.breath}`:'',l.poseCue&&l.poseCue!==message?`口令：${l.poseCue}`:'',l.hold?`建議保持：${l.hold} 秒`:'',l.muscle?`主要訓練：${l.muscle}`:'',getEffort(),!isCameraActive()?'開啟相機後可觀察你的動作':'' /* a turn of its own: behind the cue it cut the cue off */,
    ...sentences(l.caution).map(c=>`注意事項：${c}`)].filter(Boolean):[];
   const lessonText=lessonParts.length?[lessonParts[Math.floor(now()/LESSON_TURN_MS)%lessonParts.length]]:[];
   const detail=[hint?.tally||'',...lessonText,metric,hint?.supplement?.message?`AI：${hint.supplement.message}`:''].filter(Boolean).join(' · ');

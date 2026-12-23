@@ -33,7 +33,7 @@ export default {
       { look: 'grey', doing: 'sit', at: [.9, 0, -1.6], size: 1.6, turn: -10 },
     ]);
     p.group.add(pets.group);
-    p.sign('寵物店', [1.6, .42], [0, 3.6, -2.4], { color: '#e8833a', glow: true });
+    p.sign('寵物店', [1.6, .42], [0, 2.8, -2.4], { color: '#e8833a', glow: true });
     return { ...p.done({ sky: 0xfff6ee, update: t => pets.update(t) }) };
   },
 };
