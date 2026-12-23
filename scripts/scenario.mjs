@@ -48,9 +48,7 @@ const SCENARIOS = {
   tower: [
     { do: 'go_level', number: 10 },
     { wait: 'show' },
-    // Asked of the person (2026-12-20): from 26 m up, a phone held upright is too narrow for the whole town; a taller tower, or a look
-    // from behind her. Until then the count is written down, not passed or failed (waits: what it waits on).
-    { then: 18000, look: 'deck', see: SEE_TOWN, need: r => r.houses > 10 && r.seen >= r.houses * .9, waits: '塔的高度／這一拍的視角，等人決定', say: '塔頂「整個城市都在眼底」：九成以上的房子看得到' },
+    { then: 18000, look: 'deck', see: SEE_TOWN, need: r => r.houses > 10 && !r.off.length, say: '塔頂「整個城市都在眼底」：每一棟房子都在畫面裡' },
     { look: 'deck-before', see: LOOK, say: '塔頂第一人稱：記下看的方向' },
     { swipe: [-160, 0], look: 'deck-turned', see: LOOK, need: r => r.turned > 15, say: '塔頂第一人稱：左右滑就轉身（#1298）' },
     { swipe: [0, -160], look: 'deck-tilted', see: LOOK, need: r => r.tilted > 8, say: '塔頂第一人稱：上下滑就抬頭低頭（#1298）' },

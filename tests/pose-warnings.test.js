@@ -160,3 +160,12 @@ test('issue 2046: while she warns that a knee can get hurt, the score is no perf
   const caving = told('y1-squat', { move: knees }), right = told('y1-squat'); assert.ok(score(caving) <= 80, `${score(caving)}`); assert.ok(score(right) > 95, `${score(right)}`);
   for (const id of ['y1-warrior-1', 'y1-warrior-2', 'lunge']) { const t = holdMid(id, 0), k = motionAt(id, t).lunge.front === 'left' ? 25 : 26, r = told(id, { t, move: (p) => { p[k][0] -= Math.sign(p[k][0]) * .35 * gap(p, 11, 12); } }); assert.ok(score(r) <= 80, `${id} ${score(r)}`); }
 });
+test('issue 2055: the ideal skeleton lies on who does the pose right, also where a thigh points at the phone (戰士一式, the lunge, the squats, the twists)', () => {
+  const picture = p => [p[0] * ASPECT, p[1]], far = (a, b) => Math.hypot(picture(a)[0] - picture(b)[0], picture(a)[1] - picture(b)[1]);
+  for (const [id, n] of [['y1-warrior-1', 0], ['y1-warrior-1', 1], ['lunge', 0], ['y1-squat', 0], ['y1-twist', 0]]) {
+    let now = 0; const c = createPoseCompare({ now: () => now });
+    const read = (key, options) => { const { data, frame, coach } = see(key, { ...options, at: now }), body = bodyNow(data, frame, { aspect: ASPECT }); c.update(data.landmarks[0], coach, key, now, ASPECT, now, false, true, body); now += 300; };
+    for (let i = 0; i < 8; i++) read('reach', { t: .2 }); for (let i = 0; i < 12; i++) read(id, { t: holdMid(id, n) }); // the build is learnt standing
+    for (const i of [13, 14, 15, 16, 25, 26, 27, 28]) assert.ok(far(c.latest.coach[i], c.latest.user[i]) < .08, `${id} ${n}: joint ${i} is ${far(c.latest.coach[i], c.latest.user[i]).toFixed(3)} of the picture off`);
+  }
+});

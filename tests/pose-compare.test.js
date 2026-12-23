@@ -236,3 +236,8 @@ test('issue 1985: 嬰兒式 not all the way down: the chest or the seat is told,
   assert.equal(spokenCue(row('rel', 140, 175), body(.3, .3), hers, how), '臀部往後坐一點');
   assert.doesNotMatch(spokenCue(row('rsh', 170, 30), body(.1, .25), hers, how), /上半身|臀部/); // arms along the body, a bigger one
 });
+test('issue 2050: bent toward the phone the trunk looks short: no limb is learnt too long from it, and the ideal skeleton keeps the person\'s own build after a fold', () => {
+  const u = pointsOf(Array.from({ length: 33 }, (_, i) => ({ x: .5, y: .5, visibility: 1 }))) && Object.fromEntries(Object.entries({ 11: [.6, .3], 12: [.4, .3], 13: [.65, .45], 14: [.35, .45], 15: [.66, .58], 16: [.34, .58], 23: [.56, .6], 24: [.44, .6], 25: [.57, .78], 26: [.43, .78], 27: [.57, .95], 28: [.43, .95] }));
+  const standing = learnLengths({}, u), folded = { ...u }; for (const i of [11, 12]) folded[i] = [u[i][0], .5]; // the shoulders come down toward the hips, the trunk still upright in the picture
+  const after = learnLengths({ ...standing }, folded); assert.ok(standing['11-13'] > .3); assert.deepEqual(after, standing);
+});

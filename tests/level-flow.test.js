@@ -92,3 +92,11 @@ test('issue 420: a level\'s lesson is over: what she says of the level waits for
     t.flow.dispatch({ type: 'map', by: 'test' }); assert.equal(over, was + 1);
   } finally { t.end(); }
 });
+
+test('issue 2055: sent from one level to another, she is on her way: the page is not started anew under her for a new building, not in the dark on the way out either', async () => {
+  const t = levelFlow(); try {
+    t.play.setMode(true); assert.equal(Boolean(t.flow.leaving()), false); t.flow.dispatch({ type: 'go', id: 'house-1' }); assert.ok(await t.until(() => t.flow.inLevel()));
+    let seen = false; t.flow.dispatch({ type: 'go', id: 'pets' }); assert.ok(await t.until(() => { if (!t.flow.inLevel() && t.flow.leaving()) seen = true; return seen; }), 'out of the level, still leaving');
+    assert.match(readFileSync('src/app.js', 'utf8'), /free: \(\) => freeNow\(\) && !onHerWay\(\)/); assert.match(readFileSync('src/app.js', 'utf8'), /const onHerWay = [^\n]*levels\?\.leaving\?\.\(\)[^\n]*s\.busy \|\| s\.ride/);
+  } finally { t.end(); }
+});

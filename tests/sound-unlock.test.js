@@ -211,4 +211,6 @@ test('issue 1981: an iPhone stops the music\'s clock while she speaks: no 「開
   const sound = setupSoundUnlock({ window: w, floor, load: async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) }) }), tick = () => new Promise(r => setTimeout(r, 5)); w.listeners.get('touchend')(); await tick();
   hers = true; state = 'suspended'; sound.play('./shows/gym/audio.m4a', { at: () => 1 }); await tick();
   assert.equal(sound.blocked, false, 'she speaks'); hers = false; now += 700; assert.equal(sound.blocked, false, 'between two sentences'); hers = true; assert.equal(sound.blocked, false); hers = false; now += 1600; assert.equal(sound.blocked, true, 'quiet, and it did not start');
+  // Her answer to a question while the show waits: nothing asks for its sound until she is done (issue 2050).
+  sound.stop?.(); hers = true; assert.equal(sound.blocked, false); hers = false; now += 100; sound.play('./shows/gym/audio.m4a', { at: () => 2 }); await tick(); assert.equal(sound.blocked, false, 'just after her answer: no button for a moment'); now += 1600; assert.equal(sound.blocked, true);
 });

@@ -8,6 +8,7 @@ export const POINT = Object.freeze({ a: [DECK.left, DECK.back + 1.5], b: [DECK.l
 export const LIFT = Object.freeze({ x: -2.88, z: .6, w: 1.36, h: 2.35, up: 6.3, top: 14.6 }); // the cabin; when it leaves and is there
 export const DOOR = Object.freeze({ shut: [5.5, 6.1], open: [14.7, 15.3] });
 export const SCOPE = Object.freeze({ x: .55, y: 1.38, z: -1.72 });  // the telescope at the railing
+export const TOWN_VIEW = Object.freeze({ from: 17.3, to: 22.3, look: [-1.5, -24, -38] }); // five seconds from her own eyes: the whole town, on a phone held upright too; the telescope is not drawn before them
 const ease = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
 /** How high she is over the street at that second of the show; after it, in the lesson: at the top. */
 export const heightAt = second => (second == null ? HIGH : HIGH * ease((second - LIFT.up) / (LIFT.top - LIFT.up)));

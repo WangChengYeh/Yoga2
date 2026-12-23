@@ -81,3 +81,7 @@ test('the levels: fixed phrases and the AI lines for 第 N 關, 下一關, 回�
   assert.deepEqual(parseToolLines('go_level 2').map(s => [s.name, s.arguments]), [['go_level', { number: 2 }]]);
   assert.deepEqual(parseToolLines('next_level; back_to_map').map(s => s.name), ['next_level', 'back_to_map']);
 });
+test('issue 2055: a show hears 「等一下喔」「Luna，暫停」「繼續啦」 as it hears 「暫停」', async () => {
+  const { parseShowPhrase } = await import('../src/coach/talk/coach-tools.js'), of = t => parseShowPhrase(t)?.name ?? null;
+  for (const t of ['等一下喔', '暫停喔', 'Luna，暫停', '那先暫停', '等我一下', '欸，停一下']) assert.equal(of(t), 'show_pause', t); assert.equal(of('繼續啦'), 'show_resume'); assert.equal(of('跳過啦'), 'show_skip'); for (const t of ['那', '好了', '我要看', 'Luna']) assert.equal(of(t), null, t);
+});

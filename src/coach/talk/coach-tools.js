@@ -178,9 +178,9 @@ export function parseLevelPhrase(raw, levels = []) {
 /** What one says to a show on the screen: its buttons, said. → { name, arguments } for the level's command() (flow/play-levels.js), or null.
  *  The lesson's own words (voice-intents.js) are for the lesson: said in a show they paused, started and skipped the lesson behind it. */
 export function parseShowPhrase(raw) {
-  const said = String(raw || '').replace(/[\s，。！？!?、]/g, '').replace(/^(?:教練|教练|請|请|幫我|帮我|我要|我想|我)+/, '').replace(/(?:吧|了|啦|好嗎|好吗|一下)$/, '');
+  const said = String(raw || '').replace(/[\s，。！？!?、,]/g, '').replace(/^(?:教練|教练|luna|露娜|請|请|幫我|帮我|我要|我想|我|那|欸|誒|诶)+/i, '').replace(/(?:吧|了|啦|喔|哦|囉|啰|耶|啊|呀|好嗎|好吗|一下)+$/, '');
   for (const [name, words] of [
-    ['show_pause', /^(?:先)?(?:暫停|暂停|停|停下來|停下来|等|等等|先等|休息)(?:表演)?$/], ['show_resume', /^(?:好)?(?:繼續|继续|開始|开始|接著演|接着演|播放|繼續演|继续演|開始表演|开始表演)$/],
+    ['show_pause', /^(?:先)?(?:暫停|暂停|停|停下來|停下来|等|等等|等我|等等我|先等|休息)(?:表演)?$/], ['show_resume', /^(?:好)?(?:繼續|继续|開始|开始|接著演|接着演|播放|繼續演|继续演|開始表演|开始表演)$/],
     ['show_skip', /^(?:跳過|跳过|略過|略过|不看|不要看|不想看)(?:表演|這段|这段)?$|^(?:直接|去|開始|开始)?(?:上課|上课|做瑜伽|練瑜伽|练瑜伽)$/], ['show_photo', /^(?:再)?(?:拍照|照相|拍張照|拍张照|拍一張|拍一张|拍)(?:片|照|照片)?$/], ['photo_save', /^(?:存|儲存|储存|保存|留下|下載|下载)(?:這張|这张)?照片$|^(?:存起來|存起来|存下來|存下来)$/], ['photo_close', /^(?:關|关|關掉|关掉|關閉|关闭|收起|不要|不看)(?:這張|这张)?照片$/], ['show_end', /^(?:完成|結束|结束)$/], ['show_faster', /^(?:講|说|說|演)?(?:快一點|快一点|快點|快点|快)$/],
   ]) if (words.test(said)) return { name, arguments: {} };
   return null;

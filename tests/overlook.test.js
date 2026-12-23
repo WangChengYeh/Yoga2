@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createOverlook, under, AHEAD } from '../src/flow/overlook.js';
-import { heightAt, doorAt, HIGH, LIFT, DOOR } from '../src/show-kit/tower-spots.js';
+import { heightAt, doorAt, HIGH, LIFT, DOOR, TOWN_VIEW } from '../src/show-kit/tower-spots.js';
 import { HILL_SPOT, HILL } from '../src/coach/roam/hill.js';
 import { gateSpots, GATES_PER_MAP, TOWN, SHORE_Z } from '../src/coach/roam/level-layout.js';
 
@@ -31,4 +31,14 @@ test('issue 918: in the tower its own house is gone and the town goes on; left, 
 test('issue 918: the lift goes up once, with its doors shut; in the lesson she is at the top', () => {
   let was = -1; for (let t = 0; t <= 30; t += .1) { const h = heightAt(t); assert.ok(h >= was); if (h > 0 && h < HIGH) assert.equal(doorAt(t), 0, `${t.toFixed(1)} s`); was = h; }
   assert.equal(heightAt(LIFT.up), 0); assert.equal(heightAt(null), HIGH); assert.equal(doorAt(null), 1); assert.ok(DOOR.open[0] >= LIFT.top);
+});
+// The person (issue 1232): 「要用第一人視角看整個city, 停個5秒」.
+test('issue 2055: 「整個城市都在眼底」: from her own eyes every house of the town is on the picture, a phone held upright too, and the sea; nothing of the deck stands before her eyes', async () => {
+  const tower = (await import('../src/shows/tower.js')).default, at = under(HILL_SPOT, HIGH), world = new THREE.Group(); world.position.set(at.x, at.y, at.z); world.rotation.y = at.turn; world.updateMatrixWorld(true);
+  assert.ok(TOWN_VIEW.to - TOWN_VIEW.from >= 5); assert.ok(tower);
+  for (const [eyes, name] of [[[.6, 1.5, -1.4], 'at the telescope'], [[.3, 1.5, -1.2], 'pointing']]) for (const [aspect, fov] of [[390 / 844, 62], [430 / 932, 62], [844 / 390, 52]]) {
+    const cam = new THREE.PerspectiveCamera(fov, aspect, .05, 300); cam.position.set(...eyes); cam.lookAt(...TOWN_VIEW.look); cam.updateMatrixWorld(true); const on = (x, y, z) => { const q = world.localToWorld(new THREE.Vector3(x, y, z)).project(cam); return Math.abs(q.x) < 1 && q.y < .95 && q.y > -.72 && q.z < 1; };
+    const off = [...gateSpots(GATES_PER_MAP), ...gateSpots(GATES_PER_MAP, [], TOWN.left)].filter(({ cx, cz }) => !on(cx, 1.5, cz)); // of both blocks' 32 lots at most the nearest one at the corner
+    assert.ok(off.length <= 1, `${name}, ${aspect.toFixed(2)}: ${off.map(o => `${o.cx}, ${o.cz}`).join(' | ')}`);
+  }
 });
