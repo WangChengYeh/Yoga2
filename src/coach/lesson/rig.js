@@ -91,11 +91,13 @@ function keepBellyOnPelvis(model, hips, upLegs) {
 // it; the arm's own share of the skin from the joint to ARM_SLIM.to along the bone follows it, most at ARM_SLIM.most,
 // none at either end (ARM_SLIM.from before the joint). Raised above shoulder height the bone narrows across the arm (not along it), up to ARM_SLIM.by
 // with the arm straight up; at or below shoulder height it does nothing. Once per model; the returned function each pose.
-export const ARM_SLIM = Object.freeze({ from: .03, most: .05, to: .19, by: .3 });
+// The same bone spreads the arm's turn about itself (issue 2019): the shoulder's skin does not turn with the arm all at once, as it does
+// on a body; ARM_SLIM.back of the turn is taken back there, and it comes in along the arm. All at the joint, a quarter turn wrung the skin thin.
+export const ARM_SLIM = Object.freeze({ from: .03, most: .05, to: .19, by: .3, back: .7 });
 function slimRaisedArms(model, arms) {
   model.updateMatrixWorld(true);
-  const sides = arms.map(({ arm, forearm }) => { const slim = new THREE.Bone(); slim.name = arm.name + 'Slim'; arm.add(slim); slim.updateMatrixWorld(true);
-    const joint = arm.getWorldPosition(new THREE.Vector3()); return { slim, arm, joint, along: forearm.getWorldPosition(new THREE.Vector3()).sub(joint).normalize() }; });
+  const sides = arms.map(({ arm, forearm }) => { const slim = new THREE.Bone(); slim.name = arm.name + 'Slim'; arm.add(slim); slim.updateMatrixWorld(true); const long = forearm.position.clone().normalize(); // the arm's length in its own frame
+    const joint = arm.getWorldPosition(new THREE.Vector3()); return { slim, arm, long, joint, along: forearm.getWorldPosition(new THREE.Vector3()).sub(joint).normalize() }; });
   const v = new THREE.Vector3(), rebuilt = new Map();
   model.traverse((mesh) => {
     if (!mesh.isSkinnedMesh || mesh.geometry.userData.armsSlim) return;
@@ -126,8 +128,9 @@ function slimRaisedArms(model, arms) {
     }
     skinIndex.needsUpdate = skinWeight.needsUpdate = true; mesh.geometry.userData.armsSlim = true;
   });
-  /** raise: 0 at or below shoulder height, 1 straight up. */
-  return (index, raise) => { const k = 1 - ARM_SLIM.by * raise, slim = sides[index].slim; slim.scale.set(k, 1, k); slim.updateMatrixWorld(true); };
+  /** raise: 0 at or below shoulder height, 1 straight up. turned: what the arm has turned since it was aimed (in its own frame), of which only the turn about itself counts. */
+  return (index, raise, turned = null) => { const k = 1 - ARM_SLIM.by * raise, { slim, long } = sides[index], half = turned ? Math.atan2(long.x * turned.x + long.y * turned.y + long.z * turned.z, turned.w) : 0, about = 2 * (Math.abs(half) > Math.PI / 2 ? half - Math.sign(half) * Math.PI : half); // the short way: q and -q are one turn
+    slim.scale.set(k, 1, k); slim.quaternion.setFromAxisAngle(long, -ARM_SLIM.back * about); slim.updateMatrixWorld(true); };
 }
 
 // 膝蓋的弧度 (the person, 2026-12-21 #1494 「膝蓋邊的弧度GLB有問題」): the skin round the knee was weighted to the thigh or
@@ -277,6 +280,21 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     const inv = hand.getWorldQuaternion(new THREE.Quaternion()).invert();
     handFrames.set(hand, { length: length.applyQuaternion(inv), palm: palm.applyQuaternion(inv) });
   }
+  // The elbow is a hinge: it bends only toward its crease. At rest (arms out, palms down) the crease faces her front: across the
+  // arm's length and the palm. Kept in the upper arm's own frame, so bend() can turn the arm until the crease is where the forearm goes.
+  const creases = new Map(), HINGE = [.1, .9]; // radians of elbow bend over which the arm turns: a straight arm has no crease to follow
+  for (const { arm, forearm, hand, sign } of arms) {
+    const f = handFrames.get(hand); if (!f || !arm || !forearm) continue;
+    const along = forearm.getWorldPosition(new THREE.Vector3()).sub(arm.getWorldPosition(new THREE.Vector3())).normalize(), palm = f.palm.clone().applyQuaternion(hand.getWorldQuaternion(new THREE.Quaternion()));
+    creases.set(arm, palm.cross(along).multiplyScalar(sign).normalize().applyQuaternion(arm.getWorldQuaternion(new THREE.Quaternion()).invert()));
+  }
+  // The upper arm turns about itself as the elbow bends (issue 2019, the person: 「手拉起來的過程裡面是需要旋轉的」): in 仙人掌 it had
+  // turned 7° on the way up and the elbow folded sideways; it turns out a quarter turn, and the palm comes to face the front by itself.
+  function hinge(arm, forearm, way) {
+    const crease = creases.get(arm); if (!crease) return;
+    arm.getWorldPosition(origin); forearm.getWorldPosition(end); const bent = currentDir.subVectors(end, origin).normalize().angleTo(way);
+    roll(arm, forearm, crease, way, THREE.MathUtils.smoothstep(bent, ...HINGE));
+  }
   const handQ = new THREE.Quaternion(), twistQ = new THREE.Quaternion(), fingers = new THREE.Vector3(), palmNow = new THREE.Vector3(), palmWant = new THREE.Vector3(), forearmDir = new THREE.Vector3();
   // Straightens the wrist (fingers along the forearm), in every pose, and turns the palm toward the midline by amount k.
   // The palm faces the midline, never away (2026-12-20: 「手掌朝內，不是朝外」). The turn is shared along the arm
@@ -284,31 +302,28 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
   function straightHand(forearm, hand, sign, k) {
     const f = handFrames.get(hand); if (!f) return;
     forearm.getWorldPosition(origin); hand.getWorldPosition(end); forearmDir.subVectors(end, origin).normalize();
-    // The palm's turn is shared by the upper arm (half), the forearm (a quarter) and the wrist, as a body
-    // shares it, so no one joint's skin twists.
-    for (const [bone, share] of [[forearm.parent, .5], [forearm, .25], [null, 0]]) {
+    // The palm's turn is shared by the upper arm (.3), the forearm (.5: it turns the most in a body) and the wrist, as a body
+    // shares it, so no one joint's skin twists. An arm going up turns OUT: the palm comes to the front on its way to the midline
+    // (issue 2019; it had turned in, the palm to the back, which pinches the shoulder). About half a turn, always that way round,
+    // so it never changes sides in the middle of a move (#1906). A forearm folded down behind the head (手後背接觸) takes the
+    // short way, and passes 180° with no turn at all.
+    const palmTurn = () => {
+      let angle = Math.atan2(palmNow.clone().cross(palmWant).dot(forearmDir), palmNow.dot(palmWant));
+      if (forearmDir.y < 0) return angle * Math.min(1, (Math.PI - Math.abs(angle)) / (Math.PI / 3)) * k;
+      if (angle * sign > .35) angle -= sign * 2 * Math.PI; // .35: already past the midline by a little is there, not a whole turn away
+      return angle * THREE.MathUtils.smoothstep(k, 0, .75); // from shoulder height on, done before the arm is up
+    };
+    for (const [bone, share] of [[forearm.parent, .3], [forearm, .5], [null, 0]]) {
       hand.getWorldQuaternion(worldQ);
       fingers.copy(f.length).applyQuaternion(worldQ);
       handQ.setFromUnitVectors(fingers, forearmDir);
       palmNow.copy(f.palm).applyQuaternion(worldQ).applyQuaternion(handQ); palmNow.addScaledVector(forearmDir, -palmNow.dot(forearmDir)).normalize();
       palmWant.set(-sign, 0, 0); own(palmWant); palmWant.addScaledVector(forearmDir, -palmWant.dot(forearmDir)).normalize();
       if (!share) break;
-      // An arm going up turns about half a turn, always the same way round, so it never changes sides in the middle
-      // of a move (#1906). A forearm folded down behind the head (手後背接觸) takes the short way, and
-      // passes 180° with no turn at all.
-      let angle = Math.atan2(palmNow.clone().cross(palmWant).dot(forearmDir), palmNow.dot(palmWant)), part = k;
-      if (forearmDir.y < 0) angle *= Math.min(1, (Math.PI - Math.abs(angle)) / (Math.PI / 3)); else if (angle * sign < 0) angle += sign * 2 * Math.PI;
-      if (forearmDir.y >= 0) part *= THREE.MathUtils.smoothstep(k, .1, .4); // it begins once the arm is on its way up
-      turn(bone, forearmDir, angle * share * part);
+      turn(bone, forearmDir, palmTurn() * share);
     }
-    hand.getWorldQuaternion(worldQ);
-    fingers.copy(f.length).applyQuaternion(worldQ);
-    handQ.setFromUnitVectors(fingers, forearmDir);
-    palmNow.copy(f.palm).applyQuaternion(worldQ).applyQuaternion(handQ);
-    palmWant.set(-sign, 0, 0); own(palmWant); palmWant.addScaledVector(forearmDir, -palmWant.dot(forearmDir)).normalize();
-    palmNow.addScaledVector(forearmDir, -palmNow.dot(forearmDir)).normalize();
-    twistQ.setFromUnitVectors(palmNow, palmWant);
-    handQ.premultiply(correction.identity().slerp(twistQ, k));
+    twistQ.setFromAxisAngle(forearmDir, palmTurn());
+    handQ.premultiply(twistQ);
     correction.copy(handQ);
     worldQ.premultiply(correction);
     hand.parent.getWorldQuaternion(parentQ).invert();
@@ -819,10 +834,11 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
       turn(collar, bend, sign * SHOULDER_LIFT * Math.max(0, Math.min(1, (side.arm - Math.PI / 2) / (Math.PI / 2))));
       target.set(sign * Math.sin(side.arm), -Math.cos(side.arm), reach).normalize().applyAxisAngle(bendAxis, lean + tilt).applyAxisAngle(upAxis, twist);
       aim(arm, forearm, own(target));
-      slimArm(sign > 0 ? 0 : 1, Math.max(0, Math.min(1, (side.arm - Math.PI / 2) / (Math.PI / 2))));
+      const aimed = arm.quaternion.clone();
       target.set(sign * Math.sin(side.forearm), -Math.cos(side.forearm), side.forearmDepth ?? reach).normalize().applyAxisAngle(bendAxis, lean + tilt).applyAxisAngle(upAxis, twist);
-      aim(forearm, hand, own(target));
-      straightHand(forearm, hand, sign, Math.max(0, Math.min(1, (side.arm - Math.PI / 2) / (Math.PI / 2))));
+      own(target); hinge(arm, forearm, target); aim(forearm, hand, target);
+      const raise = Math.max(0, Math.min(1, (side.arm - Math.PI / 2) / (Math.PI / 2))); straightHand(forearm, hand, sign, raise);
+      aimed.invert().multiply(arm.quaternion); slimArm(sign > 0 ? 0 : 1, raise, aimed);
     }
     // Warrior 2 looks out over the front hand (the pose sheet, 2026-12-12: she faced the camera).
     if (lunge?.stride && lunge.wide && neck && head) {

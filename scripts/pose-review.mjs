@@ -3,7 +3,7 @@
 // 2026-12-12: 「所有的姿勢，網路尋找相似的，不同方向要確認站姿正確，model 要拍照比對」).
 // Each row also shows the lesson's reference checks (src/courses/references.js, the course pack's
 // checks; src/coach/watch/pose-measure.js measures). docs/POSE_REVIEW.md compares each pose with its references.
-//   npm run build && npm run test:pose-review   (ONLY=y1-squat,side for some lessons; ZOOM=3 for bigger pictures; CHROMIUM_BIN to pick Chrome)
+//   npm run build && npm run test:pose-review   (ONLY=y1-squat,side for some lessons; ZOOM=3 for bigger pictures; AT=1,2,3 for those seconds, the way into a pose, not only its hold (issue 2019); CHROMIUM_BIN to pick Chrome)
 // Writes test-results/pose-sheet/all-<lesson>.png and all-measures.json.
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
@@ -43,7 +43,7 @@ const sheets = [], all = {};
 const views = [['手機', null], ['正面', [0, .05, 1]], ['斜前', [1, .1, 1]], ['側面', [1, .05, 0]], ['背面', [0, .05, -1]]];
 for (const [id, l] of Object.entries(ALL_LESSONS)) {
   if (only && !only.split(',').includes(id)) continue;
-  const times = l.checkAt.map(t => [t, l.holds.find(h => t >= h[0] && t <= h[1])?.[2] || String(t)]);
+  const times = (${JSON.stringify(process.env.AT || '')} ? ${JSON.stringify(process.env.AT || '')}.split(',').map(Number).filter(t => t <= l.duration) : l.checkAt).map(t => [t, l.holds.find(h => t >= h[0] && t <= h[1])?.[2] || String(t)]);
   const sheet = document.createElement('canvas'); sheet.width = W2 * views.length; sheet.height = (H2 + 52) * times.length;
   const g = sheet.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, sheet.width, sheet.height);
   times.forEach(([t, hold], row) => {
