@@ -481,3 +481,19 @@ test('issue 1972: a recogniser that ends at once with nothing heard is asked les
   end();end();end();assert.equal(waits.at(-1),300);const slow=h.instances.at(-1);clock+=9000;slow.onend();assert.equal([...h.timers].at(-1)[1].ms,150,'one that listened for seconds is a quiet room, not a broken recogniser');
   h.session.stop();h.session.enable();assert.ok(h.session.wanted,'asked for by hand: at once');h.session.stop();
 });
+
+// Agent 2 on 0.20.19: in a lesson 264 of 330 waits were under 0.4 s again: every sentence of hers asked for the recogniser itself.
+test('issue 1972: while she talks, sentence after sentence, a recogniser that ends at once is still asked at most every 3 s, and once when she has finished',()=>{
+  let clock=0;const spoken=[],h=harness({now:()=>clock,synthesis:{getVoices:()=>[{lang:'zh-TW',localService:true,name:'test'}],speak:u=>spoken.push(u),cancel(){}}});
+  const starts=[],due=new Map();let known=0;
+  const pass=ms=>{for(const end=clock+ms;clock<end;clock+=10){
+    for(const [id,t] of [...h.timers]){if(!due.has(id))due.set(id,clock+t.ms);if(clock>=due.get(id)&&h.timers.has(id)){h.timers.delete(id);t.fn();}}
+    for(;known<h.instances.length;known++){starts.push(clock);h.instances[known].endsAt=clock+30;}
+    const r=h.instances.at(-1);if(r&&r.endsAt!=null&&clock>=r.endsAt){r.endsAt=null;r.onerror?.({error:'aborted'});r.onend?.();}
+  }};
+  h.session.enable();pass(15000);let from=starts.length;
+  for(let i=0;i<10;i++){h.session.speak('肩膀放鬆，保持自然呼吸。',{kind:'guidance'});pass(300);const u=spoken.at(-1);u.onstart?.();pass(2500);u.onend?.();pass(1200);}
+  const lesson=starts.slice(from);assert.ok(lesson.length<=10*2+2,`${lesson.length} starts in 40 s of a lesson (0.20.19: 319)`);
+  const quick=lesson.slice(1).filter((t,i)=>t-lesson[i]<400).length;assert.ok(quick<=2,`${quick} waits under 0.4 s`);
+  assert.ok([...h.timers.values()].length<=4,'no timers piled up');h.session.stop();
+});
