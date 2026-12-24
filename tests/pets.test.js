@@ -109,7 +109,7 @@ test('her pet goes into a level with her and sits in its seat by her mat, not ru
 test('the pet\'s seat in a level is clear floor: never inside a sofa or a wall by her mat (issue 1274)', async () => {
   const THREE = await import('three'), { findSeat, SEATS } = await import('../src/coach/roam/pet-follow.js');
   const room = new THREE.Group(), sofa = new THREE.Mesh(new THREE.BoxGeometry(1.2, .5, 1.2)); sofa.position.set(SEATS[0].x, .25, SEATS[0].z); room.add(sofa); room.updateMatrixWorld(true);
-  const seat = findSeat([room]); assert.notDeepEqual(seat, SEATS[0], 'not on the sofa'); assert.deepEqual(seat, SEATS[1], 'the other side of her mat');
+  const seat = findSeat([room]); assert.notDeepEqual(seat, SEATS[0], 'not on the sofa'); assert.ok(SEATS.includes(seat) && (Math.abs(seat.x - SEATS[0].x) > .6 || Math.abs(seat.z - SEATS[0].z) > .6), 'clear of the sofa');
   const mat = new THREE.Mesh(new THREE.BoxGeometry(8, .02, 8)); mat.position.y = .01; mat.updateMatrixWorld(true); assert.deepEqual(findSeat([mat]), SEATS[0], 'a mat or a rug is floor');
   const walls = new THREE.Mesh(new THREE.BoxGeometry(9, 2, 9)); walls.updateMatrixWorld(true); assert.equal(findSeat([walls]), null, 'nowhere clear: no seat');
 });
@@ -158,7 +158,7 @@ test('issue 1868: the pet\'s seat is looked for through what stands round her ma
     const play = setupPlayMode({ document, scene, coachStage, camera, controls });
     play.setMode(true); play.setPet({ kind: 'cat', look: 'orange' }); play.setWorld(false); // into the level
     looked = 0; for (let i = 0; i < 30; i++) { now += 33; play.follow(); }
-    const first = looked, [seat0, seat1] = SEATS;
+    const first = looked, [seat0] = SEATS;
     assert.ok(Math.hypot(play.pet.x - seat0.x, play.pet.z - seat0.z) < .01, `in its first seat: ${play.pet.x.toFixed(2)}, ${play.pet.z.toFixed(2)}`);
     assert.ok(first <= 10, `the first look went through ${first} meshes: only what stands round her mat, above the floor (was all 402 of the level for every ray, up to 120 rays)`);
     looked = 0; for (let i = 0; i < 150; i++) { now += 33; play.follow(); } // 5 s of the show, nothing round her mat moves
@@ -174,7 +174,7 @@ test('issue 1868: the pet\'s seat is looked for through what stands round her ma
     sofa.position.set(seat0.x, .25, seat0.z); sofa.scale.set(2, 1, 3); sofa.updateMatrixWorld(true);
     let step = 0; for (let i = 0; i < 110; i++) { now += 33; const x = play.pet.x, z = play.pet.z; play.follow(); step = Math.max(step, Math.hypot(play.pet.x - x, play.pet.z - z)); }
     assert.ok(step < .15, `it walks there, no jump: ${step.toFixed(2)} m in a frame (#2150)`);
-    assert.ok(Math.hypot(play.pet.x - seat1.x, play.pet.z - seat1.z) < .01, `moved off the sofa to ${play.pet.x.toFixed(2)}, ${play.pet.z.toFixed(2)}`);
+    assert.ok(SEATS.slice(1).some(s => Math.hypot(play.pet.x - s.x, play.pet.z - s.z) < .01) && (Math.abs(play.pet.x - seat0.x) > .6 || Math.abs(play.pet.z - seat0.z) > .6), `moved off the sofa to ${play.pet.x.toFixed(2)}, ${play.pet.z.toFixed(2)}`);
     sofa.material.visible = false; for (let i = 0; i < 110; i++) { now += 33; play.follow(); }
     assert.ok(Math.hypot(play.pet.x - seat0.x, play.pet.z - seat0.z) < .01, 'the sofa hidden: back in its first seat');
   } finally { globalThis.performance = real; THREE.Mesh.prototype.raycast = raycast; }
@@ -199,4 +199,9 @@ test('issue 1981: 寵物店 and 建築公司 say what became of what was sent: n
   Object.assign(list[0], { state: 'failed', why: '看不出是貓還是狗。' }); assert.equal(shop.view.warning, '看不出是貓還是狗。'); assert.match(mine(), /有一隻沒做成/); shop.enter(); assert.equal(shop.view.warning, ''); assert.match(mine(), /有一隻沒做成/);
   await shop.choose(0); Object.assign(list[1], { state: 'kept', pet: { kind: 'cat' } }); assert.equal(shop.view.warning, '做好了，寵物 2 跟著你走。');
   const room = createCompany({ mine: { closed: '', list: [{ id: 'a'.repeat(16), state: 'failed', why: 'x' }], room: 5, watch() {} } }); room.enter(); assert.match(room.view.options[3].side, /0 棟，有一棟沒蓋成/);
+});
+
+test('issue 2147: a pet\'s seat is by her feet or well out from her head (+x in every floor lesson), by her face only when nothing else is clear', async () => {
+  const { SEATS } = await import('../src/coach/roam/pet-follow.js'), byFace = SEATS.map(s => s.x > 0 && s.x < 1.4), first = byFace.indexOf(true);
+  assert.ok(SEATS[0].x < 0, 'her feet\'s side first'); assert.ok(first > 0 && byFace.slice(first).every(Boolean), 'those by her face all come last'); assert.equal(SEATS.length, 24, 'none is lost');
 });

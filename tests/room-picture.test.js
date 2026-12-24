@@ -5,11 +5,11 @@ import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { createBars } from '../src/devices/bars/index.js';
 import { createStageCamera, PLAY_FOV } from '../src/devices/stage-camera/index.js';
-import { BODY, closeShot, rowShot } from '../src/devices/stage-camera/director.js';
+import { BODY, closeShot, nameSpan, rowShot } from '../src/devices/stage-camera/director.js';
 import { createClearPicture } from '../src/flow/rooms.js';
 
 const rect = (left, top, right, bottom) => ({ getBoundingClientRect: () => ({ left, top, right, bottom, width: right - left, height: bottom - top }) });
-const lay = (camera, w, h) => createClearPicture({ stageCamera: createStageCamera({ camera }), picture: { canvas: { ...rect(0, 0, w, h), clientWidth: w, clientHeight: h } }, bars: { cardBeside: () => 0 }, now: () => 0 })('choose');
+const lay = (camera, w, h) => createClearPicture({ stageCamera: createStageCamera({ camera }), picture: { canvas: { ...rect(0, 0, w, h), clientWidth: w, clientHeight: h } }, bars: { cardBeside: () => 0, above: () => 56 }, now: () => 0 })('choose');
 const view = (w, h) => { const camera = new THREE.PerspectiveCamera(PLAY_FOV, w / h, .1, 100), shot = rowShot(PLAY_FOV, w / h); camera.position.set(...shot.pos); camera.lookAt(...shot.target); camera.updateMatrixWorld(); return camera; };
 
 test('issue 1013: a phone lying down: the picture is the whole screen, and she stands in the middle of what the card at the right leaves', () => {
@@ -67,4 +67,14 @@ test('issues 2070, 2133: the end of a level on an upright phone: all of her betw
     assert.ok(tall() <= was + .5 && tall() > was * .8, say); if (scaled !== null) assert.equal(tall() < was - 1, scaled, say);
     clear('map'); assert.ok(Math.abs(tall() - was) < .5, 'the next place has the whole picture');
   }
+});
+
+test('issue 2147: in a room on an upright phone its name stays clear of the buttons, wherever the clock or a notch pushes them, on a short phone too', () => {
+  for (const [w, h, above] of [[390, 844, 56], [390, 844, 103], [412, 915, 80], [430, 932, 103], [360, 640, 68], [320, 568, 64]]) {
+    const canvas = { ...rect(0, 0, w, h), clientWidth: w, clientHeight: h }, camera = view(w, h);
+    createClearPicture({ stageCamera: createStageCamera({ camera }), picture: { canvas }, bars: { cardBeside: () => 0, above: () => above }, now: () => 0 })('choose');
+    const top = (1 - new THREE.Vector3(0, 3.01, -2.4).project(camera).y) / 2 * h;
+    assert.ok(top - above >= 12, `${w} x ${h}: the buttons end at ${above}, the name begins at ${top.toFixed(0)}`);
+  }
+  const camera = view(390, 844); assert.ok(Math.abs((1 - new THREE.Vector3(0, 3.01, -2.4).project(camera).y) / 2 - nameSpan(390 / 844)) < .001, 'nameSpan is what the camera shows');
 });
