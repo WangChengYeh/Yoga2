@@ -6,7 +6,7 @@ Luna 的下巴、下顎線和脖子怎麼照人給的參考圖（正面、45°�
 
 ## 需要什麼
 
-- 三張同一個人、同一個姿勢、背景乾淨的圖：正面、45°、側面。三張都要有，少一個角度就會在那個角度出問題。參考圖不放進 repo。
+- 三張同一個人、同一個姿勢、背景乾淨的圖：正面、45°、側面。三張都要有，少一個角度就會在那個角度出問題。AI 生的 45° 和側面圖要和新模型放在同一個 PR（[GLB_CHANGE.md](GLB_CHANGE.md) 第 5 節）；真人的照片不放進 repo。
 - 改之前的 GLB。擬合一定從「改之前」的模型開始；從已經改過的開始，只會算出剩下的一點點。
 - avatar_001 的 `body3d`（讀臉部特徵點的 `facemesh`）和 Chrome。
 
@@ -20,7 +20,7 @@ python tools/coach-glb/glb_edit.py before.glb new.glb --shape-field face.json --
 node tools/coach-glb/render_views.mjs new.glb views-new
 python tools/coach-glb/compare_views.py views-new --before views-before --pic-front front.png --pic45 45.png --pic90 side.png --out compare
 node scripts/glb-ok.mjs new.glb
-node scripts/coach-outline.mjs new.glb        # 下巴有沒有折角，比上一版移了幾毫米
+node scripts/coach-outline.mjs new.glb        # 凹點在不在眼睛、下巴有沒有折角，比上一版移了幾毫米
 ```
 
 看 `compare-*.png`（由上到下：參考圖、新版、改之前）和 `views-new/lit-*.png`，沒問題才換進 `public/models/luna-v2.glb`，並更新 `public/models/luna-source.json` 的指紋、`build` 和 `modifications`。送 PR 前照 [GLB_CHANGE.md](GLB_CHANGE.md) 第 5 節全部跑過。

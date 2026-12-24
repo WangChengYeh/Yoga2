@@ -1,6 +1,6 @@
 """How close the coach's head is to the owner's pictures: numbers, and pictures one above the other.
 
-    python tools/coach-glb/compare_views.py <folder of render_views.mjs> --pic-front F.png --pic45 A.png --pic90 B.png
+    python tools/coach-glb/compare_views.py <folder of render_views.mjs> --pic45 A.png --pic90 B.png [--pic-front F.png]
                                             [--before <folder of the build before>] --out compare
 
 Writes compare-front.png, compare-deg45.png and compare-side.png (the picture, this build, the build before) and prints
@@ -12,8 +12,8 @@ import glb_edit                                             # its path to avatar
 from scipy.spatial import cKDTree
 from outlines import figure, ours, points, lay, head_box
 ap = argparse.ArgumentParser(); ap.add_argument('views')
-for n in ('--pic-front', '--pic45', '--pic90', '--out'): ap.add_argument(n, required=True)
-ap.add_argument('--before'); O = ap.parse_args()
+for n in ('--pic45', '--pic90', '--out'): ap.add_argument(n, required=True)
+ap.add_argument('--pic-front'); ap.add_argument('--before'); O = ap.parse_args()
 OVAL = glb_edit.OVAL
 
 
@@ -27,6 +27,7 @@ def widths(L):
 ZONE = {'deg45': lambda c: (c[:, 1] > 925) & (c[:, 1] < 1150) & (c[:, 0] > 530), 'side': lambda c: (c[:, 1] > 1018) & (c[:, 1] < 1170) & (c[:, 0] > 490)}
 folders = [('this build', O.views)] + ([('before', O.before)] if O.before else [])
 for view, path in (('front', O.pic_front), ('deg45', O.pic45), ('side', O.pic90)):
+    if not path: continue
     pic = cv2.imread(path); base = cv2.imread(f'{folders[-1][1]}/{view}.png'); box = head_box(pic); M = lay(view, pic, base, box)
     P = cv2.warpAffine(pic, M, (900, 1200), flags=cv2.INTER_CUBIC, borderValue=(235, 235, 235)); rows = [('picture', P)]
     for name, f in folders:
