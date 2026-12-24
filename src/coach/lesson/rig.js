@@ -728,6 +728,9 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
   }
   // The point of the feet's outline (the contacts seen from above, widened by GRAVITY_EDGE) nearest to p.
   function nearestOnFeet(p, pts) {
+    // Between her feet she stands already: inside three of the contacts there is nothing to lean to.
+    const side = (a, b) => (b.x - a.x) * (p.z - a.z) - (b.z - a.z) * (p.x - a.x);
+    for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) for (let k = j + 1; k < pts.length; k++) { const d = [side(pts[i], pts[j]), side(pts[j], pts[k]), side(pts[k], pts[i])]; if (d.every((x) => x >= 0) || d.every((x) => x <= 0)) return new THREE.Vector3(p.x, pts[i].y, p.z); }
     let best = null, bestD = Infinity;
     const test = (q) => { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < bestD) { bestD = d; best = q; } };
     for (let i = 0; i < pts.length; i++) for (let j = i; j < pts.length; j++) {
@@ -1020,7 +1023,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     const bend = own(bendWorld.set(0, 0, 1)), swing = own(swingWorld.set(1, 0, 0)), up = own(upWorld.set(0, 1, 0));
     // Standing-pose lessons from Yoga 1 (fold, twist, knee, lunge). Every field is optional;
     // without them the pose below is the same as before.
-    const { fold = 0, twist = 0, knee = 0, lunge = null, tilt = 0, palm = 0, chest = 0, behind = null } = motion, grounded = (fold || knee || lunge?.stride || tilt) && legs.length === 2;
+    const { fold = 0, twist = 0, knee = 0, lunge = null, tilt = 0, palm = 0, chest = 0, behind = null } = motion, grounded = (fold || knee || lunge?.stride || tilt || spread) && legs.length === 2;
     const feetOut = (motion.feet?.left || motion.feet?.right) && legs.length === 2 ? motion.feet : null;
     let backFoot = null;
     // The back foot of a lunge stands on its toes alone (body/mass.js restOf).
@@ -1147,14 +1150,14 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     // 三角式 (the person, 2026-12-21 #1486 「三角腳有離地？」): the tilted pelvis lifts the upper hip, and the upper leg, kept
     // at its angle, held its foot 13 cm off the floor; it cannot reach down further. So the lower (front) leg opens out
     // wider in its frontal plane until its foot is level with the other, and the floor step below sets both down
-    // (Yoga Journal, Triangle Pose: a wide stance, both feet rooted).
-    if (tilt && legs.length === 2 && !knee) {
+    // (Yoga Journal, Triangle Pose: a wide stance, both feet rooted). In a wide stance before the tilt too, so its start moves no foot.
+    if ((tilt || spread) && legs.length === 2 && !knee) {
       const at = legs.map(({ foot }) => foot.getWorldPosition(new THREE.Vector3())), floorY = Math.max(at[0].y, at[1].y);
       legs.forEach(({ upLeg, foot, sign }, i) => {
-        if (floorY - at[i].y < .001) return;
+        if (floorY - at[i].y < 1e-6) return;
         const hip = upLeg.getWorldPosition(new THREE.Vector3()), rel = at[i].clone().sub(hip), side = own(new THREE.Vector3(sign, 0, 0)), fwdAxis = own(new THREE.Vector3(0, 0, 1));
-        const length = rel.length(), along = rel.dot(fwdAxis), height = hip.y - floorY, outSq = length * length - height * height - along * along;
-        if (outSq <= 0) return;
+        const length = rel.length(), along = rel.dot(fwdAxis), apart = THREE.MathUtils.smoothstep(spread, .01, .04) /* legs nearly together: a millimetre up would be centimetres out */, height = hip.y - at[i].y - (floorY - at[i].y) * apart, outSq = length * length - height * height - along * along;
+        if (outSq <= 0 || !apart) return;
         aim(upLeg, foot, side.multiplyScalar(Math.sqrt(outSq)).addScaledVector(fwdAxis, along).add(new THREE.Vector3(0, -height, 0)).normalize());
       });
     }

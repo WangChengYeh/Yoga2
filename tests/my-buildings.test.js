@@ -455,3 +455,14 @@ test('issue 2012: 建築公司: what is said to her (「早安」「聽不懂」
   for (const yes of ['對', '沒錯', '當然', '就是這個', '对啊']) assert.deepEqual((await run('海邊的燈塔', '有兩層樓', yes, '送出')).sent, ['海邊的燈塔；改成有兩層樓'], yes);
   assert.deepEqual((await run('海邊的燈塔', '①', '恐龍', '送出')).sent, ['恐龍']); assert.match((await run('我在哪裡')).reply, /這裡是建築公司/); for (const t of ['還要多久', '我的房子蓋好了嗎', '我的房子在哪裡', '我蓋的房子什麼時候會好']) assert.match((await run(t)).reply, /我的街區/, t); assert.match((await run('我想要什麼時候都開著的咖啡店')).reply, /記下來了/);
 });
+
+test('issue 2150: what was asked by voice in 建築公司 and did not work is said too, not only written; steps with buttons are said short; a tap is answered in writing; out of the room nothing is said', async () => {
+  const later = () => new Promise(r => setTimeout(r, 0)), said = []; let here = true; const steps = '這支手機還不能修改。打開 建築公司 → 我的街區。';
+  const mine = { list: [{ id: 'a'.repeat(16), state: 'kept', name: '燈塔' }], room: 9, watch() {}, ask: async () => ({ ok: false, why: '現在連不到主機。' }), browse: async () => ({ ok: false, why: '這個字串還沒有蓋好的房子。' }), redo: async () => ({ ok: false, why: steps }), pair: async () => ({ ok: false, why: '這個綁定碼不對。' }) };
+  const c = createCompany({ mine, say: t => said.push(t), here: () => here }), tap = async t => { assert.notEqual(c.view.options.findIndex(o => o.text === t), -1, t); await c.choose(c.view.options.findIndex(o => o.text === t)); };
+  c.enter(); said.length = 0; c.heard('海邊的紅色燈塔'); await tap('③ 送出'); assert.match(c.view.warning, /連不到/); assert.deepEqual(said, []);
+  c.heard('送出'); await later(); await tap('我的街區'); await tap('看別人的房子'); c.heard('gkmike'); await later(); await tap('輸入綁定碼'); c.heard('123456'); await later();
+  assert.deepEqual(said.splice(0), ['現在連不到主機。', '這個字串還沒有蓋好的房子。', '這個綁定碼不對。']);
+  await tap('重做一棟'); await tap('燈塔'); c.heard('屋頂要藍色'); await later(); assert.deepEqual(said.splice(0), ['這支手機還不能修改。步驟寫在畫面上。']); assert.equal(c.view.warning, steps);
+  here = false; c.heard('屋頂要藍色'); await tap('輸入綁定碼').catch(() => {}); c.heard('123456'); await later(); assert.deepEqual(said, []);
+});
