@@ -729,9 +729,12 @@ try {
       await T.call('back_to_map',{}); await until(()=>L.state.phase==='map'&&!T.state.doing&&!T.state.busy,60000);
       /* the lesson is let go after the fade to the map (play-levels.js): wait for it, up to 15 s; never let go, the 1189 check after fails */
       const released=await until(()=>window.__yoga2YogaAI?.()===false,15000);
-      return {skip,pause,panelBox,caption,height:innerHeight,width:innerWidth,after:L.state.phase,released};`);
+      /* the camera picture goes with the lesson: debug-view.js looks twice a second, so it may stay half a second; 3 s and still there is a fault */
+      const paneClosed=await until(()=>!document.querySelector('.camera-debug-visible'),3000);
+      return {skip,pause,panelBox,caption,height:innerHeight,width:innerWidth,after:L.state.phase,released,paneClosed:Boolean(paneClosed)};`);
     const s = i583.skip, q = i583.pause;
     check('issue 583: in a show 跳過 is at the bottom right, in the place of the lesson\'s 暫停', Boolean(s && q) && s.bottom > i583.height - 90 && s.right > i583.width - 40 && Math.abs(s.bottom - q.bottom) <= 24 && Math.abs(s.right - q.right) <= 24, i583);
+    check('issue 1421: back on the map the camera picture of the lesson is gone', i583.paneClosed, { paneClosed: i583.paneClosed });
     await shot('issue-583-lesson');
   }
   // Issue 585 「崩潰」 (iPhone: the 3D taken away on the way into a level): on a phone her pictures are cut to 2048,
