@@ -364,9 +364,6 @@ export function withCompare(scores, compared) {
     worst: off ? { part: compared.worst.j.key, advice: compared.worst.j.cue } : null };
 }
 /** One lesson's comparison as it goes: smoothed points, seconds held at 85 % and over, the last 360 scores, when to say a cue. */
-/** Luna's points as the person's own target (鏡子跟練, course.js): she does the person's mirror image, so the person's right
- *  follows her left: her points with left and right changed over and the picture's x turned round. Drawn on the camera's
- *  mirror picture this skeleton then bends to the side of the screen she bends to (#1507). */
 /** Each arm of the ideal skeleton is drawn as Luna's or as the coach's on the stage, whichever the person's is nearer: both are right (asShown). was: the arms drawn as the coach's last time; the other form must be nearer by KEEPS (radians, both bones) to take over, so that it does not jump. */
 const KEEPS = .5;
 function armsNear(target, shown, user, was = {}) {
@@ -377,6 +374,9 @@ function armsNear(target, shown, user, was = {}) {
   }
   return out;
 }
+/** Luna's points as the person's own target (鏡子跟練, course.js): she does the person's mirror image, so the person's right
+ *  follows her left: her points with left and right changed over and the picture's x turned round. Drawn on the camera's
+ *  mirror picture this skeleton then bends to the side of the screen she bends to (#1507). */
 export function mirrorCoach(coach) {
   const o = {};
   for (const [k, p] of Object.entries(coach)) { const i = +k, other = i === 0 ? 0 : i <= 6 ? (i <= 3 ? i + 3 : i - 3) : i % 2 ? i + 1 : i - 1; o[other] = [-p[0], p[1]]; }
