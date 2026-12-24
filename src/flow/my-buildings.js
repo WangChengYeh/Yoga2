@@ -3,11 +3,12 @@
 // photo); it goes to our host under an ID made here (64 random bits, kept on this device). The host files an issue that carries only the ID;
 // Claude builds it, packs it and puts it on our Drive; it is fetched by that ID, kept on the device and put in the player's own block. This
 // module owns that: what was asked, how far each is, taking it, and adding what is kept to the town at the start (town-registry.js).
-import { createHost } from '../devices/net/host.js?v=0.20.49';
-import { readZip, importBundle, createBundleStore } from '../devices/code/bundle.js?v=0.20.49';
-import { addOwn, MINE } from './town-registry.js?v=0.20.49';
-import { playerId, usePlayer, stringOf, refused } from '../devices/net/player.js?v=0.20.49';
-import { noCustom } from './custom.js?v=0.20.49';
+import { createHost } from '../devices/net/host.js?v=0.20.51';
+import { readZip, importBundle, createBundleStore } from '../devices/code/bundle.js?v=0.20.51';
+import { checkSigned, NOT_SIGNED } from '../devices/code/signed.js?v=0.20.51';
+import { addOwn, MINE } from './town-registry.js?v=0.20.51';
+import { playerId, usePlayer, stringOf, refused } from '../devices/net/player.js?v=0.20.51';
+import { noCustom } from './custom.js?v=0.20.51';
 
 // A string: a device's (16 hex) or a maker's name given by Claude (「gkmike 就是string」). → the string, or ''.
 export { stringOf }; // the one rule is player.js's
@@ -29,7 +30,7 @@ async function unpackBuilding(bytes) {
  *  name no other platform (App Store review 2.3.10). */
 export const closedOn = app => (noCustom(app) ? '新的房子會跟著 App 更新一起出現在小鎮裡。' : '');
 export function createMyBuildings({ closed = '', host = createHost(), store = createBundleStore(), storage = globalThis.localStorage, id = newId, free = () => true, inRoom = () => false /* the person is in a room, where words are on the screen */, reload = () => globalThis.location?.reload(),
-  later = setTimeout, slowly = fn => { const t = setInterval(fn, KEPT_EVERY); t?.unref?.(); return t; }, add = addOwn, unpack = unpackBuilding, grown = () => {}, me = playerId, use = usePlayer, changed = () => {}, onRuntime = () => {}, onFailure = () => {} } = {}) {
+  later = setTimeout, slowly = fn => { const t = setInterval(fn, KEPT_EVERY); t?.unref?.(); return t; }, add = addOwn, unpack = unpackBuilding, check = async (bytes, id) => checkSigned(await readZip(bytes), id) /* ours, and as we packed it (issue 2080) */, grown = () => {}, me = playerId, use = usePlayer, changed = () => {}, onRuntime = () => {}, onFailure = () => {} } = {}) {
   const read = () => { try { const v = JSON.parse(storage?.getItem(MY_BUILDINGS_KEY)); return Array.isArray(v) ? v : []; } catch { return []; } };
   // Each one has a lot of its own in the block, kept for good (the person: 「新房子就是選一個空地蓋」, chose 「自動挑空地，已蓋好的不動」):
   // a new one takes the first empty lot; one taken away leaves its lot empty; one that failed holds none. Those from before
@@ -45,8 +46,10 @@ export function createMyBuildings({ closed = '', host = createHost(), store = cr
   async function bring(one, got = null) {
     try {
       const bytes = got || await store.get(one.id); if (!bytes) { set(one, { state: 'sent' }); return false; }
-      return add({ ...await unpack(bytes), lot: one.lot });
-    } catch (error) { onFailure('levels', 'MY_BUILDING_FAILED', { stage: 'restore', error }); return false; }
+      await check(bytes, one.id); return add({ ...await unpack(bytes), lot: one.lot });
+    } catch (error) { onFailure('levels', 'MY_BUILDING_FAILED', { stage: 'restore', error });
+      if (error?.code === 'NOT_SIGNED') set(one, { state: 'sent', version: undefined }); // kept from before there were signatures, or changed here: taken again from the host, which has it signed
+      return false; }
   }
   async function look(one) {
     try {
@@ -63,6 +66,12 @@ export function createMyBuildings({ closed = '', host = createHost(), store = cr
       if (one.state === 'kept' && data.version === one.version) { if (one.redo) set(one, { redo: false, why: data.why || '重做沒有成功，原來的還在。' }); return; }
       if (unkept.has(`${one.id}:${data.version}`)) return;
       const zip = await host.take(`/api/building/${one.id}/building.zip`), was = one.state;
+      // Not ours, or changed on the way: not run, not kept; the one standing here stays. Not fetched again until the person asks for it.
+      try { await check(zip, one.id); } catch (error) {
+        if (error?.code !== 'NOT_SIGNED') throw error;
+        unkept.add(`${one.id}:${data.version}`); onFailure('levels', 'MY_BUILDING_FAILED', { stage: 'signature', error });
+        return set(one, was === 'kept' ? { redo: false, why: `${NOT_SIGNED}原來的還在。` } : { state: 'failed', name: data.name || one.name, why: NOT_SIGNED });
+      }
       // It came, but this device cannot keep it (full, or a browser that blocks storage): said once, not fetched again every half minute.
       try { await store.put(one.id, zip); } catch (error) {
         unkept.add(`${one.id}:${data.version}`); onFailure('levels', 'MY_BUILDING_FAILED', { stage: 'keep', error });

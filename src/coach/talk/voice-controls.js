@@ -1,8 +1,8 @@
-import { coachBackground } from './coach-background.js?v=0.20.49';
-import { COURSES, COURSE, LESSONS, lessonStart, courseFrame, courseOf } from '../lesson/course.js?v=0.20.49';
-import { el, one } from '../../devices/display/dom.js?v=0.20.49';
-import { needsTap } from '../../devices/display/pick-picture.js?v=0.20.49';
-import { inApp } from '../../devices/platform/index.js?v=0.20.49';
+import { coachBackground } from './coach-background.js?v=0.20.51';
+import { COURSES, COURSE, LESSONS, lessonStart, courseFrame, courseOf } from '../lesson/course.js?v=0.20.51';
+import { el, one } from '../../devices/display/dom.js?v=0.20.51';
+import { needsTap } from '../../devices/display/pick-picture.js?v=0.20.51';
+import { inApp } from '../../devices/platform/index.js?v=0.20.51';
 
 // Every control used while practising can be said instead of tapped. Matching
 // is on the whole utterance after polite words are removed, so a sentence that
@@ -70,8 +70,8 @@ export function classifyControl(raw, now = Date.now(), { exact = false /* as cla
     if (whole(text, `${OFF}(?:${t.names})|(?:把)?(?:${t.names})${OFF}`) || (t.id === 'fullscreen-toggle' && whole(text, '離開全螢幕|离开全屏|退出全螢幕|退出全屏|縮小畫面|缩小画面'))) return { op: 'toggle', id: t.id, kind: t.kind, value: false, label: t.label };
   }
   if (whole(text, '關閉聆聽|关闭聆听|關掉聆聽|关掉聆听|關閉麥克風|关闭麦克风|關掉麥克風|关掉麦克风|停止聆聽|停止聆听|不要聽了|不要听了|別聽了|别听了|停止聽|停止听')) return { op: 'listen-off' };
-  if (whole(text, `${ON}(?:語音|语音)|不要安靜|不要安静|可以說話了|可以说话了`)) return { op: 'toggle', id: 'guidance-toggle', kind: 'checkbox', value: true, label: '帶練語音' }; // the way back from 「關掉語音」 below
-  if (whole(text, '停止語音|停止语音|關掉語音|关掉语音|關閉語音|关闭语音|安靜一點|安静一点|安靜|安静|不要說話|不要说话|閉嘴|闭嘴|別說了|别说了')) return { op: 'click', id: 'voice-stop', reply: '好，先安靜，帶練語音已關閉。' };
+  if (whole(text, `${ON}(?:語音|语音)|不要安靜|不要安静|[你妳]?(?:可以)?(?:說話|说话)[了吧]|(?:取消|解除|關閉|关闭|關掉|关掉|不要)(?:靜音|静音)`)) return { op: 'toggle', id: 'guidance-toggle', kind: 'checkbox', value: true, label: '帶練語音' }; // the way back from 「關掉語音」 below
+  if (whole(text, '(?:打開|打开|開啟|开启|開|开|先)?(?:靜音|静音)(?:模式)?|先安靜|先安静|停止語音|停止语音|關掉語音|关掉语音|關閉語音|关闭语音|安靜一點|安静一点|安靜|安静|不要說話|不要说话|閉嘴|闭嘴|別說了|别说了')) return { op: 'click', id: 'voice-stop', reply: '好，先安靜，帶練語音已關閉。' };
   for (const b of buttons) if (whole(text, b.say)) return { op: 'click', id: b.id, reply: b.reply };
   for (const [view, names] of Object.entries(views)) if (whole(text, `(?:看|轉到|转到|切換到|切换到|換到|换到|從|从)?(?:${names})(?:看|視角|视角)?`)) return { op: 'view', view };
   // A sentence around it: 「我想從旁邊看教練」 went to the AI, which picked 看正面 (Android test, issue 376).
