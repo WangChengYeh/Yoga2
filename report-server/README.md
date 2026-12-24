@@ -89,7 +89,7 @@ curl -H "ngrok-skip-browser-warning: 1" https://clad-unreached-thrill.ngrok-free
 **字串是給人看的，改東西要金鑰**（`player_keys.py`，issue 2088）。每台裝置自己做一把金鑰（64 個小寫十六進位字，標頭 `X-Player-Key`），不顯示、不在清單和回報裡；主機只存它的 SHA-256（Drive 的 `yoga2/player-keys.json`）。重做、移除、認領、拿綁定碼都要驗；不對就回 403，`why` 是 `key` 或 `old`。
 
 - 新玩家：第一次送東西時就登記。
-- 有金鑰以前的玩家（`old`）：字串早就公開，不能誰先來就算誰的。App 會顯示 6 位確認碼（7 天內有效），玩家告訴我們後，在主機的 Mac 上接受。確認是本人才接受：
+- 有金鑰以前的玩家（`old`）：字串早就公開，不能誰先來就算誰的。App 會顯示 6 位確認碼（7 天內有效），請他寫在「回報問題」的說明裡（圖裡的碼會遮住）；收到後在主機的 Mac 上接受。確認是本人才接受：
 
 ```bash
 python3 report-server/player_keys.py                  # 等著的確認碼

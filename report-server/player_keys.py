@@ -24,7 +24,8 @@ class KeyRefused(Exception):
         self.why, self.code = why, code
 
     def answer(self):
-        return {'error': f'這個玩家字串還沒有綁定這台裝置。請把確認碼 {self.code} 告訴我們，確認後就能修改。' if self.why == 'old' else '這台裝置沒有修改這個玩家東西的權限。請在原本的裝置按「產生綁定碼」，再到這裡輸入。',
+        # The page says what to do by `why` (src/devices/net/player.js refused); these words are for a page that does not know it.
+        return {'error': f'要先確認這些是你做的：按「回報問題」，在說明裡打上確認碼 {self.code}。' if self.why == 'old' else '這支手機還不能修改。在原本的手機按「綁定新手機」拿 6 位數，再到這支手機「輸入綁定碼」。',
                 'why': self.why, **({'code': self.code} if self.code else {})}
 
 

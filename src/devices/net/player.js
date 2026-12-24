@@ -10,6 +10,9 @@ export const PLAYER_SECRET = 'yoga2.playerKey.v1';
 export function playerKey({ storage = globalThis.localStorage } = {}) {
   try { const kept = storage?.getItem(PLAYER_SECRET); if (/^[0-9a-f]{64}$/.test(kept || '')) return kept; const made = [...crypto.getRandomValues(new Uint8Array(32))].map(b => b.toString(16).padStart(2, '0')).join(''); storage.setItem(PLAYER_SECRET, made); return made; } catch { return ''; }
 }
+/** Why the host did not let this device change a player's things (player_keys.py `why`), as steps to take; any other answer in the host's own words. */
+export const refused = ({ why, code, error } = {}) => (why === 'key' ? '這支手機還不能修改這個字串的東西。在原本的手機打開 建築公司 → 我的街區 → 綁定新手機，拿 6 位數；再到這支手機的 建築公司 → 我的街區 → 輸入綁定碼。'
+  : why === 'old' && code ? `要先確認這些是你做的。請按 ⋯ →「回報問題」，在說明裡打上確認碼 ${code}（7 天內有效）。` : error || '');
 const make = () => [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join('');
 /** Binding a new phone (the person: 「做「綁定碼」功能」): this device takes the string a binding code was for. */
 export function usePlayer(id, { storage = globalThis.localStorage } = {}) {

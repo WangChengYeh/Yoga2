@@ -6,7 +6,7 @@
 import { createHost } from '../devices/net/host.js?v=0.20.39';
 import { readZip, importBundle, createBundleStore } from '../devices/code/bundle.js?v=0.20.39';
 import { addOwn, MINE } from './town-registry.js?v=0.20.39';
-import { playerId, usePlayer, stringOf } from '../devices/net/player.js?v=0.20.39';
+import { playerId, usePlayer, stringOf, refused } from '../devices/net/player.js?v=0.20.39';
 import { noCustom } from './custom.js?v=0.20.39';
 
 // A string: a device's (16 hex) or a maker's name given by Claude (「gkmike 就是string」). → the string, or ''.
@@ -14,6 +14,8 @@ export { stringOf }; // the one rule is player.js's
 export const MY_BUILDINGS_KEY = 'yoga2.my-buildings.v1', EVERY = 30000, KEPT_EVERY = 5 * 60000, MOST_WORDS = 500;
 const NOT_KEPT = '房子蓋好了，但是這個瀏覽器存不下（空間不夠，或不讓網頁存東西）。清出一點空間，再從「我的街區」按那一棟。', NEW_NOT_KEPT = '新的做好了，但是這個瀏覽器存不下，原來的還在。清出一點空間，再重做一次。';
 const newId = () => [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join('');
+/** Six digits as typed or as the ears write them: 「482 913」, 「四八二九一三」, full width. */
+const sixDigits = given => String(given || '').normalize('NFKC').replace(/[零〇一二兩三四五六七八九]/g, d => '零一二三四五六七八九'.indexOf({ 〇: '零', 兩: '二' }[d] || d)).replace(/[\s,，、.-]/g, '').match(/[0-9]{6}/)?.[0];
 const base64 = async blob => { const b = new Uint8Array(await blob.arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); };
 
 /** A building's zip → its four modules' defaults { level, building, venue, show }. */
@@ -72,6 +74,8 @@ export function createMyBuildings({ closed = '', host = createHost(), store = cr
       if (was !== 'kept' && await bring(one, zip)) grown(); else ready = true;
     } catch (error) { onFailure('levels', 'MY_BUILDING_FAILED', { stage: 'look', error }); }
   }
+  /** The IDs a player string has made; none when the host does not say (they come by ID later). */
+  const madeBy = async player => { try { const { status, data } = await host.ask(`/api/player/${player}/buildings`); return status === 200 && Array.isArray(data) ? data.map(o => o?.id || '').filter(one => /^[0-9a-f]{16}$/.test(one)) : []; } catch { return []; } };
   // Kept ones too, once at each start (issue 1076: Claude changed a kept one; the device had kept the first version for ever).
   // Asked for before there were owners (issue 1084): the host is told they are this player's, once, so they list under its string.
   async function claim() {
@@ -101,7 +105,7 @@ export function createMyBuildings({ closed = '', host = createHost(), store = cr
       if (!one) return { ok: false, why: '只有在你街區裡的房子可以重做。' }; if (!words) return { ok: false, why: '先說說要怎麼改。' };
       try {
         const { status, data } = await host.send(`/api/building/${one.id}/redo`, JSON.stringify({ text: words, once: id() /* an answer lost on its way: sent again (host.js), and the host makes it once */, ...(photo ? { photo: await base64(photo) } : {}) }), { 'Content-Type': 'application/json' });
-        if (status !== 202) return { ok: false, why: status === 403 ? (data.why ? data.error : '只有蓋這一棟的人可以重做。') : status === 429 ? '現在太多人在蓋，晚一點再送。' : status === 413 ? '照片太大了，換一張小一點的。' : `主機沒有收下（${data.error || status}）。` };
+        if (status !== 202) return { ok: false, why: status === 403 ? (data.why ? refused(data) : '只有蓋這一棟的人可以重做。') : status === 429 ? '現在太多人在蓋，晚一點再送。' : status === 413 ? '照片太大了，換一張小一點的。' : `主機沒有收下（${data.error || status}）。` };
       } catch (error) { onFailure('levels', 'MY_BUILDING_FAILED', { stage: 'redo', error }); return { ok: false, why: '現在連不到主機，晚一點再送。' }; }
       set(one, { redo: true, why: undefined }); onRuntime('my-building', { phase: 'redo', code: one.id.slice(0, 4) }); this.watch(); return { ok: true };
     },
@@ -112,7 +116,7 @@ export function createMyBuildings({ closed = '', host = createHost(), store = cr
       const mine = id();
       try {
         const { status, data } = await host.send('/api/building', JSON.stringify({ text: words, ...(photo ? { photo: await base64(photo) } : {}) }), { 'Content-Type': 'application/json', 'X-Building-Id': mine });
-        if (status !== 202 && status !== 409 /* this ID was just made here: the host has it, only its first answer was lost */) return { ok: false, why: data.why ? data.error : status === 429 ? '現在太多人在蓋，晚一點再送。' : status === 413 ? '照片太大了，換一張小一點的。' : `主機沒有收下（${data.error || status}）。` };
+        if (status !== 202 && status !== 409 /* this ID was just made here: the host has it, only its first answer was lost */) return { ok: false, why: data.why ? refused(data) : status === 429 ? '現在太多人在蓋，晚一點再送。' : status === 413 ? '照片太大了，換一張小一點的。' : `主機沒有收下（${data.error || status}）。` };
       } catch (error) { onFailure('levels', 'MY_BUILDING_FAILED', { stage: 'ask', error }); return { ok: false, why: '現在連不到主機，晚一點再送。' }; }
       list.push({ id: mine, state: 'sent', at: Date.now() }); keep(); onRuntime('my-building', { phase: 'sent', code: mine.slice(0, 4) }); this.watch(); return { ok: true };
     },
@@ -126,7 +130,8 @@ export function createMyBuildings({ closed = '', host = createHost(), store = cr
         if (status === 404) return { ok: false, why: '主機找不到這個 ID，請再確認一次。' };
         if (data.state === 'failed') return { ok: false, why: '這一棟沒有蓋成，不能加。' };
       } catch (error) { onFailure('levels', 'MY_BUILDING_FAILED', { stage: 'take', error }); return { ok: false, why: '現在連不到主機，晚一點再加。' }; }
-      anew(one); list = list.filter(o => o.id !== one); list.push({ id: one, state: 'sent', from: 'other', at: Date.now()}); keep(); onRuntime('my-building', { phase: 'taken', code: one.slice(0, 4) }); this.watch(); return { ok: true };
+      const own = await madeBy(me()); if (list.some(o => o.id === one && o.state !== 'failed')) return { ok: false, why: '這一棟已經在你的街區了。' }; // pressed twice
+      anew(one); list = list.filter(o => o.id !== one); list.push({ id: one, state: 'sent', ...(own.includes(one) ? { claimed: true } : { from: 'other' }) /* one's own, back by its ID: it can be made again */, at: Date.now() }); keep(); onRuntime('my-building', { phase: 'taken', code: one.slice(0, 4) }); this.watch(); return { ok: true };
     },
     /** One that is made but did not fit on this device: fetched again, on the person's word (there may be room now). → { ok, why? } */
     again(which) {
@@ -152,21 +157,23 @@ export function createMyBuildings({ closed = '', host = createHost(), store = cr
     /** The public strings (issue 1088): [{ id, count, names }], or { why } when there is none or no host. */
     /** A binding code for this device's string (「做「綁定碼」功能」): { ok, code, minutes } or { ok: false, why }. */
     async pairCode() { if (closed) return { ok: false, why: closed };
-      try { const { status, data } = await host.send('/api/player/pair', '', {}); return status === 200 ? { ok: true, code: data.code, minutes: Math.round(data.seconds / 60) } : { ok: false, why: data?.why ? data.error : '主機沒有給碼，晚一點再試。' }; }
+      try { const { status, data } = await host.send('/api/player/pair', '', {}); return status === 200 ? { ok: true, code: data.code, minutes: Math.round(data.seconds / 60) } : { ok: false, why: data?.why ? refused(data) : '主機沒有給碼，晚一點再試。' }; }
       catch (error) { onFailure('levels', 'MY_BUILDING_FAILED', { stage: 'pair-code', error }); return { ok: false, why: '現在連不到主機，晚一點再試。' }; }
     },
     /** This device takes the string the code was for, brings that string's buildings in as its own, and starts again. */
     async pair(given) { if (closed) return { ok: false, why: closed };
-      const code = String(given || '').match(/[0-9]{6}/)?.[0]; if (!code) return { ok: false, why: '綁定碼是 6 個數字，在另一支手機的「綁定新手機」拿。' };
+      const code = sixDigits(given); if (!code) return { ok: false, why: '綁定碼是 6 個數字，在另一支手機的「綁定新手機」拿。' };
       let player;
       try {
         const { status, data } = await host.send(`/api/player/pair/${code}`, '', {});
         if (status === 404) return { ok: false, why: '這個綁定碼不對，或已經過期了（10 分鐘）。' }; if (status === 429) return { ok: false, why: '試太多次了，一小時後再試。' };
         player = data?.player; if (status !== 200 || !/^[0-9a-f]{16}$/.test(player || '')) return { ok: false, why: '主機沒有回答，晚一點再試。' };
       } catch (error) { onFailure('levels', 'MY_BUILDING_FAILED', { stage: 'pair', error }); return { ok: false, why: '現在連不到主機，晚一點再試。' }; }
-      if (player === me()) return { ok: false, why: '這支手機已經是這個字串了。' };
-      if (!use(player)) return { ok: false, why: '這支手機存不了字串。' };
-      try { const { status, data } = await host.ask(`/api/player/${player}/buildings`); if (status === 200 && Array.isArray(data)) for (const o of data) if (/^[0-9a-f]{16}$/.test(o?.id || '') && !list.some(m => m.id === o.id) && this.room > 0) list.push({ id: o.id, state: 'sent', claimed: true, at: Date.now() }); } catch { /* they come by ID later */ }
+      const same = player === me(); if (!use(player)) return { ok: false, why: '這支手機存不了字串。' };
+      // One's own by that string, though a friend's until now: they can be made again here.
+      const own = await madeBy(player); for (const o of list) if (own.includes(o.id)) Object.assign(o, { from: undefined, claimed: true });
+      if (same) { keep(); return { ok: true, why: '綁好了，這支手機可以修改你的房子和造型了。' }; } // the same string: only its key was new
+      for (const one of own) if (!list.some(m => m.id === one) && this.room > 0) list.push({ id: one, state: 'sent', claimed: true, at: Date.now() });
       keep(); onRuntime('my-building', { phase: 'paired', code: player.slice(0, 4) }); reload(); return { ok: true };
     },
     async players() { if (closed) return { why: closed };

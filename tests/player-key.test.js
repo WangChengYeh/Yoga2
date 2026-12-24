@@ -20,11 +20,31 @@ test('issue 2088: the key goes to the host with what makes or changes a player\'
   await host.ask('/api/player/x/buildings'); await host.take('/api/building/x/building.zip');
   assert.deepEqual(sent.filter(([, h]) => h['X-Player-Key']).map(([p]) => p), ['/api/building', '/api/building/x/redo', '/api/outfit/x/remove', '/api/player/pair']);
 });
-test('issue 2088: a device the host does not know is told what to do, in the host\'s words', async () => {
-  const says = '請把確認碼 123456 告訴我們', host = { send: async () => ({ status: 403, data: { why: 'old', error: says } }), ask: async () => ({ status: 404, data: {} }) }, storage = store();
-  storage.setItem('yoga2.buildings.v1', JSON.stringify([{ id: 'a'.repeat(16), state: 'kept' }]));
-  const mine = createMyBuildings({ host, storage, later: () => 0, slowly: () => 0, me: () => 'b'.repeat(16) });
-  assert.equal((await mine.pairCode()).why, says); assert.equal((await mine.ask({ text: '塔' })).why, says);
+test('issue 2149: a device the host refuses is told the steps by their names on the screen, with the code when there is one; another answer comes in the host\'s words', async () => {
+  let data = { why: 'old', code: '123456', error: '主機的話' }; const host = { send: async () => ({ status: 403, data }), ask: async () => ({ status: 404, data: {} }) }, storage = store(), a = 'a'.repeat(16);
+  storage.setItem('yoga2.my-buildings.v1', JSON.stringify([{ id: a, state: 'kept' }]));
+  const mine = createMyBuildings({ host, storage, store: { get: async () => new Uint8Array(1), put: async () => {} }, unpack: async () => ({}), add: () => true, later: () => 0, slowly: () => 0, me: () => 'b'.repeat(16) }), all = async () => [await mine.pairCode(), await mine.ask({ text: '塔' }), await mine.redo(a, { text: '塔' })].map(r => r.why);
+  for (const why of await all()) assert.match(why, /回報問題.*說明.*123456/);
+  data = { why: 'key', error: '主機的話' }; const labels = readFileSync(new URL('../src/flow/company.js', import.meta.url), 'utf8');
+  for (const why of await all()) for (const button of ['我的街區', '綁定新手機', '輸入綁定碼']) { assert.ok(why.includes(button), button); assert.ok(labels.includes(`text: '${button}'`), button); }
+  data = { why: 'later', error: '主機的話' }; for (const why of await all()) assert.equal(why, '主機的話');
+});
+test('issue 2149: a right code for the string this phone already has: it may change things now, said so, with no new start', async () => {
+  const storage = store(), a = 'a'.repeat(16), me = 'b'.repeat(16), reloads = [];
+  storage.setItem('yoga2.my-buildings.v1', JSON.stringify([{ id: a, state: 'kept', from: 'other' }, { id: 'c'.repeat(16), state: 'kept', from: 'other' }]));
+  const host = { send: async () => ({ status: 200, data: { player: me } }), ask: async path => (path === `/api/player/${me}/buildings` ? { status: 200, data: [{ id: a }] } : { status: 404, data: {} }) };
+  const mine = createMyBuildings({ host, storage, store: { get: async () => new Uint8Array(1), put: async () => {} }, unpack: async () => ({}), add: () => true, later: () => 0, slowly: () => 0, me: () => me, use: () => true, reload: () => reloads.push(1) }), got = await mine.pair('123456');
+  assert.equal(got.ok, true); assert.match(got.why, /可以修改/); assert.equal(reloads.length, 0); assert.deepEqual(mine.list.map(o => o.from), [undefined, 'other'], 'its own can be made again; a friend\'s stays a friend\'s');
+});
+test('issue 2149: one\'s own house taken away and brought back by its ID is one\'s own again; a friend\'s is a friend\'s', async () => {
+  const a = 'a'.repeat(16), c = 'c'.repeat(16), me = 'b'.repeat(16), host = { send: async () => ({ status: 200, data: {} }), ask: async path => (path === `/api/player/${me}/buildings` ? { status: 200, data: [{ id: a }] } : { status: 200, data: { state: 'building' } }) };
+  const mine = createMyBuildings({ host, storage: store(), store: { get: async () => new Uint8Array(1), put: async () => {} }, unpack: async () => ({}), add: () => true, later: () => 0, slowly: () => 0, me: () => me });
+  await Promise.all([mine.take(a), mine.take(a)]); await mine.take(c); assert.deepEqual(mine.list.map(o => [o.id, o.from]), [[a, undefined], [c, 'other']]);
+});
+test('issue 2149: a binding code said out loud is taken as the ears write it', async () => {
+  const sent = [], mine = createMyBuildings({ host: { send: async path => (sent.push(path), { status: 404, data: {} }), ask: async () => ({ status: 404, data: {} }) }, storage: store(), later: () => 0, slowly: () => 0, me: () => 'b'.repeat(16) });
+  for (const said of ['482913', '碼是 482 913', '4 8 2 9 1 3', '四八二九一三', '４８２９１３', '四八二，九一三。']) await mine.pair(said);
+  assert.deepEqual([...new Set(sent)], ['/api/player/pair/482913']); assert.equal(sent.length, 6); assert.match((await mine.pair('四八二')).why, /6 個數字/);
 });
 test('issue 2088: nothing but player.js and host.js knows the key, so no report, log or list can carry it', () => {
   const source = readFileSync(new URL('../src/devices/net/player.js', import.meta.url), 'utf8'); assert.ok(source.includes(PLAYER_SECRET));

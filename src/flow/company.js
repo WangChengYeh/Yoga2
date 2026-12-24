@@ -118,7 +118,7 @@ export function createCompany({ mine, pick = pickPicture, copy = copyText, say =
       if (listening === 'redo') { const one = redoing; listening = false; redoing = null; tell('送出中…');
         void mine.redo(one.id, { text: said }).then(got => { if (got.ok) { onRuntime('company', { phase: 'redo' }); page = 'mine'; tell(`收到了！「${one.name || '這一棟'}」重做好會自動換成新的，舊的先留著。`); } else tell(got.why); });
         return '好，我送去重做。'; }
-      if (listening === 'pair') { listening = false; void mine.pair(said).then(got => { if (!got.ok) tell(got.why); }); return '好，綁定中，好了會重新開始。'; }
+      if (listening === 'pair') { listening = false; void mine.pair(said).then(got => { if (got.why) tell(got.why); }); return '好，綁定中，好了會重新開始。'; }
       return note(words); },
     tell: t => { if (!busy) tell(t); },
     enter() { turn('main'); if (mine.closed) { say(mine.closed); return; } say(text ? `你上次說的是「${cut(text)}」。要送出就說「送出」，要改就說「改成…」。` : '想蓋什麼樣的房子？先說說看。'); mine.watch(); mine.myName?.().then(n => { if (n && n !== named) { named = n; changed(); } }); },
