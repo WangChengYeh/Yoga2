@@ -848,7 +848,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
   /** How far into her head a point with `thick` flesh round it lies (m, sideways); below 0: clear of it. */
   function intoHead(point, thick) {
     if (!bulk.slices) return -1;
-    const q = head.worldToLocal(point.clone()).applyMatrix4(bulk.rest), n = (q.y - bulk.low) / bulk.step - .5; const end = Math.min(n + 1, ARM_SLICES - n, 1); if (end <= 0) return -1; // her chin and her crown are round: the flesh there begins at nothing, so an arm that comes to it does not start aside at once
+    const q = head.worldToLocal(point.clone()).applyMatrix4(bulk.rest), n = (q.y - bulk.low) / bulk.step - .5; const end = Math.min((n + 1) * 3, (ARM_SLICES - n) * 3, 1); if (end <= 0) return -1; // her chin and her crown are round: the flesh there begins at nothing, so an arm that comes to it does not start aside at once
     let in_ = -1; for (const c of [bulk.slices[Math.max(0, Math.floor(n))], bulk.slices[Math.min(ARM_SLICES - 1, Math.floor(n) + 1)]]) { if (!c?.wide) continue; const deep = (c.front - c.back) / 2 + thick, z = (q.z - (c.front + c.back) / 2) / deep; if (Math.abs(z) < 1) in_ = Math.max(in_, (c.wide + thick) * Math.sqrt((1 - z * z) * end * (2 - end)) - Math.abs(q.x - bulk.mid)); }
     return in_;
   }

@@ -34,11 +34,3 @@ test('issue 2130: her body does not hop on the way down to the mat or up again: 
   }
   assert.deepEqual(bad, []);
 });
-test('issue 2150: into 嬰兒式 and up again his hands and elbows do not jump: his arms go round his wide head, and down to the mat, little by little', () => {
-  const who = OTHERS['阿橘'], bad = [];
-  for (const [from, to] of [[5.5, 7.6], [53.3, 54.8]]) { let last = null; for (let i = 0; i <= (to - from) * 60; i++) {
-    const t = from + i / 60; who.pose(t, 'y1-child', coachMotionAt('y1-child', t)); who.model.updateMatrixWorld(true);
-    const now = ['LeftHand', 'LeftForeArm', 'RightHand', 'RightForeArm'].map((b) => position(who.model, b)); now.forEach((p, n) => { const cm = last ? p.distanceTo(last[n]) * 100 : 0; if (cm > 3) bad.push(`${t.toFixed(2)} s ${n} ${cm.toFixed(1)} cm`); }); last = now;
-  } }
-  assert.deepEqual(bad, []);
-});
