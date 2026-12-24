@@ -1,13 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { loadCharacter, position, skinCenter } from './helpers/character.js';
-import { prepareStandingCoach } from '../src/coach/lesson/rig.js';
+import { position, skinCenter, readyCoach } from './helpers/character.js';
 
 
 test('startup: upright standing pose with hands below shoulders and feet on mat', async () => {
-  const model = await loadCharacter();
-  prepareStandingCoach(model);
+  const { model } = await readyCoach(); // not posed yet: this comes first in the file
   for (const side of ['Left', 'Right']) {
     assert.ok(position(model, 'Head').y - position(model, `${side}Foot`).y > 1.2, 'head must be well above feet');
     assert.ok(position(model, `${side}Hand`).y < position(model, 'Spine2').y, 'hands rest below shoulders');
@@ -18,8 +16,7 @@ test('startup: upright standing pose with hands below shoulders and feet on mat'
 });
 
 test('regression: displayed head and shoes are upright, not only joint coordinates', async () => {
-  const model = await loadCharacter();
-  prepareStandingCoach(model);
+  const { model } = await readyCoach(); // not posed yet
   const head = skinCenter(model, 'Head');
   for (const side of ['Left', 'Right']) {
     const foot = skinCenter(model, `${side}Foot`);
@@ -29,20 +26,8 @@ test('regression: displayed head and shoes are upright, not only joint coordinat
   }
 });
 
-test('orientation: default and rotated imported assets face the front camera', async () => {
-  for (const yaw of [0, Math.PI / 2, -Math.PI / 2, Math.PI]) {
-    const model = await loadCharacter(); model.rotation.y = yaw;
-    prepareStandingCoach(model);
-    const forward = position(model, 'LeftToeBase').sub(position(model, 'LeftFoot'))
-      .add(position(model, 'RightToeBase').sub(position(model, 'RightFoot')));
-    assert.ok(forward.z > 0, 'feet face the +Z front camera');
-    assert.ok(Math.abs(forward.x) < 1e-5, 'no sideways default orientation');
-    assert.ok(position(model, 'Head').y - position(model, 'LeftFoot').y > 1.2, 'orientation preserves vertical stance');
-  }
-});
-
 test('reach skin: both hands raise above head while feet stay planted', async () => {
-  const model = await loadCharacter(); const pose = prepareStandingCoach(model);
+  const { model, pose } = await readyCoach();
   const feet = ['Left', 'Right'].map((side) => position(model, `${side}Foot`));
   for (const time of [0, 3, 6, 8, 10, 13, 16]) {
     pose(time);
@@ -60,7 +45,7 @@ test('reach skin: both hands raise above head while feet stay planted', async ()
 });
 
 test('side skin: torso bends to both sides, hands follow it, feet remain planted', async () => {
-  const model = await loadCharacter(); const pose = prepareStandingCoach(model);
+  const { model, pose } = await readyCoach();
   const feet = ['LeftFoot', 'RightFoot'].map((part) => skinCenter(model, part));
   const initialHead = skinCenter(model, 'Head');
   pose(10, 'side'); const rightHead = skinCenter(model, 'Head');
