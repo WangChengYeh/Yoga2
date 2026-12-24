@@ -314,6 +314,8 @@ async function init() {
     coachEnvelope=createAvatarEnvelope(model);memoryLog.mark('model-load-after',{module:'webgl'});
     coachSkeletonSource=createAvatarCameraPointSource(model,coachStage);
     { const at=stageBones(model,coachStage),rest=standFloor(at); coachEffort=createEffort({positions:at,floor:()=>rest,mirrored:()=>!courseFrame(state.time).lesson.side}); } // 現在用力 (#1498)
+    // Her frame first, then what glows on her: together they held the picture still on the phone when Luna came back (issue 2148).
+    await new Promise(done=>setTimeout(done)); if(coachModel!==model)return;
     coachMarks=createBodyMarks({stage:coachStage,model}); window.__yoga2BodyMarks=()=>coachMarks?.shown??null; // full test
     warningMarks=createWarningMarks({stage:coachStage,model}); window.__yoga2WarningMarks=()=>warningMarks?.shown??null; // full test
     window.__yoga2CoachLook=()=>{const out=[];coachModel?.traverse(o=>{for(const m of [o.material].flat())if(m)out.push({name:m.name,look:m.userData.coachLook?(m.userData.coachLookUsed?.baked?'baked':'studio'):'',fog:m.fog,normalMap:Boolean(m.normalMap)});});return out;}; // issue 454: her look in every scene
