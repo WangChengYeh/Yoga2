@@ -1,11 +1,12 @@
 #!/bin/sh
 # Installs the packed app on an iPhone simulator and runs the app's own checks.
-#   ios/test.sh [simulator name]      (default: iPhone 15 Pro)
+#   ios/test.sh [--sound] [simulator name]      (default: iPhone 15 Pro; no sound without --sound: scripts/quiet.sh)
 # Two passes when Apple Intelligence answers (the simulator uses the Mac's): the app's own choice,
 # then --no-system-ai so Gemma 4 runs too.
 # Report: test-results/ios/self-test.json (+ self-test-scene.png, self-test-end.png)
 set -e
 cd "$(dirname "$0")/.."
+SOUND=; [ "$1" = --sound ] && { SOUND=1; shift; }; MUTE=$(sh scripts/quiet.sh "$SOUND")
 NAME=${1:-iPhone 15 Pro}
 APP=ios/build/Build/Products/Release-iphonesimulator/Yoga2.app
 UDID=$(xcrun simctl list devices available | grep -F "$NAME (" | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
@@ -22,7 +23,7 @@ mkdir -p test-results/ios
 run() { # $1: report name, then launch arguments
   NAME_=$1; shift; rm -f "$DATA"/self-test*; SHOWN=0
   xcrun simctl terminate "$UDID" io.github.wangchengyeh.yoga2 2>/dev/null || true
-  xcrun simctl launch "$UDID" io.github.wangchengyeh.yoga2 --self-test self-test.json "$@" >/dev/null
+  xcrun simctl launch "$UDID" io.github.wangchengyeh.yoga2 --self-test self-test.json $MUTE "$@" >/dev/null
   # The app exits when the report is written; show the checks as they come.
   for i in $(seq 1 2400); do
     [ -f "$DATA/self-test.log" ] && { tail -n +$((SHOWN+1)) "$DATA/self-test.log"; SHOWN=$(wc -l < "$DATA/self-test.log"); }
