@@ -19,7 +19,7 @@
 // positions(name) → [x, y, z] in metres, y up (the rig's bones). Nothing here knows three.js.
 
 const G = 9.81;
-import { BODY_MASS, CONTACT, TOUCH, restOf } from './mass.js?v=0.20.35';
+import { BODY_MASS, CONTACT, TOUCH, restOf } from './mass.js?v=0.20.36';
 export { CONTACT, TOUCH };
 const PART = { Head: '頭頸', Spine2: '上軀幹', Spine: '中軀幹', Hips: '下軀幹', UpLeg: '大腿', Leg: '小腿', Foot: '腳', Arm: '上臂', ForeArm: '前臂', Hand: '手' };
 const partName = (bone) => { const side = bone.startsWith('Left') ? '左' : bone.startsWith('Right') ? '右' : ''; return side + PART[bone.replace(/^(Left|Right)/, '')]; };
@@ -52,11 +52,23 @@ export function contacts(positions, floor = 0) {
   return onFloor(positions, floor);
 }
 const HEEL_SEAT = .2;
+// A heel presses on the mat behind the ankle, not under it (about a third as far back as the toes' joint is ahead): with the weight over the ankle the ball of the foot
+// carries some too, and no muscle has to hold the foot up.
+const HEEL_BACK = .33;
+function heelUnder(bone, p, positions) {
+  const toe = bone.endsWith('Foot') && positions(bone.replace('Foot', 'ToeBase')); if (!toe) return [p[0], p[2]];
+  return [p[0] - (toe[0] - p[0]) * HEEL_BACK, p[2] - (toe[2] - p[2]) * HEEL_BACK];
+}
 function onFloor(positions, floor) {
   // positions.skin(name): a part's lowest skin point, where it has one (mass.js restOf).
-  return Object.entries(CONTACT).map(([bone, r]) => { const { p, h } = restOf(bone, r, positions, positions.skin, floor); return { bone, name: NAMES[bone], at: [p[0], floor, p[2]], height: h }; })
-    .filter((c) => c.height < TOUCH);
+  return Object.entries(CONTACT).map(([bone, r]) => { const { p, h } = restOf(bone, r, positions, positions.skin, floor); const [x, z] = heelUnder(bone, p, positions); return { bone, name: NAMES[bone], at: [x, floor, z], height: h }; })
+    .filter((c) => { const was = positions.resting ??= new Set(), on = c.height < (was.has(c.bone) ? TOUCH + .015 : TOUCH); was[on ? 'add' : 'delete'](c.bone); return on; });
 }
+
+// Fingertips beside the feet, the palm in the air (深前彎), only rest there: the legs carry her (Yoga Journal: the weight on the balls of the feet; Liforme: 「rest your
+// fingertips」). No measured share was found, so this is an ESTIMATE: a hand on its fingers gives this part of what a whole palm would, which comes to about 1 % of her weight each.
+export const FINGERTIPS = .06;
+const fingertips = (on, hand) => on.some((c) => c.bone === `${hand}Middle1`) && !on.some((c) => c.bone === hand);
 
 // The joints: where, what lies beyond (its segments and floor parts), the point that moves, the point it is measured against, and
 // its muscle groups by the way the muscles must turn it.
@@ -76,7 +88,7 @@ export const JOINTS = Object.freeze([...LEG('Left', '左'), ...LEG('Right', '右
 
 const deg = (r) => r * 180 / Math.PI, side2 = (fn) => [fn('Left', 1), fn('Right', -1)];
 /** Her joints' angles (degrees), from the bones alone: [left, right] where there are two.
- *  hipFlex: the thigh forward of her pelvis (0 standing, 90 sitting; below 0 behind); hipOut: out to the side; knee, elbow: bent
+ *  hipFlex: the thigh forward of her pelvis (0 standing, 90 sitting; below 0 behind); along: the same toward where that foot points (三角式: the front leg, turned out, goes to the side); hipOut: out to the side; knee, elbow: bent
  *  (0 straight); ankle: the foot up toward the shin (0 as she stands, below 0 pointed); shoulder: the arm raised (0 at her side,
  *  180 overhead; below 0 behind); trunk: bent forward at the waist (below 0 back); side: bent sideways; twist: the chest turned
  *  against the pelvis. */
@@ -88,6 +100,7 @@ export function jointAngles(P) {
   const cl = flat(chestLeft);
   return {
     hipFlex: side2((s) => { const t = sub(P(`${s}Leg`), P(`${s}UpLeg`)); return deg(Math.atan2(dot(t, pelvisFront), -dot(t, pelvisUp))); }),
+    along: side2((s) => { const t = unit(sub(P(`${s}Leg`), P(`${s}UpLeg`))), foot = sub(P(`${s}ToeBase`), P(`${s}Foot`)), f = flat(foot), to = len(f) > len(foot) * .5 ? unit(f) : pelvisFront; return deg(Math.atan2(dot(t, to), -dot(t, pelvisUp))); }),
     hipOut: side2((s, k) => { const t = unit(sub(P(`${s}Leg`), P(`${s}UpLeg`))); return deg(Math.asin(Math.max(-1, Math.min(1, k * dot(t, hipsLeft))))); }),
     knee: side2((s) => bend(`${s}UpLeg`, `${s}Leg`, `${s}Foot`)),
     ankle: side2((s) => ANKLE_REST - deg(angle(sub(P(`${s}Leg`), P(`${s}Foot`)), sub(P(`${s}ToeBase`), P(`${s}Foot`))))),
@@ -129,7 +142,7 @@ export function byAngle(muscle, a, i) { const f = BY_ANGLE[muscle]; return f ? a
 // is past where it starts to be pulled long, to the end of an ordinary range (0–100 %), from the angles that set its length
 // (the two-joint ones, both: the hamstrings by the hip bent with the knee straight, the calf by the foot up with the knee straight).
 export const STRETCH = Object.freeze({
-  腿後肌群: [(a, i) => a.hipFlex[i] - a.knee[i], 50, 100], 小腿後側: [(a, i) => a.ankle[i] - a.knee[i] / 3, 5, 25],
+  腿後肌群: [(a, i) => Math.max(a.hipFlex[i], Math.min(a.along[i], 110)) - a.knee[i], 50, 100], 小腿後側: [(a, i) => a.ankle[i] - a.knee[i] / 3, 5, 25],
   髂腰肌: [(a, i) => -a.hipFlex[i], 5, 25], 股四頭肌: [(a, i) => a.knee[i] - a.hipFlex[i], 100, 150], 臀大肌: [(a, i) => a.hipFlex[i], 90, 130],
   內收肌: [(a, i) => a.hipOut[i], 25, 55], 脛前肌: [(a, i) => -a.ankle[i], 20, 50], 背闊肌: [(a, i) => a.shoulder[i], 140, 180],
   胸大肌: [(a, i) => -a.shoulder[i], 10, 40], 腹斜肌: [(a) => Math.max(Math.abs(a.twist), Math.abs(a.side)), 10, 45],
@@ -157,6 +170,12 @@ export const TRUNK_STIFF = .5 / 55; // N·m a degree, per kg of her
 // A straight elbow stands on its own bones (the olecranon in its socket: Fornalski 2003; people without triceps hold themselves up on
 // locked elbows): its muscles come in as it bends, all of them from about 15° on (sine).
 const LOCK = Math.sin(15 * Math.PI / 180);
+
+// A shoulder's push is held by the group on its side; between two both hold a part, or the two took turns with her breathing.
+function shoulder(out, bend, nm) {
+  const x = Math.min(1, Math.max(0, (Math.abs(out) / (Math.abs(out) + Math.abs(bend) || 1) - .25) / .5)), k = x * x * (3 - 2 * x);
+  return [[out > 0 ? '三角肌中束' : '胸大肌', nm * k], [bend > 0 ? '三角肌前束' : '背闊肌', nm * (1 - k)]].filter(([, t]) => t);
+}
 
 export const level = (percent) => (percent < 20 ? '輕' : percent < 40 ? '中' : '重');
 
@@ -211,12 +230,13 @@ export function solve(positions, { weightKg = 55, floor = 0 } = {}) {
   const per = JOINTS.map((j) => {
     const J = j.kind === 'hip' ? hipCentre(positions, j.s) : positions(j.at); let t = [0, 0, 0];
     for (const name of j.beyond) t = add(t, cross(sub(seg[name].at, J), [0, -seg[name].share * W, 0]));
-    return { j, J, t, parts: j.parts, hold: holdOf(j) * weightKg };
+    return { j, J, t, parts: j.parts, hold: holdOf(j) * weightKg * (j.kind === 'wrist' && fingertips(on, j.at) ? FINGERTIPS : 1) };
   });
   // Unknowns: each part's push along each edge of its grip cone, u[k * E + e].
   const E = EDGES.length;
-  let u = [];
-  if (n) {
+  // An ankle holds the foot up (脛前肌) with a third of what it pushes down with (小腿後側): a push asked at the heel alone would cost her that,
+  // so where the first answer has the foot held up, the pushes are shared again with that strength, and they come forward under the foot.
+  let u = []; const share = () => {
     const rows = [], K = 1e3, row = (fn) => on.flatMap((x) => EDGES.map((e) => fn(x, e)));
     for (const q of per) for (let i = 0; i < 3; i++) rows.push([row((x, e) => q.parts.includes(x.bone) ? cross(sub(x.at, q.J), e)[i] / q.hold : 0), -q.t[i] / q.hold]);
     for (let i = 0; i < 3; i++) {
@@ -224,9 +244,18 @@ export function solve(positions, { weightKg = 55, floor = 0 } = {}) {
       rows.push([row((x, e) => K * cross(sub(x.at, c), e)[i] / (W * .01)), 0]);        // and do not turn her (cm)
     }
     for (let k = 0; k < E * n; k++) { const a = new Array(E * n).fill(0); a[k] = .01 / W; rows.push([a, 0]); }
-    u = leastSquares(rows, E * n);
+    return leastSquares(rows, E * n);
+  };
+  const pushes = () => on.map((_, k) => EDGES.reduce((s, e, i) => add(s, mul(e, u[k * E + i])), [0, 0, 0]));
+  if (n) {
+    u = share(); let again = false; const first = pushes();
+    for (const q of per) if (q.j.kind === 'ankle') {
+      const held = on.reduce((t, x, k) => (q.parts.includes(x.bone) ? add(t, cross(sub(x.at, q.J), first[k])) : t), q.t), up = dot(held, unit(cross(sub(positions(q.j.end), q.J), sub(q.J, positions(q.j.from)))));
+      if (up > .02 * q.hold) { q.hold *= STRENGTH.脛前肌 / HOLD.ankle; again = true; }
+    }
+    if (again) u = share();
   }
-  const push = on.map((_, k) => EDGES.reduce((s, e, i) => add(s, mul(e, u[k * E + i])), [0, 0, 0]));
+  const push = pushes();
   const F = push.map((p) => p[1]), grip = push.map((p) => Math.hypot(p[0], p[2]));
   const total = F.reduce((a, b) => a + b, 0), got = F.reduce((s, f, k) => add(s, mul(on[k].at, f)), [0, 0, 0]);
   const unbalanced = total ? Math.hypot(got[0] / total - c[0], got[2] / total - c[2]) : null;
@@ -248,8 +277,9 @@ export function solve(positions, { weightKg = 55, floor = 0 } = {}) {
       const before = angle(sub(P(j.from), J), way), opens = angle(sub(P(j.from), J), add(way, mul(unit(cross(turn, way)), 1e-3))) > before;
       turns = [[opens ? '前臂伸肌' : '前臂屈肌', nm]];
     } else if (j.kind === 'hip') {
-      // About the thigh's own two ways: out or in, and forward or back; what is left turns the thigh about its own length.
-      const thigh = unit(way), outward = unit(cross(thigh, hipsLeft)), forward = cross(thigh, outward), out = dot(turn, outward) * (j.s === 'Right' ? -1 : 1), bend = dot(turn, forward);
+      // About the thigh's own two ways: out or in, and forward or back; what is left turns the thigh about its own length. Its front is where the
+      // knee and the foot face, not where the pelvis does: a leg turned out and to the side (三角式, 戰士二式) is bent at the hip, and the muscles behind it hold her.
+      const thigh = unit(way), foot = P(`${j.s}Foot`), shin = sub(foot, E), knee = unit(add(straight(way, shin), mul(straight(sub(P(`${j.s}ToeBase`), foot), shin), .3))), outward = unit(cross(thigh, knee)), forward = cross(thigh, outward), out = dot(turn, outward) * (j.s === 'Right' ? -1 : 1), bend = dot(turn, forward);
       turns = [[out > 0 ? '臀中肌' : '內收肌', Math.abs(out)], [bend > 0 ? '髂腰肌' : '臀大肌', Math.abs(bend)]];
     } else if (j.kind === 'trunk') {
       // About the left–right axis (the trunk stands up, so the same bend is the other sign), and sideways: the obliques of the side
@@ -262,7 +292,7 @@ export function solve(positions, { weightKg = 55, floor = 0 } = {}) {
       const bend = dot(turn, chestLeft) * (j.kind === 'neck' ? 1 : -1), out = dot(turn, chestFront) * (j.s === 'Right' ? -1 : 1);
       // The neck held sideways (三角式) is held by its front and its back together, half each: named by the sign of a bend near none, the two took turns (issue 2043).
       turns = j.kind === 'neck' ? [['頸前肌群', Math.max(0, bend) + Math.abs(out) / 2], ['頸後肌群', Math.max(0, -bend) + Math.abs(out) / 2]]
-        : [[Math.abs(out) > Math.abs(bend) ? (out > 0 ? '三角肌中束' : '胸大肌') : (bend > 0 ? '三角肌前束' : '背闊肌'), nm]];
+        : shoulder(out, bend, nm);
     }
     turns.sort((a, b) => b[1] - a[1]);
     // Folded deep (kneeling on her heels, a deep squat), the thigh lies on the calf and carries what the knee's muscles would

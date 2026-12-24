@@ -7,13 +7,13 @@ import { prepareStandingCoach } from '../src/coach/lesson/rig.js';
 import { ALL_LESSONS } from '../src/courses/index.js';
 import { coachMotionAt } from '../src/coach/lesson/course.js';
 
-// 阿橘's cheeks are fur and wider than his shoulders: his arms press into them.
+// 阿橘's cheeks are fur and wider than his shoulders: his arms press into them, the most with the hands on the mat, or they would be past its edge.
 for (const [name, path, soft] of [['Luna', 'public/models/luna-v2.glb', 2], ['阿中', 'public/coaches/man.glb', 2], ['阿橘', 'public/coaches/orange.glb', 13]]) {
   test(`issue 2060: ${name}: in every hold the arms go beside the head, not through it; lifted, the face looks ahead; in 三角式 the hand is on the shin, not in it`, async () => {
     const model = await loadCharacter(path), pose = prepareStandingCoach(model); pose(0, 'y1-mountain', coachMotionAt('y1-mountain', 0)); const through = bodyThrough(model), wrong = [], seen = new Set();
     for (const l of Object.values(ALL_LESSONS)) for (const [from, to] of l.holds || []) {
       const t = (from + to) / 2, motion = coachMotionAt(l.id, t), key = JSON.stringify(motion); if (seen.has(key)) continue; seen.add(key); pose(t, l.id, motion);
-      if (l.id !== 'reach-behind') { const cm = through.head(); if (cm > soft) wrong.push(`${l.id} ${t} s: an arm ${cm.toFixed(1)} cm in the head`); } // 手後背接觸: the hand is behind the head, in the hair
+      if (l.id !== 'reach-behind') { const cm = through.head(); if (cm > soft + (soft > 2 && motion.floor ? 3 : 0)) wrong.push(`${l.id} ${t} s: an arm ${cm.toFixed(1)} cm in the head`); } // 手後背接觸: the hand is behind the head, in the hair
       if (/cobra/.test(l.id) || (/cat-cow/.test(l.id) && motion.floor.head > 0)) { const up = through.face(); if (up < -15 || up > 15) wrong.push(`${l.id} ${t} s: the face ${up.toFixed(0)}° from level`); }
       if (motion.tilt) { const side = motion.tilt < 0 ? 'Left' : 'Right', cm = through.leg(side), off = through.onShin(side); if (cm > 3) wrong.push(`${l.id} ${t} s: the lower arm ${cm.toFixed(1)} cm in the leg`); if (off > 3.5) wrong.push(`${l.id} ${t} s: the hand ${off.toFixed(1)} cm off the shin`); }
     }

@@ -1,5 +1,5 @@
-import { lesson, ease, BASE, DOWN } from '../kit.js?v=0.20.35';
-import { sourced } from '../references.js?v=0.20.35';
+import { lesson, ease, BASE, DOWN } from '../kit.js?v=0.20.36';
+import { sourced } from '../references.js?v=0.20.36';
 
 // 訓練重點 PDF 直立組「手後背接觸」: 一手從上一手從下、不要硬拉、慢慢靠近. Each side held 15 s.
 const IN = 5, HOLD = 15, OUT = 4, SIDE = IN + HOLD + OUT;
@@ -21,7 +21,7 @@ export default lesson({
   motion(t) {
     const second = t >= SIDE, k = amount(second ? t - SIDE : t);
     const up = top(k), low = bottom(k);
-    return { ...BASE, armAngle: Math.max(up.arm, low.arm), left: second ? up : low, right: second ? low : up };
+    return { ...BASE, armAngle: Math.max(up.arm, low.arm), left: second ? up : low, right: second ? low : up, behind: second ? { left: k, right: -k } : { left: -k, right: k } };
   },
   cue(t) {
     const second = t >= SIDE, s = second ? t - SIDE : t, hand = second ? '左' : '右';

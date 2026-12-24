@@ -3,8 +3,8 @@
 // 「真的教練…拿著這個 file…用 AI 去做修改，修改完之後就上載上來」). A pack is only data: it is
 // checked here, numbers are kept in safe ranges, and nothing in it runs as code.
 // The format is in src/courses/README.md (課程包).
-import { flowLesson, POSES, stand, arms, FLOOR_STAND } from './kit.js?v=0.20.35';
-import { MEASURES } from '../coach/watch/pose-measure.js?v=0.20.35';
+import { flowLesson, POSES, stand, arms, FLOOR_STAND } from './kit.js?v=0.20.36';
+import { MEASURES } from '../coach/watch/pose-measure.js?v=0.20.36';
 
 export const PACK_FORMAT = 'yoga2-course-pack/1';
 export const PACK_MAX_BYTES = 200 * 1024;
@@ -27,7 +27,7 @@ function readPose(spec, named, what) {
   const set = (key, value) => { if (value !== undefined) pose[key] = value; };
   set('fold', angle(spec.fold, 0, 160, `${what} fold`)); set('twist', angle(spec.twist, -70, 70, `${what} twist`));
   set('knee', angle(spec.knee, 0, 100, `${what} knee`)); set('shin', angle(spec.shin, 0, 60, `${what} shin`));
-  set('lean', angle(spec.lean, -35, 35, `${what} lean`)); set('tilt', angle(spec.tilt, -80, 80, `${what} tilt`));
+  set('lean', angle(spec.lean, -35, 35, `${what} lean`)); if (spec.palms !== undefined) pose.palm = angle(spec.palms, -90, 90, `${what} palms`) / (Math.PI / 2); set('chest', angle(spec.chest, 0, 20, `${what} chest`)); set('tilt', angle(spec.tilt, -80, 80, `${what} tilt`));
   if (spec.floor !== undefined) {
     const f = spec.floor; if (!f || typeof f !== 'object' || Array.isArray(f)) fail(`${what} floor：要寫成 { trunk, thigh, … }（度）。`);
     pose.floor = { ...FLOOR_STAND, on: 1 };

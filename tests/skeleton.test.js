@@ -57,7 +57,7 @@ test('real Luna rig gives the 17 camera points and follows standing/reach/side/o
   const feet=[r.points[27].slice(),r.points[28].slice()];
   for(const [movement,time] of [['reach',8],['side',10],['side',22],['open',10]]){
     pose(time,movement);r=source();assert.ok(r.points.filter(Boolean).flat().every(Number.isFinite));
-    for(let i=0;i<3;i++){near(r.points[27][i],feet[0][i]);near(r.points[28][i],feet[1][i]);}
+    for(let i=0;i<3;i++)for(const [n,foot] of [[27,feet[0]],[28,feet[1]]])assert.ok(Math.abs(r.points[n][i]-foot[i])<.001,`${movement}: a foot moved`);
     if(movement==='reach'){assert.ok(r.points[15][1]>r.points[0][1]);assert.ok(r.points[16][1]>r.points[0][1]);}
   }
   pose(8,'reach');const before=source().points.map(p=>p&&p.slice());stage.position.set(-1,0,.5);stage.updateMatrixWorld(true);const after=source();

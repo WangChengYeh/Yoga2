@@ -6,8 +6,9 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { small } from '../../show-kit/small.js?v=0.20.35';
-import { load, mat as scan, boxUV, scatter, growTree, plant as plantTrees, leafMat, grass, fbm, rnd } from '../../show-kit/scan.js?v=0.20.35';
+import { NOISE } from '../../show-kit/noise.js?v=0.20.36';
+import { small } from '../../show-kit/small.js?v=0.20.36';
+import { load, mat as scan, boxUV, scatter, growTree, plant as plantTrees, leafMat, grass, fbm, rnd } from '../../show-kit/scan.js?v=0.20.36';
 
 // What the packer (scripts/pack-shows.mjs) puts in the pool for this house.
 export const TEX = Object.freeze(['oak_veneer_01', 'herringbone_parquet', 'wood_floor', 'marble_01', 'wool_boucle', 'rough_linen', 'white_plaster_02', 'wood_floor_deck', 'leafy_grass', 'granite_tile', 'brushed_concrete', 'bark_brown_02', 'brown_leather']);
@@ -19,7 +20,7 @@ const V3 = (...a) => new THREE.Vector3(...a), rad = THREE.MathUtils.degToRad, cl
 const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }, FONT = '-apple-system, "PingFang TC", sans-serif';
 // ---------------------------------------------------------------- 天空和光；dusk 0 白天、1 傍晚
 const sky = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { k: { value: 0 } }, vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-  fragmentShader: `uniform float k; varying vec3 d; float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.), f.x), f.y); } float fb(vec2 p){ return n(p) * .5 + n(p * 2.1) * .25 + n(p * 4.3) * .13 + n(p * 8.7) * .07; }
+  fragmentShader: `uniform float k; varying vec3 d; ${NOISE} float fb(vec2 p){ return n(p) * .5 + n(p * 2.1) * .25 + n(p * 4.3) * .13 + n(p * 8.7) * .07; }
   void main(){ vec3 v = normalize(d); float y = max(v.y, 0.); vec3 day = mix(vec3(.66, .80, .92), vec3(.13, .36, .72), pow(y, .55)), eve = mix(vec3(1., .48, .20), mix(vec3(.55, .24, .38), vec3(.09, .12, .30), smoothstep(.15, .6, y)), smoothstep(0., .28, y)); float c = smoothstep(.45, .75, fb(v.xz / (y + .18) * 1.3)) * smoothstep(.02, .2, y); gl_FragColor = vec4(mix(mix(day, vec3(1.), c * .75), mix(eve, vec3(.95, .45, .38), c * .5), k), 1.); }` });
 const dome = new THREE.Mesh(new THREE.SphereGeometry(120, 48, 24), sky); scene.add(dome);
 { const es = new THREE.Scene(); es.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), sky)); const g = new THREE.Mesh(new THREE.CircleGeometry(9, 32), new THREE.MeshBasicMaterial({ color: 0xb8b0a0 })); g.rotation.x = -Math.PI / 2; g.position.y = -.5; es.add(g); const pm = new THREE.PMREMGenerator(renderer); ENV.target = pm.fromScene(es, 0.04); ENV.texture = ENV.target.texture; ENV.intensity = .55; pm.dispose(); es.traverse(o => { o.geometry?.dispose(); if (o.material !== sky) o.material?.dispose?.(); }); }   // the generator and the little sky scene freed at once (they stayed on the card each visit, 2026-12-12)

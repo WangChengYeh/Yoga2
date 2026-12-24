@@ -1,5 +1,5 @@
-import { lesson, rise, BASE, DOWN, symmetric } from '../kit.js?v=0.20.35';
-import { sourced } from '../references.js?v=0.20.35';
+import { lesson, rise, BASE, DOWN, symmetric } from '../kit.js?v=0.20.36';
+import { sourced } from '../references.js?v=0.20.36';
 
 export default lesson({
   id: 'star', name: '星星式', english: 'Star pose', duration: 20,
@@ -9,7 +9,7 @@ export default lesson({
   motion(t) {
     // WorkoutLabs, Five Pointed Star: toes turned diagonally out, arms up to shoulder height, palms down (#1496).
     const amount = rise(t, 5, 15, 20), a = DOWN + (Math.PI / 2 - DOWN) * amount, out = .5 * amount;
-    return { ...BASE, armAngle: a, legSpread: .26 * amount, feet: { left: out, right: out }, ...symmetric(a) };
+    return { ...BASE, armAngle: a, legSpread: .46 * amount, feet: { left: out, right: out }, ...symmetric(a) };
   },
   cue(t) {
     if (t < 5) return { label: '打開成星星', cue: '雙腳向兩側踏開，雙臂舉到和肩同高。' };

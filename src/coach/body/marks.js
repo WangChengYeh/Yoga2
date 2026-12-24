@@ -5,7 +5,7 @@
 //     patch is, so it reads without telling red from green. A muscle on her far side shows through her, dim.
 // It is Luna in this pose, held still; it measures nobody. Marks on her body, not a card over the picture (docs/MODULES.md 「畫面的原則」).
 import * as THREE from 'three';
-import { bonesOf } from '../../show-kit/bones.js?v=0.20.35';
+import { bonesOf } from '../../show-kit/bones.js?v=0.20.36';
 
 // ---- what is shown (no 3D: tests/body-marks.test.js) ----
 /** The parts of one limb are one circle, where their loads' middle is. */
@@ -30,7 +30,7 @@ export function workingMuscles(result, lit = () => false) {
   const out = {};
   for (const m of result?.muscles || []) {
     if (m.percent < MUSCLE_GONE || !REGIONS[m.muscle]) continue;
-    for (const side of m.joint.startsWith('左') ? ['Left'] : m.joint.startsWith('右') ? ['Right'] : ['Left', 'Right']) { const k = `${side} ${m.muscle}`; if (m.percent >= MUSCLE_AT || lit(k)) out[k] = Math.max(out[k] || 0, Math.min(100, m.percent)); }
+    for (const side of m.joint.startsWith('左') ? ['Left'] : m.joint.startsWith('右') ? ['Right'] : ['Left', 'Right']) { const k = `${side} ${m.muscle}`; if (m.percent >= (m.muscle === '脛前肌' ? 24 : MUSCLE_AT) || lit(k)) out[k] = Math.max(out[k] || 0, Math.min(100, m.percent)); }
   }
   return out;
 }

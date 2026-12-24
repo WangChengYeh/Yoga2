@@ -107,3 +107,17 @@ test('issue 2042: a glow that has begun stays while her breathing moves it up an
   for (let i = 0; i < 300; i++) step(9 + 3.5 * Math.sin(i / 8)); assert.equal(changes, 1, 'on once, and it stays');
   for (let i = 0; i < 40; i++) step(3); assert.equal(changes, 2); step(12); step(12); step(null); step(9); assert.deepEqual(marks.shown.muscles, {}, 'a new lesson begins anew'); marks.dispose();
 });
+test('issue 2060: in a hold her breath does not switch a load on or off, nor a glowing muscle off, for all three coaches; hanging in a fold, 阿橘 stands on both feet alike', async () => {
+  for (const file of [undefined, 'public/coaches/man.glb', 'public/coaches/orange.glb']) {
+    const who = await loadCharacter(...(file ? [file] : [])), own = new THREE.Group(); own.add(who); const poseWho = prepareStandingCoach(who), bones = stageBones(who, own);
+    const put = (id, t) => { poseWho(t, id, ALL_LESSONS[id].motion(t)); own.updateMatrixWorld(true); }; put('y1-mountain', 0); const floor = standFloor(bones);
+    for (const id of ['y1-fold-flex', 'y1-deep-fold', 'y1-triangle', 'y1-warrior-2', 'y1-tree']) {
+      const [from, to] = ALL_LESSONS[id].holds[0]; let was = null, lit = {};
+      for (let t = from + 1; t < to; t += .5) {
+        put(id, t); const r = simulate(bones, { floor }), loads = Object.keys(loadPoints(r)).sort().join(); const now = workingMuscles(r, (k) => k in lit);
+        if (was) { assert.equal(loads, was, `${file || 'Luna'} ${id} ${t.toFixed(1)} s`); assert.deepEqual(Object.keys(lit).filter((k) => !(k in now)), [], `${file || 'Luna'} ${id} ${t.toFixed(1)} s: went off`); } was = loads; lit = now;
+        if (/fold/.test(id)) { const side = (s) => r.contacts.filter((c) => c.bone.startsWith(s)).reduce((n, c) => n + c.percent, 0); assert.ok(Math.abs(side('Left') - side('Right')) < 6 && !r.contacts.some((c) => c.bone === 'Head'), `${file || 'Luna'} ${id}: left ${side('Left').toFixed(0)}, right ${side('Right').toFixed(0)}`); }
+      }
+    }
+  }
+});

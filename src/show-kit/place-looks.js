@@ -4,8 +4,9 @@
 // and dust that fly and fall, rounded boxes, and tubes and open channels along a path (a slide, a rail, a trunk).
 // place.js puts them on the kit; each one that moves is ticked by done()'s update.
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { NOISE as POINTS } from './noise.js?v=0.20.36';
 
-const NOISE = 'float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);} float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);} float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n(p);p*=2.03;a*=.5;}return s;}';
+const NOISE = `${POINTS} float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n(p);p*=2.03;a*=.5;}return s;}`;
 const hex = c => `vec3(${[16, 8, 0].map(s => (((c >> s) & 255) / 255).toFixed(3)).join(',')})`;
 
 export function looks({ THREE, group, low, put, ticks }) {

@@ -3,7 +3,7 @@
 // the hips, x toward the person's left, y down, z away from the camera). The target comes from the same pose numbers the coach follows
 // (motion), so any course in a pack gets these checks without writing anything more.
 // Only "not far enough" is said, never "go deeper than you are"; the tolerances are wide.
-import { seenHidden } from './seen.js?v=0.20.35';
+import { seenHidden } from './seen.js?v=0.20.36';
 const deg = 180 / Math.PI;
 const sub = (a, b) => [a.x - b.x, a.y - b.y, a.z - b.z];
 const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2 });
@@ -34,11 +34,14 @@ export function floorBody(lesson) {
   const says = lesson?.caution || '', target = { lower: /降低高度/.test(says), kneesBend: /背打直優先於腿伸直/.test(says), padded: /大腿和小腿之間墊/.test(says) };
   return Object.values(target).some(Boolean) ? { target, metrics: null } : null;
 }
-/** Joints (landmarks) that her own pose hides behind the body or the arms: 前彎 the legs, 前後站 the leg behind (the other one when that foot is in front), 樹式 the lifted foot (whichever it is), 嬰兒式 the
+/** Joints (landmarks) that her own pose hides behind the body or the arms: 前彎 the legs, and the arms with the hands on the shins or the mat behind the head, 手後背接觸 the arms, 前後站 the leg behind (the other one when that foot is in front), 樹式 the lifted foot (whichever it is), 嬰兒式 the
  *  folded legs. They count as seen when the model places them in the picture at all (seen.js `seenHidden`). */
+const ARMS = [13, 14, 15, 16, 17, 18, 19, 20, 21, 22];
 export function hiddenIn(target) {
   const leg = side => (side === 'left' ? [25, 27, 31] : [26, 28, 32]);
-  if (target?.fold != null || target?.padded || target?.tree) return new Set([...leg('left'), ...leg('right')]);
+  if (target?.fold != null) return new Set([...leg('left'), ...leg('right'), ...ARMS]);
+  if (target?.behind) return new Set(ARMS); // the hands
+  if (target?.padded || target?.tree) return new Set([...leg('left'), ...leg('right')]);
   if (target?.frontKnee && !target.frontKnee.wide) return new Set([...leg('left'), ...leg('right')]);
   return new Set([]);
 }

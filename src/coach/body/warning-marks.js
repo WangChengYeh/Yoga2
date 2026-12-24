@@ -2,26 +2,36 @@
 // 「文字遠遠看不到！」). When the camera finds what can hurt (pose-body.js warningOf; which one holds now is pose-compare.js's
 // createWarningHold), it is shown on her, at the same place, no words, to be read from across the mat:
 //   ✕ on the joint that is wrong, and a thick arrow with a white edge to where it goes.
-//   knees-in: both knees out, over the toes. front-knee-in: the front knee out, over the second toe.
+//   knees-in: both knees out, over the toes. front-knee-in: the front knee out, toward the little toe's side of its foot, until it is over the second toe:
+//   in 戰士二式 that foot points to the side, so out is not along it (past the ankle) but behind her, and she turns her front foot toward the phone to show it.
 //   tree-foot-knee: a foot's print and ✕ at the standing knee, one arrow up to the thigh, one down to the calf: either is right.
 // By its shape it is neither a load (a circle) nor a muscle (a glow on her skin), whatever colours one can tell apart (marks.js).
 // Safety comes before the switch 「受力點和肌肉」: it is drawn with it off too.
 import * as THREE from 'three';
-import { stageBones } from './effort.js?v=0.20.35';
-import { reducedMotion } from '../../devices/display/motion.js?v=0.20.35';
+import { stageBones } from './effort.js?v=0.20.36';
+import { reducedMotion } from '../../devices/display/motion.js?v=0.20.36';
 
 // ---- what is shown (no 3D: tests/warning-marks.test.js) ----
 /** Metres on her: an arrow's length (across; along a leg it is shorter, to end on the thigh or the calf), its half width at the head, a ✕'s half size, the gap between, half a foot's print. */
 export const ARROW = .31, SHORT = .26, HEAD = .11, CROSS = .09, GAP = .03, SOLE = .175;
 const add = (a, b, k) => a.map((v, i) => v + b[i] * k), unit = (v) => { const l = Math.hypot(...v) || 1; return v.map((x) => x / l); };
+/** Across a foot, level, to its little toe's side. */
+const outOf = (limb, at) => { const a = at(`${limb}Foot`), b = at(`${limb}ToeBase`), k = limb === 'Left' ? 1 : -1; return unit([(b[2] - a[2]) * k, 0, (a[0] - b[0]) * k]); };
+/** Her turn (radians) that shows the warning's arrows across the screen: none while the feet point ahead; a front foot that points to the side, most of the way to the phone. */
+export function turnFor(warning, at) {
+  if (warning?.key !== 'front-knee-in') return 0;
+  const [x, , z] = at(`${warning.sides[0]}ToeBase`).map((v, i) => v - at(`${warning.sides[0]}Foot`)[i]), yaw = Math.atan2(x, z);
+  return Math.abs(yaw) > Math.PI / 4 ? -Math.sign(yaw) * FOOT_AHEAD : 0;
+}
+const FOOT_AHEAD = 65 * Math.PI / 180;
 /** [{ kind: 'arrow' | 'cross' | 'sole', limb, at: its middle, way, long: its half length }] in her stage. warning: { key, sides: her own limbs,
  *  'Left', 'Right' (in the tree the standing one) }; at(name): her bone there (effort.js stageBones). */
 export function drawingOf(warning, at) {
   if (!warning) return [];
   const across = at('LeftUpLeg').map((v, i) => v - at('RightUpLeg')[i]); across[1] = 0;
   return warning.sides.flatMap((limb) => {
-    // Out: away from her middle, level, whichever way she stands.
-    const knee = at(`${limb}Leg`), out = unit(across.map((v) => (limb === 'Left' ? v : -v)));
+    // Out: level, to the little toe's side of the foot the knee belongs over; both knees or the standing one, away from her middle, whichever way she stands.
+    const knee = at(`${limb}Leg`), out = warning.key === 'front-knee-in' ? outOf(limb, at) : unit(across.map((v) => (limb === 'Left' ? v : -v)));
     const arrow = (way, whole, gap = GAP) => ({ kind: 'arrow', limb, at: add(knee, way, CROSS + gap + whole / 2), way, long: whole / 2 }), cross = { kind: 'cross', limb, at: knee, way: [0, 1, 0], long: CROSS };
     // The foot beside that knee, on the side it comes from; the arrows along her leg.
     if (warning.key === 'tree-foot-knee') return [{ kind: 'sole', limb, at: add(knee, out, -.19), way: [0, -1, 0], long: SOLE }, ...['UpLeg', 'Foot'].map((end) => arrow(unit(at(limb + end).map((v, i) => v - knee[i])), SHORT, 0)), cross];
@@ -68,16 +78,16 @@ export function createWarningMarks({ stage, model, still = reducedMotion }) {
   // Nothing of hers hides it: a knee pushed back is behind her other leg.
   const look = new THREE.ShaderMaterial({ uniforms: { push: { value: 0 } }, vertexShader: LOOK.vertex, fragmentShader: LOOK.fragment, transparent: true, depthTest: false, depthWrite: false, toneMapped: false });
   const marks = new THREE.InstancedMesh(quad, look, MOST); marks.count = 0; marks.visible = false; marks.frustumCulled = false; marks.renderOrder = 23; marks.name = 'Yoga2Warning'; stage.add(marks);
-  const at = stageBones(model, stage), m = new THREE.Matrix4(); let now = null, shown = 0, front = 0, last = null, drawn = [], disposed = false;
+  const at = stageBones(model, stage), m = new THREE.Matrix4(); let now = null, shown = 0, front = 0, last = null, drawn = [], turned = 0, disposed = false;
   return {
     marks,
     /** What is drawn now (checks). */
     get shown() { return drawn.map(({ kind, limb, way: w }) => ({ kind, limb, way: w })); },
-    /** Her turn (radians) while it shows: to the front. Out over the toes is across her, and from her side it is depth, not seen. */
-    facing: (turn) => turn * (1 - front * front * (3 - 2 * front)),
+    /** Her turn (radians) while it shows: to where the arrow goes across the screen; from her side out over the toes is depth, not seen. */
+    facing: (turn) => { const k = front * front * (3 - 2 * front); return turn * (1 - k) + turned * k; },
     update(warning, seconds, on = true) {
       if (disposed) return; if (!on) { warning = now = null; shown = front = 0; } const dt = last === null ? 0 : Math.max(0, seconds - last); last = seconds;
-      if (warning) now = warning; shown = Math.min(1, Math.max(0, shown + (warning ? dt : -dt) / FADE_S)); front = Math.min(1, Math.max(0, front + (warning ? dt : -dt) / TURN_S)); if (!shown && !warning) now = null;
+      if (warning) { now = warning; const to = turnFor(warning, at), most = FOOT_AHEAD * dt / TURN_S; turned = front ? turned + Math.max(-most, Math.min(most, to - turned)) : to; } shown = Math.min(1, Math.max(0, shown + (warning ? dt : -dt) / FADE_S)); front = Math.min(1, Math.max(0, front + (warning ? dt : -dt) / TURN_S)); if (!shown && !warning) now = null;
       drawn = shown ? drawingOf(now, at) : []; marks.visible = drawn.length > 0; marks.count = drawn.length; if (!drawn.length) return;
       drawn.forEach((d, i) => { marks.setMatrixAt(i, m.makeTranslation(...d.at)); way.setXYZ(i, ...d.way); what.setXYZ(i, d.kind === 'cross' ? 1 : d.kind === 'sole' ? 2 : 0, shown, d.long); });
       marks.instanceMatrix.needsUpdate = way.needsUpdate = what.needsUpdate = true;

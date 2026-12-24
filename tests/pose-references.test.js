@@ -26,10 +26,15 @@ test('every lesson lists its references and checks', () => {
   }
 });
 
-test('the coach agrees with every reference check in every hold', async () => {
-  const model = await loadCharacter(), pose = prepareStandingCoach(model), wrong = [];
+// 阿橘 is built like a cat: a head wider than his shoulders, arms that end where his head does, short legs under wide hips. What the guides ask and his body
+// cannot give has his own number here, by the hold and the measure, as near as he comes (docs/POSE_REVIEW.md「阿橘做不到的」); everything else is as for the others.
+const HIS = { armRaise: { min: 145 } /* past his cheeks, the hands as high as his ears */, armGap: { max: 60 } /* 左右側伸展 */, feetWidth: { min: 1.9 }, 'reach-behind armRaiseLow': { max: 65 }, 'y1-deep-fold trunkForward': { min: 110 } /* his crown is at the mat */,
+  'y1-evening trunkForward': { min: 110 }, 'y1-fold-flex trunkForward': { min: 110 }, 'y1-cat-cow trunkForward': { min: 50 } };
+for (const [who, file] of [['Luna'], ['阿中', 'public/coaches/man.glb'], ['阿橘', 'public/coaches/orange.glb']]) test(`${who === 'Luna' ? '' : 'issue 2060: '}${who} agrees with every reference check in every hold`, async () => {
+  const model = await loadCharacter(file), pose = prepareStandingCoach(model), wrong = [];
   for (const l of Object.values(ALL_LESSONS)) for (const { check, time, value, ok } of checkLesson(l, pose, model)) {
     if (ok) continue;
+    const his = who === '阿橘' && (HIS[`${l.id} ${check.measure}`] ?? HIS[check.measure]); if (his && value >= (his.min ?? -Infinity) && value <= (his.max ?? Infinity)) continue;
     const ref = l.references.find((r) => r.key === check.ref);
     wrong.push(`${l.name} ${time} 秒：「${check.say}」（${ref.title}）要${check.min === undefined ? ` 最多 ${check.max}` : check.max === undefined ? ` 至少 ${check.min}` : ` ${check.min}–${check.max}`} ${MEASURES[check.measure][1]}，量到 ${check.measure} = ${value}`);
   }
