@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { BEFORE_THE_RULE, RECORD, SAME_FACE, VIEWS, HOLLOW, JAW, apart, corner, failures, hollow, measure, nameOf, shaOf } from '../scripts/coach-outline.mjs';
+import { RECORD, SAME_FACE, VIEWS, HOLLOW, JAW, apart, corner, failures, hollow, measure, nameOf, shaOf } from '../scripts/coach-outline.mjs';
 
 const GLB = new URL('../public/models/luna-v2.glb', import.meta.url), record = JSON.parse(readFileSync(RECORD, 'utf8'));
 
@@ -11,13 +11,13 @@ test('the outline of the Luna in the app was measured by who made her, and is th
   const glb = shaOf(readFileSync(GLB));
   assert.equal(record.glb, glb, 'her GLB changed and its outline was not recorded: node scripts/coach-outline.mjs --record');
   const now = await measure(GLB);
-  if (!BEFORE_THE_RULE.includes(glb)) assert.deepEqual(failures(now), []);
+  assert.deepEqual(failures(now), []);
   for (const v of VIEWS) assert.ok(apart(now.views[nameOf(v)], record.views[nameOf(v)]).mm <= .05, `${nameOf(v)} is not the outline in the record`);
 });
 
 // 「下次叫他在送 GLB 的時候，也順便把兩張影像產生的參照一起放進來」 (ChengYeh, 2026-12-25)
 test('a face that changed comes with the two pictures it was made after', () => {
-  if (BEFORE_THE_RULE.includes(record.glb) || record.moved <= SAME_FACE) return;
+  if (record.moved <= SAME_FACE) return;
   assert.equal(record.pictures.length, 2, 'node scripts/coach-outline.mjs --record --pictures 45.png,side.png');
   for (const { file, sha256 } of record.pictures) { assert.match(file, /^tools\/coach-glb\/[\w-]+\/[\w.-]+\.(png|jpe?g|webp)$/); assert.equal(shaOf(readFileSync(new URL('../' + file, import.meta.url))), sha256, file); }
 });

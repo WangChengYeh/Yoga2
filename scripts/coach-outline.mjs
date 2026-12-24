@@ -21,8 +21,6 @@ export const JAW = { from: 88, to: 103, limit: 30, chord: 3, judged: ({ angle })
 /** 「凹點應該要在眼睛」 (ChengYeh, 2026-12-25): seen from 45° the outline from brow to cheek has one hollow, at the height of the eye, and turns
  *  softly. mm; the same numbers as #2207. From the side it is the bridge of her nose, some 11 mm above the eye: written down, not judged. */
 export const HOLLOW = { top: -23, bottom: 32, off: 4, deep: 1, second: .5, turn: 15, judged: ({ angle }) => Math.abs(angle) === 45, seen: ({ angle }) => Math.abs(angle) >= 45 };
-/** Faces that were in the app before there was a rule: Willow (0.20.48) and Mei (#2196). They may be there; the next one is judged. */
-export const BEFORE_THE_RULE = ['e3ef2c1402b6a133617e1f60d76d19b426d5b8ca2e4b7e65fb772078d6cc1f76', 'e0a2f244dca1d306c18eab57f9897e6e00c72db823f6122f0def8bf3ff6d7d28'];
 export const SAME_FACE = .5; // mm: moved less than this, no pictures are asked for
 const EVERY = 3; // mm between two points in the record
 export const nameOf = ({ angle, closed }) => `${Object.is(angle, -0) ? '-0' : angle}/${closed}`;
@@ -90,7 +88,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const path = process.argv.slice(2).find((a, i, all) => !a.startsWith('--') && all[i - 1] !== '--pictures') || 'public/models/luna-v2.glb';
   const root = fileURLToPath(new URL('..', import.meta.url)), read = f => { try { return JSON.parse(f()); } catch { return null; } };
   const here = read(() => readFileSync(RECORD, 'utf8')), was = read(() => execFileSync('git', ['show', 'origin/main:tools/coach-glb/luna-outline.json'], { cwd: root, stdio: ['ignore', 'pipe', 'ignore'] })) || here;
-  const now = await measure(path), old = BEFORE_THE_RULE.includes(now.glb), bad = failures(now), asked = process.argv.indexOf('--pictures');
+  const now = await measure(path), bad = failures(now), asked = process.argv.indexOf('--pictures');
   now.moved = was ? Math.max(...VIEWS.map(v => apart(now.views[nameOf(v)], was.views[nameOf(v)]).mm)) : 0;
   now.pictures = asked > 0 ? (process.argv[asked + 1] || '').split(',').map(p => ({ file: relative(root, resolve(p)), sha256: shaOf(readFileSync(p)) })) : here?.glb === now.glb ? here.pictures : [];
   console.log(`${path}  ${now.glb.slice(0, 16)}\nthe record: ${was ? was.glb.slice(0, 16) + (was.glb === now.glb ? ' (this GLB)' : '') : 'none'}\n`);
@@ -100,8 +98,8 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   }
   mkdirSync('test-results/coach-outline', { recursive: true }); writeFileSync('test-results/coach-outline/outline.svg', draw(now, was));
   if (bad.length) console.log('\n' + bad.join('\n'));
-  console.log(`\n${bad.length ? `${bad.length} rule(s) not met${old ? ', but this face was in the app before the rule' : ''}` : 'the outline is OK'}. Now look at test-results/coach-outline/outline.svg`);
-  const alone = !old && now.moved > SAME_FACE && now.pictures.length !== 2 && 'her face changed: give the two pictures it was made after, --pictures 45.png,side.png';
-  if (process.argv.includes('--record')) { if (alone || bad.length && !old) { console.log('not recorded' + (alone ? `: ${alone}` : '')); process.exit(1); } else { writeFileSync(RECORD, JSON.stringify(now, null, 1).replace(/\n\s+(-?[\d.]+,?)(?=\n)/g, ' $1').replace(/\n\s+\]/g, ' ]') + '\n'); console.log('recorded in tools/coach-glb/luna-outline.json'); } }
-  process.exit(bad.length && !old ? 1 : 0);
+  console.log(`\n${bad.length ? `${bad.length} rule(s) not met` : 'the outline is OK'}. Now look at test-results/coach-outline/outline.svg`);
+  const alone = now.moved > SAME_FACE && now.pictures.length !== 2 && 'her face changed: give the two pictures it was made after, --pictures 45.png,side.png';
+  if (process.argv.includes('--record')) { if (alone || bad.length) { console.log('not recorded' + (alone ? `: ${alone}` : '')); process.exit(1); } else { writeFileSync(RECORD, JSON.stringify(now, null, 1).replace(/\n\s+(-?[\d.]+,?)(?=\n)/g, ' $1').replace(/\n\s+\]/g, ' ]') + '\n'); console.log('recorded in tools/coach-glb/luna-outline.json'); } }
+  process.exit(bad.length ? 1 : 0);
 }
