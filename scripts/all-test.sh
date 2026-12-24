@@ -28,7 +28,7 @@ if want android; then
     echo "No phone: the emulator yoga2-test"; "$EMU" -avd yoga2-test -no-window -no-audio -no-boot-anim -no-snapshot-save > "$OUT/emulator.log" 2>&1 &
     started=$!; "$ADB" wait-for-device; i=0; until [ "$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] || [ $i -ge 180 ]; do sleep 2; i=$((i+1)); done
   fi
-  part android sh -c 'android/package.sh && android/test.sh'
+  part android sh -c 'android/package.sh --dev && android/test.sh'
   [ -n "$started" ] && { "$ADB" emu kill >/dev/null 2>&1 || kill "$started"; }
 fi
 want mac && part mac sh -c 'mac/package.sh && mac/test.sh --packed'

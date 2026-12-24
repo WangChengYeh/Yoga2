@@ -133,25 +133,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         let cameraToo = type == .microphone || CommandLine.arguments.contains("--camera")
         let allowed = selfTestOutput == nil || cameraToo && [AVMediaType.video, .audio].allSatisfy { kind in
             (type == .camera && kind == .audio) || (type == .microphone && kind == .video) || AVCaptureDevice.authorizationStatus(for: kind) == .authorized }
-        decisionHandler(origin.host == siteURL.host && allowed ? .grant : .deny)
+        decisionHandler(origin.host == siteURL.host && origin.port == (siteURL.port ?? 0) && allowed ? .grant : .deny)
     }
 
-    /// Links to other sites open in the browser; a file the page saves goes to the Downloads folder.
+    /// Only the app's own pages load, in a frame too (AppGuard, as the iPhone app; issue 2085). A pressed link to another site opens in the browser; a file the page saves goes to the Downloads folder.
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-        if let url = action.request.url, action.targetFrame?.isMainFrame != false, url.host != siteURL.host, ["http", "https"].contains(url.scheme ?? "") {
-            NSWorkspace.shared.open(url); return decisionHandler(.cancel)
-        }
         // A file the page saves (a photo, a course pack template: <a download>, save-file.js): WebKit only says it wants a
         // download; allowed as a page, the picture or the JSON was opened in place of the app.
-        if action.shouldPerformDownload { return decisionHandler(.download) }
-        decisionHandler(.allow)
+        guard let url = action.request.url else { return decisionHandler(.cancel) }
+        if AppGuard.stays(url, site: siteURL) { return decisionHandler(action.shouldPerformDownload ? .download : .allow) }
+        if action.navigationType == .linkActivated, AppGuard.forBrowser(url) { NSWorkspace.shared.open(url) }
+        decisionHandler(.cancel)
     }
 
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
                  for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
         // Web addresses only (issue 680), as the Windows app: never another app's scheme.
-        if let url = action.request.url, ["http", "https"].contains(url.scheme?.lowercased() ?? "") { NSWorkspace.shared.open(url) }
+        if let url = action.request.url, AppGuard.forBrowser(url) { NSWorkspace.shared.open(url) }
         return nil
     }
 

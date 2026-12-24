@@ -2,14 +2,16 @@
 
 人：「所有的姿勢，網路尋找相似的，不同方向要確認站姿正確，model 要拍照比對」。
 
-每一課每個停留的中間，Luna 從手機畫面、正面、斜前、側面、背面各拍一張，並從骨架量角度：
+每一課每個停留的中間，三位教練（Luna、阿橘、阿中）各從手機畫面、正面、斜前、側面、背面各拍一張，並從骨架量角度：
 
 ```
 npm run build && npm run test:pose-review        # 全部課程
 ONLY=y1-squat,side npm run test:pose-review     # 只拍幾課
+COACH=orange,man npm run test:pose-review       # 只拍幾位教練（luna、orange、man）
+ZOOM=3 ONLY=y1-squat npm run test:pose-review   # 放大
 ```
 
-輸出在 `test-results/pose-sheet/all-<課程>.png`，角度在 `all-measures.json`。每一列也寫這個動作的參考檢查：綠色 ✓ 都通過，紅色 ✗ 寫出哪一條不合。
+輸出在 `test-results/pose-sheet/all-<課程>.png`，角度在 `all-measures.json`；阿橘和阿中的檔名後面多 `-orange`、`-man`。每一列也寫這個動作的參考檢查：綠色 ✓ 都通過，紅色 ✗ 寫出哪一條不合。
 
 參考資料：[references/exercise-analysis.pdf](references/exercise-analysis.pdf)（運動訓練重點整理，人提供），以及下表連到的網頁。網頁照片只拿來對照，不放進 repo。
 
@@ -51,6 +53,16 @@ ONLY=y1-squat,side npm run test:pose-review     # 只拍幾課
 | 戰士一式 | 前膝在腳踝上方、後腳約 45°、後腳跟踩地、骨盆朝前（[Liforme](https://liforme.com/blogs/blog/how-to-do-warrior-one)、[Yoga International](https://yogainternational.com/article/view/five-things-you-might-not-know-about-warrior-i)） | 前膝 55°、不過腳尖、骨盆 -2°、後腳跟 0 | 正確，但前膝彎得淺（參考約 90°） |
 | 戰士二式 | 前膝在腳踝上方、大腿接近水平，上身直立，手臂與地面平行，看前手（[Yoga International](https://yogainternational.com/article/view/the-five-most-common-alignment-mistakes-in-warrior-ii)） | 前膝 53°、膝在腳踝上方、軀前 1°、臂 90°、頭轉向前手 | 正確，但前膝彎得淺 |
 | 眼鏡蛇式 | 胸口抬起、手肘微彎、骨盆貼地（[Yoga Journal](https://www.yogajournal.com/poses/cobra-pose/)） | 手肘彎 15°、上身前傾 25°、骨盆貼地 | 正確（檢查：手肘最多 30°，#1782） |
+
+## 三位教練一張一張看（2026-12-24，v0.20.33）
+
+上面的表量的是 Luna。三位教練每個停留的五個方向都由 Claude 看過，在 Mac 的 Chrome 畫的，不是手機。同一課裡重複的停留（貓牛式後 6 個、深蹲肌力後 2 個）沒有另外看，每位共看 47 個。
+
+| 教練 | 看到的 | 參考檢查沒過的 |
+|---|---|---|
+| Luna | 沒看到錯。嬰兒式膝蓋後面沒看到凹陷（#2094 量到 0.76） | 無 |
+| 阿橘 | 手短、頭大：舉手時手肘彎著繞過頭；前彎和下犬式時頭很靠近墊子。沒看到別的錯 | 舉手（armRaise 103–118）、側伸展（armGap 103）、深蹲（kneeBend 116）、眼鏡蛇式（elbowBend 65）、貓牛式（trunkForward 53）、深度前彎（trunkForward 116） |
+| 阿中 | 背心下襬在深蹲、前彎時拉到褲襠和臀部，已收短（[#2105](https://github.com/WangChengYeh/Yoga2/issues/2105)）。姿勢本身沒看到錯 | 深蹲（kneeBend 113）、戰士二式（kneePastToe 4，參考最多 3）、眼鏡蛇式（elbowBend 44） |
 
 ## 姿勢怎麼擺才對
 

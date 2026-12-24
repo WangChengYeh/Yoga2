@@ -172,8 +172,8 @@ async function step() {
       sh('npm', ['run', '-s', 'build'], { cwd: WORK });
       r = await run('web', 'scripts/android-web-test.sh');
     } else {
-      const pack = spawnSync('sh', ['android/package.sh'], { cwd: WORK, encoding: 'utf8', maxBuffer: 64 << 20 });
-      const apk = join(WORK, `android/build/out/Yoga2-${version}-android.apk`);
+      const pack = spawnSync('sh', ['android/package.sh', '--dev'], { cwd: WORK, encoding: 'utf8', maxBuffer: 64 << 20 });
+      const apk = join(WORK, `android/build/out/Yoga2-${version}-android-dev.apk`);
       if (pack.status !== 0 || !existsSync(apk)) r = { code: 2, result: null, tail: `android/package.sh failed\n${(pack.stdout || '').slice(-800)}${(pack.stderr || '').slice(-800)}` };
       else {
         const inst = spawnSync(ADB, ['-s', phone() || '', 'install', '-r', apk], { encoding: 'utf8' });

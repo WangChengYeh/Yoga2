@@ -21,6 +21,8 @@ It then runs offline.
 - A course pack or a coach's GLB is picked in macOS's own file panel (`main.swift`, `runOpenPanelWith`).
 - The menu bar has About, Quit, Reload (Command-R), Full Screen (Control-Command-F) and the editing commands.
   A link to another site opens in the person's browser.
+- What comes in goes by one set of rules, the same file in the iPhone app (`AppGuard.swift`): only the app's own pages load (in a frame too),
+  the server inside answers only requests addressed to it, and an AI model is downloaded only from the list packed in the app.
 
 ## Build
 
