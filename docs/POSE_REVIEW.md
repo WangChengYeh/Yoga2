@@ -65,15 +65,15 @@ ZOOM=3 ONLY=y1-squat npm run test:pose-review   # 放大
 | 眼鏡蛇式 | 胸口抬起、恥骨和大腿貼地、手肘彎著，高度看自己（[Yoga Journal](https://www.yogajournal.com/poses/cobra-pose-2/)，課程包的 `yj-cobra`） | 手肘彎約 28°、骨盆貼近墊子、胸口高 | 高的眼鏡蛇（人選的） |
 | 下犬式 | 臀部最高的倒 V，背先拉長，膝蓋可微彎，腳跟不必落地（[Yoga Journal](https://www.yogajournal.com/poses/downward-facing-dog/)、[Yoga International](https://yogainternational.com/article/view/7-common-misconceptions-about-down-dog/)） | 背和手臂一直線、腿直 | 一般 |
 
-## 三位教練一張一張看（2026-12-24，v0.20.33）
+## 三位教練一張一張看（2026-12-24）
 
-上面的表量的是 Luna。三位教練每個停留的五個方向都由 Claude 看過，在 Mac 的 Chrome 畫的，不是手機。同一課裡重複的停留（貓牛式後 6 個、深蹲肌力後 2 個）沒有另外看，每位共看 47 個。
+上面的表量的是 Luna。26 個不同的停留，三位教練從正面、斜前、側面、背面畫出來，Claude 看過，三位沒參與擺姿勢的助手也只憑圖評過。是在電腦上用程式的骨架和模型畫的，不是手機。
 
 | 教練 | 看到的 | 參考檢查沒過的 |
 |---|---|---|
-| Luna | 沒看到錯。嬰兒式膝蓋後面沒看到凹陷（#2094 量到 0.76） | 無 |
-| 阿橘 | 手短、頭大：舉手時手肘彎著繞過頭；前彎和下犬式時頭很靠近墊子。沒看到別的錯 | 舉手（armRaise 103–118）、側伸展（armGap 103）、深蹲（kneeBend 116）、眼鏡蛇式（elbowBend 65）、貓牛式（trunkForward 53）、深度前彎（trunkForward 116） |
-| 阿中 | 背心下襬在深蹲、前彎時拉到褲襠和臀部（[#2105](https://github.com/WangChengYeh/Yoga2/issues/2105)）。姿勢本身沒看到錯 | 深蹲（kneeBend 113）、戰士二式（kneePastToe 4，參考最多 3）、眼鏡蛇式（elbowBend 44） |
+| Luna | 姿勢對。三角式前腿內側的短褲鼓起一塊，是模型的褲子 | 無 |
+| 阿中 | 姿勢對。背心下襬在深蹲、前彎時拉到褲襠和臀部（[#2105](https://github.com/WangChengYeh/Yoga2/issues/2105)） | 無 |
+| 阿橘 | 身體做不到的寫在下面「阿橘做不到的」；牛式的尾巴碰到頭 | 只有下面寫的那幾項，用他自己的數字 |
 
 ## 姿勢怎麼擺才對
 
