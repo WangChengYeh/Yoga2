@@ -1,6 +1,6 @@
 # 功能總表
 
-更新日期：2026-12-24（對照到 v0.20.32）。人在網頁或 App 裡碰得到的每一個功能，一列一個：做什麼、程式在哪、各平台差在哪、哪份文件寫它、哪些測試守著。用字照 [TERMS.md](TERMS.md)。
+更新日期：2026-12-24（對照到 v0.20.41）。人在網頁或 App 裡碰得到的每一個功能，一列一個：做什麼、程式在哪、各平台差在哪、哪份文件寫它、哪些測試守著。用字照 [TERMS.md](TERMS.md)。
 
 **怎麼讀**
 
@@ -102,7 +102,7 @@
 
 | 功能 | 程式 | 平台差異 | 文件 | 測試 |
 |---|---|---|---|---|
-| 相機按鈕：記得你要不要開；第一次上課才問；被拒絕時按鈕有驚嘆號 | `src/flow/default-media.js`、`src/devices/platform/media-wish.js` | 被拒絕後再按：iPhone、Android 打開系統設定頁；Mac、Windows、網頁只說到哪裡打開 | RULES.md、ARCHITECTURE.md | `default-media`、`media-wish`、`permission-help`、`mac-camera-on-use`；完整「the person turns the camera on」 |
+| 相機按鈕：記得你要不要開；第一次上課才問；被拒絕或找不到相機時按鈕有驚嘆號 | `src/flow/default-media.js`、`src/devices/platform/media-wish.js` | 被拒絕後再按：iPhone、Android 打開系統設定頁；Mac、Windows、網頁只說到哪裡打開 | RULES.md、ARCHITECTURE.md | `default-media`、`media-wish`、`permission-help`、`mac-camera-on-use`；完整「the person turns the camera on」 |
 | 相機看你的姿勢，畫面不離開裝置 | `src/devices/body-camera/session.js`、`src/coach/watch/pose-worker.js` | 一樣 | POSE_EVALUATION.md | `camera-session`、`pose-worker`、`one-person-twice`；自測「camera pose engine」 |
 | 上課時右邊顯示你的相機畫面和骨架，像鏡子 | `src/coach/watch/debug-view.js`、`pose-debug.js` | 一樣 | README.md | `camera-debug-default`、`frame-still`、`pose-debug`；完整 1427、1434；CI `test:mirror` |
 | 相機畫面上兩副骨架：橘色是你，綠色是「你的身材做她的姿勢」；差最多的關節用紅圈圈起來 | `src/coach/watch/pose-compare.js` | 一樣 | README.md、POSE_EVALUATION.md | `pose-compare`；完整 1445、「ideal skeleton」 |
@@ -145,7 +145,7 @@
 | 都可以 | 停止語音、安靜、太吵；停止聆聽、不要聽了 | 她不說話；只關麥克風，相機照舊 | `voice-controls.js` | `voice-controls`、`default-media` |
 | 都可以 | 截圖、拍螢幕照；回報問題，接著說一句；檢查更新；重試聲音；重試 AI 教練 | 按那顆按鈕 | `voice-controls.js` | `voice-controls`；完整 297、219 |
 | 都可以 | 離開瑜伽館、打開娛樂模式；回瑜伽館、回到練習 | 到小鎮；回來 | `src/coach/talk/voice-panel.js` | `voice-guidance-panel`；完整 |
-| 都可以 | 第二關、下一關、進去、去健身房、看企鵝、回地圖、離開、再一次（過關後） | 走到那一關；回地圖 | `src/coach/talk/coach-tools.js` | `level-words`、`coach-tools` |
+| 都可以 | 第二關、下一關、進去、去健身房、去看企鵝、回地圖、離開、再一次（過關後） | 走到那一關；回地圖 | `src/coach/talk/coach-tools.js` | `level-words`、`coach-tools` |
 | 小鎮 | 往前走兩公尺、向東走三步、後退、過來；向左轉九十度、轉一圈、面向東邊、轉過來；跳三下 | 走、轉、跳（最多三步，用「然後」接） | `coach-tools.js` | `coach-tools`、`play-motion` |
 | 小鎮 | 跳舞、轉圈的舞、揮手臂的舞；全壘打、安打、三振 | 跳舞 | `coach-tools.js` | `coach-tools`；完整 227 |
 | 小鎮 | 近一點、拉遠、從側面看、俯瞰街景；坐計程車、去山頂站、坐到南站、我要下車；回到墊子；停下來 | 鏡頭；計程車；走回墊子；停 | `coach-tools.js` | `coach-tools`、`taxi-ride` |
@@ -164,10 +164,10 @@ AI 可以選的指令是 `voice-controls.js` 的 `AI_COMMANDS`（32 個，含十
 | AI 只在練瑜伽時開：到小鎮、看表演時放掉模型，回來再載入 | `src/flow/ai-for-yoga.js`、`src/devices/ai/runner.js` | 一樣 | RULES.md | `ai-for-yoga`、`local-ai`、`app-bridges`；完整 1189；自測（Mac）1189 |
 | AI 準備好會打招呼；「和 Luna 打招呼」按鈕 | `src/coach/talk/voice-panel.js`、`src/flow/default-media.js` | 一樣（沒有 AI 就不會打招呼） | README.md | `default-media`、`voice-guidance-panel` |
 | 持續姿勢偏差時，AI 補充說明（預設 20 秒一次） | `src/coach/talk/hint-speech.js` | 沒有 AI、或這台裝置回答超過 1 秒就沒有 | HINT_STATE.md | `hint-speech` |
-| 回報這句：按兩次，把 AI 的那一句公開回報 | `src/flow/report-panel.js` | 一樣 | STORE_ANDROID.md、`privacy.html` | `report-panel`、`report-answer-size` |
+| 回報這句：按兩次，把教練最後那句回答公開回報 | `src/flow/report-panel.js` | 一樣 | STORE_ANDROID.md、`privacy.html` | `report-panel`、`report-answer-size` |
 | 教練說話 | `src/devices/sound-out/speaker.js`、`src/coach/talk/lines.js` | 網頁、Mac、Windows：瀏覽器或 WebView 的聲音。iPhone、Android：App 播放。沒有中文語音會說去哪裡下載 | ARCHITECTURE.md | `voice-session`、`lines`、`android-voice`、`tts-shim`；自測「speech output …」 |
 | 聲音按鈕：關掉就全部沒聲音，會記住 | `src/devices/sound-out/wish.js` | 一樣 | MODULES.md | `sound-wish`、`sound-out`；完整 219 |
-| 麥克風按鈕：可以單獨關；相機關了它也關 | `src/flow/default-media.js` | 一樣 | README.md | `default-media`；完整 1428 |
+| 麥克風按鈕：可以單獨關；相機關了它也關；相機被拒絕或找不到時它也有驚嘆號，因為聽不到 | `src/flow/default-media.js` | 一樣 | README.md | `default-media`；完整 1428 |
 | 表演的配樂；她說話時音樂讓開 | `src/devices/sound-out/music.js`、`floor.js` | iPhone 要先點過畫面才有聲音 | MODULES.md、SHOW_CHECKLIST.md | `sound-unlock`、`story-sound`；完整「its sound plays」；`scripts/check-shows.mjs` |
 | 來電時不聽，音量放回去 | `PhoneCall.java`、`CallAudio.java` | 只有 Android App | VOICE.md | `phone-call`、`call-release` |
 

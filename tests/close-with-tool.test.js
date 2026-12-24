@@ -6,7 +6,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 
 const tool = (end) => `import { spawn } from 'node:child_process'; import { closeWithTool } from ${JSON.stringify(new URL('../scripts/close-with-tool.mjs', import.meta.url).href)};
   const child = closeWithTool(spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'])); console.log(child.pid); ${end}`;
-const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
+// Ended, but not yet collected by the system (Z, in a container whose first process is slow at it), is ended.
+const alive = (pid) => { try { process.kill(pid, 0); } catch { return false; } try { return !/\) Z /.test(readFileSync(`/proc/${pid}/stat`, 'utf8')); } catch { return true; } };
 for (const [how, end, stop] of [['stopped', 'setInterval(() => {}, 1000);', (p) => p.kill('SIGTERM')], ['ended by process.exit', 'setTimeout(() => process.exit(0), 50);', () => {}]]) {
   test(`issue 2166: a test tool ${how} takes its browser with it`, async () => {
     const p = spawn(process.execPath, ['--input-type=module', '-e', tool(end)], { stdio: ['ignore', 'pipe', 'inherit'] });

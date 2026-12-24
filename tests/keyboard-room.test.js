@@ -9,6 +9,7 @@ test('issue 566: how much the keyboard covers', () => {
   assert.equal(keyboardCover(852, { height: 472, offsetTop: 0 }), 380);
   assert.equal(keyboardCover(852, { height: 800, offsetTop: 0 }), 0, 'a toolbar is not a keyboard');
   assert.equal(keyboardCover(852, null), 0);
+  assert.equal(keyboardCover(852, { height: 426, offsetTop: 100, scale: 2 }), 0, 'issue 2150: the page zoomed is no keyboard'); assert.equal(keyboardCover(852, { height: 236, offsetTop: 100, scale: 2 }), 380);
 });
 
 test('issue 566: the menu ends above the keyboard and the field being typed in is brought into view', () => {

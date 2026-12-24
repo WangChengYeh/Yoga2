@@ -4,7 +4,7 @@
 // scrolled into what is left.
 export function keyboardCover(layoutHeight, viewport) {
   if (!viewport || !(layoutHeight > 0)) return 0;
-  const covered = layoutHeight - viewport.height - (viewport.offsetTop || 0);
+  const zoom = viewport.scale || 1, covered = zoom > 1.01 ? layoutHeight - viewport.height * zoom : layoutHeight - viewport.height - (viewport.offsetTop || 0); // the page made larger with two fingers shows less of itself: no keyboard
   return covered > 80 ? Math.round(covered) : 0; // under 80 px is a toolbar, not a keyboard
 }
 const TYPING = new Set(['INPUT', 'TEXTAREA']);
