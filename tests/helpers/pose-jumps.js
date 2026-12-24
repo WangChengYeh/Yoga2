@@ -9,7 +9,7 @@ import { coachMotionAt } from '../../src/coach/lesson/course.js';
 import { ALL_LESSONS } from '../../src/courses/index.js';
 
 // Going down to the floor and up again she steps and falls onto her hands in half a second (阿橘 tips over the furthest: a big head on short legs); elsewhere she moves slowly.
-const FLOOR = { cm: 13, deg: 30 }, HIS_FLOOR = { cm: 15.5, deg: 30 }, STANDING = { cm: 6, deg: 22 };
+const FLOOR = { cm: 13, deg: 30 }, HIS_FLOOR = { cm: 13, deg: 30 }, STANDING = { cm: 6, deg: 22 };
 const lessons = [...new Map(Object.values(ALL_LESSONS).map((l) => [JSON.stringify([1, 2.5, 4, 6, 9, 13, 17, 26].map((t) => coachMotionAt(l.id, t))), l])).values()]; // one of those that move alike
 const floor = lessons.filter((l) => coachMotionAt(l.id, 2).floor?.on > 0); // they get down the same way: seen once
 /** part: 0 or 1, every other lesson. */
