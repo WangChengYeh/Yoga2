@@ -8,7 +8,7 @@ These are the tools that make it and look at it. What "OK" means for the result 
 | `glb_edit.py` | Changes a released avatar GLB: bust, eyes, clothes, wrists, face, belly, limbs, back, arms, elbows. Every option is one change; `public/models/luna-source.json` records the options the current coach was built with (`build`) and why each change was made (`modifications`). |
 | `render_views.mjs` | Draws any coach GLB from the front, 45 degrees and the side, as the app draws her and under a hard light from the side, and with her head down, up and turned. |
 | `fit_outlines.py` | Fits one smooth change of the chin and jaw to a 45-degree and a side picture at once; `glb_edit.py --shape-field` applies it. `face-outlines-20.json` is the one in the app. |
-| `compare_views.py` | How far a build is from the owner's pictures, in mm, and pictures one above the other. |
+| `compare_views.py` | How far Luna's chin is from the two AI pictures she was made after, in mm, with limits (`match-limits.json`) and a record (`luna-match.json`) no new Luna gets in without; and pictures one above the other. |
 | `look20.py` | Luna as a woman of 20: small changes of the face's texture and shape, every amount a setting. |
 | `same_but.py` | Compares two builds part by part and says what changed: the rig, weights, UVs, body, hair, nose, eyes and mouth must not (Fail), the rest is listed. |
 | `outlines.py` | Reads outlines and lays a picture on ours; used by the two above. |

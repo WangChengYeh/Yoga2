@@ -1,0 +1,41 @@
+// Luna's face against the two AI pictures she was made after (docs/GLB_CHANGE.md, step 5, number 8). Measured on the Mac, not here
+// (tools/coach-glb/compare_views.py needs MediaPipe): here, that it was done for the very model in this commit, with pictures that
+// are in the repository, and that she passed. ChengYeh, 2026-12-25: 「这个 check 就是要 check」.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+
+const at = path => new URL(`../${path}`, import.meta.url), sha = path => createHash('sha256').update(readFileSync(at(path))).digest('hex');
+const record = JSON.parse(readFileSync(at('tools/coach-glb/luna-match.json'), 'utf8')), limits = JSON.parse(readFileSync(at('tools/coach-glb/match-limits.json'), 'utf8')).mm;
+// The Luna who was in the app before this check had a limit. She does not pass: 「现在这一张图就是不 OK」 (ChengYeh, 2026-12-25). No other GLB may be here.
+const BEFORE = 'd1d09cb2f00a1ac69f1289cd05e2345573621ee0db325f12b8d29e37a07d1ede';
+const JUDGED = { 45: ['cheek to chin', 'under the chin'], side: ['mouth to chin', 'under the chin'] };
+const over = r => Object.entries(JUDGED).flatMap(([view, names]) => names.filter(n => { const got = r.pictures[view]?.mm?.[n]; return !got || !(got[0] <= limits[n][0] && got[1] <= limits[n][1]); }).map(n => `${view} ${n}`));
+
+test('issue 2218: the Luna in the app was held against her two pictures, and her chin is theirs', () => {
+  const glb = sha('public/models/luna-v2.glb');
+  assert.equal(record.glb, glb, 'another Luna, not measured yet: node tools/coach-glb/render_views.mjs, then compare_views.py --record (docs/GLB_CHANGE.md, step 5, number 8)');
+  for (const view of Object.keys(JUDGED)) { const p = record.pictures[view]; assert.ok(p, `no numbers for the ${view} picture: ${record.over.join('; ')}`);
+    assert.match(p.file, /^tools\/coach-glb\/[\w-]+\/[\w.-]+\.(png|jpe?g|webp)$/); assert.ok(existsSync(at(p.file)), p.file); assert.equal(sha(p.file), p.sha256, p.file); }
+  if (glb === BEFORE) return assert.ok(over(record).length && record.over.length, 'she was judged not good enough: a check that passes her is no use');
+  assert.deepEqual([over(record), record.over], [[], []]);
+});
+// 「我们不是有讲要 AI 去直接看影像吗？怎么后来都不见了？」 (ChengYeh, 2026-12-25): numbers alone let a square chin through; someone looks, and writes what was seen.
+const PLACES = ['下巴', '臉型', '眼睛', '鼻子', '嘴巴', '頭髮', '手機畫面'];
+const unseen = looked => PLACES.filter(p => !(looked.seen?.[p]?.trim().length >= 4) || looked.seen[p].includes('沒看過'));
+test('issue 2218: the whole face was looked at beside the pictures, and on a phone screen', () => {
+  const looked = JSON.parse(readFileSync(at('tools/coach-glb/luna-looked.json'), 'utf8')), glb = sha('public/models/luna-v2.glb');
+  assert.equal(looked.glb, glb, 'another Luna, not looked at yet: write what is seen in tools/coach-glb/luna-looked.json (docs/GLB_CHANGE.md, step 5, number 8)');
+  if (glb === BEFORE) return assert.equal(looked.ok, false);
+  assert.deepEqual(unseen(looked), [], 'not looked at'); assert.equal(looked.ok, true, 'looked at, and not good enough');
+});
+test('issue 2218: a place left out, or 「沒看過」, is not looked at', () => {
+  const seen = Object.fromEntries(PLACES.map(p => [p, '和參考圖一樣']));
+  assert.deepEqual(unseen({ seen }), []); assert.deepEqual(unseen({ seen: { ...seen, 下巴: '沒看過', 鼻子: '' } }), ['下巴', '鼻子']); assert.equal(unseen({}).length, PLACES.length);
+});
+test('issue 2218: a missing number never passes, and a chin on the limit does', () => {
+  const good = { pictures: Object.fromEntries(Object.entries(JUDGED).map(([v, names]) => [v, { mm: Object.fromEntries(names.map(n => [n, limits[n]])) }])) };
+  assert.deepEqual(over(good), []); assert.deepEqual(over({ pictures: { ...good.pictures, side: undefined } }), ['side mouth to chin', 'side under the chin']);
+  assert.deepEqual(over({ pictures: { ...good.pictures, 45: { mm: { ...good.pictures[45].mm, 'cheek to chin': [1.01, 1.5] } } } }), ['45 cheek to chin']);
+});
