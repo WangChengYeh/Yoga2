@@ -5,8 +5,8 @@
 // What is Yoga2's: the target is the coach's own pose at this moment (her bones, skeleton.js), not a drawing of a still
 // pose, and points are [x, y] in the camera picture (0…1, x to the picture's right, y down), as MediaPipe gives them.
 
-import { FOLD_ROOM, foldShort, warningOf } from './pose-body.js?v=0.20.42';
-import { seatUp, spokenCue } from './spoken-cue.js?v=0.20.42';
+import { FOLD_ROOM, foldShort, warningOf } from './pose-body.js?v=0.20.43';
+import { seatUp, spokenCue } from './spoken-cue.js?v=0.20.43';
 
 export const JOINTS = Object.freeze([
   { key: 'lsh', name: '左肩', a: 13, b: 11, c: 23, cue: '調整左手臂高度，讓上臂與軀幹夾角接近目標' },
