@@ -24,6 +24,7 @@ public final class CallModeTest {
         check(!CallMode.enter(false, true), "issue 1635: a call has the audio");
         // Leaving: after her sentence; the phone back to normal unless a call has it.
         check(CallMode.waitToLeave(true) && !CallMode.waitToLeave(false), "issue 1634: wait for her sentence");
+        check(CallMode.asCall(true, 1f) && !CallMode.asCall(true, 0f) && !CallMode.asCall(false, 1f), "a sentence at volume 0 is no call audio: the call volume does not go to 0");
         check(CallMode.backToNormal(true, false), "done listening: normal");
         check(!CallMode.backToNormal(true, true), "issue 1635: a call's mode is not touched");
         check(!CallMode.backToNormal(false, false), "issue 1744: a call took it: our request kept for the call's end");
