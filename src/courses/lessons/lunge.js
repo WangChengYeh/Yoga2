@@ -3,7 +3,7 @@ import { sourced } from '../references.js?v=0.20.33';
 
 // 訓練重點 PDF 直立組「向前馬步」: 前膝不超過腳尖太多、後膝朝地、軀幹直立. Right foot forward, then
 // left; each side held 20 s (the PDF's 每側 15–30 秒).
-const IN = 5, HOLD = 20, OUT = 5, SIDE = IN + HOLD + OUT, STRIDE = .35, BACK = 1.15;
+const IN = 5, HOLD = 20, OUT = 5, SIDE = IN + HOLD + OUT, STRIDE = .35, BACK = 1.06;
 const depth = (t) => t < IN ? ease(t / IN) : t < IN + HOLD ? 1 : t < SIDE ? 1 - ease((t - IN - HOLD) / OUT) : 0;
 export default lesson({
   id: 'lunge', name: '向前馬步', english: 'Forward lunge', duration: 2 * SIDE,

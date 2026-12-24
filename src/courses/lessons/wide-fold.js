@@ -3,7 +3,7 @@ import { sourced } from '../references.js?v=0.20.33';
 
 // 訓練重點 PDF 直立組「兩腿水平拉筋」: 背打直、從髖關節前傾、不弓背. Feet wide, hinge from the hips
 // with a flat back, held 20 s.
-const OPEN = 4, DOWNTIME = 5, HOLD = 20, UPTIME = 5, CLOSE = 4, SPREAD = .44, FOLD = 1.45;
+const OPEN = 4, DOWNTIME = 5, HOLD = 20, UPTIME = 5, CLOSE = 4, SPREAD = .44, FOLD = 1.5;
 const at = [OPEN, OPEN + DOWNTIME, OPEN + DOWNTIME + HOLD, OPEN + DOWNTIME + HOLD + UPTIME];
 export default lesson({
   id: 'wide-fold', name: '兩腿水平拉筋', english: 'Wide-legged forward bend', duration: at[3] + CLOSE,

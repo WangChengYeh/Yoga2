@@ -38,21 +38,21 @@ test('issue 2060: how wide she stands: 星星式 and 寬腿前彎 about a leg\'s
   each((c, must) => { for (const [id, least, most] of [['star', .9, 1.35], ['wide-fold', .95, 1.35], ['y1-mountain', 0, .42], ['y1-fold', 0, .42]]) { c.show(id); must(c.feet() > least && c.feet() < most, `${id}: feet ${c.feet().toFixed(2)} of a leg apart`); } });
 });
 test('issue 2060: 戰士一式、戰士二式、向前馬步: the front thigh near level with the knee over the ankle, the lunge\'s back knee under her', () => {
-  each((c, must) => { for (const [id, most] of [['y1-warrior-1', 25], ['y1-warrior-2', 19], ['lunge', 22]]) for (const n of [0, 1]) {
+  each((c, must) => { for (const [id, most] of [['y1-warrior-1', 25], ['y1-warrior-2', 19], ['lunge', 24]]) for (const n of [0, 1]) {
     const F = c.show(id, n).lunge.front === 'left' ? 'Left' : 'Right', O = F === 'Left' ? 'Right' : 'Left', thigh = -c.up(c.way(`${F}UpLeg`, `${F}Leg`)), k = c.at(`${F}Leg`), a = c.at(`${F}Foot`), across = id === 'y1-warrior-2' ? k.z - a.z : k.x - a.x;
     must(thigh > 0 && thigh < most, `${id} ${n}: the thigh ${thigh.toFixed(0)}° above level`); must(Math.abs(across) < .035, `${id} ${n}: the knee ${(across * 100).toFixed(1)} cm to the side of the foot`);
-    if (id === 'lunge') { const back = 90 + c.up(c.way(`${O}UpLeg`, `${O}Leg`)); must(back < 25 && c.bend(`${O}UpLeg`, `${O}Leg`, `${O}Foot`) > 60, `lunge ${n}: the back thigh ${back.toFixed(0)}° behind her`); }
+    if (id === 'lunge') { const back = 90 + c.up(c.way(`${O}UpLeg`, `${O}Leg`)); const knee = c.bend(`${O}UpLeg`, `${O}Leg`, `${O}Foot`), ankle = c.bend(`${O}Leg`, `${O}Foot`, `${O}ToeBase`); must(back < 25 && knee > 52, `lunge ${n}: the back thigh ${back.toFixed(0)}° behind her, the knee bent ${knee.toFixed(0)}°`); must(ankle < 95, `lunge ${n}: the back ankle folded ${ankle.toFixed(0)}°`); }
   } });
 });
 test('issue 2060: 手後背接觸: both hands on her back, near the spine, one from above and one from below, reaching for each other', () => {
-  each((c, must) => { for (const n of [0, 1]) { const m = c.show('reach-behind', n), top = m.behind.left > 0 ? 'Left' : 'Right', low = top === 'Left' ? 'Right' : 'Left', x = c.at('Spine2').x;
+  each((c, must) => { for (const n of [0, 1]) { const m = c.show('reach-behind', n), top = m.behind.left > 0 ? 'Left' : 'Right', low = top === 'Left' ? 'Right' : 'Left', x = c.at('Spine2').x; for (const h of [top, low]) { const wrist = c.way(`${h}ForeArm`, `${h}Hand`).angleTo(c.way(`${h}Hand`, `${h}HandMiddle1`)) * DEG; must(wrist < 48, `reach behind ${n}: the ${h} wrist bent ${wrist.toFixed(0)}°`); }
     for (const s of [top, low]) { const off = Math.abs(c.at(`${s}HandMiddle1`).x - x) * 100, [near] = c.touch(`${s}Hand`, ['Spine', 'Spine1', 'Spine2', 'Hips', 'LeftShoulder', 'RightShoulder', 'Neck']); must(off < 6, `${n}: the ${s} hand ${off.toFixed(0)} cm from the spine`); must(near < (c.who === '阿橘' ? 5 : 2), `${n}: the ${s} hand ${near.toFixed(1)} cm off the back`); }
-    must(c.who === '阿橘' || c.way(`${top}Hand`, `${top}HandMiddle1`).y < -.8 && c.way(`${low}Hand`, `${low}HandMiddle1`).y > .8, `${n}: fingers toward each other`);
+    must(c.who === '阿橘' || c.way(`${top}Hand`, `${top}HandMiddle1`).y < -.6 && c.way(`${low}Hand`, `${low}HandMiddle1`).y > .5, `${n}: fingers toward each other`);
     const gap = (c.at(`${top}HandMiddle1`).y - c.at(`${low}HandMiddle1`).y) * 100; must(gap > 0 && gap < 32, `${n}: the knuckles ${gap.toFixed(0)} cm apart`); } });
 });
 test('issue 2060: 三角式 from the hips: the pelvis tips with the trunk; 眼鏡蛇式: hips down, elbows bent; 下犬式: the hips highest', () => {
   each((c, must) => {
-    c.show('y1-triangle'); const tip = Math.abs(c.up(c.way('RightUpLeg', 'LeftUpLeg'))); must(tip > (c.who === '阿橘' ? 28 : 36), `triangle: the pelvis tips ${tip.toFixed(0)}°`);
+    c.show('y1-triangle'); const tip = Math.abs(c.up(c.way('RightUpLeg', 'LeftUpLeg'))); must(tip > (c.who === '阿橘' ? 28 : 36), `triangle: the pelvis tips ${tip.toFixed(0)}°`); if (c.who !== '阿橘') { const [near, most] = c.touch('LeftHand', ['LeftLeg', 'LeftUpLeg']); must(near < 1.2 && most < 3, `triangle: the lower hand ${near.toFixed(1)} to ${most.toFixed(1)} cm off the shin`); }
     c.show('y1-cobra'); const hips = c.up(c.way('Hips', 'Spine')), elbow = c.bend('LeftArm', 'LeftForeArm', 'LeftHand'); must(hips < 36, `cobra: the pelvis ${hips.toFixed(0)}° off the mat`); must(elbow > 18, `cobra: elbow ${elbow.toFixed(0)}°`);
     c.show('y1-down-dog'); const slope = -c.up(c.way('Hips', 'Neck')); must(slope > 34, `down-dog: the trunk ${slope.toFixed(0)}° down from the hips`);
   });

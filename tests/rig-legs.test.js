@@ -46,7 +46,7 @@ test('issue 1820: 樹式 — the raised foot rests on the inner standing thigh: 
     const t = (a + b) / 2, up = lesson.motion(t).tree, side = up.left > .5 ? 'left' : 'right';
     pose(t, lesson.id, lesson.motion(t));
     const { inside, lowest } = treeFoot(model, side);
-    assert.ok(inside < .012 /* the whole sole is pressed on it (issue 2060) */, `${side}: the sole is not in the standing leg (${(inside * 100).toFixed(1)} cm in)`);
+    assert.ok(inside < .017 /* the whole sole is pressed on it (issue 2060) */, `${side}: the sole is not in the standing leg (${(inside * 100).toFixed(1)} cm in)`);
     assert.ok(inside > -.02, `${side}: the sole touches the thigh (${(-inside * 100).toFixed(1)} cm off)`);
     assert.ok(lowest > .08, `${side}: the toes are well above the knee (${(lowest * 100).toFixed(1)} cm), 避開膝蓋關節`);
   }

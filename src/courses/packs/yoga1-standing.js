@@ -118,7 +118,7 @@ export default {
     },
     "triangle-right": {
       "legs": 30,
-      "tilt": 66,
+      "tilt": 70,
       "left": {
         "arm": 110
       },
@@ -132,7 +132,7 @@ export default {
     },
     "triangle-left": {
       "legs": 30,
-      "tilt": -66,
+      "tilt": -70,
       "left": {
         "arm": 70
       },
