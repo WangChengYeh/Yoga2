@@ -10,7 +10,8 @@ suits the model best, so what is still apart there is no fault of the laying. (L
 out a tenth larger or smaller, and the chin 3 mm up or down.) Then, in mm, what is judged (match-limits.json):
   45, side    the outline from below the mouth to the chin, and under the chin
   side        the top of the head with the bun, and the back of the head
-  front       the cheeks, the jaw and chin (MediaPipe's: there they lie before her neck), the top of the head
+  front       the cheeks, the jaw and chin (there they lie before her neck: MediaPipe's points in the picture, and ours where
+              the depth of her skin jumps, as MediaPipe draws a round chin on a square one), the top of the head
 The top and back are measured both ways: what the model lacks and what it has too much. The rest is printed with a dash and not
 judged: the top and back of the head at 45 degrees (a near camera makes what is behind smaller: in luna_mei_2179/ai-45.png her
 face is turned 42 degrees and the back of her head fits 30, against her own side picture; from the side it is all as far away), the brow (her hair hangs over it), and the eyes, brows, nose and mouth, as MediaPipe reads a drawn face up to 5 mm off.
@@ -22,6 +23,7 @@ Writes <out>-front.png, <out>-45.png and <out>-side.png: the picture, this build
 Needs: pip install -r scripts/coach/requirements-face.txt scipy pillow   (Python 3.12; nothing outside this repository)."""
 import argparse, hashlib, json, os, sys
 import cv2, numpy as np
+from scipy.interpolate import CubicSpline
 from scipy.ndimage import gaussian_filter1d
 from scipy.optimize import least_squares
 from scipy.spatial import cKDTree
@@ -102,7 +104,24 @@ def part(im):
     return im[OFF:OFF + 1200, OFF:OFF + 900]
 
 
-def against(view, pic, views):
+def chin(depth):
+    """the edge of her jaw and chin from the front, in the rows and columns of the other pictures: down each column from her
+    mouth, the first place where what lies 2 mm lower is 8 mm further away"""
+    v = depth[:, :, 0].astype(int); q = []
+    for x in range(560, 941, 2):
+        for y in range(1150 if abs(x - 750) > 75 else 1260, 1420):
+            if v[y, x] > 0 and v[y, x] - v[y + 6, x] > 7: q.append((x, y + 3)); break
+    assert len(q) > 100, 'no chin in the depth picture'; return np.array(q, float) - OFF
+
+
+def corner(q):
+    """the sharpest turn of a chin's edge, degrees over 8 mm: a round chin (ai-front.png of luna_chin_2230) 13, a square one 22 and more"""
+    s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))] / MM; t = np.arange(0, s[-1], .5); k = 16
+    p = gaussian_filter1d(np.c_[np.interp(t, s, q[:, 0]), np.interp(t, s, q[:, 1])], 3, axis=0, mode='nearest'); a, b = p[k:-k] - p[:-2 * k], p[2 * k:] - p[k:-k]
+    turn = np.degrees(np.abs(np.arctan2(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0], (a * b).sum(1)))); return round(float(turn[np.abs(p[k:-k, 0] - 450) < 132].max()), 1)
+
+
+def against(view, pic, views, depths=None):
     """the numbers of one picture against the nearest of the GLB's views ({degrees: picture}), and the picture as it was laid"""
     found, why, parts_of = [], None, {d: part(v) for d, v in views.items()}
     for flip in (False, True):                  # she may look the other way in the picture
@@ -118,13 +137,17 @@ def against(view, pic, views):
         inside = lambda q: q[(q[:, 1] > y0) & (q[:, 1] < y1) & (q[:, 0] > x0) & (q[:, 0] < x1)]
         each = [t.query(inside(q))[0] / MM for t, q in ((tree, whole), (ahead, b)) if len(inside(q))]
         mm[name] = [round(max(float(d.mean()) for d in each), 2), round(max(float(np.percentile(d, 90)) for d in each), 2)] if len(each) == 2 else [99.0, 99.0]
-    if view == 'front': d = np.linalg.norm(LA[JAW] - LB[JAW], axis=1) / MM; mm['jaw and chin'] = [round(float(d.mean()), 2), round(float(np.percentile(d, 90)), 2)]
+    if view == 'front':                     # both ways too: a square chin's corners stand out from a round one, and no point of the round one is far from them
+        edge = chin(depths[deg]); jaw = LB[JAW][np.argsort(LB[JAW][:, 0])]; x = np.arange(jaw[0, 0], jaw[-1, 0], 2); round_one = np.c_[x, CubicSpline(jaw[:, 0], jaw[:, 1])(x)]
+        each = [cKDTree(p).query(q)[0] / MM for p, q in ((edge, round_one), (round_one, edge[(edge[:, 0] > x[0]) & (edge[:, 0] < x[-1])]))]
+        mm['jaw and chin'] = [round(max(float(d.mean()) for d in each), 2), round(max(float(np.percentile(d, 90)) for d in each), 2)]
     for name, (y0, y1, x0) in ZONES.get(view, {}).items():
         d = tree.query(a[(a[:, 1] > y0) & (a[:, 1] < y1) & (a[:, 0] > x0)])[0] / MM; mm[name] = [round(float(d.mean()), 2), round(float(np.percentile(d, 90)), 2)]
     if view != 'side':
         for name, ids in FEATURES.items(): d = np.linalg.norm(LA[ids] - LB[ids], axis=1) / MM; mm[name] = [round(float(d.mean()), 2), round(float(d.max()), 2)]
     M = M + np.array([[0, 0, OFF], [0, 0, OFF]]); laid = cv2.warpAffine(im, M, (1500, 1650), flags=cv2.INTER_AREA if k < 1 else cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
-    return {'degrees': deg, 'larger': round(k, 3), 'turn': round(turn, 2), 'mirrored': flip, 'mm': mm}, laid, whole + OFF, b + OFF
+    more = {'corner': corner(edge), 'corner in the picture': corner(round_one)} if view == 'front' else {}
+    return {**more, 'degrees': deg, 'larger': round(k, 3), 'turn': round(turn, 2), 'mirrored': flip, 'mm': mm}, laid, whole + OFF, b + OFF
 
 
 def judged(view, name):
@@ -136,6 +159,7 @@ def over(view, got):
     """the limits this picture's numbers do not keep"""
     bad = [f'{view}: her head is {got["turn"]}° over in the picture (limit {LIMITS["turn"]}°)'] if abs(got['turn']) > LIMITS['turn'] else []
     if abs(got['degrees'] - {'front': 0, '45': 45, 'side': 90}[view]) > LIMITS['degrees']: bad.append(f'{view}: the picture is seen from {got["degrees"]} degrees (limit {LIMITS["degrees"]} either side)')
+    if view == 'front' and not got['corner'] <= LIMITS['corner']: bad.append(f'front: her chin is square, a corner of {got["corner"]}° over 8 mm (limit {LIMITS["corner"]}°, the picture {got["corner in the picture"]}°)')
     for name, (mean, most) in got['mm'].items():
         lim = judged(view, name)
         if lim and not (mean <= lim[0] and most <= lim[1]): bad.append(f'{view} {name}: {mean} mm, at most {most} mm (limits {lim[0]} and {lim[1]})')
@@ -164,15 +188,19 @@ if __name__ == '__main__':
     for view, path in (('front', O.pic_front), ('45', O.pic45), ('side', O.pic90)):
         if not path: continue
         views = {d: read(f'{O.views}/{n}.png') for d, n in VIEWS[view].items()}
-        try: got, laid, a, b = against(view, read(path), views)
+        depths = {d: read(f'{O.views}/depth-{d}.png') for d in views} if view == 'front' else None
+        try: got, laid, a, b = against(view, read(path), views, depths)
         except Unfit as e: bad.append(f'{view}: {os.path.basename(path)} cannot be used: {e}'); continue
-        ours = views[got['degrees']]; both = ours.copy(); cv2.polylines(both, [np.round(b * 8).astype(np.int32)], True, (40, 40, 220), 2, cv2.LINE_AA, 3); cv2.polylines(both, [np.round(a * 8).astype(np.int32)], True, (200, 90, 20), 2, cv2.LINE_AA, 3)
+        ours = views[got['degrees']]; both = ours.copy()
+        if depths: cv2.polylines(both, [np.round(chin(depths[got['degrees']]) + OFF).astype(np.int32)], False, (200, 90, 20), 2, cv2.LINE_AA)
+        cv2.polylines(both, [np.round(b * 8).astype(np.int32)], True, (40, 40, 220), 2, cv2.LINE_AA, 3); cv2.polylines(both, [np.round(a * 8).astype(np.int32)], True, (200, 90, 20), 2, cv2.LINE_AA, 3)
         rows = [('picture', laid), ('this build', ours), ('both outlines', both)] + ([('before', read(f'{O.before}/{VIEWS[view][got["degrees"]]}.png'))] if O.before else [])
         for name, im in rows: cv2.putText(im, name, (20, 40), cv2.FONT_HERSHEY_SIMPLEX, .9, (255, 255, 255), 6, cv2.LINE_AA); cv2.putText(im, name, (20, 40), cv2.FONT_HERSHEY_SIMPLEX, .9, (0, 0, 0), 2, cv2.LINE_AA)
         cv2.imwrite(f'{O.out}-{view}.png', np.hstack([im for _, im in rows]))
         wrong = over(view, got); bad += wrong; now['pictures'][view] = {'file': os.path.relpath(path, ROOT), 'sha256': sha(path), **got}
         print(f'\n{view}: {path}  (seen from {got["degrees"]} degrees, {got["larger"]} times larger, turned {got["turn"]}°{", mirrored" if got["mirrored"] else ""})')
         for name, (mean, most) in got['mm'].items(): print(f'{"FAIL" if any(w.startswith(f"{view} {name}:") for w in wrong) else " ok " if judged(view, name) else "  - "}  {name:16} {mean:5.2f} mm   {"at most" if name in FEATURES else "9 in 10 under"} {most:.2f} mm')
+    if 'front' in now['pictures']: print(f'\nfront: the sharpest corner of her chin {now["pictures"]["front"]["corner"]}°, in the picture {now["pictures"]["front"]["corner in the picture"]}° (limit {LIMITS["corner"]}°)')
     if O.pic_front:
         L, F = face(read(f'{O.views}/near-0.png')), face(read(O.pic_front))
         print('\nfront: ' + ('no face found' if L is None or F is None else "the face's width against the picture, eyes to chin: " + ' '.join(f'{100 * x:+.1f}%' for x in widths(L) / widths(F) - 1)))

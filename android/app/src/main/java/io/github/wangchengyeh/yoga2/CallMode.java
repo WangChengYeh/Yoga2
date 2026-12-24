@@ -36,6 +36,10 @@ final class CallMode {
     /** #1634: a sentence started as call audio is still being said: leaving now would move it to the earpiece. */
     static boolean waitToLeave(boolean coachSpeaking) { return coachSpeaking; }
 
+    /** The coach plays as call audio while the app listens, but not a sentence at volume 0 (a silent test): a phone's call volume
+     *  does not go to 0, the media volume does. */
+    static boolean asCall(boolean listening, float volume) { return listening && volume > 0; }
+
     /** Leaving call mode (normal: the app is done listening, not a call taking it): the phone's mode back to normal, but not
      *  while a call has it (the phone app's mode then). */
     static boolean backToNormal(boolean normal, boolean callBusy) { return normal && !callBusy; }
