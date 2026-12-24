@@ -42,6 +42,7 @@ test('issue 2110: a command said alone counts more; in a sentence, or anything e
 });
 test('issue 2110: a word that only sounds like a command counts as much as it, and is none itself', () => {
   for (const [word, command] of Object.entries(ALIKE)) { assert.ok(COMMANDS.includes(command), command); assert.ok(!COMMANDS.includes(word), word); assert.equal(SENTENCES.get(word), SENTENCES.get(command), word); }
+  assert.equal(ALIKE['太慢了'], '太快了', 'said to go faster, it was heard as its opposite');
 });
 test('issue 2110: each of them does something when said', () => {
   for (const c of COMMANDS) assert.ok(classifyUtterance(c) !== 'unknown' || classifyControl(c) || parseLevelPhrase(c) || parseShowPhrase(c), c);

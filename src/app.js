@@ -7,7 +7,7 @@ const coachModelUrl = coachUrl(); // early.js asked for it already
 const carModelUrl = versioned(new URL('taxi/taxi.glb', new URL(document.documentElement.dataset.modelUrl || './models/luna-v2.glb', location.href)).href);
 import { net, createNet } from './devices/net/index.js?v=0.20.53';
 import { coachUrl } from './flow/early.js?v=0.20.53';
-import { loadSavedCoach, setupCoachPanel, setCoachWearer, coachReady } from './coach/model/coach-glb.js?v=0.20.53';
+import { loadSavedCoach, renewSavedCoach, setupCoachPanel, setCoachWearer, coachReady } from './coach/model/coach-glb.js?v=0.20.53';
 import { disposeAvatar } from './coach/model/glb-avatar.js?v=0.20.53';
 import { createHallKittens } from './coach/roam/play-kittens.js?v=0.20.53';
 import { createCarCameras } from './coach/roam/car-cameras.js?v=0.20.53';
@@ -329,7 +329,7 @@ async function init() {
     window.__yoga2CoachSkeleton=()=>coachSkeletonSource?{...coachSkeletonSource(),arms:coachSkeletonSource.armJoints()}:null; // full test (issue 285)
     voicePanel?.attachModel(model); shownUntil = performance.now() + 1500; // the menu may be open: she is seen there at once
     };
-    await wearCoach(); setCoachWearer(wearCoach, { free: () => !levels?.drivesCoach() && !['enter', 'show'].includes(levels?.state.phase), luna: () => net.get(coachModelUrl, { what: 'Model' }) }); setupCoachPanel({ document, current: () => coachName });
+    await wearCoach(); setCoachWearer(wearCoach, { free: () => !levels?.drivesCoach() && !['enter', 'show'].includes(levels?.state.phase), luna: () => net.get(coachModelUrl, { what: 'Model' }) }); setupCoachPanel({ document, current: () => coachName }); if (coachName) void renewSavedCoach().then(id => id && runtimeLog.record('coach-change', { phase: 'renewed', code: id }), () => {} /* no network: the next visit */);
     const asked = state.playing; // begun while she was loading: it starts now that she is here
     state.time = 0; state.playing = false;
     setView('front');
