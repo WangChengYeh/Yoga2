@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { createBars } from '../src/devices/bars/index.js';
 import { createStageCamera, PLAY_FOV } from '../src/devices/stage-camera/index.js';
-import { rowShot } from '../src/devices/stage-camera/director.js';
+import { BODY, closeShot, rowShot } from '../src/devices/stage-camera/director.js';
 import { createClearPicture } from '../src/flow/rooms.js';
 
 const rect = (left, top, right, bottom) => ({ getBoundingClientRect: () => ({ left, top, right, bottom, width: right - left, height: bottom - top }) });
@@ -56,7 +56,15 @@ test('issue 2070: 看房: the stones of the path are under her soles, not 3 cm l
   assert.ok(top > -.01 && top <= 0, `${top}`); assert.ok(middle - high / 2 < -.09, 'and stand in the ground');
 });
 
-test('issue 2070: the end of a level on an upright phone: she goes up by half of what the bar and its message line cover, not under the buttons', () => {
-  const [w, h] = [360, 740], camera = view(w, h), canvas = { ...rect(0, 0, w, h), clientWidth: w, clientHeight: h }, middle = () => (1 - new THREE.Vector3(0, 1, 0).project(camera).y) / 2 * h, was = middle();
-  createClearPicture({ stageCamera: createStageCamera({ camera }), picture: { canvas }, bars: { cardBeside: () => 0, covers: () => 146 }, now: () => 0 })('result'); assert.ok(Math.abs(was - middle() - 63) < .5, `${was - middle()}`);
+test('issues 2070, 2133: the end of a level on an upright phone: all of her between the buttons as they really lie and the bar, never bigger, smaller only where she has to be', () => {
+  for (const [w, h, clock, scaled] of [[360, 740, 12, null], [390, 844, 12, null], [400, 1000, 12, false], [360, 792, 32, true], [393, 852, 59, true], [430, 932, 59, null]]) {
+    const top = clock + 48, camera = new THREE.PerspectiveCamera(PLAY_FOV, w / h, .1, 100), shot = closeShot(0, PLAY_FOV); camera.position.set(...shot.pos); camera.lookAt(...shot.target); camera.updateMatrixWorld();
+    const canvas = { ...rect(0, 0, w, h), clientWidth: w, clientHeight: h }, px = (x, y) => { const p = new THREE.Vector3(x, y, 0).project(camera); return [(p.x + 1) / 2 * w, (1 - p.y) / 2 * h]; }, tall = () => px(0, 0)[1] - px(0, BODY)[1], was = tall();
+    const bars = createBars({ defaultView: { getComputedStyle: () => ({ content: '""', height: '72px' }) }, getElementById: id => (id === 'level-panel' ? rect(12, h - 74, w - 12, h - 16) : id === 'camera-toggle' ? rect(160, clock, 208, top) : null) }), clear = createClearPicture({ stageCamera: createStageCamera({ camera }), picture: { canvas }, bars, now: () => 0 });
+    assert.equal(bars.above(canvas), top); clear('result');
+    const say = `${w}×${h}, ${clock} px: head ${px(0, BODY)[1].toFixed(0)}, feet ${px(0, 0)[1].toFixed(0)}, ${(tall() / was).toFixed(2)}`;
+    assert.ok(px(0, BODY)[1] >= top + 4 && px(0, 0)[1] <= h - 146 - 4, say); assert.ok(Math.abs(px(0, 1)[0] - w / 2) < .5, `in the middle: ${say}`);
+    assert.ok(tall() <= was + .5 && tall() > was * .8, say); if (scaled !== null) assert.equal(tall() < was - 1, scaled, say);
+    clear('map'); assert.ok(Math.abs(tall() - was) < .5, 'the next place has the whole picture');
+  }
 });
