@@ -1,5 +1,5 @@
-import { setupUpdater } from './update.js?v=0.20.51';
-import { inApp } from './devices/platform/index.js?v=0.20.51'; // imports nothing itself
+import { setupUpdater } from './update.js?v=0.20.52';
+import { inApp } from './devices/platform/index.js?v=0.20.52'; // imports nothing itself
 // Independent of the renderer, camera and speech modules so recovery remains
 // available even when one of those features fails during startup.
 setupUpdater({ document, location: window.location, fetch: window.fetch.bind(window), app: inApp() });
