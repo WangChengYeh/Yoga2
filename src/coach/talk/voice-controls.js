@@ -70,6 +70,7 @@ export function classifyControl(raw, now = Date.now(), { exact = false /* as cla
     if (whole(text, `${OFF}(?:${t.names})|(?:把)?(?:${t.names})${OFF}`) || (t.id === 'fullscreen-toggle' && whole(text, '離開全螢幕|离开全屏|退出全螢幕|退出全屏|縮小畫面|缩小画面'))) return { op: 'toggle', id: t.id, kind: t.kind, value: false, label: t.label };
   }
   if (whole(text, '關閉聆聽|关闭聆听|關掉聆聽|关掉聆听|關閉麥克風|关闭麦克风|關掉麥克風|关掉麦克风|停止聆聽|停止聆听|不要聽了|不要听了|別聽了|别听了|停止聽|停止听')) return { op: 'listen-off' };
+  if (whole(text, `${ON}(?:語音|语音)|不要安靜|不要安静|可以說話了|可以说话了`)) return { op: 'toggle', id: 'guidance-toggle', kind: 'checkbox', value: true, label: '帶練語音' }; // the way back from 「關掉語音」 below
   if (whole(text, '停止語音|停止语音|關掉語音|关掉语音|關閉語音|关闭语音|安靜一點|安静一点|安靜|安静|不要說話|不要说话|閉嘴|闭嘴|別說了|别说了')) return { op: 'click', id: 'voice-stop', reply: '好，先安靜，帶練語音已關閉。' };
   for (const b of buttons) if (whole(text, b.say)) return { op: 'click', id: b.id, reply: b.reply };
   for (const [view, names] of Object.entries(views)) if (whole(text, `(?:看|轉到|转到|切換到|切换到|換到|换到|從|从)?(?:${names})(?:看|視角|视角)?`)) return { op: 'view', view };
@@ -82,7 +83,7 @@ export function classifyControl(raw, now = Date.now(), { exact = false /* as cla
   if (whole(text, '上一個|上一个|回上一個|回上一个|回上一個動作|回上一个动作|做上一個動作|做上一个动作|上個動作|上个动作|前一個動作|前一个动作|回到前一個動作|回到前一个动作|上一個動作|上一个动作|回到上一個|回到上一个|回到上一個動作|回到上一个动作|跳到上一個|跳到上一个')) return { op: 'lesson', step: -1 };
   const ordinal = text.match(new RegExp(`^(?:跳到|做|練|练|去|到)?(?:從|从|回到)?第(${ORDINAL_WORD})[個个]?(?:動作|动作)(?:開始|开始)?$`));
   if (ordinal) return { op: 'lesson', index: ordinalIndex(ordinal[1]) };
-  const GO = '(?:切換到|切换到|換到|换到|改成|上|開始|开始|去|到|選|选)?';
+  const GO = '(?:切換到|切换到|換到|换到|換成|换成|改成|換|换|改|[來来]?[上做練练學学]|開始|开始|去|到|選|选)?'; // 「我想練地板課程」「換成前彎課程」: as a movement's name takes 做 and 練
   for (const target of COURSES) if (spokenName(target.name) && whole(text, `${GO}${spokenName(target.name)}`)) return { op: 'course', id: target.id };
   const course = text.match(new RegExp(`^${GO}(?:基本)?(?:課程|课程)(${ORDINAL_WORD})$`));
   if (course) return { op: 'course', id: COURSES[ordinalIndex(course[1])]?.id };

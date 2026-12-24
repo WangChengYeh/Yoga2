@@ -60,3 +60,10 @@ test('issue 2150: a choice said by its whole name is that one, though a longer n
   for (const [list, said, want] of [[block, '我的字串', 0], [block, '公開的字串', 3], [made, '造型 1', 0], [made, '造型 11', 10], [send, '可以送出嗎', 2], [send, '能不能送出', 2], [send, '幫我送出', 2]]) assert.equal(choiceSaid(said, list)?.index, want, said);
   assert.equal(choiceSaid('可以', of('可以', '不行'))?.index, 0);
 });
+
+test('issue 2150: a choice named to refuse it or to ask about it is not chosen; the usual words before a choice are no hindrance', async () => {
+  const { choiceSaid } = await import('../src/coach/talk/coach-tools.js'), of = (...names) => names.map((text, index) => ({ text, index }));
+  const coaches = of('Luna', '阿中', '阿橘'), pets = of('寵物 1', '寵物 2', '柴犬'), wallet = of('還給他', '不還，留著');
+  for (const [list, said] of [[coaches, '不要換阿橘'], [coaches, '不要阿中'], [coaches, '阿橘是誰'], [pets, '不要放走寵物 1'], [pets, '別放走寵物 1'], [pets, '不要柴犬']]) assert.equal(choiceSaid(said, list), null, said);
+  for (const [list, said, want] of [[coaches, '換阿橘', 2], [pets, '放走寵物 1', 0], [wallet, '我選擇還給他', 0], [wallet, '那就還給他吧', 0], [wallet, '好，還給他', 0], [wallet, '那不還', 1]]) assert.equal(choiceSaid(said, list)?.index, want, said);
+});

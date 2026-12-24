@@ -94,9 +94,9 @@ export function createPetFollow({ make = made } = {}) {
       // Its place: its seat if it has one, else behind her and to her left, as she faces.
       const sin = Math.sin(her.heading || 0), cos = Math.cos(her.heading || 0), tx = seat ? seat.x : her.x - sin * PET.behind + cos * PET.side, tz = seat ? seat.z : her.z - cos * PET.behind - sin * PET.side;
       const dx = tx - x, dz = tz - z, gap = Math.hypot(dx, dz), seatNow = seat ? `${seat.x},${seat.z}` : null;
-      if (seatNow !== seatWas) { placed = false; seatWas = seatNow; } // a new seat (into a level, back to the town): there at once
+      if (seatNow !== seatWas) { if (!seat || !seatWas) placed = false; seatWas = seatNow; } // into a level, back to the town: there at once; another seat in the level (a show's people came over its own): it trots there, as anything that steps aside
       if (!placed || gap > PET.far) { x = tx; z = tz; heading = seat ? Math.atan2(her.x - x, her.z - z) : her.heading || 0; pace = 0; placed = true; }
-      else if (gap > PET.near) { const speed = gap > 1.5 ? PET.run : PET.walk, step = Math.min(gap, speed * dt); x += dx / gap * step; z += dz / gap * step; heading = turnTo(heading, Math.atan2(dx, dz), dt * 8); pace += (1 - pace) * Math.min(1, dt * 8); }
+      else if (gap > (seat ? .005 : PET.near)) { const speed = gap > 1.5 ? PET.run : PET.walk, step = Math.min(gap, speed * dt); x += dx / gap * step; z += dz / gap * step; heading = turnTo(heading, Math.atan2(dx, dz), dt * 8); pace += (1 - pace) * Math.min(1, dt * 8); }
       else { heading = turnTo(heading, Math.atan2(her.x - x, her.z - z), dt * 4); pace += (0 - pace) * Math.min(1, dt * 6); } // still: it looks at her
       const walking = pace > .5;
       for (const [k, on] of [[walker, walking], [sitter, !walking]]) { k.group.visible = on; k.group.position.set(x, her.y || 0, z); k.group.rotation.y = heading; }
