@@ -42,3 +42,13 @@ test('issue 566: another size of picture (the camera comes on beside her) has it
   const stage = observeStageInsets({ Observer: null, later: () => 0, now: () => 0, viewport: { getBoundingClientRect: () => size }, document: { querySelectorAll: () => [overlay] } }); const tall = stage.value.bottom;
   size = rect(0, 0, 390, 466); bar = rect(8, 420, 374, 46); stage.refresh(); assert.ok(stage.value.bottom < tall && stage.value.bottom < 80, `${stage.value.bottom} of 466 (${tall} before)`);
 });
+
+test('issue 2198: out of a show the lesson has its own bars at once, and the picture laid out for a new size before it is drawn', async () => {
+  const rect = (left, top, width, height) => ({ left, top, width, height, right: left + width, bottom: top + height }); let bar = rect(8, 640, 374, 196);
+  const overlay = { getClientRects: () => [bar], getBoundingClientRect: () => bar, closest: () => null };
+  const stage = observeStageInsets({ Observer: null, later: () => 0, now: () => 0, viewport: { getBoundingClientRect: () => rect(0, 0, 390, 844) }, document: { querySelectorAll: () => [overlay] } }), show = stage.value.bottom;
+  bar = rect(8, 770, 374, 66); stage.refresh([]); assert.equal(stage.value.bottom, show, 'a bar that comes and goes is held steady (an observer passes its entries)');
+  stage.refresh(true); assert.ok(stage.value.bottom < show, 'another picture begins: at once');
+  const app = (await import('node:fs')).readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(app, /if\(!framedLesson\)autoInsets\?\.refresh\(true\);/); assert.match(app, /new ResizeObserver\(\(\) => \{ resize\(true\);[^\n]*autoFraming\?\.update\(performance\.now\(\)\);[^\n]*picture\.draw\(scene, camera\)/);
+});

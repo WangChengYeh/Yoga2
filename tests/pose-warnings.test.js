@@ -179,3 +179,11 @@ test('issue 2066: 前臂外轉: a forearm on its way out that looks bent up (a p
   const id = 'forearm-turn', up = by => p => { for (const [el, wr, ...tips] of [[13, 15, 17, 19, 21], [14, 16, 18, 20, 22]]) { const y = p[el][1], x = p[wr][0] - p[el][0], r = Math.hypot(x, p[wr][1] - y), a = Math.atan2(p[wr][1] - y, Math.abs(x)) + by * deg, dx = Math.sign(x) * r * Math.cos(a) - x, dy = r * Math.sin(a) + y - p[wr][1]; for (const i of [wr, ...tips]) if (p[i]) { p[i][0] += dx; p[i][1] += dy; } } };
   assert.doesNotMatch(told(id, { t: 6, move: up(28) }).message, /手肘/); assert.match(told(id, { t: 6, move: up(-60) }).message, /手肘/);
 });
+/** The other foot in front: the whole pose the other way round, left for right. */
+const otherWay = (p) => { const was = { ...p }; for (const i in was) { const n = Number(i), o = n === 0 ? 0 : n % 2 ? n + 1 : n - 1; if (was[o]) p[n] = [-was[o][0], was[o][1], was[o][2]]; } };
+test('issue 2150: the wrong foot in front, or the other knee bent, with the phone to one side: change over, not a knee falling in', () => {
+  for (const [id, words] of [['lunge', /^前後腳換過來/], ['y1-warrior-2', /^換邊/]]) for (const n of [0, 1]) for (const angle of [-15, -8, 0, 8, 15]) {
+    const r = told(id, { t: holdMid(id, n), move: (p) => { otherWay(p); aside(angle)(p); } });
+    assert.match(r.message, words, `${id} ${n}, phone ${angle}°`); assert.ok(!r.compared.worst?.warning, `${id} ${n} ${angle}: no mark on that knee`); assert.equal(r.held, 0);
+  }
+});

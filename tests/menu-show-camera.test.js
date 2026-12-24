@@ -151,7 +151,7 @@ test('issue 1903: shaders are not read back for errors one by one, unless ?shade
 
 test('issue 2150: a new size or sharpness empties the screen: a frame is drawn at once, with the show\'s own shot', () => {
   assert.match(app, /if \(!pacing\.due\(now\) && !\(picture\.owes && state\.ready\)\) return;/);
-  assert.match(app, /new ResizeObserver\(\(\) => \{ resize\(true\); if \(state\.ready && picture\.owes\) \{ if \(levels\?\.drivesCoach\(\)\) levels\.frame\(\); picture\.draw\(scene, camera\); \}/);
+  assert.match(app, /new ResizeObserver\(\(\) => \{ resize\(true\); if \(state\.ready && picture\.owes\) \{ if \(levels\?\.drivesCoach\(\)\) levels\.frame\(\); [^\n]*picture\.draw\(scene, camera\); \}/);
   assert.match(app, /if \(at && !choice\.fresh && early === null\) \{ levels\.standOnMap\(at\)/, 'a movement picked while she came down is a lesson, not the street');
 });
 
