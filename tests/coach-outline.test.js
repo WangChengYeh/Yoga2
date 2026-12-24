@@ -7,7 +7,7 @@ import { RECORD, SAME_FACE, VIEWS, HOLLOW, JAW, apart, corner, failures, hollow,
 
 const GLB = new URL('../public/models/luna-v2.glb', import.meta.url), record = JSON.parse(readFileSync(RECORD, 'utf8'));
 
-test('the outline of the Luna in the app was measured by who made her, and is the same measured here', async () => {
+test('issue 2208: the outline of the Luna in the app was measured by who made her, and is the same measured here', async () => {
   const glb = shaOf(readFileSync(GLB));
   assert.equal(record.glb, glb, 'her GLB changed and its outline was not recorded: node scripts/coach-outline.mjs --record');
   const now = await measure(GLB);
@@ -16,18 +16,18 @@ test('the outline of the Luna in the app was measured by who made her, and is th
 });
 
 // 「下次叫他在送 GLB 的時候，也順便把兩張影像產生的參照一起放進來」 (ChengYeh, 2026-12-25)
-test('a face that changed comes with the two pictures it was made after', () => {
+test('issue 2208: a face that changed comes with the two pictures it was made after', () => {
   if (record.moved <= SAME_FACE) return;
   assert.equal(record.pictures.length, 2, 'node scripts/coach-outline.mjs --record --pictures 45.png,side.png');
   for (const { file, sha256 } of record.pictures) { assert.match(file, /^tools\/coach-glb\/[\w-]+\/[\w.-]+\.(png|jpe?g|webp)$/); assert.equal(shaOf(readFileSync(new URL('../' + file, import.meta.url))), sha256, file); }
 });
 
-test('the record has every view, whole', () => {
+test('issue 2208: the record has every view, whole', () => {
   assert.deepEqual(Object.keys(record.views), VIEWS.map(nameOf));
   for (const v of VIEWS) assert.ok(record.views[nameOf(v)].points.length > 40 && record.views[nameOf(v)].points.every(Number.isFinite), nameOf(v));
 });
 
-test('a corner in the jaw is found where it is; a round jaw and the lips above it are not corners', () => {
+test('issue 2208: a corner in the jaw is found where it is; a round jaw and the lips above it are not corners', () => {
   const top = -55, step = .5, line = f => Float64Array.from({ length: 340 }, (_, i) => f(top + i * step));
   const bent = corner(line(y => y < 95 ? 0 : (y - 95) * Math.tan(45 * Math.PI / 180)), top, step);
   assert.ok(Math.abs(bent.turn - 45) < 1 && Math.abs(bent.at - 95) <= .5, JSON.stringify(bent));
@@ -35,7 +35,7 @@ test('a corner in the jaw is found where it is; a round jaw and the lips above i
   assert.equal(corner(line(y => y < 80 ? 0 : 5), top, step).turn, 0);
 });
 
-test('the hollow beside the eye: one, at the eye, soft; and a wrong or missing number never passes', () => {
+test('issue 2208: the hollow beside the eye: one, at the eye, soft; and a wrong or missing number never passes', () => {
   const step = .5, line = f => Float64Array.from({ length: (HOLLOW.bottom - HOLLOW.top) / step + 1 }, (_, i) => f(HOLLOW.top + i * step)), dip = at => y => 3 * Math.exp(-(((y - at) / 12) ** 2));
   const good = { at: 1, deep: 2, second: .1, turn: 9 }, views = over => ({ views: Object.fromEntries(VIEWS.map(v => [nameOf(v), { eye: { ...good, ...over }, jaw: { turn: 9, at: 95, ...over?.jaw } }])) });
   assert.equal(hollow(line(dip(0)), step).at, 0); assert.equal(hollow(line(dip(11)), step).at, 11);
