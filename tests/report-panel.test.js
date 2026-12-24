@@ -245,3 +245,12 @@ test('issue 2042: with the camera open and left out, the 3D in the picture is wh
     screenshot: async (_, o) => { o.onclone({ querySelector: s => (s === '#viewport' ? node : null), querySelectorAll: () => [] }); return canvas; } });
   assert.deepEqual(set, { inset: ['auto', 'important'], left: ['0px', 'important'], top: ['40px', 'important'], width: ['390px', 'important'], height: ['466px', 'important'] });
 });
+test('issue 2138: a report\'s picture leaves out the binding code: shown, typed or said, in the copy the picture is drawn from', async () => {
+  const text = (nodeValue) => ({ nodeType: 3, nodeValue }), box = (...childNodes) => ({ nodeType: 1, tagName: 'DIV', childNodes });
+  const shown = text('綁定碼：482913（10 分鐘內有效，只能用一次）。'), said = text('四八二九一三'), spaced = text('4 8 2 9 1 3'), wide = text('４８２９１３'), typed = { nodeType: 1, tagName: 'INPUT', value: '482913', childNodes: [] };
+  const left = ['站姿前彎 · 02:29', 'v0.20.36', '2026-12-24', '做完：平均 96%，最高 100%，保持 25 秒', '向前走兩公尺，再跳三下', 'LUNA 83　95　84 NOVA'].map(text), before = left.map((n) => n.nodeValue);
+  const clone = { body: box(box(shown, said), spaced, wide, typed, ...left), querySelector: () => null, querySelectorAll: () => [] };
+  await captureReport({ id: crypto.randomUUID(), camera: false, stage: { getBoundingClientRect: () => ({ left: 0, top: 0, width: 390, height: 844 }) }, human: {}, render: () => null, diagnostics: () => ({}), screenshot: async (_, options) => { options.onclone(clone); return { width: 1, height: 1, toBlob: (done) => done(new Blob(['x'])) }; }, doc: { getElementById: () => null, body: { classList: { contains: () => false } } }, win: { screen: {}, innerWidth: 390, innerHeight: 844, location: {}, navigator: {} } });
+  for (const [what, now] of [['shown', shown.nodeValue], ['said', said.nodeValue], ['spaced', spaced.nodeValue], ['wide', wide.nodeValue], ['typed', typed.value]]) assert.match(now, /●●●●●●/, what);
+  assert.equal(shown.nodeValue, '綁定碼：●●●●●●（10 分鐘內有效，只能用一次）。'); assert.deepEqual(left.map((n) => n.nodeValue), before, 'nothing else is touched');
+});
