@@ -6,8 +6,8 @@
 // Poses turn each bone about the room's axes in a T-pose, as the other shows (show-rig.js).
 const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1];
 // The bar and the box are the gym's own (show-kit/gym-spots.js): never a copy of their numbers here (issue 906).
-import { fingers, holder } from '../show-kit/hands.js?v=0.20.37';
-import { BAR, BOX } from '../show-kit/gym-spots.js?v=0.20.37';
+import { fingers, holder } from '../show-kit/hands.js?v=0.20.38';
+import { BAR, BOX } from '../show-kit/gym-spots.js?v=0.20.38';
 export { BAR, BOX };
 const FRONT = [Math.sin(BOX.turn), Math.cos(BOX.turn)], FROM = [BOX.x + FRONT[0] * 1.05, BOX.z + FRONT[1] * 1.05];
 const BOX_YAW = Math.atan2(-FRONT[0], -FRONT[1]) * 180 / Math.PI, OUT = BOX_YAW + 180, BACK = BOX_YAW + 360; // facing the box, away from it, and the box again

@@ -33,7 +33,7 @@ test('capture freezes the same RGBA input before asynchronous screenshot and rec
   const doc={createElement:makeCanvas,getElementById:()=>null,body:{classList:{contains:()=>true}}};
   const win={screen:{width:844,height:390},innerWidth:844,innerHeight:390,location:{origin:'https://wangchengyeh.github.io',pathname:'/Yoga2/'},navigator:{userAgent:'test'},devicePixelRatio:3};
   const stage={getBoundingClientRect:()=>({width:844,height:390})};let options;
-  const result=await captureReport({id,doc,win,stage,human:{snapshot:{id:44,inScene:true,capturedAt:performance.now(),completedAt:performance.now(),frame:{width:1,height:1,rgba:raw}}},render:()=>({width:1200,height:600}),diagnostics:()=>({test:true}),screenshot:async(s,o)=>{options=o;raw[0]=99;const c=makeCanvas();c.width=1266;c.height=585;return c;}});
+  const result=await captureReport({id,camera:true,doc,win,stage,human:{snapshot:{id:44,inScene:true,capturedAt:performance.now(),completedAt:performance.now(),frame:{width:1,height:1,rgba:raw}}},render:()=>({width:1200,height:600}),diagnostics:()=>({test:true}),screenshot:async(s,o)=>{options=o;raw[0]=99;const c=makeCanvas();c.width=1266;c.height=585;return c;}});
   assert.deepEqual(drawn,[[10,20,30,255]]);assert.equal(result.diagnostics.frame.id,44);assert.equal(result.diagnostics.screenshot.width,1266);assert.equal(result.files.length,4);assert.equal(options.scale,1.5);
 });
 test('capture reports rendering/screenshot failures without inventing camera or losing JSON/ZIP',async()=>{

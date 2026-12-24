@@ -3,11 +3,11 @@
 // photo); it goes to our host under an ID made here (64 random bits, kept on this device). The host files an issue that carries only the ID;
 // Claude builds it, packs it and puts it on our Drive; it is fetched by that ID, kept on the device and put in the player's own block. This
 // module owns that: what was asked, how far each is, taking it, and adding what is kept to the town at the start (town-registry.js).
-import { createHost } from '../devices/net/host.js?v=0.20.37';
-import { readZip, importBundle, createBundleStore } from '../devices/code/bundle.js?v=0.20.37';
-import { addOwn, MINE } from './town-registry.js?v=0.20.37';
-import { playerId, usePlayer, stringOf } from '../devices/net/player.js?v=0.20.37';
-import { noCustom } from './custom.js?v=0.20.37';
+import { createHost } from '../devices/net/host.js?v=0.20.38';
+import { readZip, importBundle, createBundleStore } from '../devices/code/bundle.js?v=0.20.38';
+import { addOwn, MINE } from './town-registry.js?v=0.20.38';
+import { playerId, usePlayer, stringOf } from '../devices/net/player.js?v=0.20.38';
+import { noCustom } from './custom.js?v=0.20.38';
 
 // A string: a device's (16 hex) or a maker's name given by Claude (「gkmike 就是string」). → the string, or ''.
 export { stringOf }; // the one rule is player.js's
@@ -101,7 +101,7 @@ export function createMyBuildings({ closed = '', host = createHost(), store = cr
       if (!one) return { ok: false, why: '只有在你街區裡的房子可以重做。' }; if (!words) return { ok: false, why: '先說說要怎麼改。' };
       try {
         const { status, data } = await host.send(`/api/building/${one.id}/redo`, JSON.stringify({ text: words, once: id() /* an answer lost on its way: sent again (host.js), and the host makes it once */, ...(photo ? { photo: await base64(photo) } : {}) }), { 'Content-Type': 'application/json' });
-        if (status !== 202) return { ok: false, why: status === 403 ? '只有蓋這一棟的人可以重做。' : status === 429 ? '現在太多人在蓋，晚一點再送。' : status === 413 ? '照片太大了，換一張小一點的。' : `主機沒有收下（${data.error || status}）。` };
+        if (status !== 202) return { ok: false, why: status === 403 ? (data.why ? data.error : '只有蓋這一棟的人可以重做。') : status === 429 ? '現在太多人在蓋，晚一點再送。' : status === 413 ? '照片太大了，換一張小一點的。' : `主機沒有收下（${data.error || status}）。` };
       } catch (error) { onFailure('levels', 'MY_BUILDING_FAILED', { stage: 'redo', error }); return { ok: false, why: '現在連不到主機，晚一點再送。' }; }
       set(one, { redo: true, why: undefined }); onRuntime('my-building', { phase: 'redo', code: one.id.slice(0, 4) }); this.watch(); return { ok: true };
     },
@@ -112,7 +112,7 @@ export function createMyBuildings({ closed = '', host = createHost(), store = cr
       const mine = id();
       try {
         const { status, data } = await host.send('/api/building', JSON.stringify({ text: words, ...(photo ? { photo: await base64(photo) } : {}) }), { 'Content-Type': 'application/json', 'X-Building-Id': mine });
-        if (status !== 202 && status !== 409 /* this ID was just made here: the host has it, only its first answer was lost */) return { ok: false, why: status === 429 ? '現在太多人在蓋，晚一點再送。' : status === 413 ? '照片太大了，換一張小一點的。' : `主機沒有收下（${data.error || status}）。` };
+        if (status !== 202 && status !== 409 /* this ID was just made here: the host has it, only its first answer was lost */) return { ok: false, why: data.why ? data.error : status === 429 ? '現在太多人在蓋，晚一點再送。' : status === 413 ? '照片太大了，換一張小一點的。' : `主機沒有收下（${data.error || status}）。` };
       } catch (error) { onFailure('levels', 'MY_BUILDING_FAILED', { stage: 'ask', error }); return { ok: false, why: '現在連不到主機，晚一點再送。' }; }
       list.push({ id: mine, state: 'sent', at: Date.now() }); keep(); onRuntime('my-building', { phase: 'sent', code: mine.slice(0, 4) }); this.watch(); return { ok: true };
     },
@@ -152,7 +152,7 @@ export function createMyBuildings({ closed = '', host = createHost(), store = cr
     /** The public strings (issue 1088): [{ id, count, names }], or { why } when there is none or no host. */
     /** A binding code for this device's string (「做「綁定碼」功能」): { ok, code, minutes } or { ok: false, why }. */
     async pairCode() { if (closed) return { ok: false, why: closed };
-      try { const { status, data } = await host.send('/api/player/pair', '', {}); return status === 200 ? { ok: true, code: data.code, minutes: Math.round(data.seconds / 60) } : { ok: false, why: '主機沒有給碼，晚一點再試。' }; }
+      try { const { status, data } = await host.send('/api/player/pair', '', {}); return status === 200 ? { ok: true, code: data.code, minutes: Math.round(data.seconds / 60) } : { ok: false, why: data?.why ? data.error : '主機沒有給碼，晚一點再試。' }; }
       catch (error) { onFailure('levels', 'MY_BUILDING_FAILED', { stage: 'pair-code', error }); return { ok: false, why: '現在連不到主機，晚一點再試。' }; }
     },
     /** This device takes the string the code was for, brings that string's buildings in as its own, and starts again. */

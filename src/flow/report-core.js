@@ -53,7 +53,7 @@ export async function reportFiles(diagnostics, camera, scene,memory=null) {
 }
 export function trustedMessage(event, source, origin, id) {return event.source===source&&event.origin===origin&&event.data?.id===id;}
 // Where 「回報問題」 sends (report-server/server.py, issue 251). Trusted (issue 685): index.html's data-report-url and
-// the address the project's own tunnel publishes (devices/net/host.js: report-url.json through GitHub Pages, the report-url branch as backup). A page
+// the address the project's own tunnel publishes (devices/net/host.js: report-url.json on the branch report-url). A page
 // address can no longer pick or keep another receiver: ?report=<url> is for a test server on this computer only
 // (http or https on localhost / 127.0.0.1), for this page load, never remembered; the address older versions
 // remembered in this browser is deleted. reportIsLocal(url) tells the panel to show where a test report goes.
