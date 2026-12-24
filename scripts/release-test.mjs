@@ -378,7 +378,8 @@ try {
   check('issues 483, 491: neither wrist\'s outline dips more than 4 mm', wrist.Left.mm < 4 && wrist.Right.mm < 4, wrist);
   // The person, 2026-12-14: 「腹部那邊要瘦一點」, then the goal 「把她變成20歲」 (「教練有點老、身材也不好」): the belly's depth,
   // the hips' and a calf's width, as shares of her height, on the model the page serves.
-  const shape = await loadCharacter(join(root, 'public/models/luna-v2.glb')); const slim = { belly: bellyDepth(shape), ...slimness(shape) };
+  const coachPath = join(root, 'public/models/luna-v2.glb');
+  const shape = await loadCharacter(coachPath); const slim = { belly: bellyDepth(shape), ...slimness(shape) };
   check('the coach is slim: belly under 11.5 %, hips under 21.5 %, calf under 5.3 % of her height', slim.belly < .115 && slim.hips < .215 && slim.calf < .053, slim);
   check('「背部太厚」: the upper back under 1.5 % of her height behind the small of the back', slim.back < .015, slim.back);
   // The person, 2026-12-14: 「正面的耳朵不夠漂亮」: the ears do not stand out past the face by more than 13 %.
@@ -390,7 +391,7 @@ try {
   // The person, 2026-12-14: 「手臂不是圓形」: the upper arm's section, front to back over up and down, near 1.
   const sect = armSection(shape); check('the upper arms are round in section (0.87 to 1.15)', ['Left', 'Right'].every(k => sect[k].ratio < 1.15 && sect[k].ratio > .87), sect);
   // The coach's GLB is OK (docs/COACH_GLB_OK.md): every rule the mesh can answer, in one list.
-  const notOk = coachOk(shape).filter(r => !r.ok); check('the coach\'s GLB is OK (docs/COACH_GLB_OK.md)', notOk.length === 0, notOk);
+  const notOk = coachOk(shape, await readFile(coachPath)).filter(r => !r.ok); check('the coach\'s GLB is OK (docs/COACH_GLB_OK.md)', notOk.length === 0, notOk);
   // Issue 488: the top is a racerback (「衣服很奇怪」): no flaps of it on the back's sides, measured on the GLB the
   // page serves, its texture decoded by the browser.
   const i488 = await page(`${H} const f=${backFlaps.toString()}; const res=await fetch(new URL(document.documentElement.dataset.modelUrl||'./models/luna-v2.glb',location.href).href.split('?')[0]+'?check=1'); if(!res.ok) throw new Error('the coach GLB: HTTP '+res.status); const glb=await res.arrayBuffer();

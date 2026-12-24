@@ -1,3 +1,4 @@
+import { inspectGLBBytes } from '../../src/coach/model/glb-file.js';
 import { wristNotches } from './wrist.js';
 import { bellyDepth } from './belly.js';
 import { slimness } from './slim.js';
@@ -5,11 +6,24 @@ import { earSpread } from './ears.js';
 import { armBumps, elbowBlend, jointBlend, armSection, armCorners } from './arms.js';
 import { faceNormalRoughness } from './face-light.js';
 
+// #2116: keep download size and the mesh processed every frame at or below the
+// shipped, reduced Luna. These are production checks, not limits on personal imports.
+export const COACH_LIMITS = Object.freeze({ bytes: 12471000, triangles: 190259 });
+
+export function coachBudget(bytes, triangles) {
+  return [
+    { id: 'bytes', what: 'GLB file size (' + (bytes / 1e6).toFixed(2) + ' MB)', value: bytes, limit: '<= ' + COACH_LIMITS.bytes, ok: bytes <= COACH_LIMITS.bytes },
+    { id: 'triangles', what: 'triangles in all mesh primitives', value: triangles, limit: '<= ' + COACH_LIMITS.triangles, ok: triangles <= COACH_LIMITS.triangles },
+  ];
+}
+
 // "The coach's GLB is OK": every rule a coach model must meet before it is released, measured on the model's own
 // mesh and skin (no rendering). One list, used by tests/coach-ok.test.js, scripts/glb-ok.mjs and the release test;
 // docs/COACH_GLB_OK.md says what each rule is for. A rule is { id, what, value, limit, ok }.
-export function coachOk(model) {
-  const rows = [], add = (id, what, value, limit, ok) => rows.push({ id, what, value, limit, ok: !!ok });
+export function coachOk(model, file) {
+  const data = file.byteLength === file.buffer.byteLength ? file.buffer : file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength);
+  const rows = coachBudget(file.byteLength, inspectGLBBytes(data).triangles);
+  const add = (id, what, value, limit, ok) => rows.push({ id, what, value, limit, ok: !!ok });
   const w = wristNotches(model), s = slimness(model), a = armBumps(model), e = elbowBlend(model), c = armSection(model);
   const belly = bellyDepth(model), ear = earSpread(model);
   const k4 = armCorners(model), face = faceNormalRoughness(model);

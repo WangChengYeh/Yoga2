@@ -15,3 +15,12 @@ test('the second person: Luna\'s lavender top, charcoal shorts and brown hair ar
   for (const k of [.4, .8, 1]) assert.ok(paintTexel(...rgb(0x3b2a22, k), HEAD).hair > .5, `brown hair ×${k}`);
   for (const skin of [0xe8b896, 0xd9a27e, 0xf1c9ad]) { const s = paintTexel(...rgb(skin), TOP); assert.ok(s.top < .05 && s.legs < .05, `skin ${skin.toString(16)} stays`); assert.ok(paintTexel(...rgb(skin), HEAD).hair < .1, `face ${skin.toString(16)} is not hair`); }
 });
+
+test('issue 2116: the cooler stripe above the ear and the wisps change colour, brows and face keep theirs', () => {
+  for (const shade of [0x594947, 0x584952, 0x362c2a, 0x606060]) {
+    assert.equal(paintTexel(...rgb(shade), HEAD, 'Head').hair, 1);
+    assert.equal(paintTexel(...rgb(shade), HEAD, 'LashesBrows', .286).hair, 1);
+    assert.equal(paintTexel(...rgb(shade), HEAD, 'LashesBrows', .230).hair, 0);
+  }
+  for (const skin of [0xe8b896, 0xd9a27e, 0xf1c9ad]) assert.equal(paintTexel(...rgb(skin), HEAD, 'Head').hair, 0);
+});

@@ -7,7 +7,8 @@ import { skinCheck, skinBad } from '../tests/helpers/skin-check.js';
 import { backFlaps } from '../tests/helpers/back-top.js';
 
 const path = process.argv[2] || 'public/models/luna-v2.glb';
-const rows = coachOk(await loadCharacter(path));
+const file = readFileSync(path);
+const rows = coachOk(await loadCharacter(path), file);
 const holds = await skinCheck(path);
 const problems = skinBad(holds);
 rows.push({ id: 'skin', value: holds.length + ' holds', limit: 'no hip, knee or ankle failures', ok: holds.length > 0 && problems.length === 0, what: problems.join('\n  ') || 'skin in every distinct lesson hold (#2060)' });
@@ -15,7 +16,7 @@ rows.push({ id: 'skin', value: holds.length + ' holds', limit: 'no hip, knee or 
 // (the release test measures them in Chrome)
 const jpeg = await import('jpeg-js').then(m => m.default || m, () => null);
 if (jpeg) {
-  const t = await backFlaps(readFileSync(path), d => jpeg.decode(d, { maxMemoryUsageInMB: 1024 }));
+  const t = await backFlaps(file, d => jpeg.decode(d, { maxMemoryUsageInMB: 1024 }));
   rows.push({ id: 'top-back', what: 'top: share of the back\'s sides painted as the top (racerback)', value: t.topShare, limit: '< 0.15', ok: t.topShare < 0.15 });
   rows.push({ id: 'top-hem', what: 'top: hem height front / back, m', value: `${t.hemFront} / ${t.hemBack}`, limit: 'both < 1.073, within 0.005', ok: t.hemFront < 1.073 && t.hemBack < 1.073 && Math.abs(t.hemFront - t.hemBack) < 0.005 });
 } else rows.push({ id: 'top', what: 'top: racerback and level hem', value: 'not measured here (needs jpeg-js; the release test measures it in Chrome)', limit: '', ok: true });

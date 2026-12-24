@@ -24,7 +24,7 @@
 | [語音 AI 實測](voice-ai-results.md) | 38 句測試句的最新結果（發布時更新） |
 | [課程與動作](../src/courses/README.md) | 一個動作一個檔、一個課程一個檔；怎麼加新的 |
 | [做一個自己的教練](../coaches/README.md) | 講幾句話讓 AI 做出教練 GLB：安裝、配方、檢查拍照、放進 App |
-| [教練的 GLB 怎樣算合格](COACH_GLB_OK.md) | GLB OK：骨架、大小、五張檢查照 |
+| [教練的 GLB 怎樣算合格](COACH_GLB_OK.md) | GLB OK：骨架、檔案大小、三角面數、六張檢查照 |
 | [教練的臉型](COACH_FACE.md) | 照參考圖調輪廓 |
 | [Luna 眼球和角膜原型](LUNA_OPAL.md) | 眼瞼取樣、分區反光與三視角檢查 |
 | [真人照片 → GLB（實驗性）](PHOTO_COACH.md) | 本機從一張照片做教練 GLB |

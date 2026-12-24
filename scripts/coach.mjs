@@ -84,14 +84,14 @@ try {
   const up = poses.find(f => f.id === 'reach') || frames.find(f => f.id === 'reach'); for (const [n, d] of [['舉手時的肩膀 正面', 0], ['45 度', 45], ['側面', 90], ['背面', 180]]) { look(n, () => bone('Neck').add(new THREE.Vector3(0, .06, 0)), .78, d); jobs.push(up); }
   const cv = document.createElement('canvas'), cols = 4, rows = Math.ceil(tiles.length / cols); cv.width = W * cols; cv.height = (H + 28) * rows; const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
   tiles.forEach((t, i) => { set(jobs[i]); t.shoot(); const x = i % cols * W, y = Math.floor(i / cols) * (H + 28); g.fillStyle = '#e8eee8'; g.fillRect(x + 2, y + 28, W - 4, H - 2); g.drawImage(renderer.domElement, x, y + 28); g.fillStyle = '#123'; g.font = '600 17px sans-serif'; g.fillText(t.name, x + 8, y + 20); });
-  // The five the person decides from, always these (CONFIRM in scripts/coach/confirm.mjs), big enough for a phone held upright.
-  const five = document.createElement('canvas'); five.width = CONFIRM_SIZE[0]; five.height = CONFIRM_SIZE[1]; const c5 = five.getContext('2d'); c5.fillStyle = '#fff'; c5.fillRect(0, 0, five.width, five.height); set(stand);
+  // The views in scripts/coach/confirm.mjs, big enough for a phone held upright.
+  const confirmation = document.createElement('canvas'); confirmation.width = CONFIRM_SIZE[0]; confirmation.height = CONFIRM_SIZE[1]; const ctx = confirmation.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, confirmation.width, confirmation.height); set(stand);
   for (const v of CONFIRM) {
     const [x, y, w, h] = v.box, at = v.of === 'head' ? headAt(.06) : middle(), d = (v.of === 'head' ? headSize : v.metres) / 2 / Math.tan(rad(12.5)); renderer.setSize(w, h - 44);
     camera.fov = 25; camera.aspect = w / (h - 44); camera.updateProjectionMatrix(); camera.position.set(at.x + d * Math.sin(rad(v.deg)), at.y, at.z + d * Math.cos(rad(v.deg))); camera.lookAt(at); renderer.render(scene, camera);
-    c5.fillStyle = '#e8eee8'; c5.fillRect(x + 3, y + 44, w - 6, h - 47); c5.drawImage(renderer.domElement, x, y + 44); c5.fillStyle = '#123'; c5.font = '600 28px sans-serif'; c5.fillText(v.name, x + 14, y + 32);
+    ctx.fillStyle = '#e8eee8'; ctx.fillRect(x + 3, y + 44, w - 6, h - 47); ctx.drawImage(renderer.domElement, x, y + 44); ctx.fillStyle = '#123'; ctx.font = '600 28px sans-serif'; ctx.fillText(v.name, x + 14, y + 32);
   }
-  done({ sheet: cv.toDataURL('image/jpeg', .88), confirm: five.toDataURL('image/jpeg', .9) });
+  done({ sheet: cv.toDataURL('image/jpeg', .88), confirm: confirmation.toDataURL('image/jpeg', .9) });
 } catch (error) { done({ error: String(error?.message || error) }); }
 </script>`;
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.glb': 'model/gltf-binary', '.png': 'image/png', '.wasm': 'application/wasm' };
@@ -113,7 +113,7 @@ try {
   let result; for (let i = 0; i < 600 && !result && !thrown; i++) { await sleep(500); result = (await send('Runtime.evaluate', { expression: 'window.result', returnByValue: true })).result?.result?.value; }
   ws.close(); if (!result) throw new Error(thrown || 'it took too long');
   for (const [ok, text] of result.found) say(ok, text); if (result.error) say(false, `the app does not take it: ${result.error}`);
-  for (const [name, what] of [['sheet', 'pictures to check it yourself'], ['confirm', 'the five for the person']]) if (result[name]) { await writeFile(join(out, `${name}.jpg`), Buffer.from(result[name].split(',')[1], 'base64')); say(true, `${what}: ${join(out, name + '.jpg')}`); }
+  for (const [name, what] of [['sheet', 'pictures to check it yourself'], ['confirm', CONFIRM.length + ' views for the person']]) if (result[name]) { await writeFile(join(out, `${name}.jpg`), Buffer.from(result[name].split(',')[1], 'base64')); say(true, `${what}: ${join(out, name + '.jpg')}`); }
 } catch (error) { say(false, `pictures: ${error.message}`); }
 finally { browser.kill(); server.close(); await rm(profile, { recursive: true, force: true, maxRetries: 3, retryDelay: 300 }).catch(() => {}); }
 console.log(bad ? `\n${bad} to fix.` : '\nAll good. Look at sheet.jpg yourself, then show the person confirm.jpg and ask.'); process.exit(bad ? 1 : 0);
