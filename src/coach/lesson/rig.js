@@ -556,11 +556,11 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     const parts = [...arms.map((a) => [a.hand, FLOOR_REST.hand]), ...arms.map((a) => [a.hand.children.find((b) => b.isBone && b.name.endsWith('HandMiddle1')), FLOOR_REST.finger]), ...legs.flatMap((l) => [[l.leg, FLOOR_REST.knee], [l.foot, FLOOR_REST.ankle], [l.toe, FLOOR_REST.toe]]),
       [hips, FLOOR_REST.hips], [spine[2], FLOOR_REST.chest], [head, FLOOR_REST.head], ...legs.map((l) => [skinLow(l.upLeg) && l.upLeg, 0])].filter(([b]) => b);
     let lowest = Infinity, front = -Infinity, back = Infinity;
-    for (const [b, r] of parts) { const f = restAt(b, r); lowest = Math.min(lowest, origin.y - f); front = Math.max(front, origin.dot(fwd)); back = Math.min(back, origin.dot(fwd)); }
+    for (const [b, r] of parts) { const f = restAt(b, r); lowest = Math.min(lowest, origin.y - f); /* by the joints: the lowest point of a foot goes from its heel to its toes in one frame */ const along = b.getWorldPosition(end).dot(fwd); front = Math.max(front, along); back = Math.min(back, along); }
     hips.getWorldPosition(origin); origin.y -= lowest - floorY; origin.addScaledVector(fwd, -((front + back) / 2 - stood.dot(fwd)));
     hips.position.copy(hips.parent.worldToLocal(origin)); hips.updateWorldMatrix(false, true);
     if (f.plant) { onHands(floorY); return; }
-    settle(parts, floorY, fwd, swingAxis, f.shin > -150);
+    settle(parts, floorY, fwd, swingAxis, f.shin > -150 && (f.thigh > -60 || Math.abs(f.hand) > 10)); // crouching; in 下犬式 her hands hold her too
     if (f.shin < -150) for (const l of legs) layShin(l, floorY, swingAxis, .2 * shinDown(f));
     if (Math.abs(f.hand) < 10) for (const a of arms) { landHand(a, floorY, swingAxis, sideDir(f.hand)); const low = handLow(a) - floorY; if (low > .06 || low < -.002) reachHand(a, -low * flatHand(f)); }
   }
@@ -629,7 +629,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     hips.getWorldPosition(origin); origin.y -= low; hips.position.copy(hips.parent.worldToLocal(origin)); hips.updateWorldMatrix(false, true);
     for (const { leg, foot, toe } of legs) {
       const held = foot.getWorldQuaternion(new THREE.Quaternion()), sole = foot.getWorldPosition(end).y - Math.min(...[[foot, FLOOR_REST.ankle], [toe, FLOOR_REST.toe]].filter(([b]) => b).map(([b, r]) => { const h = restAt(b, r); return origin.y - h; }));
-      const long = leg.getWorldPosition(origin).distanceTo(foot.getWorldPosition(end)), back = Math.acos(Math.max(-1, Math.min(1, (origin.y - floorY - sole) / long)));
+      const long = leg.getWorldPosition(origin).distanceTo(foot.getWorldPosition(end)), over = 1 - (origin.y - floorY - sole) / long, back = Math.acos(Math.max(-1, 1 - (over + Math.hypot(over, FOOT_STARTS)) / 2)); // the foot starts back a little before the shin is too long to stand: from upright its first centimetre sent it 10 cm back at once
       aim(leg, foot, sideDir(-90 - back * 180 / Math.PI));
       foot.parent.getWorldQuaternion(parentQ).invert(); foot.quaternion.copy(parentQ.multiply(held)).normalize(); foot.updateWorldMatrix(false, true);
     }
@@ -649,7 +649,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
   // rest in the air. So, as gravity would, she tips over the contact nearest her weight, a degree at a time, until her
   // weight is over her contacts or another part lands (then that part rests on the floor, not in it).
   const massBones = BODY_MASS.map(([a, b, m]) => [find(a), b && find(b), m]);
-  const GRAVITY_TOUCH = .03, GRAVITY_EDGE = .03, GRAVITY_KEEP = .02, FOOT_LEAVES = .1, GRAVITY_TIP = 25, weight = new THREE.Vector3(), pivot = new THREE.Vector3(), turnQ = new THREE.Quaternion();
+  const HANDS_NEAR = .2, FOOT_STARTS = .03, GRAVITY_TOUCH = .03, GRAVITY_EDGE = .03, GRAVITY_KEEP = .02, FOOT_LEAVES = .1, GRAVITY_TIP = 25, weight = new THREE.Vector3(), pivot = new THREE.Vector3(), turnQ = new THREE.Quaternion();
   function massCentre() {
     let total = 0; weight.set(0, 0, 0);
     for (const [a, b, m] of massBones) { if (!a) continue; a.getWorldPosition(origin); if (b) origin.add(b.getWorldPosition(end)).multiplyScalar(.5); weight.addScaledVector(origin, m); total += m; }
@@ -661,14 +661,14 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     let low = Infinity; for (const [b, r] of parts) { const f = restAt(b, r); low = Math.min(low, origin.y - f - floorY); }
     if (Number.isFinite(low) && low) { hips.getWorldPosition(origin); origin.y -= low; hips.position.copy(hips.parent.worldToLocal(origin)); hips.updateWorldMatrix(false, true); }
   }
-  // On her feet alone (crouching, her hands not down yet) she does not fall: she leans whole until her weight is over them.
+  // On her feet (crouching, her hands not down yet) she does not fall: she leans whole until her weight is over them, and less the nearer her hands come to the mat (HANDS_NEAR): there they take her weight.
   function leanBack(parts, floorY, fwd, axis) {
-    const feet = new Set(legs.flatMap((l) => [l.foot, l.toe]));
+    const feet = new Set(legs.flatMap((l) => [l.foot, l.toe])), hands = Math.min(...arms.map(handLow)) - floorY, free = THREE.MathUtils.smoothstep(hands, 0, HANDS_NEAR);
+    if (!Number.isFinite(hands)) return false;
     for (let i = 0; i < 4; i++) {
-      const touching = parts.map(([b, r]) => { const f = restAt(b, r); return { b, at: origin.dot(fwd), y: origin.y - f - floorY, p: origin.clone() }; }).filter((c) => c.y < GRAVITY_TOUCH);
-      if (!touching.length || touching.some((c) => !feet.has(c.b))) return i > 0;
+      const touching = parts.filter(([b]) => feet.has(b)).map(([b, r]) => { const f = restAt(b, r); return { b, at: origin.dot(fwd), y: origin.y - f - floorY, p: origin.clone() }; }).filter((c) => c.y < GRAVITY_TOUCH); if (!touching.length) return true;
       const c = massCentre(), w = c.dot(fwd), ahead = touching.reduce((a, c) => c.at > a.at ? c : a), behind = touching.reduce((a, c) => c.at < a.at ? c : a);
-      const off = w > ahead.at + GRAVITY_EDGE ? w - ahead.at - GRAVITY_EDGE : w < behind.at - GRAVITY_EDGE ? w - behind.at + GRAVITY_EDGE : 0; if (Math.abs(off) < 1e-3) return true;
+      const off = (w > ahead.at + GRAVITY_EDGE ? w - ahead.at - GRAVITY_EDGE : w < behind.at - GRAVITY_EDGE ? w - behind.at + GRAVITY_EDGE : 0) * free; if (Math.abs(off) < 1e-3) return true;
       pivot.copy(off > 0 ? ahead.p : behind.p); wholeTurn(axis, -Math.atan2(off, Math.max(.2, c.y - pivot.y)));
     }
     return true;

@@ -502,7 +502,9 @@ try {
   await shot('map');
   // Issue 241: after she walks off, the person's drag turns the camera around her.
   // Wait until she has stopped and the street shot has settled: the camera follows her while she walks.
-  await page(`${H} await T.call('walk',{direction:'right',distance_cm:400}); await sleep(1000); await until(()=>!T.state.doing&&!T.state.busy,20000); await sleep(1500);`);
+  await page(`${H} await T.call('walk',{direction:'right',distance_cm:400}); await sleep(1000); await until(()=>!T.state.doing&&!T.state.busy,20000);
+    // The camera stands still over her: by looking, not by a time (1.5 s was too short on a busy Mac: it was still 1.4 m behind her).
+    await until(()=>{ const v=T.cameraView().target, m=me(); return Math.hypot(v[0]-m.x,v[2]-m.z)<.05; },30000); await sleep(500);`);
   const touch = (type, x, y) => send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
   const before = await page(`${H} const v=T.cameraView(); return {target:v.target,distance:+T.state.cameraDistance.toFixed(2)};`);
   await touch('touchStart', 200, 600); for (let k = 1; k <= 6; k++) await touch('touchMove', 200 + k * 12, 600 + k * 3); await touch('touchEnd');
@@ -851,7 +853,8 @@ try {
       const q = createPhoto({ document: { createElement: tag => (tag === 'canvas' ? { getContext: () => new Proxy({}, { get: () => () => {} }), toBlob: done => done(new Blob(['jpg'])) } : { addEventListener() {}, remove() {} }) }, scene: new T.Scene(), picture: { canvas: { width: 1170, height: 2532, parentElement: { append() {} } }, draw: (s, c) => drawn.push(c), wiped() {} }, city: () => ({ pos: [0, 40, 9], look: [0, 0, 0], fov: 60 }), coach: () => ({ model }) });
       const took = await q.take(); const her = drawn[1] && new T.Vector3(3, 26.9, -4).project(drawn[1]); return { took, x: her?.x, y: her?.y, z: her?.z };`);
     check('issue 1377: on the tower her small print is taken of her up on the deck', i1377.took && Math.abs(i1377.x) < .5 && Math.abs(i1377.y) < .5 && i1377.z < 1, i1377);
-    const i1338 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), w = await (await fetch(new URL('./shows/workout.js' + v.search, v))).text(); return { held: /function holdBall/.test(w), scoop: (w.match(/k\\([\\d.]+, 'scoop'/g) || []).length };`);
+    // How both palms lie on the ball is measured in tests/shows.test.js (issue 1338); here only that this release has it.
+    const i1338 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), w = await (await fetch(new URL('./shows/workout.js' + v.search, v))).text(); return { held: /hands\\.both\\(\\{ at: a, r: BALL/.test(w), scoop: (w.match(/k\\([\\d.]+, 'scoop'/g) || []).length };`);
     check('issue 1338: the medicine ball is held in both palms and picked up from the floor', i1338.held && i1338.scoop === 2, i1338);
     const i1355 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), r = await (await fetch(new URL('./devices/body-camera/session.js' + v.search, v))).text(); return { keeps: /keepPlaying\\(token\\)\\{/.test(r), said: /videoResumes:/.test(r) };`);
     check('issue 1355: the camera picture paused by the system plays again while the camera is on', i1355.keeps && i1355.said, i1355);
