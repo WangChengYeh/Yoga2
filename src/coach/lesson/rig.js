@@ -181,9 +181,10 @@ function roundKnees(model, legs) {
     for (const h of halves) {
       const thigh = bones.indexOf(h.upLeg), shin = bones.indexOf(h.leg), mid = bones.indexOf(h.half); if (thigh < 0 || shin < 0 || mid < 0) continue;
       for (let i = 0; i < position.count; i++) {
+        let of = false; for (let s = 0; s < 4; s++) { const j = skinIndex.getComponent(i, s); if (j === thigh || j === shin) of = true; }
+        if (!of) continue; // nearly all of them, so before anything is made for the point (issue 2148)
         const slot = { [thigh]: -1, [shin]: -1, [mid]: -1 };
         for (let s = 0; s < 4; s++) { const j = skinIndex.getComponent(i, s); if (j in slot) slot[j] = s; }
-        if (slot[thigh] < 0 && slot[shin] < 0) continue;
         mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld);
         const d = v.sub(h.knee).dot(h.axis); if (Math.abs(d) >= KNEE_BAND) continue;
         const w = (s) => s >= 0 ? skinWeight.getComponent(i, s) : 0, both = w(slot[thigh]) + w(slot[shin]) + w(slot[mid]);
@@ -472,20 +473,25 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
   const FLOOR_REST = { hand: .025, finger: .015, knee: .05, toe: .02, ankle: .06, hips: .1, chest: .11, head: .1 };
   // The trunk and head rest on their own skin (body/mass.js SKIN, #1648): at rest, each keeps its outermost skin points, each
   // way and between, as points on it.
+  // Which points each bone has a share of, found in one walk over the skin and not one for each bone (issue 2148).
+  const shares = new Map(), sharesOf = (o) => { let of = shares.get(o); if (of) return of; const si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight; shares.set(o, of = o.skeleton.bones.map(() => []));
+    for (let i = 0; i < si.count; i++) for (let c = 0; c < 4; c++) if (sw.getComponent(i, c)) of[si.getComponent(i, c)]?.push(i); return of; };
   for (const bone of [...SKIN, ...LIMB_SKIN, 'LeftUpLeg', 'RightUpLeg'].map(find).filter(Boolean)) {
     const inv = bone.matrixWorld.clone().invert(), pts = [];
     model.traverse((o) => {
       if (!o.isSkinnedMesh) return;
       const k = o.skeleton.bones.indexOf(bone), halves = new Set(o.skeleton.bones.flatMap((b, j) => (b.userData.between?.includes(bone.name) ? [j] : []))), si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight; if (k < 0 || !si || !sw) return;
-      for (let i = 0; i < o.geometry.attributes.position.count; i++) {
+      const of = sharesOf(o), mine = halves.size ? Uint32Array.from(new Set([k, ...halves].flatMap((j) => of[j]))).sort() : new Set(of[k]);
+      for (const i of mine) {
         let w = 0; for (let c = 0; c < 4; c++) if (si.getComponent(i, c) === k) w += sw.getComponent(i, c); else if (halves.has(si.getComponent(i, c))) w += sw.getComponent(i, c) / 2; // a half joint's point is half its bone's
         if (w >= .5) { o.getVertexPosition(i, vtx); pts.push(vtx.applyMatrix4(o.matrixWorld).applyMatrix4(inv).clone()); }
       }
     });
     const near = /Leg$/.test(bone.name) ? pts.filter((q) => q.length() * bone.getWorldScale(vtx).x < .12) : pts; // what a shin rests on is its knee, not its ankle
+    const flat = new Float64Array(near.length * 3); near.forEach((q, n) => q.toArray(flat, n * 3)); // 26 ways over every point: numbers in a row, not an object each
     for (const x of [-1, 0, 1]) for (const y of [-1, 0, 1]) for (const z of [-1, 0, 1]) {
-      if (!x && !y && !z) continue; const way = new THREE.Vector3(x, y, z).normalize(); let best = null, far = -Infinity;
-      for (const q of near) { const d = q.dot(way); if (d > far) { far = d; best = q; } }
+      if (!x && !y && !z) continue; const way = new THREE.Vector3(x, y, z).normalize(), { x: wx, y: wy, z: wz } = way; let best = null, far = -Infinity;
+      for (let n = 0, at = 0; at < flat.length; n++, at += 3) { const d = flat[at] * wx + flat[at + 1] * wy + flat[at + 2] * wz; if (d > far) { far = d; best = near[n]; } }
       if (best) { const m = new THREE.Object3D(); m.name = SKIN_MARK; m.position.copy(best); bone.add(m); }
     }
   }
