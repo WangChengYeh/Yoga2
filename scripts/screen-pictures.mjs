@@ -75,8 +75,8 @@ try {
     for (const size of sizes) {
       await turnTo(size); await sleep(2500);
       const end = await page(`return Number(document.getElementById('seek').max)`), said = new Set();
-      for (let t = 1.5; t < end - 1; t += 3) {
-        const look = await page(`const e = document.getElementById('seek'); e.value = ${t}; e.dispatchEvent(new Event('input', { bubbles: true })); await sleep(1500); return { ...await window.__pictures.look(), at: Number(e.value) };`);
+      for (let t = 1.5; t < end - 12; t += 3) { // not to its end: the course goes on by itself between two looks, and past it comes the result page
+        const look = await page(`const e = document.getElementById('seek'); e.value = ${t}; e.dispatchEvent(new Event('input', { bubbles: true })); await sleep(1500); const s = await window.__pictures.look(); if (L.state.phase !== 'map' && L.state.phase !== 'lesson') throw new Error('the lesson was over while looking at ${Math.round(t)} s: ' + L.state.phase); return { ...s, at: Number(e.value) };`);
         const fresh = [...inFront(look), ...outside(look)].map(l => l.replace(/ \d+%$/, '')).filter(l => !said.has(l)); if (!fresh.length) continue;
         const where = `${n}-at-${Math.round(t)}s-${size}`, data = (await send('Page.captureScreenshot', { format: 'jpeg', quality: 80 })).result?.data; if (data) await writeFile(join(out, `${where}.jpg`), Buffer.from(data, 'base64'));
         pictures.push({ where, ...look }); for (const l of fresh) { said.add(l); bad(where, l); }
