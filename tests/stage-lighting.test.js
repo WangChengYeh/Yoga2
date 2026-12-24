@@ -148,7 +148,7 @@ test('issue 1787: Luna, 阿橘 and 阿中 are all our grey + emission split, so 
   }
 });
 
-test('Luna’s soft key lights the upper left cheek and preserves the other side and the chin shadow', async () => {
+test('issue 2207: Luna’s soft key lights the upper left cheek and preserves the other side and the chin shadow', async () => {
   const { bakedShade, lookForCoach, BAKED_LOOK } = await import('../src/devices/display/coach-look.js');
   const { readFileSync } = await import('node:fs');
   const bytes = readFileSync('public/models/luna-v2.glb');
@@ -165,7 +165,7 @@ test('Luna’s soft key lights the upper left cheek and preserves the other side
   assert.equal(lookForCoach(model), BAKED_LOOK, 'an upload keeps its own baked colours even with copied extras');
 });
 
-test('the same soft shader covers Luna’s head, lip patch, teeth and neck, including a cloned show look', async () => {
+test('issue 2207: the same soft shader covers Luna’s head, lip patch, teeth and neck, including a cloned show look', async () => {
   const { applyCoachLook, BAKED_LOOK } = await import('../src/devices/display/coach-look.js');
   const { prepareCoachMeshes } = await import('../src/devices/display/scene.js');
   const model = new THREE.Group();

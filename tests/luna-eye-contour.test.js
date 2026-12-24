@@ -21,14 +21,14 @@ for (const angle of [45, -45]) for (const closed of [1, 0.21]) {
   const top = -23;
   const { edge } = contour({ angle, closed, top, bottom: 32, step });
   const hollow = edge.indexOf(Math.max(...edge));
-  test(`${view}: the deepest hollow is at the far eye`, () => {
+  test(`issue 2207: ${view}: the deepest hollow is at the far eye`, () => {
     assert.ok(edge.every(Number.isFinite), 'continuous outline from brow to cheek');
     const offset = hollow * step + top;
     assert.ok(Math.abs(offset) <= 4, `hollow is ${offset} mm from eye level (positive below, limit ±4 mm)`);
     assert.ok(edge[hollow] - Math.max(edge[0], edge.at(-1)) >= 1, 'at least 1 mm inside both brow and cheek');
   });
 
-  test(`${view}: a single smooth turn from brow to cheek`, () => {
+  test(`issue 2207: ${view}: a single smooth turn from brow to cheek`, () => {
     // Walk away from the eye in both directions. Track cumulative backtracking
     // to catch a second hollow even if each individual step is tiny.
     let reversal = 0;
@@ -43,7 +43,7 @@ for (const angle of [45, -45]) for (const closed of [1, 0.21]) {
     assert.ok(reversal <= 0.5 && turn <= 15, `second dip ${reversal.toFixed(2)} mm (limit 0.5), sharpest turn ${turn.toFixed(1)}° (limit 15°)`);
   });
 
-  test(`${view}: smooth transition below the lower lip into the chin`, () => {
+  test(`issue 2207: ${view}: smooth transition below the lower lip into the chin`, () => {
     // The chin turns more than the cheek. In #2196 a corner 94–96 mm below
     // the eye turned 35–45° where the lower cheek met the chin.
     const { edge: chin } = contour({ angle, closed, top: 80, bottom: 103, step });
@@ -53,7 +53,7 @@ for (const angle of [45, -45]) for (const closed of [1, 0.21]) {
   });
 }
 
-test('contour scan keeps both kinds of turns without counting plateaus or mesh chatter twice', () => {
+test('issue 2207: contour scan keeps both kinds of turns without counting plateaus or mesh chatter twice', () => {
   assert.deepEqual(turningPoints([2, 1, 0, 0, .1, 0, 1, 2, 2, 1, 0]), [
     { kind: 'crest', index: 2 }, { kind: 'hollow', index: 7 },
   ]);
@@ -83,7 +83,7 @@ const profiles = [
 
 for (const [angle, closed, reference] of profiles) {
   const view = Object.is(angle, -0) ? '0° right edge' : angle === 0 ? '0° left edge' : angle + '°';
-  test(`Luna ${view}, ${closed === 1 ? 'closed lips' : 'smile'}: all contour turns stay in order and in place`, () => {
+  test(`issue 2207: Luna ${view}, ${closed === 1 ? 'closed lips' : 'smile'}: all contour turns stay in order and in place`, () => {
     const { points, edge, top, step } = profile(contour, angle, closed);
     if (angle !== 0) {
       const chin = top + (edge.length - 1) * step;
