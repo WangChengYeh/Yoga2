@@ -562,7 +562,11 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     if (f.plant) { onHands(floorY); return; }
     settle(parts, floorY, fwd, swingAxis, f.shin > -150 && (f.thigh > -60 || Math.abs(f.hand) > 10)); // crouching; in 下犬式 her hands hold her too
     if (f.shin < -150) for (const l of legs) layShin(l, floorY, swingAxis, .2 * shinDown(f));
-    if (Math.abs(f.hand) < 10) for (const a of arms) { landHand(a, floorY, swingAxis, sideDir(f.hand)); const low = handLow(a) - floorY; if (low > .06 || low < -.002) reachHand(a, -low * flatHand(f)); }
+    if (Math.abs(f.hand) < 10) for (const a of arms) {
+      // From high over it the elbow brings the hand down, from near it the shoulder (landHand); between the two each does its share, so the elbow never changes sides at once.
+      const high = handLow(a) - floorY, share = THREE.MathUtils.smoothstep(high, .035, .06) * flatHand(f); if (share) reachHand(a, -high * share);
+      landHand(a, floorY, swingAxis, sideDir(f.hand)); const low = handLow(a) - floorY; if (low < -.002) reachHand(a, -low * flatHand(f));
+    }
   }
   // The pack's angles are Luna's. Another coach has other lengths (阿橘: a big head, short arms and legs), so with the same
   // angles some of what rests on the mat hangs over it. Before she is lowered: each foot lies level with its knee, her head is
@@ -844,8 +848,8 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
   /** How far into her head a point with `thick` flesh round it lies (m, sideways); below 0: clear of it. */
   function intoHead(point, thick) {
     if (!bulk.slices) return -1;
-    const q = head.worldToLocal(point.clone()).applyMatrix4(bulk.rest), n = (q.y - bulk.low) / bulk.step - .5; if (n < -1 || n > ARM_SLICES) return -1;
-    let in_ = -1; for (const c of [bulk.slices[Math.max(0, Math.floor(n))], bulk.slices[Math.min(ARM_SLICES - 1, Math.floor(n) + 1)]]) { if (!c?.wide) continue; const deep = (c.front - c.back) / 2 + thick, z = (q.z - (c.front + c.back) / 2) / deep; if (Math.abs(z) < 1) in_ = Math.max(in_, (c.wide + thick) * Math.sqrt(1 - z * z) - Math.abs(q.x - bulk.mid)); }
+    const q = head.worldToLocal(point.clone()).applyMatrix4(bulk.rest), n = (q.y - bulk.low) / bulk.step - .5; const end = Math.min(n + 1, ARM_SLICES - n, 1); if (end <= 0) return -1; // her chin and her crown are round: the flesh there begins at nothing, so an arm that comes to it does not start aside at once
+    let in_ = -1; for (const c of [bulk.slices[Math.max(0, Math.floor(n))], bulk.slices[Math.min(ARM_SLICES - 1, Math.floor(n) + 1)]]) { if (!c?.wide) continue; const deep = (c.front - c.back) / 2 + thick, z = (q.z - (c.front + c.back) / 2) / deep; if (Math.abs(z) < 1) in_ = Math.max(in_, (c.wide + thick) * Math.sqrt((1 - z * z) * end * (2 - end)) - Math.abs(q.x - bulk.mid)); }
     return in_;
   }
   /** The same for a leg: its thigh, its shin and its foot. */
