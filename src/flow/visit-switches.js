@@ -1,5 +1,5 @@
-import { frontOf } from '../devices/display/front.js?v=0.20.45';
-import { el } from '../devices/display/dom.js?v=0.20.45';
+import { frontOf } from '../devices/display/front.js?v=0.20.46';
+import { el } from '../devices/display/dom.js?v=0.20.46';
 // Another course is another page (coach/lesson/course.js courseURL), and so is an update: what the person switched in this visit goes along.
 // Someone who had turned 帶練語音 off, or slowed the lesson down, heard her again at full speed in the next course. In this tab only: a new visit starts as always.
 // A phone keeps a tab for days and opens it again with what it stored: only a page left less than VISIT_GAP ago is the same visit, and what was read is
