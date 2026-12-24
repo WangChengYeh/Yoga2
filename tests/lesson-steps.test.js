@@ -1,4 +1,4 @@
-// What she says, she does, on the way into a pose and out of it (issue 2136).
+// What she says, she does, on the way into a pose and out of it (issue 2137).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -10,7 +10,7 @@ import { ALL_LESSONS } from '../src/courses/index.js';
 const COACHES = { Luna: 'public/models/luna-v2.glb', 阿中: 'public/coaches/man.glb', 阿橘: 'public/coaches/orange.glb' };
 const at = (model, bone) => position(model, bone);
 
-test('issue 2136: 戰士一式, 戰士二式, both sides: she steps while she says so, and only then bends her front knee', async () => {
+test('issue 2137: 戰士一式, 戰士二式, both sides: she steps while she says so, and only then bends her front knee', async () => {
   for (const [who, file] of Object.entries(COACHES)) {
     const model = await loadCharacter(file), pose = prepareStandingCoach(model), apart = (id, t) => { pose(t, id, coachMotionAt(id, t)); model.updateMatrixWorld(true); return at(model, 'LeftFoot').distanceTo(at(model, 'RightFoot')); };
     for (const id of ['y1-warrior-1', 'y1-warrior-2']) {
@@ -20,7 +20,7 @@ test('issue 2136: 戰士一式, 戰士二式, both sides: she steps while she sa
   }
 });
 
-test('issue 2136: rising from a forward fold her hands stay on her legs until she is nearly upright (「雙手扶大腿」)', async () => {
+test('issue 2137: rising from a forward fold her hands stay on her legs until she is nearly upright (「雙手扶大腿」)', async () => {
   const line = new THREE.Line3(), q = new THREE.Vector3();
   for (const [who, file] of Object.entries(COACHES)) {
     const model = await loadCharacter(file), pose = prepareStandingCoach(model);

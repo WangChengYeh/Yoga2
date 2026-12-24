@@ -51,7 +51,7 @@ test('issue 1366: halfway up the hill she is sent elsewhere: down the road to th
   assert.ok(new Set(turned).size > 4, 'from several places on the road');
 });
 
-test('issue 2136: 「回來」 in the town: back to the mat along the streets, through no house and down the road of the hill, and she faces the camera', () => {
+test('issue 2137: 「回來」 in the town: back to the mat along the streets, through no house and down the road of the hill, and she faces the camera', () => {
   const home = { x: 0, z: 0 }, starts = [HILL_SPOT, { x: ROAD_UP.samples[Math.floor(ROAD_UP.samples.length / 2)][0], z: ROAD_UP.samples[Math.floor(ROAD_UP.samples.length / 2)][1] }, ...[...gateSpots(GATES_PER_MAP), ...gateSpots(GATES_PER_MAP, [], TOWN.left)].map(({ x, z }) => ({ x, z }))];
   for (const from of starts) {
     const coach = createPlayCoach({ wayHome: (at) => routeTo(at, home) }); coach.place(from.x, from.z); let high = groundAt(from.x, from.z), steps = 0; const seen = [];
