@@ -25,13 +25,14 @@ const FILES = {
     public void release() { released = true; open--; }
     public int read(short[] to, int from, int n) { if (released || (mine == 1 && ++reads > 2)) return -6; try { Thread.sleep(5); } catch (InterruptedException e) { } return n; } }`,
   'io/github/wangchengyeh/yoga2/SpeechBridge.java': 'package io.github.wangchengyeh.yoga2; class SpeechBridge { static int peak() { return 0; } static void heard(int v) { } }',
+  'io/github/wangchengyeh/yoga2/TestSound.java': 'package io.github.wangchengyeh.yoga2; class TestSound { static boolean on() { return false; } static int read(short[] s) throws InterruptedException { return -1; } }',
   'io/github/wangchengyeh/yoga2/Run.java': `package io.github.wangchengyeh.yoga2; public class Run { public static void main(String[] a) throws Exception {
     MicKeeper keeper = new MicKeeper(); short[] to = new short[1600]; long[] at = { keeper.begin(100) };
     for (int i = 0; i < 200 && keeper.open(); i++) Thread.sleep(5);
-    System.out.print("stopped " + !keeper.open()); keeper.end(at[0]);
+    System.out.print("stopped " + !keeper.open()); keeper.end(at[0], false);
     at[0] = keeper.begin(100); int heard = 0; for (int i = 0; i < 20 && heard == 0; i++) heard = keeper.read(at, to, 50);
     System.out.print(", heard again " + (heard > 0) + ", made " + android.media.AudioRecord.made + ", open " + android.media.AudioRecord.open);
-    keeper.end(at[0]); at[0] = keeper.begin(100); System.out.print(", kept for the next round " + (android.media.AudioRecord.made == 2));
+    keeper.end(at[0], false); at[0] = keeper.begin(100); System.out.print(", kept for the next round " + (android.media.AudioRecord.made == 2));
     keeper.close(); System.out.println(", left open " + android.media.AudioRecord.open); System.exit(0); } }`,
 };
 

@@ -15,6 +15,11 @@ test('issue 2084: only the dev version reads what a test asks when it starts the
   // .gitignore leaves out folders named release: this one must be in the repository, or the store's version does not build.
   assert.equal(spawnSync('git', ['check-ignore', '--no-index', `android/app/src/release/${J}/TestStart.java`]).status, 1, 'not left out by .gitignore');
 });
+test('issue 2109: no recording can take the place of the microphone in the store\'s version', () => {
+  const store = read(`android/app/src/release/${J}/TestSound.java`), dev = read(`android/app/src/debug/${J}/TestSound.java`);
+  assert.match(store, /static boolean on\(\) \{ return false; \}/); assert.match(store, /static void attach\(WebView webView, Intent intent\) \{ \}/); assert.doesNotMatch(store, /JavascriptInterface|Extra\(/);
+  assert.match(dev, /on = intent\.getBooleanExtra\("selftest", false\) && intent\.getBooleanExtra\("testSound", false\);\s*if \(on\) webView\.addJavascriptInterface/);
+});
 test('issue 2084: the phone tests use the dev version', () => {
   for (const f of ['android/test.sh', 'scripts/android-release-test.sh', 'scripts/android-sound-check.sh']) assert.match(read(f), /^PKG=io\.github\.wangchengyeh\.yoga2\.dev$/m, f);
   assert.match(read('scripts/all-test.sh'), /package\.sh --dev && android\/test\.sh/); assert.match(read('scripts/release.sh'), /package\.sh --dev --out "\$OUT" && android\/test\.sh "\$OUT\/Yoga2-\$VERSION-android-dev\.apk"/);

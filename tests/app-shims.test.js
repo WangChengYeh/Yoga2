@@ -91,7 +91,7 @@ test('issue 677, #1632: Android offline speech: each round its own flag; the nex
   assert.doesNotMatch(java, /new AudioRecord/, 'the recorder is MicKeeper\'s, kept across rounds (#1632)');
   // Waited on the new background thread, before the round reads: the round before has finished (two never hear the same sound).
   assert.match(java, /thread = new Thread\(\(\) -> \{[\s\S]*?before\.join\(LET_GO_MS\)[\s\S]*?KEEPER\.begin\(LET_GO_MS\)/);
-  assert.match(java, /finally \{[\s\S]*?if \(begun\) KEEPER\.end\(at\[0\]\)/, 'the next round starts after what this one read');
+  assert.match(java, /finally \{[\s\S]*?if \(begun\) KEEPER\.end\(at\[0\], quiet\)/, 'the next round starts after what this one read, or a little before when nothing was said');
   const keeper = readFileSync(new URL('../android/app/src/main/java/io/github/wangchengyeh/yoga2/MicKeeper.java', import.meta.url), 'utf8');
   assert.match(keeper, /MIC\.hold\(waitMs\)/); assert.match(keeper, /MediaRecorder\.AudioSource\.VOICE_COMMUNICATION/); assert.match(keeper, /AcousticEchoCanceler\.create/);
   assert.match(keeper, /main\.postDelayed\(closeLater, KEEP_MS\)/, 'let go a moment after the last round');
