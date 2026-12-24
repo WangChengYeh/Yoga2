@@ -6,8 +6,8 @@
   "source_page": "https://github.com/WangChengYeh/Avatar",
   "source_url": "chatgpt_avatar_001_release_1.7_rigged_lit.glb",
   "source_sha256": "99a1069162c8bfc212b820872cf48fceb5d2e346cf358e57b04bcc0dd761fa42",
-  "output_sha256": "e0a2f244dca1d306c18eab57f9897e6e00c72db823f6122f0def8bf3ff6d7d28",
-  "output_bytes": 12377776,
+  "output_sha256": "dc60b4f4dbf741a45b37c9d55c868fda06d241154f4b2bd7a9a9cd6c5e06e304",
+  "output_bytes": 12377824,
   "triangles": 190259,
   "base_texture_max_size": 4096,
   "other_texture_max_size": 4096,
@@ -20,7 +20,8 @@
     "issue 1534. tools/coach-glb/lip_patch.py adds the folded sheet last.",
     "Texture finishing, Mira, Aurora and Petal precede Willow. Each stage below lists its source digest and command.",
     "Willow. tools/coach-glb/luna_willow/model.py refines the gathered hair and nape, retains the existing rig and packs shared buffers. 190259 triangles, 12471000 bytes.",
-    "2026-12-24. Mei. tools/coach-glb/luna_mei/model.py applies the portrait sculpt, iris and smile. The folded LipPatch stays fixed with mouthOpen (0.0271 mm residual to 0). Preserve Willow's rear hair and UVs. 190259 triangles, 12471000 to 12377776 bytes."
+    "2026-12-24. Mei. tools/coach-glb/luna_mei/model.py applies the portrait sculpt, iris and smile. The folded LipPatch stays fixed with mouthOpen (0.0271 mm residual to 0). Preserve Willow's rear hair and UVs. 190259 triangles, 12471000 to 12377776 bytes.",
+    "2026-12-25. tools/coach-glb/luna_mei_soft/model.py refines the eye-level hollow and smooths the cheek and chin. Across both 45-degree portrait views with closed lips or a smile, the largest vertical offset from the far eye drops from 12 mm to 2 mm in projection. 190259 triangles, 12377824 bytes."
   ],
   "build": "xargs -0 python tools/coach-glb/glb_edit.py avatar_001_rigged_lit.glb luna.glb --lock model_lock.json < avatar_001.args && python tools/coach-glb/mouth_open.py luna.glb luna.glb && python tools/coach-glb/teeth.py luna.glb luna.glb && python tools/coach-glb/mouth_closed.py luna.glb luna.glb && python tools/coach-glb/recolour.py luna.glb luna.glb --top '#c7b6e8' --shorts '#3a3a48' --hair '#3b2a22' && python tools/coach-glb/one_sided.py luna.glb luna.glb && python tools/coach-glb/luna_studio/edit.py luna.glb luna.glb && python tools/coach-glb/seam_paint.py luna.glb luna.glb && python tools/coach-glb/weld_seam.py luna.glb luna.glb && python tools/coach-glb/lip_patch.py luna.glb luna.glb",
   "origin": "The author's own avatar, made in the Avatar project (avatar_001) on a MakeHuman body (CC0), AI-assisted. Parts by others: top by punkduck (CC BY 3.0), hair by Rehman Polanski (CC0). Not the Grab3D model the coach was made from before 2026-12-13.",
@@ -65,5 +66,12 @@
     "instructions": "tools/coach-glb/luna_mei/README.md",
     "scope": "Refine the face, eyes and smile. Keep the rig, topology, both speech controls and 14 materials. Restore the folded LipPatch last."
   },
-  "build_inputs": "The legacy authoring stage requires the original model, model_lock.json and the author profile as NUL-separated command arguments in avatar_001.args. The published Willow to Mei build uses only mei_finish and the assets under tools/coach-glb/luna_mei."
+  "build_inputs": "The legacy authoring stage requires the original model, model_lock.json and the author profile as NUL-separated command arguments in avatar_001.args. The published Willow to Mei build uses only mei_finish and the assets under tools/coach-glb/luna_mei.",
+  "mei_soft_finish": {
+    "after": "mei_finish",
+    "input_sha256": "e0a2f244dca1d306c18eab57f9897e6e00c72db823f6122f0def8bf3ff6d7d28",
+    "command": "python3 tools/coach-glb/luna_mei_soft/model.py Mei.glb MeiSoft.glb",
+    "instructions": "tools/coach-glb/luna_mei_soft/README.md",
+    "scope": "Eye sockets, upper cheeks, lip corners and jaw. Tag the built-in coach for soft light. The folded LipPatch is attached last."
+  }
 }
