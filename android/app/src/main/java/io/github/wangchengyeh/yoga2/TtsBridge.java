@@ -94,8 +94,9 @@ final class TtsBridge implements TextToSpeech.OnInitListener {
             }
             tts.setSpeechRate(rate > 0 ? rate : 1f); tts.setPitch(pitch > 0 ? pitch : 1f);
             // In call mode (CallAudio) the coach plays as call audio, the sound the phone's echo canceller removes.
-            if (CallAudio.on != asCall) {
-                asCall = CallAudio.on;
+            boolean call = CallMode.asCall(CallAudio.on, volume);
+            if (call != asCall) {
+                asCall = call;
                 tts.setAudioAttributes(new AudioAttributes.Builder().setUsage(asCall ? AudioAttributes.USAGE_VOICE_COMMUNICATION : AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
             }
             Bundle params = new Bundle(); params.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, Math.max(0f, Math.min(1f, volume)));

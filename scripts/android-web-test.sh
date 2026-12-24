@@ -12,7 +12,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 ADB=${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools/adb
-PKG=org.chromium.chrome PORT=${PORT:-8777} DEVTOOLS=${DEVTOOLS:-9333}
+PORT=${PORT:-8777} DEVTOOLS=${DEVTOOLS:-9333}
 pick() { "$ADB" devices | awk 'NR>1 && $2=="device" {print $1}'; }   # two test phones: never guess which one
 SERIAL=${ANDROID_SERIAL:-$(pick)}
 if [ -z "$SERIAL" ]; then scripts/android-wifi.sh >/dev/null 2>&1 || true; SERIAL=$(pick); fi
@@ -26,7 +26,9 @@ if [ "$("$ADB" shell settings get global stay_on_while_plugged_in | tr -d '\r')"
 fi
 "$ADB" shell input keyevent KEYCODE_WAKEUP
 "$ADB" shell wm dismiss-keyguard >/dev/null 2>&1 || true
-"$ADB" shell pm path $PKG >/dev/null || { echo "Chromium ($PKG) is not on the phone." >&2; exit 2; }
+# Chromium is the tests' own browser. A phone without it (Pixel 7) is tested in its Chrome, where tabs may be someone's own.
+PKG=org.chromium.chrome; "$ADB" shell pm path $PKG >/dev/null || PKG=com.android.chrome
+"$ADB" shell pm path $PKG >/dev/null || { echo "Neither Chromium nor Chrome is on the phone." >&2; exit 2; }
 [ -f dist/index.html ] || npm run -s build
 # Served with no-store: the current code keeps the release's ?v=, so a cached copy would test old code.
 node -e "const h=require('http'),f=require('fs'),p=require('path'),t={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json','.css':'text/css','.wasm':'application/wasm','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.m4a':'audio/mp4','.mp3':'audio/mpeg','.mp3':'audio/mpeg','.glb':'model/gltf-binary','.svg':'image/svg+xml'};h.createServer((q,r)=>{let u=decodeURIComponent(new URL(q.url,'http://x').pathname);if(u.endsWith('/'))u+='index.html';if(u.includes('..')){r.writeHead(400);return r.end();}f.readFile(p.join('dist',u),(e,d)=>{if(e){r.writeHead(404);return r.end();}r.writeHead(200,{'content-type':t[p.extname(u)]||'application/octet-stream','cache-control':'no-store'});r.end(d);});}).listen($PORT,'127.0.0.1')" & SERVER=$!
@@ -44,6 +46,6 @@ OK=""; for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
   curl -s "http://127.0.0.1:$DEVTOOLS/json" | grep -q "127.0.0.1:$PORT" && { OK=1; break; }
 done
 [ -n "$OK" ] || { echo "Chromium did not open the page for inspection." >&2; exit 1; }
-# Close the tabs Chromium brought back from earlier runs: only this run's page stays.
-for id in $(curl -s "http://127.0.0.1:$DEVTOOLS/json" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{for(const t of JSON.parse(s))if(t.type==='page'&&!t.url.includes('t=$STAMP'))console.log(t.id)})"); do curl -s "http://127.0.0.1:$DEVTOOLS/json/close/$id" >/dev/null; done
-node scripts/release-test.mjs --attach=$DEVTOOLS "$@"
+# Close the tabs brought back from earlier runs; in Chrome only the tests' own (this address), never another tab.
+for id in $(curl -s "http://127.0.0.1:$DEVTOOLS/json" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{for(const t of JSON.parse(s))if(t.type==='page'&&!t.url.includes('t=$STAMP')&&('$PKG'==='org.chromium.chrome'||t.url.startsWith('http://127.0.0.1:$PORT/')))console.log(t.id)})"); do curl -s "http://127.0.0.1:$DEVTOOLS/json/close/$id" >/dev/null; done
+ATTACH_TAB="t=$STAMP" node scripts/release-test.mjs --attach=$DEVTOOLS "$@"

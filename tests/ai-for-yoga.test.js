@@ -38,8 +38,8 @@ test('issue 1189: every load of the AI asks the one rule, and the app gives it t
   assert.equal((panel.match(/ai\.enable\(/g) || []).length, 1, 'only enableAI calls ai.enable');
   assert.match(panel, /function enableAI\(options\)\{if\(!aiWanted\(\)\)\{heldAI=/);
   assert.match(app, /aiWanted:\(\)=>yogaAI\.wanted/);
-  assert.match(app, /onChange: on => \{ yogaAI\.town\(on\);/);
-  assert.match(app, /use: c => \{ yogaAI\.lesson\(Boolean\(levels\?\.inLevel\(\)\)\);/);
+  assert.match(app, /yogaAI\.town\(on \|\| Boolean\(levels\?\.inLevel\(\)\)\);/);
+  assert.match(app, /yogaAI\.lesson\(Boolean\(levels\?\.inLevel\(\)\)\);/);
   assert.match(app, /leave: \(\) => \{ yogaAI\.lesson\(false\);/);
   assert.doesNotMatch(app, /aiAroundTown|IOS_WEB/);
 });
@@ -58,4 +58,28 @@ test('issue 2199: a level\'s lesson begins without the AI\'s load; it comes in h
   // Every lesson has a hold long enough, early enough.
   for (const [id, l] of Object.entries(ALL_LESSONS)) assert.ok(l.holds.some(([a, b]) => b - a >= HOLD_LEFT && a * 1000 < MOST_WAIT && a >= 3), id);
   const app = read('src/app.js'); assert.match(app, /still:\(\)=>state\.time>0&&\(!state\.playing\|\|holdLeft\(courseFrame\(state\.time\)\)>=HOLD_LEFT\)/);
+});
+
+// The OnePlus still loaded it 0.05 s into the lesson (0.20.52): the level turns play mode off for its lesson, which was taken for
+// the hall, and still() was asked before the hall's paused course was put away. So: the app's own lines, in the level's order.
+test('issue 2199: the app\'s own way from a level\'s show into its lesson does not load the AI at once; back in the hall does', () => {
+  const app = read('src/app.js');
+  const use = app.match(/\n\s*use: (c => \{.*\}),\n/)[1], leave = app.match(/\n\s*leave: (\(\) => \{ yogaAI.*\}),\n/)[1];
+  const change = app.match(/\n\s*onChange: (on => \{.*playModeChanged.*\}) \}\);\n/)[1], still = app.match(/createYogaAI\(\{still:(\(\)=>.*?>=HOLD_LEFT\))/)[1];
+  let now = 0, timer = null, state = { time: 40, playing: false }, inLevel = false; const seen = [];
+  const scope = { HOLD_LEFT, createYogaAI, levels: { inLevel: () => inLevel, playModeChanged: on => { if (inLevel && !on && !driving) inLevel = false; return !driving; } }, autoFraming: null,
+    useCourse() {}, renderCourse() {}, setView() {}, holdLeft: t => (t >= 7 ? 5 : 0), courseFrame: t => t, get state() { return state; },
+    dispatch: a => { state = a.type === 'pause' ? { ...state, playing: false } : a.type === 'seek' ? { time: a.time, playing: false } : { time: 0, playing: true }; },
+    onChange: on => seen.push([on, now]), later: (fn, ms) => (timer = { fn, at: now + ms }), clear: () => { timer = null; } };
+  let driving = false;
+  const parts = new Function('s', `with(s){const yogaAI=createYogaAI({still:${still},onChange,later,clear});return {change:${change},use:${use},leave:${leave}};}`)(scope);
+  const mode = on => { driving = true; parts.change(on); driving = false; };
+  parts.change(true); assert.deepEqual(seen.splice(0), [[false, 0]], 'the town: let go');
+  inLevel = true;                                                       // its show, in play mode
+  mode(false); parts.use({}); scope.dispatch({ type: 'restart' });       // to-mat (play-levels.js), then the lesson
+  assert.deepEqual(seen, [], 'not while the show glides into the lesson');
+  while (timer && now < 60000) { now = timer.at; state = { ...state, time: now / 1000 }; const { fn } = timer; timer = null; fn(); }
+  assert.deepEqual(seen.splice(0), [[true, 7000]], 'in her first hold');
+  inLevel = false; parts.leave(); mode(true); assert.deepEqual(seen.splice(0), [[false, 7000]], 'out on the map: let go');
+  inLevel = true; parts.change(false); assert.deepEqual(seen, [[true, 7000]], 'out of a show into the hall: at once');
 });

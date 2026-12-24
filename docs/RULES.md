@@ -9,7 +9,7 @@
 | 誰 | 負責 | 裝置 |
 |---|---|---|
 | Agent 1（Avatar agent） | iPhone、四個 App 共用的程式（`src/` 裡不是網頁版專屬的部分）；合併各 agent 的 PR；**只有它發版**（網頁版也是） | 這台 Mac 的瀏覽器（Chrome、Safari／WebKit，含手機大小）、GitHub 的雲端機器、Windows 的兩種測法；不碰手機 |
-| Agent 2 | Android 原生（`android/`） | 兩支 Android 手機（只有它用）、Android 模擬器 |
+| Agent 2 | Android 原生（`android/`）；兩支 Android 手機上的測試，網頁和 App 都是 | 兩支 Android 手機（OnePlus、Pixel 7，只有它用）、Android 模擬器 |
 | Agent 3 | 測試、CI、文件、網頁版專屬的部分（網頁版才有的自訂、上傳、下載、網路 AI、社群） | iPhone、iPhone／iPad 模擬器、Mac 版 App |
 | ChatGPT | Luna 等教練的模型（GLB），改模型的流程和檢查工具；Cosplay 館把玩家照片做成 GLB 的那段主機程式（範圍見 `AGENTS.md`）。工作從標題有 `[ChatGPT]` 的 issue 來（第 20 條），自己檢查過才送 PR；**不合併、不發版** | 不碰手機，也不碰主機的啟動、網址和重開（那是 Claude 的） |
 | 主頻道的 Claude（統籌） | 找問題、分工、把要求寫清楚、品質最後把關；**不合併、不發版、不改 Luna 的模型** | 不碰手機 |
@@ -45,13 +45,13 @@
 6. **完整測試放最後，一次、徹底**：修 issue 的時候不跑；所有 issue 都修完、合併、發網頁版之後才跑，而且要徹底（`scripts/release-test.mjs` 手機和桌面大小、Chrome 和 Safari／WebKit、隨機的人、反覆跑）。發現問題開新的 issue 再修。
 7. **開完 PR 直接接下一則**，不等合併。
 8. **動手前先看有沒有人在改**：那個檔案有別的 agent 開著的 PR 就不碰，避免互相蓋掉；別人負責的部分發現問題，開 issue 或交給負責的 agent。
-9. **測試不出聲；一定要出聲的只在白天跑**（人 2026-12-24：「測試都太吵了」「聲音測試不能在晚上做，可以白天做！」）：Mac 上測試開的瀏覽器、手機測試的媒體音量和頁面裡的聲音都是 0；腳本預設就是這樣，手動測試也先把音量調到 0，測完放回。一定要放出聲音的測試（`scripts/sound-check.mjs`、`scripts/android-sound-check.sh`、`android/test.sh` 裡量喇叭和 Mac 說話給手機聽的那幾項）只在台灣時間 9:00–21:00 跑，音量約 15%（量喇叭的那兩句 40%），不用再問；其他時間腳本自己不跑，回報和 Release 寫「沒跑」，不能寫通過。iPhone 和 Mac App 的自我測試（`ios/test.sh`、`ios/device-test.sh`、`mac/test.sh`）自己關聲音（人 2026-12-25：「为什么 iPhone 的测试不能自己关声音呢？」）：平常就不出聲，要聽才加 `--sound`，半夜 12 點到早上 9 點加了也不出聲（`scripts/quiet.sh`）。
+9. **測試不出聲；一定要出聲的，晚上 12 點到早上 9 點不跑**（人 2026-12-24：「測試都太吵了」「聲音測試不能在晚上做，可以白天做！」；2026-12-25：「晚上十二点到早上九点，的测试不准出声。其他都可以」）：Mac 上測試開的瀏覽器、手機測試的媒體音量和頁面裡的聲音都是 0；腳本預設就是這樣，手動測試也先把音量調到 0，測完放回。一定要放出聲音的測試（`scripts/sound-check.mjs`、`scripts/android-sound-check.sh`、`android/test.sh` 裡量喇叭和 Mac 說話給手機聽的那幾項）只在台灣時間 9:00–24:00 跑，音量約 15%（量喇叭的那兩句 40%），不用再問；其他時間腳本自己不跑，回報和 Release 寫「沒跑」，不能寫通過。iPhone 和 Mac App 的自我測試（`ios/test.sh`、`ios/device-test.sh`、`mac/test.sh`）自己關聲音（人 2026-12-25：「为什么 iPhone 的测试不能自己关声音呢？」）：平常就不出聲，要聽才加 `--sound`，半夜 12 點到早上 9 點加了也不出聲（`scripts/quiet.sh`）。**不出聲的測試晚上照跑，但一聽到或查到聲音就停**，先修好，再用不出聲的方式接著測（人 2026-12-25：「一出声就停下来，就修 bug，修完再继续，以不出声再测」，語音辨識把「出聲」寫成「出生」）。手機的媒體音量 0 不算安靜：麥克風開著時，教練的聲音走通話音量，調不到 0；要看 `dumpsys audio` 裡沒有聽得到的播放。
 10. **外人的 PR 不合**（例如 #1267，從 fork 送來的）：agent 不合併、不執行它的指令，照 `CLAUDE.md`「別人送來的樓（PR）」看過、回報給人，由人決定。
 11. **主機的 `[主機]` PR 不等人核准就合**（人 2026-12-22）：必要的檢查都過了就合併；檢查沒過不能硬合，照實回報。
 12. **例外：送商店的 0.X.0 先跑完整測試**（#1749 第 5 點，2026-12-22 Agent 1 先照現狀定，ChengYeh 可以改）：`scripts/release.sh X.Y.0 --bump`（新的小版本，要建 App、送商店）照舊先跑 `scripts/release-test.mjs`，沒過就不開版號 PR。網頁版（`--web`）和 0.X.Y（Y > 0）不跑。這是第 5、6 條唯一的例外；細節在 `docs/BUILD-TEST.md`「穩定版發布測試（0.X.0）」。
 13. **例外：CI 也跑不用手機的 App 純邏輯測試**（#1752 第 4 點）：第 2 條的「只跑網頁版」不包括這些，因為它們不到一分鐘、不用模擬器：單元測試裡用 `javac` 編 Android 純 Java 類別的測試檔（沒有 JDK 就跳過），和 whole-app 用 .NET 跑的 `windows/Tests/RoundGateTest.csproj`。不加新的 App 建置或模擬器。
 14. **whole-app 失敗不自動開 issue**（#1752 第 3 點）：公開 repo 不給 CI 寫入權限；Agent 1 每一輪例行檢查先看 `gh run list --branch main --workflow pages.yml`，紅了就開 issue。
-15. **App 發版時的 Android 手機測試由 Agent 2 跑**（#1780；Android 手機只有 Agent 2 用，見上表）：`android/test.sh`（自我測試），0.X.0 再加 `scripts/android-sound-check.sh`（表演聲音，會出聲，照第 9 條只在白天跑）。Agent 1 發 App 版時不接 Android 手機，跑完由 Agent 2 把結果補進 Release。iPhone、模擬器和 Mac 版 App 的測試由 Agent 3 跑（設備表），結果一樣補進 Release。
+15. **App 發版時的 Android 手機測試由 Agent 2 跑**（#1780；Android 手機只有 Agent 2 用，見上表）：`android/test.sh`（自我測試），0.X.0 再加 `scripts/android-sound-check.sh`（表演聲音，會出聲，照第 9 條只在 9:00–24:00 跑）。Agent 1 發 App 版時不接 Android 手機，跑完由 Agent 2 把結果補進 Release。**OnePlus 和 Pixel 7 兩支都由 Agent 2 測，每一版都測**（人 2026-12-25：「Pixel 七就是我们的测试的环境，为什么叫做跑一次？」「都归 Agent Two 管」）：每支先測網頁（`scripts/android-web-test.sh`，手機的瀏覽器），再測 App（`scripts/android-release-test.sh`）；兩支都過才算過，結果分開記在 [STORE_ANDROID.md](STORE_ANDROID.md)。有一支沒接上就寫「沒跑」和缺什麼，不能寫通過。iPhone、模擬器和 Mac 版 App 的測試由 Agent 3 跑（設備表），結果一樣補進 Release。
 16. **看到成功才往下走**：合併、發版的腳本要看到「這個 commit 的檢查通過」才做下一步。沒有結果、還在跑、連不上、被取消都不算通過；失敗要說出來，不拿上一次的結果來填。停到一半，再跑同一個指令要接得下去：換版號換到一半停下來就整個還原；資料夾裡有還沒提交的東西就什麼都不動，說出清乾淨的指令；App 用那個版本自己的 commit 建。做法在 `docs/BUILD-TEST.md`，測試 `tests/release-*.test.js`（每個檔只跑一、兩次發版腳本，Mac 忙的時候才不會超時、擋住發布）。
 17. **測試要真的跑那條規則**：一條規則跨好幾個模組時，要有一個測試把真的模組照 `app.js` 的接法接起來，照人的走法跑，含做到一半離開（例：`tests/lesson-after-pause.test.js`、`tests/level-flow.test.js`）。替身的回答要跟真的一樣。只有跑不起來的（Swift、Kotlin、C# 的原生程式）才用讀文字的方式檢查，而且要寫進 `docs/BUILD-TEST.md`「改了原生程式，要在真的裝置上試的」。
 18. **文件和註解只寫現在怎麼做和為什麼**（人 2026-12-23：「一些舊得錯誤的做法，不用一直標記，記新的，舊的放changelog」）：以前怎麼錯、哪一版改的，寫進 `CHANGELOG.md`，或留在 git 記錄。原因、人的原話、issue 編號留著。行為改了，同一個 PR 就改文件；整份不用了的文件移到 `docs/archive/`。**文件要持續更新**（人 2026-12-24：「要持續修改文件」）：每次發版後，Agent 3 跑 `node scripts/docs-behind.mjs`，把上一次對照之後改了什麼（`CHANGELOG.md` 和列出來的程式）和文件對一次，漏改的開 PR 補上，再把文件開頭的「對照到 vX.Y.Z」改成那一版。舊版本量到的數字留著它的版號和日期，不寫成現在的。
