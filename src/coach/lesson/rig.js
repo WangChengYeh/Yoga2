@@ -5,7 +5,7 @@ import { motionAt } from './course.js?v=0.20.33';
 // Normalize the actual asset's forward direction before framing it. A camera
 // on +Z must see the face even when an imported GLB uses another forward axis.
 /** life: a clock (seconds) for her breathing and balance (life.js); none (tests, checks) and she holds still. */
-export const TILT_HIP = .72, TILT_HIP_STUBBY = .6, TURN_OUT_THIGH = .5;
+export const TILT_HIP = .6, TILT_HIP_STUBBY = .47, TURN_OUT_THIGH = .5;
 // A fold's legs: how far they lean back for the trunk's weight (rad, most where the trunk is level and reaches out farthest), and half the soft knees' bend.
 export const FOLD_BACK = .19, FOLD_SOFT = 5 * Math.PI / 180;
 // A lunge's legs (戰士二式) turn out 0.8 at the hip, the rest below the knee: all at the hip, the front thigh's inner side by the
@@ -571,7 +571,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     if (lying) {
       const front = () => Math.min(lowOf(hips), ...legs.map((l) => lowOf(l.upLeg)));
       for (let i = 0; i < 4; i++) { const gap = beyond(legLow() - front()) * lying; if (Math.abs(gap) < 1e-3) break; for (const l of legs) { const back = Math.max(.1, -ahead(l.leg)); turn(l.upLeg, axis, -Math.max(-.2, Math.min(.2, gap / back / 2))); if (f.shin < -150) layShin(l, lowOf(l.leg), axis, .5 * shinDown(f)); } }
-      const gap = Math.max(0, beyond(front() - armLow())) * lying; if (gap) for (const a of arms) reachHand(a, gap);
+      const gap = Math.max(0, front() - armLow() - FIT * .7) * lying; if (gap) for (const a of arms) reachHand(a, gap);
       headUp(() => front() - FIT, lying);
     }
   }
@@ -711,7 +711,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
   // 樹式's lifted foot: the whole sole lies on the inner standing thigh, heel up near the groin, toes down over the knee (#1484 「腳掌的方向錯了」, #1820;
   // Yoga Journal, Tree Pose). Laid by each coach's own skin (issue 2060): one place in numbers fitted Luna's heel alone, her toes hung 7 cm off and
   // 阿橘's heel was 5 cm in the leg. Taken at rest: how far the thigh's inner side is from its bones' line, knee (0) to hip (1), and the foot's sole.
-  const TREE_ROLL = .85 /* the rest of the turn out is the knee's own play */, TREE_HEEL = .8, TREE_BINS = 20, TREE_PRESS = .012; // where on the thigh the heel's end is; the skin gives a little
+  const TREE_ROLL = .85 /* the rest of the turn out is the knee's own play */, TREE_HEEL = .8, TREE_BINS = 20, TREE_PRESS = .006; // where on the thigh the heel's end is; the skin gives a little
   // Luna's, for a figure with too few points to measure (coach/watch/luna-frame.js), in lengths of the thigh.
   const LUNA_INNER = [.18, .18, .21, .214, .219, .219, .214, .224, .222, .228, .231, .237, .241, .245, .255, .265, .27, .268, .298, .305], LUNA_FOOT = { sole: .183, heel: .099, tip: .466 };
   const treeSkin = new Map();
@@ -814,6 +814,8 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     for (const q of skull) { const c = slices[Math.min(ARM_SLICES - 1, Math.floor((q.y - low) / step))]; c.wide = Math.max(c.wide, Math.abs(q.x - mid)); c.front = Math.max(c.front, q.z); c.back = Math.min(c.back, q.z); }
     return { thick, shins, thighs, slices, low, step, mid, rest: head.matrixWorld.clone(), size: head.getWorldScale(new THREE.Vector3()).x };
   }
+  // A head wider than the shoulders (阿橘): his shoulders stay down when the arms go up, for from there an arm passes his cheek steeper than from beside it.
+  const lift = bulk?.slices && Math.max(...bulk.slices.map((c) => c.wide)) > Math.abs(arms[0].arm.getWorldPosition(origin).x - arms[1].arm.getWorldPosition(end).x) / 2 * 1.2 ? 0 : SHOULDER_LIFT;
   /** How far into her head a point with `thick` flesh round it lies (m, sideways); below 0: clear of it. */
   function intoHead(point, thick) {
     if (!bulk.slices) return -1;
@@ -859,6 +861,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     [[arm, forearm, one], [forearm, hand, two]].forEach(([bone, end_, way], i) => {
       const [to, was_] = [there[i], held[i]].map((q) => { bone.quaternion.copy(q); bone.updateWorldMatrix(false, true); aim(bone, end_, way); return bone.quaternion.clone(); }), about = end_.position.clone().normalize();
       const turned = was_.clone().invert().multiply(to); let by = 2 * Math.atan2(about.dot(turned), turned.w); by = THREE.MathUtils.euclideanModulo(by + Math.PI, 2 * Math.PI) - Math.PI;
+      by *= THREE.MathUtils.lerp(1 - THREE.MathUtils.smoothstep(Math.abs(by), 2.4, Math.PI), 1, k); // half round is as far either way: early on it takes neither, so it does not change its mind
       bone.quaternion.copy(was_).multiply(turned.setFromAxisAngle(about, by * k)); bone.updateWorldMatrix(false, true);
     });
     hand.parent.getWorldQuaternion(parentQ).invert(); hand.quaternion.copy(parentQ.multiply(was)).normalize(); hand.updateWorldMatrix(false, true);
@@ -1157,7 +1160,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
       // Arms above the shoulder lift the shoulder's outer end (issue 426, the person: 「肩膀的形狀不對，
       // 應該外側向上」): the collarbone turns up with the arm, from none at shoulder height to
       // SHOULDER_LIFT with the arm straight up, as a body does. The arm is aimed after it, so it points the same.
-      turn(collar, bend, sign * SHOULDER_LIFT * Math.max(0, Math.min(1, (side.arm - Math.PI / 2) / (Math.PI / 2))));
+      turn(collar, bend, sign * lift * Math.max(0, Math.min(1, (side.arm - Math.PI / 2) / (Math.PI / 2))));
       target.set(sign * Math.sin(side.arm), -Math.cos(side.arm), reach).normalize().applyAxisAngle(bendAxis, lean + tilt).applyAxisAngle(upAxis, twist);
       own(target); const lower = own(new THREE.Vector3(sign * Math.sin(side.forearm), -Math.cos(side.forearm), side.forearmDepth ?? reach).normalize().applyAxisAngle(bendAxis, lean + tilt).applyAxisAngle(upAxis, twist));
       // Up beside the head: out to the side as far as it takes. Down along the front leg (三角式): forward, the hand resting on it.

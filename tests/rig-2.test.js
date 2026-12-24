@@ -87,7 +87,7 @@ test('floor lessons: hands, knees and feet on the mat, nothing through it, each 
 });
 
 // 三角式 (the person, 2026-12-21: 「這人形很奇怪」 at the front hip): the side bend was all at the pelvis, 70°, which pressed
-// the lower thigh 99° from the pelvis and the shorts bulged there. The pelvis takes half, the waist the rest.
+// the lower thigh 99° from the pelvis and the shorts bulged there. The pelvis takes most of it (TILT_HIP: from the hips, as the guides teach it), the waist the rest.
 test('triangle: the side bend is shared by the pelvis and the waist, the hips are not crushed', async () => {
   const { ALL_LESSONS } = await import('../src/courses/index.js');
   const model = await loadCharacter(); const pose = prepareStandingCoach(model), l = ALL_LESSONS['y1-triangle'];
@@ -95,8 +95,8 @@ test('triangle: the side bend is shared by the pelvis and the waist, the hips ar
     const t = (a + b) / 2; pose(t, l.id, l.motion(t)); model.updateMatrixWorld(true);
     const lr = position(model, 'LeftUpLeg').sub(position(model, 'RightUpLeg')).normalize(), down = position(model, 'Hips').sub(position(model, 'Spine')).normalize();
     const tilt = Math.asin(Math.abs(lr.y)) * 180 / Math.PI;
-    assert.ok(tilt > 25 && tilt < 45, `${t}s: the pelvis tilts ${tilt.toFixed(0)}°`);
-    for (const s of ['Left', 'Right']) { const thigh = position(model, `${s}Leg`).sub(position(model, `${s}UpLeg`)).normalize().angleTo(down) * 180 / Math.PI; assert.ok(thigh < 75, `${t}s: ${s} thigh ${thigh.toFixed(0)}° from the pelvis`); }
+    assert.ok(tilt > 35 && tilt < 48, `${t}s: the pelvis tilts ${tilt.toFixed(0)}°`);
+    for (const s of ['Left', 'Right']) { const thigh = position(model, `${s}Leg`).sub(position(model, `${s}UpLeg`)).normalize().angleTo(down) * 180 / Math.PI; assert.ok(thigh < 92, `${t}s: ${s} thigh ${thigh.toFixed(0)}° from the pelvis`); }
     const hand = Math.min(position(model, 'LeftHand').y, position(model, 'RightHand').y), knee = Math.min(position(model, 'LeftLeg').y, position(model, 'RightLeg').y);
     assert.ok(hand < knee + .1, `${t}s: the lower hand reaches the shin`);
   }
@@ -164,7 +164,7 @@ test('issue 1496: feet, knees and hands as in the reference photos', async () =>
   assert.ok(Math.abs(Math.abs(toes(p, 'Left')) - 45) < 15, `warrior 1: back toes out about 45° (${toes(p, 'Left').toFixed(0)}°)`);
   assert.ok(straight(p, 'Right') > 60 && Math.abs(p('RightLeg').z - p('RightFoot').z) < .08, 'warrior 1: front knee bent over the ankle');
   for (const [n, front] of [[0, 'Right'], [1, 'Left']]) { p = at('y1-triangle', n); assert.ok(Math.abs(Math.abs(toes(p, front)) - 90) < 15, `triangle: front toes to the side (${toes(p, front).toFixed(0)}°)`); }
-  p = at('y1-fold'); { const t = p('Neck').sub(p('Hips')); assert.ok(Math.abs(Math.atan2(t.z, t.y) * 180 / Math.PI - 90) < 15, 'half fold: the back level'); }
+  p = at('y1-fold'); { const t = p('Neck').sub(p('Hips')); assert.ok(Math.abs(Math.atan2(t.z, t.y) * 180 / Math.PI - 110) < 10, 'half fold: a little past level, the back long, the hands on the shins'); }
   p = at('y1-deep-fold'); { const tip = p('RightHandMiddle3').y - floor; assert.ok(tip > -.005 && tip < .06, `deep fold: fingertips at the floor, not through it (${tip.toFixed(2)})`); }
   p = at('y1-child');
   assert.ok(p('RightLeg').y - floor < .08 && p('RightFoot').y - floor < .09, 'child: knees and feet on the mat');

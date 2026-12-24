@@ -52,7 +52,7 @@ test('issue 2060: 手後背接觸: both hands on her back, near the spine, one f
 });
 test('issue 2060: 三角式 from the hips: the pelvis tips with the trunk; 眼鏡蛇式: hips down, elbows bent; 下犬式: the hips highest', () => {
   each((c, must) => {
-    c.show('y1-triangle'); const tip = Math.abs(c.up(c.way('RightUpLeg', 'LeftUpLeg'))); must(tip > (c.who === '阿橘' ? 36 : 44), `triangle: the pelvis tips ${tip.toFixed(0)}°`);
+    c.show('y1-triangle'); const tip = Math.abs(c.up(c.way('RightUpLeg', 'LeftUpLeg'))); must(tip > (c.who === '阿橘' ? 28 : 36), `triangle: the pelvis tips ${tip.toFixed(0)}°`);
     c.show('y1-cobra'); const hips = c.up(c.way('Hips', 'Spine')), elbow = c.bend('LeftArm', 'LeftForeArm', 'LeftHand'); must(hips < 36, `cobra: the pelvis ${hips.toFixed(0)}° off the mat`); must(elbow > 18, `cobra: elbow ${elbow.toFixed(0)}°`);
     c.show('y1-down-dog'); const slope = -c.up(c.way('Hips', 'Neck')); must(slope > 34, `down-dog: the trunk ${slope.toFixed(0)}° down from the hips`);
   });

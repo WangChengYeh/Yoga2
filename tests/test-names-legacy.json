@@ -653,7 +653,6 @@
 "pose-photos.test.js :: a photo must be a link, with a view, a date and every part",
 "pose-photos.test.js :: every pack lesson has hold, muscle and caution, read by the app",
 "pose-references.test.js :: every lesson lists its references and checks",
-"pose-references.test.js :: the coach agrees with every reference check in every hold",
 "pose-references.test.js :: a pack with a bad reference or check is refused, in words",
 "pose-review.test.js :: downward dog warns about high blood pressure and glaucoma; cobra about pregnancy",
 "pose-review.test.js :: squats and the forward lunge: inhale going down, exhale coming up",

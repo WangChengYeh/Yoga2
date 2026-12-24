@@ -46,7 +46,7 @@ ONLY=y1-squat,side npm run test:pose-review     # 只拍幾課
 | 展臂開胸 | 手臂在肩膀高度往後、掌心朝前，胸口抬起，不拱下背（[ACE](https://www.acefitness.org/resources/everyone/exercise-library/209/standing-chest-stretch/)） | 掌心朝前，手臂往後約 23°，胸口抬 10°、從上背抬 | 一般 |
 | 仙人掌手臂 | 上臂平舉、手肘 90°（[CommonSpirit](https://www.commonspirit.org/conditions-treatments/goalpost-stretch)） | 臂 90°、肘 90°，掌心朝前；舉過肩時上臂往外轉（[Orthobullets](https://www.orthobullets.com/shoulder-and-elbow/3032/glenohumeral-joint-anatomy-stabilizer-and-biomechanics)），量法 `tests/arm-turns.test.js` | 一般 |
 | 左右單手上舉、手臂畫圈、前臂外轉 | 身體不歪、手肘的位置不動 | 臂 166°、軀側 1° | 一般 |
-| 手後背接觸 | 一手從上、手心貼背、手指朝下；一手從下、手背貼背、手指朝上；手肘一個朝上一個朝下，碰不到用毛巾（[Yoga Journal](https://www.yogajournal.com/poses/cow-face-pose/)、[WebMD](https://www.webmd.com/fitness-exercise/how-to-do-cow-face-yoga-pose)） | 兩手都在脊椎上、互相靠近，中間留一點距離 | 初學版：不相扣 |
+| 手後背接觸 | 一手從上、手心貼背、手指朝下；一手從下、手背貼背、手指朝上；手肘一個朝上一個朝下，碰不到用毛巾（[Yoga Journal](https://www.yogajournal.com/poses/cow-face-pose/)、[WebMD](https://www.webmd.com/fitness-exercise/how-to-do-cow-face-yoga-pose)） | 上面的手肘朝上在頭旁邊，兩手都在脊椎上、指尖互相靠近，中間留約 5 公分 | 初學版：不相扣 |
 | 星星式 | 雙腳打開 3–4 呎、腳尖微外，手臂平舉（[WorkoutLabs](https://workoutlabs.com/yoga-poses-guide/five-pointed-star-utthita-tadasana)） | 每條腿往外 26°、兩腳約 1 公尺、腳尖往外 27° | 一般 |
 | 站姿前彎 | 從髖折、背拉長、膝蓋可微彎，手扶小腿或磚（[Yoga Journal](https://www.yogajournal.com/poses/standing-forward-bend/)、[Yoga International](https://yogainternational.com/article/view/standing-forward-bend)、[Liforme](https://liforme.com/blogs/blog/yoga-poses-standing-forward-fold)） | 上身前傾約 112°、膝彎 11°、手掌貼在小腿上 | 初學版：手在小腿，不到地 |
 | 前彎柔軟度、晚間放鬆、深度前彎 | 上身垂向腿、頭頂朝下，手掌或指尖在腳旁的地上，髖在腳的上方（[Yoga Journal](https://www.yogajournal.com/poses/standing-forward-bend/)、[Yoga Basics](https://www.yogabasics.com/asana/standing-forward-fold/)） | 上身前傾約 148°、膝彎 16°、指尖在腳旁的墊子上，頭在小腿前面 | 一般；阿橘手短，扶在小腿 |
@@ -56,11 +56,11 @@ ONLY=y1-squat,side npm run test:pose-review     # 只拍幾課
 | 向前馬步 | 前膝在腳踝上方，後膝在髖的下方、離地一點，上身直立（[NC State](https://yoga.dasa.ncsu.edu/asana/standing-poses/)、[Yoga Basics](https://www.yogabasics.com/asana/crescent-moon/)） | 前膝 76°、後大腿斜後約 20°、後膝彎約 67° | 一般 |
 | 戰士一式 | 前膝在腳踝上方、大腿往水平，後腳約 45° 踩平、骨盆朝前（[Liforme](https://liforme.com/blogs/blog/how-to-do-warrior-one)、[Yoga International](https://yogainternational.com/article/view/five-things-you-might-not-know-about-warrior-i)） | 前大腿比水平高約 20° | 初學版：前膝彎得比 90° 淺，後腳跟才踩得住 |
 | 戰士二式 | 前膝在腳踝上方、對準第二趾，大腿接近水平，上身直立，手臂平舉，看前手（[Yoga International](https://yogainternational.com/article/view/the-five-most-common-alignment-mistakes-in-warrior-ii)、[Liforme](https://liforme.com/blogs/blog/how-to-do-warrior-two)） | 前大腿比水平高約 15°、膝在腳踝正上方 | 一般，比全深淺一點 |
-| 三角式 | 從髖往前腳倒、骨盆跟著倒，兩側腰都長，下手在小腿或磚，手臂上下一直線（[Yoga International](https://yogainternational.com/article/view/trikonasana-tricks-7-tips-for-refining-your-triangle-pose)、[Yoga Journal](https://www.yogajournal.com/poses/extended-triangle-pose/)） | 骨盆倒 48°（阿橘 40°）、手掌在小腿上，看前面 | 初學版：手在小腿、不抬頭 |
+| 三角式 | 從髖往前腳倒、骨盆跟著倒，兩側腰都長，下手在小腿或磚，手臂上下一直線（[Yoga International](https://yogainternational.com/article/view/trikonasana-tricks-7-tips-for-refining-your-triangle-pose)、[Yoga Journal](https://www.yogajournal.com/poses/extended-triangle-pose/)） | 骨盆倒 40°（阿橘 31°）、手掌在小腿上，看前面 | 初學版：手在小腿、不抬頭 |
 | 樹式 | 腳掌貼站立腿大腿內側、避開膝蓋，骨盆水平（[Yoga Journal](https://www.yogajournal.com/poses/tree-pose-2/)、[Dr. Weil](https://www.drweil.com/health-wellness/balanced-living/exercise-fitness/tree-pose/)） | 腳掌貼住大腿，骨盆水平 | 一般 |
 | 貓牛式 | 手在肩下、膝在髖下；牛抬胸、貓把背拱圓、頭放鬆（[Yoga Journal](https://www.yogajournal.com/poses/cow-pose/)、[HealthLinkBC](https://www.healthlinkbc.ca/healthwise/yoga-cat-cow-pose)） | 背有明顯的圓和凹 | 一般 |
 | 嬰兒式 | 臀部往腳跟坐、膝蓋可打開，額頭貼地，手往前（[Yoga Journal](https://www.yogajournal.com/poses/child-s-pose/)、[Cleveland Clinic](https://health.clevelandclinic.org/childs-pose)） | 臀在腳跟上、額頭貼墊 | 一般 |
-| 眼鏡蛇式 | 胸口抬起、恥骨和大腿貼地、手肘彎著，高度看自己（[Yoga Journal](https://www.yogajournal.com/poses/cobra-pose-2/)，課程包的 `yj-cobra`） | 手肘彎約 27°、骨盆貼近墊子、胸口高 | 高的眼鏡蛇（人選的） |
+| 眼鏡蛇式 | 胸口抬起、恥骨和大腿貼地、手肘彎著，高度看自己（[Yoga Journal](https://www.yogajournal.com/poses/cobra-pose-2/)，課程包的 `yj-cobra`） | 手肘彎約 28°、骨盆貼近墊子、胸口高 | 高的眼鏡蛇（人選的） |
 | 下犬式 | 臀部最高的倒 V，背先拉長，膝蓋可微彎，腳跟不必落地（[Yoga Journal](https://www.yogajournal.com/poses/downward-facing-dog/)、[Yoga International](https://yogainternational.com/article/view/7-common-misconceptions-about-down-dog/)） | 背和手臂一直線、腿直 | 一般 |
 
 ## 姿勢怎麼擺才對
@@ -76,6 +76,17 @@ ONLY=y1-squat,side npm run test:pose-review     # 只拍幾課
 - 三角式由骨盆帶著倒（`TILT_HIP`），腰只補剩下的；骨盆寬腿短的（阿橘）少倒一點，胯下的皮膚才不皺。
 - 眼鏡蛇式、牛式抬起的頭看前面（`LOOK`），不管教練的脖子站著時斜多少。
 - 向前馬步的後腳：腳踝最多往前摺 30°（`ANKLE_FOLD`），再低就把腳跟抬起來，腳趾平踩在墊子上。
+
+### 阿橘做不到的
+
+參考檢查三位教練都跑（`tests/pose-references.test.js`）。阿中和 Luna 用同一套數字。阿橘的頭比肩膀寬、手只到頭頂高、腿短而髖寬，下面幾項有他自己的數字，做到他身體的極限：
+
+- 雙手上舉（站姿上舉、側伸展、單手上舉、晨光山式、樹式、戰士一）：上臂抬到 147°、手肘幾乎打直，貼著臉頰往上，手和耳朵一樣高；再往內手臂會穿過頭。他舉手時肩膀不往上提，因為從頭的下方過去反而要張得更開。
+- 深的前彎：手扶在小腿，頭頂先到墊子，上身前傾 113°。
+- 手後背接觸：下面的手肘比較開，兩手碰不到。
+- 牛式：手比大腿短，背從臀部往肩膀斜下來。
+- 嬰兒式：頭大，額頭貼墊時背是拱的。
+- 星星式、寬腿前彎：腿打開的角度一樣，因為髖寬，和髖寬的比例小一點。
 
 ## 等人或瑜伽老師決定
 

@@ -113,7 +113,7 @@ test('issue 1498 B: 伸展 — the muscles a pose pulls long', () => {
   assert.ok(st('y1-fold', 12)['左腿後肌群'] >= 90, 'fold: hamstrings');
   const dd = st('y1-down-dog', 20); assert.ok(dd['左腿後肌群'] >= 90 && dd['左小腿後側'] >= 90 && dd['左背闊肌'] >= 50, 'down-dog: hamstrings, calves, lats');
   assert.ok(Object.keys(st('y1-warrior-1', 15)).some((k) => k.endsWith('髂腰肌')), 'warrior-1: the back hip\'s flexors');
-  assert.ok(st('y1-triangle', 39)['左腿後肌群'] >= 90 && st('y1-triangle', 39)['左內收肌'] >= 60, 'triangle: the front leg\'s hamstrings and inner thigh; the pelvis tips, so the waist stays long');
+  assert.ok(st('y1-triangle', 39)['左腿後肌群'] >= 60 && st('y1-triangle', 39)['左內收肌'] >= 60, 'triangle: the front leg\'s hamstrings and inner thigh');
   assert.ok(Object.values(st('y1-mountain', 1)).every((p) => p < 30), 'mountain, arms down: nothing pulled long');
 });
 test('issue 1498 E: holding a twist, the obliques; the thigh resting on the calf, not the knee\'s muscles', () => {

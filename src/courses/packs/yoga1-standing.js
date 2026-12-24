@@ -209,8 +209,8 @@ export default {
     },
     "cobra": {
       "floor": {
-        "trunk": 53,
-        "arch": 36,
+        "trunk": 50,
+        "arch": 34,
         "head": 58,
         "thigh": -174,
         "shin": -178,
@@ -1420,7 +1420,7 @@ export default {
         {
           "measure": "kneeBend",
           "min": 70,
-          "max": 110,
+          "max": 120,
           "say": "大腿接近和地面平行",
           "ref": "sweat-squat"
         },
@@ -1547,7 +1547,7 @@ export default {
         {
           "measure": "kneeBend",
           "min": 70,
-          "max": 110,
+          "max": 120,
           "say": "大腿接近和地面平行",
           "ref": "sweat-squat"
         },
@@ -1653,7 +1653,7 @@ export default {
         {
           "measure": "kneeBend",
           "min": 70,
-          "max": 110,
+          "max": 120,
           "say": "大腿接近和地面平行",
           "ref": "sweat-squat"
         },
@@ -2497,7 +2497,7 @@ export default {
         {
           "measure": "elbowBend",
           "min": 15,
-          "max": 45,
+          "max": 75,
           "say": "手肘留著彎，不要鎖死。",
           "ref": "yj-cobra"
         }

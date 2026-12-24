@@ -83,7 +83,7 @@ export const JOINTS = Object.freeze([...LEG('Left', '左'), ...LEG('Right', '右
 
 const deg = (r) => r * 180 / Math.PI, side2 = (fn) => [fn('Left', 1), fn('Right', -1)];
 /** Her joints' angles (degrees), from the bones alone: [left, right] where there are two.
- *  hipFlex: the thigh forward of her pelvis (0 standing, 90 sitting; below 0 behind); hipOut: out to the side; knee, elbow: bent
+ *  hipFlex: the thigh forward of her pelvis (0 standing, 90 sitting; below 0 behind); along: the same toward where that foot points (三角式: the front leg, turned out, goes to the side); hipOut: out to the side; knee, elbow: bent
  *  (0 straight); ankle: the foot up toward the shin (0 as she stands, below 0 pointed); shoulder: the arm raised (0 at her side,
  *  180 overhead; below 0 behind); trunk: bent forward at the waist (below 0 back); side: bent sideways; twist: the chest turned
  *  against the pelvis. */
@@ -95,6 +95,7 @@ export function jointAngles(P) {
   const cl = flat(chestLeft);
   return {
     hipFlex: side2((s) => { const t = sub(P(`${s}Leg`), P(`${s}UpLeg`)); return deg(Math.atan2(dot(t, pelvisFront), -dot(t, pelvisUp))); }),
+    along: side2((s) => { const t = unit(sub(P(`${s}Leg`), P(`${s}UpLeg`))), foot = sub(P(`${s}ToeBase`), P(`${s}Foot`)), f = flat(foot), to = len(f) > len(foot) * .5 ? unit(f) : pelvisFront; return deg(Math.atan2(dot(t, to), -dot(t, pelvisUp))); }),
     hipOut: side2((s, k) => { const t = unit(sub(P(`${s}Leg`), P(`${s}UpLeg`))); return deg(Math.asin(Math.max(-1, Math.min(1, k * dot(t, hipsLeft))))); }),
     knee: side2((s) => bend(`${s}UpLeg`, `${s}Leg`, `${s}Foot`)),
     ankle: side2((s) => ANKLE_REST - deg(angle(sub(P(`${s}Leg`), P(`${s}Foot`)), sub(P(`${s}ToeBase`), P(`${s}Foot`))))),
@@ -136,7 +137,7 @@ export function byAngle(muscle, a, i) { const f = BY_ANGLE[muscle]; return f ? a
 // is past where it starts to be pulled long, to the end of an ordinary range (0–100 %), from the angles that set its length
 // (the two-joint ones, both: the hamstrings by the hip bent with the knee straight, the calf by the foot up with the knee straight).
 export const STRETCH = Object.freeze({
-  腿後肌群: [(a, i) => a.hipFlex[i] - a.knee[i], 50, 100], 小腿後側: [(a, i) => a.ankle[i] - a.knee[i] / 3, 5, 25],
+  腿後肌群: [(a, i) => Math.max(a.hipFlex[i], Math.min(a.along[i], 110)) - a.knee[i], 50, 100], 小腿後側: [(a, i) => a.ankle[i] - a.knee[i] / 3, 5, 25],
   髂腰肌: [(a, i) => -a.hipFlex[i], 5, 25], 股四頭肌: [(a, i) => a.knee[i] - a.hipFlex[i], 100, 150], 臀大肌: [(a, i) => a.hipFlex[i], 90, 130],
   內收肌: [(a, i) => a.hipOut[i], 25, 55], 脛前肌: [(a, i) => -a.ankle[i], 20, 50], 背闊肌: [(a, i) => a.shoulder[i], 140, 180],
   胸大肌: [(a, i) => -a.shoulder[i], 10, 40], 腹斜肌: [(a) => Math.max(Math.abs(a.twist), Math.abs(a.side)), 10, 45],
