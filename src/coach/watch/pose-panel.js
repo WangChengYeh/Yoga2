@@ -21,14 +21,16 @@ import { createDebugView } from './debug-view.js?v=0.20.35';
 
 // While a level's show plays nothing checks her pose: no body model and no light reading run, and while the microphone is not
 // wanted no frame is read at all (issue 1965). The camera reads only the mouth (the iPhone's microphone waits for it, devices/mic). A detection takes ~0.5 s on a slow phone and stops the picture for 0.2 s (OnePlus, level 2: one stutter a
-// second, 2026-12-22), so in a show it runs at most once every SHOW_GAP.
-export const SHOW_GAP = 2000;
+// second, 2026-12-22), so while a show plays a reading may take SHOW_SHARE of the time: a slow phone reads once every SHOW_GAP, a quick one up
+// to every SHOW_LEAST. A short 「暫停」 falls between two slow readings (issue ISSUE), so when the recogniser hears a voice (heardVoice) it
+// reads LOOKS times at once, not more often than every LOOK_AGAIN; and while the show stands still, paused or at a question, as often as in a lesson.
+export const SHOW_GAP = 2000, SHOW_LEAST = 400, SHOW_SHARE = 1 / 8, LOOKS = 3, LOOK_GAP = 300, LOOK_AGAIN = 4000;
 // The slowest a lesson is read: three readings that agree, each still fresh (POSE_TTL_MS), are what a word to the person needs. At .75
 // a second (the automatic load control at 25 %) a whole lesson said only 「正在確認動作」. A saving goes down to this, not under it (nor can the person choose less).
 export const MIN_ANALYSIS_FPS = ANALYSIS_FPS[0];
-export const visionGap = ({ powerSaving = false, fps, show = false }) => Math.max(powerSaving ? 350 : 0, show ? SHOW_GAP : 0, 1000 / fps);
+export const visionGap = ({ powerSaving = false, fps, show = false, still = false, looking = false, takes = Infinity }) => Math.max(powerSaving ? 350 : 0, !show || still ? 0 : looking ? LOOK_GAP : Math.min(SHOW_GAP, Math.max(SHOW_LEAST, takes / SHOW_SHARE)), 1000 / fps);
 
-export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model runs only while the microphone listens */, inShow=()=>false /* a level's show plays: no pose is checked (SHOW_GAP) */, coachPoints=()=>null /* her bones now in camera numbering (skeleton.js), for 骨架對齊比對 (issue 1445) */, practicing=undefined /* debug-view.js: a lesson is its course bar */, bodyCamera=createBodyCamera() /* 手機相機 (devices/body-camera) */, scheduler=null,onHintChange=()=>{},onZoomChange=()=>{} /* 3D 相機遠近 changed (issue 656: was a page-wide DOM event) */,createSession=options=>new CameraSession(options),onEvaluationTiming=()=>{},now=()=>performance.now(),setTimer=(fn,ms)=>setTimeout(fn,ms),clearTimer=id=>clearTimeout(id),getCaps=()=>({camera:60,analysis:15,maxSide:512}),onTiming=()=>{},onSourceFrame=()=>{},getFrame, isPlaying, isPowerSaving, onMediaState=()=>{},onRuntime=()=>{},onObservation=()=>{},onFailure=()=>{} }) {
+export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model runs only while the microphone listens */, inShow=()=>false /* a level's show plays: no pose is checked (SHOW_GAP) */, showStill=()=>false /* it is paused, or waits for an answer */, coachPoints=()=>null /* her bones now in camera numbering (skeleton.js), for 骨架對齊比對 (issue 1445) */, practicing=undefined /* debug-view.js: a lesson is its course bar */, bodyCamera=createBodyCamera() /* 手機相機 (devices/body-camera) */, scheduler=null,onHintChange=()=>{},onZoomChange=()=>{} /* 3D 相機遠近 changed (issue 656: was a page-wide DOM event) */,createSession=options=>new CameraSession(options),onEvaluationTiming=()=>{},now=()=>performance.now(),setTimer=(fn,ms)=>setTimeout(fn,ms),clearTimer=id=>clearTimeout(id),getCaps=()=>({camera:60,analysis:15,maxSide:512}),onTiming=()=>{},onSourceFrame=()=>{},getFrame, isPlaying, isPowerSaving, onMediaState=()=>{},onRuntime=()=>{},onObservation=()=>{},onFailure=()=>{} }) {
   const $ = (id) => el(document, id);
   const preference=cameraPreferences();$('camera-fps').value=String(preference.value.cameraFPS);$('analysis-fps').value=String(preference.value.analysisFPS);if($('camera-zoom'))$('camera-zoom').value=String(preference.value.zoom);
   const video = $('camera-video'), overlay = $('camera-overlay'), preview = $('camera-preview');
@@ -41,7 +43,8 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
   const bars=createBars(document);
   const evaluator = new PoseEvaluationEngine();
   const hints=new HintManager({now});
-  const scoreDisplay=new ScoreDisplay(),standing=new Standing() /* how this person looks standing */;let latestScores=null;
+  const scoreDisplay=new ScoreDisplay(),standing=new Standing() /* how this person looks standing */;let looks=0,lookedAt=-Infinity; // heardVoice
+  let latestScores=null;
   // The two numbers go to the top bar's scores place (devices/bars): it decides whether they show now.
   function showScores(scores){
     if(!scores){scoreDisplay.reset();latestScores=null;bars.scores.set(null);return;}
@@ -79,7 +82,8 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
   const session = createSession({wantFace:mouthWanted,wantPose:()=>!inShow() /* issue 1965 */,onPoseRest:restPose,scheduler,onTiming,onSourceFrame,keepFrame:(v,at)=>debugOverlay.keep(v,at),requestedFPS:effective().camera,onFPS:fps=>{fpsStatus();onRuntime('camera-fps',{phase:fps.status,requestedFPS:fps.requested,negotiatedFPS:fps.negotiated,analysisFPS:preference.value.analysisFPS,code:fps.error||'none'});},
     video, mediaDevices: bodyCamera.mediaDevices, secure: bodyCamera.secure,
     createEngine: signal => models.with((model, face) => createPoseEngine({ moduleUrl: `${sdkRoot}vision_bundle.mjs`, wasmRoot: `${sdkRoot}wasm`, modelUrl: model, faceModelUrl: face },{signal}), {signal}),
-    minInterval: () => visionGap({ powerSaving: isPowerSaving(), fps: Math.min(effective().camera, effective().analysis), show: inShow() }),
+    minInterval: () => visionGap({ powerSaving: isPowerSaving(), fps: Math.min(effective().camera, effective().analysis), show: inShow(), still: showStill(), looking: looks>0, takes: session?.lastInferenceMs ?? Infinity }),
+    slowest: () => (inShow() ? SHOW_GAP : 0),
     getContext: () => ({ key: getKey(), frame: getFrame(), playing: isPlaying() }),
     measureLight: () => {
       if (!lightContext) return null;
@@ -103,7 +107,7 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
       one(document, '.studio').classList.toggle('camera-on', showPreview);
     },
     onStale: () => {compare.lost();latestObservation=null;showScores(null);onRuntime('camera-stale',{phase:session.engine?.diagnostics?.stage||'unknown'}); clear(); resetEvaluation(); feedback('相機畫面未及時更新，暫停動作判斷。', 'setup'); },
-    onResult: (given, now) => {if(given.pose===false){mouth.add(given.jawOpen??null);return;} // a show: the mouth alone (issue 1965)
+    onResult: (given, now) => {if(looks>0)looks--;if(given.pose===false){mouth.add(given.jawOpen??null);return;} // a show: the mouth alone (issue 1965)
       const data=company.of(given,now);mouth.add(data.jawOpen??null);
       if (video.videoWidth && video.videoHeight) {
         previewLayout.update();
@@ -168,6 +172,8 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
     get active() { return session.phase === 'active'; },
     get scores(){return latestScores?{...latestScores}:null;},
     get diagnostics(){return {debugView:debugView?.diagnostics??null,ring:debugOverlay.ring,compare:compare.diagnostics,mouth:mouth.diagnostics,people:company.diagnostics,scores:latestScores,settings:preference.value,effective:effective(),processingFPSCap:Math.min(effective().camera,effective().analysis),phase:session.phase,mode:session.engine?.mode||null,pipeline:session.diagnostics,summary:{...summary},evaluation:evaluator.snapshot(now()),hints:hints.diagnostics,video:{width:video.videoWidth,height:video.videoHeight,readyState:video.readyState}};},
+    /** The recogniser hears a voice in a show: is it the person's? The mouth is read at once. */
+    heardVoice(){const at=now();if(!inShow()||at-lookedAt<LOOK_AGAIN)return;lookedAt=at;looks=LOOKS;session.hurry?.();},
     /** The mouth is moving now (or just was): the microphone is listened to only then. */
     mouthTalking(){return session.phase==='active'&&mouth.talking();},
     /** The camera is on, but had no reading lately to tell by (the AI has the one place): devices/mic/rules.js, rule 2. */
