@@ -1,5 +1,5 @@
-import { frontOf } from '../devices/display/front.js?v=0.20.48';
-import { APP_VERSION } from '../release.js?v=0.20.48';
+import { frontOf } from '../devices/display/front.js?v=0.20.49';
+import { APP_VERSION } from '../release.js?v=0.20.49';
 const KEY='yoga2.runtime.v1',LIMIT=300,SAVE_MS=3000;
 /** Events that come many times a second or minute (#1591: written together every SAVE_MS); every other one is written at once (#1670). */
 export const FREQUENT=/^(tap|touch|sound|voice-play|camera-fps|keyboard|net|awake|photo|foreground|hint|pose)$/; // 32 held 20 seconds of events: the show that vanished (issue 575) was no longer in the report

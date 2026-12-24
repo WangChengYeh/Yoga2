@@ -3,7 +3,7 @@
 // A correction she has begun is said to its end while the hold lasts and there is still something to put right: which joint is most
 // off changes from one reading to the next, and one reading in which a wrist or a foot is not seen says nothing about
 // the pose. It stops when the pose is right, the hold is over, the lesson pauses, the person walks out of the picture or speaks, and for a warning (what can hurt, coach/watch/pose-body.js), which goes before it.
-import { speechMs, SPEECH_SETTLE_MS } from '../../devices/sound-out/speaker.js?v=0.20.48';
+import { speechMs, SPEECH_SETTLE_MS } from '../../devices/sound-out/speaker.js?v=0.20.49';
 export function hintSpeechPreferences(getStorage=()=>window.localStorage){
  // 7 s: 骨架對齊比對's own pace, the default (issue 1445, the person: 「7秒就7秒，不能擴充嗎？」); the others stay to choose.
  let storage,value={intervalMs:7000,cooldownMs:20000};
@@ -53,7 +53,7 @@ export class HintSpeechRouter{
   // One correction is one sentence: the hand too low, then too high, are two; 「上半身往左一點」 is the same from either hip.
   // Put right, and back in another hold: it is told anew.
   for(const [c,r] of this.said)if(now-r.seen>REPEAT_RESET_MS||r.right&&r.scope!==h.context?.scope)this.said.delete(c);
-  const code=h.say||h.code||h.id;if(a.timestamp!==a.codeAt){a.codeAt=a.timestamp;a.same=code===a.code?a.same+1:1;a.code=code;}const said=this.said.get(code);if(said)said.seen=now;
+  const code=(h.say||h.code||h.id)+(h.limb||'') /* the same words for the other leg are another correction */;if(a.timestamp!==a.codeAt){a.codeAt=a.timestamp;a.same=code===a.code?a.same+1:1;a.code=code;}const said=this.said.get(code);if(said)said.seen=now;
   const allowed=!said||(said.count<REPEAT_MAX&&now-said.last>=REPEAT_GAP_MS);
   // A warning does not wait for the interval, and is said in place of a correction she is on (over). A correction begins only when there is time to end it.
   const warning=Boolean(h.warning),over=warning&&Boolean(this.output)&&!this.output.warning;

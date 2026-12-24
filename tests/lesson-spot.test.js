@@ -1,5 +1,6 @@
 // Issue 971: a show skipped in the tower's glass lift: the lesson goes where the camera has room, also when there is glass before her in both places.
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createShowPlayer } from '../src/coach/show/player.js';
@@ -55,4 +56,8 @@ test('issue 2150: a show that looked at something metres behind her: she stays i
 test('issue 2150: a show left while it is seen through her own eyes: a cut, not a way out through her head', (t) => {
   const V = (...a) => new THREE.Vector3(...a), view = { pos: V(0, .9, 11), target: V(0, .9, 0), fov: 12 }, seen = glideFrom(t, { pos: V(0, 1.6, .1), target: V(0, 1.4, -5), fov: 60, eyes: true }, view);
   assert.ok(seen.every(p => Math.abs(p.z - 11) < 1e-6));
+});
+test('issue 2150: with 自動取景 off the glide leads to the lesson\'s own view as laid there (a wider lens before a wall), not to the framed one', () => {
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'), ahead = app.slice(app.indexOf('lessonAhead=()=>{'), app.indexOf('drawn.look(scene,{all:true})'));
+  assert.match(ahead, /if\(!\$\('auto-frame'\)\?\.checked\)\{stage\.shift\(\);unframed\.step\(\);\}else\{framing\.reset\(\)/); assert.doesNotMatch(ahead, /checked\)return null/);
 });

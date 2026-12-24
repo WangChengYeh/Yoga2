@@ -11,7 +11,7 @@
   <meta property="og:description" content="一個身心靈放鬆的地方">
   <title>Yoga Avatar 3D City · 一個身心靈放鬆的地方</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css?v=0.20.48">
+  <link rel="stylesheet" href="./style.css?v=0.20.49">
   <!-- A browser that blocks the site's storage throws at the first look at localStorage, and nothing started: 「小鎮未能啟動」 at every visit.
        Then the page gets one of its own, in memory, before any module runs. `lasts: false`: a reload forgets it (no restart by itself then). -->
   <script id="own-storage">['localStorage','sessionStorage'].forEach(function(name){
@@ -22,12 +22,12 @@
   });</script>
   <script type="importmap">{"imports":{"html2canvas":"./vendor/html2canvas.esm.js","three":"./vendor/three/three.module.js","three/addons/":"./vendor/addons/"}}</script>
   <!-- After the import map: Safari 17 ignores a map that comes after the first module, and the app does not start. -->
-  <script type="module" async src="./flow/early.js?v=0.20.48"></script>
+  <script type="module" async src="./flow/early.js?v=0.20.49"></script>
 </head>
 <body>
   <header class="header">
     <a class="brand" href="./" aria-label="Yoga Avatar 3D City 首頁"><svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M20 31C7 31 5 21 7 15c8 0 13 6 13 16Zm0 0c13 0 15-10 13-16-8 0-13 6-13 16Z" stroke="currentColor" stroke-width="1.7"/><path d="M20 28c-8-7-8-13 0-20 8 7 8 13 0 20Z" stroke="currentColor" stroke-width="1.7"/></svg><span>Yoga Avatar 3D City</span><i>一個身心靈放鬆的地方</i></a>
-    <div class="version-tools"><button id="app-version" class="version-button" type="button" aria-label="檢查並載入最新版本">v0.20.48</button><span id="update-status" role="status" aria-live="polite">點版號更新</span></div>
+    <div class="version-tools"><button id="app-version" class="version-button" type="button" aria-label="檢查並載入最新版本">v0.20.49</button><span id="update-status" role="status" aria-live="polite">點版號更新</span></div>
   </header>
   <main>
     <section class="intro"><div><p class="eyebrow">給自己的一點空間</p><h1>慢下來，<em>回到自己。</em></h1></div><p class="intro-note">站姿動作串起一段小練習。<br>跟著教練，用自己的節奏慢慢來。</p></section>
@@ -40,7 +40,7 @@
         <div class="arch" aria-hidden="true"></div>
         <div class="studio-watermark" aria-hidden="true">breathe.</div>
         <div id="camera-preview" class="camera-source" aria-hidden="true"><div id="camera-debug-frame" class="camera-debug-frame"><video id="camera-video" autoplay muted playsinline></video><canvas id="camera-overlay"></canvas></div></div><div id="viewport" role="img" aria-label="女性 3D 教練；在畫面拖曳可旋轉，雙指可縮放"></div>
-        <div id="loading" class="loading-panel" role="status" aria-live="polite"><span class="spinner"></span><strong id="loading-title">正在準備小鎮</strong><p id="loading-detail">正在載入教練 Luna，請稍候。</p><button id="retry" hidden type="button">重新載入</button></div>
+        <div id="loading" class="loading-panel" role="status" aria-live="polite"><span class="spinner"></span><strong id="loading-title">正在準備小鎮</strong><p id="loading-detail">正在載入教練，請稍候。</p><button id="retry" hidden type="button">重新載入</button></div>
         <div class="coach-tag"><span class="coach-avatar">L</span><div><strong>Luna</strong><span>你的瑜伽教練</span></div></div>
         <div class="view-tools" role="group" aria-label="觀看角度"><button type="button" data-view="front" aria-pressed="true">正面</button><button type="button" data-view="side" aria-pressed="false">側面</button><button type="button" data-view="back" aria-pressed="false">背面</button><button type="button" id="reset-view" aria-label="重設視角" title="重設視角">↺</button></div>
         <button id="audio-retry" class="coach-hello" type="button" hidden>重試聲音</button><button id="coach-hello" class="coach-hello" type="button" hidden>和 Luna 打招呼</button><div class="stage-playback"><div class="stage-course"><button id="stage-course" type="button" aria-expanded="false" aria-controls="stage-course-panel" aria-label="課程：選擇課程和動作"><b id="stage-course-tag">課程</b><span id="stage-lesson" role="status">站姿上舉伸展 · 01:08</span><i aria-hidden="true">▾</i></button><div id="stage-course-panel" class="stage-course-panel" hidden></div></div><button id="stage-play" type="button" disabled>開始帶練</button></div>
@@ -117,7 +117,7 @@
       window.setTimeout(function(){if(!told)failed();},20000);
     })();
   </script>
-  <script type="module" src="./update-entry.js?v=0.20.48"></script>
-  <script type="module" src="./app.js?v=0.20.48"></script>
+  <script type="module" src="./update-entry.js?v=0.20.49"></script>
+  <script type="module" src="./app.js?v=0.20.49"></script>
 </body>
 </html>

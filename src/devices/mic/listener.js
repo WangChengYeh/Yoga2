@@ -22,9 +22,9 @@ export function isNoise(text) {
   return false;
 }
 
-import { FINAL_LAG } from './echo.js?v=0.20.48';
-import { mayHear } from './rules.js?v=0.20.48';
-import { whereToAllow, whereToAllowSpeech } from '../platform/permission-help.js?v=0.20.48';
+import { FINAL_LAG } from './echo.js?v=0.20.49';
+import { mayHear } from './rules.js?v=0.20.49';
+import { whereToAllow, whereToAllowSpeech } from '../platform/permission-help.js?v=0.20.49';
 
 /** The recogniser is asked again this long after it ended. One that ends within QUICK of its start with nothing heard, several times in a row
  *  (a phone whose browser ends it at once: 71 starts in 10 s, for ever, issue 1972), is asked less and less often, up to SLOWEST. listen()

@@ -1,18 +1,18 @@
 // 教練層・表演 (docs/MODULES.md): one show playing. The rig takes the coach, the show's shots take the stage camera,
 // its music goes to the sound-out device, its subtitle to the display's bottom bar. It knows nothing about levels:
 // the flow (play-levels.js) tells it which show and venue, and asks whether it is over.
-import { named } from '../../show-kit/name.js?v=0.20.48';
-import { reducedMotion } from '../../devices/display/motion.js?v=0.20.48';
+import { named } from '../../show-kit/name.js?v=0.20.49';
+import { reducedMotion } from '../../devices/display/motion.js?v=0.20.49';
 import * as THREE from 'three';
-import { seesHer, HER, lineIsClear, solids } from '../../show-kit/sight.js?v=0.20.48';
-import { followHalves } from '../lesson/rig.js?v=0.20.48';
-import { createShowRig } from './show-rig.js?v=0.20.48';
-import { showDistance, SHOW_MAX_SPAN, EYES_OVER_HEAD, CROWN_OVER_HEAD, leastShift } from '../../devices/stage-camera/index.js?v=0.20.48';
-import { onDocument } from '../../devices/touch/index.js?v=0.20.48';
-import { versioned } from '../../versioned.js?v=0.20.48';
-import { fromPack } from '../../show-kit/packed.js?v=0.20.48';
-import { createSlots } from '../../devices/bars/index.js?v=0.20.48';
-import { createWalkAside, reach } from './walk-aside.js?v=0.20.48';
+import { seesHer, HER, lineIsClear, solids } from '../../show-kit/sight.js?v=0.20.49';
+import { followHalves } from '../lesson/rig.js?v=0.20.49';
+import { createShowRig } from './show-rig.js?v=0.20.49';
+import { showDistance, SHOW_MAX_SPAN, EYES_OVER_HEAD, CROWN_OVER_HEAD, leastShift } from '../../devices/stage-camera/index.js?v=0.20.49';
+import { onDocument } from '../../devices/touch/index.js?v=0.20.49';
+import { versioned } from '../../versioned.js?v=0.20.49';
+import { fromPack } from '../../show-kit/packed.js?v=0.20.49';
+import { createSlots } from '../../devices/bars/index.js?v=0.20.49';
+import { createWalkAside, reach } from './walk-aside.js?v=0.20.49';
 
 // A show with sound waits for a tap when there has been none since the page loaded (issue 337): the
 // phone plays no sound before one. Web Audio already running, or any tap before, and it starts at once.
@@ -179,11 +179,14 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     const d = showDistance(camera.position.distanceTo(hips), camera.fov);
     if (d != null) { P.subVectors(camera.position, hips).setLength(d).add(hips); look.add(P).sub(camera.position); stageCamera.copyPosition(P); camera.updateMatrixWorld(true); pts = ndc(); }
     const tall = Math.max(...pts.map(p => p[1])) - Math.min(...pts.map(p => p[1]));
+    // The picture is what the bar leaves of the canvas: her feet, or her shins, counted as shown under it (a phone lying down, a
+    // computer), and where she is taller than that, aiming at her middle put her eyes over the top edge (夜市格鬥's 奧義, upright).
+    const high = picture?.canvas?.clientHeight, open = high ? 1 - bar / high : 1, aim = (at, fits) => { leastShift(k => { aimed.lerpVectors(look, at, k); stageCamera.lookAt(aimed); camera.updateMatrixWorld(true); pts = ndc(); return fits(); }); look.copy(aimed); };
     if (tall <= SHOW_MAX_SPAN) {
       middle.set(hips.x, (top.y + Math.min(left.y, right.y)) / 2, hips.z);
-      leastShift(k => { aimed.lerpVectors(look, middle, k); stageCamera.lookAt(aimed); camera.updateMatrixWorld(true); pts = ndc(); return pts.every(([x, y]) => Math.abs(x) <= .95 && Math.abs(y) <= .95); });
-      look.copy(aimed);
+      aim(middle, () => pts.every(([x, y]) => Math.abs(x) <= .95 && y <= .95 && y >= 1 - 1.9 * open));
     }
+    if (pts[0][1] > .95 && Math.abs(pts[0][0]) <= 1) aim(head, () => pts[0][1] <= .95); // not all of her fits: her head does
     if (playing) playing.fit = { span: +(Math.max(...pts.map(p => p[1])) - Math.min(...pts.map(p => p[1]))).toFixed(2), moved: d != null };
   }
 

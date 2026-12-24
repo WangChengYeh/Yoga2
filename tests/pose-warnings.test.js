@@ -187,3 +187,10 @@ test('issue 2150: the wrong foot in front, or the other knee bent, with the phon
     assert.match(r.message, words, `${id} ${n}, phone ${angle}°`); assert.ok(!r.compared.worst?.warning, `${id} ${n} ${angle}: no mark on that knee`); assert.equal(r.held, 0);
   }
 });
+test('issue 2150: a correction whose words name no side carries the leg it is about: the other one on the second side', () => {
+  const legs = [0, 1].map((n) => { const t = holdMid('y1-warrior-1', n), left = motionAt('y1-warrior-1', t).lunge.front === 'left', manager = new HintManager({ now: () => 3000 });
+    let now = 0, result; const compare = createPoseCompare({ now: () => now }), engine = new PoseEvaluationEngine();
+    for (; now <= 3000; now += 300) { const { data, frame, coach } = see('y1-warrior-1', { t, at: now, move: kneeIn(left, .35) }); const compared = compare.update(data.landmarks[0], coach, 'w', now, ASPECT, now, false, true, bodyNow(data, frame, { aspect: ASPECT })); result = engine.update(data, frame, { now, playing: true, aspect: ASPECT, compared }); }
+    const hint = manager.acceptEvaluation(result, { scope: 'w' }); assert.match(hint.say, /^前膝/); assert.equal(hint.limb, left ? 'left' : 'right'); return hint.limb; });
+  assert.notEqual(legs[0], legs[1]);
+});

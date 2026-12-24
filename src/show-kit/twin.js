@@ -4,7 +4,7 @@
 // it is on the body (chest and shoulders: top; hips and legs: bottoms, by the bone that moves it)
 // and looks like cloth there: not warm (skin and hair are hue 0–55°) and not white.
 // The upper arms carry the top's straps; their skin stays (it is warm).
-import { applyCoachLook } from '../devices/display/coach-look.js?v=0.20.48';
+import { applyCoachLook } from '../devices/display/coach-look.js?v=0.20.49';
 const TOP = new Set(['Spine', 'Spine1', 'Spine2', 'LeftShoulder', 'RightShoulder', 'LeftArm', 'RightArm']);
 const LEGS = new Set(['Hips', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg']);
 const HEAD = new Set(['Head', 'Neck']);
@@ -21,11 +21,12 @@ const HEAD = new Set(['Head', 'Neck']);
 // cool and dark: they are the shorts wherever they are (the waistband lies on the spine; the person: 「排球比賽兩人褲子一樣」).
 // [hue rises a→b, falls c→d, saturation from e→f, brightness under g→h]. The pose sheet's check reads the same colours.
 export const LIMITS = { hue: [0.015, 0.085, 0.105], shorts: [0.6, 0.64, 0.78, 0.82, 0.04, 0.07, 0.38, 0.46], sat: [0.2, 0.27], white: [0.82, 0.9], whiteSat: [0.08, 0.14], hairSat: [0.3, 0.38], hairHi: [0.5, 0.62], scalp: [0.47, 0.55], strandV: 0.26 };
-// The second person of each show (the person, 2026-12-11/12: other clothes, another person).
+// The second person of each show (the person, 2026-12-11/12: other clothes, another person). fur: a coach in fur (阿橘) wears no
+// clothes to change: the second cat's coat is grey, black or cream; both were the same orange cat.
 export const TWINS = {
-  beach: { top: 0x2e8bd8, legs: 0x1f3f8f },                                                        // teammate: sky-blue top, navy shorts
-  nova: { top: 0x8e44d6, legs: 0x1fa39a, hair: 0x15110f, skin: [0.78, 0.64, 0.52] },              // NOVA: black hair, tanned; purple top, teal tights
-  foe: { top: 0xe0a020, legs: 0x7a1f2b, hair: 0xe3c27a, skin: [1.0, 0.93, 0.9] },                  // the foe: blonde, fair; gold top, maroon tights
+  beach: { top: 0x2e8bd8, legs: 0x1f3f8f, fur: [0.62, 0.85, 1.4] },                                                        // teammate: sky-blue top, navy shorts
+  nova: { top: 0x8e44d6, legs: 0x1fa39a, hair: 0x15110f, skin: [0.78, 0.64, 0.52], fur: [0.42, 0.45, 0.6] },              // NOVA: black hair, tanned; purple top, teal tights
+  foe: { top: 0xe0a020, legs: 0x7a1f2b, hair: 0xe3c27a, skin: [1.0, 0.93, 0.9], fur: [1.05, 1.3, 1.9] },                  // the foe: blonde, fair; gold top, maroon tights
 };
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** What the shader does to one painted texel (sRGB 0–1) in a region ([top, legs, head], 0 or 1): how much becomes top, legs, hair colour. */
@@ -70,8 +71,9 @@ export function twinRegions(mesh) {
  * is not Luna again (the person, 2026-12-12: 「兩個比賽的對手都是同一個人」). Returns a function
  * that frees what it made.
  */
-export function dressTwin(THREE, model, { top = 0x2e8bd8, legs = 0x1f3f8f, hair = null, skin = [1, 1, 1] } = {}) {
+export function dressTwin(THREE, model, { top = 0x2e8bd8, legs = 0x1f3f8f, hair = null, skin = [1, 1, 1], fur = null } = {}) {
   const made = [];
+  if (fur) model.traverse(o => { if ([o.material].flat().some(m => m?.name === 'Whiskers')) skin = fur; });
   model.traverse(o => {
     if (!o.isSkinnedMesh || !o.geometry?.attributes.skinIndex) return;
     const g = o.geometry.clone();

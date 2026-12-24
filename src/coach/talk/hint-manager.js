@@ -9,7 +9,7 @@ export class HintManager {
   if(token?.scope!==this.scope||token?.generation!==this.generation||!hint?.id||typeof hint.message!=='string'||!Number.isFinite(hint.expiresAt)||hint.expiresAt<=now){this.counts.suppressed++;return false;}
   const source=hint.source||'supplement',key=`${source}:${hint.id}`,old=this.entries.get(key);
   if(!old&&this.entries.size>=this.capacity){this.counts.suppressed++;return false;}
-  this.entries.set(key,{id:String(hint.id).slice(0,120),code:String(hint.code||hint.id).slice(0,120),source,scope:this.scope,message:hint.message.slice(0,240),say:hint.say?String(hint.say).slice(0,240):null,kind:hint.kind||'info',warning:Boolean(hint.warning),priority:Math.max(0,Math.min(source==='llm'||source==='supplement'?40:100,hint.priority||0)),timestamp:now,capturedAt:Number.isFinite(hint.capturedAt)?hint.capturedAt:null,expiresAt:Math.min(hint.expiresAt,now+10000),values:hint.values||null});return true;
+  this.entries.set(key,{id:String(hint.id).slice(0,120),code:String(hint.code||hint.id).slice(0,120),source,scope:this.scope,message:hint.message.slice(0,240),say:hint.say?String(hint.say).slice(0,240):null,kind:hint.kind||'info',warning:Boolean(hint.warning),limb:hint.limb||null,priority:Math.max(0,Math.min(source==='llm'||source==='supplement'?40:100,hint.priority||0)),timestamp:now,capturedAt:Number.isFinite(hint.capturedAt)?hint.capturedAt:null,expiresAt:Math.min(hint.expiresAt,now+10000),values:hint.values||null});return true;
  }
  acceptEvaluation(value,{scope}={}){
   this.setScope(scope);
@@ -18,7 +18,7 @@ export class HintManager {
   this.revision=revision;
   for(const [key,hint] of this.entries)if(hint.source==='evaluation')this.entries.delete(key);
   const expiresAt=value.expiresAt??this.now()+1500;
-  if(value.status==='correction'&&value.valid){for(const hint of value.hints||[])this.publish({id:hint.code,source:'evaluation',code:hint.code,message:hint.message,say:hint.say,kind:'hint',warning:hint.warning,priority:hint.code==='torso-direction'?80:hint.code.includes('elbow')?70:60,expiresAt:hint.expiresAt,capturedAt:value.capturedAt,values:{measured:hint.measured,target:hint.target,error:hint.error,confidence:hint.confidence}});}
+  if(value.status==='correction'&&value.valid){for(const hint of value.hints||[])this.publish({id:hint.code,source:'evaluation',code:hint.code,message:hint.message,say:hint.say,kind:'hint',warning:hint.warning,limb:hint.limb,priority:hint.code==='torso-direction'?80:hint.code.includes('elbow')?70:60,expiresAt:hint.expiresAt,capturedAt:value.capturedAt,values:{measured:hint.measured,target:hint.target,error:hint.error,confidence:hint.confidence}});}
   else {
    // Tracking loss or a new candidate invalidates delayed explanatory advice.
    if(!value.valid)for(const [key,hint] of this.entries)if(hint.source!=='evaluation')this.entries.delete(key);
