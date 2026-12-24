@@ -1,6 +1,6 @@
 // 流程層・可以走進去選東西的房間 (docs/MODULES.md): the Cosplay 館 (wardrobe.js), the 建築公司 (company.js) and the 寵物店 (pet-shop.js) are rooms of one kind: no show, no
 // lesson, a bottom bar that asks (view), choices by tap and by voice. The flow asks the room of the level it is in; this says which.
-import { closeSpan, nameSpan } from '../devices/stage-camera/director.js?v=0.20.40';
+import { closeSpan, nameSpan } from '../devices/stage-camera/director.js?v=0.20.41';
 
 const UP = 56; // px, the row of buttons along the top
 const UNDER = 14; // px a room's name on its wall keeps under the buttons
