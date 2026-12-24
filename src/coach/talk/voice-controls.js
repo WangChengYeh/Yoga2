@@ -70,7 +70,7 @@ export function classifyControl(raw, now = Date.now(), { exact = false /* as cla
     if (whole(text, `${OFF}(?:${t.names})|(?:把)?(?:${t.names})${OFF}`) || (t.id === 'fullscreen-toggle' && whole(text, '離開全螢幕|离开全屏|退出全螢幕|退出全屏|縮小畫面|缩小画面'))) return { op: 'toggle', id: t.id, kind: t.kind, value: false, label: t.label };
   }
   if (whole(text, '關閉聆聽|关闭聆听|關掉聆聽|关掉聆听|關閉麥克風|关闭麦克风|關掉麥克風|关掉麦克风|停止聆聽|停止聆听|不要聽了|不要听了|別聽了|别听了|停止聽|停止听')) return { op: 'listen-off' };
-  if (whole(text, `${ON}(?:語音|语音)|不要安靜|不要安静|[你妳]?(?:可以)?(?:說話|说话)[了吧]|(?:取消|解除|關閉|关闭|關掉|关掉|不要)(?:靜音|静音)`)) return { op: 'toggle', id: 'guidance-toggle', kind: 'checkbox', value: true, label: '帶練語音' }; // the way back from 「關掉語音」 below
+  if (whole(text, `${ON}(?:語音|语音)|不要安靜|不要安静|[你妳]?(?:可以)?(?:說話|说话)[了吧]|(?:取消|解除|關閉|关闭|關掉|关掉|不要)(?:靜音|静音)`)) return { op: 'toggle', id: 'guidance-toggle', kind: 'checkbox', value: true, label: '帶練語音', aloud: true }; // the way back from 「關掉語音」 below
   if (whole(text, '(?:打開|打开|開啟|开启|開|开|先)?(?:靜音|静音)(?:模式)?|先安靜|先安静|停止語音|停止语音|關掉語音|关掉语音|關閉語音|关闭语音|安靜一點|安静一点|安靜|安静|不要說話|不要说话|閉嘴|闭嘴|別說了|别说了')) return { op: 'click', id: 'voice-stop', reply: '好，先安靜，帶練語音已關閉。' };
   for (const b of buttons) if (whole(text, b.say)) return { op: 'click', id: b.id, reply: b.reply };
   for (const [view, names] of Object.entries(views)) if (whole(text, `(?:看|轉到|转到|切換到|切换到|換到|换到|從|从)?(?:${names})(?:看|視角|视角)?`)) return { op: 'view', view };
@@ -116,7 +116,7 @@ export const HELP_TEXT = '可以說：開始、暫停、繼續、再一次、從
 export const LEVEL_DONE = '這一關做完了。可以說「再一次」「下一關」或「回地圖」。';
 
 // Carries out a command against the page. Returns the sentence to say back.
-export function runControl(command, { document: doc, dispatch, getState, inLevel = () => false, navigate = url => globalThis.location.assign(url), listenOff = () => {}, camera = null }) {
+export function runControl(command, { document: doc, dispatch, getState, inLevel = () => false, navigate = url => globalThis.location.assign(url), listenOff = () => {}, camera = null, soundOn = () => true /* the 「聲音」 button */ }) {
   const $ = id => el(doc, id);
   const state = getState();
   if (command.op === 'help') return HELP_TEXT;
@@ -131,6 +131,13 @@ export function runControl(command, { document: doc, dispatch, getState, inLevel
       camera(command.value); return `好，${command.value ? '開啟' : '關閉'}${command.label}。`;
     }
     const on = command.kind === 'checkbox' ? control.checked : control.getAttribute('aria-pressed') === 'true';
+    // 「取消靜音」「可以說話了」: she is to be heard again, whichever switch had silenced her. 「帶練語音已經是開啟的」 was written while nothing sounded.
+    if (command.aloud) {
+      const answers = $('voice-output'); if (answers && !answers.checked && !answers.disabled) { answers.checked = true; answers.dispatchEvent(new Event('change', { bubbles: true })); }
+      if (!on) { control.checked = true; control.dispatchEvent(new Event('change', { bubbles: true })); }
+      if (!soundOn()) return '「聲音」關著，所以聽不到我。請按上面的「聲音」。';
+      return on ? '好，我在說。' : `好，開啟${command.label}。`;
+    }
     if (on === command.value) return `${command.label}已經是${command.value ? '開啟' : '關閉'}的。`;
     const tap = command.id === 'fullscreen-toggle' && command.value && needsTap(command.label); if (tap) return tap;
     if (command.kind === 'checkbox') { control.checked = command.value; control.dispatchEvent(new Event('change', { bubbles: true })); }

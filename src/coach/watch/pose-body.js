@@ -167,8 +167,10 @@ export function bodyMetrics(world, { points = null, aspect = 1, standing = null,
   // in the picture, not toward the middle. The shoulders turn with the hips, so the hips' width is set against the trunk's length
   // (shoulders' middle to hips' middle), which turning leaves alone: facing the phone about 0.4, side-on under 0.1.
   if (target?.frontKnee && inView(points, 11, 12, 23, 24, 25, 26, 27, 28) && facesPhone(points, aspect)) {
-    const left = target.frontKnee.side === 'left', knee = points[left ? 25 : 26], ankle = points[left ? 27 : 28], middle = (points[23].x + points[24].x) / 2;
-    let inward = Math.sign(middle - ankle.x) * (knee.x - ankle.x) * aspect / spread(points, aspect);
+    // Which way the middle is: toward the other hip. Not where the hips' middle lies from the ankle: with the phone 15 degrees aside the front
+    // foot, half a metre nearer, is seen on its other side, and a knee fallen all the way in was praised.
+    const left = target.frontKnee.side === 'left', knee = points[left ? 25 : 26], ankle = points[left ? 27 : 28], toward = Math.sign(left ? points[24].x - points[23].x : points[23].x - points[24].x);
+    let inward = toward * (knee.x - ankle.x) * aspect / spread(points, aspect);
     // Warrior II bends in the picture's plane: a knee not bent far enough is inside its ankle too, its thigh and shin seen as long as the
     // back leg's; caving in, it leaves that plane and one of them is seen shorter. Both have to be so: a knee over its ankle is right however
     // long the legs look (one leg nearer the phone, hips turned), and a few percent shorter is the picture's own error.
