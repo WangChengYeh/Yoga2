@@ -25,6 +25,8 @@ done
 "$ADB" forward tcp:9336 localabstract:webview_devtools_remote_$PID >/dev/null
 # #1636: listening on by default, as the app is used (the phone in call mode, the coach as call audio); --listening=off
 # given here still wins (sound-check.mjs takes the first).
-CODE=0; node scripts/sound-check.mjs --attach=9336 --out=test-results/sound/android "$@" --listening=on || CODE=$?
+CODE=0; node scripts/sound-check.mjs --attach=9336 --out=test-results/sound/android --adb="$ADB" "$@" --listening=on || CODE=$?
 "$ADB" forward --remove tcp:9336 || true
+# Void (2): no tone heard, or somebody turned the volume by hand: the app is closed before the volume goes back up.
+[ $CODE -ne 2 ] || "$ADB" shell am force-stop $PKG || true
 exit $CODE

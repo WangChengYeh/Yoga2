@@ -9,10 +9,14 @@
 // sound out). Listening for commands is off meanwhile unless --listening=on (the Android sound check passes it, #1636).
 // A tone is played and recorded first: no tone heard means the volume or the microphone is wrong, and the run is
 // void (exit 2), not a failure of the app. Writes per show: the recording (.webm), and result.json.
+// --adb=PATH (scripts/android-sound-check.sh gives it): the media volume is read at the start and after each show. Turned
+// by hand meanwhile (the Pixel, 2026-12-24, 05:45: 12 to 4, then all shows after it looked faint), the run is void and
+// stops there: whoever turned it down wants it quiet, and the takes say nothing about the app.
 import { NIGHT, mayBeHeard } from './silent-page.mjs';
 import { writeFile, mkdir, readFile } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
+import { mediaVolume } from './android-phone-parts.mjs';
 
 const arg = (name, fallback) => process.argv.find(a => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? fallback;
 const port = Number(arg('attach', 9334)), out = arg('out', 'test-results/sound/app');
@@ -192,6 +196,10 @@ export function toneHeard(samples) {
   return { heard: peak > 1, peak: +peak.toFixed(2) };
 }
 
+/** Was the media volume changed by somebody during the run? At the start and now, as mediaVolume gives them; one that could
+ *  not be read says nothing. → 「12 to 4 of 25」, or null. */
+export const volumeByHand = (start, now) => (start && now && start.now !== now.now ? `${start.now} to ${now.now} of ${now.most}` : null);
+
 // ---- the run on the phone ----
 if (import.meta.url === `file://${process.argv[1]}`) {
   const byDay = () => { if (!mayBeHeard()) { console.error(NIGHT); process.exit(3); } }; byDay();
@@ -264,6 +272,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (onlyPart === 'voice') { result.endedAt = new Date().toISOString(); result.ok = result.voice.ok; await writeFile(join(out, 'result.json'), JSON.stringify(result, null, 2)); ws.close(); process.exit(result.ok ? 0 : 1); }
   const levels = (await page(`return window.__yoga2Levels.state.levels.map((l,i)=>({number:i+1,id:l.id,name:l.name}));`));
   const { LEVELS, SHOWS } = await import('../src/levels/index.js');
+  const adb = arg('adb', ''), volume = () => { if (!adb) return null; try { return mediaVolume(execFileSync(adb, ['shell', 'cmd media_session volume --stream 3 --get'], { timeout: 15000 }).toString()); } catch { return null; } };
+  const volumeAtStart = volume();
   for (const level of levels) {
     byDay();   // a run begun by day stops when the evening comes
     const show = LEVELS.find(l => l.id === level.id)?.show; if (!show || (only.length && !only.includes(level.number))) continue;
@@ -291,6 +301,11 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       const showS=(performance.now()-t0)/1000; await new Promise(r=>setTimeout(r,1500));
       await new Promise(r=>setTimeout(r,4000)); const lines=window.__said.slice(saidFrom).map(e=>({text:e.text, start:e.start!=null?+((e.start-leftAt)/1000).toFixed(2):null, end:e.end!=null?+((e.end-leftAt)/1000).toFixed(2):null, error:e.error||null})); return {lines, phase:L.state.phase, started:window.__startPerf!=null, toChangeS:window.__startPerf!=null?(leftAt-window.__startPerf)/1000:null, showS:Math.round(showS), stutters:gaps.filter(g=>g.ms<=1000), stuck:gaps.filter(g=>g.ms>1000), still:still.filter(x=>x.at<len)};`);   // after its end she holds the last pose while her last line finishes (issue 420): not frozen
     const file = await save(`show-${show}`, await page(`return await __rec.stop();`));
+    const turned = volumeByHand(volumeAtStart, volume());
+    if (turned) {
+      Object.assign(result, { endedAt: new Date().toISOString(), ok: false, volumeByHand: turned }); await writeFile(join(out, 'result.json'), JSON.stringify(result, null, 2));
+      console.log(`VOID 第 ${level.number} 關 ${level.name} (${show}): the volume was changed by hand (${turned}); not judged, and no more shows are played. ${result.shows.length} shows were judged before it.`); ws.close(); process.exit(2);
+    }
     const song = decode(reference), take = decode(file), c = compare(song, take), { gaps, overRoom } = silentGaps(song, take, c.lag), tooQuiet = !(overRoom >= 15);
     // Every loud half second of the music is there, and it keeps its time (a stall or skip shows as drift).
     const picture = { started: ended.started, stutters: ended.stutters.length, worstMs: Math.max(0, ...ended.stutters.map(g => g.ms), ...ended.stuck.map(g => g.ms)), stuck: ended.stuck, still: ended.still };
