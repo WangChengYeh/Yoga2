@@ -132,8 +132,9 @@ try {
     const sp=window.speechSynthesis?.speak?.bind(window.speechSynthesis); if(sp)window.speechSynthesis.speak=u=>{P('speak',(u.text||'').slice(0,30));return sp(u);};` });
   if (!desktop && !attach) { await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }); await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }); }
   // Every play() of a sound, and whether it started.
-  // In an app or a phone's browser (--attach) Chrome's --mute-audio does not reach the speaker: silent in the page itself.
-  if (attach) await send('Page.addScriptToEvaluateOnNewDocument', { source: SILENT_PAGE });
+  // Chrome's --mute-audio does not reach the speaker of an app or a phone's browser (--attach), nor surely her voice on a Mac, which
+  // the system speaks (ChengYeh at 5:47 in the morning, 2026-12-25: 「有听到声音吗？」): silent in the page itself, always.
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: SILENT_PAGE });
   await send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__plays=[];{const p=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){const s=String(this.src),r=p.call(this),e={src:s.slice(-60),state:'asked'};window.__plays.push(e);r?.then?.(()=>e.state='playing',x=>e.state=x?.name||'refused');return r;};}` });
   // An app page reloads in place; a question sent before the new page is up is never answered (iPhone app through
   // pymobiledevice3's inspector bridge: the test sat at its first step). Wait for the new page's load first.
