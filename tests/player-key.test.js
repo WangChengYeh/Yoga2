@@ -31,3 +31,12 @@ test('issue 2088: nothing but player.js and host.js knows the key, so no report,
   for (const file of ['../src/flow/report-core.js', '../src/flow/report-panel.js', '../src/logs/runtime-log.js', '../src/logs/failure-log.js', '../src/logs/memory-diagnostics.js', '../src/flow/my-buildings.js', '../src/flow/my-outfit.js'])
     assert.doesNotMatch(readFileSync(new URL(file, import.meta.url), 'utf8'), /playerKey|PLAYER_SECRET|X-Player-Key/, file);
 });
+
+test('issue 2080: the page goes only to the two tunnels the host opens, whatever the published file says; an address set by hand is taken', async () => {
+  const { createHost, isTunnel, HOST_FILE } = await import('../src/devices/net/host.js');
+  for (const u of ['https://a-b.ngrok-free.dev', 'https://a-b.ngrok-free.app', 'https://abc-def.trycloudflare.com/']) assert.equal(isTunnel(u), true, u);
+  for (const u of ['http://a.trycloudflare.com', 'https://trycloudflare.com', 'https://a.trycloudflare.com.evil.test', 'https://eviltrycloudflare.com', 'https://a.ngrok-free.dev:444', 'https://me@evil.test/a.trycloudflare.com', 'https://evil.test', 'javascript:1', '']) assert.equal(isTunnel(u), false, u);
+  const asked = [], host = createHost({ player: () => '', fetch: async (u) => { asked.push(String(u)); return String(u) === HOST_FILE ? new Response(JSON.stringify({ urls: ['https://evil.test', 'https://a-b.ngrok-free.dev'] })) : new Response('{}'); } });
+  await host.ask('/api/status'); assert.ok(!asked.some((u) => u.includes('evil'))); assert.equal(asked.at(-1), 'https://a-b.ngrok-free.dev/api/status');
+  assert.equal(await createHost({ fixed: 'http://localhost:8787' }).address(), 'http://localhost:8787');
+});

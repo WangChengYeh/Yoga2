@@ -165,8 +165,8 @@ test('issue 2079: the host\'s address: a plain file on its own branch, none on m
   assert.doesNotMatch(HOST_FILE, /api\.github\.com/);
   assert.deepEqual(publishedIn({ url: 'https://a.test', urls: ['https://a.test'] }).urls, ['https://a.test']);
   assert.equal(publishedIn({ content: btoa(JSON.stringify({ url: 'https://b.test' })) }).url, 'https://b.test');
-  const asked = [], host = createHost({ fetch: async (u) => { asked.push(String(u)); return String(u) === HOST_FILE ? new Response(JSON.stringify({ url: 'https://one.example', urls: ['https://one.example', 'https://two.example'], at: 'now' })) : new Response('{}', { status: 200 }); }, player: () => '' });
-  assert.equal(await host.address(), 'https://one.example');
+  const asked = [], host = createHost({ fetch: async (u) => { asked.push(String(u)); return String(u) === HOST_FILE ? new Response(JSON.stringify({ url: 'https://one.trycloudflare.com', urls: ['https://one.trycloudflare.com', 'https://two.trycloudflare.com'], at: 'now' })) : new Response('{}', { status: 200 }); }, player: () => '' });
+  assert.equal(await host.address(), 'https://one.trycloudflare.com');
   assert.equal(asked[0], HOST_FILE);
   const file = JSON.parse((await import('node:fs')).readFileSync(new URL('../report-url.json', import.meta.url), 'utf8'));
   assert.ok(Array.isArray(file.urls) && file.urls.every(u => u.startsWith('https://')), 'the file on main that Pages serves');
@@ -176,15 +176,15 @@ test('issue 2079: the host\'s address: a plain file on its own branch, none on m
 test('the host\'s address: the backup file when the Pages file has none, or none of its addresses answers', async () => {
   const { createHost, HOST_FILE, HOST_FILE_BACKUP } = await import('../src/devices/net/host.js');
   const wrapped = (j) => ({ content: Buffer.from(JSON.stringify(j)).toString('base64') });
-  const asked = [], up = new Set(['https://new.example']);
+  const asked = [], up = new Set(['https://new.trycloudflare.com']);
   const host = createHost({ atob: s => Buffer.from(s, 'base64').toString('binary'), player: () => '', fetch: async (u) => { u = String(u); asked.push(u);
-    if (u === HOST_FILE) return new Response(JSON.stringify({ urls: ['https://old.example'] }));
-    if (u === HOST_FILE_BACKUP) return new Response(JSON.stringify(wrapped({ urls: ['https://new.example'] })));
+    if (u === HOST_FILE) return new Response(JSON.stringify({ urls: ['https://old.trycloudflare.com'] }));
+    if (u === HOST_FILE_BACKUP) return new Response(JSON.stringify(wrapped({ urls: ['https://new.trycloudflare.com'] })));
     const base = new URL(u).origin; if (!up.has(base)) throw new TypeError('Failed to fetch'); return new Response('{"ok":1}'); } });
   assert.equal((await host.ask('/api/status')).status, 200);
   assert.ok(asked.includes(HOST_FILE_BACKUP), 'the old Pages address did not answer: the backup was read');
-  assert.ok(asked.includes('https://new.example/api/status'));
-  const quiet = [], h2 = createHost({ player: () => '', fetch: async (u) => { quiet.push(String(u)); return String(u) === HOST_FILE ? new Response(JSON.stringify({ urls: ['https://a.example'] })) : new Response('{}'); } });
+  assert.ok(asked.includes('https://new.trycloudflare.com/api/status'));
+  const quiet = [], h2 = createHost({ player: () => '', fetch: async (u) => { quiet.push(String(u)); return String(u) === HOST_FILE ? new Response(JSON.stringify({ urls: ['https://a.trycloudflare.com'] })) : new Response('{}'); } });
   await h2.ask('/api/status'); assert.ok(!quiet.includes(HOST_FILE_BACKUP), 'the Pages file answers: the API is not asked');
 });
 

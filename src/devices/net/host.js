@@ -23,6 +23,10 @@ export const isHostCall = url => [...asked].some(a => String(url).startsWith(a))
  *  plan answers with the host and not its warning page. The one rule, for 回報問題 too. */
 export const hostHeaders = base => { try { return /(^|\.)ngrok(-free)?\.(app|dev|io)$/.test(new URL(base).hostname) ? { 'ngrok-skip-browser-warning': '1' } : {}; } catch { return {}; } };
 
+/** Issue 2080: an address read from the published file is taken only when it is one of the two tunnels the host opens (report-server/tunnel.py: ngrok,
+ *  Cloudflare), so whoever could change that file could still not send the page to a server of any name. An address set by hand is the person's own. */
+export const isTunnel = url => { try { const u = new URL(url); return u.protocol === 'https:' && !u.port && /^[a-z0-9-]+\.(ngrok(-free)?\.(app|dev|io)|trycloudflare\.com)$/.test(u.hostname); } catch { return false; } };
+
 /** #1595: the host's address file gives up after this long, so a café Wi-Fi's sign-in page cannot hold 回報問題 for minutes. */
 export const HOST_READ_MS = 12000;
 /** #1665: how long a request to the host waits for its answer to begin (a slow host, a tunnel that hangs) before 「主機沒有回應」.
@@ -42,7 +46,7 @@ export async function untilAnswer(fetch, url, options = {}, ms = HOST_ANSWER_MS)
 export function createHost({ fixed = '', file = HOST_FILE, backup = file === HOST_FILE ? HOST_FILE_BACKUP : '', fetch = (...a) => globalThis.fetch(...a), atob = s => globalThis.atob(s), now = () => Date.now(), player = () => playerId(), key = () => playerKey() } = {}) {
   // known: the addresses that answered when last published (report-url.json urls, ngrok first; url alone from an older host), issue 「2 tunnels」.
   let known = [], at = -Infinity, answered = '';
-  const origins = j => (Array.isArray(j.urls) && j.urls.length ? j.urls : [j.url]).map(u => { try { const x = new URL(u); return x.protocol === 'https:' ? x.origin : ''; } catch { return ''; } }).filter(Boolean);
+  const origins = j => (Array.isArray(j.urls) && j.urls.length ? j.urls : [j.url]).filter(isTunnel).map(u => new URL(u).origin);
   async function read(from) { try { const r = await fetch(from, { cache: 'no-store', ...(globalThis.AbortSignal?.timeout ? { signal: AbortSignal.timeout(HOST_READ_MS) } : {}) }); return r.ok ? origins(publishedIn(await r.json(), atob)) : []; } catch { return []; } }
   async function addresses(again = false) {
     if (fixed) { asked.add(fixed.replace(/\/$/, '') + '/'); return [fixed.replace(/\/$/, '')]; } if (known.length && !again && now() - at < FRESH) return known;
