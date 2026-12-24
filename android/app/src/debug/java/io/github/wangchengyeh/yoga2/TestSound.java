@@ -16,17 +16,25 @@ final class TestSound {
     private static volatile boolean on;
     private static byte[] clip = new byte[0];
     private static int at;
+    private static android.content.Context context;
     private static final Object LOCK = new Object();
 
     static boolean on() { return on; }
 
     static void attach(WebView webView, Intent intent) {
+        context = webView.getContext().getApplicationContext();
         on = intent.getBooleanExtra("selftest", false) && intent.getBooleanExtra("testSound", false);
         if (on) webView.addJavascriptInterface(new TestSound(), "Yoga2TestSound");
     }
 
     /** 16 kHz, 16-bit mono samples, base64: what the recognizer hears next. */
     @JavascriptInterface public void say(String base64) { byte[] pcm = Base64.decode(base64, Base64.DEFAULT); synchronized (LOCK) { clip = pcm; at = 0; } }
+    /** What the app's own recognizer (LocalSpeech) writes for a recording, at once and not through the lesson; on every phone, also one that listens with Google's. */
+    @JavascriptInterface public String heardIn(String base64) {
+        byte[] pcm = Base64.decode(base64, Base64.DEFAULT); short[] sound = new short[pcm.length / 2];
+        java.nio.ByteBuffer.wrap(pcm).order(java.nio.ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(sound);
+        return LocalSpeech.heardIn(context, sound);
+    }
     /** Bytes of the recording not read yet. */
     @JavascriptInterface public int left() { synchronized (LOCK) { return clip.length - at; } }
 
