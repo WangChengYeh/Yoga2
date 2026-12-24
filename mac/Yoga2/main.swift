@@ -53,6 +53,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         let content = config.userContentController
         // Before the page runs: AI control on, the model files on this Mac, and speech recognition from macOS.
         let flags = "window.__yoga2AIControl=true;window.__yoga2App='mac';"
+        if LocalServer.muted { content.addUserScript(WKUserScript(source: LocalServer.muteScript, injectionTime: .atDocumentStart, forMainFrameOnly: true)) }
         content.addUserScript(WKUserScript(source: flags + localModelsScript(), injectionTime: .atDocumentStart, forMainFrameOnly: true))
         content.addUserScript(WKUserScript(source: SpeechBridge.pageScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         content.add(speech, name: SpeechBridge.handlerName)

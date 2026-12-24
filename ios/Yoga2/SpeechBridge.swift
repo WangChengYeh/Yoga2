@@ -380,7 +380,7 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
         let generation = speakGeneration
         var started = false
         prepareEngine()
-        player.volume = volume
+        player.volume = selfTestName != nil && LocalServer.muted ? 0 : volume // a self-test without sound (LocalServer.muteScript for the page's)
         synthesizer.write(utterance) { [weak self] buffer in
             guard let pcm = buffer as? AVAudioPCMBuffer else { return }
             let copy = SpeechBridge.floatCopy(pcm)
