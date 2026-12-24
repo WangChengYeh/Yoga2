@@ -1,6 +1,6 @@
-import { lifeAt } from './life.js?v=0.20.33';
+import { lifeAt } from './life.js?v=0.20.34';
 import * as THREE from 'three';
-import { motionAt } from './course.js?v=0.20.33';
+import { motionAt } from './course.js?v=0.20.34';
 
 // Normalize the actual asset's forward direction before framing it. A camera
 // on +Z must see the face even when an imported GLB uses another forward axis.
@@ -14,8 +14,8 @@ export const TURN_OUT_LUNGE = .8;
 // The hip hinge keeps a straight back up to here (半前彎 is 92°); a deeper fold rounds and hangs (rig, fold).
 export const FOLD_FLAT = THREE.MathUtils.degToRad(100);
 // Her weight (地心引力, #1496): one table, src/coach/body/mass.js.
-export { BODY_MASS } from '../body/mass.js?v=0.20.33';
-import { BODY_MASS, SKIN, SKIN_MARK, skinLow, LIMB_SKIN } from '../body/mass.js?v=0.20.33';
+export { BODY_MASS } from '../body/mass.js?v=0.20.34';
+import { BODY_MASS, SKIN, SKIN_MARK, skinLow, LIMB_SKIN } from '../body/mass.js?v=0.20.34';
 export function prepareStandingCoach(model, {boneMap={},life=null}={}) {
   const bones = [];
   model.traverse((object) => {
@@ -810,7 +810,8 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
       return { thick, shins: LUNA_THICK.front.map((x) => x * limb.get(legs[0].leg).long), thighs: LUNA_THICK.lap.map((x) => x * limb.get(legs[0].upLeg).long), calves: LUNA_THICK.calf.map((x) => x * limb.get(legs[0].leg).long), laps: LUNA_THICK.inner.map((x) => x * limb.get(legs[0].upLeg).long), slices: null };
     }
     for (const [a, b] of [...[0, 1].map((n) => arms.map((x) => (n ? x.forearm : x.arm))), ...['upLeg', 'leg', 'foot'].map((n) => legs.map((l) => l[n]))]) { const both = thick.get(a).map((x, i) => (x + thick.get(b)[i]) / 2); thick.set(a, both); thick.set(b, both); } // the two sides alike
-    const mid = at(head).x, ys = skull.map((q) => q.y), low = Math.min(...ys), step = (Math.max(...ys) - low) / ARM_SLICES || 1, slices = Array.from({ length: ARM_SLICES }, () => ({ wide: 0, front: -Infinity, back: Infinity }));
+    let low = Infinity, high = -Infinity; for (const q of skull) { low = Math.min(low, q.y); high = Math.max(high, q.y); } // one by one: tens of thousands at once overflow an iPhone's stack
+    const mid = at(head).x, step = (high - low) / ARM_SLICES || 1, slices = Array.from({ length: ARM_SLICES }, () => ({ wide: 0, front: -Infinity, back: Infinity }));
     for (const q of skull) { const c = slices[Math.min(ARM_SLICES - 1, Math.floor((q.y - low) / step))]; c.wide = Math.max(c.wide, Math.abs(q.x - mid)); c.front = Math.max(c.front, q.z); c.back = Math.min(c.back, q.z); }
     return { thick, shins, thighs, calves, laps, slices, low, step, mid, rest: head.matrixWorld.clone(), size: head.getWorldScale(new THREE.Vector3()).x };
   }

@@ -55,6 +55,9 @@
   - The app installs without the model, then downloads it on first use, after
     asking (2.6 GB, Wi-Fi advised). A `.litertlm` put by hand in
     `Android/data/<package>/files/models/` (adb push) is used first.
+    On Android the page cannot choose what is downloaded (issue 2083): a model's name must be a plain
+    file name, and only the files of the app's own copy of `llm-models.json` are fetched, by the address,
+    size and checksum written there.
   - Android is done (`NativeLLM.kt`, `llm-shim.js`; verified on a Pixel 4). Mac is done
     (Apple M-series: load about 3 s, a sentence 1–2 s, a command 0.2–0.3 s). iPhone runs
     the same code (built and checked in the simulator; on a real iPhone not yet).
@@ -185,11 +188,11 @@ reached there.
 
 `scripts/android-perf.mjs` measures what a real phone can do: 3D frames per second at
 each 「3D FPS 上限」 and how long the AI takes to answer a voice command. The web view
-inspector is only on when the app starts in self-test mode, so start it the way
+inspector is only on when the dev version starts in self-test mode, so start it the way
 `android/test.sh` does, then:
 
 ```sh
-PID=$(adb shell pidof io.github.wangchengyeh.yoga2 | tr -d '\r')
+PID=$(adb shell pidof io.github.wangchengyeh.yoga2.dev | tr -d '\r')
 adb forward tcp:9333 localabstract:webview_devtools_remote_$PID
 node scripts/android-perf.mjs 9333 test-results/android/perf.json
 ```

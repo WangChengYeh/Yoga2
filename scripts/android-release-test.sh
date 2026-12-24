@@ -6,8 +6,8 @@
 set -e
 cd "$(dirname "$0")/.."
 ADB=${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools/adb
-# YOGA2_DEV=1: the dev version (android/package.sh --dev), installed beside the signed one.
-PKG=io.github.wangchengyeh.yoga2${YOGA2_DEV:+.dev}
+# The dev version (android/package.sh --dev), installed beside the signed one: the store's cannot be inspected (#2084).
+PKG=io.github.wangchengyeh.yoga2.dev
 . scripts/android-volume.sh; quiet_volume 0   # silent, put back however it ends (docs/RULES.md 9)
 "$ADB" shell am force-stop $PKG; "$ADB" shell am force-stop org.chromium.chrome 2>/dev/null   # its tabs' graphics memory (issue 381)
 "$ADB" shell am start -n $PKG/io.github.wangchengyeh.yoga2.MainActivity --ez selftest true >/dev/null   # selftest: lets the page be inspected
