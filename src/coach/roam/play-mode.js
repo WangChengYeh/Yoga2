@@ -231,6 +231,8 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     return { pos: [aim[0] + r * Math.cos(el) * Math.sin(az), aim[1] + r * Math.sin(el), aim[2] + r * Math.cos(el) * Math.cos(az)], target: [...aim], aim: [...aim] };
   };
   const adjustSaid = () => { const a = person.value; return { turnDeg: Math.round(a.turnDeg) + 0, upDeg: Math.round(a.upDeg) + 0, zoom: +(1 / a.zoom).toFixed(2) }; };
+  // The two shots worked out for the screen's shape: the houses out of a building, three side by side in a room. The phone turned: worked out again (direct).
+  let laidFor = 0; const forScreen = kind => (kind === 'town' ? townShot() : kind === 'row' ? rowShot(camera.fov, camera.aspect) : null);
   // kind: 'street' | 'town' | 'close' | 'row' | 'ride' | 'keep'; now: jump there (a new place) instead of gliding.
   // facing: the way she faces as she comes onto the map (out of a door: along its street; onto a new map: the north); the street
   // view stays behind that way until she comes onto it again (issue 1282).
@@ -238,7 +240,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     if (!active) return false; if (now) { open = said; edits = person.edits; } // the person's adjustment: a new scene is stageCamera.scene's
     if (facing != null) streetFacing = facing;
     if (kind === 'keep' || !kind) return true;
-    base = { ...(kind === 'street' ? streetShot(streetFacing) : kind === 'town' ? townShot() : kind === 'ride' ? rideShot(yaw) : kind === 'row' ? rowShot(camera.fov, camera.aspect) : clearClose()), kind };
+    base = { ...(kind === 'street' ? streetShot(streetFacing) : kind === 'ride' ? rideShot(yaw) : forScreen(kind) || clearClose()), kind }; laidFor = camera.aspect;
     if (now) { glide = null; put(laid()); } else glideOn();
     mark('camera-shot', { kind, now, adjust: adjustSaid(), ...(now ? relative() : {}) });
     return true;
@@ -247,6 +249,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   function direct() {
     if (!active || !base) return;
     if (hold()) { away = true; return; }
+    if (laidFor !== camera.aspect) { laidFor = camera.aspect; const shot = forScreen(base.kind); if (shot) { base = { ...shot, kind: base.kind }; glide = null; put(laid()); } }
     if (away) { away = false; if (!glide && !onShot(offsets(), laid())) glideOn(); }
     if (person.edits !== edits && !person.touching) { edits = person.edits; put(laid()); mark('camera-set', { adjust: adjustSaid(), ...relative() }); }
     const want = laid(); if (!glide) return put(want);

@@ -30,3 +30,14 @@ test('issue 1846: left in the middle of the glide to the mat: the lens and the m
   player.stop(); assert.equal(camera.fov, 12); assert.equal(mat.scale.z, 1); assert.equal(player.busy, false);
   stageCamera.fov = 35; stageCamera.project(); player.step(); assert.equal(camera.fov, 35, 'the town\'s lens stays');
 });
+test('issue 2150: the glide to the mat goes to where the lesson itself will stand the camera; her size goes evenly, never through a tiny one', (t) => {
+  let at = 1000; t.mock.method(performance, 'now', () => at);
+  const V = (...a) => new THREE.Vector3(...a), scene = new THREE.Scene(), place = new THREE.Group(); scene.add(place);
+  const camera = new THREE.PerspectiveCamera(12, .5, .1, 40), stageCamera = createStageCamera({ camera }), high = () => { camera.updateMatrixWorld(); const y = v => v.project(camera).y; return (y(V(0, 1.7, 0)) - y(V(0, 0, 0))) / 2; };
+  let far = 11; const player = createShowPlayer({ document: globalThis.document, scene, camera, stageCamera, getCoach: () => null, show: () => null, venue: () => ({ group: place, mat: { x: 0, z: 0 } }), practiceView: () => ({ pos: V(0, .9, 23.7), target: V(0, .9, 0), fov: 12 }), lessonView: () => ({ pos: V(0, .9, far), target: V(0, .9, 0), fov: 12, zoom: 1, shift: null }), onRuntime() {}, changed() {}, sayInTurn() {} });
+  player.settleAt({ end: { x: 0, z: 0, heading: 0 }, stage: new THREE.Group(), shot: { pos: V(0, 1.5, 4), target: V(0, 1, 0), fov: 58 } });
+  const sizes = []; for (let i = 0; i <= 40; i++) { player.step(); sizes.push(high()); at += 40; if (i === 20) far = 12; /* the person's camera window opens under way */ }
+  const [from, to] = [sizes[0], sizes.at(-1)]; assert.ok(Math.abs(camera.position.z - 12) < 1e-6 && camera.fov === 12, 'at the lesson\'s own place');
+  assert.ok(Math.min(...sizes) >= Math.min(from, to) - .01 && Math.max(...sizes) <= Math.max(from, to) + .06, sizes.map(s => s.toFixed(2)).join(' '));
+  for (let i = 1; i < sizes.length; i++) assert.ok(Math.abs(sizes[i] - sizes[i - 1]) < .08, `no jump: ${sizes[i - 1].toFixed(2)} to ${sizes[i].toFixed(2)}`);
+});

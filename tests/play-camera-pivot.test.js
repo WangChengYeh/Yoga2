@@ -39,3 +39,10 @@ test('issue 713: up close on the street she turns round to the person, once; the
   assert.ok(away() > 170, 'her back to the camera'); t.fingers({ zoom: .5 }); t.run(60); assert.ok(away() > 170, 'still far: she minds her own way');
   t.fingers({ zoom: .13 }); t.run(60); assert.ok(away() < 1, `face to face (${away()})`); t.fingers({ turnDeg: 90 }); t.run(60); assert.ok(Math.abs(away() - 90) < 2, 'the person looks at her side');
 });
+test('issue 2150: the phone turned in a room: the row is laid out again for the new shape, as if it had been entered so', () => {
+  const t = town(), turn = aspect => { t.camera.aspect = aspect; t.camera.updateProjectionMatrix(); t.run(5); };
+  turn(.46); t.play.aim('row', { now: true }); t.run(5); const upright = t.away();
+  turn(2.16); t.play.aim('row', { now: true }); t.run(5); const lying = t.away(); assert.ok(upright > lying * 1.3, `${upright} ${lying}`);
+  turn(.46); assert.ok(Math.abs(t.away() - upright) < 1e-6, `${t.away()} ${upright}`);
+  t.fingers({ turnDeg: 20 }); turn(2.16); assert.equal(t.play.state.adjust.turnDeg, 20, 'the person\'s own turn stays');
+});
