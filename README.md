@@ -169,7 +169,7 @@ npm run build      # 產生 dist/（App 和其他主機用）
 - [姿勢評估](docs/POSE_EVALUATION.md)
 - [除錯指南](docs/DEBUGGING.md)
 - [效能](docs/PERFORMANCE.md)
-- [整個 project 的介紹簡報](docs/slides/yoga-3d-city.pdf)（PDF，70 頁，2026-12-24，照 0.20.32 寫）
+- [整個 project 的介紹簡報](docs/slides/yoga-3d-city.pdf)（PDF，82 頁，2026-12-25；大部分照 0.20.42 寫，換 Luna 模型和分工合作那幾頁照 12 月 25 日寫）
 
 ## 授權
 
