@@ -275,7 +275,7 @@ async function init() {
     },
   });
   resize(true);
-  new ResizeObserver(() => { resize(true); if (state.ready && picture.owes) { if (levels?.drivesCoach()) levels.frame(); picture.draw(scene, camera); } /* it comes after this refresh's own frame: the screen would show an empty one */ }).observe($('viewport'));
+  new ResizeObserver(() => { resize(true); if (state.ready && picture.owes) { if (levels?.drivesCoach()) levels.frame(); else if (stageCamera.source === 'lesson' && $('auto-frame')?.checked) autoFraming?.update(performance.now()); /* laid out for the new size, not the plain front view: she stood small for one refresh as the person's camera came on (issue 2198) */ picture.draw(scene, camera); } /* it comes after this refresh's own frame: the screen would show an empty one */ }).observe($('viewport'));
   animate(0);
 
   const started = performance.now();
@@ -437,7 +437,7 @@ function animate(now) {
   const inLesson=state.ready&&stageCamera.source==='lesson'&&state.time>0&&state.time<COURSE_DURATION,warning=inLesson?posePanel?.warning:null;
   coachMarks?.update(inLesson&&marksOn()?stepBack(coachEffort?.result(),warning):null,now/1000);warningMarks?.update(warning,now/1000,inLesson);
   const fitStarted=performance.now();
-  if(state.ready&&stageCamera.source==='lesson'){framedLesson=true;if($('auto-frame')?.checked)autoFraming?.update(now);else practiceView?.step();}
+  if(state.ready&&stageCamera.source==='lesson'){if(!framedLesson)autoInsets?.refresh(true); /* out of a show: the lesson's own bars at once, not the show's for a moment (issue 2198) */ framedLesson=true;if($('auto-frame')?.checked)autoFraming?.update(now);else practiceView?.step();}
   else if(framedLesson){framedLesson=false;stageCamera?.shift();} // moved over for the lesson's bars: whole again where another takes the picture (the town's map stood 7 to 10 % too low)
   taskLog.record('framing.cpu',fitStarted,performance.now());
   const submitAt=performance.now();
