@@ -10,7 +10,7 @@
 //               choices  what is asked in a show that asks, how full the meters are, and the choices as buttons. It opens
 //                        upwards out of the bar while a choice is waited for, and is gone while she acts
 //               hint     the lesson's hint line and its numbers (hint.js draws it 4 times a second)
-import { el } from '../display/dom.js?v=0.20.36';
+import { el } from '../display/dom.js?v=0.20.38';
 
 const text = (document, id) => {
   const node = () => el(document, id);
@@ -49,6 +49,11 @@ export function createBars(document) {
       const panel = el(document, 'level-panel'), box = panel?.getBoundingClientRect?.(), at = picture?.getBoundingClientRect?.(); if (!box?.height || !at?.height || box.top < at.top + at.height / 2) return 0;
       const line = document.defaultView?.getComputedStyle?.(panel, '::before'), over = line && line.content !== 'none' ? parseFloat(line.height) || 0 : 0;
       return Math.max(0, Math.round(at.bottom - box.top + over));
+    },
+    /** How many px of the picture, from its top, the row of buttons takes: more where the phone's clock or its notch pushes them down (Android; issue 2133). */
+    above(picture) {
+      const box = el(document, 'camera-toggle')?.getBoundingClientRect?.(), at = picture?.getBoundingClientRect?.(); if (!box?.height || !at?.height || box.bottom > at.top + at.height / 2) return 0;
+      return Math.max(0, Math.round(box.bottom - at.top));
     },
     /** How many px at the picture's right the card of choices lies over: a room's, on a wide screen; 0 where it lies across the bottom, or is not there. */
     cardBeside(picture) {

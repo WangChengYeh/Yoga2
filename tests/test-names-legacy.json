@@ -715,7 +715,6 @@
 "report-panel.test.js :: scene clone hides report progress and closes menus without hiding normal controls or altering live DOM",
 "report-panel.test.js :: compact capture includes memory diagnostics in ZIP without camera or GPU access",
 "report-panel.test.js :: the screenshot is laid out in the stage\\'s own size, not the keyboard-shortened window",
-"report-panel.test.js :: the host\\'s address: a plain file on GitHub Pages, the API\\'s wrapped answer still read",
 "report-panel.test.js :: the host\\'s address: the backup file when the Pages file has none, or none of its addresses answers",
 "report.test.js :: ZIP headers, central directory and CRC preserve exact binary and Unicode JSON",
 "report.test.js :: missing camera/screenshot still produces valid JSON + ZIP with explicit diagnostics",
