@@ -307,16 +307,19 @@ async function init() {
     if (name && !lunaFrame) import('./coach/watch/luna-frame.js?v=0.20.45').then(m => { lunaFrame = m.createLunaFrame(); }).catch(error => failureLog.record('scene', 'LUNA_FRAME_FAILED', { stage: 'saved-coach', error }));
     scenePhase='shader-compile';
     if (renderer.compileAsync) await picture.compileAsync(model, camera, scene).catch(error => { runtimeLog.record('shader-compile-async', { message: String(error?.message || error).slice(0, 120) }); failureLog.record('scene', 'SHADER_COMPILE_ASYNC', { stage: 'shader-compile', error }); });
-    coachStage.add(model);
-    coachRest = captureRest(model); coachModel = model; outfit?.arrive(); // the show rig calibrates from the loaded pose (show-rig.js)
+    // On the stage but not drawn till she stands in her pose: getting her ready takes several turns (issue 2148), and the file's own pose is not hers.
+    model.visible = false; coachStage.add(model);
+    const rest = captureRest(model); // the show rig calibrates from the loaded pose (show-rig.js)
     // She breathes and keeps her balance (coach/lesson/life.js). Issue 640: in v0.17.75 this note sat on the same line
     // as the envelope below and turned it into a comment: no envelope, no automatic framing, the camera left close up.
-    pose = prepareStandingCoach(model, { life: lifeClock });
-    coachEnvelope=createAvatarEnvelope(model);memoryLog.mark('model-load-after',{module:'webgl'});
+    const standing = prepareStandingCoach(model, { life: lifeClock }); await stepAside();
+    const envelope = createAvatarEnvelope(model); await stepAside();
+    coachRest = rest; coachModel = model; pose = standing; coachEnvelope = envelope; model.visible = true; outfit?.arrive();
+    memoryLog.mark('model-load-after',{module:'webgl'});
     coachSkeletonSource=createAvatarCameraPointSource(model,coachStage);
     { const at=stageBones(model,coachStage),rest=standFloor(at); coachEffort=createEffort({positions:at,floor:()=>rest,mirrored:()=>!courseFrame(state.time).lesson.side}); } // 現在用力 (#1498)
     // Her frame first, then what glows on her: together they held the picture still on the phone when Luna came back (issue 2148).
-    await stepAside(); if(coachModel!==model)return;
+    await stepAside(); if (coachModel !== model) return;
     coachMarks=createBodyMarks({stage:coachStage,model}); window.__yoga2BodyMarks=()=>coachMarks?.shown??null; // full test
     warningMarks=createWarningMarks({stage:coachStage,model}); window.__yoga2WarningMarks=()=>warningMarks?.shown??null; // full test
     window.__yoga2CoachLook=()=>{const out=[];coachModel?.traverse(o=>{for(const m of [o.material].flat())if(m)out.push({name:m.name,look:m.userData.coachLook?(m.userData.coachLookUsed?.baked?'baked':'studio'):'',fog:m.fog,normalMap:Boolean(m.normalMap)});});return out;}; // issue 454: her look in every scene
