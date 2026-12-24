@@ -115,3 +115,20 @@ Still open:
 
 - #11: real three-motion captures, false-positive review, threshold adjustment and iPhone Safari practice acceptance; non-blocking.
 - #11: before/after device baselines and sustained practice. Owner M1 acceptance is not a new performance measurement.
+
+### The trunk falling forward in lunges, warriors and the triangle: measured, no reminder
+
+Nothing is said when the trunk leans forward in 向前馬步, 戰士一式, 戰士二式 or 三角式. From the front a lean toward the phone changes the
+picture's shoulder and hip points very little, so it has to be read from the model's depth (world points 11, 12, 23, 24).
+Measured on pictures of Luna drawn by the app and read by the pose model:
+
+| Lean she was drawn with | Forward angle read |
+|---|---|
+| the pose as taught | 7–17° |
+| 25° more | 21–40° |
+| 40° more | 39–62° |
+
+So 40° can be told from the right pose, 25° cannot always. It is left out because a phone that stands tilted moves the same angle,
+and no real person has tried it: a right pose could be corrected. To pick it up: take the person's own angle in a standing
+move of the same visit as zero, speak only from about 25° over it for the whole of a correction's usual wait, and try it with people
+and a tilted phone first.

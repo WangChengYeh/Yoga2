@@ -34,3 +34,10 @@ test('issue 2012: the shortest move has its result on the slowest camera too; on
  const {lesson}=courseFrame(8),walk=(gap,from,to)=>{const h=harness();try{let t=0;for(let c=from;c<to;c+=gap/1000){h.setCourse(c);h.send(t+=gap,{late:Math.min(1400,gap/2)});}h.setCourse(lesson.duration+.2);h.send(t+=gap,{late:100});return h.nodes.get('camera-feedback').textContent;}finally{h.dispose();}};
  for(const gap of [333,1600,1800,2400])assert.match(walk(gap,.1,lesson.duration),/做完：/,`every ${gap} ms`);assert.doesNotMatch(walk(333,7.5,8.6),/做完：/);
 });
+test('issue 2137: the move just done has the big line for 4 s, then it is the next step\'s own words; under the menu the result stays',()=>{
+ const h=harness();try{
+  let t=0,c=6;const end=courseFrame(8).lesson.duration;for(;c<end+.5;c+=.25){h.setCourse(c);h.send(t+=250);}
+  assert.equal(h.panel.displayHint?.code,'compare-done');for(;c<end+5;c+=.25){h.setCourse(c);h.send(t+=250);}
+  assert.equal(h.panel.displayHint,null);assert.match(h.nodes.get('camera-feedback').textContent,/做完/);
+ }finally{h.dispose();}
+});

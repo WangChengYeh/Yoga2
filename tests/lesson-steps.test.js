@@ -33,3 +33,11 @@ test('issue 2137: rising from a forward fold her hands stay on her legs until sh
       assert.ok(seen > 3); }
   }
 });
+
+test('issue 2137: 戰士二式: when her feet have stepped apart her hands are beside her thighs, not in them', async () => {
+  const line = new THREE.Line3(), q = new THREE.Vector3();
+  for (const [who, file] of Object.entries(COACHES)) {
+    const model = await loadCharacter(file), pose = prepareStandingCoach(model); pose(2.8, 'y1-warrior-2', coachMotionAt('y1-warrior-2', 2.8)); model.updateMatrixWorld(true);
+    for (const side of ['Left', 'Right']) { const hand = at(model, `${side}Hand`), away = line.set(at(model, `${side}UpLeg`), at(model, `${side}Leg`)).closestPointToPoint(hand, true, q).distanceTo(hand); assert.ok(away > .2, `${who} ${side}: the wrist is ${(away * 100).toFixed(0)} cm from the middle of the thigh`); }
+  }
+});

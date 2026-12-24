@@ -269,6 +269,7 @@ export default {
       }
     },
     "warrior-2-ready": {
+      "arms": 38,
       "legs": 35,
       "feet": {
         "right": 90,
@@ -276,6 +277,7 @@ export default {
       }
     },
     "warrior-2-ready-left": {
+      "arms": 38,
       "legs": 35,
       "feet": {
         "left": 90,

@@ -59,6 +59,7 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
   let over=null /* a result already told */,doing={};  // the move and where in it the last reading was: 再一次 goes back in it
   const FAILED_SHOWN_MS=8000,FAILED_AGAIN_MS=30000;  // why the camera does not open; told again only when the last try is this long ago
   const FINISHED_SHOWN_MS=15000;  // the move just done stays in the words for the pause after it
+  const FINISHED_BIG_MS=4000;  // on the big line for so long, then the next step's own words
   let summary = {valid:false,message:'',updatedAt:0};
   const getKey = () => feedbackKey(getFrame(), isPlaying());
   const clear = () => debugOverlay.clear();
@@ -166,7 +167,7 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
     publishHint(hint,token){const accepted=hints.publish(hint,token);if(accepted)onHintChange();return accepted;},
     // The bar under the coach shows the hint with 吻合 and 保持, or the move just done with its curve (「都在下面文字」); the voice reads hints alone.
     get displayHint(){const read=hints.snapshot(),h=read?.code==='transition'?null:read /* on the way into a pose the big line is the step's own words */,c=compare.latest,done=compare.finished;
-      if(summary.kind==='observed'&&done&&summary.message===finishedText(done,names.get(done.key)))return {id:`compare-done-${done.key}`,code:'compare-done',source:'camera',kind:'observed',message:summary.message,timestamp:summary.updatedAt,expiresAt:getFrame().complete?Infinity:done.at+FINISHED_SHOWN_MS,context:{scope:getKey(),generation:0}};
+      if(summary.kind==='observed'&&done&&summary.message===finishedText(done,names.get(done.key))&&(getFrame().complete||now()-done.at<FINISHED_BIG_MS))return {id:`compare-done-${done.key}`,code:'compare-done',source:'camera',kind:'observed',message:summary.message,timestamp:summary.updatedAt,expiresAt:getFrame().complete?Infinity:done.at+FINISHED_BIG_MS,context:{scope:getKey(),generation:0}};
       if(getFrame().complete)return null;
       if(h&&c&&(h.kind==='hint'||h.kind==='observed'))return {...h,tally:tallyText(c)};  // the second line: the hint's words stay, so no new hint each frame
       const over=summary.message===failed.words?failed.at+FAILED_SHOWN_MS:Infinity; // no camera: said once, then the lesson's own words (issue 2122)
