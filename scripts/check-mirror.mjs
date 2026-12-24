@@ -5,6 +5,7 @@
 // of the box, on the same side: what the person does to their right shows on the right of the screen, the skeleton with it.
 //   npm run build && node scripts/check-mirror.mjs   (CHROMIUM_BIN to pick Chrome)
 // Writes test-results/mirror/box.png and result.json.
+import { closeWithTool } from './close-with-tool.mjs';
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
@@ -36,6 +37,7 @@ const server = createServer(async (q, r) => {
 const profile = await mkdtemp(join(tmpdir(), 'yoga2-mirror-'));
 const browser = spawn(chrome, ['--headless=new', '--mute-audio', `--user-data-dir=${profile}`, `--remote-debugging-port=${debugPort}`, '--no-first-run', '--no-sandbox', '--disable-dev-shm-usage',
   '--autoplay-policy=no-user-gesture-required', '--window-size=900,1000', 'about:blank'], { stdio: 'ignore' });
+closeWithTool(browser);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let result;
 try {

@@ -7,6 +7,7 @@
 //   node scripts/random-person.mjs --again test-results/random/<seed>            the same walk again (what is not there is left out)
 //   node scripts/random-person.mjs --issue test-results/random/<seed> --step N --title 「…」 --say 「…」   Claude has judged: an issue
 // Writes test-results/random/<seed>/: walk.json (every step), photos, sheet-N.jpg (twelve photos each, with their steps).
+import { closeWithTool } from './close-with-tool.mjs';
 import { createServer } from 'node:http';
 import { spawn, execFileSync } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -30,6 +31,7 @@ if (server) await new Promise(ok => server.listen(0, '127.0.0.1', ok));
 const url = arg('url') || `http://127.0.0.1:${server.address().port}/`, chrome = findChrome(); if (!chrome) { console.error('Set CHROMIUM_BIN to an installed Chrome/Chromium.'); process.exit(2); }
 const profile = await mkdtemp(join(tmpdir(), 'yoga2-random-')), debug = await freePort();
 const browser = spawn(chrome, ['--headless=new', `--user-data-dir=${profile}`, `--remote-debugging-port=${debug}`, '--no-first-run', '--mute-audio', '--js-flags=--stack-size=500', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', ...(process.platform === 'darwin' ? ['--use-angle=metal', '--enable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), 'about:blank'], { stdio: 'ignore' });
+closeWithTool(browser);
 // Who the coach is: another one at each walk, by a dice of its own (issue 914: every check had only Luna).
 const coach = COACHES.find(c => c.id === (again ? again.coach || 'luna' : arg('coach', COACHES[Math.floor(dice(seed + 914)() * COACHES.length)].id))); if (!coach) { console.error('--coach: ' + COACHES.map(c => c.id).join(', ')); process.exit(2); }
 const walk = { seed, coach: coach.id, size: `${W}x${H}`, url: arg('url') || 'local', version: JSON.parse(await readFile('version.json', 'utf8')).version, startedAt: new Date().toISOString(), steps: [], found: [] };

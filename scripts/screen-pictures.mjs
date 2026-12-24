@@ -7,6 +7,7 @@
 //
 //   npm run test:pictures                       (--levels 4,7  --sizes upright,side,desktop  --coach orange  --url https://…)
 // Writes test-results/pictures/<coach>/: <place>-<size>.jpg, result.json. No sound; no report is sent and no AI is downloaded.
+import { closeWithTool } from './close-with-tool.mjs';
 import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -34,6 +35,7 @@ const url = arg('url') || `http://127.0.0.1:${server.address().port}/`, chrome =
 const profile = await mkdtemp(join(tmpdir(), 'yoga2-pictures-')), debug = await freePort();
 const browser = spawn(chrome, ['--headless=new', '--mute-audio', '--js-flags=--stack-size=500', `--user-data-dir=${profile}`, `--remote-debugging-port=${debug}`, '--no-first-run', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream',
   ...(process.platform === 'darwin' ? ['--use-angle=metal', '--enable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), 'about:blank'], { stdio: 'ignore' });
+closeWithTool(browser);
 const pictures = [], wrong = [], bad = (where, what) => { wrong.push({ where, what }); console.log(`FAIL ${where}: ${what}`); };
 try {
   let target; for (let i = 0; i < 60 && !target; i++) { await sleep(500); try { target = (await (await fetch(`http://127.0.0.1:${debug}/json`)).json()).find(t => t.type === 'page'); } catch { /* not up yet */ } }
