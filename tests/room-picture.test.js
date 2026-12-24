@@ -38,3 +38,25 @@ test('issue 1013: the end of a level on a phone lying down: all of her is above 
 test('issue 1220: a room is named once on the bar', () => {
   assert.match(readFileSync(new URL('../src/flow/level-panel.js', import.meta.url), 'utf8'), /doing === here\.name \? ''/);
 });
+
+test('issue 2070: a show that asks, on a phone lying down: its card is at the right, and she stands in the middle of what the card and the bar leave', () => {
+  const [w, h] = [926, 428], camera = view(w, h), stageCamera = createStageCamera({ camera }), size = { width: w, height: h };
+  const at = () => { const p = new THREE.Vector3(0, 1.2, 0).project(camera); return [(p.x + 1) / 2 * w, (1 - p.y) / 2 * h]; };
+  const [, y] = at(); stageCamera.underBar(76, { ...size, right: 443 }); assert.ok(Math.abs(at()[0] - 483 / 2) < 1, `${at()}`); assert.ok(at()[1] < y, 'above the bar');
+  stageCamera.underBar(0, size); assert.ok(Math.abs(at()[0] - w / 2) < 1);
+  const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8'); assert.match(css, /max-height:560px\)\{html\[data-level-phase="show"\] \.show-choices\{left:auto;width:calc\(50% - 20px/);
+});
+
+test('issue 2070: an upright phone: what the bar covers counts the message line on top of it', () => {
+  const canvas = rect(0, 0, 428, 926), panel = rect(12, 852, 416, 910), page = line => createBars({ defaultView: { getComputedStyle: (of, part) => (part === '::before' ? line : {}) }, getElementById: id => (id === 'level-panel' ? panel : null) });
+  assert.equal(page({ content: '""', height: '72px' }).covers(canvas), 74 + 72); assert.equal(page({ content: 'none', height: 'auto' }).covers(canvas), 74, 'lying down there is none');
+});
+test('issue 2070: 看房: the stones of the path are under her soles, not 3 cm lower', () => {
+  const code = readFileSync(new URL('../src/venues/house/build.js', import.meta.url), 'utf8'), [, high, middle] = code.match(/i < 9; i\+\+\) box\(1\.35, ([\d.]+), \.62, .*?1\.8, (-[\d.]+), \.9 \+ i \* \.82\)/), top = middle * 1 + high / 2;
+  assert.ok(top > -.01 && top <= 0, `${top}`); assert.ok(middle - high / 2 < -.09, 'and stand in the ground');
+});
+
+test('issue 2070: the end of a level on an upright phone: she goes up by half of what the bar and its message line cover, not under the buttons', () => {
+  const [w, h] = [360, 740], camera = view(w, h), canvas = { ...rect(0, 0, w, h), clientWidth: w, clientHeight: h }, middle = () => (1 - new THREE.Vector3(0, 1, 0).project(camera).y) / 2 * h, was = middle();
+  createClearPicture({ stageCamera: createStageCamera({ camera }), picture: { canvas }, bars: { cardBeside: () => 0, covers: () => 146 }, now: () => 0 })('result'); assert.ok(Math.abs(was - middle() - 63) < .5, `${was - middle()}`);
+});

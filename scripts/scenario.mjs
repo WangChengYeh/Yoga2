@@ -77,7 +77,7 @@ let failed = false;
 for (const name of run) {
   const out = resolve('test-results/scenario', name); await rm(out, { recursive: true, force: true }); await mkdir(out, { recursive: true });
   const profile = await mkdtemp(join(tmpdir(), 'yoga2-scenario-')), debug = await freePort();
-  const browser = spawn(chrome, ['--headless=new', `--user-data-dir=${profile}`, `--remote-debugging-port=${debug}`, `--window-size=${W},${H}`, '--no-first-run', '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-angle=metal'], { stdio: 'ignore' });
+  const browser = spawn(chrome, ['--headless=new', `--user-data-dir=${profile}`, `--remote-debugging-port=${debug}`, `--window-size=${W},${H}`, '--no-first-run', '--mute-audio', '--js-flags=--stack-size=500', '--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-angle=metal'], { stdio: 'ignore' });
   const result = { scenario: name, url, size: `${W}x${H}`, startedAt: new Date().toISOString(), steps: [] };
   try {
     let target; for (let i = 0; i < 60 && !target; i++) { await sleep(300); try { target = (await (await fetch(`http://127.0.0.1:${debug}/json`)).json()).find(t => t.type === 'page'); } catch { /* not up yet */ } }

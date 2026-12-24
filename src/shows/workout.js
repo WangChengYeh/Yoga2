@@ -6,15 +6,19 @@
 // Poses turn each bone about the room's axes in a T-pose, as the other shows (show-rig.js).
 const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1];
 // The bar and the box are the gym's own (show-kit/gym-spots.js): never a copy of their numbers here (issue 906).
-import { fingers, holder } from '../show-kit/hands.js?v=0.20.34';
-import { BAR, BOX } from '../show-kit/gym-spots.js?v=0.20.34';
+import { fingers, holder } from '../show-kit/hands.js?v=0.20.35';
+import { BAR, BOX } from '../show-kit/gym-spots.js?v=0.20.35';
 export { BAR, BOX };
 const FRONT = [Math.sin(BOX.turn), Math.cos(BOX.turn)], FROM = [BOX.x + FRONT[0] * 1.05, BOX.z + FRONT[1] * 1.05];
 const BOX_YAW = Math.atan2(-FRONT[0], -FRONT[1]) * 180 / Math.PI, OUT = BOX_YAW + 180, BACK = BOX_YAW + 360; // facing the box, away from it, and the box again
 const SWING = [0, -.6], SLAM = [0, .3];
 // The medicine ball: its radius, where it lands in front of her feet, and when in the throw it leaves her hands (of the move down).
+export const BELL = .1; // the kettlebell's radius
 const BALL = .16, LAND = .42, RELEASE = .45;
 
+// The kettlebell swing, in degrees: how far each leg goes out, how far her back leans over at the bottom, her thighs forward and her knees
+// bent there; and her arms from straight down: behind, at the bottom, and ahead, at the top.
+const WIDE = 13, LEAN = 56, THIGH = 26, KNEE = 34, BEHIND = -24, LEVEL = 86;
 const POSE = {
   stand: { LeftArm: [[Z, -75]], RightArm: [[Z, 75]] },
   reach: { LeftArm: [[Z, 65]], RightArm: [[Z, -65]], LeftUpLeg: [[X, -25]], RightUpLeg: [[X, -25]], LeftLeg: [[X, 45]], RightLeg: [[X, 45]], Spine: [[X, 8]] },
@@ -22,10 +26,12 @@ const POSE = {
   hang: { LeftArm: [[Z, 65]], RightArm: [[Z, -65]], LeftUpLeg: [[X, -12]], RightUpLeg: [[X, -12]], LeftLeg: [[X, 30]], RightLeg: [[X, 30]], LeftFoot: [[X, 25]], RightFoot: [[X, 25]] },
   // Chin over the bar: elbows down and forward, the hands before her, so the bar is in front of her chest and her face.
   pull: { LeftArm: [[Z, -30], [Y, -30]], RightArm: [[Z, 30], [Y, 30]], LeftForeArm: [[Z, 85], [X, 28]], RightForeArm: [[Z, -85], [X, 28]], LeftUpLeg: [[X, -25]], RightUpLeg: [[X, -25]], LeftLeg: [[X, 55]], RightLeg: [[X, 55]], LeftFoot: [[X, 25]], RightFoot: [[X, 25]], Neck: [[X, -10]] },
-  // Kettlebell: the hinge (hips back, the bell between her thighs) and the top (arms level, standing tall).
-  hinge: { Spine: [[X, 35]], Spine1: [[X, 10]], Spine2: [[X, 5]], Neck: [[X, -30]], LeftUpLeg: [[X, -22]], RightUpLeg: [[X, -22]], LeftLeg: [[X, 28]], RightLeg: [[X, 28]],
-           LeftArm: [[Y, -100], [X, 60]], RightArm: [[Y, 100], [X, 60]] },
-  swing: { Spine: [[X, -4]], LeftArm: [[Y, -100]], RightArm: [[Y, 100]] },
+  // Kettlebell: the hinge (from the hips, the back long) and the top, standing tall. Her feet are flat and wider than her hips from the first
+  // swing to the last (WIDE), so that her hands and the bell go between her thighs, under her hips, not through
+  // them. Her arms go where the handle is (swinging(), issue 2070).
+  hinge: { Hips: [[X, LEAN]], Spine: [[X, 6]], Neck: [[X, -34]], LeftUpLeg: [[Z, WIDE], [X, -LEAN - THIGH]], RightUpLeg: [[Z, -WIDE], [X, -LEAN - THIGH]], LeftLeg: [[X, KNEE]], RightLeg: [[X, KNEE]],
+           LeftFoot: [[X, THIGH], [Z, -WIDE], [X, -KNEE]], RightFoot: [[X, THIGH], [Z, WIDE], [X, -KNEE]], LeftArm: [[Y, -100], [X, 60]], RightArm: [[Y, 100], [X, 60]] },
+  swing: { Spine: [[X, -4]], LeftUpLeg: [[Z, WIDE]], RightUpLeg: [[Z, -WIDE]], LeftFoot: [[Z, -WIDE]], RightFoot: [[Z, WIDE]], LeftArm: [[Y, -100]], RightArm: [[Y, 100]] },
   // Box jumps: loaded, tucked in the air, arms up on the box.
   crouch: { LeftUpLeg: [[X, -48]], RightUpLeg: [[X, -48]], LeftLeg: [[X, 82]], RightLeg: [[X, 82]], Spine: [[X, 16]], LeftArm: [[Z, -62], [X, 25]], RightArm: [[Z, 62], [X, 25]] },
   tuck: { LeftUpLeg: [[X, -85]], RightUpLeg: [[X, -85]], LeftLeg: [[X, 100]], RightLeg: [[X, 100]], Spine: [[X, 10]], LeftArm: [[Y, -85], [X, -30]], RightArm: [[Y, 85], [X, -30]] },
@@ -103,22 +109,12 @@ export default {
     // The things she uses that she carries: a kettlebell and a medicine ball (the gym's own stand on
     // their racks by the wall).
     const iron = new THREE.MeshStandardMaterial({ color: 0x2a2d31, roughness: .55, metalness: .5 });
-    const bell = new THREE.Group(), HANDLE = .014;
-    bell.add(new THREE.Mesh(new THREE.SphereGeometry(.11, 24, 16), iron));
-    const handle = new THREE.Mesh(new THREE.TorusGeometry(.065, HANDLE, 10, 24, Math.PI), iron); handle.position.y = .09; bell.add(handle);
+    const bell = new THREE.Group(), HANDLE = .014, HOLD = .07, HANG = .09 + HOLD, SIDE = .042; bell.name = 'Yoga2Kettlebell';
+    bell.add(new THREE.Mesh(new THREE.SphereGeometry(BELL, 24, 16), iron));
+    const handle = new THREE.Mesh(new THREE.TorusGeometry(HOLD, HANDLE, 10, 24, Math.PI), iron); handle.position.y = .09; bell.add(handle);
     const ball = new THREE.Mesh(new THREE.SphereGeometry(BALL, 28, 20), new THREE.MeshStandardMaterial({ color: 0xc8352e, roughness: .8 }));
     const seam = new THREE.Mesh(new THREE.TorusGeometry(.161, .006, 8, 40), new THREE.MeshStandardMaterial({ color: 0x222222 })); ball.add(seam);
     for (const o of [bell, ball]) { o.traverse(m => { m.castShadow = true; }); o.visible = false; world?.add(o); }
-    // Both palms on the ball's sides (issue 1338): each hand round its middle, the fingers away from her shoulders.
-    const side = new THREE.Vector3(), reach = new THREE.Vector3(), shoulders = new THREE.Vector3();
-    function holdBall(at, k) {
-      rig.where('LeftArm', side).sub(rig.where('RightArm', shoulders)); rig.where('LeftArm', shoulders).add(rig.where('RightArm', reach)).multiplyScalar(.5); side.normalize();
-      for (const [name, g] of [['Left', 1], ['Right', -1]]) {
-        const palm = side.clone().multiplyScalar(-g), toward = at.clone().sub(shoulders); toward.addScaledVector(palm, -toward.dot(palm)).normalize();
-        hands.hold(name, { at, along: new THREE.Vector3().crossVectors(palm, toward).multiplyScalar(g), palm, elbow: side.clone().multiplyScalar(g).add(new THREE.Vector3(0, -.4, 0)), r: BALL, k });
-      }
-    }
-
     // The height for one key's pose standing on its floor (take-offs and landings of the jumps).
     const at = K => rig.stand(PQ, K.pose, K.pose, 0, K.x, K.z, K.yaw) + (K.on === 'bar' ? 0 : K.on);
     const FLIGHTS = [];
@@ -137,6 +133,21 @@ export default {
     // Her hands stay where they took it (issue 910), an overhand grip a little wider than her shoulders.
     const hands = holder({ THREE, rig }), GRIP = .34;
     const onBar = k => { for (const [side, g] of [['Left', 1], ['Right', -1]]) hands.hold(side, { at: v.set(BAR.x + g * GRIP - rig.offset().x, BAR.y, BAR.z - rig.offset().z), along: new THREE.Vector3(-g, 0, 0), palm: new THREE.Vector3(0, -.65, 1), elbow: new THREE.Vector3(g * .55, -1, -.1), r: BAR.r, k }); };
+
+    // The swing: the handle goes round her shoulders at her arms' length, from BEHIND straight down (degrees) to LEVEL; her two hands lie on
+    // it side by side, palms on its back, and the bell hangs on from there. By then her shoulders are ahead of her hips,
+    // so her hands go between her thighs under her hips, not into them. Her feet stay where they are: it is her hips that go back.
+    const both = (n, out) => rig.where(`Left${n}`, out).add(rig.where(`Right${n}`, v)).multiplyScalar(.5);
+    rig.stand(PQ, 'swing', 'swing', 0, SWING[0], SWING[1], 0); const FEET = both('Foot', a).z, WAY = new THREE.Vector3();
+    const LONG = ['ForeArm', 'Hand', 'HandMiddle1'].reduce((sum, n, i) => sum + rig.where(`Left${n}`, a).distanceTo(rig.where(`Left${['Arm', 'ForeArm', 'Hand'][i]}`, b)), 0), HALF = rig.where('LeftArm', a).distanceTo(rig.where('RightArm', b)) / 2;
+    function swinging(key, t) {
+      const next = KEYS[KEYS.indexOf(key) + 1], u = ease(clamp((t - key.t) / (next.t - key.t))), high = K => (K.pose === 'hinge' ? 0 : 1), up = high(key) + (high(next) - high(key)) * u;
+      rig.stage.position.z += FEET - both('Foot', a).z; rig.lift(0);
+      const turn = (BEHIND + (LEVEL - BEHIND) * up) * Math.PI / 180; WAY.set(0, -Math.cos(turn), Math.sin(turn));
+      both('Arm', a).addScaledVector(WAY, Math.sqrt((LONG * .985) ** 2 - (HALF - SIDE) ** 2));
+      for (const [side, g] of [['Left', 1], ['Right', -1]]) hands.hold(side, { at: a.clone().setX(a.x + g * SIDE), along: new THREE.Vector3(-g, 0, 0), palm: new THREE.Vector3(0, -WAY.z, WAY.y), elbow: new THREE.Vector3(g, -.2, 0), r: HANDLE });
+      bell.position.copy(a).addScaledVector(WAY, HANG); bell.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), WAY);
+    }
 
     const toBarOf = (K, other) => toBar(K.on === 'bar' ? K.pose : other.pose);
     function applyAt(t) {
@@ -168,11 +179,7 @@ export default {
         // on the floor once it is slammed down and after the last slam.
         bell.visible = t >= 8.5 && t < 15.5;
         if (bell.visible) {
-          // Its handle lies in her palms, and it hangs from there along her forearms.
-          grip(a); rig.where('LeftForeArm', b).add(rig.where('RightForeArm', v)).multiplyScalar(.5);
-          const down = a.clone().sub(b).normalize(), held = ['Left', 'Right'].map(side => hands.palm(side)).filter(Boolean);
-          for (const h of held) a.addScaledVector(h.facing, (HANDLE + .012) / held.length); for (const side of ['Left', 'Right']) hands.wrap(side, HANDLE);
-          bell.position.copy(a).addScaledVector(down, .155); bell.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), down);
+          swinging(key, t);
         }
         ball.visible = t >= 22.5;
         if (ball.visible) {
@@ -187,7 +194,7 @@ export default {
           else if (next.pose === 'slam') { const go = clamp((u - RELEASE) / (1 - RELEASE)); a.lerp(land, go * go); k = 1 - go; } // thrown
           else k = 1;                                                                                   // overhead
           // Held, it is where her two hands have it (where an arm is too short, the ball comes with the hands).
-          if (k > 0) holdBall(a, k); if (k === 1) { grip(a); a.y = Math.max(a.y, BALL); }
+          if (k > 0) hands.both({ at: a, r: BALL, k }); /* both palms on its sides (issue 1338) */ if (k === 1) { grip(a); a.y = Math.max(a.y, BALL); }
           ball.position.copy(a); ball.rotation.x = t * 3;
         }
         // Each station its own shot, drifting a little; upright phones a wider lens.

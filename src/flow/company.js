@@ -1,9 +1,9 @@
 // 流程層・建築公司 (docs/MODULES.md; issue 1007): the room where the player asks for a building of their own. It says what the bottom bar asks
 // (view), takes what is said there as the description (heard), and asks flow/my-buildings.js to send it. Like the Cosplay 館 (wardrobe.js).
-import { pickPicture, needsTap, UNREADABLE } from '../devices/display/pick-picture.js?v=0.20.34';
-import { stringOf } from './my-buildings.js?v=0.20.34';
-import { LEVELS } from '../levels/index.js?v=0.20.34';
-import { copyText } from '../devices/display/copy-text.js?v=0.20.34';
+import { pickPicture, needsTap, UNREADABLE } from '../devices/display/pick-picture.js?v=0.20.35';
+import { stringOf } from './my-buildings.js?v=0.20.35';
+import { LEVELS } from '../levels/index.js?v=0.20.35';
+import { copyText } from '../devices/display/copy-text.js?v=0.20.35';
 
 const shown = s => (/^[0-9a-f]{16}$/.test(s) ? `#${s.slice(0, 8)}` : s), LONG = 18, cut = t => (t.length > LONG ? `${t.slice(0, LONG)}…` : t);
 const STATE = { sent: '排隊中', building: '蓋房子中', kept: '在你的街區', failed: '沒蓋成' };
@@ -92,7 +92,7 @@ export function createCompany({ mine, pick = pickPicture, copy = copyText, say =
     if (done.ok) { text = ''; photo = null; onRuntime('company', { phase: 'sent' }); tell('收到了！蓋好會出現在「我的街區」，關掉 App 也沒關係。'); } else tell(done.why); return done.ok;
   }
   return {
-    get view() { return { doing: mine.closed ? '建築公司' : '蓋一棟自己的房子', ask: mine.closed ? mine.closed : page === 'strings' ? '公開的字串：按一個看他的房子' : page === 'browse' ? found.title : page === 'ids' ? '複製哪一棟的 ID？' : page === 'remove' ? '要移走哪一棟？' : page === 'redo' ? '要重做哪一棟？' : page !== 'mine' ? '想蓋什麼樣的房子？' : mine.list.length ? '我的街區' : '我的街區還沒有房子：回上一頁說說想要的房子，或看看別人的房子', note: mine.closed ? '' : `還可以蓋 ${Math.max(0, mine.room)} 棟`, warning: line, meters: [], ...(hears() ? { write: listening === 'id' ? '例如：637502eb60b8d988' : '例如：海邊的紅色燈塔' } : {}), options: options().map(({ does, ...o }, index) => ({ index, ...o })) }; },
+    get view() { return { doing: mine.closed ? '建築公司' : '蓋一棟自己的房子', ask: mine.closed ? mine.closed : page === 'strings' ? '公開的字串：按一個看他的房子' : page === 'browse' ? found.title : page === 'ids' ? '複製哪一棟的 ID？' : page === 'remove' ? '要移走哪一棟？' : page === 'redo' ? '要重做哪一棟？' : page !== 'mine' ? '想蓋什麼樣的房子？' : mine.list.length ? '我的街區' : '我的街區還沒有房子：回上一頁說說想要的房子，或看看別人的房子', note: mine.closed ? '' : `還可以蓋 ${Math.max(0, mine.room)} 棟`, warning: line, meters: [], ...(hears() ? { write: listening === 'id' ? '例如：637502eb60b8d988' : listening === 'pair' ? '例如：482913' : '例如：海邊的紅色燈塔' } : {}), options: options().map(({ does, ...o }, index) => ({ index, ...o })) }; },
     async choose(i) { return (await options()[i]?.does()) || false; },
     chooseById: async () => false,
     /** What was said in the room: the description, while it is listened for. → the answer, or null when it was not for this. */

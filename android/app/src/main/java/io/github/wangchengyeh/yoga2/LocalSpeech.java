@@ -68,7 +68,7 @@ final class LocalSpeech {
             boolean free = true;
             if (before != null) { try { before.join(LET_GO_MS); } catch (InterruptedException e) { running.set(false); } free = !before.isAlive(); }
             if (!free || !running.get()) { running.set(false); listener.onError(free ? "no-speech" : "aborted"); return; }
-            OnlineStream stream = null; long[] at = { -1 }; boolean begun = false;
+            OnlineStream stream = null; long[] at = { -1 }; boolean begun = false, quiet = false;
             try {
                 OnlineRecognizer r = recognizer(context);
                 try { at[0] = KEEPER.begin(LET_GO_MS); begun = true; } catch (Exception e) { listener.onError("audio-capture"); return; }
@@ -84,20 +84,20 @@ final class LocalSpeech {
                     for (int i = 0; i < n; i++) chunk[i] = buf[i] / 32768f;
                     stream.acceptWaveform(chunk, RATE);
                     while (r.isReady(stream)) r.decode(stream);
-                    String text = traditional(r.getResult(stream).getText().replace("<unk>", "").trim());
+                    String text = traditional(r.getResult(stream).getText().replaceAll("<?unk>", "").trim());
                     if (!text.isEmpty() && !text.equals(last)) {
                         if (last.isEmpty()) listener.onSpeech();
                         last = text; listener.onPartial(text);
                     }
                     if (r.isEndpoint(stream) && !last.isEmpty()) { listener.onFinal(last); return; }
-                    if (last.isEmpty() && System.currentTimeMillis() - began > SILENCE_MS) { listener.onError("no-speech"); return; }
+                    if (last.isEmpty() && System.currentTimeMillis() - began > SILENCE_MS) { quiet = true; listener.onError("no-speech"); return; }
                 }
                 if (!last.isEmpty()) listener.onFinal(last); else listener.onError("no-speech");   // also when the app left the front: an empty round
             } catch (Throwable e) {
                 listener.onError("audio-capture");
             } finally {
                 running.set(false);
-                if (begun) KEEPER.end(at[0]);   // the next round starts after what this one read
+                if (begun) KEEPER.end(at[0], quiet);   // the next round starts after what this one read; after a silent one a little before (a word just begun)
                 if (stream != null) stream.release();
             }
         }, "yoga2-local-speech");

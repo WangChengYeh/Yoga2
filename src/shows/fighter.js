@@ -9,10 +9,10 @@
 // During the show the street sits at its own coordinates (the controller's offset is undone here).
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
-import { dressTwin, TWINS } from '../show-kit/twin.js?v=0.20.34';
-import { headUp, restInverse } from '../show-kit/head-up.js?v=0.20.34';
-import { createShowRig, captureRest } from '../coach/show/show-rig.js?v=0.20.34';
-import { POSE, KEYS, FOEKEYS, HITS, CALLS, FALLS, timeline, KO, hpA, hp, combo, LAG, moment, calm, DUEL, warp, STOPS, SECONDS, HERO, FOE } from './fighter/timeline.js?v=0.20.34';
+import { dressTwin, TWINS } from '../show-kit/twin.js?v=0.20.35';
+import { headUp, restInverse } from '../show-kit/head-up.js?v=0.20.35';
+import { createShowRig, captureRest } from '../coach/show/show-rig.js?v=0.20.35';
+import { POSE, KEYS, FOEKEYS, HITS, CALLS, FALLS, timeline, KO, hpA, hp, combo, LAG, moment, calm, DUEL, warp, STOPS, SECONDS, HERO, FOE } from './fighter/timeline.js?v=0.20.35';
 
 function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 function tex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
@@ -119,7 +119,7 @@ const SHOTS = [
   [40.25, null],
   [KO - 0.45, (s) => ({ pos: [B_.HIP.x + 1.25 - 0.1 * s, 0.75, 1.75], look: [(A_.HIP.x + B_.HIP.x) / 2 - 0.1, 1.2, 0], fov: 44 })],
   [KO + 0.95, (s) => ({ pos: [A_.HIP.x - 1.5 + 0.12 * s, 0.42, 1.9], look: [A_.HIP.x + 1.1, 0.8 + 0.4 * Math.min(1, Math.max(0, (s - 1.3) / 1)), 0], fov: 46 + 6 * Math.min(1, Math.max(0, (s - 1.3) / 1)) })],
-  [49.6, (s) => ({ pos: [A_.HEAD.x + 0.35, 1.2, 3.9 - 0.22 * s], look: [A_.HEAD.x, 1.32, 0], fov: 32 })],
+  [49.6, (s, tall) => ({ pos: [A_.HEAD.x + 0.35, 1.2, 3.9 - 0.22 * s], look: [A_.HEAD.x, tall ? 1.32 : 1.45, 0], fov: tall ? 32 : 44 })], // the win: her raised hands in the picture on a wide screen too (issue 2070)
   [55.3, (s) => ({ pos: [A_.HEAD.x + 0.25, A_.HEAD.y - 0.05, A_.HEAD.z + 2.5 - 0.1 * s], look: [A_.HEAD.x, A_.HEAD.y - 0.15, A_.HEAD.z], fov: 26 })],
   [58.4, (s) => ({ pos: [A_.HIP.x - 1 - s * 0.5, 1.6 + s * 0.6, 5 + s * 1.2], look: [A_.HIP.x, 1.2, 0], fov: 32 })],
 ];
@@ -127,7 +127,7 @@ const SHOTS = [
     function cameraAt(t, shake) {
       let i = 0; while (i < SHOTS.length - 1 && t >= SHOTS[i + 1][0]) i++;
       const xa = calm(KEYS, t), xb = calm(FOEKEYS, t), mid = (xa + xb) / 2, wide = Math.abs(xb - xa), high = Math.max(0, Math.max(A_.HIP.y, B_.HIP.y) - 1.1), di = Math.max(0, DUEL.findLastIndex((d) => t >= d[0])), [d0, ta, tb, hi, zoom] = DUEL[di], turn = ta + (tb - ta) * Math.min(1, (t - d0) / ((DUEL[di + 1]?.[0] ?? 46) - d0)), far = 3.95 * zoom + 0.6 * Math.max(0, wide - 1) + 2.0 * high;
-      const c = SHOTS[i][1] ? SHOTS[i][1](t - SHOTS[i][0]) : { pos: [mid + far * Math.sin(turn), hi + 0.3 * high, far * Math.cos(turn)], look: [mid, 0.93 + 0.8 * high, 0], fov: 33 };
+      const c = SHOTS[i][1] ? SHOTS[i][1](t - SHOTS[i][0], upright) : { pos: [mid + far * Math.sin(turn), hi + 0.3 * high, far * Math.cos(turn)], look: [mid, 0.93 + 0.8 * high, 0], fov: 33 };
       const hand = (k, a) => a * (Math.sin(t * 1.7 + k) + 0.6 * Math.sin(t * 3.1 + 2.3 * k)); c.pos[0] += hand(0, .022); c.pos[1] += hand(2, .014); c.look = [c.look[0] + hand(4, .012), c.look[1] + hand(6, .01), c.look[2]];
       const r = rnd(Math.round(t * 60) + 9); c.pos = [c.pos[0] + shake * (r() - 0.5) * 2, c.pos[1] + shake * (r() - 0.5) * 2, c.pos[2]];
       const punch = HITS.reduce((m, h) => t >= h.t && t < h.t + 0.35 && h.size > 1.2 ? Math.max(m, h.size * (1 - (t - h.t) / 0.35) ** 2) : m, 0); c.fov -= 1.6 * punch;

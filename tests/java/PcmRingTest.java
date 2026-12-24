@@ -22,6 +22,12 @@ public final class PcmRingTest {
         ring.write(count(70, 100), 100);
         at[0] = 10; check(ring.read(at, to, 0) == 20 && to[0] == 70 && at[0] == 90, "behind: from the oldest kept");
         check(ring.roundStart(5, 50) == 120, "a long-ago end: never before the oldest kept or `most` back");
+        // A silent round ended at 170 (all read); 10 more came before the next round.
+        ring.write(count(170, 10), 10);
+        check(ring.afterQuiet(170, 40, 20, 50) == 130, "right after a silent round: its last sound again, a word begun there is whole");
+        check(ring.afterQuiet(150, 40, 20, 25) == 155, "later than that: as after any round");
+        check(ring.afterQuiet(170, 500, 20, 50) == 80, "never before the oldest kept");
+        check(ring.afterQuiet(-1, 40, 20, 50) == 130, "no round before: the last `most`");
         // A reader waiting is woken by a write.
         long[] w = { ring.end() }; short[] got = new short[5];
         Thread t = new Thread(() -> { try { Thread.sleep(50); } catch (InterruptedException ignored) { } ring.write(count(500, 5), 5); });

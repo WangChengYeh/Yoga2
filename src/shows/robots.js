@@ -1,8 +1,8 @@
 // 機器人訓練館's show, 30 seconds (issue 845: 「機器人在拿雞蛋從左邊蛋架放到右邊蛋架，有時候會太大力，就會壓爆，有時候就剛好」).
 // The robot takes eggs from the left rack to the right one: too hard, right, too hard again; Luna shows it a soft hand, and then
 // it can do it. Everything that moves is worked out from the second alone.
-import { story, at } from '../show-kit/story.js?v=0.20.34';
-import { POSES, AXES } from '../show-kit/poses.js?v=0.20.34';
+import { story, at } from '../show-kit/story.js?v=0.20.35';
+import { POSES, AXES } from '../show-kit/poses.js?v=0.20.35';
 
 const MID = .36, BACK = -1.28, TABLE = -.78, TOP = .84, LEFT = .03, RIGHT = .7, EGG = .062;
 const slot = (rack, i) => [rack + (i % 3 - 1) * .135, TOP + .045 + EGG * 1.25, TABLE + (i < 3 ? .075 : -.075)];
@@ -58,7 +58,7 @@ export default story({
     { from: 20.2, caption: '輕輕拿，輕輕放', say: '輕輕拿，輕輕放', camera: near },
     { from: 26.9, caption: '學會了！', say: '學會了，你好棒', camera: wide },
   ],
-  props({ THREE, group, hand }) {
+  props({ THREE, group, hand, grip }) {
     const paint = (color, more = {}) => new THREE.MeshStandardMaterial({ color, roughness: .45, ...more });
     const WHITE = paint(0xfafcfd), TEAL = paint(0x2d9aa8), GREY = paint(0x9fb2bd, { metalness: .3 }), DARK = paint(0x22343d), SHELL = paint(0xf6e3c5, { roughness: .6 }), YOLK = paint(0xf9b233, { roughness: .2 }), CLEAR = paint(0xfffdf0, { roughness: .15, transparent: true, opacity: .75 });
     const glow = color => new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: .9 }), EYES = glow(0x6ff0e8), SAD = glow(0xff9a4d), GREEN = glow(0x4fc46a), RED = glow(0xee4a3a);
@@ -68,7 +68,7 @@ export default story({
     mesh(box(1.24, .06, .52), WHITE, [MID, TOP - .03, TABLE]); mesh(box(1.26, .035, .54), TEAL, [MID, TOP - .075, TABLE]);
     for (const x of [-.55, .55]) for (const z of [-.2, .2]) mesh(tube(.025, TOP - .08), GREY, [MID + x, (TOP - .08) / 2, TABLE + z]);
     for (const x of [LEFT, RIGHT]) { mesh(box(.44, .05, .3), x === LEFT ? TEAL : GREEN, [x, TOP + .025, TABLE]); for (let i = 0; i < 6; i++) { const [a, , c] = slot(x, i), cup = mesh(new THREE.TorusGeometry(.048, .012, 8, 18).rotateX(Math.PI / 2), DARK, [a, TOP + .055, c]); cup.castShadow = false; } }
-    const eggs = Array.from({ length: 6 }, () => mesh(ball(EGG).scale(1, 1.3, 1), SHELL));
+    const eggs = Array.from({ length: 6 }, () => mesh(ball(EGG).scale(1, 1.3, 1), SHELL)); eggs[HERS].name = 'Yoga2EggHers';
     // What a broken one leaves: bits of shell, a yolk that falls and lies there.
     const broken = TAKES.filter(k => k.breaks).map(k => {
       const when = k.t + k.breaks * k.long, from = handAt(when).hand, floor = Math.abs(from[0] - LEFT) < .24 ? TOP + .06 : TOP + .004;
@@ -110,7 +110,7 @@ export default story({
       fingers.forEach((f, i) => { const s = i ? 1 : -1; f.position.set(H.x + s * gap, H.y - .11, H.z); f.rotation.z = s * .12 * (1 - Math.min(1, now.shut)); });
       const press = now.force + (now.force ? Math.sin(second * 23) * .012 : 0); needle.position.x = tip.position.x = -.47 + .94 * press; tip.material = press > .7 ? RED : press > .35 ? GREEN : EYES;
       eggs.forEach((egg, i) => {
-        if (i === HERS) { egg.position.set(...slot(LEFT, i)); if (second > TAKEN) { const mine = second < 17.5 ? hand('left') : null, both = hand(); if (mine) { egg.position.lerp(mine, ease((second - TAKEN) / .25)); } else { const l = hand('left'); egg.position.copy(l.lerp(both, ease((second - 17.5) / .45))); } } return; }
+        if (i === HERS) { egg.position.set(...slot(LEFT, i)); if (second > TAKEN) { const k = ease((second - 17.5) / .45), p = grip.palm('left'), lies = p ? p.at.addScaledVector(p.facing, EGG + .012) : hand('left'); if (!k) { egg.position.lerp(lies, ease((second - TAKEN) / .25)); } else { egg.position.copy(lies.lerp(hand(), k)); grip.both(egg.position, EGG, k, true); } } return; }
         const { at: where, whole } = eggAt(i, second); egg.position.set(...where); egg.visible = whole;
       });
       for (const { when, from, floor, bits, yolk, white } of broken) {

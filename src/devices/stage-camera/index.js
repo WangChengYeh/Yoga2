@@ -6,14 +6,14 @@
 //   adjust.js     the person's turn, tilt and zoom, kept once (stageCamera.person)
 //   round-eyes.js how it is laid over every source's shot: round her eyes, the one rule (lay() below)
 // Reading (position, target, distances, projecting a point) is free: `camera` and `controls` are given for that.
-export * from './director.js?v=0.20.34';
-import { roundEyes, seen, fromEyes } from './round-eyes.js?v=0.20.34';
-import { PLAY_FOV, REACH } from './director.js?v=0.20.34';
-import { cameraZoom } from './camera-settings.js?v=0.20.34';
-import { createPersonAdjust, REACH_TIMES } from './adjust.js?v=0.20.34';
-export { roundEyes, changeTo, seen, FLOOR } from './round-eyes.js?v=0.20.34';
-export { REACH_TIMES, createPersonAdjust } from './adjust.js?v=0.20.34';
-export { createAutoFraming, createAvatarEnvelope, safeStageInsets, steadyInsets, observeStageInsets, INSET_HOLD_MS } from './framing.js?v=0.20.34';
+export * from './director.js?v=0.20.35';
+import { roundEyes, seen, fromEyes } from './round-eyes.js?v=0.20.35';
+import { PLAY_FOV, REACH } from './director.js?v=0.20.35';
+import { cameraZoom } from './camera-settings.js?v=0.20.35';
+import { createPersonAdjust, REACH_TIMES } from './adjust.js?v=0.20.35';
+export { roundEyes, changeTo, seen, FLOOR } from './round-eyes.js?v=0.20.35';
+export { REACH_TIMES, createPersonAdjust } from './adjust.js?v=0.20.35';
+export { createAutoFraming, createAvatarEnvelope, safeStageInsets, steadyInsets, observeStageInsets, INSET_HOLD_MS } from './framing.js?v=0.20.35';
 
 // A wall nearer than the shot wants: the lens widens, as far as a field this wide (degrees, up and down; the lesson's 12° lens
 // widened to 0.22 of itself, framing.js had it), whatever the lens is: the town's 35° widens less.
@@ -140,11 +140,11 @@ export function createStageCamera({ camera, controls = null }) {
     project() { camera.updateProjectionMatrix(); },
     /** The picture is moved across and up by so many pixels, for the bars over it (the lesson); nothing: not moved. */
     shift(x = 0, y = 0, { width, height } = {}) { if (under) return; if (x || y) camera.setViewOffset(width, height, x, y, width, height); else if (camera.view?.enabled) { camera.clearViewOffset(); camera.updateProjectionMatrix(); } },
-    /** A bar covers the picture's lowest px: the shot is framed in what is above it, and the place goes on behind the bar. 0: the whole picture. */
-    underBar(px, { width, height } = {}) {
-      if (!(width > 0 && height > px)) return; if (!px) { if (under) { under = 0; camera.clearViewOffset(); camera.aspect = width / height; camera.updateProjectionMatrix(); } return; }
-      const key = `${px}:${width}:${height}`; if (under === key && camera.view?.enabled && camera.view.fullHeight === height - px) return; under = key;
-      camera.setViewOffset(width, height - px, 0, 0, width, height);
+    /** A bar covers the picture's lowest px, a card the rightmost (right): the shot is framed in what is left, and the place goes on behind them. 0: the whole picture. */
+    underBar(px, { width, height, right = 0 } = {}) {
+      if (!(width > right && height > px)) return; if (!px && !right) { if (under) { under = 0; camera.clearViewOffset(); camera.aspect = width / height; camera.updateProjectionMatrix(); } return; }
+      const key = `${px}:${right}:${width}:${height}`; if (under === key && camera.view?.enabled && camera.view.fullHeight === height - px) return; under = key;
+      camera.setViewOffset(width - right, height - px, 0, 0, width, height);
     },
     /** It looks at its point (once a frame, and after a jump). */
     update() { controls?.update(); },

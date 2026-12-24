@@ -19,6 +19,8 @@ final class MicKeeper {
     static final int RATE = 16000;
     static final long KEEP_MS = 3000;
     static final int PREROLL_MS = 1000;
+    /** What a round after a silent one hears again, and how soon it must follow (PcmRing.afterQuiet). */
+    static final int AGAIN_MS = 1200, AGAIN_WITHIN_MS = 500;
     private static final MicGate MIC = new MicGate();   // issue 677: never two of these recorders at once
 
     private final PcmRing ring = new PcmRing(RATE * 2);
@@ -29,6 +31,7 @@ final class MicKeeper {
     private Thread pump;
     private volatile boolean pumping;
     private long lastEnd = -1;
+    private boolean quiet;
     private int rounds;
     /** "echo-cancel", "call-mode" (no canceller) or "recognition": how the recorder was opened. */
     volatile String mode = "recognition";
@@ -37,10 +40,11 @@ final class MicKeeper {
     @SuppressLint("MissingPermission")  // SpeechBridge checks the microphone first
     synchronized long begin(long waitMs) throws Exception {
         main.removeCallbacks(closeLater);
-        if (record != null && !pumping) close();   // its sound stopped by itself (read failed): held on to, it stayed silent for good
-        if (record == null) open(waitMs);
+        if (pump != null && !pumping) close();   // its sound stopped by itself (read failed): held on to, it stayed silent for good
+        if (pump == null) open(waitMs);
         rounds++;
-        return ring.roundStart(lastEnd, RATE * PREROLL_MS / 1000);
+        int most = RATE * PREROLL_MS / 1000;
+        return quiet ? ring.afterQuiet(lastEnd, RATE * AGAIN_MS / 1000, RATE * AGAIN_WITHIN_MS / 1000, most) : ring.roundStart(lastEnd, most);
     }
 
     /** Waits for sound from `at[0]`; see PcmRing.read. Zero when the recorder stopped. */
@@ -50,9 +54,9 @@ final class MicKeeper {
 
     boolean open() { return pumping; }
 
-    /** The round ended at `at`: the next one starts after it. The recorder stays a little for the next round. */
-    synchronized void end(long at) {
-        lastEnd = Math.max(lastEnd, at);
+    /** The round ended at `at`: the next one starts after it, or a little before when nothing was said (`silent`). The recorder stays a little for the next round. */
+    synchronized void end(long at, boolean silent) {
+        lastEnd = Math.max(lastEnd, at); quiet = silent;
         if (rounds > 0) rounds--;
         if (rounds == 0) { main.removeCallbacks(closeLater); main.postDelayed(closeLater, KEEP_MS); }
     }
@@ -60,14 +64,13 @@ final class MicKeeper {
     /** Let the microphone go now (the app left the front, or nobody listens any more). */
     synchronized void close() {
         main.removeCallbacks(closeLater);
-        if (record == null) return;
+        if (pump == null) return;
         pumping = false;
         Thread t = pump; pump = null;
-        if (t != null) { t.interrupt(); try { t.join(500); } catch (InterruptedException ignored) { Thread.currentThread().interrupt(); } }
+        t.interrupt(); try { t.join(500); } catch (InterruptedException ignored) { Thread.currentThread().interrupt(); }
         if (canceller != null) { canceller.release(); canceller = null; }
-        try { record.stop(); } catch (Exception ignored) { }
-        record.release(); record = null;
-        lastEnd = -1; rounds = 0;
+        if (record != null) { try { record.stop(); } catch (Exception ignored) { } record.release(); record = null; }
+        lastEnd = -1; quiet = false; rounds = 0;
         MIC.letGo();
         synchronized (ring) { ring.notifyAll(); }
     }
@@ -76,6 +79,7 @@ final class MicKeeper {
     private void open(long waitMs) throws Exception {
         if (!MIC.hold(waitMs)) throw new IllegalStateException("busy");
         try {
+            if (TestSound.on()) { mode = "recording"; startPump(null); return; }   // the dev version's test only: no microphone
             int min = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
             // Call mode with the echo canceller: the speaker plays the coach next to the microphone,
             // and without it the coach's own 「繼續」 was heard as the person's command.
@@ -91,23 +95,27 @@ final class MicKeeper {
             }
             if (r.getState() != AudioRecord.STATE_INITIALIZED) { r.release(); if (canceller != null) { canceller.release(); canceller = null; } throw new IllegalStateException("audio-capture"); }
             r.startRecording();
-            record = r; pumping = true; lastEnd = -1;
-            final AudioRecord rec = r;
-            pump = new Thread(() -> {
-                short[] buf = new short[RATE / 20];
-                while (pumping) {
-                    int n = rec.read(buf, 0, buf.length);
-                    if (n <= 0) { if (n < 0) break; continue; }
-                    int top = SpeechBridge.peak(); for (int i = 0; i < n; i++) { int v = Math.abs(buf[i]); if (v > top) top = v; } SpeechBridge.heard(top);   // #1628
-                    ring.write(buf, n);
-                }
-                pumping = false;
-                synchronized (ring) { ring.notifyAll(); }
-            }, "yoga2-mic");
-            pump.start();
+            record = r; startPump(r);
         } catch (Exception e) {
-            if (record == null) MIC.letGo();
+            if (pump == null) MIC.letGo();
             throw e;
         }
+    }
+
+    /** The sound into the ring: from the microphone, or (null) from the dev version's recording. */
+    private void startPump(AudioRecord rec) {
+        pumping = true; lastEnd = -1; quiet = false;
+        pump = new Thread(() -> {
+            short[] buf = new short[RATE / 20];
+            while (pumping) {
+                int n; try { n = rec == null ? TestSound.read(buf) : rec.read(buf, 0, buf.length); } catch (InterruptedException e) { break; }
+                if (n <= 0) { if (n < 0) break; continue; }
+                int top = SpeechBridge.peak(); for (int i = 0; i < n; i++) { int v = Math.abs(buf[i]); if (v > top) top = v; } SpeechBridge.heard(top);   // #1628
+                ring.write(buf, n);
+            }
+            pumping = false;
+            synchronized (ring) { ring.notifyAll(); }
+        }, "yoga2-mic");
+        pump.start();
     }
 }

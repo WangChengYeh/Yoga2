@@ -10,7 +10,7 @@
 //               choices  what is asked in a show that asks, how full the meters are, and the choices as buttons. It opens
 //                        upwards out of the bar while a choice is waited for, and is gone while she acts
 //               hint     the lesson's hint line and its numbers (hint.js draws it 4 times a second)
-import { el } from '../display/dom.js?v=0.20.34';
+import { el } from '../display/dom.js?v=0.20.35';
 
 const text = (document, id) => {
   const node = () => el(document, id);
@@ -29,6 +29,7 @@ export function createBars(document) {
   if (made.has(document)) return made.get(document);
   const caption = text(document, 'show-caption'), barTitle = text(document, 'stage-course-tag');
   let wanted = () => true, last = null;
+  const at = { box: null, place: '', line: '', rest: '', moved: false }; // the choice box: what it shows, and whether a hand has scrolled it since the last press
   const drawScores = () => {
     const box = el(document, 'pose-digits'); if (!box) return;
     const show = Boolean(last) && Boolean(wanted());
@@ -42,10 +43,12 @@ export function createBars(document) {
     }
   };
   const bars = {
-    /** How many px of the picture (its element) the level's bottom bar lies over: 0 on an upright phone, where the picture ends above it. */
+    /** How many px of the picture (its element) the level's bottom bar lies over, with the message line that an upright phone has on top of it
+     *  (style.css draws it as the bar's ::before; her feet were under it, issue 2070). */
     covers(picture) {
-      const box = el(document, 'level-panel')?.getBoundingClientRect?.(), at = picture?.getBoundingClientRect?.(); if (!box?.height || !at?.height || box.top < at.top + at.height / 2) return 0;
-      return Math.max(0, Math.round(at.bottom - box.top));
+      const panel = el(document, 'level-panel'), box = panel?.getBoundingClientRect?.(), at = picture?.getBoundingClientRect?.(); if (!box?.height || !at?.height || box.top < at.top + at.height / 2) return 0;
+      const line = document.defaultView?.getComputedStyle?.(panel, '::before'), over = line && line.content !== 'none' ? parseFloat(line.height) || 0 : 0;
+      return Math.max(0, Math.round(at.bottom - box.top + over));
     },
     /** How many px at the picture's right the card of choices lies over: a room's, on a wide screen; 0 where it lies across the bottom, or is not there. */
     cardBeside(picture) {
@@ -68,8 +71,14 @@ export function createBars(document) {
     choices: {
       set(asked, pick = () => {}, wrote = () => {}) {
         const box = el(document, 'show-choices'); if (!box) return;
+        if (at.box !== box) { at.box = box; for (const name of ['touchmove', 'wheel']) box.addEventListener?.(name, () => { at.moved = true; }, { passive: true }); for (const name of ['click', 'submit']) box.addEventListener?.(name, () => { at.moved = false; }, true); }
         const key = asked ? JSON.stringify(asked) : ''; if (box.dataset.asked === key) return; box.dataset.asked = key;
-        box.hidden = !asked; if (!asked) return;
+        box.hidden = !asked; if (!asked) { at.rest = ''; return; }
+        // What a press brought is at the top: a list scrolled down goes there (issue 2107). A new picture lower down leaves it, and so does a line
+        // that changes by itself (a download's megabytes) while a hand has moved the list since the last press.
+        const place = JSON.stringify([asked.ask, asked.write]), line = asked.warning || '', up = () => { if (at.place !== place || at.line !== line && !at.moved) box.scrollTop = 0; at.place = place; at.line = line; };
+        // Only the line's words are new: the buttons stay the same ones, or a press begun on one never ends on it.
+        const rest = JSON.stringify({ ...asked, warning: Boolean(line) }), words = at.rest === rest && line ? box.querySelector?.('.choice-warning') : null; at.rest = rest; if (words) { words.textContent = line; up(); return; }
         const make = (tag, name, words) => { const n = document.createElement(tag); n.className = name; if (words != null) n.textContent = words; return n; };
         // The meters stay the same elements from question to question, so a bar is seen to grow or shrink.
         let row = box.children?.[1]; if (!row || row.dataset.of !== asked.meters.map(m => m.id).join()) { row = make('div', 'choice-meters'); row.dataset.of = asked.meters.map(m => m.id).join(); row.append(...asked.meters.map(m => { const n = make('div', 'choice-meter'), fill = make('i', ''), bar = make('b', ''); bar.append(fill); n.append(make('span', '', m.name), bar, make('em', '')); return n; })); }
@@ -86,6 +95,7 @@ export function createBars(document) {
         if (form.length) { const input = make('input', ''); input.placeholder = asked.write; input.maxLength = 500; input.setAttribute('aria-label', asked.write); input.autocomplete = 'off'; const old = box.querySelector?.('.choice-write input'); if (old?.placeholder === asked.write) input.value = old.value; /* half typed, then a photo added: the words stay */ const send = make('button', '', '好了'); send.type = 'submit';
           form[0].append(input, send); form[0].addEventListener('submit', e => { e.preventDefault(); const t = input.value.trim(); input.value = ''; if (t) wrote(t); }); }
         box.replaceChildren(ask, row, ...warning, ...form, ...list, ...buttons);
+        up();
         asked.meters.forEach((m, i) => { const [name, bar, n] = row.children[i].children, min = m.min || 0; name.textContent = m.name; n.textContent = String(m.value); const set = () => { bar.children[0].style.width = `${Math.round((m.value - min) / (m.max - min) * 100)}%`; }; (globalThis.requestAnimationFrame || (f => f()))(set); });
       },
     },

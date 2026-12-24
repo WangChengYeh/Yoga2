@@ -25,6 +25,7 @@ const SKIN = .012; // from a knuckle's bone to the skin of the palm (m)
  *  wrap(side, r, k): the fingers close round a bar of that radius lying in her palm.
  *  hold(side, { at, along, palm, elbow, r, k }): at: the point of the bar in her palm; along: the bar's way, towards her thumb;
  *  palm: where the palm faces; elbow: the way the elbow points; r: the bar's radius (the fingers wrap it); k: 0 the pose's own arm … 1 holding.
+ *  both({ at, r, k, cup }): both palms on the sides of a round thing whose middle is at `at` (a ball; cup: an egg before her chest).
  *  → how far the hand is from it (m; more than nothing only where the arm is too short), or null: no hand to do it with. */
 export function holder({ THREE, rig }) {
   const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), B = rig.BONES;
@@ -73,5 +74,16 @@ export function holder({ THREE, rig }) {
     if (k < 1) { [arm, fore, hand].forEach((b, i) => b.quaternion.copy(before[i].slerp(b.quaternion, k))); arm.updateWorldMatrix(false, true); }
     wrap(side, r, k); return Math.max(0, far - d);
   }
-  return { hold, wrap, palm };
+  // Both palms on the sides of a round thing: each hand round its middle, the fingers away from her shoulders. cup: a small thing
+  // before her chest, her elbows down and her fingers forward and up; over her shoulders the fingers go up as always.
+  function both({ at, r, k = 1, cup = false }) {
+    const side = world(B.LeftArm).sub(world(B.RightArm)), shoulders = world(B.LeftArm).add(world(B.RightArm)).multiplyScalar(.5); side.normalize();
+    const toward = at.clone().sub(shoulders), over = Math.min(1, Math.max(0, (toward.y + .1) / .3)), ahead = V().crossVectors(side, new THREE.Vector3(0, 1, 0)).normalize(); ahead.y = .45;
+    toward.addScaledVector(side, -toward.dot(side)).normalize(); if (cup) toward.multiplyScalar(over).addScaledVector(ahead.normalize(), 1 - over).normalize();
+    for (const [name, g] of SIDES) {
+      const faces = side.clone().multiplyScalar(-g); if (cup) faces.y += .35 * (1 - over);
+      hold(name, { at, along: V().crossVectors(faces, toward).multiplyScalar(g), palm: faces, elbow: side.clone().multiplyScalar(cup ? .35 * g : g).add(new THREE.Vector3(0, cup ? -1 : -.4, 0)), r, k });
+    }
+  }
+  return { hold, wrap, palm, both };
 }
