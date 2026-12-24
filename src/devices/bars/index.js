@@ -86,6 +86,7 @@ export function createBars(document) {
         if (form.length) { const input = make('input', ''); input.placeholder = asked.write; input.maxLength = 500; input.setAttribute('aria-label', asked.write); input.autocomplete = 'off'; const old = box.querySelector?.('.choice-write input'); if (old?.placeholder === asked.write) input.value = old.value; /* half typed, then a photo added: the words stay */ const send = make('button', '', '好了'); send.type = 'submit';
           form[0].append(input, send); form[0].addEventListener('submit', e => { e.preventDefault(); const t = input.value.trim(); input.value = ''; if (t) wrote(t); }); }
         box.replaceChildren(ask, row, ...warning, ...form, ...list, ...buttons);
+        const top = JSON.stringify([asked.ask, asked.warning, asked.write]); if (box.dataset.top !== top) { box.dataset.top = top; box.scrollTop = 0; } // what a press brought is at the top: a list scrolled down goes there (issue 2107); a new picture lower down leaves it
         asked.meters.forEach((m, i) => { const [name, bar, n] = row.children[i].children, min = m.min || 0; name.textContent = m.name; n.textContent = String(m.value); const set = () => { bar.children[0].style.width = `${Math.round((m.value - min) / (m.max - min) * 100)}%`; }; (globalThis.requestAnimationFrame || (f => f()))(set); });
       },
     },

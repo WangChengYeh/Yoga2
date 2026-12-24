@@ -125,3 +125,10 @@ test('issue 2099: a wish half typed stays in the box when a photo is added; sent
   choices.set(asked, () => {}, t => wrote.push(t)); form().children[0].value = '海邊的紅色燈塔'; choices.set({ ...asked, options: [{ index: 1, text: '加一張照片', side: '已加一張' }] }, () => {}, t => wrote.push(t));
   assert.equal(form().children[0].value, '海邊的紅色燈塔'); form().on.submit({ preventDefault() {} }); assert.deepEqual(wrote, ['海邊的紅色燈塔']); assert.equal(form().children[0].value, '');
 });
+
+test('issue 2107: a room\'s list scrolled down goes back up when a press brings a new question, line or box, and stays where it is when only a picture comes', () => {
+  const make = tag => ({ tag, className: '', textContent: '', dataset: {}, style: {}, children: [], hidden: true, scrollTop: 0, setAttribute() {}, append(...c) { this.children.push(...c); }, prepend(...c) { this.children.unshift(...c); }, replaceChildren(...c) { this.children = c; }, addEventListener() {}, querySelector: () => null });
+  const box = make('div'), { choices } = createBars({ getElementById: id => (id === 'show-choices' ? box : null), createElement: make, querySelector: () => null }), list = side => [0, 1, 2, 3, 4].map(index => ({ index, text: `${index}`, side }));
+  const at = asked => { box.scrollTop = 105; choices.set({ ask: '我的街區', meters: [], options: list(''), ...asked }); return box.scrollTop; };
+  at({}); assert.equal(at({ options: list('蓋好了') }), 105); assert.equal(at({ warning: '綁定碼：482913' }), 0); assert.equal(at({ warning: '綁定碼：482913', write: '例如：482913' }), 0); assert.equal(at({ ask: '公開的房子' }), 0);
+});
