@@ -45,8 +45,15 @@ test('checking a GLB never deletes it, also from the folder of results', async (
   assert.equal(r.status, 1); assert.match(r.stdout, /FAIL the app does not take this file/); assert.equal(readFileSync(file, 'utf8'), 'not a glb'); rmSync(dir, { recursive: true });
 });
 // The person, 2026-12-16: 「每個GLB都是給出這些給使用者確認：正面全身，背面全身，特寫正面、特寫側面、特寫45度」.
-test('the five pictures the person decides from, the same for every GLB', async () => {
+test('issue 2116: six confirmation pictures for every GLB, including a close-up from behind', async () => {
   const { CONFIRM, CONFIRM_SIZE } = await import('../scripts/coach/confirm.mjs');
-  assert.deepEqual(CONFIRM.map(v => v.name), ['正面全身', '背面全身', '特寫正面', '特寫側面', '特寫45度']); assert.deepEqual(CONFIRM.map(v => [v.of, v.deg]), [['body', 0], ['body', 180], ['head', 0], ['head', 90], ['head', 45]]);
+  assert.deepEqual(CONFIRM.map(v => v.name), ['正面全身', '背面全身', '特寫正面', '特寫側面', '特寫45度', '特寫背面']);
+  assert.deepEqual(CONFIRM.map(v => [v.of, v.deg]), [['body', 0], ['body', 180], ['head', 0], ['head', 90], ['head', 45], ['head', 180]]);
+  // The photo tools check this size and crop the front at exactly (0, 1040).
+  assert.deepEqual(CONFIRM_SIZE, [1200, 3700]);
+  assert.deepEqual(CONFIRM.map(v => v.box), [
+    [0, 0, 600, 1040], [600, 0, 600, 1040], [0, 1040, 1200, 960],
+    [0, 2000, 600, 740], [600, 2000, 600, 740], [0, 2740, 1200, 960],
+  ]);
   assert.equal(CONFIRM.reduce((sum, { box: [, , w, h] }) => sum + w * h, 0), CONFIRM_SIZE[0] * CONFIRM_SIZE[1]); for (const f of ['coaches/README.md', 'docs/COACH_GLB_OK.md']) assert.match(read(f), /confirm\.jpg/);
 });

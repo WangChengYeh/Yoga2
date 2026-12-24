@@ -589,7 +589,7 @@ def render_review(output):
             try:
                 image = Path(tmp) / source
                 with Image.open(image) as img:
-                    if img.format != "JPEG" or (key == "confirm" and img.size != (1200, 2740)):
+                    if img.format != "JPEG" or (key == "confirm" and img.size != (1200, 3700)):
                         raise ValueError("Unexpected review image format or size")
                     img.verify()
                 shutil.copyfile(image, dest)

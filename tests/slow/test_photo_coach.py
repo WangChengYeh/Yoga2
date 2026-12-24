@@ -51,7 +51,7 @@ class PhotoCoachTests(unittest.TestCase):
                 self.assertEqual(args[-2], "--review-dir")
                 self.assertEqual(Path(args[-3]), output)
                 directory = Path(args[-1])
-                Image.new("RGB", (1200, 2740)).save(directory / "confirm.jpg")
+                Image.new("RGB", (1200, 3700)).save(directory / "confirm.jpg")
                 Image.new("RGB", (100, 100)).save(directory / "sheet.jpg")
                 return SimpleNamespace(returncode=0)
             with patch.object(coach.subprocess, "run", side_effect=render):

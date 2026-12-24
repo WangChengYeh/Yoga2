@@ -138,7 +138,6 @@
 "coach-kit.test.js :: Blender can be named by hand",
 "coach-kit.test.js :: scripts/ready.sh coach: what is missing for a coach, and nothing about sending it",
 "coach-kit.test.js :: checking a GLB never deletes it, also from the folder of results",
-"coach-kit.test.js :: the five pictures the person decides from, the same for every GLB",
 "coach-ok.test.js :: the coach\\'s GLB is OK: every rule of docs/COACH_GLB_OK.md that the mesh can answer",
 "coach-photo.test.js :: it says how to use it, and takes no places outside the picture",
 "coach-photo.test.js :: what it reads is what a recipe may say",
