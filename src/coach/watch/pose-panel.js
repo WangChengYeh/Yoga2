@@ -1,23 +1,23 @@
-import { frontOf } from '../../devices/display/front.js?v=0.20.47';
-import { poseFiles } from './pose-files.js?v=0.20.47';
-import { setupCameraPreviewLayout } from '../../devices/display/camera-preview-layout.js?v=0.20.47';
-import { createBars } from '../../devices/bars/index.js?v=0.20.47';
-import { HintManager } from '../talk/hint-manager.js?v=0.20.47';
-import { PoseEvaluationEngine, bodyNow, readingLife, READING_GAP_MAX } from './pose-evaluation.js?v=0.20.47';
-import { createPoseCompare, createWarningHold, infoOf, withCompare, compareText, finishedText, tallyText } from './pose-compare.js?v=0.20.47';
-import { createPoseDebugOverlay } from './pose-debug.js?v=0.20.47';
-import { CAMERA_FPS, ANALYSIS_FPS, cameraPreferences } from '../../devices/stage-camera/camera-settings.js?v=0.20.47';
-import { humanObservation, humanContext } from '../talk/coach-context.js?v=0.20.47';
-import { CameraSession, createBodyCamera } from '../../devices/body-camera/index.js?v=0.20.47';
-import { createPoseEngine } from './pose-engine.js?v=0.20.47';
-import { feedbackKey, isFreshResult, holdOf } from './pose-rules.js?v=0.20.47';
-import { framingNow } from './framing-hint.js?v=0.20.47';
-import { poseScores, learnStanding, ScoreDisplay } from './pose-score.js?v=0.20.47';
-import { Standing } from './pose-body.js?v=0.20.47';
-import { createMouthActivity } from './mouth-activity.js?v=0.20.47';
-import { createCompany } from './seen.js?v=0.20.47';
-import { el, one } from '../../devices/display/dom.js?v=0.20.47';
-import { createDebugView } from './debug-view.js?v=0.20.47';
+import { frontOf } from '../../devices/display/front.js?v=0.20.48';
+import { poseFiles } from './pose-files.js?v=0.20.48';
+import { setupCameraPreviewLayout } from '../../devices/display/camera-preview-layout.js?v=0.20.48';
+import { createBars } from '../../devices/bars/index.js?v=0.20.48';
+import { HintManager } from '../talk/hint-manager.js?v=0.20.48';
+import { PoseEvaluationEngine, bodyNow, readingLife, READING_GAP_MAX } from './pose-evaluation.js?v=0.20.48';
+import { createPoseCompare, createWarningHold, infoOf, withCompare, compareText, finishedText, tallyText } from './pose-compare.js?v=0.20.48';
+import { createPoseDebugOverlay } from './pose-debug.js?v=0.20.48';
+import { CAMERA_FPS, ANALYSIS_FPS, cameraPreferences } from '../../devices/stage-camera/camera-settings.js?v=0.20.48';
+import { humanObservation, humanContext } from '../talk/coach-context.js?v=0.20.48';
+import { CameraSession, createBodyCamera } from '../../devices/body-camera/index.js?v=0.20.48';
+import { createPoseEngine } from './pose-engine.js?v=0.20.48';
+import { feedbackKey, isFreshResult, holdOf } from './pose-rules.js?v=0.20.48';
+import { framingNow } from './framing-hint.js?v=0.20.48';
+import { poseScores, learnStanding, ScoreDisplay } from './pose-score.js?v=0.20.48';
+import { Standing } from './pose-body.js?v=0.20.48';
+import { createMouthActivity } from './mouth-activity.js?v=0.20.48';
+import { createCompany } from './seen.js?v=0.20.48';
+import { el, one } from '../../devices/display/dom.js?v=0.20.48';
+import { createDebugView } from './debug-view.js?v=0.20.48';
 
 // While a level's show plays nothing checks her pose: no body model and no light reading run, and while the microphone is not
 // wanted no frame is read at all (issue 1965). The camera reads only the mouth (the iPhone's microphone waits for it, devices/mic). A detection takes ~0.5 s on a slow phone and stops the picture for 0.2 s (OnePlus, level 2: one stutter a
