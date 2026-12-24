@@ -48,3 +48,9 @@ test('issue 2150: another movement picked while the lesson plays: the seek alone
   const p = page(); p.panel.start(1); assert.deepEqual(p.sent, ['seek', 'play'], 'stopped: it starts'); p.sent.length = 0;
   p.panel.start(2); assert.deepEqual(p.sent, ['seek']); assert.equal(p.state.playing, true); assert.equal(courseFrame(p.state.time).index, 2);
 });
+
+test('issue 2150: a movement picked while the coach is still coming down is named at once and kept for when she is here', () => {
+  const p = page(); p.state.ready = false; p.els['stage-course'].click(); const own = p.list.children[COURSES.findIndex(c => c.id === 'basic2')].children.filter(b => b.tag === 'button');
+  own[1].click(); assert.equal(p.list.hidden, true, 'the list closes'); assert.match(p.els['stage-lesson'].textContent, new RegExp(`^${LESSONS[1].name} · `)); assert.deepEqual(p.sent, []);
+  assert.equal(p.panel.chosenEarly(), 1); assert.equal(p.panel.chosenEarly(), null, 'once');
+});

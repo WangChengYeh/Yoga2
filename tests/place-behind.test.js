@@ -23,6 +23,8 @@ test('a bar over the picture: the whole shot is above it, and without it the cam
   const camera = new THREE.PerspectiveCamera(40, 2, .1, 100), stage = createStageCamera({ camera }), size = { width: 800, height: 400 };
   camera.position.set(0, 0, 5); camera.updateMatrixWorld(); const low = () => new THREE.Vector3(0, -5 * Math.tan(20 * Math.PI / 180), 0).project(camera).y;
   assert.ok(Math.abs(low() + 1) < 1e-6); stage.underBar(80, size); assert.ok(Math.abs(low() + .6) < 1e-6, 'the shot\'s lowest edge is the bar\'s top'); assert.equal(camera.aspect, 2.5);
+  // The page was measured again (省電模式, 重設視角, the 3D given back, the browser's bars): the whole canvas's shape was put in; the next frame has the bar's again.
+  const above = camera.aspect; stage.aspect = 2; stage.underBar(80, size); assert.equal(camera.aspect, above, 'she is not stretched');
   stage.underBar(0, size); assert.ok(Math.abs(low() + 1) < 1e-6); assert.equal(camera.aspect, 2); assert.equal(camera.view.enabled, false);
   const box = top => ({ getBoundingClientRect: () => ({ top, bottom: top + 60, height: 60 }) }), picture = { getBoundingClientRect: () => ({ top: 0, bottom: 400, height: 400 }) };
   for (const [top, covers] of [[324, 76], [420, 0], [10, 0]]) assert.equal(createBars({ getElementById: id => (id === 'level-panel' ? box(top) : null) }).covers(picture), covers);
