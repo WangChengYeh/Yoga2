@@ -184,6 +184,7 @@ final class NativeLLM: NSObject, WKScriptMessageHandler {
                 log.notice("using the system AI")
                 return reply(id, ["file": "system", "backend": "system", "contextWindow": contextWindow])
             }
+            guard AppGuard.safeName(name) else { errors.append("not a model file's name"); continue } // issue 2083
             let file = folder.appendingPathComponent(name)
             // Room for it first (#1586: a 6 GB iPhone with the 3D, the camera's pose and a 2.6 GB model): a model that does not
             // fit in what iOS still gives this app, with room to spare, is not loaded; iOS would close the app instead. Checked
@@ -233,8 +234,9 @@ final class NativeLLM: NSObject, WKScriptMessageHandler {
     private var allowDownload = false
 
     private func download(_ id: Int, _ c: [String: Any], to file: URL, _ mine: Int) async -> Download {
-        guard let urlText = c["url"] as? String, urlText.hasPrefix("https://"), let url = URL(string: urlText) else { return .failed("no url") }
-        let bytes = (c["bytes"] as? NSNumber)?.int64Value ?? 0
+        // Only what the app's own list has, from where the list says, with its size and checksum (issue 2083): not the page's word.
+        guard let model = AppGuard.packed[file.lastPathComponent] else { return .failed("not in the app's list") }
+        let url = model.url, urlText = url.absoluteString, bytes = model.bytes
         let label = c["label"] as? String ?? file.lastPathComponent
         let part = file.appendingPathExtension("part")
         // Asked once: after the person's OK the download carries on by itself, also after the app is closed and opened again.
@@ -265,7 +267,7 @@ final class NativeLLM: NSObject, WKScriptMessageHandler {
             if left(mine) { return .failed("left") } // the check of the whole file waits for the next load
             guard size(part) == bytes else { throw NSError(domain: "size \(size(part)) != \(bytes)", code: 0) }
             progress(id, 1, "檢查下載的檔案…")
-            if let sha = c["sha256"] as? String, !sha.isEmpty, try sha256(part) != sha {
+            if try sha256(part) != model.sha256 {
                 try? FileManager.default.removeItem(at: part); throw NSError(domain: "checksum mismatch", code: 0)
             }
             try FileManager.default.moveItem(at: part, to: file)

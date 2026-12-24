@@ -1,13 +1,15 @@
 #!/bin/sh
-# Installs the packed APK on the connected phone or emulator and runs the app's checks.
-#   android/test.sh [path/to/app.apk]
+# Installs the packed dev version (android/package.sh --dev) on the connected phone or emulator and runs the app's checks.
+#   android/test.sh [path/to/Yoga2-X.Y.Z-android-dev.apk]
 # Two passes on a phone with Gemini Nano: the app's own choice, then Gemma 4 (noSystemAI).
 set -e
 cd "$(dirname "$0")/.."
 ADB=${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools/adb
-APK=${1:-$(ls -t android/build/out/*.apk | head -1)}
-# YOGA2_DEV=1: the dev version (android/package.sh --dev), installed beside the signed one.
-PKG=io.github.wangchengyeh.yoga2${YOGA2_DEV:+.dev}
+APK=${1:-$(ls -t android/build/out/*-android-dev.apk 2>/dev/null | head -1)}
+# Always the dev version, installed beside the signed one: the store's version takes nothing from a test that starts it, so its
+# page cannot be inspected (#2084). The same code; TestStart (android/app/src/debug and release) is what differs, and the key.
+case "$APK" in *-android-dev.apk) ;; *) echo "The tests need the dev version: android/package.sh --dev, then this again (not ${APK:-an APK: none is here})" >&2; exit 1 ;; esac
+PKG=io.github.wangchengyeh.yoga2.dev
 "$ADB" wait-for-device
 echo "Installing $APK"; SAID=$("$ADB" install -r "$APK" 2>&1) || { echo "FAIL: not installed, nothing tested: $SAID"; exit 1; }; echo "$SAID" | tail -1
 # Some phones (ColorOS) refuse pm grant over USB; that is fine when the person already allowed them.

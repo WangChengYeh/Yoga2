@@ -124,7 +124,7 @@ test('after a move: its average, best, seconds held and curve, in words', () => 
   assert.equal(c.finished, null, 'nothing before the move is done');
   c.update(lm, her, 'b', 2100); const done = c.finished;
   assert.equal(done.key, 'a'); assert.equal(done.at, 2100, 'when the next one began'); assert.equal(done.best, 100); assert.equal(done.curve, '████████████');
-  assert.equal(finishedText(done, '山式'), `山式做完：平均吻合 100%，最高 100%，保持 ≥85% 共 ${done.held} 秒　████████████`);
+  assert.equal(finishedText(done, '山式'), `山式做完：平均 100%，最高 100%，保持 ${done.held} 秒　████████████`);
 });
 
 // Issue 1464: a floor lesson is compared from the side: the coach's forward goes across the picture, and she lies the way
@@ -240,4 +240,11 @@ test('issue 2050: bent toward the phone the trunk looks short: no limb is learnt
   const u = pointsOf(Array.from({ length: 33 }, (_, i) => ({ x: .5, y: .5, visibility: 1 }))) && Object.fromEntries(Object.entries({ 11: [.6, .3], 12: [.4, .3], 13: [.65, .45], 14: [.35, .45], 15: [.66, .58], 16: [.34, .58], 23: [.56, .6], 24: [.44, .6], 25: [.57, .78], 26: [.43, .78], 27: [.57, .95], 28: [.43, .95] }));
   const standing = learnLengths({}, u), folded = { ...u }; for (const i of [11, 12]) folded[i] = [u[i][0], .5]; // the shoulders come down toward the hips, the trunk still upright in the picture
   const after = learnLengths({ ...standing }, folded); assert.ok(standing['11-13'] > .3); assert.deepEqual(after, standing);
+});
+test('issue 2099: a move\'s result is two lines on a phone held upright, its curve too, and the words on a small phone lying down have three', () => {
+  const text = finishedText({ average: 92, best: 98, held: 12.5, curve: '████████████' }, '站姿上舉伸展'), wide = [...text].reduce((n, c) => n + (/[\u2e80-\uffef█]/.test(c) ? 1 : .56), 0); assert.ok(wide <= 40, `${wide.toFixed(1)}: ${text}`);
+  const css = readFileSync('src/style.css', 'utf8'); assert.match(css, /orientation:landscape\) and \(max-width:740px\)\{[^\n]*#stage-hint-message\{-webkit-line-clamp:3\}/); assert.match(css, /max-width:380px\) and \(orientation:portrait\)\{[^\n]*data-kind=observed\]\{font-size:\.9375rem/);
+});
+test('issue 2099: the picture is moved over for the lesson\'s bars only while the lesson has it', () => {
+  assert.match(readFileSync('src/app.js', 'utf8'), /else if\(framedLesson\)\{framedLesson=false;stageCamera\?\.shift\(\);\}/);
 });

@@ -12,6 +12,7 @@ test-results/
 .cache/
 mac/build/
 release/
+!android/app/src/release/
 android/build/
 android/.gradle/
 android/app/build/

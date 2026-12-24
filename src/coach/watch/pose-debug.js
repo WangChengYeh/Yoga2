@@ -1,5 +1,5 @@
-import { aiSkeleton, skeletonFresh } from './skeleton.js?v=0.20.33';
-import { BONES, isOff } from './pose-compare.js?v=0.20.33';
+import { aiSkeleton, skeletonFresh } from './skeleton.js?v=0.20.34';
+import { BONES, isOff } from './pose-compare.js?v=0.20.34';
 
 // Raw image observations, independent of full-body lesson validation/retarget.
 // The camera picture is a mirror (the person, 2026-12-21: 「頭向右，但是相機出來是向左」; it was shown unmirrored for a day, #1507):

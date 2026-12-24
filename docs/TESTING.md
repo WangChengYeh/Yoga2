@@ -90,7 +90,7 @@ iPhone、Mac 的 Swift 聲音程式（`ios/Yoga2/`、`mac/Yoga2/` 的錄音、�
 
 人：「要確保 show 都有完整聲音…麥克風應該要開啟，把全部只錄製，就有完整聲音可以比對」。
 
-- `scripts/android-sound-check.sh`（會出聲：只在台灣時間 9:00–21:00 跑，其他時間不跑、結束碼 3；`YOGA2_DEV=1` 測開發版；`--levels=3` 只測某幾關）：手機的麥克風錄下
+- `scripts/android-sound-check.sh`（會出聲：只在台灣時間 9:00–21:00 跑，其他時間不跑、結束碼 3；測開發版；`--levels=3` 只測某幾關）：手機的麥克風錄下
   喇叭真的放出來的聲音，每一關的表演錄一段，在 Mac 上跟 `public/shows/<id>/audio.mp3` 比對。程式：`scripts/sound-check.mjs`。
 - 錄音是原始的：不消除回音、不抑制雜訊、不自動調音量（那些會把手機自己的聲音濾掉）。測試時聆聽關掉，
   頁面的「聲音」打開，媒體音量設成最大的 15%（`SOUND_VOLUME`，RULES 第 9 條），結束後放回（#1781：怎麼結束都放回，見下面 BUILD-TEST）。
