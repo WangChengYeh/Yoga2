@@ -41,7 +41,7 @@ export function isFixedPhrase(text){
 const GO_ON='好，我們繼續。',SHOW_SAYS='現在是表演時間，可以說「暫停」「繼續」或「跳過」。',PICK_SAYS='輪到你選。可以說畫面上的選項，或說「跳過」。',NO_LESSON='現在沒有在上課。可以說「去健身房」，或「回瑜伽館」。',ofLesson=text=>!reportPending()&&(['lesson','restart'].includes(classifyControl(text)?.op)||['next','resume','repeat','current','remaining','count','breath','how'].includes(classifyUtterance(text)));
 const ofSpeed=text=>!reportPending()&&(classifyControl(text)?.op==='speed'||['slow','normal'].includes(classifyUtterance(text)));
 export const AI_TOO_SLOW='我想得太久，沒來得及回答，請再說一次。';
-export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」: the person's wish is turned off where the buttons turn it (flow/default-media.js) */, onCamera=null /* 「打開相機」: the person's wish, on or off (flow/default-media.js) */, onMove=()=>{} /* told to move or to go on: the menu, which stops everything, closes (issue 861) */, aiMayLoad=()=>true /* is there room for the browser's model? (app.js asks the graphics card's ledger) */, aiWanted=()=>true /* is it yoga time? (flow/ai-for-yoga.js, issue 1189) */, hearing={started(){},ended(){}} /* rule 3 (devices/mic/rules.js): input stops output */, mic={Recognition:null,supported:false} /* the microphone device (app.js gives it); none given, she cannot hear */, speech={synthesis:null,Utterance:null,supported:false} /* her voice: the sound-out device's (app.js gives it); none given, she is silent */, soundWanted=()=>true, getState, dispatch, getPose, getHint=()=>null,getBudget=()=>({optionalLLM:true,cooldownScale:1}),publishHint=()=>false, getContext=()=>null, scheduler=null, onGPUCompletion=()=>{}, responseDeadlineMs=30000, conversationResumeMs=12000, conversationStuckMs=90000, mouthOpen=()=>true, mouthUnseen=()=>false, onMemoryEvent=()=>{}, failureLog=null, createAI=options=>new LocalCoachAI(options), onMediaState=()=>{},onRuntime=()=>{}, play=null }) {
+export function setupVoicePanel({ onVoiceUnseen=()=>{} /* a voice, and no mouth seen moving */, onListenOff=()=>{} /* said 「停止聆聽」: the person's wish is turned off where the buttons turn it (flow/default-media.js) */, onCamera=null /* 「打開相機」: the person's wish, on or off (flow/default-media.js) */, onMove=()=>{} /* told to move or to go on: the menu, which stops everything, closes (issue 861) */, aiMayLoad=()=>true /* is there room for the browser's model? (app.js asks the graphics card's ledger) */, aiWanted=()=>true /* is it yoga time? (flow/ai-for-yoga.js, issue 1189) */, hearing={started(){},ended(){}} /* rule 3 (devices/mic/rules.js): input stops output */, mic={Recognition:null,supported:false} /* the microphone device (app.js gives it); none given, she cannot hear */, speech={synthesis:null,Utterance:null,supported:false} /* her voice: the sound-out device's (app.js gives it); none given, she is silent */, soundWanted=()=>true, getState, dispatch, getPose, getHint=()=>null,getBudget=()=>({optionalLLM:true,cooldownScale:1}),publishHint=()=>false, getContext=()=>null, scheduler=null, onGPUCompletion=()=>{}, responseDeadlineMs=30000, conversationResumeMs=12000, conversationStuckMs=90000, mouthOpen=()=>true, mouthUnseen=()=>false, onMemoryEvent=()=>{}, failureLog=null, createAI=options=>new LocalCoachAI(options), onMediaState=()=>{},onRuntime=()=>{}, play=null }) {
   const $=(id)=>el(document, id);
   const preference=contextPreference();for(const option of $('ai-context-window').options||[])if(Number(option.value)===DEFAULT_CONTEXT_WINDOW)option.textContent+=' · 預設';$('ai-context-window').value=String(preference.value);
   $('ai-context-status').textContent=`已選擇 ${contextLabel(preference.value)}，等待載入。`;
@@ -118,6 +118,7 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
     const resume=conversation?.resume;conversation=null;hearing.ended();clearResume();owed=Boolean(resume);if(!owed){clearTimeout(stuckTimer);stuckTimer=null;}
     if(resume)resumeTimer=setTimeout(()=>{resumeTimer=null;resumeLesson('voice-cancelled');},conversationResumeMs);
   }
+  let statusSaid='',unseen=false;const showStatus=()=>{$('voice-status').textContent=unseen&&voicePhase==='listening'?'相機沒開，聽不到你說話；可以按按鈕或打字。':statusSaid;}; // heard only while the camera sees the mouth (devices/mic/rules.js)
   let micDenied=false; // set by onState below, which may run while the session is made
   const session=new VoiceSession({
     onFailure:(module,code,data)=>failureLog?.record(module,code,data),
@@ -134,7 +135,7 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
       audioBlocked=blocked;$('voice-audio-status').hidden=!blocked;$('voice-audio-status').textContent=message;
       $('audio-details').hidden=!blocked||needsGesture;if(blocked&&!needsGesture)$('audio-diagnostic').textContent=JSON.stringify(audioDiagnostic(),null,2);onMediaState();
     },
-    onMicrophoneEvent:event=>{if(['error','audio-start','audio-end','speech-start','reconnect'].includes(event.type))onRuntime('microphone',{phase:event.type,code:event.code||'none',source:event.outputKind||'none'});},
+    onMicrophoneEvent:event=>{if(event.type==='mouth-still')onVoiceUnseen();if(['error','audio-start','audio-end','speech-start','reconnect'].includes(event.type))onRuntime('microphone',{phase:event.type,code:event.code||'none',source:event.outputKind||'none'});},
     onSpeechEnd:kind=>{if(kind==='correction')hintSpeech?.speechEnded();if(kind==='welcome'){welcomeCompleted=true;welcomeTextReady='';onMediaState();}},
     onInterrupt:()=>{ai.cancelReply?.();},
     onInputStart:beginConversation,
@@ -160,7 +161,7 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
       if(inputCode){$('voice-input-error').hidden=false;$('voice-input-error').textContent=`語音輸入暫停 [${inputCode}]：${message}`;}else if(phase==='listening')$('voice-input-error').hidden=true;
       $('voice-toggle').textContent=active?'關閉聆聽':'開啟聆聽';
       $('voice-toggle').setAttribute('aria-pressed',active);
-      $('voice-status').textContent=message;
+      statusSaid=message;showStatus();
       $('voice-card').dataset.phase=phase;onMediaState();
     },
     onSpeaking:(value)=>{play?.speech?.(value);if(value&&session.speechKind==='correction')hintSpeech?.speechStarted();if(value&&session.speechKind==='welcome')welcomeDelivered=true;speaking=value;speechStart=performance.now()/1000;if(!value)mouth?.setAmount(0,false);},
@@ -418,6 +419,8 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
     enableAI:startAI,
     enableListening(){if(!session.wanted)session.enable();},
     disableListening(){if(session.wanted)session.disableListening();},
+    /** Whether the camera cannot be had (flow/default-media.js): then nothing said is heard, and the words say so. */
+    cameraGone(gone){if(unseen===Boolean(gone))return;unseen=Boolean(gone);if(voicePhase==='listening')showStatus();},
     get mediaStatus(){return {phase:voicePhase,active:session.wanted&&voicePhase!=='starting',wanted:session.wanted,denied:micDenied,outputBlocked:audioBlocked,needsGesture:Boolean(session.audioNeedsGesture),activationWelcome:session.failedSpeech?.kind==='welcome',welcomePending:welcomeEligible()&&Boolean(ai.ready||welcomePreparing||welcomeTextReady),welcoming:session.speechKind==='welcome'&&speaking,welcomePreparing,audioRetry:Boolean(session.failedSpeech)&&session.audioEnabled(session.failedSpeech.kind)&&(!session.inputActive||session.audioNeedsGesture)};},
     playbackChanged(action){
       // Out to the town: the lesson is left, also when a conversation had stopped it and it was to go on after the answer
