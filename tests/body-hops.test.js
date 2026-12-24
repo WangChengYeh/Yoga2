@@ -19,3 +19,11 @@ test('issue 2150: her hips, head and feet do not hop into or out of a squat, a f
 test('issue 2150: in a wide stance both feet are as high over the floor', () => {
   const [, , left, right] = luna('y1-triangle', 2.9); assert.ok(Math.abs(left.y - right.y) < .003, `${((left.y - right.y) * 100).toFixed(1)} cm`);
 });
+test('issue 2150: her sway while she stands fades as a pose begins and comes back as it ends: no foot jumps', async () => {
+  const model = await loadCharacter('public/models/luna-v2.glb'); let clock = 0; const pose = prepareStandingCoach(model, { life: () => clock }), bad = [];
+  for (const [id, mid] of [['star', .08], ['star', 20], ['wide-fold', 0.1], ['y1-fold', 5], ['y1-warrior-1', .1], ['y1-triangle', .1]]) for (const phase of [1, 5]) {
+    let was = null; for (let i = -30; i <= 30; i++) { const t = Math.max(0, mid + i / 60); clock = phase + i / 60; pose(t, id, coachMotionAt(id, t)); model.updateMatrixWorld(true);
+      const now = ['LeftFoot', 'RightFoot'].map((b) => position(model, b)); now.forEach((p, n) => { const cm = was ? p.distanceTo(was[n]) * 100 : 0; if (cm > .8) bad.push(`${id} ${t.toFixed(2)} s ${n} ${cm.toFixed(1)} cm`); }); was = now; }
+  }
+  assert.deepEqual(bad, []);
+});

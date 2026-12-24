@@ -76,9 +76,10 @@ export function createPhoto({ document, scene, picture, city, near = () => [], c
     /** The last one once more. */
     show() { if (!kept) return false; clearTimeout(timer); said = ''; put(); changed(); return true; },
     async save() {
-      if (!kept) return; clearTimeout(timer);
+      if (!kept || kept.saving) return; clearTimeout(timer); const one = kept; one.saving = true; // tapped twice: one photo, one share sheet
       try { const result = await save(kept.blob, kept.name, { share: true }); said = savedMessage(result, '照片') || '照片在「下載」裡'; onRuntime('photo', { phase: 'saved', code: result || 'failed' }); }
       catch (error) { said = savedMessage('', '照片'); onFailure('levels', 'PHOTO_FAILED', { stage: 'save', error }); }
+      setTimeout(() => { one.saving = false; }, 1000);
       changed();
     },
     hide,

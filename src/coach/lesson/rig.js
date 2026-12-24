@@ -1242,7 +1242,9 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     // 呼吸與微動 (life.js): breath, balance and the head's drift, laid on the pose last.
     if (life) {
       const l = lifeAt(life());
-      if (hips && !grounded) { turn(hips, bend, l.hips); turn(spine[0], bend, -l.hips); }
+      // The sway fades as she leaves standing and comes back as she returns: off in one frame, it moved both feet 2 cm.
+      const sway = l.hips * (legs.length === 2 ? 1 - THREE.MathUtils.smoothstep(Math.max(fold, knee, lunge?.stride || 0, Math.abs(tilt), spread), 0, .12) : 1);
+      if (hips && sway) { turn(hips, bend, sway); turn(spine[0], bend, -sway); }
       turn(spine[2], swing, -l.chest * .6); turn(spine[1], swing, -l.chest * .4);
       for (const { collar, sign } of arms) turn(collar, bend, sign * l.shoulders);
       if (head) { turn(head, up, l.headTurn); turn(head, swing, l.headNod); }

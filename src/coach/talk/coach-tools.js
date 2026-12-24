@@ -188,13 +188,16 @@ export function parseShowPhrase(raw) {
 
 const NOT = /不(?:要|會|会|能|該|该|應該|应该)(?=.)/g; // 「你還嗎？」「不要還」「不會還」 is 「不還」
 const bare = text => String(text || '').replace(/[（(][^）)]*[）)]/g, '').replace(/[^\p{L}\p{N}]/gu, '').toLowerCase();
+/** What is said around a choice's name when it is not chosen: 「不要換阿橘」, 「別放走寵物 1」, 「阿橘是誰」. */
+const REFUSED = /不|別|别|除了|留著|留着|是(?:誰|谁|什麼|什么)|為什|为什/;
 /** The choice somebody means among those on the screen: 「第二個」, or words of its text (「換新玻璃」, 「換阿橘」). options: [{ text, … }]. Two that fit: null. */
 export function choiceSaid(raw, options = []) {
-  const said = bare(raw).replace(/^(?:我要選|我要选|我選|我选|選擇|选择|選|选|當然|当然|覺得|觉得|應該|应该|我要|我想|我|會(?=.)|会(?=.))+/, '').replace(NOT, '不').replace(/(?:吧|好了|好|啊)$/, ''), nth = said.match(new RegExp(`^第?(${NUM})(?:個|个|項|项|號|号)(?:選項|选项)?$`));
+  const same = options.filter(o => bare(o.text) && bare(o.text) === bare(raw)); if (same.length === 1) return same[0]; // its whole name: 「我的字串」 beside 「公開的字串」, 「造型 1」 beside 「造型 11」
+  const said = bare(raw).replace(/^(?:可不可以|能不能|可以|麻煩|麻烦|請|请)?(?:幫我|帮我)?(?=.{2,}[嗎吗]?$)/, '').replace(/^(?:那就?|就|好(?=[^了的吧啊好])|嗯|我們|我们|還是(?=.)|还是(?=.)|我?決定|我?决定)+/, '').replace(/^(?:我要選|我要选|我選擇|我选择|我選|我选|選擇|选择|選|选|當然|当然|覺得|觉得|應該|应该|我要|我想|我|會(?=.)|会(?=.))+/, '').replace(NOT, '不').replace(/(?:吧|好了|好|啊|嗎|吗)$/, ''), nth = said.match(new RegExp(`^第?(${NUM})(?:個|个|項|项|號|号)(?:選項|选项)?$`));
   if (nth) return options[chineseNumber(nth[1]) - 1] || null;
   if (said === '最後一個' || said === '最后一个') return options.at(-1) || null;
   if (said.length === 1) { const begun = options.filter(o => bare(o.text).startsWith(said)); return begun.length === 1 ? begun[0] : null; } // 「算勇敢嗎？」「算」
-  const fits = options.filter(o => { const text = bare(o.text).replace(NOT, '不'), first = bare(String(o.text).split(/[，,]/)[0]).replace(NOT, '不') /* 「算，堅持就是勇敢」: 「算勇敢」 */; return text && !text.startsWith(`不${said}`) /* 「逃走」 is not 「不逃走」 */ && (text === said || (first && first !== text && said.startsWith(first) && said.length <= first.length + 3) || (said.length >= 2 && text.includes(said)) || (text.length >= 2 && said.length <= text.length + 4 && said.includes(text))); });
+  const fits = options.filter(o => { const text = bare(o.text).replace(NOT, '不'), first = bare(String(o.text).split(/[，,]/)[0]).replace(NOT, '不') /* 「算，堅持就是勇敢」: 「算勇敢」 */; return text && !text.startsWith(`不${said}`) /* 「逃走」 is not 「不逃走」 */ && (text === said || (first && first !== text && said.startsWith(first) && said.length <= first.length + 3) || (said.length >= 2 && text.includes(said)) || (text.length >= 2 && said.length <= text.length + 4 && said.includes(text) && !REFUSED.test(said.replace(text, '')))); });
   return fits.length === 1 ? fits[0] : null;
 }
 

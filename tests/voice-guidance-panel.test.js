@@ -611,3 +611,23 @@ test('issue 1985: the box is empty once the sentence is taken, so the next one i
   assert.ok(told.length>1);for(const t of [...told,'今天怎麼練'])assert.notEqual(classifyUtterance(t),'unknown',t);
  }finally{h.close();}
 });
+test('issue 2150: asked politely it is the same command, with no AI; a question about it is not',()=>{
+ for(const text of ['可以暫停一下嗎','能不能暫停','我要暫停一下','麻煩暫停好嗎？']){const h=harness();try{h.dispatch({type:'play'});ask(h,text);h.spoken.at(-1).onend?.();assert.equal(h.state.playing,false,text);}finally{h.close();}}
+ const h=harness();try{h.dispatch({type:'play'});const speed=h.state.speed;ask(h,'呼吸要慢一點嗎');assert.equal(h.state.speed,speed);ask(h,'可以再慢一點嗎');assert.ok(h.state.speed<speed);}finally{h.close();}
+});
+test('issue 2150: in the apps a whole command is done by the rules, not guessed by the AI; while it loads, what the rules know is answered; outside yoga, what can be said there',async()=>{
+ globalThis.__yoga2AIControl=true;const commands=[],wait=async()=>{for(let i=0;i<3;i++)await new Promise(r=>setTimeout(r,0));};
+ const ai=ready=>()=>({phase:ready?'ready':'loading',ready,diagnostics:{},disable(){},cancelReply(){},enable(){},command:text=>{commands.push(text);return Promise.resolve(null);},ask:()=>Promise.resolve('聊天回答')});
+ try{
+  let h=harness(ai(true));try{h.dispatch({type:'play'});ask(h,'還剩多久');await wait();assert.match(h.spoken.at(-1).text,/秒|分/);ask(h,'關閉受力點');await wait();ask(h,'重來');await wait();assert.deepEqual(commands,[]);ask(h,'今天天氣真好');await wait();assert.deepEqual(commands,['今天天氣真好']);}finally{h.close();}
+  h=harness(ai(false));try{ask(h,'怎麼呼吸');assert.match(h.spoken.at(-1).text,/呼吸|吸氣|吐氣/);assert.doesNotMatch(h.spoken.at(-1).text,/AI 還在準備/);}finally{h.close();}
+  h=harness(ai(false),undefined,undefined,undefined,{play:{setMode:()=>'',active:()=>true,run:()=>null,speech(){},level:()=>null,levels:()=>[],inLevel:()=>false}});try{ask(h,'這裡是哪裡');assert.match(h.spoken.at(-1).text,/回瑜伽館/);}finally{h.close();}
+ }finally{delete globalThis.__yoga2AIControl;}
+});
+test('issue 2150: 「離開瑜伽館」 while the AI thinks: she goes, and the old answer is not said',async()=>{
+ let answer;const modes=[];const ai={phase:'ready',ready:true,diagnostics:{},disable(){},cancelReply(){},command:()=>Promise.resolve(null),ask:()=>new Promise(r=>{answer=r;})};
+ const h=harness(()=>ai,undefined,undefined,undefined,{play:{setMode:on=>{modes.push(on);return '好，出門。';},active:()=>false,run:()=>null,speech(){},level:()=>null,levels:()=>[],inLevel:()=>false}});try{
+  ask(h,'今天天氣真好');for(let i=0;i<3;i++)await new Promise(r=>setTimeout(r,0));ask(h,'我要離開瑜伽館');for(let i=0;i<3;i++)await new Promise(r=>setTimeout(r,0));assert.deepEqual(modes,[true]);
+  answer?.('聊天回答');for(let i=0;i<3;i++)await new Promise(r=>setTimeout(r,0));assert.ok(!h.spoken.some(s=>s.text==='聊天回答'));
+ }finally{h.close();}
+});

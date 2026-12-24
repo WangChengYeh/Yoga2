@@ -112,6 +112,7 @@ All four apps behave the same:
   system asks, so its 12 s check does not end it; a round the page ended meanwhile stays ended.
 - The page's process ended (no memory, a crash): the page is shown again (iPhone, Windows: loaded again; Android: the
   screen is made again, but not twice within 10 s; the Mac's WebKit does it by itself).
+- Minimised on Windows is the background: the page is told, so the lesson waits and the camera closes (`MainForm.cs`).
 - Speech recognition comes from the system (macOS, Android, Windows). A small
   page script (`android/app/src/main/assets/speech-shim.js`, the one copy all
   four apps use; Mac and iPhone load it behind their WebKit message handler)

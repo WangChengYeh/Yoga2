@@ -121,7 +121,7 @@
 | 功能 | 程式 | 平台差異 | 文件 | 測試 |
 |---|---|---|---|---|
 | 聽：麥克風一直開；相機看到你的嘴在動才算；你一開口，課、表演、音樂都停，她回答完再繼續 | `src/devices/mic/rules.js`、`listener.js` | iPhone（網頁和 App）：表演放音樂時，嘴動了才開麥克風 | VOICE.md | `mic-rules`、`mouth-activity`、`show-hears-mouth`、`voice-session` |
-| 語音變文字；系統關掉聽寫、沒有網路、沒有麥克風時說原因 | `src/devices/mic/index.js`、App 的 `SpeechBridge`、`LocalSpeech.java` | 網頁：瀏覽器的（不支援就只能打字）。iPhone、Mac：Apple。Windows：系統的。Android：Google 的；沒有就用 App 內建的 | ARCHITECTURE.md、VOICE.md | `app-shims`、`apple-speech`；自測「speech recognition comes from …」 |
+| 語音變文字；系統關掉語音辨識或聽寫（說到哪裡打開）、沒有網路、沒有麥克風時說原因 | `src/devices/mic/index.js`、App 的 `SpeechBridge`、`LocalSpeech.java` | 網頁：瀏覽器的（不支援就只能打字）。iPhone、Mac：Apple。Windows：系統的。Android：Google 的；沒有就用 App 內建的 | ARCHITECTURE.md、VOICE.md | `app-shims`、`apple-speech`；自測「speech recognition comes from …」 |
 | 不把教練自己的聲音當成你說的 | `src/devices/mic/echo.js` | iPhone、Android App 有回音消除；網頁、Mac、Windows 只比對文字 | VOICE.md | `mic-echo`、`echo-guard`、`call-mode`；自測（Android）「echo cancel」 |
 | 固定的說法先做，其他交給 AI | `src/coach/talk/voice-panel.js` | App：AI 選了就做。網頁：先問「你是要…嗎？」，說「對」才做。網址加 `?voice=ai` 就和 App 一樣 | VOICE.md | `voice-guidance-panel`、`voice-controls`；完整 376；`npm run qa:voice-ai` |
 | 打字問（問教練）和四顆按鈕（慢一點、再一次、暫停、繼續） | `src/coach/talk/voice-panel.js` | 一樣 | README.md、VOICE.md | `fullscreen-tools`、`voice-guidance-panel` |
@@ -138,7 +138,7 @@
 | 都可以 | 大聲一點、小聲一點、聽不到；音樂太吵了 | 說按音量鍵；說按上面的「聲音」 | `src/coach/talk/voice-controls.js` | `voice-controls` |
 | 上課 | 再一次、重播、沒看清楚；從頭開始、重新開始 | 這個動作再做；整堂重來 | 兩個檔 | `voice-intents`、`voice-controls` |
 | 上課 | 下一個、下一個動作、跳過、不想做；上一個動作；第二個動作 | 換動作。問「下一個動作是什麼」只說名稱 | `voice-controls.js`、`voice-intents.js` | `voice-controls`、`voice-intents` |
-| 上課 | 基本課程二、課程三、換到深蹲課程；換一堂課；這一堂的動作名稱 | 換課程（重新載入），「換一堂課」是下一堂；跳到那個動作。別堂課的動作名稱聽不懂 | `voice-controls.js` | `courses`、`voice-controls` |
+| 上課 | 基本課程二、課程三、換到深蹲課程；換一堂課；這一堂的動作名稱 | 換課程（重新載入；速度和切過的開關跟著過去，`src/flow/visit-switches.js`），「換一堂課」是下一堂；跳到那個動作。別堂課的動作名稱聽不懂 | `voice-controls.js` | `courses`、`voice-controls` |
 | 上課 | 現在做什麼、接下來做什麼、還有多久、還剩幾個動作、怎麼做、要領、「仙人掌手臂要注意什麼」、怎麼呼吸、我做得對嗎、你有看到我嗎、你好 | 用說的回答；不在上課時說現在沒有在上課 | `voice-intents.js` | `voice-intents` |
 | 都可以 | 看正面、看側面、看背面、重設視角 | 換鏡頭 | `voice-controls.js` | `voice-controls` |
 | 都可以 | 打開／關閉：相機、全螢幕、省電模式、教練骨架、受力點和肌肉、帶練語音、教練語音回覆、自動取景、除錯畫面 | 切換那一項 | `voice-controls.js` | `voice-controls` |

@@ -58,30 +58,32 @@ const reportLine = raw => String(raw || '').replace(new RegExp(`^[\\s\\S]*?(?:${
 export function classifyControl(raw, now = Date.now(), { exact = false /* as classifyUtterance's */ } = {}) {
   const text = normalize(raw);
   if (reportPending(now) && text) {
+    if (whole(text, REPORT)) return { op: 'report-ask' }; // said twice: still asked what happened
     return /^(?:算了|不用了|取消|不要了)$/.test(text) ? { op: 'report-cancel' } : { op: 'report', note: String(raw).trim().slice(0, 80) };
   }
   const report = text.match(new RegExp(`^(?:${REPORT})(.*)$`));
-  if (report) return report[1] ? { op: 'report', note: reportLine(raw) } : { op: 'report-ask' };
+  if (report) return report[1] && !/^(?:[喔哦啦吧]|一?[個个]?(?:問題|问题|錯誤|错误))+$/.test(report[1]) ? { op: 'report', note: reportLine(raw) } : { op: 'report-ask' };
   if (!text || text.length > 30) return null;
   if (whole(text, '你會什麼|你会什么|可以說什麼|可以说什么|有哪些指令|語音指令|语音指令|有什麼指令|有什么指令|怎麼用語音|怎么用语音|說明|说明|幫助|帮助|help')) return { op: 'help' };
   for (const t of toggles) {
-    if (whole(text, `${ON}(?:${t.names})|(?:${t.names})${ON}`) || (t.id === 'fullscreen-toggle' && whole(text, '全螢幕|全屏|進入全螢幕|进入全屏|放大畫面|放大画面'))) return { op: 'toggle', id: t.id, kind: t.kind, value: true, label: t.label };
-    if (whole(text, `${OFF}(?:${t.names})|(?:${t.names})${OFF}`) || (t.id === 'fullscreen-toggle' && whole(text, '離開全螢幕|离开全屏|退出全螢幕|退出全屏|縮小畫面|缩小画面'))) return { op: 'toggle', id: t.id, kind: t.kind, value: false, label: t.label };
+    if (whole(text, `${ON}(?:${t.names})|(?:把)?(?:${t.names})${ON}`) || (t.id === 'fullscreen-toggle' && whole(text, '全螢幕|全屏|進入全螢幕|进入全屏|放大畫面|放大画面'))) return { op: 'toggle', id: t.id, kind: t.kind, value: true, label: t.label };
+    if (whole(text, `${OFF}(?:${t.names})|(?:把)?(?:${t.names})${OFF}`) || (t.id === 'fullscreen-toggle' && whole(text, '離開全螢幕|离开全屏|退出全螢幕|退出全屏|縮小畫面|缩小画面'))) return { op: 'toggle', id: t.id, kind: t.kind, value: false, label: t.label };
   }
-  if (whole(text, '關閉聆聽|关闭聆听|停止聆聽|停止聆听|不要聽了|不要听了|別聽了|别听了|停止聽|停止听')) return { op: 'listen-off' };
-  if (whole(text, '停止語音|停止语音|安靜|安静|不要說話|不要说话|閉嘴|闭嘴|別說了|别说了')) return { op: 'click', id: 'voice-stop', reply: '好，先安靜，帶練語音已關閉。' };
+  if (whole(text, '關閉聆聽|关闭聆听|關掉聆聽|关掉聆听|關閉麥克風|关闭麦克风|關掉麥克風|关掉麦克风|停止聆聽|停止聆听|不要聽了|不要听了|別聽了|别听了|停止聽|停止听')) return { op: 'listen-off' };
+  if (whole(text, `${ON}(?:語音|语音)|不要安靜|不要安静|可以說話了|可以说话了`)) return { op: 'toggle', id: 'guidance-toggle', kind: 'checkbox', value: true, label: '帶練語音' }; // the way back from 「關掉語音」 below
+  if (whole(text, '停止語音|停止语音|關掉語音|关掉语音|關閉語音|关闭语音|安靜一點|安静一点|安靜|安静|不要說話|不要说话|閉嘴|闭嘴|別說了|别说了')) return { op: 'click', id: 'voice-stop', reply: '好，先安靜，帶練語音已關閉。' };
   for (const b of buttons) if (whole(text, b.say)) return { op: 'click', id: b.id, reply: b.reply };
   for (const [view, names] of Object.entries(views)) if (whole(text, `(?:看|轉到|转到|切換到|切换到|換到|换到|從|从)?(?:${names})(?:看|視角|视角)?`)) return { op: 'view', view };
   // A sentence around it: 「我想從旁邊看教練」 went to the AI, which picked 看正面 (Android test, issue 376).
-  if (!exact) for (const [view, names] of Object.entries(views)) if (new RegExp(`(?:從|从|在)(?:${names})看|看(?:教練|教练|老師|老师|她)?的?(?:${names})`).test(text) && text.length <= 20) return { op: 'view', view };
+  if (!exact && !/(?:眼睛?|頭|头|臉|脸|視線|视线).{0,2}要?.{0,2}看|要看.*[嗎吗]$|為什|为什/.test(spoken(raw))) for (const [view, names] of Object.entries(views)) if (new RegExp(`(?:從|从|在)(?:${names})看|看(?:教練|教练|老師|老师|她)?的?(?:${names})`).test(text) && text.length <= 20) return { op: 'view', view };
   for (const [speed, names, label] of speeds) if (whole(text, `(?:調成|调成|改成|換成|换成|用)?(?:${names})(?:播放|速度)?`)) return { op: 'speed', speed, label };
   if (whole(text, '從頭開始|从头开始|從頭重播|从头重播|重新開始|重新开始|從頭來|从头来|重頭開始|重头开始')) return { op: 'restart' };
   if (!exact && whole(text, '換一個動作|换一个动作|換動作|换动作|不要做這個|不要做这个|不要這個動作|不要这个动作|next')) return { op: 'lesson', step: 1 };
-  if (whole(text, '下一個|下一个|下一個動作|下一个动作|跳到下一個|跳到下一个|跳到下一個動作|跳到下一个动作|換下一個|换下一个|換下一個動作|换下一个动作|下一個動作開始|下一个动作开始|跳過這個動作|跳过这个动作|跳過|跳过')) return { op: 'lesson', step: 1 };
-  if (whole(text, '上一個|上一个|上一個動作|上一个动作|回到上一個|回到上一个|回到上一個動作|回到上一个动作|跳到上一個|跳到上一个')) return { op: 'lesson', step: -1 };
-  const ordinal = text.match(new RegExp(`^(?:跳到|做|練|练|去|到)?第(${ORDINAL_WORD})個?(?:動作|动作)$`));
+  if (whole(text, '下一個|下一个|下個動作|下个动作|做下一個|做下一个|做下一個動作|做下一个动作|到下一個動作|到下一个动作|跳下一個|跳下一个|下一個動作|下一个动作|跳到下一個|跳到下一个|跳到下一個動作|跳到下一个动作|換下一個|换下一个|換下一個動作|换下一个动作|下一個動作開始|下一个动作开始|跳過這個動作|跳过这个动作|跳過|跳过')) return { op: 'lesson', step: 1 };
+  if (whole(text, '上一個|上一个|回上一個|回上一个|回上一個動作|回上一个动作|做上一個動作|做上一个动作|上個動作|上个动作|前一個動作|前一个动作|回到前一個動作|回到前一个动作|上一個動作|上一个动作|回到上一個|回到上一个|回到上一個動作|回到上一个动作|跳到上一個|跳到上一个')) return { op: 'lesson', step: -1 };
+  const ordinal = text.match(new RegExp(`^(?:跳到|做|練|练|去|到)?(?:從|从|回到)?第(${ORDINAL_WORD})[個个]?(?:動作|动作)(?:開始|开始)?$`));
   if (ordinal) return { op: 'lesson', index: ordinalIndex(ordinal[1]) };
-  const GO = '(?:切換到|切换到|換到|换到|改成|上|開始|开始|去|到|選|选)?';
+  const GO = '(?:切換到|切换到|換到|换到|換成|换成|改成|換|换|改|[來来]?[上做練练學学]|開始|开始|去|到|選|选)?'; // 「我想練地板課程」「換成前彎課程」: as a movement's name takes 做 and 練
   for (const target of COURSES) if (spokenName(target.name) && whole(text, `${GO}${spokenName(target.name)}`)) return { op: 'course', id: target.id };
   const course = text.match(new RegExp(`^${GO}(?:基本)?(?:課程|课程)(${ORDINAL_WORD})$`));
   if (course) return { op: 'course', id: COURSES[ordinalIndex(course[1])]?.id };
@@ -95,7 +97,7 @@ export function classifyControl(raw, now = Date.now(), { exact = false /* as cla
     // There is no 「only me」 view (the student's avatar was removed): an answer, not a guess (the web AI showed 看正面).
     if (/只看自己|只看我|看我自己/.test(text)) return { op: 'say', reply: '現在沒有只看自己的畫面；可以說「打開相機」，我幫你看姿勢。' };
     if (/你會做哪些|你会做哪些|你會做什麼|你会做什么|你能做什麼|你能做什么|你可以做什麼|你可以做什么|會做哪些事|会做哪些事|(?:可以|能|要)(?:對你|对你|跟你)?(?:說|说)(?:什麼|什么|哪些)/.test(text)) return { op: 'help' };
-    if (/不想做|跳過|跳过|換下一個|换下一个/.test(text)) return { op: 'lesson', step: 1 };
+    if (!/(?:不[想要用]|別|别)跳[過过]/.test(text) && /不想做(?:$|了|這|这)|跳過|跳过|換下一個|换下一个/.test(text)) return { op: 'lesson', step: 1 };
     // 「我想換另一堂課」: the next course (the voice AI test, 2026-12-14: both AIs answered 「現在就是基本課程一」).
     if (/換另一堂課|换另一堂课|換一堂課|换一堂课|換別的課|换别的课|換其他課|换其他课|下一堂課|下一堂课/.test(text)) return { op: 'course', id: COURSES[(COURSES.findIndex(c => c.id === courseOf()) + 1) % COURSES.length]?.id };
     if (/畫面太小|画面太小|看不清楚畫面|看不清楚画面|放大畫面|放大画面/.test(text)) return { op: 'toggle', id: 'fullscreen-toggle', kind: 'pressed', value: true, label: '全螢幕' };

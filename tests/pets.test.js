@@ -170,11 +170,12 @@ test('issue 1868: the pet\'s seat is looked for through what stands round her ma
     for (let i = 0; i < 150; i++) { now += 33; ball.position.set(Math.sin(i / 10) * .3, .3 + Math.abs(Math.sin(i / 7)), 0); ball.updateMatrixWorld(true); play.follow(); }
     assert.ok(shoreRays > 0 && shoreRays <= 5, `the ground was looked through ${shoreRays} times in 5 s (once for each point, not each second)`);
     assert.ok(Math.hypot(play.pet.x - seat0.x, play.pet.z - seat0.z) < .01, 'still in its first seat');
-    // Furniture moved onto her seat (a level that moves its rooms, as 看房 does): within the second it sits elsewhere.
+    // Furniture moved onto her seat (a level that moves its rooms, as 看房 does): within the second it trots off and sits elsewhere.
     sofa.position.set(seat0.x, .25, seat0.z); sofa.scale.set(2, 1, 3); sofa.updateMatrixWorld(true);
-    for (let i = 0; i < 40; i++) { now += 33; play.follow(); }
+    let step = 0; for (let i = 0; i < 110; i++) { now += 33; const x = play.pet.x, z = play.pet.z; play.follow(); step = Math.max(step, Math.hypot(play.pet.x - x, play.pet.z - z)); }
+    assert.ok(step < .15, `it walks there, no jump: ${step.toFixed(2)} m in a frame (#2150)`);
     assert.ok(Math.hypot(play.pet.x - seat1.x, play.pet.z - seat1.z) < .01, `moved off the sofa to ${play.pet.x.toFixed(2)}, ${play.pet.z.toFixed(2)}`);
-    sofa.material.visible = false; for (let i = 0; i < 40; i++) { now += 33; play.follow(); }
+    sofa.material.visible = false; for (let i = 0; i < 110; i++) { now += 33; play.follow(); }
     assert.ok(Math.hypot(play.pet.x - seat0.x, play.pet.z - seat0.z) < .01, 'the sofa hidden: back in its first seat');
   } finally { globalThis.performance = real; THREE.Mesh.prototype.raycast = raycast; }
 });

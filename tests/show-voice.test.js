@@ -54,3 +54,16 @@ test('issue 2074: 「你還嗎？」「算勇敢嗎？」 answered as people say
   for (const [options, answers] of [[give, { 當然要還: 0, 我會還: 0, 應該還: 0, 不要還: 1, 不會還: 1, 當然不還: 1, 我不會還: 1, 不應該還: 1, 不知道: null, 會: null }], [brave, { 算勇敢: 0, 我覺得算: 0, 不算勇敢: 1, 當然不算: 1, 不一定: null }], [flee, { 不要逃走: 0, 不會逃走: 0, 逃走: null }]])
     for (const [said, index] of Object.entries(answers)) assert.equal(choiceSaid(said, options), index == null ? null : options[index], said);
 });
+test('issue 2150: a choice said by its whole name is that one, though a longer name holds the same words; asked politely too', async () => {
+  const { choiceSaid } = await import('../src/coach/talk/coach-tools.js'), of = (...names) => names.map((text, index) => ({ text, index }));
+  const block = of('我的字串', '房子的 ID', '公開的房子', '公開的字串'), made = of(...Array.from({ length: 11 }, (_, i) => `造型 ${i + 1}`)), send = of('① 說說想要的房子', '② 加一張照片', '③ 送出', '我的街區');
+  for (const [list, said, want] of [[block, '我的字串', 0], [block, '公開的字串', 3], [made, '造型 1', 0], [made, '造型 11', 10], [send, '可以送出嗎', 2], [send, '能不能送出', 2], [send, '幫我送出', 2]]) assert.equal(choiceSaid(said, list)?.index, want, said);
+  assert.equal(choiceSaid('可以', of('可以', '不行'))?.index, 0);
+});
+
+test('issue 2150: a choice named to refuse it or to ask about it is not chosen; the usual words before a choice are no hindrance', async () => {
+  const { choiceSaid } = await import('../src/coach/talk/coach-tools.js'), of = (...names) => names.map((text, index) => ({ text, index }));
+  const coaches = of('Luna', '阿中', '阿橘'), pets = of('寵物 1', '寵物 2', '柴犬'), wallet = of('還給他', '不還，留著');
+  for (const [list, said] of [[coaches, '不要換阿橘'], [coaches, '不要阿中'], [coaches, '阿橘是誰'], [pets, '不要放走寵物 1'], [pets, '別放走寵物 1'], [pets, '不要柴犬']]) assert.equal(choiceSaid(said, list), null, said);
+  for (const [list, said, want] of [[coaches, '換阿橘', 2], [pets, '放走寵物 1', 0], [wallet, '我選擇還給他', 0], [wallet, '那就還給他吧', 0], [wallet, '好，還給他', 0], [wallet, '那不還', 1]]) assert.equal(choiceSaid(said, list)?.index, want, said);
+});

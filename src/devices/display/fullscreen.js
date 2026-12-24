@@ -46,7 +46,7 @@ export function setupFullscreen({document,window,onChange=()=>{},startActive=fal
     // click, keydown: pointerdown comes too early, devices/sound-out/music.js). Leaving it with the button stays left.
     if(native&&nativeOnFirstTap&&studio.requestFullscreen){
       const events=['touchend','click','keydown'];
-      let offs=[];const first=()=>{for(const off of offs)off();offs=[];if(document.fullscreenElement!==studio){try{Promise.resolve(studio.requestFullscreen()).catch(()=>{});}catch{/* the page fills the screen anyway */}}};
+      let offs=[];const first=event=>{if(event?.isTrusted===false)return; /* a press the page makes itself (省電模式 taken along to the next course, or said) is no tap: it used up the one time and was refused */ for(const off of offs)off();offs=[];if(document.fullscreenElement!==studio){try{Promise.resolve(studio.requestFullscreen()).catch(()=>{});}catch{/* the page fills the screen anyway */}}};
       offs=events.map(e=>onDocument(document,e,first,true));
     }
     return {get active(){return true;},exit:exitNative};

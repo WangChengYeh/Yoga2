@@ -466,3 +466,14 @@ test('issue 2150: what was asked by voice in 建築公司 and did not work is sa
   await tap('重做一棟'); await tap('燈塔'); c.heard('屋頂要藍色'); await later(); assert.deepEqual(said.splice(0), ['這支手機還不能修改。步驟寫在畫面上。']); assert.equal(c.view.warning, steps);
   here = false; c.heard('屋頂要藍色'); await tap('輸入綁定碼').catch(() => {}); c.heard('123456'); await later(); assert.deepEqual(said, []);
 });
+
+test('issue 2150: chosen by its name out loud, a choice that did not work is said too, again each time; by a finger it is only written; out of the room nothing is said', async () => {
+  const { createShowSaid } = await import('../src/flow/show-said.js'), { createRooms } = await import('../src/flow/rooms.js'), later = () => new Promise(r => setTimeout(r, 0)), aloud = []; let kind = 'company';
+  const no = async () => ({ ok: false, why: '現在連不到主機。' }), mine = { list: [], room: 9, watch() {}, ask: no, browse: no, players: no, pairCode: async () => ({ ok: false, why: '要先確認。請按 ⋯ →「回報問題」。' }) };
+  const company = createCompany({ mine }), rooms = createRooms({ kind: () => kind, wardrobe: { view: {} }, company, say: t => aloud.push(t) }); company.enter(); company.heard('海邊的紅色燈塔');
+  const said = createShowSaid({ phase: () => 'choose', player: {}, photo: {}, game: () => ({}), pause: { reasons: [] }, dispatch() {}, render() {}, wardrobe: rooms }), tell = async t => { assert.equal(said('show_choose', { said: t }), '好。', t); await later(); };
+  await tell('送出'); await tell('送出'); assert.deepEqual(aloud.splice(0), ['現在連不到主機。', '現在連不到主機。']);
+  await rooms.choose(company.view.options.findIndex(o => o.text === '③ 送出')); assert.deepEqual(aloud, []); assert.match(company.view.warning, /連不到/);
+  await tell('我的街區'); assert.deepEqual(aloud, []); await tell('公開的房子'); await tell('公開的字串'); await tell('綁定新手機'); assert.deepEqual(aloud.splice(0), ['現在連不到主機。', '現在連不到主機。', '要先確認。步驟寫在畫面上。']);
+  said('show_choose', { said: '公開的房子' }); kind = 'map'; await later(); assert.deepEqual(aloud, []);
+});

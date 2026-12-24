@@ -126,7 +126,7 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
             return done(SFSpeechRecognizer.authorizationStatus() == .authorized && mic ? nil : "not-allowed")
         }
         SFSpeechRecognizer.requestAuthorization { status in
-            guard status == .authorized else { return DispatchQueue.main.async { done("not-allowed") } }
+            guard status == .authorized else { return DispatchQueue.main.async { done("service-not-allowed") } } // speech recognition refused, not the microphone: the page names its own switch
             let answer: (Bool) -> Void = { granted in DispatchQueue.main.async { done(granted ? nil : "not-allowed") } }
             if #available(iOS 17.0, *) { AVAudioApplication.requestRecordPermission(completionHandler: answer) }
             else { AVAudioSession.sharedInstance().requestRecordPermission(answer) }
@@ -173,8 +173,9 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
                 if let result {
                     let text = result.bestTranscription.formattedString
                     if !text.isEmpty && !self.heardSpeech { self.heardSpeech = true; self.emit("speechstart") }
-                    if text != self.lastText { self.lastText = text; self.result(text, final: result.isFinal) }
-                    if result.isFinal { return self.finish(final: false) }
+                    // Final by itself: the words are often the last partial's own, and still have to be sent as final (finish does), or the page heard none.
+                    if result.isFinal { if !text.isEmpty { self.lastText = text }; return self.finish(final: true) }
+                    if text != self.lastText { self.lastText = text; self.result(text, final: false) }
                     self.silence?.invalidate()
                     self.silence = Timer.scheduledTimer(withTimeInterval: self.pause, repeats: false) { [weak self] _ in self?.finish(final: true) }
                 } else if let error {

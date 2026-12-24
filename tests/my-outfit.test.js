@@ -109,6 +109,13 @@ test('issue 1087: 「輸入別人的 string 就可以拿他的東西」: a strin
   const kept = JSON.parse(store.get(MADE_KEY)); assert.equal(kept[0].id, 'd'.repeat(16)); assert.equal(kept[0].claimed, 'other', 'joins 我的造型, never claimed as this player\'s');
   assert.equal(w.heard('again'), null, 'not listening any more');
 });
+test('issue 2150: a friend\'s 造型 on its way, and one that could not be fetched, are told on the friend\'s own list', async () => {
+  const { createMyOutfit } = await import('../src/flow/my-outfit.js'), { createWardrobe } = await import('../src/flow/wardrobe.js'), store = new Map(), storage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) }, later = () => new Promise(r => setTimeout(r, 0));
+  let fail; const host = { send: async () => ({ status: 200, data: {} }), ask: async path => ({ status: 200, data: path.includes('gkmike') ? [{ id: 'd'.repeat(16), coach: 'orange' }] : [] }), take: path => (path.endsWith('.glb') ? new Promise((_, no) => { fail = no; }) : Promise.reject(new Error('off'))) };
+  const change = { use: async () => true }, mine = createMyOutfit({ host, storage, change, later: () => {} }), w = createWardrobe({ mine, change }), tap = t => w.choose(w.view.options.findIndex(o => o.text === t));
+  w.enter(); await tap('我的造型'); await tap('看別人的造型'); w.heard('gkmike'); await later(); const done = tap('造型 1'); await later(); assert.match(w.view.warning, /拿這套造型中/);
+  fail(new Error('off')); assert.equal(await done, false); assert.match(w.view.warning, /沒有拿回來/);
+});
 test('ngrok (「Add ngrok」): requests to an ngrok address carry the header that skips its warning page; others do not', async () => {
   const { createHost, hostHeaders } = await import('../src/devices/net/host.js');
   assert.deepEqual(hostHeaders('https://calm-otter-1.ngrok-free.app'), { 'ngrok-skip-browser-warning': '1' }); assert.deepEqual(hostHeaders('https://a-b.trycloudflare.com'), {}); assert.deepEqual(hostHeaders('nonsense'), {});

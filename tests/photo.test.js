@@ -20,6 +20,7 @@ function page({ can = true } = {}) {
 test('a photo: the city and the coach are drawn, it is on the screen, saved when asked, put away by a tap, gone with the level', async () => {
   const p = page(); assert.equal(await p.photo.take(), true); assert.equal(p.drawn.length, 2); assert.equal(p.wiped, 1, 'the screen\'s own picture is drawn again'); assert.equal(p.photo.open, true); assert.equal(p.on.length, 1);
   await p.photo.save(); assert.match(p.saved[0][0], /^yoga-city-\d{4}-\d\d-\d\d-\d{4}\.jpg$/); assert.equal(p.saved[0][1].share, true); assert.match(p.photo.said, /已存好/);
+  await p.photo.save(); assert.equal(p.saved.length, 1, 'issue 2150: tapped twice is one photo');
   p.on[0].listeners.click(); assert.equal(p.photo.open, false); assert.equal(p.on.length, 0); assert.equal(p.photo.show(), true); p.photo.leave(); assert.equal(p.on.length, 0); assert.equal(p.photo.show(), false, 'nothing is kept after the level');
 });
 test('a photo that cannot be made says so in the log, and nothing is left on the screen', async () => { const p = page({ can: false }); assert.equal(await p.photo.take(), false); assert.deepEqual(p.fails, ['PHOTO_FAILED']); assert.equal(p.on.length, 0); });

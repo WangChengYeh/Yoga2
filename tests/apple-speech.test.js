@@ -38,3 +38,6 @@ test('issue 1865: listening switched off in the system, or no network, is said t
   assert.match(codes[0], /"kLSRErrorDomain" && e\.code == 201\) \|\| \(e\.domain == "kAFAssistantErrorDomain" && e\.code == 1700\) \{ return "service-not-allowed" \}/);
   for (const f of FILES) assert.match(code(f), /else if let error \{\s*self\.finish\(final: self\.heardSpeech, error: self\.heardSpeech \? nil : Self\.pageCode\(error\)\)/, f);
 });
+test('issue 2150: a round the system ends by itself sends its words as final, also when they are the last partial\'s own', () => {
+  for (const f of FILES) assert.match(code(f), /if result\.isFinal \{ if !text\.isEmpty \{ self\.lastText = text \}; return self\.finish\(final: true\) \}\n\s+if text != self\.lastText \{ self\.lastText = text; self\.result\(text, final: false\) \}/, f);
+});

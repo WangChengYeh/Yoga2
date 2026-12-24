@@ -4,7 +4,7 @@
 // still mouth, and only then given to the conversation through its ports: interruptForInput, acceptText,
 // resumeAfterNothing, speak (「我沒有聽清楚」), emit; what the coach is saying it reads from ports too.
 export function recognitionMessage(code) {
-  return ({ 'not-allowed':`未取得麥克風權限。${whereToAllow('麥克風')}，或用 ⋯ 選單裡「問教練」的按鈕和打字。`, 'service-not-allowed':'語音服務沒有被允許，請用 ⋯ 選單裡「問教練」的按鈕。', network:'語音服務連線失敗，請重試或用 ⋯ 選單裡「問教練」的按鈕。', 'audio-capture':'找不到可用麥克風，請確認其他 App 沒有占用。', 'language-not-supported':'這個瀏覽器暫不支援中文辨識，請用 ⋯ 選單裡「問教練」的按鈕。' })[code] || '語音聆聽已停止，請再按一次開啟，或用 ⋯ 選單裡「問教練」的按鈕。';
+  return ({ 'not-allowed':`未取得麥克風權限。${whereToAllow('麥克風')}，或用 ⋯ 選單裡「問教練」的按鈕和打字。`, 'service-not-allowed':whereToAllowSpeech()?`語音辨識沒有打開。${whereToAllowSpeech()}，或用 ⋯ 選單裡「問教練」的按鈕和打字。`:'語音服務沒有被允許，請用 ⋯ 選單裡「問教練」的按鈕。', network:'語音服務連線失敗，請重試或用 ⋯ 選單裡「問教練」的按鈕。', 'audio-capture':'找不到可用麥克風，請確認其他 App 沒有占用。', 'language-not-supported':'這個瀏覽器暫不支援中文辨識，請用 ⋯ 選單裡「問教練」的按鈕。' })[code] || '語音聆聽已停止，請再按一次開啟，或用 ⋯ 選單裡「問教練」的按鈕。';
 }
 
 // Recognised "speech" that is only noise: hums and fillers (嗯嗯啊啊), one sound repeated
@@ -24,7 +24,7 @@ export function isNoise(text) {
 
 import { FINAL_LAG } from './echo.js?v=0.20.40';
 import { mayHear } from './rules.js?v=0.20.40';
-import { whereToAllow } from '../platform/permission-help.js?v=0.20.40';
+import { whereToAllow, whereToAllowSpeech } from '../platform/permission-help.js?v=0.20.40';
 
 /** The recogniser is asked again this long after it ended. One that ends within QUICK of its start with nothing heard, several times in a row
  *  (a phone whose browser ends it at once: 71 starts in 10 s, for ever, issue 1972), is asked less and less often, up to SLOWEST. listen()

@@ -9,7 +9,7 @@ import { courseFrame } from '../lesson/course.js?v=0.20.40';
 import { holdLeft } from '../watch/pose-rules.js?v=0.20.40';
 import { VoiceSession } from './voice-session.js?v=0.20.40';
 import { createLines } from './lines.js?v=0.20.40';
-import { respondToUtterance, classifyUtterance, RESTED, HURT_SAYS } from './voice-intents.js?v=0.20.40';
+import { respondToUtterance, classifyUtterance, requestOf, hurts, RESTED, HURT_SAYS } from './voice-intents.js?v=0.20.40';
 import { classifyControl, runControl, isYes, reportPending, phraseOfCommand, LEVEL_DONE } from './voice-controls.js?v=0.20.40';
 import { parseMovement, parseLevelPhrase, parseShowPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.20.40';
 import { createMouthMotion, mouthAmount } from '../watch/mouth.js?v=0.20.40';
@@ -32,6 +32,8 @@ const SLOW_COMMAND_MS=8000;
 // 「速度正常就好」 and 「這速度我有點吃不消」 made her faster, 「教練先不要講話」 left the 瑜伽館. A sentence the rules
 // read as a speed, a step through the lesson, a course, silence or help is now done by the rules, never the AI.
 const FIXED_OPS = new Set(['view', 'speed', 'lesson', 'course', 'help', 'say']);
+/** The whole sentence is one of the commands the app itself names (「你會什麼」 reads them out): the rules do it, with or without an AI. */
+const isCommand=text=>classifyUtterance(text,{exact:true})!=='unknown'||Boolean(classifyControl(text,Date.now(),{exact:true}));
 export function isFixedPhrase(text){
   if(['slow','normal','pause','resume','next'].includes(classifyUtterance(text)))return true;
   const c=classifyControl(text);
@@ -124,7 +126,7 @@ export function setupVoicePanel({ onVoiceUnseen=()=>{} /* a voice, and no mouth 
     onFailure:(module,code,data)=>failureLog?.record(module,code,data),
     // While the AI answers, only a fixed command (暫停, 慢一點, 下一個動作…) cuts in; other talk waits.
     mouthOpen,mouthUnseen,offered:()=>play?.offered?.()||[],
-    holdWhileThinking:text=>!classifyControl(text)&&['unknown','hello'].includes(classifyUtterance(text)),
+    holdWhileThinking:heard=>{const text=asked(heard);return !goes(text)&&!classifyControl(text)&&['unknown','hello'].includes(classifyUtterance(text));}, // 「回地圖」「去健身房」 too: whoever leaves does not wait for an answer
     Recognition,refreshRecognitionAfterSpeech:true,Utterance:speech.Utterance,synthesis:speech.synthesis,soundSettles:()=>speech.settles||0,
     // Android speaks through the app's own TextToSpeech (tts-shim.js), which needs no tap on the page:
     // waiting for one left the coach silent after the app was opened again.
@@ -141,7 +143,7 @@ export function setupVoicePanel({ onVoiceUnseen=()=>{} /* a voice, and no mouth 
     onInputStart:beginConversation,
     onReplyEnd:finishConversation,
     onInputCancel:cancelConversation,
-    onText:(text)=>{hintSpeech?.allowAgain?.();
+    onText:(heard)=>{hintSpeech?.allowAgain?.();const text=asked(heard);
       $('voice-transcript').textContent=text;$('voice-transcript').dataset.source='';
       answering=true;
       try{
@@ -182,7 +184,7 @@ export function setupVoicePanel({ onVoiceUnseen=()=>{} /* a voice, and no mouth 
           if(!ai.ready||typeof ai.command!=='function'){
             // Until the AI is ready (or while it recovers), the fixed phrases still work.
             const ruled=runRules(text);if(ruled.done){ruleShown(text,ruled);return ruled.reply;}
-            startAI();return 'AI 還在準備，好了就可以用說的操作。';
+            startAI();return ruled.intent&&ruled.intent!=='unknown'?ruled.reply:hereSays()||'AI 還在準備，好了就可以用說的操作。'; // the rules' own answer (「怎麼呼吸」); in the town, a show or a room no AI is coming (flow/ai-for-yoga.js): what can be said there
           }
           // A device where the AI answers slower than the reply limit (Pixel 4: 25–38 s) hears the fixed phrases
           // first, at once; the AI then takes only the sentences they do not know.
@@ -192,7 +194,8 @@ export function setupVoicePanel({ onVoiceUnseen=()=>{} /* a voice, and no mouth 
           if(reportPending()||/^(?:report|report-ask|report-cancel)$/.test(classifyControl(text)?.op||'')){const ruled=runRules(text);if(ruled.done)return ruled.reply;}
           // Slow down, pause, go on, and a view are fixed phrases in the app too (Android app test, issue 391: on the
           // map the AI took 「我累了想休息一下」 for 進入瑜伽館 and 「太快了我跟不上」 for 停下來).
-          if(isFixedPhrase(text)){const ruled=runRules(text);if(ruled.done){ruleShown(text,ruled);return ruled.reply;}}
+          // So is every command said whole: the AI's list has no 「關閉聆聽」, 「關閉受力點」 or 「還剩多久」, and 「重來」 was a question to it.
+          if(isFixedPhrase(text)||isCommand(text)){const ruled=runRules(text);if(ruled.done){ruleShown(text,ruled);return ruled.reply;}}
           const asked=performance.now(),mine=question();
           return ai.command(text).then(phrase=>{
             if(!mine.stands())return mine.drop();
@@ -232,11 +235,19 @@ export function setupVoicePanel({ onVoiceUnseen=()=>{} /* a voice, and no mouth 
     if(!play?.active?.())return null;const on=play.showing?.();
     return on==='show'?showSays():on==='result'?LEVEL_DONE:on?'我在這裡。可以說畫面上的選項，或說「回地圖」。':play.inLevel?.()?null:'我在這裡。可以說「去健身房」到別的地方，叫我「轉身」「跳舞」，或說「回瑜伽館」。';
   };
+  // 「可以暫停一下嗎」「能不能回地圖」「我要回瑜伽館」: where what is left without the polite words is, whole, something she can be told, it is that, in every place.
+  const TO_TOWN=/^(?:離開|离开|出去|走出)(?:瑜伽館|瑜伽馆)$/,TO_HALL=/^(?:進入|进入|回|回去|回到|進|进|去|到)(?:瑜伽館|瑜伽馆)$/;
+  function asked(text){
+    if(reportPending())return text;const plain=requestOf(text);if(!plain||plain===String(text)||hurts(plain))return text;
+    return isCommand(plain)||goes(plain)||play&&(play.showing?.()==='show'?parseShowPhrase(plain):play.active?.()&&!play.inLevel?.()&&parseMovement(plain))?plain:text;
+  }
+  /** Words that take her somewhere: out to the town, back to the hall, to a level. */
+  function goes(text){const said=String(text).replace(/[\s，。！？]/g,'');return Boolean(play&&(TO_TOWN.test(said)||TO_HALL.test(said)||parseLevelPhrase(said,play.levels?.()||[])));}
   function playText(text){
     if(!play)return null;
     const said=String(text).replace(/[\s，。！？]/g,''),shown=(what,source)=>{$('voice-transcript').textContent=`${text} → ${what}`;$('voice-transcript').dataset.source=source;};
     if(/^(?:打開|开启|開啟|打开|進入|进入|開|开)?(?:娛樂模式|娱乐模式)$|^(?:離開|离开|出去|走出)(?:瑜伽館|瑜伽馆)$/.test(said)){shown('離開瑜伽館','rule');return go.setMode(true);}
-    if(/^(?:關閉|关闭|關掉|关掉|離開|离开|退出)(?:娛樂模式|娱乐模式)$|^回到練習$|^回到练习$|^(?:進入|进入|回|回到|進|进|去|到|走去|帶我去|带我去)(?:瑜伽館|瑜伽馆)$/.test(said)){shown('進入瑜伽館','rule');return go.setMode(false);}
+    if(/^(?:關閉|关闭|關掉|关掉|離開|离开|退出)(?:娛樂模式|娱乐模式)$|^回到練習$|^回到练习$|^(?:進入|进入|回|回去|回到|進|进|去|到|走去|帶我去|带我去|帶我回|带我回)(?:瑜伽館|瑜伽馆)$/.test(said)){shown('進入瑜伽館','rule');return go.setMode(false);}
     // The levels: 「第二關」「下一關」「回地圖」…; null when it does not apply here (then the other rules).
     // 「離開」 alone in the 瑜伽館: out of its door, the same as 「離開瑜伽館」 (in a level it is 回地圖, below).
     if(!play.active()&&!play.inLevel?.()&&/^(?:離開|离开|出去|走出去|出門|出门|我要離開|我要出去)(?:吧|了|啦)?$/.test(said)){shown('離開瑜伽館','rule');return go.setMode(true);}

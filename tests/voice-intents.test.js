@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { classifyUtterance, respondToUtterance } from '../src/coach/talk/voice-intents.js';
+import { requestOf, classifyUtterance, respondToUtterance } from '../src/coach/talk/voice-intents.js';
 import { reducePlayback } from '../src/coach/lesson/course.js';
 const state = (extra={}) => ({ready:true,time:25,playing:true,speed:1,...extra});
 const respond = (text,current=state(),extra={}) => respondToUtterance(text,{state:current,now:1000,...extra});
@@ -170,4 +170,15 @@ test('issue 2066: rested, in any plain words, she goes on: 「我休息好了，
 test('issue 2074: 「…再開始」 waits as 「…再繼續」 does; 「我休息好了，再繼續吧」 goes on', () => {
   for (const t of ['休息完再開始', '休息好了再開始', '我回來再開始', '喝完再開始', '休息完再繼續']) assert.equal(classifyUtterance(t), 'pause', t);
   for (const t of ['我休息好了，再繼續吧', '我回來了，再繼續吧', '墊子鋪好了，再開始吧']) assert.equal(classifyUtterance(t), 'resume', t);
+});
+test('issue 2150: slower, and slower again: 「再慢一點」 after 「慢一點」, asked in the ways people ask', () => {
+  for (const t of ['慢一點', '再慢一點', '可以再慢一點嗎', '能不能慢一點', '動作慢一點', '慢一點點', '慢一些', '再慢點', '再慢', '慢動作', '再慢一点', '再慢一點吧']) assert.equal(classifyUtterance(t), 'slow', t);
+  for (const t of ['不要再慢一點', '不用慢動作']) assert.notEqual(classifyUtterance(t), 'slow', t);
+});
+test('issue 2150: a question or a refusal with 「慢一點」 in it changes no speed', () => {
+  for (const t of ['呼吸要慢一點嗎', '我是不是要慢一點', '吐氣要慢一點嗎', '為什麼要慢一點', '這是慢動作嗎', '不需要慢一點', '不想慢一點']) assert.notEqual(classifyUtterance(t), 'slow', t);
+});
+test('issue 2150: the polite words around a request come off; what is asked about the past is no request', () => {
+  for (const [t, plain] of [['可以暫停一下嗎', '暫停'], ['能不能回地圖', '回地圖'], ['我們去健身房吧', '去健身房'], ['截圖喔', '截圖'], ['Luna，幫我打開相機好嗎？', '打開相機'], ['開始了嗎', ''], ['可以嗎', '']]) assert.equal(requestOf(t), plain, t);
+  for (const [t, is] of [['重來', 'repeat'], ['這個動作再做一次', 'repeat'], ['還剩多久', 'remaining'], ['什麼時候結束', 'remaining'], ['這樣對嗎', 'pose'], ['看得到我嗎', 'pose']]) assert.equal(classifyUtterance(t), is, t);
 });

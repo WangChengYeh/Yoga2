@@ -190,3 +190,16 @@ test('issue 2012: 「大聲一點」 and 「聽不到」: which keys do it; 「�
   assert.match(classifyControl('太大聲了').reply, /按音量鍵/); assert.equal(classifyControl('大聲一點', Date.now(), { exact: true }).op, 'say', '建築公司 too');
   assert.equal(classifyControl('我可以說什麼').op, 'help');
 });
+test('issue 2150: plain ways to say what the app names: the movement before and after, a thing turned off; a refusal is none; a report with no words in it is asked for', () => {
+  const is = (t, want) => { const got = classifyControl(t); assert.ok(got && Object.entries(want).every(([k, v]) => got[k] === v), `${t} → ${JSON.stringify(got)}`); };
+  for (const t of ['下個動作', '做下一個動作']) is(t, { op: 'lesson', step: 1 }); for (const t of ['回上一個動作', '上個動作']) is(t, { op: 'lesson', step: -1 }); is('從第二個動作開始', { op: 'lesson', index: 1 });
+  is('把相機關掉', { op: 'toggle', id: 'camera-toggle', value: false }); is('關掉麥克風', { op: 'listen-off' }); is('關掉語音', { op: 'click', id: 'voice-stop' });
+  for (const t of ['不要跳過', '別跳過這個動作']) assert.notEqual(classifyControl(t)?.op, 'lesson', t); assert.notEqual(classifyControl('眼睛要看前面嗎')?.op, 'view');
+  for (const t of ['回報問題喔', '回報一個問題']) is(t, { op: 'report-ask' }); is('回報問題手跳一下', { op: 'report' });
+});
+
+test('issue 2150: 「打開語音」 undoes 「關掉語音」; a course by its name with 練, 做 or 換成 before it', () => {
+  for (const t of ['打開語音', '開啟語音']) { const c = classifyControl(t); assert.deepEqual([c?.op, c?.id, c?.value], ['toggle', 'guidance-toggle', true], t); }
+  assert.equal(classifyControl('關掉語音')?.id, 'voice-stop'); assert.notEqual(classifyControl('打開聲音')?.id, 'guidance-toggle');
+  for (const t of ['我想練地板課程', '做地板課程', '換成地板課程', '上地板課程']) assert.equal(classifyControl(t)?.op, 'course', t);
+});
