@@ -154,3 +154,6 @@ test('issue 2122: a camera that does not open is said for some seconds, then the
   h.expire(17000);fail('相機可能正被其他 App 使用，請關閉後再試。');assert.match(shown(),/其他 App/,'another reason is news');h.expire(60000);assert.equal(shown(),null);fail('相機可能正被其他 App 使用，請關閉後再試。');assert.match(shown(),/其他 App/,'tried again much later');
  }finally{h.dispose();}
 });
+test('issue 2137: on the way into a pose, with the camera on, the big line is the step\'s own words, not 「動作銜接中」', () => {
+ const h=harness();try{h.setCourse(12);for(let t=250;t<=3000;t+=250)h.send(t);assert.equal(h.panel.summary.message,'動作銜接中，停留時再比較。','the menu\'s own line still says it');assert.equal(h.panel.displayHint,null);}finally{h.dispose();}
+});

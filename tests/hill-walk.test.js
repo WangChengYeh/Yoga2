@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { routeTo, footprint, gateSpots, GATES_PER_MAP, TOWN } from '../src/coach/roam/level-layout.js';
 import { HILL_SPOT, ROAD_UP, onHill, groundAt } from '../src/coach/roam/hill.js';
 import { setupPlayMode } from '../src/coach/roam/play-mode.js';
+import { parseMovement } from '../src/coach/talk/coach-tools.js';
 import { createPlayCoach } from '../src/coach/roam/play-motion.js';
 import { createAim, createStageCamera } from '../src/devices/stage-camera/index.js';
 
@@ -48,4 +49,15 @@ test('issue 1366: halfway up the hill she is sent elsewhere: down the road to th
     assert.ok(miss < .5, `from ${at.x.toFixed(1)}, ${at.z.toFixed(1)} she ends ${miss.toFixed(1)} m from the door`); assert.equal(off, 0, 'the slope only on the road');
   }
   assert.ok(new Set(turned).size > 4, 'from several places on the road');
+});
+
+test('issue 2137: 「回來」 in the town: back to the mat along the streets, through no house and down the road of the hill, and she faces the camera', () => {
+  const home = { x: 0, z: 0 }, starts = [HILL_SPOT, { x: ROAD_UP.samples[Math.floor(ROAD_UP.samples.length / 2)][0], z: ROAD_UP.samples[Math.floor(ROAD_UP.samples.length / 2)][1] }, ...[...gateSpots(GATES_PER_MAP), ...gateSpots(GATES_PER_MAP, [], TOWN.left)].map(({ x, z }) => ({ x, z }))];
+  for (const from of starts) {
+    const coach = createPlayCoach({ wayHome: (at) => routeTo(at, home) }); coach.place(from.x, from.z); let high = groundAt(from.x, from.z), steps = 0; const seen = [];
+    coach.run(parseMovement('回來'));
+    do { coach.update(1 / 30); const s = coach.state, y = groundAt(s.x, s.z); assert.ok(Math.abs(y - high) < .2, `from ${from.x}, ${from.z}: ${high.toFixed(1)} to ${y.toFixed(1)} m high in one frame`); high = y; seen.push([s.x, s.z]); } while (coach.state.busy && ++steps < 9000);
+    const out = seen.findIndex((p) => !inHouse(p)); assert.ok(seen.slice(out).every((p) => !inHouse(p)), `from ${from.x}, ${from.z}: through a house`);
+    assert.ok(Math.hypot(coach.state.x, coach.state.z) < .06, `from ${from.x}, ${from.z}: she stands at ${coach.state.x}, ${coach.state.z}`); assert.ok(Math.abs(coach.state.heading) < .01);
+  }
 });

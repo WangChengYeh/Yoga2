@@ -32,7 +32,7 @@ export const PLAY_TOOL = Object.freeze({ name: 'set_play_mode', description: 'æ‰
 // No sound-out device given (a test): the cheer dances run silent.
 const NO_CHEER = Object.freeze({ start() {}, stop() {}, prime() {}, setMuted() {}, resume() {}, suspend() {}, state: 'none', playing: false, muted: false });
 export function setupPlayMode({ document, scene, coachStage, camera, controls, stageCamera = createStageCamera({ camera, controls }), lights, cheer = NO_CHEER, lowPower = false, carUrl = null, onChange = () => {}, onRuntime = () => {}, say = () => {}, prepare = () => {} }) {
-  const coach = createPlayCoach();
+  const coach = createPlayCoach({ wayHome: at => (worldShown ? routeTo(at, { x: 0, z: 0 }) : null) });
   // The baseball cheer dances have their own music (devices/sound-out/cheer.js), from her first step to her last.
   let cheering = null; // `cheer`: the sound-out device's cheer music, given by app.js
   // The cheer music's clock is woken on each tap by the sound-out device (devices/sound-out/wish.js, issue 655).
