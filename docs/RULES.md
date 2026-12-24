@@ -8,9 +8,9 @@
 
 | 誰 | 負責 | 裝置 |
 |---|---|---|
-| Agent 1（Avatar agent） | iPhone、四個 App 共用的程式（`src/` 裡不是網頁版專屬的部分）；合併各 agent 的 PR；**只有它發版**（網頁版也是） | 這台 Mac 的瀏覽器（Chrome、Safari／WebKit，含手機大小）、GitHub 的雲端機器、Windows 的兩種測法 |
+| Agent 1（Avatar agent） | iPhone、四個 App 共用的程式（`src/` 裡不是網頁版專屬的部分）；合併各 agent 的 PR；**只有它發版**（網頁版也是） | iPhone、iPhone／iPad 模擬器、Mac 版 App |
 | Agent 2 | Android 原生（`android/`） | 兩支 Android 手機（只有它用）、Android 模擬器 |
-| Agent 3 | 測試、CI、文件、網頁版專屬的部分（網頁版才有的自訂、上傳、下載、網路 AI、社群） | iPhone、iPhone／iPad 模擬器、Mac 版 App；不碰 Android 手機 |
+| Agent 3 | 測試、CI、文件、網頁版專屬的部分（網頁版才有的自訂、上傳、下載、網路 AI、社群） | 這台 Mac 的瀏覽器（Chrome、Safari／WebKit，含手機大小）、GitHub 的雲端機器、Windows 的兩種測法；不碰手機 |
 | ChatGPT | Luna 等教練的模型（GLB），改模型的流程和檢查工具；Cosplay 館把玩家照片做成 GLB 的那段主機程式（範圍見 `AGENTS.md`）。工作從標題有 `[ChatGPT]` 的 issue 來（第 20 條），自己檢查過才送 PR；**不合併、不發版** | 不碰手機，也不碰主機的啟動、網址和重開（那是 Claude 的） |
 | 主頻道的 Claude（統籌） | 找問題、分工、把要求寫清楚、品質最後把關；**不合併、不發版、不改 Luna 的模型** | 不碰手機 |
 
@@ -20,22 +20,22 @@
 - **交給 ChatGPT**：開標題有 `[ChatGPT]` 的 issue，要求寫在內文；人叫它「去看 GitHub」，它就去做；PR 上 Agent 1 再檢查一次才合併。
 - **誰發現問題誰寫下來**，交給負責的人，不自己改別人的部分。
 
-**每台設備歸誰、測什麼**（人 2026-12-25：「看一下设备有没有少」「还有一个 Windows 模拟器啊」「你要写清楚啊」）。Agent 1 管瀏覽器、GitHub 和 Windows，Agent 3 管 iPhone、模擬器和 Mac 版 App（人 2026-12-25：「Agent 三跟 Agent One 的设备应该要对调」）；誰改哪些程式、誰合併和發版不變。別人的設備不自己用，要測就請負責的 agent；iPhone 也是 ChengYeh 平常用的手機，隨時可能拿走，App 被切到背景算正常；指令在 [BUILD-TEST.md](BUILD-TEST.md)。
+**每台設備歸誰、測什麼**（人 2026-12-25：「看一下设备有没有少」「还有一个 Windows 模拟器啊」「你要写清楚啊」）。別人的設備不自己用，要測就請負責的 agent；指令在 [BUILD-TEST.md](BUILD-TEST.md)。
 
 | 設備 | 誰 | 能測什麼 | 測不到什麼 |
 |---|---|---|---|
-| iPhone 13 Pro Max（真手機） | Agent 3 | iPhone App 和 Safari 網頁的最後確認：真的相機和麥克風、喇叭、速度、記憶體、發熱 | Apple Intelligence（這支手機不支援） |
-| iPhone、iPad 模擬器（iOS 17.5 和 27.2，含 iPhone Duo） | Agent 3 | App 自我測試（`ios/test.sh`）、各種螢幕大小的畫面、直拿和橫拿 | 真的相機、真手機的速度、記憶體和發熱 |
-| Mac 版 App | Agent 3 | 自我測試（`mac/test.sh --packed`）、Apple 內建 AI 和 Gemma 4 | iPhone 和 Windows 自己的問題 |
+| iPhone 13 Pro Max（真手機） | Agent 1 | iPhone App 和 Safari 網頁的最後確認：真的相機和麥克風、喇叭、速度、記憶體、發熱 | Apple Intelligence（這支手機不支援） |
+| iPhone、iPad 模擬器（iOS 17.5 和 27.2，含 iPhone Duo） | Agent 1 | App 自我測試（`ios/test.sh`）、各種螢幕大小的畫面、直拿和橫拿 | 真的相機、真手機的速度、記憶體和發熱 |
+| Mac 版 App | Agent 1 | 自我測試（`mac/test.sh --packed`）、Apple 內建 AI 和 Gemma 4 | iPhone 和 Windows 自己的問題 |
 | OnePlus（Android 15，真手機） | Agent 2 | Android 的主要測試機：App 自我測試、App 版完整測試、相機、聲音、速度；沒有 Google 語音辨識，測 App 內建的辨識 | Gemini Nano |
 | Pixel 7（Android 17，真手機） | Agent 2 | 第二支 Android：App 自我測試，看是不是只有 OnePlus 才有的問題 | Gemini Nano |
 | Android 模擬器 `yoga2-test`（Android 16） | Agent 2 | 沒接手機時的 App 自我測試、權限被拒時的樣子 | 真的速度；Luna 的樣子（預設的繪圖會有黑塊） |
-| 這台 Mac 的 Chrome 和 Safari／WebKit | Agent 1 | 網頁版：完整測試、手機和桌面大小、每個畫面拍照 | 真手機的速度和記憶體、iPhone 的 Safari、真人站在相機前（相機是假的畫面） |
-| GitHub 的雲端機器 | Agent 1 | 每個 PR 的 `npm run check`；合併後的 whole-app | 手機；不建 iPhone、Mac、Android App（第 2 條） |
-| GitHub 的 Windows（`windows.yml`，真的 Windows，手動執行） | Agent 1 | Windows App 自我測試：頁面、語音辨識、3D 場景、AI 用 CPU 跑一句 | 顯示卡上的 AI、真的相機和喇叭 |
-| 這台 Mac 的 Wine（`~/Documents/Claude/wine-test/`） | Agent 1 | Windows App 開不開得起來：頁面、AI 設定、語音辨識 | 3D 場景和它後面的全部，包括 AI；它過了不算 Windows 測過 |
+| 這台 Mac 的 Chrome 和 Safari／WebKit | Agent 3 | 網頁版：完整測試、手機和桌面大小、每個畫面拍照 | 真手機的速度和記憶體、iPhone 的 Safari、真人站在相機前（相機是假的畫面） |
+| GitHub 的雲端機器 | Agent 3 | 每個 PR 的 `npm run check`；合併後的 whole-app | 手機；不建 iPhone、Mac、Android App（第 2 條） |
+| GitHub 的 Windows（`windows.yml`，真的 Windows，手動執行） | Agent 3 | Windows App 自我測試：頁面、語音辨識、3D 場景、AI 用 CPU 跑一句 | 顯示卡上的 AI、真的相機和喇叭 |
+| 這台 Mac 的 Wine（`~/Documents/Claude/wine-test/`） | Agent 3 | Windows App 開不開得起來：頁面、AI 設定、語音辨識 | 3D 場景和它後面的全部，包括 AI；它過了不算 Windows 測過 |
 
-這台 Mac 沒有 Windows 虛擬機。
+這台 Mac 沒有 Windows 虛擬機。Windows 的兩種先歸 Agent 3，ChengYeh 可以改。
 
 1. **先用網頁版修和驗證**：所有 issue 先在網頁版修、在瀏覽器確認，不等手機。
 2. **CI 只跑網頁版**：不在 CI 編譯 iPhone、Mac、Android App；App 在發版時在 Mac 上建置。
@@ -58,20 +58,20 @@
 19. **圖都由 AI 看，人只驗收**（人 2026-12-24：「沒有要人看了，都AI 看」「已經全部AI 做完全部、人驗收」；每個平台都要看：「有iPhone 有Android 有web」「通知並寫進規則」）：測試過、bug 修完還不算完成，要自己看過畫面。測試通過不能代替看圖：#2060 的樹式每一項檢查都過，圖一看就知道不對。
     - **算哪些**：所有看得到的修改：姿勢、場景、建築、選單、排版、畫面上的字。
     - **修的人**：修改前後都看，放大看改到的地方，把看了什麼、看到什麼寫進 PR（哪裡對、哪裡怪）。
-    - **姿勢、骨架（`src/coach/lesson/rig.js`）、教練的 GLB**：把每一課停留的姿勢、三位教練、正面和側面都畫出來，再放大髖部、手、腳踝，一張一張看過，才算做完。教練的模型怎麼合併見第 21 條。
-    - **每個平台都有人看**：iPhone 由 Agent 3 看（真手機不在時用 Mac 的模擬器），Android 由 Agent 2 在手機上截圖看，網頁由 Agent 1 看完整測試存下的圖和真的頁面，直的橫的都看。主頻道的 Claude 最後再看一次三個平台的圖。
+    - **姿勢、骨架（`src/coach/lesson/rig.js`）、教練的 GLB**：把每一課停留的姿勢、三位教練、正面和側面都畫出來，再放大髖部、手、腳踝，一張一張看過，才算做完。換掉教練的模型（換一個樣子）照舊等人說好。
+    - **每個平台都有人看**：iPhone 由 Agent 1 看（目前用 Mac 的模擬器），Android 由 Agent 2 在手機上截圖看，網頁由 Agent 3 看完整測試存下的圖和真的頁面，直的橫的都看。主頻道的 Claude 最後再看一次三個平台的圖。
     - **沒看到的寫「沒看過」，不算通過。**
     - 人最後看一張前後對照圖和幾行說明，決定收不收。教練的模型在合併之後才給人看（第 21 條）。
 20. **交給 ChatGPT 的 issue，標題要看得出來**（人 2026-12-25：「有一个规则是要把标题把它改成像说 ChatGPT，好，那我就请 ChatGPT 去修这些问题呀」）：標題開頭寫 `[ChatGPT]`，人看標題就能直接叫 ChatGPT 去修。
     - 例：`[ChatGPT] 兩手舉高時，上衣腋下的邊緣像階梯（ROXY、NOVA、沙灘隊友看得最清楚）`（#2179）。
     - Cosplay 主機程式的 issue 照 `CLAUDE.md` 以 `[主機]` 開頭，後面接 `[ChatGPT]`：`[主機][ChatGPT] 哪一步、看到什麼`。
     - 人只會叫 ChatGPT「去看 GitHub」，不貼文字，也不說看哪一則留言（人：「不是要求他去看哪一则看哪一则，是叫他去看 GitHub 就好」）。所以最新、完整的要求寫在 issue 內文的最上面：改哪個檔、改什麼、什麼不能動、送 PR 前自己要跑哪些檢查。要求改了就改內文，不放在留言。ChatGPT 看到「去看 GitHub」要做什麼，寫在 `AGENTS.md`。
-    - **內文第一行寫球在誰手上**（和 Avatar 一樣）：`球在：ChatGPT（改模型）`、`球在：Claude（檢查 PR #…）`、`球在：ChengYeh（回答：要做成什麼樣子）`。做完的人改這一行，下一個人看到就做，不用人傳話（人：「你要讓整个流程是顺的，然后我不用在那边传讯息啊」）。
+    - **內文第一行寫球在誰手上**（和 Avatar 一樣）：`球在：ChatGPT（改模型）`、`球在：Claude（檢查 PR #…）`、`球在：ChengYeh（看對照圖，要不要換）`。做完的人改這一行，下一個人看到就做，不用人傳話（人：「你要讓整个流程是顺的，然后我不用在那边传讯息啊」）。
     - **Claude 檢查沒過**：把哪一項、量到多少、門檻多少寫在內文最上面，球改回 ChatGPT；ChatGPT 另開新的 PR，舊的關掉，同一題只留一個開著的 PR。
     - **ChatGPT 有問題**寫在 issue 留言，由 Claude 改內文來回答；只有要做成什麼樣子才問人。人說的「可以」「重做」只有人自己能說，誰都不能替他登記。
     - **Agent 1 每 10 分鐘巡一次**：看球在 Claude 手上的 `[ChatGPT]` issue 和 ChatGPT 新開的 PR，看到就開始檢查，不等人通知。
     - 只有真的要 ChatGPT 做的才加；改成別人做，標題就拿掉。
-21. **換教練的模型，兩邊都檢查過才合併**（人 2026-12-25：「从 ChatGPT 就应该要 check，然后 check 过了才可以上来。上来之后，你这边主端还是要再 check 一下，然后两边都过了就可以再进去」）：ChatGPT 送 PR 前自己先跑，結果附在 PR；PR 上 Agent 1 用同一套再跑一次。**兩邊都過，Agent 1 就直接合併，不等人看；合併後再告訴人**，附前後對照圖（人 2026-12-25：「兩邊檢查都過就直接合併，合併後再告訴我」）。人看了要改，就再開一則 issue。ChatGPT 不自己合併；合併到 `main`，網頁就會換成新的。（主機程式的 PR 不在此限，照第 11 條。）跑哪些見 [GLB_CHANGE.md](GLB_CHANGE.md)。
+21. **換教練的模型，兩邊都檢查過才合併**（人 2026-12-25：「从 ChatGPT 就应该要 check，然后 check 过了才可以上来。上来之后，你这边主端还是要再 check 一下，然后两边都过了就可以再进去」）：ChatGPT 送 PR 前自己先跑，結果附在 PR；PR 上 Agent 1 再跑一次；換了樣子要人看過說好。由 Agent 1 合併，ChatGPT 不自己合併；合併到 `main`，網頁就會換成新的。（主機程式的 PR 不在此限，照第 11 條。）跑哪些見 [GLB_CHANGE.md](GLB_CHANGE.md)。
 22. **重的工作，每個 agent 同時最多跑一個**（人 2026-12-25：「一个 agent 不能同时丢两个 make job」「两个 agent 各跑一个 job」）：自己的前一個跑完才開始下一個；不同的 agent 可以各跑一個。重的工作是：編譯或打包 App、開模擬器跑測試、完整測試（`scripts/release-test.mjs`）、姿勢圖和每個畫面的拍照。這台 Mac 只有 8 核、16 GB 記憶體，幾個重的疊在一起，負載曾到 54（2026-12-25 04:06）。
 
 程式的規則（以下各段）：程式裡每一件事只有**一條規則**，寫在**一個檔案**裡；其他地方只提供自己的資料（站在哪、多大、要說什麼），不另外寫一份。同一件事寫了兩份，兩份遲早不一樣，人看到的就是 bug。
