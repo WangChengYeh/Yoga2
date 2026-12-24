@@ -1,11 +1,11 @@
 # Luna Mei
 
-[Willow and Mei, same camera](portrait.jpg) · [Model checks](../../../docs/GLB_CHANGE.md)
+[Willow and Mei, same camera](portrait.jpg) · [Six confirmation views](confirm.jpg) · [Model checks](../../../docs/GLB_CHANGE.md)
 
 Mei starts with [Willow](../luna_willow/README.md) in Yoga2 0.20.47.
 The same 52 bones, skin weights, triangle indices, 14 materials and two
 speech controls drive the model. The geometry has 190,259 triangles.
-The file size goes from 12,471,000 to 12,381,812 bytes.
+The file size goes from 12,471,000 to 12,377,776 bytes.
 
 ## Rebuild
 
@@ -29,17 +29,17 @@ node --test tests/luna-lip-patch.test.js tests/coach-picture.test.js
 ```
 
 Expected SHA-256 for both outputs is
-`815bebc03c4932d6f8463002dccc52b725c1749d260a140e26201c193f5d5204`.
+`e0a2f244dca1d306c18eab57f9897e6e00c72db823f6122f0def8bf3ff6d7d28`.
 
 ## Source layers
 
 1. `model.py` verifies Willow's SHA-256 before indexing its vertices.
-   `lin.npz` stores the intermediate Lin portrait as 70 editable sets of
+   `lin.npz` stores the intermediate Lin portrait as 68 editable sets of
    vertex samples. For example, `p1_POSITION_rows` holds the zero-based
    vertex numbers on the head and `p1_POSITION` their coordinates in metres.
    The other fields use the original glTF units and types. Positions, normals,
    UVs, vertex colours and speech offsets are applied to the existing parts.
-   Changes include the jaw, eyes, oral cavity and gathered hair at the nape.
+   Changes include the jaw, eyes, oral cavity and lashes.
    Unlisted rows come from Willow. The archive contains no executable objects.
 2. `head.jpg` is the painted UV atlas shared by the face, hair and lip sheet.
    `iris.png` contains the two warm irises. These are authored inputs.
@@ -58,4 +58,6 @@ Expected SHA-256 for both outputs is
    packs shared data and verifies all views after reloading.
 
 The source manifest records this stage as `mei_finish` after `willow_finish`.
+The rear hair keeps Willow’s positions and UVs. The full width of the gathered hair
+uses its original region in the head atlas. This prevents a mirrored centre streak.
 Only the GLB and regenerated application assets ship to players.
