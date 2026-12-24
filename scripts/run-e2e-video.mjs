@@ -8,6 +8,7 @@
 // The coach's answers are spoken with `say -v Sandy` into the video's sound track (headless Chrome
 // has no sound). A caption at the bottom shows each step and how long it took. Every step is also
 // checked: what was heard, what the coach did, where she ended up; result.json and SUMMARY.md say.
+import { closeWithTool } from './close-with-tool.mjs';
 import { freePort } from './chrome.mjs';
 import { createServer } from 'node:http';
 import { readFile, mkdir, writeFile, rm } from 'node:fs/promises';
@@ -69,6 +70,7 @@ const debug = await freePort();
 await rm(resolve('.cache/e2e-chrome'), { recursive: true, force: true });
 const chrome = spawn(chromePath, ['--headless=new', '--mute-audio', `--user-data-dir=${resolve('.cache/e2e-chrome')}`, '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream',
   '--autoplay-policy=no-user-gesture-required', '--window-size=1280,800', `--remote-debugging-port=${debug}`, 'about:blank'], { stdio: 'ignore' });
+closeWithTool(chrome);
 const rows = [], audio = [], frames = [];
 let recordStart = null;
 try {

@@ -1,6 +1,7 @@
 // The small picture of a coach that stands in the Cosplay 館 while another one coaches (public/coaches/<id>.webp), taken of the GLB the app ships,
 // standing as at the start of a lesson. Take it again whenever that GLB changes (tests/coach-picture.test.js says when).
 //   npm run build && node scripts/coach-picture.mjs luna   (CHROMIUM_BIN to pick Chrome)
+import { closeWithTool } from './close-with-tool.mjs';
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdtemp, rm } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
@@ -42,6 +43,7 @@ const server = createServer(async (q, r) => {
 const profile = await mkdtemp(join(tmpdir(), 'yoga2-coach-picture-'));
 const browser = spawn(chrome, ['--headless=new', '--mute-audio', `--user-data-dir=${profile}`, `--remote-debugging-port=${debugPort}`, '--no-first-run', '--no-sandbox', '--disable-dev-shm-usage',
   '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--window-size=500,1100', 'about:blank'], { stdio: 'ignore' });
+closeWithTool(browser);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let result; const errors = [];
 try {

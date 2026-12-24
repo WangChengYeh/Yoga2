@@ -121,3 +121,11 @@ test('issue 2060: in a hold her breath does not switch a load on or off, nor a g
     }
   }
 });
+
+test('issue 2148: where her muscles are is looked up once for each point of her skin, not once for each muscle, when a coach comes', () => {
+  let skin = null; model.traverse((o) => { if (o.isSkinnedMesh && (!skin || o.geometry.attributes.position.count > skin.geometry.attributes.position.count)) skin = o; });
+  const { skinIndex, position } = skin.geometry.attributes, own = Object.getOwnPropertyDescriptor(skinIndex, 'getComponent'), read = skinIndex.getComponent; let asked = 0;
+  skinIndex.getComponent = function (...a) { asked++; return read.apply(this, a); };
+  try { assert.ok(musclesUnder(skin, names)); } finally { if (own) Object.defineProperty(skinIndex, 'getComponent', own); else delete skinIndex.getComponent; }
+  assert.ok(asked <= position.count * 4, `${(asked / position.count).toFixed(1)} looks a point (up to 160 before)`);
+});

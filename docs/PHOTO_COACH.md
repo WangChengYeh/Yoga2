@@ -23,7 +23,7 @@ python3 scripts/coach/photo_coach.py \
 
 - person-r1-reference.png：AI 推估頭部正面與側面（不是渲染結果）。
 - person-r1.glb：實際有骨架模型。
-- person-r1-confirm.jpg：GLB 在 Yoga2 Three.js 實際渲染的五合一（全身正面、全身背面、頭部正面、側面、45°；1200×2740）。
+- person-r1-confirm.jpg：Yoga2 以 Three.js 渲染的六張確認照（1200×3700），含全身正面與背面，還有頭部正面、側面、45° 和背面特寫。
 - person-r1-pose-check.jpg：實際課程姿勢與多視圖。
 - person-r1-build.json：技術驗收結果、產物路徑、來源及相似度待確認。
 
@@ -73,13 +73,13 @@ python3 scripts/coach/fit_photo_coach.py \
 
 ## 4. 用 Yoga2 實際驗收
 
-上述每次重建命令預設自動執行 Yoga2 匯入、全部課程姿勢檢查、五視圖渲染；不需要額外執行。獨立重驗已有 GLB 時可使用：
+上述每次重建命令預設自動執行 Yoga2 匯入、全部課程姿勢檢查、六張確認照渲染；不需要額外執行。獨立重驗已有 GLB 時可使用：
 
 ```sh
 npm run coach -- ~/coach-private/coach-r1.glb --review-dir ~/coach-private/recheck-r1
 ```
 
-獨立重驗會在指定資料夾輸出 confirm.jpg、sheet.jpg。未指定資料夾仍使用原本的 test-results/coach/<檔名>/。這只驗證技術相容，不保證真人相似度。使用者確認五視圖後才視為完成；照片與輸出不要提交，也不要自動切換既有教練。
+獨立重驗會在指定資料夾輸出 confirm.jpg、sheet.jpg。未指定資料夾仍使用原本的 test-results/coach/<檔名>/。這只驗證技術相容，不保證真人相似度。使用者確認六張照片後才視為完成；照片與輸出不要提交，也不要自動切換既有教練。
 
 ## 回歸測試
 

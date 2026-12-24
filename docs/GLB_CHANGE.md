@@ -9,7 +9,8 @@
 
 ```bash
 git clone https://github.com/WangChengYeh/Yoga2 && cd Yoga2
-git checkout -b claude/<這次改什麼>        # 從最新的 main 開分支
+git fetch origin main
+git switch -c claude/<這次改什麼> origin/main
 npm ci                                       # 會裝 jpeg-js：慢的檢查要用它解貼圖
 python3 -m pip install numpy scipy Pillow opencv-python
 ```
@@ -41,11 +42,17 @@ python3 -m pip install numpy scipy Pillow opencv-python
 - `build`：把你的步驟插進第 2 步說的位置。
 - `modifications` 最後加一條：日期、人說的原話、改了什麼（附改前改後的數字）、用哪支程式做的。
 
+已上線的 Luna 如有分段製作，保留原有的 `build` 和每段的來源指紋。依序在 `mira_finish`、`aurora_finish`、`petal_finish`、`willow_finish` 後接上新步驟，記下輸入指紋和能重做的指令。不要把需要上一版特定網格的步驟拿到原始模型上執行。
+
 接著跑：
 
 ```bash
 node scripts/sync-pages.mjs     # 網頁用檔案指紋載入 Luna；不跑，手機會留著舊的 Luna（#761）
+node scripts/luna-frame.mjs     # 重新取得構圖用的外框頂點
+npm run build && node scripts/coach-picture.mjs luna
 ```
+
+用 `shasum -a 256 public/models/luna-v2.glb public/coaches/luna.webp` 核對新模型和縮圖，更新 `tests/coach-picture.test.js` 的 Luna 指紋（各取前 16 碼）。
 
 ## 4. 衣服顏色有改的話
 
@@ -56,14 +63,22 @@ node scripts/sync-pages.mjs     # 網頁用檔案指紋載入 Luna；不跑，�
 
 | # | 指令 | 查什麼 | 過的條件 |
 |---|---|---|---|
-| 1 | `node scripts/glb-ok.mjs public/models/luna-v2.glb` | [COACH_GLB_OK.md](COACH_GLB_OK.md) 的每條規則：身材、手臂、腿、頭、衣服 | 最後一行是 `the coach's GLB is OK`（沒過會寫幾條沒過） |
+| 1 | `node scripts/glb-ok.mjs public/models/luna-v2.glb` | [COACH_GLB_OK.md](COACH_GLB_OK.md) 的每條規則：檔案大小、三角面數、身材、手臂、腿、頭、衣服 | 最後一行是 `the coach's GLB is OK`（沒過會寫幾條沒過） |
 | 2 | `npm run check` | 單元測試：紀錄和指紋、嘴唇片最後、接縫、手臂、骨架、每個姿勢、作者標示、換色 | `# fail 0` |
 | 3 | `npm run test:slow` | 要解貼圖的檢查：上衣背後是挖背、上衣下緣、身體不穿進地墊 | `# fail 0`，而且 `# skipped 0`（有 skipped 就是沒裝好 jpeg-js，回第 0 步） |
 | 4 | `npm run build && npm run test:pose-sheet` | 58 個姿勢；第二個人的上衣、短褲、頭髮有沒有換對顏色 | 最後每一行都是 `ok` |
-| 5 | `npm run coach -- public/models/luna-v2.glb` | 做出給人看的五張照片 `confirm.jpg` | 有產出，五張都看過 |
+| 5 | `npm run coach -- public/models/luna-v2.glb` | 產生六張確認照 `test-results/coach/luna-v2/confirm.jpg` | 正面全身、背面全身、特寫正面、側面、45 度、背面都看過 |
 | 6 | `npm run build && npm run test:pose-review` | 每個動作從手機、正面、斜前、側面、背面拍，對照參考姿勢 | 看過 `test-results/pose-sheet/all-*.png`：沒有破面、摺痕、穿模（肩膀、腋下、舉手、膝蓋特別看） |
 
-第 1–4 項由程式判定；第 5、6 項要自己看圖，在 PR 裡寫看了什麼。
+第 1–4 項由程式判定。檢查第 4 項的頭髮、額前碎髮和摔角對手畫面都要有實際取樣。第 5、6 項要自己看圖，在 PR 裡逐項記錄看到的結果。
+
+放大「特寫背面」，再對照 `sheet.jpg` 和側面。完整看見後腦勺、髮髻和後頸後，分三處看：
+
+1. 從左右耳後沿髮絲看到髮髻，檢查中間接縫、木紋結和菱形重複。
+2. 看後頸髮際線是否有自然的高低和短髮，留意齊切、方塊與鋸齒。
+3. 從髮際線往下看脖子，記下有沒有淡黃邊、斷色或暗線。
+
+再放大額前髮絲，對照摔角對手的金髮，檢查偏灰和漏染的棕色塊。
 
 ## 6. 沒過怎麼辦
 
@@ -73,18 +88,19 @@ node scripts/sync-pages.mjs     # 網頁用檔案指紋載入 Luna；不跑，�
 
 ## 7. 開 PR
 
-- 分支 `claude/<這次改什麼>` → `main`。
-- 只放：模型檔、`luna-source.json`、`index.html`（sync-pages 改的）、`tools/coach-glb/` 的程式，和第 4 步該改的檔。
+- 提交後、開 PR 前再跑 `git fetch origin main`，用 `git merge-base --is-ancestor origin/main HEAD` 確認含最新的 main。若落後就更新分支，確認來源模型指紋，依新版重做受影響的輸出和檢查。從本次新分支另開 PR 到 `main`，不要沿用舊 PR。
+- 把 `public/models/luna-v2.glb`、`public/models/luna-source.json`、`index.html`、`public/coaches/luna.webp` 四個檔案直接放在**同一個 PR**，不可用 `.patch` 代替或另送。一起提交有變化的構圖資料、重建程式、相關文件和測試。
+- PR 內附上 `confirm.jpg` 六張照片和下列紀錄。
 - PR 內容照這個寫：
 
 ```
 新檔 SHA-256：… （跑兩次相同）
 改了什麼：…（改前 → 改後的數字）
-1 glb-ok：全過
+1 glb-ok：檔案位元組、三角面數及各自上限，全部檢查結果
 2 npm run check：pass N / fail 0
 3 npm run test:slow：pass N / fail 0 / skipped 0
-4 pose-sheet：全部 ok
-5 confirm.jpg：已看，…
+4 pose-sheet：姿勢數、髮色抽樣數、漏染比例、畫面結果
+5 confirm.jpg：六張都看過。後腦髮流…，後頸髮際線…，膚色邊…，額前髮色…
 6 pose-review：已看，肩膀/腋下/舉手/膝蓋 …
 ```
 

@@ -5,6 +5,7 @@
 // Writes test-results/luna-front/compare.png (the studio above, the scene furthest from it in the middle, the app's own lens below) and result.json, and fails
 // when the mean colour error over her is 15 or more (of 255) under any venue's fog and environment (issue 454:
 // every scene) or through the app's lens.
+import { closeWithTool } from './close-with-tool.mjs';
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
@@ -78,6 +79,7 @@ const server = createServer(async (q, r) => {
 const profile = await mkdtemp(join(tmpdir(), 'yoga2-luna-front-'));
 const browser = spawn(chrome, ['--headless=new', '--mute-audio', `--user-data-dir=${profile}`, `--remote-debugging-port=${debugPort}`, '--no-first-run', '--no-sandbox', '--disable-dev-shm-usage',
   '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--window-size=700,900', 'about:blank'], { stdio: 'ignore' });
+closeWithTool(browser);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let result; const errors = [];
 try {
