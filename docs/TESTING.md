@@ -66,7 +66,7 @@ iPhone、Mac 的 Swift 聲音程式（`ios/Yoga2/`、`mac/Yoga2/` 的錄音、�
 |---|---|
 | 教練、動作、場景 | `character-asset`、`rig`、`motion`、`mouth`、`practice-scene`、`practice-stage`、`practice-layout`、`stage-lighting`、`auto-framing`、`coach-glb`、`glb-upload` |
 | 身體模擬器、受力點和肌肉 | `body-simulator`、`effort-text`、`body-marks`、`warning-marks`（會受傷的提醒畫在她身上） |
-| 該著地的部位都著地、動作中不會瞬間跳、下到墊子和起來時身體不會跳一格、腳踩在墊子上 | `floor-contacts` |
+| 該著地的部位都著地、動作中不會瞬間跳、下到墊子和起來時身體不會跳一格（身體和頭一格的移動，不比前後兩格多出 3 公分以上）、腳踩在墊子上 | `floor-contacts` |
 | 課程 | `course`、`course2`、`courses`、`course-pack`、`pack-in-use`（課程包用在課裡：左右、名稱）、`lesson-after-pause`（暫停結束後課要不要繼續，真的模組照 `app.js` 接起來跑） |
 | 相機與姿勢 | `camera-session`、`camera-settings`、`camera-preview-layout`、`pose-core`、`pose-rules`、`pose-evaluation`、`pose-score`、`pose-panel-evaluation`、`pose-debug`、`pose-worker`、`skeleton`、`coach-context` |
 | 語音 | `voice-controls`、`voice-intents`、`voice-session`、`voice-guidance-panel`、`hint-speech`、`hint-display`、`hint-manager`、`guidance`、`default-media`、`mouth-activity`、`show-hears-mouth`（表演時也聽得到人說話） |
