@@ -87,7 +87,7 @@ export function createWarningMarks({ stage, model, still = reducedMotion }) {
     facing: (turn) => { const k = front * front * (3 - 2 * front); return turn * (1 - k) + turned * k; },
     update(warning, seconds, on = true) {
       if (disposed) return; if (!on) { warning = now = null; shown = front = 0; } const dt = last === null ? 0 : Math.max(0, seconds - last); last = seconds;
-      if (warning) { now = warning; turned = turnFor(warning, at); } shown = Math.min(1, Math.max(0, shown + (warning ? dt : -dt) / FADE_S)); front = Math.min(1, Math.max(0, front + (warning ? dt : -dt) / TURN_S)); if (!shown && !warning) now = null;
+      if (warning) { now = warning; const to = turnFor(warning, at), most = FOOT_AHEAD * dt / TURN_S; turned = front ? turned + Math.max(-most, Math.min(most, to - turned)) : to; } shown = Math.min(1, Math.max(0, shown + (warning ? dt : -dt) / FADE_S)); front = Math.min(1, Math.max(0, front + (warning ? dt : -dt) / TURN_S)); if (!shown && !warning) now = null;
       drawn = shown ? drawingOf(now, at) : []; marks.visible = drawn.length > 0; marks.count = drawn.length; if (!drawn.length) return;
       drawn.forEach((d, i) => { marks.setMatrixAt(i, m.makeTranslation(...d.at)); way.setXYZ(i, ...d.way); what.setXYZ(i, d.kind === 'cross' ? 1 : d.kind === 'sole' ? 2 : 0, shown, d.long); });
       marks.instanceMatrix.needsUpdate = way.needsUpdate = what.needsUpdate = true;

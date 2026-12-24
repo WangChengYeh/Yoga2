@@ -156,6 +156,8 @@ test('issue 1498: bending sideways, the side pulled long holds her', () => {
 test('issue 1498: the back holds a half fold and a back bend, and rests hanging all the way down', () => {
   assert.ok(pull(sim('y1-fold', 21), '腰', '豎脊肌') > 30, 'fold, the hands on the shins');
   assert.ok(pull(sim('y1-deep-fold', 21.5), '腰', '豎脊肌') < 10, 'deep fold: the tissues carry her (flexion–relaxation)');
+  // Issue 2060: fingertips beside the feet only rest there: the picture shows the back of the legs, not the forearms.
+  for (const id of ['y1-fold-flex', 'y1-evening', 'y1-deep-fold']) { const r = sim(id, id === 'y1-deep-fold' ? 21.5 : 25); assert.ok(on(r, /Hand/) < 5, `${id}: the hands carry ${on(r, /Hand/).toFixed(0)} %`); assert.ok(/腿後肌群|臀大肌/.test(r.muscles[0].muscle) && r.muscles.every((m) => !/前臂/.test(m.muscle) || m.percent < 10), `${id}: ${r.muscles.slice(0, 3).map((m) => m.joint + m.muscle + m.percent.toFixed(0))}`); }
   const cobra = sim('y1-cobra', 18); assert.equal(cobra.muscles[0].muscle, '豎脊肌', 'cobra: her back works most'); assert.ok(cobra.muscles[0].percent < 42);
   const cow = sim('y1-cat-cow', 9.5); assert.ok(pull(cow, '腰', '豎脊肌') > 5 && pull(cow, '腰', '豎脊肌') < 20 && !pull(cow, '腰', '腹直肌'), 'cow: the back, lightly');
 });

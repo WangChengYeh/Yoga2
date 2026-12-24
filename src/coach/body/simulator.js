@@ -62,8 +62,13 @@ function heelUnder(bone, p, positions) {
 function onFloor(positions, floor) {
   // positions.skin(name): a part's lowest skin point, where it has one (mass.js restOf).
   return Object.entries(CONTACT).map(([bone, r]) => { const { p, h } = restOf(bone, r, positions, positions.skin, floor); const [x, z] = heelUnder(bone, p, positions); return { bone, name: NAMES[bone], at: [x, floor, z], height: h }; })
-    .filter((c) => c.height < TOUCH);
+    .filter((c) => { const was = positions.resting ??= new Set(), on = c.height < (was.has(c.bone) ? TOUCH + .015 : TOUCH); was[on ? 'add' : 'delete'](c.bone); return on; });
 }
+
+// Fingertips beside the feet, the palm in the air (深前彎), only rest there: the legs carry her (Yoga Journal: the weight on the balls of the feet; Liforme: 「rest your
+// fingertips」). No measured share was found, so this is an ESTIMATE: a hand on its fingers gives this part of what a whole palm would, which comes to about 1 % of her weight each.
+export const FINGERTIPS = .06;
+const fingertips = (on, hand) => on.some((c) => c.bone === `${hand}Middle1`) && !on.some((c) => c.bone === hand);
 
 // The joints: where, what lies beyond (its segments and floor parts), the point that moves, the point it is measured against, and
 // its muscle groups by the way the muscles must turn it.
@@ -166,6 +171,12 @@ export const TRUNK_STIFF = .5 / 55; // N·m a degree, per kg of her
 // locked elbows): its muscles come in as it bends, all of them from about 15° on (sine).
 const LOCK = Math.sin(15 * Math.PI / 180);
 
+// A shoulder's push is held by the group on its side; between two both hold a part, or the two took turns with her breathing.
+function shoulder(out, bend, nm) {
+  const x = Math.min(1, Math.max(0, (Math.abs(out) / (Math.abs(out) + Math.abs(bend) || 1) - .25) / .5)), k = x * x * (3 - 2 * x);
+  return [[out > 0 ? '三角肌中束' : '胸大肌', nm * k], [bend > 0 ? '三角肌前束' : '背闊肌', nm * (1 - k)]].filter(([, t]) => t);
+}
+
 export const level = (percent) => (percent < 20 ? '輕' : percent < 40 ? '中' : '重');
 
 // What each joint can hold at most, N·m per kg of body weight (its strongest way, roughly; for sharing the floor's pushes).
@@ -219,7 +230,7 @@ export function solve(positions, { weightKg = 55, floor = 0 } = {}) {
   const per = JOINTS.map((j) => {
     const J = j.kind === 'hip' ? hipCentre(positions, j.s) : positions(j.at); let t = [0, 0, 0];
     for (const name of j.beyond) t = add(t, cross(sub(seg[name].at, J), [0, -seg[name].share * W, 0]));
-    return { j, J, t, parts: j.parts, hold: holdOf(j) * weightKg };
+    return { j, J, t, parts: j.parts, hold: holdOf(j) * weightKg * (j.kind === 'wrist' && fingertips(on, j.at) ? FINGERTIPS : 1) };
   });
   // Unknowns: each part's push along each edge of its grip cone, u[k * E + e].
   const E = EDGES.length;
@@ -281,7 +292,7 @@ export function solve(positions, { weightKg = 55, floor = 0 } = {}) {
       const bend = dot(turn, chestLeft) * (j.kind === 'neck' ? 1 : -1), out = dot(turn, chestFront) * (j.s === 'Right' ? -1 : 1);
       // The neck held sideways (三角式) is held by its front and its back together, half each: named by the sign of a bend near none, the two took turns (issue 2043).
       turns = j.kind === 'neck' ? [['頸前肌群', Math.max(0, bend) + Math.abs(out) / 2], ['頸後肌群', Math.max(0, -bend) + Math.abs(out) / 2]]
-        : [[Math.abs(out) > Math.abs(bend) ? (out > 0 ? '三角肌中束' : '胸大肌') : (bend > 0 ? '三角肌前束' : '背闊肌'), nm]];
+        : shoulder(out, bend, nm);
     }
     turns.sort((a, b) => b[1] - a[1]);
     // Folded deep (kneeling on her heels, a deep squat), the thigh lies on the calf and carries what the knee's muscles would

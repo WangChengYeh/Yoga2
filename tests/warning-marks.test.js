@@ -86,3 +86,10 @@ test('issue 1748: the app draws it in a lesson only, not in a show or the town, 
   assert.match(app, /const inLesson=state\.ready&&stageCamera\.source==='lesson'&&state\.time>0&&state\.time<COURSE_DURATION,warning=inLesson\?posePanel\?\.warning:null;/);
   assert.match(app, /warningMarks\?\.update\(warning,now\/1000,inLesson\)/); assert.match(app, /warningMarks\?\.dispose\(\); warningMarks = null;[^\n]*disposeAvatar\(old\)/, 'gone before her file is freed');
 });
+test('issue 2060: the warning still there while she comes out of 戰士二式: she turns with it, not 65 degrees in one frame', () => {
+  const marks = createWarningMarks({ stage, model, still: () => true }), l = 'y1-warrior-2', out = 32; let was = null;
+  for (const side of ['Left', 'Right']) { was = null; for (let t = 28; t < 40; t += 1 / 60) {
+    const motion = coachMotionAt(l, t), turn = marks.facing(coachTurn(motion)); stage.rotation.set(0, turn, 0); pose(t, l, motion); stage.updateMatrixWorld(true); marks.update(t < 28.2 || t > out + 3 ? null : { key: 'front-knee-in', sides: [side] }, t);
+    if (was !== null) assert.ok(Math.abs(turn - was) * 180 / Math.PI < 6, `${side} ${t.toFixed(2)} s: ${(Math.abs(turn - was) * 180 / Math.PI).toFixed(0)}°`); was = turn; } marks.update(null, 41, false); }
+  marks.dispose(); stage.rotation.set(0, 0, 0);
+});

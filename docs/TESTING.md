@@ -36,6 +36,7 @@ whole-app 也用 .NET 編譯、執行 Windows App 不需要 Windows 的那段（
 - `npm run test:pose-sheet`：同樣的姿勢畫成 `test-results/pose-sheet/poses.png`，一個姿勢一列：正面、左前 45°、側面、胸口腋下特寫（往前彎時換成背面）。改了模型（`scripts/build-coach.py`）、骨架（`src/coach/lesson/rig.js`）或動作，Claude 看過圖、把看到的寫進 PR 再合併（RULES.md「工作方式」第 19 條）；這張只有 Luna，阿橘、阿中也要畫、要看。
 - `tests/skin-check.test.js`（#2060「GLB file 形變很嚴重」）：三位教練、每個停留，量皮膚有沒有塌。髖部的皮膚保留多少圓度（1 是站著時的樣子，至少 0.75）、小腿在膝蓋裡扭了幾度（最多 50）、腳踝摺了幾度（最多 42）。量法在 `tests/helpers/skin-check.js`，給任何一個教練的 GLB 都能用：`skinCheck(路徑)` 回傳每個停留的 `{ id, t, hip, knee, ankle }`（各分左右），`skinBad(rows)` 回傳超出範圍的，沒有就是空的。
 - `tests/pose-knowledge.test.js`（#2060「知识 pose」）：三位教練的停留照瑜伽教學頁說的做：前彎的手扶在小腿或墊子、站多寬、前大腿多低、膝蓋在腳踝上方、後腳踝折多少、手後背的手在脊椎上而手腕不折、三角式的骨盆和手、深蹲的腳尖。`tests/pose-references.test.js` 的參考檢查三位教練都跑，阿橘做不到的有他自己的數字。
+- `tests/pose-jumps-*.test.js`（#2060）：動起來不跳。三位教練的每堂課，進出停留時每秒 30 格，每根骨頭和前一格比：站著的動作一格不超過 6 公分、22 度；躺下和起身很快，13 公分（阿橘 15.5）、30 度。停著的圖看不出手在一格裡翻半圈。
 - `tests/tree-pose.test.js`（#2060「樹式的姿勢很差」）：三位教練的樹式，整個腳掌離大腿多遠、骨盆和身體有沒有歪、兩手對不對稱、抬腳的路上有沒有穿過腿。`tests/hip-corner.test.js`：抬起的腿外側，從骨盆到大腿是一條順的線，沒有折進去的角。
 - `tests/hip-crease.test.js`：放大才看得到的三種毛病，Luna 和阿中都量：樹式胯下皺成一團、抬起的髖前突出一個小角、深蹲時短褲和大腿之間透光。把身體畫成影子再量，量法在 `tests/helpers/skin-outline.js`。
 - `tests/body-through.test.js`：三位教練、每個停留，手臂有沒有穿過頭、三角式的手有沒有陷進小腿，抬起的頭（眼鏡蛇式、牛式）有沒有看前面。量法在 `tests/helpers/body-through.js`。
