@@ -132,6 +132,7 @@ final class SelfTest {
         var pose = await wait("const d = window.__yoga2Camera && window.__yoga2Camera(); if (!d) return null; return d.phase === 'active' || d.phase === 'error' || d.phase === 'idle' ? JSON.stringify({phase: d.phase, mode: d.mode, error: d.pipeline && d.pipeline.lastError, summary: d.summary && d.summary.message}) : null", seconds: 60) as? String
         if pose == nil { pose = await js("const d = window.__yoga2Camera && window.__yoga2Camera(); return d ? JSON.stringify({phase: d.phase, mode: d.mode, pipeline: d.pipeline}) : 'no camera panel'") as? String }
         record("camera pose engine (MediaPipe)", pose?.contains("\"phase\":\"active\"") == true ? true : nil, pose ?? "timeout")
+        if CommandLine.arguments.contains("--camera-people") { await cameraPeople(); await finish(); return }
         // The skeleton must sit above the video: WebKit on iPhone once drew the playing video over it.
         let stack = await js("const v = document.getElementById('camera-video'), c = document.getElementById('camera-overlay'); if (!v || !c) return null; if (!document.getElementById('camera-debug').checked) return 'debug view off'; return JSON.stringify({video: getComputedStyle(v).zIndex, skeleton: getComputedStyle(c).zIndex})") as? String
         record("skeleton drawn above the camera picture", stack == "debug view off" ? nil : stack?.contains("\"skeleton\":\"1\"") == true, stack ?? "no camera overlay")
@@ -228,6 +229,51 @@ final class SelfTest {
             await snapshot("self-test-round-\(round)"); writeReport()
         }
 
+        await finish()
+    }
+
+    /// --camera-people (issue 1797: one person close to the phone was told 「畫面中請只留一位練習者」): drawn people (Documents/test-camera,
+    /// from tests/fixtures/camera) are the camera's picture, moving a little as a person does, and the app reads them as it reads
+    /// anyone. A picture named one-… must never be called two; two-… must be, or the check would pass with nobody read at all.
+    @MainActor private func cameraPeople() async {
+        let folder = output.deletingLastPathComponent().appendingPathComponent("test-camera")
+        let pictures = ((try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []).filter { $0.pathExtension == "jpg" }.sorted { $0.lastPathComponent < $1.lastPathComponent }
+        guard !pictures.isEmpty else { record("people in front of the camera (#1797)", false, "no pictures in Documents/test-camera"); return }
+        let ready = await js("""
+        const canvas = document.createElement('canvas'), pen = canvas.getContext('2d'), test = window.__testCamera = { image: null, real: navigator.mediaDevices.getUserMedia };
+        canvas.width = 720; canvas.height = 960;
+        const draw = () => { const t = performance.now() / 1000, z = 1.04 + .03 * Math.sin(t * .9), w = 720 * z, h = 960 * z;
+          if (test.image) pen.drawImage(test.image, (720 - w) / 2 + 9 * Math.sin(t * 1.3), (960 - h) / 2 + 9 * Math.cos(t * 1.1), w, h); test.timer = setTimeout(draw, 66); };
+        draw(); navigator.mediaDevices.getUserMedia = async () => canvas.captureStream(15);
+        const phase = () => window.__yoga2Camera().phase, toggle = document.getElementById('camera-toggle'), until = async (ok, s) => { for (let i = 0; i < s * 4 && !ok(); i++) await new Promise(r => setTimeout(r, 250)); return ok(); };
+        test.wasOn = phase() === 'active';
+        if (toggle.dataset.look === 'on' || test.wasOn) { toggle.click(); await until(() => phase() !== 'active', 10); }
+        toggle.click(); return { active: await until(() => phase() === 'active', 60), phase: phase(), mode: window.__yoga2Camera().mode, video: window.__yoga2Camera().video };
+        """) as? [String: Any]
+        record("the drawn people are the camera's picture", ready?["active"] as? Bool == true, ready ?? "no answer")
+        if ready?["active"] as? Bool == true { for picture in pictures {
+            let name = picture.deletingPathExtension().lastPathComponent, data = (try? Data(contentsOf: picture))?.base64EncodedString() ?? ""
+            let step = await undisturbed {
+                let seen = await js("""
+                const image = new Image(); image.src = 'data:image/jpeg;base64,\(data)'; await image.decode(); window.__testCamera.image = image;
+                await new Promise(r => setTimeout(r, 3000));
+                const people = () => window.__yoga2Camera().people, before = people(), words = {}; let joints = 0, body = 0;
+                for (let i = 0; i < 48; i++) { await new Promise(r => setTimeout(r, 250)); const w = document.getElementById('camera-feedback').textContent; words[w] = (words[w] || 0) + 1; joints = Math.max(joints, ...(people().last?.joints || [])); }
+                const after = people(), more = key => after[key] - before[key];
+                return { readings: more('readings'), foundTwo: more('foundTwo'), countedTwo: more('countedTwo'), together: more('together'), last: after.last, joints, words, told: Object.keys(words).some(w => w.includes('請只留一位')) };
+                """) as? [String: Any]
+                let read = seen?["readings"] as? Int ?? 0, joints = seen?["joints"] as? Int ?? 0, told = seen?["told"] as? Bool ?? true, together = seen?["together"] as? Int ?? -1
+                return (name.hasPrefix("two") ? read >= 5 && told && together > 0 : read >= 5 && joints > 0 && !told && together == 0, seen ?? "no answer")
+            }
+            record("people in front of the camera, \(name) (#1797)", step.ok, step.detail)
+            if name == "one-dog-near-luna" || name == "two-standing" { await snapshot("self-test-camera-\(name)") }
+        } }
+        // The phone's own camera again, on or off as it was.
+        _ = await js("const t = window.__testCamera, b = document.getElementById('camera-toggle'); clearTimeout(t.timer); navigator.mediaDevices.getUserMedia = t.real; b.click(); await new Promise(r => setTimeout(r, 1000)); if (t.wasOn) b.click(); return true")
+    }
+
+    /// The last checks and the report; the scripts wait for these words.
+    @MainActor private func finish() async {
         // In front and yet not moving is the app's fault; in the background it is the phone being used (the person, 2026-12-25).
         record("the app never stood still while in front", events.stood.isEmpty, events.stood.isEmpty ? "in the background \(events.timesAway) times, \(Int(events.away)) s" : events.stood)
         // WebGL shares WebKit's GPU process with WebGPU: the coach must still be drawing at the end.

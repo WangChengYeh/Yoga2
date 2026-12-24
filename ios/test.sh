@@ -1,12 +1,13 @@
 #!/bin/sh
 # Installs the packed app on an iPhone simulator and runs the app's own checks.
-#   ios/test.sh [--sound] [simulator name]      (default: iPhone 15 Pro; no sound without --sound: scripts/quiet.sh)
+#   ios/test.sh [--sound] [--camera-people] [simulator name]      (default: iPhone 15 Pro; no sound without --sound: scripts/quiet.sh)
+# --camera-people: only the drawn people in place of the camera (issue 1797; ios/device-test.sh says more).
 # Two passes when Apple Intelligence answers (the simulator uses the Mac's): the app's own choice,
 # then --no-system-ai so Gemma 4 runs too.
 # Report: test-results/ios/self-test.json (+ self-test-scene.png, self-test-end.png)
 set -e
 cd "$(dirname "$0")/.."
-SOUND=; [ "$1" = --sound ] && { SOUND=1; shift; }; MUTE=$(sh scripts/quiet.sh "$SOUND")
+SOUND=; [ "$1" = --sound ] && { SOUND=1; shift; }; PEOPLE=; [ "$1" = --camera-people ] && { PEOPLE=1; shift; }; MUTE=$(sh scripts/quiet.sh "$SOUND")
 NAME=${1:-iPhone 15 Pro}
 APP=ios/build/Build/Products/Release-iphonesimulator/Yoga2.app
 UDID=$(xcrun simctl list devices available | grep -F "$NAME (" | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
@@ -35,6 +36,7 @@ run() { # $1: report name, then launch arguments
   F=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))[\"failed\"])" "test-results/ios/$NAME_.json")
   echo "Report: test-results/ios/$NAME_.json ($F failed)"; [ "$F" = 0 ]
 }
+if [ -n "$PEOPLE" ]; then mkdir -p "$DATA/test-camera"; cp tests/fixtures/camera/*.jpg "$DATA/test-camera/"; run self-test-people --camera-people; exit; fi
 FAILED=0
 echo "== AI: the app's own choice (Apple Intelligence when it answers)"
 run self-test || FAILED=1

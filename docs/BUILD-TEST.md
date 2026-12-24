@@ -254,6 +254,8 @@ node scripts/random-person.mjs --size 880x412         # 手機橫放；平板 82
 
 ## iPhone 實機穩定度
 
+`ios/device-test.sh --camera-people`（約 4 分鐘，不走關卡）：不用真人站到鏡頭前，把畫出來的人（`tests/fixtures/camera/`：臉很近、半身、下犬式、兩個人）當成相機畫面，讓 App 照平常判斷。一個人不能被說成兩個人（#1797），兩個人要說得出來。模擬器用 `ios/test.sh --camera-people`。
+
 `ios/device-test.sh --rounds 3`（加 `--no-build` 用已裝好的版本）：手機用 Wi-Fi 或 USB 連著 Mac、保持解鎖。App 自己跑完檢查後，照選單的 Tour 把每一關走 3 輪；每分鐘拿回紀錄。報告在 `test-results/ios-device/`：每輪一張圖、每關花幾分鐘、剩多少記憶體、這一輪新出現的錯誤。App 中途不見時，會抓 iOS 寫下的當機或記憶體回收紀錄（`JetsamEvent-*.ips`：哪個程序、多大）；沒有紀錄表示是被關掉。啟動會關掉手機上開著的 App。
 
 測試時手機可以拿起來用（人 2026-12-25：「那个 iPhone 有时候就是要移动啊」「你本来就是要记录这些 event 啊」「这些都算正常的啊」）。紀錄和報告的 `events` 會寫下時間和事件：切到背景、回到前景（離開幾秒）、鎖屏、來電或別的 App 拿走聲音。在背景時 iOS 會讓整個 App 停住，這段時間不算進任何時限；回到前景就接著測，那一步因此沒過的會重做；課程在切走時會自己暫停，測試回來後替人按「繼續」。三種結果分開寫：
