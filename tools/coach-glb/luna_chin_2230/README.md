@@ -1,0 +1,58 @@
+# Luna 全頭與頸部調整 · #2230
+
+這份候選模型以 [#2235 的上衣版](https://github.com/WangChengYeh/Yoga2/pull/2235) 為輸入。主分支另有 #2233、#2238 的新檢查。**正式比對仍有兩項超限，請保留合併限制。** 詳見[檢查紀錄](checks.md)。
+
+| 方向 | AI 原圖 | 同鏡位前後 | 固定鏡位輪廓與五官 | 專案自動選角 |
+| --- | --- | --- | --- | --- |
+| 正面 | [正面](ai-front.png) | [正面並排](compare-front.jpg) | [輪廓](outline-front.jpg) · [五官](features-front.jpg) | [疊圖](match-front.jpg) |
+| 斜側 | [指定圖](ai-45.png) · [單色背景](ai-45-flat.png) | [45° 並排](compare-45.jpg) | [輪廓](outline-deg45.jpg) · [五官](features-deg45.jpg) | [疊圖](match-45.jpg) |
+| 側面 | [指定圖](ai-side.png) | [側面並排](compare-side.jpg) | [輪廓](outline-side.jpg) · [五官](features-side.jpg) | [疊圖](match-side.jpg) |
+| 背面 | [髮型補圖](ai-back.png) | [背面並排](compare-back.jpg) | 僅供觀察髮流和後頸 | 不列入三視圖計分 |
+
+先以原有兩張 AI 圖生出平視正面圖，再用三張圖修整模型。正面圖與斜側單色版使用青綠背景以區分上衣及膚色。單色版沿用原始斜側人物像素、取景和透視，只更換背景，因此保留了臉和後腦轉角不一致的問題。#7、#8 用專案指定的原始 45° 與側面圖，第 8 項另加新正面圖。45° 的後腦不作造型目標，依 issue 只採計臉頰到下巴、下巴下緣。圖中人物均為 AI 圖或實際 GLB 渲染。
+
+## 模型來源與做法
+
+1. 讀取已完成貼圖及接縫處理的 #2222 成品。核對整檔指紋，暫時取下最後一片 LipPatch，沿用原有 UV、接縫與嘴型。
+2. `build_head.py` 在閉嘴座標系對下頰、下顎、頸部施加連續位移場，格距 3 mm。顴骨以下往內收，下巴底部向上提，頸部兩側向中線收。嘴角有保護區，唇中部深度最多收 1.18 mm。牙齒與舌根一起補償。眼鼻保留原本定位，沒有為了單一正面的笑容挪動眼球。
+3. `jaw_normals.py` 平滑下巴到頸部的法線，接縫兩側共同取樣。`crown.py` 依髮際與後腦截面調整頭頂、後頸和髮髻，維持最高點。髮髻加大並往頭部靠，頂部與後腦以指定側面圖為主。
+4. `strands.py` 重新分開額前髮絲，將鬢髮往深褐調整，後頸改用由下往上收的細髮流。`head_blocks.cpp` 只移植選取區域的 JPEG 係數，衣服及身體貼圖未重編。最後放回隨新唇線配合的 LipPatch，沿用原始說話與閉嘴控制。
+5. 不變條件及八組表情的三角面方向由 `verify_head.py` 驗證。這個檢查無法排除所有自交，還要看實際畫面。
+
+## 重建
+
+依 [GLB_CHANGE](../../../docs/GLB_CHANGE.md) 安裝工具。另需 C++17、libjpeg 開發檔，製圖需要 sharp、Noto Sans CJK TC 的 Regular / Bold 字型、Chromium 及 MediaPipe。以下從專案根目錄執行。上一版須能從 Git 讀取，也可由 #2222 的程式重建再核對指紋。
+
+```sh
+set -eu
+d=tools/coach-glb/luna_chin_2230
+tmp=$(mktemp -d)
+git show 2ff2afa42965ec896eb4219e36d992e39d9b356e:public/models/luna-v2.glb > "$tmp/before.glb"
+c++ -O2 -std=c++17 "$d/head_blocks.cpp" -ljpeg -o "$tmp/head_blocks"
+for i in 1 2; do
+  python3 "$d/build_head.py" "$tmp/before.glb" "$tmp/out$i.glb" "$tmp/head_blocks"
+done
+cmp "$tmp/out1.glb" "$tmp/out2.glb"
+cmp "$tmp/out1.glb" public/models/luna-v2.glb
+python3 "$d/verify_head.py" "$tmp/before.glb" "$tmp/out1.glb"
+node scripts/glb-ok.mjs "$tmp/out1.glb"
+node scripts/coach-outline.mjs --record --pictures "$d/ai-45.png,$d/ai-side.png"
+npm run build
+node "$d/full-head.mjs" "$tmp/before.glb" "$tmp/before"
+node "$d/full-head.mjs" "$tmp/out1.glb" "$tmp/after"
+python3 "$d/measure.py" "$tmp/before" "$tmp/after" --out "$tmp/plates"
+node "$d/compare.cjs" "$d" "$tmp/before" "$tmp/after" "$tmp/plates"
+node tools/coach-glb/render_views.mjs public/models/luna-v2.glb "$tmp/views" --smile
+python3 tools/coach-glb/compare_views.py "$tmp/views" --pic-front "$d/ai-front.png" --pic45 "$d/ai-45.png" --pic90 "$d/ai-side.png" --out "$tmp/match" --record
+```
+
+目前最後一個指令會以非零狀態結束，並寫入包含超限值的紀錄。第 8 項仍須 Agent 1 在 Mac 上獨立重跑及目視簽認。這次沒有替審核者改寫 `luna-looked.json`。
+
+## 怎麼讀圖
+
+- [固定鏡位紀錄](contours.json)以原版五官定位，固定同一個縮放、位置及角度，原版與新版均使用每毫米 3 像素、1200 × 1440 的取景。並排微笑圖的 mouthClosed 為 0.21。輪廓沿髮頂到頸部連續取樣，正面另外追蹤皮膚與頸部的明暗交界。五官小圖以原版局部紋理找新版相對位移。
+- [專案第 8 項](../luna-match.json)由 MediaPipe 和外緣選擇參照最接近的角度，使用全笑。正面下顎是臉部標記點，側面依外緣計算。兩套角度、尺度與表情不同，毫米數分開列。PNG 轉成 JPEG 僅供 PR 閱讀，量測均直接讀渲染 PNG。
+
+### 正面髮頂為什麼仍有落差
+
+完成第 8 項後可用 `python3 "$d/crown_gap.py" "$tmp/views"` 檢查限制。沿用該次臉部對齊與身高 1646.417 mm。把對齊後的參照投影換算到模型座標，正面髮頂為 1669.84 mm，側面為 1652.35 mm。這是投影值，不代表人物的真實身高。即使允許髮緣超出 3 像素，假設橫向完全吻合，僅正面 AI 各髮頂樣本超出模型最高點的垂直差距，平均與第 90 百分位就有 5.04 / 19.07 mm。這是在本次配準固定時的下界。若改變臉部比例或重新配準要重算，不宜直接把整個髮髻加高再視為完成。

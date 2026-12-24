@@ -1,0 +1,198 @@
+"""Groom Luna's existing fringe ribbons and comb the nape upwards in scalp space."""
+import numpy as np
+from PIL import Image
+from scipy.interpolate import PchipInterpolator
+from scipy.ndimage import binary_dilation
+from scipy.spatial import cKDTree
+from weld_seam import read, write_dense
+
+
+def _ramp(a, b, x):
+    q = np.clip((x - a)/(b - a), 0., 1.)
+    return q*q*(3-2*q)
+
+
+def _surface(g, points):
+    """Sample the nape's rest positions on both sides of its UV seams, in mm."""
+    mesh = g.j['meshes'][0]['primitives'][1]
+    uv = g.acc(mesh['attributes']['TEXCOORD_0']).astype(float) * 4096 - .5
+    faces = g.acc(mesh['indices']).reshape(-1, 3)
+    x, y, z = points.T
+    angle = np.abs(np.degrees(np.arctan2(x-2, -z-27)))
+    keep = (y < 1478) & (z < -36) & (angle < 77)
+    faces = faces[keep[faces].any(1)]
+    result = []
+    for first in range(0, len(faces), 750):
+        batch = faces[first:first+750]
+        triangles = uv[batch]
+        lo = np.ceil(triangles.min(1)).astype(int)
+        dims = np.floor(triangles.max(1)).astype(int) - lo + 1
+        span = dims.prod(1)
+        parent = np.repeat(np.arange(len(batch)), span)
+        offset = np.arange(len(parent)) - (np.cumsum(span)-span)[parent]
+        pixels = lo[parent] + np.c_[offset % dims[parent, 0], offset // dims[parent, 0]]
+        a, b, c = triangles.transpose(1, 0, 2)
+        u, v, r = b-a, c-a, pixels-a[parent]
+
+        def cross(p, q):
+            return p[:, 0]*q[:, 1] - p[:, 1]*q[:, 0]
+
+        den = cross(u, v)[parent]
+        den[abs(den) < 1e-10] = np.nan
+        s, t = cross(r, v[parent])/den, cross(u[parent], r)/den
+        weights = np.c_[1-s-t, s, t]
+        ok = np.min(weights, axis=1) >= -1e-7
+        xyz = np.einsum('ij,ijk->ik', weights[ok], points[batch[parent[ok]]])
+        result.append(np.c_[pixels[ok], xyz])
+    return np.concatenate(result)
+
+
+def _nape(g, scalp):
+    atlas = np.array(g.image(1))
+    data = _surface(g, scalp)
+    x, y, z = data[:, 2:].T
+    angle = np.degrees(np.arctan2(x-2, -z-27))
+    # A single continuous hairline about the neck. Preserve the locks behind
+    # the ears, and blend out before the lower edge of the Head primitive.
+    arc = PchipInterpolator([0, 14, 29, 42, 53, 61, 69, 76],
+                            [1423.8, 1426.5, 1429.5, 1433, 1438, 1444, 1451, 1457])
+    h = y - arc(abs(angle))
+    # Extend the darker roots farther up at the centre, where they lie
+    # directly below the gathered shell when viewed from behind.
+    extra = 11*_ramp(40, 15, abs(angle))
+    band = _ramp(76, 71, abs(angle)) * _ramp(-38, -27, h) * _ramp(18+extra, 9+extra, h)
+    band *= _ramp(-36, -44, z) * _ramp(1398.6, 1401.8, y)
+    keep = band > 0
+    col, row = data[keep, :2].astype(int).T
+    old = atlas[row, col].astype(float)
+    h, a, y = h[keep], angle[keep], y[keep]
+    # Follow the comb towards the knot. Local variations lie along the
+    # strands, not across the atlas seam or along a hard cut at the neck.
+    flow = a + np.tanh(a*.040)*(.69*h - .002*h*h)
+    flow += .58*np.sin(.21*a + .070*h) + .23*np.sin(.43*a + .13*h)
+    grain = (np.sin(8*flow) + .74*np.sin(13.6*flow + .047*y)
+             + .83*np.sin(4.2*flow) + .62*np.sin(1.65*flow))
+    tips = .94*np.sin(1.76*flow) + .76*np.cos(.84*flow) + 1.25*grain
+    tips += 1.12*np.cos(.27*a) + 1.3*np.sin(.118*a)
+    density = _ramp(-11., 9.2, h + tips)
+    # Feather the edge with sparse, longer strands that follow the swept roots.
+    wisps = np.maximum(0, np.sin(5.17*flow + 2*np.sin(.67*flow)))**4
+    fall = h + 2.7*np.cos(.36*flow) + 1.4*np.sin(.94*flow)
+    density += (1-density)*.25*wisps*_ramp(-16., -6., fall)
+    skin = np.array([226., 183., 164.]) - _ramp(16, 52, abs(a))[:, None]*7
+    skin -= (_ramp(46, 73, abs(a))*_ramp(1406, 1434, y))[:, None] * [66, 54, 50]
+    brown = np.array([43., 30., 24.]) + grain[:, None]*[6.5, 5., 4.3]
+    # The old material's tonal variation can continue inside the roots.
+    centre = _ramp(31, 12, abs(a))
+    original = _ramp(74, 45, old[:, 0]) * _ramp(3+14*centre, 11+12*centre, h)
+    brown += (old-brown)*original[:, None]
+    rgb = skin + (brown-skin)*density[:, None]
+    rgb = old + (rgb-old)*band[keep, None]
+    atlas[row, col] = np.clip(np.rint(rgb), 0, 255).astype('u1')
+    # Extend the texture into the empty chart gutters so sampling near
+    # the seam does not pick up the previous hair colour.
+    occupied = np.zeros(atlas.shape[:2], bool)
+    occupied[row, col] = True
+    extra = binary_dilation(occupied, iterations=3) & ~occupied
+    yy, xx = np.where(extra)
+    near = cKDTree(np.c_[row, col]).query(np.c_[yy, xx])[1]
+    atlas[yy, xx] = atlas[row[near], col[near]]
+    return atlas
+
+
+def _fibres(g):
+    """Coverage within the three existing UV swatches, separate from the brows."""
+    atlas = np.array(g.image(3))
+    rng = np.random.default_rng(2230)
+    # These are separate regions of the 512-square LashesBrows map. Sample
+    # sub-texel strand edges analytically for antialiasing at either zoom.
+    for left, width, count, gauge in [(2, 211, 174, 1.38),
+                                      (217, 166, 19, 2.20),
+                                      (388, 121, 7, 2.32)]:
+        t = np.arange(361)[:, None] / 360
+        x = np.arange(width)[None, :] + .5
+        alpha = np.zeros((361, width))
+        tone = np.zeros_like(alpha)
+        for k in range(count):
+            j = (k+rng.random())/count - .5
+            t0 = rng.uniform(.005, .09)
+            t1 = rng.uniform(.79, 1.0)
+            offset, curl, drift = rng.normal(size=3)
+            centre = .5 + j*(.72+.15*t-.17*t*t)
+            centre += .085*offset*np.sin(np.pi*t) + .24*drift*t*t
+            centre += .045*curl*np.sin(6.3*t + 2*j) + .021*np.sin(12*j + 4*t)
+            centre = np.clip(centre, -.2, 1.2)
+            spread = gauge*rng.uniform(.48, 1.63)*(1-.32*t)*_ramp(t1, t1-.23, t)
+            edge = np.clip(.5+.5*spread-abs(x-width*centre), 0., 1.)
+            strand = edge * _ramp(t0, t0+.11, t) * _ramp(t1, t1-.10, t)
+            strand *= _ramp(1, 8, x)*_ramp(width-1, width-8, x)
+            shade = rng.normal()*5 + 16*np.exp(-((t-.32-.15*j)/.078)**2)
+            shade += 6*np.exp(-((t-.69+.07*j)/.11)**2)
+            tone += (shade-tone)*strand
+            alpha += (1-alpha)*strand
+        zone = atlas[146:507, left:left+width]
+        base = np.array([44, 25, 18]) if left < 100 else np.array([38, 18, 10])
+        zone[:, :, :3] = np.rint(np.clip(base + tone[:, :, None]*[1., .76, .63], 4, 92))
+        zone[:, :, 3] = np.rint(255*alpha)
+    g.set_image(3, Image.fromarray(atlas))
+
+
+def _fringe(g):
+    a = g.j['meshes'][0]['primitives'][17]['attributes']
+    uv = read(g, a['TEXCOORD_0'])
+    p = read(g, a['POSITION']).astype(float)*1000
+    c = read(g, a['COLOR_0'])
+    n = read(g, a['NORMAL'])
+    starts = np.flatnonzero(np.r_[True, np.diff(uv[:, 1]) < -.5])
+    assert len(starts) == 23
+    for i, ids in enumerate(np.split(np.arange(len(p)), starts[1:])):
+        side = -1 if i < 12 else 1
+        group = i if i < 12 else i-12
+        t = (uv[ids, 1]*512-146.5)/360
+        # Ease individual curls apart at the temples. Keep the crown roots
+        # where they have been fitted to the rounded scalp.
+        if group in (3, 4, 5, 9, 10):
+            bend = _ramp(.16, .85, t)
+            bend *= np.sin(4.4*t+.85*group+side*.25)
+            p[ids, 0] += side * (bend*2.4 - 1.2*t*t)
+            p[ids, 2] += _ramp(.12, .70, t) * (1.5 - 1.8*bend)
+        if group in (6, 7, 8, 11):
+            s = _ramp(.17, .64, t)
+            p[ids, 0] += side*s*{6: 2., 7: -2., 8: 3.2, 11: -1.4}[group]
+            p[ids, 1] += s*{6: 3., 7: 4., 8: 6., 11: 6.}[group]
+            p[ids, 2] += .7*s
+        if group in (0, 1, 2, 6, 7, 8, 11):
+            depth = {0: 2., 1: 4., 2: 4.4, 6: 4.8, 7: 1.7, 8: 3.5, 11: 3.8}[group]
+            _, h, z = p[ids].T
+            p[ids, 2] -= depth*_ramp(32, 68, z)*_ramp(1512, 1536, h)*_ramp(1577, 1550, h)
+        # Differentiate the secondary temple curls from the main arc.
+        if group in (4, 5, 10):
+            w = _ramp(.20, .89, t)
+            p[ids, 2] += 3.5*w*np.sin(6*t + .75*group)
+            p[ids, 0] += 3.6*side*w*np.sin(6*t + group)
+        opacity = np.minimum(255, 1.10*c[ids, 3])
+        if group in (4, 5):
+            opacity *= .90
+        if group in (7, 8, 11):
+            opacity *= .92
+        if group in (0, 1):
+            opacity *= (1.0 - .25*_ramp(.24, .60, t))
+        c[ids, 3] = np.rint(opacity)
+        grid = p[ids].reshape(-1, 7 if group < 2 else 5, 3)
+        normal = np.cross(np.gradient(grid, axis=0), np.gradient(grid, axis=1))
+        normal = normal.reshape(-1, 3)
+        n[ids] = normal / np.linalg.norm(normal, axis=1, keepdims=True)
+    write_dense(g, a['NORMAL'], n)
+    write_dense(g, a['POSITION'], p*.001)
+    write_dense(g, a['COLOR_0'], c)
+
+
+def strands(g, blocks, scalp):
+    """Apply once after crown(), with the original Head vertices in mm."""
+    # Reuse the original masked JPEG writer, with the nape-specific
+    # coefficient filter for its 4:2:0 input.
+    from luna_mei_2179.model import patch_jpeg
+    head = g.j['images'][1]['bufferView']
+    g.views[head] = patch_jpeg(g.views[head], _nape(g, scalp), blocks)
+    _fibres(g)
+    _fringe(g)

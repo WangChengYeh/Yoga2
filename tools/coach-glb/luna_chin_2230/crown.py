@@ -1,0 +1,130 @@
+"""Round the crown into the upswept nape and raise the gathered knot, in mm."""
+import numpy as np
+from scipy.interpolate import PchipInterpolator
+from weld_seam import read, write_dense
+
+
+def ramp(a, b, x):
+    q = np.clip((x-a)/(b-a), 0, 1)
+    return q*q*(3-2*q)
+
+
+def profile(y, knots):
+    ys, values = np.array(knots).T
+    return PchipInterpolator(ys, values)(y.clip(ys[0], ys[-1]))
+
+
+def head(points, strands=False):
+    x, y, z = points.T
+    u = np.abs(x-2)
+    # Narrow the high temples. The backmask protects both ear anchors.
+    crown = ramp(1522, 1575, y)
+    arc = ramp(1555, 1640, y)
+    backmask = 1-ramp(1525, 1511, y)*ramp(-63, -44, z)
+    rear = ramp(-32, -85, z) * ramp(1410, 1440, y) * backmask
+    temple = ramp(1511, 1548, y) * ramp(1590, 1548, y)
+    dx = -(x-2) * (.009*crown + .165*rear + .051*temple*ramp(54, -9, z))
+    lower = ramp(1490, 1540, y) * ramp(1590, 1540, y)
+    behind = -(x-2) * (.018*crown + .165*rear + .035*lower)
+    dx += (behind-dx)*ramp(-44, -78, z)
+    # Round the forehead into the crown and keep the natural high point.
+    drop = profile(z, [(-138, 0), (-90, 3), (-70, 4), (-40, .8), (-16, .5),
+                       (2, .7), (22, 4.3), (45, 11), (65, 15), (88, 12)])
+    dy = -arc*drop
+    dy += 4.5*rear*ramp(1415, 1438, y)*ramp(1510, 1460, y)
+    # Follow the sweep from the lower nape around the back of the skull.
+    pull = profile(y, [(1409, 0), (1418, -8), (1429, -17), (1437, -15), (1450, -9),
+                       (1468, -9), (1489, -9), (1505, -9), (1521, -6), (1537, 2),
+                       (1546, 5), (1562, 3), (1590, 2), (1625, 1), (1647, 0)])
+    dz = pull * ramp(-40, -96, z) * backmask
+    # Limit the upper sweep to the exposed sheet above the scalp folds.
+    dz *= 1-ramp(1460, 1500, y)*ramp(-137, -108, z)
+    # Retain the brows and temples. The upper hair circles back from the forehead.
+    lift = profile(y, [(1511, 0), (1529, 6), (1542, 8.3), (1552, 5),
+                       (1567, 1), (1580, -4), (1598, -8), (1610, -10),
+                       (1622, -4), (1638, 1)])
+    # Give the strands clearance without a bulge in the exposed forehead.
+    if not strands:
+        lift *= .08 + .92*ramp(1548, 1575, y)
+    dz += ramp(13, 57, z)*lift
+    dx += (x-2)*ramp(20, 53, z)*ramp(1511, 1540, y)*ramp(1620, 1572, y)*.05
+    dz -= 2*ramp(1615, 1634, y)*ramp(-20, 25, z)
+    # Keep the brow and temple ridges at the original elevation. The
+    # silhouette widens around the brow before tapering at the crown.
+    if not strands:
+        blend = ramp(1541, 1572, y)
+        side = ramp(-29, -66, z)
+        w = blend + (1-blend)*side
+        dx, dy, dz = dx*w, dy*w, dz*w
+    return points + np.column_stack((dx, dy, dz))
+
+
+def knot(points):
+    # Wrap the outside coils toward the scalp. Broadening just the upper
+    # portion keeps the attachment buried instead of widening the whole bun.
+    x, y, z = (points - [2, 1595, -126.5]).T
+    z += 13*(x/50)**2 + 15*ramp(2, 38, abs(x))
+    z -= .035*y
+    z -= 5*ramp(0, 25, y)*ramp(-3, -28, z)*ramp(29, 6, abs(x))
+    cap = ramp(1, 36, y)
+    lift = cap*(.5 - .085*x + 5.3*ramp(6, 37, abs(x)))
+    z -= 7*cap + 1.6*ramp(-29, -5, y)*ramp(39, 23, y)
+    return np.column_stack((x*(1+.18*cap), y*1.075 + lift - 5.5*ramp(-14, -42, y), z*1.08)) + [3, 1595, -124]
+
+
+def crown(g):
+    parts = g.j['meshes'][0]['primitives']
+    # Reduced nape grid from luna_willow/reduce_hair.py followed by the
+    # spiral, with its two poles and 39 rings of 97 samples.
+    split = 71*85 - 16*83
+    if len(read(g, parts[18]['attributes']['POSITION'])) != split + 2 + 39*97:
+        raise ValueError('Expected the #2222 updo topology')
+    # Keep the overall standing height of the original coach. The new
+    # high point is the top of the bun rather than the top of the scalp.
+    height = read(g, parts[1]['attributes']['POSITION'])[:, 1].astype(float).max()*1000
+    for i in (1, 10, 17, 18):
+        a = parts[i]['attributes']
+        p = read(g, a['POSITION']).astype(float)*1000
+        n = read(g, a['NORMAL']).astype(float)
+
+        def warp(pt):
+            if i == 18:
+                nape = head(pt[:split])
+                # Tuck the fibre sheet into the opaque hair at the lower edge.
+                nape[:, 2] += profile(nape[:, 1], [
+                    (1415, 10), (1424, 10), (1430, 9), (1435, 8.2), (1440, 6.2),
+                    (1445, 3.2), (1450, 1.), (1455, 0)])
+                return np.vstack((nape, knot(pt[split:])))
+            out = head(pt, i in (10, 17))
+            if i == 1:
+                x, y, z = out.T
+                # Blend the central roots into the scalp, with a smooth tangent.
+                root = ramp(1418, 1438, y)*ramp(1463, 1443, y)
+                out[:, 2] -= 8.1*root*ramp(44, 24, abs(x-2))*ramp(-45, -75, z)
+            return out
+
+        q = warp(p)
+        if i == 18:
+            q[split:, 1] += height - q[split:, 1].max()
+        which = (p != q).any(1)
+        # Rows are derivatives with respect to input X, Y and Z, so solving
+        # this system transports normals by the inverse transpose.
+        jac = np.stack([(warp(p+e*.001) - warp(p-e*.001)) / .002
+                        for e in np.eye(3)], axis=1)[which]
+        aligned = np.linalg.solve(jac, n[which, :, None])[:, :, 0]
+        n[which] = aligned / np.linalg.norm(aligned, axis=1, keepdims=True)
+        if i in (1, 18):
+            # A folded section at the rear of the scalp has inconsistent normals
+            # across close layers. Keep the smooth nape tangent on both layers.
+            x, y, z = q.T
+            band = ramp(1411, 1418, y)*ramp(1456, 1437, y)
+            band *= ramp(38, 23, abs(x-2))*ramp(-55, -73, z)
+            idx = (band > 0) & which
+            root = np.column_stack((.021*(x-2), -.26-.33*ramp(1416, 1432, y), -np.ones(len(x))))
+            root = root[idx] / np.linalg.norm(root[idx], axis=1, keepdims=True)
+            w = band[idx]
+            w[n[idx, 2] > 0] = 1
+            v = n[idx] + w[:, None] * (root - n[idx])
+            n[idx] = v / np.linalg.norm(v, axis=1, keepdims=True)
+        write_dense(g, a['POSITION'], q / 1000)
+        write_dense(g, a['NORMAL'], n)
