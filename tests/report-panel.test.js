@@ -245,7 +245,7 @@ test('issue 2042: with the camera open and left out, the 3D in the picture is wh
     screenshot: async (_, o) => { o.onclone({ querySelector: s => (s === '#viewport' ? node : null), querySelectorAll: () => [] }); return canvas; } });
   assert.deepEqual(set, { inset: ['auto', 'important'], left: ['0px', 'important'], top: ['40px', 'important'], width: ['390px', 'important'], height: ['466px', 'important'] });
 });
-test('issue 2137: a report\'s picture leaves out the binding code: shown, typed or said, in the copy the picture is drawn from', async () => {
+test('issue 2138: a report\'s picture leaves out the binding code: shown, typed or said, in the copy the picture is drawn from', async () => {
   const text = (nodeValue) => ({ nodeType: 3, nodeValue }), box = (...childNodes) => ({ nodeType: 1, tagName: 'DIV', childNodes });
   const shown = text('綁定碼：482913（10 分鐘內有效，只能用一次）。'), said = text('四八二九一三'), spaced = text('4 8 2 9 1 3'), wide = text('４８２９１３'), typed = { nodeType: 1, tagName: 'INPUT', value: '482913', childNodes: [] };
   const left = ['站姿前彎 · 02:29', 'v0.20.36', '2026-12-24', '做完：平均 96%，最高 100%，保持 25 秒', '向前走兩公尺，再跳三下'].map(text), before = left.map((n) => n.nodeValue);
