@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {setupHintDisplay,sentences,coachPages,COACH_PAGE_CHARS,COACH_PAGE_MS} from '../src/devices/bars/hint.js';
+import {setupHintDisplay,sentences,coachPages,pageRoom,COACH_PAGE_CHARS} from '../src/devices/bars/hint.js';
 import {courseFrame} from '../src/coach/lesson/course.js';
 function harness(interval=250){let now=0,hint=null,frame=courseFrame(8),playing=true;const nodes=new Map(),events={},timers=new Map();let next=0;const document={hidden:false,getElementById(id){if(!nodes.has(id))nodes.set(id,{textContent:'',hidden:true,dataset:{}});return nodes.get(id);},addEventListener:(k,v)=>events[k]=v,removeEventListener(){}};
  const panel=setupHintDisplay({document,getInterval:()=>interval,getHint:()=>hint,getFrame:()=>frame,isPlaying:()=>playing,isCameraActive:()=>true,now:()=>now,setTimer:fn=>{timers.set(++next,fn);return next;},clearTimer:id=>timers.delete(id)});
@@ -109,8 +109,11 @@ test('issue 1585, 2026-12-25 (the phone cut off an answer of 90 characters): a l
  const long='你做得很好，肩膀可以再放鬆一點。吸氣的時候把手慢慢往上延伸，吐氣的時候讓肩膀沉下來！如果覺得手舉得很累，可以先放下來休息一下，等一下我們再繼續。你想要先休息，還是跟我再做一次呢？';
  const pages=coachPages(long);assert.ok(pages.length>=3);assert.equal(pages.join(''),long);for(const p of pages)assert.ok(p.length<=COACH_PAGE_CHARS,p);
  assert.ok(coachPages('好'.repeat(95)).every(p=>p.length<=COACH_PAGE_CHARS),'no comma at all');assert.deepEqual(coachPages('好，我等你。'),['好，我等你。']);assert.deepEqual(coachPages(''),[]);
+ // A narrower box or larger text: shorter pages, nothing lost (390 wide at 26 px and 320 wide cut the third line off).
+ const at=(w,px,lines='2')=>pageRoom({clientWidth:w},()=>({webkitLineClamp:lines,fontSize:`${px}px`}));assert.equal(at(336,17),COACH_PAGE_CHARS);assert.equal(at(336,27.625),19);assert.equal(at(266,17),25);assert.equal(pageRoom({}),COACH_PAGE_CHARS);
+ for(const room of [19,25])assert.ok(coachPages(long,room).every(p=>p.length<=room)&&coachPages(long,room).join('')===long);
  let now=0,said='',times=0;const nodes=new Map(),document={hidden:false,getElementById(id){if(!nodes.has(id))nodes.set(id,{textContent:'',hidden:true,dataset:{}});return nodes.get(id);},addEventListener(){},removeEventListener(){}};
  const panel=setupHintDisplay({document,getCoachLine:()=>said,getCoachLines:()=>times,getHint:()=>null,getFrame:()=>courseFrame(8),isPlaying:()=>false,isCameraActive:()=>false,now:()=>now,setTimer:()=>1,clearTimer(){}});
- said=long;times=1;const seen=[];for(now=1000;now<1000+pages.length*COACH_PAGE_MS;now+=500){panel.refresh();const t=nodes.get('stage-hint-message').textContent;if(seen.at(-1)!==t)seen.push(t);}
+ said=long;times=1;const seen=[];for(now=1000;now<1000+long.length*250;now+=500){panel.refresh();const t=nodes.get('stage-hint-message').textContent;if(seen.at(-1)!==t)seen.push(t);}
  assert.deepEqual(seen,pages.map(p=>`教練：${p}`));panel.refresh();assert.doesNotMatch(nodes.get('stage-hint-message').textContent,/^教練：/,'gone after its last page');panel.dispose();
 });
