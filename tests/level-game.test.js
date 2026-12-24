@@ -125,3 +125,26 @@ test('issue 2099: a wish half typed stays in the box when a photo is added; sent
   choices.set(asked, () => {}, t => wrote.push(t)); form().children[0].value = '海邊的紅色燈塔'; choices.set({ ...asked, options: [{ index: 1, text: '加一張照片', side: '已加一張' }] }, () => {}, t => wrote.push(t));
   assert.equal(form().children[0].value, '海邊的紅色燈塔'); form().on.submit({ preventDefault() {} }); assert.deepEqual(wrote, ['海邊的紅色燈塔']); assert.equal(form().children[0].value, '');
 });
+
+test('issue 2107: a room\'s list scrolled down goes back up when a press brings a new question, line or box, and stays where it is when only a picture comes', () => {
+  const make = tag => ({ tag, className: '', textContent: '', dataset: {}, style: {}, children: [], hidden: true, scrollTop: 0, setAttribute() {}, append(...c) { this.children.push(...c); }, prepend(...c) { this.children.unshift(...c); }, replaceChildren(...c) { this.children = c; }, addEventListener() {}, querySelector: () => null });
+  const box = make('div'), { choices } = createBars({ getElementById: id => (id === 'show-choices' ? box : null), createElement: make, querySelector: () => null }), list = side => [0, 1, 2, 3, 4].map(index => ({ index, text: `${index}`, side }));
+  const at = asked => { box.scrollTop = 105; choices.set({ ask: '我的街區', meters: [], options: list(''), ...asked }); return box.scrollTop; };
+  at({}); assert.equal(at({ options: list('蓋好了') }), 105); assert.equal(at({ warning: '綁定碼：482913' }), 0); assert.equal(at({ warning: '綁定碼：482913', write: '例如：482913' }), 0); assert.equal(at({ ask: '公開的房子' }), 0);
+});
+
+test('issue 2107: a line that changes by itself (a download\'s megabytes) leaves a list where a hand has moved it; after a press it goes up again', () => {
+  const on = {}, make = tag => ({ tag, className: '', textContent: '', dataset: {}, style: {}, children: [], hidden: true, scrollTop: 0, setAttribute() {}, append(...c) { this.children.push(...c); }, prepend(...c) { this.children.unshift(...c); }, replaceChildren(...c) { this.children = c; }, addEventListener() {}, querySelector: () => null });
+  const box = make('div'); box.addEventListener = (e, f) => { on[e] = f; }; const { choices } = createBars({ getElementById: id => (id === 'show-choices' ? box : null), createElement: make, querySelector: () => null });
+  const set = more => choices.set({ ask: '我的造型', meters: [], options: [0, 1, 2, 3, 4].map(index => ({ index, text: `${index}` })), ...more });
+  set({ warning: '排隊中，前面還有 3 位' }); on.touchmove(); box.scrollTop = 125; for (const n of [2, 1]) { set({ warning: `排隊中，前面還有 ${n} 位` }); assert.equal(box.scrollTop, 125); }
+  on.click(); set({ warning: '請說或打 ID' }); assert.equal(box.scrollTop, 0); on.touchmove(); box.scrollTop = 80; set({ ask: '想讓誰當教練？' }); assert.equal(box.scrollTop, 0);
+});
+
+test('issue 2107: while a coach comes down only the line\'s words change: a button pressed then is still there when the finger or the mouse lets go', () => {
+  const make = tag => ({ tag, className: '', textContent: '', dataset: {}, style: {}, children: [], hidden: true, scrollTop: 0, setAttribute() {}, append(...c) { this.children.push(...c); }, prepend(...c) { this.children.unshift(...c); }, replaceChildren(...c) { this.children = c; }, addEventListener() {}, querySelector(q) { return this.children.find(c => c?.className === q.slice(1)) || null; } });
+  const box = make('div'), { choices } = createBars({ getElementById: id => (id === 'show-choices' ? box : null), createElement: make, querySelector: () => null });
+  const set = (warning, text = '換衣服') => { choices.set({ ask: '想讓誰當教練？', meters: [], options: [{ index: 0, text }], warning }); return box.children.find(c => c.className === 'choice'); };
+  const none = set(''), first = set('下載阿橘… 1.2 / 6.3 MB'); assert.notEqual(first, none); assert.equal(set('下載阿橘… 1.3 / 6.3 MB'), first); assert.equal(box.children.find(c => c.className === 'choice-warning').textContent, '下載阿橘… 1.3 / 6.3 MB');
+  assert.notEqual(set('下載阿橘… 1.4 / 6.3 MB', '回上一頁'), first); set(''); assert.ok(!box.children.some(c => c.className === 'choice-warning'));
+});
