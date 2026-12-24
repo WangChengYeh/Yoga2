@@ -1,6 +1,6 @@
 # 功能總表
 
-更新日期：2026-12-23（v0.20.1 之後、下一版的內容）。人在網頁或 App 裡碰得到的每一個功能，一列一個：做什麼、程式在哪、各平台差在哪、哪份文件寫它、哪些測試守著。用字照 [TERMS.md](TERMS.md)。
+更新日期：2026-12-24（對照到 v0.20.32）。人在網頁或 App 裡碰得到的每一個功能，一列一個：做什麼、程式在哪、各平台差在哪、哪份文件寫它、哪些測試守著。用字照 [TERMS.md](TERMS.md)。
 
 **怎麼讀**
 
@@ -12,7 +12,7 @@
 
 1. 加、改、拿掉一個功能的 PR，同時改這裡的那一列。沒有文件或測試就寫 `缺`，不要空著。
 2. 改了選單（`src/index.html`、`src/devices/display/fullscreen-tools.js` 的 `GROUPS`），對一次第 10 節；改了聽得懂的話，對一次第 7 節。
-3. 發新的小版本（0.X.0）前，從頭對一次，改上面的日期和版號。
+3. 每次發版後跑 `node scripts/docs-behind.mjs`：列出上面那一版之後改過、這裡有寫到的程式。對過、改好，再改上面的日期和版號（[RULES.md](RULES.md)「工作方式」第 18 條）。
 
 ---
 
@@ -26,7 +26,7 @@
 | 上面一條：兩個分數、麥克風、相機、聲音、離開／進入瑜伽館（關卡裡是「回地圖」）、⋯ | `src/index.html`、`src/flow/level-panel.js`、`src/devices/bars/` | 一樣 | MODULES.md（畫面的原則） | `bars`、`level-panel`、`touch-size-1599`（比對文字）；完整 1599 |
 | 下面一條：課程名稱、開始帶練／暫停／繼續；上一行是提示或字幕 | `src/coach/lesson/panel.js`、`src/devices/bars/hint.js` | 一樣 | MODULES.md | `hint-display`、`controls-at-bottom`；完整 583 |
 | 轉、縮放鏡頭：一指轉、兩指或滾輪縮放、點兩下還原；暫停時也可以 | `src/devices/touch/camera-gestures.js`、`src/devices/stage-camera/round-eyes.js` | 一樣 | RULES.md（鏡頭） | `camera-gestures`、`round-eyes`、`scene-reset`、`stage-gestures`；完整 241、305、579 |
-| 自動取景：上課時把她整個人框在畫面裡 | `src/devices/stage-camera/framing.js` | 一樣 | PLAY_LEVELS.md、MODULES.md | `auto-framing`、`steady-insets`；完整 457 |
+| 自動取景：上課時把她整個人框在畫面裡；鏡頭前 2 公尺內有欄杆或繩子，就站到它前面 | `src/devices/stage-camera/framing.js`、`src/coach/show/way-back.js` | 一樣 | PLAY_LEVELS.md、MODULES.md | `auto-framing`、`steady-insets`、`way-back`、`place-behind`；完整 457 |
 | 螢幕不要睡：上課、看表演時不暗下來；選單開著或表演暫停時照手機的設定 | `src/devices/display/awake.js` | 網頁和 Windows 用 Wake Lock；iPhone、Mac、Android 由 App 做 | RULES.md | `awake`、`awake-platforms` |
 | 暫停：選單開著、她在回答、看小貓、切到背景時，課、表演、音樂、她的話一起停；從背景回來後按「繼續」 | `src/flow/pause.js`、`src/flow/pause-parts.js`、`src/devices/display/front.js` | App：聆聽本來開著，回來會再開 | RULES.md、MODULES.md（暫停模組） | `pause`、`lesson-after-pause`、`front`、`default-media` |
 | 重新開頁面：記得在小鎮哪裡（每個地方都記）、街景朝哪邊、鏡頭轉到哪 | `src/devices/code/index.js` | 一樣 | RULES.md | `code-files`、`wardrobe` |
@@ -72,12 +72,12 @@
 
 | 功能 | 程式 | 平台差異 | 文件 | 測試 |
 |---|---|---|---|---|
-| 表演：暫停、繼續、跳過；要先點一下才有聲音時有「點一下開始表演」「開啟聲音」 | `src/coach/show/player.js`、`src/flow/level-panel.js` | 一樣 | PLAY_LEVELS.md | `level-panel`、`show-needs-tap`、`show-voice`、`show-end-time`；完整 337、575、578 |
+| 表演：暫停、繼續、跳過；3D 還在準備時寫「準備中…」；要先點一下才有聲音時有「點一下開始表演」「開啟聲音」 | `src/coach/show/player.js`、`src/flow/level-panel.js` | 一樣 | PLAY_LEVELS.md | `level-panel`、`show-needs-tap`、`show-voice`、`show-end-time`；完整 337、575、578 |
 | 表演中點地上：表演停住，她走過去再走回來 | `src/flow/show-walk.js` | 一樣 | README.md、PLAY_LEVELS.md | `show-walk`；完整 1298 |
 | 會問問題的表演：點選項或用說的，「快一點」跳到下一題，結局會記住 | `src/flow/level-game.js`、`src/show-kit/play.js` | 一樣（內建的只有哲學課堂；成就只有玩家蓋的樓用到，網頁版才有） | YOGA_CITY_BUILDING.md | `level-game`、`story-voice`、`show-voice` |
 | 即時遊戲：手指左右拖或方向鍵控制她 | `src/flow/live-game.js`、`src/devices/touch/live-input.js` | 內建的樓都沒有用；只有玩家蓋的樓，所以 App 沒有 | MODULES.md | `live-game`；CI `test:building-api`（範例樓自己的遊戲） |
 | 表演完在原地鋪瑜伽墊上課；看不到她就換到場地的墊子 | `src/flow/play-levels.js`、`src/flow/place-behind.js` | 一樣 | PLAY_LEVELS.md | `lesson-spot`、`place-behind`、`practice-mat` |
-| 過關：在鏡頭和像教練的平均、「下一關」「再一次」；進度記在裝置上，全部的關都可以直接去 | `src/flow/level-panel.js`、`src/flow/level-progress.js` | 一樣 | PLAY_LEVELS.md | `play-levels-state`、`levels`；完整「the lesson ends in the result」 |
+| 過關：在鏡頭和像教練的平均（相機沒開只寫「過關！」）、「下一關」「再一次」；進度記在裝置上，全部的關都可以直接去 | `src/flow/level-panel.js`、`src/flow/level-progress.js` | 一樣 | PLAY_LEVELS.md | `play-levels-state`、`levels`；完整「the lesson ends in the result」 |
 | 回地圖：右上按鈕（或說「離開」），從那棟樓的門口出來；門還在開、表演剛結束時也可以 | `src/flow/way-out.js`、`src/flow/play-levels.js` | 一樣 | PLAY_LEVELS.md | `way-out`、`level-flow`、`leaving-a-show`、`way-out-to-map`；完整「回地圖」 |
 
 ## 5. 教練和課程
@@ -86,6 +86,7 @@
 |---|---|---|---|---|
 | 三位教練：Luna、阿橘、阿中 | `src/coach/model/coaches.js`、`src/coach/model/coach-glb.js` | 一樣 | README.md、coaches/README.md、COACH_GLB_OK.md | `wardrobe`、`coach-glb`、`coach-ok`（只量 Luna）；完整「the coach's GLB is OK」 |
 | 嘴巴照說的字開合，不說話時閉上 | `src/coach/watch/mouth.js` | 一樣 | GLB_CHANGE.md | `mouth`、`character-asset`；完整 1347 |
+| 她的姿勢照每位教練自己的身材擺：停留時手、腳、膝蓋貼著墊子，手臂不穿過頭和身體，抬手時上臂往外轉，髖和膝彎的地方皮膚不塌 | `src/coach/lesson/rig.js`、`src/coach/body/mass.js` | 一樣 | POSE_REVIEW.md、MODULES.md | `floor-contacts`、`floor-skin`、`body-through`、`arm-turns`、`arm-flip`、`tree-pose`、`skin-check`、`hip-crease`、`hip-corner`；CI `test:pose-sheet` |
 | 站著時呼吸、重心微動 | `src/coach/lesson/life.js` | 一樣 | MODULES.md | `natural-motion`（多半比對文字） |
 | 十套課程、31 個動作 | `src/courses/index.js` | 一樣 | README.md、src/courses/README.md | `courses`、`course-pack`、`rig-lessons`、`rig-legs`、`pose-references` |
 | 選課程和動作：下面的「課程」按鈕，點了就開始 | `src/coach/lesson/panel.js` | 一樣 | README.md | `courses`；完整 1401 |
@@ -108,7 +109,7 @@
 | 八個姿勢的卡片：保持幾秒、呼吸、主要訓練、注意事項 | `src/coach/watch/pose-compare.js`（`POSE_INFO`） | 一樣 | README.md、POSE_EVALUATION.md | `pose-compare`；完整「every lesson has 呼吸」 |
 | 兩個分數（0 到 9）：在鏡頭、像教練 | `src/coach/watch/pose-score.js`、`pose-compare.js` | 一樣 | POSE_EVALUATION.md | `pose-score`、`bars`；完整 1445；`scripts/score-check.mjs` |
 | 取景提示：往後退、往左走一步、開燈 | `src/coach/watch/framing-hint.js` | 一樣 | POSE_EVALUATION.md | `framing-hint`、`seen-one-rule` |
-| 姿勢提示和安全提醒；做完一個動作（最後一個也是）顯示吻合和保持幾秒；旁邊有人一閃而過不影響 | `src/coach/watch/pose-evaluation.js`、`pose-body.js` | 一樣 | POSE_EVALUATION.md、HINT_STATE.md | `pose-evaluation`、`pose-panel-evaluation`、`pose-body`、`pose-review`；完整「the words under the camera」 |
+| 姿勢提示和安全提醒；做完一個動作（最後一個也是）顯示吻合和保持幾秒（只算停住、而且做對的時間）；旁邊有人一閃而過不影響 | `src/coach/watch/pose-evaluation.js`、`pose-body.js` | 一樣 | POSE_EVALUATION.md、HINT_STATE.md | `pose-evaluation`、`pose-panel-evaluation`、`pose-body`、`pose-review`；完整「the words under the camera」 |
 | 膝蓋內扣、前膝內倒、樹式踩到膝蓋：畫在 Luna 身上，✕ 是不對的關節，粗箭頭是該往哪裡移；她會轉到正面 | `src/coach/body/warning-marks.js`、`src/coach/watch/pose-compare.js`（`createWarningHold`） | 一樣 | README.md、POSE_EVALUATION.md、RULES.md | `warning-marks`、`pose-panel-evaluation` |
 | 用說的糾正：短句，說往哪邊動；說了就說完，講不完就不開口；預設 7 秒最多一次，可以改；可能受傷的馬上說 | `src/coach/talk/hint-speech.js`、`src/coach/watch/spoken-cue.js` | 一樣 | HINT_STATE.md | `spoken-cue`、`hint-speech`、`hint-manager`、`lesson-voice`、`lesson-short-holds`；完整 1445 |
 | 強制打開相機／骨架畫面（開發者） | `src/coach/watch/debug-view.js` | App 預設看不到 | MODULES.md | `camera-debug-default`、`developer` |
@@ -131,14 +132,14 @@
 
 | 在哪裡 | 說什麼 | 做什麼 | 程式 | 測試 |
 |---|---|---|---|---|
-| 上課 | 開始、繼續、準備好了；暫停、等一下；我累了、喝水；膝蓋痛、頭暈、抽筋、不舒服 | 繼續；暫停；停課，叫人不要硬練 | `src/coach/talk/voice-intents.js` | `voice-intents` |
+| 上課 | 開始、繼續、準備好了、休息好了；停、暫停、等一下、我累了、我去上廁所、休息完再開始；膝蓋痛、頭暈、抽筋、不舒服、我跌倒了（用問的「頭暈可以繼續嗎」也算） | 繼續；暫停，等你說繼續；停課，叫人不要硬練 | `src/coach/talk/voice-intents.js` | `voice-intents` |
 | 上課 | 慢一點、太快、跟不上；正常速度、一倍速 | 慢一級；回到 1 倍 | `voice-intents.js` | `voice-intents` |
 | 上課 | 快一點、一點五倍；慢兩倍、半速；慢四倍、最慢 | 換速度 | `src/coach/talk/voice-controls.js` | `voice-controls` |
-| 都可以 | 大聲一點、小聲一點、聽不到 | 說按音量鍵 | `src/coach/talk/voice-controls.js` | `voice-controls` |
+| 都可以 | 大聲一點、小聲一點、聽不到；音樂太吵了 | 說按音量鍵；說按上面的「聲音」 | `src/coach/talk/voice-controls.js` | `voice-controls` |
 | 上課 | 再一次、重播、沒看清楚；從頭開始、重新開始 | 這個動作再做；整堂重來 | 兩個檔 | `voice-intents`、`voice-controls` |
 | 上課 | 下一個、下一個動作、跳過、不想做；上一個動作；第二個動作 | 換動作。問「下一個動作是什麼」只說名稱 | `voice-controls.js`、`voice-intents.js` | `voice-controls`、`voice-intents` |
 | 上課 | 基本課程二、課程三、換到深蹲課程；換一堂課；這一堂的動作名稱 | 換課程（重新載入），「換一堂課」是下一堂；跳到那個動作。別堂課的動作名稱聽不懂 | `voice-controls.js` | `courses`、`voice-controls` |
-| 上課 | 現在做什麼、接下來做什麼、還有多久、還剩幾個動作、怎麼做、要領、怎麼呼吸、我做得對嗎、你好 | 用說的回答 | `voice-intents.js` | `voice-intents` |
+| 上課 | 現在做什麼、接下來做什麼、還有多久、還剩幾個動作、怎麼做、要領、「仙人掌手臂要注意什麼」、怎麼呼吸、我做得對嗎、你有看到我嗎、你好 | 用說的回答；不在上課時說現在沒有在上課 | `voice-intents.js` | `voice-intents` |
 | 都可以 | 看正面、看側面、看背面、重設視角 | 換鏡頭 | `voice-controls.js` | `voice-controls` |
 | 都可以 | 打開／關閉：相機、全螢幕、省電模式、教練骨架、受力點和肌肉、帶練語音、教練語音回覆、自動取景、除錯畫面 | 切換那一項 | `voice-controls.js` | `voice-controls` |
 | 都可以 | 停止語音、安靜、太吵；停止聆聽、不要聽了 | 她不說話；只關麥克風，相機照舊 | `voice-controls.js` | `voice-controls`、`default-media` |
@@ -148,7 +149,7 @@
 | 小鎮 | 往前走兩公尺、向東走三步、後退、過來；向左轉九十度、轉一圈、面向東邊、轉過來；跳三下 | 走、轉、跳（最多三步，用「然後」接） | `coach-tools.js` | `coach-tools`、`play-motion` |
 | 小鎮 | 跳舞、轉圈的舞、揮手臂的舞；全壘打、安打、三振 | 跳舞 | `coach-tools.js` | `coach-tools`；完整 227 |
 | 小鎮 | 近一點、拉遠、從側面看、俯瞰街景；坐計程車、去山頂站、坐到南站、我要下車；回到墊子；停下來 | 鏡頭；計程車；走回墊子；停 | `coach-tools.js` | `coach-tools`、`taxi-ride` |
-| 表演 | 暫停、繼續、跳過、上課、快一點、拍照（鐵塔上）；第一個、選項裡的字 | 和按鈕一樣 | `src/flow/show-said.js`、`coach-tools.js` | `show-voice` |
+| 表演 | 暫停、繼續、跳過、上課、快一點、拍照、存照片（鐵塔上）；第一個、選項裡的字 | 和按鈕一樣 | `src/flow/show-said.js`、`coach-tools.js` | `show-voice` |
 | Cosplay 館、建築公司、寵物店 | 選項的字或「第幾個」；建築公司和看別人的造型在聽時，說的話當作描述或字串 | 選那一項；記下來 | `src/flow/show-said.js`、`rooms.js` | `my-buildings`、`show-voice` |
 
 AI 可以選的指令是 `voice-controls.js` 的 `AI_COMMANDS`（32 個，含十套課程），在小鎮是 `coach-tools.js` 的 `COACH_TOOLS`（14 個）：走 `walk`、轉身 `turn`、面向 `face`、跳 `jump`、跳舞 `dance`、鏡頭 `camera`、回到墊子 `back_to_mat`、停下來 `stop`、回去練習 `back_to_practice`、坐計程車 `take_taxi`、下車 `leave_taxi`、去哪一關 `go_level`、下一關 `next_level`、回地圖 `back_to_map`；AI 做不了清單以外的事。同一組小鎮工具也在 `window.__yoga2Tools`，給頁面上的其他 AI 用。
