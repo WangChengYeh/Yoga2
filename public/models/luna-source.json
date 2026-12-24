@@ -6,9 +6,9 @@
   "source_page": "https://github.com/WangChengYeh/Avatar",
   "source_url": "Google Drive avatar/ChatGPT/avatar_001/Release 1.7/chatgpt_avatar_001_release_1.7_rigged_lit.glb (the author's own Drive; not public)",
   "source_sha256": "99a1069162c8bfc212b820872cf48fceb5d2e346cf358e57b04bcc0dd761fa42",
-  "output_sha256": "f60bbdd8018a27e3c8d3a17854566b00803e05f2b6f78e9a69d4d032fc247d19",
-  "output_bytes": 12232680,
-  "triangles": 120001,
+  "output_sha256": "deb16b6a99a88b7b8e691729272e8d002e32b40a84a8d50fe514c7ecf03662b2",
+  "output_bytes": 15841972,
+  "triangles": 215435,
   "base_texture_max_size": 4096,
   "other_texture_max_size": 4096,
   "modifications": [
@@ -56,7 +56,16 @@
     "2026-12-22 issue 1534 (black specks along her jaw in a close-up of her face on a phone, after her skin was drawn from the front side only): her Head and Body meet in a ring under the jaw, each with its own copy of the ring's 229 vertices, up to 0.22 mm apart; the cracks between them showed what was behind. Each Body vertex of the ring now is its Head partner exactly (tools/coach-glb/weld_seam.py): position, normal, joints, weights and morph moves (the joints and weights were already the same, the morph moves within 0.02 mm). At reach@10, phone size, skin only on magenta: 85 crack pixels before, none after; every other view identical.",
     "2026-12-22 issue 1534 (「Luna 嘴不是很好看」: her closed lips met along a jagged line and the inside of her mouth showed at the corners; the mesh around her mouth is too coarse to move into a clean line): her closed mouth is drawn from the front at 0.1 mm a pixel from her own textures, the lips' line laid onto one smooth curve that ends in her mouth's corners (a small smile), her mouth's inside painted over from around it, the lips smoothed along the line and a soft crease drawn (tools/coach-glb/lip_patch.py). The picture goes into a free place of her face's texture (no texture more), and a thin sheet (LipPatch, Head's own material) carries it 0.3 mm in front of her face, its edges sunk behind her skin; only mouthClosed brings it out (at rest it is folded into one point inside her head), so while she speaks nothing changes.",
     "2026-12-23 「做出一個9分的GLB, 要是全面的」「什麼都可以改，就是9分」：tools/coach-glb/luna_studio/edit.py 以合成正側面參考重建眉眼與髮流，重塑低髮髻、額鼻與下頷曲線，微調肩線及指尖，收耳，平順上衣摺痕並修補炭灰褲腰；耳寬比 1.125 → 1.122，胸前最突出位置占身高 0.7025 → 0.7028，上衣頂點最大位移 0 → 6.60 mm。保留原材質數、骨架及嘴形控制。",
-    "2026-12-24 Luna Iris. The base build above was further sculpted in Luna Violet (face, eyes, jaw and bun). Iris uses Violet as its supplied input. The Body and Head JPEGs and Body texture filter were updated for the inner shorts seams (#1958), closed racerback and mipmap padding. Rig and weights unchanged from Violet."
+    "2026-12-24 Luna Iris. The base build above was further sculpted in Luna Violet (face, eyes, jaw and bun). Iris uses Violet as its supplied input. The Body and Head JPEGs and Body texture filter were updated for the inner shorts seams (#1958), closed racerback and mipmap padding. Rig and weights unchanged from Violet.",
+    "Mira, 2026-12-24. Sculpted coordinated orbital area, lid and brow shapes, cheek, nose, jaw and neck. Recessed floating strands, smoothed hair and face normals, created brown iris shading on the original 256 square atlas.",
+    "Reweighted upper arms and shoulders on welded positions. Preserved the skeleton and joint hierarchy. Re-welded 229 jaw vertices. Kept the approved body and head atlases and the final folded lip sheet.",
+    "Added two skinned surface primitives for continuous lip contours and the upper dental arch using existing materials. Kept mouthOpen and mouthClosed, default to a closed smile.",
+    "Refreshed accessor bounds including sparse deltas and removed unused joint references. Reproduction from Iris is recorded in mira_finish.",
+    "2026-12-24. Aurora. Softened jaw, cheeks and nasal profile. Adjusted iris depth cues, eyelid and skin shading. Raised the cheeks and lower lids with the smile and kept the two original speech control names.",
+    "Sculpted a higher athletic knot and face-framing tapered locks. Reused the original brow atlas space for fibres. Added pearl studs bound to the Head joint. All 52 joints and 14 material slots retained.",
+    "Refined the underarms, collar and shoulder profile. Re-baked narrow garment boundaries in the Body texture to smooth the neckline and armholes. The new geometry and expressions are delivered through the standalone final binary stage in aurora_finish.",
+    "2026-12-24. Petal. Narrower resting mouth with a softly defined Cupid’s bow and fuller lower lip. Resculpted upper and lower lip volumes, contact, corners, oral lining and backing surfaces for the existing speech controls.",
+    "Modelled eight separately shaded upper tooth crowns, with rounded edges and a recessed, curved biting plane. Blended lip-edge normals with the adjacent skin for standard PBR lighting. Retained 52 joints, both speech controls and the existing 14 materials and 8 embedded images."
   ],
   "build": "python tools/coach-glb/glb_edit.py avatar_001_rigged_lit.glb luna.glb --lock model_lock.json --even 12 --cup 0.73 --firm 0.8 --firm-targets '{\"breast/breast-trans-up\":1.0}' --eyes 1.3 --top --shorts 0.70 --neat --hem 0.02 --top-colour #f08a96 --shorts-colour #ffd84d --wrists --face --cheeks 2.0 --belly 0.2 --young 1 --chin 1.5 --pretty 0.6 --crotch 0.055 --back 40 --back-out .09 --round-arms 1.0 --arm-trim 1.08 --arms 0.045 --forearm 0.88 --elbows 0.045 --knees 0.05 --wrist-blend 0.03 --shape-field face-outlines-20.json --neck-even && python tools/coach-glb/mouth_open.py luna.glb luna.glb && python tools/coach-glb/teeth.py luna.glb luna.glb && python tools/coach-glb/mouth_closed.py luna.glb luna.glb && python tools/coach-glb/recolour.py luna.glb luna.glb --top '#c7b6e8' --shorts '#3a3a48' --hair '#3b2a22' && python tools/coach-glb/one_sided.py luna.glb luna.glb && python tools/coach-glb/luna_studio/edit.py luna.glb luna.glb && python tools/coach-glb/seam_paint.py luna.glb luna.glb && python tools/coach-glb/weld_seam.py luna.glb luna.glb && python tools/coach-glb/lip_patch.py luna.glb luna.glb",
   "origin": "The author's own avatar, made in the Avatar project (avatar_001) on a MakeHuman body (CC0), AI-assisted. Parts by others: top by punkduck (CC BY 3.0), hair by Rehman Polanski (CC0). Not the Grab3D model the coach was made from before 2026-12-13.",
@@ -65,5 +74,26 @@
     "input_sha256": "41c2b1d55c25051cf133240075105ae80cf2d11feb872a13f8d6ccf91dc5b7b5",
     "command": "python tools/coach-glb/lunar_texture.py Luna-Violet.glb public/models/luna-v2.glb",
     "check": "node scripts/glb-ok.mjs public/models/luna-v2.glb"
+  },
+  "mira_finish": {
+    "input": "Yoga2@9ee88d7e25a47ba1468655337ffa94d69c7eda01:public/models/luna-v2.glb",
+    "input_sha256": "f60bbdd8018a27e3c8d3a17854566b00803e05f2b6f78e9a69d4d032fc247d19",
+    "command": "python tools/coach-glb/luna_mira/build.py Iris.glb Luna-Mira.glb",
+    "provenance": "build and texture_finish above describe earlier authoring stages. The pinned binary and this command reproduce the candidate.",
+    "check": "node scripts/glb-ok.mjs Luna-Mira.glb"
+  },
+  "aurora_finish": {
+    "input": "Luna-Mira.glb",
+    "input_sha256": "078cb7a668c24b91dce90d7b07c8c38ffd718fbed0f2bfd0ac7325bd92dba6e7",
+    "command": "python tools/coach-glb/luna_aurora/model.py Luna-Mira.glb Luna-Aurora.glb",
+    "check": "node scripts/glb-ok.mjs Luna-Aurora.glb",
+    "lineage": "The existing build and texture_finish fields describe earlier stages. From commit 9ee88d7e25a47ba1468655337ffa94d69c7eda01 run mira_finish followed by aurora_finish."
+  },
+  "petal_finish": {
+    "input": "Luna-Aurora.glb",
+    "input_sha256": "9f41488e3fe6550d2355b891f2fa12d08756faab33b2f71424d4cb44b7b038c5",
+    "command": "python tools/coach-glb/luna_petal/model.py Luna-Aurora.glb Luna-Petal.glb",
+    "check": "node scripts/glb-ok.mjs Luna-Petal.glb",
+    "lineage": "After mira_finish and aurora_finish apply petal_finish. Earlier entries describe the intermediate stages."
   }
 }
