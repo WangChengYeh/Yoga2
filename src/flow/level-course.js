@@ -3,10 +3,10 @@
 // show levels, the Tour's levels; a wardrobe, the building company or the pet shop teach none, 「new Tour list」):
 // 瑜伽館 基本課程一, 看房 基本課程二, 沙灘排球 訓練重點課程, then the pack's 山式, 前彎… After the last course they start
 // again from the first. Courses that are added (an uploaded pack) join the list, so they get levels too.
-import { COURSES } from '../coach/lesson/course.js?v=0.20.37';
-import { LEVELS } from '../levels/index.js?v=0.20.37';
-import { CHAPTERS } from '../levels/chapters.js?v=0.20.37';
-import { levelOrder, isLesson } from '../coach/roam/level-layout.js?v=0.20.37';
+import { COURSES } from '../coach/lesson/course.js?v=0.20.38';
+import { LEVELS } from '../levels/index.js?v=0.20.38';
+import { CHAPTERS } from '../levels/chapters.js?v=0.20.38';
+import { levelOrder, isLesson } from '../coach/roam/level-layout.js?v=0.20.38';
 
 /** Every course, in their order (Yoga, tour.js). */
 export const allCourses = () => COURSES;
