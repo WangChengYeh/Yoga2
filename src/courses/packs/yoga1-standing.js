@@ -248,6 +248,40 @@ export default {
         "right": -15
       }
     },
+    "warrior-1-ready": {
+      "lunge": {
+        "front": "right",
+        "stride": 28,
+        "wide": false
+      },
+      "feet": {
+        "left": 45
+      }
+    },
+    "warrior-1-ready-left": {
+      "lunge": {
+        "front": "left",
+        "stride": 28,
+        "wide": false
+      },
+      "feet": {
+        "right": 45
+      }
+    },
+    "warrior-2-ready": {
+      "legs": 35,
+      "feet": {
+        "right": 90,
+        "left": -15
+      }
+    },
+    "warrior-2-ready-left": {
+      "legs": 35,
+      "feet": {
+        "left": 90,
+        "right": -15
+      }
+    },
     "squat-ready": {
       "legs": 13
     }
@@ -1704,7 +1738,7 @@ export default {
         {
           "state": "SETUP",
           "seconds": 3,
-          "pose": "stand",
+          "pose": "warrior-1-ready",
           "show": "右腳往前一大步、腳尖朝前，左腳尖斜朝外約 45 度，骨盆朝前。",
           "say": "右腳往前站穩。"
         },
@@ -1732,7 +1766,7 @@ export default {
         {
           "state": "SETUP",
           "seconds": 3,
-          "pose": "stand",
+          "pose": "warrior-1-ready-left",
           "show": "換左腳往前一大步、腳尖朝前，右腳尖斜朝外約 45 度，骨盆朝前。",
           "say": "換左腳往前。"
         },
@@ -1830,7 +1864,7 @@ export default {
         {
           "state": "SETUP",
           "seconds": 3,
-          "pose": "stand",
+          "pose": "warrior-2-ready",
           "show": "雙腳打開一大步，右腳尖轉向右邊，左腳尖微微內轉，軀幹保持直立。",
           "say": "雙腳打開一大步。"
         },
@@ -1858,7 +1892,7 @@ export default {
         {
           "state": "SETUP",
           "seconds": 3,
-          "pose": "stand",
+          "pose": "warrior-2-ready-left",
           "show": "雙腳打開一大步，左腳尖轉向左邊，右腳尖微微內轉，軀幹保持直立。",
           "say": "雙腳打開一大步。"
         },

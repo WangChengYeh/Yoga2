@@ -26,7 +26,8 @@ export function crouched(motion, k) {
   return { ...motion, knee: mix(motion.knee || 0, 1.75), fold: mix(motion.fold || 0, .35), legSpread: mix(motion.legSpread || 0, .25), left: arm('left'), right: arm('right') };
 }
 
-export function createPlayCoach() {
+/** wayHome(state): in the town, the points of her way back to the mat, along the streets and the road down the hill; nothing: straight there. */
+export function createPlayCoach({ wayHome = () => null } = {}) {
   const me = { x: 0, z: 0, heading: 0, y: 0, queue: [], current: null, going: false, gait: 0, clock: 0 };
 
   // Tool calls (coach-tools.js checkTool) → small actions on the queue.
@@ -49,6 +50,13 @@ export function createPlayCoach() {
     }
   }
 
+  // From where she stands through the points ([[x, z], …]): a turn and a walk each.
+  function along(points, speed) {
+    const steps = []; let x = me.x, z = me.z;
+    for (const [px, pz] of points) { const metres = Math.hypot(px - x, pz - z); if (metres < .05) continue; steps.push({ type: 'turn', to: Math.atan2(px - x, pz - z) }, { type: 'walk', metres, speed }); x = px; z = pz; }
+    return steps;
+  }
+
   // Starts an action: turns get their target angle, walks their end point (kept on the map).
   let dances = 0; // each dance begun gets its own id (the cheer music follows it, play-mode.js)
   function begin(action) {
@@ -64,9 +72,8 @@ export function createPlayCoach() {
     }
     if (action.type === 'home') {
       // Face the mat, walk there, then face the camera again.
-      const metres = Math.hypot(me.x, me.z);
-      const steps = metres > .05 ? [{ type: 'turn', to: Math.atan2(-me.x, -me.z) }, { type: 'walk', metres }] : [];
-      me.queue.unshift(...steps, { type: 'turn', to: 0 });
+      const way = wayHome({ x: me.x, z: me.z });
+      me.queue.unshift(...along(way || [[0, 0]], way ? SPEED.town : undefined), { type: 'turn', to: 0 }); if (way) me.going = true;
       return null;
     }
     if (action.type === 'jump') return { ...action, t: 0, duration: action.times * SPEED.jump };
@@ -150,13 +157,7 @@ export function createPlayCoach() {
     /** Walks through the points ([[x, z], …]) at speed (m/s), instead of whatever she was doing. state.going: on that way still. */
     go(points, speed = SPEED.town) {
       me.queue = []; me.current = null; me.y = 0; me.going = false;
-      let x = me.x, z = me.z;
-      for (const [px, pz] of points) {
-        const metres = Math.hypot(px - x, pz - z);
-        if (metres < .05) continue;
-        me.queue.push({ type: 'turn', to: Math.atan2(px - x, pz - z) }, { type: 'walk', metres, speed });
-        x = px; z = pz; me.going = true;
-      }
+      me.queue.push(...along(points, speed)); me.going = me.queue.length > 0;
     },
     /** Standing still, she turns on the spot to a heading (the short way round). Busy: nothing. */
     turnTo(heading) { if (me.current || me.queue.length) return false; me.queue.push({ type: 'turn', to: heading }); return true; },

@@ -928,7 +928,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
   }
   // In a fold the hands hold her: on the shins (or, from higher up, the thighs), never on the knee and never in the air; in a deep fold the fingertips on the mat
   // beside the toes (Yoga Journal, Yoga Basics, Liforme: palms or fingertips on the shins, on blocks, or on the floor). fold in radians.
-  const FOLD_HANDS = [.9, 1.4], FOLD_MAT = [2, 2.55], WRIST_MOST = 30 * Math.PI / 180, TIPS_DOWN = .5; // how steep the hand stands on its fingertips (the sine): the wrist bends about 60°, not 90
+  const FOLD_HANDS = [.3, .65] /* from 17° on the way down, and up again with the hands on her thighs: her back is held */, FOLD_MAT = [2, 2.55], WRIST_MOST = 30 * Math.PI / 180, TIPS_DOWN = .5; // how steep the hand stands on its fingertips (the sine): the wrist bends about 60°, not 90
   function handsInFold(fold, motion, mat) {
     const on = THREE.MathUtils.smoothstep(fold, ...FOLD_HANDS), low = THREE.MathUtils.smoothstep(fold, ...FOLD_MAT); if (!on || !bulk) return;
     for (const a of arms) {
@@ -1029,7 +1029,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     // inner groin's skin and the shorts caved in there (#1819, the person's iPhone picture). A lunge (戰士二式) turns
     // TURN_OUT_LUNGE at the hip (#1826): all of it sank the groin the same way; at 0.8 the bent knee is still over the toes.
     if (feetOut) for (const { upLeg, leg, sign, key } of legs) if (feetOut[key]) {
-      const share = !leg ? 1 : lunge?.stride ? TURN_OUT_LUNGE : TURN_OUT_THIGH;
+      const share = !leg ? 1 : THREE.MathUtils.lerp(TURN_OUT_THIGH, TURN_OUT_LUNGE, THREE.MathUtils.smoothstep(lunge?.stride || 0, 0, .5)) /* from the step into the bend: not at once */;
       turn(upLeg, up, sign * feetOut[key] * share); if (share < 1) turn(leg, up, sign * feetOut[key] * (1 - share));
     }
     // fold: a hip hinge. The pelvis tips forward with a straight back (「人不能駝背」), the legs stay upright.
@@ -1071,7 +1071,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
       const thighAngle = Math.acos(Math.max(-1, Math.min(1, (reach - shinLength) / thigh)));
       for (const { upLeg, leg, foot, toe, sign, key } of legs) {
         const front = key === lunge.front, angle = front ? thighAngle : lunge.stride;
-        if (lunge.wide) { turn(upLeg, bend, sign * angle); if (front) turn(leg, bend, -sign * angle); }
+        if (lunge.wide) { turn(upLeg, bend, sign * (angle + spread)); if (front) turn(leg, bend, -sign * angle); } // spread: the step out, both legs straight, that the bend begins from
         else { turn(upLeg, swing, front ? -angle : angle); turn(leg, swing, front ? angle : back); if (!front && back) backFoot = { foot, toe, lift }; }
       }
       // Her legs at rest are not plumb, so the angles above are near: the front thigh, the shin still upright, comes down until
@@ -1084,7 +1084,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
         if (lunge.wide) { turn(f.upLeg, bend, -f.sign * by); turn(f.leg, bend, f.sign * by); } else { turn(f.upLeg, swing, by); turn(f.leg, swing, -by); }
       }
     }
-    if (spread > 0 && !knee && legs.length === 2) {
+    if (spread > 0 && !knee && !(lunge?.stride && lunge.wide) && legs.length === 2) {
       // Swing each leg out in the frontal plane, then lower the hips so the
       // feet stay on the floor.
       let drop = 0;
