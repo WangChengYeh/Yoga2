@@ -48,4 +48,12 @@ final class PcmRing {
         long from = Math.max(start(), end - most);
         return lastEnd >= 0 ? Math.max(from, lastEnd) : from;
     }
+
+    /**
+     * After a round that ended because nothing was said: its last `again` samples once more, when the next round starts at
+     * most `gap` samples later. A word begun just then was in the old round's sound, but not yet in its text, and lost its start.
+     */
+    synchronized long afterQuiet(long lastEnd, int again, int gap, int most) {
+        return lastEnd >= 0 && end - lastEnd <= gap ? Math.max(start(), lastEnd - again) : roundStart(lastEnd, most);
+    }
 }
