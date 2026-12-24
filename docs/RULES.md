@@ -50,8 +50,8 @@
 11. **主機的 `[主機]` PR 不等人核准就合**（人 2026-12-22）：必要的檢查都過了就合併；檢查沒過不能硬合，照實回報。
 12. **例外：送商店的 0.X.0 先跑完整測試**（#1749 第 5 點，2026-12-22 Agent 1 先照現狀定，ChengYeh 可以改）：`scripts/release.sh X.Y.0 --bump`（新的小版本，要建 App、送商店）照舊先跑 `scripts/release-test.mjs`，沒過就不開版號 PR。網頁版（`--web`）和 0.X.Y（Y > 0）不跑。這是第 5、6 條唯一的例外；細節在 `docs/BUILD-TEST.md`「穩定版發布測試（0.X.0）」。
 13. **例外：CI 也跑不用手機的 App 純邏輯測試**（#1752 第 4 點）：第 2 條的「只跑網頁版」不包括這些，因為它們不到一分鐘、不用模擬器：單元測試裡用 `javac` 編 Android 純 Java 類別的測試檔（沒有 JDK 就跳過），和 whole-app 用 .NET 跑的 `windows/Tests/RoundGateTest.csproj`。不加新的 App 建置或模擬器。
-14. **whole-app 失敗不自動開 issue**（#1752 第 3 點）：公開 repo 不給 CI 寫入權限；Agent 3 每一輪例行檢查先看 `gh run list --branch main --workflow pages.yml`，紅了就開 issue。
-15. **App 發版時的 Android 手機測試由 Agent 2 跑**（#1780；Android 手機只有 Agent 2 用，見上表）：`android/test.sh`（自我測試），0.X.0 再加 `scripts/android-sound-check.sh`（表演聲音，會出聲，照第 9 條只在白天跑）。Agent 1 發 App 版時不接 Android 手機，跑完由 Agent 2 把結果補進 Release。
+14. **whole-app 失敗不自動開 issue**（#1752 第 3 點）：公開 repo 不給 CI 寫入權限；Agent 1 每一輪例行檢查先看 `gh run list --branch main --workflow pages.yml`，紅了就開 issue。
+15. **App 發版時的 Android 手機測試由 Agent 2 跑**（#1780；Android 手機只有 Agent 2 用，見上表）：`android/test.sh`（自我測試），0.X.0 再加 `scripts/android-sound-check.sh`（表演聲音，會出聲，照第 9 條只在白天跑）。Agent 1 發 App 版時不接 Android 手機，跑完由 Agent 2 把結果補進 Release。iPhone、模擬器和 Mac 版 App 的測試由 Agent 3 跑（設備表），結果一樣補進 Release。
 16. **看到成功才往下走**：合併、發版的腳本要看到「這個 commit 的檢查通過」才做下一步。沒有結果、還在跑、連不上、被取消都不算通過；失敗要說出來，不拿上一次的結果來填。停到一半，再跑同一個指令要接得下去：換版號換到一半停下來就整個還原；資料夾裡有還沒提交的東西就什麼都不動，說出清乾淨的指令；App 用那個版本自己的 commit 建。做法在 `docs/BUILD-TEST.md`，測試 `tests/release-*.test.js`（每個檔只跑一、兩次發版腳本，Mac 忙的時候才不會超時、擋住發布）。
 17. **測試要真的跑那條規則**：一條規則跨好幾個模組時，要有一個測試把真的模組照 `app.js` 的接法接起來，照人的走法跑，含做到一半離開（例：`tests/lesson-after-pause.test.js`、`tests/level-flow.test.js`）。替身的回答要跟真的一樣。只有跑不起來的（Swift、Kotlin、C# 的原生程式）才用讀文字的方式檢查，而且要寫進 `docs/BUILD-TEST.md`「改了原生程式，要在真的裝置上試的」。
 18. **文件和註解只寫現在怎麼做和為什麼**（人 2026-12-23：「一些舊得錯誤的做法，不用一直標記，記新的，舊的放changelog」）：以前怎麼錯、哪一版改的，寫進 `CHANGELOG.md`，或留在 git 記錄。原因、人的原話、issue 編號留著。行為改了，同一個 PR 就改文件；整份不用了的文件移到 `docs/archive/`。**文件要持續更新**（人 2026-12-24：「要持續修改文件」）：每次發版後，Agent 3 跑 `node scripts/docs-behind.mjs`，把上一次對照之後改了什麼（`CHANGELOG.md` 和列出來的程式）和文件對一次，漏改的開 PR 補上，再把文件開頭的「對照到 vX.Y.Z」改成那一版。舊版本量到的數字留著它的版號和日期，不寫成現在的。
@@ -61,14 +61,14 @@
     - **姿勢、骨架（`src/coach/lesson/rig.js`）、教練的 GLB**：把每一課停留的姿勢、三位教練、正面和側面都畫出來，再放大髖部、手、腳踝，一張一張看過，才算做完。換掉教練的模型照第 21 條。
     - **每個平台都有人看**：iPhone 由 Agent 3 看（目前用 Mac 的模擬器），Android 由 Agent 2 在手機上截圖看，網頁由 Agent 1 看完整測試存下的圖和真的頁面，直的橫的都看。主頻道的 Claude 最後再看一次三個平台的圖。
     - **沒看到的寫「沒看過」，不算通過。**
-    - 人最後看一張前後對照圖和幾行說明，決定收不收。
+    - 人最後看一張前後對照圖和幾行說明，決定收不收。教練的模型在合併之後才給人看（第 21 條）。
 20. **交給 ChatGPT 的 issue，標題要看得出來**（人 2026-12-25：「有一个规则是要把标题把它改成像说 ChatGPT，好，那我就请 ChatGPT 去修这些问题呀」）：標題開頭寫 `[ChatGPT]`，人看標題就能直接叫 ChatGPT 去修。
     - 例：`[ChatGPT] 兩手舉高時，上衣腋下的邊緣像階梯（ROXY、NOVA、沙灘隊友看得最清楚）`（#2179）。
     - Cosplay 主機程式的 issue 照 `CLAUDE.md` 以 `[主機]` 開頭，後面接 `[ChatGPT]`：`[主機][ChatGPT] 哪一步、看到什麼`。
     - 人只會叫 ChatGPT「去看 GitHub」，不貼文字，也不說看哪一則留言（人：「不是要求他去看哪一则看哪一则，是叫他去看 GitHub 就好」）。所以最新、完整的要求寫在 issue 內文的最上面：改哪個檔、改什麼、什麼不能動、送 PR 前自己要跑哪些檢查。要求改了就改內文，不放在留言。ChatGPT 看到「去看 GitHub」要做什麼，寫在 `AGENTS.md`。
     - **內文第一行寫球在誰手上**（和 Avatar 一樣）：`球在：ChatGPT（改模型）`、`球在：Claude（檢查 PR #…）`。做完的人改這一行，下一個人看到就做，不用人傳話（人：「你要讓整个流程是顺的，然后我不用在那边传讯息啊」）。
     - **Claude 檢查沒過**：把哪一項、量到多少、門檻多少寫在內文最上面，球改回 ChatGPT；ChatGPT 另開新的 PR，舊的關掉，同一題只留一個開著的 PR。
-    - **ChatGPT 有問題**寫在 issue 留言，由 Claude 改內文來回答；只有外觀好不好、換不換才問人。人說的「可以」「重做」只有人自己能說，誰都不能替他登記。
+    - **ChatGPT 有問題**寫在 issue 留言，由 Claude 改內文來回答；只有要做成什麼樣子才問人。人說的「可以」「重做」只有人自己能說，誰都不能替他登記。
     - **Agent 1 每 10 分鐘巡一次**：看球在 Claude 手上的 `[ChatGPT]` issue 和 ChatGPT 新開的 PR，看到就開始檢查，不等人通知。
     - 只有真的要 ChatGPT 做的才加；改成別人做，標題就拿掉。
 21. **換教練的模型，兩邊都檢查過才合併**（人 2026-12-25：「从 ChatGPT 就应该要 check，然后 check 过了才可以上来。上来之后，你这边主端还是要再 check 一下，然后两边都过了就可以再进去」）：ChatGPT 送 PR 前自己先跑，結果附在 PR；PR 上 Agent 1 再跑一次；兩邊都過就由 Agent 1 直接合併，不等人點頭，合併後把前後對照圖給人看（人 2026-12-25：「之前说好要我点了，后来不是有改正吗？」）。ChatGPT 不自己合併；合併到 `main`，網頁就會換成新的。（主機程式的 PR 不在此限，照第 11 條。）跑哪些見 [GLB_CHANGE.md](GLB_CHANGE.md)。
