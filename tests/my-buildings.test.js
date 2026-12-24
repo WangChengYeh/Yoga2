@@ -42,7 +42,7 @@ test('建築公司 is a room: no show, no lesson; in by its door to choosing', (
 const host = (states = ['queued', 'building', 'done']) => { const did = []; return { did, send: async (path, body, headers) => { did.push(['send', path, headers['X-Building-Id'], JSON.parse(body)]); return { status: 202, data: {} }; }, ask: async path => { did.push(['ask', path]); return { status: 200, data: { state: states.shift() || 'done', name: '海邊燈塔' } }; }, take: async path => { did.push(['take', path]); return new Uint8Array([1, 2, 3]); } }; };
 test('asked by an ID made here; looked for until it is made; kept; the page starts again only at a free moment', async () => {
   const h = host(), kept = new Map(), timers = [], storage = memory(); let free = false, reloads = 0;
-  const mine = createMyBuildings({ host: h, store: { put: async (id, b) => kept.set(id, b), get: async id => kept.get(id) }, storage, free: () => free, reload: () => reloads++, later: fn => timers.push(fn) });
+  const mine = createMyBuildings({ check: async () => {} /* signed: tests/building-signature.test.js */, host: h, store: { put: async (id, b) => kept.set(id, b), get: async id => kept.get(id) }, storage, free: () => free, reload: () => reloads++, later: fn => timers.push(fn) });
   assert.deepEqual(await mine.ask({ text: '   ' }), { ok: false, why: '先說說想要什麼樣的房子。' });
   assert.equal((await mine.ask({ text: '海邊的紅色燈塔，裡面有海豚表演' })).ok, true); const [, path, id, body] = h.did[0]; assert.equal(path, '/api/building'); assert.match(id, /^[0-9a-f]{16}$/); assert.equal(body.text, '海邊的紅色燈塔，裡面有海豚表演'); assert.equal(body.photo, undefined);
   for (let i = 0; i < 9 && timers.length; i++) await timers.shift()();
@@ -106,7 +106,7 @@ test('issue 1076: a kept one is taken again at the start when Claude packed a ne
   const id = '637502eb60b8d988', storage = memory(), timers = [], kept = new Map(), took = []; let version = 'v1', reloads = 0;
   storage.setItem(MY_BUILDINGS_KEY, JSON.stringify([{ id, state: 'kept', name: '歷史課堂', at: 1 }])); // kept before versions: taken again once
   const h = { send: async () => ({ status: 202, data: {} }), ask: async () => ({ status: 200, data: { state: 'done', name: '歷史課堂', version } }), take: async path => { took.push(path); return new Uint8Array([1]); } };
-  const start = () => { const mine = createMyBuildings({ host: h, store: { put: async (k, b) => kept.set(k, b), get: async k => kept.get(k) }, storage, free: () => true, reload: () => reloads++, later: fn => timers.push(fn) }); mine.watch(); return mine; };
+  const start = () => { const mine = createMyBuildings({ check: async () => {} /* signed: tests/building-signature.test.js */, host: h, store: { put: async (k, b) => kept.set(k, b), get: async k => kept.get(k) }, storage, free: () => true, reload: () => reloads++, later: fn => timers.push(fn) }); mine.watch(); return mine; };
   start(); for (let i = 0; i < 9 && timers.length; i++) await timers.shift()(); assert.equal(took.length, 1); assert.equal(reloads, 1);
   start(); for (let i = 0; i < 9 && timers.length; i++) await timers.shift()(); assert.equal(took.length, 1, 'the same version: not again'); assert.equal(reloads, 1);
   version = 'v2'; const mine = start(); for (let i = 0; i < 9 && timers.length; i++) await timers.shift()(); assert.equal(took.length, 2); assert.equal(mine.list[0].version, 'v2'); assert.equal(mine.list[0].state, 'kept');
@@ -115,7 +115,7 @@ test('issue 1076: a kept one is taken again at the start when Claude packed a ne
 test('issue 1075: a friend\'s building comes in by its ID, looked up first; mine are given by their IDs', async () => {
   const storage = memory(), timers = [], asked = []; const ids = { '637502eb60b8d988': { state: 'done', name: '歷史課堂', version: 'v1' }, ['c'.repeat(16)]: { state: 'failed' } };
   const h = { ask: async path => { const one = path.split('/').pop(); asked.push(one); return ids[one] ? { status: 200, data: ids[one] } : { status: 404, data: {} }; }, take: async () => new Uint8Array([1]) };
-  const mine = createMyBuildings({ host: h, store: { put: async () => {}, get: async () => null }, storage, free: () => false, later: fn => timers.push(fn) });
+  const mine = createMyBuildings({ check: async () => {} /* signed: tests/building-signature.test.js */, host: h, store: { put: async () => {}, get: async () => null }, storage, free: () => false, later: fn => timers.push(fn) });
   assert.match((await mine.take('hello')).why, /16 個/);
   assert.match((await mine.take('d'.repeat(16))).why, /找不到/); assert.match((await mine.take('c'.repeat(16))).why, /沒有蓋成/); assert.equal(mine.list.length, 0, 'nothing kept for a wrong ID');
   assert.equal((await mine.take('ID：637502EB60B8D988')).ok, true); for (let i = 0; i < 9 && timers.length; i++) await timers.shift()();
@@ -131,7 +131,7 @@ test('issue 1075: a friend\'s building comes in by its ID, looked up first; mine
 test('issue 1075: one moves out of the block; its ID is said so it comes back; the town is laid out again at a free moment', async () => {
   const id = '637502eb60b8d988', storage = memory(), gone = []; let reloads = 0, free = false;
   storage.setItem(MY_BUILDINGS_KEY, JSON.stringify([{ id, state: 'kept', name: '歷史課堂', at: 1 }, { id: 'b'.repeat(16), state: 'building', at: 2 }]));
-  const mine = createMyBuildings({ host: {}, store: { get: async () => null, put: async () => {}, remove: async k => gone.push(k) }, storage, free: () => free, reload: () => reloads++, later: () => {} });
+  const mine = createMyBuildings({ check: async () => {} /* signed: tests/building-signature.test.js */, host: {}, store: { get: async () => null, put: async () => {}, remove: async k => gone.push(k) }, storage, free: () => free, reload: () => reloads++, later: () => {} });
   const c = createCompany({ mine }); c.enter(); await c.choose(c.view.options.findIndex(o => o.text === '我的街區'));
   await c.choose(c.view.options.findIndex(o => o.text === '移走一棟')); assert.equal(c.view.ask, '要移走哪一棟？');
   free = true; await c.choose(c.view.options.findIndex(o => o.text === '歷史課堂'));
@@ -160,7 +160,7 @@ test('issue 1084: one string per device goes with every request; a friend\'s str
       if (path === '/api/buildings/public') return { status: 200, data: [{ id: 'e'.repeat(16), name: '書店' }] }; if (path.startsWith('/api/building/')) return { status: 200, data: { state: 'done', name: '燈塔', version: 'v1' } }; return { status: 404, data: {} }; },
     take: async () => new Uint8Array([0xff, 0xd8]) };
   storage.setItem(MY_BUILDINGS_KEY, JSON.stringify([{ id: '637502eb60b8d988', state: 'kept', name: '歷史課堂', version: 'v1', at: 1 }, { id: 'b'.repeat(16), state: 'kept', name: '舊屋', version: 'v1', at: 2 }, { id: 'd'.repeat(16), state: 'kept', from: 'other', name: '別人', version: 'v1', at: 3 }]));
-  const timers = []; const mine = createMyBuildings({ host: h, store: { put: async () => {}, get: async () => null }, storage, me: () => me, free: () => false, later: fn => timers.push(fn) });
+  const timers = []; const mine = createMyBuildings({ check: async () => {} /* signed: tests/building-signature.test.js */, host: h, store: { put: async () => {}, get: async () => null }, storage, me: () => me, free: () => false, later: fn => timers.push(fn) });
   mine.watch(); for (let i = 0; i < 9 && timers.length; i++) await timers.shift()();
   assert.deepEqual(posted.filter(p => p.endsWith('/claim')), ['/api/building/637502eb60b8d988/claim', `/api/building/${'b'.repeat(16)}/claim`], 'only its own, not one taken from a friend');
   assert.deepEqual(mine.list.map(o => o.claimed), [true, 'other', undefined]); posted.length = 0; mine.watch(); for (let i = 0; i < 9 && timers.length; i++) await timers.shift()(); assert.equal(posted.filter(p => p.endsWith('/claim')).length, 0, 'once');
@@ -216,7 +216,7 @@ test('the person: 「做「綁定碼」功能」: one phone gives a code, the ne
   const storage = memory(), reloads = [], sent = []; let me = '1111222233334444';
   const h = { send: async (path, body, headers) => { sent.push(path); if (path === '/api/player/pair') return { status: 200, data: { code: '123456', seconds: 600 } }; if (path === '/api/player/pair/123456') return { status: 200, data: { player: 'a'.repeat(16) } }; return { status: 404, data: {} }; },
     ask: async path => path === `/api/player/${'a'.repeat(16)}/buildings` ? { status: 200, data: [{ id: 'b'.repeat(16), name: '燈塔' }] } : { status: 404, data: {} }, take: async () => new Uint8Array([1]) };
-  const mine = createMyBuildings({ host: h, store: { put: async () => {}, get: async () => null }, storage, me: () => me, use: id => (me = id, true), reload: () => reloads.push(1), later: () => {} });
+  const mine = createMyBuildings({ check: async () => {} /* signed: tests/building-signature.test.js */, host: h, store: { put: async () => {}, get: async () => null }, storage, me: () => me, use: id => (me = id, true), reload: () => reloads.push(1), later: () => {} });
   const c = createCompany({ mine }); c.enter(); await c.choose(c.view.options.findIndex(o => o.text === '我的街區'));
   await c.choose(c.view.options.findIndex(o => o.text === '綁定新手機')); assert.match(c.view.warning, /綁定碼：123456（10 分鐘內有效/);
   assert.match((await mine.pair('12')).why, /6 個數字/); assert.match((await mine.pair('999999')).why, /不對，或已經過期/);
@@ -229,7 +229,7 @@ test('issue 1104: 「改成：第一次加進來，第二次才走過去」: the
   const h = { send: async () => ({ status: 200, data: {} }), take: async () => new Uint8Array([1]),
     ask: async path => path === '/api/player/cywang/buildings' ? { status: 200, data: [{ id: 'a'.repeat(16), name: '燈塔' }] } : path.startsWith('/api/building/') ? { status: 200, data: { state: 'done', name: '燈塔', version: 'v1' } } : { status: 404, data: {} } };
   const added = [], grew = [], reloads = [];
-  const mine = createMyBuildings({ host: h, store: { put: async () => {}, get: async () => null }, storage, me: () => '1111222233334444', free: () => true, reload: () => reloads.push(1), later: fn => timers.push(fn),
+  const mine = createMyBuildings({ check: async () => {} /* signed: tests/building-signature.test.js */, host: h, store: { put: async () => {}, get: async () => null }, storage, me: () => '1111222233334444', free: () => true, reload: () => reloads.push(1), later: fn => timers.push(fn),
     unpack: async () => ({ level: { id: 'own-aaaaaaaa' } }), add: m => (added.push(m.level.id), true), grown: () => grew.push(1) });
   const c = createCompany({ mine, go: id => (went.push(id), '好') }); c.enter(); await c.choose(c.view.options.findIndex(o => o.text === '我的街區'));
   await c.choose(c.view.options.findIndex(o => o.text === '看別人的房子')); c.heard('cywang'); for (let i = 0; i < 6; i++) await new Promise(r => setTimeout(r, 0));
@@ -252,7 +252,7 @@ test('the person: 「新房子就是選一個空地蓋」 (「自動挑空地，
   const { gateSpots, lotsOf, chapterMap } = await import('../src/coach/roam/level-layout.js'); const { TOWN } = await import('../src/coach/roam/level-layout.js');
   const storage = memory(); storage.setItem('yoga2.my-buildings.v1', JSON.stringify([{ id: 'a'.repeat(16), state: 'kept' }, { id: 'b'.repeat(16), state: 'kept' }, { id: 'c'.repeat(16), state: 'kept' }]));
   const h = { send: async () => ({ status: 202, data: {} }), ask: async () => ({ status: 200, data: { state: 'building' } }), take: async () => new Uint8Array([1]) };
-  const mine = createMyBuildings({ host: h, store: { put: async () => {}, get: async () => null, remove: async () => {} }, storage, me: () => '1111222233334444', later: () => {} });
+  const mine = createMyBuildings({ check: async () => {} /* signed: tests/building-signature.test.js */, host: h, store: { put: async () => {}, get: async () => null, remove: async () => {} }, storage, me: () => '1111222233334444', later: () => {} });
   assert.deepEqual(mine.list.map(o => o.lot), [0, 1, 2], 'those from before get lots in their order: nothing moves');
   await mine.remove('b'.repeat(16)); assert.deepEqual(mine.list.map(o => o.lot), [0, 2], 'its lot stays empty');
   await mine.take('d'.repeat(16)); assert.deepEqual(mine.list.map(o => [o.id[0], o.lot]), [['a', 0], ['c', 2], ['d', 1]], 'the new one takes the empty lot');
@@ -265,7 +265,7 @@ test('issue 1241: 「要可以重做、然後更新」: its owner says it again;
   const id = 'fa47398c4ea281ff', storage = memory(), timers = [], kept = new Map([[id, new Uint8Array([1])]]), sent = []; let state = { state: 'done', name: '水上樂園', version: 'v1' }, reloads = 0;
   storage.setItem(MY_BUILDINGS_KEY, JSON.stringify([{ id, state: 'kept', name: '水上樂園', version: 'v1', lot: 0, at: 1 }, { id: 'b'.repeat(16), state: 'kept', from: 'other', name: '朋友的', version: 'v1', lot: 1, at: 2 }]));
   const h = { send: async (path, body) => { sent.push([path, JSON.parse(body)]); return { status: 202, data: {} }; }, ask: async () => ({ status: 200, data: state }), take: async () => new Uint8Array([2]) };
-  const mine = createMyBuildings({ host: h, store: { put: async (k, b) => kept.set(k, b), get: async k => kept.get(k) }, storage, free: () => true, reload: () => reloads++, later: fn => timers.push(fn) });
+  const mine = createMyBuildings({ check: async () => {} /* signed: tests/building-signature.test.js */, host: h, store: { put: async (k, b) => kept.set(k, b), get: async k => kept.get(k) }, storage, free: () => true, reload: () => reloads++, later: fn => timers.push(fn) });
   assert.equal((await mine.redo(id, { text: '  ' })).ok, false, 'words first');
   assert.equal((await mine.redo('c'.repeat(16), { text: 'x' })).ok, false, 'only one in the block');
   assert.deepEqual(await mine.redo(id, { text: '水更真實，加大滑水道' }), { ok: true }); assert.equal(timers.length, 1); assert.match(sent[0][1].once, /^[0-9a-f]{16}$/); assert.deepEqual(sent, [[`/api/building/${id}/redo`, { text: '水更真實，加大滑水道', once: sent[0][1].once }]]);
@@ -286,7 +286,7 @@ test('issue 1241: 「然後更新」: while the app is open, kept ones are looke
   const id = '637502eb60b8d988', storage = memory(), kept = new Map([[id, new Uint8Array([1])]]), slow = []; let version = 'v1', reloads = 0;
   storage.setItem(MY_BUILDINGS_KEY, JSON.stringify([{ id, state: 'kept', name: '水上樂園', version: 'v1', claimed: true, lot: 0, at: 1 }]));
   const h = { send: async () => ({ status: 200, data: {} }), ask: async () => ({ status: 200, data: { state: 'done', name: '水上樂園', version } }), take: async () => new Uint8Array([2]) };
-  const mine = createMyBuildings({ host: h, store: { put: async (k, b) => kept.set(k, b), get: async k => kept.get(k) }, storage, reload: () => reloads++, later: () => {}, slowly: fn => slow.push(fn) });
+  const mine = createMyBuildings({ check: async () => {} /* signed: tests/building-signature.test.js */, host: h, store: { put: async (k, b) => kept.set(k, b), get: async k => kept.get(k) }, storage, reload: () => reloads++, later: () => {}, slowly: fn => slow.push(fn) });
   mine.watch(); mine.watch(); assert.equal(slow.length, 1, 'one slow look, however often watch is called');
   slow[0](); await new Promise(r => setTimeout(r, 5)); assert.equal(reloads, 0, 'the same version: nothing');
   version = 'v2'; slow[0](); await new Promise(r => setTimeout(r, 5)); assert.equal(mine.list[0].version, 'v2'); assert.deepEqual(kept.get(id), new Uint8Array([2])); assert.equal(reloads, 1, 'in the town at a free moment');
@@ -303,7 +303,7 @@ test('issue 1566: the store apps take no player\'s building: nothing asked of th
   const kept = JSON.stringify([{ id: '637502eb60b8d988', state: 'kept', lot: 0, name: '舊房子', at: 1 }, { id: '0123456789abcdef', state: 'sent', at: 2 }]);
   const storage = { getItem: (k) => (k === MY_BUILDINGS_KEY ? kept : null), setItem() {} };
   const timers = [];
-  const mine = createMyBuildings({ closed: closedOn('ios'), host, store, storage, later: (fn) => timers.push(fn), slowly: (fn) => { timers.push(fn); return 0; }, add: (b) => { added.push(b); return true; }, unpack: async (b) => { unpacked.push(b); return {}; }, me: () => '1111111111111111', use: () => {} });
+  const mine = createMyBuildings({ check: async () => {} /* signed: tests/building-signature.test.js */, closed: closedOn('ios'), host, store, storage, later: (fn) => timers.push(fn), slowly: (fn) => { timers.push(fn); return 0; }, add: (b) => { added.push(b); return true; }, unpack: async (b) => { unpacked.push(b); return {}; }, me: () => '1111111111111111', use: () => {} });
   assert.equal(await mine.restore(), 0, 'what the device kept stays out of the town');
   mine.watch(); assert.equal(timers.length, 0, 'nothing is looked for');
   for (const got of [await mine.ask({ text: '一間咖啡店' }), await mine.redo('637502eb60b8d988', { text: '改高一點' }), await mine.take('637502eb60b8d988'), await mine.browse(''), await mine.pairCode(), await mine.pair('123456')]) { assert.equal(got.ok, false); assert.match(got.why, /跟著 App 更新/); }
@@ -367,12 +367,12 @@ test('issue 1966: the company room listens while it asks what to build, and only
 
 test('issue 1966: a building taken away: the page starts anew once they have left the room, its ID on the screen till then', async () => {
   const storage = memory(); storage.setItem(MY_BUILDINGS_KEY, JSON.stringify([{ id: 'a'.repeat(16), state: 'kept', name: '燈塔', from: 'other' }])); let inside = true, starts = 0; const timers = [];
-  const mine = createMyBuildings({ host: { ask: async () => ({ status: 200, data: {} }), send: async () => ({ status: 200, data: {} }), take: async () => new Uint8Array() }, store: { put: async () => {}, get: async () => null, remove: async () => {} }, storage, inRoom: () => inside, reload: () => starts++, later: fn => timers.push(fn) });
+  const mine = createMyBuildings({ check: async () => {} /* signed: tests/building-signature.test.js */, host: { ask: async () => ({ status: 200, data: {} }), send: async () => ({ status: 200, data: {} }), take: async () => new Uint8Array() }, store: { put: async () => {}, get: async () => null, remove: async () => {} }, storage, inRoom: () => inside, reload: () => starts++, later: fn => timers.push(fn) });
   assert.equal(await mine.remove('a'.repeat(16)), true); await timers.shift()(); assert.equal(starts, 0); inside = false; await timers.shift()(); assert.equal(starts, 1); assert.equal(timers.length, 0);
 });
 test('issue 1966: a house made again comes into the town once they are out of the show and the rooms, by itself', async () => {
   const id = 'a'.repeat(16), storage = memory(), timers = []; storage.setItem(MY_BUILDINGS_KEY, JSON.stringify([{ id, state: 'kept', name: '燈塔', version: 'v1', lot: 0, redo: true, claimed: true }])); let busy = true, inside = false, starts = 0;
-  const mine = createMyBuildings({ host: { ask: async () => ({ status: 200, data: { state: 'done', name: '新燈塔', version: 'v2' } }), send: async () => ({ status: 200, data: {} }), take: async () => new Uint8Array([1]) }, store: { put: async () => {}, get: async () => null }, storage, unpack: async () => ({}), free: () => !busy, inRoom: () => inside, reload: () => starts++, later: fn => timers.push(fn), slowly: () => 1 });
+  const mine = createMyBuildings({ check: async () => {} /* signed: tests/building-signature.test.js */, host: { ask: async () => ({ status: 200, data: { state: 'done', name: '新燈塔', version: 'v2' } }), send: async () => ({ status: 200, data: {} }), take: async () => new Uint8Array([1]) }, store: { put: async () => {}, get: async () => null }, storage, unpack: async () => ({}), free: () => !busy, inRoom: () => inside, reload: () => starts++, later: fn => timers.push(fn), slowly: () => 1 });
   const next = async () => { const all = timers.splice(0); for (const f of all) await f(); };
   mine.watch(); await next(); await next(); assert.equal(starts, 0, 'in a show'); busy = false; inside = true; await next(); assert.equal(starts, 0, 'typing in the room'); inside = false; await next(); assert.equal(starts, 1);
 });
@@ -394,7 +394,7 @@ test('issue 1241: 「重做」 sent again after a lost answer carries the same n
     if (url === 'https://pages/report-url.json') return new Response(JSON.stringify({ urls: ['https://one.trycloudflare.com', 'https://two.trycloudflare.com'] }));
     bodies.push([new URL(url).host, JSON.parse(options.body)]); if (url.startsWith('https://one.')) throw new TypeError('the answer was lost'); return new Response('{"state":"queued"}', { status: 202 });
   };
-  const mine = createMyBuildings({ host: createHost({ file: 'https://pages/report-url.json', fetch }), store: { put: async () => {}, get: async () => null }, storage, later: () => {} });
+  const mine = createMyBuildings({ check: async () => {} /* signed: tests/building-signature.test.js */, host: createHost({ file: 'https://pages/report-url.json', fetch }), store: { put: async () => {}, get: async () => null }, storage, later: () => {} });
   assert.deepEqual(await mine.redo(id, { text: '改高一點' }), { ok: true }); assert.deepEqual(await mine.redo(id, { text: '再高一點' }), { ok: true });
   assert.deepEqual(bodies.map(b => b[0]), ['one.trycloudflare.com', 'two.trycloudflare.com', 'one.trycloudflare.com', 'two.trycloudflare.com']);
   const [a, b, c, d] = bodies.map(x => x[1].once); assert.match(a, /^[0-9a-f]{16}$/); assert.equal(a, b); assert.equal(c, d); assert.notEqual(a, c);
