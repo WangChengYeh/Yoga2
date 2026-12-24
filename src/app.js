@@ -275,7 +275,7 @@ async function init() {
     },
   });
   resize(true);
-  new ResizeObserver(() => { resize(true); if (state.ready && picture.owes) { if (levels?.drivesCoach()) levels.frame(); else if (stageCamera.source === 'lesson' && $('auto-frame')?.checked) autoFraming?.update(performance.now()); /* laid out for the new size, not the plain front view: she stood small for one refresh as the person's camera came on (issue 2198) */ picture.draw(scene, camera); } /* it comes after this refresh's own frame: the screen would show an empty one */ }).observe($('viewport'));
+  new ResizeObserver(() => { resize(true); if (state.ready && picture.owes) { if (levels?.drivesCoach()) levels.frame(); else if (stageCamera.source === 'lesson') { if ($('auto-frame')?.checked) autoFraming?.update(performance.now()); else practiceView?.step(); } /* laid out for the new size, not the plain front view: she stood small for one refresh as the person's camera came on (issue 2198) */ picture.draw(scene, camera); } /* it comes after this refresh's own frame: the screen would show an empty one */ }).observe($('viewport'));
   animate(0);
 
   const started = performance.now();
