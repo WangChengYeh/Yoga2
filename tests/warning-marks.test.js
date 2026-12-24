@@ -11,7 +11,7 @@ import { motionAt, coachMotionAt, coachTurn } from '../src/coach/lesson/course.j
 import { bodyNow } from '../src/coach/watch/pose-evaluation.js';
 import { createPoseCompare, createWarningHold, WARNING_HOLD_MS } from '../src/coach/watch/pose-compare.js';
 import { stageBones } from '../src/coach/body/effort.js';
-import { createWarningMarks, drawingOf, stepBack, ARROW, PUSH, TURN_S } from '../src/coach/body/warning-marks.js';
+import { createWarningMarks, drawingOf, turnFor, stepBack, ARROW, PUSH, TURN_S } from '../src/coach/body/warning-marks.js';
 
 const see = await lessonCamera(), model = await loadCharacter(), stage = new THREE.Group(); stage.add(model);
 const pose = prepareStandingCoach(model), at = stageBones(model, stage), gap = (p, a, b) => Math.abs(p[a][0] - p[b][0]);
@@ -24,14 +24,18 @@ function drawn(id, n, move) {
 }
 const nearKnee = (mark, limb) => { const k = at(`${limb}Leg`); assert.ok(Math.hypot(...mark.at.map((v, i) => v - k[i])) < .02, `${limb} knee`); };
 
-test('issue 1748: a front knee falling in: ✕ on her front knee, the arrow out over her toes, both sides, on the side of the screen the person sees theirs', () => {
+test('issue 1748: a front knee falling in: ✕ on her front knee, the arrow out to the little toe\'s side of that foot, both sides, on the side of the screen the person sees theirs', () => {
   for (const id of ['y1-warrior-1', 'y1-warrior-2', 'lunge']) for (const n of [0, 1]) {
     const left = motionAt(id, holdMid(id, n)).lunge.front === 'left', knee = left ? 25 : 26, limb = left ? 'Right' : 'Left';   // she is his mirror image
     const r = drawn(id, n, (p) => { p[knee][0] -= Math.sign(p[knee][0]) * .35 * gap(p, 11, 12); }), [arrow, cross] = r.marks;
     assert.deepEqual(r.warning, { key: 'front-knee-in', sides: [limb] }, `${id} ${n}`); assert.deepEqual(r.marks.map((m) => m.kind), ['arrow', 'cross']);
-    nearKnee(cross, limb); const out = limb === 'Left' ? 1 : -1; assert.ok(arrow.way[0] * out > .95 && arrow.way[1] === 0, `${id} ${n}: ${arrow.way}`);
-    assert.ok((arrow.at[0] - cross.at[0]) * out > ARROW / 2, 'it goes out from the knee');
-    if (id === 'y1-warrior-2') { assert.equal(Math.sign(r.person(left ? 27 : 28) - r.person(left ? 28 : 27)), Math.sign(at(`${limb}Foot`)[0]), 'that leg is on the same side of the screen'); assert.ok((at(`${limb}ToeBase`)[0] - at(`${limb}Foot`)[0]) * out > 0, 'toward her toes'); }
+    nearKnee(cross, limb); const out = limb === 'Left' ? 1 : -1, foot = at(`${limb}ToeBase`).map((v, i) => v - at(`${limb}Foot`)[i]);
+    // Across the front foot, to its outer side, not along it past the ankle (issue 2060): ahead of her in 戰士一式 and the lunge, to the side in 戰士二式.
+    assert.ok(Math.abs(foot[0] * arrow.way[0] + foot[2] * arrow.way[2]) < .01 && arrow.way[1] === 0, `${id} ${n}: ${arrow.way}`); assert.ok((foot[2] * arrow.way[0] - foot[0] * arrow.way[2]) * out > 0, `${id} ${n}: the little toe's side`);
+    assert.ok(arrow.way.reduce((s, w, i) => s + w * (arrow.at[i] - cross.at[i]), 0) > ARROW / 2, 'it goes out from the knee');
+    // She turns so the arrow is seen across the screen.
+    const turn = turnFor(r.warning, at), wide = Math.abs(arrow.way[0] * Math.cos(turn) + arrow.way[2] * Math.sin(turn)); assert.ok(wide > .85, `${id} ${n}: seen ${wide.toFixed(2)} of its length`); assert.equal(turn === 0, id !== 'y1-warrior-2');
+    if (id === 'y1-warrior-2') { assert.equal(Math.sign(r.person(left ? 27 : 28) - r.person(left ? 28 : 27)), Math.sign(at(`${limb}Foot`)[0]), 'that leg is on the same side of the screen'); }
   }
 });
 test('issue 1670: knees caving in: both her knees, each arrow out', () => {

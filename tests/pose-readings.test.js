@@ -1,5 +1,5 @@
 // What the app's own pose model (pose_landmarker_lite) read from pictures of Luna doing each hold, and versions of it
-// (tests/fixtures/pose-readings.json: rendered 480 × 640 from the front, 960 × 640 from the side; 2026-12-23). A person made of numbers has no reading
+// (tests/fixtures/pose-readings.json: rendered 480 × 640 from the front, 960 × 640 from the side; 2026-12-23; the poses that changed read again, 2026-12-24). A person made of numbers has no reading
 // errors: these have the model's. A copy of her is right; what the lesson's words offer is right; a mistake is told and not held.
 import test from 'node:test';
 import assert from 'node:assert/strict';

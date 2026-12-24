@@ -52,9 +52,16 @@ export function contacts(positions, floor = 0) {
   return onFloor(positions, floor);
 }
 const HEEL_SEAT = .2;
+// A heel presses on the mat behind the ankle, not under it (about a third as far back as the toes' joint is ahead): with the weight over the ankle the ball of the foot
+// carries some too, and no muscle has to hold the foot up.
+const HEEL_BACK = .33;
+function heelUnder(bone, p, positions) {
+  const toe = bone.endsWith('Foot') && positions(bone.replace('Foot', 'ToeBase')); if (!toe) return [p[0], p[2]];
+  return [p[0] - (toe[0] - p[0]) * HEEL_BACK, p[2] - (toe[2] - p[2]) * HEEL_BACK];
+}
 function onFloor(positions, floor) {
   // positions.skin(name): a part's lowest skin point, where it has one (mass.js restOf).
-  return Object.entries(CONTACT).map(([bone, r]) => { const { p, h } = restOf(bone, r, positions, positions.skin, floor); return { bone, name: NAMES[bone], at: [p[0], floor, p[2]], height: h }; })
+  return Object.entries(CONTACT).map(([bone, r]) => { const { p, h } = restOf(bone, r, positions, positions.skin, floor); const [x, z] = heelUnder(bone, p, positions); return { bone, name: NAMES[bone], at: [x, floor, z], height: h }; })
     .filter((c) => c.height < TOUCH);
 }
 
@@ -215,8 +222,9 @@ export function solve(positions, { weightKg = 55, floor = 0 } = {}) {
   });
   // Unknowns: each part's push along each edge of its grip cone, u[k * E + e].
   const E = EDGES.length;
-  let u = [];
-  if (n) {
+  // An ankle holds the foot up (脛前肌) with a third of what it pushes down with (小腿後側): a push asked at the heel alone would cost her that,
+  // so where the first answer has the foot held up, the pushes are shared again with that strength, and they come forward under the foot.
+  let u = []; const share = () => {
     const rows = [], K = 1e3, row = (fn) => on.flatMap((x) => EDGES.map((e) => fn(x, e)));
     for (const q of per) for (let i = 0; i < 3; i++) rows.push([row((x, e) => q.parts.includes(x.bone) ? cross(sub(x.at, q.J), e)[i] / q.hold : 0), -q.t[i] / q.hold]);
     for (let i = 0; i < 3; i++) {
@@ -224,9 +232,18 @@ export function solve(positions, { weightKg = 55, floor = 0 } = {}) {
       rows.push([row((x, e) => K * cross(sub(x.at, c), e)[i] / (W * .01)), 0]);        // and do not turn her (cm)
     }
     for (let k = 0; k < E * n; k++) { const a = new Array(E * n).fill(0); a[k] = .01 / W; rows.push([a, 0]); }
-    u = leastSquares(rows, E * n);
+    return leastSquares(rows, E * n);
+  };
+  const pushes = () => on.map((_, k) => EDGES.reduce((s, e, i) => add(s, mul(e, u[k * E + i])), [0, 0, 0]));
+  if (n) {
+    u = share(); let again = false; const first = pushes();
+    for (const q of per) if (q.j.kind === 'ankle') {
+      const held = on.reduce((t, x, k) => (q.parts.includes(x.bone) ? add(t, cross(sub(x.at, q.J), first[k])) : t), q.t), up = dot(held, unit(cross(sub(positions(q.j.end), q.J), sub(q.J, positions(q.j.from)))));
+      if (up > .02 * q.hold) { q.hold *= STRENGTH.脛前肌 / HOLD.ankle; again = true; }
+    }
+    if (again) u = share();
   }
-  const push = on.map((_, k) => EDGES.reduce((s, e, i) => add(s, mul(e, u[k * E + i])), [0, 0, 0]));
+  const push = pushes();
   const F = push.map((p) => p[1]), grip = push.map((p) => Math.hypot(p[0], p[2]));
   const total = F.reduce((a, b) => a + b, 0), got = F.reduce((s, f, k) => add(s, mul(on[k].at, f)), [0, 0, 0]);
   const unbalanced = total ? Math.hypot(got[0] / total - c[0], got[2] / total - c[2]) : null;
@@ -248,8 +265,9 @@ export function solve(positions, { weightKg = 55, floor = 0 } = {}) {
       const before = angle(sub(P(j.from), J), way), opens = angle(sub(P(j.from), J), add(way, mul(unit(cross(turn, way)), 1e-3))) > before;
       turns = [[opens ? '前臂伸肌' : '前臂屈肌', nm]];
     } else if (j.kind === 'hip') {
-      // About the thigh's own two ways: out or in, and forward or back; what is left turns the thigh about its own length.
-      const thigh = unit(way), outward = unit(cross(thigh, hipsLeft)), forward = cross(thigh, outward), out = dot(turn, outward) * (j.s === 'Right' ? -1 : 1), bend = dot(turn, forward);
+      // About the thigh's own two ways: out or in, and forward or back; what is left turns the thigh about its own length. Its front is where the
+      // knee and the foot face, not where the pelvis does: a leg turned out and to the side (三角式, 戰士二式) is bent at the hip, and the muscles behind it hold her.
+      const thigh = unit(way), foot = P(`${j.s}Foot`), shin = sub(foot, E), knee = unit(add(straight(way, shin), mul(straight(sub(P(`${j.s}ToeBase`), foot), shin), .3))), outward = unit(cross(thigh, knee)), forward = cross(thigh, outward), out = dot(turn, outward) * (j.s === 'Right' ? -1 : 1), bend = dot(turn, forward);
       turns = [[out > 0 ? '臀中肌' : '內收肌', Math.abs(out)], [bend > 0 ? '髂腰肌' : '臀大肌', Math.abs(bend)]];
     } else if (j.kind === 'trunk') {
       // About the left–right axis (the trunk stands up, so the same bend is the other sign), and sideways: the obliques of the side

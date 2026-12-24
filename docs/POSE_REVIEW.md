@@ -36,33 +36,47 @@ ONLY=y1-squat,side npm run test:pose-review     # 只拍幾課
 
 ## 結果
 
-| 姿勢 | 參考要點 | 量到的 | 判定 |
+每個停留照兩份以上的教學頁對過：站的寬度、膝蓋和腳尖的方向、關節角度、脊椎、手掌、頭和視線。角度從 Luna 的骨架量；三位教練都從正面、斜前、側面、背面畫出來看。「初學版」是教學頁也教、比最深的樣子淺的做法，寫明是哪一種。
+
+| 姿勢 | 教學頁怎麼說 | Luna | 版本 |
 |---|---|---|---|
-| 站姿上舉伸展、晨光山式 | 雙手上舉，可成 V 字；肩膀放鬆；腳與髖同寬（[Yoga Journal](https://www.yogajournal.com/poses/upward-salute/)、[YogaUOnline](https://yogauonline.com/?p=11881)） | 臂 158–166°，兩臂夾 27°；膝微彎 9° | 正確 |
-| 左右側伸展 | 雙手在頭上、從腰側彎、胸口朝前、骨盆不轉（要不要把髖推向對側，來源不一） | 上身側傾 15–16°，兩臂平行（夾 2°），骨盆不轉 | 正確 |
-| 展臂開胸、山式暖身（山式的變化：手平舉；山式本身手垂在身側） | 手臂在肩膀高度，不要拱腰撐開胸口（[Fitwill](https://fitwill.app/exercise/9682/standing-hands-behind-chest-stretch/)） | 臂 90°，上身不後仰（軀前 1°） | 正確 |
-| 仙人掌手臂 | 上臂平舉、手肘 90°（[CommonSpirit](https://www.commonspirit.org/conditions-treatments/goalpost-stretch)） | 臂 90°、肘 90°；抬手時上臂往外轉約 80°，掌心朝前 | 2026-12-23 改正（#2019）：以前停住的角度對，抬手的過程上臂只轉 7°，手肘往旁邊折、掌心朝外。舉過肩的動作（站姿上舉、側伸展、單手上舉）本來往內轉，也改成往外轉（[Orthobullets](https://www.orthobullets.com/shoulder-and-elbow/3032/glenohumeral-joint-anatomy-stabilizer-and-biomechanics)、[UW Orthopaedics](https://orthop.washington.edu/patient-care/articles/shoulder/humeroscapular-positions-and-motion.html)）。過程用 `ONLY=cactus AT=1.5,2,2.5,3,5 npm run test:pose-review` 看 |
-| 左右單手上舉 | 單手上舉，身體不歪 | 臂 166°，軀側 1° | 正確 |
-| 星星式 | 雙腳打開、腳尖微外，身體直立，手臂展開（[WorkoutLabs](https://workoutlabs.com/yoga-poses-guide/five-pointed-star-utthita-tadasana)） | 腳寬 1.9 倍肩寬，手臂斜上 135° | 正確（手臂斜上是 X 形的變化；腳比網頁說的 3–4 呎窄，適合初學） |
-| 站姿前彎 | 從髖關節前傾、膝蓋可微彎，不追求深度（課程寫 `anyDepth`：比教練淺不扣分）（[Yoga International](https://yogainternational.com/article/view/standing-forward-bend)、PDF 腳筋拉伸「從髖關節前傾、不弓背」） | 髖彎 60°、上身前傾 52°、膝 9° | 正確 |
-| 深度前彎、前彎柔軟度、晚間放鬆前彎 | 上身往下垂到腿前、髖在腳踝上方（[Yoga Journal](https://www.yogajournal.com/poses/standing-forward-bend-2)） | 上身前傾 148°（`fold-deep` fold 145），手垂到腳邊 | 正確（#1782，ChengYeh 選「改 3D 姿勢」；檢查加了上身前傾至少 135°） |
-| 站姿扭轉、左右扭轉、進階左右扭轉 | 雙手往前平舉，吸氣拉長、吐氣轉；骨盆朝前，從脊椎中段轉，頭跟著脊椎（[Peloton](https://www.onepeloton.com/blog/yoga-twists)） | 骨盆 -2°，胸 44–48° | 正確 |
-| 深蹲（三課） | 膝蓋順腳尖、不內夾，背打直，臀往後，腳跟踩地（PDF；[Cleveland Clinic](https://health.clevelandclinic.org/proper-squat-form)、[Sweat](https://sweat.com/blogs/fitness/squats)） | 膝蓋比腳踝靠內 0–1 公分，膝 96°、上身前傾 27°、腳跟 0 | 正確（膝蓋過腳尖 13 公分，網頁說深蹲時正常） |
-| 戰士一式 | 前膝在腳踝上方、後腳約 45°、後腳跟踩地、骨盆朝前（[Liforme](https://liforme.com/blogs/blog/how-to-do-warrior-one)、[Yoga International](https://yogainternational.com/article/view/five-things-you-might-not-know-about-warrior-i)） | 前膝 55°、不過腳尖、骨盆 -2°、後腳跟 0 | 正確，但前膝彎得淺（參考約 90°） |
-| 戰士二式 | 前膝在腳踝上方、大腿接近水平，上身直立，手臂與地面平行，看前手（[Yoga International](https://yogainternational.com/article/view/the-five-most-common-alignment-mistakes-in-warrior-ii)） | 前膝 53°、膝在腳踝上方、軀前 1°、臂 90°、頭轉向前手 | 正確，但前膝彎得淺 |
-| 眼鏡蛇式 | 胸口抬起、手肘微彎、骨盆貼地（[Yoga Journal](https://www.yogajournal.com/poses/cobra-pose/)） | 手肘彎 15°、上身前傾 25°、骨盆貼地 | 正確（檢查：手肘最多 30°，#1782） |
+| 站姿上舉伸展、晨光山式 | 雙手上舉、手心相對，可成 V 字，肩膀放鬆；腳與髖同寬（[Yoga Journal](https://www.yogajournal.com/poses/upward-salute/)、[YogaUOnline](https://yogauonline.com/?p=11881)） | 手臂在身體的平面裡往上，上身直立 | 一般 |
+| 左右側伸展 | 雙手在頭上、從腰側彎、胸口朝前、骨盆不轉 | 側傾 15–16°，兩臂平行，骨盆不轉 | 初學版：小幅度 |
+| 山式暖身 | 站直、重量平均、腳與髖同寬；手平舉是這一課的變化（[Yoga Journal](https://www.yogajournal.com/poses/mountain-pose/)、[Cleveland Clinic](https://health.clevelandclinic.org/mountain-pose)） | 腿在髖的正下方，手平舉、手心朝下 | 一般 |
+| 展臂開胸 | 手臂在肩膀高度往後、掌心朝前，胸口抬起，不拱下背（[ACE](https://www.acefitness.org/resources/everyone/exercise-library/209/standing-chest-stretch/)） | 掌心朝前，手臂往後約 23°，胸口抬 10°、從上背抬 | 一般 |
+| 仙人掌手臂 | 上臂平舉、手肘 90°（[CommonSpirit](https://www.commonspirit.org/conditions-treatments/goalpost-stretch)） | 臂 90°、肘 90°，掌心朝前；舉過肩時上臂往外轉（[Orthobullets](https://www.orthobullets.com/shoulder-and-elbow/3032/glenohumeral-joint-anatomy-stabilizer-and-biomechanics)），量法 `tests/arm-turns.test.js` | 一般 |
+| 左右單手上舉、手臂畫圈、前臂外轉 | 身體不歪、手肘的位置不動 | 臂 166°、軀側 1° | 一般 |
+| 手後背接觸 | 一手從上、手心貼背、手指朝下；一手從下、手背貼背、手指朝上；手肘一個朝上一個朝下，碰不到用毛巾（[Yoga Journal](https://www.yogajournal.com/poses/cow-face-pose/)、[WebMD](https://www.webmd.com/fitness-exercise/how-to-do-cow-face-yoga-pose)） | 兩手都在脊椎上、互相靠近，中間留一點距離 | 初學版：不相扣 |
+| 星星式 | 雙腳打開 3–4 呎、腳尖微外，手臂平舉（[WorkoutLabs](https://workoutlabs.com/yoga-poses-guide/five-pointed-star-utthita-tadasana)） | 每條腿往外 26°、兩腳約 1 公尺、腳尖往外 27° | 一般 |
+| 站姿前彎 | 從髖折、背拉長、膝蓋可微彎，手扶小腿或磚（[Yoga Journal](https://www.yogajournal.com/poses/standing-forward-bend/)、[Yoga International](https://yogainternational.com/article/view/standing-forward-bend)、[Liforme](https://liforme.com/blogs/blog/yoga-poses-standing-forward-fold)） | 上身前傾約 112°、膝彎 11°、手掌貼在小腿上 | 初學版：手在小腿，不到地 |
+| 前彎柔軟度、晚間放鬆、深度前彎 | 上身垂向腿、頭頂朝下，手掌或指尖在腳旁的地上，髖在腳的上方（[Yoga Journal](https://www.yogajournal.com/poses/standing-forward-bend/)、[Yoga Basics](https://www.yogabasics.com/asana/standing-forward-fold/)） | 上身前傾約 148°、膝彎 16°、指尖在腳旁的墊子上，頭在小腿前面 | 一般；阿橘手短，扶在小腿 |
+| 寬腿前彎 | 雙腳打開 3–4 呎以上、腳尖朝前，背打直從髖折，手到地、磚或小腿（[Liforme](https://liforme.com/blogs/blog/wide-legged-standing-forward-bend-prasarita-padottanasana)、[YogaUOnline](https://yogauonline.com/yoga-poses/wide-legged-standing-forward-bend-pose/)） | 兩腳約 1 公尺、背接近水平、手在小腿上段 | 初學版：背平、不低頭 |
+| 站姿扭轉、左右扭轉、進階左右扭轉 | 吸氣拉長、吐氣轉；骨盆朝前，從脊椎中段轉，頭跟著脊椎（[Peloton](https://www.onepeloton.com/blog/yoga-twists)、[Art of Living](https://www.artofliving.org/yoga/yoga-poses/standing-spinal-twist)） | 骨盆不動，胸口轉約 46° | 一般 |
+| 深蹲（三課） | 腳尖微外、膝蓋順腳尖，背打直，臀往後，腳跟踩地，頭朝前（[Cleveland Clinic](https://health.clevelandclinic.org/proper-squat-form)、[Sweat](https://sweat.com/blogs/fitness/squats)） | 腳尖往外約 15°、膝蓋在腳的方向，大腿接近水平，臉朝前 | 一般 |
+| 向前馬步 | 前膝在腳踝上方，後膝在髖的下方、離地一點，上身直立（[NC State](https://yoga.dasa.ncsu.edu/asana/standing-poses/)、[Yoga Basics](https://www.yogabasics.com/asana/crescent-moon/)） | 前膝 76°、後大腿斜後約 20°、後膝彎約 67° | 一般 |
+| 戰士一式 | 前膝在腳踝上方、大腿往水平，後腳約 45° 踩平、骨盆朝前（[Liforme](https://liforme.com/blogs/blog/how-to-do-warrior-one)、[Yoga International](https://yogainternational.com/article/view/five-things-you-might-not-know-about-warrior-i)） | 前大腿比水平高約 20° | 初學版：前膝彎得比 90° 淺，後腳跟才踩得住 |
+| 戰士二式 | 前膝在腳踝上方、對準第二趾，大腿接近水平，上身直立，手臂平舉，看前手（[Yoga International](https://yogainternational.com/article/view/the-five-most-common-alignment-mistakes-in-warrior-ii)、[Liforme](https://liforme.com/blogs/blog/how-to-do-warrior-two)） | 前大腿比水平高約 15°、膝在腳踝正上方 | 一般，比全深淺一點 |
+| 三角式 | 從髖往前腳倒、骨盆跟著倒，兩側腰都長，下手在小腿或磚，手臂上下一直線（[Yoga International](https://yogainternational.com/article/view/trikonasana-tricks-7-tips-for-refining-your-triangle-pose)、[Yoga Journal](https://www.yogajournal.com/poses/extended-triangle-pose/)） | 骨盆倒 48°（阿橘 40°）、手掌在小腿上，看前面 | 初學版：手在小腿、不抬頭 |
+| 樹式 | 腳掌貼站立腿大腿內側、避開膝蓋，骨盆水平（[Yoga Journal](https://www.yogajournal.com/poses/tree-pose-2/)、[Dr. Weil](https://www.drweil.com/health-wellness/balanced-living/exercise-fitness/tree-pose/)） | 腳掌貼住大腿，骨盆水平 | 一般 |
+| 貓牛式 | 手在肩下、膝在髖下；牛抬胸、貓把背拱圓、頭放鬆（[Yoga Journal](https://www.yogajournal.com/poses/cow-pose/)、[HealthLinkBC](https://www.healthlinkbc.ca/healthwise/yoga-cat-cow-pose)） | 背有明顯的圓和凹 | 一般 |
+| 嬰兒式 | 臀部往腳跟坐、膝蓋可打開，額頭貼地，手往前（[Yoga Journal](https://www.yogajournal.com/poses/child-s-pose/)、[Cleveland Clinic](https://health.clevelandclinic.org/childs-pose)） | 臀在腳跟上、額頭貼墊 | 一般 |
+| 眼鏡蛇式 | 胸口抬起、恥骨和大腿貼地、手肘彎著，高度看自己（[Yoga Journal](https://www.yogajournal.com/poses/cobra-pose-2/)，課程包的 `yj-cobra`） | 手肘彎約 27°、骨盆貼近墊子、胸口高 | 高的眼鏡蛇（人選的） |
+| 下犬式 | 臀部最高的倒 V，背先拉長，膝蓋可微彎，腳跟不必落地（[Yoga Journal](https://www.yogajournal.com/poses/downward-facing-dog/)、[Yoga International](https://yogainternational.com/article/view/7-common-misconceptions-about-down-dog/)） | 背和手臂一直線、腿直 | 一般 |
 
 ## 姿勢怎麼擺才對
 
 - 深蹲膝蓋不內夾：`src/coach/lesson/rig.js` 先張開一部分，再彎膝，最後大腿往外轉一點（`KNEE_OUT`），膝蓋在腳的正上方。先彎膝再張開不行：大腿已經朝前，張開只把腳往外推，膝蓋留在裡面。`tests/rig.test.js`「squat: knees over the feet」量三課深蹲。
 - 皮膚不塌：髖和手肘各多一個「轉一半」的關節（`rig.js` 的 `halfJoints`）。兩根骨頭共用的皮膚跟著它分兩步轉，不會直接取兩邊的中間、陷進關節裡。膝蓋本來就有（`roundKnees`）。髖部的前面不加：那裡的皮膚本來就會折進去，硬撐著會在短褲和大腿之間留一道縫。樹式的大腿還往外轉，那一半關節只跟著抬、少跟著轉（`TREE_TURNS`），胯下才不會皺成一團。不用改 GLB。
 - 膝蓋只往一個方向摺：樹式先把大腿往外轉，讓膝蓋正面背對腳跟，小腿再從伸直的位置摺起來（`treeFoot`）；直接把小腿指過去，小腿的皮膚會扭成一束。
-- 手臂繞過頭：站好時量每個教練的頭有多寬、手臂多粗（`measureBulk`），手舉過頭會碰到頭時，上臂往外張開到剛好不碰，前臂再往上收（`swingClear`）。Luna 和阿中的頭比肩膀窄，照原本的角度；阿橘的頭比肩膀寬，手臂繞著頭往上。前彎、下犬式、嬰兒式也一樣。
-- 三角式的下手：往前移到不穿過腿，手肘最多彎 20° 讓手回到小腿前面，手掌貼著小腿，大拇指在旁邊（`handOnShin`）。
+- 手臂繞過頭：站好時量每個教練的頭有多寬、手臂多粗（`measureBulk`），手舉過頭會碰到頭時，上臂往外張開到剛好不碰，前臂跟著往外一點，手肘接近打直（`swingClear`）。Luna 和阿中的頭比肩膀窄，照原本的角度；阿橘的頭比肩膀寬，手臂繞著頭往上。前彎、下犬式、嬰兒式也一樣。
+- 垂下的手會找地方扶：前彎時扶在小腿前面（高一點時扶大腿，避開膝蓋），很深時手掌或指尖到墊子上、在腳的兩旁（`handsInFold`、`fingersDown`）；三角式的下手扶在小腿上，手臂盡量直（`onShin`）。用每個教練自己的腿有多粗去算，手貼著皮膚，不懸空也不陷進去。
+- 前彎的膝蓋自動留 10–16° 的彎，髖部往後一點（`FOLD_SOFT`、`FOLD_BACK`），重量在腳掌上；頭從脖子直直垂下來，在小腿前面。
+- 手後背接觸：動作裡的 `behind`（正的從上、負的從下）把手放到脊椎上（`handOnBack`），背有多厚照每個教練量（`measureBack`）。
+- 站姿腿垂直：模型站好時腿往外斜的（阿中、阿橘），先擺成髖、膝、腳踝上下一直線（`STANCE_SLANT`），前膝才不會倒向一邊。
+- 三角式由骨盆帶著倒（`TILT_HIP`），腰只補剩下的；骨盆寬腿短的（阿橘）少倒一點，胯下的皮膚才不皺。
 - 眼鏡蛇式、牛式抬起的頭看前面（`LOOK`），不管教練的脖子站著時斜多少。
 - 向前馬步的後腳：腳踝最多往前摺 30°（`ANKLE_FOLD`），再低就把腳跟抬起來，腳趾平踩在墊子上。
 
-## 還沒改，等人決定
+## 等人或瑜伽老師決定
 
-- 戰士一、二式，前膝只彎 53–55°。
-- 眼鏡蛇式：文字教低的（用背的力量抬，手只輕推），3D 是手臂快伸直的高眼鏡蛇（#1782 人選的），照文字做的人會被扣分。
+- 眼鏡蛇式要多高：現在是高的（人選的），文字教的是「用背的力量抬，手只輕推」。
