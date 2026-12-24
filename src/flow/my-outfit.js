@@ -8,7 +8,7 @@ import { createHost } from '../devices/net/host.js?v=0.20.39';
 import { pickPicture, UNREADABLE } from '../devices/display/pick-picture.js?v=0.20.39';
 import { saveFile, savedMessage } from '../devices/platform/save-file.js?v=0.20.39';
 import { createCoachSwitch } from '../coach/model/coach-glb.js?v=0.20.39';
-import { stringOf, playerId } from '../devices/net/player.js?v=0.20.39';
+import { stringOf, playerId, refused } from '../devices/net/player.js?v=0.20.39';
 
 // MADE_KEY: every one made for this device, newest first (issue 1118: 「我有做GLB怎麼沒得選」), to be chosen again; the host keeps each by its ID.
 export const MY_OUTFIT_KEY = 'yoga2.my-outfit.v1', MADE_KEY = 'yoga2.my-outfits.v1', REMOVED_KEY = 'yoga2.my-outfits-removed.v1', PICTURES_KEY = 'yoga2.outfit-pictures.v1', MOST = 40, EVERY = 15000;
@@ -97,7 +97,7 @@ export function createMyOutfit({ clothes = null /* coach/model/clothes.js */, fr
         const picture = await pick(); if (!picture) { tell(''); return false; }
         const c = who(), mine = id(); tell('上傳中…');
         const { status, data } = await host.send('/api/outfit', picture, { 'Content-Type': 'image/jpeg', 'X-Outfit-Id': mine, 'X-Outfit-Coach': c.id });
-        if (status !== 202 && status !== 409 /* this ID was just made here: the host has it, only its first answer was lost */) { tell(status === 429 ? '現在太多人在做，晚一點再試。' : status === 413 ? '這張圖太大了，請換小一點的。' : `主機沒有收下這張圖（${data.error || status}）。`); return false; }
+        if (status !== 202 && status !== 409 /* this ID was just made here: the host has it, only its first answer was lost */) { tell(status === 429 ? '現在太多人在做，晚一點再試。' : status === 413 ? '這張圖太大了，請換小一點的。' : data.why ? refused(data) : `主機沒有收下這張圖（${data.error || status}）。`); return false; }
         keep(kept.state === 'worn' ? { base: kept.base, id: kept.id, state: 'worn', next: { id: mine, coach: c.id } } : { id: mine, coach: c.id, state: 'sent', at: Date.now() }); tell('收到了！大約幾分鐘。可以先去玩，做好會自動換上。'); onRuntime('my-outfit', { phase: 'sent', code: c.id }); busy = false; watch(); return true;
       } catch (error) { if (error?.unreadable) { tell(UNREADABLE); return false; } onFailure('levels', 'MY_OUTFIT_FAILED', { stage: 'upload', error }); tell('沒有傳出去：主機現在連不到，晚一點再試。'); return false; } finally { busy = false; }
     },

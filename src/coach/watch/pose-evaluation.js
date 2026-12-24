@@ -60,7 +60,7 @@ export function evaluatePose(data,frame,{now,playing=false,aspect=1,activeCodes=
   // Shared conservative framing/person/confidence gates; do not depend on its
   // old movement heuristics. All required joints must be visible, even for arms.
   const target=coursePoseTarget(frame);
-  const hidden=hiddenNow(frame,target),gate=observePose(data.landmarks,frame,{playing:false,hidden,aspect,brightness:data.brightness,bent:target.body.fold!==null||target.body.knee!==null,turned:target.body.twist!==null});
+  const hidden=hiddenNow(frame,target),gate=observePose(data.landmarks,frame,{playing:false,practising:playing,hidden,aspect,brightness:data.brightness,bent:target.body.fold!==null||target.body.knee!==null,turned:target.body.twist!==null});
   if(!gate.valid)return {...unknown(gate.code,gate.message,now),capturedAt:data.capturedAt};
   const points=data.landmarks[0],shoulder=midpoint(points[11],points[12]),hip=midpoint(points[23],points[24]);
   const down=vector(shoulder,hip,aspect),rightSign=Math.sign(points[12].x-points[11].x);

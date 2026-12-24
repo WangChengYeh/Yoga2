@@ -122,3 +122,10 @@ test('a floor lesson is checked from the side: the head and the near side are en
   points[25].visibility = .2;
   assert.equal(observePose([points], frame, { playing: false, aspect: 16 / 9 }).valid, false);
 });
+
+test('issue 2150: on the way down to the mat, checked as the page does it (evaluatePose), nobody far away is asked to come nearer; standing still before it, they are', async () => {
+  const { ALL_LESSONS } = await import('../src/courses/index.js'), { evaluatePose } = await import('../src/coach/watch/pose-evaluation.js'), lesson = ALL_LESSONS['y1-cat-cow'];
+  const small = Array.from({ length: 33 }, (_, i) => ({ x: .5 + (i % 2 ? .01 : -.01), y: .5 + .18 * i / 32, visibility: .95, presence: .99 }));
+  const code = playing => evaluatePose({ landmarks: [small], capturedAt: 1000, brightness: 120 }, { lesson, localTime: 3, complete: false }, { now: 1000, playing, aspect: 9 / 16 }).code;
+  assert.equal(code(false), 'small'); assert.notEqual(code(true), 'small');
+});
