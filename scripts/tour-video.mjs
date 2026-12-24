@@ -10,6 +10,7 @@
 //                     its start and end given back to the app at the real length, so the Tour keeps the pace it has on a phone.
 // Afterwards ffmpeg lays the voice lines and the music under the picture: tour.mp4, with tour.json (what was said, when).
 // Uploading to YouTube is the person's own step (their account).
+import { closeWithTool } from './close-with-tool.mjs';
 import { spawn, execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { mkdtempSync, mkdirSync, createWriteStream, writeFileSync, readFileSync, appendFileSync, existsSync } from 'node:fs';
@@ -57,6 +58,7 @@ const PAGE = `(() => {
 
 const chrome = spawn(findChrome(), ['--headless=new', '--mute-audio', `--user-data-dir=${mkdtempSync(join(tmpdir(), 'tour-video-'))}`, '--remote-debugging-port=9871', '--no-first-run',
   '--autoplay-policy=no-user-gesture-required', '--use-angle=metal', '--enable-gpu', '--deny-permission-prompts', `--window-size=${W},${H}`, 'about:blank'], { stdio: 'ignore' });
+closeWithTool(chrome);
 let ffmpeg = null;
 try {
   let target; for (let i = 0; i < 40 && !target; i++) { await sleep(500); try { target = (await (await fetch('http://127.0.0.1:9871/json')).json()).find(x => x.type === 'page'); } catch {} }

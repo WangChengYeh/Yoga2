@@ -23,6 +23,7 @@
 //   --level=<id>: of the levels only this one (after the rest of the checks).
 //   CHROMIUM_BIN=… to pick Chrome. Writes test-results/release/<device>/ (result.json, one picture
 //   per step) and exits 1 on any failure.
+import { closeWithTool } from './close-with-tool.mjs';
 import { SILENT_PAGE } from './silent-page.mjs';
 import { openSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -83,6 +84,7 @@ const browser = attach ? null : spawn(chrome, ['--headless=new', `--user-data-di
   desktop ? '--window-size=1280,900' : '--window-size=390,844', ...(process.env.YOGA2_CHROME_LOG ? ['--enable-logging=stderr', '--v=0'] : []), 'about:blank'],
   // YOGA2_CHROME_LOG=<file>: Chrome's own messages (a renderer or GPU process gone, and why) kept in that file.
   { stdio: process.env.YOGA2_CHROME_LOG ? ['ignore', 'ignore', openSync(process.env.YOGA2_CHROME_LOG, 'w')] : 'ignore' });
+closeWithTool(browser);
 let shotN = 0;
 try {
   let target; for (let i = 0; i < 60 && !target; i++) { await sleep(500); try { target = (await (await fetch(`http://127.0.0.1:${attach || debugPort}/json`)).json()).find(t => t.type === 'page' && (!attach || /appassets|^file:|^https?:/.test(t.url))); } catch { /* starting */ } }

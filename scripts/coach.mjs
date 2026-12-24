@@ -3,6 +3,7 @@
 //   npm run coach -- <file.glb>     checks and draws a GLB made elsewhere
 // The checks are the app's own (what 「換教練」 does with a chosen file), then every lesson's pose. Look at sheet.jpg;
 // confirm.jpg is for the person.
+import { closeWithTool } from './close-with-tool.mjs';
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -103,6 +104,7 @@ const server = createServer(async (q, r) => {
 const chrome = findChrome(); if (!chrome) stop('No Chrome found: sh scripts/ready.sh coach');
 const profile = await mkdtemp(join(tmpdir(), 'yoga2-coach-')), drawing = process.platform === 'darwin' ? ['--use-angle=metal'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 const browser = spawn(chrome, ['--headless=new', '--mute-audio', `--user-data-dir=${profile}`, `--remote-debugging-port=0`, '--no-first-run', '--no-sandbox', '--disable-dev-shm-usage', ...drawing, 'about:blank'], { stdio: 'ignore' }), sleep = ms => new Promise(ok => setTimeout(ok, ms));
+closeWithTool(browser);
 try {
   let target; for (let i = 0; i < 60 && !target; i++) { await sleep(500); try { const debugPort = (await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).split('\n')[0]; target = (await (await fetch(`http://127.0.0.1:${debugPort}/json`)).json()).find(t => t.type === 'page'); } catch { /* starting */ } }
   if (!target) throw new Error('Chrome did not start');
