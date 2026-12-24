@@ -22,3 +22,15 @@ test('issue 1906: no part of her jumps from one frame to the next: going down to
   }
   assert.deepEqual(bad, []);
 });
+test('issue 2130: her body does not hop on the way down to the mat or up again: no frame moves her hips or head much further than the frames beside it', () => {
+  const bad = [];
+  for (const [name, who] of [['Luna', luna], ...Object.entries(OTHERS)]) for (const [from, to] of [[0, 2], [70.5, 73]]) {
+    let last = null, steps = [];
+    for (let i = 0; i <= (to - from) * 60; i++) {
+      const t = from + i / 60; who.pose(t, 'y1-cat-cow', coachMotionAt('y1-cat-cow', t)); who.model.updateMatrixWorld(true);
+      const now = ['Hips', 'Head'].map((b) => position(who.model, b)); steps.push(last ? now.map((p, n) => p.distanceTo(last[n]) * 100) : [0, 0]); last = now;
+    }
+    for (let i = 2; i < steps.length - 1; i++) steps[i].forEach((cm, n) => { const beside = Math.max(steps[i - 1][n], steps[i + 1][n]); if (cm - beside > 3) bad.push(`${name} ${(from + i / 60).toFixed(2)} s ${['hips', 'head'][n]} ${cm.toFixed(1)} cm, beside it ${beside.toFixed(1)}`); });
+  }
+  assert.deepEqual(bad, []);
+});
