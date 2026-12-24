@@ -113,8 +113,9 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
                 if let result {
                     let text = result.bestTranscription.formattedString
                     if !text.isEmpty && !self.heardSpeech { self.heardSpeech = true; self.emit("speechstart") }
-                    if text != self.lastText { self.lastText = text; self.result(text, final: result.isFinal) }
-                    if result.isFinal { return self.finish(final: false) }
+                    // Final by itself: the words are often the last partial's own, and still have to be sent as final (finish does), or the page heard none.
+                    if result.isFinal { if !text.isEmpty { self.lastText = text }; return self.finish(final: true) }
+                    if text != self.lastText { self.lastText = text; self.result(text, final: false) }
                     self.silence?.invalidate()
                     self.silence = Timer.scheduledTimer(withTimeInterval: self.pause, repeats: false) { [weak self] _ in self?.finish(final: true) }
                 } else if let error {
