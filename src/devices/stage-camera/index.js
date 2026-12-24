@@ -143,7 +143,7 @@ export function createStageCamera({ camera, controls = null }) {
     /** A bar covers the picture's lowest px, a card the rightmost (right): the shot is framed in what is left, and the place goes on behind them. 0: the whole picture. */
     underBar(px, { width, height, right = 0 } = {}) {
       if (!(width > right && height > px)) return; if (!px && !right) { if (under) { under = 0; camera.clearViewOffset(); camera.aspect = width / height; camera.updateProjectionMatrix(); } return; }
-      const key = `${px}:${right}:${width}:${height}`; if (under === key && camera.view?.enabled && camera.view.fullHeight === height - px) return; under = key;
+      const key = `${px}:${right}:${width}:${height}`; if (under === key && camera.view?.enabled && camera.view.fullHeight === height - px && camera.aspect === (width - right) / (height - px) /* a resize of the page (省電模式, 重設視角, the 3D given back) puts the whole canvas's: she was a fifth too wide to the show's end */) return; under = key;
       camera.setViewOffset(width - right, height - px, 0, 0, width, height);
     },
     /** It looks at its point (once a frame, and after a jump). */

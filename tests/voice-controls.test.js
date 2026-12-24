@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { classifyControl, runControl, HELP_TEXT } from '../src/coach/talk/voice-controls.js';
 import { classifyUtterance } from '../src/coach/talk/voice-intents.js';
-import { createPlayback, reducePlayback, lessonStart } from '../src/coach/lesson/course.js';
+import { createPlayback, reducePlayback, lessonStart, LESSONS } from '../src/coach/lesson/course.js';
 import { readFileSync } from 'node:fs';
 
 function fakePage() {
@@ -202,4 +202,11 @@ test('issue 2150: 「打開語音」 undoes 「關掉語音」; a course by its 
   for (const t of ['打開語音', '開啟語音']) { const c = classifyControl(t); assert.deepEqual([c?.op, c?.id, c?.value], ['toggle', 'guidance-toggle', true], t); }
   assert.equal(classifyControl('關掉語音')?.id, 'voice-stop'); assert.notEqual(classifyControl('打開聲音')?.id, 'guidance-toggle');
   for (const t of ['我想練地板課程', '做地板課程', '換成地板課程', '上地板課程']) assert.equal(classifyControl(t)?.op, 'course', t);
+});
+
+test('issue 2150: 「換到」 and 「換成」 take a movement as they take a course', () => {
+  const last = LESSONS[LESSONS.length - 1].name, step = t => classifyControl(t)?.step;
+  for (const said of [`換到${last}`, `換成${last}`, `改做${last}`]) assert.deepEqual(classifyControl(said), { op: 'lesson', index: LESSONS.length - 1 }, said);
+  assert.deepEqual(classifyControl('換到第二個動作'), { op: 'lesson', index: 1 }); assert.equal(step('換到下一個動作'), 1); assert.equal(step('換到上一個動作'), -1);
+  assert.equal(classifyControl('換到基本課程一')?.op, 'course'); assert.notEqual(classifyControl(`不要換到${last}`)?.op, 'lesson');
 });

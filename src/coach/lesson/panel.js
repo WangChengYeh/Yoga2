@@ -16,7 +16,7 @@ const lessonRow = (button, index, lesson) => spans(button.ownerDocument, button,
  */
 export function createLessonPanel({ document, state, dispatch, onCourseFrame = () => {}, afterTime = () => {} }) {
   const $ = id => el(document, id), location = document.defaultView?.location || globalThis.location;
-  let activeLesson = -1;
+  let activeLesson = -1, early = null; // early: a movement chosen while the coach is still coming down
   // How many lessons the course in use has, in words (兩個, 三個, …; a pack may have more than ten).
   const countWord = () => LESSONS.length === 2 ? '兩' : '一二三四五六七八九十'[LESSONS.length - 1] || String(LESSONS.length);
   const lessonButtons = [];
@@ -65,8 +65,10 @@ export function createLessonPanel({ document, state, dispatch, onCourseFrame = (
         lessonRow(button, index, lesson);
         button.addEventListener('click', () => {
           if (!here) { location.href = `?course=${encodeURIComponent(course.id)}&lesson=${index + 1}`; return; }
-          if (!state.ready) return;
-          startLesson(index); showStageCourse(false);
+          showStageCourse(false);
+          // Chosen while she is still coming down: the bar names it, and it starts when she is here (enable), as another course's does.
+          if (!state.ready) { early = index; $('stage-lesson').textContent = `${lesson.name} · ${formatTime(COURSE_DURATION - lessonStart(index))}`; return; }
+          startLesson(index);
         });
         group.appendChild(button);
       });
@@ -132,5 +134,7 @@ export function createLessonPanel({ document, state, dispatch, onCourseFrame = (
     render: renderCourse, syncPlayback, syncTime, start: startLesson,
     // The lesson buttons can be pressed (the scene is ready) or not.
     enable(on) { lessonButtons.forEach((button) => { button.disabled = !on; }); },
+    /** The movement chosen before the scene was ready, once; null: none. */
+    chosenEarly() { const index = early; early = null; return index; },
   };
 }

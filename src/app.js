@@ -340,8 +340,9 @@ async function init() {
     for (const id of ['play', 'restart', 'seek', 'stage-play']) $(id).disabled = false;
     lessonPanel.enable(true);
     // A course or lesson chosen on another page (its own address): it starts as soon as she is ready.
-    const choice = pageChoice(location.search);
-    if (choice.lesson !== null) lessonPanel.start(choice.lesson, 'address'); else if (choice.fresh) dispatch({ type: 'play', by: 'address' });
+    const choice = pageChoice(location.search), early = lessonPanel.chosenEarly();
+    if (early !== null && !asked && !playMode?.active()) lessonPanel.start(early);
+    else if (choice.lesson !== null) lessonPanel.start(choice.lesson, 'address'); else if (choice.fresh) dispatch({ type: 'play', by: 'address' });
     if (choice.fresh) history.replaceState(history.state, '', begunURL(location.href)); // once: a reload goes back to where she was
     syncPlayback(); syncTime();
     if (asked && !state.playing) dispatch({ type: 'restart', by: 'level-course' });
