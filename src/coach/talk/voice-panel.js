@@ -260,6 +260,7 @@ export function setupVoicePanel({ onVoiceUnseen=()=>{} /* a voice, and no mouth 
       if(done!=null){shown(describeTool(again),'rule');onRuntime('voice-play',{phase:'rule',code:again.name});return done;}
       return LEVEL_DONE;
     }
+    if(play.level&&!play.showing?.()&&play.inLevel?.()&&parseShowPhrase(text)?.name==='show_skip'){const late=go.level({name:'show_skip',arguments:{}});if(late!=null)return late;} // the show's, just over (show-said.js)
     if(!play.active())return null;
     // In a level's show or lesson, nothing heard moves her: the AI took a sound in the room for 「走路」 and walked
     // her out of 第 2 關's lesson (Android app full test, 2026-12-14). The level phrases above still work

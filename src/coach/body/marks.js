@@ -78,11 +78,16 @@ export function musclesUnder(mesh, names) {
   }).filter(Boolean);
   const { position, normal, skinIndex, skinWeight } = mesh.geometry.attributes, index = new Float32Array(position.count * 4), share = new Float32Array(position.count * 4);
   const v = new THREE.Vector3(), x = new THREE.Vector3(), n = new THREE.Vector3(), turn = new THREE.Matrix3().setFromMatrix4(mesh.bindMatrix); let any = false;
+  // Which places each bone's skin can be, looked up once: asked point by point and place by place it was a third of a second on the phone (issue 2148).
+  const mine = bones.map((b, i) => places.filter((p) => p.bones.has(i))), none = [], at = [0, 0, 0, 0], held4 = [0, 0, 0, 0];
   for (let i = 0; i < position.count; i++) {
     v.fromBufferAttribute(position, i).applyMatrix4(mesh.bindMatrix); if (x.copy(v).sub(hips).dot(front) < -wide) continue; // that far behind her: a tail (阿橘), no muscle of a person's
+    let top = 0, main = 0, all = 0; for (let j = 0; j < 4; j++) { at[j] = skinIndex.getComponent(i, j); held4[j] = skinWeight.getComponent(i, j); all += held4[j]; if (held4[j] > top) { top = held4[j]; main = j; } }
+    // One bone holds nearly all of a point: only its places can hold .3 of it.
+    const those = all - top < .29 ? mine[at[main]] || none : places; if (!those.length) continue;
     n.fromBufferAttribute(normal, i).applyMatrix3(turn).normalize(); const found = [];
-    for (const p of places) {
-      let held = 0; for (let j = 0; j < 4; j++) if (p.bones.has(skinIndex.getComponent(i, j))) held += skinWeight.getComponent(i, j); if (held < .3) continue;
+    for (const p of those) {
+      let held = 0; for (let j = 0; j < 4; j++) if (held4[j] && p.bones.has(at[j])) held += held4[j]; if (held < .3) continue;
       x.copy(v).sub(p.A); const t = x.dot(p.way) / p.long; if (t < p.from || t > p.to) continue;
       // 1 in the oval's middle, 0 at its edge: along it, and round the limb; the trunk is no tube: across it, where the skin looks its way.
       const flat = p.far !== undefined, along = (2 * t - p.from - p.to) / (p.to - p.from);
@@ -146,7 +151,7 @@ export function createBodyMarks({ stage, model }) {
     const under = musclesUnder(skin, names); if (!under) continue;
     // Her own points and her own skeleton, only the triangles with a muscle under them: nothing of hers is changed or copied.
     const src = skin.geometry, g = new THREE.BufferGeometry(), ids = [], at = src.index ? (i) => src.index.getX(i) : (i) => i, n = src.index ? src.index.count : src.attributes.position.count;
-    for (let i = 0; i < n; i += 3) { const t = [at(i), at(i + 1), at(i + 2)]; if (t.some((v) => under.share[v * 4] > 0)) ids.push(...t); }
+    for (let i = 0; i < n; i += 3) { const a = at(i), b = at(i + 1), c = at(i + 2); if (under.share[a * 4] > 0 || under.share[b * 4] > 0 || under.share[c * 4] > 0) ids.push(a, b, c); }
     for (const k of ['position', 'skinIndex', 'skinWeight']) g.setAttribute(k, src.attributes[k]);
     g.setAttribute('muscleAt', new THREE.BufferAttribute(under.index, 4)); g.setAttribute('muscleShare', new THREE.BufferAttribute(under.share, 4)); g.setIndex(ids); owned.push(g);
     for (const [material, order] of [[farSide, 18], [nearSide, 19]]) { const mesh = new THREE.SkinnedMesh(g, material); mesh.bind(skin.skeleton, skin.bindMatrix); mesh.frustumCulled = false; mesh.renderOrder = order; mesh.name = 'Yoga2Muscles'; mesh.userData.on = skin; group.add(mesh); }

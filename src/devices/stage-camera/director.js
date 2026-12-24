@@ -69,6 +69,14 @@ export function rowShot(fov = 35, aspect = 1, half = 1.3) {
   return { pos: [0, 1.5, d], target: [0, wide ? 1.5 - .09 * d : 1.25 - .07 * d, 0], distance: d };
 }
 
+// Where the top of a room's name on its wall (src/venues/cosplay.js, company.js, pets.js: 3.01 m up, 2.4 m behind her) stands in rowShot, of the
+// screen's height from its top: lower on a tall narrow phone, where the camera is farther back.
+export const ROOM_NAME = Object.freeze({ y: 3.01, z: -2.4 });
+export function nameSpan(aspect) {
+  const { pos: [, y, d], target } = rowShot(PLAY_FOV, aspect), dip = Math.atan2(y - target[1], d);
+  return .5 - Math.tan(Math.atan2(ROOM_NAME.y - y, d - ROOM_NAME.z) + dip) / Math.tan(PLAY_FOV * Math.PI / 360) / 2;
+}
+
 // Where to try the close shot, in turn, when something stands between the camera and her (a house
 // across the street): straight in front, then a little to either side, her side, her back.
 export const CLOSE_TURNS = Object.freeze([0, .6, -.6, 1.2, -1.2, Math.PI / 2, -Math.PI / 2, Math.PI]);

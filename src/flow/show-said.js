@@ -6,10 +6,10 @@ import { needsTap } from '../devices/display/pick-picture.js?v=0.20.41';
 import { sayable } from './level-game.js?v=0.20.41';
 
 /** The one reason in the one pause (pause.js) that the show's button, and the word for it, hold (report 699: 「表演可以跳過也要可以暫停」). */
-export const SHOW_PAUSE = 'show-button';
+export const SHOW_PAUSE = 'show-button', LATE = 4000;
 
 /** → said(name, { said }): what she answers, or null when it does not apply now. */
-export function createShowSaid({ phase, player, photo, game, pause, dispatch, render, wardrobe = null }) {
+export function createShowSaid({ phase, now = () => performance.now(), player, photo, game, pause, dispatch, render, wardrobe = null }) {
   const does = {
     show_pause() { if (!pause) return null; pause.hold(SHOW_PAUSE); render(); return '好，先停在這裡，想看再說「繼續」。'; },
     show_resume() { if (player.waitsForTap) { player.begin(); return '好，開始。'; } pause?.release(SHOW_PAUSE); render(); return '好，繼續。'; },
@@ -29,5 +29,8 @@ export function createShowSaid({ phase, player, photo, game, pause, dispatch, re
     if (room) void wardrobe.choose(one.index, true); else { pause?.release(SHOW_PAUSE); game().choose(one.index); }
     return '好。';
   };
-  return (name, { said, known = false } = {}) => (name === 'show_choose' ? choose(said, known) : (phase() === 'show' || /photo/.test(name) && photo.view?.can) && does[name] ? does[name]() : null);
+  // 「跳過」 whose show was over before the word came (its button pressed meanwhile, or its own end): it was the show's, or the lesson's first move is skipped.
+  let ended = -Infinity; const late = () => ['to-mat', 'lesson'].includes(phase()) && now() - ended < LATE;
+  return Object.assign((name, { said, known = false } = {}) => (name === 'show_skip' && late() ? '好，我們去上課。' : name === 'show_choose' ? choose(said, known) : (phase() === 'show' || /photo/.test(name) && photo.view?.can) && does[name] ? does[name]() : null),
+    { over() { ended = now(); } }); // over(): the show gives way to its lesson (play-levels.js)
 }

@@ -3,6 +3,7 @@
 // show, and fails with the list of files that have no version or another one, each with the code that asked for it.
 //   node scripts/check-file-versions.mjs      (CHROMIUM_BIN to pick Chrome; about a minute)
 // scripts/release.sh runs it before the version's pull request and before publishing.
+import { closeWithTool } from './close-with-tool.mjs';
 import { createServer } from 'node:http';
 import { readFile, mkdtemp, rm } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
@@ -30,6 +31,7 @@ const profile = await mkdtemp(join(tmpdir(), 'yoga2-file-versions-'));
 const drawing = process.platform === 'darwin' ? ['--use-angle=metal'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 const browser = spawn(chrome, ['--headless=new', `--user-data-dir=${profile}`, `--remote-debugging-port=${debugPort}`, '--no-first-run', '--no-sandbox', '--disable-dev-shm-usage', ...drawing,
   '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--window-size=500,900', 'about:blank'], { stdio: 'ignore' });
+closeWithTool(browser);
 const sleep = ms => new Promise(ok => setTimeout(ok, ms)), requests = []; let went, code = 1;
 try {
   let target; for (let i = 0; i < 60 && !target; i++) { await sleep(500); try { target = (await (await fetch(`http://127.0.0.1:${debugPort}/json`)).json()).find(t => t.type === 'page'); } catch { /* starting */ } }

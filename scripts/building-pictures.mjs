@@ -7,6 +7,7 @@
 //   sheet.jpg      all of them together: look at this one first
 // PICTURE_SCALE=2 draws the phone's pictures twice as sharp.
 // Exits 1 when the page throws or a picture cannot be taken. Needs Chrome (CHROMIUM_BIN to pick one).
+import { closeWithTool } from './close-with-tool.mjs';
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
@@ -52,6 +53,7 @@ const profile = await mkdtemp(join(tmpdir(), 'yoga2-building-'));
 const drawing = process.platform === 'darwin' ? ['--use-angle=metal'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 const browser = spawn(chrome, ['--headless=new', `--user-data-dir=${profile}`, `--remote-debugging-port=${debugPort}`, '--no-first-run', '--no-sandbox', '--disable-dev-shm-usage', ...drawing,
   '--mute-audio', '--js-flags=--stack-size=500', '--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--window-size=500,900', 'about:blank'], { stdio: 'ignore' });
+closeWithTool(browser);
 const sleep = ms => new Promise(ok => setTimeout(ok, ms)), errors = []; let code = 1;
 try {
   let target; for (let i = 0; i < 60 && !target; i++) { await sleep(500); try { target = (await (await fetch(`http://127.0.0.1:${debugPort}/json`)).json()).find(t => t.type === 'page'); } catch { /* starting */ } }

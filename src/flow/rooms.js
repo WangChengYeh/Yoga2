@@ -1,8 +1,9 @@
 // 流程層・可以走進去選東西的房間 (docs/MODULES.md): the Cosplay 館 (wardrobe.js), the 建築公司 (company.js) and the 寵物店 (pet-shop.js) are rooms of one kind: no show, no
 // lesson, a bottom bar that asks (view), choices by tap and by voice. The flow asks the room of the level it is in; this says which.
-import { closeSpan } from '../devices/stage-camera/director.js?v=0.20.41';
+import { closeSpan, nameSpan } from '../devices/stage-camera/director.js?v=0.20.41';
 
 const UP = 56; // px, the row of buttons along the top
+const UNDER = 14; // px a room's name on its wall keeps under the buttons
 const GAP = 6; // px left free between her and the buttons, and the bar, at a level's end on an upright phone
 /** Between the lessons and the shows, what lies over the picture does not lie over her: in a room the card of choices at the right of a wide
  *  screen (she stands in the middle of what is left, the room goes on behind the card), at a level's end the bar along the bottom (it hid her
@@ -17,8 +18,10 @@ export function createClearPicture({ stageCamera, picture, bars, now = () => per
     const h = canvas.clientHeight, top = bars.above(canvas) + GAP, end = h - bars.covers(canvas) - GAP, { head, feet } = closeSpan(), k = Math.min(1, Math.max(.5, (end - top) / ((feet - head) * h)));
     return [0, h + (feet + head - 1) * h * k - top - end, k];
   };
+  /** How far a room goes up (twice the px): as far as its name stays clear of the buttons, wherever the phone's clock or notch pushes them (issue 2147). */
+  const up = canvas => Math.min(UP, 2 * (nameSpan(canvas.clientWidth / canvas.clientHeight) * canvas.clientHeight - bars.above(canvas) - UNDER));
   return phase => {
-    const canvas = picture?.canvas, over = phase === 'choose' ? () => [bars.cardBeside(canvas), upright(canvas) ? UP : 0] : phase === 'result' ? () => (upright(canvas) ? between(canvas) : [0, bars.covers(canvas)]) : null;
+    const canvas = picture?.canvas, over = phase === 'choose' ? () => [bars.cardBeside(canvas), upright(canvas) ? up(canvas) : 0] : phase === 'result' ? () => (upright(canvas) ? between(canvas) : [0, bars.covers(canvas)]) : null;
     if (!over) { if (was) { was = null; stageCamera.shift(); } return; }
     if (!canvas?.clientWidth) return;
     if (was !== phase || now() - at > 250) { at = now(); [x, y, scale = 1] = over(); }

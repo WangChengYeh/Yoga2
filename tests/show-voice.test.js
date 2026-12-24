@@ -16,6 +16,12 @@ test('each does what its button does, and nothing outside a show', async () => {
   assert.deepEqual(log, ['hold ' + SHOW_PAUSE, 'release ' + SHOW_PAUSE, 'take', 'skip', 'show-done']); phase = 'lesson'; assert.equal(said('show_pause'), null); assert.equal(log.length, 5); assert.equal(said('go_level'), null);
 });
 
+test('issue 2150: 「跳過」 that lands just after the show is over was the show\'s: the lesson keeps its first move', async () => {
+  const { createShowSaid } = await import('../src/flow/show-said.js'), log = []; let t = 5000;
+  const said = createShowSaid({ phase: () => 'lesson', now: () => t, player: {}, photo: {}, game: () => ({ view: {} }), pause: null, dispatch: e => log.push(e.type), render() {} });
+  assert.equal(said('show_skip'), null, 'no show before it'); said.over(); t += 1500; assert.equal(said('show_skip'), '好，我們去上課。'); assert.equal(said('show_pause'), null, 'only 跳過'); t += 4000; assert.equal(said('show_skip'), null, 'later it is the lesson\'s'); assert.deepEqual(log, []);
+});
+
 test('issue 984: a choice or 「快一點」 said while the show is paused goes on with the show; it is not taken as talk', async () => {
   const { createShowSaid, SHOW_PAUSE } = await import('../src/flow/show-said.js'), log = []; let acting = false; const pause = { reasons: [SHOW_PAUSE], release: r => { log.push('release ' + r); pause.reasons = []; } };
   const said = createShowSaid({ phase: () => 'show', player: {}, photo: {}, game: () => ({ view: { acting, options: [{ index: 0, text: '還給他' }] }, choose: i => log.push('choose ' + i), hurry: () => log.push('hurry') }), pause, dispatch() {}, render() {} });

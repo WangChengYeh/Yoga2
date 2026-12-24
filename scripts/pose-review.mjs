@@ -6,6 +6,7 @@
 //   npm run build && npm run test:pose-review   (ONLY=y1-squat,side for some lessons; COACH=luna,orange,man for some coaches; ZOOM=3 for bigger pictures; AT=1,2,3 for those seconds, the way into a pose, not only its hold (issue 2019); CHROMIUM_BIN to pick Chrome)
 // Writes test-results/pose-sheet/all-<lesson>.png and all-measures.json for Luna, all-<lesson>-<coach>.png and
 // all-measures-<coach>.json for the others: every picture is looked at (docs/RULES.md 「工作方式」 19).
+import { closeWithTool } from './close-with-tool.mjs';
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
@@ -90,6 +91,7 @@ const server = createServer(async (q, r) => {
 const profile = await mkdtemp(join(tmpdir(), 'yoga2-pose-sheet-'));
 const browser = spawn(chrome, ['--headless=new', '--mute-audio', '--js-flags=--stack-size=500', `--user-data-dir=${profile}`, `--remote-debugging-port=${debugPort}`, '--no-first-run', '--no-sandbox', '--disable-dev-shm-usage',
   '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--window-size=900,900', 'about:blank'], { stdio: 'ignore' });
+closeWithTool(browser);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let result, errors = [];
 try {

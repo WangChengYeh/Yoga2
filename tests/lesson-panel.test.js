@@ -8,14 +8,14 @@ const { createLessonPanel } = await import('../src/coach/lesson/panel.js');
 const { COURSE, COURSES, LESSONS, ALL_LESSONS, pageChoice, reducePlayback, courseFrame } = await import('../src/coach/lesson/course.js');
 
 function page() {
-  const els = {}, on = {}, view = { location: { href: '' } };
+  const sent = [], els = {}, on = {}, view = { location: { href: '' } };
   const make = tag => ({ tag, dataset: {}, hidden: false, textContent: '', children: [], on: {}, attrs: {}, ownerDocument: null, classList: { toggle() {} }, addEventListener(type, f) { this.on[type] = f; }, setAttribute(k, v) { this.attrs[k] = v; }, removeAttribute(k) { delete this.attrs[k]; },
     append(...c) { this.children.push(...c); }, appendChild(c) { this.children.push(c); }, replaceChildren(...c) { this.children = c; }, click() { this.on.click?.({}); }, closest: () => null });
   const document = { defaultView: view, getElementById: id => (els[id] ||= make(id)), createElement: tag => { const e = make(tag); e.ownerDocument = document; return e; }, querySelectorAll: () => [], addEventListener: (type, f) => (on[type] ||= []).push(f), removeEventListener() {} };
   const state = { ready: true, time: 0, playing: false, speed: 1 }; els['stage-course-panel'] = Object.assign(make('div'), { hidden: true }); // as in index.html
-  const panel = createLessonPanel({ document, state, dispatch: a => Object.assign(state, reducePlayback(state, a)) });
+  const panel = createLessonPanel({ document, state, dispatch: a => { sent.push(a.type); Object.assign(state, reducePlayback(state, a)); } });
   const list = els['stage-course-panel'], open = () => [!list.hidden, els['stage-course'].attrs['aria-expanded']];
-  return { els, state, panel, view, list, open, key: key => { for (const f of on.keydown || []) f({ key, target: null }); }, down: target => { for (const f of on.pointerdown || []) f({ target }); } };
+  return { sent, els, state, panel, view, list, open, key: key => { for (const f of on.keydown || []) f({ key, target: null }); }, down: target => { for (const f of on.pointerdown || []) f({ target }); } };
 }
 
 test('issue 1751: Esc closes the course list; another key leaves it; a press beside it closes it, one in it does not', () => {
@@ -42,4 +42,9 @@ test('issue 1751: every movement in the list leads to itself: one of this course
       p.list.hidden = true;
     });
   });
+});
+
+test('issue 2150: another movement picked while the lesson plays: the seek alone, a play after it cut her first words', () => {
+  const p = page(); p.panel.start(1); assert.deepEqual(p.sent, ['seek', 'play'], 'stopped: it starts'); p.sent.length = 0;
+  p.panel.start(2); assert.deepEqual(p.sent, ['seek']); assert.equal(p.state.playing, true); assert.equal(courseFrame(p.state.time).index, 2);
 });
