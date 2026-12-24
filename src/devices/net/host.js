@@ -1,7 +1,7 @@
 // 網路・我們的主機 (docs/MODULES.md): the one way the app talks to the host on the person's Mac (report-server/): where it is now, sending it
 // something, asking it something, taking a file from it. Its address changes whenever its tunnel starts again (issue 251), so it is read from the
 // file on the branch report-url (HOST_FILE) each time it is older than a few minutes; `fixed` is an address set by hand (?report=, the page's data-report-url).
-import { playerId, playerKey } from './player.js?v=0.20.41';
+import { playerId, playerKey } from './player.js?v=0.20.42';
 
 // Where the address is read: a plain JSON file ({ url, urls, at }; report-server/tunnel.py writes it) alone on the branch report-url, as GitHub
 // gives out raw files: no limit of 60 an hour as api.github.com has without a token (people behind one network, an App Store reviewer among
