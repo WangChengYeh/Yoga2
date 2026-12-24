@@ -14,6 +14,15 @@ test('cached skin envelopes contain every actual Luna vertex across course motio
   assert.equal(env.diagnostics.method,'skin-influence-envelope');assert.ok(env.diagnostics.vertices>100);
  }
 });
+test('issue 2173: a coach whose weights rig.js moved is measured by her outermost points: every point inside, no more than 2 cm of room, no whole skin per frame',async()=>{
+ for(const file of ['public/models/luna-v2.glb','public/coaches/man.glb','public/coaches/orange.glb']){
+  const model=await loadCharacter(file),pose=prepareStandingCoach(model),env=createAvatarEnvelope(model),d=env.diagnostics;assert.equal(d.fallbackMeshes,0,file);assert.ok(d.outermost>100&&d.outermost<6000,`${file}: ${d.outermost}`);
+  let body;model.traverse(m=>{const w=m.geometry?.attributes.skinWeight;for(let i=0;w&&i<w.count&&body!==m;i++)if(Math.abs(w.getX(i)+w.getY(i)+w.getZ(i)+w.getW(i)-1)>1e-5)body=m;});assert.ok(body,file);
+  model.traverse(m=>{if(m.isMesh)m.visible=m===body;});
+  for(const [t,motion] of [[3.6,'reach'],[3.5,'open'],[5.2,'side'],[12,'side']]){pose(t,motion);const {box}=env.update(),whole=new THREE.Box3().setFromObject(body,true);
+   for(const c of 'xyz')for(const room of [box.max[c]-whole.max[c],whole.min[c]-box.min[c]])assert.ok(room>-1e-5&&room<.02,`${file} ${motion} ${t} ${c}: ${room}`);}
+ }
+});
 function harness(options={}){let points=[],size={width:1200,height:620},insets={left:0,right:36,top:0,bottom:0};const camera=new THREE.PerspectiveCamera(35,size.width/size.height,.1,40),controls=createAim(camera),stageCamera=createStageCamera({camera,controls});const fit=createAutoFraming({stageCamera,getPoints:()=>points,getSize:()=>size,getInsets:()=>insets,...options});
  return {camera,controls,person:stageCamera.person,fit,setPoints(p){points=p;},setSize(s){size=s;},setInsets(i){insets=i;},check(){for(const p of points){const n=p.clone().project(camera);assert.ok(Math.abs(n.x)<.93&&Math.abs(n.y)<.93,`boundary ${n.toArray()}`);assert.ok(n.z>-1&&n.z<1);}}};}
 const body=(width,height)=>{const p=[];for(const x of [-width/2,width/2])for(const y of [.02,height])for(const z of [-.15,.15])p.push(new THREE.Vector3(x,y,z));return p;};
