@@ -45,6 +45,7 @@
 | [驗證執行日誌](logs/VALIDATION.md) | 各版本實際檢查結果與限制 |
 | [回報後端](../report-server/README.md) | Mac 上的回報主機：收回報、開 issue、對外網址 |
 | [真實照片骨架測試](../tests/fixtures/README.md) | 測試照片、模型與重製方式 |
+| [整個 project 的介紹簡報](slides/yoga-3d-city.pdf) | 70 頁 PDF：人看到的、怎麼運作、GLB 和姿勢、怎麼做出來的（2026-12-24，照 0.20.32 寫） |
 | [素材與授權](../THIRD_PARTY_ASSETS.md) | 角色、AI 模型與第三方資源來源 |
 
 ## 歷史（archive/）
