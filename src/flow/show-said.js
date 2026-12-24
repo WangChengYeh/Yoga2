@@ -26,7 +26,7 @@ export function createShowSaid({ phase, player, photo, game, pause, dispatch, re
     // description), unless it is a command of the app's (known: 「安靜」「關閉相機」「回報問題」). Choices first, so 「照片」「送出」 said while it listens are the choices, not a house called 「照片」.
     const one = choiceSaid(said, at.options || []);
     if (!one) return room && !known ? wardrobe?.heard?.(said) || null : null; if (one.lacks) return `${one.text}：${one.lacks}。`; const tap = one.tap && needsTap(sayable(one.text)); if (tap) return tap;
-    if (room) void wardrobe.choose(one.index); else { pause?.release(SHOW_PAUSE); game().choose(one.index); }
+    if (room) void wardrobe.choose(one.index, true); else { pause?.release(SHOW_PAUSE); game().choose(one.index); }
     return '好。';
   };
   return (name, { said, known = false } = {}) => (name === 'show_choose' ? choose(said, known) : (phase() === 'show' || /photo/.test(name) && photo.view?.can) && does[name] ? does[name]() : null);

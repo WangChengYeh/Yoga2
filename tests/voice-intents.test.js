@@ -171,3 +171,7 @@ test('issue 2074: 「…再開始」 waits as 「…再繼續」 does; 「我休
   for (const t of ['休息完再開始', '休息好了再開始', '我回來再開始', '喝完再開始', '休息完再繼續']) assert.equal(classifyUtterance(t), 'pause', t);
   for (const t of ['我休息好了，再繼續吧', '我回來了，再繼續吧', '墊子鋪好了，再開始吧']) assert.equal(classifyUtterance(t), 'resume', t);
 });
+test('issue 2150: slower, and slower again: 「再慢一點」 after 「慢一點」, asked in the ways people ask', () => {
+  for (const t of ['慢一點', '再慢一點', '可以再慢一點嗎', '能不能慢一點', '動作慢一點', '慢一點點', '慢一些', '再慢點', '再慢', '慢動作', '再慢一点', '再慢一點吧']) assert.equal(classifyUtterance(t), 'slow', t);
+  for (const t of ['不要再慢一點', '不用慢動作']) assert.notEqual(classifyUtterance(t), 'slow', t);
+});

@@ -1,5 +1,6 @@
 // 流程層・建築公司 (docs/MODULES.md; issue 1007): the room where the player asks for a building of their own. It says what the bottom bar asks
 // (view), takes what is said there as the description (heard), and asks flow/my-buildings.js to send it. Like the Cosplay 館 (wardrobe.js).
+import { failedAloud } from './rooms.js?v=0.20.39';
 import { pickPicture, needsTap, UNREADABLE } from '../devices/display/pick-picture.js?v=0.20.39';
 import { stringOf } from './my-buildings.js?v=0.20.39';
 import { LEVELS } from '../levels/index.js?v=0.20.39';
@@ -12,8 +13,8 @@ const SIMPLE = '对馆楼场园厅桥庄栋间宫庙厂盖个这么没还说开�
 export function createCompany({ mine, pick = pickPicture, copy = copyText, say = () => {}, here = () => true /* still in this room */, changed = () => {}, onRuntime = () => {}, go = () => null /* walk to a level by id (play-levels.js) → what she says, or null */ } = {}) {
   let page = 'main', found = { title: '', list: [] }, people = [], named = '' /* this device's string's name */, text = '', photo = null, listening = false /* false | 'words' | 'id' | 'pair' | 'redo' */, redoing = null /* the one being made again */, line = '', busy = false;
   const tell = t => { line = t; changed(); };
-  // What was asked by voice and did not work is said too: who speaks from across the room does not read. Steps to press (→) stay on the screen.
-  const failed = (why, aloud) => { tell(why); if (aloud && why && here()) say(why.includes('→') ? `${why.split('。')[0]}。步驟寫在畫面上。` : why); };
+  // What was asked in words the room itself understands and did not work is said too (a choice by its name: rooms.js choose).
+  const failed = (why, aloud) => { tell(why); if (aloud && why && here()) say(failedAloud(why)); };
   // Asked on the first page, 「想蓋什麼樣的房子？」, until there is a wish; then ① or 「改成…」 changes it.
   const hears = () => listening || (page === 'main' && !text && !busy ? 'words' : false);
   // What is said here is a house, unless the whole of it is one of these (its last 耶, 啦… left out): thinking, a yes, no more; 「好，送出」「蓋吧」 is ③.

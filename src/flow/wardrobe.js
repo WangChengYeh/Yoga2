@@ -1,13 +1,14 @@
 // 流程層・Cosplay 館 (docs/MODULES.md): who one can have as the coach, and changing to them. It says what the bottom bar
 // asks (view), and choose(i) downloads that coach (devices/net), keeps it (coach-glb.js, the one that changes the coach)
 // and starts the page again; she comes back at this building's door (devices/code keepPlace).
+import { failedAloud } from './rooms.js?v=0.20.39';
 import { COACHES, coachFile, coachNow, coachUnder } from '../coach/model/coaches.js?v=0.20.39';
 import { net as theNet } from '../devices/net/index.js?v=0.20.39';
 import { createCoachSwitch } from '../coach/model/coach-glb.js?v=0.20.39';
 
 const MB = n => (n / 1e6).toFixed(1);
 /** current(): the name the coach's GLB is kept under, or null for Luna. changed(): draw the bar again. */
-export function createWardrobe({ clothes = null /* coach/model/clothes.js */, mine = null /* flow/my-outfit.js */, current = () => null, changed = () => {}, say = () => {}, onRuntime = () => {}, onFailure = () => {}, coaches = COACHES, net = theNet, change = createCoachSwitch() } = {}) {
+export function createWardrobe({ clothes = null /* coach/model/clothes.js */, mine = null /* flow/my-outfit.js */, current = () => null, changed = () => {}, say = () => {}, here = () => true /* still in this room */, onRuntime = () => {}, onFailure = () => {}, coaches = COACHES, net = theNet, change = createCoachSwitch() } = {}) {
   let redraw = null, drawnFor; // the room's people, drawn again when the coach is no longer the one they were drawn for (issue 1126)
   let busy = null, line = '', page = 'coach', gone = false, listening = false, theirs = { who: '', list: [] }, removing = false; // theirs: another string's 造型 (issue 1087) // gone: changed, and the page is starting again: a second tap would write the file once more under it (issue 926)
   const now = () => { const id = coachNow(current())?.id; return coaches.find(c => c.id === id) || null; };
@@ -68,7 +69,7 @@ export function createWardrobe({ clothes = null /* coach/model/clothes.js */, mi
     /** What was said while a string is listened for (看別人的造型). → the answer, or null when it was not for this. */
     heard(said) {
       if (!listening || !String(said || '').trim()) return null; listening = false; tell('找這個字串的造型…');
-      void mine.browse(said).then(got => { if (!got.ok) { tell(got.why); return; } theirs = { who: String(said).trim(), list: got.list.slice(-12) }; turn('theirs'); });
+      void mine.browse(said).then(got => { if (!got.ok) { tell(got.why); if (here()) say(failedAloud(got.why)); return; } theirs = { who: String(said).trim(), list: got.list.slice(-12) }; turn('theirs'); });
       return '好，我去主機找。';
     },
     enter() { line = ''; page = 'coach'; listening = false; removing = false; mine?.watch(); say('想讓誰當教練？點一下就換。'); },

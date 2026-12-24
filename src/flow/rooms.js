@@ -25,11 +25,15 @@ export function createClearPicture({ stageCamera, picture, bars, now = () => per
     was = phase; stageCamera.shift(x / 2, y / 2, { width: canvas.clientWidth, height: canvas.clientHeight, scale });
   };
 }
-export function createRooms({ kind, wardrobe, company, pets }) {
+/** What did not work, as she says it: steps to press (→) stay on the screen. */
+export const failedAloud = why => (why.includes('→') ? `${why.split('。')[0]}。步驟寫在畫面上。` : why);
+export function createRooms({ kind, wardrobe, company, pets, say = () => {} }) {
   const room = () => (kind() === 'company' ? company : kind() === 'pets' && pets ? pets : wardrobe);
   return {
     get view() { return room().view; },
-    choose: i => room().choose(i), chooseById: id => room().chooseById(id), tell: t => room().tell(t), enter: () => room().enter(),
+    /** aloud: chosen by voice (show-said.js). What did not work is then said too, while the person is still in the room: who speaks from across it does not read. */
+    async choose(i, aloud = false) { const at = room(), in_ = kind(), done = await at.choose(i), now = at.view.warning; if (aloud && !done && now && kind() === in_) say(failedAloud(now)); return done; },
+    chooseById: id => room().chooseById(id), tell: t => room().tell(t), enter: () => room().enter(),
     heard: said => room().heard?.(said) ?? null, people: THREE => room().people(THREE),
   };
 }
