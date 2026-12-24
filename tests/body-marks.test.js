@@ -60,7 +60,10 @@ test('issue 1498: drawn: her own points and skeleton, nothing of hers changed; i
   assert.ok(early > 5 && early < loads.RightFoot * .6, `${early} on the way to ${loads.RightFoot}`); assert.ok(loads.RightFoot > loads.LeftFoot, 'the bent leg carries more');
   assert.equal(Object.entries(muscles).sort((a, b) => b[1] - a[1])[0][0], 'Right 股四頭肌'); assert.equal(marks.loads.count, 2);
   const p = marks.points(); assert.equal(p.length, 12); assert.ok(p.every((q) => [q.x, q.y, q.z].every(Number.isFinite)));
-  marks.update(null, 3.02); assert.equal(marks.group.visible, false); assert.deepEqual(marks.shown, { loads: {}, muscles: {} }); assert.deepEqual(marks.points(), []);
+  // What shows through her: the same work, but not the back of her neck, whose stripes lay on her chin (issue 2150).
+  const [through, own] = ['farSide', 'nearSide'].map((_, i) => meshes[i].material.uniforms.work.value), neck = MUSCLES.indexOf('Left 頸後肌群'), thigh = MUSCLES.indexOf('Right 股四頭肌');
+  marks.update(war, 5); marks.update({ ...war, muscles: [...war.muscles, { joint: '頸', muscle: '頸後肌群', percent: 40 }] }, 8); assert.ok(own[neck] > .05); assert.equal(through[neck], 0); assert.equal(through[thigh], own[thigh]);
+  marks.update(null, 6.02); assert.equal(marks.group.visible, false); assert.deepEqual(marks.shown, { loads: {}, muscles: {} }); assert.deepEqual(marks.points(), []);
   marks.dispose(); assert.equal(marks.group.parent, null); marks.update(war, 4);
 });
 
@@ -132,6 +135,6 @@ test('issue 2148: where her muscles are is looked up once for each point of her 
 
 test('issue 2148: changing the coach does her clothes, her pose and her marks each in a turn of its own', () => {
   const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'), wear = app.slice(app.indexOf('wearCoach = async'));
-  const order = ['clothes.arrive(model); await stepAside()', 'pose = prepareStandingCoach(model', 'await stepAside(); if(coachModel!==model)return;', 'coachMarks=createBodyMarks('].map((t) => wear.indexOf(t));
+  const order = ['clothes.arrive(model); await stepAside()', 'model.visible = false; coachStage.add(model)', 'prepareStandingCoach(model, { life: lifeClock }); await stepAside()', 'createAvatarEnvelope(model); await stepAside()', 'model.visible = true', 'await stepAside(); if (coachModel !== model) return;', 'coachMarks=createBodyMarks('].map((t) => wear.indexOf(t));
   assert.ok(order.every((at, i) => at > (order[i - 1] ?? -1)), order.join());
 });

@@ -5,7 +5,7 @@
 //     patch is, so it reads without telling red from green. A muscle on her far side shows through her, dim.
 // It is Luna in this pose, held still; it measures nobody. Marks on her body, not a card over the picture (docs/MODULES.md 「畫面的原則」).
 import * as THREE from 'three';
-import { bonesOf } from '../../show-kit/bones.js?v=0.20.45';
+import { bonesOf } from '../../show-kit/bones.js?v=0.20.46';
 
 // ---- what is shown (no 3D: tests/body-marks.test.js) ----
 /** The parts of one limb are one circle, where their loads' middle is. */
@@ -142,8 +142,9 @@ export const EASE_S = .22;
 /** stage: her stage; model: the coach. update(result, seconds): what simulate() gave (null: nothing shown, at once), once a frame, and the clock. */
 export function createBodyMarks({ stage, model }) {
   const group = new THREE.Group(); group.name = 'Yoga2BodyMarks'; group.visible = false; stage.add(group);
-  const work = { value: new Float32Array(MUSCLES.length) }, stripe = { value: 14 }, owned = [];
-  const glow = (far) => { const m = new THREE.ShaderMaterial({ uniforms: { work, strength: { value: far ? .6 : 1 }, behind: far ? stripe : { value: 0 }, lift: { value: far ? 0 : .03 } }, vertexShader: GLOW.vertex, fragmentShader: GLOW.fragment,
+  // through: what shows through her from her far side. Not the back of her neck: from the front its stripes lay on her chin.
+  const work = { value: new Float32Array(MUSCLES.length) }, through = { value: new Float32Array(MUSCLES.length) }, stripe = { value: 14 }, owned = [];
+  const glow = (far) => { const m = new THREE.ShaderMaterial({ uniforms: { work: far ? through : work, strength: { value: far ? .6 : 1 }, behind: far ? stripe : { value: 0 }, lift: { value: far ? 0 : .03 } }, vertexShader: GLOW.vertex, fragmentShader: GLOW.fragment,
     transparent: true, depthWrite: false, toneMapped: false, side: far ? THREE.DoubleSide : THREE.FrontSide, depthFunc: far ? THREE.GreaterDepth : THREE.LessEqualDepth }); owned.push(m); return m; };
   const nearSide = glow(false), farSide = glow(true), names = new Map(Object.entries(bonesOf(model)).map(([n, b]) => [b, n])), skins = [];
   model.traverse((o) => { if (o.isSkinnedMesh && !/lash|brow|eye|hair|teeth|gum|tongue|lip/i.test([o.material].flat()[0]?.name || '')) skins.push(o); });
@@ -174,7 +175,7 @@ export function createBodyMarks({ stage, model }) {
         const r = radiusOf(s.percent); m.makeScale(r, r, r).setPosition(s.at[0], s.at[1], s.at[2]); loads.setMatrixAt(count, m); ring.setX(count++, Math.min(.5, .022 / r));
       });
       loads.count = count; loads.instanceMatrix.needsUpdate = ring.needsUpdate = true;
-      MUSCLES.forEach((n, i) => { const v = work.value[i] + ((muscles[n] || 0) / 100 - work.value[i]) * k; work.value[i] = v < .005 ? 0 : v; any ||= v >= .005; });
+      MUSCLES.forEach((n, i) => { const v = work.value[i] + ((muscles[n] || 0) / 100 - work.value[i]) * k; work.value[i] = v < .005 ? 0 : v; any ||= v >= .005; through.value[i] = /頸後肌群/.test(n) ? 0 : work.value[i]; });
       for (const c of group.children) if (c !== loads) c.visible = any && c.userData.on.visible;
       group.visible = any || count > 0;
     },

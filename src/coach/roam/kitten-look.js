@@ -3,8 +3,9 @@
 // anywhere else, and the camera is back where it was. In the town she walks up to a far one first (issue 789: 「點太遠的貓咪，
 // 要走過去進到一公尺先」); it waits for her. While it looks, the camera follows the source 'kitten' (devices/stage-camera), so the map and the lesson leave it alone.
 import * as THREE from 'three';
-import { lineIsClear } from '../../show-kit/sight.js?v=0.20.45';
-import { NEAR, TOO_NEAR } from './play-kittens.js?v=0.20.45';
+import { reducedMotion } from '../../devices/display/motion.js?v=0.20.46';
+import { lineIsClear } from '../../show-kit/sight.js?v=0.20.46';
+import { NEAR, TOO_NEAR } from './play-kittens.js?v=0.20.46';
 
 const GLIDE = .7, REACH = 20;                       // seconds there and back; how near a finger must come, in pixels
 
@@ -92,14 +93,14 @@ export function createKittenLook({ camera, controls, stageCamera, places, height
     /** Each frame, before the camera's own update (which app.js leaves out while `on`: its limits are another place's). */
     update(now) {
       if (going) arrive(now);
-      const step = last == null ? 0 : Math.max(0, now - last) / GLIDE, down = look && !look.back ? 1 : 0; last = now; low += Math.max(-step, Math.min(step, down - low));
+      const step = last == null ? 0 : reducedMotion() ? 1 : Math.max(0, now - last) / GLIDE, down = look && !look.back ? 1 : 0; last = now; low += Math.max(-step, Math.min(step, down - low));
       if (!look) return;
       const place = places().find(p => p.key === look.key);
       if (!place) return end(); // another place: it has put the camera where it wants it
       if (place.busy) return giveBack();
       if (!look.back && !look.faced) look.faced = place.face?.(look.s) !== false; // squarely to it, as soon as she may turn (issue 1226)
       if (!look.back) look.to = shot(place, look.index); // her eyes, on their way down
-      const k = ease(Math.min(1, Math.max(0, (now - look.start) / GLIDE))), t = look.back ? 1 - k : k, cam = stageCamera.as('kitten');
+      const k = reducedMotion() ? 1 : ease(Math.min(1, Math.max(0, (now - look.start) / GLIDE))), t = look.back ? 1 - k : k, cam = stageCamera.as('kitten');
       // There: seen from her eyes all the time (the person, 2026-12-19: 「第一人視角看貓咪」; issue 1226: zoomed out, the camera went
       // back over her head and showed her hair before the kitten). The person's turn and tilt turn her look, their zoom is the lens.
       if (!look.back && k >= 1) {

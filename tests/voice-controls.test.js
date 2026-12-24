@@ -207,6 +207,7 @@ test('issue 2150: 「打開語音」 undoes 「關掉語音」; a course by its 
 test('issue 2150: 「換到」 and 「換成」 take a movement as they take a course', () => {
   const last = LESSONS[LESSONS.length - 1].name, step = t => classifyControl(t)?.step;
   for (const said of [`換到${last}`, `換成${last}`, `改做${last}`]) assert.deepEqual(classifyControl(said), { op: 'lesson', index: LESSONS.length - 1 }, said);
-  assert.deepEqual(classifyControl('換到第二個動作'), { op: 'lesson', index: 1 }); assert.equal(step('換到下一個動作'), 1); assert.equal(step('換到上一個動作'), -1);
+  assert.deepEqual(classifyControl('換到第二個動作'), { op: 'lesson', index: 1 }); assert.equal(step('換到下一個動作'), 1); assert.equal(step('換到上一個動作'), -1); assert.equal(step('換到上一個'), -1);
+  for (const no of ['先不要換下一個', '不要換下一個', '不要快一點', '我不想換別的課']) assert.equal(classifyControl(no), null, no);
   assert.equal(classifyControl('換到基本課程一')?.op, 'course'); assert.notEqual(classifyControl(`不要換到${last}`)?.op, 'lesson');
 });
