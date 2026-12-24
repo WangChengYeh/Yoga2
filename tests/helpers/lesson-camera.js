@@ -15,8 +15,9 @@ async function figure() {
 /** The middle of a lesson's hold n. */
 export const holdMid = (id, n = 0) => { const [s, e] = ALL_LESSONS[id].holds[n]; return (s + e) / 2; };
 /** → see(id, { t, change: motion → motion, move: points → void }): { data, frame, coach }. Points are metres, x to her left, y up, z forward. */
+let two = null; // the person and the coach, made ready once for a test file (issue 2148)
 export async function lessonCamera() {
-  const person = await figure(), coach = await figure();
+  const [person, coach] = await (two ||= Promise.all([figure(), figure()]));
   return (id, { t = holdMid(id), change = (m) => m, move = () => {}, at = 0 } = {}) => {
     const lesson = ALL_LESSONS[id], points = person(t, id, change(structuredClone(motionAt(id, t)))); move(points);
     const image = [], world = [];

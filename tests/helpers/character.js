@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
+import { prepareStandingCoach } from '../../src/coach/lesson/rig.js';
 import { inspectHumanoidRig } from '../../src/coach/lesson/humanoid-rig.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
@@ -52,3 +53,11 @@ export function skinCenter(model, part) {
   return sum.divideScalar(count);
 }
 
+
+const ready = new Map();
+/** A coach ready to pose, { model, pose }: made once for a test file and used by all its tests, as the app goes from lesson to lesson with one
+ *  coach. Preparing her goes over all her points (Luna: 0.5 to 1.4 s on a Mac, issue 2148). A test that turns, moves or changes her makes its own. */
+export async function readyCoach(path = 'public/models/luna-v2.glb') {
+  if (!ready.has(path)) ready.set(path, loadCharacter(path).then((model) => ({ model, pose: prepareStandingCoach(model) })));
+  return ready.get(path);
+}
