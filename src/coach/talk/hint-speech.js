@@ -53,7 +53,7 @@ export class HintSpeechRouter{
   // One correction is one sentence: the hand too low, then too high, are two; 「上半身往左一點」 is the same from either hip.
   // Put right, and back in another hold: it is told anew.
   for(const [c,r] of this.said)if(now-r.seen>REPEAT_RESET_MS||r.right&&r.scope!==h.context?.scope)this.said.delete(c);
-  const code=h.say||h.code||h.id;if(a.timestamp!==a.codeAt){a.codeAt=a.timestamp;a.same=code===a.code?a.same+1:1;a.code=code;}const said=this.said.get(code);if(said)said.seen=now;
+  const code=(h.say||h.code||h.id)+(h.limb||'') /* the same words for the other leg are another correction */;if(a.timestamp!==a.codeAt){a.codeAt=a.timestamp;a.same=code===a.code?a.same+1:1;a.code=code;}const said=this.said.get(code);if(said)said.seen=now;
   const allowed=!said||(said.count<REPEAT_MAX&&now-said.last>=REPEAT_GAP_MS);
   // A warning does not wait for the interval, and is said in place of a correction she is on (over). A correction begins only when there is time to end it.
   const warning=Boolean(h.warning),over=warning&&Boolean(this.output)&&!this.output.warning;

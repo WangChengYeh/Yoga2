@@ -90,3 +90,8 @@ test('issue 1985: put right, the same joint has another sentence: it is said onc
  see(4000,'臀部往後坐一點');see(4500,'上半身再低一點');see(9000,'臀部往後坐一點');assert.deepEqual(spoken.map(s=>s[1]),['臀部往後坐一點'],'one reading is no change');
  see(20000,'上半身再低一點');assert.equal(spoken.length,2);assert.equal(spoken[1][1],'上半身再低一點');see(39000,'上半身再低一點');assert.equal(spoken.length,2);see(60000,'上半身再低一點');assert.equal(spoken.length,3);see(120000,'上半身再低一點');assert.equal(spoken.length,3);
 });
+test('issue 2150: the same words for the other leg are another correction: 「前膝…」 on the second side is said too',()=>{
+ let now=0,limb='left';const spoken=[],say='前膝對齊第二腳趾，不要往內倒。',router=new HintSpeechRouter({getHint:()=>({id:'k',code:'k',say,message:say,limb,warning:true,kind:'hint',timestamp:now,expiresAt:now+1500,context:{scope:'warrior:hold',generation:1},values:{error:30}}),now:()=>now,speak:text=>{spoken.push(now);return true;},canExplain:()=>false,getPolicy:()=>({intervalMs:7000,cooldownMs:20000}),setTimer:()=>1,clearTimer(){}});
+ const see=to=>{for(;now<=to;now+=500){router.tick();router.speechEnded();}};
+ see(12000);assert.equal(spoken.length,1);limb='right';see(24000);assert.equal(spoken.length,2);limb=null;
+});

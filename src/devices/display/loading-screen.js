@@ -3,7 +3,7 @@
 import { el, one } from './dom.js?v=0.20.48';
 
 /** What the card says while the town is getting ready: as in index.html, which shows it before any code is here. */
-export const STARTING = { title: '正在準備小鎮', detail: '正在載入教練 Luna，請稍候。' };
+export const STARTING = { title: '正在準備小鎮', detail: '正在載入教練，請稍候。' };
 
 export function createLoadingScreen({ document, reload = () => document.defaultView?.location.reload() }) {
   const $ = id => el(document, id), spinner = () => one(document, '.spinner');

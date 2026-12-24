@@ -338,9 +338,11 @@ async function init() {
     const seenBy={getEyes:herEyes,getPoints:()=>[...(coachEnvelope?.update().points||[]),...(coachMarks?.points()||[]),...(warningMarks?.points()||[])],getSize:()=>autoInsets.size,getInsets:()=>autoInsets.value};
     autoFraming=createAutoFraming({fill:.97,stageCamera:stageCamera.as('lesson'),...seenBy});
     // The same framing on a camera of its own, nowhere drawn: where the lesson will stand, for the glide that leads to it (coach/show/player.js).
-    const own=camera.clone(),aim=createAim(own),stage=createStageCamera({camera:own,controls:aim}),framing=createAutoFraming({fill:.97,stageCamera:stage,...seenBy});stage.person=stageCamera.person;
-    lessonAhead=()=>{if(!$('auto-frame')?.checked)return null;Object.assign(own,{fov:ORBIT.fov,aspect:camera.aspect,near:camera.near,far:camera.far});own.updateProjectionMatrix();stage.walls=stageCamera.walls;stage.ground=stageCamera.ground;stage.reach=stageCamera.reach;stage.overlooks=stageCamera.overlooks;framing.reset();
-      if(!framing.update(performance.now()))return null;const v=own.view?.enabled?own.view:null;return {pos:own.position.clone(),target:aim.target.clone(),fov:own.fov,zoom:own.zoom,shift:v?{x:v.offsetX,y:v.offsetY,width:v.fullWidth,height:v.fullHeight}:null};};
+    const own=camera.clone(),aim=createAim(own),stage=createStageCamera({camera:own,controls:aim}),framing=createAutoFraming({fill:.97,stageCamera:stage,...seenBy}),unframed=createPracticeView({document,picture,stageCamera:stage,camera:own,eyes:herEyes});stage.person=stageCamera.person;
+    lessonAhead=()=>{Object.assign(own,{fov:ORBIT.fov,aspect:camera.aspect,near:camera.near,far:camera.far});own.updateProjectionMatrix();stage.walls=stageCamera.walls;stage.ground=stageCamera.ground;stage.reach=stageCamera.reach;stage.overlooks=stageCamera.overlooks;
+      // 自動取景 off: before a wall its lens is wider too; the glide led to the narrow one, she grew to twice her size and sprang back.
+      if(!$('auto-frame')?.checked){stage.shift();unframed.step();}else{framing.reset();if(!framing.update(performance.now()))return null;}
+      const v=own.view?.enabled?own.view:null;return {pos:own.position.clone(),target:aim.target.clone(),fov:own.fov,zoom:own.zoom,shift:v?{x:v.offsetX,y:v.offsetY,width:v.fullWidth,height:v.fullHeight}:null};};
     drawn.look(scene,{all:true});scenePhase='ready';runtimeLog.record('scene-ready');
     state.ready = true;
     loadingScreen.hide();

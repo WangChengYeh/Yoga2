@@ -179,11 +179,14 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     const d = showDistance(camera.position.distanceTo(hips), camera.fov);
     if (d != null) { P.subVectors(camera.position, hips).setLength(d).add(hips); look.add(P).sub(camera.position); stageCamera.copyPosition(P); camera.updateMatrixWorld(true); pts = ndc(); }
     const tall = Math.max(...pts.map(p => p[1])) - Math.min(...pts.map(p => p[1]));
+    // The picture is what the bar leaves of the canvas: her feet, or her shins, counted as shown under it (a phone lying down, a
+    // computer), and where she is taller than that, aiming at her middle put her eyes over the top edge (夜市格鬥's 奧義, upright).
+    const high = picture?.canvas?.clientHeight, open = high ? 1 - bar / high : 1, aim = (at, fits) => { leastShift(k => { aimed.lerpVectors(look, at, k); stageCamera.lookAt(aimed); camera.updateMatrixWorld(true); pts = ndc(); return fits(); }); look.copy(aimed); };
     if (tall <= SHOW_MAX_SPAN) {
       middle.set(hips.x, (top.y + Math.min(left.y, right.y)) / 2, hips.z);
-      leastShift(k => { aimed.lerpVectors(look, middle, k); stageCamera.lookAt(aimed); camera.updateMatrixWorld(true); pts = ndc(); return pts.every(([x, y]) => Math.abs(x) <= .95 && Math.abs(y) <= .95); });
-      look.copy(aimed);
+      aim(middle, () => pts.every(([x, y]) => Math.abs(x) <= .95 && y <= .95 && y >= 1 - 1.9 * open));
     }
+    if (pts[0][1] > .95 && Math.abs(pts[0][0]) <= 1) aim(head, () => pts[0][1] <= .95); // not all of her fits: her head does
     if (playing) playing.fit = { span: +(Math.max(...pts.map(p => p[1])) - Math.min(...pts.map(p => p[1]))).toFixed(2), moved: d != null };
   }
 
