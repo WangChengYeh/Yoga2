@@ -15,6 +15,8 @@ const who=()=>spaced(coachCalled()).trimStart(),hi=()=>`和${spaced(coachCalled(
 export function setupDefaultMedia({need=()=>({camera:true,mic:true}) /* does the program have a use for them now? */,soundWanted=()=>true,document,camera,voice,onError=()=>{},wishStore=mediaWishStore(undefined,undefined,false) /* not asked for until the person says: media-wish.js */,micStore=mediaWishStore(undefined,MIC_KEY),everyMs=3000,setInterval=globalThis.setInterval}){
  const audioRetry=el(document, 'audio-retry'),hello=el(document, 'coach-hello'),root=el(document, 'media-startup'),button=el(document, 'media-start'),status=el(document, 'media-start-status');
  let attempted=false,disposed=false;
+ /** The camera cannot be had: the person's mouth is not seen, so nothing said is heard (devices/mic/rules.js, rule 2). */
+ const unseen=()=>{const c=camera.mediaStatus;return !c.open&&c.phase==='error'&&(REFUSED.includes(c.error)||MISSING.includes(c.error)||Boolean(c.unsupported));};
  function refresh(){
   if(disposed)return;
   const c=camera.mediaStatus,v=voice.mediaStatus;
@@ -25,9 +27,9 @@ export function setupDefaultMedia({need=()=>({camera:true,mic:true}) /* does the
   status.textContent=[c.open?'相機已開啟':c.phase==='requesting'?'等待相機權限':c.phase==='loading'?'相機準備中':'相機尚未啟用',v.active?'語音輸入已開啟':v.phase==='starting'?'語音等待啟用':v.phase==='unsupported'?'此瀏覽器不支援語音輸入':'語音輸入尚未啟用',...(v.outputBlocked?['語音輸出待啟用']:[])].join(' · ');
   button.textContent='啟用相機與語音';
   // The three device buttons in the top bar: the person's wish, and a mark when the system has not given the permission.
-  const blocked=REFUSED.includes(c.error),missing=MISSING.includes(c.error);
-  const looks={'camera-toggle':deviceLook({wish:wishStore.value,open:Boolean(c.open),denied:blocked,unsupported:Boolean(c.unsupported)||missing}),'mic-toggle':deviceLook({wish:wishStore.value&&micStore.value,open:Boolean(v.active),denied:Boolean(v.denied),unsupported:v.phase==='unsupported'}),'sound-toggle':deviceLook({wish:soundWanted()!==false,open:!v.outputBlocked,denied:Boolean(v.outputBlocked)})};
-  for(const [id,look] of Object.entries(looks)){const b=el(document,id);if(b){(b.dataset||(b.dataset={})).look=look;b.setAttribute?.('aria-pressed',String(look==='on'));b.setAttribute?.('aria-label',`${{'camera-toggle':'相機','mic-toggle':'麥克風','sound-toggle':'聲音'}[id]}${look==='blocked'?id==='camera-toggle'&&missing?'（找不到相機）':'（未取得權限）':''}`); /* #1588: a refused one is not on */if(id==='camera-toggle')b.textContent=look==='off'?'開啟相機':'關閉相機';}}
+  const blocked=REFUSED.includes(c.error),missing=MISSING.includes(c.error),deaf=unseen();voice.cameraGone?.(deaf);
+  const looks={'camera-toggle':deviceLook({wish:wishStore.value,open:Boolean(c.open),denied:blocked,unsupported:Boolean(c.unsupported)||missing}),'mic-toggle':deviceLook({wish:wishStore.value&&micStore.value,open:Boolean(v.active)&&!deaf,denied:Boolean(v.denied)||deaf,unsupported:v.phase==='unsupported'}),'sound-toggle':deviceLook({wish:soundWanted()!==false,open:!v.outputBlocked,denied:Boolean(v.outputBlocked)})};
+  for(const [id,look] of Object.entries(looks)){const b=el(document,id);if(b){(b.dataset||(b.dataset={})).look=look;b.setAttribute?.('aria-pressed',String(look==='on'));b.setAttribute?.('aria-label',`${{'camera-toggle':'相機','mic-toggle':'麥克風','sound-toggle':'聲音'}[id]}${look==='blocked'?id==='camera-toggle'&&missing?'（找不到相機）':id==='mic-toggle'&&deaf&&!v.denied?'（相機沒開，聽不到）':'（未取得權限）':''}`); /* #1588: a refused one is not on */if(id==='camera-toggle')b.textContent=look==='off'?'開啟相機':'關閉相機';}}
  }
  function prime(event){if(event?.target?.closest?.('#media-start, #coach-hello, #audio-retry, #voice-stop, #voice-output, #guidance-toggle, #stage-play, #play, #restart, [data-voice-text], #voice-form'))return;if(disposed||document.hidden)return;try{if(event)voice.prepareAudio?.();else voice.primeAudio?.();}catch(error){onError(error);}}
  let holdMic=false,cameraTried=0,micTried=0,tappedAt=-Infinity,retryNext=false,refused=false /* 「不允許」 in answer to a tap of the person's */;
@@ -132,6 +134,8 @@ export function setupDefaultMedia({need=()=>({camera:true,mic:true}) /* does the
   begun:begunNoTap,
   // A show stops listening while it plays and lets go after (the microphone open and the sound used are two things).
   holdMic(on){holdMic=Boolean(on);if(!holdMic)check();},
+  /** Can what the person says be heard now? If not, she names the buttons, not words to say. */
+  get hears(){const v=voice.mediaStatus;return Boolean(wishStore.value&&micStore.value&&!v.denied&&v.phase!=='unsupported'&&!unseen());},
   get wish(){return wishStore.value;},get micWish(){return wishStore.value&&micStore.value;},
   dispose(){disposed=true;unwatch();clearInterval(timer);},get attempted(){return attempted;}};
 }

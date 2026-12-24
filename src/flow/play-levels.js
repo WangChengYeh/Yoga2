@@ -334,7 +334,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       playMode.run([{ name: 'jump', arguments: { times: 2 } }]);
       render(scores);
       const next = after(here);
-      doneLine = sayInTurn(tour.on ? `第 ${here.number} 關完成了！` : `第 ${here.number} 關完成了！${next ? `可以說「下一關」去${next.name}，或說「回地圖」。` : order.every(l => !isLesson(l) || progress.done[l.id]) ? '全部的關卡都完成了。' : '這是最後一關，可以說「回地圖」去選別關。'}`, { keep: 12000 }); // after the lesson's last words, said in this same moment
+      const how = voice.hears?.() === false ? '按' : '說'; doneLine = sayInTurn(tour.on ? `第 ${here.number} 關完成了！` : `第 ${here.number} 關完成了！${next ? `可以${how}「下一關」去${next.name}，或${how}「回地圖」。` : order.every(l => !isLesson(l) || progress.done[l.id]) ? '全部的關卡都完成了。' : `這是最後一關，可以${how}「回地圖」去選別關。`}`, { keep: 12000 }); // after the lesson's last words, said in this same moment
     }
   }
 

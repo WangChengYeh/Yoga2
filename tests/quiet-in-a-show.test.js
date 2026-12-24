@@ -51,3 +51,6 @@ test('issue 2012: 「怎麼呼吸」 and 「這動作怎麼做」 where no lesso
  const h=harness(undefined,undefined,undefined,undefined,townOf()),reply=()=>h.element('voice-reply').textContent;
  try{for(const t of ['怎麼呼吸','這動作怎麼做','還剩幾個動作']){ask(h,t);assert.match(reply(),/沒有在上課/,t);}ask(h,'仙人掌手臂要注意什麼');assert.match(reply(),/^仙人掌手臂。/);}finally{h.close();}
 });
+test('issue 2128: listening with a camera that cannot be had: the voice card says that nothing is heard, and says 「正在聽」 again with the camera back', () => {
+ const h=harness(null);try{h.panel.enableListening();assert.match(h.element('voice-status').textContent,/正在聽/);h.panel.cameraGone(true);assert.match(h.element('voice-status').textContent,/相機沒開，聽不到/);h.panel.cameraGone(false);assert.match(h.element('voice-status').textContent,/正在聽/);}finally{h.close();}
+});

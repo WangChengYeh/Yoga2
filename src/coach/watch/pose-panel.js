@@ -22,7 +22,7 @@ import { createDebugView } from './debug-view.js?v=0.20.35';
 // While a level's show plays nothing checks her pose: no body model and no light reading run, and while the microphone is not
 // wanted no frame is read at all (issue 1965). The camera reads only the mouth (the iPhone's microphone waits for it, devices/mic). A detection takes ~0.5 s on a slow phone and stops the picture for 0.2 s (OnePlus, level 2: one stutter a
 // second, 2026-12-22), so while a show plays a reading may take SHOW_SHARE of the time: a slow phone reads once every SHOW_GAP, a quick one up
-// to every SHOW_LEAST. A short 「暫停」 falls between two slow readings (issue ISSUE), so when the recogniser hears a voice (heardVoice) it
+// to every SHOW_LEAST. A short 「暫停」 falls between two slow readings (issue 2128), so when the recogniser hears a voice (heardVoice) it
 // reads LOOKS times at once, not more often than every LOOK_AGAIN; and while the show stands still, paused or at a question, as often as in a lesson.
 export const SHOW_GAP = 2000, SHOW_LEAST = 400, SHOW_SHARE = 1 / 8, LOOKS = 3, LOOK_GAP = 300, LOOK_AGAIN = 4000;
 // The slowest a lesson is read: three readings that agree, each still fresh (POSE_TTL_MS), are what a word to the person needs. At .75
