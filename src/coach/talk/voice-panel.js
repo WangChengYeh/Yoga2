@@ -321,7 +321,7 @@ export function setupVoicePanel({ onVoiceUnseen=()=>{} /* a voice, and no mouth 
       if(['restart','lesson','course','view'].includes(command.op))onMove();
       if(command.op==='restart'&&conversation)conversation.resume=true;
       return {done:true,reply:runControl(command,{document,getState,dispatch:action=>{conversationDispatch(action);if(action.type==='restart')conversationDispatch({type:'pause',by:'voice-restart'});},
-        camera:onCamera,inLevel:()=>Boolean(play?.inLevel?.()),listenOff:()=>{welcomeEngaged=true;session.disableListening();onListenOff();}})||'好。',said:phraseOfCommand(command)};
+        camera:onCamera,soundOn:()=>soundWanted()!==false,inLevel:()=>Boolean(play?.inLevel?.()),listenOff:()=>{welcomeEngaged=true;session.disableListening();onListenOff();}})||'好。',said:phraseOfCommand(command)};
     }
     if(response.action){
       if(['play','repeat','restart'].includes(response.action.type)){
