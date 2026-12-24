@@ -231,18 +231,24 @@ function spokenPart(j, say, user) {
 }
 /** How far the wrist is over the elbow, in upper arms; level: 0 unless the upper arm is level (仙人掌). */
 const raisedFore = (p, j, level = 0) => { const sh = p[j.key === 'lel' ? 11 : 12], el = p[j.b], wr = p[j.c], long = dist(sh, el) || 1; return level && Math.abs(sh[1] - el[1]) > long * .5 ? 0 : (el[1] - wr[1]) / long; };
+/** The angle to go by for an arm's joint: Luna's, or the one the coach on the stage shows where that is another (阿橘's arms go round his big head), whichever is nearer; between the two all is right. */
+function asShown(user, shown, j, cur, tgt) {
+  const his = shown && cur != null && tgt != null && /sh|el/.test(j.key) ? angle(shown, j.a, j.b, j.c) : null; if (his == null) return tgt;
+  if (ELBOWS.has(j.key) && raisedFore(shown, j) > .8 && raisedFore(user, j) < .4) return tgt; // his up, the person's down: the angle alone is the same
+  return Math.min(Math.max(cur, Math.min(tgt, his)), Math.max(tgt, his));
+}
 /** body: { target, metrics } (pose-evaluation.js bodyNow): what the pose asks of the whole body and what the camera measures of it, or null.
  *  Bending forward or turned, the trunk points at the phone or away: the flat picture's arm angles mean nothing and rest (a hand turned to the camera: its wrist), and where any comfortable depth
  *  will do (lesson.anyDepth), or the knees are hidden behind her arms, the hips go by the measured fold. What can hurt (warningOf) is the one to fix, whatever else is off; holding: what the last reading told (a warning, a joint); said: it has been told long enough to be on the screen. side: filmed from the side. worst.say: what she says of it (spoken-cue.js). away: the joints
- *  whose own bones point at the phone in her pose (awayOf). */
-export function evaluate(user, coach, body = null, holding = null, side = false, away = null, said = false) {
+ *  whose own bones point at the phone in her pose (awayOf). shown: the coach on the stage where that is not Luna (asShown). */
+export function evaluate(user, coach, body = null, holding = null, side = false, away = null, said = false, shown = null) {
   const rows = []; let sum = 0, n = 0, worst = null;
   const okay = allowed(user, coach, body?.target);
   const folding = body?.target?.fold != null, comfortable = folding && body.target.foldLeast < body.target.fold, short = folding ? foldShort(body.target, body.metrics) : null;
   // How far a knee is bent where hers is straight: that leg's hip and ankle follow it.
   const bent = s => { const k = JOINTS.find(q => q.key === `${s}knee`), mine = angle(user, k.a, k.b, k.c), hers = angle(coach, k.a, k.b, k.c); return !folding && mine != null && hers >= STRAIGHT_KNEE ? Math.max(0, hers - mine) : 0; };
   for (const j of JOINTS) {
-    let cur = angle(user, j.a, j.b, j.c); const tgt = angle(coach, j.a, j.b, j.c);
+    let cur = angle(user, j.a, j.b, j.c); const tgt = asShown(user, shown, j, cur, angle(coach, j.a, j.b, j.c));
     if (away?.has(j.key) && !(ELBOWS.has(j.key) && body?.target?.foreOnly && inFull(user, j)) || !side && ANKLES.has(j.key) || okay.has(j.key)) cur = null;
     if ((folding || body?.target?.twist != null) && ARMS.has(j.key) || body?.target?.handsToCamera && WRISTS.has(j.key)) cur = null;
     if (folding && HIPS.has(j.key) && cur != null && tgt != null && cur < tgt) cur = tgt; // bent further than she is: nothing to put right
@@ -346,8 +352,9 @@ export const tallyText = compared => compared ? `吻合 ${Math.round(compared.sc
 export function compareText(message, compared) {
   return compared ? `${message}（${tallyText(compared)}）` : message;
 }
+/** Two lines on an upright phone, the curve and all. */
 export function finishedText(done, name = '') {
-  return `${name ? `${name}做完` : '做完了'}：平均吻合 ${done.average}%，最高 ${done.best}%，保持 ≥${HOLD_AT}% 共 ${done.held} 秒　${done.curve}`;
+  return `${name ? `${name}做完` : '做完了'}：平均 ${done.average}%，最高 ${done.best}%，保持 ${done.held} 秒　${done.curve}`;
 }
 /** 像教練 (0–9) and the AI's worst part from the comparison (「也換成它的」): the score's tenths, the joint most off and its cue. */
 export function withCompare(scores, compared) {
@@ -417,9 +424,9 @@ export function createPoseCompare({ now = () => performance.now() } = {}) {
       const share = last == null ? SMOOTH : 1 - (1 - SMOOTH) ** Math.max(1, (time - last) / 333); // by the time since the last reading: on a slow phone the arms judged came seconds after the arms seen
       user = smooth(user, raw, share);
       const seen = square(user, aspect); if (body?.target?.fold == null && body?.target?.knee == null && !(Math.max(body?.metrics?.fold ?? 0, was?.fold ?? 0) > 10) /* on the way up she is ahead of the person */) learnLengths(lengths, seen);
-      const target = side ? faceLike(front, seen) : front;
+      const facing = (points) => (side ? faceLike(points, seen) : points), target = facing(front), shown = coach?.shown ? facing(side ? coachPointsOf(coach.shown, true) : mirrorCoach(coachPointsOf(coach.shown))) : null;
       if (body?.metrics) { const m = { ...body.metrics }; for (const k of ['knee', 'leftKnee', 'rightKnee', 'twist', 'fold']) if (Number.isFinite(m[k]) && Number.isFinite(was?.[k])) m[k] = was[k] + (m[k] - was[k]) * share; was = m; body = { ...body, metrics: m }; } else was = null;
-      const ev = evaluate(seen, target, body, latest?.worst?.j.key ?? null, side, awayOf(coach, side), run >= 3), dt = last == null ? 0 : Math.min(life, (time - last) * hold.share) / 1000, last0 = last; last = time;
+      const ev = evaluate(seen, target, body, latest?.worst?.j.key ?? null, side, awayOf(coach, side), run >= 3, shown), dt = last == null ? 0 : Math.min(life, (time - last) * hold.share) / 1000, last0 = last; last = time;
       if (doing) { done += last0 == null ? 0 : Math.min(life, time - last0) / 1000; if (hold.now) { right = ev.score >= HOLD_AT && !ev.worst?.warning && !(ev.worst?.j.whole && isOff(ev.worst)) /* no step, no turn: told so, not held */; history.push(ev.score); if (history.length > HISTORY) history.shift(); } if (right) held += dt; if (!hold.now) right = false; }
       run = isOff(ev.worst) ? (latest?.worst?.j.key === ev.worst.j.key ? run + 1 : 1) : 0;
       const ideal = idealCoach(target, seen, lengths, body?.target?.fold != null ? undefined : shownOf(coach, side));

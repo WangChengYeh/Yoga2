@@ -164,7 +164,7 @@ function roundKnees(model, legs) {
   const halves = legs.map(({ upLeg, leg }) => {
     const half = new THREE.Bone(); half.name = leg.name + 'Half';
     half.position.copy(leg.position); half.quaternion.copy(leg.quaternion); half.scale.copy(leg.scale);
-    upLeg.add(half); half.updateMatrixWorld(true);
+    half.userData.half = { of: leg.name, rest: leg.quaternion.toArray(), share: KNEE_HALF }; upLeg.add(half); half.updateMatrixWorld(true);
     return { half, leg, rest: leg.quaternion.clone(), knee: leg.getWorldPosition(new THREE.Vector3()), axis: upLeg.getWorldPosition(new THREE.Vector3()).sub(leg.getWorldPosition(new THREE.Vector3())).normalize(), upLeg };
   });
   const v = new THREE.Vector3(), radial = new THREE.Vector3(), rebuilt = new Map(), fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(model.getWorldQuaternion(new THREE.Quaternion()));
@@ -217,7 +217,7 @@ function roundKnees(model, legs) {
 const CREASE = [.35, .9], TREE_TURNS = .3;
 function halfJoints(model, pairs) {
   model.updateMatrixWorld(true);
-  const halves = pairs.map(({ from, to }) => { const half = new THREE.Bone(); half.name = to.name + 'Half'; half.userData.between = [from.name, to.name] /* names, not the bones: three copies userData as JSON when a show makes her double (beach, fighter, wrestle; issue 2090) */; half.position.copy(to.position); half.quaternion.copy(to.quaternion); half.scale.copy(to.scale); to.parent.add(half); half.updateMatrixWorld(true); return { half, from, to, rest: to.quaternion.clone(), at: to.getWorldPosition(new THREE.Vector3()), along: /UpLeg$/.test(to.name) ? to.children.find((c) => c.isBone && c !== half).position.clone().normalize() : null }; }), rebuilt = new Map(), v = new THREE.Vector3();
+  const halves = pairs.map(({ from, to }) => { const half = new THREE.Bone(); half.name = to.name + 'Half'; half.userData.half = { of: to.name, rest: to.quaternion.toArray(), share: .5 }; half.userData.between = [from.name, to.name] /* names, not the bones: three copies userData as JSON when a show makes her double (beach, fighter, wrestle; issue 2090) */; half.position.copy(to.position); half.quaternion.copy(to.quaternion); half.scale.copy(to.scale); to.parent.add(half); half.updateMatrixWorld(true); return { half, from, to, rest: to.quaternion.clone(), at: to.getWorldPosition(new THREE.Vector3()), along: /UpLeg$/.test(to.name) ? to.children.find((c) => c.isBone && c !== half).position.clone().normalize() : null }; }), rebuilt = new Map(), v = new THREE.Vector3();
   model.traverse((mesh) => {
     if (!mesh.isSkinnedMesh || mesh.geometry.userData.halfJoints) return;
     let skeleton = rebuilt.get(mesh.skeleton);
@@ -255,6 +255,15 @@ function halfJoints(model, pairs) {
 
 /** A stance wider than this (across, over the legs' height) at rest is straightened. */
 const STANCE_SLANT = .035;
+const halvesOf = new WeakMap();
+/** A show turns her bones itself (show-kit/bones.js), and her double's are a copy: each half joint goes its share of the way after the bone it is for, or the skin at her hips, knees and elbows stays behind. */
+export function followHalves(model) {
+  let list = halvesOf.get(model);
+  if (!list) { const bones = {}; model.traverse((o) => { if (o.isBone) bones[o.name] = o; });
+    list = Object.values(bones).filter((b) => bones[b.userData.half?.of]).map((half) => { const { of, rest, share } = half.userData.half; return { half, bone: bones[of], rest: new THREE.Quaternion().fromArray(rest), share }; }); halvesOf.set(model, list); }
+  for (const { half, bone, rest, share } of list) { half.quaternion.copy(rest).slerp(bone.quaternion, share); half.position.copy(bone.position); }
+}
+
 // Set bone world directions using bind-pose orientations so twisting is preserved.
 // The GLB's embedded SambaDance clip is deliberately not used.
 export function makeStretchPose(model, {boneMap={}, life=null}={}) {
@@ -533,9 +542,9 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
   }
   // The pack's angles are Luna's. Another coach has other lengths (阿橘: a big head, short arms and legs), so with the same
   // angles some of what rests on the mat hangs over it. Before she is lowered: each foot lies level with its knee, her head is
-  // no lower than her hands and feet when she stands on them (下犬式), her trunk tips until hands and legs are as low as each
+  // HEAD_OFF over her hands and feet when she stands on them (下犬式), her trunk tips until hands and legs are as low as each
   // other, and lying on her front the elbows bend until her hips are down. What is within FIT is left as the pack has it.
-  const FIT = .012, handTip = (hand) => hand.children.find((b) => b.isBone && b.name.endsWith('HandMiddle1'));
+  const FIT = .012, HEAD_OFF = .03 /* m: 下犬式, the head hangs, it does not lie on the mat */, handTip = (hand) => hand.children.find((b) => b.isBone && b.name.endsWith('HandMiddle1'));
   const lowOf = (b) => (b && skinLow(b) || [0, Infinity])[1], handLow = ({ hand }) => Math.min(lowOf(hand), lowOf(handTip(hand)));
   const part01 = (x) => Math.max(0, Math.min(1, x)), shinDown = (f) => part01((-150 - f.shin) / 15), flatHand = (f) => part01((10 - Math.abs(f.hand)) / 4);
   const beyond = (x) => Math.sign(x) * Math.max(0, Math.abs(x) - FIT);
@@ -555,7 +564,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
       const slope = () => { spine[0].getWorldPosition(origin); neck.getWorldPosition(end); return Math.atan2(end.y - origin.y, ahead(neck)); }, asked = slope(), level = () => { for (let i = 0; i < 4 && tipTrunk(beyond(armLow() - legLow()) * over, arms[0].arm); i++); };
       level(); // Her hands reach the mat only with the trunk flatter (short legs under a long trunk): her legs stand steeper, so her hips stay the top of the V.
       const flat = f.plant ? 0 : THREE.MathUtils.smoothstep(slope() - asked, .08, .3) * over * part01((f.shin + 150) / 15); if (flat) { f.thigh += (-98 - f.thigh) * flat; f.shin += (-98 - f.shin) * flat; layLegs(); level(); }
-      headUp(() => Math.min(armLow(), legLow()), over);
+      headUp(() => Math.min(armLow(), legLow()) + HEAD_OFF, over);
     }
     // 嬰兒式: her forehead as low as her knees and feet.
     if (sitting && head) for (let i = 0; i < 4 && tipTrunk(beyond(lowOf(head) - legLow()) * sitting, head); i++);
