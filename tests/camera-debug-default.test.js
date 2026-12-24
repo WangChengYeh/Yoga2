@@ -42,3 +42,12 @@ test('issue 1434: in a lesson with the camera closed it is closed; the camera op
   p.box.checked = true; p.box.dispatchEvent(new Event('change')); assert.equal(view.shown, true, 'forced: open anyway');
   assert.match(readFileSync('src/coach/watch/pose-panel.js', 'utf8'), /cameraOn:\(\)=>Boolean\(session\.stream\)/);
 });
+
+test('issue 2154: the level\'s phase changes: looked at that moment, with no half second in between', () => {
+  const p = page(); let lesson = true, told = null, seen = null; p.document.documentElement = {};
+  class Observer { constructor(f) { told = f; } observe(node, options) { seen = [node, options]; } }
+  const view = createDebugView({ document: p.document, preview: p.preview, practicing: () => lesson, setInterval: () => null, Observer });
+  assert.equal(view.shown, true); assert.equal(seen[0], p.document.documentElement); assert.deepEqual(seen[1], { attributes: true, attributeFilter: ['data-level-phase', 'data-play-mode'] });
+  lesson = false; told(); assert.equal(view.shown, false, 'back on the map: closed'); assert.ok(!p.classes.has('camera-debug-visible'));
+  const css = readFileSync('src/style.css', 'utf8'); assert.match(css, /html\[data-play-mode="on"\]\[data-level-phase="map"\] :is\(\.stage-playback/, 'and these are what hide the course bar');
+});
