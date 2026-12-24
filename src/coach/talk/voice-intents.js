@@ -51,8 +51,10 @@ const LOOSE = [
   ['next', /下一[個个](?:動作|动作)?(?:是|叫|要|做|會|会){0,3}(?:什麼|什么|啥|哪一?[個个]?)(?:動作|动作)?$/],
   ['resume', /^(?:好了?|好啦|ok|那)?(?:我們|我们|我)?(?:要|可以)?(?:繼續|继续|開始|开始)(?:練習|练习|上課|上课|帶練|带练|(?:練|练)?瑜伽)?(?:吧|囉|啰|嘍|了)?$/],
 ];
-/** 「我這樣做對嗎」「這樣對不對」「我的動作正確嗎」「我哪裡做錯了」: how the person looks now, as most people ask it. */
-const ASKS_POSE = /^(?=.*(?:這樣|这样|做|站|蹲|姿勢|姿势|動作|动作|不對|不对))(?:luna|露娜|你|幫我|帮我|看一?下?|我|現在|现在|的|姿勢|姿势|動作|动作|這樣|这样|有沒有|有没有|有|做|站|蹲|得)*(?:(?:對|对|正確|正确|標準|标准|可以|好)了?(?:嗎|吗)|(?:對不|对不)(?:對|对)|(?<=有[沒没]有做)(?:對|对)|怎麼樣|怎么样|哪[裡里](?:做)?(?:錯|错|不對|不对)了?)$/;
+/** 「我這樣做對嗎」「這樣對不對」「我這個動作對嗎」「我哪裡做錯了」「我做錯了嗎」: how the person looks now, as most people ask it. Not 「你做得好嗎」 nor 「做好了嗎」 (of a house, of her). */
+const POSED = '(?:luna|露娜|你看|幫我看|帮我看|看一?下?|我|現在|现在|剛剛|刚刚|剛才|刚才|的|這個|这个|這|这|姿勢|姿势|動作|动作|這樣|这样|是不是|有沒有|有没有|有|做|站|蹲|得|是)*';
+const ASKS_POSE = new RegExp(`^(?=.*(?:這樣|这样|做|站|蹲|姿勢|姿势|動作|动作|不對|不对|錯|错))${POSED}(?:(?:對|对|正確|正确|標準|标准)的?了?(?:嗎|吗)|(?:對不|对不)(?:對|对)|(?<=有[沒没]有做)(?:對|对)|(?<=這樣[做站蹲]?|这样[做站蹲]?|得|姿勢|姿势|動作的|动作的)(?:(?:可以了?|好|ok|行)(?:嗎|吗)|怎麼樣|怎么样)|哪[裡里](?:做|站|蹲)?得?(?:錯|错|不對|不对|不好)了?|(?<=不是做?|[沒没]有做?)(?:錯|错)了?(?:嗎|吗)?|(?<=[我做站蹲])(?:錯|错)了?(?:嗎|吗))$`);
+const ASKING = /^(?:問|问|那|欸|誒|诶|嗯)+(?=.)/, ASKED_SO = /(?:啊|呀|呢)$/;
 /** A request with the polite words around it taken off: 「可以暫停一下嗎」「能不能回地圖」「我們去健身房吧」「截圖喔」 → 「暫停」「回地圖」「去健身房」「截圖」. '' where nothing is left or it asks whether it has begun. */
 export function requestOf(text) {
   const said = plainOf(text); if (/了[嗎吗]$/.test(said)) return '';
@@ -72,7 +74,7 @@ export function classifyUtterance(text, { exact = false } = {}) {
   if (normalized.length <= 20 && hurts(text) && (!exact || new RegExp(`${PAIN}了?$`).test(normalized))) return 'pause';
   if (!exact && normalized.length <= 20 && GO_ON.test(normalized) && !/什麼時候|什么时候|幾點|几点/.test(normalized)) return LATER.test(normalized) ? 'pause' : 'resume';
   if (!exact && normalized.length <= 20) for (const [intent, pattern] of LOOSE) if (pattern.test(normalized)) return intent;
-  if (!exact && ASKS_POSE.test(whole)) return 'pose';
+  if (!exact && ASKS_POSE.test(whole.replace(ASKING, '').replace(ASKED_SO, ''))) return 'pose';
   return 'unknown';
 }
 
