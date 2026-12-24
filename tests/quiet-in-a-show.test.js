@@ -58,3 +58,14 @@ test('issue 2150: 「暫停」 at a level\'s door, where nothing waits yet: she 
  const h=harness(undefined,undefined,undefined,undefined,townOf(null,true)),reply=()=>h.element('voice-reply').textContent;
  try{ask(h,'暫停');assert.match(reply(),/正要進門/);assert.doesNotMatch(reply(),/叫我繼續/);}finally{h.close();}
 });
+test('issue 2150: 「靜音」 and 「安靜」 are taken back by 「可以說話了」 or 帶練語音 on, in the same show; 「我這樣做對嗎」 where no lesson is on says so',async()=>{
+ const h=harness(undefined,undefined,undefined,undefined,townOf('show',true)),later=()=>new Promise(r=>setTimeout(r,SPEECH_SETTLE_MS+200)),reply=()=>h.element('voice-reply').textContent;
+ try{
+  h.element('voice-stop').click=()=>h.element('voice-stop').listeners.click();h.element('guidance-toggle').dispatchEvent=()=>h.element('guidance-toggle').listeners.change();
+  for(const [off,on] of [['靜音','取消靜音'],['安靜','可以說話了']]){
+   ask(h,off);assert.match(reply(),/先安靜/,off);await later();h.spoken.at(-1).onend?.();assert.equal(h.panel.sayInTurn('第二站。',{keep:60000}).state,'over',off);
+   ask(h,on);assert.match(reply(),/開啟帶練語音/,on);await later();h.spoken.at(-1).onend?.();assert.notEqual(h.panel.sayInTurn('第三站。',{keep:60000}).state,'over',on);h.panel.linesOver();
+  }
+  ask(h,'我這樣做對嗎');assert.match(reply(),/上課的時候我才看.*「跳過」/);
+ }finally{h.close();}
+});
