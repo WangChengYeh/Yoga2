@@ -129,3 +129,9 @@ test('issue 2148: where her muscles are is looked up once for each point of her 
   try { assert.ok(musclesUnder(skin, names)); } finally { if (own) Object.defineProperty(skinIndex, 'getComponent', own); else delete skinIndex.getComponent; }
   assert.ok(asked <= position.count * 4, `${(asked / position.count).toFixed(1)} looks a point (up to 160 before)`);
 });
+
+test('issue 2148: changing the coach does her clothes, her pose and her marks each in a turn of its own', () => {
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'), wear = app.slice(app.indexOf('wearCoach = async'));
+  const order = ['clothes.arrive(model); await stepAside()', 'pose = prepareStandingCoach(model', 'await stepAside(); if(coachModel!==model)return;', 'coachMarks=createBodyMarks('].map((t) => wear.indexOf(t));
+  assert.ok(order.every((at, i) => at > (order[i - 1] ?? -1)), order.join());
+});
