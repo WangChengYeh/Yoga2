@@ -940,13 +940,14 @@ try {
     check(`${tag}: the show plays to its end (by its clock or its game)`, showEnd.showOk && (asks.has(level.show) /* its ending was pressed above */ || /:(clock|game|live)$/.test(showEnd.end || '')), showEnd);
     const yoga = await page(`${H}
       const inLesson=await until(()=>L.state.phase==='lesson',30000); await sleep(3000);
-      const lesson={top:top(),panel:panel(),barShown:shown('.stage-playback'),fullscreen:document.body.classList.contains('practice-fullscreen'),name:document.getElementById('stage-lesson')?.textContent};
+      return {inLesson,lesson:{top:top(),panel:panel(),barShown:shown('.stage-playback'),fullscreen:document.body.classList.contains('practice-fullscreen'),name:document.getElementById('stage-lesson')?.textContent}};`);
+    await shot(`${level.id}-yoga`); // now, in the lesson: at its end the picture is the result's
+    Object.assign(yoga, await page(`${H} const lesson=${JSON.stringify(yoga.lesson)};
       // As long as the lesson says it is (「站姿前彎 · 03:03」) and 90 s more (issue 388: 240 s cut a 3-minute lesson off).
-      const mmss=/(\d+):(\d\d)/.exec(lesson.name||''), lessonS=mmss?(+mmss[1]*60+ +mmss[2]):150;
+      const mmss=/(\\d+):(\\d\\d)/.exec(lesson.name||''), lessonS=mmss?(+mmss[1]*60+ +mmss[2]):150;
       const done=await until(()=>L.state.phase==='result',(lessonS+90)*1000); await sleep(1500);
-      return {inLesson,lesson,done,result:{top:top(),panel:panel(),bar:bar(),status:document.getElementById('level-status')?.textContent,...(done?{}:{who:(window.__yoga2CourseActions?.()||[]).slice(-10),voice:document.getElementById('voice-status')?.textContent?.slice(0,60),events:((await window.__yoga2Capture?.({images:false}))?.diagnostics?.runtime?.current?.events||[]).filter(e=>/voice|microphone|speech|course|sound/.test(e.type)).slice(-30),probe:(window.__probe||[]).slice(-120)})}};`, 720000);
+      return {done,result:{top:top(),panel:panel(),bar:bar(),status:document.getElementById('level-status')?.textContent,...(done?{}:{who:(window.__yoga2CourseActions?.()||[]).slice(-10),voice:document.getElementById('voice-status')?.textContent?.slice(0,60),events:((await window.__yoga2Capture?.({images:false}))?.diagnostics?.runtime?.current?.events||[]).filter(e=>/voice|microphone|speech|course|sound/.test(e.type)).slice(-30),probe:(window.__probe||[]).slice(-120)})}};`, 720000));
     check(`${tag}: then her yoga lesson, with the course bar`, yoga.inLesson && yoga.lesson.top === '回地圖' && yoga.lesson.panel.length === 0 && yoga.lesson.barShown === yoga.lesson.fullscreen, yoga.lesson);
-    await shot(`${level.id}-yoga`);
     check(`${tag}: the lesson ends in the result (下一關 / 再一次, no course bar)`, yoga.done && yoga.result.panel.includes('再一次') && (levels[i + 1] ? yoga.result.panel.includes('下一關') : true) && !yoga.result.bar, yoga.result);
     await shot(`${level.id}-result`);
     const next = levels[i + 1];
@@ -961,8 +962,10 @@ try {
 
   // 4. Back into the hall: out of the level, across the map, in at the 瑜伽館 door.
   const home = await page(`${H} const seen=[]; const r=await T.call('back_to_practice',{});
-    const ok=await until(()=>{const p=L.state.phase+'/'+(document.documentElement.dataset.playMode||'off'); if(seen.at(-1)!==p)seen.push(p); return document.documentElement.dataset.playMode==='off';},60000); await sleep(1500);
-    return {ok,said:r.text,seen,top:top()};`);
+    // Her walk goes by drawn frames (about 1000 from the farthest door): 3000 of them, however slowly a busy Mac draws.
+    const F=()=>window.__yoga2FramesDrawn?.()??0, f0=F(), t0=performance.now(), off=()=>document.documentElement.dataset.playMode==='off';
+    await until(()=>{const p=L.state.phase+'/'+(document.documentElement.dataset.playMode||'off'); if(seen.at(-1)!==p)seen.push(p); return off()||F()-f0>3000;},300000); const ok=off(), frames=F()-f0, secs=Math.round((performance.now()-t0)/1000); await sleep(1500);
+    return {ok,said:r.text,seen,top:top(),frames,secs};`, 320000);
   check('回瑜伽館: walks back into the hall', home.ok && home.top === '離開瑜伽館', home);
   await shot('hall-again');
 
