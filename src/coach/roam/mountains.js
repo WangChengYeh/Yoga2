@@ -4,9 +4,9 @@
 // worked out here, nothing is fetched, the same every time. Three sides: the one a camera comes to stand in is not drawn, so it looks out over the city.
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { levelled, bare, SHIFT } from './hill.js?v=0.20.48';
-import { ROAD, offRoad, roadAt, roadLength } from './road.js?v=0.20.48';
-import { treeSkin } from './tree-look.js?v=0.20.48';
+import { levelled, bare, SHIFT } from './hill.js?v=0.20.49';
+import { ROAD, offRoad, roadAt, roadLength } from './road.js?v=0.20.49';
+import { treeSkin } from './tree-look.js?v=0.20.49';
 
 const PAST = 10;                                     // it runs on this far past the road's ends, falling to the sand
 export const FOOT = ROAD.width / 2 + .9;             // the rock's foot: metres from the road's middle
@@ -40,7 +40,9 @@ const ALONG = Array.from({ length: Math.ceil(LENGTH) + 1 }, (_, d) => { const p 
 const alongAt = (x, z) => { let best = Infinity, at = 0; ALONG.forEach(([a, b], d) => { const k = (a - x) ** 2 + (b - z) ** 2; if (k < best) { best = k; at = d; } }); return at; };
 export const inCity = (x, z) => x < ROAD.x && x > -ROAD.west && z < ROAD.z;
 /** The ground's height at (x, z) outside the road: the slope, and the hill with the tower cut into it. */
-export const groundOut = (x, z) => levelled(x, z, heightAt(alongAt(x, z), offRoad(x, z)));
+// The rock as it is drawn (place()): the car's road and its edge lie flat. Cut for the hill's road there too, the lane beside the hill
+// counted as 4 m high, and the camera behind the taxi was put straight above it (issue 2202).
+export const groundOut = (x, z) => { const out = offRoad(x, z), y = heightAt(alongAt(x, z), out); return out <= FOOT ? y : levelled(x, z, y); };
 const MIDDLE = Object.freeze({ x: 0, y: 0, z: -10 }), STEPS = 24; let asked = null, said = -1;
 /** The side that stands between a camera and the town: its ground rises over the line from the camera down to the town's middle. That side is
  *  not drawn; -1: none. Issue 992 (「山坡透視了」): the whole side was hidden whenever the camera was over it, the hill with the tower too; now one
