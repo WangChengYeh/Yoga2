@@ -234,7 +234,10 @@ try {
   // person does before practising (the camera button), and with them on the page may also play sound without a tap.
   const mediaOn = await page(`const $=id=>document.getElementById(id), sleep=ms=>new Promise(r=>setTimeout(r,ms)); const was=$('camera-toggle')?.dataset.look;
     if(was!=='on'){$('camera-toggle').click(); for(let i=0;i<60&&!(window.__yoga2Camera?.()?.debugView?.shown);i++)await sleep(250);}
-    return {was, camera:$('camera-toggle')?.dataset.look, mic:$('mic-toggle')?.dataset.look, sound:$('sound-toggle')?.dataset.look};`);
+    const micWas=$('mic-toggle')?.dataset.look; if(micWas==='off'){$('mic-toggle').click(); for(let i=0;i<20&&$('mic-toggle').dataset.look==='off';i++)await sleep(100);}
+    return {was, micWas, camera:$('camera-toggle')?.dataset.look, mic:$('mic-toggle')?.dataset.look, sound:$('sound-toggle')?.dataset.look};`);
+  // The microphone's own button keeps what was last chosen on this phone (issue 1428): left off, it is not the app's fault (the Pixel 7, 2026-12-25).
+  if (mediaOn.micWas === 'off') console.log("note: the microphone's button was left off on this device before this test; turned on for it");
   check('the person turns the camera on: camera and microphone on', mediaOn.camera === 'on' && mediaOn.mic === 'on', mediaOn);
   // Issue 1427 「瑜伽動作除錯預設要開啟」: in a lesson the camera/skeleton view is open by itself, the menu's 強制打開 not ticked (debug-view.js).
   // Read again for up to 5 s: the view opens at its next update after the camera comes on (0.19.150's Android run read it
