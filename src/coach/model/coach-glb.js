@@ -5,7 +5,7 @@ import { loadUploadedAvatar } from './glb-avatar.js?v=0.20.53';
 import { el } from '../../devices/display/dom.js?v=0.20.53';
 import { createCoachStore, glbBytes } from './coach-store.js?v=0.20.53';
 import { MINE, coachFile, coachNow } from './coaches.js?v=0.20.53';
-import { net } from '../../devices/net/index.js?v=0.20.53';
+import { net, LATER } from '../../devices/net/index.js?v=0.20.53';
 export { createCoachStore } from './coach-store.js?v=0.20.53';
 
 // The model to use as coach: the saved GLB, checked again, or null for Luna.
@@ -22,7 +22,16 @@ export async function loadSavedCoach({ store = createCoachStore(), load = loadUp
     const coach = await made(glb); onAgain(error); await store.save(glb, saved.name).catch(() => {}); return coach;
   }
 }
-async function fetchAgain(name) { const c = coachNow(name); return c?.file ? net.get(coachFile(c.file, c.sha), { bytes: c.bytes, what: 'Coach' }) : null; }
+// One of the app's own coaches, kept before its file was made anew: 阿中 chosen before 0.20.52 never opened his mouth, for the kept file was the coach for ever,
+// and the Cosplay 館 does not put on again who is there. The new file comes after the start, behind all else, and is the coach from the next visit on.
+// → the coach's id, or null: nothing newer, or another coach was chosen meanwhile.
+export async function renewSavedCoach({ store = createCoachStore(), get = c => ownFile(c, { priority: LATER }) } = {}) {
+  const saved = await store.load(), c = saved ? coachNow(saved.name) : null; if (!c?.file || (saved.glb.byteLength ?? saved.glb.size) === c.bytes) return null;
+  const mine = asked, glb = await glbBytes(await get(c)); if (mine !== asked || glb.byteLength !== c.bytes) return null;
+  await store.save(glb, c.name); return c.id;
+}
+const ownFile = (c, how) => net.get(coachFile(c.file, c.sha), { bytes: c.bytes, what: 'Coach', ...how });
+async function fetchAgain(name) { const c = coachNow(name); return c?.file ? ownFile(c) : null; }
 
 // Changing the coach, for whoever asks (the 「換教練」 card, the Cosplay 館): checked, kept, and put on the stage where she is
 // (issue 1107: 「換GLB 不需要退出，可能要久一點」) by the one way app.js puts a coach there, at the start and now (setCoachWearer).

@@ -217,3 +217,7 @@ test('issue 2150: 向前馬步 and 戰士一式 with the phone aside: a knee fal
     assert.doesNotMatch(told(id, { t, move: (p) => [near, aside(angle)].forEach((f) => f(p)) }).message, /往內倒/, `${name}: right`);
   }
 });
+test('issue 2150: 向前馬步 and 戰士一式: a front knee 17 % of the shoulders inside its foot (as a right one can read with the phone on the floor and aside) is not told, one 30 % inside is', () => {
+  for (const id of ['lunge', 'y1-warrior-1']) for (const n of [0, 1]) { const t = holdMid(id, n), left = motionAt(id, t).lunge.front === 'left', over = (p) => { p[left ? 25 : 26][0] = p[left ? 27 : 28][0]; };
+    for (const [by, is] of [[.17, false], [.3, true]]) assert.equal(/往內倒/.test(told(id, { t, move: (p) => [over, kneeIn(left, by)].forEach((f) => f(p)) }).message), is, `${id} ${n} ${by}`); }
+});
