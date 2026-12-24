@@ -1,4 +1,5 @@
-import { createYogaAI } from './flow/ai-for-yoga.js?v=0.20.51';
+import { createYogaAI, HOLD_LEFT } from './flow/ai-for-yoga.js?v=0.20.51';
+import { holdLeft } from './coach/watch/pose-rules.js?v=0.20.51';
 import { frontOf } from './devices/display/front.js?v=0.20.51';
 import { createPracticeScene, loadCoachModel, fitCoachModel, refreshCoachTextures, downloadText, createPicture, ORBIT, turnPracticeMat } from './devices/display/index.js?v=0.20.51';
 const coachModelUrl = coachUrl(); // early.js asked for it already
@@ -151,7 +152,7 @@ const micNeededNow=()=>micNeeded({silencesMusic:IOS,musicPlaying:Boolean(levels?
 // AI 只在瑜伽時 (flow/ai-for-yoga.js, issue 1189; it took over issue 377's iPhone-web-only hold for the town): away
 // from yoga the AI is shut off and the app lets go of the model, so the 3D has the graphics card; back, it loads again.
 window.__yoga2YogaAI=()=>yogaAI.wanted; /* checks (release test, issue 1189) */ window.__yoga2HostCall=isHostCall; /* the apps' self-tests: a call to our host is not a file from outside */
-const yogaAI=createYogaAI({onChange:on=>{if(!voicePanel)return;runtimeLog.record('ai-held',{reason:on?'yoga':'not-yoga'});if(on)voicePanel.startAI();else{voicePanel.stopAI('AI 只在練瑜伽時開，省下記憶體給 3D；基本指令仍可使用。');aiOnLedger();}}});
+const yogaAI=createYogaAI({still:()=>state.time>0&&(!state.playing||holdLeft(courseFrame(state.time))>=HOLD_LEFT) /* begun, and she stands still (issue 2199) */,onChange:on=>{if(!voicePanel)return;runtimeLog.record('ai-held',{reason:on?'yoga':'not-yoga'});if(on)voicePanel.startAI();else{voicePanel.stopAI('AI 只在練瑜伽時開，省下記憶體給 3D；基本指令仍可使用。');aiOnLedger();}}});
 let renderer, picture /* 顯示 (devices/display/picture.js): drawing a frame, its size, the canvas */, gpuBytes, camera, scene, controls, stageCamera /* 場景鏡頭 (devices/stage-camera): every write to the camera goes through it */, pose, lastFrame = 0,sceneTask=null,scenePhase='scheduler',sceneErrorInfo=null;
 // 顯示卡的步調 (devices/gpu/pacing.js): the scheduler, the automatic load control, the person's settings, the pixel ratio.
 const pacing=createPacing({document,window,powerSaving:()=>state.powerSaving,iosWeb:IOS /* an iPhone, web or app: the AI needs the room in both (issue 1189) */,onRuntime:(type,data)=>runtimeLog.record(type,data),onTask:(name,start,end)=>taskLog.record(name,start,end),onChange:()=>{posePanel?.updatePolicy();applyRenderQuality();},onSetting:p=>{voicePanel?.setResponseDeadline(p.responseSeconds*1000);posePanel?.updatePolicy();},completion:()=>renderCompletion?.diagnostics,place:()=>levels?.state.phase??null});
