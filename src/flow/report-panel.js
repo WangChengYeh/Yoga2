@@ -22,6 +22,13 @@ export function drawMasks(clone) {
     el.style.backgroundColor='transparent';el.style.backgroundSize='contain';el.style.backgroundPosition='center';el.style.backgroundRepeat='no-repeat';
   }
 }
+/** The picture is public: a binding code (建築公司, six digits; shown, typed or said) is dots in its copy of the page. */
+const CODE=/(?<![0-9０-９])[0-9０-９](?:[\s，、]?[0-9０-９]){5}(?![0-9０-９])|[〇零一二三四五六七八九](?:[\s，、]?[〇零一二三四五六七八九]){5}/g;
+export function hideCodes(node) {
+  if(node.nodeType===3){const text=node.nodeValue||'',hidden=text.replace(CODE,'●●●●●●');if(hidden!==text)node.nodeValue=hidden;return;}
+  if(typeof node.value==='string'&&/^(?:INPUT|TEXTAREA)$/.test(node.tagName||''))node.value=node.value.replace(CODE,'●●●●●●');
+  for(const child of node.childNodes||[])hideCodes(child);
+}
 export async function captureReport({stage, human, render, diagnostics, screenshot, win=window, doc=document, id=crypto.randomUUID(),images=true,camera=true,fallbackReason=null,memory=()=>null}) {
   // camera:false (reports uploaded to the public Issue) never takes a camera picture.
   if(!images){
@@ -53,7 +60,7 @@ export async function captureReport({stage, human, render, diagnostics, screensh
     scene=await screenshot(stage,{scale,...stageWindow(rect),backgroundColor:'#e6eee5',logging:false,allowTaint:false,useCORS:true,ignoreElements:node=>!camera&&(node.id==='camera-preview'||node.id==='camera-debug-frame'||node.tagName==='VIDEO'),onclone:clone=>{
       for(const selector of ['#report-local-controls','#practice-settings']){const menu=clone.querySelector(selector);if(menu)menu.open=false;}
       if(!camera)for(const selector of ['#camera-preview','#camera-debug-frame','#camera-video','#camera-overlay','video']){for(const el of clone.querySelectorAll(selector))el.remove();}
-      drawMasks(clone);
+      drawMasks(clone);hideCodes(clone.body||clone);
       const notice=clone.querySelector('.report-notice');if(notice){notice.hidden=true;notice.style.setProperty('display','none','important');}
       // The 3D stays where it is on the screen: without the camera picture in the copy, the rule that keeps it above that
       // (style.css :has(.camera-debug-visible)) let go, and she came out 1.8 times too tall.
