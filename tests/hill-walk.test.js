@@ -36,7 +36,7 @@ test('issue 1366: sent to the tower she walks, no taxi, and stands at its door o
   assert.ok(top > 10, 'on top of the hill');
 });
 
-test('halfway up the hill she is sent elsewhere: down the road to that door, or on up to the tower', () => {
+test('issue 1366: halfway up the hill she is sent elsewhere: down the road to that door, or on up to the tower', () => {
   const door = gateSpots(GATES_PER_MAP).find(s => s.out && s.x > 20 && s.z > 0), turned = [];
   for (const goal of [door, HILL_SPOT]) for (const part of [.05, .2, .4, .6, .8, .95]) {
     const coach = createPlayCoach(); coach.go(routeTo({ x: 0, z: 0 }, HILL_SPOT));
