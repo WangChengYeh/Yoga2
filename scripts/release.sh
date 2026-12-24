@@ -227,7 +227,8 @@ if [ -f "$OUT/Yoga2-$VERSION-android.aab" ]; then
        # The Android phone is Agent 2's (docs/RULES.md 「工作方式」 15, #1780): its tests run there, not from this script,
        # unless YOGA2_ANDROID_PHONE_TEST=1 says the one running it is the phone's user.
        if [ "${YOGA2_ANDROID_PHONE_TEST:-}" = 1 ] && "$ADB" get-state >/dev/null 2>&1; then
-         if android/test.sh "$OUT/Yoga2-$VERSION-android.apk"; then cp test-results/android/self-test.json "$OUT/android-self-test.json"; note "Android 手機自我測試：通過"
+         # The dev version of the same code: the uploaded one takes nothing from a test that starts it (#2084).
+         if android/package.sh --dev --out "$OUT" && android/test.sh "$OUT/Yoga2-$VERSION-android-dev.apk"; then cp test-results/android/self-test.json "$OUT/android-self-test.json"; note "Android 手機自我測試：通過"
          else FAILED="$FAILED android-test"; note "Android 手機自我測試：有失敗，檢查中"; fi
          # A formal (X.Y.0) release: the phone's own microphone records every level's show, and its music must be
          # there second by second (scripts/sound-check.mjs; the person, 2026-12-14: 「要確保 show 都有完整聲音」).
