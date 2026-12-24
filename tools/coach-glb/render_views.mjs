@@ -4,8 +4,8 @@
 //   lit-front ... lit-turn  the same under one hard light from the side, then her head down, up and turned: hollows,
 //                           creases and ridges show only here.
 //   half                    head to chest from the front, 900 x 1200: the picture the pose test reads.
-//   near-33 ... near-99     a few degrees either side of deg45 and side: an AI picture is seldom at exactly 45 or 90
-//                           degrees, and compare_views.py takes the nearest.
+//   near--9 ... near-96     a few degrees either side of front, deg45 and side, 1500 x 1650, with her bun and neck: an AI
+//                           picture is seldom at exactly 0, 45 or 90 degrees, and compare_views.py takes the nearest.
 //   deg315, body            the other 45 degrees; her whole body from the front in the file's own pose (T).
 //   glb.json                the SHA-256 of the GLB they were drawn from.
 //   npm run build && node tools/coach-glb/render_views.mjs <coach.glb> <folder> [--spin 120] [--smile]   (CHROMIUM_BIN to pick Chrome)
@@ -43,7 +43,10 @@ const app = new THREE.Scene(); app.background = new THREE.Color(0xe3e4e2); app.a
 renderer.toneMapping = THREE[STAGE_LIGHTS.toneMapping]; renderer.toneMappingExposure = STAGE_LIGHTS.exposure;
 for (const [n, d] of Object.entries({ ...angles, deg315: -45 })) shoot(n, app, d);
 app.traverse(o => { const i = o.morphTargetDictionary?.mouthClosed; if (i !== undefined && ${process.argv.includes('--smile')}) o.morphTargetInfluences[i] = 0; });
-for (const d of [33, 36, 39, 42, 45, 48, 51, 54, 57, 80, 83, 86, 90, 93, 96, 99]) shoot('near-' + d, app, d);
+// The whole head with her bun and neck, 3 pixels a millimetre as the others: the 900 x 1200 of the others lies at (300, 300) in it.
+renderer.setSize(1500, 1650); Object.assign(cam, { left: -.25, right: .25, top: .3, bottom: -.25 }); cam.updateProjectionMatrix();
+for (const d of [-9, -6, -3, 0, 3, 6, 9, 33, 36, 39, 42, 45, 48, 51, 54, 57, 83, 86, 90, 93, 96]) shoot('near-' + d, app, d);
+renderer.setSize(W, H); Object.assign(cam, { left: -.15, right: .15, top: .2, bottom: -.2 }); cam.updateProjectionMatrix();
 // As a phone's camera sees someone near it, arms down, hips out of the picture: tests/fixtures/half-body-luna.jpg.
 const near = new THREE.PerspectiveCamera(50, .75, .05, 20), arms = ['LeftArm', 'RightArm', 'LeftUpperArm', 'RightUpperArm'].map(b => app.getObjectByName(b)).filter(Boolean), was = arms.map(b => b.quaternion.clone());
 for (const b of arms) { const p = b.parent.getWorldQuaternion(new THREE.Quaternion()), turn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), b.name.startsWith('Left') ? -1.2 : 1.2); b.quaternion.premultiply(p.clone().invert().multiply(turn).multiply(p)); }
