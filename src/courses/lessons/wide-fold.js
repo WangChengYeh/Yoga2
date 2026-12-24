@@ -3,13 +3,13 @@ import { sourced } from '../references.js?v=0.20.35';
 
 // 訓練重點 PDF 直立組「兩腿水平拉筋」: 背打直、從髖關節前傾、不弓背. Feet wide, hinge from the hips
 // with a flat back, held 20 s.
-const OPEN = 4, DOWNTIME = 5, HOLD = 20, UPTIME = 5, CLOSE = 4, SPREAD = .3, FOLD = 1.2;
+const OPEN = 4, DOWNTIME = 5, HOLD = 20, UPTIME = 5, CLOSE = 4, SPREAD = .44, FOLD = 1.5;
 const at = [OPEN, OPEN + DOWNTIME, OPEN + DOWNTIME + HOLD, OPEN + DOWNTIME + HOLD + UPTIME];
 export default lesson({
   id: 'wide-fold', name: '兩腿水平拉筋', english: 'Wide-legged forward bend', duration: at[3] + CLOSE,
   ...sourced('wide-fold'),
   anyDepth: true,  // 「有拉伸感就好，不要硬撐」: a shallower fold than hers is right
-  description: '雙腳打開，背打直，從髖關節往前傾，停留後慢慢起身。',
+  description: '雙腳打開一大步，背打直，從髖關節往前傾，雙手扶在小腿上，停留後慢慢起身。',
   holds: [[at[1], at[2], 'wide-fold-hold']],
   motion(t) {
     const legs = t < OPEN ? ease(t / OPEN) : t < at[3] ? 1 : 1 - ease((t - at[3]) / CLOSE);
@@ -17,9 +17,9 @@ export default lesson({
     return { ...BASE, armAngle: DOWN, ...symmetric(DOWN), legSpread: SPREAD * legs, fold: FOLD * fold };
   },
   cue(t) {
-    if (t < OPEN) return { label: '雙腳打開', cue: '雙腳往兩側踏開，腳尖朝前。' };
+    if (t < OPEN) return { label: '雙腳打開', cue: '雙腳往兩側踏開一大步，腳尖朝前。' };
     if (t < at[1]) return { label: '從髖前傾', cue: '背打直，從髖關節慢慢往前傾，不要弓背。' };
-    if (t < at[2]) return { label: '停留', cue: '背保持平直，感覺大腿內側和後側伸展，有拉伸感就好，不要硬撐。' };
+    if (t < at[2]) return { label: '停留', cue: '雙手扶在小腿上，背保持平直，大腿內側有拉伸感就好，不要硬撐。' };
     if (t < at[3]) return { label: '慢慢起身', cue: '背打直，從髖部慢慢起身。' };
     return { label: '收回雙腳', cue: '雙腳收回站好。' };
   },

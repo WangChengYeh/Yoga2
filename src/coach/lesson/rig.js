@@ -5,7 +5,9 @@ import { motionAt } from './course.js?v=0.20.35';
 // Normalize the actual asset's forward direction before framing it. A camera
 // on +Z must see the face even when an imported GLB uses another forward axis.
 /** life: a clock (seconds) for her breathing and balance (life.js); none (tests, checks) and she holds still. */
-export const TILT_HIP = .4, TURN_OUT_THIGH = .5;
+export const TILT_HIP = .6, TILT_HIP_STUBBY = .44, TURN_OUT_THIGH = .5;
+// A fold's legs: how far they lean back for the trunk's weight (rad, most where the trunk is level and reaches out farthest), and half the soft knees' bend.
+export const FOLD_BACK = .19, FOLD_SOFT = 5 * Math.PI / 180;
 // A lunge's legs (戰士二式) turn out 0.8 at the hip, the rest below the knee: all at the hip, the front thigh's inner side by the
 // groin sank to 0.69 of its thickness (issue 1826); at 0.8 it keeps 0.80 and the knee over the toes. Under 0.75 the shin swings round the bent knee: its front loses its round (issue 1494) and the front knee no longer carries most (issue 1498).
 export const TURN_OUT_LUNGE = .8;
@@ -243,14 +245,22 @@ function halfJoints(model, pairs) {
     skinIndex.needsUpdate = skinWeight.needsUpdate = true; mesh.geometry.userData.halfJoints = true;
   });
   const swing = new THREE.Quaternion(), twist = new THREE.Quaternion(), none = new THREE.Quaternion(), back = new THREE.Quaternion(), shorter = (q) => (q.w < 0 ? q.set(-q.x, -q.y, -q.z, -q.w) : q);
+  // An elbow bends and turns about its own length: half of each. Half of both as one turn has two answers at half a turn, and 阿橘's forearm went to the other in one frame (手後背接觸, #2060).
+  const lengths = new Map(halves.filter((h) => !h.along).map((h) => { const next = h.to.children.find((c) => c.isBone && c !== h.half); return [h, next ? next.position.clone().normalize() : null]; }));
   return (tree = 0) => { for (const h of halves) {
-    if (tree && h.along) { // the lift and the turn about the thigh's own length, each by its share
+    const length = lengths.get(h);
+    if (length) {
+      swing.copy(h.rest).invert().multiply(h.to.quaternion); const d = length.dot(swing); shorter(twist.set(length.x * d, length.y * d, length.z * d, swing.w).normalize()); shorter(swing.multiply(back.copy(twist).invert()));
+      h.half.quaternion.copy(h.rest).multiply(swing.slerp(none, .5)).multiply(twist.slerp(none, .5));
+    } else if (tree && h.along) { // the lift and the turn about the thigh's own length, each by its share
       swing.copy(h.rest).invert().multiply(h.to.quaternion); const d = h.along.dot(swing); shorter(twist.set(h.along.x * d, h.along.y * d, h.along.z * d, swing.w).normalize()); shorter(swing.multiply(back.copy(twist).invert()));
       h.half.quaternion.copy(h.rest).multiply(swing.slerp(none, .5)).multiply(twist.slerp(none, 1 - .5 * THREE.MathUtils.lerp(1, TREE_TURNS, tree)));
     } else h.half.quaternion.copy(h.rest).slerp(h.to.quaternion, .5);
     h.half.position.copy(h.to.position); h.half.updateMatrixWorld(true); } };
 }
 
+/** A stance wider than this (across, over the legs' height) at rest is straightened. */
+const STANCE_SLANT = .035;
 const halvesOf = new WeakMap();
 /** A show turns her bones itself (show-kit/bones.js), and her double's are a copy: each half joint goes its share of the way after the bone it is for, or the skin at her hips, knees and elbows stays behind. */
 export function followHalves(model) {
@@ -267,6 +277,9 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
   model.traverse((o) => { if (o.isBone) bones.push(o); });
   const rest = new Map(bones.map((b) => [b, b.quaternion.clone()]));
   const find = (suffix) => {const value=boneMap[suffix]??suffix;return typeof value==='string'?bones.find(b=>b.name===value)||bones.find(b=>b.name.endsWith(value)):bones.includes(value)?value:null;};
+  const origin = new THREE.Vector3(), end = new THREE.Vector3();
+  const currentDir = new THREE.Vector3(), worldQ = new THREE.Quaternion();
+  const parentQ = new THREE.Quaternion(), correction = new THREE.Quaternion();
   const spine = ['Spine', 'Spine1', 'Spine2'].map(find);
   if (spine.some((bone) => !bone)) throw new Error('Model is missing the required spine bones');
   const arms = ['Left', 'Right'].map((side, i) => {
@@ -276,15 +289,25 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
   });
   // Legs are optional for the older lessons (arms only) but needed for star pose.
   const legs = ['Left', 'Right'].map((side, i) => ({ upLeg: find(`${side}UpLeg`), leg: find(`${side}Leg`), foot: find(`${side}Foot`), toe: find(`${side}ToeBase`), sign: i === 0 ? 1 : -1, key: i === 0 ? 'left' : 'right' })).filter((leg) => leg.upLeg && leg.foot);
+  // Standing, a coach's legs are plumb under the hips, whatever stance the model was made in (阿中's feet were twice as wide as his hips,
+  // and in a lunge his front knee fell in 6 cm: the shin kept that slant). Straightened once, before anything is measured at rest.
+  model.updateMatrixWorld(true);
+  for (const l of legs) {
+    if (!l.leg) continue; const [hip, knee, ankle] = [l.upLeg, l.leg, l.foot].map((b) => b.getWorldPosition(new THREE.Vector3())), sole = l.foot.getWorldQuaternion(new THREE.Quaternion());
+    if (Math.abs(ankle.x - hip.x) / (hip.y - ankle.y) < STANCE_SLANT) continue;
+    const plumb = (from, to) => { const way = to.clone().sub(from), long = way.length(); way.x = 0; return way.setY(-Math.sqrt(Math.max(0, long * long - way.z * way.z))).normalize(); };
+    aim(l.upLeg, l.leg, plumb(hip, knee)); aim(l.leg, l.foot, plumb(knee, ankle));
+    l.foot.parent.getWorldQuaternion(parentQ).invert(); l.foot.quaternion.copy(parentQ.multiply(sole)).normalize(); l.foot.updateWorldMatrix(false, true);
+    for (const b of [l.upLeg, l.leg, l.foot]) rest.set(b, b.quaternion.clone());
+  }
   const hips = find('Hips'), hipsRest = hips?.position.clone(), neck = find('Neck'), head = find('Head');
+  // Hips wide for the legs' length (阿橘): the groin's skin has less to give, so a sideways bend takes less of it there.
+  const tiltHip = legs.length === 2 && legs.every((l) => l.foot) && Math.abs(legs[0].upLeg.getWorldPosition(origin).x - legs[1].upLeg.getWorldPosition(end).x) / (origin.y - legs[0].foot.getWorldPosition(end).y) > .31 ? TILT_HIP_STUBBY : TILT_HIP;
   if (hips && legs.length === 2) keepBellyOnPelvis(model, hips, legs.map((l) => l.upLeg));
   const kneeHalf = legs.length && legs.every((l) => l.upLeg && l.leg) ? roundKnees(model, legs) : () => {};
   const bendHalves = hips && legs.length === 2 && legs.every((l) => l.leg) ? halfJoints(model, [...legs.map((l) => ({ from: hips, to: l.upLeg })), ...arms.map((a) => ({ from: a.arm, to: a.forearm }))]) : () => {};
   const halfway = (tree) => { kneeHalf(); bendHalves(tree); };
   const slimArm = slimRaisedArms(model, arms);
-  const origin = new THREE.Vector3(), end = new THREE.Vector3();
-  const currentDir = new THREE.Vector3(), worldQ = new THREE.Quaternion();
-  const parentQ = new THREE.Quaternion(), correction = new THREE.Quaternion();
   function aim(bone, child, target) {
     bone.getWorldPosition(origin); child.getWorldPosition(end);
     currentDir.subVectors(end, origin).normalize();
@@ -298,7 +321,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
   // Turns a bone about a world axis, keeping its children attached.
   const LOOK = -5 * Math.PI / 180, LOOK_MOST = 35 * Math.PI / 180, headFace = head ? new THREE.Vector3(0, 0, 1).applyQuaternion(head.getWorldQuaternion(new THREE.Quaternion()).invert()) : null; // where a lifted face looks; how far the head bends back on the neck for it
   const TREE_THIGH = THREE.MathUtils.degToRad(55), TREE_KNEE = THREE.MathUtils.degToRad(150), TREE_FORWARD = THREE.MathUtils.degToRad(35);
-  const KNEE_OUT = .22, ANKLE_FOLD = THREE.MathUtils.degToRad(30), SHOULDER_LIFT = THREE.MathUtils.degToRad(58); // matched to photos of people with arms overhead: the shoulder joint ends ~4 cm under the head joint (issue 426). At 40° it ended 7 cm under, the arms stood away from her head (#1544, the person's photos); 58° gives 3.7 cm (tests/arm-raised.test.js)
+  const KNEE_OUT = .22, ANKLE_FOLD = THREE.MathUtils.degToRad(15), SHOULDER_LIFT = THREE.MathUtils.degToRad(58); // matched to photos of people with arms overhead: the shoulder joint ends ~4 cm under the head joint (issue 426). At 40° it ended 7 cm under, the arms stood away from her head (#1544, the person's photos); 58° gives 3.7 cm (tests/arm-raised.test.js)
   function turn(bone, axis, angle) {
     if (!bone || !angle) return;
     bone.getWorldQuaternion(worldQ);
@@ -404,19 +427,33 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     hand.quaternion.copy(parentQ.multiply(worldQ)).normalize();
     hand.updateWorldMatrix(false, true);
   }
+  // The fingers of a stretched arm go on along it, long; hanging, they keep their curl.
+  const THUMB_OUT = 38 * Math.PI / 180;
+  function longHand(hand, k) {
+    const f = handFrames.get(hand); if (!f || k <= 0) return; const along = f.length.clone().applyQuaternion(hand.getWorldQuaternion(new THREE.Quaternion()));
+    hand.traverse((b) => { if (b === hand || !b.isBone || /Thumb/.test(b.name)) return; const next = b.children.find((c) => c.isBone); if (!next || /[1]$/.test(b.name) === false && !/[2]$/.test(b.name)) return;
+      const way = next.getWorldPosition(new THREE.Vector3()).sub(b.getWorldPosition(new THREE.Vector3())).normalize(); aim(b, next, way.lerp(along, .8 * k).normalize()); });
+  }
+  // The thumb beside the hand, not standing out from it, nor through what the palm lies on.
+  function thumbIn(hand, k) {
+    const f = handFrames.get(hand), one = hand.children.find((b) => b.isBone && b.name.endsWith('HandThumb1')), two = one?.children.find((b) => b.isBone), tip = handTip(hand); if (!f || !two || !tip || k <= 0) return;
+    const at = (b) => b.getWorldPosition(new THREE.Vector3()), palm = f.palm.clone().applyQuaternion(hand.getWorldQuaternion(new THREE.Quaternion())), flat = (d) => d.addScaledVector(palm, -d.dot(palm)).normalize(), along = flat(at(tip).sub(at(hand))), out = flat(at(two).sub(at(hand))); out.addScaledVector(along, -out.dot(along)).normalize();
+    [[one, two, THUMB_OUT], [two, two.children.find((b) => b.isBone), THUMB_OUT / 2]].forEach(([b, next, by]) => { if (next) aim(b, next, at(next).sub(at(b)).normalize().lerp(along.clone().multiplyScalar(Math.cos(by)).addScaledVector(out, Math.sin(by)).addScaledVector(palm, -.12), k).normalize()); });
+  }
   // Each foot's sole in its own frame, from her standing at rest (the sole faces down).
   const soleFrames = new Map(legs.filter((l) => l.foot && l.toe).map((l) => [l.foot, new THREE.Vector3(0, -1, 0).applyQuaternion(l.foot.getWorldQuaternion(new THREE.Quaternion()).invert())]));
   // Turns a bone about its own length (bone → child) until its side `local` (in its own frame) faces `want` as
   // nearly as it can; share < 1 turns only that part of the way. Returns the angle it still lacks.
   const rollAxis = new THREE.Vector3(), rollNow = new THREE.Vector3(), rollWant = new THREE.Vector3();
-  function roll(bone, child, local, want, share = 1, most = Math.PI) {
+  function roll(bone, child, local, want, share = 1, most = Math.PI, spin = 0 /* near half a turn, the way round to take (+1 or -1 about bone → child) */) {
     bone.getWorldPosition(origin); child.getWorldPosition(end); rollAxis.subVectors(end, origin).normalize();
     rollNow.copy(local).applyQuaternion(bone.getWorldQuaternion(worldQ)); rollNow.addScaledVector(rollAxis, -rollNow.dot(rollAxis));
     rollWant.copy(want).addScaledVector(rollAxis, -want.dot(rollAxis));
     if (rollNow.lengthSq() < 1e-8 || rollWant.lengthSq() < 1e-8) return 0;
     rollNow.normalize(); rollWant.normalize();
-    const angle = THREE.MathUtils.clamp(Math.atan2(rollAxis.dot(new THREE.Vector3().crossVectors(rollNow, rollWant)), rollNow.dot(rollWant)), -most, most)
+    let angle = THREE.MathUtils.clamp(Math.atan2(rollAxis.dot(new THREE.Vector3().crossVectors(rollNow, rollWant)), rollNow.dot(rollWant)), -most, most)
       * (most < Math.PI ? Math.min(1, (Math.PI - rollNow.angleTo(rollWant)) / (Math.PI / 6)) : 1); // straight behind: neither way round, not from one limit to the other in a frame
+    if (angle * spin < -2.3) angle += 2 * Math.PI * spin;
     turn(bone, rollAxis.clone(), angle * share); return angle * (1 - share);
   }
   const restFeet = legs.map(() => ({ at: new THREE.Vector3(), q: new THREE.Quaternion() })), nowFoot = new THREE.Vector3();
@@ -465,7 +502,14 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
       b.getWorldPosition(origin); next.getWorldPosition(end); const way = end.clone().sub(origin); way.y *= 1 - k; if (/Thumb1$/.test(b.name)) way.y += .25 * k * way.length(); aim(b, next, way.normalize());
     });
   }
-  function floorPose(f) {
+  // The same on the way there from a hand that hangs: each finger an even part of the way from how it is to lying flat, not by its height (one that hangs straight down has no way to lie yet).
+  function layFingers(hand, k, ahead) {
+    if (k <= 0) return; const fingers = []; hand.traverse((b) => { if (b !== hand && b.isBone && rest.has(b)) fingers.push([b, b.quaternion.clone()]); });
+    const flat = ahead.clone().setY(0).normalize(); for (const [b] of fingers) { const next = b.children.find((c) => c.isBone); if (!next || /Thumb/.test(b.name)) continue; b.getWorldPosition(origin); next.getWorldPosition(end); const way = end.clone().sub(origin).normalize(); way.y = 0; aim(b, next, way.addScaledVector(flat, .5).normalize()); }
+    const there = fingers.map(([b]) => b.quaternion.clone()); fingers.forEach(([b, was], i) => b.quaternion.copy(was).slerp(there[i], k)); hand.updateWorldMatrix(false, true);
+  }
+  function floorPose(asked) {
+    const f = { ...asked };
     const swingAxis = own(new THREE.Vector3(1, 0, 0));
     // Called with her at rest, standing: the floor is under her toes as they stand now.
     const stood = hips.getWorldPosition(new THREE.Vector3()), fwd = own(new THREE.Vector3(0, 0, 1)), floorY = Math.min(...legs.flatMap((l) => [[l.foot, FLOOR_REST.ankle], [l.toe, FLOOR_REST.toe]]).filter(([b]) => b).map(([b, r]) => { const f = restAt(b, r); return origin.y - f; }));
@@ -478,8 +522,11 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
       // Lifted (眼鏡蛇式, the cow), she looks ahead: the neck's direction alone left her face to the mat, by as much as her neck leans at rest.
       const lifted = THREE.MathUtils.smoothstep(f.head, 0, 35); if (lifted) { const face = headFace.clone().applyQuaternion(head.getWorldQuaternion(worldQ)), pitch = Math.asin(THREE.MathUtils.clamp(face.y, -1, 1)); turn(head, swingAxis, lifted * Math.max(-LOOK_MOST, Math.min(0, pitch - LOOK))); }
     }
+    // From rest each time: laid again from where they were, the turn of the knees added up, and one round more or less was a jump.
+    const atRest = (bones) => { for (const b of bones) if (b && rest.has(b)) b.quaternion.copy(rest.get(b)); bones[0].updateWorldMatrix(false, true); };
     const placeLegs = () => {
       for (const { upLeg, leg, foot, toe, sign } of legs) {
+        atRest([upLeg, leg, foot, toe]);
         aim(upLeg, leg, sideDir(f.thigh)); aim(leg, foot, sideDir(f.shin));
         // foot 0 is the sole flat, as she stands (kit.js FLOOR_STAND): from her ankle to her toes' joint that slopes down. Lying, sole up (180), it is level.
         if (toe) aim(foot, toe, sideDir(f.foot - footSlope * Math.max(0, Math.cos(f.foot * Math.PI / 180))));
@@ -488,7 +535,8 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     };
     const placeArms = () => {
       for (const { arm, forearm, hand, sign } of arms) {
-        const upper = sideDir(f.arm).clone(), lower = sideDir(f.forearm).clone(), beside = bulk ? besideHead(upper, lower) : 0; if (beside) swingClear({ arm, forearm, hand }, upper, lower, own(new THREE.Vector3(sign, 0, 0)), intoHead, { k: beside, give: HEAD_GIVE });
+        atRest([arm, forearm, hand]);
+        const upper = sideDir(f.arm).clone(), lower = sideDir(f.forearm).clone(), beside = bulk ? besideHead(upper, lower) : 0; if (beside) swingClear({ arm, forearm, hand }, upper, lower, own(new THREE.Vector3(sign, 0, 0)), intoHead, { k: beside, give: FLOOR_GIVE });
         aim(arm, forearm, upper); aim(forearm, hand, lower);
         const tip = hand.children.find((b) => b.isBone && b.name.endsWith('HandMiddle1')); if (!tip) continue;
         aim(hand, tip, sideDir(f.hand));
@@ -496,7 +544,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
         // skeleton: wrist → index finger along the floor toward her head). Aiming set only where the fingers point, so the
         // hand kept its turn from standing and lay on its side, fingers out. The forearm takes half the turn, the hand the rest.
         const frame = handFrames.get(hand); if (!frame) continue;
-        roll(forearm, hand, frame.palm.clone().applyQuaternion(hand.quaternion), down, .5);
+        roll(forearm, hand, frame.palm.clone().applyQuaternion(rest.get(hand)), sideDir(f.forearm - 90), .5); // its palm side is under it or, hanging straight down, behind it: the floor itself is no direction then
         aim(hand, tip, sideDir(f.hand)); roll(hand, tip, frame.palm, down);
         // On the floor the fingers lie on it, straight; hanging, they are a little curled.
         flatFingers(hand, Math.max(0, 1 - Math.abs(f.hand) / 30));
@@ -520,7 +568,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
   // angles some of what rests on the mat hangs over it. Before she is lowered: each foot lies level with its knee, her head is
   // HEAD_OFF over her hands and feet when she stands on them (下犬式), her trunk tips until hands and legs are as low as each
   // other, and lying on her front the elbows bend until her hips are down. What is within FIT is left as the pack has it.
-  const FIT = .012, HEAD_OFF = .03 /* m: 下犬式, the head hangs, it does not lie on the mat */, handTip = (hand) => hand.children.find((b) => b.isBone && b.name.endsWith('HandMiddle1'));
+  const FIT = .012, HEAD_OFF = .05 /* m: 下犬式, the head hangs, it does not lie on the mat */, handTip = (hand) => hand.children.find((b) => b.isBone && b.name.endsWith('HandMiddle1'));
   const lowOf = (b) => (b && skinLow(b) || [0, Infinity])[1], handLow = ({ hand }) => Math.min(lowOf(hand), lowOf(handTip(hand)));
   const part01 = (x) => Math.max(0, Math.min(1, x)), shinDown = (f) => part01((-150 - f.shin) / 15), flatHand = (f) => part01((10 - Math.abs(f.hand)) / 4);
   const beyond = (x) => Math.sign(x) * Math.max(0, Math.abs(x) - FIT);
@@ -536,20 +584,25 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     // Crouching with her hands down (FLOOR_BEND, and until her knees go): arms longer than her legs lift her trunk, not her feet.
     const deepest = () => Math.min(...legs.map(({ leg, foot, toe }) => { leg.getWorldPosition(origin); foot.getWorldPosition(end); return origin.y - origin.distanceTo(end) - end.y + Math.min(lowOf(foot), lowOf(toe)); }));
     if (crouch) for (let i = 0; i < 5 && tipTrunk(Math.min(0, armLow() - deepest()) * crouch, arms[0].arm); i++);
-    if (over) { for (let i = 0; i < 4 && tipTrunk(beyond(armLow() - legLow()) * over, arms[0].arm); i++); headUp(() => Math.min(armLow(), legLow()) + HEAD_OFF, over); }
+    if (over) {
+      const slope = () => { spine[0].getWorldPosition(origin); neck.getWorldPosition(end); return Math.atan2(end.y - origin.y, ahead(neck)); }, asked = slope(), level = () => { for (let i = 0; i < 4 && tipTrunk(beyond(armLow() - legLow()) * over, arms[0].arm); i++); };
+      level(); // Her hands reach the mat only with the trunk flatter (short legs under a long trunk): her legs stand steeper, so her hips stay the top of the V.
+      const flat = f.plant ? 0 : THREE.MathUtils.smoothstep(slope() - asked, .08, .3) * over * part01((f.shin + 150) / 15); if (flat) { f.thigh += (-110 - f.thigh) * flat; f.shin += (-110 - f.shin) * flat; layLegs(); level(); }
+      headUp(() => Math.min(armLow(), legLow()) + HEAD_OFF, over);
+    }
     // 嬰兒式: her forehead as low as her knees and feet.
     if (sitting && head) for (let i = 0; i < 4 && tipTrunk(beyond(lowOf(head) - legLow()) * sitting, head); i++);
     if (lying) {
       const front = () => Math.min(lowOf(hips), ...legs.map((l) => lowOf(l.upLeg)));
       for (let i = 0; i < 4; i++) { const gap = beyond(legLow() - front()) * lying; if (Math.abs(gap) < 1e-3) break; for (const l of legs) { const back = Math.max(.1, -ahead(l.leg)); turn(l.upLeg, axis, -Math.max(-.2, Math.min(.2, gap / back / 2))); if (f.shin < -150) layShin(l, lowOf(l.leg), axis, .5 * shinDown(f)); } }
-      const gap = Math.max(0, beyond(front() - armLow())) * lying; if (gap) for (const a of arms) reachHand(a, gap);
+      const gap = Math.max(0, front() - armLow() - FIT * .7) * lying; if (gap) for (const a of arms) reachHand(a, gap);
       headUp(() => front() - FIT, lying);
     }
   }
   // The wrist goes up (+) or down by rise, the hand as it lies: the elbow bends or opens, and what is out of reach comes nearer.
-  function reachHand({ arm, forearm, hand }, rise) {
+  function reachHand({ arm, forearm, hand }, rise, back = own(new THREE.Vector3(0, 0, -1))) {
     const from = arm.getWorldPosition(new THREE.Vector3()), elbow = forearm.getWorldPosition(new THREE.Vector3()), to = hand.getWorldPosition(new THREE.Vector3()), held = hand.getWorldQuaternion(new THREE.Quaternion());
-    const upper = from.distanceTo(elbow), lower = elbow.distanceTo(to), longest = (upper + lower) * .999, back = own(new THREE.Vector3(0, 0, -1));
+    const upper = from.distanceTo(elbow), lower = elbow.distanceTo(to), longest = (upper + lower) * .999;
     to.y += rise; const way = to.clone().sub(from), high = way.y; way.y = 0;
     if (Math.hypot(way.length(), high) > longest) { way.setLength(Math.sqrt(Math.max(0, longest * longest - high * high))); if (Math.abs(high) > longest) return; }
     way.y = high; const long = Math.max(way.length(), Math.abs(upper - lower) + .01); way.normalize();
@@ -682,7 +735,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
   // 樹式's lifted foot: the whole sole lies on the inner standing thigh, heel up near the groin, toes down over the knee (#1484 「腳掌的方向錯了」, #1820;
   // Yoga Journal, Tree Pose). Laid by each coach's own skin (issue 2060): one place in numbers fitted Luna's heel alone, her toes hung 7 cm off and
   // 阿橘's heel was 5 cm in the leg. Taken at rest: how far the thigh's inner side is from its bones' line, knee (0) to hip (1), and the foot's sole.
-  const TREE_ROLL = .85 /* the rest of the turn out is the knee's own play */, TREE_HEEL = .8, TREE_BINS = 20, TREE_PRESS = .005; // where on the thigh the heel's end is; the skin gives a little
+  const TREE_ROLL = .85 /* the rest of the turn out is the knee's own play */, TREE_HEEL = .8, TREE_BINS = 20, TREE_PRESS = .008; // where on the thigh the heel's end is; the skin gives a little
   // Luna's, for a figure with too few points to measure (coach/watch/luna-frame.js), in lengths of the thigh.
   const LUNA_INNER = [.18, .18, .21, .214, .219, .219, .214, .224, .222, .228, .231, .237, .241, .245, .255, .265, .27, .268, .298, .305], LUNA_FOOT = { sole: .183, heel: .099, tip: .466 };
   const treeSkin = new Map();
@@ -762,30 +815,32 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
   // An arm goes beside her head and in front of the leg it reaches down along, not through them (the person, 2026-12-24 「每個姿勢出圖，你看圖」): 阿橘's
   // head is wider than his shoulders, and with Luna's angles his forearms went 25 cm through it; the lower hand of 三角式 was inside the shin.
   // Both are measured at rest on the coach's own skin: the head in slices (how wide, how deep), the leg and the arm in how thick they are.
-  const ARM_SLICES = 16, ARM_MOST = 60 * Math.PI / 180, ARM_GIVE = .01, HEAD_GIVE = .025, ELBOW_SOFT = 20 * Math.PI / 180; // the skin gives a little where they touch, a cat's fur more
-  const LUNA_THICK = { arm: [.262, .279, .227, .215, .196, .189], forearm: [.197, .178, .176, .151, .13, .13], thigh: [.334, .288, .262, .235, .223, .2], shin: [.185, .2, .203, .166, .128, .113], front: [.097, .095, .078, .07, .061, .123], foot: [.507, .436, .364, .293, .349, .321] };
+  const ARM_SLICES = 16, ARM_MOST = 60 * Math.PI / 180, ARM_GIVE = .01, HEAD_GIVE = .025, FLOOR_GIVE = .07; // the skin gives a little where they touch, a cat's fur more; with the hands on the mat the most, or a wide head sends them past its edge
+  const LUNA_THICK = { arm: [.262, .279, .227, .215, .196, .189], forearm: [.197, .178, .176, .151, .13, .13], thigh: [.334, .288, .262, .235, .223, .2], shin: [.185, .2, .203, .166, .128, .113], front: [.097, .095, .078, .07, .061, .123], lap: [.2, .2, .19, .17, .15, .13], calf: [.155, .145, .138, .103, .074, .071] /* the calf's and the thigh's inner side */, inner: [.318, .264, .237, .228, .22, .204], foot: [.507, .436, .364, .293, .349, .321] };
   const bulk = arms.length === 2 && head && legs.length === 2 && legs.every((l) => l.leg && l.foot && l.toe) ? measureBulk() : null;
   function measureBulk() {
     model.updateMatrixWorld(true); const at = (b) => b.getWorldPosition(new THREE.Vector3()), v = new THREE.Vector3(), skull = [], limb = new Map();
-    const six = () => Array.from({ length: 6 }, () => []), put = (bone, child, front) => { const from = at(bone), way = at(child).sub(from), long = way.length(); limb.set(bone, { from, way: way.normalize(), long, all: six(), front: front && six() }); };
-    for (const a of arms) { put(a.arm, a.forearm); put(a.forearm, a.hand); } for (const l of legs) { put(l.upLeg, l.leg); put(l.leg, l.foot, true); put(l.foot, l.toe); } // of a shin its front too, where the hand goes: the calf is behind
+    const six = () => Array.from({ length: 6 }, () => []), put = (bone, child, front) => { const from = at(bone), way = at(child).sub(from), long = way.length(); limb.set(bone, { from, way: way.normalize(), long, all: six(), front: front && six(), inner: front && six(), in_: front }); };
+    for (const a of arms) { put(a.arm, a.forearm); put(a.forearm, a.hand); } for (const l of legs) { put(l.upLeg, l.leg, -l.sign); put(l.leg, l.foot, -l.sign); put(l.foot, l.toe); } // of a shin its front too, where the hand goes: the calf is behind
     const inHead = new Set(); head.traverse((o) => inHead.add(o));
     model.traverse((mesh) => { if (!mesh.isSkinnedMesh) return; const { bones } = mesh.skeleton, { position, skinIndex, skinWeight } = mesh.geometry.attributes;
       for (let i = 0; i < position.count; i++) { let k = 0; for (let c = 1; c < 4; c++) if (skinWeight.getComponent(i, c) > skinWeight.getComponent(i, k)) k = c; let bone = bones[skinIndex.getComponent(i, k)]; if (bone?.userData.between) bone = bones.find((x) => x.name === bone.userData.between[1]); else if (bone?.name.endsWith('Slim')) bone = arms.find((a) => bone.name === a.arm.name + 'Slim')?.arm;
         const part = limb.get(bone); if (!part && !inHead.has(bone)) continue; mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld); if (!part) { skull.push(v.clone()); continue; }
-        const d = v.clone().sub(part.from), t = d.dot(part.way) / part.long; if (t < 0 || t > 1) continue; d.addScaledVector(part.way, -t * part.long); const at_ = Math.min(5, Math.floor(t * 6)); part.all[at_].push(d.length()); part.front?.[at_].push(Math.max(0, d.z)); } });
+        const d = v.clone().sub(part.from), t = d.dot(part.way) / part.long; if (t < 0 || t > 1) continue; d.addScaledVector(part.way, -t * part.long); const at_ = Math.min(5, Math.floor(t * 6)); part.all[at_].push(d.length()); part.front?.[at_].push(Math.max(0, d.z)); part.inner?.[at_].push(Math.max(0, d.x * part.in_)); } });
     const share = (all, most) => { const each = all.map((a) => (a.length ? a.sort((x, y) => x - y)[Math.floor(a.length * most)] : 0)), known = each.filter(Boolean); return each.map((d) => d || (known.length ? known.reduce((x, y) => x + y) / known.length : .04)); };
-    const thick = new Map([...limb].map(([bone, { all }]) => [bone, share(all, .8)])), front = legs.map((l) => share(limb.get(l.leg).front, .97)), shins = front[0].map((x, i) => (x + front[1][i]) / 2);
+    const thick = new Map([...limb].map(([bone, { all }]) => [bone, share(all, .8)])), ahead = (bone, side = 'front') => { const [a, b] = legs.map((l) => share(limb.get(l[bone])[side], .97)); return a.map((x, i) => (x + b[i]) / 2); }, shins = ahead('leg'), thighs = ahead('upLeg'), calves = ahead('leg', 'inner'), laps = ahead('upLeg', 'inner');
     if (skull.length < 500) { // coach/watch/luna-frame.js: only the outermost points of Luna's skin, too few to measure by; it has her limbs, and no head to go round
       for (const [bones, share] of [[arms.map((a) => a.arm), LUNA_THICK.arm], [arms.map((a) => a.forearm), LUNA_THICK.forearm], [legs.map((l) => l.upLeg), LUNA_THICK.thigh], [legs.map((l) => l.leg), LUNA_THICK.shin], [legs.map((l) => l.foot), LUNA_THICK.foot]]) for (const b of bones) thick.set(b, share.map((x) => x * limb.get(b).long));
-      return { thick, shins: LUNA_THICK.front.map((x) => x * limb.get(legs[0].leg).long), slices: null };
+      return { thick, shins: LUNA_THICK.front.map((x) => x * limb.get(legs[0].leg).long), thighs: LUNA_THICK.lap.map((x) => x * limb.get(legs[0].upLeg).long), calves: LUNA_THICK.calf.map((x) => x * limb.get(legs[0].leg).long), laps: LUNA_THICK.inner.map((x) => x * limb.get(legs[0].upLeg).long), slices: null };
     }
     for (const [a, b] of [...[0, 1].map((n) => arms.map((x) => (n ? x.forearm : x.arm))), ...['upLeg', 'leg', 'foot'].map((n) => legs.map((l) => l[n]))]) { const both = thick.get(a).map((x, i) => (x + thick.get(b)[i]) / 2); thick.set(a, both); thick.set(b, both); } // the two sides alike
     let low = Infinity, high = -Infinity; for (const q of skull) { low = Math.min(low, q.y); high = Math.max(high, q.y); } // one by one: tens of thousands at once overflow an iPhone's stack
     const mid = at(head).x, step = (high - low) / ARM_SLICES || 1, slices = Array.from({ length: ARM_SLICES }, () => ({ wide: 0, front: -Infinity, back: Infinity }));
     for (const q of skull) { const c = slices[Math.min(ARM_SLICES - 1, Math.floor((q.y - low) / step))]; c.wide = Math.max(c.wide, Math.abs(q.x - mid)); c.front = Math.max(c.front, q.z); c.back = Math.min(c.back, q.z); }
-    return { thick, shins, slices, low, step, mid, rest: head.matrixWorld.clone(), size: head.getWorldScale(new THREE.Vector3()).x };
+    return { thick, shins, thighs, calves, laps, slices, low, step, mid, rest: head.matrixWorld.clone(), size: head.getWorldScale(new THREE.Vector3()).x };
   }
+  // A head wider than the shoulders (阿橘): his shoulders stay down when the arms go up, for from there an arm passes his cheek steeper than from beside it.
+  const lift = bulk?.slices && Math.max(...bulk.slices.map((c) => c.wide)) > Math.abs(arms[0].arm.getWorldPosition(origin).x - arms[1].arm.getWorldPosition(end).x) / 2 * 1.2 ? 0 : SHOULDER_LIFT;
   /** How far into her head a point with `thick` flesh round it lies (m, sideways); below 0: clear of it. */
   function intoHead(point, thick) {
     if (!bulk.slices) return -1;
@@ -800,35 +855,134 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     return in_;
   }
   /** The arm along `upper` and `lower` (the forearm and the hand), swung to `out` as little as clears what `into` measures. Round a wide head the
-   *  forearm need not follow the upper arm all the way out; down along a leg the arm stays `straight` (handOnShin softens the elbow). */
-  function swingClear({ arm, forearm, hand }, upper, lower, out, into, { k = 1, give = ARM_GIVE, straight = false }) {
+   *  forearm need not follow the upper arm all the way out; down along a leg the arm stays `straight` (onLeg puts the hand on it). */
+  function swingClear({ arm, forearm, hand }, upper, lower, out, into, { k = 1, give = ARM_GIVE, straight = false, along = 0 /* how much of the upper arm's swing the forearm takes too, so the elbow stays nearly straight */ }) {
     const from = arm.getWorldPosition(new THREE.Vector3()), one = forearm.getWorldPosition(new THREE.Vector3()), two = hand.getWorldPosition(new THREE.Vector3()), long = [one.distanceTo(from), two.distanceTo(one) * 1.35], thick = [bulk.thick.get(arm), bulk.thick.get(forearm)];
     const free = (start, way, n) => { for (let i = n ? 0 : 2; i < 6; i++) if (into(start.clone().addScaledVector(way, long[n] * (i + .5) / 6), thick[n][i]) > give) return false; return true; };
     const least = (ok) => { if (ok(0)) return 0; const STEP = ARM_MOST / 12; let by = STEP; while (by < ARM_MOST && !ok(by)) by += STEP; let low = by - STEP; for (let i = 0; i < 7; i++) { const m = (low + by) / 2; if (ok(m)) by = m; else low = m; } return by; };
     const elbow = (way) => from.clone().addScaledVector(way, long[0]), first = k * least((by) => { const u = swung(upper, out, by); return free(from, u, 0) && (!straight || free(elbow(u), swung(lower, out, by), 1)); });
-    upper.copy(swung(upper, out, first)); const joint = elbow(upper); lower.copy(swung(lower, out, straight ? first : k * least((by) => free(joint, swung(lower, out, by), 1))));
+    upper.copy(swung(upper, out, first)); const joint = elbow(upper); lower.copy(swung(lower, out, straight ? first : Math.max(first * along, k * least((by) => free(joint, swung(lower, out, by), 1)))));
   }
   /** 1 where the arm reaches past the head, as overhead and in a fold; 0 where it points elsewhere, or the forearm folds back behind it (手後背接觸). */
   function besideHead(upper, lower) { const up = new THREE.Vector3(0, 1, 0).applyQuaternion(headRest).applyQuaternion(head.getWorldQuaternion(worldQ)); return THREE.MathUtils.smoothstep(Math.min(upper.dot(up), lower.dot(up)), .3, .6); }
-  /** Her palm on the shin it reached: turned to it, the fingers along it. */
-  function handOnShin(forearm, hand, leg, near = 1) {
-    const frame = handFrames.get(hand), tip = hand.children.find((b) => b.isBone && b.name.endsWith('HandMiddle1')); if (!frame || !tip) return;
-    // The elbow a little soft, so the hand comes to the front of the shin and does not hang before it.
-    const elbow = forearm.getWorldPosition(new THREE.Vector3()), high = leg.leg.getWorldPosition(new THREE.Vector3()), down = leg.foot.getWorldPosition(new THREE.Vector3()).sub(high), ahead = own(new THREE.Vector3(0, 0, 1)), lower = hand.getWorldPosition(new THREE.Vector3()).sub(elbow), far = lower.length(), all_ = far + tip.getWorldPosition(new THREE.Vector3()).distanceTo(hand.getWorldPosition(new THREE.Vector3()));
-    lower.divideScalar(far); let best = null, miss = Infinity;
-    for (let n = 0; n < 5; n += .25) { const front = THREE.MathUtils.lerp(bulk.shins[Math.floor(n)], bulk.shins[Math.floor(n) + 1], n % 1), at = high.clone().addScaledVector(down, n / 5).addScaledVector(ahead, front + HAND_THICK), off = Math.abs(at.distanceTo(elbow) - all_); if (off < miss) { miss = off; best = at; } }
-    const to = best.sub(elbow).normalize(), turn = Math.min(ELBOW_SOFT, lower.angleTo(to)) * near, thin = bulk.thick.get(forearm), clear = (by) => { const w = swung(lower, to, by); for (let i = 0; i < 6; i++) if (intoLeg(leg, elbow.clone().addScaledVector(w, far * (i + .5) / 6), thin[i]) > ARM_GIVE) return false; return true; };
-    let by = turn; for (let n = 0; n < 8 && !clear(by); n++) by -= turn / 8; if (by > 0) aim(forearm, hand, swung(lower, to, by));
-    const knee = leg.leg.getWorldPosition(new THREE.Vector3()), way = leg.foot.getWorldPosition(new THREE.Vector3()).sub(knee), long = way.length(), wrist = hand.getWorldPosition(new THREE.Vector3()), t = wrist.clone().sub(knee).dot(way) / long / long, k = THREE.MathUtils.smoothstep(t, -.2, 0) * (1 - THREE.MathUtils.smoothstep(t, .75, .9)); if (!k) return;
-    const reach = tip.getWorldPosition(new THREE.Vector3()).distanceTo(wrist), fwd = own(new THREE.Vector3(0, 0, 1)), all = bulk.shins, on = knee.clone().addScaledVector(way, Math.min(1, t + reach / long)).addScaledVector(fwd, all[Math.min(5, Math.max(0, Math.floor((t + reach / long) * 6)))] + HAND_THICK);
-    const now = tip.getWorldPosition(new THREE.Vector3()).sub(wrist).normalize(); aim(hand, tip, now.lerp(on.sub(wrist).normalize(), k).normalize());
-    fwd.negate(); roll(forearm, hand, frame.palm.clone().applyQuaternion(hand.quaternion), fwd, .5 * k); roll(hand, tip, frame.palm, fwd, k);
-    const thumb = hand.children.find((b) => b.isBone && b.name.endsWith('HandThumb1')), next = thumb?.children.find((b) => b.isBone); if (!next) return; // the thumb beside the palm, not into the leg
-    const palm = frame.palm.clone().applyQuaternion(hand.getWorldQuaternion(new THREE.Quaternion())), along = next.getWorldPosition(new THREE.Vector3()).sub(thumb.getWorldPosition(new THREE.Vector3())).normalize(); aim(thumb, next, along.addScaledVector(palm, -(along.dot(palm) + .3) * k).normalize());
+  // A hand put where it rests: the wrist at `at`, the elbow to the side of `pole`, the fingers and the palm as given; k of the way there.
+  function placeHand({ arm, forearm, hand }, at, pole, along, face, k, bent = Math.PI, spin = 0) {
+    const frame = handFrames.get(hand), tip = handTip(hand), bones = [arm, forearm, hand]; if (!frame || !tip || k <= 0) return;
+    const from = arm.getWorldPosition(new THREE.Vector3()), elbow = forearm.getWorldPosition(new THREE.Vector3()), wrist = hand.getWorldPosition(new THREE.Vector3()), held = bones.map((b) => b.quaternion.clone()), was = hand.getWorldQuaternion(new THREE.Quaternion());
+    const upper = from.distanceTo(elbow), lower = elbow.distanceTo(wrist), side = elbow.sub(from).normalize();
+    // The elbow and the wrist for a share of the way (0: as the arm is, 1: there).
+    const point = (share) => {
+      const way = wrist.clone().lerp(at, share).sub(from), long = Math.min(way.length(), (upper + lower) * .998); way.normalize();
+      const out = side.clone().lerp(pole, share); out.addScaledVector(way, -out.dot(way)).normalize();
+      const cos = THREE.MathUtils.clamp((upper * upper + long * long - lower * lower) / (2 * upper * long), -1, 1), bent = way.clone().multiplyScalar(cos * upper).addScaledVector(out, Math.sqrt(1 - cos * cos) * upper);
+      return [bent.clone().normalize(), way.multiplyScalar(long).sub(bent).normalize()];
+    };
+    // There: from her arm at rest, so how it lies there does not depend on the way it came.
+    for (const b of bones) b.quaternion.copy(rest.get(b)); arm.updateWorldMatrix(false, true); let [one, two] = point(1); aim(arm, forearm, one); aim(forearm, hand, two); if (along.angleTo(two) > bent) along = swung(two, along, bent); // no further from the forearm than a wrist goes
+    aim(hand, tip, along); roll(forearm, hand, frame.palm.clone().applyQuaternion(hand.quaternion), face, .5, Math.PI, spin); aim(hand, tip, along); roll(hand, tip, frame.palm, face);
+    if (k >= 1) return;
+    // On the way each bone also turns about itself a share of the way, so none flips over.
+    const there = bones.map((b) => b.quaternion.clone()); [one, two] = point(k);
+    [[arm, forearm, one], [forearm, hand, two]].forEach(([bone, end_, way], i) => {
+      const [to, was_] = [there[i], held[i]].map((q) => { bone.quaternion.copy(q); bone.updateWorldMatrix(false, true); aim(bone, end_, way); return bone.quaternion.clone(); }), about = end_.position.clone().normalize();
+      const turned = was_.clone().invert().multiply(to); let by = 2 * Math.atan2(about.dot(turned), turned.w); by = THREE.MathUtils.euclideanModulo(by + Math.PI, 2 * Math.PI) - Math.PI;
+      by *= THREE.MathUtils.lerp(1 - THREE.MathUtils.smoothstep(Math.abs(by), 2.4, Math.PI), 1, k); // half round is as far either way: early on it takes neither, so it does not change its mind
+      bone.quaternion.copy(was_).multiply(turned.setFromAxisAngle(about, by * k)); bone.updateWorldMatrix(false, true);
+    });
+    hand.quaternion.copy(held[2]).slerp(there[2], k); hand.updateWorldMatrix(false, true);
   }
-  const HAND_THICK = .015, headRest = head ? head.getWorldQuaternion(new THREE.Quaternion()).invert() : null;
+  // Where on the front of a leg an arm's hand comes to, the arm nearly straight: on the shin, or from higher up on the thigh; beside the knee, not on it.
+  const KNEE = .14;
+  function onLeg(a, l, open = .97) {
+    const from = a.arm.getWorldPosition(new THREE.Vector3()), wrist = a.hand.getWorldPosition(new THREE.Vector3()), palm = handTip(a.hand).getWorldPosition(new THREE.Vector3()).distanceTo(wrist), elbow = a.forearm.getWorldPosition(new THREE.Vector3()), long = from.distanceTo(elbow) + elbow.distanceTo(wrist);
+    const [hip, knee, ankle] = [l.upLeg, l.leg, l.foot].map((b) => b.getWorldPosition(new THREE.Vector3())), ahead = own(new THREE.Vector3(0, 0, 1)), toes = l.toe.getWorldPosition(new THREE.Vector3()).sub(ankle).normalize();
+    // q: 0 at the knee, 1 at the ankle, -1 at the hip; the wrist over that place, the fingers down along the leg.
+    const spot = (q) => {
+      const [top, end_, front_, round] = q >= 0 ? [knee, ankle, bulk.shins, bulk.calves] : [hip, knee, bulk.thighs, bulk.laps], t = q >= 0 ? q : 1 + q, down_ = end_.clone().sub(top).normalize(), front = ahead.clone().addScaledVector(down_, -ahead.dot(down_)).normalize(), n = Math.min(4.999, Math.max(0, t * 6 - .5)), i = Math.floor(n), wide = (all) => THREE.MathUtils.lerp(all[i], all[Math.min(5, i + 1)], n - i);
+      // Turned out (三角式), what faces ahead is the side of the leg: the calf's thickness there, not the shinbone's.
+      const faces = toes.clone().addScaledVector(down_, -toes.dot(down_)).normalize().dot(front);
+      return { down: down_, front, at: top.clone().lerp(end_, t).addScaledVector(front, THREE.MathUtils.lerp(wide(round) + .008, wide(front_), THREE.MathUtils.clamp(faces, 0, 1)) + WRIST_THICK).addScaledVector(down_, -palm * .6), along: down_.clone().multiplyScalar(palm).addScaledVector(front, HAND_THICK - WRIST_THICK).normalize() };
+    };
+    // Past the knee the leg turns: over KNEE to each side the place goes from the thigh's to the shin's, a little out over the kneecap, so the hand slides by and the elbow keeps its bend.
+    const place = (q) => {
+      if (Math.abs(q) >= KNEE) return spot(q); const a = spot(-KNEE), b = spot(KNEE), k = (q / KNEE + 1) / 2, mix = (x) => a[x].clone().lerp(b[x], k);
+      const front = mix('front').normalize(); return { front, at: mix('at').addScaledVector(front, .02 * (1 - (q / KNEE) ** 2)), along: mix('along').normalize() };
+    };
+    let best = 0, miss = Infinity; const look = (a, b, step) => { for (let q = a; q <= b + 1e-9; q += step) { const off = Math.abs(place(q).at.distanceTo(from) - long * open); if (off < miss) { miss = off; best = q; } } };
+    look(-.6, .7, .1); look(Math.max(-.6, best - .09), Math.min(.7, best + .09), .03); look(best - .02, best + .02, .01); { const step = .005, a = place(best).at.distanceTo(from), slope = (place(best + step).at.distanceTo(from) - a) / step; if (Math.abs(slope) > .05) best = THREE.MathUtils.clamp(best + THREE.MathUtils.clamp((long * open - a) / slope, -.01, .01), -.6, .7); }
+    return { ...place(best), miss };
+  }
+  // 三角式: the lower hand on the front shin, the arm as straight as goes clear of the leg. (A coach whose arm reaches past the shin has the hand on the mat, before the foot.)
+  function onShin(a, l, k) {
+    const held = [a.arm, a.forearm, a.hand].map((b) => b.quaternion.clone()), ahead = own(new THREE.Vector3(0, 0, 1)), thin = bulk.thick.get(a.forearm);
+    const put = (open) => {
+      [a.arm, a.forearm, a.hand].forEach((b, i) => b.quaternion.copy(held[i])); a.arm.updateWorldMatrix(false, true);
+      const on = onLeg(a, l, open), near = 1 - THREE.MathUtils.smoothstep(on.miss, .03, .05); if (!near) return -1;
+      placeHand(a, on.at, ahead, on.along, on.front.clone().negate(), k * near);
+      const one = a.forearm.getWorldPosition(new THREE.Vector3()), two = a.hand.getWorldPosition(new THREE.Vector3()); let deep = -1;
+      for (let i = 0; i < 5; i++) deep = Math.max(deep, intoLeg(l, one.clone().lerp(two, (i + .5) / 6), thin[i])); return deep - ARM_GIVE * 1.5;
+    };
+    // As straight as is clear of the leg, to the millimetre: from one of a few bends to the next the elbow popped.
+    let last = .992; if (put(last) < 0) return;
+    for (const open of [.98, .965, .945, .92]) { if (put(open) >= 0 && open > .92) { last = open; continue; } if (put(open) >= 0) return; let free = open, deep = last; for (let i = 0; i < 6; i++) { const mid = (free + deep) / 2; if (put(mid) < 0) free = mid; else deep = mid; } put(free); return; }
+  }
+  // In a fold the hands hold her: on the shins (or, from higher up, the thighs), never on the knee and never in the air; in a deep fold the fingertips on the mat
+  // beside the toes (Yoga Journal, Yoga Basics, Liforme: palms or fingertips on the shins, on blocks, or on the floor). fold in radians.
+  const FOLD_HANDS = [.9, 1.4], FOLD_MAT = [2, 2.55], WRIST_MOST = 30 * Math.PI / 180, TIPS_DOWN = .5; // how steep the hand stands on its fingertips (the sine): the wrist bends about 60°, not 90
+  function handsInFold(fold, motion, mat) {
+    const on = THREE.MathUtils.smoothstep(fold, ...FOLD_HANDS), low = THREE.MathUtils.smoothstep(fold, ...FOLD_MAT); if (!on || !bulk) return;
+    for (const a of arms) {
+      const l = legs.find((x) => x.sign === a.sign), side = motion[a.key], hang = 1 - THREE.MathUtils.smoothstep(side?.arm ?? motion.armAngle, .4, .8), tip = handTip(a.hand); if (!l?.leg || !tip || !hang) continue;
+      const from = a.arm.getWorldPosition(new THREE.Vector3()), ankle = l.foot.getWorldPosition(new THREE.Vector3()), ahead = own(new THREE.Vector3(0, 0, 1)), across = own(new THREE.Vector3(a.sign, 0, 0)), best = onLeg(a, l);
+      const legHand = best.at, matHand = from.clone(); matHand.addScaledVector(across, Math.max(0, ankle.clone().sub(from).dot(across) + .125)); // outside the foot
+      // Beside the foot, under the shoulder where that is, so the arm reaches as low as it can.
+      const toe = l.toe.getWorldPosition(new THREE.Vector3()).sub(matHand).dot(ahead) + .02, heel = ankle.clone().sub(matHand).dot(ahead) + .03; matHand.addScaledVector(ahead, THREE.MathUtils.clamp(.08, heel, toe + .03)); const ends = fingerEnds(a.hand).reduce((x, q) => Math.max(x, q.distanceTo(a.hand.getWorldPosition(origin))), 0); matHand.y = mat + ends * TIPS_DOWN;
+      placeHand(a, legHand, across, best.along, best.front.clone().negate(), on * hang, WRIST_MOST);
+      if (low) { // the wrist as high as puts the fingertips on the mat
+        const along = ahead.clone().multiplyScalar(Math.sqrt(1 - TIPS_DOWN ** 2)).addScaledVector(down, TIPS_DOWN), palm = down.clone().multiplyScalar(Math.sqrt(1 - TIPS_DOWN ** 2)).addScaledVector(ahead, -TIPS_DOWN), held = [a.arm, a.forearm, a.hand].map((b) => b.quaternion.clone());
+        for (let i = 0; i < 4; i++) {
+          if (i) { [a.arm, a.forearm, a.hand].forEach((b, n) => b.quaternion.copy(held[n])); a.arm.updateWorldMatrix(false, true); }
+          placeHand(a, matHand, across, along, palm, low * hang); const gap = Math.min(handLow(a), ...fingerEnds(a.hand).map((q) => q.y - .008)) - mat; if (Math.abs(gap) < .002 || low * hang < .3) break; matHand.y -= gap * THREE.MathUtils.smoothstep(low * hang, .3, .7); }
+        layFingers(a.hand, low, along); fingersDown(a, mat, THREE.MathUtils.smoothstep(low, .45, .85)); thumbIn(a.hand, low); }
+      if (on) for (let i = 0; i < 2; i++) { const under = Math.min(...fingerEnds(a.hand).map((q) => q.y)) - mat; if (under < 0) reachHand(a, -under); } // on the way between leg and mat the fingers point down
+    }
+  }
+  // 手後背接觸: both hands on her spine, the upper one palm to her back with the fingers down, the lower one back of the hand to her back with the
+  // fingers up, reaching for each other (WebMD, Yoga Journal: cow face arms); they need not touch. amount > 0: from above, < 0: from below.
+  const BEHIND_GAP = .035, BETWEEN = .3 /* the upper fingertips, of a hand's reach over the middle of her back: the upper elbow then comes up beside her head, not behind it */, LOW_WRIST = -.2 /* the lower wrist, the same way: the forearm goes up a little */, WRIST_SIDE = 26 * Math.PI / 180;
+  function handOnBack({ arm, forearm, hand, sign }, amount) {
+    const k = part01((Math.abs(amount) - .2) / .8), above = amount > 0, tip = handTip(hand), frame = handFrames.get(hand); if (!k || !tip || !frame || !back) return;
+    const palm = tip.getWorldPosition(new THREE.Vector3()).distanceTo(hand.getWorldPosition(new THREE.Vector3())), way = above ? -1 : 1, on = (y) => { const n = THREE.MathUtils.clamp((y - back.low) / back.step - .5, 0, back.deep.length - 1.001), i = Math.floor(n); return THREE.MathUtils.lerp(back.deep[i], back.deep[i + 1], n - i); };
+    const reach = palm * 1.9 /* the wrist to the fingertips */, y = back.meet + reach * (above ? BETWEEN + BEHIND_GAP / 2 / reach + 1 : LOW_WRIST), at = new THREE.Vector3(back.mid + sign * (above ? .012 : .05), y, Math.min(on(y), on(y + way * palm)) - HAND_THICK);
+    const spot = at.applyMatrix4(back.rest).applyMatrix4(spine.at(-1).matrixWorld), out = own(new THREE.Vector3(sign, 0, 0)), ahead = own(new THREE.Vector3(0, 0, 1)), up_ = new THREE.Vector3(0, 1, 0);
+    placeHand({ arm, forearm, hand }, spot, above ? up_.clone().addScaledVector(out, .7).normalize() : out.clone().addScaledVector(ahead, -.35).addScaledVector(up_, -1).normalize(),
+      up_.clone().multiplyScalar(way * reach).addScaledVector(out, -.12 * reach).addScaledVector(ahead, on(y + way * reach) - on(y)).normalize(), ahead.multiplyScalar(above ? 1 : -1), k, WRIST_SIDE, above ? -sign : sign /* 阿橘's palm is half a turn from where it goes: the way Luna's turns */); longHand(hand, k); thumbIn(hand, k);
+  }
+  // How far back her back is at each height, near the spine, standing at rest.
+  const back = bulk && spine.length ? measureBack() : null;
+  function measureBack() {
+    const LUNA_BACK = [.204, .18, .134, .088, .071, .079, .08, .08, .082, .099, .112, .11, .106, .098];
+    model.updateMatrixWorld(true); const at = (b) => b.getWorldPosition(new THREE.Vector3()), mid = at(spine.at(-1)).x, low = at(hips).y, high = (at(arms[0].arm).y + at(arms[1].arm).y) / 2, size = high - low, v = new THREE.Vector3(), N = LUNA_BACK.length, step = size * 1.15 / N, deep = Array(N).fill(Infinity), few = !bulk.slices;
+    const own_ = new Set([hips, ...spine, neck, ...arms.map((a) => a.collar)]);
+    model.traverse((mesh) => { if (!mesh.isSkinnedMesh) return; const { bones } = mesh.skeleton, { position, skinIndex, skinWeight } = mesh.geometry.attributes;
+      for (let i = 0; i < position.count; i++) { let k = 0; for (let c = 1; c < 4; c++) if (skinWeight.getComponent(i, c) > skinWeight.getComponent(i, k)) k = c; if (!own_.has(bones[skinIndex.getComponent(i, k)])) continue;
+        mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld); const n = Math.floor((v.y - low) / step); if (n < 0 || n >= N || Math.abs(Math.abs(v.x - mid) / size - .15) > .06 /* beside the spine: a tail is on it */) continue; deep[n] = Math.min(deep[n], v.z); } });
+    for (let i = 0; i < N; i++) if (!Number.isFinite(deep[i]) || few) deep[i] = at(spine.at(-1)).z - LUNA_BACK[i] * size; // luna-frame.js: hers
+    for (let i = N - 2; i >= 0; i--) if (Math.abs(deep[i] - deep[i + 1]) > size * .15) deep[i] = deep[i + 1]; // from the shoulders down: a step like that is a tail, not a back
+    return { mid, low, step, deep, meet: low + size * .62, rest: spine.at(-1).matrixWorld.clone().invert() };
+  }
+  // The fingers' ends: about as far past each last joint as that joint is from the one before.
+  const fingerEnds = (hand) => { const ends = []; hand.traverse((b) => { if (!b.isBone || b === hand || /Thumb/.test(b.name) || b.children.some((c) => c.isBone)) return; const q = b.getWorldPosition(new THREE.Vector3()); if (b.parent !== hand) q.lerp(b.parent.getWorldPosition(end), -.9); ends.push(q); }); return ends.length ? ends : [hand.getWorldPosition(new THREE.Vector3())]; };
+  // Where the palm does not reach the mat, the fingertips do: the hand tips down from the wrist until they touch.
+  function fingersDown({ hand }, mat, k) {
+    if (k <= 0 || handLow({ hand }) - mat < .01) return;
+    const across = own(new THREE.Vector3(1, 0, 0)), held = hand.quaternion.clone();
+    for (let i = 0; i < 8; i++) { const tip = fingerEnds(hand).reduce((a, b) => (b.y < a.y ? b : a)), high = tip.y - mat - .008; if (high < .003) break; turn(hand, across, Math.min(.35, high / Math.max(.05, tip.distanceTo(hand.getWorldPosition(origin))))); }
+    hand.quaternion.copy(held.slerp(hand.quaternion, k)); hand.updateWorldMatrix(false, true);
+  }
+  const HAND_THICK = .015, WRIST_THICK = .03, headRest = head ? head.getWorldQuaternion(new THREE.Quaternion()).invert() : null;
   const swung = (way, out, by) => { const side = out.clone().addScaledVector(way, -out.dot(way)).normalize(); return way.clone().multiplyScalar(Math.cos(by)).addScaledVector(side, Math.sin(by)); };
-  let deepest = null; const HEAD_OVER = .02;
+  let deepest = null; const HEAD_OVER = .05 /* m: more than the body simulator's touch, so an ear by the mat holds nothing */;
   const LEAVE = .3; // how much of the way down (floor.on) the standing pose lasts
   const poseNow = (time, movement = 'reach', motion = null) => {
     for (const [bone, q] of rest) bone.quaternion.copy(q);
@@ -862,7 +1016,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     const bend = own(bendWorld.set(0, 0, 1)), swing = own(swingWorld.set(1, 0, 0)), up = own(upWorld.set(0, 1, 0));
     // Standing-pose lessons from Yoga 1 (fold, twist, knee, lunge). Every field is optional;
     // without them the pose below is the same as before.
-    const { fold = 0, twist = 0, knee = 0, lunge = null, tilt = 0 } = motion, grounded = (fold || knee || lunge?.stride || tilt) && legs.length === 2;
+    const { fold = 0, twist = 0, knee = 0, lunge = null, tilt = 0, palm = 0, chest = 0, behind = null } = motion, grounded = (fold || knee || lunge?.stride || tilt) && legs.length === 2;
     const feetOut = (motion.feet?.left || motion.feet?.right) && legs.length === 2 ? motion.feet : null;
     let backFoot = null;
     // The back foot of a lunge stands on its toes alone (body/mass.js restOf).
@@ -884,13 +1038,15 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     // chest and the head hangs, so the upper body falls in front of the legs (the person's pose review, 2026-12-22: 「深度前彎
     // 3D 讓上身垂下」; at fold 114 with a straight back she stopped 24° under level). Up to FOLD_FLAT the back stays straight.
     const hipFold = fold > FOLD_FLAT ? FOLD_FLAT + (fold - FOLD_FLAT) * .25 : fold, hang = fold - hipFold;
-    if (fold && hips && legs.length === 2) { turn(hips, swing, hipFold); for (const { upLeg } of legs) turn(upLeg, swing, -hipFold * 1.1); }
-    if (hang && hips && legs.length === 2) { for (const [i, bone] of spine.entries()) turn(bone, swing, hang * [.6, .8, .9][i]); turn(neck, swing, hang * .8); }
+    const soft = knee ? 0 : FOLD_SOFT * THREE.MathUtils.smoothstep(fold, .5, 1.3); // the knees are never locked in a fold
+    if (fold && hips && legs.length === 2) { turn(hips, swing, hipFold); for (const { upLeg, leg } of legs) { turn(upLeg, swing, -hipFold - FOLD_BACK * Math.sin(Math.min(fold, Math.PI)) - soft); if (leg) turn(leg, swing, 2 * soft); } }
+    if (hang && hips && legs.length === 2) { for (const [i, bone] of spine.entries()) turn(bone, swing, hang * [.6, .8, .9][i]); if (neck && head) { // her head hangs from the neck, straight down
+      const now = head.getWorldPosition(new THREE.Vector3()).sub(neck.getWorldPosition(new THREE.Vector3())).normalize(); aim(neck, head, now.lerp(down, THREE.MathUtils.smoothstep(hang, 0, .5)).normalize()); } }
     // tilt: a side hinge at the hips (三角式, issue 1464): the pelvis and the straight trunk go over to one side
     // (+ as lean), the legs stay where they stand. The arms are aimed with the trunk (below).
-    // The pelvis takes TILT_HIP of it, the waist the rest (below): all of it at the hips pressed the lower thigh 70° into the
+    // The pelvis takes tiltHip of it, the waist the rest (below): all of it at the hips pressed the lower thigh 70° into the
     // pelvis and the shorts bulged there (the person, 2026-12-21: 「這人形很奇怪」).
-    if (tilt && hips && legs.length === 2) { turn(hips, bend, tilt * TILT_HIP); for (const { upLeg } of legs) turn(upLeg, bend, -tilt * TILT_HIP); }
+    if (tilt && hips && legs.length === 2) { turn(hips, bend, tilt * tiltHip); for (const { upLeg } of legs) turn(upLeg, bend, -tilt * tiltHip); }
     // The thighs then turn out a little about the vertical (KNEE_OUT of knee), so each knee is over its foot.
     // knee: a squat. Thighs forward by knee, shins back by shin (default about half), feet flat.
     // Part of legs apart (legSpread) goes out first, so the knees bend along the line from the hip to the foot
@@ -1024,12 +1180,16 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     // instead of only the chest.
     for (const [i, bone] of spine.entries()) {
       bone.getWorldQuaternion(worldQ);
-      correction.setFromAxisAngle(bend, (lean + tilt * (1 - TILT_HIP)) * (spine.length === 3 ? [3, 2, 1][i] / 6 : 1 / spine.length));
+      correction.setFromAxisAngle(bend, (lean + tilt * (1 - tiltHip)) * (spine.length === 3 ? [3, 2, 1][i] / 6 : 1 / spine.length));
       worldQ.premultiply(correction);
       bone.parent.getWorldQuaternion(parentQ).invert();
       bone.quaternion.copy(parentQ.multiply(worldQ)).normalize();
       bone.updateWorldMatrix(false, true);
     }
+    // chest: the breastbone lifts from the upper back (展臂開胸); the ribs do not flare from the waist and the face stays level.
+    if (chest) { turn(spine[1], swing, -chest * .4); turn(spine[2], swing, -chest * .6); if (neck) turn(neck, swing, chest); }
+    // A squat looks ahead, the neck long (Cleveland Clinic: the head faces forward), not at the floor.
+    if (knee && fold && neck && head) { turn(neck, swing, -fold * .35); turn(head, swing, -fold * .45); }
     // twist: the spine turns about the vertical, the pelvis stays (+ = to her left).
     if (twist) for (const bone of spine) turn(bone, up, twist / spine.length);
     for (const { arm, forearm, hand, sign, key, collar } of arms) {
@@ -1038,33 +1198,34 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
       // Arms above the shoulder lift the shoulder's outer end (issue 426, the person: 「肩膀的形狀不對，
       // 應該外側向上」): the collarbone turns up with the arm, from none at shoulder height to
       // SHOULDER_LIFT with the arm straight up, as a body does. The arm is aimed after it, so it points the same.
-      turn(collar, bend, sign * SHOULDER_LIFT * Math.max(0, Math.min(1, (side.arm - Math.PI / 2) / (Math.PI / 2))));
+      turn(collar, bend, sign * lift * Math.max(0, Math.min(1, (side.arm - Math.PI / 2) / (Math.PI / 2))));
       target.set(sign * Math.sin(side.arm), -Math.cos(side.arm), reach).normalize().applyAxisAngle(bendAxis, lean + tilt).applyAxisAngle(upAxis, twist);
       own(target); const lower = own(new THREE.Vector3(sign * Math.sin(side.forearm), -Math.cos(side.forearm), side.forearmDepth ?? reach).normalize().applyAxisAngle(bendAxis, lean + tilt).applyAxisAngle(upAxis, twist));
       // Up beside the head: out to the side as far as it takes. Down along the front leg (三角式): forward, the hand resting on it.
       let rests = null; if (bulk) {
         const raised = besideHead(target, lower), leg = tilt && legs.find((l) => l.sign === -Math.sign(tilt)), down = leg && leg.sign === sign;
         const out = raised ? own(new THREE.Vector3(sign, 0, 0).applyAxisAngle(bendAxis, lean + tilt).applyAxisAngle(upAxis, twist)) : own(new THREE.Vector3(0, 0, 1));
-        if (raised) swingClear({ arm, forearm, hand }, target, lower, out, intoHead, { k: raised, give: HEAD_GIVE });
-        else if (down) { swingClear({ arm, forearm, hand }, target, lower, out, (p, t) => intoLeg(leg, p, t), { straight: true }); rests = leg; }
+        if (raised) swingClear({ arm, forearm, hand }, target, lower, out, intoHead, { k: raised, give: HEAD_GIVE, along: .55 });
+        else if (down) { swingClear({ arm, forearm, hand }, target, lower, out, (p, t) => intoLeg(leg, p, t), { k: THREE.MathUtils.smoothstep(Math.abs(tilt), 0, .3), straight: true }); rests = leg; }
       }
       aim(arm, forearm, target);
       const aimed = arm.quaternion.clone();
       hinge(arm, forearm, lower); aim(forearm, hand, lower);
-      const raise = Math.max(0, Math.min(1, (side.arm - Math.PI / 2) / (Math.PI / 2))); straightHand(forearm, hand, sign, raise); if (rests) handOnShin(forearm, hand, rests, THREE.MathUtils.smoothstep(Math.abs(tilt), 0, .8)); /* the elbow softens on the way down, not all at once */
+      const raise = Math.max(0, Math.min(1, (side.arm - Math.PI / 2) / (Math.PI / 2))); straightHand(forearm, hand, sign, raise); if (palm) for (const [bone, share] of [[arm, .3], [forearm, .5], [hand, .2]]) turn(bone, lower, -sign * palm * share * Math.PI / 2);
+      longHand(hand, THREE.MathUtils.smoothstep(side.arm, .9, 1.4)); if (rests && handTip(hand)) { onShin({ arm, forearm, hand }, rests, THREE.MathUtils.smoothstep(Math.abs(tilt), .5, 1.1)); } if (behind?.[key]) handOnBack({ arm, forearm, hand, sign }, behind[key]);
       aimed.invert().multiply(arm.quaternion); slimArm(sign > 0 ? 0 : 1, raise, aimed);
     }
     // Warrior 2 looks out over the front hand (the pose sheet, 2026-12-12: she faced the camera).
     if (lunge?.stride && lunge.wide && neck && head) {
-      const look = (lunge.front === 'left' ? 1 : -1) * 1.15 * Math.min(1, lunge.stride / .5);
+      const look = (lunge.front === 'left' ? 1 : -1) * 1.25 * Math.min(1, lunge.stride / .5); // not all the way round: from a face in profile the pose model takes the whole body for side-on
       turn(neck, up, look * .45); turn(head, up, look * .55);
     }
     if (treeing) treeBalance(...treeing); else balance();
-    halfway(treeing ? treeing[2] : 0);
     // Her lower sole is on the mat by its own skin, whichever way it is turned.
     if (Number.isFinite(stoodOn) && stoodOn !== null && hips?.parent && !motion.legSwing && !motion.bounce) { hips.getWorldPosition(origin); origin.y -= soles() - stoodOn; hips.position.copy(hips.parent.worldToLocal(origin)); hips.updateWorldMatrix(false, true); }
     // Hands that would go through the mat lie on it, the elbows bent.
-    if (fold > FOLD_FLAT) { const mat = soles(); for (const a of arms) { const low = handLow(a) - mat; if (low < 0) reachHand(a, -low); } }
+    if ((fold && !knee) || tilt) { const mat = soles(); if (fold && !tilt) handsInFold(fold, motion, mat); for (const a of arms) { const low = handLow(a) - mat; if (low < 0) reachHand(a, -low, tilt ? own(new THREE.Vector3(0, 0, 1)) : undefined); } }
+    halfway(treeing ? treeing[2] : 0);
     // 呼吸與微動 (life.js): breath, balance and the head's drift, laid on the pose last.
     if (life) {
       const l = lifeAt(life());

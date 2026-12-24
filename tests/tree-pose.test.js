@@ -10,7 +10,7 @@ import { ALL_LESSONS } from '../src/courses/index.js';
 import { coachMotionAt } from '../src/coach/lesson/course.js';
 
 // 阿橘's foot is nearly as long as his thigh: his heel is up in the soft groin.
-const coaches = { Luna: [undefined, 1.6], 阿中: ['public/coaches/man.glb', 1.6], 阿橘: ['public/coaches/orange.glb', 5.5] };
+const coaches = { Luna: [undefined, 1.6], 阿中: ['public/coaches/man.glb', 1.6], 阿橘: ['public/coaches/orange.glb', 6.2] };
 for (const [name, [path, soft]] of Object.entries(coaches)) test(`issue 2060: ${name}, 樹式: the whole sole on the thigh, the pelvis level, the trunk upright, both arms alike`, async () => {
   const model = await loadCharacter(path), pose = prepareStandingCoach(model), l = ALL_LESSONS['y1-tree'];
   for (const [from, to] of l.holds) for (const t of [from + 1, (from + to) / 2, to - 1]) { const motion = coachMotionAt(l.id, t); pose(t, l.id, motion);

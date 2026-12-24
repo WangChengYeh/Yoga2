@@ -160,7 +160,7 @@ const unsquare = (p, aspect) => { if (!p) return p; const o = {}; for (const k i
 const ARMS = new Set(['lsh', 'rsh', 'lel', 'rel', 'lwr', 'rwr']), HIPS = new Set(['lhip', 'rhip']), KNEES = new Set(['lknee', 'rknee']), WRISTS = new Set(['lwr', 'rwr']), ELBOWS = new Set(['lel', 'rel']), ANKLES = new Set(['lank', 'rank']) /* from the front a foot points at the phone */;
 /** Where her knee is straight (STRAIGHT_KNEE and over), one bent up to SOFT_KNEE more is right too: 「膝蓋可微彎，不鎖死」. In a forward fold up to FOLD_KNEE.
  *  The hip and the ankle on that leg move with it: SOFT_ALONG of the bend. */
-const TOWEL = 50, PAD = 24, SHIN = 15 /* degrees: 三角式 with the hand on the shin or a block */, LEANS = 12 /* degrees: her trunk leans to a side */, STRAIGHT_KNEE = 160, SOFT_KNEE = 15, FOLD_KNEE = 45, SOFT_ALONG = .65;
+const TOWEL = 50, PAD = 24, SHIN = 22 /* degrees: 三角式 with the hand on the shin or a block */, LEANS = 12 /* degrees: her trunk leans to a side */, STRAIGHT_KNEE = 160, SOFT_KNEE = 15, FOLD_KNEE = 45, SOFT_ALONG = .65;
 /** Both hands before the chest (樹式, 戰士一式 for who has high blood pressure: 「雙手不要高舉，放胸前」). */
 function handsAtChest(p) {
   const t = torso(p), at = i => p[i] && Math.abs(p[i][0] - t.cx) < t.len * .45 && Math.abs(p[i][1] - t.cy) < t.len * .55; return Boolean(t && at(15) && at(16));
@@ -169,9 +169,11 @@ function handsAtChest(p) {
 const inFull = (p, j) => Boolean(p[j.a] && p[j.b] && p[j.c] && dist(p[j.b], p[j.c]) > dist(p[j.a], p[j.b]) * .7);
 /** How far off a joint may be here, on top of CLOSE. 手後背接觸, a towel between the hands: the elbows as far as it is long, the arms lower. 下犬式: the
  *  knees bent, the back first. 嬰兒式: the hips as high as the towel under them. 樹式: the lifted leg, which the pose model reads poorly. 前臂外轉: the elbows. wider: opened further than hers. */
-function roomFor(j, target, wider) {
+function roomFor(j, target, wider, propped = false) {
+  if (propped && ELBOWS.has(j.key) && !wider) return 14; // 貓式: the chin on the chest, the model puts the shoulder at the chin and her straight arm looks bent, 25 to 30
   if (target?.foreOnly && ELBOWS.has(j.key) && !wider) return PAD; // from a phone on the floor a forearm on its way out looks bent up
   if (target?.behind) return ELBOWS.has(j.key) ? TOWEL : /sh/.test(j.key) ? PAD : 0;
+  if (target?.higher) return ELBOWS.has(j.key) ? 6 : 0; // the hand before the shin: that wrist is read against the leg, up to 18 off on the coach's own picture
   if (target?.kneesBend) return KNEES.has(j.key) && !wider ? FOLD_KNEE : 0;
   if (target?.padded) return /hip|knee/.test(j.key) ? PAD : 0;
   return target?.tree && j.key[0] === target.tree[0] && /hip|knee/.test(j.key) ? 10 : 0;
@@ -186,6 +188,11 @@ function allowed(user, coach, target) {
     // By the wall one hand is out to the side, wherever the other is.
     const t = torso(user), reaches = (w, sh) => Boolean(t && user[w] && user[sh] && Math.abs(user[w][0] - t.cx) > t.len * .7 && user[w][1] > user[sh][1] - t.len * .3);
     if (target.wall && reaches(15, 11) !== reaches(16, 12)) for (const s of 'lr') rest(s, 'sh', 'el', 'wr');
+  }
+  // 手後背接觸, the arm from above: beside the head and behind it, the pose model puts its elbow too low (her own picture: 20 to 40 degrees). The hand
+  // behind the head, over the shoulder, is all the front shows; a towel between the hands leaves it there too.
+  if (target?.behind) for (const [s, shoulder, elbow, wrist] of [['l', 11, 13, 15], ['r', 12, 14, 16]]) {
+    const t = torso(user); if (t && coach[elbow]?.[1] < coach[shoulder]?.[1] && user[wrist] && user[wrist][1] < user[shoulder]?.[1] - t.len * .1 && Math.abs(user[wrist][0] - t.cx) < t.len * .5) rest(s, 'sh', 'el', 'wr');
   }
   const open = () => [angle(user, 13, 11, 23), angle(user, 14, 12, 24)];
   if (target?.notHighest && open().every(a => a > 128)) rest('l', 'sh'), rest('r', 'sh');
@@ -254,7 +261,7 @@ export function evaluate(user, coach, body = null, holding = null, side = false,
     if (KNEES.has(j.key) && cur != null && tgt != null && cur < tgt) cur = Math.min(tgt, cur + (folding ? FOLD_KNEE : tgt >= STRAIGHT_KNEE ? SOFT_KNEE : 0));
     if (cur != null && tgt != null && /hip|ank/.test(j.key)) { const room = Math.min(SOFT_KNEE, bent(j.key[0])) * SOFT_ALONG; cur = cur < tgt ? Math.min(tgt, cur + room) : Math.max(tgt, cur - room); }
     if (folding && HIPS.has(j.key) && tgt != null && (comfortable || cur == null)) cur = short == null ? null : tgt + (comfortable ? short : Math.max(0, short - FOLD_ROOM));
-    if (cur != null && tgt != null) { const room = roomFor(j, body?.target, cur > tgt); cur = cur < tgt ? Math.min(tgt, cur + room) : Math.max(tgt, cur - room); }
+    if (cur != null && tgt != null) { const room = roomFor(j, body?.target, cur > tgt, side && !body?.target && tgt > 160); cur = cur < tgt ? Math.min(tgt, cur + room) : Math.max(tgt, cur - room); }
     if (body?.target?.higher && cur != null && tgt != null && /sh|hip/.test(j.key) && Math.abs(cur - tgt) < SHIN) cur = tgt;
     if (cur == null || tgt == null) { rows.push({ j, tgt, cur: null, diff: null, score: null }); continue; }
     const ahead = !side && SHOULDERS.has(j.key) && tgt > 90 && angle(coach, j.a, j.b, j.c) > 140 && angle(coach, j.b, j.a, j.a + 2) > 140 /* her arm straight up: a forearm behind her back is short in the picture when right */ && armShown(user, j, lengths) < AHEAD;
