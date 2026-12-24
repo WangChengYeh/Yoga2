@@ -32,7 +32,7 @@ async function shown(t, show, { width, height, bar, at = 0, leaves = false }) {
   scene.updateMatrixWorld(true); camera.updateMatrixWorld(true);
   const on = (p) => p.project(camera), of = (name) => { let b; root.traverse((o) => { if (o.name === name) b = o; }); return on(b.getWorldPosition(new THREE.Vector3())); };
   const seen = { head: of('Head'), feet: ['LeftFoot', 'RightFoot'].map(of), foe: built.probe?.().foe && on(built.probe().foe.clone()) };
-  if (leaves) { player.settleAt(player.leave()); player.step(); scene.updateMatrixWorld(true); camera.updateMatrixWorld(true); seen.next = { head: of('Head'), feet: ['LeftFoot', 'RightFoot'].map(of) }; clock += 2000; player.step(); seen.view = camera.view?.enabled ? camera.view.offsetY : 0; seen.fov = camera.fov; } player.stop(); mock.mock.restore(); return seen;
+  if (leaves) { player.settleAt(player.leave()); player.step(); scene.updateMatrixWorld(true); camera.updateMatrixWorld(true); seen.next = { head: of('Head'), feet: ['LeftFoot', 'RightFoot'].map(of) }; for (let i = 0; i < 40; i++) { clock += 50; player.step(); } seen.view = camera.view?.enabled ? camera.view.offsetY : 0; seen.fov = camera.fov; } player.stop(); mock.mock.restore(); return seen;
 }
 const stands = (camera) => ({ id: 'x', seconds: 30, build: async () => ({ frame: () => ({ camera, caption: '', banner: '' }), dispose() {} }) });
 
@@ -64,4 +64,21 @@ test('issue 2150: the show ends and the glide begins with the same picture, not 
     assert.ok(Math.abs(next.head.y - head.y) < .02 && Math.abs(next.feet[0].y - feet[0].y) < .02, `${width}: head ${head.y.toFixed(2)} > ${next.head.y.toFixed(2)}, foot ${feet[0].y.toFixed(2)} > ${next.feet[0].y.toFixed(2)}`);
     assert.equal(view, 0); assert.ok(Math.abs(fov - 12) < 1e-6, 'and ends at the lesson\'s');
   }
+});
+
+test('issue 2150: the glide goes on where it stood after a time without a frame, and evenly to a lesson that begins on hands and knees', async (t) => {
+  let clock = 1000; const mock = t.mock.method(performance, 'now', () => clock); globalThis.document ||= { documentElement: { dataset: {} }, getElementById: () => null };
+  for (const gap of [0, 2500]) {
+    const { root, stage } = skeleton(), scene = new THREE.Scene(); scene.add(stage); const controls = { target: new THREE.Vector3(), update() {} }, camera = new THREE.PerspectiveCamera(40, 390 / 844, .1, 50), nothing = { set() {}, hide() {}, show() {}, node: () => null };
+    const slots = new Proxy({ covers: () => 0, cardBeside: () => 0 }, { get: (o, k) => o[k] || nothing }), picture = { canvas: { clientWidth: 390, clientHeight: 844 }, prepare: async () => {}, drawOnePixel() {} }, hall = { group: new THREE.Group(), mat: { x: 0, z: 0 } }, theShow = stands({ pos: [0, 1.4, 4.2], look: [0, 1.2, 0], fov: 54 });
+    const player = createShowPlayer({ document: globalThis.document, scene, camera, controls, picture, slots, stageCamera: createStageCamera({ camera, controls }), getCoach: () => ({ model: root, stage, rest: captureRest(root) }), show: () => theShow, venue: () => hall, practiceView: () => ({ pos: new THREE.Vector3(0, .4, 6), target: new THREE.Vector3(0, .4, 0), fov: 12 }), onRuntime() {}, changed() {}, sayInTurn() {} });
+    await player.start(() => true); player.frame(); player.settleAt(player.leave()); root.getObjectByName('Hips').position.y = .5; root.getObjectByName('Spine').rotation.x = Math.PI / 2; root.updateMatrixWorld(true);
+    let was = camera.fov, most = 1; for (let i = 0; i < 45; i++) { clock += 50 + (i === 10 ? gap : 0); player.step(); most = Math.max(most, was / camera.fov); was = camera.fov; }
+    assert.ok(most < 1.25, `${gap} ms without a frame: the lens ${most.toFixed(2)} times nearer in one`); assert.ok(Math.abs(camera.fov - 12) < 1e-6); player.stop();
+  }
+  // A page that draws a frame every 1.2 s: the glide is over in seconds, not in a minute.
+  { const at = clock, { root, stage } = skeleton(), scene = new THREE.Scene(); scene.add(stage); const camera = new THREE.PerspectiveCamera(40, .5, .1, 50), hall = { group: new THREE.Group(), mat: { x: 0, z: 0 } }, V = (...a) => new THREE.Vector3(...a);
+    const player = createShowPlayer({ document: globalThis.document, scene, camera, stageCamera: createStageCamera({ camera }), getCoach: () => null, show: () => null, venue: () => hall, practiceView: () => ({ pos: V(0, .9, 11), target: V(0, .9, 0), fov: 12 }), onRuntime() {}, changed() {}, sayInTurn() {} });
+    player.settleAt({ end: { x: 0, z: 0, heading: 0 }, stage, shot: { pos: V(0, 1.4, 4), target: V(0, 1.2, 0), fov: 40 } }); player.step(); while (camera.fov > 12.001 && clock - at < 60000) { clock += 1200; player.step(); } assert.ok(clock - at < 5000, `${clock - at} ms`); }
+  mock.mock.restore();
 });
