@@ -49,6 +49,13 @@ export function closeShot(heading = 0, fov = 35) {
   return { pos: [fx * d, 1.3, fz * d], target: [0, BODY * .52, 0], distance: d };
 }
 
+// Where she stands in the close shot, of the screen's height from its top: the top of her hair, and the soles of her feet.
+export function closeSpan() {
+  const { pos: [, y, d], target } = closeShot(0, PLAY_FOV), dip = Math.atan2(y - target[1], d), half = Math.tan(PLAY_FOV * Math.PI / 360);
+  const at = h => .5 - Math.tan(Math.atan2(h - y, d) + dip) / half / 2;
+  return { head: at(BODY * 1.01), feet: at(-BODY * .02) };
+}
+
 // The taxi ride (issue 864): behind the car and above its roof, looking along the road; yaw: the way it looks (0 = south).
 export function rideShot(yaw = 0) {
   const x = Math.sin(yaw), z = Math.cos(yaw); return { pos: [-x * 9.5, 6, -z * 9.5], target: [x * 1.5, 1.1, z * 1.5] };

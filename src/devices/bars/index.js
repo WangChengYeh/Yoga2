@@ -50,6 +50,11 @@ export function createBars(document) {
       const line = document.defaultView?.getComputedStyle?.(panel, '::before'), over = line && line.content !== 'none' ? parseFloat(line.height) || 0 : 0;
       return Math.max(0, Math.round(at.bottom - box.top + over));
     },
+    /** How many px of the picture, from its top, the row of buttons takes: more where the phone's clock or its notch pushes them down (Android; issue 2133). */
+    above(picture) {
+      const box = el(document, 'camera-toggle')?.getBoundingClientRect?.(), at = picture?.getBoundingClientRect?.(); if (!box?.height || !at?.height || box.bottom > at.top + at.height / 2) return 0;
+      return Math.max(0, Math.round(box.bottom - at.top));
+    },
     /** How many px at the picture's right the card of choices lies over: a room's, on a wide screen; 0 where it lies across the bottom, or is not there. */
     cardBeside(picture) {
       const box = el(document, 'show-choices')?.getBoundingClientRect?.(), at = picture?.getBoundingClientRect?.(); if (!box?.width || !at?.width || box.left < at.left + at.width * .4) return 0;
