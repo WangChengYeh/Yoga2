@@ -6,8 +6,8 @@
   "source_page": "https://github.com/WangChengYeh/Avatar",
   "source_url": "chatgpt_avatar_001_release_1.7_rigged_lit.glb",
   "source_sha256": "99a1069162c8bfc212b820872cf48fceb5d2e346cf358e57b04bcc0dd761fa42",
-  "output_sha256": "dc60b4f4dbf741a45b37c9d55c868fda06d241154f4b2bd7a9a9cd6c5e06e304",
-  "output_bytes": 12377824,
+  "output_sha256": "d1d09cb2f00a1ac69f1289cd05e2345573621ee0db325f12b8d29e37a07d1ede",
+  "output_bytes": 12378600,
   "triangles": 190259,
   "base_texture_max_size": 4096,
   "other_texture_max_size": 4096,
@@ -21,7 +21,8 @@
     "Texture finishing, Mira, Aurora and Petal precede Willow. Each stage below lists its source digest and command.",
     "Willow. tools/coach-glb/luna_willow/model.py refines the gathered hair and nape, retains the existing rig and packs shared buffers. 190259 triangles, 12471000 bytes.",
     "2026-12-24. Mei. tools/coach-glb/luna_mei/model.py applies the portrait sculpt, iris and smile. The folded LipPatch stays fixed with mouthOpen (0.0271 mm residual to 0). Preserve Willow's rear hair and UVs. 190259 triangles, 12471000 to 12377776 bytes.",
-    "2026-12-25. tools/coach-glb/luna_mei_soft/model.py refines the eye-level hollow and smooths the cheek and chin. Across both 45-degree portrait views with closed lips or a smile, the largest vertical offset from the far eye drops from 12 mm to 2 mm in projection. 190259 triangles, 12377824 bytes."
+    "2026-12-25. tools/coach-glb/luna_mei_soft/model.py refines the eye-level hollow and smooths the cheek and chin. Across both 45-degree portrait views with closed lips or a smile, the largest vertical offset from the far eye drops from 12 mm to 2 mm in projection. 190259 triangles, 12377824 bytes.",
+    "2026-12-25 #2179. 「腋下衣服邊緣的線改順、短褲褲管邊緣改順、牙齒改白（現在偏黃）、嘴角旁邊那塊淡黃的皮膚改回正常膚色。其他都不動。」「一起修，六處放同一個 PR」 tools/coach-glb/luna_mei_2179/model.py. 12377824 → 12378600 bytes. Blend the hair below the bun and tuck the tongue root inside the neck in warrior II. All 190259 triangles, exterior positions and both speech targets unchanged."
   ],
   "build": "xargs -0 python tools/coach-glb/glb_edit.py avatar_001_rigged_lit.glb luna.glb --lock model_lock.json < avatar_001.args && python tools/coach-glb/mouth_open.py luna.glb luna.glb && python tools/coach-glb/teeth.py luna.glb luna.glb && python tools/coach-glb/mouth_closed.py luna.glb luna.glb && python tools/coach-glb/recolour.py luna.glb luna.glb --top '#c7b6e8' --shorts '#3a3a48' --hair '#3b2a22' && python tools/coach-glb/one_sided.py luna.glb luna.glb && python tools/coach-glb/luna_studio/edit.py luna.glb luna.glb && python tools/coach-glb/seam_paint.py luna.glb luna.glb && python tools/coach-glb/weld_seam.py luna.glb luna.glb && python tools/coach-glb/lip_patch.py luna.glb luna.glb",
   "origin": "The author's own avatar, made in the Avatar project (avatar_001) on a MakeHuman body (CC0), AI-assisted. Parts by others: top by punkduck (CC BY 3.0), hair by Rehman Polanski (CC0). Not the Grab3D model the coach was made from before 2026-12-13.",
@@ -73,5 +74,12 @@
     "command": "python3 tools/coach-glb/luna_mei_soft/model.py Mei.glb MeiSoft.glb",
     "instructions": "tools/coach-glb/luna_mei_soft/README.md",
     "scope": "Eye sockets, upper cheeks, lip corners and jaw. Tag the built-in coach for soft light. The folded LipPatch is attached last."
+  },
+  "mei_2179_finish": {
+    "after": "mei_soft_finish",
+    "input_sha256": "dc60b4f4dbf741a45b37c9d55c868fda06d241154f4b2bd7a9a9cd6c5e06e304",
+    "command": "python3 tools/coach-glb/luna_mei_2179/model.py MeiSoft.glb Luna.glb ./blocks",
+    "instructions": "tools/coach-glb/luna_mei_2179/README.md",
+    "scope": "Armholes, shorts hems, enamel, skin beside the smile, hair shading behind both ears and the hidden tongue root. Preserve the welded head and neck, reinstate the folded lip patch last."
   }
 }
