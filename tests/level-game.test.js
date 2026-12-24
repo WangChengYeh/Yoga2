@@ -116,3 +116,12 @@ test('issue 1875: what a lesson\'s choice tells before the lesson is told to its
   t.game.again(); t.game.step(); t.game.choose(0); t.game.hurry(); assert.equal(t.lessons, 2);
   t.game.again(); t.game.step(); t.game.choose(0); t.game.start(s, 'z-1') /* skipped while it was told, and played once more from the level's end */; t.game.step(); assert.equal(t.game.view.ask, '一'); assert.equal(t.lessons, 2);
 });
+
+test('issue 2099: a wish half typed stays in the box when a photo is added; sent, the box is empty', () => {
+  const make = tag => ({ tag, className: '', textContent: '', value: '', dataset: {}, style: {}, children: [], on: {}, hidden: true, setAttribute() {}, append(...c) { this.children.push(...c); }, prepend(...c) { this.children.unshift(...c); }, replaceChildren(...c) { this.children = c; }, addEventListener(e, f) { this.on[e] = f; },
+    querySelector() { return this.children.find(c => c?.className === 'choice-write')?.children[0] || null; } });
+  const box = make('div'), document = { getElementById: id => (id === 'show-choices' ? box : null), createElement: make, querySelector: () => null }, wrote = [];
+  const { choices } = createBars(document), asked = { ask: '蓋什麼？', meters: [], options: [{ index: 1, text: '加一張照片' }], write: '例如燈塔' }, form = () => box.children.find(c => c.className === 'choice-write');
+  choices.set(asked, () => {}, t => wrote.push(t)); form().children[0].value = '海邊的紅色燈塔'; choices.set({ ...asked, options: [{ index: 1, text: '加一張照片', side: '已加一張' }] }, () => {}, t => wrote.push(t));
+  assert.equal(form().children[0].value, '海邊的紅色燈塔'); form().on.submit({ preventDefault() {} }); assert.deepEqual(wrote, ['海邊的紅色燈塔']); assert.equal(form().children[0].value, '');
+});
