@@ -34,6 +34,9 @@ public sealed class MainForm : Form
         KeyPreview = true;
         KeyDown += (_, e) => { if (e.KeyCode == Keys.F11) ToggleFullScreen(); };
         Controls.Add(web);
+        // Minimised is the background, as in the browsers: the page is told (document.hidden), so the lesson waits and the camera closes. WebView2 leaves that
+        // to the app (learn.microsoft.com, CoreWebView2Controller.IsVisible); the control's own Visible sets it.
+        Resize += (_, _) => { bool seen = WindowState != FormWindowState.Minimized; if (web.CoreWebView2 != null && web.Visible != seen) { web.Visible = seen; if (seen) web.Focus(); } };
         Load += async (_, _) => await StartAsync();
     }
 

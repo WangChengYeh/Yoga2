@@ -126,7 +126,7 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
             return done(SFSpeechRecognizer.authorizationStatus() == .authorized && mic ? nil : "not-allowed")
         }
         SFSpeechRecognizer.requestAuthorization { status in
-            guard status == .authorized else { return DispatchQueue.main.async { done("not-allowed") } }
+            guard status == .authorized else { return DispatchQueue.main.async { done("service-not-allowed") } } // speech recognition refused, not the microphone: the page names its own switch
             let answer: (Bool) -> Void = { granted in DispatchQueue.main.async { done(granted ? nil : "not-allowed") } }
             if #available(iOS 17.0, *) { AVAudioApplication.requestRecordPermission(completionHandler: answer) }
             else { AVAudioSession.sharedInstance().requestRecordPermission(answer) }

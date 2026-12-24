@@ -381,6 +381,8 @@ html[data-level-phase="choose"] .choice-warning{color:inherit}
 /* The questions of a show on a phone lying down (issue 2070): across the bottom they hid her from the waist down. */
 @media(orientation:landscape) and (max-height:560px){html[data-level-phase="show"] .show-choices{left:auto;width:calc(50% - 20px - env(safe-area-inset-right));max-height:calc(100dvh - 146px);overflow-y:auto;border-bottom:1px solid #d2dfcd;border-radius:15px}}
 @media(orientation:landscape) and (max-height:560px){html[data-level-phase="choose"] .show-choices{width:calc(50% - 20px - env(safe-area-inset-right));max-height:calc(100dvh - 146px)}html[data-level-phase="choose"] .show-choices[data-many="1"] .choice{flex:1 1 calc(50% - 4px)}}
+/* Typing in a room (「說說想要的房子」): the box stands on the phone's keyboard. keyboard-room.js keeps the page from being pushed up, so the iPhone's own scroll does not bring it into view. */
+.show-choices:has(input:focus){margin-bottom:max(0px,calc(var(--keyboard,0px) - max(16px,env(safe-area-inset-bottom)) - 50px));max-height:calc(100dvh - 74px - max(var(--keyboard,0px),124px));overflow-y:auto}
 /* The menu lies over the two numbers on a narrow screen: one thing at a time. */
 body:has(#practice-settings[open]) .pose-digits{visibility:hidden}
 

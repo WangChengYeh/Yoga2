@@ -29,3 +29,7 @@ test('issue 566: the menu\'s height leaves room for the keyboard; the iPhone app
   assert.match(readFileSync(new URL('../src/style.css', import.meta.url), 'utf8'), /\.practice-settings-content\{[^}]*max-height:calc\(100dvh - 130px - var\(--keyboard,0px\)\)/);
   assert.match(readFileSync(new URL('../ios/Yoga2/Yoga2App.swift', import.meta.url), 'utf8'), /\.ignoresSafeArea\(\.keyboard\)/);
 });
+test('issue 2150: the box to type a wish in, in a room, stands on the keyboard', () => {
+  const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
+  assert.match(css, /\.show-choices:has\(input:focus\)\{margin-bottom:max\(0px,calc\(var\(--keyboard,0px\)/);
+});

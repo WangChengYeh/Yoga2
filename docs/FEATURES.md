@@ -121,7 +121,7 @@
 | 功能 | 程式 | 平台差異 | 文件 | 測試 |
 |---|---|---|---|---|
 | 聽：麥克風一直開；相機看到你的嘴在動才算；你一開口，課、表演、音樂都停，她回答完再繼續 | `src/devices/mic/rules.js`、`listener.js` | iPhone（網頁和 App）：表演放音樂時，嘴動了才開麥克風 | VOICE.md | `mic-rules`、`mouth-activity`、`show-hears-mouth`、`voice-session` |
-| 語音變文字；系統關掉聽寫、沒有網路、沒有麥克風時說原因 | `src/devices/mic/index.js`、App 的 `SpeechBridge`、`LocalSpeech.java` | 網頁：瀏覽器的（不支援就只能打字）。iPhone、Mac：Apple。Windows：系統的。Android：Google 的；沒有就用 App 內建的 | ARCHITECTURE.md、VOICE.md | `app-shims`、`apple-speech`；自測「speech recognition comes from …」 |
+| 語音變文字；系統關掉語音辨識或聽寫（說到哪裡打開）、沒有網路、沒有麥克風時說原因 | `src/devices/mic/index.js`、App 的 `SpeechBridge`、`LocalSpeech.java` | 網頁：瀏覽器的（不支援就只能打字）。iPhone、Mac：Apple。Windows：系統的。Android：Google 的；沒有就用 App 內建的 | ARCHITECTURE.md、VOICE.md | `app-shims`、`apple-speech`；自測「speech recognition comes from …」 |
 | 不把教練自己的聲音當成你說的 | `src/devices/mic/echo.js` | iPhone、Android App 有回音消除；網頁、Mac、Windows 只比對文字 | VOICE.md | `mic-echo`、`echo-guard`、`call-mode`；自測（Android）「echo cancel」 |
 | 固定的說法先做，其他交給 AI | `src/coach/talk/voice-panel.js` | App：AI 選了就做。網頁：先問「你是要…嗎？」，說「對」才做。網址加 `?voice=ai` 就和 App 一樣 | VOICE.md | `voice-guidance-panel`、`voice-controls`；完整 376；`npm run qa:voice-ai` |
 | 打字問（問教練）和四顆按鈕（慢一點、再一次、暫停、繼續） | `src/coach/talk/voice-panel.js` | 一樣 | README.md、VOICE.md | `fullscreen-tools`、`voice-guidance-panel` |

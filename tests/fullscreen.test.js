@@ -75,6 +75,7 @@ test('full screen only: the first tap anywhere also hides the browser bars; not 
   };
   const web = make(true);
   assert.ok(!web.docEvents.pointerdown, 'pointerdown comes before the activation');
+  web.docEvents.click[0]({ isTrusted: false }); assert.equal(web.requests, 0, 'issue 2150: a press the page makes itself is no tap');
   web.docEvents.touchend[0](); assert.equal(web.requests, 1);
   assert.equal(web.docEvents.touchend.length + web.docEvents.click.length, 0, 'asked once');
   const app = make(false); assert.ok(!app.docEvents.touchend);

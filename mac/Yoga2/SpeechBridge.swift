@@ -72,7 +72,7 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
             return DispatchQueue.main.async { done("not-allowed") }
         }
         SFSpeechRecognizer.requestAuthorization { status in
-            guard status == .authorized else { return DispatchQueue.main.async { done("not-allowed") } }
+            guard status == .authorized else { return DispatchQueue.main.async { done("service-not-allowed") } } // speech recognition refused, not the microphone: the page names its own switch
             AVCaptureDevice.requestAccess(for: .audio) { granted in DispatchQueue.main.async { done(granted ? nil : "not-allowed") } }
         }
     }
