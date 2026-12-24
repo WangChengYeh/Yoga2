@@ -50,6 +50,6 @@ test('issue 640: the coach envelope is made (its line is not inside a comment)',
 
 test('issue 640: the glide to the mat ends at the lesson\'s front view', async () => {
   const { readFileSync } = await import('node:fs');
-  assert.match(readFileSync(new URL('../src/coach/show/player.js', import.meta.url), 'utf8'), /const front = practiceView\?\.\(\)[\s\S]{0,1600}\n\s+settle = \{ start: now\(\), shot, view: front \? \{ pos: front\.pos, target: front\.target, fov: front\.fov \}/);
+  assert.match(readFileSync(new URL('../src/coach/show/player.js', import.meta.url), 'utf8'), /const front = practiceView\?\.\(\)[\s\S]{0,1600}\n\s+settle = \{ start: reducedMotion\(\) \? -Infinity : now\(\), shot, view: front \? \{ pos: front\.pos, target: front\.target, fov: front\.fov \}/);
   assert.match(readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'), /practiceView: \(\) => practiceView\?\.front\(ORBIT\.fov\)/);
 });

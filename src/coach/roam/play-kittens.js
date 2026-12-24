@@ -28,6 +28,6 @@ export const createTownKittens = ({ lowPower = false } = {}) => kittens(lowPower
 // In the yoga hall: behind the mat and beside it, so no arm or leg of a lesson reaches them and they hide nothing of her.
 export const HALL_KITTENS = Object.freeze([
   { look: 'orange', doing: 'sit', at: [-.56, 0, -1.35], turn: 22 },
-  { look: 'grey', doing: 'sleep', at: [.6, 0, -1.3], turn: -25 },
+  { look: 'grey', doing: 'sleep', at: [.6, 0, -1.3], turn: -25, down: [-1.15, 0, -1.6] }, // down: where it sleeps in a floor lesson: her head comes down right before the first place (issue 2147)
 ]);
 export const createHallKittens = () => kittens(HALL_KITTENS);

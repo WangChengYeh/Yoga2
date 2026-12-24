@@ -275,7 +275,7 @@ async function init() {
     },
   });
   resize(true);
-  new ResizeObserver(() => resize(true)).observe($('viewport'));
+  new ResizeObserver(() => { resize(true); if (state.ready && picture.owes) { if (levels?.drivesCoach()) levels.frame(); picture.draw(scene, camera); } /* it comes after this refresh's own frame: the screen would show an empty one */ }).observe($('viewport'));
   animate(0);
 
   const started = performance.now();
@@ -348,7 +348,7 @@ async function init() {
     if (asked && !state.playing) dispatch({ type: 'restart', by: 'level-course' });
     // Back after a restart for a level that would not load (issue 627): go there again.
     // Back after an update or a reload: in the street she stands where she stood (issue 787).
-    { const at = codeFiles.takePlace(); if (at && !choice.fresh) { levels.standOnMap(at); runtimeLog.record('play-mode', { phase: 'kept-place' }); } codeFiles.keepPlace(() => levels.whereOnMap()); const view = codeFiles.takeView(); if (view) { stageCamera.person.set(view); runtimeLog.record('play-mode', { phase: 'kept-view' }); } codeFiles.keepView(() => stageCamera.person.value); }
+    { const at = codeFiles.takePlace(); if (at && !choice.fresh && early === null) { levels.standOnMap(at); runtimeLog.record('play-mode', { phase: 'kept-place' }); } codeFiles.keepPlace(() => levels.whereOnMap()); const view = codeFiles.takeView(); if (view) { stageCamera.person.set(view); runtimeLog.record('play-mode', { phase: 'kept-view' }); } codeFiles.keepView(() => stageCamera.person.value); }
     { const resume = codeFiles.takeResume(); if (resume?.level) { const l = levels.state.levels.find(x => x.id === resume.level); if (l) { runtimeLog.record('code-load', { phase: 'resumed', code: l.id }); setTimeout(() => levels.command({ name: 'go_level', arguments: { number: l.number } }), 1500); } } }
     console.info(`Yoga2: model ready in ${((performance.now() - started) / 1000).toFixed(2)}s`);
   }
@@ -373,7 +373,7 @@ function animate(now) {
     dispatch({ type: 'tick', delta });
     // A finished course ends there: no dance, no 娛樂模式 (issue 1423, the person: 「瑜珈練完不要再跳舞了」; 1391 had it off for 第 1 關 and Yoga).
   }
-  if (!pacing.due(now)) return; // devices/gpu/pacing.js decides (issue 1255)
+  if (!pacing.due(now) && !(picture.owes && state.ready)) return; // devices/gpu/pacing.js decides (issue 1255); a new size or sharpness has emptied the screen: drawn at once, or she was gone for up to three refreshes
   if (state.ready) stageCamera.scene(sceneNow()); // before any place lays its shot this frame
   // The menu is open, a show is paused: the last frame stays (issue 618); one that was lost is drawn again, nobody moving (issue 834).
   // The person may turn the camera while paused: the picture is drawn again when the camera moved.
@@ -381,7 +381,7 @@ function animate(now) {
   // moment it stands, with the person's turn and zoom, only when they changed, and a frame is drawn only when the camera moved.
   { const was = voicePanel?.mouth?.amount ?? 0; voicePanel?.update(now); if ((voicePanel?.mouth?.amount ?? 0) !== was) picture.wiped(); } // her mouth goes with her voice, paused or not, the menu open or not; a held picture owes the frame it moved in (issue 1347)
   awake.set(screenAwake({ playing: state.playing, show: levels?.drivesCoach(), held: pause.reasons })); // the screen stays on while something plays (flow/stage-rules.js), asked with the menu open too
-  if (pause.reasons.includes('menu')) { lastPlay = 0; whoMoves(); const was = camera.matrixWorld.clone(), adj = JSON.stringify(stageCamera.person.value); pausedAdjust ??= adj; /* as it was when the menu opened */ if (levels?.drivesCoach() && adj !== pausedAdjust) levels.frame(); pausedAdjust = adj; if (!kittenLook?.on) stageCamera.update(); camera.updateMatrixWorld(); if (picture.owes || camera.matrixWorld.elements.some((v, i) => Math.abs(v - was.elements[i]) > 1e-6)) { framesDrawn++; drawn.look(scene); picture.draw(scene, camera); } return; }
+  if (pause.reasons.includes('menu')) { lastPlay = 0; whoMoves(); const was = camera.matrixWorld.clone(), adj = JSON.stringify(stageCamera.person.value); pausedAdjust ??= adj; /* as it was when the menu opened */ if (levels?.drivesCoach() && (adj !== pausedAdjust || picture.owes)) levels.frame(); pausedAdjust = adj; if (!kittenLook?.on) stageCamera.update(); camera.updateMatrixWorld(); if (picture.owes || camera.matrixWorld.elements.some((v, i) => Math.abs(v - was.elements[i]) > 1e-6)) { framesDrawn++; drawn.look(scene); picture.draw(scene, camera); } return; }
   pausedAdjust = null; // the menu is shut: the next time it opens starts from what is there then (one frame was drawn at the opening, release test 618)
   const cpuStarted=performance.now();
   if (levels?.drivesCoach()) {
@@ -410,7 +410,7 @@ function animate(now) {
   playMode?.follow(Boolean(levels?.inLevel()), levels?.state.phase === 'show'); // her pet goes where she is, whoever moved her (the town, a level's show or lesson; issue 1264)
   // The yoga hall's kittens are in the hall only (not on the map, not in a level).
   hallCats.group.visible = Boolean(coachModel) && !playMode?.active() && !levels?.inLevel();
-  if (hallCats.group.visible) hallCats.update(now / 1000);
+  if (hallCats.group.visible) { hallCats.floor?.(Boolean(courseFrame(state.time).lesson.side)); hallCats.update(now / 1000); }
   kittenLook?.update(performance.now() / 1000); const ownEyes = Boolean(kittenLook?.inside || levels?.fromEyes); if (coachModel && coachModel.visible === ownEyes) coachModel.visible = !ownEyes; // from her own eyes she is not drawn: a kitten, a show's eyes part (「看…都是第一人視角」)
   whoMoves();
   if (!kittenLook?.on) stageCamera.update();
