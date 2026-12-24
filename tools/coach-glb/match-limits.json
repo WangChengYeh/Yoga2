@@ -1,1 +1,2 @@
-{"larger": 4, "turn": 12, "degrees": 9, "mm": {"cheek to chin": [1.0, 2.0], "mouth to chin": [1.0, 2.0], "under the chin": [1.8, 3.0]}}
+{"larger": 4, "turn": 12, "degrees": 9, "mm": {"cheek to chin": [1.0, 2.0], "mouth to chin": [1.0, 2.0], "under the chin": [1.8, 3.0],
+ "top of the head": [3.5, 6.0], "back of the head": [3.5, 6.0], "cheeks": [2.0, 3.5], "jaw and chin": [2.0, 3.5]}}

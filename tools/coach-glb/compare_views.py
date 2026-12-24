@@ -4,18 +4,21 @@
                                              [--pic-front front.png] [--before <folder of the build before>] [--record] [--out compare]
 
 An AI picture is seldom at exactly 45 or 90 degrees, and 3 degrees move the eyes and mouth by 2-3 mm: so each picture is held against
-the views from 33 to 57 (83 to 96) degrees, and the nearest one is measured. Each picture is laid on ours (size, turn, place; mirrored
+the views from -9 to 9, 33 to 57 and 83 to 96 degrees, and the nearest one is measured. Each picture is laid on ours (size, turn, place; mirrored
 when she looks the other way) by the whole outline from brow to chin and, at 45 degrees, MediaPipe's eyes and nose: the place that
 suits the model best, so what is still apart there is no fault of the laying. (Laid by brow to upper lip alone, two people's faces came
 out a tenth larger or smaller, and the chin 3 mm up or down.) Then, in mm, what is judged (match-limits.json):
-  45 degrees  the outline from below the mouth to the chin, and under the chin
-  side        the same; the neck is left out: how she holds her head moves it
-The rest is printed with a dash and not judged: her hair hangs over the brow, and MediaPipe reads a drawn face up to 5 mm off.
+  45, side    the outline from below the mouth to the chin, and under the chin
+  side        the top of the head with the bun, and the back of the head
+  front       the cheeks, the jaw and chin (MediaPipe's: there they lie before her neck), the top of the head
+The top and back are measured both ways: what the model lacks and what it has too much. The rest is printed with a dash and not
+judged: the top and back of the head at 45 degrees (a near camera makes what is behind smaller: in luna_mei_2179/ai-45.png her
+face is turned 42 degrees and the back of her head fits 30, against her own side picture; from the side it is all as far away), the brow (her hair hangs over it), and the eyes, brows, nose and mouth, as MediaPipe reads a drawn face up to 5 mm off.
 Draw the views with --smile (render_views.mjs) when she smiles in the pictures. Measured against pictures of herself at half and a
-third of the size, turned 3 to 4 degrees, a model is .2 to .4 mm off, under the chin up to .8 mm: the method's own error.
+third of the size, turned 3 to 4 degrees, a model is .2 to .6 mm off, under the chin up to .8, cheeks 1.3, the top and back of the head 2.5 mm: the method's own error.
 Exit 1 when a number is over its limit. --record writes tools/coach-glb/luna-match.json (what was measured, passed or not), for the
 pull request: tests/face-match.test.js lets no Luna in without it.
-Writes <out>-45.png and <out>-side.png: the picture, this build, both outlines (red the picture, blue this build), the build before.
+Writes <out>-front.png, <out>-45.png and <out>-side.png: the picture, this build, both outlines (red the picture, blue this build), the build before.
 Needs: pip install -r scripts/coach/requirements-face.txt scipy pillow   (Python 3.12; nothing outside this repository)."""
 import argparse, hashlib, json, os, sys
 import cv2, numpy as np
@@ -31,7 +34,11 @@ FEATURES = {'eyes': [33, 133, 159, 145, 263, 362, 386, 374], 'brows': [70, 105, 
 HOLD = [33, 133, 263, 362, 1, 168, 2]       # what the picture is laid on ours by, with the outline
 ZONES = {'45': {'brow to cheek': (681, 846, 530), 'cheek to chin': (940, 1075, 600), 'under the chin': (1040, 1150, 600)},
          'side': {'brow to nose': (640, 900, 560), 'mouth to chin': (940, 1075, 600), 'under the chin': (1040, 1150, 560)}}     # rows from, to; right of (the neck is left out: how she holds her head moves it)
-VIEWS = {'45': {d: f'near-{d}' for d in range(33, 58, 3)}, 'side': {d: f'near-{d}' for d in (83, 86, 90, 93, 96)}}
+# the whole head, in the same rows and columns (she looks to the right): both ways, what the model lacks and what it has too much
+WHOLE = {v: {'top of the head': (-300, 560, -300, 1200), **({'cheeks': (700, 950, -300, 1200)} if v == 'front' else {'back of the head': (560, 1000, -300, 450)})} for v in ('front', '45', 'side')}
+JAW = [288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58]     # MediaPipe's, for the front: there her chin lies before her neck, and no outline shows it
+OFF = 300                                   # where the 900 x 1200 of the other pictures lies in a near- picture
+VIEWS = {'front': {d: f'near-{d}' for d in (-9, -6, -3, 0, 3, 6, 9)}, '45': {d: f'near-{d}' for d in range(33, 58, 3)}, 'side': {d: f'near-{d}' for d in (83, 86, 90, 93, 96)}}
 LIMITS = json.load(open(os.path.join(ROOT, 'tools', 'coach-glb', 'match-limits.json')))
 OVAL = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136,
         172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109]
@@ -68,14 +75,14 @@ _seen = {}
 
 def parts(view, im):
     """(outline, MediaPipe's points at 45 degrees) of a picture, read once"""
-    if id(im) not in _seen: _seen[id(im)] = (im, outline(im), face(im) if view == '45' else None)
+    if id(im) not in _seen: _seen[id(im)] = (im, outline(im), face(im) if view != 'side' else None)
     return _seen[id(im)][1:]
 
 
 def lay(view, pic, ours):
     """(matrix that puts the picture on ours, what is left, its outline, its points)"""
-    (b, LB), (a, LA) = parts(view, pic), parts(view, ours); A = profile(a, n=150)
-    if view == '45':
+    (b, LB), (a, LA) = parts(view, pic), parts(view, ours); A = a[(a[:, 1] > 700) & (a[:, 1] < 950)][::4] if view == 'front' else profile(a, n=150)
+    if view != 'side':
         if LA is None or LB is None: raise Unfit('MediaPipe finds no face in it')
         M = cv2.estimateAffinePartial2D(LB[HOLD].astype(np.float32), LA[HOLD].astype(np.float32))[0]; starts = [[np.hypot(*M[:, 0]), np.arctan2(M[1, 0], M[0, 0]), *M[:, 2]]]
     else:
@@ -84,37 +91,53 @@ def lay(view, pic, ours):
             for t in (-.07, 0, .07): starts.append([s, t, *(ours_nose - matrix([s, t, 0, 0])[:, :2] @ nose)])
     def gap(p):
         M = matrix(p); d = cKDTree(b @ M[:, :2].T + M[:, 2]).query(A)[0] / np.sqrt(len(A))
-        return np.r_[d, ((LB[HOLD] @ M[:, :2].T + M[:, 2] - LA[HOLD]) / np.sqrt(2 * len(HOLD))).ravel() * .5] if view == '45' else d
+        return np.r_[d, ((LB[HOLD] @ M[:, :2].T + M[:, 2] - LA[HOLD]) / np.sqrt(2 * len(HOLD))).ravel() * .5] if view != 'side' else d
     best = min((least_squares(gap, s, loss='soft_l1', x_scale=[.05, .05, 10, 10]) for s in starts), key=lambda r: r.cost); M = matrix(best.x)
     move = lambda q: None if q is None else q @ M[:, :2].T + M[:, 2]
     return M, best.cost, move(b), move(LB), a, LA
 
 
+def part(im):
+    """the face of a near- picture, in the rows and columns of the other pictures"""
+    return im[OFF:OFF + 1200, OFF:OFF + 900]
+
+
 def against(view, pic, views):
     """the numbers of one picture against the nearest of the GLB's views ({degrees: picture}), and the picture as it was laid"""
-    found, why = [], None
+    found, why, parts_of = [], None, {d: part(v) for d, v in views.items()}
     for flip in (False, True):                  # she may look the other way in the picture
         im = cv2.flip(pic, 1) if flip else pic
-        for deg, ours in views.items():
+        for deg, ours in parts_of.items():
             try: found.append((lay(view, im, ours), im, flip, deg))
             except Unfit as e: why = why or e; break
     if not found: raise why
     (M, _, b, LB, a, LA), im, flip, deg = min(found, key=lambda f: f[0][1]); k, turn = float(np.hypot(*M[:, 0])), float(np.degrees(np.arctan2(M[1, 0], M[0, 0]))); tree = cKDTree(b); mm = {}
     if k > LIMITS['larger']: raise Unfit(f'her head is too small in it: it had to be made {k:.1f} times larger (limit {LIMITS["larger"]}); give head and shoulders')
-    for name, (y0, y1, x0) in ZONES[view].items():
+    whole = outline(views[deg]) - OFF; ahead = cKDTree(whole)
+    for name, (y0, y1, x0, x1) in WHOLE[view].items():
+        inside = lambda q: q[(q[:, 1] > y0) & (q[:, 1] < y1) & (q[:, 0] > x0) & (q[:, 0] < x1)]
+        each = [t.query(inside(q))[0] / MM for t, q in ((tree, whole), (ahead, b)) if len(inside(q))]
+        mm[name] = [round(max(float(d.mean()) for d in each), 2), round(max(float(np.percentile(d, 90)) for d in each), 2)] if len(each) == 2 else [99.0, 99.0]
+    if view == 'front': d = np.linalg.norm(LA[JAW] - LB[JAW], axis=1) / MM; mm['jaw and chin'] = [round(float(d.mean()), 2), round(float(np.percentile(d, 90)), 2)]
+    for name, (y0, y1, x0) in ZONES.get(view, {}).items():
         d = tree.query(a[(a[:, 1] > y0) & (a[:, 1] < y1) & (a[:, 0] > x0)])[0] / MM; mm[name] = [round(float(d.mean()), 2), round(float(np.percentile(d, 90)), 2)]
-    if view == '45':
+    if view != 'side':
         for name, ids in FEATURES.items(): d = np.linalg.norm(LA[ids] - LB[ids], axis=1) / MM; mm[name] = [round(float(d.mean()), 2), round(float(d.max()), 2)]
-    laid = cv2.warpAffine(im, M, (900, 1200), flags=cv2.INTER_AREA if k < 1 else cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
-    return {'degrees': deg, 'larger': round(k, 3), 'turn': round(turn, 2), 'mirrored': flip, 'mm': mm}, laid, a, b
+    M = M + np.array([[0, 0, OFF], [0, 0, OFF]]); laid = cv2.warpAffine(im, M, (1500, 1650), flags=cv2.INTER_AREA if k < 1 else cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+    return {'degrees': deg, 'larger': round(k, 3), 'turn': round(turn, 2), 'mirrored': flip, 'mm': mm}, laid, whole + OFF, b + OFF
+
+
+def judged(view, name):
+    """its limit, or None: only printed"""
+    return None if view == '45' and name in WHOLE['45'] else LIMITS['mm'].get(name)
 
 
 def over(view, got):
     """the limits this picture's numbers do not keep"""
     bad = [f'{view}: her head is {got["turn"]}° over in the picture (limit {LIMITS["turn"]}°)'] if abs(got['turn']) > LIMITS['turn'] else []
-    if abs(got['degrees'] - {'45': 45, 'side': 90}[view]) > LIMITS['degrees']: bad.append(f'{view}: the picture is seen from {got["degrees"]} degrees (limit {LIMITS["degrees"]} either side)')
+    if abs(got['degrees'] - {'front': 0, '45': 45, 'side': 90}[view]) > LIMITS['degrees']: bad.append(f'{view}: the picture is seen from {got["degrees"]} degrees (limit {LIMITS["degrees"]} either side)')
     for name, (mean, most) in got['mm'].items():
-        lim = LIMITS['mm'].get(name)
+        lim = judged(view, name)
         if lim and not (mean <= lim[0] and most <= lim[1]): bad.append(f'{view} {name}: {mean} mm, at most {most} mm (limits {lim[0]} and {lim[1]})')
     return bad
 
@@ -138,20 +161,21 @@ if __name__ == '__main__':
     drawn = json.load(open(os.path.join(O.views, 'glb.json')))['sha256']; bad = []
     if drawn != sha(O.glb): sys.exit(f'{O.views} was drawn from another GLB ({drawn[:16]}): run render_views.mjs again')
     now = {'glb': drawn, 'pictures': {}}
-    for view, path in (('45', O.pic45), ('side', O.pic90)):
+    for view, path in (('front', O.pic_front), ('45', O.pic45), ('side', O.pic90)):
+        if not path: continue
         views = {d: read(f'{O.views}/{n}.png') for d, n in VIEWS[view].items()}
         try: got, laid, a, b = against(view, read(path), views)
         except Unfit as e: bad.append(f'{view}: {os.path.basename(path)} cannot be used: {e}'); continue
         ours = views[got['degrees']]; both = ours.copy(); cv2.polylines(both, [np.round(b * 8).astype(np.int32)], True, (40, 40, 220), 2, cv2.LINE_AA, 3); cv2.polylines(both, [np.round(a * 8).astype(np.int32)], True, (200, 90, 20), 2, cv2.LINE_AA, 3)
         rows = [('picture', laid), ('this build', ours), ('both outlines', both)] + ([('before', read(f'{O.before}/{VIEWS[view][got["degrees"]]}.png'))] if O.before else [])
-        for name, im in rows: cv2.putText(im, name, (130, 592), cv2.FONT_HERSHEY_SIMPLEX, .9, (255, 255, 255), 6, cv2.LINE_AA); cv2.putText(im, name, (130, 592), cv2.FONT_HERSHEY_SIMPLEX, .9, (0, 0, 0), 2, cv2.LINE_AA)
-        cv2.imwrite(f'{O.out}-{view}.png', np.vstack([im[560:1180, 120:860] for _, im in rows]))
+        for name, im in rows: cv2.putText(im, name, (20, 40), cv2.FONT_HERSHEY_SIMPLEX, .9, (255, 255, 255), 6, cv2.LINE_AA); cv2.putText(im, name, (20, 40), cv2.FONT_HERSHEY_SIMPLEX, .9, (0, 0, 0), 2, cv2.LINE_AA)
+        cv2.imwrite(f'{O.out}-{view}.png', np.hstack([im for _, im in rows]))
         wrong = over(view, got); bad += wrong; now['pictures'][view] = {'file': os.path.relpath(path, ROOT), 'sha256': sha(path), **got}
         print(f'\n{view}: {path}  (seen from {got["degrees"]} degrees, {got["larger"]} times larger, turned {got["turn"]}°{", mirrored" if got["mirrored"] else ""})')
-        for name, (mean, most) in got['mm'].items(): print(f'{"FAIL" if any(w.startswith(f"{view} {name}:") for w in wrong) else " ok " if name in LIMITS["mm"] else "  - "}  {name:14} {mean:5.2f} mm   {"at most" if name in FEATURES else "9 in 10 under"} {most:.2f} mm')
+        for name, (mean, most) in got['mm'].items(): print(f'{"FAIL" if any(w.startswith(f"{view} {name}:") for w in wrong) else " ok " if judged(view, name) else "  - "}  {name:16} {mean:5.2f} mm   {"at most" if name in FEATURES else "9 in 10 under"} {most:.2f} mm')
     if O.pic_front:
-        L, F = face(read(f'{O.views}/front.png')), face(read(O.pic_front))
+        L, F = face(read(f'{O.views}/near-0.png')), face(read(O.pic_front))
         print('\nfront: ' + ('no face found' if L is None or F is None else "the face's width against the picture, eyes to chin: " + ' '.join(f'{100 * x:+.1f}%' for x in widths(L) / widths(F) - 1)))
-    print('\n' + '\n'.join(bad) + f'\n\n{len(bad)} limit(s) not kept' if bad else f'\nthe face is the face in the pictures. Now look at {O.out}-45.png and {O.out}-side.png')
+    print('\n' + '\n'.join(bad) + f'\n\n{len(bad)} limit(s) not kept' if bad else f'\nthe face is the face in the pictures. Now look at the pictures {O.out}-*.png')
     if O.record: open(RECORD, 'w').write(json.dumps({**now, 'over': bad}, indent=1, ensure_ascii=False) + '\n'); print('recorded in tools/coach-glb/luna-match.json')
     sys.exit(1 if bad else 0)
