@@ -61,3 +61,9 @@ test('issue 2137: 「回來」 in the town: back to the mat along the streets, t
     assert.ok(Math.hypot(coach.state.x, coach.state.z) < .06, `from ${from.x}, ${from.z}: she stands at ${coach.state.x}, ${coach.state.z}`); assert.ok(Math.abs(coach.state.heading) < .01);
   }
 });
+
+test('issue 2202: the car\'s road by the hill is flat: no slope of the hill on it, and the road up climbs only once its asphalt is off the lane', async () => {
+  const { groundOut } = await import('../src/coach/roam/mountains.js'), { ROAD } = await import('../src/coach/roam/road.js'), { HILL, ROAD_UP, ROAD_DOWN } = await import('../src/coach/roam/hill.js'), side = ROAD.x + ROAD.lane / 2 + .95; // as far as a taxi in the lane by the hill is wide
+  for (const x of [ROAD.x - ROAD.lane / 2, ROAD.x + ROAD.lane / 2, side]) for (let z = -14; z <= 14; z += .5) assert.ok(groundOut(x, z) < .3, `the rock at ${x}, ${z}: ${groundOut(x, z).toFixed(1)} m`);
+  for (const { samples, heights } of [ROAD_UP, ROAD_DOWN]) samples.forEach(([x, z, heading], i) => { for (const w of [-HILL.wide / 2, 0, HILL.wide / 2]) { const at = x - w * Math.cos(heading); if (at < side) assert.ok(heights[i] < .06, `the asphalt at ${at.toFixed(1)}, ${z.toFixed(1)}: ${heights[i].toFixed(2)} m over the lane`); } });
+});

@@ -34,7 +34,8 @@ const inner = 21.5 - ROAD.lane / 2, outer = 21.5 + ROAD.lane / 2, I = { x: 40.4,
 // Up: from the lane by the town, just past the east stop, over the other lane and up, a hairpin, round the island to the stop. Down: from there, into the lane to the sea.
 const UP = line([[inner, -27], [inner, -25.2], [inner + 1.2, -22.4], [24.2, -19.4], [27, -15.8], [28.6, -11], [28.9, -5], [29.8, .4], [33, 4.6], [37.4, 4.3], [38.9, .8], [I.x - I.r + .2, -3.2], [I.x - I.r, I.z], [I.x - 2.4, I.z - 2.4], [I.x, I.z - I.r], [I.x + 2.4, I.z - 2.4], [I.x + I.r, I.z], [I.x + I.r, I.z + 2]].map(P));
 const DOWN = line([[I.x + I.r, I.z - 2], [I.x + I.r, I.z], [43, -2.6], [40.9, 1.4], [37.2, 4.5], [33, 4.5], [29.8, .4], [28.9, -5], [28.5, -12], [27, -18], [24.9, -22.8], [outer + .1, -26], [outer, -28], [outer, -30]].map(P));
-const FROM = -23 + SHIFT.z, UNTIL = 1.2 + SHIFT.z;                                       // it climbs from here (z, on its first leg) to here (on its last)
+// Not before it is off the car's road altogether: climbing while it still crossed the lane by the hill, its asphalt lay over that lane and the taxi drove through it, only its roof to be seen (issue 2202).
+const FROM = -17.5 + SHIFT.z, UNTIL = 1.2 + SHIFT.z;                                       // it climbs from here (z, on its first leg) to here (on its last)
 const LONG = (() => { const a = UP.findIndex(p => p[1] > FROM), b = UP.findIndex((p, i) => i > UP.length / 2 - 60 && p[0] > 38 + SHIFT.x && p[1] < UNTIL); return { a, b }; })();
 const climb = t => { t = Math.max(0, Math.min(1, t)); return TOP * (.6 * t + .4 * t * t * (3 - 2 * t)); };
 // How far it is to the road (up or down), and how high the road is there: the way down lies as high as the way up beside it.
@@ -56,7 +57,7 @@ const smooth = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t
 export function levelled(x, z, y) {
   if (x < 23 + SHIFT.x || x > 52 + SHIFT.x || z < -34 + SHIFT.z || z > 13 + SHIFT.z) return y;
   y += (TOP - .06 - y) * (1 - smooth(outside(x, z) / (3.4 + 1.4 * Math.max(0, TOP - y)))); // the top; the lower the slope round it, the wider its sides
-  const n = nearest(x, z), road = 1 - smooth((n.far - 3.3) / 2.6); return y + (n.y - .3 - y) * road; // and the road cut into it, last
+  const n = nearest(x, z), road = 1 - smooth((n.far - 3.3) / 2.6); return y + (n.y - .43 - y) * road; // and the road cut into it, last
 }
 /** Nothing grows on the road, on the top or beside them. */
 export const bare = (x, z) => outside(x, z) < 2.2 || nearest(x, z).far < 3.4;
