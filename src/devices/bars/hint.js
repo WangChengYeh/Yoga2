@@ -1,7 +1,7 @@
 // The bottom bar's hint place (bars.hint, index.js; issue 656: it was a display file of its own that looked its
 // elements up itself). 4 Hz display state, independent of rendering, pose inference and speech.
-import { frontOf } from '../display/front.js?v=0.20.49';
-import { createBars } from './index.js?v=0.20.49';
+import { frontOf } from '../display/front.js?v=0.20.52';
+import { createBars } from './index.js?v=0.20.52';
 /** How long the coach's answer stays on the hint line (#1585: in full screen nothing else showed it). */
 export const COACH_LINE_MS = 8000;
 /** #1575 (App Store 1.4.1): on the screen before a lesson starts, with who should ask first. The bottom line is what the app's full screen shows,
@@ -16,6 +16,17 @@ export function sentences(text=''){
   if(cur)out.push(cur);}
  return out;
 }
+/** Two lines on a phone, with 「教練：」 before them; and how long one such page stays (she says about five characters a second). */
+export const COACH_PAGE_CHARS=30,COACH_PAGE_MS=6000;
+/** The coach's answer in pages the box can hold: as many whole sentences as fit, a long one at its commas, one without commas by length.
+ *  A long answer of the AI was cut off at the box's edge (2026-12-25, 90 characters on the phone). */
+export function coachPages(text=''){
+ const out=[];let cur='';
+ for(const piece of String(text||'').trim().split(/(?<=[。！？!?；\n])|(?<=[，、,：])/).flatMap(p=>p.match(new RegExp(`[\\s\\S]{1,${COACH_PAGE_CHARS}}`,'gu'))||[])){
+  if(cur&&(cur+piece).trim().length>COACH_PAGE_CHARS){out.push(cur.trim());cur='';}cur+=piece;}
+ if(cur.trim())out.push(cur.trim());
+ return out;
+}
 export function setupHintDisplay({getCoachLine=()=>'' /* #1585: what the coach just said or answered (voice-panel.js), shown on this line for COACH_LINE_MS */,getCoachLines=()=>0 /* how many she has said: the same words again are news too */,getEffort=()=>'' /* 現在用力 (#1498, coach/body/effort.js) */,document,getHint,getFrame,isPlaying,isCameraActive,now=()=>performance.now(),setTimer=(fn,ms)=>setTimeout(fn,ms),clearTimer=id=>clearTimeout(id),onEvent=()=>{},getInterval=()=>250}){
  const place=createBars(document).hint,box=place.box(),text=place.message(),values=place.values();
  let timer=null,stopped=false,lastPaint=-Infinity,identity=null,lastMessage='',lastValues='',lastKind='',started=now(),lastSaid=String(getCoachLine()||''),lastLines=getCoachLines(),saidAt=-Infinity; // the line already there at the start is not news
@@ -25,8 +36,9 @@ export function setupHintDisplay({getCoachLine=()=>'' /* #1585: what the coach j
   const hint=getHint(),frame=getFrame(),playing=isPlaying();
   const fallback=frame.complete?'今天的練習完成了，可以休息或再練一次。':!playing?(frame.index>0||frame.localTime>0?'準備好時按繼續，跟著教練練習。':SAFETY_LINE):frame.cue;
   const said=String(getCoachLine()||'');const lines=getCoachLines();if(said!==lastSaid||lines!==lastLines){lastSaid=said;lastLines=lines;saidAt=now();}
-  const coach=said&&now()-saidAt<COACH_LINE_MS?`教練：${said}`:'';
-  const message=coach||hint?.message||fallback,kind=coach?'coach':hint?.kind||(message===SAFETY_LINE?'safety':'info') /* whole, also in large text (style.css) */,id=coach?`coach:${saidAt}`:hint?`${hint.context?.scope}:${hint.context?.generation}:${hint.id}:${kind}`:`course:${frame.lesson.id}:${frame.label}:${playing}`;
+  const pages=said&&Number.isFinite(saidAt)?coachPages(said):[],page=Math.floor((now()-saidAt)/COACH_PAGE_MS),lasts=Math.max(COACH_LINE_MS,pages.length*COACH_PAGE_MS);
+  const coach=pages.length&&now()-saidAt<lasts?`教練：${pages[Math.min(page,pages.length-1)]}`:'';
+  const message=coach||hint?.message||fallback,kind=coach?'coach':hint?.kind||(message===SAFETY_LINE?'safety':'info') /* whole, also in large text (style.css) */,id=coach?`coach:${saidAt}:${Math.min(page,pages.length-1)}`:hint?`${hint.context?.scope}:${hint.context?.generation}:${hint.id}:${kind}`:`course:${frame.lesson.id}:${frame.label}:${playing}`;
   if(id===identity&&now()-lastPaint<getInterval())return;
   const numeric=hint?.values,metric=numeric&&Number.isFinite(numeric.measured)?`影像角度 ${Math.round(numeric.measured)}° · 參考 ${Math.round(numeric.target)}°`:'';
   // 「口令，呼吸，都寫在下方文字」: the step's cue (when the first line is a hint, not the cue itself) and the lesson's breath.

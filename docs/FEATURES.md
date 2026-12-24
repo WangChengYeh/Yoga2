@@ -85,7 +85,7 @@
 | 功能 | 程式 | 平台差異 | 文件 | 測試 |
 |---|---|---|---|---|
 | 三位教練：Luna、阿橘、阿中 | `src/coach/model/coaches.js`、`src/coach/model/coach-glb.js` | 一樣 | README.md、coaches/README.md、COACH_GLB_OK.md | `wardrobe`、`coach-glb`、`coach-ok`（只量 Luna）；完整「the coach's GLB is OK」 |
-| Luna 的嘴巴照說的字開合，不說話時閉上（阿橘和阿中的模型沒有會動的嘴） | `src/coach/watch/mouth.js` | 一樣 | GLB_CHANGE.md | `mouth`、`character-asset`；完整 1347 |
+| Luna、阿橘和阿中的嘴巴照說的字開合，不說話時閉上 | `src/coach/watch/mouth.js` | 一樣 | GLB_CHANGE.md | `mouth`、`character-asset`；完整 1347 |
 | 她的姿勢照每位教練自己的身材擺：停留時手、腳、膝蓋貼著墊子，手臂不穿過頭和身體，抬手時上臂往外轉，髖和膝彎的地方皮膚不塌 | `src/coach/lesson/rig.js`、`src/coach/body/mass.js` | 一樣 | POSE_REVIEW.md、MODULES.md | `floor-contacts`、`floor-skin`、`body-through`、`arm-turns`、`arm-flip`、`tree-pose`、`skin-check`、`hip-crease`、`hip-corner`；CI `test:pose-sheet` |
 | 站著時呼吸、重心微動 | `src/coach/lesson/life.js` | 一樣 | MODULES.md | `natural-motion`（多半比對文字） |
 | 十套課程、31 個動作 | `src/courses/index.js` | 一樣 | README.md、src/courses/README.md | `courses`、`course-pack`、`rig-lessons`、`rig-legs`、`pose-references` |
@@ -139,10 +139,10 @@
 | 上課 | 再一次、重播、沒看清楚；從頭開始、重新開始 | 這個動作再做；整堂重來 | 兩個檔 | `voice-intents`、`voice-controls` |
 | 上課 | 下一個、下一個動作、跳過、不想做；上一個動作；第二個動作 | 換動作。問「下一個動作是什麼」只說名稱 | `voice-controls.js`、`voice-intents.js` | `voice-controls`、`voice-intents` |
 | 上課 | 基本課程二、課程三、換到深蹲課程；換一堂課；這一堂的動作名稱 | 換課程（重新載入；速度和切過的開關跟著過去，`src/flow/visit-switches.js`），「換一堂課」是下一堂；跳到那個動作。別堂課的動作名稱聽不懂 | `voice-controls.js` | `courses`、`voice-controls` |
-| 上課 | 現在做什麼、接下來做什麼、還有多久、還剩幾個動作、怎麼做、要領、「仙人掌手臂要注意什麼」、怎麼呼吸、我做得對嗎、你有看到我嗎、你好 | 用說的回答；不在上課時說現在沒有在上課 | `voice-intents.js` | `voice-intents` |
+| 上課 | 現在做什麼、接下來做什麼、還有多久、還剩幾個動作、怎麼做、要領、「仙人掌手臂要注意什麼」、怎麼呼吸、我做得對嗎、我這樣做對不對、我哪裡做錯了（不在上課時說「上課的時候我才看你的姿勢」）、你有看到我嗎、你好 | 用說的回答；不在上課時說現在沒有在上課 | `voice-intents.js` | `voice-intents` |
 | 都可以 | 看正面、看側面、看背面、重設視角 | 換鏡頭 | `voice-controls.js` | `voice-controls` |
 | 都可以 | 打開／關閉：相機、全螢幕、省電模式、教練骨架、受力點和肌肉、帶練語音、教練語音回覆、自動取景、除錯畫面 | 切換那一項 | `voice-controls.js` | `voice-controls` |
-| 都可以 | 停止語音、安靜、太吵；停止聆聽、不要聽了 | 她不說話；只關麥克風，相機照舊 | `voice-controls.js` | `voice-controls`、`default-media` |
+| 都可以 | 停止語音、安靜、靜音、太吵；可以說話了、取消靜音；停止聆聽、不要聽了 | 她不說話（音樂用「聲音」按鈕關）；她再開口，表演中也馬上有效；只關麥克風，相機照舊 | `voice-controls.js` | `voice-controls`、`default-media` |
 | 都可以 | 截圖、拍螢幕照；回報問題，接著說一句；檢查更新；重試聲音；重試 AI 教練 | 按那顆按鈕 | `voice-controls.js` | `voice-controls`；完整 297、219 |
 | 都可以 | 離開瑜伽館、打開娛樂模式；回瑜伽館、回到練習 | 到小鎮；回來 | `src/coach/talk/voice-panel.js` | `voice-guidance-panel`；完整 |
 | 都可以 | 第二關、下一關、進去、去健身房、去看企鵝、回地圖、離開、再一次（過關後） | 走到那一關；回地圖 | `src/coach/talk/coach-tools.js` | `level-words`、`coach-tools` |

@@ -46,3 +46,46 @@ test('issue 1347: the frame loop moves her mouth whatever is paused', () => {
   assert.ok(update > 0 && update < menu, 'her mouth is updated before the menu branch returns');
   assert.match(app, /voicePanel\?\.update\(now\); if \(\(voicePanel\?\.mouth\?\.amount \?\? 0\) !== was\) picture\.wiped\(\);/);
 });
+
+// Bind-pose coordinates (metres). Sample the chin below the mouth, so a moving
+// lip or a dark inner surface alone cannot pass as a moving jaw.
+for (const { id, chin, front, nose, neck, minDrop, maxDrop } of [
+  { id: 'man', chin: [1.606, 1.620], front: .13, nose: 1.655, neck: 1.593, minDrop: .005, maxDrop: .012 },
+  { id: 'orange', chin: [1.17, 1.20], front: .17, nose: 1.232, neck: 1.141, minDrop: .015, maxDrop: .035 },
+]) test(`issue 2223: ${id} speaks with the jaw, keeps the nose still and returns to rest`, async () => {
+  const model = await loadCharacter(`public/coaches/${id}.glb`);
+  model.updateMatrixWorld(true);
+  const mouth = createMouthMotion(model);
+  assert.equal(mouth.supported, true);
+  const targets = [], samples = [];
+  model.traverse(mesh => {
+    const index = mesh.morphTargetDictionary?.mouthOpen;
+    if (index === undefined) return;
+    assert.equal(mesh.morphTargetInfluences[index], 0);
+    targets.push({ mesh, index });
+    const pos = mesh.geometry.attributes.position, delta = mesh.geometry.morphAttributes.position[index];
+    for (let i = 0; i < pos.count; i++) {
+      const y = pos.getY(i);
+      if (y >= nose || y <= neck) {
+        assert.equal(Math.hypot(delta.getX(i), delta.getY(i), delta.getZ(i)), 0, `${mesh.name} vertex ${i}`);
+      }
+      if (y > chin[0] && y < chin[1] && Math.abs(pos.getX(i)) < .018 && pos.getZ(i) > front) {
+        samples.push({ mesh, i, rest: mesh.getVertexPosition(i, new THREE.Vector3()) });
+      }
+    }
+  });
+  assert.ok(samples.length > 0, 'found the chin');
+  function drop(amount) {
+    mouth.setAmount(amount);
+    for (const { mesh, index } of targets) assert.equal(mesh.morphTargetInfluences[index], amount);
+    return Math.max(...samples.map(({ mesh, i, rest }) => {
+      const point = mesh.getVertexPosition(i, new THREE.Vector3());
+      if (!amount) assert.deepEqual(point, rest);
+      return rest.y - point.y;
+    }));
+  }
+  const full = drop(1);
+  assert.ok(full >= minDrop && full <= maxDrop, `chin drops ${1000 * full} mm`);
+  assert.ok(Math.abs(drop(.5) - full / 2) < 1e-6);
+  assert.equal(drop(0), 0);
+});

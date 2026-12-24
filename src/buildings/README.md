@@ -319,7 +319,7 @@ Claude 收到這種 issue 時：
    - `src/venues/own-<ID 前 8 字>.js`：裡面。
    - 要表演才寫 `src/shows/own-<ID 前 8 字>.js`。
    - 只用程式畫，不放檔案（`public/shows/` 不會跟著走）；只 import App 自己的模組（`./kit.js`、`../show-kit/…`、`three`）。
-4. 開瀏覽器看過外觀和裡面，再打包：`node scripts/building-pack.mjs <ID> own-<ID 前 8 字>`。這會寫出 Drive 上的 `building.zip`、`state.json`（`done`）和 `look.jpg`（`npm run building` 拍的正面，玩家在「看別人的房子」「公開的房子」裡靠它選；所以先跑過 `npm run building`）。蓋好的房子預設公開（issue 1075），清單只有名字、ID 和這張圖，玩家的話和照片不出 Drive。
+4. 開瀏覽器看過外觀和裡面，再打包：`node scripts/building-pack.mjs <ID> own-<ID 前 8 字>`。打包時會用這台 Mac 上的鑰匙簽章（issue 2080；沒有鑰匙就先跑一次 `node scripts/building-key.mjs`，把印出的公鑰加進 `src/devices/code/signed.js` 的 `KEYS`；私鑰不進 repo、不放主機和 Drive），網頁只載入簽過的。這會寫出 Drive 上的 `building.zip`、`state.json`（`done`）和 `look.jpg`（`npm run building` 拍的正面，玩家在「看別人的房子」「公開的房子」裡靠它選；所以先跑過 `npm run building`）。蓋好的房子預設公開（issue 1075），清單只有名字、ID 和這張圖，玩家的話和照片不出 Drive。
 5. 刪掉那幾個檔案，**不進 repo、不開 PR**。在 issue 回覆蓋好了什麼，再關閉。
 
 **重做**（issue 1241：「要可以重做、然後更新」）：蓋好的人在「建築公司 → 我的街區 → 重做一棟」說要怎麼改，主機只收擁有者的（`POST /api/building/<ID>/redo`），話存成 `redo-<n>.json`（照片 `redo-<n>.jpg`），開一個只寫 ID 的 `[重做請求] <ID>` issue。Claude 照上面同樣的步驟做（重做也先查要改的部分）：`--read` 會把第一次的話和每一次重做的話都印出來（以最新的一次為準，前面的照舊）；從 Drive 的那一棟開始改（同一個 `own-<前 8 字>`），看照片、打包同一個 ID。重做中原本那一棟一直留在大家的小鎮（`--read` 保留它的名字和版本）；打包出新版本，App 就自己換成新的；這段時間才要拿的人（清單、ID、綁定的新手機）拿到的是原本那一棟。重做不合適就一樣用 `--refuse 原因`：原本那一棟照舊（`done`），原因顯示在玩家的「重做一棟」。

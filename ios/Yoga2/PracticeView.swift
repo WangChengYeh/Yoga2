@@ -37,6 +37,7 @@ struct PracticeView: UIViewRepresentable {
         // does not provide it, so the app supplies it from iOS speech recognition.
         // Before the page runs: AI control on, the local model list, speech recognition from iOS.
         let flags = "window.__yoga2AIControl=true;window.__yoga2App='ios';"
+        if selfTestName != nil && LocalServer.muted { controller.addUserScript(WKUserScript(source: LocalServer.muteScript, injectionTime: .atDocumentStart, forMainFrameOnly: true)) }
         controller.addUserScript(WKUserScript(source: flags + LocalServer.localModelsScript(in: localModelFolder), injectionTime: .atDocumentStart, forMainFrameOnly: true))
         controller.addUserScript(WKUserScript(source: SpeechBridge.pageScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         controller.add(context.coordinator.speech, name: SpeechBridge.handlerName)

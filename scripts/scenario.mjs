@@ -11,6 +11,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { extname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { findChrome, freePort } from './chrome.mjs';
+import { SILENT_PAGE } from './silent-page.mjs';
 
 const arg = (name, or = null) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? or : process.argv[i + 1]; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -90,7 +91,7 @@ for (const name of run) {
     const photo = async file => { const r = await send('Page.captureScreenshot', { format: 'jpeg', quality: 75 }); await writeFile(join(out, `${file}.jpg`), Buffer.from(r.result.data, 'base64')); };
     const phase = () => page('return window.__yoga2Levels?.state?.phase');
     await send('Page.enable'); await send('Runtime.enable'); await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 2, mobile: true });
-    await send('Page.navigate', { url });
+    await send('Page.addScriptToEvaluateOnNewDocument', { source: SILENT_PAGE }); await send('Page.navigate', { url });
     for (let i = 0; i < 240 && !(await page(`return Boolean(window.__yoga2Levels && document.getElementById('loading')?.hidden)`)); i++) await sleep(500);
     await sleep(1500); await page(`document.getElementById('play-mode')?.click()`); await sleep(3000);
     result.version = await page(`return document.querySelector('script[src*="app.js?v="]').src.split('v=')[1]`);

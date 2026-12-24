@@ -3,7 +3,7 @@
 // the hips, x toward the person's left, y down, z away from the camera). The target comes from the same pose numbers the coach follows
 // (motion), so any course in a pack gets these checks without writing anything more.
 // Only "not far enough" is said, never "go deeper than you are"; the tolerances are wide.
-import { seenHidden } from './seen.js?v=0.20.49';
+import { seenHidden } from './seen.js?v=0.20.52';
 const deg = 180 / Math.PI;
 const sub = (a, b) => [a.x - b.x, a.y - b.y, a.z - b.z];
 const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2 });
@@ -16,6 +16,8 @@ const usable = (p) => p && [p.x, p.y, p.z].every(Number.isFinite) && (p.visibili
 const lungeThigh = (stride) => Math.acos(Math.max(-1, Math.min(1, 2 * Math.cos(stride) - 1)));
 /** #1670: the ankles' gap, over the shoulders' width, below which knees caving in is not judged (feet together). */
 export const KNEES_IN_MIN_FEET = 0.5;
+/** Standing with the feet as wide as in a squat the knees are this much closer than the ankles, and less the further down: half a squat with the knees over the feet is right. */
+const KNEES_STRAIGHT = .26;
 /** The least fold (degrees) that counts as a forward fold, in a lesson where any comfortable depth will do (lesson.anyDepth). */
 export const FOLD_ENOUGH = 40;
 /** The measured fold's own error (degrees): this far short of a whole fold is not told. */
@@ -64,7 +66,7 @@ export function bodyTarget(motion, lesson = null) {
   target.topRests = /上手不舉高/.test(lesson?.caution || ''); target.handsLow = /手放低/.test(lesson?.caution || ''); target.notHighest = /不必勉強舉到最高/.test(lesson?.tip || '');
   target.behind = /毛巾/.test(lesson?.caution || ''); // 手後背接觸: a towel between the hands
   target.apart = (motion.legSpread || 0) > .2 && target.knee === null; // the feet wide
-  target.feetApart = (motion.legSpread || 0) > .05;
+  target.feetApart = (motion.legSpread || 0) > .25; // a squat's stance (.23) is no wider than the hips: the legs look as tall
   target.armsInPicture = fold <= .3 && Math.abs(twist) <= .2 && knee <= .2 && Math.max(motion.left?.depth ?? 0, motion.right?.depth ?? 0) <= 1;
   return target;
 }
@@ -159,7 +161,7 @@ export function bodyMetrics(world, { points = null, aspect = 1, standing = null,
     // #1670: feet together (ankles' gap near 0) made any noise a cave-in. Judged only with the feet at least half the shoulders'
     // width apart (KNEES_IN_MIN_FEET), as a squat stands.
     // Straight legs with the feet apart have the knees closer than the ankles too: only from half her way down on.
-    if (ankles * aspect / spread(points, aspect) >= KNEES_IN_MIN_FEET && facesPhone(points, aspect) && 180 - out.knee >= (180 - target.knee) / 2) out.kneesIn = Math.max(0, 1 - knees / ankles);
+    if (ankles * aspect / spread(points, aspect) >= KNEES_IN_MIN_FEET && facesPhone(points, aspect) && 180 - out.knee >= (180 - target.knee) / 2) out.kneesIn = Math.max(0, 1 - knees / ankles - KNEES_STRAIGHT * Math.max(0, 1 - (180 - out.knee) / (180 - target.knee)));
   }
   // #1748: only facing the phone. Side-on (a lunge, warrior I seen from the side) the front knee sits behind or past its ankle
   // in the picture, not toward the middle. The shoulders turn with the hips, so the hips' width is set against the trunk's length

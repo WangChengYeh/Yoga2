@@ -87,7 +87,7 @@ iPhone、Mac 的 Swift 聲音程式（`ios/Yoga2/`、`mac/Yoga2/` 的錄音、�
 
 ## 測試不出聲
 
-測試不出聲，一定要出聲的只在白天跑，規則在 [RULES.md](RULES.md)「工作方式」第 9 條。腳本開的 Chrome 都帶 `--mute-audio`；在 App 或手機瀏覽器裡跑時，`scripts/silent-page.mjs` 把頁面的音樂、音效和教練的聲音設成音量 0（還是照常播放，時間照走，所以「聲音有沒有在播」照樣測得到），手機的媒體音量也設成 0，結束放回。`tests/silent-tests.test.js` 會擋住沒靜音的新腳本。
+測試不出聲，一定要出聲的只在白天跑，規則在 [RULES.md](RULES.md)「工作方式」第 9 條。腳本開的 Chrome 都帶 `--mute-audio`；教練念字是系統在說，這個參數不一定管得到，所以在 Mac、App 和手機瀏覽器裡，頁面載入前 `scripts/silent-page.mjs` 都先把頁面的音樂、音效和教練的聲音設成音量 0（還是照常播放，時間照走，所以「聲音有沒有在播」照樣測得到），手機的媒體音量也設成 0，結束放回。`tests/silent-tests.test.js` 會擋住沒靜音的新腳本。
 
 開整個網頁的測試，Chrome 都帶 `--js-flags=--stack-size=500`：iPhone 給程式的堆疊比電腦小，一次把幾萬個數字展開給一個函式（`Math.min(...ys)`）在電腦過得了，在 iPhone 會讓教練出不來（#2112）。用 500 KB 開，電腦也會當場失敗。`tests/small-stack-tests.test.js` 會擋住拿掉的。這不能代替在 iPhone 模擬器上看。
 

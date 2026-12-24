@@ -8,9 +8,9 @@
 
 | 誰 | 負責 | 裝置 |
 |---|---|---|
-| Agent 1（Avatar agent） | iPhone、四個 App 共用的程式（`src/` 裡不是網頁版專屬的部分）；合併各 agent 的 PR；**只有它發版**（網頁版也是） | iPhone |
-| Agent 2 | Android 原生（`android/`）；兩支 Android 手機上的測試，網頁和 App 都是 | 只有它用 Android 手機（OnePlus、Pixel 7） |
-| Agent 3 | 測試、CI、文件、網頁版專屬的部分（網頁版才有的自訂、上傳、下載、網路 AI、社群） | 這台 Mac 的瀏覽器（Chrome、Safari／WebKit，含手機大小），不碰手機 |
+| Agent 1（Avatar agent） | iPhone、四個 App 共用的程式（`src/` 裡不是網頁版專屬的部分）；合併各 agent 的 PR；**只有它發版**（網頁版也是） | 這台 Mac 的瀏覽器（Chrome、Safari／WebKit，含手機大小）、GitHub 的雲端機器、Windows 的兩種測法；不碰手機 |
+| Agent 2 | Android 原生（`android/`）；兩支 Android 手機上的測試，網頁和 App 都是 | 兩支 Android 手機（OnePlus、Pixel 7，只有它用）、Android 模擬器 |
+| Agent 3 | 測試、CI、文件、網頁版專屬的部分（網頁版才有的自訂、上傳、下載、網路 AI、社群） | iPhone、iPhone／iPad 模擬器、Mac 版 App |
 | ChatGPT | Luna 等教練的模型（GLB），改模型的流程和檢查工具；Cosplay 館把玩家照片做成 GLB 的那段主機程式（範圍見 `AGENTS.md`）。工作從標題有 `[ChatGPT]` 的 issue 來（第 20 條），自己檢查過才送 PR；**不合併、不發版** | 不碰手機，也不碰主機的啟動、網址和重開（那是 Claude 的） |
 | 主頻道的 Claude（統籌） | 找問題、分工、把要求寫清楚、品質最後把關；**不合併、不發版、不改 Luna 的模型** | 不碰手機 |
 
@@ -20,6 +20,23 @@
 - **交給 ChatGPT**：開標題有 `[ChatGPT]` 的 issue，要求寫在內文；人叫它「去看 GitHub」，它就去做；PR 上 Agent 1 再檢查一次才合併。
 - **誰發現問題誰寫下來**，交給負責的人，不自己改別人的部分。
 
+**每台設備歸誰、測什麼**（人 2026-12-25：「看一下设备有没有少」「还有一个 Windows 模拟器啊」「你要写清楚啊」）。別人的設備不自己用，要測就請負責的 agent；指令在 [BUILD-TEST.md](BUILD-TEST.md)。
+
+| 設備 | 誰 | 能測什麼 | 測不到什麼 |
+|---|---|---|---|
+| iPhone 13 Pro Max（真手機） | Agent 3 | iPhone App 和 Safari 網頁的最後確認：真的相機和麥克風、喇叭、速度、記憶體、發熱 | Apple Intelligence（這支手機不支援） |
+| iPhone、iPad 模擬器（iOS 17.5 和 27.2，含 iPhone Duo） | Agent 3 | App 自我測試（`ios/test.sh`）、各種螢幕大小的畫面、直拿和橫拿 | 真的相機、真手機的速度、記憶體和發熱 |
+| Mac 版 App | Agent 3 | 自我測試（`mac/test.sh --packed`）、Apple 內建 AI 和 Gemma 4 | iPhone 和 Windows 自己的問題 |
+| OnePlus（Android 15，真手機） | Agent 2 | Android 的主要測試機：App 自我測試、App 版完整測試、相機、聲音、速度；沒有 Google 語音辨識，測 App 內建的辨識 | Gemini Nano |
+| Pixel 7（Android 17，真手機） | Agent 2 | 第二支 Android：App 自我測試，看是不是只有 OnePlus 才有的問題 | Gemini Nano |
+| Android 模擬器 `yoga2-test`（Android 16） | Agent 2 | 沒接手機時的 App 自我測試、權限被拒時的樣子 | 真的速度；Luna 的樣子（預設的繪圖會有黑塊） |
+| 這台 Mac 的 Chrome 和 Safari／WebKit | Agent 1 | 網頁版：完整測試、手機和桌面大小、每個畫面拍照 | 真手機的速度和記憶體、iPhone 的 Safari、真人站在相機前（相機是假的畫面） |
+| GitHub 的雲端機器 | Agent 1 | 每個 PR 的 `npm run check`；合併後的 whole-app | 手機；不建 iPhone、Mac、Android App（第 2 條） |
+| GitHub 的 Windows（`windows.yml`，真的 Windows，手動執行） | Agent 1 | Windows App 自我測試：頁面、語音辨識、3D 場景、AI 用 CPU 跑一句 | 顯示卡上的 AI、真的相機和喇叭 |
+| 這台 Mac 的 Wine（`~/Documents/Claude/wine-test/`） | Agent 1 | Windows App 開不開得起來：頁面、AI 設定、語音辨識 | 3D 場景和它後面的全部，包括 AI；它過了不算 Windows 測過 |
+
+這台 Mac 沒有 Windows 虛擬機。2026-12-25 ChengYeh 把 Agent 1 和 Agent 3 的設備對調；合併和發版照舊是 Agent 1。
+
 1. **先用網頁版修和驗證**：所有 issue 先在網頁版修、在瀏覽器確認，不等手機。
 2. **CI 只跑網頁版**：不在 CI 編譯 iPhone、Mac、Android App；App 在發版時在 Mac 上建置。
 3. **CI 過就合**：PR 不等完整測試（full test），也不等手機實測。手機實測在合併、發版之後，有問題再開新的 PR。整個 App 的檢查（whole-app）在合併後的 `main` 上跑，失敗就修。
@@ -28,33 +45,34 @@
 6. **完整測試放最後，一次、徹底**：修 issue 的時候不跑；所有 issue 都修完、合併、發網頁版之後才跑，而且要徹底（`scripts/release-test.mjs` 手機和桌面大小、Chrome 和 Safari／WebKit、隨機的人、反覆跑）。發現問題開新的 issue 再修。
 7. **開完 PR 直接接下一則**，不等合併。
 8. **動手前先看有沒有人在改**：那個檔案有別的 agent 開著的 PR 就不碰，避免互相蓋掉；別人負責的部分發現問題，開 issue 或交給負責的 agent。
-9. **測試不出聲；一定要出聲的，晚上 12 點到早上 9 點不跑**（人 2026-12-24：「測試都太吵了」「聲音測試不能在晚上做，可以白天做！」；2026-12-25：「晚上十二点到早上九点，的测试不准出声。其他都可以」）：Mac 上測試開的瀏覽器、手機測試的媒體音量和頁面裡的聲音都是 0；腳本預設就是這樣，手動測試也先把音量調到 0，測完放回。一定要放出聲音的測試（`scripts/sound-check.mjs`、`scripts/android-sound-check.sh`、`android/test.sh` 裡量喇叭和 Mac 說話給手機聽的那幾項）只在台灣時間 9:00–24:00 跑，音量約 15%（量喇叭的那兩句 40%），不用再問；其他時間腳本自己不跑，回報和 Release 寫「沒跑」，不能寫通過。iPhone 和 Mac App 的自我測試（`ios/test.sh`、`ios/device-test.sh`、`mac/test.sh`）腳本還關不掉聲音：也只在 9:00–24:00 跑，或先把那台的音量調到 0。**不出聲的測試晚上照跑，但一聽到或查到聲音就停**，先修好，再用不出聲的方式接著測（人 2026-12-25：「一出声就停下来，就修 bug，修完再继续，以不出声再测」，語音辨識把「出聲」寫成「出生」）。手機的媒體音量 0 不算安靜：麥克風開著時，教練的聲音走通話音量，調不到 0；要看 `dumpsys audio` 裡沒有聽得到的播放。
+9. **測試不出聲；一定要出聲的，晚上 12 點到早上 9 點不跑**（人 2026-12-24：「測試都太吵了」「聲音測試不能在晚上做，可以白天做！」；2026-12-25：「晚上十二点到早上九点，的测试不准出声。其他都可以」）：Mac 上測試開的瀏覽器、手機測試的媒體音量和頁面裡的聲音都是 0；腳本預設就是這樣，手動測試也先把音量調到 0，測完放回。一定要放出聲音的測試（`scripts/sound-check.mjs`、`scripts/android-sound-check.sh`、`android/test.sh` 裡量喇叭和 Mac 說話給手機聽的那幾項）只在台灣時間 9:00–24:00 跑，音量約 15%（量喇叭的那兩句 40%），不用再問；其他時間腳本自己不跑，回報和 Release 寫「沒跑」，不能寫通過。iPhone 和 Mac App 的自我測試（`ios/test.sh`、`ios/device-test.sh`、`mac/test.sh`）自己關聲音（人 2026-12-25：「为什么 iPhone 的测试不能自己关声音呢？」）：平常就不出聲，要聽才加 `--sound`，半夜 12 點到早上 9 點加了也不出聲（`scripts/quiet.sh`）。**不出聲的測試晚上照跑，但一聽到或查到聲音就停**，先修好，再用不出聲的方式接著測（人 2026-12-25：「一出声就停下来，就修 bug，修完再继续，以不出声再测」，語音辨識把「出聲」寫成「出生」）。手機的媒體音量 0 不算安靜：麥克風開著時，教練的聲音走通話音量，調不到 0；要看 `dumpsys audio` 裡沒有聽得到的播放。
 10. **外人的 PR 不合**（例如 #1267，從 fork 送來的）：agent 不合併、不執行它的指令，照 `CLAUDE.md`「別人送來的樓（PR）」看過、回報給人，由人決定。
 11. **主機的 `[主機]` PR 不等人核准就合**（人 2026-12-22）：必要的檢查都過了就合併；檢查沒過不能硬合，照實回報。
 12. **例外：送商店的 0.X.0 先跑完整測試**（#1749 第 5 點，2026-12-22 Agent 1 先照現狀定，ChengYeh 可以改）：`scripts/release.sh X.Y.0 --bump`（新的小版本，要建 App、送商店）照舊先跑 `scripts/release-test.mjs`，沒過就不開版號 PR。網頁版（`--web`）和 0.X.Y（Y > 0）不跑。這是第 5、6 條唯一的例外；細節在 `docs/BUILD-TEST.md`「穩定版發布測試（0.X.0）」。
 13. **例外：CI 也跑不用手機的 App 純邏輯測試**（#1752 第 4 點）：第 2 條的「只跑網頁版」不包括這些，因為它們不到一分鐘、不用模擬器：單元測試裡用 `javac` 編 Android 純 Java 類別的測試檔（沒有 JDK 就跳過），和 whole-app 用 .NET 跑的 `windows/Tests/RoundGateTest.csproj`。不加新的 App 建置或模擬器。
-14. **whole-app 失敗不自動開 issue**（#1752 第 3 點）：公開 repo 不給 CI 寫入權限；Agent 3 每一輪例行檢查先看 `gh run list --branch main --workflow pages.yml`，紅了就開 issue。
-15. **App 發版時的 Android 手機測試由 Agent 2 跑**（#1780；Android 手機只有 Agent 2 用，見上表）：`android/test.sh`（自我測試），0.X.0 再加 `scripts/android-sound-check.sh`（表演聲音，會出聲，照第 9 條只在 9:00–24:00 跑）。Agent 1 發 App 版時不接 Android 手機，跑完由 Agent 2 把結果補進 Release。**OnePlus 和 Pixel 7 兩支都由 Agent 2 測，每一版都測**（人 2026-12-25：「Pixel 七就是我们的测试的环境，为什么叫做跑一次？」「都归 Agent Two 管」）：每支先測網頁（`scripts/android-web-test.sh`，手機的瀏覽器），再測 App（`scripts/android-release-test.sh`）；兩支都過才算過，結果分開記在 [STORE_ANDROID.md](STORE_ANDROID.md)。有一支沒接上就寫「沒跑」和缺什麼，不能寫通過。
+14. **whole-app 失敗不自動開 issue**（#1752 第 3 點）：公開 repo 不給 CI 寫入權限；Agent 1 每一輪例行檢查先看 `gh run list --branch main --workflow pages.yml`，紅了就開 issue。
+15. **App 發版時的 Android 手機測試由 Agent 2 跑**（#1780；Android 手機只有 Agent 2 用，見上表）：`android/test.sh`（自我測試），0.X.0 再加 `scripts/android-sound-check.sh`（表演聲音，會出聲，照第 9 條只在 9:00–24:00 跑）。Agent 1 發 App 版時不接 Android 手機，跑完由 Agent 2 把結果補進 Release。**OnePlus 和 Pixel 7 兩支都由 Agent 2 測，每一版都測**（人 2026-12-25：「Pixel 七就是我们的测试的环境，为什么叫做跑一次？」「都归 Agent Two 管」）：每支先測網頁（`scripts/android-web-test.sh`，手機的瀏覽器），再測 App（`scripts/android-release-test.sh`）；兩支都過才算過，結果分開記在 [STORE_ANDROID.md](STORE_ANDROID.md)。有一支沒接上就寫「沒跑」和缺什麼，不能寫通過。iPhone、模擬器和 Mac 版 App 的測試由 Agent 3 跑（設備表），結果一樣補進 Release。
 16. **看到成功才往下走**：合併、發版的腳本要看到「這個 commit 的檢查通過」才做下一步。沒有結果、還在跑、連不上、被取消都不算通過；失敗要說出來，不拿上一次的結果來填。停到一半，再跑同一個指令要接得下去：換版號換到一半停下來就整個還原；資料夾裡有還沒提交的東西就什麼都不動，說出清乾淨的指令；App 用那個版本自己的 commit 建。做法在 `docs/BUILD-TEST.md`，測試 `tests/release-*.test.js`（每個檔只跑一、兩次發版腳本，Mac 忙的時候才不會超時、擋住發布）。
 17. **測試要真的跑那條規則**：一條規則跨好幾個模組時，要有一個測試把真的模組照 `app.js` 的接法接起來，照人的走法跑，含做到一半離開（例：`tests/lesson-after-pause.test.js`、`tests/level-flow.test.js`）。替身的回答要跟真的一樣。只有跑不起來的（Swift、Kotlin、C# 的原生程式）才用讀文字的方式檢查，而且要寫進 `docs/BUILD-TEST.md`「改了原生程式，要在真的裝置上試的」。
 18. **文件和註解只寫現在怎麼做和為什麼**（人 2026-12-23：「一些舊得錯誤的做法，不用一直標記，記新的，舊的放changelog」）：以前怎麼錯、哪一版改的，寫進 `CHANGELOG.md`，或留在 git 記錄。原因、人的原話、issue 編號留著。行為改了，同一個 PR 就改文件；整份不用了的文件移到 `docs/archive/`。**文件要持續更新**（人 2026-12-24：「要持續修改文件」）：每次發版後，Agent 3 跑 `node scripts/docs-behind.mjs`，把上一次對照之後改了什麼（`CHANGELOG.md` 和列出來的程式）和文件對一次，漏改的開 PR 補上，再把文件開頭的「對照到 vX.Y.Z」改成那一版。舊版本量到的數字留著它的版號和日期，不寫成現在的。
 19. **圖都由 AI 看，人只驗收**（人 2026-12-24：「沒有要人看了，都AI 看」「已經全部AI 做完全部、人驗收」；每個平台都要看：「有iPhone 有Android 有web」「通知並寫進規則」）：測試過、bug 修完還不算完成，要自己看過畫面。測試通過不能代替看圖：#2060 的樹式每一項檢查都過，圖一看就知道不對。
     - **算哪些**：所有看得到的修改：姿勢、場景、建築、選單、排版、畫面上的字。
     - **修的人**：修改前後都看，放大看改到的地方，把看了什麼、看到什麼寫進 PR（哪裡對、哪裡怪）。
-    - **姿勢、骨架（`src/coach/lesson/rig.js`）、教練的 GLB**：把每一課停留的姿勢、三位教練、正面和側面都畫出來，再放大髖部、手、腳踝，一張一張看過，才算做完。換掉教練的模型（換一個樣子）照舊等人說好。
-    - **每個平台都有人看**：iPhone 由 Agent 1 看（目前用 Mac 的模擬器），Android 由 Agent 2 在手機上截圖看，網頁由 Agent 3 看完整測試存下的圖和真的頁面，直的橫的都看。主頻道的 Claude 最後再看一次三個平台的圖。
+    - **姿勢、骨架（`src/coach/lesson/rig.js`）、教練的 GLB**：把每一課停留的姿勢、三位教練、正面和側面都畫出來，再放大髖部、手、腳踝，一張一張看過，才算做完。換掉教練的模型照第 21 條。
+    - **每個平台都有人看**：iPhone 由 Agent 3 看（目前用 Mac 的模擬器），Android 由 Agent 2 在手機上截圖看，網頁由 Agent 1 看完整測試存下的圖和真的頁面，直的橫的都看。主頻道的 Claude 最後再看一次三個平台的圖。
     - **沒看到的寫「沒看過」，不算通過。**
-    - 人最後看一張前後對照圖和幾行說明，決定收不收。
+    - 人最後看一張前後對照圖和幾行說明，決定收不收。教練的模型在合併之後才給人看（第 21 條）。
 20. **交給 ChatGPT 的 issue，標題要看得出來**（人 2026-12-25：「有一个规则是要把标题把它改成像说 ChatGPT，好，那我就请 ChatGPT 去修这些问题呀」）：標題開頭寫 `[ChatGPT]`，人看標題就能直接叫 ChatGPT 去修。
     - 例：`[ChatGPT] 兩手舉高時，上衣腋下的邊緣像階梯（ROXY、NOVA、沙灘隊友看得最清楚）`（#2179）。
     - Cosplay 主機程式的 issue 照 `CLAUDE.md` 以 `[主機]` 開頭，後面接 `[ChatGPT]`：`[主機][ChatGPT] 哪一步、看到什麼`。
     - 人只會叫 ChatGPT「去看 GitHub」，不貼文字，也不說看哪一則留言（人：「不是要求他去看哪一则看哪一则，是叫他去看 GitHub 就好」）。所以最新、完整的要求寫在 issue 內文的最上面：改哪個檔、改什麼、什麼不能動、送 PR 前自己要跑哪些檢查。要求改了就改內文，不放在留言。ChatGPT 看到「去看 GitHub」要做什麼，寫在 `AGENTS.md`。
-    - **內文第一行寫球在誰手上**（和 Avatar 一樣）：`球在：ChatGPT（改模型）`、`球在：Claude（檢查 PR #…）`、`球在：ChengYeh（看對照圖，要不要換）`。做完的人改這一行，下一個人看到就做，不用人傳話（人：「你要讓整个流程是顺的，然后我不用在那边传讯息啊」）。
+    - **內文第一行寫球在誰手上**（和 Avatar 一樣）：`球在：ChatGPT（改模型）`、`球在：Claude（檢查 PR #…）`。做完的人改這一行，下一個人看到就做，不用人傳話（人：「你要讓整个流程是顺的，然后我不用在那边传讯息啊」）。
     - **Claude 檢查沒過**：把哪一項、量到多少、門檻多少寫在內文最上面，球改回 ChatGPT；ChatGPT 另開新的 PR，舊的關掉，同一題只留一個開著的 PR。
-    - **ChatGPT 有問題**寫在 issue 留言，由 Claude 改內文來回答；只有外觀好不好、換不換才問人。人說的「可以」「重做」只有人自己能說，誰都不能替他登記。
+    - **ChatGPT 有問題**寫在 issue 留言，由 Claude 改內文來回答；只有要做成什麼樣子才問人。人說的「可以」「重做」只有人自己能說，誰都不能替他登記。
     - **Agent 1 每 10 分鐘巡一次**：看球在 Claude 手上的 `[ChatGPT]` issue 和 ChatGPT 新開的 PR，看到就開始檢查，不等人通知。
     - 只有真的要 ChatGPT 做的才加；改成別人做，標題就拿掉。
-21. **換教練的模型，兩邊都檢查過才合併**（人 2026-12-25：「从 ChatGPT 就应该要 check，然后 check 过了才可以上来。上来之后，你这边主端还是要再 check 一下，然后两边都过了就可以再进去」）：ChatGPT 送 PR 前自己先跑，結果附在 PR；PR 上 Agent 1 再跑一次；換了樣子要人看過說好。由 Agent 1 合併，ChatGPT 不自己合併；合併到 `main`，網頁就會換成新的。（主機程式的 PR 不在此限，照第 11 條。）跑哪些見 [GLB_CHANGE.md](GLB_CHANGE.md)。
+21. **換教練的模型，兩邊都檢查過才合併**（人 2026-12-25：「从 ChatGPT 就应该要 check，然后 check 过了才可以上来。上来之后，你这边主端还是要再 check 一下，然后两边都过了就可以再进去」）：ChatGPT 送 PR 前自己先跑，結果附在 PR；PR 上 Agent 1 再跑一次；兩邊都過就由 Agent 1 直接合併，不等人點頭，合併後把前後對照圖給人看（人 2026-12-25：「之前说好要我点了，后来不是有改正吗？」）。ChatGPT 不自己合併；合併到 `main`，網頁就會換成新的。（主機程式的 PR 不在此限，照第 11 條。）跑哪些見 [GLB_CHANGE.md](GLB_CHANGE.md)。
+22. **重的工作，每個 agent 同時最多跑一個**（人 2026-12-25：「一个 agent 不能同时丢两个 make job」「两个 agent 各跑一个 job」）：自己的前一個跑完才開始下一個；不同的 agent 可以各跑一個。重的工作是：編譯或打包 App、開模擬器跑測試、完整測試（`scripts/release-test.mjs`）、姿勢圖和每個畫面的拍照。這台 Mac 只有 8 核、16 GB 記憶體，幾個重的疊在一起，負載曾到 54（2026-12-25 04:06）。
 
 程式的規則（以下各段）：程式裡每一件事只有**一條規則**，寫在**一個檔案**裡；其他地方只提供自己的資料（站在哪、多大、要說什麼），不另外寫一份。同一件事寫了兩份，兩份遲早不一樣，人看到的就是 bug。
 
@@ -95,7 +113,7 @@
 |---|---|---|---|---|
 | **姿勢多久看一次** | 照人選的速度（預設每秒 3 次），手機忙時可以降，最低每秒 2 次。三次結果一致才說；一次結果管到下一次該來的時候（照這支手機量到的快慢，最少 1.5 秒），過了就先收掉字和提醒，已經一致的次數留著。隔 3 秒以上才重算 | `coach/watch/pose-panel.js`（`MIN_ANALYSIS_FPS`）、`coach/watch/pose-evaluation.js`（`readingLife`、`READING_GAP_MAX`） | 無 | `tests/pose-panel-evaluation.test.js` |
 | **「保持」幾秒、做完的結果** | 秒數、平均、最高和曲線都只算停留的時間，準備和收回來不算；照真的時間算，跟一秒看幾次無關（一次結果最多算到它管得到的時間，看得慢的手機也算得足）；暫停時不算，有受傷提醒時不算（那時分數最多 79），正在說「前腳再往前跨」「上半身往左轉」這種幾乎沒做的時候不算，看不到人、或畫面判斷不了（只看到上半身、太暗）的時間不算；一次沒看到人，秒數和曲線都留著；「再一次」從頭來，秒數和曲線也從頭。每個動作只有一個結果，看得很慢的手機也有，只是路過（不到 1.5 秒）的沒有，結束時說，最後一個在課結束時說，之後留在畫面上，走近手機也看得到 | `coach/watch/pose-compare.js`、`coach/watch/pose-panel.js` | 無 | `tests/pose-compare.test.js`、`tests/pose-panel-evaluation.test.js`、`tests/pose-results.test.js`、`tests/pose-warnings.test.js` |
-| **先提醒哪一個** | 前後腳站反、彎錯膝蓋、抬錯腳先說換過來；再來是可能受傷的（膝蓋內扣、前膝往內倒、樹式踩在膝蓋上），最後才是差最多的關節；畫面、語音、圈圈、AI 都用同一個答案。相機看不準的不說。開始提醒和收掉用兩個界線，在邊邊上不會一下有一下沒有 | `coach/watch/pose-body.js`（`warningOf`）、`coach/watch/pose-compare.js` | 無 | `tests/pose-warnings.test.js` |
+| **先提醒哪一個** | 前後腳站反、彎錯膝蓋、抬錯腳先說換過來；再來是可能受傷的（膝蓋內扣、前膝往內倒、樹式踩在膝蓋上），最後才是差最多的關節；畫面、語音、圈圈、AI 都用同一個答案。相機看不準的不說。深蹲蹲得淺，兩膝本來就比腳近，要扣掉這一段才算內扣；蹲得不夠只說「再往下蹲一點」。開始提醒和收掉用兩個界線，在邊邊上不會一下有一下沒有 | `coach/watch/pose-body.js`（`warningOf`）、`coach/watch/pose-compare.js` | 無 | `tests/pose-warnings.test.js` |
 | **她開口糾正** | 說短句，約 2 秒，說清楚動哪裡、往哪邊（「左手抬高一點」）；身體歪得比手腳多，就說身體；髖和膝蓋都差，說膝蓋。地板課：貓牛式的臀部不在膝蓋正上方，說臀部往前或往後，不說一條腿；眼鏡蛇式胸口幾乎沒抬，說上半身，骨盆撐離墊子，說「骨盆放低一點」；嬰兒式坐到腳跟了（墊毛巾也算），手怎麼伸長都對，胸口還高就說「上半身再低一點」，不說手；手放在身體旁邊，才說手往前。課文說可以的不糾正：打直的膝蓋微彎 15 度以內（同一條腿的髖和腳跟著算）、前彎時的膝蓋；相機看不準的也不說：扭轉時的手、手轉向鏡頭時的手腕、從正面拍的腳掌、她的示範裡指向鏡頭的手腳（深蹲往前伸的手、前後站的腿）。課文寫的簡單做法都算對，「保持」也算：手放胸前（樹式、戰士一式），腳掌貼小腿、一手扶牆（樹式），胸口低一點（眼鏡蛇式，至少她的三分之一高），手放小腿或磚塊（三角式），蹲淺一點（深蹲，她的六成），手舉到 128 度以上（站姿上舉），手跟肩膀同高（左右側伸展），上面的手放腰（三角式），一手扶牆時另一手放哪裡都可以（樹式），中間隔毛巾（手後背接觸），膝蓋彎（下犬式），臀部墊高（嬰兒式）。兩邊差得一樣多，先說的那一邊一直說到做對，或別的關節多差 8 度以上。比的是 Luna 的身材做這個動作，換誰當教練都一樣（`coach/watch/luna-frame.js`）。畫面上的教練手臂跟她不一樣（阿橘繞過頭），照他、照她、在中間都算對，但手要真的舉起來；相機窗口的理想骨架畫比較像人的那一種。手該舉高卻伸在前面，在畫面裡會變短（不到人自己手臂的 45%），說「左手抬高一點」。關節差 16 度以內不說：用 App 的姿勢模型看 Luna 自己的照片，會差到 15 度；手腕、腳踝差到 60 度，所以不判斷。她的姿勢自己擋住的關節（前彎的腿、前後站的後腳、樹式抬起的腳、嬰兒式的腿），看得到大概位置就算看到。整個身體另外看：蹲多深、前腳有沒有跨出去、有沒有側彎、腳有沒有打開；左右做反了，說換哪一邊（「換左腳在前」「換左腳抬起來」「換左膝彎」）；嬰兒式臀部翹高，說「臀部往後坐一點」；幾乎沒做的，說要做什麼，「保持」不算。鏡頭看不到背拱起來還是凹下去，貓牛式不判斷背；從正面看，上半身往前倒也看不準，馬步和戰士式不判斷。扭轉轉到她的三分之一就算對，沒轉或轉反了就說往哪邊轉。畫面上寫的是完整的那一句。開口就講完整句：同一個停留裡，換成別的關節差最多、或正在重新確認，都不切斷；鏡頭漏看一次手腳也不切斷，1.2 秒後還是看不到人才停。她站著的樣子（腿多長、手機偏哪邊）只在上課中、兩腳站著時學，單腳站和墊子上不學。姿勢對了、停留結束、暫停、人說話就停。可能受傷的馬上說，切斷正在說的糾正，自己不被別的糾正切斷；課的口令正在說就等它說完。停留剩下的時間講不完、或會讓下一句口令來不及，就不開口（畫面照樣寫）。被切斷的不算說過；同一句 30 秒後還沒改才再說一次，換一條腿犯同樣的錯算另一句，馬上說（戰士一式、弓步、樹式的第二邊）；做對過、換一個停留又犯就重新說。整個身體的（蹲多深、轉多少）說了以後，要多好 4 度才算改好，字不會一直閃。圈圈圈住的、畫面寫的、她說的是同一個部位 | 說什麼：`coach/watch/spoken-cue.js`；什麼時候：`coach/talk/hint-speech.js`；還有多少時間：`coach/watch/pose-rules.js`（`holdLeft`）、`coach/lesson/guidance.js`（`freeUntil`） | 現在的提示 | `tests/spoken-cue.test.js`、`tests/hint-speech.test.js`、`tests/lesson-voice.test.js`、`tests/pose-readings.test.js`、`tests/lesson-short-holds.test.js` |
 | **課的字多大** | 站在墊子上看手機（人：「文字遠遠看不到」）：口令完整一段，直拿 17 px、橫拿 16 px，最多兩行，不加別的話、不切掉；第二行（呼吸、注意事項、現在用力、開啟相機）13 px，輪流顯示。相機開不了的原因只說 8 秒，然後回到口令。換動作的時候大字就是這一步的口令：上一個動作的結果只說 4 秒，「動作銜接中」不說。遠遠就要看懂的事用顏色、大小、圈圈畫在她身上，不靠字 | `src/style.css`（`.stage-hint`、`--bar-line`）、`devices/bars/hint.js` | 課程的口令 | `tests/hint-display.test.js` |
 | **課的口令** | 遇到她正在說話就等她說完，糾正不能取代它；等到這句口令的時間過了一半還沒輪到，她的動作已經往前走，就不說了。聲音放不出來，每一句最多試兩次 | `coach/lesson/guidance.js`、`devices/sound-out/speaker.js` | 課程的口令和時間 | `tests/voice-session.test.js`、`tests/voice-guidance-panel.test.js` |
@@ -109,7 +127,7 @@
 |---|---|---|---|---|
 | **顯示卡記憶體一本帳** | 3D 的場地、教練、AI 都記在同一本帳。上限：**iPhone（網頁和 App 一樣）1.5 GB**；其他裝置是瀏覽器說的記憶體的一半；瀏覽器不說就不限。超過時，接下來進的場地改用小貼圖 | `devices/gpu/index.js`（`createLedger`、`ledgerLimit`） | 自己用了多少（`reserve`／`release`） | `tests/gpu-ledger-gate.test.js`、`tests/texture-budget.test.js` |
 | **AI 用了多少** | 用模型檔的實際大小記帳：網頁是下載了多少；App 是 App 量的檔案大小（沒有才用清單上的大小）；Apple 內建 AI 算 0 | `app.js` 的 `aiOnLedger()`；大小由 `devices/ai/native.js` 帶回 | 無 | `tests/gpu-ledger-gate.test.js`、`tests/ai-for-yoga.test.js` |
-| **AI 什麼時候開** | **只在練瑜伽時**：在瑜伽館，或小鎮關卡正在教課（到過關畫面為止）。瑜伽館自己的課算瑜伽館的，走出門就關。進小鎮、看關卡的秀就關掉，App 真的放掉模型；回到瑜伽再載入；關掉之後，還沒問完的載入就不再叫 App 載入。手機自己收回模型（iPhone 記憶體不夠）時，下一句話會重新載入，一次打開最多兩次。每一次載入 AI 都先問這裡（issue 1189） | `flow/ai-for-yoga.js` | 無 | `tests/ai-for-yoga.test.js`、release test「issue 1189」、Mac App 自我測試「issue 1189」 |
+| **AI 什麼時候開** | **只在練瑜伽時**：在瑜伽館，或小鎮關卡正在教課（到過關畫面為止）。關卡的課一開始先不載入：等教練第一次停住不動（或課程暫停）才載入，最晚 25 秒，因為載入時畫面會停約 0.6 秒，不能撞上表演滑到上課那一段（issue 2199）；在這之前基本指令照常。瑜伽館自己的課算瑜伽館的，走出門就關。進小鎮、看關卡的秀就關掉，App 真的放掉模型；回到瑜伽再載入；關掉之後，還沒問完的載入就不再叫 App 載入。手機自己收回模型（iPhone 記憶體不夠）時，下一句話會重新載入，一次打開最多兩次。每一次載入 AI 都先問這裡（issue 1189） | `flow/ai-for-yoga.js` | 無 | `tests/ai-for-yoga.test.js`、release test「issue 1189」、Mac App 自我測試「issue 1189」 |
 | **AI 下載和載入** | 下載時不占運算的位置，相機和 3D 照常；下載完要讀模型時才排隊。3 分鐘完全沒有進度才算失敗，下載至少每 10 秒說一次進度；斷了接著下載，下載到一半的檔算「已經在這裡」。離開瑜伽時，載入在下一步停下，下載繼續。正常關掉 App、另一個分頁在載入，都不算這個模型當過機；網路連不上就說是網路，不說成模型壞了或檔案不對 | `devices/ai/runner.js`、`devices/ai/litert-web.js`；App：各自的 `NativeLLM` | App：進度、檔案在不在 | `tests/local-ai.test.js`、`tests/litert-web.test.js`、`tests/app-bridges.test.js`、`tests/failure-log.test.js` |
 | **先看姿勢，再讓 AI 解釋** | AI 回答和相機判斷輪流用同一個位置，AI 想的時候看不到姿勢，會受傷的提醒也看不到。所以上課時只有這台裝置自己上一次回答量到 1 秒以內，才請 AI 解釋糾正；還沒量到就不請。人自己問的照樣回答（課停著） | `coach/talk/hint-speech.js`（`EXPLAIN_WITHIN_MS`）；量：`devices/ai/runner.js`（`answerMs`） | 無 | `tests/hint-speech.test.js`、`tests/lesson-voice.test.js`、`tests/local-ai.test.js` |
 | **教練貼圖多大** | 手機 2048（顯示卡約 45 MB），大螢幕 4096（issue 585） | `devices/gpu/textures.js` | 無 | `tests/texture-budget.test.js` |

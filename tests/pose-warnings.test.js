@@ -6,6 +6,8 @@ import { lessonCamera, holdMid, ASPECT } from './helpers/lesson-camera.js';
 import { ALL_LESSONS, motionAt } from '../src/coach/lesson/course.js';
 import { PoseEvaluationEngine, bodyNow } from '../src/coach/watch/pose-evaluation.js';
 import { createPoseCompare, HOLD_AT, POSE_INFO, withCompare, isOff } from '../src/coach/watch/pose-compare.js';
+import { Standing } from '../src/coach/watch/pose-body.js';
+import { learnStanding } from '../src/coach/watch/pose-score.js';
 import { HintManager } from '../src/coach/talk/hint-manager.js';
 import { drawPoseCompare } from '../src/coach/watch/pose-debug.js';
 import { readPack, PackError } from '../src/courses/pack.js';
@@ -193,4 +195,16 @@ test('issue 2150: a correction whose words name no side carries the leg it is ab
     for (; now <= 3000; now += 300) { const { data, frame, coach } = see('y1-warrior-1', { t, at: now, move: kneeIn(left, .35) }); const compared = compare.update(data.landmarks[0], coach, 'w', now, ASPECT, now, false, true, bodyNow(data, frame, { aspect: ASPECT })); result = engine.update(data, frame, { now, playing: true, aspect: ASPECT, compared }); }
     const hint = manager.acceptEvaluation(result, { scope: 'w' }); assert.match(hint.say, /^前膝/); assert.equal(hint.limb, left ? 'left' : 'right'); return hint.limb; });
   assert.notEqual(legs[0], legs[1]);
+});
+test('issue 2150: a squat not deep enough is told to go down, not that the knees fall in, also with shorter legs; knees in at half depth are still told', () => {
+  const legs = (by) => (p) => { const hip = [23, 24].map((i) => [...p[i]]); for (const i of [25, 27, 29, 31]) p[i] = p[i].map((x, k) => hip[0][k] + (x - hip[0][k]) * by); for (const i of [26, 28, 30, 32]) p[i] = p[i].map((x, k) => hip[1][k] + (x - hip[1][k]) * by); };
+  const at = (part) => (m) => ({ ...m, knee: m.knee * part, shin: m.shin * part, fold: m.fold * part });
+  for (const by of [.92, 1, 1.08]) for (const part of [.2, .35, .5]) assert.doesNotMatch(told('y1-squat', { change: at(part), move: legs(by) }).message, /內扣/, `legs × ${by}, ${part} of the depth`);
+  // Standing before the first squat, feet as wide as in a squat: how tall this person's legs look is learnt there, and a third of the depth is told as such.
+  for (const by of [.92, 1, 1.08]) { let now = 0, result; const standing = new Standing(), compare = createPoseCompare({ now: () => now }), engine = new PoseEvaluationEngine();
+    for (let i = 0; i < 8; i++) { const { data, frame } = see('y1-squat', { t: .5 + i * .1, move: legs(by) }); learnStanding(standing, data.landmarks[0], frame, ASPECT); } assert.ok(standing.heights.length > 5, 'learnt');
+    for (; now <= 3000; now += 300) { const { data, frame, coach } = see('y1-squat', { at: now, change: at(.33), move: legs(by) }), compared = compare.update(data.landmarks[0], coach, 'y1-squat', now, ASPECT, now, false, true, bodyNow(data, frame, { aspect: ASPECT, standing })); result = engine.update(data, frame, { now, playing: true, aspect: ASPECT, compared }); }
+    assert.match(result.message, /^再往下蹲一點/, `legs × ${by}`); }
+  const caving = told('y1-squat', { change: at(.55), move(p) { const c = (p[27][0] + p[28][0]) / 2, half = gap(p, 27, 28) * .55 / 2; p[25][0] = c + half; p[26][0] = c - half; } });
+  assert.match(caving.message, /內扣/);
 });

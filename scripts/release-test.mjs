@@ -141,8 +141,9 @@ try {
     const sp=window.speechSynthesis?.speak?.bind(window.speechSynthesis); if(sp)window.speechSynthesis.speak=u=>{P('speak',(u.text||'').slice(0,30));return sp(u);};` });
   if (!desktop && !attach) { await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }); await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }); }
   // Every play() of a sound, and whether it started.
-  // In an app or a phone's browser (--attach) Chrome's --mute-audio does not reach the speaker: silent in the page itself.
-  if (attach) await send('Page.addScriptToEvaluateOnNewDocument', { source: SILENT_PAGE });
+  // Chrome's --mute-audio does not reach the speaker of an app or a phone's browser (--attach), nor surely her voice on a Mac, which
+  // the system speaks (ChengYeh at 5:47 in the morning, 2026-12-25: 「有听到声音吗？」): silent in the page itself, always.
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: SILENT_PAGE });
   if (standIn) { await send('Page.addScriptToEvaluateOnNewDocument', { source: `${FACE};${EARS}` }); console.log("note: the camera and the microphone are stand-ins, not the phone's own"); }
   // Someone took the phone or went to another app: the 3D stands still, and what is checked meanwhile says nothing about the
   // app. Said with its time, and beside each check that failed in it. The browser's own answer: a check below plays at being away.

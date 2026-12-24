@@ -14,6 +14,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { extname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { findChrome, freePort } from './chrome.mjs';
+import { SILENT_PAGE } from './silent-page.mjs';
 import { choose, dice } from './random-person/choose.mjs';
 import { COACHES } from '../src/coach/model/coaches.js';
 
@@ -51,7 +52,7 @@ try {
   for (const d of ['Page', 'Runtime', 'Network']) await send(`${d}.enable`);
   // No report is sent and no AI model is downloaded.
   await send('Network.setBlockedURLs', { urls: ['*api.github.com*', '*trycloudflare*', '*huggingface*', '*.litertlm*'] });
-  await send('Page.addScriptToEvaluateOnNewDocument', { source: await readFile(new URL('./random-person/in-page.js', import.meta.url), 'utf8') });
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: SILENT_PAGE }); await send('Page.addScriptToEvaluateOnNewDocument', { source: await readFile(new URL('./random-person/in-page.js', import.meta.url), 'utf8') });
   await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1.5, mobile: true }); await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
   const ready = async (ms, why) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await page(`return Boolean(window.__yoga2Levels && document.getElementById('loading')?.hidden)`)) return true; } catch { /* between two pages */ } await sleep(300); } found(`${why}：載入超過 ${ms / 1000} 秒`); return false; };
   await send('Page.navigate', { url }); await ready(90000, '打開網頁');

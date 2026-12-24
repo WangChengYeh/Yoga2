@@ -12,6 +12,7 @@ import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import { findChrome, freePort } from './chrome.mjs';
+import { SILENT_PAGE } from './silent-page.mjs';
 import { extname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { LEVELS, SHOWS } from '../src/levels/index.js';
@@ -67,7 +68,7 @@ try {
   // A busy machine's Chrome may refuse a picture while it still lays the page out, and give it a moment later.
   const snap = async name => { let r; for (let i = 0; i < 5 && !r?.result?.data; i++) { if (i) await sleep(1000 * i); r = await send('Page.captureScreenshot', { format: 'jpeg', quality: 88 }); } if (!r.result?.data) throw new Error(`no picture: ${name}: ${r.error?.message || 'Chrome gave an empty one'}`); await writeFile(join(out, `${name}.jpg`), Buffer.from(r.result.data, 'base64')); };
   await send('Page.enable'); await send('Runtime.enable');
-  await size(1260, 420); await send('Page.navigate', { url: `${origin}/__building.html` }); if (!await run('return until(() => window.done, 20000)')) throw new Error(`the building is not drawn: ${errors[0] || 'no error told'}`); await snap('building');
+  await size(1260, 420); await send('Page.addScriptToEvaluateOnNewDocument', { source: SILENT_PAGE }); await send('Page.navigate', { url: `${origin}/__building.html` }); if (!await run('return until(() => window.done, 20000)')) throw new Error(`the building is not drawn: ${errors[0] || 'no error told'}`); await snap('building');
   await size(428, 800); await send('Page.navigate', { url: `${origin}/` }); await sleep(1500);
   if (!await run("return until(() => window.__yoga2Tools && window.__yoga2Levels && document.getElementById('loading')?.hidden, 90000)")) throw new Error('the app did not start');
   await run("T.call('set_play_mode', { on: true }); await until(() => L.state.phase === 'map', 30000); T.call('camera', { action: 'overview' }); await wait(2500);"); await snap('town');

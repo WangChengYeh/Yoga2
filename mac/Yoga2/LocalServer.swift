@@ -22,6 +22,25 @@ final class LocalServer {
         return names.filter { $0.hasSuffix(".litertlm") }.sorted().map { ["file": $0, "url": "./local-models/" + ($0.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? $0)] }
     }
 
+    /// A self-test without sound (--self-test … --mute): the person asked why the test cannot turn its own sound off (2026-12-25).
+    static let muted = CommandLine.arguments.contains("--self-test") && CommandLine.arguments.contains("--mute")
+    /// In the page, before anything of it runs: what goes to the loudspeaker goes through a gain of 0, media are muted, and WebKit's own voice
+    /// speaks at volume 0. All of it still plays, starts and ends as with sound, so the checks see the same. (The iPhone's voice is the
+    /// app's own: SpeechBridge.swift.)
+    static let muteScript = """
+    (() => {
+      const connect = AudioNode.prototype.connect, quiet = new WeakMap();
+      AudioNode.prototype.connect = function (to, ...rest) {
+        if (!(to instanceof AudioDestinationNode) || quiet.get(to) === this) return connect.call(this, to, ...rest);
+        if (!quiet.has(to)) { const zero = to.context.createGain(); zero.gain.value = 0; quiet.set(to, zero); connect.call(zero, to); }
+        connect.call(this, quiet.get(to), ...rest); return to;
+      };
+      const play = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { this.muted = true; return play.call(this); };
+      if (window.SpeechSynthesis) { const speak = SpeechSynthesis.prototype.speak; SpeechSynthesis.prototype.speak = function (u) { u.volume = 0; return speak.call(this, u); }; }
+      window.__yoga2TestMuted = true;
+    })();
+    """
+
     static func localModelsScript(in folder: URL?) -> String {
         let data = (try? JSONSerialization.data(withJSONObject: localModels(in: folder))) ?? Data("[]".utf8)
         return "window.__yoga2LocalModels=" + String(decoding: data, as: UTF8.self) + ";"
