@@ -14,6 +14,8 @@ final class SelfTest {
     let output: URL
     private var checks: [[String: Any]] = []
     private let started = Date()
+    /// What happened to the app meanwhile: put in the background, back, a call, locked, standing still (SelfTestEvents, below).
+    private lazy var events = SelfTestEvents { [weak self] in self?.log($0) }
 
     init(webView: WKWebView, output: URL) { self.webView = webView; self.output = output }
 
@@ -41,7 +43,9 @@ final class SelfTest {
     }
 
     /// Progress lines, also in self-test.log next to the report (ios/test.sh shows it live).
+    private let logLock = NSLock()   // also written when the main thread stands still (SelfTestEvents)
     private func log(_ line: String) {
+        logLock.lock(); defer { logLock.unlock() }
         print(line); fflush(stdout)
         let file = logFile
         if let handle = try? FileHandle(forWritingTo: file) { handle.seekToEndOfFile(); handle.write((line + "\n").data(using: .utf8)!); try? handle.close() }
@@ -66,7 +70,9 @@ final class SelfTest {
         let once = Once()
         return await withCheckedContinuation { (done: CheckedContinuation<T?, Never>) in
             Task { @MainActor in let value = await work(); if once.take() { done.resume(returning: value) } }
-            Task { @MainActor in try? await Task.sleep(nanoseconds: UInt64(seconds * 1e9)); if once.take() { self.log("  a step took over \(Int(seconds)) s"); done.resume(returning: nil) } }
+            Task { @MainActor in let end = self.events.front + seconds   // only the time in front counts: put away, the app stands still
+                while !once.taken, self.events.front < end { try? await Task.sleep(nanoseconds: UInt64(max(0.05, min(1, end - self.events.front)) * 1e9)) }
+                if once.take() { self.log("  a step took over \(Int(seconds)) s"); done.resume(returning: nil) } }
         }
     }
 
@@ -87,14 +93,27 @@ final class SelfTest {
     @MainActor @discardableResult private func writeReport(done: Bool = false) -> Int {
         let failed = checks.filter { $0["status"] as? String == "fail" }.count
         let report: [String: Any] = ["url": practiceURL.absoluteString, "iOS": ProcessInfo.processInfo.operatingSystemVersionString, "device": UIDevice.current.model,
-                                     "seconds": Int(Date().timeIntervalSince(started)), "failed": failed, "checks": checks, "done": done]
+                                     "seconds": Int(Date().timeIntervalSince(started)), "failed": failed, "checks": checks, "done": done,
+                                     "events": events.list, "awaySeconds": Int(events.away)]
         let to = done ? output : output.deletingPathExtension().appendingPathExtension("partial.json")
         if let data = try? JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys]) { try? data.write(to: to); send(to) }
         if done { send(logFile) }
         return failed
     }
 
+    /// A step that failed while the app was put in the background is done again once it is back (the person, 2026-12-25: a phone
+    /// is picked up and used, 「这些都算正常的啊」); one that failed in front has failed.
+    @MainActor private func undisturbed(_ step: () async -> (ok: Bool, detail: Any)) async -> (ok: Bool, detail: Any) {
+        while true {
+            let before = events.timesAway, result = await step()
+            if result.ok || events.timesAway == before { return result }
+            while events.inBackground { try? await Task.sleep(nanoseconds: 1_000_000_000) }
+            log("  again: the app was in the background during this step")
+        }
+    }
+
     @MainActor private func run() async {
+        events.begin(); defer { events.end() }
         // The screen stays on while it runs (the person's phone went dark and the run stood still): as it was after.
         let idle = UIApplication.shared.isIdleTimerDisabled; UIApplication.shared.isIdleTimerDisabled = true
         defer { UIApplication.shared.isIdleTimerDisabled = idle }
@@ -170,8 +189,8 @@ final class SelfTest {
         record("zh-TW speech recognizer", recognizer?.isAvailable == true, ["onDevice": recognizer?.supportsOnDeviceRecognition ?? false, "microphone": microphone.rawValue, "speechPermission": speech.rawValue])
 
         // 娛樂模式的關卡: level 1 from the map to its lesson and back (the page's own check, the same on every app).
-        let level = await js("return window.__yoga2Levels ? await window.__yoga2Levels.selfTest() : null") as? [String: Any]
-        record("level 1: show, lesson, back to the map", level?["ok"] as? Bool ?? false, level ?? "no levels")
+        let level = await undisturbed { let r = await js("return window.__yoga2Levels ? await window.__yoga2Levels.selfTest() : null") as? [String: Any]; return (r?["ok"] as? Bool ?? false, r ?? "no levels") }
+        record("level 1: show, lesson, back to the map", level.ok, level.detail)
         // The stores' rule (#1650, flow/custom.js): nothing made for one player here, and the host never asked for it.
         let custom = await js("return window.__yoga2Custom ? window.__yoga2Custom() : null") as? [String: Any]
         record("no player-made outfits, pets or buildings in the app (#1650)", custom?["ok"] as? Bool ?? false, custom ?? "no report")
@@ -181,25 +200,36 @@ final class SelfTest {
         // crash leaves what came before it (ios/device-test.sh).
         let rounds = CommandLine.arguments.firstIndex(of: "--rounds").flatMap { $0 + 1 < CommandLine.arguments.count ? Int(CommandLine.arguments[$0 + 1]) : nil } ?? 0
         for round in stride(from: 1, through: rounds, by: 1) {
-            let begun = Date(), freeBefore = os_proc_available_memory() / 1_048_576, since = await js("return new Date().toISOString()") as? String ?? ""
+            let walk = await undisturbed {
+            let begun = events.front, freeBefore = os_proc_available_memory() / 1_048_576, since = await js("return new Date().toISOString()") as? String ?? ""
             _ = await js("window.__yoga2Round = null; window.__yoga2Levels.tour().then(r => { window.__yoga2Round = r; }, e => { window.__yoga2Round = { error: String(e) }; }); return true")
-            var last = "", lowest = freeBefore, result: [String: Any]? = nil
-            while result == nil && Date().timeIntervalSince(begun) < 4 * 3600 {
+            var last = "", lowest = freeBefore, result: [String: Any]? = nil, timesAway = events.timesAway
+            while result == nil && events.front - begun < 4 * 3600 {
                 try? await Task.sleep(nanoseconds: 10_000_000_000)
                 let free = os_proc_available_memory() / 1_048_576; lowest = min(lowest, free)
                 if let at = await js("const s = window.__yoga2Levels.state; return `${s.phase} ${s.level ?? ''}`") as? String, at != last {
-                    last = at; log("  round \(round) · \(Int(Date().timeIntervalSince(begun) / 60)) min · \(at) · free \(free) MB")
+                    last = at; log("  round \(round) · \(Int((events.front - begun) / 60)) min · \(at) · free \(free) MB")
+                }
+                // A lesson pauses when the app is put away, and waits for 「繼續課程」 (the app's own rule): pressed here, as the person would.
+                if events.timesAway != timesAway, !events.inBackground {
+                    timesAway = events.timesAway
+                    let pressed = await js("const b = document.getElementById('play'), paused = document.getElementById('play-label')?.textContent.trim() === '繼續課程'; if (paused && !b.disabled) b.click(); return paused") as? Bool ?? false
+                    log("  back in front: \(pressed ? "the lesson had paused, 「繼續課程」 pressed" : "nothing was paused")")
                 }
                 result = await js("return window.__yoga2Round") as? [String: Any]
             }
             // Each new failure whole: message, stack, context (one bundle fixes it; the 0.19.127 run kept only "webgl CONTEXT_LOST", "js JS_ERROR").
             let walked = result?["walked"] as? Int ?? -1, of = result?["of"] as? Int ?? -1
-            record("round \(round): every level", walked > 0 && walked == of && result?["stopped"] is NSNull,
-                   ["walked": walked, "of": of, "stopped": result?["stopped"] ?? "no answer in 4 h", "minutes": Int(Date().timeIntervalSince(begun) / 60), "freeMBBefore": freeBefore, "freeMBLowest": lowest,
-                    "newFailures": await js("return (window.__yoga2Failures?.() || []).filter(f => f.at >= '\(since)').map(f => ({ what: `${f.module} ${f.code} ${f.stage || ''}`.trim(), at: f.at, repeats: f.repeats || 1, error: f.error ? { name: f.error.name, message: f.error.message, stack: String(f.error.stack || '').slice(0, 800) } : null, context: f.context })).slice(0, 20)") ?? NSNull()])
+            return (walked > 0 && walked == of && result?["stopped"] is NSNull,
+                   ["walked": walked, "of": of, "stopped": result?["stopped"] ?? "no answer in 4 h", "minutes": Int((events.front - begun) / 60), "freeMBBefore": freeBefore, "freeMBLowest": lowest,
+                    "newFailures": await js("return (window.__yoga2Failures?.() || []).filter(f => f.at >= '\(since)').map(f => ({ what: `${f.module} ${f.code} ${f.stage || ''}`.trim(), at: f.at, repeats: f.repeats || 1, error: f.error ? { name: f.error.name, message: f.error.message, stack: String(f.error.stack || '').slice(0, 800) } : null, context: f.context })).slice(0, 20)") ?? NSNull()] as [String: Any])
+            }
+            record("round \(round): every level", walk.ok, walk.detail)
             await snapshot("self-test-round-\(round)"); writeReport()
         }
 
+        // In front and yet not moving is the app's fault; in the background it is the phone being used (the person, 2026-12-25).
+        record("the app never stood still while in front", events.stood.isEmpty, events.stood.isEmpty ? "in the background \(events.timesAway) times, \(Int(events.away)) s" : events.stood)
         // WebGL shares WebKit's GPU process with WebGPU: the coach must still be drawing at the end.
         let scene3D = await js("const c = [...document.querySelectorAll('canvas')].map(c => c.getContext('webgl2') || c.getContext('webgl')).find(Boolean); return c ? (c.isContextLost() ? 'lost' : 'drawing') : 'no canvas'") as? String
         record("3D coach still drawing at the end", scene3D == "drawing", scene3D ?? "error")
@@ -215,4 +245,91 @@ final class SelfTest {
 }
 
 /// The first of two to ask gets it (a step's answer, or its time running out).
-@MainActor private final class Once { private var taken = false; func take() -> Bool { if taken { return false }; taken = true; return true } }
+@MainActor private final class Once { private(set) var taken = false; func take() -> Bool { if taken { return false }; taken = true; return true } }
+
+/// What happens to the app while it is tested, each with its time (the person, 2026-12-25: 「你本来就是要记录这些 event 啊」). Put in the
+/// background iOS halts the whole app, and its log looked the same as one that hung (0.20.49 on the person's phone: 17 minutes
+/// of nothing). So: EVENT lines for background, foreground, locked, a call or other sound; STUCK when the main thread gives no
+/// answer for 30 s while the app may run, with where it stands and what the voice did last.
+final class SelfTestEvents {
+    private let log: (String) -> Void, started = Date()
+    private var observers: [NSObjectProtocol] = [], awaySince: Date?, awayBefore = 0.0
+    private(set) var list: [[String: Any]] = [], timesAway = 0
+    private(set) var stood: [String] = []
+    init(log: @escaping (String) -> Void) { self.log = log }
+
+    var inBackground: Bool { awaySince != nil }
+    /// Seconds in the background so far.
+    var away: Double { awayBefore + (awaySince.map { Date().timeIntervalSince($0) } ?? 0) }
+    /// Seconds in front so far: what every time limit of the self-test counts.
+    var front: Double { Date().timeIntervalSince(started) - away }
+
+    private static func clock(_ at: Date) -> String { let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "HH:mm:ss"; return f.string(from: at) }
+    private func note(_ what: String) { let at = Date(); list.append(["at": Self.clock(at), "what": what]); log("EVENT \(Self.clock(at)) \(what)") }
+
+    /// Called on the main thread; the observers run there too.
+    func begin() {
+        let center = NotificationCenter.default
+        func on(_ name: Notification.Name, _ act: @escaping (Notification) -> Void) { observers.append(center.addObserver(forName: name, object: nil, queue: .main, using: act)) }
+        on(UIApplication.didEnterBackgroundNotification) { [weak self] _ in self?.left() }
+        on(UIApplication.willEnterForegroundNotification) { [weak self] _ in self?.back() }
+        on(UIApplication.protectedDataWillBecomeUnavailableNotification) { [weak self] _ in self?.note("locked") }
+        on(UIApplication.protectedDataDidBecomeAvailableNotification) { [weak self] _ in self?.note("unlocked") }
+        on(AVAudioSession.interruptionNotification) { [weak self] n in
+            let began = (n.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt) == AVAudioSession.InterruptionType.began.rawValue
+            self?.note(began ? "sound taken by a call or another app" : "sound given back") }
+        if UIApplication.shared.applicationState == .background { left() }
+        watchMainThread()
+    }
+    func end() { observers.forEach(NotificationCenter.default.removeObserver); observers = []; timer?.cancel(); timer = nil }
+    private func left() { guard awaySince == nil else { return }; awaySince = Date(); timesAway += 1; note("background") }
+    private func back() { guard let since = awaySince else { return }; let s = Date().timeIntervalSince(since); awayBefore += s; awaySince = nil; note("foreground after \(Int(s)) s") }
+
+    // The watch counts its own ticks, not the clock: halted in the background it does not tick either.
+    private let queue = DispatchQueue(label: "self-test.watch"), main = pthread_mach_thread_np(pthread_self())
+    private var timer: DispatchSourceTimer?, asked = false, missed = 0
+    private func watchMainThread() {
+        let t = DispatchSource.makeTimerSource(queue: queue); t.schedule(deadline: .now() + 5, repeating: 5)
+        t.setEventHandler { [weak self] in
+            guard let self else { return }
+            if self.asked {
+                self.missed += 1
+                if self.missed == 6 {
+                    let at = Self.clock(Date()), stack = self.mainStack(); self.log("STUCK \(at) the main thread gives no answer for 30 s; the voice's last note: \(SpeechBridge.lastNote)\n\(stack)")
+                    DispatchQueue.main.async { self.stood.append("\(at)\n\(stack)"); self.note("moves again") }
+                }
+            } else { self.asked = true; DispatchQueue.main.async { self.queue.async { self.asked = false; self.missed = 0 } } }
+        }
+        timer = t; t.resume()
+    }
+
+    /// Where the main thread stands: its return addresses, read while it is held (nothing allocated meanwhile), named after.
+    private func mainStack() -> String {
+        #if arch(arm64)
+        let deep = 48, found = UnsafeMutablePointer<UInt>.allocate(capacity: deep); defer { found.deallocate() }
+        var n = 0, state = arm_thread_state64_t(), size = mach_msg_type_number_t(MemoryLayout<arm_thread_state64_t>.size / MemoryLayout<UInt32>.size)
+        guard thread_suspend(main) == KERN_SUCCESS else { return "  (not readable)" }
+        let ok = withUnsafeMutablePointer(to: &state) { $0.withMemoryRebound(to: natural_t.self, capacity: Int(size)) { thread_get_state(main, ARM_THREAD_STATE64, $0, &size) } }
+        if ok == KERN_SUCCESS {
+            found[0] = UInt(state.__pc); found[1] = UInt(state.__lr); n = 2
+            var frame = UInt(state.__fp), pair: (UInt, UInt) = (0, 0)
+            while n < deep, frame != 0, frame % 8 == 0 {
+                var got: vm_size_t = 0
+                let read = withUnsafeMutablePointer(to: &pair) { vm_read_overwrite(mach_task_self_, vm_address_t(frame), 16, vm_address_t(UInt(bitPattern: $0)), &got) }
+                guard read == KERN_SUCCESS, got == 16, pair.1 != 0 else { break }
+                found[n] = pair.1; n += 1
+                guard pair.0 > frame else { break }; frame = pair.0
+            }
+        }
+        thread_resume(main)
+        return (0..<n).map { i in
+            let address = found[i] & 0x0000_007f_ffff_ffff   // without the pointer's signature
+            var info = Dl_info(); guard dladdr(UnsafeRawPointer(bitPattern: address), &info) != 0 else { return "  \(i) 0x\(String(address, radix: 16))" }
+            let image = info.dli_fname.map { (String(cString: $0) as NSString).lastPathComponent } ?? "?", base = UInt(bitPattern: info.dli_fbase)
+            return "  \(i) \(image) \(info.dli_sname.map { String(cString: $0) } ?? "?") image+0x\(String(address - base, radix: 16))"
+        }.joined(separator: "\n")
+        #else
+        return "  (not read on this processor)"
+        #endif
+    }
+}

@@ -209,6 +209,7 @@ PHONE=$(xcrun devicectl list devices 2>/dev/null | grep physical | grep -E 'conn
 if [ -z "$PHONE" ]; then note "iPhone 實機自我測試：沒有連著 iPhone，這次沒在 iPhone 上測"
 elif xcrun devicectl device info lockState --device "$PHONE" 2>/dev/null | grep -q 'passcodeRequired: true'; then note "iPhone 實機自我測試：手機鎖著，這次沒在 iPhone 上測"
 elif ios/device-test.sh --rounds 1 > "$OUT/ios-device-test.log" 2>&1; then cp test-results/ios-device/result.txt "$OUT/ios-device-result.txt"; note "iPhone 實機自我測試：通過（每一關走一輪）"
+elif grep -q '^NOT FINISHED' "$OUT/ios-device-test.log" && ! grep -q '^FAIL' "$OUT/ios-device-test.log"; then note "iPhone 實機自我測試：沒跑完（測試中手機被拿去用或連不上），這次不算測過"
 else FAILED="$FAILED ios-device-test"; note "iPhone 實機自我測試：有失敗，檢查中（$(grep -m1 '^FAIL' "$OUT/ios-device-test.log" | cut -c1-80)）"; fi
 
 step "7. Android"
