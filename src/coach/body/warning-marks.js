@@ -8,8 +8,8 @@
 // By its shape it is neither a load (a circle) nor a muscle (a glow on her skin), whatever colours one can tell apart (marks.js).
 // Safety comes before the switch 「受力點和肌肉」: it is drawn with it off too.
 import * as THREE from 'three';
-import { stageBones } from './effort.js?v=0.20.49';
-import { reducedMotion } from '../../devices/display/motion.js?v=0.20.49';
+import { stageBones } from './effort.js?v=0.20.50';
+import { reducedMotion } from '../../devices/display/motion.js?v=0.20.50';
 
 // ---- what is shown (no 3D: tests/warning-marks.test.js) ----
 /** Metres on her: an arrow's length (across; along a leg it is shorter, to end on the thigh or the calf), its half width at the head, a ✕'s half size, the gap between, half a foot's print. */
