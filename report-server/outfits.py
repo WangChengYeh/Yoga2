@@ -48,12 +48,28 @@ def drive_folder():
     return next((f for f in found if os.path.isdir(f)), None)
 
 
+def log_reads(output):
+    """Log timings only, even if the job timed out with partial output."""
+    if isinstance(output, bytes):
+        output = output.decode('utf-8', errors='replace')
+    for line in output.splitlines():
+        if re.fullmatch(r'OUTFIT_READ (top|bottom) [12] \d+\.\d+s (ok|absent|timeout|error)', line):
+            print(line, flush=True)
+
+
 def run_job(picture, folder, coach, glb):
-    done = subprocess.run(['node', os.path.join(ROOT, 'scripts/outfit-job.mjs'), picture, folder, coach, '--glb', glb], capture_output=True, text=True, timeout=420)
-    lines = [l for l in done.stdout.splitlines() if l.startswith('JOB_')]
-    if lines and lines[-1].startswith('JOB_OK'):
+    # One timeout for the whole job, including all garment attempts and the GLB.
+    try:
+        done = subprocess.run(['node', os.path.join(ROOT, 'scripts/outfit-job.mjs'), picture, folder, coach, '--glb', glb], capture_output=True, text=True, timeout=420)
+    except subprocess.TimeoutExpired as error:
+        log_reads(error.stdout or '')
+        return 'host'
+    log_reads(done.stdout)
+    lines = done.stdout.splitlines()
+    last = lines[-1].split() if lines else []
+    if done.returncode == 0 and len(last) >= 2 and last[0] == 'JOB_OK':
         return None
-    return (lines[-1].split(' ', 2) + ['', ''])[1] if lines else 'host'
+    return last[1] if len(last) >= 2 and last[0] == 'JOB_FAIL' else 'host'
 
 
 class Outfits:

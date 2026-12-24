@@ -102,8 +102,11 @@ if worn:
     # Rows from the shoulders down: a short top ends above the ribs.
     hs = np.linspace(.95, -.5, 146); seen = [row(h) for h in hs]; chest_ = [c for (n, c), h in zip(seen, hs) if h > .45 and n > RULE['clothShare']]; low_ = [c for (n, c), h in zip(seen, hs) if -.14 < h < -.03 and n > RULE['clothShare']]
     ref_top = np.median(chest_, 0) if len(chest_) > RULE['minTopRows'] else None; ref_low = np.median(low_, 0) if len(low_) > RULE['minBottomRows'] else None; same = ref_top is not None and ref_low is not None and apart(ref_top, ref_low) < 9
-    if kind == 'top' and ref_top is None: raise SystemExit('COACH_FAIL no top is worn in the picture')
-    if kind == 'bottom' and ref_low is None: raise SystemExit('COACH_FAIL no trousers are worn in the picture')
+    if (kind == 'top' and ref_top is None) or (kind == 'bottom' and ref_low is None):
+        reason = 'no top is worn in the picture' if kind == 'top' else 'no trousers are worn in the picture'
+        if not more: raise SystemExit('COACH_FAIL ' + reason)  # outfit-photo asks for this particular garment
+        print('CLOTHES_ABSENT', kind, reason, flush=True)  # the host checks both garments
+        raise SystemExit(0)
     # Where the top ends: from there down it is the trousers' colour, or skin, for good.
     below = [n < .5 or (ref_low is not None and c is not None and (apart(c, ref_low) < 10 or (ref_top is not None and apart(c, ref_low) < apart(c, ref_top)))) for n, c in seen]; last = max((k for k in range(len(hs)) if not below[k] and hs[k] > -.3), default=None); first = next((k for k, (n, c) in enumerate(seen) if n > .5), 0); gap = next((k for k in range(first + 3, len(hs) - 3) if hs[k] > .02 and all(n < .5 for n, c in seen[k:k + 4])), None)
     hem_ = (hs[min(last + 1, len(hs) - 1)] if last is not None else .1) if not same else hs[gap] if gap is not None else .1  # under the lowest row of the top's own colour: a print the colour of skin makes holes higher up
