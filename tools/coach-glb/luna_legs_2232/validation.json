@@ -1,0 +1,18 @@
+{
+  "changed": 927,
+  "duplicates": 185,
+  "triangles": 1564,
+  "holds": 58,
+  "distinct": 37,
+  "minDot": 0.9468684334944564,
+  "minAreaRatio": 0.6458850617534369,
+  "worst": {
+    "lesson": "y1-triangle",
+    "t": 19.5,
+    "face": [
+      11809,
+      11784,
+      11807
+    ]
+  }
+}

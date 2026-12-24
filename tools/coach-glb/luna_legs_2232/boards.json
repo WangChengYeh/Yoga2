@@ -1,0 +1,136 @@
+{
+  "model_sha256": {
+    "before": "8234ed3944c0f9641866102291e7e46d8c98d46216ac11d9e51857df62d3b2b4",
+    "after": "5a21d6263f6757d78b5461087b00de8082b05649944bd7960820d6fec3e34a9c"
+  },
+  "reference_sha256": {
+    "front": "aa77197c231c8ca4e6ab58fd2ff77944ddd217e7df6501595a5ad8c58e537684",
+    "side": "3211abc8c0e54f7905e90cc8ca3aaeb69aa7e3cfabe2765ad175e5ecbd67aabf",
+    "back": "f0e5ec15605fbfd1412fdbb87ed006796a9ae773e903f42d97a19173282c0ad8"
+  },
+  "changed_leg_pixels": {
+    "front": 4227,
+    "side": 4194,
+    "back": 3377
+  },
+  "tree_joint_delta_mm": {
+    "tree-left": {
+      "LeftUpLeg": 0.002037556642213435,
+      "LeftLeg": 0.023881653677555157,
+      "LeftFoot": 0.027916223317777322,
+      "LeftToeBase": 0.06518384833055678,
+      "RightUpLeg": 0.0020375566421810243,
+      "RightLeg": 0.001037488190187308,
+      "RightFoot": 2.9249414794502075e-10,
+      "RightToeBase": 2.8864072883685827e-10
+    },
+    "tree-left-knee": {
+      "LeftUpLeg": 0.002037556642213435,
+      "LeftLeg": 0.023881653677555157,
+      "LeftFoot": 0.027916223317777322,
+      "LeftToeBase": 0.06518384833055678,
+      "RightUpLeg": 0.0020375566421810243,
+      "RightLeg": 0.001037488190187308,
+      "RightFoot": 2.9249414794502075e-10,
+      "RightToeBase": 2.8864072883685827e-10
+    },
+    "tree-right": {
+      "LeftUpLeg": 0.002993838759312333,
+      "LeftLeg": 0.0015244770266203624,
+      "LeftFoot": 2.680148144354453e-10,
+      "LeftToeBase": 2.1950529001296356e-10,
+      "RightUpLeg": 0.002993838759289004,
+      "RightLeg": 0.03629118206773388,
+      "RightFoot": 0.0403483851675557,
+      "RightToeBase": 0.09415153929812038
+    },
+    "tree-right-knee": {
+      "LeftUpLeg": 0.002993838759312333,
+      "LeftLeg": 0.0015244770266203624,
+      "LeftFoot": 2.680148144354453e-10,
+      "LeftToeBase": 2.1950529001296356e-10,
+      "RightUpLeg": 0.002993838759289004,
+      "RightLeg": 0.03629118206773388,
+      "RightFoot": 0.0403483851675557,
+      "RightToeBase": 0.09415153929812038
+    }
+  },
+  "over_0_01_mm": [
+    [
+      "tree-left",
+      "LeftLeg",
+      0.023881653677555157
+    ],
+    [
+      "tree-left",
+      "LeftFoot",
+      0.027916223317777322
+    ],
+    [
+      "tree-left",
+      "LeftToeBase",
+      0.06518384833055678
+    ],
+    [
+      "tree-left-knee",
+      "LeftLeg",
+      0.023881653677555157
+    ],
+    [
+      "tree-left-knee",
+      "LeftFoot",
+      0.027916223317777322
+    ],
+    [
+      "tree-left-knee",
+      "LeftToeBase",
+      0.06518384833055678
+    ],
+    [
+      "tree-right",
+      "RightLeg",
+      0.03629118206773388
+    ],
+    [
+      "tree-right",
+      "RightFoot",
+      0.0403483851675557
+    ],
+    [
+      "tree-right",
+      "RightToeBase",
+      0.09415153929812038
+    ],
+    [
+      "tree-right-knee",
+      "RightLeg",
+      0.03629118206773388
+    ],
+    [
+      "tree-right-knee",
+      "RightFoot",
+      0.0403483851675557
+    ],
+    [
+      "tree-right-knee",
+      "RightToeBase",
+      0.09415153929812038
+    ]
+  ],
+  "maximum_joint_delta_mm": 0.09415153929812038,
+  "paired_shots": 23,
+  "output_sha256": {
+    "standing-front.jpg": "89f605fe97930e1086e5a2542497d5fb4b3c9a09a42b2675c28384e70569e90d",
+    "legs-front.jpg": "873c97da891392e17dd0a4d7ece6ff8a92ec0b488e3097e7e97961345d6f6660",
+    "standing-side.jpg": "c3e626c109bf2784b000081987b41886d78f6939c67156a9b0405cd64e751cd3",
+    "legs-side.jpg": "1cfc1215740738f24c52c79e464c112887a9f2b3592e98c056038a55e112e400",
+    "standing-back.jpg": "21c1cc199b5db3082c822e80d2072b8bf53bb149e804178d4cd91e12980c5701",
+    "legs-back.jpg": "b174c392904a584fb65d024af53f9a83eac025193a24297ec9a6d7e7affd0514",
+    "pose-squat.jpg": "1b30c8ba0239d869376d98ee61c311e7bbdd6a5d464d2fb5725cd21985f559d1",
+    "pose-warrior.jpg": "23aa8686f04bdcba15acf3f56d863e48430483163e017624f697651b3fe0609f",
+    "pose-lunge.jpg": "c9445907163fb679b76369cb01042b722bece0a2dcd797e0d5b2dff1d5744b51",
+    "pose-tree.jpg": "08c1897946aec191bf0c20cf745830ffd17c802b4a7960ce953effdab56cde52",
+    "pose-fold.jpg": "7dd2e4a9836460bafd13c97e08b2b42a3818b341c8db72ea2d776dc18d6c07b3",
+    "legs.json": "e17624d36c76878fe5cd8d0002d7e7c4146102c1bce34db059cda0694a2ce7c1"
+  }
+}
