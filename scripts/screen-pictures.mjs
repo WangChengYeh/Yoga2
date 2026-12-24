@@ -5,7 +5,9 @@
 //   - in a lesson, a part of the coach outside the picture;
 //   - buttons on top of each other, words cut off, a page wider than the screen.
 //
-//   npm run test:pictures                       (--levels 4,7  --sizes upright,side,desktop  --coach orange  --url https://…)
+//   npm run test:pictures                       (--levels 4,7  --sizes upright,side,desktop  --coach orange  --url https://…
+//                                               --pet black: a cat goes with her (orange, black, grey, shiba)  --moments 8: of each show, 3 unless said
+//                                               --shows: the shows alone, no lesson and no result)
 // Writes test-results/pictures/<coach>/: <place>-<size>.jpg, result.json. No sound; no report is sent and no AI is downloaded.
 import { closeWithTool } from './close-with-tool.mjs';
 import { createServer } from 'node:http';
@@ -18,6 +20,7 @@ import { COACHES } from '../src/coach/model/coaches.js';
 import { LEVELS } from '../src/levels/index.js';
 import { CHAPTERS } from '../src/levels/chapters.js';
 import { levelOrder, isLesson, ROOMS } from '../src/coach/roam/level-layout.js';
+import { MY_PETS_KEY, TOWN_PETS } from '../src/flow/my-pets.js';
 import { inFront, outside } from './screen-pictures/judge.mjs';
 
 const arg = (name, or = null) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? or : process.argv[i + 1]; };
@@ -26,7 +29,9 @@ const SIZES = { upright: [390, 844, true], side: [926, 428, true], desktop: [128
 const sizes = arg('sizes', 'upright,side,desktop').split(','), only = arg('levels', '').split(',').filter(Boolean).map(Number);
 const coach = COACHES.find(c => c.id === arg('coach', 'luna'));
 if (!coach || sizes.some(s => !SIZES[s])) { console.error(`--coach ${COACHES.map(c => c.id).join('|')}, --sizes ${Object.keys(SIZES).join(',')}`); process.exit(2); }
-const out = resolve('test-results/pictures', coach.id); await rm(out, { recursive: true, force: true }); await mkdir(out, { recursive: true });
+const pet = arg('pet'), moments = Number(arg('moments', '3')), showsOnly = process.argv.includes('--shows');
+if ((pet && !TOWN_PETS.some(t => t.id === `town:${pet}`)) || !(moments >= 1)) { console.error(`--pet ${TOWN_PETS.map(t => t.id.slice(5)).join('|')}, --moments 1 or more`); process.exit(2); }
+const out = resolve('test-results/pictures', pet ? `${coach.id}-${pet}` : coach.id); await rm(out, { recursive: true, force: true }); await mkdir(out, { recursive: true });
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.wasm': 'application/wasm', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.mp3': 'audio/mpeg' };
 const server = arg('url') ? null : createServer(async (q, r) => { let path = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (path.endsWith('/')) path += 'index.html'; if (path.includes('..')) { r.writeHead(400); return r.end(); }
   try { const d = await readFile(join(process.cwd(), path)); r.writeHead(200, { 'content-type': types[extname(path)] || 'application/octet-stream' }); r.end(d); } catch { r.writeHead(404); r.end(); } });
@@ -50,6 +55,7 @@ try {
   for (const d of ['Page', 'Runtime', 'Network']) await send(`${d}.enable`);
   await send('Network.setBlockedURLs', { urls: ['*api.github.com*', '*trycloudflare*', '*ngrok*', '*huggingface*', '*.litertlm*'] });
   for (const f of ['./random-person/in-page.js', './screen-pictures/in-page.js']) await send('Page.addScriptToEvaluateOnNewDocument', { source: await readFile(new URL(f, import.meta.url), 'utf8') });
+  if (pet) await send('Page.addScriptToEvaluateOnNewDocument', { source: `localStorage.setItem(${JSON.stringify(MY_PETS_KEY)}, ${JSON.stringify(JSON.stringify({ list: [], with: `town:${pet}` }))})` });
   await turnTo(sizes[0]); await send('Page.navigate', { url });
   for (let i = 0; ; i++) { if (i > 300) throw new Error('the page did not get ready in 90 s'); try { if (await page(`return Boolean(L && document.getElementById('loading')?.hidden)`)) break; } catch { /* loading */ } await sleep(300); }
   if (coach.file) await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), from = p => new URL(p + v.search, v).href, { coachFile } = await import(from('./coach/model/coaches.js')), glb = await (await fetch(coachFile(${JSON.stringify(coach.file)}))).blob(), files = new DataTransfer(); files.items.add(new File([glb], ${JSON.stringify(coach.name)} + '.glb'));
@@ -104,7 +110,8 @@ try {
     try {
       const seconds = await page(`if (L.state.phase !== 'map') { L.dispatch({ type: 'map' }); await until(() => L.state.phase === 'map', 15000); await sleep(1500); }
         L.dispatch({ type: 'go', id: ${JSON.stringify(level.id)} }); if (!await until(() => L.state.phase === 'show' && L.showTime > 1, 90000)) throw new Error('its show did not start: ' + L.state.phase); return L.state.showSeconds || 0;`);
-      for (const [i, part] of [.15, .5, .85].entries()) { if (!seconds && i) break; if (seconds) await page(`L.holdShow(${(seconds * part).toFixed(1)}); await sleep(600);`); await take(`${n}-show-${i + 1}`); }
+      for (const [i, part] of Array.from({ length: moments }, (_, i) => .15 + (moments > 1 ? .7 * i / (moments - 1) : 0)).entries()) { if (!seconds && i) break; if (seconds) await page(`L.holdShow(${(seconds * part).toFixed(1)}); await sleep(600);`); await take(`${n}-show-${i + 1}`); }
+      if (showsOnly) { await page('L.holdShow(null);'); continue; }
       await page(`L.holdShow(null); L.dispatch({ type: 'skip', by: 'pictures' }); if (!await until(() => L.state.phase === 'lesson', 15000)) throw new Error('no lesson: ' + L.state.phase); await sleep(4000);`);
       await take(`${n}-lesson-1`, { lesson: true });
       // Without the camera too: her picture is then the whole screen, seen from farther back (第 4 關's railing stood before that one only).

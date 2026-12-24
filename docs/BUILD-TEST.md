@@ -208,6 +208,7 @@ node scripts/scenario.mjs tower --url https://wangchengye.github.io/Yoga2/
 npm run test:pictures                                    # 全部關卡
 npm run test:pictures -- --levels 4,7 --sizes side       # 只看幾關、只看橫拿
 npm run test:pictures -- --coach orange                  # 換一位教練
+npm run test:pictures -- --pet black --moments 8 --shows # 帶黑貓，只看表演，每場拍 8 個時刻
 npm run test:pictures -- --url https://wangchengyeh.github.io/Yoga2/   # 看線上版
 ```
 
