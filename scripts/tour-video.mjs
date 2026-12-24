@@ -17,6 +17,7 @@ import { mkdtempSync, mkdirSync, createWriteStream, writeFileSync, readFileSync,
 import { join, resolve, basename } from 'node:path';
 import { tmpdir, homedir } from 'node:os';
 import { findChrome } from './chrome.mjs';
+import { SILENT_PAGE } from './silent-page.mjs';
 import { detect, judge } from './tour-video-check.mjs';
 
 const run = promisify(execFile), sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -72,7 +73,7 @@ try {
   await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: SCALE, mobile: true });
   await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
   for (const name of ['__tourSpeak', '__tourCancel', '__tourAudio', '__tourAudioStart']) await send('Runtime.addBinding', { name });
-  await send('Page.addScriptToEvaluateOnNewDocument', { source: PAGE });
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: SILENT_PAGE }); await send('Page.addScriptToEvaluateOnNewDocument', { source: PAGE });
 
   // The picture: the newest frame Chrome gives, written 30 times a second from the start.
   let frame = null, t0 = 0, written = 0;

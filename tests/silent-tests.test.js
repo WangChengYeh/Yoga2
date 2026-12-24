@@ -38,7 +38,7 @@ test('issue 1781: every Chrome a script or a test starts is muted', () => {
 test('issue 1781: every test on a phone sets its volume to 0, and that of the page', () => {
   for (const f of ['scripts/android-web-test.sh', 'scripts/android-release-test.sh']) assert.match(read(f), /\. scripts\/android-volume\.sh; quiet_volume 0/, f);
   assert.match(read('scripts/android-web-test.sh'), /trap 'put_volume_back; /, 'its own end puts the volume back');
-  assert.match(read('scripts/release-test.mjs'), /if \(attach\) await send\('Page\.addScriptToEvaluateOnNewDocument', \{ source: SILENT_PAGE \}\)/);
+  assert.match(read('scripts/release-test.mjs'), /\n  await send\('Page\.addScriptToEvaluateOnNewDocument', \{ source: SILENT_PAGE \}\);/, 'on a phone and on the Mac');
   assert.ok(GUARD.startsWith(SILENT_PAGE), 'the random taps'); assert.match(read('scripts/android-lesson-video.mjs'), /\$\{SILENT_PAGE\}/);
   assert.match(read('scripts/android-self-test.mjs'), /if \(!HEARD\) await js\(`\$\{SILENT_PAGE\}/);
 });
@@ -54,4 +54,10 @@ test('issue 1781: a test that must be heard runs by day only, 9:00 to 21:00 in T
   assert.equal(percent(false), '0'); assert.equal(percent(false, { SOUND_VOLUME: '40' }), '0', 'a volume asked for does not make it day'); assert.equal(percent(true), '15'); assert.equal(percent(true, { SOUND_VOLUME: '40' }), '40');
   assert.match(NIGHT, /9:00 to 21:00 in Taipei/); assert.match(read('scripts/sound-check.mjs'), /byDay\(\);\n/); assert.match(read('scripts/sound-check.mjs'), /for \(const level of levels\) \{\n    byDay\(\);/, 'and stops when the evening comes');
   assert.match(read('scripts/android-self-test.mjs'), /if \(!HEARD\) \{ record\('the microphone hears a person', null, NIGHT\)/, 'skipped, not passed');
+});
+
+test('issue 1781: a script that opens the app in Chrome makes the page itself silent before it loads: --mute-audio may let the voice through, which the system speaks', () => {
+  for (const f of ['release-test', 'random-person', 'scenario', 'screen-pictures', 'tour-video', 'run-voice-ai-qa', 'run-e2e-video', 'building-pictures', 'check-file-versions']) {
+    const s = read(`scripts/${f}.mjs`), silent = s.indexOf('{ source: SILENT_PAGE }'), opens = s.indexOf("send('Page.navigate'"); assert.ok(silent > 0 && opens > silent, f);
+  }
 });

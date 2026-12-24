@@ -10,6 +10,7 @@
 // checked: what was heard, what the coach did, where she ended up; result.json and SUMMARY.md say.
 import { closeWithTool } from './close-with-tool.mjs';
 import { freePort } from './chrome.mjs';
+import { SILENT_PAGE } from './silent-page.mjs';
 import { createServer } from 'node:http';
 import { readFile, mkdir, writeFile, rm } from 'node:fs/promises';
 import { spawn, execFile } from 'node:child_process';
@@ -87,7 +88,7 @@ try {
     if (m.id && waiting.has(m.id)) { waiting.get(m.id)(m); waiting.delete(m.id); } };
   await send('Runtime.enable'); await send('Page.enable'); await send('Runtime.addBinding', { name: '__systemAsk' });
   await send('Emulation.setFocusEmulationEnabled', { enabled: true });
-  await send('Page.addScriptToEvaluateOnNewDocument', { source: SYSTEM_BRIDGE(status) });
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: SILENT_PAGE }); await send('Page.addScriptToEvaluateOnNewDocument', { source: SYSTEM_BRIDGE(status) });
   await send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/?voice=ai` });
   for (let i = 0; i < 120; i++) { await sleep(500); if ((await value(`document.getElementById('local-ai-status')?.textContent||''`))?.startsWith('AI 對話已開啟') && await value('Boolean(window.__yoga2Tools)')) break; }
   console.log('ready:', await value(`document.getElementById('local-ai-status')?.textContent`));
