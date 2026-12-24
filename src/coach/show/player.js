@@ -120,7 +120,20 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     if (!settle) return;
     // To where the lesson itself will stand the camera, asked each frame: the picture's shape changes under way (the person's camera
     // comes on), and she moves. Her size goes evenly: place and lens each on their own way made her a third as large in the middle.
-    const k = Math.min(1, (now() - settle.start) / SETTLE_MS), e = k * k * (3 - 2 * k), { shot } = settle, view = lessonView?.() || settle.view;
+    const k = Math.min(1, (now() - settle.start) / SETTLE_MS), { shot } = settle, view = lessonView?.() || settle.view;
+    // The show's shot may have stood for two people, and the picture is half as high once the lesson's own bars and the person's camera are
+    // there: she was out of it for most of a second (夜市格鬥 skipped half way, issue 2197). On the way she is in the picture: where the
+    // glide would not have her, it goes on from the first place that has.
+    let e = Math.max(k * k * (3 - 2 * k), settle.from || 0); settleTo(e, shot, view); while (e < 1 && !inPicture()) settleTo(e = Math.min(1, e + .04), shot, view);
+    settle.from = e; if (k >= 1) settle = null;
+  }
+  /** Is she in the picture now: her head and her hips between its sides, her head under its top? */
+  function inPicture() {
+    camera.updateMatrixWorld(true); const [x, y] = [.97, 1];
+    return [HER[0][1], HER[1][1]].every(h => { P.set(0, h, 0).project(camera); return P.z < 1 && Math.abs(P.x) < x && P.y < y; });
+  }
+  /** The camera at e of the way (0-1) from the show's shot to the lesson's view. */
+  function settleTo(e, shot, view) {
     const zoom = 1 + ((view.zoom ?? 1) - 1) * e, tan = fov => Math.tan(fov * Math.PI / 360), fov = shot.fov + (view.fov - shot.fov) * e;
     // Round her: what the show looked at, and what a lesson before a wall looks at, may lie metres behind her, and she went out of the picture on the way.
     const herAt = ({ pos, target }) => { const way = target.clone().sub(pos).normalize(), deep = P.set(0, HER[1][1], 0).sub(pos).dot(way); return deep > .5 ? pos.clone().addScaledVector(way, deep) : target; }, start = herAt(shot), end = herAt(view);
@@ -130,7 +143,6 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     stageCamera.copyPosition(from.normalize().lerp(to.normalize(), e).normalize().multiplyScalar(far).add(look));
     stageCamera.fov = fov; stageCamera.magnify = zoom; if (view.shift) stageCamera.shift(view.shift.x * e, view.shift.y * e, view.shift); stageCamera.project();
     if (controls) { stageCamera.copyTarget(look); stageCamera.update(); } else stageCamera.lookAt(look);
-    if (k >= 1) settle = null;
   }
   // The mat is put away while a show plays and opens from under her feet when it ends.
   // Only here is it said whether it lies there. A show hides it while it builds and puts back what it found when it goes,
