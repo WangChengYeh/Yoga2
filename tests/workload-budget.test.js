@@ -32,3 +32,17 @@ test('30-minute synthetic overload/recovery replay keeps bounded factors/history
  }
  assert.equal(minimum,.25);assert.equal(h.b.cpuFactor,1);assert.equal(h.b.gpuFactor,1);assert.equal(h.b.windows,1800);
 });
+test('issue 2145: the pose model in its worker is not the main thread: 0.45 of drawing and 0.3 of pose keep the full rate; a worker full by itself is busy',()=>{
+ const h=harness();for(let i=0;i<60;i++){h.b.recordCPU(300,{worker:true});h.step({},450);}assert.equal(h.b.cpuFactor,1);
+ const m=harness();for(let i=0;i<3;i++){m.b.recordCPU(300);m.step({},450);}assert.equal(m.b.cpuFactor,.75,'read on the main thread it still counts');
+ const w=harness();for(let i=0;i<3;i++){w.b.recordCPU(800,{worker:true});w.step({},100);}assert.equal(w.b.cpuFactor,.75);assert.equal(w.b.cpu.reason,'worker-task-time');
+});
+test('issue 2145: putting up a level is not a busy phone; the same work afterwards is',()=>{
+ let t=0,at='map';const b=new DualWorkload({now:()=>t,place:()=>at}),step=(o={})=>{t+=1000;b.sample(o);},slow={loopDelayMs:3600,completion:{supported:true,pending:4,oldestPendingMs:2900}};
+ for(let i=0;i<10;i++)step();
+ at='enter';b.slowVision();for(let i=0;i<20;i++){step(slow);b.slowVision();}
+ at='show';b.slowVision();for(let i=0;i<3;i++)step(slow);
+ assert.equal(b.cpuFactor,1);assert.equal(b.gpuFactor,1);
+ for(let i=0;i<6;i++)step(slow);assert.equal(b.cpuFactor,.75);assert.equal(b.gpuFactor,.75);
+ t+=6000;b.sample();b.slowVision();assert.equal(b.cpuFactor,.5,'a slow look in the show itself still counts');
+});
