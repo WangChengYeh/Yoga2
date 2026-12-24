@@ -7,7 +7,7 @@ import { motionAt } from './course.js?v=0.20.34';
 /** life: a clock (seconds) for her breathing and balance (life.js); none (tests, checks) and she holds still. */
 export const TILT_HIP = .6, TILT_HIP_STUBBY = .44, TURN_OUT_THIGH = .5;
 // A fold's legs: how far they lean back for the trunk's weight (rad, most where the trunk is level and reaches out farthest), and half the soft knees' bend.
-export const FOLD_BACK = .12, FOLD_SOFT = 5 * Math.PI / 180;
+export const FOLD_BACK = .19, FOLD_SOFT = 5 * Math.PI / 180;
 // A lunge's legs (戰士二式) turn out 0.8 at the hip, the rest below the knee: all at the hip, the front thigh's inner side by the
 // groin sank to 0.69 of its thickness (issue 1826); at 0.8 it keeps 0.80 and the knee over the toes. Under 0.75 the shin swings round the bent knee: its front loses its round (issue 1494) and the front knee no longer carries most (issue 1498).
 export const TURN_OUT_LUNGE = .8;
