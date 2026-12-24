@@ -94,6 +94,8 @@ export function kittens(list) {
   }), Infinity);
   return {
     group, get count() { return all.length; },
+    /** She is down on the mat, her head toward +x: one that has a place for that (down) is there, or its face looks out from beside hers (issue 2147). */
+    floor(on) { for (const a of all) if (a.down) a.k.group.position.set(...(on ? a.down : a.at)); },
     /** Where each one is now, in the world: { x, y, z, turn, size, doing }. */
     spots() { group.updateWorldMatrix(true, true); return all.map(a => { const e = a.k.group.matrixWorld.elements; return { x: e[12], y: e[13], z: e[14], turn: Math.atan2(e[8], e[10]), head: a.k.head.getWorldPosition(new THREE.Vector3()).toArray(), size: a.size || 1, doing: a.k.doing }; }); },
     /** All of it, ears to tail: a box in the world, as it stands now. */
