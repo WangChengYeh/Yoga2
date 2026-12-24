@@ -4,7 +4,7 @@
 // Nothing in the repository is written, and nothing is sent anywhere; the caller deletes the folder.
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { findBlender } from './coach/tools.mjs';
@@ -36,15 +36,66 @@ if (narrowArgs) {
     console.log('JOB_OK baked top bottom'); process.exit(0);
   }
 }
+// performance.now() includes picture preparation and any narrow bake. Leave the host time
+// to collect the failure before its 420 s limit. A spawnSync timeout of zero means no limit.
+function timeLeft() {
+  const ms = Math.floor(420_000 - performance.now() - 1_000);
+  if (ms <= 0) stop('host', 'outfit job timed out');
+  return ms;
+}
+
+async function readGarment(kind) {
+  const data = join(out, `${kind}.json`), image = join(out, `${kind}.webp`);
+  const args = ['-b', '--factory-startup', '--python-exit-code', '1', '--python', join(root, 'scripts/coach/read_clothes.py'), '--', out, kind, join(out, 'reference.json')];
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const began = performance.now();
+    const log = state => console.log(`OUTFIT_READ ${kind} ${attempt} ${((performance.now() - began) / 1000).toFixed(2)}s ${state}`);
+    try {
+      // A killed Blender may have written just one of the two files.
+      await rm(data, { force: true });
+      await rm(image, { force: true });
+      const r = spawnSync(blender, args, { encoding: 'utf8', timeout: Math.min(150_000, timeLeft()), killSignal: 'SIGKILL' });
+      if (r.error) throw r.error;
+      if (r.signal || r.status !== 0) throw new Error(r.signal || `Blender exited ${r.status}`);
+      const absent = r.stdout.match(/^CLOTHES_ABSENT (top|bottom) (.+)$/m);
+      if (absent?.[1] === kind) {
+        log('absent');
+        return { notes: [`${kind}: ${absent[2]}`] };
+      }
+      if (!/^CLOTHES_OK\b/m.test(r.stdout)) throw new Error('no reader result');
+      const { lengths, notes } = JSON.parse(await readFile(data, 'utf8'));
+      const picture = await readFile(image, 'base64');
+      const size = kind === 'top' ? lengths?.hem : lengths?.length;
+      if (typeof lengths !== 'object' || Array.isArray(lengths) || !Number.isFinite(size) || !Array.isArray(notes) || !picture) throw new Error('incomplete reader result');
+      log('ok');
+      return { garment: { kind, ...lengths, picture }, notes };
+    } catch (error) {
+      const reason = error.code === 'ETIMEDOUT' ? 'timeout' : 'error';
+      log(reason);
+      if (attempt === 2) stop('host', `${kind} reader ${reason} after two attempts`);
+    }
+  }
+}
+
 const result = { notes: [] };
 for (const kind of ['top', 'bottom']) {
-  const r = spawnSync(blender, ['-b', '--factory-startup', '--python-exit-code', '1', '--python', join(root, 'scripts/coach/read_clothes.py'), '--', out, kind, join(out, 'reference.json')], { encoding: 'utf8', timeout: 150000 });
-  if (!/CLOTHES_OK/.test(r.stdout || '')) { result.notes.push(`${kind}: ${(`${r.stderr}${r.stdout}`.match(/COACH_FAIL (.*)$/m) || [0, 'not read'])[1]}`); continue; }
-  const { lengths, notes } = JSON.parse(await readFile(join(out, `${kind}.json`), 'utf8')); result[kind] = { kind, ...lengths, picture: (await readFile(join(out, `${kind}.webp`))).toString('base64') }; result.notes.push(...notes);
+  const { garment, notes } = await readGarment(kind);
+  if (garment) result[kind] = garment;
+  result.notes.push(...notes);
 }
+timeLeft();
 if (!result.top && !result.bottom) stop('clothes', result.notes.join('; ') || 'no clothes found');
-await writeFile(join(out, 'result.json'), JSON.stringify(result));
 if (glb) { const c = COACHES.find(x => x.id === coach), { notes, ...wear } = result; const own = await readFile(join(root, c.file ? `public/coaches/${c.file}` : 'public/models/luna-v2.glb'));
   // The clothes drawn into her own pictures, so the file shows them wherever it is opened; and written in its notes too, for the app to give them their volume.
-  let drawn = own; try { drawn = await bakeWear(own, wear); } catch (error) { console.log(`  note the clothes were not drawn into the file: ${String(error.message).slice(0, 120)}`); }
-  await writeFile(resolve(glb), withWear(drawn, { coach, ...wear })); } console.log(`JOB_OK ${['top', 'bottom'].filter(k => result[k]).join(' ')}`);
+  const signal = AbortSignal.timeout(timeLeft());
+  let drawn = own;
+  try { drawn = await bakeWear(own, wear, signal); } catch (error) {
+    if (signal.aborted) stop('host', 'outfit job timed out');
+    console.log(`  note the clothes were not drawn into the file: ${String(error.message).slice(0, 120)}`);
+  }
+  timeLeft();
+  await writeFile(resolve(glb), withWear(drawn, { coach, ...wear }));
+}
+timeLeft();
+await writeFile(join(out, 'result.json'), JSON.stringify(result));
+console.log(`JOB_OK ${['top', 'bottom'].filter(k => result[k]).join(' ')}`);

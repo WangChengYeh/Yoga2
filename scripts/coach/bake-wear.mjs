@@ -5,6 +5,8 @@
 //   node scripts/coach/bake-wear.mjs <in.glb> <wear.json> <out.glb>        wear.json: { top?: { …, picture: base64 webp }, bottom?: {…} }
 import { createServer } from 'node:http'; import { spawn } from 'node:child_process'; import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { extname, join, resolve } from 'node:path'; import { tmpdir } from 'node:os'; import { fileURLToPath } from 'node:url'; import { findChrome } from '../chrome.mjs';
+import { once } from 'node:events';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 const root = fileURLToPath(new URL('../../', import.meta.url)), types = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json' };
 const PAGE = `<!doctype html><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script><script type="module">
@@ -52,14 +54,14 @@ export function withImages(glb, images) {
 }
 
 /** glb: a Buffer; wear: { top?, bottom? } → the GLB with them drawn in. */
-export async function bakeWear(glb, wear) {
+export async function bakeWear(glb, wear, signal) {
   const server = createServer(async (q, r) => { const path = decodeURIComponent(new URL(q.url, 'http://x').pathname); try { const body = path === '/' ? PAGE : path === '/__in.glb' ? glb : path === '/__wear.json' ? JSON.stringify(wear) : await readFile(join(root, path.replace(/\.\./g, ''))); r.writeHead(200, { 'content-type': path === '/' ? 'text/html' : types[extname(path)] || 'application/octet-stream' }); r.end(body); } catch { r.writeHead(404); r.end(); } });
-  await new Promise(ok => server.listen(0, '127.0.0.1', ok)); const profile = await mkdtemp(join(tmpdir(), 'yoga2-bake-')), sleep = ms => new Promise(r => setTimeout(r, ms));
+  await new Promise(ok => server.listen(0, '127.0.0.1', ok)); const profile = await mkdtemp(join(tmpdir(), 'yoga2-bake-'));
   const browser = spawn(findChrome(), ['--headless=new', `--user-data-dir=${profile}`, '--remote-debugging-port=0', '--no-first-run', `http://127.0.0.1:${server.address().port}/`], { stdio: 'ignore' });
   try {
-    let target; for (let i = 0; i < 60 && !target; i++) { await sleep(300); try { const port = (await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).split('\n')[0]; target = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === 'page'); } catch { /* not up yet */ } }
-    if (!target) throw new Error('Chrome did not start'); const ws = new WebSocket(target.webSocketDebuggerUrl); await new Promise(ok => { ws.onopen = ok; }); let got = null; ws.onmessage = e => { got = JSON.parse(e.data).result?.result?.value ?? got; };
-    for (let i = 0; i < 400 && !got; i++) { ws.send(JSON.stringify({ id: i + 1, method: 'Runtime.evaluate', params: { expression: 'window.result', returnByValue: true } })); await sleep(500); }
+    let target; for (let i = 0; i < 60 && !target; i++) { await sleep(300, null, { signal }); try { const port = (await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).split('\n')[0]; target = (await (await fetch(`http://127.0.0.1:${port}/json`, { signal })).json()).find(t => t.type === 'page'); } catch { /* not up yet */ } }
+    if (!target) throw new Error('Chrome did not start'); const ws = new WebSocket(target.webSocketDebuggerUrl); await once(ws, 'open', { signal }); let got = null; ws.onmessage = e => { got = JSON.parse(e.data).result?.result?.value ?? got; };
+    for (let i = 0; i < 400 && !got; i++) { ws.send(JSON.stringify({ id: i + 1, method: 'Runtime.evaluate', params: { expression: 'window.result', returnByValue: true } })); await sleep(500, null, { signal }); }
     ws.close(); if (!got?.startsWith('{')) throw new Error(got || 'no picture'); const images = JSON.parse(got); if (!Object.values(images).some(i => i.changed > 1000)) throw new Error('nothing was drawn'); return withImages(glb, images);
   } finally { browser.kill(); server.close(); await sleep(300); await rm(profile, { recursive: true, force: true }).catch(() => {}); }
 }
