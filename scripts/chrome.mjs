@@ -14,3 +14,8 @@ export function findChrome(env = process.env, platform = process.platform, exist
 /** A port nobody uses, from the system. Each script guessed one in a range of its own, the ranges met, and a second script drove the first one's
  *  Chrome: a pose review ended a web full test in its last minute (2026-12-23). */
 export const freePort = () => new Promise((ok, no) => { const s = createServer(); s.once('error', no); s.listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => ok(port)); }); });
+
+/** What the picture tools draw with: a Mac's graphics card, which leaves its processor free (the person, 2026-12-25: 「改用顯示卡」); elsewhere
+ *  (GitHub's machines have no graphics card) and with YOGA2_SOFTWARE=1, the processor. */
+export const drawWith = (env = process.env, platform = process.platform) => platform === 'darwin' && !env.YOGA2_SOFTWARE
+  ? ['--use-angle=metal', '--enable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];

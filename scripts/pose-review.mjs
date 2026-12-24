@@ -10,7 +10,7 @@ import { closeWithTool } from './close-with-tool.mjs';
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
-import { findChrome, freePort } from './chrome.mjs';
+import { drawWith, findChrome, freePort } from './chrome.mjs';
 import { extname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import assert from 'node:assert/strict';
@@ -90,7 +90,7 @@ const server = createServer(async (q, r) => {
 
 const profile = await mkdtemp(join(tmpdir(), 'yoga2-pose-sheet-'));
 const browser = spawn(chrome, ['--headless=new', '--mute-audio', '--js-flags=--stack-size=500', `--user-data-dir=${profile}`, `--remote-debugging-port=${debugPort}`, '--no-first-run', '--no-sandbox', '--disable-dev-shm-usage',
-  '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--window-size=900,900', 'about:blank'], { stdio: 'ignore' });
+  ...drawWith(), '--window-size=900,900', 'about:blank'], { stdio: 'ignore' });
 closeWithTool(browser);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let result, errors = [];

@@ -11,6 +11,8 @@ COACH=orange,man npm run test:pose-review       # 只拍幾位教練（luna、or
 ZOOM=3 ONLY=y1-squat npm run test:pose-review   # 放大
 ```
 
+在 Mac 上用顯示卡畫（人 2026-12-25：「改用顯示卡」），把處理器留給別的工作；GitHub 的機器沒有顯示卡，用處理器畫。在 Mac 上要用處理器畫，前面加 `YOGA2_SOFTWARE=1`。`test:pose-sheet` 和拍畫面的工具用同一條規則（`scripts/chrome.mjs` 的 `drawWith`）。
+
 輸出在 `test-results/pose-sheet/all-<課程>.png`，角度在 `all-measures.json`；阿橘和阿中的檔名後面多 `-orange`、`-man`。每一列也寫這個動作的參考檢查：綠色 ✓ 都通過，紅色 ✗ 寫出哪一條不合。
 
 參考資料：[references/exercise-analysis.pdf](references/exercise-analysis.pdf)（運動訓練重點整理，人提供），以及下表連到的網頁。網頁照片只拿來對照，不放進 repo。
