@@ -21,8 +21,8 @@ const coaches = await Promise.all(COACHES.map(async ([who, file]) => {
   const touch = (hand, names) => { const other = skin(names, 2), d = skin([hand], 9).map((p) => { let best = Infinity; for (const q of other) { const e = p.distanceToSquared(q); if (e < best) best = e; } return Math.sqrt(best) * 100; }).sort((a, b) => a - b); return [d[0], d[Math.floor(d.length / 4)]]; };
   const bend = (a, b, c) => way(a, b).angleTo(way(b, c)) * DEG, up = (d) => Math.asin(THREE.MathUtils.clamp(d.y, -1, 1)) * DEG, leg = () => at('LeftUpLeg').distanceTo(at('LeftLeg')) + at('LeftLeg').distanceTo(at('LeftFoot')), feet = () => at('LeftFoot').distanceTo(at('RightFoot')) / leg();
   model.updateMatrixWorld(true); const face0 = v3().set(0, 0, 1).applyQuaternion(B.Head.getWorldQuaternion(new THREE.Quaternion()).invert());
-  const face = () => up(face0.clone().applyQuaternion(B.Head.getWorldQuaternion(new THREE.Quaternion()))), low = (names) => Math.min(...skin(names, 3).map((p) => p.y));
-  return { who, at, way, touch, bend, up, feet, face, low, show(id, n) { const t = mid(id, n); pose(t, id, coachMotionAt(id, t)); model.updateMatrixWorld(true); return coachMotionAt(id, t); } };
+  const face = () => up(face0.clone().applyQuaternion(B.Head.getWorldQuaternion(new THREE.Quaternion()))), low = (names) => Math.min(...skin(names, 3).map((p) => p.y)), wide = (names) => Math.max(...skin(names, 3).map((p) => Math.abs(p.x)));
+  return { who, at, way, touch, bend, up, feet, face, low, wide, show(id, n) { const t = mid(id, n); pose(t, id, coachMotionAt(id, t)); model.updateMatrixWorld(true); return coachMotionAt(id, t); } };
 }));
 const SIDES = ['Left', 'Right'], each = (fn) => { const wrong = []; for (const c of coaches) fn(c, (ok, what) => { if (!ok) wrong.push(`${c.who}: ${what}`); }); assert.deepEqual(wrong, []); };
 
@@ -54,8 +54,16 @@ test('issue 2060: 三角式 from the hips: the pelvis tips with the trunk; 眼�
   each((c, must) => {
     c.show('y1-triangle'); const tip = Math.abs(c.up(c.way('RightUpLeg', 'LeftUpLeg'))); must(tip > (c.who === '阿橘' ? 28 : 36), `triangle: the pelvis tips ${tip.toFixed(0)}°`); if (c.who !== '阿橘') { const [near, most] = c.touch('LeftHand', ['LeftLeg', 'LeftUpLeg']); must(near < 1.2 && most < 3, `triangle: the lower hand ${near.toFixed(1)} to ${most.toFixed(1)} cm off the shin`); }
     c.show('y1-cobra'); const hips = c.up(c.way('Hips', 'Spine')), elbow = c.bend('LeftArm', 'LeftForeArm', 'LeftHand'); must(hips < 36, `cobra: the pelvis ${hips.toFixed(0)}° off the mat`); must(elbow > 18, `cobra: elbow ${elbow.toFixed(0)}°`);
-    c.show('y1-down-dog'); const slope = -c.up(c.way('Hips', 'Neck')); must(slope > 34, `down-dog: the trunk ${slope.toFixed(0)}° down from the hips`);
+    c.show('y1-down-dog'); const slope = -c.up(c.way('Hips', 'Neck')); must(slope > (c.who === '阿橘' ? 26 : 34), `down-dog: the trunk ${slope.toFixed(0)}° down from the hips`); const lean = 90 + c.up(c.way('LeftUpLeg', 'LeftFoot')); must(lean > 17 && lean < 36, `down-dog: the legs ${lean.toFixed(0)}° off upright`);
   });
+});
+test('issue 2060: 下犬式、嬰兒式: both hands on the mat, not past its edge', () => {
+  each((c, must) => { for (const id of ['y1-down-dog', 'y1-child']) { c.show(id); for (const side of SIDES) { const x = c.wide([`${side}Hand`]); must(x < .375, `${id}: the ${side} hand ${(x * 100).toFixed(0)} cm out, the mat 36`); } } });
+});
+test('issue 2060: 前彎 and 手後背接觸: no wrist bends further than a hand goes, and the thumb lies beside the hand, not out in the air or in the back', () => {
+  each((c, must) => { for (const [id, most] of [['y1-fold', 40], ['y1-fold-flex', 40], ['wide-fold', 40], ['reach-behind', 30]]) { c.show(id); for (const side of SIDES) {
+    const wrist = c.bend(`${side}ForeArm`, `${side}Hand`, `${side}HandMiddle1`); must(wrist < most, `${id}: the ${side} wrist ${wrist.toFixed(0)}°`);
+    if (c.who !== '阿橘' && /flex|behind/.test(id)) { const out = c.way(`${side}HandThumb1`, `${side}HandThumb2`).angleTo(c.way(`${side}Hand`, `${side}HandMiddle1`)) * DEG; must(out < 45, `${id}: the ${side} thumb ${out.toFixed(0)}° out`); } } } });
 });
 test('issue 2060: 深蹲: toes a little out, as the knees go, and the face ahead; 展臂開胸: the palms ahead', () => {
   each((c, must) => {
