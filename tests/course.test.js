@@ -121,5 +121,5 @@ test('a course or lesson chosen by the address starts once: after a reload or an
   const own = courseURL(begun, 'mine-c'); assert.deepEqual(pageChoice(new URL(own).search, 3), { fresh: true, lesson: null }, 'a pack uploaded then opens at its first move');
   assert.equal(new URL(courseURL(begun)).searchParams.has('course'), false);
   const app = (await import('node:fs')).readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
-  assert.match(app, /if \(choice\.fresh\) history\.replaceState\(history\.state, '', begunURL\(location\.href\)\)/); assert.match(app, /if \(at && !choice\.fresh\)/);
+  assert.match(app, /if \(choice\.fresh\) history\.replaceState\(history\.state, '', begunURL\(location\.href\)\)/); assert.match(app, /if \(at && !choice\.fresh && early === null\)/, "nor when a movement was chosen while she came down (issue 2189)");
 });
