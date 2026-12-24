@@ -464,12 +464,15 @@ try {
   check('issue 297: 回報問題 asks for a one-line description first', i250.asked, i250);
   check('issue 348: without the line nothing is sent; the box is marked and the reminder stays in view', i250.required, i250);
   check('issue 250: 回報問題 says what happened right under the button', i250.inPlace && i250.afterButton && i250.shown, i250);
+  // The stand-in host has a name the app takes (only the two tunnels' names, issue 2080), its first part a letter longer than DNS allows, so that it is
+  // nobody's: the page keeps the address, and what it asks later, without the stand-in, goes nowhere.
+  const STAND_IN = `https://${'t'.repeat(64)}.trycloudflare.com`;
   // Issue 297 (second ask): 回報問題 sends one picture of the screen at the press, drawn without the
   // camera image (the camera is on here, a fake device), and no camera.png. The server is stubbed.
   const i297 = await page(`${H} const real=window.fetch; let body=null;
-    window.fetch=async(u,o)=>{u=String(u); if(/report-url/.test(u))return new Response(JSON.stringify({content:btoa(JSON.stringify({url:'https://reports.test'}))}));
-      if(u.startsWith('https://reports.test/api/status'))return new Response(JSON.stringify({ready:true})); // the host is asked first whether it answers (v0.18.100, two addresses)
-      if(u.startsWith('https://reports.test/'))return (body=new Uint8Array(await o.body.arrayBuffer()), new Response(JSON.stringify({url:'https://github.com/WangChengYeh/Yoga2/issues/1'})));
+    window.fetch=async(u,o)=>{u=String(u); if(/report-url/.test(u))return new Response(JSON.stringify({content:btoa(JSON.stringify({url:'${STAND_IN}'}))}));
+      if(u.startsWith('${STAND_IN}/api/status'))return new Response(JSON.stringify({ready:true})); // the host is asked first whether it answers (v0.18.100, two addresses)
+      if(u.startsWith('${STAND_IN}/'))return (body=new Uint8Array(await o.body.arrayBuffer()), new Response(JSON.stringify({url:'https://github.com/WangChengYeh/Yoga2/issues/1'})));
       return real(u,o);};
     try{ const cameraOn=Boolean(document.getElementById('camera-video')?.srcObject); document.getElementById('report-note').value='full test 297';
       document.getElementById('report-problem').click(); await until(()=>body||/回報成功|尚未完成/.test(document.getElementById('report-status').textContent),30000);
@@ -482,9 +485,9 @@ try {
   }
   // Issue 297 (third ask): the line can be said: 「回報問題」, then the next sentence.
   const i297v = await page(`${H} const $=id=>document.getElementById(id), real=window.fetch; let note=null;
-    window.fetch=async(u,o)=>{u=String(u); if(/report-url/.test(u))return new Response(JSON.stringify({content:btoa(JSON.stringify({url:'https://reports.test'}))}));
-      if(u.startsWith('https://reports.test/api/status'))return new Response(JSON.stringify({ready:true})); // the host is asked first whether it answers (v0.18.100, two addresses)
-      if(u.startsWith('https://reports.test/'))return (note=decodeURIComponent(o.headers['X-Report-Note']||''), new Response(JSON.stringify({url:'https://github.com/WangChengYeh/Yoga2/issues/1'})));
+    window.fetch=async(u,o)=>{u=String(u); if(/report-url/.test(u))return new Response(JSON.stringify({content:btoa(JSON.stringify({url:'${STAND_IN}'}))}));
+      if(u.startsWith('${STAND_IN}/api/status'))return new Response(JSON.stringify({ready:true})); // the host is asked first whether it answers (v0.18.100, two addresses)
+      if(u.startsWith('${STAND_IN}/'))return (note=decodeURIComponent(o.headers['X-Report-Note']||''), new Response(JSON.stringify({url:'https://github.com/WangChengYeh/Yoga2/issues/1'})));
       return real(u,o);};
     try{ const say=async t=>{$('voice-reply').textContent='';$('voice-input').value=t;$('voice-form').requestSubmit();await until(()=>$('voice-reply').textContent,8000);return $('voice-reply').textContent;};
       const asked=await say('回報問題'); const done=await say('教練不見了'); await until(()=>note!==null,30000);
