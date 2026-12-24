@@ -47,6 +47,9 @@ import { backFlaps } from '../tests/helpers/back-top.js';
 
 const attach = Number(process.argv.find(a => a.startsWith('--attach='))?.slice(9)) || 0;
 const issuesOnly = process.argv.includes('--issues');
+// --no-download: the web page asks before it downloads the AI's model; the test does not say yes, and leaves the AI out.
+// ATTACH_TAB: text in the address of the tab to test, in a browser where someone's own tabs are open too.
+const mayDownload = !process.argv.includes('--no-download'), attachTab = process.env.ATTACH_TAB || '';
 const desktop = process.argv.includes('--desktop'), device = attach ? 'app' : desktop ? 'desktop' : 'phone';
 const root = resolve('.'), out = resolve('test-results/release', device);
 const port = await freePort(), debugPort = await freePort();
@@ -87,7 +90,7 @@ const browser = attach ? null : spawn(chrome, ['--headless=new', `--user-data-di
 closeWithTool(browser);
 let shotN = 0;
 try {
-  let target; for (let i = 0; i < 60 && !target; i++) { await sleep(500); try { target = (await (await fetch(`http://127.0.0.1:${attach || debugPort}/json`)).json()).find(t => t.type === 'page' && (!attach || /appassets|^file:|^https?:/.test(t.url))); } catch { /* starting */ } }
+  let target; for (let i = 0; i < 60 && !target; i++) { await sleep(500); try { target = (await (await fetch(`http://127.0.0.1:${attach || debugPort}/json`)).json()).find(t => t.type === 'page' && (!attach || /appassets|^file:|^https?:/.test(t.url)) && t.url.includes(attachTab)); } catch { /* starting */ } }
   if (!target) throw new Error('Chrome did not start');
   const ws = new WebSocket(target.webSocketDebuggerUrl); await new Promise((ok, no) => { ws.addEventListener('open', ok, { once: true }); ws.addEventListener('error', no, { once: true }); });
   let id = 0; const waiting = new Map();
@@ -180,13 +183,14 @@ try {
     // The web (Android Chrome) asks before downloading the model: the test says yes, like the person would.
     const ai = await page(`const $=id=>document.getElementById(id),t0=performance.now();
       for(let i=0;i<20&&$('local-ai-retry')?.dataset.allow!=='1'&&!($('local-ai-status')?.textContent||'').startsWith('AI 對話已開啟');i++)await new Promise(r=>setTimeout(r,500));
-      if($('local-ai-retry')?.dataset.allow==='1')$('local-ai-retry').click();
+      if($('local-ai-retry')?.dataset.allow==='1'){if(!${mayDownload})return {left:true};$('local-ai-retry').click();}
       // A load the phone killed in an earlier run is remembered and not tried again by itself (issue 347);
       // on the test phone that was the last run's browser, not this version (issue 388): try again, as 重試 does.
       else if(/FAILED_BEFORE/.test($('local-ai-status')?.textContent||'')&&!$('local-ai-retry').hidden)$('local-ai-retry').click();
       for(let i=0;i<600&&!($('local-ai-status')?.textContent||'').startsWith('AI 對話已開啟');i++)await new Promise(r=>setTimeout(r,500));
       return {status:($('local-ai-status')?.textContent||'').slice(0,80),s:Math.round((performance.now()-t0)/1000)};`, 330000);
-    check('the AI loads on the phone', ai.status.startsWith('AI 對話已開啟'), `${ai.s} s: ${ai.status}`);
+    if (ai.left) { ai.status = ''; console.log('SKIP the AI on the phone: its model is not downloaded (--no-download)'); }
+    else check('the AI loads on the phone', ai.status.startsWith('AI 對話已開啟'), `${ai.s} s: ${ai.status}`);
     if (ai.status.startsWith('AI 對話已開啟')) {
       // What sound and camera were before the sentences: the camera wish is saved, so a phone whose
       // last session turned it off starts with it off (not the AI's doing).
