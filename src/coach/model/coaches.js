@@ -6,8 +6,8 @@ import { versioned } from '../../versioned.js?v=0.20.51';
 import { shared } from '../../show-kit/shared.js?v=0.20.51';
 export const COACHES = Object.freeze([
   Object.freeze({ id: 'luna', name: 'Luna', picture: 'luna.webp', ready: true }),
-  Object.freeze({ id: 'orange', name: '阿橘', was: '橘子', picture: 'orange.webp', ready: true, file: 'orange.glb', sha: 'caa9d80f25b8', bytes: 6325108 }),
-  Object.freeze({ id: 'man', name: '阿中', was: '男教練', picture: 'man.webp', ready: true, file: 'man.glb', sha: '66e6f36432b6', bytes: 6688396 }),
+  Object.freeze({ id: 'orange', name: '阿橘', was: '橘子', picture: 'orange.webp', ready: true, file: 'orange.glb', sha: 'e6ffe8b2a604', bytes: 6341852 }),
+  Object.freeze({ id: 'man', name: '阿中', was: '男教練', picture: 'man.webp', ready: true, file: 'man.glb', sha: '6930b31b614e', bytes: 6892880 }),
 ]);
 /** Luna's sporty outfit: the picture on her body (outfit.js), in public/coaches/ too. */
 export const SPORTY = Object.freeze({ file: 'luna-sporty.jpg', sha: '739353c90e3d', bytes: 330019 });

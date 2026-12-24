@@ -12,6 +12,7 @@
 // --download tests the real download instead (into .cache/voice-ai-chrome, reused later).
 import { closeWithTool } from './close-with-tool.mjs';
 import { freePort } from './chrome.mjs';
+import { SILENT_PAGE } from './silent-page.mjs';
 import { createServer } from 'node:http';
 import { readFile, mkdir, writeFile, stat } from 'node:fs/promises';
 import { createReadStream, existsSync } from 'node:fs';
@@ -90,7 +91,7 @@ async function runModel(size) {
     await send('Runtime.enable'); await send('Page.enable'); await send('Network.enable'); await send('Network.setCacheDisabled', { cacheDisabled: true });
     await send('Emulation.setFocusEmulationEnabled', { enabled: true });
     // --download stands in for the person's click on 「允許下載 AI 模型」.
-    if (tool) { await send('Runtime.addBinding', { name: '__systemAsk' }); await send('Page.addScriptToEvaluateOnNewDocument', { source: SYSTEM_BRIDGE(status) }); }
+    await send('Page.addScriptToEvaluateOnNewDocument', { source: SILENT_PAGE }); if (tool) { await send('Runtime.addBinding', { name: '__systemAsk' }); await send('Page.addScriptToEvaluateOnNewDocument', { source: SYSTEM_BRIDGE(status) }); }
     await send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__yoga2LocalModels=${JSON.stringify(localModels)};${modelFile ? '' : "localStorage.setItem('yoga2.llm.allowDownload','1');"}` });
     await send('Page.navigate', { url: `${base}?voice=ai&aimodel=${size}` });
     const started = Date.now(); let state;

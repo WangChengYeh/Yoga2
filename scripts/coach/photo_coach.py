@@ -23,7 +23,7 @@ from PIL import Image, ImageOps
 from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates
 from scipy.interpolate import RBFInterpolator
 
-BASE_SHA256 = "66e6f36432b65f32692e5b4e3d400a9c1b9eebf42a8e7ff4e6c8cd8c0690b69a"
+BASE_SHA256 = "6930b31b614e7ef756302da936d504a9162a09a2c5b1a9a674250b2c7cb2f8a0"
 REFERENCE_SIZE = (1774, 887)
 
 class GLB:

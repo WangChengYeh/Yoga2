@@ -16,6 +16,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { extname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { drawWith, findChrome, freePort } from './chrome.mjs';
+import { SILENT_PAGE } from './silent-page.mjs';
 import { COACHES } from '../src/coach/model/coaches.js';
 import { LEVELS } from '../src/levels/index.js';
 import { CHAPTERS } from '../src/levels/chapters.js';
@@ -54,7 +55,7 @@ try {
   const turnTo = async size => { const [width, height, mobile] = SIZES[size]; await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: mobile ? 2 : 1, mobile, screenOrientation: width > height ? { type: 'landscapePrimary', angle: 90 } : { type: 'portraitPrimary', angle: 0 } }); await send('Emulation.setTouchEmulationEnabled', { enabled: mobile, maxTouchPoints: 5 }); };
   for (const d of ['Page', 'Runtime', 'Network']) await send(`${d}.enable`);
   await send('Network.setBlockedURLs', { urls: ['*api.github.com*', '*trycloudflare*', '*ngrok*', '*huggingface*', '*.litertlm*'] });
-  for (const f of ['./random-person/in-page.js', './screen-pictures/in-page.js']) await send('Page.addScriptToEvaluateOnNewDocument', { source: await readFile(new URL(f, import.meta.url), 'utf8') });
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: SILENT_PAGE }); for (const f of ['./random-person/in-page.js', './screen-pictures/in-page.js']) await send('Page.addScriptToEvaluateOnNewDocument', { source: await readFile(new URL(f, import.meta.url), 'utf8') });
   if (pet) await send('Page.addScriptToEvaluateOnNewDocument', { source: `localStorage.setItem(${JSON.stringify(MY_PETS_KEY)}, ${JSON.stringify(JSON.stringify({ list: [], with: `town:${pet}` }))})` });
   await turnTo(sizes[0]); await send('Page.navigate', { url });
   for (let i = 0; ; i++) { if (i > 300) throw new Error('the page did not get ready in 90 s'); try { if (await page(`return Boolean(L && document.getElementById('loading')?.hidden)`)) break; } catch { /* loading */ } await sleep(300); }
