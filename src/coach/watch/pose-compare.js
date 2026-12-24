@@ -39,11 +39,15 @@ const WHOLE = Object.freeze({
 const swapped = (side, how) => { const s = side === 'left' ? '左' : '右', o = s === '左' ? '右' : '左', b = side === 'left' ? 25 : 26;
   return { whole: true, key: 'down', b, ...{ front: { name: '前後腳', cue: `前後腳換過來，${s}腳在前`, say: `換${s}腳在前` }, bend: { name: '彎的膝蓋', cue: `換邊：${s}膝彎，${o}腿伸直`, say: `換${s}膝彎` },
     lift: { name: '抬起來的腳', cue: `換腳：${s}腳抬起來，${o}腳站穩`, say: `換${s}腳抬起來` } }[how] }; };
-/** 樹式, 戰士二式: does the person lift, or bend, the other leg? */
+/** 樹式, 戰士二式: does the person lift, or bend, the other leg, or (樹式) none? */
 function otherLeg(user, target) {
   const t = torso(user), side = target?.tree || target?.frontKnee?.wide && target.frontKnee.side; if (!t || !side) return null;
   const [mine, other] = side === 'left' ? [27, 28] : [28, 27], knee = i => angle(user, i - 4, i - 2, i);
-  if (target.tree) return user[mine] && user[other] && user[mine][1] - user[other][1] > t.len * .3 ? swapped(side, 'lift') : null;
+  if (target.tree) {
+    const up = user[mine] && user[other] ? (user[other][1] - user[mine][1]) / t.len : null, [s, o] = side === 'left' ? ['左', '右'] : ['右', '左']; if (up == null) return null;
+    // Both feet on the floor (not yet up, or down again after a wobble): the foot is what to lift, not a knee to bend.
+    return up < -.3 ? swapped(side, 'lift') : Math.abs(up) < .15 ? { ...swapped(side, 'lift'), cue: `${s}腳抬起來，腳掌貼${o}腿內側`, say: `${s}腳抬起來` } : null;
+  }
   return knee(mine) != null && knee(other) != null && knee(mine) - knee(other) > 25 ? swapped(side, 'bend') : null;
 }
 /** Nothing done of it is this far off, and the other way at most twice that: too far for 保持 to count (HOLD_AT, KEY_ROOM). */
@@ -295,7 +299,7 @@ export function evaluate(user, coach, body = null, holding = null, side = false,
   // is at most that joint's own score plus KEY_ROOM. Wrists and ankles are left out: the picture reads them poorly.
   const key = rows.filter((r) => r.diff != null && KEY_JOINTS.has(r.j.key)).sort((a, b) => b.diff - a.diff)[0];
   const average = n ? sum / n : 0; let score = key ? Math.min(average, key.score + KEY_ROOM) : average;
-  const warning = body && warningOf(body.target, body.metrics, holding);
+  const warning = body && !seen.otherFoot && !other /* the wrong foot in front: that knee is the back one, it bends to the floor; first the feet are changed over */ && warningOf(body.target, body.metrics, holding);
   if (warning) score = Math.min(score, 100 - WHOLE_OFF * 1.7 + KEY_ROOM); // a knee that can get hurt is no 「像教練 9」: as with nothing done of the whole body's part
   if (warning) worst = { j: warning, tgt: null, cur: null, diff: warning.error, score: null, warning: true };
   else if (worst) worst = { ...worst, say: spokenCue(worst, user, coach, { side, folding, seat: Boolean(body?.target?.padded), lower: Boolean(body?.target?.lower), lunge: body?.target?.frontKnee != null && !body.target.frontKnee.wide, knee: rows.find(r => r.j.key === `${worst.j.key[0]}knee`) }) };

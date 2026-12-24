@@ -41,3 +41,18 @@ test('issue 2150: the glide to the mat goes to where the lesson itself will stan
   assert.ok(Math.min(...sizes) >= Math.min(from, to) - .01 && Math.max(...sizes) <= Math.max(from, to) + .06, sizes.map(s => s.toFixed(2)).join(' '));
   for (let i = 1; i < sizes.length; i++) assert.ok(Math.abs(sizes[i] - sizes[i - 1]) < .08, `no jump: ${sizes[i - 1].toFixed(2)} to ${sizes[i].toFixed(2)}`);
 });
+const glideFrom = (t, shot, view) => {
+  let at = 1000; t.mock.method(performance, 'now', () => at);
+  const scene = new THREE.Scene(), place = new THREE.Group(); scene.add(place); const camera = new THREE.PerspectiveCamera(12, .5, .1, 60), stageCamera = createStageCamera({ camera });
+  const player = createShowPlayer({ document: globalThis.document, scene, camera, stageCamera, getCoach: () => null, show: () => null, venue: () => ({ group: place, mat: { x: 0, z: 0 } }), practiceView: () => view, lessonView: () => ({ ...view, zoom: 1, shift: null }), onRuntime() {}, changed() {}, sayInTurn() {} });
+  player.settleAt({ end: { x: 0, z: 0, heading: 0 }, stage: new THREE.Group(), shot }); const seen = [];
+  for (let i = 0; i <= 40; i++) { player.step(); camera.updateMatrixWorld(); const p = new THREE.Vector3(0, 1, 0).project(camera); seen.push({ x: p.x, y: p.y, z: camera.position.z }); at += 40; } return seen;
+};
+test('issue 2150: a show that looked at something metres behind her: she stays in the picture all the way to the lesson', (t) => {
+  const V = (...a) => new THREE.Vector3(...a), seen = glideFrom(t, { pos: V(3, 1.6, 3), target: V(-4, 1, -4), fov: 60 }, { pos: V(0, .9, 11), target: V(0, .9, 0), fov: 12 });
+  assert.ok(seen.every(p => Math.abs(p.x) < .8 && Math.abs(p.y) < .8), seen.map(p => p.x.toFixed(2)).join(' '));
+});
+test('issue 2150: a show left while it is seen through her own eyes: a cut, not a way out through her head', (t) => {
+  const V = (...a) => new THREE.Vector3(...a), view = { pos: V(0, .9, 11), target: V(0, .9, 0), fov: 12 }, seen = glideFrom(t, { pos: V(0, 1.6, .1), target: V(0, 1.4, -5), fov: 60, eyes: true }, view);
+  assert.ok(seen.every(p => Math.abs(p.z - 11) < 1e-6));
+});

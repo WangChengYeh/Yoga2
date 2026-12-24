@@ -164,10 +164,10 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   // added or its GLB come: how many things it has, looked at once a second); the car and the cats move and are no wall.
   // The ground under the camera: the slope and the hill outside the road, the street inside it.
   let townWay = null, townKey = -1, lookedAt = -Infinity;
-  const things = () => { let n = 0; const skip = new Set([...carObjects, cats.group]); const count = o => { if (skip.has(o) || !o.visible) return; if (o.isMesh) n++; o.children.forEach(count); }; count(world); return n; }; // the car and cats come and go: not walls
+  const things = () => { let n = 0; const skip = new Set([...carObjects, cats.group, stops.group]); const count = o => { if (skip.has(o) || !o.visible) return; if (o.isMesh) n++; o.children.forEach(count); }; count(world); return n; }; // the car and cats come and go: not walls
   stageCamera.walls = (at, toward, options) => {
     if (!world.visible) return Infinity;
-    const now = performance.now(); if (!townWay || now - lookedAt > 1000) { lookedAt = now; const key = things(); if (key !== townKey) { townKey = key; townWay = createWayBack(world, { wide: TOWN_WIDE, skip: [...carObjects, cats.group] }); } }
+    const now = performance.now(); if (!townWay || now - lookedAt > 1000) { lookedAt = now; const key = things(); if (key !== townKey) { townKey = key; townWay = createWayBack(world, { wide: TOWN_WIDE, skip: [...carObjects, cats.group, stops.group /* a stop's sign between her and the shot behind the taxi brought the camera down to the back of her head at every ride */] }); } }
     return townWay(new THREE.Vector3(...at), new THREE.Vector3(...toward), options);
   };
   stageCamera.ground = (x, z) => (inCity(x, z) ? groundAt(x, z) : Math.max(groundAt(x, z), groundOut(x, z)));

@@ -1,7 +1,7 @@
 // The town's camera: the program's shot plus what the person changed (issues 305, 710, 713, 907). Part 1 of 2 (#1606).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FLOOR, townFit, town, clearance, tool, walk } from './helpers/play-town.js';
+import { EYE_Y, FLOOR, townFit, town, clearance, tool, walk } from './helpers/play-town.js';
 
 test('issue 305: what the person changed is on every shot, stays as she walks, and a new place resets it', () => {
   const t = town(); t.play.run([walk('right', 400)]); t.run(200); assert.equal(t.play.state.shot, 'street'); assert.ok(t.controls.target.distanceTo(t.eyes()) < 1e-6, 'the street view looks at her eyes');
@@ -45,4 +45,11 @@ test('issue 2150: the phone turned in a room: the row is laid out again for the 
   turn(2.16); t.play.aim('row', { now: true }); t.run(5); const lying = t.away(); assert.ok(upright > lying * 1.3, `${upright} ${lying}`);
   turn(.46); assert.ok(Math.abs(t.away() - upright) < 1e-6, `${t.away()} ${upright}`);
   t.fingers({ turnDeg: 20 }); turn(2.16); assert.equal(t.play.state.adjust.turnDeg, 20, 'the person\'s own turn stays');
+});
+test('issue 2150: a taxi stop\'s sign is no wall: seen past it, the camera does not come down to the back of her head', async () => {
+  const { STOPS } = await import('../src/coach/roam/taxi-stops.js'), t = town();
+  for (const s of Object.values(STOPS).filter(s => !s.hill)) for (const up of [1, 1.5, 2, 2.5, 3]) {
+    const dx = s.sign[0] - s.x, dz = s.sign[1] - s.z, d = Math.hypot(dx, dz), way = t.stage.walls([s.x, EYE_Y, s.z], [s.x + dx / d * 9, EYE_Y + up, s.z + dz / d * 9]);
+    assert.ok(way > 5, `${s.id}, ${up} m up over 9: ${way}`);
+  }
 });

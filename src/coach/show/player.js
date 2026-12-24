@@ -122,9 +122,11 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     // comes on), and she moves. Her size goes evenly: place and lens each on their own way made her a third as large in the middle.
     const k = Math.min(1, (now() - settle.start) / SETTLE_MS), e = k * k * (3 - 2 * k), { shot } = settle, view = lessonView?.() || settle.view;
     const zoom = 1 + ((view.zoom ?? 1) - 1) * e, tan = fov => Math.tan(fov * Math.PI / 360), fov = shot.fov + (view.fov - shot.fov) * e;
-    const from = shot.pos.clone().sub(shot.target), to = view.pos.clone().sub(view.target), high = (far, lens, z) => Math.max(1e-3, far * tan(lens) / z);
+    // Round her: what the show looked at, and what a lesson before a wall looks at, may lie metres behind her, and she went out of the picture on the way.
+    const herAt = ({ pos, target }) => { const way = target.clone().sub(pos).normalize(), deep = P.set(0, HER[1][1], 0).sub(pos).dot(way); return deep > .5 ? pos.clone().addScaledVector(way, deep) : target; }, start = herAt(shot), end = herAt(view);
+    const from = shot.pos.clone().sub(start), to = view.pos.clone().sub(end), high = (far, lens, z) => Math.max(1e-3, far * tan(lens) / z);
     const far = high(from.length(), shot.fov, 1) ** (1 - e) * high(to.length(), view.fov, view.zoom ?? 1) ** e * zoom / tan(fov);
-    look.lerpVectors(shot.target, view.target, e);
+    look.lerpVectors(start, end, e);
     stageCamera.copyPosition(from.normalize().lerp(to.normalize(), e).normalize().multiplyScalar(far).add(look));
     stageCamera.fov = fov; stageCamera.magnify = zoom; if (view.shift) stageCamera.shift(view.shift.x * e, view.shift.y * e, view.shift); stageCamera.project();
     if (controls) { stageCamera.copyTarget(look); stageCamera.update(); } else stageCamera.lookAt(look);
@@ -346,7 +348,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     // the mat under her feet.
     leave() {
       const end = playing ? standing(playing.rig) : null;
-      const shot = playing ? { pos: camera.position.clone(), target: (controls?.target || look).clone(), fov: camera.fov } : null;
+      const shot = playing ? { pos: camera.position.clone(), target: (controls?.target || look).clone(), fov: camera.fov, eyes: fromEyes } : null;
       until = 0; this.stop(); // the lesson is a new scene: stageCamera.scene
       return { end, shot };
     },
@@ -370,6 +372,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       // still has the camera the lesson cannot put its view there first, and the glide went from the show's close-up to
       // the same close-up.
       settle = { start: reducedMotion() ? -Infinity : now(), shot, view: front ? { pos: front.pos, target: front.target, fov: front.fov } : { pos: camera.position.clone(), target: controls ? controls.target.clone() : new THREE.Vector3(), fov: camera.fov } }; turning = { start: now(), heading: end.heading };
+      if (shot.eyes) { settle.start = -Infinity; turning = null; } // out of her own eyes the way led through her head and shoulder: a cut
       settleStep();
       unrollMat();
     },
