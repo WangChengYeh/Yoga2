@@ -57,7 +57,7 @@ const wrapAngle = a => Math.atan2(Math.sin(a), Math.cos(a));
 // The music came with the level's pack (devices/net): never asked for a second time at the start of the show.
 const soundFile = (base, id) => { const url = `${base}${id}/audio.mp3`, held = fromPack(url); return held === url ? versioned(url) : held; };
 
-export function createShowPlayer({ document, scene, camera, controls, practiceView = null /* () => the lesson's front view (devices/stage-camera/practice-view.js) */, wayBack = null /* how far back the camera may go (flow/place-behind.js) */, stageCamera: stage, picture = null, slots = createSlots(document), sound = null, voice = { pause: () => false, resume() {} }, getCoach = () => null, coachReady = () => null, onFailure = () => {}, show, venue, onRuntime = () => {}, sayInTurn = () => {}, changed = () => {}, begun = () => {} /* the tap a show waited for has come */ }) {
+export function createShowPlayer({ document, scene, camera, controls, practiceView = null /* () => the lesson's front view (devices/stage-camera/practice-view.js) */, lessonView = null /* () => where the lesson's own framing would stand the camera now; null: the front view */, wayBack = null /* how far back the camera may go (flow/place-behind.js) */, stageCamera: stage, picture = null, slots = createSlots(document), sound = null, voice = { pause: () => false, resume() {} }, getCoach = () => null, coachReady = () => null, onFailure = () => {}, show, venue, onRuntime = () => {}, sayInTurn = () => {}, changed = () => {}, begun = () => {} /* the tap a show waited for has come */ }) {
   let fromEyes = false; // the picture is from her own eyes now (camera.eyes)
   let aside = null; // she walks aside while the show stands still (walk-aside.js, issue 1298)
   // The camera as the show's (devices/stage-camera): its shots go in only while the camera follows the show.
@@ -118,9 +118,15 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
   function turnLeft() { if (!turning) return 0; const k = Math.min(1, (now() - turning.start) * 1.6 / SETTLE_MS); if (k >= 1) turning = null; return turning ? wrapAngle(turning.heading) * (1 - k * k * (3 - 2 * k)) : 0; }
   function settleStep() {
     if (!settle) return;
-    const k = Math.min(1, (now() - settle.start) / SETTLE_MS), e = k * k * (3 - 2 * k), { shot, view } = settle;
-    stageCamera.lerpPosition(shot.pos, view.pos, e); stageCamera.fov = shot.fov + (view.fov - shot.fov) * e; stageCamera.project();
+    // To where the lesson itself will stand the camera, asked each frame: the picture's shape changes under way (the person's camera
+    // comes on), and she moves. Her size goes evenly: place and lens each on their own way made her a third as large in the middle.
+    const k = Math.min(1, (now() - settle.start) / SETTLE_MS), e = k * k * (3 - 2 * k), { shot } = settle, view = lessonView?.() || settle.view;
+    const zoom = 1 + ((view.zoom ?? 1) - 1) * e, tan = fov => Math.tan(fov * Math.PI / 360), fov = shot.fov + (view.fov - shot.fov) * e;
+    const from = shot.pos.clone().sub(shot.target), to = view.pos.clone().sub(view.target), high = (far, lens, z) => Math.max(1e-3, far * tan(lens) / z);
+    const far = high(from.length(), shot.fov, 1) ** (1 - e) * high(to.length(), view.fov, view.zoom ?? 1) ** e * zoom / tan(fov);
     look.lerpVectors(shot.target, view.target, e);
+    stageCamera.copyPosition(from.normalize().lerp(to.normalize(), e).normalize().multiplyScalar(far).add(look));
+    stageCamera.fov = fov; stageCamera.magnify = zoom; if (view.shift) stageCamera.shift(view.shift.x * e, view.shift.y * e, view.shift); stageCamera.project();
     if (controls) { stageCamera.copyTarget(look); stageCamera.update(); } else stageCamera.lookAt(look);
     if (k >= 1) settle = null;
   }
@@ -278,7 +284,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     stop() {
       // Left while the camera still glides to the mat: the glide and the mat are where they were going, now. The glide went on in
       // the town, over the town's lens, and the lens it was at then was kept as the yoga hall's.
-      this.endGlide(); turning = null; if (unroll) { unroll.start = -Infinity; unrollStep(); }
+      if (settle) { this.endGlide(); stageCamera.shift(); stageCamera.magnify = 1; } turning = null; if (unroll) { unroll.start = -Infinity; unrollStep(); }
       if (!playing) return;
       const { rig, player, camera: was, audio, listening } = playing;
       aside?.cancel(); aside = null;
