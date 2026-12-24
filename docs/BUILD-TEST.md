@@ -70,7 +70,7 @@ ios/package.sh --device --team 9TB3JTL899        # 真的 iPhone：簽名、用 
 ```
 
 - 自我測試檢查：頁面、iOS 語音辨識、3D 場景、網頁的每個檔案都來自 App 本身、中文語音、Apple Intelligence（只回報）、本機 AI 載入並跑兩句話。Apple 內建 AI 有回答時跑兩次：Apple 內建 AI 一次、Gemma 4 一次（`--no-system-ai`）。WebGPU 只回報，AI 不用它。
-- 這台 Mac 只裝了 iOS 17.5 模擬器，所以模擬器上只驗到「沒有 Apple Intelligence 就用 Gemma 4」；Apple 內建 AI 要 iOS 26 以上的模擬器或真的 iPhone。
+- 這台 Mac 有 iOS 17.5 和 27.2 的模擬器。`ios/test.sh` 預設用 17.5 的 iPhone 15 Pro，只驗到「沒有 Apple Intelligence 就用 Gemma 4」；Apple 內建 AI 要 iOS 26 以上的模擬器，或支援的真 iPhone。
 - `.ipa` 用人的 Personal Team 簽名，只能裝在登記過的 iPhone 上。
 - **要人動手**：
   - 簽名時，鑰匙圈可能跳出要 Mac 密碼的視窗，請人輸入。

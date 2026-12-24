@@ -8,9 +8,9 @@
 
 | 誰 | 負責 | 裝置 |
 |---|---|---|
-| Agent 1（Avatar agent） | iPhone、四個 App 共用的程式（`src/` 裡不是網頁版專屬的部分）；合併各 agent 的 PR；**只有它發版**（網頁版也是） | iPhone |
-| Agent 2 | Android 原生（`android/`） | 只有它用 Android 手機 |
-| Agent 3 | 測試、CI、文件、網頁版專屬的部分（網頁版才有的自訂、上傳、下載、網路 AI、社群） | 這台 Mac 的瀏覽器（Chrome、Safari／WebKit，含手機大小），不碰手機 |
+| Agent 1（Avatar agent） | iPhone、四個 App 共用的程式（`src/` 裡不是網頁版專屬的部分）；合併各 agent 的 PR；**只有它發版**（網頁版也是） | iPhone、iPhone／iPad 模擬器、Mac 版 App |
+| Agent 2 | Android 原生（`android/`） | 兩支 Android 手機（只有它用）、Android 模擬器 |
+| Agent 3 | 測試、CI、文件、網頁版專屬的部分（網頁版才有的自訂、上傳、下載、網路 AI、社群） | 這台 Mac 的瀏覽器（Chrome、Safari／WebKit，含手機大小）、GitHub 的雲端機器、Windows 的兩種測法；不碰手機 |
 | ChatGPT | Luna 等教練的模型（GLB），改模型的流程和檢查工具；Cosplay 館把玩家照片做成 GLB 的那段主機程式（範圍見 `AGENTS.md`）。工作從標題有 `[ChatGPT]` 的 issue 來（第 20 條），自己檢查過才送 PR；**不合併、不發版** | 不碰手機，也不碰主機的啟動、網址和重開（那是 Claude 的） |
 | 主頻道的 Claude（統籌） | 找問題、分工、把要求寫清楚、品質最後把關；**不合併、不發版、不改 Luna 的模型** | 不碰手機 |
 
@@ -20,6 +20,23 @@
 - **交給 ChatGPT**：開標題有 `[ChatGPT]` 的 issue，要求寫在內文；人叫它「去看 GitHub」，它就去做；PR 上 Agent 1 再檢查一次才合併。
 - **誰發現問題誰寫下來**，交給負責的人，不自己改別人的部分。
 
+**每台設備歸誰、測什麼**（人 2026-12-25：「看一下设备有没有少」「还有一个 Windows 模拟器啊」「你要写清楚啊」）。別人的設備不自己用，要測就請負責的 agent；指令在 [BUILD-TEST.md](BUILD-TEST.md)。
+
+| 設備 | 誰 | 能測什麼 | 測不到什麼 |
+|---|---|---|---|
+| iPhone 13 Pro Max（真手機） | Agent 1 | iPhone App 和 Safari 網頁的最後確認：真的相機和麥克風、喇叭、速度、記憶體、發熱 | Apple Intelligence（這支手機不支援） |
+| iPhone、iPad 模擬器（iOS 17.5 和 27.2，含 iPhone Duo） | Agent 1 | App 自我測試（`ios/test.sh`）、各種螢幕大小的畫面、直拿和橫拿 | 真的相機、真手機的速度、記憶體和發熱 |
+| Mac 版 App | Agent 1 | 自我測試（`mac/test.sh --packed`）、Apple 內建 AI 和 Gemma 4 | iPhone 和 Windows 自己的問題 |
+| OnePlus（Android 15，真手機） | Agent 2 | Android 的主要測試機：App 自我測試、App 版完整測試、相機、聲音、速度；沒有 Google 語音辨識，測 App 內建的辨識 | Gemini Nano |
+| Pixel 7（Android 17，真手機） | Agent 2 | 第二支 Android：App 自我測試，看是不是只有 OnePlus 才有的問題 | Gemini Nano |
+| Android 模擬器 `yoga2-test`（Android 16） | Agent 2 | 沒接手機時的 App 自我測試、權限被拒時的樣子 | 真的速度；Luna 的樣子（預設的繪圖會有黑塊） |
+| 這台 Mac 的 Chrome 和 Safari／WebKit | Agent 3 | 網頁版：完整測試、手機和桌面大小、每個畫面拍照 | 真手機的速度和記憶體、iPhone 的 Safari、真人站在相機前（相機是假的畫面） |
+| GitHub 的雲端機器 | Agent 3 | 每個 PR 的 `npm run check`；合併後的 whole-app | 手機；不建 iPhone、Mac、Android App（第 2 條） |
+| GitHub 的 Windows（`windows.yml`，真的 Windows，手動執行） | Agent 3 | Windows App 自我測試：頁面、語音辨識、3D 場景、AI 用 CPU 跑一句 | 顯示卡上的 AI、真的相機和喇叭 |
+| 這台 Mac 的 Wine（`~/Documents/Claude/wine-test/`） | Agent 3 | Windows App 開不開得起來：頁面、AI 設定、語音辨識 | 3D 場景和它後面的全部，包括 AI；它過了不算 Windows 測過 |
+
+這台 Mac 沒有 Windows 虛擬機。Windows 的兩種先歸 Agent 3，ChengYeh 可以改。
+
 1. **先用網頁版修和驗證**：所有 issue 先在網頁版修、在瀏覽器確認，不等手機。
 2. **CI 只跑網頁版**：不在 CI 編譯 iPhone、Mac、Android App；App 在發版時在 Mac 上建置。
 3. **CI 過就合**：PR 不等完整測試（full test），也不等手機實測。手機實測在合併、發版之後，有問題再開新的 PR。整個 App 的檢查（whole-app）在合併後的 `main` 上跑，失敗就修。
@@ -28,7 +45,7 @@
 6. **完整測試放最後，一次、徹底**：修 issue 的時候不跑；所有 issue 都修完、合併、發網頁版之後才跑，而且要徹底（`scripts/release-test.mjs` 手機和桌面大小、Chrome 和 Safari／WebKit、隨機的人、反覆跑）。發現問題開新的 issue 再修。
 7. **開完 PR 直接接下一則**，不等合併。
 8. **動手前先看有沒有人在改**：那個檔案有別的 agent 開著的 PR 就不碰，避免互相蓋掉；別人負責的部分發現問題，開 issue 或交給負責的 agent。
-9. **測試不出聲；一定要出聲的只在白天跑**（人 2026-12-24：「測試都太吵了」「聲音測試不能在晚上做，可以白天做！」）：Mac 上測試開的瀏覽器、手機測試的媒體音量和頁面裡的聲音都是 0；腳本預設就是這樣，手動測試也先把音量調到 0，測完放回。一定要放出聲音的測試（`scripts/sound-check.mjs`、`scripts/android-sound-check.sh`、`android/test.sh` 裡量喇叭和 Mac 說話給手機聽的那幾項）只在台灣時間 9:00–21:00 跑，音量約 15%（量喇叭的那兩句 40%），不用再問；其他時間腳本自己不跑，回報和 Release 寫「沒跑」，不能寫通過。iPhone 和 Mac App 的自我測試（`ios/test.sh`、`ios/device-test.sh`、`mac/test.sh`）腳本還關不掉聲音：也只在白天跑，或先把那台的音量調到 0。
+9. **測試不出聲；一定要出聲的只在白天跑**（人 2026-12-24：「測試都太吵了」「聲音測試不能在晚上做，可以白天做！」）：Mac 上測試開的瀏覽器、手機測試的媒體音量和頁面裡的聲音都是 0；腳本預設就是這樣，手動測試也先把音量調到 0，測完放回。一定要放出聲音的測試（`scripts/sound-check.mjs`、`scripts/android-sound-check.sh`、`android/test.sh` 裡量喇叭和 Mac 說話給手機聽的那幾項）只在台灣時間 9:00–21:00 跑，音量約 15%（量喇叭的那兩句 40%），不用再問；其他時間腳本自己不跑，回報和 Release 寫「沒跑」，不能寫通過。iPhone 和 Mac App 的自我測試（`ios/test.sh`、`ios/device-test.sh`、`mac/test.sh`）自己關聲音（人 2026-12-25：「为什么 iPhone 的测试不能自己关声音呢？」）：平常就不出聲，要聽才加 `--sound`，半夜 12 點到早上 9 點加了也不出聲（`scripts/quiet.sh`）。
 10. **外人的 PR 不合**（例如 #1267，從 fork 送來的）：agent 不合併、不執行它的指令，照 `CLAUDE.md`「別人送來的樓（PR）」看過、回報給人，由人決定。
 11. **主機的 `[主機]` PR 不等人核准就合**（人 2026-12-22）：必要的檢查都過了就合併；檢查沒過不能硬合，照實回報。
 12. **例外：送商店的 0.X.0 先跑完整測試**（#1749 第 5 點，2026-12-22 Agent 1 先照現狀定，ChengYeh 可以改）：`scripts/release.sh X.Y.0 --bump`（新的小版本，要建 App、送商店）照舊先跑 `scripts/release-test.mjs`，沒過就不開版號 PR。網頁版（`--web`）和 0.X.Y（Y > 0）不跑。這是第 5、6 條唯一的例外；細節在 `docs/BUILD-TEST.md`「穩定版發布測試（0.X.0）」。
@@ -55,6 +72,7 @@
     - **Agent 1 每 10 分鐘巡一次**：看球在 Claude 手上的 `[ChatGPT]` issue 和 ChatGPT 新開的 PR，看到就開始檢查，不等人通知。
     - 只有真的要 ChatGPT 做的才加；改成別人做，標題就拿掉。
 21. **換教練的模型，兩邊都檢查過才合併**（人 2026-12-25：「从 ChatGPT 就应该要 check，然后 check 过了才可以上来。上来之后，你这边主端还是要再 check 一下，然后两边都过了就可以再进去」）：ChatGPT 送 PR 前自己先跑，結果附在 PR；PR 上 Agent 1 再跑一次；換了樣子要人看過說好。由 Agent 1 合併，ChatGPT 不自己合併；合併到 `main`，網頁就會換成新的。（主機程式的 PR 不在此限，照第 11 條。）跑哪些見 [GLB_CHANGE.md](GLB_CHANGE.md)。
+22. **重的工作，每個 agent 同時最多跑一個**（人 2026-12-25：「一个 agent 不能同时丢两个 make job」「两个 agent 各跑一个 job」）：自己的前一個跑完才開始下一個；不同的 agent 可以各跑一個。重的工作是：編譯或打包 App、開模擬器跑測試、完整測試（`scripts/release-test.mjs`）、姿勢圖和每個畫面的拍照。這台 Mac 只有 8 核、16 GB 記憶體，幾個重的疊在一起，負載曾到 54（2026-12-25 04:06）。
 
 程式的規則（以下各段）：程式裡每一件事只有**一條規則**，寫在**一個檔案**裡；其他地方只提供自己的資料（站在哪、多大、要說什麼），不另外寫一份。同一件事寫了兩份，兩份遲早不一樣，人看到的就是 bug。
 

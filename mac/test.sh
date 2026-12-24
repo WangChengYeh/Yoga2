@@ -4,7 +4,7 @@
 # speech bridge, the native local AI and voice control inside the app's own WebKit
 # view. The app runs sandboxed, as in the store. Report:
 # test-results/mac/self-test.json. Exit 1 if a check fails.
-#   npm run build && mac/test.sh [--live] [--model-file FILE]
+#   npm run build && mac/test.sh [--live] [--model-file FILE] [--sound]      (no sound without --sound: scripts/quiet.sh)
 #   mac/package.sh && mac/test.sh --packed [--model-file path/to/gemma-4-E2B-it.litertlm]
 # Two passes when the Mac has Apple Intelligence: first the app's own choice (Apple's AI), then
 # --no-system-ai so Gemma 4 runs too. --ai system or --ai gemma runs one pass.
@@ -13,8 +13,8 @@
 # The camera stays closed (macOS may hand over the iPhone nearby and wake it); --camera tests it too.
 set -e
 cd "$(dirname "$0")/.."
-URL=; PACKED=; CAMERA=; AI=both; NATIVE_MODEL=.cache/models/gemma-4-E2B-it.litertlm
-while [ $# -gt 0 ]; do case "$1" in --live) URL=https://wangchengyeh.github.io/Yoga2/ ;; --packed) PACKED=1 ;; --model-file) NATIVE_MODEL=$2; shift ;; --ai) AI=$2; shift ;; --camera) CAMERA=--camera ;; esac; shift; done
+URL=; PACKED=; CAMERA=; SOUND=; AI=both; NATIVE_MODEL=.cache/models/gemma-4-E2B-it.litertlm
+while [ $# -gt 0 ]; do case "$1" in --live) URL=https://wangchengyeh.github.io/Yoga2/ ;; --packed) PACKED=1 ;; --model-file) NATIVE_MODEL=$2; shift ;; --ai) AI=$2; shift ;; --camera) CAMERA=--camera ;; --sound) SOUND=1 ;; esac; shift; done; MUTE=$(sh scripts/quiet.sh "$SOUND")
 [ -n "$PACKED" ] || ./mac/build.sh >/dev/null
 mkdir -p test-results/mac
 # The app clears its own page storage in a self-test and writes its report to
@@ -42,7 +42,7 @@ run_app() {
   mkdir -p "$OUT"; REPORT="$OUT/self-test.json"; LOG="$OUT/self-test.log"
   rm -f "$OUT"/self-test* test-results/mac/self-test.json test-results/mac/self-test-*.png
   BEFORE=$(ls "$CRASHES" 2>/dev/null | grep -c '^com.apple.WebKit.GPU' || true)
-  open -n -W mac/build/Yoga2.app --args "$@" &
+  open -n -W mac/build/Yoga2.app --args "$@" $MUTE &
   OPENER=$!; SHOWN=0; CRASHED=
   while kill -0 $OPENER 2>/dev/null; do
     sleep 2

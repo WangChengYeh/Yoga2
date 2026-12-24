@@ -15,7 +15,7 @@ import { spawn } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { extname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
-import { findChrome, freePort } from './chrome.mjs';
+import { drawWith, findChrome, freePort } from './chrome.mjs';
 import { COACHES } from '../src/coach/model/coaches.js';
 import { LEVELS } from '../src/levels/index.js';
 import { CHAPTERS } from '../src/levels/chapters.js';
@@ -39,7 +39,7 @@ if (server) await new Promise(ok => server.listen(0, '127.0.0.1', ok));
 const url = arg('url') || `http://127.0.0.1:${server.address().port}/`, chrome = findChrome(); if (!chrome) { console.error('Set CHROMIUM_BIN to an installed Chrome/Chromium.'); process.exit(2); }
 const profile = await mkdtemp(join(tmpdir(), 'yoga2-pictures-')), debug = await freePort();
 const browser = spawn(chrome, ['--headless=new', '--mute-audio', '--js-flags=--stack-size=500', `--user-data-dir=${profile}`, `--remote-debugging-port=${debug}`, '--no-first-run', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream',
-  ...(process.platform === 'darwin' ? ['--use-angle=metal', '--enable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), 'about:blank'], { stdio: 'ignore' });
+  ...drawWith(), 'about:blank'], { stdio: 'ignore' });
 closeWithTool(browser);
 const pictures = [], wrong = [], bad = (where, what) => { wrong.push({ where, what }); console.log(`FAIL ${where}: ${what}`); };
 try {
