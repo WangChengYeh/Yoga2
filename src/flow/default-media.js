@@ -9,6 +9,8 @@ import { canOpenSettings, openSettings } from '../devices/platform/permission-he
 // microphone buttons turn that one wish over. Refused permission leaves the wish on: the button shows a mark, and
 // the app asks again when the person comes back to it or turns the button on again, not at any other tap (issue 905).
 const REFUSED=['NotAllowedError','SecurityError','PermissionDeniedError'];
+/** No camera to open: asked again only when the person turns it on or comes back (one may be plugged in by then), not every few seconds (issue 2122). */
+const MISSING=['NotFoundError','OverconstrainedError'];
 const who=()=>spaced(coachCalled()).trimStart(),hi=()=>`和${spaced(coachCalled())}打招呼`;
 export function setupDefaultMedia({need=()=>({camera:true,mic:true}) /* does the program have a use for them now? */,soundWanted=()=>true,document,camera,voice,onError=()=>{},wishStore=mediaWishStore(undefined,undefined,false) /* not asked for until the person says: media-wish.js */,micStore=mediaWishStore(undefined,MIC_KEY),everyMs=3000,setInterval=globalThis.setInterval}){
  const audioRetry=el(document, 'audio-retry'),hello=el(document, 'coach-hello'),root=el(document, 'media-startup'),button=el(document, 'media-start'),status=el(document, 'media-start-status');
@@ -23,9 +25,9 @@ export function setupDefaultMedia({need=()=>({camera:true,mic:true}) /* does the
   status.textContent=[c.open?'相機已開啟':c.phase==='requesting'?'等待相機權限':c.phase==='loading'?'相機準備中':'相機尚未啟用',v.active?'語音輸入已開啟':v.phase==='starting'?'語音等待啟用':v.phase==='unsupported'?'此瀏覽器不支援語音輸入':'語音輸入尚未啟用',...(v.outputBlocked?['語音輸出待啟用']:[])].join(' · ');
   button.textContent='啟用相機與語音';
   // The three device buttons in the top bar: the person's wish, and a mark when the system has not given the permission.
-  const blocked=REFUSED.includes(c.error);
-  const looks={'camera-toggle':deviceLook({wish:wishStore.value,open:Boolean(c.open),denied:blocked,unsupported:Boolean(c.unsupported)}),'mic-toggle':deviceLook({wish:wishStore.value&&micStore.value,open:Boolean(v.active),denied:Boolean(v.denied),unsupported:v.phase==='unsupported'}),'sound-toggle':deviceLook({wish:soundWanted()!==false,open:!v.outputBlocked,denied:Boolean(v.outputBlocked)})};
-  for(const [id,look] of Object.entries(looks)){const b=el(document,id);if(b){(b.dataset||(b.dataset={})).look=look;b.setAttribute?.('aria-pressed',String(look==='on'));b.setAttribute?.('aria-label',`${{'camera-toggle':'相機','mic-toggle':'麥克風','sound-toggle':'聲音'}[id]}${look==='blocked'?'（未取得權限）':''}`); /* #1588: a refused one is not on */if(id==='camera-toggle')b.textContent=look==='off'?'開啟相機':'關閉相機';}}
+  const blocked=REFUSED.includes(c.error),missing=MISSING.includes(c.error);
+  const looks={'camera-toggle':deviceLook({wish:wishStore.value,open:Boolean(c.open),denied:blocked,unsupported:Boolean(c.unsupported)||missing}),'mic-toggle':deviceLook({wish:wishStore.value&&micStore.value,open:Boolean(v.active),denied:Boolean(v.denied),unsupported:v.phase==='unsupported'}),'sound-toggle':deviceLook({wish:soundWanted()!==false,open:!v.outputBlocked,denied:Boolean(v.outputBlocked)})};
+  for(const [id,look] of Object.entries(looks)){const b=el(document,id);if(b){(b.dataset||(b.dataset={})).look=look;b.setAttribute?.('aria-pressed',String(look==='on'));b.setAttribute?.('aria-label',`${{'camera-toggle':'相機','mic-toggle':'麥克風','sound-toggle':'聲音'}[id]}${look==='blocked'?id==='camera-toggle'&&missing?'（找不到相機）':'（未取得權限）':''}`); /* #1588: a refused one is not on */if(id==='camera-toggle')b.textContent=look==='off'?'開啟相機':'關閉相機';}}
  }
  function prime(event){if(event?.target?.closest?.('#media-start, #coach-hello, #audio-retry, #voice-stop, #voice-output, #guidance-toggle, #stage-play, #play, #restart, [data-voice-text], #voice-form'))return;if(disposed||document.hidden)return;try{if(event)voice.prepareAudio?.();else voice.primeAudio?.();}catch(error){onError(error);}}
  let holdMic=false,cameraTried=0,micTried=0,tappedAt=-Infinity,retryNext=false,refused=false /* 「不允許」 in answer to a tap of the person's */;
@@ -38,7 +40,7 @@ export function setupDefaultMedia({need=()=>({camera:true,mic:true}) /* does the
    // Failed for another reason (busy elsewhere, NotReadableError): tried again, but not more than every 15 s.
    busy:['requesting','loading'].includes(c.phase)||(c.phase==='error'&&Date.now()-cameraTried<15000)||(!asking&&c.phase==='error'&&!afterTap()&&REFUSED.includes(c.error)),
    denied:afterTap()&&cameraTried>=tappedAt&&REFUSED.includes(c.error),
-   unsupported:Boolean(c.unsupported)||['NotFoundError','OverconstrainedError'].includes(c.error)},
+   unsupported:Boolean(c.unsupported)||(!asking&&MISSING.includes(c.error))},
   // Refused outside a tap: tried again on the next tap (prime below), not every few seconds.
   mic:{open:Boolean(v.active),busy:v.phase==='starting'||(!asking&&Boolean(v.denied)&&!afterTap())||(Date.now()-micTried<15000&&v.phase==='error'),denied:afterTap()&&micTried>=tappedAt&&Boolean(v.denied),unsupported:v.phase==='unsupported'}};};
  // Does what the wish asks now. Both starts run in the caller's stack (a tap's, when there is

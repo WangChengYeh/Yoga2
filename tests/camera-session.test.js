@@ -185,3 +185,6 @@ test('issue 1664: a new start counts its own failures; one failed frame does not
   await h.session.start(); assert.equal(h.session.phase, 'active');
   await h.frame(1000 * (INFERENCE_GIVE_UP + 1)); assert.equal(h.session.phase, 'active', 'one failed frame after a new start is dropped');
 });
+test('issue 2122: a browser\'s own error is known by its name, not by its old number', async () => {
+  const h = harness({ mediaDevices: { getUserMedia: async () => { throw new DOMException('no camera', 'NotFoundError'); } } }); await h.session.start(); assert.equal(h.session.lastError, 'NotFoundError'); assert.equal(h.states.at(-1).phase, 'error');
+});

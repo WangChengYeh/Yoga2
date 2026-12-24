@@ -228,3 +228,9 @@ test('issue 1664: a lesson begun without a tap: a refusal then is not the person
  assert.deepEqual(calls,['camera','camera'],'the person\'s tap asks again');
  c.dispose();
 });
+test('issue 2122: a computer without a camera is not asked for one every few seconds; its button says so; coming back or turning it on asks once more', () => {
+ const h=harness(),cameras=()=>h.calls.filter(c=>c==='camera').length;h.node('camera-toggle').setAttribute=function(k,v){this[k]=v;};h.setCamera({phase:'error',open:false,error:'NotFoundError'});h.setVoice({phase:'listening',active:true});
+ const real=Date.now;try{for(const s of [20,40,60]){Date.now=()=>real()+s*1000;h.controller.holdMic(false);}}finally{Date.now=real;}
+ assert.equal(cameras(),1);h.controller.refresh();assert.equal(h.node('camera-toggle').dataset.look,'blocked');assert.match(h.node('camera-toggle')['aria-label'],/找不到相機/);
+ h.controller.setCamera(false);h.controller.setCamera(true);assert.equal(cameras(),2);h.controller.dispose();
+});

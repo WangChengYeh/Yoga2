@@ -57,10 +57,12 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
   function expireWords(){evaluationTimer=null;if(getFrame().complete)return;hints.reset();warned.reset();latestObservation=null;feedback('相機關節資料已過期，等待新的觀察。','setup');}
   let key = null,latestObservation=null;const names=new Map();  // move id → its name, for the words after it
   let over=null /* a result already told */,doing={};  // the move and where in it the last reading was: 再一次 goes back in it
+  const FAILED_SHOWN_MS=8000,FAILED_AGAIN_MS=30000;  // why the camera does not open; told again only when the last try is this long ago
   const FINISHED_SHOWN_MS=15000;  // the move just done stays in the words for the pause after it
   let summary = {valid:false,message:'',updatedAt:0};
   const getKey = () => feedbackKey(getFrame(), isPlaying());
   const clear = () => debugOverlay.clear();
+  const failed={words:'',at:-Infinity,last:-Infinity};
   function feedback(message, kind = 'info') {
     summary = { kind,valid: kind === 'observed' || kind === 'hint', message, updatedAt: now() };
     if($('camera-feedback').textContent!==message)$('camera-feedback').textContent = message;
@@ -102,6 +104,7 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
       $('camera-status').textContent = phase === 'active' ? '本機觀察中' : phase === 'requesting' ? '等待相機權限' : phase === 'loading' ? '準備辨識中' : phase === 'error' ? '暫時無法啟用' : '相機未開啟';
       preview.hidden = !showPreview;
       if (phase !== 'active') { company.reset(); compare.lost(); latestObservation=null; clear(); resetEvaluation(); key = null; showScores(null); }
+      if(phase==='error'){const at=now();if(message!==failed.words||at-failed.last>FAILED_AGAIN_MS)failed.at=at;failed.words=message;failed.last=at;}
       feedback(message, phase === 'error' ? 'setup' : 'info');
       onMediaState();
       one(document, '.studio').classList.toggle('camera-on', showPreview);
@@ -166,7 +169,8 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
       if(summary.kind==='observed'&&done&&summary.message===finishedText(done,names.get(done.key)))return {id:`compare-done-${done.key}`,code:'compare-done',source:'camera',kind:'observed',message:summary.message,timestamp:summary.updatedAt,expiresAt:getFrame().complete?Infinity:done.at+FINISHED_SHOWN_MS,context:{scope:getKey(),generation:0}};
       if(getFrame().complete)return null;
       if(h&&c&&(h.kind==='hint'||h.kind==='observed'))return {...h,tally:tallyText(c)};  // the second line: the hint's words stay, so no new hint each frame
-      return h||(summary.kind==='setup'?{id:'camera-state',code:'camera-state',source:'camera',kind:'setup',message:summary.message,timestamp:summary.updatedAt,expiresAt:Infinity,context:{scope:getKey(),generation:0}}:null);},
+      const over=summary.message===failed.words?failed.at+FAILED_SHOWN_MS:Infinity; // no camera: said once, then the lesson's own words (issue 2122)
+      return h||(summary.kind==='setup'&&now()<over?{id:'camera-state',code:'camera-state',source:'camera',kind:'setup',message:summary.message,timestamp:summary.updatedAt,expiresAt:over,context:{scope:getKey(),generation:0}}:null);},
     /** The warning to draw on her now (coach/body/warning-marks.js): { key, sides } or null. */
     get warning(){return warned.now(now());},
     get active() { return session.phase === 'active'; },
