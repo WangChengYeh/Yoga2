@@ -1,3 +1,4 @@
+import { ShaderChunk } from 'three';
 // Luna's look: the same as Blender's Workbench "Studio" render of her GLB, which the person chose
 // (2026-12-13: 「這張比較好看」「我們要 match 這張」). Workbench shows the texture's colours under a few
 // lights fixed to the view, one even shine (no normal map, no roughness map) and AgX colour. The coach
@@ -63,6 +64,8 @@ export const isLitSplit = m => Boolean(m?.map && m.color && isGreyFactor(m.color
 /** Shades a material (once) as Workbench Studio; composes with a shader hook already on it (the show twins'). */
 export function applyCoachLook(material, look = STUDIO_LOOK) {
   if (!material || material.userData.coachLook) return material;
+  // Keep slanted head UV islands distinct when viewed from across the room.
+  if (look.baked && material.name === 'Head' && material.map) material.map.anisotropy = Math.max(material.map.anisotropy || 1, 12);
   material.userData.coachLook = true; material.userData.coachLookUsed = look;
   material.normalMap = null; material.roughnessMap = null;   // Workbench uses neither
   material.fog = false;   // the same in every scene (issue 454): 夜市's fog starts 4.2 m away and darkened her
@@ -76,6 +79,14 @@ export function applyCoachLook(material, look = STUDIO_LOOK) {
   material.onBeforeCompile = (shader, renderer) => {
     before?.call(material, shader, renderer);
     if (look.baked) {
+      // With MSAA a pixel centre can lie outside a very thin seam triangle.
+      // Interpolate the atlas UV inside its covered samples instead (#1958).
+      if (material.map && ['Body', 'Head'].includes(material.name)) {
+        for (const stage of ['vertex', 'fragment']) {
+          const chunk = 'uv_pars_' + stage, key = stage + 'Shader';
+          shader[key] = shader[key].replace('#include <' + chunk + '>', ShaderChunk[chunk].replace('varying vec2 vMapUv;', 'centroid varying vec2 vMapUv;'));
+        }
+      }
       // The texture's own colours, a gentle shade, and no tone mapping (the scene's would darken it again).
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <opaque_fragment>', `{

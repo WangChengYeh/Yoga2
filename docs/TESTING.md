@@ -56,6 +56,7 @@ Windows 版可以在 Mac 上用 `windows/package.sh` 建置；在真的 Windows 
 | `node scripts/prepare-loop-qa.mjs && YOGA2_GPU=1 node scripts/run-loop-qa.mjs --cases tests/loop-qa/cases.json`（先 `npm run build`） | 教練跑完課程，畫面交給真的 MediaPipe，正式的姿勢判斷讀結果（[LOOP_QA.md](LOOP_QA.md)） |
 | `YOGA2_GPU=1 node scripts/score-check.mjs`（先 `npm run build`） | 「像教練」的分數和實際差幾度對不對得上（issue 903） |
 | `npm run test:random` | 隨機的人：走 40 步、拍照，Claude 一張一張看（[BUILD-TEST.md](BUILD-TEST.md)「隨機的人」） |
+| `npm run test:pictures` | 每個畫面的圖：瑜伽館、選單、小鎮、每一關的表演、上課和過關，直拿、橫拿、電腦各一張，Claude 一張一張看（[BUILD-TEST.md](BUILD-TEST.md)「每個畫面的圖」） |
 
 iPhone、Mac 的 Swift 聲音程式（`ios/Yoga2/`、`mac/Yoga2/` 的錄音、播放、辨識和音訊路由）沒有會執行的單元測試（`tests/ios-mic-tap.test.js`、`tests/apple-speech.test.js` 只讀程式，看檢查的先後和兩份檔案一不一樣），只靠 App 自我測試：模擬器 `ios/test.sh`、真機 `ios/device-test.sh`（#1785；歷史上兩次 iPhone 當掉 #1404、#1504 都在這裡，所以改到這部分的 App 版一定要跑真機自測）。iPhone：`ios/test.sh` 在模擬器跑自我測試；`.ipa` 只能裝在登記過的手機上。各 App 的建置和測試指令見 [BUILD-TEST.md](BUILD-TEST.md)。
 

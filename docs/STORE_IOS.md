@@ -5,7 +5,7 @@
 
 ## 一、只有人能做的
 
-**現況（2026-12-23）**：已加入 Apple Developer Program，`ios/package.sh --store --team <TEAMID>` 打包、上傳 TestFlight 都可以（0.19.118 已上傳）。還沒送審（ChengYeh 2026-12-23 確認）；商店截圖見下面「五、截圖」。
+**現況（2026-12-24）**：已加入 Apple Developer Program，`ios/package.sh --store --team <TEAMID>` 打包、上傳 TestFlight 都可以，已經上傳過好幾版；現在是哪一版，看 App Store Connect 的 TestFlight。還沒送審（ChengYeh 2026-12-23 確認）；商店截圖見下面「五、截圖」。
 
 
 1. **加入 Apple Developer Program**：<https://developer.apple.com/programs/enroll/>，一年 99 美元，用自己的 Apple 帳號登入並付款，可能要驗證身分。現在 Xcode 裡的是免費的個人團隊：只能裝到自己的 iPhone，不能上架，也不能用 TestFlight。
@@ -73,4 +73,4 @@ ios/package.sh --store --team TEAMID    # 付費團隊的 ID；做出 ios/build/
 ## 五、截圖
 
 App Store 的 iPhone 欄要 1206×2622（或 1179×2556），PNG；JPG 會被說「副檔名無效」。5 張，在 `store/ios/screenshots/`（這裡放 JPG，上傳時轉 PNG）：瑜伽館上課、小鎮地圖、沙灘排球、健身房、海洋生物館。
-0.19.135 的 iPhone App（商店版，iPhone 15 Pro 模擬器，1179×2556）拍的，不是網頁；麥克風和相機是關著的（沒有權限被拒的驚嘆號），狀態列 9:41（#1573）。教練外觀或介面改了要重拍。
+0.19.135 的 iPhone App（商店版，iPhone 15 Pro 模擬器，1179×2556）拍的，不是網頁；麥克風和相機是關著的（沒有權限被拒的驚嘆號），狀態列 9:41（#1573）。教練外觀或介面改了要重拍：現在這 5 張還是換新 Luna 之前的樣子，新的在 #1957，等 ChengYeh 看過。
