@@ -54,3 +54,15 @@ test('issue 2107: the ideal skeleton\'s arms are 阿橘\'s when the person\'s ar
     const mine = Object.fromEntries(seen(me).map((p, i) => [i, [p.x * ASPECT, p.y]])), ideal = Object.fromEntries(Object.entries(c.latest.coach).map(([k, p]) => [k, [p[0] * ASPECT, p[1]]]));
     for (const [a, b] of [[11, 13], [13, 15], [12, 14], [14, 16]]) assert.ok(Math.abs(way(ideal, a, b) - way(mine, a, b)) < .2, `${name} ${a}-${b}: ${way(ideal, a, b).toFixed(2)}, ${way(mine, a, b).toFixed(2)}`); }
 });
+test('issue 2107: 手後背接觸 done right, by a person whose arms were once read almost half too long: never told to raise the arm that is up', async () => {
+  const luna = await coach(), long = (points) => { const p = points.map((q) => q && [...q]); for (const [sh, ...rest] of [[11, 13, 15], [12, 14, 16]]) for (const i of rest) p[i] = p[sh].map((x, k) => x + (points[i][k] - points[sh][k]) * 1.45); return p; };
+  let now = 0; const c = createPoseCompare({ now: () => now }), stand = luna.at('y1-mountain', 1); for (let i = 0; i < 5; i++) { c.update(seen(long(stand)), stand, 'y1-mountain', now, ASPECT, now); now += 300; }
+  for (const t of [9, 24]) { const hers = luna.at('reach-behind', t), me = hers.map((p, i) => { const q = hers[i < 11 ? i : i % 2 ? i + 1 : i - 1]; return q && [-q[0], q[1], q[2]]; }); for (let i = 0; i < 10; i++) { c.update(seen(me), hers, 'reach-behind', now, ASPECT, now); now += 300; } assert.ok(c.latest.score >= HOLD_AT, `${t} s: ${c.latest.score.toFixed(0)} ${c.latest.worst?.say}`); }
+});
+test('issue 2107: a person\'s arms halfway between Luna\'s and 阿橘\'s, a little up and down: the ideal skeleton\'s arm keeps one form', async () => {
+  const luna = await coach(), orange = await coach(ORANGE), id = 'y1-morning-sun', hers = luna.at(id, 9), his = orange.at(id, 9), plain = hers.map((p) => p && [...p]); hers.shown = his;
+  const at = (p, a, b) => Math.atan2(p[b][1] - p[a][1], Math.abs(p[b][0] - p[a][0])), person = (share) => { const me = plain.map((p) => p && [...p]); for (const [a, b, way] of [[11, 13, 1], [13, 15, 1], [12, 14, -1], [14, 16, -1]]) { const v = at(plain, a, b) * (1 - share) + at(his, a, b) * share, l = Math.hypot(plain[b][0] - plain[a][0], plain[b][1] - plain[a][1]); me[b] = [me[a][0] + way * Math.cos(v) * l, me[a][1] + Math.sin(v) * l, 0]; } return me; };
+  let now = 0, was = null, jumps = 0; const c = createPoseCompare({ now: () => now });
+  for (let i = 0; i < 40; i++) { c.update(seen(person(Math.floor(i / 6) % 2 ? .4 : .6)), hers, id, now, ASPECT, now); now += 300; const e = c.latest.coach[13]; if (i > 3 && was && Math.hypot(e[0] - was[0], e[1] - was[1]) > .04) jumps++; was = [...e]; }
+  assert.equal(jumps, 0);
+});

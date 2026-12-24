@@ -233,7 +233,7 @@ function asShown(user, shown, j, cur, tgt) {
   if (raisedFore(shown, fore) > .8 && user[fore.a] && user[fore.b] && user[fore.c]) his = tgt + (his - tgt) * Math.max(0, Math.min(1, (raisedFore(user, fore) - .2) / .5));
   return Math.min(Math.max(cur, Math.min(tgt, his)), Math.max(tgt, his));
 }
-const SHOULDERS = new Set(['lsh', 'rsh']), AHEAD = .55;
+const SHOULDERS = new Set(['lsh', 'rsh']), AHEAD = .45;
 /** How much of the person's own arm the picture shows (1: all): one held out in front is short in it. */
 function armShown(user, j, lengths) { const t = torso(user), sh = j.b, el = j.a, wr = el + 2, own = (lengths[`${sh}-${el}`] || 0) + (lengths[`${el}-${wr}`] || 0); return t && own && user[sh] && user[el] && user[wr] ? (dist(user[sh], user[el]) + dist(user[el], user[wr])) / t.len / own : 1; }
 /** body: { target, metrics } (pose-evaluation.js bodyNow): what the pose asks of the whole body and what the camera measures of it, or null.
@@ -257,7 +257,7 @@ export function evaluate(user, coach, body = null, holding = null, side = false,
     if (cur != null && tgt != null) { const room = roomFor(j, body?.target, cur > tgt); cur = cur < tgt ? Math.min(tgt, cur + room) : Math.max(tgt, cur - room); }
     if (body?.target?.higher && cur != null && tgt != null && /sh|hip/.test(j.key) && Math.abs(cur - tgt) < SHIN) cur = tgt;
     if (cur == null || tgt == null) { rows.push({ j, tgt, cur: null, diff: null, score: null }); continue; }
-    const ahead = !side && SHOULDERS.has(j.key) && tgt > 90 && angle(coach, j.a, j.b, j.c) > 140 && armShown(user, j, lengths) < AHEAD;
+    const ahead = !side && SHOULDERS.has(j.key) && tgt > 90 && angle(coach, j.a, j.b, j.c) > 140 && angle(coach, j.b, j.a, j.a + 2) > 140 /* her arm straight up: a forearm behind her back is short in the picture when right */ && armShown(user, j, lengths) < AHEAD;
     const turned = !side && ELBOWS.has(j.key) && raisedFore(coach, j, 1) > .8 && raisedFore(user, j) < .4; // hers up from a level arm, the person's down or ahead: the elbow's angle alone is the same
     const diff = turned || ahead ? Math.max(45, Math.abs(cur - tgt)) : Math.abs(cur - tgt), score = Math.max(0, 100 - diff * 1.7);
     rows.push({ j: ahead ? { ...j, cue: '手臂再往上舉，靠近耳朵，不要伸在前面', say: `${j.key[0] === 'l' ? '左手' : '右手'}抬高一點` } : turned ? { ...j, cue: '前臂往上轉，指尖朝天花板，掌心朝前', say: '前臂往上轉' } : j, tgt, cur, diff, score }); if (WRISTS.has(j.key) || ANKLES.has(j.key)) continue; // read 10 to 60 degrees wrong: drawn, not judged
@@ -367,10 +367,14 @@ export function withCompare(scores, compared) {
 /** Luna's points as the person's own target (鏡子跟練, course.js): she does the person's mirror image, so the person's right
  *  follows her left: her points with left and right changed over and the picture's x turned round. Drawn on the camera's
  *  mirror picture this skeleton then bends to the side of the screen she bends to (#1507). */
-/** Each arm of the ideal skeleton is drawn as Luna's or as the coach's on the stage, whichever the person's is nearer: both are right (asShown). */
-function armsNear(target, shown, user) {
+/** Each arm of the ideal skeleton is drawn as Luna's or as the coach's on the stage, whichever the person's is nearer: both are right (asShown). was: the arms drawn as the coach's last time; the other form must be nearer by KEEPS (radians, both bones) to take over, so that it does not jump. */
+const KEEPS = .5;
+function armsNear(target, shown, user, was = {}) {
   const out = { ...target }, way = (p, a, b) => (p[a] && p[b] ? Math.atan2(p[b][1] - p[a][1], p[b][0] - p[a][0]) : null), off = (p, ...arm) => { let sum = 0; for (let i = 0; i < 2; i++) { const x = way(p, arm[i], arm[i + 1]), y = way(user, arm[i], arm[i + 1]); if (x == null || y == null) return Infinity; sum += Math.abs(Math.atan2(Math.sin(x - y), Math.cos(x - y))); } return sum; };
-  for (const arm of [[11, 13, 15, 19], [12, 14, 16, 20]]) if (off(shown, ...arm) < off(target, ...arm)) for (let i = 1; i < 4; i++) { const [a, b] = [arm[i - 1], arm[i]]; if (!shown[a] || !shown[b] || !target[a]) break; const long = target[b] ? dist(target[a], target[b]) : 0, d = unit(shown[a], shown[b]); out[b] = [out[a][0] + d[0] * long, out[a][1] + d[1] * long]; }
+  for (const arm of [[11, 13, 15, 19], [12, 14, 16, 20]]) {
+    was[arm[0]] = off(shown, ...arm) < off(target, ...arm) + (was[arm[0]] ? KEEPS : -KEEPS);
+    if (was[arm[0]]) for (let i = 1; i < 4; i++) { const [a, b] = [arm[i - 1], arm[i]]; if (!shown[a] || !shown[b] || !target[a]) break; const long = target[b] ? dist(target[a], target[b]) : 0, d = unit(shown[a], shown[b]); out[b] = [out[a][0] + d[0] * long, out[a][1] + d[1] * long]; }
+  }
   return out;
 }
 export function mirrorCoach(coach) {
@@ -399,7 +403,7 @@ export function createWarningHold() {
 }
 export function createPoseCompare({ now = () => performance.now() } = {}) {
   let user = null, last = null, held = 0, history = [], done = 0 /* seconds of this move seen done, on the way in and out too */, right = false /* the last one in a hold was held */, latest = null, lastVoice = -Infinity, run = 0 /* readings in a row that told the same */, was = null /* the whole body's measures, smoothed as the points are */, scope = null;
-  const lengths = {};  // the person's build, kept across moves
+  const drawn = {}, lengths = {};  // the person's build, kept across moves
   let latency = null, fps = 0, frames = 0, since = null;  // 辨識延遲 and fps: in the debug bundle only
   // 完美骨架每段長度 over time (the person, 2026-12-21: 「應該隨著時間不大變化，但是可能因為角度，量測偏差，要記錄，好debugging」):
   // once a second, each limb of the ideal skeleton and of the person as seen, over the person's trunk; the last LENGTH_LOG of them.
@@ -435,7 +439,7 @@ export function createPoseCompare({ now = () => performance.now() } = {}) {
       const ev = evaluate(seen, target, body, latest?.worst?.j.key ?? null, side, awayOf(coach, side), run >= 3, shown, lengths), dt = last == null ? 0 : Math.min(life, (time - last) * hold.share) / 1000, last0 = last; last = time;
       if (doing) { done += last0 == null ? 0 : Math.min(life, time - last0) / 1000; if (hold.now) { right = ev.score >= HOLD_AT && !ev.worst?.warning && !(ev.worst?.j.whole && isOff(ev.worst)) /* no step, no turn: told so, not held */; history.push(ev.score); if (history.length > HISTORY) history.shift(); } if (right) held += dt; if (!hold.now) right = false; }
       run = isOff(ev.worst) ? (latest?.worst?.j.key === ev.worst.j.key ? run + 1 : 1) : 0;
-      const ideal = idealCoach(shown ? armsNear(target, shown, seen) : target, seen, lengths, body?.target?.fold != null ? undefined : shownOf(coach, side));
+      const ideal = idealCoach(shown ? armsNear(target, shown, seen, drawn) : target, seen, lengths, body?.target?.fold != null ? undefined : shownOf(coach, side));
       if (firstTime == null) firstTime = time;
       if (time - lastLength >= 1000) { lastLength = time; const row = limbLengths(ideal, seen); if (row) { lengthLog.push({ t: Math.round((time - firstTime) / 100) / 10, key: scope, ...row }); if (lengthLog.length > LENGTH_LOG) lengthLog.shift(); } }
       latest = { ...ev, mirrored: !side, user, coach: unsquare(ideal, aspect), held, history: [...history], hint: hintOf(ev) };

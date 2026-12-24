@@ -132,3 +132,11 @@ test('issue 2107: a room\'s list scrolled down goes back up when a press brings 
   const at = asked => { box.scrollTop = 105; choices.set({ ask: '我的街區', meters: [], options: list(''), ...asked }); return box.scrollTop; };
   at({}); assert.equal(at({ options: list('蓋好了') }), 105); assert.equal(at({ warning: '綁定碼：482913' }), 0); assert.equal(at({ warning: '綁定碼：482913', write: '例如：482913' }), 0); assert.equal(at({ ask: '公開的房子' }), 0);
 });
+
+test('issue 2107: a line that changes by itself (a download\'s megabytes) leaves a list where a hand has moved it; after a press it goes up again', () => {
+  const on = {}, make = tag => ({ tag, className: '', textContent: '', dataset: {}, style: {}, children: [], hidden: true, scrollTop: 0, setAttribute() {}, append(...c) { this.children.push(...c); }, prepend(...c) { this.children.unshift(...c); }, replaceChildren(...c) { this.children = c; }, addEventListener() {}, querySelector: () => null });
+  const box = make('div'); box.addEventListener = (e, f) => { on[e] = f; }; const { choices } = createBars({ getElementById: id => (id === 'show-choices' ? box : null), createElement: make, querySelector: () => null });
+  const set = more => choices.set({ ask: '我的造型', meters: [], options: [0, 1, 2, 3, 4].map(index => ({ index, text: `${index}` })), ...more });
+  set({ warning: '排隊中，前面還有 3 位' }); on.touchmove(); box.scrollTop = 125; for (const n of [2, 1]) { set({ warning: `排隊中，前面還有 ${n} 位` }); assert.equal(box.scrollTop, 125); }
+  on.click(); set({ warning: '請說或打 ID' }); assert.equal(box.scrollTop, 0); on.touchmove(); box.scrollTop = 80; set({ ask: '想讓誰當教練？' }); assert.equal(box.scrollTop, 0);
+});
