@@ -326,7 +326,7 @@ async function init() {
     // Checks (issue 617): how far her head is tipped back (coach/model/head-tilt.js).
     window.__yoga2HeadTilt=()=>headTilt(coachModel);window.__yoga2ChestUpright=()=>chestUpright(coachModel);
     window.__yoga2CoachSkeleton=()=>coachSkeletonSource?{...coachSkeletonSource(),arms:coachSkeletonSource.armJoints()}:null; // full test (issue 285)
-    voicePanel?.attachModel(model);
+    voicePanel?.attachModel(model); shownUntil = performance.now() + 1500; // the menu may be open: she is seen there at once
     };
     await wearCoach(); setCoachWearer(wearCoach, { free: () => !levels?.drivesCoach() && !['enter', 'show'].includes(levels?.state.phase), luna: () => net.get(coachModelUrl, { what: 'Model' }) }); setupCoachPanel({ document, current: () => coachName });
     const asked = state.playing; // begun while she was loading: it starts now that she is here
@@ -364,6 +364,7 @@ function whoMoves() {
   stageCamera.personCanMove = personMayMove({ ready: state.ready, gliding: kittenLook?.gliding, fingersForGame: levels?.fingersForGame() }); // flow/stage-rules.js
 }
 const sceneNow = () => sceneName({ town: playMode?.active(), level: levels?.scene(), course: COURSE.id }); // flow/stage-rules.js (issue 305)
+let shownUntil = 0; // a coach just put on, or what is drawn on her switched: till then frames are drawn beside the open menu too (the one before stood there)
 let pausedAdjust = null; // the person's camera adjustment at the last frame with the menu open (null: it is shut)
 function animate(now) {
   if (framePending) return;
@@ -384,7 +385,7 @@ function animate(now) {
   // moment it stands, with the person's turn and zoom, only when they changed, and a frame is drawn only when the camera moved.
   { const was = voicePanel?.mouth?.amount ?? 0; voicePanel?.update(now); if ((voicePanel?.mouth?.amount ?? 0) !== was) picture.wiped(); } // her mouth goes with her voice, paused or not, the menu open or not; a held picture owes the frame it moved in (issue 1347)
   awake.set(screenAwake({ playing: state.playing, show: levels?.drivesCoach(), held: pause.reasons })); // the screen stays on while something plays (flow/stage-rules.js), asked with the menu open too
-  if (pause.reasons.includes('menu')) { lastPlay = 0; whoMoves(); const was = camera.matrixWorld.clone(), adj = JSON.stringify(stageCamera.person.value); pausedAdjust ??= adj; /* as it was when the menu opened */ if (levels?.drivesCoach() && (adj !== pausedAdjust || picture.owes)) levels.frame(); pausedAdjust = adj; if (!kittenLook?.on) stageCamera.update(); camera.updateMatrixWorld(); if (picture.owes || camera.matrixWorld.elements.some((v, i) => Math.abs(v - was.elements[i]) > 1e-6)) { framesDrawn++; drawn.look(scene); picture.draw(scene, camera); } return; }
+  if (now < shownUntil && !levels?.drivesCoach()) { /* the frame as always, beside the open menu too */ } else if (pause.reasons.includes('menu')) { lastPlay = 0; whoMoves(); const was = camera.matrixWorld.clone(), adj = JSON.stringify(stageCamera.person.value); pausedAdjust ??= adj; /* as it was when the menu opened */ if (levels?.drivesCoach() && (adj !== pausedAdjust || picture.owes)) levels.frame(); pausedAdjust = adj; if (!kittenLook?.on) stageCamera.update(); camera.updateMatrixWorld(); if (picture.owes || camera.matrixWorld.elements.some((v, i) => Math.abs(v - was.elements[i]) > 1e-6)) { framesDrawn++; drawn.look(scene); picture.draw(scene, camera); } return; }
   pausedAdjust = null; // the menu is shut: the next time it opens starts from what is there then (one frame was drawn at the opening, release test 618)
   const cpuStarted=performance.now();
   if (levels?.drivesCoach()) {
@@ -443,6 +444,7 @@ frontOf(document, window).on({ // in front or in the background (devices/display
   back() { taskLog.setActive(true); taskPanel?.start(); lastFrame = 0; startScene(); },
   gone() { taskPanel?.stop(); },
 });
+for(const id of ['coach-skeleton-toggle','body-marks-toggle'])$(id)?.addEventListener('change',()=>{shownUntil=performance.now()+1500;}); // switched in the menu, seen beside it
 $('coach-skeleton-toggle').addEventListener('change',()=>{if(!$('coach-skeleton-toggle').checked){coachSkeleton?.dispose();coachSkeleton=null;}});
 setupPackPanel();
 const fullscreenTools=setupFullscreenTools({document});

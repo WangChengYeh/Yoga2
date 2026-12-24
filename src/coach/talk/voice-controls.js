@@ -93,7 +93,7 @@ export function classifyControl(raw, now = Date.now(), { exact = false /* as cla
     && !/(?:聲音|声音|音樂|音乐)太大/.test(text)) return { op: 'say', reply: '我的音量跟著這台裝置，按音量鍵就能調；上面的「聲音」也要開著。' };
   // Everyday ways of saying a command, anywhere in a short sentence.
   if (!exact && text.length <= 20) {
-    const declined = /(?:不[想要用]|別|别)再?(?:跳[過过]|[換换]|快)/.test(text); // 「先不要換下一個」
+    const declined = /(?:不想要|不[想要用]|別|别)再?(?:跳[過过]|[換换]|快)/.test(text); // 「先不要換下一個」
     if (!declined && /太慢|快一點|快一点|快點|快点/.test(text)) return { op: 'speed', speed: 1.5, label: '一點五倍速' };
     if (/速度正常|正常速度|原本的速度|原來的速度|原来的速度/.test(text)) return { op: 'speed', speed: 1, label: '一倍速' };
     // There is no 「only me」 view (the student's avatar was removed): an answer, not a guess (the web AI showed 看正面).

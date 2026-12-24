@@ -29,7 +29,7 @@ export default {
       { look: 'orange', doing: 'sleep', at: [-1.9, .1, .4], size: 1.8, turn: 30 },
       { look: 'black', doing: 'sit', at: [3.2, .93, -1.4], size: 1.4, turn: -30 },
       { look: { fur: 0xd98c4a, dark: 0xa8612e, light: 0xfaf0e0 }, kind: 'dog', doing: 'sit', at: [1.9, .12, .6], size: 2, turn: -25 },
-      { look: { fur: 0xf4f1ec, dark: 0x9a8a7a, light: 0xffffff }, kind: 'dog', doing: 'sit', at: [-.9, 0, -1.3], size: 1.7, turn: 15 },
+      { look: { fur: 0xf4f1ec, dark: 0x9a8a7a, light: 0xffffff }, kind: 'dog', doing: 'sit', at: [-1.3, 0, -1.95], size: 1.7, turn: 15 },
       { look: 'grey', doing: 'sit', at: [.9, 0, -1.6], size: 1.6, turn: -10 },
     ]);
     p.group.add(pets.group);
