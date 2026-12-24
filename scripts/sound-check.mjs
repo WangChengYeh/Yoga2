@@ -2,7 +2,7 @@
 // 就有完整聲音可以比對」): the phone's own microphone records what its speaker really played during each level's show,
 // and every second of the show's music (public/shows/<id>/audio.mp3) must be found in the recording.
 //
-//   scripts/android-sound-check.sh            the Android app on the phone (YOGA2_DEV=1: the dev version)
+//   scripts/android-sound-check.sh            the Android app on the phone (the dev version)
 //   node scripts/sound-check.mjs --attach=9334 [--levels=2,3] [--out=test-results/sound/app] [--break=10] [--listening=on]
 //
 // The recording is raw: no echo cancel, no noise suppression, no automatic gain (those would take the phone's own

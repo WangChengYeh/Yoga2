@@ -42,8 +42,7 @@ npm run build     # 做出 dist/
 android/package.sh                                   # 用除錯金鑰簽名：可以直接安裝，Google Play 不收
 android/package.sh --keystore path/to/yoga2-upload.jks   # 用上傳金鑰簽名，給 Google Play
 android/package.sh --dev                             # 開發版「Yoga2 Dev」（App ID 多 .dev）：跟正式版並存，不用金鑰
-YOGA2_DEV=1 android/test.sh android/build/out/Yoga2-X.Y.Z-android-dev.apk   # 在手機上測開發版
-android/test.sh                                      # 安裝最新的 APK，跑自我測試
+android/test.sh                                      # 安裝最新的開發版 APK，跑自我測試（#2084：正式版不收測試用的啟動參數，手機測試都用開發版）
 ```
 
 `android/test.sh` 晚上不出聲（[RULES.md](RULES.md)「工作方式」第 9 條）：要聽喇叭或 Mac 說話的那幾項寫 SKIP。白天（台灣時間 9:00–21:00）照跑：媒體音量是最大的 15%（`SOUND_VOLUME`），只有量喇叭聲音的那兩句調到 40%（`MEASURE_VOLUME`），量完馬上調回。結束後放回原本的音量。

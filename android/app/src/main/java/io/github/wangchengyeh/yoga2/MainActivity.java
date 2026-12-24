@@ -45,9 +45,8 @@ public class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
-        // android/test.sh starts the app with --ez selftest true (only possible over USB debugging)
-        // so its checks can read the page through the WebView inspector.
-        if (getIntent().getBooleanExtra("selftest", false)) WebView.setWebContentsDebuggingEnabled(true);
+        // What the phone tests ask of the app when they start it: the dev version only, the store's reads none of it (TestStart, #2084).
+        if (TestStart.inspect(getIntent())) WebView.setWebContentsDebuggingEnabled(true);
         webView = new AppWebView(this);   // #1663: the screen stays on only when the page asks
         setContentView(webView);
         immersive();
@@ -130,7 +129,7 @@ public class MainActivity extends Activity {
         tts = new TtsBridge(this, webView);
         webView.addJavascriptInterface(tts, "Yoga2TtsNative");
         // The self-test's Gemma 4 pass (scripts/android-self-test.mjs): skip the phone's own AI.
-        NativeLLM.Companion.setSkipSystem(getIntent().getBooleanExtra("noSystemAI", false));
+        NativeLLM.Companion.setSkipSystem(TestStart.skipSystemAI(getIntent()));
         llm = new NativeLLM(this, webView);
         webView.addJavascriptInterface(llm, "Yoga2LLMNative");
         // Files the page saves (debug pack, course pack) go to the phone's 下載 folder.
@@ -147,7 +146,7 @@ public class MainActivity extends Activity {
         appScript = (flags + nonNull(asset("speech-shim.js")) + nonNull(asset("tts-shim.js")) + nonNull(asset("llm-shim.js")) + nonNull(asset("wakelock-shim.js"))).getBytes(java.nio.charset.StandardCharsets.UTF_8);
         // #1581: nothing asked for at the start; the page asks when the person starts a lesson or taps the camera or
         // microphone (onPermissionRequest above, src/flow/default-media.js), and a refusal leads to the settings (SettingsBridge).
-        webView.loadUrl(ORIGIN + "/" + (getIntent().getStringExtra("query") == null ? "" : getIntent().getStringExtra("query")));
+        webView.loadUrl(ORIGIN + "/" + TestStart.query(getIntent()));
     }
 
     /** An asset as text; null when it is not there. */

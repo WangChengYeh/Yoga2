@@ -51,6 +51,12 @@ final class ModelMemory {
         return new ArrayList<>(out);
     }
 
+    /** #2083: is this model one of the app's own list (src/devices/ai/llm-models.json, in the app)? list: file name → its address.
+     *  Only then is it downloaded, and only from that address, whatever the page asks. */
+    static boolean listed(java.util.Map<String, String> list, String name, String url) {
+        return safeName(name) && url != null && url.startsWith("https://") && url.equals(list.get(name));
+    }
+
     /** A model file name the app may write in its folder: a .litertlm, no folder in it. */
     static boolean safeName(String name) {
         return name != null && name.endsWith(".litertlm") && name.length() > 9 && name.indexOf('/') < 0 && name.indexOf('\\') < 0 && !name.startsWith(".");
