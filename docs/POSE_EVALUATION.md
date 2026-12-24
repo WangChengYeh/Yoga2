@@ -1,5 +1,7 @@
 # Pose Evaluation
 
+更新日期：2026-12-24（對照到 v0.20.32）。
+
 The evaluation contract. Checks with real people on real devices: #11.
 
 ## The two numbers on screen
@@ -19,12 +21,13 @@ the top bar while the camera is on:
   the lesson done by Luna's build, mirrored (in a floor lesson seen from the side). Another coach's limbs are not the person's, so
   while another coach teaches, `luna-frame.js` (her joints and outermost skin, made by `scripts/luna-frame.mjs`) does the lesson unseen. Each joint starts at 100 and loses 1.7 for
   every degree off; the joints seen are averaged. The whole may be at most 30 above the worst shoulder, elbow, hip or
-  knee, so one of those far off is never 「很接近」. That 0–100 (「吻合 N%」 on the line under the camera) becomes 0–9.
+  knee, so one of those far off is never 「很接近」. While a warning on what can hurt holds (below), the whole is kept as low as with the whole body's part left out (`WHOLE_OFF`).
+  With the coach's upper arm level and her forearm up (仙人掌), a forearm that hangs or points ahead is at least 45° off, though the elbow's angle is the same (`raisedFore`). That 0–100 (「吻合 N%」 on the line under the camera) becomes 0–9.
   It always has a number (the person, 2026-12-12: 「像教練的值不能是 - 要有值」) and compares
   only what is in the picture; what is not seen is 在鏡頭's job (「沒看到的部分算'在鏡頭'」). Nobody in view is 0.
 
 On the camera picture two skeletons are drawn (`pose-debug.js`): orange is the learner, green is the learner's own bone
-lengths in the coach's pose, so whoever does the pose right lies on it, whatever their build. The joint most off (over
+lengths in the coach's pose, so whoever does the pose right lies on it, whatever their build. A bone that points at the phone in the coach's pose (戰士一式, the front thigh) is drawn as short as it looks (`shownOf`). The joint most off (over
 16°: the pose model reads the coach's own picture up to 15° off) has a red ring. Wrists and ankles, read up to 60° off, are drawn but not judged. The eight poses of `POSE_INFO` (山式, 樹式, 戰士二式, 三角式, 下犬式, 貓牛式, 眼鏡蛇式, 嬰兒式) also have a card, shown
 in turns on the line at the bottom while the move plays: how long to hold, how to breathe, what it trains, what to look out for.
 
@@ -96,7 +99,7 @@ Output schema 1 includes `source`, `inputMirrored`, `status`, `capturedAt`, `eva
 
 Three distinct agreeing samples spanning at least 450 ms confirm the full set of hints. Confirmed hints use a narrower exit threshold to avoid threshold flicker. A changed candidate immediately clears old text/hints while stabilizing. Unknown data, duplicate/out-of-order captures, >3 s sample gaps (`READING_GAP_MAX`: the slowest camera still on time), backward clocks or course window/play state changes reset confirmation. The panel also discards results from an old capture context. Corrected observations clear the previous correction and become matched after confirmation. No stale correction or praise is retained while waiting. When the TTL runs out the panel takes back the words, the hint and the mark on her, and keeps the count: the next reading goes on from it. So a phone whose detection takes over a second still says how the person does. Analysis never runs under 2 FPS (`MIN_ANALYSIS_FPS`).
 
-The seconds held (「保持 N 秒」, `pose-compare.js`) are real seconds, counted only in the lesson's holds (`holds`, `pose-rules.js` `holdOf`; so are the average, the best and the curve, and the way in and out is in none of them), while the lesson plays, no warning holds and the last reading could be judged (framing, light). A reading without the person lets their points go, not the seconds or the curve: the move goes on when they are seen again, and the time away is not held. A move's result is given when the next move begins or when the course ends on it.
+The seconds held (「保持 N 秒」, `pose-compare.js`) are real seconds, counted only in the lesson's holds (`holds`, `pose-rules.js` `holdOf`; so are the average, the best and the curve, and the way in and out is in none of them), while the lesson plays, the match is good enough (`HOLD_AT`), what the whole body does is done (the step, the squat, the turn, the side bend), no warning holds and the last reading could be judged (framing, light). A reading without the person lets their points go, not the seconds or the curve: the move goes on when they are seen again, and the time away is not held. A move's result is given when the next move begins or when the course ends on it.
 
 ## App integration and diagnostics
 

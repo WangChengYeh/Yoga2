@@ -59,3 +59,22 @@ test('a garment with a shape of its own: the mask in its picture is used, and it
 test('forget(): what was chosen is put away, and the next coach comes in her own', async () => {
   const a = make(); await a.clothes.arrive({}); await a.clothes.wear('top', a.clothes.all('top')[0].id); a.clothes.forget(); assert.equal(a.storage.data[CLOTHES_KEY], undefined);
 });
+
+test('issue 1958: the star sleeve uses the arm cross section and switching tops clears it', async () => {
+  const model = await loadCharacter(), dress = createWear(model);
+  let uniforms;
+  model.traverse(o => {
+    if (!o.material?.userData?.wear || uniforms) return;
+    const cross = o.geometry.getAttribute('sleeveCross');
+    assert.equal(cross.count, o.geometry.getAttribute('position').count);
+    assert.ok(cross.array.every(Number.isFinite));
+    const shader = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <common>\n#include <map_fragment>' };
+    o.material.onBeforeCompile(shader, null);
+    uniforms = shader.uniforms;
+  });
+  for (const id of ['star-tee', 'striped-tee', 'star-tee', null]) {
+    dress.wear('top', OUTFITS.find(g => g.id === id) || null);
+    dress.wear('bottom', OUTFITS.find(g => g.id === 'track-pants'));
+    assert.equal(uniforms.worn.value.z, Number(id === 'star-tee'));
+  }
+});

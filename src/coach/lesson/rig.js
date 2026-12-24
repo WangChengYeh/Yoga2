@@ -1,6 +1,6 @@
-import { lifeAt } from './life.js?v=0.20.32';
+import { lifeAt } from './life.js?v=0.20.33';
 import * as THREE from 'three';
-import { motionAt } from './course.js?v=0.20.32';
+import { motionAt } from './course.js?v=0.20.33';
 
 // Normalize the actual asset's forward direction before framing it. A camera
 // on +Z must see the face even when an imported GLB uses another forward axis.
@@ -12,8 +12,8 @@ export const TURN_OUT_LUNGE = .8;
 // The hip hinge keeps a straight back up to here (半前彎 is 92°); a deeper fold rounds and hangs (rig, fold).
 export const FOLD_FLAT = THREE.MathUtils.degToRad(100);
 // Her weight (地心引力, #1496): one table, src/coach/body/mass.js.
-export { BODY_MASS } from '../body/mass.js?v=0.20.32';
-import { BODY_MASS, SKIN, SKIN_MARK, skinLow, LIMB_SKIN } from '../body/mass.js?v=0.20.32';
+export { BODY_MASS } from '../body/mass.js?v=0.20.33';
+import { BODY_MASS, SKIN, SKIN_MARK, skinLow, LIMB_SKIN } from '../body/mass.js?v=0.20.33';
 export function prepareStandingCoach(model, {boneMap={},life=null}={}) {
   const bones = [];
   model.traverse((object) => {
@@ -93,11 +93,24 @@ function keepBellyOnPelvis(model, hips, upLegs) {
 // with the arm straight up; at or below shoulder height it does nothing. Once per model; the returned function each pose.
 // The same bone spreads the arm's turn about itself (issue 2019): the shoulder's skin does not turn with the arm all at once, as it does
 // on a body; ARM_SLIM.back of the turn is taken back there, and it comes in along the arm. All at the joint, a quarter turn wrung the skin thin.
-export const ARM_SLIM = Object.freeze({ from: .03, most: .05, to: .19, by: .3, back: .7 });
+// Only the bulk she has goes: by is for arms bulk times as wide by the shoulder as by the elbow (Luna's); 阿中's and 阿橘's are less, and lose less, or they thin out.
+export const ARM_SLIM = Object.freeze({ from: .03, most: .05, to: .19, by: .3, bulk: 1.385, back: .7 });
+/** How much of each upper arm goes when it is raised (side.by): how wide its skin is by the shoulder, over how wide by the elbow. */
+function bulks(model, sides) {
+  const v = new THREE.Vector3(), wide = sides.map(() => [0, 0, 0, 0]);
+  model.traverse((mesh) => { if (!mesh.isSkinnedMesh) return; const { position, skinIndex, skinWeight } = mesh.geometry.attributes, own = sides.map((side) => mesh.skeleton.bones.indexOf(side.arm));
+    for (let i = 0; i < position.count; i++) for (let s = 0; s < sides.length; s++) {
+      let w = 0; for (let b = 0; b < 4; b++) if (skinIndex.getComponent(i, b) === own[s]) w += skinWeight.getComponent(i, b); if (own[s] < 0 || w < .5) continue;
+      const { joint, along, length } = sides[s], t = mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld).sub(joint).dot(along), at = t / length, part = at > .15 && at < .35 ? 0 : at > .6 && at < .85 ? 2 : -1; if (part < 0) continue;
+      wide[s][part]++; wide[s][part + 1] += v.addScaledVector(along, -t).length();
+    } });
+  sides.forEach((side, s) => { const [n, near, m, far] = wide[s], bulk = n && m ? near / n / (far / m) : 1; side.by = ARM_SLIM.by * THREE.MathUtils.clamp((bulk - 1) / (ARM_SLIM.bulk - 1), 0, 1); });
+}
 function slimRaisedArms(model, arms) {
   model.updateMatrixWorld(true);
   const sides = arms.map(({ arm, forearm }) => { const slim = new THREE.Bone(); slim.name = arm.name + 'Slim'; arm.add(slim); slim.updateMatrixWorld(true); const long = forearm.position.clone().normalize(); // the arm's length in its own frame
-    const joint = arm.getWorldPosition(new THREE.Vector3()); return { slim, arm, long, joint, along: forearm.getWorldPosition(new THREE.Vector3()).sub(joint).normalize() }; });
+    const joint = arm.getWorldPosition(new THREE.Vector3()); const along = forearm.getWorldPosition(new THREE.Vector3()).sub(joint), length = along.length(); return { slim, arm, long, joint, along: along.normalize(), length, by: 0 }; });
+  bulks(model, sides);
   const v = new THREE.Vector3(), rebuilt = new Map();
   model.traverse((mesh) => {
     if (!mesh.isSkinnedMesh || mesh.geometry.userData.armsSlim) return;
@@ -129,7 +142,7 @@ function slimRaisedArms(model, arms) {
     skinIndex.needsUpdate = skinWeight.needsUpdate = true; mesh.geometry.userData.armsSlim = true;
   });
   /** raise: 0 at or below shoulder height, 1 straight up. turned: what the arm has turned since it was aimed (in its own frame), of which only the turn about itself counts. */
-  return (index, raise, turned = null) => { const k = 1 - ARM_SLIM.by * raise, { slim, long } = sides[index], half = turned ? Math.atan2(long.x * turned.x + long.y * turned.y + long.z * turned.z, turned.w) : 0, about = 2 * (Math.abs(half) > Math.PI / 2 ? half - Math.sign(half) * Math.PI : half); // the short way: q and -q are one turn
+  return (index, raise, turned = null) => { const { slim, long, by } = sides[index], k = 1 - by * raise, half = turned ? Math.atan2(long.x * turned.x + long.y * turned.y + long.z * turned.z, turned.w) : 0, about = 2 * (Math.abs(half) > Math.PI / 2 ? half - Math.sign(half) * Math.PI : half); // the short way: q and -q are one turn
     slim.scale.set(k, 1, k); slim.quaternion.setFromAxisAngle(long, -ARM_SLIM.back * about); slim.updateMatrixWorld(true); };
 }
 
@@ -202,7 +215,7 @@ function roundKnees(model, legs) {
 const CREASE = [.35, .9], TREE_TURNS = .3;
 function halfJoints(model, pairs) {
   model.updateMatrixWorld(true);
-  const halves = pairs.map(({ from, to }) => { const half = new THREE.Bone(); half.name = to.name + 'Half'; half.userData.between = [from, to]; half.position.copy(to.position); half.quaternion.copy(to.quaternion); half.scale.copy(to.scale); to.parent.add(half); half.updateMatrixWorld(true); return { half, from, to, rest: to.quaternion.clone(), at: to.getWorldPosition(new THREE.Vector3()), along: /UpLeg$/.test(to.name) ? to.children.find((c) => c.isBone && c !== half).position.clone().normalize() : null }; }), rebuilt = new Map(), v = new THREE.Vector3();
+  const halves = pairs.map(({ from, to }) => { const half = new THREE.Bone(); half.name = to.name + 'Half'; half.userData.between = [from.name, to.name] /* names, not the bones: three copies userData as JSON when a show makes her double (beach, fighter, wrestle; issue 2090) */; half.position.copy(to.position); half.quaternion.copy(to.quaternion); half.scale.copy(to.scale); to.parent.add(half); half.updateMatrixWorld(true); return { half, from, to, rest: to.quaternion.clone(), at: to.getWorldPosition(new THREE.Vector3()), along: /UpLeg$/.test(to.name) ? to.children.find((c) => c.isBone && c !== half).position.clone().normalize() : null }; }), rebuilt = new Map(), v = new THREE.Vector3();
   model.traverse((mesh) => {
     if (!mesh.isSkinnedMesh || mesh.geometry.userData.halfJoints) return;
     let skeleton = rebuilt.get(mesh.skeleton);
@@ -417,7 +430,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     const inv = bone.matrixWorld.clone().invert(), pts = [];
     model.traverse((o) => {
       if (!o.isSkinnedMesh) return;
-      const k = o.skeleton.bones.indexOf(bone), halves = new Set(o.skeleton.bones.flatMap((b, j) => (b.userData.between?.includes(bone) ? [j] : []))), si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight; if (k < 0 || !si || !sw) return;
+      const k = o.skeleton.bones.indexOf(bone), halves = new Set(o.skeleton.bones.flatMap((b, j) => (b.userData.between?.includes(bone.name) ? [j] : []))), si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight; if (k < 0 || !si || !sw) return;
       for (let i = 0; i < o.geometry.attributes.position.count; i++) {
         let w = 0; for (let c = 0; c < 4; c++) if (si.getComponent(i, c) === k) w += sw.getComponent(i, c); else if (halves.has(si.getComponent(i, c))) w += sw.getComponent(i, c) / 2; // a half joint's point is half its bone's
         if (w >= .5) { o.getVertexPosition(i, vtx); pts.push(vtx.applyMatrix4(o.matrixWorld).applyMatrix4(inv).clone()); }
@@ -673,7 +686,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
       const mine = new Set([l.foot, l.toe]); l.toe.traverse((o) => mine.add(o));
       for (const mesh of skins) { const { position, skinIndex, skinWeight } = mesh.geometry.attributes, { bones } = mesh.skeleton;
         for (let n = 0; n < position.count; n++) { let bone = null, most = 0; for (let c = 0; c < 4; c++) { const w = skinWeight.getComponent(n, c); if (w > most) { most = w; bone = bones[skinIndex.getComponent(n, c)]; } }
-          if (bone?.userData.between) { const [a, b] = bone.userData.between; bone = b; for (let c = 0; c < 4; c++) if (bones[skinIndex.getComponent(n, c)] === a && skinWeight.getComponent(n, c)) bone = a; } // a half joint's point is the bone's that holds the rest of it
+          if (bone?.userData.between) { const [a, b] = bone.userData.between.map((name) => bones.find((x) => x.name === name)); bone = b; for (let c = 0; c < 4; c++) if (bones[skinIndex.getComponent(n, c)] === a && skinWeight.getComponent(n, c)) bone = a; } // a half joint's point is the bone's that holds the rest of it
           const thigh = bone === l.upLeg || bone === l.leg; if (!thigh && !mine.has(bone)) continue; mesh.getVertexPosition(n, v).applyMatrix4(mesh.matrixWorld);
           if (thigh) { v.sub(knee); const t = v.dot(up1) / long, bin = Math.floor(t * TREE_BINS); if (bin >= 0 && bin < TREE_BINS && Math.abs(v.z) < long * .09) inner[bin] = Math.max(inner[bin], v.dot(inward)); }
           else { low = Math.min(low, v.y); v.sub(ankle); const t = v.dot(ahead1); heel = Math.max(heel, -t); tip = Math.max(tip, t); } } }
@@ -749,7 +762,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     for (const a of arms) { put(a.arm, a.forearm); put(a.forearm, a.hand); } for (const l of legs) { put(l.upLeg, l.leg); put(l.leg, l.foot, true); put(l.foot, l.toe); } // of a shin its front too, where the hand goes: the calf is behind
     const inHead = new Set(); head.traverse((o) => inHead.add(o));
     model.traverse((mesh) => { if (!mesh.isSkinnedMesh) return; const { bones } = mesh.skeleton, { position, skinIndex, skinWeight } = mesh.geometry.attributes;
-      for (let i = 0; i < position.count; i++) { let k = 0; for (let c = 1; c < 4; c++) if (skinWeight.getComponent(i, c) > skinWeight.getComponent(i, k)) k = c; let bone = bones[skinIndex.getComponent(i, k)]; if (bone?.userData.between) bone = bone.userData.between[1]; else if (bone?.name.endsWith('Slim')) bone = arms.find((a) => bone.name === a.arm.name + 'Slim')?.arm;
+      for (let i = 0; i < position.count; i++) { let k = 0; for (let c = 1; c < 4; c++) if (skinWeight.getComponent(i, c) > skinWeight.getComponent(i, k)) k = c; let bone = bones[skinIndex.getComponent(i, k)]; if (bone?.userData.between) bone = bones.find((x) => x.name === bone.userData.between[1]); else if (bone?.name.endsWith('Slim')) bone = arms.find((a) => bone.name === a.arm.name + 'Slim')?.arm;
         const part = limb.get(bone); if (!part && !inHead.has(bone)) continue; mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld); if (!part) { skull.push(v.clone()); continue; }
         const d = v.clone().sub(part.from), t = d.dot(part.way) / part.long; if (t < 0 || t > 1) continue; d.addScaledVector(part.way, -t * part.long); const at_ = Math.min(5, Math.floor(t * 6)); part.all[at_].push(d.length()); part.front?.[at_].push(Math.max(0, d.z)); } });
     const share = (all, most) => { const each = all.map((a) => (a.length ? a.sort((x, y) => x - y)[Math.floor(a.length * most)] : 0)), known = each.filter(Boolean); return each.map((d) => d || (known.length ? known.reduce((x, y) => x + y) / known.length : .04)); };
