@@ -143,10 +143,8 @@ struct PracticeView: UIViewRepresentable {
         func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
                      decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
             guard let url = action.request.url else { return decisionHandler(.cancel) }
-            if (url.host == practiceURL.host && url.port == practiceURL.port) || url.scheme == "about" || url.scheme == "blob" || url.scheme == "data" {
-                return decisionHandler(.allow)
-            }
-            if action.navigationType == .linkActivated { UIApplication.shared.open(url) }
+            if AppGuard.stays(url, site: practiceURL) { return decisionHandler(.allow) }
+            if action.navigationType == .linkActivated, AppGuard.forBrowser(url) { UIApplication.shared.open(url) }
             decisionHandler(.cancel)
         }
 
@@ -154,7 +152,7 @@ struct PracticeView: UIViewRepresentable {
         // Windows app does the same), never another app's scheme.
         func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
                      for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
-            if let url = action.request.url, ["http", "https"].contains(url.scheme?.lowercased() ?? "") { UIApplication.shared.open(url) }
+            if let url = action.request.url, AppGuard.forBrowser(url) { UIApplication.shared.open(url) }
             return nil
         }
 

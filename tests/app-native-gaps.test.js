@@ -16,7 +16,7 @@ test('issue 1887: the iPhone app may add a photo to the album (「儲存影像�
 
 test('issue 1888: the Mac app saves the file a page link asks to download, instead of opening it over the app', () => {
   const policy = between(code('mac/Yoga2/main.swift'), 'decidePolicyFor action: WKNavigationAction', 'createWebViewWith');
-  assert.match(policy, /if action\.shouldPerformDownload \{ return decisionHandler\(\.download\) \}\s*decisionHandler\(\.allow\)/);
+  assert.match(policy, /AppGuard\.stays\(url, site: siteURL\) \{ return decisionHandler\(action\.shouldPerformDownload \? \.download : \.allow\) \}/);
 });
 
 test('issue 1888: the Mac ends a round with no words after 12 s and when the sound device changes, as the iPhone does', () => {

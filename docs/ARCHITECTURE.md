@@ -49,7 +49,7 @@
 | Android | 有 Google 辨識：`SpeechRecognizer`；沒有（中國版）：App 內建 sherpa-onnx（`LocalSpeech.java`） | `tts-shim.js` → Android `TextToSpeech`（WebView 沒有 `speechSynthesis`） | Gemini Nano → Gemma 4（NPU → GPU → CPU），`NativeLLM.kt` | 手機的「下載」（`FileBridge.java`，MediaStore） | 網頁 |
 | Windows | `Windows.Media.SpeechRecognition`（`SpeechBridge.cs`） | WebView2 的 `speechSynthesis` | Gemma 4（GPU → CPU），`NativeLLM.cs`（LiteRT-LM C 函式庫） | WebView2 自己的下載 | 網頁 |
 
-網頁從哪裡來：瀏覽器用 GitHub Pages；App 裡的網頁跟著 App 一起裝，離線也能開，由 App 自己供應：iPhone、Mac 是 App 內的小伺服器（`LocalServer`，`http://127.0.0.1:<port>/`），Android 是 `WebViewAssetLoader`（`https://appassets.androidplatform.net`），Windows 是 WebView2 的虛擬主機（`https://app.yoga2.local`）。小鎮和關卡的場地、表演檔案很大，網頁在進關卡前才下載，App 裡都已經裝好（[PLAY_LEVELS.md](PLAY_LEVELS.md)）。
+網頁從哪裡來：瀏覽器用 GitHub Pages；App 裡的網頁跟著 App 一起裝，離線也能開，由 App 自己供應：iPhone、Mac 是 App 內的小伺服器（`LocalServer`，`http://127.0.0.1:<port>/`，只回答寫給它的請求；能載入哪些頁面、下載哪些 AI 模型，都在 `AppGuard.swift`），Android 是 `WebViewAssetLoader`（`https://appassets.androidplatform.net`），Windows 是 WebView2 的虛擬主機（`https://app.yoga2.local`）。小鎮和關卡的場地、表演檔案很大，網頁在進關卡前才下載，App 裡都已經裝好（[PLAY_LEVELS.md](PLAY_LEVELS.md)）。
 
 共用的部分：
 
