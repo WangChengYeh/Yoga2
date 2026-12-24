@@ -79,7 +79,7 @@ test('downloads keep the menu open: message and ZIP link in place, no window to 
 test('scene clone hides report progress and closes menus without hiding normal controls or altering live DOM',async()=>{
  const liveNotice={hidden:false},cloneNotice={hidden:false,style:{setProperty(name,value,priority){this[name]=value;this.priority=priority;}}},downloadMenu={open:true},settingsMenu={open:true},normalControl={hidden:false};
  const canvas={width:500,height:400,toBlob:fn=>fn(new Blob(['png']))};
- const result=await captureReport({id,stage:{getBoundingClientRect:()=>({width:500,height:400})},human:{},render:()=>null,diagnostics:()=>({}),doc:{getElementById:()=>null,body:{classList:{contains:()=>false}}},win:{screen:{},innerWidth:500,innerHeight:400,location:{},navigator:{}},screenshot:async(stage,options)=>{
+ const result=await captureReport({id,camera:true,stage:{getBoundingClientRect:()=>({width:500,height:400})},human:{},render:()=>null,diagnostics:()=>({}),doc:{getElementById:()=>null,body:{classList:{contains:()=>false}}},win:{screen:{},innerWidth:500,innerHeight:400,location:{},navigator:{}},screenshot:async(stage,options)=>{
   options.onclone({querySelector:selector=>({'#report-local-controls':downloadMenu,'#practice-settings':settingsMenu,'.report-notice':cloneNotice,'#stage-play':normalControl}[selector]||null)});
   assert.equal(downloadMenu.open,false);assert.equal(settingsMenu.open,false);assert.equal(cloneNotice.style.display,'none');assert.equal(cloneNotice.style.priority,'important');assert.equal(normalControl.hidden,false);assert.equal(liveNotice.hidden,false);return canvas;
  }});
@@ -88,13 +88,13 @@ test('scene clone hides report progress and closes menus without hiding normal c
 test('compact capture includes memory diagnostics in ZIP without camera or GPU access',async()=>{
  let read=0;const result=await captureReport({id,images:false,memory:()=>{read++;return {schema:1,samples:[{timeMs:123}]};},stage:{getBoundingClientRect:()=>({width:844,height:390})},human:{get snapshot(){throw Error('no images');}},render:()=>{throw Error('no render');},screenshot:()=>{throw Error('no screenshot');},diagnostics:()=>({}),doc:{body:{classList:{contains:()=>false}}},win:{screen:{},location:{},navigator:{}}});assert.equal(read,1);assert.match(await result.files.at(-1).blob.text(),/memory-diagnostics.json/);assert.doesNotMatch(await result.files.at(-1).blob.text(),/camera.png/);
 });
-test('online report (camera:false) never reads the camera frame or video, and the camera preview is not in the screenshot (issue 607)',async()=>{
+for(const said of [{camera:false},{}/* issue 2087: not said is no */])test(`issue 2087: ${said.camera===false?'an online report (camera:false)':'a capture that says nothing of the camera'} never reads the camera frame or video, and the camera preview is not in the screenshot (issue 607)`,async()=>{
  // Issue 607: the screenshot library swaps a <video> for a canvas without its id, so hiding #camera-video in the copy
  // never found it and a camera picture reached a public report. The whole preview is now left out before drawing
  // (ignoreElements) and taken out of the copy.
  const removed=[],node=name=>({remove(){removed.push(name);}});let ignore=null;
  const canvas={width:500,height:400,toBlob:fn=>fn(new Blob(['png']))};
- const result=await captureReport({id,camera:false,stage:{getBoundingClientRect:()=>({width:500,height:400})},human:{get snapshot(){throw Error('must not read the camera');}},render:()=>null,diagnostics:()=>({}),doc:{getElementById:id=>{if(id==='camera-video')throw Error('must not read the video');return null;},createElement:()=>({}),body:{classList:{contains:()=>false}}},win:{screen:{},innerWidth:500,innerHeight:400,location:{},navigator:{}},screenshot:async(stage,options)=>{
+ const result=await captureReport({id,...said,stage:{getBoundingClientRect:()=>({width:500,height:400})},human:{get snapshot(){throw Error('must not read the camera');}},render:()=>null,diagnostics:()=>({}),doc:{getElementById:id=>{if(id==='camera-video')throw Error('must not read the video');return null;},createElement:()=>({}),body:{classList:{contains:()=>false}}},win:{screen:{},innerWidth:500,innerHeight:400,location:{},navigator:{}},screenshot:async(stage,options)=>{
   ignore=options.ignoreElements;options.onclone({querySelector:()=>null,querySelectorAll:selector=>['#camera-preview','video'].includes(selector)?[node(selector)]:[]});return canvas;}});
  assert.deepEqual(removed,['#camera-preview','video']);
  assert.equal(ignore({id:'camera-preview'}),true);assert.equal(ignore({id:'camera-debug-frame'}),true);assert.equal(ignore({id:'',tagName:'VIDEO'}),true);assert.equal(ignore({id:'viewport',tagName:'DIV'}),false);
@@ -130,7 +130,7 @@ test('issue 297: the picture is taken at the press, before the server address is
  try{await h.click('report-problem');assert.deepEqual(order.slice(0,2),['capture','address']);assert.ok(!order.includes('send'));}finally{h.panel.dispose();}
 });
 test('issue 297: the display screen picture is its own capture, not the report bundle',async()=>{
- const h=harness();try{await h.click('screen-shot');assert.deepEqual(h.captures[0].options,{images:true});}finally{h.panel.dispose();}
+ const h=harness();try{await h.click('screen-shot');assert.deepEqual(h.captures[0].options,{images:true,camera:true},'the screen as the person sees it, kept on the device: said, not by default (issue 2087)');}finally{h.panel.dispose();}
 });
 test('issue 833: in the screenshot a button\'s picture is drawn in its colour, not as a square',async()=>{
  const {drawMasks}=await import('../src/flow/report-panel.js');
@@ -157,11 +157,11 @@ test('the screenshot is laid out in the stage\'s own size, not the keyboard-shor
   assert.deepEqual(stageWindow({ width: 428, height: 879.4 }), { windowWidth: 428, windowHeight: 879 });
 });
 
-// The host's address is read from a plain JSON file on GitHub Pages, not from api.github.com (60 an hour for each address
+// The host's address is read from a plain JSON file on its own branch (issue 2079: not on main), not from api.github.com (60 an hour for each address
 // without a token; the person, 2026-12-21, App Store review 2.1).
-test('the host\'s address: a plain file on GitHub Pages, the API\'s wrapped answer still read', async () => {
+test('issue 2079: the host\'s address: a plain file on its own branch, none on main; the API\'s wrapped answer still read', async () => {
   const { HOST_FILE, publishedIn, createHost } = await import('../src/devices/net/host.js');
-  assert.equal(HOST_FILE, 'https://wangchengyeh.github.io/Yoga2/report-url.json');
+  assert.equal(HOST_FILE, 'https://raw.githubusercontent.com/WangChengYeh/Yoga2/report-url/report-url.json');
   assert.doesNotMatch(HOST_FILE, /api\.github\.com/);
   assert.deepEqual(publishedIn({ url: 'https://a.test', urls: ['https://a.test'] }).urls, ['https://a.test']);
   assert.equal(publishedIn({ content: btoa(JSON.stringify({ url: 'https://b.test' })) }).url, 'https://b.test');

@@ -1,5 +1,5 @@
 """python3 -m unittest report-server/test_server.py (npm run test:report-server)"""
-import base64, io, json, os, re, sys, threading, unittest, urllib.request, zipfile
+import base64, io, json, os, re, shutil, sys, tempfile, threading, time, unittest, urllib.error, urllib.request, zipfile
 from http.server import ThreadingHTTPServer
 sys.path.insert(0, os.path.dirname(__file__))
 import server  # noqa: E402
@@ -28,6 +28,12 @@ def _temp_dir(case):
     path = tempfile.mkdtemp(prefix='yoga2-test-')
     case.addCleanup(shutil.rmtree, path, True)
     return path
+
+def with_key(headers):
+    """A device's own key goes with its string (issue 2088): here made from the string, so one device is one key."""
+    who = headers.get('X-Player-Id', '')
+    return {**headers, 'X-Player-Key': headers.get('X-Player-Key') or who * 4} if re.match(r'^[0-9a-f]{16}$', who) else headers
+
 
 class FakeGitHub:
     def __init__(self):
@@ -296,7 +302,7 @@ class OutfitTests(unittest.TestCase):
         threading.Thread(target=httpd.serve_forever, daemon=True).start()
         base, me, other = f'http://127.0.0.1:{httpd.server_address[1]}', '1111222233334444', '9999888877776666'
         get = lambda path: json.load(urllib.request.urlopen(base + path))
-        post = lambda path, headers, body=b'': urllib.request.urlopen(urllib.request.Request(base + path, data=body, method='POST', headers=headers))
+        post = lambda path, headers, body=b'': urllib.request.urlopen(urllib.request.Request(base + path, data=body, method='POST', headers=with_key(headers)))
         post('/api/outfit', {'X-Outfit-Id': 'aaaaaaaaaaaaaaaa', 'X-Outfit-Coach': 'orange', 'X-Player-Id': me}, b'\xff\xd8\xff picture')
         import time
         made_ = lambda one: next((True for _ in range(300) if os.path.isfile(made.path(one)) and made.state(one)['state'] == 'done' or time.sleep(.01)), False)
@@ -421,7 +427,7 @@ class BuildingTests(unittest.TestCase):
         httpd = ThreadingHTTPServer(('127.0.0.1', 0), server.handler(None, None, made))
         threading.Thread(target=httpd.serve_forever, daemon=True).start()
         base, me, other, one = f'http://127.0.0.1:{httpd.server_address[1]}', '1111222233334444', '9999888877776666', 'aaaaaaaaaaaaaaaa'
-        post = lambda path, body, headers: urllib.request.urlopen(urllib.request.Request(base + path, data=body, method='POST', headers=headers))
+        post = lambda path, body, headers: urllib.request.urlopen(urllib.request.Request(base + path, data=body, method='POST', headers=with_key(headers)))
         post('/api/building', json.dumps({'text': '水上樂園'}).encode(), {'X-Building-Id': one, 'X-Player-Id': me, 'Content-Type': 'application/json'})
         folder = os.path.join(keep, 'buildings', one)
         json.dump({'state': 'done', 'name': '水上樂園', 'version': 'v1'}, open(os.path.join(folder, 'state.json'), 'w'))
@@ -508,7 +514,7 @@ class BuildingTests(unittest.TestCase):
         threading.Thread(target=httpd.serve_forever, daemon=True).start()
         base, me, other = f'http://127.0.0.1:{httpd.server_address[1]}', '1111222233334444', '9999888877776666'
         get = lambda path: json.load(urllib.request.urlopen(base + path))
-        post = lambda path, body, headers: urllib.request.urlopen(urllib.request.Request(base + path, data=body, method='POST', headers=headers))
+        post = lambda path, body, headers: urllib.request.urlopen(urllib.request.Request(base + path, data=body, method='POST', headers=with_key(headers)))
         post('/api/building', json.dumps({'text': '燈塔'}).encode(), {'X-Building-Id': 'aaaaaaaaaaaaaaaa', 'X-Player-Id': me, 'Content-Type': 'application/json'})
         post('/api/building', json.dumps({'text': '舊的'}).encode(), {'X-Building-Id': 'bbbbbbbbbbbbbbbb', 'Content-Type': 'application/json'})
         self.assertEqual(get(f'/api/player/{me}/buildings'), [], 'not made yet')
@@ -566,6 +572,78 @@ class BuildingTests(unittest.TestCase):
         self.assertEqual((got.headers['Content-Type'], got.read()), ('image/jpeg', b'\xff\xd8\xffjpg'))
         httpd.shutdown()
 
+
+
+class PlayerKeyTests(unittest.TestCase):
+    """Issue 2088: a player string is shown to everyone; what a player made is changed only from their own devices."""
+    ME, OTHER, ONE = 'a' * 16, 'b' * 16, 'c' * 16
+    MINE, NEW, THIEF = '1' * 64, '2' * 64, '3' * 64
+
+    def setUp(self):
+        import buildings as module
+        self.keep = tempfile.mkdtemp(); self.addCleanup(lambda: shutil.rmtree(self.keep, ignore_errors=True))
+        self.made = module.Buildings(self.keep, lambda title, body: 'https://example.com/1')
+        httpd = ThreadingHTTPServer(('127.0.0.1', 0), server.handler(None, None, self.made))
+        threading.Thread(target=httpd.serve_forever, daemon=True).start(); self.addCleanup(httpd.server_close); self.addCleanup(httpd.shutdown)
+        self.base = f'http://127.0.0.1:{httpd.server_address[1]}'
+
+    def post(self, path, body=b'', player='', key='', **more):
+        headers = {**({'X-Player-Id': player} if player else {}), **({'X-Player-Key': key} if key else {}), **more}
+        try:
+            with urllib.request.urlopen(urllib.request.Request(self.base + path, data=body, method='POST', headers=headers)) as r:
+                return r.status, json.load(r)
+        except urllib.error.HTTPError as error:
+            return error.code, json.load(error)
+
+    def ask(self, player, key, one=ONE):
+        return self.post('/api/building', '{"text":"塔"}'.encode(), player, key, **{'X-Building-Id': one})
+
+    def redo(self, player, key):
+        return self.post(f'/api/building/{self.ONE}/redo', '{"text":"更高"}'.encode(), player, key)
+
+    def test_issue_2088_the_string_alone_changes_nothing(self):
+        self.assertEqual(self.ask(self.ME, self.MINE)[0], 202)
+        for key in ('', self.THIEF, 'x', self.MINE[:-1]):
+            for path in (f'/api/building/{self.ONE}/redo', f'/api/building/{self.ONE}/claim', '/api/player/pair'):
+                status, said = self.post(path, '{"text":"更高"}'.encode(), self.ME, key)
+                self.assertEqual((status, said['why']), (403, 'key'), (path, key))
+            self.assertEqual(self.ask(self.ME, key, 'd' * 16)[0], 403, 'nor is one put on their list')
+        self.assertEqual(self.redo(self.ME, self.MINE)[0], 202)
+
+    def test_issue_2088_a_player_from_before_keys_is_not_whoever_comes_first(self):
+        self.assertEqual(self.ask(self.ME, '')[0], 202, 'an older page still makes')
+        status, thief = self.redo(self.ME, self.THIEF)
+        self.assertEqual((status, thief['why']), (403, 'old')); self.assertRegex(thief['code'], r'^[0-9]{6}$')
+        self.assertEqual(self.redo(self.ME, self.THIEF)[1]['code'], thief['code'], 'one code for one device')
+        mine = self.redo(self.ME, self.MINE)[1]['code']; self.assertNotEqual(mine, thief['code'])
+        self.assertEqual(self.post(f'/api/building/{self.ONE}/claim', b'', self.ME, self.NEW)[1].get('code'), None, 'what the app does by itself makes no code')
+        import player_keys
+        keys = player_keys.PlayerKeys(self.keep)
+        self.assertEqual((keys.accept('000000x'), keys.accept(mine), keys.accept(mine)), ('', self.ME, ''))
+        self.assertEqual(self.redo(self.ME, self.MINE)[0], 202); self.assertEqual(self.redo(self.ME, self.THIEF)[1]['why'], 'key')
+        late = player_keys.PlayerKeys(self.keep, now=lambda: time.time() + player_keys.WAITS_SECONDS + 1)
+        self.assertEqual(late.accept(thief['code']), '', 'a code is for a week')
+
+    def test_issue_2088_a_new_phone_may_change_and_the_old_one_still(self):
+        self.ask(self.ME, self.MINE); code = self.post('/api/player/pair', b'', self.ME, self.MINE)[1]['code']
+        self.assertEqual(self.post(f'/api/player/pair/{code}', b'', self.OTHER, self.NEW), (200, {'player': self.ME}))
+        for key in (self.NEW, self.MINE):
+            self.assertEqual(self.redo(self.ME, key)[0], 202)
+        code = self.post('/api/player/pair', b'', self.ME, self.NEW)[1]['code']
+        self.assertEqual(self.post(f'/api/player/pair/{code}')[0], 200, 'an older page: it lists'); self.assertEqual(self.redo(self.ME, '')[0], 403)
+
+    def test_issue_2088_no_key_is_kept_or_told_and_a_broken_file_opens_nothing(self):
+        self.ask(self.ME, self.MINE); self.made.write(self.ONE, 'done', name='塔', version=1)
+        for path in ('/api/players/public', '/api/buildings/public', f'/api/player/{self.ME}/buildings', f'/api/player/{self.ME}/name', f'/api/building/{self.ONE}'):
+            with urllib.request.urlopen(self.base + path) as r:
+                self.assertNotIn(self.MINE, r.read().decode(), path)
+        kept = open(os.path.join(self.keep, 'player-keys.json'), encoding='utf-8').read()
+        import player_keys
+        self.assertNotIn(self.MINE, kept); self.assertIn(player_keys.digest(self.MINE), kept)
+        with open(os.path.join(self.keep, 'player-keys.json'), 'w', encoding='utf-8') as f:
+            f.write('{')
+        with self.assertRaises(ValueError):
+            player_keys.PlayerKeys(self.keep).check(self.ME, self.THIEF)
 
 if __name__ == '__main__':
     unittest.main()
@@ -790,40 +868,41 @@ class TunnelTest(unittest.TestCase):
         commit = next(i for i, (p, m, b) in enumerate(calls) if p == 'git/commits') + 1
         self.assertEqual(calls[-1], ('git/refs', 'POST', {'ref': 'refs/heads/report-url', 'sha': f'sha{commit}'}))
 
-    def test_publish_also_writes_the_file_on_main_for_pages(self):
+    def test_issue_2079_a_new_address_writes_nothing_on_main(self):
         import tunnel
         calls = []
 
         class Fake:
             def call(self, path, method='GET', body=None):
                 calls.append((path, method, body))
-                return {'sha': 'old'}
-        tunnel.publish(Fake(), ['https://a.ngrok-free.dev', 'https://b.trycloudflare.com'], now='2026-12-21T00:00:00Z')
-        self.assertEqual(calls[0], ('contents/report-url.json?ref=main', 'GET', None))
-        path, method, body = calls[1]
-        self.assertEqual((path, method, body['branch'], body['sha']), ('contents/report-url.json', 'PUT', 'main', 'old'))
-        self.assertEqual(json.loads(base64.b64decode(body['content']))['urls'], ['https://a.ngrok-free.dev', 'https://b.trycloudflare.com'])
-        self.assertIn('[skip ci]', body['message'])
-
-        class Same:
-            def call(self, path, method='GET', body=None):
-                calls.append((path, method, body))
-                if path.startswith('contents/') and method == 'GET':
-                    return {'sha': 'old', 'content': base64.b64encode(json.dumps({'urls': ['https://a.ngrok-free.dev']}).encode()).decode()}
                 return {'sha': 'x'}
-        calls.clear()
-        tunnel.publish(Same(), ['https://a.ngrok-free.dev'])
-        self.assertFalse(any(p.startswith('contents/') and m == 'PUT' for p, m, b in calls), 'the same address: main is not written')
+        tunnel.publish(Fake(), ['https://a.ngrok-free.dev', 'https://b.trycloudflare.com'])
+        self.assertTrue(all(p.startswith('git/') for p, m, b in calls), calls)
+        self.assertEqual([p for p, m, b in calls if 'refs' in p], ['git/refs/heads/report-url'])
+        self.assertNotIn("'main'", open(tunnel.__file__, encoding='utf-8').read())
 
-        class Down:
-            def call(self, path, method='GET', body=None):
-                if path.startswith('contents/'):
-                    raise tunnel.ReportError(502, 'main not written')
-                calls.append((path, method, body))
-                return {'sha': 'x'}
-        calls.clear()
-        tunnel.publish(Down(), 'https://c.trycloudflare.com')
-        self.assertTrue(any(p == 'git/blobs' for p, m, b in calls), 'the branch copy is still written')
+    def test_issue_2082_what_a_sender_writes_is_only_text_in_the_issue(self):
+        note = 'a `b` ```\n## not a heading\n@someone #12 [x](https://e.test) <img src=x>\n````\nend\u202e'
+        bad = {'version': '1`\n# x', 'viewport': {'window': {'width': '9](x)', 'height': None}}, 'failures': {'failures': [{'code': '```\n@all', 'error': {'message': '```\n# loud'}}]}}
+        body = server.issue_body('5ef859ec-0000-4000-8000-000000000000', bad, 'abc', note)
+        # read as GitHub does: a block ends only at a fence as long as its own
+        outside, fence = [], ''
+        for line in body.split('\n'):
+            ticks = re.match(r'^(`{3,})', line)
+            if fence:
+                if ticks and line.strip('`') == '' and len(line) >= len(fence):
+                    fence = ''
+                continue
+            if ticks:
+                fence = ticks.group(1)
+                continue
+            outside.append(line)
+        said = '\n'.join(outside)
+        self.assertEqual(fence, '', 'every block is closed')
+        for word in ('not a heading', '@someone', '#12', 'e.test', '<img src=x>', 'loud', '@all', '# x', '](x)', '\u202e'):
+            self.assertNotIn(word, said)
+        self.assertIn('檔案：', said); self.assertIn('## not a heading', body, 'their words are all there, as text')
+        self.assertEqual(server.issue_title('5ef859ec-0000', '1`x', '@a #1 `b` <i>'), '[回報] ＠a ＃1 ｀b｀ ＜i＞ · v1x 5ef859ec')
 
     def test_issue_687_bad_diagnostics_are_refused_before_github(self):
         for text in ('[]', '"x"', '3', json.dumps({'failures': {'failures': 'nope'}, 'voice': [], 'viewport': 'x'})):
@@ -926,7 +1005,7 @@ class AddressWriteTest(unittest.TestCase):
             def call(self, path, method='GET', body=None):
                 raise server.ReportError(403, 'protected branch')
         server.ADDRESS.clear()
-        self.assertFalse(tunnel.publish_page(Refusing(), b'{"url": "https://a", "urls": ["https://a"]}', ['https://a']))
+        tunnel.Addresses(Refusing()).set('ngrok', 'https://a')
         self.assertEqual(server.ADDRESS['written'], False)
         self.assertIn('protected branch', server.ADDRESS['error'])
         httpd = ThreadingHTTPServer(('127.0.0.1', 0), server.handler(None))

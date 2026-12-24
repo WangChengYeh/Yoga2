@@ -6,9 +6,9 @@ the person) and the address is in ~/Documents/yoga2/ngrok.json {"url": "https://
 report-url.json lists those that answer, ngrok first; the app tries them in that order.
 
 The person chose the Quick Tunnel (2026-12-13): free, no account, but its https address changes
-every time it starts. So each new address is written to report-url.json on main (served by GitHub
-Pages; the report-url branch keeps a backup copy); the web page and the apps read it (src/devices/net/host.js),
-so a new address needs no new version.
+every time it starts. So each new address is written to report-url.json, alone on the branch report-url; the web page and the
+apps read it there (src/devices/net/host.js), so a new address needs no new version. Nothing is written to main, which the
+web page is published from (issue 2079). Apps before 0.20.34 read the old copy on main, then this one.
 
     python3 report-server/tunnel.py            # needs ngrok (brew install ngrok) or cloudflared (brew install cloudflared)
 """
@@ -33,7 +33,6 @@ from server import GitHub, ReportError, handler, parts, token  # noqa: E402
 
 BRANCH = 'report-url'
 FILE = 'report-url.json'
-PAGE_BRANCH = 'main'   # GitHub Pages serves its root
 URL_RE = re.compile(r'https://[a-z0-9-]+\.trycloudflare\.com')
 NGROK_FILE = Path(os.path.expanduser('~/Documents/yoga2/ngrok.json'))
 NGROK_RE = re.compile(r'^https://[a-z0-9-]+(\.[a-z0-9-]+)*\.ngrok(-free)?\.(app|dev|io)$')
@@ -53,7 +52,6 @@ def publish(github, urls, now=None):
     first; url, the first of them (for what reads one address only)."""
     urls = [urls] if isinstance(urls, str) else [u for u in urls if u]
     data = json.dumps({'url': urls[0] if urls else '', 'urls': urls, 'at': now or datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}, indent=1).encode()
-    publish_page(github, data, urls)
     blob = github.call('git/blobs', 'POST', {'content': base64.b64encode(data).decode(), 'encoding': 'base64'})['sha']
     tree = github.call('git/trees', 'POST', {'tree': [{'path': FILE, 'mode': '100644', 'type': 'blob', 'sha': blob}]})['sha']
     commit = github.call('git/commits', 'POST', {'message': f'Report server address {" ".join(urls)}', 'tree': tree, 'parents': []})['sha']
@@ -62,38 +60,6 @@ def publish(github, urls, now=None):
     except ReportError:
         github.call('git/refs', 'POST', {'ref': f'refs/heads/{BRANCH}', 'sha': commit})
     return commit
-
-
-def publish_page(github, data, urls):
-    """The same file at the root of main, which GitHub Pages serves (wangchengyeh.github.io/Yoga2/report-url.json): the app reads
-    the host's address there (src/devices/net/host.js), not from api.github.com, which answers 60 times an hour for each
-    address without a token (people behind one network, an App Store reviewer, were turned away). One small commit on main
-    when the address changes; Pages has it a minute later. A failure here leaves the branch's copy to be written as before."""
-    try:
-        try:
-            now = github.call(f'contents/{FILE}?ref={PAGE_BRANCH}')
-            sha = now.get('sha')
-        except ReportError:
-            now, sha = {}, None
-        # The same addresses already there: nothing written (#1608: each restart of a tunnel was a commit on main and a whole CI run).
-        try:
-            if sha and json.loads(base64.b64decode(now.get('content', ''))).get('urls') == json.loads(data).get('urls'):
-                server.ADDRESS.update(written=True, urls=urls, at=stamp(), error='')
-                return True
-        except (ValueError, TypeError):
-            pass
-        # [skip ci]: an address is no change of the app; GitHub runs no workflow for it.
-        body = {'message': f'Host address {" ".join(urls)} [skip ci]', 'content': base64.b64encode(data).decode(), 'branch': PAGE_BRANCH}
-        if sha:
-            body['sha'] = sha
-        github.call(f'contents/{FILE}', 'PUT', body)
-        server.ADDRESS.update(written=True, urls=urls, at=stamp(), error='')
-        return True
-    except (ReportError, OSError, ValueError, AttributeError, TypeError) as error:
-        # #1608: seen on /api/status (and loud here); the app falls back to the branch's copy (src/devices/net/host.js).
-        server.ADDRESS.update(written=False, urls=urls, at=stamp(), error=f'report-url.json on {PAGE_BRANCH} not written: {error}')
-        print(f'!!! {server.ADDRESS["error"]} — the app reads the {BRANCH} branch until this is fixed', file=sys.stderr, flush=True)
-        return False
 
 
 def stamp():
@@ -116,9 +82,12 @@ class Addresses:
             urls = [self.now[k] for k in self.ORDER if self.now.get(k)]
             try:
                 self.publish(self.github, urls)
+                server.ADDRESS.update(written=True, urls=urls, at=stamp(), error='')
                 print(f'Published {" ".join(urls) or "(none)"} to {BRANCH}/{FILE}', flush=True)
             except Exception as error:  # noqa: BLE001 — GitHub away: the next change publishes again
-                print(f'publish failed: {error!r}', flush=True)
+                # #1608: seen on /api/status too, not only here.
+                server.ADDRESS.update(written=False, urls=urls, at=stamp(), error=f'{FILE} on {BRANCH} not written: {error}')
+                print(f'!!! {server.ADDRESS["error"]}', file=sys.stderr, flush=True)
 
 
 def reachable(url, tries=45, wait=2):

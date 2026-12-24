@@ -1,14 +1,15 @@
 // 網路・我們的主機 (docs/MODULES.md): the one way the app talks to the host on the person's Mac (report-server/): where it is now, sending it
 // something, asking it something, taking a file from it. Its address changes whenever its tunnel starts again (issue 251), so it is read from the
-// file GitHub Pages serves (HOST_FILE) each time it is older than a few minutes; `fixed` is an address set by hand (?report=, the page's data-report-url).
-import { playerId } from './player.js?v=0.20.37';
+// file on the branch report-url (HOST_FILE) each time it is older than a few minutes; `fixed` is an address set by hand (?report=, the page's data-report-url).
+import { playerId, playerKey } from './player.js?v=0.20.37';
 
-// Where the address is read: a plain JSON file GitHub Pages serves ({ url, urls, at }; report-server/tunnel.py writes it at the
-// root of main). Not api.github.com (the branch report-url): without a token it answers 60 times an hour for each address, and
-// people behind one network, an App Store reviewer among them, were turned away (the person, 2026-12-21; review 2.1).
-export const HOST_FILE = 'https://wangchengyeh.github.io/Yoga2/report-url.json';
-// The backup (#1608): the same file on the branch report-url, through GitHub's API (60 an hour for each address). Read only when
-// the Pages file is not there or says nothing, or when no address it gave answers: a host that could not write main is still found.
+// Where the address is read: a plain JSON file ({ url, urls, at }; report-server/tunnel.py writes it) alone on the branch report-url, as GitHub
+// gives out raw files: no limit of 60 an hour as api.github.com has without a token (people behind one network, an App Store reviewer among
+// them, were turned away; the person, 2026-12-21; review 2.1). Not a file on main (issue 2079): the web page is published from main, and a
+// program that is open to the internet writes nothing there.
+export const HOST_FILE = 'https://raw.githubusercontent.com/WangChengYeh/Yoga2/report-url/report-url.json';
+// The backup (#1608): the same file through GitHub's API (60 an hour for each address), which is never minutes old as the raw one may be. Read only
+// when the raw file is not there or says nothing, or when no address it gave answers.
 export const HOST_FILE_BACKUP = 'https://api.github.com/repos/WangChengYeh/Yoga2/contents/report-url.json?ref=report-url';
 /** What a published file says: the plain file, or GitHub's API answer with it inside (content, base64): an older host, a test. */
 export const publishedIn = (j, atob = s => globalThis.atob(s)) => (typeof j?.content === 'string' ? JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\s/g, ''))))) : j || {});
@@ -38,7 +39,7 @@ export async function untilAnswer(fetch, url, options = {}, ms = HOST_ANSWER_MS)
   catch (error) { throw late ? new Error(NO_ANSWER) : error; }
   finally { clearTimeout(timer); }
 }
-export function createHost({ fixed = '', file = HOST_FILE, backup = file === HOST_FILE ? HOST_FILE_BACKUP : '', fetch = (...a) => globalThis.fetch(...a), atob = s => globalThis.atob(s), now = () => Date.now(), player = () => playerId() } = {}) {
+export function createHost({ fixed = '', file = HOST_FILE, backup = file === HOST_FILE ? HOST_FILE_BACKUP : '', fetch = (...a) => globalThis.fetch(...a), atob = s => globalThis.atob(s), now = () => Date.now(), player = () => playerId(), key = () => playerKey() } = {}) {
   // known: the addresses that answered when last published (report-url.json urls, ngrok first; url alone from an older host), issue 「2 tunnels」.
   let known = [], at = -Infinity, answered = '';
   const origins = j => (Array.isArray(j.urls) && j.urls.length ? j.urls : [j.url]).map(u => { try { const x = new URL(u); return x.protocol === 'https:' ? x.origin : ''; } catch { return ''; } }).filter(Boolean);
@@ -46,7 +47,7 @@ export function createHost({ fixed = '', file = HOST_FILE, backup = file === HOS
   async function addresses(again = false) {
     if (fixed) { asked.add(fixed.replace(/\/$/, '') + '/'); return [fixed.replace(/\/$/, '')]; } if (known.length && !again && now() - at < FRESH) return known;
     let list = await read(file);
-    // again: none of the known ones answered. A host whose Pages file is old (writing main failed) is on the backup.
+    // again: none of the known ones answered. The raw file may be five minutes old; the backup is not.
     if (backup && (!list.length || again)) list = [...new Set([...list, ...await read(backup)])];
     if (list.length) { known = list; at = now(); for (const a of list) asked.add(a + '/'); }
     return known;
@@ -68,8 +69,9 @@ export function createHost({ fixed = '', file = HOST_FILE, backup = file === HOS
     address,
     /** The first address whose host answers now (for 回報問題, which sends once); '' when none does. */
     async live() { try { await reach('/api/status', { cache: 'no-store' }); return answered; } catch { return ''; } },
-    /** → { status, data } (data: what it answered, {} when that was no JSON). Every request says whose it is (X-Player-Id, issue 1084). */
-    async send(path, body, headers = {}) { const me = player(); const r = await reach(path, { method: 'POST', body, headers: { ...(me ? { 'X-Player-Id': me } : {}), ...headers } }); return { status: r.status, data: await r.json().catch(() => ({})) }; },
+    /** → { status, data } (data: what it answered, {} when that was no JSON). Every request says whose it is (X-Player-Id, issue 1084); what makes or
+     *  changes a player's things carries this device's key too (X-Player-Key, issue 2088). */
+    async send(path, body, headers = {}) { const me = player(), mine = me && /^\/api\/(building|outfit|player)(\/|$)/.test(path) ? key() : ''; const r = await reach(path, { method: 'POST', body, headers: { ...(me ? { 'X-Player-Id': me } : {}), ...(mine ? { 'X-Player-Key': mine } : {}), ...headers } }); return { status: r.status, data: await r.json().catch(() => ({})) }; },
     async ask(path) { const r = await reach(path, { cache: 'no-store' }); return { status: r.status, data: await r.json().catch(() => ({})) }; },
     /** A file of the host's, whole; onProgress({ got, total }). */
     async take(path, { onProgress = () => {} } = {}) {
