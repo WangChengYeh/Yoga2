@@ -1,7 +1,7 @@
 // 現在用力 (#1498, the person, 2026-12-21: 「都要」 — the app shows it too, e.g. 「現在主要用到的肌肉」): the body simulator on the
 // coach as she is now, the muscles working hardest and how hard, a line of the hint bar's lesson turns (devices/bars/hint.js).
-import { simulate } from './simulator.js?v=0.20.49';
-import { skinLow, standFloor } from './mass.js?v=0.20.49';
+import { simulate } from './simulator.js?v=0.20.52';
+import { skinLow, standFloor } from './mass.js?v=0.20.52';
 export { standFloor };
 
 export const DEFAULT_WEIGHT_KG = 55, EFFORT_MS = 500, EFFORT_AT = 20, STRETCH_AT = 60;

@@ -1,8 +1,14 @@
-"""The outline of the figure in a picture with a plain background (fit_outlines.py, compare_views.py)."""
-import numpy as np, cv2
+"""The outline of the figure in a picture with a plain background, and MediaPipe's points (fit_outlines.py, compare_views.py)."""
+import os, sys, numpy as np, cv2
 from scipy.optimize import least_squares
 from scipy.spatial import cKDTree
 from scipy.ndimage import gaussian_filter1d
+
+
+# facemesh.py is scripts/coach's; its model file is the app's own (`npm run build` fetches it), needed only by mediapipe 1.x
+_ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'); sys.path.insert(0, os.path.join(_ROOT, 'scripts', 'coach'))
+import facemesh
+facemesh.MODEL = os.path.abspath(os.path.join(_ROOT, 'public', 'models', 'face_landmarker.task'))
 
 
 def figure(im, box=None, S=8):
@@ -28,7 +34,6 @@ def ours(im):
 def points(im, box=None):
     """MediaPipe's 478 points, the mean of several readings: on the small face of a whole-body picture one reading is
     off by a pixel or two, which turned the whole face by up to 2 degrees and moved its chin 3 mm"""
-    import facemesh
     x0, y0, x1, y1 = box or (0, 0, im.shape[1], im.shape[0]); got = []; big = (x1 - x0) > 600
     for pad in ((0,) if big else (-10, 0, 10, 20)):
         a, b, c, d = max(x0 - pad, 0), max(y0 - pad, 0), min(x1 + pad, im.shape[1]), min(y1 + pad, im.shape[0])
@@ -36,6 +41,18 @@ def points(im, box=None):
             L = facemesh.find(cv2.resize(im[b:d, a:c], None, fx=k, fy=k, interpolation=cv2.INTER_CUBIC))
             if L is not None: got.append(np.asarray(L)[:, :2] * [c - a, d - b] + [a, b])
     assert got, 'no face found'; return np.median(got, 0)
+
+
+def face(im):
+    """MediaPipe's points in a picture of a head, the middle of nine readings (three sizes, three turns): one reading of the
+    same face can lie 1 to 3 mm off. None: no face"""
+    h, w = im.shape[:2]; got = []; edge = tuple(int(x) for x in np.median(im[5:40].reshape(-1, 3), 0))
+    for s in (420, 600, 800):
+        for t in (-4, 0, 4):
+            M = cv2.getRotationMatrix2D((w / 2, h / 2), t, s / w); M[:, 2] += [s / 2 - w / 2, s * h / w / 2 - h / 2]
+            L = facemesh.find(cv2.warpAffine(im, M, (s, round(s * h / w)), flags=cv2.INTER_AREA, borderValue=edge))
+            if L is not None: got.append((np.asarray(L)[:, :2] * [s, round(s * h / w)] - M[:, 2]) @ np.linalg.inv(M[:, :2]).T)
+    return np.median(got, 0) if len(got) >= 5 else None
 
 
 def matrix(p):

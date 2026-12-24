@@ -87,7 +87,7 @@ iPhone、Mac 的 Swift 聲音程式（`ios/Yoga2/`、`mac/Yoga2/` 的錄音、�
 
 ## 測試不出聲
 
-測試不出聲，一定要出聲的只在白天跑，規則在 [RULES.md](RULES.md)「工作方式」第 9 條。腳本開的 Chrome 都帶 `--mute-audio`；在 App 或手機瀏覽器裡跑時，`scripts/silent-page.mjs` 把頁面的音樂、音效和教練的聲音設成音量 0（還是照常播放，時間照走，所以「聲音有沒有在播」照樣測得到），手機的媒體音量也設成 0，結束放回。`tests/silent-tests.test.js` 會擋住沒靜音的新腳本。
+測試不出聲，一定要出聲的只在白天跑，規則在 [RULES.md](RULES.md)「工作方式」第 9 條。腳本開的 Chrome 都帶 `--mute-audio`；教練念字是系統在說，這個參數不一定管得到，所以在 Mac、App 和手機瀏覽器裡，頁面載入前 `scripts/silent-page.mjs` 都先把頁面的音樂、音效和教練的聲音設成音量 0（還是照常播放，時間照走，所以「聲音有沒有在播」照樣測得到），手機的媒體音量也設成 0，結束放回。`tests/silent-tests.test.js` 會擋住沒靜音的新腳本。
 
 開整個網頁的測試，Chrome 都帶 `--js-flags=--stack-size=500`：iPhone 給程式的堆疊比電腦小，一次把幾萬個數字展開給一個函式（`Math.min(...ys)`）在電腦過得了，在 iPhone 會讓教練出不來（#2112）。用 500 KB 開，電腦也會當場失敗。`tests/small-stack-tests.test.js` 會擋住拿掉的。這不能代替在 iPhone 模擬器上看。
 
@@ -96,6 +96,7 @@ iPhone、Mac 的 Swift 聲音程式（`ios/Yoga2/`、`mac/Yoga2/` 的錄音、�
 人：「要確保 show 都有完整聲音…麥克風應該要開啟，把全部只錄製，就有完整聲音可以比對」。
 
 - `scripts/android-voice-test.mjs`（不出聲，晚上也可以跑；只有開發版收錄音）：把 Mac 錄成檔案的句子當成麥克風的聲音送進手機的辨識，鏡頭前放一張嘴會動的臉，看課程有沒有照做：「慢一點」真的慢一半、嘴沒動和別的句子不會慢、「暫停」「繼續」、一輪聆聽快結束時開口也聽到整句。`--voices "Meijia,Reed (中文（台灣）)"` 換聲音。測不到的：真的麥克風、房間、回音、真人的聲音。
+- `scripts/android-commands-test.mjs`（不出聲，晚上也可以跑；開發版；每支 Android 都可以跑，有 Google 辨識的也可以）：把 9 種台灣電腦聲音說的短口令和平常的話，直接交給 App 內建的辨識，數聽對幾句、有沒有平常的話變成口令（#2110）。改了 `android/speech-commands.mjs` 就要跑。結果見 VOICE.md「App 內建辨識的短口令」。
 - `scripts/android-look.mjs`（不出聲，晚上也可以跑；開發版）：手機自己截每一個畫面的圖，直拿和橫拿：大廳、小鎮、每一關的表演、課程、結果、沒有課程的房間。只截圖，不判斷對錯：每一張都要自己看（RULES 第 19 條）。`--levels beach-1` 只截某幾關，`--at 0.5,0.95` 選表演的哪一刻。要用它，是因為完整測試在 Android 存的圖沒有 3D。橫拿是把頁面排成橫的，不改手機設定，所以看不到真的轉手機、瀏海和系統列。
 - `scripts/android-sound-check.sh`（會出聲：只在台灣時間 9:00–21:00 跑，其他時間不跑、結束碼 3；測開發版；`--levels=3` 只測某幾關）：手機的麥克風錄下
   喇叭真的放出來的聲音，每一關的表演錄一段，在 Mac 上跟 `public/shows/<id>/audio.mp3` 比對。程式：`scripts/sound-check.mjs`。
