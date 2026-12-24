@@ -208,3 +208,12 @@ test('issue 2150: a squat not deep enough is told to go down, not that the knees
   const caving = told('y1-squat', { change: at(.55), move(p) { const c = (p[27][0] + p[28][0]) / 2, half = gap(p, 27, 28) * .55 / 2; p[25][0] = c + half; p[26][0] = c - half; } });
   assert.match(caving.message, /內扣/);
 });
+test('issue 2150: 向前馬步 and 戰士一式 with the phone aside: a knee fallen in is told, a knee over a foot near the middle line is not', () => {
+  for (const id of ['lunge', 'y1-warrior-1']) for (const n of [0, 1]) for (const angle of [-15, -8, 0, 8, 15]) {
+    const t = holdMid(id, n), left = motionAt(id, t).lunge.front === 'left', name = `${id} ${n}, phone ${angle}°`;
+    // Her front foot, and the knee over it, 8 cm nearer the middle line.
+    const near = (p) => { const s = Math.sign(p[left ? 27 : 28][0]), ids = left ? [27, 29, 31] : [28, 30, 32]; for (const i of ids) p[i][0] -= s * .08; p[left ? 25 : 26][0] -= s * .08; };
+    assert.match(told(id, { t, move: (p) => [near, kneeIn(left, .5), aside(angle)].forEach((f) => f(p)) }).message, /往內倒/, name);
+    assert.doesNotMatch(told(id, { t, move: (p) => [near, aside(angle)].forEach((f) => f(p)) }).message, /往內倒/, `${name}: right`);
+  }
+});
