@@ -367,7 +367,9 @@ try {
   check('issue 1428: the microphone turns off alone, the camera stays on, and it turns back on', i1428.off.mic === 'off' && i1428.off.camera !== 'off' && i1428.after.mic !== 'off' && i1428.after.camera === i1428.before.camera, i1428);
   check('levels numbered, 第 1 關 is the 瑜伽館', practice.levels[0] === `1 ${hall?.name}` && practice.levels.length === order.length, practice.levels);
   // 做動作: the course in the hall runs (its clock moves), then pauses.
-  const course = await page(`${H} const clock=()=>document.getElementById('stage-lesson')?.textContent||''; const before=clock();
+  // 「好了我們繼續吧」 above lets the course go on once her last answer is said: with a short answer it runs already here (0.20.49, OnePlus), so it is paused first.
+  const course = await page(`${H} const clock=()=>document.getElementById('stage-lesson')?.textContent||''; const lead=document.getElementById('play-label');
+    if(lead?.textContent==='暫停課程'){document.getElementById('play').click(); await sleep(500);} const before=clock();
     document.getElementById('play').click(); await sleep(8000); const during=clock(), label=document.getElementById('play-label')?.textContent;
     document.getElementById('play').click(); await sleep(500);
     return {before,during,label,after:document.getElementById('play-label')?.textContent};`);
