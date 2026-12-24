@@ -3,7 +3,7 @@
 // the hips, x toward the person's left, y down, z away from the camera). The target comes from the same pose numbers the coach follows
 // (motion), so any course in a pack gets these checks without writing anything more.
 // Only "not far enough" is said, never "go deeper than you are"; the tolerances are wide.
-import { seenHidden } from './seen.js?v=0.20.46';
+import { seenHidden } from './seen.js?v=0.20.47';
 const deg = 180 / Math.PI;
 const sub = (a, b) => [a.x - b.x, a.y - b.y, a.z - b.z];
 const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2 });

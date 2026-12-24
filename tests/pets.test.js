@@ -211,3 +211,9 @@ test('issue 2182: in a show the pet sits on her left first, where its camera doe
   const show = findSeat([floor], SHOW_SEATS), lesson = findSeat([floor], SEATS); assert.ok(show.x > 0 && show.z < 0, 'her left, behind her'); assert.ok(lesson.x < 0, 'nothing moved, but the lesson asks for its own');
   const key = s => `${s.x.toFixed(6)},${s.z.toFixed(6)}`; assert.deepEqual(SHOW_SEATS.map(key).sort(), SEATS.map(key).sort(), 'the same seats, in another order');
 });
+
+test('issue 2150: in the pet shop the shop\'s own animals keep off the seats a pet takes first: it sits there and stays', async () => {
+  const { readFileSync } = await import('node:fs'), { SEATS } = await import('../src/coach/roam/pet-follow.js'), source = readFileSync(new URL('../src/venues/pets.js', import.meta.url), 'utf8');
+  const all = [...source.matchAll(/at: \[([-.\d]+), ([-.\d]+), ([-.\d]+)\], size: ([\d.]+)/g)].map(m => m.slice(1).map(Number)); assert.ok(all.length >= 5);
+  for (const s of SEATS.slice(0, 2)) for (const [x, , z, size] of all) assert.ok(Math.hypot(x - s.x, z - s.z) > .3 * size + .1, `${x}, ${z} by the seat ${s.x.toFixed(2)}, ${s.z.toFixed(2)}`);
+});

@@ -154,3 +154,8 @@ test('issue 2150: a new size or sharpness empties the screen: a frame is drawn a
   assert.match(app, /new ResizeObserver\(\(\) => \{ resize\(true\); if \(state\.ready && picture\.owes\) \{ if \(levels\?\.drivesCoach\(\)\) levels\.frame\(\); picture\.draw\(scene, camera\); \}/);
   assert.match(app, /if \(at && !choice\.fresh && early === null\) \{ levels\.standOnMap\(at\)/, 'a movement picked while she came down is a lesson, not the street');
 });
+
+test('issue 2150: a coach put on, her bones or her marks switched with the menu open are seen beside it, not when it shuts', () => {
+  assert.match(app, /attachModel\(model\); shownUntil = performance\.now\(\) \+ 1500;/); assert.match(app, /\['coach-skeleton-toggle','body-marks-toggle'\]\)\$\(id\)\?\.addEventListener\('change',\(\)=>\{shownUntil=/);
+  assert.match(app, /if \(now < shownUntil && !levels\?\.drivesCoach\(\)\) \{[^\n]*\} else if \(pause\.reasons\.includes\('menu'\)\) \{ lastPlay = 0;/, 'a show keeps its own way');
+});

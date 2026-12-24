@@ -1,21 +1,21 @@
-import { frontOf } from '../../devices/display/front.js?v=0.20.46';
-import { coachIs } from '../model/coaches.js?v=0.20.46';
-import { contextPreference, contextLabel, DEFAULT_CONTEXT_WINDOW } from '../../devices/ai/context-settings.js?v=0.20.46';
-import { APP_VERSION } from '../../release.js?v=0.20.46';
-import { HintSpeechRouter, hintSpeechPreferences } from './hint-speech.js?v=0.20.46';
-import { LocalCoachAI, clearWebFailures } from './local-ai.js?v=0.20.46';
-import { CourseNarrator, freeUntil } from '../lesson/guidance.js?v=0.20.46';
-import { courseFrame } from '../lesson/course.js?v=0.20.46';
-import { holdLeft } from '../watch/pose-rules.js?v=0.20.46';
-import { VoiceSession } from './voice-session.js?v=0.20.46';
-import { createLines } from './lines.js?v=0.20.46';
-import { respondToUtterance, classifyUtterance, requestOf, hurts, RESTED, HURT_SAYS } from './voice-intents.js?v=0.20.46';
-import { classifyControl, runControl, isYes, reportPending, phraseOfCommand, LEVEL_DONE } from './voice-controls.js?v=0.20.46';
-import { parseMovement, parseLevelPhrase, parseShowPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.20.46';
-import { createMouthMotion, mouthAmount } from '../watch/mouth.js?v=0.20.46';
-import { el, all } from '../../devices/display/dom.js?v=0.20.46';
-import { copyText } from '../../devices/display/copy-text.js?v=0.20.46';
-import { inApp } from '../../devices/platform/index.js?v=0.20.46';
+import { frontOf } from '../../devices/display/front.js?v=0.20.47';
+import { coachIs } from '../model/coaches.js?v=0.20.47';
+import { contextPreference, contextLabel, DEFAULT_CONTEXT_WINDOW } from '../../devices/ai/context-settings.js?v=0.20.47';
+import { APP_VERSION } from '../../release.js?v=0.20.47';
+import { HintSpeechRouter, hintSpeechPreferences } from './hint-speech.js?v=0.20.47';
+import { LocalCoachAI, clearWebFailures } from './local-ai.js?v=0.20.47';
+import { CourseNarrator, freeUntil } from '../lesson/guidance.js?v=0.20.47';
+import { courseFrame } from '../lesson/course.js?v=0.20.47';
+import { holdLeft } from '../watch/pose-rules.js?v=0.20.47';
+import { VoiceSession } from './voice-session.js?v=0.20.47';
+import { createLines } from './lines.js?v=0.20.47';
+import { respondToUtterance, classifyUtterance, requestOf, hurts, RESTED, HURT_SAYS } from './voice-intents.js?v=0.20.47';
+import { classifyControl, runControl, isYes, reportPending, phraseOfCommand, LEVEL_DONE } from './voice-controls.js?v=0.20.47';
+import { parseMovement, parseLevelPhrase, parseShowPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.20.47';
+import { createMouthMotion, mouthAmount } from '../watch/mouth.js?v=0.20.47';
+import { el, all } from '../../devices/display/dom.js?v=0.20.47';
+import { copyText } from '../../devices/display/copy-text.js?v=0.20.47';
+import { inApp } from '../../devices/platform/index.js?v=0.20.47';
 // The model's own size, as the download it asks for says (#1571: it said 約 2 GB; the files are 0.5, 2.6, 3.2 and 3.5 GB).
 export const downloadSize = bytes => (bytes > 0 ? `約 ${(bytes / 1e9).toFixed(1)} GB` : '檔案很大');
 
@@ -308,7 +308,7 @@ export function setupVoicePanel({ onVoiceUnseen=()=>{} /* a voice, and no mouth 
     if(response.intent==='pause'&&conversation)conversation.resume=false;
     const waits=response.intent==='pause'&&play?.tourWait?.(true); // between two courses of the Tour or Yoga: she waits there
     // Where no lesson is on, 「開始」 and 「繼續」 have nothing to begin: a greeting and a rest end with what can be said there.
-    const over=courseFrame(getState().time).complete&&'想再練一次，就說「再一次」。',there=hereSays()||(response.intent==='pause'&&over);
+    const over=courseFrame(getState().time).complete&&'想再練一次，就說「再一次」。',door=play?.active?.()&&play.inLevel?.()&&!play.showing?.()&&!getState().playing&&'我們正要進門，進去以後再跟我說一次。' /* a level's door: nothing there waits yet */,there=hereSays()||(response.intent==='pause'&&(door||over));
     if(there&&(response.intent==='hello'||response.intent==='pause'&&!waits))return {done:true,intent:response.intent,reply:response.reply===HURT_SAYS?HURT_SAYS:(response.intent==='hello'?'嗨，':'好，不急。')+there};
     if(response.intent==='resume'&&play?.tourWait?.(false))return {done:true,reply:GO_ON,intent:'resume'};
     // Anything on screen used while practising can also be said (voice-controls.js).

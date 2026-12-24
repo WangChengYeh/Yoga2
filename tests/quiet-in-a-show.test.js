@@ -54,3 +54,7 @@ test('issue 2012: 「怎麼呼吸」 and 「這動作怎麼做」 where no lesso
 test('issue 2128: listening with a camera that cannot be had: the voice card says that nothing is heard, and says 「正在聽」 again with the camera back', () => {
  const h=harness(null);try{h.panel.enableListening();assert.match(h.element('voice-status').textContent,/正在聽/);h.panel.cameraGone(true);assert.match(h.element('voice-status').textContent,/相機沒開，聽不到/);h.panel.cameraGone(false);assert.match(h.element('voice-status').textContent,/正在聽/);}finally{h.close();}
 });
+test('issue 2150: 「暫停」 at a level\'s door, where nothing waits yet: she promises no waiting; in the level\'s lesson she does',()=>{
+ const h=harness(undefined,undefined,undefined,undefined,townOf(null,true)),reply=()=>h.element('voice-reply').textContent;
+ try{ask(h,'暫停');assert.match(reply(),/正要進門/);assert.doesNotMatch(reply(),/叫我繼續/);}finally{h.close();}
+});
