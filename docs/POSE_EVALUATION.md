@@ -17,7 +17,8 @@ the top bar while the camera is on:
 - **像教練 (match)**: how much of the coach's pose at this moment the learner does (`src/coach/watch/pose-compare.js`,
   issue 1445). Twelve joint angles are compared, left and right: shoulder, elbow, wrist, hip, knee, ankle. The target is
   the lesson done by Luna's build, mirrored (in a floor lesson seen from the side). Another coach's limbs are not the person's, so
-  while another coach teaches, `luna-frame.js` (her joints and outermost skin, made by `scripts/luna-frame.mjs`) does the lesson unseen. Each joint starts at 100 and loses 1.7 for
+  while another coach teaches, `luna-frame.js` (her joints and outermost skin, made by `scripts/luna-frame.mjs`) does the lesson unseen. Arms
+  between hers and those of the coach on the screen are right too: 阿橘's go round his big head, and the person copies what they see (issue 2099). Each joint starts at 100 and loses 1.7 for
   every degree off; the joints seen are averaged. The whole may be at most 30 above the worst shoulder, elbow, hip or
   knee, so one of those far off is never 「很接近」. That 0–100 (「吻合 N%」 on the line under the camera) becomes 0–9.
   It always has a number (the person, 2026-12-12: 「像教練的值不能是 - 要有值」) and compares

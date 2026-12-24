@@ -162,7 +162,7 @@ function roundKnees(model, legs) {
   const halves = legs.map(({ upLeg, leg }) => {
     const half = new THREE.Bone(); half.name = leg.name + 'Half';
     half.position.copy(leg.position); half.quaternion.copy(leg.quaternion); half.scale.copy(leg.scale);
-    upLeg.add(half); half.updateMatrixWorld(true);
+    half.userData.half = { of: leg.name, rest: leg.quaternion.toArray(), share: KNEE_HALF }; upLeg.add(half); half.updateMatrixWorld(true);
     return { half, leg, rest: leg.quaternion.clone(), knee: leg.getWorldPosition(new THREE.Vector3()), axis: upLeg.getWorldPosition(new THREE.Vector3()).sub(leg.getWorldPosition(new THREE.Vector3())).normalize(), upLeg };
   });
   const v = new THREE.Vector3(), radial = new THREE.Vector3(), rebuilt = new Map(), fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(model.getWorldQuaternion(new THREE.Quaternion()));
@@ -215,7 +215,7 @@ function roundKnees(model, legs) {
 const CREASE = [.35, .9], TREE_TURNS = .3;
 function halfJoints(model, pairs) {
   model.updateMatrixWorld(true);
-  const halves = pairs.map(({ from, to }) => { const half = new THREE.Bone(); half.name = to.name + 'Half'; half.userData.between = [from.name, to.name] /* names, not the bones: three copies userData as JSON when a show makes her double (beach, fighter, wrestle; issue 2090) */; half.position.copy(to.position); half.quaternion.copy(to.quaternion); half.scale.copy(to.scale); to.parent.add(half); half.updateMatrixWorld(true); return { half, from, to, rest: to.quaternion.clone(), at: to.getWorldPosition(new THREE.Vector3()), along: /UpLeg$/.test(to.name) ? to.children.find((c) => c.isBone && c !== half).position.clone().normalize() : null }; }), rebuilt = new Map(), v = new THREE.Vector3();
+  const halves = pairs.map(({ from, to }) => { const half = new THREE.Bone(); half.name = to.name + 'Half'; half.userData.half = { of: to.name, rest: to.quaternion.toArray(), share: .5 }; half.userData.between = [from.name, to.name] /* names, not the bones: three copies userData as JSON when a show makes her double (beach, fighter, wrestle; issue 2090) */; half.position.copy(to.position); half.quaternion.copy(to.quaternion); half.scale.copy(to.scale); to.parent.add(half); half.updateMatrixWorld(true); return { half, from, to, rest: to.quaternion.clone(), at: to.getWorldPosition(new THREE.Vector3()), along: /UpLeg$/.test(to.name) ? to.children.find((c) => c.isBone && c !== half).position.clone().normalize() : null }; }), rebuilt = new Map(), v = new THREE.Vector3();
   model.traverse((mesh) => {
     if (!mesh.isSkinnedMesh || mesh.geometry.userData.halfJoints) return;
     let skeleton = rebuilt.get(mesh.skeleton);
@@ -249,6 +249,15 @@ function halfJoints(model, pairs) {
       h.half.quaternion.copy(h.rest).multiply(swing.slerp(none, .5)).multiply(twist.slerp(none, 1 - .5 * THREE.MathUtils.lerp(1, TREE_TURNS, tree)));
     } else h.half.quaternion.copy(h.rest).slerp(h.to.quaternion, .5);
     h.half.position.copy(h.to.position); h.half.updateMatrixWorld(true); } };
+}
+
+const halvesOf = new WeakMap();
+/** A show turns her bones itself (show-kit/bones.js), and her double's are a copy: each half joint goes its share of the way after the bone it is for, or the skin at her hips, knees and elbows stays behind. */
+export function followHalves(model) {
+  let list = halvesOf.get(model);
+  if (!list) { const bones = {}; model.traverse((o) => { if (o.isBone) bones[o.name] = o; });
+    list = Object.values(bones).filter((b) => bones[b.userData.half?.of]).map((half) => { const { of, rest, share } = half.userData.half; return { half, bone: bones[of], rest: new THREE.Quaternion().fromArray(rest), share }; }); halvesOf.set(model, list); }
+  for (const { half, bone, rest, share } of list) { half.quaternion.copy(rest).slerp(bone.quaternion, share); half.position.copy(bone.position); }
 }
 
 // Set bone world directions using bind-pose orientations so twisting is preserved.

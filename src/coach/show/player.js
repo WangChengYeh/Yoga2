@@ -4,6 +4,7 @@
 import { named } from '../../show-kit/name.js?v=0.20.32';
 import * as THREE from 'three';
 import { seesHer, HER, lineIsClear, solids } from '../../show-kit/sight.js?v=0.20.32';
+import { followHalves } from '../lesson/rig.js?v=0.20.32';
 import { createShowRig } from './show-rig.js?v=0.20.32';
 import { showDistance, SHOW_MAX_SPAN, EYES_OVER_HEAD, CROWN_OVER_HEAD, leastShift } from '../../devices/stage-camera/index.js?v=0.20.32';
 import { onDocument } from '../../devices/touch/index.js?v=0.20.32';
@@ -299,6 +300,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       const s = seconds(), aspect = camera.aspect || 1;
       let { camera: c, caption, banner, venue: hall } = playing.player.frame(s, aspect);
       const walked = aside?.frame(aspect); if (walked && c.eyes) c = { ...c, look: walked.camera.look }; else if (aside?.over) aside = null; // her body is the walk's, the shot stays the show's
+      followHalves(playing.rig.model); for (const o of playing.rig.stage.parent?.children || []) if (/^Yoga2Show(?:Foe|Double)$/.test(o.name)) followHalves(o); // her skin, and her double's, at the joints
       if (hall) place?.update?.(hall);
       // The announcer's lines at their seconds of the routine (spoken by the device).
       const says = theShow.says || [];

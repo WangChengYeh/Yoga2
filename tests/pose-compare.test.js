@@ -241,3 +241,10 @@ test('issue 2050: bent toward the phone the trunk looks short: no limb is learnt
   const standing = learnLengths({}, u), folded = { ...u }; for (const i of [11, 12]) folded[i] = [u[i][0], .5]; // the shoulders come down toward the hips, the trunk still upright in the picture
   const after = learnLengths({ ...standing }, folded); assert.ok(standing['11-13'] > .3); assert.deepEqual(after, standing);
 });
+test('issue 2099: a move\'s result is two lines on a phone held upright, its curve too, and the words on a small phone lying down have three', () => {
+  const text = finishedText({ average: 92, best: 98, held: 12.5, curve: '████████████' }, '站姿上舉伸展'), wide = [...text].reduce((n, c) => n + (/[\u2e80-\uffef█]/.test(c) ? 1 : .56), 0); assert.ok(wide <= 40, `${wide.toFixed(1)}: ${text}`);
+  const css = readFileSync('src/style.css', 'utf8'); assert.match(css, /orientation:landscape\) and \(max-width:740px\)\{[^\n]*#stage-hint-message\{-webkit-line-clamp:3\}/); assert.match(css, /max-width:380px\) and \(orientation:portrait\)\{[^\n]*data-kind=observed\]\{font-size:\.9375rem/);
+});
+test('issue 2099: the picture is moved over for the lesson\'s bars only while the lesson has it', () => {
+  assert.match(readFileSync('src/app.js', 'utf8'), /else if\(framedLesson\)\{framedLesson=false;stageCamera\?\.shift\(\);\}/);
+});
