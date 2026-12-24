@@ -374,3 +374,9 @@ test('issue 1445: how long this device takes over an answer is measured on its o
  p = hint(); t.mock.timers.tick(200); h.ai.cancelGuidance(); await p; assert.equal(h.ai.answerMs, 700);
  p = hint(); t.mock.timers.tick(2500); h.ai.cancelGuidance(); await p; assert.equal(h.ai.answerMs, 2500); h.ai.disable();
 });
+
+test('issue 1585, 2026-12-25: what the AI writes that she does (in brackets) is neither said nor shown; an answer of nothing else stays',async()=>{
+ const {saidOnly}=await import('../src/coach/talk/local-ai.js');
+ assert.equal(saidOnly('（微笑著點點頭）你好！(揮手)今天想伸展嗎？'),'你好！今天想伸展嗎？');assert.equal(saidOnly('*輕輕點頭* 好，我們慢慢來。'),'好，我們慢慢來。');
+ assert.equal(saidOnly('（點頭）'),'（點頭）');assert.equal(saidOnly('樹式可以扶牆。'),'樹式可以扶牆。');assert.equal(saidOnly(null),null);
+});
