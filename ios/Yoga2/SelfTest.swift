@@ -243,6 +243,7 @@ final class SelfTest {
         const canvas = document.createElement('canvas'), pen = canvas.getContext('2d'), test = window.__testCamera = { image: null, real: navigator.mediaDevices.getUserMedia };
         canvas.width = 720; canvas.height = 960;
         const draw = () => { const t = performance.now() / 1000, z = 1.04 + .03 * Math.sin(t * .9), w = 720 * z, h = 960 * z;
+          pen.fillStyle = Math.floor(t * 4) % 2 ? '#c8c4b8' : '#c9c5b9'; pen.fillRect(0, 0, 720, 960);   // WebKit sends a frame only when something is drawn: with none, the camera waits for ever
           if (test.image) pen.drawImage(test.image, (720 - w) / 2 + 9 * Math.sin(t * 1.3), (960 - h) / 2 + 9 * Math.cos(t * 1.1), w, h); test.timer = setTimeout(draw, 66); };
         draw(); navigator.mediaDevices.getUserMedia = async () => canvas.captureStream(15);
         const phase = () => window.__yoga2Camera().phase, toggle = document.getElementById('camera-toggle'), until = async (ok, s) => { for (let i = 0; i < s * 4 && !ok(); i++) await new Promise(r => setTimeout(r, 250)); return ok(); };
