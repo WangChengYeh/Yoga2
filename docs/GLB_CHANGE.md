@@ -72,12 +72,28 @@ npm run build && node scripts/coach-picture.mjs luna
 | 5 | `npm run coach -- public/models/luna-v2.glb` | 產生六張確認照 `test-results/coach/luna-v2/confirm.jpg` | 正面全身、背面全身、特寫正面、側面、45 度、背面都看過 |
 | 6 | `npm run build && npm run test:pose-review` | 每個動作從手機、正面、斜前、側面、背面拍，對照參考姿勢 | 看過 `test-results/pose-sheet/all-*.png`：沒有破面、摺痕、穿模（肩膀、腋下、舉手、膝蓋特別看） |
 | 7 | `node scripts/coach-outline.mjs --record --pictures <45°.png>,<側面.png>` | 臉的輪廓：正面、35°、45°、側面，左右兩邊，閉嘴和微笑。眉毛到臉頰的凹點要在眼睛的高度、只有一個、平滑（45°）；下唇到下巴沒有折角；每個角度比上一版移了幾毫米 | 最後兩行是 `the outline is OK` 和 `recorded in …`；看過 `test-results/coach-outline/outline.svg`（灰線是上一版，藍線是新版，紅圈是折角） |
-| 8 | [COACH_FACE.md](COACH_FACE.md)「步驟」的 `render_views.mjs` 和 `compare_views.py` | 改了臉才要做，**目前由 Agent 1 跑**（要用的人臉程式還在 Avatar 的 repo），ChatGPT 只要附兩張圖：和這次照著做的兩張 AI 生圖（45°、側面）差幾毫米；有正面圖就加 `--pic-front` | 數字寫進 PR；看過 `compare-*.png` 和 `lit-*.png`，沒有凹影、缺角或變方 |
+| 8 | `node tools/coach-glb/render_views.mjs public/models/luna-v2.glb views --smile`，再跑 `python3 tools/coach-glb/compare_views.py views --pic45 <45°.png> --pic90 <側面.png> --record`（圖裡沒有笑就不加 `--smile`） | **跟兩張 AI 參考圖比下巴，每一次都做，沒有例外**：嘴巴以下到下巴、下巴底下，差幾毫米。**由 Agent 1 在 Mac 上跑** | 沒有 `FAIL`；看過 `compare-45.png` 和 `compare-side.png`（紅線是參考圖，藍線是模型） |
 
 第 7 項會把量到的輪廓寫進 `tools/coach-glb/luna-outline.json`，和模型放在同一個 PR。`npm run check` 會重新量 PR 裡的模型：沒有紀錄、紀錄是別的檔案、量到的不一樣、凹點不在眼睛、有折角，或臉改了卻沒附參考圖，就不過。
 
-**參考圖和模型放在同一個 PR**：照著做的兩張 AI 生圖放在 `tools/coach-glb/<這次的資料夾>/`，Agent 1 用同兩張圖重算第 8 項。repo 是公開的，只放 AI 生的圖，不放真人的照片。臉沒有改（移動不到 0.5 毫米）就不用附。
-第 1–4 項和第 7 項的凹點、折角、參考圖有沒有附，由程式判定。第 7 項「移了幾毫米」和側面（90°）的凹點只列出來，不判定；側面的凹點是鼻樑，在眼睛上面約 11 毫米。第 8 項 GitHub 不會自動算，由 Agent 1 在 Mac 上重算，再看圖。
+**參考圖和模型放在同一個 PR**：照著做的兩張 AI 生圖放在 `tools/coach-glb/<這次的資料夾>/`，Agent 1 用同兩張圖算第 8 項。repo 是公開的，只放 AI 生的圖，不放真人的照片。**臉沒有改也要附**，用上一次那兩張就可以。圖要是頭和肩膀、背景乾淨、45° 和側面。
+第 1–4 項和第 7 項的凹點、折角、參考圖有沒有附，由程式判定。第 7 項「移了幾毫米」和側面（90°）的凹點只列出來，不判定；側面的凹點是鼻樑，在眼睛上面約 11 毫米。第 8 項要用讀臉的程式，GitHub 不會算；Agent 1 在 Mac 上算好，把 `tools/coach-glb/luna-match.json` 推進同一個 PR。`npm run check`（`tests/face-match.test.js`）會看這份紀錄是不是這個模型的、有沒有過：**沒有數字、或沒過，就不能合併**。所以 ChatGPT 送 PR 時，只有這一個測試可以是紅的。
+
+第 8 項的上限（`tools/coach-glb/match-limits.json`），平均／十分之九的點：
+
+| 量哪裡 | 上限（毫米） | 程式自己的誤差 | 現在線上的 Luna（#2218） |
+|---|---|---|---|
+| 45°：嘴巴以下到下巴 | 1.0／2.0 | 0.3／0.5 | 0.6／1.0 |
+| 側面：嘴巴以下到下巴 | 1.0／2.0 | 0.4／0.6 | 0.8／1.7 |
+| 45°：下巴底下 | 1.8／3.0 | 0.4／0.5 | 0.8／1.5 |
+| 側面：下巴底下 | 1.8／3.0 | 0.8／1.2 | **3.5／6.4，不過** |
+
+- 程式自己的誤差：拿模型自己的圖，縮小、轉 3 到 4 度，再當成參考圖去量。
+- 線上這一位不過關（ChengYeh 2026-12-25：「现在这一张图就是不 OK」），測試裡只放行她這一個檔案；下一個 Luna 一定要過，只改衣服也一樣。
+- 參考圖會放在最有利於模型的位置再量（整條臉的輪廓都拿來對齊），所以量到的差別只會少算，不會多算。
+- 量不準的地方：同兩張 AI 圖縮小或轉幾度再量，平均會差到 0.3 毫米。AI 圖沒有標角度，程式自己找最接近的；側面差幾度，輪廓差很少，所以側面的角度只是大概。脖子不算（頭抬高或低下就會變）。額頭到臉頰、眼、眉、鼻、嘴只印出來，不判定，要自己看圖。
+- **正面量不到**：沒有正面的參考圖，下顎從正面看寬不寬、下巴和脖子的明暗，這一項都不會說，要看第 5 項的正面照片。
+- 目前只有 Luna 有這一項；阿中和阿橘沒有 45° 和側面的參考圖。
 
 檢查第 4 項的頭髮、額前碎髮和摔角對手畫面都要有實際取樣。第 5–8 項要自己看圖，在 PR 裡逐項記錄看到的結果。
 
@@ -113,7 +129,7 @@ npm run build && node scripts/coach-picture.mjs luna
 5 confirm.jpg：六張都看過。後腦髮流…，後頸髮際線…，膚色邊…，額前髮色…
 6 pose-review：已看，肩膀/腋下/舉手/膝蓋 …
 7 coach-outline：45° 的凹點離眼睛 … mm，最大折角 …°（哪個角度），比上一版最多移 … mm；outline.svg 已看；參考圖兩張已附
-8 和參考圖比：45° 平均/最大 … mm，側面 平均/最大 … mm（沒改臉就寫「沒改臉」）
+8 和參考圖比（Agent 1 填）：45° 嘴下到下巴 … mm、下巴底下 … mm；側面 … mm、… mm；兩張參考圖已附
 ```
 
 - **不要**放人或貓的真實照片。
