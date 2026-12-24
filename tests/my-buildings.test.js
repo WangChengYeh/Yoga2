@@ -391,12 +391,12 @@ test('issue 1241: 「重做」 sent again after a lost answer carries the same n
   const { createHost } = await import('../src/devices/net/host.js');
   const id = 'fa47398c4ea281ff', storage = memory(), bodies = []; storage.setItem(MY_BUILDINGS_KEY, JSON.stringify([{ id, state: 'kept', name: '水上樂園', version: 'v1', lot: 0, at: 1 }]));
   const fetch = async (url, options = {}) => {
-    if (url === 'https://pages/report-url.json') return new Response(JSON.stringify({ urls: ['https://one.example', 'https://two.example'] }));
+    if (url === 'https://pages/report-url.json') return new Response(JSON.stringify({ urls: ['https://one.trycloudflare.com', 'https://two.trycloudflare.com'] }));
     bodies.push([new URL(url).host, JSON.parse(options.body)]); if (url.startsWith('https://one.')) throw new TypeError('the answer was lost'); return new Response('{"state":"queued"}', { status: 202 });
   };
   const mine = createMyBuildings({ host: createHost({ file: 'https://pages/report-url.json', fetch }), store: { put: async () => {}, get: async () => null }, storage, later: () => {} });
   assert.deepEqual(await mine.redo(id, { text: '改高一點' }), { ok: true }); assert.deepEqual(await mine.redo(id, { text: '再高一點' }), { ok: true });
-  assert.deepEqual(bodies.map(b => b[0]), ['one.example', 'two.example', 'one.example', 'two.example']);
+  assert.deepEqual(bodies.map(b => b[0]), ['one.trycloudflare.com', 'two.trycloudflare.com', 'one.trycloudflare.com', 'two.trycloudflare.com']);
   const [a, b, c, d] = bodies.map(x => x[1].once); assert.match(a, /^[0-9a-f]{16}$/); assert.equal(a, b); assert.equal(c, d); assert.notEqual(a, c);
 });
 test('issue 1978: 建築公司: a question, a pause or a yes is no house; 「好，送出」「蓋吧」 sends; 「改成…」「我要加…」 add to the wish, ① says it anew; 重做 is not sent a 「取消」', async () => {

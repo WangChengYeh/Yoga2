@@ -1,9 +1,9 @@
-import { APP_VERSION } from '../release.js?v=0.20.36';
-import { pairedFrame, viewportDiagnostics, reportFiles, reportIsLocal } from './report-core.js?v=0.20.36';
-import { nativeSaver, saveFile, savedMessage } from '../devices/platform/save-file.js?v=0.20.36';
-import { staleFiles } from '../versioned.js?v=0.20.36';
-import { el } from '../devices/display/dom.js?v=0.20.36';
-import { hostHeaders, createHost, HOST_FILE, untilAnswer } from '../devices/net/host.js?v=0.20.36';
+import { APP_VERSION } from '../release.js?v=0.20.38';
+import { pairedFrame, viewportDiagnostics, reportFiles, reportIsLocal } from './report-core.js?v=0.20.38';
+import { nativeSaver, saveFile, savedMessage } from '../devices/platform/save-file.js?v=0.20.38';
+import { staleFiles } from '../versioned.js?v=0.20.38';
+import { el } from '../devices/display/dom.js?v=0.20.38';
+import { hostHeaders, createHost, HOST_FILE, untilAnswer } from '../devices/net/host.js?v=0.20.38';
 
 /** The window the screenshot's copy is laid out in: the stage's own size on screen, never the keyboard-shortened window. */
 export const stageWindow=rect=>({windowWidth:Math.round(rect.width),windowHeight:Math.round(rect.height)});
@@ -22,8 +22,8 @@ export function drawMasks(clone) {
     el.style.backgroundColor='transparent';el.style.backgroundSize='contain';el.style.backgroundPosition='center';el.style.backgroundRepeat='no-repeat';
   }
 }
-export async function captureReport({stage, human, render, diagnostics, screenshot, win=window, doc=document, id=crypto.randomUUID(),images=true,camera=true,fallbackReason=null,memory=()=>null}) {
-  // camera:false (reports uploaded to the public Issue) never takes a camera picture.
+export async function captureReport({stage, human, render, diagnostics, screenshot, win=window, doc=document, id=crypto.randomUUID(),images=true,camera=false,fallbackReason=null,memory=()=>null}) {
+  // No camera picture unless the caller says camera:true (issue 2087): one that forgets it must not send the room. 回報問題 goes to a public issue.
   if(!images){
     const data={schema:1,id,version:APP_VERSION,createdAt:new Date().toISOString(),captureMode:'diagnostics-only',staleFiles:staleFiles(),page:{origin:win.location.origin,path:win.location.pathname},localServer:win.__yoga2LocalServer||null,userAgent:win.navigator.userAgent,viewport:viewportDiagnostics(win,doc,stage,null),...diagnostics(),missingCamera:true,missingScene:true,captureErrors:[fallbackReason==='image-capture-failed'?'Full image capture failed; diagnostic-only fallback without renderer or screenshot.':'Images omitted by user; no renderer or screenshot invoked.']};
     return {id,diagnostics:data,files:await reportFiles(data,null,null,memory())};
@@ -67,7 +67,7 @@ export async function captureReport({stage, human, render, diagnostics, screensh
   return {id,diagnostics:data,files:await reportFiles(data,cameraBlob,sceneBlob,memory())};
 }
 // The report server's address changes each time its Quick Tunnel starts (issue 251, the person chose
-// it): report-server/tunnel.py writes the new one to report-url.json (GitHub Pages serves it), and
+// it): report-server/tunnel.py writes the new one to report-url.json (on the branch report-url), and
 // 回報問題 reads it there when no address is set. A new address needs no new version.
 export const REPORT_URL_FILE=HOST_FILE; // the one place the address is published for the app (devices/net/host.js)
 export async function publishedEndpoint(win,file=REPORT_URL_FILE){ // the one reading of the published addresses is host.js's (「2 tunnels」)
@@ -132,7 +132,7 @@ export function setupReportPanel({capture,endpoint,addressFile=REPORT_URL_FILE,w
     try{
       message('正在擷取螢幕照；只存在本機，不會上傳。');onEvent('report-capture',{phase:'screenshot'});
       // The display picture is its own capture (issue 297: 展示用的螢幕截圖要分開設計), never the report's.
-      const pack=await getCapture(crypto.randomUUID(),{images:true});
+      const pack=await getCapture(crypto.randomUUID(),{images:true,camera:true}); // the screen as the person sees it, themselves too: kept on this device
       if(disposed)return;
       const png=pack.files.find(file=>file.name==='scene.png')?.blob;
       if(!png)throw new Error('畫面擷取失敗');

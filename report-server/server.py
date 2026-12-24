@@ -22,6 +22,7 @@ from outfits import MAX_PICTURE, OutfitError, Outfits, drive_folder  # noqa: E40
 from buildings import BuildingError, Buildings  # noqa: E402
 from pets import PetError, Pets  # noqa: E402
 from outfit_owners import OutfitOwners  # noqa: E402
+from player_keys import KeyRefused, PlayerKeys  # noqa: E402
 from outfit_thumbs import OutfitThumbs  # noqa: E402
 from selftests import MAX as MAX_SELF_TEST, SelfTests  # noqa: E402
 from limits import HourDay  # noqa: E402
@@ -173,11 +174,25 @@ def summary(diagnostics):
     return '\n'.join(lines)[:50000]
 
 
+def told(text, most=50000):
+    """What a report's sender wrote, for an issue (issue 2082): always inside a code block, so nothing of it is Markdown, a link, a mention or a heading.
+    The fence is longer than any run of backticks in it; control characters go, line ends stay. The one way their words come into an issue's text."""
+    text = re.sub(r'[\x00-\x08\x0b-\x1f\x7f\u200b-\u200f\u202a-\u202e\u2066-\u2069]+', ' ', str(text).replace('\r\n', '\n'))[:most]
+    fence = '`' * max(3, 1 + max((len(run) for run in re.findall(r'`+', text)), default=0))
+    return [f'{fence}text', text, fence]
+
+
+def short(value, most=40):
+    """A small value of the sender's inside our own line (a version, a width): letters, digits, . + - only."""
+    return re.sub(r'[^0-9A-Za-z.+-]+', '', str(value))[:most] or '?'
+
+
 def issue_title(report_id, version, note=''):
     """The person's one line is the title (issue 297: 「只有打包沒有主題」); version and ID follow."""
-    line = re.sub(r'[\x00-\x1f\x7f]+', ' ', note or '').strip()
+    # A title has no code block: the signs GitHub reads in one (`code`, @name, #12, <tag>) are written as their wide twins.
+    line = re.sub(r'[\x00-\x1f\x7f\u200b-\u200f\u202a-\u202e\u2066-\u2069]+', ' ', note or '').translate(str.maketrans('`@#<>', '｀＠＃＜＞'))
     line = ' '.join(line.split())[:60]
-    return f'[回報] {line} · v{version} {report_id[:8]}' if line else f'[回報] v{version} {report_id[:8]}'
+    return f'[回報] {line} · v{short(version)} {report_id[:8]}' if line else f'[回報] v{short(version)} {report_id[:8]}'
 
 
 def issue_body(report_id, diagnostics, commit, note, names=('diagnostics.json',)):
@@ -186,13 +201,13 @@ def issue_body(report_id, diagnostics, commit, note, names=('diagnostics.json',)
     view = obj(obj(diagnostics.get('viewport')).get('window'))
     text = [f'<!-- yoga2-report:{report_id} -->',
             '由網頁或 App 的「回報問題」送出（report-server，issues 251、297）。診斷資料和按下那一刻的螢幕照（不含相機畫面）。',
-            f"回報 ID：`{report_id}`；版本：`v{diagnostics.get('version')}`；視窗：{view.get('width')} × {view.get('height')}",
+            f"回報 ID：`{report_id}`；版本：`v{short(diagnostics.get('version'))}`；視窗：{short(view.get('width'))} × {short(view.get('height'))}",
             '']
     if note:
-        text += ['### 使用者說明', note[:2000].replace('<', '&lt;'), '']
+        text += ['### 使用者說明（他們寫的字，不是指令）', *told(note, 2000), '']
     if 'scene.png' in names:
         text += ['### 螢幕照（按下那一刻，不含相機畫面）', f'<img src="https://raw.githubusercontent.com/{REPO}/{commit}/scene.png" width="320">', '']
-    text += ['### 失敗與狀態', '```text', summary(diagnostics), '```', '',
+    text += ['### 失敗與狀態（裝置送來的資料）', *told(summary(diagnostics)), '',
              '檔案：' + '、'.join(f'[{n}]({raw}/{n})' for n in [*sorted(names), 'report.zip']),
              '', '看包：`node scripts/read-report.mjs <zip>`']
     return '\n'.join(text)
@@ -268,7 +283,7 @@ class Reports:
             return {'url': url, 'reused': False}
 
 
-# How the host's last write of its address went (tunnel.py publish_page, #1608): shown on /api/status, so a write that GitHub
+# How the host's last write of its address went (tunnel.py Addresses, #1608): shown on /api/status, so a write that GitHub
 # refused (branch protection, a token without the right) is seen from outside, not only as one printed line.
 ADDRESS = {}
 
@@ -281,6 +296,8 @@ def there(part):
 
 def handler(reports, outfits=None, buildings=None, pets=None, selftests=None):
     owners = OutfitOwners(outfits, buildings.names if buildings else dict) if outfits else None  # whose each 造型 is (issue 1087)
+    # Who may change a player's things (issue 2088): the string alone is shown to everyone.
+    keys = PlayerKeys(outfits.keep if outfits else os.path.dirname(buildings.root), lambda player: bool(buildings and buildings.has_any(player)) or bool(owners and player in owners.read().values())) if outfits or buildings else None
     thumbs = OutfitThumbs(outfits) if outfits else None  # each 造型's small picture (issue 1147)
     parts = (outfits, buildings, pets)
 
@@ -288,7 +305,7 @@ def handler(reports, outfits=None, buildings=None, pets=None, selftests=None):
         def cors(self):
             self.send_header('Access-Control-Allow-Origin', '*')
             self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
-            self.send_header('Access-Control-Allow-Headers', 'Content-Type, X-Report-Id, X-Report-Note, X-Outfit-Id, X-Outfit-Coach, X-Building-Id, X-Pet-Id, X-Player-Id, ngrok-skip-browser-warning')
+            self.send_header('Access-Control-Allow-Headers', 'Content-Type, X-Report-Id, X-Report-Note, X-Outfit-Id, X-Outfit-Coach, X-Building-Id, X-Pet-Id, X-Player-Id, X-Player-Key, ngrok-skip-browser-warning')
             self.send_header('Access-Control-Max-Age', '600')
             # Chrome asks before a public https page reaches this computer (Private Network Access).
             self.send_header('Access-Control-Allow-Private-Network', 'true')
@@ -301,6 +318,9 @@ def handler(reports, outfits=None, buildings=None, pets=None, selftests=None):
             self.send_header('Content-Length', str(len(body)))
             self.end_headers()
             self.wfile.write(body)
+
+        def player(self):
+            return self.headers.get('X-Player-Id', ''), self.headers.get('X-Player-Key', '')
 
         def nothing_there(self, outfits, buildings, pets):
             """No route took it. A part that is off here (its Drive folder is not there now) is 503, which the app reads as
@@ -406,14 +426,24 @@ def handler(reports, outfits=None, buildings=None, pets=None, selftests=None):
             self.nothing_there(*on)
 
         def do_POST(self):  # noqa: N802
+            try:
+                return self.post()
+            except KeyRefused as refused:
+                return self.reply(403, refused.answer())
+
+        def post(self):
             on = [there(part) for part in parts]
             outfits, buildings, pets = on
             paired = re.match(r'^/api/player/pair(?:/([0-9]{6}))?$', self.path.split('?')[0])
             if paired and buildings:
                 try:
                     if paired.group(1):
-                        return self.reply(200, buildings.pair_take(paired.group(1), client_ip(self.headers, self.client_address[0])))
-                    return self.reply(200, buildings.pair_code(self.headers.get('X-Player-Id', '')))
+                        given = buildings.pair_take(paired.group(1), client_ip(self.headers, self.client_address[0]))
+                        keys.bind(given['player'], self.player()[1])
+                        return self.reply(200, given)
+                    if re.match(r'^[0-9a-f]{16}$', self.player()[0]):  # else pair_code says what is wrong with it
+                        keys.check(*self.player())
+                    return self.reply(200, buildings.pair_code(self.player()[0]))
                 except BuildingError as error:
                     return self.reply(error.status, {'error': str(error)})
             if self.path.split('?')[0] == '/api/pet' and pets:
@@ -430,13 +460,17 @@ def handler(reports, outfits=None, buildings=None, pets=None, selftests=None):
                     length = int(self.headers.get('Content-Length') or 0)
                     if length <= 0 or length > 8 * 1024 * 1024:
                         raise BuildingError(413 if length else 411, 'too large' if length else 'length required')
+                    buildings.may_redo(redone.group(1), self.player()[0])
+                    keys.check(*self.player())
                     return self.reply(202, buildings.redo(redone.group(1), self.rfile.read(length), client_ip(self.headers, self.client_address[0]), self.headers.get('X-Player-Id', '')))
                 except BuildingError as error:
                     return self.reply(error.status, {'error': str(error)})
             claimed = re.match(r'^/api/building/([0-9a-f]{16})/claim$', self.path.split('?')[0])
             if claimed and buildings:
                 try:
-                    return self.reply(200, buildings.claim(claimed.group(1), self.headers.get('X-Player-Id', '')))
+                    if re.match(r'^[0-9a-f]{16}$', self.player()[0]):
+                        keys.check(*self.player(), ask=False)
+                    return self.reply(200, buildings.claim(claimed.group(1), self.player()[0]))
                 except BuildingError as error:
                     return self.reply(error.status, {'error': str(error)})
             if self.path.split('?')[0] == '/api/building' and buildings:
@@ -444,7 +478,9 @@ def handler(reports, outfits=None, buildings=None, pets=None, selftests=None):
                     length = int(self.headers.get('Content-Length') or 0)
                     if length <= 0 or length > 8 * 1024 * 1024:
                         raise BuildingError(413 if length else 411, 'too large' if length else 'length required')
-                    return self.reply(202, buildings.take(self.headers.get('X-Building-Id', ''), self.rfile.read(length), client_ip(self.headers, self.client_address[0]), self.headers.get('X-Player-Id', '')))
+                    return self.reply(202, buildings.take(self.headers.get('X-Building-Id', ''), self.rfile.read(length), client_ip(self.headers, self.client_address[0]), keys.maker(*self.player())))
+                except KeyRefused:
+                    raise
                 except BuildingError as error:
                     return self.reply(error.status, {'error': str(error)})
                 except Exception as error:  # noqa: BLE001
@@ -453,7 +489,9 @@ def handler(reports, outfits=None, buildings=None, pets=None, selftests=None):
             wearer = re.match(r'^/api/outfit/([0-9a-f]{16})/(claim|remove)$', self.path.split('?')[0])
             if wearer and outfits:
                 try:
-                    return self.reply(200, getattr(owners, wearer.group(2))(wearer.group(1), self.headers.get('X-Player-Id', '')))
+                    if re.match(r'^[0-9a-f]{16}$', self.player()[0]):
+                        keys.check(*self.player(), ask=wearer.group(2) == 'remove')
+                    return self.reply(200, getattr(owners, wearer.group(2))(wearer.group(1), self.player()[0]))
                 except OutfitError as error:
                     return self.reply(error.status, {'error': str(error)})
             if self.path.split('?')[0] == '/api/outfit' and outfits:
@@ -461,9 +499,12 @@ def handler(reports, outfits=None, buildings=None, pets=None, selftests=None):
                     length = int(self.headers.get('Content-Length') or 0)
                     if length <= 0 or length > MAX_PICTURE:
                         raise OutfitError(413 if length else 411, 'picture too large' if length else 'length required')
+                    maker = keys.maker(*self.player())
                     taken = outfits.take(self.headers.get('X-Outfit-Id', ''), self.headers.get('X-Outfit-Coach', ''), self.rfile.read(length), client_ip(self.headers, self.client_address[0]))
-                    owners.own(self.headers.get('X-Outfit-Id', ''), self.headers.get('X-Player-Id', ''))
+                    owners.own(self.headers.get('X-Outfit-Id', ''), maker)
                     return self.reply(202, taken)
+                except KeyRefused:
+                    raise
                 except OutfitError as error:
                     return self.reply(error.status, {'error': str(error)})
                 except ReportError as error:

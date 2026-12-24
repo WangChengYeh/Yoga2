@@ -1,6 +1,6 @@
 // 運動場: a small oval stadium: stands around a green field, four floodlights.
 import * as THREE from 'three';
-import { box, pane, V, rod, roof, W, D } from './kit.js?v=0.20.36';
+import { box, pane, V, rod, roof, W, D } from './kit.js?v=0.20.38';
 
 export default function arena(paint) {
   const g = new THREE.Group(), h = 1.6;
