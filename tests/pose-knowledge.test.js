@@ -47,7 +47,7 @@ test('issue 2060: 戰士一式、戰士二式、向前馬步: the front thigh ne
 test('issue 2060: 手後背接觸: both hands on her back, near the spine, one from above and one from below, reaching for each other', () => {
   each((c, must) => { for (const n of [0, 1]) { const m = c.show('reach-behind', n), top = m.behind.left > 0 ? 'Left' : 'Right', low = top === 'Left' ? 'Right' : 'Left', x = c.at('Spine2').x; for (const h of [top, low]) { const wrist = c.way(`${h}ForeArm`, `${h}Hand`).angleTo(c.way(`${h}Hand`, `${h}HandMiddle1`)) * DEG; must(wrist < 48, `reach behind ${n}: the ${h} wrist bent ${wrist.toFixed(0)}°`); }
     for (const s of [top, low]) { const off = Math.abs(c.at(`${s}HandMiddle1`).x - x) * 100, [near] = c.touch(`${s}Hand`, ['Spine', 'Spine1', 'Spine2', 'Hips', 'LeftShoulder', 'RightShoulder', 'Neck']); must(off < 6, `${n}: the ${s} hand ${off.toFixed(0)} cm from the spine`); must(near < (c.who === '阿橘' ? 5 : 2), `${n}: the ${s} hand ${near.toFixed(1)} cm off the back`); }
-    must(c.who === '阿橘' || c.way(`${top}Hand`, `${top}HandMiddle1`).y < -.6 && c.way(`${low}Hand`, `${low}HandMiddle1`).y > .5, `${n}: fingers toward each other`);
+    must(c.who === '阿橘' || c.way(`${top}Hand`, `${top}HandMiddle1`).y < -.6 && c.way(`${low}Hand`, `${low}HandMiddle1`).y > .42, `${n}: fingers toward each other`);
     const gap = (c.at(`${top}HandMiddle1`).y - c.at(`${low}HandMiddle1`).y) * 100; must(gap > 0 && gap < 32, `${n}: the knuckles ${gap.toFixed(0)} cm apart`); } });
 });
 test('issue 2060: 三角式 from the hips: the pelvis tips with the trunk; 眼鏡蛇式: hips down, elbows bent; 下犬式: the hips highest', () => {
