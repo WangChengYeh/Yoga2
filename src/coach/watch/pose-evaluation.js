@@ -1,7 +1,7 @@
-import { motionAt, ALL_LESSONS } from '../lesson/course.js?v=0.20.42';
-import { observePose, feedbackWindow, feedbackKey, REQUIRED_POINTS } from './pose-rules.js?v=0.20.42';
-import { bodyTarget, bodyMetrics, floorBody, hiddenIn } from './pose-body.js?v=0.20.42';
-import { CLOSE, isOff } from './pose-compare.js?v=0.20.42';
+import { motionAt, ALL_LESSONS } from '../lesson/course.js?v=0.20.45';
+import { observePose, feedbackWindow, feedbackKey, REQUIRED_POINTS } from './pose-rules.js?v=0.20.45';
+import { bodyTarget, bodyMetrics, floorBody, hiddenIn } from './pose-body.js?v=0.20.45';
+import { CLOSE, isOff } from './pose-compare.js?v=0.20.45';
 
 // Deterministic frontal image-plane comparison against the same course motion
 // parameters that drive Luna. No rendered avatar, AI model or world-depth claims.

@@ -3,29 +3,29 @@
 // The course pauses; the practice AI is unchanged. The same tools are on the page as
 // window.__yoga2Tools (list / call), in the MCP tool shape, for any AI that drives the page.
 import * as THREE from 'three';
-import { COACH_TOOLS, LEVEL_TOOLS, checkTool, describeTool } from '../talk/coach-tools.js?v=0.20.42';
-import { createPlayCoach, crouched } from './play-motion.js?v=0.20.42';
-import { CHEERS } from '../../devices/sound-out/index.js?v=0.20.42';
-import { createPlayWorld } from './play-world.js?v=0.20.42';
-import { createCar, CAR_LOOP } from './play-car.js?v=0.20.42';
+import { COACH_TOOLS, LEVEL_TOOLS, checkTool, describeTool } from '../talk/coach-tools.js?v=0.20.45';
+import { createPlayCoach, crouched } from './play-motion.js?v=0.20.45';
+import { CHEERS } from '../../devices/sound-out/index.js?v=0.20.45';
+import { createPlayWorld } from './play-world.js?v=0.20.45';
+import { createCar, CAR_LOOP } from './play-car.js?v=0.20.45';
 const TAXIS = 3;
-import { STOPS, ROUND, createTaxiStops } from './taxi-stops.js?v=0.20.42';
-import { onHill, groundAt, offMat, TOWN_EXTENT } from './hill.js?v=0.20.42';
-import { townView, EXIT } from '../../devices/stage-camera/map-view.js?v=0.20.42';
-import { groundOut, inCity, sideOf } from './mountains.js?v=0.20.42';
-import { createWayBack } from '../show/way-back.js?v=0.20.42';
+import { STOPS, ROUND, createTaxiStops } from './taxi-stops.js?v=0.20.45';
+import { onHill, groundAt, offMat, TOWN_EXTENT } from './hill.js?v=0.20.45';
+import { townView, EXIT } from '../../devices/stage-camera/map-view.js?v=0.20.45';
+import { groundOut, inCity, sideOf } from './mountains.js?v=0.20.45';
+import { createWayBack } from '../show/way-back.js?v=0.20.45';
 const TOWN_WIDE = 90; // m round the town's middle the camera's walls are known: the town, the west block and the slopes (beyond: open)
-import { createTaxiRide } from './taxi-ride.js?v=0.20.42';
-import { createTownKittens, besideKitten } from './play-kittens.js?v=0.20.42';
-import { createPetFollow, findSeat } from './pet-follow.js?v=0.20.42';
-import { routeTo, walkLength, onWay, HOUSE_EXTENT as HOUSES } from './level-layout.js?v=0.20.42';
-import { ROAD } from './road.js?v=0.20.42';
+import { createTaxiRide } from './taxi-ride.js?v=0.20.45';
+import { createTownKittens, besideKitten } from './play-kittens.js?v=0.20.45';
+import { createPetFollow, findSeat, SEATS, SHOW_SEATS } from './pet-follow.js?v=0.20.45';
+import { routeTo, walkLength, onWay, HOUSE_EXTENT as HOUSES } from './level-layout.js?v=0.20.45';
+import { ROAD } from './road.js?v=0.20.45';
 // The town with its car's road, in metres: how far the map's camera goes to fill the screen with it (map-view.js townFit).
 const TOWN_SIZE = TOWN_EXTENT; // the town, its road and the tower's hill (hill.js, issue 1400)
-import { streetShot, EYE_Y, CLOSE_TURNS, nearness, PLAY_FOV, REACH, closeShot, rideShot, rowShot, shotForSteps, onShot, createStageCamera, changeTo, seen } from '../../devices/stage-camera/index.js?v=0.20.42';
-import { solids, seesHer } from '../../show-kit/sight.js?v=0.20.42';
-import { el } from '../../devices/display/dom.js?v=0.20.42';
-import { reducedMotion } from '../../devices/display/motion.js?v=0.20.42';
+import { streetShot, EYE_Y, CLOSE_TURNS, nearness, PLAY_FOV, REACH, closeShot, rideShot, rowShot, shotForSteps, onShot, createStageCamera, changeTo, seen } from '../../devices/stage-camera/index.js?v=0.20.45';
+import { solids, seesHer } from '../../show-kit/sight.js?v=0.20.45';
+import { el } from '../../devices/display/dom.js?v=0.20.45';
+import { reducedMotion } from '../../devices/display/motion.js?v=0.20.45';
 
 const SKY = 0xcfe3ee;
 export const PLAY_TOOL = Object.freeze({ name: 'set_play_mode', description: '打開或關閉娛樂模式；只有打開時教練才會離開瑜伽墊走動。', inputSchema: { type: 'object', properties: { on: { type: 'boolean' } }, required: ['on'] } });
@@ -145,18 +145,19 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   // Is this bone the coach's who stands there now? Another one comes in place in the Cosplay 館 (issue 1107): the bone of the one before stays where she was.
   const inStage = bone => { for (let o = bone; o; o = o.parent) if (o === coachStage) return true; return false; };
   // In a level: a clear seat by her mat, looked for again each second (a level may move its rooms round her, as 看房 does).
-  const seatNow = () => {
-    if (clock() - seatAt > 1) { seatAt = clock(); seat = findSeat(scene.children.filter(o => o !== coachStage && o !== pet.group && o !== world && o.visible && !o.isLight && !o.isCamera)); }
+  let inShow = false;
+  const seatNow = show => {
+    if (clock() - seatAt > 1 || show !== inShow) { inShow = show; seatAt = clock(); seat = findSeat(scene.children.filter(o => o !== coachStage && o !== pet.group && o !== world && o.visible && !o.isLight && !o.isCamera), show ? SHOW_SEATS : SEATS); }
     return seat;
   };
-  const follow = (inLevel = false /* in a level, its show or its lesson (play mode is off in the lesson) */) => {
+  const follow = (inLevel = false /* in a level, its show or its lesson (play mode is off in the lesson) */, show = false) => {
     if (!active && !inLevel) { pet.group.visible = false; return; }
     const away = inLevel || !worldShown; // in a level: in its seat by her mat
     if (!away) seatAt = -1; // the next level's seat is looked for at once
     pet.group.visible = true;
     if (!inStage(hips)) hips = (() => { let h = null; coachStage.traverse(o => { if (!h && o.isBone && /hips/i.test(o.name)) h = o; }); return h; })();
     (hips || coachStage).getWorldPosition(at); coachStage.getWorldQuaternion(turn); ahead.set(0, 0, 1).applyQuaternion(turn);
-    pet.update(clock(), { x: at.x, z: at.z, heading: Math.atan2(ahead.x, ahead.z), y: away ? 0 : ground() }, !away && (ride.inside || ride.boarding), pet.pet && away ? seatNow() : null);
+    pet.update(clock(), { x: at.x, z: at.z, heading: Math.atan2(ahead.x, ahead.z), y: away ? 0 : ground() }, !away && (ride.inside || ride.boarding), pet.pet && away ? seatNow(show) : null);
   };
   // What stops the camera in the town, the same rule as in a venue (stageCamera.walls; the person, 2026-12-19: 「統一成一套規則」): the
   // town's houses, trees and slopes on a map drawn when first asked (about 0.2 s on a Mac) and again when the town has changed (a house
