@@ -25,6 +25,7 @@
 //   per step) and exits 1 on any failure.
 import { closeWithTool } from './close-with-tool.mjs';
 import { SILENT_PAGE } from './silent-page.mjs';
+import { EARS, FACE } from './stand-in-media.mjs';
 import { openSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
@@ -47,6 +48,11 @@ import { backFlaps } from '../tests/helpers/back-top.js';
 
 const attach = Number(process.argv.find(a => a.startsWith('--attach='))?.slice(9)) || 0;
 const issuesOnly = process.argv.includes('--issues');
+// --no-download: the web page asks before it downloads the AI's model; the test does not say yes, and leaves the AI out.
+// ATTACH_TAB: text in the address of the tab to test, in a browser where someone's own tabs are open too.
+// --stand-in-media: a picture and a deaf microphone in place of the phone's own; the report says so.
+const standIn = process.argv.includes('--stand-in-media');
+const mayDownload = !process.argv.includes('--no-download'), attachTab = process.env.ATTACH_TAB || '';
 const desktop = process.argv.includes('--desktop'), device = attach ? 'app' : desktop ? 'desktop' : 'phone';
 const root = resolve('.'), out = resolve('test-results/release', device);
 const port = await freePort(), debugPort = await freePort();
@@ -71,8 +77,10 @@ server?.listen(port, '127.0.0.1');
 const fullRequests = [], checks = [], fail = [], requests = [], badResponses = [], exceptions = [];
 // Each check carries when it was decided (the event chart of a run: scripts/test-timeline.py, issue 338).
 const startedAt = new Date().toISOString();
-let lastCheck = "start";
-const check = (name, ok, detail) => { lastCheck = name.slice(0, 60); checks.push({ name, ok: Boolean(ok), at: new Date().toISOString(), ...(detail !== undefined ? { detail } : {}) }); if (!ok) fail.push(name); console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail !== undefined ? ` — ${typeof detail === 'string' ? detail : JSON.stringify(detail)}` : ''}`); };
+let lastCheck = "start", away = false, wasAway = false; const aways = [];
+const AWAY = `if(!window.__yoga2AwayTold){window.__yoga2AwayTold=true;const h=Object.getOwnPropertyDescriptor(Document.prototype,'hidden').get;let was=false;
+  document.addEventListener('visibilitychange',()=>{const now=h.call(document);if(now!==was){was=now;window.__yoga2Away(now?'away':'back');}},true);}`;
+const check = (name, ok, detail) => { lastCheck = name.slice(0, 60); const gone = wasAway; wasAway = away; checks.push({ name, ok: Boolean(ok), at: new Date().toISOString(), ...(gone ? { away: true } : {}), ...(detail !== undefined ? { detail } : {}) }); if (!ok) fail.push(name); console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${gone && !ok ? ' [the page was in the background: test again]' : ''}${detail !== undefined ? ` — ${typeof detail === 'string' ? detail : JSON.stringify(detail)}` : ''}`); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const profile = await mkdtemp(join(tmpdir(), 'yoga2-release-test-'));
 const browser = attach ? null : spawn(chrome, ['--headless=new', `--user-data-dir=${profile}`, `--remote-debugging-port=${debugPort}`, '--no-first-run', '--no-sandbox', '--disable-dev-shm-usage',
@@ -87,7 +95,7 @@ const browser = attach ? null : spawn(chrome, ['--headless=new', `--user-data-di
 closeWithTool(browser);
 let shotN = 0;
 try {
-  let target; for (let i = 0; i < 60 && !target; i++) { await sleep(500); try { target = (await (await fetch(`http://127.0.0.1:${attach || debugPort}/json`)).json()).find(t => t.type === 'page' && (!attach || /appassets|^file:|^https?:/.test(t.url))); } catch { /* starting */ } }
+  let target; for (let i = 0; i < 60 && !target; i++) { await sleep(500); try { target = (await (await fetch(`http://127.0.0.1:${attach || debugPort}/json`)).json()).find(t => t.type === 'page' && (!attach || /appassets|^file:|^https?:/.test(t.url)) && t.url.includes(attachTab)); } catch { /* starting */ } }
   if (!target) throw new Error('Chrome did not start');
   const ws = new WebSocket(target.webSocketDebuggerUrl); await new Promise((ok, no) => { ws.addEventListener('open', ok, { once: true }); ws.addEventListener('error', no, { once: true }); });
   let id = 0; const waiting = new Map();
@@ -105,6 +113,7 @@ try {
     // The first line, where it was thrown, and the check that ran then (Android 0.19.136: 「matrixWorld」 ×5 with no place to look).
     if (m.method === 'Runtime.exceptionThrown') { const d = m.params.exceptionDetails, lines = String(d?.exception?.description || d?.text || '').split('\n'), frame = d?.stackTrace?.callFrames?.[0];
       exceptions.push([lines[0], (lines.find((l, i) => i && /^\s*at |@/.test(l)) || (frame ? `at ${frame.functionName || '?'} (${frame.url}:${frame.lineNumber + 1}:${frame.columnNumber + 1})` : '')).trim(), `after: ${lastCheck || 'start'}`].filter(Boolean).join(' | ')); }
+    if (m.method === 'Runtime.bindingCalled' && m.params.name === '__yoga2Away') { away = m.params.payload === 'away'; if (away) wasAway = true; const at = new Date().toISOString(); aways.push({ at, away, after: lastCheck }); console.log(`note: ${at} ${away ? 'the page went to the background' : 'the page is in front again'} (after: ${lastCheck})`); }
     if (m.method === 'Network.requestWillBeSent') requests.push(new URL(m.params.request.url).pathname.replace(/^\//, '')); if (m.method === 'Network.requestWillBeSent') fullRequests.push({ url: m.params.request.url, initiator: m.params.initiator });
     if (m.method === 'Network.responseReceived' && m.params.response.status >= 400) badResponses.push(`${m.params.response.status} ${m.params.response.url}`);
     if (m.method === 'Network.loadingFailed' && !m.params.canceled) badResponses.push(`failed ${m.params.errorText} ${m.params.requestId}`);
@@ -132,8 +141,14 @@ try {
     const sp=window.speechSynthesis?.speak?.bind(window.speechSynthesis); if(sp)window.speechSynthesis.speak=u=>{P('speak',(u.text||'').slice(0,30));return sp(u);};` });
   if (!desktop && !attach) { await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }); await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }); }
   // Every play() of a sound, and whether it started.
-  // In an app or a phone's browser (--attach) Chrome's --mute-audio does not reach the speaker: silent in the page itself.
-  if (attach) await send('Page.addScriptToEvaluateOnNewDocument', { source: SILENT_PAGE });
+  // Chrome's --mute-audio does not reach the speaker of an app or a phone's browser (--attach), nor surely her voice on a Mac, which
+  // the system speaks (ChengYeh at 5:47 in the morning, 2026-12-25: 「有听到声音吗？」): silent in the page itself, always.
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: SILENT_PAGE });
+  if (standIn) { await send('Page.addScriptToEvaluateOnNewDocument', { source: `${FACE};${EARS}` }); console.log("note: the camera and the microphone are stand-ins, not the phone's own"); }
+  // Someone took the phone or went to another app: the 3D stands still, and what is checked meanwhile says nothing about the
+  // app. Said with its time, and beside each check that failed in it. The browser's own answer: a check below plays at being away.
+  await send('Runtime.addBinding', { name: '__yoga2Away' });
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: AWAY });
   await send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__plays=[];{const p=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){const s=String(this.src),r=p.call(this),e={src:s.slice(-60),state:'asked'};window.__plays.push(e);r?.then?.(()=>e.state='playing',x=>e.state=x?.name||'refused');return r;};}` });
   // An app page reloads in place; a question sent before the new page is up is never answered (iPhone app through
   // pymobiledevice3's inspector bridge: the test sat at its first step). Wait for the new page's load first.
@@ -180,13 +195,14 @@ try {
     // The web (Android Chrome) asks before downloading the model: the test says yes, like the person would.
     const ai = await page(`const $=id=>document.getElementById(id),t0=performance.now();
       for(let i=0;i<20&&$('local-ai-retry')?.dataset.allow!=='1'&&!($('local-ai-status')?.textContent||'').startsWith('AI 對話已開啟');i++)await new Promise(r=>setTimeout(r,500));
-      if($('local-ai-retry')?.dataset.allow==='1')$('local-ai-retry').click();
+      if($('local-ai-retry')?.dataset.allow==='1'){if(!${mayDownload})return {left:true};$('local-ai-retry').click();}
       // A load the phone killed in an earlier run is remembered and not tried again by itself (issue 347);
       // on the test phone that was the last run's browser, not this version (issue 388): try again, as 重試 does.
       else if(/FAILED_BEFORE/.test($('local-ai-status')?.textContent||'')&&!$('local-ai-retry').hidden)$('local-ai-retry').click();
       for(let i=0;i<600&&!($('local-ai-status')?.textContent||'').startsWith('AI 對話已開啟');i++)await new Promise(r=>setTimeout(r,500));
       return {status:($('local-ai-status')?.textContent||'').slice(0,80),s:Math.round((performance.now()-t0)/1000)};`, 330000);
-    check('the AI loads on the phone', ai.status.startsWith('AI 對話已開啟'), `${ai.s} s: ${ai.status}`);
+    if (ai.left) { ai.status = ''; console.log('SKIP the AI on the phone: its model is not downloaded (--no-download)'); }
+    else check('the AI loads on the phone', ai.status.startsWith('AI 對話已開啟'), `${ai.s} s: ${ai.status}`);
     if (ai.status.startsWith('AI 對話已開啟')) {
       // What sound and camera were before the sentences: the camera wish is saved, so a phone whose
       // last session turned it off starts with it off (not the AI's doing).
@@ -218,7 +234,10 @@ try {
   // person does before practising (the camera button), and with them on the page may also play sound without a tap.
   const mediaOn = await page(`const $=id=>document.getElementById(id), sleep=ms=>new Promise(r=>setTimeout(r,ms)); const was=$('camera-toggle')?.dataset.look;
     if(was!=='on'){$('camera-toggle').click(); for(let i=0;i<60&&!(window.__yoga2Camera?.()?.debugView?.shown);i++)await sleep(250);}
-    return {was, camera:$('camera-toggle')?.dataset.look, mic:$('mic-toggle')?.dataset.look, sound:$('sound-toggle')?.dataset.look};`);
+    const micWas=$('mic-toggle')?.dataset.look; if(micWas==='off'){$('mic-toggle').click(); for(let i=0;i<20&&$('mic-toggle').dataset.look==='off';i++)await sleep(100);}
+    return {was, micWas, camera:$('camera-toggle')?.dataset.look, mic:$('mic-toggle')?.dataset.look, sound:$('sound-toggle')?.dataset.look};`);
+  // The microphone's own button keeps what was last chosen on this phone (issue 1428): left off, it is not the app's fault (the Pixel 7, 2026-12-25).
+  if (mediaOn.micWas === 'off') console.log("note: the microphone's button was left off on this device before this test; turned on for it");
   check('the person turns the camera on: camera and microphone on', mediaOn.camera === 'on' && mediaOn.mic === 'on', mediaOn);
   // Issue 1427 「瑜伽動作除錯預設要開啟」: in a lesson the camera/skeleton view is open by itself, the menu's 強制打開 not ticked (debug-view.js).
   // Read again for up to 5 s: the view opens at its next update after the camera comes on (0.19.150's Android run read it
@@ -367,7 +386,9 @@ try {
   check('issue 1428: the microphone turns off alone, the camera stays on, and it turns back on', i1428.off.mic === 'off' && i1428.off.camera !== 'off' && i1428.after.mic !== 'off' && i1428.after.camera === i1428.before.camera, i1428);
   check('levels numbered, 第 1 關 is the 瑜伽館', practice.levels[0] === `1 ${hall?.name}` && practice.levels.length === order.length, practice.levels);
   // 做動作: the course in the hall runs (its clock moves), then pauses.
-  const course = await page(`${H} const clock=()=>document.getElementById('stage-lesson')?.textContent||''; const before=clock();
+  // 「好了我們繼續吧」 above lets the course go on once her last answer is said: with a short answer it runs already here (0.20.49, OnePlus), so it is paused first.
+  const course = await page(`${H} const clock=()=>document.getElementById('stage-lesson')?.textContent||''; const lead=document.getElementById('play-label');
+    if(lead?.textContent==='暫停課程'){document.getElementById('play').click(); await sleep(500);} const before=clock();
     document.getElementById('play').click(); await sleep(8000); const during=clock(), label=document.getElementById('play-label')?.textContent;
     document.getElementById('play').click(); await sleep(500);
     return {before,during,label,after:document.getElementById('play-label')?.textContent};`);
@@ -1011,7 +1032,7 @@ try {
   browser?.kill(); server?.close();
   await rm(profile, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 }).catch(() => {});
 }
-const result = { device, version, startedAt, endedAt: new Date().toISOString(), ok: fail.length === 0, failed: fail, checks };
+const result = { device, version, startedAt, endedAt: new Date().toISOString(), ok: fail.length === 0, failed: fail, checks, aways, standInMedia: standIn };
 await mkdir(out, { recursive: true }); await writeFile(join(out, 'result.json'), JSON.stringify(result, null, 2) + '\n');
 console.log(`\nrelease test (${device}, v${version}): ${result.ok ? 'passed' : `FAILED ${fail.length}`} — ${checks.length} checks; pictures in ${out}`);
 process.exit(result.ok ? 0 : 1);

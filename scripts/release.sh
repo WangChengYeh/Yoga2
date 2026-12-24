@@ -235,7 +235,7 @@ if [ -f "$OUT/Yoga2-$VERSION-android.aab" ]; then
          # there second by second (scripts/sound-check.mjs; the person, 2026-12-14: 「要確保 show 都有完整聲音」).
          case "$VERSION" in *.*.0)
            if scripts/android-sound-check.sh; then cp test-results/sound/android/result.json "$OUT/android-sound-check.json"; note "Android 表演聲音：每支表演都完整（手機麥克風錄音比對）"
-           elif C=$?; [ $C -eq 3 ]; then note "Android 表演聲音：沒跑（會出聲，只在白天 9:00–21:00 跑）"
+           elif C=$?; [ $C -eq 3 ]; then note "Android 表演聲音：沒跑（會出聲，只在 9:00–24:00 跑）"
            elif [ $C -eq 2 ]; then note "Android 表演聲音：麥克風沒錄到校正音（音量或環境），這次無效，要重跑"
            else FAILED="$FAILED android-sound"; note "Android 表演聲音：有表演缺聲，檢查中（test-results/sound/android）"; fi ;;
          esac

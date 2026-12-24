@@ -19,3 +19,4 @@ fetch $SHERPA/asr-models/sherpa-onnx-streaming-zipformer-small-ctc-zh-int8-2025-
 ASR=android/app/src/main/assets/asr; rm -rf "$ASR"; mkdir -p "$ASR"
 tar xjf .cache/asr-zh-small-ctc-int8.tar.bz2 -C "$ASR" '*/model.int8.onnx' '*/tokens.txt'
 mv "$ASR"/*/model.int8.onnx "$ASR"/*/tokens.txt "$ASR"/; rmdir "$ASR"/*/
+node android/speech-commands.mjs "$ASR/tokens.txt" "$ASR/commands.fst"   # the short commands, heard better (issue 2110)

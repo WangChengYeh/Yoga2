@@ -8,6 +8,7 @@ import { createServer } from 'node:http';
 import { readFile, mkdtemp, rm } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import { findChrome, freePort } from './chrome.mjs';
+import { SILENT_PAGE } from './silent-page.mjs';
 import { extname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { looseFiles } from '../tests/helpers/file-versions.js';
@@ -42,7 +43,7 @@ try {
   const send = (method, params = {}) => new Promise(ok => { const n = ++id; waiting.set(n, ok); ws.send(JSON.stringify({ id: n, method, params })); });
   // Debugger on: Chrome then follows a request back through the awaits to the code that began it.
   await send('Network.enable'); await send('Page.enable'); await send('Runtime.enable'); await send('Debugger.enable'); await send('Debugger.setAsyncCallStackDepth', { maxDepth: 16 });
-  await send('Page.navigate', { url: `${origin}/` });
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: SILENT_PAGE }); await send('Page.navigate', { url: `${origin}/` });
   const r = await send('Runtime.evaluate', { awaitPromise: true, returnByValue: true, expression: `(async () => {
     const until = async (f, ms) => { const t = performance.now(); while (!f() && performance.now() - t < ms) await new Promise(ok => setTimeout(ok, 200)); return Boolean(f()); }, T = () => window.__yoga2Tools, L = () => window.__yoga2Levels;
     const hall = await until(() => T() && L() && document.getElementById('loading')?.hidden, 90000); if (!hall) return { hall };
