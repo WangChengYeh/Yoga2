@@ -407,7 +407,7 @@ function animate(now) {
   }
   if (state.playing) defaultMedia?.begun(); // a lesson, however it was started (Tour, Yoga, a level, a spoken 「開始」): the camera and microphone wish (flow/default-media.js)
   levels?.update();
-  playMode?.follow(Boolean(levels?.inLevel())); // her pet goes where she is, whoever moved her (the town, a level's show or lesson; issue 1264)
+  playMode?.follow(Boolean(levels?.inLevel()), levels?.state.phase === 'show'); // her pet goes where she is, whoever moved her (the town, a level's show or lesson; issue 1264)
   // The yoga hall's kittens are in the hall only (not on the map, not in a level).
   hallCats.group.visible = Boolean(coachModel) && !playMode?.active() && !levels?.inLevel();
   if (hallCats.group.visible) hallCats.update(now / 1000);

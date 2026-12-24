@@ -205,3 +205,9 @@ test('issue 2147: a pet\'s seat is by her feet or well out from her head (+x in 
   const { SEATS } = await import('../src/coach/roam/pet-follow.js'), byFace = SEATS.map(s => s.x > 0 && s.x < 1.4), first = byFace.indexOf(true);
   assert.ok(SEATS[0].x < 0, 'her feet\'s side first'); assert.ok(first > 0 && byFace.slice(first).every(Boolean), 'those by her face all come last'); assert.equal(SEATS.length, 24, 'none is lost');
 });
+
+test('issue 2182: in a show the pet sits on her left first, where its camera does not look past it; in the lesson by her feet', async () => {
+  const THREE = await import('three'), { SEATS, SHOW_SEATS, findSeat } = await import('../src/coach/roam/pet-follow.js'), floor = new THREE.Mesh(new THREE.BoxGeometry(8, .02, 8)); floor.position.y = .01; floor.updateMatrixWorld(true);
+  const show = findSeat([floor], SHOW_SEATS), lesson = findSeat([floor], SEATS); assert.ok(show.x > 0 && show.z < 0, 'her left, behind her'); assert.ok(lesson.x < 0, 'nothing moved, but the lesson asks for its own');
+  const key = s => `${s.x.toFixed(6)},${s.z.toFixed(6)}`; assert.deepEqual(SHOW_SEATS.map(key).sort(), SEATS.map(key).sort(), 'the same seats, in another order');
+});
