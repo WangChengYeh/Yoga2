@@ -62,7 +62,7 @@ ZOOM=3 ONLY=y1-squat npm run test:pose-review   # 放大
 |---|---|---|
 | Luna | 沒看到錯。嬰兒式膝蓋後面沒看到凹陷（#2094 量到 0.76） | 無 |
 | 阿橘 | 手短、頭大：舉手時手肘彎著繞過頭；前彎和下犬式時頭很靠近墊子。沒看到別的錯 | 舉手（armRaise 103–118）、側伸展（armGap 103）、深蹲（kneeBend 116）、眼鏡蛇式（elbowBend 65）、貓牛式（trunkForward 53）、深度前彎（trunkForward 116） |
-| 阿中 | 背心下襬在深蹲、前彎時拉到褲襠和臀部（[#2105](https://github.com/WangChengYeh/Yoga2/issues/2105)）。姿勢本身沒看到錯 | 深蹲（kneeBend 113）、戰士二式（kneePastToe 4，參考最多 3）、眼鏡蛇式（elbowBend 44） |
+| 阿中 | 背心下襬在深蹲、前彎時拉到褲襠和臀部，已收短（[#2105](https://github.com/WangChengYeh/Yoga2/issues/2105)）。姿勢本身沒看到錯 | 深蹲（kneeBend 113）、戰士二式（kneePastToe 4，參考最多 3）、眼鏡蛇式（elbowBend 44） |
 
 ## 姿勢怎麼擺才對
 
