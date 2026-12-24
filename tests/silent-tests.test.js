@@ -53,15 +53,15 @@ test('issue 1781: every test on a phone sets its volume to 0, and that of the pa
   assert.match(read('scripts/android-self-test.mjs'), /if \(!HEARD\) await js\(`\$\{SILENT_PAGE\}/);
 });
 
-test('issue 1781: a test that must be heard runs by day only, 9:00 to 21:00 in Taipei; at night it does not start, and says why', () => {
+test('issue 1781: a test that must be heard runs 9:00 to 24:00 in Taipei only; at night it does not start, and says why', () => {
   const at = time => mayBeHeard(new Date(`2026-12-24T${time}+08:00`));
-  assert.deepEqual(['08:59:59', '09:00:00', '20:59:59', '21:00:00', '00:00:00', '05:53:00'].map(at), [false, true, true, false, false, false]);
+  assert.deepEqual(['08:59:59', '09:00:00', '21:00:00', '23:59:59', '00:00:00', '05:53:00'].map(at), [false, true, true, true, false, false]);
   // The scripts ask that one rule: a made-up node on the PATH answers as by day (0) or at night (3).
   const dir = mkdtempSync(join(tmpdir(), 'yoga2-night-')), cwd = root.pathname;
   const run = (day, script, extra = {}) => { writeFileSync(join(dir, 'node'), `#!/bin/sh\nexit ${day ? 0 : 3}\n`); chmodSync(join(dir, 'node'), 0o755); return spawnSync('sh', script, { cwd, encoding: 'utf8', env: { ...process.env, ANDROID_HOME: '/nowhere', PATH: `${dir}:${process.env.PATH}`, SOUND_VOLUME: '', ...extra } }); };
   assert.equal(run(false, ['scripts/android-sound-check.sh']).status, 3);
   const percent = (day, extra) => run(day, ['-c', 'set -eu; . scripts/android-volume.sh; echo $TEST_PERCENT'], extra).stdout.trim();
   assert.equal(percent(false), '0'); assert.equal(percent(false, { SOUND_VOLUME: '40' }), '0', 'a volume asked for does not make it day'); assert.equal(percent(true), '15'); assert.equal(percent(true, { SOUND_VOLUME: '40' }), '40');
-  assert.match(NIGHT, /9:00 to 21:00 in Taipei/); assert.match(read('scripts/sound-check.mjs'), /byDay\(\);\n/); assert.match(read('scripts/sound-check.mjs'), /for \(const level of levels\) \{\n    byDay\(\);/, 'and stops when the evening comes');
+  assert.match(NIGHT, /9:00 to 24:00 in Taipei/); assert.match(read('scripts/sound-check.mjs'), /byDay\(\);\n/); assert.match(read('scripts/sound-check.mjs'), /for \(const level of levels\) \{\n    byDay\(\);/, 'and stops when midnight comes');
   assert.match(read('scripts/android-self-test.mjs'), /if \(!HEARD\) \{ record\('the microphone hears a person', null, NIGHT\)/, 'skipped, not passed');
 });
