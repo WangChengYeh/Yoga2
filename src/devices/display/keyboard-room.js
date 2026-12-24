@@ -14,7 +14,7 @@ export function setupKeyboardRoom({ window: win = globalThis.window, document: d
   const show = () => { const el = doc.activeElement; if (el && TYPING.has(el.tagName)) el.scrollIntoView?.({ block: 'center', behavior: 'instant' }); };
   const update = () => {
     const cover = keyboardCover(win.innerHeight, viewport);
-    if (cover !== last) { last = cover; doc.documentElement.style.setProperty('--keyboard', `${cover}px`); onChange(cover); }
+    if (cover !== last) { last = cover; doc.documentElement.style.setProperty('--keyboard', `${cover}px`); doc.documentElement.toggleAttribute?.('data-keyboard', cover > 0); onChange(cover); }
     // The page itself must not be pushed up behind the keyboard: only the menu scrolls.
     if (cover && (win.scrollY || doc.documentElement.scrollTop)) win.scrollTo(0, 0);
     if (cover) win.requestAnimationFrame?.(show);
