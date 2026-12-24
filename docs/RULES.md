@@ -8,9 +8,9 @@
 
 | 誰 | 負責 | 裝置 |
 |---|---|---|
-| Agent 1（Avatar agent） | iPhone、四個 App 共用的程式（`src/` 裡不是網頁版專屬的部分）；合併各 agent 的 PR；**只有它發版**（網頁版也是） | iPhone |
-| Agent 2 | Android 原生（`android/`） | 只有它用 Android 手機 |
-| Agent 3 | 測試、CI、文件、網頁版專屬的部分（網頁版才有的自訂、上傳、下載、網路 AI、社群） | 這台 Mac 的瀏覽器（Chrome、Safari／WebKit，含手機大小），不碰手機 |
+| Agent 1（Avatar agent） | iPhone、四個 App 共用的程式（`src/` 裡不是網頁版專屬的部分）；合併各 agent 的 PR；**只有它發版**（網頁版也是） | iPhone、iPhone／iPad 模擬器、Mac 版 App |
+| Agent 2 | Android 原生（`android/`） | 兩支 Android 手機（只有它用）、Android 模擬器 |
+| Agent 3 | 測試、CI、文件、網頁版專屬的部分（網頁版才有的自訂、上傳、下載、網路 AI、社群） | 這台 Mac 的瀏覽器（Chrome、Safari／WebKit，含手機大小）、GitHub 的雲端機器、Windows 的兩種測法；不碰手機 |
 | ChatGPT | Luna 等教練的模型（GLB），改模型的流程和檢查工具；Cosplay 館把玩家照片做成 GLB 的那段主機程式（範圍見 `AGENTS.md`）。工作從標題有 `[ChatGPT]` 的 issue 來（第 20 條），自己檢查過才送 PR；**不合併、不發版** | 不碰手機，也不碰主機的啟動、網址和重開（那是 Claude 的） |
 | 主頻道的 Claude（統籌） | 找問題、分工、把要求寫清楚、品質最後把關；**不合併、不發版、不改 Luna 的模型** | 不碰手機 |
 
@@ -19,6 +19,23 @@
 - **交給 Claude 的 agent**：統籌的 Claude 開 issue 或直接傳訊息，寫明誰做、做完長什麼樣子；做的人開 PR，Agent 1 合併。
 - **交給 ChatGPT**：開標題有 `[ChatGPT]` 的 issue，要求寫在內文；人叫它「去看 GitHub」，它就去做；PR 上 Agent 1 再檢查一次才合併。
 - **誰發現問題誰寫下來**，交給負責的人，不自己改別人的部分。
+
+**每台設備歸誰、測什麼**（人 2026-12-25：「看一下设备有没有少」「还有一个 Windows 模拟器啊」「你要写清楚啊」）。別人的設備不自己用，要測就請負責的 agent；指令在 [BUILD-TEST.md](BUILD-TEST.md)。
+
+| 設備 | 誰 | 能測什麼 | 測不到什麼 |
+|---|---|---|---|
+| iPhone 13 Pro Max（真手機） | Agent 1 | iPhone App 和 Safari 網頁的最後確認：真的相機和麥克風、喇叭、速度、記憶體、發熱 | Apple Intelligence（這支手機不支援） |
+| iPhone、iPad 模擬器（iOS 17.5 和 27.2，含 iPhone Duo） | Agent 1 | App 自我測試（`ios/test.sh`）、各種螢幕大小的畫面、直拿和橫拿 | 真的相機、真手機的速度、記憶體和發熱 |
+| Mac 版 App | Agent 1 | 自我測試（`mac/test.sh --packed`）、Apple 內建 AI 和 Gemma 4 | iPhone 和 Windows 自己的問題 |
+| OnePlus（Android 15，真手機） | Agent 2 | Android 的主要測試機：App 自我測試、App 版完整測試、相機、聲音、速度；沒有 Google 語音辨識，測 App 內建的辨識 | Gemini Nano |
+| Pixel 7（Android 17，真手機） | Agent 2 | 第二支 Android：App 自我測試，看是不是只有 OnePlus 才有的問題 | Gemini Nano |
+| Android 模擬器 `yoga2-test`（Android 16） | Agent 2 | 沒接手機時的 App 自我測試、權限被拒時的樣子 | 真的速度；Luna 的樣子（預設的繪圖會有黑塊） |
+| 這台 Mac 的 Chrome 和 Safari／WebKit | Agent 3 | 網頁版：完整測試、手機和桌面大小、每個畫面拍照 | 真手機的速度和記憶體、iPhone 的 Safari、真人站在相機前（相機是假的畫面） |
+| GitHub 的雲端機器 | Agent 3 | 每個 PR 的 `npm run check`；合併後的 whole-app | 手機；不建 iPhone、Mac、Android App（第 2 條） |
+| GitHub 的 Windows（`windows.yml`，真的 Windows，手動執行） | Agent 3 | Windows App 自我測試：頁面、語音辨識、3D 場景、AI 用 CPU 跑一句 | 顯示卡上的 AI、真的相機和喇叭 |
+| 這台 Mac 的 Wine（`~/Documents/Claude/wine-test/`） | Agent 3 | Windows App 開不開得起來：頁面、AI 設定、語音辨識 | 3D 場景和它後面的全部，包括 AI；它過了不算 Windows 測過 |
+
+這台 Mac 沒有 Windows 虛擬機。Windows 的兩種先歸 Agent 3，ChengYeh 可以改。
 
 1. **先用網頁版修和驗證**：所有 issue 先在網頁版修、在瀏覽器確認，不等手機。
 2. **CI 只跑網頁版**：不在 CI 編譯 iPhone、Mac、Android App；App 在發版時在 Mac 上建置。
