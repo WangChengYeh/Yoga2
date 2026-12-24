@@ -611,3 +611,7 @@ test('issue 1985: the box is empty once the sentence is taken, so the next one i
   assert.ok(told.length>1);for(const t of [...told,'今天怎麼練'])assert.notEqual(classifyUtterance(t),'unknown',t);
  }finally{h.close();}
 });
+test('issue 2150: asked politely it is the same command, with no AI; a question about it is not',()=>{
+ for(const text of ['可以暫停一下嗎','能不能暫停','我要暫停一下','麻煩暫停好嗎？']){const h=harness();try{h.dispatch({type:'play'});ask(h,text);h.spoken.at(-1).onend?.();assert.equal(h.state.playing,false,text);}finally{h.close();}}
+ const h=harness();try{h.dispatch({type:'play'});const speed=h.state.speed;ask(h,'呼吸要慢一點嗎');assert.equal(h.state.speed,speed);ask(h,'可以再慢一點嗎');assert.ok(h.state.speed<speed);}finally{h.close();}
+});

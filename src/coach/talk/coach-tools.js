@@ -6,7 +6,7 @@
 // Directions: forward / backward / left / right are the coach's own (the coach faces the camera
 // at first, so the coach's left is the screen's right); north / south / east / west are the map's
 // (north is into the screen at first, a sign 「北」 shows it).
-import { coachBackground } from './coach-background.js?v=0.20.39';
+import { coachBackground } from './coach-background.js?v=0.20.40';
 
 export const LIMITS = Object.freeze({ distanceCm: [10, 2000], degrees: [5, 1080], times: [1, 10], seconds: [2, 30] });
 export const DIRECTIONS = Object.freeze(['forward', 'backward', 'left', 'right', 'north', 'south', 'east', 'west']);
@@ -190,7 +190,8 @@ const NOT = /不(?:要|會|会|能|該|该|應該|应该)(?=.)/g; // 「你還�
 const bare = text => String(text || '').replace(/[（(][^）)]*[）)]/g, '').replace(/[^\p{L}\p{N}]/gu, '').toLowerCase();
 /** The choice somebody means among those on the screen: 「第二個」, or words of its text (「換新玻璃」, 「換阿橘」). options: [{ text, … }]. Two that fit: null. */
 export function choiceSaid(raw, options = []) {
-  const said = bare(raw).replace(/^(?:我要選|我要选|我選|我选|選擇|选择|選|选|當然|当然|覺得|觉得|應該|应该|我要|我想|我|會(?=.)|会(?=.))+/, '').replace(NOT, '不').replace(/(?:吧|好了|好|啊)$/, ''), nth = said.match(new RegExp(`^第?(${NUM})(?:個|个|項|项|號|号)(?:選項|选项)?$`));
+  const same = options.filter(o => bare(o.text) && bare(o.text) === bare(raw)); if (same.length === 1) return same[0]; // its whole name: 「我的字串」 beside 「公開的字串」, 「造型 1」 beside 「造型 11」
+  const said = bare(raw).replace(/^(?:可不可以|能不能|可以|麻煩|麻烦|請|请)?(?:幫我|帮我)?(?=.{2,}[嗎吗]?$)/, '').replace(/^(?:我要選|我要选|我選|我选|選擇|选择|選|选|當然|当然|覺得|觉得|應該|应该|我要|我想|我|會(?=.)|会(?=.))+/, '').replace(NOT, '不').replace(/(?:吧|好了|好|啊|嗎|吗)$/, ''), nth = said.match(new RegExp(`^第?(${NUM})(?:個|个|項|项|號|号)(?:選項|选项)?$`));
   if (nth) return options[chineseNumber(nth[1]) - 1] || null;
   if (said === '最後一個' || said === '最后一个') return options.at(-1) || null;
   if (said.length === 1) { const begun = options.filter(o => bare(o.text).startsWith(said)); return begun.length === 1 ? begun[0] : null; } // 「算勇敢嗎？」「算」

@@ -1,10 +1,10 @@
 // 流程層・Cosplay 館 (docs/MODULES.md): who one can have as the coach, and changing to them. It says what the bottom bar
 // asks (view), and choose(i) downloads that coach (devices/net), keeps it (coach-glb.js, the one that changes the coach)
 // and starts the page again; she comes back at this building's door (devices/code keepPlace).
-import { failedAloud } from './rooms.js?v=0.20.39';
-import { COACHES, coachFile, coachNow, coachUnder } from '../coach/model/coaches.js?v=0.20.39';
-import { net as theNet } from '../devices/net/index.js?v=0.20.39';
-import { createCoachSwitch } from '../coach/model/coach-glb.js?v=0.20.39';
+import { failedAloud } from './rooms.js?v=0.20.40';
+import { COACHES, coachFile, coachNow, coachUnder } from '../coach/model/coaches.js?v=0.20.40';
+import { net as theNet } from '../devices/net/index.js?v=0.20.40';
+import { createCoachSwitch } from '../coach/model/coach-glb.js?v=0.20.40';
 
 const MB = n => (n / 1e6).toFixed(1);
 /** current(): the name the coach's GLB is kept under, or null for Luna. changed(): draw the bar again. */
@@ -77,7 +77,7 @@ export function createWardrobe({ clothes = null /* coach/model/clothes.js */, mi
     get view() {
       if (redraw && current() !== drawnFor) { drawnFor = current(); const again = redraw; redraw = null; void again(); }
       const me = now();
-      return { doing: '換教練、換衣服', ask: page === 'coach' ? '想讓誰當教練？' : page === 'mine' ? (removing ? '要拿掉哪一套？' : '存參考圖 → 請 AI 換衣服 → 上傳') : page === 'theirs' ? `${theirs.who} 的造型：按一下穿上` : PAGES[page].ask, note: `現在：${me?.name || (under() ? `${under().name}・我的造型` : '你的 GLB')}`, warning: page === 'mine' ? line || mine.view.line : line, meters: [], ...(listening ? { write: '例如：637502eb60b8d988' } : {}), options: options().map(({ does, ...o }, index) => ({ index, ...o })) };
+      return { doing: '換教練、換衣服', ask: page === 'coach' ? '想讓誰當教練？' : page === 'mine' ? (removing ? '要拿掉哪一套？' : '存參考圖 → 請 AI 換衣服 → 上傳') : page === 'theirs' ? `${theirs.who} 的造型：按一下穿上` : PAGES[page].ask, note: `現在：${me?.name || (under() ? `${under().name}・我的造型` : '你的 GLB')}`, warning: page === 'mine' || page === 'theirs' ? line || mine.view.line : line, meters: [], ...(listening ? { write: '例如：637502eb60b8d988' } : {}), options: options().map(({ does, ...o }, index) => ({ index, ...o })) };
     },
   };
 }

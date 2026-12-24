@@ -1,7 +1,7 @@
 // The files that came in a level's pack (level-prefetch.js): their address on the site → a blob:
 // URL holding the bytes. show-kit/scan.js loads through `fromPack`, so the venue's loaders read the
 // pack instead of asking the network file by file. Small on purpose: the town loads it at start.
-import { shared } from './shared.js?v=0.20.39';
+import { shared } from './shared.js?v=0.20.40';
 export const packed = shared('packed', () => new Map());
 const absolute = url => { try { return new URL(url, globalThis.document?.baseURI || globalThis.location?.href).href; } catch { return url; } };
 // Owned by count (issue 678, second review): two packs can hold the same file (a shared texture). Each register adds
