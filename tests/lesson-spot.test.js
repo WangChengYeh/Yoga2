@@ -70,3 +70,8 @@ test('issue 2150: a wall far behind where the lesson stands is no reason for ano
   };
   assert.equal(after(17), 5, 'she stays where the show left her'); assert.equal(after(5), 0, 'a wall right before her: the place\'s own spot');
 });
+test('issue 2197: a show\'s shot of two, she at its edge: on the way to the lesson she is in the picture from the first frame, and never leaves it', (t) => {
+  const V = (...a) => new THREE.Vector3(...a), seen = glideFrom(t, { pos: V(1.6, 1.4, 3), target: V(1.6, 1.1, 0), fov: 35 }, { pos: V(0, .9, 11), target: V(0, .9, 0), fov: 12 }); // half as wide as high: she stands left of it
+  assert.ok(seen.every(p => Math.abs(p.x) < .98), seen.map(p => p.x.toFixed(2)).join(' ')); assert.ok(Math.abs(seen.at(-1).z - 11) < 1e-6, 'at the lesson\'s own place');
+  for (let i = 1; i < seen.length; i++) assert.ok(Math.abs(seen[i].x) <= Math.abs(seen[i - 1].x) + .02, 'only ever nearer the middle');
+});
