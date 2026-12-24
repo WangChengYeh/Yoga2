@@ -49,7 +49,7 @@ for (const w of ['luna', 'man']) {
   shoot('one-half-body-' + w, [[w, 0]], tree, h => ({ from: h.clone().add(V3(0, -.1, .95)), at: h.clone().add(V3(0, -.2, 0)), fov: 60 }));
   // On the hands in 下犬式, the phone on the floor: before the hands (her head hangs near it), and at the side.
   shoot('one-dog-front-' + w, [[w, 0]], dog, (h, m) => { const d = h.clone().sub(m).setY(0).normalize(); return { from: h.clone().addScaledVector(d, .75).setY(.16), at: V3(m.x, .5, m.z), fov: 72 }; });
-  shoot('one-dog-near-' + w, [[w, 0]], dog, (h, m) => { const d = h.clone().sub(m).setY(0).normalize(), s = V3(-d.z, 0, d.x); return { from: h.clone().addScaledVector(s, .55).addScaledVector(d, .1).setY(.2), at: h.clone().add(V3(0, .1, 0)), fov: 72 }; });
+  shoot('one-dog-near-' + w, [[w, 0]], dog, (h, m) => { const d = h.clone().sub(m).setY(0).normalize(), s = V3(-d.z, 0, d.x); return { from: h.clone().addScaledVector(s, 1.05).addScaledVector(d, -.3).setY(.35), at: h.clone().addScaledVector(d, -.3).setY(.42), fov: 72 }; });
 }
 shoot('one-standing', [['luna', 0]], tree, (h, m) => ({ from: V3(m.x, 1, m.z + 3), at: m, fov: 45 }));
 shoot('two-standing', [['luna', -.75], ['man', .75]], tree, (h, m) => ({ from: V3(m.x, 1, m.z + 4.6), at: m, fov: 45 }));
