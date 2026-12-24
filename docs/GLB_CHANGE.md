@@ -10,7 +10,7 @@
 ```bash
 git clone https://github.com/WangChengYeh/Yoga2 && cd Yoga2
 git fetch origin main
-git switch -c claude/<這次改什麼> origin/main
+git switch -c <claude 或 codex>/<這次改什麼> origin/main
 npm ci                                       # 會裝 jpeg-js：慢的檢查要用它解貼圖
 python3 -m pip install numpy scipy Pillow opencv-python
 ```
@@ -61,6 +61,8 @@ npm run build && node scripts/coach-picture.mjs luna
 
 ## 5. 跑檢查（全部要過）
 
+**過兩關才能合併**：改模型的人（或 ChatGPT）送 PR 前自己先跑完這一節，全部過了才送；PR 送上來後，GitHub 和 Agent 1 用同一套再跑一次。兩邊都過才合併。
+
 | # | 指令 | 查什麼 | 過的條件 |
 |---|---|---|---|
 | 1 | `node scripts/glb-ok.mjs public/models/luna-v2.glb` | [COACH_GLB_OK.md](COACH_GLB_OK.md) 的每條規則：檔案大小、三角面數、身材、手臂、腿、頭、衣服 | 最後一行是 `the coach's GLB is OK`（沒過會寫幾條沒過） |
@@ -69,8 +71,15 @@ npm run build && node scripts/coach-picture.mjs luna
 | 4 | `npm run build && npm run test:pose-sheet` | 58 個姿勢；第二個人的上衣、短褲、頭髮有沒有換對顏色 | 最後每一行都是 `ok` |
 | 5 | `npm run coach -- public/models/luna-v2.glb` | 產生六張確認照 `test-results/coach/luna-v2/confirm.jpg` | 正面全身、背面全身、特寫正面、側面、45 度、背面都看過 |
 | 6 | `npm run build && npm run test:pose-review` | 每個動作從手機、正面、斜前、側面、背面拍，對照參考姿勢 | 看過 `test-results/pose-sheet/all-*.png`：沒有破面、摺痕、穿模（肩膀、腋下、舉手、膝蓋特別看） |
+| 7 | `node scripts/coach-outline.mjs --record --pictures <45°.png>,<側面.png>` | 臉的輪廓：正面、35°、45°、側面，左右兩邊，閉嘴和微笑。眉毛到臉頰的凹點要在眼睛的高度、只有一個、平滑（45°）；下唇到下巴沒有折角；每個角度比上一版移了幾毫米 | 最後兩行是 `the outline is OK` 和 `recorded in …`；看過 `test-results/coach-outline/outline.svg`（灰線是上一版，藍線是新版，紅圈是折角） |
+| 8 | [COACH_FACE.md](COACH_FACE.md)「步驟」的 `render_views.mjs` 和 `compare_views.py` | 改了臉才要做，**目前由 Agent 1 跑**（要用的人臉程式還在 Avatar 的 repo），ChatGPT 只要附兩張圖：和這次照著做的兩張 AI 生圖（45°、側面）差幾毫米；有正面圖就加 `--pic-front` | 數字寫進 PR；看過 `compare-*.png` 和 `lit-*.png`，沒有凹影、缺角或變方 |
 
-第 1–4 項由程式判定。檢查第 4 項的頭髮、額前碎髮和摔角對手畫面都要有實際取樣。第 5、6 項要自己看圖，在 PR 裡逐項記錄看到的結果。
+第 7 項會把量到的輪廓寫進 `tools/coach-glb/luna-outline.json`，和模型放在同一個 PR。`npm run check` 會重新量 PR 裡的模型：沒有紀錄、紀錄是別的檔案、量到的不一樣、凹點不在眼睛、有折角，或臉改了卻沒附參考圖，就不過。
+
+**參考圖和模型放在同一個 PR**：照著做的兩張 AI 生圖放在 `tools/coach-glb/<這次的資料夾>/`，Agent 1 用同兩張圖重算第 8 項。repo 是公開的，只放 AI 生的圖，不放真人的照片。臉沒有改（移動不到 0.5 毫米）就不用附。
+第 1–4 項和第 7 項的凹點、折角、參考圖有沒有附，由程式判定。第 7 項「移了幾毫米」和側面（90°）的凹點只列出來，不判定；側面的凹點是鼻樑，在眼睛上面約 11 毫米。第 8 項 GitHub 不會自動算，由 Agent 1 在 Mac 上重算，再看圖。
+
+檢查第 4 項的頭髮、額前碎髮和摔角對手畫面都要有實際取樣。第 5–8 項要自己看圖，在 PR 裡逐項記錄看到的結果。
 
 放大「特寫背面」，再對照 `sheet.jpg` 和側面。完整看見後腦勺、髮髻和後頸後，分三處看：
 
@@ -84,11 +93,12 @@ npm run build && node scripts/coach-picture.mjs luna
 
 - **不能改門檻，也不能改測試**讓它過。
 - 停下來，在 PR 寫：哪一項、量到多少、門檻多少、差多少，還有你認為的原因。
+- 送上來以後 Agent 1 量到沒過：他把哪一項、量到多少、門檻多少寫在 issue 內文最上面，第一行改成「球在：ChatGPT」。照著改好，另開新的 PR，把舊的關掉。
 - 同一項在 main 上也沒過的話，附上在 main 上跑的結果，證明不是這次造成的。
 
 ## 7. 開 PR
 
-- 提交後、開 PR 前再跑 `git fetch origin main`，用 `git merge-base --is-ancestor origin/main HEAD` 確認含最新的 main。若落後就更新分支，確認來源模型指紋，依新版重做受影響的輸出和檢查。從本次新分支另開 PR 到 `main`，不要沿用舊 PR。
+- 提交後、開 PR 前再跑 `git fetch origin main`，用 `git merge-base --is-ancestor origin/main HEAD` 確認含最新的 main。若落後就更新分支，確認來源模型指紋，依新版重做受影響的輸出和檢查。從本次新分支另開 PR 到 `main`，不要沿用舊 PR；舊的還開著就關掉，同一題只留一個。
 - 把 `public/models/luna-v2.glb`、`public/models/luna-source.json`、`index.html`、`public/coaches/luna.webp` 四個檔案直接放在**同一個 PR**，不可用 `.patch` 代替或另送。一起提交有變化的構圖資料、重建程式、相關文件和測試。
 - PR 內附上 `confirm.jpg` 六張照片和下列紀錄。
 - PR 內容照這個寫：
@@ -102,8 +112,12 @@ npm run build && node scripts/coach-picture.mjs luna
 4 pose-sheet：姿勢數、髮色抽樣數、漏染比例、畫面結果
 5 confirm.jpg：六張都看過。後腦髮流…，後頸髮際線…，膚色邊…，額前髮色…
 6 pose-review：已看，肩膀/腋下/舉手/膝蓋 …
+7 coach-outline：45° 的凹點離眼睛 … mm，最大折角 …°（哪個角度），比上一版最多移 … mm；outline.svg 已看；參考圖兩張已附
+8 和參考圖比：45° 平均/最大 … mm，側面 平均/最大 … mm（沒改臉就寫「沒改臉」）
 ```
 
 - **不要**放人或貓的真實照片。
 
-PR 開好後，Agent 1（Claude）會重跑一次、合併、排進下一次發版，三個平台一起換，並在 iPhone 上看肩膀、腋下和舉手。
+PR 開好後，Agent 1（Claude）會重跑一次第 5 節。**兩邊都過，而且人看過對照圖說好，才由 Agent 1 合併。** 合併到 `main`，網頁馬上就換成新的；App 跟著下一次發版換。之後在 iPhone 上看肩膀、腋下和舉手。
+
+工作怎麼交接（內文第一行「球在：…」、有問題問誰）見 [RULES.md](RULES.md) 第 20 條。
