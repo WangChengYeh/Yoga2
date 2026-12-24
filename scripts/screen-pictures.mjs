@@ -1,5 +1,5 @@
 // The screens to look at (ChengYeh, 2026-12-24, of tests that all passed while a railing stood before the mat: 「這完全不夠」):
-// the yoga hall, its menu, the town, and every level's show, lesson and result, each as a phone held upright, a phone on its
+// the yoga hall, its menu, the town, the rooms (dressing room, builders, pet shop), and every level's show, lesson and result, each as a phone held upright, a phone on its
 // side and a desktop window. Claude opens every picture (docs/RULES.md 「工作方式」 19); what can be measured fails here:
 //   - in a lesson, something solid between the camera and the coach or the mat;
 //   - in a lesson, a part of the coach outside the picture;
@@ -17,7 +17,7 @@ import { findChrome, freePort } from './chrome.mjs';
 import { COACHES } from '../src/coach/model/coaches.js';
 import { LEVELS } from '../src/levels/index.js';
 import { CHAPTERS } from '../src/levels/chapters.js';
-import { levelOrder, isLesson } from '../src/coach/roam/level-layout.js';
+import { levelOrder, isLesson, ROOMS } from '../src/coach/roam/level-layout.js';
 import { inFront, outside } from './screen-pictures/judge.mjs';
 
 const arg = (name, or = null) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? or : process.argv[i + 1]; };
@@ -97,8 +97,8 @@ try {
   // The town, then every level: three moments of its show, its lesson with the camera and without, its result.
   await page(`document.getElementById('play-mode').click(); if (!await until(() => L.state.phase === 'map', 30000)) throw new Error('no town'); await sleep(4000);`);
   await take('town');
-  const levels = levelOrder(LEVELS, CHAPTERS).filter(l => isLesson(l) && (!only.length || only.includes(l.number)));
-  if (!levels.length) throw new Error('no levels to look at');
+  const wanted = levelOrder(LEVELS, CHAPTERS).filter(l => !only.length || only.includes(l.number)), levels = wanted.filter(isLesson), rooms = wanted.filter(l => ROOMS.includes(l.kind));
+  if (!levels.length && !rooms.length) throw new Error('no levels to look at');
   for (const level of levels) {
     const n = `${String(level.number).padStart(2, '0')}-${level.id}`;
     try {
@@ -113,6 +113,15 @@ try {
       await wholeLesson(`${n}-lesson`);
       await page(`L.dispatch({ type: 'lesson-done', by: 'pictures' }); if (!await until(() => L.state.phase === 'result', 8000)) throw new Error('no result: ' + L.state.phase); await sleep(1500);`);
       await take(`${n}-result`);
+    } catch (error) { bad(n, error.message.split('\n')[0]); }
+  }
+  // The rooms have no show and no lesson: one look at each, its name on the wall and its choices.
+  for (const room of rooms) {
+    const n = `${String(room.number).padStart(2, '0')}-${room.id}`;
+    try {
+      await page(`if (L.state.phase !== 'map') { L.dispatch({ type: 'map' }); await until(() => L.state.phase === 'map', 15000); await sleep(1500); }
+        L.dispatch({ type: 'go', id: ${JSON.stringify(room.id)} }); if (!await until(() => L.state.phase === 'choose', 90000)) throw new Error('the room did not open: ' + L.state.phase); await sleep(4000);`);
+      await take(`${n}-room`);
     } catch (error) { bad(n, error.message.split('\n')[0]); }
   }
   ws.close();
