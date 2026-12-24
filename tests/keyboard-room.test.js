@@ -15,14 +15,14 @@ test('issue 566: the menu ends above the keyboard and the field being typed in i
   const listeners = {}, style = {}, events = []; let scrolled = 0, pageTop = null;
   const field = { tagName: 'INPUT', scrollIntoView: () => { scrolled++; } };
   const viewport = { height: 852, offsetTop: 0, addEventListener: (t, f) => { listeners[t] = f; }, removeEventListener() {} };
-  const document = { activeElement: field, documentElement: { style: { setProperty: (k, v) => { style[k] = v; } }, scrollTop: 0 }, addEventListener() {}, removeEventListener() {} };
+  const document = { activeElement: field, documentElement: { style: { setProperty: (k, v) => { style[k] = v; } }, toggleAttribute: (k, v) => { style[k] = v; }, scrollTop: 0 }, addEventListener() {}, removeEventListener() {} };
   const window = { innerHeight: 852, visualViewport: viewport, scrollY: 40, scrollTo: (x, y) => { pageTop = y; }, requestAnimationFrame: f => f(), setTimeout: f => f() };
   setupKeyboardRoom({ window, document, onChange: c => events.push(c) });
   assert.equal(style['--keyboard'], '0px'); assert.equal(scrolled, 0);
   viewport.height = 472; listeners.resize();
-  assert.equal(style['--keyboard'], '380px'); assert.equal(scrolled, 1); assert.equal(pageTop, 0, 'the page is not pushed up');
+  assert.equal(style['--keyboard'], '380px'); assert.equal(scrolled, 1); assert.equal(pageTop, 0, 'the page is not pushed up'); assert.equal(style['data-keyboard'], true, 'issue 2150: known by the keyboard, for a press takes the focus away');
   viewport.height = 852; listeners.resize();
-  assert.equal(style['--keyboard'], '0px'); assert.deepEqual(events, [0, 380, 0]);
+  assert.equal(style['--keyboard'], '0px'); assert.deepEqual(events, [0, 380, 0]); assert.equal(style['data-keyboard'], false);
 });
 
 test('issue 566: the menu\'s height leaves room for the keyboard; the iPhone app does not shrink the page', () => {
@@ -31,5 +31,5 @@ test('issue 566: the menu\'s height leaves room for the keyboard; the iPhone app
 });
 test('issue 2150: the box to type a wish in, in a room, stands on the keyboard', () => {
   const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
-  assert.match(css, /\.show-choices:has\(input:focus\)\{margin-bottom:max\(0px,calc\(var\(--keyboard,0px\)/);
+  assert.match(css, /html\[data-keyboard\] \.show-choices:has\(\.choice-write\)\{margin-bottom:max\(0px,calc\(var\(--keyboard,0px\)/);
 });
