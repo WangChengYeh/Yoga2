@@ -5,7 +5,7 @@ import { chmodSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { runInNewContext } from 'node:vm';
+import { createContext, runInContext, runInNewContext } from 'node:vm';
 import { NIGHT, SILENT_PAGE, mayBeHeard } from '../scripts/silent-page.mjs';
 import { GUARD } from '../scripts/android-phone-parts.mjs';
 
@@ -25,6 +25,16 @@ test('issue 1781: a page made silent still plays everything, at volume 0: media,
   node.connect(out);
   assert.equal(links.length, 2); assert.equal(links[0][0].gain.value, 0); assert.equal(links[0][1], out); assert.equal(links[1][0], node); assert.equal(links[1][1], links[0][0], 'through the gain, not straight out');
   window.speechSynthesis.speak({ volume: 1 }); assert.equal(said.length, 1); assert.equal(said[0].volume, 0);
+});
+
+test('issue 1781: her voice in the Android app is silent too: the app adds speechSynthesis after the page was made silent', () => {
+  const said = [], native = { voices: () => '[]', cancel() {}, speak: (...a) => said.push(a) };
+  class HTMLMediaElement { play() {} } class AudioNode { connect() {} }
+  const window = {}; window.window = window;
+  const page = createContext({ window, HTMLMediaElement, AudioNode, setTimeout });
+  runInContext(SILENT_PAGE, page); window.Yoga2TtsNative = native; runInContext(read('android/app/src/main/assets/tts-shim.js'), page); // the app's order
+  const u = new window.SpeechSynthesisUtterance('慢一點'); assert.equal(u.volume, 1); window.speechSynthesis.speak(u);
+  assert.equal(said.length, 1); assert.equal(said[0][1], '慢一點'); assert.equal(said[0][5], 0, 'the volume given to the phone');
 });
 
 test('issue 1781: every Chrome a script or a test starts is muted', () => {
