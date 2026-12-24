@@ -140,3 +140,11 @@ test('issue 2107: a line that changes by itself (a download\'s megabytes) leaves
   set({ warning: '排隊中，前面還有 3 位' }); on.touchmove(); box.scrollTop = 125; for (const n of [2, 1]) { set({ warning: `排隊中，前面還有 ${n} 位` }); assert.equal(box.scrollTop, 125); }
   on.click(); set({ warning: '請說或打 ID' }); assert.equal(box.scrollTop, 0); on.touchmove(); box.scrollTop = 80; set({ ask: '想讓誰當教練？' }); assert.equal(box.scrollTop, 0);
 });
+
+test('issue 2107: while a coach comes down only the line\'s words change: a button pressed then is still there when the finger or the mouse lets go', () => {
+  const make = tag => ({ tag, className: '', textContent: '', dataset: {}, style: {}, children: [], hidden: true, scrollTop: 0, setAttribute() {}, append(...c) { this.children.push(...c); }, prepend(...c) { this.children.unshift(...c); }, replaceChildren(...c) { this.children = c; }, addEventListener() {}, querySelector(q) { return this.children.find(c => c?.className === q.slice(1)) || null; } });
+  const box = make('div'), { choices } = createBars({ getElementById: id => (id === 'show-choices' ? box : null), createElement: make, querySelector: () => null });
+  const set = (warning, text = '換衣服') => { choices.set({ ask: '想讓誰當教練？', meters: [], options: [{ index: 0, text }], warning }); return box.children.find(c => c.className === 'choice'); };
+  const none = set(''), first = set('下載阿橘… 1.2 / 6.3 MB'); assert.notEqual(first, none); assert.equal(set('下載阿橘… 1.3 / 6.3 MB'), first); assert.equal(box.children.find(c => c.className === 'choice-warning').textContent, '下載阿橘… 1.3 / 6.3 MB');
+  assert.notEqual(set('下載阿橘… 1.4 / 6.3 MB', '回上一頁'), first); set(''); assert.ok(!box.children.some(c => c.className === 'choice-warning'));
+});
