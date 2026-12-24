@@ -22,16 +22,19 @@ export function localAIMessages(text,state,history=[],context=null,contextWindow
   ];
 }
 
+/** What she says of an answer: the small model writes what she does beside it (「（微笑著點點頭）」), and that was read out and shown (2026-12-25). */
+export const saidOnly=reply=>typeof reply==='string'?(reply.replace(/（[^（）]*）|\([^()]*\)|\*[^*\n]+\*(?!\*)/g,'').replace(/\s{2,}/g,' ').trim()||reply):reply;
+
 export class LocalCoachAI extends LocalAIRunner {
   constructor(options={}){super(options);this.describe={model:modelSensorContext,source:sensorContext};}
   greet(state,context=null,refreshContext=null){
     const hello=`請主動向剛進來的使用者打招呼：簡短自我介紹（${coachIs()}），問想先聊聊還是伸展，等待回答，不要指示開始動作。`;
     this.cancelGuidance();
-    return this.request(localAIMessages(hello,state,[],context,this.contextWindow),'reply',context,refreshContext,c=>localAIMessages(hello,state,[],c,this.contextWindow));
+    return this.request(localAIMessages(hello,state,[],context,this.contextWindow),'reply',context,refreshContext,c=>localAIMessages(hello,state,[],c,this.contextWindow)).then(saidOnly);
   }
   ask(text,state,context=null,refreshContext=null){
     this.cancelGuidance();const generation=this.generation;
-    return this.request(localAIMessages(text,state,this.history,context,this.contextWindow),'reply',context,refreshContext,c=>localAIMessages(text,state,this.history,c,this.contextWindow)).then(reply=>{
+    return this.request(localAIMessages(text,state,this.history,context,this.contextWindow),'reply',context,refreshContext,c=>localAIMessages(text,state,this.history,c,this.contextWindow)).then(answer=>{const reply=saidOnly(answer);
       if(reply&&generation===this.generation)this.history=this.history.concat([{role:'user',content:String(text).slice(0,300)},{role:'assistant',content:reply.slice(0,512)}]).slice(-12);
       return reply;
     });

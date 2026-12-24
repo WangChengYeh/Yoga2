@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {setupHintDisplay,sentences} from '../src/devices/bars/hint.js';
+import {setupHintDisplay,sentences,coachPages,COACH_PAGE_CHARS,COACH_PAGE_MS} from '../src/devices/bars/hint.js';
 import {courseFrame} from '../src/coach/lesson/course.js';
 function harness(interval=250){let now=0,hint=null,frame=courseFrame(8),playing=true;const nodes=new Map(),events={},timers=new Map();let next=0;const document={hidden:false,getElementById(id){if(!nodes.has(id))nodes.set(id,{textContent:'',hidden:true,dataset:{}});return nodes.get(id);},addEventListener:(k,v)=>events[k]=v,removeEventListener(){}};
  const panel=setupHintDisplay({document,getInterval:()=>interval,getHint:()=>hint,getFrame:()=>frame,isPlaying:()=>playing,isCameraActive:()=>true,now:()=>now,setTimer:fn=>{timers.set(++next,fn);return next;},clearTimer:id=>timers.delete(id)});
@@ -103,4 +103,14 @@ test('issue 605: on an upright phone every cue fits its two lines, and no text o
  const line=Number(upright.match(/--bar-line:max\((\d+)px/)[1]);assert.ok(2*size*1.3+under*1.3+1+6<=line,'the message in two lines and the line under it');
  const room=Math.floor((360-24-28-2)/size)*2,cues=new Set(Object.values(ALL_LESSONS).flatMap(l=>Array.from({length:Math.ceil(l.duration)},(_,t)=>l.cue(t).cue)));assert.ok(cues.size>50,`${cues.size}`);
  for(const cue of cues)assert.ok(cue.length<=room,`${cue.length} > ${room}: ${cue}`);
+});
+
+test('2026-12-25 (the phone cut off an answer of 90 characters): a long answer turns its pages, each fits two lines, and nothing of it is lost',()=>{
+ const long='你做得很好，肩膀可以再放鬆一點。吸氣的時候把手慢慢往上延伸，吐氣的時候讓肩膀沉下來！如果覺得手舉得很累，可以先放下來休息一下，等一下我們再繼續。你想要先休息，還是跟我再做一次呢？';
+ const pages=coachPages(long);assert.ok(pages.length>=3);assert.equal(pages.join(''),long);for(const p of pages)assert.ok(p.length<=COACH_PAGE_CHARS,p);
+ assert.ok(coachPages('好'.repeat(95)).every(p=>p.length<=COACH_PAGE_CHARS),'no comma at all');assert.deepEqual(coachPages('好，我等你。'),['好，我等你。']);assert.deepEqual(coachPages(''),[]);
+ let now=0,said='',times=0;const nodes=new Map(),document={hidden:false,getElementById(id){if(!nodes.has(id))nodes.set(id,{textContent:'',hidden:true,dataset:{}});return nodes.get(id);},addEventListener(){},removeEventListener(){}};
+ const panel=setupHintDisplay({document,getCoachLine:()=>said,getCoachLines:()=>times,getHint:()=>null,getFrame:()=>courseFrame(8),isPlaying:()=>false,isCameraActive:()=>false,now:()=>now,setTimer:()=>1,clearTimer(){}});
+ said=long;times=1;const seen=[];for(now=1000;now<1000+pages.length*COACH_PAGE_MS;now+=500){panel.refresh();const t=nodes.get('stage-hint-message').textContent;if(seen.at(-1)!==t)seen.push(t);}
+ assert.deepEqual(seen,pages.map(p=>`教練：${p}`));panel.refresh();assert.doesNotMatch(nodes.get('stage-hint-message').textContent,/^教練：/,'gone after its last page');panel.dispose();
 });
