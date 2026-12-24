@@ -16,7 +16,6 @@ def profile(y, knots):
 
 def head(points, strands=False):
     x, y, z = points.T
-    u = np.abs(x-2)
     # Narrow the high temples. The backmask protects both ear anchors.
     crown = ramp(1522, 1575, y)
     arc = ramp(1555, 1640, y)
@@ -56,7 +55,28 @@ def head(points, strands=False):
         side = ramp(-29, -66, z)
         w = blend + (1-blend)*side
         dx, dy, dz = dx*w, dy*w, dz*w
-    return points + np.column_stack((dx, dy, dz))
+    out = points + np.column_stack((dx, dy, dz))
+    if not strands:
+        # Smooth the sweep over the ear: diminish the bulge and fill the
+        # depression above it, preserving the ridge above the eyebrow.
+        tx, ty, tz = out.T
+        side = ramp(40, 74, abs(tx-2)) * ramp(32, 4, tz) * ramp(-82, -51, tz)
+        left = profile(ty, [(1506, 0), (1514, .5), (1520, -.25), (1529, -1.35),
+                            (1535, -1.45), (1541, -1.3), (1547, -.35), (1553, 1.55),
+                            (1560, 3.8), (1566, 4.35), (1571, 3.6), (1578, 1.75),
+                            (1586, .95), (1596, .05), (1606, -.35), (1617, -1.35),
+                            (1625, -.35), (1634, 0)])
+        right = profile(ty, [(1506, 0), (1514, .45), (1521, -.6), (1529, -1.8),
+                             (1535, -1.9), (1541, -1.9), (1547, -1.45), (1553, -.45),
+                             (1560, 1.15), (1566, 1.5), (1571, .95), (1578, -.3),
+                             (1586, -.3), (1596, .1), (1606, -.85), (1617, -2.5),
+                             (1625, -1.3), (1634, 0)])
+        out[:, 0] += np.where(tx < 2, -left, right) * side
+    # Sweep the two upper sides into the crown, clear of the ears and forehead.
+    tx, ty, tz = out.T
+    cap = ramp(1532, 1571, ty) * ramp(1638, 1615, ty) * ramp(36, 68, abs(tx-2))
+    out[:, 0] -= np.sign(tx-2) * cap * 3.65
+    return out
 
 
 def knot(points):
@@ -69,7 +89,15 @@ def knot(points):
     cap = ramp(1, 36, y)
     lift = cap*(.5 - .085*x + 5.3*ramp(6, 37, abs(x)))
     z -= 7*cap + 1.6*ramp(-29, -5, y)*ramp(39, 23, y)
-    return np.column_stack((x*(1+.18*cap), y*1.075 + lift - 5.5*ramp(-14, -42, y), z*1.08)) + [3, 1595, -124]
+    arc = x*(1+.18*cap)+3
+    # Rebalance the top coil towards the parting so the gathered bun has
+    # one rounded outline above the scalp in front and three-quarter views.
+    trim = profile(arc, [(-52, -.8), (-38, .2), (-31, 1.65), (-22, 3.6),
+                         (-14, 3.55), (-9, 2.55), (-4, 1.7), (4, .95),
+                         (10, .41), (20, .01), (30, -.4), (42, -2.3), (55, -4.4)])
+    lift += cap*trim
+    arc -= ramp(-9, 36, y)*3.2
+    return np.column_stack((arc, y*1.075 + lift - 5.5*ramp(-14, -42, y), z*1.08)) + [0, 1595, -124]
 
 
 def crown(g):
@@ -100,7 +128,17 @@ def crown(g):
                 x, y, z = out.T
                 # Blend the central roots into the scalp, with a smooth tangent.
                 root = ramp(1418, 1438, y)*ramp(1463, 1443, y)
-                out[:, 2] -= 8.1*root*ramp(44, 24, abs(x-2))*ramp(-45, -75, z)
+                out[:, 2] -= 8.1*root*ramp(37, 14, abs(x-2))*ramp(-45, -75, z)
+                # Round the corner between the nape and the rising roots.
+                adjust = profile(y, [(1416, 0), (1422, 1.4), (1429, 2.65), (1432, 1.94),
+                                     (1434, .7), (1435, -.75), (1438, -.9), (1442, -.6),
+                                     (1447, 0)])
+                out[:, 2] += adjust * ramp(35, 12, abs(x-2)) * ramp(-55, -83, z)
+                # Keep the oblique edge tangent to the rise in the overlying sheet.
+                inset = profile(y, [(1420, 0), (1426, .25), (1428, .4),
+                                    (1432, 2.4), (1438, 3.9), (1442, 3.25),
+                                    (1445, 1.72), (1449, 0)])
+                out[:, 0] -= np.sign(x-2)*inset*ramp(10, 24, abs(x-2))*ramp(-78, -95, z)
             return out
 
         q = warp(p)

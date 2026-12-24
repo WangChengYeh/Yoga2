@@ -13,6 +13,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { arg as argIn, holdVolume, onEveryEnd } from './android-phone-parts.mjs';
 import { SILENT_PAGE } from './silent-page.mjs';
+import { FACE } from './stand-in-media.mjs';
 
 const arg = (name, fallback) => argIn(process.argv, name, fallback), PKG = arg('package', 'io.github.wangchengyeh.yoga2.dev'), OUT = arg('out', 'test-results/android-voice');
 const PORT = 9235, ADB = join(process.env.ANDROID_HOME || join(process.env.HOME, 'Library/Android/sdk'), 'platform-tools/adb');
@@ -44,13 +45,6 @@ let id = 0; const waiting = new Map(); ws.addEventListener('message', e => { con
 const send = (method, params = {}) => new Promise(ok => { const n = ++id; waiting.set(n, ok); ws.send(JSON.stringify({ id: n, method, params })); });
 const js = async body => { const m = await send('Runtime.evaluate', { expression: `(async()=>{${body}})()`, awaitPromise: true, returnByValue: true, userGesture: true }); if (m.result?.exceptionDetails) throw new Error(m.result.exceptionDetails.exception?.description || 'page error'); return m.result?.result?.value; };
 const until = async (body, seconds) => { for (const t = Date.now(); Date.now() - t < seconds * 1000; await sleep(400)) { const v = await js(body).catch(() => null); if (v) return v; } return null; };
-
-// The person before the camera: the app's own man (public/coaches/man-ref.jpg), his jaw going up and down while window.__talks.
-const FACE = `(()=>{const md=navigator.mediaDevices,real=md.getUserMedia.bind(md);let stream=null;md.getUserMedia=async c=>{if(!c?.video)return real(c);if(!stream||!stream.active){
-  const im=new Image();im.src='coaches/man-ref.jpg';await im.decode();const v=document.createElement('canvas');v.width=480;v.height=640;const g=v.getContext('2d');
-  const K=480/300,X=362,Y=20,draw=()=>{g.drawImage(im,X,Y,300,400,0,0,480,640);const d=window.__talks?Math.max(0,Math.sin(performance.now()/130))*15:0;
-    if(d>1){const y=(158-Y)*K,x=(480-X)*K,w=64*K,h=24*K;g.drawImage(im,480,158,64,24,x,y+d,w,h);g.fillStyle='#3a1414';g.beginPath();g.ellipse((512-X)*K,y+d/2,15*K,d/2+1,0,0,7);g.fill();}};
-  setInterval(draw,50);draw();stream=v.captureStream(20);}return stream;};})()`;
 await send('Page.enable'); await send('Page.addScriptToEvaluateOnNewDocument', { source: `${FACE};${SILENT_PAGE}` }); await send('Page.reload'); await sleep(3000);
 if (!await until(`return window.__yoga2Levels&&document.getElementById('loading').hidden`, 120)) { check('the app opens', false, 'still loading after 2 minutes'); finish(1); }
 if (!await js(`return typeof window.Yoga2TestSound==='object'`)) { check('the app takes a recording', false, 'not this version: build the dev version from this code'); finish(1); }

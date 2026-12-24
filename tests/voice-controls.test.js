@@ -211,3 +211,10 @@ test('issue 2150: 「換到」 and 「換成」 take a movement as they take a c
   for (const no of ['先不要換下一個', '不要換下一個', '不要快一點', '我不想要換下一個', '我不想換別的課']) assert.equal(classifyControl(no), null, no);
   assert.equal(classifyControl('換到基本課程一')?.op, 'course'); assert.notEqual(classifyControl(`不要換到${last}`)?.op, 'lesson');
 });
+
+test('issue 2150: 「取消靜音」 and 「可以說話了」 make her heard again whichever switch silenced her; with 「聲音」 off she writes so', () => {
+  const page = fakePage(), run = (text, sound = true) => runControl(classifyControl(text), { document: page.document, getState: () => ({ ready: true }), dispatch() {}, soundOn: () => sound }), { 'guidance-toggle': cues, 'voice-output': answers } = page.elements;
+  cues.checked = true; answers.checked = false; assert.doesNotMatch(run('取消靜音'), /已經是/); assert.equal(answers.checked, true); assert.deepEqual(page.changes, [['voice-output', 'change', true]]);
+  cues.checked = false; assert.match(run('可以說話了'), /開啟帶練語音/); assert.equal(cues.checked, true);
+  assert.match(run('取消靜音', false), /「聲音」關著/);
+});

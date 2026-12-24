@@ -10,6 +10,7 @@ sys.path.insert(1, str(Path(__file__).resolve().parents[1]))
 from glb_edit import Glb
 from weld_seam import read, write_dense
 from luna_willow.compact import save_compact
+from lower import lower_face
 from crown import crown
 from strands import strands
 from jaw_normals import ramp, jaw_normals
@@ -83,6 +84,10 @@ def build(source, output, blocks):
         original = read(g, key).copy()
         closed = original.astype(float) + read(g, part['targets'][1]['POSITION'])
         move = field(closed * 1000)
+        # Move the two lower lip sheets with the skin so their corners stay tucked in when closed.
+        # Keep the inside of the mouth clear of this second warp.
+        if part is parts[0] or part is parts[1] or part is parts[15] or part is patch:
+            move += lower_face(closed * 1000 + move)
         if part is parts[8] or part is parts[9]:
             x, y, z = closed.T * 1000
             if part is parts[9]:

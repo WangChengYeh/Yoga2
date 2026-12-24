@@ -6,6 +6,7 @@
 //   half                    head to chest from the front, 900 x 1200: the picture the pose test reads.
 //   near--9 ... near-96     a few degrees either side of front, deg45 and side, 1500 x 1650, with her bun and neck: an AI
 //                           picture is seldom at exactly 0, 45 or 90 degrees, and compare_views.py takes the nearest.
+//   depth--9 ... depth-9    how near her skin is, for the edge of her chin from the front.
 //   deg315, body            the other 45 degrees; her whole body from the front in the file's own pose (T).
 //   glb.json                the SHA-256 of the GLB they were drawn from.
 //   npm run build && node tools/coach-glb/render_views.mjs <coach.glb> <folder> [--spin 120] [--smile]   (CHROMIUM_BIN to pick Chrome)
@@ -46,6 +47,11 @@ app.traverse(o => { const i = o.morphTargetDictionary?.mouthClosed; if (i !== un
 // The whole head with her bun and neck, 3 pixels a millimetre as the others: the 900 x 1200 of the others lies at (300, 300) in it.
 renderer.setSize(1500, 1650); Object.assign(cam, { left: -.25, right: .25, top: .3, bottom: -.25 }); cam.updateProjectionMatrix();
 for (const d of [-9, -6, -3, 0, 3, 6, 9, 33, 36, 39, 42, 45, 48, 51, 54, 57, 83, 86, 90, 93, 96]) shoot('near-' + d, app, d);
+// How far each spot of her skin is, 1.2 mm a step: in front her chin lies before her neck, and its edge is where that jumps.
+const hidden = []; app.traverse(o => { if (o.isMesh && !['Head', 'Body'].includes(o.material.name) && o.visible) { o.visible = false; hidden.push(o); } });
+const back = app.background; app.background = new THREE.Color(0); app.overrideMaterial = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide }); Object.assign(cam, { near: 4.8, far: 5.1 }); cam.updateProjectionMatrix();
+for (const d of [-9, -6, -3, 0, 3, 6, 9]) shoot('depth-' + d, app, d);
+hidden.forEach(o => { o.visible = true; }); app.background = back; app.overrideMaterial = null; Object.assign(cam, { near: .1, far: 20 });
 renderer.setSize(W, H); Object.assign(cam, { left: -.15, right: .15, top: .2, bottom: -.2 }); cam.updateProjectionMatrix();
 // As a phone's camera sees someone near it, arms down, hips out of the picture: tests/fixtures/half-body-luna.jpg.
 const near = new THREE.PerspectiveCamera(50, .75, .05, 20), arms = ['LeftArm', 'RightArm', 'LeftUpperArm', 'RightUpperArm'].map(b => app.getObjectByName(b)).filter(Boolean), was = arms.map(b => b.quaternion.clone());

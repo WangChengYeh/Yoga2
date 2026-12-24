@@ -3,11 +3,11 @@
 // kerb, and a ride from one to the other goes round the whole city. Where they stand, how far along the car's loop they
 // are, what they look like and what a tap on one reaches; the ride itself is taxi-ride.js.
 import * as THREE from 'three';
-import { TOWN } from './level-layout.js?v=0.20.52';
-import { ROAD } from './road.js?v=0.20.52';
-import { HILL, HILL_STOP, ROAD_UP } from './hill.js?v=0.20.52';
-import { CAR, STOP_AT, TOP_STOP, wayTo } from './play-car.js?v=0.20.52';
-import { tapped } from './tap-box.js?v=0.20.52';
+import { TOWN } from './level-layout.js?v=0.20.53';
+import { ROAD } from './road.js?v=0.20.53';
+import { HILL, HILL_STOP, ROAD_UP } from './hill.js?v=0.20.53';
+import { CAR, STOP_AT, TOP_STOP, wayTo } from './play-car.js?v=0.20.53';
+import { tapped } from './tap-box.js?v=0.20.53';
 
 const STREET_Z = TOWN.streets[0], /* the street across, where it meets the car's road (issue 1285: one street) */ KERB = side => (side < 0 ? ROAD.west : ROAD.x) - ROAD.width / 2, LANE = side => (side < 0 ? ROAD.west : ROAD.x) - CAR.offset;
 const stop = (id, name, side) => Object.freeze({

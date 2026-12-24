@@ -1,7 +1,7 @@
 // 瞭望鐵塔 (issue 918): an iron tower with a glass lift up its side and a deck with a glass floor. What is seen from it is no
 // picture: overTown says how high she is, and flow/overlook.js puts the town itself under her, with its houses, the taxi and the cats.
-import { place } from '../show-kit/place.js?v=0.20.52';
-import { HIGH, DECK, LIFT, SCOPE, POINT, TOWN_VIEW, heightAt, doorAt } from '../show-kit/tower-spots.js?v=0.20.52';
+import { place } from '../show-kit/place.js?v=0.20.53';
+import { HIGH, DECK, LIFT, SCOPE, POINT, TOWN_VIEW, heightAt, doorAt } from '../show-kit/tower-spots.js?v=0.20.53';
 
 const IRON = 0xc8452f, PALE = 0xf3ead8, STEEL = 0xd5dde0, GLASS = { transparent: true, opacity: .16, roughness: .08, depthWrite: false };
 // Half the tower's width at a height over the street: wide feet, slim under the deck.
