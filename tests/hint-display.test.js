@@ -105,7 +105,7 @@ test('issue 605: on an upright phone every cue fits its two lines, and no text o
  for(const cue of cues)assert.ok(cue.length<=room,`${cue.length} > ${room}: ${cue}`);
 });
 
-test('2026-12-25 (the phone cut off an answer of 90 characters): a long answer turns its pages, each fits two lines, and nothing of it is lost',()=>{
+test('issue 1585, 2026-12-25 (the phone cut off an answer of 90 characters): a long answer turns its pages, each fits two lines, and nothing of it is lost',()=>{
  const long='你做得很好，肩膀可以再放鬆一點。吸氣的時候把手慢慢往上延伸，吐氣的時候讓肩膀沉下來！如果覺得手舉得很累，可以先放下來休息一下，等一下我們再繼續。你想要先休息，還是跟我再做一次呢？';
  const pages=coachPages(long);assert.ok(pages.length>=3);assert.equal(pages.join(''),long);for(const p of pages)assert.ok(p.length<=COACH_PAGE_CHARS,p);
  assert.ok(coachPages('好'.repeat(95)).every(p=>p.length<=COACH_PAGE_CHARS),'no comma at all');assert.deepEqual(coachPages('好，我等你。'),['好，我等你。']);assert.deepEqual(coachPages(''),[]);
