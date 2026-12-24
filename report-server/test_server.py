@@ -197,6 +197,26 @@ class ServerTest(unittest.TestCase):
 class OutfitTests(unittest.TestCase):
     """客製化 (outfits.py): one picture in under an ID, the GLB out to whoever knows the ID."""
 
+    def test_issue_2153_one_deadline_and_a_clean_exit(self):
+        import outfits, subprocess
+        from unittest.mock import patch
+        with patch.object(subprocess, 'run') as run:
+            def job():
+                return outfits.run_job('photo', 'work', 'luna', 'coach.glb')
+            run.return_value = subprocess.CompletedProcess([], 0, 'JOB_OK bottom\n')
+            self.assertIsNone(job())
+            run.return_value = subprocess.CompletedProcess([], 1, 'JOB_OK bottom\n')
+            self.assertEqual(job(), 'host')
+            run.return_value = subprocess.CompletedProcess([], 1, 'JOB_FAIL clothes no clothes found\n')
+            self.assertEqual(job(), 'clothes')
+            run.reset_mock()
+            run.side_effect = subprocess.TimeoutExpired('node', 420, output=b'private path\nOUTFIT_READ top 1 150.01s timeout\n')
+            with patch('builtins.print') as log:
+                self.assertEqual(job(), 'host')
+                log.assert_called_once_with('OUTFIT_READ top 1 150.01s timeout', flush=True)
+            run.assert_called_once()
+            self.assertEqual(run.call_args.kwargs['timeout'], 420)
+
     def make(self, why=None):
         import outfits, tempfile
         keep, notes, seen = tempfile.mkdtemp(), tempfile.mkdtemp(), []
