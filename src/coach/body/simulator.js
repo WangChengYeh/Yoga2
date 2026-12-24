@@ -251,7 +251,7 @@ export function solve(positions, { weightKg = 55, floor = 0 } = {}) {
     u = share(); let again = false; const first = pushes();
     for (const q of per) if (q.j.kind === 'ankle') {
       const held = on.reduce((t, x, k) => (q.parts.includes(x.bone) ? add(t, cross(sub(x.at, q.J), first[k])) : t), q.t), up = dot(held, unit(cross(sub(positions(q.j.end), q.J), sub(q.J, positions(q.j.from)))));
-      if (up > .02 * q.hold) { q.hold *= STRENGTH.脛前肌 / HOLD.ankle; again = true; }
+      const k = Math.max(0, Math.min(1, (up / q.hold - .008) / .012)); if (k) { q.hold *= 1 + (STRENGTH.脛前肌 / HOLD.ankle - 1) * k; again = true; } // by degrees: at one limit her breathing moved a third of the foot's load to and fro
     }
     if (again) u = share();
   }
