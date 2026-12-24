@@ -43,10 +43,12 @@ export function createBars(document) {
     }
   };
   const bars = {
-    /** How many px of the picture (its element) the level's bottom bar lies over: 0 on an upright phone, where the picture ends above it. */
+    /** How many px of the picture (its element) the level's bottom bar lies over, with the message line that an upright phone has on top of it
+     *  (style.css draws it as the bar's ::before; her feet were under it, issue 2070). */
     covers(picture) {
-      const box = el(document, 'level-panel')?.getBoundingClientRect?.(), at = picture?.getBoundingClientRect?.(); if (!box?.height || !at?.height || box.top < at.top + at.height / 2) return 0;
-      return Math.max(0, Math.round(at.bottom - box.top));
+      const panel = el(document, 'level-panel'), box = panel?.getBoundingClientRect?.(), at = picture?.getBoundingClientRect?.(); if (!box?.height || !at?.height || box.top < at.top + at.height / 2) return 0;
+      const line = document.defaultView?.getComputedStyle?.(panel, '::before'), over = line && line.content !== 'none' ? parseFloat(line.height) || 0 : 0;
+      return Math.max(0, Math.round(at.bottom - box.top + over));
     },
     /** How many px at the picture's right the card of choices lies over: a room's, on a wide screen; 0 where it lies across the bottom, or is not there. */
     cardBeside(picture) {
