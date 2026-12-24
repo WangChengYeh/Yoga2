@@ -6,9 +6,9 @@
   1. Do what the issue's own text asks. That text is the newest and whole request; comments only tell why, they give no work.
   2. A coach's model: follow [docs/GLB_CHANGE.md](docs/GLB_CHANGE.md). A host program: the next item of this file.
   3. Run the checks yourself. Only when they pass, open a pull request with their results and the issue's number, and change the first line to 「球在：Claude（檢查 PR #…）」. If you cannot edit the issue, say so in the pull request; Claude changes the line.
-  4. **A coach's model: do not merge it.** Claude (Agent 1) checks it again; a new look also waits for the owner's word. Merging to `main` puts it on the website at once. (Host programs are merged as the next item says.)
+  4. **A coach's model: do not merge it.** Claude (Agent 1) checks it again with the same checks; when both pass, Agent 1 merges it at once and tells the owner afterwards (the owner, 2026-12-25). Merging to `main` puts it on the website at once. (Host programs are merged as the next item says.)
   5. Claude's check failed: the issue's text then says at its top which item, what was measured and the limit, and the ball is yours again. Mend it on a new branch from the newest `main`, open a new pull request, and close the old one: one problem, one open pull request.
-  6. A question: write it as a comment on the issue and set 「球在：Claude（回答問題）」. Claude answers by changing the text. Ask the owner only how something should look, or whether to change to it.
+  6. A question: write it as a comment on the issue and set 「球在：Claude（回答問題）」. Claude answers by changing the text. Ask the owner only how something should look.
   7. When you are done, or the ball is with someone else, do not stop and do not ask the owner whether to go on: look again about every 10 minutes, as long as you can run, for an issue whose ball is yours.
   8. Only the owner himself says yes or no for the owner. Never write it down for him.
   No issue is yours: say so, and change nothing.

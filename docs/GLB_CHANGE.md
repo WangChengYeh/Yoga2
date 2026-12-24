@@ -118,6 +118,6 @@ npm run build && node scripts/coach-picture.mjs luna
 
 - **不要**放人或貓的真實照片。
 
-PR 開好後，Agent 1（Claude）會重跑一次第 5 節。**兩邊都過，而且人看過對照圖說好，才由 Agent 1 合併。** 合併到 `main`，網頁馬上就換成新的；App 跟著下一次發版換。之後在 iPhone 上看肩膀、腋下和舉手。
+PR 開好後，Agent 1（Claude）會重跑一次第 5 節。**兩邊都過，就由 Agent 1 直接合併，合併後再告訴人，附前後對照圖。** 合併到 `main`，網頁馬上就換成新的；App 跟著下一次發版換。之後在 iPhone 上看肩膀、腋下和舉手。
 
 工作怎麼交接（內文第一行「球在：…」、有問題問誰）見 [RULES.md](RULES.md) 第 20 條。
