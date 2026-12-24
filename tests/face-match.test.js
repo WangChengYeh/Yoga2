@@ -21,6 +21,19 @@ test('issue 2218: the Luna in the app was held against her two pictures, and her
   if (glb === BEFORE) return assert.ok(over(record).length && record.over.length, 'she was judged not good enough: a check that passes her is no use');
   assert.deepEqual([over(record), record.over], [[], []]);
 });
+// 「我们不是有讲要 AI 去直接看影像吗？怎么后来都不见了？」 (ChengYeh, 2026-12-25): numbers alone let a square chin through; someone looks, and writes what was seen.
+const PLACES = ['下巴', '臉型', '眼睛', '鼻子', '嘴巴', '頭髮', '手機畫面'];
+const unseen = looked => PLACES.filter(p => !(looked.seen?.[p]?.trim().length >= 4) || looked.seen[p].includes('沒看過'));
+test('issue 2218: the whole face was looked at beside the pictures, and on a phone screen', () => {
+  const looked = JSON.parse(readFileSync(at('tools/coach-glb/luna-looked.json'), 'utf8')), glb = sha('public/models/luna-v2.glb');
+  assert.equal(looked.glb, glb, 'another Luna, not looked at yet: write what is seen in tools/coach-glb/luna-looked.json (docs/GLB_CHANGE.md, step 5, number 8)');
+  if (glb === BEFORE) return assert.equal(looked.ok, false);
+  assert.deepEqual(unseen(looked), [], 'not looked at'); assert.equal(looked.ok, true, 'looked at, and not good enough');
+});
+test('issue 2218: a place left out, or 「沒看過」, is not looked at', () => {
+  const seen = Object.fromEntries(PLACES.map(p => [p, '和參考圖一樣']));
+  assert.deepEqual(unseen({ seen }), []); assert.deepEqual(unseen({ seen: { ...seen, 下巴: '沒看過', 鼻子: '' } }), ['下巴', '鼻子']); assert.equal(unseen({}).length, PLACES.length);
+});
 test('issue 2218: a missing number never passes, and a chin on the limit does', () => {
   const good = { pictures: Object.fromEntries(Object.entries(JUDGED).map(([v, names]) => [v, { mm: Object.fromEntries(names.map(n => [n, limits[n]])) }])) };
   assert.deepEqual(over(good), []); assert.deepEqual(over({ pictures: { ...good.pictures, side: undefined } }), ['side mouth to chin', 'side under the chin']);

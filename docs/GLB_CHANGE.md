@@ -72,12 +72,14 @@ npm run build && node scripts/coach-picture.mjs luna
 | 5 | `npm run coach -- public/models/luna-v2.glb` | 產生六張確認照 `test-results/coach/luna-v2/confirm.jpg` | 正面全身、背面全身、特寫正面、側面、45 度、背面都看過 |
 | 6 | `npm run build && npm run test:pose-review` | 每個動作從手機、正面、斜前、側面、背面拍，對照參考姿勢 | 看過 `test-results/pose-sheet/all-*.png`：沒有破面、摺痕、穿模（肩膀、腋下、舉手、膝蓋特別看） |
 | 7 | `node scripts/coach-outline.mjs --record --pictures <45°.png>,<側面.png>` | 臉的輪廓：正面、35°、45°、側面，左右兩邊，閉嘴和微笑。眉毛到臉頰的凹點要在眼睛的高度、只有一個、平滑（45°）；下唇到下巴沒有折角；每個角度比上一版移了幾毫米 | 最後兩行是 `the outline is OK` 和 `recorded in …`；看過 `test-results/coach-outline/outline.svg`（灰線是上一版，藍線是新版，紅圈是折角） |
-| 8 | `node tools/coach-glb/render_views.mjs public/models/luna-v2.glb views --smile`，再跑 `python3 tools/coach-glb/compare_views.py views --pic45 <45°.png> --pic90 <側面.png> --record`（圖裡沒有笑就不加 `--smile`） | **跟兩張 AI 參考圖比下巴，每一次都做，沒有例外**：嘴巴以下到下巴、下巴底下，差幾毫米。**由 Agent 1 在 Mac 上跑** | 沒有 `FAIL`；看過 `compare-45.png` 和 `compare-side.png`（紅線是參考圖，藍線是模型） |
+| 8 | `node tools/coach-glb/render_views.mjs public/models/luna-v2.glb views --smile`，再跑 `python3 tools/coach-glb/compare_views.py views --pic45 <45°.png> --pic90 <側面.png> --record`（圖裡沒有笑就不加 `--smile`） | **跟兩張 AI 參考圖比下巴，每一次都做，沒有例外**：嘴巴以下到下巴、下巴底下，差幾毫米。**由 Agent 1 在 Mac 上跑** | 沒有 `FAIL`；看過 `compare-45.png` 和 `compare-side.png`（紅線是參考圖，藍線是模型）；**用眼睛看過整個頭**，寫進 `luna-looked.json` |
 
 第 7 項會把量到的輪廓寫進 `tools/coach-glb/luna-outline.json`，和模型放在同一個 PR。`npm run check` 會重新量 PR 裡的模型：沒有紀錄、紀錄是別的檔案、量到的不一樣、凹點不在眼睛、有折角，或臉改了卻沒附參考圖，就不過。
 
 **參考圖和模型放在同一個 PR**：照著做的兩張 AI 生圖放在 `tools/coach-glb/<這次的資料夾>/`，Agent 1 用同兩張圖算第 8 項。repo 是公開的，只放 AI 生的圖，不放真人的照片。**臉沒有改也要附**，用上一次那兩張就可以。圖要是頭和肩膀、背景乾淨、45° 和側面。
-第 1–4 項和第 7 項的凹點、折角、參考圖有沒有附，由程式判定。第 7 項「移了幾毫米」和側面（90°）的凹點只列出來，不判定；側面的凹點是鼻樑，在眼睛上面約 11 毫米。第 8 項要用讀臉的程式，GitHub 不會算；Agent 1 在 Mac 上算好，把 `tools/coach-glb/luna-match.json` 推進同一個 PR。`npm run check`（`tests/face-match.test.js`）會看這份紀錄是不是這個模型的、有沒有過：**沒有數字、或沒過，就不能合併**。所以 ChatGPT 送 PR 時，只有這一個測試可以是紅的。
+第 1–4 項和第 7 項的凹點、折角、參考圖有沒有附，由程式判定。第 7 項「移了幾毫米」和側面（90°）的凹點只列出來，不判定；側面的凹點是鼻樑，在眼睛上面約 11 毫米。第 8 項要用讀臉的程式，GitHub 不會算；Agent 1 在 Mac 上算好，把 `tools/coach-glb/luna-match.json` 推進同一個 PR。`npm run check`（`tests/face-match.test.js`）會看這份紀錄是不是這個模型的、有沒有過：**沒有數字、或沒過，就不能合併**。所以 ChatGPT 送 PR 時，只有這一個測試檔可以是紅的。
+
+**數字過了還要用眼睛看**（ChengYeh 2026-12-25：「我们不是有讲要 AI 去直接看影像吗？」）：Agent 1 看 45° 和側面的並排圖（參考圖、模型、兩條輪廓），再看 App 在手機尺寸的實際畫面，把下巴、臉型、眼睛、鼻子、嘴巴、頭髮、手機畫面各看到什麼寫進 `tools/coach-glb/luna-looked.json`，像不像寫在 `ok`。沒看就寫「沒看過」，那就不算過，`npm run check` 會擋。
 
 第 8 項的上限（`tools/coach-glb/match-limits.json`），平均／十分之九的點：
 
@@ -129,7 +131,7 @@ npm run build && node scripts/coach-picture.mjs luna
 5 confirm.jpg：六張都看過。後腦髮流…，後頸髮際線…，膚色邊…，額前髮色…
 6 pose-review：已看，肩膀/腋下/舉手/膝蓋 …
 7 coach-outline：45° 的凹點離眼睛 … mm，最大折角 …°（哪個角度），比上一版最多移 … mm；outline.svg 已看；參考圖兩張已附
-8 和參考圖比（Agent 1 填）：45° 嘴下到下巴 … mm、下巴底下 … mm；側面 … mm、… mm；兩張參考圖已附
+8 和參考圖比（Agent 1 填）：45° 嘴下到下巴 … mm、下巴底下 … mm；側面 … mm、… mm；兩張參考圖已附；用眼睛看：下巴 …，臉型 …，眼睛 …，鼻子 …，嘴巴 …，頭髮 …，手機畫面 …
 ```
 
 - **不要**放人或貓的真實照片。
