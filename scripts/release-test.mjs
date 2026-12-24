@@ -25,6 +25,7 @@
 //   per step) and exits 1 on any failure.
 import { closeWithTool } from './close-with-tool.mjs';
 import { SILENT_PAGE } from './silent-page.mjs';
+import { EARS, FACE } from './stand-in-media.mjs';
 import { openSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
@@ -49,6 +50,8 @@ const attach = Number(process.argv.find(a => a.startsWith('--attach='))?.slice(9
 const issuesOnly = process.argv.includes('--issues');
 // --no-download: the web page asks before it downloads the AI's model; the test does not say yes, and leaves the AI out.
 // ATTACH_TAB: text in the address of the tab to test, in a browser where someone's own tabs are open too.
+// --stand-in-media: a picture and a deaf microphone in place of the phone's own; the report says so.
+const standIn = process.argv.includes('--stand-in-media');
 const mayDownload = !process.argv.includes('--no-download'), attachTab = process.env.ATTACH_TAB || '';
 const desktop = process.argv.includes('--desktop'), device = attach ? 'app' : desktop ? 'desktop' : 'phone';
 const root = resolve('.'), out = resolve('test-results/release', device);
@@ -74,8 +77,10 @@ server?.listen(port, '127.0.0.1');
 const fullRequests = [], checks = [], fail = [], requests = [], badResponses = [], exceptions = [];
 // Each check carries when it was decided (the event chart of a run: scripts/test-timeline.py, issue 338).
 const startedAt = new Date().toISOString();
-let lastCheck = "start";
-const check = (name, ok, detail) => { lastCheck = name.slice(0, 60); checks.push({ name, ok: Boolean(ok), at: new Date().toISOString(), ...(detail !== undefined ? { detail } : {}) }); if (!ok) fail.push(name); console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail !== undefined ? ` — ${typeof detail === 'string' ? detail : JSON.stringify(detail)}` : ''}`); };
+let lastCheck = "start", away = false, wasAway = false; const aways = [];
+const AWAY = `if(!window.__yoga2AwayTold){window.__yoga2AwayTold=true;const h=Object.getOwnPropertyDescriptor(Document.prototype,'hidden').get;let was=false;
+  document.addEventListener('visibilitychange',()=>{const now=h.call(document);if(now!==was){was=now;window.__yoga2Away(now?'away':'back');}},true);}`;
+const check = (name, ok, detail) => { lastCheck = name.slice(0, 60); const gone = wasAway; wasAway = away; checks.push({ name, ok: Boolean(ok), at: new Date().toISOString(), ...(gone ? { away: true } : {}), ...(detail !== undefined ? { detail } : {}) }); if (!ok) fail.push(name); console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${gone && !ok ? ' [the page was in the background: test again]' : ''}${detail !== undefined ? ` — ${typeof detail === 'string' ? detail : JSON.stringify(detail)}` : ''}`); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const profile = await mkdtemp(join(tmpdir(), 'yoga2-release-test-'));
 const browser = attach ? null : spawn(chrome, ['--headless=new', `--user-data-dir=${profile}`, `--remote-debugging-port=${debugPort}`, '--no-first-run', '--no-sandbox', '--disable-dev-shm-usage',
@@ -108,6 +113,7 @@ try {
     // The first line, where it was thrown, and the check that ran then (Android 0.19.136: 「matrixWorld」 ×5 with no place to look).
     if (m.method === 'Runtime.exceptionThrown') { const d = m.params.exceptionDetails, lines = String(d?.exception?.description || d?.text || '').split('\n'), frame = d?.stackTrace?.callFrames?.[0];
       exceptions.push([lines[0], (lines.find((l, i) => i && /^\s*at |@/.test(l)) || (frame ? `at ${frame.functionName || '?'} (${frame.url}:${frame.lineNumber + 1}:${frame.columnNumber + 1})` : '')).trim(), `after: ${lastCheck || 'start'}`].filter(Boolean).join(' | ')); }
+    if (m.method === 'Runtime.bindingCalled' && m.params.name === '__yoga2Away') { away = m.params.payload === 'away'; if (away) wasAway = true; const at = new Date().toISOString(); aways.push({ at, away, after: lastCheck }); console.log(`note: ${at} ${away ? 'the page went to the background' : 'the page is in front again'} (after: ${lastCheck})`); }
     if (m.method === 'Network.requestWillBeSent') requests.push(new URL(m.params.request.url).pathname.replace(/^\//, '')); if (m.method === 'Network.requestWillBeSent') fullRequests.push({ url: m.params.request.url, initiator: m.params.initiator });
     if (m.method === 'Network.responseReceived' && m.params.response.status >= 400) badResponses.push(`${m.params.response.status} ${m.params.response.url}`);
     if (m.method === 'Network.loadingFailed' && !m.params.canceled) badResponses.push(`failed ${m.params.errorText} ${m.params.requestId}`);
@@ -137,6 +143,11 @@ try {
   // Every play() of a sound, and whether it started.
   // In an app or a phone's browser (--attach) Chrome's --mute-audio does not reach the speaker: silent in the page itself.
   if (attach) await send('Page.addScriptToEvaluateOnNewDocument', { source: SILENT_PAGE });
+  if (standIn) { await send('Page.addScriptToEvaluateOnNewDocument', { source: `${FACE};${EARS}` }); console.log("note: the camera and the microphone are stand-ins, not the phone's own"); }
+  // Someone took the phone or went to another app: the 3D stands still, and what is checked meanwhile says nothing about the
+  // app. Said with its time, and beside each check that failed in it. The browser's own answer: a check below plays at being away.
+  await send('Runtime.addBinding', { name: '__yoga2Away' });
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: AWAY });
   await send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__plays=[];{const p=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){const s=String(this.src),r=p.call(this),e={src:s.slice(-60),state:'asked'};window.__plays.push(e);r?.then?.(()=>e.state='playing',x=>e.state=x?.name||'refused');return r;};}` });
   // An app page reloads in place; a question sent before the new page is up is never answered (iPhone app through
   // pymobiledevice3's inspector bridge: the test sat at its first step). Wait for the new page's load first.
@@ -1017,7 +1028,7 @@ try {
   browser?.kill(); server?.close();
   await rm(profile, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 }).catch(() => {});
 }
-const result = { device, version, startedAt, endedAt: new Date().toISOString(), ok: fail.length === 0, failed: fail, checks };
+const result = { device, version, startedAt, endedAt: new Date().toISOString(), ok: fail.length === 0, failed: fail, checks, aways, standInMedia: standIn };
 await mkdir(out, { recursive: true }); await writeFile(join(out, 'result.json'), JSON.stringify(result, null, 2) + '\n');
 console.log(`\nrelease test (${device}, v${version}): ${result.ok ? 'passed' : `FAILED ${fail.length}`} — ${checks.length} checks; pictures in ${out}`);
 process.exit(result.ok ? 0 : 1);
