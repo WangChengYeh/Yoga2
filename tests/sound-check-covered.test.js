@@ -1,7 +1,7 @@
 // What the sound check on the phone may not call a fault (0.20.15 on the OnePlus, 2026-12-23), and what it still must.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { compare, coveredByHer, onlyBass, silentGaps, voicedSeconds } from '../scripts/sound-check.mjs';
+import { compare, coveredByHer, onlyBass, silentGaps, voicedSeconds, volumeByHand } from '../scripts/sound-check.mjs';
 
 const show = (...lost) => { const blocks = Array.from({ length: 60 }, (_, i) => ({ at: i / 2, loud: true, found: !lost.includes(i / 2) })); return { blocks, missing: lost }; };
 test('issue 1636 the half second of music her line begins over (第 11 關, 22 s) is not a gap; one with no line of hers is', () => {
@@ -43,4 +43,12 @@ test('issue 1636 a gap of 1 s in the music is reported, wherever it is; the song
   assert.deepEqual(silentGaps(song, take(-9), 2).gaps, []);
   for (const at of [1, 3.3, 5.6, 10.2]) { const { gaps } = silentGaps(song, take(at), 2); assert.equal(gaps.length, 1, `cut at ${at} s`); assert.ok(gaps[0].at < at + 1 && gaps[0].at + gaps[0].long > at + .8, JSON.stringify(gaps)); }
   assert.ok(silentGaps(song, take(-9), 2).overRoom > 15); assert.ok(silentGaps(song, take(-9, .003), 2).overRoom < 15);
+});
+
+test('issue 1636 the volume turned by hand during the run is said, not taken for faint music; one not read says nothing', () => {
+  const at = now => ({ now, most: 25 });
+  assert.equal(volumeByHand(at(12), at(4)), '12 to 4 of 25');
+  assert.equal(volumeByHand(at(12), at(12)), null);
+  assert.equal(volumeByHand(null, at(4)), null);
+  assert.equal(volumeByHand(at(12), null), null);
 });
