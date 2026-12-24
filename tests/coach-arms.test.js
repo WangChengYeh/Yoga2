@@ -10,7 +10,8 @@ import { createPoseCompare, HOLD_AT } from '../src/coach/watch/pose-compare.js';
 import { coachMotionAt } from '../src/coach/lesson/course.js';
 
 const ORANGE = 'public/coaches/orange.glb', ASPECT = .4 / .35;
-async function coach(path) { const model = await loadCharacter(path), stage = new THREE.Group(); stage.add(model); const pose = prepareStandingCoach(model), source = createAvatarCameraPointSource(model, stage);
+const made = new Map(), coach = (path) => made.get(path) || made.set(path, make(path)).get(path); // each coach made ready once for the file (issue 2148)
+async function make(path) { const model = await loadCharacter(path), stage = new THREE.Group(); stage.add(model); const pose = prepareStandingCoach(model), source = createAvatarCameraPointSource(model, stage);
   return { model, at(id, t, change = (m) => m) { pose(t, id, change(structuredClone(coachMotionAt(id, t)))); stage.updateMatrixWorld(true); return source().points.map((p) => p && [...p]); } }; }
 const seen = (points) => Array.from({ length: 33 }, (_, i) => { const p = points[i] || points[0]; return { x: .5 + p[0] * .35, y: .95 - p[1] * .4, z: 0, visibility: .99 }; });
 

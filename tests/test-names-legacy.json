@@ -736,7 +736,6 @@
 "rig-2.test.js :: floor poses: palms down, fingers ahead",
 "rig.test.js :: startup: upright standing pose with hands below shoulders and feet on mat",
 "rig.test.js :: regression: displayed head and shoes are upright, not only joint coordinates",
-"rig.test.js :: orientation: default and rotated imported assets face the front camera",
 "rig.test.js :: reach skin: both hands raise above head while feet stay planted",
 "rig.test.js :: side skin: torso bends to both sides, hands follow it, feet remain planted",
 "rig-lessons.test.js :: open skin: hands spread sideways and slightly back without moving feet or head",
