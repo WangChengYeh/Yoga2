@@ -1,8 +1,8 @@
-import { coachBackground } from './coach-background.js?v=0.20.45';
-import { COURSES, COURSE, LESSONS, lessonStart, courseFrame, courseOf } from '../lesson/course.js?v=0.20.45';
-import { el, one } from '../../devices/display/dom.js?v=0.20.45';
-import { needsTap } from '../../devices/display/pick-picture.js?v=0.20.45';
-import { inApp } from '../../devices/platform/index.js?v=0.20.45';
+import { coachBackground } from './coach-background.js?v=0.20.46';
+import { COURSES, COURSE, LESSONS, lessonStart, courseFrame, courseOf } from '../lesson/course.js?v=0.20.46';
+import { el, one } from '../../devices/display/dom.js?v=0.20.46';
+import { needsTap } from '../../devices/display/pick-picture.js?v=0.20.46';
+import { inApp } from '../../devices/platform/index.js?v=0.20.46';
 
 // Every control used while practising can be said instead of tapped. Matching
 // is on the whole utterance after polite words are removed, so a sentence that
@@ -80,7 +80,7 @@ export function classifyControl(raw, now = Date.now(), { exact = false /* as cla
   if (whole(text, '從頭開始|从头开始|從頭重播|从头重播|重新開始|重新开始|從頭來|从头来|重頭開始|重头开始')) return { op: 'restart' };
   if (!exact && whole(text, '換一個動作|换一个动作|換動作|换动作|不要做這個|不要做这个|不要這個動作|不要这个动作|next')) return { op: 'lesson', step: 1 };
   if (whole(text, '下一個|下一个|下個動作|下个动作|做下一個|做下一个|做下一個動作|做下一个动作|到下一個動作|到下一个动作|跳下一個|跳下一个|下一個動作|下一个动作|跳到下一個|跳到下一个|跳到下一個動作|跳到下一个动作|換下一個|换下一个|換下一個動作|换下一个动作|換到下一個|换到下一个|換到下一個動作|换到下一个动作|下一個動作開始|下一个动作开始|跳過這個動作|跳过这个动作|跳過|跳过')) return { op: 'lesson', step: 1 };
-  if (whole(text, '上一個|上一个|回上一個|回上一个|回上一個動作|回上一个动作|做上一個動作|做上一个动作|上個動作|上个动作|前一個動作|前一个动作|回到前一個動作|回到前一个动作|上一個動作|上一个动作|回到上一個|回到上一个|回到上一個動作|回到上一个动作|跳到上一個|跳到上一个|換上一個動作|换上一个动作|換到上一個動作|换到上一个动作')) return { op: 'lesson', step: -1 };
+  if (whole(text, '上一個|上一个|回上一個|回上一个|回上一個動作|回上一个动作|做上一個動作|做上一个动作|上個動作|上个动作|前一個動作|前一个动作|回到前一個動作|回到前一个动作|上一個動作|上一个动作|回到上一個|回到上一个|回到上一個動作|回到上一个动作|跳到上一個|跳到上一个|換上一個動作|换上一个动作|換到上一個動作|换到上一个动作|換到上一個|换到上一个|換上一個|换上一个')) return { op: 'lesson', step: -1 };
   const TO = '(?:切換到|切换到|換到|换到|換成|换成|改成|改做|換|换|跳到|去?做|練|练|去|到)?'; // a movement is changed to in the words a course is: 「換到深蹲課程」, 「換到展臂開胸」
   const ordinal = text.match(new RegExp(`^${TO}(?:從|从|回到)?第(${ORDINAL_WORD})[個个]?(?:動作|动作)(?:開始|开始)?$`));
   if (ordinal) return { op: 'lesson', index: ordinalIndex(ordinal[1]) };
@@ -93,14 +93,15 @@ export function classifyControl(raw, now = Date.now(), { exact = false /* as cla
     && !/(?:聲音|声音|音樂|音乐)太大/.test(text)) return { op: 'say', reply: '我的音量跟著這台裝置，按音量鍵就能調；上面的「聲音」也要開著。' };
   // Everyday ways of saying a command, anywhere in a short sentence.
   if (!exact && text.length <= 20) {
-    if (/太慢|快一點|快一点|快點|快点/.test(text)) return { op: 'speed', speed: 1.5, label: '一點五倍速' };
+    const declined = /(?:不[想要用]|別|别)再?(?:跳[過过]|[換换]|快)/.test(text); // 「先不要換下一個」
+    if (!declined && /太慢|快一點|快一点|快點|快点/.test(text)) return { op: 'speed', speed: 1.5, label: '一點五倍速' };
     if (/速度正常|正常速度|原本的速度|原來的速度|原来的速度/.test(text)) return { op: 'speed', speed: 1, label: '一倍速' };
     // There is no 「only me」 view (the student's avatar was removed): an answer, not a guess (the web AI showed 看正面).
     if (/只看自己|只看我|看我自己/.test(text)) return { op: 'say', reply: '現在沒有只看自己的畫面；可以說「打開相機」，我幫你看姿勢。' };
     if (/你會做哪些|你会做哪些|你會做什麼|你会做什么|你能做什麼|你能做什么|你可以做什麼|你可以做什么|會做哪些事|会做哪些事|(?:可以|能|要)(?:對你|对你|跟你)?(?:說|说)(?:什麼|什么|哪些)/.test(text)) return { op: 'help' };
-    if (!/(?:不[想要用]|別|别)跳[過过]/.test(text) && /不想做(?:$|了|這|这)|跳過|跳过|換下一個|换下一个/.test(text)) return { op: 'lesson', step: 1 };
+    if (!declined && /不想做(?:$|了|這|这)|跳過|跳过|換下一個|换下一个/.test(text)) return { op: 'lesson', step: 1 };
     // 「我想換另一堂課」: the next course (the voice AI test, 2026-12-14: both AIs answered 「現在就是基本課程一」).
-    if (/換另一堂課|换另一堂课|換一堂課|换一堂课|換別的課|换别的课|換其他課|换其他课|下一堂課|下一堂课/.test(text)) return { op: 'course', id: COURSES[(COURSES.findIndex(c => c.id === courseOf()) + 1) % COURSES.length]?.id };
+    if (!declined && /換另一堂課|换另一堂课|換一堂課|换一堂课|換別的課|换别的课|換其他課|换其他课|下一堂課|下一堂课/.test(text)) return { op: 'course', id: COURSES[(COURSES.findIndex(c => c.id === courseOf()) + 1) % COURSES.length]?.id };
     if (/畫面太小|画面太小|看不清楚畫面|看不清楚画面|放大畫面|放大画面/.test(text)) return { op: 'toggle', id: 'fullscreen-toggle', kind: 'pressed', value: true, label: '全螢幕' };
     // The one button for the music and her voice; 「太吵了」 alone is about her.
     if (/(?:音樂|音乐|聲音|声音).{0,2}(?:太吵|太大|關|关)|(?:關|关|停|不要|打開|打开|開|开|播|放).{0,3}(?:音樂|音乐|聲音|声音)$/.test(text)) return { op: 'say', reply: '要開關音樂和我的聲音，請按上面的「聲音」。' };
