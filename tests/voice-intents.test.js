@@ -182,3 +182,7 @@ test('issue 2150: the polite words around a request come off; what is asked abou
   for (const [t, plain] of [['可以暫停一下嗎', '暫停'], ['能不能回地圖', '回地圖'], ['我們去健身房吧', '去健身房'], ['截圖喔', '截圖'], ['Luna，幫我打開相機好嗎？', '打開相機'], ['開始了嗎', ''], ['可以嗎', '']]) assert.equal(requestOf(t), plain, t);
   for (const [t, is] of [['重來', 'repeat'], ['這個動作再做一次', 'repeat'], ['還剩多久', 'remaining'], ['什麼時候結束', 'remaining'], ['這樣對嗎', 'pose'], ['看得到我嗎', 'pose']]) assert.equal(classifyUtterance(t), is, t);
 });
+test('issue 2150: 「我這樣做對嗎」 and its like ask how she stands now, without the AI; a command or small talk is read as before', () => {
+  for (const t of ['我這樣做對嗎', '這樣做對嗎', '我做對了嗎', '這樣對不對', '我的動作正確嗎', '我哪裡做錯了', 'Luna 我這樣做對嗎？', '我姿勢標準嗎']) assert.equal(classifyUtterance(t), 'pose', t);
+  for (const t of ['你好嗎', '這樣可以了', '暫停', '我做完了', '繼續', '我要換動作']) assert.notEqual(classifyUtterance(t), 'pose', t);
+});

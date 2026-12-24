@@ -48,6 +48,9 @@ export function saidOut() {
 
 // The glide from the show's last shot to the practice view, and the mat opening under her feet.
 const SETTLE_MS = 1600, MAT_MS = 700, FACE = .16; // FACE: metres before her eyes for a shot from them (as kitten-look.js)
+const LESSON_STANDS = 11; // metres before her: as far as the lesson's framing stands
+const nearer = ({ pos, target }) => target.clone().lerp(pos, Math.min(1, LESSON_STANDS / pos.distanceTo(target)));
+const CLOSE_UP_FROM = .5; // over SHOW_MAX_SPAN by this much, a shot is all its maker's
 const wrapAngle = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 /**
@@ -57,7 +60,7 @@ const wrapAngle = a => Math.atan2(Math.sin(a), Math.cos(a));
 // The music came with the level's pack (devices/net): never asked for a second time at the start of the show.
 const soundFile = (base, id) => { const url = `${base}${id}/audio.mp3`, held = fromPack(url); return held === url ? versioned(url) : held; };
 
-export function createShowPlayer({ document, scene, camera, controls, practiceView = null /* () => the lesson's front view (devices/stage-camera/practice-view.js) */, lessonView = null /* () => where the lesson's own framing would stand the camera now; null: the front view */, wayBack = null /* how far back the camera may go (flow/place-behind.js) */, stageCamera: stage, picture = null, slots = createSlots(document), sound = null, voice = { pause: () => false, resume() {} }, getCoach = () => null, coachReady = () => null, onFailure = () => {}, show, venue, onRuntime = () => {}, sayInTurn = () => {}, changed = () => {}, begun = () => {} /* the tap a show waited for has come */ }) {
+export function createShowPlayer({ document, scene, camera, controls, practiceView = null /* () => the lesson's front view (devices/stage-camera/practice-view.js) */, lessonView = null /* () => where the lesson's own framing would stand the camera now; null: the front view */, wayBack = null /* how far back the camera may go (flow/place-behind.js) */, onStage = () => true /* still the show's own bar on the screen (not the lesson's, laid out just before the show is left) */, stageCamera: stage, picture = null, slots = createSlots(document), sound = null, voice = { pause: () => false, resume() {} }, getCoach = () => null, coachReady = () => null, onFailure = () => {}, show, venue, onRuntime = () => {}, sayInTurn = () => {}, changed = () => {}, begun = () => {} /* the tap a show waited for has come */ }) {
   let fromEyes = false; // the picture is from her own eyes now (camera.eyes)
   let aside = null; // she walks aside while the show stands still (walk-aside.js, issue 1298)
   // The camera as the show's (devices/stage-camera): its shots go in only while the camera follows the show.
@@ -65,7 +68,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
   // The show playing (null: none). until: when it is over on the clock (0: no show; Infinity: held or waiting).
   let playing = null, until = 0;
   const look = new THREE.Vector3();
-  const B = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], P = new THREE.Vector3(), top = new THREE.Vector3(), aimed = new THREE.Vector3(), middle = new THREE.Vector3();
+  const B = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], P = new THREE.Vector3(), top = new THREE.Vector3(), aimed = new THREE.Vector3(), own = new THREE.Vector3(), middle = new THREE.Vector3();
   const L = new THREE.Vector3(), R = new THREE.Vector3(), H = new THREE.Vector3(), ray = new THREE.Raycaster(), STEP = .25; // ray: what is under the finger (issue 1298)
   const person = stageCamera.person;
   const now = () => performance.now();
@@ -103,7 +106,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
   let barAt = -Infinity, bar = 0, card = 0, beside = 0, movedAt = 0;
   function aboveBar() {
     const canvas = picture?.canvas; if (!canvas?.clientHeight) return;
-    const t = now(); if (t - barAt > 200) { barAt = t; bar = slots.covers?.(canvas) || 0; card = slots.cardBeside?.(canvas) || 0; }
+    const t = now(); if (t - barAt > 200 && onStage()) { barAt = t; bar = slots.covers?.(canvas) || 0; card = slots.cardBeside?.(canvas) || 0; }
     beside = Math.abs(card - beside) < 1 ? card : beside + (card - beside) * Math.min(1, Math.max(0, t - movedAt) / 125); movedAt = t;
     stageCamera.underBar?.(bar, { width: canvas.clientWidth, height: canvas.clientHeight, right: beside });
   }
@@ -128,7 +131,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     const far = high(from.length(), shot.fov, 1) ** (1 - e) * high(to.length(), view.fov, view.zoom ?? 1) ** e * zoom / tan(fov);
     look.lerpVectors(start, end, e);
     stageCamera.copyPosition(from.normalize().lerp(to.normalize(), e).normalize().multiplyScalar(far).add(look));
-    stageCamera.fov = fov; stageCamera.magnify = zoom; if (view.shift) stageCamera.shift(view.shift.x * e, view.shift.y * e, view.shift); stageCamera.project();
+    stageCamera.fov = fov; stageCamera.magnify = zoom; const canvas = picture?.canvas, size = view.shift || { width: canvas?.clientWidth || 1, height: canvas?.clientHeight || 1 }, off = shot.off || { x: 0, y: 0 }; stageCamera.shift((view.shift?.x || 0) * e + off.x * size.width * (1 - e), (view.shift?.y || 0) * e + off.y * size.height * (1 - e), size); stageCamera.project();
     if (controls) { stageCamera.copyTarget(look); stageCamera.update(); } else stageCamera.lookAt(look);
     if (k >= 1) settle = null;
   }
@@ -182,9 +185,13 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     // The picture is what the bar leaves of the canvas: her feet, or her shins, counted as shown under it (a phone lying down, a
     // computer), and where she is taller than that, aiming at her middle put her eyes over the top edge (夜市格鬥's 奧義, upright).
     const high = picture?.canvas?.clientHeight, open = high ? 1 - bar / high : 1, aim = (at, fits) => { leastShift(k => { aimed.lerpVectors(look, at, k); stageCamera.lookAt(aimed); camera.updateMatrixWorld(true); pts = ndc(); return fits(); }); look.copy(aimed); };
-    if (tall <= SHOW_MAX_SPAN) {
-      middle.set(hips.x, (top.y + Math.min(left.y, right.y)) / 2, hips.z);
+    // Larger than that is the shot's own close-up, left as it is. Between the two it goes over a little at a time: 擂台摔角's 金臂勾 on a
+    // phone lying down grew past it and back, and the picture leapt a quarter of the screen down and up again.
+    const whole = Math.min(1, (SHOW_MAX_SPAN - tall) / CLOSE_UP_FROM + 1);
+    if (whole > 0) {
+      middle.set(hips.x, (top.y + Math.min(left.y, right.y)) / 2, hips.z); own.copy(look);
       aim(middle, () => pts.every(([x, y]) => Math.abs(x) <= .95 && y <= .95 && y >= 1 - 1.9 * open));
+      if (whole < 1) { look.lerpVectors(own, look, whole); stageCamera.lookAt(look); camera.updateMatrixWorld(true); pts = ndc(); }
     }
     if (pts[0][1] > .95 && Math.abs(pts[0][0]) <= 1) aim(head, () => pts[0][1] <= .95); // not all of her fits: her head does
     if (playing) playing.fit = { span: +(Math.max(...pts.map(p => p[1])) - Math.min(...pts.map(p => p[1]))).toFixed(2), moved: d != null };
@@ -351,7 +358,10 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     // the mat under her feet.
     leave() {
       const end = playing ? standing(playing.rig) : null;
-      const shot = playing ? { pos: camera.position.clone(), target: (controls?.target || look).clone(), fov: camera.fov, eyes: fromEyes } : null;
+      // Its picture was framed in what the bar and the card leave of the canvas; the lesson's has the whole canvas. The glide starts from the same
+      // picture: the lens as much wider, the middle as much higher. She grew by a quarter in one frame at every show's end, her legs behind the bar.
+      const canvas = picture?.canvas, high = canvas?.clientHeight || 0, wide = canvas?.clientWidth || 0, off = high > bar && wide > beside ? { x: beside / 2 / wide, y: bar / 2 / high } : { x: 0, y: 0 }, fov = 2 * Math.atan(Math.tan(camera.fov * Math.PI / 360) / (1 - 2 * off.y)) * 180 / Math.PI;
+      const shot = playing ? { pos: camera.position.clone(), target: (controls?.target || look).clone(), fov, off, eyes: fromEyes } : null;
       until = 0; this.stop(); // the lesson is a new scene: stageCamera.scene
       return { end, shot };
     },
@@ -364,10 +374,12 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       // instead of the glide, as nothing leads from one to the other.
       // Glass before her in both (the tower's lift, skipped on its way up, and the railing on top): where the camera can stand farther back.
       const room = () => (wayBack && front ? wayBack(new THREE.Vector3(0, HER[0][1], 0), front.pos) : Infinity);
-      if (front && !seesHer(front.pos, { x: 0, z: 0 }, hall.group)) {
+      // Or from where the lesson itself stands: upright, the plain front view is twice as far, behind 運動場's far stand: every show's end was a cut.
+      const seen = () => [front.pos, nearer(front)].some(from => seesHer(from, { x: 0, z: 0 }, hall.group));
+      if (front && !seen()) {
         const here = room();
         const spot = hall.mat || { x: 0, z: 0 }, there = hall.group.position.clone(); hall.group.position.set(-spot.x, was.y, -spot.z);
-        if (seesHer(front.pos, { x: 0, z: 0 }, hall.group) || room() > here + 1) { onRuntime('show', { phase: 'lesson-spot', code: 'view-blocked' }); settle = { start: -Infinity, shot: { pos: front.pos, target: front.target, fov: front.fov }, view: front }; settleStep(); unrollMat(); return; }
+        if (seen() || room() > here + 1) { onRuntime('show', { phase: 'lesson-spot', code: 'view-blocked' }); settle = { start: -Infinity, shot: { pos: front.pos, target: front.target, fov: front.fov }, view: front }; settleStep(); unrollMat(); return; }
         hall.group.position.copy(there); hall.group.updateMatrixWorld(true);
       }
       shot.pos.x -= end.x; shot.pos.z -= end.z; shot.target.x -= end.x; shot.target.z -= end.z;
