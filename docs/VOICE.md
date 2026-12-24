@@ -119,6 +119,23 @@ iPhone 和 Mac 辨識停掉時，App 告訴網頁原因（`SpeechBridge.swift` �
 
 參考：[Android 音訊前處理規格（VOICE_COMMUNICATION 要有回音消除）](https://source.android.com/docs/core/audio/implement-pre-processing)、[AcousticEchoCanceler 沒有作用的討論（要 MODE_IN_COMMUNICATION，各機型不一）](https://kiwix.lema.org/stackoverflow.com_en_all_2023-11/questions/34676339/android-acousticechocanceler-not-working)、[Deepgram：先用手機自己的回音消除，太強會吃掉人聲](https://developers.deepgram.com/guides/deep-dives/audio-preprocessing-barge-in)。
 
+### App 內建辨識的短口令（Android 沒有 Google 語音辨識時，#2110）
+
+內建的小模型只有 26 MB，常把單獨一句的短口令聽錯。模型不支援熱詞，所以另外給它一張口令表（`android/speech-commands.mjs` 產生 `commands.fst`，66 KB，打包時和模型一起放進 App）：整句話剛好是口令時加分，字越多加越多；句子中間出現的不加。「晚一點」「忙一點」「有一個」這類發音很像的話加一樣多，由聲音決定。
+
+用 Mac 的 9 種台灣電腦聲音錄成檔案量（2026-12-25，不出聲；各說 22 句口令、20 句平常的話）：
+
+| | 原本 | 加了口令表 |
+|---|---|---|
+| 口令聽對（198 次） | 85 | 172（在 OnePlus 和 Pixel 7 上各 175） |
+| 「慢一點」（9 種聲音） | 1 | 7 |
+| 平常的話被當成口令（180 句） | 0 | 0 |
+| 只有雜音時變成口令（15 段） | 0 | 0 |
+
+- **沒有用真人聲音確認過**，數字只能比較版本，不是真人的聽錯率。
+- 還會錯：「看側面」有一半以上聽成「看正面」（真的會轉到正面），「準備好了」的「準」常聽不到；單獨一句「聽一下」會變成「停一下」，課會暫停。把「聽」也加分的話，9 種聲音有 6 種說「停」會聽不到，所以沒有加。
+- 重測：`node scripts/android-commands-test.mjs`（接上手機、裝開發版，不出聲）。改了口令表就要重跑，平常的話一句都不能變成口令。
+
 ### 自測
 
 `android/test.sh` 的 `scripts/android-self-test.mjs`：手機喇叭說 3 次「慢一點」。`microphone()` 是 `echo-cancel` 時，聽到「慢一點」算失敗（`echo cancel: the phone does not hear its own speaker`）；不是的時候，照舊要聽得到（`microphone hears 「慢一點」`）。iPhone 的 `SelfTest.swift` 檢查教練的聲音由 App 播放、一句能完整播完；回音本身要真的 iPhone 才能測。

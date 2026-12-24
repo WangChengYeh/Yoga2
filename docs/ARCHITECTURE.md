@@ -77,7 +77,7 @@
 2. **回音消除各做各的**：iPhone 靠同一個音訊引擎；Android 聆聽時進「通話狀態」（`CallAudio.java`，[VOICE.md](VOICE.md)）；Mac、Windows、瀏覽器只有文字過濾。
 3. **「聽」的原生程式有四份**（Swift ×2、Java、C#）；給網頁的那一面已經是同一份 `speech-shim.js`（issue 658）；Mac 和 iPhone 的 `SpeechBridge.swift` 是兩個檔，不像 `NativeLLM.swift` 共用。
 4. **存檔橋沒有 shim**（聽、說、AI 的 shim 都在 `android/app/src/main/assets/`，各 App 共用）：網頁直接看 `webkit.messageHandlers.yoga2SaveFile`（iPhone）或 `Yoga2FileNative`（Android）在不在。
-5. **辨識品質差很多**：系統辨識（Apple、Google、Windows）準；App 內建的 sherpa-onnx 小模型把「慢一點」聽成「萬一點」，靠 AI 補回來。
+5. **辨識品質差很多**：系統辨識（Apple、Google、Windows）準；App 內建的 sherpa-onnx 小模型常把短口令聽錯，加了口令表後好很多（#2110，[VOICE.md](VOICE.md)），其他的靠 AI 補回來。
 6. **自測四份**（`SelfTest.swift` ×2、`android-self-test.mjs`、`SelfTest.cs`），檢查項目不完全一樣。發布測試（`scripts/release-test.mjs`）已經可以在 Android App 裡跑（`scripts/android-release-test.sh`，USB 或 Wi-Fi），iPhone、Mac、Windows 還不行。
 
 ## 建議
@@ -108,7 +108,7 @@
 ### 4. 「聽」：系統辨識優先，內建模型當後備並升級
 
 - 順序和 AI 一樣寫在一處：系統辨識（裝置上）→ 系統辨識（連線）→ App 內建模型。
-- 內建模型（sherpa-onnx）只有 Android 有。中國版手機只能靠它，值得換大一點的串流模型並加熱詞（指令清單）；同一套也可以給沒有語音辨識的 Windows／Linux 用。
+- 內建模型（sherpa-onnx）只有 Android 有。中國版手機只能靠它，已加上口令表（#2110）；還不夠好再換大一點的串流模型；同一套也可以給沒有語音辨識的 Windows／Linux 用。
 - Mac 和 iPhone 的 `SpeechBridge.swift` 合成一個檔（和第 2 點一起做）。
 
 ### 5. AI：維持現在的架構
