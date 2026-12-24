@@ -133,7 +133,7 @@ export class CameraSession {
       const result = await this.engine.detect(this.video, stamp, { face: Boolean(this.wantFace()), pose });
       if (token !== this.epoch || this.phase !== 'active') return;
       const finished = this.now();
-      this.onTiming({durationMs:finished-stamp,waitMs:this.lastScheduleWaitMs||0,timings:result.timings||{},accepted:finished-stamp<=1500});this.lastInferenceMs=finished-stamp;
+      this.onTiming({durationMs:finished-stamp,waitMs:this.lastScheduleWaitMs||0,timings:result.timings||{},worker:this.engine?.mode==='worker',accepted:finished-stamp<=1500});this.lastInferenceMs=finished-stamp;
       this.nextAt = finished + Math.max(this.minInterval(), (finished - stamp) * .5);
       this.failedInARow = 0;
       if (finished - stamp <= 1500) {

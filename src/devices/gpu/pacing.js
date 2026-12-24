@@ -11,6 +11,7 @@ import { el } from '../display/dom.js?v=0.20.41';
  * powerSaving(): the person's 省電模式. iosWeb: an iPhone / iPad web page (fewer pixels leave the AI room, issue 372).
  * onChange(): the automatic control changed a factor. onSetting(preferences): the person changed a setting.
  * onTask(name, start, end): a timing for the task log. completion(): the GPU's own timing of the last frames.
+ * place(): the level's phase (map, enter, show, lesson …); a load is not counted as a busy phone (budget.js, #2145).
  */
 /**
  * When to draw the 3D: the browser calls each screen refresh (60 or 120 times a second, or fewer when a frame takes longer);
@@ -35,10 +36,10 @@ export function frameGate() {
   };
 }
 
-export function createPacing({ document, window, powerSaving = () => false, iosWeb = false, onRuntime = () => {}, onTask = () => {}, onChange = () => {}, onSetting = () => {}, completion = () => null }) {
+export function createPacing({ document, window, powerSaving = () => false, iosWeb = false, onRuntime = () => {}, onTask = () => {}, onChange = () => {}, onSetting = () => {}, completion = () => null, place = () => null }) {
   const preferences = performancePreferences();
   const gate = frameGate();
-  const adaptive = new DualWorkload({ onChange: d => { onRuntime('workload', { phase: 'factor-change', code: `cpu-${d.cpuFactor}-gpu-${d.gpuFactor}` }); onChange(d); showStatus(); } });
+  const adaptive = new DualWorkload({ place, onChange: d => { onRuntime('workload', { phase: 'factor-change', code: `cpu-${d.cpuFactor}-gpu-${d.gpuFactor}` }); onChange(d); showStatus(); } });
   // The automatic load control may slow the 3D, but not below 15 FPS (or the person's own lower setting):
   // on a Pixel 4 it went to 5–8 FPS after the AI ran, though the phone draws 60 FPS when the AI is idle.
   const effectiveRenderFPS = p => Math.max(Math.min(15, p.renderFPS), p.renderFPS * Math.min(adaptive.cpuFactor, adaptive.gpuFactor));
