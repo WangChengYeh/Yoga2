@@ -147,3 +147,10 @@ test('issue 1966: a move with short holds gets its result on a slow phone too: t
   assert.ok(told.startsWith(`${name}做完`),told||'no result');
  }finally{h.dispose();}
 });
+test('issue 2122: a camera that does not open is said for some seconds, then the lesson\'s own words have the big line; a try every few seconds does not say it again', () => {
+ const h=harness(),fail=(message)=>h.options.onState({phase:'error',message,preview:false}),shown=()=>h.panel.displayHint?.message??null;try{
+  h.expire(1000);fail('找不到可用相機。');assert.equal(shown(),'找不到可用相機。');h.expire(8900);assert.equal(shown(),'找不到可用相機。');h.expire(9100);assert.equal(shown(),null);
+  h.expire(16000);h.options.onState({phase:'requesting',message:'請允許使用相機；不需要麥克風。',preview:false});fail('找不到可用相機。');assert.equal(shown(),null);
+  h.expire(17000);fail('相機可能正被其他 App 使用，請關閉後再試。');assert.match(shown(),/其他 App/,'another reason is news');h.expire(60000);assert.equal(shown(),null);fail('相機可能正被其他 App 使用，請關閉後再試。');assert.match(shown(),/其他 App/,'tried again much later');
+ }finally{h.dispose();}
+});

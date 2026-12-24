@@ -893,7 +893,8 @@ try {
     // 「換教練」 (issue 1107: the page stays): a GLB from the device, then 還原 Luna: the button and the name are what is so now.
     // Not here, they need our host or a full device: a building kept while the host has no record of it, a lost answer (409), a
     // refused 重做, a slow upload, 我的造型 that cannot be kept, a pet waiting when the host starts again (tests/host-custom-flows.test.js, report-server/test_server.py).
-    const card = await page(`${H} const $=id=>document.getElementById(id), now=()=>({reset:!$('coach-reset').hidden,says:$('coach-glb-status').textContent}); const before=now();
+    // First out of the tower she was sent to (1366): while a show plays, a new coach waits for its end (coach-glb.js AFTER_SHOW), longer than this looks on a busy Mac.
+    const card = await page(`${H} if(L.state.phase!=='map'){ await T.call('back_to_map',{}); await until(()=>L.state.phase==='map'&&!T.state.doing&&!T.state.busy,60000); } const $=id=>document.getElementById(id), now=()=>({reset:!$('coach-reset').hidden,says:$('coach-glb-status').textContent}); const before=now();
       const V=new URL(document.querySelector('script[src*="app.js?v="]').src).search /* of this release, as every file the site asks for */, glb=await (await fetch(new URL((/\\/src\\//.test(document.querySelector('script[src*="app.js?v="]').src)?'./public/coaches/':'./coaches/')+'orange.glb'+V, document.baseURI))).blob() /* the repo's page: public/; a built one (an app): beside it. One right request, no 404 of the test's own */, files=new DataTransfer(); files.items.add(new File([glb],'mine.glb'));
       $('coach-glb').files=files.files; $('coach-glb').dispatchEvent(new Event('change',{bubbles:true})); await until(()=>/目前教練：mine|不能用/.test($('coach-glb-status').textContent),120000); const own=now();
       $('coach-reset').click(); await until(()=>/Luna（預設）|還原失敗/.test($('coach-glb-status').textContent),120000); return {before,own,back:now()};`);

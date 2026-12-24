@@ -1,7 +1,7 @@
 // Pure functions over the level data: numbers, chapters, gate places, what is open.
 // They take the data as arguments, so the tests can run them on 100 made-up levels.
 
-import { HILL_SPOT, ROAD_UP, onHill } from './hill.js?v=0.20.35';
+import { HILL_SPOT, ROAD_UP, onHill, onRoadUp } from './hill.js?v=0.20.35';
 
 // Levels in play order, each with its number (1…), chapter and place in the chapter.
 export function levelOrder(levels, chapters) {
@@ -194,11 +194,16 @@ function along(from, to) {
 // a point every UP_EVERY samples; up there it is open. Her height on it is the road's (hill.js groundAt).
 const UP_EVERY = 4, UP_TOP = ROAD_UP.samples.findIndex(([x, z]) => onHill({ x, z }));
 const UP_WAY = Object.freeze(ROAD_UP.samples.slice(0, UP_TOP + 1).filter((_, i) => i % UP_EVERY === 0 || i === UP_TOP).map(([x, z]) => Object.freeze([x, z])));
+/** How far up that road she is: the nearest of its points, 0 at its foot and off it. */
+const upTheRoad = ({ x, z }) => { if (!onRoadUp(x, z)) return 0; const far = UP_WAY.map(([a, b]) => Math.hypot(a - x, b - z)); return far.indexOf(Math.min(...far)); };
 /** Her way to a spot (a door, a taxi stop, a kitten, the tower): onto the nearest walkway, along the walkways, off it to the
- *  spot; to the hill and down from it, along the road up. */
+ *  spot; to the hill and down from it, along the road up. Sent elsewhere halfway up: along the road from there (a straight line
+ *  to the town ended at the edge of where she may walk, and she stood between the houses, at no door). */
 export function routeTo(from, spot) {
   const up = Boolean(spot.hill) || onHill(spot), there = onHill(from), foot = { x: UP_WAY[0][0], z: UP_WAY[0][1] };
   if (up && there) return [[spot.x, spot.z]]; // up there it is open
+  const half = there ? 0 : upTheRoad(from);
+  if (half) return up ? [...UP_WAY.slice(half + 1), [spot.x, spot.z]] : [...UP_WAY.slice(0, half).reverse(), ...routeTo(foot, spot)];
   if (up) return [...routeTo(from, foot), ...UP_WAY.slice(1), [spot.x, spot.z]];
   if (there) return [...[...UP_WAY].reverse(), ...routeTo(foot, spot)];
   const points = [], near = STREET / 2 + .6;

@@ -5,6 +5,8 @@ import { inApp } from '../platform/index.js?v=0.20.35';
 export const INFERENCE_GIVE_UP = 4;
 /** No new result for this long: the picture is stale. Longer when the readings are asked for further apart (a level's show, every 2 s). */
 export const staleAfter = interval => Math.max(1500, (Number(interval) || 0) + 1000);
+/** What went wrong, as a word. A browser's own error (DOMException) has an old number as its code (NotFoundError: 8): its name says it. */
+const codeOf = error => (typeof error?.code === 'string' && error.code) || error?.name || 'CameraError';
 export function cameraMessage(error) {
   // #1577: an app has no browser to change: its words are the app's.
   const app = inApp();
@@ -80,7 +82,7 @@ export class CameraSession {
       this.schedule(token);
     } catch (error) {
       if (token !== this.epoch) return;
-      this.lastError=error?.code||error?.name||'CameraError';this.lastFailure={stage:'start',error};this.stop(); this.emit('error', cameraMessage(error));
+      this.lastError=codeOf(error);this.lastFailure={stage:'start',error};this.stop(); this.emit('error', cameraMessage(error));
     }
   }
   observeSourceFrames(token){if(token!==this.epoch||!this.stream||!this.video.requestVideoFrameCallback)return;try{this.videoFrameHandle=this.video.requestVideoFrameCallback(()=>{if(token!==this.epoch||!this.stream)return;try{this.onSourceFrame();}catch{/* Optional telemetry. */}this.observeSourceFrames(token);});}catch{/* Unsupported frame callbacks cannot stop the camera. */}}
@@ -137,7 +139,7 @@ export class CameraSession {
       this.schedule(token);
     } catch (error) {
       if (token !== this.epoch) return;
-      this.lastError=error?.code||error?.name||'CameraError';this.lastFailure={stage:'inference',error};
+      this.lastError=codeOf(error);this.lastFailure={stage:'inference',error};
       // One slow or failed frame (the GPU busy with the AI's answer) is dropped, not the camera (#1587: one error closed it for
       // 15 s or more, and a lesson had no feedback). Only INFERENCE_GIVE_UP failures in a row stop it.
       this.failedInARow=(this.failedInARow||0)+1;this.dropped=(this.dropped||0)+1;
