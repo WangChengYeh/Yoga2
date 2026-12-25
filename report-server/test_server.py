@@ -725,7 +725,7 @@ class ClosedDoorTests(unittest.TestCase):
         import socket
 
         class Small(server.Host):
-            HEAD, WHOLE, TOGETHER, EACH = .6, 1.5, 6, 4
+            HEAD, WHOLE, TOGETHER, EACH = 60, 600, 6, 4
         host = Small(('127.0.0.1', 0), server.handler(server.Reports(FakeGitHub())))
         threading.Thread(target=host.serve_forever, daemon=True).start()
         self.addCleanup(host.server_close)
@@ -742,33 +742,44 @@ class ClosedDoorTests(unittest.TestCase):
                 return b''
             finally:
                 c.close()
+
+        def until(what, why):
+            for _ in range(1000):
+                if what():
+                    return
+                time.sleep(.01)
+            self.fail(why)
+
+        def later(seconds):  # the time goes on for the ones that are open: a slow computer changes nothing here
+            with host.guard:
+                for one in host.open.values():
+                    one[0] -= seconds
         self.assertEqual(status(), b'200')
+        until(lambda: not host.open, 'the first one is gone')
         silent = [call() for _ in range(6)]
         silent[0].sendall(ask)  # the empty line never comes
-        time.sleep(.2)
+        until(lambda: len(host.open) == 6, 'all six are in')
         self.assertEqual(status(), b'', 'full: hung up at once')
+        later(host.HEAD)
         for c in silent:
             self.assertEqual(c.recv(10), b'')
             c.close()
+        until(lambda: not host.open, 'they are let go')
         self.assertEqual(status(), b'200', 'and then there is room')
         slow = [call() for _ in range(4)]  # what one visitor sends never ends
         for c in slow:
             c.sendall(b'POST /api/report HTTP/1.1\r\nHost: x\r\nContent-Length: 100\r\n\r\n')
-        for _ in range(100):
-            if sum(who is not None for _, who in list(host.open.values())) == 4:
-                break
-            time.sleep(.01)
+        until(lambda: sum(who is not None for _, who in list(host.open.values())) == 4, 'all four are heard')
         self.assertEqual(status(), b'503', 'so many from one visitor')
-        began = time.monotonic()
+        later(host.HEAD)
+        time.sleep(.7)  # one look of the host at the clock
+        self.assertEqual(len([who for _, who in list(host.open.values()) if who]), 4, 'their first lines came: they have longer')
+        later(host.WHOLE - host.HEAD)
         for c in slow:
             while c.recv(1000):
                 pass
             c.close()
-        self.assertLess(time.monotonic() - began, 4)
-        for _ in range(100):
-            if not host.open:
-                break
-            time.sleep(.02)
+        until(lambda: not host.open, 'all are let go')
         self.assertEqual(host.open, {})
 
 

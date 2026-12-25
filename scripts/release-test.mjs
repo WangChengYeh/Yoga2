@@ -872,6 +872,7 @@ try {
     // Issue 2381: a shout to stop, and words that sound unwell, stop the lesson (in a show: tests/quiet-in-a-show.test.js).
     const i2381 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), { classifyUtterance } = await import(new URL('./coach/talk/voice-intents.js' + v.search, v).href), { isNoise } = await import(new URL('./devices/mic/listener.js' + v.search, v).href); return ['停停停', '好痛好痛好痛', '救命救命救命', '喘不過來', '沒辦法呼吸', '我不行了', '不想做了', '閃到腰了', '救我', '趕快停', '不能繼續了', '抽筋抽筋抽筋'].filter(t => isNoise(t) || classifyUtterance(t) !== 'pause');`);
     check('issue 2381: 「停停停」, 「喘不過來」 and the like stop the lesson', Array.isArray(i2381) && !i2381.length, i2381);
+    // Issue 2441: feet that slid 4 cm in a hold, load circles on one side, a palm or an elbow that jumped in one frame: too small for a picture; measured frame by frame in tests/pose-details.test.js.
     // Issue 2424: the phone's AI is told where the person watches from, the same way the fixed phrases go. What the model makes of it needs the
     // model itself: scripts/run-voice-ai-qa.mjs --play; the words it is told: tests/coach-tools.test.js.
     // Issues 2425, 2394: rested, or no rest wanted: on with the lesson. Issue 2426: 「對對對」 is an answer, not noise.

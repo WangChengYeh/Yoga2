@@ -688,7 +688,6 @@
 "practice-scene.test.js :: coach meshes cast and receive shadows and are never culled",
 "practice-scene.test.js :: loadCoachModel fetches with the abort signal, reports the download, decodes relative to the GLB folder",
 "practice-scene.test.js :: a failed download says the HTTP status and decodes nothing",
-"practice-scene.test.js :: orbit limits keep the view above the floor and below straight-down",
 "practice-stage.test.js :: practice mats are matching shadow-receiving boxes",
 "random-person.test.js :: the same seed walks the same way, so what it found can be walked to again",
 "random-person.test.js :: it never sends a report and never starts a big download, and gets round to everything else",
