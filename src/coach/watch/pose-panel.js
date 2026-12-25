@@ -30,6 +30,10 @@ export const SHOW_GAP = 2000, SHOW_LEAST = 400, SHOW_SHARE = 1 / 8, LOOKS = 3, L
 export const MIN_ANALYSIS_FPS = ANALYSIS_FPS[0];
 export const visionGap = ({ powerSaving = false, fps, show = false, still = false, looking = false, takes = Infinity }) => Math.max(powerSaving ? 350 : 0, !show || still ? 0 : looking ? LOOK_GAP : Math.min(SHOW_GAP, Math.max(SHOW_LEAST, takes / SHOW_SHARE)), 1000 / fps);
 
+/** The phone has no time to look at her just now (the AI loads, a place is put up). It is not the camera, nor the person: the big line keeps the lesson's
+ *  own words, and says it only after BUSY_SAID_MS, when the numbers have been gone long enough to be missed. */
+export const BUSY='現在有點忙，等一下再看你的動作。',BUSY_SAID_MS=4000;
+
 export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model runs only while the microphone listens */, inShow=()=>false /* a level's show plays: no pose is checked (SHOW_GAP) */, showStill=()=>false /* it is paused, or waits for an answer */, coachPoints=()=>null /* her bones now in camera numbering (skeleton.js), for 骨架對齊比對 (issue 1445) */, practicing=undefined /* debug-view.js: a lesson is its course bar */, bodyCamera=createBodyCamera() /* 手機相機 (devices/body-camera) */, scheduler=null,onHintChange=()=>{},onZoomChange=()=>{} /* 3D 相機遠近 changed (issue 656: was a page-wide DOM event) */,createSession=options=>new CameraSession(options),onEvaluationTiming=()=>{},now=()=>performance.now(),setTimer=(fn,ms)=>setTimeout(fn,ms),clearTimer=id=>clearTimeout(id),getCaps=()=>({camera:60,analysis:15,maxSide:512}),onTiming=()=>{},onSourceFrame=()=>{},getFrame, isPlaying, isPowerSaving, onMediaState=()=>{},onRuntime=()=>{},onObservation=()=>{},onFailure=()=>{} }) {
   const $ = (id) => el(document, id);
   const preference=cameraPreferences();$('camera-fps').value=String(preference.value.cameraFPS);$('analysis-fps').value=String(preference.value.analysisFPS);if($('camera-zoom'))$('camera-zoom').value=String(preference.value.zoom);
@@ -54,9 +58,10 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
   function resetEvaluation(){clearTimer(evaluationTimer);evaluationTimer=null;evaluator.reset();hints.reset();warned.reset();latestObservation=null;}
   // No new reading in time: what the last one said is taken back (words, hint, the mark on her). What the readings agreed on so far is
   // kept: the next one, however late (READING_GAP_MAX), counts on from it.
-  function expireWords(){evaluationTimer=null;if(getFrame().complete)return;hints.reset();warned.reset();latestObservation=null;feedback('相機關節資料已過期，等待新的觀察。','setup');}
+  function expireWords(){evaluationTimer=null;if(getFrame().complete)return;hints.reset();warned.reset();latestObservation=null;late??=now();feedback(BUSY,'info');}
   let key = null,latestObservation=null;const names=new Map();  // move id → its name, for the words after it
   let over=null /* a result already told */,doing={};  // the move and where in it the last reading was: 再一次 goes back in it
+  let late=null; // since when no reading came though the camera's picture moves: the phone is busy (issue 2267)
   const FAILED_SHOWN_MS=8000,FAILED_AGAIN_MS=30000;  // why the camera does not open; told again only when the last try is this long ago
   const FINISHED_SHOWN_MS=15000;  // the move just done stays in the words for the pause after it
   const FINISHED_BIG_MS=4000;  // on the big line for so long, then the next step's own words
@@ -97,7 +102,7 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
         return sum / 256;
       } catch { return null; }
     },
-    onState: ({ phase, message, preview: showPreview }) => {
+    onState: ({ phase, message, preview: showPreview }) => {late=null;
       if(phase==='requesting')models.ahead();
       onRuntime('camera',{phase});fpsStatus();
       if(phase==='error')try{onFailure('camera',session.lastError||'CameraError',{stage:session.lastFailure?.stage||null,error:session.lastFailure?.error||null,context:{message,pipeline:session.diagnostics??null,secure:window.isSecureContext}});}catch{/* diagnostics only */}
@@ -110,8 +115,8 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
       onMediaState();
       one(document, '.studio').classList.toggle('camera-on', showPreview);
     },
-    onStale: () => {compare.lost();latestObservation=null;showScores(null);onRuntime('camera-stale',{phase:session.engine?.diagnostics?.stage||'unknown'}); clear(); resetEvaluation(); feedback('相機畫面未及時更新，暫停動作判斷。', 'setup'); },
-    onResult: (given, now) => {if(looks>0)looks--;if(given.pose===false){mouth.add(given.jawOpen??null);return;} // a show: the mouth alone (issue 1965)
+    onStale: ({frozen=false}={}) => {late=frozen?null:late??now();compare.lost();latestObservation=null;showScores(null);onRuntime('camera-stale',{phase:session.engine?.diagnostics?.stage||'unknown'}); clear(); resetEvaluation(); feedback(...(frozen?['相機畫面未及時更新，暫停動作判斷。','setup']:[BUSY,'info'])); },
+    onResult: (given, now) => {late=null;if(looks>0)looks--;if(given.pose===false){mouth.add(given.jawOpen??null);return;} // a show: the mouth alone (issue 1965)
       const data=company.of(given,now);mouth.add(data.jawOpen??null);
       if (video.videoWidth && video.videoHeight) {
         previewLayout.update();
@@ -171,7 +176,7 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
       if(getFrame().complete)return null;
       if(h&&c&&(h.kind==='hint'||h.kind==='observed'))return {...h,tally:tallyText(c)};  // the second line: the hint's words stay, so no new hint each frame
       const over=summary.message===failed.words?failed.at+FAILED_SHOWN_MS:Infinity; // no camera: said once, then the lesson's own words (issue 2122)
-      return h||(summary.kind==='setup'&&now()<over?{id:'camera-state',code:'camera-state',source:'camera',kind:'setup',message:summary.message,timestamp:summary.updatedAt,expiresAt:over,context:{scope:getKey(),generation:0}}:null);},
+      return h||((summary.kind==='setup'||late!==null&&summary.message===BUSY&&now()-late>=BUSY_SAID_MS)&&now()<over?{id:'camera-state',code:'camera-state',source:'camera',kind:'setup',message:summary.message,timestamp:summary.updatedAt,expiresAt:over,context:{scope:getKey(),generation:0}}:null);},
     /** The warning to draw on her now (coach/body/warning-marks.js): { key, sides } or null. */
     get warning(){return warned.now(now());},
     get active() { return session.phase === 'active'; },
@@ -188,7 +193,7 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
     contextChanged() {
       const next = getKey();
       if (key !== next) {
-        key = next; resetEvaluation(); clear();
+        key = next; late = null /* the new words have their time on the big line first */; resetEvaluation(); clear();
         if (session.phase === 'active') feedback('正在確認目前動作，畫面穩定後提供觀察。');
       }
     },

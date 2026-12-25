@@ -147,7 +147,7 @@ body.practice-fullscreen #practice-settings #quality,body.practice-fullscreen #p
 .studio:has(.stage-hint:not([hidden])) .view-tools{bottom:calc(12px + var(--stage-footer))}
 .stage-hint{position:absolute;z-index:5;left:12px;bottom:12px;width:min(640px,calc(100% - 24px));padding:10px 14px;border:1px solid #d0dfd3;border-radius:14px;background:#fffffff0;color:#294d3e;pointer-events:none;font-size:1rem;line-height:1.35;max-height:max(84px,5.25rem);overflow:hidden}
 .stage-hint[hidden]{display:none}#stage-hint-message{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}#stage-hint-values{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:0.8125rem;color:#526d61;font-variant-numeric:tabular-nums;margin-top:3px}#stage-hint-values:empty{display:none}
-.stage-hint[data-kind=safety]{max-height:none}.stage-hint[data-kind=safety] #stage-hint-message{-webkit-line-clamp:4}
+.stage-hint[data-kind=safety]{max-height:none}.stage-hint[data-kind=safety] #stage-hint-message{-webkit-line-clamp:7}
 .stage-hint[data-kind=hint]{background:#fff4df;border-color:#dbc89e;color:#654b20}.stage-hint[data-kind=observed]{background:#e7f3e8;border-color:#bad4be}.stage-hint[data-kind=setup]{background:#f1f4ef;color:#526358}
 body.practice-fullscreen .stage-hint{width:min(640px,calc(100% - 380px))}
 @media(max-width:380px) and (orientation:portrait){body.practice-fullscreen .stage-hint[data-kind=observed]{font-size:.9375rem!important}} /* a move's result, its curve too, on two lines */
@@ -409,7 +409,7 @@ body.developer-off #performance-options,body.developer-off #task-performance,bod
 /* #1600 減少動態效果: the page's own transitions and animations end at once (the 3D: devices/display/motion.js). */
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}.spinner,.spinner::before,.spinner::after{animation-duration:2s!important;animation-iteration-count:infinite!important}}
 /* #1599: every control on the practice screen at least 44×44 (Apple's and Google's smallest touch target); the grey text darker (#52665b on #fafbf9: about 6:1). */
-body.practice-fullscreen :is(#mic-toggle,#camera-toggle,#sound-toggle,#play-mode,#practice-settings>summary,#stage-course,#stage-play){min-width:44px;min-height:44px}body.practice-fullscreen :is(#mic-toggle,#camera-toggle,#sound-toggle,#play-mode){width:44px;height:44px}
+body.practice-fullscreen :is(#mic-toggle,#camera-toggle,#sound-toggle,#play-mode,#practice-settings>summary,#stage-course,#stage-play){min-width:44px;min-height:44px}body.practice-fullscreen #stage-play{flex:none}body.practice-fullscreen :is(#mic-toggle,#camera-toggle,#sound-toggle,#play-mode){width:44px;height:44px}
 /* #1599 (reopened): the full-screen view buttons and every button in the ⋯ menu (group headings are taller already) are at least 44 px too. */
 body.practice-fullscreen .view-tools button,body.practice-fullscreen #practice-settings-content :is(button,select,label.avatar-file-pick){min-height:44px}body.practice-fullscreen .view-tools button{min-width:44px}
 .credits summary{cursor:pointer;font-weight:600;color:#2f4f43}.credits p{margin:.5rem 0 0;font-size:0.875rem;line-height:1.6;color:#3d5a4e}.credits a{color:#2f6b52;text-decoration:underline}.credits-links{display:flex;flex-wrap:wrap;gap:0 20px}.credits-links a{display:inline-flex;align-items:center;min-height:44px}
