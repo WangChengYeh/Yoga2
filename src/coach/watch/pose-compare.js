@@ -25,19 +25,19 @@ export const JOINTS = Object.freeze([
 export const BONES = Object.freeze([[11, 12], [11, 13], [13, 15], [15, 19], [12, 14], [14, 16], [16, 20], [11, 23], [12, 24], [23, 24],
   [23, 25], [25, 27], [27, 31], [24, 26], [26, 28], [28, 32]]);
 /** What the angles of the arms and legs do not show, compared as a part of its own: how far the person turned, went down or leaned, of what she
- *  does. b: where the ring goes. */
+ *  does. b: where the ring goes. share: not measured in degrees (or not of what is told), so no 「影像角度」 beside it. */
 const WHOLE = Object.freeze({
   left: { whole: true, key: 'turn', name: '上半身', b: 12, cue: '從胸口往你的左邊轉，骨盆保持朝前', say: '上半身往左轉' },
   right: { whole: true, key: 'turn', name: '上半身', b: 11, cue: '從胸口往你的右邊轉，骨盆保持朝前', say: '上半身往右轉' },
   squat: { whole: true, key: 'down', name: '蹲的深度', b: 25, cue: '再往下蹲一點，臀部往後坐，膝蓋朝腳尖', say: '再往下蹲一點' },
   lunge: { whole: true, key: 'down', name: '前腳的膝蓋', b: 26, cue: '前腳再往前跨一點，膝蓋在腳踝上方彎', say: '前腳再往前跨' },
   leanLeft: { whole: true, key: 'lean', name: '上半身', b: 11, cue: '上半身再往左邊側彎一點，雙腳踩穩', say: '上半身往左一點' },
-  feet: { whole: true, key: 'feet', name: '雙腳', b: 27, cue: '雙腳再打開一點，比肩膀寬', say: '雙腳再打開一點' },
+  feet: { whole: true, share: true, key: 'feet', name: '雙腳', b: 27, cue: '雙腳再打開一點，比肩膀寬', say: '雙腳再打開一點' },
   leanRight: { whole: true, key: 'lean', name: '上半身', b: 12, cue: '上半身再往右邊側彎一點，雙腳踩穩', say: '上半身往右一點' },
 });
 /** The other leg does it (前後站, 戰士二式, 樹式): which one it is to be. */
 const swapped = (side, how) => { const s = side === 'left' ? '左' : '右', o = s === '左' ? '右' : '左', b = side === 'left' ? 25 : 26;
-  return { whole: true, key: 'down', b, ...{ front: { name: '前後腳', cue: `前後腳換過來，${s}腳在前`, say: `換${s}腳在前` }, bend: { name: '彎的膝蓋', cue: `換邊：${s}膝彎，${o}腿伸直`, say: `換${s}膝彎` },
+  return { whole: true, share: true, key: 'down', b, ...{ front: { name: '前後腳', cue: `前後腳換過來，${s}腳在前`, say: `換${s}腳在前` }, bend: { name: '彎的膝蓋', cue: `換邊：${s}膝彎，${o}腿伸直`, say: `換${s}膝彎` },
     lift: { name: '抬起來的腳', cue: `換腳：${s}腳抬起來，${o}腳站穩`, say: `換${s}腳抬起來` } }[how] }; };
 /** 樹式, 戰士二式: does the person lift, or bend, the other leg, or (樹式) none? */
 function otherLeg(user, target) {
@@ -229,8 +229,10 @@ export function awayOf(points, side = false) {
 function spokenPart(j, say, user) {
   const seen = (...ids) => ids.find(i => user[i]) ?? j.b, near = j.key[0] === 'l' ? [0, 1] : [1, 0], of = (...pair) => seen(...near.map(i => pair[i]));
   if (j.say || !say) return j;
+  if (/肘靠近身體/.test(say)) return { ...j, name: say.slice(0, 3), b: j.a, cue: `${say.slice(0, 3)}靠近身體，只有前臂往外轉` };
+  if (/^先/.test(say)) return { ...j, name: '身體', b: of(23, 24), cue: say.includes('趴') ? '先趴到墊子上，雙手放在胸口兩旁' : '先雙手雙膝跪地，手在肩膀下、膝蓋在髖部下' };
   if (say.startsWith('骨盆')) return { ...j, name: '骨盆', b: of(23, 24), cue: '骨盆貼回墊子，胸口抬低一點也可以' };
-  if (say.startsWith('臀部')) return { ...j, name: '臀部', b: of(23, 24), cue: say.includes('後坐') ? '臀部往後坐向腳跟，上半身跟著放低' : say.includes('上') ? '臀部往上往後推，背拉長' : '臀部移到膝蓋正上方，手在肩膀正下方' };
+  if (say.startsWith('臀部')) return { ...j, name: '臀部', b: of(23, 24), cue: say.includes('後坐') ? '臀部往後坐向腳跟，上半身跟著放低' : say.includes('上') ? '臀部往上往後推，背拉長' : `${say}，到膝蓋正上方` /* which way, as she says it: forward and back were one sentence */ };
   if (say.startsWith('身體')) return { ...j, name: '上半身', b: of(11, 12), cue: say.includes('彎') ? '上半身從髖部再往前彎一點，膝蓋可以微彎' : '上半身抬高一點' };
   if (say.startsWith('上半身') && j.name !== '上半身') return { ...j, name: '上半身', b: of(11, 12), cue: say };
   if (/^[左右]腳往/.test(say)) return { ...j, name: say.slice(0, 2), b: seen(say[0] === '左' ? 27 : 28), cue: say };
@@ -304,7 +306,7 @@ export function evaluate(user, coach, body = null, holding = null, side = false,
   const warning = body && !seen.otherFoot && !other /* the wrong foot in front: that knee is the back one, it bends to the floor; first the feet are changed over */ && warningOf(body.target, body.metrics, holding);
   if (warning) score = Math.min(score, 100 - WHOLE_OFF * 1.7 + KEY_ROOM); // a knee that can get hurt is no 「像教練 9」: as with nothing done of the whole body's part
   if (warning) worst = { j: warning, tgt: null, cur: null, diff: warning.error, score: null, warning: true };
-  else if (worst) worst = { ...worst, say: spokenCue(worst, user, coach, { side, folding, seat: Boolean(body?.target?.padded), lower: Boolean(body?.target?.lower), lunge: body?.target?.frontKnee != null && !body.target.frontKnee.wide, knee: rows.find(r => r.j.key === `${worst.j.key[0]}knee`) }) };
+  else if (worst) worst = { ...worst, say: spokenCue(worst, user, coach, { side, folding, seat: Boolean(body?.target?.padded), lower: Boolean(body?.target?.lower), tucked: Boolean(body?.target?.foreOnly), lunge: body?.target?.frontKnee != null && !body.target.frontKnee.wide, knee: rows.find(r => r.j.key === `${worst.j.key[0]}knee`) }) };
   if (worst && !worst.warning) worst.j = spokenPart(worst.j, worst.say, user);
   return { score, rows, worst };
 }
@@ -369,6 +371,10 @@ export function compareText(message, compared) {
 export function finishedText(done, name = '') {
   return `${name ? `${name}做完` : '做完了'}：平均 ${done.average}%，最高 ${done.best}%，保持 ${done.held} 秒　${done.curve}`;
 }
+/** The same for the big line at a course's end, all before 「保持」 on its first line: with a six-character name (站姿上舉伸展) the whole of it turned pages there, and the seconds and the curve were not seen. */
+export const finishedLine = (done, name = '') => finishedText(done, name).replace('做完：', '：').replace(/ /g, '');
+/** The same on the second line of the bar, as she comes out of the pose; without the name where it does not fit (devices/bars/hint.js). */
+export const finishedShort = (done, name = '') => [`${name}做完：平均 ${done.average}%，保持 ${done.held} 秒`, `做完：保持 ${done.held} 秒`];
 /** 像教練 (0–9) and the AI's worst part from the comparison (「也換成它的」): the score's tenths, the joint most off and its cue. */
 export function withCompare(scores, compared) {
   if (!compared) return { ...scores, match: 0, worst: null };
@@ -469,6 +475,8 @@ export function createPoseCompare({ now = () => performance.now() } = {}) {
     get latest() { return latest; },
     /** The move just done: { key, average, best, held, curve }, or null. */
     get finished() { return finished; },
+    /** The move so far, once its last hold is over: only the holds count, so this is its result. */
+    get soFar() { return done >= SHORTEST && history.length ? { key: scope, ...tally(history, held) } : null; },
     /** For the debug bundle: the score, seconds held, and every joint. */
     get diagnostics() {
       if (!latest) return latency == null ? null : { latencyMs: Math.round(latency), fps: Math.round(fps), ...(lengthLog.length && lengthDiagnostics(lengthLog)) };

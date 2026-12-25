@@ -43,7 +43,7 @@ export function coachPages(text='',room=COACH_PAGE_CHARS){
  if(cur.trim())out.push(cur.trim());
  return out;
 }
-export function setupHintDisplay({getCoachLine=()=>'' /* #1585: what the coach just said or answered (voice-panel.js), shown on this line for COACH_LINE_MS */,getCoachLines=()=>0 /* how many she has said: the same words again are news too */,getEffort=()=>'' /* 現在用力 (#1498, coach/body/effort.js) */,document,getHint,getFrame,isPlaying,isCameraActive,isReady=()=>true /* the loading card is gone: the line is seen */,now=()=>performance.now(),setTimer=(fn,ms)=>setTimeout(fn,ms),clearTimer=id=>clearTimeout(id),onEvent=()=>{},getInterval=()=>250}){
+export function setupHintDisplay({getCoachLine=()=>'' /* #1585: what the coach just said or answered (voice-panel.js), shown on this line for COACH_LINE_MS */,getCoachLines=()=>0 /* how many she has said: the same words again are news too */,getEffort=()=>'' /* 現在用力 (#1498, coach/body/effort.js) */,document,getHint,getWent=()=>null /* how the move went, as she comes out of it (pose-panel.js) */,getFrame,isPlaying,isCameraActive,isReady=()=>true /* the loading card is gone: the line is seen */,now=()=>performance.now(),setTimer=(fn,ms)=>setTimeout(fn,ms),clearTimer=id=>clearTimeout(id),onEvent=()=>{},getInterval=()=>250}){
  const place=createBars(document).hint,box=place.box(),text=place.message(),values=place.values();
  let timer=null,stopped=false,lastPaint=-Infinity,identity=null,lastMessage='',lastValues='',lastKind='',started=now(),lastSaid=String(getCoachLine()||''),lastLines=getCoachLines(),saidAt=-Infinity; // the line already there at the start is not news
  let paged=null; // the answer now on the line, in pages: { key, pages: [[text, until (ms)]] }
@@ -53,7 +53,7 @@ export function setupHintDisplay({getCoachLine=()=>'' /* #1585: what the coach j
   if(paged?.key!==key){let until=0;const pages=coachPages(said,room).map(p=>[p,until+=Math.max(COACH_PAGE_LEAST_MS,p.length*COACH_CHAR_MS)]);if(pages.length)pages.at(-1)[1]=Math.max(until,COACH_LINE_MS);paged={key,pages};}
   const n=paged.pages.findIndex(([,until])=>now()-at<until);return n<0?null:{n,text:paged.pages[n][0]};
  }
- const turn={text:'',until:-1,numbers:false,set:-1,told:new Map(),step:'',lesson:''}; // whose turn it is on the second line, and when each text was last there
+ const turn={text:'',until:-1,numbers:false,set:-1,told:new Map(),step:'',lesson:'',went:''}; // whose turn it is on the second line, and when each text was last there
  let messageAt=0,lastShown='',safeAt=null; // safeAt: since when the safety line is seen before a lesson
  function pageOf(message,ms,once=false /* why the camera does not open: told once, its last page stays */){
   const across=roomOf(text),lines=parseInt(globalThis.getComputedStyle?.(text)?.webkitLineClamp,10)||2;
@@ -86,7 +86,9 @@ export function setupHintDisplay({getCoachLine=()=>'' /* #1585: what the coach j
   // A turn once begun is kept to its end. What there is to say changes several times a second (a muscle more, a hint gone, the numbers of a hold), and counting the turns off the clock put another text there each time: most stood under a second.
   const at=now(),step=`${l.id}:${frame.cue}`;
   if(turn.step!==step){if(turn.lesson!==l.id){turn.told.clear();turn.until=-1;}else if(turn.text.startsWith('口令：')&&!texts.includes(turn.text))turn.until=-1;turn.step=step;turn.lesson=l.id;}
-  if(!texts.length||(!texts.includes(turn.text)&&(!/^(現在用力|伸展|口令)：/.test(turn.text)||!fits(turn.text))))turn.until=-1; // no longer so (the camera is on now), or the phone was turned
+  // How the move went comes at once, for one turn: a few seconds later the next one's cautions have the line.
+  const went=playing&&getWent(),how=went?went.find(fits)||went.at(-1):'';if(how&&turn.went!==l.id){turn.numbers=false;turn.until=at+LESSON_TURN_MS;turn.text=how;}else if(how&&turn.text.includes('做完：'))turn.text=how;turn.went=how?l.id:'';
+  if((!how||turn.text!==how)&&(!texts.length||(!texts.includes(turn.text)&&(!/^(現在用力|伸展|口令)：/.test(turn.text)||!fits(turn.text)))))turn.until=-1; // no longer so (the camera is on now), or the phone was turned
   if(turn.numbers?!(tight&&sets.length)||at>=turn.until:at>=turn.until){
    if(!turn.numbers&&turn.text&&tight&&sets.length&&turn.until>=0){turn.numbers=true;turn.set=(turn.set+1)%sets.length;turn.until=at+NUMBERS_MS;}
    else{turn.numbers=false;turn.text=texts.reduce((best,t)=>best===null||(turn.told.get(t)??-1)<(turn.told.get(best)??-1)?t:best,null)||'';turn.until=at+LESSON_TURN_MS;if(turn.text)turn.told.set(turn.text,at);}

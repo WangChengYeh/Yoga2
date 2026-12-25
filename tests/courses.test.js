@@ -46,3 +46,8 @@ test('issue 1401: the course menu lists every course while a level, the Tour or 
   const src = (await import('node:fs')).readFileSync('src/flow/play-levels.js', 'utf8');
   const uses = src.split('\n').filter(l => l.includes('course.use(')); assert.ok(uses.length >= 3); for (const l of uses) assert.match(l, /course\.use\(\{ id: .*, from: /, 'every course a level uses says which course it is');
 });
+// 進階左右扭轉 held twelve seconds under 「把旋轉集中在胸椎」, and began with 「先建立穩定基底」: words of a teacher's course, not for who stands on the mat for the first time.
+test('issue 2150: the big line says each step in everyday words', async () => {
+  const { ALL_LESSONS } = await import('../src/coach/lesson/course.js');
+  for (const l of Object.values(ALL_LESSONS)) for (let t = 0; t < l.duration; t += .5) assert.doesNotMatch(l.cue(t).cue, /胸椎|中立|基底|下行|背側線條/, `${l.name} ${t}`);
+});

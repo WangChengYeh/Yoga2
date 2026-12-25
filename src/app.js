@@ -472,7 +472,7 @@ posePanel = setupPosePanel({mouthWanted:()=>mouthWanted({listening:voicePanel?.m
 window.__yoga2Camera = () => posePanel.diagnostics;
 window.__yoga2Mouth = (say) => (say && voicePanel?.say(say), { ...(voicePanel?.mouth || { supported: false, amount: 0 }), speaking: Boolean(voicePanel?.speaking) }); // issue 1347: her mouth while she speaks; a test may hand her a line
 window.__yoga2Gestures = () => stageCamera?.person.value.zoom ?? null; window.__yoga2Framing = () => autoFraming?.diagnostics ?? null; // full test (issue 241)
-hintDisplay=setupHintDisplay({getCoachLine:()=>$('voice-reply')?.textContent||'' /* #1585 */,getCoachLines:()=>voicePanel?.answers||0,document,getEffort:()=>coachEffort?.()||'',getInterval:()=>adaptive.caps.hintMs,getHint:()=>posePanel.displayHint,getFrame:()=>courseFrame(state.time),isPlaying:()=>state.playing,isCameraActive:()=>Boolean(posePanel?.mediaStatus.open),isReady:()=>state.ready,onEvent:(type,data)=>runtimeLog.record(type,data)});
+hintDisplay=setupHintDisplay({getCoachLine:()=>$('voice-reply')?.textContent||'' /* #1585 */,getCoachLines:()=>voicePanel?.answers||0,document,getEffort:()=>coachEffort?.()||'',getInterval:()=>adaptive.caps.hintMs,getHint:()=>posePanel.displayHint,getWent:()=>posePanel.went,getFrame:()=>courseFrame(state.time),isPlaying:()=>state.playing,isCameraActive:()=>Boolean(posePanel?.mediaStatus.open),isReady:()=>state.ready,onEvent:(type,data)=>runtimeLog.record(type,data)});
 function getCoachContext(){
   const now=performance.now(),frame=courseFrame(state.time);
   if(state.ready&&pose&&!levels?.drivesCoach())pose(frame.localTime,frame.lesson.id,coachMotionAt(frame.lesson.id,frame.localTime));
