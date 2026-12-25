@@ -867,6 +867,8 @@ try {
     // Issue 1389 「…還有純瑜伽，就是一直都是第一關，有每堂瑜伽課」: the menu's 純瑜伽 button, and every course to teach.
     const i1389 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), { allCourses } = await import(new URL('./flow/level-course.js' + v.search, v).href); const b = document.getElementById('yoga-start'); return { button: b?.textContent || null, courses: allCourses().length, yoga: typeof window.__yoga2Levels?.yoga === 'function' };`);
     check('issues 1389, 1394: the menu has Yoga, every course in the yoga hall one after the other', /^Yoga：/.test(i1389.button || '') && i1389.courses >= 8 && i1389.yoga, i1389);
+    // Issue 2384: one knee fallen in alone, warrior 1 with the feet the other way round, arm circles a second late: a person in each pose is
+    // needed, which headless Chrome has not; tests/pose-late-or-one-side.test.js does them with the coach's own model.
     // Issues 1391, 1423 「瑜珈練完不要再跳舞了」: no course ends in a dance: none is started after it, and no switch for it in the menu.
     const i1423 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), src = await (await fetch(new URL('./app.js' + v.search, v))).text(); return { dance: /phase: 'after-course'/.test(src), toggle: Boolean(document.getElementById('play-after-course')) };`);
     check('issues 1391, 1423: a course ends with no dance or talk, and no switch for one', !i1423.dance && !i1423.toggle, i1423);

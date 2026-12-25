@@ -64,6 +64,7 @@ export function bodyTarget(motion, lesson = null) {
   target.handsAtChest = /放胸前/.test(lesson?.caution || ''); target.calf = /小腿/.test(lesson?.caution || ''); target.wall = /扶牆/.test(lesson?.caution || '');
   target.higher = Math.abs(motion.tilt || 0) > .3 && target.calf; // 三角式: the hand on the shin or a block, so the trunk a little higher than hers
   target.topRests = /上手不舉高/.test(lesson?.caution || ''); target.handsLow = /手只舉到肩膀高/.test(lesson?.caution || ''); target.underHead = /不要舉過頭/.test(lesson?.caution || ''); target.notHighest = /不必勉強舉到最高/.test(lesson?.tip || '');
+  target.circles = /畫圈/.test(lesson?.tip || ''); // 手臂旋轉: whoever is a second behind her is at another place of the same circle
   target.shallow = /減少深度/.test(lesson?.caution || ''); // 深蹲: 「膝蓋痛就減少深度」, 「撐不住就站高一點」
   target.behind = /毛巾/.test(lesson?.caution || ''); // 手後背接觸: a towel between the hands
   target.apart = (motion.legSpread || 0) > .2 && target.knee === null; // the feet wide
@@ -86,7 +87,7 @@ export function foldShort(target, metrics) {
 // A straight leg reads 158° and a standing body 17° of fold.
 const STRAIGHT = 158, UPRIGHT = 14;
 // The other foot is in front when both the 3D and the picture put it this far ahead (degrees of her bend): less is the feet side by side, read unevenly.
-const OTHER_FOOT = 10;
+const OTHER_FOOT = 10, OTHER_FOOT_SURE = 30;
 // Knees caving in, as hint thresholds (percent): a squat's knees 20 % closer than its ankles; a lunge's front knee 20 % of the
 // shoulders' width inside its ankle: with the phone on the floor and 15 degrees aside a right one reads up to 12, and the picture's shaking adds
 // 5 (in warrior II 15 %, the thigh or the shin also seen 15 % shorter than the back leg's). A tree's lifted sole within KNEE_ZONE of the standing knee (shoulders' widths) is on it.
@@ -149,7 +150,11 @@ export function bodyMetrics(world, { points = null, aspect = 1, standing = null,
       if (ahead.length && Math.max(...ahead) < -8) bends.length = 0, bends.push(0); else bends.push(...ahead);
       // That foot is behind, so it may be half hidden: found at all (seen.js) is enough to see where it is.
       const found = i => world?.[i] && seenHidden(points?.[i]);
-      if (found(ankle) && found(other) && inView(points, 11, 12) && Math.max((p(other).z - p(ankle).z), (points[ankle].y - points[other].y) / spread(points, aspect) / legs) * 120 < -OTHER_FOOT) out.otherFoot = true;
+      if (found(ankle) && found(other) && inView(points, 11, 12)) {
+        const near = (p(other).z - p(ankle).z) * 120, low = (points[ankle].y - points[other].y) / spread(points, aspect) / legs * 120;
+        // With the phone on the floor both feet are as low in the picture, whichever is in front: then the 3D alone says it, when it is sure.
+        if (Math.max(near, low) < -OTHER_FOOT || Math.abs(low) <= OTHER_FOOT && near < -OTHER_FOOT_SURE) out.otherFoot = true;
+      }
       // Hidden behind the other leg (inside the picture, not seen): not in front either.
       if (!bends.length && inView(points, other) && points[ankle].y < 1) bends.push(0);
     }
@@ -160,10 +165,13 @@ export function bodyMetrics(world, { points = null, aspect = 1, standing = null,
   // a lunge's front knee drawn toward the middle from over its ankle (frontKneeIn: over the shoulders' width).
   if (target?.knee !== null && target?.knee !== undefined && inView(points, 11, 12, 23, 24, 25, 26, 27, 28)) {
     const knees = Math.abs(points[25].x - points[26].x), ankles = Math.abs(points[27].x - points[28].x);
+    // Each knee by itself: how far it is inside its ankle, less how far the other is outside its own (a phone to one side moves both the
+    // same way in the picture). One knee fallen in alone counts as much as both fallen in as far.
+    const middle = Math.sign(points[28].x - points[27].x), inside = [middle * (points[25].x - points[27].x), middle * (points[28].x - points[26].x)], worse = Math.max(...inside) + Math.min(0, ...inside);
     // #1670: feet together (ankles' gap near 0) made any noise a cave-in. Judged only with the feet at least half the shoulders'
     // width apart (KNEES_IN_MIN_FEET), as a squat stands.
     // Straight legs with the feet apart have the knees closer than the ankles too: only from where the depth is held as right on (pose-compare.js: .5, or .6, less CLOSE_WHOLE).
-    if (ankles * aspect / spread(points, aspect) >= KNEES_IN_MIN_FEET && facesPhone(points, aspect) && 180 - out.knee >= (180 - target.knee) * (target.shallow ? .36 : .44)) out.kneesIn = Math.max(0, 1 - knees / ankles - KNEES_STRAIGHT * Math.max(0, 1 - (180 - out.knee) / (180 - target.knee)));
+    if (ankles * aspect / spread(points, aspect) >= KNEES_IN_MIN_FEET && facesPhone(points, aspect) && 180 - out.knee >= (180 - target.knee) * (target.shallow ? .36 : .44)) out.kneesIn = Math.max(0, Math.max(1 - knees / ankles, 2 * worse / ankles) - KNEES_STRAIGHT * Math.max(0, 1 - (180 - out.knee) / (180 - target.knee)));
   }
   // #1748: only facing the phone. Side-on (a lunge, warrior I seen from the side) the front knee sits behind or past its ankle
   // in the picture, not toward the middle. The shoulders turn with the hips, so the hips' width is set against the trunk's length
