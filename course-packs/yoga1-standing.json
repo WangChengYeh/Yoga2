@@ -530,7 +530,7 @@
       "muscle": "全身姿勢肌群、核心、足弓",
       "caution": "雙腳平均承重，膝蓋不鎖死；肩膀下沉遠離耳朵，頭頂向上延伸。",
       "poseCue": "雙手上舉、手心相對、肩膀下沉。",
-      "tip": "雙手往上舉時肩膀放鬆往下，不要聳肩；脊椎向上、胸口打開。有疼痛就馬上停。",
+      "tip": "雙手往上舉時肩膀放鬆往下，不要聳肩；脊椎向上、胸口打開。肩、頸有傷，不要舉過頭；頭暈就把手放下。有疼痛就馬上停。",
       "from": "11_morning_sun.flow.json",
       "photo": {
         "image": "https://cdn.yogajournal.com/wp-content/uploads/2008/02/Upward-Salute_Andrew-Clark.jpg",
@@ -567,7 +567,7 @@
           "state": "HOLD",
           "seconds": 30,
           "pose": "reach-up",
-          "show": "保持雙手上舉，感受身體被晨光喚醒，呼吸穩定流動。",
+          "show": "保持雙手上舉，肩膀遠離耳朵，肋骨不往前推，呼吸穩定。",
           "say": "保持山式，穩定呼吸。"
         },
         {
@@ -581,7 +581,7 @@
           "state": "TRANSITION",
           "seconds": 3,
           "pose": "stand",
-          "show": "吐氣，雙手放回身體兩側，維持穩定站姿，準備銜接下一個動作。",
+          "show": "雙手放回身體兩側，站穩，自然呼吸。",
           "say": "雙手放下，準備銜接。"
         }
       ],
