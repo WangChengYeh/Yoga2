@@ -89,7 +89,16 @@ test('issue 2150: what is typed in the room\'s box is answered: said, and writte
   type('我不知道'); assert.equal(rooms.view.warning, '好，不急，想好了再說。', 'the next answer takes the place of the one before');
   type('海邊的紅色燈塔'); assert.match(rooms.view.warning, /^好，我記下來了：「海邊的紅色燈塔」/); assert.equal(aloud.length, 3);
   await company.choose(3); await company.choose(company.view.options.findIndex(o => o.text === '看別人的房子')); type('637502eb60b8d988'); assert.equal(aloud.at(-1), '好，我去主機找。'); assert.equal(rooms.view.warning, '找這個字串的房子…');
-  assert.match(readFileSync(new URL('../src/flow/play-levels.js', import.meta.url), 'utf8'), /write: text => wardrobe\.typed\(text, said => showSaid\('show_choose', \{ said \}\)\)/);
+  assert.match(readFileSync(new URL('../src/flow/play-levels.js', import.meta.url), 'utf8'), /write: text => wardrobe\.typed\(text, said => showSaid\('show_choose', \{ said \}\)/);
+});
+test('issue 2150: 「回地圖」 typed in the room\'s box leaves it, as when it is said: she tells who typed 「回家」 to say it, and it became the house to build', async () => {
+  const { createShowSaid } = await import('../src/flow/show-said.js'), { parseLevelPhrase } = await import('../src/coach/talk/coach-tools.js'), aloud = [], asked = [], mine = { list: [], room: 16, ask: async a => { asked.push(a); return { ok: true }; }, watch() {} };
+  const company = createCompany({ mine }), rooms = createRooms({ kind: () => 'company', wardrobe: { view: {} }, company, say: t => aloud.push(t) }); company.enter();
+  const act = readFileSync(new URL('../src/flow/play-levels.js', import.meta.url), 'utf8').match(/act: \{ write: (text => .+?), photo: what/)[1], left = [], flow = { command: step => { left.push(step.name); return '好，回到關卡地圖。'; } };
+  const showSaid = createShowSaid({ phase: () => 'choose', player: {}, photo: {}, game: () => ({}), pause: { reasons: [] }, dispatch() {}, render() {}, wardrobe: rooms }), type = new Function('wardrobe', 'showSaid', 'parseLevelPhrase', 'flow', 'order', `return ${act};`)(rooms, showSaid, parseLevelPhrase, flow, [{ number: 2, name: '看房' }]);
+  type('回家'); assert.equal(aloud.at(-1), '要離開就說「回地圖」。'); assert.deepEqual(left, []);
+  for (const words of ['回地圖', '離開', '我要回地圖', '下一關', '去看房']) { type(words); assert.equal(aloud.at(-1), '好，回到關卡地圖。', words); assert.equal(company.view.options[0].side, '還沒說', 'no house'); }
+  assert.deepEqual(left, ['back_to_map', 'back_to_map', 'back_to_map', 'next_level', 'go_level']); type('屋頂有地圖的房子'); assert.equal(company.view.options[0].side, '屋頂有地圖的房子'); assert.equal(left.length, 5);
 });
 
 test('我的街區 with none yet says so, and how to begin', async () => {
@@ -128,7 +137,7 @@ test('issue 1075: a friend\'s building comes in by its ID, looked up first; mine
   const h = { ask: async path => { const one = path.split('/').pop(); asked.push(one); return ids[one] ? { status: 200, data: ids[one] } : { status: 404, data: {} }; }, take: async () => new Uint8Array([1]) };
   const mine = createMyBuildings({ check: async () => {} /* signed: tests/building-signature.test.js */, host: h, store: { put: async () => {}, get: async () => null }, storage, free: () => false, later: fn => timers.push(fn) });
   assert.match((await mine.take('hello')).why, /16 個/);
-  assert.match((await mine.take('d'.repeat(16))).why, /找不到/); assert.match((await mine.take('c'.repeat(16))).why, /沒有蓋成/); assert.equal(mine.list.length, 0, 'nothing kept for a wrong ID');
+  assert.match((await mine.take('d'.repeat(16))).why, /已經不在了/); assert.match((await mine.take('c'.repeat(16))).why, /沒有蓋成/); assert.equal(mine.list.length, 0, 'nothing kept for a wrong ID');
   assert.equal((await mine.take('ID：637502EB60B8D988')).ok, true); for (let i = 0; i < 9 && timers.length; i++) await timers.shift()();
   assert.deepEqual(mine.list.map(o => [o.id, o.state, o.from, o.name]), [['637502eb60b8d988', 'kept', 'other', '歷史課堂']]);
   assert.match((await mine.take('637502eb60b8d988')).why, /已經在/);
@@ -487,4 +496,16 @@ test('issue 2150: chosen by its name out loud, a choice that did not work is sai
   await rooms.choose(company.view.options.findIndex(o => o.text === '③ 送出')); assert.deepEqual(aloud, []); assert.match(company.view.warning, /連不到/);
   await tell('我的街區'); assert.deepEqual(aloud, []); await tell('公開的房子'); await tell('公開的字串'); await tell('綁定新手機'); assert.deepEqual(aloud.splice(0), ['現在連不到主機。', '現在連不到主機。', '要先確認。步驟寫在畫面上。']);
   said('show_choose', { said: '公開的房子' }); kind = 'map'; await later(); assert.deepEqual(aloud, []);
+});
+
+test('issue 2150: a list of more than 12 houses or strings goes on by the page: 14 stood under a string, and two were nowhere', async () => {
+  const hex = i => i.toString(16).padStart(16, '0'), houses = n => Array.from({ length: n }, (_, i) => ({ id: hex(i + 1), name: `房子 ${i + 1}` })), looked = [];
+  const mine = { list: [], room: 16, me: 'f'.repeat(16), watch() {}, look: async id => { looked.push(id); return ''; }, take: async () => ({ ok: true }),
+    players: async () => ({ ok: true, list: Array.from({ length: 13 }, (_, i) => ({ id: `maker-${String.fromCharCode(97 + i)}`, count: 14, names: ['x'] })) }), browse: async g => ({ ok: true, list: houses(g ? 14 : 12) }) };
+  const c = createCompany({ mine }), press = t => c.choose(c.view.options.findIndex(o => o.text === t)), names = () => c.view.options.map(o => o.text); c.enter(); await press('我的街區');
+  await press('公開的房子'); assert.equal(names().length, 13, '12 and back'); assert.equal(names().at(-1), '回上一頁'); await press('回上一頁');
+  await press('公開的字串'); assert.equal(names()[0], 'maker-m'); assert.deepEqual(names().slice(-2), ['看更早的', '回上一頁']); await press('看更早的'); assert.deepEqual(names(), ['maker-a', '回上一頁']);
+  looked.length = 0; await press('maker-a'); assert.equal(names()[0], '房子 14'); assert.equal(c.view.options[12].side, '還有 2 棟'); assert.equal(looked.length, 12, 'the pictures of this page only');
+  await press('看更早的'); assert.deepEqual(names(), ['房子 2', '房子 1', '回上一頁']); assert.equal(c.view.ask, 'maker-a 的房子（第 2 頁）', 'another question: the card is at its top'); assert.equal(looked.length, 14);
+  await press('回上一頁'); assert.equal(names()[0], '房子 14'); assert.equal(looked.length, 14, 'not asked for twice'); await press('回上一頁'); assert.deepEqual(names(), ['maker-a', '回上一頁'], 'the page of strings one came from');
 });

@@ -6,12 +6,12 @@ import { stringOf } from './my-buildings.js?v=0.20.65';
 import { LEVELS } from '../levels/index.js?v=0.20.65';
 import { copyText } from '../devices/display/copy-text.js?v=0.20.65';
 
-const shown = s => (/^[0-9a-f]{16}$/.test(s) ? `#${s.slice(0, 8)}` : s), LONG = 18, cut = t => (t.length > LONG ? `${t.slice(0, LONG)}…` : t);
+const shown = s => (/^[0-9a-f]{16}$/.test(s) ? `#${s.slice(0, 8)}` : s), LONG = 18, PAGE = 12 /* houses, or strings, on one page */, cut = t => (t.length > LONG ? `${t.slice(0, LONG)}…` : t);
 const STATE = { sent: '排隊中', building: '蓋房子中', kept: '在你的街區', failed: '沒蓋成' };
 // Some recognisers write Simplified: what was said is understood in one writing, and kept as it was written.
 const SIMPLE = '对馆楼场园厅桥庄栋间宫庙厂盖个这么没还说开帮请张传选别错现来谢钱为时几门里颜让确问题随离见换条单动块独欢样决议荐难当乐', FULL = '對館樓場園廳橋莊棟間宮廟廠蓋個這麼沒還說開幫請張傳選別錯現來謝錢為時幾門裡顏讓確問題隨離見換條單動塊獨歡樣決議薦難當樂', understood = t => t.replace(/./g, c => FULL[SIMPLE.indexOf(c)] ?? c);
 export function createCompany({ mine, pick = pickPicture, copy = copyText, say = () => {}, here = () => true /* still in this room */, changed = () => {}, onRuntime = () => {}, go = () => null /* walk to a level by id (play-levels.js) → what she says, or null */ } = {}) {
-  let page = 'main', found = { title: '', list: [] }, people = [], named = '' /* this device's string's name */, text = '', photo = null, listening = false /* false | 'words' | 'id' | 'pair' | 'redo' */, redoing = null /* the one being made again */, line = '', busy = false;
+  let page = 'main', found = { title: '', list: [], at: 0 }, people = [], peopleAt = 0, named = '' /* this device's string's name */, text = '', photo = null, listening = false /* false | 'words' | 'id' | 'pair' | 'redo' */, redoing = null /* the one being made again */, line = '', busy = false;
   const tell = t => { line = t; changed(); };
   // What was asked in words the room itself understands and did not work is said too (a choice by its name: rooms.js choose).
   const failed = (why, aloud) => { tell(why); if (aloud && why && here()) say(failedAloud(why)); };
@@ -33,6 +33,10 @@ export function createCompany({ mine, pick = pickPicture, copy = copyText, say =
   let offer = ''; // another house said while one is kept: hers to ask, the person's to say 「對」
   const YES = /^(?:對|好|是|我?要|可以|ok|yes|嗯|就這樣|改|沒錯|當然|正確|就是這個)+[啊的呀吧]*$/i, ADDS = /^(?:改|換|再|還要|還有|加|不要|不想要|不用|把|我想|我要|想要|想蓋|幫我蓋|蓋|要|裡面|外面|旁邊|門口|屋頂|顏色)/, kept = () => `想蓋的是「${cut(text)}」。要送出就說「送出」，要改就說「改成…」，想蓋別的就說「重新說」。`;
   const turn = to => { page = to; line = ''; listening = false; changed(); return true; };
+  // Long lists by the page, newest first: only the last 12 stood there, under 「14 棟」 and 「看到你所有的房子」, and the older ones nowhere.
+  const paged = (all, at, unit, show, back) => { const left = all.length - at - PAGE, to = n => { line = ''; show(n); changed(); return true; };
+    return { now: all.slice(at, at + PAGE), rest: [...(left > 0 ? [{ text: '看更早的', side: `還有 ${left} ${unit}`, does: () => to(at + PAGE) }] : []), { text: '回上一頁', does: () => (at > 0 ? to(at - PAGE) : turn(back)) }] }; };
+  const nth = at => (at > 0 ? `（第 ${at / PAGE + 1} 頁）` : ''); // another question is read from its top (devices/bars): the next page stood scrolled to its end
   const options = () => {
     if (mine.closed) return []; // no building of a player's here (custom.js): the room says so and needs no host
     // One kept is one to go to (issue 1066: 「不知道我的房子在哪裡？」): a tap walks her there, as 「去<its name>」 does.
@@ -40,7 +44,7 @@ export function createCompany({ mine, pick = pickPicture, copy = copyText, say =
     // Issue 1083: a tap copies that one's ID, to paste in a message to a friend.
     if (page === 'ids') return [...mine.list.filter(o => o.state === 'kept').map(o => ({ text: o.name || `#${o.id.slice(0, 4)}`, side: '按一下複製 ID', does: async () => { const done = await copy(o.id); tell(done ? `已複製「${o.name || '這一棟'}」的 ID：${o.id}，貼給朋友就好。` : `沒辦法自動複製，請長按選取：${o.id}`); return done; } })), { text: '回上一頁', does: () => turn('mine') }];
     // Issues 1084, 1075: what a string has, or the public list; each with its picture; a tap brings it into the block.
-    if (page === 'browse') return [...found.list.map(o => { const here = mine.list.some(m => m.id === o.id && m.state !== 'failed');
+    if (page === 'browse') { const { now, rest } = paged(found.list, found.at, '棟', seeHouses, found.back); return [...now.map(o => { const here = mine.list.some(m => m.id === o.id && m.state !== 'failed');
       // Still in the town (the person: 「這三棟先在core 內」): a tap walks there, no second copy.
       if (o.core && LEVELS.some(l => l.id === o.core)) return { text: o.name, ...(o.picture ? { picture: o.picture } : {}), side: '在小鎮裡，按一下走過去', does: () => { const said = go(o.core); if (said) say(said); return Boolean(said); } };
       // Two taps (issue 1104: 「改成：第一次加進來，第二次才走過去」): the first adds it, the next (once it is here) walks her there.
@@ -48,9 +52,9 @@ export function createCompany({ mine, pick = pickPicture, copy = copyText, say =
       if (kept) return { text: name, ...pic, side: '按一下走過去', does: () => { const said = go(`own-${o.id.slice(0, 8)}`); if (said) say(said); return Boolean(said); } };
       if (here) return { text: name, ...pic, lacks: '下載中，好了再按一下' };
       return { text: name, ...pic, ...(mine.room <= 0 ? { lacks: '街區滿了' } : { side: '按一下加進來' }),
-        does: async () => { tell('加入中…'); const done = await mine.take(o.id); tell(done.ok ? `加好了「${name}」，下載好之後再按一下就走過去。` : done.why); return done.ok; } }; }), { text: '回上一頁', does: () => turn(found.back) }];
+        does: async () => { tell('加入中…'); const done = await mine.take(o.id); tell(done.ok ? `加好了「${name}」，下載好之後再按一下就走過去。` : done.why); return done.ok; } }; }), ...rest]; }
     // Issue 1088: the public strings; a tap shows that one's buildings.
-    if (page === 'strings') return [...people.map(p => ({ text: `${shown(p.id)}${p.id === mine.me || (named && p.id === named) ? '（你）' : ''}`, side: `${p.count} 棟：${p.names.slice(0, 2).join('、')}`, does: () => browse(p.id, 'strings') })), { text: '回上一頁', does: () => turn('mine') }];
+    if (page === 'strings') { const { now, rest } = paged(people, peopleAt, '個', n => { peopleAt = n; }, 'mine'); return [...now.map(p => ({ text: `${shown(p.id)}${p.id === mine.me || (named && p.id === named) ? '（你）' : ''}`, side: `${p.count} 棟：${p.names.slice(0, 2).join('、')}`, does: () => browse(p.id, 'strings') })), ...rest]; }
     // Issue 1241 (「要可以重做、然後更新」): one of one's own, said again; the old one stays until the new one comes.
     if (page === 'redo') return [...mine.list.filter(o => o.state === 'kept' && o.from !== 'other').map(o => ({ text: o.name || `#${o.id.slice(0, 4)}`, ...(o.redo ? { lacks: '重做中' } : { side: o.why ? '上次沒重做成' : '按一下說要怎麼改' }),
       does: () => { redoing = o; listening = 'redo'; tell(`${o.why ? `上次：${o.why}` : ''}請說或打「${o.name || '這一棟'}」要怎麼改，例如：「水更真實，加一座大滑水道」`); return true; } })), { text: '回上一頁', does: () => turn('mine') }];
@@ -71,31 +75,31 @@ export function createCompany({ mine, pick = pickPicture, copy = copyText, say =
       { text: '公開的房子', side: '大家蓋的', does: () => browse('') },
       { text: '公開的字串', side: '每個人蓋的', does: strings },
       { text: '回上一頁', does: () => turn('main') }];
-    return [
+    const lost = mine.list.filter(o => o.state === 'failed').length; return [
       { text: '① 說說想要的房子', side: text ? cut(text) : '還沒說', does: () => { listening = 'words'; tell('請直接說或打字，例如：「海邊的紅色燈塔，裡面有海豚表演」'); return true; } },
       { text: '② 加一張照片', tap: true, side: photo ? '已加一張' : '可以不加', does: async () => { const got = await pick().catch(() => { tell(UNREADABLE); return null; }); if (got) { photo = got; tell('照片加好了。'); } return Boolean(got); } },
       { text: '③ 送出', ...(busy ? { lacks: '送出中' } : !text ? { lacks: '先說想要什麼' } : mine.room <= 0 ? { lacks: '街區滿了' } : {}), does: send },
-      { text: '我的街區', side: `${mine.list.filter(o => o.state === 'kept').length} 棟${mine.list.some(o => o.state === 'failed') ? '，有一棟沒蓋成' : ''}`, does: () => turn('mine') },
+      { text: '我的街區', side: `${mine.list.filter(o => o.state === 'kept').length} 棟${lost ? `，有${lost > 1 ? ` ${lost} ` : '一'}棟沒蓋成` : ''}`, does: () => turn('mine') },
     ];
   };
   async function strings() {
     tell('找公開的字串…'); const got = await mine.players(); if (!got.ok) { tell(got.why); return false; }
-    people = got.list.slice(-12).reverse(); page = 'strings'; line = ''; changed(); return true;
+    people = [...got.list].reverse(); peopleAt = 0; page = 'strings'; line = ''; changed(); return true;
   }
   async function browse(given, back = 'mine', aloud = false) {
     tell(given ? '找這個字串的房子…' : '找公開的房子…'); const got = await mine.browse(given);
     if (!got.ok) { failed(got.why, aloud); return false; }
-    found = { title: given ? `${shown(stringOf(given) || given)} 的房子` : '公開的房子', list: got.list.slice(-12).reverse(), back }; page = 'browse'; line = ''; changed();
-    for (const o of found.list) { const at = found; mine.look(o.id).then(url => { if (url && found === at) { o.picture = url; changed(); } }); } // pictures come as they come
+    found = { title: given ? `${shown(stringOf(given) || given)} 的房子` : '公開的房子', list: [...got.list].reverse(), at: 0, back }; page = 'browse'; line = ''; seeHouses(0); changed();
     return true;
   }
+  function seeHouses(n) { const at = found; at.at = n; for (const o of at.list.slice(n, n + PAGE)) if (!o.asked) { o.asked = true; mine.look(o.id).then(url => { if (url && found === at) { o.picture = url; changed(); } }); } } // pictures come as they come
   async function send(aloud = false) {
     if (busy || !text) return false; busy = true; tell('送出中…');
     const done = await mine.ask({ text, photo }); busy = false;
     if (done.ok) { text = ''; photo = null; onRuntime('company', { phase: 'sent' }); tell('收到了！蓋好會出現在「我的街區」，關掉 App 也沒關係。'); } else failed(done.why, aloud); return done.ok;
   }
   return {
-    get view() { return { doing: mine.closed ? '建築公司' : '蓋一棟自己的房子', ask: mine.closed ? mine.closed : page === 'strings' ? '公開的字串：按一個看他的房子' : page === 'browse' ? found.title : page === 'ids' ? '複製哪一棟的 ID？' : page === 'remove' ? '要移走哪一棟？' : page === 'redo' ? '要重做哪一棟？' : page !== 'mine' ? '想蓋什麼樣的房子？' : mine.list.length ? '我的街區' : '我的街區還沒有房子：回上一頁說說想要的房子，或看看別人的房子', note: mine.closed ? '' : `還可以蓋 ${Math.max(0, mine.room)} 棟`, warning: line, meters: [], ...(hears() ? { write: listening === 'id' ? '例如：637502eb60b8d988' : listening === 'pair' ? '例如：482913' : '例如：海邊的紅色燈塔' } : {}), options: options().map(({ does, ...o }, index) => ({ index, ...o })) }; },
+    get view() { return { doing: mine.closed ? '建築公司' : '蓋一棟自己的房子', ask: mine.closed ? mine.closed : page === 'strings' ? `公開的字串：按一個看他的房子${nth(peopleAt)}` : page === 'browse' ? found.title + nth(found.at) : page === 'ids' ? '複製哪一棟的 ID？' : page === 'remove' ? '要移走哪一棟？' : page === 'redo' ? '要重做哪一棟？' : page !== 'mine' ? '想蓋什麼樣的房子？' : mine.list.length ? '我的街區' : '我的街區還沒有房子：回上一頁說說想要的房子，或看看別人的房子', note: mine.closed ? '' : `還可以蓋 ${Math.max(0, mine.room)} 棟`, warning: line, meters: [], ...(hears() ? { write: listening === 'id' ? '例如：637502eb60b8d988' : listening === 'pair' ? '例如：482913' : '例如：海邊的紅色燈塔' } : {}), options: options().map(({ does, ...o }, index) => ({ index, ...o })) }; },
     async choose(i) { return (await options()[i]?.does()) || false; },
     chooseById: async () => false,
     /** What was said in the room: the description, while it is listened for. → the answer, or null when it was not for this. */

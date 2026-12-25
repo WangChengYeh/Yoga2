@@ -30,7 +30,7 @@ import { createWardrobe } from './wardrobe.js?v=0.20.65'; import { createCompany
 import { createLevelGame, sayable } from './level-game.js?v=0.20.65';
 import { named } from '../show-kit/name.js?v=0.20.65';
 import { createOverlook } from './overlook.js?v=0.20.65';
-import { createShowSaid, SHOW_PAUSE } from './show-said.js?v=0.20.65';
+import { createShowSaid, SHOW_PAUSE } from './show-said.js?v=0.20.65'; import { parseLevelPhrase } from '../coach/talk/coach-tools.js?v=0.20.65';
 import { createPhoto } from './photo.js?v=0.20.65';
 import { createLiveGame } from './live-game.js?v=0.20.65';
 // The show's own rules live with its player; the tests and app.js read them from here as before.
@@ -351,8 +351,8 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
     if (waits && !loading.total && !(pre?.done && pre.total)) return `網路很慢，還在下載${pre?.got ? `：${(pre.got / 1e6).toFixed(1)}${pre.total ? ` / ${(pre.total / 1e6).toFixed(1)}` : ''} MB` : '…'}（${secs} 秒）\n下載完會自動進去；不想等可以按右上回地圖。`;
     if (!loading.total && pre && !pre.done) return `下載場地中… ${(pre.got / 1e6).toFixed(1)} / ${pre.total ? (pre.total / 1e6).toFixed(1) : '…'} MB（${secs} 秒）`;
     if (!loading.total) {
-      // Still loading code: which part, and the last script file that arrived.
-      const c = loader.entering?.code, last = (globalThis.performance?.getEntriesByType?.('resource') || []).filter(e => /\.m?js(\?|$)/.test(e.name)).pop();
+      // Still loading code: which part, and with 開發者選項 on the last script file that arrived (a file's name says nothing to who waits at the door).
+      const c = loader.entering?.code, last = el(document, 'developer-toggle')?.checked && (globalThis.performance?.getEntriesByType?.('resource') || []).filter(e => /\.m?js(\?|$)/.test(e.name)).pop();
       const name = last ? last.name.split('?')[0].split('/').slice(-2).join('/') : '';
       return `載入程式中… 場地${c?.venue ? '✓' : '…'} 表演${c?.show ? '✓' : '…'}（${secs} 秒）${name ? `\n最後到的：${name}` : ''}`;
     }
@@ -392,7 +392,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       hasNext: Boolean(after(level())), waitsForTap: player.waitsForTap, soundBlocked: Boolean(sound?.blocked), canPause: Boolean(pause), showPaused: Boolean(pause?.reasons.includes(SHOW_PAUSE)),
       game: named(cur().view) /* both kinds of game (show-kit/name.js) */, wardrobe: state.phase === 'choose' ? wardrobe.view : null, taught: Boolean(state.taught) || cur().taught, canReplay: Boolean(show?.interactive), photo: photo.view,
     }),
-    act: { write: text => wardrobe.typed(text, said => showSaid('show_choose', { said })), photo: what => void photo.press(what), showPause: () => { if (state.phase !== 'show' || !pause) return; if (pause.reasons.includes(SHOW_PAUSE)) pause.release(SHOW_PAUSE); else pause.hold(SHOW_PAUSE); render(); }, top: () => { if (!toMap('top-button')) playMode.setMode(!playMode.active()); }, choose: i => { if (state.phase === 'choose') { void wardrobe.choose(i); return; } pause?.release(SHOW_PAUSE); cur().choose(i); }, hurry: () => { pause?.release(SHOW_PAUSE); cur().hurry(); }, dispatch: event => { if (['next', 'again', 'replay'].includes(event.type)) sent(); dispatch(event); }, walk: id => { sent(); outOfHall(); walkTo(id); }, begin: () => player.begin(), sound: () => { sound.resume(); render(); } },
+    act: { write: text => wardrobe.typed(text, said => showSaid('show_choose', { said }), said => { const way = parseLevelPhrase(said, order); return way && flow.command(way); }), photo: what => void photo.press(what), showPause: () => { if (state.phase !== 'show' || !pause) return; if (pause.reasons.includes(SHOW_PAUSE)) pause.release(SHOW_PAUSE); else pause.hold(SHOW_PAUSE); render(); }, top: () => { if (!toMap('top-button')) playMode.setMode(!playMode.active()); }, choose: i => { if (state.phase === 'choose') { void wardrobe.choose(i); return; } pause?.release(SHOW_PAUSE); cur().choose(i); }, hurry: () => { pause?.release(SHOW_PAUSE); cur().hurry(); }, dispatch: event => { if (['next', 'again', 'replay'].includes(event.type)) sent(); dispatch(event); }, walk: id => { sent(); outOfHall(); walkTo(id); }, begin: () => player.begin(), sound: () => { sound.resume(); render(); } },
   });
   let kept = null; function render(scores) { kept = state.phase === 'result' ? scores || kept : null; ui.render(kept || scores); } // drawn again (the photo's button), the result keeps its numbers
 

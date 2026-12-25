@@ -341,7 +341,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
   let guidanceSource='基本口令',hushed=false,showQuiet=false /* 「安靜」 in a show: the rest of it is on the screen only */;
   const speechPreference=hintSpeechPreferences();
   const speechAllowed=()=>guidanceToggle.checked&&!conversation&&!answering&&!hushed&&!document.hidden&&!session.waitsForTap&&session.speechKind!=='reply'&&session.speechKind!=='welcome'&&!welcomePreparing&&(!welcomeTextReady||welcomeCompleted||welcomeEngaged);
-  hintSpeech=new HintSpeechRouter({getHint,ai,getState,getContext:currentContext,publish:publishHint,getPolicy:()=>({...speechPreference.value,cooldownMs:speechPreference.value.cooldownMs*(getBudget().cooldownScale||1)}),enabled:()=>guidanceToggle.checked&&getState().playing&&!document.hidden,canSpeak:over=>speechAllowed()&&((over&&session.speechKind==='correction')||(!session.sentence&&!session.queuedKind)) /* a correction begins when she has nothing to say: the course's own words go first */,timeLeft:()=>{const s=getState();return Math.min(holdLeft(courseFrame(s.time)),freeUntil(s.time)-s.time)*1000/(s.speed||1);},canExplain:()=>getBudget().optionalLLM!==false&&speechAllowed()&&!session.inputActive,speak:(text,{over})=>{session.speak(text,{kind:'correction',over});return Boolean(session.utterance&&session.speechKind==='correction')||session.queuedKind==='correction';},cancelSpeech:()=>{session.cancelSpeech('correction');if(session.failedSpeech?.kind==='correction')session.failedSpeech=null;}});
+  hintSpeech=new HintSpeechRouter({getHint,ai,getState,getMove:()=>{const f=courseFrame(getState().time);return `${f.index}:${f.lesson.id}`;},getContext:currentContext,publish:publishHint,getPolicy:()=>({...speechPreference.value,cooldownMs:speechPreference.value.cooldownMs*(getBudget().cooldownScale||1)}),enabled:()=>guidanceToggle.checked&&getState().playing&&!document.hidden,canSpeak:over=>speechAllowed()&&((over&&session.speechKind==='correction')||(!session.sentence&&!session.queuedKind)) /* a correction begins when she has nothing to say: the course's own words go first */,timeLeft:()=>{const s=getState();return Math.min(holdLeft(courseFrame(s.time)),freeUntil(s.time)-s.time)*1000/(s.speed||1);},canExplain:()=>getBudget().optionalLLM!==false&&speechAllowed()&&!session.inputActive,speak:(text,{over})=>{session.speak(text,{kind:'correction',over});return Boolean(session.utterance&&session.speechKind==='correction')||session.queuedKind==='correction';},cancelSpeech:()=>{session.cancelSpeech('correction');if(session.failedSpeech?.kind==='correction')session.failedSpeech=null;}});
   hintSpeech.start();
   narrator=new CourseNarrator({speak:(text,options)=>{guidanceSource='基本口令';return session.speak(text,options);},cancel:()=>session.cancelSpeech('guidance'),canSpeak:speechAllowed,enabled:guidanceToggle.checked});
   for(const [id,key] of [['hint-speech-interval','intervalMs'],['hint-llm-cooldown','cooldownMs']]){const input=$(id);if(!input)continue;input.value=String(speechPreference.value[key]/1000);input.addEventListener('change',()=>{const policy=speechPreference.set({[key]:Number(input.value)*1000});input.value=String(policy[key]/1000);});}
@@ -444,6 +444,8 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
       const left=action.by==='play-mode'||action.by==='level-leave';
       if(!managedPlayback&&!answering&&action.type!=='tick'&&action.by!=='pause')acted++;
       if(left){if(conversation)conversation.resume=false;clearResume();clearTimeout(stuckTimer);stuckTimer=null;owed=false;}
+      // The slider moved while she answers (「好，再做一次」): the lesson she had stopped goes on from there. It is no pause, and it stood still till somebody pressed 繼續.
+      const goesOn=action.type==='seek'&&!action.pause&&!managedPlayback&&!answering&&(conversation?conversation.resume:owed);
       // Not the person's: the pause stopping the lesson and giving it back (pause-parts.js).
       if(!managedPlayback&&!answering&&action.by!=='pause'&&!(left&&!narrator.running)&&['pause','toggle','play','seek','restart','repeat'].includes(action.type)){
         if(getState().playing){welcomeEngaged=true;cancelWelcome();}
@@ -452,7 +454,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
         clearResume();clearTimeout(stuckTimer);stuckTimer=null;owed=false;   // the person works the course: no lesson comes back by itself
         onMediaState();
       }
-      narrator.update(getState(),action);hintSpeech.tick(); // a cue due now goes before a correction; one that waits is said when the correction's hold is over
+      narrator.update(getState(),action);if(goesOn&&!document.hidden&&getState().ready&&!getState().playing)conversationDispatch({type:'play',by:'voice-ended'});hintSpeech.tick(); // a cue due now goes before a correction; one that waits is said when the correction's hold is over
     },
     // Everything is paused (pause.js): she stops talking at once and says nothing new until it ends. Listening stays.
     // A lesson her cut answer had stopped goes on when the pause ends (pause-parts.js), not 12 s later behind the menu.
