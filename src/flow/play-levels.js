@@ -280,7 +280,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       mark('placed');
       // Draw the venue once while the screen is still dark: its first frame (shaders, textures)
       // is the slow one, and the fade-in after it then runs smoothly.
-      try { picture.draw(scene, camera); } catch {}
+      try { await picture.settle(scene, camera); } catch {} if (my !== token) { leaveVenue(); return; }
       mark('compiled');
       dispatch({ type: 'entered' });
       return;
