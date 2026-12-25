@@ -122,6 +122,10 @@ python3 report-server/player_keys.py accept 123456
 造型是誰的（issue 1087，`outfit_owners.py`，Claude 的；做 GLB 的 `outfits.py` 是 ChatGPT 的）：`POST /api/outfit` 帶 `X-Player-Id` 就記成那個字串的；`POST /api/outfit/<id>/claim` 讓以前做的認領一次（別人的回 409）；`GET /api/player/<16 位或名字>/outfits` 回 `[{"id","coach"}]`，只列做好的。記在 Drive `yoga2/outfit-owners.json`，不放進造型自己的狀態檔。
 - `GET /api/outfit/<id>/thumb.jpg`：造型的小圖（outfit_thumbs.py，Blender 畫一次，存在 Drive thumbs/）。`POST /api/outfit/<id>/remove`：從主人的清單拿掉（outfit_owners.py，GLB 留著）。
 
+## 雲端的 AI 操作主人的手機
+
+`cloud_remote.py`：Claude 和 ChatGPT 從 `/mcp` 進來，轉給配對過的 iPhone。預設關著，`python3 report-server/cloud_remote.py on` 才開。說明在 [docs/REMOTE.md](../docs/REMOTE.md)。
+
 ## 公開網址：ngrok（固定）和 Cloudflare 臨時網址，兩條一起開
 
 `tunnel.py` 先用 ngrok（人 2026-12-19：「Add ngrok」）：免費方案有一個不會變的網址。要三樣：`brew install ngrok`；人在 ngrok 註冊後在這台 Mac 打 `ngrok config add-authtoken <token>`（Claude 不代打）；把 ngrok 後台 Domains 的網址寫進 `~/Documents/yoga2/ngrok.json`：`{"url": "https://<名字>.ngrok-free.app"}`。兩條通道同時開（人：「2 tunnels, cloud flare and ngrok」）：`report-url.json` 的 `urls` 列出現在接得上的，ngrok 在前；App（`host.js`）照順序試，回報問題也是。ngrok 少一樣設定就只開 Cloudflare。App 送到 ngrok 網址的請求都帶 `ngrok-skip-browser-warning`（`src/devices/net/host.js` `hostHeaders`），不然免費方案會回它的警告頁。

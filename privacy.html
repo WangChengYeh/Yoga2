@@ -16,7 +16,7 @@ h1{font-size:1.6rem}h2{font-size:1.15rem;margin-top:2rem}table{border-collapse:c
 
 <h2>我們不收集的資料</h2>
 <ul>
-<li><b>相機畫面</b>：只在你的裝置上計算姿勢，不會上傳、不會儲存。上課時，你的相機畫面和骨架會顯示在畫面右邊，只在你的裝置上。</li>
+<li><b>相機畫面</b>：只在你的裝置上計算姿勢，不會上傳、不會儲存（只有你自己打開「讓 AI 操作」並同意時例外，見下方）。上課時，你的相機畫面和骨架會顯示在畫面右邊，只在你的裝置上。</li>
 <li><b>麥克風與語音</b>：轉成文字只用來操作 App（例如「暫停」「慢一點」），我們收不到你的聲音。支援的裝置在裝置上辨識；不支援時，由系統（Apple、Google 或 Microsoft）或瀏覽器的語音辨識服務處理。</li>
 <li><b>AI 對話</b>：AI 在你的裝置上執行，對話不會離開裝置（除非你按「回報這句」，見下方）。App 用裝置內建的 AI（Apple Intelligence、Gemini Nano）；沒有內建 AI 的裝置，在你按「允許下載 AI 模型」後，從 Hugging Face 下載 Google Gemma 4 E2B（依手機約 2.6 到 3.5 GB）。網頁版用 Qwen3.5 0.8B（約 0.5 GB），也是你同意後才下載。</li>
 </ul>
@@ -38,7 +38,8 @@ h1{font-size:1.6rem}h2{font-size:1.15rem;margin-top:2rem}table{border-collapse:c
 </ul>
 
 <h2>只有你打開「讓 AI 操作」時</h2>
-<p>iPhone App 可以讓你自己的 AI 操作它。這個開關預設關著。打開後，同一個 Wi-Fi 裡、拿到你給的 key 的 AI 可以上課、在小鎮移動、讓教練說話，也看得到 3D 畫面和上課進度；它看不到相機、聽不到麥克風。這些資料直接給你連上的 AI，不經過我們；那個 AI 怎麼處理，看它自己的隱私權政策。連線沒有加密，請只在自己的 Wi-Fi 打開。關掉就停止，key 可以隨時換。</p>
+<p>iPhone App 可以讓你自己的 AI 操作它。這個開關預設關著。打開前，App 會先說明，你按「同意並開啟」才會開。打開後，同一個 Wi-Fi 裡、拿到你給的 key 的 AI 可以操作 App，也拿得到<b>這個 App 的所有資訊</b>：相機畫面（你本人）、你說的話（辨識出來的字）和教練說的話、你的姿勢和上課紀錄、設定和 3D 畫面。它拿不到麥克風的錄音、key 和密碼，也不能替你打開相機。這些資料會離開你的裝置，直接給你連上的 AI，不經過我們；那家 AI 公司怎麼處理，看它自己的隱私權政策。連線沒有加密，請只在自己的 Wi-Fi 打開。關掉就停止，key 可以隨時換。</p>
+<p>測試版（TestFlight）另外有「讓雲端的 AI 操作」，只給開發者自己配對過的手機用：同樣要先同意，給的資訊也一樣，經過開發者的主機轉給 Claude 或 ChatGPT，主機不保存。</p>
 <h2>裝置上的資料</h2>
 <p>練習設定（例如聲音、相機的開關）、玩家字串、造型清單和小圖、下載的 AI 模型，以及你自己匯入的教練 GLB 和課程包，存在你的裝置上。刪除 App 就會一併刪除。注意：「回報問題」的螢幕照會拍到畫面上的教練，包括你自己匯入的。</p>
 
@@ -55,7 +56,7 @@ h1{font-size:1.6rem}h2{font-size:1.15rem;margin-top:2rem}table{border-collapse:c
 
 <h2>What we do not collect</h2>
 <ul>
-<li><b>Camera</b>: your pose is computed on your device; the image is never uploaded or stored. During a lesson your camera image and skeleton are shown at the side of the screen, on your device only.</li>
+<li><b>Camera</b>: your pose is computed on your device; the image is never uploaded or stored (the one exception is when you turn on “Let an AI operate the app” and agree, below). During a lesson your camera image and skeleton are shown at the side of the screen, on your device only.</li>
 <li><b>Microphone and speech</b>: turned into text only to control the app; we never receive your voice. Supported devices recognise speech on the device; otherwise the system's (Apple's, Google's or Microsoft's) or the browser's speech service does it.</li>
 <li><b>AI conversations</b>: the AI runs on your device and conversations never leave it (unless you press “Report this answer”, below). The apps use the device's built-in AI (Apple Intelligence, Gemini Nano); a device without one downloads Google Gemma 4 E2B from Hugging Face (about 2.6 to 3.5 GB, depending on the phone) after you press “Allow AI model download”. The web app uses Qwen3.5 0.8B (about 0.5 GB), also only after you agree.</li>
 </ul>
@@ -77,7 +78,8 @@ h1{font-size:1.6rem}h2{font-size:1.15rem;margin-top:2rem}table{border-collapse:c
 </ul>
 
 <h2>Only when you turn on “讓 AI 操作” (Let an AI operate the app)</h2>
-<p>The iPhone app can be operated by an AI of your own. This switch is off by default. While it is on, an AI on the same Wi-Fi that has the key you gave it can run lessons, move the coach in the town, have the coach speak, and see the 3D picture and the lesson's progress; it cannot see your camera or hear your microphone. This goes straight to the AI you connected, not to us; how that AI handles it is up to its own privacy policy. The connection is not encrypted, so turn it on only on your own Wi-Fi. Turning it off stops it, and you can change the key at any time.</p>
+<p>The iPhone app can be operated by an AI of your own. This switch is off by default. The app explains this first and opens nothing until you press “同意並開啟” (Agree and turn on). While it is on, an AI on the same Wi-Fi that has the key you gave it can operate the app and gets <b>all of the app's information</b>: the camera image (you), what you said (as recognised text) and what the coach said, your pose and lesson records, settings and the 3D picture. It does not get microphone recordings, keys or passwords, and it cannot turn the camera on for you. This leaves your device and goes straight to the AI you connected, not to us; how that company handles it is up to its own privacy policy. The connection is not encrypted, so turn it on only on your own Wi-Fi. Turning it off stops it, and you can change the key at any time.</p>
+<p>The test version (TestFlight) also has “讓雲端的 AI 操作” (Let an AI in the cloud operate the app), for the developer's own paired phone only: the same consent comes first and the same information, the camera image included, passes through the developer's host to Claude or ChatGPT; the host keeps none of it.</p>
 <h2>On your device</h2>
 <p>Settings (such as sound and camera on or off), your player string, your outfit list and pictures, the downloaded AI model, and the coach GLB files and course packs you imported stay on your device and are removed with the app. Note: the screen picture sent with “Report a problem” shows the coach on screen, including one you imported.</p>
 

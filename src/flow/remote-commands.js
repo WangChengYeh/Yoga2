@@ -1,7 +1,8 @@
 // 流程層・讓 AI 操作 (docs/REMOTE.md, issue 2271): what a connected AI can do, one list for REST, MCP and the guide (remote-http.js).
 // Every command goes the way its button or its spoken word goes; the town's and the levels' are the coach's own tools (coach/talk/coach-tools.js).
-// Not here, on purpose: the camera and the microphone, 回報問題 (it uploads publicly), anything that deletes or uploads the person's
-// things, the server's own switch and key.
+// The person agreed that everything goes to the AI that is connected, the camera's picture too (devices/platform/ai-consent.js). Not here, on purpose:
+// turning the camera on (the person's own press), 回報問題 (it uploads publicly), anything that deletes or uploads the person's things, keys and
+// passwords, the server's own switch.
 import { COACH_TOOLS, LEVEL_TOOLS, describeTool, parseShowPhrase } from '../coach/talk/coach-tools.js?v=0.20.58';
 import { SPEEDS } from '../coach/lesson/course.js?v=0.20.58';
 
@@ -14,10 +15,19 @@ const GROUPS = [
     ['is_speaking', '教練現在有沒有在講話（speaking），或有話排著要講（waiting）。你要出聲以前先問。', none],
     ['list_lessons', '全部課程和每個動作（start_lesson 用的 course 和 number）。', none],
     ['list_levels', '小鎮的關卡：號碼、名稱、過了沒（go_level 用的 number）。', none],
-    ['screenshot', '拍一張現在的 3D 畫面（JPEG）。不含相機。', none],
+    ['screenshot', '拍一張現在的 3D 畫面（JPEG）：教練和場景，不是使用者。', none],
+    ['camera_picture', '拍一張現在相機看到的（JPEG）：使用者本人，沒有鏡射。相機沒開就回答沒開，不會給舊的。', none],
+    ['get_pose', '使用者現在的姿勢：關節位置、在鏡頭和像教練的分數、提醒的話；還有教練現在的關節。', none],
+    ['get_talk', '說過的話：使用者說的（App 辨識出來的字）和教練說的。since：只要這個時間之後的（上次回答裡的 at），不寫是全部。', takes({ since: { type: 'number', minimum: 0, maximum: 1e15 } }, [])],
+    ['get_context', '一次給齊：這堂課每個動作的步驟、口令、要點、注意事項和檢查標準，現在的姿勢，這堂課到現在的姿勢紀錄，說過的話，設定和裝置，App 自己的 AI。開始時拿一次，之後用 since 只拿新的。內容長會分頁：回答裡有 next，就用 next 再要下一頁。', takes({ since: { type: 'number', minimum: 0, maximum: 1e15 }, next: { type: 'string', maxLength: 40 } }, [])],
   ]],
   ['說話', [
     ['say', `讓教練說一句話，也寫在畫面上。AI 要對使用者說的話都用這個，不要自己出聲：只有一個聲音。最多 ${SAY_MOST} 個字；她正在講就排在後面。`, takes({ text: { type: 'string', minLength: 1, maxLength: SAY_MOST } })],
+  ]],
+  ['麥克風、相機和 App 自己的 AI', [
+    ['set_microphone', 'App 的麥克風開或關。你自己在聽使用者說話時，先把 App 的關掉，才不會兩邊都回答。連線結束會還原。相機關著時開不了。', takes({ on: { type: 'boolean' } })],
+    ['set_local_ai', 'App 自己的 AI（在手機上跑的小模型）開或關。你在當教練的助手時可以關掉，讓手機涼一點、只有你回答。連線結束會還原。', takes({ on: { type: 'boolean' } })],
+    ['camera_off', '關掉相機。要打開只有使用者自己能按，你不能。', none],
   ]],
   ['上課', [
     ['start_lesson', '回瑜伽館開始一堂課。course：課程的 id，不寫是現在這一堂；number：從第幾個動作開始，不寫是第 1 個。換到別的課程時頁面會重新載入，約 5 到 20 秒後 get_state 才有回答。', takes({ course: { type: 'string' }, number: { type: 'integer', minimum: 1, maximum: 99 } }, [])],
@@ -40,7 +50,11 @@ const GROUPS = [
     ['skip_show', '跳過表演，直接上課。', none],
   ]],
 ];
-export const REMOTE_GROUPS = Object.freeze(GROUPS.map(([name, tools]) => Object.freeze({ name, tools: Object.freeze(tools.map(([n, description, inputSchema]) => Object.freeze({ name: n, description, inputSchema }))) })));
+// What an AI's own app asks before it lets it (MCP's tool annotations; ChatGPT asks the person each time where nothing is said): looking changes
+// nothing, and nothing here deletes anything or reaches beyond the app.
+const LOOKS = new Set(['get_state', 'is_speaking', 'list_lessons', 'list_levels', 'screenshot', 'camera_picture', 'get_pose', 'get_talk', 'get_context']);
+const hints = name => Object.freeze({ readOnlyHint: LOOKS.has(name), destructiveHint: false, openWorldHint: false });
+export const REMOTE_GROUPS = Object.freeze(GROUPS.map(([name, tools]) => Object.freeze({ name, tools: Object.freeze(tools.map(([n, description, inputSchema]) => Object.freeze({ name: n, description, inputSchema, annotations: hints(n) }))) })));
 export const REMOTE_TOOLS = Object.freeze(REMOTE_GROUPS.flatMap(g => g.tools));
 const TOOL = new Map(REMOTE_TOOLS.map(t => [t.name, t])), COACH = new Set([...COACH_TOOLS.map(t => t.name), 'again_level']), OF_LEVELS = new Set(LEVEL_TOOLS);
 
@@ -64,11 +78,13 @@ export function wrongArguments({ inputSchema: s }, args) {
  * app: what the page gives (app.js): ready(), state() → what get_state says, courses() → [{ id, name, current, lessons: [{ number, name, seconds }] }], levels() → the
  * levels' flow or null, town() → play-mode's { active(), api } or null, lesson: { start(number), open(course, number), dispatch(action) }, inLesson(), inHall() (in the yoga hall, no Tour on),
  * menu: { open(), close() }, press(id): the button's own press, option(name) → { on, press() }, view(side), say(text) → false when her voice is off,
- * speaking() → { speaking, waiting }, picture() → { mime, base64 } | Promise.
+ * speaking() → { speaking, waiting }, picture() → { mime, base64 } | Promise, camera() → the same or null when it is not on, pose(), talk(since), context({ since, next })
+ * → null: no such page, microphone(on), localAI(on), cameraOff() → { ok, text } | { ok: false, error }.
  * → { list(), call(name, args) → Promise<{ ok, text?, data?, image?, error?, why? }> }; why: 'unknown' | 'arguments' | 'now' (it cannot be done now) | 'failed'.
  */
 export function createRemoteCommands(app) {
   const no = error => ({ ok: false, why: 'now', error }), did = (text, data) => ({ ok: true, text, ...(data === undefined ? {} : { data }) });
+  const said = r => (r.ok ? did(r.text) : no(r.error));
   const NO_LESSON = '現在沒有在上課。先用 start_lesson。';
   const show = name => app.levels()?.command({ name, arguments: {} }, 'remote') ?? null; // null: no show on now
   const lesson = (action, text) => { if (!app.inLesson()) return no(NO_LESSON); app.menu.close(); app.lesson.dispatch({ ...action, by: 'remote' }); return did(text); };
@@ -83,6 +99,11 @@ export function createRemoteCommands(app) {
     list_lessons: () => did('', app.courses()),
     list_levels: () => { const s = app.levels()?.state; return s ? did('', s.levels.map(l => ({ number: l.number, name: l.name, done: s.done.includes(l.id) }))) : no('小鎮還在準備，等一下再試。'); },
     async screenshot() { const image = await app.picture(); return image ? { ok: true, text: '現在的 3D 畫面', image } : no('3D 畫面還沒好。'); },
+    camera_picture() { const image = app.camera(); return image ? { ok: true, text: '現在相機看到的', image } : no('相機沒開，或還沒有畫面。只有使用者自己能打開：請他按畫面上方的相機。'); },
+    get_pose: () => did('', app.pose()),
+    get_talk: ({ since }) => did('', app.talk(since)),
+    get_context({ since, next }) { const page = app.context({ since, next }); return page ? did(page.next ? `第 ${page.page} 頁，共 ${page.pages} 頁。下一頁：get_context {"next":"${page.next}"}` : '', page) : { ok: false, why: 'arguments', error: '沒有這一頁，或太久了。不寫 next，重新拿一次。' }; },
+    set_microphone: ({ on }) => said(app.microphone(on)), set_local_ai: ({ on }) => said(app.localAI(on)), camera_off: () => said(app.cameraOff()),
     say: ({ text }) => (app.say(text.trim()) === false ? did('教練的聲音關著，只寫在畫面上。') : did('好，教練會說。')),
     start_lesson({ course, number = 1 }) {
       const all = app.courses(), one = course === undefined ? all.find(c => c.current) : all.find(c => c.id === course);
@@ -112,7 +133,7 @@ export function createRemoteCommands(app) {
     async call(name, args = {}) {
       const tool = TOOL.get(name); if (!tool) return { ok: false, why: 'unknown', error: `沒有「${name}」這個指令。` };
       const wrong = wrongArguments(tool, args); if (wrong) return { ok: false, why: 'arguments', error: wrong };
-      if (!app.ready() && !['get_state', 'is_speaking', 'list_lessons'].includes(name)) return no('教練還在準備，等一下再試。');
+      if (!app.ready() && !['get_state', 'is_speaking', 'list_lessons', 'get_talk', 'camera_off'].includes(name)) return no('教練還在準備，等一下再試。');
       try {
         if (!COACH.has(name)) return await does[name](args);
         const town = app.town(); if (!town) return no('小鎮還在準備，等一下再試。');

@@ -8,7 +8,7 @@ import { REMOTE_GROUPS } from './remote-commands.js?v=0.20.58';
 export const MCP_NOW = '2026-07-28', MCP_BEFORE = Object.freeze(['2025-11-25', '2025-06-18', '2025-03-26']);
 const META = 'io.modelcontextprotocol/', JSON_TYPE = 'application/json; charset=utf-8';
 const NAME = 'yoga-3d-city';
-const INSTRUCTIONS = '這是 Yoga 3D City，手機上的 3D 瑜伽教練。先用 get_state 看現在在哪。你負責聽使用者要什麼、變成指令；要對使用者說的話用 say 交給教練說，不要自己出聲。使用者說痛、暈或不舒服，先 pause，請使用者休息。';
+const INSTRUCTIONS = '這是 Yoga 3D City，手機上的 3D 瑜伽教練。先用 get_state 看現在在哪。你負責聽使用者要什麼、變成指令；要對使用者說的話用 say 交給教練說，不要自己出聲。使用者說痛、暈或不舒服，先 pause，請使用者休息。使用者同意過把 App 的資料給你，包含相機畫面：只在幫忙時拿，不要存。';
 
 /** The guide an AI reads first: made from the list, so it cannot say something else than the app does. */
 export function agentGuide({ groups = REMOTE_GROUPS, version = '' } = {}) {
@@ -20,6 +20,8 @@ export function agentGuide({ groups = REMOTE_GROUPS, version = '' } = {}) {
 
 ## 先知道
 - **只有一個聲音。** 你負責聽使用者說話，把要做的事變成指令。你要說的話用 \`say\` 交給教練說，不要自己出聲。
+- **只有一個在聽。** 你自己聽得到使用者時，用 \`set_microphone\` 把 App 的麥克風關掉，也可以用 \`set_local_ai\` 關掉 App 自己的 AI，不然兩邊都會回答。
+- **使用者同意過把資料給你**：相機看到的、姿勢、說過的話、課程。相機畫面是真的人，只在要看動作時拿，不要存、不要傳給別人。App 會讓使用者看到你在拿。
 - 不確定現在在哪，先用 \`get_state\`。做完一件事也用它確認。
 - App 要在手機的畫面上才有回應；手機鎖住或切到別的 App 就連不到。換課程會重新載入頁面，等 5 到 20 秒再試。
 - 瑜伽是運動：使用者說痛、暈或不舒服，先 \`pause\`，請使用者休息，不要繼續。
@@ -30,11 +32,13 @@ export function agentGuide({ groups = REMOTE_GROUPS, version = '' } = {}) {
 - **MCP**：\`POST /mcp\`（Streamable HTTP）。
 - **REST**：
   - \`GET /agent.md\`：這份說明。\`GET /tools\`：全部指令和參數（JSON）。
-  - \`GET /state\`、\`GET /lessons\`、\`GET /levels\`、\`GET /screenshot\`（JPEG）。
+  - \`GET /state\`、\`GET /lessons\`、\`GET /levels\`、\`GET /pose\`、\`GET /talk\`、\`GET /context\`、\`GET /screenshot\`（3D 畫面）、\`GET /camera\`（使用者，JPEG）。
   - \`POST /tools/<指令>\`：內容是參數的 JSON 物件，沒有參數可以空白。例：\`POST /tools/walk\`，內容 \`{"direction":"forward","distance_cm":200}\`。
   - 回答：\`{"ok":true,"text":"…","data":…}\`；不成是 \`{"ok":false,"error":"…"}\`。400 參數不對、404 沒有這個指令、409 現在不能做。
 
 ## 常用的做法
+- 剛連上：\`get_context\` 拿一次完整的，看回答裡有沒有 \`next\`；之後用 \`since\` 只拿新的，平常用短的 \`get_state\`。
+- 看使用者做得對不對：\`get_pose\`，要親眼看再用 \`camera_picture\`，和 \`screenshot\` 裡的教練比。
 - 開始上課：\`list_lessons\` → \`start_lesson\` → \`play\`／\`pause\`／\`speed\`。
 - 在小鎮走走：\`go_to_town\` → \`walk\`、\`turn\`、\`camera\`、\`take_taxi\`。方向 forward、left 是教練自己的，north、east 是地圖的。
 - 玩一關：\`list_levels\` → \`go_level\`。她走過去、開門、表演、上課；表演可以 \`pause\`、\`play\`、\`skip_show\`。
@@ -43,7 +47,7 @@ export function agentGuide({ groups = REMOTE_GROUPS, version = '' } = {}) {
 
 ${groups.map(table).join('\n')}
 ## 做不到的
-相機和麥克風、相機畫面、回報問題、刪除或上傳使用者的東西、連線的開關和 key。這些只有使用者自己能動。
+打開相機、回報問題、刪除或上傳使用者的東西、連線的開關和 key。這些只有使用者自己能動。麥克風的錄音也沒有，只有辨識出來的字。
 `;
 }
 
@@ -51,7 +55,7 @@ export function createRemoteHttp({ commands, version = '' }) {
   const json = (status, value, headers) => ({ status, type: JSON_TYPE, body: JSON.stringify(value), ...(headers ? { headers } : {}) });
   const STATUS = { unknown: 404, arguments: 400, now: 409, failed: 500 }, serverInfo = { name: NAME, version: version || '0' };
   const plain = r => (r.ok ? { ok: true, ...(r.text ? { text: r.text } : {}), ...(r.data === undefined ? {} : { data: r.data }) } : { ok: false, error: r.error });
-  const READS = { '/state': 'get_state', '/lessons': 'list_lessons', '/levels': 'list_levels', '/screenshot': 'screenshot' };
+  const READS = { '/state': 'get_state', '/lessons': 'list_lessons', '/levels': 'list_levels', '/screenshot': 'screenshot', '/camera': 'camera_picture', '/pose': 'get_pose', '/talk': 'get_talk', '/context': 'get_context' };
   const answer = r => (r.image ? { status: 200, type: r.image.mime, body: r.image.base64, base64: true } : json(r.ok ? 200 : STATUS[r.why] || 500, plain(r)));
 
   async function rest(method, path, body) {

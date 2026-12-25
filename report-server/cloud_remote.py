@@ -1,0 +1,610 @@
+"""An AI in the cloud (Claude, ChatGPT) works the owner's own phone (docs/REMOTE.md).
+
+The phone calls in and stays on the line (a WebSocket, /api/remote/phone); the AI asks over https (/mcp); this passes the one to the
+other and knows nothing of what is asked: the commands, the guide and MCP's answers are the app's (src/flow/remote-http.js).
+
+Who may come in:
+  the phone   one, paired with a code made on this Mac:  python3 report-server/cloud_remote.py pair
+  the AI      OAuth 2.1 with PKCE (S256), for the two services' own published callback addresses; the owner says yes on the
+              login page with a code that only the paired phone shows. There is no password.
+Off until:                                                python3 report-server/cloud_remote.py on      (off: everybody is cut off)
+
+Kept in ~/.yoga2/cloud-remote.json, for this user only (0600): the hashes of what was given out, never the thing itself. No code, key or
+token is printed or logged, but the pairing code that `pair` is asked for. Standard library only.
+"""
+import base64
+import hashlib
+import hmac
+import html
+import json
+import os
+import re
+import secrets
+import struct
+import sys
+import tempfile
+import threading
+import time
+from urllib.parse import parse_qs, quote, urlencode, urlsplit
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from limits import HourDay  # noqa: E402
+
+HOME = os.path.expanduser('~/.yoga2')
+LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'  # none that look alike
+CODE = 8                      # letters of a code somebody types: 40 bits, for minutes, a few tries
+CODE_LASTS, TRIES = 300, 5
+PAIR_LASTS = 600
+GRANT_LASTS = 60              # the code in the way back to the AI
+ACCESS_LASTS, REFRESH_LASTS = 3600, 90 * 86400
+GRACE = 60                    # a refresh whose answer was lost may be asked again
+BODY, FRAME = 64 << 10, 4 << 20
+ANSWER = 25                   # seconds the phone has
+QUIET = 75                    # a phone that says nothing for so long is gone (it pings every 25 s)
+TOGETHER = 8                  # questions at once
+
+# Where the login may lead back to: the addresses the two services publish, nothing else. So a client needs no registration here and
+# nothing is fetched from an address somebody gives.
+# https://claude.com/docs/connectors/building/authentication  https://developers.openai.com/apps-sdk/build/auth
+CLIENTS = {
+    'Claude': (re.compile(r'https://claude\.(ai|com)/[\w./-]+'), re.compile(r'https://claude\.(ai|com)/api/mcp/auth_callback')),
+    'ChatGPT': (re.compile(r'https://chatgpt\.com/oauth/[\w./-]+'), re.compile(r'https://chatgpt\.com/(connector_platform_oauth_redirect|connector/oauth/[\w-]{1,128})')),
+}
+REGISTERED = {'yoga-claude': 'Claude', 'yoga-chatgpt': 'ChatGPT'}  # for a client that registers (RFC 7591): always the same, nothing is kept
+SCOPES = ['yoga', 'offline_access']
+# What an AI asks as it is set up, in MCP's older way and its newer one.
+NEWER = '2026-07-28'
+META = {'_meta': {'io.modelcontextprotocol/protocolVersion': NEWER, 'io.modelcontextprotocol/clientCapabilities': {}}}
+SETUP = {'initialize': ({}, {'protocolVersion': '2025-11-25', 'capabilities': {}, 'clientInfo': {'name': 'host', 'version': '1'}}),
+         'tools/list': ({'mcp-protocol-version': '2025-11-25'}, {}),
+         'server/discover': ({'mcp-protocol-version': NEWER, 'mcp-method': 'server/discover'}, META)}
+
+
+def digest(secret):
+    return hashlib.sha256(secret.encode()).hexdigest()
+
+
+def same(secret, kept):
+    return bool(secret) and bool(kept) and hmac.compare_digest(digest(secret), kept)
+
+
+def new_code():
+    return ''.join(secrets.choice(LETTERS) for _ in range(CODE))
+
+
+def typed(code):
+    """A code as somebody types it: small letters, a dash or a space in the middle."""
+    return re.sub(r'[\s-]', '', str(code or '')).upper()
+
+
+def client_of(client_id):
+    name = REGISTERED.get(client_id)
+    return name or next((n for n, (ids, _) in CLIENTS.items() if ids.fullmatch(client_id or '')), None)
+
+
+class Store:
+    """What is kept between two starts. Two programs write it (the host, and the command line on the same Mac): each change reads it first."""
+
+    def __init__(self, folder=HOME):
+        self.folder, self.path = folder, os.path.join(folder, 'cloud-remote.json')
+        self.switch, self.pairing = os.path.join(folder, 'cloud-remote.on'), os.path.join(folder, 'cloud-remote-pair.json')
+        self.lock = threading.RLock()
+
+    @property
+    def on(self):
+        return os.path.exists(self.switch)
+
+    def turn(self, on):
+        if on:
+            self._write(self.switch, {'on': True})
+        elif self.on:
+            os.remove(self.switch)
+
+    def _write(self, path, value):
+        os.makedirs(self.folder, mode=0o700, exist_ok=True)
+        fd, temp = tempfile.mkstemp(dir=self.folder, prefix='.cloud-')  # 0600 from its birth
+        with os.fdopen(fd, 'w') as f:
+            json.dump(value, f)
+        os.replace(temp, path)
+
+    @staticmethod
+    def _read(path):
+        try:
+            with open(path) as f:
+                value = json.load(f)
+            return value if isinstance(value, dict) else {}
+        except (OSError, ValueError):
+            return {}
+
+    def read(self):
+        return {'phone': None, 'logins': [], **self._read(self.path)}
+
+    def change(self, how):
+        with self.lock:
+            value = self.read()
+            result = how(value)
+            now = time.time()
+            value['logins'] = [g for g in value['logins'] if g['until'] > now]
+            self._write(self.path, value)
+            return result
+
+    def pair_code(self, now=None):
+        code = new_code()
+        self._write(self.pairing, {'code': digest(code), 'until': (now or time.time()) + PAIR_LASTS, 'tries': 0})
+        return code
+
+    def pair(self, code, now=None):
+        """The phone's own key for a right code, once; None for a wrong or an old one."""
+        with self.lock:
+            waiting = self._read(self.pairing)
+            if not waiting or waiting['until'] < (now or time.time()) or waiting['tries'] >= TRIES:
+                return None
+            if not same(typed(code), waiting['code']):
+                self._write(self.pairing, {**waiting, 'tries': waiting['tries'] + 1})
+                return None
+            os.remove(self.pairing)
+            return self.new_phone()
+
+    def new_phone(self):
+        """Another key for the phone; whoever was logged in is out, and so is the phone paired before."""
+        key = secrets.token_urlsafe(32)
+
+        def how(value):
+            value.update(phone=digest(key), logins=[])
+        self.change(how)
+        return key
+
+
+class Socket:
+    """One WebSocket, the server's end (RFC 6455): whole text messages, one writer at a time."""
+    GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11'
+
+    def __init__(self, connection, reader):
+        self.connection, self.reader, self.lock, self.closed = connection, reader, threading.Lock(), False
+
+    @classmethod
+    def accept(cls, key):
+        return base64.b64encode(hashlib.sha1((key + cls.GUID).encode()).digest()).decode()
+
+    def _send(self, kind, data):
+        size = len(data)
+        head = bytes([0x80 | kind]) + (bytes([size]) if size < 126 else struct.pack('!BH', 126, size) if size < 65536 else struct.pack('!BQ', 127, size))
+        with self.lock:
+            self.connection.sendall(head + data)
+
+    def send(self, value):
+        self._send(1, json.dumps(value, ensure_ascii=False).encode())
+
+    def close(self):
+        if not self.closed:
+            self.closed = True
+            try:
+                self._send(8, struct.pack('!H', 1000))
+            except OSError:
+                pass
+            try:
+                self.connection.shutdown(2)
+            except OSError:
+                pass
+
+    def _exactly(self, n):
+        data = self.reader.read(n)
+        if len(data) != n:
+            raise ConnectionError('gone')
+        return data
+
+    def receive(self):
+        """The next whole text message as JSON ({}: a ping); ConnectionError when the other end is gone or breaks the rules."""
+        whole = b''
+        while True:
+            first, second = self._exactly(2)
+            kind, size = first & 15, second & 127
+            if size == 126:
+                size, = struct.unpack('!H', self._exactly(2))
+            elif size == 127:
+                size, = struct.unpack('!Q', self._exactly(8))
+            if not second & 128 or first & 0x70 or len(whole) + size > FRAME:
+                raise ConnectionError('bad frame')
+            mask, data = self._exactly(4), self._exactly(size)
+            data = (int.from_bytes(data, 'big') ^ int.from_bytes((mask * (size // 4 + 1))[:size], 'big')).to_bytes(size, 'big') if size else b''
+            if kind == 8:
+                raise ConnectionError('closed')
+            if kind == 9:
+                self._send(10, data)
+                if not whole:
+                    return {}  # still there, and nothing said: whoever waits may look whether this is still on
+            elif kind in (0, 1):
+                whole += data
+                if first & 128:
+                    try:
+                        value = json.loads(whole)
+                    except ValueError as error:
+                        raise ConnectionError('not JSON') from error
+                    if not isinstance(value, dict):
+                        raise ConnectionError('not an object')
+                    return value
+            elif kind != 10:
+                raise ConnectionError('bad kind')
+
+
+class CloudRemote:
+    def __init__(self, base, store=None, now=time.time, answer=ANSWER):
+        """base: the one public address this is for, https://… without a slash at the end."""
+        self.base, self.host, self.resource = base.rstrip('/'), urlsplit(base).netloc.lower(), base.rstrip('/') + '/mcp'
+        self.store, self.now, self.answer = store or Store(), now, answer
+        self.lock, self.phone, self.waiting = threading.Lock(), None, {}
+        self.login, self.grants = None, {}   # the code the phone shows now; the codes on their way back to an AI
+        self.kept, self.learning = {}, threading.Lock()  # the phone's last answers to what an AI asks as it is set up
+        self.tries, self.asked = HourDay(), HourDay()
+
+    # ---- the phone ----
+
+    def phone_in(self, socket):
+        with self.lock:
+            before, self.phone = self.phone, socket
+        if before:
+            before.close()
+
+    def phone_out(self, socket):
+        with self.lock:
+            if self.phone is socket:
+                self.phone = None  # the code it shows stays good for its minutes: whoever logs in on the same phone has left the app for the browser
+                left, self.waiting = self.waiting, {}
+            else:
+                left = {}
+        for question in left.values():
+            question['done'].set()
+
+    def serve_phone(self, socket):
+        """The phone's line, till it is hung up. What it says: an answer { id, status, type, body, headers }, or a wish of its owner's { do }."""
+        self.phone_in(socket)
+        try:
+            socket.send({'state': self.state()})
+            while self.store.on:
+                if len(self.kept) < len(SETUP) and not self.learning.locked():
+                    threading.Thread(target=self.learn, daemon=True).start()
+                said = socket.receive()
+                if 'id' in said:
+                    with self.lock:
+                        question = self.waiting.pop(said['id'], None) if self.phone is socket else None
+                    if question:
+                        question['answer'] = said
+                        question['done'].set()
+                elif said.get('do') == 'code':
+                    code = new_code()
+                    with self.lock:
+                        self.login = {'code': digest(code), 'until': self.now() + CODE_LASTS, 'tries': 0}
+                    socket.send({'code': code, 'lasts': CODE_LASTS})
+                elif said.get('do') == 'new-key':
+                    key = self.store.new_phone()
+                    with self.lock:
+                        self.login, self.grants, self.kept = None, {}, {}
+                    socket.send({'key': key, 'state': self.state()})
+                elif said.get('do') == 'state':
+                    socket.send({'state': self.state()})
+        except (ConnectionError, OSError, KeyError, TypeError):
+            pass
+        finally:
+            self.phone_out(socket)
+            socket.close()
+
+    def learn(self):
+        """What an AI asks as it is set up, asked of the phone as soon as it is there: an AI may log in while the phone is away. Not known
+        yet (the app's page still loads): again at the phone's next word."""
+        with self.learning:
+            for what, (headers, params) in SETUP.items():
+                if what not in self.kept:
+                    answer = self.ask({'method': 'POST', 'path': '/mcp', 'headers': headers, 'body': json.dumps({'jsonrpc': '2.0', 'id': 0, 'method': what, 'params': params})})
+                    if not answer or answer.get('status') != 200:
+                        return
+                    self.kept[what] = answer['body']
+
+    def state(self):
+        return {'ais': sorted({g['name'] for g in self.store.read()['logins'] if g['until'] > self.now()})}
+
+    def ask(self, request):
+        """The phone's answer, or None: it is not on the line, or took too long."""
+        question, number = {'done': threading.Event(), 'answer': None}, secrets.token_hex(8)
+        with self.lock:
+            socket = self.phone
+            if not socket or len(self.waiting) >= TOGETHER:
+                return None
+            self.waiting[number] = question
+        try:
+            socket.send({'id': number, **request})
+            question['done'].wait(self.answer)
+        except OSError:
+            pass
+        with self.lock:
+            self.waiting.pop(number, None)
+        return question['answer']
+
+    # ---- who the AI is ----
+
+    def token(self, bearer):
+        kind, _, secret = (bearer or '').partition(' ')
+        if kind.lower() != 'bearer' or not secret.strip():
+            return None
+        return next((g for g in self.store.read()['logins'] if same(secret.strip(), g['access']) and g['access_until'] > self.now()), None)
+
+    def right_code(self, code):
+        """True once for the code the phone shows."""
+        with self.lock:
+            login = self.login
+            if not login or login['until'] < self.now() or login['tries'] >= TRIES:
+                return False
+            if not same(typed(code), login['code']):
+                login['tries'] += 1
+                return False
+            self.login = None
+            return True
+
+    def request_wrong(self, q):
+        """What is wrong with a login somebody was sent to: (who, words). Where it leads back to is looked at first: a wrong one is never led to."""
+        name = client_of(q.get('client_id'))
+        if not name or not CLIENTS[name][1].fullmatch(q.get('redirect_uri', '')):
+            return None, '這不是 Claude 或 ChatGPT 的登入要求。'
+        if q.get('response_type') != 'code':
+            return name, 'unsupported_response_type'
+        if q.get('code_challenge_method') != 'S256' or not re.fullmatch(r'[\w-]{43}', q.get('code_challenge', '')):
+            return name, 'invalid_request'
+        if q.get('resource', self.resource).rstrip('/') != self.resource:
+            return name, 'invalid_target'
+        return name, None
+
+    def back(self, q, **more):
+        """The way back to the AI, with who this is (RFC 9207)."""
+        uri = q['redirect_uri']
+        return uri + ('&' if '?' in uri else '?') + urlencode({**more, **({'state': q['state']} if q.get('state') else {}), 'iss': self.base})
+
+    def grant(self, name, q):
+        code = secrets.token_urlsafe(32)
+        with self.lock:
+            now = self.now()
+            self.grants = {k: g for k, g in self.grants.items() if g['until'] > now}
+            self.grants[digest(code)] = {'name': name, 'client': q['client_id'], 'uri': q['redirect_uri'], 'challenge': q['code_challenge'], 'scope': ' '.join(s for s in SCOPES if s in q.get('scope', '').split()) or SCOPES[0], 'until': now + GRANT_LASTS}
+        return code
+
+    def tokens(self, form):
+        """(status, answer) of the token endpoint."""
+        no = lambda error: (400, {'error': error})  # noqa: E731
+        if form.get('resource', self.resource).rstrip('/') != self.resource:
+            return no('invalid_target')
+        access, refresh, now = secrets.token_urlsafe(32), secrets.token_urlsafe(32), self.now()
+        fresh = {'access': digest(access), 'access_until': now + ACCESS_LASTS, 'refresh': digest(refresh), 'until': now + REFRESH_LASTS}
+        # The scope is what was asked for: the official MCP client refuses a token that has more.
+        good = lambda scope: (200, {'access_token': access, 'token_type': 'Bearer', 'expires_in': ACCESS_LASTS, 'refresh_token': refresh, 'scope': scope})  # noqa: E731
+        if form.get('grant_type') == 'authorization_code':
+            with self.lock:
+                grant = self.grants.pop(digest(form.get('code', '')), None)  # once, right or wrong
+            proof = base64.urlsafe_b64encode(hashlib.sha256(form.get('code_verifier', '').encode()).digest()).rstrip(b'=').decode()
+            if not grant or grant['until'] < now or grant['client'] != form.get('client_id') or grant['uri'] != form.get('redirect_uri') or not hmac.compare_digest(proof, grant['challenge']):
+                return no('invalid_grant')
+            self.store.change(lambda value: value['logins'].append({'name': grant['name'], 'client': grant['client'], 'scope': grant['scope'], **fresh}))
+            return good(grant['scope'])
+        if form.get('grant_type') == 'refresh_token':
+            def renew(value):
+                for login in value['logins']:
+                    if login['client'] != form.get('client_id') or login['until'] <= now:
+                        continue
+                    if same(form.get('refresh_token'), login['refresh']) or (same(form.get('refresh_token'), login.get('before')) and now - login.get('at', 0) < GRACE):
+                        login.update(before=login['refresh'], at=now, **fresh)
+                        return login['scope']
+                    if same(form.get('refresh_token'), login.get('before')):  # an old one again: somebody has a copy, so nobody stays in by it
+                        login['until'] = 0
+                return None
+            scope = self.store.change(renew)
+            return good(scope) if scope else no('invalid_grant')
+        return no('unsupported_grant_type')
+
+    # ---- what is asked over https ----
+
+    def metadata(self, path):
+        if path in ('/.well-known/oauth-protected-resource', '/.well-known/oauth-protected-resource/mcp'):
+            return {'resource': self.resource, 'authorization_servers': [self.base], 'scopes_supported': ['yoga'], 'bearer_methods_supported': ['header'], 'resource_name': 'Yoga 3D City'}
+        if path in ('/.well-known/oauth-authorization-server', '/.well-known/openid-configuration'):
+            return {'issuer': self.base, 'authorization_endpoint': f'{self.base}/oauth/authorize', 'token_endpoint': f'{self.base}/oauth/token', 'registration_endpoint': f'{self.base}/oauth/register',
+                    'response_types_supported': ['code'], 'grant_types_supported': ['authorization_code', 'refresh_token'], 'code_challenge_methods_supported': ['S256'],
+                    'token_endpoint_auth_methods_supported': ['none'], 'client_id_metadata_document_supported': True, 'authorization_response_iss_parameter_supported': True, 'scopes_supported': SCOPES}
+        return None
+
+    ROUTES = re.compile(r'/mcp|/oauth/(authorize|token|register)|/\.well-known/(oauth-protected-resource(/mcp)?|oauth-authorization-server|openid-configuration)|/api/remote/(phone|pair)')
+
+    def handles(self, http):
+        """Takes the request when it is one of these, on the one public address, and this is on. http: the server's handler."""
+        path = http.path.split('?')[0]
+        if not self.ROUTES.fullmatch(path) or not self.store.on or (http.headers.get('Host') or '').lower() != self.host:
+            return False
+        http.requestline = f'{http.command} {path}'  # the log has where, never what came with it
+        try:
+            self.route(http, path)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+        return True
+
+    def send(self, http, status, body, kind='application/json; charset=utf-8', headers=()):
+        data = body if isinstance(body, bytes) else body.encode() if isinstance(body, str) else json.dumps(body, ensure_ascii=False).encode()
+        http.send_response(status)
+        for name, value in (('Content-Type', kind), ('Content-Length', str(len(data))), ('Cache-Control', 'no-store'), ('X-Content-Type-Options', 'nosniff'), ('Referrer-Policy', 'no-referrer'), *headers):
+            http.send_header(name, value)
+        http.end_headers()
+        if http.command != 'HEAD':
+            http.wfile.write(data)
+
+    def body(self, http):
+        """The request's body, or None after an answer that says why not."""
+        try:
+            length = int(http.headers.get('Content-Length') or 0)
+        except ValueError:
+            length = -1
+        if not 0 <= length <= BODY:
+            http.close_connection = True
+            self.send(http, 413 if length > 0 else 400, {'error': 'invalid_request'})
+            return None
+        return http.rfile.read(length).decode('utf-8', 'replace')
+
+    def route(self, http, path):
+        method = http.command
+        if path.startswith('/.well-known/'):
+            return self.send(http, 200, self.metadata(path)) if method == 'GET' else self.send(http, 405, {'error': 'GET'}, headers=[('Allow', 'GET')])
+        if path == '/api/remote/phone':
+            return self.phone_line(http)
+        if path == '/oauth/authorize' and method == 'GET':
+            q = {k: v[0] for k, v in parse_qs(urlsplit(http.path).query).items()}
+            return self.login_page(http, q)
+        if method == 'POST':
+            text = self.body(http)
+            if text is None:
+                return None
+            return {'/mcp': self.mcp, '/oauth/authorize': self.login_done, '/oauth/token': self.token_asked, '/oauth/register': self.register, '/api/remote/pair': self.pair}[path](http, text)
+        return self.send(http, 405, {'error': 'POST'}, headers=[('Allow', 'POST')])
+
+    def where_from(self, http):
+        from server import client_ip
+        return client_ip(http.headers, http.client_address[0])
+
+    def pair(self, http, text):
+        if self.tries.take(self.where_from(http), 10, 60):
+            return self.send(http, 429, {'error': 'too many'})
+        try:
+            code = json.loads(text).get('code')
+        except (ValueError, AttributeError):
+            code = None
+        key = self.store.pair(code, self.now())
+        with self.lock:
+            line = self.phone if key else None
+        if line:
+            line.close()  # the phone paired before
+        return self.send(http, 200, {'key': key}) if key else self.send(http, 403, {'error': 'wrong code'})
+
+    def phone_line(self, http):
+        key = http.headers.get('Sec-WebSocket-Key')
+        if (http.headers.get('Upgrade') or '').lower() != 'websocket' or not key or http.command != 'GET' or http.headers.get('Origin'):
+            return self.send(http, 400, {'error': 'a phone calls here'})
+        kind, _, secret = (http.headers.get('Authorization') or '').partition(' ')
+        if kind.lower() != 'bearer' or not same(secret.strip(), self.store.read()['phone']):
+            return self.send(http, 401, {'error': 'not paired'})
+        http.log_request(101)
+        http.connection.sendall(('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n'
+                                 f'Sec-WebSocket-Accept: {Socket.accept(key.strip())}\r\n\r\n').encode())
+        http.close_connection = True
+        http.connection.settimeout(QUIET)
+        return self.serve_phone(Socket(http.connection, http.rfile))
+
+    def register(self, http, text):
+        try:
+            asked = json.loads(text)
+            uris = asked.get('redirect_uris')
+        except (ValueError, AttributeError):
+            uris = None
+        name = next((n for n, (_, back) in CLIENTS.items() if isinstance(uris, list) and uris and all(isinstance(u, str) and back.fullmatch(u) for u in uris)), None)
+        if not name:
+            return self.send(http, 400, {'error': 'invalid_redirect_uri'})
+        client = next(i for i, n in REGISTERED.items() if n == name)
+        return self.send(http, 201, {'client_id': client, 'client_name': name, 'redirect_uris': uris, 'token_endpoint_auth_method': 'none', 'grant_types': ['authorization_code', 'refresh_token'], 'response_types': ['code']})
+
+    def token_asked(self, http, text):
+        status, answer = self.tokens({k: v[0] for k, v in parse_qs(text).items()})
+        return self.send(http, status, answer)
+
+    PAGE = '''<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>登入 Yoga 3D City</title>
+<style>body{{font:17px/1.7 -apple-system,"PingFang TC","Noto Sans TC",sans-serif;max-width:26rem;margin:8vh auto;padding:0 1.2rem;color:#24302c;background:#f6f8f4}}h1{{font-size:1.4rem}}input,button{{font:inherit;box-sizing:border-box;width:100%;padding:.8rem;border-radius:12px;border:1px solid #b9c8bd}}input[name=code]{{font-size:1.5rem;letter-spacing:.2em;text-align:center;text-transform:uppercase}}button{{margin-top:1rem;background:#1f5c47;color:#fff;border:0}}.wrong{{color:#a12c2c}}</style>
+<h1>{title}</h1>{body}</html>'''
+
+    def page(self, http, status, title, body):
+        self.send(http, status, self.PAGE.format(title=html.escape(title), body=body), 'text/html; charset=utf-8',
+                  [('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; form-action 'self' https://claude.ai https://claude.com https://chatgpt.com; frame-ancestors 'none'; base-uri 'none'"), ('X-Frame-Options', 'DENY')])
+
+    def login_page(self, http, q, wrong=''):
+        name, error = self.request_wrong(q)
+        if not name:
+            return self.page(http, 400, '不能登入', f'<p>{html.escape(error)}</p>')
+        if error:
+            return self.lead(http, self.back(q, error=error))
+        keep = ''.join(f'<input type="hidden" name="{k}" value="{html.escape(q[k], quote=True)}">' for k in ('client_id', 'redirect_uri', 'response_type', 'code_challenge', 'code_challenge_method', 'state', 'resource', 'scope') if k in q)
+        return self.page(http, 403 if wrong else 200, f'讓 {name} 操作你的 Yoga 3D City？', f'''<p>{name} 可以上課、走小鎮、移動鏡頭、讓教練說話，也看得到 3D 畫面。看不到相機，也聽不到麥克風。</p>
+<p>在 iPhone 的 App 打開 ⋯ →「語音與 AI」→「讓雲端的 AI 操作」，按「登入碼」，把看到的字輸入這裡。</p>{f'<p class="wrong" role="alert">{wrong}</p>' if wrong else ''}
+<form method="post" action="/oauth/authorize">{keep}<input name="code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="12" required autofocus aria-label="登入碼"><button>同意，讓 {name} 操作</button></form><p>不是你要登入的，關掉這一頁就好。</p>''')
+
+    def lead(self, http, where):
+        self.send(http, 302, b'', 'text/plain', [('Location', where)])
+
+    def login_done(self, http, text):
+        q = {k: v[0] for k, v in parse_qs(text).items()}
+        name, error = self.request_wrong(q)
+        if not name or error:
+            return self.login_page(http, q)
+        if self.tries.take(self.where_from(http), 20, 200):
+            return self.login_page(http, q, '試太多次了，一小時後再試。')
+        if not self.right_code(q.get('code')):
+            return self.login_page(http, q, '登入碼不對，或過期了。在 App 裡再按一次「登入碼」，用新的。')
+        return self.lead(http, self.back(q, code=self.grant(name, q)))
+
+    def mcp(self, http, text):
+        login = self.token(http.headers.get('Authorization'))
+        if not login:
+            return self.send(http, 401, {'error': 'invalid_token'}, headers=[('WWW-Authenticate', f'Bearer resource_metadata="{self.base}/.well-known/oauth-protected-resource/mcp", scope="yoga"')])
+        if self.asked.take(login['client'], 1200, 10000):
+            return self.send(http, 429, {'error': 'too many'})
+        try:
+            asked = json.loads(text)
+            what, number = asked.get('method'), asked.get('id')
+        except (ValueError, AttributeError):
+            asked, what, number = None, None, None
+        # As the app's own server takes them: small letters, and never who is logged in.
+        headers = {k.lower(): v for k, v in http.headers.items() if k.lower() in ('mcp-protocol-version', 'mcp-method', 'mcp-name', 'content-type', 'accept')}
+        answer = self.ask({'method': 'POST', 'path': '/mcp', 'headers': headers, 'body': text})
+        # As it is set up an AI asks who this is and what it can do: the phone's own last words, when it is away.
+        setup = what if what in SETUP else None
+        if answer and isinstance(answer.get('status'), int) and isinstance(answer.get('body'), str):
+            if setup and answer['status'] == 200:
+                self.kept[setup] = answer['body']
+            return self.send(http, answer['status'], answer['body'], str(answer.get('type') or 'application/json'))
+        if number is None:
+            return self.send(http, 202, b'')
+        if setup in self.kept:
+            try:
+                return self.send(http, 200, {**json.loads(self.kept[setup]), 'id': number})
+            except ValueError:
+                pass
+        away = '手機現在連不到。請使用者在 iPhone 打開 Yoga 3D City，留在畫面上，再試一次。'
+        if what == 'tools/call':
+            modern = headers.get('mcp-protocol-version', '') >= '2026'
+            return self.send(http, 200, {'jsonrpc': '2.0', 'id': number, 'result': {**({'resultType': 'complete'} if modern else {}), 'content': [{'type': 'text', 'text': away}], 'isError': True}})
+        return self.send(http, 503, {'jsonrpc': '2.0', 'id': number, 'error': {'code': -32000, 'message': away}}, headers=[('Retry-After', '10')])
+
+
+def public_address(path=os.path.expanduser('~/Documents/yoga2/ngrok.json')):
+    """The one address that never changes (tunnel.py), or None: then this is off."""
+    try:
+        with open(path) as f:
+            url = json.load(f)['url'].rstrip('/')
+    except (OSError, ValueError, KeyError, AttributeError):
+        return None
+    return url if re.fullmatch(r'https://[a-z0-9.-]+', url) else None
+
+
+def cloud_remote():
+    """For server.py: always there when the address is, and shut until the switch is on."""
+    base = public_address()
+    return CloudRemote(base) if base else None
+
+
+def main(args=None):
+    import argparse
+    parser = argparse.ArgumentParser(description='An AI in the cloud works the owner\'s phone (docs/REMOTE.md)')
+    parser.add_argument('command', choices=('on', 'off', 'pair', 'status'))
+    command, store = parser.parse_args(args).command, Store()
+    if command in ('on', 'off'):
+        store.turn(command == 'on')
+    if command == 'pair':
+        code = store.pair_code()
+        print(f'配對碼（{PAIR_LASTS // 60} 分鐘內，在 App 裡輸入一次）：{code[:4]}-{code[4:]}')
+        return
+    kept = store.read()
+    print(f"雲端的 AI：{'開著' if store.on else '關著'}；手機：{'配對過' if kept['phone'] else '還沒配對'}；登入中：{'、'.join(sorted({g['name'] for g in kept['logins'] if g['until'] > time.time()})) or '沒有'}")
+    print(f'網址：{public_address() or "沒有固定網址"}/mcp')
+
+
+if __name__ == '__main__':
+    main()
