@@ -1,6 +1,6 @@
 // 顯示・載入畫面 (docs/MODULES.md): the card over the stage while the 3D is not there: getting ready, coming back
 // after the system took it, or failed (with 重新載入).
-import { el, one } from './dom.js?v=0.20.63';
+import { el, one } from './dom.js?v=0.20.64';
 
 /** What the card says while the town is getting ready: as in index.html, which shows it before any code is here. */
 export const STARTING = { title: '正在準備小鎮', detail: '正在載入教練，請稍候。' };
