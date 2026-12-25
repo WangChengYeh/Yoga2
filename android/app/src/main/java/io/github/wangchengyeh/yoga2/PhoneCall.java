@@ -14,11 +14,14 @@ package io.github.wangchengyeh.yoga2;
  * call is therefore not the end of our request: only normal mode outside a call is (and our own normalMode). Otherwise
  * our own call mode coming back after that report would read as another app's call, and listening would wait for ever.
  * What CallAudio does on a change, and in which order, is here too (apply), tested alone.
+ *
+ * Another app's call can start while our own call mode is on: the mode stays 「communication」 and nothing is reported. What tells
+ * then is another recorder with the call microphone (otherRecords). Either of the two is a call; it is over when both are gone.
  */
 final class PhoneCall {
     static final int TAKEN = 1, GIVEN_BACK = -1, SAME = 0;
     private final int normal, communication;
-    private boolean busy, held;
+    private boolean busy, held, byMode, byRecorder;
 
     /** normal, communication: AudioManager.MODE_NORMAL and MODE_IN_COMMUNICATION. */
     PhoneCall(int normal, int communication) { this.normal = normal; this.communication = communication; }
@@ -27,7 +30,15 @@ final class PhoneCall {
      *  TAKEN when a call starts using the audio, GIVEN_BACK when it is over, SAME otherwise. */
     int modeChanged(int mode, boolean ours) {
         if (mode == normal && !busy) held = false;   // no call and no call mode: no request of ours is on it (#1785: during a call it still is)
-        boolean now = mode != normal && !(mode == communication && ours);
+        byMode = mode != normal && !(mode == communication && ours);
+        return settle();
+    }
+
+    /** Another app records with the call microphone (true), or no longer does. */
+    int otherRecords(boolean now) { byRecorder = now; return settle(); }
+
+    private int settle() {
+        boolean now = byMode || byRecorder;
         if (now == busy) return SAME;
         busy = now;
         return now ? TAKEN : GIVEN_BACK;
@@ -45,6 +56,10 @@ final class PhoneCall {
     boolean letGoAfterCall(boolean listening) { return held && !busy && !listening; }
 
     boolean busy() { return busy; }
+    String why() { return byRecorder ? byMode ? "mode, microphone" : "microphone" : byMode ? "mode" : "none"; }
+
+    /** What the page is told, as in every app: window.__yoga2Call, then the 'app-call' event (docs/VOICE.md). */
+    static String page(boolean on) { return "window.__yoga2Call=" + on + ";window.dispatchEvent(new CustomEvent('app-call',{detail:{on:" + on + "}}))"; }
 
     /** #1785: what CallAudio does on a change, in this order. */
     interface Steps {

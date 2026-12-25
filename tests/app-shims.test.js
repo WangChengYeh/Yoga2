@@ -96,7 +96,7 @@ test('issue 677, #1632: Android offline speech: each round its own flag; the nex
   assert.match(keeper, /MIC\.hold\(waitMs\)/); assert.match(keeper, /MediaRecorder\.AudioSource\.VOICE_COMMUNICATION/); assert.match(keeper, /AcousticEchoCanceler\.create/);
   assert.match(keeper, /main\.postDelayed\(closeLater, KEEP_MS\)/, 'let go a moment after the last round');
   assert.match(readFileSync(new URL('../android/app/src/main/java/io/github/wangchengyeh/yoga2/SpeechBridge.java', import.meta.url), 'utf8'), /void pause\(\) \{[^}]*LocalSpeech\.closeMicrophone\(\)/, 'and at once when the app leaves the front');
-  assert.match(readFileSync(new URL('../android/app/src/main/java/io/github/wangchengyeh/yoga2/SpeechBridge.java', import.meta.url), 'utf8'), /a call took the phone's audio"\);\s*LocalSpeech\.closeMicrophone\(\)/, 'and when a call takes the audio (#1635)');
+  assert.match(readFileSync(new URL('../android/app/src/main/java/io/github/wangchengyeh/yoga2/SpeechBridge.java', import.meta.url), 'utf8'), /a call took the phone's audio \(" \+ call\.why\(\) \+ "\)"\);\s*LocalSpeech\.closeMicrophone\(\)/, 'and when a call takes the audio (#1635)');
 });
 
 test('issue 680: every app opens only web addresses outside; the Mac saves under a free name', () => {
