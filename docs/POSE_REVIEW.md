@@ -120,7 +120,7 @@ ZOOM=3 ONLY=y1-squat npm run test:pose-review   # 放大
 
 ## 眼鏡蛇式抬多高就算對
 
-課文寫「腰有壓迫感就降低高度」，所以胸口離開墊子約 6 公分（她的五分之一）就算對，不叫人再抬；完全趴著照樣說「上半身抬高一點」。低的眼鏡蛇只離地幾英寸（[Gokhale Method](https://gokhalemethod.com/blog/70645)），下背不舒服就停在低的位置（[Healthline](https://www.healthline.com/health/fitness/backbends)、[Inside Yoga](https://insideyoga.org/blog/why-does-my-cobra-pose-cause-back-pain/)）。沒有資料給出最低要幾公分；6 公分是照「幾英寸」取的，也離趴著夠遠：相機模型會把低的胸口看高 2 到 5 度。規則在 `src/coach/watch/pose-compare.js` 的 `allowed()`，測試在 `tests/pose-comfort.test.js`。
+課文寫「腰有壓迫感就降低高度」，所以胸口離開墊子約 6 公分（她的五分之一）就算對，不叫人再抬；完全趴著照樣說「上半身抬高一點」。低的眼鏡蛇只離地幾英寸（[Gokhale Method](https://gokhalemethod.com/blog/70645)），下背不舒服就停在低的位置（[Healthline](https://www.healthline.com/health/fitness/backbends)、[Inside Yoga](https://insideyoga.org/blog/why-does-my-cobra-pose-cause-back-pain/)）。沒有資料給出最低要幾公分；6 公分是照「幾英寸」取的，也離趴著夠遠：相機模型會把低的胸口看高 2 到 5 度。規則在 `src/coach/watch/pose-compare.js` 的 `allowed()`，測試在 `tests/pose-comfort-low.test.js`。
 
 ## 等人或瑜伽老師決定
 

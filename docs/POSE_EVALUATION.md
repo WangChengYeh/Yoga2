@@ -69,7 +69,7 @@ the lesson asks nothing of legs or chest, so long legs or a phone to one side ar
 - While the body bends forward, turns, or the hands point at the camera, the flat-picture arm, elbow, side-bend and arm-symmetry checks rest, and the 0–9 match uses these measures instead.
 - The framing gate does not ask a bent person to face the phone because their torso looks short (`bent`), and a turned person is judged by hip width (`turned`).
 - Without 3D joints, these checks rest.
-- Tests: `tests/pose-warnings.test.js` follows a person in the lesson from the joints to the words shown, `tests/pose-comfort.test.js` one who does only as much as the lesson's words allow (both through `tests/helpers/lesson-told.js`), `tests/warning-marks.test.js` to what is drawn on Luna. `tests/pose-body.test.js` uses the coach as the camera:
+- Tests: `tests/pose-warnings.test.js` follows a person in the lesson from the joints to the words shown, `tests/pose-comfort.test.js` and `tests/pose-comfort-low.test.js` one who does only as much as the lesson's words allow (both through `tests/helpers/lesson-told.js`), `tests/warning-marks.test.js` to what is drawn on Luna. `tests/pose-body.test.js` uses the coach as the camera:
   - The coach's own pose at each hold gets no body hint.
   - The coach standing straight gets the hint.
   - A twist the other way is told which way to turn.
