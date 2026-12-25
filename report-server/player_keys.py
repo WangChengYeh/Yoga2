@@ -12,18 +12,24 @@ changes. Kept here: only its SHA-256, in the Drive folder yoga2 (player-keys.jso
 """
 import hashlib, json, os, re, secrets, sys, threading, time
 
+from limits import HourDay
+
 ID_RE, KEY_RE, CODE_RE = re.compile(r'^[0-9a-f]{16}$'), re.compile(r'^[0-9a-f]{64}$'), re.compile(r'^[0-9]{6}$')
 WAITS_SECONDS, WAITING_MOST, DEVICES_MOST = 7 * 24 * 3600, 200, 12
+WAITING_EACH = 3              # codes one player's string has waiting
+NEW_HOUR, NEW_DAY = 30, 2000  # new keys and codes: an address in an hour, all in a day (issue 2410)
 
 
 class KeyRefused(Exception):
-    """why: 'key' (none, or not this player's) or 'old' (a player from before keys; code: to be accepted at the Mac)."""
+    """why: 'key' (none, or not this player's), 'old' (a player from before keys; code: to be accepted at the Mac) or 'many' (asked too often)."""
 
     def __init__(self, why, code=''):
         super().__init__(why)
         self.why, self.code = why, code
 
     def answer(self):
+        if self.why == 'many':
+            return {'error': '現在太多人在登記，晚一點再試。', 'why': 'many'}
         # The page says what to do by `why` (src/devices/net/player.js refused); these words are for a page that does not know it.
         return {'error': f'要先確認這些是你做的：按「回報問題」，在說明裡打上確認碼 {self.code}。' if self.why == 'old' else '這支手機還不能修改。在原本的手機按「綁定新手機」拿 6 位數，再到這支手機「輸入綁定碼」。',
                 'why': self.why, **({'code': self.code} if self.code else {})}
@@ -38,7 +44,12 @@ class PlayerKeys:
 
     def __init__(self, keep, has_made=lambda player: False, now=time.time):
         self.file, self.waiting_file = os.path.join(keep, 'player-keys.json'), os.path.join(keep, 'player-keys-waiting.json')
-        self.has_made, self.now, self.lock = has_made, now, threading.Lock()
+        self.has_made, self.now, self.lock, self.news = has_made, now, threading.Lock(), HourDay()
+
+    def new(self, ip):
+        """One more to be written down, or KeyRefused before anything is."""
+        if self.news.take(ip or '?', NEW_HOUR, NEW_DAY, self.now()):
+            raise KeyRefused('many')
 
     @staticmethod
     def read(path):
@@ -55,12 +66,12 @@ class PlayerKeys:
             json.dump(what, f, sort_keys=True)
         os.replace(path + '.part', path)
 
-    def maker(self, player, key):
+    def maker(self, player, key, ip=''):
         """Whose a thing sent now becomes. A player from before keys may still make new ones; a string that has a key, only with it."""
         if not ID_RE.match(player or ''):
             return ''
         try:
-            self.check(player, key, ask=False)
+            self.check(player, key, ask=False, ip=ip)
         except KeyRefused as refused:
             if refused.why == 'key':
                 with self.lock:
@@ -74,7 +85,7 @@ class PlayerKeys:
         mine = [h for h in known.get(player, []) if h != hashed]
         self.save(self.file, {**known, player: [*mine[-(DEVICES_MOST - 1):], hashed]})
 
-    def check(self, player, key, ask=True):
+    def check(self, player, key, ask=True, ip=''):
         """This device may change the player's things, or KeyRefused. ask: False for what the app does by itself: no code is made for it."""
         if not ID_RE.match(player or '') or not KEY_RE.match(key or ''):
             raise KeyRefused('key')
@@ -86,17 +97,20 @@ class PlayerKeys:
                     raise KeyRefused('key')
                 return
             if self.has_made(player):
-                raise KeyRefused('old', self.wait(player, hashed) if ask else '')
+                raise KeyRefused('old', self.wait(player, hashed, ip) if ask else '')
+            self.new(ip)
             self.add(player, hashed)
 
-    def wait(self, player, hashed):
-        """The code for this device's asking: the same one while it waits."""
+    def wait(self, player, hashed, ip=''):
+        """The code for this device's asking: the same one while it waits. One given is never pushed out by those who ask after it (issue 2410)."""
         now = self.now()
         waiting = {c: w for c, w in self.read(self.waiting_file).items() if w['at'] > now - WAITS_SECONDS}
         for code, w in waiting.items():
             if (w['player'], w['hash']) == (player, hashed):
                 return code
-        waiting = dict(sorted(waiting.items(), key=lambda pair: pair[1]['at'])[-(WAITING_MOST - 1):])
+        if len(waiting) >= WAITING_MOST or sum(w['player'] == player for w in waiting.values()) >= WAITING_EACH:
+            raise KeyRefused('many')
+        self.new(ip)
         code = next(c for c in iter(lambda: f'{secrets.randbelow(10 ** 6):06d}', None) if c not in waiting)
         self.save(self.waiting_file, {**waiting, code: {'player': player, 'hash': hashed, 'at': now}})
         return code

@@ -77,7 +77,7 @@ class CloudRemoteTests(unittest.TestCase):
         self.time, self.store = time.time(), Store(self.folder)
         self.cloud = CloudRemote(BASE, self.store, now=lambda: self.time, answer=1)
         self.store.turn(True)
-        self.server = ThreadingHTTPServer(('127.0.0.1', 0), server.handler(None, cloud=self.cloud))
+        self.server = server.Host(('127.0.0.1', 0), server.handler(None, cloud=self.cloud))
         self.port = self.server.server_address[1]
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.addCleanup(self.server.server_close)
@@ -102,6 +102,30 @@ class CloudRemoteTests(unittest.TestCase):
         self.addCleanup(p.close)
         self.assertEqual(p.receive(), {'state': {'url': BASE + '/mcp', 'mac': self.cloud.llm.on, 'ais': []}}, 'the address for the AI comes from the host')
         return p, key
+
+    def test_issue_2408_somebody_elses_wrong_codes_do_not_shut_the_owner_out(self):
+        code = self.store.pair_code(self.time)
+        for n in range(30):
+            self.assertIsNone(self.store.pair('WRONGCOD', self.time, f'10.0.0.{n // 5}'))
+        for _ in range(5):
+            self.store.pair('WRONGCOD', self.time, 'mine')
+        self.assertIsNone(self.store.pair(code, self.time, 'mine'), 'five from one place, and that place is out')
+        self.assertTrue(self.store.pair(code, self.time, 'the owner'))
+        code = self.store.pair_code(self.time)
+        for n in range(200):
+            self.store.pair('WRONGCOD', self.time, f'p{n}')
+        self.assertIsNone(self.store.pair(code, self.time, 'the owner'), 'two hundred from everywhere, and the code is dead')
+        p, _ = self.phone()
+        p.send({'do': 'code'})
+        shown = next(said['code'] for said in iter(p.receive, None) if 'code' in said)
+        for n in range(20):
+            self.assertFalse(self.cloud.right_code('WRONGCOD', f'10.0.0.{n // 5}'))
+        self.assertTrue(self.cloud.right_code(shown, 'the owner'))
+        self.assertIsNot(self.cloud.pairs, self.cloud.logins)
+        for _ in range(12):
+            self.ask('POST', '/api/remote/pair', {'code': 'x'})
+        self.assertEqual(self.ask('POST', '/api/remote/pair', {'code': 'x'})[0], 429)
+        self.assertFalse(self.cloud.logins.wait('127.0.0.1', 1), 'pairing and logging in are counted apart')
 
     def away(self):
         for _ in range(100):

@@ -34,7 +34,8 @@ from mac_llm import MacLLM  # noqa: E402
 HOME = os.path.expanduser('~/.yoga2')
 LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'  # none that look alike
 CODE = 8                      # letters of a code somebody types: 40 bits, for minutes, a few tries
-CODE_LASTS, TRIES = 300, 5
+CODE_LASTS, TRIES = 300, 5    # wrong ones from one place
+TRIES_ALL = 200               # and from everywhere: one in five thousand million of 40 bits
 PAIR_LASTS = 600
 GRANT_LASTS = 60              # the code in the way back to the AI
 ACCESS_LASTS, REFRESH_LASTS = 3600, 90 * 86400
@@ -81,6 +82,16 @@ def typed(code):
 def client_of(client_id):
     name = REGISTERED.get(client_id)
     return name or next((n for n, (ids, _) in CLIENTS.items() if ids.fullmatch(client_id or '')), None)
+
+
+def spent(waiting, place):
+    """No more tries at this code from this place. Each place has its own (issue 2408): somebody else's wrong ones do not shut the owner out."""
+    return waiting['tries'] >= TRIES_ALL or waiting.get('from', {}).get(digest(place), 0) >= TRIES
+
+
+def wrong(waiting, place):
+    where = waiting.get('from', {})
+    return {**waiting, 'tries': waiting['tries'] + 1, 'from': {**where, digest(place): where.get(digest(place), 0) + 1}}
 
 
 class Store:
@@ -134,14 +145,14 @@ class Store:
         self._write(self.pairing, {'code': digest(code), 'until': (now or time.time()) + PAIR_LASTS, 'tries': 0})
         return code
 
-    def pair(self, code, now=None):
+    def pair(self, code, now=None, place=''):
         """The phone's own key for a right code, once; None for a wrong or an old one."""
         with self.lock:
             waiting = self._read(self.pairing)
-            if not waiting or waiting['until'] < (now or time.time()) or waiting['tries'] >= TRIES:
+            if not waiting or waiting['until'] < (now or time.time()) or spent(waiting, place):
                 return None
             if not same(typed(code), waiting['code']):
-                self._write(self.pairing, {**waiting, 'tries': waiting['tries'] + 1})
+                self._write(self.pairing, wrong(waiting, place))
                 return None
             os.remove(self.pairing)
             return self.new_phone()
@@ -236,7 +247,7 @@ class CloudRemote:
         self.lock, self.phone, self.waiting = threading.Lock(), None, {}
         self.login, self.grants = None, {}   # the code the phone shows now; the codes on their way back to an AI
         self.kept, self.learning = {}, threading.Lock()  # the phone's last answers to what an AI asks as it is set up
-        self.tries, self.asked = HourDay(), HourDay()
+        self.pairs, self.logins, self.asked = HourDay(), HourDay(), HourDay()
         self.llm = llm or MacLLM(self.store.folder)  # 「用我的 Mac 當 AI」: for whoever is on the phone's line, and nobody else
 
     # ---- the phone ----
@@ -342,14 +353,14 @@ class CloudRemote:
             return None
         return next((g for g in self.store.read()['logins'] if same(secret.strip(), g['access']) and g['access_until'] > self.now()), None)
 
-    def right_code(self, code):
+    def right_code(self, code, place=''):
         """True once for the code the phone shows."""
         with self.lock:
             login = self.login
-            if not login or login['until'] < self.now() or login['tries'] >= TRIES:
+            if not login or login['until'] < self.now() or spent(login, place):
                 return False
             if not same(typed(code), login['code']):
-                login['tries'] += 1
+                self.login = wrong(login, place)
                 return False
             self.login = None
             return True
@@ -479,13 +490,14 @@ class CloudRemote:
         return client_ip(http.headers, http.client_address[0])
 
     def pair(self, http, text):
-        if self.tries.take(self.where_from(http), 10, 60):
+        place = self.where_from(http)
+        if self.pairs.take(place, 10, 2000):
             return self.send(http, 429, {'error': 'too many'})
         try:
             code = json.loads(text).get('code')
         except (ValueError, AttributeError):
             code = None
-        key = self.store.pair(code, self.now())
+        key = self.store.pair(code, self.now(), place)
         with self.lock:
             line = self.phone if key else None
         if line:
@@ -504,6 +516,7 @@ class CloudRemote:
                                  f'Sec-WebSocket-Accept: {Socket.accept(key.strip())}\r\n\r\n').encode())
         http.close_connection = True
         http.connection.settimeout(QUIET)
+        getattr(http.server, 'stays', lambda _: None)(http.connection)  # for as long as the app is open
         return self.serve_phone(Socket(http.connection, http.rfile))
 
     def register(self, http, text):
@@ -538,7 +551,7 @@ class CloudRemote:
             return self.lead(http, self.back(q, error=error))
         keep = ''.join(f'<input type="hidden" name="{k}" value="{html.escape(q[k], quote=True)}">' for k in ('client_id', 'redirect_uri', 'response_type', 'code_challenge', 'code_challenge_method', 'state', 'resource', 'scope') if k in q)
         return self.page(http, 403 if wrong else 200, f'讓 {name} 操作你的 Yoga 3D City？', f'''<p>同意後，{name} 可以操作這個 App，也拿得到<b>這個 App 的所有資訊</b>：相機畫面（你本人）、你說的話（辨識出來的字）、你的姿勢和上課紀錄、設定和 3D 畫面。資料由那家 AI 公司照它自己的規定處理，隨時可以在 App 關掉。</p>
-<p>在 iPhone 的 App 打開 ⋯ →「語音與 AI」→「讓雲端的 AI 操作」，按「登入碼」，把看到的字輸入這裡。</p>
+<p>在手機的 App 打開 ⋯ →「語音與 AI」→「AI 模式」，選「讓 Claude 或 ChatGPT 操作（MCP）」，再打開「讓雲端的 AI 操作」，按「登入碼」，把看到的字輸入這裡。</p>
 <p><b>看不到「登入碼」按鈕？</b>App 還沒配對。先輸入 Mac 產生的配對碼（只要一次），按鈕就會出現。</p>{f'<p class="wrong" role="alert">{wrong}</p>' if wrong else ''}
 <form method="post" action="/oauth/authorize">{keep}<input name="code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="12" required autofocus aria-label="登入碼"><button>同意，讓 {name} 操作</button></form><p>不是你要登入的，關掉這一頁就好。</p>''')
 
@@ -550,9 +563,11 @@ class CloudRemote:
         name, error = self.request_wrong(q)
         if not name or error:
             return self.login_page(http, q)
-        if self.tries.take(self.where_from(http), 20, 200):
-            return self.login_page(http, q, '試太多次了，一小時後再試。')
-        if not self.right_code(q.get('code')):
+        place = self.where_from(http)
+        wait = self.logins.take(place, 20, 5000)
+        if wait:
+            return self.login_page(http, q, f'試太多次了，約 {-(-wait // 60)} 分鐘後再試。')
+        if not self.right_code(q.get('code'), place):
             return self.login_page(http, q, '登入碼不對，或過期了。在 App 裡再按一次「登入碼」，用新的。')
         return self.lead(http, self.back(q, code=self.grant(name, q)))
 
