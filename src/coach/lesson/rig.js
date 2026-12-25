@@ -405,11 +405,11 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     // (issue 2019; it had turned in, the palm to the back, which pinches the shoulder). About half a turn, always that way round,
     // so it never changes sides in the middle of a move (#1906). A forearm folded down behind the head (手後背接觸) takes the
     // short way, and passes 180° with no turn at all.
+    const level = THREE.MathUtils.smoothstep(forearmDir.y, -.12, .12);
     const palmTurn = () => {
       let angle = Math.atan2(palmNow.clone().cross(palmWant).dot(forearmDir), palmNow.dot(palmWant));
-      if (forearmDir.y < 0) return angle * Math.min(1, (Math.PI - Math.abs(angle)) / (Math.PI / 3)) * k;
-      if (angle * sign > .35) angle -= sign * 2 * Math.PI; // .35: already past the midline by a little is there, not a whole turn away
-      return angle * THREE.MathUtils.smoothstep(k, 0, .75); // from shoulder height on, done before the arm is up
+      const under = angle * Math.min(1, (Math.PI - Math.abs(angle)) / (Math.PI / 3)) * k, over = (angle * sign > .35 ? angle - sign * 2 * Math.PI : angle) * THREE.MathUtils.smoothstep(k, 0, .75); // .35: already past the midline by a little is there, not a whole turn away; .75: from shoulder height on, done before the arm is up
+      return THREE.MathUtils.lerp(under, over, level); // as the forearm passes level, from the one to the other by degrees: at once, the palm jumped 8° in every arm circle (#2441)
     };
     for (const [bone, share] of [[forearm.parent, .3], [forearm, .5], [null, 0]]) {
       hand.getWorldQuaternion(worldQ);
@@ -887,7 +887,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     const upper = from.distanceTo(elbow), lower = elbow.distanceTo(wrist), side = elbow.sub(from).normalize();
     // The elbow and the wrist for a share of the way (0: as the arm is, 1: there).
     const point = (share) => {
-      const way = wrist.clone().lerp(at, share).sub(from), long = Math.min(way.length(), (upper + lower) * .998); way.normalize();
+      const way = wrist.clone().lerp(at, share).sub(from), long = Math.min(way.length(), (upper + lower) * (1 - .002 * share) /* .998 there; on the way less, for a straight arm held to .998 at once has its elbow 1.4 cm out in a frame */); way.normalize();
       const out = side.clone().lerp(pole, share); out.addScaledVector(way, -out.dot(way)).normalize();
       const cos = THREE.MathUtils.clamp((upper * upper + long * long - lower * lower) / (2 * upper * long), -1, 1), bent = way.clone().multiplyScalar(cos * upper).addScaledVector(out, Math.sqrt(1 - cos * cos) * upper);
       return [bent.clone().normalize(), way.multiplyScalar(long).sub(bent).normalize()];
@@ -1247,7 +1247,15 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
       const l = lifeAt(life());
       // The sway fades as she leaves standing and comes back as she returns: off in one frame, it moved both feet 2 cm.
       const sway = l.hips * (legs.length === 2 ? 1 - THREE.MathUtils.smoothstep(Math.max(fold, knee, lunge?.stride || 0, Math.abs(tilt), spread), 0, .12) : 1);
-      if (hips && sway) { turn(hips, bend, sway); turn(spine[0], bend, -sway); }
+      // Her weight goes from foot to foot over soles that keep their place on the mat: the legs lean together from the ankles and the pelvis stays
+      // level. On one leg (樹式) all of her leans as one over that ankle, so the raised foot stays where it lies on the thigh.
+      if (hips?.parent && sway) {
+        const one = treeing?.k || 0, by = sway * (1 - one / 2) /* one foot is narrow */, at = () => legs.map((l) => l.foot.getWorldPosition(new THREE.Vector3())), was = at(), low = Math.min(...was.map((p) => p.y)), on = was.map((p) => p.y < low + .05);
+        turn(hips, bend, by * one); turn(spine[0], bend, -by * one);
+        legs.forEach((l, i) => { turn(l.upLeg, bend, by * (1 - one)); turn(l.foot, bend, -by * (on[i] ? 1 : 1 - one)); });
+        const now = at(), n = on.filter(Boolean).length; hips.getWorldPosition(origin); was.forEach((p, i) => { if (on[i]) origin.addScaledVector(p.sub(now[i]), 1 / n); });
+        hips.position.copy(hips.parent.worldToLocal(origin)); hips.updateWorldMatrix(false, true);
+      }
       turn(spine[2], swing, -l.chest * .6); turn(spine[1], swing, -l.chest * .4);
       for (const { collar, sign } of arms) turn(collar, bend, sign * l.shoulders);
       if (head) { turn(head, up, l.headTurn); turn(head, swing, l.headNod); }

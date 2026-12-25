@@ -59,11 +59,22 @@ function heelUnder(bone, p, positions) {
   const toe = bone.endsWith('Foot') && positions(bone.replace('Foot', 'ToeBase')); if (!toe) return [p[0], p[2]];
   return [p[0] - (toe[0] - p[0]) * HEEL_BACK, p[2] - (toe[2] - p[2]) * HEEL_BACK];
 }
+// Her hips, chest and head rest on both their sides, so on her middle line: their lowest skin point alone is one hip bone or one side of the chest, 4 to
+// 8 cm off it, and one arm and one knee then carried what the other side did not (眼鏡蛇式). Lying on her side (that line upright) it stays where it is.
+function middle(bone, [x, z], positions) {
+  const pair = bone === 'Hips' ? 'UpLeg' : bone === 'Spine2' || bone === 'Head' ? 'Arm' : null; if (!pair) return [x, z];
+  const across = unit(sub(positions(`Left${pair}`), positions(`Right${pair}`))), flat = Math.hypot(across[0], across[2]); if (flat < .8) return [x, z];
+  const own = positions(bone), off = ((x - own[0]) * across[0] + (z - own[2]) * across[2]) / flat; return [x - off * across[0] / flat, z - off * across[2] / flat];
+}
 function onFloor(positions, floor) {
   // positions.skin(name): a part's lowest skin point, where it has one (mass.js restOf).
-  return Object.entries(CONTACT).map(([bone, r]) => { const { p, h } = restOf(bone, r, positions, positions.skin, floor); const [x, z] = heelUnder(bone, p, positions); return { bone, name: NAMES[bone], at: [x, floor, z], height: h }; })
-    .filter((c) => { const was = positions.resting ??= new Set(), on = c.height < (was.has(c.bone) ? TOUCH + .015 : TOUCH); was[on ? 'add' : 'delete'](c.bone); return on; });
+  const all = Object.entries(CONTACT).map(([bone, r]) => { const { p, h } = restOf(bone, r, positions, positions.skin, floor); const [x, z] = middle(bone, heelUnder(bone, p, positions), positions); return { bone, name: NAMES[bone], at: [x, floor, z], height: h }; });
+  const was = positions.resting ??= new Set(), near = (c) => c.height < (was.has(c.bone) ? TOUCH + SLACK : TOUCH), touching = new Set(all.filter(near).map((c) => c.bone));
+  // Left and right go together: with one knee on the mat and the other a few millimetres higher (嬰兒式), both rest there.
+  const twin = (bone) => bone.replace(/^Left|^Right/, (side) => (side === 'Left' ? 'Right' : 'Left')), on = all.filter((c) => touching.has(c.bone) || touching.has(twin(c.bone)) && c.height < TOUCH + SLACK);
+  was.clear(); for (const c of on) was.add(c.bone); return on;
 }
+const SLACK = .015; // m: a part that rests stays resting until it is this much higher, and so does its other side
 
 // Fingertips beside the feet, the palm in the air (深前彎), only rest there: the legs carry her (Yoga Journal: the weight on the balls of the feet; Liforme: 「rest your
 // fingertips」). No measured share was found, so this is an ESTIMATE: a hand on its fingers gives this part of what a whole palm would, which comes to about 1 % of her weight each.
