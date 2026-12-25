@@ -1,0 +1,24 @@
+// issue 2271: the Android app's server for 「讓 AI 操作」: RemoteServer.java and RemoteGuard.java opened on this machine and connected to; how the app
+// is put together (the page, the key's place, the background) is read from the code and run on the phones.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { ANDROID_JAVA, javaTest } from './helpers/java.js';
+
+const code = name => readFileSync(`${ANDROID_JAVA}${name}.java`, 'utf8');
+
+test('issue 2271: no key, a wrong key, a web page, another network, too much, too many: refused before the page hears of it (Android)', t => {
+  const said = javaTest(t, 'RemoteServer', { source: ['RemoteServer', 'RemoteGuard'].map(n => `${ANDROID_JAVA}${n}.java`) });
+  if (said !== null) assert.equal(said, 'ok');
+});
+
+test('issue 2271: Android\'s switch is off until agreed to, the key is in no backup and no log, and the server stops with the screen', () => {
+  const bridge = code('RemoteBridge'), guard = code('RemoteGuard'), server = code('RemoteServer'), main = code('MainActivity');
+  assert.equal(guard.match(/AGREED = "([^"]+)"/)[1], readFileSync('src/devices/platform/ai-consent.js', 'utf8').match(/AGREED = '([^']+)'/)[1], 'the words the page shows');
+  assert.match(bridge, /case "on": if \(RemoteGuard\.AGREED\.equals\(typed\)/); assert.match(bridge, /"remote\.on\." \+ RemoteGuard\.AGREED/, 'on before those words is off now');
+  assert.equal(bridge.match(/new File\(context\.getNoBackupFilesDir\(\)/g).length, 2); assert.match(guard, /new SecureRandom\(\)/); assert.match(bridge, /headers\.remove\("authorization"\)/);
+  for (const text of [bridge, guard, server]) assert.doesNotMatch(text, /\bLog\.|System\.(out|err)|printStackTrace/);
+  assert.match(main, /addJavascriptInterface\(remote, "Yoga2RemoteNative"\)/); assert.match(main, /onStart\(\)[^\n]*remote\.front\(\)/); assert.match(main, /onStop\(\)[^\n]*remote\.back\(\)/); assert.match(main, /onDestroy\(\)[^\n]*remote\.release\(\)/);
+  assert.match(bridge, /startsWith\("cloud-"\)\) return new JSONObject\(\)\.put\("offered", false\)/, 'the switch for the cloud is not this one: it said 「on」 for it');
+  assert.match(main, /appScript = \("window\.Yoga2RemoteNative\.fresh\(\);" \+ flags/, 'a new page says so before anything else: what the old one was asked is not waited for'); assert.match(bridge, /@JavascriptInterface public void fresh\(\) \{ server\.pageGone\(\); \}/);
+});
