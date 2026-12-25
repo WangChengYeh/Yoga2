@@ -4,7 +4,7 @@ from http.server import ThreadingHTTPServer
 from urllib.parse import parse_qs, urlencode, urlsplit
 sys.path.insert(0, os.path.dirname(__file__))
 import cloud_remote, server  # noqa: E402
-from cloud_remote import CloudRemote, Socket, Store  # noqa: E402
+from cloud_remote import SETUP, CloudRemote, Socket, Store  # noqa: E402
 
 BASE, HOST = 'https://yoga.example.dev', 'yoga.example.dev'
 CLAUDE = 'https://claude.ai/api/mcp/auth_callback'
@@ -75,7 +75,7 @@ class CloudRemoteTests(unittest.TestCase):
         self.folder = tempfile.mkdtemp(prefix='yoga2-test-')
         self.addCleanup(shutil.rmtree, self.folder, True)
         self.time, self.store = time.time(), Store(self.folder)
-        self.cloud = CloudRemote(BASE, self.store, now=lambda: self.time, answer=1)
+        self.cloud = CloudRemote(BASE, self.store, now=lambda: self.time, answer=1, again=.02)
         self.store.turn(True)
         self.server = server.Host(('127.0.0.1', 0), server.handler(None, cloud=self.cloud))
         self.port = self.server.server_address[1]
@@ -322,6 +322,28 @@ class CloudRemoteTests(unittest.TestCase):
             said = self.ask('POST', '/mcp', {'jsonrpc': '2.0', 'id': 1, 'method': 'initialize', 'params': {'protocolVersion': wants}}, {'Authorization': f'Bearer {token}'})
             self.assertEqual(json.loads(said[2])['result']['protocolVersion'], given, 'the version is the AI\'s own')
         self.assertEqual(self.ask('POST', '/mcp', {'jsonrpc': '2.0', 'method': 'notifications/initialized'}, {'Authorization': f'Bearer {token}'})[0], 202)
+
+    def test_the_list_is_the_new_app_s_after_an_update(self):
+        """The person, 2026-12-26: the cloud's AI had 45 commands of an older app and no way to the cats; logging in again did not help while Yoga was not in front."""
+        tools = lambda names: lambda asked: {'status': 200, 'type': 'application/json', 'body': json.dumps({'jsonrpc': '2.0', 'id': json.loads(asked['body'])['id'], 'result': {'tools': names}})}
+        until = lambda true: next((True for _ in range(200) if true() or time.sleep(.01)), False)
+        phone, key = self.phone()
+        token = self.logged_in(phone)['access_token']
+        phone.answering(tools(['walk']))
+        self.assertTrue(until(lambda: '"walk"' in self.cloud.kept.get('tools/list', '')))
+        phone.close(); self.away()
+        newer = Phone(self.port, key)  # the app was updated; its page still loads at first
+        self.addCleanup(newer.close)
+        newer.receive()
+        loads = [3]
+        def answer(asked):
+            loads[0] -= 1
+            return {'status': 503, 'type': 'application/json', 'body': '{}'} if loads[0] >= 0 else tools(['walk', 'look_at_cat'])(asked)
+        self.assertEqual(json.loads(self.cloud.kept['tools/list'])['result']['tools'], ['walk'], 'the last ones stay till the new are here')
+        newer.answering(answer)
+        self.assertTrue(until(lambda: all('look_at_cat' in self.cloud.kept.get(what, '') for what in SETUP)), 'asked again each time the phone comes')
+        newer.close(); self.away()
+        self.assertEqual(json.loads(self.mcp(token, 'tools/list', 7)[2])['result']['tools'], ['walk', 'look_at_cat'], 'the phone is away: the new app\'s, not the one before')
 
     def test_page_loading(self):
         """issue 2150: the app's page loads (another course): the AI is told to wait, in MCP's own words, and not a bare 503."""
