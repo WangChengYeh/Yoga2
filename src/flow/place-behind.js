@@ -59,6 +59,8 @@ export function createPlaceBehind({ scene, stageCamera, practiceView = null }) {
       // As far as its sky: the yoga room's camera draws 40 m, and in the lesson the beach had no sky.
       stageCamera.far = REACH.open; stageCamera.project();
     },
+    /** The venue alive around the lesson too (crowd, boards, its sky), on its own clock. */
+    alive() { if (!venue) return; venue.update?.({ idle: performance.now() / 1000 }); if (venue.environment?.texture) scene.environmentIntensity = venue.environment.intensity; },
     /** The same for a show's shot (coach/show/way-back.js). */
     wayBack: (at, toward, options) => (way ? way(at, toward, options) : Infinity),
     /** Is there nothing in front of her from there? */
