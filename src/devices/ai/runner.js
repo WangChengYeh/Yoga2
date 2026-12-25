@@ -12,6 +12,8 @@ import { appOf } from '../platform/index.js?v=0.20.58';
 const FAILED_KEY='yoga2.llm.webFailed';
 // A load the phone killed is kept as 'model@killed' for every later version (issue 347: each new version
 // tried the 2 GB model again and the iPhone killed the page again, 「系統崩潰」); only 「重試 AI 教練」 clears it.
+// So is a model that ended the browser's graphics process: each new version ended it once more, and on a Pixel 7 the
+// phone's own screen program went down half a minute after one of them (issue 2288).
 const KILLED='killed';
 const kept=e=>typeof e==='string'&&(e.endsWith(`@${APP_VERSION}`)||e.endsWith(`@${KILLED}`));
 export function webFailures(storage=globalThis.localStorage){try{return [...new Set(JSON.parse(storage?.getItem(FAILED_KEY)||'[]').filter(kept).map(e=>e.slice(0,e.lastIndexOf('@'))))];}catch{return [];}}
@@ -106,10 +108,10 @@ export class LocalAIRunner {
     this.emit('off',message);if(hadWorker)this.memoryEvent('worker-stop-after');
   }
   record(stage,extra={}){this.diagnostics.stage=stage;Object.assign(this.diagnostics,extra);this.diagnostics.events.push({stage,at:new Date().toISOString()});this.diagnostics.events=this.diagnostics.events.slice(-16);if(this.phase==='loading'||stage==='environment')this.checkpoint();}
-  /** This model does not run in this browser: this version does not start it by itself again, and why is kept. */
-  rememberWebFailure(id,error){
+  /** This model does not run in this browser: this version (killed: no version) does not start it by itself again, and why is kept. */
+  rememberWebFailure(id,error,{killed=false}={}){
     if(!id)return;
-    try{const entry=`${id}@${APP_VERSION}`,list=JSON.parse(globalThis.localStorage?.getItem(FAILED_KEY)||'[]').filter(kept);if(!list.includes(entry))globalThis.localStorage?.setItem(FAILED_KEY,JSON.stringify([...list,entry]));
+    try{const entry=`${id}@${killed?KILLED:APP_VERSION}`,list=JSON.parse(globalThis.localStorage?.getItem(FAILED_KEY)||'[]').filter(kept);if(!list.includes(entry))globalThis.localStorage?.setItem(FAILED_KEY,JSON.stringify([...list,entry]));
       globalThis.localStorage?.setItem(FIRST_FAILURE_KEY,JSON.stringify({at:new Date().toISOString(),version:APP_VERSION,id,stage:this.diagnostics.stage,error,modelStore:this.diagnostics.modelStore||null,lastProgress:this.diagnostics.lastProgress||null,failedResource:this.diagnostics.failedResource||null,gpu:this.diagnostics.gpu||null,online:globalThis.navigator?.onLine??null}));}catch{/* storage off: it is tried again next time */}
   }
   // What is being loaded and how far it got: kept with every failure, and as a checkpoint while
@@ -181,7 +183,7 @@ export class LocalAIRunner {
         if(data.type==='progress'&&this.phase==='loading')this.emit('loading',`正在下載／載入本機 AI：${Math.round(Math.max(0,Math.min(1,Number(data.progress)||0))*100)}%`);
         if(data.type==='ready'||data.type==='error')this.downloading(false);
         if(data.type==='ready'){this.seat(false);this.loadAbort=null;this.diagnostics.context={selected:this.contextWindow,loading:null,active:this.diagnostics.model?.contextWindow||null,status:'ready'};this.record('ready');this.logDone();this.clearPending();this.emit('ready',`AI 對話已開啟 · 本機 ${this.modelLabel()}`);this.memoryEvent('model-load-after');}
-        if(data.type==='error'){if(data.id&&data.id!==this.pending?.id)return;if(data.resource)this.diagnostics.failedResource=data.resource;if(data.listed)this.diagnostics.webChoice={listed:data.listed,failed:data.failed||[]};this.diagnostics.downloadBytes=Number(data.bytes)||0;if(data.code==='NATIVE_LLM_NOT_LOADED'&&data.id){void this.loadAgain(data.error);return;}const code=data.code||aiErrorCode(data.error,data.stage);/* The browser's whole graphics process ended as the model answered (issue 2254, a Pixel 7: the 3D picture went with it): the next visit would end it again. */if(code==='GPU_PROCESS_GONE'&&!this.native)this.rememberWebFailure(this.diagnostics.model?.id,data.error);this.fail(code,data.error,data.stage||this.diagnostics.stage);return;}
+        if(data.type==='error'){if(data.id&&data.id!==this.pending?.id)return;if(data.resource)this.diagnostics.failedResource=data.resource;if(data.listed)this.diagnostics.webChoice={listed:data.listed,failed:data.failed||[]};this.diagnostics.downloadBytes=Number(data.bytes)||0;if(data.code==='NATIVE_LLM_NOT_LOADED'&&data.id){void this.loadAgain(data.error);return;}const code=data.code||aiErrorCode(data.error,data.stage);/* The browser's whole graphics process ended as the model answered (issue 2254, a Pixel 7: the 3D picture went with it): the next visit would end it again. */if(code==='GPU_PROCESS_GONE'&&!this.native)this.rememberWebFailure(this.diagnostics.model?.id,data.error,{killed:true});this.fail(code,data.error,data.stage||this.diagnostics.stage);return;}
         if(data.type==='reply'&&this.pending?.id===data.id){
           const pending=this.pending;this.clearPending();this.pending=null;this.took(pending,true);this.diagnostics.response={...this.diagnostics.response,outcome:'reply',elapsedMs:Date.now()-pending.startedAt};
           this.diagnostics.usage=data.usage||null;
