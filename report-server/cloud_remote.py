@@ -300,7 +300,7 @@ class CloudRemote:
                     self.kept[what] = answer['body']
 
     def state(self):
-        return {'ais': sorted({g['name'] for g in self.store.read()['logins'] if g['until'] > self.now()})}
+        return {'url': self.resource, 'ais': sorted({g['name'] for g in self.store.read()['logins'] if g['until'] > self.now()})}
 
     def ask(self, request):
         """The phone's answer, or None: it is not on the line, or took too long."""

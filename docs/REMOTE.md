@@ -108,8 +108,8 @@ Claude / ChatGPT ──https /mcp（OAuth）──▶ 主機（report-server）�
 
 1. 主機的 Mac：`python3 report-server/cloud_remote.py on`，再 `python3 report-server/cloud_remote.py pair`，會印出配對碼（10 分鐘內用一次）。
 2. iPhone：⋯ →「語音與 AI」→ 打開「讓雲端的 AI 操作」→ 輸入配對碼。
-3. 在 Claude 或 ChatGPT 加一個自訂 connector，網址是主機固定網址加 `/mcp`（`cloud_remote.py status` 會印出來），登入方式選 OAuth。
-4. 登入頁會要登入碼：在 App 按「登入碼」，5 分鐘內輸入。ngrok 免費網址第一次會先出現一頁警告，按「Visit Site」。
+3. 在 Claude 或 ChatGPT 加一個自訂 connector：名稱填「Yoga 3D City」，網址在 App 同一區，按「複製網址」。網址是主機告訴 App 的，裡面沒有 key。有得選登入方式就選 OAuth。
+4. 登入頁會要登入碼：在 App 按「登入碼」，5 分鐘內輸入。在同一支手機上做也可以：先按登入碼、記下來，再切過去，App 到背景時碼還有效。ngrok 免費網址第一次會先出現一頁警告，按「Visit Site」。
 
 | | 在哪裡加 |
 |---|---|
