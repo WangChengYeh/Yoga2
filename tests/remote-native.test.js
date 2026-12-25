@@ -1,0 +1,32 @@
+// issue 2271: who may work the iPhone app over the Wi-Fi: ios/Yoga2/RemoteGuard.swift built and run as it is on a Mac; elsewhere only that the
+// server asks it is read from the code (RemoteServer.swift is run in the simulator).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, mkdtempSync, copyFileSync, rmSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const root = new URL('../', import.meta.url), read = p => readFileSync(new URL(p, root), 'utf8'), file = p => new URL(p, root).pathname;
+const swift = process.platform === 'darwin' && spawnSync('xcrun', ['--find', 'swiftc']).status === 0;
+
+test('issue 2271: no key, a wrong key, a web page, another network: refused', { skip: !swift && 'no swiftc here' }, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'remote-'));
+  try {
+    copyFileSync(file('tests/helpers/remote-guard.swift'), join(dir, 'main.swift'));
+    const built = spawnSync('xcrun', ['swiftc', '-Onone', join(dir, 'main.swift'), file('ios/Yoga2/RemoteGuard.swift'), '-o', join(dir, 't')], { encoding: 'utf8' }); assert.equal(built.status, 0, built.stderr);
+    const said = JSON.parse(spawnSync(join(dir, 't'), { encoding: 'utf8' }).stdout);
+    assert.deepEqual(said.in, [200, 200, 200]); assert.deepEqual(said.key, [401, 401, 401, 401, 401, 401]); assert.deepEqual(said.page, [403, 403, 403, 403]);
+    assert.deepEqual(said.bad, [400, 413, 400, 411, 400, 400, 400]); assert.equal(said.noKey, 401, 'no key made yet lets nobody in');
+    assert.deepEqual(said.wifi, [true, false, false, false, false]); assert.equal(new Set(said.keys).size, 200); for (const k of said.keys) assert.match(k, /^[a-hjkmnp-z2-9]{26}$/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('issue 2271: the iPhone\'s server: off until asked, the rules before the page, the key kept from the page\'s requests and from logs', () => {
+  const server = read('ios/Yoga2/RemoteServer.swift'), view = read('ios/Yoga2/PracticeView.swift');
+  assert.match(server, /if on \{ start \{ \} \}/); assert.match(server, /UserDefaults\.standard\.bool\(forKey: Self\.wish\)/, 'nothing kept yet is off');
+  assert.ok(server.indexOf('RemoteGuard.refuses(request') < server.indexOf('self.ask(connection, request')); assert.match(server, /RemoteGuard\.onWiFi\(net/); assert.match(server, /headers\["authorization"\] = nil/);
+  assert.match(server, /kSecAttrAccessibleWhenUnlockedThisDeviceOnly/); assert.doesNotMatch(server, /\bprint\(|NSLog|os_log|Logger\(/); assert.match(server, /guard message\.frameInfo\.isMainFrame, isPage\(message\.frameInfo\)/);
+  assert.match(view, /remote\.isPage = \{ \$0\.securityOrigin\.host == practiceURL\.host/); assert.match(view, /name: RemoteServer\.handlerName/);
+  assert.equal(read('ios/Yoga2.xcodeproj/project.pbxproj').match(/NSLocalNetworkUsageDescription/g).length, 2);
+});

@@ -332,6 +332,7 @@
 | `flow/way-out.js` | 離開關卡回到地圖：變暗、收場地、教練站回那棟樓門口。還沒走完時（`out`），Tour、Yoga、要去的下一關都等她出來；這時的「回地圖」（按的、說的都走 `play-levels.js` 的 `toMap()`）把要去的下一關取消。 |
 | `flow/early.js` | 網頁第一個跑的程式：App 還在下載時就先要教練的模型。 |
 | `flow/menu.js` | ⋯ 選單：打開時按住暫停；Tour 按鈕（從第 1 關瑜伽館開始，每一關走一次）、Yoga 按鈕（瑜伽館每堂課一堂接一堂，issue 1389）。 |
+| `flow/remote.js`、`remote-commands.js`、`remote-http.js`；`devices/platform/remote-switch.js` | 讓 AI 操作（issue 2271，[REMOTE.md](REMOTE.md)）：接起來、唯一的一份指令、REST 和 MCP 的回答；選單裡的開關和 key。收發在 App 的原生端。 |
 | `flow/ai-for-yoga.js` | AI 只在練瑜伽時開（issue 1189）：在瑜伽館，或小鎮關卡正在教課；其他時候（小鎮、關卡的秀）關掉 AI，App 放掉模型，顯示卡記憶體留給 3D；回到瑜伽再載入。語音面板每次載入 AI 都先問這裡。 |
 | `flow/visit-switches.js` | 換課是換一頁：這一次來訪裡人切過的開關（帶練語音、教練語音回覆、自動取景、教練骨架、省電模式）和速度跟著到下一頁，只留在這個分頁；離開超過 10 分鐘就是新的來訪，一切照平常。 |
 | `flow/default-media.js` | 開機和回到 App 時，照人的意願去要相機、麥克風、聲音（規則在 `devices/platform/media-wish.js`）。 |
