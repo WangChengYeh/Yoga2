@@ -96,7 +96,7 @@ claude mcp add --transport http yoga http://<手機的位置>:47200/mcp --header
 
 - 頁面 → 原生：`look`、`on`、`off`、`new-key`，回 `{ on, address, key, problem }`。iPhone 是 `messageHandlers.yoga2Remote`；Android 是 `Yoga2RemoteNative.ask(字)`，回 JSON 文字。
 - 原生 → 頁面：`await window.__yoga2Remote.handle({ method, path, headers, body })`，回 `{ status, type, body, base64?, headers? }`。`headers` 的名字用小寫，不含 `authorization`。不能等 promise 的 WebView 叫 `handleFor(號碼, 要求)`，回答從 `Yoga2RemoteNative.answer(號碼, JSON 文字)` 來。
-- 頁面還沒載好（包括換課程）：回 503。
+- 頁面還沒載好（包括換課程）：回 503；經過主機時，做指令的回答改成 MCP 的「正在載入，等 5 到 20 秒」（`isError`），AI 看得懂。
 
 ## 雲端的 AI（Claude 和 ChatGPT）
 

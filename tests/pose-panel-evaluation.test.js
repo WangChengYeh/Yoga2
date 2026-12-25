@@ -176,6 +176,15 @@ test('issue 2150: a camera refused on an earlier visit: before the lesson the li
   playing=false;h.setCourse(0);h.expire(61000);assert.equal(h.panel.displayHint,null);h.expire(90000);playing=true;h.setCourse(.5);assert.equal(h.panel.displayHint,null,'told already');
  }finally{h.dispose();}
 });
+// Round 72: the camera refused on an earlier visit fails while the page still loads. With 「開始帶練」 pressed in the safety line's ten seconds its eight seconds were over: the reason was never on the big line.
+test('issue 2150: 「開始帶練」 pressed while the safety line stands: why there is no camera is told in the lesson, its whole time, however long ago it failed', () => {
+ for(const [ready,press] of [[500,4000],[4000,7000],[4000,13500],[9000,12000],[1000,30000]]){let playing=false,now=0,at=0;const h=harness(undefined,null,{isPlaying:()=>playing}),own=new Map(),box={hidden:false,getElementById(id){if(!own.has(id))own.set(id,{textContent:'',hidden:true,dataset:{},title:''});return own.get(id);},addEventListener(){},removeEventListener(){}};
+  try{h.setCourse(0);const words='找不到可用相機，仍可使用一般帶練。',line=setupHintDisplay({document:box,getHint:()=>h.panel.displayHint,getFrame:()=>courseFrame(at),isPlaying:()=>playing,isCameraActive:()=>false,isReady:()=>now>=ready,now:()=>now,setTimer:()=>1,clearTimer(){}});let shown=0;
+   for(;now<press+20000;now+=250){if(now===500){h.expire(now);h.session.phase='error';h.options.onState({phase:'error',message:words,preview:false});}
+    if(now>=press){playing=true;h.setCourse(at=(now-press)/1000+.01);}h.expire(now);line.refresh();if(own.get('stage-hint-message').textContent===words){assert.ok(playing,'not before the lesson');shown+=250;}}
+   assert.ok(shown>=7750&&shown<=8500,`page seen at ${ready}, 開始 at ${press}: ${shown} ms`);line.dispose();
+  }finally{h.dispose();}}
+});
 test('issue 2137: on the way into a pose, with the camera on, the big line is the step\'s own words, not 「動作銜接中」', () => {
  const h=harness();try{h.setCourse(12);for(let t=250;t<=3000;t+=250)h.send(t);assert.equal(h.panel.summary.message,'動作銜接中，停留時再比較。','the menu\'s own line still says it');assert.equal(h.panel.displayHint,null);}finally{h.dispose();}
 });

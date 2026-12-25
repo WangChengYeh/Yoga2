@@ -113,7 +113,7 @@ export function createRemoteCommands(app) {
       if (one.current && app.inHall()) { app.lesson.start(number); return did(`開始「${one.name}」，從「${move.name}」。`); }
       app.lesson.open(one.id, number); return did(`換到「${one.name}」，從「${move.name}」。頁面重新載入中。`, { reloading: true });
     },
-    play() { const said = show('show_resume'); return said ? did(said) : lesson({ type: 'play' }, '繼續。'); },
+    play() { const said = show('show_resume'); if (said) app.menu.close(); /* open, it holds the show still */ return said ? did(said) : lesson({ type: 'play' }, '繼續。'); },
     pause() { const said = show('show_pause'); if (said) return did(said); if (!app.inLesson()) return no(NO_LESSON); app.lesson.dispatch({ type: 'pause', by: 'remote' }); return did('停下來了。'); },
     repeat: () => lesson({ type: 'repeat' }, '這個動作再做一次。'),
     restart: () => lesson({ type: 'restart' }, '從頭開始。'),
@@ -125,8 +125,8 @@ export function createRemoteCommands(app) {
     start_yoga: () => run('yoga-start', true), stop_yoga: () => run('yoga-start', false),
     set_option({ name, on }) { const o = app.option(name); if (o.on !== on) o.press(); return did(on ? '打開了。' : '關掉了。'); },
     view({ side }) { if (!app.inLesson()) return no('這是上課用的；在小鎮用 camera。'); app.view(side); return did('好。'); },
-    go_to_town() { const town = app.town(); if (!town) return no('小鎮還在準備，等一下再試。'); app.menu.close(); return did(town.active() ? '已經在小鎮了。' : town.api.call('set_play_mode', { on: true }).text || '好，到小鎮。'); },
-    skip_show() { const said = show(parseShowPhrase('跳過').name); return said ? did(said) : no('現在沒有表演。'); },
+    go_to_town() { const town = app.town(); if (!town) return no('小鎮還在準備，等一下再試。'); app.menu.close(); if (app.levels()?.inLevel()) return said(town.api.call('back_to_map')); /* in a show she is out of the hall too, and not in the town */ return did(town.active() ? '已經在小鎮了。' : town.api.call('set_play_mode', { on: true }).text || '好，到小鎮。'); },
+    skip_show() { const said = show(parseShowPhrase('跳過').name); if (said) app.menu.close(); return said ? did(said) : no('現在沒有表演。'); },
   };
   return {
     list: () => REMOTE_TOOLS,
@@ -138,6 +138,7 @@ export function createRemoteCommands(app) {
         if (!COACH.has(name)) return await does[name](args);
         const town = app.town(); if (!town) return no('小鎮還在準備，等一下再試。');
         if (!OF_LEVELS.has(name) && app.levels()?.inLevel()) return no('現在在一關裡面，這個指令是在小鎮用的。先用 back_to_map。');
+        if (!OF_LEVELS.has(name) && !town.active()) return name === 'back_to_practice' ? did('已經在瑜伽館了。') : no('現在在瑜伽館，這個指令是在小鎮用的。先用 go_to_town。');
         app.menu.close(); const r = town.api.call(name, args);
         return r.ok ? did(r.text || describeTool({ name, arguments: args })) : no(r.error);
       } catch (error) { return { ok: false, why: 'failed', error: `沒做成：${String(error?.message || error).slice(0, 120)}` }; }

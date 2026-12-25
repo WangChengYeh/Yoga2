@@ -1,0 +1,43 @@
+// 讓 AI 操作 (docs/REMOTE.md): what an AI turned over goes back, with the real switches of the camera and the microphone (flow/default-media.js).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { setupRemote } from '../src/flow/remote.js';
+import { setupDefaultMedia } from '../src/flow/default-media.js';
+import { mediaWishStore, MIC_KEY } from '../src/devices/platform/media-wish.js';
+
+const settle = () => new Promise(r => setTimeout(r, 5));
+/** A page of the app: storage and the native switches live over a load of it. */
+function page({ kept, native }) {
+  const storage = { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v)), removeItem: k => kept.delete(k) };
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: storage });
+  const nodes = new Map(), node = id => { if (!nodes.has(id)) nodes.set(id, { hidden: true, textContent: '', dataset: {}, on: {}, setAttribute() {}, getAttribute() {}, addEventListener(t, f) { this.on[t] = f; }, click() { this.on.click?.(); } }); return nodes.get(id); };
+  const ask = async m => (m.do.startsWith('cloud-') ? { offered: true, on: native.cloud, paired: true, up: native.cloud } : { on: native.wifi });
+  const window = { webkit: { messageHandlers: { yoga2Remote: { postMessage: ask } } }, addEventListener() {}, setInterval() {}, setTimeout, clearTimeout };
+  const document = { hidden: false, defaultView: window, body: { classList: { toggle() {} } }, getElementById: node, addEventListener() {} }, cam = { open: false, phase: 'idle' }, mic = { active: false, phase: 'off' };
+  const media = setupDefaultMedia({ document, wishStore: mediaWishStore(() => storage, undefined, false), micStore: mediaWishStore(() => storage, MIC_KEY), setInterval: () => null, camera: { mediaStatus: cam, async start() { cam.open = true; }, stop() { cam.open = false; } }, voice: { mediaStatus: mic, enableListening() { mic.active = true; }, disableListening() { mic.active = false; } } });
+  const said = [], remote = setupRemote({ document, window, version: '1', state: { ready: true, time: 0 }, dispatch() {}, lessonPanel: {}, menu: { open: false, close() {} }, levels: () => null, playMode: () => null, voice: () => ({ startAI: () => said.push('AI on'), stopAI: () => said.push('AI off') }), view() {}, draw: () => null, media: () => media });
+  return { remote, media, cam, mic, said };
+}
+const tell = async (p, name, on) => assert.equal((await p.remote.commands.call(name, on === undefined ? {} : { on })).ok, true, name);
+const off = async (p, native) => { native.wifi = native.cloud = false; await p.remote.control.look(); await p.remote.cloud.look(); };
+
+test('issue 2150: the microphone an AI turned off is the person\'s again when it is gone, also when the camera was off at the time or by then', async () => {
+  for (const before of [true, false]) { // the camera is on as the AI turns the microphone off, and off when the switch goes off; or not on yet
+    const kept = new Map(), native = { wifi: true, cloud: false }, p = page({ kept, native }); await settle();
+    if (before) p.media.setCamera(true);
+    await tell(p, 'set_microphone', false); if (before) await tell(p, 'camera_off');
+    await off(p, native); assert.equal(p.cam.open, false, 'nothing turns the camera on');
+    p.media.setCamera(true); assert.equal(p.media.micWish, true, `the next lesson hears the person (camera on before: ${before})`); assert.equal(p.mic.active, true);
+  }
+  const kept = new Map([[MIC_KEY, 'off'], ['yoga2.media.wish.v1', 'on']]), native = { wifi: true, cloud: false }, p = page({ kept, native }); await settle();
+  await tell(p, 'set_microphone', true); await tell(p, 'camera_off'); await off(p, native); p.media.setCamera(true); assert.equal(p.media.micWish, false, 'the person had it off');
+});
+
+test('issue 2150: another course loads the page again: what the AI turned off stays so, whichever of the two switches is on; both off gives it back', async () => {
+  for (const way of ['wifi', 'cloud']) {
+    const kept = new Map([['yoga2.media.wish.v1', 'on']]), native = { wifi: way === 'wifi', cloud: way === 'cloud' }; let p = page({ kept, native }); await settle();
+    await tell(p, 'set_microphone', false); await tell(p, 'set_local_ai', false);
+    p = page({ kept, native }); await settle(); assert.equal(p.media.micWish, false, way); assert.deepEqual(p.said, ['AI off'], way);
+    await off(p, native); assert.equal(p.media.micWish, true, way); assert.equal(p.said.at(-1), 'AI on', way);
+  }
+});

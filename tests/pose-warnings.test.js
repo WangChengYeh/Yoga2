@@ -255,6 +255,15 @@ test('issue 2150: 「膝蓋痛就減少深度」, 「撐不住就站高一點」
       if (right) { assert.equal(result.status, 'matched', `${id} ${part}: ${result.message}`); assert.ok(compare.latest.held > 2, `${id} ${part}`); } else { assert.match(result.message, /^再往下蹲一點/, `${id} ${part}`); assert.equal(compare.latest.held, 0, `${id} ${part}`); } }
   }
 });
+test('issue 2150: half a squat is right for a sore knee, and there too the knees falling in are the hint, first, with no seconds held; the knees over the feet are not told', () => {
+  const at = (part) => (m) => ({ ...m, knee: m.knee * part, shin: m.shin * part, fold: m.fold * part }), cave = (by) => (p) => { const c = (p[27][0] + p[28][0]) / 2, half = gap(p, 27, 28) * by / 2; p[25][0] = c + half; p[26][0] = c - half; };
+  for (const id of ['y1-squat', 'y1-squat-strength', 'y1-power-squat']) for (const part of [.6, .5, .45, .38]) for (const by of [.45, .6, null]) {
+    let now = 0, result; const standing = new Standing(), compare = createPoseCompare({ now: () => now }), engine = new PoseEvaluationEngine(), move = by ? cave(by) : () => {};
+    for (let i = 0; i < 8; i++) { const { data, frame } = see('y1-mountain', { t: .5 + i * .1 }); learnStanding(standing, data.landmarks[0], frame, ASPECT); }
+    for (; now <= 3000; now += 300) { const { data, frame, coach } = see(id, { at: now, change: at(part), move }), compared = compare.update(data.landmarks[0], coach, id, now, ASPECT, now, false, true, bodyNow(data, frame, { aspect: ASPECT, standing })); result = engine.update(data, frame, { now, playing: true, aspect: ASPECT, compared }); }
+    const name = `${id}, ${part} of the depth, knees ${by}`; if (by) { assert.match(result.message, /內扣/, name); assert.equal(compare.latest.held, 0, name); } else { assert.equal(result.status, 'matched', `${name}: ${result.message}`); assert.ok(compare.latest.held > 2, name); }
+  }
+});
 test('issue 2150: 向前馬步 and 戰士一式 with the phone aside: a knee fallen in is told, a knee over a foot near the middle line is not', () => {
   for (const id of ['lunge', 'y1-warrior-1']) for (const n of [0, 1]) for (const angle of [-15, -8, 0, 8, 15]) {
     const t = holdMid(id, n), left = motionAt(id, t).lunge.front === 'left', name = `${id} ${n}, phone ${angle}°`;

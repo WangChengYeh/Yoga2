@@ -299,6 +299,18 @@ class CloudRemoteTests(unittest.TestCase):
             self.assertEqual(json.loads(said[2])['result']['protocolVersion'], given, 'the version is the AI\'s own')
         self.assertEqual(self.ask('POST', '/mcp', {'jsonrpc': '2.0', 'method': 'notifications/initialized'}, {'Authorization': f'Bearer {token}'})[0], 202)
 
+    def test_page_loading(self):
+        """issue 2150: the app's page loads (another course): the AI is told to wait, in MCP's own words, and not a bare 503."""
+        phone, _ = self.phone()
+        token = self.logged_in(phone)['access_token']
+        phone.answering(lambda asked: {'status': 503, 'type': 'application/json', 'body': '{"error":"the app is loading; ask again in a few seconds"}'})
+        status, _, text = self.mcp(token, number=4)
+        said = json.loads(text)
+        self.assertEqual((status, said['id'], said['result']['isError']), (200, 4, True))
+        self.assertIn('正在載入', said['result']['content'][0]['text'])
+        self.assertNotIn('連不到', text)
+        self.assertEqual((self.mcp(token, 'ping')[0], json.loads(self.mcp(token, 'ping', 7)[2])['id']), (503, 7))
+
     def test_owner_ends_it(self):
         phone, key = self.phone()
         token = self.logged_in(phone)['access_token']

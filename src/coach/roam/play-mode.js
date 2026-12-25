@@ -381,7 +381,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     list: () => (active ? [PLAY_TOOL, ...COACH_TOOLS] : [PLAY_TOOL]).map(t => ({ ...t })),
     call(name, args = {}) {
       if (name === 'set_play_mode') return { ok: true, text: setMode(args?.on !== false) };
-      if (LEVEL_TOOLS.includes(name)) { const step = checkTool(name, args); const text = step && levelTool ? levelTool(step) : null; return text != null ? { ok: true, text } : { ok: false, error: `現在不能用 ${name}` }; }
+      if (LEVEL_TOOLS.includes(name)) { const step = name === 'again_level' ? { name, arguments: {} } /* no tool of the coach's list: 「再一次」 is the level's */ : checkTool(name, args); const text = step && levelTool ? levelTool(step) : null; return text != null ? { ok: true, text } : { ok: false, error: `現在不能用 ${name}` }; }
       if (!active) return { ok: false, error: '請先離開瑜伽館，到外面的小鎮（set_play_mode）。' };
       if (name === 'back_to_practice') return { ok: true, text: setMode(false) };
       const step = checkTool(name, args);
