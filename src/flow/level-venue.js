@@ -46,12 +46,13 @@ export function createVenueLoader({ people, pause = untilOnline, scene, camera, 
   // they finish, and the one-pixel draw below comes after.
   async function warm(venue) {
     if (!renderer?.compile) return;
-    const before = { fog: scene.fog, environment: scene.environment }; let begun = null;
+    const before = { fog: scene.fog, environment: scene.environment };
     const stage = () => { scene.add(venue.group); if (venue.fog) scene.fog = venue.fog; if (venue.environment?.texture) scene.environment = venue.environment.texture; };
-    const unstage = () => { scene.remove(venue.group); scene.fog = before.fog; scene.environment = before.environment; try { picture.recount(scene, camera); } catch {} };
+    const unstage = () => { scene.remove(venue.group); scene.fog = before.fog; scene.environment = before.environment; };
     if (renderer.properties) {
-      try { stage(); begun = picture.begin(scene, camera); } catch {} finally { unstage(); }
-      await begun?.ready;
+      let materials = null;
+      try { stage(); materials = picture.compile(scene, camera); } catch {} finally { unstage(); }
+      await linked(materials);
     }
     try {
       stage();
@@ -61,7 +62,17 @@ export function createVenueLoader({ people, pause = untilOnline, scene, camera, 
       // real frames, so the same shaders (a hidden render target would need a second set).
       picture.drawOnePixel(scene, camera);
       picture.prepare(venue.group, camera, scene); // its pictures on the GPU (the same way as the town, issue 1255)
-    } catch {} finally { unstage(); begun?.free(); }
+    } catch {} finally { unstage(); }
+  }
+  function linked(materials, limit = 60000) {
+    const waiting = new Set(materials || []), started = performance.now();
+    return new Promise(done => {
+      const check = () => {
+        for (const m of waiting) { let ready = true; try { ready = renderer.properties.get(m)?.currentProgram?.isReady?.() ?? true; } catch {} if (ready) waiting.delete(m); }
+        if (!waiting.size || performance.now() - started > limit) done(); else setTimeout(check, 30);
+      };
+      check();
+    });
   }
   /**
    * arrive(here, { warm, still, slow }): take(), and where the network does not bring the files it goes on asking for as long as

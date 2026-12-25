@@ -25,6 +25,6 @@ test('issue 2331: the shadows\' shaders too, one of each kind and light, asked f
 test('issue 2331: nothing is drawn till they are ready; then the first picture is, with none to wait for', async () => {
   const f = fake(), scene = place(), settled = f.picture.settle(scene, {}); f.picture.draw(scene, {}); assert.deepEqual(f.drawn, [], 'a frame meanwhile is not drawn'); assert.equal(f.picture.owes, true, 'but owed'); setTimeout(() => f.programs.forEach(p => { p.done = true; }), 30); await settled; assert.deepEqual(f.drawn, [true]); f.picture.draw(scene, {}); assert.equal(f.drawn.length, 2);
 });
-test('issue 2331: a level is drawn first through settle(), and a place put in for a moment leaves no lights behind', () => {
-  const levels = readFileSync('src/flow/play-levels.js', 'utf8'), venue = readFileSync('src/flow/level-venue.js', 'utf8'); assert.match(levels, /try \{ await picture\.settle\(scene, camera\); \} catch \{\} if \(my !== token\) \{ leaveVenue\(\); return; \}/); assert.match(venue, /const unstage = [^\n]*picture\.recount\(scene, camera\)/); assert.match(venue, /await begun\?\.ready;/);
+test('issue 2331: a level is drawn first through settle(); in the town nothing more is made ahead than before (on a phone it cost 3 s more)', () => {
+  const levels = readFileSync('src/flow/play-levels.js', 'utf8'), venue = readFileSync('src/flow/level-venue.js', 'utf8'); assert.match(levels, /try \{ await picture\.settle\(scene, camera\); \} catch \{\} if \(my !== token\) \{ leaveVenue\(\); return; \}/); assert.doesNotMatch(venue, /picture\.begin/);
 });

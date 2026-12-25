@@ -30,11 +30,6 @@ export function createPicture(renderer) {
     compile(...what) { return renderer.compile(...what); },
     compileAsync,
     /**
-     * The lights counted anew. three.js draws the shadows before it counts them, with the last count: a place put in the scene for a moment and taken out
-     * again left its own, and the town's next frame made every shadow shader once more, standing still for it.
-     */
-    recount(scene, camera) { renderer.compile({ traverse() {}, traverseVisible() {} }, camera, scene); },
-    /**
      * The first picture of a place she is in now, behind a dark screen: every shader it needs is made in the background first, under this place's own
      * lights, then it is drawn. Meanwhile nothing is drawn: a frame would wait for each shader in turn, and the whole page with it, on a phone for
      * seconds (issue 2331: the camera and the voice stood still).
