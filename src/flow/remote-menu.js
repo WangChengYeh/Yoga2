@@ -1,7 +1,7 @@
 // 流程層・選單裡的每一項，AI 也做得到 (docs/REMOTE.md, issue 2477; ChengYeh, 2026-12-26: 「所有 menu 上说的动作都要可以 MCP」): every control of the ⋯ menu and
 // of the two bars has a place here, by its id: a setting that is read and turned (get_settings, set_setting), a command that does the same, or a reason
 // why it stays the person's. tests/remote-menu.test.js looks at the page itself: a new control with no place here does not pass.
-import { el } from '../devices/display/dom.js?v=0.20.73';
+import { el } from '../devices/display/dom.js?v=0.20.74';
 
 /** Settings: name → [the control's id, what it is]. Turned as the person turns them: the control's own listeners do the rest, and it is remembered as theirs. */
 export const SETTINGS = Object.freeze({
@@ -19,7 +19,7 @@ export const BY_COMMAND = Object.freeze({
   'tour-start': 'start_tour', 'yoga-start': 'start_yoga', 'sound-toggle': 'set_sound', 'mic-toggle': 'set_microphone', 'voice-toggle': 'set_microphone', 'play-mode': 'go_to_town', 'reset-view': 'camera',
   seek: 'seek', play: 'play', 'stage-play': 'play', restart: 'restart', 'stage-course': 'start_lesson', 'voice-stop': 'be_quiet', 'voice-input': 'say', 'local-ai-retry': 'set_local_ai',
   'task-baseline': 'performance_mark', 'task-reset': 'performance_mark', 'pack-template': 'get_course_pack', 'pack-copy': 'get_course_pack', 'pack-file': 'add_course_pack', 'pack-text': 'add_course_pack', 'pack-apply': 'add_course_pack',
-  'screen-shot': 'screenshot', 'local-ai-copy': 'get_context', 'audio-copy': 'get_performance', 'level-choices': 'choose',
+  'screen-shot': 'screenshot', 'local-ai-copy': 'get_context', 'audio-copy': 'get_performance', 'level-choices': 'choose', 'coach-glb': 'add_coach_file', 'coach-reset': 'restore_coach',
 });
 
 const LINE = '這條連線自己的開關、key、登入碼和網址：只有人能動', PUBLIC = '會公開上傳，留給人', HERS = '手機要人自己碰一下才放聲音';
@@ -29,7 +29,7 @@ export const PERSONS = Object.freeze({
   'ai-mode-local': LINE, 'ai-mode-mcp': LINE, 'remote-toggle': LINE, 'remote-copy': LINE, 'remote-key-show': LINE, 'remote-key-new': LINE, 'cloud-toggle': LINE, 'cloud-pair-code': LINE, 'cloud-url-copy': LINE, 'cloud-code-copy': LINE, 'cloud-code': LINE, 'cloud-new-key': LINE,
   'ai-consent-no': LINE, 'ai-consent-yes': LINE,
   'report-problem': PUBLIC, 'report-note': PUBLIC, 'voice-reply-report': PUBLIC, 'report-dismiss': PUBLIC, 'report-download': '存檔時手機會問人放在哪裡；AI 要看的在 get_context 和 get_performance',
-  'coach-glb': '選手機上的檔案，只有人能選', 'coach-reset': '會刪掉人匯入的教練', 'local-ai-file': '選手機上的檔案，只有人能選', 'local-ai-redownload': '會下載幾 GB，由人決定',
+  'local-ai-file': '選手機上的檔案，只有人能選', 'local-ai-redownload': '會下載幾 GB，由人決定',
   'audio-retry': HERS, 'coach-hello': HERS, 'app-version': '會離開正在上的課去更新，由人決定', 'fullscreen-toggle': 'App 本來就是全螢幕', retry: '3D 沒載好時的重新載入，那時 AI 連不進來',
 });
 
