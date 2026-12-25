@@ -1,0 +1,25 @@
+// In the apps the AI's pick is run at once: not for a question, where it would end the lesson (issue 2469).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { harness, ask } from './helpers/voice-panel.js';
+import { aiPickFor } from '../src/coach/talk/voice-controls.js';
+
+const said = async (pairs) => {
+  let options, picks; const went = [], asked = []; const was = globalThis.__yoga2AIControl; globalThis.__yoga2AIControl = true;
+  const ai = { phase: 'off', get ready() { return this.phase === 'ready'; }, enable() { this.phase = 'ready'; options.onState({ phase: 'ready', message: 'ready' }); }, disable() {}, command: async () => picks, ask: async text => { asked.push(text); return '睡前做嬰兒式，慢慢呼吸。'; } };
+  const play = { active: () => false, inLevel: () => false, levels: () => [], setMode: on => { went.push(on); return '我們出去走走。'; } };
+  const h = harness(o => { options = o; return ai; }, () => null, () => null, () => {}, { play }), out = [];
+  try { h.panel.enableAI(); for (const [text, pick] of pairs) { picks = pick; ask(h, text); await new Promise(r => setTimeout(r, 20)); out.push(h.spoken.at(-1)?.text); h.spoken.at(-1)?.onend?.(); } } finally { h.close(); globalThis.__yoga2AIControl = was; }
+  return { went, asked, out };
+};
+
+test('issue 2469: a question is answered and the lesson stays, whatever command the AI took it for', async () => {
+  const { went, asked, out } = await said([['晚上睡不著適合練什麼瑜伽', '離開瑜伽館'], ['晚上睡不著適合練什麼瑜伽', '基本課程二'], ['初學者適合練什麼', '基本課程一']]);
+  assert.deepEqual(went, []); assert.equal(asked.length, 3); for (const reply of out) assert.match(reply, /嬰兒式/);
+});
+
+test('issue 2469: a wish in the shape of a question is asked first, and a yes does it; told plainly she goes at once', async () => {
+  const wish = await said([['在這裡悶不悶呢我想透透氣可以嗎', '離開瑜伽館'], ['對', null]]); assert.match(wish.out[0], /你是要「離開瑜伽館」嗎/); assert.deepEqual(wish.went, [true]);
+  assert.deepEqual((await said([['有點悶想透透氣', '離開瑜伽館']])).went, [true]); assert.deepEqual((await said([['帶我離開瑜伽館', '離開瑜伽館']])).went, [true]);
+  assert.equal(aiPickFor('怎麼這麼快', '慢一點'), 'run', 'what does not end the lesson is done at once, as before');
+});

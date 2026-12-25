@@ -390,7 +390,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     // the origin, glides the camera from the show's last shot to the practice view, turns her to face it and opens
     // the mat under her feet.
     leave() {
-      const end = playing ? standing(playing.rig) : null, body = end ? createArrival(playing.rig.model, end.heading) : null;
+      const place = venue()?.group?.position, end = playing ? { ...standing(playing.rig), ground: place && { x: place.x, z: place.z } } : null, body = end ? createArrival(playing.rig.model, end.heading) : null;
       // Its picture was framed in what the bar and the card leave of the canvas; the lesson's has the whole canvas. The glide starts from the same
       // picture: the lens as much wider, the middle as much higher. She grew by a quarter in one frame at every show's end, her legs behind the bar.
       const canvas = picture?.canvas, high = canvas?.clientHeight || 0, wide = canvas?.clientWidth || 0, off = high > bar && wide > beside ? { x: beside / 2 / wide, y: bar / 2 / high } : { x: 0, y: 0 }, fov = 2 * Math.atan(Math.tan(camera.fov * Math.PI / 360) / (1 - 2 * off.y)) * 180 / Math.PI;
@@ -403,7 +403,8 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       const hall = venue();
       if (!end || !hall) { building = null; layMat(); return; }
       const front = practiceView?.(), was = hall.group.position.clone();
-      hall.group.position.x -= end.x; hall.group.position.z -= end.z; hall.group.updateMatrixWorld(true);
+      // From where the place stood in the show's last picture: 沙灘排球 and 格鬥 had put it back to the lesson's by now, and it jumped 6.35 m (issue 2427).
+      hall.group.position.x = (end.ground ?? was).x - end.x; hall.group.position.z = (end.ground ?? was).z - end.z; hall.group.updateMatrixWorld(true);
       // A wall or a window would stand before her there (the house's bathroom): the place's own lesson spot, with a cut
       // instead of the glide, as nothing leads from one to the other.
       // Glass before her in both (the tower's lift, skipped on its way up, and the railing on top): where the camera can stand farther back.

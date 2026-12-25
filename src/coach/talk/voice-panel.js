@@ -11,7 +11,7 @@ import { holdLeft } from '../watch/pose-rules.js?v=0.20.74';
 import { VoiceSession } from './voice-session.js?v=0.20.74';
 import { createLines } from './lines.js?v=0.20.74';
 import { respondToUtterance, classifyUtterance, requestOf, hurts, unwell, alarming, RESTED, HURT_SAYS, UNWELL_SAYS } from './voice-intents.js?v=0.20.74';
-import { classifyControl, runControl, isYes, reportPending, phraseOfCommand, LEVEL_DONE } from './voice-controls.js?v=0.20.74';
+import { classifyControl, runControl, isYes, reportPending, phraseOfCommand, aiPickFor, LEVEL_DONE } from './voice-controls.js?v=0.20.74';
 import { parseMovement, parseLevelPhrase, parseShowPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.20.74';
 import { createMouthMotion } from '../watch/mouth.js?v=0.20.74';
 import { el, all } from '../../devices/display/dom.js?v=0.20.74';
@@ -176,8 +176,11 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
     return {stands:()=>same()&&acted===was&&place()===at,drop(){if(same()&&session.thinking){session.cancelSpeech('reply',{preserveInput:true});session.finishInput('acted');}return null;}};
   }
   speech.spokenBy?.(()=>{if(session.utterance)session.cancelSpeech();}); // 「聲音：關」 in the middle of a sentence (issue 835)
+  function suggest(text,phrase){aiSuggestion={phrase,until:performance.now()+15000};$('voice-transcript').textContent=`${text} → ${phrase}？`;return `你是要「${phrase}」嗎？說「對」就照做。`;}
   function handleText(text){
         // A yes to the AI's "你是要「…」嗎？" within 15 s runs that command.
+        const suggested=aiSuggestion&&performance.now()<aiSuggestion.until?aiSuggestion.phrase:null;aiSuggestion=null;
+        if(suggested&&isYes(text)){const confirmed=runPhrase(suggested);if(confirmed.done){$('voice-transcript').textContent=`${text} → ${suggested}`;onRuntime('voice-ai-command',{phase:'confirmed',code:suggested});return confirmed.reply;}}
         // AI control (the Mac app, or ?voice=ai): every sentence goes to the AI, no fixed rules.
         // If the AI cannot run here (no WebGPU), the fixed phrases below keep voice working.
         if(aiControl&&ai.phase!=='error'){
@@ -200,13 +203,13 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
           return ai.command(text).then(phrase=>{
             if(!mine.stands())return mine.drop();
             if(performance.now()-asked>SLOW_COMMAND_MS&&!slowAI){slowAI=true;onRuntime('voice-ai-command',{phase:'slow-device',code:String(Math.round(performance.now()-asked))});}
-            const run=phrase?runPhrase(phrase):null;
+            const how=phrase?aiPickFor(text,phrase):'answer';if(phrase&&how!=='run')onRuntime('voice-ai-command',{phase:how==='ask'?'suggested':'not-run',code:phrase});
+            if(how==='ask')return suggest(text,phrase);
+            const run=how==='run'?runPhrase(phrase):null;
             if(run?.done){$('voice-transcript').textContent=`${text} → ${phrase}`;$('voice-transcript').dataset.source='ai';onRuntime('voice-ai-command',{phase:'run',code:phrase});return run.reply;}
             return ai.ask(text,getState(),currentContext(),currentContext).then(reply=>reply||run?.reply||AI_TOO_SLOW);
           });
         }
-        const suggested=aiSuggestion&&performance.now()<aiSuggestion.until?aiSuggestion.phrase:null;aiSuggestion=null;
-        if(suggested&&isYes(text)){const confirmed=runPhrase(suggested);if(confirmed.done){$('voice-transcript').textContent=`${text} → ${suggested}`;onRuntime('voice-ai-command',{phase:'confirmed',code:suggested});return confirmed.reply;}}
         const ruled=runRules(text);
         if(ruled.done){ruleShown(text,ruled);return ruled.reply;} // the web page too shows 「→ 慢一點」 (issue 376)
         if(!ai.ready||typeof ai.ask!=='function'){
@@ -221,9 +224,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
         return ai.command(text).then(phrase=>{
           if(!mine.stands())return mine.drop();
           if(!phrase)return ask();
-          aiSuggestion={phrase,until:performance.now()+15000};onRuntime('voice-ai-command',{phase:'suggested',code:phrase});
-          $('voice-transcript').textContent=`${text} → ${phrase}？`;
-          return `你是要「${phrase}」嗎？說「對」就照做。`;
+          onRuntime('voice-ai-command',{phase:'suggested',code:phrase});return suggest(text,phrase);
         });
   }
   // 娛樂模式 (coach-tools.js): only there can the coach be moved; the course AI is unchanged.
