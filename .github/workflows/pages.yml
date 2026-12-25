@@ -29,6 +29,18 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+
+  # Beside the unit tests, not after them: on GitHub's slower machines those take over 3 of the 4 minutes (issue 2490).
+  page:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
       - run: npm run lint   # #1602: ESLint's recommended rules (eslint.config.js lists the ones not on yet)
       - run: npm run test:report-server
       - run: npm run build
@@ -39,7 +51,7 @@ jobs:
   # finds is put right next.
   whole-app:
     if: github.event_name != 'pull_request'
-    needs: build
+    needs: [build, page]
     runs-on: ubuntu-latest
     # Browser tests that hang stop here, not after GitHub's 6 hours; a whole run takes about 14 minutes (issue 1752).
     timeout-minutes: 30

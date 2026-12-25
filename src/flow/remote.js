@@ -2,22 +2,22 @@
 // (devices/platform/remote-switch.js), the commands (remote-commands.js) and the answers (remote-http.js). Loaded only in an app that has the
 // server. The native side calls window.__yoga2Remote.handle(request); an app whose WebView cannot wait for a promise (Android) calls
 // handleFor(id, request) and gets it back by its number (remote-switch.js giveAnswer).
-import { COURSE, COURSES, ALL_LESSONS, COURSE_DURATION, LESSONS, courseFrame, courseOf, courseURL } from '../coach/lesson/course.js?v=0.20.72';
-import { el } from '../devices/display/dom.js?v=0.20.72';
-import { setupRemoteSwitch, giveAnswer, takeLater, remoteNative } from '../devices/platform/remote-switch.js?v=0.20.72';
-import { CALL_NO } from '../devices/platform/sound-session.js?v=0.20.72';
-import { setupCloudSwitch } from '../devices/platform/cloud-switch.js?v=0.20.72';
-import { createRemoteCommands } from './remote-commands.js?v=0.20.72';
-import { createPages, createRemoteDiary } from './remote-diary.js?v=0.20.72';
-import { createRemoteCoach } from './remote-coach.js?v=0.20.72';
-import { createRemoteEvents } from './remote-events.js?v=0.20.72';
-import { createRemoteHttp } from './remote-http.js?v=0.20.72';
-import { createRemoteMenu } from './remote-menu.js?v=0.20.72';
-import { barWords } from '../devices/bars/index.js?v=0.20.72';
-import { screenWords, thingsOn, whereOn } from './screen-words.js?v=0.20.72';
-import { createRemoteBody } from './remote-body.js?v=0.20.72';
-import { createRemotePacks } from './remote-packs.js?v=0.20.72';
-import { setupAIMode } from './ai-mode.js?v=0.20.72';
+import { COURSE, COURSES, ALL_LESSONS, COURSE_DURATION, LESSONS, courseFrame, courseOf, courseURL } from '../coach/lesson/course.js?v=0.20.73';
+import { el } from '../devices/display/dom.js?v=0.20.73';
+import { setupRemoteSwitch, giveAnswer, takeLater, remoteNative } from '../devices/platform/remote-switch.js?v=0.20.73';
+import { CALL_NO } from '../devices/platform/sound-session.js?v=0.20.73';
+import { setupCloudSwitch } from '../devices/platform/cloud-switch.js?v=0.20.73';
+import { createRemoteCommands } from './remote-commands.js?v=0.20.73';
+import { createPages, createRemoteDiary } from './remote-diary.js?v=0.20.73';
+import { createRemoteCoach } from './remote-coach.js?v=0.20.73';
+import { createRemoteEvents } from './remote-events.js?v=0.20.73';
+import { createRemoteHttp } from './remote-http.js?v=0.20.73';
+import { createRemoteMenu } from './remote-menu.js?v=0.20.73';
+import { barWords } from '../devices/bars/index.js?v=0.20.73';
+import { screenWords, thingsOn, whereOn } from './screen-words.js?v=0.20.73';
+import { createRemoteBody } from './remote-body.js?v=0.20.73';
+import { createRemotePacks } from './remote-packs.js?v=0.20.73';
+import { setupAIMode } from './ai-mode.js?v=0.20.73';
 
 const IDLE = 10 * 60000, LOOK = 2000, SHOWN = 6000, BEFORE = 'yoga2.remote.before', OLD_MODE = 'yoga2.mac.ai.agreed-2'; // an AI that asks nothing for so long is gone; between two poses kept; how long the mark stays
 const BEHIND = '#e6efe4', // the hall's 3D has no background of its own: the page's colour behind it, not a JPEG's black
