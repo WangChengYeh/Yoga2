@@ -202,9 +202,12 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
   // check 相機的位置」): the camera is close enough for her, standing, to fill half the screen's
   // height (it comes closer along its line to her, so she stays where the show put her on the
   // screen), and unless the show is on a close-up of her face, her head and feet are on the screen.
+  // Her feet are to be seen, not her ankles: with a camera above the floor her toes, in front, are lower in the picture (健身房's end on a phone
+  // lying down: the ankles over the bar, the feet behind it; issue 2246).
+  const sole = (side, out) => { const { BONES } = playing.rig, toe = `${side}ToeBase`; playing.rig.where(BONES?.[toe] ? toe : `${side}Foot`, out); if (BONES?.[toe]) out.y -= .03; };
   function keepBig() {
     const [head, left, right, hips] = B;
-    playing.rig.where('Head', head); playing.rig.where('LeftFoot', left); playing.rig.where('RightFoot', right); playing.rig.where('Hips', hips);
+    playing.rig.where('Head', head); sole('Left', left); sole('Right', right); playing.rig.where('Hips', hips);
     camera.updateMatrixWorld(true);
     playing.rig.where('Neck', P); top.subVectors(head, P).setLength(CROWN_OVER_HEAD).add(head); // the top of her head, whichever way it is turned (issue 911)
     const ndc = () => [top, left, right].map(v => { P.copy(v).project(camera); return [P.x, P.y]; });
