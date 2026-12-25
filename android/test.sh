@@ -5,7 +5,10 @@
 set -e
 cd "$(dirname "$0")/.."
 ADB=${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools/adb
-APK=${1:-$(ls -t android/build/out/*-android-dev.apk 2>/dev/null | head -1)}
+# This checkout's version, never just the newest file there (#2429): the last one built could be of an older version.
+VERSION=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' package.json | head -1)
+APK=${1:-android/build/out/Yoga2-$VERSION-android-dev.apk}
+[ -f "$APK" ] || { echo "No $APK: android/package.sh --dev, then this again" >&2; exit 1; }
 # Always the dev version, installed beside the signed one: the store's version takes nothing from a test that starts it, so its
 # page cannot be inspected (#2084). The same code; TestStart (android/app/src/debug and release) is what differs, and the key.
 case "$APK" in *-android-dev.apk) ;; *) echo "The tests need the dev version: android/package.sh --dev, then this again (not ${APK:-an APK: none is here})" >&2; exit 1 ;; esac

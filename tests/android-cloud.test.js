@@ -1,4 +1,4 @@
-// issue 2338: the Android app's line to the owner's host (docs/REMOTE.md), for 「讓雲端的 AI 操作」 and 「用我的 Mac 當 AI」: only in the dev version. The line itself is run
+// issue 2338: the Android app's line to the owner's host (docs/REMOTE.md), for 「讓雲端的 AI 操作」: only in the dev version. The line itself is run
 // here against a host of the test's own; CloudLink.java against the real host's code (report-server) on a Mac with the Android SDK's sources.
 import test from 'node:test';
 import assert from 'node:assert/strict';

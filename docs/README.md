@@ -21,7 +21,7 @@
 | [蓋一棟自己的樓，加一場表演](../src/buildings/README.md) | **從這裡開始**：clone 下來、打開 Claude Code、講幾句話；給 Claude 的做法、姿勢、規定、怎麼送 PR |
 | [蓋一棟樓：進階參考](YOGA_CITY_BUILDING.md) | 積木底下的介面合約：關卡、樓、場地、表演；素材、口白、大小和檢查 |
 | [語音操作](VOICE.md) | 固定說法、交給 AI 的句子、為什麼先問再做、教練聲音的回音 |
-| [讓 AI 操作（REST 和 MCP）](REMOTE.md) | AI 模式三選一、同一個 Wi-Fi、雲端的 Claude 和 ChatGPT、我的 LLM；打開前怎麼講明 |
+| [讓 AI 操作（REST 和 MCP）](REMOTE.md) | AI 模式二選一、同一個 Wi-Fi、雲端的 Claude 和 ChatGPT；打開前怎麼講明 |
 | [語音 AI 實測](voice-ai-results.md) | 38 句測試句的最新結果（發布時更新） |
 | [課程與動作](../src/courses/README.md) | 一個動作一個檔、一個課程一個檔；怎麼加新的 |
 | [做一個自己的教練](../coaches/README.md) | 講幾句話讓 AI 做出教練 GLB：安裝、配方、檢查拍照、放進 App |
