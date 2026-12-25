@@ -13,6 +13,7 @@ import { small, isPhone } from '../show-kit/small.js?v=0.20.62';
 import { register, forget } from '../show-kit/packed.js?v=0.20.62';
 import { levelPrefetch } from './level-prefetch.js?v=0.20.62';
 import { levelCourse, allCourses } from './level-course.js?v=0.20.62';
+import { createDissolve } from './dissolve.js?v=0.20.62';
 import { createStageCamera } from '../devices/stage-camera/index.js?v=0.20.62';
 import { el } from '../devices/display/dom.js?v=0.20.62';
 import { createPicture } from '../devices/display/picture.js?v=0.20.62';
@@ -60,7 +61,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
   const gates = createGates({ slope: playMode.slope }); playMode.world.add(gates.group); const overlook = createOverlook({ world: playMode.world, houses: gates.group, alive: playMode.alive }); stageCamera.overlooks = () => overlook.view();
   const photo /* from the tower (photo.js): the show takes one by itself, the button at any time up there */ = createPhoto({ document, scene, picture, city: overlook.city, near: () => [venue?.group, getCoach()?.model, ...['Yoga2ShowThings', 'Yoga2Pet'].flatMap(n => scene.getObjectsByProperty('name', n))] /* all that stands round the camera up there (issue 1333: 「拍照畫面怎麼有腳架」) */, coach: getCoach, up: () => overlook.on && ['show', 'result'].includes(state.phase) && venue.high && !player.waitsForTap, changed: () => render(), onRuntime, onFailure: (...a) => onFailure(...a) });
   // The show of the level on screen (coach/show/player.js): it owns the coach and the camera while it plays.
-  const behind = createPlaceBehind({ scene, stageCamera, practiceView });
+  const behind = createPlaceBehind({ scene, stageCamera, practiceView }), dissolve = createDissolve({ document, picture, scene, camera });
   const player = createShowPlayer({ document, scene, camera, controls, practiceView, lessonView, wayBack: behind.wayBack, onStage: () => state.phase === 'show', stageCamera, picture, sound, voice, getCoach, coachReady, onFailure: (...a) => onFailure(...a), show: () => show, venue: () => venue, onRuntime, sayInTurn: t => { if (state.phase === 'show') sayInTurn(t); } /* left, it plays on till the screen is dark */, changed: () => render(), begun: () => { pause?.release(SHOW_PAUSE); if (pausedAt != null) pausedShow = player.pause(); } /* 「暫停」 said before its first tap; the menu open over it, or her answer: it stands with the rest */ });
   // A show that asks (level-game.js): it answers for the question, the choice and the ending.
   const game = createLevelGame({ stage: () => player.stage, say: sayInTurn, speaking: () => Boolean(speaking()), more: () => sayMore(), hush: () => voice?.pause?.(), changed: () => render(), lesson: () => dispatch({ type: 'game-lesson', by: 'game' }), ended: () => dispatch({ type: 'show-done', by: 'game' }), storage, onRuntime });
@@ -311,9 +312,9 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       // 瑜伽墊，就立刻做起瑜伽，要很自然的從表演轉換成瑜伽」): the venue moves so that spot is the
       // origin, the camera glides from the show's last shot to the practice view, she turns to face
       // it and the mat opens under her feet.
-      const last = player.leave();
+      dissolve.hold(); const last = player.leave();
       mode(false); behind.show({ lesson: true });
-      player.settleAt(last); aroundHer(); // in this very frame: for one, the lesson had the show's evening sky, and no town under the tower (issue 2253)
+      player.settleAt(last); aroundHer(); dissolve.fade(); // in this very frame: for one, the lesson had the show's evening sky, and no town under the tower (issue 2253)
       // One whole course a level, in the courses' order (level-course.js).
       const taught = levelCourse(here.id, { order });
       course.use({ id: `level:${here.id}`, from: taught?.id, name: taught ? `${here.name}・${taught.name}` : here.name, lessons: taught?.lessons || [] });
