@@ -33,8 +33,10 @@ const speeds = [
   [1, '一倍速|1倍速|正常速度|原速|正常播放|恢復速度|恢复速度', '一倍速'],
   [.5, '慢兩倍|慢两倍|慢2倍|慢動作兩倍|慢动作两倍|慢動作2倍|慢动作2倍|半速|零點五倍|零点五倍|0.5倍', '慢動作兩倍'],
   [.25, '慢四倍|慢4倍|慢動作四倍|慢动作四倍|慢動作4倍|慢动作4倍|最慢|零點二五倍|零点二五倍|0.25倍', '慢動作四倍'],
-  [1.5, '一點五倍|一点五倍|1.5倍|快一點|快一点|加快|快一些', '一點五倍速'],
+  [1.5, '一點五倍|一点五倍|1.5倍', '一點五倍速'],
 ];
+// 「快一點」: one step faster than now, as 「慢一點」 is one slower (voice-intents.js). After 「慢一點」 it went from half to one and a half times at once.
+const FASTER = { op: 'speed', speed: 1.5, label: '一點五倍速', up: true }, stepUp = now => (now < .5 ? .5 : now < 1 ? 1 : 1.5);
 // 一…十 or 1…10 → index 0…9 (courses and their lessons grow; see src/courses/).
 const NUMERAL = { '一': 1, '二': 2, '兩': 2, '两': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9, '十': 10 };
 const ordinalIndex = word => (NUMERAL[word] ?? Number(word)) - 1;
@@ -77,6 +79,7 @@ export function classifyControl(raw, now = Date.now(), { exact = false /* as cla
   // A sentence around it: 「我想從旁邊看教練」 went to the AI, which picked 看正面 (Android test, issue 376).
   if (!exact && !/(?:眼睛?|頭|头|臉|脸|視線|视线).{0,2}要?.{0,2}看|要看.*[嗎吗]$|為什|为什/.test(spoken(raw))) for (const [view, names] of Object.entries(views)) if (new RegExp(`(?:從|从|在)(?:${names})看|看(?:教練|教练|老師|老师|她)?的?(?:${names})`).test(text) && text.length <= 20) return { op: 'view', view };
   for (const [speed, names, label] of speeds) if (whole(text, `(?:調成|调成|改成|換成|换成|用)?(?:${names})(?:播放|速度)?`)) return { op: 'speed', speed, label };
+  if (whole(text, '(?:快一[點点]|加快|快一些)(?:播放|速度)?')) return { ...FASTER };
   if (whole(text, '從頭開始|从头开始|從頭重播|从头重播|重新開始|重新开始|從頭來|从头来|重頭開始|重头开始')) return { op: 'restart' };
   if (!exact && whole(text, '換一個動作|换一个动作|換動作|换动作|不要做這個|不要做这个|不要這個動作|不要这个动作|next')) return { op: 'lesson', step: 1 };
   if (whole(text, '下一個|下一个|下個動作|下个动作|做下一個|做下一个|做下一個動作|做下一个动作|到下一個動作|到下一个动作|跳下一個|跳下一个|下一個動作|下一个动作|跳到下一個|跳到下一个|跳到下一個動作|跳到下一个动作|換下一個|换下一个|換下一個動作|换下一个动作|換到下一個|换到下一个|換到下一個動作|换到下一个动作|下一個動作開始|下一个动作开始|跳過這個動作|跳过这个动作|跳過|跳过')) return { op: 'lesson', step: 1 };
@@ -94,7 +97,7 @@ export function classifyControl(raw, now = Date.now(), { exact = false /* as cla
   // Everyday ways of saying a command, anywhere in a short sentence.
   if (!exact && text.length <= 20) {
     const declined = /(?:不想要|不[想要用]|別|别)再?(?:跳[過过]|[換换]|快)/.test(text); // 「先不要換下一個」
-    if (!declined && /太慢|快一點|快一点|快點|快点/.test(text)) return { op: 'speed', speed: 1.5, label: '一點五倍速' };
+    if (!declined && /太慢|快一點|快一点|快點|快点/.test(text)) return { ...FASTER };
     if (/速度正常|正常速度|原本的速度|原來的速度|原来的速度/.test(text)) return { op: 'speed', speed: 1, label: '一倍速' };
     // There is no 「only me」 view (the student's avatar was removed): an answer, not a guess (the web AI showed 看正面).
     if (/只看自己|只看我|看我自己/.test(text)) return { op: 'say', reply: '現在沒有只看自己的畫面；可以說「打開相機」，我幫你看姿勢。' };
@@ -169,6 +172,10 @@ export function runControl(command, { document: doc, dispatch, getState, inLevel
     return `好，從${{ front: '正面', side: '側面', back: '背面' }[command.view]}看。`;
   }
   if (!state.ready && ['speed', 'restart', 'lesson'].includes(command.op)) return '教練還沒載入完成，請稍候。';
+  if (command.op === 'speed' && command.up) {
+    if (state.speed >= 1.5) return '現在已經是最快的一點五倍速。';
+    const speed = stepUp(state.speed); dispatch({ type: 'speed', speed }); return `好，改成${{ .5: '慢動作兩倍', 1: '一倍速', 1.5: '一點五倍速' }[speed]}。`;
+  }
   if (command.op === 'speed') { dispatch({ type: 'speed', speed: command.speed }); return `好，改成${command.label}。`; }
   if (command.op === 'restart') { dispatch({ type: 'restart' }); return '好，從頭開始。'; }
   if (command.op === 'lesson') {
