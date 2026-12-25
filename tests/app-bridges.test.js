@@ -112,7 +112,7 @@ test('issue 1862: Android: a wait for the phone\'s own AI to come down ends when
   assert.match(kt, /loadNano\(id, allowDownload, mine\)/); assert.match(nano, /while \(coming\.isActive && loads\.get\(\) == mine\)/); assert.match(nano, /if \(left\) return Download\.CANCELLED/);
 });
 
-test('issue 2403: on Android 16 and later too, back goes to the page before, and leaves the app when there is none', () => {
+test('issue 2392: on Android 16 and later too, back goes to the page before, and leaves the app when there is none', () => {
   const main = readFileSync(new URL('../android/app/src/main/java/io/github/wangchengyeh/yoga2/MainActivity.java', import.meta.url), 'utf8');
   assert.match(main, /doUpdateVisitedHistory\(WebView view, String url, boolean reload\) \{ followBack\(\); \}/, 'asked at every page');
   assert.match(main, /webView\.canGoBack\(\) == \(backToPage != null\)\) return;/, 'registered only while there is a page before'); assert.match(main, /unregisterOnBackInvokedCallback/); assert.match(main, /void onBackPressed\(\) \{ if \(webView\.canGoBack\(\)\) webView\.goBack\(\)/, 'Android 12 to 15');
