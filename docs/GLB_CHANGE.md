@@ -73,6 +73,15 @@ npm run build && node scripts/coach-picture.mjs luna
 | 6 | `npm run build && npm run test:pose-review` | 每個動作從手機、正面、斜前、側面、背面拍，對照參考姿勢 | 看過 `test-results/pose-sheet/all-*.png`：沒有破面、摺痕、穿模（肩膀、腋下、舉手、膝蓋特別看） |
 | 7 | `node scripts/coach-outline.mjs --record --pictures <45°.png>,<側面.png>` | 臉的輪廓：正面、35°、45°、側面，左右兩邊，閉嘴和微笑。眉毛到臉頰的凹點要在眼睛的高度、只有一個、平滑（45°）；下唇到下巴沒有折角；每個角度比上一版移了幾毫米 | 最後兩行是 `the outline is OK` 和 `recorded in …`；看過 `test-results/coach-outline/outline.svg`（灰線是上一版，藍線是新版，紅圈是折角） |
 | 8 | `node tools/coach-glb/render_views.mjs public/models/luna-v2.glb views --smile`，再跑 `python3 tools/coach-glb/compare_views.py views --pic-front <正面.png> --pic45 <45°.png> --pic90 <側面.png> --record`（圖裡沒有笑就不加 `--smile`） | **跟三張 AI 參考圖比整個頭，每一次都做，沒有例外**：下巴、頭頂和髮髻、後腦、正面的臉頰和下顎，差幾毫米。**由 Agent 1 在 Mac 上跑** | 沒有 `FAIL`；看過 `compare-front.png`、`compare-45.png`、`compare-side.png`（紅線是參考圖，藍線是模型）；**用眼睛看過整個頭**，寫進 `luna-looked.json` |
+| 9 | `python3 tools/coach-glb/face_depth.py public/models/luna-v2.glb --before <上一版.glb> --out face-depth`（目前只有 Luna） | **臉的深度，每次換模型都量**：正面的深度圖，和眼睛、鼻子底下、上嘴唇、嘴巴四個高度從頭頂往下看的曲線；一般人臉、上一版、這一版放在一起 | 沒有及格的數字；看過 `face-depth-map.png` 和 `face-depth-cuts.png`，把印出來的表和看到的寫進 PR |
+
+第 9 項看的是輪廓看不到的地方（ChengYeh 2026-12-25：「我觉得这个分析很好，把它做成标准的方法」）：三個角度的輪廓都對，臉頰還是可能太平，到兩側才突然折過去，像方盒子。
+
+- 表裡的「往後退」：離中線 3 公分到 5 公分，臉頰往後幾毫米，左右平均。越小越平。「眼頭凹點」：眼頭比眼睛前面深幾毫米。
+- 曲線以離中線 3 公分的地方對齊，所以比的是彎法，不是整張臉前後的位置。
+- 一般人臉是 MediaPipe 的 `canonical_face_model.obj`，照兩眼的距離縮放。它只有 468 點，眼睛附近更少：用來看方向，不是要照著做。
+- 例子（改之前是 0.20.66 的 Luna，這一版是 #2348）：[深度圖](images/face-depth-map.png)、[四個高度的曲線](images/face-depth-cuts.png)。
+- 高度、中線和網格編號是照 Luna 定的。阿中和阿橘要先定他們自己的，現在會直接拒絕。
 
 第 7 項會把量到的輪廓寫進 `tools/coach-glb/luna-outline.json`，和模型放在同一個 PR。`npm run check` 會重新量 PR 裡的模型：沒有紀錄、紀錄是別的檔案、量到的不一樣、凹點不在眼睛、有折角，或臉改了卻沒附參考圖，就不過。
 
@@ -103,7 +112,7 @@ npm run build && node scripts/coach-picture.mjs luna
 - 正面的數字是用 #2242 附的正面圖 `ai-front.png` 量的。模型的下巴邊緣從立體深度找：讀臉的程式會把方下巴畫成圓的，不能用它讀模型；參考圖上的點則貼著真的下顎線。轉角的誤差只有同一張圖不同大小和角度的對照，沒有第三個人可以比。下巴和脖子的明暗量不到，要用眼睛看。
 - 目前只有 Luna 有這一項；阿中和阿橘沒有 45° 和側面的參考圖。
 
-檢查第 4 項的頭髮、額前碎髮和摔角對手畫面都要有實際取樣。第 5–8 項要自己看圖，在 PR 裡逐項記錄看到的結果。
+檢查第 4 項的頭髮、額前碎髮和摔角對手畫面都要有實際取樣。第 5–9 項要自己看圖，在 PR 裡逐項記錄看到的結果。
 
 放大「特寫背面」，再對照 `sheet.jpg` 和側面。完整看見後腦勺、髮髻和後頸後，分三處看：
 
@@ -138,6 +147,7 @@ npm run build && node scripts/coach-picture.mjs luna
 6 pose-review：已看，肩膀/腋下/舉手/膝蓋 …
 7 coach-outline：45° 的凹點離眼睛 … mm，最大折角 …°（哪個角度），比上一版最多移 … mm；outline.svg 已看；參考圖兩張已附
 8 和參考圖比（Agent 1 填）：正面 頭頂 …、臉頰 …、下顎 … mm、下巴轉角 …°；45° 嘴下到下巴 …、下巴底下 … mm；側面 嘴下到下巴 …、下巴底下 …、頭頂 …、後腦 … mm；三張參考圖已附；用眼睛看：下巴 …，臉型 …，眼睛 …，鼻子 …，嘴巴 …，頭髮 …，手機畫面 …
+9 臉的深度（一般人臉／上一版／這一版）：往後退 鼻子底下 …、上嘴唇 …、嘴巴 … mm；眼頭凹點 … mm；兩張圖已看：…
 ```
 
 - **不要**放人或貓的真實照片。
