@@ -240,3 +240,14 @@ test('issue 2150: a text cut short by her answer or a pause was not read: it com
  playing=false;run(1000);playing=true;assert.match(run(500),/或手只舉到肩膀高/);run(4000);assert.match(run(1500),/高血壓雙手不要高舉/);
  playing=false;run(1000);playing=true;run(4750);playing=false;run(1000);playing=true;assert.doesNotMatch(run(500),/高血壓/,'read to its end: the next one');panel.dispose();
 });
+
+// 貓牛式 read 「注意事項：先諮詢專業人員。」 by itself, and whom it is for (「骨質疏鬆、椎間盤突出」) half a minute later, when the back had been round and hollow twice.
+test('issue 2150: 「先諮詢專業人員」 comes right after whom it is for, before how the move is done, in every lesson',async()=>{
+ const {ALL_LESSONS}=await import('../src/coach/lesson/course.js');
+ assert.deepEqual(cautionsOf(ALL_LESSONS['y1-cat-cow'].caution).slice(0,3),['脖子有傷，頭跟背成一直線','骨質疏鬆、椎間盤突出','先諮詢專業人員。']);
+ for(const l of Object.values(ALL_LESSONS)){const said=sentences(l.caution),told=cautionsOf(l.caution);said.forEach((s,i)=>{if(i&&/^先諮詢/.test(s))assert.equal(told[told.indexOf(s)-1],said[i-1],`${l.name}: ${told.join(' | ')}`);});}
+});
+// Issue 2386 asked it of 嬰兒式 too, whose back is round for 45 seconds: only 貓牛式 had it.
+test('issue 2150: 嬰兒式 says of weak bones and a slipped disc what 貓牛式 says, first of all',async()=>{
+ const {ALL_LESSONS}=await import('../src/coach/lesson/course.js');assert.deepEqual(cautionsOf(ALL_LESSONS['y1-child'].caution).slice(0,2),['孕期、膝傷、骨質疏鬆、椎間盤突出','先諮詢專業人員。']);
+});

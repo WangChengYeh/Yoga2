@@ -212,3 +212,13 @@ test('issue 2150: 「等一下，我還沒好」, 「我還沒準備好」, 「�
   for (const t of ['腿軟', '我腿軟了']) assert.equal(classifyUtterance(t), 'pause', t); assert.equal(classifyUtterance('大腿軟組織是什麼'), 'unknown');
   assert.equal(classifyUtterance('等一下，太快了'), 'slow'); assert.equal(classifyUtterance('我還沒準備好', { exact: true }), 'unknown', 'in a room that takes a description');
 });
+test('issue 2150: asked whether a move may hurt, or to hold longer, the lesson goes on and the question is answered; hurt without a word she knows still waits', () => {
+  for (const t of ['這個動作會不會受傷', '這樣會不會傷膝蓋', '會不會拉傷', '這個會不會很痛', '會不會跌倒', '這樣不會受傷吧', '我不會倒', '停久一點', '再停久一點', '停太久了', '要停這麼久']) { assert.equal(alarming(t), false, t); assert.equal(classifyUtterance(t), 'unknown', t); }
+  for (const t of ['膝蓋這裡好像傷到了', '我倒在地上', '傷膝蓋', '手機倒了', '好了停']) assert.ok(alarming(t), t);
+});
+test('issue 2150: 「等一下」 said last waits as well, 「休息完了」 and 「繼續做」 go on, 「暫停上課」 is no question of how one feels', () => {
+  for (const t of ['外送來了等一下', '門鈴響了，等一下', '小孩在哭，等我一下喔', '手機沒電了等一下', '暫停上課', '暫停課程', '停止上課', '停止練習']) { assert.equal(classifyUtterance(t), 'pause', t); assert.equal(respondToUtterance(t, { state: { time: 0, ready: true, playing: true, speed: 1 } }).reply, '好，我等你。準備好再叫我繼續。', t); }
+  for (const t of ['休息完了', '我休息完了', '繼續做', '繼續練', '我們繼續練吧', '開始做']) assert.equal(classifyUtterance(t), 'resume', t);
+  for (const t of ['不用等一下', '為什麼要等一下', '要等一下嗎', '開始做什麼', '停止聆聽', '停止語音']) assert.equal(classifyUtterance(t), 'unknown', t);
+  assert.equal(classifyUtterance('還沒休息完'), 'pause');
+});

@@ -21,6 +21,15 @@ export function createSoundSession({ window: w = globalThis, onRuntime = () => {
     dispose() { w.removeEventListener?.('app-call', heard); listeners.clear(); },
   };
 }
-/** Said when a call begins while the person wants to be heard: why she does not listen, and that it comes back by itself. */
+/** Said while the person wants to be heard and a call has the microphone: why she does not listen, and that it comes back by itself. */
 export const CALL_SAYS = '別的 App 正在通話或播放聲音，我先不聽，把麥克風讓給它。結束後會自己恢復。';
+/** The same, on the menu's line. */
+export const CALL_WAITS = '別的 App 正在通話或播放聲音，先不聽；結束後會自己恢復。';
 export const CALL_NO = '別的 App 正在通話，麥克風歸它，現在開不了。通話結束再試。';
+/** Once in each call, as soon as the person wants to be heard: at its start, or at 「開始帶練」 with music or a call that was on before. It is taken back when the
+ *  call is over: a call answered with the page hidden ended there, and coming back she said that it was still on.
+ *  wants(): the microphone is wished for and the person is here; say(text) → { drop() } or null. */
+export function createCallTold({ call, wants, say }) {
+  let told = null;
+  return { look(again = false /* asked for by a press */) { if (!call()) { told?.drop?.(); told = null; return; } if (!wants() || (told && !again)) return; told?.drop?.(); told = say(CALL_SAYS) || {}; } };
+}

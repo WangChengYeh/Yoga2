@@ -81,7 +81,7 @@ export function createMyOutfit({ clothes = null /* coach/model/clothes.js */, fr
       if (more.length) { keepMade([...made, ...more]); changed(); }
     } catch { claiming = false; /* next time in the room */ }
   }
-  function watch() { void claim(); if (watching) return; watching = true; const again = async () => { if (!job() || gone || !watching) { watching = false; return; } await look(); later(again, EVERY); }; later(again, 0); }
+  function watch(list = true /* false: only one being made is looked for; nobody chose 我的造型 yet, and nothing of theirs goes to the host (privacy.html) */) { if (list) void claim(); if (watching) return; watching = true; const again = async () => { if (!job() || gone || !watching) { watching = false; return; } await look(); later(again, EVERY); }; later(again, 0); }
   return {
     get view() { return { state: gone ? 'worn' : job() ? 'sent' : kept.state || 'none', line: line || (kept.state === 'failed' ? kept.why : job() ? '已經送出，主機做好就會自動換上（約幾分鐘）。' : ''), coach: who().name }; },
     /** The coach this one was made of, for a coach of the person's own making. */
