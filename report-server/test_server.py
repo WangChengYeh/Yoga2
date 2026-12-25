@@ -1217,6 +1217,31 @@ class AddressWriteTest(unittest.TestCase):
         server.ADDRESS.clear()
 
 
+class AddressAgainTest(unittest.TestCase):
+    def test_issue_2430_an_address_not_written_is_written_later(self):
+        import tunnel
+
+        class Quick(tunnel.Addresses):
+            WAITS = (.05,)
+        tries, written = [], []
+
+        def publish(_, urls):
+            tries.append(list(urls))
+            if len(tries) < 3:
+                raise OSError('GitHub is away')
+            written.append(list(urls))
+        self.addCleanup(server.ADDRESS.clear)
+        Quick(None, publish=publish).set('ngrok', 'https://a')
+        self.assertEqual((len(tries), server.ADDRESS['written']), (1, False))
+        for _ in range(200):
+            if written:
+                break
+            time.sleep(.02)
+        time.sleep(.2)
+        self.assertEqual((written, len(tries), server.ADDRESS['written']), ([['https://a']], 3, True))
+        self.assertEqual(tunnel.Addresses.WAITS, (60, 300, 900))
+
+
 class OneLimiterTest(unittest.TestCase):
     """issue 1605: one hour/day limiter for reports, outfits, buildings and pets; the day cap holds past an hour."""
 
