@@ -251,7 +251,7 @@ final class SelfTest {
         var silent = true; for port in UInt16(47200)...47203 where await http(net.text, port, "GET /state HTTP/1.1\r\nHost: \(net.text):\(port)\r\n\r\n") != nil { silent = false }
         record("off, nothing answers on the Wi-Fi (#2271)", silent, silent ? "" : "something answered")
         _ = await js("\(toggle).click(); return true"); try? await Task.sleep(nanoseconds: 1_000_000_000)
-        let asks = await js("return document.getElementById('ai-consent').open && !\(toggle).checked && document.getElementById('remote-details').hidden") as? Bool == true, early = await http(net.text, 47200, "GET /state HTTP/1.1\r\nHost: \(net.text):47200\r\n\r\n") == nil
+        let asks = await js("return document.getElementById('ai-consent').open && document.getElementById('ai-consent').offsetHeight > 200 && !\(toggle).checked && document.getElementById('remote-details').hidden") as? Bool == true, early = await http(net.text, 47200, "GET /state HTTP/1.1\r\nHost: \(net.text):47200\r\n\r\n") == nil
         record("before the person agrees that everything goes to an outside AI, nothing is open (#2297)", asks && early); await snapshot("self-test-consent")
         _ = await js("document.getElementById('ai-consent-yes').click(); return true")
         guard let address = await wait("const at = document.getElementById('remote-address').textContent; return at.startsWith('http') ? at : null", seconds: 15) as? String, let url = URL(string: address), let port = url.port.map({ UInt16($0) }) else { record("an AI works the app (#2271)", false, await js("return document.getElementById('remote-status').textContent") ?? "no address"); return }

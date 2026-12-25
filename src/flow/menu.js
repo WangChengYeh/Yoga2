@@ -21,7 +21,7 @@ export function setupMenu({ document, pause, levels = () => null, say = () => {}
   // One thing at a time (found by the random person, 2026-12-17): with the menu open, a button outside it did its work
   // behind a stopped picture: 回地圖 led to an empty room, 繼續 ran the lesson unseen, the list of courses lay under the
   // menu. A press outside closes it first. The 3D is app.js's: a tap there closes the menu and does nothing else.
-  onDocument(document, 'pointerdown', e => { if (menu?.open && !e.target?.closest?.('#practice-settings') && e.target?.tagName !== 'CANVAS') shut(); }, true);
+  onDocument(document, 'pointerdown', e => { if (menu?.open && !e.target?.closest?.('#practice-settings, #ai-consent') /* the question the menu's own switch asks (ai-consent.js) */ && e.target?.tagName !== 'CANVAS') shut(); }, true);
   onDocument(document, 'keydown', e => { if (e.key === 'Escape') shut(); });
   // Tour (闖關) and Yoga (issue 1389; the name, issue 1394: every course in the yoga hall, one after the other): one runs at a time; a press while
   // either runs stops it.
