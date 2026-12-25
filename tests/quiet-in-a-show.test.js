@@ -69,3 +69,12 @@ test('issue 2150: 「靜音」 and 「安靜」 are taken back by 「可以說�
   ask(h,'我這樣做對嗎');assert.match(reply(),/上課的時候我才看.*「跳過」/);
  }finally{h.close();}
 });
+test('issue 2381: pain or dizziness said in a show stops the show, and she says what to do; other words get the show\'s',()=>{
+ const asked=[],h=harness(undefined,undefined,undefined,undefined,townOf('show',true,{level:l=>{asked.push(l.name);return l.name==='show_pause'?'好，先停在這裡，想看再說「繼續」。':null;}})),reply=()=>h.element('voice-reply').textContent,stops=()=>asked.splice(0).filter(n=>n==='show_pause').length;
+ try{
+  for(const t of ['我頭暈','膝蓋好痛','喘不過來']){ask(h,t);assert.equal(stops(),1,t);assert.match(reply(),/看醫生/,t);}
+  ask(h,'我不行了');assert.equal(stops(),1);assert.match(reply(),/不舒服嗎/);
+  ask(h,'停停停');assert.equal(stops(),1,'the shout too');
+  ask(h,'慢一點');assert.equal(stops(),0);assert.match(reply(),/表演時間/);
+ }finally{h.close();}
+});

@@ -186,3 +186,10 @@ test('issue 2150: 「我這樣做對嗎」 and its like ask how she stands now, 
   for (const t of ['我這樣做對嗎', '這樣做對嗎', '我做對了嗎', '這樣對不對', '我的動作正確嗎', '我哪裡做錯了', 'Luna 我這樣做對嗎？', '我姿勢標準嗎', '請問我這樣做對嗎', '那我這樣做對嗎', '我這個動作對嗎', '這個動作我做對了嗎', '我做錯了嗎', '我是不是做錯了', '我這樣OK嗎']) assert.equal(classifyUtterance(t), 'pose', t);
   for (const t of ['你好嗎', '這樣可以了', '你做得好嗎', '做好了嗎', '你站好了嗎', '我錯了', '暫停', '我做完了', '繼續', '我要換動作']) assert.notEqual(classifyUtterance(t), 'pose', t);
 });
+
+test('issue 2381: a shout to stop, or words that sound unwell, stop the course; talk of the speed, a move or a question does not', () => {
+  for (const t of ['停停停', '停停', '停停停下來', '暫停暫停', '快停', '不想做了', '不想練了', '好痛好痛好痛', '救命救命救命', '喘不過來', '沒辦法呼吸', '我沒辦法呼吸了', '無法呼吸', '頭昏', '我頭好昏', '胸口好悶', '我不行了', '我快昏倒了', '我受不了了', '撐不住了', '好喘', '我快吐了', '不要不要不要', '我覺得不對勁', '我好喘可以慢一點嗎', '老師我覺得我的胸口好悶有點喘不過來可不可以先停一下']) assert.equal(classifyUtterance(t), 'pause', t);
+  for (const t of ['喘不過來', '沒辦法呼吸', '頭昏', '胸口好悶', '我快昏倒了']) assert.match(respondToUtterance(t, { state: { time: 0, ready: true, playing: true, speed: 1 } }).reply, /看醫生/, t);
+  for (const t of ['我不行了', '我受不了了']) { const r = respondToUtterance(t, { state: { time: 0, ready: true, playing: true, speed: 1 } }); assert.match(r.reply, /不舒服嗎.*「繼續」/, t); assert.equal(r.action.type, 'pause'); }
+  for (const [t, told] of [['太快了受不了', 'slow'], ['我受不了這速度', 'slow'], ['怎麼呼吸', 'breath'], ['要吐氣嗎', 'unknown'], ['站不穩怎麼辦', 'unknown'], ['想吐氣的時候', 'unknown'], ['這樣行不行', 'unknown'], ['這個動作我不想做', 'unknown'], ['頭不昏了', 'unknown'], ['心臟病可以做嗎', 'unknown'], ['心臟在哪一邊', 'unknown'], ['黃昏了', 'unknown'], ['這個很難受力', 'unknown'], ['不要停下來', 'unknown']]) assert.equal(classifyUtterance(t), told, t);
+});
