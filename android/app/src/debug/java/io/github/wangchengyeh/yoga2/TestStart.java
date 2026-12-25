@@ -1,6 +1,10 @@
 package io.github.wangchengyeh.yoga2;
 
+import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebView;
 
 /**
  * What a test may ask when it starts the app (adb shell am start …): the dev version only (android/package.sh --dev). The
@@ -15,4 +19,20 @@ final class TestStart {
     static boolean skipSystemAI(Intent i) { return i.getBooleanExtra("noSystemAI", false); }
     /** --es query '?…': added to the page's address. */
     static String query(Intent i) { String q = i.getStringExtra("query"); return q == null ? "" : q; }
+    /** window.Yoga2TestTurn.turn('landscape' | 'landscape-back' | 'portrait' | ''): the app asks for its own screen that way round, and the phone turns it
+     *  (#2293), with no phone setting changed; '' and the end of the app give it back to the phone. */
+    static void turns(Activity app, WebView page, Intent i) { if (inspect(i)) page.addJavascriptInterface(new Turn(app), "Yoga2TestTurn"); }
+    private static final class Turn {
+        private final Activity app;
+        Turn(Activity app) { this.app = app; }
+        @JavascriptInterface public void turn(String way) {
+            int to = switch (way == null ? "" : way) {
+                case "landscape" -> ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE;
+                case "landscape-back" -> ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE;
+                case "portrait" -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
+                default -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
+            };
+            app.runOnUiThread(() -> app.setRequestedOrientation(to));
+        }
+    }
 }

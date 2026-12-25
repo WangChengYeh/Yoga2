@@ -4,8 +4,8 @@
 //   ANDROID_SERIAL=… node scripts/android-look.mjs [--levels beach-1,house-1 (all if not given)] [--at 0.5,0.95] [--out test-results/android-look]
 // --at: where in the show, from 0 to 1. Needs the dev version. No sound: media volume 0 for the run and put back after, all
 // the page plays at 0. Before the camera stands a picture, never the room. Nothing leaves the app.
-// Sideways is the page laid out sideways, small at the top of the upright screen: no phone setting is changed, so the turn
-// itself, the notch and the system bars are not seen. It takes pictures only: whether they are right, a person or agent says.
+// Sideways the app asks for its screen that way round (the dev version's Yoga2TestTurn, #2293), so the phone really turns it, notch and all; no phone
+// setting is changed. A hand turning the phone is not seen. It takes pictures only: whether they are right, a person or agent says.
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -42,12 +42,12 @@ const PICTURE = `(()=>{const md=navigator.mediaDevices,real=md.getUserMedia.bind
 await send('Page.enable'); await send('Page.addScriptToEvaluateOnNewDocument', { source: `${PICTURE};(()=>{${GUARD}})()` }); await send('Page.reload'); await sleep(3000);
 if (!await until(`return L&&document.getElementById('loading').hidden`, 120)) stop('still loading after 2 minutes');
 
-const [w, h] = await js('return [innerWidth,innerHeight]'), missed = []; let taken = 0;
+const missed = []; let taken = 0; if (!await js(`return Boolean(window.Yoga2TestTurn)`)) stop('this dev version is too old: it cannot turn its screen'); await js(`Yoga2TestTurn.turn('portrait');return 1`); await sleep(2000);
 const snap = name => { writeFileSync(join(OUT, `${name}.png`), run(['exec-out', 'screencap', '-p'])); taken++; };
 async function both(name) {
   snap(`${name}-upright`);
-  await send('Emulation.setDeviceMetricsOverride', { width: h, height: w, deviceScaleFactor: 2, mobile: true, scale: w / h, screenOrientation: { type: 'landscapePrimary', angle: 90 } }); await sleep(3000); snap(`${name}-sideways`);
-  await send('Emulation.clearDeviceMetricsOverride'); await sleep(2000); console.log(name);
+  await js(`Yoga2TestTurn.turn('landscape');return 1`); if (!await until('return innerWidth>innerHeight', 10)) missed.push(`${name}: sideways`); await sleep(3000); snap(`${name}-sideways`);
+  await js(`Yoga2TestTurn.turn('portrait');return 1`); await until('return innerWidth<innerHeight', 10); await sleep(2000); console.log(name);
 }
 await sleep(3000); await both('hall');
 await js(`document.getElementById('play-mode').click();return 1`); if (!await until(`return L.state.phase==='map'`, 40)) stop('the town did not open'); await sleep(5000); await both('town');

@@ -15,6 +15,11 @@ test('issue 2084: only the dev version reads what a test asks when it starts the
   // .gitignore leaves out folders named release: this one must be in the repository, or the store's version does not build.
   assert.equal(spawnSync('git', ['check-ignore', '--no-index', `android/app/src/release/${J}/TestStart.java`]).status, 1, 'not left out by .gitignore');
 });
+test('issue 2293: only the dev version, inspected by a test, lets the page turn the screen', () => {
+  const store = read(`android/app/src/release/${J}/TestStart.java`), dev = read(`android/app/src/debug/${J}/TestStart.java`);
+  assert.match(store, /static void turns\(Activity app, WebView page, Intent i\) \{ \}/); assert.doesNotMatch(store, /JavascriptInterface/); assert.match(dev, /static void turns\([^)]*\) \{ if \(inspect\(i\)\) page\.addJavascriptInterface/);
+  assert.doesNotMatch(read('scripts/android-look.mjs'), /settings put/, 'no phone setting is changed');
+});
 test('issue 2109: no recording can take the place of the microphone in the store\'s version', () => {
   const store = read(`android/app/src/release/${J}/TestSound.java`), dev = read(`android/app/src/debug/${J}/TestSound.java`);
   assert.match(store, /static boolean on\(\) \{ return false; \}/); assert.match(store, /static void attach\(WebView webView, Intent intent\) \{ \}/); assert.doesNotMatch(store, /JavascriptInterface|Extra\(/);
