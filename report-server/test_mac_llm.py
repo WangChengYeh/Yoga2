@@ -62,10 +62,23 @@ class MacLLMTest(unittest.TestCase):
             self.assertIn(flag, args)
         self.assertNotIn('--mcp-config', args)
         self.assertFalse(any('bypass' in a or 'dangerously' in a for a in args))
-        self.assertFalse([k for k in started['env'] if 'TOKEN' in k or 'KEY' in k], 'nothing secret of the host\'s goes along')
+        self.assertFalse([k for k in started['env'] if ('TOKEN' in k or 'KEY' in k) and k not in mac_llm.QUICK], 'nothing secret of the host\'s goes along')
         self.assertEqual(started['cwd'], [], 'an empty folder')
         self.assertNotIn('太快了', json.dumps(args, ensure_ascii=False), 'not where any program on this Mac could read it')
         self.assertEqual([c['type'] for c in asked['message']['content']], ['image', 'text'])
+        self.assertEqual(args[args.index('--model') + 1], mac_llm.SEES, 'a picture is for the one that looks at it')
+
+    def test_issue_2338_quick_words(self):
+        self.ask()
+        started = self.seen('started')
+        self.assertEqual(started['args'][started['args'].index('--model') + 1], mac_llm.MODEL)
+        self.assertLessEqual(set(mac_llm.QUICK), set(started['env']))
+        self.assertEqual(mac_llm.QUICK['MAX_THINKING_TOKENS'], '0', 'it thought for 3 to 5 s before its first word')
+
+    def test_issue_2338_the_last_answer_counts(self):
+        wrong = '{"say":"好。","steps":[{"name":"speed","arguments":{"rate":0.75}}]}'
+        for text in ('```json\n' + wrong + '\n```\n\n等等，沒有 0.75。\n\n```json\n' + GOOD + '\n```', wrong + GOOD, '看到了 {不是 JSON} ' + GOOD + ' {"note":1}'):
+            self.assertEqual(answer_of(text)['steps'], [{'name': 'speed', 'arguments': {'rate': 0.5}}], text)
 
     def test_tools_are_refused(self):
         self.says({'result': GOOD}, tools=['Bash'])
