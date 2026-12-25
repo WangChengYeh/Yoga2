@@ -67,6 +67,14 @@ export function createKittenLook({ camera, controls, stageCamera, places, height
     if (!place.still) return; if (place.far(s) > NEAR + .3) return leave();
     going = null; begin(place, index, s, now);
   }
+  // To this one: she walks there first if it is far (or too near).
+  function come({ place, index, s }, now) {
+    leave();
+    if (place.walk && (place.far(s) > NEAR || place.far(s) < TOO_NEAR)) { if (!place.walk(s)) return false; going = { cats: place.cats, index, key: place.key }; place.cats.notice(index, place.eyes); onRuntime('kitten', { phase: 'walk', code: `${place.key}:${index}` }); }
+    else { if (place.busy && place.hold) { place.hold(); held = place; } begin(place, index, s, now); }
+    return true;
+  }
+  const all = () => places().filter(p => p.walk || p.hold || !p.busy).flatMap(place => place.cats.spots().map((s, index) => ({ place, index, s, d: Math.hypot(s.x - place.eyes.x, s.z - place.eyes.z) }))).sort((a, b) => a.d - b.d);
   return {
     /** She crouches before it (issue 795: 「要蹲下看貓咪」; standing, her own arms and chest were in the way): how far down, 0…1,
      *  and the kitten she turns to. */
@@ -81,14 +89,17 @@ export function createKittenLook({ camera, controls, stageCamera, places, height
     get inside() { return Boolean(look) && camera.position.distanceTo(look.to.pos) < INSIDE && !look.back; },
     /** What a tap there would reach, without tapping (scripts/random-person.mjs looks before it chooses). */
     what(x, y) { const found = look ? null : hit(x, y); return found && { kind: 'kitten', name: `${found.place.key}:${found.index}` }; },
+    /** Every kitten there is now, nearest first: { number, kind, metres }; number is what go() takes. */
+    get list() { return all().map(({ place, s }, i) => ({ number: i + 1, metres: +Math.hypot(s.x - place.eyes.x, s.z - place.eyes.z).toFixed(1) })); },
+    /** Where each stands, for the words of the picture (flow/screen-words.js). */
+    get places() { return all().map(({ s }) => ({ name: '貓', at: [s.x, s.y + .2 * s.size, s.z], high: .4 * s.size })); },
+    /** To that one, as a tap on it: she walks there if it is far. leave(): away from the one she looks at. */
+    go(number, now) { if (look) giveBack(); const found = all()[number - 1]; return Boolean(found) && come(found, now); },
+    leave(now) { return Boolean(look) && this.tap(0, 0, now); },
     /** A tap at −1…1 across and up. True: it was for a kitten (or ended looking at one), and for nothing else. */
     tap(x, y, now) {
       if (look) { if (!look.back) { look.back = true; look.start = now; look.cats.notice(look.index, null); look.to = { pos: camera.position.clone(), target: controls.target.clone(), near: camera.near, magnify: camera.zoom }; } return true; }
-      const found = hit(x, y); if (!found) return false;
-      leave(); const { place, index, s } = found;
-      if (place.walk && (place.far(s) > NEAR || place.far(s) < TOO_NEAR)) { if (!place.walk(s)) return false; going = { cats: place.cats, index, key: place.key }; place.cats.notice(index, place.eyes); onRuntime('kitten', { phase: 'walk', code: `${place.key}:${index}` }); }
-      else { if (place.busy && place.hold) { place.hold(); held = place; } begin(place, index, s, now); }
-      return true;
+      const found = hit(x, y); return Boolean(found) && come(found, now);
     },
     /** Each frame, before the camera's own update (which app.js leaves out while `on`: its limits are another place's). */
     update(now) {

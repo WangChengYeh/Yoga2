@@ -20,7 +20,7 @@ export function agentGuide({ groups = REMOTE_GROUPS, version = '' } = {}) {
 
 ## 先知道
 - **只有一個聲音。** 你負責聽使用者說話，把要做的事變成指令。你要說的話用 \`say\` 交給教練說，不要自己出聲。
-- **只有一個在聽。** 你自己聽得到使用者時，用 \`set_microphone\` 把 App 的麥克風關掉，也可以用 \`set_local_ai\` 關掉 App 自己的 AI，不然兩邊都會回答。
+- **只有一個在聽。** 你一連上，App 的麥克風就先關著；要 App 聽才用 \`set_microphone\` 打開。也可以用 \`set_local_ai\` 關掉 App 自己的 AI，不然兩邊都會回答。
 - **使用者同意過把資料給你**：相機看到的、姿勢、說過的話、課程。相機畫面是真的人，只在要看動作時拿，不要存、不要傳給別人。App 會讓使用者看到你在拿。
 - 不確定現在在哪，先用 \`get_state\`。做完一件事也用它確認。
 - App 要在手機的畫面上才有回應；手機鎖住或切到別的 App 就連不到。換課程會重新載入頁面，等 5 到 20 秒再試。
@@ -38,6 +38,9 @@ export function agentGuide({ groups = REMOTE_GROUPS, version = '' } = {}) {
 
 ## 常用的做法
 - 剛連上：\`get_context\` 拿一次完整的，看回答裡有沒有 \`next\`；之後用 \`since\` 只拿新的，平常用短的 \`get_state\`。
+- 看現在的畫面：\`describe_screen\` 是文字，\`screenshot\` 是圖。畫面下面有東西要選，就看 \`question\`，用 \`choose\`。
+- 使用者想要一堂新的課，或要改課：\`get_course_pack\` 先看怎麼寫，寫好用 \`add_course_pack\`。
+- 專家要改教練的姿勢：\`hold_pose\` → \`move_joint\`，一次動一點、問對不對 → \`save_pose\`。
 - 看使用者做得對不對：\`get_pose\`，要親眼看再用 \`camera_picture\`，和 \`screenshot\` 裡的教練比。
 - 開始上課：\`list_lessons\` → \`start_lesson\` → \`play\`／\`pause\`／\`speed\`。
 - 在小鎮走走：\`go_to_town\` → \`walk\`、\`turn\`、\`camera\`、\`take_taxi\`。方向 forward、left 是教練自己的，north、east 是地圖的。
@@ -47,7 +50,7 @@ export function agentGuide({ groups = REMOTE_GROUPS, version = '' } = {}) {
 
 ${groups.map(table).join('\n')}
 ## 做不到的
-打開相機、回報問題、刪除或上傳使用者的東西、連線的開關和 key。這些只有使用者自己能動。麥克風的錄音也沒有，只有辨識出來的字。
+打開相機、回報問題（會公開）、刪掉使用者的東西、連線的開關和 key。這些只有使用者自己能動。麥克風的錄音也沒有，只有辨識出來的字。
 `;
 }
 
