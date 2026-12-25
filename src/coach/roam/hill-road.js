@@ -1,9 +1,9 @@
 // What is seen of the road up the hill (hill.js says where it runs): asphalt with a light line along each edge, the paved square on top, white posts on the valley's side.
 import * as THREE from 'three';
-import { HILL, HILL_SPOT, ROAD_UP, ROAD_DOWN, onHill } from './hill.js?v=0.20.71';
-import { ROAD, offRoad } from './road.js?v=0.20.71';
-import { groundOut, inCity } from './mountains.js?v=0.20.71';
-import { groundAt } from './hill.js?v=0.20.71';
+import { HILL, HILL_SPOT, ROAD_UP, ROAD_DOWN, onHill } from './hill.js?v=0.20.72';
+import { ROAD, offRoad } from './road.js?v=0.20.72';
+import { groundOut, inCity } from './mountains.js?v=0.20.72';
+import { groundAt } from './hill.js?v=0.20.72';
 
 // The white posts stand only where the ground really falls away beside the road up (issue 1365 「為什麼馬路有圍欄在前方」:
 // where it leaves the car's road they stood on its asphalt): POST_DROP metres or more below the road, and off the car's road.
