@@ -128,6 +128,7 @@ public class MainActivity extends Activity {
 
         speech = new SpeechBridge(this, webView);
         webView.addJavascriptInterface(speech, "Yoga2SpeechNative");
+        TestStart.turns(this, webView, getIntent());   // the dev version's tests turn the screen (#2293); empty in the store's version
         TestSound.attach(webView, getIntent());   // the dev version's silent voice test; empty in the store's version
         tts = new TtsBridge(this, webView);
         webView.addJavascriptInterface(tts, "Yoga2TtsNative");
