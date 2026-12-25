@@ -5,7 +5,7 @@
 A face can be right in outline from three sides and still be flat like the front of a box: an outline says nothing of what lies
 between. ChengYeh, 2026-12-25: 「我觉得这个分析很好，把它做成标准的方法」. Every new Luna is measured so (docs/GLB_CHANGE.md, step 5,
 number 9). There is no limit: the numbers and the pictures are for looking.
-  the map    her skin and eyes at rest (no morph, no pose; her hair left out) seen straight from the front, one cell .5 mm, the
+  the map    her skin and eyes at rest (mouthOpen 0, mouthClosed 1; her hair left out) seen straight from the front, one cell .5 mm, the
              nearest skin in each; a line every 5 mm of depth
   the cuts   seen from above, at the eyes, under the nose, the upper lip and the mouth. Each is laid on the others by its depth
              30 mm from the middle, left and right averaged
@@ -14,13 +14,15 @@ number 9). There is no limit: the numbers and the pictures are for looking.
 The average person is MediaPipe's canonical_face_model.obj (Apache-2.0, THIRD_PARTY_ASSETS.md), sized to Luna by the eyes. It is
 a rough one, 468 points, few of them round the eyes: a direction, not a shape to copy.
 The heights, the middle and the parts of the mesh below are Luna's: another coach needs his own first, and is refused.
-Writes <out>-map.png, <out>-cuts.png and <out>.json. Needs: pip install numpy matplotlib."""
-import argparse, hashlib, json, os, struct
+Writes <out>-map.png, <out>-cuts.png and <out>.json. Needs: pip install numpy scipy Pillow matplotlib."""
+import argparse, hashlib, json, os
 import numpy as np
+from luna_mouth import IDLE, hits, parts, points
+from weld_seam import Glb, read
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MIDDLE, STEP = .0029, .0005                                   # metres: her own middle, and one cell
-SKIN = {1: 'Head', 15: 'Head', 11: 'GlobeR', 12: 'CorneaR', 13: 'GlobeL', 14: 'CorneaL'}     # primitive: the material it must have
+SKIN = {1: 'Head', 15: 'Head', 11: 'GlobeR', 12: 'CorneaR', 13: 'GlobeL', 14: 'CorneaL', 20: 'LipPatch'}     # primitive: the material it must have
 CUTS = [('eyes', '眼睛', 1.502), ('nose', '鼻子底下', 1.465), ('lip', '上嘴唇', 1.450), ('mouth', '嘴巴', 1.433)]
 EYES_APART, EYES_AT = .0675, 1.5033
 X = np.arange(-.09, .09 + STEP / 2, STEP); Y = np.arange(1.395, 1.60, STEP)
@@ -28,16 +30,25 @@ X = np.arange(-.09, .09 + STEP / 2, STEP); Y = np.arange(1.395, 1.60, STEP)
 
 def luna(path):
     """her skin and eyes at rest: points in metres, triangles"""
-    b = open(path, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; g = json.loads(b[20:20 + n]); data = b[28 + n:]
-    kinds = {5121: 'u1', 5123: '<u2', 5125: '<u4', 5126: '<f4'}
-    def read(i):
-        a = g['accessors'][i]; v = g['bufferViews'][a['bufferView']]; w = {'SCALAR': 1, 'VEC3': 3}[a['type']]; t = np.dtype(kinds[a['componentType']])
-        stride = v.get('byteStride') or t.itemsize * w; at = v.get('byteOffset', 0) + a.get('byteOffset', 0)
-        return np.ndarray((a['count'], w), t, data, at, (stride, t.itemsize)).copy()
-    parts = g['meshes'][0]['primitives']; P, T, k = [], [], 0
+    g = Glb(path)
+    layers = list(parts(g))
+    P, T, k = [], [], 0
     for i, name in SKIN.items():
-        if i >= len(parts) or g['materials'][parts[i]['material']]['name'] != name: raise SystemExit(f'{path}: part {i} is not {name}: not a Luna this was measured for (SKIN, MIDDLE and CUTS)')
-        p = read(parts[i]['attributes']['POSITION']); P.append(p); T.append(read(parts[i]['indices']).reshape(-1, 3).astype(int) + k); k += len(p)
+        if i >= len(layers) or layers[i][0] != name:
+            raise ValueError(f'{path}: part {i} is not {name}: not a Luna this was measured for (SKIN, MIDDLE and CUTS)')
+    for i, (name, part) in enumerate(layers):
+        # The separate strands and back hair also use the Head material.
+        if i not in SKIN and (name != 'Head' or i in (10, 18, 19)):
+            continue
+        p = points(g, part, IDLE)
+        if i in (1, 15, 20) and np.array_equal(p, read(g, part['attributes']['POSITION'])):
+            raise ValueError(f'{path}: empty mouthClosed on {name} {i}')
+        triangles = read(g, part['indices']).reshape(-1, 3).astype(int)
+        if not len(triangles):
+            raise ValueError(f'{path}: empty {name} {i}')
+        P.append(p)
+        T.append(triangles + k)
+        k += len(p)
     P = np.concatenate(P).astype(float); P[:, 0] -= MIDDLE
     return P, np.concatenate(T)
 
@@ -56,17 +67,13 @@ def average():
 
 def depth(P, T):
     """the nearest skin in each cell of X, Y, seen straight from the front; nan where there is none"""
-    Z = np.full((len(Y), len(X)), -np.inf)
-    for q in P[T]:
-        lo, hi = q.min(0), q.max(0)
-        i, j = np.searchsorted(X, [lo[0] - 1e-9, hi[0] + 1e-9]), np.searchsorted(Y, [lo[1] - 1e-9, hi[1] + 1e-9])
-        if i[0] == i[1] or j[0] == j[1]: continue
-        (ax, ay, az), (bx, by, bz), (cx, cy, cz) = q; area = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay)
-        if abs(area) < 1e-14: continue
-        x, y = np.meshgrid(X[i[0]:i[1]], Y[j[0]:j[1]])
-        u = ((bx - x) * (cy - y) - (cx - x) * (by - y)) / area; v = ((cx - x) * (ay - y) - (ax - x) * (cy - y)) / area; w = 1 - u - v
-        part = Z[j[0]:j[1], i[0]:i[1]]; on = (u >= -1e-9) & (v >= -1e-9) & (w >= -1e-9)
-        part[on] = np.maximum(part, u * az + v * bz + w * cz)[on]
+    projected = P.copy()
+    projected[:, 0] = (P[:, 0] - X[0]) / STEP
+    projected[:, 1] = (P[:, 1] - Y[0]) / STEP
+    pixels, _, z, _, _ = hits(projected[T], len(X), len(Y))
+    Z = np.full(len(X) * len(Y), -np.inf)
+    np.maximum.at(Z, pixels, z)
+    Z = Z.reshape(len(Y), len(X))
     Z[np.isinf(Z)] = np.nan
     return Z
 
@@ -86,6 +93,8 @@ def measure(Z):
     z = lines['eyes']; side = 1000 * X
     front = np.mean([np.nanmax(z[(s * side >= 24) & (s * side <= 44)]) for s in (1, -1)]); corner = np.mean([np.nanmin(z[(s * side >= 14) & (s * side <= 26)]) for s in (1, -1)])
     got['eyes: corner by the nose behind the front of the eye'] = front - corner
+    if not np.isfinite(list(got.values())).all():
+        raise ValueError('incomplete face depth samples')
     return lines, {k: round(float(v), 1) for k, v in got.items()}
 
 
@@ -108,12 +117,12 @@ def draw(faces, out):
         im = ax.pcolormesh(1000 * X, 1000 * Y, np.clip(back, -80, 0), cmap=blue, vmin=-80, vmax=0, rasterized=True)
         ax.contour(1000 * X, 1000 * Y, back, levels=np.arange(-80, 0, 5), colors=ink, linewidths=.7, linestyles='solid')
         for _, say, y in CUTS: ax.axhline(1000 * y, color='#ffffff', lw=1, ls=(0, (4, 3))); ax.text(-88, 1000 * y + 1, say, fontsize=9, path_effects=[withStroke(linewidth=3, foreground='#ffffff')])
-        ax.set(aspect='equal', title=name, xlabel='離中線（毫米）', xlim=(-90, 90), ylim=(1395, 1590))
+        ax.set(aspect='equal', title=name + ('（閉嘴）' if name != '一般人臉' else ''), xlabel='離中線（毫米）', xlim=(-90, 90), ylim=(1395, 1590))
     np.atleast_1d(axes)[0].set_ylabel('離地（毫米）')
     fig.colorbar(im, ax=axes, shrink=.7, label='比鼻尖後面幾毫米（每 5 毫米一條線）'); fig.savefig(out + '-map.png', dpi=150, facecolor='#ffffff'); plt.close(fig)
     fig, axes = plt.subplots(2, 2, figsize=(12, 7.4), layout='constrained', sharex=True)
     for ax, (k, say, _) in zip(axes.flat, CUTS):
-        for name, colour, _, lines, _ in faces: ax.plot(1000 * X, lines[k], color=colour, lw=5 if name == '改之前' else 2, label=name)     # the build before is wide, so it shows where the new one lies on it
+        for name, colour, _, lines, _ in faces: ax.plot(1000 * X, lines[k], color=colour, lw=5 if name == '改之前' else 2, label=name + ('（閉嘴）' if name != '一般人臉' else ''))     # the build before is wide, so it shows where the new one lies on it
         for x in (-50, -30, 30, 50): ax.axvline(x, color=grid, lw=1, zorder=0)
         ax.grid(axis='y', color=grid, lw=.6); ax.set_axisbelow(True); ax.spines[['top', 'right']].set_visible(False)
         ax.set(title=f'{say}的高度，從頭頂往下看', xlim=(-75, 75), ylim=(-42, 38), aspect='equal', ylabel='往前（毫米）'); ax.xaxis.set_tick_params(labelbottom=True)
@@ -129,7 +138,7 @@ def main():
     todo = [('一般人臉', '#257de0', average, None)] + ([] if same else [('改之前', '#f47230', lambda: luna(o.before), o.before)]) + [('這一版', '#00b894', lambda: luna(o.glb), o.glb)]
     faces, record = [], {}
     for name, colour, mesh, path in todo:
-        Z = depth(*mesh()); lines, mm = measure(Z); faces.append((name, colour, Z, lines, mm)); record[name] = {**({'glb': sha(path)} if path else {}), 'mm': mm}
+        Z = depth(*mesh()); lines, mm = measure(Z); faces.append((name, colour, Z, lines, mm)); record[name] = {**({'glb': sha(path), 'mouthOpen': IDLE[0], 'mouthClosed': IDLE[1]} if path else {}), 'mm': mm}
     draw(faces, o.out); json.dump(record, open(o.out + '.json', 'w'), ensure_ascii=False, indent=1)
     print('| 毫米，左右平均 | ' + ' | '.join(f[0] for f in faces) + ' |\n|---|' + '---|' * len(faces))
     for k, say in SAY.items(): print(f'| {say}{"" if k.startswith("eyes") else "：離中線 3 到 5 公分往後退"} | ' + ' | '.join(f'{f[4][k]:.1f}' for f in faces) + ' |')

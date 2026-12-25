@@ -261,7 +261,7 @@ export function setupVoicePanel({ outside=()=>null /* the LLM on the owner's Mac
   const TO_TOWN=/^(?:離開|离开|出去|走出)(?:瑜伽館|瑜伽馆)$/,TO_HALL=/^(?:進入|进入|回|回去|回到|進|进|去|到)(?:瑜伽館|瑜伽馆)$/;
   function asked(text){
     if(reportPending())return text;const plain=requestOf(text);if(!plain||plain===String(text)||hurts(plain))return text;
-    return isCommand(plain)||goes(plain)||play&&(play.showing?.()==='show'?parseShowPhrase(plain):play.active?.()&&!play.inLevel?.()&&parseMovement(plain))?plain:text;
+    return isCommand(plain)||RESTED.test(plain)||goes(plain)||play&&(play.showing?.()==='show'?parseShowPhrase(plain):play.active?.()&&!play.inLevel?.()&&parseMovement(plain))?plain:text;
   }
   /** Words that take her somewhere: out to the town, back to the hall, to a level. */
   function goes(text){const said=String(text).replace(/[\s，。！？]/g,'');return Boolean(play&&(TO_TOWN.test(said)||TO_HALL.test(said)||parseLevelPhrase(said,play.levels?.()||[])));}

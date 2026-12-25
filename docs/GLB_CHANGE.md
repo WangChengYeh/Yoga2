@@ -12,7 +12,7 @@ git clone https://github.com/WangChengYeh/Yoga2 && cd Yoga2
 git fetch origin main
 git switch -c <claude 或 codex>/<這次改什麼> origin/main
 npm ci                                       # 會裝 jpeg-js：慢的檢查要用它解貼圖
-python3 -m pip install numpy scipy Pillow opencv-python
+python3 -m pip install numpy scipy Pillow opencv-python matplotlib
 ```
 
 要有 Chrome（出圖檢查用）。找不到時設 `CHROMIUM_BIN=<Chrome 的路徑>`。
@@ -80,8 +80,17 @@ npm run build && node scripts/coach-picture.mjs luna
 - 表裡的「往後退」：離中線 3 公分到 5 公分，臉頰往後幾毫米，左右平均。越小越平。「眼頭凹點」：眼頭比眼睛前面深幾毫米。
 - 曲線以離中線 3 公分的地方對齊，所以比的是彎法，不是整張臉前後的位置。
 - 一般人臉是 MediaPipe 的 `canonical_face_model.obj`，照兩眼的距離縮放。它只有 468 點，眼睛附近更少：用來看方向，不是要照著做。
-- 例子（改之前是 0.20.66 的 Luna，這一版是 #2348）：[深度圖](images/face-depth-map.png)、[四個高度的曲線](images/face-depth-cuts.png)。
+- 兩版都用 App 靜止時的閉嘴表情（`mouthOpen=0`、`mouthClosed=1`），包括分開的下半臉與唇片。直接拿原始頂點會量到露齒笑。#2421 重新量測了兩版 Luna。從 #2348（`6ae2cfa8`）到 `cdc17c3e`，嘴巴高度的後退量由 9.3 增至 15.6 毫米。見[深度圖](images/face-depth-map.png)、[四個高度的曲線](images/face-depth-cuts.png)、[指紋、嘴形和數值](images/face-depth.json)。
 - 高度、中線和網格編號是照 Luna 定的。阿中和阿橘要先定他們自己的，現在會直接拒絕。
+
+換 Luna 前也檢查嘴巴和下巴（#2421）。第 1 項的側光檢查包含嘴唇到下巴的網格。下列兩支程式和側光檢查都量閉嘴及說話時的五個嘴形（張嘴權重 0 到 0.8，閉嘴權重隨之從 0.8 到 0.6）。唇片突出臉部 **0.3 毫米以上**、牙齒缺失、閉嘴露齒或說話時完全看不到牙齒都不過。
+
+```bash
+python3 tools/coach-glb/luna_chin_2230/lip_cover.py public/models/luna-v2.glb
+python3 tools/coach-glb/teeth_rays.py public/models/luna-v2.glb
+```
+
+只調臉時用 `same_but.py` 比對改前、改後的兩個檔案。用 `refit.py` 收唇片時，把這一步前後的兩個檔案交給同目錄的 `verify_refit.py`。改檢查程式後跑 `node --test tests/face-light.test.js` 和 `python3 tests/test_luna_checks.py`，會用暫存副本故意破壞各部位，確認能擋下來。
 
 第 7 項會把量到的輪廓寫進 `tools/coach-glb/luna-outline.json`，和模型放在同一個 PR。`npm run check` 會重新量 PR 裡的模型：沒有紀錄、紀錄是別的檔案、量到的不一樣、凹點不在眼睛、有折角，或臉改了卻沒附參考圖，就不過。
 
