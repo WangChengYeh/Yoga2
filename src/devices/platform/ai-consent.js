@@ -10,5 +10,7 @@ export function askConsent(document) {
     const end = agreed => { yes.onclick = no.onclick = box.oncancel = null; if (box.close) box.close(); else box.removeAttribute('open'); done(agreed); };
     yes.onclick = () => end(true); no.onclick = () => end(false); box.oncancel = event => { event.preventDefault?.(); end(false); };
     if (box.showModal) box.showModal(); else box.setAttribute('open', '');
+    // From its first words: opened, a dialog goes to its first button, and on a phone on its side that hid the title and 「相機畫面」 (issue 2305).
+    el(document, 'ai-consent-title')?.focus?.({ preventScroll: true }); box.scrollTop = 0;
   });
 }
