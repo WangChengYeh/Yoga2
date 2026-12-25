@@ -552,6 +552,29 @@ def fringe(g,part):
     g.set_image(3,Image.fromarray(atlas))
 
 
+def cheek_transition(p):
+    """Blend the closed-mouth cheek into the lip corner on the right."""
+    x,y,z=p.T
+    weight=np.maximum(0,1-((x-47)/8)**2-((y-1421.5)/5)**2-((z-64)/8)**2)**2
+    return np.c_[.25*weight, np.zeros_like(y), np.zeros_like(z)]
+
+
+def side_volume(p):
+    """Comb a broad arc from behind the ear to the crown, clear of the hairline."""
+    x,y,z=p.T
+    # Centre the sweep on the outermost hair. A short, narrow falloff
+    # leaves a ledge there in front and back views.
+    spine=np.clip((y-1523)*.59,-14,11)
+    width=CubicSpline([1498,1505,1510,1515,1520,1525,1530,1535,1540,1545,1550,1560,1570,1580],
+                      [0,.05,.92,2.08,3.6,4.86,5.42,4.41,3.35,2.91,2.51,1.81,1.19,0],bc_type='clamped')
+    dx=width(np.clip(y,1498,1580))*np.exp(-((z-spine)/24)**2)
+    dx*=ramp(-46,-22,z)*ramp(41,23,z)*ramp(64,85,abs(x-2))
+    # Blend into the helix, avoiding a small notch at the right cheek.
+    ear=1.28*np.exp(-((y-1488)/7.)**2-((z+26)/16.)**2)
+    ear*=ramp(1468,1478,y)*ramp(1503,1497,y)*ramp(59,78,x)*ramp(-4,-15,z)
+    return np.c_[np.sign(x-2)*dx+ear,np.zeros_like(y),np.zeros_like(y)]
+
+
 def chin_floor(p):
     """Lift only the soft underside of the chin, tapering off before the jaw seam."""
     x,y,z=p.T
@@ -579,6 +602,8 @@ def build(source,out,blocks):
     temple(g,parts[1])
     fringe(g,parts[17])
     temple_atlas(g,parts[1],blocks)
+    transport(g,parts[1],side_volume,False)
+    transport(g,parts[1],cheek_transition)
     transport(g,parts[1],crown,False)
     # The local displacement vanishes on the folded lip patch, put it back last.
     from weld_seam import weld
