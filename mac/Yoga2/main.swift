@@ -42,6 +42,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
     let speech = SpeechBridge()
     let llm = NativeLLM(folder: localModelFolder)
     let awake = AwakeBridge()
+    let heat = HeatBridge() // how hot the Mac is, for the page (issue 2262)
     var server: LocalServer?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -57,6 +58,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         content.addUserScript(WKUserScript(source: flags + localModelsScript(), injectionTime: .atDocumentStart, forMainFrameOnly: true))
         content.addUserScript(WKUserScript(source: SpeechBridge.pageScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         content.add(speech, name: SpeechBridge.handlerName)
+        HeatBridge.mayPretend = selfTestOutput != nil
+        content.addUserScript(WKUserScript(source: HeatBridge.pageScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        content.add(heat, name: HeatBridge.handlerName)
         // The AI runs natively (LiteRT-LM on the GPU) behind window.__yoga2NativeLLM.
         content.addUserScript(WKUserScript(source: NativeLLM.pageScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         content.add(llm, name: NativeLLM.handlerName)
@@ -70,6 +74,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         webView.navigationDelegate = self
         webView.allowsBackForwardNavigationGestures = false
         speech.webView = webView
+        heat.watch(webView)
         llm.webView = webView
 
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1280, height: 820),

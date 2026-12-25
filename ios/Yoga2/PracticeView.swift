@@ -54,6 +54,9 @@ struct PracticeView: UIViewRepresentable {
         controller.add(context.coordinator.llm, name: NativeLLM.handlerName)
         // A lesson or a show plays: the screen stays on (src/devices/display/awake.js).
         controller.add(context.coordinator.awake, name: AwakeBridge.handlerName)
+        HeatBridge.mayPretend = takesTestArguments
+        controller.addUserScript(WKUserScript(source: HeatBridge.pageScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        controller.add(context.coordinator.heat, name: HeatBridge.handlerName)
         // A refused camera or microphone: the app's page in Settings (src/devices/platform/permission-help.js, #1588).
         controller.add(context.coordinator.settings, name: SettingsBridge.handlerName)
         // Files the page saves (debug pack, course pack): WebKit in an app cannot download them.
@@ -61,6 +64,7 @@ struct PracticeView: UIViewRepresentable {
         controller.addScriptMessageHandler(context.coordinator.serverCheck, contentWorld: .page, name: ServerBridge.handlerName)
 
         let webView = WKWebView(frame: .zero, configuration: configuration)
+        context.coordinator.heat.watch(webView)
         // The phone's text size changed while the app is open: the page follows at once (#1598).
         context.coordinator.textSize = NotificationCenter.default.addObserver(forName: UIContentSizeCategory.didChangeNotification, object: nil, queue: .main) { [weak webView] _ in
             webView?.evaluateJavaScript(TextSize.script, completionHandler: nil)
@@ -109,6 +113,7 @@ struct PracticeView: UIViewRepresentable {
         let speech = SpeechBridge()
         let llm = NativeLLM(folder: localModelFolder)
         let awake = AwakeBridge()
+        let heat = HeatBridge() // how hot the phone is, for the page (issue 2262)
         let settings = SettingsBridge()
         let files = SaveFileBridge()
         let serverCheck = ServerBridge()
