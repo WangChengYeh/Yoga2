@@ -94,3 +94,12 @@ test('issue 2150: half a squat is right for a sore knee, and there too the knees
     const name = `${id}, ${part} of the depth, knees ${by}`; if (by) { assert.match(result.message, /內扣/, name); assert.equal(compare.latest.held, 0, name); } else { assert.equal(result.status, 'matched', `${name}: ${result.message}`); assert.ok(compare.latest.held > 2, name); }
   }
 });
+test('issue 2311: 眼鏡蛇式, 「腰有壓迫感就降低高度」: the chest about 6 cm off the mat or more is right and held; lying flat is told to lift it, also when the camera reads the chest a little higher', () => {
+  const low = (part) => ({ change: (m) => ({ ...m, floor: { ...m.floor, trunk: m.floor.trunk * part, arch: m.floor.arch * part, head: m.floor.head * part } }) });
+  const chest = (part) => { let y; see('y1-cobra', { ...low(part), move: (p) => { y = (p[11][1] + p[12][1]) / 2; } }); return y; }, up = (part) => (chest(part) - chest(0)) * 100; // cm
+  assert.match(ALL_LESSONS['y1-cobra'].caution, /腰有壓迫感就降低高度/);
+  let least = 1; for (let part = 1; part >= 0; part -= .01) if (up(part) >= 6) least = part;
+  for (const part of [.75, .5, .35, .3, least]) { const r = told('y1-cobra', low(part)); assert.equal(r.status, 'matched', `${up(part).toFixed(1)} cm: ${r.message}`); assert.ok(r.held > 2, `${up(part).toFixed(1)} cm: held ${r.held}`); }
+  const error = (degrees) => (p) => { const hip = p[23][2], y = Math.abs(p[11][2] - hip) * Math.tan(degrees * deg); for (const i of [0, 11, 12]) p[i][1] += y; }; // the model reads a low chest 2 to 5 degrees high
+  for (const move of [() => {}, error(3), error(5)]) { const r = told('y1-cobra', { ...low(0), move }); assert.match(r.message, /上半身抬高一點/, r.message); assert.equal(r.held, 0); }
+});
