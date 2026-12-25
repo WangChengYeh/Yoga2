@@ -1,3 +1,15 @@
+#if NO_LINE
+import WebKit
+
+/// The app that is sent in for review has no line to a host (issue 2387, ios/package.sh --store): the one below is for the owner's own phone.
+final class CloudLink: NSObject {
+    weak var webView: WKWebView?
+    var changed: () -> Void = {}
+    func front() {}
+    func back() {}
+    func ask(_ what: String, _ typed: String?, _ done: @escaping ([String: Any]) -> Void) { done(["offered": false]) }
+}
+#else
 import Foundation
 import UIKit
 import WebKit
@@ -150,3 +162,4 @@ enum CloudKey {
     }
     static func forget() { SecItemDelete(item as CFDictionary); kept = nil }
 }
+#endif

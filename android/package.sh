@@ -44,6 +44,7 @@ if [ -n "$DEV" ]; then
   ls -lh "$OUT/Yoga2-$VERSION-android-dev.apk" | awk '{print $5, $9}'
   exit 0
 fi
+node scripts/store-page.mjs "$WEB/index.html"   # the store's page without the owner's own line (src/release/…/CloudLink.java has none either)
 (cd android && ./gradlew -q bundleRelease)
 mkdir -p "$OUT"
 AAB="$OUT/Yoga2-$VERSION-android.aab"; cp android/app/build/outputs/bundle/release/app-release.aab "$AAB"
