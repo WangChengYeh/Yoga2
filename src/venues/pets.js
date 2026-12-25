@@ -8,7 +8,7 @@ export default {
   async build({ THREE, quality }) {
     const p = place({ THREE, quality, name: 'pets' });
     p.air(0xffffff, 0xd8c8b4, 1.3); p.sun(0xfff1dc, 1.4, [3, 6, 5], 5);
-    p.floor(0xd9b48c, [14, 14], { roughness: .75 });
+    p.floor(0xd9b48c, [160, 160], { roughness: .75 });
     p.box(0xfff3e4, [14, 5, .2], [0, 2.5, -2.6]); for (const s of [-1, 1]) p.box(0xfbe8d6, [.2, 5, 14], [s * 4.6, 2.5, 1]);
     // Shelves along the back wall: tins and bags in bright colours, balls of yarn.
     for (const y of [.7, 1.35, 2]) p.box(0xb98552, [3, .06, .45], [-2.4, y, -2.3]);
