@@ -113,8 +113,9 @@ export function createRemoteCommands(app) {
       if (one.current && app.inHall()) { app.lesson.start(number); return did(`開始「${one.name}」，從「${move.name}」。`); }
       app.lesson.open(one.id, number); return did(`換到「${one.name}」，從「${move.name}」。頁面重新載入中。`, { reloading: true });
     },
-    play() { const said = show('show_resume'); if (said) app.menu.close(); /* open, it holds the show still */ return said ? did(said) : lesson({ type: 'play' }, '繼續。'); },
-    pause() { const said = show('show_pause'); if (said) return did(said); if (!app.inLesson()) return no(NO_LESSON); app.lesson.dispatch({ type: 'pause', by: 'remote' }); return did('停下來了。'); },
+    // Between two lessons or levels of the Tour or Yoga she waits, as when it is said (issue 2389): 「停下來了」, and seconds later the next one began.
+    play() { if (app.levels()?.tourWait?.(false)) return did('繼續。'); const said = show('show_resume'); if (said) app.menu.close(); /* open, it holds the show still */ return said ? did(said) : lesson({ type: 'play' }, '繼續。'); },
+    pause() { const waits = app.levels()?.tourWait?.(true), said = show('show_pause'); if (said) return did(said); if (waits) { if (app.inLesson()) app.lesson.dispatch({ type: 'pause', by: 'remote' }); return did('停下來了。'); } if (!app.inLesson()) return no(NO_LESSON); app.lesson.dispatch({ type: 'pause', by: 'remote' }); return did('停下來了。'); },
     repeat: () => lesson({ type: 'repeat' }, '這個動作再做一次。'),
     restart: () => lesson({ type: 'restart' }, '從頭開始。'),
     seek: ({ seconds }) => lesson({ type: 'seek', time: seconds }, `跳到第 ${seconds} 秒。`),

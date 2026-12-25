@@ -109,6 +109,9 @@ def read_bundle(data):
         names = archive.namelist()
     except zipfile.BadZipFile as error:
         raise ReportError(400, 'not a zip') from error
+    # A name given twice was unpacked twice and counted once: 74 KB held the host for ten seconds (issue 2422).
+    if len(names) != len(set(names)):
+        raise ReportError(400, 'the same file twice')
     extra = [n for n in names if n not in ALLOWED]
     if extra:
         raise ReportError(400, f'only diagnostics are accepted, not {", ".join(extra)[:120]}')

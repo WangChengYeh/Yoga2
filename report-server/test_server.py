@@ -101,6 +101,21 @@ class ServerTest(unittest.TestCase):
                 reports.file(rid, data)
             self.assertIn(words, str(caught.exception))
 
+    def test_issue_2422_a_small_file_does_not_hold_the_host(self):
+        import warnings
+        import zipfile
+        out = io.BytesIO()
+        with warnings.catch_warnings(), zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
+            warnings.simplefilter('ignore')
+            z.writestr('diagnostics.json', '{}')
+            for _ in range(12):
+                z.writestr('memory-diagnostics.json', b' ' * (3 << 20))
+        self.assertLess(len(out.getvalue()), 100_000)
+        began = time.monotonic()
+        with self.assertRaises(server.ReportError):
+            server.read_bundle(out.getvalue())
+        self.assertLess(time.monotonic() - began, .1)
+
     def test_issue_297_the_screen_picture_without_camera_is_kept_and_shown(self):
         gh = FakeGitHub()
         server.Reports(gh).file(RID, bundle(('diagnostics.json', 'scene.png')), '1.2.3.4', '人跑掉了')
