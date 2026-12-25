@@ -110,8 +110,8 @@ test('issue 2230: Luna speaks with a smaller smile and still closes smoothly aft
   mouth.setSpeech(true, peak, '好好，', peak + .01);
   assert.equal(mouth.amount, mouthAmount(true, peak, '好好，'));
   const spoken = opening();
-  assert.ok(spoken.gap > 7 && spoken.gap < 9, JSON.stringify(spoken));
-  assert.ok(spoken.width < 61, JSON.stringify(spoken));
+  assert.ok(spoken.gap > 6 && spoken.gap < 6.6, JSON.stringify(spoken));
+  assert.ok(spoken.width > 52 && spoken.width < 56, JSON.stringify(spoken));
   mouth.setSpeech(true, 2.3 / SYLLABLES_A_SECOND, '好好，', .51);
   assert.equal(mouth.amount, 0);
   assert.ok(opening().gap > 0 && opening().gap < spoken.gap);

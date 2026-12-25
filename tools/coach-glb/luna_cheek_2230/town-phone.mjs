@@ -60,9 +60,11 @@ if (${process.argv.includes('--speech')}) {
   speech.setAmount(0,false,0);
   speech.setAmount(mouthAmount(true,peak,words),true,peak);
   shoot('before-');
+  actor.traverse(m => {const k=m.morphTargetDictionary?.mouthClosed; if(k!=null)m.morphTargetInfluences[k]=.60-.20*speech.amount/.8;});
+  shoot('intermediate-');
   speech.setSpeech(false,0,'',1);
   for (let i=0; i<=20; i++) speech.setSpeech(true,peak*i/20,words,1+peak*i/20);
-  if (!(speech.closed > .39 && speech.closed < .42)) throw Error('Unexpected Luna speech pose');
+  if (!(speech.closed > .59 && speech.closed < .62)) throw Error('Unexpected Luna speech pose');
   shoot('speech-');
   speech.setSpeech(true,2.3/SYLLABLES_A_SECOND,words,1+2.3/SYLLABLES_A_SECOND);
   shoot('pause-');
@@ -94,7 +96,7 @@ try {
   const evaluate = async expression => (await send('Runtime.evaluate', { expression, returnByValue: true })).result?.result?.value;
   await send('Page.enable'); await send('Runtime.enable');
   await send('Page.navigate', { url: `http://127.0.0.1:${port}/__coach.html` });
-  for (let i = 0; i < 95 && !result && !errors.length; i++) { await sleep(1000); result = await evaluate('window.result'); }
+  for (let i = 0; i < 400 && !result && !errors.length; i++) { await sleep(1000); result = await evaluate('window.result'); }
   ws.close();
 } finally { browser.kill(); server.close(); await rm(profile, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 }).catch(() => {}); }
 assert.deepEqual(errors, [], 'the page threw');

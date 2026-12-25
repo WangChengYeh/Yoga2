@@ -73,7 +73,7 @@ export function createMouthMotion(model) {
     /** Speech uses the same jaw timing as before, including pauses between words. */
     setSpeech(speaking, seconds, text, now) {
       const value = mouthAmount(speaking, seconds, text);
-      const lipClosure = luna ? .60 - .20 * value / OPEN_MOST : 0;
+      const lipClosure = luna ? .80 - .20 * value / OPEN_MOST : 0;
       move(value, speaking ? lipClosure : 1, now);
     },
   };
