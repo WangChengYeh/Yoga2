@@ -91,6 +91,7 @@ public class MainActivity extends Activity {
                 if (request.isForMainFrame()) runOnUiThread(permissions::clear);
                 return loader.shouldInterceptRequest(request.getUrl());
             }
+            @Override public void doUpdateVisitedHistory(WebView view, String url, boolean reload) { followBack(); }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri url = request.getUrl();
                 if (ORIGIN.equals(url.getScheme() + "://" + url.getHost())) return false;
@@ -220,7 +221,17 @@ public class MainActivity extends Activity {
     }
 
     @Override public void onWindowFocusChanged(boolean focus) { super.onWindowFocusChanged(focus); if (focus) immersive(); }
-    @Override public void onBackPressed() { if (webView.canGoBack()) webView.goBack(); else super.onBackPressed(); }
+    @Override public void onBackPressed() { if (webView.canGoBack()) webView.goBack(); else super.onBackPressed(); }   // Android 12 to 15
+    // Android 16 and later does not call onBackPressed in an app made for it (targetSdk 36): back left the app also where the page had
+    // a page before. It asks who registered instead, so the app does while there is one; with none, back leaves by Android's own way.
+    private Object backToPage;
+    private void followBack() {
+        if (android.os.Build.VERSION.SDK_INT < 36 || webView.canGoBack() == (backToPage != null)) return;
+        if (backToPage == null) {
+            android.window.OnBackInvokedCallback back = () -> { if (webView.canGoBack()) webView.goBack(); };
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, back); backToPage = back;
+        } else { getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback((android.window.OnBackInvokedCallback) backToPage); backToPage = null; }
+    }
     @Override protected void onPause() { super.onPause(); speech.pause(); webView.onPause(); }
     @Override protected void onResume() { super.onResume(); webView.onResume(); speech.resume(); }
     @Override protected void onStart() { super.onStart(); llm.back(); remote.front(); }
