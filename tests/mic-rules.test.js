@@ -62,6 +62,6 @@ test('issue 609: the need reaches the microphone without touching the wish, and 
   assert.deepEqual(mediaActions({ wish: true, need: { camera: true, mic: false }, camera: open, mic: open }), ['mic-stop']);
   assert.deepEqual(mediaActions({ wish: true, need: { camera: true, mic: true }, camera: open, mic: shut }), ['mic-start']);
   const app = read('app.js');
-  assert.match(app, /setupDefaultMedia\(\{need:\(\)=>\(\{camera:true,mic:micNeededNow\(\)\}\)/);
+  assert.match(app, /setupDefaultMedia\(\{need:\(\)=>\(\{camera:true,mic:micNeededNow\(\)&&!soundSession\.call\}\)/);
   assert.match(app, /if \(need !== micNeed\) \{ micNeed = need;.*defaultMedia\?\.check\(\);/);
 });
