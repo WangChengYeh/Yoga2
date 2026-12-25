@@ -28,7 +28,7 @@
 | 轉、縮放鏡頭：一指轉、兩指或滾輪縮放、點兩下還原；暫停時也可以 | `src/devices/touch/camera-gestures.js`、`src/devices/stage-camera/round-eyes.js` | 一樣 | RULES.md（鏡頭） | `camera-gestures`、`round-eyes`、`scene-reset`、`stage-gestures`；完整 241、305、579 |
 | 自動取景：上課時把她整個人框在畫面裡；鏡頭前 2 公尺內有欄杆或繩子，就站到它前面 | `src/devices/stage-camera/framing.js`、`src/coach/show/way-back.js` | 一樣 | PLAY_LEVELS.md、MODULES.md | `auto-framing`、`steady-insets`、`way-back`、`place-behind`；完整 457 |
 | 螢幕不要睡：上課、看表演時不暗下來；選單開著或表演暫停時照手機的設定 | `src/devices/display/awake.js` | 網頁和 Windows 用 Wake Lock；iPhone、Mac、Android 由 App 做 | RULES.md | `awake`、`awake-platforms` |
-| 暫停：選單開著、她在回答、看小貓、切到背景時，課、表演、音樂、她的話一起停；從背景回來後按「繼續」 | `src/flow/pause.js`、`src/flow/pause-parts.js`、`src/devices/display/front.js` | App：聆聽本來開著，回來會再開 | RULES.md、MODULES.md（暫停模組） | `pause`、`lesson-after-pause`、`front`、`default-media` |
+| 暫停：選單開著、她在回答、看小貓、切到背景時，課、表演、音樂、她的話一起停；從背景回來，課要按「繼續」，表演自己接著演 | `src/flow/pause.js`、`src/flow/pause-parts.js`、`src/devices/display/front.js` | App：聆聽本來開著，回來會再開 | RULES.md、MODULES.md（暫停模組） | `pause`、`lesson-after-pause`、`front`、`default-media` |
 | 重新開頁面：記得在小鎮哪裡（每個地方都記）、街景朝哪邊、鏡頭轉到哪 | `src/devices/code/index.js` | 一樣 | RULES.md | `code-files`、`wardrobe` |
 | 打字時鍵盤不蓋住輸入框 | `src/devices/display/keyboard-room.js` | 一樣 | MODULES.md | `keyboard-room`、`no-focus-zoom`；完整 336、1544 |
 
@@ -106,11 +106,11 @@
 | 相機看你的姿勢，畫面不離開裝置 | `src/devices/body-camera/session.js`、`src/coach/watch/pose-worker.js` | 一樣 | POSE_EVALUATION.md | `camera-session`、`pose-worker`、`one-person-twice`；自測「camera pose engine」 |
 | 上課時右邊顯示你的相機畫面和骨架，像鏡子 | `src/coach/watch/debug-view.js`、`pose-debug.js` | 一樣 | README.md | `camera-debug-default`、`frame-still`、`pose-debug`；完整 1427、1434；CI `test:mirror` |
 | 相機畫面上兩副骨架：橘色是你，綠色是「你的身材做她的姿勢」；差最多的關節用紅圈圈起來 | `src/coach/watch/pose-compare.js` | 一樣 | README.md、POSE_EVALUATION.md | `pose-compare`；完整 1445、「ideal skeleton」 |
-| 八個姿勢的卡片：保持幾秒、呼吸、主要訓練、注意事項 | `src/coach/watch/pose-compare.js`（`POSE_INFO`） | 一樣 | README.md、POSE_EVALUATION.md | `pose-compare`；完整「every lesson has 呼吸」 |
+| 每個動作的資料，輪流寫在提示下面那一行：呼吸（每個動作都有）、注意事項、建議保持幾秒、主要訓練（有寫的才有） | `src/courses/`、`src/devices/bars/hint.js` | 一樣 | README.md、POSE_EVALUATION.md | `pose-compare`；完整「every lesson has 呼吸」 |
 | 兩個分數（0 到 9）：在鏡頭、像教練 | `src/coach/watch/pose-score.js`、`pose-compare.js` | 一樣 | POSE_EVALUATION.md | `pose-score`、`bars`；完整 1445；`scripts/score-check.mjs` |
 | 取景提示：往後退、往左走一步、開燈 | `src/coach/watch/framing-hint.js` | 一樣 | POSE_EVALUATION.md | `framing-hint`、`seen-one-rule` |
 | 姿勢提示和安全提醒；做完一個動作（最後一個也是）顯示吻合和保持幾秒（只算停住、而且做對的時間）；旁邊有人一閃而過不影響 | `src/coach/watch/pose-evaluation.js`、`pose-body.js` | 一樣 | POSE_EVALUATION.md、HINT_STATE.md | `pose-evaluation`、`pose-panel-evaluation`、`pose-body`、`pose-review`；完整「the words under the camera」 |
-| 膝蓋內扣、前膝內倒、樹式踩到膝蓋：畫在 Luna 身上，✕ 是不對的關節，粗箭頭是該往哪裡移；她會轉到正面 | `src/coach/body/warning-marks.js`、`src/coach/watch/pose-compare.js`（`createWarningHold`） | 一樣 | README.md、POSE_EVALUATION.md、RULES.md | `warning-marks`、`pose-panel-evaluation` |
+| 膝蓋內扣、前膝內倒、樹式踩到膝蓋：畫在 Luna 身上，✕ 是不對的關節，粗箭頭是該往哪裡移；她會轉到看得見箭頭的方向（多半是正面） | `src/coach/body/warning-marks.js`、`src/coach/watch/pose-compare.js`（`createWarningHold`） | 一樣 | README.md、POSE_EVALUATION.md、RULES.md | `warning-marks`、`pose-panel-evaluation` |
 | 用說的糾正：短句，說往哪邊動；說了就說完，講不完就不開口；預設 7 秒最多一次，可以改；可能受傷的馬上說 | `src/coach/talk/hint-speech.js`、`src/coach/watch/spoken-cue.js` | 一樣 | HINT_STATE.md | `spoken-cue`、`hint-speech`、`hint-manager`、`lesson-voice`、`lesson-short-holds`；完整 1445 |
 | 強制打開相機／骨架畫面（開發者） | `src/coach/watch/debug-view.js` | App 預設看不到 | MODULES.md | `camera-debug-default`、`developer` |
 
@@ -238,7 +238,7 @@ AI 可以選的指令是 `voice-controls.js` 的 `AI_COMMANDS`（32 個，含十
 |---|---|---|---|---|
 | 權限一次問一個，拒絕過就不再問 | `PermissionQueue.java`、`PagePermission.java` | Android | APPS.md | `permission-queue`、`android-decisions` |
 | 開系統設定頁 | `SettingsBridge.java`、`PracticeView.swift` | iPhone、Android | ARCHITECTURE.md | `permission-help`；按下去真的打開：缺 |
-| 知道手機多熱，告訴頁面（四級） | `HeatBridge.java`、`HeatLevel.java`、`heat-shim.js` | Android（iPhone、Mac 見 #2262） | APPS.md | `android-heat`；手機上用假的級別試過 |
+| 知道手機多熱，告訴頁面（四級） | `mac/Yoga2/HeatBridge.swift`；`HeatBridge.java`、`HeatLevel.java`、`heat-shim.js` | iPhone、Mac；Android | APPS.md、MODULES.md | `heat`、`android-heat`；手機上用假的級別試過 |
 | 選檔案 | `FileChoice.java`、`MainActivity.java`；Mac 的 `main.swift` | Android、Mac（其他的網頁元件自己有） | APPS.md、MAC_APP.md | `file-chooser`、`app-bridges` |
 | 頁面的程序被系統收走：自己再打開頁面 | `MainActivity.java`、`PracticeView.swift`、`MainForm.cs` | App（Mac 的 WebKit 自己會） | APPS.md | `app-bridges`（只讀程式）；要在裝置上試：BUILD-TEST.md |
 | 接上鍵盤、摺疊機打開：課不中斷 | `AndroidManifest.xml` | Android | BUILD-TEST.md | `app-bridges`（只讀程式） |

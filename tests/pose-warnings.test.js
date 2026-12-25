@@ -6,7 +6,7 @@ import { lessonCamera, holdMid, ASPECT } from './helpers/lesson-camera.js';
 import { ALL_LESSONS, motionAt } from '../src/coach/lesson/course.js';
 import { PoseEvaluationEngine, bodyNow } from '../src/coach/watch/pose-evaluation.js';
 import { createPoseCompare, HOLD_AT, POSE_INFO, withCompare, isOff } from '../src/coach/watch/pose-compare.js';
-import { Standing } from '../src/coach/watch/pose-body.js';
+import { Standing, bodyTarget, foldShort } from '../src/coach/watch/pose-body.js';
 import { learnStanding } from '../src/coach/watch/pose-score.js';
 import { HintManager } from '../src/coach/talk/hint-manager.js';
 import { drawPoseCompare } from '../src/coach/watch/pose-debug.js';
@@ -99,7 +99,7 @@ test('issue 1748: a warning is what the AI, the ring and the voice\'s hint get t
   assert.equal(drawPoseCompare(ctx, { width: 480, height: 640 }, r.compared, 0).ring.label, '站立腳的膝蓋');
 });
 
-const FOLDS = ['y1-fold', 'y1-fold-flex', 'y1-evening', 'wide-fold'];
+const FOLDS = ['y1-fold', 'y1-fold-flex', 'y1-evening', 'y1-deep-fold', 'wide-fold'];
 test('issue 1782: a lesson that says not to chase depth takes a shallower fold as right; the arms are not the hint', () => {
   for (const id of FOLDS) {
     assert.equal(ALL_LESSONS[id].anyDepth, true, id);
@@ -113,10 +113,25 @@ test('issue 1782: a lesson that says not to chase depth takes a shallower fold a
     assert.match(upright.message, /髖部/, `${id}: standing up is no fold`); assert.ok(upright.compared.score < 40 && upright.held === 0, `${id}: standing up ${upright.compared.score}`);
   }
 });
-test('issue 1782: the deep fold still asks for her depth', () => {
-  assert.ok(!ALL_LESSONS['y1-deep-fold'].anyDepth);
-  const half = told('y1-deep-fold', { change: (m) => ({ ...m, fold: 89 * deg }) });
-  assert.match(half.message, /髖部/); assert.ok(half.compared.score < HOLD_AT && half.held === 0);
+test('issue 1782: a lesson that does not say so still asks for her depth (a course pack)', () => {
+  const motion = motionAt('y1-deep-fold', holdMid('y1-deep-fold')), { fold, foldLeast } = bodyTarget(motion, {}); assert.equal(foldLeast, fold);
+  assert.ok(foldShort({ fold, foldLeast }, { fold: 89 }) > 25); assert.equal(bodyTarget(motion, ALL_LESSONS['y1-deep-fold']).foldLeast, 40);
+});
+test('issue 2150: 深度前彎 says 「停在今天舒服的深度」 (#2282): a comfortable fold is not told to go further, and its breath does not ask for more either', () => {
+  const l = ALL_LESSONS['y1-deep-fold']; assert.match(l.cue(l.holds[0][0] + 1).cue, /舒服的深度/);
+  for (const fold of [60, 89, 100]) { const r = told('y1-deep-fold', { change: (m) => ({ ...m, fold: fold * deg }) }); assert.equal(r.status, 'matched', `${fold}°: ${r.message}`); assert.ok(r.held > 2, `${fold}°: held ${r.held}`); }
+  for (const id of FOLDS) assert.doesNotMatch(ALL_LESSONS[id].breath, /再往下|加深|再深/, id);
+});
+test('issue 2150: a hurt shoulder does not go overhead (#2294): it stands on the screen, and arms held level are not told to go up; hanging, bent or the other arm still are', () => {
+  const set = (s, arm, forearm = arm) => (m) => ({ ...m, [s]: { ...m[s], arm: arm * deg, forearm: forearm * deg } }), both = (...a) => (m) => set('right', ...a)(set('left', ...a)(m));
+  for (const id of ['reach', 'alternate', 'y1-morning-sun']) assert.match(ALL_LESSONS[id].caution, /^肩、頸有傷，雙手不要舉過頭/, id);
+  for (const id of ['open', 'cactus', 'arm-circles', 'forearm-turn', 'reach-behind']) assert.match(ALL_LESSONS[id].caution, /肩膀有傷或剛動過手術，先諮詢專業人員/, id);
+  for (const id of ['reach', 'y1-morning-sun']) {
+    for (const a of [75, 90, 110]) { const r = told(id, { change: both(a) }); assert.equal(r.status, 'matched', `${id} ${a}°: ${r.message}`); assert.ok(r.held > 2, `${id} ${a}°`); }
+    for (const [name, change] of [['hanging', both(12)], ['half up', both(45)], ['one arm', set('left', 12)], ['bent', both(120, 30)]]) assert.equal(told(id, { change }).status, 'correction', `${id} ${name}`);
+  }
+  for (const [n, up, other] of [[0, 'left', 'right'], [1, 'right', 'left']]) { const t = holdMid('alternate', n), at = (change) => told('alternate', { t, change }).status;
+    assert.equal(at(set(up, 90)), 'matched', `${up} level`); assert.equal(at(set(up, 12)), 'correction'); assert.equal(at((m) => set(other, 90)(set(up, 12)(m))), 'correction', 'the other arm'); }
 });
 test('issue 1782: folded, the knees hidden from the camera: still judged, by the measured fold', () => {
   for (const id of ['y1-evening', 'y1-deep-fold']) {

@@ -56,3 +56,16 @@ test('issue 2254: the browser\'s graphics process ends as the web AI answers (a 
     clearWebFailures(); assert.deepEqual(webFailures(), []);
   } finally { globalThis.localStorage = was; }
 });
+
+test('issue 2150: the page left while the web AI loads, and the phone ends its graphics process meanwhile: loaded again, this browser is not kept as one that cannot run the AI; a page in view still is', async () => {
+  const { LocalCoachAI, webFailures } = await import('../src/coach/talk/local-ai.js');
+  const data = new Map(), was = globalThis.localStorage; globalThis.localStorage = { getItem: k => data.get(k) ?? null, setItem: (k, v) => data.set(k, v), removeItem: k => data.delete(k) };
+  const error = { name: 'Error', message: 'A valid external Instance reference no longer exists.' };
+  try {
+    const workers = [], ai = new LocalCoachAI({ native: null, gpu: { async requestAdapter() { return { features: new Set(['shader-f16']) }; } }, createWorker: () => { const w = { postMessage(m) { this.sent = m; }, terminate() {} }; workers.push(w); return w; }, setTimer: () => 0, clearTimer() {} });
+    const dies = w => { for (const m of [{ type: 'model-info', modelId: 'qwen-web', size: 'Qwen' }, { type: 'engine-failed', id: 'qwen-web', error }, { type: 'error', stage: 'model', error }]) w.onmessage?.({ data: m }); };
+    await ai.enable({ allowDownload: true }); ai.left?.(); dies(workers[0]); await new Promise(r => setTimeout(r, 5));
+    assert.deepEqual(webFailures(), [], 'a browser nobody looked at'); assert.equal(workers.length, 2); assert.equal(ai.phase, 'loading'); assert.deepEqual(workers[1].sent.webFailed, []);
+    dies(workers[1]); assert.equal(ai.phase, 'error'); assert.deepEqual(webFailures(), ['qwen-web'], 'in view: this browser cannot run it');
+  } finally { globalThis.localStorage = was; }
+});

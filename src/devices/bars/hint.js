@@ -26,8 +26,9 @@ export function pageRoom(el,style=globalThis.getComputedStyle){
  try{const s=style(el),lines=parseInt(s.webkitLineClamp,10)||2,across=Math.floor(el.clientWidth/parseFloat(s.fontSize));return across>0?Math.min(COACH_PAGE_CHARS,Math.max(6,(across-1)*lines-3)):COACH_PAGE_CHARS;}catch{return COACH_PAGE_CHARS;}
 }
 const wide=text=>[...text].reduce((n,c)=>n+(c<'\u2000'?.6:1),0); // in characters: a Latin letter or a digit is about .6 of one
-// In large text a sentence without a comma is cut in as many even pieces as it takes.
-const cut=(text,room)=>text.split(/(?<=，)/).flatMap(p=>{const c=[...p.replace(/，$/,'')],each=Math.ceil(c.length/Math.ceil(c.length/room));return Array.from({length:Math.ceil(c.length/each)},(_,i)=>c.slice(i*each,(i+1)*each).join(''));});
+// In large text a sentence without a comma is cut in as many even pieces as it takes; a list (「孕期、骨質疏鬆、腰椎或椎間盤有傷」) between its words first, never inside one.
+const listed=(text,room)=>{const out=[];for(const w of text.split(/(?<=、)/)){if(out.length&&(out.at(-1)+w).length<=room)out[out.length-1]+=w;else out.push(w);}return out;};
+const cut=(text,room)=>text.split(/(?<=，)/).flatMap(p=>p.replace(/，$/,'').length<=room?[p]:listed(p,room)).flatMap(p=>{const c=[...p.replace(/，$/,'')],each=Math.ceil(c.length/Math.ceil(c.length/room));return Array.from({length:Math.ceil(c.length/each)},(_,i)=>c.slice(i*each,(i+1)*each).join(''));});
 // How many of them a line of this box holds; a line that is longer is cut.
 const roomOf=(el,style=globalThis.getComputedStyle,width=el.clientWidth)=>{try{const across=width/parseFloat(style(el).fontSize);return across>0?across:Infinity;}catch{return Infinity;}};
 /** The coach's answer in pages the box can hold: as many whole sentences as fit, a long one at its commas, one without commas by length.
@@ -70,7 +71,7 @@ export function setupHintDisplay({getCoachLine=()=>'' /* #1585: what the coach j
   // 「口令，呼吸，都寫在下方文字」: the step's cue (when the first line is a hint, not the cue itself) and the lesson's breath.
   // One line is narrow on a phone, so they take turns, LESSON_TURN_MS each: first what was not there yet, then what was there longest ago.
   // 「補建議保持、主要訓練、注意事項」「確保她提供的資訊都進來」: a lesson's card (its whole-pose 口令 too) (the eight poses of the original page) takes its turns too, 注意事項 a sentence at a time.
-  const across=roomOf(values,undefined,values.clientWidth||text.clientWidth /* empty, it is not there: as wide as the message over it */),fits=t=>wide(t)<=across;
+  const across=roomOf(values,undefined,values.clientWidth||text.clientWidth /* empty, it is not there: as wide as the message over it */)/1.03 /* a browser may draw a character up to 3 % wider at some sizes: the last one was cut off */,fits=t=>wide(t)<=across;
   const l=frame.lesson,named=(name,words)=>!words?[]:fits(`${name}：${words}`)?[`${name}：${words}`]:sentences(words).flatMap(w=>fits(`${name}：${w}`)?[w]:cut(w,Math.max(4,Math.floor(across)-name.length-1))).map(w=>`${name}：${w}`);
   const effort=String(getEffort()||''),parts=!frame.complete&&playing?[...cautionsOf(l.caution).flatMap(c=>named('注意事項',c)),...named('口令',hint&&message!==frame.cue&&frame.cue),...named('呼吸',l.breath),...named('口令',l.poseCue&&l.poseCue!==message&&l.poseCue),l.hold?`建議保持：${l.hold} 秒`:'',...named('主要訓練',l.muscle),...(fits(effort)?[effort]:effort.split('　').flatMap(e=>{const [name,words]=e.split('：');return !words||fits(e)?[e]:words.split('、').flatMap(w=>named(name,w));})),!isCameraActive()?(fits('開啟相機後可觀察你的動作')?'開啟相機後可觀察你的動作':'開啟相機可觀察動作'):'' /* a turn of its own: behind the cue it cut the cue off */].filter(Boolean):[];
   const metrics=!metric||fits(metric)?[metric]:metric.split(' · '),numbers=[hint?.tally,metric].filter(Boolean).join(' · '),ai=hint?.supplement?.message?`AI：${hint.supplement.message}`:'';

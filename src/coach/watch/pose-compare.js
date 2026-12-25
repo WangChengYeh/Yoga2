@@ -200,6 +200,8 @@ function allowed(user, coach, target) {
   }
   const open = () => [angle(user, 13, 11, 23), angle(user, 14, 12, 24)];
   if (target?.notHighest && open().every(a => a > 128)) rest('l', 'sh'), rest('r', 'sh');
+  // 「肩、頸有傷，雙手不要舉過頭」: each arm she has up, not as high as hers, as far from the body as a level arm nearly; the elbow is still compared.
+  if (target?.underHead) for (const [n, [s, e, sh, hip]] of [['l', 13, 11, 23], ['r', 14, 12, 24]].entries()) { const hers = angle(coach, e, sh, hip), mine = open()[n]; if (hers > 128 && mine > 60 && mine < 110) rest(s, 'sh'); }
   if (target?.handsLow && open().every(a => a > 60)) for (const s of 'lr') rest(s, 'sh', 'el', 'wr');
   if (target?.higher && target.topRests) { // the upper hand on the hip, not up
     const t = torso(user), up = coach[15]?.[1] < coach[16]?.[1] ? ['l', 15, 23] : ['r', 16, 24]; if (t && user[up[1]] && user[up[2]] && dist(user[up[1]], user[up[2]]) < t.len * .45) rest(up[0], 'sh', 'el', 'wr');

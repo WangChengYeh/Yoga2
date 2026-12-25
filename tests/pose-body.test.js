@@ -67,7 +67,7 @@ const part = (a, b, k) => typeof b === 'number' ? (a ?? 0) + (b - (a ?? 0)) * k 
 test('issue 903: like the coach is high, half of the pose is in between, standing still while she moves is low', async () => {
   const see = await camera(), standing = ALL_LESSONS.reach.motion(0), person = new Standing(), first = see('reach', 0).image;
   for (let i = 0; i < 9; i++) learnStanding(person, first, { lesson: ALL_LESSONS.reach, localTime: 0 }, 1);
-  for (const id of ['reach', 'side', 'open', 'cactus', 'alternate', 'star', 'reach-behind', 'lunge', 'y1-deep-fold', 'y1-twist', 'y1-squat', 'y1-warrior-1']) {
+  for (const id of ['reach', 'side', 'open', 'cactus', 'alternate', 'star', 'reach-behind', 'lunge', 'y1-twist', 'y1-squat', 'y1-warrior-1']) {
     const t = holdMid(id), target = ALL_LESSONS[id].motion(t);
     const [all, half, none] = [1, .5, 0].map((k) => { const { image, world } = see(id, t, part(standing, target, k)); return poseScores(image, { lesson: ALL_LESSONS[id], localTime: t }, 1, world, person).match; });
     assert.ok(all >= 7, `${id}: as she does it ${all}`); assert.ok(none <= 3, `${id}: standing still ${none}`);

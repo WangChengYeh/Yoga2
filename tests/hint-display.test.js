@@ -35,10 +35,10 @@ test('口令 and 呼吸 are written on the second line while the lesson plays', 
  const {ALL_LESSONS}=await import('../src/coach/lesson/course.js');
  for(const l of Object.values(ALL_LESSONS))assert.ok(l.breath&&l.breath.length<=30,`${l.name}: 呼吸`);
  const h=harness(),frame=courseFrame(8),values=()=>h.nodes.get('stage-hint-values').textContent;
- h.poll(0);assert.match(values(),new RegExp(`呼吸：${frame.lesson.breath}`));assert.doesNotMatch(values(),/口令/);  // no hint: the cue is the first line
- h.set(300);assert.match(values(),new RegExp(`呼吸：${frame.lesson.breath}`));  // a turn begun is kept to its end
- h.set(5300);assert.match(values(),new RegExp(`口令：${frame.cue}`));assert.doesNotMatch(values(),/呼吸：/);  // with a hint: 口令 and 呼吸 take turns on the one line
- h.set(10300);assert.doesNotMatch(values(),/口令/);
+ h.poll(0);assert.match(values(),/^注意事項：肩、頸有傷，雙手不要舉過頭/);h.poll(5000);assert.match(values(),new RegExp(`呼吸：${frame.lesson.breath}`));assert.doesNotMatch(values(),/口令/);  // no hint: the cue is the first line
+ h.set(5300);assert.match(values(),new RegExp(`呼吸：${frame.lesson.breath}`));  // a turn begun is kept to its end
+ h.set(10300);assert.match(values(),new RegExp(`口令：${frame.cue}`));assert.doesNotMatch(values(),/呼吸：/);  // with a hint: 口令 and 呼吸 take turns on the one line
+ h.set(15300);assert.doesNotMatch(values(),/口令/);
  h.panel.dispose();
 });
 
@@ -153,5 +153,17 @@ test('issue 605: whom a pose may hurt is told before it is held, on a phone with
   const panel=setupHintDisplay({document,getHint:()=>({id:'x',message:'左手抬高一點。',kind:'hint',timestamp:0,tally:'吻合 79%・保持 0.0 秒'}),getFrame:()=>({...at(8),lesson}),isPlaying:()=>true,isCameraActive:()=>true,now:()=>now,setTimer:()=>1,clearTimer(){}});
   for(;now<60000;now+=500){panel.refresh();const c=nodes.get('stage-hint-values').textContent.match(/^注意事項：(.*)/)?.[1];if(c&&!seen.includes(c))seen.push(c);}panel.dispose();
   assert.match(seen.slice(0,1).join(),/高血壓|青光眼|孕期|傷|痛|暈|諮詢/,`${lesson.name}: ${seen.join(' | ')}`);
+ }}finally{globalThis.getComputedStyle=was;}
+});
+
+// Round 70: 骨質疏鬆 put one more into the twists' list (#2287), and every upright phone read 「孕期、骨質疏鬆、腰椎或椎」 and then 「間盤有傷、腹部剛動過手術」.
+test('issue 2150: a list too long for a phone\'s line is cut between its words, never inside one',async()=>{
+ const {ALL_LESSONS}=await import('../src/coach/lesson/course.js'),was=globalThis.getComputedStyle;globalThis.getComputedStyle=()=>({fontSize:'13px',webkitLineClamp:'2'});
+ try{for(const id of ['y1-twist','y1-twist-both','y1-twist-deep','y1-fold','wide-fold'])for(const width of [286,324,340,380]){
+  let now=0;const lesson=ALL_LESSONS[id],seen=[],nodes=new Map(),document={hidden:false,getElementById(i){if(!nodes.has(i))nodes.set(i,{textContent:'',hidden:true,dataset:{},title:'',clientWidth:width});return nodes.get(i);},addEventListener(){},removeEventListener(){}};
+  const panel=setupHintDisplay({document,getHint:()=>null,getFrame:()=>({...courseFrame(8),lesson}),isPlaying:()=>true,isCameraActive:()=>true,now:()=>now,setTimer:()=>1,clearTimer(){}});
+  for(;now<90000;now+=500){panel.refresh();const c=nodes.get('stage-hint-values').textContent.match(/^注意事項：(.*)/)?.[1];if(c&&!seen.includes(c))seen.push(c);}panel.dispose();
+  for(const c of seen)assert.ok(('注意事項：'+c).length*13<=width,`${id} at ${width}: ${c}`);
+  for(const word of ['骨質疏鬆','椎間盤','青光眼'].filter(w=>lesson.caution.includes(w)))assert.ok(seen.some(c=>c.includes(word)),`${id} at ${width}: ${word} in ${seen.join(' | ')}`);
  }}finally{globalThis.getComputedStyle=was;}
 });
