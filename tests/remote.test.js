@@ -19,7 +19,7 @@ function fake({ rest = null /* the Tour's rest between two: tour.js wait(), goOn
     town: () => ({ active: () => !hall, api: { call: (name, args) => { log.push(['town', name, args]); return hall && name !== 'set_play_mode' && !LEVEL_TOOLS.includes(name) ? { ok: false, error: '請先離開瑜伽館' } : { ok: true, text: `做 ${name}` }; } } }),
     lesson: { start: n => log.push(['start', n]), open: (c, n) => log.push(['open', c, n]), dispatch: a => log.push(['course', a]) },
     menu: { open: () => log.push(['menu', true]), close: () => log.push(['menu', false]) }, press: id => log.push(['press', id]),
-    option: () => ({ on: false, press: () => log.push(['option']) }), look: { hold: w => { log.push(['hold', w]); return true; }, reset: () => log.push(['reset']), now: () => ({ turn: 0 }), kitten: () => false }, say: t => { log.push(['say', t]); return audible; }, picture: () => ({ mime: 'image/jpeg', base64: 'QUJD' }), camera: () => (cam ? { mime: 'image/jpeg', base64: 'TUU=' } : null), pose: () => ({ camera: 'active' }), talk: since => ({ at: 9, talk: [{ who: 'person', text: '好', since }] }), context: ({ since, next }) => (next === 'old' ? null : { page: 1, pages: 2, next: '1-2', blocks: [{ since }] }),
+    option: () => ({ on: false, press: () => log.push(['option']) }), quiet: () => log.push(['quiet']), settings: { all: () => [], set: (n, v) => { log.push(['set', n, v]); return { ok: true, value: v }; } }, performance: { now: () => ({}), mark: w => log.push(['mark', w]) }, cats: { list: () => [], go: () => true, leave: () => true }, question: () => ({ ask: '?', options: [{ number: 1, text: '甲' }] }), answer: () => true, packs: { get: () => ({ packs: [] }), add: () => ({ ok: true, text: '好' }), back: () => '好' }, look: { hold: w => { log.push(['hold', w]); return true; }, reset: () => log.push(['reset']), now: () => ({ turn: 0 }), kitten: () => false }, say: t => { log.push(['say', t]); return audible; }, picture: () => ({ mime: 'image/jpeg', base64: 'QUJD' }), camera: () => (cam ? { mime: 'image/jpeg', base64: 'TUU=' } : null), pose: () => ({ camera: 'active' }), talk: since => ({ at: 9, talk: [{ who: 'person', text: '好', since }] }), context: ({ since, next }) => (next === 'old' ? null : { page: 1, pages: 2, next: '1-2', blocks: [{ since }] }),
     sound: (part, on) => { log.push(['sound', part, on]); return { ok: true, text: '好' }; },
     microphone: on => { log.push(['mic', on]); return cam ? { ok: true, text: '好' } : { ok: false, error: '相機關著' }; }, localAI: on => { log.push(['ai', on]); return { ok: true, text: '好' }; }, cameraOff: () => { log.push(['camera off']); return { ok: true, text: '好' }; },
   };
@@ -40,14 +40,14 @@ test('issue 2271: every command in the list is done by something, and the guide 
 });
 
 test('issues 2271, 2297: what stays closed is not in the list: turning the camera on, reports, deleting, uploading, the key', () => {
-  assert.deepEqual(REMOTE_TOOLS.map(t => t.name).filter(n => /report|delete|remove|upload|key|remote|photo|choose/.test(n)), []);
+  assert.deepEqual(REMOTE_TOOLS.map(t => t.name).filter(n => /report|delete|remove|upload|key|remote|photo/.test(n)), []);
   assert.deepEqual(REMOTE_TOOLS.map(t => t.name).filter(n => /camera/.test(n)), ['camera_picture', 'camera_off', 'camera', 'camera_to'], 'the person\'s: looked through and turned off, never on; the last two are the 3D\'s');
   assert.match(REMOTE_TOOLS.find(t => t.name === 'camera_off').description, /只有使用者自己能按/);
 });
 
 test('issue 2271: arguments are checked before anything is done', async () => {
   const { commands, log } = fake();
-  for (const [name, args] of [['speed', { rate: 3 }], ['seek', {}], ['seek', { seconds: 'x' }], ['walk', { direction: 'up', distance_cm: 100 }], ['walk', { direction: 'left', distance_cm: 999999 }], ['play', { a: 1 }], ['play', []], ['say', { text: ' ' }], ['say', { text: '字'.repeat(SAY_MOST + 1) }], ['set_option', { name: '__proto__', on: true }], ['start_lesson', { course: 'nothing' }], ['start_lesson', { number: 9 }]])
+  for (const [name, args] of [['speed', { rate: 3 }], ['seek', {}], ['seek', { seconds: 'x' }], ['walk', { direction: 'up', distance_cm: 100 }], ['walk', { direction: 'left', distance_cm: 999999 }], ['play', { a: 1 }], ['play', []], ['say', { text: ' ' }], ['say', { text: '字'.repeat(SAY_MOST + 1) }], ['set_setting', { name: '__proto__', value: 'on' }], ['start_lesson', { course: 'nothing' }], ['start_lesson', { number: 9 }]])
     assert.equal((await commands.call(name, args)).why, 'arguments', `${name} ${JSON.stringify(args)}`);
   assert.equal((await commands.call('constructor', {})).why, 'unknown'); assert.deepEqual(log, []);
 });

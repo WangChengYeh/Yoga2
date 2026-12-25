@@ -175,9 +175,26 @@ export function savedPacks(storage = globalThis.localStorage) {
 }
 export function keepPack(textOfPack, packId, storage = globalThis.localStorage) {
   readPack(textOfPack);   // only a pack that reads is kept (issue 688): the store never holds a bad one
+  remember(packId, storage);
   const list = savedPacks(storage).filter((t) => { try { return JSON.parse(t).id !== packId; } catch { return false; } });
   storage.setItem(KEY, JSON.stringify([...list, textOfPack]));
 }
+// The one before (ChengYeh, 2026-12-26: a course changed for the worse goes back): what a pack replaced is kept, one of each id. Going back keeps what was
+// there in its turn, so that going back again undoes it, and nothing is lost by it.
+const BEFORE = 'yoga2.coursePacks.before';
+const befores = (storage) => { try { const all = JSON.parse(storage?.getItem(BEFORE) || '{}'); return all && typeof all === 'object' && !Array.isArray(all) ? all : {}; } catch { return {}; } };
+const savedPack = (packId, storage) => savedPacks(storage).find((t) => { try { return JSON.parse(t).id === packId; } catch { return false; } }) ?? null;
+function remember(packId, storage) { const now = savedPack(packId, storage); try { storage.setItem(BEFORE, JSON.stringify({ ...befores(storage), [packId]: now })); } catch { /* no room: the pack itself goes first */ } }
+/** Is there one to go back to? builtIn: the app has one of its own by this id. */
+export const canGoBack = (packId, builtIn, storage = globalThis.localStorage) => { const was = befores(storage)[packId]; return Boolean(was) || (was === null || was === undefined) && builtIn && savedPack(packId, storage) !== null; };
+/** The one before again (the app's own, where none of the person's was before). false: there is none. */
+export function goBack(packId, builtIn, storage = globalThis.localStorage) {
+  if (!canGoBack(packId, builtIn, storage)) return false; const was = befores(storage)[packId] ?? null, now = savedPack(packId, storage);
+  dropPack(packId, storage); if (was) storage.setItem(KEY, JSON.stringify([...savedPacks(storage), was]));
+  try { storage.setItem(BEFORE, JSON.stringify({ ...befores(storage), [packId]: now })); } catch { /* no room */ }
+  return true;
+}
 export function dropPack(packId, storage = globalThis.localStorage) {
+  remember(packId, storage); // taken off the list, it can come back too
   storage.setItem(KEY, JSON.stringify(savedPacks(storage).filter((t) => { try { return JSON.parse(t).id !== packId; } catch { return false; } })));
 }

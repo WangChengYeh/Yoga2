@@ -7,7 +7,7 @@ import { mediaWishStore, MIC_KEY } from '../src/devices/platform/media-wish.js';
 
 const settle = () => new Promise(r => setTimeout(r, 5));
 /** A page of the app: storage and the native switches live over a load of it. */
-function page({ kept, native, call = () => false, sound = null }) {
+function page({ kept, native, call = () => false, sound = null, levels = () => null }) {
   const storage = { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v)), removeItem: k => kept.delete(k) };
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: storage });
   const nodes = new Map(), node = id => { if (!nodes.has(id)) nodes.set(id, { hidden: true, textContent: '', dataset: {}, on: {}, setAttribute() {}, getAttribute() {}, addEventListener(t, f) { this.on[t] = f; }, click() { this.on.click?.(); } }); return nodes.get(id); };
@@ -15,7 +15,7 @@ function page({ kept, native, call = () => false, sound = null }) {
   const window = { webkit: { messageHandlers: { yoga2Remote: { postMessage: ask } } }, addEventListener() {}, setInterval() {}, setTimeout, clearTimeout };
   const document = { hidden: false, defaultView: window, body: { classList: { toggle() {} } }, getElementById: node, addEventListener() {} }, cam = { open: false, phase: 'idle' }, mic = { active: false, phase: 'off' };
   const media = setupDefaultMedia({ document, wishStore: mediaWishStore(() => storage, undefined, false), micStore: mediaWishStore(() => storage, MIC_KEY), setInterval: () => null, camera: { mediaStatus: cam, async start() { cam.open = true; }, stop() { cam.open = false; } }, voice: { mediaStatus: mic, enableListening() { mic.active = true; }, disableListening() { mic.active = false; } } });
-  const said = [], remote = setupRemote({ document, window, version: '1', state: { ready: true, time: 0 }, dispatch() {}, lessonPanel: {}, menu: { open: false, close() {} }, levels: () => null, playMode: () => null, voice: () => ({ startAI: () => said.push('AI on'), stopAI: () => said.push('AI off') }), view() {}, draw: () => null, media: () => media, call, sound });
+  const said = [], remote = setupRemote({ document, window, version: '1', state: { ready: true, time: 0 }, dispatch() {}, lessonPanel: {}, menu: { open: false, close() {} }, levels, playMode: () => null, voice: () => ({ startAI: () => said.push('AI on'), stopAI: () => said.push('AI off') }), view() {}, draw: () => null, media: () => media, call, sound });
   return { remote, media, cam, mic, said, window };
 }
 const tell = async (p, name, on) => assert.equal((await p.remote.commands.call(name, on === undefined ? {} : { on })).ok, true, name);
@@ -53,4 +53,14 @@ test('issue 2477: an AI that comes finds the app\'s microphone shut; it may open
   await tool('set_microphone', { on: false }); call = true; const no = await tool('set_microphone', { on: true }); assert.match(no.body, /別的 App 正在通話/); assert.equal(p.mic.active, false); call = false;
   await tool('set_sound', { part: 'music', on: false }); assert.deepEqual(heard, { coach: true, music: false }); await tool('set_sound', { part: 'all', on: false }); assert.deepEqual(heard, { coach: false, music: false });
   await off(p, native); assert.deepEqual(heard, { coach: true, music: true }); assert.equal(p.media.micWish, true); assert.equal(p.mic.active, true);
+});
+
+test('issue 2477: in the Cosplay 館 the AI reads what is under the picture and changes the coach to 阿中; what takes a thing of the person\'s away stays theirs', async () => {
+  const pressed = []; let options = [{ index: 0, text: 'Luna', lacks: '現在的教練' }, { index: 1, text: '阿橘' }, { index: 2, text: '阿中', side: '6.9 MB' }, { index: 5, text: '換衣服' }];
+  const room = { state: { phase: 'choose', level: 'cosplay', levels: [] }, inLevel: () => true, asks: () => ({ ask: '想讓誰當教練？', options }), answer: index => { pressed.push(index); return true; } };
+  const p = page({ kept: new Map(), native: { wifi: true, cloud: false }, levels: () => room }); await settle(); const call = (name, args = {}) => p.remote.commands.call(name, args), asked = async () => (await call('get_state')).data.question;
+  const q = await asked(); assert.equal(q.ask, '想讓誰當教練？'); assert.deepEqual(q.options.map(o => o.text), ['Luna', '阿橘', '阿中', '換衣服']); assert.equal(q.options[0].why_not, '現在的教練');
+  assert.equal((await call('choose', { number: q.options.find(o => o.text === '阿中').number })).ok, true); assert.deepEqual(pressed, [2]); assert.equal((await call('choose', { number: 1 })).ok, false);
+  options = [{ index: 0, text: '造型 1', side: '按一下拿掉' }, { index: 1, text: '① 上傳你家寵物的照片', tap: true }, { index: 2, text: '綁定新手機', side: '給一個綁定碼' }, { index: 3, text: '小鎮的貓狗', side: '不用照片，直接帶' }, { index: 4, text: '回上一頁' }];
+  const then = (await asked()).options; assert.deepEqual(then.map(o => Boolean(o.person_only)), [true, true, true, false, false]); assert.equal((await call('choose', { number: 1 })).ok, false); assert.equal(pressed.length, 1);
 });
