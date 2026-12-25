@@ -3,8 +3,8 @@
 // The person agreed that everything goes to the AI that is connected, the camera's picture too (devices/platform/ai-consent.js). Not here, on purpose:
 // turning the camera on (the person's own press), 回報問題 (it uploads publicly), anything that deletes or uploads the person's things, keys and
 // passwords, the server's own switch.
-import { COACH_TOOLS, LEVEL_TOOLS, describeTool, parseShowPhrase } from '../coach/talk/coach-tools.js?v=0.20.69';
-import { SPEEDS } from '../coach/lesson/course.js?v=0.20.69';
+import { COACH_TOOLS, LEVEL_TOOLS, describeTool, parseShowPhrase } from '../coach/talk/coach-tools.js?v=0.20.70';
+import { SPEEDS } from '../coach/lesson/course.js?v=0.20.70';
 
 const none = { type: 'object', properties: {}, additionalProperties: false };
 const takes = (properties, required = Object.keys(properties)) => ({ type: 'object', properties, required, additionalProperties: false });
