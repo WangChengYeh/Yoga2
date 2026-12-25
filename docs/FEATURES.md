@@ -237,6 +237,7 @@ AI 可以選的指令是 `voice-controls.js` 的 `AI_COMMANDS`（32 個，含十
 |---|---|---|---|---|
 | 權限一次問一個，拒絕過就不再問 | `PermissionQueue.java`、`PagePermission.java` | Android | APPS.md | `permission-queue`、`android-decisions` |
 | 開系統設定頁 | `SettingsBridge.java`、`PracticeView.swift` | iPhone、Android | ARCHITECTURE.md | `permission-help`；按下去真的打開：缺 |
+| 知道手機多熱，告訴頁面（四級） | `HeatBridge.java`、`HeatLevel.java`、`heat-shim.js` | Android（iPhone、Mac 見 #2262） | APPS.md | `android-heat`；手機上用假的級別試過 |
 | 選檔案 | `FileChoice.java`、`MainActivity.java`；Mac 的 `main.swift` | Android、Mac（其他的網頁元件自己有） | APPS.md、MAC_APP.md | `file-chooser`、`app-bridges` |
 | 頁面的程序被系統收走：自己再打開頁面 | `MainActivity.java`、`PracticeView.swift`、`MainForm.cs` | App（Mac 的 WebKit 自己會） | APPS.md | `app-bridges`（只讀程式）；要在裝置上試：BUILD-TEST.md |
 | 接上鍵盤、摺疊機打開：課不中斷 | `AndroidManifest.xml` | Android | BUILD-TEST.md | `app-bridges`（只讀程式） |
