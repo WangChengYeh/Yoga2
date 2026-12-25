@@ -27,9 +27,6 @@ test('a failed download says the HTTP status and decodes nothing', async () => {
   assert.equal(parsed, 0);
 });
 
-test('orbit limits keep the view above the floor and below straight-down', () => {
-});
-
 // issue 457 (「Yoga vs 原始圖」): the room's framing aims at her middle. At 35° it stood about 3 m away
 // and saw her face 13° from below (chin up, eyes up), unlike her straight-on picture. The lens is long
 // enough that, framing her standing, the camera sees her face under 5° from below.
