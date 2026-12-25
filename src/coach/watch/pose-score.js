@@ -1,8 +1,8 @@
-import { coursePoseTarget, jointAngle2D, trunkError, hiddenNow } from './pose-evaluation.js?v=0.20.57';
-import { atEdge } from './framing-hint.js?v=0.20.57';
-import { REQUIRED_POINTS, sidePoints } from './pose-rules.js?v=0.20.57';
-import { bodyMetrics, bodyChecks } from './pose-body.js?v=0.20.57';
-import { usableJoint, seenHidden } from './seen.js?v=0.20.57';
+import { coursePoseTarget, jointAngle2D, trunkError, hiddenNow } from './pose-evaluation.js?v=0.20.58';
+import { atEdge } from './framing-hint.js?v=0.20.58';
+import { REQUIRED_POINTS, sidePoints } from './pose-rules.js?v=0.20.58';
+import { bodyMetrics, bodyChecks } from './pose-body.js?v=0.20.58';
+import { usableJoint, seenHidden } from './seen.js?v=0.20.58';
 
 // Two 0–9 numbers for the learner and the AI:
 //   inFrame: how far down the body the camera sees. Head and both shoulders (half body,
