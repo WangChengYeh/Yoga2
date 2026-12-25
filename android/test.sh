@@ -28,6 +28,8 @@ echo "$NOW of $MAX" > test-results/android/volume-before.txt
 export YOGA2_ADB="$ADB" YOGA2_QUIET_VOLUME=$(( MAX * TEST_PERCENT / 100 )) YOGA2_MEASURE_VOLUME=$(( MAX * ${MEASURE_VOLUME:-40} / 100 ))
 if [ "$TEST_PERCENT" != 0 ]; then echo "${MEASURE_VOLUME:-40} % only while measuring the speaker"; else echo "Night: silent, the speaker checks are skipped"; fi
 run() { # $1: report name, $2: --ez noSystemAI true|false
+  # Asked again at each pass: the night may have come since the first.
+  node scripts/silent-page.mjs 2>/dev/null || "$ADB" shell "$(yoga2_set_volume 0)" >/dev/null 2>&1 || true
   "$ADB" shell am force-stop $PKG
   "$ADB" shell am start -n $PKG/io.github.wangchengyeh.yoga2.MainActivity --ez selftest true --ez noSystemAI $2 >/dev/null
   sleep 3
@@ -38,6 +40,7 @@ run() { # $1: report name, $2: --ez noSystemAI true|false
   done
   "$ADB" forward tcp:9333 localabstract:webview_devtools_remote_$PID >/dev/null
   node scripts/android-self-test.mjs 9333 "$PWD/test-results/android/$1.json"; C=$?
+  [ $C -ne 3 ] || "$ADB" shell am force-stop $PKG || true   # the night came: closed before the volume goes back
   "$ADB" forward --remove tcp:9333 || true
   return $C
 }

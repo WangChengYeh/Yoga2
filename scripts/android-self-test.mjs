@@ -5,11 +5,12 @@
 import { writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { setVolumeCommand } from './android-phone-parts.mjs';
-import { NIGHT, SILENT_PAGE, mayBeHeard } from './silent-page.mjs';
+import { NIGHT, SILENT_PAGE, STOP_PAGE, endAtNight, maySound } from './silent-page.mjs';
 const [port, output] = process.argv.slice(2);
 const started = Date.now(); const checks = [];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const record = (name, ok, detail) => { checks.push({ name, status: ok == null ? 'skipped' : ok ? 'pass' : 'fail', detail: String(detail ?? ''), seconds: Math.round((Date.now() - started) / 1000) }); console.log(`${ok == null ? 'SKIP' : ok ? 'PASS' : 'FAIL'} ${name}: ${detail}`); };
+const report = (ai, more = {}) => { const failed = checks.filter(c => c.status === 'fail').length; writeFileSync(output, JSON.stringify({ app: 'android', ai, failed, seconds: Math.round((Date.now() - started) / 1000), ...more, checks }, null, 2)); return failed; };
 let target;
 for (let i = 0; i < 60 && !target; i++) { try { target = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === 'page' && t.url.includes('appassets')); } catch {} if (!target) await sleep(1000); }
 if (!target) { record('inspector reachable', false, 'no page'); writeFileSync(output, JSON.stringify({ failed: 1, checks }, null, 2)); process.exit(1); }
@@ -51,7 +52,13 @@ function mediaVolume(level) {
   if (!process.env.YOGA2_ADB || level == null || level === '') return;
   try { execFileSync(process.env.YOGA2_ADB, ['shell', setVolumeCommand(Number(level))], { stdio: 'ignore', timeout: 10000 }); } catch {}   // #1781: both ways (ColorOS)
 }
-const HEARD = mayBeHeard();
+const HEARD = maySound();
+if (!HEARD) { mediaVolume(0); await js(`${SILENT_PAGE} return true`); }   // before the page is ready: she greets as soon as it is
+// Begun by day and the night comes: the page, her voice and the volume stop at once, what was checked is written down, and it ends with 3.
+else endAtNight(() => {
+  js(`${STOP_PAGE} return true`); mediaVolume(0); process.env.YOGA2_QUIET_VOLUME = process.env.YOGA2_MEASURE_VOLUME = '0';
+  record('stopped: the night came', null, NIGHT); report(null, { stopped: 'night' }); setTimeout(() => process.exit(3), 500);
+});
 async function speakerLoudness(text) {
   if (!HEARD) return { ok: null, detail: NIGHT };
   mediaVolume(process.env.YOGA2_MEASURE_VOLUME);
@@ -72,7 +79,6 @@ async function measureSpeaker(text) {
 
 const page = await wait(`return document.readyState==='complete'&&document.getElementById('play')?location.href:null`, 60);
 record('page loads from the app (offline)', page?.startsWith('https://appassets.androidplatform.net/'), page);
-if (!HEARD) await js(`${SILENT_PAGE} return true`);
 const flags = await js(`return {control:window.__yoga2AIControl===true,app:window.__yoga2App,native:typeof window.__yoga2NativeLLM?.generate==='function'}`);
 record('AI control flags, native AI bridge', flags?.control && flags?.app === 'android' && flags?.native, JSON.stringify(flags));
 const shim = await js(`return window.webkitSpeechRecognition&&window.webkitSpeechRecognition.name`);
@@ -148,6 +154,5 @@ else {
 // The stores' rule (#1650, flow/custom.js): nothing made for one player here, and the host never asked for it.
 { const c = await js(`return window.__yoga2Custom ? window.__yoga2Custom() : null`);
   record('no player-made outfits, pets or buildings in the app (#1650)', c ? c.ok && c.app === 'android' : false, c ? JSON.stringify(c) : 'no report'); }
-const failed = checks.filter(c => c.status === 'fail').length;
-writeFileSync(output, JSON.stringify({ app: 'android', ai: ready, failed, seconds: Math.round((Date.now() - started) / 1000), checks }, null, 2));
+const failed = report(ready);
 ws.close(); process.exit(failed ? 1 : 0);

@@ -89,3 +89,39 @@ for (const { id, chin, front, nose, neck, minDrop, maxDrop } of [
   assert.ok(Math.abs(drop(.5) - full / 2) < 1e-6);
   assert.equal(drop(0), 0);
 });
+
+test('issue 2230: Luna speaks with a smaller smile and still closes smoothly after speech', async () => {
+  const model = await loadCharacter(), mouth = createMouthMotion(model);
+  // Two rows of 101 paired vertices on Luna's inner lip rims, in bind space.
+  const lips = model.getObjectByName('base_15');
+  assert.ok(lips);
+  function opening() {
+    const vertex = i => THREE.Mesh.prototype.getVertexPosition.call(lips, i, new THREE.Vector3());
+    const pairs = Array.from({ length: 101 }, (_, i) => [vertex(1010 + i), vertex(1111 + i)]);
+    const gaps = pairs.map(([a, b]) => (a.y - b.y) * 1000);
+    const xs = pairs.filter((_, i) => gaps[i] > .5).map(([a, b]) => (a.x + b.x) * 500);
+    return { gap: Math.max(...gaps), width: Math.max(...xs) - Math.min(...xs) };
+  }
+  const peak = 1.5 / SYLLABLES_A_SECOND;
+  mouth.setSpeech(false, 0, '', 0);
+  assert.ok(opening().gap < .01);
+  mouth.setSpeech(true, 0, '好好，', .01);
+  assert.ok(mouth.closed > .9);
+  mouth.setSpeech(true, peak, '好好，', peak + .01);
+  assert.equal(mouth.amount, mouthAmount(true, peak, '好好，'));
+  const spoken = opening();
+  assert.ok(spoken.gap > 6 && spoken.gap < 6.6, JSON.stringify(spoken));
+  assert.ok(spoken.width > 52 && spoken.width < 56, JSON.stringify(spoken));
+  mouth.setSpeech(true, 2.3 / SYLLABLES_A_SECOND, '好好，', .51);
+  assert.equal(mouth.amount, 0);
+  assert.ok(opening().gap > 0 && opening().gap < spoken.gap);
+  mouth.setSpeech(false, 0, '', .8);
+  assert.equal(mouth.closed, 1);
+  assert.ok(opening().gap < .01);
+  model.userData.asset = 'uploaded-glb';
+  const uploaded = createMouthMotion(model);
+  uploaded.setSpeech(false, 0, '', 0);
+  uploaded.setSpeech(true, peak, '好好，', peak);
+  assert.equal(uploaded.closed, 0);
+  assert.ok(opening().gap > 11 && opening().width > 63);
+});

@@ -9,10 +9,10 @@ import { courseFrame } from '../lesson/course.js?v=0.20.69';
 import { holdLeft } from '../watch/pose-rules.js?v=0.20.69';
 import { VoiceSession } from './voice-session.js?v=0.20.69';
 import { createLines } from './lines.js?v=0.20.69';
-import { respondToUtterance, classifyUtterance, requestOf, hurts, RESTED, HURT_SAYS } from './voice-intents.js?v=0.20.69';
+import { respondToUtterance, classifyUtterance, requestOf, hurts, unwell, RESTED, HURT_SAYS, UNWELL_SAYS } from './voice-intents.js?v=0.20.69';
 import { classifyControl, runControl, isYes, reportPending, phraseOfCommand, LEVEL_DONE } from './voice-controls.js?v=0.20.69';
 import { parseMovement, parseLevelPhrase, parseShowPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.20.69';
-import { createMouthMotion, mouthAmount } from '../watch/mouth.js?v=0.20.69';
+import { createMouthMotion } from '../watch/mouth.js?v=0.20.69';
 import { el, all } from '../../devices/display/dom.js?v=0.20.69';
 import { copyText } from '../../devices/display/copy-text.js?v=0.20.69';
 import { inApp } from '../../devices/platform/index.js?v=0.20.69';
@@ -180,17 +180,21 @@ export function setupVoicePanel({ outside=()=>null /* the LLM on the owner's Mac
   // What the rules do not know goes to the Mac's LLM first where the person turned that on (docs/REMOTE.md); whatever keeps it from answering is said once,
   // and the phone's own AI answers as ever.
   let toldWhy='';
+  const far=()=>{const mac=outside();return mac?.ready||mac?.why?mac:null;}; // on, though it cannot be asked now: then only its reason comes
   function farFirst(text,here){
-    const mac=outside();if(!mac?.ready)return here();const mine=question();
-    return mac.answer(text,mine.stands).then(a=>{
+    const mac=far();if(!mac)return here();const mine=question();
+    // What it does is part of the answer, not the person working the course: that ends a conversation, and her words were neither said nor written.
+    const byHer=f=>{managedPlayback=true;try{return f();}finally{managedPlayback=false;}};
+    return mac.answer(text,mine.stands,byHer).then(a=>{
       if(!a.ok){if(!mine.stands())return mine.drop();const why=a.why&&a.why!==toldWhy?`${a.why}，先用手機的 AI。`:'';toldWhy=a.why||toldWhy;return Promise.resolve(here()).then(reply=>reply==null?reply:why+reply);}
       toldWhy='';if(a.text==null)return mine.drop();
-      if(a.ran.length){onMove();$('voice-transcript').textContent=`${text} → ${a.ran.join('、')}`;$('voice-transcript').dataset.source='ai';if(conversation)conversation.resume=!a.ran.includes('pause')&&(conversation.resume||a.ran.some(n=>['play','start_lesson','repeat','restart'].includes(n)));}
+      if(a.ran.length){if(!a.ran.includes('open_menu'))onMove() /* 「選單幫你打開了」, and it was shut again */;$('voice-transcript').textContent=`${text} → ${a.ran.join('、')}`;$('voice-transcript').dataset.source='ai';if(conversation)conversation.resume=!a.ran.includes('pause')&&(conversation.resume||a.ran.some(n=>['play','start_lesson','repeat','restart'].includes(n)));
+        if(conversation&&getState().playing){conversation.resume=true;conversationDispatch({type:'pause',by:'voice-ai'});}} // a lesson it began waits for her answer, as after the rules' 「再做一次」
       return a.text;
     });
   }
   function handleText(text){
-    if(!outside()?.ready||aiSuggestion)return handleHere(text);
+    if(!far()||aiSuggestion)return handleHere(text);
     const ruled=runRules(text);if(ruled.done){ruleShown(text,ruled);return ruled.reply;}
     return farFirst(text,()=>handleHere(text));
   }
@@ -288,19 +292,23 @@ export function setupVoicePanel({ outside=()=>null /* the LLM on the owner's Mac
       const on=play.showing?.();if(!on)return null;
       const picked={name:'show_choose',arguments:{said:text,known:!['unknown','remaining','count','how'].includes(classifyUtterance(text,{exact:true}))/* a room may answer these */||Boolean(classifyControl(text,Date.now(),{exact:true}))}},chosen=play.level?go.level(picked):null;
       if(chosen!=null){shown(describeTool(picked),'rule');onRuntime('voice-play',{phase:'rule',code:picked.name});return chosen;}
-      const asked=parseShowPhrase(text),done=asked&&play.level?go.level(asked):null;
-      if(done!=null){shown(describeTool(asked),'rule');onRuntime('voice-play',{phase:'rule',code:asked.name});return done;}
+      // Every way of saying stop stops the show, as it stops a lesson; pain or dizziness (「我頭暈」「膝蓋好痛」) too, and then she says what to do.
+      const stop=on==='show'&&classifyUtterance(text)==='pause',ill=stop&&(hurts(text)?HURT_SAYS:unwell(text)?UNWELL_SAYS:null);
+      const asked=parseShowPhrase(text)||(stop?{name:'show_pause',arguments:{}}:null),done=asked&&play.level?go.level(asked):null;
+      if(done!=null){shown(describeTool(asked),'rule');onRuntime('voice-play',{phase:'rule',code:asked.name});return ill||done;}
+      if(ill)return ill;
       return on==='show'&&(isFixedPhrase(text)||ofLesson(text))&&!/看/.test(said)&&classifyControl(text)?.id!=='voice-stop'&&classifyControl(text)?.op!=='say'?showSays():RESTED.test(said)?hereSays():ofLesson(text)||on!=='show'&&ofSpeed(text)?NO_LESSON:null;
     }
     const steps=parseMovement(text);
     if(steps){shown(steps.map(describeTool).join('；'),'rule');onRuntime('voice-play',{phase:'rule',code:steps.map(s=>s.name).join('+')});return go.run(steps,text);}
-    const mac=Boolean(outside()?.ready),chats=mac||ai.ready&&typeof ai.tools==='function'&&ai.phase!=='error'&&String(text).length<=60,talk=RESTED.test(said); // 「好了」 with no lesson waiting is talk
+    const mac=Boolean(far()),chats=mac||ai.ready&&typeof ai.tools==='function'&&ai.phase!=='error'&&String(text).length<=60,talk=RESTED.test(said); // 「好了」 with no lesson waiting is talk
     if(talk&&!chats)return hereSays();
     if(!talk&&(ofLesson(text)||ofSpeed(text)))return NO_LESSON; // a speed too: nothing changed there, and the next lesson ran at 1.5 times
     // Slow down / pause / go on / a view are fixed phrases on the map too (Android web test, issue 406: with the AI
     // on, the map sent them to the AI's movement tools, slow, and 「太快了我跟不上」 once became 「向南走 1 公尺」).
-    if(!talk&&isFixedPhrase(text))return null;
-    if(mac)return farFirst(text,()=>ai.ready&&typeof ai.tools==='function'&&ai.phase!=='error'?townChat(text,shown):handleHere(text));
+    // So is what is on the screen (「回報問題」 and the line after it, 「打開相機」, 「截圖」): the one on the Mac has no such command, and said it could not.
+    if(!talk&&(isFixedPhrase(text)||reportPending()||classifyUtterance(text)==='unknown'&&classifyControl(text)))return null;
+    if(mac)return farFirst(text,()=>ai.ready&&typeof ai.tools==='function'&&ai.phase!=='error'?townChat(text,shown):talk?hereSays():handleHere(text));
     if(chats)return townChat(text,shown);
     return null;
   }
@@ -329,7 +337,7 @@ export function setupVoicePanel({ outside=()=>null /* the LLM on the owner's Mac
     const waits=response.intent==='pause'&&play?.tourWait?.(true); // between two courses of the Tour or Yoga: she waits there
     // Where no lesson is on, 「開始」 and 「繼續」 have nothing to begin: a greeting and a rest end with what can be said there.
     const over=courseFrame(getState().time).complete&&'想再練一次，就說「再一次」。',door=play?.active?.()&&play.inLevel?.()&&!play.showing?.()&&!getState().playing&&'我們正要進門，進去以後再跟我說一次。' /* a level's door: nothing there waits yet */,there=hereSays()||(response.intent==='pause'&&(door||over));
-    if(there&&(response.intent==='hello'||response.intent==='pause'&&!waits))return {done:true,intent:response.intent,reply:response.reply===HURT_SAYS?HURT_SAYS:(response.intent==='hello'?'嗨，':'好，不急。')+there};
+    if(there&&(response.intent==='hello'||response.intent==='pause'&&!waits))return {done:true,intent:response.intent,reply:[HURT_SAYS,UNWELL_SAYS].includes(response.reply)?response.reply:(response.intent==='hello'?'嗨，':'好，不急。')+there};
     // 「我這樣做對嗎」 where no lesson is on (the town, a show, a room): nothing looks at the pose there, and she asked the person to step into the picture.
     if(there&&response.intent==='pose'&&play.showing?.()!=='result'&&!/看.{0,2}到/.test(text))return {done:true,intent:'pose',reply:`上課的時候我才看你的姿勢。${there}`};
     if(response.intent==='resume'&&play?.tourWait?.(false))return {done:true,reply:GO_ON,intent:'resume'};
@@ -504,7 +512,7 @@ export function setupVoicePanel({ outside=()=>null /* the LLM on the owner's Mac
     get speaking(){return Boolean(speaking);},
     /** Lines of hers that wait to be said; and whether what she says is heard at all (issue 2271: another AI asks before it speaks). */
     get linesWaiting(){return lines.waiting>0||Boolean(session.queuedKind);},get audible(){return Boolean($('voice-output').checked)&&soundWanted();},
-    update(now){mouth?.setAmount(mouthAmount(speaking,now/1000-speechStart,session.utterance?.text),Boolean(speaking),now/1000);}, // speaking: her lips open for the line (#1549)
+    update(now){mouth?.setSpeech(speaking,now/1000-speechStart,session.utterance?.text,now/1000);}, // speaking: her lips open for the line (#1549)
     get mouth(){return mouth?{supported:mouth.supported,amount:mouth.amount}:null;},
   };
 }

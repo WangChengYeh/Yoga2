@@ -12,10 +12,12 @@
 // --adb=PATH (scripts/android-sound-check.sh gives it): the media volume is read at the start and after each show. Turned
 // by hand meanwhile (the Pixel, 2026-12-24, 05:45: 12 to 4, then all shows after it looked faint), the run is void and
 // stops there: whoever turned it down wants it quiet, and the takes say nothing about the app.
-import { NIGHT, mayBeHeard } from './silent-page.mjs';
+import { NIGHT, STOP_PAGE, endAtNight, maySound } from './silent-page.mjs';
 import { writeFile, mkdir, readFile } from 'node:fs/promises';
+import { realpathSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { mediaVolume } from './android-phone-parts.mjs';
 
 const arg = (name, fallback) => process.argv.find(a => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? fallback;
@@ -201,8 +203,8 @@ export function toneHeard(samples) {
 export const volumeByHand = (start, now) => (start && now && start.now !== now.now ? `${start.now} to ${now.now} of ${now.most}` : null);
 
 // ---- the run on the phone ----
-if (import.meta.url === `file://${process.argv[1]}`) {
-  const byDay = () => { if (!mayBeHeard()) { console.error(NIGHT); process.exit(3); } }; byDay();
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const byDay = () => { if (!maySound()) { console.error(NIGHT); process.exit(3); } }; byDay();
   await mkdir(out, { recursive: true });
   const target = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === 'page');
   if (!target) { console.error('No page to inspect.'); process.exit(1); }
@@ -210,6 +212,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   let id = 0; const waiting = new Map(); ws.addEventListener('message', e => { const m = JSON.parse(e.data); if (m.id) waiting.get(m.id)?.(m); });
   const send = (method, params = {}) => new Promise(ok => { const n = ++id; waiting.set(n, ok); ws.send(JSON.stringify({ id: n, method, params })); });
   const page = async (body, timeout = 200000) => { const r = await send('Runtime.evaluate', { expression: `(async () => { ${body} })()`, awaitPromise: true, returnByValue: true, timeout }); if (r.result?.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description || r.result.exceptionDetails.text); return r.result?.result?.value; };
+  endAtNight(() => { console.error(NIGHT); send('Runtime.evaluate', { expression: STOP_PAGE }); setTimeout(() => process.exit(3), 500); });   // also in the middle of a show
   const tap = async () => { const box = await page(`const r=document.querySelector('canvas').getBoundingClientRect(); return {x:r.left+r.width/2,y:r.top+r.height/2};`); for (const type of ['touchStart', 'touchEnd']) await send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchStart' ? [box] : [] }); };
   // The recorder lives in the page: raw microphone, one take at a time, handed back as base64.
   const REC = `window.__rec=window.__rec||{async start(){if(!this.stream)this.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}});this.chunks=[];this.r=new MediaRecorder(this.stream);this.r.ondataavailable=e=>e.data.size&&this.chunks.push(e.data);this.r.start(500);this.t0=performance.now();},
