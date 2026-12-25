@@ -17,7 +17,7 @@ test('issue 2477: every control of the page has a setting, a command or a reason
   }
   for (const id of settings) assert.ok(controls.some(c => c.id === id), `${id} is not in the page any more`);
   for (const [id, name] of Object.entries(BY_COMMAND)) assert.ok(tools.has(name), `${id}: there is no command ${name}`); for (const why of Object.values(PERSONS)) assert.ok(why.length > 4);
-  for (const id of ['camera-toggle', 'report-problem', 'coach-reset', 'cloud-toggle', 'remote-toggle']) assert.ok(id in PERSONS, 'the camera, public uploads, deleting, the line\'s own switches');
+  for (const id of ['camera-toggle', 'report-problem', 'cloud-toggle', 'remote-toggle']) assert.ok(id in PERSONS, 'the camera, public uploads, deleting, the line\'s own switches');
 });
 
 test('issue 2477: a setting is read with its choices and turned by its own control, as the person does', async () => {

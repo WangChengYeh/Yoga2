@@ -3,7 +3,7 @@
 //   handle({ method, path, headers: { lower-case name: value }, body }) → { status, type, body, base64?, headers? }
 // MCP is Streamable HTTP with plain JSON answers and no sessions: revision 2026-07-28 (every request says its version in _meta and in the
 // headers; server/discover) and the 2025 ones (initialize first), told apart by the request itself.
-import { REMOTE_GROUPS } from './remote-commands.js?v=0.20.73';
+import { REMOTE_GROUPS } from './remote-commands.js?v=0.20.74';
 
 export const MCP_NOW = '2026-07-28', MCP_BEFORE = Object.freeze(['2025-11-25', '2025-06-18', '2025-03-26']);
 const META = 'io.modelcontextprotocol/', JSON_TYPE = 'application/json; charset=utf-8';
@@ -54,7 +54,8 @@ ${groups.map(table).join('\n')}
 `;
 }
 
-export function createRemoteHttp({ commands, version = '' }) {
+/** events: remote-events.js, or null: then the extension is not offered. */
+export function createRemoteHttp({ commands, version = '', events = null }) {
   const json = (status, value, headers) => ({ status, type: JSON_TYPE, body: JSON.stringify(value), ...(headers ? { headers } : {}) });
   const STATUS = { unknown: 404, arguments: 400, now: 409, failed: 500 }, serverInfo = { name: NAME, version: version || '0' };
   const plain = r => (r.ok ? { ok: true, ...(r.text ? { text: r.text } : {}), ...(r.data === undefined ? {} : { data: r.data }) } : { ok: false, error: r.error });
@@ -86,12 +87,12 @@ export function createRemoteHttp({ commands, version = '' }) {
       if (asked === undefined || !meta[`${META}clientCapabilities`]) return bad(400, id, -32602, `Invalid params: _meta needs ${META}protocolVersion and ${META}clientCapabilities`);
       if (asked !== said) return bad(400, id, -32020, 'Header mismatch: MCP-Protocol-Version');
       if (asked !== MCP_NOW) return bad(400, id, -32022, 'Unsupported protocol version', { supported: [MCP_NOW], requested: asked });
-      if (headers['mcp-method'] !== what || (what === 'tools/call' && name !== params.name)) return bad(400, id, -32020, 'Header mismatch: Mcp-Method or Mcp-Name');
+      if (headers['mcp-method'] !== what || (['tools/call', 'events/poll'].includes(what) && name !== params.name)) return bad(400, id, -32020, 'Header mismatch: Mcp-Method or Mcp-Name');
     }
     const good = (result, keep) => json(200, { jsonrpc: '2.0', id, result: now ? { resultType: 'complete', ...result, ...(keep ? { ttlMs: 3600000, cacheScope: 'private' } : {}), _meta: { [`${META}serverInfo`]: serverInfo } } : result });
     switch (what) {
       case 'initialize': return good({ protocolVersion: MCP_BEFORE.includes(params.protocolVersion) ? params.protocolVersion : MCP_BEFORE[0], capabilities: { tools: {} }, serverInfo, instructions: INSTRUCTIONS });
-      case 'server/discover': return good({ supportedVersions: [MCP_NOW], capabilities: { tools: {} }, instructions: INSTRUCTIONS }, true);
+      case 'server/discover': return good({ supportedVersions: [MCP_NOW], capabilities: { tools: {}, ...(events ? { extensions: { [`${META}events`]: {} } } : {}) }, instructions: INSTRUCTIONS }, true);
       case 'ping': return good({});
       case 'tools/list': return good({ tools: commands.list() }, true);
       case 'tools/call': {
@@ -99,6 +100,9 @@ export function createRemoteHttp({ commands, version = '' }) {
         if (r.why === 'unknown') return bad(now ? 400 : 200, id, -32602, `Unknown tool: ${params.name}`);
         return good({ content: [r.image ? { type: 'image', data: r.image.base64, mimeType: r.image.mime } : { type: 'text', text: r.ok ? [r.text, r.data === undefined ? '' : JSON.stringify(r.data)].filter(Boolean).join('\n') : r.error }], isError: !r.ok });
       }
+      // The Events extension: with the 2026-07-28 revision only (SEP-3415).
+      case 'events/list': if (now && events) return good(events.list(), true); return bad(now ? 404 : 200, id, -32601, `Method not found: ${what}`);
+      case 'events/poll': if (now && events) { const r = events.poll(params); return r.error ? bad(200, id, r.error.code, r.error.message, r.error.data) : good(r.result); } return bad(now ? 404 : 200, id, -32601, `Method not found: ${what}`);
       default: return bad(now ? 404 : 200, id, -32601, `Method not found: ${what}`);
     }
   }
