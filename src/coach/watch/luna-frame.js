@@ -2,10 +2,10 @@
 // other proportions (阿橘's short arms) is set down on the mat at other angles, and those are not the person's. Her joints and the outermost
 // points of her skin (luna-frame-data.js), moved by the same lesson/rig.js, with nothing to draw.
 import * as THREE from 'three';
-import { prepareStandingCoach } from '../lesson/rig.js?v=0.20.65';
-import { coachMotionAt } from '../lesson/course.js?v=0.20.65';
-import { createAvatarCameraPointSource } from './skeleton.js?v=0.20.65';
-import { NODES, SKIN } from './luna-frame-data.js?v=0.20.65';
+import { prepareStandingCoach } from '../lesson/rig.js?v=0.20.66';
+import { coachMotionAt } from '../lesson/course.js?v=0.20.66';
+import { createAvatarCameraPointSource } from './skeleton.js?v=0.20.66';
+import { NODES, SKIN } from './luna-frame-data.js?v=0.20.66';
 
 function build() {
   const made = NODES.map(([name, bone, , ...n]) => { const o = bone ? new THREE.Bone() : new THREE.Object3D(); o.name = name; o.position.fromArray(n, 0); o.quaternion.fromArray(n, 3); o.scale.fromArray(n, 7); return o; });
