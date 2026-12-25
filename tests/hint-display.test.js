@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {setupHintDisplay,sentences,coachPages,pageRoom,COACH_PAGE_CHARS} from '../src/devices/bars/hint.js';
+import {setupHintDisplay,sentences,cautionsOf,coachPages,pageRoom,COACH_PAGE_CHARS} from '../src/devices/bars/hint.js';
 import {courseFrame} from '../src/coach/lesson/course.js';
 function harness(interval=250){let now=0,hint=null,frame=courseFrame(8),playing=true;const nodes=new Map(),events={},timers=new Map();let next=0;const document={hidden:false,getElementById(id){if(!nodes.has(id))nodes.set(id,{textContent:'',hidden:true,dataset:{}});return nodes.get(id);},addEventListener:(k,v)=>events[k]=v,removeEventListener(){}};
  const panel=setupHintDisplay({document,getInterval:()=>interval,getHint:()=>hint,getFrame:()=>frame,isPlaying:()=>playing,isCameraActive:()=>true,now:()=>now,setTimer:fn=>{timers.set(++next,fn);return next;},clearTimer:id=>timers.delete(id)});
@@ -176,4 +176,11 @@ test('issue 2150: before a lesson who should ask a doctor first is on the line f
  now=60000;assert.equal(seen(),SAFETY_LINE);ready=true;assert.equal(seen(),SAFETY_LINE);assert.ok(SAFETY_MS>=SAFETY_LINE.length*250);
  now+=SAFETY_MS-500;assert.equal(seen(),SAFETY_LINE,'its whole time, counted from when the page is seen');now+=1000;assert.equal(seen(),camera.message);
  playing=true;at=.5;now+=500;assert.equal(seen(),camera.message);panel.dispose();
+});
+// 基本課程一's second movement: 「有疑問先諮詢專業人員」 stood between 「肩、頸或背有傷先不要做」 and its other half, and 「或手只舉到肩膀高」 came alone.
+test('issue 2150: on the narrow line 「或…」 comes right after what it is the other way of',async()=>{
+ const {ALL_LESSONS}=await import('../src/coach/lesson/course.js');
+ assert.deepEqual(cautionsOf(ALL_LESSONS.side.caution),['肩、頸或背有傷先不要做','或手只舉到肩膀高','有疑問先諮詢專業人員。']);let seen=0;
+ for(const l of Object.values(ALL_LESSONS)){const said=sentences(l.caution),told=cautionsOf(l.caution);assert.deepEqual([...told].sort(),[...said].sort(),l.name);said.forEach((s,i)=>{if(i&&s.startsWith('或')){seen++;assert.equal(told[told.indexOf(s)-1],said[i-1],l.name);}});}
+ assert.ok(seen>0);
 });
