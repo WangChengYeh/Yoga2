@@ -10,8 +10,9 @@ export async function loadCharacter(path = 'public/models/luna-v2.glb') {
   const jsonLength = original.readUInt32LE(12);
   const json = JSON.parse(original.subarray(20, 20 + jsonLength).toString());
   // GPU-free geometry test: retain all geometry/skin buffers; omit texture decoding.
-  delete json.images; delete json.textures; delete json.materials;
-  for (const mesh of json.meshes) for (const primitive of mesh.primitives) delete primitive.material;
+  delete json.images; delete json.textures;
+  // Keep material names so the same face surfaces can be found here and in the app.
+  if (json.materials) json.materials = json.materials.map(({ name }) => ({ name }));
   let jsonBytes = Buffer.from(JSON.stringify(json));
   jsonBytes = Buffer.concat([jsonBytes, Buffer.alloc((4 - jsonBytes.length % 4) % 4, 32)]);
   const binChunk = original.subarray(20 + jsonLength);

@@ -1,48 +1,180 @@
-"""Proof that a change of the coach's face changed only the face: every other part of the two files, byte for byte.
+"""Proof that a face edit left the rest of the coach alone.
 
-    python tools/coach-glb/same_but.py before.glb after.glb [--report report.json]
+    python3 tools/coach-glb/same_but.py before.glb after.glb [--report report.json]
 
-FAIL: something locked changed. WARN: allowed, but to be known. Exit code 1 when anything failed."""
-import argparse, json, sys, hashlib
+FAIL: something locked changed. WARN: allowed, but to be known. Exit 1 on failure.
+"""
+import argparse
+import json
+from pathlib import Path
+import sys
+
 import numpy as np
 from scipy.spatial import cKDTree
-import glb_edit as E
 
-ap = argparse.ArgumentParser(); ap.add_argument('before'); ap.add_argument('after'); ap.add_argument('--report'); a = ap.parse_args()
-A, B = E.Glb(a.before), E.Glb(a.after); rows = []
-say = lambda ok, name, value: rows.append(dict(result='WARN' if ok is None else 'ok' if ok else 'FAIL', check=name, value=value))
-j = lambda g, k: json.dumps(g.j.get(k), sort_keys=True)
-for k in ('nodes', 'skins', 'animations', 'materials', 'textures', 'samplers', 'scenes'): say(j(A, k) == j(B, k), k, f'{len(A.j.get(k) or [])} the same' if j(A, k) == j(B, k) else 'changed')
-say(all(np.array_equal(A.acc(s['inverseBindMatrices']), B.acc(t['inverseBindMatrices'])) for s, t in zip(A.j['skins'], B.j['skins'])), 'skeleton bind matrices', 'the same')
-names = [m['name'] for m in A.j['materials']]
-for n in names:
-    p, q = E.prim(A, n), E.prim(B, n)
-    for k in ('TEXCOORD_0', 'JOINTS_0', 'WEIGHTS_0'): say(np.array_equal(A.acc(p['attributes'][k]), B.acc(q['attributes'][k])), f'{n} {k}', 'the same')
-    say(np.array_equal(A.acc(p['indices']), B.acc(q['indices'])), f'{n} triangles', f"{A.j['accessors'][p['indices']]['count'] // 3} the same")
-for i, im in enumerate(A.j['images']):
-    same = hashlib.sha256(A.views[im['bufferView']]).digest() == hashlib.sha256(B.views[B.j['images'][i]['bufferView']]).digest(); head = i == A.j['textures'][A.j['materials'][names.index('Head')]['pbrMetallicRoughness']['baseColorTexture']['index']]['source']
-    size = B.image(i).size; say(size == A.image(i).size and (same or head), f"picture {im.get('name')}", ('the same' if same else 'the face changed') + f', {size[0]} x {size[1]}')
-P = {n: (A.acc(E.prim(A, n)['attributes']['POSITION']).astype(float), B.acc(E.prim(B, n)['attributes']['POSITION']).astype(float)) for n in names}
-for n in names:
-    x, y = P[n]; d = np.linalg.norm(y - x, axis=1) * 1000; hit = d > 0
-    say(np.isfinite(y).all(), f'{n} points finite', len(y))
-    if n not in ('Head', 'Body'): say(not hit.any(), f'{n} (lashes, brows)', 'not moved' if not hit.any() else f'{hit.sum()} moved')
-x, y = P['Body']; hit = np.abs(y - x).sum(1) > 0; low = x[hit, 1].min() if hit.any() else 9
-say(low > 1.365, 'Body below the chin', 'not one point moved')
-if hit.any(): say(None, "the chin's underside (stored in the Body mesh)", f'{hit.sum()} of {len(x)} points, {np.linalg.norm(y - x, axis=1).max() * 1000:.2f} mm at most, none below {low:.3f} m')
-# the features, by MediaPipe's points on the surface before
-_, _, _, pos, face, ix, iy, _, L = E.face_map(A); fp = pos[face]; at = fp[cKDTree(np.c_[ix, iy]).query(L)[1]]; x, y = P['Head']; move = np.linalg.norm(y - x, axis=1) * 1000; tree = cKDTree(x); near = lambda ids: move[tree.query(at[ids], k=3)[1]].max()
-for n, ids in (('eyes: outline', E.EYE_L + E.EYE_R), ('nose', E.NOSE + [1, 2, 4, 5, 6, 168, 197, 195]), ('mouth: outline and corners', E.LIPS)): v = near(ids); say(v < .05, n, f'{v:.3f} mm at most')
-hair = (x[:, 1] > at[10, 1] + .015) | (x[:, 2] < 0); say(move[hair].max() < .01, 'hair (above the hairline and behind)', f'{move[hair].max():.3f} mm at most')
-# the surface: no triangle turned over or fallen flat, no gap where head and body meet
-for n in ('Head', 'Body'):
-    I = A.acc(E.prim(A, n)['indices']).astype(int).reshape(-1, 3); x, y = P[n]; c = lambda V: np.cross(V[I[:, 1]] - V[I[:, 0]], V[I[:, 2]] - V[I[:, 0]]); u, v = c(x), c(y); un, vn = np.linalg.norm(u, axis=1), np.linalg.norm(v, axis=1); ok = un > 1e-12
-    turned = int(((u * v).sum(1)[ok] < 0).sum()); flat = int((vn[ok] < .05 * un[ok]).sum()); say(turned == 0 and flat == 0, f'{n} triangles turned over or flat', f'{turned}, {flat}')
-T = A.acc(E.prim(A, 'Head')['indices']).astype(int).reshape(-1, 3); key = np.unique(np.round(P['Head'][0] / 1e-5).astype(np.int64), axis=0, return_inverse=True)[1].ravel(); e = np.sort(np.vstack([key[T[:, [0, 1]]], key[T[:, [1, 2]]], key[T[:, [2, 0]]]]), axis=1)
-u, c = np.unique(e, axis=0, return_counts=True); rim = np.isin(key, u[c == 1].ravel()) & (P['Head'][0][:, 1] < 1.41)                     # the head's lower open edge
-gap = [cKDTree(P['Body'][k]).query(P['Head'][k][rim])[0] * 1000 for k in (0, 1)]; wider = (gap[1] - gap[0]).max(); say(wider < .02, 'seam head to body', f'{int(rim.sum())} points of the edge; the gap grew {max(wider, 0):.4f} mm at most')
-fail = sum(r['result'] == 'FAIL' for r in rows); warn = sum(r['result'] == 'WARN' for r in rows)
-for r in rows: print(f"{r['result']:5}{r['check']:48}{r['value']}")
-print(f'Fail = {fail}, Warn = {warn}')
-if a.report: json.dump(dict(fail=fail, warn=warn, checks=rows), open(a.report, 'w'), indent=1, ensure_ascii=False)
-sys.exit(1 if fail else 0)
+import glb_edit as E
+from weld_seam import read
+
+
+def surface(before, after, name, label, triangles, say):
+    moved = np.any(before != after, axis=1)
+    if name == 'Body' and moved.any():
+        low = before[moved, 1].min()
+        largest = np.linalg.norm(after - before, axis=1).max() * 1000
+        say(None if low > 1.365 else False, f'{label} below the chin',
+            f'{moved.sum()} points moved, {largest:.2f} mm at most, lowest at {low:.3f} m')
+    if name not in ('Head', 'Body'):
+        say(not moved.any(), f'{label} positions', f'{moved.sum()} moved')
+        return
+
+    def crosses(points):
+        a, b, c = points[triangles].transpose(1, 0, 2)
+        return np.cross(b-a, c-a)
+
+    u, v = crosses(before), crosses(after)
+    un, vn = np.linalg.norm(u, axis=1), np.linalg.norm(v, axis=1)
+    valid = un > 1e-12
+    turned = int(((u * v).sum(1)[valid] < 0).sum())
+    flat = int((vn[valid] < .05 * un[valid]).sum())
+    say(not (turned or flat), f'{label} triangles turned over or flat', f'{turned}, {flat}')
+
+
+def features(g, heads, say):
+    # Find landmarks only when a Head point moved. Missing pieces or locked
+    # deltas already fail without requiring a local MediaPipe installation.
+    x, y = [np.vstack([part[i] for part in heads]) for i in (0, 1)]
+    move = np.linalg.norm(y - x, axis=1) * 1000
+    if not move.any():
+        say(True, 'eyes, nose, mouth and hair', 'no Head points moved')
+        return
+    if np.any((x[:, 2] < 0) & (move >= .01)):
+        say(False, 'hair (behind)', 'moved')
+        return
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'scripts/coach'))
+    _, _, _, pos, face, ix, iy, _, landmarks = E.face_map(g)
+    at = pos[face][cKDTree(np.c_[ix, iy]).query(landmarks)[1]]
+    tree = cKDTree(x)
+    for name, ids in (('eyes: outline', E.EYE_L + E.EYE_R),
+                      ('nose', E.NOSE + [1, 2, 4, 5, 6, 168, 197, 195]),
+                      ('mouth: outline and corners', E.LIPS)):
+        value = move[tree.query(at[ids], k=3)[1]].max()
+        say(value < .05, name, f'{value:.3f} mm at most')
+    hair = (x[:, 1] > at[10, 1] + .015) | (x[:, 2] < 0)
+    say(move[hair].max() < .01, 'hair (above the hairline and behind)', f'{move[hair].max():.3f} mm at most')
+
+
+def seam(heads, bodies, say):
+    # Weld coincident vertices across all the Head primitives before looking
+    # for their lower open edge. Indices are local to each primitive.
+    x, y = [np.vstack([part[i] for part in heads]) for i in (0, 1)]
+    offsets = np.cumsum([0] + [len(part[0]) for part in heads[:-1]])
+    triangles = np.vstack([part[2] + offset for part, offset in zip(heads, offsets)])
+    key = np.unique(np.round(x / 1e-5).astype(np.int64), axis=0, return_inverse=True)[1].ravel()
+    tri = key[triangles]
+    edges = np.stack((tri, np.roll(tri, -1, axis=1)), axis=2).reshape(-1, 2)
+    unique, count = np.unique(np.sort(edges, axis=1), axis=0, return_counts=True)
+    rim = np.isin(key, unique[count == 1].ravel()) & (x[:, 1] < 1.41)
+    gap = [cKDTree(np.vstack([part[i] for part in bodies])).query(points[rim])[0] * 1000
+           for i, points in enumerate((x, y))]
+    wider = (gap[1] - gap[0]).max()
+    say(wider < .02, 'seam head to body', f'{rim.sum()} points, gap grew {max(wider, 0):.4f} mm at most')
+
+
+def compare(a, b, say):
+    for key in ('nodes', 'skins', 'animations', 'materials', 'textures', 'samplers', 'scenes'):
+        same = a.j.get(key) == b.j.get(key)
+        say(same, key, 'the same' if same else 'changed')
+    if a.j['materials'] != b.j['materials']:
+        return
+    for s, t in zip(a.j['skins'], b.j['skins']):
+        same = np.array_equal(read(a, s['inverseBindMatrices']), read(b, t['inverseBindMatrices']))
+        say(same, 'skeleton bind matrices', 'the same' if same else 'changed')
+    if len(a.j['meshes']) != len(b.j['meshes']):
+        say(False, 'mesh count', 'changed')
+        return
+    names = [m['name'] for m in a.j['materials']]
+    layers = {'Head': [], 'Body': []}
+    for mi, (mesh, other) in enumerate(zip(a.j['meshes'], b.j['meshes'])):
+        ps, qs = mesh['primitives'], other['primitives']
+        if len(ps) != len(qs):
+            say(False, f'mesh {mi} primitive count', f'{len(ps)} -> {len(qs)}')
+            return
+        if mesh.get('extras') != other.get('extras') or mesh.get('weights') != other.get('weights'):
+            say(False, f'mesh {mi} target names or weights', 'changed')
+        targets = mesh.get('extras', {}).get('targetNames', [])
+        for i, (p, q) in enumerate(zip(ps, qs)):
+            name = names[p['material']]
+            label = f'{name} [{mi}/{i}]'
+            if p['material'] != q.get('material') or p.get('mode', 4) != q.get('mode', 4):
+                say(False, label, 'material or primitive mode changed')
+                return
+            def locked(left, right, what):
+                same = np.array_equal(read(a, left), read(b, right))
+                say(same, f'{label} {what}', 'the same' if same else 'changed')
+
+            locked(p['indices'], q['indices'], 'triangles')
+            pa, qa = p['attributes'], q['attributes']
+            if pa.keys() != qa.keys():
+                say(False, label, 'attributes changed')
+                return
+            for key in pa:
+                if key != 'POSITION' and not (key == 'NORMAL' and name in layers):
+                    locked(pa[key], qa[key], key)
+            pt, qt = p.get('targets', []), q.get('targets', [])
+            if len(pt) != len(qt):
+                say(False, label, 'target count changed')
+                return
+            for index, (src, dst) in enumerate(zip(pt, qt)):
+                if src.keys() != dst.keys():
+                    say(False, label, 'target attributes changed')
+                    return
+                for key in src:
+                    target = targets[index] if index < len(targets) else index
+                    locked(src[key], dst[key], f'{target} {key}')
+            x, y = read(a, pa['POSITION']).astype(float), read(b, qa['POSITION']).astype(float)
+            if x.shape != y.shape or not np.isfinite(y).all():
+                say(False, label, 'vertex count changed or non-finite positions')
+                return
+            triangles = read(a, p['indices']).astype(int).reshape(-1, 3)
+            surface(x, y, name, label, triangles, say)
+            if name in layers:
+                layers[name].append((x, y, triangles))
+
+    if len(a.j['images']) != len(b.j['images']):
+        say(False, 'image count', 'changed')
+        return
+    texture = a.j['materials'][names.index('Head')]['pbrMetallicRoughness']['baseColorTexture']['index']
+    for i, (src, dst) in enumerate(zip(a.j['images'], b.j['images'])):
+        same = a.views[src['bufferView']] == b.views[dst['bufferView']]
+        head = i == a.j['textures'][texture]['source']
+        size = b.image(i).size
+        say(size == a.image(i).size and (same or head), f'picture {i}',
+            ('the same' if same else 'changed') + f', {size[0]} x {size[1]}')
+    features(a, layers['Head'], say)
+    seam(layers['Head'], layers['Body'], say)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('before')
+    parser.add_argument('after')
+    parser.add_argument('--report')
+    args = parser.parse_args()
+    rows = []
+
+    def say(ok, name, value):
+        rows.append(dict(result='WARN' if ok is None else 'ok' if ok else 'FAIL', check=name, value=value))
+
+    compare(E.Glb(args.before), E.Glb(args.after), say)
+    fail = sum(r['result'] == 'FAIL' for r in rows)
+    warn = sum(r['result'] == 'WARN' for r in rows)
+    for r in rows:
+        print(f"{r['result']:5}{r['check']:48}{r['value']}")
+    print(f'Fail = {fail}, Warn = {warn}')
+    if args.report:
+        Path(args.report).write_text(json.dumps(dict(fail=fail, warn=warn, checks=rows), indent=1, ensure_ascii=False))
+    sys.exit(int(fail > 0))
+
+
+if __name__ == '__main__':
+    main()
