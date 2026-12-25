@@ -2,7 +2,7 @@
 import numpy as np
 from weld_seam import read
 
-# (mouthOpen, mouthClosed). During speech closure = .80 - .20 * open / .8.
+# (mouthOpen, mouthClosed). During a syllable closure = .80 - .20 * open / .8; at a comma she is as in IDLE.
 IDLE = (0., 1.)
 STATES = (IDLE, (0., .8), (.2, .75), (.4, .7), (.6, .65), (.8, .6))
 

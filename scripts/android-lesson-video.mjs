@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { SILENT_PAGE } from './silent-page.mjs';
-import { arg as argIn, frameFilter, holdVolume, lessonSeconds, onEveryEnd } from './android-phone-parts.mjs';   // run by tests/android-stress.test.js
+import { arg as argIn, frameFilter, holdVolume, keepGuard, lessonSeconds, onEveryEnd } from './android-phone-parts.mjs';   // run by tests/android-stress.test.js
 
 const arg = (name, fallback) => argIn(process.argv, name, fallback);
 const SECONDS = lessonSeconds(process.argv), PKG = arg('package', 'io.github.wangchengyeh.yoga2.dev'), OUT = arg('out', 'test-results/android-video');
@@ -28,11 +28,12 @@ adb('forward', `tcp:${PORT}`, `localabstract:webview_devtools_remote_${pid}`);
 const target = (await (await fetch(`http://127.0.0.1:${PORT}/json`)).json()).find((t) => t.type === 'page');
 const ws = new WebSocket(target.webSocketDebuggerUrl); await new Promise((r) => ws.addEventListener('open', r, { once: true }));
 let id = 0; const waiting = new Map(); ws.addEventListener('message', (e) => { const m = JSON.parse(e.data); waiting.get(m.id)?.(m); waiting.delete(m.id); });
-const js = (body) => new Promise((r) => { const n = ++id; waiting.set(n, (m) => r(m.result?.result?.value)); ws.send(JSON.stringify({ id: n, method: 'Runtime.evaluate', params: { expression: `(async()=>{${body}})()`, awaitPromise: true, returnByValue: true } })); });
+const send = (method, params = {}) => new Promise((r) => { const n = ++id; waiting.set(n, r); ws.send(JSON.stringify({ id: n, method, params })); });
+const js = async (body) => (await send('Runtime.evaluate', { expression: `(async()=>{${body}})()`, awaitPromise: true, returnByValue: true })).result?.result?.value;
 
 // Into the yoga hall, the course from its start (the Tour's own way in: flow/tour.js), then record.
 for (let i = 0; i < 60 && !(await js('return Boolean(window.__yoga2Levels)')); i++) await sleep(1000);
-await js(`${SILENT_PAGE} return true`);
+if (!(await keepGuard(send, SILENT_PAGE))) { console.log('FAIL: the page could not be made silent'); process.exit(1); }   // and every page after it (#2429)
 const title = await js(`const L = window.__yoga2Levels; if (L.tourRunning) L.stopTour(); L.yoga(); await new Promise(r => setTimeout(r, 15000)); return document.getElementById('lesson-title')?.textContent || ''`);
 const on = `/sdcard/yoga2-lesson.mp4`, video = join(OUT, 'lesson.mp4'), sheet = join(OUT, 'frames.jpg');
 console.log(`recording ${SECONDS} s of 「${title}」 on the phone…`);
