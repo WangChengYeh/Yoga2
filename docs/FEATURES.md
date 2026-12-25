@@ -244,7 +244,7 @@ AI 可以選的指令是 `voice-controls.js` 的 `AI_COMMANDS`（32 個，含十
 | 選檔案 | `FileChoice.java`、`MainActivity.java`；Mac 的 `main.swift` | Android、Mac（其他的網頁元件自己有） | APPS.md、MAC_APP.md | `file-chooser`、`app-bridges` |
 | 頁面的程序被系統收走：自己再打開頁面 | `MainActivity.java`、`PracticeView.swift`、`MainForm.cs` | App（Mac 的 WebKit 自己會） | APPS.md | `app-bridges`（只讀程式）；要在裝置上試：BUILD-TEST.md |
 | 接上鍵盤、摺疊機打開：課不中斷 | `AndroidManifest.xml` | Android | BUILD-TEST.md | `app-bridges`（只讀程式） |
-| 返回鍵：有上一頁就回上一頁，沒有就離開 | `MainActivity.java`（`onBackPressed`） | Android | STORE_ANDROID.md（二、執行品質） | 缺（人工測過） |
+| 返回鍵：有上一頁就回上一頁，沒有就離開 | `MainActivity.java`（`followBack`；Android 15 以前是 `onBackPressed`） | Android | STORE_ANDROID.md（二、執行品質） | `tests/app-bridges.test.js`（只看程式），真手機看過 |
 | 選單列：關於、結束、重新載入、全螢幕、剪下貼上 | `mac/Yoga2/main.swift` | Mac | MAC_APP.md | 缺 |
 | 外部連結在瀏覽器打開 | 四個 App 的殼 | App | APPS.md | 缺 |
 | 自我測試：頁面、語音、3D、AI、第一個有表演的關卡、沒有玩家做的東西 | `SelfTest.swift`、`SelfTest.cs`、`scripts/android-self-test.mjs` | App | APPS.md、BUILD-TEST.md | `ios-self-test`、`app-words-1577` |
