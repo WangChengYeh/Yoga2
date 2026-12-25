@@ -54,7 +54,7 @@ struct PracticeView: UIViewRepresentable {
         controller.add(context.coordinator.llm, name: NativeLLM.handlerName)
         // A lesson or a show plays: the screen stays on (src/devices/display/awake.js).
         controller.add(context.coordinator.awake, name: AwakeBridge.handlerName)
-        HeatBridge.mayPretend = takesTestArguments
+        HeatBridge.mayPretend = takesTestArguments; SoundSession.mayPretend = takesTestArguments
         controller.addUserScript(WKUserScript(source: HeatBridge.pageScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         controller.add(context.coordinator.heat, name: HeatBridge.handlerName)
         // An AI the person lets in works the app over the Wi-Fi (issue 2271): off until the person turns it on in the menu.
@@ -84,7 +84,8 @@ struct PracticeView: UIViewRepresentable {
         context.coordinator.speech.webView = webView
         context.coordinator.llm.webView = webView
         context.coordinator.files.webView = webView
-        Coordinator.configureAudio()
+        SoundSession.shared.onCall = { [weak speech = context.coordinator.speech] on in if on { speech?.microphoneOff() } } // the call goes first
+        SoundSession.shared.begin(webView)
         let coordinator = context.coordinator
         if let web = packedWeb {
             // Offline: everything comes from inside the app.
@@ -135,13 +136,6 @@ struct PracticeView: UIViewRepresentable {
                 let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
                 SelfTest(webView: webView, output: folder.appendingPathComponent(name)).start()
             }
-        }
-
-        /// Recording (speech recognition) and the coach's voice at the same time, through the speaker.
-        static func configureAudio() {
-            let session = AVAudioSession.sharedInstance()
-            try? session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothA2DP, .mixWithOthers])
-            try? session.setActive(true)
         }
 
         // Camera and microphone for the practice site only; iOS still asks the person once.
