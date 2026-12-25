@@ -20,7 +20,7 @@ wait_checks() {
 }
 # Something not committed here, or a merge left open (a run killed outright leaves its half-made version change): switching branches
 # would carry it along. Whose it is this script cannot know, so it changes nothing and says how to clean it.
-UNKNOWN=$(git status --porcelain -- src tests scripts | grep '^??'); CLEAN=
+UNKNOWN=$(git status --porcelain | grep '^??'); CLEAN=
 if git rev-parse -q --verify MERGE_HEAD > /dev/null; then CLEAN="git merge --abort"
 elif [ -n "$UNKNOWN" ]; then CLEAN="git stash -u"
 elif [ -n "$(git status --porcelain --untracked-files=no)" ]; then CLEAN="git stash"; fi

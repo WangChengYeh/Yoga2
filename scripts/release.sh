@@ -62,7 +62,7 @@ signer() { keytool -J-Duser.language=en -printcert -jarfile "$1" 2>/dev/null | s
 if [ -n "$BUMP" ]; then
   step "Version $VERSION as a pull request"
   # Every file git knows, not only the code: what stops half-way is undone below, and that puts them all back.
-  [ -z "$(git status --porcelain --untracked-files=no; git status --porcelain -- src tests scripts)" ] || { git status --short; echo "Commit or stash first."; exit 1; }
+  [ -z "$(git status --porcelain)" ] || { git status --short; echo "Commit or stash first."; exit 1; }
   # With --on the section is on the change's branch: looked for there (the first --on release stopped here on main).
   [ -n "$ON" ] || grep -q "^## v$VERSION（20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]）" CHANGELOG.md || { echo "CHANGELOG.md has no '## v$VERSION（YYYY-MM-DD）' section (dated, CLAUDE.md)."; exit 1; }
   # From the first change until the version is committed, whatever stops the script (a step that fails, Ctrl-C, a closed terminal)
@@ -122,7 +122,8 @@ if [ -n "$BUMP" ]; then
 fi
 
 step "1. Clean tree on main"
-[ -z "$(git status --porcelain -- src tests scripts mac android windows package.json CHANGELOG.md)" ] || { git status --short; echo "Commit or stash first."; exit 1; }
+# Everything, also a model or an iPhone file nobody has added yet: the apps take what lies in the folder (issue 2397). What the scripts make is in .gitignore.
+[ -z "$(git status --porcelain)" ] || { git status --short; echo "Commit or stash first."; exit 1; }
 HEAD=$(git rev-parse HEAD)
 if [ -n "$PUBLISH" ]; then
   # Out already (the apps follow a web release, or a run that stopped goes on): the files must be built from the very commit the
