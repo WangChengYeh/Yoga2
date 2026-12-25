@@ -62,3 +62,21 @@ test('issue 1445: a knee bent where hers is straight: up to 15 degrees is right 
   const bend = degrees => p => { for (const [h, k, f, out] of [[23, 25, 27, 1], [24, 26, 28, -1]]) { const up = Math.hypot(p[h][0] - p[k][0], p[h][1] - p[k][1]), r = degrees * Math.PI / 360; p[k] = [p[k][0] + out * Math.sin(r) * up, p[k][1], p[k][2]]; } };
   for (const id of ['y1-triangle', 'y1-mountain', 'star', 'reach']) { assert.equal(hears(id, { move: bend(14) }), null, `${id}, 14`); assert.match(hears(id, { move: bend(40) }) ?? '', /膝伸直一點/, `${id}, 40`); }
 });
+
+test('issue 2150: 前臂外轉 with the elbows away from the body: the elbow is told to come in, on the screen too, not the hand to go down', () => {
+  const l = ALL_LESSONS['forearm-turn'], [from, to] = l.holds[0], out = by => m => ({ ...m, left: { ...m.left, arm: m.left.arm + by * Math.PI / 180 }, right: { ...m.right, arm: m.right.arm + by * Math.PI / 180 } });
+  for (const by of [30, 40, 55]) for (let t = from + 1; t < to; t += 3) {
+    const { data, frame, coach } = see(l.id, { t, change: out(by) }), w = evaluate(square(pointsOf(data.landmarks[0])), mirrorCoach(coachPointsOf(coach)), bodyNow(data, frame, { aspect: ASPECT })).worst;
+    assert.match(w.say, /^[左右]手肘靠近身體$/, `${by} at ${t}`); assert.equal(w.j.name, w.say.slice(0, 3)); assert.ok(w.j.cue.startsWith(w.say)); assert.ok([13, 14].includes(w.j.b), 'the ring goes round the elbow');
+  }
+});
+
+// Round 74: whoever only stood through 地板課程 heard 「臀部往前一點」 and 「臀部往後一點」 by turns, 「骨盆放低一點」, and 「臀部往上推一點」.
+test('issue 2150: a floor lesson and the person still stands: she says how to get down, whichever way they face; on the mat, kneeling up or half way down, the pose\'s own words', () => {
+  const words = { 'y1-cat-cow': '先雙手雙膝跪地', 'y1-child': '先雙手雙膝跪地', 'y1-cobra': '先趴到墊子上', 'y1-down-dog': '先雙手雙膝跪地' };
+  const standing = square(pointsOf(see('y1-mountain', {}).data.landmarks[0])), narrow = Object.fromEntries(Object.entries(standing).map(([k, [x, y]]) => [k, [.5 + (x - .5) * .15, y]]));
+  for (const [id, say] of Object.entries(words)) for (const [a, b] of ALL_LESSONS[id].holds) { const t = (a + b) / 2, { data, frame, coach } = see(id, { t }), body = bodyNow(data, frame, { aspect: ASPECT }), judge = p => evaluate(p, faceLike(coachPointsOf(coach, true), p), body, null, true).worst;
+    for (const p of [standing, narrow]) { const w = judge(p); assert.ok(isOff(w), id); assert.equal(w.say, say, `${id} ${t}`); assert.ok(w.j.cue.startsWith(say)); }
+    const own = judge(square(pointsOf(data.landmarks[0]))); assert.ok(!/^先/.test(own.say ?? ''), `${id}: done as she does it`);
+    const kneels = { ...narrow }, hip = [narrow[23], narrow[24]], down = .42 * (narrow[27][1] - hip[0][1]); for (const i of [27, 28, 31, 32]) kneels[i] = [narrow[i][0] - .15, narrow[i][1] - down]; for (const i of [25, 26]) kneels[i] = [narrow[i][0], narrow[27][1] - down]; assert.doesNotMatch(judge(kneels).say, /^先/, `${id}: kneeling up`); }
+});

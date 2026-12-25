@@ -25,6 +25,10 @@ export function holdLeft(frame) {
   const t = frame.localTime, hold = !frame.complete && (ALL_LESSONS[frame.lesson.id]?.holds || []).find(([start, end]) => t >= start && t < end);
   return hold ? hold[1] - t : 0;
 }
+/** The last hold of this movement is over: she comes back from it. */
+export function heldAll(frame) {
+  const holds = ALL_LESSONS[frame.lesson.id]?.holds; return Boolean(!frame.complete && holds?.length && frame.localTime >= holds.at(-1)[1]);
+}
 /** Is this moment in a hold, and which share of the lesson's time since `from` was (null, or no time gone by: this moment's word). */
 export function holdOf(frame, from = null) {
   const to = frame.localTime, now = holdLeft(frame) > 0; if (from == null || !(to > from)) return { now, share: now ? 1 : 0 };

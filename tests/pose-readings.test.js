@@ -27,8 +27,9 @@ const MISTAKES = { star: { 'feet 0': /雙腳再打開一點/ }, 'reach-behind': 
 // Never held: the pose is not there.
 const NOT_HELD = new Set(['feet 0', 'other foot', 'no step', 'foot down', 'hips 45', 'hips 60']);
 test('issue 1954: her own picture, read by the pose model, is right in every hold and is held; so is what the words offer; a mistake is told', () => {
-  assert.ok(readings.length > 80);
-  for (const r of readings) {
+  const held = readings.filter(r => ALL_LESSONS[r.lesson].holds.some(([from, to]) => r.t >= from && r.t < to)); // the folds' last seconds, standing again, are no hold (issue 2150)
+  assert.ok(held.length > 80);
+  for (const r of held) {
     const j = judged(r), wrong = MISTAKES[r.lesson]?.[r.name], what = `${r.from} ${r.lesson} ${r.t} ${r.name}: ${j.status} ${j.said ?? j.message} ${Math.round(j.score)}`;
     if (wrong) { assert.match(j.said ?? '', wrong, what); if (NOT_HELD.has(r.name)) assert.ok(j.score < HOLD_AT, what); } else { assert.equal(j.status, 'matched', what); assert.ok(j.score >= HOLD_AT, what); }
   }
