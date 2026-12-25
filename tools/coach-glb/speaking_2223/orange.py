@@ -1,9 +1,10 @@
 """Split Orange's painted mouth along its arc and hinge the jaw (#2223).
 
-Run with two paths, the released orange.glb and the destination GLB.
+Run with two paths: the GLB scripts/coach/make_animal.py makes from orange.json here, and the destination GLB.
 The working coordinates and hinge offsets are in mm. GLB positions are in m.
 """
 import argparse
+import json
 from hashlib import sha256
 from pathlib import Path
 import sys
@@ -11,9 +12,11 @@ import sys
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'scripts/coach'))
 from glb_edit import Glb
+from cat_mouth import arc
 
-BASE = 'caa9d80f25b8871e1e24ef9b68bb2f7b8aa4977a67d0ac8f153003c3dd87bef5'
+SMILE = json.loads(Path(__file__).with_name('orange.json').read_text())['shape']['mouth']
 ATTRS = ('POSITION', 'NORMAL', 'TEXCOORD_0', 'JOINTS_0', 'WEIGHTS_0')
 
 
@@ -23,10 +26,9 @@ def ramp(a, b, x):
 
 
 def lip(x):
-    # Painted arc from make_animal.py after grown()'s 1.16 head scale.
+    # The painted line (cat_mouth.py) after make_animal.py's grown(): the head 1.16 times as large, the nose at 1266.04.
     # Offset 0.25 mm into the lower half of the stroke to avoid sliver faces.
-    u = np.abs(x)
-    return 1230.99 - 23.2 * ramp(0, 63.8, u) - .05 * u * ramp(33, 36, u)
+    return 1265.79 + 1160 * arc(np.asarray(x) / 1160, SMILE)
 
 
 def hinge(points):
@@ -118,13 +120,13 @@ def split(shell, faces):
     return body, np.asarray(triangles, '<u2'), (shifts / 1000).astype('<f4'), columns
 
 
-def lining(columns):
+def lining(columns, uv):
     """Fold the lining onto the closed seam. Opening recesses it behind both rims."""
     rows = [0, .06, .18, .42, .58, .62, .69, .83, .93, .98, 1]
     dark = [48, 18, 10, 12, 14, 28, 95, 122, 55, 40, 60]
     pink = [0, 0, 0, 0, 0, 30, 110, 138, 62, 19, 0]
-    # Reuse a uniform patch of the existing nose texture tinted with COLOR_0.
-    normal, uv = [0, 0, 1], [.394, .915]
+    # uv: a uniform patch of the existing nose texture, tinted with COLOR_0.
+    normal = [0, 0, 1]
     vertices, grid, triangles = [], [], []
     for p, _, _, joints, weights, d in columns:
         x = abs(p[0] * 1000)
@@ -173,14 +175,14 @@ def check_seal(body, faces, delta, inside, lining_faces):
 
 
 def share_eye_buffers(g):
-    """Reuse identical bytes without changing any sampled attribute or texture."""
+    """Both eyes read one buffer where their data are the same (normals: to a rounding error)."""
     left, right = (m['primitives'][0]['attributes'] for m in g.j['meshes'][1:3])
     accessors = g.j['accessors']
     views = g.j['bufferViews']
     duplicate = {}
     for key in ('NORMAL', 'TEXCOORD_0', 'JOINTS_0', 'WEIGHTS_0'):
         a, b = (accessors[eye[key]]['bufferView'] for eye in (left, right))
-        if g.views[a] != g.views[b] or views[a]['target'] != views[b]['target']:
+        if not np.allclose(g.acc(left[key]), g.acc(right[key]), atol=1e-4) or views[a]['target'] != views[b]['target']:
             raise ValueError(f'Unexpected eye data for {key}')
         # glTF requires an explicit stride for a view used by several accessors.
         views[a]['byteStride'] = g.acc(left[key]).strides[0]
@@ -200,9 +202,12 @@ def shape(g):
     keys = prim['attributes']
     shell = [g.acc(keys[k]) for k in ATTRS]
     body, faces, delta, columns = split(shell, g.acc(prim['indices']).reshape(-1, 3))
-    if len(columns) != 35:
-        raise ValueError('Unexpected mouth seam')
-    inside, lining_faces = lining(columns)
+    xs = np.array([c[0][0] for c in columns]) * 1000
+    if len(xs) < 25 or xs.min() > -45 or xs.max() < 45 or np.diff(xs).max() > 10:
+        raise ValueError(f'Unexpected mouth seam: {xs.round(1)}')
+    # A paw's large pad has the nose's colour, plain and far wider than the lining needs: the point at its middle.
+    palm = np.linalg.norm(shell[0] - [.648, .955, .021], axis=1)
+    inside, lining_faces = lining(columns, shell[2][palm.argmin()])
     for i, old in enumerate(shell):
         inside[i] = inside[i].astype(old.dtype)
     inside[5] = (inside[5] / 1000).astype('<f4')
@@ -263,9 +268,9 @@ if __name__ == '__main__':
     p.add_argument('source', type=Path)
     p.add_argument('output', type=Path)
     args = p.parse_args()
-    if sha256(args.source.read_bytes()).hexdigest() != BASE:
-        raise ValueError('Expected released Orange from #2223')
     model = Glb(args.source)
+    if model.j['meshes'][0].get('extras', {}).get('targetNames'):
+        raise ValueError('This one has a mouth already')
     share_eye_buffers(model)
     shape(model)
     model.save(args.output)
