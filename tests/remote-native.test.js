@@ -45,5 +45,5 @@ test('issue 2297: the iPhone\'s line to the host: encrypted, off until asked, no
 
 test('issue 2297: a phone whose keychain cannot be read now is not asked to pair again: another pairing would put the old one, and the AI, out', () => {
   const link = readFileSync('ios/Yoga2/CloudLink.swift', 'utf8');
-  assert.match(link, /unread = got != errSecSuccess && got != errSecItemNotFound/); assert.match(link, /"paired": CloudKey\.current != nil \|\| CloudKey\.unread/); assert.match(link, /if CloudKey\.unread \{ out\["problem"\] = "[^"]*不用重新配對/);
+  assert.match(link, /unread = got == errSecInteractionNotAllowed/, 'the locked phone, and no other answer'); assert.match(link, /"paired": CloudKey\.current != nil \|\| CloudKey\.unread/); assert.match(link, /if CloudKey\.unread \{ out\["problem"\] = "[^"]*不用重新配對/);
 });

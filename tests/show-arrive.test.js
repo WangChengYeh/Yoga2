@@ -41,6 +41,19 @@ test('issue 2253: the page lays it on each frame of the lesson, takes it off bef
 test('issue 2253: the frame a show ends in already has the lesson\'s sky and the town under the tower', () => {
   const levels = readFileSync('src/flow/play-levels.js', 'utf8'), mat = levels.slice(levels.indexOf("if (state.phase === 'to-mat')"), levels.indexOf("if (state.phase === 'choose') { playMode.aim"));
   const at = words => { const i = mat.indexOf(words); assert.ok(i > 0, words); return i; };
+  assert.ok(at('dissolve.hold();') < at('player.leave()') && at('aroundHer();') < at('dissolve.fade();'), 'its picture is kept while the show stands, and fades over the lesson');
   assert.ok(at('player.leave()') < at('behind.show({ lesson: true })') && at('player.settleAt(last)') < at('aroundHer();'), 'after the venue was moved under her');
   assert.equal(levels.match(/venue\.update/g), null, 'one place does it (place-behind.js alive), for this frame and every other');
+});
+
+test('issue 2253: the show\'s last picture is drawn again, laid where the stage was, fades from the second frame on, and is gone with its memory', async () => {
+  const { createDissolve, DISSOLVE_MS } = await import('../src/flow/dissolve.js'), done = [], frames = [], timers = [];
+  const make = () => ({ style: {}, setAttribute() {}, heard: {}, addEventListener(n, f) { this.heard[n] = f; }, remove() { done.push('gone'); }, getContext: () => ({ drawImage: () => done.push('kept') }) });
+  const canvas = { width: 780, height: 1688, getBoundingClientRect: () => ({ left: 0, top: 48, width: 390, height: 844 }), parentNode: { append: s => done.push(s) } };
+  const d = createDissolve({ document: { createElement: make }, picture: { canvas, draw: () => done.push('drawn') }, scene: {}, camera: {}, frame: f => frames.push(f), later: (f, ms) => timers.push([f, ms]) });
+  d.fade(); assert.equal(frames.length, 0, 'nothing kept, nothing fades');
+  assert.equal(d.hold(), true); const sheet = done[2]; assert.deepEqual(done.slice(0, 2), ['drawn', 'kept'], 'drawn in the same breath: a canvas keeps no picture'); assert.deepEqual([sheet.width, sheet.height, sheet.style.left, sheet.style.top, sheet.style.width, sheet.style.height, sheet.style.pointerEvents], [780, 1688, '0px', '48px', '390px', '844px', 'none']);
+  d.fade(); frames.shift()(); assert.equal(sheet.style.opacity, undefined); frames.shift()(); assert.equal(sheet.style.opacity, '0');
+  sheet.heard.transitionend(); assert.equal(done.at(-1), 'gone'); assert.equal(sheet.width, 0); assert.ok(timers[0][1] > DISSOLVE_MS, 'and without that event (the app was left meanwhile) a clock does it');
+  canvas.getBoundingClientRect = () => ({ width: 0, height: 0 }); assert.equal(d.hold(), false, 'no stage, no picture');
 });

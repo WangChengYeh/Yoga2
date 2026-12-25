@@ -1,5 +1,5 @@
 // 姿勢比對：糾正說出來的那一句 (the person, 2026-12-23: 「改短」): what to do about the joint most off, in about two seconds, so that it fits
-// between the course's own words in a short hold too. The words on the screen are the joint's own (pose-compare.js JOINTS).
+// between the course's own words in a short hold too. The words on the screen are the same (pose-compare.js spokenPart), a part of the whole body's its own longer ones.
 // The angle says how far; which way comes from the two pictures: the person's limb and hers. When the trunk leans more than the limb is
 // off, the trunk is what to move.
 

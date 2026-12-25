@@ -18,8 +18,8 @@ export function sentences(text=''){
 }
 // Whom a pose may hurt (高血壓、青光眼、孕期、有傷、會痛、頭暈) is told before how it is done well: at five to seven seconds a turn the last of six cautions came when the pose was over.
 const HURTS=/高血壓|青光眼|孕期|傷|痛|暈|諮詢/;
-// 「…或手只舉到肩膀高」 is what the one before it leaves them to do: it goes with it, not to the end.
-export const cautionsOf=text=>{const first=[],rest=[];let last=rest;for(const s of sentences(text)){last=HURTS.test(s)||(s.startsWith('或')&&last===first)?first:rest;last.push(s);}return [...first,...rest];};
+// 「或…」 is the other half of the piece before it and stays behind it: 左右側伸展's 「或手只舉到肩膀高」 came alone, after 「有疑問先諮詢專業人員」.
+export const cautionsOf=text=>{const all=sentences(text),hurts=(s,i)=>HURTS.test(s)||s.startsWith('或')&&i>0&&HURTS.test(all[i-1]);return [...all.filter(hurts),...all.filter((s,i)=>!hurts(s,i))];};
 /** Two lines on a phone, with 「教練：」 before them, at the usual text size; how long a character stays (41 of them took her 10.5 s, #1633), and a page at least. */
 export const COACH_PAGE_CHARS=30,COACH_CHAR_MS=250,COACH_PAGE_LEAST_MS=2500;
 /** How long the safety line stands before the camera's own words may have the line: as long as it takes to read. */

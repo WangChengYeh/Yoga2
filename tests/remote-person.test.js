@@ -35,3 +35,11 @@ test('issue 2150: the menu opened again covers the key; the line that says an AI
   node('remote-key-show').on.click(); assert.equal(node('remote-key').textContent, 'abcd'); await control.look(); assert.doesNotMatch(node('remote-key').textContent, /abcd/);
   const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8'), at = re => Number(css.match(re)[1]); assert.ok(at(/\.ai-takes\{[^}]*z-index:(\d+)/) > at(/\.studio-top:has\(\.practice-settings\[open\]\)\{z-index:(\d+)/));
 });
+
+test('issue 2150: 「暫停」 in a lesson another AI began turns no camera on, 「繼續」 of the person\'s own does', () => {
+  const { node, document } = page(), kept = memory(), cam = { open: false, phase: 'idle' }, mic = { active: false }; let playing = true; // the AI began it
+  const press = () => { playing = !playing; node('stage-play').on.click({ isTrusted: true }); }; // the lesson's own listener is the first (coach/lesson/panel.js)
+  const media = setupDefaultMedia({ outside: () => true, playing: () => playing, document, wishStore: mediaWishStore(() => kept, undefined, false), micStore: mediaWishStore(() => kept, MIC_KEY), setInterval: () => null, camera: { mediaStatus: cam, async start() { cam.open = true; }, stop() {} }, voice: { mediaStatus: mic, enableListening() { mic.active = true; }, disableListening() {} } });
+  media.begun(); press(); assert.equal(cam.open, false, '暫停'); assert.equal(mic.active, false); press(); assert.equal(cam.open, true, '繼續'); media.dispose();
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'); assert.match(app, /setupDefaultMedia\(\{[^\n]*playing:\(\)=>state\.playing/); assert.ok(app.indexOf('createLessonPanel({') < app.indexOf('setupDefaultMedia({need'), 'the lesson turns first');
+});

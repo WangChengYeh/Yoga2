@@ -129,7 +129,7 @@ enum CloudKey {
     static var current: String? {
         if let kept { unread = false; return kept }
         var found: CFTypeRef?
-        let got = SecItemCopyMatching(item.merging([kSecReturnData as String: true]) { $1 } as CFDictionary, &found); unread = got != errSecSuccess && got != errSecItemNotFound
+        let got = SecItemCopyMatching(item.merging([kSecReturnData as String: true]) { $1 } as CFDictionary, &found); unread = got == errSecInteractionNotAllowed // only this: any other answer was taken for a locked phone too, and one never paired was told not to pair
         if got == errSecSuccess, let data = found as? Data, !data.isEmpty { kept = String(decoding: data, as: UTF8.self) }
         return kept
     }
