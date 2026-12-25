@@ -6,7 +6,7 @@ export const BODY = { muscle: '肌肉', weight: '胖瘦', height: '身高', prop
 const COLOUR = /^#[0-9a-f]{6}$/i;
 
 // An animal (make_animal.py): what was read from its photo. Only the cat is made so far.
-export const ANIMALS = ['cat'], PATTERNS = ['tabby', 'plain'], SHAPE = { flat: '臉多扁', lids: '眼皮多厚', cheeks: '臉頰', plump: '胖瘦', ears: '耳朵大小', tail: '尾巴長短' }, COLORS = { fur: '毛色', light: '淺色的毛（嘴、胸口、腳）', dark: '斑紋', eyes: '眼睛', nose: '鼻子' };
+export const ANIMALS = ['cat'], PATTERNS = ['tabby', 'plain'], SHAPE = { flat: '臉多扁', lids: '眼皮多厚', eyes: '眼睛多大', mouth: '嘴角多彎', cheeks: '臉頰', plump: '胖瘦', ears: '耳朵大小', tail: '尾巴長短' }, COLORS = { fur: '毛色', light: '淺色的毛（嘴、胸口、腳）', dark: '斑紋', eyes: '眼睛', nose: '鼻子' };
 function checkAnimal(r) {
   const wrong = [], need = (ok, text) => { if (!ok) wrong.push(text); };
   need(typeof r.name === 'string' && r.name.trim() && [...r.name].length <= 12, 'name: 教練的名字，1 到 12 個字');

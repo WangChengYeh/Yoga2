@@ -51,7 +51,7 @@ test('issue 1347: the frame loop moves her mouth whatever is paused', () => {
 // lip or a dark inner surface alone cannot pass as a moving jaw.
 for (const { id, chin, front, nose, neck, minDrop, maxDrop } of [
   { id: 'man', chin: [1.606, 1.620], front: .13, nose: 1.655, neck: 1.593, minDrop: .005, maxDrop: .012 },
-  { id: 'orange', chin: [1.17, 1.20], front: .17, nose: 1.232, neck: 1.141, minDrop: .015, maxDrop: .035 },
+  { id: 'orange', chin: [1.17, 1.20], front: .17, nose: 1.245 /* the corners go up to 1.239, the nose begins at 1.252 */, neck: 1.141, minDrop: .015, maxDrop: .035 },
 ]) test(`issue 2223: ${id} speaks with the jaw, keeps the nose still and returns to rest`, async () => {
   const model = await loadCharacter(`public/coaches/${id}.glb`);
   model.updateMatrixWorld(true);
@@ -131,4 +131,22 @@ test('issue 2473: at a comma Luna\'s lips meet, with no row of teeth between the
   for (let frame = 1; frame <= 110; frame++) { const t = frame / 60; mouth.setSpeech(true, t, words, t); assert.ok(Math.abs(mouth.closed - before) < .1, `${t}`); before = mouth.closed; at[frame] = mouth.closed; }
   const frame = (syllable) => Math.round(syllable / SYLLABLES_A_SECOND * 60);
   assert.ok(at[frame(1)] < .85, 'between 吸 and 氣'); assert.equal(at[frame(2.5)], 1, 'at the comma'); assert.ok(at[frame(3.1)] < .9, 'and on with 慢');
+});
+
+// The person, 2026-12-26: 「把我们阿橘的设定就是搞笑的可爱风」, and its eyes are not cut off at the top.
+test('issue 2488: 阿橘: nothing covers its round eyes from the front, and the corners of its mouth go up', async () => {
+  const model = await loadCharacter('public/coaches/orange.glb'), at = new THREE.Vector3(), body = [], line = [];
+  model.updateMatrixWorld(true);
+  const eyes = ['Eyes-left', 'Eyes-right'].map(name => new THREE.Box3().setFromBufferAttribute(model.getObjectByName(name).geometry.attributes.position));
+  model.traverse(mesh => {
+    const { position, color } = mesh.geometry?.attributes || {};
+    if (!position || mesh.morphTargetDictionary?.mouthOpen === undefined) return;
+    for (let i = 0; i < position.count; i++) (color ? line : body).push(at.fromBufferAttribute(position, i).clone()); // coloured: the inside of the mouth, folded onto its line at rest
+  });
+  for (const box of eyes) {
+    const mid = box.getCenter(new THREE.Vector3()), r = box.getSize(new THREE.Vector3()).x / 2;
+    assert.equal(body.filter(p => p.z > mid.z + .5 * r && Math.hypot(p.x - mid.x, p.y - mid.y) < .75 * r).length, 0, 'fur before the eye');
+  }
+  const lowest = Math.min(...line.map(p => p.y));
+  for (const side of [1, -1]) { const corner = line.reduce((a, p) => (p.x * side > a.x * side ? p : a)); assert.ok(corner.y > lowest + .008, `corner ${1000 * (corner.y - lowest)} mm above the lowest point`); }
 });

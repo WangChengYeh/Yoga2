@@ -17,10 +17,11 @@ try: import openvdb as vdb
 except ImportError: import pyopenvdb as vdb
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from finish import finish
+from cat_mouth import arc as mouth_line
 
 recipe_path, out = sys.argv[sys.argv.index('--') + 1:]
 R = json.load(open(recipe_path, encoding='utf8'))
-F = {'flat': .5, 'lids': .25, 'cheeks': .5, 'plump': .5, 'ears': .5, 'tail': .6, **R.get('shape', {})}
+F = {'flat': .5, 'lids': .25, 'eyes': 0, 'mouth': 0, 'cheeks': .5, 'plump': .5, 'ears': .5, 'tail': .6, **R.get('shape', {})}
 C = {'fur': '#c98f55', 'light': '#f0d9b8', 'dark': '#96572b', 'eyes': '#b5792a', 'nose': '#d98f88', **R.get('colors', {})}
 rng = np.random.default_rng(7)
 blender = lambda p: np.stack([p[..., 0], -p[..., 2], p[..., 1]], -1)
@@ -28,6 +29,7 @@ linear = lambda h: np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)], np.f
 smooth = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 v = lambda *a: np.array(a, float)
 mix = lambda a, b, t: a + (b - a) * t
+BIG = F['eyes']; BROW = .020 * BIG  # the brows go up with bigger eyes
 
 # ---- the skeleton: the Mixamo names and tree, a mascot's lengths ----
 J = {'Hips': v(0, .76, 0), 'Spine': v(0, .84, .005), 'Spine1': v(0, .93, .005), 'Spine2': v(0, 1.02, -.005), 'Neck': v(0, 1.185, 0), 'Head': v(0, 1.235, .005), 'HeadTop': v(0, 1.6, .01)}
@@ -103,11 +105,11 @@ ball('Head', HC, (.186, .150, .152), .03)
 for s in (1, -1):
     ball('Head', HC + v(.088 * s, -.050, .045), (.080 + .04 * F['cheeks'], .074, .080), .035)                                         # cheeks
     ball('Head', HC + v(.030 * s, -.054, .150 - .012 * flat), (.040, .031, .034 - .010 * flat + .0), .012)                             # the two halves of the muzzle
-    ball('Head', HC + v(.062 * s, .062, .095), (.055, .030, .042), .03)                                                               # brows
+    ball('Head', HC + v(.062 * s, .062 + BROW, .095 - .5 * BROW), (.055, .030, .042), .03)                                                               # brows
 ball('Head', HC + v(0, -.092, .128 - .006 * flat), (.034, .026, .032), .016)                                                           # chin
 cone('Head', HC + v(0, .045, .118), HC + v(0, -.018, .160 - .016 * flat), .030, .022, .03)                                             # bridge of the nose
 NOSE = HC + v(0, -.021, .188 - .022 * flat); ball('Head', NOSE - v(0, 0, .004), (.0155, .0105, .011), .006)
-EYE = [HC + v(.073 * s, .008, .110) for s in (1, -1)]; ER = .041
+EYE = [HC + v(mix(.073, .079, BIG) * s, mix(.008, .013, BIG), mix(.110, .115, BIG)) for s in (1, -1)]; ER = mix(.041, .051, BIG); EK = ER / .041
 for e, s in zip(EYE, (1, -1)): ball('Head', e, (ER + .006,) * 3, .014)                                                                # lids, opened below
 size = .68 + .5 * F['ears']; EARS = []
 for s in (1, -1):
@@ -125,8 +127,8 @@ def field(p):
 
 
 def opening(q, s):
-    """seen from the front: inside the eye's opening (< 0), metres from its edge. Round, the upper lid cut straight, lower towards the nose."""
-    return np.maximum((np.hypot(q[..., 0] / .0360, (q[..., 1] + .16 * np.clip(-q[..., 0] * s, 0, 1)) / .0320) - 1) * .035, q[..., 1] - .034 * (1 - 1.25 * F['lids']) - .05 * q[..., 0] * s - 5 * np.clip(-q[..., 0] * s - .02, 0, 1) ** 2 * -1)
+    """seen from the front: inside the eye's opening (< 0), metres from its edge. Round; lids: the upper lid cuts it straight, lower towards the nose (0: not at all)."""
+    q = q / EK; return EK * np.maximum((np.hypot(q[..., 0] / .0360, (q[..., 1] + .16 * np.clip(-q[..., 0] * s, 0, 1)) / mix(.0320, .0350, BIG)) - 1) * .035, q[..., 1] - (.034 + .004 * BIG) * (1 - 1.25 * F['lids']) - .05 * q[..., 0] * s - 5 * np.clip(-q[..., 0] * s - .02, 0, 1) ** 2 * -1)
 
 
 def carve(p, total):
@@ -206,7 +208,7 @@ pale = np.zeros(len(q), np.float32); line = np.zeros(len(q), np.float32)
 at = lambda x, y, rx, ry: ((hx - x) / rx) ** 2 + ((h[:, 1] - y) / ry) ** 2
 face = head * smooth(.03, .08, h[:, 2])
 soft = lambda k, a=1.3, b=.6: smooth(a, b, k + ragged * 1.5)
-pale = np.maximum(pale, face * np.maximum.reduce([soft(at(.028, -.062, .055, .036)), soft(at(0, -.10, .052, .036)), .75 * soft(at(.062, .060, .034, .016)), .6 * soft(at(.040, -.012, .016, .022))]))
+pale = np.maximum(pale, face * np.maximum.reduce([soft(at(.028, -.062, .055, .036)), soft(at(0, -.10, .052, .036)), .75 * soft(at(.062, .060 + 1.35 * BROW, .034, .016)), .6 * soft(at(.040, -.012, .016, .022))]))
 chest = (1 - head) * front; pale = np.maximum(pale, chest * .85 * soft((q[:, 0] / .085) ** 2 + ((q[:, 1] - 1.0) / .22) ** 2, 1.4, .4))
 pale = np.maximum(pale, .8 * (1 - head) * smooth(.085, .04, q[:, 1] + .02 * ragged)); hand = np.maximum(*(smooth(.0, .05, ((q - J[s + 'Hand']) @ (J[s + 'Tip'] - J[s + 'Hand'])) / .1 + .01 * ragged) * (ax > .4) for s in ('Left', 'Right'))); pale = np.maximum(pale, .7 * hand)
 if R.get('pattern', 'tabby') == 'tabby':
@@ -240,12 +242,12 @@ for (a, b), s in zip(EARS, (1, -1)):  # inside an ear
 rim = linear('#5b3a30')
 for e, s in zip(EYE, (1, -1)):  # the dark edge of the lids, and the corner of the eye
     edge = opening(q - e, s); ahead = q[:, 2] > e[2]; deep = np.linalg.norm(q - e, axis=1) < ER + .0035; col = put(rim, ahead * smooth(.0040, .0020, edge) * np.where(deep | (edge > -.0005), 1, .45))
-    inner = e + v(-.036 * s, -.016, .030); col = put(mix(rim, fur, .35), .6 * smooth(.013, .005, np.linalg.norm((q - inner) * v(1, .75, .5), axis=1)))
+    inner = e + v(-.036 * s, -.016, .030) * EK; col = put(mix(rim, fur, .35), .6 * smooth(.013, .005, np.linalg.norm((q - inner) * v(1, .75, .5), axis=1)))
 nd = q - NOSE; col = put(nose * (1 + .03 * wave[:, None]), smooth(1.25, .95, np.sqrt((nd[:, 0] / (.0165 - .45 * np.clip(-nd[:, 1], 0, .012))) ** 2 + (nd[:, 1] / .0115) ** 2)) * (nd[:, 2] > -.02))
 mouth = linear('#6b3f33'); my = h[:, 1] - (NOSE - HC)[1]; ms = face * (h[:, 2] > .09)
-col = put(mouth, ms * .9 * smooth(.0024, .0008, hx) * (my < -.009) * (my > -.030)); arc = -.030 - .020 * smooth(0, .055, hx) - .05 * hx * (hx > .03)
+col = put(mouth, ms * .9 * smooth(.0024, .0008, hx) * (my < -.009) * (my > -.030)); arc = mouth_line(hx, F['mouth'])
 col = put(mouth, ms * .9 * smooth(.0026, .0010, np.abs(my - arc)) * smooth(.050, .040, hx)); col = put(mouth, ms * .8 * smooth(.0030, .0016, np.hypot(hx - .0075, (my + .003) * 1.3)))
-dots = sum(smooth(.0028, .0014, np.hypot(hx - x, h[:, 1] - y)) for x, y in ((.030, -.052), (.042, -.050), (.054, -.052), (.034, -.062), (.046, -.061), (.040, -.071), (.052, -.070))); col = put(dark * .7, ms * .6 * dots)
+dots = sum(smooth(.0028, .0014, np.hypot(hx - x, h[:, 1] - y - .018 * F['mouth'])) for x, y in ((.030, -.052), (.042, -.050), (.054, -.052), (.034, -.062), (.046, -.061), (.040, -.071), (.052, -.070))); col = put(dark * .7, ms * .6 * dots * (my > arc + .005))
 picture = np.ones((SIZE * SIZE, 4), np.float32); picture[:, :3] = fur; picture[on, :3] = np.clip(col, 0, 1)
 
 
@@ -257,10 +259,11 @@ def material(name, pixels, size, rough):
 body.data.materials.clear(); body.data.materials.append(material('Body', picture, SIZE, .95))
 
 # ---- eyes: a ball each, painted from the front ----
+# A big eye's iris ends dark before the lids' edge: seen from the side, that edge is not smooth against a bright iris.
 E = 512; yy, xx = np.mgrid[0:E, 0:E] / (E - 1) * 2 - 1; rr = np.hypot(xx, yy); an = np.arctan2(yy, xx); iris = linear(C['eyes'])
 ray = sum(np.sin(an * k + ph) for k, ph in ((23, 1), (37, 2), (61, .5))) / 3; eye = np.ones((E, E, 4), np.float32); c = np.broadcast_to(linear('#3a2419'), (E, E, 3)).copy()
-paint_ = lambda c, colour, k: mix(c, colour, np.clip(k, 0, 1)[..., None]); c = paint_(c, iris * (.92 + .10 * ray[..., None] + .30 * smooth(.2, -.7, yy)[..., None]), smooth(.93, .80, rr)); c = paint_(c, iris * .55, .8 * smooth(.66, .54, rr)); c = paint_(c, linear('#0d0a0a'), smooth(.56, .52, np.hypot(xx * 1.06, yy)))
-c = paint_(c, linear('#ffffff'), smooth(.12, .09, np.hypot(xx + .17, yy - .20))); c = paint_(c, linear('#ffffff') * .8, .7 * smooth(.065, .045, np.hypot(xx - .18, yy + .17))); eye[..., :3] = np.clip(c, 0, 1); eyes_m = material('Eyes', eye, E, .12)
+paint_ = lambda c, colour, k: mix(c, colour, np.clip(k, 0, 1)[..., None]); c = paint_(c, iris * (.92 + .10 * ray[..., None] + .30 * smooth(.2, -.7, yy)[..., None]), smooth(.13, 0, rr - mix(.80, .70, BIG))); c = paint_(c, iris * .55, .8 * smooth(.12, 0, rr - mix(.54, .64, BIG))); c = paint_(c, linear('#0d0a0a'), smooth(.04, 0, np.hypot(xx * 1.06, yy) - mix(.52, .62, BIG)))
+c = paint_(c, linear('#ffffff'), smooth(.03, 0, np.hypot(xx + .17, yy - .20) - mix(.09, .15, BIG))); c = paint_(c, linear('#ffffff') * .8, .7 * smooth(.02, 0, np.hypot(xx - .18, yy + .17) - mix(.045, .075, BIG))); eye[..., :3] = np.clip(c, 0, 1); eyes_m = material('Eyes', eye, E, .12)
 parts = [body]
 for e, side in zip(EYE, ('left', 'right')):
     N, M = 32, 20; a = np.linspace(0, 2 * np.pi, N, endpoint=False); pts = [(0, 0, 1)] + [(math.sin(b) * math.cos(x), math.sin(b) * math.sin(x), math.cos(b)) for b in np.linspace(0, np.pi, M + 1)[1:-1] for x in a] + [(0, 0, -1)]
