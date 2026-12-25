@@ -72,6 +72,12 @@ test('issue 1966: put right, and off again in the next hold: said there too; in 
  const h=talk(),right={kind:'observed'};h.at(0,'elbow');h.end();h.at(4000,'reach-matched',right);h.at(9000,'elbow');h.at(14000,'elbow');assert.equal(h.asked.length,1);
  h.at(16000,'reach-matched',right);h.at(22000,'elbow',{scope:'next:true'});assert.equal(h.asked.length,2);h.end();h.at(30000,'elbow',{scope:'third:true'});assert.equal(h.asked.length,2,'not put right between them: as before');
 });
+// 扭轉課程, too small a turn all through: 「上半身往左轉」 at 31 s of 左右扭轉, and in the 12 s of 進階左右扭轉's first hold only on the screen, while the person looks to the side.
+test('issue 2150: the same correction in the next movement is said there too; in the same movement it waits its 30 s',()=>{
+ let now=0,move='1:y1-twist-both',scope='a:true';const spoken=[],say='上半身往左轉。',router=new HintSpeechRouter({getMove:()=>move,getHint:()=>({id:'joint-turn',code:'joint-turn',say,message:say,kind:'hint',timestamp:now,expiresAt:now+1500,context:{scope,generation:1}}),getPolicy:()=>({intervalMs:7000,cooldownMs:20000}),getState:()=>({}),speak:x=>{spoken.push(now);return true;},now:()=>now,setTimer:()=>1,clearTimer(){}});
+ const to=ms=>{for(;now<=ms;now+=250)router.tick();router.speechEnded();};to(5000);scope='b:true';to(12000);assert.deepEqual(spoken,[0],'the next hold of the same movement');
+ move='2:y1-twist-deep';scope='c:true';to(20000);assert.equal(spoken.length,2);to(24000);assert.equal(spoken.length,2);
+});
 test('issue 1445: what can hurt is said at once in place of a correction, and no correction stops it',()=>{
  const h=talk();h.at(0,'elbow');h.at(900,'knees-in',{warning:true});assert.deepEqual([h.asked,h.cut],[['elbow','knees-in'],['elbow']]);
  h.at(1200,'elbow');h.at(1500,'foot-on-knee',{warning:true});assert.deepEqual(h.cut,['elbow'],'the warning goes on');

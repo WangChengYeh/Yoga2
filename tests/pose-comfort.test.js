@@ -103,3 +103,8 @@ test('issue 2311: 眼鏡蛇式, 「腰有壓迫感就降低高度」: the chest 
   const error = (degrees) => (p) => { const hip = p[23][2], y = Math.abs(p[11][2] - hip) * Math.tan(degrees * deg); for (const i of [0, 11, 12]) p[i][1] += y; }; // the model reads a low chest 2 to 5 degrees high
   for (const move of [() => {}, error(3), error(5)]) { const r = told('y1-cobra', { ...low(0), move }); assert.match(r.message, /上半身抬高一點/, r.message); assert.equal(r.held, 0); }
 });
+test('issue 2150: 向前馬步, the deepest single-knee move, says who should take care, and 「膝蓋痛就少彎一點」 is right and held', () => {
+  const l = ALL_LESSONS.lunge; assert.match(l.caution, /^膝蓋痛就少彎一點；.*有傷.*先諮詢專業人員/); // the only one of 訓練重點課程 that had none
+  for (const part of [1, .7, .55]) for (const n of [0, 1]) { const r = told('lunge', { t: holdMid('lunge', n), change: (m) => ({ ...m, lunge: { ...m.lunge, stride: m.lunge.stride * part, back: m.lunge.back * part } }) }); assert.equal(r.status, 'matched', `${part} ${n}: ${r.message}`); assert.ok(r.held > 2, `${part} ${n}`); }
+  assert.match(told('lunge', { change: (m) => ({ ...m, lunge: { ...m.lunge, stride: 0, back: 0 } }) }).message, /前腳再往前跨/, 'standing is no lunge');
+});

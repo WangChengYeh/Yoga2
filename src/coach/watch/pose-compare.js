@@ -6,7 +6,7 @@
 // pose, and points are [x, y] in the camera picture (0…1, x to the picture's right, y down), as MediaPipe gives them.
 
 import { FOLD_ROOM, foldShort, warningOf } from './pose-body.js?v=0.20.65';
-import { seatUp, spokenCue } from './spoken-cue.js?v=0.20.65';
+import { offMat, seatUp, spokenCue } from './spoken-cue.js?v=0.20.65';
 
 export const JOINTS = Object.freeze([
   { key: 'lsh', name: '左肩', a: 13, b: 11, c: 23, cue: '調整左手臂高度，讓上臂與軀幹夾角接近目標' },
@@ -59,6 +59,8 @@ function otherArm(user, coach, target) {
   const [mine, other] = side === 'left' ? [13, 14] : [14, 13], [s, o] = side === 'left' ? ['左', '右'] : ['右', '左']; if (!(up(user, other) > .15 && up(user, mine) < -.15)) return null;
   return { whole: true, share: true, key: 'down', b: mine, name: `${s}手`, cue: target?.behind ? `換邊：${s}手從肩膀上方往下，${o}手從背後往上` : `換邊：${s}手往上舉，${o}手放下`, say: target?.behind ? `換${s}手在上` : `換${s}手往上舉` };
 }
+/** A floor lesson, and the person is not on the mat: that is the one thing to say, whatever the angles are (spoken-cue.js offMat). */
+function notDown(user, coach, target) { const say = offMat(user, coach, { seat: Boolean(target?.padded), lower: Boolean(target?.lower) }); return say && { ...spokenPart({ key: 'down', b: 23 }, say, user), whole: true, say }; }
 /** Nothing done of it is this far off, and the other way at most twice that: too far for 保持 to count (HOLD_AT, KEY_ROOM). */
 const WHOLE_OFF = 30;
 /** A joint told already stays the one to fix until another is this much further off (degrees). */
@@ -298,7 +300,7 @@ export function evaluate(user, coach, body = null, holding = null, side = false,
   if (twist != null) whole(WHOLE[twist > 0 ? 'left' : 'right'], Math.abs(twist), seen.twist * Math.sign(twist), 1 / 3);
   if (knee != null) whole(WHOLE.squat, 180 - knee, 180 - seen.knee, body.target.shallow ? .5 : .6);
   else if (frontKnee && !frontKnee.wide) whole({ ...WHOLE.lunge, b: frontKnee.side === 'left' ? 25 : 26, ...(seen.otherFoot && swapped(frontKnee.side, 'front')) }, 180 - frontKnee.angle, 180 - seen[`${frontKnee.side}Knee`], 1 / 2);
-  const other = side ? null : otherLeg(user, body?.target) || !folding && twist == null && otherArm(user, coach, body?.target) || null; if (other) whole(other, 1, 0, 1);
+  const other = side ? notDown(user, coach, body?.target) : otherLeg(user, body?.target) || !folding && twist == null && otherArm(user, coach, body?.target) || null; if (other) whole(other, 1, 0, 1);
   if (body?.target?.apart) whole(WHOLE.feet, gap(coach), gap(user), .65, 60);
   if (!side && !folding && twist == null) { // leaning to a side: the trunks in the picture
     const hers = leanOf(coach);

@@ -191,3 +191,14 @@ test('issue 2039: a photo the browser cannot open (HEIC in Chrome on a computer)
   const shop = createPetShop({ pets: { list: [], room: 4, town: [], ask: async () => { sent.push('pet'); return { ok: true }; }, watch() {} }, pick }); shop.enter(); assert.equal(await shop.choose(0), false); assert.equal(shop.view.warning, UNREADABLE);
   const c = createCompany({ mine: { list: [], room: 16, me: '1'.repeat(16), ask: async () => ({ ok: true }), watch() {} }, pick }); c.enter(); assert.equal(await c.choose(1), false); assert.equal(c.view.warning, UNREADABLE); assert.deepEqual(sent, []); assert.match(UNREADABLE, /打不開.*JPG/);
 });
+
+test('issue 2150: a 造型 that is made is not put on in the middle of a lesson begun while it came down, or while she answers a question in one', async () => {
+  let busy = false, came; const timers = [], did = [], lines = [], take = () => new Promise(done => { did.push('take'); came = () => done(new Uint8Array([1])); });
+  const mine = createMyOutfit({ host: { ask: async path => (/outfit\//.test(path) ? { status: 200, data: { state: 'done' } } : { status: 404, data: {} }), take, send: async () => ({ status: 200 }) }, change: { use: async () => { did.push('use'); return true; } },
+    storage: memory({ [MY_OUTFIT_KEY]: JSON.stringify({ id: 'a'.repeat(16), coach: 'luna', state: 'sent' }) }), free: () => !busy, later: fn => timers.push(fn), changed: () => lines.push(mine.view.line) });
+  mine.watch(); const first = timers.shift()(); while (!came) await new Promise(r => setTimeout(r, 0)); busy = true; came(); await first;
+  assert.deepEqual(did, ['take'], 'the lesson that began meanwhile keeps its coach'); assert.equal(mine.view.line, '新造型做好了，這一段結束就換上。'); assert.equal(mine.view.state, 'sent');
+  await timers.shift()(); assert.deepEqual(did, ['take']); busy = false; await timers.shift()(); assert.deepEqual(did, ['take', 'use'], 'the first free moment, and not downloaded twice'); assert.equal(mine.view.state, 'worn');
+  const { readFileSync } = await import('node:fs'), free = new Function('freeNow', 'pause', `return ${readFileSync(new URL('../src/app.js', import.meta.url), 'utf8').match(/createMyOutfit\(\{ clothes, free: (.+?), base:/)[1]}`), at = (free_, ...reasons) => free(() => free_, { reasons })();
+  assert.equal(at(true), true); assert.equal(at(false), false); assert.equal(at(true, 'hearing'), false, 'a question stops the lesson, it does not end it'); assert.equal(at(true, 'menu'), false);
+});

@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { levelFlow, wall } from './helpers/level-flow.js';
+import { readFileSync } from 'node:fs';
 
 test('issue 1981: she gives up on a slow level; the next one is not shown its download', async () => {
   const els = new Map(), make = id => ({ id, textContent: '', hidden: false, style: {}, dataset: {}, setAttribute() {}, getAttribute: () => null, addEventListener() {}, removeEventListener() {}, replaceChildren() {}, append() {},
@@ -18,4 +19,13 @@ test('issue 1981: she gives up on a slow level; the next one is not shown its do
     t.flow.dispatch({ type: 'go', id: 'gym-1' }); await t.until(() => false, 300);
     assert.equal(panel.hidden, true, 'nothing about the first one');
   } finally { t.end(); }
+});
+
+test('issue 2150: at the door, while its code loads, no code file is named, but to who has 開發者選項 on', () => {
+  const src = readFileSync(new URL('../src/flow/play-levels.js', import.meta.url), 'utf8').match(/const loadingText = (\(\) => \{[\s\S]+?\n  \});/)[1], dev = { checked: false };
+  const was = performance.getEntriesByType; performance.getEntriesByType = type => (type === 'resource' ? [{ name: 'https://x.test/src/shows/tower.js?v=1' }] : []);
+  try {
+    const text = new Function('enterTimes', 'prefetch', 'loader', 'slow', 'loading', 'el', 'document', `return ${src};`)({ t0: performance.now() - 4000 }, { state: () => null }, { entering: { code: { venue: {}, show: null } } }, false, { total: 0, done: 0 }, (d, id) => (id === 'developer-toggle' ? dev : null), {});
+    assert.equal(text(), '載入程式中… 場地✓ 表演…（4 秒）'); dev.checked = true; assert.match(text(), /\n最後到的：shows\/tower\.js$/);
+  } finally { performance.getEntriesByType = was; }
 });

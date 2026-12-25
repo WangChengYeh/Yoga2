@@ -27,10 +27,19 @@ test('issue 2150: what she said before the course began does not stand over its 
  const cue=courseFrame(3).cue;run(1000);said='好，走去第 1 關：瑜伽館。';times++;assert.equal(run(2000),'教練：好，走去第 1 關：瑜伽館。'); // in the town: at the hall's door already
  playing=true;assert.equal(run(4000),cue,'she is in and teaches: its words, not 「走去」');assert.equal(run(6500),cue);
  said='慢慢來，不急。';times++;assert.equal(run(7000),'教練：慢慢來，不急。');assert.equal(run(14000),'教練：慢慢來，不急。');assert.doesNotMatch(run(15000),/^教練：/);
- playing=false;run(15500);said='好，繼續。';times++;run(16000);playing=true;assert.equal(run(20000),'教練：好，繼續。','going on is no beginning');panel.dispose();
+ playing=false;time=8;run(17000);said='好，繼續。';times++;run(17500);playing=true;assert.equal(run(21500),'教練：好，繼續。','going on is no beginning');panel.dispose();
  // A busy phone draws the line once a second: it first sees her sentence in the same moment as the course begins.
  now=0;said='';times=0;time=0;playing=false;const busy=setupHintDisplay({document,getCoachLine:()=>said,getCoachLines:()=>times,getInterval:()=>1000,getHint:()=>null,getFrame:()=>courseFrame(time),isPlaying:()=>playing,isCameraActive:()=>false,now:()=>now,setTimer:()=>1,clearTimer(){}});
  said='好，走回瑜伽館。';times++;playing=true;for(;now<=3000;now+=1000,time+=1)busy.refresh();assert.equal(nodes.get('stage-hint-message').textContent,cue);busy.dispose();
+});
+
+test('issue 2150: the movement asked for: her answer is read, and its first step has the big line, not the answer for eight seconds',()=>{
+ let now=0,said='',times=0,time=8;const nodes=new Map(),document={hidden:false,getElementById(id){if(!nodes.has(id))nodes.set(id,{textContent:'',hidden:true,dataset:{}});return nodes.get(id);},addEventListener(){},removeEventListener(){}};
+ const panel=setupHintDisplay({document,getCoachLine:()=>said,getCoachLines:()=>times,getInterval:()=>250,getHint:()=>null,getFrame:()=>courseFrame(time),isPlaying:()=>true,isCameraActive:()=>false,now:()=>now,setTimer:()=>1,clearTimer(){}});
+ const run=until=>{for(;now<until;now+=250){time+=.25;panel.refresh();}return nodes.get('stage-hint-message').textContent;};run(1000);
+ for(const [words,to] of [['好，左右側伸展。',16],['好，再做一次左右側伸展。',16],['好，從頭開始。',0]]){
+  time=to;const first=courseFrame(to).cue;panel.refresh();said=words;times++;const at=now;assert.equal(run(at+2000),`教練：${words}`);assert.equal(run(at+3750),first,words);run(at+6000);}
+ said='肩膀放鬆，慢慢來。';times++;const at=now;assert.equal(run(at+7500),'教練：肩膀放鬆，慢慢來。','an answer in the middle of a movement has its whole time');panel.dispose();
 });
 
 test('CPU budget throttles only repeated numeric updates; semantic/unknown transitions remain immediate',()=>{
@@ -207,4 +216,27 @@ test('issue 2150: a caution in two turns says in the second one too whom it is f
   const panel=setupHintDisplay({document,getHint:()=>null,getFrame:()=>({index:0,lesson,localTime:now/1000,complete:false,...lesson.cue(now/1000)}),isPlaying:()=>true,isCameraActive:()=>true,now:()=>now,setTimer:()=>1,clearTimer(){}});
   for(;now<15000;now+=250){panel.refresh();seen.add(nodes.get('stage-hint-values').textContent);}panel.dispose();
   assert.ok(seen.has('注意事項：肩、頸有傷'),id);assert.ok(seen.has('注意事項：有傷，雙手不要舉過頭'),`${id}: ${[...seen].join(' | ')}`);}}finally{globalThis.getComputedStyle=was;}
+});
+
+test('issue 2150: a caution in pieces: whom it is for stands together, and what is left of it shows that it goes on',async()=>{
+ const {ALL_LESSONS}=await import('../src/coach/lesson/course.js'),was=globalThis.getComputedStyle;
+ const turns=(id,width,size)=>{globalThis.getComputedStyle=()=>({fontSize:`${size}px`,webkitLineClamp:'2'});let now=0;const nodes=new Map(),document={hidden:false,getElementById(i){if(!nodes.has(i))nodes.set(i,{textContent:'',hidden:true,dataset:{},clientWidth:width});return nodes.get(i);},addEventListener(){},removeEventListener(){}};
+  const panel=setupHintDisplay({document,getInterval:()=>250,getHint:()=>null,getFrame:()=>({index:0,localTime:1,lesson:ALL_LESSONS[id],cue:'站穩。',label:'a'}),isPlaying:()=>true,isCameraActive:()=>true,now:()=>now,setTimer:()=>1,clearTimer(){}}),out=[];
+  for(;now<60000;now+=250){panel.refresh();const t=nodes.get('stage-hint-values').textContent;if(t.startsWith('注意事項：')&&!out.includes(t.slice(5)))out.push(t.slice(5));}panel.dispose();return out;};
+ try{
+  assert.deepEqual(turns('side',286,19.5).slice(0,2),['肩、頸或背有傷','…先不要做']);assert.deepEqual(turns('y1-down-dog',286,13).slice(0,2),['高血壓、青光眼或頭暈','…不要做或縮短停留。']);
+  assert.deepEqual(turns('y1-tree',286,19.5).slice(0,2),['高血壓雙手不要高舉','…放胸前']);
+  for(const id of Object.keys(ALL_LESSONS))for(const [w,px] of [[286,13],[286,19.5],[356,19.5]])for(const t of turns(id,w,px)){assert.doesNotMatch(t,/^.{1,2}、$/,`${id} ${w} ${px}`);assert.doesNotMatch(t,/^(先不要做|放胸前|不要久停)/,`${id} ${w} ${px}: ${t}`);assert.ok(t.length+5<=w/px/1.03+.01,`${id} ${w} ${px}: ${t}`);}
+ }finally{globalThis.getComputedStyle=was;}
+});
+
+// 「下一個動作」: the movement changes, and she stands still while she answers. 「肩、頸或背有傷先不要做」 was there for a quarter of a second, and the line went on with 「或手只舉到肩膀高」.
+test('issue 2150: a text cut short by her answer or a pause was not read: it comes again, first',async()=>{
+ const {ALL_LESSONS}=await import('../src/coach/lesson/course.js');let now=0,playing=true,id='reach';const nodes=new Map(),document={hidden:false,getElementById(i){if(!nodes.has(i))nodes.set(i,{textContent:'',hidden:true,dataset:{}});return nodes.get(i);},addEventListener(){},removeEventListener(){}};
+ const panel=setupHintDisplay({document,getInterval:()=>250,getHint:()=>null,getFrame:()=>({index:0,localTime:1,lesson:ALL_LESSONS[id],cue:'站穩。',label:'a'}),isPlaying:()=>playing,isCameraActive:()=>true,now:()=>now,setTimer:()=>1,clearTimer(){}});
+ const run=ms=>{const till=now+ms;for(;now<till;now+=250)panel.refresh();return nodes.get('stage-hint-values').textContent;};
+ run(3000);id='side';assert.match(run(250),/肩、頸或背有傷先不要做/);playing=false;run(1750);playing=true;
+ assert.match(run(4500),/肩、頸或背有傷先不要做/,'whom it may hurt first');assert.match(run(1000),/或手只舉到肩膀高/);
+ playing=false;run(1000);playing=true;assert.match(run(500),/或手只舉到肩膀高/);run(4000);assert.match(run(1500),/有疑問先諮詢專業人員/);
+ playing=false;run(1000);playing=true;run(4750);playing=false;run(1000);playing=true;assert.doesNotMatch(run(500),/有疑問先諮詢/,'read to its end: the next one');panel.dispose();
 });

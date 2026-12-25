@@ -90,3 +90,27 @@ test('issue 2150: on the mat with the trunk still up, on the knees, on the heels
   for (const [id, say] of Object.entries({ 'y1-cat-cow': '先雙手雙膝跪地', 'y1-cobra': '先趴到墊子上', 'y1-down-dog': '先雙手雙膝跪地' })) for (const [name, p] of Object.entries(up)) {
     const t = ALL_LESSONS[id].holds[0][0] + 2, { data, frame, coach } = see(id, { t }), w = evaluate(p, faceLike(coachPointsOf(coach, true), p), bodyNow(data, frame, { aspect: ASPECT }), null, true).worst; assert.ok(isOff(w), `${id}, ${name}`); assert.equal(w.say, say, `${id}, ${name}`); }
 });
+
+// Up from 嬰兒式 to read the phone, bent over with the hands on the thighs: 「很接近教練示範」 in 眼鏡蛇式, its seconds counting, and in 貓牛式 「臀部往前一點」.
+test('issue 2150: bent over on the feet is not on the mat: she says how to get down, and no seconds count; on hands and knees, seated or lying her way none of it is said', () => {
+  const at = ([x, y], deg, long) => [x + Math.cos(deg * Math.PI / 180) * long, y - Math.sin(deg * Math.PI / 180) * long];
+  const person = (shank, thigh, trunk) => { const ankle = [.4, .9], knee = at(ankle, shank, .4), hip = at(knee, thigh, .41), chest = at(hip, trunk, .48), elbow = at(chest, trunk - 125, .28), hand = at(elbow, trunk - 165, .25), p = {};
+    for (const i of [0, 1]) Object.assign(p, { [11 + i]: chest, [13 + i]: elbow, [15 + i]: hand, [19 + i]: at(hand, trunk - 165, .1), [23 + i]: hip, [25 + i]: knee, [27 + i]: ankle, [31 + i]: at(ankle, 0, .15) }); p[0] = at(chest, trunk + 10, .2); return p; };
+  for (const [id, say] of Object.entries({ 'y1-cat-cow': '先雙手雙膝跪地', 'y1-child': '先雙手雙膝跪地', 'y1-cobra': '先趴到墊子上' })) for (const [from, to] of ALL_LESSONS[id].holds) for (const t of [from + 1, to - 1]) {
+    const { data, frame, coach } = see(id, { t }), body = bodyNow(data, frame, { aspect: ASPECT }), judge = p => evaluate(p, faceLike(coachPointsOf(coach, true), p), body, null, true);
+    for (const trunk of [0, 20, 35, 50]) for (const [shank, thigh] of [[80, 100], [70, 115]]) { const r = judge(person(shank, thigh, trunk)); assert.ok(isOff(r.worst), `${id} ${t} ${trunk}`); assert.equal(r.worst.say, say, `${id} ${t} ${trunk}`); assert.ok(r.score < 85, `${id} ${trunk}: ${r.score}`); }
+    const own = judge(square(pointsOf(data.landmarks[0]))); assert.ok(!isOff(own.worst), `${id} ${t}: as she does it`);
+  }
+  const { data, frame, coach } = see('y1-down-dog', {}), own = square(pointsOf(data.landmarks[0])); assert.ok(!isOff(evaluate(own, faceLike(coachPointsOf(coach, true), own), bodyNow(data, frame, { aspect: ASPECT }), null, true).worst), '下犬式 is done on the feet');
+});
+
+// Bent to the right with their back to the phone: 「上半身再往右邊側彎一點」, further and further.
+test('issue 2150: their back to the phone: told to turn round, and nothing of left and right; facing it, also 35 degrees aside, never', async () => {
+  const { observePose } = await import('../src/coach/watch/pose-rules.js'), { hiddenNow } = await import('../src/coach/watch/pose-evaluation.js');
+  for (const id of ['side', 'alternate', 'y1-mountain', 'y1-tree', 'y1-triangle', 'y1-warrior-2', 'y1-twist', 'reach-behind']) for (const [from, to] of ALL_LESSONS[id].holds) for (const [yaw, away] of [[0, false], [35, false], [-35, false], [165, true], [180, true], [-165, true]]) {
+    if (away && yaw !== 180 && /warrior|triangle/.test(id)) continue; // she looks along her arm
+    const t = (from + to) / 2, { data, frame } = see(id, { t }), c = Math.cos(yaw * Math.PI / 180), s = Math.sin(yaw * Math.PI / 180), world = data.worldLandmarks[0], mid = (world[23].x + world[24].x) / 2;
+    const seen = data.landmarks[0].map((p, i) => ({ ...p, x: .5 + ((world[i].x - mid) * c - world[i].z * s) * .35, z: (world[i].z * c + (world[i].x - mid) * s) * .35 })), r = observePose([seen], frame, { practising: true, aspect: ASPECT, turned: id === 'y1-twist', hidden: hiddenNow(frame) });
+    assert.equal(/背對著手機/.test(r.message), away, `${id} ${t} ${yaw}: ${r.message}`);
+  }
+});

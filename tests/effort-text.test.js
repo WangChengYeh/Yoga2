@@ -62,3 +62,16 @@ test('issue 2268: 三角式: the line names the trunk with the two hips, and the
   for (const words of ['不硬壓', '背不拱', '臀部不往後推', '不抬頭']) assert.ok(l.caution.includes(words), words);
   for (const part of ['核心', '肩膀', '臀中肌', '頸部']) assert.ok(l.muscle.includes(part), part);
 });
+
+// Every fold: 「現在用力：右髖臀大肌、左髖臀大肌、左膝腿後肌群（中）」 for the whole hold, as if the right knee did nothing.
+test('issue 2150: 現在用力: left and right that work as hard as each other are told as one, never one knee alone', async () => {
+  const model = await loadCharacter(), pose = prepareStandingCoach(model), stage = model.parent || model, at = stageBones(model, stage), rest = standFloor(at);
+  let time = 0; const effort = createEffort({ positions: at, floor: () => rest, mirrored: () => true, now: () => time });
+  for (const id of ['y1-fold', 'y1-fold-flex', 'y1-evening', 'y1-deep-fold', 'wide-fold', 'y1-squat']) for (const [from, to] of ALL_LESSONS[id].holds) {
+    const t = (from + to) / 2; time += EFFORT_MS; pose(t, id, coachMotionAt(id, t)); model.updateMatrixWorld(true);
+    const [work] = effort().split('　'); assert.match(work, /左右[髖膝]/, `${id} ${t} s: ${work}`); assert.doesNotMatch(work, /(?<!左)右[髖膝踝]|左[髖膝踝]/, `${id} ${t} s: ${work}`);
+  }
+  const m = (joint, muscle, percent, level) => ({ joint, muscle, percent, level });
+  assert.equal(effortText({ muscles: [m('右髖', '臀大肌', 36, '中'), m('左髖', '臀大肌', 36, '中'), m('左膝', '腿後肌群', 35, '中'), m('右膝', '腿後肌群', 34, '中')] }), '現在用力：左右髖臀大肌、左右膝腿後肌群（中）');
+  assert.equal(effortText({ muscles: [m('右膝', '股四頭肌', 60, '重'), m('左膝', '股四頭肌', 25, '中')] }, { mirrored: true }), '現在用力：左膝股四頭肌（重）、右膝股四頭肌（中）', 'one works harder: each its own');
+});
