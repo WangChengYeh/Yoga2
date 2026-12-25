@@ -34,7 +34,7 @@ const GROUPS = [
     ['play', '繼續上課或繼續表演。', none], ['pause', '暫停上課或暫停表演。', none],
     ['repeat', '現在這個動作再做一次。', none], ['restart', '這堂課從頭開始。', none],
     ['seek', '跳到這堂課的第幾秒（get_state 的 lesson.seconds）。', takes({ seconds: { type: 'number', minimum: 0, maximum: 36000 } })],
-    ['speed', '上課的速度。', takes({ rate: { type: 'number', enum: [...SPEEDS] } })],
+    ['speed', '上課的速度，只有這四種。', takes({ rate: { type: 'number', enum: [...SPEEDS] } })],
   ]],
   ['選單和畫面', [
     ['open_menu', '打開選單（教練會停下來等）。', none], ['close_menu', '關上選單。', none],
