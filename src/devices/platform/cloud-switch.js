@@ -11,7 +11,7 @@ import { remoteNative } from './remote-switch.js?v=0.20.60';
 export function setupCloudSwitch({ document, win = document.defaultView, ask = remoteNative(win), consent = askConsent, copy = copyText, onState = () => {}, onRuntime = () => {}, setTimer = (f, ms) => setTimeout(f, ms), clearTimer = id => clearTimeout(id) }) {
   const card = el(document, 'cloud-control'); if (!card || !ask) return null;
   const $ = id => el(document, id); let now = {}, asked = false, sure = false, timer = null;
-  const words = () => now.problem || (!now.on ? '關著。' : !now.paired ? '先配對一次：在主機的 Mac 上產生配對碼，輸入到下面。' : !now.up ? '正在連主機…' : now.ais?.length ? `連著。${now.ais.join('、')} 登入過，可以操作 App。` : '連著。還沒有 AI 登入。');
+  const words = () => now.problem || (!now.on ? '關著。' : !now.paired ? '還沒配對。' : !now.up ? '正在連主機…' : now.ais?.length ? `連著。${now.ais.join('、')} 登入過，可以操作 App。` : '連著。還沒有 AI 登入。');
   const show = () => {
     card.hidden = !now.offered; $('cloud-toggle').checked = Boolean(now.on); $('cloud-details').hidden = !now.on;
     $('cloud-status').textContent = words(); $('cloud-pairing').hidden = Boolean(now.paired); $('cloud-paired').hidden = !now.paired; $('cloud-code').disabled = !now.up;
