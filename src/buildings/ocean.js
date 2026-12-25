@@ -1,6 +1,6 @@
 // 海洋生物館: white and blue walls with a wave along them, a glass front, a blue whale lying over the roof with its spout.
 import * as THREE from 'three';
-import { box, pane, V, B, rod, roof, W, D } from './kit.js?v=0.20.67';
+import { box, pane, V, B, rod, roof, W, D } from './kit.js?v=0.20.68';
 
 export default function ocean(paint) {
   const g = new THREE.Group(), h = 2.5, z = -.3, front = z + (D - .6) / 2;
