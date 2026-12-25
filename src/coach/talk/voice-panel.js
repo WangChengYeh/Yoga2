@@ -1,21 +1,21 @@
-import { frontOf } from '../../devices/display/front.js?v=0.20.70';
-import { coachIs } from '../model/coaches.js?v=0.20.70';
-import { contextPreference, contextLabel, DEFAULT_CONTEXT_WINDOW } from '../../devices/ai/context-settings.js?v=0.20.70';
-import { APP_VERSION } from '../../release.js?v=0.20.70';
-import { HintSpeechRouter, hintSpeechPreferences } from './hint-speech.js?v=0.20.70';
-import { LocalCoachAI, clearWebFailures } from './local-ai.js?v=0.20.70';
-import { CourseNarrator, freeUntil } from '../lesson/guidance.js?v=0.20.70';
-import { courseFrame } from '../lesson/course.js?v=0.20.70';
-import { holdLeft } from '../watch/pose-rules.js?v=0.20.70';
-import { VoiceSession } from './voice-session.js?v=0.20.70';
-import { createLines } from './lines.js?v=0.20.70';
-import { respondToUtterance, classifyUtterance, requestOf, hurts, unwell, RESTED, HURT_SAYS, UNWELL_SAYS } from './voice-intents.js?v=0.20.70';
-import { classifyControl, runControl, isYes, reportPending, phraseOfCommand, LEVEL_DONE } from './voice-controls.js?v=0.20.70';
-import { parseMovement, parseLevelPhrase, parseShowPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.20.70';
-import { createMouthMotion } from '../watch/mouth.js?v=0.20.70';
-import { el, all } from '../../devices/display/dom.js?v=0.20.70';
-import { copyText } from '../../devices/display/copy-text.js?v=0.20.70';
-import { inApp } from '../../devices/platform/index.js?v=0.20.70';
+import { frontOf } from '../../devices/display/front.js?v=0.20.71';
+import { coachIs } from '../model/coaches.js?v=0.20.71';
+import { contextPreference, contextLabel, DEFAULT_CONTEXT_WINDOW } from '../../devices/ai/context-settings.js?v=0.20.71';
+import { APP_VERSION } from '../../release.js?v=0.20.71';
+import { HintSpeechRouter, hintSpeechPreferences } from './hint-speech.js?v=0.20.71';
+import { LocalCoachAI, clearWebFailures } from './local-ai.js?v=0.20.71';
+import { CourseNarrator, freeUntil } from '../lesson/guidance.js?v=0.20.71';
+import { courseFrame } from '../lesson/course.js?v=0.20.71';
+import { holdLeft } from '../watch/pose-rules.js?v=0.20.71';
+import { VoiceSession } from './voice-session.js?v=0.20.71';
+import { createLines } from './lines.js?v=0.20.71';
+import { respondToUtterance, classifyUtterance, requestOf, hurts, unwell, alarming, RESTED, HURT_SAYS, UNWELL_SAYS } from './voice-intents.js?v=0.20.71';
+import { classifyControl, runControl, isYes, reportPending, phraseOfCommand, LEVEL_DONE } from './voice-controls.js?v=0.20.71';
+import { parseMovement, parseLevelPhrase, parseShowPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.20.71';
+import { createMouthMotion } from '../watch/mouth.js?v=0.20.71';
+import { el, all } from '../../devices/display/dom.js?v=0.20.71';
+import { copyText } from '../../devices/display/copy-text.js?v=0.20.71';
+import { inApp } from '../../devices/platform/index.js?v=0.20.71';
 // The model's own size, as the download it asks for says (#1571: it said 約 2 GB; the files are 0.5, 2.6, 3.2 and 3.5 GB).
 export const downloadSize = bytes => (bytes > 0 ? `約 ${(bytes / 1e9).toFixed(1)} GB` : '檔案很大');
 
@@ -127,7 +127,7 @@ export function setupVoicePanel({ outside=()=>null /* the LLM on the owner's Mac
     // While the AI answers, only a fixed command (暫停, 慢一點, 下一個動作…) cuts in; other talk waits.
     mouthOpen,mouthUnseen,offered:()=>play?.offered?.()||[],
     stops:heard=>classifyUtterance(asked(heard))==='pause',
-    holdWhileThinking:heard=>{const text=asked(heard);return !goes(text)&&!classifyControl(text)&&['unknown','hello'].includes(classifyUtterance(text));}, // 「回地圖」「去健身房」 too: whoever leaves does not wait for an answer
+    holdWhileThinking:heard=>{const text=asked(heard);return !goes(text)&&!classifyControl(text)&&!alarming(text)&&['unknown','hello'].includes(classifyUtterance(text));}, // 「回地圖」「去健身房」 too: whoever leaves does not wait for an answer
     Recognition,refreshRecognitionAfterSpeech:true,Utterance:speech.Utterance,synthesis:speech.synthesis,soundSettles:()=>speech.settles||0,
     // Android speaks through the app's own TextToSpeech (tts-shim.js), which needs no tap on the page:
     // waiting for one left the coach silent after the app was opened again.
@@ -217,7 +217,7 @@ export function setupVoicePanel({ outside=()=>null /* the LLM on the owner's Mac
           // Slow down, pause, go on, and a view are fixed phrases in the app too (Android app test, issue 391: on the
           // map the AI took 「我累了想休息一下」 for 進入瑜伽館 and 「太快了我跟不上」 for 停下來).
           // So is every command said whole: the AI's list has no 「關閉聆聽」, 「關閉受力點」 or 「還剩多久」, and 「重來」 was a question to it.
-          if(isFixedPhrase(text)||isCommand(text)){const ruled=runRules(text);if(ruled.done){ruleShown(text,ruled);return ruled.reply;}}
+          if(isFixedPhrase(text)||isCommand(text)||alarming(text)){const ruled=runRules(text);if(ruled.done){ruleShown(text,ruled);return ruled.reply;}}
           const asked=performance.now(),mine=question();
           return ai.command(text).then(phrase=>{
             if(!mine.stands())return mine.drop();
@@ -351,6 +351,8 @@ export function setupVoicePanel({ outside=()=>null /* the LLM on the owner's Mac
       return {done:true,reply:runControl(command,{document,getState,dispatch:action=>{conversationDispatch(action);if(action.type==='restart')conversationDispatch({type:'pause',by:'voice-restart'});},
         camera:onCamera,soundOn:()=>soundWanted()!==false,inLevel:()=>Boolean(play?.inLevel?.()),listenOff:()=>{welcomeEngaged=true;session.disableListening();onListenOff();}})||'好。',said:phraseOfCommand(command)};
     }
+    // A word of harm that nobody understood, in a lesson: she waits and asks, before any AI, and the lesson does not go on by itself.
+    if(response.intent==='unknown'&&!there&&!play?.showing?.()&&(getState().playing||conversation?.resume)&&alarming(text)){if(conversation)conversation.resume=false;conversationDispatch({type:'pause',by:'voice-intent'});return {done:true,intent:'pause',reply:UNWELL_SAYS};}
     if(response.action){
       if(['play','repeat','restart'].includes(response.action.type)){
         onMove();

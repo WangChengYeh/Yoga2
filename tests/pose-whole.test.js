@@ -35,8 +35,8 @@ test('issue 1944: a limb that points at the phone in her pose is not judged by t
 });
 test('issue 1944: hands before the chest, where the lesson offers that instead of over the head, are right and held; elsewhere they are not', () => {
   const change = arms(a => { a.arm = .5; a.forearm = -2.3; });
-  for (const id of ['y1-tree', 'y1-warrior-1']) { const r = seen(id, { change }); assert.equal(r.say, null, id); assert.ok(r.score >= HOLD_AT && r.held > 1.5, id); }
-  assert.notEqual(seen('y1-morning-sun', { change }).say, null); assert.notEqual(seen('y1-tree', { change: arms(a => { a.arm = .19; a.forearm = .19; }) }).say, null, 'hanging arms');
+  for (const id of ['y1-tree', 'y1-warrior-1', 'y1-morning-sun', 'reach', 'side'] /* issue 2386: every lesson with the arms over the head */) { const r = seen(id, { change }); assert.equal(r.say, null, id); assert.ok(r.score >= HOLD_AT && r.held > 1.5, id); }
+  assert.notEqual(seen('y1-mountain', { change }).say, null); assert.notEqual(seen('y1-tree', { change: arms(a => { a.arm = .19; a.forearm = .19; }) }).say, null, 'hanging arms');
 });
 test('issue 1949: what the lesson\'s own words offer is right and held: the sole on the calf or a hand on the wall in 樹式, a lower chest in 眼鏡蛇式, the hand on the shin in 三角式, a shallower squat', () => {
   const calf = k => p => { const [hip, knee, foot, toe, stands, other] = p[27][1] > p[28][1] ? [23, 25, 27, 31, 28, 26] : [24, 26, 28, 32, 27, 25], top = p[foot][1]; p[foot][1] = p[stands][1] + (p[other][1] - p[stands][1]) * k; p[toe][1] += p[foot][1] - top; p[knee][1] -= (top - p[foot][1]) * .4; assert.ok(p[hip][1] > p[knee][1]); };

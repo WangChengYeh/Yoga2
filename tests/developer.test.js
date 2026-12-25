@@ -24,5 +24,5 @@ test('every developer part is hidden by the page\'s look and is in the page; the
   assert.match(html, /id="developer-toggle"/);
   assert.match(readFileSync(new URL('../src/devices/display/fullscreen-tools.js', import.meta.url), 'utf8'), /'developer-control'/);
   const swift = readFileSync(new URL('../ios/Yoga2/PracticeView.swift', import.meta.url), 'utf8'); assert.match(swift, /#if !STORE\n\s*if #available\(iOS 16\.4, \*\) \{ webView\.isInspectable = true \}/);
-  assert.match(readFileSync(new URL('../ios/package.sh', import.meta.url), 'utf8'), /SWIFT_ACTIVE_COMPILATION_CONDITIONS=\$\(inherited\) STORE/);
+  assert.match(readFileSync(new URL('../ios/package.sh', import.meta.url), 'utf8'), /SWIFT_ACTIVE_COMPILATION_CONDITIONS=\\?\$\(inherited\) STORE/);
 });

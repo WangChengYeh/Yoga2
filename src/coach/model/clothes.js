@@ -2,10 +2,10 @@
 // changed for itself, kept on this device and put on again whenever a coach comes, whoever that is. The garments are src/outfits/*.json
 // (made from a photo: npm run outfit-photo, src/outfits/README.md); how cloth lies on a body is wear.js's. null: what she came in.
 import * as THREE from 'three';
-import { net as theNet } from '../../devices/net/index.js?v=0.20.70';
-import { versioned } from '../../versioned.js?v=0.20.70';
-import { OUTFITS } from '../../outfits/index.js?v=0.20.70';
-import { createWear } from './wear.js?v=0.20.70';
+import { net as theNet } from '../../devices/net/index.js?v=0.20.71';
+import { versioned } from '../../versioned.js?v=0.20.71';
+import { OUTFITS } from '../../outfits/index.js?v=0.20.71';
+import { createWear } from './wear.js?v=0.20.71';
 
 export const CLOTHES_KEY = 'yoga2.clothes.v1', KINDS = Object.freeze(['top', 'bottom']);
 /** Where public/outfits/ is: beside the models, on the website and in the apps. */
@@ -38,7 +38,7 @@ export function createClothes({ outfits = OUTFITS, storage = globalThis.localSto
     forget() { try { storage?.removeItem(CLOTHES_KEY); } catch { /* blocked */ } for (const kind of KINDS) { asked[kind]++; if (on[kind]) put(kind, null, null); } }, // what she has on too: the page stays when the coach is changed (issue 1107)
     /** A coach has come, before she is drawn (her materials are made ready once, so changing clothes compiles nothing): in what was worn last time. */
     async arrive(model) {
-      const brought = model?.userData?.yoga2Wear; own = { top: null, bottom: null };
+      const brought = model?.userData?.yoga2Wear; own = { top: null, bottom: null }; for (const kind of KINDS) on[kind] = null; // nothing of the coach before is on this one till it is here: with a bad network the button said 「穿著」, and could not be pressed
       for (const kind of KINDS) if (brought?.[kind]?.picture) { try { const { picture, ...g } = brought[kind]; own[kind] = { ...g, map: await decode(bytes(picture)) }; } catch (error) { onFailure('scene', 'CLOTHES_FAILED', { stage: `own ${kind}`, error }); } }
       const began = performance.now(); body = dress(model); onRuntime('clothes', { phase: 'measured', code: `${Math.round(performance.now() - began)}ms` }); const last = read(); for (const kind of KINDS) if (own[kind] && !find(kind, last[kind])) body.wear(kind, own[kind]); return Promise.all(KINDS.map(kind => { const g = find(kind, last[kind]); return g ? change(kind, g) : false; })); },
   };

@@ -1,6 +1,6 @@
-import { GUIDANCE_TIPS } from '../lesson/guidance.js?v=0.20.70';
-import { inApp } from '../../devices/platform/index.js?v=0.20.70';
-import { ALL_LESSONS, LESSONS, COURSE_DURATION, courseFrame } from '../lesson/course.js?v=0.20.70';
+import { GUIDANCE_TIPS } from '../lesson/guidance.js?v=0.20.71';
+import { inApp } from '../../devices/platform/index.js?v=0.20.71';
+import { ALL_LESSONS, LESSONS, COURSE_DURATION, courseFrame } from '../lesson/course.js?v=0.20.71';
 
 const phrases = {
   slow: ['慢一點','慢一点','放慢','放慢一點','放慢一点','速度調慢','速度调慢','調慢','调慢','慢點','慢点','速度慢一點','速度慢一点'],
@@ -22,7 +22,7 @@ const phrases = {
 export const RESTED = /^我?(?:好了|可以了|不累了|休息(?:好|夠|够)了?)$/;
 /** Pain, dizziness, a fall, now: the course stops, whichever words say it (each lesson: 「有疼痛就馬上停」). 「沒有很痛」 and 「現在好了」 are none.
  *  A question about one (「肩膀痛可以練什麼」「拉筋會痛嗎」) is for the coach; one on stopping or going on with it (「頭暈可以繼續嗎」) is of now. */
-const PAIN = '(?:痛|疼|暈|晕|不舒服|不[太大]舒服|想吐(?![氣气])|抽筋|抽到|拉傷|拉伤|扭到|扭傷|扭伤|受傷|受伤|跌倒|摔倒|胸悶|胸闷|喘不[過过][氣气來来]|(?:不能|[沒没][有辦办]*法?|[無无]法|不太能)呼吸|呼吸(?:困難|困难|不[過过到][來来]?)|吸不到[氣气]|(?<![黃黄])昏[倒了眩昏]|[頭头].{0,2}昏|胸口?.{0,2}[悶闷緊紧]|[難难]受(?!力)|救命)';
+const PAIN = '(?:痛|疼|暈|晕|不舒服|不[太大]舒服|(?<!是)不是[很太]舒服|想吐(?![氣气])|抽筋|抽到|拉傷|拉伤|扭到|閃到|闪到|拉到筋|撞到|扭傷|扭伤|受傷|受伤|[跌摔滑絆绊]倒|[手腳脚腿].{0,2}麻(?![煩烦])|天旋地[轉转]|胸悶|胸闷|喘不[過过上][氣气來来]?|(?:不能|[沒没][有辦办]*法?|[無无]法|不太能)呼吸|呼吸(?:困難|困难|不[過过到][來来]?)|吸不到[氣气]|(?<![黃黄])昏[倒了眩昏]|[頭头].{0,2}昏|胸口?.{0,2}[悶闷緊紧]|[難难]受(?!力)|救命|救我)';
 const NONE = new RegExp(`(?:不[会會是太算怕再很]?|不怎[麼么]|不那[麼么]|[沒没]有?|[沒没][那什][麼么])(?:很|再|有|會|会|受|那麼|那么|特別|特别|覺得|觉得|感覺|感觉|感到|[頭头腰背腿腳脚手肩頸颈]|膝蓋|膝盖|哪[裡里])*${PAIN}|${PAIN}.{0,2}(?:好了|好多了|好很多|好一點|好一点|不見了|不见了|消失|過了|过了)|痛快|疼[愛爱]|[暈晕][車车]|可能`, 'g');
 const HURT = new RegExp(PAIN), BETTER = /(?:現在|现在|已經|已经).{0,2}(?:好了|好多了|[沒没]事|不[痛疼暈晕])/;
 const NOW = /停|等一?下|等我|休息|慢|[沒没][辦办]法|不能|不行|不想|不要|[練练做]到|怎[麼么][辦办]|繼續|继续|重[來来]|跳過|跳过|[換换]|[還还](?:可以|能)|(?:這樣|这样|這裡|这里).{0,3}[痛疼暈晕]/;
@@ -34,11 +34,18 @@ export const UNWELL_SAYS = '先停一下。你不舒服嗎？不舒服就不要�
 export const unwell = (text) => { const said = plainOf(text); return UNWELL.test(said) && !/累死|^(?!我).*[嗎吗]$|哪|怎[麼么]|什[麼么]|會不會|会不会|[為为]何|不會|不会/.test(said); };
 export const HURT_SAYS = '先停下來。還是不舒服就不要再練，找人幫忙或看醫生。';
 export const hurts = (text) => {
-  const said = plainOf(text).replace(NONE, ''); return HURT.test(said) && !BETTER.test(plainOf(text)) && (NOW.test(said) || !ABOUT.test(said) && (FELT.test(said) || !ASKS.test(said)));
+  const said = plainOf(text).replace(/不知道?(?:[為为]什[麼么]|怎[麼么](?:了|回事|搞的)?)/g, '').replace(NONE, ''); return HURT.test(said) && !BETTER.test(plainOf(text)) && (NOW.test(said) || !ABOUT.test(said) && (FELT.test(said) || !ASKS.test(said)));
 };
 const plainOf = (text) => String(text || '').normalize('NFKC').toLowerCase().replace(/[\s，。！？、,.!?：:；;]/g, '');
+/** 「趕快停」「我要停下來」「不能繼續了」「不要做了」: stop, whichever way it is urged. */
+const STOP = /^(?:我|真的|拜託|拜托|求你|[趕赶][快緊紧]|快[點点]?|[馬马]上|立刻|要|想)*停(?:下[來来]?|止|掉)?(?:了|啦|啊|吧)*$|^(?:我們|我们|我|真的|已經|已经)*(?:(?:不想|不能|不要|[沒没][辦办]法|[無无]法)再?(?:[繼继][續续](?:[練练做]|下去)?|[練练做]下去)|不(?:能|要)再?[練练做])(?:了|啦|啊)*$/;
+/** 「不要休息」「不用休息了」: no rest, on with it. */
+const NO_REST = /^(?:我們|我们|我|先|[還还])*(?<!要)(?:不(?:[要用想必]|需要)?|別|别)再?休息(?:了|啦)?$/;
+/** Not understood, and there is a word of harm in it, or 「停」: a lesson waits for the person and does not go on by itself (voice-panel.js runRules).
+ *  A question is answered as ever; 「不要停」「別停」 are no stop. */
+export const alarming = (text) => { const said = plainOf(text).replace(/(?:不[要用會会]?|別|别)停|[停]留|倒(?:[數数立]|.{0,2}[水茶])|停車|停车|吐[氣气納纳]|不[會会痛疼]+/g, '').replace(NONE, ''); return /[痛疼傷伤倒撞暈晕吐救停]/.test(said) && !ABOUT.test(said) && !/[嗎吗哪幾几]|什[麼么]|怎[麼么]|多久|好不好|[會会]不[會会]/.test(said); };
 /** 「休息好了繼續」「沒事了，繼續」「我回來了，繼續」: what was waited for is over, so on. */
-const GO_ON = /(?:好了|[沒没]事了?|回[來来]了?|[完夠够]了?|不[痛疼暈晕累喘]了|不用休息了?|ok)(?:我們|我们|我|那|就|可以|再)*(?:繼續|继续|開始|开始)(?:吧|囉|啰|啦|喔|了)?$/;
+const GO_ON = /(?:好了|[沒没]事了?|回[來来]了?|[完夠够]了?|不[痛疼暈晕累喘]了|不[用要]?休息了?|ok)(?:我們|我们|我|那|就|可以|再)*(?:(?:繼續|继续|開始|开始)(?:[練练]習|[练練]习|上[課课]|[帶带]?[練练](?:瑜[伽珈])?|做)?|上[課课]|[練练][習习]|[練练]瑜[伽珈])(?:吧|囉|啰|啦|喔|了)?$/;
 // Said on leaving, what is still to come: 「我去上廁所，回來繼續」「等我一下，好了繼續」: she waits.
 const LATER = /去(?![完过過])|等|先|再(?:繼續|继续|開始|开始)(?!吧)|(?:[完夠够來来]|[^了]好)再(?:繼續|继续|開始|开始)|[暂暫]停(?!好了|完了)|(?<!不)累了|接.{0,2}[電电][話话]|按[門门][鈴铃]/;
 // How people say one of the words above: 「我要暫停」「Luna，等一下喔」「慢一點啦」.
@@ -79,6 +86,8 @@ export function classifyUtterance(text, { exact = false } = {}) {
   // Everyday ways of saying the same thing, anywhere in a short sentence.
   if (normalized.length <= 20 && hurts(text) && (!exact || new RegExp(`${PAIN}了?$`).test(normalized))) return 'pause';
   if (!exact && (hurts(text) || unwell(text))) return 'pause'; // in a long sentence too
+  if (!exact && STOP.test(whole)) return 'pause';
+  if (!exact && NO_REST.test(whole)) return 'resume';
   if (!exact && normalized.length <= 20 && GO_ON.test(normalized) && !/什麼時候|什么时候|幾點|几点/.test(normalized)) return LATER.test(normalized) ? 'pause' : 'resume';
   if (!exact && normalized.length <= 20) for (const [intent, pattern] of LOOSE) if (pattern.test(normalized)) return intent;
   if (!exact && ASKS_POSE.test(whole.replace(ASKING, '').replace(ASKED_SO, ''))) return 'pose';

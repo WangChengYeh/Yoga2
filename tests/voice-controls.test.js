@@ -126,6 +126,7 @@ test('everyday sentences map by rule, without the AI', () => {
   for (const [text, op] of [['動作可以快一點嗎', 'speed'], ['速度正常就好', 'speed'], ['這個動作我不想做', 'lesson'], ['畫面太小了', 'toggle'], ['教練先不要講話', 'click']]) assert.equal(classifyControl(text)?.op, op, text);
   assert.equal(classifyControl('速度正常就好').speed, 1);
   assert.ok(isYes('對') && isYes('好的') && isYes('對啊') && !isYes('不要') && !isYes('對不起'));
+  for (const text of ['對對對', '好好好', '是是是', '沒錯沒錯']) assert.ok(isYes(text), `issue 2426: ${text}`);
   for (const text of ['要', '要！', '可以', '教練，好', '我要']) assert.ok(isYes(text), text); // issue 376: 「要」 was taken off as a polite word, and nothing was left
 });
 
@@ -217,4 +218,9 @@ test('issue 2150: 「取消靜音」 and 「可以說話了」 make her heard ag
   cues.checked = true; answers.checked = false; assert.doesNotMatch(run('取消靜音'), /已經是/); assert.equal(answers.checked, true); assert.deepEqual(page.changes, [['voice-output', 'change', true]]);
   cues.checked = false; assert.match(run('可以說話了'), /開啟帶練語音/); assert.equal(cues.checked, true);
   assert.match(run('取消靜音', false), /「聲音」關著/);
+});
+test('issue 2150: 「快一點」 is one step faster than now, as 「慢一點」 is one slower: after 「慢一點」 it is the normal speed again, not one and a half times', () => {
+  for (const [from, words, to, says] of [[.5, '快一點', 1, /一倍速/], [.5, '太慢了', 1, /一倍速/], [.25, '動作可以快一點嗎', .5, /慢動作兩倍/], [1, '快一點', 1.5, /一點五倍速/], [1, '太慢了', 1.5, /一點五倍速/], [.5, '一點五倍', 1.5, /一點五倍速/], [1.5, '快一點', 1.5, /已經是最快/]]) {
+    const h = harness({ speed: from }); assert.match(h.run(words), says, `${from} ${words}`); assert.equal(h.state.speed, to, `${from} ${words}`);
+  }
 });

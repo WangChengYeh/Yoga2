@@ -5,8 +5,8 @@
 // What is Yoga2's: the target is the coach's own pose at this moment (her bones, skeleton.js), not a drawing of a still
 // pose, and points are [x, y] in the camera picture (0…1, x to the picture's right, y down), as MediaPipe gives them.
 
-import { FOLD_ROOM, foldShort, warningOf } from './pose-body.js?v=0.20.70';
-import { offMat, seatUp, spokenCue } from './spoken-cue.js?v=0.20.70';
+import { FOLD_ROOM, foldShort, warningOf } from './pose-body.js?v=0.20.71';
+import { offMat, seatUp, spokenCue } from './spoken-cue.js?v=0.20.71';
 
 export const JOINTS = Object.freeze([
   { key: 'lsh', name: '左肩', a: 13, b: 11, c: 23, cue: '調整左手臂高度，讓上臂與軀幹夾角接近目標' },
@@ -81,7 +81,7 @@ export const POSE_INFO = Object.freeze({
   戰士二式: { sec: 25, breath: '吸氣延展脊柱，吐氣沉髖', muscle: '股四頭肌、臀肌、肩臂耐力', caution: '前膝對齊第二腳趾、不內扣；骨盆不必硬轉正；後腳踩穩，軀幹直立不前傾；脖子不舒服就看前方，不轉頭；高血壓先諮詢，不要久停；左右各做一次。', cue: '雙臂水平打開，前膝彎曲對齊腳尖。' },
   三角式: { sec: 25, breath: '吸氣拉長側腰，吐氣加深側彎', muscle: '側腰和核心、肩膀手臂、臀中肌和大腿、頸部', caution: '雙腿伸直但不鎖膝；手輕放小腿或磚塊，不硬壓；背不拱、臀部不往後推，胸口朝前；脖子不舒服就看前方，不抬頭；高血壓看地板、上手不舉高，頭暈就停。', cue: '雙腿打直，身體向側邊延展，上下手成一直線。' },
   下犬式: { sec: 30, breath: '吐氣時臀部往後往上推', muscle: '肩背、腿後肌群、小腿', caution: '手掌平均壓地、手指張開；背打直優先於腿伸直，膝蓋可微彎，腳跟不必落地；手腕不舒服，掌根下墊捲起的毛巾；頭低於心臟，高血壓、青光眼或頭暈不要做或縮短停留。', cue: '臀部往天花板推，手腳拉長成倒 V。' },
-  貓牛式: { sec: 40, breath: '吸氣凹背抬頭，吐氣拱背低頭', muscle: '脊柱活動度、核心、肩胛穩定', caution: '手腕在肩膀正下方、膝蓋在髖正下方；動作放慢跟呼吸走，腰不舒服縮小幅度；脖子有傷，頭跟背成一直線。', cue: '四足跪姿，吸氣凹背、吐氣拱背，慢慢交替。' },
+  貓牛式: { sec: 40, breath: '吸氣凹背抬頭，吐氣拱背低頭', muscle: '脊柱活動度、核心、肩胛穩定', caution: '手腕在肩膀正下方、膝蓋在髖正下方；動作放慢跟呼吸走，腰不舒服縮小幅度；脖子有傷，頭跟背成一直線；骨質疏鬆、椎間盤突出，先諮詢專業人員。', cue: '四足跪姿，吸氣凹背、吐氣拱背，慢慢交替。' },
   眼鏡蛇式: { sec: 20, breath: '吸氣抬胸，吐氣放鬆肩膀', muscle: '背部伸肌、臀肌、胸口開展', caution: '手肘微彎不鎖死，恥骨貼地；腰有壓迫感就降低高度，下巴微收；孕期不要趴著做，先諮詢專業人員。', cue: '手掌在胸口旁，吸氣把胸口往前上方抬。' },
   嬰兒式: { sec: 45, breath: '深呼吸，吐氣時全身放鬆下沉', muscle: '背部放鬆、髖部開展、肩背伸展', caution: '額頭可墊毛巾；膝蓋不舒服，大腿和小腿之間墊毛巾，孕期或膝傷請先諮詢專業人員。', cue: '臀部坐向腳跟，雙手往前伸長，額頭放鬆。' },
 });

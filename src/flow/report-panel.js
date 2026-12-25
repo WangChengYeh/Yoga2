@@ -1,9 +1,9 @@
-import { APP_VERSION } from '../release.js?v=0.20.70';
-import { pairedFrame, viewportDiagnostics, reportFiles, reportIsLocal } from './report-core.js?v=0.20.70';
-import { nativeSaver, saveFile, savedMessage } from '../devices/platform/save-file.js?v=0.20.70';
-import { staleFiles } from '../versioned.js?v=0.20.70';
-import { el } from '../devices/display/dom.js?v=0.20.70';
-import { hostHeaders, createHost, HOST_FILE, untilAnswer } from '../devices/net/host.js?v=0.20.70';
+import { APP_VERSION } from '../release.js?v=0.20.71';
+import { pairedFrame, viewportDiagnostics, reportFiles, reportIsLocal } from './report-core.js?v=0.20.71';
+import { nativeSaver, saveFile, savedMessage } from '../devices/platform/save-file.js?v=0.20.71';
+import { staleFiles } from '../versioned.js?v=0.20.71';
+import { el } from '../devices/display/dom.js?v=0.20.71';
+import { hostHeaders, createHost, HOST_FILE, saidBy, untilAnswer } from '../devices/net/host.js?v=0.20.71';
 
 /** The window the screenshot's copy is laid out in: the stage's own size on screen, never the keyboard-shortened window. */
 export const stageWindow=rect=>({windowWidth:Math.round(rect.width),windowHeight:Math.round(rect.height)});
@@ -181,7 +181,7 @@ export function setupReportPanel({capture,endpoint,addressFile=REPORT_URL_FILE,w
       const zip=report.files.find(file=>file.name==='report.zip')?.blob;if(!zip)throw new Error('回報缺少 ZIP');
       message(reportIsLocal(target)?`正在傳送回報（測試：送到這台電腦的 ${new URL(target).host}）…`:'正在傳送回報…');onEvent('report-send',{phase:'start'});
       const response=await untilAnswer((...a)=>win.fetch(...a),`${target.replace(/\/$/,'')}/api/report`,{method:'POST',headers:{...hostHeaders(target),'Content-Type':'application/zip','X-Report-Id':report.id,...(note?{'X-Report-Note':encodeURIComponent(note)}:{})},body:zip});
-      const result=await response.json().catch(()=>({}));
+      const result=await saidBy(response);
       if(response.status===429)retryAt=now()+Math.max(1,Number(result.wait)||30)*1000; // as long as the server says (issue 1322: ten minutes each time)
       if(!response.ok)throw new Error(result.error||`HTTP ${response.status}`);
       if(!/^https:\/\/github\.com\/WangChengYeh\/Yoga2\/issues\/\d+$/.test(result.url||''))throw new Error('回報服務沒有回傳 issue 連結');
@@ -207,10 +207,10 @@ export function setupReportPanel({capture,endpoint,addressFile=REPORT_URL_FILE,w
   }
   const answerButton=el(doc,'voice-reply-report');
   // #1659: like 回報問題, it says first that the report is public; only a second tap within ANSWER_CONFIRM_MS sends it.
-  let confirmUntil=0;
+  let confirmUntil=0,confirmed=''; // the answer that was there at the first tap: she may have said something else since (issue 2394)
   const onAnswer=async()=>{
-    if(now()>confirmUntil){confirmUntil=now()+ANSWER_CONFIRM_MS;answerButton.textContent=ANSWER_CONFIRM;later(()=>{if(now()>=confirmUntil&&answerButton.textContent===ANSWER_CONFIRM)answerButton.textContent='回報這句';},ANSWER_CONFIRM_MS);return;}
-    confirmUntil=0;answerButton.disabled=true;const got=await reportAnswer({answer:el(doc,'voice-reply')?.textContent});if(disposed)return;answerButton.textContent=got.ok?'已回報，謝謝':got.why;later(()=>{answerButton.disabled=false;answerButton.textContent='回報這句';},4000);};
+    if(now()>confirmUntil){confirmUntil=now()+ANSWER_CONFIRM_MS;answerButton.textContent=ANSWER_CONFIRM;confirmed=el(doc,'voice-reply')?.textContent;later(()=>{if(now()>=confirmUntil&&answerButton.textContent===ANSWER_CONFIRM)answerButton.textContent='回報這句';},ANSWER_CONFIRM_MS);return;}
+    confirmUntil=0;answerButton.disabled=true;const got=await reportAnswer({answer:confirmed});if(disposed)return;answerButton.textContent=got.ok?'已回報，謝謝':got.why;later(()=>{answerButton.disabled=false;answerButton.textContent='回報這句';},4000);};
   answerButton?.addEventListener('click',onAnswer); // #1753: taken off in dispose(), and nothing changed once disposed
   return {reportAnswer,dispose(){disposed=true;answerButton?.removeEventListener?.('click',onAnswer);for(const id of timers)clearTimeout(id);timers.clear();if(localURL)win.URL.revokeObjectURL(localURL);localURL=null;link.hidden=true;link.removeAttribute?.('href');}};
 }
