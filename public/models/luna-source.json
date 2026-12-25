@@ -6,8 +6,8 @@
   "source_page": "https://github.com/WangChengYeh/Avatar",
   "source_url": "chatgpt_avatar_001_release_1.7_rigged_lit.glb",
   "source_sha256": "99a1069162c8bfc212b820872cf48fceb5d2e346cf358e57b04bcc0dd761fa42",
-  "output_sha256": "cdc17c3eb41563b678155ec4e2afefefcd38211f15784b62fc0262a6d686ed12",
-  "output_bytes": 12262060,
+  "output_sha256": "f3fdd0ddfc44342b07f100d7d9666731de0c6da5df85d7079e06478f0635c51d",
+  "output_bytes": 12320532,
   "triangles": 190259,
   "base_texture_max_size": 4096,
   "other_texture_max_size": 4096,
@@ -28,7 +28,10 @@
     "2026-12-25 #2232. 「膝蓋收進去、看得到膝蓋骨；小腿肚在小腿上段，往腳踝順順地變細；大腿往膝蓋順順地收。」 tools/coach-glb/luna_legs_2232/build_legs.py. 927 Body vertices. Sculpt the anterior and medial thigh, knee and upper calf. Shade the two kneecaps only. Keep all Y positions. 12361484 → 12363204 bytes.",
     "2026-12-25 #2230. 「要改成一條往外凸的弧線」「顏色要深回去、數量少一點、分成幾撮」 tools/coach-glb/luna_cheek_2230/finish.py. 12363204 → 12279292 bytes. Front smile, lower cheek midpoint relative to the 1448–1420 mm chord, mean of both sides: −0.44 → +1.24 mm (AI +1.16). Round the centre of the crown by up to 2.80 mm and lift the chin underside by up to 1.30 mm, tapering before the seam. Restore the roundness behind the swept hairline, soften the right cheek transition by up to 0.242 mm, and comb the dark fringe with the existing 23 strips. Keep all 229 jaw seam pairs welded.",
     "2026-12-25 #2230. 「保留乙的臉型和髮色，瀏海照 #2346 的細度，其他要修的照 #2230 寫的做。」 tools/coach-glb/luna_cheek_2230/groom.py. #2348 12279292 → 12262060 bytes. Give 23 hair ribbons independent tapered textures instead of three shared strips. Warm the temple ends and spread the ridge above the ears. Add swept luminance detail without shifting the block means or chroma. Lower cheek bow at 1434 mm stays +1.237 mm in a smile.",
-    "2026-12-26 #2230. Round the lateral cheeks from #2348 after the #2358 groom. Keep the 30 mm mouth anchors in place. Preserve the softened tear ducts, hair, atlases and face expression deltas. Refit only the outer LipPatch mouthClosed depth as approved by ChengYeh."
+    "2026-12-26 #2230. Round the lateral cheeks from #2348 after the #2358 groom. Keep the 30 mm mouth anchors in place. Preserve the softened tear ducts, hair, atlases and face expression deltas. Refit only the outer LipPatch mouthClosed depth as approved by ChengYeh.",
+    "2026-12-26 #2371 「正面下半臉太窄，要加寬、加圓」「嘴角外側有一條斜的凹溝，45 度和打側光時最明顯，要補平，左右臉頰深度要一樣」。luna_relief_2371/shape.py widens the jaw on both sides, fits a common surface across the smile and preserves all speech deltas. At y=1395 mm the lower chin span increases from 43 to 45 mm. Maximum bilateral depth differences 30–55 mm off centre fall from 1.299 to 0.087 mm at the upper lip, 1.432 to 0.184 mm at the mouth.",
+    "2026-12-26 #2371 「頭頂和耳朵上方的頭髮糊成一片，髮絲要更細、更清楚」「小腿往外彎和短褲邊緣的鋸齒」。luna_fibres_2371/finish_luna.py adds fine luminance strands, straightens the calves and filters the coverage of both hems.",
+    "2026-12-26 #2371 45° 下巴底線略低，保留加圓的寬度，底部兩旁各往上收最多 0.44 mm。luna_fibres_2371/lift.py"
   ],
   "build": "xargs -0 python tools/coach-glb/glb_edit.py avatar_001_rigged_lit.glb luna.glb --lock model_lock.json < avatar_001.args && python tools/coach-glb/mouth_open.py luna.glb luna.glb && python tools/coach-glb/teeth.py luna.glb luna.glb && python tools/coach-glb/mouth_closed.py luna.glb luna.glb && python tools/coach-glb/recolour.py luna.glb luna.glb --top '#c7b6e8' --shorts '#3a3a48' --hair '#3b2a22' && python tools/coach-glb/one_sided.py luna.glb luna.glb && python tools/coach-glb/luna_studio/edit.py luna.glb luna.glb && python tools/coach-glb/seam_paint.py luna.glb luna.glb && python tools/coach-glb/weld_seam.py luna.glb luna.glb && python tools/coach-glb/lip_patch.py luna.glb luna.glb",
   "origin": "The author's own avatar, made in the Avatar project (avatar_001) on a MakeHuman body (CC0), AI-assisted. Parts by others: top by punkduck (CC BY 3.0), hair by Rehman Polanski (CC0). Not the Grab3D model the coach was made from before 2026-12-13.",
@@ -132,5 +135,33 @@
     "command": "python3 tools/coach-glb/luna_cheek_2230/round_face.py Groomed.glb Round.glb && python3 tools/coach-glb/luna_cheek_2230/refit.py Round.glb Luna.glb",
     "instructions": "tools/coach-glb/luna_cheek_2230/README.md",
     "scope": "Round the lower cheek sections and blend the inner eye corners. Retain the smile and teeth. Move lashes and eye surfaces with the skin, weld the jaw, restore LipPatch last and reseat its outer edge with refit.py."
+  },
+  "luna_relief_2371_finish": {
+    "after": "luna_round_2371_finish",
+    "input_sha256": "cdc17c3eb41563b678155ec4e2afefefcd38211f15784b62fc0262a6d686ed12",
+    "command": "python3 tools/coach-glb/luna_relief_2371/shape.py Luna.glb Relief.glb",
+    "instructions": "tools/coach-glb/luna_relief_2371/README.md",
+    "scope": "Widen the chin, support the lower jaw and even the cheek arcs. Weld the unchanged seam and restore LipPatch last."
+  },
+  "luna_ease_2371_finish": {
+    "after": "luna_relief_2371_finish",
+    "input_sha256": "44ac1edfde93574f1b492736479034daec4867472bf9be2d8d5d0a2cdbbd98b6",
+    "command": "python3 tools/coach-glb/luna_fibres_2371/ease.py Relief.glb Ease.glb",
+    "instructions": "tools/coach-glb/luna_fibres_2371/README.md",
+    "scope": "Ease the closed-lip 45-degree jaw contour by up to 0.34 mm, keeping lip morphs unchanged."
+  },
+  "luna_fibres_2371_finish": {
+    "after": "luna_ease_2371_finish",
+    "input_sha256": "abbd40b48b6a9d7273dbaadc81d684c332f39de10bea554c0b62528ed98b7fe4",
+    "command": "python3 tools/coach-glb/luna_fibres_2371/finish_luna.py Ease.glb Luna.glb",
+    "instructions": "tools/coach-glb/luna_fibres_2371/README.md",
+    "scope": "Comb crown and temple hair, reduce calf bow and soften the shorts hem. Leave all facial geometry unchanged and restore LipPatch last."
+  },
+  "luna_chin_lift_2371_finish": {
+    "after": "luna_fibres_2371_finish",
+    "input_sha256": "165045151d6821ca5d5084da97968bcde77674b07f449ee4646be9621c45974c",
+    "command": "python3 tools/coach-glb/luna_fibres_2371/lift.py Fibres.glb Luna.glb",
+    "instructions": "tools/coach-glb/luna_fibres_2371/README.md",
+    "scope": "Ease the underside of the chin upward by up to 0.44 mm for the oblique silhouette and weld the seam before returning the lip patch."
   }
 }
