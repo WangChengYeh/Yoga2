@@ -13,7 +13,7 @@ function make({ wifi = true, cloud = true, agrees = true, on = {} } = {}) {
 }
 test('issue 2338: the phone\'s own AI at first; my LLM only after the consent, and then the outside AIs\' Wi-Fi is shut and the host\'s line open', async () => {
   let h = make({ agrees: false, on: { wifi: true } }); assert.equal(h.mode.mode, 'mcp', 'what is on already'); await h.choose('mac'); assert.equal(h.asked, 1); assert.deepEqual(h.did, []); assert.equal(h.shown, 'mcp', 'not agreed: as it was');
-  h = make({ on: { wifi: true } }); await h.choose('mac'); assert.deepEqual(h.did, ['wifi false', `cloud true ${AGREED}`, 'mac true']); assert.deepEqual(['remote-control', 'cloud-control', 'cloud-paired', 'mac-ai-note'].map(h.seen), [false, true, false, true], 'the pairing can be typed there too'); assert.equal(h.shown, 'mac');
+  h = make({ on: { wifi: true } }); await h.choose('mac'); assert.deepEqual(h.did, ['wifi false', `cloud true ${AGREED}`, 'mac true']); assert.deepEqual(['remote-control', 'cloud-control', 'cloud-paired', 'mac-ai-note'].map(h.seen), [false, true, false, true], 'the pairing can be typed there too'); h.C.paired = true; h.mode.show(); assert.equal(h.seen('cloud-control'), false, 'paired: nothing of who is logged in for MCP'); assert.equal(h.shown, 'mac');
   h = make(); assert.equal(h.mode.mode, 'local'); assert.equal(h.shown, 'local'); assert.deepEqual(['remote-control', 'cloud-control', 'mac-ai-note'].map(h.seen), [false, false, false]);
 });
 test('issue 2338: going over to MCP cuts my LLM at once and opens nothing by itself: its own switch does, with the consent; back to the phone shuts everything', async () => {

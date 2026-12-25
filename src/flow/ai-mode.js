@@ -7,7 +7,7 @@
 import { el } from '../devices/display/dom.js?v=0.20.65';
 import { askConsent, AGREED } from '../devices/platform/ai-consent.js?v=0.20.65';
 
-const SEEN = { 'remote-control': ['mcp'], 'cloud-control': ['mcp', 'mac'], 'cloud-switch-row': ['mcp'], 'cloud-paired': ['mcp'], 'cloud-note': ['mcp'], 'mac-ai-status': ['mac'], 'mac-ai-note': ['mac'] };
+const SEEN = { 'remote-control': ['mcp'], 'cloud-control': ['mcp', 'mac'] /* the pairing, till it is done */, 'cloud-switch-row': ['mcp'], 'cloud-paired': ['mcp'], 'cloud-note': ['mcp'], 'mac-ai-status': ['mac'], 'mac-ai-note': ['mac'] };
 
 export function setupAIMode({ document, wifi = null, cloud = null, mac = null, consent = askConsent, onRuntime = () => {} }) {
   const card = el(document, 'ai-mode'); if (!card || !(wifi || cloud)) return null;
@@ -17,7 +17,7 @@ export function setupAIMode({ document, wifi = null, cloud = null, mac = null, c
     const mode = now(); card.hidden = false; $('ai-mode-mac-row').hidden = !(mac && cloud?.offered);
     for (const m of MODES) $(`ai-mode-${m}`).checked = m === mode;
     // Of the cards below only what this mode needs is seen; my LLM needs the cloud's line and its pairing, not how an outside AI logs in.
-    for (const [id, modes] of Object.entries(SEEN)) el(document, id)?.classList?.toggle('of-another-mode', !modes.includes(mode));
+    for (const [id, modes] of Object.entries(SEEN)) el(document, id)?.classList?.toggle('of-another-mode', !modes.includes(mode) || id === 'cloud-control' && mode === 'mac' && cloud?.paired === true /* 「Claude 登入過，可以操作 App」 stood under my LLM, where it may not */);
     mac?.show();
   };
   async function pick(mode) {
