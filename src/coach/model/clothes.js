@@ -2,10 +2,10 @@
 // changed for itself, kept on this device and put on again whenever a coach comes, whoever that is. The garments are src/outfits/*.json
 // (made from a photo: npm run outfit-photo, src/outfits/README.md); how cloth lies on a body is wear.js's. null: what she came in.
 import * as THREE from 'three';
-import { net as theNet } from '../../devices/net/index.js?v=0.20.63';
-import { versioned } from '../../versioned.js?v=0.20.63';
-import { OUTFITS } from '../../outfits/index.js?v=0.20.63';
-import { createWear } from './wear.js?v=0.20.63';
+import { net as theNet } from '../../devices/net/index.js?v=0.20.64';
+import { versioned } from '../../versioned.js?v=0.20.64';
+import { OUTFITS } from '../../outfits/index.js?v=0.20.64';
+import { createWear } from './wear.js?v=0.20.64';
 
 export const CLOTHES_KEY = 'yoga2.clothes.v1', KINDS = Object.freeze(['top', 'bottom']);
 /** Where public/outfits/ is: beside the models, on the website and in the apps. */

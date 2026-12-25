@@ -1,7 +1,7 @@
 // Pure functions over the level data: numbers, chapters, gate places, what is open.
 // They take the data as arguments, so the tests can run them on 100 made-up levels.
 
-import { HILL_SPOT, ROAD_UP, onHill, onRoadUp } from './hill.js?v=0.20.63';
+import { HILL_SPOT, ROAD_UP, onHill, onRoadUp } from './hill.js?v=0.20.64';
 
 // Levels in play order, each with its number (1…), chapter and place in the chapter.
 export function levelOrder(levels, chapters) {
