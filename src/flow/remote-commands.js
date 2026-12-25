@@ -9,6 +9,8 @@ import { SPEEDS } from '../coach/lesson/course.js?v=0.20.72';
 const none = { type: 'object', properties: {}, additionalProperties: false };
 const takes = (properties, required = Object.keys(properties)) => ({ type: 'object', properties, required, additionalProperties: false });
 export const SAY_MOST = 200; // characters she is given to say at once
+// The camera's words, as devices/stage-camera hold() takes them; reset and overview are done otherwise.
+const CAMERA = { closeup: { name: 'closeup' }, whole: { name: 'whole' }, front: { name: 'front' }, left: { name: 'left' }, right: { name: 'right' }, back: { name: 'back' }, closer: { closer: 1 / .7 }, farther: { closer: .7 }, higher: { upBy: 15 }, lower: { upBy: -15 }, turn_left: { turnBy: 30 }, turn_right: { turnBy: -30 }, reset: null, overview: null };
 const GROUPS = [
   ['看現在', [
     ['get_state', '現在在哪裡、上課進度、速度、選單開著沒、教練有沒有在講話。', none],
@@ -42,11 +44,14 @@ const GROUPS = [
     ['start_tour', 'Tour：從第 1 關每一關走一次。', none], ['stop_tour', '停止 Tour。', none],
     ['start_yoga', 'Yoga：在瑜伽館一堂接一堂上完每堂課。', none], ['stop_yoga', '停止 Yoga。', none],
     ['set_option', '顯示選項：power_saving 省電模式、skeleton 教練骨架、body_marks 受力點和肌肉。', takes({ name: { type: 'string', enum: ['power_saving', 'skeleton', 'body_marks'] }, on: { type: 'boolean' } })],
-    ['view', '上課時從哪一面看教練；reset 還原遠近和角度。', takes({ side: { type: 'string', enum: ['front', 'side', 'back', 'reset'] } })],
+  ]],
+  ['拍教練的鏡頭', [
+    ['camera', '拍教練的鏡頭（不是使用者的相機），上課、每一關的表演、小鎮都能用，會跟著她走：closeup 臉部特寫（和眼睛一樣高）、whole 全身、front 正面、left 她的左邊、right 她的右邊、back 背面、closer 拉近、farther 拉遠、higher 升高、lower 降低、turn_left 往她的左邊轉 30 度、turn_right 往她的右邊轉 30 度、reset 還原成 App 自己的鏡頭、overview 俯瞰整個小鎮（只在小鎮）。現在的角度和距離在 get_state 的 view。換地方會自動還原。', takes({ action: { type: 'string', enum: Object.keys(CAMERA) } })],
+    ['camera_to', '把鏡頭放到指定的位置，沒寫的不變。turn：繞著她的角度，0 正面、90 她的左邊、180 背面、-90 她的右邊；up：比她的眼睛高幾度，0 平視，負的是從下往上拍；distance：離她的眼睛幾公尺。碰到牆或地面會停在前面。', takes({ turn: { type: 'number', minimum: -180, maximum: 180 }, up: { type: 'number', minimum: -80, maximum: 89 }, distance: { type: 'number', minimum: .3, maximum: 400 } }, [])],
   ]],
   ['小鎮和關卡', [
-    ['go_to_town', '離開瑜伽館，到外面的小鎮。走路、跳舞、坐計程車、移動鏡頭都要先到小鎮。', none],
-    ...COACH_TOOLS.map(t => [t.name, t.description, { additionalProperties: false, ...t.inputSchema }]),
+    ['go_to_town', '離開瑜伽館，到外面的小鎮。走路、跳舞、坐計程車、俯瞰都要先到小鎮。', none],
+    ...COACH_TOOLS.filter(t => t.name !== 'camera').map(t => [t.name, t.description, { additionalProperties: false, ...t.inputSchema }]),
     ['again_level', '這一關再做一次（過關後）。', none],
     ['skip_show', '跳過表演，直接上課。', none],
   ]],
@@ -57,7 +62,7 @@ const LOOKS = new Set(['get_state', 'is_speaking', 'list_lessons', 'list_levels'
 const hints = name => Object.freeze({ readOnlyHint: LOOKS.has(name), destructiveHint: false, openWorldHint: false });
 export const REMOTE_GROUPS = Object.freeze(GROUPS.map(([name, tools]) => Object.freeze({ name, tools: Object.freeze(tools.map(([n, description, inputSchema]) => Object.freeze({ name: n, description, inputSchema, annotations: hints(n) }))) })));
 export const REMOTE_TOOLS = Object.freeze(REMOTE_GROUPS.flatMap(g => g.tools));
-const TOOL = new Map(REMOTE_TOOLS.map(t => [t.name, t])), COACH = new Set([...COACH_TOOLS.map(t => t.name), 'again_level']), OF_LEVELS = new Set(LEVEL_TOOLS);
+const TOOL = new Map(REMOTE_TOOLS.map(t => [t.name, t])), COACH = new Set([...COACH_TOOLS.map(t => t.name).filter(n => n !== 'camera'), 'again_level']), OF_LEVELS = new Set(LEVEL_TOOLS);
 
 /** What is wrong with the arguments, in words, or null. */
 export function wrongArguments({ inputSchema: s }, args) {
@@ -78,7 +83,7 @@ export function wrongArguments({ inputSchema: s }, args) {
 /**
  * app: what the page gives (app.js): ready(), state() → what get_state says, courses() → [{ id, name, current, lessons: [{ number, name, seconds }] }], levels() → the
  * levels' flow or null, town() → play-mode's { active(), api } or null, lesson: { start(number), open(course, number), dispatch(action) }, inLesson(), inHall() (in the yoga hall, no Tour on),
- * menu: { open(), close() }, press(id): the button's own press, option(name) → { on, press() }, view(side), say(text) → false when her voice is off,
+ * menu: { open(), close() }, press(id): the button's own press, option(name) → { on, press() }, look: { hold(what) → false: she is not there, reset(), now() → the numbers, kitten() } (the camera on her), say(text) → false when her voice is off,
  * speaking() → { speaking, waiting }, picture() → { mime, base64 } | Promise, camera() → the same or null when it is not on, pose(), talk(since), context({ since, next })
  * → null: no such page, microphone(on), sound(part, on), localAI(on), cameraOff() → { ok, text } | { ok: false, error }.
  * → { list(), call(name, args) → Promise<{ ok, text?, data?, image?, error?, why? }> }; why: 'unknown' | 'arguments' | 'now' (it cannot be done now) | 'failed'.
@@ -94,6 +99,7 @@ export function createRemoteCommands(app) {
     if (Boolean(flow.tourRunning) === start) return no(start ? 'Tour 或 Yoga 正在走，先停下來。' : '現在沒有在走。');
     app.press(which); return did(start ? '開始了。' : '停下來了。');
   };
+  const held = what => { app.menu.close(); return app.look.hold(what) ? did('好，鏡頭過去了。', app.look.now()) : no('教練還沒出來，等一下再試。'); };
   const does = {
     get_state: () => did('', app.state()),
     is_speaking: () => did('', app.speaking()),
@@ -126,7 +132,16 @@ export function createRemoteCommands(app) {
     start_tour: () => run('tour-start', true), stop_tour: () => run('tour-start', false),
     start_yoga: () => run('yoga-start', true), stop_yoga: () => run('yoga-start', false),
     set_option({ name, on }) { const o = app.option(name); if (o.on !== on) o.press(); return did(on ? '打開了。' : '關掉了。'); },
-    view({ side }) { if (!app.inLesson()) return no('這是上課用的；在小鎮用 camera。'); app.view(side); return did('好。'); },
+    camera({ action }) {
+      if (app.look.kitten()) return no('現在是近看貓的畫面，先離開貓再調鏡頭。');
+      if (action === 'overview') {
+        const town = app.town(); if (!town?.active() || app.levels()?.inLevel()) return no('俯瞰只在小鎮用。先用 go_to_town。');
+        app.menu.close(); app.look.reset(); const r = town.api.call('camera', { action }); return r.ok ? did('好，俯瞰小鎮。', app.look.now()) : no(r.error);
+      }
+      if (action === 'reset') { app.look.reset(); return did('還原成 App 自己的鏡頭了。', app.look.now()); }
+      return held(CAMERA[action]);
+    },
+    camera_to: ({ turn, up, distance }) => (app.look.kitten() ? no('現在是近看貓的畫面，先離開貓再調鏡頭。') : held({ turn, up, distance })),
     go_to_town() { const town = app.town(); if (!town) return no('小鎮還在準備，等一下再試。'); app.menu.close(); if (app.levels()?.inLevel()) return said(town.api.call('back_to_map')); /* in a show she is out of the hall too, and not in the town */ return did(town.active() ? '已經在小鎮了。' : town.api.call('set_play_mode', { on: true }).text || '好，到小鎮。'); },
     skip_show() { const said = show(parseShowPhrase('跳過').name); if (said) app.menu.close(); return said ? did(said) : no('現在沒有表演。'); },
   };

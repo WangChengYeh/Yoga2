@@ -39,8 +39,8 @@ export function createBorrowed({ storage = globalThis.localStorage, set }) {
   };
 }
 
-/** state: the playback; levels(), playMode(), voice(): read when asked (they load late); draw() → the stage's canvas just drawn, or null; view(side): the lesson's views. */
-export function setupRemote({ document, window, version, state, dispatch, lessonPanel, menu, levels, playMode, voice, view, draw, coachName = () => null, onRuntime = () => {}, pose = () => null /* the pose panel */, media = () => null /* flow/default-media.js */, sensors = () => null /* human and coach, as the app's own AI has them */, effort = () => '', call = () => false /* another app has a call (devices/platform/sound-session.js) */, sound = null /* { heard(part), turn(part, on) } (devices/sound-out) */, quietAI = () => {} /* the app's own AI is not wanted now */, onOpen = () => {} /* an AI may come in now, or not any more */, device = () => ({}) }) {
+/** state: the playback; levels(), playMode(), voice(): read when asked (they load late); draw() → the stage's canvas just drawn, or null. */
+export function setupRemote({ document, window, version, state, dispatch, lessonPanel, menu, levels, playMode, voice, look = null /* the camera on her: { hold(what), reset(), now(), kitten() } */, draw, coachName = () => null, onRuntime = () => {}, pose = () => null /* the pose panel */, media = () => null /* flow/default-media.js */, sensors = () => null /* human and coach, as the app's own AI has them */, effort = () => '', call = () => false /* another app has a call (devices/platform/sound-session.js) */, sound = null /* { heard(part), turn(part, on) } (devices/sound-out) */, quietAI = () => {} /* the app's own AI is not wanted now */, onOpen = () => {} /* an AI may come in now, or not any more */, device = () => ({}) }) {
   const inTown = () => Boolean(playMode()?.active()) && !levels()?.inLevel(), inHall = () => !playMode()?.active() && !levels()?.inLevel() && !levels()?.tourRunning;
   const phase = () => levels()?.state.phase ?? 'map', inLesson = () => state.ready && (levels()?.inLevel() ? phase() === 'lesson' : !inTown());
   const press = id => el(document, id)?.click();
@@ -85,7 +85,7 @@ export function setupRemote({ document, window, version, state, dispatch, lesson
     },
     localAI: on => { borrowed.turn('app-ai', is('app-ai'), on); return { ok: true, text: on ? 'App 自己的 AI 會打開（上課時）。' : 'App 自己的 AI 關了，連線結束會還原。' }; },
     cameraOff: () => { media()?.setCamera(false); return { ok: true, text: '相機關了。要打開，請使用者自己按。' }; },
-    ready: () => Boolean(state.ready && voice()), levels, town: () => (playMode() ? { active: playMode().active, api: playMode().api } : null), inLesson, inHall, press, view, speaking,
+    ready: () => Boolean(state.ready && voice()), levels, town: () => (playMode() ? { active: playMode().active, api: playMode().api } : null), inLesson, inHall, press, look, speaking,
     courses: () => COURSES.map(c => ({ id: c.id, name: c.name, current: c.id === courseOf(COURSE), lessons: c.lessons.map((id, i) => ({ number: i + 1, name: ALL_LESSONS[id].name, seconds: ALL_LESSONS[id].duration })) })),
     lesson: { dispatch, start: number => lessonPanel.start(number - 1, 'remote'), open: (course, number) => window.setTimeout(() => { window.location.href = `${courseURL(window.location.href, course)}&lesson=${number}`; }, SOON) },
     menu: { open: () => { el(document, 'practice-settings').open = true; }, close: () => menu.close() },
@@ -101,7 +101,7 @@ export function setupRemote({ document, window, version, state, dispatch, lesson
         ...(here ? { level: { number: here.number, name: here.name, phase: phase() } } : {}), ...(town ? { town: { x: +town.x.toFixed(1), z: +town.z.toFixed(1), doing: town.doing, taxi: town.ride } } : {}),
         lesson: inLesson() ? { course: COURSE.name, number: frame.index + 1, of: LESSONS.length, name: frame.lesson.name, seconds: Math.round(state.time), duration: COURSE_DURATION, playing: Boolean(state.playing), speed: state.speed } : null,
         camera_on: Boolean(pose()?.mediaStatus?.open), microphone_on: Boolean(voice()?.mediaStatus?.active), sound: { coach: Boolean(voice()?.audible), music: Boolean(sound?.heard('music')) }, call_elsewhere: Boolean(call()), app_ai: voice()?.localAI?.phase ?? 'off',
-        menu_open: menu.open, tour_running: Boolean(levels()?.tourRunning) };
+        view: look?.now() ?? null, menu_open: menu.open, tour_running: Boolean(levels()?.tourRunning) };
     },
   };
   const http = createRemoteHttp({ commands, version });
