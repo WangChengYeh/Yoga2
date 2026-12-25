@@ -143,6 +143,16 @@ Claude / ChatGPT ──https /mcp（OAuth）──▶ 主機（report-server）�
 
 ChengYeh（2026-12-25）：App 需要外部 LLM 時，全部導向他的 MacBook，由 Mac 當他的 LLM 服務。方向和上面相反：不是 AI 來操作 App，是 App 去問 AI。只有 iPhone 的開發版和 TestFlight，跟「讓雲端的 AI 操作」用同一條線、同一次配對。
 
+**AI 模式**（`src/flow/ai-mode.js`），人（2026-12-25）：「有多種模式：mcp or 導向我的LLM」。三種選一種：
+
+| 模式 | 誰想 | 誰操作 App |
+|---|---|---|
+| 手機的 AI（預設） | 手機上的小模型 | App 自己的規則和小模型 |
+| MCP | Claude 或 ChatGPT，在它們自己的 App 裡說 | 它們，經過同一個 Wi-Fi 或雲端；各有自己的開關 |
+| 我的 LLM | Mac 上的 Claude，對 Yoga App 說 | App 照它的回答做 |
+
+一次只有一種，不會有兩個 AI 搶著操作。換模式時，前一個馬上斷開；選了「我的 LLM」，已經登入的 Claude、ChatGPT 會被 App 拒絕（403，說明原因），登入還在，切回 MCP 就能再用。切到 MCP 不會自己打開，要按那個開關、看過同意才開。
+
 一句話怎麼走：
 
 1. 固定口令（暫停、慢一點、去第 2 關）先由 App 的規則做，**不送出去**。
@@ -166,7 +176,7 @@ issue 2338。
 | 做法 | 在哪裡 |
 |---|---|
 | 只有配對過的那一支手機：走它的 WebSocket，沒有另外開網址 | `cloud_remote.py` `serve_phone` |
-| App 的開關預設關，每次打開都先看同一份同意說明 | `mac-ai.js` |
+| 預設是手機的 AI；選「我的 LLM」時先看同一份同意說明 | `ai-mode.js` |
 | 主機的開關預設關 | `mac_llm.py on`／`off` |
 | 沒有工具、沒有 MCP、不讀這台 Mac 的設定和記憶、在空資料夾裡跑、不給主機的環境變數；啟動時看到它有任何工具就不用 | `mac_llm.py` `Claude` |
 | 相機、麥克風和 App 的 AI，它不能開關 | `mac-ai.js` `NOT_HERE` |
@@ -195,7 +205,7 @@ python3 report-server/mac_llm.py try      # 量一句話要幾秒，也看得出
 python3 report-server/mac_llm.py on       # 關掉：off
 ```
 
-再到 App 的 ⋯ →「語音與 AI」→「讓雲端的 AI 操作」裡打開「用我的 Mac 當 AI」。
+再到 App 的 ⋯ →「語音與 AI」→「AI 模式」選「我的 LLM（我的 Mac）」。配對沿用原來的，不用重新配對。
 
 **還沒做**：Android（介面一樣，`Yoga2RemoteNative.ask('cloud-ask', …)`）。**還沒量**：真的 Claude 一句話幾秒。
 

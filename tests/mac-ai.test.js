@@ -6,19 +6,17 @@ import { createMacAI, COMMAND_LIST, MAC_KEY, REST } from '../src/flow/mac-ai.js'
 import { AGREED } from '../src/devices/platform/ai-consent.js';
 
 const settle = () => new Promise(r => setTimeout(r)), store = () => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: k => m.delete(k), m }; };
-function make({ said = { say: '好，慢一點。', steps: [{ name: 'speed', arguments: { rate: .5 } }] }, agrees = true, line = { up: true, mac: true }, on = true, storage = store(), run = async () => ({ ok: true, text: '好' }) } = {}) {
-  const els = {}, heard = {}, document = { getElementById: id => (els[id] ??= { checked: false, textContent: '', addEventListener: (t, f) => { heard[id] = f; } }) }, asked = [], ran = [], logs = [], timers = []; let time = 1e6, consents = 0;
+function make({ said = { say: '好，慢一點。', steps: [{ name: 'speed', arguments: { rate: .5 } }] }, line = { up: true, mac: true }, on = true, storage = store(), run = async () => ({ ok: true, text: '好' }) } = {}) {
+  const els = {}, document = { getElementById: id => (els[id] ??= { textContent: '' }) }, asked = [], ran = [], logs = [], timers = []; let time = 1e6;
   if (on) storage.setItem(MAC_KEY, 'on');
-  const mac = createMacAI({ document, storage, consent: async () => { consents++; return agrees; }, line: () => line, ask: async (what, typed) => { asked.push([what, JSON.parse(typed)]); return typeof said === 'function' ? said() : said; }, commands: { call: async (n, a) => { ran.push([n, a]); return run(n, a); } },
+  const mac = createMacAI({ document, storage, line: () => line, ask: async (what, typed) => { asked.push([what, JSON.parse(typed)]); return typeof said === 'function' ? said() : said; }, commands: { call: async (n, a) => { ran.push([n, a]); return run(n, a); } },
     look: () => ({ now: { place: 'hall' } }), talk: () => Array.from({ length: 12 }, (_, i) => ({ who: i % 2 ? 'coach' : 'person', text: `第${i}句` })), picture: () => ({ base64: 'QUJD' }), onRuntime: (t, d) => logs.push([t, d]), now: () => time, setTimer: (f, ms) => { timers.push([f, ms]); return timers.length; }, clearTimer() {} });
-  return { mac, els, heard, asked, ran, logs, timers, storage, later: ms => { time += ms; }, get consents() { return consents; } };
+  return { mac, els, asked, ran, logs, timers, storage, later: ms => { time += ms; } };
 }
 
-test('issue 2338: off until turned on, and turned on only after the words that everything goes to an outside LLM', async () => {
-  let h = make({ on: false, agrees: false }); assert.equal(h.mac.on, false); assert.equal(h.mac.ready, false); assert.deepEqual(await h.mac.answer('你好'), { ok: false, why: '' }); assert.equal(h.asked.length, 0);
-  h.els['mac-ai-toggle'].checked = true; await h.heard['mac-ai-toggle'](); assert.equal(h.consents, 1); assert.equal(h.mac.on, false, 'not agreed'); assert.equal(h.els['mac-ai-toggle'].checked, false);
-  h = make({ on: false }); h.els['mac-ai-toggle'].checked = true; await h.heard['mac-ai-toggle'](); assert.equal(h.mac.on, true); assert.equal(h.storage.getItem(MAC_KEY), 'on'); assert.ok(MAC_KEY.endsWith(AGREED), 'other words, asked again');
-  h.els['mac-ai-toggle'].checked = false; await h.heard['mac-ai-toggle'](); assert.equal(h.mac.on, false); assert.equal(h.storage.m.size, 0);
+test('issue 2338: off until chosen; kept under the consent it was chosen with, so other words ask again', async () => {
+  let h = make({ on: false }); assert.equal(h.mac.on, false); assert.equal(h.mac.ready, false); assert.deepEqual(await h.mac.answer('你好'), { ok: false, why: '' }); assert.equal(h.asked.length, 0);
+  h.mac.turn(true); assert.equal(h.mac.on, true); assert.equal(h.storage.getItem(MAC_KEY), 'on'); assert.ok(MAC_KEY.endsWith(AGREED)); h.mac.turn(false); assert.equal(h.mac.on, false); assert.equal(h.storage.m.size, 0);
 });
 test('issue 2338: what it says is said and its commands go through the one list, checked; the camera, the ears and unknown ones are not run', async () => {
   const h = make({ said: { say: '好。', steps: [{ name: 'speed', arguments: { rate: .5 } }, { name: 'camera_on' }, { name: 'set_microphone', arguments: { on: false } }, { name: 'rm -rf' }] } });

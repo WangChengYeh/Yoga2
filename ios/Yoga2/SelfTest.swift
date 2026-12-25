@@ -282,10 +282,10 @@ final class SelfTest {
     /// 「用我的 Mac 當 AI」 (issue 2338), where that host has an LLM (a stand-in: docs/REMOTE.md 測試): off at first, its own consent, a sentence the rules do not know
     /// answered and done, one the rules know never sent, and with the host's switch off the phone's own answer with the reason.
     @MainActor private func mac() async {
-        guard await js("return document.getElementById('mac-ai-status').textContent + (window.__yoga2Remote ? '' : '')") is String, await wait("const b = document.getElementById('mac-ai-toggle'); return b ? true : null", seconds: 5) != nil else { return }
-        record("「用我的 Mac 當 AI」 is off at first (#2338)", await js("return document.getElementById('mac-ai-toggle').checked") as? Bool == false)
-        _ = await js("document.getElementById('mac-ai-toggle').click(); await new Promise(r => setTimeout(r, 500)); document.getElementById('ai-consent-yes').click(); return true")
-        let on = await wait("return document.getElementById('mac-ai-toggle').checked ? document.getElementById('mac-ai-status').textContent : null", seconds: 5) as? String ?? ""
+        guard await js("return document.getElementById('mac-ai-status').textContent + (window.__yoga2Remote ? '' : '')") is String, await wait("return document.getElementById('ai-mode-mac-row')?.hidden === false ? true : null", seconds: 5) != nil else { return }
+        record("「用我的 Mac 當 AI」 is off at first (#2338)", await js("return document.getElementById('ai-mode-mac').checked") as? Bool == false)
+        _ = await js("document.getElementById('ai-mode-mac').click(); await new Promise(r => setTimeout(r, 500)); document.getElementById('ai-consent-yes').click(); return true")
+        let on = await wait("return document.getElementById('ai-mode-mac').checked ? document.getElementById('mac-ai-status').textContent : null", seconds: 5) as? String ?? ""
         record("agreed, it is on (#2338)", on.contains("Mac 上的 AI 回答"), on); guard on.contains("Mac 上的 AI 回答") else { return }
         func say(_ words: String, _ until: String) async -> String {
             _ = await js("document.getElementById('voice-reply').textContent = ''; document.getElementById('voice-input').value = '\(words)'; document.getElementById('voice-form').requestSubmit(); return true")
@@ -296,7 +296,12 @@ final class SelfTest {
         record("a sentence goes to the Mac, she says the answer and the app does it (#2338)", slower.contains("測試的 Mac") && speed == "0.5", "\(slower) speed \(speed), \(String(format: "%.1f", took)) s")
         let fixed = await say("一倍速", "t"); record("the app's own words never leave the phone (#2338)", !fixed.contains("測試的 Mac"), fixed)
         let limit = await say("請說額度用完了", "t"); record("the use is up: why, and the phone's own answer (#2338)", limit.contains("額度用完了，先用手機的 AI"), limit)
-        _ = await js("document.getElementById('mac-ai-toggle').click(); return true")
+        await snapshot("self-test-mac")
+        // Back to MCP: my LLM is cut at once, and the line opens again only by its own switch and consent.
+        _ = await js("document.getElementById('ai-mode-mcp').click(); return true"); try? await Task.sleep(nanoseconds: 1_500_000_000)
+        record("over to MCP, my LLM is cut and nothing is open by itself (#2338)", await js("return document.getElementById('ai-mode-mcp').checked && !document.getElementById('cloud-toggle').checked") as? Bool == true)
+        _ = await js("document.getElementById('cloud-toggle').click(); await new Promise(r => setTimeout(r, 500)); document.getElementById('ai-consent-yes').click(); return true")
+        _ = await wait("return document.getElementById('cloud-code').disabled ? null : true", seconds: 15)
     }
 
     /// 「讓雲端的 AI 操作」 (issue 2297) against a host on this Mac (--cloud-host 127.0.0.1:<port> --cloud-pair <code> --hold <seconds>): the menu's own controls, as a
