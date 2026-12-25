@@ -42,3 +42,24 @@ test('pose worker: an error is sent back with the request id and the bitmap is s
   const [failed] = await broken.send({ type: 'init', id: 3, config: {} });
   assert.deepEqual(failed.message, { id: 3, error: 'no wasm' });
 });
+
+// Round 72: while a place is put up the graphics card is busy for seconds; reading the camera's picture on the page itself (its brightness) waited for it, and the page stood still.
+test('issue 2150: the picture\'s brightness is measured in the worker, of the frame the pose is read from; not in a show, and null where it cannot be', async () => {
+  const was = globalThis.OffscreenCanvas; let drawn = [];
+  try {
+    globalThis.OffscreenCanvas = class { getContext() { return { drawImage: (b) => { if (b.bad) throw new Error('no'); drawn.push(b); }, getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4).fill(20) }) }; } };
+    const { send } = worker({ createDetector: async () => ({}), createFrameProcessor: () => ({ detect: async () => ({ landmarks: [] }) }) }); await send({ type: 'init', id: 1, config: {} });
+    const frame = bitmap(), [reply] = await send({ type: 'frame', id: 2, bitmap: frame }); assert.ok(Math.abs(reply.message.brightness - 20) < .01); assert.deepEqual(drawn, [frame]); assert.equal(frame.closed, true);
+    assert.equal((await send({ type: 'frame', id: 3, bitmap: bitmap(), pose: false }))[0].message.brightness, null); assert.equal(drawn.length, 1);
+    assert.equal((await send({ type: 'frame', id: 4, bitmap: { ...bitmap(), bad: true } }))[0].message.brightness, null);
+  } finally { globalThis.OffscreenCanvas = was; }
+});
+test('issue 2150: with the pose model in its worker the page does not read the camera\'s picture itself; without a worker it does, as before', async () => {
+  const { CameraSession } = await import('../src/devices/body-camera/session.js');
+  for (const [light, brightness, reads, given] of [[true, 40, 0, 40], [true, null, 0, null], [undefined, undefined, 1, 200]]) {
+    let measured = 0, result = null; const s = new CameraSession({ video: { readyState: 2, currentTime: 1, paused: false }, now: () => 1000, measureLight: () => { measured++; return 200; }, onResult: (r) => { result = r; }, requestFrame: () => 1, setTimer: () => 0, clearTimer() {} });
+    s.engine = { light, detect: async () => ({ landmarks: [], timings: {}, brightness }) }; s.phase = 'active'; s.lastResult = 1000; s.nextAt = 0; await s.processFrame(s.epoch);
+    assert.equal(measured, reads); assert.equal(result.brightness, given);
+  }
+  assert.match(readFileSync(new URL('../src/coach/watch/pose-engine.js', import.meta.url), 'utf8'), /mode: 'worker', light: true/);
+});

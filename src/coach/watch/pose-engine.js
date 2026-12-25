@@ -33,7 +33,7 @@ async function workerEngine(config,signal) {
   try { await send({ type: 'init', config }, [], 45000); }
   catch (error) { close(); throw error; }
   return {
-    mode: 'worker', close,get diagnostics(){return {stage,lastError,pending:pending.size,resources};},
+    mode: 'worker', light: true /* each result has the picture's brightness (pose-worker.js) */, close,get diagnostics(){return {stage,lastError,pending:pending.size,resources};},
     async detect(video, timestamp, { face = true, pose = true } = {}) {
       let bitmap;stage='capture-frame';
       try{

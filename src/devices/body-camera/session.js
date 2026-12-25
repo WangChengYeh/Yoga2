@@ -150,7 +150,7 @@ export class CameraSession {
     const watchdog = this.setTimer(() => { if (token === this.epoch && this.phase === 'active') { this.late(); } }, 1500);
     this.watchdog = watchdog;
     try {
-      const pose = Boolean(this.wantPose()), brightness = pose ? this.measureLight() : null;
+      const pose = Boolean(this.wantPose()), brightness = pose && !this.engine.light /* the worker measures it: drawing the camera's picture here waits for the graphics card, and while a place is put up the whole page stood still for seconds */ ? this.measureLight() : null;
       // The picture this detection reads, kept for the skeleton drawn on it (#1505: picture and skeleton the same frame).
       if (pose) try { this.keepFrame(this.video, stamp); } catch { /* display only */ }
       const result = await this.engine.detect(this.video, stamp, { face: Boolean(this.wantFace()), pose });
@@ -161,7 +161,7 @@ export class CameraSession {
       this.failedInARow = 0;
       if (finished - stamp <= 1500) {
         this.lastResult = finished;this.lastAcceptedAt=finished;this.accepted++; this.stale = false;
-        this.onResult({ ...result, brightness, context, capturedAt: stamp }, finished);
+        this.onResult({ ...result, brightness: result.brightness ?? brightness, context, capturedAt: stamp }, finished);
       } else { this.slow++;this.late(); }
       this.schedule(token);
     } catch (error) {
