@@ -392,7 +392,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       hasNext: Boolean(after(level())), waitsForTap: player.waitsForTap, soundBlocked: Boolean(sound?.blocked), canPause: Boolean(pause), showPaused: Boolean(pause?.reasons.includes(SHOW_PAUSE)),
       game: named(cur().view) /* both kinds of game (show-kit/name.js) */, wardrobe: state.phase === 'choose' ? wardrobe.view : null, taught: Boolean(state.taught) || cur().taught, canReplay: Boolean(show?.interactive), photo: photo.view,
     }),
-    act: { write: text => wardrobe.typed(text, said => showSaid('show_choose', { said }), said => { const way = parseLevelPhrase(said, order); return way && flow.command(way); }), photo: what => void photo.press(what), showPause: () => { if (state.phase !== 'show' || !pause) return; if (pause.reasons.includes(SHOW_PAUSE)) pause.release(SHOW_PAUSE); else pause.hold(SHOW_PAUSE); render(); }, top: () => { if (!toMap('top-button')) playMode.setMode(!playMode.active()); }, choose: i => { if (state.phase === 'choose') { void wardrobe.choose(i); return; } pause?.release(SHOW_PAUSE); cur().choose(i); }, hurry: () => { pause?.release(SHOW_PAUSE); cur().hurry(); }, dispatch: event => { if (['next', 'again', 'replay'].includes(event.type)) sent(); dispatch(event); }, walk: id => { sent(); outOfHall(); walkTo(id); }, begin: () => player.begin(), sound: () => { sound.resume(); render(); } },
+    act: { write: text => wardrobe.typed(text, said => showSaid('show_choose', { said }), said => { const way = parseLevelPhrase(said, order); return way && flow.command(way); }), photo: what => void photo.press(what), showPause: () => { if (state.phase !== 'show' || !pause) return; if (pause.reasons.includes(SHOW_PAUSE)) pause.release(SHOW_PAUSE); else pause.hold(SHOW_PAUSE); render(); }, top: () => { if (!toMap('top-button')) { playMode.setMode(!playMode.active()); playMode.tellOut?.(); } }, choose: i => { if (state.phase === 'choose') { void wardrobe.choose(i); return; } pause?.release(SHOW_PAUSE); cur().choose(i); }, hurry: () => { pause?.release(SHOW_PAUSE); cur().hurry(); }, dispatch: event => { if (['next', 'again', 'replay'].includes(event.type)) sent(); dispatch(event); }, walk: id => { sent(); outOfHall(); walkTo(id); }, begin: () => player.begin(), sound: () => { sound.resume(); render(); } },
   });
   let kept = null; function render(scores) { kept = state.phase === 'result' ? scores || kept : null; ui.render(kept || scores); } // drawn again (the photo's button), the result keeps its numbers
 
@@ -405,8 +405,8 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
     // What the tap reached (issue 625: taps on the town and nothing to say where they landed).
     onRuntime('tap', { phase: hit?.level ? 'level' : hit?.chapter ? 'chapter' : 'nothing', code: hit?.level || (hit?.chapter ? `chapter-${hit.chapter}` : `${x.toFixed(2)}:${y.toFixed(2)}`) });
     if (!hit) return playMode.tapStreet?.(x, y) || false; // the paving: she walks there (issue 1309)
-    if (hit.level) { if (!hit.open) say('這一關還沒開，先完成前一關。'); else { sent(); walkTo(hit.level); } return true; }
-    if (hit.chapter) { if (hit.open) sent(), walkTo({ chapter: hit.chapter }); return true; }
+    if (hit.level) { if (!hit.open) say('這一關還沒開，先完成前一關。'); else { sent(); walkTo(hit.level); playMode.tellOut?.(); } return true; }
+    if (hit.chapter) { if (hit.open) sent(), walkTo({ chapter: hit.chapter }), playMode.tellOut?.(); return true; }
     return false;
   }
 

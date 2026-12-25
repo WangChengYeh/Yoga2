@@ -35,7 +35,7 @@ export function levelFlow({ show = id => ({ default: { id, seconds: 30, dance: '
   const camera = new THREE.PerspectiveCamera(12, .46, .1, 40); camera.position.set(0, 1.4, 9);
   const controls = createAim(camera), stageCamera = createStageCamera({ camera, controls }), scene = new THREE.Scene(), coachStage = new THREE.Group(); scene.add(coachStage);
   const asked = []; let flow = null, playing = false;
-  const play = setupPlayMode({ document, scene, coachStage, camera, controls, stageCamera, onChange: on => { flow?.playModeChanged(on); } });
+  const play = setupPlayMode({ document, scene, coachStage, camera, controls, stageCamera, onChange: on => { flow?.playModeChanged(on); }, say: text => options.say?.(text) });
   stageCamera.walls = () => Infinity; // the houses' map for the camera takes a second to draw, and the camera's walls have tests of their own
   const course = { use: c => asked.push(`use ${c.id}`), leave: () => { asked.push('leave'); playing = false; }, start: () => { asked.push('start'); playing = true; }, resume() {}, playing: () => playing, complete: () => false };
   const kept = { venues: { ...VENUES }, shows: { ...SHOWS } };

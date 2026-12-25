@@ -155,7 +155,7 @@ body.practice-fullscreen .stage-hint{width:min(640px,calc(100% - 380px))}
 @media(max-width:380px) and (orientation:portrait){body.practice-fullscreen .stage-hint[data-kind=observed]{font-size:.9375rem!important}} /* a move's result, its curve too, on two lines */
 /* a small phone lying down: the line between the buttons is short, so the words take three */
 @media(orientation:landscape) and (max-width:740px){body.practice-fullscreen .studio:has(.stage-hint:not([hidden])){--stage-footer:110px}body.practice-fullscreen .stage-hint{max-height:max(106px,6.625rem)}body.practice-fullscreen #stage-hint-message{-webkit-line-clamp:3}}
-@media(max-width:760px) and (orientation:portrait){body.practice-fullscreen .studio:has(.stage-hint:not([hidden])){--stage-footer:166px}body.practice-fullscreen .stage-hint{bottom:80px;width:calc(100% - 24px)}}
+@media(max-width:760px) and (orientation:portrait){body.practice-fullscreen .studio:has(.stage-hint:not([hidden])){--stage-footer:max(166px,calc(var(--bar-bottom) + var(--bar-row) + var(--bar-line) + 8px)) /* the two bars of today (below), which grow with the text: at 166 px they lay over the feet in the person's own picture, 14 px of them one text size up on an iPhone, 79 px at its largest */}body.practice-fullscreen .stage-hint{bottom:80px;width:calc(100% - 24px)}}
 
 @media(max-width:900px) and (orientation:landscape){.studio:has(.camera-debug-visible:not([hidden])) #viewport{top:48px}}
 

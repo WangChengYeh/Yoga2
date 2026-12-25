@@ -104,7 +104,7 @@
 |---|---|---|---|---|
 | 相機按鈕：記得你要不要開；第一次上課才問；被拒絕或找不到相機時按鈕有驚嘆號 | `src/flow/default-media.js`、`src/devices/platform/media-wish.js` | 被拒絕後再按：iPhone、Android 打開系統設定頁；Mac、Windows、網頁只說到哪裡打開 | RULES.md、ARCHITECTURE.md | `default-media`、`media-wish`、`permission-help`、`mac-camera-on-use`；完整「the person turns the camera on」 |
 | 相機看你的姿勢，畫面不離開裝置 | `src/devices/body-camera/session.js`、`src/coach/watch/pose-worker.js` | 一樣 | POSE_EVALUATION.md | `camera-session`、`pose-worker`、`one-person-twice`；自測「camera pose engine」 |
-| 上課時右邊顯示你的相機畫面和骨架，像鏡子 | `src/coach/watch/debug-view.js`、`pose-debug.js` | 一樣 | README.md | `camera-debug-default`、`frame-still`、`pose-debug`；完整 1427、1434；CI `test:mirror` |
+| 上課時顯示你的相機畫面和骨架，像鏡子：直的畫面在教練下面，橫的在右邊 | `src/coach/watch/debug-view.js`、`pose-debug.js` | 一樣 | README.md | `camera-debug-default`、`frame-still`、`pose-debug`；完整 1427、1434；CI `test:mirror` |
 | 相機畫面上兩副骨架：橘色是你，綠色是「你的身材做她的姿勢」；差最多的關節用紅圈圈起來 | `src/coach/watch/pose-compare.js` | 一樣 | README.md、POSE_EVALUATION.md | `pose-compare`；完整 1445、「ideal skeleton」 |
 | 每個動作的資料，輪流寫在提示下面那一行：呼吸（每個動作都有）、注意事項、建議保持幾秒、主要訓練（有寫的才有） | `src/courses/`、`src/devices/bars/hint.js` | 一樣 | README.md、POSE_EVALUATION.md | `pose-compare`；完整「every lesson has 呼吸」 |
 | 兩個分數（0 到 9）：在鏡頭、像教練 | `src/coach/watch/pose-score.js`、`pose-compare.js` | 一樣 | POSE_EVALUATION.md | `pose-score`、`bars`；完整 1445；`scripts/score-check.mjs` |
@@ -146,7 +146,7 @@
 | 都可以 | 截圖、拍螢幕照；回報問題，接著說一句；檢查更新；重試聲音；重試 AI 教練 | 按那顆按鈕 | `voice-controls.js` | `voice-controls`；完整 297、219 |
 | 都可以 | 離開瑜伽館、打開娛樂模式；回瑜伽館、回到練習 | 到小鎮；回來 | `src/coach/talk/voice-panel.js` | `voice-guidance-panel`；完整 |
 | 都可以 | 第二關、下一關、進去、去健身房、去看企鵝、回地圖、離開、再一次（過關後） | 走到那一關；回地圖 | `src/coach/talk/coach-tools.js` | `level-words`、`coach-tools` |
-| 小鎮 | 往前走兩公尺、向東走三步、後退、過來；向左轉九十度、轉一圈、面向東邊、轉過來；跳三下 | 走、轉、跳（最多三步，用「然後」接） | `coach-tools.js` | `coach-tools`、`play-motion` |
+| 小鎮 | 往前走一公尺、向東走三步、後退、過來；向左轉九十度、轉一圈、面向東邊、轉過來；跳三下 | 走、轉、跳（最多三步，用「然後」接） | `coach-tools.js` | `coach-tools`、`play-motion` |
 | 小鎮 | 跳舞、轉圈的舞、揮手臂的舞；全壘打、安打、三振 | 跳舞 | `coach-tools.js` | `coach-tools`；完整 227 |
 | 小鎮 | 近一點、拉遠、從側面看、俯瞰街景；坐計程車、去山頂站、坐到南站、我要下車；回到墊子；停下來 | 鏡頭；計程車；走回墊子；停 | `coach-tools.js` | `coach-tools`、`taxi-ride` |
 | 表演 | 暫停、繼續、跳過、上課、快一點、拍照、存照片（鐵塔上）；第一個、選項裡的字 | 和按鈕一樣 | `src/flow/show-said.js`、`coach-tools.js` | `show-voice` |

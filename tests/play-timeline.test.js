@@ -2,7 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { setupPlayMode } from '../src/coach/roam/play-mode.js';
-import { checkTool } from '../src/coach/talk/coach-tools.js';
+import { createPlayCoach } from '../src/coach/roam/play-motion.js';
+import { levelOrder, chapterMap, doorFront, TOWN } from '../src/coach/roam/level-layout.js';
+import { LEVELS } from '../src/levels/index.js';
+import { CHAPTERS } from '../src/levels/chapters.js';
+import { checkTool, parseMovement } from '../src/coach/talk/coach-tools.js';
 
 // Issue 227: a cheer dance asked by voice waits until her answer ends; every step is on the timeline.
 function world(){
@@ -52,4 +56,13 @@ test('issue 2074: with the menu open the whole dance waits, and goes on from its
  const {play}=world();let t=0;globalThis.performance.now=()=>t;const go=(s,dt=.05)=>{for(let i=0;i<Math.round(s*20);i++){t+=50;play.update(dt);}};
  play.run([checkTool('dance',{style:'homerun',seconds:10})]);go(2);const was=play.state.dance.t;assert.ok(was>1);
  go(4,0);assert.equal(play.state.dance.t,was,'the menu is open');go(1);assert.ok(Math.abs(play.state.dance.t-was-1)<.2,`${was} → ${play.state.dance.t}`);
+});
+test('issue 2150: what she tells one to say as she comes out of the hall keeps her on the map: no 「往前走」 of hers ends in the door across the street',()=>{
+ const {play}=world();play.setMode(false);const told=[...play.setMode(true).matchAll(/「([^」]+)」/g)].map(m=>m[1]);assert.ok(told.length>4,told.join());
+ const order=levelOrder(LEVELS,CHAPTERS),map=chapterMap(order,order[0].chapter,{},{all:true}),hall=map.gates.find(g=>g.id===order.find(l=>l.kind==='hall').id),at=doorFront(hall.spot);
+ let walks=0;for(const say of told){const steps=parseMovement(say);if(!steps)continue;walks++;
+  const coach=createPlayCoach();coach.place(at.x,at.z,hall.spot.heading);coach.run(steps);
+  for(let t=0;t<12;t+=.05){coach.update(.05);const s=coach.state,into=map.gates.find(g=>Math.hypot(g.spot.x-s.x,g.spot.z-s.z)<TOWN.reach);assert.equal(into?.name,undefined,`「${say}」 at the hall's door ends in ${into?.name}`);}
+ }
+ assert.ok(walks>=4);
 });
