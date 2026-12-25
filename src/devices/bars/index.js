@@ -24,6 +24,8 @@ const text = (document, id) => {
 const LEVEL = v => (v === null || v === undefined ? 'none' : v >= 7 ? 'good' : v >= 4 ? 'mid' : 'low');
 
 const made = new WeakMap();
+/** The line of words on the bar now: the show's, or the lesson's. */
+export const barWords = (document, show) => el(document, show ? 'show-caption' : 'stage-hint-message')?.textContent?.trim() || '';
 /** The bars of this page (one object per page: every layer writes to the same places). */
 export function createBars(document) {
   if (made.has(document)) return made.get(document);

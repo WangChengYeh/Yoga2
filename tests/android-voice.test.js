@@ -47,7 +47,7 @@ test('issue 1630 #1660 with headphones on, listening stays out of call mode; a B
   // #1660: only what is surely worn counts; a Bluetooth speaker or car (A2DP, SCO) keeps call mode and echo cancel.
   // Which outputs count runs for real in tests/call-mode.test.js (#1751); CallAudio asks CallMode.
   assert.match(java('CallAudio'), /return CallMode\.headphones\(types\)/);
-  assert.match(java('SpeechBridge'), /headphones = call\.headphones\(\);[\s\S]*!headphones && ownMicRetry\.tryOwn\(\) && openMicrophone\(\)/);
+  assert.match(java('SpeechBridge'), /headphones = call\.headphones\(\);[\s\S]*SDK_INT >= 33 && ownMicRetry\.tryOwn\(\) && openMicrophone\(\)[\s\S]*if \(ownMic && !headphones && !TestSound\.on\(\)\) call\.enter\(\)/);
   // #1745: the app's own recognizer too.
   assert.match(java('SpeechBridge'), /headphones = call\.headphones\(\);\s*if \(!headphones && !TestSound\.on\(\)\) call\.enter\(\); \/\/ before the microphone opens/);
 });

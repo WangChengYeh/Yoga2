@@ -43,3 +43,11 @@ test('issue 1604: remembering a new line cancels the pending forget; clear forge
 test('issue 1604: only the last 80 letters are kept', () => {
   const e = new Echo(clock()); e.remember('一'.repeat(100)); assert.equal(e.text.length, 80);
 });
+
+test('issue 2400: her own words first heard 0.5 s after she ended are still her echo; 0.7 s after, they are the person\'s', () => {
+  let at = 0; const e = new Echo({ ...clock(), now: () => at });
+  e.remember('我選先做瑜伽暖身'); at = 2000; e.expire(); // she ends at 2 s
+  at = 2500; assert.equal(e.is('先做瑜伽暖身'), true, '0.5 s');
+  at = 2700; assert.equal(e.is('先做瑜伽暖身'), false, '0.7 s');
+  at = 3500; assert.equal(e.is('先做瑜伽暖身', { since: 2500 }), true, 'it is when the words began that counts, not when they are finished');
+});

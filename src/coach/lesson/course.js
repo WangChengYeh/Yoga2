@@ -1,3 +1,4 @@
+import { mirrorAdjust } from './adjust.js?v=0.20.72';
 import { overlapped } from './overlap.js?v=0.20.72';
 import { ALL_LESSONS as BUILT_IN_LESSONS, COURSES as BUILT_IN_COURSES, PACKS as BUILT_IN_PACKS } from '../../courses/index.js?v=0.20.72';
 import { readPack, parsePack, savedPacks } from '../../courses/pack.js?v=0.20.72';
@@ -52,7 +53,13 @@ export function begunURL(href) { const url = new URL(href); url.searchParams.del
 /** The address of a course chosen now, from this one; null: the first course. */
 export function courseURL(href, course = null) { const url = new URL(href); for (const k of ['course', 'lesson', BEGUN]) url.searchParams.delete(k); if (course) url.searchParams.set('course', course); return url.href; }
 const requested = typeof globalThis.location?.search === 'string' ? new URLSearchParams(globalThis.location.search).get('course') : null;
-const PAGE_COURSE = COURSES.find((course) => course.id === requested) || COURSES[0];
+/** The course where none is asked for: the first of the pack the person (or their AI) put in last (ChengYeh, 2026-12-26: 「如果使用者已经有新课，我们 default 就用新课」);
+ *  the app's own stay in the list, to be chosen. */
+export const firstCourse = ({ courses, packs }, saved = savedPacks()) => {
+  const last = saved.map((t) => { try { return JSON.parse(t).id; } catch { return null; } }).reverse().map((id) => packs.find((p) => p.uploaded && p.id === id)).find(Boolean);
+  return courses.find((c) => c.id === last?.courseIds[0]) || courses[0];
+};
+const PAGE_COURSE = COURSES.find((course) => course.id === requested) || firstCourse(merged);
 // The course in use. A level of 娛樂模式 swaps in its own lessons for a while (useCourse) and
 // puts the page's course back after; importers read these live, so they follow the swap.
 export let COURSE = PAGE_COURSE;
@@ -88,6 +95,7 @@ export function mirrorMotion(m) {
   for (const k of ['left', 'right']) if (m.left || m.right) o[k] = m[k === 'left' ? 'right' : 'left'];
   for (const k of ['feet', 'tree', 'behind']) if (m[k]) o[k] = { ...m[k], left: m[k].right, right: m[k].left };
   for (const k of ['lean', 'twist', 'tilt']) if (m[k]) o[k] = -m[k];
+  if (m.adjust) o.adjust = mirrorAdjust(m.adjust);
   if (m.lunge) o.lunge = { ...m.lunge, front: m.lunge.front === 'left' ? 'right' : m.lunge.front === 'right' ? 'left' : m.lunge.front };
   return o;
 }
