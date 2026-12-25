@@ -1,5 +1,5 @@
-import { lesson, rise, BASE, DOWN, symmetric } from '../kit.js?v=0.20.56';
-import { sourced } from '../references.js?v=0.20.56';
+import { lesson, rise, BASE, DOWN, symmetric } from '../kit.js?v=0.20.58';
+import { sourced } from '../references.js?v=0.20.58';
 
 export default lesson({
   id: 'star', name: '星星式', english: 'Star pose', duration: 20,
@@ -13,7 +13,7 @@ export default lesson({
   },
   cue(t) {
     if (t < 5) return { label: '打開成星星', cue: '雙腳向兩側踏開，雙臂舉到和肩同高。' };
-    if (t < 15) return { label: '星星停留', cue: '雙腳踩穩，手指往外延伸，自然呼吸。' };
+    if (t < 15) return { label: '星星停留', cue: '雙腳踩穩，膝蓋不鎖死，肩膀放鬆，手指往外延伸，自然呼吸。' };
     return { label: '慢慢收回', cue: '雙臂放下，雙腳收回併攏站好。' };
   },
   // What the camera checks in a hold (pose-rules.js gives the measured body:

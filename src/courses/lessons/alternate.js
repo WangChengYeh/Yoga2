@@ -1,5 +1,5 @@
-import { lesson, rise, BASE, DOWN, UP } from '../kit.js?v=0.20.56';
-import { sourced } from '../references.js?v=0.20.56';
+import { lesson, rise, BASE, DOWN, UP } from '../kit.js?v=0.20.58';
+import { sourced } from '../references.js?v=0.20.58';
 
 export default lesson({
   id: 'alternate', name: '左右單手上舉', english: 'Alternating arm raise', duration: 26,
@@ -12,10 +12,10 @@ export default lesson({
   },
   cue(t) {
     if (t < 4) return { label: '舉起左手', cue: '像照鏡子一樣跟著教練：舉你自己的左手，右手放在身側。' };
-    if (t < 9) return { label: '左手停留', cue: '左手往上延伸，肩膀放鬆，自然呼吸。' };
+    if (t < 9) return { label: '左手停留', cue: '左手往上延伸，肩膀遠離耳朵，肋骨不往前推，自然呼吸。' };
     if (t < 13) return { label: '放下左手', cue: '左手慢慢放回身側，準備換手。' };
     if (t < 17) return { label: '舉起右手', cue: '換舉你自己的右手，左手放在身側。' };
-    if (t < 22) return { label: '右手停留', cue: '右手往上延伸，身體保持直立。' };
+    if (t < 22) return { label: '右手停留', cue: '右手往上延伸，肩膀遠離耳朵，身體站直，自然呼吸。' };
     return { label: '放下右手', cue: '右手慢慢放回身側。' };
   },
   // What the camera checks in a hold (pose-rules.js gives the measured body:
@@ -29,7 +29,7 @@ export default lesson({
       : hint('alternate-hand', `請舉起你自己的${side}手：像照鏡子，和教練在畫面的同一邊。`);
   },
   breath: '吸氣單手上舉，吐氣慢慢放下',
-  tip: '一次只舉一隻手，舉你自己的左手或右手，另一手輕鬆放在身側。手舉過肩膀時，上臂往外轉，掌心先朝前、再朝內。身體站直，不要往旁邊倒。有疼痛就馬上停。',
+  tip: '一次只舉一隻手，舉你自己的左手或右手，另一手輕鬆放在身側。手舉過肩膀時，上臂往外轉，掌心先朝前、再朝內。身體站直，不要往旁邊倒。肩、頸有傷，不要舉過頭；手臂痛或頭暈，就把手放下。有疼痛就馬上停。',
   guidance: [
     [0, '舉起你的左手，右手放鬆。'],
     [4, '左手往上延伸，自然呼吸。'],

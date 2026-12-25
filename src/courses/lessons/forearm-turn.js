@@ -1,5 +1,5 @@
-import { lesson, ease, BASE, DOWN } from '../kit.js?v=0.20.56';
-import { sourced } from '../references.js?v=0.20.56';
+import { lesson, ease, BASE, DOWN } from '../kit.js?v=0.20.58';
+import { sourced } from '../references.js?v=0.20.58';
 
 // 訓練重點 PDF 直立組「雙手彈力繩轉動」: 手肘固定在身側、只轉前臂. Without a band: elbows bent
 // 90° by the sides, forearms swing out and back in, slowly (6 times in 30 s).
@@ -19,11 +19,11 @@ export default lesson({
   },
   cue(t) {
     if (t < IN) return { label: '手肘貼身', cue: '手肘貼在身體兩側，彎成 90 度，前臂朝前。' };
-    if (t < IN + TURNS) return { label: '前臂外轉', cue: '手肘不動，只把前臂往外轉開，再慢慢轉回來。' };
+    if (t < IN + TURNS) return { label: '前臂外轉', cue: '手肘不動，肩胛輕輕往後收，前臂慢慢往外轉開，再慢慢轉回來。' };
     return { label: '放下手臂', cue: '前臂慢慢放下，手回到身側。' };
   },
   breath: '自然呼吸，轉前臂時不要憋氣',
-  tip: '手肘固定在身體兩側、彎成 90 度，只轉前臂，不要把手肘往外打開。有彈力繩可以拉著做。有疼痛就馬上停。',
+  tip: '手肘固定在身體兩側、彎成 90 度，只轉前臂，不要把手肘往外打開。有彈力繩可以拉著做。肩膀有傷或剛動過手術，先諮詢專業人員。有疼痛就馬上停。',
   guidance: [
     [0, '前臂外轉，手肘貼身。'],
     [IN, '前臂往外轉開，再轉回來。'],

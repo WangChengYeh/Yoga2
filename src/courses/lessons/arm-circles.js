@@ -1,5 +1,5 @@
-import { lesson, ease, BASE, DOWN } from '../kit.js?v=0.20.56';
-import { sourced } from '../references.js?v=0.20.56';
+import { lesson, ease, BASE, DOWN } from '../kit.js?v=0.20.58';
+import { sourced } from '../references.js?v=0.20.58';
 
 // 訓練重點 PDF 單槓組「手臂旋轉」: 控制速度不要甩、肩胛穩定不聳肩. Arms out at shoulder height,
 // circles from small to large, forward then back (about 15 s each way, the PDF's 每側 15–30 秒).
@@ -27,7 +27,7 @@ export default lesson({
     return { label: '放下手臂', cue: '雙臂慢慢放回身側。' };
   },
   breath: '自然呼吸，畫圈時不要憋氣',
-  tip: '雙臂平舉到肩膀高度，畫圈由小到大，控制速度不要甩；肩膀往下放鬆，不要聳肩。有疼痛就馬上停。',
+  tip: '雙臂平舉到肩膀高度，畫圈由小到大，控制速度不要甩；肩膀往下放鬆，不要聳肩。肩膀有傷或剛動過手術，先諮詢專業人員。有疼痛就馬上停。',
   guidance: [
     [0, '手臂旋轉，雙臂平舉。'],
     [UP, '往前畫圈，由小到大。'],

@@ -1,5 +1,5 @@
-import { lesson, ease, BASE, DOWN, symmetric } from '../kit.js?v=0.20.56';
-import { sourced } from '../references.js?v=0.20.56';
+import { lesson, ease, BASE, DOWN, symmetric } from '../kit.js?v=0.20.58';
+import { sourced } from '../references.js?v=0.20.58';
 
 export default lesson({
   id: 'open', name: '展臂開胸', english: 'Standing chest opening', duration: 20,
@@ -11,7 +11,7 @@ export default lesson({
     return { ...BASE, armAngle: a, depth: .06 - .46 * amount, palm: amount, chest: .17 * amount, ...symmetric(a) };
   },
   cue(t) {
-    if (t < 6) return { label: '緩緩展臂', cue: '觀察雙臂向兩側打開，維持自然呼吸。' };
+    if (t < 6) return { label: '緩緩展臂', cue: '吸氣，雙臂向兩側打開到肩膀高度，肩胛往後往下收。' };
     if (t < 14) return { label: '展胸停留', cue: '掌心朝前，胸口微微抬起，雙臂往後，下背不要拱。' };
     return { label: '慢慢收回', cue: '將雙臂放回身側，完成這段練習。' };
   },
@@ -27,7 +27,7 @@ export default lesson({
       : hint('open-level', '請觀察雙臂是否展開、雙手是否接近肩膀高度。');
   },
   breath: '吸氣打開手臂和胸口，吐氣放鬆',
-  tip: '雙臂向兩側打開，肩膀放鬆。胸口輕輕舒展，不要聳肩或勉強向後拉。有疼痛就馬上停。',
+  tip: '雙臂向兩側打開，肩膀放鬆。胸口輕輕舒展，不要聳肩或勉強向後拉。肩膀有傷或剛動過手術，先諮詢專業人員。有疼痛就馬上停。',
   guidance: [
     [0, '展臂開胸，向兩側打開。'],
     [6, '肩膀放鬆，胸口輕輕打開。'],
