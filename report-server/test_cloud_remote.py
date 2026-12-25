@@ -100,7 +100,7 @@ class CloudRemoteTests(unittest.TestCase):
         p = Phone(self.port, key)
         self.assertEqual(p.status, 101)
         self.addCleanup(p.close)
-        self.assertEqual(p.receive(), {'state': {'ais': []}})
+        self.assertEqual(p.receive(), {'state': {'url': BASE + '/mcp', 'ais': []}}, 'the address for the AI comes from the host')
         return p, key
 
     def away(self):
@@ -265,7 +265,7 @@ class CloudRemoteTests(unittest.TestCase):
         code = self.login(phone, client_id='https://chatgpt.com/oauth/client.json', redirect_uri=gpt)
         self.assertEqual(self.tokens(grant_type='authorization_code', code=code, code_verifier=VERIFIER, client_id='https://chatgpt.com/oauth/client.json', redirect_uri=gpt)[0], 200)
         phone.send({'do': 'state'})
-        self.assertEqual(phone.hears('state'), {'ais': ['ChatGPT']})
+        self.assertEqual(phone.hears('state')['ais'], ['ChatGPT'])
         for uris, client in (([CLAUDE], 'yoga-claude'), (['https://chatgpt.com/connector/oauth/abc-123'], 'yoga-chatgpt')):
             status, _, text = self.ask('POST', '/oauth/register', {'redirect_uris': uris})
             self.assertEqual((status, json.loads(text)['client_id']), (201, client))
@@ -298,7 +298,7 @@ class CloudRemoteTests(unittest.TestCase):
         said = {}
         while 'key' not in said:
             said = phone.receive()
-        self.assertEqual(said['state'], {'ais': []})
+        self.assertEqual(said['state']['ais'], [])
         self.assertEqual(self.mcp(token)[0], 401)
         self.assertEqual(Phone(self.port, key).status, 401)
         self.assertEqual(Phone(self.port, said['key']).status, 101)

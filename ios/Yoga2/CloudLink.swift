@@ -23,7 +23,7 @@ final class CloudLink: NSObject {
     private let session: URLSession = { let c = URLSessionConfiguration.ephemeral; c.httpCookieStorage = nil; c.urlCache = nil; return URLSession(configuration: c, delegate: nil, delegateQueue: .main) }()
     // All on the main queue.
     private var line: URLSessionWebSocketTask?, up = false, tries = 0, answering = 0, again: DispatchWorkItem?, pinging: Timer?
-    private var problem: String?, code: (text: String, until: Date)?, ais: [String] = []
+    private var problem: String?, code: (text: String, until: Date)?, ais: [String] = [], url = "" // for the AI, as the host says it
     private var on: Bool { get { UserDefaults.standard.bool(forKey: Self.wish) } set { UserDefaults.standard.set(newValue, forKey: Self.wish) } }
 
     func front() { if Self.offered, on, line == nil { call() } }
@@ -42,7 +42,7 @@ final class CloudLink: NSObject {
         }
     }
     private var state: [String: Any] {
-        var out: [String: Any] = ["offered": true, "on": on, "paired": CloudKey.current != nil, "up": up, "ais": ais]
+        var out: [String: Any] = ["offered": true, "on": on, "paired": CloudKey.current != nil, "up": up, "ais": ais, "url": url]
         if let problem { out["problem"] = problem }
         if let code, code.until > Date() { out["code"] = code.text; out["lasts"] = Int(code.until.timeIntervalSinceNow) }
         return out
@@ -87,7 +87,7 @@ final class CloudLink: NSObject {
         if let id = said["id"] as? String { return answer(id, said, line) }
         if let key = said["key"] as? String { CloudKey.keep(key) }
         if let text = said["code"] as? String { code = (text, Date().addingTimeInterval((said["lasts"] as? NSNumber)?.doubleValue ?? 300)) }
-        if let state = said["state"] as? [String: Any] { ais = state["ais"] as? [String] ?? [] }
+        if let state = said["state"] as? [String: Any] { ais = state["ais"] as? [String] ?? []; url = state["url"] as? String ?? "" }
         changed()
     }
     /// A question of an AI's, to the page. Only MCP comes this way.
