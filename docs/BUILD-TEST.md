@@ -42,12 +42,12 @@ npm run build     # 做出 dist/
 android/package.sh                                   # 用除錯金鑰簽名：可以直接安裝，Google Play 不收
 android/package.sh --keystore path/to/yoga2-upload.jks   # 用上傳金鑰簽名，給 Google Play
 android/package.sh --dev                             # 開發版「Yoga2 Dev」（App ID 多 .dev）：跟正式版並存，不用金鑰
-android/test.sh                                      # 安裝最新的開發版 APK，跑自我測試（#2084：正式版不收測試用的啟動參數，手機測試都用開發版）
+android/test.sh                                      # 安裝這一版的開發版 APK（沒有就停，不拿舊版來測，#2429），跑自我測試（#2084：正式版不收測試用的啟動參數，手機測試都用開發版）
 ```
 
 `android/test.sh` 半夜（0:00–9:00）不出聲（[RULES.md](RULES.md)「工作方式」第 9 條）：要聽喇叭或 Mac 說話的那幾項寫 SKIP。其他時間（台灣時間 9:00–24:00）照跑：媒體音量是最大的 15%（`SOUND_VOLUME`），只有量喇叭聲音的那兩句調到 40%（`MEASURE_VOLUME`），量完馬上調回。結束後放回原本的音量。
 測試中有人用手調音量，就是要安靜：聲音檢查會停下來、關掉 App，寫「the volume was changed by hand」，這次無效（結束碼 2），不算 App 的錯。不要調回去再放。
-#1781：其他手機測試的腳本（`scripts/android-web-test.sh`、`android-release-test.sh`、`android-stress.mjs`、`android-lesson-video.mjs`）媒體音量都是 0，頁面自己的聲音也是 0（`scripts/silent-page.mjs`：聆聽開著時教練的聲音走通話聲道，媒體音量管不到），原本的音量記在手機上（`/data/local/tmp/yoga2-volume-was`）。正常結束、例外、Ctrl-C、`kill`、關掉終端機都會放回；`kill -9` 或斷線來不及放回時，下一次手機測試看到手機上的紀錄，放回那個音量，而不是被留下的測試音量（`scripts/android-volume.sh`、`scripts/android-phone-parts.mjs` 的 `holdVolume`）。
+#1781：其他手機測試的腳本（`scripts/android-web-test.sh`、`android-release-test.sh`、`android-stress.mjs`、`android-lesson-video.mjs`）媒體音量都是 0，頁面自己的聲音也是 0（`scripts/silent-page.mjs`：聆聽開著時教練的聲音走通話聲道，媒體音量管不到），原本的音量記在手機上（`/data/local/tmp/yoga2-volume-was`）。正常結束、例外、Ctrl-C、`kill`、關掉終端機都會放回；頁面重新載入或換一頁也一樣安靜（#2429，`keepGuard`）；`kill -9` 或斷線來不及放回時，下一次手機測試看到手機上的紀錄，放回那個音量，而不是被留下的測試音量（`scripts/android-volume.sh`、`scripts/android-phone-parts.mjs` 的 `holdVolume`）。
 
 - 手機不用一直插 USB：用 Wi-Fi 接（Android 11 以上）。第一次在手機「開發人員選項 → 無線偵錯」打開、按「使用配對碼配對裝置」，跑 `scripts/android-wifi.sh pair <IP:配對埠> <配對碼>`；之後手機和電腦在同一個 Wi-Fi、無線偵錯開著，跑 `scripts/android-wifi.sh` 就會自己找到手機接上。
 - 測試前要先接手機，或開模擬器（模擬器要 8 GB 記憶體才跑得動 AI：`~/.android/avd/yoga2-test.avd/config.ini` 的 `hw.ramSize=8192M`，模型用 `adb push` 放進 `/sdcard/Android/data/io.github.wangchengyeh.yoga2/files/models/`）：

@@ -70,7 +70,7 @@ test('issue 1651: the verdict: crashes, ANRs, restarts, the app gone; memory fir
 test('issue 1651: the stress script uses these parts, puts the phone back, and reports a screen that never turned', () => {
   const s = read('scripts/android-stress.mjs');
   assert.match(s, /stressSettings\(process\.argv\)/); assert.match(s, /monkeyProblem\(sh\(monkeyCommand\(PKG, round\)\)\)/);
-  assert.match(s, /p\.js\(GUARD\)/); assert.match(s, /stressResult\(\{/); assert.match(s, /KEYCODE_HOME/); assert.match(s, /nextMemory \+= 30000/);
+  assert.match(s, /await keepGuard\(held\.send\)/); assert.equal((s.match(/open\(\); await sleep/g) || []).length, 0, 'opened again: guarded as soon as it answers'); assert.match(s, /stressResult\(\{/); assert.match(s, /KEYCODE_HOME/); assert.match(s, /nextMemory \+= 30000/);
   assert.match(s, /settings put system user_rotation \$\{rotation\.user\}/, 'rotation put back'); assert.match(s, /volume\.putBack\(\);\n/, 'volume put back at the end');
   assert.match(s, /const volume = holdVolume\(sh, 0\); onEveryEnd\(process, volume\.putBack\);/, 'also however the run ends (#1781)');
   assert.match(s, /volume-before\.json/, 'the volume before written down at the start'); assert.match(s, /NOTE: the screen never turned/);
