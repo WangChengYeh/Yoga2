@@ -1,7 +1,7 @@
 // 流程層・選單裡的每一項，AI 也做得到 (docs/REMOTE.md, issue 2477; ChengYeh, 2026-12-26: 「所有 menu 上说的动作都要可以 MCP」): every control of the ⋯ menu and
 // of the two bars has a place here, by its id: a setting that is read and turned (get_settings, set_setting), a command that does the same, or a reason
 // why it stays the person's. tests/remote-menu.test.js looks at the page itself: a new control with no place here does not pass.
-import { el } from '../devices/display/dom.js?v=0.20.75';
+import { el } from '../devices/display/dom.js?v=0.20.76';
 
 /** Settings: name → [the control's id, what it is]. Turned as the person turns them: the control's own listeners do the rest, and it is remembered as theirs. */
 export const SETTINGS = Object.freeze({
