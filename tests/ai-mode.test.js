@@ -5,10 +5,10 @@ import { readFileSync } from 'node:fs';
 import { setupAIMode } from '../src/flow/ai-mode.js';
 import { AGREED } from '../src/devices/platform/ai-consent.js';
 
-function make({ wifi = true, cloud = true, agrees = true, on = {} } = {}) {
+function make({ wifi = true, cloud = true, agrees = true, on = {}, onMac } = {}) {
   const els = {}, did = [], document = { getElementById: id => (els[id] ??= { checked: false, hidden: true, on: {}, classes: new Set(), classList: { toggle(c, v) { els[id].classes[v ? 'add' : 'delete'](c); } }, addEventListener(t, f) { this.on[t] = f; } }) }; let asked = 0;
   const way = name => ({ on: Boolean(on[name]), offered: true, async turn(v, agreed) { if (v !== this.on) did.push(agreed ? `${name} ${v} ${agreed}` : `${name} ${v}`); this.on = v; } }), W = wifi ? way('wifi') : null, C = cloud ? way('cloud') : null, M = cloud ? { ...way('mac'), show() {}, turn(v) { if (v !== this.on) did.push(`mac ${v}`); this.on = v; } } : null;
-  const mode = setupAIMode({ document, wifi: W, cloud: C, mac: M, consent: async () => { asked++; return agrees; } });
+  const mode = setupAIMode({ document, wifi: W, cloud: C, mac: M, onMac, consent: async () => { asked++; return agrees; } });
   return { mode, els, did, seen: id => !els[id].classes.has('of-another-mode'), W, C, M, choose: async m => { for (const x of ['local', 'mcp', 'mac']) els[`ai-mode-${x}`].checked = x === m; await els[`ai-mode-${m}`].on.change(); await new Promise(r => setTimeout(r)); }, get asked() { return asked; }, get shown() { return ['local', 'mcp', 'mac'].filter(x => els[`ai-mode-${x}`].checked).join(); } };
 }
 test('issue 2338: the phone\'s own AI at first; my LLM only after the consent, and then the outside AIs\' Wi-Fi is shut and the host\'s line open', async () => {
@@ -26,4 +26,9 @@ test('issue 2338: my LLM is offered only where there is a line to the host; with
 });
 test('issue 2338: while my LLM is at work an outside AI that is logged in is refused in MCP\'s own words', () => {
   const remote = readFileSync('src/flow/remote.js', 'utf8'); assert.match(remote, /const answer = mac\?\.on \? refused\(request\) : await http\.handle\(request\);/); assert.match(remote, /status: 403, type: 'application\/json', body: JSON\.stringify\(\{ jsonrpc: '2\.0', id, error:/);
+});
+test('issue 2150: from MCP over to my LLM on the same line: the microphone and the phone\'s AI an outside AI had turned off come back as they were', async () => {
+  let back = 0; const h = make({ on: { cloud: true }, onMac: () => { back++; } }); await h.choose('mac'); assert.deepEqual(h.did, ['mac true'], 'the line stays: nobody is seen to go'); assert.equal(back, 1);
+  const no = make({ on: { cloud: true }, agrees: false, onMac: () => { back++; } }); await no.choose('mac'); assert.equal(back, 1, 'not agreed: the outside AI is still there');
+  assert.match(readFileSync('src/flow/remote.js', 'utf8'), /setupAIMode\(\{[^}]*onMac: \(\) => giveBack\(\)/);
 });

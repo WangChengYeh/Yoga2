@@ -180,17 +180,21 @@ export function setupVoicePanel({ outside=()=>null /* the LLM on the owner's Mac
   // What the rules do not know goes to the Mac's LLM first where the person turned that on (docs/REMOTE.md); whatever keeps it from answering is said once,
   // and the phone's own AI answers as ever.
   let toldWhy='';
+  const far=()=>{const mac=outside();return mac?.ready||mac?.why?mac:null;}; // on, though it cannot be asked now: then only its reason comes
   function farFirst(text,here){
-    const mac=outside();if(!mac?.ready)return here();const mine=question();
-    return mac.answer(text,mine.stands).then(a=>{
+    const mac=far();if(!mac)return here();const mine=question();
+    // What it does is part of the answer, not the person working the course: that ends a conversation, and her words were neither said nor written.
+    const byHer=f=>{managedPlayback=true;try{return f();}finally{managedPlayback=false;}};
+    return mac.answer(text,mine.stands,byHer).then(a=>{
       if(!a.ok){if(!mine.stands())return mine.drop();const why=a.why&&a.why!==toldWhy?`${a.why}，先用手機的 AI。`:'';toldWhy=a.why||toldWhy;return Promise.resolve(here()).then(reply=>reply==null?reply:why+reply);}
       toldWhy='';if(a.text==null)return mine.drop();
-      if(a.ran.length){onMove();$('voice-transcript').textContent=`${text} → ${a.ran.join('、')}`;$('voice-transcript').dataset.source='ai';if(conversation)conversation.resume=!a.ran.includes('pause')&&(conversation.resume||a.ran.some(n=>['play','start_lesson','repeat','restart'].includes(n)));}
+      if(a.ran.length){if(!a.ran.includes('open_menu'))onMove() /* 「選單幫你打開了」, and it was shut again */;$('voice-transcript').textContent=`${text} → ${a.ran.join('、')}`;$('voice-transcript').dataset.source='ai';if(conversation)conversation.resume=!a.ran.includes('pause')&&(conversation.resume||a.ran.some(n=>['play','start_lesson','repeat','restart'].includes(n)));
+        if(conversation&&getState().playing){conversation.resume=true;conversationDispatch({type:'pause',by:'voice-ai'});}} // a lesson it began waits for her answer, as after the rules' 「再做一次」
       return a.text;
     });
   }
   function handleText(text){
-    if(!outside()?.ready||aiSuggestion)return handleHere(text);
+    if(!far()||aiSuggestion)return handleHere(text);
     const ruled=runRules(text);if(ruled.done){ruleShown(text,ruled);return ruled.reply;}
     return farFirst(text,()=>handleHere(text));
   }
@@ -294,13 +298,14 @@ export function setupVoicePanel({ outside=()=>null /* the LLM on the owner's Mac
     }
     const steps=parseMovement(text);
     if(steps){shown(steps.map(describeTool).join('；'),'rule');onRuntime('voice-play',{phase:'rule',code:steps.map(s=>s.name).join('+')});return go.run(steps,text);}
-    const mac=Boolean(outside()?.ready),chats=mac||ai.ready&&typeof ai.tools==='function'&&ai.phase!=='error'&&String(text).length<=60,talk=RESTED.test(said); // 「好了」 with no lesson waiting is talk
+    const mac=Boolean(far()),chats=mac||ai.ready&&typeof ai.tools==='function'&&ai.phase!=='error'&&String(text).length<=60,talk=RESTED.test(said); // 「好了」 with no lesson waiting is talk
     if(talk&&!chats)return hereSays();
     if(!talk&&(ofLesson(text)||ofSpeed(text)))return NO_LESSON; // a speed too: nothing changed there, and the next lesson ran at 1.5 times
     // Slow down / pause / go on / a view are fixed phrases on the map too (Android web test, issue 406: with the AI
     // on, the map sent them to the AI's movement tools, slow, and 「太快了我跟不上」 once became 「向南走 1 公尺」).
-    if(!talk&&isFixedPhrase(text))return null;
-    if(mac)return farFirst(text,()=>ai.ready&&typeof ai.tools==='function'&&ai.phase!=='error'?townChat(text,shown):handleHere(text));
+    // So is what is on the screen (「回報問題」 and the line after it, 「打開相機」, 「截圖」): the one on the Mac has no such command, and said it could not.
+    if(!talk&&(isFixedPhrase(text)||reportPending()||classifyUtterance(text)==='unknown'&&classifyControl(text)))return null;
+    if(mac)return farFirst(text,()=>ai.ready&&typeof ai.tools==='function'&&ai.phase!=='error'?townChat(text,shown):talk?hereSays():handleHere(text));
     if(chats)return townChat(text,shown);
     return null;
   }
