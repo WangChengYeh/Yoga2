@@ -42,7 +42,9 @@ final class SelfTest {
 
     /// What the app shows, as a PNG next to the report.
     @MainActor private func snapshot(_ name: String) async {
-        guard let image = try? await webView.takeSnapshot(configuration: nil),
+        // Without the title bar's height: the page begins under it, and as much was photographed below its end (a white strip).
+        let part = WKSnapshotConfiguration(); part.rect = CGRect(x: 0, y: 0, width: webView.bounds.width, height: webView.bounds.height - webView.safeAreaInsets.top)
+        guard let image = try? await webView.takeSnapshot(configuration: part),
               let tiff = image.tiffRepresentation, let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) else { return }
         try? png.write(to: output.deletingLastPathComponent().appendingPathComponent("\(name).png"))
     }

@@ -186,3 +186,6 @@ test('issue 2207: the same soft shader covers Luna’s head, lip patch, teeth an
     assert.equal(m.fog, false);
   }
 });
+test('issue 2350: the hall\'s shadow floor gives way to a place\'s own ground at the same height: in 第 2 關 the two flickered on the stones', async () => {
+  const { readFileSync } = await import('node:fs'); const src = readFileSync('src/devices/display/lighting.js', 'utf8'); assert.match(src, /new THREE\.ShadowMaterial\(\{ opacity: config\.floorShadow, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 4 /);
+});
