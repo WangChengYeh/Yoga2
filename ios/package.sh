@@ -16,7 +16,7 @@ SDK=iphonesimulator; STORE=; OWN=; TEAM=; INSTALL=1
 while [ $# -gt 0 ]; do case "$1" in --device) SDK=iphoneos ;; --team) shift; TEAM=$1 ;; --no-install) INSTALL= ;; --store) STORE=1; SDK=iphoneos ;; --own) OWN=1 ;; esac; shift; done
 npm run build >/dev/null
 scripts/litertlm-apple.sh >/dev/null # native AI: LiteRT-LM into the local package ios/LiteRTLM
-if [ $SDK = iphonesimulator ]; then DEST='generic/platform=iOS Simulator'; SIGN=CODE_SIGNING_ALLOWED=NO; else DEST='generic/platform=iOS'; SIGN="-allowProvisioningUpdates ${TEAM:+DEVELOPMENT_TEAM=$TEAM}"; fi
+if [ $SDK = iphonesimulator ]; then DEST='generic/platform=iOS Simulator'; SIGN='CODE_SIGN_IDENTITY=-'; else DEST='generic/platform=iOS'; SIGN="-allowProvisioningUpdates ${TEAM:+DEVELOPMENT_TEAM=$TEAM}"; fi
 VERSION=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' package.json | head -1); NUMBERS="MARKETING_VERSION=$VERSION CURRENT_PROJECT_VERSION=$(date +%Y%m%d%H%M)"
 if [ -n "$STORE" ]; then
   [ -n "$TEAM" ] || { echo "--store needs --team TEAMID (developer.apple.com → Membership)" >&2; exit 1; }

@@ -247,6 +247,8 @@ class OutfitTests(unittest.TestCase):
         import tempfile, threading, server as host
         outfits, _, keep, _ = self.make(); rule, hold = outfits.rules(), threading.Event()
         self.addCleanup(hold.set)
+        was, tempfile.tempdir = tempfile.tempdir, _temp_dir(self)  # the pictures still waiting at its end are left in a folder of its own
+        self.addCleanup(setattr, tempfile, 'tempdir', was)
         def fails(want, made, one, data=b'\xff\xd8\xff p', ip='1.1.1.1'):
             with self.assertRaises(outfits.OutfitError) as no:
                 made.take(one, 'luna', data, ip)

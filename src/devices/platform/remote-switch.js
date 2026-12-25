@@ -1,11 +1,11 @@
 // 裝置・讓 AI 操作的開關 (docs/REMOTE.md, issue 2271): the switch, the address and the key in the ⋯ menu. The app's native side owns all three
 // (off until the person turns it on; the key is made on the phone and kept in its keychain) and answers the page:
-//   iPhone  messageHandlers.yoga2Remote.postMessage({ do: 'look' | 'on' | 'off' | 'new-key' }) → { on, address, key, problem }
+//   iPhone  messageHandlers.yoga2Remote.postMessage({ do: 'look' | 'on' | 'off' | 'new-key' }) → { on, address, key, certificate, problem }
 //   Android Yoga2RemoteNative.ask('look' | …, typed, number) → the same as JSON text; {"later":true}: it comes to window.__yoga2Remote.later(number, answer)
 // An app without it, and the web page, show nothing. The key is covered until the person asks to see it, and never goes to a log or a report.
-import { el } from '../display/dom.js?v=0.20.76';
-import { askConsent, AGREED } from './ai-consent.js?v=0.20.76';
-import { copyText } from '../display/copy-text.js?v=0.20.76';
+import { el } from '../display/dom.js?v=0.20.77';
+import { askConsent, AGREED } from './ai-consent.js?v=0.20.77';
+import { copyText } from '../display/copy-text.js?v=0.20.77';
 
 export function remoteNative(win = globalThis.window) {
   const ios = win?.webkit?.messageHandlers?.yoga2Remote, android = win?.Yoga2RemoteNative;
@@ -20,7 +20,10 @@ export const takeLater = (number, answer) => { const done = waited.get(number); 
 /** An answer given back by number, to an app whose WebView cannot wait for a promise (Android). */
 export const giveAnswer = (id, answer, win = globalThis.window) => win?.Yoga2RemoteNative?.answer?.(id, JSON.stringify(answer));
 /** What the person gives the AI: all it needs to begin. Only with an address: without one (no Wi-Fi) it is no use to anybody. */
-export const introduction = ({ address, key }) => `你可以操作我手機上的 Yoga 3D City。\n位置：${address}\nkey：${key}\n每個要求都帶 Authorization: Bearer <key>。先讀 GET ${address}/agent.md。\nMCP（Streamable HTTP）：${address}/mcp`;
+export const introduction = ({ address, key, certificate }) => `你可以操作我手機上的 Yoga 3D City。\n位置：${address}\nkey：${key}\n每個要求都帶 Authorization: Bearer <key>。先讀 GET ${address}/agent.md。\nMCP（Streamable HTTP）：${address}/mcp${certificate ? `\n\n${trusting({ address, key, certificate })}` : ''}`;
+// The phone makes its certificate itself (issue 2477): the computer is told to trust it for this connection, by a file given to the program; it is put into no system.
+const FILE = '~/.yoga2-phone.pem';
+const trusting = ({ address, key, certificate }) => `連線是 HTTPS，憑證是手機自己做的，每台電腦存一次就好。只給這條連線用：不要裝進系統，也不要關掉憑證檢查。\n在終端機貼上，存成檔案：\ncat > ${FILE} <<'END'\n${certificate.trim()}\nEND\n\nClaude Code 再貼這兩行（以前加過 yoga 的，先跑 claude mcp remove yoga）：\nclaude mcp add --transport http yoga ${address}/mcp --header "Authorization: Bearer ${key}"\nNODE_EXTRA_CA_CERTS=${FILE} claude\n\n別的程式：curl 加 --cacert ${FILE}；Node 的程式啟動時一樣加 NODE_EXTRA_CA_CERTS。`;
 
 const NO_PLACE = '手機沒有連上 Wi-Fi，AI 連不進來。連上後再打開選單，就會有位置。';
 export function setupRemoteSwitch({ document, ask = remoteNative(document.defaultView), copy = copyText, consent = askConsent, onState = () => {}, onRuntime = () => {} }) {
@@ -32,6 +35,7 @@ export function setupRemoteSwitch({ document, ask = remoteNative(document.defaul
     $('remote-address').textContent = place ? now.address : '還沒有'; $('remote-copy').disabled = !place; $('remote-key').textContent = now.key ? (seen ? now.key : '••••••••') : '';
     $('remote-key-show').textContent = seen ? '蓋起來' : '看 key';
     $('remote-status').textContent = now.on && !place ? now.problem || NO_PLACE : now.problem || (now.on ? '開著。同一個 Wi-Fi 裡、有 key 的 AI 可以操作 App。' : '關著。');
+    $('remote-line').textContent = now.certificate ? '連線有加密（HTTPS），憑證是這支手機自己做的：按「複製」，照裡面寫的讓那台電腦信任一次。' : place ? '內容沒有加密，只在自己的 Wi-Fi 打開。' : '';
     document.body.classList.toggle('remote-on', Boolean(now.on));
   };
   const tell = async (what, typed) => {
