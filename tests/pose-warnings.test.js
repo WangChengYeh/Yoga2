@@ -229,7 +229,7 @@ test('issue 2268: the warriors do not ask for hips forced square, 樹式 not for
 // The teaching pages of docs/POSE_REVIEW.md: the lift is in the chest, not a sinking waist; a rounded back in 下犬式 means bent knees; the neck stays long in 眼鏡蛇式.
 test('issue 2268: the floor poses say what to do with the back, the neck and the breath', () => {
   const all = (id) => { const l = ALL_LESSONS[id]; return [...l.guidance.map(([, s]) => s), ...l.guidance.map(([t]) => l.cue(t).cue)].join('；'); };
-  assert.doesNotMatch(all('y1-cat-cow'), /抬頭塌腰/); assert.match(all('y1-cat-cow'), /腰不往下塌/);
+  assert.doesNotMatch(all('y1-cat-cow'), /抬頭塌腰/); assert.match(all('y1-cat-cow'), /腰不用力壓/);
   assert.match(all('y1-down-dog'), /背拱起就彎膝蓋/); assert.match(all('y1-cobra'), /不仰頭/);
   assert.match(all('y1-child'), /吐氣，臀部往後坐/); assert.match(all('y1-child'), /吸氣，雙手推地/);
 });
