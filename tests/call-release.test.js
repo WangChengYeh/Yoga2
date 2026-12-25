@@ -57,11 +57,11 @@ test('issue 1635: the Android screen made again while she talks and listens: the
 test('issue 1635: SpeechBridge lets its CallAudio go when the screen closes', () => {
   assert.match(readFileSync(`${ANDROID_JAVA}SpeechBridge.java`, 'utf8'), /void release\(\) \{[^\n]*call\.release\(\);/);
 });
-test('another app calls while the app listens (the mode does not change), or was in a call before the app opened: the microphone is theirs, and comes back', t => {
+test('issue 2477: another app calls while the app listens (the mode does not change), or was in a call before the app opened: the microphone is theirs, and comes back', t => {
   const said = javaTest(t, 'CallOther', { source: ['CallAudio', 'CallMode', 'PhoneCall', 'TtsBridge', 'VoicePick'].map(n => `${ANDROID_JAVA}${n}.java`), stubs }); if (said == null) return;
   assert.equal(said, 'ok');
 });
-test('Yoga never asks the phone for the audio focus, so other apps keep playing; the page can ask for the call and let the microphone go', () => {
+test('issue 2477: Yoga never asks the phone for the audio focus, so other apps keep playing; the page can ask for the call and let the microphone go', () => {
   const app = readdirSync(ANDROID_JAVA).map(f => readFileSync(ANDROID_JAVA + f, 'utf8')).join('\n');
   assert.doesNotMatch(app, /requestAudioFocus|AudioFocusRequest/);
   assert.match(app, /addJavascriptInterface\(new SoundBridge\(this, speech\), "Yoga2SoundNative"\)/);
