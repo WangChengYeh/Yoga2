@@ -7,15 +7,16 @@ final class HeatLevel {
     static final int NONE = 0, LIGHT = 1, MODERATE = 2, SEVERE = 3, CRITICAL = 4;
     private String last;
 
-    /** Android's status as a level; null for a number that is none of its own. */
+    /** Android's status as a level; null for a number that is none of its own. MODERATE is fair: Android says of it that the use is not
+     *  largely impacted, and a OnePlus is there after a while of ordinary use (41 °C); at serious the 3D goes down to half at once. */
     static String of(int status) {
         if (status < NONE) return null;
         if (status == NONE) return "normal";
-        if (status == LIGHT) return "fair";
-        return status <= SEVERE ? "serious" : "critical";
+        if (status <= MODERATE) return "fair";
+        return status == SEVERE ? "serious" : "critical";
     }
 
-    /** The level to tell the page, or null when it is the one it was told last (MODERATE to SEVERE is no change). */
+    /** The level to tell the page, or null when it is the one it was told last (LIGHT to MODERATE is no change). */
     synchronized String changed(int status) {
         String level = of(status);
         if (level == null || level.equals(last)) return null;

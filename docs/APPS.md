@@ -187,7 +187,7 @@ reached there.
 
 ### The phone's heat (#2262)
 
-The app tells the page how hot the phone is: `window.__yoga2Heat` and an `app-heat` event, `normal`, `fair`, `serious` or `critical`, when a page has loaded and at each change. Android: `HeatBridge.java` from the system's thermal status (none; light; moderate and severe; critical and above). To try it, `adb shell cmd thermalservice override-status 0`…`6`; always end with `adb shell cmd thermalservice reset`. The web version cannot know.
+The app tells the page how hot the phone is: `window.__yoga2Heat` and an `app-heat` event, `normal`, `fair`, `serious` or `critical`, when a page has loaded and at each change. Android: `HeatBridge.java` from the system's thermal status (none; light and moderate; severe; critical and above). To try it, `adb shell cmd thermalservice override-status 0`…`6`; always end with `adb shell cmd thermalservice reset`. The web version cannot know.
 
 ### Measuring a phone (Android)
 
