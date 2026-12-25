@@ -22,3 +22,8 @@ test('issue 2271: Android\'s switch is off until agreed to, the key is in no bac
   assert.match(bridge, /startsWith\("cloud-"\)\) return new JSONObject\(\)\.put\("offered", false\)/, 'the switch for the cloud is not this one: it said 「on」 for it');
   assert.match(main, /appScript = \("window\.Yoga2RemoteNative\.fresh\(\);" \+ flags/, 'a new page says so before anything else: what the old one was asked is not waited for'); assert.match(bridge, /@JavascriptInterface public void fresh\(\) \{ server\.pageGone\(\); \}/);
 });
+
+test('issue 2271: the privacy policy says in both languages that the Android app too gives everything to an AI let in, and nowhere that the AI cannot see the camera', () => {
+  const words = readFileSync('privacy.html', 'utf8'); assert.match(words, /iPhone 和 Android 的 App 可以讓你自己的 AI 操作它/); assert.match(words, /The iPhone and Android apps can be operated by an AI of your own/); assert.match(words, /相機畫面（你本人）/); assert.match(words, /the camera image \(you\)/);
+  for (const file of ['privacy.html', 'src/index.html', 'report-server/cloud_remote.py', 'src/flow/remote-http.js']) assert.doesNotMatch(readFileSync(file, 'utf8'), /看不到相機|聽不到麥克風|cannot see your camera/, file);
+});
