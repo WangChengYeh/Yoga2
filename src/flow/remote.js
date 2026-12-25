@@ -2,11 +2,11 @@
 // (devices/platform/remote-switch.js), the commands (remote-commands.js) and the answers (remote-http.js). Loaded only in an app that has the
 // server. The native side calls window.__yoga2Remote.handle(request); an app whose WebView cannot wait for a promise (Android) calls
 // handleFor(id, request) and gets it back by its number (remote-switch.js giveAnswer).
-import { COURSE, COURSES, ALL_LESSONS, COURSE_DURATION, LESSONS, courseFrame, courseOf, courseURL } from '../coach/lesson/course.js?v=0.20.57';
-import { el } from '../devices/display/dom.js?v=0.20.57';
-import { setupRemoteSwitch, giveAnswer } from '../devices/platform/remote-switch.js?v=0.20.57';
-import { createRemoteCommands } from './remote-commands.js?v=0.20.57';
-import { createRemoteHttp } from './remote-http.js?v=0.20.57';
+import { COURSE, COURSES, ALL_LESSONS, COURSE_DURATION, LESSONS, courseFrame, courseOf, courseURL } from '../coach/lesson/course.js?v=0.20.58';
+import { el } from '../devices/display/dom.js?v=0.20.58';
+import { setupRemoteSwitch, giveAnswer } from '../devices/platform/remote-switch.js?v=0.20.58';
+import { createRemoteCommands } from './remote-commands.js?v=0.20.58';
+import { createRemoteHttp } from './remote-http.js?v=0.20.58';
 
 const BEHIND = '#e6efe4', // the hall's 3D has no background of its own: the page's colour behind it, not a JPEG's black
   WIDEST = 1024, SOON = 400; // the picture's longer side; ms the answer gets to leave before another course's page loads
