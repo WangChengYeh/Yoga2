@@ -33,7 +33,7 @@ export const visionGap = ({ powerSaving = false, fps, show = false, still = fals
 
 /** The phone has no time to look at her just now (the AI loads, a place is put up). It is not the camera, nor the person: the big line keeps the lesson's
  *  own words, and says it only after BUSY_SAID_MS, when the numbers have been gone long enough to be missed. */
-export const BUSY='現在有點忙，等一下再看你的動作。',BUSY_SAID_MS=4000;
+export const RESTING='現在先不看姿勢。',BUSY='現在有點忙，等一下再看你的動作。',BUSY_SAID_MS=4000;
 
 export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model runs only while the microphone listens */, inShow=()=>false /* a level's show plays: no pose is checked (SHOW_GAP) */, showStill=()=>false /* it is paused, or waits for an answer */, coachPoints=()=>null /* her bones now in camera numbering (skeleton.js), for 骨架對齊比對 (issue 1445) */, practicing=undefined /* debug-view.js: a lesson is its course bar */, bodyCamera=createBodyCamera() /* 手機相機 (devices/body-camera) */, scheduler=null,onHintChange=()=>{},onZoomChange=()=>{} /* 3D 相機遠近 changed (issue 656: was a page-wide DOM event) */,createSession=options=>new CameraSession(options),onEvaluationTiming=()=>{},now=()=>performance.now(),setTimer=(fn,ms)=>setTimeout(fn,ms),clearTimer=id=>clearTimeout(id),getCaps=()=>({camera:60,analysis:15,maxSide:512}),onTiming=()=>{},onSourceFrame=()=>{},getFrame, isPlaying, isPowerSaving, onMediaState=()=>{},onRuntime=()=>{},onObservation=()=>{},onFailure=()=>{} }) {
   const $ = (id) => el(document, id);
@@ -59,7 +59,9 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
   function resetEvaluation(){clearTimer(evaluationTimer);evaluationTimer=null;evaluator.reset();hints.reset();warned.reset();latestObservation=null;}
   // No new reading in time: what the last one said is taken back (words, hint, the mark on her). What the readings agreed on so far is
   // kept: the next one, however late (READING_GAP_MAX), counts on from it.
-  function expireWords(){evaluationTimer=null;if(getFrame().complete)return;hints.reset();warned.reset();latestObservation=null;late??=now();feedback(BUSY,'info');}
+  function expireWords(){evaluationTimer=null;if(getFrame().complete)return;hints.reset();warned.reset();latestObservation=null;busy();}
+  // Where no pose is looked at (a show, the way into a level) nobody waits for one: 「現在有點忙」 stood there up to 6.5 s while a level loaded (issue 2331).
+  function busy(){if(inShow()){late=null;feedback(RESTING);return;}late??=now();feedback(BUSY,'info');}
   let key = null,latestObservation=null;const names=new Map();  // move id → its name, for the words after it
   let over=null /* a result already told */,doing={};  // the move and where in it the last reading was: 再一次 goes back in it
   let late=null; // since when no reading came though the camera's picture moves: the phone is busy (issue 2267)
@@ -86,7 +88,7 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
   const updatePolicy=()=>{void session.setFPS(effective().camera);fpsStatus();};
   function fpsStatus(){const f=session.fpsDiagnostics;const text=`相機選擇 ${preference.value.cameraFPS} FPS，生效上限 ${f.requested} FPS，協商 ${f.negotiated??'未知'} FPS；辨識上限 ${effective().analysis} FPS。${f.status==='failed'?'設定失敗，維持原串流。':f.status==='unsupported'?'此瀏覽器不支援即時調整，重新開相機才套用。':''}`;$('camera-fps-status').textContent=text;}
   // A show began: no body is looked at until it ends, so what the last reading said (numbers, marks, words) is taken back.
-  function restPose(){compare.lost(null,now());over=compare.finished; /* a move left for a show is not 「做完」 */latestObservation=null;showScores(null);clear();resetEvaluation();feedback('表演中，先不看姿勢。');}
+  function restPose(){compare.lost(null,now());over=compare.finished; /* a move left for a show is not 「做完」 */latestObservation=null;showScores(null);clear();resetEvaluation();feedback(RESTING);}
   const session = createSession({wantFace:mouthWanted,wantPose:()=>!inShow() /* issue 1965 */,onPoseRest:restPose,scheduler,onTiming,onSourceFrame,keepFrame:(v,at)=>debugOverlay.keep(v,at),requestedFPS:effective().camera,onFPS:fps=>{fpsStatus();onRuntime('camera-fps',{phase:fps.status,requestedFPS:fps.requested,negotiatedFPS:fps.negotiated,analysisFPS:preference.value.analysisFPS,code:fps.error||'none'});},
     video, mediaDevices: bodyCamera.mediaDevices, secure: bodyCamera.secure,
     createEngine: signal => models.with((model, face) => createPoseEngine({ moduleUrl: `${sdkRoot}vision_bundle.mjs`, wasmRoot: `${sdkRoot}wasm`, modelUrl: model, faceModelUrl: face },{signal}), {signal}),
@@ -115,7 +117,7 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
       onMediaState();
       one(document, '.studio').classList.toggle('camera-on', showPreview);
     },
-    onStale: ({frozen=false}={}) => {late=frozen?null:late??now();compare.lost();latestObservation=null;showScores(null);onRuntime('camera-stale',{phase:session.engine?.diagnostics?.stage||'unknown'}); clear(); resetEvaluation(); feedback(...(frozen?['相機畫面未及時更新，暫停動作判斷。','setup']:[BUSY,'info'])); },
+    onStale: ({frozen=false}={}) => {if(frozen)late=null;compare.lost();latestObservation=null;showScores(null);onRuntime('camera-stale',{phase:session.engine?.diagnostics?.stage||'unknown'}); clear(); resetEvaluation(); if(frozen)feedback('相機畫面未及時更新，暫停動作判斷。','setup');else busy(); },
     onResult: (given, now) => {late=null;if(looks>0)looks--;if(given.pose===false){mouth.add(given.jawOpen??null);return;} // a show: the mouth alone (issue 1965)
       const data=company.of(given,now);mouth.add(data.jawOpen??null);
       if (video.videoWidth && video.videoHeight) {
