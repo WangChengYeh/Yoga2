@@ -1,6 +1,8 @@
 package io.github.wangchengyeh.yoga2;
 
 import android.content.Context;
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
 import android.util.Base64;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
@@ -14,9 +16,19 @@ import java.net.InterfaceAddress;
 import java.net.NetworkInterface;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.security.GeneralSecurityException;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.security.KeyStore;
+import java.security.PrivateKey;
+import java.security.cert.Certificate;
+import java.security.cert.X509Certificate;
+import java.security.spec.ECGenParameterSpec;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
+import javax.net.ssl.SSLContext;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -27,17 +39,24 @@ final class RemoteBridge {
     private final WebView webView;
     /** Where Android's backup and a move to another phone never look: the key stays on this phone. A file there is the switch on; its name changes with
      *  the words agreed to, so whoever had it on before them starts with it off. */
-    private final File wish, keyFile;
-    private final RemoteServer server = new RemoteServer(RemoteBridge::wifi, this::key, this::askPage, LONGEST);
+    private final File wish, keyFile, signerFile;
+    private final RemoteServer server = new RemoteServer(RemoteBridge::wifi, this::shown, this::key, this::askPage, LONGEST);
     /** The line to the owner's host, for an AI in the cloud: only the dev version has one (src/debug; the store's is empty). */
     private final CloudLink cloud;
     private boolean front, released;
     private String kept, problem;
+    // The certificates have a lock of their own: the first ones take a moment, and the screen must not wait for them.
+    private final Object certificates = new Object();
+    private X509Certificate signer;
+    private SSLContext shown;
+    private String shownAt;
+    private long shownUntil;
 
     RemoteBridge(Context context, WebView webView, String cloudHost) {
         this.webView = webView;
         wish = new File(context.getNoBackupFilesDir(), "remote.on." + RemoteGuard.AGREED);
         keyFile = new File(context.getNoBackupFilesDir(), "remote.key");
+        signerFile = new File(context.getNoBackupFilesDir(), "remote.ca");
         cloud = new CloudLink(context.getNoBackupFilesDir(), cloudHost, new CloudLink.Page() {
             public void ask(int number, String request) { toPage(number, request); }
             public void changed() { run("window.dispatchEvent(new Event('app-cloud'))"); }
@@ -45,10 +64,14 @@ final class RemoteBridge {
         });
     }
 
-    /** The page's menu: look, on, off, new-key → { on, address, key, problem } as JSON; cloud-… → CloudLink's, where {"later":true} says that the answer
+    /** The page's menu: look, on, off, new-key → { on, address, key, certificate, problem } as JSON; cloud-… → CloudLink's, where {"later":true} says that the answer
      *  comes by this number (window.__yoga2Remote.later). */
     @JavascriptInterface public String ask(String what, String typed, int number) throws JSONException { return what != null && what.startsWith("cloud-") ? cloud.ask(what, typed, number) : wifiAsk(what, typed); }
-    private synchronized String wifiAsk(String what, String typed) throws JSONException {
+    private String wifiAsk(String what, String typed) throws JSONException {
+        boolean on = "on".equals(what) ? RemoteGuard.AGREED.equals(typed) : !"off".equals(what) && wish.exists();
+        return wifiAsk(what, typed, on ? certificate() : null);
+    }
+    private synchronized String wifiAsk(String what, String typed, String certificate) throws JSONException {
         switch (what == null ? "" : what) {
             case "on": if (RemoteGuard.AGREED.equals(typed) && write(wish, "")) listen(); break;
             case "off": wish.delete(); problem = null; server.stop(); break;
@@ -58,7 +81,8 @@ final class RemoteBridge {
         JSONObject now = new JSONObject().put("on", wish.exists());
         if (!wish.exists()) return now.toString();
         RemoteGuard.Net net = wifi(); int port = server.port();
-        now.put("key", key()).put("address", net == null || port == 0 ? "" : "http://" + net.text() + ":" + port);
+        if (certificate == null) return now.put("key", key()).put("address", "").put("problem", "憑證做不出來，請重新開啟 App 再試。").toString();
+        now.put("key", key()).put("certificate", certificate).put("address", net == null || port == 0 ? "" : "https://" + net.text() + ":" + port);
         if (net == null) now.put("problem", "手機沒有連上 Wi-Fi，AI 連不進來。連上和 AI 同一個 Wi-Fi，再打開選單，就會有位置。");
         else if (port == 0) now.put("problem", problem == null ? "還沒開好，等一下再看。" : problem);
         return now.toString();
@@ -100,6 +124,42 @@ final class RemoteBridge {
     private void run(String script, ValueCallback<String> done) {
         webView.post(() -> { synchronized (this) { if (released) return; } webView.evaluateJavascript(script, done); });
     }
+
+    /** The certificate the person's computer is to trust, as text; made the first time. null: this phone could not. */
+    private String certificate() {
+        try { RemoteGuard.Net net = wifi(); if (net != null) shown(net); synchronized (certificates) { return PhoneCertificate.pem(signer()); } }
+        catch (GeneralSecurityException | IOException | RuntimeException cannot) { return null; }
+    }
+    /** What the server shows at the address the Wi-Fi has now: signed again when that is another one, or a month before it ends. */
+    private SSLContext shown(RemoteGuard.Net net) throws GeneralSecurityException, IOException {
+        synchronized (certificates) { try {
+            X509Certificate by = signer();
+            if (!net.text().equals(shownAt) || System.currentTimeMillis() > shownUntil) {
+                shown = PhoneCertificate.at(net.address(), by, signs()); shownAt = net.text(); shownUntil = System.currentTimeMillis() + 300L * 86_400_000;
+            }
+            return shown;
+        } catch (RuntimeException store) { throw new GeneralSecurityException(store); } // the key store's own way to say no: it would close the app
+        }
+    }
+    /** The one that signs. Its key is made in Android's key store and cannot be taken out of it; what it says is public, in a file beside the switch. The two
+     *  belong together: one without the other, or at its end, and both are made anew (then the computer has to trust the new one). */
+    private X509Certificate signer() throws GeneralSecurityException, IOException {
+        if (signer != null) return signer;
+        try {
+            X509Certificate had = PhoneCertificate.read(Files.readAllBytes(signerFile.toPath())); had.checkValidity();
+            Certificate held = keys().getCertificate(SIGNS);
+            if (held != null && Arrays.equals(held.getPublicKey().getEncoded(), had.getPublicKey().getEncoded())) return signer = had;
+        } catch (IOException | GeneralSecurityException none) { /* the first time */ }
+        KeyPairGenerator makes = KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_EC, STORE);
+        makes.initialize(new KeyGenParameterSpec.Builder(SIGNS, KeyProperties.PURPOSE_SIGN).setAlgorithmParameterSpec(new ECGenParameterSpec("secp256r1")).setDigests(KeyProperties.DIGEST_SHA256).build());
+        KeyPair pair = makes.generateKeyPair(); shownAt = null;
+        X509Certificate made = PhoneCertificate.authority(pair.getPublic(), pair.getPrivate());
+        Files.write(signerFile.toPath(), made.getEncoded());
+        return signer = made;
+    }
+    private static final String STORE = "AndroidKeyStore", SIGNS = "yoga2-remote-ca";
+    private static KeyStore keys() throws GeneralSecurityException, IOException { KeyStore store = KeyStore.getInstance(STORE); store.load(null); return store; }
+    private static PrivateKey signs() throws GeneralSecurityException, IOException { return (PrivateKey) keys().getKey(SIGNS, null); }
 
     private synchronized String key() {
         if (kept != null) return kept;
