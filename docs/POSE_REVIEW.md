@@ -34,7 +34,7 @@ ZOOM=3 ONLY=y1-squat npm run test:pose-review   # 放大
 
 ## 每個動作的參考和檢查
 
-每個動作都列出參考（`references`）和照參考量的檢查（`checks`）：內建的 6 個在 `src/courses/references.js`，課程包的 14 個在 JSON 裡（格式見 [course-packs/README.md](../course-packs/README.md)）。`tests/pose-references.test.js` 把教練擺到每個停留，量到的不在參考範圍內就失敗，並寫出哪一課、哪一句、出自哪個參考。把深蹲改回舊的樣子，這個測試會說：「深蹲 13 秒：『膝蓋順腳尖方向、不內夾』（運動訓練重點整理）要最多 4 公分，量到 kneeInside = 5」。
+每個動作都列出參考（`references`）和照參考量的檢查（`checks`）：內建的 11 個在 `src/courses/references.js`，課程包的 20 個在 JSON 裡（格式見 [course-packs/README.md](../course-packs/README.md)）。`tests/pose-references.test.js` 把教練擺到每個停留，量到的不在參考範圍內就失敗，並寫出哪一課、哪一句、出自哪個參考。把深蹲改回舊的樣子，這個測試會說：「深蹲 13 秒：『膝蓋順腳尖方向、不內夾』（運動訓練重點整理）要最多 4 公分，量到 kneeInside = 5」。
 
 量不到的（呼吸、肩胛、腳尖勾起、力量從哪裡來）只寫在參考和口令裡，由 Claude 看畫出來的圖，把看到的寫進 PR（[RULES.md](RULES.md)「工作方式」第 19 條）。
 

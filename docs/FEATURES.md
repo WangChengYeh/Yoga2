@@ -212,9 +212,10 @@ AI 可以選的指令是 `voice-controls.js` 的 `AI_COMMANDS`（32 個，含十
 | 語音與 AI | 帶練語音 | 口令要不要說 | 一樣 | README.md | `voice-guidance-panel` |
 | 語音與 AI | 姿勢語音間隔、AI 補充間隔 | 多久說一次 | 一樣 | HINT_STATE.md | `hint-speech` |
 | 語音與 AI | AI 狀態、允許下載、重試、從本機檔案載入 | 見第 8 節 | 上下文和失敗診斷要開「開發者選項」 | APPS.md | `ai-context-settings`、`local-ai` |
+| 語音與 AI | AI 模式：手機的 AI、讓 Claude 或 ChatGPT 操作（MCP）、我的 LLM（我的 Mac），三選一 | 一次只有一種，換的時候先關掉前一個；預設是手機的 AI；選「我的 LLM」先看同意說明 | iPhone 和 Android 的 App；「我的 LLM」只有 iPhone 的 TestFlight、開發版和 Android 的開發版 | REMOTE.md | `ai-mode` |
 | 語音與 AI | 讓 AI 操作（同一個 Wi-Fi） | 打開後，有 key 的 AI 用 REST 或 MCP 操作 App；預設關著 | iPhone 和 Android 的 App | REMOTE.md | `remote`、`remote-native`、`android-remote` |
-| 語音與 AI | 用我的 Mac 當 AI | 固定口令以外的話，由擁有者 Mac 上的 Claude 回答，也能做事；連不到就用手機的 AI；預設關著 | 只有 iPhone 的 TestFlight 和開發版 | REMOTE.md | `mac-ai`、`report-server/test_mac_llm.py` |
-| 語音與 AI | 讓雲端的 AI 操作（Claude、ChatGPT） | 配對過的手機主動連到主機，Claude 和 ChatGPT 登入後可以操作 App；預設關著 | 只有 iPhone 的 TestFlight 和開發版 | REMOTE.md | `remote`、`remote-native` |
+| 語音與 AI | 我的 LLM（我的 Mac） | 固定口令以外的話，由擁有者 Mac 上的 Claude 回答，也能做事；連不到就用手機的 AI；預設關著 | 只有 iPhone 的 TestFlight、開發版和 Android 的開發版 | REMOTE.md | `mac-ai`、`report-server/test_mac_llm.py` |
+| 語音與 AI | 讓雲端的 AI 操作（Claude、ChatGPT） | 配對過的手機主動連到主機，Claude 和 ChatGPT 登入後可以操作 App；預設關著 | 只有 iPhone 的 TestFlight、開發版和 Android 的開發版 | REMOTE.md | `remote`、`remote-native`、`android-cloud` |
 | 效能 | 省電模式 | 畫面和場景簡單一點 | 一樣 | PERFORMANCE.md、PLAY_LEVELS.md | `shadow-quality`、`workload-budget` |
 | 效能 | 3D FPS、CPU／GPU 降載、自動降規、AI 等待上限、效能監測 | 開發者用 | App 預設看不到 | PERFORMANCE.md、TASK_PERFORMANCE.md | `performance-policy`、`task-performance`、`task-performance-panel` |
 | 螢幕照與回報 | 回報問題 | 寫一行，把日誌和螢幕照公開到 GitHub；沒送出時同一行字重送同一份，換一行字就是新的一份 | 一樣 | README.md、`privacy.html` | `report-panel`、`report`；完整 250、297、348 |

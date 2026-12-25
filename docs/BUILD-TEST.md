@@ -192,7 +192,7 @@ node scripts/scenario.mjs tower
 ```
 
 ```bash
-node scripts/scenario.mjs tower --url https://wangchengye.github.io/Yoga2/
+node scripts/scenario.mjs tower --url https://wangchengyeh.github.io/Yoga2/
 ```
 
 - 結果在 `test-results/scenario/<名字>/`：`result.json`（每一步的數字、哪些房子在畫面外／被蓋住／被擋住）和每一步的照片。有一步沒過，結束碼是 1。
