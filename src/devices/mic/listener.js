@@ -10,8 +10,8 @@ export function recognitionMessage(code) {
 // Recognised "speech" that is only noise: hums and fillers (嗯嗯啊啊), one sound repeated
 // (的的的的), or no word at all. It is dropped before it can interrupt the coach or reach the AI.
 // A word said again and again (抽筋抽筋抽筋, 休息休息休息) is that word, not noise: whoever is hurt shouts it. Of one sound alone only the ones
-// that mean something: stop, pain, and an answer (對對對, 好好好).
-const CRY = /[停痛疼暈晕昏喘救傷伤累]|不要|不行/, MEANT = /[停痛疼暈晕昏喘救累悶闷麻對对好是要]/;
+// that mean something: stop, wait, pain, and an answer (對對對, 好好好).
+const CRY = /[停痛疼暈晕昏喘救傷伤累]|不要|不行/, MEANT = /[停等痛疼暈晕昏喘救累悶闷麻對对好是要]/;
 const FILLER = /^[嗯恩啊阿呃額喔哦噢欸誒唉哎哈呵嘿哼嘛呀耶吼齁咦嗚唔ㄜ]+$/u;
 export function isNoise(text) {
   const t = String(text || '').normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{S}]/gu, '');
