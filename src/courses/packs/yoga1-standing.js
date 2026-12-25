@@ -414,6 +414,16 @@ export default {
       "url": "https://www.artofliving.org/us-en/blog/yoga/poses/triangle-pose",
       "kind": "article"
     },
+    "yuo-triangle": {
+      "title": "YogaUOnline：Triangle Pose",
+      "url": "https://yogauonline.com/yoga-poses/triangle-pose/",
+      "kind": "article"
+    },
+    "ijoy-triangle": {
+      "title": "International Journal of Yoga 2018：三角式停住時哪些肌肉用力（一個人，多數是模擬）",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6134746",
+      "kind": "article"
+    },
     "hlbc-cat-cow": {
       "title": "HealthLinkBC：Yoga: Cat-Cow Pose",
       "url": "https://www.healthlinkbc.ca/healthwise/yoga-cat-cow-pose",
@@ -1717,7 +1727,7 @@ export default {
       "breath": "吸氣雙手往上延伸，吐氣沉髖",
       "hold": 8,
       "muscle": "股四頭肌、臀肌、髖屈肌、肩臂",
-      "caution": "前膝在腳踝正上方、對齊第二腳趾；後腳踩穩、腳尖斜朝外，骨盆朝前；手上舉時肩膀放鬆不聳肩；高血壓雙手不要高舉，放胸前；左右各做一次。",
+      "caution": "前膝在腳踝正上方、對齊第二腳趾；後腳踩穩、腳尖斜朝外；骨盆盡量朝前，不硬轉；手上舉時肩膀放鬆不聳肩；高血壓雙手不要高舉，放胸前；左右各做一次。",
       "tip": "前膝對齊腳尖方向，後腳腳跟踩穩地面。；避免聳肩與腰椎過度壓迫，核心微收。；前膝不要內夾，後腿膝蓋保持伸直。；重心平均回到雙腳，放鬆肩頸。有疼痛就馬上停。",
       "from": "16_warrior_1.flow.json",
       "photo": {
@@ -1741,7 +1751,7 @@ export default {
           "state": "SETUP",
           "seconds": 3,
           "pose": "warrior-1-ready",
-          "show": "右腳往前一大步、腳尖朝前，左腳尖斜朝外約 45 度，骨盆朝前。",
+          "show": "右腳往前一大步，兩腳左右留一個髖寬才站得穩；左腳尖斜朝外約 45 度。",
           "say": "右腳往前站穩。"
         },
         {
@@ -1755,7 +1765,7 @@ export default {
           "state": "HOLD",
           "seconds": 8,
           "pose": "warrior-1",
-          "show": "保持胸口向前提起，後腿持續發力，穩定呼吸。",
+          "show": "胸口提起，後腳外側踩穩，尾骨往下拉長、不擠下背，穩定呼吸。",
           "say": "胸口提起，穩定呼吸。"
         },
         {
@@ -1769,7 +1779,7 @@ export default {
           "state": "SETUP",
           "seconds": 3,
           "pose": "warrior-1-ready-left",
-          "show": "換左腳往前一大步、腳尖朝前，右腳尖斜朝外約 45 度，骨盆朝前。",
+          "show": "換左腳往前一大步，兩腳左右留一個髖寬；右腳尖斜朝外約 45 度。",
           "say": "換左腳往前。"
         },
         {
@@ -1783,7 +1793,7 @@ export default {
           "state": "HOLD",
           "seconds": 8,
           "pose": "warrior-1-left",
-          "show": "保持胸口向前提起，後腿持續發力，穩定呼吸。",
+          "show": "胸口提起，後腳外側踩穩，尾骨往下拉長、不擠下背，穩定呼吸。",
           "say": "胸口提起，穩定呼吸。"
         },
         {
@@ -1842,7 +1852,7 @@ export default {
       "breath": "吸氣延展脊柱，吐氣沉髖",
       "hold": 25,
       "muscle": "股四頭肌、臀肌、肩臂耐力",
-      "caution": "前膝對齊第二腳趾、不內扣；後腳踩穩，軀幹保持直立不前傾；脖子不舒服就看前方，不轉頭；高血壓先諮詢，不要久停；左右各做一次。",
+      "caution": "前膝對齊第二腳趾、不內扣；骨盆不必硬轉正；後腳踩穩，軀幹直立不前傾；脖子不舒服就看前方，不轉頭；高血壓先諮詢，不要久停；左右各做一次。",
       "poseCue": "雙臂水平打開，前膝彎曲對齊腳尖。",
       "tip": "雙腳外側壓穩地板，骨盆不要前後傾斜過大。；前膝保持在腳踝上方，不要超過腳尖。；肩膀遠離耳朵，後腿持續踩穩。；回正時保持核心穩定，避免身體晃動。有疼痛就馬上停。",
       "from": "17_warrior_2.flow.json",
@@ -1867,7 +1877,7 @@ export default {
           "state": "SETUP",
           "seconds": 3,
           "pose": "warrior-2-ready",
-          "show": "雙腳打開一大步，右腳尖轉向右邊，左腳尖微微內轉，軀幹保持直立。",
+          "show": "雙腳打開一大步，腳踝到手腕下方；右腳尖轉向右邊，左腳尖微微內轉。",
           "say": "雙腳打開一大步。"
         },
         {
@@ -1881,7 +1891,7 @@ export default {
           "state": "HOLD",
           "seconds": 25,
           "pose": "warrior-2",
-          "show": "眼睛看向前手指尖，胸口打開，持續穩定呼吸。",
+          "show": "眼睛看向前手指尖，身體留在兩腿中間，後腳跟踩穩，持續穩定呼吸。",
           "say": "看向前手，胸口打開。"
         },
         {
@@ -1895,7 +1905,7 @@ export default {
           "state": "SETUP",
           "seconds": 3,
           "pose": "warrior-2-ready-left",
-          "show": "雙腳打開一大步，左腳尖轉向左邊，右腳尖微微內轉，軀幹保持直立。",
+          "show": "雙腳打開一大步，腳踝到手腕下方；左腳尖轉向左邊，右腳尖微微內轉。",
           "say": "雙腳打開一大步。"
         },
         {
@@ -1909,7 +1919,7 @@ export default {
           "state": "HOLD",
           "seconds": 25,
           "pose": "warrior-2-left",
-          "show": "眼睛看向前手指尖，胸口打開，持續穩定呼吸。",
+          "show": "眼睛看向前手指尖，身體留在兩腿中間，後腳跟踩穩，持續穩定呼吸。",
           "say": "看向前手，胸口打開。"
         },
         {
@@ -1973,7 +1983,7 @@ export default {
       "breath": "穩定呼吸，視線固定一點",
       "hold": 20,
       "muscle": "單腳平衡、臀中肌、核心",
-      "caution": "腳掌貼大腿內側或小腿，避開膝蓋關節；高血壓雙手不要高舉，放胸前；站不穩先扶牆，左右各做一次。",
+      "caution": "腳掌貼大腿內側或小腿，避開膝蓋關節；膝蓋朝外但不硬往後壓，骨盆朝前不歪；高血壓雙手不要高舉，放胸前；站不穩先扶牆，左右各做一次。",
       "poseCue": "單腳站穩，雙手往上延伸、手心相對，視線固定。",
       "tip": "腳掌貼大腿內側或小腿內側，不要壓在膝蓋上。；站立腳往下踩穩，身體往上延伸。；站不穩就扶牆，或把腳放低到小腿。有疼痛就馬上停。",
       "photo": {
@@ -2032,7 +2042,7 @@ export default {
           "state": "HOLD",
           "seconds": 20,
           "pose": "tree-right",
-          "show": "左腳往下踩，頭頂往上延伸，保持呼吸。",
+          "show": "左腳往下踩，站立腿的髖不往外頂，頭頂往上延伸，保持呼吸。",
           "say": "踩穩，保持呼吸。"
         },
         {
@@ -2075,8 +2085,8 @@ export default {
       "description": "雙腳大開，雙腿打直，身體從髖部往側邊延伸，雙手上下一直線。",
       "breath": "吸氣拉長側腰，吐氣加深側彎",
       "hold": 25,
-      "muscle": "側腰、腿後肌群、髖外展肌",
-      "caution": "雙腿伸直但不鎖膝；下方手放小腿或磚塊，不硬壓地面，胸口打開朝前；脖子不舒服就看前方，不抬頭；高血壓看地板、上手不舉高，頭暈就停。",
+      "muscle": "側腰和核心、肩膀手臂、臀中肌和大腿、頸部",
+      "caution": "雙腿伸直但不鎖膝；手輕放小腿或磚塊，不硬壓；背不拱、臀部不往後推，胸口朝前；脖子不舒服就看前方，不抬頭；高血壓看地板、上手不舉高，頭暈就停。",
       "poseCue": "雙腿打直，身體向側邊延展，上下手成一直線。",
       "tip": "雙腿打直但膝蓋不鎖死。；身體往側邊延伸，不往前倒，胸口朝前打開。；下面的手放小腿或磚上，不要壓膝蓋。有疼痛就馬上停。",
       "photo": {
@@ -2107,15 +2117,15 @@ export default {
           "state": "MOVEMENT",
           "seconds": 4,
           "pose": "triangle-right",
-          "show": "從髖部往右延伸，右手往下、左手往上成一直線。",
+          "show": "吐氣，從髖部往右延伸，右手往下、左手往上成一直線。",
           "say": "往右延伸，雙手上下一直線。"
         },
         {
           "state": "HOLD",
           "seconds": 25,
           "pose": "triangle-right",
-          "show": "胸口朝前打開，雙腿打直，保持呼吸。",
-          "say": "胸口打開，雙腿打直。"
+          "show": "背拉長不拱起，胸口朝前打開，雙腿打直，保持呼吸。",
+          "say": "背拉長，胸口打開。"
         },
         {
           "state": "TRANSITION",
@@ -2128,15 +2138,15 @@ export default {
           "state": "MOVEMENT",
           "seconds": 4,
           "pose": "triangle-left",
-          "show": "換邊：從髖部往左延伸，左手往下、右手往上。",
+          "show": "換邊：吐氣，從髖部往左延伸，左手往下、右手往上。",
           "say": "換邊，往左延伸。"
         },
         {
           "state": "HOLD",
           "seconds": 25,
           "pose": "triangle-left",
-          "show": "胸口朝前打開，雙腿打直，保持呼吸。",
-          "say": "胸口打開，保持呼吸。"
+          "show": "上手有力往上伸，兩肩上下對齊，下手輕放，脖子拉長。",
+          "say": "上手往上伸，下手輕放。"
         },
         {
           "state": "TRANSITION",
@@ -2148,7 +2158,9 @@ export default {
       ],
       "references": [
         "yi-triangle",
-        "aol-triangle"
+        "aol-triangle",
+        "yuo-triangle",
+        "ijoy-triangle"
       ],
       "checks": [
         {
@@ -2185,7 +2197,7 @@ export default {
       "breath": "吸氣凹背抬頭，吐氣拱背低頭",
       "hold": 40,
       "muscle": "脊柱活動度、核心、肩胛穩定",
-      "caution": "手腕在肩膀正下方、膝蓋在髖正下方；動作放慢跟呼吸走，腰不舒服縮小幅度；脖子有傷，頭跟背保持一直線，不抬不低。",
+      "caution": "手腕在肩膀正下方、膝蓋在髖正下方；動作放慢跟呼吸走，腰不舒服縮小幅度；脖子有傷，頭跟背成一直線。",
       "poseCue": "四足跪姿，吸氣凹背、吐氣拱背，慢慢交替。",
       "tip": "手在肩膀正下方，膝蓋在髖部正下方。；動作跟著呼吸慢慢做，不要用力甩。；手腕或膝蓋不舒服就墊毛巾。有疼痛就馬上停。",
       "photo": {
@@ -2217,13 +2229,13 @@ export default {
           "seconds": 3,
           "pose": "cow",
           "show": "吸氣，腹部往下、胸口和頭往上（牛式）。",
-          "say": "吸氣，抬頭塌腰。"
+          "say": "吸氣，抬胸抬頭。"
         },
         {
           "state": "HOLD",
           "seconds": 5,
           "pose": "cow",
-          "show": "胸口往前打開，肩膀遠離耳朵。",
+          "show": "胸口往前打開，肩膀遠離耳朵，腰不用力壓。",
           "say": "胸口打開。"
         },
         {
@@ -2237,7 +2249,7 @@ export default {
           "state": "HOLD",
           "seconds": 5,
           "pose": "cat",
-          "show": "肚子往內收，背像拱起的貓。",
+          "show": "手推地，尾骨往內捲，背像拱起的貓。",
           "say": "肚子往內收。"
         },
         {
@@ -2245,13 +2257,13 @@ export default {
           "seconds": 2,
           "pose": "cow",
           "show": "吸氣，腹部往下、胸口和頭往上（牛式）。",
-          "say": "吸氣，抬頭塌腰。"
+          "say": "吸氣，抬胸抬頭。"
         },
         {
           "state": "HOLD",
           "seconds": 5,
           "pose": "cow",
-          "show": "胸口往前打開，肩膀遠離耳朵。",
+          "show": "胸口往前打開，肩膀遠離耳朵，腰不用力壓。",
           "say": "胸口打開。"
         },
         {
@@ -2265,7 +2277,7 @@ export default {
           "state": "HOLD",
           "seconds": 5,
           "pose": "cat",
-          "show": "肚子往內收，背像拱起的貓。",
+          "show": "手推地，尾骨往內捲，背像拱起的貓。",
           "say": "肚子往內收。"
         },
         {
@@ -2273,13 +2285,13 @@ export default {
           "seconds": 2,
           "pose": "cow",
           "show": "吸氣，腹部往下、胸口和頭往上（牛式）。",
-          "say": "吸氣，抬頭塌腰。"
+          "say": "吸氣，抬胸抬頭。"
         },
         {
           "state": "HOLD",
           "seconds": 5,
           "pose": "cow",
-          "show": "胸口往前打開，肩膀遠離耳朵。",
+          "show": "胸口往前打開，肩膀遠離耳朵，腰不用力壓。",
           "say": "胸口打開。"
         },
         {
@@ -2293,7 +2305,7 @@ export default {
           "state": "HOLD",
           "seconds": 5,
           "pose": "cat",
-          "show": "肚子往內收，背像拱起的貓。",
+          "show": "手推地，尾骨往內捲，背像拱起的貓。",
           "say": "肚子往內收。"
         },
         {
@@ -2301,13 +2313,13 @@ export default {
           "seconds": 2,
           "pose": "cow",
           "show": "吸氣，腹部往下、胸口和頭往上（牛式）。",
-          "say": "吸氣，抬頭塌腰。"
+          "say": "吸氣，抬胸抬頭。"
         },
         {
           "state": "HOLD",
           "seconds": 5,
           "pose": "cow",
-          "show": "胸口往前打開，肩膀遠離耳朵。",
+          "show": "胸口往前打開，肩膀遠離耳朵，腰不用力壓。",
           "say": "胸口打開。"
         },
         {
@@ -2321,7 +2333,7 @@ export default {
           "state": "HOLD",
           "seconds": 5,
           "pose": "cat",
-          "show": "肚子往內收，背像拱起的貓。",
+          "show": "手推地，尾骨往內捲，背像拱起的貓。",
           "say": "肚子往內收。"
         },
         {
@@ -2400,7 +2412,7 @@ export default {
           "state": "MOVEMENT",
           "seconds": 4,
           "pose": "child",
-          "show": "臀部往後坐到腳跟，上身往前趴，雙手往前伸。",
+          "show": "吐氣，臀部往後坐到腳跟，上身往前趴，雙手往前伸。",
           "say": "臀部往後坐，上身往前趴。"
         },
         {
@@ -2414,7 +2426,7 @@ export default {
           "state": "TRANSITION",
           "seconds": 3,
           "pose": "table",
-          "show": "雙手推地，回到雙手雙膝跪地。",
+          "show": "吸氣，雙手推地，回到雙手雙膝跪地。",
           "say": "慢慢回來。"
         },
         {
@@ -2482,14 +2494,14 @@ export default {
           "state": "MOVEMENT",
           "seconds": 4,
           "pose": "cobra",
-          "show": "吸氣，把胸口和頭往上抬，骨盆貼地。",
+          "show": "吸氣，用背的力量抬起胸口和頭，恥骨貼地。",
           "say": "吸氣，胸口往上抬。"
         },
         {
           "state": "HOLD",
           "seconds": 20,
           "pose": "cobra",
-          "show": "肩膀往下放，手肘微彎靠身體。",
+          "show": "肩膀往下放，手肘微彎靠身體，脖子拉長不仰頭。",
           "say": "肩膀往下，手肘微彎。"
         },
         {
@@ -2571,21 +2583,21 @@ export default {
           "state": "SETUP",
           "seconds": 4,
           "pose": "table",
-          "show": "手機放側面。雙手雙膝跪地。",
+          "show": "手機放側面。雙手雙膝跪地，手指張開、中指朝前。",
           "say": "手機放側面，雙手雙膝跪地。"
         },
         {
           "state": "MOVEMENT",
           "seconds": 4,
           "pose": "down-dog",
-          "show": "腳趾踩地，膝蓋離地，臀部往上推成倒 V。",
+          "show": "吐氣，腳趾踩地，膝蓋離地，臀部往上推成倒 V。",
           "say": "臀部往上推，成倒 V。"
         },
         {
           "state": "HOLD",
           "seconds": 30,
           "pose": "down-dog",
-          "show": "雙手推地，背拉長，腳跟往下。",
+          "show": "背拉長，肩膀遠離耳朵，頭放鬆；背拱起就彎膝蓋。",
           "say": "雙手推地，背拉長。"
         },
         {

@@ -9,6 +9,8 @@
 /* Begin PBXBuildFile section */
 		A10000000000000000000001 /* Yoga2App.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000001 /* Yoga2App.swift */; };
 		A10000000000000000000002 /* PracticeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000002 /* PracticeView.swift */; };
+		A100000000000000000000C2 /* RemoteServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A200000000000000000000C2 /* RemoteServer.swift */; };
+		A100000000000000000000C1 /* RemoteGuard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A200000000000000000000C1 /* RemoteGuard.swift */; };
 		A100000000000000000000B1 /* AudioGuard.m in Sources */ = {isa = PBXBuildFile; fileRef = A200000000000000000000B1 /* AudioGuard.m */; };
 		A10000000000000000000003 /* SpeechBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000003 /* SpeechBridge.swift */; };
 		A1000000000000000000000A /* SelfTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000A /* SelfTest.swift */; };
@@ -28,6 +30,8 @@
 /* Begin PBXFileReference section */
 		A20000000000000000000001 /* Yoga2App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Yoga2App.swift; sourceTree = "<group>"; };
 		A20000000000000000000002 /* PracticeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PracticeView.swift; sourceTree = "<group>"; };
+		A200000000000000000000C2 /* RemoteServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteServer.swift; sourceTree = "<group>"; };
+		A200000000000000000000C1 /* RemoteGuard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteGuard.swift; sourceTree = "<group>"; };
 		A200000000000000000000B1 /* AudioGuard.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = AudioGuard.m; sourceTree = "<group>"; };
 		A200000000000000000000B2 /* AudioGuard.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = AudioGuard.h; sourceTree = "<group>"; };
 		A200000000000000000000B3 /* Yoga2-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Yoga2-Bridging-Header.h"; sourceTree = "<group>"; };
@@ -71,6 +75,8 @@
 			children = (
 				A20000000000000000000001 /* Yoga2App.swift */,
 				A20000000000000000000002 /* PracticeView.swift */,
+				A200000000000000000000C2 /* RemoteServer.swift */,
+				A200000000000000000000C1 /* RemoteGuard.swift */,
 				A20000000000000000000003 /* SpeechBridge.swift */,
 				A200000000000000000000B1 /* AudioGuard.m */,
 				A200000000000000000000B2 /* AudioGuard.h */,
@@ -175,6 +181,8 @@
 			files = (
 				A10000000000000000000001 /* Yoga2App.swift in Sources */,
 				A10000000000000000000002 /* PracticeView.swift in Sources */,
+				A100000000000000000000C2 /* RemoteServer.swift in Sources */,
+				A100000000000000000000C1 /* RemoteGuard.swift in Sources */,
 				A10000000000000000000003 /* SpeechBridge.swift in Sources */,
 				A100000000000000000000B1 /* AudioGuard.m in Sources */,
 				A1000000000000000000000B /* LocalServer.swift in Sources */,
@@ -232,6 +240,7 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
 				INFOPLIST_KEY_NSCameraUsageDescription = "練習時用相機看你的姿勢，畫面只在手機上處理。";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "你打開「讓 AI 操作」後，同一個 Wi-Fi 裡、有 key 的 AI 才能操作這個 App。";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "用說的操作練習室，例如「暫停」「慢兩倍」。";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "把你在城市裡拍的照片存進相簿，不會讀取其他照片。";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "把你說的話轉成文字，用來操作練習室。";
@@ -250,7 +259,7 @@
 					"-weak_framework",
 					FoundationModels,
 				);
-				MARKETING_VERSION = 0.20.55;
+				MARKETING_VERSION = 0.20.56;
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.wangchengyeh.yoga2;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_OBJC_BRIDGING_HEADER = "Yoga2/Yoga2-Bridging-Header.h";
@@ -271,6 +280,7 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
 				INFOPLIST_KEY_NSCameraUsageDescription = "練習時用相機看你的姿勢，畫面只在手機上處理。";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "你打開「讓 AI 操作」後，同一個 Wi-Fi 裡、有 key 的 AI 才能操作這個 App。";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "用說的操作練習室，例如「暫停」「慢兩倍」。";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "把你在城市裡拍的照片存進相簿，不會讀取其他照片。";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "把你說的話轉成文字，用來操作練習室。";
@@ -289,7 +299,7 @@
 					"-weak_framework",
 					FoundationModels,
 				);
-				MARKETING_VERSION = 0.20.55;
+				MARKETING_VERSION = 0.20.56;
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.wangchengyeh.yoga2;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_OBJC_BRIDGING_HEADER = "Yoga2/Yoga2-Bridging-Header.h";

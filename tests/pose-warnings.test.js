@@ -221,3 +221,15 @@ test('issue 2150: 向前馬步 and 戰士一式: a front knee 17 % of the should
   for (const id of ['lunge', 'y1-warrior-1']) for (const n of [0, 1]) { const t = holdMid(id, n), left = motionAt(id, t).lunge.front === 'left', over = (p) => { p[left ? 25 : 26][0] = p[left ? 27 : 28][0]; };
     for (const [by, is] of [[.17, false], [.3, true]]) assert.equal(/往內倒/.test(told(id, { t, move: (p) => [over, kneeIn(left, by)].forEach((f) => f(p)) }).message), is, `${id} ${n} ${by}`); }
 });
+// #2268, the teaching pages of docs/POSE_REVIEW.md: hips forced square twist the front knee (戰士), the lifted knee forced back turns the pelvis (樹式).
+test('issue 2268: the warriors do not ask for hips forced square, 樹式 not for the knee forced back; what is said of the width is what she does', () => {
+  assert.match(ALL_LESSONS['y1-warrior-1'].caution, /骨盆盡量朝前，不硬轉/); assert.match(ALL_LESSONS['y1-warrior-2'].caution, /骨盆不必硬轉正/);
+  assert.match(ALL_LESSONS['y1-tree'].caution, /膝蓋朝外但不硬往後壓/); assert.match(ALL_LESSONS['y1-warrior-2'].cue(1).cue, /腳踝到手腕下方/);
+});
+// The teaching pages of docs/POSE_REVIEW.md: the lift is in the chest, not a sinking waist; a rounded back in 下犬式 means bent knees; the neck stays long in 眼鏡蛇式.
+test('issue 2268: the floor poses say what to do with the back, the neck and the breath', () => {
+  const all = (id) => { const l = ALL_LESSONS[id]; return [...l.guidance.map(([, s]) => s), ...l.guidance.map(([t]) => l.cue(t).cue)].join('；'); };
+  assert.doesNotMatch(all('y1-cat-cow'), /抬頭塌腰/); assert.match(all('y1-cat-cow'), /腰不用力壓/);
+  assert.match(all('y1-down-dog'), /背拱起就彎膝蓋/); assert.match(all('y1-cobra'), /不仰頭/);
+  assert.match(all('y1-child'), /吐氣，臀部往後坐/); assert.match(all('y1-child'), /吸氣，雙手推地/);
+});

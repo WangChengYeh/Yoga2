@@ -166,6 +166,7 @@ npm run build      # 產生 dist/（App 和其他主機用）
 
 - [測試與驗收](docs/TESTING.md)
 - [語音](docs/VOICE.md)
+- [讓 AI 操作（REST 和 MCP）](docs/REMOTE.md)
 - [姿勢評估](docs/POSE_EVALUATION.md)
 - [除錯指南](docs/DEBUGGING.md)
 - [效能](docs/PERFORMANCE.md)

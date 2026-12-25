@@ -1,20 +1,23 @@
 // 現在用力 (#1498, the person, 2026-12-21: 「都要」 — the app shows it too, e.g. 「現在主要用到的肌肉」): the body simulator on the
 // coach as she is now, the muscles working hardest and how hard, a line of the hint bar's lesson turns (devices/bars/hint.js).
-import { simulate } from './simulator.js?v=0.20.55';
-import { skinLow, standFloor } from './mass.js?v=0.20.55';
+import { simulate } from './simulator.js?v=0.20.56';
+import { skinLow, standFloor } from './mass.js?v=0.20.56';
 export { standFloor };
 
 export const DEFAULT_WEIGHT_KG = 55, EFFORT_MS = 500, EFFORT_AT = 20, STRETCH_AT = 60;
 const OTHER = { 左: '右', 右: '左' };
-/** The muscles at work in words: those at EFFORT_AT % of their strength or more, the hardest first, two at most ('': resting).
+const partOf = (joint) => (/[髖膝踝]/.test(joint) ? 'legs' : /[肩肘腕]/.test(joint) ? 'arms' : joint);
+/** The muscles at work in words: those at EFFORT_AT % of their strength or more, three at most ('': resting), muscles of one level sharing its word.
  *  mirrored: she is the person's mirror image (a standing lesson, lesson/course.js 鏡子跟練), so her left knee is the person's right:
  *  the words name the person's own side, as the cue does (issue 1871). What is drawn on her stays on her own side. */
 export function effortText(result, { mirrored = false } = {}) {
   const side = (joint) => mirrored ? joint.replace(/^[左右]/, (c) => OTHER[c]) : joint;
-  const m = (result?.muscles || []).filter((x) => x.percent >= EFFORT_AT).slice(0, 2);
+  // The two hardest, then the hardest of a part of the body not named yet: a pose is held by all of it together (三角式: the two hips and the waist).
+  const all = (result?.muscles || []).filter((x) => x.percent >= EFFORT_AT), m = all.slice(0, 2), named = new Set(m.map((x) => partOf(x.joint)));
+  const third = all.slice(2).find((x) => !named.has(partOf(x.joint))) || all[2]; if (third) m.push(third);
   // 伸展: the muscles pulled long (#1498 B), the most stretched two, each named once (left and right are one).
   const s = [...new Set((result?.stretch || []).filter((x) => x.percent >= STRETCH_AT).map((x) => x.muscle))].slice(0, 2);
-  return [m.length ? '現在用力：' + m.map((x) => `${side(x.joint)}${x.muscle}（${x.level}）`).join('、') : '', s.length ? '伸展：' + s.join('、') : ''].filter(Boolean).join('　');
+  return [m.length ? '現在用力：' + m.map((x, i) => `${x.muscle.startsWith(x.joint) ? '' : side(x.joint)}${x.muscle}${m[i + 1]?.level === x.level ? '' : `（${x.level}）`}`).join('、') : '', s.length ? '伸展：' + s.join('、') : ''].filter(Boolean).join('　');
 }
 /** positions(name) → her bone's [x, y, z] in her stage (y up); floor: the stage's floor height. Worked out at most every EFFORT_MS,
  *  once for both: the words (called) and what is drawn on her (.result(), marks.js; null where it could not be worked out). */

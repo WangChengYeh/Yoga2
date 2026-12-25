@@ -1,0 +1,40 @@
+// 裝置・讓 AI 操作的開關 (docs/REMOTE.md, issue 2271): the switch, the address and the key in the ⋯ menu. The app's native side owns all three
+// (off until the person turns it on; the key is made on the phone and kept in its keychain) and answers the page:
+//   iPhone  messageHandlers.yoga2Remote.postMessage({ do: 'look' | 'on' | 'off' | 'new-key' }) → { on, address, key, problem }
+//   Android Yoga2RemoteNative.ask('look' | …) → the same as JSON text
+// An app without it, and the web page, show nothing. The key is covered until the person asks to see it, and never goes to a log or a report.
+import { el } from '../display/dom.js?v=0.20.56';
+import { copyText } from '../display/copy-text.js?v=0.20.56';
+
+export function remoteNative(win = globalThis.window) {
+  const ios = win?.webkit?.messageHandlers?.yoga2Remote, android = win?.Yoga2RemoteNative;
+  if (ios) return what => ios.postMessage({ do: what });
+  if (android?.ask) return async what => JSON.parse(android.ask(what));
+  return null;
+}
+/** An answer given back by number, to an app whose WebView cannot wait for a promise (Android). */
+export const giveAnswer = (id, answer, win = globalThis.window) => win?.Yoga2RemoteNative?.answer?.(id, JSON.stringify(answer));
+/** What the person gives the AI: all it needs to begin. */
+export const introduction = ({ address, key }) => `你可以操作我手機上的 Yoga 3D City。\n位置：${address}\nkey：${key}\n每個要求都帶 Authorization: Bearer <key>。先讀 GET ${address}/agent.md。\nMCP（Streamable HTTP）：${address}/mcp`;
+
+export function setupRemoteSwitch({ document, ask = remoteNative(document.defaultView), copy = copyText, onRuntime = () => {} }) {
+  const card = el(document, 'remote-control'); if (!card || !ask) return null;
+  const $ = id => el(document, id); let now = { on: false }, seen = false;
+  const show = () => {
+    $('remote-toggle').checked = Boolean(now.on); $('remote-details').hidden = !now.on;
+    $('remote-address').textContent = now.address || ''; $('remote-key').textContent = now.key ? (seen ? now.key : '••••••••') : '';
+    $('remote-key-show').textContent = seen ? '蓋起來' : '看 key';
+    $('remote-status').textContent = now.problem || (now.on ? '開著。同一個 Wi-Fi 裡、有 key 的 AI 可以操作 App。' : '關著。');
+    document.body.classList.toggle('remote-on', Boolean(now.on));
+  };
+  const tell = async what => {
+    try { now = await ask(what) || { on: false }; } catch { now = { on: false, problem: '打不開，請重新開啟 App 再試。' }; }
+    if (what !== 'look') onRuntime('remote', { phase: now.on ? 'on' : 'off', code: what }); show();
+  };
+  $('remote-toggle').addEventListener('change', () => { seen = false; void tell($('remote-toggle').checked ? 'on' : 'off'); });
+  $('remote-key-show').addEventListener('click', () => { seen = !seen; show(); });
+  $('remote-key-new').addEventListener('click', () => { seen = false; void tell('new-key').then(() => { $('remote-status').textContent = '換了一把 key，舊的不能用了。'; }); });
+  $('remote-copy').addEventListener('click', async () => { const done = await copy(introduction(now)); $('remote-status').textContent = done === false ? '沒複製成，請按「看 key」自己抄。' : '複製好了，貼給你的 AI。裡面有 key，只給你信任的。'; });
+  card.hidden = false; void tell('look');
+  return { look: () => tell('look'), get on() { return Boolean(now.on); } };
+}
