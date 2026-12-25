@@ -2,13 +2,13 @@
 
 兩種連法，指令是同一份：**同一個 Wi-Fi**（下面第一部分，issue 2271）和**雲端的 AI**（[Claude 和 ChatGPT 的 connector](#雲端的-aiclaude-和-chatgpt)，issue 2297）。
 
-App 裡有一個小 server，讓使用者自己的 AI 操作 App：上課、走小鎮、移動鏡頭、讓教練說話、看 3D 畫面。issue 2271。iPhone 有；Android 照這份的介面做；網頁版和 Mac、Windows 沒有。
+App 裡有一個小 server，讓使用者自己的 AI 操作 App：上課、走小鎮、移動鏡頭、讓教練說話、看 3D 畫面。issue 2271。iPhone 和 Android 有；網頁版和 Mac、Windows 沒有。
 
 ## 打開之前，先講明所有資訊都會給外部的 AI
 
 ChengYeh（2026-12-25）：「開啟時必須講明，所有資訊都給外部LLM」「可以把所有的資料都給AI, 包含相機畫面」。
 
-兩種連法都一樣：每次從關到開，先出現說明（`#ai-consent`），按「同意並開啟」才會開；按「取消」就維持關著。原生端要收到同意的記號才開（`RemoteGuard.agreed`、`src/devices/platform/ai-consent.js`），以前開著的人更新後是關著。說明的意思改了，記號就換一個號碼，每個人再問一次。
+兩種連法都一樣：每次從關到開，先出現說明（`#ai-consent`），按「同意並開啟」才會開；按「取消」就維持關著。原生端要收到同意的記號才開（`RemoteGuard` 的 `agreed`／`AGREED`、`src/devices/platform/ai-consent.js`），以前開著的人更新後是關著。說明的意思改了，記號就換一個號碼，每個人再問一次。
 
 ## App 和外部 AI：誰看得到、誰能開關
 
@@ -79,12 +79,14 @@ claude mcp add --transport http yoga http://<手機的位置>:47200/mcp --header
 
 | 規則 | 在哪 |
 |---|---|
-| 預設關著，只有使用者能開 | `ios/Yoga2/RemoteServer.swift` |
+| 預設關著，只有使用者能開 | iPhone `ios/Yoga2/RemoteServer.swift`；Android `RemoteBridge.java` |
 | 只收同一個 Wi-Fi：從 Wi-Fi 的位址進來、對方在同一個網段。行動網路、VPN、別的網段不收 | `RemoteGuard.onWiFi` |
 | 帶 `Origin` 的（瀏覽器裡的網頁）和 `Host` 不是這支手機位置的，403 | `RemoteGuard.refuses` |
 | 沒有 key 或不對，401，內容不讀 | 同上 |
-| key 在手機上產生（約 128 位元），只存在這支手機的鑰匙圈，不進備份、日誌、除錯包和截圖；頁面上蓋著，按了才看得到 | `RemoteKey`、`src/devices/platform/remote-switch.js` |
+| key 在手機上產生（約 128 位元），只存在這支手機：iPhone 在鑰匙圈，Android 在 App 自己、不會備份也不會搬到新手機的資料夾（`getNoBackupFilesDir`）。不進日誌、除錯包和截圖；頁面上蓋著，按了才看得到 | `RemoteKey`、`src/devices/platform/remote-switch.js` |
 | 標頭最多 16 KB、內容 64 KB、同時 8 個、每個 30 秒 | `RemoteGuard`、`RemoteServer` |
+
+兩支手機的規則是同一套，各寫一份：`ios/Yoga2/RemoteGuard.swift` 和 `android/…/RemoteGuard.java`，改一份就要改另一份。Android 的測試真的把 server 開起來、連進去試（`tests/java/RemoteServerTest.java`）；真手機用 `scripts/android-remote-test.mjs`。Android 關掉開關或離開畫面時，正在連的也馬上切斷。
 
 **知道的限制**：是 http，沒有加密：同一個 Wi-Fi 裡有心的人看得到 key，**也看得到經過的相機畫面和說過的話**，所以只在自己的 Wi-Fi 開。經過主機的那條路有加密。
 

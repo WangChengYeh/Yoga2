@@ -212,7 +212,7 @@ AI 可以選的指令是 `voice-controls.js` 的 `AI_COMMANDS`（32 個，含十
 | 語音與 AI | 帶練語音 | 口令要不要說 | 一樣 | README.md | `voice-guidance-panel` |
 | 語音與 AI | 姿勢語音間隔、AI 補充間隔 | 多久說一次 | 一樣 | HINT_STATE.md | `hint-speech` |
 | 語音與 AI | AI 狀態、允許下載、重試、從本機檔案載入 | 見第 8 節 | 上下文和失敗診斷要開「開發者選項」 | APPS.md | `ai-context-settings`、`local-ai` |
-| 語音與 AI | 讓 AI 操作（同一個 Wi-Fi） | 打開後，有 key 的 AI 用 REST 或 MCP 操作 App；預設關著 | 只有 iPhone（Android 見 #2271） | REMOTE.md | `remote`、`remote-native` |
+| 語音與 AI | 讓 AI 操作（同一個 Wi-Fi） | 打開後，有 key 的 AI 用 REST 或 MCP 操作 App；預設關著 | iPhone 和 Android 的 App | REMOTE.md | `remote`、`remote-native`、`android-remote` |
 | 語音與 AI | 讓雲端的 AI 操作（Claude、ChatGPT） | 配對過的手機主動連到主機，Claude 和 ChatGPT 登入後可以操作 App；預設關著 | 只有 iPhone 的 TestFlight 和開發版 | REMOTE.md | `remote`、`remote-native` |
 | 效能 | 省電模式 | 畫面和場景簡單一點 | 一樣 | PERFORMANCE.md、PLAY_LEVELS.md | `shadow-quality`、`workload-budget` |
 | 效能 | 3D FPS、CPU／GPU 降載、自動降規、AI 等待上限、效能監測 | 開發者用 | App 預設看不到 | PERFORMANCE.md、TASK_PERFORMANCE.md | `performance-policy`、`task-performance`、`task-performance-panel` |
