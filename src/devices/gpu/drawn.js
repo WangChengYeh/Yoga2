@@ -9,15 +9,16 @@
 // Their points are kept too (after the drawn ones, in the same memory), and put back the same way.
 import * as THREE from 'three';
 
-const EVERY = 500, SIDE = 1024, KEEP = 64e6, SLICE = 12; // ms between looks; the largest side; bytes in all; ms a look may take
+const EVERY = 500, SIDE = 1024, KEEP = 64e6, SLICE = 12, WAITS = 2000, BEHIND = 100, MOST = 20000; // ms between looks; the largest side; bytes in all; ms a look may take; while the card has a frame to finish a look waits so long, longer while that frame is older than BEHIND, never longer than MOST
 // A picture is read STRIP rows at a time, a look as many as its SLICE holds, the rest on the next frames: one 1024² picture read
 // in one go took far past its slice on the Android phone (0.20.3 sound check: 2.2 s of a level's first 10 s, a 2.6 s stall).
 export const STRIP = 64;
 
-/** renderer(): the 3D's renderer, for the rooms' light. */
-export function createDrawnPictures({ renderer = () => null, now = () => globalThis.performance.now(), everyMs = EVERY, keepBytes = KEEP,
+/** renderer(): the 3D's renderer, for the rooms' light. behind(): how old (ms) the oldest frame is that the graphics card has not finished, 0 for none.
+ *  Reading a drawn picture waits for all it still has to do: right after a place was put up the page stood still for seconds. */
+export function createDrawnPictures({ renderer = () => null, behind = () => 0, now = () => globalThis.performance.now(), everyMs = EVERY, keepBytes = KEEP,
   makeCanvas = (w, h) => { const c = globalThis.document.createElement('canvas'); c.width = w; c.height = h; return c; } } = {}) {
-  const kept = new Map(), lights = new Map(); let next = 0, bytes = 0; // texture → { data, version, seen }; a room's light → its pixels
+  const kept = new Map(), lights = new Map(); let next = 0, bytes = 0, putOff = null; // texture → { data, version, seen }; a room's light → its pixels
   const isCanvas = image => typeof image?.getContext === 'function';
   // A decoded picture: an ImageBitmap (it can be closed) or an <img>.
   const isFile = image => Boolean(image) && !isCanvas(image) && (typeof image.close === 'function' || image.tagName === 'IMG');
@@ -49,7 +50,7 @@ export function createDrawnPictures({ renderer = () => null, now = () => globalT
   function strip(image, row, rows) {
     const { width } = image;
     if (!isFile(image)) return image.getContext('2d')?.getImageData(0, row, width, rows);
-    const c = makeCanvas(width, rows); c.getContext('2d').drawImage(image, 0, row, width, rows, 0, 0, width, rows); return c.getContext('2d').getImageData(0, 0, width, rows);
+    const c = makeCanvas(width, rows); c.getContext('2d', { willReadFrequently: true }).drawImage(image, 0, row, width, rows, 0, 0, width, rows); return c.getContext('2d').getImageData(0, 0, width, rows);
   }
   const blank = (width, height) => (typeof globalThis.ImageData === 'function' ? new globalThis.ImageData(width, height) : { width, height, data: new Uint8ClampedArray(width * height * 4) });
   function saveLight(texture) {
@@ -78,8 +79,11 @@ export function createDrawnPictures({ renderer = () => null, now = () => globalT
   return {
     /** Each frame: now and then whatever is new in the scene is kept. all: everything, at once (before the AI is loaded). */
     look(scene, { all = false } = {}) {
-      const start = now(); if (!all && start < next) return; next = start + everyMs; saveLight(scene.environment);
-      for (const texture of pictures(scene)) { const k = kept.get(texture); if (k && k.version === texture.version) continue; save(texture, all ? Infinity : start + SLICE); if (!all && now() - start > SLICE) { next = 0; return; } }
+      const start = now(); if (!all && start < next) return;
+      const late = all ? 0 : behind(), waited = late > 0 ? start - (putOff ??= start) : MOST; if (waited < WAITS || waited < MOST && late > BEHIND) return; // begun, a round goes on to its end
+      next = start + everyMs; saveLight(scene.environment);
+      for (const texture of pictures(scene)) { const k = kept.get(texture); if (k && k.version === texture.version) continue; save(texture, all ? Infinity : start + SLICE); if (!all && now() - start > SLICE) { next = 0; if (now() - start > BEHIND) putOff = null; /* this one waited for the card: not again on the next frame */ return; } }
+      putOff = null;
     },
     /** The graphics memory came back: every kept picture on its canvas again. → how many. */
     restore() {

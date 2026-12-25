@@ -163,7 +163,7 @@ const {scheduler,adaptive,renderProfile}=pacing,performancePreference=pacing.pre
 function applyRenderQuality(){if(renderer){picture.setPixelRatio(pacing.pixelRatio());setShadowQuality(lights,pacing.shadow());}} // shadow: #1593
 // The longest side the 3D is ever drawn at on this screen (the pixel ratio's cap, before the adaptive scale lowers it): her pictures are cut to fit it (texture-budget.js, issue 585).
 // 顯示卡的帳 (devices/gpu): who holds how much; for now a record (the debug bundle), not yet a gate.
-const drawn=createDrawnPictures({renderer:()=>renderer});
+const drawn=createDrawnPictures({renderer:()=>renderer,behind:()=>renderCompletion?.diagnostics.oldestPendingMs??0});
 const gpuLedger=createLedger({limit:ledgerLimit({ios:IOS,deviceMemoryGB:navigator.deviceMemory}),onChange:e=>runtimeLog.record('gpu-ledger',{phase:e.fits?'fits':'over',code:`${e.who}:${Math.round(e.bytes/1e6)}:${Math.round(e.used/1e6)}`})});window.__yoga2Gpu=()=>({used:gpuLedger.used,limit:Number.isFinite(gpuLedger.limit)?gpuLedger.limit:null,holders:gpuLedger.holders});
 // The AI's model on the graphics card (the browser's own model only: an app's runs outside the page).
 function aiOnLedger(){aiOnLedgerOf(gpuLedger,voicePanel?.memoryStatus);} // flow/app-records.js (issue 1189)

@@ -56,3 +56,14 @@ test('issue 1868 (drawn pictures): a tall picture is read a strip at a time over
   assert.equal(reads, Math.ceil(H / STRIP), 'each strip read once');
   drawn.restore(); for (const y of [0, STRIP - 1, STRIP, H - 1]) assert.equal(tex.image.data[y * W * 4], rowColour(y), `row ${y} as it was`);
 });
+
+// Round 72: reading a drawn picture waits for all the graphics card has to do. On the frame after the town was put up that was seconds, and the page stood still.
+test('issue 2150: a new place\'s pictures are read when the graphics card has caught up, not on the frame after it was put up; on a phone always a frame behind after two seconds, and on a stuck one in the end', () => {
+  for (const [name, behind, from, to] of [['caught up after 3 s', t => (t < 3000 ? t + 1 : 0), 3000, 3100], ['always one frame behind', () => 30, 2000, 2200], ['stuck', t => t + 200, 20000, 20200]]) {
+    let now = 0, reads = 0, at = null; const scene = new THREE.Scene(), drawn = createDrawnPictures({ now: () => now, behind: () => behind(now) });
+    for (let i = 0; i < 6; i++) { const c = canvas(i + 1), g = c.getContext(), read = g.getImageData; g.getImageData = (...a) => { reads++; at ??= now; now += 10; return read(...a); }; thing(scene, new THREE.CanvasTexture(c)); }
+    while (now < 25000 && drawn.diagnostics.kept < 6) { drawn.look(scene); now += 16; }
+    assert.ok(at >= from && at <= to, `${name}: first read at ${at}`); assert.equal(drawn.diagnostics.kept, 6, name); assert.ok(now < at + 400, `${name}: the round goes on, done at ${now}`); assert.equal(reads, 6);
+  }
+  const scene = new THREE.Scene(), drawn = createDrawnPictures({ behind: () => 5000 }); thing(scene, new THREE.CanvasTexture(canvas(3))); drawn.look(scene, { all: true }); assert.equal(drawn.diagnostics.kept, 1, 'all: at once');
+});
