@@ -7,10 +7,17 @@ const lane=()=>({scale:1,bad:0,good:0,changed:-Infinity,pressure:-Infinity,reaso
 // - place(): where she is (the level's phase). While a level is put up (LOADING), and SETTLE_MS after each change of place,
 //   the page stands still and the GPU takes new pictures and shaders, once: neither busy nor healthy.
 export const SETTLE_MS=4000,LOADING=['enter'];
+// How hot the phone is (devices/platform/heat.js, issue 2262): too hot, and the system slows everything down soon after. So the load goes down
+// at once, before anything is slow, to this much at the most; as it cools down the way back is the ordinary one, a step at a time.
+export const HEAT_CAP=Object.freeze({normal:1,fair:1,serious:.5,critical:.25});
 export class DualWorkload {
- constructor({now=()=>performance.now(),onChange=()=>{},place=()=>null}={}){Object.assign(this,{now,onChange,place});this.at=null;this.moved=-Infinity;this.workerMs=0;this.cpu=lane();this.gpu=lane();this.auto=true;this.limits={cpu:1,gpu:1};this.hidden=false;this.last=now();this.cpuMs=0;this.gpuLatency=null;this.lastGPU=null;this.history=[];this.windows=0;}
- configure({auto=this.auto,cpuFactor=this.limits.cpu,gpuFactor=this.limits.gpu}={}){this.auto=Boolean(auto);this.limits={cpu:factor(cpuFactor),gpu:factor(gpuFactor)};if(!this.auto){this.cpu=lane();this.gpu=lane();}this.resetWindow();this.onChange(this.diagnostics);}
+ constructor({now=()=>performance.now(),onChange=()=>{},place=()=>null}={}){Object.assign(this,{now,onChange,place});this.heat=null;this.at=null;this.moved=-Infinity;this.workerMs=0;this.cpu=lane();this.gpu=lane();this.auto=true;this.limits={cpu:1,gpu:1};this.hidden=false;this.last=now();this.cpuMs=0;this.gpuLatency=null;this.lastGPU=null;this.history=[];this.windows=0;}
+ configure({auto=this.auto,cpuFactor=this.limits.cpu,gpuFactor=this.limits.gpu}={}){this.auto=Boolean(auto);this.limits={cpu:factor(cpuFactor),gpu:factor(gpuFactor)};if(!this.auto){this.cpu=lane();this.gpu=lane();}else this.cool();this.resetWindow();this.onChange(this.diagnostics);}
  resetWindow(){this.last=this.now();this.cpuMs=0;this.workerMs=0;this.gpuLatency=null;}
+ get heatCap(){return this.auto?HEAT_CAP[this.heat]??1:1;}
+ /** The system's word for how hot it is (null: not known, as on the web). The person's own settings are left as they are. */
+ setHeat(level){this.heat=level in HEAT_CAP?level:null;if(this.auto)this.cool();}
+ cool(){const cap=this.heatCap;for(const kind of ['cpu','gpu'])if(this[kind].scale>cap)this.change(kind,cap,`heat-${this.heat}`);}
  setHidden(value){this.hidden=Boolean(value);this.resetWindow();for(const l of [this.cpu,this.gpu])l.bad=l.good=0;}
  recordCPU(ms,{worker=false}={}){if(!this.hidden&&Number.isFinite(ms)&&ms>=0)this[worker?'workerMs':'cpuMs']+=ms;}
  get settling(){const at=this.place(),now=this.now();if(at!==this.at){this.at=at;this.moved=now;}return LOADING.includes(at)||now-this.moved<SETTLE_MS;}
@@ -18,7 +25,7 @@ export class DualWorkload {
  slowVision(){if(!this.settling)this.pressure('cpu','vision-latency');}
  recordGPU({submittedMs,completedMs}){if(this.hidden||!Number.isFinite(submittedMs)||!Number.isFinite(completedMs)||completedMs<submittedMs)return;this.gpuLatency=Math.max(this.gpuLatency||0,completedMs-submittedMs);this.lastGPU=this.now();}
  pressure(kind,reason){if(!this.auto||this.hidden)return;const l=this[kind];l.pressure=this.now();l.good=0;l.bad=3;this.adjust(kind,true,reason);}
- adjust(kind,busy,reason){const l=this[kind],now=this.now();if(!this.auto)return;if(busy){l.good=0;if(now-l.pressure>5000)l.bad=0;l.pressure=now;l.bad++;if(l.bad>=3&&now-l.changed>=5000)this.change(kind,Math.max(.25,l.scale-.25),reason);}else{l.good++;l.bad=0;if(l.good>=10&&now-l.pressure>=30000&&now-l.changed>=30000)this.change(kind,Math.min(1,l.scale+.25),'recovered');}}
+ adjust(kind,busy,reason){const l=this[kind],now=this.now();if(!this.auto)return;if(busy){l.good=0;if(now-l.pressure>5000)l.bad=0;l.pressure=now;l.bad++;if(l.bad>=3&&now-l.changed>=5000)this.change(kind,Math.max(.25,l.scale-.25),reason);}else{l.good++;l.bad=0;if(l.good>=10&&now-l.pressure>=30000&&now-l.changed>=30000)this.change(kind,Math.min(this.heatCap,l.scale+.25),'recovered');}}
  change(kind,scale,reason){const l=this[kind];if(l.scale===scale)return;Object.assign(l,{scale,reason,changed:this.now(),bad:0,good:0});this.history.push({atMs:this.now(),kind,scale,reason});this.history=this.history.slice(-32);this.onChange(this.diagnostics);}
  sample({loopDelayMs=0,renderRatio=null,renderBudgetMs=33,completion={},memoryRatio=null}={}){
   const now=this.now(),elapsed=now-this.last;if(this.hidden||elapsed<500)return false;
@@ -38,5 +45,5 @@ export class DualWorkload {
  get cpuFactor(){return Math.min(this.limits.cpu,this.cpu.scale);}
  get gpuFactor(){return Math.min(this.limits.gpu,this.gpu.scale);}
  get caps(){const cpu=this.cpuFactor,gpu=this.gpuFactor;return {cpuFactor:cpu,gpuFactor:gpu,render:60,camera:60,analysis:15,hintMs:250/cpu,optionalLLM:cpu>=.5&&gpu>=.5,cooldownScale:1/gpu,pixelScale:Math.sqrt(gpu)};}
- get diagnostics(){return {enabled:this.auto,cpuFactor:this.cpuFactor,gpuFactor:this.gpuFactor,limits:{...this.limits},cpu:{...this.cpu},gpu:{...this.gpu},caps:this.caps,windows:this.windows,lastSample:this.lastSample||null,history:this.history.map(e=>({...e})),measurement:'CPU task elapsed sums, event-loop delay, JS heap ratio and GPU completion notification proxies; not hardware utilization, physical RAM or thermal measurement.'};}
+ get diagnostics(){return {enabled:this.auto,heat:this.heat,heatCap:this.heatCap,cpuFactor:this.cpuFactor,gpuFactor:this.gpuFactor,limits:{...this.limits},cpu:{...this.cpu},gpu:{...this.gpu},caps:this.caps,windows:this.windows,lastSample:this.lastSample||null,history:this.history.map(e=>({...e})),measurement:'CPU task elapsed sums, event-loop delay, JS heap ratio and GPU completion notification proxies; not hardware utilization, physical RAM or thermal measurement.'};}
 }

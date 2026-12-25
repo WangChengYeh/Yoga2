@@ -50,10 +50,12 @@ export function closeShot(heading = 0, fov = 35) {
 }
 
 // Where she stands in the close shot, of the screen's height from its top: the top of her hair, and the soles of her feet.
-export function closeSpan() {
+// high: another height for the top, her hands at the top of her leap at a level's end (LEAP: measured, Luna 2.27 m, 阿中 2.36, 阿橘 2.06; issue 2259).
+export const LEAP = 2.4;
+export function closeSpan(high = BODY * 1.01) {
   const { pos: [, y, d], target } = closeShot(0, PLAY_FOV), dip = Math.atan2(y - target[1], d), half = Math.tan(PLAY_FOV * Math.PI / 360);
   const at = h => .5 - Math.tan(Math.atan2(h - y, d) + dip) / half / 2;
-  return { head: at(BODY * 1.01), feet: at(-BODY * .02) };
+  return { head: at(high), feet: at(-BODY * .02) };
 }
 
 // The taxi ride (issue 864): behind the car and above its roof, looking along the road; yaw: the way it looks (0 = south).

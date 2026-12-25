@@ -30,3 +30,7 @@ Landmarks go to ignored `test-results/pose-photo/` and are regenerated on every 
 ## Activation evidence regression
 
 `activation-evidence.json` retains only selected engine/gesture flags and relative timing from the uploaded v0.9.12 debug package. It contains no camera/scene image, transcript, generated greeting, full user agent, report ID or absolute timestamp. It covers first speech without activation, followed by a user-activated system-voice request whose start event arrived 46 ms later. Since both activation and voice selection changed, this evidence does not isolate which browser restriction caused the initial failure, nor prove physical speaker output.
+
+# People for the camera
+
+`camera/*.jpg`: Luna and 阿中 near a phone's camera (face, half body, 下犬式), and the two of them together, drawn by `node scripts/camera-people.mjs`; no photos of real people. The iPhone app's own test shows them to the app in place of the camera's picture: one person must never be called two (issue 1797). `ios/device-test.sh --camera-people` on the iPhone, `ios/test.sh --camera-people` on a simulator.
