@@ -8,6 +8,7 @@
 
 - 正在載入時頁面被關掉或殺掉（iOS 不給錯誤）：下次開啟時記一筆 `INTERRUPTED`，附上當時的階段和下載到幾 bytes。
 - `MODEL_LIST_UNREAD`：網頁讀不到模型清單（`llm-models.json`），是網路，不是模型或選的檔案；不記成這個瀏覽器載入失敗，下次再試。
+- `WEB_PHONE_UNFIT`：Pixel 7、7 Pro、7a 的瀏覽器不自動試 AI（每次試，顯示卡程序都會結束，有一次連手機的畫面系統也重開，#2254、#2288）。使用者按「重試 AI 教練」才試。App 不受影響。
 - `GEMMA_FAILED_BEFORE`：`firstFailure` 是第一次失敗的完整原因（`yoga2.llm.webFailedDetail`，「重試 AI 教練」也不刪）。
 - 斷線、重新整理或關頁面造成的下載中斷（Safari「Load failed」、AbortError、HTTP 5xx）不算 Gemma 在這個瀏覽器失敗，下次會再試。
 - 錯誤文字經 `cleanAIText` 處理：網址去掉 query、去掉 token。語音辨識到的話、問題與回答不記。

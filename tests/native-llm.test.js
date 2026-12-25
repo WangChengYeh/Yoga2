@@ -187,7 +187,7 @@ test('issue 1661: a pick the person cancels says so, and is no failure', async (
   const { aiFailureMessage } = await import('../src/devices/ai/diagnostics.js');
   assert.match(aiFailureMessage({ code: 'NATIVE_LLM_PICK_CANCELLED' }), /沒有選模型檔/);
   const runner = readFileSync(new URL('../src/devices/ai/runner.js', import.meta.url), 'utf8');
-  assert.match(runner, /if\(!\['MODEL_NEEDS_OK','IOS_USE_APP','NATIVE_LLM_PICK_CANCELLED'\]\.includes\(code\)\)try\{this\.failureLog/, 'not recorded as a failure');
+  assert.match(runner, /if\(!\['MODEL_NEEDS_OK','IOS_USE_APP','WEB_PHONE_UNFIT','NATIVE_LLM_PICK_CANCELLED'\]\.includes\(code\)\)try\{this\.failureLog/, 'not recorded as a failure');
 });
 
 test('issue 1661: Windows has no dialog of its own; without the page\'s OK it answers MODEL_NEEDS_OK', () => {

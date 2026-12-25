@@ -380,3 +380,19 @@ test('issue 1585, 2026-12-25: what the AI writes that she does (in brackets) is 
  assert.equal(saidOnly('（微笑著點點頭）你好！(揮手)今天想伸展嗎？'),'你好！今天想伸展嗎？');assert.equal(saidOnly('*輕輕點頭* 好，我們慢慢來。'),'好，我們慢慢來。');
  assert.equal(saidOnly('（點頭）'),'（點頭）');assert.equal(saidOnly('樹式可以扶牆。'),'樹式可以扶牆。');assert.equal(saidOnly(null),null);
 });
+
+test('issue 2288: a Pixel 7\'s browser does not try the AI by itself; the person\'s 「重試 AI 教練」 does', async () => {
+  const { notByItself, clearWebFailures } = await import('../src/devices/ai/runner.js');
+  const store = () => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; };
+  const hints = model => ({ userAgent: 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 Chrome/161.0.0.0 Mobile Safari/537.36', userAgentData: { getHighEntropyValues: async () => ({ model }) } });
+  for (const m of ['Pixel 7', 'Pixel 7 Pro', 'Pixel 7a']) assert.equal(await notByItself(hints(m), store()), true, m);
+  for (const m of ['PJZ110', 'Pixel 8', 'Pixel 70', '']) assert.equal(await notByItself(hints(m), store()), false, m);
+  assert.equal(await notByItself({ userAgent: 'Mozilla/5.0 (Linux; Android 17; Pixel 7 Build/CP4A.261205.008.B2) Chrome/161' }, store()), true);
+  assert.equal(await notByItself({ userAgent: 'x', userAgentData: { getHighEntropyValues: async () => { throw new Error('NotAllowed'); } } }, store()), false, 'not told which phone: as before');
+  const s = store(); clearWebFailures(s); assert.equal(await notByItself(hints('Pixel 7'), s), false, 'asked for by the person');
+  const saved = Object.getOwnPropertyDescriptor(globalThis, 'navigator'); let asked = false; Object.defineProperty(globalThis, 'navigator', { value: hints('Pixel 7'), configurable: true });
+  try {
+    const h = harness(); h.ai.gpu.requestAdapter = async () => { asked = true; return null; }; await h.ai.enable();
+    assert.equal(h.ai.diagnostics.failure.code, 'WEB_PHONE_UNFIT'); assert.equal(asked, false, 'the graphics card is not touched'); assert.match(h.states.at(-1).message, /^這支手機的瀏覽器跑不動 AI 對話/);
+  } finally { if (saved) Object.defineProperty(globalThis, 'navigator', saved); else delete globalThis.navigator; }
+});
