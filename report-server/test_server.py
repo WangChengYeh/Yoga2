@@ -243,6 +243,31 @@ class OutfitTests(unittest.TestCase):
             return why
         return outfits, outfits.Outfits(keep, work=work, notes=notes), keep, seen
 
+    def test_issue_2434_too_large_too_many_waiting_and_too_often_are_refused(self):
+        import tempfile, threading, server as host
+        outfits, _, keep, _ = self.make(); rule, hold = outfits.rules(), threading.Event()
+        self.addCleanup(hold.set)
+        def fails(want, made, one, data=b'\xff\xd8\xff p', ip='1.1.1.1'):
+            with self.assertRaises(outfits.OutfitError) as no:
+                made.take(one, 'luna', data, ip)
+            self.assertEqual((no.exception.status, str(no.exception)), want)
+        slow = outfits.Outfits(keep, work=lambda *a: hold.wait(20) and None)
+        fails((413, rule['why']['tooLarge']), slow, 'e' * 16, b'\xff\xd8\xff' + b'0' * rule['picture']['maxBytes'])
+        slow.take('d' * 16, 'luna', b'\xff\xd8\xff p')
+        for _ in range(300):  # taken in hand: the rest wait
+            if slow.state('d' * 16)['state'] != 'queued': break
+            import time; time.sleep(.01)
+        for i in range(rule['limits']['waiting'] + 1):
+            try: slow.take(f'{i:016x}', 'luna', b'\xff\xd8\xff p')
+            except outfits.OutfitError as error: last = (error.status, str(error)); break
+        else: self.fail('no end to who may wait')
+        self.assertEqual(last, (429, rule['why']['tooMany'])); self.assertGreaterEqual(i, rule['limits']['waiting'] - 1)
+        often = outfits.Outfits(tempfile.mkdtemp(), work=lambda *a: None, limits=type('Few', (host.OutfitLimits,), {'take': lambda me, ip, limit=None, now=None: host.OutfitLimits.take(me, ip, {'perIpHour': 2, 'perDay': 3}, now)})())
+        for one, ip in (('a' * 16, '1.1.1.1'), ('b' * 16, '1.1.1.1')):
+            often.take(one, 'luna', b'\xff\xd8\xff p', ip)
+        fails((429, 'too many, try again later'), often, 'c' * 16)
+        often.take('c' * 16, 'luna', b'\xff\xd8\xff p', '2.2.2.2'); fails((429, 'too many, try again later'), often, 'f' * 16, ip='3.3.3.3')
+
     def wait(self, made, outfit_id):
         import time
         for _ in range(200):
