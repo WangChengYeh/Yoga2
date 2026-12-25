@@ -12,11 +12,11 @@ function page({ kept, native, call = () => false, sound = null, levels = () => n
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: storage });
   const nodes = new Map(), node = id => { if (!nodes.has(id)) nodes.set(id, { hidden: true, textContent: '', dataset: {}, on: {}, setAttribute() {}, getAttribute() {}, addEventListener(t, f) { this.on[t] = f; }, click() { this.on.click?.(); } }); return nodes.get(id); };
   const ask = async m => (m.do.startsWith('cloud-') ? { offered: true, on: native.cloud, paired: true, up: native.cloud } : { on: native.wifi });
-  const window = { webkit: { messageHandlers: { yoga2Remote: { postMessage: ask } } }, addEventListener() {}, setInterval() {}, setTimeout, clearTimeout };
+  const looks = [], window = { webkit: { messageHandlers: { yoga2Remote: { postMessage: ask } } }, addEventListener() {}, setInterval: f => { looks.push(f); }, setTimeout, clearTimeout };
   const document = { hidden: false, defaultView: window, body: { classList: { toggle() {} } }, getElementById: node, addEventListener() {} }, cam = { open: false, phase: 'idle' }, mic = { active: false, phase: 'off' };
   const media = setupDefaultMedia({ document, wishStore: mediaWishStore(() => storage, undefined, false), micStore: mediaWishStore(() => storage, MIC_KEY), setInterval: () => null, camera: { mediaStatus: cam, async start() { cam.open = true; }, stop() { cam.open = false; } }, voice: { mediaStatus: mic, enableListening() { mic.active = true; }, disableListening() { mic.active = false; } } });
   const said = [], remote = setupRemote({ document, window, version: '1', state: { ready: true, time: 0 }, dispatch() {}, lessonPanel: {}, menu: { open: false, close() {} }, levels, playMode: () => null, voice: () => ({ startAI: () => said.push('AI on'), stopAI: () => said.push('AI off') }), view() {}, draw: () => null, media: () => media, call, sound });
-  return { remote, media, cam, mic, said, window };
+  return { remote, media, cam, mic, said, window, looks };
 }
 const tell = async (p, name, on) => assert.equal((await p.remote.commands.call(name, on === undefined ? {} : { on })).ok, true, name);
 const off = async (p, native) => { native.wifi = native.cloud = false; await p.remote.control.look(); await p.remote.cloud.look(); };
@@ -63,4 +63,10 @@ test('issue 2477: in the Cosplay 館 the AI reads what is under the picture and 
   assert.equal((await call('choose', { number: q.options.find(o => o.text === '阿中').number })).ok, true); assert.deepEqual(pressed, [2]); assert.equal((await call('choose', { number: 1 })).ok, false);
   options = [{ index: 0, text: '造型 1', side: '按一下拿掉' }, { index: 1, text: '① 上傳你家寵物的照片', tap: true }, { index: 2, text: '綁定新手機', side: '給一個綁定碼' }, { index: 3, text: '小鎮的貓狗', side: '不用照片，直接帶' }, { index: 4, text: '回上一頁' }];
   const then = (await asked()).options; assert.deepEqual(then.map(o => Boolean(o.person_only)), [true, true, true, false, false]); assert.equal((await call('choose', { number: 1 })).ok, false); assert.equal(pressed.length, 1);
+});
+
+test('issue 2434: an AI that has asked nothing for ten minutes is gone: the microphone is the person\'s again, with the switch still on', async t => {
+  const p = page({ kept: new Map([['yoga2.media.wish.v1', 'on']]), native: { wifi: false, cloud: true } }); await settle(); const start = Date.now(); let now = start; t.mock.method(Date, 'now', () => now);
+  await p.window.__yoga2Remote.handle({ method: 'GET', path: '/state', headers: {}, body: '' }); assert.equal(p.mic.active, false, 'it is here');
+  now = start + 9.5 * 60000; p.looks.forEach(f => f()); assert.equal(p.mic.active, false, 'quiet for nine minutes and a half'); now = start + 10 * 60000 + 1; p.looks.forEach(f => f()); assert.equal(p.mic.active, true);
 });
