@@ -144,3 +144,14 @@ test('issue 605: a text of the second line is there for its whole turn, whatever
   assert.ok(sentences(frame.lesson.caution).every(c=>turns.slice(0,8).some(x=>x.t===`注意事項：${c}`)),JSON.stringify(turns));panel.dispose();
  }finally{globalThis.getComputedStyle=was;}
 });
+
+// Round 69: 戰士一式 raises the arms at 3 s, and 「高血壓雙手不要高舉，放胸前」 was the fifth caution: with the camera on it stood there at 28 s, both sides done; 下犬式「高血壓、青光眼…不要做」 at 35 s of 45.
+test('issue 605: whom a pose may hurt is told before it is held, on a phone with the camera on',async()=>{
+ const {ALL_LESSONS,courseFrame:at}=await import('../src/coach/lesson/course.js'),was=globalThis.getComputedStyle;globalThis.getComputedStyle=()=>({fontSize:'13px',webkitLineClamp:'2'});
+ try{for(const lesson of Object.values(ALL_LESSONS).filter(l=>/高血壓|青光眼|孕期|傷|痛|暈/.test(l.caution||''))){
+  let now=0;const seen=[],nodes=new Map(),document={hidden:false,getElementById(id){if(!nodes.has(id))nodes.set(id,{textContent:'',hidden:true,dataset:{},title:'',clientWidth:336});return nodes.get(id);},addEventListener(){},removeEventListener(){}};
+  const panel=setupHintDisplay({document,getHint:()=>({id:'x',message:'左手抬高一點。',kind:'hint',timestamp:0,tally:'吻合 79%・保持 0.0 秒'}),getFrame:()=>({...at(8),lesson}),isPlaying:()=>true,isCameraActive:()=>true,now:()=>now,setTimer:()=>1,clearTimer(){}});
+  for(;now<60000;now+=500){panel.refresh();const c=nodes.get('stage-hint-values').textContent.match(/^注意事項：(.*)/)?.[1];if(c&&!seen.includes(c))seen.push(c);}panel.dispose();
+  assert.match(seen.slice(0,1).join(),/高血壓|青光眼|孕期|傷|痛|暈|諮詢/,`${lesson.name}: ${seen.join(' | ')}`);
+ }}finally{globalThis.getComputedStyle=was;}
+});

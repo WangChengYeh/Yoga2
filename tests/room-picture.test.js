@@ -88,3 +88,13 @@ test('issue 2259: at a level\'s end she jumps with her hands up: hands and feet 
     assert.ok(px(BODY) >= top && px(0) <= h - bar);
   }
 });
+
+test('issue 2150: a level\'s end: she stands between the buttons and the bar from its first frame on, also as her camera\'s window goes and the picture is as high as the screen again', () => {
+  const [w, h] = [390, 844], canvas = { ...rect(0, 0, w, h), clientWidth: w, clientHeight: 466 }, camera = new THREE.PerspectiveCamera(PLAY_FOV, w / h, .1, 100), shot = closeShot(0, PLAY_FOV); camera.position.set(...shot.pos); camera.lookAt(...shot.target); camera.updateMatrixWorld();
+  const px = y => (1 - new THREE.Vector3(0, y, 0).project(camera).y) / 2 * h, clear = createClearPicture({ stageCamera: createStageCamera({ camera }), picture: { canvas }, bars: { above: () => 60, covers: () => 146, cardBeside: () => 0 }, leaping: () => true, now: () => 0 });
+  clear('result'); canvas.clientHeight = h; clear('result'); assert.ok(px(LEAP) >= 60 && px(0) <= h - 146, `${px(LEAP).toFixed(0)} to ${px(0).toFixed(0)}`);
+  // app.js: the lesson's own shift is taken off in the frame the lesson ends in; the end's is put on in the same one, and again as the new size is drawn.
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'), off = app.indexOf('else if(framedLesson){framedLesson=false;'), on = app.indexOf('levels?.clearPicture();', off), drawn = app.indexOf('picture.draw(scene,camera)', off);
+  assert.ok(off > 0 && on > off && on < drawn); assert.match(app, /new ResizeObserver\([^\n]*clearPicture\(\);[^\n]*picture\.draw\(scene, camera\)/);
+  assert.match(readFileSync(new URL('../src/flow/play-levels.js', import.meta.url), 'utf8'), /doing === 'jump' \|\| Boolean\(busy && !doing\)/, 'told to jump, not in the air yet: the picture is as wide already');
+});
