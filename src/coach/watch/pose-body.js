@@ -3,7 +3,7 @@
 // the hips, x toward the person's left, y down, z away from the camera). The target comes from the same pose numbers the coach follows
 // (motion), so any course in a pack gets these checks without writing anything more.
 // Only "not far enough" is said, never "go deeper than you are"; the tolerances are wide.
-import { seenHidden } from './seen.js?v=0.20.53';
+import { seenHidden } from './seen.js?v=0.20.54';
 const deg = 180 / Math.PI;
 const sub = (a, b) => [a.x - b.x, a.y - b.y, a.z - b.z];
 const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2 });
@@ -86,9 +86,10 @@ export function foldShort(target, metrics) {
 const STRAIGHT = 158, UPRIGHT = 14;
 // The other foot is in front when both the 3D and the picture put it this far ahead (degrees of her bend): less is the feet side by side, read unevenly.
 const OTHER_FOOT = 10;
-// Knees caving in, as hint thresholds (percent): a squat's knees 20 % closer than its ankles; a lunge's front knee 15 % of the
-// shoulders' width inside its ankle (in warrior II the thigh or the shin also seen 15 % shorter than the back leg's). A tree's lifted sole within KNEE_ZONE of the standing knee (shoulders' widths) is on it.
-const KNEES_IN = 20, FRONT_KNEE_IN = 15, KNEE_ZONE = .15;
+// Knees caving in, as hint thresholds (percent): a squat's knees 20 % closer than its ankles; a lunge's front knee 20 % of the
+// shoulders' width inside its ankle: with the phone on the floor and 15 degrees aside a right one reads up to 12, and the picture's shaking adds
+// 5 (in warrior II 15 %, the thigh or the shin also seen 15 % shorter than the back leg's). A tree's lifted sole within KNEE_ZONE of the standing knee (shoulders' widths) is on it.
+const KNEES_IN = 20, FRONT_KNEE_IN = 20, FRONT_KNEE_IN_WIDE = 15, KNEE_ZONE = .15;
 // With the sole against the leg the ankle is still this far to the side of that leg's knee (Luna .46); the ball of the foot is
 // this part of the way from the ankle to the toes.
 const SOLE = .45, BALL = .7;
@@ -216,7 +217,8 @@ export function bodyChecks(target, metrics) {
   // The pose review (2026-12-21): what can hurt is said first, whatever else is off. Only when it is so: a knee over its foot
   // is no part of being like the coach (it would raise the score of somebody standing still).
   if (known(metrics.kneesIn) && metrics.kneesIn * 100 >= KNEES_IN * .6) out.push(['knees-in', 'knees', metrics.kneesIn * 100, 0, metrics.kneesIn * 100, KNEES_IN, KNEES_IN * .6, '膝蓋往外推，對齊腳尖方向，不要內扣。']);
-  if (target.frontKnee && known(metrics.frontKneeIn) && metrics.frontKneeIn * 100 >= FRONT_KNEE_IN * .6) out.push(['front-knee-in', `${target.frontKnee.side}Knee`, metrics.frontKneeIn * 100, 0, metrics.frontKneeIn * 100, FRONT_KNEE_IN, FRONT_KNEE_IN * .6, '前膝對齊第二腳趾，不要往內倒。']);
+  const kneeIn = target.frontKnee?.wide ? FRONT_KNEE_IN_WIDE : FRONT_KNEE_IN;
+  if (target.frontKnee && known(metrics.frontKneeIn) && metrics.frontKneeIn * 100 >= kneeIn * .6) out.push(['front-knee-in', `${target.frontKnee.side}Knee`, metrics.frontKneeIn * 100, 0, metrics.frontKneeIn * 100, kneeIn, kneeIn * .6, '前膝對齊第二腳趾，不要往內倒。']);
   if (target.tree && known(metrics.footToKnee) && metrics.footToKnee < KNEE_ZONE) out.push(['tree-foot-knee', target.tree === 'left' ? 'rightKnee' : 'leftKnee', metrics.footToKnee * 100, 100, Math.max(0, KNEE_ZONE - metrics.footToKnee) * 100, 1, 0, '腳掌放在大腿內側或小腿，避開膝蓋。']);
   if (target.twist !== null && known(metrics.twist)) {
     const toward = Math.sign(target.twist), side = toward > 0 ? '左' : '右';

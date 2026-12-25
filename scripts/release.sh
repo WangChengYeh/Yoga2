@@ -180,7 +180,8 @@ if [ -n "$WEB" ]; then step "Done (web only): apps catch up later with: scripts/
 step "6. Mac app"
 if mac/package.sh > "$OUT/mac-build.log" 2>&1; then tail -1 "$OUT/mac-build.log"
   MAC_ZIP=mac/build/Yoga2-$VERSION-mac.zip; cp "$MAC_ZIP" "$OUT/"; upload "$OUT/Yoga2-$VERSION-mac.zip"
-  if mac/test.sh --packed; then cp test-results/mac/self-test.json "$OUT/mac-self-test.json"; note "Mac App 自我測試：通過"
+  if [ "${YOGA2_APPLE_TESTS:-}" != 1 ]; then note "Mac App 自我測試：由 Agent 3 跑（RULES 15）"
+  elif mac/test.sh --packed; then cp test-results/mac/self-test.json "$OUT/mac-self-test.json"; note "Mac App 自我測試：通過"
   else FAILED="$FAILED mac-test"; note "Mac App 自我測試：有失敗，檢查中"; fi
 else FAILED="$FAILED mac-build"; note "Mac App 自我測試：建置失敗，稍後補上"; fi
 
@@ -201,7 +202,10 @@ else echo "No --team: no iPhone file."; fi
 
 # #1649: the iPhone is tested like the other apps. The simulator always (ios/test.sh); a real iPhone too when one is connected
 # and unlocked (ios/device-test.sh: it closes the app the person has open, and needs no hands). Both go in the release notes.
+# The iPhone, the simulators and the Mac app are Agent 3's (docs/RULES.md 「工作方式」 15): their tests run there, not from this script, unless
+# YOGA2_APPLE_TESTS=1 says the one running it is their user.
 step "6c. iPhone self-test"
+if [ "${YOGA2_APPLE_TESTS:-}" != 1 ]; then note "iPhone 自我測試（模擬器和實機）：由 Agent 3 跑（RULES 15）"; else
 if ios/package.sh > "$OUT/ios-sim-build.log" 2>&1 && ios/test.sh > "$OUT/ios-sim-test.log" 2>&1; then
   cp test-results/ios/self-test.json "$OUT/ios-self-test.json" 2>/dev/null || true; note "iPhone 自我測試（模擬器）：通過"
 else FAILED="$FAILED ios-test"; note "iPhone 自我測試（模擬器）：有失敗，檢查中（$(grep -m1 '^FAIL' "$OUT/ios-sim-test.log" | cut -c1-80)）"; fi
@@ -210,6 +214,7 @@ if [ -z "$PHONE" ]; then note "iPhone 實機自我測試：沒有連著 iPhone�
 elif xcrun devicectl device info lockState --device "$PHONE" 2>/dev/null | grep -q 'passcodeRequired: true'; then note "iPhone 實機自我測試：手機鎖著，這次沒在 iPhone 上測"
 elif ios/device-test.sh --rounds 1 > "$OUT/ios-device-test.log" 2>&1; then cp test-results/ios-device/result.txt "$OUT/ios-device-result.txt"; note "iPhone 實機自我測試：通過（每一關走一輪）"
 else FAILED="$FAILED ios-device-test"; note "iPhone 實機自我測試：有失敗，檢查中（$(grep -m1 '^FAIL' "$OUT/ios-device-test.log" | cut -c1-80)）"; fi
+fi
 
 step "7. Android"
 ADB=${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools/adb
