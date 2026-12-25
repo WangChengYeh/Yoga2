@@ -47,6 +47,8 @@ export function spokenCue(row, user, coach, { side = false, folding = false, lun
   const off = side && offMat(user, coach, { seat, lower }); if (off) return off;
   // 下犬式: her hips are the highest part, the person's lower: that is what to move, not the chest or a leg.
   if (side && /sh|hip/.test(joint) && peak(coach) > .3 && peak(user) < peak(coach) - .2) return '臀部往上推一點';
+  // …and as high as hers, but folded too close, the feet and the hands near each other: 「右髖伸直一點」 told nobody that the feet go back.
+  if (side && !lower && !seat && joint === 'hip' && wider && peak(coach) > .3 && !(knee?.diff > OFF)) return '雙腳往後退一點';
   if (seat && /sh|el|hip|knee/.test(joint) && seatUp(user, coach)) return '臀部往後坐一點';
   // …and seated, the hands on the mat, the chest still up: it is the chest that goes down, not an arm that goes up.
   if (seat && joint === 'sh' && wider && row.cur > 45 /* not along the body */ && lift(user) > lift(coach) + .06) return '上半身再低一點';

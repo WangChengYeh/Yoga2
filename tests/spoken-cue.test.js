@@ -114,3 +114,15 @@ test('issue 2150: their back to the phone: told to turn round, and nothing of le
     assert.equal(/背對著手機/.test(r.message), away, `${id} ${t} ${yaw}: ${r.message}`);
   }
 });
+
+// Round 77: up from hands and knees without stepping back, the hands .8 m from the feet (hers: 1.1 m): 「右髖伸直一點」, on the screen and in her voice, for the whole hold of 下犬式.
+test('issue 2150: 下犬式 with the hands and the feet too near each other: the feet go back, no hip is told', () => {
+  const going = (p, d, l) => [p[0] + Math.cos(d * Math.PI / 180) * l, p[1] + Math.sin(d * Math.PI / 180) * l];
+  const dog = (leg, arm) => p => { // from the ankle up the leg, down the trunk and the arm, in degrees off the mat
+    const an = [0, .08], kn = going(an, leg, .4), hip = going(kn, leg, .41), sh = going(hip, arm, .48), el = going(sh, arm, .28), wr = going(el, arm, .25), fin = going(wr, arm, .1), nose = going(sh, arm, .18);
+    for (const [i, at] of [[11, sh], [13, el], [15, wr], [17, fin], [19, fin], [21, fin], [23, hip], [25, kn], [27, an], [29, an], [31, [.15, .08]]]) for (const k of [0, 1]) p[i + k] = [k ? -.1 : .1, at[1], at[0] - .5];
+    for (let i = 0; i <= 10; i++) p[i] = [0, nose[1], nose[0] - .5]; };
+  const worst = (leg, arm) => { const { data, frame, coach } = see('y1-down-dog', { move: dog(leg, arm) }), own = square(pointsOf(data.landmarks[0])); return evaluate(own, faceLike(coachPointsOf(coach, true), own), bodyNow(data, frame, { aspect: ASPECT }), null, true).worst; };
+  for (const [leg, arm] of [[78, -58], [84, -60]]) { const w = worst(leg, arm); assert.ok(isOff(w)); assert.equal(w.say, '雙腳往後退一點'); assert.match(w.j.cue, /^雙腳往後退一點，離手遠一點/); assert.equal(w.j.name, '雙腳'); }
+  assert.ok(!isOff(worst(66, -52)), 'the feet back: right'); assert.equal(worst(45, -25).say, '臀部往上推一點');
+});
