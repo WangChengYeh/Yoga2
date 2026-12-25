@@ -8,7 +8,7 @@ test('issue 1670 (4): one refusal of the app sound lasts a few rounds, then the 
   const sb = readFileSync('android/app/src/main/java/io/github/wangchengyeh/yoga2/SpeechBridge.java', 'utf8');
   assert.doesNotMatch(sb, /ownMicRefused/);
   assert.equal(sb.match(/ownMicRetry\.refused\(\)/g)?.length, 2, 'both refusals (4 s guard, error before ready) count');
-  assert.match(sb, /!headphones && ownMicRetry\.tryOwn\(\) && openMicrophone\(\)/);
+  assert.match(sb, /SDK_INT >= 33 && ownMicRetry\.tryOwn\(\) && openMicrophone\(\)/);
   assert.match(sb, /void pause\(\) \{[^}]*ownMicRetry\.reset\(\)/);
   assert.match(sb, /if \(ownMic && !lastText\.isEmpty\(\)\) ownMicRetry\.worked\(\)/);
   const said = javaTest(t, 'OwnMicRetry'); if (said == null) return; // tests/helpers/java.js (#1787)

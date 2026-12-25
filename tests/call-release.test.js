@@ -2,20 +2,28 @@
 // screen closes: the real CallAudio.java and TtsBridge.java, compiled here over the few Android classes they call.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { ANDROID_JAVA, javaTest } from './helpers/java.js';
 
 const stubs = {
   // As Android: every listener hears every change of the mode, posted on its executor, until it is taken off.
   'android.media.AudioManager': `import java.util.*; import java.util.concurrent.Executor;
     public class AudioManager { public static final int MODE_NORMAL = 0, MODE_IN_COMMUNICATION = 3, STREAM_VOICE_CALL = 0, STREAM_MUSIC = 3, GET_DEVICES_OUTPUTS = 2;
+      public static abstract class AudioRecordingCallback { public void onRecordingConfigChanged(List<AudioRecordingConfiguration> all) { } }
+      private final List<AudioRecordingConfiguration> recording = new ArrayList<>(); private final List<AudioRecordingCallback> asked = new ArrayList<>(); public int recorderWatchers() { return asked.size(); }
+      public void registerAudioRecordingCallback(AudioRecordingCallback c, android.os.Handler h) { asked.add(c); } public void unregisterAudioRecordingCallback(AudioRecordingCallback c) { asked.remove(c); }
+      public List<AudioRecordingConfiguration> getActiveRecordingConfigurations() { return List.copyOf(recording); }
+      /** A recorder of any app starts or stops. */ public void records(int source, int session, boolean on) { if (on) recording.add(new AudioRecordingConfiguration(source, session)); else recording.removeIf(r -> r.getClientAudioSessionId() == session); for (var c : asked) android.os.Looper.post(() -> c.onRecordingConfigChanged(getActiveRecordingConfigurations())); }
+      /** Another app asks for the call mode: the phone has it while anyone asks. */ private boolean theirs; public void theirCallMode(boolean on) { theirs = on; apply(); } private int own; private void apply() { change(theirs || own == 3 ? 3 : own); }
       public interface OnModeChangedListener { void onModeChanged(int mode); }
-      private int mode; private final Map<OnModeChangedListener, Executor> all = new LinkedHashMap<>(); public int watchers() { return all.size(); }
+      private int mode; /** A real phone takes a moment to change (Pixel 7): asked for now, there at arrive(), and its listeners hear the old mode once more. */ public boolean slow; private int coming; public void arrive() { slow = false; change(coming); } private final Map<OnModeChangedListener, Executor> all = new LinkedHashMap<>(); public int watchers() { return all.size(); }
       public void addOnModeChangedListener(Executor e, OnModeChangedListener l) { all.put(l, e); } public void removeOnModeChangedListener(OnModeChangedListener l) { all.remove(l); }
-      public int getMode() { return mode; } public void setMode(int m) { if (m == mode) return; mode = m; for (var e : all.entrySet()) e.getValue().execute(() -> e.getKey().onModeChanged(m)); }
+      public int getMode() { return mode; } public void setMode(int m) { own = m; apply(); } private void change(int m) { if (slow) { coming = m; int old = mode; for (var e : all.entrySet()) e.getValue().execute(() -> e.getKey().onModeChanged(old)); return; } if (m == mode) return; mode = m; for (var e : all.entrySet()) e.getValue().execute(() -> e.getKey().onModeChanged(m)); }
       public int getStreamMaxVolume(int s) { return 10; } public int getStreamVolume(int s) { return 5; } public void setStreamVolume(int s, int v, int f) { }
       public AudioDeviceInfo getCommunicationDevice() { return null; } public List<AudioDeviceInfo> getAvailableCommunicationDevices() { return List.of(); }
       public boolean setCommunicationDevice(AudioDeviceInfo d) { return true; } public void clearCommunicationDevice() { } public AudioDeviceInfo[] getDevices(int f) { return new AudioDeviceInfo[0]; } }`,
+  'android.media.AudioRecordingConfiguration': 'public class AudioRecordingConfiguration { private final int source, session; AudioRecordingConfiguration(int source, int session) { this.source = source; this.session = session; } public int getClientAudioSource() { return source; } public int getClientAudioSessionId() { return session; } }',
+  'android.media.MediaRecorder': 'public class MediaRecorder { public static class AudioSource { public static final int VOICE_RECOGNITION = 6, VOICE_COMMUNICATION = 7; } }',
   'android.media.AudioDeviceInfo': 'public class AudioDeviceInfo { public static final int TYPE_BUILTIN_SPEAKER = 2; public int getType() { return 2; } }',
   'android.media.AudioAttributes': `public class AudioAttributes { public static final int USAGE_VOICE_COMMUNICATION = 2, USAGE_MEDIA = 1, CONTENT_TYPE_SPEECH = 1;
       public static class Builder { public Builder setUsage(int u) { return this; } public Builder setContentType(int c) { return this; } public AudioAttributes build() { return new AudioAttributes(); } } }`,
@@ -48,4 +56,14 @@ test('issue 1635: the Android screen made again while she talks and listens: the
 });
 test('issue 1635: SpeechBridge lets its CallAudio go when the screen closes', () => {
   assert.match(readFileSync(`${ANDROID_JAVA}SpeechBridge.java`, 'utf8'), /void release\(\) \{[^\n]*call\.release\(\);/);
+});
+test('another app calls while the app listens (the mode does not change), or was in a call before the app opened: the microphone is theirs, and comes back', t => {
+  const said = javaTest(t, 'CallOther', { source: ['CallAudio', 'CallMode', 'PhoneCall', 'TtsBridge', 'VoicePick'].map(n => `${ANDROID_JAVA}${n}.java`), stubs }); if (said == null) return;
+  assert.equal(said, 'ok');
+});
+test('Yoga never asks the phone for the audio focus, so other apps keep playing; the page can ask for the call and let the microphone go', () => {
+  const app = readdirSync(ANDROID_JAVA).map(f => readFileSync(ANDROID_JAVA + f, 'utf8')).join('\n');
+  assert.doesNotMatch(app, /requestAudioFocus|AudioFocusRequest/);
+  assert.match(app, /addJavascriptInterface\(new SoundBridge\(this, speech\), "Yoga2SoundNative"\)/);
+  assert.match(app, /"off"\.equals\(cmd\)\) \{ finish\(false, "aborted"\); LocalSpeech\.closeMicrophone\(\); call\.leaveAfterSentence\(\); \}/);
 });

@@ -94,6 +94,7 @@ final class MicKeeper {
                 mode = "recognition";
             }
             if (r.getState() != AudioRecord.STATE_INITIALIZED) { r.release(); if (canceller != null) { canceller.release(); canceller = null; } throw new IllegalStateException("audio-capture"); }
+            CallAudio.OURS.add(r.getAudioSessionId());   // before it starts: not another app's call
             r.startRecording();
             record = r; startPump(r);
         } catch (Exception e) {
