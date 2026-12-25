@@ -109,3 +109,12 @@ test('issue 2271: the switch: nothing without an app; off until pressed; the key
   els['remote-toggle'].checked = false; els['remote-toggle'].fire('change'); await settle(); assert.equal(body.has('remote-on'), false); assert.doesNotMatch(JSON.stringify(logs), /SECRET/);
   assert.match(readFileSync(new URL('../src/index.html', import.meta.url), 'utf8'), /id="remote-details" hidden data-html2canvas-ignore/, 'not in a report\'s picture');
 });
+
+test('issue 2271: a phone on no Wi-Fi has no address: nothing to copy, and the line says why; the address is asked for again at the copy', async () => {
+  const els = {}, make = () => { const l = {}; return { hidden: true, textContent: '', checked: false, disabled: false, addEventListener: (t, f) => { l[t] = f; }, fire: t => l[t]() }; };
+  const document = { getElementById: id => (els[id] ??= make()), body: { classList: { toggle() {} } } }, settle = () => new Promise(r => setTimeout(r)), copied = []; let address = '';
+  setupRemoteSwitch({ document, ask: async () => ({ on: true, address, key: 'K', ...(address ? {} : { problem: '手機沒有連上 Wi-Fi' }) }), copy: async t => { copied.push(t); return true; } }); await settle();
+  assert.equal(els['remote-copy'].disabled, true); assert.match(els['remote-status'].textContent, /Wi-Fi/); assert.equal(els['remote-address'].textContent, '還沒有');
+  els['remote-copy'].fire('click'); await settle(); assert.deepEqual(copied, [], 'the person\'s first try, 2026-12-25: 「這個沒辦法連」, an empty address was copied');
+  address = 'http://192.168.1.5:47200'; els['remote-copy'].fire('click'); await settle(); await settle(); assert.equal(copied.length, 1); assert.match(copied[0], /位置：http:\/\/192\.168\.1\.5:47200\n/); assert.equal(els['remote-copy'].disabled, false);
+});

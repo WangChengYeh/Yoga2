@@ -14,17 +14,19 @@ export function remoteNative(win = globalThis.window) {
 }
 /** An answer given back by number, to an app whose WebView cannot wait for a promise (Android). */
 export const giveAnswer = (id, answer, win = globalThis.window) => win?.Yoga2RemoteNative?.answer?.(id, JSON.stringify(answer));
-/** What the person gives the AI: all it needs to begin. */
+/** What the person gives the AI: all it needs to begin. Only with an address: without one (no Wi-Fi) it is no use to anybody. */
 export const introduction = ({ address, key }) => `你可以操作我手機上的 Yoga 3D City。\n位置：${address}\nkey：${key}\n每個要求都帶 Authorization: Bearer <key>。先讀 GET ${address}/agent.md。\nMCP（Streamable HTTP）：${address}/mcp`;
 
+const NO_PLACE = '手機沒有連上 Wi-Fi，AI 連不進來。連上後再打開選單，就會有位置。';
 export function setupRemoteSwitch({ document, ask = remoteNative(document.defaultView), copy = copyText, onRuntime = () => {} }) {
   const card = el(document, 'remote-control'); if (!card || !ask) return null;
   const $ = id => el(document, id); let now = { on: false }, seen = false;
   const show = () => {
     $('remote-toggle').checked = Boolean(now.on); $('remote-details').hidden = !now.on;
-    $('remote-address').textContent = now.address || ''; $('remote-key').textContent = now.key ? (seen ? now.key : '••••••••') : '';
+    const place = Boolean(now.address); // none: the phone is on no Wi-Fi, or the server is not up yet
+    $('remote-address').textContent = place ? now.address : '還沒有'; $('remote-copy').disabled = !place; $('remote-key').textContent = now.key ? (seen ? now.key : '••••••••') : '';
     $('remote-key-show').textContent = seen ? '蓋起來' : '看 key';
-    $('remote-status').textContent = now.problem || (now.on ? '開著。同一個 Wi-Fi 裡、有 key 的 AI 可以操作 App。' : '關著。');
+    $('remote-status').textContent = now.on && !place ? now.problem || NO_PLACE : now.problem || (now.on ? '開著。同一個 Wi-Fi 裡、有 key 的 AI 可以操作 App。' : '關著。');
     document.body.classList.toggle('remote-on', Boolean(now.on));
   };
   const tell = async what => {
@@ -34,7 +36,7 @@ export function setupRemoteSwitch({ document, ask = remoteNative(document.defaul
   $('remote-toggle').addEventListener('change', () => { seen = false; void tell($('remote-toggle').checked ? 'on' : 'off'); });
   $('remote-key-show').addEventListener('click', () => { seen = !seen; show(); });
   $('remote-key-new').addEventListener('click', () => { seen = false; void tell('new-key').then(() => { $('remote-status').textContent = '換了一把 key，舊的不能用了。'; }); });
-  $('remote-copy').addEventListener('click', async () => { const done = await copy(introduction(now)); $('remote-status').textContent = done === false ? '沒複製成，請按「看 key」自己抄。' : '複製好了，貼給你的 AI。裡面有 key，只給你信任的。'; });
+  $('remote-copy').addEventListener('click', async () => { await tell('look'); if (!now.address) return; /* the Wi-Fi went meanwhile: the line says so */ const done = await copy(introduction(now)); $('remote-status').textContent = done === false ? '沒複製成，請按「看 key」自己抄。' : '複製好了，貼給你的 AI。裡面有 key，只給你信任的。'; });
   card.hidden = false; void tell('look');
   return { look: () => tell('look'), get on() { return Boolean(now.on); } };
 }

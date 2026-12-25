@@ -41,7 +41,7 @@ final class RemoteServer: NSObject, WKScriptMessageHandlerWithReply {
     }
     private var state: [String: Any] {
         guard on else { return ["on": false] }
-        guard let net = Self.wifi() else { return ["on": true, "address": "", "key": RemoteKey.current, "problem": "手機沒有連上 Wi-Fi，連上後再打開選單看位置。"] }
+        guard let net = Self.wifi() else { return ["on": true, "address": "", "key": RemoteKey.current, "problem": "手機沒有連上 Wi-Fi，AI 連不進來。連上和 AI 同一個 Wi-Fi，再打開選單，就會有位置。"] }
         guard let port else { return ["on": true, "address": "", "key": RemoteKey.current, "problem": problem ?? "還沒開好，等一下再看。"] }
         return ["on": true, "address": "http://\(net.text):\(port)", "key": RemoteKey.current]
     }
