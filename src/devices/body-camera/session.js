@@ -1,6 +1,6 @@
-import { CAMERA_FPS } from '../stage-camera/camera-settings.js?v=0.20.54';
-import { whereToAllow } from '../platform/permission-help.js?v=0.20.54';
-import { inApp } from '../platform/index.js?v=0.20.54';
+import { CAMERA_FPS } from '../stage-camera/camera-settings.js?v=0.20.55';
+import { whereToAllow } from '../platform/permission-help.js?v=0.20.55';
+import { inApp } from '../platform/index.js?v=0.20.55';
 /** Failed detections in a row before the camera is stopped (#1587); one or two are dropped frames. */
 export const INFERENCE_GIVE_UP = 4;
 /** No new result for this long: the picture is stale. Longer when the readings are asked for further apart (a level's show, every 2 s). */
@@ -24,14 +24,16 @@ const isPhoneCamera = (label) => /iphone|ipad|continuity|接續互通|連續互�
 const stopTracks = (stream) => stream?.getTracks().forEach((track) => track.stop());
 
 export class CameraSession {
-  constructor({ wantFace=()=>true /* #1592: read the mouth this frame */,wantPose=()=>true /* issue 1965: look for the body this frame */,onPoseRest=()=>{} /* the body is no longer looked at */,scheduler=null,requestedFPS=20,onFPS=()=>{},onTiming=()=>{},onSourceFrame=()=>{},keepFrame=()=>{},video, mediaDevices, createEngine, onState = () => {}, onResult = () => {}, onStale = () => {}, getContext = () => ({}), measureLight = () => null, now = () => performance.now(), requestFrame = (fn) => requestAnimationFrame(fn), cancelFrame = (id) => cancelAnimationFrame(id), setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id) => clearTimeout(id), secure = true, minInterval = () => 180, slowest = () => 0 /* the longest it may be */ }) {
-    Object.assign(this, { wantFace,wantPose,onPoseRest,scheduler,requestedFPS,onFPS,onTiming,onSourceFrame,keepFrame,video, mediaDevices, createEngine, onState, onResult, onStale, getContext, measureLight, now, requestFrame, cancelFrame, setTimer, clearTimer, secure, minInterval, slowest });
+  constructor({ wantFace=()=>true /* #1592: read the mouth this frame */,wantPose=()=>true /* issue 1965: look for the body this frame */,onPoseRest=()=>{} /* the body is no longer looked at */,scheduler=null,requestedFPS=20,onFPS=()=>{},onTiming=()=>{},onSourceFrame=()=>{},keepFrame=()=>{},video, mediaDevices, createEngine, onState = () => {}, onResult = () => {}, onStale = () => {}, getContext = () => ({}), measureLight = () => null, now = () => performance.now(), requestFrame = (fn) => requestAnimationFrame(fn), cancelFrame = (id) => cancelAnimationFrame(id), setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id) => clearTimeout(id), secure = true, wide = () => globalThis.innerWidth > globalThis.innerHeight /* the screen */, minInterval = () => 180, slowest = () => 0 /* the longest it may be */ }) {
+    Object.assign(this, { wantFace,wantPose,onPoseRest,scheduler,requestedFPS,onFPS,onTiming,onSourceFrame,keepFrame,video, mediaDevices, createEngine, onState, onResult, onStale, getContext, measureLight, now, requestFrame, cancelFrame, setTimer, clearTimer, secure, wide, minInterval, slowest });
     this.fpsStatus='next-start';this.fpsSerial=0;this.waitingSince=null;this.jobAbort=null;this.phase = 'idle';this.attempts=0;this.accepted=0;this.slow=0;this.inFlightSince=null;this.lastAcceptedAt=null;this.activeAt=null;this.lastError=null; this.epoch = 0; this.stream = null; this.engine = null; this.handle = null;
   }
   emit(phase, message) { this.phase = phase; this.onState({ phase, message, preview: Boolean(this.stream) }); }
   // Some cameras (the Mac's built-in one in WebKit) refuse a frame-rate cap: retry with a wish, then with no frame rate.
   async openCamera() {
-    const base = { facingMode: { ideal: 'user' }, width: { ideal: 480 }, height: { ideal: 640 } };
+    // As the screen lies: on a computer, or a phone on its side, an upright picture is the middle of the camera's cut out, and arms held out or a
+    // body along the mat did not fit into it from where the whole of them fits into the camera's own.
+    const [width, height] = this.wide() ? [640, 480] : [480, 640], base = { facingMode: { ideal: 'user' }, width: { ideal: width }, height: { ideal: height } };
     const tries = [{ ...base, frameRate: { ideal: this.requestedFPS, max: this.requestedFPS } }, { ...base, frameRate: { ideal: this.requestedFPS } }, base];
     // A Mac that already says its cameras' names: straight to its own one. Opening the first one and then looking at its
     // name wakes the iPhone nearby every time (the person, 2026-12-16: 「不要一直要iPhone 跟Mac 連結 camera」).

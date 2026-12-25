@@ -27,7 +27,7 @@ test('issue 1498: 現在用力 names the muscles at work, the hardest first; not
 });
 
 test('issue 1498: the hint bar takes 現在用力 among the lesson\'s turns, and the app gives it from her pose', () => {
-  assert.match(readFileSync(new URL('../src/devices/bars/hint.js', import.meta.url), 'utf8'), /`主要訓練：\$\{l\.muscle\}`:'',getEffort\(\),/);
+  assert.match(readFileSync(new URL('../src/devices/bars/hint.js', import.meta.url), 'utf8'), /`主要訓練：\$\{l\.muscle\}`:'',\.\.\.String\(getEffort\(\)/);
   const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
   assert.match(app, /coachEffort=createEffort\(\{positions:at,floor:\(\)=>rest,mirrored:\(\)=>!courseFrame\(state\.time\)\.lesson\.side\}\)/);
   assert.match(app, /getEffort:\(\)=>coachEffort\?\.\(\)\|\|''/);

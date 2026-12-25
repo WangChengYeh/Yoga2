@@ -45,6 +45,7 @@ export function levelFlow({ show = id => ({ default: { id, seconds: 30, dance: '
   globalThis.fetch = async () => new Response(JSON.stringify({ files: [] }), { headers: { 'content-type': 'application/json' } }); // no level has a file to wait for
   globalThis.requestAnimationFrame ??= f => setTimeout(() => f(performance.now()), 16);
   const picture = { draw() {}, compile: () => null, prepare() {}, canvas: null, getViewport: v => v, getScissor: v => v, getScissorTest: () => false, setViewport() {}, setScissor() {}, setScissorTest() {} };
+  if (options.holding) course.holding = options.holding;
   flow = setupLevels({ document, scene, camera, controls, stageCamera, picture, playMode: play, course, storage: null, ...options });
   const step = dt => { if (flow.drivesCoach()) flow.frame(); else play.update(dt); flow.update(); }; // as app.js animate()
   return { flow, play, scene, camera, coachStage, stageCamera, asked, step,
