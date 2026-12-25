@@ -7,7 +7,7 @@ import { extname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import assert from 'node:assert/strict';
 
-const [glbArg, outArg] = process.argv.slice(2); assert.ok(glbArg && outArg, 'usage: low.mjs <coach.glb> <folder>');
+const [glbArg, outArg] = process.argv.slice(2); assert.ok(glbArg && outArg, 'usage: low.mjs <coach.glb> <folder> [--level]');
 const root = resolve('dist'), glb = resolve(glbArg), out = resolve(outArg);
 const port = 48050 + Math.floor(Math.random() * 40), debugPort = 9580 + Math.floor(Math.random() * 40);
 const chrome = findChrome();
@@ -29,11 +29,11 @@ const app = new THREE.Scene(), shots = {};
 app.background = new THREE.Color(0xaed4ee);
 app.add(await loadCoachModel('./__coach.glb'));
 const normal = new THREE.MeshNormalMaterial({ side: THREE.DoubleSide });
-for (const [name, degrees] of [['front',0],['left',40],['right',-40],['normal',40],['lashes',0]]) {
+for (const [name, degrees] of [['front',0],['left',40],['right',-40],['normal',40],['lashes',0], ...(${process.argv.includes('--level')} ? [['level',0]] : [])]) {
   const lash = name === 'lashes', a = degrees * Math.PI / 180;
   const w = lash ? 1280 : 640, h = lash ? 410 : 830;
   const cam = new THREE.PerspectiveCamera(lash ? 3.4 : 18, w / h, .03, 4);
-  cam.position.set(.003 + .75 * Math.sin(a), 1.12, .065 + .75 * Math.cos(a));
+  cam.position.set(.003 + .75 * Math.sin(a), name === 'level' ? 1.47 : 1.12, .065 + .75 * Math.cos(a));
   cam.lookAt(.003, lash ? 1.506 : 1.46, .065);
   renderer.setSize(w,h);
   app.overrideMaterial = name === 'normal' ? normal : null;
