@@ -188,3 +188,9 @@ test('issue 1664: a new start counts its own failures; one failed frame does not
 test('issue 2122: a browser\'s own error is known by its name, not by its old number', async () => {
   const h = harness({ mediaDevices: { getUserMedia: async () => { throw new DOMException('no camera', 'NotFoundError'); } } }); await h.session.start(); assert.equal(h.session.lastError, 'NotFoundError'); assert.equal(h.states.at(-1).phase, 'error');
 });
+// Round 67: on a computer the middle 480x640 of the camera's wide picture was asked for: 戰士二式's arms did not fit into it (「看不到右手：往你的左手邊走一步」) from where the whole person did.
+test('issue 2150: the camera is asked for a picture that lies as the screen does: wide on a computer or a phone on its side, upright on an upright phone', async () => {
+  for (const [wide, size] of [[true, [640, 480]], [false, [480, 640]]]) {
+    const h = harness({ wide: () => wide }); await h.session.start(); const { width, height } = h.requests[0].video; assert.deepEqual([width.ideal, height.ideal], size); h.session.stop();
+  }
+});
