@@ -34,7 +34,7 @@ import { createCourseDispatch } from './flow/course-dispatch.js?v=0.20.71';
 import { createRecordActivity, aiOnLedger as aiOnLedgerOf } from './flow/app-records.js?v=0.20.71';
 import { personMayMove, sceneName, screenAwake } from './flow/stage-rules.js?v=0.20.71';
 import { createShowWalk } from './flow/show-walk.js?v=0.20.71';
-import { textureLimit, onContext, createLedger, ledgerLimit, groupTextureBytes, createDrawnPictures } from './devices/gpu/index.js?v=0.20.71';
+import { textureLimit, texturesMax, onContext, createLedger, ledgerLimit, groupTextureBytes, createDrawnPictures } from './devices/gpu/index.js?v=0.20.71';
 import { setupHintDisplay } from './devices/bars/hint.js?v=0.20.71';
 import { createEffort, stageBones, standFloor } from './coach/body/effort.js?v=0.20.71';
 import { createBodyMarks, rememberSwitch } from './coach/body/marks.js?v=0.20.71';
@@ -167,7 +167,7 @@ const drawn=createDrawnPictures({renderer:()=>renderer});
 const gpuLedger=createLedger({limit:ledgerLimit({ios:IOS,deviceMemoryGB:navigator.deviceMemory}),onChange:e=>runtimeLog.record('gpu-ledger',{phase:e.fits?'fits':'over',code:`${e.who}:${Math.round(e.bytes/1e6)}:${Math.round(e.used/1e6)}`})});window.__yoga2Gpu=()=>({used:gpuLedger.used,limit:Number.isFinite(gpuLedger.limit)?gpuLedger.limit:null,holders:gpuLedger.holders});
 // The AI's model on the graphics card (the browser's own model only: an app's runs outside the page).
 function aiOnLedger(){aiOnLedgerOf(gpuLedger,voicePanel?.memoryStatus);} // flow/app-records.js (issue 1189)
-const coachTextureLimit=()=>textureLimit(Math.max(window.innerWidth||0,window.innerHeight||0)*pacing.maxPixelRatio());
+const coachTextureLimit=()=>textureLimit(Math.max(window.innerWidth||0,window.innerHeight||0)*pacing.maxPixelRatio(),{max:texturesMax()});
 const memoryLog=setupMemoryDiagnostics({collect:()=>({taskPerformance:{...taskLog.memoryStatus,gpuCompletion:gpuCompletionState()},scheduler:{...scheduler.diagnostics,preferences:performancePreference.value,adaptive:adaptive.diagnostics,frames:pacing.frames},ai:voicePanel?.memoryStatus||null,webgl:webglMemory(renderer,scene),gpuBytes:gpuBytes?.snapshot(),camera:posePanel?.memoryStatus||null}),requestWorker:()=>voicePanel?.requestMemory()});
 function gpuCompletionState(){return {render:renderCompletion?.diagnostics||{status:'initializing'},llm:voicePanel?.memoryStatus?.gpuCompletion||{status:'initializing'}};}
 // Only the coach is shown; the camera judges the person's pose without drawing them.

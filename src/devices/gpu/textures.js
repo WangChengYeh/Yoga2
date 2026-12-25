@@ -3,9 +3,14 @@
 // same card the system took the 3D away on the way into a level, three times in half a minute, and twice
 // the whole page with it. A picture is never shown larger than the 3D is drawn, so its longest side is cut
 // to the next power of two above one and a quarter times the drawing's longest side:
-//   a phone (1045 to 1640) → 2048 (44 MB for the two), a large screen (1640 and up) → 4096 (unchanged).
+//   a phone → 2048 at most (44 MB for the two), a large screen (1640 and up) → 4096 (unchanged).
+// Issue 2428: a large Android phone, or one whose person chose a smaller display size, is drawn over 1640 and got 4096: 175 MB.
+// So a phone is known by its name, and a device that says it has 4 GB or less is held to the same (texturesMax).
 // (The person, 2026-12-12: 「圖像不能錯」 is about wrong pictures; pictures in the phone's size are fine.)
 export const TEXTURE_LIMITS = Object.freeze({ min: 1024, max: 4096, perPixel: 1.25 });
+const PHONE_MAX = 2048, LITTLE_MEMORY_GB = 4;
+/** The most for this device: a phone (its browser's name says so; a tablet's does not say Mobile) or little memory → 2048. */
+export const texturesMax = (nav = globalThis.navigator) => (/iPhone|iPod|Android.*Mobile/.test(nav?.userAgent || '') || nav?.deviceMemory <= LITTLE_MEMORY_GB ? PHONE_MAX : TEXTURE_LIMITS.max);
 export function textureLimit(drawnLongestSide, { min = TEXTURE_LIMITS.min, max = TEXTURE_LIMITS.max, perPixel = TEXTURE_LIMITS.perPixel } = {}) {
   if (!(drawnLongestSide > 0)) return max;
   return Math.min(max, Math.max(min, 2 ** Math.ceil(Math.log2(drawnLongestSide * perPixel))));
