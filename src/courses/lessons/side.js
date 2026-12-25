@@ -25,9 +25,9 @@ export default lesson({
   },
   cue(t) {
     if (t < 4) return { label: '雙臂上舉', cue: '先回到直立，再將雙臂慢慢上舉。' };
-    if (t < 12) return { label: '右側伸展', cue: '像照鏡子一樣跟著教練，向你的右側輕輕彎身，雙腳保持不動。' };
-    if (t < 16) return { label: '回到中間', cue: '慢慢回正，準備換另一側。' };
-    if (t < 24) return { label: '左側伸展', cue: '換到你的左側，保持自然呼吸。' };
+    if (t < 12) return { label: '右側伸展', cue: '像照鏡子，吐氣，向你的右側輕輕彎身；骨盆不往旁邊推，雙腳踩穩。' };
+    if (t < 16) return { label: '回到中間', cue: '吸氣，慢慢回正，準備換另一側。' };
+    if (t < 24) return { label: '左側伸展', cue: '吐氣，換到你的左側；兩邊的腰都拉長，胸口朝前，自然呼吸。' };
     if (t < 28) return { label: '回到中間', cue: '上半身回正，準備放下雙臂。' };
     return { label: '回到站姿', cue: '雙臂慢慢回到身側。' };
   },

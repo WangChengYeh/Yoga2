@@ -221,6 +221,14 @@ test('issue 2150: 向前馬步 and 戰士一式: a front knee 17 % of the should
   for (const id of ['lunge', 'y1-warrior-1']) for (const n of [0, 1]) { const t = holdMid(id, n), left = motionAt(id, t).lunge.front === 'left', over = (p) => { p[left ? 25 : 26][0] = p[left ? 27 : 28][0]; };
     for (const [by, is] of [[.17, false], [.3, true]]) assert.equal(/往內倒/.test(told(id, { t, move: (p) => [over, kneeIn(left, by)].forEach((f) => f(p)) }).message), is, `${id} ${n} ${by}`); }
 });
+// Osteoporosis Canada (docs/POSE_REVIEW.md): a twist never goes as far as it can.
+test('issue 2268: the twists name osteoporosis and never ask for more, the side stretch keeps the hips still', () => {
+  for (const id of ['y1-twist', 'y1-twist-both', 'y1-twist-deep']) {
+    const l = ALL_LESSONS[id]; assert.match(l.caution, /骨質疏鬆/, id); assert.match(l.cue(l.holds[0][0] + 1).cue, /轉到底/, id);
+    for (const [from] of l.holds) assert.doesNotMatch(l.cue(from + 1).cue + l.breath, /加深|再深|多轉/, id);
+  }
+  assert.match(ALL_LESSONS.side.cue(9).cue, /骨盆不往旁邊推/);
+});
 // #2268, the teaching pages of docs/POSE_REVIEW.md: hips forced square twist the front knee (戰士), the lifted knee forced back turns the pelvis (樹式).
 test('issue 2268: the warriors do not ask for hips forced square, 樹式 not for the knee forced back; what is said of the width is what she does', () => {
   assert.match(ALL_LESSONS['y1-warrior-1'].caution, /骨盆盡量朝前，不硬轉/); assert.match(ALL_LESSONS['y1-warrior-2'].caution, /骨盆不必硬轉正/);
