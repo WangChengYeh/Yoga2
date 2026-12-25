@@ -72,7 +72,7 @@ export function createWardrobe({ clothes = null /* coach/model/clothes.js */, mi
       void mine.browse(said).then(got => { if (!got.ok) { tell(got.why); if (here()) say(failedAloud(got.why)); return; } theirs = { who: String(said).trim(), list: got.list.slice(-40) /* as many as one's own list holds (my-outfit.js) */ }; if (here()) turn('theirs'); /* else she said 「按一下就穿上。」 in the town */ });
       return '好，我去主機找。';
     },
-    enter() { line = ''; page = 'coach'; listening = false; removing = false; mine?.watch(); say('想讓誰當教練？點一下就換。'); },
+    enter() { line = ''; page = 'coach'; listening = false; removing = false; mine?.watch(false); say('想讓誰當教練？點一下就換。'); },
     /** What the bottom bar asks (devices/bars choices). */
     get view() {
       if (redraw && current() !== drawnFor) { drawnFor = current(); const again = redraw; redraw = null; void again(); }

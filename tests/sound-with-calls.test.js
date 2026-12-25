@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { createSoundSession } from '../src/devices/platform/sound-session.js';
+import { createSoundSession, createCallTold, CALL_SAYS } from '../src/devices/platform/sound-session.js';
 import { createSoundOut } from '../src/devices/sound-out/index.js';
 import { mediaActions } from '../src/devices/platform/media-wish.js';
 
@@ -43,4 +43,31 @@ test('issue 2477: the iPhone app: one owner of the sound; the recording category
   assert.match(owner, /if want == \.record && call \{ return false \}/); assert.doesNotMatch(owner.slice(owner.indexOf('func begin(')), /setActive/);
   assert.match(speech, /guard !voiceProcessing, SoundSession\.shared\.use == \.record, microphoneAllowed/, 'echo cancelling opens the microphone: never only to speak');
   assert.match(readFileSync('ios/Yoga2.xcodeproj/project.pbxproj', 'utf8'), /SoundSession\.swift in Sources \*\/,/);
+});
+
+test('issue 2150: why she does not listen is said once in each call, also when the call or the music was on before 「開始帶練」; a call that is over is not told of any more', () => {
+  let call = true, wants = false; const said = [], back = [], told = createCallTold({ call: () => call, wants: () => wants, say: text => { said.push(text); return { drop: () => back.push(text) }; } });
+  told.look(); assert.deepEqual(said, [], 'nobody asked to be heard yet');
+  wants = true; told.look(); told.look(); told.look(); assert.deepEqual(said, [CALL_SAYS], '開始帶練: once, not at every look');
+  told.look(true); assert.equal(said.length, 2, 'the microphone pressed: told again');
+  call = false; back.length = 0; told.look(); assert.deepEqual(back, [CALL_SAYS], 'over: taken back');
+  // Answered with the page hidden (wants: the person is here), and over before it is back in front.
+  wants = false; call = true; told.look(); call = false; told.look(); wants = true; told.look(); assert.equal(said.length, 2);
+  const app = readFileSync('src/app.js', 'utf8'); assert.match(app, /checked:\(\)=>callTold\.look\(\)/); assert.match(app, /wants:\(\)=>Boolean\(defaultMedia\?\.micWish\)&&!document\.hidden/);
+  assert.match(readFileSync('src/flow/default-media.js', 'utf8'), /refresh\(\);checked\(\);/, 'looked at with every check of the wish');
+});
+
+test('issue 2150: the iPhone app: the microphone given back while she is quiet does not make her say her last sentence once more', () => {
+  const speech = readFileSync('ios/Yoga2/SpeechBridge.swift', 'utf8').replace(/\/\/.*$/gm, ''), off = speech.slice(speech.indexOf('func microphoneOff()')).split('\n    }')[0];
+  // `saying` is set with speakingID and stays when the sentence is over: speakingID alone says whether she is in one, and is asked before it is cleared.
+  assert.match(off, /let cut = speakingID == nil \? nil : saying/); assert.ok(off.indexOf('let cut') < off.indexOf('speakingID = nil'));
+  for (const f of ['finishSpeaking', 'speechFailed']) assert.match(speech.slice(speech.indexOf(`private func ${f}(`)).split('\n    }')[0], /speakingID = nil/, f);
+});
+
+test('issue 2150: the iPhone app: the microphone turned off in the middle of her sentence waits for its end; a call does not wait', () => {
+  const speech = readFileSync('ios/Yoga2/SpeechBridge.swift', 'utf8').replace(/\/\/.*$/gm, ''), body = f => speech.slice(speech.indexOf(f)).split('\n    }')[0];
+  assert.match(speech, /case "off": offAfterSentence\(\)/); assert.match(body('private func offAfterSentence()'), /finish\(final: false[\s\S]*if speakingID != nil && SoundSession\.shared\.use == \.record \{ offWaits = true \} else \{ microphoneOff\(\) \}/);
+  for (const f of ['private func finishSpeaking(', 'private func speechFailed(', 'private func speech(_ body']) assert.match(body(f), /speakingID = nil[\s\S]*offIfWaiting\(\)/, f);
+  assert.match(body('private func start(id'), /offWaits = false/, 'turned on again meanwhile'); assert.match(body('func microphoneOff()'), /offWaits = false/);
+  assert.match(readFileSync('ios/Yoga2/PracticeView.swift', 'utf8'), /onCall = \{[^}]*if on \{ speech\?\.microphoneOff\(\) \}/);
 });

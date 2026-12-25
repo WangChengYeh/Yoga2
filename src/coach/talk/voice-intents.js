@@ -19,7 +19,7 @@ const phrases = {
   pose: ['我的姿勢如何','我的姿势如何','我做得對嗎','我這樣對嗎','我这样对吗','這樣對嗎','这样对吗','我的姿勢對嗎','我的姿势对吗','姿勢對嗎','姿势对吗','看得到我嗎','看得到我吗','你看得到我嗎','你看得到我吗','我做得对吗','我的動作對嗎','我的动作对吗','你有看到我嗎','你有看到我吗'],
 };
 /** 「好了」「休息夠了」: on with the lesson that waits; where none is on it is only talk (voice-panel.js). */
-export const RESTED = /^我?(?:好了|可以了|不累了|休息(?:好|夠|够)了?)$/;
+export const RESTED = /^我?(?:好了|可以了|不累了|休息(?:好|夠|够|完)了?)$/;
 /** Pain, dizziness, a fall, now: the course stops, whichever words say it (each lesson: 「有疼痛就馬上停」). 「沒有很痛」 and 「現在好了」 are none.
  *  A question about one (「肩膀痛可以練什麼」「拉筋會痛嗎」) is for the coach; one on stopping or going on with it (「頭暈可以繼續嗎」) is of now. */
 const PAIN = '(?:痛|疼|暈|晕|不舒服|不[太大]舒服|(?<!是)不是[很太]舒服|想吐(?![氣气])|抽筋|腿[軟软]|抽到|拉傷|拉伤|扭到|閃到|闪到|拉到筋|撞到|扭傷|扭伤|受傷|受伤|[跌摔滑絆绊]倒|[手腳脚腿].{0,2}麻(?![煩烦])|天旋地[轉转]|胸悶|胸闷|喘不[過过上][氣气來来]?|(?:不能|[沒没][有辦办]*法?|[無无]法|不太能)呼吸|呼吸(?:困難|困难|不[過过到][來来]?)|吸不到[氣气]|(?<![黃黄])昏[倒了眩昏]|[頭头].{0,2}昏|胸口?.{0,2}[悶闷緊紧]|[難难]受(?!力)|救命|救我)';
@@ -37,13 +37,17 @@ export const hurts = (text) => {
   const said = plainOf(text).replace(/不知道?(?:[為为]什[麼么]|怎[麼么](?:了|回事|搞的)?)/g, '').replace(NONE, ''); return HURT.test(said) && !BETTER.test(plainOf(text)) && (NOW.test(said) || !ABOUT.test(said) && (FELT.test(said) || !ASKS.test(said)));
 };
 const plainOf = (text) => String(text || '').normalize('NFKC').toLowerCase().replace(/[\s，。！？、,.!?：:；;]/g, '');
-/** 「趕快停」「我要停下來」「不能繼續了」「不要做了」: stop, whichever way it is urged. */
-const STOP = /^(?:我|真的|拜託|拜托|求你|[趕赶][快緊紧]|快[點点]?|[馬马]上|立刻|要|想)*停(?:下[來来]?|止|掉)?(?:了|啦|啊|吧)*$|^(?:我們|我们|我|真的|已經|已经)*(?:(?:不想|不能|不要|[沒没][辦办]法|[無无]法)再?(?:[繼继][續续](?:[練练做]|下去)?|[練练做]下去)|不(?:能|要)再?[練练做])(?:了|啦|啊)*$/;
+/** 「趕快停」「我要停下來」「暫停課程」「不能繼續了」「不要做了」: stop, whichever way it is urged. */
+const STOP = /^(?:我|真的|拜託|拜托|求你|[趕赶][快緊紧]|快[點点]?|[馬马]上|立刻|要|想)*[暫暂]?停(?:下[來来]?|止|掉)?(?:上[課课]|[課课]程|[練练][習习]|帶[練练])?(?:了|啦|啊|吧)*$|^(?:我們|我们|我|真的|已經|已经)*(?:(?:不想|不能|不要|[沒没][辦办]法|[無无]法)再?(?:[繼继][續续](?:[練练做]|下去)?|[練练做]下去)|不(?:能|要)再?[練练做])(?:了|啦|啊)*$/;
 /** 「不要休息」「不用休息了」: no rest, on with it. */
 const NO_REST = /^(?:我們|我们|我|先|[還还])*(?<!要)(?:不(?:[要用想必]|需要)?|別|别)再?休息(?:了|啦)?$/;
 /** Not understood, and there is a word of harm in it, or 「停」: a lesson waits for the person and does not go on by itself (voice-panel.js runRules).
- *  A question is answered as ever; 「不要停」「別停」 are no stop. */
-export const alarming = (text) => { const said = plainOf(text).replace(/(?:不[要用會会]?|別|别)停|[停]留|倒(?:[數数立]|.{0,2}[水茶])|停車|停车|吐[氣气納纳]|不[會会痛疼]+/g, '').replace(NONE, ''); return /[痛疼傷伤倒撞暈晕吐救停]/.test(said) && !ABOUT.test(said) && !/[嗎吗哪幾几]|什[麼么]|怎[麼么]|多久|好不好|[會会]不[會会]/.test(said); };
+ *  A question (「這個動作會不會受傷」) is answered as ever; 「不要停」「別停」「不會受傷」, and 「停久一點」 of a hold, are no stop. */
+export const alarming = (text) => {
+  const whole = plainOf(text); if (/[嗎吗哪幾几]|什[麼么]|怎[麼么]|多久|好不好|[會会]不[會会]/.test(whole)) return false;
+  const said = whole.replace(NONE, '').replace(/(?:不[要用會会]?|別|别)[停倒]|多停|停(?:留)?(?:[好太很更]|[這这那][麼么])?久|[停]留|倒(?:[數数立]|.{0,2}[水茶])|停車|停车|吐[氣气納纳]|不[會会][傷伤撞]?|不[痛疼]+/g, '');
+  return /[痛疼傷伤倒撞暈晕吐救停]/.test(said) && !ABOUT.test(said);
+};
 /** 「休息好了繼續」「沒事了，繼續」「我回來了，繼續」: what was waited for is over, so on. */
 const GO_ON = /(?:好了|[沒没]事了?|回[來来]了?|[完夠够]了?|不[痛疼暈晕累喘]了|不[用要]?休息了?|ok)(?:我們|我们|我|那|就|可以|再)*(?:(?:繼續|继续|開始|开始)(?:[練练]習|[练練]习|上[課课]|[帶带]?[練练](?:瑜[伽珈])?|做)?|上[課课]|[練练][習习]|[練练]瑜[伽珈])(?:吧|囉|啰|啦|喔|了)?$/;
 // Said on leaving, what is still to come: 「我去上廁所，回來繼續」「等我一下，好了繼續」: she waits.
@@ -52,6 +56,8 @@ const LATER = /去(?![完过過])|等|先|再(?:繼續|继续|開始|开始)(?!�
 const BEFORE = /^(?:luna|露娜|欸|誒|诶|那|好|先|我要|我想)+(?=.)/, AFTER = /(?:喔|哦|啦|囉|啰|嘍|耶|啊|呀|吧|好了)+$/, PLAIN = ['pause', 'resume', 'slow', 'normal', 'repeat'];
 /** 「等一下，我還沒準備好」「等我把手機放好」「先不要開始」: she waits. Asked, or said of later (「等一下要去哪」), it is none. */
 const HOLD_ON = /^(?:欸|誒|诶|啊|喂|先|再)*(?:等一?下下?|等等|等一等|等我一下|停一?下|暫停一?下?|暂停一?下?|[等停]{2,})(?:$|我(?![們们])|讓我|让我|先|[還还][沒没]|再(?:開始|开始|繼續|继续|[練练做])|有人|(?:有|手機|手机)?[電电][話话]|手機|手机|[門门][鈴铃])|^(?:先|再)?等我(?:一下)?先?(?:[弄站拿調调鋪铺擦喝喘把接換换想回]|[準准][備备])|^(?:先)?[讓让]我先?(?:[準准][備备]|站好|[擦弄])|^(?:你|[請请])*[先還还](?:不要|[別别])(?:開始|开始|繼續|继续)/;
+/** 「外送來了等一下」「小孩在哭，等我一下」: why first, and then the word. */
+const WAIT_LAST = /(?<![要用會会能別别])等我?一下(?:喔|哦|啦|啊)?$/;
 const NOT_READY = /^(?:我|我們|我们|先|別|别|急)*(?:都|也)?[還还][沒没]有?(?:[準准][備备](?:好(?!了)|$|[先再等])|[弄站鋪铺擺摆架換换穿]?好(?![好轉转了]))/, ASKED = /[嗎吗哪誰谁呢]|[什怎][麼么]|多久|多少|[幾几]|[會会]不[會会]|要不要|[為为]何/;
 const LOOSE = [
   ['normal', /恢復正常|恢复正常|正常速度|速度正常|原本的速度|原速/],
@@ -63,7 +69,7 @@ const LOOSE = [
   ['repeat', /^(?:我要|我想|想|要|那)?(?:再[來来做玩練练]一[次遍]|再一遍)(?:吧|好了)?$|沒看清楚|没看清楚|沒看懂|没看懂|再示範|再示范|再看一次|再做一遍/],
   // 「好了我們繼續吧」 went to the AI, which asked back (Android test, issue 376); not 「不要繼續」.
   ['next', /下一[個个](?:動作|动作)?(?:是|叫|要|做|會|会){0,3}(?:什麼|什么|啥|哪一?[個个]?)(?:動作|动作)?$/],
-  ['resume', /^(?:好了?|好啦|ok|那)?(?:我們|我们|我)?(?:要|可以)?(?:繼續|继续|開始|开始)(?:練習|练习|上課|上课|帶練|带练|(?:練|练)?瑜伽)?(?:吧|囉|啰|嘍|了)?$/],
+  ['resume', /^(?:好了?|好啦|ok|那)?(?:我們|我们|我)?(?:要|可以)?(?:繼續|继续|開始|开始)(?:練習|练习|上課|上课|帶練|带练|(?:練|练)?瑜伽|練|练|做)?(?:吧|囉|啰|嘍|了)?$/],
 ];
 /** 「我這樣做對嗎」「這樣對不對」「我這個動作對嗎」「我哪裡做錯了」「我做錯了嗎」: how the person looks now, as most people ask it. Not 「你做得好嗎」 nor 「做好了嗎」 (of a house, of her). */
 const POSED = '(?:luna|露娜|你看|幫我看|帮我看|看一?下?|我|現在|现在|剛剛|刚刚|剛才|刚才|的|這個|这个|這|这|姿勢|姿势|動作|动作|這樣|这样|是不是|有沒有|有没有|有|做|站|蹲|得|是)*';
@@ -83,7 +89,7 @@ export function classifyUtterance(text, { exact = false } = {}) {
   // Shouted over and over (「停停停」「暫停暫停」): the one word it is.
   const cry = /^(.{1,4}?)\1+(?:了|啦|啊)*$/u.exec(normalized)?.[1]; if (!exact && (phrases.pause.includes(cry) || /^停+下[來来]$|^等{2,}一下$/.test(normalized))) return 'pause';
   const whole = normalized;
-  if (!exact && whole.length <= 20 && (NOT_READY.test(whole) || HOLD_ON.test(whole)) && !ASKED.test(whole) && !/太快|太慢/.test(whole)) return 'pause';
+  if (!exact && whole.length <= 20 && (NOT_READY.test(whole) || HOLD_ON.test(whole) || WAIT_LAST.test(whole)) && !ASKED.test(whole) && !/太快|太慢/.test(whole)) return 'pause';
   for (const [intent, values] of Object.entries(phrases)) if (values.includes(normalized)) return intent;
   if (!/^(?:好|可以|開始|开始)了[嗎吗]$/.test(normalized)) normalized = normalized.replace(/(?:一下|好嗎|好吗|可以嗎|可以吗|嗎|吗)$/, '');
   for (const [intent, values] of Object.entries(phrases)) if (values.includes(normalized)) return intent;

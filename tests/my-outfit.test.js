@@ -98,9 +98,9 @@ test('issue 1087: 「輸入別人的 string 就可以拿他的東西」: a strin
     ask: async path => { asked.push(path); return { status: 200, data: path.includes('gkmike') ? [{ id: 'd'.repeat(16), coach: 'orange' }, { id: 'nope' }] : [] }; }, take: async () => new Uint8Array([1]) };
   const change = { use: async (glb, name) => { worn.push(name); current = name; return true; } };
   const mine = createMyOutfit({ host, storage, change, later: () => {} }), w = createWardrobe({ mine, current: () => current, change });
-  w.enter(); await new Promise(r => setTimeout(r, 0));
+  w.enter(); await w.choose(w.view.options.findIndex(o => o.text === '我的造型')); await new Promise(r => setTimeout(r, 0));
   assert.deepEqual(sent, [`/api/outfit/${'a'.repeat(16)}/claim`], 'only the one not claimed yet'); assert.equal(JSON.parse(store.get(MADE_KEY))[0].claimed, true);
-  await w.choose(w.view.options.findIndex(o => o.text === '我的造型')); await w.choose(w.view.options.findIndex(o => o.text === '看別人的造型'));
+  await w.choose(w.view.options.findIndex(o => o.text === '看別人的造型'));
   assert.ok(w.view.write, 'a box to write the string in'); assert.equal(w.heard('nobody here!'), '好，我去主機找。'); await new Promise(r => setTimeout(r, 0)); assert.match(w.view.warning, /不是一個字串/);
   await w.choose(w.view.options.findIndex(o => o.text === '看別人的造型')); w.heard('gkmike'); await new Promise(r => setTimeout(r, 0));
   assert.equal(asked.at(-1), '/api/player/gkmike/outfits'); assert.match(w.view.ask, /gkmike 的造型/);
@@ -201,4 +201,14 @@ test('issue 2150: a 造型 that is made is not put on in the middle of a lesson 
   await timers.shift()(); assert.deepEqual(did, ['take']); busy = false; await timers.shift()(); assert.deepEqual(did, ['take', 'use'], 'the first free moment, and not downloaded twice'); assert.equal(mine.view.state, 'worn');
   const { readFileSync } = await import('node:fs'), free = new Function('freeNow', 'pause', `return ${readFileSync(new URL('../src/app.js', import.meta.url), 'utf8').match(/createMyOutfit\(\{ clothes, free: (.+?), base:/)[1]}`), at = (free_, ...reasons) => free(() => free_, { reasons })();
   assert.equal(at(true), true); assert.equal(at(false), false); assert.equal(at(true, 'hearing'), false, 'a question stops the lesson, it does not end it'); assert.equal(at(true, 'menu'), false);
+});
+test('issue 2150: the page opened, or the Cosplay 館 entered, sends nobody\'s player string to the host: only 我的造型 does (privacy.html: 「你自己選擇使用時才送到主機」); one being made is still looked for', async () => {
+  const { createMyOutfit, MY_OUTFIT_KEY } = await import('../src/flow/my-outfit.js'), { createWardrobe } = await import('../src/flow/wardrobe.js'), { readFileSync } = await import('node:fs');
+  const make = store => { const asked = [], timers = [], storage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) }; return { asked, timers, mine: createMyOutfit({ storage, player: () => 'f'.repeat(16), later: f => timers.push(f), host: { send: async p => { asked.push(p); return { status: 200, data: {} }; }, ask: async p => { asked.push(p); return { status: 200, data: p.endsWith('/outfits') ? [] : { state: 'queued' } }; } } }) }; };
+  const settle = async t => { for (let i = 0; i < 3; i++) { await t.shift()?.(); await new Promise(r => setTimeout(r, 0)); } };
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'), atStart = /myOutfit\.watch\((.*?)\); myBuildings\.watch/.exec(app)[1];
+  const a = make(new Map()); a.mine.watch(...(atStart ? [JSON.parse(atStart)] : [])); await settle(a.timers); assert.deepEqual(a.asked, [], 'opened');
+  const room = createWardrobe({ mine: a.mine }); room.enter(); await settle(a.timers); assert.deepEqual(a.asked, [], 'in the room');
+  await room.choose(room.view.options.find(o => o.text === '我的造型').index); await settle(a.timers); assert.deepEqual(a.asked, [`/api/player/${'f'.repeat(16)}/outfits`], '我的造型 opened');
+  const b = make(new Map([[MY_OUTFIT_KEY, JSON.stringify({ id: 'a'.repeat(16), coach: 'luna', state: 'sent' })]])); b.mine.watch(...(atStart ? [JSON.parse(atStart)] : [])); await settle(b.timers); assert.ok(b.asked.length && b.asked.every(p => p === `/api/outfit/${'a'.repeat(16)}`));
 });
