@@ -126,6 +126,7 @@ test('everyday sentences map by rule, without the AI', () => {
   for (const [text, op] of [['動作可以快一點嗎', 'speed'], ['速度正常就好', 'speed'], ['這個動作我不想做', 'lesson'], ['畫面太小了', 'toggle'], ['教練先不要講話', 'click']]) assert.equal(classifyControl(text)?.op, op, text);
   assert.equal(classifyControl('速度正常就好').speed, 1);
   assert.ok(isYes('對') && isYes('好的') && isYes('對啊') && !isYes('不要') && !isYes('對不起'));
+  for (const text of ['對對對', '好好好', '是是是', '沒錯沒錯']) assert.ok(isYes(text), `issue 2426: ${text}`);
   for (const text of ['要', '要！', '可以', '教練，好', '我要']) assert.ok(isYes(text), text); // issue 376: 「要」 was taken off as a polite word, and nothing was left
 });
 

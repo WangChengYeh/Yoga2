@@ -257,4 +257,5 @@ export function aiCommandPhrase(output) {
 // Short yes / no answers to "你是要「…」嗎？".
 // 「要」 and 「可以」 are also the polite words normalize takes off the front of a command: alone they are the answer, so the words as said count too.
 const YES = /^(?:對|对|是|是的|好|好的|要|我要|可以|沒錯|没错|對的|对的|嗯|恩|ok|yes)(?:啊|呀|喔|哦|吧)?$/;
-export const isYes = (text) => YES.test(spoken(text)) || YES.test(normalize(text));
+const once = said => said.replace(/^(.{1,2}?)\1+$/u, '$1'); // 「對對對」 is 「對」
+export const isYes = (text) => YES.test(once(spoken(text))) || YES.test(once(normalize(text)));
