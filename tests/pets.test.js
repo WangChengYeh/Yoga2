@@ -217,3 +217,11 @@ test('issue 2150: in the pet shop the shop\'s own animals keep off the seats a p
   const all = [...source.matchAll(/at: \[([-.\d]+), ([-.\d]+), ([-.\d]+)\], size: ([\d.]+)/g)].map(m => m.slice(1).map(Number)); assert.ok(all.length >= 5);
   for (const s of SEATS.slice(0, 2)) for (const [x, , z, size] of all) assert.ok(Math.hypot(x - s.x, z - s.z) > .3 * size + .1, `${x}, ${z} by the seat ${s.x.toFixed(2)}, ${s.z.toFixed(2)}`);
 });
+
+test('issue 2150: 寵物店 and 建築公司 say how many were not made, or are being made: two read 「有一隻沒做成」', async () => {
+  const { createCompany } = await import('../src/flow/company.js'), of = (...states) => states.map((state, i) => ({ id: `${i}`.repeat(16), state, name: `寵物 ${i + 1}`, pet: { kind: 'cat' } }));
+  const pets = (...states) => { const s = createPetShop({ pets: { town: [], list: of(...states), room: 4, with: null, watch() {} } }); s.enter(); return s.view.options[1].side; };
+  const houses = (...states) => { const c = createCompany({ mine: { closed: '', list: of(...states), room: 5, watch() {} } }); c.enter(); return c.view.options[3].side; };
+  assert.equal(pets('failed', 'failed'), '0 隻，有 2 隻沒做成'); assert.equal(pets('failed', 'kept'), '1 隻，有一隻沒做成'); assert.equal(pets('sent', 'sent', 'failed'), '0 隻，有 2 隻在做'); assert.equal(pets('kept'), '1 隻');
+  assert.equal(houses('failed', 'failed', 'kept'), '1 棟，有 2 棟沒蓋成'); assert.equal(houses('failed'), '0 棟，有一棟沒蓋成'); assert.equal(houses(), '0 棟');
+});

@@ -78,6 +78,10 @@ export function observePose(poses, frame, { playing = false, practising = playin
   const long = Math.hypot(torso, (shoulder.x - hip.x) * ratio);
   const facing = turned ? Math.abs(points[23].x - points[24].x) * ratio * 2 : bent ? width : Math.hypot(width, points[11].y - points[12].y);
   if (!side && (bent ? facing < .04 : long < .06 || torso < long * UPRIGHT || facing < long * .4)) return result('front', '請正面面向手機、保持手機直立，暫停動作判斷。', 'setup');
+  // Their back to the phone: their left is on the picture's left. Her pose is their mirror image, so whoever bent to the right side was told to bend further to the right.
+  // The face is behind the shoulders then too: a picture that is only turned round (x alone) is no back.
+  const across = (l, r) => (points[l].x - points[r].x) * ratio / Math.max(1e-6, long);
+  if (!side && !bent && across(23, 24) < -.12 && across(11, 12) < .1 && points[0].z > (points[11].z + points[12].z) / 2) return result('front', '你背對著手機：請轉過來，正面面向手機，暫停動作判斷。', 'setup');
   const ys = required.map((index) => points[index].y), xs = required.map((index) => points[index].x * ratio);
   // Going down to the floor or up from it she is short in the picture: nobody has to come nearer for that.
   const goingDown = side && practising && !frame.complete && feedbackWindow(frame).endsWith('transition');

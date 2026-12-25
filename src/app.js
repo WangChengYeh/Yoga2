@@ -136,7 +136,7 @@ const awake = createAwake({ onRuntime: (type, data) => runtimeLog.record(type, d
 const custom = wired.custom; // the apps take nothing made for one player
 window.__yoga2Custom = wired.report;
 const myPets = createMyPets({ custom, host, along: pet => playMode?.setPet(pet), changed: () => levels?.redraw?.(), onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) }); // 寵物店 (issue 1220): the one that walks with her
-const myOutfit = createMyOutfit({ clothes, free: freeNow, base: () => (coachNow(coachName) || coachUnder(coachName))?.id || 'luna', host, changed: () => levels?.redraw?.(), onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) });
+const myOutfit = createMyOutfit({ clothes, free: () => freeNow() && !pause.reasons.length /* a question or the menu in the middle of a lesson is no free moment */, base: () => (coachNow(coachName) || coachUnder(coachName))?.id || 'luna', host, changed: () => levels?.redraw?.(), onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) });
 let lights, playMode, levels, coachRest, coachModel, wearCoach, coachSource = null, lastPlay = 0, turn = 0, matTurned = 0; // coachSource: her GLB's url or saved Blob (issue 652)
 let framedLesson = false, lunaFrame = null, coachName = null; // the name the person's coach GLB is kept under (coach-glb.js); null: Luna
 let soundWish=null;

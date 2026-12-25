@@ -136,7 +136,7 @@ export function createMyBuildings({ closed = '', host = createHost(), store = cr
       if (this.room <= 0) return { ok: false, why: `你的街區已經有 ${MINE.most} 棟了。` };
       try {
         const { status, data } = await host.ask(`/api/building/${one}`);
-        if (status === 404) return { ok: false, why: '主機找不到這個 ID，請再確認一次。' };
+        if (status === 404) return { ok: false, why: '這一棟已經不在了，不能加。' /* it stood in a list, and was taken away meanwhile: who tapped it gave no ID */ };
         if (data.state === 'failed') return { ok: false, why: '這一棟沒有蓋成，不能加。' };
       } catch (error) { onFailure('levels', 'MY_BUILDING_FAILED', { stage: 'take', error }); return { ok: false, why: '現在連不到主機，晚一點再加。' }; }
       const own = await madeBy(me()); if (list.some(o => o.id === one && o.state !== 'failed')) return { ok: false, why: '這一棟已經在你的街區了。' }; // pressed twice

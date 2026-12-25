@@ -6,14 +6,25 @@ export { standFloor };
 
 export const DEFAULT_WEIGHT_KG = 55, EFFORT_MS = 500, EFFORT_AT = 20, STRETCH_AT = 60;
 const OTHER = { 左: '右', 右: '左' };
+/** Left and right that work as hard as each other (a fold, a squat) are one: 「左右膝腿後肌群」. Told one side at a time, two hips took two of the three places, and the
+ *  left knee stood there alone for the whole of a fold that asks the same of both. */
+const AS_HARD = 5; // percent of its strength
+function paired(muscles) {
+  const out = [];
+  for (const x of muscles) {
+    const other = /^[左右]/.test(x.joint) && out.find((y) => y.muscle === x.muscle && y.joint === x.joint.replace(/^[左右]/, (c) => OTHER[c]) && y.percent - x.percent < AS_HARD);
+    if (other) other.joint = `左右${x.joint.slice(1)}`; else out.push({ ...x });
+  }
+  return out;
+}
 const partOf = (joint) => (/[髖膝踝]/.test(joint) ? 'legs' : /[肩肘腕]/.test(joint) ? 'arms' : joint);
 /** The muscles at work in words: those at EFFORT_AT % of their strength or more, three at most ('': resting), muscles of one level sharing its word.
  *  mirrored: she is the person's mirror image (a standing lesson, lesson/course.js 鏡子跟練), so her left knee is the person's right:
  *  the words name the person's own side, as the cue does (issue 1871). What is drawn on her stays on her own side. */
 export function effortText(result, { mirrored = false } = {}) {
-  const side = (joint) => mirrored ? joint.replace(/^[左右]/, (c) => OTHER[c]) : joint;
+  const side = (joint) => mirrored && !joint.startsWith('左右') ? joint.replace(/^[左右]/, (c) => OTHER[c]) : joint;
   // The two hardest, then the hardest of a part of the body not named yet: a pose is held by all of it together (三角式: the two hips and the waist).
-  const all = (result?.muscles || []).filter((x) => x.percent >= EFFORT_AT), m = all.slice(0, 2), named = new Set(m.map((x) => partOf(x.joint)));
+  const all = paired((result?.muscles || []).filter((x) => x.percent >= EFFORT_AT)), m = all.slice(0, 2), named = new Set(m.map((x) => partOf(x.joint)));
   const third = all.slice(2).find((x) => !named.has(partOf(x.joint))) || all[2]; if (third) m.push(third);
   // 伸展: the muscles pulled long (#1498 B), the most stretched two, each named once (left and right are one).
   const s = [...new Set((result?.stretch || []).filter((x) => x.percent >= STRETCH_AT).map((x) => x.muscle))].slice(0, 2);

@@ -111,7 +111,7 @@ export function respondToUtterance(text, { state, pose = null, now = 0 }) {
     if (frame.complete) return reply(/做完：/.test(pose.message) ? `${pose.message.split('　')[0]}。` : ALL_DONE);
     const fresh = Number.isFinite(pose.updatedAt) && now - pose.updatedAt <= 2500 && now >= pose.updatedAt;
     if (fresh && pose.valid && pose.say) return reply(`${pose.say}。`); // short, and which way, as she corrects by herself
-    if (fresh && !pose.valid && pose.kind === 'setup' && /步|看不到/.test(pose.message)) return reply(pose.message);
+    if (fresh && !pose.valid && pose.kind === 'setup' && /步|看不到|面向手機/.test(pose.message)) return reply(pose.message);
     if (fresh && !pose.valid && pose.inFrame) return reply('看得到你，全身都在畫面裡。停留的時候我再幫你看。');
     if (!pose.valid || !Number.isFinite(pose.updatedAt) || now - pose.updatedAt > 2500 || now < pose.updatedAt) return reply('目前還沒有穩定的姿勢觀察，請讓全身完整入鏡。我無法保證姿勢正確。');
     return reply(`${pose.message}這只是鏡頭中的有限觀察，不代表整個動作正確。`);
