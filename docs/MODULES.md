@@ -184,6 +184,8 @@
 | `frame()`：最新一張畫面（只在瀏覽器裡，不離開裝置） | 給姿勢模型。 |
 | 通知：`onState` | |
 
+**畫面的方向：** 跟著螢幕要：電腦、橫拿的手機要橫的（640×480，相機自己的整個畫面），直拿的手機要直的。電腦的相機本來是橫的，要直的會被瀏覽器裁掉兩邊：戰士二式平舉的手進不了畫面。
+
 **在哪裡：** `src/devices/body-camera/`：`index.js`（`createBodyCamera()`：瀏覽器給的相機、頁面是否安全、支不支援）、`session.js`（開關、幀率、相機斷線、把畫面交給姿勢模型）。`getUserMedia`、`mediaDevices`、`enumerateDevices`、`applyConstraints` 只出現在這個資料夾。
 
 不在這裡的：相機和麥克風「要不要開」的意願（`devices/platform/media-wish.js`、`flow/default-media.js`）兩個裝置共用，屬於流程；`devices/stage-camera/camera-settings.js` 同時存相機幀率和場景鏡頭的遠近（同一個儲存鍵），留在上層當設定。
