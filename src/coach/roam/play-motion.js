@@ -5,9 +5,9 @@
 // Map: x to the east, z to the south (towards the first camera), metres; the mat is at 0,0.
 // heading 0 = facing south (the camera); the coach's left is then the east (+x).
 // Turning left raises the heading; forward = (sin heading, cos heading).
-import { onHill, keepOn, onRoadUp, groundAt } from './hill.js?v=0.20.73';
-import { inHouse } from './level-layout.js?v=0.20.73';
-import { WALK } from './road.js?v=0.20.73';
+import { onHill, keepOn, onRoadUp, groundAt } from './hill.js?v=0.20.74';
+import { inHouse } from './level-layout.js?v=0.20.74';
+import { WALK } from './road.js?v=0.20.74';
 
 export const SPEED = Object.freeze({ walk: .9, turn: Math.PI, stride: .6, jump: .7, town: 2.8 });
 // The map's directions (the person, 2026-12-19, with issue 1285: 「把東西南北也對調」, the sea is the east): the sea (−z) is 東, the mat's
