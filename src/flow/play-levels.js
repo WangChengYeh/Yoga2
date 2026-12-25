@@ -324,17 +324,17 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
     if (state.phase === 'lesson') { course.start(); return; }
     if (state.phase === 'result') {
       if (before.phase === 'show') { player.leave(); mode(false); } // a play with its lesson in the middle ends here
-      const avg = key => { const v = samples.map(s => s?.[key]).filter(Number.isFinite); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
-      const scores = { inFrame: avg('inFrame'), match: avg('match') };
+      const avg = (key, of = samples) => { const v = of.map(s => s?.[key]).filter(Number.isFinite); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+      const scores = { inFrame: avg('inFrame'), match: avg('match', samples.filter(s => s?.inFrame > 0)) /* nobody in the picture: 在鏡頭 says so */ };
       // The menu's Tour walks every level: it does not count as the person's own (their progress stays as it was).
-      if (!tour.on) { progress = saveProgress(recordDone(progress, here.id, scores), storage); }
+      const first = !progress.done[here.id]; if (!tour.on) { progress = saveProgress(recordDone(progress, here.id, scores), storage); }
       chapter = currentChapter(order, progress.done);
       mode(true); playMode.setWorld(false); behind.show();
       playMode.aim?.('close', { now: true, open: behind.clear });
       playMode.run([{ name: 'jump', arguments: { times: 2 } }]);
       render(scores);
       const next = after(here);
-      const how = voice.hears?.() === false ? '按' : '說'; doneLine = sayInTurn(tour.on ? `第 ${here.number} 關完成了！` : `第 ${here.number} 關完成了！${next ? `可以${how}「下一關」去${next.name}，或${how}「回地圖」。` : order.every(l => !isLesson(l) || progress.done[l.id]) ? '全部的關卡都完成了。' : `這是最後一關，可以${how}「回地圖」去選別關。`}`, { keep: 12000 }); // after the lesson's last words, said in this same moment
+      const how = voice.hears?.() === false ? '按' : '說'; doneLine = sayInTurn(tour.on ? `第 ${here.number} 關完成了！` : `第 ${here.number} 關完成了！${(first || !next) && order.every(l => !isLesson(l) || progress.done[l.id]) /* whichever level was the last one missing */ ? '全部的關卡都完成了。' : next ? `可以${how}「下一關」去${next.name}，或${how}「回地圖」。` : `這是最後一關，可以${how}「回地圖」去選別關。`}`, { keep: 12000 }); // after the lesson's last words, said in this same moment
     }
   }
 
@@ -376,7 +376,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       if (hold.done) { showQuiet = null; dispatch({ type: 'show-done', by: 'clock' }); }
     } else showQuiet = null;
     if (state.phase === 'lesson') {
-      if (course.playing()) samples.push(getScores());
+      if (course.playing() && course.holding?.() !== false) samples.push(getScores()); // like every movement's own result: the holds alone, not the ways in and out
       if (!course.complete()) lastWords.reset(); else if (!(game.on && game.view?.acting) /* a show that asks waits for the lesson */ || lastWords.done(Boolean(speaking()))) dispatch({ type: 'lesson-done' });
     }
   }

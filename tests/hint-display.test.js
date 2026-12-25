@@ -117,3 +117,16 @@ test('issue 1585, 2026-12-25 (the phone cut off an answer of 90 characters): a l
  said=long;times=1;const seen=[];for(now=1000;now<1000+long.length*250;now+=500){panel.refresh();const t=nodes.get('stage-hint-message').textContent;if(seen.at(-1)!==t)seen.push(t);}
  assert.deepEqual(seen,pages.map(p=>`教練：${p}`));panel.refresh();assert.doesNotMatch(nodes.get('stage-hint-message').textContent,/^教練：/,'gone after its last page');panel.dispose();
 });
+
+// Found by a tracer, 2026-12-25: with the camera on 「吻合 79%・保持 0.0 秒 · 注意事項：後腳踩穩、腳尖斜…」: on a phone no caution, breath or cue of the second line could be read whole.
+test('issue 605: with the camera on, the second line of a phone cuts nothing: the numbers and the lesson\'s texts take turns where they do not fit side by side; a wide one has both',async()=>{
+ const {ALL_LESSONS}=await import('../src/coach/lesson/course.js'),lesson=ALL_LESSONS['y1-warrior-1'],was=globalThis.getComputedStyle;globalThis.getComputedStyle=()=>({fontSize:'13px',webkitLineClamp:'2'});
+ const run=width=>{let now=0;const seen=new Set(),nodes=new Map(),document={hidden:false,getElementById(id){if(!nodes.has(id))nodes.set(id,{textContent:'',hidden:true,dataset:{},title:'',clientWidth:width});return nodes.get(id);},addEventListener(){},removeEventListener(){}};
+  const hint={id:'x',message:'左手抬高一點。',kind:'hint',timestamp:0,tally:'吻合 79%・保持 0.0 秒',supplement:{message:'手臂再往上延伸，肩膀放鬆，不要聳肩。'}},panel=setupHintDisplay({document,getHint:()=>hint,getFrame:()=>({lesson,localTime:9,complete:false,cue:'保持胸口向前提起，後腿持續發力，穩定呼吸，肩膀放鬆。',label:'停留'}),isPlaying:()=>true,isCameraActive:()=>true,getEffort:()=>'現在用力：右膝股四頭肌（中）、右髖臀中肌（中）　伸展：小腿後側、髂腰肌',now:()=>now,setTimer:()=>1,clearTimer(){}});
+  for(;now<120000;now+=500){panel.refresh();seen.add(nodes.get('stage-hint-values').textContent);}panel.dispose();return [...seen];};
+ try{
+  const phone=run(336),all=phone.join('\n');for(const line of phone)assert.ok([...line].reduce((n,c)=>n+(c<'\u2000'?.6:1),0)*13<=336,line);
+  assert.ok(phone.includes('吻合 79%・保持 0.0 秒'));for(const c of sentences(lesson.caution))assert.ok(phone.includes(`注意事項：${c}`),`${c}\n${all}`);assert.ok(phone.includes(`呼吸：${lesson.breath}`));assert.ok(phone.includes('口令：保持胸口向前提起，後腿持續發力')&&phone.includes('口令：穩定呼吸，肩膀放鬆。')&&phone.includes('伸展：小腿後側、髂腰肌'),all);assert.match(all,/^AI：手臂再往上延伸/m);
+  for(const line of run(1200))assert.match(line,/^吻合 79%・保持 0\.0 秒 · .+AI：/);
+ }finally{globalThis.getComputedStyle=was;}
+});

@@ -196,7 +196,7 @@ $('auto-frame')?.addEventListener('change',()=>{if(!$('auto-frame').checked)stag
 // 上課的視角 (devices/stage-camera/practice-view.js), there once the 3D is.
 function setView(view) { practiceView?.set(view); }
 all(document, '[data-view]').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view)));
-$('reset-view').addEventListener('click', () => { resize(true); setView('front'); });
+$('reset-view').addEventListener('click', () => { resize(true); setView('front'); stageCamera.person.set({ zoom: 1 }); if (stageOwner.is('lesson')) autoFraming?.reset(); }); // how near too: it was 「正面」 once more, and one pinched too near stayed so
 // 相機遠近 changed (issue 222): the practice view at the new distance (auto-framing reads it every
 // frame), and in the town or a show the program's shot again.
 // 「3D 相機遠近」 changed in the camera settings (pose-panel.js onZoomChange; issue 656: it was a DOM event).
@@ -241,7 +241,7 @@ async function init() {
       leave: () => { yogaAI.lesson(false); dispatch({ type: 'pause', by: 'level-leave' }); useCourse(null); renderCourse(); dispatch({ type: 'seek', time: 0, pause: true, by: 'level-leave' }); },
       start: () => dispatch({ type: 'restart', by: 'level-course' }),
       resume: () => dispatch({ type: 'play', by: 'level-course' }), still: () => dispatch({ type: 'pause', by: 'level-course' }),
-      playing: () => state.playing, speed: () => state.speed, lasts: () => COURSE_DURATION * 1000,
+      playing: () => state.playing, holding: () => holdLeft(courseFrame(state.time)) > 0, speed: () => state.speed, lasts: () => COURSE_DURATION * 1000,
       complete: () => state.time >= COURSE_DURATION && !state.playing,
     } });
   window.__yoga2Levels = levels;
