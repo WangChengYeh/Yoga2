@@ -30,7 +30,7 @@ export default {
       frame(second, aspect) {
         const game = current || exampleLive.create({});
         rig.stand(Q, 'stand', 'stand', 0, 0, 0, 0);
-        return { camera: game.phase === 'play' ? { eyes: true, pos: [0, 1.6, aspect < 1 ? 6 : 5], look: [x, 1.2, -10], fov: 60 } : { pos: [0, 1.6, aspect < 1 ? 6 : 5], look: [0, 1, 0] }, caption: game.phase === 'ended' ? '到了' : '走哪邊？', banner: '介面範例', venue: { t: second, has: () => false, meter: () => 0, mood: 'calm', part: 0 } };
+        return { camera: game.phase === 'play' ? { eyes: true, pos: [0, 1.6, aspect < 1 ? 6 : 5], look: [0, 1.2, -10], fov: 60 } : { pos: [0, 1.6, aspect < 1 ? 6 : 5], look: [0, 1, 0] }, caption: game.phase === 'ended' ? '到了' : '走哪邊？', banner: '介面範例', venue: { t: second, has: () => false, meter: () => 0, mood: 'calm', part: 0 } };
       },
       dispose() {},
     };
