@@ -3,7 +3,7 @@
 //   handle({ method, path, headers: { lower-case name: value }, body }) → { status, type, body, base64?, headers? }
 // MCP is Streamable HTTP with plain JSON answers and no sessions: revision 2026-07-28 (every request says its version in _meta and in the
 // headers; server/discover) and the 2025 ones (initialize first), told apart by the request itself.
-import { REMOTE_GROUPS } from './remote-commands.js?v=0.20.71';
+import { REMOTE_GROUPS } from './remote-commands.js?v=0.20.73';
 
 export const MCP_NOW = '2026-07-28', MCP_BEFORE = Object.freeze(['2025-11-25', '2025-06-18', '2025-03-26']);
 const META = 'io.modelcontextprotocol/', JSON_TYPE = 'application/json; charset=utf-8';
@@ -20,7 +20,7 @@ export function agentGuide({ groups = REMOTE_GROUPS, version = '' } = {}) {
 
 ## 先知道
 - **只有一個聲音。** 你負責聽使用者說話，把要做的事變成指令。你要說的話用 \`say\` 交給教練說，不要自己出聲。
-- **只有一個在聽。** 你自己聽得到使用者時，用 \`set_microphone\` 把 App 的麥克風關掉，也可以用 \`set_local_ai\` 關掉 App 自己的 AI，不然兩邊都會回答。
+- **只有一個在聽。** 你一連上，App 的麥克風就先關著；要 App 聽才用 \`set_microphone\` 打開。也可以用 \`set_local_ai\` 關掉 App 自己的 AI，不然兩邊都會回答。
 - **使用者同意過把資料給你**：相機看到的、姿勢、說過的話、課程。相機畫面是真的人，只在要看動作時拿，不要存、不要傳給別人。App 會讓使用者看到你在拿。
 - 不確定現在在哪，先用 \`get_state\`。做完一件事也用它確認。
 - App 要在手機的畫面上才有回應；手機鎖住或切到別的 App 就連不到。換課程會重新載入頁面，等 5 到 20 秒再試。
@@ -38,6 +38,9 @@ export function agentGuide({ groups = REMOTE_GROUPS, version = '' } = {}) {
 
 ## 常用的做法
 - 剛連上：\`get_context\` 拿一次完整的，看回答裡有沒有 \`next\`；之後用 \`since\` 只拿新的，平常用短的 \`get_state\`。
+- 看現在的畫面：\`describe_screen\` 是文字，\`screenshot\` 是圖。畫面下面有東西要選，就看 \`question\`，用 \`choose\`。
+- 使用者想要一堂新的課，或要改課：\`get_course_pack\` 先看怎麼寫，寫好用 \`add_course_pack\`。
+- 專家要改教練的姿勢：\`hold_pose\` → \`move_joint\`，一次動一點、問對不對 → \`save_pose\`。
 - 看使用者做得對不對：\`get_pose\`，要親眼看再用 \`camera_picture\`，和 \`screenshot\` 裡的教練比。
 - 開始上課：\`list_lessons\` → \`start_lesson\` → \`play\`／\`pause\`／\`speed\`。
 - 在小鎮走走：\`go_to_town\` → \`walk\`、\`turn\`、\`camera\`、\`take_taxi\`。方向 forward、left 是教練自己的，north、east 是地圖的。
@@ -47,11 +50,12 @@ export function agentGuide({ groups = REMOTE_GROUPS, version = '' } = {}) {
 
 ${groups.map(table).join('\n')}
 ## 做不到的
-打開相機、回報問題、刪除或上傳使用者的東西、連線的開關和 key。這些只有使用者自己能動。麥克風的錄音也沒有，只有辨識出來的字。
+打開相機、回報問題（會公開）、刪掉使用者的東西、連線的開關和 key。這些只有使用者自己能動。麥克風的錄音也沒有，只有辨識出來的字。
 `;
 }
 
-export function createRemoteHttp({ commands, version = '' }) {
+/** events: remote-events.js, or null: then the extension is not offered. */
+export function createRemoteHttp({ commands, version = '', events = null }) {
   const json = (status, value, headers) => ({ status, type: JSON_TYPE, body: JSON.stringify(value), ...(headers ? { headers } : {}) });
   const STATUS = { unknown: 404, arguments: 400, now: 409, failed: 500 }, serverInfo = { name: NAME, version: version || '0' };
   const plain = r => (r.ok ? { ok: true, ...(r.text ? { text: r.text } : {}), ...(r.data === undefined ? {} : { data: r.data }) } : { ok: false, error: r.error });
@@ -83,12 +87,12 @@ export function createRemoteHttp({ commands, version = '' }) {
       if (asked === undefined || !meta[`${META}clientCapabilities`]) return bad(400, id, -32602, `Invalid params: _meta needs ${META}protocolVersion and ${META}clientCapabilities`);
       if (asked !== said) return bad(400, id, -32020, 'Header mismatch: MCP-Protocol-Version');
       if (asked !== MCP_NOW) return bad(400, id, -32022, 'Unsupported protocol version', { supported: [MCP_NOW], requested: asked });
-      if (headers['mcp-method'] !== what || (what === 'tools/call' && name !== params.name)) return bad(400, id, -32020, 'Header mismatch: Mcp-Method or Mcp-Name');
+      if (headers['mcp-method'] !== what || (['tools/call', 'events/poll'].includes(what) && name !== params.name)) return bad(400, id, -32020, 'Header mismatch: Mcp-Method or Mcp-Name');
     }
     const good = (result, keep) => json(200, { jsonrpc: '2.0', id, result: now ? { resultType: 'complete', ...result, ...(keep ? { ttlMs: 3600000, cacheScope: 'private' } : {}), _meta: { [`${META}serverInfo`]: serverInfo } } : result });
     switch (what) {
       case 'initialize': return good({ protocolVersion: MCP_BEFORE.includes(params.protocolVersion) ? params.protocolVersion : MCP_BEFORE[0], capabilities: { tools: {} }, serverInfo, instructions: INSTRUCTIONS });
-      case 'server/discover': return good({ supportedVersions: [MCP_NOW], capabilities: { tools: {} }, instructions: INSTRUCTIONS }, true);
+      case 'server/discover': return good({ supportedVersions: [MCP_NOW], capabilities: { tools: {}, ...(events ? { extensions: { [`${META}events`]: {} } } : {}) }, instructions: INSTRUCTIONS }, true);
       case 'ping': return good({});
       case 'tools/list': return good({ tools: commands.list() }, true);
       case 'tools/call': {
@@ -96,6 +100,9 @@ export function createRemoteHttp({ commands, version = '' }) {
         if (r.why === 'unknown') return bad(now ? 400 : 200, id, -32602, `Unknown tool: ${params.name}`);
         return good({ content: [r.image ? { type: 'image', data: r.image.base64, mimeType: r.image.mime } : { type: 'text', text: r.ok ? [r.text, r.data === undefined ? '' : JSON.stringify(r.data)].filter(Boolean).join('\n') : r.error }], isError: !r.ok });
       }
+      // The Events extension: with the 2026-07-28 revision only (SEP-3415).
+      case 'events/list': if (now && events) return good(events.list(), true); return bad(now ? 404 : 200, id, -32601, `Method not found: ${what}`);
+      case 'events/poll': if (now && events) { const r = events.poll(params); return r.error ? bad(200, id, r.error.code, r.error.message, r.error.data) : good(r.result); } return bad(now ? 404 : 200, id, -32601, `Method not found: ${what}`);
       default: return bad(now ? 404 : 200, id, -32601, `Method not found: ${what}`);
     }
   }

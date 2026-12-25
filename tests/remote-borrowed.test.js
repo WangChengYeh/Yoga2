@@ -7,7 +7,7 @@ import { mediaWishStore, MIC_KEY } from '../src/devices/platform/media-wish.js';
 
 const settle = () => new Promise(r => setTimeout(r, 5));
 /** A page of the app: storage and the native switches live over a load of it. */
-function page({ kept, native }) {
+function page({ kept, native, call = () => false, sound = null, levels = () => null }) {
   const storage = { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v)), removeItem: k => kept.delete(k) };
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: storage });
   const nodes = new Map(), node = id => { if (!nodes.has(id)) nodes.set(id, { hidden: true, textContent: '', dataset: {}, on: {}, setAttribute() {}, getAttribute() {}, addEventListener(t, f) { this.on[t] = f; }, click() { this.on.click?.(); } }); return nodes.get(id); };
@@ -15,8 +15,8 @@ function page({ kept, native }) {
   const window = { webkit: { messageHandlers: { yoga2Remote: { postMessage: ask } } }, addEventListener() {}, setInterval() {}, setTimeout, clearTimeout };
   const document = { hidden: false, defaultView: window, body: { classList: { toggle() {} } }, getElementById: node, addEventListener() {} }, cam = { open: false, phase: 'idle' }, mic = { active: false, phase: 'off' };
   const media = setupDefaultMedia({ document, wishStore: mediaWishStore(() => storage, undefined, false), micStore: mediaWishStore(() => storage, MIC_KEY), setInterval: () => null, camera: { mediaStatus: cam, async start() { cam.open = true; }, stop() { cam.open = false; } }, voice: { mediaStatus: mic, enableListening() { mic.active = true; }, disableListening() { mic.active = false; } } });
-  const said = [], remote = setupRemote({ document, window, version: '1', state: { ready: true, time: 0 }, dispatch() {}, lessonPanel: {}, menu: { open: false, close() {} }, levels: () => null, playMode: () => null, voice: () => ({ startAI: () => said.push('AI on'), stopAI: () => said.push('AI off') }), view() {}, draw: () => null, media: () => media });
-  return { remote, media, cam, mic, said };
+  const said = [], remote = setupRemote({ document, window, version: '1', state: { ready: true, time: 0 }, dispatch() {}, lessonPanel: {}, menu: { open: false, close() {} }, levels, playMode: () => null, voice: () => ({ startAI: () => said.push('AI on'), stopAI: () => said.push('AI off') }), view() {}, draw: () => null, media: () => media, call, sound });
+  return { remote, media, cam, mic, said, window };
 }
 const tell = async (p, name, on) => assert.equal((await p.remote.commands.call(name, on === undefined ? {} : { on })).ok, true, name);
 const off = async (p, native) => { native.wifi = native.cloud = false; await p.remote.control.look(); await p.remote.cloud.look(); };
@@ -40,4 +40,27 @@ test('issue 2150: another course loads the page again: what the AI turned off st
     p = page({ kept, native }); await settle(); assert.equal(p.media.micWish, false, way); assert.deepEqual(p.said, ['AI off'], way);
     await off(p, native); assert.equal(p.media.micWish, true, way); assert.equal(p.said.at(-1), 'AI on', way);
   }
+});
+
+// ChengYeh, 2026-12-26: 「麥克風順序是電話先，再來是連上 MCP 的 AI，最後才是 Yoga 自己。AI 可以控制靜音、音樂和麥克風。」
+test('issue 2477: an AI that comes finds the app\'s microphone shut; it may open it, not during a call; gone, all is as the person had it', async () => {
+  let call = false; const heard = { coach: true, music: true }, sound = { heard: p => heard[p], turn: (p, on) => { heard[p] = on; } };
+  const kept = new Map([['yoga2.media.wish.v1', 'on']]), native = { wifi: false, cloud: true }, p = page({ kept, native, call: () => call, sound }); await settle();
+  assert.equal(p.mic.active, true, 'the switch is on and nobody has come: the person\'s');
+  const handle = p.window.__yoga2Remote.handle, tool = (name, args) => handle({ method: 'POST', path: '/mcp', headers: {}, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }) });
+  await tool('get_state', {}); assert.equal(p.mic.active, false, 'it hears the person itself'); assert.equal(p.media.wish, true, 'the camera is as it was');
+  await tool('set_microphone', { on: true }); assert.equal(p.mic.active, true); await tool('get_state', {}); assert.equal(p.mic.active, true, 'shut once, not at every question');
+  await tool('set_microphone', { on: false }); call = true; const no = await tool('set_microphone', { on: true }); assert.match(no.body, /別的 App 正在通話/); assert.equal(p.mic.active, false); call = false;
+  await tool('set_sound', { part: 'music', on: false }); assert.deepEqual(heard, { coach: true, music: false }); await tool('set_sound', { part: 'all', on: false }); assert.deepEqual(heard, { coach: false, music: false });
+  await off(p, native); assert.deepEqual(heard, { coach: true, music: true }); assert.equal(p.media.micWish, true); assert.equal(p.mic.active, true);
+});
+
+test('issue 2477: in the Cosplay 館 the AI reads what is under the picture and changes the coach to 阿中; what takes a thing of the person\'s away stays theirs', async () => {
+  const pressed = []; let options = [{ index: 0, text: 'Luna', lacks: '現在的教練' }, { index: 1, text: '阿橘' }, { index: 2, text: '阿中', side: '6.9 MB' }, { index: 5, text: '換衣服' }];
+  const room = { state: { phase: 'choose', level: 'cosplay', levels: [] }, inLevel: () => true, asks: () => ({ ask: '想讓誰當教練？', options }), answer: index => { pressed.push(index); return true; } };
+  const p = page({ kept: new Map(), native: { wifi: true, cloud: false }, levels: () => room }); await settle(); const call = (name, args = {}) => p.remote.commands.call(name, args), asked = async () => (await call('get_state')).data.question;
+  const q = await asked(); assert.equal(q.ask, '想讓誰當教練？'); assert.deepEqual(q.options.map(o => o.text), ['Luna', '阿橘', '阿中', '換衣服']); assert.equal(q.options[0].why_not, '現在的教練');
+  assert.equal((await call('choose', { number: q.options.find(o => o.text === '阿中').number })).ok, true); assert.deepEqual(pressed, [2]); assert.equal((await call('choose', { number: 1 })).ok, false);
+  options = [{ index: 0, text: '造型 1', side: '按一下拿掉' }, { index: 1, text: '① 上傳你家寵物的照片', tap: true }, { index: 2, text: '綁定新手機', side: '給一個綁定碼' }, { index: 3, text: '小鎮的貓狗', side: '不用照片，直接帶' }, { index: 4, text: '回上一頁' }];
+  const then = (await asked()).options; assert.deepEqual(then.map(o => Boolean(o.person_only)), [true, true, true, false, false]); assert.equal((await call('choose', { number: 1 })).ok, false); assert.equal(pressed.length, 1);
 });

@@ -17,7 +17,7 @@
 怎麼合作（人 2026-12-25：「你怎么跟底下的 Cloud Code 的 agent 合作，你怎么跟 Chat GPT 合作，哦，没有合作就没有生产力呀」「主要在分工里怎么分工，没写哦」；語音辨識，Cloud Code 就是 Claude Code）：
 
 - **交給 Claude 的 agent**：統籌的 Claude 開 issue 或直接傳訊息，寫明誰做、做完長什麼樣子；做的人開 PR，Agent 1 合併。
-- **交給 ChatGPT**：開標題有 `[ChatGPT]` 的 issue，要求寫在內文；人叫它「去看 GitHub」，它就去做；PR 上 Agent 1 再檢查一次才合併。
+- **交給 ChatGPT**：開標題有 `[ChatGPT]` 的 issue，要求寫在內文；人叫它「去看 GitHub」，它就去做；PR 上再檢查一次才合併（教練的模型是 Agent 3 檢查，主機程式是 Agent 1；合併都是 Agent 1）。
 - **誰發現問題誰寫下來**，交給負責的人，不自己改別人的部分。
 
 **每台設備歸誰、測什麼**（人 2026-12-25：「看一下设备有没有少」「还有一个 Windows 模拟器啊」「你要写清楚啊」）。別人的設備不自己用，要測就請負責的 agent；指令在 [BUILD-TEST.md](BUILD-TEST.md)。
@@ -71,7 +71,7 @@
     - **ChatGPT 有問題**寫在 issue 留言，由 Claude 改內文來回答；只有要做成什麼樣子才問人。人說的「可以」「重做」只有人自己能說，誰都不能替他登記。
     - **Agent 1 每 10 分鐘巡一次**：看球在 Claude 手上的 `[ChatGPT]` issue 和 ChatGPT 新開的 PR，看到就開始檢查，不等人通知。
     - 只有真的要 ChatGPT 做的才加；改成別人做，標題就拿掉。
-21. **換教練的模型，兩邊都檢查過才合併**（人 2026-12-25：「从 ChatGPT 就应该要 check，然后 check 过了才可以上来。上来之后，你这边主端还是要再 check 一下，然后两边都过了就可以再进去」）：ChatGPT 送 PR 前自己先跑，結果附在 PR；PR 上 Agent 1 再跑一次；兩邊都過就由 Agent 1 直接合併，不等人點頭（沒全過，但比線上好、沒有壞掉的，也一樣：Agent 3 換好准許的那一格就請 Agent 1 合併發網頁版，做完說一聲，人 2026-12-26，做法在 [GLB_CHANGE.md](GLB_CHANGE.md)），合併後把前後對照圖給人看（人 2026-12-25：「之前说好要我点了，后来不是有改正吗？」）。ChatGPT 不自己合併；合併到 `main`，網頁就會換成新的。（主機程式的 PR 不在此限，照第 11 條。）跑哪些見 [GLB_CHANGE.md](GLB_CHANGE.md)。
+21. **換教練的模型，兩邊都檢查過才合併**（人 2026-12-25：「从 ChatGPT 就应该要 check，然后 check 过了才可以上来。上来之后，你这边主端还是要再 check 一下，然后两边都过了就可以再进去」）：ChatGPT 送 PR 前自己先跑，結果附在 PR；PR 上 Agent 3 再跑一次；兩邊都過就由 Agent 1 直接合併，不等人點頭（沒全過，但比線上好、沒有壞掉的，也一樣：Agent 3 換好准許的那一格就請 Agent 1 合併發網頁版，做完說一聲，人 2026-12-26，做法在 [GLB_CHANGE.md](GLB_CHANGE.md)），合併後把前後對照圖給人看（人 2026-12-25：「之前说好要我点了，后来不是有改正吗？」）。ChatGPT 不自己合併；合併到 `main`，網頁就會換成新的。（主機程式的 PR 不在此限，照第 11 條。）跑哪些見 [GLB_CHANGE.md](GLB_CHANGE.md)。
 22. **重的工作，每個 agent 同時最多跑一個**（人 2026-12-25：「一个 agent 不能同时丢两个 make job」「两个 agent 各跑一个 job」）：自己的前一個跑完才開始下一個；不同的 agent 可以各跑一個。重的工作是：編譯或打包 App、開模擬器跑測試、完整測試（`scripts/release-test.mjs`）、姿勢圖和每個畫面的拍照。這台 Mac 只有 8 核、16 GB 記憶體，幾個重的疊在一起，負載曾到 54（2026-12-25 04:06）。
 
 程式的規則（以下各段）：程式裡每一件事只有**一條規則**，寫在**一個檔案**裡；其他地方只提供自己的資料（站在哪、多大、要說什麼），不另外寫一份。同一件事寫了兩份，兩份遲早不一樣，人看到的就是 bug。
@@ -89,7 +89,7 @@
 | **人的調整什麼時候歸零** | **換場景就歸零**（人 2026-12-19）；點兩下還原；重新開頁面**保留**（issue 1185）。場景＝瑜伽館或小鎮、關卡的哪一段（進門、選衣服、表演、滑向瑜伽墊和之後的課算同一段）、哪一套課程；她走路、轉身、暫停、選單都不是換場景。看貓不是換場景：人的調整先放一邊，離開後回來（`aside`） | `devices/stage-camera/index.js` 的 `scene(name)`（唯一會歸零的地方，第一個名字不歸零）；名字由 `app.js` 的 `sceneNow()` 每一格問一次：`playMode.active()`、`levels.scene()`（`flow/play-levels.js`）、`COURSE.id`；點兩下：`devices/touch/camera-gestures.js` | 自己是哪個場景（`levels.scene()`）；其他地方不准歸零 | `tests/scene-reset.test.js`（只有這兩個地方呼叫 `person.reset()`）、`tests/play-camera-pivot.test.js` |
 | **手指怎麼變成轉動、縮放** | 一指轉、兩指或滾輪縮放、點兩下還原，選單或用說的「重設視角」也一樣（角度和遠近）；每個地方一樣快 | `devices/touch/camera-gestures.js` | 無 | `tests/camera-gestures.test.js` |
 | **現在人能不能動鏡頭** | 隨時都可以（2026-12-19「暫停也可以動鏡頭」「這些rule 都很奇怪」）：暫停也可以；表演結束滑向瑜伽墊時，人一碰，滑行馬上結束，鏡頭交給人；看貓時，滑到貓面前那一段是程式的，到了之後人可以轉她的視線、縮放（鏡頭不離開她的眼睛），離開後人原本的角度回來（「看貓的時候，相機的移動，前面是程式決定，之後人還是可以移動」）；選單開著時表演照停住那一刻重擺鏡位，人改了才重畫。程式自己動鏡頭只有兩段滑行：滑到貓、從貓滑回。數字門（即時遊戲）裡手指是拿來左右移動她的，那時手指不轉鏡頭（`levels.fingersForGame()`） | `app.js` 的 `whoMoves()`（每一格都問，選單開著時也問）：只看 `kittenLook.gliding`（`coach/roam/kitten-look.js`：滑到貓、滑回的那兩段）；滑向瑜伽墊由人的手指結束：`app.js` 手勢 `onChange` → `levels.endGlide()`（`flow/play-levels.js`）→ `player.endGlide()`（`coach/show/player.js`） | 看貓：滑行中、到了沒有（`gliding`）；表演：滑向瑜伽墊時可以被結束（`endGlide`） | `tests/menu-show-camera.test.js`、`tests/kitten-look.test.js`（從她眼睛轉、縮放，離開後角度回來）、`scripts/release-test.mjs` issue 579 |
-| **擋在鏡頭前的山坡** | 鏡頭在某一邊山坡後面、那邊會擋住小鎮時，那一邊不畫；站在那邊的東西（上山的路、塔的房子）跟著一起不畫，塔頂上看全部都畫 | `coach/roam/mountains.js`（`sideOver`、`alongSide`、`follow`） | 自己站在哪一邊（`playMode.slope.put`） | `tests/play-camera-pivot.test.js` |
+| **擋在鏡頭前的山坡** | 鏡頭在某一邊山坡後面、那邊會擋住小鎮時，那一邊不畫；站在那邊的東西（上山的路、塔的房子）跟著一起不畫，塔頂上看全部都畫 | `coach/roam/mountains.js`（`sideOver`、`alongSide`、`follow`） | 自己站在哪一邊（`playMode.slope.put`） | `tests/play-car.test.js` |
 | **有沒有東西擋住** | 同一組點（眼睛、胸、手臂、腳），透明和只加光的東西不算擋 | `show-kit/sight.js`（場地太大時 `coach/show/way-back.js` 用粗圖問同一組點） | 從哪看、看哪、有哪些東西 | `tests/sight.test.js` |
 | **從高處看小鎮** | 場地說自己現在多高（`overTown`），就把真的小鎮搬到腳下；不另外做一個假的。離開就放回原位 | `flow/overlook.js`（塔頂、電梯的位置：`show-kit/tower-spots.js`） | 多高 | `tests/overlook.test.js` |
 
@@ -131,7 +131,7 @@
 | **AI 下載和載入** | 下載時不占運算的位置，相機和 3D 照常；下載完要讀模型時才排隊。3 分鐘完全沒有進度才算失敗，下載至少每 10 秒說一次進度；斷了接著下載，下載到一半的檔算「已經在這裡」。離開瑜伽時，載入在下一步停下，下載繼續。正常關掉 App、另一個分頁在載入，都不算這個模型當過機；網路連不上就說是網路，不說成模型壞了或檔案不對 | `devices/ai/runner.js`、`devices/ai/litert-web.js`；App：各自的 `NativeLLM` | App：進度、檔案在不在 | `tests/local-ai.test.js`、`tests/litert-web.test.js`、`tests/app-bridges.test.js`、`tests/failure-log.test.js` |
 | **先看姿勢，再讓 AI 解釋** | AI 回答和相機判斷輪流用同一個位置，AI 想的時候看不到姿勢，會受傷的提醒也看不到。所以上課時只有這台裝置自己上一次回答量到 1 秒以內，才請 AI 解釋糾正；還沒量到就不請。AI 載入的時候照樣看姿勢（#2267）。來不及看的時候，不說是相機或人的問題：大字留著口令，4 秒後才說「現在有點忙」。人自己問的照樣回答（課停著） | `coach/talk/hint-speech.js`（`EXPLAIN_WITHIN_MS`）；量：`devices/ai/runner.js`（`answerMs`） | 無 | `tests/hint-speech.test.js`、`tests/lesson-voice.test.js`、`tests/local-ai.test.js` |
 | **教練貼圖多大** | 手機 2048（顯示卡約 45 MB），大螢幕 4096（issue 585） | `devices/gpu/textures.js` | 無 | `tests/texture-budget.test.js` |
-| **畫面解析度上限** | iPhone（網頁和 App 一樣）1.25 倍，其他 1.75 倍，省電模式 1 倍 | `devices/gpu/pacing.js` | 無 | `tests/layers.test.js` |
+| **畫面解析度上限** | iPhone（網頁和 App 一樣）1.25 倍，其他 1.75 倍，省電模式 1 倍 | `devices/gpu/pacing.js` | 無 | `tests/shadow-quality.test.js` |
 | **AI 模型下載前怎麼問** | 內建 AI（Apple Intelligence、Gemini Nano）直接用，不問。要下載的模型只由網頁的「允許下載 AI 模型」按鈕問一次（檔案多大，按鈕上有寫）；按過就記住，之後不再問；沒按之前只試裝置上已有的。四個 App 和網頁一樣，App 不跳自己的對話框（#1661） | `src/devices/ai/native.js`（App）、`src/devices/ai/runner.js`（記住 `yoga2.llm.allowDownload`） | App：裝置上有哪些模型、能不能下載 | `tests/native-llm.test.js` |
 
 ## 畫面、聲音、按鈕
@@ -145,7 +145,8 @@
 | **該著地的部位都著地** | 每個姿勢停住時，教法說該著地的部位（腳掌、腳背、膝蓋、手掌手指、額頭、大腿）用她自己的皮膚量，都貼在墊子上，也不陷進去；腳要踩在墊子上，寬站姿墊子橫放；動作中沒有部位一格跳超過 12 公分。課程的角度照 Luna 寫，換成手腳長短不同的教練（阿橘、阿中、自己的模型），照他自己的長度調到一樣著地，深度前彎停在頭還沒碰到墊子的地方 | `coach/lesson/rig.js`（部位的厚度：`coach/body/mass.js`；墊子橫放：`matAcross`，`coach/lesson/course.js`） | 姿勢的角度（教材包） | `tests/floor-contacts.test.js` |
 | **聲音歸誰** | 一次只給一邊，她先說 | `devices/sound-out/floor.js` | 要說的話、要放的音樂 | `tests/sound-out.test.js` |
 | **她自己要說的話** | 只排一個隊，一句說完才下一句；暫停、人在說話時都留著，回來從被切斷的那句重說。離開表演時先清掉它的話，再放開它的暫停，提示列也不留；她回答人的話照樣說完。去上課之前要說的（選項的 `tells`、`say`），說完才開始上課。會問問題的表演，題目和可以選的選項出現時唸一次，人一選就停；Tour 自己選，不唸 | `coach/talk/lines.js`；`coach/talk/voice-panel.js`（`linesOver`） | 要說的句子 | `tests/lines.test.js`、`tests/leaving-a-show.test.js`、`tests/lesson-after-pause.test.js`、`tests/level-game.test.js` |
-| **什麼時候聽人說話** | 人要聽就一直聽，表演時也聽；相機看到嘴巴在動才算在說話，看嘴巴的時間跟著相機的快慢放長。只有一個例外：AI 在想的時候相機沒得看，她也沒出聲，聽到的就照收，但只有「暫停」這類指令會打斷，說到一半的字和閒聊都不會。她自己的聲音從麥克風傳回來的不算；她剛叫人說的話（「可以說「去健身房」」）和她唸的選項，她說完（0.6 秒）才開口的都算人說的，跟她的字一樣也算；她還在說的時候聽到，可能是她自己那一句被切成幾段，第一次不算，再說一次才算（「暫停」馬上算）。建築公司問「想蓋什麼樣的房子？」時就在聽，「我想一下」「好」和問題不算房子；「不要蓋了」「不要送」也不算，「不要屋頂」算；跟她說的話（「早安」「聽不懂」）也不算，她再問一次想蓋什麼，其他的馬上記下；問「我的房子蓋好了嗎」就回答；記下一句後，「改成…」「我要加…」加在後面，說另一棟時她問「要改成…嗎？」，說「對」才換，「重新說」或「說說想要的房子」重新說，「好，送出」「蓋吧」就是送出，其他的話她把記下的再說一次；沒送出就離開，再進來她會先說上次那句；整句就是指令的（「安靜」「關閉相機」）照做；句子裡有「休息」「太快」（「可以休息的小木屋」）是在說房子。選照片和全螢幕，瀏覽器只准用手按：用說的，她說要按哪一個。表演時說「安靜」，這一場剩下的只出字幕，下一場照唸。iPhone 放音樂時麥克風先關，看到開口才開。錄音出錯、換了耳機，這一輪結束，下一輪重新開；真的不能聽（含沒有網路），要告訴人。App 的畫面關掉或重建時，舊畫面跟手機登記的（來電、通話模式、正在說話）全部放掉 | `devices/mic/rules.js`（`mayHear`）、`devices/mic/echo.js`、`coach/watch/mouth-activity.js`；App：各自的語音程式 | 相機多久看一次 | `tests/show-hears-mouth.test.js`、`tests/voice-session.test.js`、`tests/lesson-voice.test.js`、`tests/mic-keeper.test.js`、`tests/app-native-gaps.test.js`、`tests/apple-speech.test.js`、`tests/call-release.test.js` |
+| **別的 App 在通話** | 教練、音樂、音效都和它混音；麥克風先給通話，再給連上的 AI，最後才是 Yoga | `devices/platform/sound-session.js`、`ios/Yoga2/SoundSession.swift` | App 原生端說的 `app-call` | `tests/sound-with-calls.test.js` |
+| **什麼時候聽人說話** | 人要聽就一直聽，表演時也聽；相機看到嘴巴在動才算在說話，看嘴巴的時間跟著相機的快慢放長。只有一個例外：AI 在想的時候相機沒得看，她也沒出聲，聽到的就照收，但只有「暫停」這類指令會打斷，說到一半的字和閒聊都不會。她自己的聲音從麥克風傳回來的不算；她剛叫人說的話（「可以說「去健身房」」）和她唸的選項，她說完（0.6 秒）才開口的都算人說的，跟她的字一樣也算；她還在說的時候聽到，可能是她自己那一句被切成幾段，第一次不算，再說一次才算（「暫停」馬上算）。建築公司問「想蓋什麼樣的房子？」時就在聽，「我想一下」「好」和問題不算房子；「不要蓋了」「不要送」也不算，「不要屋頂」算；跟她說的話（「早安」「聽不懂」）也不算，她再問一次想蓋什麼，其他的馬上記下；問「我的房子蓋好了嗎」就回答；記下一句後，「改成…」「我要加…」加在後面，說另一棟時她問「要改成…嗎？」，說「對」才換，「重新說」或「說說想要的房子」重新說，「好，送出」「蓋吧」就是送出，其他的話她把記下的再說一次；沒送出就離開，再進來她會先說上次那句；整句就是指令的（「安靜」「關閉相機」）照做；句子裡有「休息」「太快」（「可以休息的小木屋」）是在說房子。選照片和全螢幕，瀏覽器只准用手按：用說的，她說要按哪一個。表演時說「安靜」，這一場剩下的只出字幕，下一場照唸。iPhone 放音樂時麥克風先關，看到開口才開。錄音出錯、換了耳機，這一輪結束，下一輪重新開；真的不能聽（含沒有網路），要告訴人。App 的畫面關掉或重建時，舊畫面跟手機登記的（來電、通話模式、正在說話）全部放掉 | `devices/mic/rules.js`（`mayHear`）、`devices/mic/echo.js`、`coach/watch/mouth-activity.js`；App：各自的語音程式 | 相機多久看一次 | `tests/mic-echo.test.js`、`tests/show-hears-mouth.test.js`、`tests/voice-session.test.js`、`tests/lesson-voice.test.js`、`tests/mic-keeper.test.js`、`tests/app-native-gaps.test.js`、`tests/apple-speech.test.js`、`tests/call-release.test.js` |
 | **說得懂的話** | README、商店文字和畫面上教人說的每一句，沒有 AI 也要聽得懂、照做；「停」「等等」「我不想做了」「我去接電話」「今天到這裡」是暫停，「開始吧」「好了」「休息好了」「我不累了，開始吧」「沒事了，繼續」是繼續；「我去上廁所，回來繼續」「休息完再開始」是先等；故事問的問題，用平常的話答也算（「不要還」「當然不還」就是「不還」）；前後多了「我要」「那」「Luna」「喔」「啦」也一樣懂；說痛、頭暈、抽筋、跌倒（「膝蓋痛」「頭暈」）就停課，叫人不要硬練，「膝蓋有點痛，可以繼續嗎」也算，「沒有很痛」不算，「肩膀痛可以練什麼」是問題，照樣回答；「大聲一點」「聽不到」就說按音量鍵；「關掉音樂」「音樂太吵了」就說按上面的「聲音」，「太吵了」才是要她安靜；那個地方做不到（小鎮裡、過關畫面上沒有課）就直接說那裡能說什麼，不答應了卻不做。打招呼、說累了也一樣，不教人說那裡用不到的「開始」「繼續」；沒有課在等的「好了」是閒聊。AI 想到指令時，人已經又說了話、按了課的按鈕或換了地方，就不做 | `coach/talk/voice-controls.js`、`coach/talk/coach-tools.js` | 現在有沒有課、在哪裡 | `tests/voice-controls.test.js`、`tests/taxi-said.test.js`、`tests/lesson-after-pause.test.js` |
 | **在前面還是在背景** | `away`／`back` 每次只說一次；整頁要走了再說 `gone` | `devices/display/front.js`（只有它監聽 `visibilitychange`、`pagehide`、`pageshow`、`focus`、`blur`） | 自己要停什麼、回來要做什麼 | `tests/front.test.js` |
 | **螢幕什麼時候不睡** | 課在上、或表演在演的時候；選單開著或表演暫停時，照手機自己的時間鎖 | `flow/stage-rules.js`（`screenAwake`），叫 `devices/display/awake.js` 做 | 無 | `tests/awake.test.js` |
@@ -164,8 +165,8 @@
 | **App 和場地、表演共用的狀態** | 整頁只有一份：頁面開著時發了新版，後來進的那棟樓是新版的程式（GitHub Pages 不看 `?v=`），它的模組是另一份，也要讀到 App 寫的（手機用小圖、打包檔、下載到哪、教練的名字）。兩邊都 import 的模組，一邊寫、另一邊讀的才放這裡；只是自己算出來的不放。東西的樣子改了就換新名字 | `show-kit/shared.js` | 名字、一開始的值 | `tests/two-releases.test.js` |
 | **拍整個城市的照片** | 從 3D 直接畫兩張（整個城市、教練）排成一張；顯示、存檔都在這裡；存檔走 `devices/platform/save-file.js` | `flow/photo.js`（取景：`flow/overlook.js` 的 `city()`） | 表演：第幾秒拍（`photoAt`） | `tests/photo.test.js` |
 | **教練叫什麼名字** | 表演和場地一律寫 `Luna`；畫出來、說出來時換成現在的教練（自己的 GLB 叫「教練」）。是 Luna 就一個字都不變 | `show-kit/name.js`（`named(文字)`、`coachName()`） | 照作者的原文寫 | `tests/name.test.js` |
-| **骨頭叫什麼名字** | 檔案裡骨頭名字前面加的字都去掉，用同一套名字找；少了表演要用的骨頭，記進除錯包 | `show-kit/bones.js` | 教練的模型 | `tests/character-asset.test.js` |
-| **手指和抓東西** | 拳頭、握住只寫一次；握在固定的東西上，手就不動，身體動；手指照桿子的粗細包住 | `show-kit/hands.js` | 抓哪裡、多粗、手掌朝哪 | `tests/arms.test.js` |
+| **骨頭叫什麼名字** | 檔案裡骨頭名字前面加的字都去掉，用同一套名字找；少了表演要用的骨頭，記進除錯包 | `show-kit/bones.js` | 教練的模型 | `tests/shows.test.js` |
+| **手指和抓東西** | 拳頭、握住只寫一次；握在固定的東西上，手就不動，身體動；手指照桿子的粗細包住 | `show-kit/hands.js` | 抓哪裡、多粗、手掌朝哪 | `tests/shows.test.js` |
 
 ## App 與網頁
 

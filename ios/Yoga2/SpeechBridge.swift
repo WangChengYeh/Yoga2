@@ -16,7 +16,7 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
     static let ttsHandlerName = "yoga2Tts"
     weak var webView: WKWebView?
 
-    private let engine = AVAudioEngine()
+    private var engine = AVAudioEngine()
     /// The input node is touched only after a tap was installed: reading it with no microphone
     /// (the simulator, or permission not given) stalls the audio server and aborts the app.
     private var tapped = false
@@ -35,7 +35,7 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
     private var listening = false
 
     // The coach's voice.
-    private let player = AVAudioPlayerNode()
+    private var player = AVAudioPlayerNode()
     private let synthesizer = AVSpeechSynthesizer()
     private var playerFormat: AVAudioFormat?
     private var playerAttached = false
@@ -56,6 +56,8 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
         case "start": start(id: id, lang: body["lang"] as? String ?? "zh-TW")
         case "stop": if id == sessionID { finish(final: true) }
         case "abort": if id == sessionID { finish(final: false, error: "aborted") }
+        case "off": microphoneOff()
+        case "look": SoundSession.shared.tell() // a page that has just loaded
         default: break
         }
     }
@@ -63,6 +65,8 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
     private func start(id: Int, lang: String) {
         teardown()
         sessionID = id; heardSpeech = false; lastText = ""; finished = false; startSaid = false
+        // Another app's call has the microphone: not asked for. The page has been told (app-call) and asks again after it.
+        if SoundSession.shared.call { note("not listening: another app has a call"); return fail("aborted") }
         // While the system asks the person, the page sees the round started (as on Android, #1658): its 12 s check must not end it.
         if undecided { begun() }
         authorize { [weak self] error in
@@ -86,9 +90,7 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
             note("microphone format empty (\(format.sampleRate) Hz, \(format.channelCount) ch): audio session taken back")
             if engine.isRunning { engine.stop() }
             engine.reset()
-            let session = AVAudioSession.sharedInstance()
-            try? session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothA2DP, .mixWithOthers])
-            try? session.setActive(true)
+            guard SoundSession.shared.take(.record) else { return false }
             format = input.outputFormat(forBus: 0)
             guard Self.usable(format) else { note("microphone format still empty: not listening"); return false }
         }
@@ -142,12 +144,14 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
         request.shouldReportPartialResults = true
         if recognizer.supportsOnDeviceRecognition { request.requiresOnDeviceRecognition = true }
         self.request = request
+        guard listenNow() else { return fail("aborted") }
         prepareEngine()
         tapCount.reset()
         guard tapMicrophone() else { return fail("audio-capture") }
         tapped = true; listening = true; interrupted = false
         idleStop?.invalidate(); idleStop = nil
         try startEngine()
+        if speakingID != nil, !player.isPlaying { _ = playIfReady() } // her sentence goes on over the engine that was started again
         note("listening, vp \(voiceProcessing), coach talking \(speakingID != nil)")
         begun(); emit("audiostart")
         let id = sessionID
@@ -209,9 +213,41 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
         stopWhenIdle() // the coach may still be talking through the engine
         request?.endAudio(); request = nil
         task?.cancel(); task = nil
-        // The coach's voice keeps playing through the speaker.
-        try? AVAudioSession.sharedInstance().setActive(true)
     }
+
+    /// The microphone's category, if there is no call. She may be speaking over an engine that has none: it is stopped for the change and goes on after.
+    private func listenNow() -> Bool {
+        if SoundSession.shared.use == .record { return true }
+        if engine.isRunning { engine.stop() }
+        return SoundSession.shared.take(.record)
+    }
+
+    /// The person, the AI that works the app, a show's music or another app's call has the microphone shut: it is given back at once, not after
+    /// some quiet seconds. The engine that read it is thrown away with its echo cancelling; a sentence she was in is said again without it.
+    func microphoneOff() {
+        if sessionID > 0 && !finished { finish(final: false, error: "aborted") }
+        guard SoundSession.shared.use == .record else { return }
+        note("microphone given back")
+        let cut = saying
+        speakGeneration += 1; synthesizer.stopSpeaking(at: .immediate); speakingID = nil; buffersPlaying = 0
+        idleStop?.invalidate(); idleStop = nil
+        renewEngine(); SoundSession.shared.letGo()
+        if let cut { queue.insert((cut.id, Self.again(cut.utterance), cut.volume), at: 0); saying = nil }
+        speakNext()
+    }
+    private func renewEngine() {
+        player.stop(); engine.stop()
+        engine = AVAudioEngine(); player = AVAudioPlayerNode()
+        playerAttached = false; playerFormat = nil; voiceProcessing = false; tapped = false
+    }
+    /// An utterance is spoken once: its words and its voice again.
+    private static func again(_ u: AVSpeechUtterance) -> AVSpeechUtterance {
+        let new = AVSpeechUtterance(string: u.speechString)
+        new.voice = u.voice; new.rate = u.rate; new.pitchMultiplier = u.pitchMultiplier
+        return new
+    }
+    /// The sentence she is in.
+    private var saying: (id: String, utterance: AVSpeechUtterance, volume: Float)?
 
     // MARK: The engine
 
@@ -231,7 +267,8 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
     /// player connected again afterwards.
     private func prepareEngine() {
         if !playerAttached { engine.attach(player); playerAttached = true }
-        guard !voiceProcessing, microphoneAllowed else { return }
+        // With no microphone in use there is nothing of hers to take out of it, and voice processing alone would open it (and end another app's call).
+        guard !voiceProcessing, SoundSession.shared.use == .record, microphoneAllowed else { return }
         // Turning it on stops the engine and drops what the coach is saying: wait until the coach is quiet.
         if speakingID != nil { note("voice processing waits: the coach is talking"); return }
         let wasPlaying = engine.isRunning
@@ -259,22 +296,15 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
         engine.prepare()
         do { try engine.start() } catch {
             note("engine start failed (\(error)): the audio session taken back, once more")
-            SpeechBridge.takeAudioSession()
+            SoundSession.shared.take(listening ? .record : .play)
             engine.stop(); engine.reset(); engine.prepare()
             try engine.start()
             note("engine started on the second try")
         }
     }
 
-    /// Recording and the coach's voice together, through the speaker (the same as PracticeView's at launch).
-    static func takeAudioSession() {
-        let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothA2DP, .mixWithOthers])
-        try? session.setActive(true)
-    }
-
-    /// When an interruption ends, or the system's audio service was started anew: the session is taken back at
-    /// once, and the engine too when the coach is talking or the app is listening.
+    /// When an interruption ends, or the system's audio service was started anew: the session and the engine are
+    /// taken back when the coach is talking or the app is listening; else nothing is touched.
     private lazy var audioObservers: Void = {
         let center = NotificationCenter.default
         let back: (Notification) -> Void = { [weak self] notification in
@@ -287,8 +317,9 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
                 guard let self else { return }
                 self.interrupted = false
                 self.note("audio came back (\(notification.name.rawValue))")
-                SpeechBridge.takeAudioSession()
-                if (self.listening || self.speakingID != nil), !self.engine.isRunning { self.engine.prepare(); try? self.engine.start() }
+                guard self.listening || self.speakingID != nil else { return }
+                guard SoundSession.shared.take(self.listening ? .record : .play) else { return self.microphoneOff() }
+                if !self.engine.isRunning { self.engine.prepare(); try? self.engine.start() }
             }
         }
         center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: nil, using: back)
@@ -296,9 +327,10 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
         // Headphones connected or taken off: iOS stops the engine and the microphone gives no more sound while the page still
         // shows it is listening. The round ends (words already heard are given) and the page starts the next one; a sentence
         // being said goes on. Half a second later, so the new device is ready; not during an interruption (back, above).
-        center.addObserver(forName: .AVAudioEngineConfigurationChange, object: self.engine, queue: nil) { [weak self] _ in
+        center.addObserver(forName: .AVAudioEngineConfigurationChange, object: nil, queue: nil) { [weak self] notification in
+            let whose = notification.object as? AVAudioEngine
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                guard let self, !self.interrupted, !self.engine.isRunning, self.listening || self.speakingID != nil else { return }
+                guard let self, whose === self.engine, !self.interrupted, !self.engine.isRunning, self.listening || self.speakingID != nil else { return }
                 self.note("the sound device changed: engine stopped")
                 if self.listening { self.finish(final: true) }
                 if self.speakingID != nil { self.engine.prepare(); try? self.engine.start(); _ = self.playIfReady() }
@@ -322,7 +354,8 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
         idleStop?.invalidate()
         idleStop = Timer.scheduledTimer(withTimeInterval: 6, repeats: false) { [weak self] _ in
             guard let self else { return }
-            if !self.listening && self.speakingID == nil && self.queue.isEmpty && self.engine.isRunning { self.player.stop(); self.engine.stop(); self.note("engine stopped (idle)") }
+            if !self.listening && self.speakingID == nil && self.queue.isEmpty && self.engine.isRunning { self.renewEngine(); self.note("engine stopped (idle)") }
+            if !self.listening && self.speakingID == nil && self.queue.isEmpty { SoundSession.shared.letGo() }
         }
     }
     private var idleStop: Timer?
@@ -376,7 +409,8 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
     private func speakNext() {
         guard speakingID == nil, !queue.isEmpty else { return }
         let (id, utterance, volume) = queue.removeFirst()
-        speakingID = id; buffersPlaying = 0; synthesisDone = false
+        speakingID = id; saying = (id, utterance, volume); buffersPlaying = 0; synthesisDone = false
+        if SoundSession.shared.use == .none { SoundSession.shared.take(.play) }
         let session = AVAudioSession.sharedInstance()
         note("speak \(id) \(utterance.speechString.count) chars, engine running \(engine.isRunning), listening \(listening), vp \(voiceProcessing), route \(session.currentRoute.outputs.map { $0.portType.rawValue }), volume \(session.outputVolume)")
         let generation = speakGeneration

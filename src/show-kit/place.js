@@ -2,10 +2,10 @@
 // there at once on any phone. place({ THREE, quality, name }) gives the shapes and the lights, and done() gives what a
 // venue must return (docs/PLAY_LEVELS.md). Metres; the floor's top is y = 0; the camera looks from +z; she stands round
 // 0, 0 and the yoga mat opens there after the show.
-import { named } from './name.js?v=0.20.71';
-import { disposeTree } from './dispose.js?v=0.20.71';
+import { named } from './name.js?v=0.20.73';
+import { disposeTree } from './dispose.js?v=0.20.73';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { looks } from './place-looks.js?v=0.20.71';
+import { looks } from './place-looks.js?v=0.20.73';
 
 export function place({ THREE, quality = 'normal', name }) {
   const group = new THREE.Group(), low = quality === 'low', mats = new Map(); group.name = `Yoga2Venue-${name}`;
@@ -40,7 +40,8 @@ export function place({ THREE, quality = 'normal', name }) {
       const c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 * h / w); const g = c.getContext('2d'); g.fillStyle = color; g.fillRect(0, 0, c.width, c.height); g.fillStyle = ink;
       let size = c.height * .6; g.textAlign = 'center'; g.textBaseline = 'middle'; do g.font = `800 ${size *= .95}px "PingFang TC","Noto Sans TC",sans-serif`; while (g.measureText(text).width > c.width * .9); g.fillText(text, c.width / 2, c.height / 2);
       const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
-      return put(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map, roughness: .7, ...(glow ? { emissive: 0xffffff, emissiveMap: map, emissiveIntensity: .7 } : {}) }), where, { turn, shadow: false });
+      const board = put(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map, roughness: .7, ...(glow ? { emissive: 0xffffff, emissiveMap: map, emissiveIntensity: .7 } : {}) }), where, { turn, shadow: false });
+      board.userData.sign = text; return board; // its words, for who cannot read the picture (flow/screen-words.js)
     },
     /** Light from everywhere (sky colour, ground colour), and the sun or the big lamp, with shadows. */
     air: (sky = 0xffffff, ground = 0x8a8478, strength = 1) => { const l = new THREE.HemisphereLight(sky, ground, strength); group.add(l); return l; },

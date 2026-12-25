@@ -6,10 +6,10 @@
 //   floor   who has the phone's sound now, her voice or the music: one place decides (floor.js)
 //   wish    「聲音：開／關」 (wish.js)
 // setMuted(on) silences all three at once; pause() / resume() are for pause.js.
-import { setupSoundUnlock } from './music.js?v=0.20.71';
-import { createFloor } from './floor.js?v=0.20.71';
-import { createCheerMusic, CHEERS, cheerScore } from './cheer.js?v=0.20.71';
-import { setupSoundWish } from './wish.js?v=0.20.71';
+import { setupSoundUnlock } from './music.js?v=0.20.73';
+import { createFloor } from './floor.js?v=0.20.73';
+import { createCheerMusic, CHEERS, cheerScore } from './cheer.js?v=0.20.73';
+import { setupSoundWish } from './wish.js?v=0.20.73';
 
 export { CHEERS, cheerScore };
 
@@ -20,6 +20,9 @@ export function createSoundOut({ window: w = globalThis.window, onRuntime = () =
   // One audio clock for the page: the cheer music plays on the shows' (where there is Web Audio at all).
   const cheer = makeCheer(music.audioContext ? { shared: () => music.audioContext(), wake: () => music.wake?.() } : {}); floor.wants(() => Boolean(cheer.wants));
   let muted = false, cheerHeld = false, speaker = null;
+  // Her voice and the music apart, for the AI the person has let in (flow/remote.js): null, as the person's button says; else as the AI has it.
+  const outside = { coach: null, music: null }, heard = part => outside[part] ?? !muted;
+  const apply = () => { const quiet = !heard('music'); music.setMuted(quiet); cheer.setMuted(quiet); if (!heard('coach')) speech.cancel(); };
   const speech = {
     /** What voice-session.js speaks with (it keeps one sentence at a time, the queue and the echo). */
     synthesis, Utterance,
@@ -37,16 +40,22 @@ export function createSoundOut({ window: w = globalThis.window, onRuntime = () =
   return {
     music, cheer, speech, floor,
     /** 「聲音：關」: the shows' music, the cheer music and her voice, together. */
-    setMuted(on) { muted = Boolean(on); music.setMuted(muted); cheer.setMuted(muted); if (muted) speech.cancel(); },
+    setMuted(on) { muted = Boolean(on); apply(); },
     get muted() { return muted; },
+    /** What is heard now: 'coach' (her voice) or 'music' (the shows', the cheers', their effects). */
+    heard,
+    /** The AI's own switch for one of the two; what the person's button says already needs none. */
+    turn(part, on) { outside[part] = Boolean(on) === !muted ? null : Boolean(on); apply(); },
+    /** The person pressed the button: it counts for both. */
+    asPerson() { outside.coach = outside.music = null; },
     // For pause.js: the cheer music stands still (a show's music is stopped and started by the show itself).
     pause() { if (cheer.playing) { cheerHeld = true; cheer.suspend?.(); } },
     resume() { if (cheerHeld) { cheerHeld = false; cheer.resume?.(); } },
     /** The 聲音 button and the wish it keeps (wish.js); the outputs are this module's own. */
     wish({ document, button, onRuntime: log = onRuntime, store, ...rest } = {}) {
-      return setupSoundWish({ document, button, onRuntime: log, ...(store ? { store } : {}), ...rest, outputs: { silence: on => this.setMuted(on), cheerState: () => cheer.state || 'none', cheerResume: () => cheer.resume(), cheerPrime: () => cheer.prime?.() } });
+      return setupSoundWish({ document, button, onRuntime: log, ...(store ? { store } : {}), ...rest, onPress: () => this.asPerson(), isOn: () => heard('coach') || heard('music'), outputs: { silence: on => this.setMuted(on), cheerState: () => cheer.state || 'none', cheerResume: () => cheer.resume(), cheerPrime: () => cheer.prime?.() } });
     },
     /** For the debug bundle. */
-    get diagnostics() { return { muted, music: { context: music.context, blocked: music.blocked, ran: music.ran, tapped: music.tapped, last: music.last }, cheer: cheer.state || 'none', floor: floor.diagnostics, speech: speech.supported }; },
+    get diagnostics() { return { muted, coachHeard: heard('coach'), musicHeard: heard('music'), music: { context: music.context, blocked: music.blocked, ran: music.ran, tapped: music.tapped, last: music.last }, cheer: cheer.state || 'none', floor: floor.diagnostics, speech: speech.supported }; },
   };
 }

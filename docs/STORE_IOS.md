@@ -22,7 +22,7 @@ ios/package.sh --store --team TEAMID    # 付費團隊的 ID；做出 ios/build/
 ios/package.sh --store --own --team TEAMID    # 自己用的 TestFlight：多了連自己主機的線（docs/REMOTE.md）
 ```
 
-**送審只能用沒有 `--own` 的那一版**：連主機的線（雲端的 AI、我的 LLM）不在程式裡，也不在頁面上，備註不用提（#2387）。兩種都能上傳 TestFlight；在 App Store Connect 選版本時看建置號碼，打包時會印「for review」或「for the owner」。
+**送審只能用沒有 `--own` 的那一版**：連主機的線（雲端的 AI）不在程式裡，也不在頁面上，備註不用提（#2387）。兩種都能上傳 TestFlight；在 App Store Connect 選版本時看建置號碼，打包時會印「for review」或「for the owner」。
 
 上傳：用 App Store 上的「Transporter」App 把 `.ipa` 拖進去（人登入自己的帳號）。處理完會出現在 App Store Connect 的 TestFlight；從那裡裝到 iPhone 不用接 Mac。
 

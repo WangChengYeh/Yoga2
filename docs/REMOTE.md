@@ -14,17 +14,27 @@ ChengYeh（2026-12-25）：「開啟時必須講明，所有資訊都給外部LL
 
 | | 平常（沒有外部 AI） | 外部 AI 連上時 | 誰能開關 |
 |---|---|---|---|
-| **3D 畫面**（教練和場景） | 只在手機上 | `screenshot` 拿一張 JPEG | — |
+| **3D 畫面**（教練和場景） | 只在手機上 | 文字：`describe_screen`，`get_state` 的 `screen` 也有，說在哪裡、教練在哪邊、面向哪裡、左邊右邊各有什麼、下面在問什麼（`src/flow/screen-words.js`，照 3D 場景裡真的在畫面內、有名字的東西算；被擋住的也可能列出來）。圖：`screenshot` 拿一張 JPEG | — |
+| **拍教練的鏡頭** | 程式自己運鏡，使用者用手指或說的調 | `camera`（特寫、全身、正面、左右、背面、拉近拉遠、升降、還原）、`camera_to`（自己填角度和距離），上課、表演、小鎮都能用，跟著她走；換地方自動還原。現在的角度和距離在 `get_state` 的 `view`：`turn` 繞著她幾度（0 正面、90 她的左邊）、`up` 比她的眼睛高幾度、`distance` 幾公尺 | 使用者，或 AI |
 | **相機畫面**（使用者本人） | 只在手機上算姿勢，不存、不送 | `camera_picture` 拿一張 JPEG；拿的時候畫面上寫「外部 AI 正在看相機」。相機沒開就回答沒開，不給舊的 | 打開：只有使用者自己按。關掉：使用者，或 AI 用 `camera_off` |
 | **姿勢** | 在手機上算，給提醒和分數用 | `get_pose`：關節、分數、提醒的話；這堂課的紀錄在 `get_context` | 跟著相機 |
 | **嘴巴有沒有在動** | 看到嘴巴在動才聽（[VOICE.md](VOICE.md)） | 不變 | 跟著相機 |
-| **App 的麥克風** | 聲音轉成字，做口令和回答；錄音不存 | AI 拿得到**辨識出來的字**（`get_talk`），拿不到錄音 | 使用者，或 AI 用 `set_microphone`；相機關著時 AI 開不了，因為那樣會連相機一起打開 |
-| **外部 AI 自己的麥克風** | — | 是那個 AI 的 App 在聽，和 Yoga 無關。它自己在聽時，先把 App 的麥克風關掉，才不會兩邊都回答 | 在那個 AI 的 App 裡 |
-| **教練的聲音** | 口令、提醒、回答 | 只有一個聲音：AI 要說的話用 `say` 交給教練，`is_speaking` 問她講完沒 | 使用者 |
+| **App 的麥克風** | 聲音轉成字，做口令和回答；錄音不存 | AI 拿得到**辨識出來的字**（`get_talk`），拿不到錄音 | 外部 AI 一來就先關著；使用者，或 AI 用 `set_microphone` 再打開。別的 App 在通話時、相機關著時 AI 開不了（後者會連相機一起打開） |
+| **外部 AI 自己的麥克風** | — | 是那個 AI 的 App 在聽，和 Yoga 無關 | 在那個 AI 的 App 裡 |
+| **教練的聲音** | 口令、提醒、回答 | 只有一個聲音：AI 要說的話用 `say` 交給教練，`is_speaking` 問她講完沒 | 使用者，或 AI 用 `set_sound`（`coach`） |
+| **音樂和音效** | 表演、跳舞時的配樂 | 不變 | 使用者，或 AI 用 `set_sound`（`music`） |
 | **App 自己的 AI**（本機） | 在手機上回答和給提醒 | 還是照常；兩邊會搶著回答時，AI 用 `set_local_ai` 關掉它 | 使用者，或 AI |
-| **課程、設定、裝置** | 在手機上 | `get_context` 一次給齊 | `set_option` 等 |
+| **課程、設定、裝置** | 在手機上 | `get_context` 一次給齊 | `get_settings`、`set_setting`：選單裡的每一項；做不到的和原因寫在 `src/flow/remote-menu.js` |
 
-AI 關掉的麥克風和本機 AI，在開關關掉、AI 十分鐘沒有動靜，或 App 被系統關掉後重新打開時，會還原成使用者原來的樣子；使用者中間自己改過的不動（`createBorrowed`）。
+| **效能** | 選單的「效能監測」 | `get_performance`：3D、相機、辨識每秒幾次，App 用的 CPU 和 GPU 時間（估算）、顯示卡記憶體、發熱、錯誤。拿不到的寫原因，不猜。不用先打開「開發者選項」 | `set_setting`、`performance_mark` |
+| **貓、問答、房間裡的選擇** | 使用者點 | `get_state` 的 `cats`、`question`；`look_at_cat`、`leave_cat`、`choose` | 使用者，或 AI；會拿掉東西、送照片、給字串或綁定碼的選項只有使用者能按 |
+| **教練的骨架** | 照課程做 | `get_skeleton`；`hold_pose`、`move_joint`、`undo_joint`、`save_pose` | AI |
+| **教練的 GLB** | 存在手機上 | `get_coach_file`、`add_coach_file`、`restore_coach` | 使用者，或 AI |
+| **課程包** | 存在手機上 | `get_course_pack`（清單、格式說明、整包下載）、`add_course_pack`、`restore_course_pack` | 使用者，或 AI |
+
+**原則**（ChengYeh 2026-12-26）：AI 連上時，擁有人的權限；人按得到的，AI 都要做得到。頁面上每一個按鈕和欄位都要在 `src/flow/remote-menu.js` 有一個位置：設定、有自己的指令，或寫明為什麼只留給人。多一個按鈕沒寫，`tests/remote-menu.test.js` 就不過。
+
+AI 動過的麥克風、聲音和本機 AI，在開關關掉、AI 十分鐘沒有動靜，或 App 被系統關掉後重新打開時，會還原成使用者原來的樣子；使用者中間自己改過的不動（`createBorrowed`）。
 
 **不給**：key、密碼、登入資料、麥克風的錄音。錄音不給是因為 Claude 的文件只寫了收文字和圖，ChatGPT 的沒寫能收聲音，給了也聽不到。
 
@@ -39,6 +49,17 @@ AI 關掉的麥克風和本機 AI，在開關關掉、AI 十分鐘沒有動靜�
 
 `get_context` 內容長，每頁約 2 萬字（Claude 的 App 單次約 15 萬字，Claude Code 約 2.5 萬 token；ChatGPT 沒有寫上限），有下一頁時回答裡有 `next`，不會默默截斷。之後用 `since` 只拿新的。姿勢每 2 秒記一筆，和說過的話都只放在記憶體，開關一關就清掉（`src/flow/remote-diary.js`）。
 
+## AI 模式
+
+⋯ →「語音與 AI」→「AI 模式」，兩種選一種（`src/flow/ai-mode.js`）：
+
+| 模式 | 誰想 | 誰操作 App |
+|---|---|---|
+| 手機的 AI（預設） | 手機上的小模型 | App 自己的規則和小模型 |
+| 讓 Claude 或 ChatGPT 操作（MCP） | Claude 或 ChatGPT，在它們自己的 App 裡說 | 它們，經過同一個 Wi-Fi 或雲端；各有自己的開關 |
+
+選回「手機的 AI」，兩個開關馬上關掉，AI 借用的麥克風、聲音和本機 AI 還原。選 MCP 不會自己打開，要按開關、看過同意才開。
+
 ## 使用者怎麼開
 
 1. ⋯ →「語音與 AI」→「AI 模式」選「讓 Claude 或 ChatGPT 操作（MCP）」，下面才會出現「讓 AI 操作（同一個 Wi-Fi）」，把它打開。預設關著；打開後會記住，⋯ 上有一個綠點。
@@ -51,7 +72,56 @@ App 要在畫面上才連得到；手機鎖住或切走就停，回來自己再�
 
 ## 只有一個聲音
 
-ChengYeh（2026-12-25）：「你负责听，然后把想要做的事情交给 App。你开口的部分交给 App 开。」連上的 AI 只負責聽；要對使用者說的話用 `say`，由教練說，排在她自己的話後面。`is_speaking` 問她現在有沒有在講話。有 AI 連上時，她的聲音照常。
+ChengYeh（2026-12-25）：「你负责听，然后把想要做的事情交给 App。你开口的部分交给 App 开。」連上的 AI 只負責聽；要對使用者說的話用 `say`，由教練說，排在她自己的話後面。`is_speaking` 問她現在有沒有在講話。有 AI 連上時，她的聲音照使用者的開關，AI 可以用 `set_sound` 把教練說話和音樂分開開關；`get_state` 的 `sound` 說現在各自開著沒。
+
+## 用說的加一堂課、改一堂課
+
+1. AI 先用 `get_course_pack`（不寫 `pack`）讀清單、格式說明和一個完整的小範例。要改現有的，用 `pack` 下載整包；使用者改過的那一份優先，不是內建的。
+2. 寫好用 `add_course_pack` 送進來。和手動上傳用同一套檢查（`src/courses/pack.js`）；沒過會說第幾個動作、第幾步、哪一欄錯，改好再送。
+3. 過了就出現在課程清單，頁面重新載入，畫面上寫一句加了哪一堂；AI 用 `start_lesson` 開始上。
+4. 同一個 `id` 取代舊的，換一個 `id` 和名稱就兩堂都留著，由 AI 決定。舊的都留著：`restore_course_pack` 或選單的「退回上一版」可以退回去，再退一次又回來；內建的一直都在。
+5. 沒有指定課程時，打開的是使用者最後加的那一包的第一堂；舊課在課程清單裡照樣選得到。
+
+基本課程一、二和訓練課程是程式寫的，下載時換成課程包的寫法：每一句口令是一步，姿勢照那時候的樣子寫。繞圈這種連續的動作會變成一步一步。改好的是另外一堂，原來的還在。
+
+`tests/remote-packs.test.js` 把整條從頭跑到尾。
+
+## 專家用說的改姿勢
+
+專家說哪裡不對，AI 動 Luna 的關節，停在那裡給專家看，直到專家說對，再存成課。
+
+1. `hold_pose` 停在一個姿勢；`get_skeleton` 讀每個關節的位置（公分）和角度，左右前後都照 Luna 自己。
+2. `move_joint` 一次動一個關節：哪一個、往哪邊、幾度，例如 `trunk` 往 `up` 25 度是「上半身打直」。一步一步疊上去，`undo_joint` 退回。腳照樣踩在墊子上，重心照樣在腳上面。
+3. AI 用 `screenshot` 和 `get_skeleton` 看，專家看手機。App 不會擋下真人做不到的角度，由專家判斷。
+4. `save_pose` 存起來：`new` 是新的一堂，舊的留著；`replace` 換掉原來那一堂，可以用 `restore_course_pack` 退回去。同一個動作裡一樣的姿勢一起改。
+
+課程包裡寫成姿勢的 `adjust`（`src/coach/lesson/adjust.js`），下載下來看得到、改得到。課程裡的左右是練的人自己的，存的時候會換過來。
+
+## 教練的 GLB
+
+- `get_coach_file` 分段下載現在的教練（base64，一段 30000 個位元組）；`add_coach_file` 換上一個，給 https 網址讓 App 自己下載，或分段送。最多 30 MB。
+- 和手動匯入同一套檢查（[GLB_IMPORT.md](GLB_IMPORT.md)）：沒過說原因，教練不變；過了就地換上，表演中等演完。只存在這支手機上，和 App 自己的 Luna 無關。
+- 被換下來的那一個留著：`restore_coach` 的 `previous` 退回去，再退一次又回來；`luna` 換回 App 自己的 Luna。
+- 經過主機時一小時最多 1200 個要求，一個 6 MB 的檔案要 200 多個；大檔案用網址比較快。
+
+## 畫面換了，主動告訴 AI
+
+照 MCP 的 Events 擴充（`io.modelcontextprotocol/events`，[SEP-3415](https://modelcontextprotocol.io/seps/3415-events-extension)），`src/flow/remote-events.js`。只有 2026-07-28 版的連線有；舊版的連線不變。
+
+- 兩種事件：`screen.changed`（換地方、換關卡、換教練、下面的問題或選項變了，附畫面的文字說明）、`lesson.changed`（開始、停下、換動作、上完）。
+- 送法是 `poll`：AI 的程式每 3 秒用 `events/poll` 來問，只拿得到上次之後發生的事。最後 100 件留在記憶體；換課程會重新載入頁面，那時從頭算，回答會說 `truncated`。
+- **還沒有的**：一直開著的連線（`push`）和 `webhook`，要改兩支手機的 server 和主機。
+- 誰收得到要看那個 AI 的程式支不支援；不支援的，照樣用 `get_state` 和 `describe_screen` 自己看。
+
+## 和別的 App 的聲音
+
+ChengYeh（2026-12-26）：「我们应该要支援整个是混音的」。使用者可能一邊和別的 App 通話，一邊用 Yoga。
+
+- 教練說話、音樂、音效一律和別的 App 混音，不要別的 App 停下來。
+- 麥克風的順序：**別的 App 的通話 → 連上的 AI → Yoga 自己**。通話時 Yoga 不聽，畫面上會說；通話結束自己恢復，使用者的開關不變。`get_state` 的 `call_elsewhere` 說現在是不是這樣。
+- 外部 AI 來的第一個要求，App 的麥克風就關起來（只關一次；之後 AI 打開的、使用者自己按的都算數）。
+- iPhone 不告訴 App 別人是在通話還是在放不能混音的聲音（例如音樂 App），所以兩種都當通話，Yoga 先不聽。
+- 沒有要說的話、也沒有在聽的時候，App 不佔用聲音。iPhone 由 `ios/Yoga2/SoundSession.swift` 一個檔案管，網頁那一半是 `src/devices/platform/sound-session.js`。
 
 ## 介面
 
@@ -139,90 +209,14 @@ Claude / ChatGPT ──https /mcp（OAuth）──▶ 主機（report-server）�
 
 登入的規則照官方文件：[Claude](https://claude.com/docs/connectors/building/authentication)、[ChatGPT](https://developers.openai.com/apps-sdk/build/auth)。ChatGPT 不接受固定的 key，所以兩邊都用 OAuth。
 
-## 用我的 Mac 當 AI
+### Android 開發版的線
 
-ChengYeh（2026-12-25）：App 需要外部 LLM 時，全部導向他的 MacBook，由 Mac 當他的 LLM 服務。方向和上面相反：不是 AI 來操作 App，是 App 去問 AI。只有 iPhone 的開發版和 TestFlight，還有 Android 的開發版，跟「讓雲端的 AI 操作」用同一條線、同一次配對。
-
-**AI 模式**（`src/flow/ai-mode.js`），人（2026-12-25）：「有多種模式：mcp or 導向我的LLM」。三種選一種：
-
-| 模式 | 誰想 | 誰操作 App |
-|---|---|---|
-| 手機的 AI（預設） | 手機上的小模型 | App 自己的規則和小模型 |
-| MCP | Claude 或 ChatGPT，在它們自己的 App 裡說 | 它們，經過同一個 Wi-Fi 或雲端；各有自己的開關 |
-| 我的 LLM | Mac 上的 Claude，對 Yoga App 說 | App 照它的回答做 |
-
-一次只有一種，不會有兩個 AI 搶著操作。換模式時，前一個馬上斷開，它關掉的麥克風和本機 AI 還原；選了「我的 LLM」，已經登入的 Claude、ChatGPT 會被 App 拒絕（403，說明原因），登入還在，切回 MCP 就能再用。切到 MCP 不會自己打開，要按那個開關、看過同意才開。
-
-一句話怎麼走：
-
-1. 固定口令（暫停、慢一點、去第 2 關），和畫面上的按鈕用講的（打開相機、截圖、回報問題和接著的那一句），先由 App 的規則做，**不送出去**。上課、表演、小鎮都一樣。
-2. 其他的話，加上 App 的狀態、姿勢、最近 8 句話和指令清單，沿手機打給主機的 WebSocket 送出（`src/flow/mac-ai.js`、`CloudLink.swift` 的 `cloud-ask`）。問到自己的姿勢或樣子（「我的背有直嗎」「我蹲得夠低嗎」「哪裡做錯了」「你看得到我嗎」）才附相機畫面；「想去看海」、說到痛的（「我腰痛可以做嗎」）不附。
-3. 主機交給 Mac 上的 Claude Code（`report-server/mac_llm.py`），它回一個 JSON：教練要說的話，和要做的指令。
-4. App 用外部 AI 那一份清單（`remote-commands.js`）檢查每個指令再做，話由教練說。
-
-Mac 沒開或在睡、超過 20 秒、額度用完或沒登入：教練說一次原因（線已經斷了、沒有送出去的那一句也說），改由手機的 AI 回答；Mac 又答過一次之後再斷，才再說。連不到、額度用完、沒登入時，一分鐘內不再試。
-
-issue 2338。
-
-### 為什麼 LLM 不直接呼叫指令
-
-交代的寫法是讓 LLM 用現有的指令操作 App。改成「它只寫要做什麼，App 來做」，因為：
-
-- **它一個工具都沒有**，讀檔、跑程式、上網都做不到，不用靠權限擋。話或圖裡有人叫它做壞事，最多也只是一句話，或清單裡的一個指令。
-- 一句話只要問一次；讓它呼叫指令，要來回兩三次。
-
-### 怎麼保護
-
-| 做法 | 在哪裡 |
-|---|---|
-| 只有配對過的那一支手機：走它的 WebSocket，沒有另外開網址 | `cloud_remote.py` `serve_phone` |
-| 預設是手機的 AI；選「我的 LLM」時先看同一份同意說明 | `ai-mode.js` |
-| 主機的開關預設關 | `mac_llm.py on`／`off` |
-| 沒有工具、沒有 MCP、不讀這台 Mac 的設定和記憶、在空資料夾裡跑、不給主機的環境變數；啟動時看到它有任何工具就不用 | `mac_llm.py` `Claude` |
-| 相機、麥克風和 App 的 AI，它不能開關 | `mac-ai.js` `NOT_HERE` |
-| 同時一個問題；一句 500 字內；一小時 120 次、一天 600 次 | `mac_llm.py` |
-| 不存、不記內容：不寫對話檔、不印、不進日誌；App 的紀錄只有代號和秒數 | `mac_llm.py`、`mac-ai.js` |
-
-App 和 repo 裡沒有任何金鑰或登入資料。登入的是 Mac 上的 Claude Code，由使用者自己登入。
-
-### 帳號的規定和額度（2026-12-25 查）
-
-- **只能自己用。** Anthropic 不准產品讓它的使用者用 claude.ai 的登入或額度（[法律與合規](https://code.claude.com/docs/en/legal-and-compliance)、[Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview)），帳號也不能給別人用（[消費者條款](https://www.anthropic.com/legal/consumer-terms)第 2 條）。所以只給擁有者配對的手機；要給別人用，必須改成 API key。
-- **自己一個人這樣用，沒有明文准，也沒有明文禁。** 消費者條款第 3 條限制自動化存取，除非另外准許；Claude Code 的文件有腳本用的 `claude -p`，但也說訂閱的登入是給平常使用。這是我們的讀法，不是法律意見；要確定就問 Anthropic，或用 API key。
-- **額度跟平常共用**：`claude -p` 算在方案的 5 小時和每週額度裡，跟 Claude 和 Claude Code 同一份（[說明](https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan)）。原本說要改成另外計算，後來暫停了。
-- `--bare` 不能用訂閱的登入，所以不用它。
-
-### 換別的 LLM
-
-`mac_llm.py` 的 `Claude` 類別有兩個方法：`ready(rules)` 先開好一個等問題的程式，`ask(program, message, picture, seconds)` 拿回文字。換 Codex 就再寫一個一樣的類別，交給 `MacLLM(llm=…)`；它也必須沒有工具。
-
-### 打開
-
-在主機的 Mac 上（Claude Code 要先登入：`claude auth login`）：
-
-```bash
-python3 report-server/mac_llm.py try      # 量一句話要幾秒，也看得出登入了沒
-python3 report-server/mac_llm.py on       # 關掉：off
-```
-
-再到 App 的 ⋯ →「語音與 AI」→「AI 模式」選「我的 LLM（我的 Mac）」。配對沿用原來的，不用重新配對。
-
-**Android**（2026-12-26，只有開發版；要上架的版本裡沒有這段程式，`src/release/…/CloudLink.java` 是空的）：和 iPhone 同一條線、同一套規則，雲端的 AI 和「我的 LLM」都走它。
+**Android**（2026-12-26，只有開發版；要上架的版本裡沒有這段程式，`src/release/…/CloudLink.java` 是空的）：和 iPhone 同一套規則。
 
 - `CloudLink.java`（`src/debug`）：開關、key（放在不備份的資料夾）、斷了隔 1、2、5、10、30 秒再打、離開 App 就掛斷。`HostLine.java`：WebSocket，憑證一定要是主機的。
-- 要等的事（配對、問 Mac）先回 `{"later":true}`，答案之後用號碼送給 `window.__yoga2Remote.later`：Android 的橋當場回答時，整個頁面會停住。
+- 要等的事（配對）先回 `{"later":true}`，答案之後用號碼送給 `window.__yoga2Remote.later`：Android 的橋當場回答時，整個頁面會停住。
 - 雲端 AI 的問題用負的號碼，Wi-Fi 的用正的，回答不會送錯邊。
 - 測試時可以指到電腦上的主機：`adb reverse tcp:8791 tcp:8791`，啟動時加 `--ez selftest true --es cloudHost 127.0.0.1:8791`。這時用另一把 key，真的 key 不會送過去。
-
-**真的 Claude 一句話幾秒**（2026-12-26，Mac 上直接問主機的程式，送的是 App 真的會送的指令清單，加上真的關卡和課程名單）：
-
-| 問什麼 | 用哪個 | 秒數 |
-|---|---|---|
-| 說話，程式已經先準備好 | Haiku | 中位數 1.4（1.2 到 1.6，8 句） |
-| 說話，剛開始第一句 | Haiku | 約 3 |
-| 附相機畫面（用畫出來的人測，不是真人） | Sonnet | 4.0 到 6.6（5 句，不含啟動） |
-
-原本要 5 到 11 秒，還有兩句超過 20 秒：它回答前先想 3 到 5 秒，現在關掉（`mac_llm.py` 的 `QUICK`）；Mac 很忙時（負載 100 左右）光啟動就等過 31 秒，這個沒辦法改，會退回手機的 AI。有圖時 Haiku 只照 App 的狀態說，沒看圖，所以改用 Sonnet。**還沒量**：從真的手機經過主機來回。
 
 ## 測試
 

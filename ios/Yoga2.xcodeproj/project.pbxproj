@@ -11,6 +11,7 @@
 		A10000000000000000000002 /* PracticeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000002 /* PracticeView.swift */; };
 		A100000000000000000000C2 /* RemoteServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A200000000000000000000C2 /* RemoteServer.swift */; };
 		A100000000000000000000C3 /* CloudLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = A200000000000000000000C3 /* CloudLink.swift */; };
+		A100000000000000000000C5 /* SoundSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = A200000000000000000000C5 /* SoundSession.swift */; };
 		A100000000000000000000C1 /* RemoteGuard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A200000000000000000000C1 /* RemoteGuard.swift */; };
 		A100000000000000000000B1 /* AudioGuard.m in Sources */ = {isa = PBXBuildFile; fileRef = A200000000000000000000B1 /* AudioGuard.m */; };
 		A10000000000000000000003 /* SpeechBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000003 /* SpeechBridge.swift */; };
@@ -33,6 +34,7 @@
 		A20000000000000000000002 /* PracticeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PracticeView.swift; sourceTree = "<group>"; };
 		A200000000000000000000C2 /* RemoteServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteServer.swift; sourceTree = "<group>"; };
 		A200000000000000000000C3 /* CloudLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudLink.swift; sourceTree = "<group>"; };
+		A200000000000000000000C5 /* SoundSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundSession.swift; sourceTree = "<group>"; };
 		A200000000000000000000C1 /* RemoteGuard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteGuard.swift; sourceTree = "<group>"; };
 		A200000000000000000000B1 /* AudioGuard.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = AudioGuard.m; sourceTree = "<group>"; };
 		A200000000000000000000B2 /* AudioGuard.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = AudioGuard.h; sourceTree = "<group>"; };
@@ -79,6 +81,7 @@
 				A20000000000000000000002 /* PracticeView.swift */,
 				A200000000000000000000C2 /* RemoteServer.swift */,
 				A200000000000000000000C3 /* CloudLink.swift */,
+				A200000000000000000000C5 /* SoundSession.swift */,
 				A200000000000000000000C1 /* RemoteGuard.swift */,
 				A20000000000000000000003 /* SpeechBridge.swift */,
 				A200000000000000000000B1 /* AudioGuard.m */,
@@ -186,6 +189,7 @@
 				A10000000000000000000002 /* PracticeView.swift in Sources */,
 				A100000000000000000000C2 /* RemoteServer.swift in Sources */,
 				A100000000000000000000C3 /* CloudLink.swift in Sources */,
+				A100000000000000000000C5 /* SoundSession.swift in Sources */,
 				A100000000000000000000C1 /* RemoteGuard.swift in Sources */,
 				A10000000000000000000003 /* SpeechBridge.swift in Sources */,
 				A100000000000000000000B1 /* AudioGuard.m in Sources */,
@@ -263,7 +267,7 @@
 					"-weak_framework",
 					FoundationModels,
 				);
-				MARKETING_VERSION = 0.20.71;
+				MARKETING_VERSION = 0.20.73;
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.wangchengyeh.yoga2;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_OBJC_BRIDGING_HEADER = "Yoga2/Yoga2-Bridging-Header.h";
@@ -303,7 +307,7 @@
 					"-weak_framework",
 					FoundationModels,
 				);
-				MARKETING_VERSION = 0.20.71;
+				MARKETING_VERSION = 0.20.73;
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.wangchengyeh.yoga2;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_OBJC_BRIDGING_HEADER = "Yoga2/Yoga2-Bridging-Header.h";

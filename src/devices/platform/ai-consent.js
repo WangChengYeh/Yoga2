@@ -1,7 +1,7 @@
 // 裝置・打開「讓 AI 操作」之前 (docs/REMOTE.md, issue 2297). The person, 2026-12-25: 「開啟時必須講明，所有資訊都給外部LLM」. Asked each time either switch goes from off to on,
 // over the Wi-Fi or through the cloud; nothing is opened before 「同意並開啟」. The app's native side takes 'on' only with AGREED (RemoteGuard.agreed),
 // so a page that did not ask cannot open it, and whoever had it on before these words starts with it off.
-import { el } from '../display/dom.js?v=0.20.71';
+import { el } from '../display/dom.js?v=0.20.73';
 export const AGREED = 'agreed-2'; // another number when the words change in meaning: then everybody is asked again
 /** → Promise<boolean>. */
 export function askConsent(document) {

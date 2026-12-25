@@ -1,6 +1,6 @@
-import { lifeAt } from './life.js?v=0.20.71';
+import { lifeAt } from './life.js?v=0.20.73';
 import * as THREE from 'three';
-import { motionAt } from './course.js?v=0.20.71';
+import { motionAt } from './course.js?v=0.20.73';
 
 // Normalize the actual asset's forward direction before framing it. A camera
 // on +Z must see the face even when an imported GLB uses another forward axis.
@@ -14,8 +14,8 @@ export const TURN_OUT_LUNGE = .8;
 // The hip hinge keeps a straight back up to here (半前彎 is 92°); a deeper fold rounds and hangs (rig, fold).
 export const FOLD_FLAT = THREE.MathUtils.degToRad(100);
 // Her weight (地心引力, #1496): one table, src/coach/body/mass.js.
-export { BODY_MASS } from '../body/mass.js?v=0.20.71';
-import { BODY_MASS, SKIN, SKIN_MARK, skinLow, LIMB_SKIN } from '../body/mass.js?v=0.20.71';
+export { BODY_MASS } from '../body/mass.js?v=0.20.73';
+import { BODY_MASS, SKIN, SKIN_MARK, skinLow, LIMB_SKIN } from '../body/mass.js?v=0.20.73';
 export function prepareStandingCoach(model, {boneMap={},life=null}={}) {
   const bones = [];
   model.traverse((object) => {
@@ -998,6 +998,28 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
   const HAND_THICK = .015, WRIST_THICK = .03, headRest = head ? head.getWorldQuaternion(new THREE.Quaternion()).invert() : null;
   const swung = (way, out, by) => { const side = out.clone().addScaledVector(way, -out.dot(way)).normalize(); return way.clone().multiplyScalar(Math.cos(by)).addScaledVector(side, Math.sin(by)); };
   let deepest = null; const HEAD_OVER = .05 /* m: more than the body simulator's touch, so an ear by the mat holds nothing */;
+  // Her joints moved one by one on top of the pose (adjust.js), each in its turn, from the trunk outward as they are written.
+  const PARTS = { trunk: [['Hips'], 'Neck'], waist: [['Spine', 'Spine1', 'Spine2'], 'Neck'], chest: [['Spine2'], 'Neck'], neck: [['Neck'], 'Head'], head: [['Head'], null], collar: [['Shoulder'], 'Arm'], arm: [['Arm'], 'ForeArm'], elbow: [['ForeArm'], 'Hand'], wrist: [['Hand'], 'HandMiddle1'], hip: [['UpLeg'], 'Leg'], knee: [['Leg'], 'Foot'], ankle: [['Foot'], 'ToeBase'], toes: [['ToeBase'], null] };
+  const WAYS = { forward: [0, 0, 1], back: [0, 0, -1], left: [1, 0, 0], right: [-1, 0, 0], up: [0, 1, 0], down: [0, -1, 0] };
+  const headUp = head ? new THREE.Vector3(0, 1, 0).applyQuaternion(head.getWorldQuaternion(new THREE.Quaternion()).invert()) : null, partDir = new THREE.Vector3(), partWay = new THREE.Vector3(), partAxis = new THREE.Vector3();
+  function adjustJoints(list) {
+    for (const { joint, toward, degrees } of list) {
+      const [, side, name] = /^(?:(left|right)_)?(.+)$/.exec(joint), full = (n) => find(`${side ? side[0].toUpperCase() + side.slice(1) : ''}${n}`), by = degrees * Math.PI / 180;
+      if (name === 'fingers') { const hand = full('Hand'), f = handFrames.get(hand); if (!f) continue; // about the width of the palm, every joint of a finger as much, the thumb half
+        hand.traverse((b) => { if (b === hand || !b.isBone || !rest.has(b)) return; const q = hand.getWorldQuaternion(new THREE.Quaternion()), across = f.length.clone().cross(f.palm).applyQuaternion(q).normalize(); turn(b, across, (toward === 'curl' ? 1 : -1) * by * (/Thumb/.test(b.name) ? .5 : 1)); }); continue; }
+      const [names, tip] = PARTS[name], bones = names.map(full).filter(Boolean), end_ = tip && (full(tip) ?? find(tip)); if (!bones.length) continue;
+      const stood = name === 'trunk' ? legs.map((l) => l.upLeg.getWorldQuaternion(new THREE.Quaternion())) : null;
+      for (const bone of bones) {
+        if (end_) partDir.subVectors(end_.getWorldPosition(end), bone.getWorldPosition(origin)).normalize(); else if (bone === head) partDir.copy(headUp).applyQuaternion(bone.getWorldQuaternion(worldQ)).normalize(); else own(partDir.set(0, 0, 1));
+        if (/^turn_/.test(toward)) { partAxis.copy(partDir); if (partDir.y < 0) partAxis.negate(); turn(bone, partAxis.clone(), (toward === 'turn_left' ? 1 : -1) * by / bones.length); continue; }
+        own(partWay.set(...WAYS[toward])); partAxis.crossVectors(partDir, partWay); const far = Math.atan2(partAxis.length(), partDir.dot(partWay)); if (far < 1e-3) continue;
+        if (partAxis.lengthSq() < 1e-6) own(partAxis.set(1, 0, 0)); turn(bone, partAxis.normalize().clone(), Math.min(by, far) / bones.length);
+      }
+      if (stood) legs.forEach((l, i) => setWorld(l.upLeg, stood[i]));
+    }
+  }
+  const lowest = () => Math.min(...[...rest.keys()].map((b) => skinLow(b)?.[1] ?? b.getWorldPosition(origin).y));
+  const raiseBy = (by) => { if (!by || !hips?.parent) return; hips.getWorldPosition(origin); origin.y += by; hips.position.copy(hips.parent.worldToLocal(origin)); hips.updateWorldMatrix(false, true); };
   const LEAVE = .3; // how much of the way down (floor.on) the standing pose lasts
   const poseNow = (time, movement = 'reach', motion = null) => {
     for (const [bone, q] of rest) bone.quaternion.copy(q);
@@ -1010,7 +1032,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     // Floor poses (下犬式、貓牛式、眼鏡蛇式、嬰兒式, issue 1464), filmed from the side: every part is aimed in her own
     // side plane (forward and up), then she is lowered until her lowest part rests on the floor, centred on the mat.
     if (motion.floor?.on > 0 && hips && legs.length === 2 && legs.every((l) => l.leg && l.foot)) {
-      floorPose(motion.floor); halfway(); if (motion.floor.on >= LEAVE) return;
+      floorPose(motion.floor); if (motion.adjust?.length) { const stood = lowest(); adjustJoints(motion.adjust); raiseBy(stood - lowest()); } halfway(); if (motion.floor.on >= LEAVE) return;
       // Leaving the standing pose (and coming back to it): from one to the other, not from one frame to the next.
       const k = motion.floor.on / LEAVE, down = [...rest.keys()].map((bone) => bone.quaternion.clone()), at = hips.position.clone();
       poseNow(time, movement, { ...motion, floor: null });
@@ -1236,6 +1258,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
       const look = (lunge.front === 'left' ? 1 : -1) * 1.25 * Math.min(1, lunge.stride / .5); // not all the way round: from a face in profile the pose model takes the whole body for side-on
       turn(neck, up, look * .45); turn(head, up, look * .55);
     }
+    if (motion.adjust?.length) adjustJoints(motion.adjust);
     balance(treeing); if (shinHand) onShin(...shinHand);
     // Her lower sole is on the mat by its own skin, whichever way it is turned.
     if (Number.isFinite(stoodOn) && stoodOn !== null && hips?.parent && !motion.legSwing && !motion.bounce) { hips.getWorldPosition(origin); origin.y -= soles() - stoodOn; hips.position.copy(hips.parent.worldToLocal(origin)); hips.updateWorldMatrix(false, true); }

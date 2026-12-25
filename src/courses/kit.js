@@ -1,4 +1,5 @@
-import { speechMs } from '../devices/sound-out/speaker.js?v=0.20.71';
+import { mixAdjust } from '../coach/lesson/adjust.js?v=0.20.73';
+import { speechMs } from '../devices/sound-out/speaker.js?v=0.20.73';
 // Shared pieces for lesson files: easing, arm angles and the standing base pose.
 // armAngle/left/right: arm angle from hanging down, in the body's frontal plane
 // (radians); forearm: the same for the forearm (equal = straight elbow).
@@ -48,7 +49,7 @@ const lunges = (a, b, k) => {
   if (same) return mix(a, b, k); if (!b.stride) return mix(a, none(b, a), k); if (!a.stride) return mix(none(a, b), b, k);
   return k < .5 ? mix(a, none(b, a), k * 2) : mix(none(a, b), b, k * 2 - 1);
 };
-const between = (from, to, k) => { const now = through(from, to, k); return from.lunge && to.lunge ? { ...now, lunge: lunges(from.lunge, to.lunge, k) } : now; };
+const between = (from, to, k) => { const { adjust: a, ...one } = from, { adjust: b, ...two } = to, now = through(one, two, k), adjust = mixAdjust(a, b, k); return { ...now, ...(one.lunge && two.lunge ? { lunge: lunges(one.lunge, two.lunge, k) } : {}), ...(adjust ? { adjust } : {}) }; };
 const through = (from, to, k) => {
   if ((from.floor?.on > 0) === (to.floor?.on > 0)) return mix(from, to, k);
   if (from.floor?.on > 0) return through(to, from, 1 - k); // getting up is the same way back
@@ -88,7 +89,7 @@ export function flowLesson({ steps, ...fields }) {
   return lesson({
     ...fields, duration: at, checkAt, side,
     holds: timed.flatMap((s, i) => s.state === 'HOLD' ? [[s.start, s.end, `${fields.id}-${i + 1}`]] : []),
-    motion: poseAt,
+    motion: poseAt, stepsAt: Object.freeze(timed.map((s) => Object.freeze([s.start, s.end, s.targets.length]))) /* when each written step is on, and how many poses it has */,
     cue(t) { const s = stepAt(t); return { label: t >= at ? '回到站姿' : LABELS[s.state], cue: s.shown }; },
     guidance: timed.map((s) => [s.start, s.spoken]),
   });
