@@ -29,6 +29,7 @@ from urllib.parse import parse_qs, quote, urlencode, urlsplit
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from limits import HourDay  # noqa: E402
+from mac_llm import MacLLM  # noqa: E402
 
 HOME = os.path.expanduser('~/.yoga2')
 LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'  # none that look alike
@@ -228,7 +229,7 @@ class Socket:
 
 
 class CloudRemote:
-    def __init__(self, base, store=None, now=time.time, answer=ANSWER):
+    def __init__(self, base, store=None, now=time.time, answer=ANSWER, llm=None):
         """base: the one public address this is for, https://… without a slash at the end."""
         self.base, self.host, self.resource = base.rstrip('/'), urlsplit(base).netloc.lower(), base.rstrip('/') + '/mcp'
         self.store, self.now, self.answer = store or Store(), now, answer
@@ -236,6 +237,7 @@ class CloudRemote:
         self.login, self.grants = None, {}   # the code the phone shows now; the codes on their way back to an AI
         self.kept, self.learning = {}, threading.Lock()  # the phone's last answers to what an AI asks as it is set up
         self.tries, self.asked = HourDay(), HourDay()
+        self.llm = llm or MacLLM(self.store.folder)  # 「用我的 Mac 當 AI」: for whoever is on the phone's line, and nobody else
 
     # ---- the phone ----
 
@@ -254,6 +256,7 @@ class CloudRemote:
                 left = {}
         for question in left.values():
             question['done'].set()
+        self.llm.rest()
 
     def serve_phone(self, socket):
         """The phone's line, till it is hung up. What it says: an answer { id, status, type, body, headers }, or a wish of its owner's { do }."""
@@ -282,11 +285,23 @@ class CloudRemote:
                     socket.send({'key': key, 'state': self.state()})
                 elif said.get('do') == 'state':
                     socket.send({'state': self.state()})
+                elif said.get('do') == 'ask' and isinstance(said.get('ask'), str):
+                    threading.Thread(target=self.answer_owner, args=(socket, said), daemon=True).start()
         except (ConnectionError, OSError, KeyError, TypeError):
             pass
         finally:
             self.phone_out(socket)
             socket.close()
+
+    def answer_owner(self, socket, said):
+        """What the owner said to the app, answered by the LLM on this Mac (mac_llm.py). Nothing of it is kept or logged."""
+        answer = self.llm.answer(said)
+        try:
+            socket.send({'asked': said['ask'][:64], **answer})
+        except OSError:
+            return
+        if 'failed' not in answer:
+            self.llm.make_ready(said.get('commands'))  # the next one waits already
 
     def learn(self):
         """What an AI asks as it is set up, asked of the phone as soon as it is there: an AI may log in while the phone is away. Not known
@@ -300,7 +315,7 @@ class CloudRemote:
                     self.kept[what] = answer['body']
 
     def state(self):
-        return {'url': self.resource, 'ais': sorted({g['name'] for g in self.store.read()['logins'] if g['until'] > self.now()})}
+        return {'url': self.resource, 'mac': self.llm.on, 'ais': sorted({g['name'] for g in self.store.read()['logins'] if g['until'] > self.now()})}
 
     def ask(self, request):
         """The phone's answer, or None: it is not on the line, or took too long."""

@@ -40,7 +40,7 @@
     "test:random": "node scripts/random-person.mjs",
     "test:pictures": "node scripts/screen-pictures.mjs",
     "twin": "node scripts/pose-sheet.mjs",
-    "test:report-server": "python3 -m unittest report-server/test_server.py report-server/test_cloud_remote.py",
+    "test:report-server": "python3 -m unittest report-server/test_server.py report-server/test_cloud_remote.py report-server/test_mac_llm.py",
     "test:luna-front": "node scripts/compare-luna-front.mjs"
   },
   "dependencies": {
