@@ -3,7 +3,7 @@
 // So a press soon after another, in the same place, is let go when what lies there now was not there when the taps began: a button that
 // came, or moved, under the finger, whatever the first tap was on (a button, the 3D, an empty part of a panel), or the same one with
 // other words on it. It is told from the finger (pointerdown); a click by itself (a keyboard's) is none.
-import { all } from '../display/dom.js?v=0.20.74';
+import { all } from '../display/dom.js?v=0.20.76';
 
 export const DOUBLE = Object.freeze({ ms: 400, px: 40 });
 const PRESSED = 'button,summary,a,label,input,select,textarea,[role="button"]';

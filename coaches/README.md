@@ -157,16 +157,18 @@ npm run coach-photo -- ~/Downloads/cat.jpg orange 阿橘      # 讀照片、寫�
 | `colors` | `fur` 主要的毛色、`light` 嘴邊和胸口、`dark` 斑紋、`eyes` 眼睛、`nose` 鼻子。照片常常偏暗：選牠在白天看起來的顏色 |
 | `pattern` | `tabby` 有虎斑（額頭的 M、腿上的圈）；`plain` 沒有 |
 | `shape.flat` | 臉多扁：一般的貓 0.2，加菲貓、波斯貓 0.9 |
-| `shape.lids` | 眼皮多厚：圓滾滾的大眼 0.1，愛睏、臭臉 0.4 |
+| `shape.lids` | 眼皮多厚：圓滾滾的大眼 0（上面完全不蓋），愛睏、臭臉 0.4 |
+| `shape.eyes` | 眼睛多大：照片上的大小 0，卡通的大眼 1 |
+| `shape.mouth` | 嘴角：往下 0，微笑 1 |
 | `shape.cheeks`、`plump` | 臉頰、身體多圓 |
 | `shape.ears`、`tail` | 耳朵大小、尾巴長短（看不到尾巴就 0.6） |
 
-上面那位橘貓教練的照片是一隻扁臉、愛睏的橘色虎斑貓，配方是：
+上面那位橘貓教練照著一隻扁臉的橘色虎斑貓做，設定是搞笑的可愛風：大圓眼、嘴角往上。配方是（App 裡的阿橘就是這一份，嘴巴另外切開，見[說話的嘴型](../tools/coach-glb/speaking_2223/README.md)）：
 
 ```json
 { "name": "阿橘", "animal": "cat", "pattern": "tabby",
-  "colors": { "fur": "#cf9558", "light": "#f0d8b6", "dark": "#935427", "eyes": "#a8752c", "nose": "#d9938c" },
-  "shape": { "flat": 0.9, "lids": 0.4, "cheeks": 0.7, "plump": 0.5, "ears": 0.5, "tail": 0.6 } }
+  "colors": { "fur": "#d4985d", "light": "#e2b589", "dark": "#855331", "eyes": "#b88630", "nose": "#cf9a94" },
+  "shape": { "flat": 0.91, "lids": 0, "eyes": 0.8, "mouth": 1, "cheeks": 0.54, "plump": 0.5, "ears": 0.45, "tail": 0.6 } }
 ```
 
 像了之後，照「四」給人確認六張，照「五」放進 App。

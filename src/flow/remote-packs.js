@@ -1,10 +1,10 @@
 // 流程層・AI 下載、改、加課程包 (docs/REMOTE.md, issue 2477; ChengYeh, 2026-12-26: told what lesson is wanted, the AI writes it and puts it in, and one that is
 // there it takes down, changes and brings back). The same road as the 課程包 card (pack-panel.js): checked as ever, kept on this phone alone.
-import { COURSES, ALL_LESSONS, PACK_LIST, PACK_ERRORS, checkPack, courseURL } from '../coach/lesson/course.js?v=0.20.74';
-import { BUILT_IN_PACKS } from '../courses/index.js?v=0.20.74';
-import { keepPack, canGoBack, goBack, PACK_FORMAT, PACK_MAX_BYTES } from '../courses/pack.js?v=0.20.74';
-import { packText as kept } from './pack-panel.js?v=0.20.74';
-import { writeCourse } from '../courses/pack-write.js?v=0.20.74';
+import { COURSES, ALL_LESSONS, PACK_LIST, PACK_ERRORS, checkPack, courseURL } from '../coach/lesson/course.js?v=0.20.76';
+import { BUILT_IN_PACKS } from '../courses/index.js?v=0.20.76';
+import { keepPack, canGoBack, goBack, PACK_FORMAT, PACK_MAX_BYTES } from '../courses/pack.js?v=0.20.76';
+import { packText as kept } from './pack-panel.js?v=0.20.76';
+import { writeCourse } from '../courses/pack-write.js?v=0.20.76';
 
 export const PAGE = 20000 /* characters of a pack in one answer */, PART = 30000 /* …and in one question: with its quotes escaped it fits what the phone takes at once */;
 /** A pack's text: the person's own first; a course written in code as a pack made of it. null: there is none. */

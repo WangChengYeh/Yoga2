@@ -1,22 +1,22 @@
-import { frontOf } from '../../devices/display/front.js?v=0.20.74';
-import { CALL_WAITS } from '../../devices/platform/sound-session.js?v=0.20.74';
-import { coachIs } from '../model/coaches.js?v=0.20.74';
-import { contextPreference, contextLabel, DEFAULT_CONTEXT_WINDOW } from '../../devices/ai/context-settings.js?v=0.20.74';
-import { APP_VERSION } from '../../release.js?v=0.20.74';
-import { HintSpeechRouter, hintSpeechPreferences } from './hint-speech.js?v=0.20.74';
-import { LocalCoachAI, clearWebFailures } from './local-ai.js?v=0.20.74';
-import { CourseNarrator, freeUntil } from '../lesson/guidance.js?v=0.20.74';
-import { courseFrame } from '../lesson/course.js?v=0.20.74';
-import { holdLeft } from '../watch/pose-rules.js?v=0.20.74';
-import { VoiceSession } from './voice-session.js?v=0.20.74';
-import { createLines } from './lines.js?v=0.20.74';
-import { respondToUtterance, classifyUtterance, requestOf, hurts, unwell, alarming, RESTED, HURT_SAYS, UNWELL_SAYS } from './voice-intents.js?v=0.20.74';
-import { classifyControl, runControl, isYes, reportPending, phraseOfCommand, aiPickFor, LEVEL_DONE } from './voice-controls.js?v=0.20.74';
-import { parseMovement, parseLevelPhrase, parseShowPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.20.74';
-import { createMouthMotion } from '../watch/mouth.js?v=0.20.74';
-import { el, all } from '../../devices/display/dom.js?v=0.20.74';
-import { copyText } from '../../devices/display/copy-text.js?v=0.20.74';
-import { inApp } from '../../devices/platform/index.js?v=0.20.74';
+import { frontOf } from '../../devices/display/front.js?v=0.20.76';
+import { CALL_WAITS } from '../../devices/platform/sound-session.js?v=0.20.76';
+import { coachIs } from '../model/coaches.js?v=0.20.76';
+import { contextPreference, contextLabel, DEFAULT_CONTEXT_WINDOW } from '../../devices/ai/context-settings.js?v=0.20.76';
+import { APP_VERSION } from '../../release.js?v=0.20.76';
+import { HintSpeechRouter, hintSpeechPreferences } from './hint-speech.js?v=0.20.76';
+import { LocalCoachAI, clearWebFailures } from './local-ai.js?v=0.20.76';
+import { CourseNarrator, freeUntil } from '../lesson/guidance.js?v=0.20.76';
+import { courseFrame } from '../lesson/course.js?v=0.20.76';
+import { holdLeft } from '../watch/pose-rules.js?v=0.20.76';
+import { VoiceSession } from './voice-session.js?v=0.20.76';
+import { createLines } from './lines.js?v=0.20.76';
+import { respondToUtterance, classifyUtterance, requestOf, hurts, unwell, alarming, RESTED, HURT_SAYS, UNWELL_SAYS } from './voice-intents.js?v=0.20.76';
+import { classifyControl, runControl, isYes, reportPending, phraseOfCommand, aiPickFor, LEVEL_DONE } from './voice-controls.js?v=0.20.76';
+import { parseMovement, parseLevelPhrase, parseShowPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.20.76';
+import { createMouthMotion } from '../watch/mouth.js?v=0.20.76';
+import { el, all } from '../../devices/display/dom.js?v=0.20.76';
+import { copyText } from '../../devices/display/copy-text.js?v=0.20.76';
+import { inApp } from '../../devices/platform/index.js?v=0.20.76';
 // The model's own size, as the download it asks for says (#1571: it said 約 2 GB; the files are 0.5, 2.6, 3.2 and 3.5 GB).
 export const downloadSize = bytes => (bytes > 0 ? `約 ${(bytes / 1e9).toFixed(1)} GB` : '檔案很大');
 
@@ -247,7 +247,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
   function playText(text){
     if(!play)return null;
     const said=String(text).replace(/[\s，。！？]/g,''),shown=(what,source)=>{$('voice-transcript').textContent=`${text} → ${what}`;$('voice-transcript').dataset.source=source;};
-    if(/^(?:打開|开启|開啟|打开|進入|进入|開|开)?(?:娛樂模式|娱乐模式)$|^(?:離開|离开|出去|走出)(?:瑜伽館|瑜伽馆)$/.test(said)){shown('離開瑜伽館','rule');return go.setMode(true);}
+    if(/^(?:打開|开启|開啟|打开|進入|进入|開|开)?(?:娛樂模式|娱乐模式)$|^(?:帶我|带我|我們|我们|我|要|想)*(?:離開|离开|出去|走出)(?:瑜伽館|瑜伽馆)(?:吧|了|啦)?$/.test(said)){shown('離開瑜伽館','rule');return go.setMode(true);}
     if(/^(?:關閉|关闭|關掉|关掉|離開|离开|退出)(?:娛樂模式|娱乐模式)$|^回到練習$|^回到练习$|^(?:進入|进入|回|回去|回到|進|进|去|到|走去|帶我去|带我去|帶我回|带我回)(?:瑜伽館|瑜伽馆)$/.test(said)){shown('進入瑜伽館','rule');return go.setMode(false);}
     // The levels: 「第二關」「下一關」「回地圖」…; null when it does not apply here (then the other rules).
     // 「離開」 alone in the 瑜伽館: out of its door, the same as 「離開瑜伽館」 (in a level it is 回地圖, below).

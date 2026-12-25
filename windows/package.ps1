@@ -15,6 +15,7 @@ New-Item -ItemType Directory -Force $Out | Out-Null
 $app = Join-Path $Out "Yoga2"
 dotnet publish windows/Yoga2/Yoga2.csproj -c Release -o $app -p:Version=$version
 Copy-Item -Recurse dist (Join-Path $app "web")
+Remove-Item -Recurse -Force (Join-Path $app "web/vendor/litert-lm/wasm")  # the web's AI (123 MB): the app's AI is native, the page never loads this here
 # LiteRT-LM C library (Apache-2.0), the same v0.20.1 as the other apps; checksum checked.
 $lrt = ".cache/litertlm/0.20.1"; $lrtZip = "$lrt/litert_lm_c_api-1.1.0.zip"
 New-Item -ItemType Directory -Force $lrt | Out-Null

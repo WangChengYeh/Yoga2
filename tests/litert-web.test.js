@@ -8,6 +8,7 @@ import { webCandidates } from '../src/devices/ai/choice.js';
 import { generationOptions } from '../src/devices/ai/native.js';
 import { aiErrorDetail, aiErrorCode, cleanAIText, aiFailureMessage } from '../src/devices/ai/diagnostics.js';
 import { normalizeContextWindow } from '../src/devices/ai/context-settings.js';
+import { transientFailure } from '../src/devices/ai/runner.js';
 
 const manifest = JSON.parse(await readFile(new URL('../src/devices/ai/llm-models.json', import.meta.url), 'utf8'));
 const entry = { ...manifest.web[0], bytes: 10, url: 'https://hf.test/gemma-web.litertlm', sha256: undefined }; // fake bytes: the sha256 check has its own test (model-sha256)
@@ -241,4 +242,24 @@ test('issue 1854: a slow download says something at least every 10 s, and once a
   const blob = await cachedModel(entry, { caches: { open: async () => cache }, allowDownload: true, now: () => clock, fetch: async () => new Response(body()), progress: () => told.push(clock) });
   assert.equal(blob.size, entry.bytes); assert.equal(told[0], 0, 'at the start: the camera need not wait');
   const gaps = told.map((t, i) => t - (told[i - 1] ?? 0)); assert.ok(Math.max(...gaps) <= 11000, `the longest silence ${Math.max(...gaps)} ms`); assert.ok(told.length < 40, 'and not at every chunk');
+});
+
+test('issue 2390: a cut line, a file cut short, a busy server and a full browser are no failure of the model, and each is told as what it is', async () => {
+  const stopped = async (fetch, { put = null } = {}) => { const caches = fakeCaches(); if (put) { const c = await caches.open(); c.put = put; caches.open = async () => c; } return cachedModel({ ...entry, bytes: 25 }, { caches, fetch, allowDownload: true, partBytes: 10, stallMs: 20, wait: async () => {} }).then(() => null, e => e); };
+  let asked = 0; const full = await stopped(async (u, i) => { asked++; return rangeServer(25).fetch(u, i); }, { put: async () => { throw Object.assign(new Error('Quota has been exceeded'), { name: 'QuotaExceededError' }); } });
+  assert.equal(asked, 1, 'no room: the same piece is not downloaded four times');
+  const silent = await stopped((u, { signal }) => new Promise((_, no) => signal.addEventListener('abort', () => no(signal.reason))));
+  const short = await stopped(async () => new Response(new Uint8Array(4), { status: 206 }));
+  let busy = 0; const many = await stopped(async () => { busy++; return new Response('', { status: 429 }); }); assert.equal(busy, 4, 'too busy: asked again');
+  for (const [error, code, words] of [[full, 'MODEL_NO_ROOM', /空間不夠/], [silent, 'MODEL_CUT', /不是模型壞掉/], [short, 'MODEL_CUT', /接著下載/], [many, 'MODEL_CUT', /伺服器太忙/]]) {
+    const out = aiErrorDetail(error); // as it leaves the worker
+    assert.equal(aiErrorCode(error, 'model'), code, error.message); assert.equal(transientFailure(out), true, error.message); assert.match(aiFailureMessage({ code, stage: 'model', error: out }), words);
+  }
+  for (const m of ['Failed to allocate GPU buffer', 'model download: HTTP 404', 'model download: sha256 does not match (a, wanted b)']) assert.equal(transientFailure(new Error(m)), false, m);
+});
+test('issue 2390: a piece that comes again on a slow line is told of at least every 10 s, so the load does not run out of time', async () => {
+  let clock = 0, first = true; const told = [], chunk = 100e3, chunks = 250, one = { url: 'https://m.test/again', bytes: chunk * chunks, label: 'AI' };
+  const body = () => { let i = 0; const cut = first; first = false; return new ReadableStream({ pull(c) { if (cut && i === 200) return c.error(new TypeError('Load failed')); if (i++ === chunks) return c.close(); clock += 1000; c.enqueue(new Uint8Array(chunk)); } }, { highWaterMark: 0 }); };
+  await cachedModel(one, { caches: fakeCaches(), allowDownload: true, now: () => clock, wait: async () => {}, fetch: async () => new Response(body()), progress: () => told.push(clock) });
+  const gaps = told.map((t, i) => t - (told[i - 1] ?? 0)); assert.ok(Math.max(...gaps) <= 11000, `the longest silence ${Math.max(...gaps)} ms`);
 });

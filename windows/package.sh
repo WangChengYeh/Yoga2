@@ -21,7 +21,8 @@ rm -rf "$OUT"; mkdir -p "$OUT"
 APP="$OUT/Yoga2"
 npm run build >/dev/null
 dotnet publish windows/Yoga2/Yoga2.csproj -c Release -o "$APP" -p:Version="$VERSION" -v quiet -nologo
-cp -R dist "$APP/web"; cp -R windows/licenses "$APP/licenses"   # .NET and WebView2 (#2435); the rest is in web/licenses
+cp -R dist "$APP/web"; rm -rf "$APP/web/vendor/litert-lm/wasm"   # the web's AI (123 MB): the app's AI is native, the page never loads this here
+cp -R windows/licenses "$APP/licenses"   # .NET and WebView2 (#2435); the rest is in web/licenses
 
 # LiteRT-LM C library (Apache-2.0), the same v0.20.1 as the other apps; checksum checked.
 LRT=.cache/litertlm/0.20.1; ZIP_LRT="$LRT/litert_lm_c_api-1.1.0.zip"

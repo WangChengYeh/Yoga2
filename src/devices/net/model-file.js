@@ -1,8 +1,8 @@
 // 網路・AI 模型檔 (docs/MODULES.md): the web page's language model (its size is in llm-models.json, about 490 MB; downloaded only after the person said yes) in 32 MB pieces
 // on the device's disk, never whole in memory; that is why it is not a file of the net's queue (file.js), which hands
 // out bytes. Moved here from devices/ai/litert-web.js: every download lives in devices/net.
-import { STALL_MS } from './file.js?v=0.20.74';
-import { blobSha256 } from './sha256.js?v=0.20.74';
+import { STALL_MS } from './file.js?v=0.20.76';
+import { blobSha256 } from './sha256.js?v=0.20.76';
 const CACHE = 'yoga2-llm-v1';
 
 // The model as a disk-backed Blob: from the cache, or downloaded into it (size checked).
@@ -26,6 +26,14 @@ export async function keepStorage(storage = globalThis.navigator?.storage) {
 // whole file; every try began again at 0. Now each 32 MB piece (an HTTP Range request) goes into
 // the cache as it arrives, a broken piece is tried again, and the next visit goes on from the
 // pieces already stored. The model is the pieces put together (a Blob of the stored Blobs).
+// Why a download stopped, by its error (its name and words are all that comes out of the AI's worker): 'MODEL_NO_ROOM', the browser has no room
+// left; 'MODEL_CUT', the line or the server: silence, a file cut short, too busy. Neither says anything about the model (issue 2390): the next visit
+// goes on from the pieces stored. '' is anything else.
+export function downloadStop(error) {
+  const text = String(error?.message || error || '');
+  if (error?.name === 'QuotaExceededError' || /quota.*exceeded|exceeded.*quota|no space left/i.test(text)) return 'MODEL_NO_ROOM';
+  return error?.name === 'AbortError' || /\bLoad failed\b|Failed to fetch|NetworkError|network (?:connection|error)|The (?:network )?connection was lost|aborted|no data for \d|model download: (?:HTTP (?:408|425|429|5\d\d)|\d+ of \d+ bytes)/i.test(text) ? 'MODEL_CUT' : '';
+}
 export const PART_BYTES = 32 * 2 ** 20;
 const partKey = (url, i) => `${url}${url.includes('?') ? '&' : '?'}yoga2-part=${i}`;
 export async function cachedModel(entry, { progress = () => {}, caches = globalThis.caches, fetch = globalThis.fetch, allowDownload = false, storage = globalThis.navigator?.storage, note = () => {}, partBytes = PART_BYTES, retries = 3, wait = ms => new Promise(r => setTimeout(r, ms)), stallMs = STALL_MS, now = () => Date.now() } = {}) {
@@ -68,7 +76,7 @@ export async function cachedModel(entry, { progress = () => {}, caches = globalT
     try {
     const response = await fetch(entry.url, count > 1 ? { headers: { Range: `bytes=${from}-${to}` }, cache: 'no-store', signal: stop.signal } : { cache: 'no-store', signal: stop.signal });
     status = response.status;
-    if (!(response.ok || response.status === 206) || !response.body) throw Object.assign(new Error(`model download: HTTP ${response.status}`), { code: 'MODEL_DOWNLOAD', final: response.status >= 400 && response.status < 500 });
+    if (!(response.ok || response.status === 206) || !response.body) throw Object.assign(new Error(`model download: HTTP ${response.status}`), { code: 'MODEL_DOWNLOAD', final: response.status >= 400 && response.status < 500 && ![408, 425, 429].includes(response.status) /* too slow, too busy: asked again */ });
     if (count > 1 && response.status !== 206) throw Object.assign(new Error(`model download: the server sent HTTP ${response.status}, not the piece asked for`), { code: 'MODEL_DOWNLOAD', final: true });
     // The piece must be the one asked for, when the server lets the page read Content-Range.
     const range = count > 1 ? response.headers?.get?.('content-range') : null;
@@ -78,7 +86,7 @@ export async function cachedModel(entry, { progress = () => {}, caches = globalT
       rangeChecked++;
     } else if (count > 1) rangeUnseen++;
     const reader = response.body.getReader(), chunks = []; let got = 0;
-    received = have; // a piece tried again starts over; received says how far this try came
+    received = have; shown = Math.min(shown, have); // a piece tried again starts over; received says how far this try came, and it is told from there (it was silent till it passed the break)
     for (;;) { const { done, value } = await reader.read(); if (done) break; alive(); chunks.push(value); got += value.byteLength; received += value.byteLength; show(); }
     clearTimeout(timer);
     if (got !== size(i)) { throw Object.assign(new Error(`model download: ${have + got} of ${entry.bytes} bytes`), { code: 'MODEL_DOWNLOAD', final: count === 1 }); }
@@ -92,7 +100,7 @@ export async function cachedModel(entry, { progress = () => {}, caches = globalT
       if (parts[i]) continue;
       for (let attempt = 0; ; attempt++) {
         try { await piece(i); break; } catch (error) {
-          if (error?.final || attempt >= retries) throw error;
+          if (error?.final || attempt >= retries || downloadStop(error) === 'MODEL_NO_ROOM') throw error; // no room now is no room in two seconds
           retried++; note({ cache: 'retrying', wanted: entry.bytes, received, retried, error: `${error?.name || 'Error'}: ${error?.message || error}` });
           await wait(2000 * (attempt + 1));
         }

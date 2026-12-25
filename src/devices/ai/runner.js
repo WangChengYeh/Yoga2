@@ -1,12 +1,13 @@
 // AI・載入和推論 (docs/MODULES.md): the language model as a device: choose and load it (the apps' own bridge, or
 // Gemma in the browser's worker), send it messages, give back its answer, cancel, time out, and remember what
 // failed on this phone. It does not know what is asked or why: coach/talk (local-ai.js) does.
-import { DEFAULT_CONTEXT_WINDOW, normalizeContextWindow, iosWeb } from './context-settings.js?v=0.20.74';
-import { aiEnvironment, aiErrorDetail, aiErrorCode, aiFailureMessage, AI_STAGE_NAMES } from './diagnostics.js?v=0.20.74';
-import { nativeLLM, createNativeWorker } from './native.js?v=0.20.74';
-import { webGpu } from './index.js?v=0.20.74';
-import { APP_VERSION } from '../../release.js?v=0.20.74';
-import { appOf } from '../platform/index.js?v=0.20.74';
+import { DEFAULT_CONTEXT_WINDOW, normalizeContextWindow, iosWeb } from './context-settings.js?v=0.20.76';
+import { aiEnvironment, aiErrorDetail, aiErrorCode, aiFailureMessage, AI_STAGE_NAMES } from './diagnostics.js?v=0.20.76';
+import { nativeLLM, createNativeWorker } from './native.js?v=0.20.76';
+import { downloadStop } from '../net/model-file.js?v=0.20.76';
+import { webGpu } from './index.js?v=0.20.76';
+import { APP_VERSION } from '../../release.js?v=0.20.76';
+import { appOf } from '../platform/index.js?v=0.20.76';
 // Gemma failures in this browser, as 'model@version': a new version tries once more,
 // and the person's 「重試 AI 教練」 clears them.
 const FAILED_KEY='yoga2.llm.webFailed';
@@ -35,7 +36,7 @@ const FIRST_FAILURE_KEY='yoga2.llm.webFailedDetail';
 // A cut-off download (network drop, page reload or close: Safari says 「Load failed」) is not
 // Gemma failing in this browser: it is tried again next time (bundle d4d9960d, 0.16.12: the page
 // reloaded mid-load and AI stayed off for good).
-export function transientFailure(error){return error?.name==='AbortError'||/\bLoad failed\b|Failed to fetch|NetworkError|network (?:connection|error)|The (?:network )?connection was lost|aborted|model download: HTTP 5\d\d/i.test(String(error?.message||''));}
+export const transientFailure=error=>Boolean(downloadStop(error)); // the download, not the model (devices/net/model-file.js)
 // iOS kills the page without an error when loading the 2 GB model runs it out of memory (issue 251:
 // the page froze, was killed, reloaded and loaded again). A kill at stage model counts as Gemma
 // failing here once: not loaded again by itself; 「重試 AI 教練」 tries again (each kill counted once).
@@ -57,7 +58,7 @@ export function firstWebFailure(storage=globalThis.localStorage){try{const v=JSO
 // No worker, library, weights, GPU request or storage access before enable().
 // Terminating the dedicated worker cancels downloads/inference and releases its GPU resources.
 export class LocalAIRunner {
-  constructor({mayLoad=()=>true,native=nativeLLM(),nativeManifest=null,responseDeadlineMs=30000,scheduler=null,onGPUCompletion=()=>{},onMemoryEvent=()=>{},failureLog=null,gpu=webGpu(),createWorker=()=>{if(typeof Worker!=='function')throw Object.assign(new Error('Worker API is unavailable'),{code:'WORKER_UNAVAILABLE'});return new Worker(new URL('./worker.js?v=0.20.74',import.meta.url),{type:'module'});},onState=()=>{},setTimer=(fn,ms)=>globalThis.setTimeout(fn,ms),clearTimer=id=>globalThis.clearTimeout(id)}={}) {
+  constructor({mayLoad=()=>true,native=nativeLLM(),nativeManifest=null,responseDeadlineMs=30000,scheduler=null,onGPUCompletion=()=>{},onMemoryEvent=()=>{},failureLog=null,gpu=webGpu(),createWorker=()=>{if(typeof Worker!=='function')throw Object.assign(new Error('Worker API is unavailable'),{code:'WORKER_UNAVAILABLE'});return new Worker(new URL('./worker.js?v=0.20.76',import.meta.url),{type:'module'});},onState=()=>{},setTimer=(fn,ms)=>globalThis.setTimeout(fn,ms),clearTimer=id=>globalThis.clearTimeout(id)}={}) {
     // What a request's context looks like in the diagnostics: whoever asks knows (coach/talk); here it is opaque.
     this.describe={model:()=>null,source:()=>null};
     // mayLoad(): asked before the browser's model is loaded (devices/gpu's ledger: is there room on the graphics

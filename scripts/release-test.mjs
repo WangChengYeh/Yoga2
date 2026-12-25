@@ -877,6 +877,7 @@ try {
     check('issue 2443: what can be won is written dark enough', i2443?.ink === 'rgb(90, 102, 95)' && i2443.card === 'rgb(238, 241, 236)' && i2443.faint === '1', i2443);
     // Issue 2473: Luna's lips meet at a comma: a tenth of a second, no picture catches it for certain; measured frame by frame in tests/mouth.test.js.
     // Issue 2441: feet that slid 4 cm in a hold, load circles on one side, a palm or an elbow that jumped in one frame: too small for a picture; measured frame by frame in tests/pose-details.test.js.
+    // Issue 2488: 阿橘 with round eyes nothing covers and the corners of its mouth up: read from its GLB in tests/mouth.test.js.
     // Issue 2424: the phone's AI is told where the person watches from, the same way the fixed phrases go. What the model makes of it needs the
     // model itself: scripts/run-voice-ai-qa.mjs --play; the words it is told: tests/coach-tools.test.js.
     // Issues 2425, 2394: rested, or no rest wanted: on with the lesson. Issue 2426: 「對對對」 is an answer, not noise.
