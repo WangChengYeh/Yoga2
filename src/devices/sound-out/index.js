@@ -19,7 +19,7 @@ export function createSoundOut({ window: w = globalThis.window, onRuntime = () =
   const music = makeMusic({ window: w, onRuntime, floor });
   // One audio clock for the page: the cheer music plays on the shows' (where there is Web Audio at all).
   const cheer = makeCheer(music.audioContext ? { shared: () => music.audioContext(), wake: () => music.wake?.() } : {}); floor.wants(() => Boolean(cheer.wants));
-  let muted = false, cheerHeld = false, speaker = null;
+  let muted = false, cheerHeld = false, speaker = null, pressed = () => {};
   // Her voice and the music apart, for the AI the person has let in (flow/remote.js): null, as the person's button says; else as the AI has it.
   const outside = { coach: null, music: null }, heard = part => outside[part] ?? !muted;
   const apply = () => { const quiet = !heard('music'); music.setMuted(quiet); cheer.setMuted(quiet); if (!heard('coach')) speech.cancel(); };
@@ -47,7 +47,9 @@ export function createSoundOut({ window: w = globalThis.window, onRuntime = () =
     /** The AI's own switch for one of the two; what the person's button says already needs none. */
     turn(part, on) { outside[part] = Boolean(on) === !muted ? null : Boolean(on); apply(); },
     /** The person pressed the button: it counts for both. */
-    asPerson() { outside.coach = outside.music = null; },
+    asPerson() { outside.coach = outside.music = null; pressed(); },
+    /** Told at each such press: what the AI had set there is over (flow/remote.js). */
+    onPerson(tell) { pressed = tell; },
     // For pause.js: the cheer music stands still (a show's music is stopped and started by the show itself).
     pause() { if (cheer.playing) { cheerHeld = true; cheer.suspend?.(); } },
     resume() { if (cheerHeld) { cheerHeld = false; cheer.resume?.(); } },

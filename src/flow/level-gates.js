@@ -185,7 +185,7 @@ export function createGates({ slope = null } = {}) { // slope: what stands on th
       const placed = new THREE.Group(); placed.add(house, ring); const dark = spot.hill ? null /* a shade is painted on the town's ground */ : under.house(...(Math.abs(Math.sin(spot.heading)) > .5 ? [TOWN.building.d, TOWN.building.w] : [TOWN.building.w, TOWN.building.d]), { x: spot.cx, z: spot.cz }); if (dark) placed.add(dark);
       // No shadow from a house: the light's shadow reaches 2.5 m round her (devices/display/lighting.js), so a house's was cut off
       // and changed shape as she walked by (issue 874). She, the taxi and the kittens have theirs.
-      placed.traverse(o => { o.userData = { ...data }; o.castShadow = false; });
+      placed.traverse(o => { o.userData = { ...data, ...(o.userData.sign ? { sign: o.userData.sign } : {}) /* the board's words, for an AI that is let in (screen-words.js) */ }; o.castShadow = false; });
       placed.name = data.level ? `Yoga2Gate-${data.level}` : `Yoga2Door-${data.chapter}`;
       if (spot.hill) { slope?.put(house, spot.cx, spot.cz); slope?.put(ring, spot.cx, spot.cz); }
       group.add(placed);
