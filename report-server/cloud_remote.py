@@ -551,7 +551,7 @@ class CloudRemote:
             return self.lead(http, self.back(q, error=error))
         keep = ''.join(f'<input type="hidden" name="{k}" value="{html.escape(q[k], quote=True)}">' for k in ('client_id', 'redirect_uri', 'response_type', 'code_challenge', 'code_challenge_method', 'state', 'resource', 'scope') if k in q)
         return self.page(http, 403 if wrong else 200, f'讓 {name} 操作你的 Yoga 3D City？', f'''<p>同意後，{name} 可以操作這個 App，也拿得到<b>這個 App 的所有資訊</b>：相機畫面（你本人）、你說的話（辨識出來的字）、你的姿勢和上課紀錄、設定和 3D 畫面。資料由那家 AI 公司照它自己的規定處理，隨時可以在 App 關掉。</p>
-<p>在 iPhone 的 App 打開 ⋯ →「語音與 AI」→「讓雲端的 AI 操作」，按「登入碼」，把看到的字輸入這裡。</p>
+<p>在手機的 App 打開 ⋯ →「語音與 AI」→「AI 模式」，選「讓 Claude 或 ChatGPT 操作（MCP）」，再打開「讓雲端的 AI 操作」，按「登入碼」，把看到的字輸入這裡。</p>
 <p><b>看不到「登入碼」按鈕？</b>App 還沒配對。先輸入 Mac 產生的配對碼（只要一次），按鈕就會出現。</p>{f'<p class="wrong" role="alert">{wrong}</p>' if wrong else ''}
 <form method="post" action="/oauth/authorize">{keep}<input name="code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="12" required autofocus aria-label="登入碼"><button>同意，讓 {name} 操作</button></form><p>不是你要登入的，關掉這一頁就好。</p>''')
 
