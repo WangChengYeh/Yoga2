@@ -38,6 +38,7 @@ public class MainActivity extends Activity {
     private SpeechBridge speech;
     private TtsBridge tts;
     private NativeLLM llm;
+    private HeatBridge heat;
     /** #1658: one permission request at a time, each answered by its own code. */
     private final PermissionQueue permissions = new PermissionQueue((list, code) -> requestPermissions(list, code));
     /** Refused in this run: not asked again (a second no in a row is 「don't ask again」); the page leads to the settings. */
@@ -139,12 +140,15 @@ public class MainActivity extends Activity {
         webView.addJavascriptInterface(new SettingsBridge(this), "Yoga2SettingsNative");
         // #1663: the screen stays on only while a lesson or a show plays (the page's wake lock), not all the time.
         webView.addJavascriptInterface(new AwakeBridge(this), "Yoga2AwakeNative");
+        // #2262: how hot the phone is, so the page does less before it gets slow (heat-shim.js, the 'app-heat' event).
+        heat = new HeatBridge(this, webView);
+        webView.addJavascriptInterface(heat, "Yoga2HeatNative");
         // __yoga2LLMPicks: this app has a picker for a model file on the phone (NativeLLM.kt "pick"; llm-shim.js offers it only then).
         String flags = "window.__yoga2AIControl=true;window.__yoga2App='android';window.__yoga2LLMPicks=true;";
         // #1657: one way on every WebView: the page's first script (AppHead), so the page knows it is the app before any of
         // its code runs. Before, a WebView without document-start scripts (#1637) got them as the page started, sometimes
         // after src/app.js, and the app then offered the web version's host features.
-        appScript = (flags + nonNull(asset("speech-shim.js")) + nonNull(asset("tts-shim.js")) + nonNull(asset("llm-shim.js")) + nonNull(asset("wakelock-shim.js"))).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        appScript = (flags + nonNull(asset("speech-shim.js")) + nonNull(asset("tts-shim.js")) + nonNull(asset("llm-shim.js")) + nonNull(asset("wakelock-shim.js")) + nonNull(asset("heat-shim.js"))).getBytes(java.nio.charset.StandardCharsets.UTF_8);
         // #1581: nothing asked for at the start; the page asks when the person starts a lesson or taps the camera or
         // microphone (onPermissionRequest above, src/flow/default-media.js), and a refusal leads to the settings (SettingsBridge).
         webView.loadUrl(ORIGIN + "/" + TestStart.query(getIntent()));
@@ -215,5 +219,5 @@ public class MainActivity extends Activity {
     @Override protected void onResume() { super.onResume(); webView.onResume(); speech.resume(); }
     @Override protected void onStart() { super.onStart(); llm.back(); }
     @Override protected void onStop() { super.onStop(); llm.leaving(); }
-    @Override protected void onDestroy() { permissions.clear(); speech.release(); tts.release(); llm.release(); webView.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { permissions.clear(); speech.release(); tts.release(); llm.release(); heat.release(); webView.destroy(); super.onDestroy(); }
 }
