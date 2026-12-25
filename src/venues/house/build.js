@@ -7,7 +7,6 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { NOISE } from '../../show-kit/noise.js?v=0.20.70';
-import { small } from '../../show-kit/small.js?v=0.20.70';
 import { load, mat as scan, boxUV, scatter, growTree, plant as plantTrees, leafMat, grass, fbm, rnd } from '../../show-kit/scan.js?v=0.20.70';
 
 // What the packer (scripts/pack-shows.mjs) puts in the pool for this house.
@@ -24,7 +23,9 @@ const sky = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, 
   void main(){ vec3 v = normalize(d); float y = max(v.y, 0.); vec3 day = mix(vec3(.66, .80, .92), vec3(.13, .36, .72), pow(y, .55)), eve = mix(vec3(1., .48, .20), mix(vec3(.55, .24, .38), vec3(.09, .12, .30), smoothstep(.15, .6, y)), smoothstep(0., .28, y)); float c = smoothstep(.45, .75, fb(v.xz / (y + .18) * 1.3)) * smoothstep(.02, .2, y); gl_FragColor = vec4(mix(mix(day, vec3(1.), c * .75), mix(eve, vec3(.95, .45, .38), c * .5), k), 1.); }` });
 const dome = new THREE.Mesh(new THREE.SphereGeometry(120, 48, 24), sky); scene.add(dome);
 { const es = new THREE.Scene(); es.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), sky)); const g = new THREE.Mesh(new THREE.CircleGeometry(9, 32), new THREE.MeshBasicMaterial({ color: 0xb8b0a0 })); g.rotation.x = -Math.PI / 2; g.position.y = -.5; es.add(g); const pm = new THREE.PMREMGenerator(renderer); ENV.target = pm.fromScene(es, 0.04); ENV.texture = ENV.target.texture; ENV.intensity = .55; pm.dispose(); es.traverse(o => { o.geometry?.dispose(); if (o.material !== sky) o.material?.dispose?.(); }); }   // the generator and the little sky scene freed at once (they stayed on the card each visit, 2026-12-12)
-const hemi = new THREE.HemisphereLight(0xffffff, 0xcbb9a0, 1.0), sun = new THREE.DirectionalLight(0xfff1dc, 2.2); sun.position.set(-8, 11, 9); sun.castShadow = true; sun.shadow.mapSize.setScalar(small.on ? 1024 : 2048);   // was 4096: 67 MB of graphics memory on its own; with the rest of 看房 the iPhone dropped the 3D (the person, 2026-12-12) Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 14, bottom: -14, near: 1, far: 45 }); sun.shadow.bias = -.0004; sun.shadow.normalBias = .02; scene.add(hemi, sun);
+// The hall's own light is with her here too, and makes the shadows: a second sun beside it washed the stones out, faded her shadow, and its shadow
+// picture (67 MB at 4096) made the iPhone drop the 3D (the person, 2026-12-12). These two give the day and the evening their colour (issue 2420).
+const hemi = new THREE.HemisphereLight(0xffffff, 0xcbb9a0, .1), sun = new THREE.DirectionalLight(0xfff1dc, .25); sun.position.set(-8, 11, 9); scene.add(hemi, sun);
 const lamps = [[-3.2, 2.5, -2.6], [-3.2, 2.2, -6.8], [5, 2.5, -2.5], [5, 2.5, -7]].map((p) => { const l = new THREE.PointLight(0xffd9a8, 3.0, 8, 1.6); l.position.set(...p); scene.add(l); return l; });
 const poolL = new THREE.PointLight(0x40c8ff, 0, 9, 1.4); poolL.position.set(-3.5, .4, 4.3); scene.add(poolL);
 
