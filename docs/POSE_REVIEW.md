@@ -106,6 +106,17 @@ ZOOM=3 ONLY=y1-squat npm run test:pose-review   # 放大
 - 嬰兒式：頭大，額頭貼墊時背是拱的。
 - 星星式、寬腿前彎：腿打開的角度一樣，因為髖寬，和髖寬的比例小一點。
 
+## 站姿的重心
+
+站著的動作，重心落在腳掌中間，不在腳跟（人 2026-12-25：「把所有站姿的重心一起往前調到腳掌中間」）。規則只有一份：`src/coach/lesson/rig.js` 的 `balance()`，每一課、每位教練都用它，樹式也是。
+
+- **落在哪裡**：從腳跟算起，腳掌長度的 40–50%（`MID_FOOT`），用每位教練自己的腳量。安靜站著的人，重心約在腳掌中段、腳踝前面幾公分，要靠小腿後側一直出力（[Le Mouel、Brette 2017](https://pmc.ncbi.nlm.nih.gov/articles/PMC5529402)）；量到的壓力中心在腳長的 31–58%（[Fujiwara 等 2010](https://www.jstage.jst.go.jp/article/jpa2/29/6/29_6_197/_article/-char/en)，只看得到摘要）。山式的教法是腳跟和前腳掌的四個角平均踩（[YogaUOnline](https://yogauonline.com/yoga-poses/mountain-pose/)、[Cleveland Clinic](https://health.clevelandclinic.org/mountain-pose)）。
+- **怎麼過去**：腿從腳踝傾，把骨盆帶過去；骨盆、上身和手的角度不變，腳底平放、不滑。直立時 Luna 的腿約往前 4 度。
+- **用力的地方**：重心在腳踝後面時，是小腿前側（脛前肌）拉住她；在前面時，是小腿後側。樹式站著的那條腿，膝蓋後面（腿後肌群）也會多出一點力。
+- 腳轉向外的動作（戰士二式、三角式、星星式）照腳尖的方向算；弓箭步的重心在兩腳之間。
+
+`tests/standing-weight.test.js` 量三位教練雙腳並排的每個停留。
+
 ## 等人或瑜伽老師決定
 
 - 眼鏡蛇式要多高：現在是高的（人選的），文字教的是「用背的力量抬，手只輕推」。

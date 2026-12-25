@@ -659,7 +659,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
   // rest in the air. So, as gravity would, she tips over the contact nearest her weight, a degree at a time, until her
   // weight is over her contacts or another part lands (then that part rests on the floor, not in it).
   const massBones = BODY_MASS.map(([a, b, m]) => [find(a), b && find(b), m]);
-  const HANDS_NEAR = .2, FOOT_STARTS = .03, GRAVITY_TOUCH = .03, GRAVITY_EDGE = .03, GRAVITY_KEEP = .02, FOOT_LEAVES = .1, GRAVITY_TIP = 25, weight = new THREE.Vector3(), pivot = new THREE.Vector3(), turnQ = new THREE.Quaternion();
+  const HANDS_NEAR = .2, FOOT_STARTS = .03, GRAVITY_TOUCH = .03, GRAVITY_EDGE = .03, FOOT_LEAVES = .1, GRAVITY_TIP = 25, weight = new THREE.Vector3(), pivot = new THREE.Vector3(), turnQ = new THREE.Quaternion();
   function massCentre() {
     let total = 0; weight.set(0, 0, 0);
     for (const [a, b, m] of massBones) { if (!a) continue; a.getWorldPosition(origin); if (b) origin.add(b.getWorldPosition(end)).multiplyScalar(.5); weight.addScaledVector(origin, m); total += m; }
@@ -702,37 +702,53 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
       if (low < 0) { hips.getWorldPosition(origin); origin.y -= low; hips.position.copy(hips.parent.worldToLocal(origin)); hips.updateWorldMatrix(false, true); }
     }
   }
-  // Standing, her weight must be over her feet (地心引力, #1496: 樹式 stood on one foot with her weight 12 cm beside it).
-  // As a body balances, she leans whole over the feet that touch the floor, about the edge nearest her weight, until her
-  // weight is over them; the soles stay flat as they were.
-  const sole = legs.map(() => new THREE.Quaternion()), flat = new THREE.Vector3(), lean2 = new THREE.Quaternion();
-  function balance() {
-    if (legs.length !== 2 || !hips?.parent) return;
-    const contactsAt = () => {
-      const all = legs.flatMap((l) => [[l.foot, .06], [l.toe, .02]]).filter(([b]) => b).map(([b, r]) => { b.getWorldPosition(origin); return { p: origin.clone(), y: origin.y - r }; });
-      const low = Math.min(...all.map((c) => c.y)), on = all.filter((c) => c.y < low + FOOT_LEAVES).map((c) => ({ ...c, share: 1 - (c.y - low) / FOOT_LEAVES }));
-      // A foot leaving the floor gives its share up as it rises, so her weight goes over the other one with it (樹式, #1906).
-      const sum = on.reduce((s, c) => s + c.share, 0), mid = on.reduce((m, c) => m.addScaledVector(c.p, c.share / sum), new THREE.Vector3());
-      return on.map((c) => ({ ...c, p: c.p.lerp(mid, 1 - c.share) }));
-    };
-    for (let round = 0; round < 3; round++) {
-      const touch = contactsAt(), w = massCentre().clone(), near = nearestOnFeet(w, touch.map((c) => c.p));
-      flat.set(w.x - near.x, 0, w.z - near.z); const off = flat.length();
-      const over = off - GRAVITY_KEEP; if (over < 1e-4) return; // only as far as it takes
-      legs.forEach((l, i) => l.foot.getWorldQuaternion(sole[i]));
-      // Lean about the horizontal axis across the offset, through the nearest contact, by the angle that brings her
-      // weight (at its height) back over it.
-      pivot.set(near.x, Math.min(...touch.map((c) => c.y)), near.z);
-      const axis = new THREE.Vector3(flat.z, 0, -flat.x).normalize().multiplyScalar(-1), angle = Math.atan2(over, Math.max(.2, w.y - pivot.y));
-      lean2.setFromAxisAngle(axis, angle);
-      hips.getWorldPosition(origin); origin.sub(pivot).applyQuaternion(lean2).add(pivot);
-      hips.getWorldQuaternion(worldQ); worldQ.premultiply(lean2);
-      hips.parent.getWorldQuaternion(parentQ).invert(); hips.quaternion.copy(parentQ.multiply(worldQ)).normalize();
-      hips.position.copy(hips.parent.worldToLocal(origin)); hips.updateWorldMatrix(false, true);
-      legs.forEach((l, i) => { l.foot.parent.getWorldQuaternion(parentQ).invert(); l.foot.quaternion.copy(parentQ.multiply(sole[i])).normalize(); l.foot.updateWorldMatrix(false, true); });
-    }
+  // Standing, her weight must be over her feet (地心引力, #1496: 樹式 stood on one foot with her weight 12 cm beside it), and over the middle
+  // of them, not the heels: a body standing keeps it there, a few centimetres before the ankles, and the calves hold it (docs/POSE_REVIEW.md
+  // 「站姿的重心」). It comes there as a body brings it: the legs lean from the ankles and carry the pelvis over; the pelvis and the trunk keep
+  // their turn (issue 2060: she leaned whole, 6 to 10° to the standing side, her arms with her), and the soles stay flat as they were.
+  const MID_FOOT = [.4, .5] /* from the heel's end (0) to the toes' (1), by each coach's own foot */, MID_WIDE = .02; // m to each side
+  // The corners of the middle of each foot that stands, its ankle, and how much it stands: a foot leaving the floor gives its share up as it rises, so
+  // her weight goes over the other one with it (樹式, #1906). Its heel lifted, what stands of it is the ball.
+  function middles(feet) {
+    const all = feet.map((l) => {
+      const ankle = l.foot.getWorldPosition(new THREE.Vector3()), toe = l.toe?.getWorldPosition(new THREE.Vector3()) ?? ankle.clone(), skin = treeSkin.get(l);
+      return { l, ankle, toe, heelY: ankle.y - .06, toeY: toe.y - .02, skin, size: skin ? l.upLeg.getWorldPosition(end).distanceTo(l.leg.getWorldPosition(origin)) / skin.long : 1 };
+    }), low = Math.min(...all.flatMap((f) => [f.heelY, f.toeY])), stands = (y) => Math.max(0, 1 - (y - low) / FOOT_LEAVES);
+    const on = all.flatMap((f) => {
+      const heel = stands(f.heelY), ball = stands(f.toeY), share = Math.max(heel, ball); if (!share) return [];
+      const way = f.toe.clone().sub(f.ankle).setY(0), reach = way.length(); if (reach) way.divideScalar(reach);
+      const side = new THREE.Vector3(way.z, 0, -way.x);
+      return MID_FOOT.flatMap((t) => { const at = f.skin && reach ? (t * (f.skin.heel + f.skin.tip) - f.skin.heel) * f.size : 0;
+        return [-MID_WIDE, MID_WIDE].map((x) => ({ ankle: f.ankle, p: f.ankle.clone().addScaledVector(way, THREE.MathUtils.lerp(reach, at, heel / share)).addScaledVector(side, x).setY(low), share })); });
+    });
+    const sum = on.reduce((t, c) => t + c.share, 0), mid = on.reduce((m, c) => m.addScaledVector(c.p, c.share / sum), new THREE.Vector3());
+    return { ankles: on.reduce((m, c) => m.addScaledVector(c.ankle, c.share / sum), new THREE.Vector3()), at: on.map((c) => c.p.lerp(mid, 1 - c.share)) };
   }
-  // The point of the feet's outline (the contacts seen from above, widened by GRAVITY_EDGE) nearest to p.
+  const sole = legs.map(() => new THREE.Quaternion()), flat = new THREE.Vector3(), lean2 = new THREE.Quaternion(), noTurn = new THREE.Quaternion();
+  const setWorld = (bone, q) => { bone.parent.getWorldQuaternion(parentQ).invert(); bone.quaternion.copy(parentQ.multiply(q)).normalize(); bone.updateWorldMatrix(false, true); };
+  // tree: { lift, stand, k, before } in 樹式: as the foot is lifted (k) its leg leans with the other no more, and its sole is laid on the thigh again.
+  function balance(tree = null) {
+    if (legs.length !== 2 || !hips?.parent) return;
+    const own1 = (l) => (l === tree?.lift ? 1 - tree.k : 1), on = tree ? [tree.stand] : legs, mean = (part) => on.reduce((m, l) => m.add(l[part].getWorldPosition(origin)), new THREE.Vector3()).divideScalar(on.length);
+    const lay = () => { const { lift, stand, k, before } = tree; [lift.upLeg, lift.leg, lift.foot].forEach((b, i) => b.quaternion.copy(before[i])); lift.upLeg.updateWorldMatrix(true, true); treeFoot(lift, stand, k); };
+    for (let round = 0; round < 6; round++) {
+      if (tree) lay();
+      const w = massCentre().clone(), { ankles, at } = middles(legs), near = nearestOnFeet(w, at);
+      flat.set(w.x - near.x, 0, w.z - near.z); const over = flat.length(); if (over < 3e-4) return; // only as far as it takes
+      const joints = mean('upLeg'), feet = mean('foot');
+      const axis = new THREE.Vector3(-flat.z, 0, flat.x).normalize(); lean2.setFromAxisAngle(axis, Math.atan2(over, Math.max(.2, joints.y - ankles.y)));
+      const turned = legs.map((l, i) => { l.foot.getWorldQuaternion(sole[i]); return l.upLeg.getWorldQuaternion(new THREE.Quaternion()).premultiply(noTurn.identity().slerp(lean2, own1(l))); });
+      if (tree) { // the lifted leg as it is before its sole is laid: leant with the other, its own sole as it was
+        const [thigh, shin, foot] = tree.before, p = tree.lift.upLeg.parent.getWorldQuaternion(new THREE.Quaternion()), was = p.clone().multiply(thigh).multiply(shin).multiply(foot);
+        thigh.copy(p.clone().invert().multiply(noTurn.identity().slerp(lean2, 1 - tree.k)).multiply(p).multiply(thigh)); foot.copy(p.multiply(thigh).multiply(shin).invert().multiply(was));
+      }
+      legs.forEach((l, i) => { setWorld(l.upLeg, turned[i]); setWorld(l.foot, sole[i]); });
+      // Her feet stay where they stood.
+      feet.sub(mean('foot')); hips.getWorldPosition(origin).add(feet); hips.position.copy(hips.parent.worldToLocal(origin)); hips.updateWorldMatrix(false, true);
+    }
+    if (tree) lay();
+  }
+  // The point of the outline round these, seen from above, nearest to p.
   function nearestOnFeet(p, pts) {
     // Between her feet she stands already: inside three of the contacts there is nothing to lean to.
     const side = (a, b) => (b.x - a.x) * (p.z - a.z) - (b.z - a.z) * (p.x - a.x);
@@ -808,22 +824,6 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     // At rest the foot looks ahead with its sole to the floor: now down along the thigh, its sole on it.
     const basis = (x, y) => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, x.clone().cross(y))), want = basis(down, off).multiply(basis(mine.ahead, new THREE.Vector3(0, 1, 0)).invert()).multiply(mine.rest);
     lift.foot.getWorldQuaternion(worldQ).slerp(want, k); lift.foot.parent.getWorldQuaternion(parentQ).invert(); lift.foot.quaternion.copy(parentQ.multiply(worldQ)).normalize(); lift.foot.updateWorldMatrix(false, true);
-  }
-  // On one foot her weight comes over it as a body brings it there: the standing leg leans from the foot and carries the pelvis over, level, and the
-  // trunk stays upright (issue 2060: she leaned whole, 6 to 10° to the standing side, her arms with her). The thigh has moved: the sole is laid again.
-  function treeBalance(lift, stand, k, before) {
-    const again = () => { [lift.upLeg, lift.leg, lift.foot].forEach((b, i) => b.quaternion.copy(before[i])); lift.upLeg.updateWorldMatrix(true, true); treeFoot(lift, stand, k); };
-    for (let round = 0; round < 5; round++) {
-      again(); const all = [[stand.foot, .06], [stand.toe, .02], [lift.foot, .06], [lift.toe, .02]].map(([b, r]) => { const p = b.getWorldPosition(new THREE.Vector3()); return { p, y: p.y - r }; }), low = Math.min(all[0].y, all[1].y);
-      // The foot that leaves the floor gives its share up as it rises (#1906).
-      const on = all.map((c) => ({ ...c, share: Math.max(0, 1 - Math.max(0, c.y - low) / FOOT_LEAVES) })).filter((c) => c.share > 0), sum = on.reduce((t, c) => t + c.share, 0), mid = on.reduce((m, c) => m.addScaledVector(c.p, c.share / sum), new THREE.Vector3());
-      const w = massCentre().clone(), near = nearestOnFeet(w, on.map((c) => c.p.clone().lerp(mid, 1 - c.share))); flat.set(w.x - near.x, 0, w.z - near.z); const over = flat.length() - GRAVITY_KEEP; if (over < 1e-4) return;
-      const joint = stand.upLeg.getWorldPosition(new THREE.Vector3()), foot = stand.foot.getWorldPosition(new THREE.Vector3()), to = joint.clone().sub(foot), high = to.length(); stand.foot.getWorldQuaternion(sole[0]); stand.upLeg.getWorldQuaternion(sole[1]);
-      const moved = to.clone().addScaledVector(flat.normalize(), -over).normalize(); lean2.setFromUnitVectors(to.clone().normalize(), moved);
-      hips.getWorldPosition(origin).add(foot.clone().addScaledVector(moved, high)).sub(joint); hips.position.copy(hips.parent.worldToLocal(origin)); hips.updateWorldMatrix(false, true);
-      for (const [b, q] of [[stand.upLeg, sole[1].premultiply(lean2)], [stand.foot, sole[0]]]) { b.parent.getWorldQuaternion(parentQ).invert(); b.quaternion.copy(parentQ.multiply(q)).normalize(); b.updateWorldMatrix(false, true); }
-    }
-    again();
   }
   // An arm goes beside her head and in front of the leg it reaches down along, not through them (the person, 2026-12-24 「每個姿勢出圖，你看圖」): 阿橘's
   // head is wider than his shoulders, and with Luna's angles his forearms went 25 cm through it; the lower hand of 三角式 was inside the shin.
@@ -921,7 +921,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
       if (Math.abs(q) >= KNEE) return spot(q); const a = spot(-KNEE), b = spot(KNEE), k = (q / KNEE + 1) / 2, mix = (x) => a[x].clone().lerp(b[x], k);
       const front = mix('front').normalize(); return { front, at: mix('at').addScaledVector(front, .02 * (1 - (q / KNEE) ** 2)), along: mix('along').normalize() };
     };
-    let best = 0, miss = Infinity; const look = (a, b, step) => { for (let q = a; q <= b + 1e-9; q += step) { const off = Math.abs(place(q).at.distanceTo(from) - long * open); if (off < miss) { miss = off; best = q; } } };
+    let best = 0, miss = Infinity; const look = (a, b, step) => { for (let q = a; q <= b + 1e-9; q += step) { const { at } = place(q), off = Math.abs(at.distanceTo(from) - long * open) + Math.max(0, at.y - from.y) /* her arms hang: down to her leg, not up to it (阿橘, deep in a fold, had his thigh as near as his shin) */; if (off < miss) { miss = off; best = q; } } };
     look(-.6, .7, .1); look(Math.max(-.6, best - .09), Math.min(.7, best + .09), .03); look(best - .02, best + .02, .01); { const step = .005, a = place(best).at.distanceTo(from), slope = (place(best + step).at.distanceTo(from) - a) / step; if (Math.abs(slope) > .05) best = THREE.MathUtils.clamp(best + THREE.MathUtils.clamp((long * open - a) / slope, -.01, .01), -.6, .7); }
     return { ...place(best), miss };
   }
@@ -1132,7 +1132,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     if (motion.tree && legs.length === 2) for (const { upLeg, leg, sign, key } of legs) {
       const k = motion.tree[key] || 0; if (!k) continue;
       turn(upLeg, bend, sign * TREE_THIGH * k); turn(leg, bend, -sign * TREE_KNEE * k); turn(upLeg, swing, -TREE_FORWARD * k);
-      const lift = legs.find((l) => l.key === key), stand = legs.find((l) => l.key !== key); treeing = [lift, stand, k, [lift.upLeg, lift.leg, lift.foot].map((b) => b.quaternion.clone())]; treeFoot(lift, stand, k);
+      const lift = legs.find((l) => l.key === key), stand = legs.find((l) => l.key !== key); treeing = { lift, stand, k, before: [lift.upLeg, lift.leg, lift.foot].map((b) => b.quaternion.clone()) }; treeFoot(lift, stand, k);
     }
     // Walking and dancing: each leg swings forward or back about the hips (feet stay roughly level).
     if (motion.legSwing && legs.length === 2) {
@@ -1205,6 +1205,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     if (knee && fold && neck && head) { turn(neck, swing, -fold * .35); turn(head, swing, -fold * .45); }
     // twist: the spine turns about the vertical, the pelvis stays (+ = to her left).
     if (twist) for (const bone of spine) turn(bone, up, twist / spine.length);
+    let shinHand = null; // laid on the leg once the leg stands where it will
     for (const { arm, forearm, hand, sign, key, collar } of arms) {
       const side = motion[key] || { arm: motion.armAngle, forearm: motion.armAngle };
       const reach = side.depth ?? depth;
@@ -1225,7 +1226,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
       const aimed = arm.quaternion.clone();
       hinge(arm, forearm, lower); aim(forearm, hand, lower);
       const raise = Math.max(0, Math.min(1, (side.arm - Math.PI / 2) / (Math.PI / 2))); straightHand(forearm, hand, sign, raise); if (palm) for (const [bone, share] of [[arm, .3], [forearm, .5], [hand, .2]]) turn(bone, lower, -sign * palm * share * Math.PI / 2);
-      longHand(hand, THREE.MathUtils.smoothstep(side.arm, .9, 1.4)); if (rests && handTip(hand)) { onShin({ arm, forearm, hand }, rests, THREE.MathUtils.smoothstep(Math.abs(tilt), .5, 1.1)); } if (behind?.[key]) handOnBack({ arm, forearm, hand, sign }, behind[key]);
+      longHand(hand, THREE.MathUtils.smoothstep(side.arm, .9, 1.4)); if (rests && handTip(hand)) shinHand = [{ arm, forearm, hand }, rests, THREE.MathUtils.smoothstep(Math.abs(tilt), .5, 1.1)]; if (behind?.[key]) handOnBack({ arm, forearm, hand, sign }, behind[key]);
       aimed.invert().multiply(arm.quaternion); slimArm(sign > 0 ? 0 : 1, raise, aimed);
     }
     // Warrior 2 looks out over the front hand (the pose sheet, 2026-12-12: she faced the camera).
@@ -1233,12 +1234,12 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
       const look = (lunge.front === 'left' ? 1 : -1) * 1.25 * Math.min(1, lunge.stride / .5); // not all the way round: from a face in profile the pose model takes the whole body for side-on
       turn(neck, up, look * .45); turn(head, up, look * .55);
     }
-    if (treeing) treeBalance(...treeing); else balance();
+    balance(treeing); if (shinHand) onShin(...shinHand);
     // Her lower sole is on the mat by its own skin, whichever way it is turned.
     if (Number.isFinite(stoodOn) && stoodOn !== null && hips?.parent && !motion.legSwing && !motion.bounce) { hips.getWorldPosition(origin); origin.y -= soles() - stoodOn; hips.position.copy(hips.parent.worldToLocal(origin)); hips.updateWorldMatrix(false, true); }
     // Hands that would go through the mat lie on it, the elbows bent.
     if ((fold && !knee) || tilt) { const mat = soles(); if (fold && !tilt) handsInFold(fold, motion, mat); for (const a of arms) { const low = handLow(a) - mat; if (low < 0) reachHand(a, -low, tilt ? own(new THREE.Vector3(0, 0, 1)) : undefined); } }
-    halfway(treeing ? treeing[2] : 0);
+    halfway(treeing ? treeing.k : 0);
     // 呼吸與微動 (life.js): breath, balance and the head's drift, laid on the pose last.
     if (life) {
       const l = lifeAt(life());

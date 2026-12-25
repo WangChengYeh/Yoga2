@@ -139,7 +139,8 @@ test('issue 1498: her parts weigh what the floor carries: all of her', () => {
 });
 test('issue 1498: a knee or elbow pushed sideways, or a straight elbow, is held by the joint, not by its muscles', () => {
   let r = sim('y1-tree', 17); // standing on one leg pushes the knee sideways: muscles take 11–14 % of that (Lloyd and Buchanan)
-  assert.ok(pull(r, '右膝', '腿後肌群') < 25 && pull(r, '右膝', '股四頭肌') < 25, 'tree: the standing knee');
+  // Her weight over the middle of the foot is before the straight knee too: that part is the hamstrings' (docs/POSE_REVIEW.md 「站姿的重心」).
+  assert.ok(pull(r, '右膝', '腿後肌群') < 40 && pull(r, '右膝', '股四頭肌') < 25, 'tree: the standing knee');
   r = sim('y1-triangle', 19.5); assert.equal(pull(r, '右膝', '股四頭肌'), 0); assert.ok(pull(r, '右膝', '腿後肌群') > 10, 'triangle: over a straight front knee, its hamstrings');
   for (const [id, t] of [['y1-warrior-2', 19.5], ['y1-mountain', 22], ['y1-down-dog', 23]]) assert.ok(sim(id, t).muscles.every((m) => !m.joint.endsWith('肘')), `${id}: straight arms`);
   assert.ok(pull(sim('y1-fold', 12), '左膝', '腿後肌群') > 40, 'fold: the hamstrings still hold her');
