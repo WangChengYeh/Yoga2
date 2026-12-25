@@ -39,8 +39,9 @@ test('issue 2271: every command in the list is done by something, and the guide 
   assert.equal(new Set(REMOTE_TOOLS.map(t => t.name)).size, REMOTE_TOOLS.length); for (const t of COACH_TOOLS) assert.ok(REMOTE_TOOLS.some(r => r.name === t.name), t.name);
 });
 
-test('issues 2271, 2297: what stays closed is not in the list: turning the camera on, reports, deleting, uploading, the key', () => {
-  assert.deepEqual(REMOTE_TOOLS.map(t => t.name).filter(n => /report|delete|remove|upload|key|remote|photo/.test(n)), []);
+test('issues 2271, 2297: what stays closed is not in the list: turning the camera on, sending a report, deleting, uploading, the key', () => {
+  assert.deepEqual(REMOTE_TOOLS.map(t => t.name).filter(n => /report/.test(n)), ['fill_report', 'get_report'], 'filled in and read; the press that makes it public is the person\'s');
+  assert.deepEqual(REMOTE_TOOLS.map(t => t.name).filter(n => /send|submit|delete|remove|upload|key|remote|photo/.test(n)), []);
   assert.deepEqual(REMOTE_TOOLS.map(t => t.name).filter(n => /camera/.test(n)), ['camera_picture', 'camera_off', 'camera', 'camera_to'], 'the person\'s: looked through and turned off, never on; the last two are the 3D\'s');
   assert.match(REMOTE_TOOLS.find(t => t.name === 'camera_off').description, /只有使用者自己能按/);
 });

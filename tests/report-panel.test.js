@@ -255,3 +255,13 @@ test('issue 2138: a report\'s picture leaves out the binding code: shown, typed 
   for (const [what, now] of [['shown', shown.nodeValue], ['said', said.nodeValue], ['spaced', spaced.nodeValue], ['wide', wide.nodeValue], ['typed', typed.value]]) assert.match(now, /●●●●●●/, what);
   assert.equal(shown.nodeValue, '綁定碼：●●●●●●（10 分鐘內有效，只能用一次）。'); assert.deepEqual(left.map((n) => n.nodeValue), before, 'nothing else is touched');
 });
+
+// ChengYeh, 2026-12-26: 「公开回报应该是都帮我填好，然后我最后确认，就好了吧？」
+test('issue 2477: an AI fills the report in and reads it; nothing is packed or sent until the person presses, and then it is the line as they left it',async()=>{
+ const sent=[],h=harness({note:'',endpoint:'https://host.test',fetch:async(url,init)=>{sent.push(decodeURIComponent(init.headers['X-Report-Note']));return {ok:true,status:200,json:async()=>({url:'https://github.com/WangChengYeh/Yoga2/issues/300'})};}});try{
+  assert.equal(h.panel.fill('  ').ok,false);assert.equal(h.panel.fill('字'.repeat(81)).ok,false);assert.equal(h.panel.written.note,'');
+  assert.deepEqual(h.panel.fill('樹式的左腳\n 陷進地板'),{ok:true});await new Promise(r=>setTimeout(r,5));assert.equal(h.captures.length,0);assert.deepEqual(sent,[]);
+  assert.equal(h.panel.written.note,'樹式的左腳 陷進地板');assert.match(h.panel.written.says,/還沒送出.*公開上傳/);
+  h.node('report-note').value+='，樹式';await h.click('report-problem');assert.deepEqual(sent,['樹式的左腳 陷進地板，樹式']);assert.equal(h.panel.written.note,'');assert.match(h.panel.written.says,/回報成功/);
+ }finally{h.panel.dispose();}
+});
