@@ -223,7 +223,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
         const mine=question();
         return ai.command(text).then(phrase=>{
           if(!mine.stands())return mine.drop();
-          if(!phrase)return ask();
+          if(!phrase||aiPickFor(text,phrase)==='answer')return ask(); // a question, not a wish (issue 2469), as in the apps
           onRuntime('voice-ai-command',{phase:'suggested',code:phrase});return suggest(text,phrase);
         });
   }
