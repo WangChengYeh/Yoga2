@@ -44,6 +44,12 @@ Before 2026-12-13 the coach was made from Grab3D's [Woman Base Mesh](https://gra
 - SHA-256: `59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a`.
 - The model is excluded from Git and verified when building. GitHub Pages downloads fixed-version SDK/WASM and model resources only when the user enables observation; the self-contained build includes them locally. Camera images are not uploaded to these providers.
 
+## MediaPipe canonical face model
+
+- `tools/coach-glb/canonical_face_model.obj`, unchanged, Apache-2.0, copyright The MediaPipe Authors; [source](https://github.com/google-ai-edge/mediapipe/blob/master/mediapipe/modules/face_geometry/data/canonical_face_model.obj), [license](https://github.com/google-ai-edge/mediapipe/blob/master/LICENSE).
+- SHA-256: `8bac80443397e113f41a8b565ea72c59390bc031d9defab289dba7bc0c54e618`.
+- Only a tool measures Luna's face against it (`tools/coach-glb/face_depth.py`); it is in no app and not on the site.
+
 ## html2canvas (M8)
 
 - html2canvas 1.4.1, MIT license, pinned npm dependency. [Source](https://github.com/niklasvh/html2canvas).
