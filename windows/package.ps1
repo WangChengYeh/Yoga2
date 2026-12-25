@@ -22,6 +22,7 @@ if (-not (Test-Path $lrtZip)) { Invoke-WebRequest -Uri "https://github.com/googl
 if ((Get-FileHash $lrtZip -Algorithm SHA256).Hash -ne "0868EBC7862BD75DBA0199458B03F6CF8DAEFFB64024ECAEF29C763AB1A5157D") { Remove-Item $lrtZip; throw "litert_lm_c_api checksum mismatch" }
 Expand-Archive -Force $lrtZip "$lrt/c_api"
 Copy-Item "$lrt/c_api/lib/windows_x86_64/bin/litert-lm.dll" $app
+Copy-Item -Recurse windows/licenses (Join-Path $app "licenses")  # .NET and WebView2 (#2435); the rest is in web/licenses
 
 if ($SelfTest) {
   $report = Join-Path (Resolve-Path $Out) "self-test.json"

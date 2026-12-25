@@ -5,7 +5,7 @@ export default {
     "這是什麼": "Yoga2 的課程包。改這個檔（自己改或請 AI 改），再到瑜伽館的「課程包」上傳，教練就照著做。id 一樣的課程包會取代舊的；「還原」回到原本的。",
     "format": "不要改：yoga2-course-pack/1",
     "id": "課程包的 id：小寫英文、數字、-。上傳 id 一樣的會取代它。",
-    "poses": "自己的姿勢，名字: { … }。角度都是「度」。from：從哪個姿勢開始改（不寫就是站好 stand）。fold 從髖部前彎 0–160（100 以內背打直，再多上身就往下垂，深度前彎；垂下的手會自己扶在小腿或大腿上，很深時手掌或指尖放到墊子上，膝蓋自動留一點彎）；twist 轉身 -70–70（正數往教練的左邊）；knee 深蹲大腿 0–100、shin 小腿 0–60；lean 側彎 -35–35；tilt 從髖部往側邊倒 -80–80（三角式）；feet 腳尖轉向 { left, right } -45–100（往外轉幾度，往內是負的）；legs 每條腿往外 0–35；arms 兩手從垂下抬起的角度 0–180（90 平舉、166 高舉過頭）；palms 手臂平舉時掌心轉向 -90–90（0 朝下，90 朝前）；chest 上背抬起胸口 0–20；forward 手往前多少 -1–3（0 在身體兩側，2.5 幾乎正前方）；forearm、forearmForward 前臂（不寫就跟手臂一樣，打直）；left、right 只改一邊 { arm, forearm, forward, forearmForward }；lunge 弓步 { front: left 或 right（前腳）, stride 0–60 度（兩腳前後或左右打開，越大前膝彎越深）, wide: true 是戰士二式（左右），false 是戰士一式（前後）, back 後膝往地面彎 0–90 度、後腳跟抬起（只有前後的弓步，例如向前馬步）}。超出範圍的數字會被拉回範圍內。；floor 地板姿勢（手機放側面拍，教練轉向側面，相機從側面看）：{ trunk 骨盆到脖子、arch 背（正數胸口抬起像牛，負數拱背像貓）、head 脖子到頭、thigh 大腿、knees 膝蓋各往外開幾度（嬰兒式）、shin 小腿、foot 腳跟到腳尖、arm 上臂、forearm 前臂、hand 手腕到手指 }，都是在身體側面的角度：0 往前、90 往上、-90 往下、-180 往後（站好是 trunk 90、thigh -90、shin -90、foot 0、arm -90）；最低的部位會放到墊子上",
+    "poses": "自己的姿勢，名字: { … }。角度都是「度」。左右都是練的人自己的；教練面對人、像照鏡子，會往她的另一邊做。from：從哪個姿勢開始改（不寫就是站好 stand）。fold 從髖部前彎 0–160（100 以內背打直，再多上身就往下垂，深度前彎；垂下的手會自己扶在小腿或大腿上，很深時手掌或指尖放到墊子上，膝蓋自動留一點彎）；twist 轉身 -70–70（正數往練的人自己的左邊）；knee 深蹲大腿 0–100、shin 小腿 0–60；lean 側彎 -35–35、tilt 從髖部往側邊倒 -80–80（三角式），正數都往練的人自己的右邊；feet 腳尖轉向 { left, right } -45–100（往外轉幾度，往內是負的）；legs 每條腿往外 0–35；arms 兩手從垂下抬起的角度 0–180（90 平舉、166 高舉過頭）；palms 手臂平舉時掌心轉向 -90–90（0 朝下，90 朝前）；chest 上背抬起胸口 0–20；forward 手往前多少 -1–3（0 在身體兩側，2.5 幾乎正前方）；forearm、forearmForward 前臂（不寫就跟手臂一樣，打直）；left、right 只改一邊 { arm, forearm, forward, forearmForward }；lunge 弓步 { front: left 或 right（前腳）, stride 0–60 度（兩腳前後或左右打開，越大前膝彎越深）, wide: true 是戰士二式（左右），false 是戰士一式（前後）, back 後膝往地面彎 0–90 度、後腳跟抬起（只有前後的弓步，例如向前馬步）}。超出範圍的數字會被拉回範圍內。；floor 地板姿勢（手機放側面拍，教練轉向側面，相機從側面看）：{ trunk 骨盆到脖子、arch 背（正數胸口抬起像牛，負數拱背像貓）、head 脖子到頭、thigh 大腿、knees 膝蓋各往外開幾度（嬰兒式）、shin 小腿、foot 腳跟到腳尖、arm 上臂、forearm 前臂、hand 手腕到手指 }，都是在身體側面的角度：0 往前、90 往上、-90 往下、-180 往後（站好是 trunk 90、thigh -90、shin -90、foot 0、arm -90）；最低的部位會放到墊子上",
     "lessons": "動作。id、name（20 字內）、english、description、breath（呼吸，30 字內）、hold（建議保持幾秒）、muscle（主要訓練，30 字內）、caution（注意事項，80 字內，用「；」分句）、poseCue（整個動作的一句口令，40 字內）：都顯示在下方文字、tip（要領）、anyDepth（true：前彎到舒服的深度就好，比教練淺不扣分；不寫就是要到教練的深度）、steps、references（這個動作參考哪些，寫 references 裡的 key）、checks（照參考量教練的姿勢）。",
     "references": "這些動作參考的網頁、影片、文章或書：key: { title 標題, url（https:// 開頭）, kind（article 文章、video 影片、pdf、book 書、course 課程、teacher 老師）}。",
     "checks": "每個 check：measure 量什麼、min／max 範圍、say 參考怎麼說、ref 出自哪個 reference。教練停留時量，超出範圍表示我們的動作和參考不合。measure 可以用：kneeBend 膝蓋彎幾度、straightKnee 較直的膝蓋、hipBend 髖彎幾度、trunkForward 上身前傾（負的是後仰）、trunkSide 上身側傾、armRaise 手臂抬幾度（90 平舉）、armRaiseLow 較低的手臂、elbowBend 手肘彎、armGap 兩臂夾角、feetWidth 兩腳寬是肩寬幾倍、kneePastToe 膝蓋過腳尖幾公分、kneeInside 膝蓋比腳踝靠內幾公分、pelvisTurn 骨盆轉幾度、twist 胸口比骨盆多轉幾度。",
@@ -374,6 +374,16 @@ export default {
       "url": "https://www.yogajournal.com/poses/downward-facing-dog/",
       "kind": "article"
     },
+    "ros-bones": {
+      "title": "Royal Osteoporosis Society：Exercise safely for bones",
+      "url": "https://www.theros.org.uk/information-and-support/exercise/how-to-exercise-safely-for-bones/",
+      "kind": "article"
+    },
+    "yi-hypertension": {
+      "title": "Yoga International：5 Poses to Reduce Hypertension",
+      "url": "https://yogainternational.com/article/view/5-poses-to-reduce-hypertension",
+      "kind": "article"
+    },
     "yj-cat": {
       "title": "Yoga Journal：Cat Pose (Marjaryasana)",
       "url": "https://www.yogajournal.com/poses/cat-pose/",
@@ -530,7 +540,7 @@ export default {
       "breath": "吸氣雙手上舉，吐氣慢慢放下；鼻吸鼻吐，每次呼吸 4 秒",
       "hold": 30,
       "muscle": "全身姿勢肌群、核心、足弓",
-      "caution": "肩、頸有傷，雙手不要舉過頭；雙腳平均承重，膝蓋不鎖死；肩膀下沉遠離耳朵，頭頂向上延伸。",
+      "caution": "肩、頸有傷，雙手不要舉過頭；高血壓雙手不要高舉，放胸前；雙腳平均承重，膝蓋不鎖死；肩膀下沉遠離耳朵，頭頂向上延伸。",
       "poseCue": "雙手上舉、手心相對、肩膀下沉。",
       "tip": "雙手往上舉時肩膀放鬆往下，不要聳肩；脊椎向上、胸口打開。肩、頸有傷，不要舉過頭；頭暈就把手放下。有疼痛就馬上停。",
       "from": "11_morning_sun.flow.json",
@@ -589,7 +599,8 @@ export default {
       ],
       "references": [
         "yj-upward-salute",
-        "cc-mountain"
+        "cc-mountain",
+        "yi-hypertension"
       ],
       "checks": [
         {
@@ -1885,8 +1896,8 @@ export default {
           "state": "MOVEMENT",
           "seconds": 4,
           "pose": "warrior-2",
-          "show": "彎曲前膝至小腿垂直地面，雙手平舉展開成一直線。",
-          "say": "彎曲前膝，雙手平舉。"
+          "show": "彎曲前面的右膝至小腿垂直地面，雙手平舉展開成一直線。",
+          "say": "彎右膝，雙手平舉。"
         },
         {
           "state": "HOLD",
@@ -1913,8 +1924,8 @@ export default {
           "state": "MOVEMENT",
           "seconds": 4,
           "pose": "warrior-2-left",
-          "show": "換另一邊：彎曲前膝至小腿垂直地面，雙手平舉展開成一直線。",
-          "say": "換另一邊，彎曲前膝，雙手平舉。"
+          "show": "換另一邊：彎曲前面的左膝至小腿垂直地面，雙手平舉展開成一直線。",
+          "say": "換另一邊，彎左膝，雙手平舉。"
         },
         {
           "state": "HOLD",
@@ -2198,7 +2209,7 @@ export default {
       "breath": "吸氣凹背抬頭，吐氣拱背低頭",
       "hold": 40,
       "muscle": "脊柱活動度、核心、肩胛穩定",
-      "caution": "手腕在肩膀正下方、膝蓋在髖正下方；動作放慢跟呼吸走，腰不舒服縮小幅度；脖子有傷，頭跟背成一直線。",
+      "caution": "手腕在肩膀正下方、膝蓋在髖正下方；動作放慢跟呼吸走，腰不舒服縮小幅度；脖子有傷，頭跟背成一直線；骨質疏鬆、椎間盤突出，先諮詢專業人員。",
       "poseCue": "四足跪姿，吸氣凹背、吐氣拱背，慢慢交替。",
       "tip": "手在肩膀正下方，膝蓋在髖部正下方。；動作跟著呼吸慢慢做，不要用力甩。；手腕或膝蓋不舒服就墊毛巾。有疼痛就馬上停。",
       "photo": {
@@ -2220,10 +2231,17 @@ export default {
       "steps": [
         {
           "state": "SETUP",
-          "seconds": 4,
+          "seconds": 12,
+          "pose": "stand",
+          "show": "手機放到墊子側面，要拍得到頭和腳；放好了，慢慢走回墊子上。",
+          "say": "手機放到墊子側面。"
+        },
+        {
+          "state": "SETUP",
+          "seconds": 6,
           "pose": "table",
-          "show": "手機放側面。雙手雙膝跪地，手在肩膀下、膝蓋在髖部下。",
-          "say": "手機放側面，雙手雙膝跪地。"
+          "show": "雙手雙膝跪地，手在肩膀下、膝蓋在髖部下。",
+          "say": "雙手雙膝跪地。"
         },
         {
           "state": "MOVEMENT",
@@ -2355,6 +2373,7 @@ export default {
       "references": [
         "yj-cat-cow",
         "yj-cat",
+        "ros-bones",
         "hlbc-cat-cow"
       ],
       "checks": [
@@ -2404,10 +2423,17 @@ export default {
       "steps": [
         {
           "state": "SETUP",
-          "seconds": 4,
+          "seconds": 12,
+          "pose": "stand",
+          "show": "手機放到墊子側面，要拍得到頭和腳；放好了，慢慢走回墊子上。",
+          "say": "手機放到墊子側面。"
+        },
+        {
+          "state": "SETUP",
+          "seconds": 6,
           "pose": "table",
-          "show": "手機放側面。雙手雙膝跪地。",
-          "say": "手機放側面，雙手雙膝跪地。"
+          "show": "雙手雙膝跪地。",
+          "say": "雙手雙膝跪地。"
         },
         {
           "state": "MOVEMENT",
@@ -2486,10 +2512,17 @@ export default {
       "steps": [
         {
           "state": "SETUP",
-          "seconds": 4,
+          "seconds": 12,
+          "pose": "stand",
+          "show": "手機放到墊子側面，要拍得到頭和腳；放好了，慢慢走回墊子上。",
+          "say": "手機放到墊子側面。"
+        },
+        {
+          "state": "SETUP",
+          "seconds": 6,
           "pose": "prone",
-          "show": "手機放側面。趴在墊子上，雙手放胸口兩旁。",
-          "say": "手機放側面，趴在墊子上。"
+          "show": "趴在墊子上，雙手放胸口兩旁。",
+          "say": "趴在墊子上。"
         },
         {
           "state": "MOVEMENT",
@@ -2582,10 +2615,17 @@ export default {
       "steps": [
         {
           "state": "SETUP",
-          "seconds": 4,
+          "seconds": 12,
+          "pose": "stand",
+          "show": "手機放到墊子側面，要拍得到頭和腳；放好了，慢慢走回墊子上。",
+          "say": "手機放到墊子側面。"
+        },
+        {
+          "state": "SETUP",
+          "seconds": 6,
           "pose": "table",
-          "show": "手機放側面。雙手雙膝跪地，手指張開、中指朝前。",
-          "say": "手機放側面，雙手雙膝跪地。"
+          "show": "雙手雙膝跪地，手指張開、中指朝前。",
+          "say": "雙手雙膝跪地。"
         },
         {
           "state": "MOVEMENT",

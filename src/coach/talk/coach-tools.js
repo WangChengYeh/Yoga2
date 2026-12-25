@@ -5,11 +5,13 @@
 //
 // Directions: forward / backward / left / right are the coach's own (the coach faces the camera
 // at first, so the coach's left is the screen's right); north / south / east / west are the map's
-// (north is into the screen at first, a sign 「北」 shows it).
-import { coachBackground } from './coach-background.js?v=0.20.70';
+// (east, the sea, is into the screen at first; signs show them).
+import { coachBackground } from './coach-background.js?v=0.20.71';
 
 export const LIMITS = Object.freeze({ distanceCm: [10, 2000], degrees: [5, 1080], times: [1, 10], seconds: [2, 30] });
 export const DIRECTIONS = Object.freeze(['forward', 'backward', 'left', 'right', 'north', 'south', 'east', 'west']);
+/** Where the person watches from, on the map (the mat's side; coach/roam/play-motion.js COMPASS), and the way away from them: the fixed phrases and what the AI is told both take it from here. */
+export const TO_PERSON = 'west', FROM_PERSON = 'east';
 /** The taxi's three stops as they are said (where they are: coach/roam/taxi-stops.js). */
 export const TAXI_STOPS = Object.freeze({ west: '北站', hill: '山頂站', east: '南站' });
 export const DANCES = Object.freeze(['happy', 'arms', 'spin', 'strikeout', 'hit', 'homerun']);
@@ -101,11 +103,11 @@ const LINE_HELP = [
 const TOOL_SHOTS = [
   ['往前走兩步', 'walk forward 120'], ['向左轉九十度', 'turn left 90'], ['走到東邊三公尺的地方', 'walk east 300'],
   ['轉一圈然後跳三下', 'turn right 360; jump 3'], ['跳一段舞給我看', 'dance happy 10'], ['回來墊子這邊', 'back_to_mat'], ['好了我們繼續上課吧', 'back_to_practice'], ['三振！', 'dance strikeout 8'], ['全壘打了', 'dance homerun 10'],
-  ['轉過來看著我', 'face south'], ['靠我近一點', 'camera closer'], ['鏡頭退後一些', 'camera farther'], ['俯瞰街景', 'camera overview'], ['我想玩第二關', 'go_level 2'], ['帶我去下一關', 'next_level'], ['不玩這關了回地圖', 'back_to_map'], ['你今天好嗎', '無'], ['手要舉多高', '無'],
+  ['轉過來看著我', `face ${TO_PERSON}`], ['靠我近一點', 'camera closer'], ['鏡頭退後一些', 'camera farther'], ['俯瞰街景', 'camera overview'], ['我想玩第二關', 'go_level 2'], ['帶我去下一關', 'next_level'], ['不玩這關了回地圖', 'back_to_map'], ['你今天好嗎', '無'], ['手要舉多高', '無'],
 ];
 export function toolMessages(text) {
   return [
-    { role: 'system', content: `${coachBackground()}\n現在是中場休息時間，給個娛樂。你控制 3D 教練在地圖上走動。把使用者的話換成指令，每行一個步驟，最多 ${MAX_STEPS} 步，用分號隔開；一步約 60 公分，一公尺 100 公分。使用者在南邊看著教練：面對我＝face south，背對我＝face north，朝我走過來＝walk south，離我遠一點＝walk north。教練的左手邊＝left，右手邊＝right（不是東西）。不是要教練移動或做動作就輸出「無」。只輸出指令或「無」。\n指令：\n${LINE_HELP.join('\n')}` },
+    { role: 'system', content: `${coachBackground()}\n現在是中場休息時間，給個娛樂。你控制 3D 教練在地圖上走動。把使用者的話換成指令，每行一個步驟，最多 ${MAX_STEPS} 步，用分號隔開；一步約 60 公分，一公尺 100 公分。使用者在${SAY_DIR[TO_PERSON].slice(1)}邊看著教練：面對我、看我這邊＝face ${TO_PERSON}，背對我＝face ${FROM_PERSON}，朝我走過來、過來我這邊＝walk ${TO_PERSON}，離我遠一點＝walk ${FROM_PERSON}。教練的左手邊＝left，右手邊＝right（不是東西）。不是要教練移動或做動作就輸出「無」。只輸出指令或「無」。\n指令：\n${LINE_HELP.join('\n')}` },
     ...TOOL_SHOTS.flatMap(([said, answer]) => [{ role: 'user', content: said }, { role: 'assistant', content: answer }]),
     { role: 'user', content: HEARD.reduce((t, [from, to]) => t.replace(from, to), String(text)).slice(0, 80) },
   ];
@@ -241,9 +243,9 @@ export function parseMovement(raw) {
     let m, step = null;
     if ((m = part.match(new RegExp(`^(?:向|往|朝)(?:你的|妳的|你|妳)?(前面|後面|后面|左手邊|左手边|右手邊|右手边|左手|右手|左邊|左边|右邊|右边|前|後|后|左|右|東邊|东边|西邊|西边|南邊|南边|北邊|北边|東|东|西|南|北)(?:走|移動|移动|跑|退|走過去|走过去)(?:(${NUM})(公分|厘米|cm|公尺|公呎|米|m|步))?$`, 'i'))))
       step = checkTool('walk', { direction: DIR_WORD[m[1]], distance_cm: m[2] ? distanceCm(m[2], m[3]) : 100 });
-    // Towards the person (who watches from the mat's side, the west: play-motion.js COMPASS): 「朝我這邊走過來」「過來一點」.
-    else if ((m = part.match(new RegExp(`^(?:朝我|向我|往我)?(?:這邊|这边|這裡|这里)?(?:走過來|走过来|過來|过来|靠過來|靠过来)(?:(${NUM})(公分|厘米|cm|公尺|公呎|米|m|步))?(?:一點|一点|一些)?$`))))
-      step = checkTool('walk', { direction: 'west', distance_cm: m[1] ? distanceCm(m[1], m[2]) : 100 });
+    // Towards the person: 「朝我這邊走過來」「過來一點」「過來我這邊」.
+    else if ((m = part.match(new RegExp(`^(?:朝我|向我|往我)?(?:這邊|这边|這裡|这里)?(?:走過來|走过来|過來|过来|靠過來|靠过来)(?:(${NUM})(公分|厘米|cm|公尺|公呎|米|m|步))?(?:一點|一点|一些)?(?:到?我(?:這邊|这边|這裡|这里))?$`))))
+      step = checkTool('walk', { direction: TO_PERSON, distance_cm: m[1] ? distanceCm(m[1], m[2]) : 100 });
     else if ((m = part.match(/^(?:後退|后退|退後|退后)$/))) step = checkTool('walk', { direction: 'backward', distance_cm: 100 });
     else if ((m = part.match(new RegExp(`^(?:向|往)?(左|右)(?:轉|转)(?:(${NUM})(度|圈))?$`)))) {
       const n = m[2] ? chineseNumber(m[2]) : null;
@@ -254,9 +256,8 @@ export function parseMovement(raw) {
       step = checkTool('turn', { direction: 'right', degrees: m[2] || !m[1] ? (n ?? 1) * 360 : n });
     }
     else if ((m = part.match(/^(?:面向|面朝|轉向|转向|朝向)(東|东|西|南|北)(?:邊|边|方)?$/))) step = checkTool('face', { direction: DIR_WORD[m[1]] });
-    // The person watches from the south (the first camera): facing them is south, the back to them north.
-    else if (/^(?:轉過來|转过来)?(?:面對|面对|面向|看著|看着)(?:我|鏡頭|镜头)$|^轉過來$|^转过来$/.test(part)) step = checkTool('face', { direction: 'west' });
-    else if (/^(?:轉過去|转过去|轉過身|转过身)?(?:背對|背对)(?:我|鏡頭|镜头)$/.test(part)) step = checkTool('face', { direction: 'east' }); // the sea's way, away from the first camera (play-motion.js COMPASS)
+    else if (/^(?:轉過來|转过来|轉身|转身)?(?:面對|面对|面向|看著|看着|看向|看)(?:我(?:這邊|这边)?|鏡頭|镜头)$|^轉過來$|^转过来$/.test(part)) step = checkTool('face', { direction: TO_PERSON });
+    else if (/^(?:轉過去|转过去|轉過身|转过身)?(?:背對|背对)(?:我|鏡頭|镜头)$/.test(part)) step = checkTool('face', { direction: FROM_PERSON });
     else if (/^(?:轉身|转身|轉過去|转过去|轉過身|转过身|向後轉|向后转)$/.test(part)) step = checkTool('turn', { direction: 'right', degrees: 180 });
     else if ((m = part.match(new RegExp(`^跳(?:(${NUM})(?:下|次))?$`)))) step = checkTool('jump', { times: m[1] ? chineseNumber(m[1]) : 1 });
     // Baseball cheers: 「三振」「安打」「全壘打」 (with or without 舞) are the cheer dances.

@@ -1,4 +1,4 @@
-import { el, one } from './dom.js?v=0.20.70'; // every element through dom.js (issue 656)
+import { el, one } from './dom.js?v=0.20.71'; // every element through dom.js (issue 656)
 // Move the original controls (and their listeners/state), never duplicate them.
 // Full screen (the standard mode): the ⋯ menu holds 退出全螢幕 at the top, then the controls in
 // groups that open on a tap, like 效能監測 (the person, 2026-12-12: 「把退出全螢幕放進 ⋯ 內，另外 ⋯
@@ -6,13 +6,14 @@ import { el, one } from './dom.js?v=0.20.70'; // every element through dom.js (i
 export const GROUPS = [
   // #1585 (「全螢幕時語音按鈕、打字框和教練回覆被藏在 3D 後面」): the app is always full screen, and the voice card's touch
   // commands, the question box, what was heard and answered, and the lesson's speed and progress were under the 3D.
-  ['問教練', ['.voice-dialogue', '.voice-commands', 'voice-form', '.voice-options']],
+  // What went wrong, and how it stands, first (issue 2419: under the 3D nobody saw why the voice or the camera did nothing).
+  ['問教練', ['voice-input-error', 'voice-audio-status', 'voice-status', '.voice-dialogue', '.voice-commands', 'voice-form', '.voice-options']],
   ['教練與畫面', ['.view-tools', '.skeleton-controls', 'auto-frame-control', 'coach-card']],
   // 換教練 (pick a GLB) and 課程包 sit below the 3D view, out of reach in full screen, where the
   // page does not scroll (the person, 2026-12-12: 「upload GLB from local file 不見了」).
   ['課程', ['.remaining-row', '.timeline', '.speed-row', 'pack-card']],
-  ['相機', ['media-startup', 'camera-options', 'camera-debug-control']],
-  ['語音與 AI', ['guidance-control', 'hint-speech-options', 'local-ai-options', 'ai-mode', 'remote-control', 'cloud-control']],
+  ['相機', ['camera-status', 'camera-feedback', 'media-startup', 'camera-options', 'camera-debug-control']],
+  ['語音與 AI', ['guidance-control', 'guidance-status', 'hint-speech-options', 'local-ai-options', 'ai-mode', 'remote-control', 'cloud-control']],
   ['效能', ['quality', 'performance-options', 'task-performance']],
   ['螢幕照與回報', ['menu-report-consent', 'report-note', 'report-problem', 'report-local-controls', 'developer-control']],
 ];

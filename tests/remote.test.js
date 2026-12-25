@@ -11,11 +11,11 @@ import { createPages, createRemoteDiary, PAGE } from '../src/flow/remote-diary.j
 import { createBorrowed, pictureOf } from '../src/flow/remote.js';
 import { COACH_TOOLS, LEVEL_TOOLS } from '../src/coach/talk/coach-tools.js';
 
-function fake({ hall = true, lesson = true, show = false, tour = false, inLevel = false, cam = true, ready = true, audible = true } = {}) {
+function fake({ rest = null /* the Tour's rest between two: tour.js wait(), goOn() */, hall = true, lesson = true, show = false, tour = false, inLevel = false, cam = true, ready = true, audible = true } = {}) {
   const log = [], app = {
     ready: () => ready, state: () => ({ place: hall ? 'hall' : 'town' }), inHall: () => hall, inLesson: () => lesson, speaking: () => ({ speaking: true, waiting: false }),
     courses: () => [{ id: 'basic', name: '基本', current: true, lessons: [{ number: 1, name: '上舉' }, { number: 2, name: '側彎' }] }, { id: 'yoga1', name: '瑜伽一', current: false, lessons: [{ number: 1, name: '山式' }] }],
-    levels: () => ({ tourRunning: tour, inLevel: () => inLevel, state: { done: ['a'], levels: [{ id: 'a', number: 1, name: '瑜伽館' }, { id: 'b', number: 2, name: '看房' }] }, command: s => { log.push(['level', s.name]); return show ? `表演：${s.name}` : null; } }),
+    levels: () => ({ ...(rest ? { tourWait: on => (on ? rest.wait() : rest.goOn()) } : {}), tourRunning: tour, inLevel: () => inLevel, state: { done: ['a'], levels: [{ id: 'a', number: 1, name: '瑜伽館' }, { id: 'b', number: 2, name: '看房' }] }, command: s => { log.push(['level', s.name]); return show ? `表演：${s.name}` : null; } }),
     town: () => ({ active: () => !hall, api: { call: (name, args) => { log.push(['town', name, args]); return hall && name !== 'set_play_mode' && !LEVEL_TOOLS.includes(name) ? { ok: false, error: '請先離開瑜伽館' } : { ok: true, text: `做 ${name}` }; } } }),
     lesson: { start: n => log.push(['start', n]), open: (c, n) => log.push(['open', c, n]), dispatch: a => log.push(['course', a]) },
     menu: { open: () => log.push(['menu', true]), close: () => log.push(['menu', false]) }, press: id => log.push(['press', id]),
@@ -176,4 +176,14 @@ test('issue 2297: what the AI turned over goes back when it is gone, also after 
   b = createBorrowed({ storage, set }); is['app-ai'] = true; b.giveBack(w => is[w]); assert.deepEqual(is, { microphone: true, 'app-ai': true }); assert.equal(kept.size, 0); assert.equal(b.giveBack(w => is[w]), false);
   b.turn('microphone', true, false); is.microphone = true; b.giveBack(w => is[w]); assert.equal(is.microphone, true); b.turn('microphone', true, false); b.turn('microphone', false, true); assert.equal(b.any, false, 'as it was');
   b.turn('microphone', false, true); is.microphone = false; b.giveBack(w => is[w]); assert.equal(is.microphone, false, 'the person turned it off');
+});
+test('issue 2389: an outside AI\'s pause between two lessons, or after a level is passed, keeps her there till it says to go on, as the spoken one does', async () => {
+  const rest = { held: false, resting: true, wait() { if (!this.resting) return false; this.held = true; return true; }, goOn() { const was = this.held || this.resting; this.held = false; return was; } };
+  for (const lesson of [true, false]) { const f = fake({ rest, lesson }), said = await f.commands.call('pause'); assert.equal(said.ok, true); assert.match(said.text, /停下來了/); assert.equal(rest.held, true); assert.deepEqual(f.log.filter(([w]) => w === 'course'), lesson ? [['course', { type: 'pause', by: 'remote' }]] : []); assert.equal((await f.commands.call('play')).ok, true); assert.equal(rest.held, false); }
+  rest.resting = false; const on = fake({ rest }); await on.commands.call('pause'); await on.commands.call('play'); assert.deepEqual(on.log.filter(([w]) => w === 'course').map(([, a]) => a.type), ['pause', 'play'], 'in a lesson it is the lesson\'s');
+});
+test('issue 2439: a key that was not changed is not said to be: the one before still opens the app', async () => {
+  const els = {}, make = () => { const l = {}; return { addEventListener: (t, f) => { l[t] = f; }, fire: t => l[t]() }; }, document = { getElementById: id => (els[id] ??= make()), body: { classList: { toggle() {} } } }, settle = () => new Promise(r => setTimeout(r)), key = 'a'.repeat(26); let fails = true; const asks = async what => { if (what !== 'new-key') return { on: true, address: 'http://1.2.3.4:47200', key }; if (fails) throw new Error('gone'); return { on: true, address: 'http://1.2.3.4:47200', key: 'b'.repeat(26) }; };
+  const control = setupRemoteSwitch({ document, ask: asks }); await settle(); els['remote-key-new'].fire('click'); await settle(); assert.match(els['remote-status'].textContent, /沒有換成，舊的還能用/); assert.equal(control.on, true); els['remote-key-show'].fire('click'); assert.equal(els['remote-key'].textContent, key);
+  fails = false; els['remote-key-new'].fire('click'); await settle(); assert.match(els['remote-status'].textContent, /換了一把 key/);
 });

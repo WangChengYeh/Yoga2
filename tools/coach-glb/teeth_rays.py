@@ -1,39 +1,90 @@
-# Rays from in front and below at her closed mouth (side 0/15/30 deg, up 20/35/50 deg): how many first reach
-# the dark painted behind the photo teeth. 0 is the pass (the person's iPhone, 「黑」, issue 1534).
-#   python3 tools/coach-glb/teeth_rays.py <coach.glb>
-import sys, numpy as np; sys.path.insert(0,'tools/coach-glb'); from glb_edit import Glb
-f=sys.argv[1]; dark_rgb=np.array(eval(sys.argv[2]) if len(sys.argv)>2 else [45,20,24])
-g=Glb(f); j=g.j; pr=j['meshes'][0]['primitives']
-src=j['textures'][j['materials'][pr[1]['material']]['pbrMetallicRoughness']['baseColorTexture']['index']]['source']
-img=np.asarray(g.image(src).convert('RGB')).astype(int); h,w=img.shape[:2]
-tris=[];tag=[]
-for i,q in enumerate(pr):
-    P=g.acc(q['attributes']['POSITION']).astype(float); I=g.acc(q['indices']).reshape(-1,3); T=P[I]
-    C=T.mean(1); m=(C[:,1]>1.25)&(C[:,1]<1.50)&(np.abs(C[:,0])<.09)&(C[:,2]>0.0)
-    T=T[m]; tris.append(T)
-    if i==1:
-        FUV=g.acc(q['attributes']['TEXCOORD_0']).astype(float)[I[m]]*[w,h]; nface=len(T)
-        tag+=['face']*len(T)
-    else: tag+=[j['materials'][q['material']]['name']]*len(T)
-    if i==0: off=len(T)
-T=np.concatenate(tris); tag=np.array(tag); e1=T[:,1]-T[:,0]; e2=T[:,2]-T[:,0]
-def first(o,d):
-    p=np.cross(d,e2); det=(e1*p).sum(1); ok=np.abs(det)>1e-12
-    inv=np.where(ok,1/np.where(ok,det,1),0); s=o-T[:,0]; u=(s*p).sum(1)*inv; qv=np.cross(s,e1); v=(qv*d).sum(1)*inv; t=(e2*qv).sum(1)*inv
-    hit=ok&(u>=0)&(v>=0)&(u+v<=1)&(t>0)
-    if not hit.any(): return None
-    k=np.where(hit)[0][np.argmin(t[hit])]
-    if tag[k]!='face': return tag[k]
-    uv=FUV[k-off]; q=uv[0]*(1-u[k]-v[k])+uv[1]*u[k]+uv[2]*v[k]; c=img[min(h-1,int(q[1])),min(w-1,int(q[0]))]
-    return 'face-dark' if (c.mean()<70 and c[0]<110) else 'face'
-tot=0
-for side in (0,15,30):
-  for up in (20,35,50):
-    a,b=np.radians(side),np.radians(up); d=np.array([np.sin(a)*np.cos(b),np.sin(b),-np.cos(a)*np.cos(b)])
-    n=0
-    for x in np.linspace(-.04,.04,41):
-        for y in np.linspace(1.395,1.45,45):
-            if first(np.array([x,y,.09])-d*.3,d)=='face-dark': n+=1
-    tot+=n; print(f'side {side} up {up}: dark {n}')
-print('TOTAL', tot)
-sys.exit(1 if tot else 0)
+"""Check the painted area behind Luna's teeth from below (#1534), at rest and speaking.
+
+    python3 tools/coach-glb/teeth_rays.py model.glb
+"""
+import sys
+import numpy as np
+from luna_mouth import IDLE, STATES, hits, parts, points
+from weld_seam import Glb, read
+
+WIDTH, HEIGHT = 41, 45
+
+
+def mouth(g, state):
+    triangles, tags, uv = [], [], []
+    for name, part in parts(g):
+        pos = points(g, part, state)
+        indices = read(g, part['indices']).reshape(-1, 3)
+        centers = pos[indices].mean(1)
+        x, y, z = centers.T
+        indices = indices[(y > 1.25) & (y < 1.50) & (abs(x) < .09) & (z > 0)]
+        if name in ('Teeth', 'TeethPhoto'):
+            a, b, c = pos[indices].transpose(1, 0, 2)
+            if not np.any(np.cross(b-a, c-a)):
+                raise ValueError(f'empty {name} surface in the mouth')
+        if name == 'Head' and pos[:, 1].max() < 1.5:
+            name = 'lips'
+        triangles.append(pos[indices])
+        tags.extend([name] * len(indices))
+        uv.append(read(g, part['attributes']['TEXCOORD_0'])[indices])
+    return np.concatenate(triangles), np.asarray(tags), np.concatenate(uv)
+
+
+def first(triangles, tags, uv, image, side, up, closed):
+    # Project onto the original grid of rays through z=.09. Every ray goes
+    # towards decreasing z, so its first hit has the largest z.
+    a, b = np.radians([side, up])
+    x, y, z = triangles.transpose(2, 0, 1)
+    px = (x + (z-.09) * np.tan(a) + .04) / .002
+    py = (y + (z-.09) * np.tan(b)/np.cos(a) - 1.395) / .00125
+    pixels, t, depth, u, v = hits(np.stack((px, py, z), axis=2), WIDTH, HEIGHT)
+    front = np.full(WIDTH * HEIGHT, -np.inf)
+    np.maximum.at(front, pixels, depth)
+    visible = depth == front[pixels]
+    skin = visible & np.isin(tags[t], ['Head', 'lips'])
+    weights = np.column_stack((1-u-v, u, v))[skin]
+    coords = (uv[t[skin]] * weights[:, :, None]).sum(1)
+    h, w = image.shape[:2]
+    i, j = np.clip((coords * [w, h]).astype(int), 0, [w-1, h-1]).T
+    rgb = image[j, i]
+    # The original recessed backing must never show. On the new lip surface
+    # dark red is also lipstick. Only the oral lining (luna_mira/speech.py,
+    # the 4096 px atlas) should disappear when the lips close.
+    backing = (tags[t[skin]] == 'Head') & (rgb.mean(1) < 70) & (rgb[:, 0] < 110)
+    lining = (np.abs(coords * 4096 - [2815.5, 2944.5]) <= [6, 11]).all(1)
+    dark = backing | (closed & lining)
+    teeth = np.isin(tags[t], ['Teeth', 'TeethPhoto'])
+    return int(dark.sum()), int((visible & teeth).sum()), int(skin.sum())
+
+
+def check(g):
+    materials = {m['name']: m for m in g.j['materials']}
+    tex = materials['Head']['pbrMetallicRoughness']['baseColorTexture']['index']
+    image = np.asarray(g.image(g.j['textures'][tex]['source']).convert('RGB'))
+    names = [name for name, _ in parts(g)]
+    for name in ('Teeth', 'TeethPhoto'):
+        if names.count(name) < 2:  # the original pieces and the extra dental arch
+            raise ValueError(f'missing {name} primitive')
+    total = 0
+    for state in STATES:
+        tri, tags, uv = mouth(g, state)
+        counts = [first(tri, tags, uv, image, side, up, state == IDLE)
+                  for side in (0, 15, 30) for up in (20, 35, 50)]
+        dark, teeth, skin = np.sum(counts, axis=0)
+        print(f'mouthOpen {state[0]:g} mouthClosed {state[1]:g}: dark {dark}, teeth {teeth}, skin {skin}')
+        if not skin:
+            raise ValueError('no face hits')
+        if state == IDLE and teeth:
+            raise ValueError('visible teeth at rest')
+        if state != IDLE and not teeth:
+            raise ValueError('no visible teeth during speech')
+        total += dark
+    print('TOTAL', total)
+    return total
+
+
+if __name__ == '__main__':
+    try:
+        sys.exit(int(check(Glb(sys.argv[1])) > 0))
+    except ValueError as error:
+        sys.exit(f'FAIL: {error}')

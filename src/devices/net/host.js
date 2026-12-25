@@ -1,7 +1,7 @@
 // 網路・我們的主機 (docs/MODULES.md): the one way the app talks to the host on the person's Mac (report-server/): where it is now, sending it
 // something, asking it something, taking a file from it. Its address changes whenever its tunnel starts again (issue 251), so it is read from the
 // file on the branch report-url (HOST_FILE) each time it is older than a few minutes; `fixed` is an address set by hand (?report=, the page's data-report-url).
-import { playerId, playerKey } from './player.js?v=0.20.70';
+import { playerId, playerKey } from './player.js?v=0.20.71';
 
 // Where the address is read: a plain JSON file ({ url, urls, at }; report-server/tunnel.py writes it) alone on the branch report-url, as GitHub
 // gives out raw files: no limit of 60 an hour as api.github.com has without a token (people behind one network, an App Store reviewer among
@@ -35,11 +35,19 @@ export const HOST_READ_MS = 12000;
 export const HOST_ANSWER_MS = 60000, SEND_BYTES_MS = 50;
 const sizeOf = body => Number(body?.size ?? body?.byteLength ?? body?.length) || 0;
 export const NO_ANSWER = '主機沒有回應';
+// What ends an answer that has begun: 「正在傳送回報…」 stood there for ever when the host stopped in the middle of its words (issue 2391).
+const stops = new WeakMap();
+const orLate = async (answer, work, ms) => {
+  let timer; const late = new Promise((_, no) => { timer = setTimeout(() => { no(new Error(NO_ANSWER)); stops.get(answer)?.abort(); }, ms); });
+  try { return await Promise.race([work, late]); } finally { clearTimeout(timer); }
+};
+/** What a small answer says, whole: {} when it is no JSON; NO_ANSWER when the rest of it does not come. */
+export const saidBy = (answer, ms = HOST_ANSWER_MS) => orLate(answer, answer.json().catch(() => ({})), ms);
 /** fetch, giving up when no answer has begun within ms (#1665). The one way every request to the host waits. */
 export async function untilAnswer(fetch, url, options = {}, ms = HOST_ANSWER_MS) {
   const stop = typeof AbortController === 'function' ? new AbortController() : null; let late = false;
   const timer = stop ? setTimeout(() => { late = true; stop.abort(); }, ms + Math.ceil(sizeOf(options.body) / SEND_BYTES_MS)) : null;
-  try { return await fetch(url, stop ? { ...options, signal: stop.signal } : options); }
+  try { const answer = await fetch(url, stop ? { ...options, signal: stop.signal } : options); if (stop && answer && typeof answer === 'object') stops.set(answer, stop); return answer; }
   catch (error) { throw late ? new Error(NO_ANSWER) : error; }
   finally { clearTimeout(timer); }
 }
@@ -75,12 +83,12 @@ export function createHost({ fixed = '', file = HOST_FILE, backup = file === HOS
     async live() { try { await reach('/api/status', { cache: 'no-store' }); return answered; } catch { return ''; } },
     /** → { status, data } (data: what it answered, {} when that was no JSON). Every request says whose it is (X-Player-Id, issue 1084); what makes or
      *  changes a player's things carries this device's key too (X-Player-Key, issue 2088). */
-    async send(path, body, headers = {}) { const me = player(), mine = me && /^\/api\/(building|outfit|player)(\/|$)/.test(path) ? key() : ''; const r = await reach(path, { method: 'POST', body, headers: { ...(me ? { 'X-Player-Id': me } : {}), ...(mine ? { 'X-Player-Key': mine } : {}), ...headers } }); return { status: r.status, data: await r.json().catch(() => ({})) }; },
-    async ask(path) { const r = await reach(path, { cache: 'no-store' }); return { status: r.status, data: await r.json().catch(() => ({})) }; },
+    async send(path, body, headers = {}) { const me = player(), mine = me && /^\/api\/(building|outfit|player)(\/|$)/.test(path) ? key() : ''; const r = await reach(path, { method: 'POST', body, headers: { ...(me ? { 'X-Player-Id': me } : {}), ...(mine ? { 'X-Player-Key': mine } : {}), ...headers } }); return { status: r.status, data: await saidBy(r) }; },
+    async ask(path) { const r = await reach(path, { cache: 'no-store' }); return { status: r.status, data: await saidBy(r) }; },
     /** A file of the host's, whole; onProgress({ got, total }). */
     async take(path, { onProgress = () => {} } = {}) {
       const r = await reach(path, {}); if (!r.ok) throw new Error(`HTTP ${r.status}`); const total = Number(r.headers.get('content-length')) || 0, reader = r.body?.getReader?.(); if (!reader) return new Uint8Array(await r.arrayBuffer());
-      const parts = []; let got = 0; for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); got += value.length; onProgress({ got, total }); }
+      const parts = []; let got = 0; for (;;) { const { done, value } = await orLate(r, reader.read(), HOST_ANSWER_MS); /* a large file has all the time it needs, as long as some of it comes */ if (done) break; parts.push(value); got += value.length; onProgress({ got, total }); }
       const all = new Uint8Array(got); let o = 0; for (const p of parts) { all.set(p, o); o += p.length; } return all;
     },
   };

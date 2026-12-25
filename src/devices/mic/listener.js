@@ -9,8 +9,9 @@ export function recognitionMessage(code) {
 
 // Recognised "speech" that is only noise: hums and fillers (嗯嗯啊啊), one sound repeated
 // (的的的的), or no word at all. It is dropped before it can interrupt the coach or reach the AI.
-// A cry for help said over and over (停停停, 好痛好痛好痛, 救命救命救命) is none: it has to stop the course.
-const CRY = /[停痛疼暈晕昏喘]|救命|不要|不行/;
+// A word said again and again (抽筋抽筋抽筋, 休息休息休息) is that word, not noise: whoever is hurt shouts it. Of one sound alone only the ones
+// that mean something: stop, wait, pain, and an answer (對對對, 好好好).
+const CRY = /[停痛疼暈晕昏喘救傷伤累]|不要|不行/, MEANT = /[停等痛疼暈晕昏喘救累悶闷麻對对好是要]/;
 const FILLER = /^[嗯恩啊阿呃額喔哦噢欸誒唉哎哈呵嘿哼嘛呀耶吼齁咦嗚唔ㄜ]+$/u;
 export function isNoise(text) {
   const t = String(text || '').normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{S}]/gu, '');
@@ -18,16 +19,16 @@ export function isNoise(text) {
   if (FILLER.test(t)) return true;
   if (CRY.test(t)) return false;
   const chars = [...t], kinds = new Set(chars).size;
-  if (chars.length >= 3 && kinds === 1) return true;
-  if (chars.length >= 6 && kinds <= 2) return true;
+  if (chars.length >= 3 && kinds === 1) return !MEANT.test(t);
+  if (chars.length >= 6 && kinds === 2 && chars.some(c => FILLER.test(c))) return true;
   // Mostly fillers (嗯嗯啊對啊嗯): at least 4 sounds and under a third of them anything else.
   if (chars.length >= 4 && chars.filter(c => !FILLER.test(c)).length * 3 < chars.length) return true;
   return false;
 }
 
-import { FINAL_LAG } from './echo.js?v=0.20.70';
-import { mayHear } from './rules.js?v=0.20.70';
-import { whereToAllow, whereToAllowSpeech } from '../platform/permission-help.js?v=0.20.70';
+import { FINAL_LAG } from './echo.js?v=0.20.71';
+import { mayHear } from './rules.js?v=0.20.71';
+import { whereToAllow, whereToAllowSpeech } from '../platform/permission-help.js?v=0.20.71';
 
 /** The recogniser is asked again this long after it ended. One that ends within QUICK of its start with nothing heard, several times in a row
  *  (a phone whose browser ends it at once: 71 starts in 10 s, for ever, issue 1972), is asked less and less often, up to SLOWEST. listen()

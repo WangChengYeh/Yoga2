@@ -19,7 +19,10 @@
 
 ```sh
 ios/package.sh --store --team TEAMID    # 付費團隊的 ID；做出 ios/build/store/Yoga2.ipa
+ios/package.sh --store --own --team TEAMID    # 自己用的 TestFlight：多了連自己主機的線（docs/REMOTE.md）
 ```
+
+**送審只能用沒有 `--own` 的那一版**：連主機的線（雲端的 AI、我的 LLM）不在程式裡，也不在頁面上，備註不用提（#2387）。兩種都能上傳 TestFlight；在 App Store Connect 選版本時看建置號碼，打包時會印「for review」或「for the owner」。
 
 上傳：用 App Store 上的「Transporter」App 把 `.ipa` 拖進去（人登入自己的帳號）。處理完會出現在 App Store Connect 的 TestFlight；從那裡裝到 iPhone 不用接 Mac。
 
@@ -37,7 +40,7 @@ ios/package.sh --store --team TEAMID    # 付費團隊的 ID；做出 ios/build/
 
 - **隱私權政策**：要填在 App Store Connect，App 裡面也要容易找到（[審查準則](https://developer.apple.com/app-store/review/guidelines/) 5.1.1(i)，2026-12-23 查）。App 裡在 ⋯ →「關於與授權」。
 - **App 隱私權，「讓 AI 操作」進商店版之前要重看**（#2297）：使用者同意後，相機畫面、說過的話、姿勢和上課紀錄會給他自己連上的 AI，不到開發者手上。蘋果說的「收集」是送出裝置、而且開發者或合作對象能取得，所以「照片或影片」「其他使用者內容」「健身」這三格要不要改成「有」，送審前由 ChengYeh 決定；說不準就照「有、不與身分連結、不追蹤、用途是 App 功能」填。
-- **App 隱私權**：兩項，用途都是「App 功能」，都不與身分連結、不用於追蹤，都只在人自己按「回報問題」或「回報這句」（#1659：只送 AI 的那一句回答，不送人說的話；按第一次先說會公開）時送出：「其他診斷資料」（執行紀錄、版本、裝置類型、效能紀錄）和「其他使用者內容」（人寫的一行說明、一張 App 畫面的螢幕照，不含相機畫面）。送到開發者的主機，再公開放到 GitHub 的 Issue。App 版沒有造型、建築、寵物的上傳（`src/flow/custom.js`），不收照片。和 `ios/Yoga2/PrivacyInfo.xcprivacy` 一致。
+- **App 隱私權**：三項，用途都是「App 功能」，都不與身分連結、不用於追蹤，都只在人自己按「回報問題」或「回報這句」（#1659：只送 AI 的那一句回答，不送人說的話；按第一次先說會公開）時送出：「其他診斷資料」（執行紀錄、版本、裝置類型、效能紀錄）、「健身」（紀錄裡最近約兩分鐘的身體關節位置，每秒一次，不是影像，和上課進度；#2404）和「其他使用者內容」（人寫的一行說明、一張 App 畫面的螢幕照，不含相機畫面）。送到開發者的主機，再公開放到 GitHub 的 Issue。App 版沒有造型、建築、寵物的上傳（`src/flow/custom.js`），不收照片。和 `ios/Yoga2/PrivacyInfo.xcprivacy` 一致。
 - **年齡分級**：照實填。關卡表演有擂台摔角和街頭格鬥，「卡通或幻想暴力」填「偶爾／輕微」。
 - **健康**：不是醫療 App，不給診斷，也不量血壓、心率這類數值；「在鏡頭」「像教練」只說鏡頭裡的姿勢有多像。審查準則 1.4.1 是寫給醫療 App 的，其中「提醒使用者先請教醫生」我們也照做：開始上課前的一句（`src/devices/bars/hint.js` 的 `SAFETY_LINE`）和下面說明的最後一段。
 - **類別**：健康健美；次要：娛樂。價格：免費。
@@ -66,11 +69,11 @@ ios/package.sh --store --team TEAMID    # 付費團隊的 ID；做出 ios/build/
 
 - **給審查人員的備註**（英文）：
 
-  No account is needed. The 3D town, the lessons, the shows, the camera's pose estimate and the AI all run on the device; the app downloads no code. Only two things are ever sent, each only when the person presses it: "Report a problem" (the diagnostics, a line the person writes and one screen picture of the app, never the camera) and "Report this answer" (one AI answer only, never what the person said; the first tap says it will be public, a second tap sends). Both go to the developer's server, which posts them as a public GitHub issue.
+  No account is needed. The 3D town, the lessons, the shows, the camera's pose estimate and the AI all run on the device; the app downloads no code. Only two things are ever sent to us, each only when the person presses it: "Report a problem" (the diagnostics, which hold the body's joint positions of about the last two minutes when the camera was on, as numbers and never as images; a line the person writes and one screen picture of the app, never the camera) and "Report this answer" (one AI answer only, never what the person said; the first tap says it will be public, a second tap sends). Both go to the developer's server, which posts them as a public GitHub issue.
   The person can import their own coach model (GLB) and course pack (JSON) from the device and export them; they stay on the device, are never sent to a server, and a course pack is data only (no code is run from it).
   Tap the map button at the top right, then a building, to enter a level. The camera is optional: it estimates the person's pose on the device, and no picture leaves it unless the person turns on "Let an AI operate the app" and agrees (below).
-  "讓 AI 操作" (Let an AI operate the app; ⋯ menu → 語音與 AI) is off by default. Each time it is turned on the app first says that all of its information, the camera image included, goes to the outside AI the person connects, and opens nothing until they agree. It then answers HTTP requests from the same Wi-Fi only, and only with the key shown there (GET /agent.md lists every command). It cannot turn the camera on, reads no files, and stops when the app leaves the screen. Nothing of it goes to our server.
-  Voice control uses iOS speech recognition (Traditional Chinese). The on-device AI uses Apple Intelligence where available; otherwise "Allow AI model download" under 語音與 AI (the ⋯ menu) downloads an open model (about 2.6 GB of data, no code); the app works without it.
+  "讓 AI 操作" (Let an AI operate the app) is off by default. To see it: ⋯ menu → 語音與 AI → AI 模式 (AI mode) → choose "讓 Claude 或 ChatGPT 操作（MCP）"; the switch then appears below. Each time it is turned on the app first says that all of its information, the camera image included, goes to the outside AI the person connects, and opens nothing until they agree. It then answers HTTP requests from the same Wi-Fi only, and only with the key shown there (GET /agent.md lists every command). It cannot turn the camera on, reads no files, and stops when the app leaves the screen. Nothing of it goes to our server.
+  Voice control uses iOS speech recognition (Traditional Chinese), on the device where the phone supports it; otherwise Apple's own speech service handles it, and we never receive the sound. The on-device AI uses Apple Intelligence where available; otherwise "Allow AI model download" under 語音與 AI (the ⋯ menu) downloads an open model (about 2.6 GB of data, no code); the app works without it.
 
 ## 五、截圖
 

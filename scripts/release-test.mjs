@@ -870,11 +870,17 @@ try {
     // Issue 2384: one knee fallen in alone, warrior 1 with the feet the other way round, arm circles a second late: a person in each pose is
     // needed, which headless Chrome has not; tests/pose-late-or-one-side.test.js does them with the coach's own model.
     // Issue 2381: a shout to stop, and words that sound unwell, stop the lesson (in a show: tests/quiet-in-a-show.test.js).
-    const i2381 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), { classifyUtterance } = await import(new URL('./coach/talk/voice-intents.js' + v.search, v).href), { isNoise } = await import(new URL('./devices/mic/listener.js' + v.search, v).href); return ['停停停', '好痛好痛好痛', '救命救命救命', '喘不過來', '沒辦法呼吸', '我不行了', '不想做了'].filter(t => isNoise(t) || classifyUtterance(t) !== 'pause');`);
+    const i2381 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), { classifyUtterance } = await import(new URL('./coach/talk/voice-intents.js' + v.search, v).href), { isNoise } = await import(new URL('./devices/mic/listener.js' + v.search, v).href); return ['停停停', '好痛好痛好痛', '救命救命救命', '喘不過來', '沒辦法呼吸', '我不行了', '不想做了', '閃到腰了', '救我', '趕快停', '不能繼續了', '抽筋抽筋抽筋'].filter(t => isNoise(t) || classifyUtterance(t) !== 'pause');`);
     check('issue 2381: 「停停停」, 「喘不過來」 and the like stop the lesson', Array.isArray(i2381) && !i2381.length, i2381);
+    // Issue 2424: the phone's AI is told where the person watches from, the same way the fixed phrases go. What the model makes of it needs the
+    // model itself: scripts/run-voice-ai-qa.mjs --play; the words it is told: tests/coach-tools.test.js.
+    // Issues 2425, 2394: rested, or no rest wanted: on with the lesson. Issue 2426: 「對對對」 is an answer, not noise.
+    const i2425 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), { classifyUtterance } = await import(new URL('./coach/talk/voice-intents.js' + v.search, v).href), { isNoise } = await import(new URL('./devices/mic/listener.js' + v.search, v).href); return ['休息夠了，繼續上課', '不休息了，繼續上課', '不要休息'].filter(t => classifyUtterance(t) !== 'resume').concat(['對對對', '好好好'].filter(isNoise));`);
+    check('issue 2425: 「休息夠了，繼續上課」 goes on; 「對對對」 is heard', Array.isArray(i2425) && !i2425.length, i2425);
     // Issues 1391, 1423 「瑜珈練完不要再跳舞了」: no course ends in a dance: none is started after it, and no switch for it in the menu.
     const i1423 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), src = await (await fetch(new URL('./app.js' + v.search, v))).text(); return { dance: /phase: 'after-course'/.test(src), toggle: Boolean(document.getElementById('play-after-course')) };`);
     check('issues 1391, 1423: a course ends with no dance or talk, and no switch for one', !i1423.dance && !i1423.toggle, i1423);
+    // Issue 2386: what the lessons say (high blood pressure, 貓牛式, the phone to the side first, which knee) is read from every lesson in tests/pose-comfort.test.js.
     // Issue 1401 「…點了tour, yoga, 就只有一堂」: the course menu lists every course while one of them is taught under its own name.
     const i1401 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), c = await import(new URL('./coach/lesson/course.js' + v.search, v).href); const two = c.COURSES[1]; return { all: c.COURSES.length, listed: c.menuCourses({ id: 'yoga:' + two.id, from: two.id, name: two.name, lessons: two.lessons }).length };`);
     check('issue 1401: the course menu lists every course while Yoga teaches one', i1401.listed === i1401.all && i1401.all >= 8, i1401);

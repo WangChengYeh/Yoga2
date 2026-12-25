@@ -132,9 +132,9 @@
 
 | 在哪裡 | 說什麼 | 做什麼 | 程式 | 測試 |
 |---|---|---|---|---|
-| 上課 | 開始、繼續、準備好了、休息好了；停、暫停、等一下、我累了、我去上廁所、休息完再開始；膝蓋痛、頭暈、抽筋、不舒服、我跌倒了（用問的「頭暈可以繼續嗎」也算） | 繼續；暫停，等你說繼續；停課，叫人不要硬練 | `src/coach/talk/voice-intents.js` | `voice-intents` |
+| 上課 | 開始、繼續、準備好了、休息好了；停、暫停、等一下、等等等、我還沒準備好、我累了、我去上廁所、休息完再開始；膝蓋痛、頭暈、抽筋、不舒服、我跌倒了（用問的「頭暈可以繼續嗎」也算） | 繼續；暫停，等你說繼續；停課，叫人不要硬練 | `src/coach/talk/voice-intents.js` | `voice-intents` |
 | 上課 | 慢一點、太快、跟不上；正常速度、一倍速 | 慢一級；回到 1 倍 | `voice-intents.js` | `voice-intents` |
-| 上課 | 快一點、一點五倍；慢兩倍、半速；慢四倍、最慢 | 換速度 | `src/coach/talk/voice-controls.js` | `voice-controls` |
+| 上課 | 快一點（從現在快一級，和「慢一點」相反）、一點五倍；慢兩倍、半速；慢四倍、最慢 | 換速度 | `src/coach/talk/voice-controls.js` | `voice-controls` |
 | 都可以 | 大聲一點、小聲一點、聽不到；音樂太吵了 | 說按音量鍵；說按上面的「聲音」 | `src/coach/talk/voice-controls.js` | `voice-controls` |
 | 上課 | 再一次、重播、沒看清楚；從頭開始、重新開始 | 這個動作再做；整堂重來 | 兩個檔 | `voice-intents`、`voice-controls` |
 | 上課 | 下一個、下一個動作、跳過、不想做；上一個動作；第二個動作 | 換動作。問「下一個動作是什麼」只說名稱 | `voice-controls.js`、`voice-intents.js` | `voice-controls`、`voice-intents` |

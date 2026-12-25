@@ -11,7 +11,7 @@ import { ALL_LESSONS } from '../src/courses/index.js';
 test('issue 1648: the trunk and head carry their skin points; child and cobra stay out of the mat, by her whole skin', async () => {
   const model = await loadCharacter(), pose = prepareStandingCoach(model);
   for (const name of SKIN) { let n = 0; model.traverse((o) => { if (o.isBone && o.name.endsWith(name)) n = o.children.filter((c) => c.name === SKIN_MARK).length; }); assert.ok(n >= 20, `${name}: ${n} skin points`); }
-  for (const [id, t] of [['y1-child', 20], ['y1-child', 8], ['y1-cobra', 3], ['y1-cobra', 15]]) {
+  for (const [id, t] of [['y1-child', 34], ['y1-child', 22], ['y1-cobra', 17], ['y1-cobra', 29]]) {
     pose(t, id, ALL_LESSONS[id].motion(t));
     const low = new THREE.Box3().setFromObject(model, true).min.y;
     assert.ok(low > -.03 && low < .03, `${id} ${t}s: lowest skin ${low.toFixed(3)} m, on the mat`);

@@ -69,24 +69,40 @@ class Addresses:
     """Both tunnels at once (the person, 2026-12-19: 「2 tunnels, cloud flare and ngrok」): each says when its address answers or is gone,
     and the list is published again, ngrok first."""
     ORDER = ('ngrok', 'cloudflare')
+    WAITS = (60, 300, 900)
 
     def __init__(self, github, publish=publish):
-        self.github, self.publish, self.now, self.lock = github, publish, {}, threading.Lock()
+        self.github, self.publish, self.now, self.lock, self.again = github, publish, {}, threading.Lock(), None
 
     def set(self, kind, url):
         with self.lock:
             if self.now.get(kind, '') == url:
                 return
             self.now[kind] = url
-            urls = [self.now[k] for k in self.ORDER if self.now.get(k)]
-            try:
-                self.publish(self.github, urls)
-                server.ADDRESS.update(written=True, urls=urls, at=stamp(), error='')
-                print(f'Published {" ".join(urls) or "(none)"} to {BRANCH}/{FILE}', flush=True)
-            except Exception as error:  # noqa: BLE001 — GitHub away: the next change publishes again
-                # #1608: seen on /api/status too, not only here.
-                server.ADDRESS.update(written=False, urls=urls, at=stamp(), error=f'{FILE} on {BRANCH} not written: {error}')
-                print(f'!!! {server.ADDRESS["error"]}', file=sys.stderr, flush=True)
+            self.write()
+
+    def write(self, tries=0):
+        """Under the lock. Not written: again after 1, 5 and then every 15 minutes, till it is, or till there is another address (issue 2430: the App kept an
+        address that was gone until the next change, which might be days away)."""
+        if self.again:
+            self.again.cancel()
+            self.again = None
+        urls = [self.now[k] for k in self.ORDER if self.now.get(k)]
+        try:
+            self.publish(self.github, urls)
+            server.ADDRESS.update(written=True, urls=urls, at=stamp(), error='')
+            print(f'Published {" ".join(urls) or "(none)"} to {BRANCH}/{FILE}', flush=True)
+        except Exception as error:  # noqa: BLE001 — GitHub away: the next change publishes again
+            # #1608: seen on /api/status too, not only here.
+            server.ADDRESS.update(written=False, urls=urls, at=stamp(), error=f'{FILE} on {BRANCH} not written: {error}')
+            print(f'!!! {server.ADDRESS["error"]}', file=sys.stderr, flush=True)
+            self.again = threading.Timer(self.WAITS[min(tries, len(self.WAITS) - 1)], self.once_more, (tries + 1,))
+            self.again.daemon = True
+            self.again.start()
+
+    def once_more(self, tries):
+        with self.lock:
+            self.write(tries)
 
 
 def reachable(url, tries=45, wait=2):
