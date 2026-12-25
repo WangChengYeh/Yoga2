@@ -6,8 +6,8 @@
 // at the driver (issue 927, 「中間那個鏡頭應該是看駕駛？」).
 // It is cheap: each frame draws `each` small tiles in turn, not all nine, and the shadows are those of the frame itself.
 import * as THREE from 'three';
-import { createDriver } from './taxi-driver.js?v=0.20.73';
-import { tapped } from './tap-box.js?v=0.20.73';
+import { createDriver } from './taxi-driver.js?v=0.20.74';
+import { tapped } from './tap-box.js?v=0.20.74';
 
 // at: metres from the middle of the car on the road (left is +x, up, ahead is +z); yaw: degrees from straight ahead to
 // the left; down: degrees below level; wide: its picture's width in degrees; tile: column and row.
