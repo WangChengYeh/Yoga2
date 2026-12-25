@@ -27,7 +27,7 @@ run() { # $1: report name, then launch arguments
   xcrun simctl launch "$UDID" io.github.wangchengyeh.yoga2 --self-test self-test.json $MUTE "$@" >/dev/null
   # The app exits when the report is written; show the checks as they come.
   for i in $(seq 1 2400); do
-    [ -f "$DATA/self-test.log" ] && { tail -n +$((SHOWN+1)) "$DATA/self-test.log"; SHOWN=$(wc -l < "$DATA/self-test.log"); }
+    [ -f "$DATA/self-test.log" ] && { NOW=$(wc -l < "$DATA/self-test.log"); sed -n "$((SHOWN+1)),$((NOW))p" "$DATA/self-test.log"; SHOWN=$NOW; } # counted first: a line written between the two was never shown
     [ -f "$DATA/self-test.json" ] && break
     sleep 1
   done
