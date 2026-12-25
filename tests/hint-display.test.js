@@ -177,3 +177,8 @@ test('issue 2150: before a lesson who should ask a doctor first is on the line f
  now+=SAFETY_MS-500;assert.equal(seen(),SAFETY_LINE,'its whole time, counted from when the page is seen');now+=1000;assert.equal(seen(),camera.message);
  playing=true;at=.5;now+=500;assert.equal(seen(),camera.message);panel.dispose();
 });
+test('issue 2317: what a hurt shoulder may do instead (「或手只舉到肩膀高」) comes right after the warning it belongs to, before whom to ask',async()=>{
+ const {cautionsOf}=await import('../src/devices/bars/hint.js'),{ALL_LESSONS}=await import('../src/coach/lesson/course.js');
+ const said=cautionsOf(ALL_LESSONS.side.caution).join('|');assert.match(said,/先不要做[^|]*\|或手只舉到肩膀高[^|]*\|有疑問先諮詢/);
+ assert.deepEqual(cautionsOf('背打直；或坐著做；膝蓋痛就停。').map(s=>s.replace(/[；。，]/g,'')),['膝蓋痛就停','背打直','或坐著做'],'an 「或」 of what hurts nobody stays where it was');
+});
