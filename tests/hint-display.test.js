@@ -36,8 +36,9 @@ test('口令 and 呼吸 are written on the second line while the lesson plays', 
  for(const l of Object.values(ALL_LESSONS))assert.ok(l.breath&&l.breath.length<=30,`${l.name}: 呼吸`);
  const h=harness(),frame=courseFrame(8),values=()=>h.nodes.get('stage-hint-values').textContent;
  h.poll(0);assert.match(values(),new RegExp(`呼吸：${frame.lesson.breath}`));assert.doesNotMatch(values(),/口令/);  // no hint: the cue is the first line
- h.set(300);assert.match(values(),new RegExp(`口令：${frame.cue}`));  // with a hint: 口令 and 呼吸 take turns on the one line
- h.set(5300);assert.match(values(),new RegExp(`呼吸：${frame.lesson.breath}`));assert.doesNotMatch(values(),/口令/);
+ h.set(300);assert.match(values(),new RegExp(`呼吸：${frame.lesson.breath}`));  // a turn begun is kept to its end
+ h.set(5300);assert.match(values(),new RegExp(`口令：${frame.cue}`));assert.doesNotMatch(values(),/呼吸：/);  // with a hint: 口令 and 呼吸 take turns on the one line
+ h.set(10300);assert.doesNotMatch(values(),/口令/);
  h.panel.dispose();
 });
 
@@ -76,7 +77,7 @@ test('issue 1575: before a lesson the safety line is whole in large text too: it
  const {SAFETY_LINE}=await import('../src/devices/bars/hint.js'),{readFileSync}=await import('node:fs'),nodes=new Map(),document={hidden:false,getElementById(id){if(!nodes.has(id))nodes.set(id,{textContent:'',hidden:true,dataset:{}});return nodes.get(id);},addEventListener(){},removeEventListener(){}};
  const panel=setupHintDisplay({document,getInterval:()=>250,getHint:()=>null,getFrame:()=>courseFrame(0),isPlaying:()=>false,isCameraActive:()=>false,now:()=>0,setTimer:()=>1,clearTimer(){}});
  assert.equal(nodes.get('stage-hint-message').textContent,SAFETY_LINE);assert.equal(nodes.get('stage-hint').dataset.kind,'safety');panel.dispose();
- const css=readFileSync(new URL('../src/style.css',import.meta.url),'utf8');assert.match(css,/\[data-kind=safety\] #stage-hint-message\{-webkit-line-clamp:4\}/);assert.match(css,/\[data-kind=safety\]\{height:auto/);
+ const css=readFileSync(new URL('../src/style.css',import.meta.url),'utf8');assert.match(css,/\[data-kind=safety\] #stage-hint-message\{-webkit-line-clamp:7\}/);assert.match(css,/\[data-kind=safety\]\{height:auto/);
 });
 
 test('issue 1013: a room on a wide screen: the choices are on the right, the room goes on behind them, and what the room says is no warning',async()=>{
@@ -128,5 +129,18 @@ test('issue 605: with the camera on, the second line of a phone cuts nothing: th
   const phone=run(336),all=phone.join('\n');for(const line of phone)assert.ok([...line].reduce((n,c)=>n+(c<'\u2000'?.6:1),0)*13<=336,line);
   assert.ok(phone.includes('吻合 79%・保持 0.0 秒'));for(const c of sentences(lesson.caution))assert.ok(phone.includes(`注意事項：${c}`),`${c}\n${all}`);assert.ok(phone.includes(`呼吸：${lesson.breath}`));assert.ok(phone.includes('口令：保持胸口向前提起，後腿持續發力')&&phone.includes('口令：穩定呼吸，肩膀放鬆。')&&phone.includes('伸展：小腿後側、髂腰肌'),all);assert.match(all,/^AI：手臂再往上延伸/m);
   for(const line of run(1200))assert.match(line,/^吻合 79%・保持 0\.0 秒 · .+AI：/);
+ }finally{globalThis.getComputedStyle=was;}
+});
+
+// Round 68: which text stood on the second line was counted off the clock over a list that changes several times a second (the muscles at work, a hint that comes and goes, the
+// numbers of a hold): on the page 24 of 43 texts stood under 1.4 s in one minute of 基本課程一, and none could be read.
+test('issue 605: a text of the second line is there for its whole turn, whatever else there is to say meanwhile; what was not there yet comes first',()=>{
+ let now=0,n=0;const nodes=new Map(),document={hidden:false,getElementById(id){if(!nodes.has(id))nodes.set(id,{textContent:'',hidden:true,dataset:{},title:'',clientWidth:336});return nodes.get(id);},addEventListener(){},removeEventListener(){}},frame=courseFrame(8),was=globalThis.getComputedStyle;globalThis.getComputedStyle=()=>({fontSize:'13px',webkitLineClamp:'2'});
+ const hints=[null,{id:'a',message:'左手抬高一點。',kind:'hint',timestamp:0,tally:'吻合 79%・保持 0.0 秒',values:{measured:120,target:165}},{id:'b',message:'很接近。',kind:'observed',timestamp:0}],efforts=['','現在用力：右肩三角肌中束（中）','現在用力：左肩三角肌中束（中）、右腰腹斜肌（中）　伸展：背闊肌'];
+ try{
+  const panel=setupHintDisplay({document,getHint:()=>hints[n%3],getEffort:()=>efforts[n%5%3],getFrame:()=>frame,isPlaying:()=>true,isCameraActive:()=>true,now:()=>now,setTimer:()=>1,clearTimer(){}}),turns=[];
+  for(;now<60000;now+=250,n++){panel.refresh();const t=nodes.get('stage-hint-values').textContent.replace(/吻合.*|影像角度.*/,'#');if(turns.at(-1)?.t!==t)turns.push({t,at:now});}
+  for(let i=1;i<turns.length;i++)if(turns[i-1].t!=='#')assert.ok(turns[i].at-turns[i-1].at>=5000,JSON.stringify(turns.slice(i-1,i+1)));
+  assert.ok(sentences(frame.lesson.caution).every(c=>turns.slice(0,8).some(x=>x.t===`注意事項：${c}`)),JSON.stringify(turns));panel.dispose();
  }finally{globalThis.getComputedStyle=was;}
 });

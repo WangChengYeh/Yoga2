@@ -212,3 +212,12 @@ test('issue 2277: a camera that lies wide whatever it is asked is left as it was
   const { h, asked } = phone({ turns: false }); h.video.play = async () => { h.video.videoWidth = 640; h.video.videoHeight = 480; }; await h.session.start();
   assert.equal(h.session.phase, 'active'); assert.deepEqual(asked.map(c => c.width.ideal), [640, 480], 'asked once, then as before'); h.session.stop();
 });
+test('issue 2150: a narrow window beside another one on a computer: its camera still lies wide; an upright phone stays upright', async () => {
+  const was = Object.fromEntries(['innerWidth', 'innerHeight', 'screen'].map(k => [k, Object.getOwnPropertyDescriptor(globalThis, k)]));
+  const put = o => { for (const [k, value] of Object.entries(o)) Object.defineProperty(globalThis, k, { configurable: true, value }); };
+  try {
+    for (const [now, size] of [[{ innerWidth: 720, innerHeight: 800, screen: { width: 1440, height: 900 } }, [640, 480]], [{ innerWidth: 390, innerHeight: 844, screen: { width: 390, height: 844 } }, [480, 640]], [{ innerWidth: 844, innerHeight: 390, screen: { width: 390, height: 844 } }, [640, 480]]]) {
+      put(now); const h = harness(); await h.session.start(); const { width, height } = h.requests[0].video; assert.deepEqual([width.ideal, height.ideal], size); h.session.stop();
+    }
+  } finally { for (const [k, d] of Object.entries(was)) if (d) Object.defineProperty(globalThis, k, d); else delete globalThis[k]; }
+});
