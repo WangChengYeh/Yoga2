@@ -44,7 +44,7 @@ test('issue 2218: a missing number never passes, and a chin on the limit does', 
 // tools/coach-glb/face_depth.py finds her skin and eyes by their place in the file: the Luna in the app has them there.
 test('issue 2230: the depth of her face can be measured: the parts are where the tool looks, the average face is the one we credit', () => {
   const b = readFileSync(at('public/models/luna-v2.glb')), g = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12))), tool = readFileSync(at('tools/coach-glb/face_depth.py'), 'utf8');
-  const skin = [...tool.match(/^SKIN = \{(.*?)\}/m)[1].matchAll(/(\d+): '(\w+)'/g)]; assert.equal(skin.length, 6);
+  const skin = [...tool.match(/^SKIN = \{(.*?)\}/m)[1].matchAll(/(\d+): '(\w+)'/g)]; assert.equal(skin.length, 7); assert.ok(skin.some(([, , name]) => name === 'LipPatch'));
   for (const [, i, name] of skin) assert.equal(g.materials[g.meshes[0].primitives[i].material].name, name);
   assert.ok(readFileSync(at('THIRD_PARTY_ASSETS.md'), 'utf8').includes(sha('tools/coach-glb/canonical_face_model.obj')));
 });

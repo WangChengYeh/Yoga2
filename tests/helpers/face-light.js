@@ -1,20 +1,49 @@
 import * as THREE from 'three';
 
-// How evenly the lower face takes the light (found 2026-12-14 under a side light: dark creases round the mouth and
-// jaw in every coach since v0.17.28; the normals of the moved cheeks had been worked out from the triangles alone,
-// which lit every small dent of the mesh). On the head mesh, the front of the lower face (20-55 % of the head's
-// height, the front fifth of its depth): the mean angle, in degrees, between a point's normal and the normals of
-// the points it shares a triangle with. The release's face reads 2.1; the creased ones 4.3.
+// A dark crease under a side light shows up as a large angle between adjacent normals.
+// The face, lower jaw and lip sheet share one region, even when exported separately.
 export function faceNormalRoughness(model) {
-  model.updateMatrixWorld(true);
-  let head; model.traverse(o => { if (o.isSkinnedMesh && (!head || o.geometry.attributes.position.count > head.geometry.attributes.position.count)) head = o; });
-  const g = head.geometry, P = g.attributes.position, N = g.attributes.normal, I = g.index.array, box = new THREE.Box3().setFromBufferAttribute(P);
-  const H = box.max.y - box.min.y, D = box.max.z - box.min.z;
-  const inFace = i => P.getY(i) > box.min.y + 0.2 * H && P.getY(i) < box.min.y + 0.55 * H && P.getZ(i) > box.max.z - 0.22 * D;
-  const n = i => new THREE.Vector3(N.getX(i), N.getY(i), N.getZ(i)).normalize(); let sum = 0, cnt = 0;
-  for (let t = 0; t < I.length; t += 3) for (const [a, b] of [[I[t], I[t + 1]], [I[t + 1], I[t + 2]], [I[t + 2], I[t]]]) {
-    if (!inFace(a) || !inFace(b)) continue;
-    sum += Math.acos(Math.min(1, Math.max(-1, n(a).dot(n(b))))) * 180 / Math.PI; cnt++;
+  const meshes = [];
+  model.traverse(o => { if (o.isSkinnedMesh) meshes.push(o); });
+  const lips = meshes.find(o => o.material.name === 'LipPatch');
+  // As in luna-contour.js, exclude hair cards that also use Head.
+  const heads = meshes.filter(o => o.material.name === 'Head' &&
+    (!lips || o.geometry.boundingBox.intersectsBox(lips.geometry.boundingBox)));
+  if (!heads.length && !lips) { // Older coaches with no named Head material.
+    heads.push(meshes.reduce((a, b) => a.geometry.attributes.position.count > b.geometry.attributes.position.count ? a : b));
   }
-  return +(sum / cnt).toFixed(2);
+  if (!heads.length) throw new Error('No face under LipPatch');
+  const box = new THREE.Box3();
+  for (const o of heads) box.union(new THREE.Box3().setFromBufferAttribute(o.geometry.attributes.position));
+  const height = box.max.y - box.min.y, front = box.max.z - .22 * (box.max.z - box.min.z);
+  const pieces = lips ? [...heads, lips] : heads;
+  // Rest and the speech range in src/coach/watch/mouth.js. Do not change the live model.
+  const states = lips ? [[0, 1], [0, .8], [.2, .75], [.4, .7], [.6, .65], [.8, .6]] : [[0, 0]];
+  const a = new THREE.Vector3(), b = new THREE.Vector3();
+  let worst = 0;
+  for (const [open, closed] of states) {
+    let sum = 0, count = 0, upperSum = 0, upperCount = 0;
+    for (const mesh of pieces) {
+      const g = mesh.geometry, { position, normal } = g.attributes, indices = g.index.array;
+      const jaw = g.morphAttributes.position?.[mesh.morphTargetDictionary?.mouthOpen];
+      const shut = g.morphAttributes.position?.[mesh.morphTargetDictionary?.mouthClosed];
+      if (lips && (!jaw || !shut)) throw new Error('Missing mouth morphs on face');
+      const band = new Uint8Array(position.count);
+      for (let i = 0; i < position.count; i++) {
+        const y = position.getY(i) + (open && open * jaw.getY(i)) + (closed && closed * shut.getY(i));
+        const z = position.getZ(i) + (open && open * jaw.getZ(i)) + (closed && closed * shut.getZ(i));
+        if (y < box.min.y + .55 * height && z > front) band[i] = y > box.min.y + .2 * height ? 2 : 1;
+      }
+      for (let t = 0; t < indices.length; t++) {
+        const i = indices[t], j = indices[t % 3 === 2 ? t - 2 : t + 1];
+        if (!band[i] || !band[j]) continue;
+        const angle = a.fromBufferAttribute(normal, i).angleTo(b.fromBufferAttribute(normal, j)) * 180 / Math.PI;
+        sum += angle; count++;
+        if (band[i] === 2 && band[j] === 2) { upperSum += angle; upperCount++; }
+      }
+    }
+    // Keep the old 20–55% check too: extra smooth lip triangles must not hide creased cheeks.
+    worst = Math.max(worst, upperSum / upperCount, sum / count);
+  }
+  return +worst.toFixed(2);
 }
