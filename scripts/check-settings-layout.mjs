@@ -12,7 +12,7 @@ const relocation=classic('src/devices/display/dom.js')+'\n'+classic('src/devices
 const recordOnly=process.argv.includes('--record-only');
 for(const [name,width,height] of [['wide',1536,710],['landscape',844,390],['portrait',428,879]])for(const opened of [false,true]){
  const label=`${name}-${opened?'expanded':'collapsed'}`,fixture=join(out,`${label}.html`);
- const script=`${relocation}\ndocument.body.classList.add('practice-fullscreen');document.getElementById('loading').hidden=true;setupFullscreenTools({document}).setActive(true);document.getElementById('practice-settings').open=true;document.getElementById('task-performance').open=${opened};
+ const script=`${relocation}\ndocument.body.classList.remove('starting') /* app.js, when all has its place (#2353) */;document.body.classList.add('practice-fullscreen');document.getElementById('loading').hidden=true;setupFullscreenTools({document}).setActive(true);document.getElementById('practice-settings').open=true;document.getElementById('task-performance').open=${opened};
  const menu=document.getElementById('practice-settings-content'),card=document.getElementById('task-performance');card.scrollIntoView({block:'start'});
  const rect=element=>{const r=element.getBoundingClientRect(),style=getComputedStyle(element);return {x:r.x,y:r.y,width:r.width,height:r.height,right:r.right,bottom:r.bottom,fontSize:parseFloat(style.fontSize)};};
   /* #1599: a heading is 44 px tall at least, so wrapping is counted in lines, not height. */
