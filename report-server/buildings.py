@@ -51,6 +51,7 @@ class Buildings:
 
     def __init__(self, keep, file, now=time.time):
         self.root, self.file, self.now, self.lock, self.seen = os.path.join(keep, 'buildings'), file, now, threading.Lock(), HourDay()
+        self.wrong_all = HourDay()
         self.codes, self.wrong = {}, HourDay()  # binding codes: code → (player, until); wrong tries, the host's one limit (issue 1753)
         self.filing = threading.Lock()
         os.makedirs(self.root, exist_ok=True)
@@ -74,12 +75,12 @@ class Buildings:
         now = self.now()
         with self.lock:
             # Of all addresses together too (issue 2411): the codes are six digits, and wait for a few minutes only.
-            if self.wrong.wait(ip, self.PAIR_WRONG, now) or self.wrong.wait('all', self.PAIR_WRONG_ALL, now):
+            if self.wrong.wait(ip, self.PAIR_WRONG, now) or self.wrong_all.wait('', self.PAIR_WRONG_ALL, now):
                 raise BuildingError(429, 'too many tries')
             got = self.codes.pop(code or '', None)
             if not got or got[1] <= now:
                 self.wrong.count(ip, now)
-                self.wrong.count('all', now)
+                self.wrong_all.count('', now)
                 raise BuildingError(404, 'no such code')
         return {'player': got[0]}
 
