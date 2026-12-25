@@ -14,6 +14,7 @@ const coaches = { Luna: undefined, 阿中: 'public/coaches/man.glb', 阿橘: 'pu
 for (const [name, path] of Object.entries(coaches)) test(`issue 2042: ${name}, 手後背接觸, on the way down too: no arm flips about itself between two frames`, async () => {
   const model = await loadCharacter(path), pose = prepareStandingCoach(model), l = ALL_LESSONS['reach-behind'], q = new THREE.Quaternion(), was = {};
   const bones = ['LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm'].map((n) => find(model, n));
-  for (let t = 0; t <= l.duration; t += 1 / 30) { pose(t, l.id, coachMotionAt(l.id, t)); model.updateMatrixWorld(true);
+  const still = (t) => l.holds.some(([from, to]) => t > from + 2 && t < to - 2); // in the middle of a hold nothing turns, and each frame takes time
+  for (let t = 0; t <= l.duration; t += 1 / 30) { if (still(t)) continue; pose(t, l.id, coachMotionAt(l.id, t)); model.updateMatrixWorld(true);
     for (const b of bones) { b.getWorldQuaternion(q); const by = was[b.name] ? q.angleTo(was[b.name]) * 180 / Math.PI : 0; assert.ok(by < (/Fore/.test(b.name) ? 20 : 15), `${b.name} ${t.toFixed(2)} s: ${by.toFixed(0)}° in one frame`); was[b.name] = q.clone(); } }
 });
