@@ -22,10 +22,11 @@ export const COACH_PAGE_CHARS=30,COACH_CHAR_MS=250,COACH_PAGE_LEAST_MS=2500;
 export function pageRoom(el,style=globalThis.getComputedStyle){
  try{const s=style(el),lines=parseInt(s.webkitLineClamp,10)||2,across=Math.floor(el.clientWidth/parseFloat(s.fontSize));return across>0?Math.min(COACH_PAGE_CHARS,Math.max(6,(across-1)*lines-3)):COACH_PAGE_CHARS;}catch{return COACH_PAGE_CHARS;}
 }
-/** Does the second line show all of this text? Its box is one line, and cuts what is longer. A Latin letter or a digit is about .6 of a character wide. */
-export function lineHolds(el,text,style=globalThis.getComputedStyle){
- try{const across=el.clientWidth/parseFloat(style(el).fontSize);return !(across>0)||[...text].reduce((n,c)=>n+(c<'\u2000'?.6:1),0)<=across;}catch{return true;}
-}
+const wide=text=>[...text].reduce((n,c)=>n+(c<'\u2000'?.6:1),0); // in characters: a Latin letter or a digit is about .6 of one
+// In large text a sentence without a comma is cut in as many even pieces as it takes.
+const cut=(text,room)=>text.split(/(?<=，)/).flatMap(p=>{const c=[...p.replace(/，$/,'')],each=Math.ceil(c.length/Math.ceil(c.length/room));return Array.from({length:Math.ceil(c.length/each)},(_,i)=>c.slice(i*each,(i+1)*each).join(''));});
+// How many of them a line of this box holds; a line that is longer is cut.
+const roomOf=(el,style=globalThis.getComputedStyle,width=el.clientWidth)=>{try{const across=width/parseFloat(style(el).fontSize);return across>0?across:Infinity;}catch{return Infinity;}};
 /** The coach's answer in pages the box can hold: as many whole sentences as fit, a long one at its commas, one without commas by length.
  *  A long answer of the AI was cut off at the box's edge (2026-12-25, 90 characters on the phone). */
 export function coachPages(text='',room=COACH_PAGE_CHARS){
@@ -45,6 +46,14 @@ export function setupHintDisplay({getCoachLine=()=>'' /* #1585: what the coach j
   if(paged?.key!==key){let until=0;const pages=coachPages(said,room).map(p=>[p,until+=Math.max(COACH_PAGE_LEAST_MS,p.length*COACH_CHAR_MS)]);if(pages.length)pages.at(-1)[1]=Math.max(until,COACH_LINE_MS);paged={key,pages};}
   const n=paged.pages.findIndex(([,until])=>now()-at<until);return n<0?null:{n,text:paged.pages[n][0]};
  }
+ const turn={text:'',until:-1,numbers:false,set:-1,told:new Map(),step:'',lesson:''}; // whose turn it is on the second line, and when each text was last there
+ let messageAt=0,lastShown='';
+ function pageOf(message,ms){
+  const across=roomOf(text),lines=parseInt(globalThis.getComputedStyle?.(text)?.webkitLineClamp,10)||2;
+  if(!(across<Infinity)||wide(message)<=across*lines-(lines-1))return message;
+  const pages=coachPages(message,Math.max(6,Math.floor(across-1)*lines)),times=pages.map(p=>Math.max(COACH_PAGE_LEAST_MS,p.length*COACH_CHAR_MS));let left=ms%times.reduce((a,b)=>a+b,0);
+  return pages[times.findIndex(t=>(left-=t)<0)]||message;
+ }
  const counts={updates:0,textUpdates:0,valueUpdates:0,expired:0,lastLatencyMs:null,maxLatencyMs:0,lastCameraLatencyMs:null};
  function refresh(){
   if(!box||document.hidden||stopped)return;
@@ -56,15 +65,28 @@ export function setupHintDisplay({getCoachLine=()=>'' /* #1585: what the coach j
   if(id===identity&&now()-lastPaint<getInterval())return;
   const numeric=hint?.values,metric=numeric&&Number.isFinite(numeric.measured)?`影像角度 ${Math.round(numeric.measured)}° · 參考 ${Math.round(numeric.target)}°`:'';
   // 「口令，呼吸，都寫在下方文字」: the step's cue (when the first line is a hint, not the cue itself) and the lesson's breath.
-  // One line is narrow on a phone, so the two take turns every LESSON_TURN_MS.
+  // One line is narrow on a phone, so they take turns, LESSON_TURN_MS each: first what was not there yet, then what was there longest ago.
   // 「補建議保持、主要訓練、注意事項」「確保她提供的資訊都進來」: a lesson's card (its whole-pose 口令 too) (the eight poses of the original page) takes its turns too, 注意事項 a sentence at a time.
-  const l=frame.lesson,fit=(name,words)=>!words?[]:lineHolds(values,`${name}：${words}`)?[`${name}：${words}`]:sentences(words).map(w=>`${name}：${w}`),lessonParts=!frame.complete&&playing?[...fit('口令',hint&&message!==frame.cue&&frame.cue),...fit('呼吸',l.breath),...fit('口令',l.poseCue&&l.poseCue!==message&&l.poseCue),l.hold?`建議保持：${l.hold} 秒`:'',l.muscle?`主要訓練：${l.muscle}`:'',...String(getEffort()||'').split(lineHolds(values,getEffort()||'')?'\n':'　').flatMap(e=>{const [name,words]=e.split('：');return !words||lineHolds(values,e)?[e]:words.split('、').map(w=>`${name}：${w}`);}),!isCameraActive()?'開啟相機後可觀察你的動作':'' /* a turn of its own: behind the cue it cut the cue off */,
-   ...sentences(l.caution).map(c=>`注意事項：${c}`)].filter(Boolean):[];
-  const numbers=[hint?.tally,metric].filter(Boolean).join(' · '),ai=hint?.supplement?.message?`AI：${hint.supplement.message}`:'',turn=(list,ms)=>list.length?list[Math.floor(now()/ms)%list.length]:'';
+  const across=roomOf(values,undefined,values.clientWidth||text.clientWidth /* empty, it is not there: as wide as the message over it */),fits=t=>wide(t)<=across;
+  const l=frame.lesson,named=(name,words)=>!words?[]:fits(`${name}：${words}`)?[`${name}：${words}`]:sentences(words).flatMap(w=>fits(`${name}：${w}`)?[w]:cut(w,Math.max(4,Math.floor(across)-name.length-1))).map(w=>`${name}：${w}`);
+  const effort=String(getEffort()||''),parts=!frame.complete&&playing?[...sentences(l.caution).flatMap(c=>named('注意事項',c)),...named('口令',hint&&message!==frame.cue&&frame.cue),...named('呼吸',l.breath),...named('口令',l.poseCue&&l.poseCue!==message&&l.poseCue),l.hold?`建議保持：${l.hold} 秒`:'',...named('主要訓練',l.muscle),...(fits(effort)?[effort]:effort.split('　').flatMap(e=>{const [name,words]=e.split('：');return !words||fits(e)?[e]:words.split('、').flatMap(w=>named(name,w));})),!isCameraActive()?(fits('開啟相機後可觀察你的動作')?'開啟相機後可觀察你的動作':'開啟相機可觀察動作'):'' /* a turn of its own: behind the cue it cut the cue off */].filter(Boolean):[];
+  const metrics=!metric||fits(metric)?[metric]:metric.split(' · '),numbers=[hint?.tally,metric].filter(Boolean).join(' · '),ai=hint?.supplement?.message?`AI：${hint.supplement.message}`:'';
   // With the camera on the numbers stand on this line too, and on a phone 「注意事項」 was cut off after a few characters, every time. Where the two do not fit side by side they take turns.
-  const beside=p=>[hint?.tally||'',p,metric,ai].filter(Boolean).join(' · '),tight=Boolean(numbers||ai)&&[...lessonParts,''].some(p=>!lineHolds(values,beside(p)));
-  const detail=!tight?beside(turn(lessonParts,LESSON_TURN_MS)):numbers&&now()%(LESSON_TURN_MS+NUMBERS_MS)>=LESSON_TURN_MS?numbers:turn([...lessonParts,...coachPages(ai,LINE_CHARS)],LESSON_TURN_MS+(numbers?NUMBERS_MS:0))||numbers;
-  if(message!==lastMessage){text.textContent=message;lastMessage=message;counts.textUpdates++;onEvent('hint_displayed',{code:hint?.code||'course',kind});}
+  const beside=p=>[hint?.tally||'',p,metric,ai].filter(Boolean).join(' · '),tight=Boolean(numbers||ai)&&[...parts,turn.text,''].some(p=>!fits(beside(p)));
+  const sets=!numbers?[]:fits(numbers)?[numbers]:[hint?.tally,...metrics].filter(Boolean),texts=tight?[...parts,...coachPages(ai,Math.min(LINE_CHARS,Math.floor(across)))]:parts;
+  // A turn once begun is kept to its end. What there is to say changes several times a second (a muscle more, a hint gone, the numbers of a hold), and counting the turns off the clock put another text there each time: most stood under a second.
+  const at=now(),step=`${l.id}:${frame.cue}`;
+  if(turn.step!==step){if(turn.lesson!==l.id){turn.told.clear();turn.until=-1;}else if(turn.text.startsWith('口令：')&&!texts.includes(turn.text))turn.until=-1;turn.step=step;turn.lesson=l.id;}
+  if(!texts.length||(!texts.includes(turn.text)&&(!/^(現在用力|伸展|口令)：/.test(turn.text)||!fits(turn.text))))turn.until=-1; // no longer so (the camera is on now), or the phone was turned
+  if(turn.numbers?!(tight&&sets.length)||at>=turn.until:at>=turn.until){
+   if(!turn.numbers&&turn.text&&tight&&sets.length&&turn.until>=0){turn.numbers=true;turn.set=(turn.set+1)%sets.length;turn.until=at+NUMBERS_MS;}
+   else{turn.numbers=false;turn.text=texts.reduce((best,t)=>best===null||(turn.told.get(t)??-1)<(turn.told.get(best)??-1)?t:best,null)||'';turn.until=at+LESSON_TURN_MS;if(turn.text)turn.told.set(turn.text,at);}
+  }
+  const detail=!tight?beside(turn.numbers?'':turn.text):turn.numbers||!turn.text?sets[turn.set%sets.length]||'':turn.text;
+  if(message!==lastMessage){lastMessage=message;messageAt=at;counts.textUpdates++;onEvent('hint_displayed',{code:hint?.code||'course',kind});}
+  // In large text, or on a very narrow phone, two lines do not hold a whole cue: it turns its pages, over and over, as long as it is there.
+  const shown=coach||kind==='safety'?message:pageOf(message,at-messageAt);
+  if(shown!==lastShown){text.textContent=shown;lastShown=shown;}
   if(detail!==lastValues){values.textContent=detail;values.title=detail;lastValues=detail;counts.valueUpdates++;}
   if(kind!==lastKind){box.dataset.kind=kind;lastKind=kind;}
   if(identity&&identity!==id&&!hint)counts.expired++;

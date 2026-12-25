@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MIN_ANALYSIS_FPS } from '../src/coach/watch/pose-panel.js';
+import { MIN_ANALYSIS_FPS, BUSY, BUSY_SAID_MS } from '../src/coach/watch/pose-panel.js';
 import { courseFrame, COURSE_DURATION } from '../src/coach/lesson/course.js';
 import { feedbackKey } from '../src/coach/watch/pose-rules.js';
 import { poseSample } from './helpers/pose-samples.js';
@@ -8,7 +8,7 @@ import { harness } from './helpers/pose-panel.js';
 test('camera integration exposes stable structured evaluation, expires UI and stops stale praise',()=>{
  const h=harness();try{
   for(const t of [0,250,500])h.send(t,{armOffset:-1});assert.equal(h.panel.diagnostics.evaluation.status,'correction');assert.equal(h.nodes.get('camera-feedback').dataset.kind,'hint');assert.equal(h.panel.summary.valid,true);
-  h.expire(2000);assert.equal(h.panel.summary.valid,false);assert.equal(h.nodes.get('camera-feedback').dataset.kind,'setup');assert.deepEqual(h.panel.diagnostics.evaluation.hints,[]);
+  h.expire(2000);assert.equal(h.panel.summary.valid,false);assert.equal(h.nodes.get('camera-feedback').dataset.kind,'info');assert.deepEqual(h.panel.diagnostics.evaluation.hints,[]);
   // Its smoothing (0.38 a sample) takes a few samples to come back from the mistake.
   for(let t=2100;t<=4100;t+=250)h.send(t);assert.equal(h.panel.diagnostics.evaluation.status,'matched');
   assert.match(h.nodes.get('camera-feedback').textContent,/（吻合 \d+%・保持 \d+\.\d 秒）$/,'吻合 and 保持 in the words under the camera');
@@ -56,7 +56,7 @@ test('issue 1835: a detection of half a second to 1.4 s still tells how the pers
   const [took]=phone,gap=pace(phone),fb=()=>h.nodes.get('camera-feedback').textContent;let told=false,n=0;
   for(let t=0;t<30000;t+=gap){h.expire(t+took-1);if(told)assert.match(fb(),/很接近/,`${took} ms: before reading ${n}`);h.send(t+took,{late:took});n++;told||=/很接近/.test(fb());if(n>=5)assert.ok(told,`${took} ms: told after ${n} readings`);}
   assert.ok(h.panel.diagnostics.compare.held>15,`held ${h.panel.diagnostics.compare.held}`);
-  h.expire(60000);assert.match(fb(),/已過期/,'no reading at all: the words go');assert.equal(h.panel.summary.valid,false);
+  h.expire(60000);assert.equal(fb(),BUSY,'no reading at all: the words go');assert.equal(h.panel.summary.valid,false);
  }finally{h.dispose();}}
 });
 test('issue 1748: on a slow phone too a foot on the standing knee is told, and its mark on her does not flicker',async()=>{
@@ -156,4 +156,14 @@ test('issue 2122: a camera that does not open is said for some seconds, then the
 });
 test('issue 2137: on the way into a pose, with the camera on, the big line is the step\'s own words, not 「動作銜接中」', () => {
  const h=harness();try{h.setCourse(12);for(let t=250;t<=3000;t+=250)h.send(t);assert.equal(h.panel.summary.message,'動作銜接中，停留時再比較。','the menu\'s own line still says it');assert.equal(h.panel.displayHint,null);}finally{h.dispose();}
+});
+
+test('issue 2267: no reading while the picture moves is the phone\'s doing, said as that and on the big line only after a while; a picture that stands still is the camera\'s',()=>{
+ const h=harness();try{
+  const fb=()=>h.nodes.get('camera-feedback').textContent;for(const t of [0,250,500])h.send(t);
+  h.expire(1900);h.options.onStale({frozen:false});assert.equal(fb(),BUSY);assert.equal(h.panel.displayHint,null,'the lesson\'s own words stay');
+  h.expire(1900+BUSY_SAID_MS);h.options.onStale({frozen:false});assert.equal(h.panel.displayHint?.message,BUSY);
+  h.send(8000);assert.notEqual(h.panel.displayHint?.message,BUSY);
+  h.options.onStale({frozen:true});assert.match(fb(),/相機畫面未及時更新/);assert.equal(h.panel.displayHint.kind,'setup');
+ }finally{h.dispose();}
 });

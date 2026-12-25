@@ -54,3 +54,7 @@ test('issue 2150: a movement picked while the coach is still coming down is name
   own[1].click(); assert.equal(p.list.hidden, true, 'the list closes'); assert.match(p.els['stage-lesson'].textContent, new RegExp(`^${LESSONS[1].name} · `)); assert.deepEqual(p.sent, []);
   assert.equal(p.panel.chosenEarly(), 1); assert.equal(p.panel.chosenEarly(), null, 'once');
 });
+test('issue 2150: the lesson\'s clock is no live region: a screen reader said the movement and its time again every second, over her voice', async () => {
+  const { readFileSync } = await import('node:fs');
+  for (const page of ['../src/index.html', '../index.html']) { const tag = /<span id="stage-lesson"[^>]*>/.exec(readFileSync(new URL(page, import.meta.url), 'utf8'))?.[0]; assert.ok(tag); assert.doesNotMatch(tag, /role="(status|timer|alert)"|aria-live="(polite|assertive)"/); }
+});
