@@ -91,6 +91,8 @@ export function createKittenLook({ camera, controls, stageCamera, places, height
     what(x, y) { const found = look ? null : hit(x, y); return found && { kind: 'kitten', name: `${found.place.key}:${found.index}` }; },
     /** Every kitten there is now, nearest first: { number, kind, metres }; number is what go() takes. */
     get list() { return all().map(({ place, s }, i) => ({ number: i + 1, metres: +Math.hypot(s.x - place.eyes.x, s.z - place.eyes.z).toFixed(1) })); },
+    /** Where each stands, for the words of the picture (flow/screen-words.js). */
+    get places() { return all().map(({ s }) => ({ name: '貓', at: [s.x, s.y + .2 * s.size, s.z], high: .4 * s.size })); },
     /** To that one, as a tap on it: she walks there if it is far. leave(): away from the one she looks at. */
     go(number, now) { if (look) giveBack(); const found = all()[number - 1]; return Boolean(found) && come(found, now); },
     leave(now) { return Boolean(look) && this.tap(0, 0, now); },

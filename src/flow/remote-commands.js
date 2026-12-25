@@ -21,6 +21,7 @@ const GROUPS = [
     ['is_speaking', '教練現在有沒有在講話（speaking），或有話排著要講（waiting）。你要出聲以前先問。', none],
     ['list_lessons', '全部課程和每個動作（start_lesson 用的 course 和 number）。', none],
     ['list_levels', '小鎮的關卡：號碼、名稱、過了沒（go_level 用的 number）。', none],
+    ['describe_screen', '現在畫面的文字說明：在哪裡、教練在中間還是旁邊、面向哪裡、左邊右邊各有什麼、下面在問什麼。左右是看手機的人的左右。things 有每樣東西的位置：x、y 從 -1 到 1，high 是佔畫面多高。被擋住的東西也可能列出來；要確定就用 screenshot。', none],
     ['screenshot', '拍一張現在的 3D 畫面（JPEG）：教練和場景，不是使用者。', none],
     ['camera_picture', '拍一張現在相機看到的（JPEG）：使用者本人，沒有鏡射。相機沒開就回答沒開，不會給舊的。', none],
     ['get_pose', '使用者現在的姿勢：關節位置、在鏡頭和像教練的分數、提醒的話；還有教練現在的關節。', none],
@@ -83,7 +84,7 @@ const GROUPS = [
 ];
 // What an AI's own app asks before it lets it (MCP's tool annotations; ChatGPT asks the person each time where nothing is said): looking changes
 // nothing, and nothing here deletes anything or reaches beyond the app.
-const LOOKS = new Set(['get_state', 'is_speaking', 'list_lessons', 'list_levels', 'screenshot', 'camera_picture', 'get_pose', 'get_talk', 'get_context', 'get_settings', 'get_performance', 'get_course_pack', 'get_skeleton']);
+const LOOKS = new Set(['get_state', 'is_speaking', 'list_lessons', 'list_levels', 'screenshot', 'camera_picture', 'get_pose', 'get_talk', 'get_context', 'get_settings', 'get_performance', 'get_course_pack', 'get_skeleton', 'describe_screen']);
 const hints = name => Object.freeze({ readOnlyHint: LOOKS.has(name), destructiveHint: false, openWorldHint: false });
 export const REMOTE_GROUPS = Object.freeze(GROUPS.map(([name, tools]) => Object.freeze({ name, tools: Object.freeze(tools.map(([n, description, inputSchema]) => Object.freeze({ name: n, description, inputSchema, annotations: hints(n) }))) })));
 export const REMOTE_TOOLS = Object.freeze(REMOTE_GROUPS.flatMap(g => g.tools));
@@ -109,7 +110,7 @@ export function wrongArguments({ inputSchema: s }, args) {
  * app: what the page gives (app.js): ready(), state() → what get_state says, courses() → [{ id, name, current, lessons: [{ number, name, seconds }] }], levels() → the
  * levels' flow or null, town() → play-mode's { active(), api } or null, lesson: { start(number), open(course, number), dispatch(action) }, inLesson(), inHall() (in the yoga hall, no Tour on),
  * menu: { open(), close() }, press(id): the button's own press, settings: { all(), set(name, value) } (remote-menu.js), performance: { now(), mark(action) }, cats: { list(), go(number), leave() }, question() → { ask, options, acting } or null, answer(number), packs: { get(pack, next), add(text, part, of), back(pack) } (remote-packs.js), quiet(), body: { read(), hold(number, seconds), move(step), undo(n), save(asked) } (remote-body.js), look: { hold(what) → false: she is not there, reset(), now() → the numbers, kitten() } (the camera on her), say(text) → false when her voice is off,
- * speaking() → { speaking, waiting }, picture() → { mime, base64 } | Promise, camera() → the same or null when it is not on, pose(), talk(since), context({ since, next })
+ * speaking() → { speaking, waiting }, screen() → { words, things } (screen-words.js), picture() → { mime, base64 } | Promise, camera() → the same or null when it is not on, pose(), talk(since), context({ since, next })
  * → null: no such page, microphone(on), sound(part, on), localAI(on), cameraOff() → { ok, text } | { ok: false, error }.
  * → { list(), call(name, args) → Promise<{ ok, text?, data?, image?, error?, why? }> }; why: 'unknown' | 'arguments' | 'now' (it cannot be done now) | 'failed'.
  */
@@ -130,6 +131,7 @@ export function createRemoteCommands(app) {
     is_speaking: () => did('', app.speaking()),
     list_lessons: () => did('', app.courses()),
     list_levels: () => { const s = app.levels()?.state; return s ? did('', s.levels.map(l => ({ number: l.number, name: l.name, done: s.done.includes(l.id) }))) : no('小鎮還在準備，等一下再試。'); },
+    describe_screen() { const s = app.screen(); return s ? did(s.words, { things: s.things }) : no('3D 畫面還沒好。'); },
     async screenshot() { const image = await app.picture(); return image ? { ok: true, text: '現在的 3D 畫面', image } : no('3D 畫面還沒好。'); },
     camera_picture() { const image = app.camera(); return image ? { ok: true, text: '現在相機看到的', image } : no('相機沒開，或還沒有畫面。只有使用者自己能打開：請他按畫面上方的相機。'); },
     get_pose: () => did('', app.pose()),
