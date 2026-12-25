@@ -61,3 +61,9 @@ test('issue 1892: docs/FEATURES.md counts the AI\'s commands and the town\'s too
   const [, commands, tools] = read('docs/FEATURES.md').match(/`AI_COMMANDS`（(\d+) 個.*?`COACH_TOOLS`（(\d+) 個）/) || [];
   assert.deepEqual([Number(commands), Number(tools)], [Object.keys(AI_COMMANDS).length, COACH_TOOLS.length]);
 });
+test('issue 2150: docs/FEATURES.md tells the heat bridge of every app that has one, and a show that goes on by itself', () => {
+  const row = start => read('docs/FEATURES.md').split('\n').find(l => l.startsWith(start));
+  for (const f of ['mac/Yoga2/HeatBridge.swift', 'android/app/src/main/java/io/github/wangchengyeh/yoga2/HeatBridge.java']) if (existsSync(join(root, f))) assert.ok(row('| 知道手機多熱').includes(f.split('/').at(-1)), f);
+  assert.doesNotMatch(row('| 暫停：'), /從背景回來後按「繼續」/); // a lesson waits for 「繼續」, a show does not
+  assert.doesNotMatch(row('| 每個動作的資料') ?? '| 八個姿勢的卡片', /八個姿勢/);
+});

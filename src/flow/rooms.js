@@ -14,7 +14,7 @@ const GAP = 6; // px left free between her and the buttons, and the bar, at a le
 /** leaping(): she jumps with her hands up, glad of the level: her hands and her head left the picture at the top on a phone lying down (issue 2259).
  *  The picture holds the top of her leap while she does, on every screen, and comes near again as she has landed. */
 export function createClearPicture({ stageCamera, picture, bars, leaping = () => false, now = () => performance.now() }) {
-  let at = -Infinity, was = null, x = 0, y = 0, scale = 1, landed = -Infinity, high = BODY * 1.01;
+  let at = -Infinity, was = null, size = '', x = 0, y = 0, scale = 1, landed = -Infinity, high = BODY * 1.01;
   const upright = canvas => canvas.clientHeight > canvas.clientWidth;
   /** All of her between the buttons and the bar: twice the px she goes up, and how much smaller she is (1: not). */
   const between = canvas => {
@@ -29,7 +29,7 @@ export function createClearPicture({ stageCamera, picture, bars, leaping = () =>
     if (!over) { if (was) { was = null; stageCamera.shift(); } return; }
     if (!canvas?.clientWidth) return;
     if (phase === 'result') { const t = now(); if (leaping()) landed = t; const e = Math.min(1, Math.max(0, (t - landed) / LAND)), next = LEAP + (BODY * 1.01 - LEAP) * e * e * (3 - 2 * e); if (next !== high) { high = next; at = -Infinity; } }
-    if (was !== phase || now() - at > 250) { at = now(); [x, y, scale = 1] = over(); }
+    const sized = `${canvas.clientWidth}x${canvas.clientHeight}`; if (was !== phase || size !== sized /* the phone turned, or her camera's window went */ || now() - at > 250) { at = now(); size = sized; [x, y, scale = 1] = over(); }
     was = phase; stageCamera.shift(x / 2, y / 2, { width: canvas.clientWidth, height: canvas.clientHeight, scale });
   };
 }

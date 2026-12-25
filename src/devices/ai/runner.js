@@ -31,6 +31,7 @@ export function transientFailure(error){return error?.name==='AbortError'||/\bLo
 const KILL_SEEN_KEY='yoga2.llm.killSeen';
 export function rememberKilledLoad(failureLog,storage=globalThis.localStorage){
  try{const kill=failureLog?.last?.('ai','INTERRUPTED');const c=kill?.context;
+  if(c?.away)return false; // closed in the background, as a phone does with a page nobody sees (or a hand that sweeps the browser away): no fault of the model
   // Only after the file was all there (loading it, not downloading: a cut download resumes).
   const loading=c?.step?['model-read','engine-create'].includes(c.step)&&['hit','downloaded'].includes(c.modelStore?.cache):['hit','downloaded'].includes(c?.modelStore?.cache);
   if(!kill||kill.stage!=='model'||!c?.model||!loading||storage?.getItem(KILL_SEEN_KEY)===kill.at)return false;
@@ -72,6 +73,12 @@ export class LocalAIRunner {
   // The app let go of the model (iPhone short of memory, #1586: NativeLLM.swift) and says so at the next question: loaded
   // again, the model is on the device. The AI stayed off with an error instead. Twice in a visit, then it is an error.
   loadAgain(error){this.goneRestarts=(this.goneRestarts||0)+1;return this.restart('NATIVE_LLM_NOT_LOADED',error,this.goneRestarts,'手機收回了 AI 用的記憶體，重新載入 AI。');}
+  // The page was left while the model loads (that goes on, issue 213): a phone ends the graphics process of a page nobody sees, and the
+  // engine then fails with the words of a browser that cannot run the AI. That says nothing of this browser: loaded again, not kept as failed.
+  left(){if(this.phase==='loading'){this.leftLoading=true;this.checkpoint();}}
+  /** In view again while it loads: from here on a page that ends is the model's doing (rememberKilledLoad). */
+  back(){if(this.phase==='loading')this.checkpoint();}
+  gone(code){return code==='GPU_PROCESS_GONE'&&!this.native&&this.phase==='loading'&&Boolean(this.leftLoading);}
   restart(code,error,times,message){
     if(times>2){this.fail(code,error);return;}
     try{this.failureLog?.record('ai',code,{stage:this.diagnostics.stage,error:aiErrorDetail(error),context:{...this.failureContext(),restart:times}});}catch{/* diagnostics cannot affect the app */}
@@ -117,7 +124,7 @@ export class LocalAIRunner {
   // What is being loaded and how far it got: kept with every failure, and as a checkpoint while
   // loading so a page killed mid-load still leaves evidence (failure-log.js).
   failureContext(){const d=this.diagnostics;return {model:d.model||null,modelStore:d.modelStore||null,lastProgress:d.lastProgress||null,failedResource:d.failedResource||null,webChoice:d.webChoice||null,webEngineFailure:d.webEngineFailure||null,firstFailure:d.firstFailure||null,context:d.context||null,gpu:d.gpu||null,events:d.events||[],online:globalThis.navigator?.onLine??null,native:Boolean(this.native)};}
-  checkpoint(){try{const d=this.diagnostics;this.failureLog?.checkpoint('ai',{stage:d.stage,model:d.model?.id||null,step:d.modelStep||null,engineRead:d.engineRead||null,modelStore:d.modelStore||null,lastProgress:d.lastProgress||null,context:d.context?.loading??null});}catch{/* diagnostics cannot affect loading */}}
+  checkpoint(){try{const d=this.diagnostics;this.failureLog?.checkpoint('ai',{stage:d.stage,model:d.model?.id||null,step:d.modelStep||null,engineRead:d.engineRead||null,modelStore:d.modelStore||null,lastProgress:d.lastProgress||null,context:d.context?.loading??null,away:Boolean(globalThis.document?.hidden)});}catch{/* diagnostics cannot affect loading */}}
   logDone(){try{this.failureLog?.done('ai');}catch{/* diagnostics cannot affect loading */}}
   fail(code,error,stage=this.diagnostics.stage){
     this.downloading(false);
@@ -138,7 +145,7 @@ export class LocalAIRunner {
   // allowDownload: the person clicked 「允許下載」 (remembered); until then the model is not downloaded.
   async enable({reset=false,contextWindow=this.contextWindow,allowDownload=false,modelFile=null,pickFile=false /* #1661: the app's own file picker (native.js) */}={}){
     if(allowDownload)try{globalThis.localStorage?.setItem('yoga2.llm.allowDownload','1');}catch{/* private mode */}
-    this.disable();this.contextWindow=normalizeContextWindow(contextWindow);const generation=this.generation;
+    this.disable();this.leftLoading=Boolean(globalThis.document?.hidden);this.contextWindow=normalizeContextWindow(contextWindow);const generation=this.generation;
     this.diagnostics={environment:aiEnvironment(),stage:'environment',events:[],context:{selected:this.contextWindow,loading:this.contextWindow,active:null,status:'loading'}};this.record('environment');this.memoryEvent('model-load-before');
     // In the apps the AI runs in native code (devices/ai/native.js): no WebGPU check, no browser worker.
     // iPhone: the AI runs in the app only (v0.17.0). In Safari the page with the AI loaded sat at 1.46–1.70 GB
@@ -169,7 +176,7 @@ export class LocalAIRunner {
         if(data.type==='gpu-completion'){this.diagnostics.gpuCompletion=data.event?.status||null;try{this.onGPUCompletion(data.event);}catch{/* Optional telemetry cannot affect replies. */}}
         if(data.type==='gpu-event')this.memoryEvent(data.event?.type==='device-lost'&&data.event?.code==='destroyed'?'device-destroyed':'error',data.event?.type==='device-lost'?'GPU_DEVICE_LOST':data.event?.code==='GPUOutOfMemoryError'?'GPU_OUT_OF_MEMORY':data.event?.type==='device-error'?'GPU_DEVICE_ERROR':'GPU_ALLOCATION_FAILURE');
         if(data.type==='stage'){this.record(data.stage);if(this.phase==='loading')this.emit('loading',`正在${AI_STAGE_NAMES[data.stage]||data.stage}…`);}
-        if(data.type==='engine-failed'){this.diagnostics.webEngineFailure={id:data.id,error:data.error,corrupt:Boolean(data.corrupt),transient:Boolean(data.corrupt)||transientFailure(data.error)};if(!this.diagnostics.webEngineFailure.transient)this.rememberWebFailure(data.id,data.error);}
+        if(data.type==='engine-failed'){this.diagnostics.webEngineFailure={id:data.id,error:data.error,corrupt:Boolean(data.corrupt),transient:Boolean(data.corrupt)||transientFailure(data.error)||this.gone(aiErrorCode(data.error,'model'))};if(!this.diagnostics.webEngineFailure.transient)this.rememberWebFailure(data.id,data.error);}
         if(data.type==='model-info')this.diagnostics.model={id:data.modelId,cacheBackend:data.cacheBackend,contextWindow:data.contextWindow,size:data.size||null,bytes:Number(data.bytes)||0};
         // The stored model (litert-web.js note): kept in the diagnostics; while it downloads the version
         // button waits (an update reloads the page and would stop the 2 GB download).
@@ -183,7 +190,7 @@ export class LocalAIRunner {
         if(data.type==='progress'&&this.phase==='loading')this.emit('loading',`正在下載／載入本機 AI：${Math.round(Math.max(0,Math.min(1,Number(data.progress)||0))*100)}%`);
         if(data.type==='ready'||data.type==='error')this.downloading(false);
         if(data.type==='ready'){this.seat(false);this.loadAbort=null;this.diagnostics.context={selected:this.contextWindow,loading:null,active:this.diagnostics.model?.contextWindow||null,status:'ready'};this.record('ready');this.logDone();this.clearPending();this.emit('ready',`AI 對話已開啟 · 本機 ${this.modelLabel()}`);this.memoryEvent('model-load-after');}
-        if(data.type==='error'){if(data.id&&data.id!==this.pending?.id)return;if(data.resource)this.diagnostics.failedResource=data.resource;if(data.listed)this.diagnostics.webChoice={listed:data.listed,failed:data.failed||[]};this.diagnostics.downloadBytes=Number(data.bytes)||0;if(data.code==='NATIVE_LLM_NOT_LOADED'&&data.id){void this.loadAgain(data.error);return;}const code=data.code||aiErrorCode(data.error,data.stage);/* The browser's whole graphics process ended as the model answered (issue 2254, a Pixel 7: the 3D picture went with it): the next visit would end it again. */if(code==='GPU_PROCESS_GONE'&&!this.native)this.rememberWebFailure(this.diagnostics.model?.id,data.error,{killed:true});this.fail(code,data.error,data.stage||this.diagnostics.stage);return;}
+        if(data.type==='error'){if(data.id&&data.id!==this.pending?.id)return;if(data.resource)this.diagnostics.failedResource=data.resource;if(data.listed)this.diagnostics.webChoice={listed:data.listed,failed:data.failed||[]};this.diagnostics.downloadBytes=Number(data.bytes)||0;if(data.code==='NATIVE_LLM_NOT_LOADED'&&data.id){void this.loadAgain(data.error);return;}const code=data.code||aiErrorCode(data.error,data.stage);/* The browser's whole graphics process ended as the model answered (issue 2254, a Pixel 7: the 3D picture went with it): the next visit would end it again. */if(this.gone(code)){this.leftRestarts=(this.leftRestarts||0)+1;void this.restart(code,data.error,this.leftRestarts,'離開頁面時，手機收回了 AI 用的顯示卡，重新載入 AI。');return;}if(code==='GPU_PROCESS_GONE'&&!this.native)this.rememberWebFailure(this.diagnostics.model?.id,data.error,{killed:true});this.fail(code,data.error,data.stage||this.diagnostics.stage);return;}
         if(data.type==='reply'&&this.pending?.id===data.id){
           const pending=this.pending;this.clearPending();this.pending=null;this.took(pending,true);this.diagnostics.response={...this.diagnostics.response,outcome:'reply',elapsedMs:Date.now()-pending.startedAt};
           this.diagnostics.usage=data.usage||null;

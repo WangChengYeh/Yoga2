@@ -5,9 +5,11 @@ import { courseFrame, COURSE_DURATION } from '../src/coach/lesson/course.js';
 import { feedbackKey } from '../src/coach/watch/pose-rules.js';
 import { poseSample } from './helpers/pose-samples.js';
 import { harness } from './helpers/pose-panel.js';
+import { setupHintDisplay, COACH_CHAR_MS, COACH_PAGE_LEAST_MS } from '../src/devices/bars/hint.js';
+import { whereToAllow } from '../src/devices/platform/permission-help.js';
 test('camera integration exposes stable structured evaluation, expires UI and stops stale praise',()=>{
  const h=harness();try{
-  for(const t of [0,250,500])h.send(t,{armOffset:-1});assert.equal(h.panel.diagnostics.evaluation.status,'correction');assert.equal(h.nodes.get('camera-feedback').dataset.kind,'hint');assert.equal(h.panel.summary.valid,true);
+  for(const t of [0,250,500])h.send(t,{armOffset:-2.4});assert.equal(h.panel.diagnostics.evaluation.status,'correction');assert.equal(h.nodes.get('camera-feedback').dataset.kind,'hint');assert.equal(h.panel.summary.valid,true);
   h.expire(2000);assert.equal(h.panel.summary.valid,false);assert.equal(h.nodes.get('camera-feedback').dataset.kind,'info');assert.deepEqual(h.panel.diagnostics.evaluation.hints,[]);
   // Its smoothing (0.38 a sample) takes a few samples to come back from the mistake.
   for(let t=2100;t<=4100;t+=250)h.send(t);assert.equal(h.panel.diagnostics.evaluation.status,'matched');
@@ -152,6 +154,26 @@ test('issue 2122: a camera that does not open is said for some seconds, then the
   h.expire(1000);fail('找不到可用相機。');assert.equal(shown(),'找不到可用相機。');h.expire(8900);assert.equal(shown(),'找不到可用相機。');h.expire(9100);assert.equal(shown(),null);
   h.expire(16000);h.options.onState({phase:'requesting',message:'請允許使用相機；不需要麥克風。',preview:false});fail('找不到可用相機。');assert.equal(shown(),null);
   h.expire(17000);fail('相機可能正被其他 App 使用，請關閉後再試。');assert.match(shown(),/其他 App/,'another reason is news');h.expire(60000);assert.equal(shown(),null);fail('相機可能正被其他 App 使用，請關閉後再試。');assert.match(shown(),/其他 App/,'tried again much later');
+ }finally{h.dispose();}
+});
+// Round 71: refused the camera at the first lesson, on every upright phone the reason's second page (「或繼續使用不開相機的帶練。」) flashed for 1.2 s and was gone; the Android app's was cut in 「設定 > 應用程式 > Yoga 3D」.
+test('issue 2150: why the camera does not open is on a phone\'s big line to its last page, each page its whole time, then the lesson\'s own words are back', () => {
+ for(const win of [{},{__yoga2App:'ios'},{__yoga2App:'android'}])for(const width of [336,266]){
+  const h=harness(),was=globalThis.getComputedStyle;let now=0;const own=new Map(),box={hidden:false,getElementById(id){if(!own.has(id))own.set(id,{textContent:'',hidden:true,dataset:{},title:'',clientWidth:width});return own.get(id);},addEventListener(){},removeEventListener(){}};
+  try{globalThis.getComputedStyle=()=>({fontSize:'17px',webkitLineClamp:'2'});
+   const words=`未取得相機權限。${whereToAllow('相機',win)}，或繼續使用不開相機的帶練。`,seen=[];now=1000;h.expire(1000);h.options.onState({phase:'error',message:words,preview:false});
+   const line=setupHintDisplay({document:box,getHint:()=>h.panel.displayHint,getFrame:()=>courseFrame(8),isPlaying:()=>true,isCameraActive:()=>false,now:()=>now,setTimer:()=>1,clearTimer(){}});
+   for(now=1000;now<30000;now+=250){h.expire(now);line.refresh();const t=own.get('stage-hint-message').textContent;if(seen.at(-1)?.t!==t)seen.push({t,at:now});}
+   const pages=seen.slice(0,-1);assert.equal(pages.map(x=>x.t).join('').replace(/ /g,''),words.replace(/ /g,''),'all of it, once');
+   pages.forEach((x,i)=>assert.ok(seen[i+1].at-x.at>=Math.max(COACH_PAGE_LEAST_MS,x.t.length*COACH_CHAR_MS)-250,`${x.t} ${seen[i+1].at-x.at} ms`));assert.equal(seen.at(-1).t,courseFrame(8).cue);line.dispose();
+  }finally{globalThis.getComputedStyle=was;h.dispose();}
+ }
+});
+test('issue 2150: a camera refused on an earlier visit: before the lesson the line is the safety line\'s; why there is no camera is told once the lesson has begun, and not again at the next one', () => {
+ let playing=false;const h=harness(undefined,null,{isPlaying:()=>playing});try{
+  h.session.phase='error';h.setCourse(0);h.expire(1000);h.options.onState({phase:'error',message:'找不到可用相機，仍可使用一般帶練。',preview:false});assert.equal(h.panel.displayHint,null);h.expire(40000);assert.equal(h.panel.displayHint,null);
+  playing=true;h.setCourse(.5);h.expire(40250);assert.match(h.panel.displayHint?.message||'',/找不到可用相機/);h.expire(47500);assert.ok(h.panel.displayHint);h.expire(60000);assert.equal(h.panel.displayHint,null);
+  playing=false;h.setCourse(0);h.expire(61000);assert.equal(h.panel.displayHint,null);h.expire(90000);playing=true;h.setCourse(.5);assert.equal(h.panel.displayHint,null,'told already');
  }finally{h.dispose();}
 });
 test('issue 2137: on the way into a pose, with the camera on, the big line is the step\'s own words, not 「動作銜接中」', () => {

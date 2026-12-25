@@ -63,7 +63,8 @@ export function bodyTarget(motion, lesson = null) {
   // What its own words offer instead: the hands before the chest, not over the head; 樹式: the sole on the calf, or a hand on the wall.
   target.handsAtChest = /放胸前/.test(lesson?.caution || ''); target.calf = /小腿/.test(lesson?.caution || ''); target.wall = /扶牆/.test(lesson?.caution || '');
   target.higher = Math.abs(motion.tilt || 0) > .3 && target.calf; // 三角式: the hand on the shin or a block, so the trunk a little higher than hers
-  target.topRests = /上手不舉高/.test(lesson?.caution || ''); target.handsLow = /手放低/.test(lesson?.caution || ''); target.notHighest = /不必勉強舉到最高/.test(lesson?.tip || '');
+  target.topRests = /上手不舉高/.test(lesson?.caution || ''); target.handsLow = /手只舉到肩膀高/.test(lesson?.caution || ''); target.underHead = /不要舉過頭/.test(lesson?.caution || ''); target.notHighest = /不必勉強舉到最高/.test(lesson?.tip || '');
+  target.shallow = /減少深度/.test(lesson?.caution || ''); // 深蹲: 「膝蓋痛就減少深度」, 「撐不住就站高一點」
   target.behind = /毛巾/.test(lesson?.caution || ''); // 手後背接觸: a towel between the hands
   target.apart = (motion.legSpread || 0) > .2 && target.knee === null; // the feet wide
   target.feetApart = (motion.legSpread || 0) > .25; // a squat's stance (.23) is no wider than the hips: the legs look as tall
