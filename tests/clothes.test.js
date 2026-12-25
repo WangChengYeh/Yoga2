@@ -78,3 +78,8 @@ test('issue 1958: the star sleeve uses the arm cross section and switching tops 
     assert.equal(uniforms.worn.value.z, Number(id === 'star-tee'));
   }
 });
+test('issue 2360: she is seen in the clothes of last time, not a moment in her own first; a slow network does not hold her back long', () => {
+  const app = readFileSync('src/app.js', 'utf8'), wait = 'await Promise.race([dressed, new Promise(done => setTimeout(done, 1500))]); if (coachModel !== model) return;';
+  assert.match(app, /const garments = clothes\.arrive\(model\)/); assert.match(app, /model\.userData\.dressing = true; const dressed = Promise\.all\(\[garments, outfit\?\.arrive\(\)\]\)/);
+  const at = app.indexOf(wait); assert.ok(at > 0 && app.indexOf('model.userData.dressing = false; model.visible = true;') > at && app.indexOf('loadingScreen.hide();', at) > at); assert.match(app, /coachModel && !coachModel\.userData\.dressing && coachModel\.visible === ownEyes/, 'the frames do not show her earlier');
+});

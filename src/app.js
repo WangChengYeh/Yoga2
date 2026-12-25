@@ -307,7 +307,7 @@ async function init() {
     // Compiled in one blocking call, Safari gives up and drops the 3D ("3D 畫面已暫停"); the
     // iPhone sat on the loading title (then 「正在準備你的練習空間」). Compile it in the background first
     // (KHR_parallel_shader_compile), with the stage's lights, and only then add her.
-    coachName = name; callCoach(name); clothes.arrive(model); await stepAside(); // her clothes, her pose and her marks each in a turn of its own (issue 2148)
+    coachName = name; callCoach(name); const garments = clothes.arrive(model); await stepAside(); // her clothes, her pose and her marks each in a turn of its own (issue 2148)
     if (name && !lunaFrame) import('./coach/watch/luna-frame.js?v=0.20.67').then(m => { lunaFrame = m.createLunaFrame(); }).catch(error => failureLog.record('scene', 'LUNA_FRAME_FAILED', { stage: 'saved-coach', error }));
     scenePhase='shader-compile';
     if (renderer.compileAsync) await picture.compileAsync(model, camera, scene).catch(error => { runtimeLog.record('shader-compile-async', { message: String(error?.message || error).slice(0, 120) }); failureLog.record('scene', 'SHADER_COMPILE_ASYNC', { stage: 'shader-compile', error }); });
@@ -318,7 +318,7 @@ async function init() {
     // as the envelope below and turned it into a comment: no envelope, no automatic framing, the camera left close up.
     const standing = prepareStandingCoach(model, { life: lifeClock }); await stepAside();
     const envelope = createAvatarEnvelope(model); await stepAside();
-    coachRest = rest; coachModel = model; pose = standing; coachEnvelope = envelope; model.visible = true; outfit?.arrive();
+    coachRest = rest; coachModel = model; pose = standing; coachEnvelope = envelope; model.userData.dressing = true; const dressed = Promise.all([garments, outfit?.arrive()]);
     memoryLog.mark('model-load-after',{module:'webgl'});
     coachSkeletonSource=createAvatarCameraPointSource(model,coachStage);
     { const at=stageBones(model,coachStage),rest=standFloor(at); coachEffort=createEffort({positions:at,floor:()=>rest,mirrored:()=>!courseFrame(state.time).lesson.side}); } // 現在用力 (#1498)
@@ -330,7 +330,9 @@ async function init() {
     // Checks (issue 617): how far her head is tipped back (coach/model/head-tilt.js).
     window.__yoga2HeadTilt=()=>headTilt(coachModel);window.__yoga2ChestUpright=()=>chestUpright(coachModel);
     window.__yoga2CoachSkeleton=()=>coachSkeletonSource?{...coachSkeletonSource(),arms:coachSkeletonSource.armJoints()}:null; // full test (issue 285)
-    voicePanel?.attachModel(model); shownUntil = performance.now() + 1500; // the menu may be open: she is seen there at once
+    // In the clothes of last time before she is seen: for a moment she stood there in her own. Without a network she does not wait long for them.
+    await Promise.race([dressed, new Promise(done => setTimeout(done, 1500))]); if (coachModel !== model) return;
+    model.userData.dressing = false; model.visible = true; voicePanel?.attachModel(model); shownUntil = performance.now() + 1500; // the menu may be open: she is seen there at once
     };
     await wearCoach(); setCoachWearer(wearCoach, { free: () => !levels?.drivesCoach() && !['enter', 'show'].includes(levels?.state.phase), luna: () => net.get(coachModelUrl, { what: 'Model' }) }); setupCoachPanel({ document, current: () => coachName }); if (coachName) void renewSavedCoach().then(id => id && runtimeLog.record('coach-change', { phase: 'renewed', code: id }), () => {} /* no network: the next visit */);
     const asked = state.playing; // begun while she was loading: it starts now that she is here
@@ -432,7 +434,7 @@ function animate(now) {
   // The yoga hall's kittens are in the hall only (not on the map, not in a level).
   hallCats.group.visible = Boolean(coachModel) && !playMode?.active() && !levels?.inLevel();
   if (hallCats.group.visible) { hallCats.floor?.(Boolean(courseFrame(state.time).lesson.side)); hallCats.update(now / 1000); }
-  kittenLook?.update(performance.now() / 1000); const ownEyes = Boolean(kittenLook?.inside || levels?.fromEyes); if (coachModel && coachModel.visible === ownEyes) coachModel.visible = !ownEyes; // from her own eyes she is not drawn: a kitten, a show's eyes part (「看…都是第一人視角」)
+  kittenLook?.update(performance.now() / 1000); const ownEyes = Boolean(kittenLook?.inside || levels?.fromEyes); if (coachModel && !coachModel.userData.dressing && coachModel.visible === ownEyes) coachModel.visible = !ownEyes; // from her own eyes she is not drawn: a kitten, a show's eyes part (「看…都是第一人視角」)
   whoMoves();
   if (!kittenLook?.on) stageCamera.update();
   bars.scores.refresh();
