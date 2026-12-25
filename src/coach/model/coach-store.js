@@ -1,6 +1,6 @@
 // Where the person's own coach GLB is kept (IndexedDB). Apart from coach-glb.js so that early.js can ask, before the
 // app's code is here, whether Luna is needed at all.
-const DB = 'yoga2.coach', STORE = 'files', KEY = 'current';
+const DB = 'yoga2.coach', STORE = 'files', KEY = 'current', BEFORE = 'before'; // the one that was the coach before this one, to go back to (issue 2477)
 // A GLB in memory is its bytes (an ArrayBuffer); a Blob is only the file the person picked, read once, here (issue 1100:
 // an iPhone could not read a Blob made in memory again: NotReadableError, and the coach did not change). Here, not in
 // glb-file.js, so that early.js still needs few files.
@@ -23,11 +23,18 @@ export function createCoachStore({ indexedDB = globalThis.indexedDB } = {}) {
     const tx = d.transaction(STORE, mode), request = fn(tx.objectStore(STORE)); let value;
     request.onsuccess = () => { value = request.result; }; tx.oncomplete = () => resolve(value); tx.onerror = tx.onabort = () => reject(tx.error || new Error('模型儲存失敗。'));
   }); };
+  // No room for two, or nothing there: the new one goes on all the same.
+  const aside = async () => { try { const now = await run('readonly', s => s.get(KEY)); if (now?.glb) await run('readwrite', s => s.put(now, BEFORE)); } catch { /* not kept */ } };
   return {
     // The bytes themselves, in and out, never a Blob: an iPhone keeps a Blob as a file beside the data base, and could
     // not read it any more (issue 926), nor one made in memory (issue 1100). A Blob kept by an older version is given as it is.
     load: () => run('readonly', s => s.get(KEY)).then(async v => v?.glb instanceof Blob ? v : v?.glb?.byteLength ? { ...v, glb: await glbBytes(v.glb) } : null),
-    save: async (file, name) => { const glb = await glbBytes(file); return run('readwrite', s => s.put({ glb, name: String(name || 'coach.glb').slice(0, 160) }, KEY)); },
-    remove: () => run('readwrite', s => s.delete(KEY)),
+    save: async (file, name) => { const glb = await glbBytes(file); await aside(); return run('readwrite', s => s.put({ glb, name: String(name || 'coach.glb').slice(0, 160) }, KEY)); },
+    remove: async () => { await aside(); return run('readwrite', s => s.delete(KEY)); },
+    /** The one before is the coach again, and this one is the one before. → its name, or null: there is none. */
+    back: async () => {
+      const was = await run('readonly', s => s.get(BEFORE)), now = await run('readonly', s => s.get(KEY)); if (!was?.glb) return null;
+      await run('readwrite', s => s.put(was, KEY)); await run('readwrite', s => (now?.glb ? s.put(now, BEFORE) : s.delete(BEFORE))); return was.name;
+    },
   };
 }

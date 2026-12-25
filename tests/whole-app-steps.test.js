@@ -17,3 +17,12 @@ test('issue 1648: every whole-app step after test:slow runs even when one before
   for (const run of ['RoundGateTest', 'test:settings-layout', 'test:building-api', 'test:coach-render', 'test:pose-sheet', 'test:pose-photo'])
     assert.ok(after.some((s) => s.includes(run) && s.includes('!cancelled()')), run);
 });
+
+test('issue 2490: the unit tests have their 4 minutes to themselves; the other checks run beside them, and whole-app waits for both', () => {
+  const yml = readFileSync(new URL('../.github/workflows/pages.yml', import.meta.url), 'utf8');
+  const job = name => yml.split(new RegExp(`\\n  ${name}:\\n`))[1].split(/\n  [\w-]+:\n/)[0], runs = name => [...job(name).matchAll(/run: (npm [^#\n]*)/g)].map(m => m[1].trim());
+  assert.deepEqual(runs('build'), ['npm ci', 'npm run check']);
+  assert.deepEqual(runs('page'), ['npm ci', 'npm run lint', 'npm run test:report-server', 'npm run build']);
+  for (const name of ['build', 'page']) assert.match(job(name), /timeout-minutes: 4\n/, name);
+  assert.match(job('whole-app'), /needs: \[build, page\]/);
+});

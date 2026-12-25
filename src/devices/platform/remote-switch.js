@@ -3,9 +3,9 @@
 //   iPhone  messageHandlers.yoga2Remote.postMessage({ do: 'look' | 'on' | 'off' | 'new-key' }) → { on, address, key, problem }
 //   Android Yoga2RemoteNative.ask('look' | …, typed, number) → the same as JSON text; {"later":true}: it comes to window.__yoga2Remote.later(number, answer)
 // An app without it, and the web page, show nothing. The key is covered until the person asks to see it, and never goes to a log or a report.
-import { el } from '../display/dom.js?v=0.20.72';
-import { askConsent, AGREED } from './ai-consent.js?v=0.20.72';
-import { copyText } from '../display/copy-text.js?v=0.20.72';
+import { el } from '../display/dom.js?v=0.20.73';
+import { askConsent, AGREED } from './ai-consent.js?v=0.20.73';
+import { copyText } from '../display/copy-text.js?v=0.20.73';
 
 export function remoteNative(win = globalThis.window) {
   const ios = win?.webkit?.messageHandlers?.yoga2Remote, android = win?.Yoga2RemoteNative;

@@ -3,12 +3,13 @@
 // The person agreed that everything goes to the AI that is connected, the camera's picture too (devices/platform/ai-consent.js). Not here, on purpose:
 // turning the camera on (the person's own press), 回報問題 (it uploads publicly), anything that deletes or uploads the person's things, keys and
 // passwords, the server's own switch.
-import { COACH_TOOLS, LEVEL_TOOLS, describeTool, parseShowPhrase } from '../coach/talk/coach-tools.js?v=0.20.72';
-import { SETTINGS } from './remote-menu.js?v=0.20.72';
-import { PACK_MAX_BYTES } from '../courses/pack.js?v=0.20.72';
-import { PART } from './remote-packs.js?v=0.20.72';
-import { JOINTS, TOWARD } from '../coach/lesson/adjust.js?v=0.20.72';
-import { SPEEDS } from '../coach/lesson/course.js?v=0.20.72';
+import { COACH_TOOLS, LEVEL_TOOLS, describeTool, parseShowPhrase } from '../coach/talk/coach-tools.js?v=0.20.73';
+import { SETTINGS } from './remote-menu.js?v=0.20.73';
+import { PACK_MAX_BYTES } from '../courses/pack.js?v=0.20.73';
+import { PART } from './remote-packs.js?v=0.20.73';
+import { PIECE, PARTS } from './remote-coach.js?v=0.20.73';
+import { JOINTS, TOWARD } from '../coach/lesson/adjust.js?v=0.20.73';
+import { SPEEDS } from '../coach/lesson/course.js?v=0.20.73';
 
 const none = { type: 'object', properties: {}, additionalProperties: false };
 const takes = (properties, required = Object.keys(properties)) => ({ type: 'object', properties, required, additionalProperties: false });
@@ -75,6 +76,11 @@ const GROUPS = [
     ['add_course_pack', `把課程包加進來，只存在這支手機上。pack：整包 JSON 文字，最多 ${PACK_MAX_BYTES / 1024} KB；一次最多 ${PART} 個字，太長就分幾次送，part 從 1 開始、of 是總共幾次，最後一次送到才檢查。沒過會說哪裡錯，改好再送。同一個 id 會取代舊的（舊的留著，可以用 restore_course_pack 退回去）；要兩堂都留著，就換一個 id 和課程名稱。加好後頁面重新載入，約 5 到 20 秒，再用 start_lesson 上新課。`, takes({ pack: { type: 'string', minLength: 1, maxLength: PART }, part: { type: 'integer', minimum: 1, maximum: 50 }, of: { type: 'integer', minimum: 1, maximum: 50 } }, ['pack'])],
     ['restore_course_pack', '課程包退回上一版；沒有上一版而是內建的，就還原成內建的。再退一次會回到現在這版。', takes({ pack: { type: 'string', maxLength: 40 } })],
   ]],
+  ['教練的模型（GLB）：下載、換上、退回', [
+    ['get_coach_file', `下載現在教練的 GLB，分段給 base64。part 從 1 開始，回答的 of 是總共幾段（一段 ${PIECE} 個位元組）。檔案有好幾 MB，用程式拿，不要一段一段讀。`, takes({ part: { type: 'integer', minimum: 1, maximum: PARTS } }, [])],
+    ['add_coach_file', '換上一個教練的 GLB，只存在這支手機上，最多 30 MB。url：https 的檔案網址，App 自己去下載（那個網站要准許）；或用 data 分段送 base64，part 從 1 開始、of 是總共幾段，一段最多 30000 個位元組。App 會檢查骨架，不能用就說原因，教練不變。原來的教練留著，可以用 restore_coach 退回。', takes({ url: { type: 'string', maxLength: 2000 }, name: { type: 'string', maxLength: 80 }, data: { type: 'string', maxLength: 42000 }, part: { type: 'integer', minimum: 1, maximum: PARTS }, of: { type: 'integer', minimum: 1, maximum: PARTS } }, [])],
+    ['restore_coach', '退回教練：previous 是上一個，luna 是 App 自己的 Luna。被換下來的留著一個。', takes({ to: { type: 'string', enum: ['previous', 'luna'] } })],
+  ]],
   ['小鎮和關卡', [
     ['go_to_town', '離開瑜伽館，到外面的小鎮。走路、跳舞、坐計程車、俯瞰都要先到小鎮。', none],
     ...COACH_TOOLS.filter(t => t.name !== 'camera').map(t => [t.name, t.description, { additionalProperties: false, ...t.inputSchema }]),
@@ -84,7 +90,7 @@ const GROUPS = [
 ];
 // What an AI's own app asks before it lets it (MCP's tool annotations; ChatGPT asks the person each time where nothing is said): looking changes
 // nothing, and nothing here deletes anything or reaches beyond the app.
-const LOOKS = new Set(['get_state', 'is_speaking', 'list_lessons', 'list_levels', 'screenshot', 'camera_picture', 'get_pose', 'get_talk', 'get_context', 'get_settings', 'get_performance', 'get_course_pack', 'get_skeleton', 'describe_screen']);
+const LOOKS = new Set(['get_state', 'is_speaking', 'list_lessons', 'list_levels', 'screenshot', 'camera_picture', 'get_pose', 'get_talk', 'get_context', 'get_settings', 'get_performance', 'get_course_pack', 'get_skeleton', 'describe_screen', 'get_coach_file']);
 const hints = name => Object.freeze({ readOnlyHint: LOOKS.has(name), destructiveHint: false, openWorldHint: false });
 export const REMOTE_GROUPS = Object.freeze(GROUPS.map(([name, tools]) => Object.freeze({ name, tools: Object.freeze(tools.map(([n, description, inputSchema]) => Object.freeze({ name: n, description, inputSchema, annotations: hints(n) }))) })));
 export const REMOTE_TOOLS = Object.freeze(REMOTE_GROUPS.flatMap(g => g.tools));
@@ -109,7 +115,7 @@ export function wrongArguments({ inputSchema: s }, args) {
 /**
  * app: what the page gives (app.js): ready(), state() → what get_state says, courses() → [{ id, name, current, lessons: [{ number, name, seconds }] }], levels() → the
  * levels' flow or null, town() → play-mode's { active(), api } or null, lesson: { start(number), open(course, number), dispatch(action) }, inLesson(), inHall() (in the yoga hall, no Tour on),
- * menu: { open(), close() }, press(id): the button's own press, settings: { all(), set(name, value) } (remote-menu.js), performance: { now(), mark(action) }, cats: { list(), go(number), leave() }, question() → { ask, options, acting } or null, answer(number), packs: { get(pack, next), add(text, part, of), back(pack) } (remote-packs.js), quiet(), body: { read(), hold(number, seconds), move(step), undo(n), save(asked) } (remote-body.js), look: { hold(what) → false: she is not there, reset(), now() → the numbers, kitten() } (the camera on her), say(text) → false when her voice is off,
+ * menu: { open(), close() }, press(id): the button's own press, settings: { all(), set(name, value) } (remote-menu.js), performance: { now(), mark(action) }, cats: { list(), go(number), leave() }, question() → { ask, options, acting } or null, answer(number), packs: { get(pack, next), add(text, part, of), back(pack) } (remote-packs.js), quiet(), coachFile: { get(part), add(…), restore(to) } (remote-coach.js), body: { read(), hold(number, seconds), move(step), undo(n), save(asked) } (remote-body.js), look: { hold(what) → false: she is not there, reset(), now() → the numbers, kitten() } (the camera on her), say(text) → false when her voice is off,
  * speaking() → { speaking, waiting }, screen() → { words, things } (screen-words.js), picture() → { mime, base64 } | Promise, camera() → the same or null when it is not on, pose(), talk(since), context({ since, next })
  * → null: no such page, microphone(on), sound(part, on), localAI(on), cameraOff() → { ok, text } | { ok: false, error }.
  * → { list(), call(name, args) → Promise<{ ok, text?, data?, image?, error?, why? }> }; why: 'unknown' | 'arguments' | 'now' (it cannot be done now) | 'failed'.
@@ -178,6 +184,9 @@ export function createRemoteCommands(app) {
     save_pose(asked) { const r = app.body.save(asked); return r.ok ? did(r.text, r.data) : no(r.error); },
     get_course_pack({ pack, next = 0 }) { const r = app.packs.get(pack, next); return r ? did('', r) : { ok: false, why: 'arguments', error: `沒有「${pack}」這個課程包。不寫 pack 看有哪些。` }; },
     add_course_pack({ pack, part = 1, of = 1 }) { const r = app.packs.add(pack, part, of); return r.ok ? did(r.text, r.data) : { ok: false, why: 'arguments', error: r.error }; },
+    async get_coach_file({ part }) { const r = await app.coachFile.get(part); return r ? did('', r) : { ok: false, why: 'arguments', error: '沒有這一段。' }; },
+    async add_coach_file(asked) { const r = await app.coachFile.add(asked); return r.ok ? did(r.text) : { ok: false, why: 'arguments', error: r.error }; },
+    async restore_coach({ to }) { const r = await app.coachFile.restore(to); return r.ok ? did(r.text) : no(r.error); },
     restore_course_pack({ pack }) { const r = app.packs.back(pack); return r ? did(r, { reloading: true }) : no(`「${pack}」沒有上一版可以退。`); },
     camera({ action }) {
       if (app.look.kitten()) return no('現在是近看貓的畫面，先離開貓再調鏡頭。');
