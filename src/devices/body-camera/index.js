@@ -2,7 +2,7 @@
 // devices/stage-camera). The only place in src/ that asks the browser for a camera.
 //   session.js   opening and closing it, the frame rate, a camera that stops, frames to the pose model
 // Frames never leave the browser.
-export { CameraSession } from './session.js?v=0.20.58';
+export { CameraSession } from './session.js?v=0.20.59';
 
 export function createBodyCamera({ navigator: n = globalThis.navigator, window: w = globalThis.window } = {}) {
   const mediaDevices = n?.mediaDevices || null;
