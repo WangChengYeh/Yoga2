@@ -2,7 +2,7 @@
 // the venues load those, a third of the bytes over 4G (the person, 2026-12-12: 第 1 關 on 4G took
 // 45–50 s for 8.8 MB). play-levels.js sets `on`; show-kit/scan.js and level-prefetch.js read it.
 // Its own small file so the town does not load the scan code at start.
-import { shared } from './shared.js?v=0.20.68';
+import { shared } from './shared.js?v=0.20.69';
 export const small = shared('small', () => ({ on: false }));
 // A phone: a touch screen whose short side is under 600 CSS px (iPhone, Android phones; not tablets).
 export function isPhone(win = globalThis) {
