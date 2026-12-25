@@ -53,7 +53,7 @@ CLIENTS = {
 REGISTERED = {'yoga-claude': 'Claude', 'yoga-chatgpt': 'ChatGPT'}  # for a client that registers (RFC 7591): always the same, nothing is kept
 SCOPES = ['yoga', 'offline_access']
 # What an AI asks as it is set up, in MCP's older way and its newer one.
-NEWER = '2026-07-28'
+NEWER, OLDER = '2026-07-28', ('2025-11-25', '2025-06-18', '2025-03-26')  # src/flow/remote-http.js MCP_NOW, MCP_BEFORE
 META = {'_meta': {'io.modelcontextprotocol/protocolVersion': NEWER, 'io.modelcontextprotocol/clientCapabilities': {}}}
 SETUP = {'initialize': ({}, {'protocolVersion': '2025-11-25', 'capabilities': {}, 'clientInfo': {'name': 'host', 'version': '1'}}),
          'tools/list': ({'mcp-protocol-version': '2025-11-25'}, {}),
@@ -564,8 +564,13 @@ class CloudRemote:
             return self.send(http, 202, b'')
         if setup in self.kept:
             try:
-                return self.send(http, 200, {**json.loads(self.kept[setup]), 'id': number})
-            except ValueError:
+                kept = {**json.loads(self.kept[setup]), 'id': number}
+                # The version is each AI's own: one that knows no newer than 2025-06-18 left when it was answered 2025-11-25.
+                wants = (asked.get('params') or {}).get('protocolVersion') if what == 'initialize' else None
+                if wants in OLDER:
+                    kept['result']['protocolVersion'] = wants
+                return self.send(http, 200, kept)
+            except (ValueError, TypeError, KeyError, AttributeError):
                 pass
         away = '手機現在連不到。請使用者在 iPhone 打開 Yoga 3D City，留在畫面上，再試一次。'
         if what == 'tools/call':

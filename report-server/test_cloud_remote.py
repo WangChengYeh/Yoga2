@@ -289,6 +289,10 @@ class CloudRemoteTests(unittest.TestCase):
         for what in ('initialize', 'server/discover'):
             self.assertEqual(json.loads(self.mcp(token, what, 9)[2])['id'], 9, 'asked of the phone before any AI did')
         self.assertEqual(self.mcp(token, 'ping')[0], 503)
+        self.cloud.kept['initialize'] = json.dumps({'jsonrpc': '2.0', 'id': 0, 'result': {'protocolVersion': '2025-11-25', 'capabilities': {}}})
+        for wants, given in (('2025-06-18', '2025-06-18'), ('1999-01-01', '2025-11-25')):
+            said = self.ask('POST', '/mcp', {'jsonrpc': '2.0', 'id': 1, 'method': 'initialize', 'params': {'protocolVersion': wants}}, {'Authorization': f'Bearer {token}'})
+            self.assertEqual(json.loads(said[2])['result']['protocolVersion'], given, 'the version is the AI\'s own')
         self.assertEqual(self.ask('POST', '/mcp', {'jsonrpc': '2.0', 'method': 'notifications/initialized'}, {'Authorization': f'Bearer {token}'})[0], 202)
 
     def test_owner_ends_it(self):
