@@ -60,12 +60,14 @@ ZOOM=3 ONLY=y1-squat npm run test:pose-review   # 放大
 | 向前馬步 | 前膝在腳踝上方，後膝在髖的下方、離地一點，上身直立（[NC State](https://yoga.dasa.ncsu.edu/asana/standing-poses/)、[Yoga Basics](https://www.yogabasics.com/asana/crescent-moon/)） | 前膝在腳踝正上方、後大腿斜後約 20°、後膝彎約 60°，後腳跟在腳趾上方 | 一般 |
 | 戰士一式 | 前膝在腳踝上方、大腿往水平，後腳約 45° 踩平、骨盆朝前（[Liforme](https://liforme.com/blogs/blog/how-to-do-warrior-one)、[Yoga International](https://yogainternational.com/article/view/five-things-you-might-not-know-about-warrior-i)） | 前大腿比水平高約 20° | 初學版：前膝彎得比 90° 淺，後腳跟才踩得住 |
 | 戰士二式 | 前膝在腳踝上方、對準第二趾，大腿接近水平，上身直立，手臂平舉，看前手（[Yoga International](https://yogainternational.com/article/view/the-five-most-common-alignment-mistakes-in-warrior-ii)、[Liforme](https://liforme.com/blogs/blog/how-to-do-warrior-two)） | 前大腿比水平高約 15°、膝在腳踝正上方 | 一般，比全深淺一點 |
-| 三角式 | 從髖往前腳倒、骨盆跟著倒，兩側腰都長，下手在小腿或磚，手臂上下一直線（[Yoga International](https://yogainternational.com/article/view/trikonasana-tricks-7-tips-for-refining-your-triangle-pose)、[Yoga Journal](https://www.yogajournal.com/poses/extended-triangle-pose/)） | 骨盆倒 42°（阿橘 31°）、手掌在小腿上，看前面 | 初學版：手在小腿、不抬頭 |
+| 三角式 | 吐氣從髖往前腳倒、骨盆跟著倒，兩側腰都長、背不拱，下手輕放在小腿或磚，手臂上下一直線，吸氣起來；兩腿伸直時髖部不會完全疊起來，不要求「完全打開」（[Yoga International](https://yogainternational.com/article/view/trikonasana-tricks-7-tips-for-refining-your-triangle-pose)、[Yoga Journal](https://www.yogajournal.com/poses/extended-triangle-pose/)、[YogaUOnline](https://yogauonline.com/yoga-poses/triangle-pose/)） | 骨盆倒 42°（阿橘 31°）、手掌在小腿上，看前面 | 初學版：手在小腿、不抬頭 |
 | 樹式 | 腳掌貼站立腿大腿內側、避開膝蓋，骨盆水平（[Yoga Journal](https://www.yogajournal.com/poses/tree-pose-2/)、[Dr. Weil](https://www.drweil.com/health-wellness/balanced-living/exercise-fitness/tree-pose/)） | 腳掌貼住大腿，骨盆水平 | 一般 |
 | 貓牛式 | 手在肩下、膝在髖下；牛抬胸、貓把背拱圓、頭放鬆（[Yoga Journal](https://www.yogajournal.com/poses/cow-pose/)、[HealthLinkBC](https://www.healthlinkbc.ca/healthwise/yoga-cat-cow-pose)） | 背有明顯的圓和凹 | 一般 |
 | 嬰兒式 | 臀部往腳跟坐、膝蓋可打開，額頭貼地，手往前（[Yoga Journal](https://www.yogajournal.com/poses/child-s-pose/)、[Cleveland Clinic](https://health.clevelandclinic.org/childs-pose)） | 臀在腳跟上、額頭貼墊 | 一般 |
 | 眼鏡蛇式 | 胸口抬起、恥骨和大腿貼地、手肘彎著，高度看自己（[Yoga Journal](https://www.yogajournal.com/poses/cobra-pose-2/)，課程包的 `yj-cobra`） | 手肘彎約 28°、骨盆貼近墊子、胸口高 | 高的眼鏡蛇（人選的） |
 | 下犬式 | 臀部最高的倒 V，背先拉長，膝蓋可微彎，腳跟不必落地（[Yoga Journal](https://www.yogajournal.com/poses/downward-facing-dog/)、[Yoga International](https://yogainternational.com/article/view/7-common-misconceptions-about-down-dog/)） | 背和手臂一直線、腿直 | 一般 |
+
+三角式用到哪些肌肉（#2268）：模擬器算出最用力的是前腿臀大肌、後腿臀中肌和上面那側的腹斜肌。[一篇 2018 年的研究](https://pmc.ncbi.nlm.nih.gov/articles/PMC6134746)也說腹外斜肌和臀大、臀中肌用力，但臀大肌在後腿，而且只有一個人，除了腹外斜肌都是模擬的。腰方肌、腹橫肌、旋轉肌群、前鋸肌、斜方肌和胸鎖乳突肌，模擬器沒有分開算，不在身上標。
 
 ## 三位教練一張一張看（2026-12-24）
 

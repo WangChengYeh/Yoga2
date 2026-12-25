@@ -414,6 +414,16 @@ export default {
       "url": "https://www.artofliving.org/us-en/blog/yoga/poses/triangle-pose",
       "kind": "article"
     },
+    "yuo-triangle": {
+      "title": "YogaUOnline：Triangle Pose",
+      "url": "https://yogauonline.com/yoga-poses/triangle-pose/",
+      "kind": "article"
+    },
+    "ijoy-triangle": {
+      "title": "International Journal of Yoga 2018：三角式停住時哪些肌肉用力（一個人，多數是模擬）",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6134746",
+      "kind": "article"
+    },
     "hlbc-cat-cow": {
       "title": "HealthLinkBC：Yoga: Cat-Cow Pose",
       "url": "https://www.healthlinkbc.ca/healthwise/yoga-cat-cow-pose",
@@ -2075,8 +2085,8 @@ export default {
       "description": "雙腳大開，雙腿打直，身體從髖部往側邊延伸，雙手上下一直線。",
       "breath": "吸氣拉長側腰，吐氣加深側彎",
       "hold": 25,
-      "muscle": "側腰、腿後肌群、髖外展肌",
-      "caution": "雙腿伸直但不鎖膝；下方手放小腿或磚塊，不硬壓地面，胸口打開朝前；脖子不舒服就看前方，不抬頭；高血壓看地板、上手不舉高，頭暈就停。",
+      "muscle": "側腰和核心、肩膀手臂、臀中肌和大腿、頸部",
+      "caution": "雙腿伸直但不鎖膝；手輕放小腿或磚塊，不硬壓；背不拱、臀部不往後推，胸口朝前；脖子不舒服就看前方，不抬頭；高血壓看地板、上手不舉高，頭暈就停。",
       "poseCue": "雙腿打直，身體向側邊延展，上下手成一直線。",
       "tip": "雙腿打直但膝蓋不鎖死。；身體往側邊延伸，不往前倒，胸口朝前打開。；下面的手放小腿或磚上，不要壓膝蓋。有疼痛就馬上停。",
       "photo": {
@@ -2107,15 +2117,15 @@ export default {
           "state": "MOVEMENT",
           "seconds": 4,
           "pose": "triangle-right",
-          "show": "從髖部往右延伸，右手往下、左手往上成一直線。",
+          "show": "吐氣，從髖部往右延伸，右手往下、左手往上成一直線。",
           "say": "往右延伸，雙手上下一直線。"
         },
         {
           "state": "HOLD",
           "seconds": 25,
           "pose": "triangle-right",
-          "show": "胸口朝前打開，雙腿打直，保持呼吸。",
-          "say": "胸口打開，雙腿打直。"
+          "show": "背拉長不拱起，胸口朝前打開，雙腿打直，保持呼吸。",
+          "say": "背拉長，胸口打開。"
         },
         {
           "state": "TRANSITION",
@@ -2128,15 +2138,15 @@ export default {
           "state": "MOVEMENT",
           "seconds": 4,
           "pose": "triangle-left",
-          "show": "換邊：從髖部往左延伸，左手往下、右手往上。",
+          "show": "換邊：吐氣，從髖部往左延伸，左手往下、右手往上。",
           "say": "換邊，往左延伸。"
         },
         {
           "state": "HOLD",
           "seconds": 25,
           "pose": "triangle-left",
-          "show": "胸口朝前打開，雙腿打直，保持呼吸。",
-          "say": "胸口打開，保持呼吸。"
+          "show": "上手有力往上伸，兩肩上下對齊，下手輕放，脖子拉長。",
+          "say": "上手往上伸，下手輕放。"
         },
         {
           "state": "TRANSITION",
@@ -2148,7 +2158,9 @@ export default {
       ],
       "references": [
         "yi-triangle",
-        "aol-triangle"
+        "aol-triangle",
+        "yuo-triangle",
+        "ijoy-triangle"
       ],
       "checks": [
         {

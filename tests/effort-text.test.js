@@ -13,21 +13,21 @@ test('issue 1498: 現在用力 names the muscles at work, the hardest first; not
   const at = stageBones(model, stage), rest = standFloor(at);
   let time = 0; const effort = createEffort({ positions: at, floor: () => rest, now: () => time });
   pose(15, 'y1-warrior-2', ALL_LESSONS['y1-warrior-2'].motion(15)); model.updateMatrixWorld(true);
-  assert.match(effort(), /^現在用力：右膝股四頭肌（重）/);
+  assert.match(effort(), /^現在用力：右膝股四頭肌/);
   pose(1, 'y1-mountain', ALL_LESSONS['y1-mountain'].motion(1)); model.updateMatrixWorld(true);
   assert.match(effort(), /股四頭肌/, 'within EFFORT_MS the last answer stands');
   time += EFFORT_MS; assert.equal(effort(), '', 'mountain, arms down: nothing at 20 % or more, nothing pulled long');
   pose(12, 'y1-fold', ALL_LESSONS['y1-fold'].motion(12)); model.updateMatrixWorld(true); time += EFFORT_MS;
   assert.match(effort(), /　伸展：腿後肌群/, 'fold: the hamstrings pulled long');
   assert.equal(effortText({ muscles: [{ joint: '左髖', muscle: '臀中肌', percent: 50, level: '重' }, { joint: '腰', muscle: '豎脊肌', percent: 25, level: '中' }, { joint: '頸', muscle: '頸後肌群', percent: 21, level: '中' }] }),
-    '現在用力：左髖臀中肌（重）、腰豎脊肌（中）');
+    '現在用力：左髖臀中肌（重）、腰豎脊肌、頸後肌群（中）', 'muscles of one level share its word');
   assert.equal(effortText({ muscles: [], stretch: [{ muscle: '腿後肌群', side: '左', percent: 100 }, { muscle: '腿後肌群', side: '右', percent: 100 }, { muscle: '小腿後側', side: '左', percent: 70 }, { muscle: '臀大肌', side: '左', percent: 40 }] }),
     '伸展：腿後肌群、小腿後側');
   void position;
 });
 
 test('issue 1498: the hint bar takes 現在用力 among the lesson\'s turns, and the app gives it from her pose', () => {
-  assert.match(readFileSync(new URL('../src/devices/bars/hint.js', import.meta.url), 'utf8'), /`主要訓練：\$\{l\.muscle\}`:'',getEffort\(\),/);
+  assert.match(readFileSync(new URL('../src/devices/bars/hint.js', import.meta.url), 'utf8'), /`主要訓練：\$\{l\.muscle\}`:'',\.\.\.getEffort\(\)\.split\('　'\)/);
   const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
   assert.match(app, /coachEffort=createEffort\(\{positions:at,floor:\(\)=>rest,mirrored:\(\)=>!courseFrame\(state\.time\)\.lesson\.side\}\)/);
   assert.match(app, /getEffort:\(\)=>coachEffort\?\.\(\)\|\|''/);
@@ -51,4 +51,14 @@ test('issue 1871: 現在用力 names the person\'s own side, as the cue does, no
   const muscles = [{ joint: '左髖', muscle: '臀中肌', percent: 50, level: '重' }, { joint: '腰', muscle: '豎脊肌', percent: 25, level: '中' }];
   assert.equal(effortText({ muscles }, { mirrored: true }), '現在用力：右髖臀中肌（重）、腰豎脊肌（中）', 'the trunk has no side');
   assert.equal(effortText({ muscles }), '現在用力：左髖臀中肌（重）、腰豎脊肌（中）', 'a floor lesson is not mirrored');
+});
+
+// ChengYeh, 2026-12-25: 「三角式做得穩不穩，不只是手能不能碰到腳，而是身體有沒有一起合作」.
+test('issue 2268: 三角式: the line names the trunk with the two hips, and the lesson tells of the back, the hips, the hands and the neck', async () => {
+  const model = await loadCharacter(), pose = prepareStandingCoach(model), stage = model.parent || model, at = stageBones(model, stage), rest = standFloor(at), id = 'y1-triangle', l = ALL_LESSONS[id];
+  let time = 0; const effort = createEffort({ positions: at, floor: () => rest, mirrored: () => true, now: () => time });
+  for (const [from, to] of l.holds) { const t = (from + to) / 2; time += EFFORT_MS; pose(t, id, coachMotionAt(id, t)); model.updateMatrixWorld(true);
+    const [work] = effort().split('　'); for (const m of ['臀大肌', '臀中肌', '腹斜肌']) assert.ok(work.includes(m), `${t} s: ${m} in ${work}`); assert.ok(work.length <= 30, work); }
+  for (const words of ['不硬壓', '背不拱', '臀部不往後推', '不抬頭']) assert.ok(l.caution.includes(words), words);
+  for (const part of ['核心', '肩膀', '臀中肌', '頸部']) assert.ok(l.muscle.includes(part), part);
 });

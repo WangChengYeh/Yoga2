@@ -54,7 +54,7 @@ export function setupHintDisplay({getCoachLine=()=>'' /* #1585: what the coach j
   // 「口令，呼吸，都寫在下方文字」: the step's cue (when the first line is a hint, not the cue itself) and the lesson's breath.
   // One line is narrow on a phone, so the two take turns every LESSON_TURN_MS.
   // 「補建議保持、主要訓練、注意事項」「確保她提供的資訊都進來」: a lesson's card (its whole-pose 口令 too) (the eight poses of the original page) takes its turns too, 注意事項 a sentence at a time.
-  const l=frame.lesson,lessonParts=!frame.complete&&playing?[hint&&message!==frame.cue&&frame.cue?`口令：${frame.cue}`:'',l.breath?`呼吸：${l.breath}`:'',l.poseCue&&l.poseCue!==message?`口令：${l.poseCue}`:'',l.hold?`建議保持：${l.hold} 秒`:'',l.muscle?`主要訓練：${l.muscle}`:'',getEffort(),!isCameraActive()?'開啟相機後可觀察你的動作':'' /* a turn of its own: behind the cue it cut the cue off */,
+  const l=frame.lesson,lessonParts=!frame.complete&&playing?[hint&&message!==frame.cue&&frame.cue?`口令：${frame.cue}`:'',l.breath?`呼吸：${l.breath}`:'',l.poseCue&&l.poseCue!==message?`口令：${l.poseCue}`:'',l.hold?`建議保持：${l.hold} 秒`:'',l.muscle?`主要訓練：${l.muscle}`:'',...getEffort().split('　') /* 現在用力 and 伸展, a turn each: in one line the second was cut off */,!isCameraActive()?'開啟相機後可觀察你的動作':'' /* a turn of its own: behind the cue it cut the cue off */,
    ...sentences(l.caution).map(c=>`注意事項：${c}`)].filter(Boolean):[];
   const lessonText=lessonParts.length?[lessonParts[Math.floor(now()/LESSON_TURN_MS)%lessonParts.length]]:[];
   const detail=[hint?.tally||'',...lessonText,metric,hint?.supplement?.message?`AI：${hint.supplement.message}`:''].filter(Boolean).join(' · ');
