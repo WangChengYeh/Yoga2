@@ -68,3 +68,7 @@ test('issue 2331: on the way into a level, as in a show, no pose is waited for: 
   try { h.options.onStale({ frozen: false }); assert.equal(said(), RESTING); assert.equal(h.panel.displayHint, null); going = false; h.options.onStale({ frozen: false }); assert.equal(said(), BUSY); } finally { h.dispose(); }
   assert.match((await import('node:fs')).readFileSync('src/app.js', 'utf8'), /inShow:\(\)=>Boolean\(levels\?\.drivesCoach\(\)\|\|levels\?\.state\.phase==='enter'\)/);
 });
+test('issue 2331: before a lesson is begun nobody waits for a look either: the app just opened does not say it is busy; paused in the middle of one it does', async () => {
+  const { BUSY, RESTING } = await import('../src/coach/watch/pose-panel.js'); let playing = false, frame = { index: 0, localTime: 0 }; const h = harness(undefined, null, { now: () => 9000, isPlaying: () => playing, getFrame: () => frame }), said = () => { h.options.onStale({ frozen: false }); return h.nodes.get('camera-feedback').textContent; };
+  try { assert.equal(said(), RESTING); assert.equal(h.panel.displayHint, null); playing = true; assert.equal(said(), BUSY); playing = false; frame = { index: 1, localTime: 2 }; assert.equal(said(), BUSY); } finally { h.dispose(); }
+});
