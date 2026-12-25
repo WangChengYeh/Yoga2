@@ -1,7 +1,7 @@
 // Cosplay 館 (the person, 2026-12-17): a bright dressing room. The coach now stands in the middle herself; the others stand
 // beside her as pictures (a few KB each, not whole GLBs: a phone's memory holds one coach), with their names over them.
-import { place } from '../show-kit/place.js?v=0.20.72';
-import { disposeTree } from '../show-kit/dispose.js?v=0.20.72';
+import { place } from '../show-kit/place.js?v=0.20.75';
+import { disposeTree } from '../show-kit/dispose.js?v=0.20.75';
 
 const H = 1.96, W = H * 448 / 1024, BESIDE = .84, FEET = .05;   // figure.mjs: 1.96 m high from 5 cm under the feet
 export default {
@@ -33,7 +33,7 @@ export default {
       p.post(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .8 }), .36, .05, [x, .025, z]);
       const figure = p.put(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map, transparent: true, alphaTest: .4, opacity: map ? 1 : 0 }), [x, H / 2 - FEET + .05, z], { shadow: false });
       const name = p.sign(c.ready ? c.name : `${c.name}・準備中`, [.72, .17], [x, 2.12, z], { color: c.ready ? '#1d5145' : '#7a7470', asWritten: true });
-      for (const o of [figure, name]) { o.userData.coach = c.id; stands.push(o); }
+      figure.userData.says = `${c.name}（可以換成的教練）`; for (const o of [figure, name]) { o.userData.coach = c.id; stands.push(o); }
     });
     if (me) p.sign(me, [.72, .17], [0, 2.12, -.35], { color: '#b84a62' });
       for (const o of p.group.children.filter(o => !before.has(o) && o !== crowd)) crowd.add(o);

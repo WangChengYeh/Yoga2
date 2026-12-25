@@ -56,14 +56,14 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
         case "start": start(id: id, lang: body["lang"] as? String ?? "zh-TW")
         case "stop": if id == sessionID { finish(final: true) }
         case "abort": if id == sessionID { finish(final: false, error: "aborted") }
-        case "off": microphoneOff()
+        case "off": offAfterSentence()
         case "look": SoundSession.shared.tell() // a page that has just loaded
         default: break
         }
     }
 
     private func start(id: Int, lang: String) {
-        teardown()
+        teardown(); offWaits = false
         sessionID = id; heardSpeech = false; lastText = ""; finished = false; startSaid = false
         // Another app's call has the microphone: not asked for. The page has been told (app-call) and asks again after it.
         if SoundSession.shared.call { note("not listening: another app has a call"); return fail("aborted") }
@@ -222,13 +222,22 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
         return SoundSession.shared.take(.record)
     }
 
-    /// The person, the AI that works the app, a show's music or another app's call has the microphone shut: it is given back at once, not after
-    /// some quiet seconds. The engine that read it is thrown away with its echo cancelling; a sentence she was in is said again without it.
+    /// The person, the AI that works the app or a show's music has the microphone shut: nobody is listened to from now on, and it is given back when
+    /// the sentence she is in is over (as on Android). Given back in the middle, that sentence began anew: her answer in a show, a cue in a lesson.
+    private func offAfterSentence() {
+        if sessionID > 0 && !finished { finish(final: false, error: "aborted") }
+        if speakingID != nil && SoundSession.shared.use == .record { offWaits = true } else { microphoneOff() }
+    }
+    private var offWaits = false
+    private func offIfWaiting() { if offWaits { microphoneOff() } }
+
+    /// Another app's call has the microphone (or she is quiet): it is given back at once, not after some quiet seconds. The engine that read it is thrown away with its echo cancelling; a sentence she was in is said again without it.
     func microphoneOff() {
+        offWaits = false
         if sessionID > 0 && !finished { finish(final: false, error: "aborted") }
         guard SoundSession.shared.use == .record else { return }
         note("microphone given back")
-        let cut = saying
+        let cut = speakingID == nil ? nil : saying // only one she is in: the last one said stays in `saying`, and was said once more at each show's start
         speakGeneration += 1; synthesizer.stopSpeaking(at: .immediate); speakingID = nil; buffersPlaying = 0
         idleStop?.invalidate(); idleStop = nil
         renewEngine(); SoundSession.shared.letGo()
@@ -388,7 +397,7 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
             speakGeneration += 1
             queue.removeAll(); speakingID = nil; buffersPlaying = 0
             synthesizer.stopSpeaking(at: .immediate)
-            player.stop()
+            player.stop(); offIfWaiting()
             stopWhenIdle()
         default: break
         }
@@ -454,14 +463,14 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
         guard speakingID == id, synthesisDone, buffersPlaying == 0 else { return }
         speakingID = nil
         note("spoken \(id), \(buffersScheduled) buffers")
-        sendSpeech(id, "end")
+        sendSpeech(id, "end"); offIfWaiting()
         if queue.isEmpty { stopWhenIdle() } else { speakNext() }
     }
 
     private func speechFailed(_ id: String) {
         speakingID = nil; synthesizer.stopSpeaking(at: .immediate)
         speakGeneration += 1; player.stop() // what was still waiting to be played does not come with the next sentence, nor end it
-        sendSpeech(id, "error", error: "synthesis-failed")
+        sendSpeech(id, "error", error: "synthesis-failed"); offIfWaiting()
         speakNext()
     }
 

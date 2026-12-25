@@ -2,13 +2,13 @@
 // saves the coach's picture, has an AI of their own dress it anew, sends that one picture to our host under an ID made here (64 random bits, kept
 // on this device only), and when the host has made the GLB (minutes) it is fetched by that ID and becomes the coach. This module owns that job:
 // what was sent, how far it is, taking the result. Changing the coach is coach-glb.js's.
-import { COACHES, coachFile, MINE } from '../coach/model/coaches.js?v=0.20.72';
-import { net as theNet } from '../devices/net/index.js?v=0.20.72';
-import { createHost } from '../devices/net/host.js?v=0.20.72';
-import { pickPicture, UNREADABLE } from '../devices/display/pick-picture.js?v=0.20.72';
-import { saveFile, savedMessage } from '../devices/platform/save-file.js?v=0.20.72';
-import { createCoachSwitch } from '../coach/model/coach-glb.js?v=0.20.72';
-import { stringOf, playerId, refused } from '../devices/net/player.js?v=0.20.72';
+import { COACHES, coachFile, MINE } from '../coach/model/coaches.js?v=0.20.75';
+import { net as theNet } from '../devices/net/index.js?v=0.20.75';
+import { createHost } from '../devices/net/host.js?v=0.20.75';
+import { pickPicture, UNREADABLE } from '../devices/display/pick-picture.js?v=0.20.75';
+import { saveFile, savedMessage } from '../devices/platform/save-file.js?v=0.20.75';
+import { createCoachSwitch } from '../coach/model/coach-glb.js?v=0.20.75';
+import { stringOf, playerId, refused } from '../devices/net/player.js?v=0.20.75';
 
 // MADE_KEY: every one made for this device, newest first (issue 1118: 「我有做GLB怎麼沒得選」), to be chosen again; the host keeps each by its ID.
 export const MY_OUTFIT_KEY = 'yoga2.my-outfit.v1', MADE_KEY = 'yoga2.my-outfits.v1', REMOVED_KEY = 'yoga2.my-outfits-removed.v1', PICTURES_KEY = 'yoga2.outfit-pictures.v1', MOST = 40, EVERY = 15000;
@@ -81,7 +81,7 @@ export function createMyOutfit({ clothes = null /* coach/model/clothes.js */, fr
       if (more.length) { keepMade([...made, ...more]); changed(); }
     } catch { claiming = false; /* next time in the room */ }
   }
-  function watch() { void claim(); if (watching) return; watching = true; const again = async () => { if (!job() || gone || !watching) { watching = false; return; } await look(); later(again, EVERY); }; later(again, 0); }
+  function watch(list = true /* false: only one being made is looked for; nobody chose 我的造型 yet, and nothing of theirs goes to the host (privacy.html) */) { if (list) void claim(); if (watching) return; watching = true; const again = async () => { if (!job() || gone || !watching) { watching = false; return; } await look(); later(again, EVERY); }; later(again, 0); }
   return {
     get view() { return { state: gone ? 'worn' : job() ? 'sent' : kept.state || 'none', line: line || (kept.state === 'failed' ? kept.why : job() ? '已經送出，主機做好就會自動換上（約幾分鐘）。' : ''), coach: who().name }; },
     /** The coach this one was made of, for a coach of the person's own making. */

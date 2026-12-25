@@ -6,7 +6,7 @@
   "source_page": "https://github.com/WangChengYeh/Avatar",
   "source_url": "chatgpt_avatar_001_release_1.7_rigged_lit.glb",
   "source_sha256": "99a1069162c8bfc212b820872cf48fceb5d2e346cf358e57b04bcc0dd761fa42",
-  "output_sha256": "f3fdd0ddfc44342b07f100d7d9666731de0c6da5df85d7079e06478f0635c51d",
+  "output_sha256": "c4e761cb27cf9e3670861bbc58498c22871b95c5b4f790dac02b594730eccd09",
   "output_bytes": 12320532,
   "triangles": 190259,
   "base_texture_max_size": 4096,
@@ -31,7 +31,9 @@
     "2026-12-26 #2230. Round the lateral cheeks from #2348 after the #2358 groom. Keep the 30 mm mouth anchors in place. Preserve the softened tear ducts, hair, atlases and face expression deltas. Refit only the outer LipPatch mouthClosed depth as approved by ChengYeh.",
     "2026-12-26 #2371 「正面下半臉太窄，要加寬、加圓」「嘴角外側有一條斜的凹溝，45 度和打側光時最明顯，要補平，左右臉頰深度要一樣」。luna_relief_2371/shape.py widens the jaw on both sides, fits a common surface across the smile and preserves all speech deltas. At y=1395 mm the lower chin span increases from 43 to 45 mm. Maximum bilateral depth differences 30–55 mm off centre fall from 1.299 to 0.087 mm at the upper lip, 1.432 to 0.184 mm at the mouth.",
     "2026-12-26 #2371 「頭頂和耳朵上方的頭髮糊成一片，髮絲要更細、更清楚」「小腿往外彎和短褲邊緣的鋸齒」。luna_fibres_2371/finish_luna.py adds fine luminance strands, straightens the calves and filters the coverage of both hems.",
-    "2026-12-26 #2371 45° 下巴底線略低，保留加圓的寬度，底部兩旁各往上收最多 0.44 mm。luna_fibres_2371/lift.py"
+    "2026-12-26 #2371 45° 下巴底線略低，保留加圓的寬度，底部兩旁各往上收最多 0.44 mm。luna_fibres_2371/lift.py",
+    "2026-12-26 #2371 從 f3fdd0dd 接續。把嘴巴以下到下巴的兩側放寬、修順仰角接縫、睫毛要有長短和彎度。下巴截面 y=1400 由 62 到 66 mm，y=1430 由 118.5 到 122 mm，42 根上睫毛調整。luna_jaw_2371/curve.py",
+    "2026-12-26 #2371 從 #2480 的 42e3292a 接續，補圓閉嘴下顎、稍微抬高下巴底部、柔化兩側仰視接縫並加粗睫毛末端。luna_arc_2371/curve.py"
   ],
   "build": "xargs -0 python tools/coach-glb/glb_edit.py avatar_001_rigged_lit.glb luna.glb --lock model_lock.json < avatar_001.args && python tools/coach-glb/mouth_open.py luna.glb luna.glb && python tools/coach-glb/teeth.py luna.glb luna.glb && python tools/coach-glb/mouth_closed.py luna.glb luna.glb && python tools/coach-glb/recolour.py luna.glb luna.glb --top '#c7b6e8' --shorts '#3a3a48' --hair '#3b2a22' && python tools/coach-glb/one_sided.py luna.glb luna.glb && python tools/coach-glb/luna_studio/edit.py luna.glb luna.glb && python tools/coach-glb/seam_paint.py luna.glb luna.glb && python tools/coach-glb/weld_seam.py luna.glb luna.glb && python tools/coach-glb/lip_patch.py luna.glb luna.glb",
   "origin": "The author's own avatar, made in the Avatar project (avatar_001) on a MakeHuman body (CC0), AI-assisted. Parts by others: top by punkduck (CC BY 3.0), hair by Rehman Polanski (CC0). Not the Grab3D model the coach was made from before 2026-12-13.",
@@ -163,5 +165,19 @@
     "command": "python3 tools/coach-glb/luna_fibres_2371/lift.py Fibres.glb Luna.glb",
     "instructions": "tools/coach-glb/luna_fibres_2371/README.md",
     "scope": "Ease the underside of the chin upward by up to 0.44 mm for the oblique silhouette and weld the seam before returning the lip patch."
+  },
+  "luna_jaw_2371_finish": {
+    "after": "luna_chin_lift_2371_finish",
+    "input_sha256": "f3fdd0ddfc44342b07f100d7d9666731de0c6da5df85d7079e06478f0635c51d",
+    "command": "python3 tools/coach-glb/luna_jaw_2371/curve.py From2466.glb Luna.glb",
+    "instructions": "tools/coach-glb/luna_jaw_2371/README.md",
+    "scope": "Broaden both sides below the mouth, soften the cheek-to-jaw transition at a low camera angle and curl the 42 upper lashes. Weld the jaw and restore the unmodified lip patch last."
+  },
+  "luna_arc_2371_finish": {
+    "after": "luna_jaw_2371_finish",
+    "input_sha256": "42e3292a3558fe763e2c17b82a7132fc2ab6a76fbd477a9300280793b70cfc8b",
+    "command": "python3 tools/coach-glb/luna_arc_2371/curve.py From2480.glb Luna.glb",
+    "instructions": "tools/coach-glb/luna_arc_2371/README.md",
+    "scope": "Round the closed jaw, lift its underside, blend normals across the lower cheek and thicken the tips of 42 lashes. Weld the jaw and restore the unmodified lip patch last."
   }
 }

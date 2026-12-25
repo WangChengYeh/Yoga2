@@ -172,7 +172,7 @@
 
 **點 3D 的順序**（`app.js` 的 `onTap` 一處決定）：選單 → 開著的車子鏡頭 → Luna（`coach/model/outfit.js`，連點 7 下換衣服）→ 貓咪（`coach/roam/kitten-look.js`）→ 計程車（`coach/roam/car-cameras.js`）→ 計程車站牌（`coach/roam/taxi-stops.js`）→ 關卡的門和地面。每個模組自己說「這一下是不是我的」。
 
-另外：`adjust.js`（人自己轉、拉、縮放了鏡頭多少，一處記著；換場景時歸零，issue 305、710）。
+另外：`adjust.js`（人自己轉、拉、縮放了鏡頭多少，一處記著；換場景時歸零，issue 305、710）；`held-shot.js`（用說的或數字指定的鏡頭，`stageCamera.hold()`：取代那個地方自己的鏡位，跟著她走，牆、地面和手指照舊疊上去；換場景、點兩下、還原就放掉）；`stageCamera.round`：鏡頭繞著她的角度、高度角、距離。
 
 ### 手機相機 `devices/body-camera`
 
@@ -315,7 +315,7 @@
 | `devices/platform/heat.js` | 手機多熱（issue 2262）：App 問系統，把級別（normal、fair、serious、critical）交給頁面；網頁讀不到，就是不知道。`devices/gpu/budget.js` 在 serious 馬上把 3D 和動作分析降到一半以下、critical 降到四分之一，不等變慢；涼了一級一級回來。critical 時教練說一次。使用者關掉自動調整時不動。原生：`mac/Yoga2/HeatBridge.swift`（iPhone、Mac）、`HeatBridge.java`（Android） |
 | `coach/show/arrive.js` | 表演接到上課，她的身體（issue 2253）：表演最後的每個關節記下來，0.8 秒內轉到上課的姿勢，和鏡頭一起動，腳一直在地上。`app.js` 每一格先拿掉、擺好上課的姿勢、再疊上去；要求減少動態效果的人直接切 |
 | `devices/net/player.js` | 玩家字串和這台裝置的金鑰。字串給人看，只能列；改東西（重做、移除、認領、綁定碼）要金鑰，金鑰只有 `devices/net/host.js` 送給主機，不顯示、不進回報（issue 2088）。字串（issue 1084）：這台裝置一個 16 位十六進位的字串，做一次就記住。字串也可以是名字（例如 `gkmike`，人說「gkmike 就是string」）：只有 Claude 打包別人的房子時在主機的 `owner.json` 寫上，裝置不能用名字送出或認領；查的時候兩種一樣（`player.js` 的 `stringOf`，房子和造型都用它）。換手機或多一支手機用「綁定碼」（人：「做「綁定碼」功能」）：舊的那支在我的街區按「綁定新手機」，主機給一個 6 位數、10 分鐘內有效、只能用一次的碼（`buildings.py` `pair_code`，只放在記憶體）；新的那支按「輸入綁定碼」，就改用同一個字串（`player.js` `usePlayer`），那個字串的房子也搬進來，然後重新開始。碼錯太多次（每個位址一小時 8 次）就擋下。裝置的字串也可以取一個名字（人說「My string is cywang」）：主機 Drive 上的 `buildings/names.json`（名字 → 一串或好幾串 16 位字串，Claude 手動寫），用名字或原字串查到的一樣，公開清單和「我的字串」顯示名字。每一棟在街區裡有自己固定的一塊地（人：「新房子就是選一個空地蓋」，選「自動挑空地，已蓋好的不動」）：`my-buildings.js` 給新的一棟第一塊空地，移走一棟就留下空地，沒蓋成的不占地；`level-layout.js` `lotsOf` 是地的固定順序，`gateSpots` 依 `{ lot }` 放。在別人的清單上按一棟（issue 1104「改成：第一次加進來，第二次才走過去」）：第一次加進來，人留在原地；下載好之後再按同一棟，才走過去。新的一棟下載好就直接加進小鎮（`my-buildings.js` `bring` → `town-registry.js` `addOwn` → `play-levels.js` `grown()` 重排關卡、重畫地圖），不重新開始；只有已經在小鎮裡的那一棟換新版本，才等空檔重新開始。打包時 `owner.json` 也可以寫 `core`：這一棟是小鎮裡哪一關的複本（gkmike 的三棟，人說「這三棟先在core 內」）；還在小鎮裡時，清單上按它是走過去，不另加一棟。`host.js` 送主機的每個請求都帶 `X-Player-Id`，主機靠它知道房子、教練是誰的；給朋友後，朋友能列出來挑。只能列，不能刪或改。 |
-| `flow/my-outfit.js` | 我的造型（客製化）：存教練的參考圖、選一張圖上傳給主機、記住這次的隨機碼、問主機好了沒、做好就取回 GLB 換上。跟主機講話只經過 `devices/net/host.js`，選圖只經過 `devices/display/pick-picture.js`。主機那一邊是 `report-server/outfits.py` 和 `scripts/outfit-job.mjs`（ChatGPT 的）。造型是誰的（issue 1087）：上傳時帶的 `X-Player-Id` 由 `report-server/outfit_owners.py`（Claude 的）記在 Drive 的 `outfit-owners.json`；這支手機以前做的，進 Cosplay 館時自動認領一次（`claim`）。Cosplay 館 → 我的造型 →「看別人的造型」輸入字串（或名字），列出那個字串做好的造型（`browse`，`GET /api/player/<字串>/outfits`），按一下就穿上，也加進這支手機的我的造型，但不算這支手機做的（不認領）。主機上這個字串（和它的名字）的造型也會補進來。每一套的小圖（issue 1147）由 `report-server/outfit_thumbs.py`（Claude 的）用 Blender 畫一次、存在 Drive 的 `thumbs/`，App 經 `host.take` 一張一張拿、存在手機上（`picture`）；「移除造型」（issue 1146，`remove`）只從清單拿掉，記在手機和主機的 `outfit-removed.json`，GLB 留著。 |
+| `flow/my-outfit.js` | 我的造型（客製化）：存教練的參考圖、選一張圖上傳給主機、記住這次的隨機碼、問主機好了沒、做好就取回 GLB 換上。跟主機講話只經過 `devices/net/host.js`，選圖只經過 `devices/display/pick-picture.js`。主機那一邊是 `report-server/outfits.py` 和 `scripts/outfit-job.mjs`（ChatGPT 的）。造型是誰的（issue 1087）：上傳時帶的 `X-Player-Id` 由 `report-server/outfit_owners.py`（Claude 的）記在 Drive 的 `outfit-owners.json`；這支手機以前做的，打開「我的造型」時自動認領一次（`claim`；在那之前不問主機，打開網頁不送玩家字串，和 `privacy.html` 寫的一樣）。Cosplay 館 → 我的造型 →「看別人的造型」輸入字串（或名字），列出那個字串做好的造型（`browse`，`GET /api/player/<字串>/outfits`），按一下就穿上，也加進這支手機的我的造型，但不算這支手機做的（不認領）。主機上這個字串（和它的名字）的造型也會補進來。每一套的小圖（issue 1147）由 `report-server/outfit_thumbs.py`（Claude 的）用 Blender 畫一次、存在 Drive 的 `thumbs/`，App 經 `host.take` 一張一張拿、存在手機上（`picture`）；「移除造型」（issue 1146，`remove`）只從清單拿掉，記在手機和主機的 `outfit-removed.json`，GLB 留著。 |
 | `flow/rooms.js` | 可以走進去選東西的房間（Cosplay 館、建築公司、寵物店）：哪一關的房間就問哪一個，介面一樣（底下那條面板、點的和說的都可以）。寬螢幕和手機橫拿時選項是右邊的一張卡片：房間鋪滿整個畫面，她站在卡片留下的那一塊正中間；過關畫面橫拿時，她整個人在下面那條的上方；直拿時，她整個人站在上面那排按鈕（量真正的位置：手機的時鐘、瀏海會把它往下推，`bars.above`）和下面那條之間，放不下才縮小一點（`createClearPicture`，#2133）。 |
 | `flow/custom.js` | 客製化在哪裡有：一條規則 `noCustom(app)`。所有 App（iPhone、Android、Mac、Windows）只有跟著 App 一起來的東西，不拿為單一玩家做的建築、造型、寵物（不問主機、不下載、不載入；App Store 4.7.2、1.2、2.1，Google Play 裝置與網路濫用、使用者產生內容）；只有網頁版有。my-buildings.js、my-pets.js、app.js 都問這裡。 |
 | `flow/company.js` | 建築公司（issue 1007）：說說想要的房子、加一張照片、送出、看我的街區；在我的街區按一下複製房子的 ID、複製「我的字串」、看別人的房子（輸入字串或 ID，有小圖，按一下加進來）、公開的房子、公開的字串（每個字串蓋了幾棟，按一個看他的房子，issue 1088）、移走一棟（issues 1075、1084）。說的話在描述時當描述（`heard`），送出交給 `flow/my-buildings.js`。 |
@@ -332,13 +332,17 @@
 | `flow/show-walk.js` | 表演中點地上：用一個暫停（`walk`）停住表演，她走過去再走回來，放開後表演從停的地方繼續（issue 1298）。 |
 | `flow/show-said.js` | 表演的按鈕用講的：暫停、繼續、跳過、快一點、拍照。 |
 | `flow/dissolve.js` | 表演接到上課：表演的最後一個畫面蓋在上面、0.45 秒淡出，下面已經是上課的畫面。道具、燈光、魚群不會一格就不見（#2253）。 |
-| `flow/ai-mode.js` | AI 模式：手機的 AI、讓外部 AI 操作（MCP）、我的 LLM，三選一，換的時候先關掉前一個（[REMOTE.md](REMOTE.md)）。 |
-| `flow/mac-ai.js`；`report-server/mac_llm.py` | 用我的 Mac 當 AI（[REMOTE.md](REMOTE.md)）：規則不認得的話送到擁有者的 Mac，拿回教練要說的話和要做的指令，用外部 AI 那份清單檢查再做；不行就說原因，由手機的 AI 回答。 |
+| `flow/ai-mode.js` | AI 模式：手機的 AI、讓外部 AI 操作（MCP），二選一；選回手機的 AI 就把兩個開關關掉（[REMOTE.md](REMOTE.md)）。 |
 | `flow/overlook.js`、`photo.js` | 瞭望鐵塔：把真的小鎮搬到腳下；拍整個城市的照片、顯示、存檔。 |
 | `flow/way-out.js` | 離開關卡回到地圖：變暗、收場地、教練站回那棟樓門口。還沒走完時（`out`），Tour、Yoga、要去的下一關都等她出來；這時的「回地圖」（按的、說的都走 `play-levels.js` 的 `toMap()`）把要去的下一關取消。 |
 | `flow/early.js` | 網頁第一個跑的程式：App 還在下載時就先要教練的模型。 |
 | `flow/menu.js` | ⋯ 選單：打開時按住暫停；Tour 按鈕（從第 1 關瑜伽館開始，每一關走一次）、Yoga 按鈕（瑜伽館每堂課一堂接一堂，issue 1389）。 |
 | `flow/remote.js`、`remote-commands.js`、`remote-http.js`、`remote-diary.js`；`devices/platform/ai-consent.js`、`remote-switch.js`、`cloud-switch.js` | 讓 AI 操作（issue 2271、2297，[REMOTE.md](REMOTE.md)）：打開前的說明和同意、給 AI 的紀錄和分頁、AI 借用的麥克風和本機 AI 用完還原；接起來、唯一的一份指令、REST 和 MCP 的回答；選單裡的開關和 key。收發在 App 的原生端。 |
+| `flow/remote-body.js`；`coach/lesson/adjust.js`、`coach/watch/skeleton-now.js`、`courses/pack-write.js` | AI 動教練的關節（[REMOTE.md](REMOTE.md)「專家用說的改姿勢」）：一步一步疊在姿勢上的寫法、讀整副骨架、把課程和姿勢寫回課程包。 |
+| `flow/remote-coach.js` | AI 下載、換上、退回教練的 GLB（[REMOTE.md](REMOTE.md)）。 |
+| `flow/remote-events.js` | 畫面和課程變了，照 MCP 的 Events 標準讓 AI 問得到（[REMOTE.md](REMOTE.md)）。 |
+| `flow/screen-words.js` | 現在的畫面用文字說（[REMOTE.md](REMOTE.md)）：有名字的東西（招牌的字 `userData.sign`、`userData.says`、固定的幾個名字）在畫面的哪一邊、多大。 |
+| `flow/remote-menu.js`、`remote-packs.js` | 選單的每一項給 AI 的位置：設定、指令，或為什麼留給人（多一個按鈕沒寫就不過）；AI 下載、加、退回課程包（[REMOTE.md](REMOTE.md)）。 |
 | `flow/ai-for-yoga.js` | AI 只在練瑜伽時開（issue 1189）：在瑜伽館，或小鎮關卡正在教課；其他時候（小鎮、關卡的秀）關掉 AI，App 放掉模型，顯示卡記憶體留給 3D；回到瑜伽再載入。語音面板每次載入 AI 都先問這裡。 |
 | `flow/visit-switches.js` | 換課是換一頁：這一次來訪裡人切過的開關（帶練語音、教練語音回覆、自動取景、教練骨架、省電模式）和速度跟著到下一頁，只留在這個分頁；離開超過 10 分鐘就是新的來訪，一切照平常。 |
 | `flow/default-media.js` | 開機和回到 App 時，照人的意願去要相機、麥克風、聲音（規則在 `devices/platform/media-wish.js`）。 |

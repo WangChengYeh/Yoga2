@@ -4,7 +4,7 @@
 // the AI it checks the clear message and that the fixed voice phrases still work.
 import { writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { setVolumeCommand } from './android-phone-parts.mjs';
+import { AI_QUESTIONS, WATCH_AI, aiAnswered, aiLoaded, keepGuard, setVolumeCommand } from './android-phone-parts.mjs';
 import { NIGHT, SILENT_PAGE, STOP_PAGE, endAtNight, maySound } from './silent-page.mjs';
 const [port, output] = process.argv.slice(2);
 const started = Date.now(); const checks = [];
@@ -17,7 +17,8 @@ if (!target) { record('inspector reachable', false, 'no page'); writeFileSync(ou
 const ws = new WebSocket(target.webSocketDebuggerUrl); await new Promise(r => ws.addEventListener('open', r, { once: true }));
 let id = 0; const waiting = new Map();
 ws.addEventListener('message', e => { const m = JSON.parse(e.data); if (waiting.has(m.id)) { waiting.get(m.id)(m); waiting.delete(m.id); } });
-const js = async body => { const m = await new Promise(r => { const n = ++id; waiting.set(n, r); ws.send(JSON.stringify({ id: n, method: 'Runtime.evaluate', params: { expression: `(async()=>{${body}})()`, awaitPromise: true, returnByValue: true } })); }); return m.result?.result?.value ?? null; };
+const send = (method, params = {}) => new Promise(r => { const n = ++id; waiting.set(n, r); ws.send(JSON.stringify({ id: n, method, params })); });
+const js = async body => { const m = await send('Runtime.evaluate', { expression: `(async()=>{${body}})()`, awaitPromise: true, returnByValue: true }); return m.result?.result?.value ?? null; };
 const wait = async (body, seconds, progress) => { for (let s = 0; s < seconds; s++) { const v = await js(body).catch(() => null); if (v != null) return v; if (progress && s % 15 === 0) console.log(`  … ${s} s: ${await js(progress).catch(() => '')}`); await sleep(1000); } return null; };
 const speed = () => js(`return Number(document.querySelector('[data-speed][aria-pressed="true"]')?.dataset.speed)`);
 const say = text => js(`document.getElementById('voice-reply').textContent='';document.getElementById('voice-input').value=${JSON.stringify(text)};document.getElementById('voice-form').requestSubmit();return true`);
@@ -53,7 +54,7 @@ function mediaVolume(level) {
   try { execFileSync(process.env.YOGA2_ADB, ['shell', setVolumeCommand(Number(level))], { stdio: 'ignore', timeout: 10000 }); } catch {}   // #1781: both ways (ColorOS)
 }
 const HEARD = maySound();
-if (!HEARD) { mediaVolume(0); await js(`${SILENT_PAGE} return true`); }   // before the page is ready: she greets as soon as it is
+if (!HEARD) { mediaVolume(0); await keepGuard(send, SILENT_PAGE) || (record('the page is silent', false, 'it would play at night: stopped'), report(null), process.exit(1)); }   // before the page is ready: she greets as soon as it is
 // Begun by day and the night comes: the page, her voice and the volume stop at once, what was checked is written down, and it ends with 3.
 else endAtNight(() => {
   js(`${STOP_PAGE} return true`); mediaVolume(0); process.env.YOGA2_QUIET_VOLUME = process.env.YOGA2_MEASURE_VOLUME = '0';
@@ -100,19 +101,25 @@ const system = (() => { try { return JSON.parse(facts).system; } catch { return 
 record("phone's own AI (Gemini Nano)", system?.available ? true : null, JSON.stringify(system));
 // The model comes from the model folder (adb push) or a download the person agrees to; the test
 // waits for either. On a device where nothing can load, the app must say so and fixed phrases still work.
-const ready = await wait(`const t=document.getElementById('local-ai-status').textContent;return t.startsWith('AI 對話已開啟')?t:(/失敗|無法|錯誤|沒有下載|需要先下載/.test(t)?'ERROR '+t:null)`, 1500, `return document.getElementById('local-ai-status').textContent`);
-record('local AI loads (native)', ready && !ready.startsWith('ERROR') ? true : null, ready);
+const ready = await wait(`const t=document.getElementById('local-ai-status').textContent;return t.startsWith('AI 對話已開啟')?t:(/失敗|無法|錯誤|沒有下載|需要先下載|空間不夠/.test(t)?t:null)`, 1500, `return document.getElementById('local-ai-status').textContent`);
+const loaded = aiLoaded(ready); record('local AI loads (native)', loaded, ready ?? 'nothing said in 25 minutes');
 // The coach's AI-made welcome first: a sentence typed while the AI still writes it is held
 // (「還在想上一句」), and the test then read the welcome as its answer.
-if (ready && !ready.startsWith('ERROR')) { await wait(`const t=document.getElementById('voice-reply').textContent;return t&&!/思考|準備/.test(t)?t:null`, 60); await sleep(1500); }
-if (ready && !ready.startsWith('ERROR')) for (const [text, want] of [['太快了我跟不上', .5], ['速度恢復正常', 1]]) {
+if (loaded) { await wait(`const t=document.getElementById('voice-reply').textContent;return t&&!/思考|準備/.test(t)?t:null`, 60); await sleep(1500); }
+if (loaded) for (const [text, want] of [['太快了我跟不上', .5], ['速度恢復正常', 1]]) {
   // Clear the last reply (the welcome) first, so the answer read is the one to this sentence.
   await js(`document.getElementById('voice-reply').textContent='';return true`);
   await say(text); const started = Date.now(); const reply = await wait(`const t=document.getElementById('voice-reply').textContent;return t&&!/思考|準備/.test(t)?t:null`, 90); await sleep(1500);
-  const got = await speed(); record(`AI runs 「${text}」`, got === want, `speed ${got}; reply ${reply}; ${((Date.now() - started) / 1000).toFixed(1)} s`);
+  const got = await speed(); record(`the fixed rules run 「${text}」 with the AI on`, got === want, `speed ${got}; reply ${reply}; ${((Date.now() - started) / 1000).toFixed(1)} s`);
 } else {
   await say('慢一點'); await sleep(1500); const got = await speed();
   record('fixed voice phrase still works (慢一點)', got === .5, got);
+}
+// #2433: the two above never reach the AI (the rules take them). These do, and the answer must be the AI's own: its words, not the app's.
+if (loaded) for (const text of AI_QUESTIONS) {
+  await js(WATCH_AI); await say(text); const started = Date.now(); let seen, ok = false;
+  do { await sleep(1000); seen = await js(`return {asked:window.__yoga2Asked,reply:document.getElementById('voice-reply').textContent,source:document.getElementById('voice-transcript').dataset.source||''}`) ?? {}; ok = aiAnswered(seen); } while (!ok && !/想得太久/.test(seen.reply ?? '') && Date.now() - started < 90000);
+  record(`the AI answers 「${text}」`, ok, `${((Date.now() - started) / 1000).toFixed(1)} s; reply ${seen.reply || 'none'}; asked ${JSON.stringify(seen.asked ?? []).slice(0, 400)}`); await sleep(1500);
 }
 // The microphone end to end (#1628), below the page's own rule 2 (src/devices/mic/rules.js: what is heard counts only while
 // the camera sees a mouth move; on a test bench nobody is in front of it, so the page drops everything and a check through

@@ -1,88 +1,90 @@
-import { createSoundSession, CALL_SAYS } from './devices/platform/sound-session.js?v=0.20.72';
-import { createHeat, heatWords } from './devices/platform/heat.js?v=0.20.72';
-import { createYogaAI, HOLD_LEFT } from './flow/ai-for-yoga.js?v=0.20.72';
-import { holdLeft } from './coach/watch/pose-rules.js?v=0.20.72';
-import { frontOf } from './devices/display/front.js?v=0.20.72';
-import { createPracticeScene, loadCoachModel, fitCoachModel, refreshCoachTextures, downloadText, createPicture, ORBIT, turnPracticeMat } from './devices/display/index.js?v=0.20.72';
+import { createPoseDraft } from './coach/lesson/adjust.js?v=0.20.75';
+import { skeletonNow } from './coach/watch/skeleton-now.js?v=0.20.75';
+import { createSoundSession, createCallTold } from './devices/platform/sound-session.js?v=0.20.75';
+import { createHeat, heatWords } from './devices/platform/heat.js?v=0.20.75';
+import { createYogaAI, HOLD_LEFT } from './flow/ai-for-yoga.js?v=0.20.75';
+import { holdLeft } from './coach/watch/pose-rules.js?v=0.20.75';
+import { frontOf } from './devices/display/front.js?v=0.20.75';
+import { createPracticeScene, loadCoachModel, fitCoachModel, refreshCoachTextures, downloadText, createPicture, ORBIT, turnPracticeMat } from './devices/display/index.js?v=0.20.75';
 const coachModelUrl = coachUrl(); // early.js asked for it already
 // The town's taxi lies beside the coach's model (public/models/taxi/).
 const carModelUrl = versioned(new URL('taxi/taxi.glb', new URL(document.documentElement.dataset.modelUrl || './models/luna-v2.glb', location.href)).href);
-import { net, createNet } from './devices/net/index.js?v=0.20.72';
-import { coachUrl } from './flow/early.js?v=0.20.72';
-import { loadSavedCoach, renewSavedCoach, setupCoachPanel, setCoachWearer, coachReady } from './coach/model/coach-glb.js?v=0.20.72';
-import { disposeAvatar } from './coach/model/glb-avatar.js?v=0.20.72';
-import { createHallKittens } from './coach/roam/play-kittens.js?v=0.20.72';
-import { createCarCameras } from './coach/roam/car-cameras.js?v=0.20.72';
-import { createKittenLook } from './coach/roam/kitten-look.js?v=0.20.72';
-import { createOutfit } from './coach/model/outfit.js?v=0.20.72';
-import { createClothes } from './coach/model/clothes.js?v=0.20.72';
-import { createMyOutfit } from './flow/my-outfit.js?v=0.20.72';
-import { createMyBuildings, closedOn } from './flow/my-buildings.js?v=0.20.72';
-import { wireCustom } from './flow/custom.js?v=0.20.72';
-import { createAwake } from './devices/display/awake.js?v=0.20.72';
-import { setShadowQuality } from './devices/display/lighting.js?v=0.20.72';
-import { setupDeveloper } from './devices/platform/developer.js?v=0.20.72';
-import { createMyPets } from './flow/my-pets.js?v=0.20.72';
-import { createHost, isHostCall } from './devices/net/host.js?v=0.20.72';
-import { coachNow, coachUnder } from './coach/model/coaches.js?v=0.20.72';
-import { createAvatarEnvelope, createAutoFraming, observeStageInsets, createAim, createStageCamera, EYES_OVER_HEAD } from './devices/stage-camera/index.js?v=0.20.72';
-import { setupCameraGestures, createStageGestures, createStageOwner, dropSecondTaps } from './devices/touch/index.js?v=0.20.72';
-import { setupKeyboardRoom } from './devices/display/keyboard-room.js?v=0.20.72';
-import { createPause } from './flow/pause.js?v=0.20.72';
-import { registerPauseParts } from './flow/pause-parts.js?v=0.20.72';
-import { createCameraRetry } from './flow/camera-retry.js?v=0.20.72';
-import { createCourseDispatch } from './flow/course-dispatch.js?v=0.20.72';
-import { createRecordActivity, aiOnLedger as aiOnLedgerOf } from './flow/app-records.js?v=0.20.72';
-import { personMayMove, sceneName, screenAwake } from './flow/stage-rules.js?v=0.20.72';
-import { createShowWalk } from './flow/show-walk.js?v=0.20.72';
-import { textureLimit, texturesMax, onContext, createLedger, ledgerLimit, groupTextureBytes, createDrawnPictures } from './devices/gpu/index.js?v=0.20.72';
-import { setupHintDisplay } from './devices/bars/hint.js?v=0.20.72';
-import { createEffort, stageBones, standFloor } from './coach/body/effort.js?v=0.20.72';
-import { createBodyMarks, rememberSwitch } from './coach/body/marks.js?v=0.20.72';
-import { createWarningMarks, stepBack } from './coach/body/warning-marks.js?v=0.20.72';
-import { trackWebGLCompletion } from './devices/gpu/completion.js?v=0.20.72';
-import { TaskPerformance } from './logs/task-performance.js?v=0.20.72';
-import { setupTaskPerformancePanel } from './logs/task-performance-panel.js?v=0.20.72';
-import { WEB_MODEL_BYTES } from './devices/ai/index.js?v=0.20.72';
-import { createPacing } from './devices/gpu/pacing.js?v=0.20.72';
-import { setupMemoryDiagnostics } from './logs/memory-diagnostics.js?v=0.20.72';
-import { webglMemory } from './devices/gpu/memory.js?v=0.20.72';
-import { coachContext, HUMAN_JOINT_ORDER } from './coach/talk/coach-context.js?v=0.20.72';
-import { createActivityLog, trackActivityControls } from './logs/activity-log.js?v=0.20.72';
-import { setupRuntimeLog } from './logs/runtime-log.js?v=0.20.72';
-import { setupFailureLog } from './logs/failure-log.js?v=0.20.72';
-import { reportEndpoint } from './flow/report-core.js?v=0.20.72';
-import { setupDefaultMedia } from './flow/default-media.js?v=0.20.72';
-import { keepSwitches } from './flow/visit-switches.js?v=0.20.72';
-import { setupFullscreenTools } from './devices/display/fullscreen-tools.js?v=0.20.72';
-import { setupPackPanel } from './flow/pack-panel.js?v=0.20.72';
-import { captureReport, setupReportPanel } from './flow/report-panel.js?v=0.20.72';
-import { createSkeletonLayer, createAvatarCameraPointSource } from './coach/watch/skeleton.js?v=0.20.72';
-import { createPracticeView } from './devices/stage-camera/practice-view.js?v=0.20.72';
-import { createBars } from './devices/bars/index.js?v=0.20.72';
-import { createLoadingScreen } from './devices/display/loading-screen.js?v=0.20.72';
-import { setupFullscreen } from './devices/display/fullscreen.js?v=0.20.72';
-import { LESSONS, COURSE, COURSE_DURATION, courseFrame, createPlayback, reducePlayback, useCourse, motionAt, coachTurn, coachMotionAt, pageChoice, begunURL, matAcross } from './coach/lesson/course.js?v=0.20.72';
-import { headTilt, chestUpright } from './coach/model/head-tilt.js?v=0.20.72';
-import { createCodeFiles, isCodeLoadFailure } from './devices/code/index.js?v=0.20.72';
-import { createLessonPanel } from './coach/lesson/panel.js?v=0.20.72';
-import { APP_VERSION } from './release.js?v=0.20.72';
-import { setupMenu } from './flow/menu.js?v=0.20.72';
-import { remoteNative } from './devices/platform/remote-switch.js?v=0.20.72';
-import { lifeClock } from './coach/lesson/life.js?v=0.20.72';
-import { prepareStandingCoach } from './coach/lesson/rig.js?v=0.20.72';
-import { setupPosePanel } from './coach/watch/pose-panel.js?v=0.20.72';
-import { callCoach } from './coach/model/coaches.js?v=0.20.72';
-import { setupVoicePanel } from './coach/talk/voice-panel.js?v=0.20.72';
-import { crouched } from './coach/roam/play-motion.js?v=0.20.72';
-import { setupPlayMode } from './coach/roam/play-mode.js?v=0.20.72';
-import { setupLevels } from './flow/play-levels.js?v=0.20.72';
-import { createSoundOut } from './devices/sound-out/index.js?v=0.20.72';
-import { createMic, createHearing, micNeeded, mouthWanted } from './devices/mic/index.js?v=0.20.72';
-import { captureRest } from './coach/show/show-rig.js?v=0.20.72';
-import { versioned } from './versioned.js?v=0.20.72';
-import { el, one, all } from './devices/display/dom.js?v=0.20.72';
-import { appOf, inApp, isIOS } from './devices/platform/index.js?v=0.20.72';
+import { net, createNet } from './devices/net/index.js?v=0.20.75';
+import { coachUrl } from './flow/early.js?v=0.20.75';
+import { loadSavedCoach, renewSavedCoach, setupCoachPanel, setCoachWearer, coachReady } from './coach/model/coach-glb.js?v=0.20.75';
+import { disposeAvatar } from './coach/model/glb-avatar.js?v=0.20.75';
+import { createHallKittens } from './coach/roam/play-kittens.js?v=0.20.75';
+import { createCarCameras } from './coach/roam/car-cameras.js?v=0.20.75';
+import { createKittenLook } from './coach/roam/kitten-look.js?v=0.20.75';
+import { createOutfit } from './coach/model/outfit.js?v=0.20.75';
+import { createClothes } from './coach/model/clothes.js?v=0.20.75';
+import { createMyOutfit } from './flow/my-outfit.js?v=0.20.75';
+import { createMyBuildings, closedOn } from './flow/my-buildings.js?v=0.20.75';
+import { wireCustom } from './flow/custom.js?v=0.20.75';
+import { createAwake } from './devices/display/awake.js?v=0.20.75';
+import { setShadowQuality } from './devices/display/lighting.js?v=0.20.75';
+import { setupDeveloper } from './devices/platform/developer.js?v=0.20.75';
+import { createMyPets } from './flow/my-pets.js?v=0.20.75';
+import { createHost, isHostCall } from './devices/net/host.js?v=0.20.75';
+import { coachNow, coachUnder } from './coach/model/coaches.js?v=0.20.75';
+import { createAvatarEnvelope, createAutoFraming, observeStageInsets, createAim, createStageCamera, EYES_OVER_HEAD } from './devices/stage-camera/index.js?v=0.20.75';
+import { setupCameraGestures, createStageGestures, createStageOwner, dropSecondTaps } from './devices/touch/index.js?v=0.20.75';
+import { setupKeyboardRoom } from './devices/display/keyboard-room.js?v=0.20.75';
+import { createPause } from './flow/pause.js?v=0.20.75';
+import { registerPauseParts } from './flow/pause-parts.js?v=0.20.75';
+import { createCameraRetry } from './flow/camera-retry.js?v=0.20.75';
+import { createCourseDispatch } from './flow/course-dispatch.js?v=0.20.75';
+import { createRecordActivity, aiOnLedger as aiOnLedgerOf } from './flow/app-records.js?v=0.20.75';
+import { personMayMove, sceneName, screenAwake } from './flow/stage-rules.js?v=0.20.75';
+import { createShowWalk } from './flow/show-walk.js?v=0.20.75';
+import { textureLimit, texturesMax, onContext, createLedger, ledgerLimit, groupTextureBytes, createDrawnPictures } from './devices/gpu/index.js?v=0.20.75';
+import { setupHintDisplay } from './devices/bars/hint.js?v=0.20.75';
+import { createEffort, stageBones, standFloor } from './coach/body/effort.js?v=0.20.75';
+import { createBodyMarks, rememberSwitch } from './coach/body/marks.js?v=0.20.75';
+import { createWarningMarks, stepBack } from './coach/body/warning-marks.js?v=0.20.75';
+import { trackWebGLCompletion } from './devices/gpu/completion.js?v=0.20.75';
+import { TaskPerformance } from './logs/task-performance.js?v=0.20.75';
+import { setupTaskPerformancePanel } from './logs/task-performance-panel.js?v=0.20.75';
+import { WEB_MODEL_BYTES } from './devices/ai/index.js?v=0.20.75';
+import { createPacing } from './devices/gpu/pacing.js?v=0.20.75';
+import { setupMemoryDiagnostics } from './logs/memory-diagnostics.js?v=0.20.75';
+import { webglMemory } from './devices/gpu/memory.js?v=0.20.75';
+import { coachContext, HUMAN_JOINT_ORDER } from './coach/talk/coach-context.js?v=0.20.75';
+import { createActivityLog, trackActivityControls } from './logs/activity-log.js?v=0.20.75';
+import { setupRuntimeLog } from './logs/runtime-log.js?v=0.20.75';
+import { setupFailureLog } from './logs/failure-log.js?v=0.20.75';
+import { reportEndpoint } from './flow/report-core.js?v=0.20.75';
+import { setupDefaultMedia } from './flow/default-media.js?v=0.20.75';
+import { keepSwitches } from './flow/visit-switches.js?v=0.20.75';
+import { setupFullscreenTools } from './devices/display/fullscreen-tools.js?v=0.20.75';
+import { setupPackPanel } from './flow/pack-panel.js?v=0.20.75';
+import { captureReport, setupReportPanel } from './flow/report-panel.js?v=0.20.75';
+import { createSkeletonLayer, createAvatarCameraPointSource } from './coach/watch/skeleton.js?v=0.20.75';
+import { createPracticeView } from './devices/stage-camera/practice-view.js?v=0.20.75';
+import { createBars } from './devices/bars/index.js?v=0.20.75';
+import { createLoadingScreen } from './devices/display/loading-screen.js?v=0.20.75';
+import { setupFullscreen } from './devices/display/fullscreen.js?v=0.20.75';
+import { LESSONS, COURSE, COURSE_DURATION, courseFrame, createPlayback, reducePlayback, useCourse, motionAt, coachTurn, coachMotionAt, pageChoice, begunURL, matAcross } from './coach/lesson/course.js?v=0.20.75';
+import { headTilt, chestUpright } from './coach/model/head-tilt.js?v=0.20.75';
+import { createCodeFiles, isCodeLoadFailure } from './devices/code/index.js?v=0.20.75';
+import { createLessonPanel } from './coach/lesson/panel.js?v=0.20.75';
+import { APP_VERSION } from './release.js?v=0.20.75';
+import { setupMenu } from './flow/menu.js?v=0.20.75';
+import { remoteNative } from './devices/platform/remote-switch.js?v=0.20.75';
+import { lifeClock } from './coach/lesson/life.js?v=0.20.75';
+import { prepareStandingCoach } from './coach/lesson/rig.js?v=0.20.75';
+import { setupPosePanel } from './coach/watch/pose-panel.js?v=0.20.75';
+import { callCoach } from './coach/model/coaches.js?v=0.20.75';
+import { setupVoicePanel } from './coach/talk/voice-panel.js?v=0.20.75';
+import { crouched } from './coach/roam/play-motion.js?v=0.20.75';
+import { setupPlayMode } from './coach/roam/play-mode.js?v=0.20.75';
+import { setupLevels } from './flow/play-levels.js?v=0.20.75';
+import { createSoundOut } from './devices/sound-out/index.js?v=0.20.75';
+import { createMic, createHearing, micNeeded, mouthWanted } from './devices/mic/index.js?v=0.20.75';
+import { captureRest } from './coach/show/show-rig.js?v=0.20.75';
+import { versioned } from './versioned.js?v=0.20.75';
+import { el, one, all } from './devices/display/dom.js?v=0.20.75';
+import { appOf, inApp, isIOS } from './devices/platform/index.js?v=0.20.75';
 
 const runtimeLog=setupRuntimeLog({win:window,doc:document});
 // Full failures (message, stack, stage, context), kept across reloads: the debug bundle's `failures`.
@@ -121,6 +123,8 @@ let voicePanel,defaultMedia;
 let coachStage,coachEnvelope,autoFraming,autoInsets,lessonAhead=null;
 let coachSkeleton,coachSkeletonSource,coachEffort=null,coachMarks=null,warningMarks=null;
 const marksOn=rememberSwitch($('body-marks-toggle')); // 受力點和肌肉 (coach/body/marks.js)
+// The way she faces, radians, 0 to +z: across her hips. On her side it cannot be told: as it was.
+const herHeading = (() => { let was = 0; return () => { const [l, r] = ['LeftUpLeg', 'RightUpLeg'].map(n => coachStage?.getObjectByName(n)?.matrixWorld.elements); if (l && r) { const x = r[12] - l[12], z = r[14] - l[14]; if (Math.hypot(x, z) > .04) was = Math.atan2(z, -x); } return was; }; })();
 const herEyes = () => { const m = coachStage?.getObjectByName('Head')?.matrixWorld.elements; return m ? { x: m[12], y: m[13] + EYES_OVER_HEAD, z: m[14] } : null; }; // where the coach's eyes are now, in the world
 let hallCats = { group: {}, update() {} }, kittenLook = null, carCameras = null, outfit = null, kittenTurn = 0;
 const clothes = createClothes({ onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) }); // her top and her trousers
@@ -225,6 +229,7 @@ async function init() {
   // (docs/MODULES.md: 場景鏡頭的 follow、觸控的單一主人).
   stageCamera.follow(() => levels?.holdsCamera() ? 'show' : kittenLook?.on ? 'kitten' : playMode?.active() ? 'map' : 'lesson');
   window.__yoga2CameraSource = () => ({ source: stageCamera.source, refused: stageCamera.refused, fingers: stageOwner.owner, eyes: herEyes(), camera: camera.position.toArray(), target: controls.target.toArray(), lens: { world: camera.matrixWorld.toArray(), projection: camera.projectionMatrix.toArray() }, person: stageCamera.person.value, mayMove: stageCamera.personCanMove }); // checks, the debug bundle
+  stageCamera.subject = () => { const eyes = herEyes(); return eyes && { eyes, heading: herHeading() }; };
   practiceView = createPracticeView({ document, picture, stageCamera: stageCamera.as('lesson'), camera, eyes: herEyes, resets: asked => (asked || !state.ready) && !playMode?.active(), after: () => { autoInsets?.refresh(); autoFraming?.reset(); } });
   renderCompletion=trackWebGLCompletion(renderer.getContext(),{onComplete:s=>{adaptive.recordGPU(s);taskLog.record('render.gpu',s.startMs,s.completedMs,{submittedMs:s.submittedMs,source:s.source});}});
   scenePhase='scene-setup';
@@ -238,7 +243,7 @@ async function init() {
   if (!soundOut.heard('music')) playMode.cheer.setMuted(true); // the sound wish is off (issue 219)
   // 娛樂模式的關卡: a level teaches its own lessons through the same course engine.
   await myBuildings.restore().catch(() => 0); // the player's own buildings, in the town before it is laid out
-  levels = setupLevels({ pause, document, scene, clothes, mine: custom ? myOutfit : null, buildings: myBuildings, pets: myPets, coachName: () => coachName, practiceView: () => practiceView?.front(ORBIT.fov), lessonView: () => lessonAhead?.() ?? null, code: codeFiles, onFailure: (module, code, data) => failureLog.record(module, code, data), selfProbe: showSoundProbe, ledger: gpuLedger, venueBytes: groupTextureBytes, renderer, picture, sound, stageCamera, voice: { /* rule 1 (devices/mic/rules.js): the microphone stays on through a show; only her lesson talk stops for it */ pause: () => { voicePanel?.quiet(); return true; }, resume: () => { voicePanel?.unquiet(); }, over: () => voicePanel?.linesOver(), hears: () => defaultMedia?.hears !== false }, quality: () => (state.powerSaving ? 'low' : 'normal'), camera, controls, getCoach: () => (coachModel ? { model: coachModel, stage: coachStage, rest: coachRest } : null), coachReady, playMode, getScores: () => posePanel?.latestScores, onRuntime: (type, data) => runtimeLog.record(type, data), say: text => voicePanel?.say(text), sayInTurn: (text, how) => voicePanel?.sayInTurn(text, how), sayMore: () => soundOut.speech.expect(), speaking: () => Boolean(voicePanel?.speaking),
+  levels = setupLevels({ pause, document, scene, clothes, mine: custom ? myOutfit : null, buildings: myBuildings, pets: myPets, coachName: () => coachName, practiceView: () => practiceView?.front(ORBIT.fov), lessonView: () => lessonAhead?.() ?? null, code: codeFiles, onFailure: (module, code, data) => failureLog.record(module, code, data), selfProbe: showSoundProbe, ledger: gpuLedger, venueBytes: groupTextureBytes, renderer, picture, sound, stageCamera, voice: { /* rule 1 (devices/mic/rules.js): the microphone stays on through a show; only her lesson talk stops for it */ pause: () => { voicePanel?.quiet(); return true; }, resume: () => { voicePanel?.unquiet(); }, over: () => voicePanel?.linesOver(), hears: () => defaultMedia?.hears !== false && !soundSession.call }, quality: () => (state.powerSaving ? 'low' : 'normal'), camera, controls, getCoach: () => (coachModel ? { model: coachModel, stage: coachStage, rest: coachRest } : null), coachReady, playMode, getScores: () => posePanel?.latestScores, onRuntime: (type, data) => runtimeLog.record(type, data), say: text => voicePanel?.say(text), sayInTurn: (text, how) => voicePanel?.sayInTurn(text, how), sayMore: () => soundOut.speech.expect(), speaking: () => Boolean(voicePanel?.speaking),
     course: {
       use: c => { dispatch({ type: 'pause', by: 'level-course' }); useCourse(c); renderCourse(); dispatch({ type: 'seek', time: 0, pause: true, by: 'level-course' }); yogaAI.lesson(Boolean(levels?.inLevel())); /* the hall's own course (its door, Tour, Yoga) is the hall's; after the seek: still() must not read the paused course she comes from (issue 2199) */ setView('front'); /* a new scene: sceneNow (COURSE.id) */ },
       leave: () => { yogaAI.lesson(false); dispatch({ type: 'pause', by: 'level-leave' }); useCourse(null); renderCourse(); dispatch({ type: 'seek', time: 0, pause: true, by: 'level-leave' }); },
@@ -248,7 +253,7 @@ async function init() {
       complete: () => state.time >= COURSE_DURATION && !state.playing,
     } });
   window.__yoga2Levels = levels;
-  if (custom) myOutfit.watch(); myBuildings.watch(); myPets.watch(); playMode?.setPet(myPets.pet); // one sent before and made while the app was closed: looked for now, worn at the first free moment (the person: 「10 mins 回來就有新的GLB」)
+  if (custom) myOutfit.watch(false); myBuildings.watch(); myPets.watch(); playMode?.setPet(myPets.pet); // one sent before and made while the app was closed: looked for now, worn at the first free moment (the person: 「10 mins 回來就有新的GLB」)
   playMode.setLevelTool(step => levels.command(step, 'tool'));
   $('viewport').appendChild(picture.canvas);
   // The fingers on the stage (devices/touch): a move only past MOVE, a tap otherwise; every gesture to the run log.
@@ -309,7 +314,7 @@ async function init() {
     // iPhone sat on the loading title (then 「正在準備你的練習空間」). Compile it in the background first
     // (KHR_parallel_shader_compile), with the stage's lights, and only then add her.
     coachName = name; callCoach(name); const garments = clothes.arrive(model); await stepAside(); // her clothes, her pose and her marks each in a turn of its own (issue 2148)
-    if (name && !lunaFrame) import('./coach/watch/luna-frame.js?v=0.20.72').then(m => { lunaFrame = m.createLunaFrame(); }).catch(error => failureLog.record('scene', 'LUNA_FRAME_FAILED', { stage: 'saved-coach', error }));
+    if (name && !lunaFrame) import('./coach/watch/luna-frame.js?v=0.20.75').then(m => { lunaFrame = m.createLunaFrame(); }).catch(error => failureLog.record('scene', 'LUNA_FRAME_FAILED', { stage: 'saved-coach', error }));
     scenePhase='shader-compile';
     if (renderer.compileAsync) await picture.compileAsync(model, camera, scene).catch(error => { runtimeLog.record('shader-compile-async', { message: String(error?.message || error).slice(0, 120) }); failureLog.record('scene', 'SHADER_COMPILE_ASYNC', { stage: 'shader-compile', error }); });
     // On the stage but not drawn till she stands in her pose: getting her ready takes several turns (issue 2148), and the file's own pose is not hers.
@@ -380,19 +385,20 @@ function whoMoves() {
 const sceneNow = () => sceneName({ town: playMode?.active(), level: levels?.scene(), course: COURSE.id }); // flow/stage-rules.js (issue 305)
 /** Her pose in the lesson now. Also in the very frame a show ended in, and where a new size of the picture draws one more: her bones were back as they
  *  stood before the show, and for one frame at the end of every show her arms were at her sides and she looked elsewhere (issue 2253). */
+const poseDraft = createPoseDraft() /* her joints as an AI tries them, where the lesson stands still (issue 2477) */, coachDoes = (id, time) => poseDraft.on(coachMotionAt(id, time), id, time);
 function poseLesson(now) {
   lastPlay = 0;
   const frame = courseFrame(state.time);
   activityLog.course(frame);
   // The coach turns to her side for folds, squats and front-back lunges (course.js coachTurn);
   // set before posing, since the pose reads her stage's facing.
-  turn = coachTurn(coachMotionAt(frame.lesson.id, frame.localTime)); if (warningMarks) turn = warningMarks.facing(turn); // Luna does the person's mirror image (course.js 鏡子跟練)
+  turn = coachTurn(coachDoes(frame.lesson.id, frame.localTime)); if (warningMarks) turn = warningMarks.facing(turn); // Luna does the person's mirror image (course.js 鏡子跟練)
   const down = kittenLook?.crouch || 0, cat = down && kittenLook.at; // before a kitten of the hall: she turns to it and crouches
   if (cat) kittenTurn = Math.atan2(cat.x, cat.z); if (down) turn += Math.atan2(Math.sin(kittenTurn - turn), Math.cos(kittenTurn - turn)) * down;
   levels?.arriveOff(); const toFront = levels?.turnLeft || 0; turn += toFront; // out of a show she turns on the spot to the front (coach/show/player.js)
   if (coachStage && !playMode?.active()) coachStage.rotation.set(0, turn, 0);
   if (coachStage) turnPracticeMat(coachStage, matAcross(frame.lesson.id), Math.min(.1, (now - matTurned) / 1000)); matTurned = now;
-  pose(frame.localTime, frame.lesson.id, down ? crouched(coachMotionAt(frame.lesson.id, frame.localTime), down) : coachMotionAt(frame.lesson.id, frame.localTime));
+  pose(frame.localTime, frame.lesson.id, down ? crouched(coachDoes(frame.lesson.id, frame.localTime), down) : coachDoes(frame.lesson.id, frame.localTime));
   levels?.arrive(toFront); // her joints come from the show's last pose too (issue 2253)
 }
 let shownUntil = 0; // a coach just put on, or what is drawn on her switched: till then frames are drawn beside the open menu too (the one before stood there)
@@ -478,21 +484,22 @@ window.__yoga2Gestures = () => stageCamera?.person.value.zoom ?? null; window.__
 hintDisplay=setupHintDisplay({getCoachLine:()=>$('voice-reply')?.textContent||'' /* #1585 */,getCoachLines:()=>voicePanel?.answers||0,document,getEffort:()=>coachEffort?.()||'',getInterval:()=>adaptive.caps.hintMs,getHint:()=>posePanel.displayHint,getWent:()=>posePanel.went,getFrame:()=>courseFrame(state.time),isPlaying:()=>state.playing,isCameraActive:()=>Boolean(posePanel?.mediaStatus.open),isReady:()=>state.ready,onEvent:(type,data)=>runtimeLog.record(type,data)});
 function getCoachContext(){
   const now=performance.now(),frame=courseFrame(state.time);
-  if(state.ready&&pose&&!levels?.drivesCoach())pose(frame.localTime,frame.lesson.id,coachMotionAt(frame.lesson.id,frame.localTime));
+  if(state.ready&&pose&&!levels?.drivesCoach())pose(frame.localTime,frame.lesson.id,coachDoes(frame.lesson.id,frame.localTime));
   coachStage?.updateWorldMatrix(true,true);
   return {capturedAtMs:now,human:posePanel?.aiContext,coach:coachContext(state.ready&&coachSkeletonSource?coachSkeletonSource():null,{now,names:HUMAN_JOINT_ORDER,lesson:frame.lesson.id,time:state.time,ready:state.ready})};
 }
-let outsideAI=false,outsideIn=false,remoteSaid=()=>{},macAI=null;
-voicePanel = setupVoicePanel({outside:()=>macAI,onVoiceUnseen:()=>posePanel.heardVoice(),onListenOff:()=>defaultMedia?.setMic(false) /* 「停止聆聽」: the microphone alone (issue 1428) */,onCamera:on=>defaultMedia?.setCamera(on),onMove:()=>{menu.close();kittenLook?.giveBack();},aiMayLoad:()=>gpuLedger.free>=WEB_MODEL_BYTES,aiWanted:()=>yogaAI.wanted&&!outsideAI /* an AI outside has it off (flow/remote.js) */,onTalk:(who,words)=>remoteSaid(who,words),hearing:createHearing({hold:r=>pause.hold(r),release:r=>pause.release(r)}),mic,speech:soundOut.speech,mouthOpen:()=>Boolean(posePanel?.mouthTalking?.()),mouthUnseen:()=>Boolean(posePanel?.mouthUnseen?.()),soundWanted:()=>soundOut.heard('coach'),failureLog,play:{setMode:on=>playMode?playMode.setMode(on):'3D 還在準備，好了再試一次。',active:()=>Boolean(playMode?.active()),run:(steps,said)=>playMode?.run(steps,{afterSpeech:true,said})??null,speech:on=>playMode?.speech(on),level:step=>levels?.command(step)??null,levels:()=>levels?.state.levels||[],inLevel:()=>Boolean(levels&&levels.state.phase!=='map'),showing:()=>['show','choose','result'].find(p=>p===levels?.state.phase)||null,tourWait:on=>Boolean(levels?.tourWait(on)),offered:()=>levels?.offered?.()||[]},getBudget:()=>({...adaptive.caps,optionalLLM:adaptive.caps.optionalLLM&&!(renderCompletion?.diagnostics.pending>=2)}),getHint:()=>posePanel?.displayHint,publishHint:(hint,token)=>posePanel?.publishHint(hint,token),scheduler,onGPUCompletion:event=>{if(event?.clock!=='epoch-ms')return;for(const s of (event.samples||[]).slice(0,64)){const start=s.startMs-performance.timeOrigin,end=s.completedMs-performance.timeOrigin,submitted=s.submittedMs-performance.timeOrigin;adaptive.recordGPU({submittedMs:submitted,completedMs:end});taskLog.record('ai.gpu',start,end,{submittedMs:submitted,source:'webgpu-queue'});}},responseDeadlineMs:performancePreference.value.responseSeconds*1000,onMemoryEvent:({phase,code})=>{aiOnLedger();if(['LLM_RESPONSE_DEADLINE','GPU_MEMORY_ERROR','GPU_DEVICE_LOST'].includes(code))adaptive.pressure('gpu',code);memoryLog.mark(phase==='error'?'error':'boundary',{module:'ai',phase,code});},getContext:getCoachContext, onMediaState:()=>defaultMedia?.refresh(),onRuntime:recordActivity, getState: () => state, dispatch, getPose: () => posePanel?.summary });
+let outsideAI=false,outsideIn=false,remoteSaid=()=>{};
+voicePanel = setupVoicePanel({micLent:()=>soundSession.call&&Boolean(defaultMedia?.micWish),onVoiceUnseen:()=>posePanel.heardVoice(),onListenOff:()=>defaultMedia?.setMic(false) /* 「停止聆聽」: the microphone alone (issue 1428) */,onCamera:on=>defaultMedia?.setCamera(on),onMove:()=>{menu.close();kittenLook?.giveBack();},aiMayLoad:()=>gpuLedger.free>=WEB_MODEL_BYTES,aiWanted:()=>yogaAI.wanted&&!outsideAI /* an AI outside has it off (flow/remote.js) */,onTalk:(who,words)=>remoteSaid(who,words),hearing:createHearing({hold:r=>pause.hold(r),release:r=>pause.release(r)}),mic,speech:soundOut.speech,mouthOpen:()=>Boolean(posePanel?.mouthTalking?.()),mouthUnseen:()=>Boolean(posePanel?.mouthUnseen?.()),soundWanted:()=>soundOut.heard('coach'),failureLog,play:{setMode:on=>playMode?playMode.setMode(on):'3D 還在準備，好了再試一次。',active:()=>Boolean(playMode?.active()),run:(steps,said)=>playMode?.run(steps,{afterSpeech:true,said})??null,speech:on=>playMode?.speech(on),level:step=>levels?.command(step)??null,levels:()=>levels?.state.levels||[],inLevel:()=>Boolean(levels&&levels.state.phase!=='map'),showing:()=>['show','choose','result'].find(p=>p===levels?.state.phase)||null,tourWait:on=>Boolean(levels?.tourWait(on)),offered:()=>levels?.offered?.()||[]},getBudget:()=>({...adaptive.caps,optionalLLM:adaptive.caps.optionalLLM&&!(renderCompletion?.diagnostics.pending>=2)}),getHint:()=>posePanel?.displayHint,publishHint:(hint,token)=>posePanel?.publishHint(hint,token),scheduler,onGPUCompletion:event=>{if(event?.clock!=='epoch-ms')return;for(const s of (event.samples||[]).slice(0,64)){const start=s.startMs-performance.timeOrigin,end=s.completedMs-performance.timeOrigin,submitted=s.submittedMs-performance.timeOrigin;adaptive.recordGPU({submittedMs:submitted,completedMs:end});taskLog.record('ai.gpu',start,end,{submittedMs:submitted,source:'webgpu-queue'});}},responseDeadlineMs:performancePreference.value.responseSeconds*1000,onMemoryEvent:({phase,code})=>{aiOnLedger();if(['LLM_RESPONSE_DEADLINE','GPU_MEMORY_ERROR','GPU_DEVICE_LOST'].includes(code))adaptive.pressure('gpu',code);memoryLog.mark(phase==='error'?'error':'boundary',{module:'ai',phase,code});},getContext:getCoachContext, onMediaState:()=>defaultMedia?.refresh(),onRuntime:recordActivity, getState: () => state, dispatch, getPose: () => posePanel?.summary });
 { const words=heatWords({mac:appOf()==='mac'}); heat.on(level=>{const said=words(level);if(said)voicePanel.notice(said);}); } // too hot: shown at once, said once when it is its turn
-soundSession.on(call=>{if(call&&defaultMedia?.micWish)voicePanel.notice(CALL_SAYS);defaultMedia?.check();}); // a call in another app goes first; after it the microphone is the person's wish again
+const callTold=createCallTold({call:()=>soundSession.call,wants:()=>Boolean(defaultMedia?.micWish)&&!document.hidden,say:text=>voicePanel.notice(text)});
+soundSession.on(()=>{callTold.look();defaultMedia?.check();}); // a call in another app goes first; after it the microphone is the person's wish again
 // The same bundle as 回報問題, for the Android tester to pull after each run (issue 338: 「測試的過程有相關的log，要抓回來分析」).
 const reportCapture=(id,options)=>captureReport({id,...options,memory:()=>{memoryLog.mark('boundary',{module:'report',phase:'capture-ready'});return memoryLog.diagnostics;},stage:one(document, '.studio'),render:()=>drawStage(),screenshot:(...args)=>import('html2canvas').then(m=>m.default(...args)) /* #1597: 410 KB loaded only when a report is made */,diagnostics:()=>({failures:failureLog.diagnostics,network:net.diagnostics,soundOutput:{...(soundWish?.diagnostics||{}),showMusicBlocked:sound.blocked,unlocked:sound.unlocked,speaking:soundOut.speech.speaking,muted:soundOut.muted},play:{state:playMode?.active()?playMode.state:null,timeline:playMode?.timeline||[]},sceneStartup:{phase:scenePhase,error:sceneErrorInfo},taskPerformance:{...taskLog.exportTimeline(),gpuCompletion:gpuCompletionState()},scheduler:{...scheduler.diagnostics,preferences:performancePreference.value,adaptive:adaptive.diagnostics,frames:pacing.frames},runtime:runtimeLog.diagnostics,activity:activityLog.diagnostics,hintDisplay:hintDisplay?.diagnostics,autoFraming:$('auto-frame')?.checked?autoFraming?.diagnostics:{enabled:false},voice:voicePanel.diagnostics,camera:posePanel.diagnostics,course:{...state,lesson:courseFrame(state.time).lesson.id},skeleton:{coach:$('coach-skeleton-toggle').checked},models:{coach:'luna-v2',pose:'pose_landmarker_lite/float16/1',segmentation:'disabled-default',mediapipe:'0.10.32'},errors:[$('loading').hidden?null:$('loading-title').textContent,$('camera-feedback').textContent].filter(Boolean)})});window.__yoga2Capture=(options={images:false})=>reportCapture(crypto.randomUUID(),options);
 setupReportPanel({onEvent:(type,data)=>{runtimeLog.record(type,data);memoryLog.mark(type.includes('error')?'error':'boundary',{module:'report',phase:type});},endpoint:reportEndpoint({search:location.search,fallback:document.documentElement.dataset.reportUrl||''}),capture:reportCapture});
 keepSwitches({ document, window, state, dispatch }); // the switches of this visit, into the next course's page
 startScene();
 soundWish=soundOut.wish({document,button:$('sound-toggle'),onChange:()=>defaultMedia?.refresh?.()});
-defaultMedia=setupDefaultMedia({need:()=>({camera:true,mic:micNeededNow()&&!soundSession.call}),micOff:()=>soundSession.microphoneOff(),micAsked:()=>{if(soundSession.call)voicePanel.notice(CALL_SAYS);},outside:()=>outsideIn,playing:()=>state.playing,soundWanted:()=>soundOut.heard('coach')||soundOut.heard('music'),document,camera:posePanel,voice:voicePanel,onError:()=>{ $('media-start-status').textContent='自動啟用未完成，請點擊啟用相機與語音。'; }});
+defaultMedia=setupDefaultMedia({need:()=>({camera:true,mic:micNeededNow()&&!soundSession.call}),micOff:()=>soundSession.microphoneOff(),micAsked:()=>callTold.look(true),checked:()=>callTold.look(),outside:()=>outsideIn,playing:()=>state.playing,soundWanted:()=>soundOut.heard('coach')||soundOut.heard('music'),document,camera:posePanel,voice:voicePanel,onError:()=>{ $('media-start-status').textContent='自動啟用未完成，請點擊啟用相機與語音。'; }});
 function startScene(){
   if(document.hidden||sceneTask)return;
   sceneTask=scheduler.run('scene-load',()=>init()).catch(error=>{
@@ -515,7 +522,15 @@ const menu = setupMenu({ document, pause, letGo: () => kittenLook?.giveBack(), l
 document.body.classList.remove('starting'); // from here everything has its place; before, only 正在準備小鎮 was seen (index.html)
 // 讓 AI 操作 (issue 2271, docs/REMOTE.md): only in an app whose native side has the server.
 const drawStage = () => { if (!renderer || !scene || !camera) return null; picture.draw(scene, camera); carCameras?.draw(); return picture.canvas; };
-if (remoteNative(window)) import('./flow/remote.js?v=0.20.72').then(m => m.setupRemote({ document, window, version: APP_VERSION, state, dispatch, lessonPanel, menu, levels: () => levels, playMode: () => playMode, voice: () => voicePanel, view: side => (side === 'reset' ? $('reset-view').click() : setView(side)), draw: drawStage, pose: () => posePanel, media: () => defaultMedia, sensors: getCoachContext, effort: () => coachEffort?.() || '', call: () => soundSession.call, sound: soundOut, quietAI: quiet => { outsideAI = quiet; }, onOpen: on => { outsideIn = on; }, device: () => ({ app: appOf() || 'web', screen: `${innerWidth}×${innerHeight}`, language: navigator.language, heat: heat.level, reduced_motion: matchMedia('(prefers-reduced-motion: reduce)').matches }), coachName: () => coachName, onRuntime: (type, data) => runtimeLog.record(type, data) })).then(r => { remoteSaid = r.said; macAI = r.mac; }).catch(error => failureLog.record('remote', 'REMOTE_LOAD_FAILED', { error }));
+// What the app knows of its own work, for the AI that is let in (issue 2477): measured, or null with the reason; nothing is guessed.
+function performanceNow() {
+  const of = ms => { const s = taskLog.summary(ms), rate = kind => { const t = s.tasks.find(t => t.kind === kind); return t?.count ? +t.rate.toFixed(1) : null; }, share = v => (Number.isFinite(v) ? Math.round(v) : null); return { frames_3d: rate('render.frame'), camera: rate('camera.frame'), pose: rate('vision.frame'), app_cpu_percent: share(s.loading.cpuPercent), app_gpu_percent: share(s.loading.gpuPercent) }; };
+  const heap = performance.memory, MB = n => (Number.isFinite(n) ? Math.round(n / 1e6) : null), fps = posePanel?.diagnostics?.pipeline?.fps;
+  return { last_5_seconds: of(5000), last_5_minutes: of(300000), limits: { frames_3d: renderProfile().renderFPS, camera: fps?.requested ?? null, camera_gives: fps?.negotiated ?? null, cpu_factor: adaptive.cpuFactor, gpu_factor: adaptive.gpuFactor },
+    memory: { graphics_mb: MB(gpuLedger.used), graphics_limit_mb: MB(gpuLedger.limit), page_mb: MB(heap?.usedJSHeapSize) }, heat: heat.level, failures: failureLog.diagnostics?.failures?.slice?.(-10) ?? [], sound: soundOut.diagnostics,
+    not_known: ['整支手機的 CPU 和 GPU 負載：系統不告訴 App，app_cpu_percent 和 app_gpu_percent 是 App 自己做事的時間佔多少（估算）', '電池剩多少和耗電：沒有接', ...(heap ? [] : ['page_mb：iPhone 的 WebKit 不提供']), ...(heat.level ? [] : ['heat：App 沒有回報'])] };
+}
+if (remoteNative(window)) import('./flow/remote.js?v=0.20.75').then(m => m.setupRemote({ document, window, version: APP_VERSION, state, dispatch, lessonPanel, menu, levels: () => levels, playMode: () => playMode, voice: () => voicePanel, stage: () => (scene && camera ? { scene, camera, eyes: herEyes() } : null), figure: { draft: poseDraft, read: () => (coachModel && coachStage ? (getCoachContext(), skeletonNow(coachModel, coachStage)) : null) }, kittens: () => kittenLook, performance: { now: performanceNow, mark: action => { if (action === 'reset') taskLog.reset(); else taskLog.markBaseline(300000, { preferences: performancePreference.value }); taskPanel?.refresh(true); } }, look: { hold: what => stageCamera.hold(what, { still: matchMedia('(prefers-reduced-motion: reduce)').matches }), reset: () => { stageCamera.release(); if (stageOwner.is('lesson')) { setView('front'); autoFraming?.reset(); } }, now: () => stageCamera?.round ?? null, kitten: () => Boolean(kittenLook?.on) }, draw: drawStage, pose: () => posePanel, media: () => defaultMedia, sensors: getCoachContext, effort: () => coachEffort?.() || '', call: () => soundSession.call, sound: soundOut, quietAI: quiet => { outsideAI = quiet; }, onOpen: on => { outsideIn = on; }, device: () => ({ app: appOf() || 'web', screen: `${innerWidth}×${innerHeight}`, language: navigator.language, heat: heat.level, reduced_motion: matchMedia('(prefers-reduced-motion: reduce)').matches }), coachName: () => coachName, onRuntime: (type, data) => runtimeLog.record(type, data) })).then(r => { remoteSaid = r.said; }).catch(error => failureLog.record('remote', 'REMOTE_LOAD_FAILED', { error }));
 window.__yoga2At = (x, y) => kittenLook?.what(x, y) || carCameras?.what(x, y) || playMode?.taxiStops.what(x, y, picture.canvas.clientHeight || innerHeight) || levels?.what(x, y) || null; // what is there to tap in the 3D (scripts/random-person.mjs)
 window.__yoga2MenuOpen = () => menu.open;
 window.__yoga2Pause = () => ({ paused: pause.paused, reasons: pause.reasons, parts: pause.parts, pausedMs: Math.round(pause.pausedMs) }); // checks, the debug bundle

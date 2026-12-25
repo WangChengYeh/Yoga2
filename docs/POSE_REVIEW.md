@@ -34,7 +34,7 @@ ZOOM=3 ONLY=y1-squat npm run test:pose-review   # 放大
 
 ## 每個動作的參考和檢查
 
-每個動作都列出參考（`references`）和照參考量的檢查（`checks`）：內建的 6 個在 `src/courses/references.js`，課程包的 14 個在 JSON 裡（格式見 [course-packs/README.md](../course-packs/README.md)）。`tests/pose-references.test.js` 把教練擺到每個停留，量到的不在參考範圍內就失敗，並寫出哪一課、哪一句、出自哪個參考。把深蹲改回舊的樣子，這個測試會說：「深蹲 13 秒：『膝蓋順腳尖方向、不內夾』（運動訓練重點整理）要最多 4 公分，量到 kneeInside = 5」。
+每個動作都列出參考（`references`）和照參考量的檢查（`checks`）：內建的 11 個在 `src/courses/references.js`，課程包的 20 個在 JSON 裡（格式見 [course-packs/README.md](../course-packs/README.md)）。`tests/pose-references.test.js` 把教練擺到每個停留，量到的不在參考範圍內就失敗，並寫出哪一課、哪一句、出自哪個參考。把深蹲改回舊的樣子，這個測試會說：「深蹲 13 秒：『膝蓋順腳尖方向、不內夾』（運動訓練重點整理）要最多 4 公分，量到 kneeInside = 5」。
 
 量不到的（呼吸、肩胛、腳尖勾起、力量從哪裡來）只寫在參考和口令裡，由 Claude 看畫出來的圖，把看到的寫進 PR（[RULES.md](RULES.md)「工作方式」第 19 條）。
 
@@ -63,7 +63,7 @@ ZOOM=3 ONLY=y1-squat npm run test:pose-review   # 放大
 | 三角式 | 吐氣從髖往前腳倒、骨盆跟著倒，兩側腰都長、背不拱，下手輕放在小腿或磚，手臂上下一直線，吸氣起來；兩腿伸直時髖部不會完全疊起來，不要求「完全打開」（[Yoga International](https://yogainternational.com/article/view/trikonasana-tricks-7-tips-for-refining-your-triangle-pose)、[Yoga Journal](https://www.yogajournal.com/poses/extended-triangle-pose/)、[YogaUOnline](https://yogauonline.com/yoga-poses/triangle-pose/)） | 骨盆倒 42°（阿橘 31°）、手掌在小腿上，看前面 | 初學版：手在小腿、不抬頭 |
 | 樹式 | 腳掌貼站立腿大腿內側、避開膝蓋，骨盆水平朝前，抬起的膝蓋不硬往後壓（[YogaUOnline](https://yogauonline.com/yoga-poses/tree-pose/)、[Yoga Journal](https://www.yogajournal.com/poses/tree-pose-2/)、[Dr. Weil](https://www.drweil.com/health-wellness/balanced-living/exercise-fitness/tree-pose/)） | 腳掌貼住大腿，骨盆水平 | 一般 |
 | 貓牛式 | 手在肩下、膝在髖下；牛抬胸、貓把背拱圓、頭放鬆（[Yoga Basics 貓](https://www.yogabasics.com/asana/cat/)、[牛](https://www.yogabasics.com/asana/dog-tilt/)、[Yoga Journal](https://www.yogajournal.com/poses/cow-pose/)、[HealthLinkBC](https://www.healthlinkbc.ca/healthwise/yoga-cat-cow-pose)）；彎背會壓到脊椎，骨質疏鬆的人先諮詢（[Royal Osteoporosis Society](https://www.theros.org.uk/information-and-support/exercise/how-to-exercise-safely-for-bones/)） | 背有明顯的圓和凹 | 一般 |
-| 嬰兒式 | 臀部往腳跟坐、膝蓋可打開，額頭貼地，手往前；吐氣往下、吸氣起來（[Yoga Basics](https://www.yogabasics.com/asana/child/)、[Yoga Journal](https://www.yogajournal.com/poses/child-s-pose/)、[Cleveland Clinic](https://health.clevelandclinic.org/childs-pose)） | 臀在腳跟上、額頭貼墊 | 一般 |
+| 嬰兒式 | 臀部往腳跟坐、膝蓋可打開，額頭貼地，手往前；吐氣往下、吸氣起來（[Yoga Basics](https://www.yogabasics.com/asana/child/)、[Yoga Journal](https://www.yogajournal.com/poses/child-s-pose/)、[Cleveland Clinic](https://health.clevelandclinic.org/childs-pose)）；背是圓的，骨質疏鬆、椎間盤突出的人先諮詢（來源同貓牛式） | 臀在腳跟上、額頭貼墊 | 一般 |
 | 眼鏡蛇式 | 胸口抬起、恥骨和大腿貼地、手肘彎著，脖子順著背、不仰頭，高度看自己（[Yoga Basics](https://www.yogabasics.com/asana/cobra/)、[Yoga Journal](https://www.yogajournal.com/poses/cobra-pose-2/)，課程包的 `yj-cobra`） | 手肘彎約 28°、骨盆貼近墊子、胸口高 | 高的眼鏡蛇（人選的） |
 | 下犬式 | 臀部最高的倒 V，背先拉長，背拱起就彎膝蓋，肩膀遠離耳朵、頭放鬆，腳跟不必落地（[Yoga Basics](https://www.yogabasics.com/asana/downward-facing-dog/)、[Yoga Journal](https://www.yogajournal.com/poses/downward-facing-dog/)、[Yoga International](https://yogainternational.com/article/view/7-common-misconceptions-about-down-dog/)） | 背和手臂一直線、腿直 | 一般 |
 

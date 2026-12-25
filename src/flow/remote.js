@@ -2,18 +2,24 @@
 // (devices/platform/remote-switch.js), the commands (remote-commands.js) and the answers (remote-http.js). Loaded only in an app that has the
 // server. The native side calls window.__yoga2Remote.handle(request); an app whose WebView cannot wait for a promise (Android) calls
 // handleFor(id, request) and gets it back by its number (remote-switch.js giveAnswer).
-import { COURSE, COURSES, ALL_LESSONS, COURSE_DURATION, LESSONS, courseFrame, courseOf, courseURL } from '../coach/lesson/course.js?v=0.20.72';
-import { el } from '../devices/display/dom.js?v=0.20.72';
-import { setupRemoteSwitch, giveAnswer, takeLater, remoteNative } from '../devices/platform/remote-switch.js?v=0.20.72';
-import { CALL_NO } from '../devices/platform/sound-session.js?v=0.20.72';
-import { setupCloudSwitch } from '../devices/platform/cloud-switch.js?v=0.20.72';
-import { createRemoteCommands } from './remote-commands.js?v=0.20.72';
-import { createPages, createRemoteDiary } from './remote-diary.js?v=0.20.72';
-import { createRemoteHttp } from './remote-http.js?v=0.20.72';
-import { createMacAI } from './mac-ai.js?v=0.20.72';
-import { setupAIMode } from './ai-mode.js?v=0.20.72';
+import { COURSE, COURSES, ALL_LESSONS, COURSE_DURATION, LESSONS, courseFrame, courseOf, courseURL } from '../coach/lesson/course.js?v=0.20.75';
+import { el } from '../devices/display/dom.js?v=0.20.75';
+import { setupRemoteSwitch, giveAnswer, takeLater, remoteNative } from '../devices/platform/remote-switch.js?v=0.20.75';
+import { CALL_NO } from '../devices/platform/sound-session.js?v=0.20.75';
+import { setupCloudSwitch } from '../devices/platform/cloud-switch.js?v=0.20.75';
+import { createRemoteCommands } from './remote-commands.js?v=0.20.75';
+import { createPages, createRemoteDiary } from './remote-diary.js?v=0.20.75';
+import { createRemoteCoach } from './remote-coach.js?v=0.20.75';
+import { createRemoteEvents } from './remote-events.js?v=0.20.75';
+import { createRemoteHttp } from './remote-http.js?v=0.20.75';
+import { createRemoteMenu } from './remote-menu.js?v=0.20.75';
+import { barWords } from '../devices/bars/index.js?v=0.20.75';
+import { screenWords, thingsOn, whereOn } from './screen-words.js?v=0.20.75';
+import { createRemoteBody } from './remote-body.js?v=0.20.75';
+import { createRemotePacks } from './remote-packs.js?v=0.20.75';
+import { setupAIMode } from './ai-mode.js?v=0.20.75';
 
-const IDLE = 10 * 60000, LOOK = 2000, SHOWN = 6000, BEFORE = 'yoga2.remote.before'; // an AI that asks nothing for so long is gone; between two poses kept; how long the mark stays
+const IDLE = 10 * 60000, LOOK = 2000, SHOWN = 6000, BEFORE = 'yoga2.remote.before', OLD_MODE = 'yoga2.mac.ai.agreed-2'; // an AI that asks nothing for so long is gone; between two poses kept; how long the mark stays
 const BEHIND = '#e6efe4', // the hall's 3D has no background of its own: the page's colour behind it, not a JPEG's black
   WIDEST = 1024, SOON = 400; // the picture's longer side; ms the answer gets to leave before another course's page loads
 /** A picture (the 3D's canvas, the camera's video) as a JPEG: drawn and read in one go (the canvas keeps nothing after its turn). */
@@ -39,8 +45,8 @@ export function createBorrowed({ storage = globalThis.localStorage, set }) {
   };
 }
 
-/** state: the playback; levels(), playMode(), voice(): read when asked (they load late); draw() → the stage's canvas just drawn, or null; view(side): the lesson's views. */
-export function setupRemote({ document, window, version, state, dispatch, lessonPanel, menu, levels, playMode, voice, view, draw, coachName = () => null, onRuntime = () => {}, pose = () => null /* the pose panel */, media = () => null /* flow/default-media.js */, sensors = () => null /* human and coach, as the app's own AI has them */, effort = () => '', call = () => false /* another app has a call (devices/platform/sound-session.js) */, sound = null /* { heard(part), turn(part, on) } (devices/sound-out) */, quietAI = () => {} /* the app's own AI is not wanted now */, onOpen = () => {} /* an AI may come in now, or not any more */, device = () => ({}) }) {
+/** state: the playback; levels(), playMode(), voice(): read when asked (they load late); draw() → the stage's canvas just drawn, or null. */
+export function setupRemote({ document, window, version, state, dispatch, lessonPanel, menu, levels, playMode, voice, stage = () => null /* { scene, camera, eyes: hers in the world } */, figure = null /* { draft, read(), draw() }: her joints (coach/lesson/adjust.js createPoseDraft, coach/watch/skeleton-now.js) */, kittens = () => null /* coach/roam/kitten-look.js */, performance: measured = null /* { now(), mark(action) } */, look = null /* the camera on her: { hold(what), reset(), now(), kitten() } */, draw, coachName = () => null, onRuntime = () => {}, pose = () => null /* the pose panel */, media = () => null /* flow/default-media.js */, sensors = () => null /* human and coach, as the app's own AI has them */, effort = () => '', call = () => false /* another app has a call (devices/platform/sound-session.js) */, sound = null /* { heard(part), turn(part, on) } (devices/sound-out) */, quietAI = () => {} /* the app's own AI is not wanted now */, onOpen = () => {} /* an AI may come in now, or not any more */, device = () => ({}) }) {
   const inTown = () => Boolean(playMode()?.active()) && !levels()?.inLevel(), inHall = () => !playMode()?.active() && !levels()?.inLevel() && !levels()?.tourRunning;
   const phase = () => levels()?.state.phase ?? 'map', inLesson = () => state.ready && (levels()?.inLevel() ? phase() === 'lesson' : !inTown());
   const press = id => el(document, id)?.click();
@@ -62,6 +68,24 @@ export function setupRemote({ document, window, version, state, dispatch, lesson
   const poseNow = () => { const s = sensors() || {}; return { at: Date.now(), camera: pose()?.mediaStatus?.phase ?? 'off', scores: pose()?.scores ?? null, says: pose()?.summary?.message ?? null, person: s.human ?? null, coach: s.coach ?? null }; };
   const lessonBlock = (l, i) => ({ part: 'lesson', number: i + 1, id: l.id, name: l.name, english: l.english, seconds: l.duration, about: l.description, tips: l.tip, breath: l.breath, hold: l.hold, muscles: l.muscle, caution: l.caution, cue: l.poseCue, steps: (l.guidance || []).map(([at, says]) => ({ at, says })), checks: (l.checks || []).map(({ measure, min, max, say }) => ({ measure, min, max, says: say })) });
   const chunks = (part, list, n) => Array.from({ length: Math.ceil(list.length / n) }, (_, i) => ({ part, items: list.slice(i * n, i * n + n) }));
+  const packs = createRemotePacks({ open: course => window.setTimeout(() => { window.location.href = courseURL(window.location.href, course); }, SOON) });
+  const body = createRemoteBody({ figure, packs, state, dispatch });
+  // What is asked on the screen, as the person sees it. In a room some of it takes a thing away, shows a code of theirs or sends a picture of theirs: that stays theirs.
+  const THEIRS = /拿掉|放走|移走|移除|綁定|字串|ID|上傳|(?<!不用)照片|重做|複製/;
+  const question = () => {
+    const l = levels(), q = l?.asks?.(); if (!q) return null; const room = l.state.phase === 'choose';
+    return { ask: q.ask ?? '', acting: Boolean(q.acting), ...(q.step ? { step: q.step, of: q.steps } : {}), ...(q.ended ? { ended: true, title: q.title, points: q.points ?? null } : {}), scores: (q.meters || []).map(({ name, value, max }) => ({ name, value, max })), ...(q.warning ? { warning: q.warning } : {}),
+      options: (q.options || []).map((o, i) => ({ number: i + 1, text: o.text, ...(o.side ? { note: o.side } : {}), ...(o.lacks ? { why_not: o.lacks } : {}), ...(o.lesson ? { starts_lesson: true } : {}), ...(o.tap || room && THEIRS.test(`${o.text}${o.side || ''}`) ? { person_only: true } : {}) })) };
+  };
+  // The picture in words, as it is this moment (screen-words.js).
+  function screen() {
+    const at = stage(); if (!at?.camera) return null; const l = levels()?.state, here = l && levels().inLevel() ? l.levels.find(x => x.id === l.level) : null, round = look?.now(), cat = Boolean(kittens()?.at), things = thingsOn({ scene: at.scene, camera: at.camera, extra: kittens()?.places ?? [] });
+    const p = at.eyes && !cat ? at.camera.position.clone().set(at.eyes.x, at.eyes.y - .1, at.eyes.z).project(at.camera) : null, high = round ? 1.7 / (2 * round.distance * Math.tan(round.lens * Math.PI / 360)) : 0;
+    const f = courseFrame(state.time), told = [['show', '正在表演。'], ['choose', '正在選。'], ['result', '這一關過了。']].find(([k]) => here && phase() === k)?.[1];
+    const place = here ? `第 ${here.number} 關：${here.name}。${told || ''}` : inTown() ? '外面的小鎮。' : '瑜伽館裡，教練的瑜伽墊前。', doing = cat ? '從教練的眼睛近看一隻貓。' : inLesson() ? `課程「${COURSE.name}」，${state.playing ? '正在做' : '停在'}「${f.lesson.name}」：${f.cue}` : playMode()?.state?.doing ? `教練正在${{ walk: '走路', turn: '轉身', jump: '跳', dance: '跳舞' }[playMode().state.doing] || '動'}。` : '';
+    return { words: screenWords({ place, coach: cat ? null : { name: coachName() || 'Luna', on: Boolean(p) && Math.abs(p.x) <= 1 && Math.abs(p.y) <= 1.1 && p.z < 1, x: p?.x ?? 0, turn: round?.turn ?? 0, high }, things, doing, bar: inTown() ? '' : barWords(document, here && phase() === 'show'), question: question(), menuOpen: menu.open, person: Boolean(pose()?.mediaStatus?.open) && inLesson() }),
+      things: things.slice(0, 20).map(t => ({ name: t.name, where: whereOn(t.x), x: t.x, y: t.y, high: t.high, metres: t.far })) };
+  }
   const commands = createRemoteCommands({
     camera: () => { const image = pictureOf(video(), document, 768); if (image) takes('相機'); return image; }, pose: poseNow,
     talk: (since = 0) => { takes('說過的話'); return { at: Date.now(), talk: diary.since(since).talk }; },
@@ -85,11 +109,13 @@ export function setupRemote({ document, window, version, state, dispatch, lesson
     },
     localAI: on => { borrowed.turn('app-ai', is('app-ai'), on); return { ok: true, text: on ? 'App 自己的 AI 會打開（上課時）。' : 'App 自己的 AI 關了，連線結束會還原。' }; },
     cameraOff: () => { media()?.setCamera(false); return { ok: true, text: '相機關了。要打開，請使用者自己按。' }; },
-    ready: () => Boolean(state.ready && voice()), levels, town: () => (playMode() ? { active: playMode().active, api: playMode().api } : null), inLesson, inHall, press, view, speaking,
+    ready: () => Boolean(state.ready && voice()), levels, town: () => (playMode() ? { active: playMode().active, api: playMode().api } : null), inLesson, inHall, press, look, speaking,
     courses: () => COURSES.map(c => ({ id: c.id, name: c.name, current: c.id === courseOf(COURSE), lessons: c.lessons.map((id, i) => ({ number: i + 1, name: ALL_LESSONS[id].name, seconds: ALL_LESSONS[id].duration })) })),
     lesson: { dispatch, start: number => lessonPanel.start(number - 1, 'remote'), open: (course, number) => window.setTimeout(() => { window.location.href = `${courseURL(window.location.href, course)}&lesson=${number}`; }, SOON) },
     menu: { open: () => { el(document, 'practice-settings').open = true; }, close: () => menu.close() },
-    option: name => ({ power_saving: button('quality'), skeleton: box('coach-skeleton-toggle'), body_marks: box('body-marks-toggle') })[name],
+    screen, settings: createRemoteMenu(document), performance: measured, body, coachFile: createRemoteCoach(), quiet: () => { voice()?.quiet(); voice()?.unquiet(); }, packs,
+    cats: { list: () => kittens()?.list ?? [], go: number => Boolean(kittens()?.go(number, window.performance.now() / 1000)), leave: () => Boolean(kittens()?.leave(window.performance.now() / 1000)) },
+    question, answer: number => { const q = levels()?.asks(); return q?.options[number - 1] ? levels().answer(q.options[number - 1].index) : false; },
     say: text => { voice().notice(text); return voice().audible; },
     picture: () => pictureOf(draw(), document),
     state: () => app.state(),
@@ -101,28 +127,31 @@ export function setupRemote({ document, window, version, state, dispatch, lesson
         ...(here ? { level: { number: here.number, name: here.name, phase: phase() } } : {}), ...(town ? { town: { x: +town.x.toFixed(1), z: +town.z.toFixed(1), doing: town.doing, taxi: town.ride } } : {}),
         lesson: inLesson() ? { course: COURSE.name, number: frame.index + 1, of: LESSONS.length, name: frame.lesson.name, seconds: Math.round(state.time), duration: COURSE_DURATION, playing: Boolean(state.playing), speed: state.speed } : null,
         camera_on: Boolean(pose()?.mediaStatus?.open), microphone_on: Boolean(voice()?.mediaStatus?.active), sound: { coach: Boolean(voice()?.audible), music: Boolean(sound?.heard('music')) }, call_elsewhere: Boolean(call()), app_ai: voice()?.localAI?.phase ?? 'off',
-        menu_open: menu.open, tour_running: Boolean(levels()?.tourRunning) };
+        screen: screen()?.words ?? null, question: question(), cats: kittens()?.list ?? [], looking_at_cat: Boolean(kittens()?.at),
+        view: look?.now() ?? null, menu_open: menu.open, tour_running: Boolean(levels()?.tourRunning) };
     },
   };
-  const http = createRemoteHttp({ commands, version });
-  // The person's own LLM is at work (ai-mode.js): an outside AI that is logged in is told so, and does nothing. 403: the host keeps no such answer.
-  const refused = request => { let id = null; try { id = JSON.parse(request.body).id ?? null; } catch { /* not MCP */ } return { status: 403, type: 'application/json', body: JSON.stringify({ jsonrpc: '2.0', id, error: { code: -32000, message: '使用者把 App 切到「我的 LLM」，外部 AI 現在不能操作。要用，請使用者在 App 的「AI 模式」改選 MCP。' } }) }; };
-  const handle = async request => { asked = Date.now(); if (!mac?.on) arrives(); /* the app's server lets in only who has the key */ const answer = mac?.on ? refused(request) : await http.handle(request); onRuntime('remote', { phase: 'asked', code: `${request?.method} ${String(request?.path).split('?')[0].slice(0, 40)} ${answer.status}` }); return answer; };
+  const events = createRemoteEvents({ now: () => {
+    const s = app.state(), q = s.question; return { screen: { place: s.level ? `第 ${s.level.number} 關：${s.level.name}` : s.place === 'town' ? '小鎮' : '瑜伽館', phase: s.level?.phase ?? '', coach: s.coach.name, question: q?.ask ?? '', options: (q?.options ?? []).map(o => o.text), screen: s.screen ?? '' },
+      lesson: s.lesson && { playing: s.lesson.playing, course: s.lesson.course, number: s.lesson.number, name: s.lesson.name, seconds: s.lesson.seconds, finished: s.lesson.seconds >= Math.round(s.lesson.duration) } };
+  } });
+  const http = createRemoteHttp({ commands, version, events });
+  const handle = async request => { asked = Date.now(); arrives(); /* the app's server lets in only who has the key */ const answer = await http.handle(request); if (request?.headers?.['mcp-method'] !== 'events/poll') /* every few seconds: not in the log */ onRuntime('remote', { phase: 'asked', code: `${request?.method} ${String(request?.path).split('?')[0].slice(0, 40)} ${answer.status}` }); return answer; };
   window.__yoga2Remote = { handle, handleFor: (id, request) => handle(request).then(a => giveAnswer(id, a, window)), later: takeLater };
   // Nobody can come in any more: the list ends, and what was borrowed goes back. Also when an AI has asked nothing for ten minutes, and what an
   // app that was killed had not given back.
   const open = { wifi: null, cloud: null } /* null: has not said yet */, opened = (way, on) => { open[way] = on; const any = Boolean(open.wifi || open.cloud); if (!any && Object.values(open).includes(null)) return; /* the other one may be on: a page loaded for another course */ if (any && !diary.on) for (const m of voice()?.localAI?.talk ?? []) earlier.add(m.who + m.text); diary.turn(any); onOpen(any); if (!any) giveBack(); else { if (!aiQuiet) borrowed.again('app-ai'); for (const what of Object.values(PARTS)) borrowed.again(what); } };
   window.setInterval(() => {
+    if (open.wifi || open.cloud) events.look();
     if ((here || borrowed.any) && Date.now() - asked > IDLE) giveBack();
     if (diary.on && state.playing && pose()?.scores) diary.pose({ lesson: courseFrame(state.time).lesson.id, second: Math.round(state.time), ...pose().scores, says: pose().summary?.message });
   }, LOOK);
-  let shown = () => {};
+  let shown = () => {}; { const words = packs.news(); if (words) voice()?.notice(words); } // a course the AI put in, said where the page begins again
   const control = setupRemoteSwitch({ document, onRuntime, onState: on => { opened('wifi', on); shown(); } }), cloud = setupCloudSwitch({ document, win: window, onRuntime, onState: on => opened('cloud', on) });
-  // 「用我的 Mac 當 AI」 (mac-ai.js): the other way round, the app asks the LLM on the owner's Mac.
-  const mac = cloud && createMacAI({ document, ask: remoteNative(window), commands, onRuntime, line: () => cloud.line, talk: () => diary.since(0).talk, picture: () => { const image = pictureOf(video(), document, 512); if (image) takes('相機'); return image; },
-    look: () => { const s = app.state(), f = courseFrame(state.time), { person, coach, ...seen } = poseNow(); return { now: s, movement: s.lesson ? { name: f.lesson.name, cue: f.cue, tips: f.lesson.tip, caution: f.lesson.caution, breath: f.lesson.breath } : null, seen, courses: COURSES.map(c => `${c.id} ${c.name}：${c.lessons.map((id, i) => `${i + 1} ${ALL_LESSONS[id].name}`).join('、')}`), levels: (levels()?.state.levels || []).map(l => `${l.number} ${l.name}`) }; } });
-  const mode = setupAIMode({ document, wifi: control, cloud, mac, onMac: () => giveBack() /* over to my LLM the host's line stays open, so nobody was seen to go: the microphone Claude had turned off stayed off, and nobody was heard */, onRuntime }); cloud?.watch(() => mode?.show()); shown = () => mode?.show();
+  const mode = setupAIMode({ document, wifi: control, cloud, onRuntime }); cloud?.watch(() => mode?.show()); shown = () => mode?.show();
+  // The mode 「我的 LLM」 is gone (issue 2477). It used the host's line and kept the outside AI out: a phone that had it chosen does not find that AI let in instead.
+  try { if (cloud && window.localStorage?.getItem(OLD_MODE) === 'on') void cloud.look().then(() => cloud.turn(false)).then(() => window.localStorage.removeItem(OLD_MODE)); } catch { /* storage off */ }
   if (!control) open.wifi = false; if (!cloud) open.cloud = false;
   el(document, 'practice-settings')?.addEventListener('toggle', () => { if (menu.open) { void control?.look(); void cloud?.look(); } }); // another Wi-Fi since: the address as it is now
-  return { http, commands, control, cloud, mac, said: diary.said };
+  return { http, commands, control, cloud, said: diary.said };
 }

@@ -5,13 +5,16 @@
 export const REACH_TIMES = Object.freeze({ min: 0.5 /* up to twice as close: 「都可以再zoom in 一點」 (2026-12-14) */, max: 4 });
 
 export function createPersonAdjust() {
-  let value = { turnDeg: 0, upDeg: 0, zoom: 1 }, shownUp = null, reach = REACH_TIMES, edits = 0;
+  let value = { turnDeg: 0, upDeg: 0, zoom: 1 }, shownUp = null, reach = REACH_TIMES, edits = 0, held = null;
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), turned = deg => (((deg + 180) % 360) + 360) % 360 - 180;
   return {
     get value() { return { ...value }; },
-    get none() { return !value.turnDeg && !value.upDeg && value.zoom === 1; },
+    get none() { return !held && !value.turnDeg && !value.upDeg && value.zoom === 1; },
     /** How often it was changed (a new scene is not a change). */
     get edits() { return edits; },
+    /** A shot asked for in words or numbers (held-shot.js), in the place of the program's own; fingers go on from it. null: the program's again. */
+    get held() { return held; },
+    hold(shot) { held = shot; value = { turnDeg: 0, upDeg: 0, zoom: 1 }; shownUp = null; reach = REACH_TIMES; edits++; },
     /** Are fingers on the picture now? (devices/touch says it.) */
     touching: false,
     /** A bit more on top of what is there. zoom multiplies, as far as the place allows. */
@@ -24,12 +27,12 @@ export function createPersonAdjust() {
       return this.value;
     },
     /** A command says where the camera goes (round-eyes.js changeTo). */
-    set(change) { value = { ...value, ...change }; value.turnDeg = turned(value.turnDeg); shownUp = null; edits++; },
+    set(change) { held = null; value = { ...value, ...change }; value.turnDeg = turned(value.turnDeg); shownUp = null; edits++; },
     /** The stage camera: how much of upDeg is to be seen, and how near and far (times the place's own distance) it goes here. */
     showed(upDeg, times = REACH_TIMES) { shownUp = upDeg; reach = times; },
     /** Put aside for a while (a kitten's own shot, a check's own drag): zero now; the returned function puts it back as it was. */
-    aside() { const was = { ...value }; value = { turnDeg: 0, upDeg: 0, zoom: 1 }; shownUp = null; return () => { value = was; shownUp = null; }; },
+    aside() { const was = { ...value }, shot = held; held = null; value = { turnDeg: 0, upDeg: 0, zoom: 1 }; shownUp = null; return () => { value = was; held = shot; shownUp = null; }; },
     /** A new scene (stageCamera.scene, the one rule), or a double tap. */
-    reset() { value = { turnDeg: 0, upDeg: 0, zoom: 1 }; shownUp = null; reach = REACH_TIMES; },
+    reset() { held = null; value = { turnDeg: 0, upDeg: 0, zoom: 1 }; shownUp = null; reach = REACH_TIMES; },
   };
 }

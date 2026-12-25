@@ -10,6 +10,7 @@ import { ANDROID_JAVA, hasJdk, javaTool } from './helpers/java.js';
 import { tempDir } from './helpers/temp-dir.js';
 
 const FILES = {
+  'io/github/wangchengyeh/yoga2/CallAudio.java': 'package io.github.wangchengyeh.yoga2; final class CallAudio { static final java.util.Set<Integer> OURS = new java.util.HashSet<>(); }',
   'android/annotation/SuppressLint.java': 'package android.annotation; public @interface SuppressLint { String[] value(); }',
   'android/os/Looper.java': 'package android.os; public class Looper { public static Looper getMainLooper() { return null; } }',
   'android/os/Handler.java': 'package android.os; public class Handler { public Handler(Looper l) { } public boolean postDelayed(Runnable r, long ms) { return true; } public void removeCallbacks(Runnable r) { } }',

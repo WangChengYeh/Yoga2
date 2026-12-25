@@ -1,8 +1,10 @@
 # Yoga2 iPhone app
 
-A small iOS app that opens the published practice room
-(https://wangchengyeh.github.io/Yoga2/) full screen in WebKit (`WKWebView`).
-Website updates reach the app without a new app build.
+A small iOS app that shows the practice room full screen in WebKit (`WKWebView`).
+The whole page is inside the app: a small server in the app (`LocalServer`) gives it to
+WebKit from `127.0.0.1`, so the app works offline and downloads no code. A new version of
+the page reaches the app only with a new app build. (A build without the packed page
+opens https://wangchengyeh.github.io/Yoga2/ instead; the store app is always packed.)
 
 - **Camera**: the page's `getUserMedia` works in the app; iOS asks once.
 - **Listening**: WebKit inside an app has no Web Speech recognition, so

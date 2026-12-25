@@ -352,7 +352,7 @@ test('issue 1566: the store apps keep the 建築公司 on their map (the same le
   const { LEVELS, CHAPTERS } = await import('../src/flow/town-registry.js');
   assert.ok(LEVELS.some(l => l.id === 'company') && CHAPTERS.some(c => c.levels.includes('company')));
   const app = (await import('node:fs')).readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
-  assert.match(app, /mine: custom \? myOutfit : null/); assert.match(app, /if \(custom\) myOutfit\.watch\(\)/); assert.match(app, /createMyPets\(\{ custom,/);
+  assert.match(app, /mine: custom \? myOutfit : null/); assert.match(app, /if \(custom\) myOutfit\.watch\(false\)/); assert.match(app, /createMyPets\(\{ custom,/);
 });
 
 test('pets where none is made from a photo: the town\'s cats and dogs, the host never asked', async () => {

@@ -1,8 +1,8 @@
-import { coachBackground } from './coach-background.js?v=0.20.72';
-import { COURSES, COURSE, LESSONS, lessonStart, courseFrame, courseOf } from '../lesson/course.js?v=0.20.72';
-import { el, one } from '../../devices/display/dom.js?v=0.20.72';
-import { needsTap } from '../../devices/display/pick-picture.js?v=0.20.72';
-import { inApp } from '../../devices/platform/index.js?v=0.20.72';
+import { coachBackground } from './coach-background.js?v=0.20.75';
+import { COURSES, COURSE, LESSONS, lessonStart, courseFrame, courseOf } from '../lesson/course.js?v=0.20.75';
+import { el, one } from '../../devices/display/dom.js?v=0.20.75';
+import { needsTap } from '../../devices/display/pick-picture.js?v=0.20.75';
+import { inApp } from '../../devices/platform/index.js?v=0.20.75';
 
 // Every control used while practising can be said instead of tapped. Matching
 // is on the whole utterance after polite words are removed, so a sentence that
@@ -242,6 +242,15 @@ export function phraseOfCommand(c) {
   if (c.op === 'view') return AI_PHRASE[`view_${c.view}`];
   if (c.op === 'course') return COURSES.find(x => x.id === c.id)?.name || null;
   return null;
+}
+// Issue 2469: 「晚上睡不著適合練什麼瑜伽」 was 離開瑜伽館 to the model, and the lesson was gone. What the AI picked for a question, where it
+// would end the lesson: 'answer', the question is answered instead; 'ask', it could be a wish (「可以出去玩嗎」): she asks first. All else: 'run'.
+const ENDS_LESSON = new Set(['play_on', 'restart', ...COURSES.map((_, i) => `course_${i + 1}`)].map(code => AI_PHRASE[code]));
+export function aiPickFor(text, phrase) {
+  if (!ENDS_LESSON.has(phrase)) return 'run';
+  const said = String(text);
+  if (/[什怎][麼么]|為何|为何|[哪誰谁]|多[久少長长]|[適适]合|有[沒没]有|[會会是]不[會会是]|差[別别]|幾|几/.test(said)) return 'answer';
+  return /[嗎吗呢？?]|可不可以|能不能|好不好|要不要/.test(said) ? 'ask' : 'run';
 }
 const SHOTS = [['太快了', '慢一點'], ['我想喝水', '暫停'], ['再做一次', '再一次'], ['這個好難不想做', '跳到下一個'], ['你好嗎', '無'], ['手臂要舉多高', '無'], ['你聽得到嗎', '無'], ['看得到我嗎', '無']];
 // A small model maps some free sentences wrong (docs/VOICE.md), so the app asks

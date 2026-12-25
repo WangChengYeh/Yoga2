@@ -1,21 +1,22 @@
-import { frontOf } from '../../devices/display/front.js?v=0.20.72';
-import { coachIs } from '../model/coaches.js?v=0.20.72';
-import { contextPreference, contextLabel, DEFAULT_CONTEXT_WINDOW } from '../../devices/ai/context-settings.js?v=0.20.72';
-import { APP_VERSION } from '../../release.js?v=0.20.72';
-import { HintSpeechRouter, hintSpeechPreferences } from './hint-speech.js?v=0.20.72';
-import { LocalCoachAI, clearWebFailures } from './local-ai.js?v=0.20.72';
-import { CourseNarrator, freeUntil } from '../lesson/guidance.js?v=0.20.72';
-import { courseFrame } from '../lesson/course.js?v=0.20.72';
-import { holdLeft } from '../watch/pose-rules.js?v=0.20.72';
-import { VoiceSession } from './voice-session.js?v=0.20.72';
-import { createLines } from './lines.js?v=0.20.72';
-import { respondToUtterance, classifyUtterance, requestOf, hurts, unwell, alarming, RESTED, HURT_SAYS, UNWELL_SAYS } from './voice-intents.js?v=0.20.72';
-import { classifyControl, runControl, isYes, reportPending, phraseOfCommand, LEVEL_DONE } from './voice-controls.js?v=0.20.72';
-import { parseMovement, parseLevelPhrase, parseShowPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.20.72';
-import { createMouthMotion } from '../watch/mouth.js?v=0.20.72';
-import { el, all } from '../../devices/display/dom.js?v=0.20.72';
-import { copyText } from '../../devices/display/copy-text.js?v=0.20.72';
-import { inApp } from '../../devices/platform/index.js?v=0.20.72';
+import { frontOf } from '../../devices/display/front.js?v=0.20.75';
+import { CALL_WAITS } from '../../devices/platform/sound-session.js?v=0.20.75';
+import { coachIs } from '../model/coaches.js?v=0.20.75';
+import { contextPreference, contextLabel, DEFAULT_CONTEXT_WINDOW } from '../../devices/ai/context-settings.js?v=0.20.75';
+import { APP_VERSION } from '../../release.js?v=0.20.75';
+import { HintSpeechRouter, hintSpeechPreferences } from './hint-speech.js?v=0.20.75';
+import { LocalCoachAI, clearWebFailures } from './local-ai.js?v=0.20.75';
+import { CourseNarrator, freeUntil } from '../lesson/guidance.js?v=0.20.75';
+import { courseFrame } from '../lesson/course.js?v=0.20.75';
+import { holdLeft } from '../watch/pose-rules.js?v=0.20.75';
+import { VoiceSession } from './voice-session.js?v=0.20.75';
+import { createLines } from './lines.js?v=0.20.75';
+import { respondToUtterance, classifyUtterance, requestOf, hurts, unwell, alarming, RESTED, HURT_SAYS, UNWELL_SAYS } from './voice-intents.js?v=0.20.75';
+import { classifyControl, runControl, isYes, reportPending, phraseOfCommand, aiPickFor, LEVEL_DONE } from './voice-controls.js?v=0.20.75';
+import { parseMovement, parseLevelPhrase, parseShowPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.20.75';
+import { createMouthMotion } from '../watch/mouth.js?v=0.20.75';
+import { el, all } from '../../devices/display/dom.js?v=0.20.75';
+import { copyText } from '../../devices/display/copy-text.js?v=0.20.75';
+import { inApp } from '../../devices/platform/index.js?v=0.20.75';
 // The model's own size, as the download it asks for says (#1571: it said 約 2 GB; the files are 0.5, 2.6, 3.2 and 3.5 GB).
 export const downloadSize = bytes => (bytes > 0 ? `約 ${(bytes / 1e9).toFixed(1)} GB` : '檔案很大');
 
@@ -43,7 +44,7 @@ export function isFixedPhrase(text){
 const GO_ON='好，我們繼續。',SHOW_SAYS='現在是表演時間，可以說「暫停」「繼續」或「跳過」。',PICK_SAYS='輪到你選。可以說畫面上的選項，或說「跳過」。',NO_LESSON='現在沒有在上課。可以說「去健身房」，或「回瑜伽館」。',ofLesson=text=>!reportPending()&&(['lesson','restart'].includes(classifyControl(text)?.op)||['next','resume','repeat','current','remaining','count','breath','how'].includes(classifyUtterance(text)));
 const ofSpeed=text=>!reportPending()&&(classifyControl(text)?.op==='speed'||['slow','normal'].includes(classifyUtterance(text)));
 export const AI_TOO_SLOW='我想得太久，沒來得及回答，請再說一次。';
-export function setupVoicePanel({ outside=()=>null /* the LLM on the owner's Mac, when it is on (flow/mac-ai.js): asked before the phone's own */, onTalk=()=>{} /* (who, words): the person's as heard, hers as she begins them (issue 2297, flow/remote-diary.js) */, onVoiceUnseen=()=>{} /* a voice, and no mouth seen moving */, onListenOff=()=>{} /* said 「停止聆聽」: the person's wish is turned off where the buttons turn it (flow/default-media.js) */, onCamera=null /* 「打開相機」: the person's wish, on or off (flow/default-media.js) */, onMove=()=>{} /* told to move or to go on: the menu, which stops everything, closes (issue 861) */, aiMayLoad=()=>true /* is there room for the browser's model? (app.js asks the graphics card's ledger) */, aiWanted=()=>true /* is it yoga time? (flow/ai-for-yoga.js, issue 1189) */, hearing={started(){},ended(){}} /* rule 3 (devices/mic/rules.js): input stops output */, mic={Recognition:null,supported:false} /* the microphone device (app.js gives it); none given, she cannot hear */, speech={synthesis:null,Utterance:null,supported:false} /* her voice: the sound-out device's (app.js gives it); none given, she is silent */, soundWanted=()=>true, getState, dispatch, getPose, getHint=()=>null,getBudget=()=>({optionalLLM:true,cooldownScale:1}),publishHint=()=>false, getContext=()=>null, scheduler=null, onGPUCompletion=()=>{}, responseDeadlineMs=30000, conversationResumeMs=12000, conversationStuckMs=90000, mouthOpen=()=>true, mouthUnseen=()=>false, onMemoryEvent=()=>{}, failureLog=null, createAI=options=>new LocalCoachAI(options), onMediaState=()=>{},onRuntime=()=>{}, play=null }) {
+export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as heard, hers as she begins them (issue 2297, flow/remote-diary.js) */, onVoiceUnseen=()=>{} /* a voice, and no mouth seen moving */, micLent=()=>false /* the person wants to be heard and a call has the microphone (devices/platform/sound-session.js) */, onListenOff=()=>{} /* said 「停止聆聽」: the person's wish is turned off where the buttons turn it (flow/default-media.js) */, onCamera=null /* 「打開相機」: the person's wish, on or off (flow/default-media.js) */, onMove=()=>{} /* told to move or to go on: the menu, which stops everything, closes (issue 861) */, aiMayLoad=()=>true /* is there room for the browser's model? (app.js asks the graphics card's ledger) */, aiWanted=()=>true /* is it yoga time? (flow/ai-for-yoga.js, issue 1189) */, hearing={started(){},ended(){}} /* rule 3 (devices/mic/rules.js): input stops output */, mic={Recognition:null,supported:false} /* the microphone device (app.js gives it); none given, she cannot hear */, speech={synthesis:null,Utterance:null,supported:false} /* her voice: the sound-out device's (app.js gives it); none given, she is silent */, soundWanted=()=>true, getState, dispatch, getPose, getHint=()=>null,getBudget=()=>({optionalLLM:true,cooldownScale:1}),publishHint=()=>false, getContext=()=>null, scheduler=null, onGPUCompletion=()=>{}, responseDeadlineMs=30000, conversationResumeMs=12000, conversationStuckMs=90000, mouthOpen=()=>true, mouthUnseen=()=>false, onMemoryEvent=()=>{}, failureLog=null, createAI=options=>new LocalCoachAI(options), onMediaState=()=>{},onRuntime=()=>{}, play=null }) {
   const $=(id)=>el(document, id);
   const preference=contextPreference();for(const option of $('ai-context-window').options||[])if(Number(option.value)===DEFAULT_CONTEXT_WINDOW)option.textContent+=' · 預設';$('ai-context-window').value=String(preference.value);
   $('ai-context-status').textContent=`已選擇 ${contextLabel(preference.value)}，等待載入。`;
@@ -120,7 +121,7 @@ export function setupVoicePanel({ outside=()=>null /* the LLM on the owner's Mac
     const resume=conversation?.resume;conversation=null;hearing.ended();clearResume();owed=Boolean(resume);if(!owed){clearTimeout(stuckTimer);stuckTimer=null;}
     if(resume)resumeTimer=setTimeout(()=>{resumeTimer=null;resumeLesson('voice-cancelled');},conversationResumeMs);
   }
-  let statusSaid='',unseen=false;const showStatus=()=>{$('voice-status').textContent=unseen&&voicePhase==='listening'?'相機沒開，聽不到你說話；可以按按鈕或打字。':statusSaid;}; // heard only while the camera sees the mouth (devices/mic/rules.js)
+  let statusSaid='',unseen=false,on=false;const showStatus=()=>{const lent=!on&&micLent(),words=lent?CALL_WAITS:unseen&&on&&['listening','waiting','speaking'].includes(voicePhase)?'相機沒開，聽不到你說話；可以按按鈕或打字。':statusSaid;if(words&&$('voice-status').textContent!==words)$('voice-status').textContent=words;$('voice-toggle').textContent=on||lent?'關閉聆聽':'開啟聆聽';$('voice-toggle').setAttribute('aria-pressed',on||lent) /* a press turns the wish over: 「開啟聆聽」 in a call turned it off for good */;}; // heard only while the camera sees the mouth (devices/mic/rules.js)
   let micDenied=false; // set by onState below, which may run while the session is made
   const session=new VoiceSession({
     onFailure:(module,code,data)=>failureLog?.record(module,code,data),
@@ -162,9 +163,7 @@ export function setupVoicePanel({ outside=()=>null /* the LLM on the owner's Mac
       if(inputCode==='not-allowed'||inputCode==='service-not-allowed')micDenied=true;else if(phase==='starting'||phase==='listening')micDenied=false;
       if(phase!==voicePhase||inputCode)onRuntime('voice',{phase,code:inputCode||'none'});voicePhase=phase;
       if(inputCode){$('voice-input-error').hidden=false;$('voice-input-error').textContent=`語音輸入暫停 [${inputCode}]：${message}`;}else if(phase==='listening')$('voice-input-error').hidden=true;
-      $('voice-toggle').textContent=active?'關閉聆聽':'開啟聆聽';
-      $('voice-toggle').setAttribute('aria-pressed',active);
-      statusSaid=message;showStatus();
+      statusSaid=message;on=Boolean(active);showStatus();
       $('voice-card').dataset.phase=phase;onMediaState();
     },
     onSpeaking:(value)=>{play?.speech?.(value);if(value&&session.speechKind==='correction')hintSpeech?.speechStarted();if(value&&session.speechKind==='welcome')welcomeDelivered=true;speaking=value;speechStart=performance.now()/1000;if(value)onTalk('coach',session.utterance?.text);if(!value)mouth?.setAmount(0,false);},
@@ -177,29 +176,11 @@ export function setupVoicePanel({ outside=()=>null /* the LLM on the owner's Mac
     return {stands:()=>same()&&acted===was&&place()===at,drop(){if(same()&&session.thinking){session.cancelSpeech('reply',{preserveInput:true});session.finishInput('acted');}return null;}};
   }
   speech.spokenBy?.(()=>{if(session.utterance)session.cancelSpeech();}); // 「聲音：關」 in the middle of a sentence (issue 835)
-  // What the rules do not know goes to the Mac's LLM first where the person turned that on (docs/REMOTE.md); whatever keeps it from answering is said once,
-  // and the phone's own AI answers as ever.
-  let toldWhy='';
-  const far=()=>{const mac=outside();return mac?.ready||mac?.why?mac:null;}; // on, though it cannot be asked now: then only its reason comes
-  function farFirst(text,here){
-    const mac=far();if(!mac)return here();const mine=question();
-    // What it does is part of the answer, not the person working the course: that ends a conversation, and her words were neither said nor written.
-    const byHer=f=>{managedPlayback=true;try{return f();}finally{managedPlayback=false;}};
-    return mac.answer(text,mine.stands,byHer).then(a=>{
-      if(!a.ok){if(!mine.stands())return mine.drop();const why=a.why&&a.why!==toldWhy?`${a.why}，先用手機的 AI。`:'';toldWhy=a.why||toldWhy;return Promise.resolve(here()).then(reply=>reply==null?reply:why+reply);}
-      toldWhy='';if(a.text==null)return mine.drop();
-      if(a.ran.length){if(!a.ran.includes('open_menu'))onMove() /* 「選單幫你打開了」, and it was shut again */;$('voice-transcript').textContent=`${text} → ${a.ran.join('、')}`;$('voice-transcript').dataset.source='ai';if(conversation)conversation.resume=!a.ran.includes('pause')&&(conversation.resume||a.ran.some(n=>['play','start_lesson','repeat','restart'].includes(n)));
-        if(conversation&&getState().playing){conversation.resume=true;conversationDispatch({type:'pause',by:'voice-ai'});}} // a lesson it began waits for her answer, as after the rules' 「再做一次」
-      return a.text;
-    });
-  }
+  function suggest(text,phrase){aiSuggestion={phrase,until:performance.now()+15000};$('voice-transcript').textContent=`${text} → ${phrase}？`;return `你是要「${phrase}」嗎？說「對」就照做。`;}
   function handleText(text){
-    if(!far()||aiSuggestion)return handleHere(text);
-    const ruled=runRules(text);if(ruled.done){ruleShown(text,ruled);return ruled.reply;}
-    return farFirst(text,()=>handleHere(text));
-  }
-  function handleHere(text){
         // A yes to the AI's "你是要「…」嗎？" within 15 s runs that command.
+        const suggested=aiSuggestion&&performance.now()<aiSuggestion.until?aiSuggestion.phrase:null;aiSuggestion=null;
+        if(suggested&&isYes(text)){const confirmed=runPhrase(suggested);if(confirmed.done){$('voice-transcript').textContent=`${text} → ${suggested}`;onRuntime('voice-ai-command',{phase:'confirmed',code:suggested});return confirmed.reply;}}
         // AI control (the Mac app, or ?voice=ai): every sentence goes to the AI, no fixed rules.
         // If the AI cannot run here (no WebGPU), the fixed phrases below keep voice working.
         if(aiControl&&ai.phase!=='error'){
@@ -222,13 +203,13 @@ export function setupVoicePanel({ outside=()=>null /* the LLM on the owner's Mac
           return ai.command(text).then(phrase=>{
             if(!mine.stands())return mine.drop();
             if(performance.now()-asked>SLOW_COMMAND_MS&&!slowAI){slowAI=true;onRuntime('voice-ai-command',{phase:'slow-device',code:String(Math.round(performance.now()-asked))});}
-            const run=phrase?runPhrase(phrase):null;
+            const how=phrase?aiPickFor(text,phrase):'answer';if(phrase&&how!=='run')onRuntime('voice-ai-command',{phase:how==='ask'?'suggested':'not-run',code:phrase});
+            if(how==='ask')return suggest(text,phrase);
+            const run=how==='run'?runPhrase(phrase):null;
             if(run?.done){$('voice-transcript').textContent=`${text} → ${phrase}`;$('voice-transcript').dataset.source='ai';onRuntime('voice-ai-command',{phase:'run',code:phrase});return run.reply;}
             return ai.ask(text,getState(),currentContext(),currentContext).then(reply=>reply||run?.reply||AI_TOO_SLOW);
           });
         }
-        const suggested=aiSuggestion&&performance.now()<aiSuggestion.until?aiSuggestion.phrase:null;aiSuggestion=null;
-        if(suggested&&isYes(text)){const confirmed=runPhrase(suggested);if(confirmed.done){$('voice-transcript').textContent=`${text} → ${suggested}`;onRuntime('voice-ai-command',{phase:'confirmed',code:suggested});return confirmed.reply;}}
         const ruled=runRules(text);
         if(ruled.done){ruleShown(text,ruled);return ruled.reply;} // the web page too shows 「→ 慢一點」 (issue 376)
         if(!ai.ready||typeof ai.ask!=='function'){
@@ -243,9 +224,7 @@ export function setupVoicePanel({ outside=()=>null /* the LLM on the owner's Mac
         return ai.command(text).then(phrase=>{
           if(!mine.stands())return mine.drop();
           if(!phrase)return ask();
-          aiSuggestion={phrase,until:performance.now()+15000};onRuntime('voice-ai-command',{phase:'suggested',code:phrase});
-          $('voice-transcript').textContent=`${text} → ${phrase}？`;
-          return `你是要「${phrase}」嗎？說「對」就照做。`;
+          onRuntime('voice-ai-command',{phase:'suggested',code:phrase});return suggest(text,phrase);
         });
   }
   // 娛樂模式 (coach-tools.js): only there can the coach be moved; the course AI is unchanged.
@@ -301,14 +280,13 @@ export function setupVoicePanel({ outside=()=>null /* the LLM on the owner's Mac
     }
     const steps=parseMovement(text);
     if(steps){shown(steps.map(describeTool).join('；'),'rule');onRuntime('voice-play',{phase:'rule',code:steps.map(s=>s.name).join('+')});return go.run(steps,text);}
-    const mac=Boolean(far()),chats=mac||ai.ready&&typeof ai.tools==='function'&&ai.phase!=='error'&&String(text).length<=60,talk=RESTED.test(said); // 「好了」 with no lesson waiting is talk
+    const chats=ai.ready&&typeof ai.tools==='function'&&ai.phase!=='error'&&String(text).length<=60,talk=RESTED.test(said); // 「好了」 with no lesson waiting is talk
     if(talk&&!chats)return hereSays();
     if(!talk&&(ofLesson(text)||ofSpeed(text)))return NO_LESSON; // a speed too: nothing changed there, and the next lesson ran at 1.5 times
     // Slow down / pause / go on / a view are fixed phrases on the map too (Android web test, issue 406: with the AI
     // on, the map sent them to the AI's movement tools, slow, and 「太快了我跟不上」 once became 「向南走 1 公尺」).
     // So is what is on the screen (「回報問題」 and the line after it, 「打開相機」, 「截圖」): the one on the Mac has no such command, and said it could not.
     if(!talk&&(isFixedPhrase(text)||reportPending()||classifyUtterance(text)==='unknown'&&classifyControl(text)))return null;
-    if(mac)return farFirst(text,()=>ai.ready&&typeof ai.tools==='function'&&ai.phase!=='error'?townChat(text,shown):talk?hereSays():handleHere(text));
     if(chats)return townChat(text,shown);
     return null;
   }
@@ -454,8 +432,8 @@ export function setupVoicePanel({ outside=()=>null /* the LLM on the owner's Mac
     /** Says it once the line she is saying now has ended (at most 12 s): the end of a lesson used to cut 「完成了，放鬆肩膀，
      *  休息一下」 with 「這一節做完了…」 said in the same moment (the sound check on the phone, 2026-12-14). */
     sayAfter(text){lines.say(text,{keep:12000});},
-    /** Something the person should know now (the phone is too hot): on the line under her at once, also with her voice off; said when it is its turn. */
-    notice(text){if(!text)return;$('voice-reply').textContent=text;answers++;lines.say(text,{keep:30000});},
+    /** Something the person should know now (the phone is too hot): on the line under her at once, also with her voice off; said when it is its turn. → drop() */
+    notice(text){if(!text)return;$('voice-reply').textContent=text;answers++;const line=lines.say(text,{keep:30000});return {/** No longer true: not said any more, and not shown. */drop(){line.drop();if($('voice-reply').textContent===text)$('voice-reply').textContent='';}};},
     refreshHints(){hintSpeech.tick();},
     setResponseDeadline:ms=>ai.setResponseDeadline?.(ms),
     // Any tap: a line that could not play (iPhone drops speech outside a tap) plays now, inside the tap.
@@ -466,7 +444,7 @@ export function setupVoicePanel({ outside=()=>null /* the LLM on the owner's Mac
     enableListening(){if(!session.wanted)session.enable();},
     disableListening(){if(session.wanted)session.disableListening();},
     /** Whether the camera cannot be had (flow/default-media.js): then nothing said is heard, and the words say so. */
-    cameraGone(gone){if(unseen===Boolean(gone))return;unseen=Boolean(gone);if(voicePhase==='listening')showStatus();},
+    cameraGone(gone){unseen=Boolean(gone);if(statusSaid||micLent())showStatus();},
     get mediaStatus(){return {phase:voicePhase,active:session.wanted&&voicePhase!=='starting',wanted:session.wanted,denied:micDenied,outputBlocked:audioBlocked,needsGesture:Boolean(session.audioNeedsGesture),activationWelcome:session.failedSpeech?.kind==='welcome',welcomePending:welcomeEligible()&&Boolean(ai.ready||welcomePreparing||welcomeTextReady),welcoming:session.speechKind==='welcome'&&speaking,welcomePreparing,audioRetry:Boolean(session.failedSpeech)&&session.audioEnabled(session.failedSpeech.kind)&&(!session.inputActive||session.audioNeedsGesture)};},
     playbackChanged(action){
       // Out to the town: the lesson is left, also when a conversation had stopped it and it was to go on after the answer

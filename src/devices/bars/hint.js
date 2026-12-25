@@ -1,7 +1,7 @@
 // The bottom bar's hint place (bars.hint, index.js; issue 656: it was a display file of its own that looked its
 // elements up itself). 4 Hz display state, independent of rendering, pose inference and speech.
-import { frontOf } from '../display/front.js?v=0.20.72';
-import { createBars } from './index.js?v=0.20.72';
+import { frontOf } from '../display/front.js?v=0.20.75';
+import { createBars } from './index.js?v=0.20.75';
 /** How long the coach's answer stays on the hint line (#1585: in full screen nothing else showed it). */
 export const COACH_LINE_MS = 8000;
 /** #1575 (App Store 1.4.1): on the screen before a lesson starts, with who should ask first. The bottom line is what the app's full screen shows,
@@ -17,7 +17,7 @@ export function sentences(text=''){
  return out;
 }
 // Whom a pose may hurt (高血壓、青光眼、孕期、有傷、會痛、頭暈) is told before how it is done well: at five to seven seconds a turn the last of six cautions came when the pose was over.
-const HURTS=/高血壓|青光眼|孕期|傷|痛|暈|諮詢/;
+const HURTS=/高血壓|青光眼|孕期|骨質疏鬆|椎間盤|傷|痛|暈|諮詢/;
 // 「或…」 is the other half of the piece before it and stays behind it: 左右側伸展's 「或手只舉到肩膀高」 came alone, after 「有疑問先諮詢專業人員」.
 export const cautionsOf=text=>{const all=sentences(text),hurts=(s,i)=>HURTS.test(s)||s.startsWith('或')&&i>0&&HURTS.test(all[i-1]);return [...all.filter(hurts),...all.filter((s,i)=>!hurts(s,i))];};
 /** Two lines on a phone, with 「教練：」 before them, at the usual text size; how long a character stays (41 of them took her 10.5 s, #1633), and a page at least. */

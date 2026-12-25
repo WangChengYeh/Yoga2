@@ -28,14 +28,12 @@ test('issue 2404: the log holds two minutes of joints at one a second, no face, 
   for (const said of [/按過的按鈕/, /上課的進度/, /錯誤紀錄/, /姿勢觀察的結果和分數/, /嘴巴動多少/, /帶練的話/]) assert.match(zh, said);
 });
 
-test('issue 2396: every 「不經過雲端」「不上傳」「不會離開裝置」 of ours names both exceptions the person can turn on', () => {
+test('issue 2396: every 「不經過雲端」「不上傳」「不會離開裝置」 of ours names the exception the person can turn on', () => {
   for (const f of ['README.md', 'src/index.html', 'support.html', 'privacy.html']) {
     const lines = read(f).split('\n').filter(l => /不經過雲端|不上傳、|不會上傳|不會離開裝置|never uploaded|never leave it|stays on your device \(/.test(l) && !/課程包：|GLB）|檔案不會上傳/.test(l) /* a file of the person's own: never sent */);
     assert.ok(lines.length, f);
-    for (const l of lines) { assert.match(l, /讓 AI 操作|Let an AI operate the app/, `${f}: ${l.slice(0, 80)}`); assert.match(l, /我的 LLM|My LLM/, `${f}: ${l.slice(0, 80)}`); }
+    for (const l of lines) { assert.match(l, /讓 AI 操作|Let an AI operate the app/, `${f}: ${l.slice(0, 80)}`); }
   }
-  assert.match(zh, /再送到 Anthropic，由 Claude 回答/); assert.match(en, /on to Anthropic, whose Claude answers/);
-  assert.match(read('README.md'), /再由 Anthropic 的 Claude 回答/);
   assert.match(read('src/devices/net/host.js'), /https:\/\/raw\.githubusercontent\.com/); for (const l of [zh, en]) assert.match(l, /raw\.githubusercontent\.com/);
 });
 

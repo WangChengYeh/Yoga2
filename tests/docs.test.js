@@ -12,6 +12,10 @@ const DOCS = ['README.md', 'CLAUDE.md', ...readdirSync(join(root, 'docs')).filte
 test('every link in the documents leads to a file that is there', () => {
   for (const f of [...DOCS, 'docs/archive/PLAY_LEVELS-plan.md']) for (const [, to] of read(f).matchAll(/\]\((?!https?:|#|mailto:)([^)#\s]+)/g)) assert.ok(existsSync(join(root, dirname(f), decodeURIComponent(to))), `${f}: ${to}`);
 });
+test('issue 2400: docs/README.md, the index, lists every document in docs/', () => {
+  const doc = read('docs/README.md');
+  for (const f of readdirSync(join(root, 'docs')).filter(f => f.endsWith('.md') && f !== 'README.md')) assert.ok(doc.includes(`](${f})`), `docs/${f}: give it a line in docs/README.md`);
+});
 test('every program that a document names by its place is there', () => {
   const example = /aquarium|<|\*/; // the made-up building of the guide
   for (const f of DOCS) for (const [, p] of read(f).matchAll(/`((?:src|scripts|tests|templates|mac|ios|android|windows)\/[\w./-]+\.(?:m?js|py|sh|swift|kt|java|cs|json|css|html))`/g)) if (!example.test(p)) { const made = /^(tests\/m2-|.*\/build\/|.*\/out\/)/.test(p); assert.ok(made || existsSync(join(root, p)), `${f}: ${p}`); }

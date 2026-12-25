@@ -1,24 +1,24 @@
-import { frontOf } from '../../devices/display/front.js?v=0.20.72';
-import { poseFiles } from './pose-files.js?v=0.20.72';
-import { setupCameraPreviewLayout } from '../../devices/display/camera-preview-layout.js?v=0.20.72';
-import { createBars } from '../../devices/bars/index.js?v=0.20.72';
-import { COACH_CHAR_MS } from '../../devices/bars/hint.js?v=0.20.72';
-import { HintManager } from '../talk/hint-manager.js?v=0.20.72';
-import { PoseEvaluationEngine, bodyNow, readingLife, READING_GAP_MAX } from './pose-evaluation.js?v=0.20.72';
-import { createPoseCompare, createWarningHold, infoOf, withCompare, compareText, finishedText, finishedLine, finishedShort, tallyText } from './pose-compare.js?v=0.20.72';
-import { createPoseDebugOverlay } from './pose-debug.js?v=0.20.72';
-import { CAMERA_FPS, ANALYSIS_FPS, cameraPreferences } from '../../devices/stage-camera/camera-settings.js?v=0.20.72';
-import { humanObservation, humanContext } from '../talk/coach-context.js?v=0.20.72';
-import { CameraSession, createBodyCamera } from '../../devices/body-camera/index.js?v=0.20.72';
-import { createPoseEngine } from './pose-engine.js?v=0.20.72';
-import { feedbackKey, isFreshResult, holdOf, heldAll } from './pose-rules.js?v=0.20.72';
-import { framingNow } from './framing-hint.js?v=0.20.72';
-import { poseScores, learnStanding, ScoreDisplay } from './pose-score.js?v=0.20.72';
-import { Standing } from './pose-body.js?v=0.20.72';
-import { createMouthActivity } from './mouth-activity.js?v=0.20.72';
-import { createCompany } from './seen.js?v=0.20.72';
-import { el, one } from '../../devices/display/dom.js?v=0.20.72';
-import { createDebugView } from './debug-view.js?v=0.20.72';
+import { frontOf } from '../../devices/display/front.js?v=0.20.75';
+import { poseFiles } from './pose-files.js?v=0.20.75';
+import { setupCameraPreviewLayout } from '../../devices/display/camera-preview-layout.js?v=0.20.75';
+import { createBars } from '../../devices/bars/index.js?v=0.20.75';
+import { COACH_CHAR_MS } from '../../devices/bars/hint.js?v=0.20.75';
+import { HintManager } from '../talk/hint-manager.js?v=0.20.75';
+import { PoseEvaluationEngine, bodyNow, readingLife, READING_GAP_MAX } from './pose-evaluation.js?v=0.20.75';
+import { createPoseCompare, createWarningHold, infoOf, withCompare, compareText, finishedText, finishedLine, finishedShort, tallyText } from './pose-compare.js?v=0.20.75';
+import { createPoseDebugOverlay } from './pose-debug.js?v=0.20.75';
+import { CAMERA_FPS, ANALYSIS_FPS, cameraPreferences } from '../../devices/stage-camera/camera-settings.js?v=0.20.75';
+import { humanObservation, humanContext } from '../talk/coach-context.js?v=0.20.75';
+import { CameraSession, createBodyCamera } from '../../devices/body-camera/index.js?v=0.20.75';
+import { createPoseEngine } from './pose-engine.js?v=0.20.75';
+import { feedbackKey, isFreshResult, holdOf, heldAll } from './pose-rules.js?v=0.20.75';
+import { framingNow } from './framing-hint.js?v=0.20.75';
+import { poseScores, learnStanding, ScoreDisplay } from './pose-score.js?v=0.20.75';
+import { Standing } from './pose-body.js?v=0.20.75';
+import { createMouthActivity } from './mouth-activity.js?v=0.20.75';
+import { createCompany } from './seen.js?v=0.20.75';
+import { el, one } from '../../devices/display/dom.js?v=0.20.75';
+import { createDebugView } from './debug-view.js?v=0.20.75';
 
 // While a level's show plays nothing checks her pose: no body model and no light reading run, and while the microphone is not
 // wanted no frame is read at all (issue 1965). The camera reads only the mouth (the iPhone's microphone waits for it, devices/mic). A detection takes ~0.5 s on a slow phone and stops the picture for 0.2 s (OnePlus, level 2: one stutter a
@@ -179,6 +179,8 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
       if(summary.kind==='observed'&&done&&summary.message===finishedText(done,names.get(done.key))&&getFrame().complete)return {id:`compare-done-${done.key}`,code:'compare-done',source:'camera',kind:'observed',message:finishedLine(done,names.get(done.key)),timestamp:summary.updatedAt,expiresAt:Infinity,context:{scope:getKey(),generation:0}};
       if(getFrame().complete)return null;
       if(h&&c&&(h.kind==='hint'||h.kind==='observed'))return {...h,tally:tallyText(c)};  // the second line: the hint's words stay, so no new hint each frame
+      // 地板課: the phone is being put down at the mat's side: 「還沒看清楚你，請讓頭、雙手與雙腳完整入鏡。」 stood for the whole twelve seconds in place of where it goes.
+      const f=getFrame(),carried=f.lesson?.side&&/手機/.test(f.cue);if(carried&&summary.message!==failed.words)return null;
       {if(summary.message===failed.words&&!failed.told){if(!begun()){failed.at=now();return h;}failed.told=true;failed.at=now() /* its time begins when it is told: the safety line's first seconds, and the loading before them, do not ask here */;}} // before a lesson the line is the safety line's (hint.js): why there is no camera is told once it has begun
       const over=summary.message===failed.words?failed.at+failedFor(failed.words):Infinity; // no camera: said once, then the lesson's own words (issue 2122)
       return h||((summary.kind==='setup'||late!==null&&summary.message===BUSY&&now()-late>=BUSY_SAID_MS)&&now()<over?{id:'camera-state',code:'camera-state',source:'camera',kind:'setup',message:summary.message,timestamp:summary.updatedAt,expiresAt:over,context:{scope:getKey(),generation:0}}:null);},
