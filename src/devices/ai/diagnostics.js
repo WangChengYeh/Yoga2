@@ -5,7 +5,7 @@ const descriptions={
  WEBGPU_UNAVAILABLE:'瀏覽器沒有提供 navigator.gpu（WebGPU），無法在瀏覽器裡執行本機 AI。',
  NATIVE_LLM_PICK_CANCELLED:'沒有選模型檔。要用手機裡的模型檔，再按「從本機檔案載入模型」；也可以按「允許下載 AI 模型」。',
  NATIVE_LLM_PICK_FAILED:'選的檔案不能用（不是這個 AI 模型，或檔案不完整）。請選從本 App 說明下載的模型檔，或按「允許下載 AI 模型」。',
- MODEL_NEEDS_OK:'本機 AI 需要先下載 AI 模型（檔案很大，大小寫在按鈕上；建議用 Wi-Fi，只下載一次）。按「允許下載 AI 模型」才會開始；已經有模型檔可以按「從本機檔案載入」。基本語音指令現在就能用。',
+ MODEL_NEEDS_OK:'本機 AI 需要先下載 AI 模型（檔案很大，按鈕上有寫多大；建議用 Wi-Fi，只下載一次）。按「允許下載 AI 模型」才會開始；已經有模型檔可以按「從本機檔案載入」。基本語音指令現在就能用。',
  MODEL_LIST_UNREAD:'網路連不上，讀不到 AI 模型的清單，所以還沒開始載入；不是模型或檔案的問題。網路好了再按「重試 AI 教練」，要用檔案就再選一次；基本語音指令仍可使用。',
  MODEL_FILE_WRONG:'這個檔案不是網頁版的 AI 模型檔。',
  MODEL_FILE_SAVE:'模型檔存不進這個瀏覽器（空間可能不夠）。',

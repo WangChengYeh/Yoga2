@@ -1,4 +1,4 @@
-import { ALL_LESSONS } from '../lesson/course.js?v=0.20.64';
+import { ALL_LESSONS, motionAt } from '../lesson/course.js?v=0.20.64';
 import { framingHint, edgeHint, atEdge } from './framing-hint.js?v=0.20.64';
 import { usableJoint, seenHidden } from './seen.js?v=0.20.64';
 // Conservative, image-space observations only. These are prototype thresholds,
@@ -25,10 +25,18 @@ export function holdLeft(frame) {
   const t = frame.localTime, hold = !frame.complete && (ALL_LESSONS[frame.lesson.id]?.holds || []).find(([start, end]) => t >= start && t < end);
   return hold ? hold[1] - t : 0;
 }
-/** The last hold of this movement is over: she comes back from it. */
-export function heldAll(frame) {
-  const holds = ALL_LESSONS[frame.lesson.id]?.holds; return Boolean(!frame.complete && holds?.length && frame.localTime >= holds.at(-1)[1]);
+// From when on she only comes back: the last hold's end, or later where she goes into the pose once more after it (力量深蹲: 「做完」 stood over the second squat).
+const backs = new Map();
+function backFrom(id) {
+  if (backs.has(id)) return backs.get(id);
+  const { holds, duration } = ALL_LESSONS[id] || {}; if (!holds?.length) return Infinity;
+  const flat = v => (typeof v === 'number' ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(flat) : []), end = holds.at(-1)[1], pose = flat(motionAt(id, end));
+  let back = end, away = false;
+  for (let t = end; t < duration; t += .25) { const off = flat(motionAt(id, t)).reduce((sum, v, i) => sum + Math.abs(v - (pose[i] ?? 0)), 0); if (off > 1) away = true; else if (away && off < .3) back = t; }
+  backs.set(id, back); return back;
 }
+/** The last hold of this movement is over: she comes back from it. */
+export function heldAll(frame) { return !frame.complete && frame.localTime >= backFrom(frame.lesson.id); }
 /** Is this moment in a hold, and which share of the lesson's time since `from` was (null, or no time gone by: this moment's word). */
 export function holdOf(frame, from = null) {
   const to = frame.localTime, now = holdLeft(frame) > 0; if (from == null || !(to > from)) return { now, share: now ? 1 : 0 };

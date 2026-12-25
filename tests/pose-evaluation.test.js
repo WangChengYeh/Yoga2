@@ -92,5 +92,6 @@ test('issue 2150: what is not measured in degrees has no 「影像角度」 besi
  const told=(id,t,change)=>{const {data,frame,coach}=see(id,{t,at:1000,change}),c=createPoseCompare({now:()=>1000});return evaluatePose(data,frame,{now:1000,playing:true,aspect:ASPECT,compared:c.update(data.landmarks[0],coach,id,1000,ASPECT,1000,false,true,bodyNow(data,frame,{aspect:ASPECT}))}).hints[0];};
  const near=told('star',9,m=>({...m,legSpread:.1}));assert.match(near.message,/^雙腳再打開一點/);assert.equal(near.measured,null);assert.equal(near.target,null);
  const wrong=told('y1-warrior-2',ALL_LESSONS['y1-warrior-2'].holds[0][0]+3,m=>({...m,lunge:{...m.lunge,front:m.lunge.front==='left'?'right':'left'}}));assert.match(wrong.message,/^換邊/);assert.equal(wrong.measured,null);
+ const back=told('y1-twist',ALL_LESSONS['y1-twist'].holds[1][0]+3,m=>({...m,twist:-m.twist}));assert.match(back.message,/^從胸口往你的左邊轉/);assert.equal(back.measured,null,'turned the other way: 「影像角度 -12°」');
  const low=told('star',9,m=>({...m,left:{...m.left,arm:.8,forearm:.8}}));assert.match(low.message,/抬高一點/);assert.ok(Number.isFinite(low.measured));
 });

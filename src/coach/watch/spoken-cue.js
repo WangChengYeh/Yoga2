@@ -19,6 +19,11 @@ const kneels = p => { const h = middle(p, 23, 24), k = middle(p, 25, 26), a = mi
 const lift = p => { const h = middle(p, 23, 24), s = middle(p, 11, 12); return h && s ? Math.atan2(h[1] - s[1], Math.abs(s[0] - h[0])) : 0; };
 /** On the feet: the trunk upright, the hips a leg's length over the ankles (kneeling upright they are .9 of a trunk). */
 const stands = p => raised(p) > 1.2 && lift(p) > 60 / DEG;
+/** Sitting on the heels: the hips by the ankles. */
+const onHeels = p => { const h = middle(p, 23, 24), s = middle(p, 11, 12), a = middle(p, 27, 28); return Boolean(h && s && a) && Math.hypot(a[0] - h[0], a[1] - h[1]) < Math.hypot(s[0] - h[0], s[1] - h[1]) * .7; };
+/** Not down on the mat yet, though the trunk is still up: standing, or on the knees, on the heels, on a chair. She is on hands and knees, or lies: those begin with
+ *  the hands. 嬰兒式 (seat) is reached from the knees, the hips to the heels; in 眼鏡蛇式 a trunk up with the hips low is that pose, too high. */
+const upright = (p, coach, seat) => stands(p) || !seat && lift(p) > 60 / DEG && lift(coach) < 60 / DEG && (raised(p) > .6 || onHeels(p));
 /** 嬰兒式: the hips well above the heels. */
 export const seatUp = (user, coach) => raised(user) > raised(coach) + .15;
 const from = (a, b) => (a && b ? Math.atan2(b[1] - a[1], b[0] - a[0]) : null);
@@ -34,8 +39,9 @@ export function spokenCue(row, user, coach, { side = false, folding = false, lun
   if (row?.j?.say) return row.j.say;
   const key = row?.j?.key, part = PART[key]; if (!part || row.tgt == null || row.cur == null) return row?.j?.cue ?? '';
   const joint = key.slice(1), wider = row.tgt > row.cur; // hers is the wider angle
-  // A floor lesson, and the person still stands: first the way down, in the lesson's own words, not a hip a little forward or down.
-  if (side && stands(user) && !stands(coach)) return lower ? '先趴到墊子上' : '先雙手雙膝跪地';
+  // A floor lesson, and the person is not down yet: first the way down, in the lesson's own words, not a hip a little forward or down. Upright on the knees
+  // the hips are over them, and 「臀部往後一點」 and 「往前一點」 followed each other to the lesson's end.
+  if (side && !stands(coach) && upright(user, coach, seat)) return lower ? '先趴到墊子上' : '先雙手雙膝跪地';
   // 下犬式: her hips are the highest part, the person's lower: that is what to move, not the chest or a leg.
   if (side && /sh|hip/.test(joint) && peak(coach) > .3 && peak(user) < peak(coach) - .2) return '臀部往上推一點';
   if (seat && /sh|el|hip|knee/.test(joint) && seatUp(user, coach)) return '臀部往後坐一點';

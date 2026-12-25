@@ -26,6 +26,14 @@ test('without a voice, or when it does not start, the story goes on by itself', 
     const clock = { t: 0 }, tell = teller(linesOf(LINES), voice), seen = run(tell, clock); assert.ok(tell.end > 6 && tell.end < 16, `${tell.end}`); assert.ok(seen.some(s => s.words === '解鎖成就：勇敢'));
   }
 });
+test('issue 2150: with the sound off a long line of 哲學課堂 stands as long as she would take to say it, and a short one no longer than before', async () => {
+  const { default: show } = await import('../src/shows/philosophy.js'), told = show.play.rounds.flatMap(r => r.choices).flatMap(c => [c.tells, c.say]).flatMap(t => String(t || '').split(/(?<=[。！？])/)).filter(Boolean);
+  assert.ok(told.some(t => t.length > 50) && told.some(t => t.length < 12));
+  for (const text of told) for (const voice of [undefined, () => ({ state: 'over' })]) {
+    const clock = { t: 0 }, tell = teller(linesOf([{ text }]), voice); run(tell, clock);
+    assert.ok(tell.end >= text.length * .2, `${text.length} characters in ${tell.end.toFixed(1)} s: ${text}`); assert.ok(tell.end <= Math.max(5, text.length * .2 + .5), `${tell.end}`);
+  }
+});
 test('words already written are never taken back when the voice comes late', () => {
   const clock = { t: 0 }, voice = voiceAt(clock, { late: 3 }), seen = run(teller(linesOf(LINES.slice(0, 1)), voice.say), clock);
   for (let i = 1; i < seen.length; i++) assert.ok(seen[i].words.length >= seen[i - 1].words.length || seen[i].words === '');

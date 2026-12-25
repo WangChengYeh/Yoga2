@@ -42,6 +42,8 @@ export function createRooms({ kind, wardrobe, company, pets, say = () => {} }) {
     /** aloud: chosen by voice (show-said.js). What did not work is then said too, while the person is still in the room: who speaks from across it does not read. */
     async choose(i, aloud = false) { const at = room(), in_ = kind(), done = await at.choose(i), now = at.view.warning; if (aloud && !done && now && kind() === in_) say(failedAloud(now)); return done; },
     chooseById: id => room().chooseById(id), tell: t => room().tell(t), enter: () => room().enter(),
+    /** Typed in the room's own box. ask(text) → her answer (show-said.js): said, and written where the room has no new line of its own: the answer went nowhere, and the box was only empty again. */
+    typed(text, ask) { const at = room(), before = at.view.warning, answer = ask(text); if (!answer) return; say(answer); const now = at.view.warning; if (answer !== '好。' && (!now || now === before)) at.tell(answer); },
     heard: said => room().heard?.(said) ?? null, people: THREE => room().people(THREE),
   };
 }

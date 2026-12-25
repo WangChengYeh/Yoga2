@@ -31,7 +31,9 @@ export function pageRoom(el,style=globalThis.getComputedStyle){
 const wide=text=>[...text].reduce((n,c)=>n+(c<'\u2000'?.6:1),0); // in characters: a Latin letter or a digit is about .6 of one
 // In large text a sentence without a comma is cut in as many even pieces as it takes; a list (「孕期、骨質疏鬆、腰椎或椎間盤有傷」) between its words first, never inside one.
 const listed=(text,room)=>{const out=[];for(const w of text.split(/(?<=、)/)){if(out.length&&(out.at(-1)+w).length<=room)out[out.length-1]+=w;else out.push(w);}return out;};
-const cut=(text,room)=>text.split(/(?<=，)/).flatMap(p=>p.replace(/，$/,'').length<=room?[p]:listed(p,room)).flatMap(p=>{const c=[...p.replace(/，$/,'')],each=Math.ceil(c.length/Math.ceil(c.length/room));return Array.from({length:Math.ceil(c.length/each)},(_,i)=>c.slice(i*each,(i+1)*each).join(''));});
+// Cut behind 「肩、頸有傷，」 its other half was a rule for everybody: 「雙手不要舉過頭」, just as she raises both arms: whom it is for stays with it.
+const whose=(pieces,room)=>pieces.map((p,i)=>{if(!(i>0&&/有傷，$/.test(pieces[i-1]))||HURTS.test(p))return p;const words=p.replace(/[，。]$/,'');return words.length+3<=room?`有傷，${words}`:words.length<room?`…${words}`:p;});
+const cut=(text,room)=>whose(text.split(/(?<=，)/),room).flatMap(p=>p.replace(/，$/,'').length<=room?[p]:listed(p,room)).flatMap(p=>{const c=[...p.replace(/，$/,'')],each=Math.ceil(c.length/Math.ceil(c.length/room));return Array.from({length:Math.ceil(c.length/each)},(_,i)=>c.slice(i*each,(i+1)*each).join(''));});
 // How many of them a line of this box holds; a line that is longer is cut.
 const roomOf=(el,style=globalThis.getComputedStyle,width=el.clientWidth)=>{try{const across=width/parseFloat(style(el).fontSize);return across>0?across:Infinity;}catch{return Infinity;}};
 /** The coach's answer in pages the box can hold: as many whole sentences as fit, a long one at its commas, one without commas by length.
@@ -46,6 +48,7 @@ export function coachPages(text='',room=COACH_PAGE_CHARS){
 export function setupHintDisplay({getCoachLine=()=>'' /* #1585: what the coach just said or answered (voice-panel.js), shown on this line for COACH_LINE_MS */,getCoachLines=()=>0 /* how many she has said: the same words again are news too */,getEffort=()=>'' /* 現在用力 (#1498, coach/body/effort.js) */,document,getHint,getWent=()=>null /* how the move went, as she comes out of it (pose-panel.js) */,getFrame,isPlaying,isCameraActive,isReady=()=>true /* the loading card is gone: the line is seen */,now=()=>performance.now(),setTimer=(fn,ms)=>setTimeout(fn,ms),clearTimer=id=>clearTimeout(id),onEvent=()=>{},getInterval=()=>250}){
  const place=createBars(document).hint,box=place.box(),text=place.message(),values=place.values();
  let timer=null,stopped=false,lastPaint=-Infinity,identity=null,lastMessage='',lastValues='',lastKind='',started=now(),lastSaid=String(getCoachLine()||''),lastLines=getCoachLines(),saidAt=-Infinity; // the line already there at the start is not news
+ let began=-Infinity,ran=false; // when the course last began from its start
  let paged=null; // the answer now on the line, in pages: { key, pages: [[text, until (ms)]] }
  // Each page as long as she takes to say it: the lesson's own words are back when she is done.
  function coachPage(said,at){
@@ -69,7 +72,9 @@ export function setupHintDisplay({getCoachLine=()=>'' /* #1585: what the coach j
   safeAt=before&&isReady()?safeAt??now():null;const hint=before&&(safeAt===null||now()-safeAt<SAFETY_MS)?null:getHint();
   const fallback=frame.complete?'今天的練習完成了，可以休息或再練一次。':!playing?(frame.index>0||frame.localTime>0?'準備好時按繼續，跟著教練練習。':SAFETY_LINE):frame.cue;
   const said=String(getCoachLine()||'');const lines=getCoachLines();if(said!==lastSaid||lines!==lastLines){lastSaid=said;lastLines=lines;saidAt=now();}
-  const page=said&&Number.isFinite(saidAt)?coachPage(said,saidAt):null,coach=page?`教練：${page.text}`:'';
+  // What she said before the course began (「好，走去第 1 關：瑜伽館。」, 「好，走回瑜伽館。」: the walk is over) stood on over the first movement's own words, its whole first step.
+  if(playing&&!ran&&frame.index===0&&frame.localTime<1)began=now();ran=playing;const past=saidAt<=began&&now()-saidAt>=COACH_PAGE_LEAST_MS;
+  const page=said&&Number.isFinite(saidAt)&&!past?coachPage(said,saidAt):null,coach=page?`教練：${page.text}`:'';
   const message=coach||hint?.message||fallback,kind=coach?'coach':hint?.kind||(message===SAFETY_LINE?'safety':'info') /* whole, also in large text (style.css) */,id=coach?`coach:${saidAt}:${page.n}`:hint?`${hint.context?.scope}:${hint.context?.generation}:${hint.id}:${kind}`:`course:${frame.lesson.id}:${frame.label}:${playing}`;
   if(id===identity&&now()-lastPaint<getInterval())return;
   const numeric=hint?.values,metric=numeric&&Number.isFinite(numeric.measured)?`影像角度 ${Math.round(numeric.measured)}° · 參考 ${Math.round(numeric.target)}°`:'';

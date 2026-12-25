@@ -35,6 +35,8 @@ const WHOLE = Object.freeze({
   feet: { whole: true, share: true, key: 'feet', name: '雙腳', b: 27, cue: '雙腳再打開一點，比肩膀寬', say: '雙腳再打開一點' },
   leanRight: { whole: true, key: 'lean', name: '上半身', b: 12, cue: '上半身再往右邊側彎一點，雙腳踩穩', say: '上半身往右一點' },
 });
+/** How far the trunk leans across the picture, in degrees. */
+const leanOf = p => { const t = [mid(p, 11, 12), mid(p, 23, 24)]; return t[0] && t[1] ? Math.atan2(t[0][0] - t[1][0], t[1][1] - t[0][1]) * 180 / Math.PI : NaN; };
 /** The other leg does it (前後站, 戰士二式, 樹式): which one it is to be. */
 const swapped = (side, how) => { const s = side === 'left' ? '左' : '右', o = s === '左' ? '右' : '左', b = side === 'left' ? 25 : 26;
   return { whole: true, share: true, key: 'down', b, ...{ front: { name: '前後腳', cue: `前後腳換過來，${s}腳在前`, say: `換${s}腳在前` }, bend: { name: '彎的膝蓋', cue: `換邊：${s}膝彎，${o}腿伸直`, say: `換${s}膝彎` },
@@ -49,6 +51,13 @@ function otherLeg(user, target) {
     return up < -.3 ? swapped(side, 'lift') : Math.abs(up) < .15 ? { ...swapped(side, 'lift'), cue: `${s}腳抬起來，腳掌貼${o}腿內側`, say: `${s}腳抬起來` } : null;
   }
   return knee(mine) != null && knee(other) != null && knee(mine) - knee(other) > 25 ? swapped(side, 'bend') : null;
+}
+/** One arm up and the other down (手後背接觸, 左右單手上舉), and the person has the other one up: which one it is to be. 「右手抬高一點」 went to the hand behind the back. */
+function otherArm(user, coach, target) {
+  const up = (p, el) => { const t = torso(p); return t && p[el] && p[el - 2] ? (p[el - 2][1] - p[el][1]) / t.len : NaN; }, side = up(coach, 13) > .15 && up(coach, 14) < -.15 ? 'left' : up(coach, 14) > .15 && up(coach, 13) < -.15 ? 'right' : null;
+  if (!side || target?.frontKnee || target?.tree || Math.abs(leanOf(coach)) > LEANS /* 三角式 */) return null;
+  const [mine, other] = side === 'left' ? [13, 14] : [14, 13], [s, o] = side === 'left' ? ['左', '右'] : ['右', '左']; if (!(up(user, other) > .15 && up(user, mine) < -.15)) return null;
+  return { whole: true, share: true, key: 'down', b: mine, name: `${s}手`, cue: target?.behind ? `換邊：${s}手從肩膀上方往下，${o}手從背後往上` : `換邊：${s}手往上舉，${o}手放下`, say: target?.behind ? `換${s}手在上` : `換${s}手往上舉` };
 }
 /** Nothing done of it is this far off, and the other way at most twice that: too far for 保持 to count (HOLD_AT, KEY_ROOM). */
 const WHOLE_OFF = 30;
@@ -70,7 +79,7 @@ export const POSE_INFO = Object.freeze({
   下犬式: { sec: 30, breath: '吐氣時臀部往後往上推', muscle: '肩背、腿後肌群、小腿', caution: '手掌平均壓地、手指張開；背打直優先於腿伸直，膝蓋可微彎，腳跟不必落地；手腕不舒服，掌根下墊捲起的毛巾；頭低於心臟，高血壓、青光眼或頭暈不要做或縮短停留。', cue: '臀部往天花板推，手腳拉長成倒 V。' },
   貓牛式: { sec: 40, breath: '吸氣凹背抬頭，吐氣拱背低頭', muscle: '脊柱活動度、核心、肩胛穩定', caution: '手腕在肩膀正下方、膝蓋在髖正下方；動作放慢跟呼吸走，腰不舒服縮小幅度；脖子有傷，頭跟背成一直線。', cue: '四足跪姿，吸氣凹背、吐氣拱背，慢慢交替。' },
   眼鏡蛇式: { sec: 20, breath: '吸氣抬胸，吐氣放鬆肩膀', muscle: '背部伸肌、臀肌、胸口開展', caution: '手肘微彎不鎖死，恥骨貼地；腰有壓迫感就降低高度，下巴微收；孕期不要趴著做，先諮詢專業人員。', cue: '手掌在胸口旁，吸氣把胸口往前上方抬。' },
-  嬰兒式: { sec: 45, breath: '深呼吸，吐氣時全身放鬆下沉', muscle: '背部放鬆、髖部開展、肩背伸展', caution: '額頭可墊毛巾；膝蓋不舒服，在膝蓋下或大腿和小腿之間墊毛巾，孕期或膝傷請先諮詢專業人員。', cue: '臀部坐向腳跟，雙手往前伸長，額頭放鬆。' },
+  嬰兒式: { sec: 45, breath: '深呼吸，吐氣時全身放鬆下沉', muscle: '背部放鬆、髖部開展、肩背伸展', caution: '額頭可墊毛巾；膝蓋不舒服，大腿和小腿之間墊毛巾，孕期或膝傷請先諮詢專業人員。', cue: '臀部坐向腳跟，雙手往前伸長，額頭放鬆。' },
 });
 
 /** A course move's card from the eight poses, by name (晨光山式 → 山式), or null. */
@@ -230,7 +239,7 @@ function spokenPart(j, say, user) {
   const seen = (...ids) => ids.find(i => user[i]) ?? j.b, near = j.key[0] === 'l' ? [0, 1] : [1, 0], of = (...pair) => seen(...near.map(i => pair[i]));
   if (j.say || !say) return j;
   if (/肘靠近身體/.test(say)) return { ...j, name: say.slice(0, 3), b: j.a, cue: `${say.slice(0, 3)}靠近身體，只有前臂往外轉` };
-  if (/^先/.test(say)) return { ...j, name: '身體', b: of(23, 24), cue: say.includes('趴') ? '先趴到墊子上，雙手放在胸口兩旁' : '先雙手雙膝跪地，手在肩膀下、膝蓋在髖部下' };
+  if (/^先/.test(say)) return { ...j, share: true, name: '身體', b: of(23, 24), cue: say.includes('趴') ? '先趴到墊子上，雙手放在胸口兩旁' : '先雙手雙膝跪地，手在肩膀下、膝蓋在髖部下' };
   if (say.startsWith('骨盆')) return { ...j, name: '骨盆', b: of(23, 24), cue: '骨盆貼回墊子，胸口抬低一點也可以' };
   if (say.startsWith('臀部')) return { ...j, name: '臀部', b: of(23, 24), cue: say.includes('後坐') ? '臀部往後坐向腳跟，上半身跟著放低' : say.includes('上') ? '臀部往上往後推，背拉長' : `${say}，到膝蓋正上方` /* which way, as she says it: forward and back were one sentence */ };
   if (say.startsWith('身體')) return { ...j, name: '上半身', b: of(11, 12), cue: say.includes('彎') ? '上半身從髖部再往前彎一點，膝蓋可以微彎' : '上半身抬高一點' };
@@ -289,11 +298,11 @@ export function evaluate(user, coach, body = null, holding = null, side = false,
   if (twist != null) whole(WHOLE[twist > 0 ? 'left' : 'right'], Math.abs(twist), seen.twist * Math.sign(twist), 1 / 3);
   if (knee != null) whole(WHOLE.squat, 180 - knee, 180 - seen.knee, body.target.shallow ? .5 : .6);
   else if (frontKnee && !frontKnee.wide) whole({ ...WHOLE.lunge, b: frontKnee.side === 'left' ? 25 : 26, ...(seen.otherFoot && swapped(frontKnee.side, 'front')) }, 180 - frontKnee.angle, 180 - seen[`${frontKnee.side}Knee`], 1 / 2);
-  const other = side ? null : otherLeg(user, body?.target); if (other) whole(other, 1, 0, 1);
+  const other = side ? null : otherLeg(user, body?.target) || !folding && twist == null && otherArm(user, coach, body?.target) || null; if (other) whole(other, 1, 0, 1);
   if (body?.target?.apart) whole(WHOLE.feet, gap(coach), gap(user), .65, 60);
   if (!side && !folding && twist == null) { // leaning to a side: the trunks in the picture
-    const lean = p => { const t = [mid(p, 11, 12), mid(p, 23, 24)]; return t[0] && t[1] ? Math.atan2(t[0][0] - t[1][0], t[1][1] - t[0][1]) * 180 / Math.PI : NaN; }, hers = lean(coach);
-    if (Math.abs(hers) > LEANS) whole(WHOLE[hers > 0 ? 'leanLeft' : 'leanRight'], Math.abs(hers), lean(user) * Math.sign(hers), 1 / 3);
+    const hers = leanOf(coach);
+    if (Math.abs(hers) > LEANS) whole(WHOLE[hers > 0 ? 'leanLeft' : 'leanRight'], Math.abs(hers), leanOf(user) * Math.sign(hers), 1 / 3);
   }
   // Both arms off by as much: the one she told stays the one, or each reading names the other and nothing is said.
   const told = rows.find(r => r.j.key === holding && r.diff != null); if (told?.j.whole && said) told.kept = LEAVES; if (told && over(told) > 0 && over(worst) - over(told) < STAYS) worst = told;
