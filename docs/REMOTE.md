@@ -28,6 +28,7 @@ ChengYeh（2026-12-25）：「開啟時必須講明，所有資訊都給外部LL
 
 | **效能** | 選單的「效能監測」 | `get_performance`：3D、相機、辨識每秒幾次，App 用的 CPU 和 GPU 時間（估算）、顯示卡記憶體、發熱、錯誤。拿不到的寫原因，不猜。不用先打開「開發者選項」 | `set_setting`、`performance_mark` |
 | **貓、問答、房間裡的選擇** | 使用者點 | `get_state` 的 `cats`、`question`；`look_at_cat`、`leave_cat`、`choose` | 使用者，或 AI；會拿掉東西、送照片、給字串或綁定碼的選項只有使用者能按 |
+| **教練的骨架** | 照課程做 | `get_skeleton`；`hold_pose`、`move_joint`、`undo_joint`、`save_pose` | AI |
 | **課程包** | 存在手機上 | `get_course_pack`（清單、格式說明、整包下載）、`add_course_pack`、`restore_course_pack` | 使用者，或 AI |
 
 **原則**（ChengYeh 2026-12-26）：AI 連上時，擁有人的權限；人按得到的，AI 都要做得到。頁面上每一個按鈕和欄位都要在 `src/flow/remote-menu.js` 有一個位置：設定、有自己的指令，或寫明為什麼只留給人。多一個按鈕沒寫，`tests/remote-menu.test.js` 就不過。
@@ -80,7 +81,20 @@ ChengYeh（2026-12-25）：「你负责听，然后把想要做的事情交给 A
 4. 同一個 `id` 取代舊的，換一個 `id` 和名稱就兩堂都留著，由 AI 決定。舊的都留著：`restore_course_pack` 或選單的「退回上一版」可以退回去，再退一次又回來；內建的一直都在。
 5. 沒有指定課程時，打開的是使用者最後加的那一包的第一堂；舊課在課程清單裡照樣選得到。
 
-`tests/remote-packs.test.js` 把整條從頭跑到尾。**還不能下載的**：基本課程一、二和訓練課程是程式寫的，不是課程包。
+基本課程一、二和訓練課程是程式寫的，下載時換成課程包的寫法：每一句口令是一步，姿勢照那時候的樣子寫。繞圈這種連續的動作會變成一步一步。改好的是另外一堂，原來的還在。
+
+`tests/remote-packs.test.js` 把整條從頭跑到尾。
+
+## 專家用說的改姿勢
+
+專家說哪裡不對，AI 動 Luna 的關節，停在那裡給專家看，直到專家說對，再存成課。
+
+1. `hold_pose` 停在一個姿勢；`get_skeleton` 讀每個關節的位置（公分）和角度，左右前後都照 Luna 自己。
+2. `move_joint` 一次動一個關節：哪一個、往哪邊、幾度，例如 `trunk` 往 `up` 25 度是「上半身打直」。一步一步疊上去，`undo_joint` 退回。腳照樣踩在墊子上，重心照樣在腳上面。
+3. AI 用 `screenshot` 和 `get_skeleton` 看，專家看手機。App 不會擋下真人做不到的角度，由專家判斷。
+4. `save_pose` 存起來：`new` 是新的一堂，舊的留著；`replace` 換掉原來那一堂，可以用 `restore_course_pack` 退回去。同一個動作裡一樣的姿勢一起改。
+
+課程包裡寫成姿勢的 `adjust`（`src/coach/lesson/adjust.js`），下載下來看得到、改得到。課程裡的左右是練的人自己的，存的時候會換過來。
 
 ## 和別的 App 的聲音
 

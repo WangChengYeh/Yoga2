@@ -11,6 +11,7 @@ import { createRemoteCommands } from './remote-commands.js?v=0.20.72';
 import { createPages, createRemoteDiary } from './remote-diary.js?v=0.20.72';
 import { createRemoteHttp } from './remote-http.js?v=0.20.72';
 import { createRemoteMenu } from './remote-menu.js?v=0.20.72';
+import { createRemoteBody } from './remote-body.js?v=0.20.72';
 import { createRemotePacks } from './remote-packs.js?v=0.20.72';
 import { setupAIMode } from './ai-mode.js?v=0.20.72';
 
@@ -41,7 +42,7 @@ export function createBorrowed({ storage = globalThis.localStorage, set }) {
 }
 
 /** state: the playback; levels(), playMode(), voice(): read when asked (they load late); draw() → the stage's canvas just drawn, or null. */
-export function setupRemote({ document, window, version, state, dispatch, lessonPanel, menu, levels, playMode, voice, kittens = () => null /* coach/roam/kitten-look.js */, performance: measured = null /* { now(), mark(action) } */, look = null /* the camera on her: { hold(what), reset(), now(), kitten() } */, draw, coachName = () => null, onRuntime = () => {}, pose = () => null /* the pose panel */, media = () => null /* flow/default-media.js */, sensors = () => null /* human and coach, as the app's own AI has them */, effort = () => '', call = () => false /* another app has a call (devices/platform/sound-session.js) */, sound = null /* { heard(part), turn(part, on) } (devices/sound-out) */, quietAI = () => {} /* the app's own AI is not wanted now */, onOpen = () => {} /* an AI may come in now, or not any more */, device = () => ({}) }) {
+export function setupRemote({ document, window, version, state, dispatch, lessonPanel, menu, levels, playMode, voice, figure = null /* { draft, read(), draw() }: her joints (coach/lesson/adjust.js createPoseDraft, coach/watch/skeleton-now.js) */, kittens = () => null /* coach/roam/kitten-look.js */, performance: measured = null /* { now(), mark(action) } */, look = null /* the camera on her: { hold(what), reset(), now(), kitten() } */, draw, coachName = () => null, onRuntime = () => {}, pose = () => null /* the pose panel */, media = () => null /* flow/default-media.js */, sensors = () => null /* human and coach, as the app's own AI has them */, effort = () => '', call = () => false /* another app has a call (devices/platform/sound-session.js) */, sound = null /* { heard(part), turn(part, on) } (devices/sound-out) */, quietAI = () => {} /* the app's own AI is not wanted now */, onOpen = () => {} /* an AI may come in now, or not any more */, device = () => ({}) }) {
   const inTown = () => Boolean(playMode()?.active()) && !levels()?.inLevel(), inHall = () => !playMode()?.active() && !levels()?.inLevel() && !levels()?.tourRunning;
   const phase = () => levels()?.state.phase ?? 'map', inLesson = () => state.ready && (levels()?.inLevel() ? phase() === 'lesson' : !inTown());
   const press = id => el(document, id)?.click();
@@ -64,6 +65,7 @@ export function setupRemote({ document, window, version, state, dispatch, lesson
   const lessonBlock = (l, i) => ({ part: 'lesson', number: i + 1, id: l.id, name: l.name, english: l.english, seconds: l.duration, about: l.description, tips: l.tip, breath: l.breath, hold: l.hold, muscles: l.muscle, caution: l.caution, cue: l.poseCue, steps: (l.guidance || []).map(([at, says]) => ({ at, says })), checks: (l.checks || []).map(({ measure, min, max, say }) => ({ measure, min, max, says: say })) });
   const chunks = (part, list, n) => Array.from({ length: Math.ceil(list.length / n) }, (_, i) => ({ part, items: list.slice(i * n, i * n + n) }));
   const packs = createRemotePacks({ open: course => window.setTimeout(() => { window.location.href = courseURL(window.location.href, course); }, SOON) });
+  const body = createRemoteBody({ figure, packs, state, dispatch });
   // What is asked on the screen, as the person sees it. In a room some of it takes a thing away, shows a code of theirs or sends a picture of theirs: that stays theirs.
   const THEIRS = /拿掉|放走|移走|移除|綁定|字串|ID|上傳|(?<!不用)照片|重做|複製/;
   const question = () => {
@@ -98,7 +100,7 @@ export function setupRemote({ document, window, version, state, dispatch, lesson
     courses: () => COURSES.map(c => ({ id: c.id, name: c.name, current: c.id === courseOf(COURSE), lessons: c.lessons.map((id, i) => ({ number: i + 1, name: ALL_LESSONS[id].name, seconds: ALL_LESSONS[id].duration })) })),
     lesson: { dispatch, start: number => lessonPanel.start(number - 1, 'remote'), open: (course, number) => window.setTimeout(() => { window.location.href = `${courseURL(window.location.href, course)}&lesson=${number}`; }, SOON) },
     menu: { open: () => { el(document, 'practice-settings').open = true; }, close: () => menu.close() },
-    settings: createRemoteMenu(document), performance: measured, quiet: () => { voice()?.quiet(); voice()?.unquiet(); }, packs,
+    settings: createRemoteMenu(document), performance: measured, body, quiet: () => { voice()?.quiet(); voice()?.unquiet(); }, packs,
     cats: { list: () => kittens()?.list ?? [], go: number => Boolean(kittens()?.go(number, window.performance.now() / 1000)), leave: () => Boolean(kittens()?.leave(window.performance.now() / 1000)) },
     question, answer: number => { const q = levels()?.asks(); return q?.options[number - 1] ? levels().answer(q.options[number - 1].index) : false; },
     say: text => { voice().notice(text); return voice().audible; },

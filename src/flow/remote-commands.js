@@ -7,6 +7,7 @@ import { COACH_TOOLS, LEVEL_TOOLS, describeTool, parseShowPhrase } from '../coac
 import { SETTINGS } from './remote-menu.js?v=0.20.72';
 import { PACK_MAX_BYTES } from '../courses/pack.js?v=0.20.72';
 import { PART } from './remote-packs.js?v=0.20.72';
+import { JOINTS, TOWARD } from '../coach/lesson/adjust.js?v=0.20.72';
 import { SPEEDS } from '../coach/lesson/course.js?v=0.20.72';
 
 const none = { type: 'object', properties: {}, additionalProperties: false };
@@ -61,6 +62,13 @@ const GROUPS = [
     ['leave_cat', '不看貓了，鏡頭回到原來的地方。', none],
     ['choose', '按畫面上的一個選項（哲學課堂、看房這類問答，和房間裡的選擇）。number 用 get_state 的 question.options；標了 person_only 的只有使用者自己能按。', takes({ number: { type: 'integer', minimum: 1, maximum: 99 } })],
   ]],
+  ['教練的骨架：讀、動、存成課', [
+    ['get_skeleton', '教練現在整副骨架。joints 每個關節：at 位置，公分 [她的左邊, 高度, 她的前面]，從墊子上她髖部正下方算；up 這一段比水平高幾度、toward 朝哪（0 她的正前方、90 她的左邊）；bend 和前一段夾幾度（0 是直的）。measures 是整體的量法：膝蓋彎幾度、上身前傾幾度等。', none],
+    ['hold_pose', '讓教練停在現在這堂課的一個姿勢上不動，才好一點一點改。number：第幾個動作，不寫是現在這個；seconds：這個動作的第幾秒，不寫就停在它停留的中間。', takes({ number: { type: 'integer', minimum: 1, maximum: 99 }, seconds: { type: 'number', minimum: 0, maximum: 3600 } }, [])],
+    ['move_joint', `動教練的一個關節，馬上看得到；要先停著（hold_pose）。toward：這一段的末端往哪邊去，left、right 是她自己的左右，turn_left、turn_right 是繞著自己轉；手指用 curl、open。degrees：幾度。一步一步疊上去，做錯用 undo_joint。trunk 是整個上身連骨盆（腿不動），waist、chest 只彎背。每動一次都用 screenshot 或 get_skeleton 看，教練不會自己擋下做不到的姿勢。`, takes({ joint: { type: 'string', enum: [...JOINTS] }, toward: { type: 'string', enum: [...TOWARD] }, degrees: { type: 'number', minimum: .5, maximum: 180 } })],
+    ['undo_joint', '退掉最後幾步 move_joint。steps：幾步，不寫是一步；要全部退掉寫 40。', takes({ steps: { type: 'integer', minimum: 1, maximum: 40 } }, [])],
+    ['save_pose', '姿勢滿意了，存成課程。mode：new 存成新的一堂課（舊的留著），要寫 name（課程名稱，20 字內）和 pack（新的 id：小寫英文、數字、-）；replace 換掉原來那一堂（舊的可以用 restore_course_pack 退回去）。同一個動作裡一樣的姿勢會一起改。加好後頁面重新載入。', takes({ mode: { type: 'string', enum: ['new', 'replace'] }, name: { type: 'string', maxLength: 20 }, pack: { type: 'string', maxLength: 40 } }, ['mode'])],
+  ]],
   ['課程包：下載、改、加進來', [
     ['get_course_pack', '下載課程包。不寫 pack：給全部課程包的清單和格式說明，先讀這個。寫 pack（清單裡的 id）：那一包的全部內容，改好用 add_course_pack 送回來。內容長會分頁：回答有 next，就用同一個 pack 和 next 再要。', takes({ pack: { type: 'string', maxLength: 40 }, next: { type: 'integer', minimum: 0, maximum: 1e6 } }, [])],
     ['add_course_pack', `把課程包加進來，只存在這支手機上。pack：整包 JSON 文字，最多 ${PACK_MAX_BYTES / 1024} KB；一次最多 ${PART} 個字，太長就分幾次送，part 從 1 開始、of 是總共幾次，最後一次送到才檢查。沒過會說哪裡錯，改好再送。同一個 id 會取代舊的（舊的留著，可以用 restore_course_pack 退回去）；要兩堂都留著，就換一個 id 和課程名稱。加好後頁面重新載入，約 5 到 20 秒，再用 start_lesson 上新課。`, takes({ pack: { type: 'string', minLength: 1, maxLength: PART }, part: { type: 'integer', minimum: 1, maximum: 50 }, of: { type: 'integer', minimum: 1, maximum: 50 } }, ['pack'])],
@@ -75,7 +83,7 @@ const GROUPS = [
 ];
 // What an AI's own app asks before it lets it (MCP's tool annotations; ChatGPT asks the person each time where nothing is said): looking changes
 // nothing, and nothing here deletes anything or reaches beyond the app.
-const LOOKS = new Set(['get_state', 'is_speaking', 'list_lessons', 'list_levels', 'screenshot', 'camera_picture', 'get_pose', 'get_talk', 'get_context', 'get_settings', 'get_performance', 'get_course_pack']);
+const LOOKS = new Set(['get_state', 'is_speaking', 'list_lessons', 'list_levels', 'screenshot', 'camera_picture', 'get_pose', 'get_talk', 'get_context', 'get_settings', 'get_performance', 'get_course_pack', 'get_skeleton']);
 const hints = name => Object.freeze({ readOnlyHint: LOOKS.has(name), destructiveHint: false, openWorldHint: false });
 export const REMOTE_GROUPS = Object.freeze(GROUPS.map(([name, tools]) => Object.freeze({ name, tools: Object.freeze(tools.map(([n, description, inputSchema]) => Object.freeze({ name: n, description, inputSchema, annotations: hints(n) }))) })));
 export const REMOTE_TOOLS = Object.freeze(REMOTE_GROUPS.flatMap(g => g.tools));
@@ -100,7 +108,7 @@ export function wrongArguments({ inputSchema: s }, args) {
 /**
  * app: what the page gives (app.js): ready(), state() → what get_state says, courses() → [{ id, name, current, lessons: [{ number, name, seconds }] }], levels() → the
  * levels' flow or null, town() → play-mode's { active(), api } or null, lesson: { start(number), open(course, number), dispatch(action) }, inLesson(), inHall() (in the yoga hall, no Tour on),
- * menu: { open(), close() }, press(id): the button's own press, settings: { all(), set(name, value) } (remote-menu.js), performance: { now(), mark(action) }, cats: { list(), go(number), leave() }, question() → { ask, options, acting } or null, answer(number), packs: { get(pack, next), add(text, part, of), back(pack) } (remote-packs.js), quiet(), look: { hold(what) → false: she is not there, reset(), now() → the numbers, kitten() } (the camera on her), say(text) → false when her voice is off,
+ * menu: { open(), close() }, press(id): the button's own press, settings: { all(), set(name, value) } (remote-menu.js), performance: { now(), mark(action) }, cats: { list(), go(number), leave() }, question() → { ask, options, acting } or null, answer(number), packs: { get(pack, next), add(text, part, of), back(pack) } (remote-packs.js), quiet(), body: { read(), hold(number, seconds), move(step), undo(n), save(asked) } (remote-body.js), look: { hold(what) → false: she is not there, reset(), now() → the numbers, kitten() } (the camera on her), say(text) → false when her voice is off,
  * speaking() → { speaking, waiting }, picture() → { mime, base64 } | Promise, camera() → the same or null when it is not on, pose(), talk(since), context({ since, next })
  * → null: no such page, microphone(on), sound(part, on), localAI(on), cameraOff() → { ok, text } | { ok: false, error }.
  * → { list(), call(name, args) → Promise<{ ok, text?, data?, image?, error?, why? }> }; why: 'unknown' | 'arguments' | 'now' (it cannot be done now) | 'failed'.
@@ -161,6 +169,11 @@ export function createRemoteCommands(app) {
       if (one.person_only) return no(`「${one.text}」只有使用者自己能按。`); if (one.why_not) return no(`「${one.text}」：${one.why_not}。`);
       app.menu.close(); return app.answer(number) === false ? no('現在選不了，等一下再試。') : did(`選了「${one.text}」。`);
     },
+    get_skeleton() { const s = app.body.read(); return s ? did('', s) : no('教練還沒出來，等一下再試。'); },
+    hold_pose({ number, seconds }) { if (!app.inLesson()) return no(NO_LESSON); app.menu.close(); const at = app.body.hold(number, seconds); return at ? did(`停在「${at.name}」第 ${at.seconds} 秒。`, at) : { ok: false, why: 'arguments', error: '這堂課沒有這個動作，或沒有這一秒。' }; },
+    move_joint(step) { if (!app.inLesson()) return no(NO_LESSON); const r = app.body.move(step); return r.ok ? did(`動了。這個姿勢改了 ${r.steps} 步。`, r.now) : no(r.error); },
+    undo_joint({ steps = 1 }) { const n = app.body.undo(steps); return n ? did(`退了 ${n} 步。`, app.body.read()) : no('沒有可以退的。'); },
+    save_pose(asked) { const r = app.body.save(asked); return r.ok ? did(r.text, r.data) : no(r.error); },
     get_course_pack({ pack, next = 0 }) { const r = app.packs.get(pack, next); return r ? did('', r) : { ok: false, why: 'arguments', error: `沒有「${pack}」這個課程包。不寫 pack 看有哪些。` }; },
     add_course_pack({ pack, part = 1, of = 1 }) { const r = app.packs.add(pack, part, of); return r.ok ? did(r.text, r.data) : { ok: false, why: 'arguments', error: r.error }; },
     restore_course_pack({ pack }) { const r = app.packs.back(pack); return r ? did(r, { reloading: true }) : no(`「${pack}」沒有上一版可以退。`); },

@@ -1,3 +1,4 @@
+import { mirrorAdjust } from './adjust.js?v=0.20.72';
 import { overlapped } from './overlap.js?v=0.20.72';
 import { ALL_LESSONS as BUILT_IN_LESSONS, COURSES as BUILT_IN_COURSES, PACKS as BUILT_IN_PACKS } from '../../courses/index.js?v=0.20.72';
 import { readPack, parsePack, savedPacks } from '../../courses/pack.js?v=0.20.72';
@@ -94,6 +95,7 @@ export function mirrorMotion(m) {
   for (const k of ['left', 'right']) if (m.left || m.right) o[k] = m[k === 'left' ? 'right' : 'left'];
   for (const k of ['feet', 'tree', 'behind']) if (m[k]) o[k] = { ...m[k], left: m[k].right, right: m[k].left };
   for (const k of ['lean', 'twist', 'tilt']) if (m[k]) o[k] = -m[k];
+  if (m.adjust) o.adjust = mirrorAdjust(m.adjust);
   if (m.lunge) o.lunge = { ...m.lunge, front: m.lunge.front === 'left' ? 'right' : m.lunge.front === 'right' ? 'left' : m.lunge.front };
   return o;
 }

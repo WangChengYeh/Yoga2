@@ -4,6 +4,7 @@
 // checked here, numbers are kept in safe ranges, and nothing in it runs as code.
 // The format is in src/courses/README.md (課程包).
 import { flowLesson, POSES, stand, arms, FLOOR_STAND } from './kit.js?v=0.20.72';
+import { wrongAdjust, MOST } from '../coach/lesson/adjust.js?v=0.20.72';
 import { MEASURES } from '../coach/watch/pose-measure.js?v=0.20.72';
 
 export const PACK_FORMAT = 'yoga2-course-pack/1';
@@ -45,12 +46,17 @@ function readPose(spec, named, what) {
   for (const side of ['left', 'right']) if (spec[side] !== undefined) {
     const s = spec[side], now = pose[side];
     if (!s || typeof s !== 'object') fail(`${what} ${side}：要寫成 { arm, forearm }。`);
-    pose[side] = { arm: angle(s.arm, 0, 180, `${what} ${side}.arm`) ?? now.arm, forearm: angle(s.forearm ?? s.arm, 0, 180, `${what} ${side}.forearm`) ?? now.forearm,
+    pose[side] = { arm: angle(s.arm, 0, 180, `${what} ${side}.arm`) ?? now.arm, forearm: angle(s.forearm ?? s.arm, -130, 330, `${what} ${side}.forearm`) ?? now.forearm,
       depth: amount(s.forward, -1, 12, `${what} ${side}.forward`) ?? now.depth, forearmDepth: amount(s.forearmForward ?? s.forward, -1, 12, `${what} ${side}.forearmForward`) ?? now.forearmDepth };
   }
   if (spec.feet !== undefined) {
     const f = spec.feet; if (!f || typeof f !== 'object' || Array.isArray(f)) fail(`${what} feet：要寫成 { left, right }（腳尖往外轉幾度，往內是負的）。`);
     pose.feet = { left: angle(f.left ?? 0, -45, 100, `${what} feet.left`), right: angle(f.right ?? 0, -45, 100, `${what} feet.right`) };
+  }
+  if (spec.behind !== undefined) { const b = spec.behind; if (!b || typeof b !== 'object' || Array.isArray(b)) fail(`${what} behind：要寫成 { left, right }（手到背後，1 從肩膀上方，-1 從下面）。`); pose.behind = { left: amount(b.left ?? 0, -1, 1, `${what} behind.left`), right: amount(b.right ?? 0, -1, 1, `${what} behind.right`) }; }
+  if (spec.adjust !== undefined) {
+    if (!Array.isArray(spec.adjust)) fail(`${what} adjust：要寫成 [{ joint, toward, degrees }, …]。`); const all = [...(pose.adjust || []), ...spec.adjust]; if (all.length > MOST) fail(`${what} adjust：最多 ${MOST} 步。`);
+    spec.adjust.forEach((a, i) => { const wrong = wrongAdjust(a); if (wrong) fail(`${what} adjust 第 ${i + 1} 步：${wrong}。`); }); pose.adjust = all.map(({ joint, toward, degrees }) => ({ joint, toward, degrees }));
   }
   if (spec.lunge !== undefined) {
     const l = spec.lunge;
