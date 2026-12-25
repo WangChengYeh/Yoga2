@@ -58,7 +58,7 @@ final class CloudLink: NSObject {
         session.dataTask(with: asked) { data, response, _ in
             let status = (response as? HTTPURLResponse)?.statusCode, key = data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }?["key"] as? String
             if status == 200, let key { CloudKey.keep(key); self.problem = nil; self.tries = 0; self.hangUp(); self.call() }
-            else { self.problem = status == 403 ? "配對碼不對，或過期了。在 Mac 上再產生一個。" : status == 429 ? "試太多次了，一小時後再試。" : status == 404 ? "主機沒有開這個功能。" : "連不到主機。" }
+            else { self.problem = status == 403 ? "配對碼不對，或過期了。配對碼是 Mac 產生的，不是登入碼；請在 Mac 上再產生一個。" : status == 429 ? "試太多次了，一小時後再試。" : status == 404 ? "主機沒有開這個功能。" : "連不到主機。" }
             done()
         }.resume()
     }

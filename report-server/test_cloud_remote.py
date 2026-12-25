@@ -194,7 +194,11 @@ class CloudRemoteTests(unittest.TestCase):
     def test_login_code(self):
         phone, _ = self.phone()
         q = self.query()
-        self.assertEqual(self.ask('GET', '/oauth/authorize?' + urlencode(q))[0], 200)
+        status, _, page = self.ask('GET', '/oauth/authorize?' + urlencode(q))
+        self.assertEqual(status, 200)
+        for words in ('所有資訊', '相機畫面', '你說的話', '配對碼', '隨時可以'):
+            self.assertIn(words, page)
+        self.assertNotIn('看不到相機', page, 'the AI does see it')
         first = self.code(phone)
         self.assertEqual(self.ask('POST', '/oauth/authorize', urlencode({**q, 'code': 'WRONGCOD'}))[0], 403)
         self.assertEqual(self.ask('POST', '/oauth/authorize', urlencode({**q, 'code': first.lower()}))[0], 302)
