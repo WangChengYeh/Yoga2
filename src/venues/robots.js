@@ -7,7 +7,7 @@ export default {
   async build({ THREE, quality }) {
     const p = place({ THREE, quality, name: 'robots' });
     p.air(0xf7fbff, 0xb9c3c6, .95); p.sun(0xfff4e4, 1.25, [2.5, 7, 5], 6);
-    p.floor(0xcfd8dc, [16, 14], { roughness: .55 }); p.post(0xe8eef0, 1.9, .008, [0, .003, 0], { shadow: false }); p.ring(0x2d9aa8, 1.9, .025, [0, .01, 0], { turn: [90, 0, 0], shadow: false });
+    p.floor(0xcfd8dc, [160, 160], { roughness: .55 }); p.post(0xe8eef0, 1.9, .008, [0, .003, 0], { shadow: false }); p.ring(0x2d9aa8, 1.9, .025, [0, .01, 0], { turn: [90, 0, 0], shadow: false });
     p.box(0xe6eef1, [16, 5.4, .2], [0, 2.7, -3.4]); p.box(0x2d9aa8, [16, .16, .24], [0, .95, -3.38]); p.box(0x22343d, [16, .3, .24], [0, .15, -3.38]);
     for (const s of [-1, 1]) p.box(0xdbe6ea, [.2, 5.4, 12], [s * 5, 2.7, 0]);
     p.sign('機器人訓練館', [2.4, .44], [0, 2.95, -3.27], { color: '#22343d', ink: '#7ff0ea', glow: true });

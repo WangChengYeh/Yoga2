@@ -6,7 +6,7 @@ export default {
   async build({ THREE, quality }) {
     const p = place({ THREE, quality, name: 'company' });
     p.air(0xffffff, 0xc9c2b6, 1.3); p.sun(0xfff3e0, 1.4, [3, 6, 5], 5);
-    p.floor(0xcaa27a, [14, 14], { roughness: .7 });
+    p.floor(0xcaa27a, [160, 160], { roughness: .7 });
     p.box(0xeef2f4, [14, 5, .2], [0, 2.5, -2.6]); for (const s of [-1, 1]) p.box(0xe4eaee, [.2, 5, 14], [s * 4.6, 2.5, 1]);
     // The window with the sky and a yellow crane.
     p.box(0xbfe2f2, [3.2, 1.8, .05], [-2.55, 2.2, -2.47]); p.box(0xffffff, [3.4, .1, .1], [-2.55, 3.15, -2.45]); p.box(0xffffff, [3.4, .1, .1], [-2.55, 1.25, -2.45]);

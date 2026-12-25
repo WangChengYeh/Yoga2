@@ -11,7 +11,7 @@ export default {
   async build({ THREE, quality, people = async () => ({ me: 'Luna', others: [] }) }) {
     const p = place({ THREE, quality, name: 'cosplay' });
     p.air(0xffffff, 0xd9c3b0, 1.25); p.sun(0xfff0dc, 1.5, [2.5, 6, 5], 5);
-    p.floor(0xd9b48c, [14, 14], { roughness: .6 }); p.post(0xf3e3d3, 2.1, .02, [0, .006, 0], { shadow: false });
+    p.floor(0xd9b48c, [160, 160], { roughness: .6 }); p.post(0xf3e3d3, 2.1, .02, [0, .006, 0], { shadow: false });
     p.box(0xf6d9dd, [14, 5, .2], [0, 2.5, -2.6]); p.box(0xffffff, [14, .16, .24], [0, .08, -2.58]);
     for (const s of [-1, 1]) {
       p.box(0xfbe9e4, [.2, 5, 14], [s * 4.6, 2.5, 1]);
