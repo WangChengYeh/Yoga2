@@ -23,7 +23,7 @@ lipo "$LIB/libCLiteRTLM_mac.dylib" -thin "$(uname -m)" -output "$APP/Contents/Fr
 codesign --force --sign - "$APP/Contents/Frameworks/libCLiteRTLM_mac.dylib"
 swiftc -O -target "$TARGET" -o "$APP/Contents/MacOS/Yoga2" -I "$MOD" -I "$LIB/Headers" -L "$MOD" -lLiteRTLM -L "$LIB" -lCLiteRTLM_mac \
   -Xlinker -rpath -Xlinker @executable_path/../Frameworks -Xlinker -weak_framework -Xlinker FoundationModels \
-  Yoga2/main.swift Yoga2/SpeechBridge.swift Yoga2/SelfTest.swift Yoga2/LocalServer.swift Yoga2/NativeLLM.swift Yoga2/SystemLLM.swift Yoga2/AppGuard.swift
+  Yoga2/main.swift Yoga2/SpeechBridge.swift Yoga2/SelfTest.swift Yoga2/LocalServer.swift Yoga2/HeatBridge.swift Yoga2/NativeLLM.swift Yoga2/SystemLLM.swift Yoga2/AppGuard.swift
 cp ../android/app/src/main/assets/llm-shim.js ../android/app/src/main/assets/speech-shim.js ../src/devices/ai/llm-models.json "$APP/Contents/Resources/"
 sed "s/VERSION/$VERSION/" Info.plist > "$APP/Contents/Info.plist"
 cp icon/Yoga2.icns "$APP/Contents/Resources/Yoga2.icns"

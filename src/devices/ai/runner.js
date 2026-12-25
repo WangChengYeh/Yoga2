@@ -1,12 +1,12 @@
 // AI・載入和推論 (docs/MODULES.md): the language model as a device: choose and load it (the apps' own bridge, or
 // Gemma in the browser's worker), send it messages, give back its answer, cancel, time out, and remember what
 // failed on this phone. It does not know what is asked or why: coach/talk (local-ai.js) does.
-import { DEFAULT_CONTEXT_WINDOW, normalizeContextWindow, iosWeb } from './context-settings.js?v=0.20.53';
-import { aiEnvironment, aiErrorDetail, aiErrorCode, aiFailureMessage, AI_STAGE_NAMES } from './diagnostics.js?v=0.20.53';
-import { nativeLLM, createNativeWorker } from './native.js?v=0.20.53';
-import { webGpu } from './index.js?v=0.20.53';
-import { APP_VERSION } from '../../release.js?v=0.20.53';
-import { appOf } from '../platform/index.js?v=0.20.53';
+import { DEFAULT_CONTEXT_WINDOW, normalizeContextWindow, iosWeb } from './context-settings.js?v=0.20.55';
+import { aiEnvironment, aiErrorDetail, aiErrorCode, aiFailureMessage, AI_STAGE_NAMES } from './diagnostics.js?v=0.20.55';
+import { nativeLLM, createNativeWorker } from './native.js?v=0.20.55';
+import { webGpu } from './index.js?v=0.20.55';
+import { APP_VERSION } from '../../release.js?v=0.20.55';
+import { appOf } from '../platform/index.js?v=0.20.55';
 // Gemma failures in this browser, as 'model@version': a new version tries once more,
 // and the person's 「重試 AI 教練」 clears them.
 const FAILED_KEY='yoga2.llm.webFailed';
@@ -43,7 +43,7 @@ export function firstWebFailure(storage=globalThis.localStorage){try{const v=JSO
 // No worker, library, weights, GPU request or storage access before enable().
 // Terminating the dedicated worker cancels downloads/inference and releases its GPU resources.
 export class LocalAIRunner {
-  constructor({mayLoad=()=>true,native=nativeLLM(),nativeManifest=null,responseDeadlineMs=30000,scheduler=null,onGPUCompletion=()=>{},onMemoryEvent=()=>{},failureLog=null,gpu=webGpu(),createWorker=()=>{if(typeof Worker!=='function')throw Object.assign(new Error('Worker API is unavailable'),{code:'WORKER_UNAVAILABLE'});return new Worker(new URL('./worker.js?v=0.20.53',import.meta.url),{type:'module'});},onState=()=>{},setTimer=(fn,ms)=>globalThis.setTimeout(fn,ms),clearTimer=id=>globalThis.clearTimeout(id)}={}) {
+  constructor({mayLoad=()=>true,native=nativeLLM(),nativeManifest=null,responseDeadlineMs=30000,scheduler=null,onGPUCompletion=()=>{},onMemoryEvent=()=>{},failureLog=null,gpu=webGpu(),createWorker=()=>{if(typeof Worker!=='function')throw Object.assign(new Error('Worker API is unavailable'),{code:'WORKER_UNAVAILABLE'});return new Worker(new URL('./worker.js?v=0.20.55',import.meta.url),{type:'module'});},onState=()=>{},setTimer=(fn,ms)=>globalThis.setTimeout(fn,ms),clearTimer=id=>globalThis.clearTimeout(id)}={}) {
     // What a request's context looks like in the diagnostics: whoever asks knows (coach/talk); here it is opaque.
     this.describe={model:()=>null,source:()=>null};
     // mayLoad(): asked before the browser's model is loaded (devices/gpu's ledger: is there room on the graphics
@@ -106,6 +106,12 @@ export class LocalAIRunner {
     this.emit('off',message);if(hadWorker)this.memoryEvent('worker-stop-after');
   }
   record(stage,extra={}){this.diagnostics.stage=stage;Object.assign(this.diagnostics,extra);this.diagnostics.events.push({stage,at:new Date().toISOString()});this.diagnostics.events=this.diagnostics.events.slice(-16);if(this.phase==='loading'||stage==='environment')this.checkpoint();}
+  /** This model does not run in this browser: this version does not start it by itself again, and why is kept. */
+  rememberWebFailure(id,error){
+    if(!id)return;
+    try{const entry=`${id}@${APP_VERSION}`,list=JSON.parse(globalThis.localStorage?.getItem(FAILED_KEY)||'[]').filter(kept);if(!list.includes(entry))globalThis.localStorage?.setItem(FAILED_KEY,JSON.stringify([...list,entry]));
+      globalThis.localStorage?.setItem(FIRST_FAILURE_KEY,JSON.stringify({at:new Date().toISOString(),version:APP_VERSION,id,stage:this.diagnostics.stage,error,modelStore:this.diagnostics.modelStore||null,lastProgress:this.diagnostics.lastProgress||null,failedResource:this.diagnostics.failedResource||null,gpu:this.diagnostics.gpu||null,online:globalThis.navigator?.onLine??null}));}catch{/* storage off: it is tried again next time */}
+  }
   // What is being loaded and how far it got: kept with every failure, and as a checkpoint while
   // loading so a page killed mid-load still leaves evidence (failure-log.js).
   failureContext(){const d=this.diagnostics;return {model:d.model||null,modelStore:d.modelStore||null,lastProgress:d.lastProgress||null,failedResource:d.failedResource||null,webChoice:d.webChoice||null,webEngineFailure:d.webEngineFailure||null,firstFailure:d.firstFailure||null,context:d.context||null,gpu:d.gpu||null,events:d.events||[],online:globalThis.navigator?.onLine??null,native:Boolean(this.native)};}
@@ -161,7 +167,7 @@ export class LocalAIRunner {
         if(data.type==='gpu-completion'){this.diagnostics.gpuCompletion=data.event?.status||null;try{this.onGPUCompletion(data.event);}catch{/* Optional telemetry cannot affect replies. */}}
         if(data.type==='gpu-event')this.memoryEvent(data.event?.type==='device-lost'&&data.event?.code==='destroyed'?'device-destroyed':'error',data.event?.type==='device-lost'?'GPU_DEVICE_LOST':data.event?.code==='GPUOutOfMemoryError'?'GPU_OUT_OF_MEMORY':data.event?.type==='device-error'?'GPU_DEVICE_ERROR':'GPU_ALLOCATION_FAILURE');
         if(data.type==='stage'){this.record(data.stage);if(this.phase==='loading')this.emit('loading',`正在${AI_STAGE_NAMES[data.stage]||data.stage}…`);}
-        if(data.type==='engine-failed'){this.diagnostics.webEngineFailure={id:data.id,error:data.error,corrupt:Boolean(data.corrupt),transient:Boolean(data.corrupt)||transientFailure(data.error)};if(!this.diagnostics.webEngineFailure.transient)try{const entry=`${data.id}@${APP_VERSION}`,list=JSON.parse(globalThis.localStorage?.getItem(FAILED_KEY)||'[]').filter(e=>typeof e==='string'&&e.endsWith(`@${APP_VERSION}`));if(!list.includes(entry))globalThis.localStorage?.setItem(FAILED_KEY,JSON.stringify([...list,entry]));globalThis.localStorage?.setItem(FIRST_FAILURE_KEY,JSON.stringify({at:new Date().toISOString(),version:APP_VERSION,id:data.id,stage:this.diagnostics.stage,error:data.error,modelStore:this.diagnostics.modelStore||null,lastProgress:this.diagnostics.lastProgress||null,failedResource:this.diagnostics.failedResource||null,gpu:this.diagnostics.gpu||null,online:globalThis.navigator?.onLine??null}));}catch{/* storage off: it is tried again next time */}}
+        if(data.type==='engine-failed'){this.diagnostics.webEngineFailure={id:data.id,error:data.error,corrupt:Boolean(data.corrupt),transient:Boolean(data.corrupt)||transientFailure(data.error)};if(!this.diagnostics.webEngineFailure.transient)this.rememberWebFailure(data.id,data.error);}
         if(data.type==='model-info')this.diagnostics.model={id:data.modelId,cacheBackend:data.cacheBackend,contextWindow:data.contextWindow,size:data.size||null,bytes:Number(data.bytes)||0};
         // The stored model (litert-web.js note): kept in the diagnostics; while it downloads the version
         // button waits (an update reloads the page and would stop the 2 GB download).
@@ -175,7 +181,7 @@ export class LocalAIRunner {
         if(data.type==='progress'&&this.phase==='loading')this.emit('loading',`正在下載／載入本機 AI：${Math.round(Math.max(0,Math.min(1,Number(data.progress)||0))*100)}%`);
         if(data.type==='ready'||data.type==='error')this.downloading(false);
         if(data.type==='ready'){this.seat(false);this.loadAbort=null;this.diagnostics.context={selected:this.contextWindow,loading:null,active:this.diagnostics.model?.contextWindow||null,status:'ready'};this.record('ready');this.logDone();this.clearPending();this.emit('ready',`AI 對話已開啟 · 本機 ${this.modelLabel()}`);this.memoryEvent('model-load-after');}
-        if(data.type==='error'){if(data.id&&data.id!==this.pending?.id)return;if(data.resource)this.diagnostics.failedResource=data.resource;if(data.listed)this.diagnostics.webChoice={listed:data.listed,failed:data.failed||[]};this.diagnostics.downloadBytes=Number(data.bytes)||0;if(data.code==='NATIVE_LLM_NOT_LOADED'&&data.id){void this.loadAgain(data.error);return;}this.fail(data.code||aiErrorCode(data.error,data.stage),data.error,data.stage||this.diagnostics.stage);return;}
+        if(data.type==='error'){if(data.id&&data.id!==this.pending?.id)return;if(data.resource)this.diagnostics.failedResource=data.resource;if(data.listed)this.diagnostics.webChoice={listed:data.listed,failed:data.failed||[]};this.diagnostics.downloadBytes=Number(data.bytes)||0;if(data.code==='NATIVE_LLM_NOT_LOADED'&&data.id){void this.loadAgain(data.error);return;}const code=data.code||aiErrorCode(data.error,data.stage);/* The browser's whole graphics process ended as the model answered (issue 2254, a Pixel 7: the 3D picture went with it): the next visit would end it again. */if(code==='GPU_PROCESS_GONE'&&!this.native)this.rememberWebFailure(this.diagnostics.model?.id,data.error);this.fail(code,data.error,data.stage||this.diagnostics.stage);return;}
         if(data.type==='reply'&&this.pending?.id===data.id){
           const pending=this.pending;this.clearPending();this.pending=null;this.took(pending,true);this.diagnostics.response={...this.diagnostics.response,outcome:'reply',elapsedMs:Date.now()-pending.startedAt};
           this.diagnostics.usage=data.usage||null;

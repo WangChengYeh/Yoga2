@@ -6,8 +6,8 @@
   "source_page": "https://github.com/WangChengYeh/Avatar",
   "source_url": "chatgpt_avatar_001_release_1.7_rigged_lit.glb",
   "source_sha256": "99a1069162c8bfc212b820872cf48fceb5d2e346cf358e57b04bcc0dd761fa42",
-  "output_sha256": "8234ed3944c0f9641866102291e7e46d8c98d46216ac11d9e51857df62d3b2b4",
-  "output_bytes": 12374360,
+  "output_sha256": "6bc962033849de668844cd07dc61ad27ad1d35bccdbc02c772fc736db6886958",
+  "output_bytes": 12361484,
   "triangles": 190259,
   "base_texture_max_size": 4096,
   "other_texture_max_size": 4096,
@@ -24,7 +24,7 @@
     "2026-12-25. tools/coach-glb/luna_mei_soft/model.py refines the eye-level hollow and smooths the cheek and chin. Across both 45-degree portrait views with closed lips or a smile, the largest vertical offset from the far eye drops from 12 mm to 2 mm in projection. 190259 triangles, 12377824 bytes.",
     "2026-12-25 #2179. 「腋下衣服邊緣的線改順、短褲褲管邊緣改順、牙齒改白（現在偏黃）、嘴角旁邊那塊淡黃的皮膚改回正常膚色。其他都不動。」「一起修，六處放同一個 PR」 tools/coach-glb/luna_mei_2179/model.py. 12377824 → 12378600 bytes. Blend the hair below the bun and tuck the tongue root inside the neck in warrior II. All 190259 triangles, exterior positions and both speech targets unchanged.",
     "2026-12-25 #2222. 「上衣背後靠肩膀的邊緣」「領口的雜色」 tools/coach-glb/luna_top_2222/build_top.py. 12378600 → 12378148 bytes. Mean back edge asymmetry 3.00 → 0.17 mm. Tinted collar skin samples 2034 → 0 of 17826. Unchanged geometry, speech, rig and dye rules.",
-    "2026-12-25 #2230. 「整個頭改成照三張圖做，正面、45 度、側面的輪廓都要比」 tools/coach-glb/luna_chin_2230/build_head.py. 12378148 → 12374360 bytes. Taper the cheeks, raise the jaw and bun, reshape the neck and groom the hair. No rig, clothing or motion edits."
+    "2026-12-25 #2230. 「整個頭改成照三張圖做，正面、45 度、側面的輪廓都要比」 tools/coach-glb/luna_chin_2230/build_head.py. 12378148 → 12361484 bytes. Taper the cheeks, raise the jaw and bun, reshape the neck and groom the hair. Blend jaw and neck skin across the welded boundary. Ease the outer jaw during mouthOpen. Keep the original rig, central lip motion and clothing."
   ],
   "build": "xargs -0 python tools/coach-glb/glb_edit.py avatar_001_rigged_lit.glb luna.glb --lock model_lock.json < avatar_001.args && python tools/coach-glb/mouth_open.py luna.glb luna.glb && python tools/coach-glb/teeth.py luna.glb luna.glb && python tools/coach-glb/mouth_closed.py luna.glb luna.glb && python tools/coach-glb/recolour.py luna.glb luna.glb --top '#c7b6e8' --shorts '#3a3a48' --hair '#3b2a22' && python tools/coach-glb/one_sided.py luna.glb luna.glb && python tools/coach-glb/luna_studio/edit.py luna.glb luna.glb && python tools/coach-glb/seam_paint.py luna.glb luna.glb && python tools/coach-glb/weld_seam.py luna.glb luna.glb && python tools/coach-glb/lip_patch.py luna.glb luna.glb",
   "origin": "The author's own avatar, made in the Avatar project (avatar_001) on a MakeHuman body (CC0), AI-assisted. Parts by others: top by punkduck (CC BY 3.0), hair by Rehman Polanski (CC0). Not the Grab3D model the coach was made from before 2026-12-13.",
@@ -96,6 +96,6 @@
     "input_sha256": "5ab123154695d9107ee82234fadb079c37b7102ee781db2636cea69b7114f6a7",
     "command": "python3 tools/coach-glb/luna_chin_2230/build_head.py Luna2222.glb Luna.glb ./head_blocks",
     "instructions": "tools/coach-glb/luna_chin_2230/README.md",
-    "scope": "Recontour the lower face, neck, crown and bun from the three AI views. Groom the existing fringe and nape. Preserve the body below the neck, wardrobe, skeleton, speech and height."
+    "scope": "Shape the jaw, cheeks, neck and crown from the three AI views. Blend skin and hair, smooth the outer jaw during speech. Preserve the body below the neck, wardrobe, skeleton, central lip motion and height."
   }
 }

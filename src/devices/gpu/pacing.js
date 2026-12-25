@@ -1,11 +1,11 @@
 // 顯示卡・步調 (docs/MODULES.md): how fast the 3D is drawn and how the phone's work is shared between the 3D, the
 // camera's pose model and the AI. One place owns the scheduler, the automatic load control, the person's settings
 // (⋯ menu: FPS, AI wait, factors) and the pixel ratio; the rest of the program asks it.
-import { frontOf } from '../display/front.js?v=0.20.53';
-import { performancePreferences } from './policy.js?v=0.20.53';
-import { WorkloadScheduler } from './scheduler.js?v=0.20.53';
-import { DualWorkload } from './budget.js?v=0.20.53';
-import { el } from '../display/dom.js?v=0.20.53';
+import { frontOf } from '../display/front.js?v=0.20.55';
+import { performancePreferences } from './policy.js?v=0.20.55';
+import { WorkloadScheduler } from './scheduler.js?v=0.20.55';
+import { DualWorkload } from './budget.js?v=0.20.55';
+import { el } from '../display/dom.js?v=0.20.55';
 
 /**
  * powerSaving(): the person's 省電模式. iosWeb: an iPhone / iPad web page (fewer pixels leave the AI room, issue 372).
@@ -36,7 +36,7 @@ export function frameGate() {
   };
 }
 
-export function createPacing({ document, window, powerSaving = () => false, iosWeb = false, onRuntime = () => {}, onTask = () => {}, onChange = () => {}, onSetting = () => {}, completion = () => null, place = () => null }) {
+export function createPacing({ document, window, powerSaving = () => false, iosWeb = false, onRuntime = () => {}, onTask = () => {}, onChange = () => {}, onSetting = () => {}, completion = () => null, place = () => null, heat = null }) {
   const preferences = performancePreferences();
   const gate = frameGate();
   const adaptive = new DualWorkload({ place, onChange: d => { onRuntime('workload', { phase: 'factor-change', code: `cpu-${d.cpuFactor}-gpu-${d.gpuFactor}` }); onChange(d); showStatus(); } });
@@ -52,6 +52,8 @@ export function createPacing({ document, window, powerSaving = () => false, iosW
   // The person's settings in the ⋯ menu.
   for(const [id,key] of [['render-fps','renderFPS'],['response-seconds','responseSeconds'],['auto-workload','auto'],['cpu-factor','cpuFactor'],['gpu-factor','gpuFactor']]){const input=el(document,id);if(key==='auto')input.checked=preferences.value.auto;else input.value=String(preferences.value[key]);input.addEventListener('change',()=>{const p=preferences.set({[key]:key==='auto'?input.checked:Number(input.value)});adaptive.configure(p);onSetting(p);showStatus();onRuntime('workload-setting',{phase:key,code:String(p[key])});});}
   adaptive.configure(preferences.value);
+  // The phone's own word for how hot it is (issue 2262); null on the web.
+  const unheated = heat?.on(level => { onRuntime('heat', { phase: level }); adaptive.setHeat(level); });
   // A bounded 1-second controller runs independently of rendering/vision/LLM.
   let budgetAt = performance.now();
   const budgetTimer=setInterval(()=>{const at=performance.now(),heap=performance.memory;adaptive.sample({loopDelayMs:Math.max(0,at-budgetAt-1000),renderBudgetMs:1000/Math.max(1,renderProfile().renderFPS),completion:completion(),memoryRatio:heap?.jsHeapSizeLimit>0?heap.usedJSHeapSize/heap.jsHeapSizeLimit:null});budgetAt=at;},1000);
@@ -62,7 +64,7 @@ export function createPacing({ document, window, powerSaving = () => false, iosW
     /** due(now): draw the 3D this refresh (at the frame rate renderProfile gives); frames: its record for the debug bundle. */
     due: now => gate.due(now, renderProfile().renderFPS), get frames() { return gate.frames; },
     /** Stops the 1-second controller and its page listeners (issue 656: made twice, the old one kept running). */
-    dispose() { clearInterval(budgetTimer); unwatch(); },
+    dispose() { clearInterval(budgetTimer); unwatch(); unheated?.(); },
     // The pixel ratio to draw at now.
     pixelRatio: () => Math.min(window.devicePixelRatio || 1, powerSaving() ? 1 : iosWeb ? 1.25 : 1.75) * adaptive.caps.pixelScale,
     // #1593: the key light's shadow map, 'low' (1024²) or 'high' (2048²). Low on a phone (an iPhone, a touch screen, a device

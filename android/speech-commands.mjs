@@ -15,8 +15,9 @@ export const BONUS = [4, 6, 8, 9];
 /** Said most and heard worst (issue 2110); slower by mistake does no harm. */
 const MORE = { 慢一点: 10 };
 /** Everyday words that sound almost like a command: they count as much more as it does, so that the sound alone decides.
+ *  「太慢了」 was heard as 「太快了」 and she went slower still.
  *  「听」 and 「听一下」 are not here: with them 「停」 was missed by 6 voices of 9, and to stop matters more. */
-export const ALIKE = { 晚一点: '慢一点', 忙一点: '慢一点', 很慢: '放慢', 有一个: '下一个', 开会: '开始', 在一起: '再一次', 急需: '继续' };
+export const ALIKE = { 晚一点: '慢一点', 忙一点: '慢一点', 很慢: '放慢', 有一个: '下一个', 开会: '开始', 在一起: '再一次', 急需: '继续', 太慢了: '太快了', 上一次: '上一个', 下一次: '下一个', 再说一次: '再一次', 上一关: '下一关', 不要开始: '开始', 不要继续: '继续' };
 export const moreOf = command => MORE[command] ?? BONUS[Math.min([...command].length, BONUS.length) - 1];
 /** Every sentence of the graph and how much more it counts. */
 export const SENTENCES = new Map([...COMMANDS.map(c => [c, moreOf(c)]), ...Object.entries(ALIKE).map(([word, command]) => [word, moreOf(command)])]);

@@ -83,7 +83,43 @@ async function compare(view, number) {
   console.log(file);
 }
 
+// Close crops preserve the native pixels. The AI portrait remains the same for both expressions.
+
+async function detail(view, mode) {
+  const size = { width: 626, height: 634 };
+  const left = { front: 151, 45: 108, side: 24 }[view.key];
+  const top = 245;
+  const panels = [];
+  const row = { ...view, shot: mode + view.shot.slice(6) };
+  const labels = ['AI 參照', '#2249', '本版'];
+  const W = size.width * 3 + 64;
+  const H = size.height + 110;
+  const title = view.title + '  /  ' + ({ '': '閉嘴', 'smile-': '微笑', 'open-': '張嘴' })[mode];
+  const header = [];
+  for (let i = 0; i < 3; i++) {
+    const x = 16 + (size.width + 16) * i;
+    const src = i === 0 ? await reference(view) : await screenshot(row, i === 1 ? before : after);
+    const input = await sharp(src).extract({ left, top, ...size }).png().toBuffer();
+    panels.push({ input, left: x, top: 94 });
+    const color = i === 2 ? green : ink;
+    header.push(`<text x="${x + 4}" y="59" fill="${color}">${labels[i]}</text>
+      <path d="M${x} 78h${size.width}" stroke="${i === 2 ? green : '#adc6c5'}" stroke-width="4"/>`);
+  }
+  const svg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
+    <g font-family="Noto Sans CJK TC, sans-serif" font-weight="700" font-size="39">${header.join('')}
+    <text x="${W-18}" text-anchor="end" y="59" font-size="32" font-weight="400" fill="${slate}">${title}</text></g></svg>`);
+  await sharp({ create: { width: W, height: H, channels: 3, background: paper } })
+    .composite([...panels, { input: svg }]).jpeg({ quality: 97, chromaSubsampling: '4:4:4' })
+    .toFile(join(out, 'close-' + ({ '': 'idle-', 'smile-': '', 'open-': 'open-' })[mode] + view.key + '.jpg'));
+}
 (async () => {
   await mkdir(out, { recursive: true });
   for (const [i, view] of views.entries()) await compare(view, i + 1);
+  if (process.argv.includes("--close")) {
+    for (const view of views.slice(0, 3)) {
+      await detail(view, 'smile-');
+      await detail(view, '');
+      await detail(view, 'open-');
+    }
+  }
 })().catch(err => { console.error(err); process.exitCode = 1; });

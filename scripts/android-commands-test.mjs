@@ -14,7 +14,8 @@ const PORT = 9237, ADB = join(process.env.ANDROID_HOME || join(process.env.HOME,
 const adb = (...a) => spawnSync(ADB, a, { encoding: 'utf8', timeout: 60000 }).stdout || '', sh = c => adb('shell', c), sleep = ms => new Promise(r => setTimeout(r, ms));
 export const SAID = ['慢一點', '太快了', '放慢', '正常速度', '再一次', '再來一次', '重來', '暫停', '停一下', '等一下', '停', '繼續', '開始', '準備好了', '下一個', '上一個', '看正面', '看側面', '看背面', '怎麼做', '還有多久', '回地圖'];
 export const TALK = ['今天天氣很好', '我昨天去看電影', '晚餐想吃什麼', '我的狗很可愛', '你叫什麼名字', '這裡的風景好漂亮', '我姐姐住在台北', '明天要上班', '我剛剛喝了一杯咖啡', '那你念大學的時候呢',
-  '我買了一點水果', '他慢慢長大了', '今天有一點冷', '我覺得很開心', '你喜歡聽音樂嗎', '我們晚點再聊', '外面停了很多車', '這本書很有趣', '小朋友在公園玩', '萬一下雨怎麼辦'];
+  '我買了一點水果', '他慢慢長大了', '今天有一點冷', '我覺得很開心', '你喜歡聽音樂嗎', '我們晚點再聊', '外面停了很多車', '這本書很有趣', '小朋友在公園玩', '萬一下雨怎麼辦',
+  '太慢了', '上一次', '下一次', '再說一次'];
 /** What the numbers must reach: measured 172 of 198 commands with this list, 85 without it (docs/VOICE.md). */
 const ENOUGH = .8;
 mkdirSync(WAV, { recursive: true });

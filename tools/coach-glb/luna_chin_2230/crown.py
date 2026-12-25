@@ -14,6 +14,48 @@ def profile(y, knots):
     return PchipInterpolator(ys, values)(y.clip(ys[0], ys[-1]))
 
 
+def temples(points):
+    # Support the upper curve of each ear while leaving the lobes in place.
+    # Sweep the outer layer smoothly into the front locks as it turns upward.
+    x, y, z = points.T
+    u = np.abs(x-2)
+    side = ramp(52, 76, u)*ramp(-80, -44, z)*ramp(36, 2, z)
+    lock = ramp(62, 89, u)*ramp(-73, -20, z)*ramp(48, -12, z)
+    sweep = ramp(1498, 1538, y)*ramp(1595, 1539, y)
+    dz = 23.8*sweep*lock
+    arc = profile(y, [(1480, 0), (1487, .28), (1494, .8),
+                      (1500, .95), (1507, .19), (1513, -.82), (1518, -1.67),
+                      (1524, -2.13), (1529, -1.97), (1535, -1.63), (1538, -1.49),
+                      (1543, -.86), (1550, .43), (1556, 1.44), (1564, 2.17),
+                      (1572, 2.2), (1580, 1.9), (1592, 1.45), (1609, 0)])
+    dx = np.sign(x-2)*side*arc
+    return points + np.column_stack([dx, np.zeros_like(x), dz])
+
+
+def soften_temple(points):
+    """Round the two layers of hair crossing the ear in projection."""
+    x, y, z = points.T
+    u = np.abs(x-2)
+    outer = ramp(53, 78, u)*ramp(-74, -48, z)*ramp(45, 28, z)
+    # The two temple folds overlap when seen from the front. Tuck the
+    # forward edge behind the outline of the mass of hair on each side.
+    tip = profile(y, [(1482, 0), (1499, 1), (1507, 1), (1517, .56), (1525, 0)])
+    tuck = ramp(-9, 13, z)*tip*np.where(x < 2, 1.47, 3.62)
+    # Shape the outer curve independently of that fine forward hairline.
+    left = profile(y, [(1482, 0), (1490, -.17), (1496, -.08), (1500, .05),
+                       (1503, -.22), (1506, -.44), (1511, .51), (1516, .44),
+                       (1522, .02), (1528, -.94), (1534, -1.39), (1539, -1.36),
+                       (1546, -1.21), (1557, -.64), (1568, .05), (1590, 0)])
+    right = profile(y, [(1482, 0), (1490, -.16), (1496, -.06), (1504, .38),
+                        (1509, 1.0), (1515, -.14), (1520, -.57), (1528, -1.13),
+                        (1534, -1.43), (1539, -1.39), (1546, -1.09),
+                        (1557, -.38), (1568, .17), (1590, 0)])
+    dx = np.sign(x-2)*outer*(np.where(x < 2, left, right)-tuck)
+    crown = ramp(1508, 1536, y)*ramp(1589, 1538, y)
+    dz = 19.75*crown*ramp(62, 89, u)*ramp(-57, -3, z)*ramp(58, 9, z)
+    return points + np.column_stack((dx, np.zeros_like(x), dz))
+
+
 def head(points, strands=False):
     x, y, z = points.T
     # Narrow the high temples. The backmask protects both ear anchors.
@@ -76,7 +118,7 @@ def head(points, strands=False):
     tx, ty, tz = out.T
     cap = ramp(1532, 1571, ty) * ramp(1638, 1615, ty) * ramp(36, 68, abs(tx-2))
     out[:, 0] -= np.sign(tx-2) * cap * 3.65
-    return out
+    return soften_temple(temples(out))
 
 
 def knot(points):

@@ -34,6 +34,12 @@ face.traverse(m => {
   if (m.morphTargetDictionary?.mouthClosed != null) m.morphTargetInfluences[m.morphTargetDictionary.mouthClosed] = .21;
 });
 for (const [n, d] of Object.entries(angles)) shoot('smile-' + n, app, d);
+face.traverse(m => {
+  if (m.morphTargetDictionary?.mouthClosed == null) return;
+  m.morphTargetInfluences[m.morphTargetDictionary.mouthClosed] = 0;
+  m.morphTargetInfluences[m.morphTargetDictionary.mouthOpen] = .8;
+});
+for (const [n, d] of Object.entries(angles)) shoot('open-' + n, app, d);
 window.result = { shots };
 </script>`;
 

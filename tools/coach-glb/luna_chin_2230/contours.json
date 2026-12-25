@@ -81,7 +81,7 @@
             -0.17
           ]
         ],
-        "minimum_patch_correlation": 0.99,
+        "minimum_patch_correlation": 0.996,
         "review_tracking": false,
         "points_px_ai_before_after": [
           [
@@ -171,7 +171,7 @@
         "span_mm_ai_before_after": [
           47.14,
           44.67,
-          44.67
+          44.33
         ],
         "center_offset_mm_before_after_minus_ai": [
           [
@@ -179,11 +179,11 @@
             -1.35
           ],
           [
-            3.47,
+            3.64,
             -1.52
           ]
         ],
-        "minimum_patch_correlation": 0.953,
+        "minimum_patch_correlation": 0.912,
         "review_tracking": false,
         "points_px_ai_before_after": [
           [
@@ -208,7 +208,7 @@
           ],
           [
             [
-              531.0,
+              532.0,
               928.0
             ],
             [
@@ -278,59 +278,59 @@
     },
     "after_mm": {
       "entire arc": {
-        "model_to_ai": 12.896,
-        "ai_to_model": 12.048,
-        "mean": 12.472
+        "model_to_ai": 13.747,
+        "ai_to_model": 12.092,
+        "mean": 12.919
       },
       "back of head": {
         "model_to_ai": 28.268,
-        "ai_to_model": 28.217,
-        "mean": 28.243
+        "ai_to_model": 28.197,
+        "mean": 28.233
       },
       "bun": {
-        "model_to_ai": 23.774,
-        "ai_to_model": 18.7,
+        "model_to_ai": 23.776,
+        "ai_to_model": 18.697,
         "mean": 21.237
       },
       "cheek": {
-        "model_to_ai": 4.462,
-        "ai_to_model": 3.536,
-        "mean": 3.999
+        "model_to_ai": 4.928,
+        "ai_to_model": 3.652,
+        "mean": 4.29
       },
       "chin to neck": {
-        "model_to_ai": 1.401,
+        "model_to_ai": 1.394,
         "ai_to_model": 1.375,
-        "mean": 1.388
+        "mean": 1.385
       },
       "crown": {
-        "model_to_ai": 5.923,
-        "ai_to_model": 5.726,
-        "mean": 5.825
+        "model_to_ai": 5.65,
+        "ai_to_model": 5.668,
+        "mean": 5.659
       },
       "forehead": {
-        "model_to_ai": 6.231,
-        "ai_to_model": 6.062,
-        "mean": 6.147
+        "model_to_ai": 6.055,
+        "ai_to_model": 6.774,
+        "mean": 6.414
       },
       "front neck": {
-        "model_to_ai": 6.693,
-        "ai_to_model": 6.097,
-        "mean": 6.395
+        "model_to_ai": 7.268,
+        "ai_to_model": 6.311,
+        "mean": 6.789
       },
       "lower cheek": {
-        "model_to_ai": 2.522,
-        "ai_to_model": 2.482,
-        "mean": 2.502
+        "model_to_ai": 2.539,
+        "ai_to_model": 2.389,
+        "mean": 2.464
       },
       "mouth to chin": {
-        "model_to_ai": 4.685,
-        "ai_to_model": 4.595,
-        "mean": 4.64
+        "model_to_ai": 3.93,
+        "ai_to_model": 3.872,
+        "mean": 3.901
       },
       "nape": {
-        "model_to_ai": 19.952,
-        "ai_to_model": 18.696,
-        "mean": 19.324
+        "model_to_ai": 19.372,
+        "ai_to_model": 18.129,
+        "mean": 18.751
       }
     }
   },
@@ -416,7 +416,7 @@
             1.03
           ]
         ],
-        "minimum_patch_correlation": 0.999,
+        "minimum_patch_correlation": 0.998,
         "review_tracking": false,
         "points_px_ai_before_after": [
           [
@@ -455,7 +455,7 @@
         "span_mm_ai_before_after": [
           31.76,
           18.84,
-          17.54
+          16.9
         ],
         "center_offset_mm_before_after_minus_ai": [
           [
@@ -463,11 +463,11 @@
             0.67
           ],
           [
-            1.58,
+            1.91,
             0.67
           ]
         ],
-        "minimum_patch_correlation": 0.987,
+        "minimum_patch_correlation": 0.894,
         "review_tracking": false,
         "points_px_ai_before_after": [
           [
@@ -492,7 +492,7 @@
           ],
           [
             [
-              652.0,
+              654.0,
               927.0
             ],
             [
@@ -562,59 +562,59 @@
     },
     "after_mm": {
       "entire arc": {
-        "model_to_ai": 10.31,
-        "ai_to_model": 9.342,
-        "mean": 9.826
+        "model_to_ai": 10.339,
+        "ai_to_model": 9.388,
+        "mean": 9.864
       },
       "back of head": {
-        "model_to_ai": 19.356,
+        "model_to_ai": 19.358,
         "ai_to_model": 18.835,
         "mean": 19.096
       },
       "bun": {
-        "model_to_ai": 17.185,
-        "ai_to_model": 13.803,
-        "mean": 15.494
+        "model_to_ai": 17.188,
+        "ai_to_model": 13.802,
+        "mean": 15.495
       },
       "chin to neck": {
-        "model_to_ai": 3.556,
-        "ai_to_model": 3.436,
-        "mean": 3.496
+        "model_to_ai": 3.55,
+        "ai_to_model": 3.417,
+        "mean": 3.483
       },
       "crown": {
-        "model_to_ai": 5.583,
-        "ai_to_model": 5.186,
-        "mean": 5.384
+        "model_to_ai": 5.647,
+        "ai_to_model": 5.291,
+        "mean": 5.469
       },
       "forehead": {
-        "model_to_ai": 9.183,
-        "ai_to_model": 9.192,
-        "mean": 9.188
+        "model_to_ai": 9.282,
+        "ai_to_model": 9.407,
+        "mean": 9.344
       },
       "front neck": {
-        "model_to_ai": 8.977,
-        "ai_to_model": 9.071,
-        "mean": 9.024
+        "model_to_ai": 9.005,
+        "ai_to_model": 9.082,
+        "mean": 9.043
       },
       "lips": {
-        "model_to_ai": 2.235,
-        "ai_to_model": 2.175,
-        "mean": 2.205
+        "model_to_ai": 2.23,
+        "ai_to_model": 2.177,
+        "mean": 2.204
       },
       "mouth to chin": {
-        "model_to_ai": 1.601,
-        "ai_to_model": 1.556,
-        "mean": 1.579
+        "model_to_ai": 1.685,
+        "ai_to_model": 1.646,
+        "mean": 1.666
       },
       "nape": {
-        "model_to_ai": 6.289,
+        "model_to_ai": 6.296,
         "ai_to_model": 6.347,
-        "mean": 6.318
+        "mean": 6.321
       },
       "nose": {
-        "model_to_ai": 1.398,
+        "model_to_ai": 1.406,
         "ai_to_model": 1.506,
-        "mean": 1.452
+        "mean": 1.456
       }
     }
   },
@@ -649,7 +649,7 @@
             1.19
           ]
         ],
-        "minimum_patch_correlation": 1.0,
+        "minimum_patch_correlation": 0.999,
         "review_tracking": false,
         "points_px_ai_before_after": [
           [
@@ -751,7 +751,7 @@
             0.39
           ]
         ],
-        "minimum_patch_correlation": 1.0,
+        "minimum_patch_correlation": 0.999,
         "review_tracking": false,
         "points_px_ai_before_after": [
           [
@@ -882,34 +882,34 @@
     },
     "after_mm": {
       "entire arc": {
-        "model_to_ai": 3.565,
-        "ai_to_model": 4.619,
-        "mean": 4.092
+        "model_to_ai": 3.107,
+        "ai_to_model": 4.097,
+        "mean": 3.602
       },
       "ears": {
-        "model_to_ai": 3.105,
-        "ai_to_model": 4.202,
-        "mean": 3.653
+        "model_to_ai": 1.952,
+        "ai_to_model": 3.791,
+        "mean": 2.871
       },
       "jaw sides": {
-        "model_to_ai": 3.59,
-        "ai_to_model": 5.824,
-        "mean": 4.707
+        "model_to_ai": 3.266,
+        "ai_to_model": 5.897,
+        "mean": 4.581
       },
       "lower cheek": {
-        "model_to_ai": 4.014,
-        "ai_to_model": 7.27,
-        "mean": 5.642
+        "model_to_ai": 3.266,
+        "ai_to_model": 5.425,
+        "mean": 4.345
       },
       "neck": {
-        "model_to_ai": 5.697,
-        "ai_to_model": 5.673,
-        "mean": 5.685
+        "model_to_ai": 7.389,
+        "ai_to_model": 7.317,
+        "mean": 7.353
       },
       "temples": {
-        "model_to_ai": 4.222,
-        "ai_to_model": 4.108,
-        "mean": 4.165
+        "model_to_ai": 3.156,
+        "ai_to_model": 3.17,
+        "mean": 3.163
       },
       "top": {
         "model_to_ai": 3.347,
@@ -917,9 +917,9 @@
         "mean": 3.341
       },
       "upper sides": {
-        "model_to_ai": 2.707,
-        "ai_to_model": 2.701,
-        "mean": 2.704
+        "model_to_ai": 2.762,
+        "ai_to_model": 2.752,
+        "mean": 2.757
       }
     },
     "frontal_smiles": {
@@ -927,36 +927,36 @@
         "910": [
           121.33,
           132.0,
-          124.0
+          122.67
         ],
         "930": [
           116.67,
           126.67,
-          118.67
+          116.33
         ],
         "950": [
           110.33,
           121.67,
-          113.67
+          110.33
         ],
         "970": [
           102.67,
           117.33,
-          109.67
+          105.0
         ],
         "990": [
           96.0,
           112.67,
-          105.67
+          99.67
         ]
       },
       "chin_edge_mean_mm_before_after": [
         4.364,
-        1.157
+        0.627
       ],
       "cheek_edges_mean_mm_before_after": [
         5.579,
-        2.366
+        1.703
       ]
     }
   }

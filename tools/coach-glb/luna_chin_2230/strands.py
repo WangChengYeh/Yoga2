@@ -2,7 +2,7 @@
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy.interpolate import PchipInterpolator, LinearNDInterpolator
-from scipy.ndimage import binary_dilation
+from scipy.ndimage import binary_dilation, gaussian_filter1d
 from scipy.spatial import cKDTree
 from weld_seam import read, write_dense
 
@@ -12,14 +12,15 @@ def _ramp(a, b, x):
     return q*q*(3-2*q)
 
 
-def _surface(g, points):
-    """Sample the nape's rest positions on both sides of its UV seams, in mm."""
+def _surface(g, points, keep=None):
+    """Sample the selected Head positions on both sides of its UV seams, in mm."""
     mesh = g.j['meshes'][0]['primitives'][1]
     uv = g.acc(mesh['attributes']['TEXCOORD_0']).astype(float) * 4096 - .5
     faces = g.acc(mesh['indices']).reshape(-1, 3)
     x, y, z = points.T
     angle = np.abs(np.degrees(np.arctan2(x-2, -z-27)))
-    keep = (y < 1478) & (z < -36) & (angle < 77)
+    if keep is None:
+        keep = (y < 1478) & (z < -36) & (angle < 77)
     faces = faces[keep[faces].any(1)]
     result = []
     for first in range(0, len(faces), 750):
@@ -132,8 +133,8 @@ def _fibres(g):
     # These are separate regions of the 512-square LashesBrows map. Sample
     # sub-texel strand edges analytically for antialiasing at either zoom.
     for left, width, count, gauge in [(2, 211, 174, 1.38),
-                                      (217, 166, 11, 3.15),
-                                      (388, 121, 5, 3.4)]:
+                                      (217, 166, 18, 1.82),
+                                      (388, 121, 9, 1.67)]:
         t = np.arange(361)[:, None] / 360
         x = np.arange(width)[None, :] + .5
         alpha = np.zeros((361, width))
@@ -141,22 +142,27 @@ def _fibres(g):
         for k in range(count):
             j = (k+rng.random())/count - .5
             t0 = rng.uniform(.005, .09)
-            t1 = rng.uniform(.79, 1.0)
+            t1 = rng.uniform(.79, 1.09 if left > 100 else 1.0)
             offset, curl, drift = rng.normal(size=3)
             centre = .5 + j*(.72+.15*t-.17*t*t)
-            centre += .085*offset*np.sin(np.pi*t) + .24*drift*t*t
-            centre += .045*curl*np.sin(6.3*t + 2*j) + .021*np.sin(12*j + 4*t)
+            centre += .044*offset*np.sin(np.pi*t) + .14*drift*t*t
+            centre += .013*curl*np.sin(4.7*t + 2*j) + .009*np.sin(12*j + 3*t)
             centre = np.clip(centre, -.2, 1.2)
             spread = gauge*rng.uniform(.48, 1.63)*(1-.32*t)*_ramp(t1, t1-.23, t)
             edge = np.clip(.5+.5*spread-abs(x-width*centre), 0., 1.)
             strand = edge * _ramp(t0, t0+.11, t) * _ramp(t1, t1-.10, t)
+            strand *= _ramp(.998, .938, t)
             strand *= _ramp(1, 8, x)*_ramp(width-1, width-8, x)
+            if left > 100:
+                # Taper flyaways independently so a few hairs continue
+                # below the wisp, with no shared line at their tips.
+                strand *= rng.uniform(.54, .88) * (1 - .24*_ramp(.55, .99, t))
             shade = rng.normal()*5 + 16*np.exp(-((t-.32-.15*j)/.078)**2)
             shade += 6*np.exp(-((t-.69+.07*j)/.11)**2)
             tone += (shade-tone)*strand
             alpha += (1-alpha)*strand
         zone = atlas[146:507, left:left+width]
-        base = np.array([44, 25, 18]) if left < 100 else np.array([36, 14, 7])
+        base = np.array([44, 25, 18]) if left < 100 else np.array([57, 33, 24])
         zone[:, :, :3] = np.rint(np.clip(base + tone[:, :, None]*[1., .76, .63], 4, 92))
         zone[:, :, 3] = np.rint(255*alpha)
     g.set_image(3, Image.fromarray(atlas))
@@ -186,8 +192,8 @@ def _fringe(g):
         if group in (3, 4, 5, 9, 10):
             bend = _ramp(.16, .85, t)
             bend *= np.sin(4.4*t+.85*group+side*.25)
-            p[ids, 0] += side * (bend*2.4 - 1.2*t*t)
-            p[ids, 2] += _ramp(.12, .70, t) * (1.5 - 1.8*bend)
+            p[ids, 0] += side * (bend*.81 - .8*t*t)
+            p[ids, 2] += _ramp(.12, .70, t) * (1.5 - .75*bend)
         if group in (6, 7, 8, 11):
             s = _ramp(.17, .64, t)
             p[ids, 0] += side*s*{6: 2., 7: -2., 8: 3.2, 11: -1.4}[group]
@@ -197,11 +203,6 @@ def _fringe(g):
             depth = {0: 2., 1: 4., 2: 4.4, 6: 4.8, 7: 1.7, 8: 3.5, 11: 3.8}[group]
             _, h, z = p[ids].T
             p[ids, 2] -= depth*_ramp(32, 68, z)*_ramp(1512, 1536, h)*_ramp(1577, 1550, h)
-        # Differentiate the secondary temple curls from the main arc.
-        if group in (4, 5, 10):
-            w = _ramp(.20, .89, t)
-            p[ids, 2] += 3.5*w*np.sin(6*t + .75*group)
-            p[ids, 0] += 3.6*side*w*np.sin(6*t + group)
         if group in (6, 7, 8, 11):
             x, y, z = p[ids].T
             shell = skin(p[ids, :2])
@@ -217,18 +218,36 @@ def _fringe(g):
         if group == 4:
             p[ids, 2] -= 3.6*_ramp(1515, 1460, p[ids, 1])
         opacity = np.minimum(255, 1.20*c[ids, 3])
-        if group in (5, 10):
+        if group == 10:
             opacity *= _ramp(.34, .06, t)
+        if group == 5:
+            # Leave one fine wisp between temple and ear.
+            p[ids, 0] -= side * 2.25*_ramp(.06, .55, t)
+            p[ids, 2] -= 5.4*_ramp(.12, .63, t)
+            opacity *= .66
+        if group == 3:
+            p[ids, 0] += side * 1.1*_ramp(.32, .82, t)
+            p[ids, 1] -= 7.7*_ramp(.55, .95, t)
         if group in (3, 4, 9):
-            opacity = np.minimum(255, 1.52*c[ids, 3])
+            opacity = np.minimum(255, 1.08*c[ids, 3])
         if group in (4, 5):
             opacity *= .90
         if group in (6, 7, 8, 11):
-            opacity *= .82
+            opacity *= .76 if group in (6, 8) else .88
         if group in (0, 1):
             opacity *= (1.0 - .25*_ramp(.24, .60, t))
         c[ids, 3] = np.rint(opacity)
         grid = p[ids].reshape(-1, 7 if group < 2 else 5, 3)
+        if group >= 2:
+            # Straighten the path of the lock without flattening its cross
+            # section. The cheek locks hang more vertically than the fringe.
+            lateral = group in (3, 4, 5, 9, 10)
+            centre = grid.mean(axis=1)
+            f = np.linspace(0., 1., len(grid))
+            smooth = gaussian_filter1d(centre, 4.9 if lateral else 2.7, axis=0)
+            blend = _ramp(.08, .3, f) * _ramp(1.02, .84, f)
+            grid += ((smooth-centre)*blend[:, None])[:, None, :]
+            p[ids] = grid.reshape(-1, 3)
         normal = np.cross(np.gradient(grid, axis=0), np.gradient(grid, axis=1))
         normal = normal.reshape(-1, 3)
         n[ids] = normal / np.linalg.norm(normal, axis=1, keepdims=True)

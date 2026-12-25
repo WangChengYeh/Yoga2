@@ -11,9 +11,10 @@ const part = (text, from, to) => { const a = text.indexOf(from), b = text.indexO
 test('issue 1863: both apps look at the microphone\'s format before tapping it (a Mac without a microphone reports an empty one)', () => {
   for (const f of FILES) {
     const swift = code(f);
-    assert.equal((swift.match(/\.installTap\(/g) || []).length, 1, `${f}: one tap`);
-    assert.doesNotMatch(swift, /installTap\([^)]*format: input\.outputFormat/, `${f}: no tap with an unchecked format`);
-    assert.ok(swift.indexOf('Self.usable(format)') > 0 && swift.indexOf('Self.usable(format)') < swift.indexOf('.installTap('), `${f}: checked first`);
+    const tap = /\.installTap\(|Yoga2Tap\(input/; // the iPhone's goes through AudioGuard.m (issue 2251)
+    assert.equal(swift.split(tap).length, 2, `${f}: one tap`);
+    assert.doesNotMatch(swift, /(installTap|Yoga2Tap)\([^)]*input\.outputFormat/, `${f}: no tap with an unchecked format`);
+    assert.ok(swift.indexOf('Self.usable(format)') > 0 && swift.indexOf('Self.usable(format)') < swift.search(tap), `${f}: checked first`);
     assert.match(swift, /static func usable\(_ format: AVAudioFormat\) -> Bool \{ format\.sampleRate > 0 && format\.channelCount > 0 \}/);
   }
   assert.match(code('mac/Yoga2/SpeechBridge.swift'), /guard Self\.usable\(format\) else \{ return fail\("audio-capture"\) \}/, 'the page is told there is no microphone');

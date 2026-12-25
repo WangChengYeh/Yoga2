@@ -14,7 +14,7 @@ def round_chin(points):
     dy = 3.65 * band * turn * depth
     dx = -direction * 2.35 * band * turn * depth
     pad = ramp(20, 34, u) * ramp(48, 39, u) * ramp(48, 63, z)
-    dz = 2.10 * pad * band
+    dz = 1.1 * pad * band
     # Blend the ridge beneath the centre of the chin.
     edge = np.exp(-((y - 1389) / 12)**2 - ((z - 60) / 13)**2) * ramp(29, 4, u)
     dy += .35 * edge

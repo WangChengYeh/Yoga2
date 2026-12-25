@@ -11,6 +11,11 @@ from glb_edit import Glb
 from weld_seam import read, write_dense
 from luna_willow.compact import save_compact
 from lower import lower_face
+from angle import angle, fillet, taper
+from lip_rims import seat_rims
+from cheek import cheek
+from complexion import complexion
+from flex import jaw_open
 from crown import crown
 from strands import strands
 from jaw_normals import ramp, jaw_normals
@@ -88,6 +93,10 @@ def build(source, output, blocks):
         # Keep the inside of the mouth clear of this second warp.
         if part is parts[0] or part is parts[1] or part is parts[15] or part is patch:
             move += lower_face(closed * 1000 + move)
+            move += angle(closed * 1000 + move)
+            if part is parts[0] or part is parts[1]:
+                move += fillet(closed * 1000 + move)
+            move += taper(closed * 1000 + move)
         if part is parts[8] or part is parts[9]:
             x, y, z = closed.T * 1000
             if part is parts[9]:
@@ -114,6 +123,10 @@ def build(source, output, blocks):
     crown(g)
     strands(g, blocks, scalp)
     parts.append(patch)
+    seat_rims(g)
+    cheek(g, blocks)
+    complexion(g, blocks)
+    jaw_open(g)
     save_compact(g, output)
     print(sha256(output.read_bytes()).hexdigest(), output.stat().st_size)
 

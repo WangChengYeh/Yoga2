@@ -30,5 +30,5 @@ test('issue 1880: out of a show she turns on the spot from the way she faced; th
     for (let i = 0; i < 24; i++) { await settle(50); t.flow.turnLeft; } assert.equal(t.flow.turnLeft, 0);
   } finally { t.end(); }
   // app.js poses her in the lesson: its own turn, and what is left of this one, in one number.
-  assert.match(readFileSync('src/app.js', 'utf8'), /turn \+= levels\?\.turnLeft \|\| 0;[^\n]*\n\s*if \(coachStage && !playMode\?\.active\(\)\) coachStage\.rotation\.set\(0, turn, 0\);/);
+  assert.match(readFileSync('src/app.js', 'utf8'), /toFront = levels\?\.turnLeft \|\| 0; turn \+= toFront;[^\n]*\n\s*if \(coachStage && !playMode\?\.active\(\)\) coachStage\.rotation\.set\(0, turn, 0\);/);
 });

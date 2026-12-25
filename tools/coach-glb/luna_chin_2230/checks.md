@@ -1,47 +1,105 @@
-# Luna 頭部複驗紀錄（#2230）
+# Luna 頭部目視與量測紀錄 · #2230
 
-由 #2242 接續，維持 #2235 的上衣、原先的骨架與嘴型控制。沿用 #2247 的檢查程式與上限。以下為 Linux 的自驗結果，Agent 1 尚須在 Mac 重測並目視複核。保留原有的 `luna-looked.json`。
+本版從 [#2249](https://github.com/WangChengYeh/Yoga2/pull/2249) 接續。請先看[三個鏡位與三種表情](README.md#三種表情的近照)。每張依序是 AI 參照、#2249、本版。AI 是微笑照片，兩版 GLB 以相同鏡頭、光源及表情權重渲染。以下是我在 Linux 上的逐項觀察，專案的 Mac 複核仍待完成。
 
-## 三張 AI 參照與全頭檢查
+## 放大後逐項核對
 
-[本次量測](../luna-match.json)使用 `render_views.mjs --smile` 的 40 張圖，正面由深度圖找模型下顎。下表為平均誤差與第 90 百分位，單位均為毫米。
+| # | 檢查處 | 目視 | 我看到的差異 |
+| --- | --- | --- | --- |
+| 1 | 臉、耳前、下顎和脖子 | 像 | [閉嘴正面](review/close-idle-front.jpg)可以從兩頰沿下顎看到頸部，原本黃白臉邊接灰褐脖子的色帶消失。[張嘴側面](review/close-open-side.jpg)沒有出現舊版唇片後方的粉紅斜邊。 |
+| 2 | 45° 下顎角 | 像 | [微笑](review/close-45.jpg)和[張嘴](review/close-open-45.jpg)時，耳垂下方順著鬢髮往下巴收。#2249 那段凸起、接著突然凹進去的亮脊已收平。 |
+| 3 | 正面兩頰到下巴 | 像 | [微笑正面](review/close-front.jpg)的兩側轉折連成弧，下巴後方不再露出一大片深色下顎。[張嘴正面](review/close-open-front.jpg)畫面右邊仍有淡淡的下顎陰影。 |
+| 4 | 嘴角外側和笑時的折線 | 像 | [閉嘴側面](review/close-idle-side.jpg)和[微笑側面](review/close-side.jpg)沒有看到從嘴角往下延伸的長折線。保留笑時嘴角本身的陰影。 |
+| 5 | 耳上髮量 | 像 | [正面](review/compare-front.jpg)的耳輪上方收窄，兩側髮際順著太陽穴進入耳前，保留原來的頭頂和髮髻。 |
+| 6 | 額前與兩側髮絲 | 像 | [斜側](review/compare-45.jpg)的鬢髮能看見底下皮膚，向臉頰彎回的粗黑髮束變淡。瀏海仍比 AI 圖梳得整齊。 |
 
-| 部位 | 本次平均 / P90 | 上限 |
-| --- | ---: | ---: |
-| [正面髮頂](match-front.jpg) | 2.54 / 4.40 | 3.5 / 6 |
-| 正面臉頰 | 1.72 / 3.00 | 2 / 3.5 |
-| 正面下顎與下巴 | 1.35 / 2.41 | 2 / 3.5 |
-| [斜側臉頰到下巴](match-45.jpg) | 0.55 / 1.36 | 1 / 2 |
-| 斜側下巴下緣 | 0.84 / 1.75 | 1.8 / 3 |
-| [側面髮頂及髮髻](match-side.jpg) | 1.64 / 3.00 | 3.5 / 6 |
-| 側面後腦 | 1.41 / 3.39 | 3.5 / 6 |
-| 側面嘴到下巴 | 0.88 / 1.40 | 1 / 2 |
-| 側面下巴下緣 | 0.99 / 1.57 | 1.8 / 3 |
+## 參照圖和輪廓
 
-- 正面選中 0°。8 mm 內最尖折角 17.2°，參照為 13.8°，上限 18°。額外看鄰近角度，−3° 為 14.8°，+3° 仍有 20.7°，可再修左頜。正式選角通過不代表所有角度都低於 18°。
-- [前次審查](https://github.com/WangChengYeh/Yoga2/issues/2230)在 Mac 量得正面下顎 2.4 / 4.6、轉角 24°、斜側下緣 1.4 / 3.04。舊的 [#2222 紀錄](before-match.json)用舊正面圖和 MediaPipe 下顎，不能拿來直接比較。新舊正面參照只在髮髻處有差別，配準方法及髮高見 [README](README.md)。
-- 斜側自動選中 42°，側面 83°。斜側圖的臉與後腦視向有差異，該角度的髮頂 10.19 / 21.68 和後腦 18.18 / 25.43 仍有距離，依專案規則僅列出。側面仍以原來的 ai-side.png 為準。
-- [另一套固定鏡位量測](contours.json)從 #2222 的臉固定配準，使用較小的笑容。正面頭部上方兩側平均誤差 5.11 → 2.70 mm，斜側下巴到頸部 2.54 → 1.39，固定側面下巴到頸部 6.35 → 3.50，前頸 15.62 → 9.02。固定側面後腦 14.74 → 19.10，髮髻 12.69 → 15.49，與參照的距離反而增加。這套圖和第 8 項表情、轉角、縮放不同。
+[正面](match-front.jpg)、[斜側](match-45.jpg)、[側面](match-side.jpg)已逐張看過。眼窩在眼睛高度，側面鼻尖較尖、鼻樑較直。笑容比照片窄一點，牙齒較明亮。固定角度的照片和下表的自動配準分開處理，AI 斜側的後腦與臉朝向不同，依專案標準只計下臉和下緣。正面與側面參照的髮頂在這次配準後相差 1.34 mm。
 
-## 目視記錄
+第 8 項採原始[量測上限](../match-limits.json)，[本次輸出](../luna-match.json)的平均與第 90 百分位如下。長度單位為毫米。
 
-[正面](review/compare-front.jpg) · [45°](review/compare-45.jpg) · [側面](review/compare-side.jpg) · [背面](review/compare-back.jpg) · [六張確認照](confirm.jpg) · [手機大小的 App](phone.png)
+| 選角 | 部位 | 平均 / P90 | 上限 |
+| --- | --- | ---: | ---: |
+| 0° | 頭頂 | 3.10 / 4.71 | 3.5 / 6 |
+| 0° | 臉頰 | 1.36 / 2.61 | 2 / 3.5 |
+| 0° | 下顎和下巴 | 1.02 / 2.49 | 2 / 3.5 |
+| 42° | 臉頰到下巴 | 0.40 / 0.94 | 1 / 2 |
+| 42° | 下巴下緣 | 0.69 / 1.15 | 1.8 / 3 |
+| 83° | 嘴巴到下巴 | 0.91 / 1.47 | 1 / 2 |
+| 83° | 下巴下緣 | 0.86 / 1.42 | 1.8 / 3 |
+| 83° | 髮頂 | 1.23 / 2.58 | 3.5 / 6 |
+| 83° | 後腦 | 1.33 / 3.68 | 3.5 / 6 |
 
-下巴由嘴角下方朝中間收，底部的兩個方角已變圓。斜側下顎仍比參照突出，放大有很淡的接縫。臉型在耳上較窄，兩側髮量仍比 AI 圖多。眼睛高度相近，眉尾和眼尾角度有差，鼻尖比正面圖窄，嘴巴笑時露齒較多。正面眼、鼻、嘴平均差 3.01、3.32、3.53 mm，斜側分別為 2.11、1.53、3.06 mm。保留眼鼻定位與嘴角，輕收唇中央。
+[深度轉角檢查](check_turns.py)讀取同一 GLB 的三張深度圖，每張各取 191 點。視角 −3°、0°、+3° 的下巴轉角從 #2249 的 14.8°、17.2°、20.7° 變為 **15.8°、16.5°、17.4°**。三組都在 18° 內，−3° 比上版多了 1°。
 
-後腦深褐色髮流往上收，髮髻比 AI 圖方。後頸的橫線與 45° 外凸髮尾消失，髮片到細絲的交界仍有一小段較直。耳上仍有細亮線，耳釘靠外，鬢髮較少。瀏海貼近額頭，側面可看見分開的細絲。手機畫面來自 Chromium 390 × 844，能看整體頭身比例，無法靠它分辨細小接縫。本輪沒有實機 iPhone 測試。
+第 7 項的[輪廓圖](outline.svg)另以 3 mm 相鄰線段檢查眼窩和嘴下的折角。+45° 閉嘴、微笑、全笑的凹點均在眼睛下 1 mm，−45° 分別為上方 0.5、2、2 mm。最大折角 27.4° 在 +45° 全笑。對專案基準的最大位置差為 9.96 mm（+35° 閉嘴，眼上 46 mm 處）。兩個輪廓測試檔共 30 項通過。
 
-## 造型與回歸檢查
+## 模型與遊戲畫面
 
-- 重建兩次 SHA-256 都是 `8234ed3944c0f9641866102291e7e46d8c98d46216ac11d9e51857df62d3b2b4`。52 個關節、綁定矩陣、權重、UV、面索引與 mouthOpen 增量不變。身高 1646.417 mm，最低變動點原高 1326.424 mm。229 對接縫在原形與兩組嘴型均重合，八種口型每種檢查 190,259 個面，無新增翻面或塌面。
-- 初次收下巴時，只移動外皮，閉嘴兩側出現階梯。改為口周兩層一起移動。新增 [補片覆蓋檢查](lip_cover.py)，在正面下唇兩側統計補片超出底層 9 mm 的像素取樣。依閉嘴權重 0、0.21、0.5、0.75、1，問題版本為 0、3、32、75、204，修正後五種皆為 0。
-- 相對 #2242，266 個額前髮絲頂點到額頭的前後距離中位數由 9.78 降至 2.00 mm，最大值由 14.77 降至 3.30 mm。鬢髮兩組紋理的細絲由 19、7 條減為 11、5 條。衣服、身體貼圖未重編。
-- #2222 上背 20 截面左右平均差 0.174 mm、最大差 0.448 mm。領口衣色權重超過 10% 的樣本 0 / 17,826。腋下每側各 161 個截面均有完整衣緣，最大跳動 1 mm。
-- [輪廓點圖](outline.svg)及眼凹點共 30 個測試通過。閉嘴、微笑、全笑的眼凹點依次為 +45° 的 +1、+1、+1 mm，−45° 的 −0.5、−2、−2 mm。下唇到下巴最大折角 28.3° 出現在 +45° 全笑，低於 30°。相對 main 最大位移為正面另一側閉嘴的 5.21 mm。側面鼻樑處的凹點依專案僅列出。
+- GLB 重建兩次逐位元相同，SHA-256 為 `6bc962033849de668844cd07dc61ad27ad1d35bccdbc02c772fc736db6886958`。12,361,484 / 12,471,000 bytes，190,259 / 190,259 面。glb-ok 全過，臉部相鄰法線平均夾角 2.56°，上限 3°。
+- 身高 1646.417 mm。52 個關節、綁定、權重、UV、索引、衣服圖集、嘴部中央開口動作保持不變。張嘴只修外側下顎的位移，五個閉嘴權重均無超出補片的取樣。八種嘴型沒有新增翻面或塌陷。
+- 229 組頭身接點在原形及兩個動作均重合，法線與 RGB 都一致。4,532 個 Body 和 13,985 個 Head 頂點色有變動，已逐點重算並檢查衣服相鄰三角面。#2222 上背左右差平均 0.174 mm、最大 0.448 mm。17,826 個領口樣本中沒有衣色權重超過 10% 的樣本。兩側各 161 條袖口樣本均無多邊或斷邊。
+- 已看完[六張確認照](confirm.jpg)、舉手與動作圖。正背面全身上衣與短褲和前版相同。兩耳後到髮髻沒有新接線或菱形色塊，後腦中央仍有規整的縱向髮流。後頸有長短不同的細髮，未見黃邊或頸部中斷。額前髮色是褐色，兩側細絲透膚。
+- [遊戲畫面](phone.png)來自 Chromium 390 × 844 視窗。臉和脖子同色，頭部沒有顯得過寬。畫面細節受解析度限制，接縫判讀以九張近照為主。未使用實體 iPhone。
 
-## 送審時的專案檢查
+## 測試和動作檢查
 
-- glb-ok 的 29 項都過，檔案 12,374,360 / 12,471,000 bytes，三角面 190,259 / 190,259。六張確認照已重拍，手機尺寸 App 載入的指紋與成品一致。
-- test:pose-review 完成。Luna 共 55 個停留點、275 個視角，180 項量測均符合。阿中 180 項符合，阿橘仍有 15 項未達，這兩款模型沒有變動。
-- npm run check 中，第 8 項的自動數值比對通過。缺少本版 Mac 目視簽認，tests/face-match.test.js 的簽認檢查仍紅。離場及導覽兩個檔案以原先 5 秒時限單跑，7 項通過。
-- 依要求先送 PR，完整 check、test:slow 與 test:pose-sheet 收尾結果請見 PR 最新說明。未更動檢查門檻。
+1. `glb-ok` 共 29 項通過。下方保留全部結果。場景中的顯示身高為 1.72 m，與 GLB 綁定座標的高度分開計算。
+2. `npm run check` 整批結果為 **pass 2271 / fail 1 / cancelled 0 / skipped 24**。初跑兩個遊戲操作測試（#1876、#1954）在同時渲染時超過 5 秒。逐檔用原本的 5000 ms 限制重跑，兩檔共 4 項通過。0.20.55 整批重跑兩項也都通過。仍待處理的是 `tests/face-match.test.js` 的 #2218 目視簽核。新模型的數據已寫入 `luna-match.json`。[流程](../../../docs/GLB_CHANGE.md)指定 Mac 複核後填寫 `luna-looked.json`，本次保留原紀錄，沒有代簽。更新到 0.20.54 時，另外執行其影響範圍的測試，60 項通過、1 項需要 Mac。同步 0.20.55 時另驗證異動的單元測試與下載、頭像測試，24 項通過、3 項需要 JDK、Android SDK 或 Mac。測試門檻均未改。
+3. `npm run test:slow` 為 **pass 21 / fail 0 / cancelled 0 / skipped 1**。跳過的是需要 Mac 與 Blender 的服裝回讀。含 0.20.55 新增的 5 項 iOS 測試。
+4. `npm run test:pose-sheet` 共四人，每人 58 格。檢視四張長圖時沒有看到新的染髮漏塊或衣服大面積串色。逐類結果如下。
+5. `npm run coach` 58 個姿勢未報皮膚或衣物破裂。已檢視動作總覽及 [confirm.jpg](confirm.jpg)。使用 Linux Chromium 軟體渲染。
+6. `npm run test:pose-review` 產出 96 個檔案。Luna 共 55 個定格、每個五個鏡頭，180 項動作檢查沒有異常。看過肩膀、腋下、上舉、下蹲和屈膝的畫面，沒有看到新破面或衣服穿出。其他角色中阿中沒有異常，阿橘另有 15 個定格被標記。這次只改 Luna。
+7. 眼眶、折角及平滑度已做自動檢查並看過 [outline.svg](outline.svg)。
+8. 三個角度的 AI 比對在 Linux 完成，數字和肉眼觀察見上。Mac 複核待辦。
+
+### 四人姿勢圖取樣
+
+```text
+  ok   cloth left unrecoloured: 0.000% of 1665175 texels (limit 0.500%)
+  ok   skin recoloured as cloth: 0.000% of 3206160 texels (limit 0.050%)
+  ok   charcoal shorts cloth painted the top colour: 0.000% of 1665175 texels (limit 0.050%)
+  ok   lavender top cloth painted the shorts colour: 0.000% of 1665175 texels (limit 0.050%)
+  ok   hair left unrecoloured: 0.864% of 5886684 texels (limit 2.000%)
+  ok   hair strands left unrecoloured: 0.000% of 41604 texels (limit 2.000%)
+  ok   foe hair not blond on screen: 0.059% of 15325 pixels (limit 2.000%)
+  ok   neck recoloured as hair: 0.000% of 29512 texels (limit 0.100%)
+  ok   face recoloured as hair: 0.000% of 1541121 texels (limit 0.100%)
+```
+
+### glb-ok 全部結果
+
+```text
+public/models/luna-v2.glb
+ ok   bytes              12361484       <= 12471000                            GLB file size (12.36 MB)
+ ok   triangles          190259         <= 190259                              triangles in all mesh primitives
+ ok   face-light         2.56           < 3                                    lower face: mean angle between neighbouring normals, degrees (no creases under a side light)
+ ok   wrist-Left         2.7            < 4                                    Left wrist: deepest notch in the outline, mm
+ ok   wrist-Right        3.2            < 4                                    Right wrist: deepest notch in the outline, mm
+ ok   bust               0.7031         > 0.697                                bust: height of its most forward point, share of her height (lifted, not drooping)
+ ok   belly              0.1051         < 0.115                                belly: front to back at the waist, share of her height
+ ok   crotch             0.4527         > 0.45                                 crotch: its height, share of her height (not a long trunk on short legs)
+ ok   hips               0.2093         < 0.215                                hips: widest from side to side, share of her height
+ ok   calf               0.0517         < 0.053                                calf: one leg's width at 18 % of her height, share of her height
+ ok   back               0.0095         < 0.015                                upper back behind the small of the back, share of her height
+ ok   ears               1.086          < 1.13                                 ears: width over the ears / width of the face in front
+ ok   knee-Left          0.22 / 0.79    past > 0.7, the two sum to 1 ± 0.1     Left knee: shin's share of the skin 2 cm before / past the joint
+ ok   knee-Right         0.21 / 0.78    past > 0.7, the two sum to 1 ± 0.1     Right knee: shin's share of the skin 2 cm before / past the joint
+ ok   arm-round-Left     1.06           0.87 – 1.15                            Left upper arm: section, front-to-back / up-and-down
+ ok   arm-corners-Left   1.16           < 1.3                                  Left upper arm: outline's furthest / nearest distance from the section's middle (no corners)
+ ok   arm-girth-Left     25.8           23 – 26.5                              Left upper arm: girth of the section, cm (not a stick, not heavy)
+ ok   forearm-Left       0.834          < 0.89                                 Left forearm's outline / upper arm's
+ ok   arm-even-Left      2.3            < 5.5                                  Left arm: largest bump along the arm, mm
+ ok   elbow-Left         0.19 / 0.8     past < 0.88, the two sum to 1 ± 0.08   Left elbow: forearm's share of the skin 2 cm before / past the joint
+ ok   arm-round-Right    1.07           0.87 – 1.15                            Right upper arm: section, front-to-back / up-and-down
+ ok   arm-corners-Right  1.28           < 1.3                                  Right upper arm: outline's furthest / nearest distance from the section's middle (no corners)
+ ok   arm-girth-Right    24.3           23 – 26.5                              Right upper arm: girth of the section, cm (not a stick, not heavy)
+ ok   forearm-Right      0.822          < 0.89                                 Right forearm's outline / upper arm's
+ ok   arm-even-Right     2.4            < 5.5                                  Right arm: largest bump along the arm, mm
+ ok   elbow-Right        0.2 / 0.81     past < 0.88, the two sum to 1 ± 0.08   Right elbow: forearm's share of the skin 2 cm before / past the joint
+ ok   skin               37 holds       no hip, knee or ankle failures         skin in every distinct lesson hold (#2060)
+ ok   top-back           0.049          < 0.15                                 top: share of the back's sides painted as the top (racerback)
+ ok   top-hem            1.071 / 1.071  both < 1.073, within 0.005             top: hem height front / back, m
+the coach's GLB is OK
+```

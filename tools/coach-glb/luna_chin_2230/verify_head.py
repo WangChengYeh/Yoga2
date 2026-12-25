@@ -40,9 +40,31 @@ def fixed_data(before, after, parts):
     require(set(changed_images) <= {1, 3}, 'an image outside the head or hair changed')
     print('Changed image indices:', changed_images, '(body/clothing atlas 0 unchanged)')
 
-    # Only the fringe (17) can change vertex colour, and only the closed
-    # lip cover (20) can change its closed-position target. Preserve mouthOpen.
+    # Besides the skin grade, allow fringe colour and only the closed
+    # lip cover (20) can change its closed-position target. Verify jaw motion separately.
     editable = {parts[17]['attributes']['COLOR_0'], parts[20]['targets'][1]['POSITION']}
+    # Accept the deterministic skin grade only after reproducing both entire
+    # arrays and checking every triangle which touches the original fabric.
+    from verify_complexion import verify_complexion
+    editable.update(verify_complexion(before, after, parts))
+    # The original mouth animation controls the central lip, teeth and tongue.
+    # Verify every jaw correction against the source deltas, including zeros.
+    from flex import flexed
+    for p in parts[:2]:
+        key = p['targets'][0]['POSITION']
+        rest = read(after, p['attributes']['POSITION'])
+        old, new = read(before, key), read(after, key)
+        require(np.array_equal(new, flexed(rest, old)), 'unexpected jaw animation')
+        changed = np.any(old != new, axis=1)
+        points = (rest.astype(float) + old) * 1000
+        require(np.all(abs(points[changed, 0] - 2.946) > 21), 'lip centre moved')
+        require(np.all(points[changed, 1] > 1360) and np.all(points[changed, 1] < 1450),
+                'opening changed outside the jaw')
+        require(np.array_equal(old[:, 2], new[:, 2]), 'changed opening depth')
+        require(np.all(old[changed, 1] <= new[changed, 1]) and np.all(new[changed, 1] < 0),
+                'unexpected vertical jaw motion')
+        require(np.linalg.norm(new-old, axis=1).max() < .0025, 'large jaw animation change')
+        editable.add(key)
     for part in parts:
         editable.update(part['attributes'][key] for key in ('POSITION', 'NORMAL'))
     a, b = before.j['accessors'], after.j['accessors']
@@ -55,7 +77,7 @@ def fixed_data(before, after, parts):
         if i not in editable:
             require(np.array_equal(read(before, i), value), f'unexpected change to accessor {i}')
     count = len(before.j['skins'][0]['joints'])
-    print(f'{count} joints, bind matrices, weights, UVs, indices and mouthOpen deltas unchanged')
+    print(f'{count} joints, bind matrices, weights, UVs, indices and central mouth motion unchanged')
 
 
 def poses(g, part):
@@ -92,6 +114,10 @@ def check(before, after):
     body, head = [poses(after, p) for p in parts[:2]]
     a, b = np.array(ring).T
     require(np.array_equal(body[:, a], head[:, b]), 'body/head seam separated')
+    colours = [read(after, p['attributes']['COLOR_0']) for p in parts[:2]]
+    require(np.array_equal(colours[0][a, :3], colours[1][b, :3]), 'body/head colour seam')
+    print(f'All {len(a)} seam samples have identical RGB.')
+
     def split_normals(g):
         normals = [read(g, p['attributes']['NORMAL']) for p in parts[:2]]
         return np.linalg.norm(normals[0][a] - normals[1][b], axis=1)

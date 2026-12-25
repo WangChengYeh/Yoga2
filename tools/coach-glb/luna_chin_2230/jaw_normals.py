@@ -44,7 +44,7 @@ def jaw_normals(g):
     # Use only mesh neighbours so a nearby fold cannot leak into the jaw.
     src = faces.ravel()
     dst = np.roll(faces, -1, axis=1).ravel()
-    for _ in range(12):
+    for _ in range(30):
         nearby = np.zeros_like(totals)
         np.add.at(nearby, src, smooth[dst])
         np.add.at(nearby, dst, smooth[src])
@@ -60,6 +60,30 @@ def jaw_normals(g):
     # Keep authored lighting at the joins to the original skin around the lips.
     weight *= (1 - .96 * ramp(41, 62, z) * ramp(1397, 1411, y))
     weight *= 1 - .72 * ramp(1391, 1419, y)
+    edge = ramp(1362, 1392, y) * ramp(1458, 1419, y) * ramp(-34, 4, z) * ramp(69, 46, z)
+    weight = np.maximum(weight, .93 * edge)
+    rim = ramp(1383, 1397, y) * ramp(1451, 1410, y) * ramp(20, 34, side) * ramp(77, 59, z) * ramp(23, 43, z)
+    weight = np.maximum(weight, .77 * rim)
+    smooth[:, 1] -= .105 * rim
+    # In the closed coordinate system the lower side of a smile curves
+    # from the chin pad (28,1406,72) towards the ear (40,1416,66).
+    # Carry the smooth normal over the whole turn, including the front
+    # slope. Stop before reaching the lip sheet above it.
+    u = side - 28
+    h = y - 1406 - .70*u
+    bend = np.exp(-(u/14)**2 - ((z-71)/10)**2 - (h/9.7)**2)
+    bend *= ramp(1375, 1391, y)*ramp(48, 60, z)*ramp(10, 23, side)*ramp(84, 75, z)*ramp(1424, 1412, y)
+    bend *= ramp(5., -1.5, h)
+    bend *= np.where(x > 0, 1., .67)
+    weight = np.maximum(weight, np.minimum(1., .92*bend))
+    smooth[:, 1] -= .48*bend
+    # Ease the shadow across the neck immediately behind the jaw.
+    throat = ramp(1363, 1394, y)*ramp(1433, 1412, y)*ramp(21, 33, side)
+    throat *= ramp(55, 46, side)*ramp(33, 7, z)*ramp(-44, -17, z)
+    smooth[:, 1] += .18*throat
+    smooth[:, 2] += .36*throat
+    weight = np.maximum(weight, .94*throat)
+    smooth = unit(smooth)
     ids = [p['attributes']['NORMAL'] for p in parts]
     normals = np.vstack([read(g, i) for i in ids])
     source = normals[first].astype(float)
