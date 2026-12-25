@@ -2,15 +2,15 @@
 // (devices/platform/remote-switch.js), the commands (remote-commands.js) and the answers (remote-http.js). Loaded only in an app that has the
 // server. The native side calls window.__yoga2Remote.handle(request); an app whose WebView cannot wait for a promise (Android) calls
 // handleFor(id, request) and gets it back by its number (remote-switch.js giveAnswer).
-import { COURSE, COURSES, ALL_LESSONS, COURSE_DURATION, LESSONS, courseFrame, courseOf, courseURL } from '../coach/lesson/course.js?v=0.20.71';
-import { el } from '../devices/display/dom.js?v=0.20.71';
-import { setupRemoteSwitch, giveAnswer, takeLater, remoteNative } from '../devices/platform/remote-switch.js?v=0.20.71';
-import { setupCloudSwitch } from '../devices/platform/cloud-switch.js?v=0.20.71';
-import { createRemoteCommands } from './remote-commands.js?v=0.20.71';
-import { createPages, createRemoteDiary } from './remote-diary.js?v=0.20.71';
-import { createRemoteHttp } from './remote-http.js?v=0.20.71';
-import { createMacAI } from './mac-ai.js?v=0.20.71';
-import { setupAIMode } from './ai-mode.js?v=0.20.71';
+import { COURSE, COURSES, ALL_LESSONS, COURSE_DURATION, LESSONS, courseFrame, courseOf, courseURL } from '../coach/lesson/course.js?v=0.20.72';
+import { el } from '../devices/display/dom.js?v=0.20.72';
+import { setupRemoteSwitch, giveAnswer, takeLater, remoteNative } from '../devices/platform/remote-switch.js?v=0.20.72';
+import { setupCloudSwitch } from '../devices/platform/cloud-switch.js?v=0.20.72';
+import { createRemoteCommands } from './remote-commands.js?v=0.20.72';
+import { createPages, createRemoteDiary } from './remote-diary.js?v=0.20.72';
+import { createRemoteHttp } from './remote-http.js?v=0.20.72';
+import { createMacAI } from './mac-ai.js?v=0.20.72';
+import { setupAIMode } from './ai-mode.js?v=0.20.72';
 
 const IDLE = 10 * 60000, LOOK = 2000, SHOWN = 6000, BEFORE = 'yoga2.remote.before'; // an AI that asks nothing for so long is gone; between two poses kept; how long the mark stays
 const BEHIND = '#e6efe4', // the hall's 3D has no background of its own: the page's colour behind it, not a JPEG's black
