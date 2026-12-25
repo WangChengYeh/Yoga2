@@ -1,6 +1,43 @@
 # 讓 AI 操作（REST 和 MCP）
 
-App 裡有一個小 server，讓使用者自己的 AI 操作 App：上課、走小鎮、移動鏡頭、讓教練說話、看 3D 畫面。issue 2271。iPhone 有；Android 照這份的介面做；網頁版和 Mac、Windows 沒有。
+兩種連法，指令是同一份：**同一個 Wi-Fi**（下面第一部分，issue 2271）和**雲端的 AI**（[Claude 和 ChatGPT 的 connector](#雲端的-aiclaude-和-chatgpt)，issue 2297）。
+
+App 裡有一個小 server，讓使用者自己的 AI 操作 App：上課、走小鎮、移動鏡頭、讓教練說話、看 3D 畫面。issue 2271。iPhone 和 Android 有；網頁版和 Mac、Windows 沒有。
+
+## 打開之前，先講明所有資訊都會給外部的 AI
+
+ChengYeh（2026-12-25）：「開啟時必須講明，所有資訊都給外部LLM」「可以把所有的資料都給AI, 包含相機畫面」。
+
+兩種連法都一樣：每次從關到開，先出現說明（`#ai-consent`），按「同意並開啟」才會開；按「取消」就維持關著。原生端要收到同意的記號才開（`RemoteGuard` 的 `agreed`／`AGREED`、`src/devices/platform/ai-consent.js`），以前開著的人更新後是關著。說明的意思改了，記號就換一個號碼，每個人再問一次。
+
+## App 和外部 AI：誰看得到、誰能開關
+
+| | 平常（沒有外部 AI） | 外部 AI 連上時 | 誰能開關 |
+|---|---|---|---|
+| **3D 畫面**（教練和場景） | 只在手機上 | `screenshot` 拿一張 JPEG | — |
+| **相機畫面**（使用者本人） | 只在手機上算姿勢，不存、不送 | `camera_picture` 拿一張 JPEG；拿的時候畫面上寫「外部 AI 正在看相機」。相機沒開就回答沒開，不給舊的 | 打開：只有使用者自己按。關掉：使用者，或 AI 用 `camera_off` |
+| **姿勢** | 在手機上算，給提醒和分數用 | `get_pose`：關節、分數、提醒的話；這堂課的紀錄在 `get_context` | 跟著相機 |
+| **嘴巴有沒有在動** | 看到嘴巴在動才聽（[VOICE.md](VOICE.md)） | 不變 | 跟著相機 |
+| **App 的麥克風** | 聲音轉成字，做口令和回答；錄音不存 | AI 拿得到**辨識出來的字**（`get_talk`），拿不到錄音 | 使用者，或 AI 用 `set_microphone`；相機關著時 AI 開不了，因為那樣會連相機一起打開 |
+| **外部 AI 自己的麥克風** | — | 是那個 AI 的 App 在聽，和 Yoga 無關。它自己在聽時，先把 App 的麥克風關掉，才不會兩邊都回答 | 在那個 AI 的 App 裡 |
+| **教練的聲音** | 口令、提醒、回答 | 只有一個聲音：AI 要說的話用 `say` 交給教練，`is_speaking` 問她講完沒 | 使用者 |
+| **App 自己的 AI**（本機） | 在手機上回答和給提醒 | 還是照常；兩邊會搶著回答時，AI 用 `set_local_ai` 關掉它 | 使用者，或 AI |
+| **課程、設定、裝置** | 在手機上 | `get_context` 一次給齊 | `set_option` 等 |
+
+AI 關掉的麥克風和本機 AI，在開關關掉、AI 十分鐘沒有動靜，或 App 被系統關掉後重新打開時，會還原成使用者原來的樣子；使用者中間自己改過的不動（`createBorrowed`）。
+
+**不給**：key、密碼、登入資料、麥克風的錄音。錄音不給是因為 Claude 的文件只寫了收文字和圖，ChatGPT 的沒寫能收聲音，給了也聽不到。
+
+### 本機 AI 和外部 AI 的差別
+
+| | App 自己的 AI | 外部 AI（Claude、ChatGPT） |
+|---|---|---|
+| 在哪裡跑 | 手機上，資料不離開手機 | 那家公司的雲端 |
+| 拿到多少 | 精簡：現在的姿勢、這個動作、最近幾句話（它一次讀得下的很少） | 完整：`get_context` 給整堂課、姿勢紀錄、說過的話、設定 |
+| 看得到畫面嗎 | 看不到，只有關節的數字 | 看得到相機和 3D 畫面 |
+| 適合 | 上課中馬上提醒、離線也能用 | 看整堂課、給長一點的建議、操作 App |
+
+`get_context` 內容長，每頁約 2 萬字（Claude 的 App 單次約 15 萬字，Claude Code 約 2.5 萬 token；ChatGPT 沒有寫上限），有下一頁時回答裡有 `next`，不會默默截斷。之後用 `since` 只拿新的。姿勢每 2 秒記一筆，和說過的話都只放在記憶體，開關一關就清掉（`src/flow/remote-diary.js`）。
 
 ## 使用者怎麼開
 
@@ -25,6 +62,7 @@ ChengYeh（2026-12-25）：「你负责听，然后把想要做的事情交给 A
 | `GET /agent.md` | 給 AI 的完整說明，從指令清單產生 |
 | `GET /tools`、`POST /tools/<指令>` | 全部指令；做一個指令，內容是參數的 JSON |
 | `GET /state`、`/lessons`、`/levels`、`/screenshot` | 現在、課程、關卡、3D 畫面（JPEG，長邊最多 1024） |
+| `GET /context`、`/pose`、`/talk`、`/camera` | 完整資料、姿勢、說過的話、相機畫面（JPEG，長邊最多 768） |
 | `POST /mcp` | MCP，Streamable HTTP，回答一律是 JSON，不開串流、沒有 session |
 
 MCP 接兩代：[2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)（每個要求自己帶版本，`server/discover`）和 2025 的三版（先 `initialize`）。用 Claude Code 接：
@@ -35,20 +73,22 @@ claude mcp add --transport http yoga http://<手機的位置>:47200/mcp --header
 
 指令只有一份清單，在 `src/flow/remote-commands.js`；REST、MCP 和說明都從它來，加指令只改那裡。每個指令走的路和按按鈕、說口令一樣；小鎮和關卡的直接用教練原本的工具（`src/coach/talk/coach-tools.js`）。
 
-**不開放**：相機和麥克風、相機畫面、回報問題（會公開上傳）、刪除或上傳使用者的東西、拍照存檔、房間裡的選擇（會放走寵物、移除造型）、這個開關和 key。
+**不開放**：打開相機、回報問題（會公開上傳）、刪除或上傳使用者的東西、拍照存檔、房間裡的選擇（會放走寵物、移除造型）、這個開關和 key。
 
 ## 怎麼保護
 
 | 規則 | 在哪 |
 |---|---|
-| 預設關著，只有使用者能開 | `ios/Yoga2/RemoteServer.swift` |
+| 預設關著，只有使用者能開 | iPhone `ios/Yoga2/RemoteServer.swift`；Android `RemoteBridge.java` |
 | 只收同一個 Wi-Fi：從 Wi-Fi 的位址進來、對方在同一個網段。行動網路、VPN、別的網段不收 | `RemoteGuard.onWiFi` |
 | 帶 `Origin` 的（瀏覽器裡的網頁）和 `Host` 不是這支手機位置的，403 | `RemoteGuard.refuses` |
 | 沒有 key 或不對，401，內容不讀 | 同上 |
-| key 在手機上產生（約 128 位元），只存在這支手機的鑰匙圈，不進備份、日誌、除錯包和截圖；頁面上蓋著，按了才看得到 | `RemoteKey`、`src/devices/platform/remote-switch.js` |
+| key 在手機上產生（約 128 位元），只存在這支手機：iPhone 在鑰匙圈，Android 在 App 自己、不會備份也不會搬到新手機的資料夾（`getNoBackupFilesDir`）。不進日誌、除錯包和截圖；頁面上蓋著，按了才看得到 | `RemoteKey`、`src/devices/platform/remote-switch.js` |
 | 標頭最多 16 KB、內容 64 KB、同時 8 個、每個 30 秒 | `RemoteGuard`、`RemoteServer` |
 
-**知道的限制**：是 http，沒有加密，同一個 Wi-Fi 裡有心的人看得到 key，所以只在自己的 Wi-Fi 開。連上的 AI 看得到 3D 畫面和上課進度，會送到那個 AI 的公司；選單和隱私權政策都有寫。
+兩支手機的規則是同一套，各寫一份：`ios/Yoga2/RemoteGuard.swift` 和 `android/…/RemoteGuard.java`，改一份就要改另一份。Android 的測試真的把 server 開起來、連進去試（`tests/java/RemoteServerTest.java`）；真手機用 `scripts/android-remote-test.mjs`。Android 關掉開關或離開畫面時，正在連的也馬上切斷。
+
+**知道的限制**：是 http，沒有加密：同一個 Wi-Fi 裡有心的人看得到 key，**也看得到經過的相機畫面和說過的話**，所以只在自己的 Wi-Fi 開。經過主機的那條路有加密。
 
 ## 原生端和頁面怎麼接
 
@@ -58,6 +98,49 @@ claude mcp add --transport http yoga http://<手機的位置>:47200/mcp --header
 - 原生 → 頁面：`await window.__yoga2Remote.handle({ method, path, headers, body })`，回 `{ status, type, body, base64?, headers? }`。`headers` 的名字用小寫，不含 `authorization`。不能等 promise 的 WebView 叫 `handleFor(號碼, 要求)`，回答從 `Yoga2RemoteNative.answer(號碼, JSON 文字)` 來。
 - 頁面還沒載好（包括換課程）：回 503。
 
+## 雲端的 AI（Claude 和 ChatGPT）
+
+```
+Claude / ChatGPT ──https /mcp（OAuth）──▶ 主機（report-server）◀──WebSocket（手機主動連出）── iPhone App
+```
+
+手機不用在 Wi-Fi，行動網路也可以。只給主機的主人自己用：要先配對，而且 App Store 版看不到這個開關（TestFlight 和開發版才有）。
+
+### 第一次設定
+
+1. 主機的 Mac：`python3 report-server/cloud_remote.py on`，再 `python3 report-server/cloud_remote.py pair`，會印出配對碼（10 分鐘內用一次）。
+2. iPhone：⋯ →「語音與 AI」→ 打開「讓雲端的 AI 操作」→ 輸入配對碼。
+3. 在 Claude 或 ChatGPT 加一個自訂 connector：名稱填「Yoga 3D City」，網址在 App 同一區，按「複製網址」。網址是主機告訴 App 的，裡面沒有 key。有得選登入方式就選 OAuth。
+4. 登入頁會要登入碼：在 App 按「登入碼」，5 分鐘內輸入。在同一支手機上做也可以：先按登入碼、記下來，再切過去，App 到背景時碼還有效。ngrok 免費網址第一次會先出現一頁警告，按「Visit Site」。
+
+| | 在哪裡加 |
+|---|---|
+| Claude | claude.ai → Customize → Connectors → Add custom connector。OAuth client 選「Claude's OAuth client」 |
+| ChatGPT | chatgpt.com/plugins → ＋ → Add custom MCP server。2026-12-25 查到的說明只寫 Business、Enterprise、Edu 可以用；Plus 和 Pro 沒有寫 |
+
+### 關掉
+
+- App 關掉開關：手機掛斷，AI 只會收到「手機現在連不到」。
+- App 按「全部登出、換 key」：所有 AI 都要重新登入，手機的密鑰也換掉。
+- 主機 `cloud_remote.py off`：這些網址全部變成 404，手機也連不進來。
+
+### 怎麼保護（`report-server/cloud_remote.py`）
+
+| 規則 | 內容 |
+|---|---|
+| 沒有密碼 | 登入要手機上的登入碼：5 分鐘、用一次、錯 5 次作廢。App 切到背景時還有效，因為在同一支手機上登入就得離開 App |
+| OAuth 2.1 | PKCE 只收 S256；存取權杖 1 小時，更新權杖 90 天、每次換新，舊的再用就整組作廢 |
+| 導回的網址 | 只有 claude.ai、claude.com、chatgpt.com 官方文件寫的；所以不用去抓別人給的網址，也不用存註冊資料 |
+| 只有一個網址 | 只在 ngrok 固定網址上有，臨時的 Cloudflare 網址上是 404 |
+| 存什麼 | `~/.yoga2/cloud-remote.json`（只有自己讀得到），只有雜湊值。日誌只寫路徑，不寫後面帶的東西 |
+| 手機 | 密鑰在鑰匙圈；只收 `POST /mcp`；開放的項目和 Wi-Fi 一樣 |
+
+主機看得到經過它的內容（指令、回答、相機畫面），不存也不記。它不懂指令：MCP 的回答都是手機的；手機不在時，AI 剛連上會問的那幾句用手機上一次的回答，做指令就說手機連不到。
+
+登入的規則照官方文件：[Claude](https://claude.com/docs/connectors/building/authentication)、[ChatGPT](https://developers.openai.com/apps-sdk/build/auth)。ChatGPT 不接受固定的 key，所以兩邊都用 OAuth。
+
 ## 測試
+
+雲端的部分：`report-server/test_cloud_remote.py`（關著、配對、登入碼、導回網址、權杖、手機不在、換 key、日誌）、`tests/remote.test.js`、`tests/remote-native.test.js`。手機到主機那一段在模擬器跑：App 用 `--self-test self-test.json --mute --cloud-host 127.0.0.1:<埠> --cloud-pair <配對碼> --hold <秒>` 開，連這台 Mac 上只給測試用的主機。
 
 `tests/remote.test.js`（指令、說明、REST、兩代 MCP、開關）、`tests/remote-native.test.js`（在 Mac 上把 `RemoteGuard.swift` 編起來跑）。收發本身由 iPhone App 的自我測試走一遍（`ios/test.sh`，`--remote` 只跑這一項）：關著沒有回應、打開後沒有 key 被拒絕、有 key 能做、再關掉又沒有回應。模擬器裡用 127.0.0.1 當它的 Wi-Fi（Mac 的防火牆會擋住從 Wi-Fi 位址進來的），所以真的 Wi-Fi 那一段只有手機上試得到。

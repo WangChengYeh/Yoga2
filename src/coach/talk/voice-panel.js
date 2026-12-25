@@ -1,21 +1,21 @@
-import { frontOf } from '../../devices/display/front.js?v=0.20.58';
-import { coachIs } from '../model/coaches.js?v=0.20.58';
-import { contextPreference, contextLabel, DEFAULT_CONTEXT_WINDOW } from '../../devices/ai/context-settings.js?v=0.20.58';
-import { APP_VERSION } from '../../release.js?v=0.20.58';
-import { HintSpeechRouter, hintSpeechPreferences } from './hint-speech.js?v=0.20.58';
-import { LocalCoachAI, clearWebFailures } from './local-ai.js?v=0.20.58';
-import { CourseNarrator, freeUntil } from '../lesson/guidance.js?v=0.20.58';
-import { courseFrame } from '../lesson/course.js?v=0.20.58';
-import { holdLeft } from '../watch/pose-rules.js?v=0.20.58';
-import { VoiceSession } from './voice-session.js?v=0.20.58';
-import { createLines } from './lines.js?v=0.20.58';
-import { respondToUtterance, classifyUtterance, requestOf, hurts, RESTED, HURT_SAYS } from './voice-intents.js?v=0.20.58';
-import { classifyControl, runControl, isYes, reportPending, phraseOfCommand, LEVEL_DONE } from './voice-controls.js?v=0.20.58';
-import { parseMovement, parseLevelPhrase, parseShowPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.20.58';
-import { createMouthMotion, mouthAmount } from '../watch/mouth.js?v=0.20.58';
-import { el, all } from '../../devices/display/dom.js?v=0.20.58';
-import { copyText } from '../../devices/display/copy-text.js?v=0.20.58';
-import { inApp } from '../../devices/platform/index.js?v=0.20.58';
+import { frontOf } from '../../devices/display/front.js?v=0.20.60';
+import { coachIs } from '../model/coaches.js?v=0.20.60';
+import { contextPreference, contextLabel, DEFAULT_CONTEXT_WINDOW } from '../../devices/ai/context-settings.js?v=0.20.60';
+import { APP_VERSION } from '../../release.js?v=0.20.60';
+import { HintSpeechRouter, hintSpeechPreferences } from './hint-speech.js?v=0.20.60';
+import { LocalCoachAI, clearWebFailures } from './local-ai.js?v=0.20.60';
+import { CourseNarrator, freeUntil } from '../lesson/guidance.js?v=0.20.60';
+import { courseFrame } from '../lesson/course.js?v=0.20.60';
+import { holdLeft } from '../watch/pose-rules.js?v=0.20.60';
+import { VoiceSession } from './voice-session.js?v=0.20.60';
+import { createLines } from './lines.js?v=0.20.60';
+import { respondToUtterance, classifyUtterance, requestOf, hurts, RESTED, HURT_SAYS } from './voice-intents.js?v=0.20.60';
+import { classifyControl, runControl, isYes, reportPending, phraseOfCommand, LEVEL_DONE } from './voice-controls.js?v=0.20.60';
+import { parseMovement, parseLevelPhrase, parseShowPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.20.60';
+import { createMouthMotion, mouthAmount } from '../watch/mouth.js?v=0.20.60';
+import { el, all } from '../../devices/display/dom.js?v=0.20.60';
+import { copyText } from '../../devices/display/copy-text.js?v=0.20.60';
+import { inApp } from '../../devices/platform/index.js?v=0.20.60';
 // The model's own size, as the download it asks for says (#1571: it said 約 2 GB; the files are 0.5, 2.6, 3.2 and 3.5 GB).
 export const downloadSize = bytes => (bytes > 0 ? `約 ${(bytes / 1e9).toFixed(1)} GB` : '檔案很大');
 
@@ -43,7 +43,7 @@ export function isFixedPhrase(text){
 const GO_ON='好，我們繼續。',SHOW_SAYS='現在是表演時間，可以說「暫停」「繼續」或「跳過」。',PICK_SAYS='輪到你選。可以說畫面上的選項，或說「跳過」。',NO_LESSON='現在沒有在上課。可以說「去健身房」，或「回瑜伽館」。',ofLesson=text=>!reportPending()&&(['lesson','restart'].includes(classifyControl(text)?.op)||['next','resume','repeat','current','remaining','count','breath','how'].includes(classifyUtterance(text)));
 const ofSpeed=text=>!reportPending()&&(classifyControl(text)?.op==='speed'||['slow','normal'].includes(classifyUtterance(text)));
 export const AI_TOO_SLOW='我想得太久，沒來得及回答，請再說一次。';
-export function setupVoicePanel({ onVoiceUnseen=()=>{} /* a voice, and no mouth seen moving */, onListenOff=()=>{} /* said 「停止聆聽」: the person's wish is turned off where the buttons turn it (flow/default-media.js) */, onCamera=null /* 「打開相機」: the person's wish, on or off (flow/default-media.js) */, onMove=()=>{} /* told to move or to go on: the menu, which stops everything, closes (issue 861) */, aiMayLoad=()=>true /* is there room for the browser's model? (app.js asks the graphics card's ledger) */, aiWanted=()=>true /* is it yoga time? (flow/ai-for-yoga.js, issue 1189) */, hearing={started(){},ended(){}} /* rule 3 (devices/mic/rules.js): input stops output */, mic={Recognition:null,supported:false} /* the microphone device (app.js gives it); none given, she cannot hear */, speech={synthesis:null,Utterance:null,supported:false} /* her voice: the sound-out device's (app.js gives it); none given, she is silent */, soundWanted=()=>true, getState, dispatch, getPose, getHint=()=>null,getBudget=()=>({optionalLLM:true,cooldownScale:1}),publishHint=()=>false, getContext=()=>null, scheduler=null, onGPUCompletion=()=>{}, responseDeadlineMs=30000, conversationResumeMs=12000, conversationStuckMs=90000, mouthOpen=()=>true, mouthUnseen=()=>false, onMemoryEvent=()=>{}, failureLog=null, createAI=options=>new LocalCoachAI(options), onMediaState=()=>{},onRuntime=()=>{}, play=null }) {
+export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as heard, hers as she begins them (issue 2297, flow/remote-diary.js) */, onVoiceUnseen=()=>{} /* a voice, and no mouth seen moving */, onListenOff=()=>{} /* said 「停止聆聽」: the person's wish is turned off where the buttons turn it (flow/default-media.js) */, onCamera=null /* 「打開相機」: the person's wish, on or off (flow/default-media.js) */, onMove=()=>{} /* told to move or to go on: the menu, which stops everything, closes (issue 861) */, aiMayLoad=()=>true /* is there room for the browser's model? (app.js asks the graphics card's ledger) */, aiWanted=()=>true /* is it yoga time? (flow/ai-for-yoga.js, issue 1189) */, hearing={started(){},ended(){}} /* rule 3 (devices/mic/rules.js): input stops output */, mic={Recognition:null,supported:false} /* the microphone device (app.js gives it); none given, she cannot hear */, speech={synthesis:null,Utterance:null,supported:false} /* her voice: the sound-out device's (app.js gives it); none given, she is silent */, soundWanted=()=>true, getState, dispatch, getPose, getHint=()=>null,getBudget=()=>({optionalLLM:true,cooldownScale:1}),publishHint=()=>false, getContext=()=>null, scheduler=null, onGPUCompletion=()=>{}, responseDeadlineMs=30000, conversationResumeMs=12000, conversationStuckMs=90000, mouthOpen=()=>true, mouthUnseen=()=>false, onMemoryEvent=()=>{}, failureLog=null, createAI=options=>new LocalCoachAI(options), onMediaState=()=>{},onRuntime=()=>{}, play=null }) {
   const $=(id)=>el(document, id);
   const preference=contextPreference();for(const option of $('ai-context-window').options||[])if(Number(option.value)===DEFAULT_CONTEXT_WINDOW)option.textContent+=' · 預設';$('ai-context-window').value=String(preference.value);
   $('ai-context-status').textContent=`已選擇 ${contextLabel(preference.value)}，等待載入。`;
@@ -144,7 +144,7 @@ export function setupVoicePanel({ onVoiceUnseen=()=>{} /* a voice, and no mouth 
     onReplyEnd:finishConversation,
     onInputCancel:cancelConversation,
     onText:(heard)=>{hintSpeech?.allowAgain?.();const text=asked(heard);
-      $('voice-transcript').textContent=text;$('voice-transcript').dataset.source='';
+      $('voice-transcript').textContent=text;$('voice-transcript').dataset.source='';onTalk('person',text);
       answering=true;
       try{
         // 娛樂模式 first: entering or leaving it, and moving the coach (fixed phrases, then the AI's tools).
@@ -166,7 +166,7 @@ export function setupVoicePanel({ onVoiceUnseen=()=>{} /* a voice, and no mouth 
       statusSaid=message;showStatus();
       $('voice-card').dataset.phase=phase;onMediaState();
     },
-    onSpeaking:(value)=>{play?.speech?.(value);if(value&&session.speechKind==='correction')hintSpeech?.speechStarted();if(value&&session.speechKind==='welcome')welcomeDelivered=true;speaking=value;speechStart=performance.now()/1000;if(!value)mouth?.setAmount(0,false);},
+    onSpeaking:(value)=>{play?.speech?.(value);if(value&&session.speechKind==='correction')hintSpeech?.speechStarted();if(value&&session.speechKind==='welcome')welcomeDelivered=true;speaking=value;speechStart=performance.now()/1000;if(value)onTalk('coach',session.utterance?.text);if(!value)mouth?.setAmount(0,false);},
   });
   // A command the AI finds comes seconds after it was asked for. It is done only when nothing happened meanwhile: no newer sentence, no
   // press on the lesson, the same place. Otherwise the person has moved on, and it is let go without a word.
@@ -474,6 +474,8 @@ export function setupVoicePanel({ onVoiceUnseen=()=>{} /* a voice, and no mouth 
     get memoryStatus(){return ai.memoryStatus||null;},
     get contextState(){return {selected:preference.value,loading:ai.diagnostics?.context?.loading??null,active:ai.diagnostics?.context?.active??null,status:ai.diagnostics?.context?.status||ai.phase};},
     get answers(){return answers;},
+    /** The app's own AI, for an AI that is connected (issue 2297): off, loading, ready, thinking or error, in the app's own words too; and its talk so far. */
+    get localAI(){return {phase:ai.phase,ready:Boolean(ai.ready),says:aiStatus.textContent,talk:(ai.history||[]).map(m=>({who:m.role==='user'?'person':'coach',text:m.content}))};},
     get diagnostics(){return {welcomeDelivered,welcomeCompleted,welcomePreparing,welcomeEngaged,conversationPaused:Boolean(conversation),resumeAfterReply:Boolean(conversation?.resume),localAI:ai.phase,contextPreference:{selected:preference.value,persistent:preference.persistent},localAIDiagnostics:ai.diagnostics||null,lastAudioError:session.lastAudioError||null,lastRecognitionError:session.lastRecognitionError||null,microphone:session.microphoneDiagnostics,audioNeedsGesture:Boolean(session.audioNeedsGesture),audioBlocked,audioEngine:session.lastAudioSnapshot||null,audioEvents:session.audioEvents||[],audioRetryAvailable:Boolean(session.failedSpeech),guidanceSource,guidanceEnabled:guidanceToggle.checked,hintSpeech:hintSpeech.diagnostics,lastCue:narrator.lastKey,speaking,kind:session.speechKind||null,listening:session.wanted,recognitionAttached:Boolean(session.recognition),bargeInMode:'transcript-echo-filter',status:$('voice-status').textContent,guidanceStatus:guidanceStatus.textContent};},
     attachModel(model){mouth=createMouthMotion(model);},
     /** Whether the coach is saying something now (the levels wait for her sentence before the screen changes, issue 420). */

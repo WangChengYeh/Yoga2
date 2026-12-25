@@ -50,7 +50,7 @@ test('issue 1865: a load the page left ends at its next step in all apps, before
 });
 
 test('issue 1865: an app closed or left while a model loads does not hold that against the model; 「重試 AI 教練」 clears what failed', () => {
-  assert.match(kt, /fun leaving\(\) \{ away = true; prefs\.edit\(\)\.remove\("trying"\)\.commit\(\) \}/); assert.match(main, /void onStop\(\) \{ super\.onStop\(\); llm\.leaving\(\); \}/); assert.match(main, /void onStart\(\) \{ super\.onStart\(\); llm\.back\(\); \}/);
+  assert.match(kt, /fun leaving\(\) \{ away = true; prefs\.edit\(\)\.remove\("trying"\)\.commit\(\) \}/); assert.match(main, /void onStop\(\) \{ super\.onStop\(\); llm\.leaving\(\);/); assert.match(main, /void onStart\(\) \{ super\.onStart\(\); llm\.back\(\);/);
   assert.match(kt, /if \(!away\) prefs\.edit\(\)\.putString\("trying", key\)/);
   assert.match(swift, /UIApplication\.didEnterBackgroundNotification, UIApplication\.willTerminateNotification/); assert.match(swift, /\[NSApplication\.willTerminateNotification\]/);
   assert.match(swift, /leavings \+= 1 \}\s*self\.defaults\.removeObject\(forKey: "llm\.trying"\)/);

@@ -1,4 +1,4 @@
-import { el, one } from './dom.js?v=0.20.58'; // every element through dom.js (issue 656)
+import { el, one } from './dom.js?v=0.20.60'; // every element through dom.js (issue 656)
 // Move the original controls (and their listeners/state), never duplicate them.
 // Full screen (the standard mode): the ⋯ menu holds 退出全螢幕 at the top, then the controls in
 // groups that open on a tap, like 效能監測 (the person, 2026-12-12: 「把退出全螢幕放進 ⋯ 內，另外 ⋯
@@ -12,7 +12,7 @@ export const GROUPS = [
   // page does not scroll (the person, 2026-12-12: 「upload GLB from local file 不見了」).
   ['課程', ['.remaining-row', '.timeline', '.speed-row', 'pack-card']],
   ['相機', ['media-startup', 'camera-options', 'camera-debug-control']],
-  ['語音與 AI', ['guidance-control', 'hint-speech-options', 'local-ai-options', 'remote-control']],
+  ['語音與 AI', ['guidance-control', 'hint-speech-options', 'local-ai-options', 'remote-control', 'cloud-control']],
   ['效能', ['quality', 'performance-options', 'task-performance']],
   ['螢幕照與回報', ['menu-report-consent', 'report-note', 'report-problem', 'report-local-controls', 'developer-control']],
 ];
