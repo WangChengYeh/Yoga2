@@ -196,6 +196,7 @@ test('回報這句: only the AI\'s answer goes to the host, at the second tap (i
   try {
     h.node('voice-transcript').textContent = '怎麼呼吸？'; h.node('voice-reply').textContent = '吸氣上舉，吐氣放下。';
     await h.click('voice-reply-report'); assert.equal(sent.length, 0, 'the first tap only says it is public');
+    h.node('voice-reply').textContent = '好，我等你。'; // she says something else meanwhile (issue 2394)
     await h.click('voice-reply-report');
     assert.equal(sent.length, 1); assert.equal(sent[0].url, 'https://reports.example/api/report');
     assert.match(decodeURIComponent(sent[0].init.headers['X-Report-Note']), /^AI 回答回報：吸氣上舉，吐氣放下。/);
