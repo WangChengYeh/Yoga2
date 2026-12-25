@@ -1,9 +1,9 @@
 // What is behind her in a level (docs/PLAY_LEVELS.md): the venue's sky, its fog and the light of its surroundings, and how far
 // the camera draws. One place puts them on the scene and takes them off again when she leaves.
 import * as THREE from 'three';
-import { createWayBack } from '../coach/show/way-back.js?v=0.20.60';
-import { REACH } from '../devices/stage-camera/index.js?v=0.20.60';
-import { solids, seesHer, learnPlace } from '../show-kit/sight.js?v=0.20.60';
+import { createWayBack } from '../coach/show/way-back.js?v=0.20.61';
+import { REACH } from '../devices/stage-camera/index.js?v=0.20.61';
+import { solids, seesHer, learnPlace } from '../show-kit/sight.js?v=0.20.61';
 
 // A venue's fog is made for a show's camera, some 4 m from her. The lesson's long lens stands 10 m off, and all behind her was
 // one dark wall (第 6 關): there the fog begins as much farther away, and farther still when the person makes the picture smaller.
@@ -59,6 +59,8 @@ export function createPlaceBehind({ scene, stageCamera, practiceView = null }) {
       // As far as its sky: the yoga room's camera draws 40 m, and in the lesson the beach had no sky.
       stageCamera.far = REACH.open; stageCamera.project();
     },
+    /** The venue alive around the lesson too (crowd, boards, its sky), on its own clock. */
+    alive() { if (!venue) return; venue.update?.({ idle: performance.now() / 1000 }); if (venue.environment?.texture) scene.environmentIntensity = venue.environment.intensity; },
     /** The same for a show's shot (coach/show/way-back.js). */
     wayBack: (at, toward, options) => (way ? way(at, toward, options) : Infinity),
     /** Is there nothing in front of her from there? */

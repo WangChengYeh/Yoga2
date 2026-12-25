@@ -39,12 +39,12 @@ final class CloudLink: NSObject {
         case "cloud-code": code = nil; send(["do": "code"]); done(state)
         case "cloud-new-key": code = nil; if up { send(["do": "new-key"]) } else { problem = "連上主機才能換 key。" }; done(state)
         case "cloud-now": done(state) // after `changed`: asking the host here would change it again, without an end
-        default: if up { send(["do": "state"]) }; done(state)
+        default: if up { send(["do": "state"]) } else if on, line == nil, CloudKey.current != nil { call() }; done(state) // the menu opened: tried now, not at its next turn
         }
     }
     private var state: [String: Any] {
-        var out: [String: Any] = ["offered": true, "on": on, "paired": CloudKey.current != nil, "up": up, "ais": ais, "url": url]
-        if let problem { out["problem"] = problem }
+        var out: [String: Any] = ["offered": true, "on": on, "paired": CloudKey.current != nil || CloudKey.unread, "up": up, "ais": ais, "url": url]
+        if CloudKey.unread { out["problem"] = "現在讀不到這支手機存的配對，不用重新配對。解鎖手機，再打開選單。" } else if let problem { out["problem"] = problem }
         if let code, code.until > Date() { out["code"] = code.text; out["lasts"] = Int(code.until.timeIntervalSinceNow) }
         return out
     }
@@ -124,10 +124,13 @@ final class CloudLink: NSObject {
 enum CloudKey {
     private static let item: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "yoga2.cloud", kSecAttrAccount as String: "key"]
     private static var kept: String?
+    /// There may be a key, but the keychain does not give it now (the phone is locked): not the same as never paired, and asked to pair again the phone would be a new one.
+    private(set) static var unread = false
     static var current: String? {
-        if let kept { return kept }
+        if let kept { unread = false; return kept }
         var found: CFTypeRef?
-        if SecItemCopyMatching(item.merging([kSecReturnData as String: true]) { $1 } as CFDictionary, &found) == errSecSuccess, let data = found as? Data, !data.isEmpty { kept = String(decoding: data, as: UTF8.self) }
+        let got = SecItemCopyMatching(item.merging([kSecReturnData as String: true]) { $1 } as CFDictionary, &found); unread = got != errSecSuccess && got != errSecItemNotFound
+        if got == errSecSuccess, let data = found as? Data, !data.isEmpty { kept = String(decoding: data, as: UTF8.self) }
         return kept
     }
     static func keep(_ key: String) {
