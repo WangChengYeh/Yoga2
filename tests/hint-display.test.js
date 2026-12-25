@@ -57,10 +57,10 @@ test('口令 and 呼吸 are written on the second line while the lesson plays', 
  const {ALL_LESSONS}=await import('../src/coach/lesson/course.js');
  for(const l of Object.values(ALL_LESSONS))assert.ok(l.breath&&l.breath.length<=30,`${l.name}: 呼吸`);
  const h=harness(),frame=courseFrame(8),values=()=>h.nodes.get('stage-hint-values').textContent;
- h.poll(0);assert.match(values(),/^注意事項：肩、頸有傷，雙手不要舉過頭/);h.poll(5000);assert.match(values(),new RegExp(`呼吸：${frame.lesson.breath}`));assert.doesNotMatch(values(),/口令/);  // no hint: the cue is the first line
- h.set(5300);assert.match(values(),new RegExp(`呼吸：${frame.lesson.breath}`));  // a turn begun is kept to its end
- h.set(10300);assert.match(values(),new RegExp(`口令：${frame.cue}`));assert.doesNotMatch(values(),/呼吸：/);  // with a hint: 口令 and 呼吸 take turns on the one line
- h.set(15300);assert.doesNotMatch(values(),/口令/);
+ h.poll(0);assert.match(values(),/^注意事項：肩、頸有傷，雙手不要舉過頭/);h.poll(5000);assert.match(values(),/^注意事項：高血壓雙手不要高舉，放胸前/);h.poll(10000);assert.match(values(),new RegExp(`呼吸：${frame.lesson.breath}`));assert.doesNotMatch(values(),/口令/);  // no hint: the cue is the first line
+ h.set(10300);assert.match(values(),new RegExp(`呼吸：${frame.lesson.breath}`));  // a turn begun is kept to its end
+ h.set(15300);assert.match(values(),new RegExp(`口令：${frame.cue}`));assert.doesNotMatch(values(),/呼吸：/);  // with a hint: 口令 and 呼吸 take turns on the one line
+ h.set(20300);assert.doesNotMatch(values(),/口令/);
  h.panel.dispose();
 });
 
@@ -202,7 +202,7 @@ test('issue 2150: before a lesson who should ask a doctor first is on the line f
 // 基本課程一's second movement: 「有疑問先諮詢專業人員」 stood between 「肩、頸或背有傷先不要做」 and its other half, and 「或手只舉到肩膀高」 came alone.
 test('issue 2150: on the narrow line 「或…」 comes right after what it is the other way of',async()=>{
  const {ALL_LESSONS}=await import('../src/coach/lesson/course.js');
- assert.deepEqual(cautionsOf(ALL_LESSONS.side.caution),['肩、頸或背有傷先不要做','或手只舉到肩膀高','有疑問先諮詢專業人員。']);let seen=0;
+ assert.deepEqual(cautionsOf(ALL_LESSONS.side.caution),['肩、頸或背有傷先不要做','或手只舉到肩膀高','高血壓雙手不要高舉，放胸前','有疑問先諮詢專業人員。']);let seen=0;
  for(const l of Object.values(ALL_LESSONS)){const said=sentences(l.caution),told=cautionsOf(l.caution);assert.deepEqual([...told].sort(),[...said].sort(),l.name);said.forEach((s,i)=>{if(i&&s.startsWith('或')){seen++;assert.equal(told[told.indexOf(s)-1],said[i-1],l.name);}});}
  assert.ok(seen>0);
 });
@@ -237,6 +237,6 @@ test('issue 2150: a text cut short by her answer or a pause was not read: it com
  const run=ms=>{const till=now+ms;for(;now<till;now+=250)panel.refresh();return nodes.get('stage-hint-values').textContent;};
  run(3000);id='side';assert.match(run(250),/肩、頸或背有傷先不要做/);playing=false;run(1750);playing=true;
  assert.match(run(4500),/肩、頸或背有傷先不要做/,'whom it may hurt first');assert.match(run(1000),/或手只舉到肩膀高/);
- playing=false;run(1000);playing=true;assert.match(run(500),/或手只舉到肩膀高/);run(4000);assert.match(run(1500),/有疑問先諮詢專業人員/);
- playing=false;run(1000);playing=true;run(4750);playing=false;run(1000);playing=true;assert.doesNotMatch(run(500),/有疑問先諮詢/,'read to its end: the next one');panel.dispose();
+ playing=false;run(1000);playing=true;assert.match(run(500),/或手只舉到肩膀高/);run(4000);assert.match(run(1500),/高血壓雙手不要高舉/);
+ playing=false;run(1000);playing=true;run(4750);playing=false;run(1000);playing=true;assert.doesNotMatch(run(500),/高血壓/,'read to its end: the next one');panel.dispose();
 });
