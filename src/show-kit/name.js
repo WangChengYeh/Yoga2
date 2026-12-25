@@ -3,7 +3,7 @@
 // it is shown or said. With Luna nothing changes, not a letter.
 // The app does it with everything that a show tells: captions, her lines, questions, choices, endings, place.js's signs.
 // A picture that a show or a place draws itself asks: g.fillText(named('LUNA'), x, y).
-import { COACHES, coachCalled } from '../coach/model/coaches.js?v=0.20.74';
+import { COACHES, coachCalled } from '../coach/model/coaches.js?v=0.20.75';
 
 const WROTE = COACHES[0].name, CJK = '[\\u3000-\\u30ff\\u3400-\\u9fff\\uff00-\\uffef]';
 const HERS = new RegExp(`(?<![A-Za-z])(?:(?<=${CJK}) )?(?:${WROTE}|${WROTE.toUpperCase()})(?: (?=${CJK}))?(?![A-Za-z])`, 'g');
