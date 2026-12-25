@@ -32,9 +32,8 @@ export function setupCloudSwitch({ document, win = document.defaultView, ask = r
   $('cloud-code').addEventListener('click', () => { asked = true; $('cloud-code-copied').textContent = ''; void tell('cloud-code'); });
   $('cloud-new-key').addEventListener('click', () => { if (!sure) { sure = true; show(); return; } asked = sure = false; void tell('cloud-new-key'); });
   win?.addEventListener?.('app-cloud', () => void tell('cloud-now')); /* 'cloud-look' asks the host, whose answer is this event again: round and round, ten times a second */ void tell('cloud-look');
-  return { look: () => { asked = sure = false; return tell('cloud-look'); }, get on() { return Boolean(now.on); }, get offered() { return Boolean(now.offered); }, get paired() { return Boolean(now.paired); },
+  return { look: () => { asked = sure = false; return tell('cloud-look'); }, get on() { return Boolean(now.on); },
     /** Another AI mode was chosen (flow/ai-mode.js); agreed: what the native side opens it with, from who asked for the consent. */
     async turn(on, agreed) { asked = sure = false; if (Boolean(now.on) !== on) await tell(on ? 'cloud-on' : 'cloud-off', on ? agreed : undefined); },
-    /** The line to the host: is it there, and has the host an LLM of its own (flow/mac-ai.js)? */
-    get line() { return { up: Boolean(now.on && now.up), mac: now.mac }; }, watch(f) { watching = f; f(); } };
+    watch(f) { watching = f; f(); } };
 }

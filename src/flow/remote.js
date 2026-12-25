@@ -10,10 +10,9 @@ import { setupCloudSwitch } from '../devices/platform/cloud-switch.js?v=0.20.72'
 import { createRemoteCommands } from './remote-commands.js?v=0.20.72';
 import { createPages, createRemoteDiary } from './remote-diary.js?v=0.20.72';
 import { createRemoteHttp } from './remote-http.js?v=0.20.72';
-import { createMacAI } from './mac-ai.js?v=0.20.72';
 import { setupAIMode } from './ai-mode.js?v=0.20.72';
 
-const IDLE = 10 * 60000, LOOK = 2000, SHOWN = 6000, BEFORE = 'yoga2.remote.before'; // an AI that asks nothing for so long is gone; between two poses kept; how long the mark stays
+const IDLE = 10 * 60000, LOOK = 2000, SHOWN = 6000, BEFORE = 'yoga2.remote.before', OLD_MODE = 'yoga2.mac.ai.agreed-2'; // an AI that asks nothing for so long is gone; between two poses kept; how long the mark stays
 const BEHIND = '#e6efe4', // the hall's 3D has no background of its own: the page's colour behind it, not a JPEG's black
   WIDEST = 1024, SOON = 400; // the picture's longer side; ms the answer gets to leave before another course's page loads
 /** A picture (the 3D's canvas, the camera's video) as a JPEG: drawn and read in one go (the canvas keeps nothing after its turn). */
@@ -105,9 +104,7 @@ export function setupRemote({ document, window, version, state, dispatch, lesson
     },
   };
   const http = createRemoteHttp({ commands, version });
-  // The person's own LLM is at work (ai-mode.js): an outside AI that is logged in is told so, and does nothing. 403: the host keeps no such answer.
-  const refused = request => { let id = null; try { id = JSON.parse(request.body).id ?? null; } catch { /* not MCP */ } return { status: 403, type: 'application/json', body: JSON.stringify({ jsonrpc: '2.0', id, error: { code: -32000, message: '使用者把 App 切到「我的 LLM」，外部 AI 現在不能操作。要用，請使用者在 App 的「AI 模式」改選 MCP。' } }) }; };
-  const handle = async request => { asked = Date.now(); if (!mac?.on) arrives(); /* the app's server lets in only who has the key */ const answer = mac?.on ? refused(request) : await http.handle(request); onRuntime('remote', { phase: 'asked', code: `${request?.method} ${String(request?.path).split('?')[0].slice(0, 40)} ${answer.status}` }); return answer; };
+  const handle = async request => { asked = Date.now(); arrives(); /* the app's server lets in only who has the key */ const answer = await http.handle(request); onRuntime('remote', { phase: 'asked', code: `${request?.method} ${String(request?.path).split('?')[0].slice(0, 40)} ${answer.status}` }); return answer; };
   window.__yoga2Remote = { handle, handleFor: (id, request) => handle(request).then(a => giveAnswer(id, a, window)), later: takeLater };
   // Nobody can come in any more: the list ends, and what was borrowed goes back. Also when an AI has asked nothing for ten minutes, and what an
   // app that was killed had not given back.
@@ -118,11 +115,10 @@ export function setupRemote({ document, window, version, state, dispatch, lesson
   }, LOOK);
   let shown = () => {};
   const control = setupRemoteSwitch({ document, onRuntime, onState: on => { opened('wifi', on); shown(); } }), cloud = setupCloudSwitch({ document, win: window, onRuntime, onState: on => opened('cloud', on) });
-  // 「用我的 Mac 當 AI」 (mac-ai.js): the other way round, the app asks the LLM on the owner's Mac.
-  const mac = cloud && createMacAI({ document, ask: remoteNative(window), commands, onRuntime, line: () => cloud.line, talk: () => diary.since(0).talk, picture: () => { const image = pictureOf(video(), document, 512); if (image) takes('相機'); return image; },
-    look: () => { const s = app.state(), f = courseFrame(state.time), { person, coach, ...seen } = poseNow(); return { now: s, movement: s.lesson ? { name: f.lesson.name, cue: f.cue, tips: f.lesson.tip, caution: f.lesson.caution, breath: f.lesson.breath } : null, seen, courses: COURSES.map(c => `${c.id} ${c.name}：${c.lessons.map((id, i) => `${i + 1} ${ALL_LESSONS[id].name}`).join('、')}`), levels: (levels()?.state.levels || []).map(l => `${l.number} ${l.name}`) }; } });
-  const mode = setupAIMode({ document, wifi: control, cloud, mac, onMac: () => giveBack() /* over to my LLM the host's line stays open, so nobody was seen to go: the microphone Claude had turned off stayed off, and nobody was heard */, onRuntime }); cloud?.watch(() => mode?.show()); shown = () => mode?.show();
+  const mode = setupAIMode({ document, wifi: control, cloud, onRuntime }); cloud?.watch(() => mode?.show()); shown = () => mode?.show();
+  // The mode 「我的 LLM」 is gone (issue 2477). It used the host's line and kept the outside AI out: a phone that had it chosen does not find that AI let in instead.
+  try { if (cloud && window.localStorage?.getItem(OLD_MODE) === 'on') void cloud.look().then(() => cloud.turn(false)).then(() => window.localStorage.removeItem(OLD_MODE)); } catch { /* storage off */ }
   if (!control) open.wifi = false; if (!cloud) open.cloud = false;
   el(document, 'practice-settings')?.addEventListener('toggle', () => { if (menu.open) { void control?.look(); void cloud?.look(); } }); // another Wi-Fi since: the address as it is now
-  return { http, commands, control, cloud, mac, said: diary.said };
+  return { http, commands, control, cloud, said: diary.said };
 }

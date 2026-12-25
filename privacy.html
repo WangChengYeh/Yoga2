@@ -16,10 +16,10 @@ h1{font-size:1.6rem}h2{font-size:1.15rem;margin-top:2rem}table{border-collapse:c
 
 <h2>我們不收集的資料</h2>
 <ul>
-<li><b>相機畫面</b>：只在你的裝置上計算姿勢，不會上傳、不會儲存（只有你自己打開「讓 AI 操作」或「我的 LLM」並同意時例外，見下方）。上課時，你的相機畫面和骨架會顯示在畫面上，只在你的裝置上。你按「回報問題」時，日誌裡有最近的關節位置（不是影像），見下方。</li>
+<li><b>相機畫面</b>：只在你的裝置上計算姿勢，不會上傳、不會儲存（只有你自己打開「讓 AI 操作」並同意時例外，見下方）。上課時，你的相機畫面和骨架會顯示在畫面上，只在你的裝置上。你按「回報問題」時，日誌裡有最近的關節位置（不是影像），見下方。</li>
 <li><b>看姿勢的程式庫（Google MediaPipe）</b>：在你的裝置上計算。這個程式庫本來會把自己的使用統計（用了哪個工具、哪一種系統、跑多快；它的說明說沒有影像）送給 Google；我們把它擋掉了。0.20.70 和 2026 年 12 月 9 日以後的較早版本沒有擋，請更新。</li>
 <li><b>麥克風與語音</b>：轉成文字只用來操作 App（例如「暫停」「慢一點」），我們收不到你的聲音。支援的裝置在裝置上辨識；不支援時，由系統（Apple、Google 或 Microsoft）或瀏覽器的語音辨識服務處理。</li>
-<li><b>AI 對話</b>：AI 在你的裝置上執行，對話不會離開裝置（除非你按「回報這句」，或自己打開「讓 AI 操作」或「我的 LLM」並同意，見下方）。App 用裝置內建的 AI（Apple Intelligence、Gemini Nano）；沒有內建 AI 的裝置，在你按「允許下載 AI 模型」後，從 Hugging Face 下載 Google Gemma 4 E2B（依手機約 2.6 到 3.5 GB）。網頁版用 Qwen3.5 0.8B（約 0.5 GB），也是你同意後才下載。</li>
+<li><b>AI 對話</b>：AI 在你的裝置上執行，對話不會離開裝置（除非你按「回報這句」，或自己打開「讓 AI 操作」並同意，見下方）。App 用裝置內建的 AI（Apple Intelligence、Gemini Nano）；沒有內建 AI 的裝置，在你按「允許下載 AI 模型」後，從 Hugging Face 下載 Google Gemma 4 E2B（依手機約 2.6 到 3.5 GB）。網頁版用 Qwen3.5 0.8B（約 0.5 GB），也是你同意後才下載。</li>
 <li><b>Android App 裡的 Google ML Kit</b>：App 用它問手機有沒有 Gemini Nano。Google 說它會自己把診斷和使用統計送給 Google：手機型號和系統版本、App 名稱和版本、裝置或其他識別碼、快慢、設定的語言和錯誤代碼。這些不經過我們。詳情見 <a href="https://developers.google.com/ml-kit/android-data-disclosure">Google 的說明</a>。</li>
 </ul>
 <p>沒有帳號、沒有廣告、不追蹤你、不販售任何資料。</p>
@@ -43,7 +43,7 @@ h1{font-size:1.6rem}h2{font-size:1.15rem;margin-top:2rem}table{border-collapse:c
 
 <h2>只有你打開「讓 AI 操作」時</h2>
 <p>iPhone 和 Android 的 App 可以讓你自己的 AI 操作它。這個開關在選單的「AI 模式」選「MCP」後出現，預設關著。打開前，App 會先說明，你按「同意並開啟」才會開。打開後，同一個 Wi-Fi 裡、拿到你給的 key 的 AI 可以操作 App，也拿得到<b>這個 App 的所有資訊</b>：相機畫面（你本人）、你說的話（辨識出來的字）和教練說的話、你的姿勢和上課紀錄、設定和 3D 畫面。它拿不到麥克風的錄音、key 和密碼，也不能替你打開相機。這些資料會離開你的裝置，直接給你連上的 AI，不經過我們；那家 AI 公司怎麼處理，看它自己的隱私權政策。連線沒有加密，請只在自己的 Wi-Fi 打開。關掉就停止，key 可以隨時換。</p>
-<p>測試版（iPhone 的 TestFlight、Android 的開發版）另外有「讓雲端的 AI 操作」，只給開發者自己配對過的手機用：同樣要先同意，給的資訊也一樣，經過開發者的主機轉給 Claude 或 ChatGPT，主機不保存。「AI 模式」裡的「我的 LLM（我的 Mac）」也預設關著，另外同意才開，不用打開上面的開關：打開後，你對教練說的話（固定口令除外）、你和教練最近說的幾句、App 的狀態、姿勢，和你問到自己的姿勢或樣子時的相機畫面，會送到開發者的 Mac，再送到 Anthropic，由 Claude 回答；Mac 不保存，Anthropic 怎麼處理看它自己的隱私權政策。商店版沒有這兩項。</p>
+<p>測試版（iPhone 的 TestFlight、Android 的開發版）另外有「讓雲端的 AI 操作」，只給開發者自己配對過的手機用：同樣要先同意，給的資訊也一樣，經過開發者的主機轉給 Claude 或 ChatGPT，主機不保存。商店版沒有這一項。</p>
 <h2>裝置上的資料</h2>
 <p>練習設定（例如聲音、相機的開關）、玩家字串、造型清單和小圖、下載的 AI 模型，以及你自己匯入的教練 GLB 和課程包，存在你的裝置上。刪除 iPhone 或 Android 的 App 就會一併刪除。Windows 移除 App 後，AI 模型的資料夾（<code>%LOCALAPPDATA%\Yoga2</code>）可能還在，要自己刪；網頁版請在瀏覽器清除這個網站的資料。注意：「回報問題」的螢幕照會拍到畫面上的教練，包括你自己匯入的。</p>
 
@@ -60,10 +60,10 @@ h1{font-size:1.6rem}h2{font-size:1.15rem;margin-top:2rem}table{border-collapse:c
 
 <h2>What we do not collect</h2>
 <ul>
-<li><b>Camera</b>: your pose is computed on your device; the image is never uploaded or stored (the one exception is when you turn on “Let an AI operate the app” or “My LLM” and agree, below). During a lesson your camera image and skeleton are shown at the side of the screen, on your device only. When you press “Report a problem”, the logs hold recent joint positions (not images), below.</li>
+<li><b>Camera</b>: your pose is computed on your device; the image is never uploaded or stored (the one exception is when you turn on “Let an AI operate the app” and agree, below). During a lesson your camera image and skeleton are shown at the side of the screen, on your device only. When you press “Report a problem”, the logs hold recent joint positions (not images), below.</li>
 <li><b>The library that reads your pose (Google MediaPipe)</b>: it works on your device. By itself it sends its own usage statistics to Google (which tool, the kind of system, how fast; no images, its notice says); we block that. Version 0.20.70 and earlier ones from 9 December 2026 on did not: please update.</li>
 <li><b>Microphone and speech</b>: turned into text only to control the app; we never receive your voice. Supported devices recognise speech on the device; otherwise the system's (Apple's, Google's or Microsoft's) or the browser's speech service does it.</li>
-<li><b>AI conversations</b>: the AI runs on your device and conversations never leave it (unless you press “Report this answer”, or turn on “Let an AI operate the app” or “My LLM” and agree, below). The apps use the device's built-in AI (Apple Intelligence, Gemini Nano); a device without one downloads Google Gemma 4 E2B from Hugging Face (about 2.6 to 3.5 GB, depending on the phone) after you press “Allow AI model download”. The web app uses Qwen3.5 0.8B (about 0.5 GB), also only after you agree.</li>
+<li><b>AI conversations</b>: the AI runs on your device and conversations never leave it (unless you press “Report this answer”, or turn on “Let an AI operate the app” and agree, below). The apps use the device's built-in AI (Apple Intelligence, Gemini Nano); a device without one downloads Google Gemma 4 E2B from Hugging Face (about 2.6 to 3.5 GB, depending on the phone) after you press “Allow AI model download”. The web app uses Qwen3.5 0.8B (about 0.5 GB), also only after you agree.</li>
 <li><b>Google ML Kit in the Android app</b>: the app uses it to ask whether the phone has Gemini Nano. Google says it sends diagnostics and usage statistics to Google by itself: phone model and system version, app name and version, device or other identifiers, performance, configured languages and error codes. None of it goes through us. See <a href="https://developers.google.com/ml-kit/android-data-disclosure">Google's page</a>.</li>
 </ul>
 <p>No accounts, no ads, no tracking; nothing is sold.</p>
@@ -86,7 +86,7 @@ h1{font-size:1.6rem}h2{font-size:1.15rem;margin-top:2rem}table{border-collapse:c
 
 <h2>Only when you turn on “讓 AI 操作” (Let an AI operate the app)</h2>
 <p>The iPhone and Android apps can be operated by an AI of your own. This switch appears in the menu once you choose “MCP” as the AI mode, and is off by default. The app explains this first and opens nothing until you press “同意並開啟” (Agree and turn on). While it is on, an AI on the same Wi-Fi that has the key you gave it can operate the app and gets <b>all of the app's information</b>: the camera image (you), what you said (as recognised text) and what the coach said, your pose and lesson records, settings and the 3D picture. It does not get microphone recordings, keys or passwords, and it cannot turn the camera on for you. This leaves your device and goes straight to the AI you connected, not to us; how that company handles it is up to its own privacy policy. The connection is not encrypted, so turn it on only on your own Wi-Fi. Turning it off stops it, and you can change the key at any time.</p>
-<p>The test versions (TestFlight on iPhone, the development version on Android) also have “讓雲端的 AI 操作” (Let an AI in the cloud operate the app), for the developer's own paired phone only: the same consent comes first and the same information, the camera image included, passes through the developer's host to Claude or ChatGPT; the host keeps none of it. “我的 LLM（我的 Mac）” (My LLM, on my Mac), one of the AI modes in the menu, is off by default too and asks for its own consent, apart from the switches above: once on, what you say to the coach (fixed commands excepted), the last few things you and the coach said, the app's state, your pose and, when you ask about your pose or how you look, the camera image go to the developer's Mac and on to Anthropic, whose Claude answers; the Mac keeps none of it, and how Anthropic handles it is up to its own privacy policy. The store versions have neither.</p>
+<p>The test versions (TestFlight on iPhone, the development version on Android) also have “讓雲端的 AI 操作” (Let an AI in the cloud operate the app), for the developer's own paired phone only: the same consent comes first and the same information, the camera image included, passes through the developer's host to Claude or ChatGPT; the host keeps none of it. The store versions do not have it.</p>
 <h2>On your device</h2>
 <p>Settings (such as sound and camera on or off), your player string, your outfit list and pictures, the downloaded AI model, and the coach GLB files and course packs you imported stay on your device. On iPhone and Android they are removed with the app. On Windows the AI model's folder (<code>%LOCALAPPDATA%\Yoga2</code>) may stay after the app is removed: delete it yourself. For the web app, clear this site's data in the browser. Note: the screen picture sent with “Report a problem” shows the coach on screen, including one you imported.</p>
 
