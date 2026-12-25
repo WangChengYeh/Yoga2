@@ -40,7 +40,7 @@ test('issue 347: a killed load is remembered for later versions too; only 重試
   clearWebFailures(s); assert.deepEqual(webFailures(s), []);
 });
 
-test('issue 2254: the browser\'s graphics process ends as the web AI answers (a Pixel 7): said plainly, not started again by itself in this version; 「重試」 clears it; an earlier kill stays kept', async () => {
+test('issue 2254: the browser\'s graphics process ends as the web AI answers (a Pixel 7): said plainly, not started again by itself, in no later version either (issue 2288); 「重試」 clears it; an earlier kill stays kept', async () => {
   const { LocalCoachAI, webFailures, clearWebFailures } = await import('../src/coach/talk/local-ai.js'), { aiFailureMessage } = await import('../src/devices/ai/diagnostics.js');
   const data = new Map([['yoga2.llm.webFailed', JSON.stringify(['another@killed'])]]), was = globalThis.localStorage; globalThis.localStorage = { getItem: k => data.get(k) ?? null, setItem: (k, v) => data.set(k, v), removeItem: k => data.delete(k) };
   try {
@@ -52,6 +52,7 @@ test('issue 2254: the browser\'s graphics process ends as the web AI answers (a 
     await run({ name: 'Error', message: 'something else' }, null); assert.deepEqual(webFailures(), ['another'], 'one bad answer is no reason to stop for good');
     const ai = await run({ name: 'AbortError', message: "Failed to execute 'mapAsync' on 'GPUBuffer': A valid external Instance reference no longer exists." }, null);
     assert.equal(ai.diagnostics.failure.code, 'GPU_PROCESS_GONE'); assert.match(aiFailureMessage(ai.diagnostics.failure), /跑不動 AI 對話[\s\S]*照常可以用/); assert.deepEqual(webFailures().sort(), ['another', 'qwen-web']);
+    assert.ok(JSON.parse(data.get('yoga2.llm.webFailed')).includes('qwen-web@killed'), 'kept without a version');
     clearWebFailures(); assert.deepEqual(webFailures(), []);
   } finally { globalThis.localStorage = was; }
 });
