@@ -1,5 +1,5 @@
 // 娛樂模式: the coach leaves the mat and walks, turns, jumps and dances on an open map when the
-// person asks (voice: 「打開娛樂模式」, then 「向左轉九十度」「往前走兩公尺」…, or the button).
+// person asks (voice: 「打開娛樂模式」, then 「向左轉九十度」「往前走一公尺」…, or the button).
 // The course pauses; the practice AI is unchanged. The same tools are on the page as
 // window.__yoga2Tools (list / call), in the MCP tool shape, for any AI that drives the page.
 import * as THREE from 'three';
@@ -107,6 +107,8 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     if (ride.on) ride.cancel('another-way');
     return walk();
   }
+  /** By hand, in the taxi (「進入瑜伽館」, a house, the paving, a kitten): where she gets out. Nothing was said or shown, and it drove on, past a stop too, for up to 53 s; a stop's sign and a spoken word have their answer. */
+  const tellOut = () => { if (onward && seated()) say(`好，${STOPS[ride.state.off].name}下車，再走過去。`); };
   // A tap on the town's paving (issue 1309: 「任何紅磚道都可以點，就是走過去停在那」): where the finger's line meets the ground, if
   // that is a street or the mat's square, she walks there along the streets and stands. No raycast: the ground there is flat (y 0).
   const under = new THREE.Vector3();
@@ -116,7 +118,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     const k = -camera.position.y / under.y, at = { x: camera.position.x + under.x * k, z: camera.position.z + under.z * k };
     if (!onWay(at.x, at.z)) return false;
     onRuntime('tap', { phase: 'street', code: `${at.x.toFixed(1)}:${at.z.toFixed(1)}` }); mark('command', { said: '走到這裡', steps: ['walk-to'] });
-    sent(); return goTo(at) !== false;
+    sent(); const goes = goTo(at) !== false; tellOut(); return goes;
   }
   const seated = () => ride.riding && ride.state.phase !== 'out';
   // id: the stop to get in at; to: where she wants to go (a stop), or null: round and round.
@@ -315,7 +317,8 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     document.documentElement.dataset.playMode = on ? 'on' : 'off';
     onRuntime('play-mode', { phase: on ? 'on' : 'off' });
     onChange(on);
-    return on ? '離開瑜伽館，到外面的小鎮玩。可以說「向左轉九十度」「往前走兩公尺」「跳三下」「跳舞」「去第一關」「回瑜伽館」。' : '回到瑜伽館，繼續練習。';
+    // Said at the hall's door: two metres ahead is the door of the Cosplay 館 across the street, and who tried her own 「往前走兩公尺」 was in there, where none of the rest is taken.
+    return on ? '離開瑜伽館，到外面的小鎮玩。可以說「向左轉九十度」「往前走一公尺」「跳三下」「跳舞」「去第一關」「回瑜伽館」。' : '回到瑜伽館，繼續練習。';
   }
   // The levels' tools (go_level, next_level, back_to_map) go to play-levels.js (setLevelTool).
   // sent(): the person sends her somewhere here in the town that is no level's door (setSent: play-levels.js, the Tour is over then).
@@ -401,7 +404,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     // The town's kittens and what can stand before them (kitten-look.js), while the open town is shown.
     get kittens() { return active && worldShown ? { key: 'town', cats, blockers: [world], busy: coach.state.doing === 'walk',
       // How far she is from one, whether she stands still, walking up to it and turning to it.
-      far: s => Math.hypot(s.x - coach.state.x, s.z - coach.state.z), still: !coach.state.busy, walk: s => { sent(); return goTo({ ...besideKitten(s, coach.state) }); }, face: s => coach.turnTo(Math.atan2(s.x - coach.state.x, s.z - coach.state.z)) } : null; },
+      far: s => Math.hypot(s.x - coach.state.x, s.z - coach.state.z), still: !coach.state.busy, walk: s => { sent(); const goes = goTo({ ...besideKitten(s, coach.state) }); tellOut(); return goes; }, face: s => coach.turnTo(Math.atan2(s.x - coach.state.x, s.z - coach.state.z)) } : null; },
     cameraView: () => ({ camera: camera.position.toArray().map(v => +v.toFixed(2)), target: controls.target.toArray().map(v => +v.toFixed(2)) }),
   };
   // The open map shown or hidden while playing; shown again, its sky comes back too.
@@ -421,7 +424,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   const alive = () => { const t = clock(), dt = Math.min(.25, Math.max(0, t - aliveAt)); aliveAt = t; drive(dt, null); cats.update(t); world.userData.update(t); };
   // What stands on a slope goes with it when that side is not drawn (issue 1159): the tower's house on the hill.
   const slope = { put: (object, x, z) => mountains.userData.alongSide(object, sideOf(x, z)), drop: object => mountains.userData.forget(object) };
-  return { follow, tapStreet, prepare: () => again(), setPet: next => { pet.set(next); again(); } /* her pet in the town: { kind, look } or null (flow/my-pets.js says which) */, get pet() { return pet.spot; }, get view() { return { facing: streetFacing, wide: base?.kind === 'town' }; } /* the way the street's view looks, or the whole town's: kept over a reload (issue 1185) */, slope, taxiStops, alive, setMode, run, speech, cheer, get timeline() { return timeline.map(e => ({ ...e })); }, go, goTo, place, update, setWorld, world, setLevelTool: fn => { levelTool = fn; }, setLeave: fn => { leave = fn; }, setSent: fn => { sent = fn; }, active: () => active,
+  return { follow, tapStreet, prepare: () => again(), setPet: next => { pet.set(next); again(); } /* her pet in the town: { kind, look } or null (flow/my-pets.js says which) */, get pet() { return pet.spot; }, get view() { return { facing: streetFacing, wide: base?.kind === 'town' }; } /* the way the street's view looks, or the whole town's: kept over a reload (issue 1185) */, slope, taxiStops, alive, setMode, tellOut, run, speech, cheer, get timeline() { return timeline.map(e => ({ ...e })); }, go, goTo, place, update, setWorld, world, setLevelTool: fn => { levelTool = fn; }, setLeave: fn => { leave = fn; }, setSent: fn => { sent = fn; }, active: () => active,
     // The camera (issue 206): aim at a shot; hold the director while something else moves the camera
     // (a door opening); the bird's-eye view (「俯瞰街景」) and how far and how low it may go are the map's.
     // 相機遠近 changed (issue 222): it glides to the new distance.

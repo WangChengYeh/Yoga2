@@ -55,7 +55,7 @@
       <section class="human-card" aria-label="和 Luna 一起練習">
         <div class="human-heading"><div><span class="eyebrow">一起練習</span><h3>和 Luna 一起練習。</h3></div></div>
         <div class="human-controls"><label id="auto-frame-control"><input id="auto-frame" type="checkbox" checked>自動取景</label></div>
-        <p class="human-note">相機用來看你的姿勢、給提示。上課時相機開著，畫面右邊會顯示你的相機畫面和骨架，只在這台裝置上，不上傳、不保存；只有你自己打開「讓 AI 操作」並同意時，外部 AI 看得到。</p>
+        <p class="human-note">相機用來看你的姿勢、給提示。上課時相機開著，畫面上會顯示你的相機畫面和骨架，只在這台裝置上，不上傳、不保存；只有你自己打開「讓 AI 操作」並同意時，外部 AI 看得到。</p>
       </section>
       <section id="coach-card" class="avatar-card" aria-label="換教練">
         <p class="eyebrow">教練</p><h3>換教練的 3D 模型（GLB）</h3><p>選一個自己的 GLB 當教練，取代 Luna。模型要有人形骨架（規格見 docs/GLB_IMPORT.md）；先檢查，通過才換上，並保存在這個瀏覽器，下次自動使用。檔案不會上傳。</p>
@@ -101,7 +101,7 @@
   <footer><span>Yoga Avatar 3D City <i>一個身心靈放鬆的地方</i></span><a href="https://github.com/WangChengYeh/Yoga2" target="_blank" rel="noopener">專案與製作資訊</a></footer>
   <script id="boot-watch">
     // The app did not start (issue 839). A code file did not come (a release going out: a minute in which a file is not there
-    // yet): the page starts again by itself, once in two minutes (the same note as devices/code). Otherwise, or after 20 s: say so, on
+    // yet): the page starts again by itself, once in two minutes (the same note as devices/code). Otherwise, or when nothing comes any more: say so, on
     // the whole page, so nothing lies on 重新載入. Plain script: it runs when no file of the app does.
     (function(){
       var KEY='yoga2.restarts',$=function(id){return document.getElementById(id);},told=false;
@@ -114,7 +114,10 @@
         say('正在重新載入','有一個檔案還沒到，馬上再試一次。',false);setTimeout(function(){location.reload();},4000);
       }
       window.addEventListener('error',function(e){var t=e.target;if(t&&t.tagName==='SCRIPT'&&/app\.js/.test(t.src))missing();},true);
-      window.setTimeout(function(){if(!told)failed();},20000);
+      // Only silence is a failure (docs/MODULES.md 網路, rule 2): on 400 kbit/s the code takes 41 s, and 「小鎮未能啟動」 with 重新載入 stood over a download that went on. A file is seen here only once it is whole: 45 s for the largest one.
+      var came=0;try{new PerformanceObserver(function(){came=Date.now();}).observe({type:'resource',buffered:true});}catch(e){/* an old browser: as before */}
+      function look(){if(told||window.yogaAppStarted)return;var left=came+45000-Date.now();if(left<=0)return failed();$('loading-detail').textContent='網路很慢，還在下載，請稍候。';window.setTimeout(look,Math.max(left,1000));}
+      window.setTimeout(look,20000);
     })();
   </script>
   <script type="module" src="./src/update-entry.js?v=0.20.68"></script>

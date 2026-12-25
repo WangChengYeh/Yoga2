@@ -35,6 +35,8 @@ const WHOLE = Object.freeze({
   feet: { whole: true, share: true, key: 'feet', name: '雙腳', b: 27, cue: '雙腳再打開一點，比肩膀寬', say: '雙腳再打開一點' },
   leanRight: { whole: true, key: 'lean', name: '上半身', b: 12, cue: '上半身再往右邊側彎一點，雙腳踩穩', say: '上半身往右一點' },
 });
+/** 戰士二式: how far apart the feet are to be, of hers; told when CLOSE_WHOLE short of it, at about four fifths. */
+const STANCE = .95, STEP = Object.freeze({ ...WHOLE.feet, cue: '雙腳再打開一點，讓前膝停在腳踝上方' });
 /** How far the trunk leans across the picture, in degrees. */
 const leanOf = p => { const t = [mid(p, 11, 12), mid(p, 23, 24)]; return t[0] && t[1] ? Math.atan2(t[0][0] - t[1][0], t[1][1] - t[0][1]) * 180 / Math.PI : NaN; };
 /** The other leg does it (前後站, 戰士二式, 樹式): which one it is to be. */
@@ -303,6 +305,10 @@ export function evaluate(user, coach, body = null, holding = null, side = false,
   else if (frontKnee && !frontKnee.wide) whole({ ...WHOLE.lunge, b: frontKnee.side === 'left' ? 25 : 26, ...(seen.otherFoot && swapped(frontKnee.side, 'front')) }, 180 - frontKnee.angle, 180 - seen[`${frontKnee.side}Knee`], 1 / 2);
   const other = side ? notDown(user, coach, body?.target) : otherLeg(user, body?.target) || !folding && twist == null && otherArm(user, coach, body?.target) || null; if (other) whole(other, 1, 0, 1);
   if (body?.target?.apart) whole(WHOLE.feet, gap(coach), gap(user), .65, 60);
+  // 戰士二式 with the feet too near each other: however far the front knee bends, the hip above it stays open and the knee goes past the ankle, and
+  // 「右膝彎一點」 and then 「右髖再彎一點」 stood there to the hold's end. The feet come first (docs/RULES.md). The stance over the back leg, which is straight.
+  const stance = p => { const [h, k, a] = frontKnee.side === 'left' ? [24, 26, 28] : [23, 25, 27]; return p[h] && p[k] && p[a] && p[27] && p[28] ? Math.abs(p[27][0] - p[28][0]) / Math.max(1e-6, dist(p[h], p[k]) + dist(p[k], p[a])) : NaN; };
+  const near = frontKnee?.wide && !side && stance(user) < stance(coach) * STANCE; if (near) whole(STEP, stance(coach), stance(user), STANCE, 60);
   if (!side && !folding && twist == null) { // leaning to a side: the trunks in the picture
     const hers = leanOf(coach);
     if (Math.abs(hers) > LEANS) whole(WHOLE[hers > 0 ? 'leanLeft' : 'leanRight'], Math.abs(hers), leanOf(user) * Math.sign(hers), 1 / 3);
@@ -310,6 +316,7 @@ export function evaluate(user, coach, body = null, holding = null, side = false,
   // Both arms off by as much: the one she told stays the one, or each reading names the other and nothing is said.
   const told = rows.find(r => r.j.key === holding && r.diff != null); if (told?.j.whole && said) told.kept = LEAVES; if (told && over(told) > 0 && over(worst) - over(told) < STAYS) worst = told;
   if (seen.otherFoot || other) worst = rows.findLast(r => r.j.key === 'down') ?? worst; // the rest follows from it
+  else if (near && over(rows.findLast(r => r.j.key === 'feet')) > 0) worst = rows.findLast(r => r.j.key === 'feet');
   if (worst && HIPS.has(worst.j.key) && worst.diff > CLOSE && bent(worst.j.key[0]) > SOFT_KNEE) { const knee = rows.find(r => r.j.key === `${worst.j.key[0]}knee`); if (knee?.diff > CLOSE) worst = knee; }
   // One key joint far off is not 「很接近」 (the pose review, 2026-12-21: 40° off at one joint still scored about 94): the score
   // is at most that joint's own score plus KEY_ROOM. Wrists and ankles are left out: the picture reads them poorly.
