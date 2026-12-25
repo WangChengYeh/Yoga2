@@ -557,7 +557,8 @@ class CloudRemote:
         answer = self.ask({'method': 'POST', 'path': '/mcp', 'headers': headers, 'body': text})
         # As it is set up an AI asks who this is and what it can do: the phone's own last words, when it is away.
         setup = what if what in SETUP else None
-        if answer and isinstance(answer.get('status'), int) and isinstance(answer.get('body'), str):
+        loading = bool(answer) and answer.get('status') == 503  # the app is there, its page is not (another course): no answer an MCP client can read
+        if answer and not loading and isinstance(answer.get('status'), int) and isinstance(answer.get('body'), str):
             if setup and answer['status'] == 200:
                 self.kept[setup] = answer['body']
             return self.send(http, answer['status'], answer['body'], str(answer.get('type') or 'application/json'))
@@ -573,7 +574,7 @@ class CloudRemote:
                 return self.send(http, 200, kept)
             except (ValueError, TypeError, KeyError, AttributeError):
                 pass
-        away = '手機現在連不到。請使用者在 iPhone 打開 Yoga 3D City，留在畫面上，再試一次。'
+        away = 'App 正在載入（例如換課程）。等 5 到 20 秒，再試一次。' if loading else '手機現在連不到。請使用者在 iPhone 打開 Yoga 3D City，留在畫面上，再試一次。'
         if what == 'tools/call':
             modern = headers.get('mcp-protocol-version', '') >= '2026'
             return self.send(http, 200, {'jsonrpc': '2.0', 'id': number, 'result': {**({'resultType': 'complete'} if modern else {}), 'content': [{'type': 'text', 'text': away}], 'isError': True}})

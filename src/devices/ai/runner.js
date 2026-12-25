@@ -17,7 +17,18 @@ const FAILED_KEY='yoga2.llm.webFailed';
 const KILLED='killed';
 const kept=e=>typeof e==='string'&&(e.endsWith(`@${APP_VERSION}`)||e.endsWith(`@${KILLED}`));
 export function webFailures(storage=globalThis.localStorage){try{return [...new Set(JSON.parse(storage?.getItem(FAILED_KEY)||'[]').filter(kept).map(e=>e.slice(0,e.lastIndexOf('@'))))];}catch{return [];}}
-export function clearWebFailures(storage=globalThis.localStorage){try{storage?.removeItem(FAILED_KEY);}catch{/* storage off */}}
+export function clearWebFailures(storage=globalThis.localStorage){try{storage?.removeItem(FAILED_KEY);storage?.setItem(ASKED_KEY,'1');}catch{/* storage off */}}
+// Phones whose browser never got an answer out of the AI: its graphics process ended at every try (issue 2254, Pixel 7), and once the phone's own
+// screen system went down half a minute later (issue 2288). There the first try is the person's too (「重試 AI 教練」), not the page's by itself.
+// The 7 Pro and the 7a have the same chip. The app runs the AI another way and is not meant here.
+const ASKED_KEY='yoga2.llm.askedHere',NOT_BY_ITSELF=/^Pixel 7( Pro|a)?$/;
+/** true / false, or a promise of it where the browser has to be asked which phone it is. */
+export function notByItself(nav=globalThis.navigator,storage=globalThis.localStorage){
+  try{if(storage?.getItem(ASKED_KEY)==='1')return false;}catch{/* storage off */}
+  const named=NOT_BY_ITSELF.test(/; (Pixel 7[^;)]*?)(?: Build\/[^;)]*)?[;)]/.exec(nav?.userAgent||'')?.[1]||'');
+  if(named||typeof nav?.userAgentData?.getHighEntropyValues!=='function')return named;
+  return nav.userAgentData.getHighEntropyValues(['model']).then(said=>NOT_BY_ITSELF.test(said?.model||''),()=>false);
+}
 // Why Gemma failed here (the full first failure): kept after 「重試 AI 教練」 too, so a later
 // GEMMA_FAILED_BEFORE bundle still says what went wrong the first time.
 const FIRST_FAILURE_KEY='yoga2.llm.webFailedDetail';
@@ -131,7 +142,7 @@ export class LocalAIRunner {
     const failure={code,stage,error:aiErrorDetail(error),resource:this.diagnostics.failedResource||null};
     if(code==='GEMMA_FAILED_BEFORE'){this.diagnostics.firstFailure=firstWebFailure();failure.firstFailure=this.diagnostics.firstFailure;}
     this.diagnostics.failure=failure;
-    if(!['MODEL_NEEDS_OK','IOS_USE_APP','NATIVE_LLM_PICK_CANCELLED'].includes(code))try{this.failureLog?.record('ai',code,{stage,error:failure.error,context:this.failureContext()});}catch{/* diagnostics cannot affect the app */}this.record(stage);this.memoryEvent('error',code);this.disable();this.diagnostics.context.status='error';this.emit('error',aiFailureMessage(failure));
+    if(!['MODEL_NEEDS_OK','IOS_USE_APP','WEB_PHONE_UNFIT','NATIVE_LLM_PICK_CANCELLED'].includes(code))try{this.failureLog?.record('ai',code,{stage,error:failure.error,context:this.failureContext()});}catch{/* diagnostics cannot affect the app */}this.record(stage);this.memoryEvent('error',code);this.disable();this.diagnostics.context.status='error';this.emit('error',aiFailureMessage(failure));
   }
   async checkAdapter(){
     let timer,cancel;
@@ -157,6 +168,8 @@ export class LocalAIRunner {
     this.timer=this.setTimer(()=>{if(generation===this.generation)this.fail('LOAD_TIMEOUT',new Error('Initialization exceeded 180000 ms'));},180000);
     try{
       if(!this.native){
+      let shy=notByItself();if(shy?.then){shy=await shy;if(generation!==this.generation)return;}
+      if(shy){this.fail('WEB_PHONE_UNFIT',new Error('The AI has ended this phone\'s graphics process at every try in a browser'),'environment');return;}
       this.record('adapter');
       const adapter=await this.checkAdapter();
       if(generation!==this.generation)return;
