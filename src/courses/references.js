@@ -113,7 +113,7 @@ export const REFERENCES = Object.freeze({
   },
   "ncsu-standing": {
     "title": "NC State Yoga：Standing poses",
-    "url": "https://yoga.dasa.ncsu.edu/asana/standing-poses/",
+    "url": "https://yoga.chass.ncsu.edu/asana/standing-poses/",
     "kind": "article"
   },
   "yj-cow-face": {

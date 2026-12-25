@@ -21,6 +21,12 @@ test('put aside and back (a kitten, a check\'s own drag) is not a reset', () => 
   assert.deepEqual(s.person.value, { turnDeg: 25, upDeg: 5, zoom: 1.5 });
 });
 
+// Found by a tracer, 2026-12-25: 「重設視角」 was 「正面」 once more: pinched too near, she stayed cut off at the waist while 「好，視角已重設」 was said.
+test('issue 305: 「重設視角」 (the ⋯ menu, or said) puts back how near too, as the double tap does', () => {
+  assert.match(readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'), /\$\('reset-view'\)\.addEventListener\('click', \(\) => \{[^\n]*setView\('front'\); stageCamera\.person\.set\(\{ zoom: 1 \}\);/);
+  const s = stage(); s.person.set({ turnDeg: 40, zoom: .5 }); s.person.set({ turnDeg: 0, upDeg: 0 }); s.person.set({ zoom: 1 }); assert.equal(s.person.none, true);
+});
+
 test('nobody else resets it: only stageCamera.scene and the double tap', () => {
   const root = new URL('../src/', import.meta.url), files = readdirSync(root, { recursive: true }).filter(f => f.endsWith('.js'));
   const having = re => files.filter(f => re.test(readFileSync(new URL(f, root), 'utf8'))).sort();

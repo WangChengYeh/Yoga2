@@ -188,3 +188,27 @@ test('issue 1664: a new start counts its own failures; one failed frame does not
 test('issue 2122: a browser\'s own error is known by its name, not by its old number', async () => {
   const h = harness({ mediaDevices: { getUserMedia: async () => { throw new DOMException('no camera', 'NotFoundError'); } } }); await h.session.start(); assert.equal(h.session.lastError, 'NotFoundError'); assert.equal(h.states.at(-1).phase, 'error');
 });
+// Round 67: on a computer the middle 480x640 of the camera's wide picture was asked for: 戰士二式's arms did not fit into it (「看不到右手：往你的左手邊走一步」) from where the whole person did.
+test('issue 2150: the camera is asked for a picture that lies as the screen does: wide on a computer or a phone on its side, upright on an upright phone', async () => {
+  for (const [wide, size] of [[true, [640, 480]], [false, [480, 640]]]) {
+    const h = harness({ wide: () => wide }); await h.session.start(); const { width, height } = h.requests[0].video; assert.deepEqual([width.ideal, height.ideal], size); h.session.stop();
+  }
+});
+/** A phone's camera: it gives a picture of the size it is asked for, turned when `sensor` (it counts as the sensor lies); asked for no size, its largest. */
+function phone({ sensor = false, turns = true, ...more } = {}) {
+  const h = harness({ wide: () => false, setTimer: (fn, ms) => setTimeout(fn, Math.min(ms, 1)), clearTimer: clearTimeout, ...more }), track = h.stream.getVideoTracks()[0], asked = [];
+  const give = c => { const [w, x] = c.width ? [c.width.ideal, c.height.ideal] : [2464, 3280], turned = sensor && c.width; [h.video.videoWidth, h.video.videoHeight] = turned ? [x, w] : [w, x]; };
+  track.applyConstraints = async c => { asked.push(c); if (turns) give(c); }; h.video.play = async () => give(h.requests.at(-1).video); return { h, asked };
+}
+test('issue 2276: another frame rate asks for the picture\'s size as well: with the rate alone a OnePlus gave 2464×3280', async () => {
+  const { h, asked } = phone(); await h.session.start(); assert.equal(asked.length, 0, 'it lies right: nothing more is asked');
+  await h.session.setFPS(15); assert.deepEqual([asked[0].width.ideal, asked[0].height.ideal, asked[0].frameRate.max], [480, 640, 15]); assert.deepEqual([h.video.videoWidth, h.video.videoHeight], [480, 640]); h.session.stop();
+});
+test('issue 2277: a phone that counts as its sensor lies is asked the other way round, and stays so at another frame rate', async () => {
+  const { h, asked } = phone({ sensor: true }); await h.session.start(); assert.equal(h.session.phase, 'active'); assert.deepEqual([h.video.videoWidth, h.video.videoHeight], [480, 640]); assert.deepEqual([asked[0].width.ideal, asked[0].height.ideal], [640, 480]);
+  await h.session.setFPS(15); assert.deepEqual([h.video.videoWidth, h.video.videoHeight], [480, 640]); assert.equal(h.calls, 1, 'the camera is not opened again'); h.session.stop();
+});
+test('issue 2277: a camera that lies wide whatever it is asked is left as it was', async () => {
+  const { h, asked } = phone({ turns: false }); h.video.play = async () => { h.video.videoWidth = 640; h.video.videoHeight = 480; }; await h.session.start();
+  assert.equal(h.session.phase, 'active'); assert.deepEqual(asked.map(c => c.width.ideal), [640, 480], 'asked once, then as before'); h.session.stop();
+});

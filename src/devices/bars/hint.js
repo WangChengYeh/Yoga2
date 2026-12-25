@@ -1,13 +1,13 @@
 // The bottom bar's hint place (bars.hint, index.js; issue 656: it was a display file of its own that looked its
 // elements up itself). 4 Hz display state, independent of rendering, pose inference and speech.
-import { frontOf } from '../display/front.js?v=0.20.55';
-import { createBars } from './index.js?v=0.20.55';
+import { frontOf } from '../display/front.js?v=0.20.56';
+import { createBars } from './index.js?v=0.20.56';
 /** How long the coach's answer stays on the hint line (#1585: in full screen nothing else showed it). */
 export const COACH_LINE_MS = 8000;
 /** #1575 (App Store 1.4.1): on the screen before a lesson starts, with who should ask first. The bottom line is what the app's full screen shows,
  *  two lines at most on a phone (a small one too), so it says nothing of 開始: the button is right under it. The side panel says it too. */
 export const SAFETY_LINE = '孕期、高血壓、青光眼、最近受傷或手術，請先問醫生。不適就停；本 App 不是醫療建議。';
-export const LESSON_TURN_MS=5000,LINE_CHARS=18;
+export const LESSON_TURN_MS=5000,NUMBERS_MS=2000,LINE_CHARS=18;
 // A text a phone's one line holds at a time: its sentences (「；」), a long one in pieces at its commas.
 export function sentences(text=''){
  const out=[];for(const s of String(text||'').split('；').map(t=>t.trim()).filter(Boolean)){
@@ -21,6 +21,10 @@ export const COACH_PAGE_CHARS=30,COACH_CHAR_MS=250,COACH_PAGE_LEAST_MS=2500;
 /** The characters a page may have where the box is narrower or the text larger: whole lines, less 「教練：」 and one a line that a comma takes along. */
 export function pageRoom(el,style=globalThis.getComputedStyle){
  try{const s=style(el),lines=parseInt(s.webkitLineClamp,10)||2,across=Math.floor(el.clientWidth/parseFloat(s.fontSize));return across>0?Math.min(COACH_PAGE_CHARS,Math.max(6,(across-1)*lines-3)):COACH_PAGE_CHARS;}catch{return COACH_PAGE_CHARS;}
+}
+/** Does the second line show all of this text? Its box is one line, and cuts what is longer. A Latin letter or a digit is about .6 of a character wide. */
+export function lineHolds(el,text,style=globalThis.getComputedStyle){
+ try{const across=el.clientWidth/parseFloat(style(el).fontSize);return !(across>0)||[...text].reduce((n,c)=>n+(c<'\u2000'?.6:1),0)<=across;}catch{return true;}
 }
 /** The coach's answer in pages the box can hold: as many whole sentences as fit, a long one at its commas, one without commas by length.
  *  A long answer of the AI was cut off at the box's edge (2026-12-25, 90 characters on the phone). */
@@ -54,10 +58,12 @@ export function setupHintDisplay({getCoachLine=()=>'' /* #1585: what the coach j
   // 「口令，呼吸，都寫在下方文字」: the step's cue (when the first line is a hint, not the cue itself) and the lesson's breath.
   // One line is narrow on a phone, so the two take turns every LESSON_TURN_MS.
   // 「補建議保持、主要訓練、注意事項」「確保她提供的資訊都進來」: a lesson's card (its whole-pose 口令 too) (the eight poses of the original page) takes its turns too, 注意事項 a sentence at a time.
-  const l=frame.lesson,lessonParts=!frame.complete&&playing?[hint&&message!==frame.cue&&frame.cue?`口令：${frame.cue}`:'',l.breath?`呼吸：${l.breath}`:'',l.poseCue&&l.poseCue!==message?`口令：${l.poseCue}`:'',l.hold?`建議保持：${l.hold} 秒`:'',l.muscle?`主要訓練：${l.muscle}`:'',getEffort(),!isCameraActive()?'開啟相機後可觀察你的動作':'' /* a turn of its own: behind the cue it cut the cue off */,
+  const l=frame.lesson,fit=(name,words)=>!words?[]:lineHolds(values,`${name}：${words}`)?[`${name}：${words}`]:sentences(words).map(w=>`${name}：${w}`),lessonParts=!frame.complete&&playing?[...fit('口令',hint&&message!==frame.cue&&frame.cue),...fit('呼吸',l.breath),...fit('口令',l.poseCue&&l.poseCue!==message&&l.poseCue),l.hold?`建議保持：${l.hold} 秒`:'',l.muscle?`主要訓練：${l.muscle}`:'',...String(getEffort()||'').split(lineHolds(values,getEffort()||'')?'\n':'　').flatMap(e=>{const [name,words]=e.split('：');return !words||lineHolds(values,e)?[e]:words.split('、').map(w=>`${name}：${w}`);}),!isCameraActive()?'開啟相機後可觀察你的動作':'' /* a turn of its own: behind the cue it cut the cue off */,
    ...sentences(l.caution).map(c=>`注意事項：${c}`)].filter(Boolean):[];
-  const lessonText=lessonParts.length?[lessonParts[Math.floor(now()/LESSON_TURN_MS)%lessonParts.length]]:[];
-  const detail=[hint?.tally||'',...lessonText,metric,hint?.supplement?.message?`AI：${hint.supplement.message}`:''].filter(Boolean).join(' · ');
+  const numbers=[hint?.tally,metric].filter(Boolean).join(' · '),ai=hint?.supplement?.message?`AI：${hint.supplement.message}`:'',turn=(list,ms)=>list.length?list[Math.floor(now()/ms)%list.length]:'';
+  // With the camera on the numbers stand on this line too, and on a phone 「注意事項」 was cut off after a few characters, every time. Where the two do not fit side by side they take turns.
+  const beside=p=>[hint?.tally||'',p,metric,ai].filter(Boolean).join(' · '),tight=Boolean(numbers||ai)&&[...lessonParts,''].some(p=>!lineHolds(values,beside(p)));
+  const detail=!tight?beside(turn(lessonParts,LESSON_TURN_MS)):numbers&&now()%(LESSON_TURN_MS+NUMBERS_MS)>=LESSON_TURN_MS?numbers:turn([...lessonParts,...coachPages(ai,LINE_CHARS)],LESSON_TURN_MS+(numbers?NUMBERS_MS:0))||numbers;
   if(message!==lastMessage){text.textContent=message;lastMessage=message;counts.textUpdates++;onEvent('hint_displayed',{code:hint?.code||'course',kind});}
   if(detail!==lastValues){values.textContent=detail;values.title=detail;lastValues=detail;counts.valueUpdates++;}
   if(kind!==lastKind){box.dataset.kind=kind;lastKind=kind;}

@@ -184,7 +184,9 @@
 | `frame()`：最新一張畫面（只在瀏覽器裡，不離開裝置） | 給姿勢模型。 |
 | 通知：`onState` | |
 
-**在哪裡：** `src/devices/body-camera/`：`index.js`（`createBodyCamera()`：瀏覽器給的相機、頁面是否安全、支不支援）、`session.js`（開關、幀率、相機斷線、把畫面交給姿勢模型）。`getUserMedia`、`mediaDevices`、`enumerateDevices`、`applyConstraints` 只出現在這個資料夾。
+**畫面的方向：** 跟著螢幕要：電腦、橫拿的手機要橫的（640×480，相機自己的整個畫面），直拿的手機要直的。電腦的相機本來是橫的，要直的會被瀏覽器裁掉兩邊：戰士二式平舉的手進不了畫面。
+
+**在哪裡：** `src/devices/body-camera/`：`index.js`（`createBodyCamera()`：瀏覽器給的相機、頁面是否安全、支不支援）、`session.js`（開關、幀率、相機斷線、把畫面交給姿勢模型；畫面和螢幕同一個方向，不同就把寬高對調再要一次；改幀率時每次連大小一起要，#2276、#2277）。`getUserMedia`、`mediaDevices`、`enumerateDevices`、`applyConstraints` 只出現在這個資料夾。
 
 不在這裡的：相機和麥克風「要不要開」的意願（`devices/platform/media-wish.js`、`flow/default-media.js`）兩個裝置共用，屬於流程；`devices/stage-camera/camera-settings.js` 同時存相機幀率和場景鏡頭的遠近（同一個儲存鍵），留在上層當設定。
 
@@ -332,6 +334,7 @@
 | `flow/way-out.js` | 離開關卡回到地圖：變暗、收場地、教練站回那棟樓門口。還沒走完時（`out`），Tour、Yoga、要去的下一關都等她出來；這時的「回地圖」（按的、說的都走 `play-levels.js` 的 `toMap()`）把要去的下一關取消。 |
 | `flow/early.js` | 網頁第一個跑的程式：App 還在下載時就先要教練的模型。 |
 | `flow/menu.js` | ⋯ 選單：打開時按住暫停；Tour 按鈕（從第 1 關瑜伽館開始，每一關走一次）、Yoga 按鈕（瑜伽館每堂課一堂接一堂，issue 1389）。 |
+| `flow/remote.js`、`remote-commands.js`、`remote-http.js`；`devices/platform/remote-switch.js` | 讓 AI 操作（issue 2271，[REMOTE.md](REMOTE.md)）：接起來、唯一的一份指令、REST 和 MCP 的回答；選單裡的開關和 key。收發在 App 的原生端。 |
 | `flow/ai-for-yoga.js` | AI 只在練瑜伽時開（issue 1189）：在瑜伽館，或小鎮關卡正在教課；其他時候（小鎮、關卡的秀）關掉 AI，App 放掉模型，顯示卡記憶體留給 3D；回到瑜伽再載入。語音面板每次載入 AI 都先問這裡。 |
 | `flow/visit-switches.js` | 換課是換一頁：這一次來訪裡人切過的開關（帶練語音、教練語音回覆、自動取景、教練骨架、省電模式）和速度跟著到下一頁，只留在這個分頁；離開超過 10 分鐘就是新的來訪，一切照平常。 |
 | `flow/default-media.js` | 開機和回到 App 時，照人的意願去要相機、麥克風、聲音（規則在 `devices/platform/media-wish.js`）。 |

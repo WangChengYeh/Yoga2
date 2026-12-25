@@ -1,21 +1,21 @@
-import { frontOf } from '../../devices/display/front.js?v=0.20.55';
-import { coachIs } from '../model/coaches.js?v=0.20.55';
-import { contextPreference, contextLabel, DEFAULT_CONTEXT_WINDOW } from '../../devices/ai/context-settings.js?v=0.20.55';
-import { APP_VERSION } from '../../release.js?v=0.20.55';
-import { HintSpeechRouter, hintSpeechPreferences } from './hint-speech.js?v=0.20.55';
-import { LocalCoachAI, clearWebFailures } from './local-ai.js?v=0.20.55';
-import { CourseNarrator, freeUntil } from '../lesson/guidance.js?v=0.20.55';
-import { courseFrame } from '../lesson/course.js?v=0.20.55';
-import { holdLeft } from '../watch/pose-rules.js?v=0.20.55';
-import { VoiceSession } from './voice-session.js?v=0.20.55';
-import { createLines } from './lines.js?v=0.20.55';
-import { respondToUtterance, classifyUtterance, requestOf, hurts, RESTED, HURT_SAYS } from './voice-intents.js?v=0.20.55';
-import { classifyControl, runControl, isYes, reportPending, phraseOfCommand, LEVEL_DONE } from './voice-controls.js?v=0.20.55';
-import { parseMovement, parseLevelPhrase, parseShowPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.20.55';
-import { createMouthMotion, mouthAmount } from '../watch/mouth.js?v=0.20.55';
-import { el, all } from '../../devices/display/dom.js?v=0.20.55';
-import { copyText } from '../../devices/display/copy-text.js?v=0.20.55';
-import { inApp } from '../../devices/platform/index.js?v=0.20.55';
+import { frontOf } from '../../devices/display/front.js?v=0.20.56';
+import { coachIs } from '../model/coaches.js?v=0.20.56';
+import { contextPreference, contextLabel, DEFAULT_CONTEXT_WINDOW } from '../../devices/ai/context-settings.js?v=0.20.56';
+import { APP_VERSION } from '../../release.js?v=0.20.56';
+import { HintSpeechRouter, hintSpeechPreferences } from './hint-speech.js?v=0.20.56';
+import { LocalCoachAI, clearWebFailures } from './local-ai.js?v=0.20.56';
+import { CourseNarrator, freeUntil } from '../lesson/guidance.js?v=0.20.56';
+import { courseFrame } from '../lesson/course.js?v=0.20.56';
+import { holdLeft } from '../watch/pose-rules.js?v=0.20.56';
+import { VoiceSession } from './voice-session.js?v=0.20.56';
+import { createLines } from './lines.js?v=0.20.56';
+import { respondToUtterance, classifyUtterance, requestOf, hurts, RESTED, HURT_SAYS } from './voice-intents.js?v=0.20.56';
+import { classifyControl, runControl, isYes, reportPending, phraseOfCommand, LEVEL_DONE } from './voice-controls.js?v=0.20.56';
+import { parseMovement, parseLevelPhrase, parseShowPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.20.56';
+import { createMouthMotion, mouthAmount } from '../watch/mouth.js?v=0.20.56';
+import { el, all } from '../../devices/display/dom.js?v=0.20.56';
+import { copyText } from '../../devices/display/copy-text.js?v=0.20.56';
+import { inApp } from '../../devices/platform/index.js?v=0.20.56';
 // The model's own size, as the download it asks for says (#1571: it said 約 2 GB; the files are 0.5, 2.6, 3.2 and 3.5 GB).
 export const downloadSize = bytes => (bytes > 0 ? `約 ${(bytes / 1e9).toFixed(1)} GB` : '檔案很大');
 
@@ -478,6 +478,8 @@ export function setupVoicePanel({ onVoiceUnseen=()=>{} /* a voice, and no mouth 
     attachModel(model){mouth=createMouthMotion(model);},
     /** Whether the coach is saying something now (the levels wait for her sentence before the screen changes, issue 420). */
     get speaking(){return Boolean(speaking);},
+    /** Lines of hers that wait to be said; and whether what she says is heard at all (issue 2271: another AI asks before it speaks). */
+    get linesWaiting(){return lines.waiting>0||Boolean(session.queuedKind);},get audible(){return Boolean($('voice-output').checked)&&soundWanted();},
     update(now){mouth?.setAmount(mouthAmount(speaking,now/1000-speechStart,session.utterance?.text),Boolean(speaking),now/1000);}, // speaking: her lips open for the line (#1549)
     get mouth(){return mouth?{supported:mouth.supported,amount:mouth.amount}:null;},
   };
