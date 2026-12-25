@@ -10,6 +10,7 @@
 		A10000000000000000000001 /* Yoga2App.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000001 /* Yoga2App.swift */; };
 		A10000000000000000000002 /* PracticeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000002 /* PracticeView.swift */; };
 		A100000000000000000000C2 /* RemoteServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A200000000000000000000C2 /* RemoteServer.swift */; };
+		A100000000000000000000C3 /* CloudLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = A200000000000000000000C3 /* CloudLink.swift */; };
 		A100000000000000000000C1 /* RemoteGuard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A200000000000000000000C1 /* RemoteGuard.swift */; };
 		A100000000000000000000B1 /* AudioGuard.m in Sources */ = {isa = PBXBuildFile; fileRef = A200000000000000000000B1 /* AudioGuard.m */; };
 		A10000000000000000000003 /* SpeechBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000003 /* SpeechBridge.swift */; };
@@ -31,6 +32,7 @@
 		A20000000000000000000001 /* Yoga2App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Yoga2App.swift; sourceTree = "<group>"; };
 		A20000000000000000000002 /* PracticeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PracticeView.swift; sourceTree = "<group>"; };
 		A200000000000000000000C2 /* RemoteServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteServer.swift; sourceTree = "<group>"; };
+		A200000000000000000000C3 /* CloudLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudLink.swift; sourceTree = "<group>"; };
 		A200000000000000000000C1 /* RemoteGuard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteGuard.swift; sourceTree = "<group>"; };
 		A200000000000000000000B1 /* AudioGuard.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = AudioGuard.m; sourceTree = "<group>"; };
 		A200000000000000000000B2 /* AudioGuard.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = AudioGuard.h; sourceTree = "<group>"; };
@@ -76,6 +78,7 @@
 				A20000000000000000000001 /* Yoga2App.swift */,
 				A20000000000000000000002 /* PracticeView.swift */,
 				A200000000000000000000C2 /* RemoteServer.swift */,
+				A200000000000000000000C3 /* CloudLink.swift */,
 				A200000000000000000000C1 /* RemoteGuard.swift */,
 				A20000000000000000000003 /* SpeechBridge.swift */,
 				A200000000000000000000B1 /* AudioGuard.m */,
@@ -182,6 +185,7 @@
 				A10000000000000000000001 /* Yoga2App.swift in Sources */,
 				A10000000000000000000002 /* PracticeView.swift in Sources */,
 				A100000000000000000000C2 /* RemoteServer.swift in Sources */,
+				A100000000000000000000C3 /* CloudLink.swift in Sources */,
 				A100000000000000000000C1 /* RemoteGuard.swift in Sources */,
 				A10000000000000000000003 /* SpeechBridge.swift in Sources */,
 				A100000000000000000000B1 /* AudioGuard.m in Sources */,
@@ -239,7 +243,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "Yoga 3D City";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
-				INFOPLIST_KEY_NSCameraUsageDescription = "練習時用相機看你的姿勢，畫面只在手機上處理。";
+				INFOPLIST_KEY_NSCameraUsageDescription = "練習時用相機看你的姿勢，畫面在手機上處理。只有你自己打開「讓 AI 操作」並同意後，才會給你連上的 AI。";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "你打開「讓 AI 操作」後，同一個 Wi-Fi 裡、有 key 的 AI 才能操作這個 App。";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "用說的操作練習室，例如「暫停」「慢兩倍」。";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "把你在城市裡拍的照片存進相簿，不會讀取其他照片。";
@@ -279,7 +283,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "Yoga 3D City";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
-				INFOPLIST_KEY_NSCameraUsageDescription = "練習時用相機看你的姿勢，畫面只在手機上處理。";
+				INFOPLIST_KEY_NSCameraUsageDescription = "練習時用相機看你的姿勢，畫面在手機上處理。只有你自己打開「讓 AI 操作」並同意後，才會給你連上的 AI。";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "你打開「讓 AI 操作」後，同一個 Wi-Fi 裡、有 key 的 AI 才能操作這個 App。";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "用說的操作練習室，例如「暫停」「慢兩倍」。";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "把你在城市裡拍的照片存進相簿，不會讀取其他照片。";

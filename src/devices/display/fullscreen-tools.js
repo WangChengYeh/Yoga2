@@ -12,7 +12,7 @@ export const GROUPS = [
   // page does not scroll (the person, 2026-12-12: 「upload GLB from local file 不見了」).
   ['課程', ['.remaining-row', '.timeline', '.speed-row', 'pack-card']],
   ['相機', ['media-startup', 'camera-options', 'camera-debug-control']],
-  ['語音與 AI', ['guidance-control', 'hint-speech-options', 'local-ai-options', 'remote-control']],
+  ['語音與 AI', ['guidance-control', 'hint-speech-options', 'local-ai-options', 'remote-control', 'cloud-control']],
   ['效能', ['quality', 'performance-options', 'task-performance']],
   ['螢幕照與回報', ['menu-report-consent', 'report-note', 'report-problem', 'report-local-controls', 'developer-control']],
 ];

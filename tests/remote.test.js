@@ -6,9 +6,12 @@ import { readFileSync } from 'node:fs';
 import { createRemoteCommands, REMOTE_TOOLS, SAY_MOST } from '../src/flow/remote-commands.js';
 import { createRemoteHttp, agentGuide, MCP_NOW } from '../src/flow/remote-http.js';
 import { introduction, setupRemoteSwitch } from '../src/devices/platform/remote-switch.js';
+import { AGREED, askConsent } from '../src/devices/platform/ai-consent.js';
+import { createPages, createRemoteDiary, PAGE } from '../src/flow/remote-diary.js';
+import { createBorrowed, pictureOf } from '../src/flow/remote.js';
 import { COACH_TOOLS, LEVEL_TOOLS } from '../src/coach/talk/coach-tools.js';
 
-function fake({ hall = true, lesson = true, show = false, tour = false, inLevel = false, ready = true, audible = true } = {}) {
+function fake({ hall = true, lesson = true, show = false, tour = false, inLevel = false, cam = true, ready = true, audible = true } = {}) {
   const log = [], app = {
     ready: () => ready, state: () => ({ place: hall ? 'hall' : 'town' }), inHall: () => hall, inLesson: () => lesson, speaking: () => ({ speaking: true, waiting: false }),
     courses: () => [{ id: 'basic', name: '基本', current: true, lessons: [{ number: 1, name: '上舉' }, { number: 2, name: '側彎' }] }, { id: 'yoga1', name: '瑜伽一', current: false, lessons: [{ number: 1, name: '山式' }] }],
@@ -16,7 +19,8 @@ function fake({ hall = true, lesson = true, show = false, tour = false, inLevel 
     town: () => ({ active: () => !hall, api: { call: (name, args) => { log.push(['town', name, args]); return hall && name !== 'set_play_mode' && !LEVEL_TOOLS.includes(name) ? { ok: false, error: '請先離開瑜伽館' } : { ok: true, text: `做 ${name}` }; } } }),
     lesson: { start: n => log.push(['start', n]), open: (c, n) => log.push(['open', c, n]), dispatch: a => log.push(['course', a]) },
     menu: { open: () => log.push(['menu', true]), close: () => log.push(['menu', false]) }, press: id => log.push(['press', id]),
-    option: () => ({ on: false, press: () => log.push(['option']) }), view: s => log.push(['view', s]), say: t => { log.push(['say', t]); return audible; }, picture: () => ({ mime: 'image/jpeg', base64: 'QUJD' }),
+    option: () => ({ on: false, press: () => log.push(['option']) }), view: s => log.push(['view', s]), say: t => { log.push(['say', t]); return audible; }, picture: () => ({ mime: 'image/jpeg', base64: 'QUJD' }), camera: () => (cam ? { mime: 'image/jpeg', base64: 'TUU=' } : null), pose: () => ({ camera: 'active' }), talk: since => ({ at: 9, talk: [{ who: 'person', text: '好', since }] }), context: ({ since, next }) => (next === 'old' ? null : { page: 1, pages: 2, next: '1-2', blocks: [{ since }] }),
+    microphone: on => { log.push(['mic', on]); return cam ? { ok: true, text: '好' } : { ok: false, error: '相機關著' }; }, localAI: on => { log.push(['ai', on]); return { ok: true, text: '好' }; }, cameraOff: () => { log.push(['camera off']); return { ok: true, text: '好' }; },
   };
   const commands = createRemoteCommands(app); return { log, commands, http: createRemoteHttp({ commands, version: '9.9.9' }) };
 }
@@ -34,9 +38,10 @@ test('issue 2271: every command in the list is done by something, and the guide 
   assert.equal(new Set(REMOTE_TOOLS.map(t => t.name)).size, REMOTE_TOOLS.length); for (const t of COACH_TOOLS) assert.ok(REMOTE_TOOLS.some(r => r.name === t.name), t.name);
 });
 
-test('issue 2271: what stays closed is not in the list: camera, microphone, reports, deleting, uploading, the key', () => {
-  assert.deepEqual(REMOTE_TOOLS.map(t => t.name).filter(n => /mic|report|delete|remove|upload|key|remote|photo|choose/.test(n)), []);
-  assert.equal(REMOTE_TOOLS.filter(t => /camera/.test(t.name)).length, 1, 'only the 3D camera, a tool of the coach\'s');
+test('issues 2271, 2297: what stays closed is not in the list: turning the camera on, reports, deleting, uploading, the key', () => {
+  assert.deepEqual(REMOTE_TOOLS.map(t => t.name).filter(n => /report|delete|remove|upload|key|remote|photo|choose/.test(n)), []);
+  assert.deepEqual(REMOTE_TOOLS.map(t => t.name).filter(n => /camera/.test(n)), ['camera_picture', 'camera_off', 'camera'], 'the person\'s: looked through and turned off, never on; the last is the 3D\'s');
+  assert.match(REMOTE_TOOLS.find(t => t.name === 'camera_off').description, /只有使用者自己能按/);
 });
 
 test('issue 2271: arguments are checked before anything is done', async () => {
@@ -102,9 +107,10 @@ test('issue 2271: the switch: nothing without an app; off until pressed; the key
   const document = { getElementById: id => (els[id] ??= make()), body: { classList: { toggle: (c, on) => (on ? body.add(c) : body.delete(c)) } } };
   assert.equal(setupRemoteSwitch({ document, ask: null }), null);
   const asked = [], logs = [], copied = []; let on = false;
-  setupRemoteSwitch({ document, ask: async what => { asked.push(what); if (what === 'on') on = true; if (what === 'off') on = false; return { on, address: 'http://10.0.0.2:47200', key: 'SECRET' }; }, copy: async t => { copied.push(t); return true; }, onRuntime: (t, d) => logs.push([t, d]) });
+  let agrees = false; setupRemoteSwitch({ document, consent: async () => agrees, ask: async (what, typed) => { asked.push(what); if (what === 'on') assert.equal(typed, AGREED); if (what === 'on') on = true; if (what === 'off') on = false; return { on, address: 'http://10.0.0.2:47200', key: 'SECRET' }; }, copy: async t => { copied.push(t); return true; }, onRuntime: (t, d) => logs.push([t, d]) });
   const settle = () => new Promise(r => setTimeout(r)); await settle(); assert.deepEqual(asked, ['look']); assert.equal(els['remote-toggle'].checked, false); assert.equal(els['remote-details'].hidden, true); assert.equal(body.has('remote-on'), false);
-  els['remote-toggle'].checked = true; els['remote-toggle'].fire('change'); await settle(); assert.equal(els['remote-details'].hidden, false); assert.ok(body.has('remote-on')); assert.doesNotMatch(els['remote-key'].textContent, /SECRET/);
+  els['remote-toggle'].checked = true; els['remote-toggle'].fire('change'); await settle(); assert.deepEqual(asked, ['look'], 'not agreed: the phone is not even asked'); assert.equal(els['remote-toggle'].checked, false);
+  agrees = true; els['remote-toggle'].checked = true; els['remote-toggle'].fire('change'); await settle(); assert.equal(els['remote-details'].hidden, false); assert.ok(body.has('remote-on')); assert.doesNotMatch(els['remote-key'].textContent, /SECRET/);
   els['remote-key-show'].fire('click'); assert.equal(els['remote-key'].textContent, 'SECRET'); els['remote-copy'].fire('click'); await settle(); assert.equal(copied[0], introduction({ address: 'http://10.0.0.2:47200', key: 'SECRET' }));
   els['remote-toggle'].checked = false; els['remote-toggle'].fire('change'); await settle(); assert.equal(body.has('remote-on'), false); assert.doesNotMatch(JSON.stringify(logs), /SECRET/);
   assert.match(readFileSync(new URL('../src/index.html', import.meta.url), 'utf8'), /id="remote-details" hidden data-html2canvas-ignore/, 'not in a report\'s picture');
@@ -117,4 +123,54 @@ test('issue 2271: a phone on no Wi-Fi has no address: nothing to copy, and the l
   assert.equal(els['remote-copy'].disabled, true); assert.match(els['remote-status'].textContent, /Wi-Fi/); assert.equal(els['remote-address'].textContent, '還沒有');
   els['remote-copy'].fire('click'); await settle(); assert.deepEqual(copied, [], 'the person\'s first try, 2026-12-25: 「這個沒辦法連」, an empty address was copied');
   address = 'http://192.168.1.5:47200'; els['remote-copy'].fire('click'); await settle(); await settle(); assert.equal(copied.length, 1); assert.match(copied[0], /位置：http:\/\/192\.168\.1\.5:47200\n/); assert.equal(els['remote-copy'].disabled, false);
+});
+test('issue 2297: an AI\'s own app is told which commands only look, and that none deletes or reaches outside', () => {
+  for (const t of REMOTE_TOOLS) assert.deepEqual(t.annotations, { readOnlyHint: /^(get_|is_speaking|list_|screenshot|camera_picture)/.test(t.name), destructiveHint: false, openWorldHint: false }, t.name);
+});
+test('issue 2297: the switch for the cloud: not offered, off, pairing, the code only when asked for and for its time, all logged out only at the second press; nothing secret in a log', async () => {
+  const { setupCloudSwitch } = await import('../src/devices/platform/cloud-switch.js');
+  const els = {}, classes = new Set(), make = () => { const l = {}; return { hidden: true, textContent: '', value: '', checked: false, disabled: false, addEventListener: (t, f) => { l[t] = f; }, fire: t => l[t]({ preventDefault() {} }) }; };
+  const document = { getElementById: id => (els[id] ??= make()), body: { classList: { toggle: (c, on) => (on ? classes.add(c) : classes.delete(c)) } } }, settle = () => new Promise(r => setTimeout(r));
+  const events = {}, win = { addEventListener: (t, f) => { events[t] = f; } }, asked = [], logs = [], timers = []; let state = { offered: false };
+  assert.equal(setupCloudSwitch({ document, win, ask: null }), null);
+  let agrees = false; const cloud = setupCloudSwitch({ document, win, consent: async () => agrees, ask: async (what, typed) => { asked.push([what, typed]); return state; }, onRuntime: (t, d) => logs.push([t, d]), setTimer: (f, ms) => { timers.push([f, ms]); return timers.length; }, clearTimer() {} });
+  await settle(); assert.equal(els['cloud-control'].hidden, true, 'an App Store install shows nothing');
+  state = { offered: true, on: false, paired: false, ais: [] }; await cloud.look(); assert.equal(els['cloud-control'].hidden, false); assert.equal(els['cloud-details'].hidden, true); assert.equal(classes.has('cloud-on'), false);
+  els['cloud-toggle'].checked = true; els['cloud-toggle'].fire('change'); await settle(); assert.ok(!asked.some(a => a[0] === 'cloud-on'), 'not agreed'); agrees = true;
+  state = { ...state, on: true }; els['cloud-toggle'].checked = true; els['cloud-toggle'].fire('change'); await settle(); assert.deepEqual(asked.at(-1), ['cloud-on', AGREED]); assert.equal(els['cloud-pairing'].hidden, false); assert.equal(els['cloud-paired'].hidden, true); assert.ok(classes.has('cloud-on'));
+  document.getElementById('cloud-pair-code').value = ' abcd-2345 '; state = { ...state, paired: true, up: true }; els['cloud-pair'].fire('submit'); await settle(); assert.deepEqual(asked.at(-1), ['cloud-pair', 'abcd-2345']); assert.equal(els['cloud-pair-code'].value, ''); assert.equal(els['cloud-pairing'].hidden, true);
+  state = { ...state, code: 'WXYZ6789', lasts: 300 }; events['app-cloud'](); await settle(); assert.equal(els['cloud-code-text'].textContent, '', 'not before it is asked for');
+  els['cloud-code'].fire('click'); await settle(); assert.equal(els['cloud-code-text'].textContent, 'WXYZ-6789'); assert.equal(timers.at(-1)[1], 300000); timers.at(-1)[0](); await settle(); assert.equal(els['cloud-code-text'].textContent, '');
+  const n = asked.length; els['cloud-new-key'].fire('click'); await settle(); assert.equal(asked.length, n, 'asked once more first'); els['cloud-new-key'].fire('click'); await settle(); assert.equal(asked.at(-1)[0], 'cloud-new-key');
+  state = { ...state, ais: ['Claude'] }; events['app-cloud'](); await settle(); assert.match(els['cloud-status'].textContent, /Claude/); state = { ...state, up: false, problem: '主機連不到，會自己再試。' }; events['app-cloud'](); await settle(); assert.match(els['cloud-status'].textContent, /連不到/); assert.equal(els['cloud-code'].disabled, true);
+  assert.doesNotMatch(JSON.stringify(logs), /WXYZ|abcd/); assert.match(readFileSync(new URL('../src/index.html', import.meta.url), 'utf8'), /id="cloud-control"[^>]*data-html2canvas-ignore/);
+});
+
+test('issue 2297: before an outside AI is let in the person reads that everything goes to it, the camera too, and presses 「同意並開啟」; cancel and escape are no', async () => {
+  const make = () => ({ setAttribute() { this.shown = true; }, removeAttribute() { this.shown = false; } }), els = { 'ai-consent': make(), 'ai-consent-yes': make(), 'ai-consent-no': make() }, document = { getElementById: id => els[id] };
+  for (const [press, agreed] of [['ai-consent-yes', true], ['ai-consent-no', false]]) { const said = askConsent(document); assert.equal(els['ai-consent'].shown, true); els[press].onclick(); assert.equal(await said, agreed); assert.equal(els['ai-consent'].shown, false); }
+  const said = askConsent(document); els['ai-consent'].oncancel({}); assert.equal(await said, false); assert.equal(await askConsent({ getElementById: () => null }), false, 'no words, no');
+  const words = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8').match(/<dialog id="ai-consent"[\s\S]*?<\/dialog>/)[0]; const html = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8'), menu = html.slice(html.indexOf('id="practice-settings-content"')); assert.ok(html.indexOf('id="ai-consent"') > html.indexOf('class="studio"') && menu.indexOf('id="ai-consent"') > menu.indexOf('id="cloud-control"') || html.indexOf('id="ai-consent"') < html.indexOf('id="practice-settings-content"'), 'not in the menu: shut with it, it was not to be seen and held the page all the same');
+  for (const w of ['所有資訊', '外部 AI', 'LLM', 'Claude', 'ChatGPT', '相機畫面', '你說的話', '姿勢', '離開這支手機', '隨時可以關掉', '同意並開啟', '取消']) assert.ok(words.includes(w), w);
+});
+test('issue 2297: the camera\'s picture and the 3D\'s are two commands; a camera that is off is said, never an old picture; the microphone and the app\'s AI by their own commands', async () => {
+  let f = fake(); assert.deepEqual((await f.commands.call('camera_picture')).image.base64, 'TUU='); assert.equal((await ask(f.http, 'GET', '/camera')).body, 'TUU='); assert.equal((await ask(f.http, 'GET', '/screenshot')).body, 'QUJD');
+  assert.equal((await ask(f.http, 'GET', '/pose')).json.data.camera, 'active'); assert.equal((await f.commands.call('get_talk', { since: 5 })).data.talk[0].since, 5); await f.commands.call('set_microphone', { on: false }); await f.commands.call('set_local_ai', { on: false }); await f.commands.call('camera_off'); assert.deepEqual(f.log, [['mic', false], ['ai', false], ['camera off']]);
+  assert.match((await f.commands.call('get_context')).text, /第 1 頁，共 2 頁.*"next":"1-2"/); assert.equal((await f.commands.call('get_context', { next: 'old' })).why, 'arguments');
+  f = fake({ cam: false }); assert.equal((await ask(f.http, 'GET', '/camera')).status, 409); assert.match((await f.commands.call('camera_picture')).error, /只有使用者自己能打開/); assert.equal((await f.commands.call('set_microphone', { on: true })).ok, false);
+  assert.equal(pictureOf(null, {}), null); assert.equal(pictureOf({ videoWidth: 0, videoHeight: 0 }, {}), null);
+});
+test('issue 2297: what went on is kept only while the switch is on; a long answer comes in pages and says there is more', () => {
+  let time = 1000; const d = createRemoteDiary({ now: () => time }); d.said('person', '早安'); assert.deepEqual(d.since().talk, [], 'off'); d.turn(true); d.said('person', '早安'); time = 2000; d.said('coach', '早'); d.pose({ match: 8 });
+  assert.deepEqual(d.since(1000), { talk: [{ at: 2000, who: 'coach', text: '早' }], poses: [{ at: 2000, match: 8 }] }); for (let i = 0; i < 900; i++) d.said('coach', String(i)); assert.equal(d.since().talk.length, 400); d.turn(false); assert.deepEqual(d.since(), { talk: [], poses: [] }); d.turn(true); assert.deepEqual(d.since().talk, []);
+  const pages = createPages({ now: () => time, size: 100 }), blocks = Array.from({ length: 9 }, (_, i) => ({ part: 'x', i, words: '字'.repeat(20) })), first = pages.first(5, blocks); let all = [...first.blocks], next = first.next, n = 1; assert.ok(first.pages > 2);
+  while (next) { const p = pages.page(next); assert.equal(p.page, ++n); assert.ok(JSON.stringify(p.blocks).length <= 104); all.push(...p.blocks); next = p.next; } assert.equal(n, first.pages); assert.deepEqual(all, blocks, 'nothing left out');
+  assert.equal(pages.page('9-1'), null); assert.equal(pages.page('x'), null); time += 6 * 60000; pages.first(6, []); assert.equal(pages.page(first.next), null, 'too old'); assert.ok(PAGE <= 25000);
+});
+test('issue 2297: what the AI turned over goes back when it is gone, also after the app was killed; what the person changed meanwhile stays', () => {
+  const kept = new Map(), storage = { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v), removeItem: k => kept.delete(k) }, is = { microphone: true, 'app-ai': true }, set = (what, on) => { is[what] = on; };
+  let b = createBorrowed({ storage, set }); b.turn('microphone', is.microphone, false); b.turn('app-ai', is['app-ai'], false); assert.deepEqual(is, { microphone: false, 'app-ai': false }); assert.ok(b.any);
+  b = createBorrowed({ storage, set }); is['app-ai'] = true; b.giveBack(w => is[w]); assert.deepEqual(is, { microphone: true, 'app-ai': true }); assert.equal(kept.size, 0); assert.equal(b.giveBack(w => is[w]), false);
+  b.turn('microphone', true, false); is.microphone = true; b.giveBack(w => is[w]); assert.equal(is.microphone, true); b.turn('microphone', true, false); b.turn('microphone', false, true); assert.equal(b.any, false, 'as it was');
+  b.turn('microphone', false, true); is.microphone = false; b.giveBack(w => is[w]); assert.equal(is.microphone, false, 'the person turned it off');
 });

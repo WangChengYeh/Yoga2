@@ -9,9 +9,11 @@ import WebKit
 /// page's (src/flow/remote-http.js, REST and MCP). It listens only while the app is in front.
 final class RemoteServer: NSObject, WKScriptMessageHandlerWithReply {
     static let handlerName = "yoga2Remote"
-    private static let ports: [UInt16] = [47200, 47201, 47202, 47203], wish = "remote.on"
+    private static let ports: [UInt16] = [47200, 47201, 47202, 47203], wish = "remote.on.agreed-2" // a new name with new words: on before them is off now
     private static let together = 8, longest = 30.0 // connections at once; seconds for one
     weak var webView: WKWebView?
+    /// The line to the owner's host, for an AI in the cloud (issue 2297): the menu asks both over this one bridge.
+    private let cloud = CloudLink()
     /// The page's own address: only it may ask for the switch and the key.
     var isPage: (WKFrameInfo) -> Bool = { _ in false }
     private let queue = DispatchQueue(label: "yoga2.remote")
@@ -20,20 +22,22 @@ final class RemoteServer: NSObject, WKScriptMessageHandlerWithReply {
     private var on: Bool { get { UserDefaults.standard.bool(forKey: Self.wish) } set { UserDefaults.standard.set(newValue, forKey: Self.wish) } }
 
     func watch(_ view: WKWebView) {
-        webView = view
+        webView = view; cloud.webView = view
+        cloud.changed = { [weak view] in view?.evaluateJavaScript("window.dispatchEvent(new Event('app-cloud'))", completionHandler: nil) }; cloud.front()
         let center = NotificationCenter.default
-        front = [center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in guard let self, self.on, self.port == nil else { return }; self.start { } },
-                 center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in self?.stop() }]
+        front = [center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in self?.cloud.front(); guard let self, self.on, self.port == nil else { return }; self.start { } },
+                 center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in self?.cloud.back(); self?.stop() }]
         if on { start { } }
     }
     deinit { front.forEach(NotificationCenter.default.removeObserver); listener?.cancel() }
 
     // The page's menu: look, on, off, new-key → { on, address, key, problem }.
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage, replyHandler: @escaping (Any?, String?) -> Void) {
-        guard message.frameInfo.isMainFrame, isPage(message.frameInfo), let what = (message.body as? [String: Any])?["do"] as? String else { return replyHandler(nil, "refused") }
+        guard message.frameInfo.isMainFrame, isPage(message.frameInfo), let asked = message.body as? [String: Any], let what = asked["do"] as? String else { return replyHandler(nil, "refused") }
+        if what.hasPrefix("cloud-") { return cloud.ask(what, asked["typed"] as? String) { replyHandler($0, nil) } }
         let answer = { replyHandler(self.state, nil) }
         switch what {
-        case "on": on = true; start(answer)
+        case "on": guard asked["typed"] as? String == RemoteGuard.agreed else { return answer() }; on = true; start(answer)
         case "off": on = false; problem = nil; stop(); answer()
         case "new-key": RemoteKey.forget(); answer()
         default: if on, port == nil { start(answer) } else { answer() }

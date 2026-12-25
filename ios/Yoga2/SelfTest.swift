@@ -134,6 +134,9 @@ final class SelfTest {
         if pose == nil { pose = await js("const d = window.__yoga2Camera && window.__yoga2Camera(); return d ? JSON.stringify({phase: d.phase, mode: d.mode, pipeline: d.pipeline}) : 'no camera panel'") as? String }
         record("camera pose engine (MediaPipe)", pose?.contains("\"phase\":\"active\"") == true ? true : nil, pose ?? "timeout")
         if CommandLine.arguments.contains("--camera-people") { await cameraPeople(); await finish(); return }
+        #if targetEnvironment(simulator)
+        if CommandLine.arguments.contains("--cloud-host") { await cloud(); await finish(); return }
+        #endif
         if CommandLine.arguments.contains("--remote") { await remote(); await finish(); return }
         // The skeleton must sit above the video: WebKit on iPhone once drew the playing video over it.
         let stack = await js("const v = document.getElementById('camera-video'), c = document.getElementById('camera-overlay'); if (!v || !c) return null; if (!document.getElementById('camera-debug').checked) return 'debug view off'; return JSON.stringify({video: getComputedStyle(v).zIndex, skeleton: getComputedStyle(c).zIndex})") as? String
@@ -247,8 +250,11 @@ final class SelfTest {
         if was { _ = await js("\(toggle).click(); return true"); try? await Task.sleep(nanoseconds: 1_500_000_000) }
         var silent = true; for port in UInt16(47200)...47203 where await http(net.text, port, "GET /state HTTP/1.1\r\nHost: \(net.text):\(port)\r\n\r\n") != nil { silent = false }
         record("off, nothing answers on the Wi-Fi (#2271)", silent, silent ? "" : "something answered")
-        _ = await js("\(toggle).click(); return true")
-        guard let address = await wait("return document.getElementById('remote-address').textContent || null", seconds: 15) as? String, let url = URL(string: address), let port = url.port.map({ UInt16($0) }) else { record("an AI works the app (#2271)", false, await js("return document.getElementById('remote-status').textContent") ?? "no address"); return }
+        _ = await js("\(toggle).click(); return true"); try? await Task.sleep(nanoseconds: 1_000_000_000)
+        let asks = await js("return document.getElementById('ai-consent').open && document.getElementById('ai-consent').offsetHeight > 200 && !\(toggle).checked && document.getElementById('remote-details').hidden") as? Bool == true, early = await http(net.text, 47200, "GET /state HTTP/1.1\r\nHost: \(net.text):47200\r\n\r\n") == nil
+        record("before the person agrees that everything goes to an outside AI, nothing is open (#2297)", asks && early); await snapshot("self-test-consent")
+        _ = await js("document.getElementById('ai-consent-yes').click(); return true")
+        guard let address = await wait("const at = document.getElementById('remote-address').textContent; return at.startsWith('http') ? at : null", seconds: 15) as? String, let url = URL(string: address), let port = url.port.map({ UInt16($0) }) else { record("an AI works the app (#2271)", false, await js("return document.getElementById('remote-status').textContent") ?? "no address"); return }
         let key = await js("const b = document.getElementById('remote-key-show'); b.click(); const k = document.getElementById('remote-key').textContent; b.click(); return k") as? String ?? ""
         let host = "\(net.text):\(port)", good = "Authorization: Bearer \(key)\r\n"
         func ask(_ first: String, _ more: String, _ body: String = "") async -> String { await http(net.text, port, "\(first) HTTP/1.1\r\nHost: \(host)\r\n\(more)Content-Length: \(body.utf8.count)\r\n\r\n\(body)") ?? "no answer" }
@@ -270,8 +276,33 @@ final class SelfTest {
         #endif
         _ = await js("\(toggle).click(); return true"); try? await Task.sleep(nanoseconds: 1_500_000_000)
         record("turned off, it answers no more (#2271)", await http(net.text, port, "GET /state HTTP/1.1\r\nHost: \(host)\r\n\(good)\r\n") == nil)
-        if was { _ = await js("\(toggle).click(); return true") }
+        if was { _ = await js("\(toggle).click(); document.getElementById('ai-consent-yes').click(); return true") }
     }
+    #if targetEnvironment(simulator)
+    /// 「讓雲端的 AI 操作」 (issue 2297) against a host on this Mac (--cloud-host 127.0.0.1:<port> --cloud-pair <code> --hold <seconds>): the menu's own controls, as a
+    /// person uses them: paired, on the line, a login code (Documents/test-cloud.txt, for the client that logs in meanwhile), hung up. scripts: docs/REMOTE.md.
+    @MainActor private func cloud() async {
+        func argument(_ name: String) -> String { CommandLine.arguments.firstIndex(of: name).flatMap { $0 + 1 < CommandLine.arguments.count ? CommandLine.arguments[$0 + 1] : nil } ?? "" }
+        let text = "return document.getElementById('cloud-status').textContent"
+        guard await wait("return document.getElementById('cloud-control')?.hidden === false ? true : null", seconds: 20) != nil else { record("the switch for the cloud is in the menu (#2297)", false); return }
+        record("the switch for the cloud is off at first (#2297)", await js("return document.getElementById('cloud-toggle').checked") as? Bool == false)
+        _ = await js("document.getElementById('cloud-toggle').click(); await new Promise(r => setTimeout(r, 500)); document.getElementById('ai-consent-yes').click(); return true")
+        _ = await wait("return document.getElementById('cloud-pairing').hidden ? null : true", seconds: 5)
+        func pair(_ code: String) async { _ = await js("document.getElementById('cloud-pair-code').value = '\(code)'; document.getElementById('cloud-pair').requestSubmit(); return true"); try? await Task.sleep(nanoseconds: 2_500_000_000) }
+        await pair("WRONGCOD"); record("a wrong pairing code is refused (#2297)", await js("return document.getElementById('cloud-pairing').hidden") as? Bool == false, await js(text) ?? "")
+        await pair(argument("--cloud-pair"))
+        guard await wait("return document.getElementById('cloud-code').disabled ? null : true", seconds: 15) != nil else { record("paired and on the line (#2297)", false, await js(text) ?? ""); return }
+        record("paired and on the line (#2297)", true, await js(text) ?? "")
+        _ = await js("document.getElementById('cloud-code').click(); return true")
+        let code = await wait("return document.getElementById('cloud-code-text').textContent || null", seconds: 10) as? String ?? "", file = output.deletingLastPathComponent().appendingPathComponent("test-cloud.txt")
+        record("a login code for the owner (#2297)", code.count == 9); try? code.write(to: file, atomically: true, encoding: .utf8)
+        try? await Task.sleep(nanoseconds: UInt64((Double(argument("--hold")) ?? 60) * 1e9)); try? FileManager.default.removeItem(at: file)
+        _ = await js("document.getElementById('practice-settings').open = true; return true"); try? await Task.sleep(nanoseconds: 2_000_000_000)
+        let said = await js(text) as? String ?? ""; record("the menu says who is logged in (#2297)", said.contains("Claude"), said); await snapshot("self-test-cloud")
+        _ = await js("document.getElementById('cloud-toggle').click(); return true"); try? await Task.sleep(nanoseconds: 1_000_000_000)
+        record("turned off (#2297)", (await js(text) as? String) == "關著。")
+    }
+    #endif
     /// One request to an address, plain; the answer as text (its bytes one by one), nil when nobody answers in 20 s.
     @MainActor private func http(_ to: String, _ port: UInt16, _ request: String) async -> String? {
         let connection = NWConnection(host: NWEndpoint.Host(to), port: NWEndpoint.Port(rawValue: port)!, using: .tcp), queue = DispatchQueue(label: "yoga2.self-test.http")

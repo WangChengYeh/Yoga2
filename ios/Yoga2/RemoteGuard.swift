@@ -3,6 +3,8 @@ import Foundation
 /// Who may work the app over the Wi-Fi (issue 2271, docs/REMOTE.md): one set of rules, asked for every request before the page hears of it.
 /// Only Foundation here, so the unit test builds and runs it as it is (tests/remote-native.test.js).
 enum RemoteGuard {
+    /// What the page sends once the person has read that everything goes to an outside AI and agreed (src/devices/platform/ai-consent.js).
+    static let agreed = "agreed-2"
     static let headMost = 16 << 10, bodyMost = 64 << 10
 
     struct Request { let method: String, path: String, headers: [String: String], length: Int }

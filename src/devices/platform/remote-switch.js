@@ -4,12 +4,13 @@
 //   Android Yoga2RemoteNative.ask('look' | …) → the same as JSON text
 // An app without it, and the web page, show nothing. The key is covered until the person asks to see it, and never goes to a log or a report.
 import { el } from '../display/dom.js?v=0.20.58';
+import { askConsent, AGREED } from './ai-consent.js?v=0.20.58';
 import { copyText } from '../display/copy-text.js?v=0.20.58';
 
 export function remoteNative(win = globalThis.window) {
   const ios = win?.webkit?.messageHandlers?.yoga2Remote, android = win?.Yoga2RemoteNative;
-  if (ios) return what => ios.postMessage({ do: what });
-  if (android?.ask) return async what => JSON.parse(android.ask(what));
+  if (ios) return (what, typed) => ios.postMessage({ do: what, ...(typed ? { typed } : {}) });
+  if (android?.ask) return async (what, typed) => JSON.parse(android.ask(what, typed || ''));
   return null;
 }
 /** An answer given back by number, to an app whose WebView cannot wait for a promise (Android). */
@@ -18,7 +19,7 @@ export const giveAnswer = (id, answer, win = globalThis.window) => win?.Yoga2Rem
 export const introduction = ({ address, key }) => `你可以操作我手機上的 Yoga 3D City。\n位置：${address}\nkey：${key}\n每個要求都帶 Authorization: Bearer <key>。先讀 GET ${address}/agent.md。\nMCP（Streamable HTTP）：${address}/mcp`;
 
 const NO_PLACE = '手機沒有連上 Wi-Fi，AI 連不進來。連上後再打開選單，就會有位置。';
-export function setupRemoteSwitch({ document, ask = remoteNative(document.defaultView), copy = copyText, onRuntime = () => {} }) {
+export function setupRemoteSwitch({ document, ask = remoteNative(document.defaultView), copy = copyText, consent = askConsent, onState = () => {}, onRuntime = () => {} }) {
   const card = el(document, 'remote-control'); if (!card || !ask) return null;
   const $ = id => el(document, id); let now = { on: false }, seen = false;
   const show = () => {
@@ -29,11 +30,11 @@ export function setupRemoteSwitch({ document, ask = remoteNative(document.defaul
     $('remote-status').textContent = now.on && !place ? now.problem || NO_PLACE : now.problem || (now.on ? '開著。同一個 Wi-Fi 裡、有 key 的 AI 可以操作 App。' : '關著。');
     document.body.classList.toggle('remote-on', Boolean(now.on));
   };
-  const tell = async what => {
-    try { now = await ask(what) || { on: false }; } catch { now = { on: false, problem: '打不開，請重新開啟 App 再試。' }; }
-    if (what !== 'look') onRuntime('remote', { phase: now.on ? 'on' : 'off', code: what }); show();
+  const tell = async (what, typed) => {
+    try { now = await ask(what, typed) || { on: false }; } catch { now = { on: false, problem: '打不開，請重新開啟 App 再試。' }; }
+    if (what !== 'look') onRuntime('remote', { phase: now.on ? 'on' : 'off', code: what }); show(); onState(Boolean(now.on));
   };
-  $('remote-toggle').addEventListener('change', () => { seen = false; void tell($('remote-toggle').checked ? 'on' : 'off'); });
+  $('remote-toggle').addEventListener('change', async () => { seen = false; if (!$('remote-toggle').checked) return tell('off'); $('remote-toggle').checked = false; if (await consent(document)) await tell('on', AGREED); });
   $('remote-key-show').addEventListener('click', () => { seen = !seen; show(); });
   $('remote-key-new').addEventListener('click', () => { seen = false; void tell('new-key').then(() => { $('remote-status').textContent = '換了一把 key，舊的不能用了。'; }); });
   $('remote-copy').addEventListener('click', async () => { await tell('look'); if (!now.address) return; /* the Wi-Fi went meanwhile: the line says so */ const done = await copy(introduction(now)); $('remote-status').textContent = done === false ? '沒複製成，請按「看 key」自己抄。' : '複製好了，貼給你的 AI。裡面有 key，只給你信任的。'; });

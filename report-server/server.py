@@ -25,6 +25,7 @@ from outfit_owners import OutfitOwners  # noqa: E402
 from player_keys import KeyRefused, PlayerKeys  # noqa: E402
 from outfit_thumbs import OutfitThumbs  # noqa: E402
 from selftests import MAX as MAX_SELF_TEST, SelfTests  # noqa: E402
+from cloud_remote import cloud_remote  # noqa: E402
 from limits import HourDay  # noqa: E402
 
 REPO = 'WangChengYeh/Yoga2'
@@ -294,7 +295,7 @@ def there(part):
     return part if part and os.path.isdir(getattr(part, 'root', None) or part.keep) else None
 
 
-def handler(reports, outfits=None, buildings=None, pets=None, selftests=None):
+def handler(reports, outfits=None, buildings=None, pets=None, selftests=None, cloud=None):
     owners = OutfitOwners(outfits, buildings.names if buildings else dict) if outfits else None  # whose each 造型 is (issue 1087)
     # Who may change a player's things (issue 2088): the string alone is shown to everyone.
     keys = PlayerKeys(outfits.keep if outfits else os.path.dirname(buildings.root), lambda player: bool(buildings and buildings.has_any(player)) or bool(owners and player in owners.read().values())) if outfits or buildings else None
@@ -348,6 +349,8 @@ def handler(reports, outfits=None, buildings=None, pets=None, selftests=None):
             self.end_headers()
 
         def do_GET(self):  # noqa: N802
+            if cloud and cloud.handles(self):  # an AI in the cloud and the owner's phone (cloud_remote.py)
+                return None
             if self.path.split('?')[0] in ('/api/status', '/'):
                 return self.reply(200, {'ready': True, 'repo': REPO, **{name: bool(there(part)) for name, part in zip(('outfits', 'buildings', 'pets'), parts)},
                                         **({'address': dict(ADDRESS)} if ADDRESS else {})})
@@ -426,6 +429,8 @@ def handler(reports, outfits=None, buildings=None, pets=None, selftests=None):
             self.nothing_there(*on)
 
         def do_POST(self):  # noqa: N802
+            if cloud and cloud.handles(self):
+                return None
             try:
                 return self.post()
             except KeyRefused as refused:
@@ -553,9 +558,9 @@ def building_maker(github):
 
 
 def parts(github):
-    """Every part of the host, made once, for every way the host is started (server.py, tunnel.py): reports, 客製化, 建築公司, 寵物店.
+    """Every part of the host, made once, for every way the host is started (server.py, tunnel.py): reports, 客製化, 建築公司, 寵物店, the cloud's AIs.
     One list, so a new part cannot be left out of one of them (the 寵物店 was, at first, in tunnel.py)."""
-    return Reports(github), outfit_maker(), building_maker(github), pet_maker(), SelfTests()
+    return Reports(github), outfit_maker(), building_maker(github), pet_maker(), SelfTests(), cloud_remote()
 
 
 def pet_maker():
