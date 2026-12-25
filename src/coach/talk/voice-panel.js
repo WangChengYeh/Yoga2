@@ -9,7 +9,7 @@ import { courseFrame } from '../lesson/course.js?v=0.20.69';
 import { holdLeft } from '../watch/pose-rules.js?v=0.20.69';
 import { VoiceSession } from './voice-session.js?v=0.20.69';
 import { createLines } from './lines.js?v=0.20.69';
-import { respondToUtterance, classifyUtterance, requestOf, hurts, RESTED, HURT_SAYS } from './voice-intents.js?v=0.20.69';
+import { respondToUtterance, classifyUtterance, requestOf, hurts, unwell, RESTED, HURT_SAYS, UNWELL_SAYS } from './voice-intents.js?v=0.20.69';
 import { classifyControl, runControl, isYes, reportPending, phraseOfCommand, LEVEL_DONE } from './voice-controls.js?v=0.20.69';
 import { parseMovement, parseLevelPhrase, parseShowPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.20.69';
 import { createMouthMotion, mouthAmount } from '../watch/mouth.js?v=0.20.69';
@@ -288,8 +288,11 @@ export function setupVoicePanel({ outside=()=>null /* the LLM on the owner's Mac
       const on=play.showing?.();if(!on)return null;
       const picked={name:'show_choose',arguments:{said:text,known:!['unknown','remaining','count','how'].includes(classifyUtterance(text,{exact:true}))/* a room may answer these */||Boolean(classifyControl(text,Date.now(),{exact:true}))}},chosen=play.level?go.level(picked):null;
       if(chosen!=null){shown(describeTool(picked),'rule');onRuntime('voice-play',{phase:'rule',code:picked.name});return chosen;}
-      const asked=parseShowPhrase(text),done=asked&&play.level?go.level(asked):null;
-      if(done!=null){shown(describeTool(asked),'rule');onRuntime('voice-play',{phase:'rule',code:asked.name});return done;}
+      // Every way of saying stop stops the show, as it stops a lesson; pain or dizziness (「我頭暈」「膝蓋好痛」) too, and then she says what to do.
+      const stop=on==='show'&&classifyUtterance(text)==='pause',ill=stop&&(hurts(text)?HURT_SAYS:unwell(text)?UNWELL_SAYS:null);
+      const asked=parseShowPhrase(text)||(stop?{name:'show_pause',arguments:{}}:null),done=asked&&play.level?go.level(asked):null;
+      if(done!=null){shown(describeTool(asked),'rule');onRuntime('voice-play',{phase:'rule',code:asked.name});return ill||done;}
+      if(ill)return ill;
       return on==='show'&&(isFixedPhrase(text)||ofLesson(text))&&!/看/.test(said)&&classifyControl(text)?.id!=='voice-stop'&&classifyControl(text)?.op!=='say'?showSays():RESTED.test(said)?hereSays():ofLesson(text)||on!=='show'&&ofSpeed(text)?NO_LESSON:null;
     }
     const steps=parseMovement(text);
@@ -329,7 +332,7 @@ export function setupVoicePanel({ outside=()=>null /* the LLM on the owner's Mac
     const waits=response.intent==='pause'&&play?.tourWait?.(true); // between two courses of the Tour or Yoga: she waits there
     // Where no lesson is on, 「開始」 and 「繼續」 have nothing to begin: a greeting and a rest end with what can be said there.
     const over=courseFrame(getState().time).complete&&'想再練一次，就說「再一次」。',door=play?.active?.()&&play.inLevel?.()&&!play.showing?.()&&!getState().playing&&'我們正要進門，進去以後再跟我說一次。' /* a level's door: nothing there waits yet */,there=hereSays()||(response.intent==='pause'&&(door||over));
-    if(there&&(response.intent==='hello'||response.intent==='pause'&&!waits))return {done:true,intent:response.intent,reply:response.reply===HURT_SAYS?HURT_SAYS:(response.intent==='hello'?'嗨，':'好，不急。')+there};
+    if(there&&(response.intent==='hello'||response.intent==='pause'&&!waits))return {done:true,intent:response.intent,reply:[HURT_SAYS,UNWELL_SAYS].includes(response.reply)?response.reply:(response.intent==='hello'?'嗨，':'好，不急。')+there};
     // 「我這樣做對嗎」 where no lesson is on (the town, a show, a room): nothing looks at the pose there, and she asked the person to step into the picture.
     if(there&&response.intent==='pose'&&play.showing?.()!=='result'&&!/看.{0,2}到/.test(text))return {done:true,intent:'pose',reply:`上課的時候我才看你的姿勢。${there}`};
     if(response.intent==='resume'&&play?.tourWait?.(false))return {done:true,reply:GO_ON,intent:'resume'};

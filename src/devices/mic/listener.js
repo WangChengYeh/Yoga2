@@ -9,11 +9,14 @@ export function recognitionMessage(code) {
 
 // Recognised "speech" that is only noise: hums and fillers (嗯嗯啊啊), one sound repeated
 // (的的的的), or no word at all. It is dropped before it can interrupt the coach or reach the AI.
+// A cry for help said over and over (停停停, 好痛好痛好痛, 救命救命救命) is none: it has to stop the course.
+const CRY = /[停痛疼暈晕昏喘]|救命|不要|不行/;
 const FILLER = /^[嗯恩啊阿呃額喔哦噢欸誒唉哎哈呵嘿哼嘛呀耶吼齁咦嗚唔ㄜ]+$/u;
 export function isNoise(text) {
   const t = String(text || '').normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{S}]/gu, '');
   if (!t || !/[\p{L}\p{N}]/u.test(t)) return true;
   if (FILLER.test(t)) return true;
+  if (CRY.test(t)) return false;
   const chars = [...t], kinds = new Set(chars).size;
   if (chars.length >= 3 && kinds === 1) return true;
   if (chars.length >= 6 && kinds <= 2) return true;
