@@ -3,9 +3,9 @@
 // end or error, and Audio.play() rejects with NotAllowedError). On the first tap, key or click anywhere:
 // one empty utterance (after it, the coach's voice speaks at any time) and one silent play of the one
 // music player the shows reuse (an element once played in a tap may play later with a new src).
-import { createFloor } from './floor.js?v=0.20.70';
-import { net } from '../net/index.js?v=0.20.70';
-import { onDocument } from '../touch/index.js?v=0.20.70';
+import { createFloor } from './floor.js?v=0.20.71';
+import { net } from '../net/index.js?v=0.20.71';
+import { onDocument } from '../touch/index.js?v=0.20.71';
 const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
 // Only the events that give the page a user activation on iPhone: touchend, click, keydown. pointerdown
 // comes at the start of a touch, before the activation: unlocking there did nothing and used up the try.
@@ -178,9 +178,14 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
       removeAttribute() { ended = true; following.delete(follow); waiting.delete(later); halt(); try { gain.disconnect(); } catch {} gains.delete(gain); },
       load() {},
     };
-    decode(src)
+    const fetchIt = tries => decode(src)
       .then(decoded => { if (ended || mine !== plays) return; buffer = decoded; offset = Math.max(0, at()); start(); last = { name, via: 'webaudio', get state() { return node && ctx.state === 'running' ? 'playing' : ended ? 'over' : 'waiting'; }, get time() { return handle.currentTime; } }; onRuntime('sound', { phase: 'webaudio' }); })
-      .catch(error => onRuntime('sound', { phase: 'blocked', code: `webaudio: ${String(error?.message || error).slice(0, 60)}` }));
+      .catch(error => {
+        onRuntime('sound', { phase: 'blocked', code: `webaudio: ${String(error?.message || error).slice(0, 60)}` });
+        // It did not come: the whole show was silent, and nobody said so (issue 2442). Asked for again while the show goes on, and it joins in at its time.
+        if (!ended && mine === plays && tries < 3) setTimeout(() => { if (!ended && mine === plays) fetchIt(tries + 1); }, 2000 * 2 ** tries);
+      });
+    fetchIt(0);
     return handle;
   }
   function element(src, at, mine, loop = false, name = '') {

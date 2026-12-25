@@ -19,7 +19,7 @@ for (const found of await readdir('node_modules/@litert-lm/core/dist', { recursi
 }
 await cp('node_modules/@litertjs/utils/dist/index.js', 'dist/vendor/litert-lm/litertjs-utils.js');
 await cp('node_modules/@litert-lm/core/wasm', 'dist/vendor/litert-lm/wasm', { recursive: true });
-await writeFile('dist/vendor/litert-lm/LICENSE.txt', '@litert-lm/core 0.20.1 and @litertjs/utils (Google LLC): Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0\n');
+await writeFile('dist/vendor/litert-lm/LICENSE.txt', '@litert-lm/core 0.20.1 and @litertjs/utils (Google LLC): Apache License 2.0. Whole text: licenses/APACHE-2.0.txt in this folder\'s app, or https://www.apache.org/licenses/LICENSE-2.0\n');
 await mkdir('dist/docs', { recursive: true });
 await cp('docs/GLB_IMPORT.md', 'dist/docs/GLB_IMPORT.md');
 await cp('THIRD_PARTY_ASSETS.md', 'dist/THIRD_PARTY_ASSETS.md');

@@ -4,17 +4,17 @@
 //   mac    the person talks to the app, and the LLM on their own Mac answers and works it (mac-ai.js), over the cloud's line and its pairing
 // Never two at once: two AIs would pull at the same app. Going to another one shuts the one before first. What is on is read from the switches
 // themselves, so there is no second place that could say something else.
-import { el } from '../devices/display/dom.js?v=0.20.70';
-import { askConsent, AGREED } from '../devices/platform/ai-consent.js?v=0.20.70';
+import { el } from '../devices/display/dom.js?v=0.20.71';
+import { askConsent, AGREED } from '../devices/platform/ai-consent.js?v=0.20.71';
 
 const SEEN = { 'remote-control': ['mcp'], 'cloud-control': ['mcp', 'mac'] /* the pairing, till it is done */, 'cloud-switch-row': ['mcp'], 'cloud-paired': ['mcp'], 'cloud-note': ['mcp'], 'mac-ai-status': ['mac'], 'mac-ai-note': ['mac'] };
 
 export function setupAIMode({ document, wifi = null, cloud = null, mac = null, consent = askConsent, onMac = () => {} /* the outside AI is shut out: what it had turned over goes back */, onRuntime = () => {} }) {
   const card = el(document, 'ai-mode'); if (!card || !(wifi || cloud)) return null;
-  const $ = id => el(document, id), MODES = ['local', 'mcp', 'mac']; let picked = null, changing = false;
+  const $ = id => el(document, id), MODES = ['local', 'mcp', 'mac'].filter(m => $(`ai-mode-${m}`)) /* a store's app has no my LLM in its page (scripts/store-page.mjs) */; let picked = null, changing = false;
   const now = () => (mac?.on ? 'mac' : wifi?.on || cloud?.on || picked === 'mcp' ? 'mcp' : 'local');
   const show = () => {
-    const mode = now(); card.hidden = false; $('ai-mode-mac-row').hidden = !(mac && cloud?.offered);
+    const mode = now(); card.hidden = false; if (MODES.includes('mac')) $('ai-mode-mac-row').hidden = !(mac && cloud?.offered);
     for (const m of MODES) $(`ai-mode-${m}`).checked = m === mode;
     // Of the cards below only what this mode needs is seen; my LLM needs the cloud's line and its pairing, not how an outside AI logs in.
     for (const [id, modes] of Object.entries(SEEN)) el(document, id)?.classList?.toggle('of-another-mode', !modes.includes(mode) || id === 'cloud-control' && mode === 'mac' && cloud?.paired === true /* 「Claude 登入過，可以操作 App」 stood under my LLM, where it may not */);

@@ -3,9 +3,9 @@
 //   iPhone  messageHandlers.yoga2Remote.postMessage({ do: 'look' | 'on' | 'off' | 'new-key' }) → { on, address, key, problem }
 //   Android Yoga2RemoteNative.ask('look' | …, typed, number) → the same as JSON text; {"later":true}: it comes to window.__yoga2Remote.later(number, answer)
 // An app without it, and the web page, show nothing. The key is covered until the person asks to see it, and never goes to a log or a report.
-import { el } from '../display/dom.js?v=0.20.70';
-import { askConsent, AGREED } from './ai-consent.js?v=0.20.70';
-import { copyText } from '../display/copy-text.js?v=0.20.70';
+import { el } from '../display/dom.js?v=0.20.71';
+import { askConsent, AGREED } from './ai-consent.js?v=0.20.71';
+import { copyText } from '../display/copy-text.js?v=0.20.71';
 
 export function remoteNative(win = globalThis.window) {
   const ios = win?.webkit?.messageHandlers?.yoga2Remote, android = win?.Yoga2RemoteNative;
@@ -35,12 +35,13 @@ export function setupRemoteSwitch({ document, ask = remoteNative(document.defaul
     document.body.classList.toggle('remote-on', Boolean(now.on));
   };
   const tell = async (what, typed) => {
-    try { now = await ask(what, typed) || { on: false }; } catch { now = { on: false, problem: '打不開，請重新開啟 App 再試。' }; }
-    if (what !== 'look') onRuntime('remote', { phase: now.on ? 'on' : 'off', code: what }); show(); onState(Boolean(now.on));
+    const key = now.key; let there = true;
+    try { now = await ask(what, typed) || { on: false }; } catch { there = false; if (what !== 'new-key') now = { on: false, problem: '打不開，請重新開啟 App 再試。' }; /* else the one before still opens it (issue 2439) */ }
+    if (what !== 'look') onRuntime('remote', { phase: now.on ? 'on' : 'off', code: what }); show(); onState(Boolean(now.on)); return there && Boolean(now.key) && now.key !== key;
   };
   $('remote-toggle').addEventListener('change', async () => { seen = false; if (!$('remote-toggle').checked) return tell('off'); $('remote-toggle').checked = false; if (await consent(document)) await tell('on', AGREED); });
   $('remote-key-show').addEventListener('click', () => { seen = !seen; show(); });
-  $('remote-key-new').addEventListener('click', () => { seen = false; void tell('new-key').then(() => { $('remote-status').textContent = '換了一把 key，舊的不能用了。'; }); });
+  $('remote-key-new').addEventListener('click', () => { seen = false; void tell('new-key').then(changed => { $('remote-status').textContent = changed ? '換了一把 key，舊的不能用了。' : 'key 沒有換成，舊的還能用。再按一次，或重新開啟 App。'; }); });
   $('remote-copy').addEventListener('click', async () => { await tell('look'); if (!now.address) return; /* the Wi-Fi went meanwhile: the line says so */ const done = await copy(introduction(now)); $('remote-status').textContent = done === false ? '沒複製成，請按「看 key」自己抄。' : '複製好了，貼給你的 AI。裡面有 key，只給你信任的。'; });
   card.hidden = false; void tell('look');
   return { look: () => { seen = false; return tell('look'); } /* the menu opened again: the key is covered */, get on() { return Boolean(now.on); },

@@ -13,6 +13,7 @@ export async function copyWebVendor(dest) {
   await cp('node_modules/three/LICENSE', `${dest}/THREE-LICENSE.txt`);
   await mkdir(`${dest}/mediapipe`, { recursive: true });
   await cp('node_modules/@mediapipe/tasks-vision/vision_bundle.mjs', `${dest}/mediapipe/vision_bundle.mjs`);
+  for (const file of ['LICENSE', 'NOTICE']) await cp(`node_modules/@mediapipe/tasks-vision/${file}`, `${dest}/mediapipe/${file}.txt`); // #2435: Apache-2.0 asks that both go along
   // Only the loader the app uses: FilesetResolver.forVisionTasks(root) takes vision_wasm_internal; the other one
   // (vision_wasm_module_internal, 15 MB, for forVisionTasks(root, true)) was carried by the web and every app for nothing.
   await cp('node_modules/@mediapipe/tasks-vision/wasm', `${dest}/mediapipe/wasm`, { recursive: true, filter: (from) => !/_module_internal\./.test(from) });
