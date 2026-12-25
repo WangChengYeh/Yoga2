@@ -32,7 +32,7 @@ whole-app 也用 .NET 編譯、執行 Windows App 不需要 Windows 的那段（
 
 ## Luna 的姿勢（2026-12-12：「Luna 要擺出各種瑜伽姿勢都要漂亮」）
 
-- `tests/pose-stretch.test.js`（在 `npm test` 裡）：每一課停留的中間，Luna 網格上每一條邊比站好時被拉長多少，超過 6 公分就失敗（破圖）。正常彎曲最多 5.4 公分（側彎）；7.6 公分時上衣側邊會翹出去。
+- `tests/pose-stretch.test.js`（在 `npm test` 裡）：每一課停留的中間，Luna 全身（身體、衣服、臉、頭髮）網格上每一條邊比站好時被拉長多少，超過 6 公分就失敗（破圖）。正常彎曲最多 4.9 公分（側彎）；7.6 公分時上衣側邊會翹出去。
 - `npm run test:pose-sheet`：同樣的姿勢畫成 `test-results/pose-sheet/poses.png`，一個姿勢一列：正面、左前 45°、側面、胸口腋下特寫（往前彎時換成背面）。改了模型（`scripts/build-coach.py`）、骨架（`src/coach/lesson/rig.js`）或動作，Claude 看過圖、把看到的寫進 PR 再合併（RULES.md「工作方式」第 19 條）；這張只有 Luna，阿橘、阿中也要畫、要看。
 - `tests/skin-check.test.js`（#2060「GLB file 形變很嚴重」）：三位教練、每個停留，量皮膚有沒有塌。髖部的皮膚保留多少圓度（1 是站著時的樣子，至少 0.75）、小腿在膝蓋裡扭了幾度（最多 50）、腳踝摺了幾度（最多 42）。量法在 `tests/helpers/skin-check.js`，給任何一個教練的 GLB 都能用：`skinCheck(路徑)` 回傳每個停留的 `{ id, t, hip, knee, ankle }`（各分左右），`skinBad(rows)` 回傳超出範圍的，沒有就是空的。
 - `tests/pose-knowledge.test.js`（#2060「知识 pose」）：三位教練的停留照瑜伽教學頁說的做：前彎的手扶在小腿或墊子、站多寬、前大腿多低、膝蓋在腳踝上方、後腳踝折多少、手後背的手在脊椎上而手腕不折、三角式的骨盆和手、深蹲的腳尖。`tests/pose-references.test.js` 的參考檢查三位教練都跑，阿橘做不到的有他自己的數字。
