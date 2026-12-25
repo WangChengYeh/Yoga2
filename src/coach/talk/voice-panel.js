@@ -408,7 +408,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
   const quiet=()=>{cancelWelcome();narrator.suspend();session.stop();hintSpeech.stop();};
   frontOf(document,window).on({
     away(){linesHeld=lines.hold();/* before she is cut: the line is said again on the way back */listenOnReturn=Boolean(inApp()&&session.wanted);quiet();/* Downloading or loading goes on in the background (issue 213); a ready model is released. */if(ai.phase!=='loading')ai.disable();else ai.left?.();},
-    back(){if(linesHeld)lines.go();linesHeld=false;hintSpeech.start();startAI();if(listenOnReturn&&!session.wanted)session.enable();listenOnReturn=false;},
+    back(){if(linesHeld)lines.go();linesHeld=false;hintSpeech.start();ai.back?.();startAI();if(listenOnReturn&&!session.wanted)session.enable();listenOnReturn=false;},
     gone(){quiet();ai.disable();},
   });
   return {

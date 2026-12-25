@@ -31,6 +31,7 @@ export function transientFailure(error){return error?.name==='AbortError'||/\bLo
 const KILL_SEEN_KEY='yoga2.llm.killSeen';
 export function rememberKilledLoad(failureLog,storage=globalThis.localStorage){
  try{const kill=failureLog?.last?.('ai','INTERRUPTED');const c=kill?.context;
+  if(c?.away)return false; // closed in the background, as a phone does with a page nobody sees (or a hand that sweeps the browser away): no fault of the model
   // Only after the file was all there (loading it, not downloading: a cut download resumes).
   const loading=c?.step?['model-read','engine-create'].includes(c.step)&&['hit','downloaded'].includes(c.modelStore?.cache):['hit','downloaded'].includes(c?.modelStore?.cache);
   if(!kill||kill.stage!=='model'||!c?.model||!loading||storage?.getItem(KILL_SEEN_KEY)===kill.at)return false;
@@ -74,7 +75,9 @@ export class LocalAIRunner {
   loadAgain(error){this.goneRestarts=(this.goneRestarts||0)+1;return this.restart('NATIVE_LLM_NOT_LOADED',error,this.goneRestarts,'手機收回了 AI 用的記憶體，重新載入 AI。');}
   // The page was left while the model loads (that goes on, issue 213): a phone ends the graphics process of a page nobody sees, and the
   // engine then fails with the words of a browser that cannot run the AI. That says nothing of this browser: loaded again, not kept as failed.
-  left(){if(this.phase==='loading')this.leftLoading=true;}
+  left(){if(this.phase==='loading'){this.leftLoading=true;this.checkpoint();}}
+  /** In view again while it loads: from here on a page that ends is the model's doing (rememberKilledLoad). */
+  back(){if(this.phase==='loading')this.checkpoint();}
   gone(code){return code==='GPU_PROCESS_GONE'&&!this.native&&this.phase==='loading'&&Boolean(this.leftLoading);}
   restart(code,error,times,message){
     if(times>2){this.fail(code,error);return;}
@@ -121,7 +124,7 @@ export class LocalAIRunner {
   // What is being loaded and how far it got: kept with every failure, and as a checkpoint while
   // loading so a page killed mid-load still leaves evidence (failure-log.js).
   failureContext(){const d=this.diagnostics;return {model:d.model||null,modelStore:d.modelStore||null,lastProgress:d.lastProgress||null,failedResource:d.failedResource||null,webChoice:d.webChoice||null,webEngineFailure:d.webEngineFailure||null,firstFailure:d.firstFailure||null,context:d.context||null,gpu:d.gpu||null,events:d.events||[],online:globalThis.navigator?.onLine??null,native:Boolean(this.native)};}
-  checkpoint(){try{const d=this.diagnostics;this.failureLog?.checkpoint('ai',{stage:d.stage,model:d.model?.id||null,step:d.modelStep||null,engineRead:d.engineRead||null,modelStore:d.modelStore||null,lastProgress:d.lastProgress||null,context:d.context?.loading??null});}catch{/* diagnostics cannot affect loading */}}
+  checkpoint(){try{const d=this.diagnostics;this.failureLog?.checkpoint('ai',{stage:d.stage,model:d.model?.id||null,step:d.modelStep||null,engineRead:d.engineRead||null,modelStore:d.modelStore||null,lastProgress:d.lastProgress||null,context:d.context?.loading??null,away:Boolean(globalThis.document?.hidden)});}catch{/* diagnostics cannot affect loading */}}
   logDone(){try{this.failureLog?.done('ai');}catch{/* diagnostics cannot affect loading */}}
   fail(code,error,stage=this.diagnostics.stage){
     this.downloading(false);

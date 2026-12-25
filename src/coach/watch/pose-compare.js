@@ -200,9 +200,9 @@ function allowed(user, coach, target) {
   }
   const open = () => [angle(user, 13, 11, 23), angle(user, 14, 12, 24)];
   if (target?.notHighest && open().every(a => a > 128)) rest('l', 'sh'), rest('r', 'sh');
-  // 「肩、頸有傷，雙手不要舉過頭」: each arm she has up, not as high as hers, as far from the body as a level arm nearly; the elbow is still compared.
-  if (target?.underHead) for (const [n, [s, e, sh, hip]] of [['l', 13, 11, 23], ['r', 14, 12, 24]].entries()) { const hers = angle(coach, e, sh, hip), mine = open()[n]; if (hers > 128 && mine > 60 && mine < 110) rest(s, 'sh'); }
-  if (target?.handsLow && open().every(a => a > 60)) for (const s of 'lr') rest(s, 'sh', 'el', 'wr');
+  // 「肩、頸有傷，雙手不要舉過頭」: each arm she has up, from about level (less the model's own error) to hers: how high is theirs to say. Up to 110 only, a hurt shoulder at 115 to 125 was told to go on over the head; the elbow is still compared.
+  if (target?.underHead) for (const [n, [s, e, sh, hip]] of [['l', 13, 11, 23], ['r', 14, 12, 24]].entries()) { const hers = angle(coach, e, sh, hip), mine = open()[n]; if (hers > 128 && mine > 60) rest(s, 'sh'); }
+  if (target?.handsLow && open().every(a => a > 45 /* on the side she leans to a level arm is 16 nearer the body, and the model reads up to 15 off */)) for (const s of 'lr') rest(s, 'sh', 'el', 'wr');
   if (target?.higher && target.topRests) { // the upper hand on the hip, not up
     const t = torso(user), up = coach[15]?.[1] < coach[16]?.[1] ? ['l', 15, 23] : ['r', 16, 24]; if (t && user[up[1]] && user[up[2]] && dist(user[up[1]], user[up[2]]) < t.len * .45) rest(up[0], 'sh', 'el', 'wr');
   }
@@ -285,7 +285,7 @@ export function evaluate(user, coach, body = null, holding = null, side = false,
   };
   const { twist = null, knee = null, frontKnee = null } = body?.target || {}, seen = body?.metrics || {};
   if (twist != null) whole(WHOLE[twist > 0 ? 'left' : 'right'], Math.abs(twist), seen.twist * Math.sign(twist), 1 / 3);
-  if (knee != null) whole(WHOLE.squat, 180 - knee, 180 - seen.knee, .6);
+  if (knee != null) whole(WHOLE.squat, 180 - knee, 180 - seen.knee, body.target.shallow ? .5 : .6);
   else if (frontKnee && !frontKnee.wide) whole({ ...WHOLE.lunge, b: frontKnee.side === 'left' ? 25 : 26, ...(seen.otherFoot && swapped(frontKnee.side, 'front')) }, 180 - frontKnee.angle, 180 - seen[`${frontKnee.side}Knee`], 1 / 2);
   const other = side ? null : otherLeg(user, body?.target); if (other) whole(other, 1, 0, 1);
   if (body?.target?.apart) whole(WHOLE.feet, gap(coach), gap(user), .65, 60);

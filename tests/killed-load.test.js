@@ -69,3 +69,15 @@ test('issue 2150: the page left while the web AI loads, and the phone ends its g
     dies(workers[1]); assert.equal(ai.phase, 'error'); assert.deepEqual(webFailures(), ['qwen-web'], 'in view: this browser cannot run it');
   } finally { globalThis.localStorage = was; }
 });
+
+test('issue 2150: the page left while the web AI is read, and the phone closes it (no pagehide): tried again at the next visit; closed in view, or after coming back, it is kept as before', async () => {
+  const { LocalCoachAI, webFailures } = await import('../src/coach/talk/local-ai.js'), { setupFailureLog } = await import('../src/logs/failure-log.js'), was = [globalThis.localStorage, globalThis.document];
+  try { for (const [where, off] of [['left', []], ['in view', ['qwen-web']], ['back', ['qwen-web']]]) {
+    const local = store(), session = store(), doc = { hidden: false }; globalThis.localStorage = local; globalThis.document = doc;
+    const visit = async () => { let worker; const ai = new LocalCoachAI({ failureLog: setupFailureLog({ getStorage: () => local, getSession: () => session, every: () => 1, stop() {} }), native: null, gpu: { async requestAdapter() { return { features: new Set(['shader-f16']) }; } },
+      createWorker: () => (worker = { postMessage(m) { this.sent = m; }, terminate() {} }), setTimer: () => 0, clearTimer() {} }); await ai.enable({ allowDownload: true }); return { ai, worker }; };
+    const { ai, worker } = await visit(); for (const data of [{ type: 'stage', stage: 'model' }, { type: 'model-info', modelId: 'qwen-web', size: 'Qwen' }, { type: 'model-store', cache: 'hit', bytes: 487e6 }, { type: 'model-step', step: 'engine-create' }]) worker.onmessage({ data });
+    if (where !== 'in view') { doc.hidden = true; ai.left(); } if (where === 'back') { doc.hidden = false; ai.back(); }
+    doc.hidden = false; const next = await visit(); assert.deepEqual(next.worker.sent.webFailed, off, where); assert.deepEqual(webFailures(), off, where);
+  } } finally { [globalThis.localStorage, globalThis.document] = was; }
+});

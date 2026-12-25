@@ -167,3 +167,13 @@ test('issue 2150: a list too long for a phone\'s line is cut between its words, 
   for(const word of ['骨質疏鬆','椎間盤','青光眼'].filter(w=>lesson.caution.includes(w)))assert.ok(seen.some(c=>c.includes(word)),`${id} at ${width}: ${word} in ${seen.join(' | ')}`);
  }}finally{globalThis.getComputedStyle=was;}
 });
+
+// Round 71: from the second visit on the camera opens by itself, and 「主要關節已入鏡。按開始／繼續後…」, or why it does not open, had the line before the page was seen: who should ask a doctor first was never read again.
+test('issue 2150: before a lesson who should ask a doctor first is on the line for the time it takes to read, whatever the camera says; then the camera\'s words, and in the lesson at once', async () => {
+ const {SAFETY_LINE,SAFETY_MS}=await import('../src/devices/bars/hint.js');let now=0,playing=false,at=0,ready=false;const nodes=new Map(),document={hidden:false,getElementById(id){if(!nodes.has(id))nodes.set(id,{textContent:'',hidden:true,dataset:{},title:''});return nodes.get(id);},addEventListener(){},removeEventListener(){}};
+ const seen=()=>{panel.refresh();return nodes.get('stage-hint-message').textContent;},camera={id:'c',kind:'info',message:'主要關節已入鏡。',timestamp:0};
+ const panel=setupHintDisplay({document,getHint:()=>camera,getFrame:()=>courseFrame(at),isPlaying:()=>playing,isCameraActive:()=>true,isReady:()=>ready,now:()=>now,setTimer:()=>1,clearTimer(){}});
+ now=60000;assert.equal(seen(),SAFETY_LINE);ready=true;assert.equal(seen(),SAFETY_LINE);assert.ok(SAFETY_MS>=SAFETY_LINE.length*250);
+ now+=SAFETY_MS-500;assert.equal(seen(),SAFETY_LINE,'its whole time, counted from when the page is seen');now+=1000;assert.equal(seen(),camera.message);
+ playing=true;at=.5;now+=500;assert.equal(seen(),camera.message);panel.dispose();
+});

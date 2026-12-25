@@ -21,6 +21,8 @@ const HURTS=/高血壓|青光眼|孕期|傷|痛|暈|諮詢/;
 export const cautionsOf=text=>{const all=sentences(text);return [...all.filter(s=>HURTS.test(s)),...all.filter(s=>!HURTS.test(s))];};
 /** Two lines on a phone, with 「教練：」 before them, at the usual text size; how long a character stays (41 of them took her 10.5 s, #1633), and a page at least. */
 export const COACH_PAGE_CHARS=30,COACH_CHAR_MS=250,COACH_PAGE_LEAST_MS=2500;
+/** How long the safety line stands before the camera's own words may have the line: as long as it takes to read. */
+export const SAFETY_MS=SAFETY_LINE.length*COACH_CHAR_MS;
 /** The characters a page may have where the box is narrower or the text larger: whole lines, less 「教練：」 and one a line that a comma takes along. */
 export function pageRoom(el,style=globalThis.getComputedStyle){
  try{const s=style(el),lines=parseInt(s.webkitLineClamp,10)||2,across=Math.floor(el.clientWidth/parseFloat(s.fontSize));return across>0?Math.min(COACH_PAGE_CHARS,Math.max(6,(across-1)*lines-3)):COACH_PAGE_CHARS;}catch{return COACH_PAGE_CHARS;}
@@ -40,7 +42,7 @@ export function coachPages(text='',room=COACH_PAGE_CHARS){
  if(cur.trim())out.push(cur.trim());
  return out;
 }
-export function setupHintDisplay({getCoachLine=()=>'' /* #1585: what the coach just said or answered (voice-panel.js), shown on this line for COACH_LINE_MS */,getCoachLines=()=>0 /* how many she has said: the same words again are news too */,getEffort=()=>'' /* 現在用力 (#1498, coach/body/effort.js) */,document,getHint,getFrame,isPlaying,isCameraActive,now=()=>performance.now(),setTimer=(fn,ms)=>setTimeout(fn,ms),clearTimer=id=>clearTimeout(id),onEvent=()=>{},getInterval=()=>250}){
+export function setupHintDisplay({getCoachLine=()=>'' /* #1585: what the coach just said or answered (voice-panel.js), shown on this line for COACH_LINE_MS */,getCoachLines=()=>0 /* how many she has said: the same words again are news too */,getEffort=()=>'' /* 現在用力 (#1498, coach/body/effort.js) */,document,getHint,getFrame,isPlaying,isCameraActive,isReady=()=>true /* the loading card is gone: the line is seen */,now=()=>performance.now(),setTimer=(fn,ms)=>setTimeout(fn,ms),clearTimer=id=>clearTimeout(id),onEvent=()=>{},getInterval=()=>250}){
  const place=createBars(document).hint,box=place.box(),text=place.message(),values=place.values();
  let timer=null,stopped=false,lastPaint=-Infinity,identity=null,lastMessage='',lastValues='',lastKind='',started=now(),lastSaid=String(getCoachLine()||''),lastLines=getCoachLines(),saidAt=-Infinity; // the line already there at the start is not news
  let paged=null; // the answer now on the line, in pages: { key, pages: [[text, until (ms)]] }
@@ -51,17 +53,19 @@ export function setupHintDisplay({getCoachLine=()=>'' /* #1585: what the coach j
   const n=paged.pages.findIndex(([,until])=>now()-at<until);return n<0?null:{n,text:paged.pages[n][0]};
  }
  const turn={text:'',until:-1,numbers:false,set:-1,told:new Map(),step:'',lesson:''}; // whose turn it is on the second line, and when each text was last there
- let messageAt=0,lastShown='';
- function pageOf(message,ms){
+ let messageAt=0,lastShown='',safeAt=null; // safeAt: since when the safety line is seen before a lesson
+ function pageOf(message,ms,once=false /* why the camera does not open: told once, its last page stays */){
   const across=roomOf(text),lines=parseInt(globalThis.getComputedStyle?.(text)?.webkitLineClamp,10)||2;
   if(!(across<Infinity)||wide(message)<=across*lines-(lines-1))return message;
-  const pages=coachPages(message,Math.max(6,Math.floor(across-1)*lines)),times=pages.map(p=>Math.max(COACH_PAGE_LEAST_MS,p.length*COACH_CHAR_MS));let left=ms%times.reduce((a,b)=>a+b,0);
+  const pages=coachPages(message,Math.max(6,Math.floor(across-1)*lines)),times=pages.map(p=>Math.max(COACH_PAGE_LEAST_MS,p.length*COACH_CHAR_MS));const whole=times.reduce((a,b)=>a+b,0);let left=once?Math.min(ms,whole-1):ms%whole;
   return pages[times.findIndex(t=>(left-=t)<0)]||message;
  }
  const counts={updates:0,textUpdates:0,valueUpdates:0,expired:0,lastLatencyMs:null,maxLatencyMs:0,lastCameraLatencyMs:null};
  function refresh(){
   if(!box||document.hidden||stopped)return;
-  const hint=getHint(),frame=getFrame(),playing=isPlaying();
+  const frame=getFrame(),playing=isPlaying(),before=!frame.complete&&!playing&&!(frame.index>0||frame.localTime>0);
+  // From the second visit on the camera opens by itself, and 「主要關節已入鏡」, or why it does not open, took the line from who should ask a doctor first.
+  safeAt=before&&isReady()?safeAt??now():null;const hint=before&&(safeAt===null||now()-safeAt<SAFETY_MS)?null:getHint();
   const fallback=frame.complete?'今天的練習完成了，可以休息或再練一次。':!playing?(frame.index>0||frame.localTime>0?'準備好時按繼續，跟著教練練習。':SAFETY_LINE):frame.cue;
   const said=String(getCoachLine()||'');const lines=getCoachLines();if(said!==lastSaid||lines!==lastLines){lastSaid=said;lastLines=lines;saidAt=now();}
   const page=said&&Number.isFinite(saidAt)?coachPage(said,saidAt):null,coach=page?`教練：${page.text}`:'';
@@ -89,7 +93,7 @@ export function setupHintDisplay({getCoachLine=()=>'' /* #1585: what the coach j
   const detail=!tight?beside(turn.numbers?'':turn.text):turn.numbers||!turn.text?sets[turn.set%sets.length]||'':turn.text;
   if(message!==lastMessage){lastMessage=message;messageAt=at;counts.textUpdates++;onEvent('hint_displayed',{code:hint?.code||'course',kind});}
   // In large text, or on a very narrow phone, two lines do not hold a whole cue: it turns its pages, over and over, as long as it is there.
-  const shown=coach||kind==='safety'?message:pageOf(message,at-messageAt);
+  const shown=coach||kind==='safety'?message:pageOf(message,at-messageAt,kind==='setup');
   if(shown!==lastShown){text.textContent=shown;lastShown=shown;}
   if(detail!==lastValues){values.textContent=detail;values.title=detail;lastValues=detail;counts.valueUpdates++;}
   if(kind!==lastKind){box.dataset.kind=kind;lastKind=kind;}

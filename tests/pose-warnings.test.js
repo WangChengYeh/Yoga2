@@ -133,6 +133,21 @@ test('issue 2150: a hurt shoulder does not go overhead (#2294): it stands on the
   for (const [n, up, other] of [[0, 'left', 'right'], [1, 'right', 'left']]) { const t = holdMid('alternate', n), at = (change) => told('alternate', { t, change }).status;
     assert.equal(at(set(up, 90)), 'matched', `${up} level`); assert.equal(at(set(up, 12)), 'correction'); assert.equal(at((m) => set(other, 90)(set(up, 12)(m))), 'correction', 'the other arm'); }
 });
+test('issue 2150: 「雙手不要舉過頭」: an arm between level and overhead (beside the head, a V) is right as well, not told to go on up; under level, bent or hanging still is', () => {
+  const both = (arm, forearm = arm) => (m) => ({ ...m, ...Object.fromEntries(['left', 'right'].map((s) => [s, { ...m[s], arm: Math.min(m[s].arm, arm * deg), forearm: Math.min(m[s].forearm, forearm * deg) }])) });
+  for (const [id, n] of [['reach', 0], ['y1-morning-sun', 0], ['alternate', 0], ['alternate', 1]]) { const t = holdMid(id, n);
+    for (const a of [90, 105, 116, 122, 130, 140, 150]) { const r = told(id, { t, change: both(a) }); assert.equal(r.status, 'matched', `${id} ${n} ${a}°: ${r.message}`); assert.ok(r.held > 2, `${id} ${n} ${a}°: held ${r.held}`); }
+    for (const change of [both(12), both(45), both(120, 30)]) assert.equal(told(id, { t, change }).status, 'correction', `${id} ${n}`);
+  }
+});
+test('issue 2150: 左右側伸展 with a hurt shoulder: its words say how high (the shoulders), and arms there or a little under are right on both sides; hanging, or not leaning, is told', () => {
+  const both = (arm) => (m) => ({ ...m, left: { ...m.left, arm: arm * deg, forearm: arm * deg }, right: { ...m.right, arm: arm * deg, forearm: arm * deg } });
+  assert.match(ALL_LESSONS.side.caution, /手只舉到肩膀高/); assert.doesNotMatch(ALL_LESSONS.side.caution, /手放低/);
+  for (const n of [0, 1]) { const t = holdMid('side', n);
+    for (const a of [100, 90, 80, 72]) { const r = told('side', { t, change: both(a) }); assert.equal(r.status, 'matched', `${n} ${a}°: ${r.message}`); assert.ok(r.held > 2, `${n} ${a}°`); }
+    assert.equal(told('side', { t, change: both(12) }).status, 'correction', `${n} hanging`); assert.equal(told('side', { t, change: (m) => ({ ...both(90)(m), lean: 0 }) }).status, 'correction', `${n} upright`);
+  }
+});
 test('issue 1782: folded, the knees hidden from the camera: still judged, by the measured fold', () => {
   for (const id of ['y1-evening', 'y1-deep-fold']) {
     const { data, frame, coach } = see(id); for (const i of [25, 26]) data.landmarks[0][i].visibility = .1;
@@ -221,13 +236,24 @@ test('issue 2150: a squat not deep enough is told to go down, not that the knees
   const legs = (by) => (p) => { const hip = [23, 24].map((i) => [...p[i]]); for (const i of [25, 27, 29, 31]) p[i] = p[i].map((x, k) => hip[0][k] + (x - hip[0][k]) * by); for (const i of [26, 28, 30, 32]) p[i] = p[i].map((x, k) => hip[1][k] + (x - hip[1][k]) * by); };
   const at = (part) => (m) => ({ ...m, knee: m.knee * part, shin: m.shin * part, fold: m.fold * part });
   for (const by of [.92, 1, 1.08]) for (const part of [.2, .35, .5]) assert.doesNotMatch(told('y1-squat', { change: at(part), move: legs(by) }).message, /內扣/, `legs × ${by}, ${part} of the depth`);
-  // Standing before the first squat, feet as wide as in a squat: how tall this person's legs look is learnt there, and a third of the depth is told as such.
+  // Standing before the first squat, feet as wide as in a squat: how tall this person's legs look is learnt there, and a quarter of the depth is told as such.
   for (const by of [.92, 1, 1.08]) { let now = 0, result; const standing = new Standing(), compare = createPoseCompare({ now: () => now }), engine = new PoseEvaluationEngine();
     for (let i = 0; i < 8; i++) { const { data, frame } = see('y1-squat', { t: .5 + i * .1, move: legs(by) }); learnStanding(standing, data.landmarks[0], frame, ASPECT); } assert.ok(standing.heights.length > 5, 'learnt');
-    for (; now <= 3000; now += 300) { const { data, frame, coach } = see('y1-squat', { at: now, change: at(.33), move: legs(by) }), compared = compare.update(data.landmarks[0], coach, 'y1-squat', now, ASPECT, now, false, true, bodyNow(data, frame, { aspect: ASPECT, standing })); result = engine.update(data, frame, { now, playing: true, aspect: ASPECT, compared }); }
+    for (; now <= 3000; now += 300) { const { data, frame, coach } = see('y1-squat', { at: now, change: at(.25), move: legs(by) }), compared = compare.update(data.landmarks[0], coach, 'y1-squat', now, ASPECT, now, false, true, bodyNow(data, frame, { aspect: ASPECT, standing })); result = engine.update(data, frame, { now, playing: true, aspect: ASPECT, compared }); }
     assert.match(result.message, /^再往下蹲一點/, `legs × ${by}`); }
   const caving = told('y1-squat', { change: at(.55), move(p) { const c = (p[27][0] + p[28][0]) / 2, half = gap(p, 27, 28) * .55 / 2; p[25][0] = c + half; p[26][0] = c - half; } });
   assert.match(caving.message, /內扣/);
+});
+test('issue 2150: 「膝蓋痛就減少深度」, 「撐不住就站高一點」: less than half of hers is right and held in all three squats; a quarter, or standing, is told', () => {
+  const at = (part) => (m) => ({ ...m, knee: m.knee * part, shin: m.shin * part, fold: m.fold * part });
+  assert.match(ALL_LESSONS['y1-squat-strength'].cue(24).cue, /站高一點/);
+  for (const id of ['y1-squat', 'y1-squat-strength', 'y1-power-squat']) {
+    assert.match(ALL_LESSONS[id].caution, /膝蓋痛就減少深度/, id);
+    for (const [part, right] of [[.5, true], [.38, true], [.25, false], [0, false]]) { let now = 0, result; const standing = new Standing(), compare = createPoseCompare({ now: () => now }), engine = new PoseEvaluationEngine(); // how tall their legs look is learnt first
+      for (let i = 0; i < 8; i++) { const { data, frame } = see('y1-mountain', { t: .5 + i * .1 }); learnStanding(standing, data.landmarks[0], frame, ASPECT); }
+      for (; now <= 3000; now += 300) { const { data, frame, coach } = see(id, { at: now, change: at(part) }), compared = compare.update(data.landmarks[0], coach, id, now, ASPECT, now, false, true, bodyNow(data, frame, { aspect: ASPECT, standing })); result = engine.update(data, frame, { now, playing: true, aspect: ASPECT, compared }); }
+      if (right) { assert.equal(result.status, 'matched', `${id} ${part}: ${result.message}`); assert.ok(compare.latest.held > 2, `${id} ${part}`); } else { assert.match(result.message, /^再往下蹲一點/, `${id} ${part}`); assert.equal(compare.latest.held, 0, `${id} ${part}`); } }
+  }
 });
 test('issue 2150: 向前馬步 and 戰士一式 with the phone aside: a knee fallen in is told, a knee over a foot near the middle line is not', () => {
   for (const id of ['lunge', 'y1-warrior-1']) for (const n of [0, 1]) for (const angle of [-15, -8, 0, 8, 15]) {
