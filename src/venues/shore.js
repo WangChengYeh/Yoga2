@@ -3,9 +3,9 @@
 // Ported from WangChengYeh/Avatar demo/beach.js lines 34–51 and 165 @ fdd5300; `scene` is the
 // venue's group. The court: x across (net at x = 0), +z towards the camera.
 import * as THREE from 'three';
-import { buildShore, TEX, MODELS } from './shore/build.js?v=0.20.60';
-import { NOISE as POINTS } from '../show-kit/noise.js?v=0.20.60';
-import { disposeTree } from '../show-kit/dispose.js?v=0.20.60';
+import { buildShore, TEX, MODELS } from './shore/build.js?v=0.20.61';
+import { NOISE as POINTS } from '../show-kit/noise.js?v=0.20.61';
+import { disposeTree } from '../show-kit/dispose.js?v=0.20.61';
 
 export default {
   id: 'shore', name: '沙灘',

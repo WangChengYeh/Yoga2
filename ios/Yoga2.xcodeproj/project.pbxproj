@@ -263,7 +263,7 @@
 					"-weak_framework",
 					FoundationModels,
 				);
-				MARKETING_VERSION = 0.20.60;
+				MARKETING_VERSION = 0.20.61;
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.wangchengyeh.yoga2;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_OBJC_BRIDGING_HEADER = "Yoga2/Yoga2-Bridging-Header.h";
@@ -303,7 +303,7 @@
 					"-weak_framework",
 					FoundationModels,
 				);
-				MARKETING_VERSION = 0.20.60;
+				MARKETING_VERSION = 0.20.61;
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.wangchengyeh.yoga2;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_OBJC_BRIDGING_HEADER = "Yoga2/Yoga2-Bridging-Header.h";
