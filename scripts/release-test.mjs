@@ -199,14 +199,16 @@ try {
       // A load the phone killed in an earlier run is remembered and not tried again by itself (issue 347);
       // on the test phone that was the last run's browser, not this version (issue 388): try again, as 重試 does.
       else if(/FAILED_BEFORE/.test($('local-ai-status')?.textContent||'')&&!$('local-ai-retry').hidden)$('local-ai-retry').click();
-      for(let i=0;i<600&&!/^AI 對話已開啟|GPU_PROCESS_GONE/.test($('local-ai-status')?.textContent||'');i++)await new Promise(r=>setTimeout(r,500));
+      for(let i=0;i<600&&!/^AI 對話已開啟|GPU_PROCESS_GONE|瀏覽器跑不動 AI 對話/.test($('local-ai-status')?.textContent||'');i++)await new Promise(r=>setTimeout(r,500));
       return {web:!window.__yoga2App,said:$('local-ai-status')?.textContent||'',status:($('local-ai-status')?.textContent||'').slice(0,80),s:Math.round((performance.now()-t0)/1000)};`, 330000);
     if (ai.left) { ai.status = ''; console.log('SKIP the AI on the phone: its model is not downloaded (--no-download)'); }
     // Issue 2254: a browser that ends its graphics process as the model answers (Chromium on the Pixel 7) cannot run it, and a page cannot
     // change that: said plainly, with the basic commands still working, is right there; in an app it is not.
-    else if (ai.web && ai.said.includes('[GPU_PROCESS_GONE]')) {
-      console.log('note the AI does not run in this browser: its graphics process ends as the model answers (issue 2254)');
-      check('issue 2254: the page says plainly that this browser cannot run the AI', /這個瀏覽器跑不動 AI 對話/.test(ai.said) && /基本語音指令/.test(ai.said), `${ai.s} s: ${ai.said.slice(0, 160)}`);
+    // Since issue 2288 the page does not even try by itself on such a phone (WEB_PHONE_UNFIT), and the test does not press 重試: it once took the phone's
+    // whole screen system down.
+    else if (ai.web && /\[GPU_PROCESS_GONE\]|瀏覽器跑不動 AI 對話/.test(ai.said)) {
+      console.log('note the AI does not run in this browser: its graphics process ends as the model answers, or the page knows and did not try (issues 2254, 2288)');
+      check('issue 2254: the page says plainly that this browser cannot run the AI', /瀏覽器跑不動 AI 對話/.test(ai.said) && /基本語音指令/.test(ai.said), `${ai.s} s: ${ai.said.slice(0, 160)}`);
       const r = await page(`const $=id=>document.getElementById(id);$('voice-transcript').textContent='';$('voice-input').value='慢一點';$('voice-form').requestSubmit();
         for(let i=0;i<40&&!$('voice-transcript').textContent.includes(' → ');i++)await new Promise(r=>setTimeout(r,250)); const heard=$('voice-transcript').textContent; document.querySelector('[data-speed="1"]')?.click(); return heard;`);
       check('issue 2254: without the AI a basic command still works (「慢一點」)', r.startsWith('慢一點 → '), r);

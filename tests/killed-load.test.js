@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { rememberKilledLoad, webFailures, firstWebFailure, clearWebFailures } from '../src/coach/talk/local-ai.js';
 
 const store = () => { const m = new Map(); return { getItem: k => m.has(k) ? m.get(k) : null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; };
@@ -80,4 +81,10 @@ test('issue 2150: the page left while the web AI is read, and the phone closes i
     if (where !== 'in view') { doc.hidden = true; ai.left(); } if (where === 'back') { doc.hidden = false; ai.back(); }
     doc.hidden = false; const next = await visit(); assert.deepEqual(next.worker.sent.webFailed, off, where); assert.deepEqual(webFailures(), off, where);
   } } finally { [globalThis.localStorage, globalThis.document] = was; }
+});
+
+test('issue 2288: the phone test takes the page\'s own word that this browser cannot run the AI, as it is said for a phone not tried and for one that failed', async () => {
+  const { aiFailureMessage } = await import('../src/devices/ai/diagnostics.js'), test = readFileSync(new URL('../scripts/release-test.mjs', import.meta.url), 'utf8');
+  const waits = new RegExp(test.match(/i<600&&!\/(.+?)\/\.test/)[1]), right = new RegExp(test.match(/cannot run the AI', \/(.+?)\/\.test/)[1]);
+  for (const code of ['WEB_PHONE_UNFIT', 'GPU_PROCESS_GONE']) { const said = aiFailureMessage({ code }); assert.match(said, waits, code); assert.match(said, right, code); assert.match(said, /基本語音指令/, code); }
 });
