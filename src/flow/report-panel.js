@@ -212,5 +212,14 @@ export function setupReportPanel({capture,endpoint,addressFile=REPORT_URL_FILE,w
     if(now()>confirmUntil){confirmUntil=now()+ANSWER_CONFIRM_MS;answerButton.textContent=ANSWER_CONFIRM;confirmed=el(doc,'voice-reply')?.textContent;later(()=>{if(now()>=confirmUntil&&answerButton.textContent===ANSWER_CONFIRM)answerButton.textContent='回報這句';},ANSWER_CONFIRM_MS);return;}
     confirmUntil=0;answerButton.disabled=true;const got=await reportAnswer({answer:confirmed});if(disposed)return;answerButton.textContent=got.ok?'已回報，謝謝':got.why;later(()=>{answerButton.disabled=false;answerButton.textContent='回報這句';},4000);};
   answerButton?.addEventListener('click',onAnswer); // #1753: taken off in dispose(), and nothing changed once disposed
-  return {reportAnswer,dispose(){disposed=true;answerButton?.removeEventListener?.('click',onAnswer);for(const id of timers)clearTimeout(id);timers.clear();if(localURL)win.URL.revokeObjectURL(localURL);localURL=null;link.hidden=true;link.removeAttribute?.('href');}};
+  /** The line filled in by an AI the person let in (ChengYeh, 2026-12-26: 「公开回报应该是都帮我填好，然后我最后确认」), shown where it stands: nothing is
+   *  packed or sent. The press on 回報問題, which makes it public, is the person's alone. → { ok, why } */
+  function fill(note){
+    const line=String(note||'').replace(/\s+/g,' ').trim();if(!noteBox||disposed)return {ok:false,why:'這裡沒有回報的欄位。'};if(!line)return {ok:false,why:'要寫一行發生什麼事。'};if(line.length>80)return {ok:false,why:'說明最多 80 個字。'};
+    if(busy)return {ok:false,why:'上一份回報正在傳送，等一下再填。'};
+    noteBox.value=line;noteBox.removeAttribute?.('aria-invalid');noteBox.classList?.remove('needs-note');
+    for(let d=noteBox.closest?.('details');d&&'open' in d;d=d.parentElement?.closest('details'))d.open=true;
+    message('AI 幫你填好了，還沒送出。看過、改過都可以；按「回報問題」才會連同日誌和螢幕照公開上傳到 GitHub。',button);noteBox.scrollIntoView?.({block:'center'});onEvent('report-filled',{phase:'by-ai'});return {ok:true};
+  }
+  return {reportAnswer,fill,/** What stands in it now, and what became of it. */get written(){return {note:String(noteBox?.value||''),sending:busy,says:String(status.textContent||'')};},dispose(){disposed=true;answerButton?.removeEventListener?.('click',onAnswer);for(const id of timers)clearTimeout(id);timers.clear();if(localURL)win.URL.revokeObjectURL(localURL);localURL=null;link.hidden=true;link.removeAttribute?.('href');}};
 }

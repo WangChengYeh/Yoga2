@@ -1,7 +1,7 @@
 // 流程層・讓 AI 操作 (docs/REMOTE.md, issue 2271): what a connected AI can do, one list for REST, MCP and the guide (remote-http.js).
 // Every command goes the way its button or its spoken word goes; the town's and the levels' are the coach's own tools (coach/talk/coach-tools.js).
 // The person agreed that everything goes to the AI that is connected, the camera's picture too (devices/platform/ai-consent.js). Not here, on purpose:
-// turning the camera on (the person's own press), 回報問題 (it uploads publicly), anything that deletes or uploads the person's things, keys and
+// turning the camera on (the person's own press), the press on 回報問題 (it uploads publicly; fill_report writes its line), anything that deletes or uploads the person's things, keys and
 // passwords, the server's own switch.
 import { COACH_TOOLS, LEVEL_TOOLS, describeTool, parseShowPhrase } from '../coach/talk/coach-tools.js?v=0.20.76';
 import { SETTINGS } from './remote-menu.js?v=0.20.76';
@@ -53,6 +53,8 @@ const GROUPS = [
     ['get_settings', '選單裡全部的設定：名稱、現在的值、可以選哪些、是什麼。', none],
     ['set_setting', '改一個設定，跟使用者自己改一樣，會記住。name 和 value 用 get_settings 裡的；開關是 on、off。', takes({ name: { type: 'string', enum: Object.keys(SETTINGS) }, value: { type: 'string', minLength: 1, maxLength: 20 } })],
     ['get_performance', '效能：3D、相機、辨識姿勢每秒幾次，App 用掉的 CPU 和 GPU 時間（估算），顯示卡記憶體，手機多熱，錯誤紀錄。拿不到的會寫 null 和原因，不會猜。', none],
+    ['fill_report', '幫使用者把「回報問題」填好：選單會打開，note 是發生什麼事（一行，會變成公開 issue 的標題，不要寫個人資料）。不會送出：請使用者看過，自己按「回報問題」，才會連同日誌和螢幕照公開上傳到 GitHub。', takes({ note: { type: 'string', minLength: 1, maxLength: 80 } })],
+    ['get_report', '「回報問題」現在填的那一行、是不是正在傳送、畫面上寫的結果。', none],
     ['performance_mark', '效能監測：baseline 把現在記成基準，reset 清掉統計重新算。', takes({ action: { type: 'string', enum: ['baseline', 'reset'] } })],
   ]],
   ['拍教練的鏡頭', [
@@ -90,7 +92,7 @@ const GROUPS = [
 ];
 // What an AI's own app asks before it lets it (MCP's tool annotations; ChatGPT asks the person each time where nothing is said): looking changes
 // nothing, and nothing here deletes anything or reaches beyond the app.
-const LOOKS = new Set(['get_state', 'is_speaking', 'list_lessons', 'list_levels', 'screenshot', 'camera_picture', 'get_pose', 'get_talk', 'get_context', 'get_settings', 'get_performance', 'get_course_pack', 'get_skeleton', 'describe_screen', 'get_coach_file']);
+const LOOKS = new Set(['get_state', 'is_speaking', 'list_lessons', 'list_levels', 'screenshot', 'camera_picture', 'get_pose', 'get_talk', 'get_context', 'get_settings', 'get_performance', 'get_report', 'get_course_pack', 'get_skeleton', 'describe_screen', 'get_coach_file']);
 const hints = name => Object.freeze({ readOnlyHint: LOOKS.has(name), destructiveHint: false, openWorldHint: false });
 export const REMOTE_GROUPS = Object.freeze(GROUPS.map(([name, tools]) => Object.freeze({ name, tools: Object.freeze(tools.map(([n, description, inputSchema]) => Object.freeze({ name: n, description, inputSchema, annotations: hints(n) }))) })));
 export const REMOTE_TOOLS = Object.freeze(REMOTE_GROUPS.flatMap(g => g.tools));
@@ -164,6 +166,8 @@ export function createRemoteCommands(app) {
     close_menu() { app.menu.close(); return did('選單關上了。'); },
     start_tour: () => run('tour-start', true), stop_tour: () => run('tour-start', false),
     start_yoga: () => run('yoga-start', true), stop_yoga: () => run('yoga-start', false),
+    fill_report({ note }) { const r = app.report.fill(note); return r.ok ? did('填好了，還沒送出。請使用者看過，自己按「回報問題」才會公開送出。', app.report.now()) : no(r.why); },
+    get_report: () => did('', app.report.now()),
     get_settings: () => did('', app.settings.all()),
     set_setting({ name, value }) { const r = app.settings.set(name, value); return r.ok ? did(`「${name}」現在是 ${r.value}。`, { name, value: r.value }) : { ok: false, why: 'arguments', error: r.error }; },
     get_performance: () => did('', app.performance.now()),
