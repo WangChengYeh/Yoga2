@@ -11,7 +11,7 @@
   <meta property="og:description" content="一個身心靈放鬆的地方">
   <title>Yoga Avatar 3D City · 一個身心靈放鬆的地方</title>
   <link rel="icon" href="./public/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./src/style.css?v=0.20.69">
+  <link rel="stylesheet" href="./src/style.css?v=0.20.70">
   <!-- A browser that blocks the site's storage throws at the first look at localStorage, and nothing started: 「小鎮未能啟動」 at every visit.
        Then the page gets one of its own, in memory, before any module runs. `lasts: false`: a reload forgets it (no restart by itself then). -->
   <script id="own-storage">['localStorage','sessionStorage'].forEach(function(name){
@@ -22,12 +22,12 @@
   });</script>
   <script type="importmap">{"imports":{"html2canvas":"./vendor/libs-0.180.0-1.3.0-1.4.1/html2canvas.esm.js","three":"./vendor/libs-0.180.0-1.3.0-1.4.1/three/three.module.js","three/addons/":"./vendor/libs-0.180.0-1.3.0-1.4.1/addons/"}}</script>
   <!-- After the import map: Safari 17 ignores a map that comes after the first module, and the app does not start. -->
-  <script type="module" async src="./src/flow/early.js?v=0.20.69"></script>
+  <script type="module" async src="./src/flow/early.js?v=0.20.70"></script>
 </head>
 <body class="starting">
   <header class="header">
     <a class="brand" href="./" aria-label="Yoga Avatar 3D City 首頁"><svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M20 31C7 31 5 21 7 15c8 0 13 6 13 16Zm0 0c13 0 15-10 13-16-8 0-13 6-13 16Z" stroke="currentColor" stroke-width="1.7"/><path d="M20 28c-8-7-8-13 0-20 8 7 8 13 0 20Z" stroke="currentColor" stroke-width="1.7"/></svg><span>Yoga Avatar 3D City</span><i>一個身心靈放鬆的地方</i></a>
-    <div class="version-tools"><button id="app-version" class="version-button" type="button" aria-label="檢查並載入最新版本">v0.20.69</button><span id="update-status" role="status" aria-live="polite">點版號更新</span></div>
+    <div class="version-tools"><button id="app-version" class="version-button" type="button" aria-label="檢查並載入最新版本">v0.20.70</button><span id="update-status" role="status" aria-live="polite">點版號更新</span></div>
   </header>
   <main>
     <section class="intro"><div><p class="eyebrow">給自己的一點空間</p><h1>慢下來，<em>回到自己。</em></h1></div><p class="intro-note">站姿動作串起一段小練習。<br>跟著教練，用自己的節奏慢慢來。</p></section>
@@ -120,7 +120,7 @@
       window.setTimeout(look,20000);
     })();
   </script>
-  <script type="module" src="./src/update-entry.js?v=0.20.69"></script>
-  <script type="module" src="./src/app.js?v=0.20.69"></script>
+  <script type="module" src="./src/update-entry.js?v=0.20.70"></script>
+  <script type="module" src="./src/app.js?v=0.20.70"></script>
 </body>
 </html>
