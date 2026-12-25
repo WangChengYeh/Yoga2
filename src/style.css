@@ -150,6 +150,8 @@ body.practice-fullscreen #practice-settings #quality,body.practice-fullscreen #p
 .stage-hint[data-kind=safety]{max-height:none}.stage-hint[data-kind=safety] #stage-hint-message{-webkit-line-clamp:7}
 .stage-hint[data-kind=hint]{background:#fff4df;border-color:#dbc89e;color:#654b20}.stage-hint[data-kind=observed]{background:#e7f3e8;border-color:#bad4be}.stage-hint[data-kind=setup]{background:#f1f4ef;color:#526358}
 body.practice-fullscreen .stage-hint{width:min(640px,calc(100% - 380px))}
+/* The bar at the right ends where the words do: in large text (from about 24 px) it lay over the end of the cue on a phone on its side. Its own name is cut short instead. */
+@media(orientation:landscape){body.practice-fullscreen .studio:has(.stage-hint:not([hidden])) .stage-playback{max-width:calc(100% - min(640px,100% - 380px) - 12px - 8px - max(16px,env(safe-area-inset-right)))}}
 @media(max-width:380px) and (orientation:portrait){body.practice-fullscreen .stage-hint[data-kind=observed]{font-size:.9375rem!important}} /* a move's result, its curve too, on two lines */
 /* a small phone lying down: the line between the buttons is short, so the words take three */
 @media(orientation:landscape) and (max-width:740px){body.practice-fullscreen .studio:has(.stage-hint:not([hidden])){--stage-footer:110px}body.practice-fullscreen .stage-hint{max-height:max(106px,6.625rem)}body.practice-fullscreen #stage-hint-message{-webkit-line-clamp:3}}

@@ -197,8 +197,8 @@ function showError(title, detail, code='not-ready') {
 $('auto-frame')?.addEventListener('change',()=>{if(!$('auto-frame').checked)stageCamera?.shift();autoInsets?.refresh();autoFraming?.reset();});
 // 上課的視角 (devices/stage-camera/practice-view.js), there once the 3D is.
 function setView(view) { practiceView?.set(view); }
-all(document, '[data-view]').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view)));
-$('reset-view').addEventListener('click', () => { resize(true); setView('front'); stageCamera.person.set({ zoom: 1 }); if (stageOwner.is('lesson')) autoFraming?.reset(); }); // how near too: it was 「正面」 once more, and one pinched too near stayed so
+all(document, '[data-view]').forEach((b) => b.addEventListener('click', () => { kittenLook?.giveBack(); setView(b.dataset.view); })); // a side of her asked for by voice while a kitten is looked at: the look is over
+$('reset-view').addEventListener('click', () => { kittenLook?.giveBack(); resize(true); setView('front'); stageCamera.person.set({ zoom: 1 }); if (stageOwner.is('lesson')) autoFraming?.reset(); }); // how near too: it was 「正面」 once more, and one pinched too near stayed so
 // 相機遠近 changed (issue 222): the practice view at the new distance (auto-framing reads it every
 // frame), and in the town or a show the program's shot again.
 // 「3D 相機遠近」 changed in the camera settings (pose-panel.js onZoomChange; issue 656: it was a DOM event).
@@ -279,7 +279,7 @@ async function init() {
     },
   });
   resize(true);
-  new ResizeObserver(() => { resize(true); if (state.ready && picture.owes) { if (levels?.drivesCoach()) levels.frame(); else if (pose && !playMode?.active()) poseLesson(performance.now()); if (stageCamera.source === 'lesson') { if ($('auto-frame')?.checked) autoFraming?.update(performance.now()); else practiceView?.step(); } /* laid out for the new size, not the plain front view: she stood small for one refresh as the person's camera came on (issue 2198) */ picture.draw(scene, camera); } /* it comes after this refresh's own frame: the screen would show an empty one */ }).observe($('viewport'));
+  new ResizeObserver(() => { resize(true); if (state.ready && picture.owes) { if (levels?.drivesCoach()) levels.frame(); else if (pose && !playMode?.active()) poseLesson(performance.now()); if (stageCamera.source === 'lesson') { if ($('auto-frame')?.checked) autoFraming?.update(performance.now()); else practiceView?.step(); } else if (!levels?.drivesCoach()) levels?.clearPicture(); /* laid out for the new size, not the plain front view: she stood small for one refresh as the person's camera came on (issue 2198) */ picture.draw(scene, camera); } /* it comes after this refresh's own frame: the screen would show an empty one */ }).observe($('viewport'));
   animate(0);
 
   const started = performance.now();
@@ -451,6 +451,7 @@ function animate(now) {
   const fitStarted=performance.now();
   if(state.ready&&stageCamera.source==='lesson'){if(!framedLesson)autoInsets?.refresh(true); /* out of a show: the lesson's own bars at once, not the show's for a moment (issue 2198) */ framedLesson=true;if($('auto-frame')?.checked)autoFraming?.update(now);else practiceView?.step();}
   else if(framedLesson){framedLesson=false;stageCamera?.shift();} // moved over for the lesson's bars: whole again where another takes the picture (the town's map stood 7 to 10 % too low)
+  if(!framedLesson&&!levels?.drivesCoach())levels?.clearPicture(); // a level's end: between its own bars from its very first frame, not the second (for one she stood 1.4 times as large, on every screen)
   taskLog.record('framing.cpu',fitStarted,performance.now());
   const submitAt=performance.now();
   framesDrawn++;drawn.look(scene);try{picture.draw(scene,camera);carCameras?.draw();}finally{const ended=performance.now();taskLog.record('render.cpu',cpuStarted,sceneStart);taskLog.record('render.submit',submitAt,ended);adaptive.recordCPU(ended-cpuStarted);}
