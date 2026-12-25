@@ -57,6 +57,8 @@ struct PracticeView: UIViewRepresentable {
         HeatBridge.mayPretend = takesTestArguments
         controller.addUserScript(WKUserScript(source: HeatBridge.pageScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         controller.add(context.coordinator.heat, name: HeatBridge.handlerName)
+        // An AI the person lets in works the app over the Wi-Fi (issue 2271): off until the person turns it on in the menu.
+        controller.addScriptMessageHandler(context.coordinator.remote, contentWorld: .page, name: RemoteServer.handlerName)
         // A refused camera or microphone: the app's page in Settings (src/devices/platform/permission-help.js, #1588).
         controller.add(context.coordinator.settings, name: SettingsBridge.handlerName)
         // Files the page saves (debug pack, course pack): WebKit in an app cannot download them.
@@ -65,6 +67,8 @@ struct PracticeView: UIViewRepresentable {
 
         let webView = WKWebView(frame: .zero, configuration: configuration)
         context.coordinator.heat.watch(webView)
+        context.coordinator.remote.isPage = { $0.securityOrigin.host == practiceURL.host && $0.securityOrigin.port == (practiceURL.port ?? 0) }
+        context.coordinator.remote.watch(webView)
         // The phone's text size changed while the app is open: the page follows at once (#1598).
         context.coordinator.textSize = NotificationCenter.default.addObserver(forName: UIContentSizeCategory.didChangeNotification, object: nil, queue: .main) { [weak webView] _ in
             webView?.evaluateJavaScript(TextSize.script, completionHandler: nil)
@@ -114,6 +118,7 @@ struct PracticeView: UIViewRepresentable {
         let llm = NativeLLM(folder: localModelFolder)
         let awake = AwakeBridge()
         let heat = HeatBridge() // how hot the phone is, for the page (issue 2262)
+        let remote = RemoteServer() // an AI works the app (issue 2271)
         let settings = SettingsBridge()
         let files = SaveFileBridge()
         let serverCheck = ServerBridge()
