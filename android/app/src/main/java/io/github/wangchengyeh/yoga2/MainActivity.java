@@ -146,7 +146,7 @@ public class MainActivity extends Activity {
         heat = new HeatBridge(this, webView);
         webView.addJavascriptInterface(heat, "Yoga2HeatNative");
         // #2271: 「讓 AI 操作」, a small server on the phone's Wi-Fi; off until the person turns it on in the menu (docs/REMOTE.md).
-        remote = new RemoteBridge(this, webView);
+        remote = new RemoteBridge(this, webView, TestStart.cloudHost(getIntent()));
         webView.addJavascriptInterface(remote, "Yoga2RemoteNative");
         // __yoga2LLMPicks: this app has a picker for a model file on the phone (NativeLLM.kt "pick"; llm-shim.js offers it only then).
         String flags = "window.__yoga2AIControl=true;window.__yoga2App='android';window.__yoga2LLMPicks=true;";

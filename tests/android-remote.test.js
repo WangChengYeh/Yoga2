@@ -19,8 +19,8 @@ test('issue 2271: Android\'s switch is off until agreed to, the key is in no bac
   assert.equal(bridge.match(/new File\(context\.getNoBackupFilesDir\(\)/g).length, 2); assert.match(guard, /new SecureRandom\(\)/); assert.match(bridge, /headers\.remove\("authorization"\)/);
   for (const text of [bridge, guard, server]) assert.doesNotMatch(text, /\bLog\.|System\.(out|err)|printStackTrace/);
   assert.match(main, /addJavascriptInterface\(remote, "Yoga2RemoteNative"\)/); assert.match(main, /onStart\(\)[^\n]*remote\.front\(\)/); assert.match(main, /onStop\(\)[^\n]*remote\.back\(\)/); assert.match(main, /onDestroy\(\)[^\n]*remote\.release\(\)/);
-  assert.match(bridge, /startsWith\("cloud-"\)\) return new JSONObject\(\)\.put\("offered", false\)/, 'the switch for the cloud is not this one: it said 「on」 for it');
-  assert.match(main, /appScript = \("window\.Yoga2RemoteNative\.fresh\(\);" \+ flags/, 'a new page says so before anything else: what the old one was asked is not waited for'); assert.match(bridge, /@JavascriptInterface public void fresh\(\) \{ server\.pageGone\(\); \}/);
+  assert.match(bridge, /startsWith\("cloud-"\) \? cloud\.ask\(what, typed, number\) : wifiAsk\(what, typed\)/, 'the switch for the cloud is not this one: it said 「on」 for it');
+  assert.match(main, /appScript = \("window\.Yoga2RemoteNative\.fresh\(\);" \+ flags/, 'a new page says so before anything else: what the old one was asked is not waited for'); assert.match(bridge, /@JavascriptInterface public void fresh\(\) \{ server\.pageGone\(\); cloud\.pageGone\(\); \}/);
 });
 
 test('issue 2271: the privacy policy says in both languages that the Android app too gives everything to an AI let in, and nowhere that the AI cannot see the camera', () => {

@@ -4,7 +4,7 @@
 // handleFor(id, request) and gets it back by its number (remote-switch.js giveAnswer).
 import { COURSE, COURSES, ALL_LESSONS, COURSE_DURATION, LESSONS, courseFrame, courseOf, courseURL } from '../coach/lesson/course.js?v=0.20.69';
 import { el } from '../devices/display/dom.js?v=0.20.69';
-import { setupRemoteSwitch, giveAnswer, remoteNative } from '../devices/platform/remote-switch.js?v=0.20.69';
+import { setupRemoteSwitch, giveAnswer, takeLater, remoteNative } from '../devices/platform/remote-switch.js?v=0.20.69';
 import { setupCloudSwitch } from '../devices/platform/cloud-switch.js?v=0.20.69';
 import { createRemoteCommands } from './remote-commands.js?v=0.20.69';
 import { createPages, createRemoteDiary } from './remote-diary.js?v=0.20.69';
@@ -96,7 +96,7 @@ export function setupRemote({ document, window, version, state, dispatch, lesson
   // The person's own LLM is at work (ai-mode.js): an outside AI that is logged in is told so, and does nothing. 403: the host keeps no such answer.
   const refused = request => { let id = null; try { id = JSON.parse(request.body).id ?? null; } catch { /* not MCP */ } return { status: 403, type: 'application/json', body: JSON.stringify({ jsonrpc: '2.0', id, error: { code: -32000, message: '使用者把 App 切到「我的 LLM」，外部 AI 現在不能操作。要用，請使用者在 App 的「AI 模式」改選 MCP。' } }) }; };
   const handle = async request => { asked = Date.now(); const answer = mac?.on ? refused(request) : await http.handle(request); onRuntime('remote', { phase: 'asked', code: `${request?.method} ${String(request?.path).split('?')[0].slice(0, 40)} ${answer.status}` }); return answer; };
-  window.__yoga2Remote = { handle, handleFor: (id, request) => handle(request).then(a => giveAnswer(id, a, window)) };
+  window.__yoga2Remote = { handle, handleFor: (id, request) => handle(request).then(a => giveAnswer(id, a, window)), later: takeLater };
   // Nobody can come in any more: the list ends, and what was borrowed goes back. Also when an AI has asked nothing for ten minutes, and what an
   // app that was killed had not given back.
   const open = { wifi: null, cloud: null } /* null: has not said yet */, opened = (way, on) => { open[way] = on; const any = Boolean(open.wifi || open.cloud); if (!any && Object.values(open).includes(null)) return; /* the other one may be on: a page loaded for another course */ if (any && !diary.on) for (const m of voice()?.localAI?.talk ?? []) earlier.add(m.who + m.text); diary.turn(any); onOpen(any); if (!any) giveBack(); else if (!aiQuiet) borrowed.again('app-ai'); };

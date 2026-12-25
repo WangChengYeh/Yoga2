@@ -1,7 +1,7 @@
 // 裝置・讓 AI 操作的開關 (docs/REMOTE.md, issue 2271): the switch, the address and the key in the ⋯ menu. The app's native side owns all three
 // (off until the person turns it on; the key is made on the phone and kept in its keychain) and answers the page:
 //   iPhone  messageHandlers.yoga2Remote.postMessage({ do: 'look' | 'on' | 'off' | 'new-key' }) → { on, address, key, problem }
-//   Android Yoga2RemoteNative.ask('look' | …) → the same as JSON text
+//   Android Yoga2RemoteNative.ask('look' | …, typed, number) → the same as JSON text; {"later":true}: it comes to window.__yoga2Remote.later(number, answer)
 // An app without it, and the web page, show nothing. The key is covered until the person asks to see it, and never goes to a log or a report.
 import { el } from '../display/dom.js?v=0.20.69';
 import { askConsent, AGREED } from './ai-consent.js?v=0.20.69';
@@ -10,9 +10,13 @@ import { copyText } from '../display/copy-text.js?v=0.20.69';
 export function remoteNative(win = globalThis.window) {
   const ios = win?.webkit?.messageHandlers?.yoga2Remote, android = win?.Yoga2RemoteNative;
   if (ios) return (what, typed) => ios.postMessage({ do: what, ...(typed ? { typed } : {}) });
-  if (android?.ask) return async (what, typed) => JSON.parse(android.ask(what, typed || ''));
+  if (android?.ask) return async (what, typed) => { const number = ++numbers, now = JSON.parse(android.ask(what, typed || '', number)); return now?.later ? new Promise(done => waited.set(number, done)) : now; };
   return null;
 }
+// Android's bridge holds the page still while it answers: what takes seconds (pairing, a question to the Mac) comes later, by its number. The numbers do not begin
+// at 1: an answer meant for the page before this one is nobody's.
+let numbers = Date.now() % 1e9; const waited = new Map();
+export const takeLater = (number, answer) => { const done = waited.get(number); waited.delete(number); done?.(answer); };
 /** An answer given back by number, to an app whose WebView cannot wait for a promise (Android). */
 export const giveAnswer = (id, answer, win = globalThis.window) => win?.Yoga2RemoteNative?.answer?.(id, JSON.stringify(answer));
 /** What the person gives the AI: all it needs to begin. Only with an address: without one (no Wi-Fi) it is no use to anybody. */
