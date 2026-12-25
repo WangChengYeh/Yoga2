@@ -65,7 +65,7 @@ issue 227：「全壘打舞／三振舞／安打舞要有音樂；訂規格的�
 
 應援舞的音樂是 Web Audio，iPhone 只在手指點畫面的那一刻允許它開始，所以每次點畫面都順便叫醒它，之後用語音叫出來的舞也有聲音。
 
-iPhone 開靜音開關時，Web Audio 會被靜音，應援舞也就沒聲音（關卡表演的配樂不受影響）。不設定 `navigator.audioSession.type = 'playback'`：它會改掉整頁的聲音設定，可能讓麥克風停掉。iPhone App 裡設成 `ambient`，和別的 App 一起出聲（`devices/platform/sound-session.js`，#2478）。
+iPhone 開靜音開關時，Web Audio 會被靜音，應援舞也就沒聲音。iPhone App 從 0.20.73 起，關卡表演的配樂也一樣：要和別的 App 混音，網頁的聲音只能用 `ambient`，而 iOS 讓它聽靜音開關；教練說話不受影響（App 自己出的聲音）。還沒在真的 iPhone 上聽過。不設定 `navigator.audioSession.type = 'playback'`：它會改掉整頁的聲音設定，可能讓麥克風停掉。iPhone App 裡設成 `ambient`，和別的 App 一起出聲（`devices/platform/sound-session.js`，#2478）。
 
 還沒在真的 iPhone 上聽過。
 

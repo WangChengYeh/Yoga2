@@ -367,6 +367,13 @@ class OutfitTests(unittest.TestCase):
         self.assertEqual(get(f'/api/player/{other}/outfits'), [])
         self.assertEqual([o['id'] for o in both.made('cywang')], ['aaaaaaaaaaaaaaaa'], 'a name does not list it either')
         self.assertTrue(os.path.isfile(made.path('bbbbbbbbbbbbbbbb')), 'the GLB is kept')
+        # issue 2440: whose it is is proved by the device's own key, not by knowing its string
+        for what in ('claim', 'remove'):
+            for key in ('f' * 64, ''):
+                with self.assertRaises(urllib.error.HTTPError) as refused:
+                    urllib.request.urlopen(urllib.request.Request(f'{base}/api/outfit/aaaaaaaaaaaaaaaa/{what}', data=b'', method='POST', headers={'X-Player-Id': me, 'X-Player-Key': key}))
+                self.assertEqual(refused.exception.code, 403, f'{what} with key {key[:3]!r}')
+        self.assertEqual(get(f'/api/player/{me}/outfits'), [{'id': 'aaaaaaaaaaaaaaaa', 'coach': 'orange'}])
         httpd.shutdown()
 
     def test_issue_1147_small_picture_drawn_once(self):

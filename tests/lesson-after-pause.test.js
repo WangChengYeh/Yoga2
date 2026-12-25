@@ -234,3 +234,8 @@ test('issue 2150: the slider moved while she answers: the lesson goes on from th
   h.ask('暫停'); h.begin(); h.dispatch({ type: 'seek', time: 5 }); h.end(); h.pass(20000); assert.equal(h.state.playing, false, 'told to wait, she waits');
   h.dispatch({ type: 'play' }); h.ask('現在做什麼'); h.begin(); h.openMenu(); h.dispatch({ type: 'seek', time: 8 }); assert.equal(h.state.playing, false, 'behind the menu nothing goes on'); h.menu.close(); assert.equal(h.state.playing, true);
 });
+test('issue 2469: told to leave the yoga hall in one\'s own words she goes, also with no AI; told not to, she stays', t => {
+  for (const [words, goes] of [['帶我離開瑜伽館', true], ['我想離開瑜伽館', true], ['我們離開瑜伽館吧', true], ['不要離開瑜伽館', false]]) {
+    const at = {}, h = app(t, { play: g => (at.play = town(g)) }); h.dispatch({ type: 'play' }); h.ask(words); h.speak(); assert.equal(at.play.active(), goes, words); h.panel.silence(); t.mock.timers.reset();
+  }
+});

@@ -17,7 +17,7 @@ final class RemoteServer: NSObject, WKScriptMessageHandlerWithReply {
     /// The page's own address: only it may ask for the switch and the key.
     var isPage: (WKFrameInfo) -> Bool = { _ in false }
     private let queue = DispatchQueue(label: "yoga2.remote")
-    private var listener: NWListener?, open = 0          // on `queue`
+    private var listener: NWListener?, open = 0, live: [ObjectIdentifier: NWConnection] = [:]          // on `queue`
     private var port: UInt16?, problem: String?, front: [NSObjectProtocol] = []   // on the main queue
     private var on: Bool { get { UserDefaults.standard.bool(forKey: Self.wish) } set { UserDefaults.standard.set(newValue, forKey: Self.wish) } }
 
@@ -75,13 +75,13 @@ final class RemoteServer: NSObject, WKScriptMessageHandlerWithReply {
         }
         queue.async(execute: next)
     }
-    private func stop() { port = nil; queue.async { self.listener?.stateUpdateHandler = nil; self.listener?.cancel(); self.listener = nil } }
+    private func stop() { port = nil; queue.async { self.listener?.stateUpdateHandler = nil; self.listener?.cancel(); self.listener = nil; self.live.values.forEach { $0.cancel() } } } // the one being answered too (issue 2411)
 
     // MARK: one connection, one request
 
     private func take(_ connection: NWConnection, _ port: UInt16) {
         guard open < Self.together else { return connection.cancel() }
-        open += 1; var closed = false
+        open += 1; live[ObjectIdentifier(connection)] = connection; var closed = false
         connection.stateUpdateHandler = { [weak self, weak connection] state in
             guard let self, let connection else { return }
             switch state {
@@ -89,7 +89,7 @@ final class RemoteServer: NSObject, WKScriptMessageHandlerWithReply {
                 guard let net = Self.wifi(), RemoteGuard.onWiFi(net, local: Self.bytes(connection.currentPath?.localEndpoint), peer: Self.bytes(connection.currentPath?.remoteEndpoint ?? connection.endpoint)) else { return connection.cancel() }
                 self.receive(connection, host: "\(net.text):\(port)", Data())
             case .failed: connection.cancel()
-            case .cancelled: if !closed { closed = true; self.open -= 1 }
+            case .cancelled: if !closed { closed = true; self.open -= 1; self.live[ObjectIdentifier(connection)] = nil }
             default: break
             }
         }
