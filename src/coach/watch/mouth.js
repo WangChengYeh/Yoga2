@@ -47,19 +47,34 @@ export function createMouthMotion(model) {
   // over CLOSE_SECONDS both ways, so the teeth do not flash at each pause between syllables.
   const closing = [];
   model?.traverse?.((mesh) => { const index = mesh.morphTargetDictionary?.mouthClosed; if (Number.isInteger(index) && mesh.morphTargetInfluences) closing.push({ mesh, index }); });
+  // Luna's neutral mesh is already a wide toothy smile. Keep the corners in
+  // during speech and let each syllable release a little more of that smile.
+  // Uploaded coaches and coaches without this expression retain their own range.
+  const luna = model?.userData?.yoga2CoachLook === 'luna-soft-v1' && model.userData.asset !== 'uploaded-glb' && closing.length > 0;
   let amount = 0, closed = 1, last = null;
   const shut = (value) => { closed = value; for (const t of closing) t.mesh.morphTargetInfluences[t.index] = closed; };
   shut(1);
+
+  function move(value, goal, now) {
+    amount = Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0;
+    for (const t of targets) t.mesh.morphTargetInfluences[t.index] = amount;
+    if (!closing.length) return;
+    const dt = last === null ? 0 : Math.max(0, Math.min(.25, now - last)); last = now;
+    const step = dt / CLOSE_SECONDS;
+    shut(closed + Math.max(-step, Math.min(step, goal - closed)));
+  }
   return {
     supported: targets.length > 0, mode: targets.length ? 'blendshape' : 'none',
     get amount() { return amount; }, get closed() { return closed; },
-    /** value: how far open; speaking: whether a line is being said (the lips open first); now: seconds. */
+    /** Direct control of the original morphs, including the full smile. */
     setAmount(value, speaking = value > 0, now = globalThis.performance ? performance.now() / 1000 : 0) {
-      amount = Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0; for (const t of targets) t.mesh.morphTargetInfluences[t.index] = amount;
-      if (!closing.length) return;
-      const dt = last === null ? 0 : Math.max(0, Math.min(.25, now - last)); last = now;
-      const goal = speaking ? 0 : 1, step = dt / CLOSE_SECONDS;
-      shut(closed + Math.max(-step, Math.min(step, goal - closed)));
+      move(value, speaking ? 0 : 1, now);
+    },
+    /** Speech uses the same jaw timing as before, including pauses between words. */
+    setSpeech(speaking, seconds, text, now) {
+      const value = mouthAmount(speaking, seconds, text);
+      const lipClosure = luna ? .80 - .20 * value / OPEN_MOST : 0;
+      move(value, speaking ? lipClosure : 1, now);
     },
   };
 }
