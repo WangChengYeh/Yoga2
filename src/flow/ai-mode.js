@@ -9,7 +9,7 @@ import { askConsent, AGREED } from '../devices/platform/ai-consent.js?v=0.20.69'
 
 const SEEN = { 'remote-control': ['mcp'], 'cloud-control': ['mcp', 'mac'] /* the pairing, till it is done */, 'cloud-switch-row': ['mcp'], 'cloud-paired': ['mcp'], 'cloud-note': ['mcp'], 'mac-ai-status': ['mac'], 'mac-ai-note': ['mac'] };
 
-export function setupAIMode({ document, wifi = null, cloud = null, mac = null, consent = askConsent, onRuntime = () => {} }) {
+export function setupAIMode({ document, wifi = null, cloud = null, mac = null, consent = askConsent, onMac = () => {} /* the outside AI is shut out: what it had turned over goes back */, onRuntime = () => {} }) {
   const card = el(document, 'ai-mode'); if (!card || !(wifi || cloud)) return null;
   const $ = id => el(document, id), MODES = ['local', 'mcp', 'mac']; let picked = null, changing = false;
   const now = () => (mac?.on ? 'mac' : wifi?.on || cloud?.on || picked === 'mcp' ? 'mcp' : 'local');
@@ -26,7 +26,7 @@ export function setupAIMode({ document, wifi = null, cloud = null, mac = null, c
     try {
       if (mode === 'mac') {
         if (!mac || !cloud?.offered || !await consent(document)) return;
-        await wifi?.turn(false); if (!cloud.on) await cloud.turn(true, AGREED); picked = null; mac.turn(true);
+        await wifi?.turn(false); if (!cloud.on) await cloud.turn(true, AGREED); picked = null; mac.turn(true); onMac();
       } else {
         // The Mac's line is the one an outside AI comes in by as well: it is cut, and opened again only by its own switch.
         mac?.turn(false); await cloud?.turn(false); if (mode === 'local') await wifi?.turn(false); picked = mode;

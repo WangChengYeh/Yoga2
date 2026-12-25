@@ -14,10 +14,12 @@ const NOT_HERE = new Set(['say', 'set_microphone', 'set_local_ai', 'camera_off']
 const USED = REMOTE_TOOLS.filter(t => !t.annotations.readOnlyHint && !NOT_HERE.has(t.name));
 const wants = s => Object.entries(s.properties || {}).map(([name, p]) => `${name}${(s.required || []).includes(name) ? '' : '?'}: ${p.enum ? p.enum.join('|') : p.type || 'any'}`).join(', ');
 export const COMMAND_LIST = USED.map(t => `${t.name}(${wants(t.inputSchema)})：${t.description}`).join('\n');
-/** The camera's picture goes only with a sentence that is about what is seen: it makes the question longer and slower. */
-const SEEN = /看|樣子|对吗|對嗎|對不對|姿勢|姿势|動作對|歪|直不直|我做得|我的(?:手|腳|脚|背|腰|膝|肩|頭|头|身體|身体)/;
+/** The camera's picture goes only with a sentence that is about what is seen: it makes the question longer and slower, and 「想去看海」 or 「看起來好好玩」 is not about the person: the card says it goes when one asks about the pose or how one looks. */
+const SEEN = /(?:你|妳|教練|教练|幫我|帮我|再)(?:可以|能|來|来|再|先|幫我|帮我)*看|看(?:看|一下|得到|得見|得见|不到|不見|不见|到|見|见)*(?:我|這樣|这样)|我看起[來来]|看得[到見见]嗎|樣子|对吗|對嗎|對不對|姿勢|姿势|動作對|歪|直不直|我做得|我的(?:手|腳|脚|背|腰|膝|肩|頭|头|身體|身体)/;
 const WHY = { away: '現在連不到 Mac', off: 'Mac 上沒有開這個功能', slow: 'Mac 想得太久', limit: 'Mac 上的 AI 額度用完了', login: 'Mac 上的 AI 要重新登入', busy: 'Mac 還在答上一句', error: 'Mac 上的 AI 出了問題' };
 
+/** Why nothing was done, for the person: the list's own words are for an AI (「先用 start_lesson。」, 「沒有「warrior」這堂課。用 list_lessons 看有哪些。」), and she read them out. */
+const forPerson = ({ why, error }) => (why && why !== 'now' ? '' : (String(error || '').match(/[^。]+。?/g) || []).filter(part => !/[a-z]+_[a-z]+|camera/.test(part)).join('')) || '這個我沒做成，換個說法再試一次。';
 /** ask(what, typed): the native bridge; commands: remote-commands.js; look(): what the app and the person are doing now; talk(): the last sentences;
  *  picture(): the camera's, or null; line(): is the host there, and does it have an LLM. */
 export function createMacAI({ document, ask, commands, look, talk = () => [], picture = () => null, line = () => ({ up: false }), storage = globalThis.localStorage, onRuntime = () => {}, now = () => Date.now(), setTimer = (f, ms) => setTimeout(f, ms), clearTimer = id => clearTimeout(id) }) {
@@ -28,13 +30,13 @@ export function createMacAI({ document, ask, commands, look, talk = () => [], pi
     says.textContent = !on ? '關著。' : !line().up ? '開著，但現在連不到 Mac。先用手機的 AI。' : !line().mac ? '開著，但 Mac 上沒有開這個功能。先用手機的 AI。' : now() - rested < REST ? `${why}，先用手機的 AI。` : '開著。固定口令之外的話，由 Mac 上的 AI 回答。';
   };
   const set = value => { on = value; rested = -Infinity; try { if (on) storage?.setItem(MAC_KEY, 'on'); else storage?.removeItem(MAC_KEY); } catch { /* storage off: for this visit */ } onRuntime('mac-ai', { phase: on ? 'on' : 'off' }); show(); };
-  const could = () => Boolean(on && line().up && line().mac && now() - rested >= REST), fail = code => { why = WHY[code] || WHY.error; if (!['busy', 'slow'].includes(code)) rested = now(); onRuntime('mac-ai', { phase: 'failed', code }); show(); return { ok: false, why }; };
+  const could = () => Boolean(on && line().up && line().mac && now() - rested >= REST), whyNot = () => (!on || could() ? '' : !line().up ? WHY.away : !line().mac ? WHY.off : why) /* also when nothing was sent: the Mac asleep, she answered with the phone's own and said nothing of it */, fail = code => { why = WHY[code] || WHY.error; if (!['busy', 'slow'].includes(code)) rested = now(); onRuntime('mac-ai', { phase: 'failed', code }); show(); return { ok: false, why }; };
   show();
   return {
-    show, turn: set /* the AI mode (ai-mode.js), which asked for the consent */, get on() { return on; }, get ready() { return could(); },
+    show, turn: set /* the AI mode (ai-mode.js), which asked for the consent */, get on() { return on; }, get ready() { return could(); }, get why() { return whyNot(); },
     /** → { ok, text, ran } (ran: the commands that were done), or { ok: false, why }. stands(): is the question still the last one? Nothing is run after it is not. */
-    async answer(text, stands = () => true) {
-      if (!could()) return { ok: false, why: '' };
+    async answer(text, stands = () => true, hands = f => f() /* each command is run through it (voice-panel.js) */) {
+      if (!could()) return { ok: false, why: whyNot() };
       if (asking) return fail('busy');
       asking = true; let timer; const began = now();
       try {
@@ -43,13 +45,13 @@ export function createMacAI({ document, ask, commands, look, talk = () => [], pi
         const said = await Promise.race([ask('cloud-ask', asked), new Promise(r => { timer = setTimer(() => r({ failed: 'slow' }), LONGEST); })]);
         if (!said || said.failed || typeof said.say !== 'string') return fail(said?.failed || 'error');
         onRuntime('mac-ai', { phase: 'answered', code: `${now() - began} ms` }); if (!stands()) return { ok: true, text: null, ran: [] };
-        const ran = []; let wrong = '';
+        const ran = []; let wrong = null;
         for (const step of Array.isArray(said.steps) ? said.steps.slice(0, 4) : []) {
           if (!USED.some(t => t.name === step?.name)) { onRuntime('mac-ai', { phase: 'refused', code: String(step?.name).slice(0, 40) }); continue; }
-          const done = await commands.call(step.name, step.arguments || {}); if (done.ok) ran.push(step.name); else wrong = done.error || wrong;
+          const done = await hands(() => commands.call(step.name, step.arguments || {})); if (done.ok) ran.push(step.name); else wrong = done;
         }
         // It said it would, and nothing was done: what the app says to that is the truth.
-        return { ok: true, text: wrong && !ran.length ? wrong : said.say || '好。', ran };
+        return { ok: true, text: wrong && !ran.length ? forPerson(wrong) : said.say || '好。', ran };
       } catch { return fail('error'); } finally { asking = false; clearTimer(timer); }
     },
   };

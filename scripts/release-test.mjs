@@ -869,6 +869,9 @@ try {
     check('issues 1389, 1394: the menu has Yoga, every course in the yoga hall one after the other', /^Yoga：/.test(i1389.button || '') && i1389.courses >= 8 && i1389.yoga, i1389);
     // Issue 2384: one knee fallen in alone, warrior 1 with the feet the other way round, arm circles a second late: a person in each pose is
     // needed, which headless Chrome has not; tests/pose-late-or-one-side.test.js does them with the coach's own model.
+    // Issue 2381: a shout to stop, and words that sound unwell, stop the lesson (in a show: tests/quiet-in-a-show.test.js).
+    const i2381 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), { classifyUtterance } = await import(new URL('./coach/talk/voice-intents.js' + v.search, v).href), { isNoise } = await import(new URL('./devices/mic/listener.js' + v.search, v).href); return ['停停停', '好痛好痛好痛', '救命救命救命', '喘不過來', '沒辦法呼吸', '我不行了', '不想做了'].filter(t => isNoise(t) || classifyUtterance(t) !== 'pause');`);
+    check('issue 2381: 「停停停」, 「喘不過來」 and the like stop the lesson', Array.isArray(i2381) && !i2381.length, i2381);
     // Issues 1391, 1423 「瑜珈練完不要再跳舞了」: no course ends in a dance: none is started after it, and no switch for it in the menu.
     const i1423 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), src = await (await fetch(new URL('./app.js' + v.search, v))).text(); return { dance: /phase: 'after-course'/.test(src), toggle: Boolean(document.getElementById('play-after-course')) };`);
     check('issues 1391, 1423: a course ends with no dance or talk, and no switch for one', !i1423.dance && !i1423.toggle, i1423);

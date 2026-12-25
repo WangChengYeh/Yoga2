@@ -109,7 +109,7 @@ export function setupRemote({ document, window, version, state, dispatch, lesson
   // 「用我的 Mac 當 AI」 (mac-ai.js): the other way round, the app asks the LLM on the owner's Mac.
   const mac = cloud && createMacAI({ document, ask: remoteNative(window), commands, onRuntime, line: () => cloud.line, talk: () => diary.since(0).talk, picture: () => { const image = pictureOf(video(), document, 512); if (image) takes('相機'); return image; },
     look: () => { const s = app.state(), f = courseFrame(state.time), { person, coach, ...seen } = poseNow(); return { now: s, movement: s.lesson ? { name: f.lesson.name, cue: f.cue, tips: f.lesson.tip, caution: f.lesson.caution, breath: f.lesson.breath } : null, seen, courses: COURSES.map(c => `${c.id} ${c.name}：${c.lessons.map((id, i) => `${i + 1} ${ALL_LESSONS[id].name}`).join('、')}`), levels: (levels()?.state.levels || []).map(l => `${l.number} ${l.name}`) }; } });
-  const mode = setupAIMode({ document, wifi: control, cloud, mac, onRuntime }); cloud?.watch(() => mode?.show()); shown = () => mode?.show();
+  const mode = setupAIMode({ document, wifi: control, cloud, mac, onMac: () => giveBack() /* over to my LLM the host's line stays open, so nobody was seen to go: the microphone Claude had turned off stayed off, and nobody was heard */, onRuntime }); cloud?.watch(() => mode?.show()); shown = () => mode?.show();
   if (!control) open.wifi = false; if (!cloud) open.cloud = false;
   el(document, 'practice-settings')?.addEventListener('toggle', () => { if (menu.open) { void control?.look(); void cloud?.look(); } }); // another Wi-Fi since: the address as it is now
   return { http, commands, control, cloud, mac, said: diary.said };

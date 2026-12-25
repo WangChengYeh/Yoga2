@@ -279,6 +279,7 @@ test('reconnect failure stays visible and cancels automatic course resumption',(
 test('continuous noise (hums, one sound repeated) is dropped: it neither reaches the AI nor stops the coach', () => {
   for (const t of ['嗯嗯嗯', '啊啊啊啊', '的的的的', '嗯啊嗯啊嗯啊', '……', '嗯嗯啊對啊嗯', '哈哈哈']) assert.equal(isNoise(t), true, t);
   for (const t of ['好', '對', '暫停', '慢一點', '嗯，慢一點', '太快了我跟不上', 'ok']) assert.equal(isNoise(t), false, t);
+  for (const t of ['停停停', '痛痛痛', '好痛好痛好痛', '救命救命救命', '不要不要不要', '喘喘喘']) assert.equal(isNoise(t), false, `issue 2381: ${t} has to stop the course`);
   const h = harness();
   h.session.acceptText('嗯嗯嗯嗯', { source: 'recognition' }); assert.equal(h.texts.length, 0);
   h.session.acceptText('慢一點', { source: 'recognition' }); assert.deepEqual(h.texts, ['慢一點']);
