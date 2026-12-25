@@ -4,7 +4,7 @@ import Security
 import UIKit
 import WebKit
 
-/// 「讓 AI 操作」 (issue 2271, docs/REMOTE.md): a small HTTP server on the phone's Wi-Fi, for an AI the person gives the key to. Off until the person
+/// 「讓 AI 操作」 (issue 2271, docs/REMOTE.md): a small HTTPS server on the phone's Wi-Fi, with a certificate the phone makes itself (PhoneCertificate.swift), for an AI the person gives the key to. Off until the person
 /// turns it on in the menu. This side has the switch, the key, the Wi-Fi rule (RemoteGuard) and the sending; what a request means is the
 /// page's (src/flow/remote-http.js, REST and MCP). It listens only while the app is in front.
 final class RemoteServer: NSObject, WKScriptMessageHandlerWithReply {
@@ -19,17 +19,23 @@ final class RemoteServer: NSObject, WKScriptMessageHandlerWithReply {
     private let queue = DispatchQueue(label: "yoga2.remote")
     private var listener: NWListener?, open = 0, live: [ObjectIdentifier: NWConnection] = [:]          // on `queue`
     private var port: UInt16?, problem: String?, front: [NSObjectProtocol] = []   // on the main queue
+    private var waiting: [() -> Void] = []                                          // who asked while it was being opened
+    private var certified = ""; private let paths = NWPathMonitor()                  // the address its certificate is for; the Wi-Fi may give another
     private var on: Bool { get { UserDefaults.standard.bool(forKey: Self.wish) } set { UserDefaults.standard.set(newValue, forKey: Self.wish) } }
 
     func watch(_ view: WKWebView) {
         webView = view; cloud.webView = view
         cloud.changed = { [weak view] in view?.evaluateJavaScript("window.dispatchEvent(new Event('app-cloud'))", completionHandler: nil) }; cloud.front()
         let center = NotificationCenter.default
-        front = [center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in self?.cloud.front(); guard let self, self.on, self.port == nil else { return }; self.start { } },
+        front = [center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in self?.cloud.front(); guard let self, self.on, self.port == nil || self.moved else { return }; self.start { } },
                  center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in self?.cloud.back(); self?.stop() }]
+        paths.pathUpdateHandler = { [weak self] _ in guard let self, self.on, self.port == nil || self.moved, UIApplication.shared.applicationState == .active else { return }; self.start { } }
+        paths.start(queue: .main)
         if on { start { } }
     }
-    deinit { front.forEach(NotificationCenter.default.removeObserver); listener?.cancel() }
+    deinit { front.forEach(NotificationCenter.default.removeObserver); paths.cancel(); listener?.cancel() }
+    /// Another address since: the certificate says the old one.
+    private var moved: Bool { guard let net = Self.wifi() else { return false }; return net.text != certified }
 
     // The page's menu: look, on, off, new-key → { on, address, key, problem }.
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage, replyHandler: @escaping (Any?, String?) -> Void) {
@@ -40,25 +46,33 @@ final class RemoteServer: NSObject, WKScriptMessageHandlerWithReply {
         case "on": guard asked["typed"] as? String == RemoteGuard.agreed else { return answer() }; on = true; start(answer)
         case "off": on = false; problem = nil; stop(); answer()
         case "new-key": RemoteKey.forget(); answer()
-        default: if on, port == nil { start(answer) } else { answer() }
+        default: if on, port == nil || moved { start(answer) } else { answer() }
         }
     }
     private var state: [String: Any] {
         guard on else { return ["on": false] }
         guard let net = Self.wifi() else { return ["on": true, "address": "", "key": RemoteKey.current, "problem": "手機沒有連上 Wi-Fi，AI 連不進來。連上和 AI 同一個 Wi-Fi，再打開選單，就會有位置。"] }
         guard let port else { return ["on": true, "address": "", "key": RemoteKey.current, "problem": problem ?? "還沒開好，等一下再看。"] }
-        return ["on": true, "address": "http://\(net.text):\(port)", "key": RemoteKey.current]
+        return ["on": true, "address": "https://\(net.text):\(port)", "key": RemoteKey.current, "certificate": RemoteCertificate.authorityPEM]
     }
 
     // MARK: listening
 
+    /// Opened once however many ask meanwhile; each is told when it is.
     private func start(_ done: @escaping () -> Void) {
+        waiting.append(done); guard waiting.count == 1 else { return }
+        guard let net = Self.wifi() else { return stop() } // no address, no certificate; the Wi-Fi back, it opens (paths)
+        guard let identity = RemoteCertificate.identity(for: net.address) else { problem = "手機做不出這條連線的憑證，請重新開啟 App 再試。"; return stop() }
+        certified = net.text
+        let secure = NWProtocolTLS.Options()
+        sec_protocol_options_set_local_identity(secure.securityProtocolOptions, identity)
+        sec_protocol_options_set_min_tls_protocol_version(secure.securityProtocolOptions, .TLSv12)
         var left = Self.ports, told = false
-        let end = { (port: UInt16?) in DispatchQueue.main.async { if told { return }; told = true; self.port = self.on ? port : nil; self.problem = port == nil ? "打不開，請重新開啟 App 再試。" : nil; if !self.on { self.stop() }; done() } }
+        let end = { (port: UInt16?) in DispatchQueue.main.async { if told { return }; told = true; self.port = self.on ? port : nil; self.problem = port == nil ? "打不開，請重新開啟 App 再試。" : nil; if !self.on { self.stop() }; self.answerAll() } }
         func next() {
             guard let port = left.first, let at = NWEndpoint.Port(rawValue: port) else { return end(nil) }
             left.removeFirst()
-            let parameters = NWParameters.tcp; parameters.allowLocalEndpointReuse = true
+            let parameters = NWParameters(tls: secure); parameters.allowLocalEndpointReuse = true
             (parameters.defaultProtocolStack.internetProtocol as? NWProtocolIP.Options)?.version = .v4
             guard let listener = try? NWListener(using: parameters, on: at) else { return next() }
             listener.newConnectionHandler = { [weak self] in self?.take($0, port) }
@@ -75,7 +89,8 @@ final class RemoteServer: NSObject, WKScriptMessageHandlerWithReply {
         }
         queue.async(execute: next)
     }
-    private func stop() { port = nil; queue.async { self.listener?.stateUpdateHandler = nil; self.listener?.cancel(); self.listener = nil; self.live.values.forEach { $0.cancel() } } } // the one being answered too (issue 2411)
+    private func answerAll() { let all = waiting; waiting = []; all.forEach { $0() } }
+    private func stop() { port = nil; answerAll(); queue.async { self.listener?.stateUpdateHandler = nil; self.listener?.cancel(); self.listener = nil; self.live.values.forEach { $0.cancel() } } } // the one being answered too (issue 2411)
 
     // MARK: one connection, one request
 
@@ -187,4 +202,54 @@ enum RemoteKey {
     }
     /// The next one asked for is new.
     static func forget() { lock.lock(); kept = nil; SecItemDelete(item as CFDictionary); lock.unlock() }
+}
+
+/// The certificates of PhoneCertificate, with their keys in this phone's keychain only: they cannot leave it, nor go into a backup for another phone.
+/// The authority is made once and kept, so the computer trusts once; the server's own is made again when the address changes or its year is nearly over.
+enum RemoteCertificate {
+    private static let called = "Yoga 3D City phone", authorityTag = "yoga2.remote.authority", serverTag = "yoga2.remote.server"
+    private static let access = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+
+    private static func key(_ tag: String) -> SecKey? {
+        let query: [String: Any] = [kSecClass as String: kSecClassKey, kSecAttrApplicationTag as String: Data(tag.utf8), kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom, kSecReturnRef as String: true]
+        var found: CFTypeRef?
+        if SecItemCopyMatching(query as CFDictionary, &found) == errSecSuccess, let found { return (found as! SecKey) }
+        let new: [String: Any] = [kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom, kSecAttrKeySizeInBits as String: 256,
+                                  kSecPrivateKeyAttrs as String: [kSecAttrIsPermanent as String: true, kSecAttrApplicationTag as String: Data(tag.utf8), kSecAttrAccessible as String: access] as [String: Any]]
+        return SecKeyCreateRandomKey(new as CFDictionary, nil)
+    }
+    /// The authority's certificate as it was made, kept beside its key: made anew it would be another one to trust.
+    private static let made: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "yoga2.remote", kSecAttrAccount as String: "authority"]
+    private static func authority() -> (SecKey, Data)? {
+        guard let key = key(authorityTag) else { return nil }
+        var found: CFTypeRef?
+        if SecItemCopyMatching(made.merging([kSecReturnData as String: true]) { $1 } as CFDictionary, &found) == errSecSuccess, let data = found as? Data, let certificate = SecCertificateCreateWithData(nil, data as CFData),
+           let its = SecCertificateCopyKey(certificate).flatMap({ SecKeyCopyExternalRepresentation($0, nil) as Data? }), let point = PhoneCertificate.publicBytes(key), [UInt8](its) == point { return (key, data) }
+        guard let data = PhoneCertificate.authority(key, called: called) else { return nil }
+        SecItemDelete(made as CFDictionary)
+        guard SecItemAdd(made.merging([kSecValueData as String: data, kSecAttrAccessible as String: access]) { $1 } as CFDictionary, nil) == errSecSuccess else { return nil }
+        return (key, data)
+    }
+    /// What the computer is told to trust. No secret: it opens nothing.
+    static var authorityPEM: String { authority().map { PhoneCertificate.pem($0.1) } ?? "" }
+
+    private static var kept: (address: [UInt8], until: Date, identity: sec_identity_t)?
+    /// The server's key and certificate for this address, as the network wants them.
+    static func identity(for address: [UInt8]) -> sec_identity_t? {
+        if let kept, kept.address == address, kept.until > Date() { return kept.identity }
+        guard let (maker, authority) = authority(), let key = key(serverTag), let data = PhoneCertificate.server(key, address: address, authority: maker, called: called),
+              let certificate = SecCertificateCreateWithData(nil, data as CFData), let above = SecCertificateCreateWithData(nil, authority as CFData) else { return nil }
+        // The key and the certificate together are an identity only by way of the keychain. The one for the address before goes.
+        let mine: [String: Any] = [kSecClass as String: kSecClassCertificate, kSecAttrLabel as String: serverTag]
+        SecItemDelete(mine as CFDictionary)
+        guard SecItemAdd([kSecValueRef as String: certificate, kSecAttrLabel as String: serverTag, kSecAttrAccessible as String: access] as CFDictionary, nil) == errSecSuccess else { return nil }
+        var found: CFTypeRef?
+        guard SecItemCopyMatching([kSecClass as String: kSecClassIdentity, kSecReturnRef as String: true, kSecMatchLimit as String: kSecMatchLimitAll] as CFDictionary, &found) == errSecSuccess, let all = found as? [SecIdentity] else { return nil }
+        for one in all {
+            var its: SecCertificate?
+            guard SecIdentityCopyCertificate(one, &its) == errSecSuccess, let its, SecCertificateCopyData(its) as Data == data, let identity = sec_identity_create_with_certificates(one, [above] as CFArray) else { continue }
+            kept = (address, Date() + (PhoneCertificate.lasts - PhoneCertificate.renewed) * 86400, identity); return identity
+        }
+        return nil
+    }
 }

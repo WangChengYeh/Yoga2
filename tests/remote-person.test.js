@@ -31,7 +31,7 @@ test('issue 2150: the app\'s own AI is told of with its talk since the switch we
 });
 
 test('issue 2150: the menu opened again covers the key; the line that says an AI is looking is over the open menu', async () => {
-  const { node, document } = page(); const control = setupRemoteSwitch({ document, ask: async () => ({ on: true, address: 'http://10.0.0.2:8420', key: 'abcd' }) }); await settle();
+  const { node, document } = page(); const control = setupRemoteSwitch({ document, ask: async () => ({ on: true, address: 'https://10.0.0.2:8420', key: 'abcd' }) }); await settle();
   node('remote-key-show').on.click(); assert.equal(node('remote-key').textContent, 'abcd'); await control.look(); assert.doesNotMatch(node('remote-key').textContent, /abcd/);
   const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8'), at = re => Number(css.match(re)[1]); assert.ok(at(/\.ai-takes\{[^}]*z-index:(\d+)/) > at(/\.studio-top:has\(\.practice-settings\[open\]\)\{z-index:(\d+)/));
 });
