@@ -58,7 +58,7 @@ class Buildings:
 
     # Binding a new phone to a player's string (the person: 「做「綁定碼」功能」): the phone that has the string asks for a
     # code, six digits for ten minutes, once; the new phone gives the code and is told the string. Kept in memory only.
-    PAIR_SECONDS, PAIR_WRONG = 600, 8
+    PAIR_SECONDS, PAIR_WRONG, PAIR_WRONG_ALL = 600, 8, 200
 
     def pair_code(self, player):
         if not ID_RE.match(player or ''):
@@ -73,11 +73,13 @@ class Buildings:
     def pair_take(self, code, ip):
         now = self.now()
         with self.lock:
-            if self.wrong.wait(ip, self.PAIR_WRONG, now):
+            # Of all addresses together too (issue 2411): the codes are six digits, and wait for a few minutes only.
+            if self.wrong.wait(ip, self.PAIR_WRONG, now) or self.wrong.wait('all', self.PAIR_WRONG_ALL, now):
                 raise BuildingError(429, 'too many tries')
             got = self.codes.pop(code or '', None)
             if not got or got[1] <= now:
                 self.wrong.count(ip, now)
+                self.wrong.count('all', now)
                 raise BuildingError(404, 'no such code')
         return {'player': got[0]}
 
@@ -281,6 +283,9 @@ class Buildings:
             if now and now != owner:
                 raise BuildingError(409, 'taken')
             if not now:
+                # The public list shows its ID, so whoever asks for one that stands there may be anyone (issue 2405): its owner is set at this Mac.
+                if self.standing(self.state(building_id)):
+                    raise BuildingError(403, 'its owner is set by the host')
                 self.own(building_id, owner)
         return {'owner': True}
 
