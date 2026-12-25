@@ -1,6 +1,6 @@
 # Third-party assets
 
-The project's own code is under the MIT license ([LICENSE](LICENSE)). Luna, the app's name and its pictures are the author's and all rights are reserved ([LICENSE-LUNA.md](LICENSE-LUNA.md)). Below: what comes from others.
+The project's own code is under the MIT license ([LICENSE](LICENSE)). Luna, the app's name and its pictures are the author's and all rights are reserved ([LICENSE-LUNA.md](LICENSE-LUNA.md)). Below: what comes from others. The whole license texts are inside every app and on the site: [public/licenses/OTHERS.txt](public/licenses/OTHERS.txt), [public/licenses/APACHE-2.0.txt](public/licenses/APACHE-2.0.txt) and the `vendor/` folder.
 
 ## What Luna is built on
 
@@ -36,13 +36,16 @@ Before 2026-12-13 the coach was made from Grab3D's [Woman Base Mesh](https://gra
 - The build includes the upstream license at `dist/vendor/THREE-LICENSE.txt`.
 - The `dist/` build serves browser modules from the same origin. The root GitHub Pages entry uses the same version pinned on jsDelivr, and loads Luna from this site.
 
-## MediaPipe Tasks Vision and Pose Landmarker Lite
+## MediaPipe Tasks Vision, Pose Landmarker Lite and Face Landmarker
 
 - SDK: `@mediapipe/tasks-vision` 1.3.0, Apache-2.0; [upstream](https://github.com/google-ai-edge/mediapipe).
 - [Official Pose Landmarker documentation](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker/web_js).
 - Model: Google Pose Landmarker Lite, float16, version 1, downloaded from `storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task`.
 - SHA-256: `59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a`.
-- The model is excluded from Git and verified when building. GitHub Pages downloads fixed-version SDK/WASM and model resources only when the user enables observation; the self-contained build includes them locally. Camera images are not uploaded to these providers.
+- Model: Google Face Landmarker, float16, version 1 (for whether the mouth moves), from `storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task`; [documentation](https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker/web_js).
+- SHA-256: `64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff`.
+- The library's LICENSE and NOTICE go along in `vendor/mediapipe/`.
+- Both models are excluded from Git and verified when building. GitHub Pages downloads fixed-version SDK/WASM and model resources only when the user enables observation; the self-contained build includes them locally. Camera images are not uploaded to these providers.
 
 ## MediaPipe canonical face model
 
@@ -69,3 +72,14 @@ Before 2026-12-13 the coach was made from Grab3D's [Woman Base Mesh](https://gra
 
 - sherpa-onnx 2.0.4 (Apache-2.0, https://github.com/k2-fsa/sherpa-onnx), the static-link Android library, for phones with no speech service (Chinese ROMs without Google).
 - Its Chinese model `sherpa-onnx-streaming-zipformer-small-ctc-zh-int8-2025-04-01` (from sherpa-onnx's own releases, Apache-2.0), `model.int8.onnx` and `tokens.txt` only, inside the Android app. Both are fetched and checked by SHA-256 in `android/fetch-speech.sh`; neither is in Git.
+- Inside the library: ONNX Runtime (MIT), KISS FFT (BSD-3-Clause), utf8proc (MIT), JSON for Modern C++ (MIT), hclust-cpp (BSD-2-Clause), Eigen (MPL-2.0), and kaldi-native-fbank, kaldi-native-io, kaldifst, kaldi-decoder, kaldi-hmm-gmm, simple-sentencepiece and OpenFst (Apache-2.0). espeak-ng (GPL) has not been in it since 2.0.0 (read in 2.0.4's build files and library, 2026-12-26). Before a new version is taken, look again.
+
+## Other libraries in the Android app
+
+- ML Kit GenAI Prompt (`com.google.mlkit:genai-prompt` 1.0.0): asks whether the phone has Gemini Nano. Under [Google's ML Kit terms](https://developers.google.com/ml-kit/terms), not an open license.
+- AndroidX (`androidx.webkit` 1.18.0 and what it brings) and the Kotlin libraries: Apache-2.0.
+
+## In the Windows app
+
+- Microsoft Edge WebView2 SDK (`Microsoft.Web.WebView2` 1.0.3485.44): BSD-3-Clause, copyright Microsoft Corporation. The WebView2 Runtime itself is part of Windows, not in the app.
+- .NET 8 runtime and Windows Forms: MIT, copyright .NET Foundation and Contributors. Their notices: `windows/licenses/`, put in the app as `licenses/`.

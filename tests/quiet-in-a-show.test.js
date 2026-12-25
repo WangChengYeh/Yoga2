@@ -78,3 +78,8 @@ test('issue 2381: pain or dizziness said in a show stops the show, and she says 
   ask(h,'慢一點');assert.equal(stops(),0);assert.match(reply(),/表演時間/);
  }finally{h.close();}
 });
+test('issue 2150: a word said twice or shouted is the one word it is: 「停停停」 halts her in the town as 「停」 does, 「繼續繼續」 goes on, 「慢一點慢一點」 is slower',()=>{
+ const ran=[],h=harness(undefined,undefined,undefined,undefined,townOf(null,false,{run:steps=>{ran.push(steps[0].name);return '好，停下來。';}}));
+ try{for(const t of ['停','停停停','停停','停下來停下來']){ask(h,t);assert.equal(ran.pop(),'stop',t);assert.match(h.element('voice-reply').textContent,/停下來/,t);}ask(h,'我頭暈');assert.equal(ran.length,0);assert.match(h.element('voice-reply').textContent,/看醫生/);}finally{h.close();}
+ const l=harness();try{ask(l,'慢一點慢一點');assert.equal(l.state.speed,.5);ask(l,'暫停暫停');assert.equal(l.state.playing,false);for(const t of ['繼續繼續','好了好了']){ask(l,t);assert.match(l.element('voice-reply').textContent,/繼續帶練/,t);}ask(l,'好痛好痛');assert.match(l.element('voice-reply').textContent,/看醫生/);}finally{l.close();}
+});

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { COACH_TOOLS, checkTool, parseToolLines, parseMovement, chineseNumber, replyFor, toolMessages, MAX_STEPS } from '../src/coach/talk/coach-tools.js';
 
 const short = steps => steps?.map(s => [s.name, ...Object.values(s.arguments)].join(' '));
@@ -84,4 +85,15 @@ test('the levels: fixed phrases and the AI lines for 第 N 關, 下一關, 回�
 test('issue 2055: a show hears 「等一下喔」「Luna，暫停」「繼續啦」 as it hears 「暫停」', async () => {
   const { parseShowPhrase } = await import('../src/coach/talk/coach-tools.js'), of = t => parseShowPhrase(t)?.name ?? null;
   for (const t of ['等一下喔', '暫停喔', 'Luna，暫停', '那先暫停', '等我一下', '欸，停一下']) assert.equal(of(t), 'show_pause', t); assert.equal(of('繼續啦'), 'show_resume'); assert.equal(of('跳過啦'), 'show_skip'); for (const t of ['那', '好了', '我要看', 'Luna']) assert.equal(of(t), null, t);
+});
+test('issue 2424: 「面向我」 and 「過來」 are the same way for the fixed phrases, for what the AI is told, and for its test sentences', async () => {
+  const { TO_PERSON, FROM_PERSON } = await import('../src/coach/talk/coach-tools.js'), { COMPASS } = await import('../src/coach/roam/play-motion.js');
+  assert.equal(COMPASS[TO_PERSON], 0, 'she faces the person at first'); assert.equal(COMPASS[FROM_PERSON], Math.PI);
+  for (const t of ['轉身面向我', '面對我', '轉過來看著我', '看我這邊']) assert.deepEqual(parseMovement(t), [checkTool('face', { direction: TO_PERSON })], t);
+  for (const t of ['過來我這邊', '走過來我這邊', '朝我走過來']) assert.deepEqual(parseMovement(t), [checkTool('walk', { direction: TO_PERSON, distance_cm: 100 })], t);
+  const told = toolMessages('你好'), shot = said => told[told.findIndex(m => m.content === said) + 1].content;
+  assert.match(told[0].content, new RegExp(`使用者在西邊.*面對我[^＝]*＝face ${TO_PERSON}，背對我＝face ${FROM_PERSON}，朝我走過來[^＝]*＝walk ${TO_PERSON}，離我遠一點＝walk ${FROM_PERSON}`));
+  assert.deepEqual(parseToolLines(shot('轉過來看著我')), parseMovement('轉過來看著我'));
+  const { cases } = JSON.parse(readFileSync(new URL('./voice-ai/play-cases.json', import.meta.url), 'utf8')), wants = said => [cases.find(c => c.text === said).expect].flat();
+  assert.deepEqual(wants('轉過去背對我'), [replyFor(parseMovement('背對我')).slice(2, -1)]); for (const w of wants('朝我這邊走過來一點')) assert.match(w, /^向西走/);
 });

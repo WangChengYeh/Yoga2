@@ -875,6 +875,8 @@ try {
     // Issue 2443: the words on what can be won stand out from their card; the rest (a screen reader, 減少動態): tests/easier-to-see.test.js.
     const i2443 = await page(`const p = document.createElement('p'); p.className = 'choice-item'; document.body.append(p); const c = getComputedStyle(p), r = { ink: c.color, card: c.backgroundColor, faint: c.opacity }; p.remove(); return r;`);
     check('issue 2443: what can be won is written dark enough', i2443?.ink === 'rgb(90, 102, 95)' && i2443.card === 'rgb(238, 241, 236)' && i2443.faint === '1', i2443);
+    // Issue 2424: the phone's AI is told where the person watches from, the same way the fixed phrases go. What the model makes of it needs the
+    // model itself: scripts/run-voice-ai-qa.mjs --play; the words it is told: tests/coach-tools.test.js.
     // Issues 2425, 2394: rested, or no rest wanted: on with the lesson. Issue 2426: 「對對對」 is an answer, not noise.
     const i2425 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), { classifyUtterance } = await import(new URL('./coach/talk/voice-intents.js' + v.search, v).href), { isNoise } = await import(new URL('./devices/mic/listener.js' + v.search, v).href); return ['休息夠了，繼續上課', '不休息了，繼續上課', '不要休息'].filter(t => classifyUtterance(t) !== 'resume').concat(['對對對', '好好好'].filter(isNoise));`);
     check('issue 2425: 「休息夠了，繼續上課」 goes on; 「對對對」 is heard', Array.isArray(i2425) && !i2425.length, i2425);
