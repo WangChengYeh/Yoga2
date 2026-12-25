@@ -63,3 +63,8 @@ test('issue 2128: a voice that is not of the person (music, hers) brings only a 
   } finally { h.dispose(); }
   assert.match(readFileSync('src/app.js', 'utf8'), /onVoiceUnseen:\(\)=>posePanel\.heardVoice\(\)/); assert.match(readFileSync('src/app.js', 'utf8'), /showStill:\(\)=>Boolean\(pause\.reasons\.length\|\|levels\?\.offered\(\)\.length\)/);
 });
+test('issue 2331: on the way into a level, as in a show, no pose is waited for: nobody is told that the phone is busy; in the lesson they are', async () => {
+  const { BUSY, RESTING } = await import('../src/coach/watch/pose-panel.js'); let going = true; const h = harness(undefined, null, { inShow: () => going, now: () => 9000 }), said = () => h.nodes.get('camera-feedback').textContent;
+  try { h.options.onStale({ frozen: false }); assert.equal(said(), RESTING); assert.equal(h.panel.displayHint, null); going = false; h.options.onStale({ frozen: false }); assert.equal(said(), BUSY); } finally { h.dispose(); }
+  assert.match((await import('node:fs')).readFileSync('src/app.js', 'utf8'), /inShow:\(\)=>Boolean\(levels\?\.drivesCoach\(\)\|\|levels\?\.state\.phase==='enter'\)/);
+});

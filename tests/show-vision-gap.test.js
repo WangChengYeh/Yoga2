@@ -9,5 +9,5 @@ test('issue 1806: in a level show the camera reads at most once every SHOW_GAP; 
   assert.equal(visionGap({ fps: 15, show: true }), SHOW_GAP);
   assert.equal(visionGap({ fps: 15, powerSaving: true }), 350);
   assert.equal(visionGap({ fps: .25, show: true }), 4000, 'a slower setting stays slower');
-  assert.match(readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'), /inShow:\(\)=>Boolean\(levels\?\.drivesCoach\(\)\)/);
+  assert.match(readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'), /inShow:\(\)=>Boolean\(levels\?\.drivesCoach\(\)\|\|/);
 });
