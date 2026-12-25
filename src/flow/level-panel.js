@@ -61,6 +61,8 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
     // outside its lesson (style.css).
     document.documentElement.dataset.levelPhase = phase;
     place();
+    // Waiting at the door the line counts the seconds: a screen reader says the level's name once, and not the line each second.
+    status.setAttribute('aria-live', phase === 'enter' && at.waiting ? 'off' : 'polite');
     if (phase === 'map') {
       title.textContent = `${at.chapterName || ''} · 關卡`;
       status.textContent = '點一棟樓，教練走到門口就進去。';

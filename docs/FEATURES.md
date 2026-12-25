@@ -228,7 +228,7 @@ AI 可以選的指令是 `voice-controls.js` 的 `AI_COMMANDS`（32 個，含十
 | 離線使用 | `scripts/build.mjs`、App 的 `LocalServer` 等 | App：都可以，除了下載 AI 模型、回報、部分手機的語音辨識。網頁：不行，只會保留下載過的大檔 | APPS.md | `app-package`、`no-custom-in-apps`；自測「every file from inside the app」「page loads …（offline）」 |
 | 下載斷了接著下，重開也接著下 | `src/devices/net/` | 主要是網頁；App 只有 AI 模型 | MODULES.md | `net`、`net-file`；完整 761 |
 | 程式檔沒載到：自己重新開一次 | `src/devices/code/index.js` | 一樣；iPhone 還會請 App 檢查自己的伺服器 | MODULES.md | `code-files`；完整 627、1417 |
-| 減少動態效果：鏡頭直接切、計程車快三倍、畫面不滑動 | `src/devices/display/motion.js` | 一樣（讀系統設定） | README.md、MODULES.md | `reduced-motion`；完整 1600 |
+| 減少動態效果：鏡頭直接切、計程車快三倍、畫面不滑動、等待的圓環改成忽明忽暗、不轉 | `src/devices/display/motion.js` | 一樣（讀系統設定） | README.md、MODULES.md | `reduced-motion`、`easier-to-see`；完整 1600 |
 | 字大小跟著系統，可以放大網頁 | `src/style.css`、`ios/Yoga2/PracticeView.swift`（`TextSize`） | iPhone App 跟系統的字級，其他跟瀏覽器或 WebView | README.md、MODULES.md | `text-size-1598`（比對文字）；完整 1598 |
 | 按鈕至少 44 px | `src/style.css` | 一樣 | MODULES.md | `touch-size-1599`（比對文字）；完整 1599 |
 | 螢幕閱讀器：被 3D 蓋住的不念 | `src/devices/display/fullscreen-tools.js`（`inert`） | 一樣 | MODULES.md | `fullscreen-tools` |
