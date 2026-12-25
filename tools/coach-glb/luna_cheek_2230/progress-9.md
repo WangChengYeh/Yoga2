@@ -1,0 +1,9 @@
+# #2230 — 9/10 visual gate, WIP only
+
+Source: shipped Luna ebd6efd29973b401a176c47179f42a6d590e2c3d165ffa2d233b80db4ca4c9a7. This branch is not a PR and must not be merged. The owner's latest phone screenshot shows the hard hair cap and pale wisps; actual app-scale render is required as well as the reference comparison.
+
+Numerical fallback `refine9_i.py` (run from repository root with `python tools/coach-glb/luna_cheek_2230/refine9_i.py public/models/luna-v2.glb /tmp/luna9-i.glb /path/to/head_blocks`): SHA-256 02724cbfecaf0d94b95e1b9db736d6a6aa0bdb2ed8d395754b9f3c9fffc13786; two independent builds identical, 12,237,252 bytes. `glb-ok` and `coach-outline` pass, sharpest chin across -3/0/+3° is 15.5/16.2/16.8° (≤18°). All `compare_views.py` judged limits pass, mm mean/P90: front crown 2.46/4.44, cheeks 1.65/3.11, jaw 1.17/2.73; 45° mouth/chin .68/1.35, under chin .84/1.56; side crown 1.25/2.59, back 1.32/3.64, mouth/chin .91/1.46, under chin .86/1.39. This is still NOT visually accepted: temple hair remains somewhat helmet-like; strands too straight/light. No formal PR, no main changes, no acceptance by Claude or owner.
+
+`refine9_f.py` is a prior numerical fallback (SHA b07ba88325b7d754150374b739695008f9240b9eba1455cd97f0f8136746bd90, all match limits passed). `refine9_k.py` adds grouped curved fibres and localized hair roughness; numerical match needs rerunning for its exact hash. In app-scale render K is better than shipped but not yet 9/10. All preserve existing materials, skeleton, morph targets; source GLB assertions are intentional.
+
+Next: compare M and K on all three views and phone close-up; do not accept a lighter exposed patch or ghost hairline. Rebuild twice, run exact GLB_CHANGE.md order and all gates on latest main before PR. Mac independent review remains Claude's. No threshold changes.
