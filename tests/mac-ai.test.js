@@ -29,7 +29,7 @@ test('issue 2338: the camera\'s picture goes only with a sentence about what is 
   const h = make(); await h.mac.answer('我最近睡不好'); assert.equal(h.asked[0][1].picture, undefined); await h.mac.answer('你看我的背有直嗎'); assert.equal(h.asked[1][1].picture, 'QUJD'); assert.doesNotMatch(JSON.stringify(h.logs), /睡不好|背有直|慢一點/);
 });
 test('issue 2338: no Mac, too slow or the use is up: said why, and it is left alone for a minute; a slow or a busy one is asked again at once', async () => {
-  for (const [failed, why, waits] of [['away', /連不到/, true], ['limit', /額度/, true], ['login', /重新登入/, true], ['off', /沒有開/, true], ['slow', /太久/, false], ['busy', /上一句/, false]]) {
+  for (const [failed, why, waits] of [['away', /連不到/, false], ['limit', /額度/, true], ['login', /重新登入/, true], ['off', /沒有開/, true], ['slow', /太久/, false], ['busy', /上一句/, false]]) {
     const h = make({ said: { failed } }), a = await h.mac.answer('嗯'); assert.equal(a.ok, false); assert.match(a.why, why); assert.equal(h.mac.ready, !waits, failed); h.later(REST); assert.equal(h.mac.ready, true);
   }
   assert.equal(make({ line: { up: false } }).mac.ready, false); assert.equal(make({ line: { up: true, mac: false } }).mac.ready, false); assert.equal(make({ line: { up: true } }).mac.ready, false, 'a host from before this says nothing of it');
@@ -93,4 +93,10 @@ test('issue 2150: the camera\'s picture goes with a question about the pose or t
   for (const [text, goes] of [['我想去看海', false], ['看起來好好玩喔', false], ['最近在看一部電影', false], ['我看不懂這個動作', false], ['晚一點再說好不好', false], ['你看我的背有直嗎', true], ['你看得到我嗎', true], ['幫我看一下', true], ['看看我做得怎麼樣', true], ['我看起來會不會很累', true], ['這樣的姿勢對嗎', true], ['我的手有舉高嗎', true], ['你可以看一下我嗎', true]]) {
     const h = make(); await h.mac.answer(text); assert.equal(h.asked[0][1].picture !== undefined, goes, text);
   }
+});
+test('issue 2338: the line broke while the Mac was thinking and came back: it is asked again at once, and the card says so; after another failure the card changes by itself when the rest is over', async () => {
+  const line = { up: true, mac: true }, answers = [{ failed: 'away' }, { say: '回來了。', steps: [] }, { failed: 'limit' }], h = make({ line, said: () => answers.shift() }), card = () => h.els['mac-ai-status'].textContent;
+  assert.match((await h.mac.answer('你好')).why, /連不到/); line.up = false; h.mac.show(); assert.match(card(), /連不到 Mac/); assert.equal(h.mac.ready, false);
+  line.up = true; h.mac.show(); assert.match(card(), /^開著。固定口令之外/); assert.equal(h.mac.ready, true); assert.equal((await h.mac.answer('你好')).text, '回來了。');
+  assert.match((await h.mac.answer('你好')).why, /額度/); assert.match(card(), /額度/); assert.equal(h.mac.ready, false); h.later(REST + 100); const [f, ms] = h.timers.at(-1); assert.ok(ms >= REST); f(); assert.match(card(), /^開著。固定口令之外/);
 });
