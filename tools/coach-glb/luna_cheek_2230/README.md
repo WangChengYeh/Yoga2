@@ -65,3 +65,15 @@ python3 tools/coach-glb/compare_views.py "$tmp/views" --pic-front "$h/ai-front.p
 ```
 
 製圖使用 Noto Sans CJK TC。verify.py 檢查八種表情的表面方向和退化三角面、兩個表情位移、接點、嘴唇遮蓋、骨架與貼圖保護區。髮絲是否自然、眼睛和嘴角是否接近參照，仍須並排看圖。
+
+## 說話時的嘴型
+
+[小鎮同一音節的前後對照](review/speech.jpg) 使用本輪耳上外緣與瀏海的試作模型，左右兩張只切換語音控制器。上方「張嘴」近照則保留原始 GLB 測試權重 0.8 和 0，作為極限表情的檢查。
+
+在「好好，」第二個「好」的中點，量嘴唇內圈 101 對點之間的垂直距離。最大開口從 12.04 降為 8.17 mm，唇縫大於 0.5 mm 的左右跨度從 65.13 降為 58.19 mm。只在內建 Luna 說話時，按音節讓 mouthClosed 在 0.60 和 0.40 之間變化。保留原音節速度、下顎動作、閉嘴和完整微笑。可用以下指令在目前模型重拍。
+
+```sh
+npm run build
+node tools/coach-glb/luna_cheek_2230/town-phone.mjs public/models/luna-v2.glb /tmp/luna-speech dist --speech
+node --test tests/mouth.test.js tests/character-asset.test.js tests/luna-lip-patch.test.js tests/voice-session.test.js
+```

@@ -7,7 +7,7 @@ import { extname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import assert from 'node:assert/strict';
 
-const [glbArg, outArg] = process.argv.slice(2); assert.ok(glbArg && outArg, 'usage: town-phone.mjs <coach.glb> <folder> [dist]');
+const [glbArg, outArg] = process.argv.slice(2); assert.ok(glbArg && outArg, 'usage: town-phone.mjs <coach.glb> <folder> [dist] [--speech]');
 const root = resolve(process.argv[4] || 'dist'), glb = resolve(glbArg), out = resolve(outArg);
 const port = await freePort(), debugPort = await freePort();
 const chrome = findChrome();
@@ -26,6 +26,7 @@ import { createGates } from './flow/level-gates.js${V}';
 import { levelOrder, currentChapter, chapterMap } from './coach/roam/level-layout.js${V}';
 import { LEVELS, CHAPTERS } from './flow/town-registry.js${V}';
 import { PLAY_FOV, REACH } from './devices/stage-camera/director.js${V}';
+import { createMouthMotion, mouthAmount, SYLLABLES_A_SECOND } from './coach/watch/mouth.js${V}';
 const W=710, H=1400;
 const {renderer, scene, coachStage, lights}=createPracticeScene({lowPower:true});
 renderer.setPixelRatio(1);renderer.setSize(W,H);
@@ -44,10 +45,29 @@ puppet.position.set(x-D*Math.sin(a),0,z-D*Math.cos(a));
 camera.position.set(x,y,z);camera.lookAt(puppet.position.x-.009*Math.cos(a),lookY,puppet.position.z+.009*Math.sin(a));
 scene.add(lights.key.target);lights.key.target.position.copy(puppet.position);lights.key.position.add(puppet.position);
 const shots={};const angles={deg45:45,front:0,side:90};
-for(const [n,d] of Object.entries(angles)){
+const shoot=(label='')=>{for(const [n,d] of Object.entries(angles)){
   puppet.rotation.y=a-d*Math.PI/180;
   renderer.render(scene,camera);
-  shots[n]=renderer.domElement.toDataURL('image/png');
+  shots[label+n]=renderer.domElement.toDataURL('image/png');
+}
+};
+shoot();
+if (${process.argv.includes('--speech')}) {
+  // Compare the previous and current controllers on the very same Luna,
+  // halfway through the second syllable. "好" is near the largest opening.
+  const speech=createMouthMotion(actor), peak=1.5/SYLLABLES_A_SECOND;
+  const words='好好，';
+  speech.setAmount(0,false,0);
+  speech.setAmount(mouthAmount(true,peak,words),true,peak);
+  shoot('before-');
+  speech.setSpeech(false,0,'',1);
+  for (let i=0; i<=20; i++) speech.setSpeech(true,peak*i/20,words,1+peak*i/20);
+  if (!(speech.closed > .39 && speech.closed < .42)) throw Error('Unexpected Luna speech pose');
+  shoot('speech-');
+  speech.setSpeech(true,2.3/SYLLABLES_A_SECOND,words,1+2.3/SYLLABLES_A_SECOND);
+  shoot('pause-');
+  speech.setSpeech(false,0,'',2);
+  shoot('after-');
 }
 window.result={shots};
 </script>`;
