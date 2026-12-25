@@ -17,6 +17,8 @@ const over = p => { const h = middle(p, 23, 24), k = middle(p, 25, 26), s = midd
 const kneels = p => { const h = middle(p, 23, 24), k = middle(p, 25, 26), a = middle(p, 27, 28); return Boolean(h && k && a) && Math.abs(over(p)) < .25 && k[1] - h[1] > Math.abs(k[1] - a[1]) * 3; };
 /** The chest above the hips, as an angle. */
 const lift = p => { const h = middle(p, 23, 24), s = middle(p, 11, 12); return h && s ? Math.atan2(h[1] - s[1], Math.abs(s[0] - h[0])) : 0; };
+/** On the feet: the trunk upright, the hips a leg's length over the ankles (kneeling upright they are .9 of a trunk). */
+const stands = p => raised(p) > 1.2 && lift(p) > 60 / DEG;
 /** 嬰兒式: the hips well above the heels. */
 export const seatUp = (user, coach) => raised(user) > raised(coach) + .15;
 const from = (a, b) => (a && b ? Math.atan2(b[1] - a[1], b[0] - a[0]) : null);
@@ -26,12 +28,14 @@ const apart = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 const sideways = (across, side, trunk) => (side ? (across * Math.cos(trunk) > 0 ? '往前' : '往後') : across > 0 ? '往左' : '往右');
 
 /** row: { j, tgt, cur } (pose-compare.js evaluate); user, coach: their points; side: filmed from the side; folding: the lesson
- *  bends forward, and the hips go by the measured fold; lunge: one foot far in front, which the picture does not show; knee: the row of
+ *  bends forward, and the hips go by the measured fold; lunge: one foot far in front, which the picture does not show; tucked: 前臂外轉, her elbows stay at her sides; knee: the row of
  *  the knee on that side; seat: 嬰兒式, sitting on the heels. → 「左手抬高一點」 */
-export function spokenCue(row, user, coach, { side = false, folding = false, lunge = false, knee = null, seat = false, lower = false } = {}) {
+export function spokenCue(row, user, coach, { side = false, folding = false, lunge = false, knee = null, seat = false, lower = false, tucked = false } = {}) {
   if (row?.j?.say) return row.j.say;
   const key = row?.j?.key, part = PART[key]; if (!part || row.tgt == null || row.cur == null) return row?.j?.cue ?? '';
   const joint = key.slice(1), wider = row.tgt > row.cur; // hers is the wider angle
+  // A floor lesson, and the person still stands: first the way down, in the lesson's own words, not a hip a little forward or down.
+  if (side && stands(user) && !stands(coach)) return lower ? '先趴到墊子上' : '先雙手雙膝跪地';
   // 下犬式: her hips are the highest part, the person's lower: that is what to move, not the chest or a leg.
   if (side && /sh|hip/.test(joint) && peak(coach) > .3 && peak(user) < peak(coach) - .2) return '臀部往上推一點';
   if (seat && /sh|el|hip|knee/.test(joint) && seatUp(user, coach)) return '臀部往後坐一點';
@@ -43,6 +47,8 @@ export function spokenCue(row, user, coach, { side = false, folding = false, lun
   if (side && lower && /sh|hip|knee/.test(joint) && raised(user) > raised(coach) + .2) return '骨盆放低一點';
   // 眼鏡蛇式: the chest hardly up is the chest to lift with the back, not an elbow to push straight.
   if (side && lower && /sh|el|hip/.test(joint) && wider && lift(user) < lift(coach) / 3) return '上半身抬高一點';
+  // 前臂外轉: 「左手放低」 lowers the forearm, and the elbow stays out.
+  if (tucked && joint === 'sh' && !wider) return `${part}肘靠近身體`;
   if (joint === 'el' || joint === 'knee') return wider ? `${part}伸直一點` : `${part}彎一點`;
   if (joint === 'hip' && !folding && knee?.diff > OFF) return spokenCue(knee, user, coach, { side });
   if (joint === 'hip' && folding) return wider ? '身體抬高一點' : '身體再往前彎';

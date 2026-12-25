@@ -5,13 +5,13 @@ import { createBars } from '../../devices/bars/index.js?v=0.20.63';
 import { COACH_CHAR_MS } from '../../devices/bars/hint.js?v=0.20.63';
 import { HintManager } from '../talk/hint-manager.js?v=0.20.63';
 import { PoseEvaluationEngine, bodyNow, readingLife, READING_GAP_MAX } from './pose-evaluation.js?v=0.20.63';
-import { createPoseCompare, createWarningHold, infoOf, withCompare, compareText, finishedText, tallyText } from './pose-compare.js?v=0.20.63';
+import { createPoseCompare, createWarningHold, infoOf, withCompare, compareText, finishedText, finishedLine, finishedShort, tallyText } from './pose-compare.js?v=0.20.63';
 import { createPoseDebugOverlay } from './pose-debug.js?v=0.20.63';
 import { CAMERA_FPS, ANALYSIS_FPS, cameraPreferences } from '../../devices/stage-camera/camera-settings.js?v=0.20.63';
 import { humanObservation, humanContext } from '../talk/coach-context.js?v=0.20.63';
 import { CameraSession, createBodyCamera } from '../../devices/body-camera/index.js?v=0.20.63';
 import { createPoseEngine } from './pose-engine.js?v=0.20.63';
-import { feedbackKey, isFreshResult, holdOf } from './pose-rules.js?v=0.20.63';
+import { feedbackKey, isFreshResult, holdOf, heldAll } from './pose-rules.js?v=0.20.63';
 import { framingNow } from './framing-hint.js?v=0.20.63';
 import { poseScores, learnStanding, ScoreDisplay } from './pose-score.js?v=0.20.63';
 import { Standing } from './pose-body.js?v=0.20.63';
@@ -65,7 +65,6 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
   let late=null; // since when no reading came though the camera's picture moves: the phone is busy (issue 2267)
   const FAILED_SHOWN_MS=8000,FAILED_AGAIN_MS=30000,failedFor=words=>Math.max(FAILED_SHOWN_MS,words.length*COACH_CHAR_MS+1000);  // why the camera does not open, to the end of its pages on a phone (hint.js pageOf); told again only when the last try is this long ago
   const FINISHED_SHOWN_MS=15000;  // the move just done stays in the words for the pause after it
-  const FINISHED_BIG_MS=4000;  // on the big line for so long, then the next step's own words
   let summary = {valid:false,message:'',updatedAt:0};
   const getKey = () => feedbackKey(getFrame(), isPlaying());
   const clear = () => debugOverlay.clear();
@@ -172,13 +171,16 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
     get aiContext(){return humanContext(latestObservation,{now:performance.now(),phase:session.phase,lesson:getFrame().lesson.id,videoWidth:video.videoWidth,videoHeight:video.videoHeight});},
     publishHint(hint,token){const accepted=hints.publish(hint,token);if(accepted)onHintChange();return accepted;},
     // The bar under the coach shows the hint with 吻合 and 保持, or the move just done with its curve (「都在下面文字」); the voice reads hints alone.
-    get displayHint(){const read=hints.snapshot(),h=read?.code==='transition'?null:read /* on the way into a pose the big line is the step's own words */,c=compare.latest,done=compare.finished;
-      if(summary.kind==='observed'&&done&&summary.message===finishedText(done,names.get(done.key))&&(getFrame().complete||now()-done.at<FINISHED_BIG_MS))return {id:`compare-done-${done.key}`,code:'compare-done',source:'camera',kind:'observed',message:summary.message,timestamp:summary.updatedAt,expiresAt:getFrame().complete?Infinity:done.at+FINISHED_BIG_MS,context:{scope:getKey(),generation:0}};
+    get displayHint(){const read=hints.snapshot(),h=['transition','stabilizing'].includes(read?.code)?null:read /* on the way into a pose, and till the first readings agree, the big line is the step's own words: 「正在確認動作」 took them from every hold's start */,c=compare.latest,done=compare.finished;
+      if(summary.kind==='observed'&&done&&summary.message===finishedText(done,names.get(done.key))&&getFrame().complete)return {id:`compare-done-${done.key}`,code:'compare-done',source:'camera',kind:'observed',message:finishedLine(done,names.get(done.key)),timestamp:summary.updatedAt,expiresAt:Infinity,context:{scope:getKey(),generation:0}};
       if(getFrame().complete)return null;
       if(h&&c&&(h.kind==='hint'||h.kind==='observed'))return {...h,tally:tallyText(c)};  // the second line: the hint's words stay, so no new hint each frame
       {const f=getFrame();if(summary.message===failed.words&&!failed.told){if(!isPlaying()&&!(f.index>0||f.localTime>0)){failed.at=now();return h;}failed.told=true;failed.at=now() /* its time begins when it is told: the safety line's first seconds, and the loading before them, do not ask here */;}} // before a lesson the line is the safety line's (hint.js): why there is no camera is told once it has begun
       const over=summary.message===failed.words?failed.at+failedFor(failed.words):Infinity; // no camera: said once, then the lesson's own words (issue 2122)
       return h||((summary.kind==='setup'||late!==null&&summary.message===BUSY&&now()-late>=BUSY_SAID_MS)&&now()<over?{id:'camera-state',code:'camera-state',source:'camera',kind:'setup',message:summary.message,timestamp:summary.updatedAt,expiresAt:over,context:{scope:getKey(),generation:0}}:null);},
+    /** How the move went, as she comes out of its last hold, for the bar's second line: [with its name, shorter], or null. Not at the next move's start: that one's
+     *  first step lasts 3 to 5 seconds, and its words were gone before they could be read. */
+    get went(){const f=getFrame(),done=session.phase==='active'&&doing.move===f.lesson.id&&heldAll(f)?compare.soFar:null;return done?.key===f.lesson.id?finishedShort(done,f.lesson.name):null;},
     /** The warning to draw on her now (coach/body/warning-marks.js): { key, sides } or null. */
     get warning(){return warned.now(now());},
     get active() { return session.phase === 'active'; },

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { compareText, finishedText, tally, JOINTS, angle, torso, alignCoach, idealCoach, learnLengths, LIMBS, evaluate, hintOf, smooth, pointsOf, coachPointsOf, faceLike, headward, mirrorCoach, createPoseCompare, infoOf, HISTORY } from '../src/coach/watch/pose-compare.js';
+import { compareText, finishedText, finishedLine, tally, JOINTS, angle, torso, alignCoach, idealCoach, learnLengths, LIMBS, evaluate, hintOf, smooth, pointsOf, coachPointsOf, faceLike, headward, mirrorCoach, createPoseCompare, infoOf, HISTORY } from '../src/coach/watch/pose-compare.js';
 import { drawPoseCompare } from '../src/coach/watch/pose-debug.js';
 
 // Its 山式 (the page's own drawing of the pose).
@@ -255,4 +255,16 @@ test('issue 2107: 「身體再往前彎」 is the upper body on the screen too, 
   assert.equal(fold.say, '身體再往前彎'); assert.equal(fold.j.name, '上半身'); assert.ok([11, 12].includes(fold.j.b)); assert.match(fold.j.cue, /上半身.*往前彎/);
   const stand = see('y1-mountain'), wide = see('y1-mountain', { change: m => ({ ...m, legSpread: 1.2 }) }), feet = evaluate(square(wide.data.landmarks[0]), mirrorCoach(coachPointsOf(stand.coach))).worst;
   assert.match(feet.say, /^[左右]腳往/); assert.equal(feet.j.name, feet.say.slice(0, 2)); assert.equal(feet.j.b, feet.say[0] === '左' ? 27 : 28); assert.equal(feet.j.cue, feet.say);
+});
+// 貓牛式: she said 「臀部往前一點」 or 「往後一點」, and the screen 「臀部移到膝蓋正上方」 for both; the second time she says nothing for 30 s, and it was all there was.
+test('issue 2150: 貓牛式 with the hips behind or ahead of the knees: the big line says which way, as she does', async () => {
+  const { lessonCamera, ASPECT } = await import('./helpers/lesson-camera.js'), see = await lessonCamera(), square = pts => Object.fromEntries(Object.entries(pointsOf(pts)).map(([k, [x, y]]) => [k, [x * ASPECT, y]]));
+  const told = by => { const { data, coach } = see('y1-cat-cow', { t: 10, move: p => { for (let i = 0; i < 25; i++) if (p[i]) p[i] = [p[i][0], p[i][1], p[i][2] + by]; } }), user = square(data.landmarks[0]); return evaluate(user, faceLike(coachPointsOf(coach, true), user), null, null, true).worst; };
+  for (const [by, way] of [[-.17, '前'], [.17, '後']]) { const w = told(by); assert.equal(w.say, `臀部往${way}一點`); assert.ok(w.j.cue.startsWith(w.say), w.j.cue); assert.equal(w.j.name, '臀部'); }
+});
+// 站姿上舉伸展's result, the first a visitor sees: 38.8 characters where a 390 px phone holds 38.5. It turned pages, and the seconds and the curve stood on the second, which never came.
+test('issue 2150: a move\'s result stands whole on the phone\'s two lines, whatever its name and seconds', async () => {
+  const { ALL_LESSONS } = await import('../src/coach/lesson/course.js'), curve = '▇'.repeat(12), wide = t => [...t].reduce((n, c) => n + (c < '\u2000' ? .6 : 1), 0); // hint.js wide()
+  for (const px of [330, 336, 339, 348]) for (const l of Object.values(ALL_LESSONS)) for (const held of [4, 2.1, 12.3, 44.9]) { const text = finishedLine({ average: 96, best: 100, held, curve }, l.name); assert.ok(wide(text) <= px / 17 * 2 - 1, `${px}: ${text}`);
+    const [first, rest] = text.split(/(?=保持)/); assert.ok(wide(first) + 1 <= px / 17 && wide(rest) <= px / 17, `${px}: a line of its own each: ${text}`); }
 });

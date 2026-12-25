@@ -150,3 +150,11 @@ test('issue 1839: a pack cannot take the place of a move that is not its own; it
   const again = mergePacks([JSON.stringify(one()), JSON.stringify(one({ name: '新版' })), JSON.stringify(template())]);
   assert.deepEqual(again.errors, []); assert.equal(again.packs.find(p => p.id === 'mine').name, '新版');
 });
+
+// Round 74: the last three seconds of 站姿前彎, standing again, were a HOLD: whoever never bent forward read 「很接近教練示範」 and 「最高 100%，保持 2.8 秒」.
+test('issue 2150: standing up again after the pose is no hold: a lesson whose holds are a pose has none in plain standing, and none longer than it says', async () => {
+  const { ALL_LESSONS, motionAt } = await import('../src/coach/lesson/course.js');
+  const still = (id, t) => { const m = motionAt(id, t), f = v => Math.abs(v || 0) < .02; return f(m.fold) && f(m.knee) && f(m.twist) && f(m.tilt) && f(m.lean) && f(m.legSpread) && f(m.lunge?.stride) && f(m.tree?.left) && f(m.tree?.right) && f(m.floor?.on) && Math.max(m.left.arm, m.right.arm, m.left.forearm, m.right.forearm) < .3; };
+  for (const [id, l] of Object.entries(ALL_LESSONS)) for (const [from, to] of l.holds) assert.ok(!still(id, (from + to) / 2), `${id} ${from}-${to}: she only stands`);
+  for (const id of ['y1-fold', 'y1-fold-flex', 'y1-evening']) assert.equal(ALL_LESSONS[id].holds.reduce((sum, [a, b]) => sum + b - a, 0), ALL_LESSONS[id].hold, id);
+});
