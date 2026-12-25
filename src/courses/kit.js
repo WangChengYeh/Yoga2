@@ -1,5 +1,5 @@
-import { mixAdjust } from '../coach/lesson/adjust.js?v=0.20.74';
-import { speechMs } from '../devices/sound-out/speaker.js?v=0.20.74';
+import { mixAdjust } from '../coach/lesson/adjust.js?v=0.20.75';
+import { speechMs } from '../devices/sound-out/speaker.js?v=0.20.75';
 // Shared pieces for lesson files: easing, arm angles and the standing base pose.
 // armAngle/left/right: arm angle from hanging down, in the body's frontal plane
 // (radians); forearm: the same for the forearm (equal = straight elbow).
