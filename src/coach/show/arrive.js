@@ -43,7 +43,7 @@ export function createArrival(model, heading = 0) {
       if (!feet.length) return;
       // Up or down until her lowest foot is where it belongs.
       hips.updateWorldMatrix(false, true); const off = low + (to - low) * e - lowest();
-      hips.getWorldPosition(at); at.y += off; hips.position.copy(hips.parent.worldToLocal(at)); hips.updateWorldMatrix(false, true);
+      hips.getWorldPosition(at); at.y += off; at.x *= e; at.z *= e; /* where she stood is the origin now (player.js settleAt); 阿橘's hips stand 14 cm ahead of it in the lesson, and he was 5 % larger in one frame */ hips.position.copy(hips.parent.worldToLocal(at)); hips.updateWorldMatrix(false, true);
     },
   };
 }

@@ -279,7 +279,7 @@ async function init() {
     },
   });
   resize(true);
-  new ResizeObserver(() => { resize(true); if (state.ready && picture.owes) { if (levels?.drivesCoach()) levels.frame(); else if (stageCamera.source === 'lesson') { if ($('auto-frame')?.checked) autoFraming?.update(performance.now()); else practiceView?.step(); } /* laid out for the new size, not the plain front view: she stood small for one refresh as the person's camera came on (issue 2198) */ picture.draw(scene, camera); } /* it comes after this refresh's own frame: the screen would show an empty one */ }).observe($('viewport'));
+  new ResizeObserver(() => { resize(true); if (state.ready && picture.owes) { if (levels?.drivesCoach()) levels.frame(); else if (pose && !playMode?.active()) poseLesson(performance.now()); if (stageCamera.source === 'lesson') { if ($('auto-frame')?.checked) autoFraming?.update(performance.now()); else practiceView?.step(); } /* laid out for the new size, not the plain front view: she stood small for one refresh as the person's camera came on (issue 2198) */ picture.draw(scene, camera); } /* it comes after this refresh's own frame: the screen would show an empty one */ }).observe($('viewport'));
   animate(0);
 
   const started = performance.now();
@@ -375,6 +375,23 @@ function whoMoves() {
   stageCamera.personCanMove = personMayMove({ ready: state.ready, gliding: kittenLook?.gliding, fingersForGame: levels?.fingersForGame() }); // flow/stage-rules.js
 }
 const sceneNow = () => sceneName({ town: playMode?.active(), level: levels?.scene(), course: COURSE.id }); // flow/stage-rules.js (issue 305)
+/** Her pose in the lesson now. Also in the very frame a show ended in, and where a new size of the picture draws one more: her bones were back as they
+ *  stood before the show, and for one frame at the end of every show her arms were at her sides and she looked elsewhere (issue 2253). */
+function poseLesson(now) {
+  lastPlay = 0;
+  const frame = courseFrame(state.time);
+  activityLog.course(frame);
+  // The coach turns to her side for folds, squats and front-back lunges (course.js coachTurn);
+  // set before posing, since the pose reads her stage's facing.
+  turn = coachTurn(coachMotionAt(frame.lesson.id, frame.localTime)); if (warningMarks) turn = warningMarks.facing(turn); // Luna does the person's mirror image (course.js 鏡子跟練)
+  const down = kittenLook?.crouch || 0, cat = down && kittenLook.at; // before a kitten of the hall: she turns to it and crouches
+  if (cat) kittenTurn = Math.atan2(cat.x, cat.z); if (down) turn += Math.atan2(Math.sin(kittenTurn - turn), Math.cos(kittenTurn - turn)) * down;
+  levels?.arriveOff(); const toFront = levels?.turnLeft || 0; turn += toFront; // out of a show she turns on the spot to the front (coach/show/player.js)
+  if (coachStage && !playMode?.active()) coachStage.rotation.set(0, turn, 0);
+  if (coachStage) turnPracticeMat(coachStage, matAcross(frame.lesson.id), Math.min(.1, (now - matTurned) / 1000)); matTurned = now;
+  pose(frame.localTime, frame.lesson.id, down ? crouched(coachMotionAt(frame.lesson.id, frame.localTime), down) : coachMotionAt(frame.lesson.id, frame.localTime));
+  levels?.arrive(toFront); // her joints come from the show's last pose too (issue 2253)
+}
 let shownUntil = 0; // a coach just put on, or what is drawn on her switched: till then frames are drawn beside the open menu too (the one before stood there)
 let pausedAdjust = null; // the person's camera adjustment at the last frame with the menu open (null: it is shut)
 function animate(now) {
@@ -407,22 +424,10 @@ function animate(now) {
     const dt = lastPlay && !pause.paused ? Math.min(.25, (now - lastPlay) / 1000) : 0; lastPlay = now; // paused: she stands still mid-step
     pose(0, 'reach', crouched(playMode.update(dt, kittenLook?.at), kittenLook?.crouch));
   } else if (pose) {
-    lastPlay = 0;
-    const frame = courseFrame(state.time);
-  activityLog.course(frame);
-    // The coach turns to her side for folds, squats and front-back lunges (course.js coachTurn);
-    // set before posing, since the pose reads her stage's facing.
-    turn = coachTurn(coachMotionAt(frame.lesson.id, frame.localTime)); if (warningMarks) turn = warningMarks.facing(turn); // Luna does the person's mirror image (course.js 鏡子跟練)
-    const down = kittenLook?.crouch || 0, cat = down && kittenLook.at; // before a kitten of the hall: she turns to it and crouches
-    if (cat) kittenTurn = Math.atan2(cat.x, cat.z); if (down) turn += Math.atan2(Math.sin(kittenTurn - turn), Math.cos(kittenTurn - turn)) * down;
-    levels?.arriveOff(); const toFront = levels?.turnLeft || 0; turn += toFront; // out of a show she turns on the spot to the front (coach/show/player.js)
-    if (coachStage && !playMode?.active()) coachStage.rotation.set(0, turn, 0);
-    if (coachStage) turnPracticeMat(coachStage, matAcross(frame.lesson.id), Math.min(.1, (now - matTurned) / 1000)); matTurned = now;
-    pose(frame.localTime, frame.lesson.id, down ? crouched(coachMotionAt(frame.lesson.id, frame.localTime), down) : coachMotionAt(frame.lesson.id, frame.localTime));
-    levels?.arrive(toFront); // her joints come from the show's last pose too (issue 2253)
+    poseLesson(now);
   }
   if (state.playing) defaultMedia?.begun(); // a lesson, however it was started (Tour, Yoga, a level, a spoken 「開始」): the camera and microphone wish (flow/default-media.js)
-  levels?.update();
+  { const show = levels?.drivesCoach(); levels?.update(); if (show && !levels.drivesCoach() && pose && !playMode?.active()) poseLesson(now); }
   playMode?.follow(Boolean(levels?.inLevel()), levels?.state.phase === 'show'); // her pet goes where she is, whoever moved her (the town, a level's show or lesson; issue 1264)
   // The yoga hall's kittens are in the hall only (not on the map, not in a level).
   hallCats.group.visible = Boolean(coachModel) && !playMode?.active() && !levels?.inLevel();
@@ -461,7 +466,7 @@ $('coach-skeleton-toggle').addEventListener('change',()=>{if(!$('coach-skeleton-
 setupPackPanel();
 const fullscreenTools=setupFullscreenTools({document});
 const fullscreen=setupFullscreen({document,window,startActive:true,only:true,native:!inApp(),nativeOnFirstTap:!inApp(),onChange:active=>{fullscreenTools.setActive(active);resize(true);}});
-posePanel = setupPosePanel({mouthWanted:()=>mouthWanted({listening:voicePanel?.mediaStatus?.wanted,wished:defaultMedia?.micWish,needed:micNeed}) /* #1592; devices/mic/rules.js */,inShow:()=>Boolean(levels?.drivesCoach()) /* SHOW_GAP */,showStill:()=>Boolean(pause.reasons.length||levels?.offered().length),coachPoints:()=>{if(!state.ready||!coachSkeletonSource)return null;if(lunaFrame&&coachName&&!levels?.drivesCoach()){const f=courseFrame(state.time);const l=lunaFrame(f.lesson.id,f.localTime);l.points.shown=coachSkeletonSource().points;return l;}const s=coachSkeletonSource(),f=coachSkeletonSource.fingers?.()||{};for(const i in f)s.points[i]=f[i];return s;} /* issue 1445: her 17 points and her fingers; Luna's build whoever teaches (coach/watch/luna-frame.js), and points.shown: his own arms (pose-compare.js asShown) */,scheduler,onZoomChange:cameraZoomChanged,onFailure:(module,code,data)=>{failureLog.record(module,code,data);if(module==='camera'&&isCodeLoadFailure(data?.error))cameraCodeFailed();},onHintChange:()=>{hintDisplay?.refresh();voicePanel?.refreshHints?.();},onEvaluationTiming:(start,end)=>taskLog.record('evaluation.cpu',start,end),getCaps:()=>adaptive.caps,onSourceFrame:()=>taskLog.point('camera.frame'),onTiming:d=>{if(d.durationMs>1000)adaptive.slowVision();adaptive.recordCPU(Math.max(0,Number(d.timings?.poseMs)||0),{worker:d.worker});if(d.accepted)taskLog.point('vision.frame');let end=performance.now();for(const [key,kind] of [['maskMs','mask.cpu'],['portraitMs','portrait.cpu'],['poseMs','pose.cpu'],['copyMs','copy.cpu']]){const ms=d.timings[key];if(Number.isFinite(ms)&&ms>=0){taskLog.record(kind,end-ms,end);end-=ms;}}},onObservation:(data,observation,stable)=>activityLog.pose(data,observation,stable),onRuntime:recordActivity,  onMediaState:()=>defaultMedia?.refresh(), getFrame: () => courseFrame(state.time), isPlaying: () => state.playing, isPowerSaving: () => state.powerSaving });
+posePanel = setupPosePanel({mouthWanted:()=>mouthWanted({listening:voicePanel?.mediaStatus?.wanted,wished:defaultMedia?.micWish,needed:micNeed}) /* #1592; devices/mic/rules.js */,inShow:()=>Boolean(levels?.drivesCoach()) /* SHOW_GAP */,showStill:()=>Boolean(pause.reasons.length||levels?.offered().length),coachPoints:()=>{if(!state.ready||!coachSkeletonSource)return null;if(lunaFrame&&coachName&&!levels?.drivesCoach()){const f=courseFrame(state.time);const l=lunaFrame(f.lesson.id,f.localTime);l.points.shown=coachSkeletonSource().points;return l;}const s=coachSkeletonSource(),f=coachSkeletonSource.fingers?.()||{};for(const i in f)s.points[i]=f[i];return s;} /* issue 1445: her 17 points and her fingers; Luna's build whoever teaches (coach/watch/luna-frame.js), and points.shown: his own arms (pose-compare.js asShown) */,scheduler,onZoomChange:cameraZoomChanged,onFailure:(module,code,data)=>{failureLog.record(module,code,data);if(module==='camera'&&isCodeLoadFailure(data?.error))cameraCodeFailed();},onHintChange:()=>{hintDisplay?.refresh();voicePanel?.refreshHints?.();},onEvaluationTiming:(start,end)=>taskLog.record('evaluation.cpu',start,end),getCaps:()=>adaptive.caps,onSourceFrame:()=>taskLog.point('camera.frame'),onTiming:d=>{if(d.durationMs>1000&&renderProfile().mode!=='ai-loading' /* read beside the AI's load (issue 2267): over by itself */)adaptive.slowVision();adaptive.recordCPU(Math.max(0,Number(d.timings?.poseMs)||0),{worker:d.worker});if(d.accepted)taskLog.point('vision.frame');let end=performance.now();for(const [key,kind] of [['maskMs','mask.cpu'],['portraitMs','portrait.cpu'],['poseMs','pose.cpu'],['copyMs','copy.cpu']]){const ms=d.timings[key];if(Number.isFinite(ms)&&ms>=0){taskLog.record(kind,end-ms,end);end-=ms;}}},onObservation:(data,observation,stable)=>activityLog.pose(data,observation,stable),onRuntime:recordActivity,  onMediaState:()=>defaultMedia?.refresh(), getFrame: () => courseFrame(state.time), isPlaying: () => state.playing, isPowerSaving: () => state.powerSaving });
 // The apps' self-tests read the camera and pose state from here (nothing is sent anywhere).
 window.__yoga2Camera = () => posePanel.diagnostics;
 window.__yoga2Mouth = (say) => (say && voicePanel?.say(say), { ...(voicePanel?.mouth || { supported: false, amount: 0 }), speaking: Boolean(voicePanel?.speaking) }); // issue 1347: her mouth while she speaks; a test may hand her a line

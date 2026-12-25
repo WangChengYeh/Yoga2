@@ -24,7 +24,7 @@ const isPhoneCamera = (label) => /iphone|ipad|continuity|接續互通|連續互�
 const stopTracks = (stream) => stream?.getTracks().forEach((track) => track.stop());
 
 export class CameraSession {
-  constructor({ wantFace=()=>true /* #1592: read the mouth this frame */,wantPose=()=>true /* issue 1965: look for the body this frame */,onPoseRest=()=>{} /* the body is no longer looked at */,scheduler=null,requestedFPS=20,onFPS=()=>{},onTiming=()=>{},onSourceFrame=()=>{},keepFrame=()=>{},video, mediaDevices, createEngine, onState = () => {}, onResult = () => {}, onStale = () => {}, getContext = () => ({}), measureLight = () => null, now = () => performance.now(), requestFrame = (fn) => requestAnimationFrame(fn), cancelFrame = (id) => cancelAnimationFrame(id), setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id) => clearTimeout(id), secure = true, wide = () => globalThis.innerWidth > globalThis.innerHeight /* the screen */, minInterval = () => 180, slowest = () => 0 /* the longest it may be */ }) {
+  constructor({ wantFace=()=>true /* #1592: read the mouth this frame */,wantPose=()=>true /* issue 1965: look for the body this frame */,onPoseRest=()=>{} /* the body is no longer looked at */,scheduler=null,requestedFPS=20,onFPS=()=>{},onTiming=()=>{},onSourceFrame=()=>{},keepFrame=()=>{},video, mediaDevices, createEngine, onState = () => {}, onResult = () => {}, onStale = () => {}, getContext = () => ({}), measureLight = () => null, now = () => performance.now(), requestFrame = (fn) => requestAnimationFrame(fn), cancelFrame = (id) => cancelAnimationFrame(id), setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id) => clearTimeout(id), secure = true, wide = () => globalThis.innerWidth > globalThis.innerHeight || globalThis.screen?.width > globalThis.screen?.height /* the screen: a computer's camera lies wide, also beside a narrow window */, minInterval = () => 180, slowest = () => 0 /* the longest it may be */ }) {
     Object.assign(this, { wantFace,wantPose,onPoseRest,scheduler,requestedFPS,onFPS,onTiming,onSourceFrame,keepFrame,video, mediaDevices, createEngine, onState, onResult, onStale, getContext, measureLight, now, requestFrame, cancelFrame, setTimer, clearTimer, secure, wide, minInterval, slowest });
     this.fpsStatus='next-start';this.fpsSerial=0;this.waitingSince=null;this.jobAbort=null;this.phase = 'idle';this.attempts=0;this.accepted=0;this.slow=0;this.inFlightSince=null;this.lastAcceptedAt=null;this.activeAt=null;this.lastError=null; this.epoch = 0; this.stream = null; this.engine = null; this.handle = null;
   }
@@ -124,14 +124,16 @@ export class CameraSession {
   }
   /** Read the next picture now, not when the slow reading would come round. */
   hurry() { this.nextAt = Math.min(this.nextAt || 0, this.now()); }
+  /** No reading in time. The camera's own fault only when its picture stands still; else the phone had no time to look (issue 2267). */
+  late() { this.stale = true; this.onStale({ frozen: this.inFlightSince === null && (this.video.readyState < 2 || this.video.currentTime === this.lastVideoTime) }); }
   /** After this long without a reading the picture is stale: by the slowest pace there may be now, as the pace changes within a show. */
   get patience() { return staleAfter(Math.max(this.minInterval(), this.slowest())); }
   async step(token) {
     if(!this.scheduler)return this.processFrame(token);
     if(token!==this.epoch||this.phase!=='active')return;
-    this.keepPlaying(token);const now=this.now();if(this.notNeeded(now)){this.schedule(token);return;}if(now-this.lastResult>this.patience&&!this.stale){this.stale=true;this.onStale();}if(this.video.readyState<2||this.video.currentTime===this.lastVideoTime||now<this.nextAt){this.schedule(token);return;}
+    this.keepPlaying(token);const now=this.now();if(this.notNeeded(now)){this.schedule(token);return;}if(now-this.lastResult>this.patience&&!this.stale){this.late();}if(this.video.readyState<2||this.video.currentTime===this.lastVideoTime||now<this.nextAt){this.schedule(token);return;}
     const controller=this.jobAbort;this.waitingSince=now;let release;
-    const waitTimer=this.setTimer(()=>{if(token===this.epoch&&this.phase==='active'){this.stale=true;this.onStale();}},1500);
+    const waitTimer=this.setTimer(()=>{if(token===this.epoch&&this.phase==='active'){this.late();}},1500);
     try{release=await this.scheduler.acquire('vision-frame',{signal:controller.signal,key:'latest-pose',ttlMs:1000});this.clearTimer(waitTimer);if(token===this.epoch){this.lastScheduleWaitMs=this.now()-this.waitingSince;this.waitingSince=null;}if(token===this.epoch&&this.phase==='active')await this.processFrame(token);}
     catch(error){if(token===this.epoch&&this.phase==='active'){if(error.name==='AbortError'){if(error.code==='WORK_EXPIRED'||error.code==='WORK_REPLACED'){this.dropped=(this.dropped||0)+1;this.nextAt=this.now()+this.minInterval();this.schedule(token);}return;}this.lastError=error.name;this.lastFailure={stage:'frame',error};this.stop();this.emit('error',cameraMessage(error));}}
     finally{this.clearTimer(waitTimer);if(token===this.epoch)this.waitingSince=null;release?.();}
@@ -141,11 +143,11 @@ export class CameraSession {
     this.keepPlaying(token);
     const stamp = this.now();
     if (this.notNeeded(stamp)) { this.schedule(token); return; }
-    if (stamp - this.lastResult > this.patience && !this.stale) { this.stale = true; this.onStale(); }
+    if (stamp - this.lastResult > this.patience && !this.stale) { this.late(); }
     if (this.video.readyState < 2 || this.video.currentTime === this.lastVideoTime || stamp < this.nextAt) { this.schedule(token); return; }
     this.lastVideoTime = this.video.currentTime;
     const context = this.getContext();this.attempts++;this.inFlightSince=stamp;
-    const watchdog = this.setTimer(() => { if (token === this.epoch && this.phase === 'active') { this.stale = true; this.onStale(); } }, 1500);
+    const watchdog = this.setTimer(() => { if (token === this.epoch && this.phase === 'active') { this.late(); } }, 1500);
     this.watchdog = watchdog;
     try {
       const pose = Boolean(this.wantPose()), brightness = pose ? this.measureLight() : null;
@@ -160,7 +162,7 @@ export class CameraSession {
       if (finished - stamp <= 1500) {
         this.lastResult = finished;this.lastAcceptedAt=finished;this.accepted++; this.stale = false;
         this.onResult({ ...result, brightness, context, capturedAt: stamp }, finished);
-      } else { this.slow++;this.stale = true; this.onStale(); }
+      } else { this.slow++;this.late(); }
       this.schedule(token);
     } catch (error) {
       if (token !== this.epoch) return;
@@ -168,7 +170,7 @@ export class CameraSession {
       // One slow or failed frame (the GPU busy with the AI's answer) is dropped, not the camera (#1587: one error closed it for
       // 15 s or more, and a lesson had no feedback). Only INFERENCE_GIVE_UP failures in a row stop it.
       this.failedInARow=(this.failedInARow||0)+1;this.dropped=(this.dropped||0)+1;
-      if(this.failedInARow<INFERENCE_GIVE_UP&&this.phase==='active'){this.stale=true;this.onStale();this.nextAt=this.now()+Math.max(this.minInterval(),500);this.schedule(token);return;}
+      if(this.failedInARow<INFERENCE_GIVE_UP&&this.phase==='active'){this.late();this.nextAt=this.now()+Math.max(this.minInterval(),500);this.schedule(token);return;}
       this.stop(); this.emit('error', cameraMessage(error));
     } finally {if(token===this.epoch)this.inFlightSince=null; this.clearTimer(watchdog); if (this.watchdog === watchdog) this.watchdog = null; }
   }

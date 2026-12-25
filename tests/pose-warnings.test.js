@@ -247,3 +247,9 @@ test('issue 2268: the floor poses say what to do with the back, the neck and the
   assert.match(all('y1-down-dog'), /背拱起就彎膝蓋/); assert.match(all('y1-cobra'), /不仰頭/);
   assert.match(all('y1-child'), /吐氣，臀部往後坐/); assert.match(all('y1-child'), /吸氣，雙手推地/);
 });
+// Royal Osteoporosis Society (docs/POSE_REVIEW.md): a rounded back on the way to the toes presses on the spine. YogaUOnline: up slowly with bent knees, a stop when dizzy.
+test('issue 2268: every forward bend names osteoporosis, and none asks for more depth', () => {
+  for (const id of ['y1-fold', 'y1-fold-flex', 'y1-evening', 'y1-deep-fold', 'wide-fold']) assert.match(ALL_LESSONS[id].caution, /骨質疏鬆/, id);
+  const deep = ALL_LESSONS['y1-deep-fold']; assert.match(deep.tip, /彎膝蓋/); assert.doesNotMatch(deep.guidance.map(([t, s]) => s + deep.cue(t).cue).join(), /深處/);
+  const wide = ALL_LESSONS['wide-fold'], up = wide.holds[0][1] + 1; assert.match(wide.cue(up).cue, /膝蓋微彎.*頭暈/);
+});

@@ -35,4 +35,6 @@ for (const lesson of ['reach', 'y1-cat-cow']) test(`issue 2253: out of a show in
 test('issue 2253: the page lays it on each frame of the lesson, takes it off before the next, and not for one who asked for less motion', () => {
   const app = readFileSync('src/app.js', 'utf8'), player = readFileSync('src/coach/show/player.js', 'utf8'); assert.ok(BODY_MS >= 500 && BODY_MS <= 1000);
   assert.ok(app.indexOf('levels?.arriveOff();') < app.indexOf('levels?.arrive(toFront);') && app.indexOf('levels?.arriveOff();') > 0); assert.match(player, /if \(body && !reducedMotion\(\) && !shot\.eyes\) arriving = /);
+  // The show ends inside a frame, after her pose was asked for: that frame is drawn too, and so is one more when the picture's size changes. Her bones stood as before the show in it.
+  assert.match(app, /const show = levels\?\.drivesCoach\(\); levels\?\.update\(\); if \(show && !levels\.drivesCoach\(\) && pose && !playMode\?\.active\(\)\) poseLesson\(now\);/); assert.match(app, /else if \(pose && !playMode\?\.active\(\)\) poseLesson\(performance\.now\(\)\);/);
 });
