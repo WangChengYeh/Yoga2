@@ -2,15 +2,15 @@
 // (devices/platform/remote-switch.js), the commands (remote-commands.js) and the answers (remote-http.js). Loaded only in an app that has the
 // server. The native side calls window.__yoga2Remote.handle(request); an app whose WebView cannot wait for a promise (Android) calls
 // handleFor(id, request) and gets it back by its number (remote-switch.js giveAnswer).
-import { COURSE, COURSES, ALL_LESSONS, COURSE_DURATION, LESSONS, courseFrame, courseOf, courseURL } from '../coach/lesson/course.js?v=0.20.68';
-import { el } from '../devices/display/dom.js?v=0.20.68';
-import { setupRemoteSwitch, giveAnswer, remoteNative } from '../devices/platform/remote-switch.js?v=0.20.68';
-import { setupCloudSwitch } from '../devices/platform/cloud-switch.js?v=0.20.68';
-import { createRemoteCommands } from './remote-commands.js?v=0.20.68';
-import { createPages, createRemoteDiary } from './remote-diary.js?v=0.20.68';
-import { createRemoteHttp } from './remote-http.js?v=0.20.68';
-import { createMacAI } from './mac-ai.js?v=0.20.68';
-import { setupAIMode } from './ai-mode.js?v=0.20.68';
+import { COURSE, COURSES, ALL_LESSONS, COURSE_DURATION, LESSONS, courseFrame, courseOf, courseURL } from '../coach/lesson/course.js?v=0.20.69';
+import { el } from '../devices/display/dom.js?v=0.20.69';
+import { setupRemoteSwitch, giveAnswer, remoteNative } from '../devices/platform/remote-switch.js?v=0.20.69';
+import { setupCloudSwitch } from '../devices/platform/cloud-switch.js?v=0.20.69';
+import { createRemoteCommands } from './remote-commands.js?v=0.20.69';
+import { createPages, createRemoteDiary } from './remote-diary.js?v=0.20.69';
+import { createRemoteHttp } from './remote-http.js?v=0.20.69';
+import { createMacAI } from './mac-ai.js?v=0.20.69';
+import { setupAIMode } from './ai-mode.js?v=0.20.69';
 
 const IDLE = 10 * 60000, LOOK = 2000, SHOWN = 6000, BEFORE = 'yoga2.remote.before'; // an AI that asks nothing for so long is gone; between two poses kept; how long the mark stays
 const BEHIND = '#e6efe4', // the hall's 3D has no background of its own: the page's colour behind it, not a JPEG's black
