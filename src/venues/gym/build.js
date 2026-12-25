@@ -8,10 +8,10 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { load, mat, boxUV, scatter, put as place, growTree, plant, leafMat } from '../../show-kit/scan.js?v=0.20.76';
-import { createPicture } from '../../devices/display/picture.js?v=0.20.76';
+import { load, mat, boxUV, scatter, put as place, growTree, plant, leafMat } from '../../show-kit/scan.js?v=0.20.77';
+import { createPicture } from '../../devices/display/picture.js?v=0.20.77';
 
-import { ROOM, RACK, BAR, BOX } from '../../show-kit/gym-spots.js?v=0.20.76';
+import { ROOM, RACK, BAR, BOX } from '../../show-kit/gym-spots.js?v=0.20.77';
 export { ROOM };
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;      // 每次都一樣的亂數：每一格畫面的場景都相同
 
