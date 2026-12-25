@@ -129,3 +129,10 @@ test('issue 2150: on the way down to the mat, checked as the page does it (evalu
   const code = playing => evaluatePose({ landmarks: [small], capturedAt: 1000, brightness: 120 }, { lesson, localTime: 3, complete: false }, { now: 1000, playing, aspect: 9 / 16 }).code;
   assert.equal(code(false), 'small'); assert.notEqual(code(true), 'small');
 });
+
+// 力量深蹲 goes down once more after its hold: 「力量深蹲做完：平均 100%」 stood under 「第二次…慢慢蹲下」.
+test('issue 2150: how a move went is told once she only comes back, not before she goes down once more', async () => {
+  const { heldAll } = await import('../src/coach/watch/pose-rules.js'), { ALL_LESSONS } = await import('../src/coach/lesson/course.js');
+  const from = l => { for (let t = 0; t < l.duration; t += .25) if (heldAll({ lesson: { id: l.id }, localTime: t })) return t; return null; };
+  for (const l of Object.values(ALL_LESSONS)) { const t = from(l); assert.ok(t !== null && l.duration - t >= 3, `${l.name}: time to read it`); if (l.id !== 'y1-power-squat') assert.ok(t - l.holds.at(-1)[1] <= .25, l.name); else assert.match(l.cue(t).cue, /站起來/); }
+});

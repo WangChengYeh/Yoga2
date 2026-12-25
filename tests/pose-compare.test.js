@@ -268,3 +268,15 @@ test('issue 2150: a move\'s result stands whole on the phone\'s two lines, whate
   for (const px of [330, 336, 339, 348]) for (const l of Object.values(ALL_LESSONS)) for (const held of [4, 2.1, 12.3, 44.9]) { const text = finishedLine({ average: 96, best: 100, held, curve }, l.name); assert.ok(wide(text) <= px / 17 * 2 - 1, `${px}: ${text}`);
     const [first, rest] = text.split(/(?=保持)/); assert.ok(wide(first) + 1 <= px / 17 && wide(rest) <= px / 17, `${px}: a line of its own each: ${text}`); }
 });
+
+// 手後背接觸 with the other arm on top heard 「左手放低一點」 (or 「右手抬高一點」, the hand behind the back) again and again, and 保持 stayed 0 to the hold's end.
+test('issue 2150: one arm up, one down, and the person has the other one up: told to change over, and which one it is to be', async () => {
+  const { lessonCamera, ASPECT } = await import('./helpers/lesson-camera.js'), { ALL_LESSONS } = await import('../src/coach/lesson/course.js'), { bodyNow } = await import('../src/coach/watch/pose-evaluation.js');
+  const { isOff, evaluate: judge, mirrorCoach: mirror, coachPointsOf: hers, pointsOf: seen } = await import('../src/coach/watch/pose-compare.js'), see = await lessonCamera();
+  const other = i => (i === 0 ? 0 : i <= 6 ? (i <= 3 ? i + 3 : i - 3) : i % 2 ? i + 1 : i - 1), turned = p => { const q = p.map(a => a && [...a]); for (let i = 0; i < 33; i++) if (q[other(i)]) { const [x, y, z] = q[other(i)]; p[i] = [-x, y, z]; } };
+  const hears = (id, t, move) => { const { data, frame, coach } = see(id, { t, move }), p = Object.fromEntries(Object.entries(seen(data.landmarks[0])).map(([k, [x, y]]) => [k, [x * ASPECT, y]])), w = judge(p, mirror(hers(coach)), bodyNow(data, frame, { aspect: ASPECT })).worst; return isOff(w) ? w.say : null; };
+  for (const [id, words] of [['reach-behind', /^換([左右])手在上$/], ['alternate', /^換([左右])手往上舉$/]]) { const told = [];
+    for (const [a, b] of ALL_LESSONS[id].holds) { const t = (a + b) / 2; assert.equal(hears(id, t), null, id); const say = hears(id, t, turned); assert.match(say ?? '', words, `${id} ${t}`); told.push(say.match(words)[1]); }
+    assert.equal(new Set(told).size, 2, `${id}: one side, then the other`); }
+  const [a, b] = ALL_LESSONS['y1-triangle'].holds[0]; assert.doesNotMatch(hears('y1-triangle', (a + b) / 2, turned) ?? '', /手/);
+});

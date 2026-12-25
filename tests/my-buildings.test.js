@@ -81,6 +81,17 @@ test('issue 1056: while it listens the panel has a box to type in; what is typed
   assert.match(c.heard(typed[0]), /記下來了/); assert.equal(c.view.write, undefined, 'the box goes once it is heard');
 });
 
+test('issue 2150: what is typed in the room\'s box is answered: said, and written on the panel; the room\'s own line is not written over', async () => {
+  const { createShowSaid } = await import('../src/flow/show-said.js'), aloud = [], mine = { list: [], room: 16, ask: async () => ({ ok: true }), browse: async () => ({ ok: false, why: '這個字串還沒有蓋好的房子。' }), watch() {} };
+  const company = createCompany({ mine }), rooms = createRooms({ kind: () => 'company', wardrobe: { view: {} }, company, say: t => aloud.push(t) }); company.enter();
+  const said = createShowSaid({ phase: () => 'choose', player: {}, photo: {}, game: () => ({}), pause: { reasons: [] }, dispatch() {}, render() {}, wardrobe: rooms }), type = text => rooms.typed(text, t => said('show_choose', { said: t }));
+  type('可以蓋幾棟'); assert.equal(aloud.at(-1), '還可以蓋 16 棟。'); assert.equal(rooms.view.warning, '還可以蓋 16 棟。', 'the box was empty again and nothing else was seen');
+  type('我不知道'); assert.equal(rooms.view.warning, '好，不急，想好了再說。', 'the next answer takes the place of the one before');
+  type('海邊的紅色燈塔'); assert.match(rooms.view.warning, /^好，我記下來了：「海邊的紅色燈塔」/); assert.equal(aloud.length, 3);
+  await company.choose(3); await company.choose(company.view.options.findIndex(o => o.text === '看別人的房子')); type('637502eb60b8d988'); assert.equal(aloud.at(-1), '好，我去主機找。'); assert.equal(rooms.view.warning, '找這個字串的房子…');
+  assert.match(readFileSync(new URL('../src/flow/play-levels.js', import.meta.url), 'utf8'), /write: text => wardrobe\.typed\(text, said => showSaid\('show_choose', \{ said \}\)\)/);
+});
+
 test('我的街區 with none yet says so, and how to begin', async () => {
   const c = createCompany({ mine: { list: [], room: 16, me: '1111222233334444', ask: async () => ({ ok: true }), watch() {} } }); c.enter();
   await c.choose(c.view.options.findIndex(o => o.text === '我的街區')); assert.match(c.view.ask, /還沒有房子/); assert.deepEqual(c.view.options.map(o => o.text), ['我的字串', '綁定新手機', '輸入綁定碼', '看別人的房子', '公開的房子', '公開的字串', '回上一頁']);

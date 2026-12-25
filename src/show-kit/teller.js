@@ -3,7 +3,7 @@
 export const linesOf = lines => lines.map(({ text, who, silent }) => { const n = [...text].length, type = Math.max(.07, Math.min(.11, .118 - n * .0016)); return { text: [...text], who: who || 'narrator', silent, type, lasts: n * type + Math.max(1.7, Math.min(2.6, 1.35 + n * .042)) }; });
 // The voice and the words go together (issue 778, 「語音與文字對不起來」): each line is said when its turn comes, is written as she
 // says it (SPOKEN seconds a character), stands whole when she has said it, and only then the next one comes. Without a voice
-// (off, or it does not start in LATE seconds) the lines go by their own time, as above.
+// (off, or it does not start in LATE seconds) the lines go by their own time, as above, and never faster than she says them.
 const SPOKEN = .2, LATE = 2.5, AFTER = .45;
 export function teller(lines, voice) {
   let i = -1, from = 0, wrote = 0, heard = null, over = null, spoken = false, end = null, before = '';
@@ -18,7 +18,8 @@ export function teller(lines, voice) {
         if (state === 'speaking') spoken = true;
         if (wrote == null) { if (state === 'waiting' && e - from < LATE) return before; wrote = spoken || state === 'waiting' ? e : from; }
         if (spoken && state === 'over' && over == null) over = e;
-        const least = wrote + l.lasts, until = spoken ? (over == null ? Infinity : Math.max(least, over + AFTER)) : least;
+        // With the sound off a line has as long as she would take to say it: a long one was gone in about half of that (9 characters a second).
+        const least = wrote + l.lasts, until = spoken ? (over == null ? Infinity : Math.max(least, over + AFTER)) : Math.max(least, wrote + l.text.length * SPOKEN + AFTER);
         if (e < until) return told(l, e - wrote, spoken && over == null ? SPOKEN : spoken ? 1e-6 : l.type);
         before = told(l, 1, 1e-6); next(until);
       }

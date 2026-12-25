@@ -81,8 +81,8 @@ test('mistakes get the right hint: the joint most off, by its cue (issue 1445)',
   const frame = courseFrame(9), flat = sample(9); for (const [e, w, s] of [[13, 15, 1], [14, 16, -1]]) { flat.landmarks[0][w].x = flat.landmarks[0][e].x + s * .14; flat.landmarks[0][w].y = flat.landmarks[0][e].y; }
   const cactus = evaluatePose(flat, frame, { playing: true, now: 0, aspect: .75, compared: comparedWith(flat.landmarks[0], sample(9).landmarks[0]) });
   assert.equal(cactus.status, 'correction'); assert.match(cactus.hints[0].code, /^joint-(lel|rel)$/);
-  // Alternate: the wrong hand raised: a shoulder.
-  const wrong = judge(18 + 6, { arm: { left: .12, right: Math.PI - .24 } }); assert.equal(wrong.status, 'correction'); assert.match(wrong.hints[0].code, /^joint-(lsh|rsh|lel|rel)$/);
+  // Alternate: the wrong hand raised: which one it is to be.
+  const wrong = judge(18 + 6, { arm: { left: .12, right: Math.PI - .24 } }); assert.equal(wrong.status, 'correction'); assert.equal(wrong.hints[0].code, 'joint-down'); assert.match(wrong.hints[0].say, /^換[左右]手往上舉。$/);
   // Star with feet together: a hip or a knee.
   const together = judge(44 + 10, { feet: 0 }); assert.equal(together.status, 'correction'); assert.match(together.hints[0].code, /^joint-(lhip|rhip|lknee|rknee|lank|rank)$/);
 });

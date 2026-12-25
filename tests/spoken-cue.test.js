@@ -72,11 +72,21 @@ test('issue 2150: 前臂外轉 with the elbows away from the body: the elbow is 
 });
 
 // Round 74: whoever only stood through 地板課程 heard 「臀部往前一點」 and 「臀部往後一點」 by turns, 「骨盆放低一點」, and 「臀部往上推一點」.
-test('issue 2150: a floor lesson and the person still stands: she says how to get down, whichever way they face; on the mat, kneeling up or half way down, the pose\'s own words', () => {
+test('issue 2150: a floor lesson and the person still stands: she says how to get down, whichever way they face; on the mat the pose\'s own words', () => {
   const words = { 'y1-cat-cow': '先雙手雙膝跪地', 'y1-child': '先雙手雙膝跪地', 'y1-cobra': '先趴到墊子上', 'y1-down-dog': '先雙手雙膝跪地' };
   const standing = square(pointsOf(see('y1-mountain', {}).data.landmarks[0])), narrow = Object.fromEntries(Object.entries(standing).map(([k, [x, y]]) => [k, [.5 + (x - .5) * .15, y]]));
   for (const [id, say] of Object.entries(words)) for (const [a, b] of ALL_LESSONS[id].holds) { const t = (a + b) / 2, { data, frame, coach } = see(id, { t }), body = bodyNow(data, frame, { aspect: ASPECT }), judge = p => evaluate(p, faceLike(coachPointsOf(coach, true), p), body, null, true).worst;
     for (const p of [standing, narrow]) { const w = judge(p); assert.ok(isOff(w), id); assert.equal(w.say, say, `${id} ${t}`); assert.ok(w.j.cue.startsWith(say)); }
     const own = judge(square(pointsOf(data.landmarks[0]))); assert.ok(!/^先/.test(own.say ?? ''), `${id}: done as she does it`);
-    const kneels = { ...narrow }, hip = [narrow[23], narrow[24]], down = .42 * (narrow[27][1] - hip[0][1]); for (const i of [27, 28, 31, 32]) kneels[i] = [narrow[i][0] - .15, narrow[i][1] - down]; for (const i of [25, 26]) kneels[i] = [narrow[i][0], narrow[27][1] - down]; assert.doesNotMatch(judge(kneels).say, /^先/, `${id}: kneeling up`); }
+    const kneels = { ...narrow }, hip = [narrow[23], narrow[24]], down = .42 * (narrow[27][1] - hip[0][1]); for (const i of [27, 28, 31, 32]) kneels[i] = [narrow[i][0] - .15, narrow[i][1] - down]; for (const i of [25, 26]) kneels[i] = [narrow[i][0], narrow[27][1] - down]; const up = judge(kneels).say; if (id === 'y1-child') assert.doesNotMatch(up, /^先/, 'from the knees the hips go to the heels'); else assert.equal(up, say, `${id}: kneeling up`); }
+});
+
+// Upright on the knees the hips are over them already: 「臀部往後一點」 sent them to the heels, there 「臀部往前一點」 sent them back up, to the lesson's end; and in 眼鏡蛇式 「骨盆貼回墊子」, on the heels 「右膝伸直一點」.
+test('issue 2150: on the mat with the trunk still up, on the knees, on the heels or on a chair: she says how to get down, not a hip a little forward or back', () => {
+  const at = ([x, y], deg, long) => [x + Math.cos(deg * Math.PI / 180) * long, y - Math.sin(deg * Math.PI / 180) * long];
+  const person = (shank, thigh, trunk) => { const ankle = [.4, .9], knee = at(ankle, shank, .4), hip = at(knee, thigh, .41), chest = at(hip, trunk, .48), elbow = at(chest, -85, .28), hand = at(elbow, -60, .25), p = {};
+    for (const i of [0, 1]) Object.assign(p, { [11 + i]: chest, [13 + i]: elbow, [15 + i]: hand, [19 + i]: at(hand, -60, .1), [23 + i]: hip, [25 + i]: knee, [27 + i]: ankle, [31 + i]: at(ankle, 180, .15) }); p[0] = at(chest, trunk - 15, .2); return p; };
+  const up = { 'on the knees': person(0, 90, 90), 'on the heels': person(0, 165, 86), 'on a chair': person(88, 180, 86) };
+  for (const [id, say] of Object.entries({ 'y1-cat-cow': '先雙手雙膝跪地', 'y1-cobra': '先趴到墊子上', 'y1-down-dog': '先雙手雙膝跪地' })) for (const [name, p] of Object.entries(up)) {
+    const t = ALL_LESSONS[id].holds[0][0] + 2, { data, frame, coach } = see(id, { t }), w = evaluate(p, faceLike(coachPointsOf(coach, true), p), bodyNow(data, frame, { aspect: ASPECT }), null, true).worst; assert.ok(isOff(w), `${id}, ${name}`); assert.equal(w.say, say, `${id}, ${name}`); }
 });

@@ -20,6 +20,19 @@ test('issue 1585: the same answer given twice is shown twice; it does not come b
  said='好，我等你。';times=1;assert.equal(line(1000),'教練：好，我等你。');assert.doesNotMatch(line(20000),/^教練：/);assert.doesNotMatch(line(40000),/^教練：/);times=2;assert.equal(line(60000),'教練：好，我等你。');panel.dispose();
 });
 
+test('issue 2150: what she said before the course began does not stand over its first step; an answer given in the lesson has its whole time',()=>{
+ let now=0,said='',times=0,time=0,playing=false;const nodes=new Map(),document={hidden:false,getElementById(id){if(!nodes.has(id))nodes.set(id,{textContent:'',hidden:true,dataset:{}});return nodes.get(id);},addEventListener(){},removeEventListener(){}};
+ const panel=setupHintDisplay({document,getCoachLine:()=>said,getCoachLines:()=>times,getInterval:()=>250,getHint:()=>null,getFrame:()=>courseFrame(time),isPlaying:()=>playing,isCameraActive:()=>false,now:()=>now,setTimer:()=>1,clearTimer(){}});
+ const run=until=>{for(;now<until;now+=250){if(playing)time+=.25;panel.refresh();}return nodes.get('stage-hint-message').textContent;};
+ const cue=courseFrame(3).cue;run(1000);said='好，走去第 1 關：瑜伽館。';times++;assert.equal(run(2000),'教練：好，走去第 1 關：瑜伽館。'); // in the town: at the hall's door already
+ playing=true;assert.equal(run(4000),cue,'she is in and teaches: its words, not 「走去」');assert.equal(run(6500),cue);
+ said='慢慢來，不急。';times++;assert.equal(run(7000),'教練：慢慢來，不急。');assert.equal(run(14000),'教練：慢慢來，不急。');assert.doesNotMatch(run(15000),/^教練：/);
+ playing=false;run(15500);said='好，繼續。';times++;run(16000);playing=true;assert.equal(run(20000),'教練：好，繼續。','going on is no beginning');panel.dispose();
+ // A busy phone draws the line once a second: it first sees her sentence in the same moment as the course begins.
+ now=0;said='';times=0;time=0;playing=false;const busy=setupHintDisplay({document,getCoachLine:()=>said,getCoachLines:()=>times,getInterval:()=>1000,getHint:()=>null,getFrame:()=>courseFrame(time),isPlaying:()=>playing,isCameraActive:()=>false,now:()=>now,setTimer:()=>1,clearTimer(){}});
+ said='好，走回瑜伽館。';times++;playing=true;for(;now<=3000;now+=1000,time+=1)busy.refresh();assert.equal(nodes.get('stage-hint-message').textContent,cue);busy.dispose();
+});
+
 test('CPU budget throttles only repeated numeric updates; semantic/unknown transitions remain immediate',()=>{
  const h=harness(1000);h.set(0);h.set(300,'left-elbow-bent',125);assert.match(h.nodes.get('stage-hint-values').textContent,/140/);h.poll(1000);assert.match(h.nodes.get('stage-hint-values').textContent,/125/);h.clear(1001);assert.doesNotMatch(h.nodes.get('stage-hint-values').textContent,/影像角度/);h.panel.dispose();
 });
@@ -183,4 +196,15 @@ test('issue 2150: on the narrow line 「或…」 comes right after what it is t
  assert.deepEqual(cautionsOf(ALL_LESSONS.side.caution),['肩、頸或背有傷先不要做','或手只舉到肩膀高','有疑問先諮詢專業人員。']);let seen=0;
  for(const l of Object.values(ALL_LESSONS)){const said=sentences(l.caution),told=cautionsOf(l.caution);assert.deepEqual([...told].sort(),[...said].sort(),l.name);said.forEach((s,i)=>{if(i&&s.startsWith('或')){seen++;assert.equal(told[told.indexOf(s)-1],said[i-1],l.name);}});}
  assert.ok(seen>0);
+});
+
+// With the phone's text at 150 % 「肩、頸有傷，雙手不要舉過頭」 is two turns: for five seconds of her raised arms the line said 「注意事項：雙手不要舉過頭」 to everybody.
+// 嬰兒式 read 「注意事項：膝蓋不舒服」 for five seconds, and only then what to do about it.
+test('issue 2150: a caution in two turns says in the second one too whom it is for',async()=>{
+ const {ALL_LESSONS}=await import('../src/coach/lesson/course.js');for(const l of Object.values(ALL_LESSONS))for(const c of cautionsOf(l.caution))assert.doesNotMatch(c,/^[^，]*不舒服$/,`${l.name}: ${c}`);
+ const was=globalThis.getComputedStyle;globalThis.getComputedStyle=()=>({fontSize:'19.5px',webkitLineClamp:'2'});
+ try{for(const id of ['reach','alternate','y1-morning-sun']){let now=0;const lesson=ALL_LESSONS[id],seen=new Set(),nodes=new Map(),document={hidden:false,getElementById(i){if(!nodes.has(i))nodes.set(i,{textContent:'',hidden:true,dataset:{},title:'',clientWidth:336});return nodes.get(i);},addEventListener(){},removeEventListener(){}};
+  const panel=setupHintDisplay({document,getHint:()=>null,getFrame:()=>({index:0,lesson,localTime:now/1000,complete:false,...lesson.cue(now/1000)}),isPlaying:()=>true,isCameraActive:()=>true,now:()=>now,setTimer:()=>1,clearTimer(){}});
+  for(;now<15000;now+=250){panel.refresh();seen.add(nodes.get('stage-hint-values').textContent);}panel.dispose();
+  assert.ok(seen.has('注意事項：肩、頸有傷'),id);assert.ok(seen.has('注意事項：有傷，雙手不要舉過頭'),`${id}: ${[...seen].join(' | ')}`);}}finally{globalThis.getComputedStyle=was;}
 });
