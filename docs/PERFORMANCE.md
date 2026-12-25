@@ -41,7 +41,7 @@ Mac 上量整堂課 596 個時刻（2026-12-24，量身體那塊）：Luna 6.1 �
 
 自動解釋使用 `ai-guidance` 低優先通道與一秒排隊 TTL。使用者問題保持 `ai-inference` 及既有回覆期限；M3 Hint 的 scope／generation／capture TTL 規則繼續淘汰遲到內容。診斷列出 drop 次數、起訖及有界歷史。課程牆鐘時間、使用者命令、錯誤與追蹤未知狀態不進可丟棄工作佇列。
 
-已送出的 AI 取消／逾時後，仍等待 worker `inference-done` 才釋放通道；五秒未結束會先終止 worker。背景取消排隊、關相機、釋放 AI；回到前景時，人要開（issue 219，src/devices/platform/media-wish.js）就自動重開相機和麥克風。致命場景錯誤仍封鎖新工作。
+看一次動作（`vision-frame`）可以和載入 AI、AI 回答、自動解釋同時跑，一次一個（issue 2267、2366）；載入姿勢模型（`vision-load`）仍要等。已送出的 AI 取消／逾時後，仍等待 worker `inference-done` 才釋放通道；五秒未結束會先終止 worker。背景取消排隊、關相機、釋放 AI；回到前景時，人要開（issue 219，src/devices/platform/media-wish.js）就自動重開相機和麥克風。致命場景錯誤仍封鎖新工作。
 
 ## 診斷、基準與未驗證項目
 

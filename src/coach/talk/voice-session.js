@@ -10,9 +10,9 @@ import { Listener, Echo, recognitionMessage, isNoise } from '../../devices/mic/i
 export { recognitionMessage, isNoise };
 
 export class VoiceSession {
-  constructor({ offered = () => [], Recognition, Utterance, synthesis, onText = () => '', onState = () => {}, onReply = () => {}, onSpeaking = () => {}, onSpeechError = () => {}, onInputStart = () => {}, onReplyEnd = () => {}, onInputCancel = () => {}, onAudioState = () => {}, onSpeechEnd = () => {}, onMicrophoneEvent = () => {}, onInterrupt = () => {}, holdWhileThinking = () => false, mouthOpen = () => true, mouthUnseen = () => false /* the camera is on but had no reading to see the mouth by */, setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id) => clearTimeout(id), audioEnabled = () => true, getActivation = () => globalThis.navigator?.userActivation, refreshRecognitionAfterSpeech = false, onFailure = () => {}, soundSettles = () => 0, now = () => performance.now() }) {
+  constructor({ offered = () => [], Recognition, Utterance, synthesis, onText = () => '', onState = () => {}, onReply = () => {}, onSpeaking = () => {}, onSpeechError = () => {}, onInputStart = () => {}, onReplyEnd = () => {}, onInputCancel = () => {}, onAudioState = () => {}, onSpeechEnd = () => {}, onMicrophoneEvent = () => {}, onInterrupt = () => {}, holdWhileThinking = () => false, mouthOpen = () => true, mouthUnseen = () => false /* the camera is on but had no reading to see the mouth by */, stops = () => false /* are these words to stop? (devices/mic/rules.js) */, setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id) => clearTimeout(id), audioEnabled = () => true, getActivation = () => globalThis.navigator?.userActivation, refreshRecognitionAfterSpeech = false, onFailure = () => {}, soundSettles = () => 0, now = () => performance.now() }) {
     this.onFailure=onFailure;
-    Object.assign(this,{ Recognition, Utterance, synthesis, onText, onState, onReply, onSpeaking, onSpeechError, onInputStart, onReplyEnd, onInputCancel, onAudioState, onSpeechEnd, onMicrophoneEvent, onInterrupt, holdWhileThinking, mouthOpen, mouthUnseen, setTimer, clearTimer, audioEnabled, getActivation, refreshRecognitionAfterSpeech, soundSettles });
+    Object.assign(this,{ Recognition, Utterance, synthesis, onText, onState, onReply, onSpeaking, onSpeechError, onInputStart, onReplyEnd, onInputCancel, onAudioState, onSpeechEnd, onMicrophoneEvent, onInterrupt, holdWhileThinking, mouthOpen, mouthUnseen, stops, setTimer, clearTimer, audioEnabled, getActivation, refreshRecognitionAfterSpeech, soundSettles });
     this.epoch = 0; this.timers = new Set();
     const session = this, call = name => (...a) => session[name](...a);
     this.echo = new Echo({ timer: call('timer'), cancelTimer: call('cancelTimer'), offered, now });
@@ -27,7 +27,7 @@ export class VoiceSession {
       get recognition() { return session.listener.recognition; }, get synthesis() { return session.synthesis; }, get Utterance() { return session.Utterance; } })));
     // What hearing one needs from it.
     this.listener = new Listener(Object.defineProperties({ ...shared, interruptForInput: call('interruptForInput'), acceptText: call('acceptText'), resumeAfterNothing: call('resumeAfterNothing'),
-      speak: call('speak'), onMicrophoneEvent: call('onMicrophoneEvent'), onState: call('onState'), mouthOpen: call('mouthOpen'), mouthUnseen: call('mouthUnseen') }, Object.getOwnPropertyDescriptors({
+      speak: call('speak'), onMicrophoneEvent: call('onMicrophoneEvent'), onState: call('onState'), mouthOpen: call('mouthOpen'), mouthUnseen: call('mouthUnseen'), stops: call('stops') }, Object.getOwnPropertyDescriptors({
       get epoch() { return session.epoch; }, get inputActive() { return session.inputActive; }, get utterance() { return session.speaker.utterance; },
       get speechKind() { return session.speaker.speechKind; }, get speaking() { return session.speaker.speaking; }, get thinking() { return session.thinking; },
       get Recognition() { return session.Recognition; }, get refreshRecognitionAfterSpeech() { return session.refreshRecognitionAfterSpeech; } })));

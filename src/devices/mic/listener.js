@@ -40,7 +40,7 @@ export class Listener {
     this.inputCounts = { starts: 0, audioStarts: 0, soundStarts: 0, speechStarts: 0, resultEvents: 0, acceptedFinals: 0, echoResults: 0, manualInputs: 0, noMatches: 0, errors: 0, reconnects: 0 };
   }
   /** Rule 2 (rules.js), asked at the first sound and at every result. */
-  mayHear(){return mayHear({mouthMoving:this.p.mouthOpen(),thinking:this.p.thinking,unseen:this.p.mouthUnseen()});}
+  mayHear(text=''){return mayHear({mouthMoving:this.p.mouthOpen(),thinking:this.p.thinking,unseen:this.p.mouthUnseen(),stops:Boolean(text)&&this.p.stops(text)});}
   inputEvent(type,{native=false,code,final}={}){
     const derived=['echo-result','accepted-final'].includes(type),at=new Date().toISOString(),entry={at,type,origin:derived?'recognition-result':native?'browser-event':'controller',outputKind:this.p.speechKind||null,whileSpeaking:this.p.speaking};
     if(code)entry.code=code;if(typeof final==='boolean')entry.final=final;
@@ -130,10 +130,16 @@ export class Listener {
       for(let index=event.resultIndex||0;index<results.length;index++)if(!since.has(index))since.set(index,this.p.now()-(results[index]?.isFinal?FINAL_LAG:0));
       // Only while the camera sees the mouth moving (the person, 2026-12-14: 「camera 看到嘴巴在動，才把聲音分析，其它時候都
       // 忽略麥克風的聲音，聲音讀進來不處理」): otherwise what the microphone heard is dropped, unread.
-      if(!this.mayHear()){for(let index=event.resultIndex||0;index<results.length;index++)if(results[index]?.isFinal)finals.add(index);this.inputEvent('mouth-still',{native:true});return;}
+      // A word to stop, while the AI thinks, is the one thing heard without it (rules.js, issue 2366): the whole of it, not half a word.
+      let blind=false;
+      if(!this.mayHear()){
+        blind=true;let stop=false;
+        for(let index=event.resultIndex||0;index<results.length;index++)if(results[index]?.isFinal&&!finals.has(index)){if(this.mayHear(String(results[index][0]?.transcript||'').trim()))stop=true;else finals.add(index);}
+        if(!stop){this.inputEvent('mouth-still',{native:true});return;}
+      }
       for(let index=event.resultIndex||0;index<results.length;index++){
         const result=results[index],alternative=result?.[0],text=String(alternative?.transcript||'').trim();
-        if(!text||finals.has(index))continue;
+        if(!text||finals.has(index)||(blind&&!result.isFinal))continue;
         // The coach's own voice, a cough, a dog: not the person. It does not cut the coach off, and
         // if a half-heard word already did, the practice goes on and the cut sentence is said again.
         const echo=this.p.echo.is(text,{since:since.get(index),final:Boolean(result.isFinal)}),noise=!echo&&isNoise(text);

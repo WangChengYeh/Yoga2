@@ -1,4 +1,5 @@
 import {sentenceMs,SPEECH_SETTLE_MS,speechMs} from '../src/devices/sound-out/speaker.js';
+import { classifyUtterance } from '../src/coach/talk/voice-intents.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { toldToSay } from '../src/devices/mic/echo.js';
@@ -464,6 +465,15 @@ test('issue 1842: with no reading of the mouth to tell by, what is heard is look
   const h = harness({ mouthOpen: () => false, mouthUnseen: () => true, onText: text => { h.texts.push(text); return text === '暫停' ? '好。' : new Promise(() => {}); }, holdWhileThinking: () => false });
   h.session.enable(); h.instances.at(-1).result('腰有點緊'); assert.deepEqual(h.texts, [], 'not in the lesson'); h.session.acceptText('腰有點緊'); h.instances.at(-1).result('暫停');
   assert.deepEqual(h.texts, ['腰有點緊', '暫停']); h.instances.at(-1).result('繼續'); assert.deepEqual(h.texts, ['腰有點緊', '暫停'], 'nor while she speaks'); h.session.stop();
+});
+test('issue 2366: no mouth seen moving: while she thinks a word to stop counts, whole and not by half; no other word, and none when she does not think', () => {
+  const stops = text => ['pause'].includes(classifyUtterance(text)), h = harness({ mouthOpen: () => false, mouthUnseen: () => false, stops, onText: text => { h.texts.push(text); return stops(text) ? '好。' : new Promise(() => {}); }, holdWhileThinking: () => false });
+  h.session.enable(); h.instances.at(-1).result('暫停'); assert.deepEqual(h.texts, [], 'not in the lesson');
+  for (const words of ['暫停', '停', '停下來', '等一下', '我不舒服', '膝蓋好痛', '頭暈']) {
+    h.texts.length = 0; h.session.acceptText('腰有點緊'); assert.ok(h.session.thinking); h.instances.at(-1).result('慢一點'); h.instances.at(-1).result(words, .9, false); assert.deepEqual(h.texts, ['腰有點緊']);
+    h.instances.at(-1).result(words); assert.deepEqual(h.texts, ['腰有點緊', words]); assert.equal(h.session.thinking, false);
+  }
+  h.session.stop();
 });
 test('issue 1445: a correction cut by what was only noise is not said again from here: it comes by itself while it is still true', () => {
   for (const [kind, times] of [['guidance', 2], ['correction', 1]]) {
