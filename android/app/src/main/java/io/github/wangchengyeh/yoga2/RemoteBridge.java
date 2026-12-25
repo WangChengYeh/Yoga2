@@ -29,7 +29,7 @@ final class RemoteBridge {
      *  the words agreed to, so whoever had it on before them starts with it off. */
     private final File wish, keyFile;
     private final RemoteServer server = new RemoteServer(RemoteBridge::wifi, this::key, this::askPage, LONGEST);
-    /** The line to the owner's host, for an AI in the cloud and for the LLM on their Mac: only the dev version has one (src/debug; the store's is empty). */
+    /** The line to the owner's host, for an AI in the cloud: only the dev version has one (src/debug; the store's is empty). */
     private final CloudLink cloud;
     private boolean front, released;
     private String kept, problem;

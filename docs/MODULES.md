@@ -172,7 +172,7 @@
 
 **點 3D 的順序**（`app.js` 的 `onTap` 一處決定）：選單 → 開著的車子鏡頭 → Luna（`coach/model/outfit.js`，連點 7 下換衣服）→ 貓咪（`coach/roam/kitten-look.js`）→ 計程車（`coach/roam/car-cameras.js`）→ 計程車站牌（`coach/roam/taxi-stops.js`）→ 關卡的門和地面。每個模組自己說「這一下是不是我的」。
 
-另外：`adjust.js`（人自己轉、拉、縮放了鏡頭多少，一處記著；換場景時歸零，issue 305、710）。
+另外：`adjust.js`（人自己轉、拉、縮放了鏡頭多少，一處記著；換場景時歸零，issue 305、710）；`held-shot.js`（用說的或數字指定的鏡頭，`stageCamera.hold()`：取代那個地方自己的鏡位，跟著她走，牆、地面和手指照舊疊上去；換場景、點兩下、還原就放掉）；`stageCamera.round`：鏡頭繞著她的角度、高度角、距離。
 
 ### 手機相機 `devices/body-camera`
 
@@ -332,8 +332,7 @@
 | `flow/show-walk.js` | 表演中點地上：用一個暫停（`walk`）停住表演，她走過去再走回來，放開後表演從停的地方繼續（issue 1298）。 |
 | `flow/show-said.js` | 表演的按鈕用講的：暫停、繼續、跳過、快一點、拍照。 |
 | `flow/dissolve.js` | 表演接到上課：表演的最後一個畫面蓋在上面、0.45 秒淡出，下面已經是上課的畫面。道具、燈光、魚群不會一格就不見（#2253）。 |
-| `flow/ai-mode.js` | AI 模式：手機的 AI、讓外部 AI 操作（MCP）、我的 LLM，三選一，換的時候先關掉前一個（[REMOTE.md](REMOTE.md)）。 |
-| `flow/mac-ai.js`；`report-server/mac_llm.py` | 用我的 Mac 當 AI（[REMOTE.md](REMOTE.md)）：規則不認得的話送到擁有者的 Mac，拿回教練要說的話和要做的指令，用外部 AI 那份清單檢查再做；不行就說原因，由手機的 AI 回答。 |
+| `flow/ai-mode.js` | AI 模式：手機的 AI、讓外部 AI 操作（MCP），二選一；選回手機的 AI 就把兩個開關關掉（[REMOTE.md](REMOTE.md)）。 |
 | `flow/overlook.js`、`photo.js` | 瞭望鐵塔：把真的小鎮搬到腳下；拍整個城市的照片、顯示、存檔。 |
 | `flow/way-out.js` | 離開關卡回到地圖：變暗、收場地、教練站回那棟樓門口。還沒走完時（`out`），Tour、Yoga、要去的下一關都等她出來；這時的「回地圖」（按的、說的都走 `play-levels.js` 的 `toMap()`）把要去的下一關取消。 |
 | `flow/early.js` | 網頁第一個跑的程式：App 還在下載時就先要教練的模型。 |

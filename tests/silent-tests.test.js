@@ -49,8 +49,8 @@ test('issue 1781: every test on a phone sets its volume to 0, and that of the pa
   for (const f of ['scripts/android-web-test.sh', 'scripts/android-release-test.sh']) assert.match(read(f), /\. scripts\/android-volume\.sh; quiet_volume 0/, f);
   assert.match(read('scripts/android-web-test.sh'), /trap 'put_volume_back; /, 'its own end puts the volume back');
   assert.match(read('scripts/release-test.mjs'), /\n  await send\('Page\.addScriptToEvaluateOnNewDocument', \{ source: SILENT_PAGE \}\);/, 'on a phone and on the Mac');
-  assert.ok(GUARD.startsWith(SILENT_PAGE), 'the random taps'); assert.match(read('scripts/android-lesson-video.mjs'), /\$\{SILENT_PAGE\}/);
-  assert.match(read('scripts/android-self-test.mjs'), /if \(!HEARD\) \{ mediaVolume\(0\); await js\(`\$\{SILENT_PAGE\}/);
+  assert.ok(GUARD.startsWith(SILENT_PAGE), 'the random taps'); assert.match(read('scripts/android-lesson-video.mjs'), /keepGuard\(send, SILENT_PAGE\)/);
+  assert.match(read('scripts/android-self-test.mjs'), /if \(!HEARD\) \{ mediaVolume\(0\); await keepGuard\(send, SILENT_PAGE\) \|\| /);
 });
 
 test('issue 1781: a test that must be heard runs 9:00 to 24:00 in Taipei only; at night it does not start, and says why', () => {

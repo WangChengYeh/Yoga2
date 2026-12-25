@@ -85,7 +85,7 @@
 | 功能 | 程式 | 平台差異 | 文件 | 測試 |
 |---|---|---|---|---|
 | 三位教練：Luna、阿橘、阿中 | `src/coach/model/coaches.js`、`src/coach/model/coach-glb.js` | 一樣 | README.md、coaches/README.md、COACH_GLB_OK.md | `wardrobe`、`coach-glb`、`coach-ok`（只量 Luna）；完整「the coach's GLB is OK」 |
-| Luna、阿橘和阿中的嘴巴照說的字開合，不說話時閉上 | `src/coach/watch/mouth.js` | 一樣 | GLB_CHANGE.md | `mouth`、`character-asset`；完整 1347 |
+| Luna、阿橘和阿中的嘴巴照說的字開合，不說話時閉上；Luna 說到逗號、句號也閉上 | `src/coach/watch/mouth.js` | 一樣 | GLB_CHANGE.md | `mouth`、`character-asset`；完整 1347 |
 | 她的姿勢照每位教練自己的身材擺：停留時手、腳、膝蓋貼著墊子，手臂不穿過頭和身體，抬手時上臂往外轉，髖和膝彎的地方皮膚不塌 | `src/coach/lesson/rig.js`、`src/coach/body/mass.js` | 一樣 | POSE_REVIEW.md、MODULES.md | `floor-contacts`、`floor-skin`、`body-through`、`arm-turns`、`arm-flip`、`tree-pose`、`skin-check`、`hip-crease`、`hip-corner`；CI `test:pose-sheet` |
 | 站著時呼吸、重心微動 | `src/coach/lesson/life.js` | 一樣 | MODULES.md | `natural-motion`（多半比對文字） |
 | 十套課程、31 個動作 | `src/courses/index.js` | 一樣 | README.md、src/courses/README.md | `courses`、`course-pack`、`rig-lessons`、`rig-legs`、`pose-references` |
@@ -213,7 +213,6 @@ AI 可以選的指令是 `voice-controls.js` 的 `AI_COMMANDS`（32 個，含十
 | 語音與 AI | 姿勢語音間隔、AI 補充間隔 | 多久說一次 | 一樣 | HINT_STATE.md | `hint-speech` |
 | 語音與 AI | AI 狀態、允許下載、重試、從本機檔案載入 | 見第 8 節 | 上下文和失敗診斷要開「開發者選項」 | APPS.md | `ai-context-settings`、`local-ai` |
 | 語音與 AI | 讓 AI 操作（同一個 Wi-Fi） | 打開後，有 key 的 AI 用 REST 或 MCP 操作 App；預設關著 | iPhone 和 Android 的 App | REMOTE.md | `remote`、`remote-native`、`android-remote` |
-| 語音與 AI | 用我的 Mac 當 AI | 固定口令以外的話，由擁有者 Mac 上的 Claude 回答，也能做事；連不到就用手機的 AI；預設關著 | 只有 iPhone 的 TestFlight 和開發版 | REMOTE.md | `mac-ai`、`report-server/test_mac_llm.py` |
 | 語音與 AI | 讓雲端的 AI 操作（Claude、ChatGPT） | 配對過的手機主動連到主機，Claude 和 ChatGPT 登入後可以操作 App；預設關著 | 只有 iPhone 的 TestFlight 和開發版 | REMOTE.md | `remote`、`remote-native` |
 | 效能 | 省電模式 | 畫面和場景簡單一點 | 一樣 | PERFORMANCE.md、PLAY_LEVELS.md | `shadow-quality`、`workload-budget` |
 | 效能 | 3D FPS、CPU／GPU 降載、自動降規、AI 等待上限、效能監測 | 開發者用 | App 預設看不到 | PERFORMANCE.md、TASK_PERFORMANCE.md | `performance-policy`、`task-performance`、`task-performance-panel` |

@@ -15,6 +15,7 @@ ChengYeh（2026-12-25）：「開啟時必須講明，所有資訊都給外部LL
 | | 平常（沒有外部 AI） | 外部 AI 連上時 | 誰能開關 |
 |---|---|---|---|
 | **3D 畫面**（教練和場景） | 只在手機上 | `screenshot` 拿一張 JPEG | — |
+| **拍教練的鏡頭** | 程式自己運鏡，使用者用手指或說的調 | `camera`（特寫、全身、正面、左右、背面、拉近拉遠、升降、還原）、`camera_to`（自己填角度和距離），上課、表演、小鎮都能用，跟著她走；換地方自動還原。現在的角度和距離在 `get_state` 的 `view`：`turn` 繞著她幾度（0 正面、90 她的左邊）、`up` 比她的眼睛高幾度、`distance` 幾公尺 | 使用者，或 AI |
 | **相機畫面**（使用者本人） | 只在手機上算姿勢，不存、不送 | `camera_picture` 拿一張 JPEG；拿的時候畫面上寫「外部 AI 正在看相機」。相機沒開就回答沒開，不給舊的 | 打開：只有使用者自己按。關掉：使用者，或 AI 用 `camera_off` |
 | **姿勢** | 在手機上算，給提醒和分數用 | `get_pose`：關節、分數、提醒的話；這堂課的紀錄在 `get_context` | 跟著相機 |
 | **嘴巴有沒有在動** | 看到嘴巴在動才聽（[VOICE.md](VOICE.md)） | 不變 | 跟著相機 |
@@ -39,6 +40,17 @@ AI 動過的麥克風、聲音和本機 AI，在開關關掉、AI 十分鐘沒�
 | 適合 | 上課中馬上提醒、離線也能用 | 看整堂課、給長一點的建議、操作 App |
 
 `get_context` 內容長，每頁約 2 萬字（Claude 的 App 單次約 15 萬字，Claude Code 約 2.5 萬 token；ChatGPT 沒有寫上限），有下一頁時回答裡有 `next`，不會默默截斷。之後用 `since` 只拿新的。姿勢每 2 秒記一筆，和說過的話都只放在記憶體，開關一關就清掉（`src/flow/remote-diary.js`）。
+
+## AI 模式
+
+⋯ →「語音與 AI」→「AI 模式」，兩種選一種（`src/flow/ai-mode.js`）：
+
+| 模式 | 誰想 | 誰操作 App |
+|---|---|---|
+| 手機的 AI（預設） | 手機上的小模型 | App 自己的規則和小模型 |
+| 讓 Claude 或 ChatGPT 操作（MCP） | Claude 或 ChatGPT，在它們自己的 App 裡說 | 它們，經過同一個 Wi-Fi 或雲端；各有自己的開關 |
+
+選回「手機的 AI」，兩個開關馬上關掉，AI 借用的麥克風、聲音和本機 AI 還原。選 MCP 不會自己打開，要按開關、看過同意才開。
 
 ## 使用者怎麼開
 
@@ -150,90 +162,14 @@ Claude / ChatGPT ──https /mcp（OAuth）──▶ 主機（report-server）�
 
 登入的規則照官方文件：[Claude](https://claude.com/docs/connectors/building/authentication)、[ChatGPT](https://developers.openai.com/apps-sdk/build/auth)。ChatGPT 不接受固定的 key，所以兩邊都用 OAuth。
 
-## 用我的 Mac 當 AI
+### Android 開發版的線
 
-ChengYeh（2026-12-25）：App 需要外部 LLM 時，全部導向他的 MacBook，由 Mac 當他的 LLM 服務。方向和上面相反：不是 AI 來操作 App，是 App 去問 AI。只有 iPhone 的開發版和 TestFlight，還有 Android 的開發版，跟「讓雲端的 AI 操作」用同一條線、同一次配對。
-
-**AI 模式**（`src/flow/ai-mode.js`），人（2026-12-25）：「有多種模式：mcp or 導向我的LLM」。三種選一種：
-
-| 模式 | 誰想 | 誰操作 App |
-|---|---|---|
-| 手機的 AI（預設） | 手機上的小模型 | App 自己的規則和小模型 |
-| MCP | Claude 或 ChatGPT，在它們自己的 App 裡說 | 它們，經過同一個 Wi-Fi 或雲端；各有自己的開關 |
-| 我的 LLM | Mac 上的 Claude，對 Yoga App 說 | App 照它的回答做 |
-
-一次只有一種，不會有兩個 AI 搶著操作。換模式時，前一個馬上斷開，它關掉的麥克風和本機 AI 還原；選了「我的 LLM」，已經登入的 Claude、ChatGPT 會被 App 拒絕（403，說明原因），登入還在，切回 MCP 就能再用。切到 MCP 不會自己打開，要按那個開關、看過同意才開。
-
-一句話怎麼走：
-
-1. 固定口令（暫停、慢一點、去第 2 關），和畫面上的按鈕用講的（打開相機、截圖、回報問題和接著的那一句），先由 App 的規則做，**不送出去**。上課、表演、小鎮都一樣。
-2. 其他的話，加上 App 的狀態、姿勢、最近 8 句話和指令清單，沿手機打給主機的 WebSocket 送出（`src/flow/mac-ai.js`、`CloudLink.swift` 的 `cloud-ask`）。問到自己的姿勢或樣子（「我的背有直嗎」「我蹲得夠低嗎」「哪裡做錯了」「你看得到我嗎」）才附相機畫面；「想去看海」、說到痛的（「我腰痛可以做嗎」）不附。
-3. 主機交給 Mac 上的 Claude Code（`report-server/mac_llm.py`），它回一個 JSON：教練要說的話，和要做的指令。
-4. App 用外部 AI 那一份清單（`remote-commands.js`）檢查每個指令再做，話由教練說。
-
-Mac 沒開或在睡、超過 20 秒、額度用完或沒登入：教練說一次原因（線已經斷了、沒有送出去的那一句也說），改由手機的 AI 回答；Mac 又答過一次之後再斷，才再說。連不到、額度用完、沒登入時，一分鐘內不再試。
-
-issue 2338。
-
-### 為什麼 LLM 不直接呼叫指令
-
-交代的寫法是讓 LLM 用現有的指令操作 App。改成「它只寫要做什麼，App 來做」，因為：
-
-- **它一個工具都沒有**，讀檔、跑程式、上網都做不到，不用靠權限擋。話或圖裡有人叫它做壞事，最多也只是一句話，或清單裡的一個指令。
-- 一句話只要問一次；讓它呼叫指令，要來回兩三次。
-
-### 怎麼保護
-
-| 做法 | 在哪裡 |
-|---|---|
-| 只有配對過的那一支手機：走它的 WebSocket，沒有另外開網址 | `cloud_remote.py` `serve_phone` |
-| 預設是手機的 AI；選「我的 LLM」時先看同一份同意說明 | `ai-mode.js` |
-| 主機的開關預設關 | `mac_llm.py on`／`off` |
-| 沒有工具、沒有 MCP、不讀這台 Mac 的設定和記憶、在空資料夾裡跑、不給主機的環境變數；啟動時看到它有任何工具就不用 | `mac_llm.py` `Claude` |
-| 相機、麥克風和 App 的 AI，它不能開關 | `mac-ai.js` `NOT_HERE` |
-| 同時一個問題；一句 500 字內；一小時 120 次、一天 600 次 | `mac_llm.py` |
-| 不存、不記內容：不寫對話檔、不印、不進日誌；App 的紀錄只有代號和秒數 | `mac_llm.py`、`mac-ai.js` |
-
-App 和 repo 裡沒有任何金鑰或登入資料。登入的是 Mac 上的 Claude Code，由使用者自己登入。
-
-### 帳號的規定和額度（2026-12-25 查）
-
-- **只能自己用。** Anthropic 不准產品讓它的使用者用 claude.ai 的登入或額度（[法律與合規](https://code.claude.com/docs/en/legal-and-compliance)、[Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview)），帳號也不能給別人用（[消費者條款](https://www.anthropic.com/legal/consumer-terms)第 2 條）。所以只給擁有者配對的手機；要給別人用，必須改成 API key。
-- **自己一個人這樣用，沒有明文准，也沒有明文禁。** 消費者條款第 3 條限制自動化存取，除非另外准許；Claude Code 的文件有腳本用的 `claude -p`，但也說訂閱的登入是給平常使用。這是我們的讀法，不是法律意見；要確定就問 Anthropic，或用 API key。
-- **額度跟平常共用**：`claude -p` 算在方案的 5 小時和每週額度裡，跟 Claude 和 Claude Code 同一份（[說明](https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan)）。原本說要改成另外計算，後來暫停了。
-- `--bare` 不能用訂閱的登入，所以不用它。
-
-### 換別的 LLM
-
-`mac_llm.py` 的 `Claude` 類別有兩個方法：`ready(rules)` 先開好一個等問題的程式，`ask(program, message, picture, seconds)` 拿回文字。換 Codex 就再寫一個一樣的類別，交給 `MacLLM(llm=…)`；它也必須沒有工具。
-
-### 打開
-
-在主機的 Mac 上（Claude Code 要先登入：`claude auth login`）：
-
-```bash
-python3 report-server/mac_llm.py try      # 量一句話要幾秒，也看得出登入了沒
-python3 report-server/mac_llm.py on       # 關掉：off
-```
-
-再到 App 的 ⋯ →「語音與 AI」→「AI 模式」選「我的 LLM（我的 Mac）」。配對沿用原來的，不用重新配對。
-
-**Android**（2026-12-26，只有開發版；要上架的版本裡沒有這段程式，`src/release/…/CloudLink.java` 是空的）：和 iPhone 同一條線、同一套規則，雲端的 AI 和「我的 LLM」都走它。
+**Android**（2026-12-26，只有開發版；要上架的版本裡沒有這段程式，`src/release/…/CloudLink.java` 是空的）：和 iPhone 同一套規則。
 
 - `CloudLink.java`（`src/debug`）：開關、key（放在不備份的資料夾）、斷了隔 1、2、5、10、30 秒再打、離開 App 就掛斷。`HostLine.java`：WebSocket，憑證一定要是主機的。
-- 要等的事（配對、問 Mac）先回 `{"later":true}`，答案之後用號碼送給 `window.__yoga2Remote.later`：Android 的橋當場回答時，整個頁面會停住。
+- 要等的事（配對）先回 `{"later":true}`，答案之後用號碼送給 `window.__yoga2Remote.later`：Android 的橋當場回答時，整個頁面會停住。
 - 雲端 AI 的問題用負的號碼，Wi-Fi 的用正的，回答不會送錯邊。
 - 測試時可以指到電腦上的主機：`adb reverse tcp:8791 tcp:8791`，啟動時加 `--ez selftest true --es cloudHost 127.0.0.1:8791`。這時用另一把 key，真的 key 不會送過去。
-
-**真的 Claude 一句話幾秒**（2026-12-26，Mac 上直接問主機的程式，送的是 App 真的會送的指令清單，加上真的關卡和課程名單）：
-
-| 問什麼 | 用哪個 | 秒數 |
-|---|---|---|
-| 說話，程式已經先準備好 | Haiku | 中位數 1.4（1.2 到 1.6，8 句） |
-| 說話，剛開始第一句 | Haiku | 約 3 |
-| 附相機畫面（用畫出來的人測，不是真人） | Sonnet | 4.0 到 6.6（5 句，不含啟動） |
-
-原本要 5 到 11 秒，還有兩句超過 20 秒：它回答前先想 3 到 5 秒，現在關掉（`mac_llm.py` 的 `QUICK`）；Mac 很忙時（負載 100 左右）光啟動就等過 31 秒，這個沒辦法改，會退回手機的 AI。有圖時 Haiku 只照 App 的狀態說，沒看圖，所以改用 Sonnet。**還沒量**：從真的手機經過主機來回。
 
 ## 測試
 

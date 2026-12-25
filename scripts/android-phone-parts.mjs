@@ -90,3 +90,35 @@ export const lessonSeconds = (argv) => Math.min(180, Number(arg(argv, 'seconds',
 
 /** ffmpeg's filter: a frame every 2 s, 5 across, as many rows as needed: one tall picture, as a phone is held. */
 export const frameFilter = (seconds) => 'fps=0.5,scale=216:-1,drawtext=text=%{pts\\:hms}:x=6:y=6:fontsize=18:fontcolor=white:box=1:boxcolor=black@0.5,tile=5x' + Math.ceil(seconds / 10);
+
+/** #2429: the guard (or SILENT_PAGE alone) in the page now, and in every page after it: a reload, or a course chosen by voice (its own address), made a page
+ *  with sound and network again until the next 30 s. `send(method, params)` is one inspector connection; the promise holds only
+ *  while that connection is open, so the caller keeps it open. True when the page that is there now has it. */
+export async function keepGuard(send, what = GUARD) {
+  await send('Page.enable');
+  const kept = await send('Page.addScriptToEvaluateOnNewDocument', { source: `(() => { ${what} })();` });
+  const now = await send('Runtime.evaluate', { expression: `(() => { ${what}; return true; })()`, returnByValue: true });
+  return Boolean(kept?.result?.identifier) && now?.result?.result?.value === true;
+}
+
+/** #2433: questions no fixed rule answers (tests/android-ai-check.test.js holds them against the rules), so only the AI can. */
+export const AI_QUESTIONS = ['瑜伽和跑步有什麼不一樣', '貓為什麼喜歡伸懶腰'];
+
+/** In the page: what the app's own AI is asked and what it gives back, noted in window.__yoga2Asked. */
+export const WATCH_AI = `const b = window.__yoga2NativeLLM; window.__yoga2Asked = [];
+  if (b && !b.__watched) { b.__watched = true; const g = b.generate.bind(b); b.generate = async (r) => { const note = { kind: r?.kind ?? null, text: null }; window.__yoga2Asked.push(note);
+    try { const a = await g(r); note.text = String(a?.text ?? ''); return a; } catch (e) { note.error = String(e?.code || e?.message || e); throw e; } }; } return Boolean(b);`;
+
+/** Did the AI answer? Its own words are in the reply (four signs in a row at least), or it chose the command that ran. The
+ *  coach's guidance, which the AI writes by itself, does not count. */
+export function aiAnswered({ asked = [], reply = '', source = '' } = {}) {
+  const plain = (t) => String(t ?? '').replace(/[^\p{L}\p{N}]/gu, ''), said = plain(reply);
+  const gave = asked.filter((a) => a.kind !== 'guidance' && plain(a.text));
+  if (!said || !gave.length) return false;
+  if (source === 'ai') return true;
+  return gave.some((a) => { const t = plain(a.text), n = Math.min(4, t.length); for (let i = 0; i + n <= t.length; i++) if (said.includes(t.slice(i, i + n))) return true; return false; });
+}
+
+/** The AI's load, by the words on the page: true, null (this device cannot have it, or nobody has agreed to the download) or false
+ *  (it broke, or said nothing until the end: it was written down as skipped). */
+export const aiLoaded = (status) => status?.startsWith('AI 對話已開啟') ? true : /需要先下載|空間不夠/.test(status ?? '') ? null : false;
