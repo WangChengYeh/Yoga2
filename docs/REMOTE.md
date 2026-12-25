@@ -58,4 +58,4 @@ claude mcp add --transport http yoga http://<手機的位置>:47200/mcp --header
 
 ## 測試
 
-`tests/remote.test.js`（指令、說明、REST、兩代 MCP、開關）、`tests/remote-native.test.js`（在 Mac 上把 `RemoteGuard.swift` 編起來跑）。收發本身要在模擬器或手機上試。
+`tests/remote.test.js`（指令、說明、REST、兩代 MCP、開關）、`tests/remote-native.test.js`（在 Mac 上把 `RemoteGuard.swift` 編起來跑）。收發本身由 iPhone App 的自我測試走一遍（`ios/test.sh`，`--remote` 只跑這一項）：關著沒有回應、打開後沒有 key 被拒絕、有 key 能做、再關掉又沒有回應。模擬器裡用 127.0.0.1 當它的 Wi-Fi（Mac 的防火牆會擋住從 Wi-Fi 位址進來的），所以真的 Wi-Fi 那一段只有手機上試得到。

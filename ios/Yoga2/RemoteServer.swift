@@ -145,7 +145,8 @@ final class RemoteServer: NSObject, WKScriptMessageHandlerWithReply {
 
     private static func bytes(_ endpoint: NWEndpoint?) -> [UInt8] { if case .hostPort(host: .ipv4(let address), port: _)? = endpoint { return [UInt8](address.rawValue) }; return [] }
 
-    /// The Wi-Fi's IPv4 address (en0 on an iPhone and an iPad); the simulator has the Mac's, on whichever it uses.
+    /// The Wi-Fi's IPv4 address (en0 on an iPhone and an iPad). In the simulator the Mac's own loopback stands for it: the Mac's firewall holds
+    /// whatever comes to a new program on its Wi-Fi address.
     static func wifi() -> RemoteGuard.Net? {
         var first: UnsafeMutablePointer<ifaddrs>?
         guard getifaddrs(&first) == 0 else { return nil }
@@ -155,7 +156,7 @@ final class RemoteServer: NSObject, WKScriptMessageHandlerWithReply {
             guard let it = one?.pointee, let address = it.ifa_addr, let mask = it.ifa_netmask, address.pointee.sa_family == UInt8(AF_INET), it.ifa_flags & UInt32(IFF_UP | IFF_RUNNING) == UInt32(IFF_UP | IFF_RUNNING) else { continue }
             let name = String(cString: it.ifa_name)
             #if targetEnvironment(simulator)
-            let right = name.hasPrefix("en")
+            let right = name == "lo0"
             #else
             let right = name == "en0"
             #endif

@@ -2,6 +2,7 @@ import UIKit
 import AVFoundation
 import Speech
 import WebKit
+import Network
 import os
 
 /// Checks the app end to end inside its own WebKit view and writes a JSON report:
@@ -133,6 +134,7 @@ final class SelfTest {
         if pose == nil { pose = await js("const d = window.__yoga2Camera && window.__yoga2Camera(); return d ? JSON.stringify({phase: d.phase, mode: d.mode, pipeline: d.pipeline}) : 'no camera panel'") as? String }
         record("camera pose engine (MediaPipe)", pose?.contains("\"phase\":\"active\"") == true ? true : nil, pose ?? "timeout")
         if CommandLine.arguments.contains("--camera-people") { await cameraPeople(); await finish(); return }
+        if CommandLine.arguments.contains("--remote") { await remote(); await finish(); return }
         // The skeleton must sit above the video: WebKit on iPhone once drew the playing video over it.
         let stack = await js("const v = document.getElementById('camera-video'), c = document.getElementById('camera-overlay'); if (!v || !c) return null; if (!document.getElementById('camera-debug').checked) return 'debug view off'; return JSON.stringify({video: getComputedStyle(v).zIndex, skeleton: getComputedStyle(c).zIndex})") as? String
         record("skeleton drawn above the camera picture", stack == "debug view off" ? nil : stack?.contains("\"skeleton\":\"1\"") == true, stack ?? "no camera overlay")
@@ -189,6 +191,8 @@ final class SelfTest {
         let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "zh-TW"))
         record("zh-TW speech recognizer", recognizer?.isAvailable == true, ["onDevice": recognizer?.supportsOnDeviceRecognition ?? false, "microphone": microphone.rawValue, "speechPermission": speech.rawValue])
 
+        await remote()
+
         // 娛樂模式的關卡: level 1 from the map to its lesson and back (the page's own check, the same on every app).
         let level = await undisturbed { let r = await js("return window.__yoga2Levels ? await window.__yoga2Levels.selfTest() : null") as? [String: Any]; return (r?["ok"] as? Bool ?? false, r ?? "no levels") }
         record("level 1: show, lesson, back to the map", level.ok, level.detail)
@@ -230,6 +234,54 @@ final class SelfTest {
         }
 
         await finish()
+    }
+
+    /// 「讓 AI 操作」 (issue 2271, docs/REMOTE.md): off nothing answers; turned on in the menu as a person does, it answers over the Wi-Fi's address,
+    /// only with the key; off again, nothing does. It is left as it was. `--remote` runs this alone; in the simulator `--hold <seconds>` then keeps it on
+    /// for a client on the Mac (its address and key in Documents/test-remote.json).
+    @MainActor private func remote() async {
+        guard let net = RemoteServer.wifi() else { record("an AI works the app (#2271)", nil, "no Wi-Fi"); return }
+        let toggle = "document.getElementById('remote-toggle')"
+        guard await wait("return document.getElementById('remote-control')?.hidden === false ? true : null", seconds: 20) != nil else { record("an AI works the app (#2271)", false, "no switch in the menu"); return }
+        let was = await js("return \(toggle).checked") as? Bool ?? false
+        if was { _ = await js("\(toggle).click(); return true"); try? await Task.sleep(nanoseconds: 1_500_000_000) }
+        var silent = true; for port in UInt16(47200)...47203 where await http(net.text, port, "GET /state HTTP/1.1\r\nHost: \(net.text):\(port)\r\n\r\n") != nil { silent = false }
+        record("off, nothing answers on the Wi-Fi (#2271)", silent, silent ? "" : "something answered")
+        _ = await js("\(toggle).click(); return true")
+        guard let address = await wait("return document.getElementById('remote-address').textContent || null", seconds: 15) as? String, let url = URL(string: address), let port = url.port.map({ UInt16($0) }) else { record("an AI works the app (#2271)", false, await js("return document.getElementById('remote-status').textContent") ?? "no address"); return }
+        let key = await js("const b = document.getElementById('remote-key-show'); b.click(); const k = document.getElementById('remote-key').textContent; b.click(); return k") as? String ?? ""
+        let host = "\(net.text):\(port)", good = "Authorization: Bearer \(key)\r\n"
+        func ask(_ first: String, _ more: String, _ body: String = "") async -> String { await http(net.text, port, "\(first) HTTP/1.1\r\nHost: \(host)\r\n\(more)Content-Length: \(body.utf8.count)\r\n\r\n\(body)") ?? "no answer" }
+        let status = { (answer: String) in String(answer.dropFirst(9).prefix(3)) }
+        let refused = [status(await ask("GET /state", "")), status(await ask("GET /state", "Authorization: Bearer \(key)x\r\n")), status(await ask("GET /state", good + "Origin: http://\(host)\r\n"))]
+        record("no key, a wrong key, a web page: refused (#2271)", refused == ["401", "401", "403"] && key.count == 26, refused)
+        let state = await ask("GET /state", good), guide = await ask("GET /agent.md", good), picture = await ask("GET /screenshot", good)
+        let hello = await ask("POST /mcp", good, #"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"self-test","version":"1"}}}"#)
+        _ = await ask("POST /tools/speed", good, #"{"rate":0.5}"#); let slow = await js("return Number(document.querySelector('[data-speed][aria-pressed=\"true\"]').dataset.speed)") as? Double
+        _ = await ask("POST /tools/speed", good, #"{"rate":1}"#)
+        record("an AI works the app: REST, MCP, the picture (#2271)", status(state) == "200" && state.contains("Yoga 3D City") && guide.contains("start_lesson") && status(picture) == "200" && picture.contains("image/jpeg") && hello.contains("protocolVersion") && slow == 0.5,
+               ["state": status(state), "guide": guide.count, "picture": picture.count, "mcp": status(hello), "speed": slow ?? 0])
+        #if targetEnvironment(simulator)
+        if let hold = CommandLine.arguments.firstIndex(of: "--hold").flatMap({ $0 + 1 < CommandLine.arguments.count ? Double(CommandLine.arguments[$0 + 1]) : nil }), CommandLine.arguments.contains("--remote") {
+            let file = output.deletingLastPathComponent().appendingPathComponent("test-remote.json")
+            try? JSONSerialization.data(withJSONObject: ["address": address, "key": key]).write(to: file); log("  on for \(Int(hold)) s")
+            try? await Task.sleep(nanoseconds: UInt64(hold * 1e9)); try? FileManager.default.removeItem(at: file)
+        }
+        #endif
+        _ = await js("\(toggle).click(); return true"); try? await Task.sleep(nanoseconds: 1_500_000_000)
+        record("turned off, it answers no more (#2271)", await http(net.text, port, "GET /state HTTP/1.1\r\nHost: \(host)\r\n\(good)\r\n") == nil)
+        if was { _ = await js("\(toggle).click(); return true") }
+    }
+    /// One request to an address, plain; the answer as text (its bytes one by one), nil when nobody answers in 20 s.
+    @MainActor private func http(_ to: String, _ port: UInt16, _ request: String) async -> String? {
+        let connection = NWConnection(host: NWEndpoint.Host(to), port: NWEndpoint.Port(rawValue: port)!, using: .tcp), queue = DispatchQueue(label: "yoga2.self-test.http")
+        return await withCheckedContinuation { (done: CheckedContinuation<String?, Never>) in
+            var got = Data(), over = false
+            let end = { if over { return }; over = true; connection.cancel(); done.resume(returning: got.isEmpty ? nil : String(data: got, encoding: .isoLatin1)) }
+            func more() { connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) { data, _, last, error in if let data { got.append(data) }; if last || error != nil { end() } else { more() } } }
+            connection.stateUpdateHandler = { state in switch state { case .ready: connection.send(content: Data(request.utf8), completion: .contentProcessed { _ in }); more(); case .failed, .waiting: end(); default: break } }
+            connection.start(queue: queue); queue.asyncAfter(deadline: .now() + 20, execute: end)
+        }
     }
 
     /// --camera-people (issue 1797: one person close to the phone was told 「畫面中請只留一位練習者」): drawn people (Documents/test-camera,

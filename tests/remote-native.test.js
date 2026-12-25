@@ -26,6 +26,7 @@ test('issue 2271: the iPhone\'s server: off until asked, the rules before the pa
   const server = read('ios/Yoga2/RemoteServer.swift'), view = read('ios/Yoga2/PracticeView.swift');
   assert.match(server, /if on \{ start \{ \} \}/); assert.match(server, /UserDefaults\.standard\.bool\(forKey: Self\.wish\)/, 'nothing kept yet is off');
   assert.ok(server.indexOf('RemoteGuard.refuses(request') < server.indexOf('self.ask(connection, request')); assert.match(server, /RemoteGuard\.onWiFi\(net/); assert.match(server, /headers\["authorization"\] = nil/);
+  assert.match(server, /#if targetEnvironment\(simulator\)\s*let right = name == "lo0"\s*#else\s*let right = name == "en0"\s*#endif/, 'on a phone the Wi-Fi only');
   assert.match(server, /kSecAttrAccessibleWhenUnlockedThisDeviceOnly/); assert.doesNotMatch(server, /\bprint\(|NSLog|os_log|Logger\(/); assert.match(server, /guard message\.frameInfo\.isMainFrame, isPage\(message\.frameInfo\)/);
   assert.match(view, /remote\.isPage = \{ \$0\.securityOrigin\.host == practiceURL\.host/); assert.match(view, /name: RemoteServer\.handlerName/);
   assert.equal(read('ios/Yoga2.xcodeproj/project.pbxproj').match(/NSLocalNetworkUsageDescription/g).length, 2);
