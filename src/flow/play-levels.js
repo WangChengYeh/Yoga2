@@ -50,6 +50,11 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
   // Play mode switched by the level itself (not by the person): playModeChanged ignores these.
   // The practice background, so play mode never keeps a venue's sky as the one to go back to.
   const practiceBackground = scene.background;
+  // The venue alive around the lesson too (crowd, boards), on its own clock; and the town under the tower.
+  const aroundHer = () => {
+    if (venue && !player.playing) { venue.update?.({ idle: performance.now() / 1000 }); if (venue.environment?.texture) scene.environmentIntensity = venue.environment.intensity; }
+    if (venue) overlook.step(venue, town?.gates.find(g => g.id === state.level), { still: pausedAt != null });
+  };
   const mode = on => { if (on && !playMode.active()) scene.background = practiceBackground; driving = true; try { playMode.setMode(on); } finally { driving = false; } };
   // Out of the yoga hall, whoever asks (the button, Tour, 「去第 N 關」): out of its door (第 1 關), facing out (issues 1282, 1285; the person, 2026-12-12: 「離開瑜伽館的時候
   // 就要從瑜伽館門口離開」), with the view over the whole town as out of any building (issue 1317). Standing at that door counts as used, so she does not go straight back in.
@@ -313,6 +318,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       const last = player.leave();
       mode(false); behind.show({ lesson: true });
       player.settleAt(last);
+      aroundHer(); // in this very frame: for one, the lesson had the show's evening sky, and no town under the tower (issue 2253)
       // One whole course a level, in the courses' order (level-course.js).
       const taught = levelCourse(here.id, { order });
       course.use({ id: `level:${here.id}`, from: taught?.id, name: taught ? `${here.name}・${taught.name}` : here.name, lessons: taught?.lessons || [] });
@@ -363,9 +369,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
     ui.update();
     if (Boolean(sound?.blocked) !== soundBlocked) { soundBlocked = !soundBlocked; render(); }
     doors();
-    // The venue alive around the lesson too (crowd, boards), on its own clock.
-    if (venue && !player.playing) { venue.update?.({ idle: performance.now() / 1000 }); if (venue.environment?.texture) scene.environmentIntensity = venue.environment.intensity; }
-    if (venue) overlook.step(venue, town?.gates.find(g => g.id === state.level), { still: pausedAt != null });
+    aroundHer();
     photo.step(player.playing && player.held == null ? { show, time: player.time } : {});
     // The show is over, but she may still be saying its last line (a phone speaks slower than the show's clock):
     // the screen waits for the sentence to end, then one breath more, before it changes to the lesson (issue 420,

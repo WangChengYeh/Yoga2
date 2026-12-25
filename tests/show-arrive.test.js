@@ -38,3 +38,9 @@ test('issue 2253: the page lays it on each frame of the lesson, takes it off bef
   // The show ends inside a frame, after her pose was asked for: that frame is drawn too, and so is one more when the picture's size changes. Her bones stood as before the show in it.
   assert.match(app, /const show = levels\?\.drivesCoach\(\); levels\?\.update\(\); if \(show && !levels\.drivesCoach\(\) && pose && !playMode\?\.active\(\)\) poseLesson\(now\);/); assert.match(app, /else if \(pose && !playMode\?\.active\(\)\) poseLesson\(performance\.now\(\)\);/);
 });
+test('issue 2253: the frame a show ends in already has the lesson\'s sky and the town under the tower', () => {
+  const levels = readFileSync('src/flow/play-levels.js', 'utf8'), mat = levels.slice(levels.indexOf("if (state.phase === 'to-mat')"), levels.indexOf("if (state.phase === 'choose') { playMode.aim"));
+  const at = words => { const i = mat.indexOf(words); assert.ok(i > 0, words); return i; };
+  assert.ok(at('player.leave()') < at('behind.show({ lesson: true })') && at('player.settleAt(last)') < at('aroundHer();'), 'after the venue was moved under her');
+  assert.equal(levels.match(/venue\.update\?\.\(\{ idle/g).length, 1, 'one place does it, for this frame and every other');
+});
