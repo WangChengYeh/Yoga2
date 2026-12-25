@@ -9,11 +9,11 @@ import { sayable } from './level-game.js?v=0.20.71';
 export const SHOW_PAUSE = 'show-button', LATE = 4000;
 
 /** → said(name, { said }): what she answers, or null when it does not apply now. */
-export function createShowSaid({ phase, now = () => performance.now(), player, photo, game, pause, dispatch, render, wardrobe = null }) {
+export function createShowSaid({ phase, taught = () => false /* the lesson was in the middle of it: skipped, the level is done */, now = () => performance.now(), player, photo, game, pause, dispatch, render, wardrobe = null }) {
   const does = {
     show_pause() { if (!pause) return null; pause.hold(SHOW_PAUSE); render(); return '好，先停在這裡，想看再說「繼續」。'; },
     show_resume() { if (player.waitsForTap) { player.begin(); return '好，開始。'; } pause?.release(SHOW_PAUSE); render(); return '好，繼續。'; },
-    show_skip() { dispatch({ type: game().view?.ended ? 'show-done' : 'skip', by: 'said' }); return '好，我們去上課。'; },
+    show_skip() { const done = taught(); dispatch({ type: game().view?.ended ? 'show-done' : 'skip', by: 'said' }); return done ? '好，這一關完成了。' : '好，我們去上課。'; },
     show_end() { if (!game().view?.ended) return null; dispatch({ type: 'show-done', by: 'said' }); return '好。'; }, // the ending's own button
     show_photo() { if (!photo.view.can) return '要到鐵塔上面才能拍照。'; photo.press('take'); return '好，拍一張！'; },
     photo_save() { if (!photo.view.open) return null; const tap = needsTap('存照片'); if (!tap) photo.press('save'); return tap || '好。'; },

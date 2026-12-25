@@ -3,7 +3,7 @@
 export function dice(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
 // Never pressed: they send a report to the server, download gigabytes or a file, or hand over to another program.
-export const NEVER = /^(report-|screen-shot|local-ai-|audio-copy|pack-|task-|coach-reset|app-version|report-dismiss)/;
+export const NEVER = /^(report-|screen-shot|local-ai-|audio-copy|pack-|task-|coach-reset|app-version|report-dismiss|voice-reply-report)/; // the last: two taps, and what she said is a public issue (issue 2423)
 const WEIGHT = { kitten: 4, level: 3, chapter: 2, 'taxi-stop': 3, button: 2, select: 1, turn: 2, zoom: 1, say: 1.5, watch: 2, nothing: .7 };
 // What happens to a phone now and then: rare, so that most of a walk is an ordinary one.
 const EVENTS = { memory: .25, slow: .25, reload: .2 };

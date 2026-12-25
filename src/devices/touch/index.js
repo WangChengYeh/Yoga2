@@ -126,6 +126,7 @@ export function createStageGestures({ element, onTap = () => {}, onRuntime = () 
   };
   const moveFinger = e => {
     if (mine.has(e)) return; const f = fingers.get(e.pointerId); if (!f) return;
+    if (e.pointerType === 'mouse' && e.buttons === 0) { up({ ...lift(e), type: 'pointercancel' }); return; } // let go where nobody heard it, outside the window
     if (f.live) return; // a move: everything behind sees it
     if (Math.abs(e.clientX - f.x) < move.x && Math.abs(e.clientY - f.y) < move.y) { block(e); return; }
     f.live = true; gesture.moved = true; forward('pointerdown', e, e, true); // pressed here, now: the camera starts from this point
@@ -143,8 +144,13 @@ export function createStageGestures({ element, onTap = () => {}, onRuntime = () 
     finish(e, gesture?.most > 1 ? 'pinch' : tap ? 'tap' : gesture?.moved ? 'drag' : long && e.type === 'pointerup' ? 'long' : 'cancel');
     if (tap) { const [x, y] = toStage(f.x, f.y); onTap(x, y, e); }
   };
+  // Let go over a button or the bar, not on the stage: the stage never heard it, the next press ended that old one and did nothing, and the picture turned
+  // with no button down (issue 2431).
+  const lift = e => ({ pointerId: e.pointerId, pointerType: e.pointerType, isPrimary: e.isPrimary, clientX: e.clientX, clientY: e.clientY, stopImmediatePropagation() {}, stopPropagation() {} });
+  const elsewhere = e => { const f = fingers.get(e.pointerId); if (!f || mine.has(e) || host.contains?.(e.target)) return; if (f.live) forward('pointerup', e); up({ ...lift(e), type: 'pointercancel' }); };
+  const page = element.ownerDocument?.defaultView; page?.addEventListener('pointerup', elsewhere, true); page?.addEventListener('pointercancel', elsewhere, true);
   const opts = { capture: true };
   host.addEventListener('pointerdown', down, opts); host.addEventListener('pointermove', moveFinger, opts);
   host.addEventListener('pointerup', up, opts); host.addEventListener('pointercancel', up, opts);
-  return { dispose() { for (const [t, f] of [['pointerdown', down], ['pointermove', moveFinger], ['pointerup', up], ['pointercancel', up]]) host.removeEventListener(t, f, opts); } };
+  return { dispose() { page?.removeEventListener('pointerup', elsewhere, true); page?.removeEventListener('pointercancel', elsewhere, true); for (const [t, f] of [['pointerdown', down], ['pointermove', moveFinger], ['pointerup', up], ['pointercancel', up]]) host.removeEventListener(t, f, opts); } };
 }
