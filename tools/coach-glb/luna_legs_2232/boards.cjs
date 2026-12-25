@@ -1,5 +1,8 @@
 // Compare the three neutral plates and both sides of five lesson holds.
 // Requires sharp and Noto Sans CJK TC. No retouching or local warps.
+const process = require('node:process');
+const console = require('node:console');
+const { Buffer } = require('node:buffer');
 const assert = require('node:assert/strict');
 const { readFile, mkdir } = require('node:fs/promises');
 const { join } = require('node:path');

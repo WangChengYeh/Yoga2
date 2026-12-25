@@ -1,5 +1,8 @@
 // Generate the four #2230 visual comparisons from full-head.mjs screenshots.
 // Requires sharp and Noto Sans CJK TC. No face retouching or shape warping.
+const process = require('node:process');
+const console = require('node:console');
+const { Buffer } = require('node:buffer');
 const assert = require('node:assert/strict');
 const { mkdir } = require('node:fs/promises');
 const { join } = require('node:path');
