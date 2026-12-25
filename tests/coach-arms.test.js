@@ -28,7 +28,7 @@ test('issue 2099: into 三角式 her arms go down without a jump: no wrist moves
     for (const from of [2.8, 35.2]) { was = null; for (let t = from; t < from + .6; t += 1 / 60) { const p = c.at('y1-triangle', t); if (was) for (const i of [15, 16]) { const d = Math.hypot(...p[i].map((x, k) => x - was[i][k])); assert.ok(d < .04, `${path || 'Luna'} ${t.toFixed(2)} s: ${(d * 100).toFixed(1)} cm`); } was = p; } } }
 });
 test('issue 2099: in 下犬式 every coach\'s head hangs off the mat', async () => {
-  for (const path of [undefined, 'public/coaches/man.glb', ORANGE]) { const c = await coach(path); c.at('y1-down-dog', 12); const v = new THREE.Vector3(); let head = Infinity, low = Infinity;
+  for (const path of [undefined, 'public/coaches/man.glb', ORANGE]) { const c = await coach(path); c.at('y1-down-dog', 26); const v = new THREE.Vector3(); let head = Infinity, low = Infinity;
     c.model.traverse((s) => { if (!s.isSkinnedMesh) return; const at = s.skeleton.bones.findIndex((b) => /Head$/.test(b.name)), { position, skinIndex, skinWeight } = s.geometry.attributes;
       for (let i = 0; i < position.count; i++) { let w = 0; for (let k = 0; k < 4; k++) if (skinIndex.getComponent(i, k) === at) w += skinWeight.getComponent(i, k); s.getVertexPosition(i, v).applyMatrix4(s.matrixWorld); low = Math.min(low, v.y); if (w > .8) head = Math.min(head, v.y); } });
     assert.ok(head - low > .025, `${path || 'Luna'}: ${((head - low) * 100).toFixed(1)} cm`); }
