@@ -3,8 +3,8 @@
 // work is done the door finishes within DOOR_FINISH_MS. The stage camera is set anew at the door (issue 847, the person:
 // 「進門時就要重設相機」): from wherever the person had turned it, the way there went through the houses. It starts over
 // the street in front of the door, RISE up, and comes straight down to it in CAM_MS.
-import { TOWN } from '../coach/roam/level-layout.js?v=0.20.67';
-import { reducedMotion } from '../devices/display/motion.js?v=0.20.67';
+import { TOWN } from '../coach/roam/level-layout.js?v=0.20.68';
+import { reducedMotion } from '../devices/display/motion.js?v=0.20.68';
 
 const DOOR_MS = 5000, DOOR_FINISH_MS = 600, CAM_MS = 900, RISE = 3;   // the leaves and how far they turn: level-gates.js
 // Where the camera stands: on the far sidewalk of the street before the door (issue 1311: the walkways are narrower, a fixed
