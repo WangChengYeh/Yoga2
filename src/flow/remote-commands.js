@@ -2,8 +2,8 @@
 // Every command goes the way its button or its spoken word goes; the town's and the levels' are the coach's own tools (coach/talk/coach-tools.js).
 // Not here, on purpose: the camera and the microphone, 回報問題 (it uploads publicly), anything that deletes or uploads the person's
 // things, the server's own switch and key.
-import { COACH_TOOLS, LEVEL_TOOLS, describeTool, parseShowPhrase } from '../coach/talk/coach-tools.js?v=0.20.55';
-import { SPEEDS } from '../coach/lesson/course.js?v=0.20.55';
+import { COACH_TOOLS, LEVEL_TOOLS, describeTool, parseShowPhrase } from '../coach/talk/coach-tools.js?v=0.20.56';
+import { SPEEDS } from '../coach/lesson/course.js?v=0.20.56';
 
 const none = { type: 'object', properties: {}, additionalProperties: false };
 const takes = (properties, required = Object.keys(properties)) => ({ type: 'object', properties, required, additionalProperties: false });
