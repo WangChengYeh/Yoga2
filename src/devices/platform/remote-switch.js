@@ -39,5 +39,5 @@ export function setupRemoteSwitch({ document, ask = remoteNative(document.defaul
   $('remote-key-new').addEventListener('click', () => { seen = false; void tell('new-key').then(() => { $('remote-status').textContent = '換了一把 key，舊的不能用了。'; }); });
   $('remote-copy').addEventListener('click', async () => { await tell('look'); if (!now.address) return; /* the Wi-Fi went meanwhile: the line says so */ const done = await copy(introduction(now)); $('remote-status').textContent = done === false ? '沒複製成，請按「看 key」自己抄。' : '複製好了，貼給你的 AI。裡面有 key，只給你信任的。'; });
   card.hidden = false; void tell('look');
-  return { look: () => tell('look'), get on() { return Boolean(now.on); } };
+  return { look: () => { seen = false; return tell('look'); } /* the menu opened again: the key is covered */, get on() { return Boolean(now.on); } };
 }

@@ -12,7 +12,7 @@ const REFUSED=['NotAllowedError','SecurityError','PermissionDeniedError'];
 /** No camera to open: asked again only when the person turns it on or comes back (one may be plugged in by then), not every few seconds (issue 2122). */
 const MISSING=['NotFoundError','OverconstrainedError'];
 const who=()=>spaced(coachCalled()).trimStart(),hi=()=>`和${spaced(coachCalled())}打招呼`;
-export function setupDefaultMedia({need=()=>({camera:true,mic:true}) /* does the program have a use for them now? */,soundWanted=()=>true,document,camera,voice,onError=()=>{},wishStore=mediaWishStore(undefined,undefined,false) /* not asked for until the person says: media-wish.js */,micStore=mediaWishStore(undefined,MIC_KEY),everyMs=3000,setInterval=globalThis.setInterval}){
+export function setupDefaultMedia({outside=()=>false /* another AI may operate the app (flow/remote.js): a lesson may be its doing */,need=()=>({camera:true,mic:true}) /* does the program have a use for them now? */,soundWanted=()=>true,document,camera,voice,onError=()=>{},wishStore=mediaWishStore(undefined,undefined,false) /* not asked for until the person says: media-wish.js */,micStore=mediaWishStore(undefined,MIC_KEY),everyMs=3000,setInterval=globalThis.setInterval}){
  const audioRetry=el(document, 'audio-retry'),hello=el(document, 'coach-hello'),root=el(document, 'media-startup'),button=el(document, 'media-start'),status=el(document, 'media-start-status');
  let attempted=false,disposed=false;
  /** The camera cannot be had: the person's mouth is not seen, so nothing said is heard (devices/mic/rules.js, rule 2). */
@@ -99,11 +99,12 @@ export function setupDefaultMedia({need=()=>({camera:true,mic:true}) /* does the
  // The first 「開始帶練」 is the wish while nothing was said yet: the camera and the microphone are asked for here, inside the tap,
  // and not when the app opens (media-wish.js). Said before, on or off, it changes nothing.
  // A lesson that starts any other way (Tour, Yoga, a level, a spoken 「開始」) is the same wish: begun() (app.js, each frame a lesson plays).
- const begin=()=>{if(wishStore.decided===false)set(true);};
+ // While another AI may operate the app only the person's own press is (docs/REMOTE.md: 打開相機只有使用者自己).
+ const begin=event=>{if(outside()&&event?.isTrusted!==true)return;if(wishStore.decided===false)set(true);};
  for(const id of ['stage-play','play'])el(document,id)?.addEventListener('click',begin);
  // begun() is called from the animation loop, not a tap (#1664): the wish, but no tappedAt — a camera the iPhone blocks for want of
  // a tap is not the person's 「不允許」.
- const begunNoTap=()=>{if(disposed||wishStore.decided!==false)return;wishStore.set(true);refused=false;cameraTried=micTried=0;retryNext=true;check();};
+ const begunNoTap=()=>{if(disposed||wishStore.decided!==false||outside())return;wishStore.set(true);refused=false;cameraTried=micTried=0;retryNext=true;check();};
  for(const id of ['mic-toggle','voice-toggle'])el(document,id)?.addEventListener('click',()=>{if(!refusedTap('mic-toggle'))setMic(!(wishStore.value&&micStore.value));});
  onDocument(document,'click',event=>{prime(event);retryInTap(event);},{capture:true});
  // Any tap: what the wish wants but is closed is started inside the tap, where iPhone allows it (a
@@ -130,6 +131,8 @@ export function setupDefaultMedia({need=()=>({camera:true,mic:true}) /* does the
  const timer=setInterval?.(()=>{if(!document.hidden)check();},everyMs);timer?.unref?.(); // (Node tests: do not keep the process alive)
  refresh();start();
  return {refresh,start,check,set,setMic,setCamera,
+  /** The microphone's own wish, whatever the camera's is; keepMic: put back as it was, without turning the camera on (flow/remote.js). */
+  get micOwn(){return micStore.value;},keepMic(on){if(disposed)return;micStore.set(on);check();},
   /** A lesson has begun, however it was started: while the person has not said yet, that is the wish (media-wish.js). */
   begun:begunNoTap,
   // A show stops listening while it plays and lets go after (the microphone open and the sound used are two things).

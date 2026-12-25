@@ -37,7 +37,7 @@ export function createBorrowed({ storage = globalThis.localStorage, set }) {
 }
 
 /** state: the playback; levels(), playMode(), voice(): read when asked (they load late); draw() → the stage's canvas just drawn, or null; view(side): the lesson's views. */
-export function setupRemote({ document, window, version, state, dispatch, lessonPanel, menu, levels, playMode, voice, view, draw, coachName = () => null, onRuntime = () => {}, pose = () => null /* the pose panel */, media = () => null /* flow/default-media.js */, sensors = () => null /* human and coach, as the app's own AI has them */, effort = () => '', quietAI = () => {} /* the app's own AI is not wanted now */, device = () => ({}) }) {
+export function setupRemote({ document, window, version, state, dispatch, lessonPanel, menu, levels, playMode, voice, view, draw, coachName = () => null, onRuntime = () => {}, pose = () => null /* the pose panel */, media = () => null /* flow/default-media.js */, sensors = () => null /* human and coach, as the app's own AI has them */, effort = () => '', quietAI = () => {} /* the app's own AI is not wanted now */, onOpen = () => {} /* an AI may come in now, or not any more */, device = () => ({}) }) {
   const inTown = () => Boolean(playMode()?.active()) && !levels()?.inLevel(), inHall = () => !playMode()?.active() && !levels()?.inLevel() && !levels()?.tourRunning;
   const phase = () => levels()?.state.phase ?? 'map', inLesson = () => state.ready && (levels()?.inLevel() ? phase() === 'lesson' : !inTown());
   const press = id => el(document, id)?.click();
@@ -47,8 +47,10 @@ export function setupRemote({ document, window, version, state, dispatch, lesson
   const video = () => { const v = el(document, 'camera-video'); return pose()?.mediaStatus?.open && v?.readyState >= 2 && !v.paused ? v : null; };
   // While an AI takes the camera's picture or what was said, the person sees it.
   const takes = what => { const chip = el(document, 'ai-takes'); if (!chip) return; chip.textContent = `外部 AI 正在看${what}`; chip.hidden = false; window.clearTimeout(mark); mark = window.setTimeout(() => { chip.hidden = true; }, SHOWN); };
-  const is = what => (what === 'microphone' ? Boolean(media()?.micWish) : !aiQuiet);
-  const borrowed = createBorrowed({ set: (what, on) => { if (what === 'microphone') { if (!on || media()?.wish) media()?.setMic(on); return; } aiQuiet = !on; quietAI(aiQuiet); if (on) voice()?.startAI?.(); else voice()?.stopAI?.('外部 AI 連著，App 自己的 AI 先關著。連線結束會自己打開。'); } });
+  const is = what => (what === 'microphone' ? Boolean(media()?.micOwn) /* its own switch: with the camera off too */ : !aiQuiet);
+  const borrowed = createBorrowed({ set: (what, on) => { if (what === 'microphone') { if (!on || media()?.wish) media()?.setMic(on); else media()?.keepMic(on); /* the camera is off: as it was once that is on again */ return; } aiQuiet = !on; quietAI(aiQuiet); if (on) voice()?.startAI?.(); else voice()?.stopAI?.('外部 AI 連著，App 自己的 AI 先關著。連線結束會自己打開。'); } });
+  // The app's own AI as it is, its talk from the moment the person agreed on, as everything else that was said (remote-diary.js).
+  const earlier = new Set(), ownAI = () => { const ai = voice()?.localAI; return ai ? { ...ai, talk: (ai.talk ?? []).filter(m => !earlier.has(m.who + m.text)) } : null; };
   const giveBack = () => borrowed.giveBack(is);
   const poseNow = () => { const s = sensors() || {}; return { at: Date.now(), camera: pose()?.mediaStatus?.phase ?? 'off', scores: pose()?.scores ?? null, says: pose()?.summary?.message ?? null, person: s.human ?? null, coach: s.coach ?? null }; };
   const lessonBlock = (l, i) => ({ part: 'lesson', number: i + 1, id: l.id, name: l.name, english: l.english, seconds: l.duration, about: l.description, tips: l.tip, breath: l.breath, hold: l.hold, muscles: l.muscle, caution: l.caution, cue: l.poseCue, steps: (l.guidance || []).map(([at, says]) => ({ at, says })), checks: (l.checks || []).map(({ measure, min, max, say }) => ({ measure, min, max, says: say })) });
@@ -59,7 +61,7 @@ export function setupRemote({ document, window, version, state, dispatch, lesson
     context: ({ since, next }) => {
       if (next) return pages.page(next); takes('姿勢和說過的話');
       const at = Date.now(), new_ = diary.since(since), s = app.state();
-      return pages.first(at, [{ part: 'now', ...s, muscles_now: effort() || null, settings: { power_saving: button('quality').on, skeleton: box('coach-skeleton-toggle').on, body_marks: box('body-marks-toggle').on, coach_voice: Boolean(voice()?.audible), camera: Boolean(pose()?.mediaStatus?.open), microphone: is('microphone') }, app_ai: voice()?.localAI ?? null, device: { ...device(), time: new Date(at).toString() } },
+      return pages.first(at, [{ part: 'now', ...s, muscles_now: effort() || null, settings: { power_saving: button('quality').on, skeleton: box('coach-skeleton-toggle').on, body_marks: box('body-marks-toggle').on, coach_voice: Boolean(voice()?.audible), camera: Boolean(pose()?.mediaStatus?.open), microphone: Boolean(media()?.micWish) }, app_ai: ownAI(), device: { ...device(), time: new Date(at).toString() } },
         ...(since ? [] : [{ part: 'course', id: courseOf(COURSE), name: COURSE.name, movements: LESSONS.length, seconds: COURSE_DURATION }, ...LESSONS.map(lessonBlock)]),
         { part: 'pose', ...poseNow() }, ...chunks('poses', new_.poses, 60), ...chunks('talk', new_.talk, 40)]);
     },
@@ -93,12 +95,13 @@ export function setupRemote({ document, window, version, state, dispatch, lesson
   window.__yoga2Remote = { handle, handleFor: (id, request) => handle(request).then(a => giveAnswer(id, a, window)) };
   // Nobody can come in any more: the list ends, and what was borrowed goes back. Also when an AI has asked nothing for ten minutes, and what an
   // app that was killed had not given back.
-  const open = { wifi: false, cloud: false }, opened = (way, on) => { open[way] = on; const any = open.wifi || open.cloud; diary.turn(any); if (!any) giveBack(); else if (!aiQuiet) borrowed.again('app-ai'); };
+  const open = { wifi: null, cloud: null } /* null: has not said yet */, opened = (way, on) => { open[way] = on; const any = Boolean(open.wifi || open.cloud); if (!any && Object.values(open).includes(null)) return; /* the other one may be on: a page loaded for another course */ if (any && !diary.on) for (const m of voice()?.localAI?.talk ?? []) earlier.add(m.who + m.text); diary.turn(any); onOpen(any); if (!any) giveBack(); else if (!aiQuiet) borrowed.again('app-ai'); };
   window.setInterval(() => {
     if (borrowed.any && Date.now() - asked > IDLE) giveBack();
     if (diary.on && state.playing && pose()?.scores) diary.pose({ lesson: courseFrame(state.time).lesson.id, second: Math.round(state.time), ...pose().scores, says: pose().summary?.message });
   }, LOOK);
   const control = setupRemoteSwitch({ document, onRuntime, onState: on => opened('wifi', on) }), cloud = setupCloudSwitch({ document, win: window, onRuntime, onState: on => opened('cloud', on) });
+  if (!control) open.wifi = false; if (!cloud) open.cloud = false;
   el(document, 'practice-settings')?.addEventListener('toggle', () => { if (menu.open) { void control?.look(); void cloud?.look(); } }); // another Wi-Fi since: the address as it is now
   return { http, commands, control, cloud, said: diary.said };
 }

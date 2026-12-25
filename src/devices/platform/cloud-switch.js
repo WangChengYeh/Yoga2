@@ -1,5 +1,5 @@
 // 裝置・讓雲端的 AI 操作的開關 (docs/REMOTE.md, issue 2297): in the ⋯ menu, beside the one for the Wi-Fi (remote-switch.js), over the same bridge:
-//   { do: 'cloud-look' | 'cloud-on' | 'cloud-off' | 'cloud-pair' (typed) | 'cloud-code' | 'cloud-new-key' }
+//   { do: 'cloud-look' (asks the host again) | 'cloud-now' (what the app knows, nobody asked) | 'cloud-on' | 'cloud-off' | 'cloud-pair' (typed) | 'cloud-code' | 'cloud-new-key' }
 //     → { offered, on, paired, up, url (what the AI's connector is given, from the host), ais: [who is logged in], problem, code, lasts (seconds) }
 // and the app sends the event 'app-cloud' when something changed by itself (the host answered, the line broke). Not offered in an App Store install:
 // it is for the owner's own phone. The codes stand here only while the person looks, and go to no log and no report.
@@ -23,13 +23,13 @@ export function setupCloudSwitch({ document, win = document.defaultView, ask = r
   };
   const tell = async (what, typed) => {
     try { now = await ask(what, typed) || {}; } catch { now = {}; }
-    if (what !== 'cloud-look') onRuntime('remote', { phase: what, code: now.problem ? 'problem' : 'ok' }); show(); onState(Boolean(now.on));
+    if (!['cloud-look', 'cloud-now'].includes(what)) onRuntime('remote', { phase: what, code: now.problem ? 'problem' : 'ok' }); show(); onState(Boolean(now.on));
   };
   $('cloud-toggle').addEventListener('change', async () => { asked = sure = false; if (!$('cloud-toggle').checked) return tell('cloud-off'); $('cloud-toggle').checked = false; if (await consent(document)) await tell('cloud-on', AGREED); });
   $('cloud-pair').addEventListener('submit', event => { event.preventDefault(); const typed = $('cloud-pair-code').value.trim(); if (!typed) return; $('cloud-pair-code').value = ''; void tell('cloud-pair', typed); });
   $('cloud-url-copy').addEventListener('click', async () => { if ($('cloud-url-copy').disabled) return; $('cloud-url-note').textContent = await copy(now.url) === false ? '沒複製成，請按住網址自己複製。' : '複製好了，貼到 AI 的「新增自訂連接器」。'; });
   $('cloud-code').addEventListener('click', () => { asked = true; void tell('cloud-code'); });
   $('cloud-new-key').addEventListener('click', () => { if (!sure) { sure = true; show(); return; } asked = sure = false; void tell('cloud-new-key'); });
-  win?.addEventListener?.('app-cloud', () => void tell('cloud-look')); void tell('cloud-look');
+  win?.addEventListener?.('app-cloud', () => void tell('cloud-now')); /* 'cloud-look' asks the host, whose answer is this event again: round and round, ten times a second */ void tell('cloud-look');
   return { look: () => { asked = sure = false; return tell('cloud-look'); }, get on() { return Boolean(now.on); } };
 }

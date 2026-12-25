@@ -162,8 +162,8 @@ export function bodyMetrics(world, { points = null, aspect = 1, standing = null,
     const knees = Math.abs(points[25].x - points[26].x), ankles = Math.abs(points[27].x - points[28].x);
     // #1670: feet together (ankles' gap near 0) made any noise a cave-in. Judged only with the feet at least half the shoulders'
     // width apart (KNEES_IN_MIN_FEET), as a squat stands.
-    // Straight legs with the feet apart have the knees closer than the ankles too: only from half her way down on.
-    if (ankles * aspect / spread(points, aspect) >= KNEES_IN_MIN_FEET && facesPhone(points, aspect) && 180 - out.knee >= (180 - target.knee) / 2) out.kneesIn = Math.max(0, 1 - knees / ankles - KNEES_STRAIGHT * Math.max(0, 1 - (180 - out.knee) / (180 - target.knee)));
+    // Straight legs with the feet apart have the knees closer than the ankles too: only from where the depth is held as right on (pose-compare.js: .5, or .6, less CLOSE_WHOLE).
+    if (ankles * aspect / spread(points, aspect) >= KNEES_IN_MIN_FEET && facesPhone(points, aspect) && 180 - out.knee >= (180 - target.knee) * (target.shallow ? .36 : .44)) out.kneesIn = Math.max(0, 1 - knees / ankles - KNEES_STRAIGHT * Math.max(0, 1 - (180 - out.knee) / (180 - target.knee)));
   }
   // #1748: only facing the phone. Side-on (a lunge, warrior I seen from the side) the front knee sits behind or past its ankle
   // in the picture, not toward the middle. The shoulders turn with the hips, so the hips' width is set against the trunk's length
