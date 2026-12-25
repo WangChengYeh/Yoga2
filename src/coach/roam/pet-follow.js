@@ -5,8 +5,8 @@
 // its head turned to her wherever she goes; it does not run after her.
 // createPetFollow({ make }) → { group, set(pet | null), update(time, her: { x, z, heading, y? }, hidden, seat: { x, z } | null), get spot }.
 import * as THREE from 'three';
-import { kitten } from '../../show-kit/kitten.js?v=0.20.59';
-import { lineIsClear } from '../../show-kit/sight.js?v=0.20.59';
+import { kitten } from '../../show-kit/kitten.js?v=0.20.60';
+import { lineIsClear } from '../../show-kit/sight.js?v=0.20.60';
 
 export const PET = Object.freeze({ side: .55, behind: .7, near: .25, walk: 1.1, run: 2.6, far: 6, size: 1.6 });
 // In a level her mat is at the origin and she faces +z (the camera). Its seat there: the first clear floor (nothing standing on it
