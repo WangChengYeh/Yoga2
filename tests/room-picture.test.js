@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { createBars } from '../src/devices/bars/index.js';
 import { createStageCamera, PLAY_FOV } from '../src/devices/stage-camera/index.js';
-import { BODY, closeShot, nameSpan, rowShot } from '../src/devices/stage-camera/director.js';
+import { BODY, LEAP, closeShot, nameSpan, rowShot } from '../src/devices/stage-camera/director.js';
 import { createClearPicture } from '../src/flow/rooms.js';
 
 const rect = (left, top, right, bottom) => ({ getBoundingClientRect: () => ({ left, top, right, bottom, width: right - left, height: bottom - top }) });
@@ -31,9 +31,9 @@ test('issue 1220: the room\'s name on its wall is whole: under the buttons along
 });
 test('issue 1013: the end of a level on a phone lying down: all of her is above the bar', () => {
   const [w, h] = [926, 428], canvas = { ...rect(0, 0, w, h), clientWidth: w, clientHeight: h }, camera = new THREE.PerspectiveCamera(PLAY_FOV, w / h, .1, 100), stageCamera = createStageCamera({ camera });
-  camera.position.set(0, 1, 5); camera.updateMatrixWorld(); const middle = () => (1 - new THREE.Vector3(0, 1, 0).project(camera).y) / 2 * h, was = middle();
+  const shot = closeShot(0, PLAY_FOV); camera.position.set(...shot.pos); camera.lookAt(...shot.target); camera.updateMatrixWorld(); const px = y => (1 - new THREE.Vector3(0, y, 0).project(camera).y) / 2 * h, middle = () => px(1), was = middle();
   const clear = createClearPicture({ stageCamera, picture: { canvas }, bars: createBars({ getElementById: id => (id === 'level-panel' ? rect(12, 352, 914, 412) : null) }), now: () => 0 });
-  clear('result'); assert.ok(Math.abs(was - middle() - 38) < .5, 'up by half of what the bar covers'); clear('map'); assert.ok(Math.abs(middle() - was) < .5);
+  clear('result'); assert.ok(px(0) < 352 && px(BODY) > 0, `her feet over the bar, her head in the picture: ${px(BODY).toFixed(0)} to ${px(0).toFixed(0)}`); clear('map'); assert.ok(Math.abs(middle() - was) < .5);
 });
 test('issue 1220: a room is named once on the bar', () => {
   assert.match(readFileSync(new URL('../src/flow/level-panel.js', import.meta.url), 'utf8'), /doing === here\.name \? ''/);
@@ -77,4 +77,14 @@ test('issue 2147: in a room on an upright phone its name stays clear of the butt
     assert.ok(top - above >= 12, `${w} x ${h}: the buttons end at ${above}, the name begins at ${top.toFixed(0)}`);
   }
   const camera = view(390, 844); assert.ok(Math.abs((1 - new THREE.Vector3(0, 3.01, -2.4).project(camera).y) / 2 - nameSpan(390 / 844)) < .001, 'nameSpan is what the camera shows');
+});
+
+test('issue 2259: at a level\'s end she jumps with her hands up: hands and feet are in the picture at the top of the leap, on every screen; then it comes near again, smoothly', () => {
+  for (const [w, h, bar, top] of [[844, 390, 66, 0], [926, 428, 76, 0], [390, 844, 146, 60], [430, 932, 146, 107]]) {
+    const canvas = { ...rect(0, 0, w, h), clientWidth: w, clientHeight: h }, camera = new THREE.PerspectiveCamera(PLAY_FOV, w / h, .1, 100), shot = closeShot(0, PLAY_FOV); camera.position.set(...shot.pos); camera.lookAt(...shot.target); camera.updateMatrixWorld();
+    let t = 0, leaps = true; const px = y => (1 - new THREE.Vector3(0, y, 0).project(camera).y) / 2 * h, clear = createClearPicture({ stageCamera: createStageCamera({ camera }), picture: { canvas }, bars: { above: () => top, covers: () => bar, cardBeside: () => 0 }, leaping: () => leaps, now: () => t });
+    clear('result'); const say = `${w}×${h}: ${px(LEAP).toFixed(0)} to ${px(0).toFixed(0)}`; assert.ok(px(LEAP) >= top && px(0) <= h - bar, say); assert.ok(px(0) - px(BODY) > (h - bar - top) * .55, `still near: ${say}`);
+    leaps = false; let was = px(0) - px(BODY); for (let i = 0; i < 60; i++) { t += 16.7; clear('result'); const tall = px(0) - px(BODY); assert.ok(tall >= was - .5 && tall < was * 1.04, `nearer a little at a time (${i})`); was = tall; }
+    assert.ok(px(BODY) >= top && px(0) <= h - bar);
+  }
 });
