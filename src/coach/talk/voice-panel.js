@@ -126,6 +126,7 @@ export function setupVoicePanel({ outside=()=>null /* the LLM on the owner's Mac
     onFailure:(module,code,data)=>failureLog?.record(module,code,data),
     // While the AI answers, only a fixed command (暫停, 慢一點, 下一個動作…) cuts in; other talk waits.
     mouthOpen,mouthUnseen,offered:()=>play?.offered?.()||[],
+    stops:heard=>classifyUtterance(asked(heard))==='pause',
     holdWhileThinking:heard=>{const text=asked(heard);return !goes(text)&&!classifyControl(text)&&['unknown','hello'].includes(classifyUtterance(text));}, // 「回地圖」「去健身房」 too: whoever leaves does not wait for an answer
     Recognition,refreshRecognitionAfterSpeech:true,Utterance:speech.Utterance,synthesis:speech.synthesis,soundSettles:()=>speech.settles||0,
     // Android speaks through the app's own TextToSpeech (tts-shim.js), which needs no tap on the page:

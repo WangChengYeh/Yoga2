@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 const read = f => readFileSync(f, 'utf8'), J = 'java/io/github/wangchengyeh/yoga2';
 test('issue 2084: only the dev version reads what a test asks when it starts the app', () => {
   const store = read(`android/app/src/release/${J}/TestStart.java`), dev = read(`android/app/src/debug/${J}/TestStart.java`), main = read(`android/app/src/main/${J}/MainActivity.java`);
-  assert.doesNotMatch(store, /Extra\(|getData|getAction/); assert.equal(store.match(/return (false|"");/g).length, 3, 'nothing, however it is started');
+  assert.doesNotMatch(store, /Extra\(|getData|getAction/); assert.equal(store.match(/return (false|"");/g).length, 4, 'nothing, however it is started');
   const asks = s => [...s.matchAll(/static (?:boolean|String) (\w+)\(/g)].map(m => m[1]);
   assert.deepEqual(asks(store), asks(dev), 'the same questions in both');
   for (const q of asks(dev)) assert.ok(main.includes(`TestStart.${q}(getIntent())`), q);

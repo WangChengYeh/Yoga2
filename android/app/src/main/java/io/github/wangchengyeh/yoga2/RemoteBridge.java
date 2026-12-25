@@ -3,6 +3,7 @@ package io.github.wangchengyeh.yoga2;
 import android.content.Context;
 import android.util.Base64;
 import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
 import android.webkit.WebView;
 import java.io.File;
 import java.io.FileInputStream;
@@ -28,19 +29,26 @@ final class RemoteBridge {
      *  the words agreed to, so whoever had it on before them starts with it off. */
     private final File wish, keyFile;
     private final RemoteServer server = new RemoteServer(RemoteBridge::wifi, this::key, this::askPage, LONGEST);
+    /** The line to the owner's host, for an AI in the cloud and for the LLM on their Mac: only the dev version has one (src/debug; the store's is empty). */
+    private final CloudLink cloud;
     private boolean front, released;
     private String kept, problem;
 
-    RemoteBridge(Context context, WebView webView) {
+    RemoteBridge(Context context, WebView webView, String cloudHost) {
         this.webView = webView;
         wish = new File(context.getNoBackupFilesDir(), "remote.on." + RemoteGuard.AGREED);
         keyFile = new File(context.getNoBackupFilesDir(), "remote.key");
+        cloud = new CloudLink(context.getNoBackupFilesDir(), cloudHost, new CloudLink.Page() {
+            public void ask(int number, String request) { toPage(number, request); }
+            public void changed() { run("window.dispatchEvent(new Event('app-cloud'))"); }
+            public void later(int number, String answer) { run("window.__yoga2Remote?.later?.(" + number + "," + answer + ")"); }
+        });
     }
 
-    /** The page's menu: look, on, off, new-key → { on, address, key, problem } as JSON. */
-    @JavascriptInterface public synchronized String ask(String what, String typed) throws JSONException {
-        // The line for an AI in the cloud (issue 2297) is the iPhone's only; the menu asks for it over this one bridge.
-        if (what != null && what.startsWith("cloud-")) return new JSONObject().put("offered", false).toString();
+    /** The page's menu: look, on, off, new-key → { on, address, key, problem } as JSON; cloud-… → CloudLink's, where {"later":true} says that the answer
+     *  comes by this number (window.__yoga2Remote.later). */
+    @JavascriptInterface public String ask(String what, String typed, int number) throws JSONException { return what != null && what.startsWith("cloud-") ? cloud.ask(what, typed, number) : wifiAsk(what, typed); }
+    private synchronized String wifiAsk(String what, String typed) throws JSONException {
         switch (what == null ? "" : what) {
             case "on": if (RemoteGuard.AGREED.equals(typed) && write(wish, "")) listen(); break;
             case "off": wish.delete(); problem = null; server.stop(); break;
@@ -58,6 +66,7 @@ final class RemoteBridge {
 
     /** The page's answer to request number: { status, type, body, base64?, headers? } as JSON. */
     @JavascriptInterface public void answer(int number, String text) {
+        if (number < 0) { cloud.answer(number, text); return; } // the cloud's questions count down from 0, the Wi-Fi's up: an answer never goes to the other one
         try {
             JSONObject said = new JSONObject(text), more = said.optJSONObject("headers");
             String body = said.getString("body"); Map<String, String> headers = new HashMap<>();
@@ -69,10 +78,10 @@ final class RemoteBridge {
 
     /** The first thing a new page says (MainActivity's first script). Said by the page itself: the one before still takes requests after the new one is
      *  asked for, and they are lost with it. */
-    @JavascriptInterface public void fresh() { server.pageGone(); }
+    @JavascriptInterface public void fresh() { server.pageGone(); cloud.pageGone(); }
 
-    synchronized void front() { front = true; listen(); }
-    synchronized void back() { front = false; server.stop(); }
+    synchronized void front() { front = true; listen(); cloud.front(); }
+    synchronized void back() { front = false; server.stop(); cloud.back(); }
     synchronized void release() { released = true; back(); }
 
     private void listen() { if (front && wish.exists()) problem = server.start(RemoteServer.PORTS) ? null : "打不開，請重新開啟 App 再試。"; }
@@ -81,12 +90,15 @@ final class RemoteBridge {
     private void askPage(int number, RemoteGuard.Request request, String body) {
         Map<String, String> headers = new HashMap<>(request.headers()); headers.remove("authorization");
         try {
-            String asked = new JSONObject().put("method", request.method()).put("path", request.path()).put("headers", new JSONObject(headers)).put("body", body).toString();
-            webView.post(() -> {
-                synchronized (this) { if (released) return; }
-                webView.evaluateJavascript("window.__yoga2Remote?.handleFor?(window.__yoga2Remote.handleFor(" + number + "," + asked + "),true):false", done -> { if (!"true".equals(done)) server.loading(number); });
-            });
+            toPage(number, new JSONObject().put("method", request.method()).put("path", request.path()).put("headers", new JSONObject(headers)).put("body", body).toString());
         } catch (JSONException wrong) { server.loading(number); }
+    }
+    private void toPage(int number, String asked) {
+        run("window.__yoga2Remote?.handleFor?(window.__yoga2Remote.handleFor(" + number + "," + asked + "),true):false", done -> { if ("true".equals(done)) return; if (number < 0) cloud.answer(number, null); else server.loading(number); });
+    }
+    private void run(String script) { run(script, null); }
+    private void run(String script, ValueCallback<String> done) {
+        webView.post(() -> { synchronized (this) { if (released) return; } webView.evaluateJavascript(script, done); });
     }
 
     private synchronized String key() {
