@@ -36,7 +36,6 @@ final class CloudLink: NSObject {
     // All on the main queue.
     private var line: URLSessionWebSocketTask?, up = false, tries = 0, answering = 0, again: DispatchWorkItem?, pinging: Timer?
     private var problem: String?, code: (text: String, until: Date)?, ais: [String] = [], url = "" // for the AI, as the host says it
-    private var mac: Bool?, asks: [String: ([String: Any]) -> Void] = [:] // has the host an LLM of its own (「用我的 Mac 當 AI」); what the person said, on its way to it and back
     private var on: Bool { get { UserDefaults.standard.bool(forKey: Self.wish) } set { UserDefaults.standard.set(newValue, forKey: Self.wish) } }
 
     func front() { if Self.offered, on, line == nil { call() } }
@@ -51,14 +50,12 @@ final class CloudLink: NSObject {
         case "cloud-pair": pair(typed ?? "") { done(self.state) }
         case "cloud-code": code = nil; send(["do": "code"]); done(state)
         case "cloud-new-key": code = nil; if up { send(["do": "new-key"]) } else { problem = "連上主機才能換 key。" }; done(state)
-        case "cloud-ask": askMac(typed ?? "", done)
         case "cloud-now": done(state) // after `changed`: asking the host here would change it again, without an end
         default: if up { send(["do": "state"]) } else if on, line == nil, CloudKey.current != nil { call() }; done(state) // the menu opened: tried now, not at its next turn
         }
     }
     private var state: [String: Any] {
         var out: [String: Any] = ["offered": true, "on": on, "paired": CloudKey.current != nil || CloudKey.unread, "up": up, "ais": ais, "url": url]
-        if let mac { out["mac"] = mac }
         if CloudKey.unread { out["problem"] = "現在讀不到這支手機存的配對，不用重新配對。解鎖手機，再打開選單。" } else if let problem { out["problem"] = problem }
         if let code, code.until > Date() { out["code"] = code.text; out["lasts"] = Int(code.until.timeIntervalSinceNow) }
         return out
@@ -103,16 +100,8 @@ final class CloudLink: NSObject {
         if let id = said["id"] as? String { return answer(id, said, line) }
         if let key = said["key"] as? String { CloudKey.keep(key) }
         if let text = said["code"] as? String { code = (text, Date().addingTimeInterval((said["lasts"] as? NSNumber)?.doubleValue ?? 300)) }
-        if let state = said["state"] as? [String: Any] { ais = state["ais"] as? [String] ?? []; url = state["url"] as? String ?? ""; mac = state["mac"] as? Bool }
-        if let ask = said["asked"] as? String { asks.removeValue(forKey: ask)?(said); return }
+        if let state = said["state"] as? [String: Any] { ais = state["ais"] as? [String] ?? []; url = state["url"] as? String ?? "" }
         changed()
-    }
-    /// What the person said, to the LLM on the owner's Mac (docs/REMOTE.md 「用我的 Mac 當 AI」): the page's JSON goes as it is, and the answer comes back by its number.
-    /// The page has the switch and asked for the consent; this only goes where the line goes, to the host this phone is paired with.
-    private func askMac(_ typed: String, _ done: @escaping ([String: Any]) -> Void) {
-        guard up, line != nil, typed.utf8.count <= 1_200_000, var asked = (try? JSONSerialization.jsonObject(with: Data(typed.utf8))) as? [String: Any] else { return done(["failed": "away"]) }
-        let id = UUID().uuidString; asked["do"] = "ask"; asked["ask"] = id; asks[id] = done; send(asked)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 23) { [weak self] in self?.asks.removeValue(forKey: id)?(["failed": "slow"]) }
     }
     /// A question of an AI's, to the page. Only MCP comes this way.
     private func answer(_ id: String, _ said: [String: Any], _ line: URLSessionWebSocketTask) {
@@ -139,7 +128,7 @@ final class CloudLink: NSObject {
         let next = DispatchWorkItem { [weak self] in self?.call() }; again = next
         DispatchQueue.main.asyncAfter(deadline: .now() + [1, 2, 5, 10, 30][min(tries, 4)], execute: next); tries += 1
     }
-    private func drop() { pinging?.invalidate(); pinging = nil; let was = line; line = nil; up = false; was?.cancel(with: .goingAway, reason: nil); let left = asks; asks = [:]; left.values.forEach { $0(["failed": "away"]) } }
+    private func drop() { pinging?.invalidate(); pinging = nil; let was = line; line = nil; up = false; was?.cancel(with: .goingAway, reason: nil) }
     private func hangUp() { again?.cancel(); again = nil; drop() }
 }
 
