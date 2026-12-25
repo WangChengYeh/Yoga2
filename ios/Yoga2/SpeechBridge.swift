@@ -93,7 +93,7 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
             guard Self.usable(format) else { note("microphone format still empty: not listening"); return false }
         }
         let counter = tapCount
-        input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in counter.add(); self?.request?.append(buffer) }
+        if let why = Yoga2Tap(input, format, { [weak self] buffer, _ in counter.add(); self?.request?.append(buffer) }) { note("microphone not tapped: \(why)"); return false }
         return true
     }
     static func usable(_ format: AVAudioFormat) -> Bool { format.sampleRate > 0 && format.channelCount > 0 }
@@ -310,8 +310,7 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
 
     private func connectPlayer(_ format: AVAudioFormat) {
         guard playerFormat != format else { return }
-        engine.disconnectNodeOutput(player)
-        engine.connect(player, to: engine.mainMixerNode, format: format)
+        if let why = Yoga2Connect(engine, player, format) { playerFormat = nil; note("player not connected: \(why)"); return }
         playerFormat = format
         note("player connected \(Int(format.sampleRate)) Hz")
     }
@@ -368,7 +367,10 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
     /// for a moment, and a sentence's sound arriving then crashed. Not ready: false, and nothing is played.
     private func playIfReady() -> Bool {
         guard player.engine != nil, engine.isRunning else { note("play skipped: engine \(engine.isRunning ? "running" : "stopped"), player \(player.engine == nil ? "not attached" : "attached")"); return false }
-        player.play(); return true
+        // The engine can stop, or lose the player's wire, between that look and this call (issue 2251): then the sentence has
+        // failed, not the app, and the wire is made anew for the next one.
+        if let why = Yoga2Play(player) { playerFormat = nil; note("play failed: \(why)"); return false }
+        return true
     }
 
     private func speakNext() {
@@ -390,7 +392,7 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
                 self.connectPlayer(copy.format)
                 if !self.engine.isRunning { do { try self.startEngine(); self.note("engine started for speech") } catch { self.note("engine start failed: \(error)"); return self.speechFailed(id) } }
                 self.buffersPlaying += 1; self.buffersScheduled += 1
-                self.player.scheduleBuffer(copy) { [weak self] in
+                let unplayed = Yoga2Schedule(self.player, copy) { [weak self] in
                     DispatchQueue.main.async {
                         guard let self, generation == self.speakGeneration else { return }
                         self.buffersPlaying -= 1; self.finishSpeaking(id)
@@ -399,6 +401,7 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
                         if self.buffersPlaying == 0 { self.lastBufferCheck(id, generation) }
                     }
                 }
+                if let unplayed { self.playerFormat = nil; self.note("not scheduled: \(unplayed)"); return self.speechFailed(id) }
                 if !self.player.isPlaying, !self.playIfReady() { return self.speechFailed(id) }
                 if !started { started = true; self.note("first sound \(id)"); self.sendSpeech(id, "start") }
             }
@@ -423,6 +426,7 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
 
     private func speechFailed(_ id: String) {
         speakingID = nil; synthesizer.stopSpeaking(at: .immediate)
+        speakGeneration += 1; player.stop() // what was still waiting to be played does not come with the next sentence, nor end it
         sendSpeech(id, "error", error: "synthesis-failed")
         speakNext()
     }

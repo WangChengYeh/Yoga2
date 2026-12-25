@@ -132,10 +132,10 @@ test('issue 684: AI shim: cancel(page id) reaches the app as the transport id; a
 // guarded function's.
 test('issue 1404: the apps start a sound player only through the guard that checks its engine runs', () => {
   for (const f of ['ios/Yoga2/SpeechBridge.swift', 'mac/Yoga2/SpeechBridge.swift']) {
-    const swift = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'), plays = swift.match(/\bplayer\.play\(\)/g) || [];
-    if (!plays.length) continue;
+    const swift = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'); assert.doesNotMatch(swift, /\bplayer\.play\(\)/, `${f}: never bare (issue 2251)`);
+    const plays = swift.match(/\bYoga2Play\(player\)/g) || []; if (!plays.length) continue;
     assert.equal(plays.length, 1, `${f}: one place starts the player`);
-    assert.match(swift, /func playIfReady\(\) -> Bool \{\s*guard player\.engine != nil, engine\.isRunning else \{[^\n]*return false \}\s*player\.play\(\); return true/, `${f}: it plays only on a running engine`);
+    assert.match(swift, /func playIfReady\(\) -> Bool \{\s*guard player\.engine != nil, engine\.isRunning else \{[^\n]*return false \}[\s\S]{0,300}?if let why = Yoga2Play\(player\) \{[^\n]*return false \}\s*return true/, `${f}: it plays only on a running engine`);
   }
 });
 
