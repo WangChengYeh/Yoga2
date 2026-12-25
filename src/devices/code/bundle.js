@@ -1,7 +1,7 @@
 // 程式碼・一包下載來的程式 (docs/MODULES.md; issue 1007): a building of the player's own comes as a zip (made by Claude, kept on our host's
 // Drive, fetched by its ID). Read here: the zip's files; its modules imported as the app's own modules are, their imports pointing at the
 // app's files of this version, or at each other. Kept on the device (IndexedDB) so the town has it at once next time.
-import { APP_VERSION } from '../../release.js?v=0.20.58';
+import { APP_VERSION } from '../../release.js?v=0.20.59';
 
 const SRC = new URL('../../', import.meta.url); // the app's src/, where a module of the bundle would stand
 const utf8 = new TextDecoder();
