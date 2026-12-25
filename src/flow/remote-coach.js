@@ -9,9 +9,11 @@ const encode = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 819
 const decode = text => { try { return Uint8Array.from(atob(text), c => c.charCodeAt(0)); } catch { return null; } };
 
 export function createRemoteCoach({ store = createCoachStore(), change = createCoachSwitch({ store }), luna = () => net.get(coachUrl(), { what: 'Coach' }), fetchFile = url => net.get(url, { what: 'Coach' }) } = {}) {
+  // A show has her: she is changed when it is over, but the AI is answered now (a request waits only so long). → { later: what to say, or '', done }
+  const soon = run => new Promise((answer, no) => { run(words => answer({ later: words })).then(done => answer({ later: '', done }), no); });
   let parts = [], got = 0, out = null; // out: the file that is being taken down { name, bytes }
   const put = async (bytes, name) => {
-    try { let later = ''; await change.use(bytes, name, { waits: words => { later = words; } }); return { ok: true, text: later || `換上了，現在的教練是 ${name}。` }; }
+    try { const { later } = await soon(waits => change.use(bytes, name, { keep: true, waits })); return { ok: true, text: later || `換上了，現在的教練是 ${name}。` }; }
     catch (error) { return { ok: false, error: `不能用這個檔案：${error?.message || error} 教練沒有換。` }; }
   };
   return {
@@ -35,8 +37,8 @@ export function createRemoteCoach({ store = createCoachStore(), change = createC
     },
     async restore(to) {
       try {
-        if (to === 'luna') { let later = ''; await change.luna({ waits: words => { later = words; } }); return { ok: true, text: later || '換回 Luna 了。原來那個教練留著，可以用 previous 拿回來。' }; }
-        const name = await change.back(); return name ? { ok: true, text: `退回上一個教練：${name}。` } : { ok: false, error: '沒有上一個教練可以退。' };
+        if (to === 'luna') { const { later } = await soon(waits => change.luna({ keep: true, waits })); return { ok: true, text: later || '換回 Luna 了。原來那個教練留著，可以用 previous 拿回來。' }; }
+        const { later, done } = await soon(waits => change.back({ waits })); return later || done ? { ok: true, text: later || `退回上一個教練：${done}。` } : { ok: false, error: '沒有上一個教練可以退。' };
       } catch (error) { return { ok: false, error: `沒換成：${error?.message || error}` }; }
     },
   };

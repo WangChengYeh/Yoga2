@@ -101,7 +101,7 @@ ChengYeh（2026-12-25）：「你负责听，然后把想要做的事情交给 A
 
 - `get_coach_file` 分段下載現在的教練（base64，一段 30000 個位元組）；`add_coach_file` 換上一個，給 https 網址讓 App 自己下載，或分段送。最多 30 MB。
 - 和手動匯入同一套檢查（[GLB_IMPORT.md](GLB_IMPORT.md)）：沒過說原因，教練不變；過了就地換上，表演中等演完。只存在這支手機上，和 App 自己的 Luna 無關。
-- 被換下來的那一個留著：`restore_coach` 的 `previous` 退回去，再退一次又回來；`luna` 換回 App 自己的 Luna。
+- AI 換下來的那一個留著，Luna 也算：`restore_coach` 的 `previous` 退回去，再退一次又回來；`luna` 換回 App 自己的 Luna。使用者自己換教練或按「還原預設教練 Luna」時，留著的那一個一起刪掉。
 - 經過主機時一小時最多 1200 個要求，一個 6 MB 的檔案要 200 多個；大檔案用網址比較快。
 
 ## 畫面換了，主動告訴 AI
