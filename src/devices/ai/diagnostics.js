@@ -32,6 +32,7 @@ const descriptions={
  RESOURCE_LOAD_ERROR:'程式或模型資源請求失敗；請查看失敗資源與 HTTP 狀態。',
  GPU_VALIDATION_ERROR:'瀏覽器回報 GPU 驗證失敗，請查看原始錯誤與 GPU 限制。',
  GPU_DEVICE_LOST:'瀏覽器或 AI 執行器回報 GPU 裝置已遺失。',
+ GPU_PROCESS_GONE:'AI 回答時，瀏覽器把顯示卡的程序關掉了：這台裝置的這個瀏覽器跑不動 AI 對話，所以之後不自動開。課程、關卡、語音帶練和基本語音指令都照常可以用；想再試，按「重試 AI 教練」。',
  INFERENCE_ERROR:'模型已啟動，但產生回答時失敗。',
  LOAD_TIMEOUT:'載入超過 180 秒，已終止。逾時本身不能證明網路或記憶體是哪一項出問題。',
  INFERENCE_TIMEOUT:'產生回答超過 45 秒，已終止；瀏覽器未提供明確根因。',
@@ -52,6 +53,7 @@ export function aiErrorCode(error,stage,resource) {
  if(/Tensor-cache record range .*exceeds shard size|AI_SHARD_SIZE_MISMATCH/i.test(text))return 'MODEL_SHARD_INVALID';
  if(error?.name==='GPUOutOfMemoryError'||/out of memory|failed to allocate|allocation failed/i.test(text))return 'GPU_MEMORY_ERROR';
  if(error?.name==='GPUValidationError')return 'GPU_VALIDATION_ERROR';
+ if(/external Instance reference no longer exists|Instance dropped/i.test(text))return 'GPU_PROCESS_GONE';
  if(error?.name==='GPUDeviceLostError'||/device.*lost|lost.*device/i.test(text))return 'GPU_DEVICE_LOST';
  if(resource&&/fetch|network|http|download/i.test(text))return 'RESOURCE_LOAD_ERROR';
  return ({adapter:'GPU_ADAPTER_ERROR',worker:'WORKER_START_ERROR',workerGpu:'GPU_ADAPTER_ERROR',sdk:'SDK_LOAD_ERROR',model:'MODEL_LOAD_ERROR',inference:'INFERENCE_ERROR'})[stage]||'WORKER_RUNTIME_ERROR';
