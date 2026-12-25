@@ -26,7 +26,7 @@ export default lesson({
   cue(t) {
     const second = t >= SIDE, s = second ? t - SIDE : t, hand = second ? '左' : '右';
     if (s < IN) return { label: `${hand}手在上`, cue: `${hand}手舉起從肩膀上方往下，另一手從背後往上。` };
-    if (s < IN + HOLD) return { label: '慢慢靠近', cue: '兩手在背後慢慢靠近，碰不到也沒關係，不要硬拉。' };
+    if (s < IN + HOLD) return { label: '慢慢靠近', cue: '兩手在背後慢慢靠近，頭不往前低；碰不到也沒關係，不要硬拉。' };
     return { label: '放下手臂', cue: '雙手慢慢放回身側。' };
   },
   caution: '肩膀有傷或剛動過手術，先諮詢專業人員；碰不到就拉毛巾，不要硬拉。',

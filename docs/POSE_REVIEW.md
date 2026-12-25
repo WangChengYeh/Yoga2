@@ -44,12 +44,12 @@ ZOOM=3 ONLY=y1-squat npm run test:pose-review   # 放大
 
 | 姿勢 | 教學頁怎麼說 | Luna | 版本 |
 |---|---|---|---|
-| 站姿上舉伸展、晨光山式 | 雙手上舉、手心相對，可成 V 字，肩膀放鬆；腳與髖同寬（[Yoga Journal](https://www.yogajournal.com/poses/upward-salute/)、[YogaUOnline](https://yogauonline.com/?p=11881)） | 手臂在身體的平面裡往上，上身直立 | 一般 |
+| 站姿上舉伸展、晨光山式 | 雙手上舉、手心相對，可成 V 字，肩膀遠離耳朵、肋骨不往前推；肩頸有傷不舉過頭（[Everyday Yoga](https://www.everydayyoga.com/blogs/guides/how-to-do-upward-salute-in-yoga)）；腳與髖同寬（[Yoga Journal](https://www.yogajournal.com/poses/upward-salute/)、[YogaUOnline](https://yogauonline.com/?p=11881)） | 手臂在身體的平面裡往上，上身直立 | 一般 |
 | 左右側伸展 | 雙手在頭上、從腰側彎、胸口朝前、骨盆不轉、髖在腳踝上方、兩邊的腰都拉長（[NC State](https://yoga.chass.ncsu.edu/asana/standing-poses/)、[YogaUOnline](https://www.yogauonline.com/yoga-practice-tips-and-inspiration/yoga-practice-tips-3-moves-avoid-side-bending-and-what-do-instead)） | 側傾 15–16°，兩臂平行，骨盆不轉 | 初學版：小幅度 |
 | 山式暖身 | 站直、重量平均、腳與髖同寬；手平舉是這一課的變化（[Yoga Journal](https://www.yogajournal.com/poses/mountain-pose/)、[Cleveland Clinic](https://health.clevelandclinic.org/mountain-pose)） | 腿在髖的正下方，手平舉、手心朝下 | 一般 |
 | 展臂開胸 | 手臂在肩膀高度往後、掌心朝前，胸口抬起，不拱下背（[ACE](https://www.acefitness.org/resources/everyone/exercise-library/209/standing-chest-stretch/)） | 掌心朝前，手臂往後約 23°，胸口抬 10°、從上背抬 | 一般 |
 | 仙人掌手臂 | 上臂平舉、手肘 90°（[CommonSpirit](https://www.commonspirit.org/conditions-treatments/goalpost-stretch)） | 臂 90°、肘 90°，掌心朝前；舉過肩時上臂往外轉（[Orthobullets](https://www.orthobullets.com/shoulder-and-elbow/3032/glenohumeral-joint-anatomy-stabilizer-and-biomechanics)），量法 `tests/arm-turns.test.js` | 一般 |
-| 左右單手上舉、手臂畫圈、前臂外轉 | 身體不歪、手肘的位置不動 | 臂 166°、軀側 1° | 一般 |
+| 左右單手上舉、手臂畫圈、前臂外轉 | 身體不歪、手肘的位置不動；前臂外轉時肩胛輕輕往後收（[AAOS](https://www.orthoinfo.org/en/recovery/rotator-cuff-and-shoulder-conditioning-program/)） | 臂 166°、軀側 1° | 一般 |
 | 手後背接觸 | 一手從上、手心貼背、手指朝下；一手從下、手背貼背、手指朝上；手肘一個朝上一個朝下，碰不到用毛巾（[Yoga Journal](https://www.yogajournal.com/poses/cow-face-pose/)、[WebMD](https://www.webmd.com/fitness-exercise/how-to-do-cow-face-yoga-pose)） | 上面的手肘朝上在頭旁邊，手指沿著脊椎朝下；下面的前臂橫過背，手背貼背、手指斜斜朝上 | 初學版：不相扣 |
 | 星星式 | 雙腳打開 3–4 呎、腳尖微外，膝蓋不鎖死、肩膀放鬆，手臂平舉（[Everyday Yoga](https://everydayyoga.com/blogs/guides/how-to-do-star-pose-in-yoga)、[WorkoutLabs](https://workoutlabs.com/yoga-poses-guide/five-pointed-star-utthita-tadasana)） | 每條腿往外 26°、兩腳約 1 公尺、腳尖往外 27° | 一般 |
 | 站姿前彎 | 從髖折、背拉長、膝蓋可微彎，手扶小腿或磚；骨質疏鬆的人不彎著背往下（[Royal Osteoporosis Society](https://www.theros.org.uk/information-and-support/exercise/how-to-exercise-safely-for-bones/)），先問醫師（[Yoga Journal](https://www.yogajournal.com/poses/standing-forward-bend/)、[Yoga International](https://yogainternational.com/article/view/standing-forward-bend)、[Liforme](https://liforme.com/blogs/blog/yoga-poses-standing-forward-fold)） | 上身前傾約 112°、膝彎 11°、手掌貼在小腿上 | 初學版：手在小腿，不到地 |

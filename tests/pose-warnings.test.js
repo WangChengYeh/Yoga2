@@ -227,6 +227,13 @@ test('issue 2150: 向前馬步 and 戰士一式: a front knee 17 % of the should
   for (const id of ['lunge', 'y1-warrior-1']) for (const n of [0, 1]) { const t = holdMid(id, n), left = motionAt(id, t).lunge.front === 'left', over = (p) => { p[left ? 25 : 26][0] = p[left ? 27 : 28][0]; };
     for (const [by, is] of [[.17, false], [.3, true]]) assert.equal(/往內倒/.test(told(id, { t, move: (p) => [over, kneeIn(left, by)].forEach((f) => f(p)) }).message), is, `${id} ${n} ${by}`); }
 });
+// Everyday Yoga and AAOS (docs/POSE_REVIEW.md): a hurt shoulder does not go overhead, and pain stops an exercise.
+test('issue 2268: every arm lesson says what a hurt shoulder does, and tells the person to move, not to watch', () => {
+  for (const id of ['reach', 'alternate', 'y1-morning-sun']) assert.match(ALL_LESSONS[id].tip, /不要舉過頭/, id);
+  for (const id of ['reach', 'alternate', 'arm-circles', 'cactus', 'forearm-turn', 'open', 'reach-behind']) {
+    const l = ALL_LESSONS[id]; assert.match((l.caution || '') + l.tip, /肩、頸有傷|肩膀有傷/, id); for (let t = 0; t < l.duration; t++) assert.doesNotMatch(l.cue(t).cue, /^(請)?觀察/, id);
+  }
+});
 // Osteoporosis Canada (docs/POSE_REVIEW.md): a twist never goes as far as it can.
 test('issue 2268: the twists name osteoporosis and never ask for more, the side stretch keeps the hips still', () => {
   for (const id of ['y1-twist', 'y1-twist-both', 'y1-twist-deep']) {
