@@ -30,6 +30,8 @@ fi
 PKG=org.chromium.chrome; "$ADB" shell pm path $PKG >/dev/null || PKG=com.android.chrome
 "$ADB" shell pm path $PKG >/dev/null || { echo "Neither Chromium nor Chrome is on the phone." >&2; exit 2; }
 [ -f dist/index.html ] || npm run -s build
+# A server left by a run that was cut answers here with what is in its own folder: then nobody knows what was tested.
+if nc -z 127.0.0.1 "$PORT" 2>/dev/null; then echo "Port $PORT on this machine is taken (a run that was cut?): lsof -nP -iTCP:$PORT -sTCP:LISTEN" >&2; exit 2; fi
 # Served with no-store: the current code keeps the release's ?v=, so a cached copy would test old code.
 node -e "const h=require('http'),f=require('fs'),p=require('path'),t={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json','.css':'text/css','.wasm':'application/wasm','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.m4a':'audio/mp4','.mp3':'audio/mpeg','.mp3':'audio/mpeg','.glb':'model/gltf-binary','.svg':'image/svg+xml'};h.createServer((q,r)=>{let u=decodeURIComponent(new URL(q.url,'http://x').pathname);if(u.endsWith('/'))u+='index.html';if(u.includes('..')){r.writeHead(400);return r.end();}f.readFile(p.join('dist',u),(e,d)=>{if(e){r.writeHead(404);return r.end();}r.writeHead(200,{'content-type':t[p.extname(u)]||'application/octet-stream','cache-control':'no-store'});r.end(d);});}).listen($PORT,'127.0.0.1')" & SERVER=$!
 . scripts/android-volume.sh; quiet_volume 0   # silent, put back however it ends (docs/RULES.md 9)
