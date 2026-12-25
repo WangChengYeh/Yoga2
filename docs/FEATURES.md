@@ -85,7 +85,7 @@
 | 功能 | 程式 | 平台差異 | 文件 | 測試 |
 |---|---|---|---|---|
 | 三位教練：Luna、阿橘、阿中 | `src/coach/model/coaches.js`、`src/coach/model/coach-glb.js` | 一樣 | README.md、coaches/README.md、COACH_GLB_OK.md | `wardrobe`、`coach-glb`、`coach-ok`（只量 Luna）；完整「the coach's GLB is OK」 |
-| Luna、阿橘和阿中的嘴巴照說的字開合，不說話時閉上 | `src/coach/watch/mouth.js` | 一樣 | GLB_CHANGE.md | `mouth`、`character-asset`；完整 1347 |
+| Luna、阿橘和阿中的嘴巴照說的字開合，不說話時閉上；Luna 說到逗號、句號也閉上 | `src/coach/watch/mouth.js` | 一樣 | GLB_CHANGE.md | `mouth`、`character-asset`；完整 1347 |
 | 她的姿勢照每位教練自己的身材擺：停留時手、腳、膝蓋貼著墊子，手臂不穿過頭和身體，抬手時上臂往外轉，髖和膝彎的地方皮膚不塌 | `src/coach/lesson/rig.js`、`src/coach/body/mass.js` | 一樣 | POSE_REVIEW.md、MODULES.md | `floor-contacts`、`floor-skin`、`body-through`、`arm-turns`、`arm-flip`、`tree-pose`、`skin-check`、`hip-crease`、`hip-corner`；CI `test:pose-sheet` |
 | 站著時呼吸、重心微動 | `src/coach/lesson/life.js` | 一樣 | MODULES.md | `natural-motion`（多半比對文字） |
 | 十套課程、31 個動作 | `src/courses/index.js` | 一樣 | README.md、src/courses/README.md | `courses`、`course-pack`、`rig-lessons`、`rig-legs`、`pose-references` |
