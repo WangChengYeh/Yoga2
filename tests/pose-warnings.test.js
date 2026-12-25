@@ -27,6 +27,12 @@ function told(id, options = {}) {
 const lower = (to) => (p) => { const d = p[27][1] - to; for (const i of [27, 29, 31]) p[i][1] -= d; };   // her left foot slides down the standing leg
 const gap = (p, a, b) => Math.abs(p[a][0] - p[b][0]);
 
+// American Heart Association and ACE (docs/POSE_REVIEW.md): a held breath raises the blood pressure; lifted heels or a rounded back say the squat is deep enough.
+test('issue 2268: the squats say to keep breathing, and none asks for a lower second hold', () => {
+  for (const id of ['y1-squat', 'y1-squat-strength', 'y1-power-squat']) assert.match(ALL_LESSONS[id].caution, /不要憋氣；高血壓/, id);
+  const strength = ALL_LESSONS['y1-squat-strength']; for (const [from] of strength.holds) assert.doesNotMatch(strength.cue(from + 1).cue, /更低/);
+  const squat = ALL_LESSONS['y1-squat']; assert.match(squat.cue(squat.holds[0][0] + 1).cue, /腳跟踩穩.*不要憋氣/);
+});
 test('issue 1748: a front knee falling in is the hint, first, and no seconds are held; also in the forward lunge', () => {
   for (const id of ['y1-warrior-1', 'y1-warrior-2', 'lunge']) for (const n of [0, 1]) {
     const t = holdMid(id, n), knee = motionAt(id, t).lunge.front === 'left' ? 25 : 26;
