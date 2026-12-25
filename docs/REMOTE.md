@@ -29,6 +29,7 @@ ChengYeh（2026-12-25）：「開啟時必須講明，所有資訊都給外部LL
 | **效能** | 選單的「效能監測」 | `get_performance`：3D、相機、辨識每秒幾次，App 用的 CPU 和 GPU 時間（估算）、顯示卡記憶體、發熱、錯誤。拿不到的寫原因，不猜。不用先打開「開發者選項」 | `set_setting`、`performance_mark` |
 | **貓、問答、房間裡的選擇** | 使用者點 | `get_state` 的 `cats`、`question`；`look_at_cat`、`leave_cat`、`choose` | 使用者，或 AI；會拿掉東西、送照片、給字串或綁定碼的選項只有使用者能按 |
 | **教練的骨架** | 照課程做 | `get_skeleton`；`hold_pose`、`move_joint`、`undo_joint`、`save_pose` | AI |
+| **教練的 GLB** | 存在手機上 | `get_coach_file`、`add_coach_file`、`restore_coach` | 使用者，或 AI |
 | **課程包** | 存在手機上 | `get_course_pack`（清單、格式說明、整包下載）、`add_course_pack`、`restore_course_pack` | 使用者，或 AI |
 
 **原則**（ChengYeh 2026-12-26）：AI 連上時，擁有人的權限；人按得到的，AI 都要做得到。頁面上每一個按鈕和欄位都要在 `src/flow/remote-menu.js` 有一個位置：設定、有自己的指令，或寫明為什麼只留給人。多一個按鈕沒寫，`tests/remote-menu.test.js` 就不過。
@@ -95,6 +96,22 @@ ChengYeh（2026-12-25）：「你负责听，然后把想要做的事情交给 A
 4. `save_pose` 存起來：`new` 是新的一堂，舊的留著；`replace` 換掉原來那一堂，可以用 `restore_course_pack` 退回去。同一個動作裡一樣的姿勢一起改。
 
 課程包裡寫成姿勢的 `adjust`（`src/coach/lesson/adjust.js`），下載下來看得到、改得到。課程裡的左右是練的人自己的，存的時候會換過來。
+
+## 教練的 GLB
+
+- `get_coach_file` 分段下載現在的教練（base64，一段 30000 個位元組）；`add_coach_file` 換上一個，給 https 網址讓 App 自己下載，或分段送。最多 30 MB。
+- 和手動匯入同一套檢查（[GLB_IMPORT.md](GLB_IMPORT.md)）：沒過說原因，教練不變；過了就地換上，表演中等演完。只存在這支手機上，和 App 自己的 Luna 無關。
+- 被換下來的那一個留著：`restore_coach` 的 `previous` 退回去，再退一次又回來；`luna` 換回 App 自己的 Luna。
+- 經過主機時一小時最多 1200 個要求，一個 6 MB 的檔案要 200 多個；大檔案用網址比較快。
+
+## 畫面換了，主動告訴 AI
+
+照 MCP 的 Events 擴充（`io.modelcontextprotocol/events`，[SEP-3415](https://modelcontextprotocol.io/seps/3415-events-extension)），`src/flow/remote-events.js`。只有 2026-07-28 版的連線有；舊版的連線不變。
+
+- 兩種事件：`screen.changed`（換地方、換關卡、換教練、下面的問題或選項變了，附畫面的文字說明）、`lesson.changed`（開始、停下、換動作、上完）。
+- 送法是 `poll`：AI 的程式每 3 秒用 `events/poll` 來問，只拿得到上次之後發生的事。最後 100 件留在記憶體；換課程會重新載入頁面，那時從頭算，回答會說 `truncated`。
+- **還沒有的**：一直開著的連線（`push`）和 `webhook`，要改兩支手機的 server 和主機。
+- 誰收得到要看那個 AI 的程式支不支援；不支援的，照樣用 `get_state` 和 `describe_screen` 自己看。
 
 ## 和別的 App 的聲音
 
