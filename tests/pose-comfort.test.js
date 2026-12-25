@@ -71,3 +71,11 @@ test('issue 1782: anyDepth in a course pack is true or false, and nothing else',
   const pack = structuredClone(BUILT_IN_PACKS[0]); pack.lessons[0].anyDepth = 'yes';
   assert.throws(() => readPack(pack), (e) => e instanceof PackError && /anyDepth/.test(e.message));
 });
+test('issue 2386: every lesson whose arms go over the head says the same to who has high blood pressure; 貓牛式 says who asks first; the floor lessons leave time to put the phone down; 戰士二式 names the knee', () => {
+  const says = /高血壓雙手不要高舉，放胸前/, up = l => l.holds.some(([a, b]) => { const m = motionAt(l.id, (a + b) / 2); return !m.floor?.on && !m.fold && !m.behind?.left && !m.behind?.right && Math.max(m.left.arm, m.right.arm) > 2.4; }); let seen = 0;
+  for (const l of Object.values(ALL_LESSONS)) if (up(l) && !l.side) { seen++; assert.match(l.caution, says, l.name); }
+  assert.ok(seen >= 6, `${seen} lessons`);
+  assert.match(ALL_LESSONS['y1-cat-cow'].caution, /骨質疏鬆、椎間盤突出，先諮詢專業人員/);
+  for (const l of Object.values(ALL_LESSONS).filter(x => x.side)) { assert.match(l.guidance[0][1], /手機放到墊子側面/, l.name); assert.ok(l.guidance[1][0] >= 12, l.name); }
+  const knees = ALL_LESSONS['y1-warrior-2'].guidance.filter(([, s]) => /雙手平舉/.test(s)); assert.deepEqual(knees.map(([t, s]) => [motionAt('y1-warrior-2', t + 6).lunge.front, s.match(/彎(.)膝/)?.[1]]), [['right', '右'], ['left', '左']]);
+});

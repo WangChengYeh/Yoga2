@@ -216,7 +216,7 @@ test('issue 1981: the floor moves: 嬰兒式 with the arms stretched is right; �
   for (const [s, e, w] of [[11, 13, 15], [12, 14, 16]]) { const reach = dist(p[s], p[e]) + dist(p[e], p[w]), y = p[w][1], x = p[s][0] + ahead * Math.sqrt(Math.max(0, reach ** 2 - (y - p[s][1]) ** 2)); p[w] = [x, y]; p[e] = [(x + p[s][0]) / 2, (y + p[s][1]) / 2]; }
   const right = evaluate(p, child.hers, { target: { padded: true }, metrics: null }, null, true); assert.ok(right.score >= 85, `${right.score}`); assert.ok(!right.worst || hintOf(right).close, right.worst?.say);
   for (const back of [1, -1]) {
-    const cat = at('y1-cat-cow', 10), q = cat.me, way = Math.sign(q[11][0] - q[23][0]), thigh = dist(q[23], q[25]), lean = 25 * Math.PI / 180, dx = -back * way * Math.sin(lean) * thigh, dy = (1 - Math.cos(lean)) * thigh; for (const i of [...Array(25).keys()]) if (q[i]) q[i] = [q[i][0] + dx, q[i][1] + dy];
+    const cat = at('y1-cat-cow', 24), q = cat.me, way = Math.sign(q[11][0] - q[23][0]), thigh = dist(q[23], q[25]), lean = 25 * Math.PI / 180, dx = -back * way * Math.sin(lean) * thigh, dy = (1 - Math.cos(lean)) * thigh; for (const i of [...Array(25).keys()]) if (q[i]) q[i] = [q[i][0] + dx, q[i][1] + dy];
     const said = evaluate(q, cat.hers, null, null, true).worst; assert.equal(said.say, back === 1 ? '臀部往前一點' : '臀部往後一點'); assert.equal(said.j.name, '臀部'); assert.match(said.j.cue, /膝蓋正上方/);
   }
   const cobra = at('y1-cobra', 8), c = cobra.me, hip = c[23], turn = Math.atan2(hip[1] - c[11][1], Math.abs(c[11][0] - hip[0])) * .9, sg = Math.sign(c[11][0] - hip[0]);
@@ -259,7 +259,7 @@ test('issue 2107: 「身體再往前彎」 is the upper body on the screen too, 
 // 貓牛式: she said 「臀部往前一點」 or 「往後一點」, and the screen 「臀部移到膝蓋正上方」 for both; the second time she says nothing for 30 s, and it was all there was.
 test('issue 2150: 貓牛式 with the hips behind or ahead of the knees: the big line says which way, as she does', async () => {
   const { lessonCamera, ASPECT } = await import('./helpers/lesson-camera.js'), see = await lessonCamera(), square = pts => Object.fromEntries(Object.entries(pointsOf(pts)).map(([k, [x, y]]) => [k, [x * ASPECT, y]]));
-  const told = by => { const { data, coach } = see('y1-cat-cow', { t: 10, move: p => { for (let i = 0; i < 25; i++) if (p[i]) p[i] = [p[i][0], p[i][1], p[i][2] + by]; } }), user = square(data.landmarks[0]); return evaluate(user, faceLike(coachPointsOf(coach, true), user), null, null, true).worst; };
+  const told = by => { const { data, coach } = see('y1-cat-cow', { t: 24, move: p => { for (let i = 0; i < 25; i++) if (p[i]) p[i] = [p[i][0], p[i][1], p[i][2] + by]; } }), user = square(data.landmarks[0]); return evaluate(user, faceLike(coachPointsOf(coach, true), user), null, null, true).worst; };
   for (const [by, way] of [[-.17, '前'], [.17, '後']]) { const w = told(by); assert.equal(w.say, `臀部往${way}一點`); assert.ok(w.j.cue.startsWith(w.say), w.j.cue); assert.equal(w.j.name, '臀部'); }
 });
 // 站姿上舉伸展's result, the first a visitor sees: 38.8 characters where a 390 px phone holds 38.5. It turned pages, and the seconds and the curve stood on the second, which never came.
