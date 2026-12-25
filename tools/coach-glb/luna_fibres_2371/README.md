@@ -39,4 +39,4 @@ node --test tests/luna-eye-contour.test.js tests/coach-outline.test.js tests/coa
 
 - [正面側光、33°、45° 和 57° 微笑](review/side-light.jpg) 以及 [頭頂和耳上](review/hair.jpg) 都是上排 main、下排這版。
 - [六視圖](review/confirm.jpg) · [深度圖](review/depth-map.png) · [橫切面](review/depth-cuts.png)。
-- [正面](review/front.jpg) 與 [45°](review/45.jpg) 由左至右為 AI、這版、疊線、main。量測於 Linux Chromium、MediaPipe 0.10.21。Mac 的數字須在 Mac 上獨立複核。
+- [正面](review/front.jpg) 、[45°](review/45.jpg) 及 [側面](review/side.jpg) 由左至右為 AI、這版、疊線、main。另看 [手機尺寸下閉嘴與說話](review/phone.jpg)。量測於 Linux Chromium、MediaPipe 0.10.21。Mac 的數字須在 Mac 上獨立複核。
