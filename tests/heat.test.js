@@ -45,5 +45,5 @@ test('issue 2262: both apps and the page are wired; only a self-test may pretend
   const read = f => readFileSync(f, 'utf8'), ios = read('ios/Yoga2/PracticeView.swift'), mac = read('mac/Yoga2/main.swift'), app = read('src/app.js');
   for (const s of [ios, mac]) for (const part of [/HeatBridge\.pageScript/, /name: HeatBridge\.handlerName/, /heat\.watch\(webView\)/]) assert.match(s, part);
   assert.match(ios, /HeatBridge\.mayPretend = takesTestArguments/); assert.match(mac, /HeatBridge\.mayPretend = selfTestOutput != nil/); assert.match(read('mac/build.sh'), /HeatBridge\.swift/); assert.match(read('ios/Yoga2.xcodeproj/project.pbxproj'), /HeatBridge\.swift in Sources \*\/,/);
-  assert.match(app, /createPacing\(\{heat,/); assert.match(app, /if\(said\)voicePanel\.sayAfter\(said\)/);
+  assert.match(app, /createPacing\(\{heat,/); assert.match(app, /if\(said\)voicePanel\.notice\(said\)/); assert.match(read('src/coach/talk/voice-panel.js'), /notice\(text\)\{if\(!text\)return;\$\('voice-reply'\)\.textContent=text;answers\+\+;lines\.say\(/, 'written too: her voice may be off');
 });

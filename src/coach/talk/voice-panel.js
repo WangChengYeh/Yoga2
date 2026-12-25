@@ -424,6 +424,8 @@ export function setupVoicePanel({ onVoiceUnseen=()=>{} /* a voice, and no mouth 
     /** Says it once the line she is saying now has ended (at most 12 s): the end of a lesson used to cut 「完成了，放鬆肩膀，
      *  休息一下」 with 「這一節做完了…」 said in the same moment (the sound check on the phone, 2026-12-14). */
     sayAfter(text){lines.say(text,{keep:12000});},
+    /** Something the person should know now (the phone is too hot): on the line under her at once, also with her voice off; said when it is its turn. */
+    notice(text){if(!text)return;$('voice-reply').textContent=text;answers++;lines.say(text,{keep:30000});},
     refreshHints(){hintSpeech.tick();},
     setResponseDeadline:ms=>ai.setResponseDeadline?.(ms),
     // Any tap: a line that could not play (iPhone drops speech outside a tap) plays now, inside the tap.
