@@ -2,6 +2,7 @@ package io.github.wangchengyeh.yoga2;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
@@ -32,7 +33,7 @@ import javax.net.ssl.SSLContext;
 final class PhoneCertificate {
     private PhoneCertificate() { }
     static final String NAME = "Yoga 3D City phone";
-    private static final int CA_DAYS = 3652, DAYS = 365;
+    private static final int CA_DAYS = 3650, DAYS = 365;
 
     /** The one that signs: ten years, made once. */
     static X509Certificate authority(PublicKey key, PrivateKey signs) throws GeneralSecurityException {
@@ -46,9 +47,11 @@ final class PhoneCertificate {
     /** The one for an address: a year. */
     static X509Certificate forAddress(byte[] address, PublicKey key, X509Certificate authority, PrivateKey signs) throws GeneralSecurityException {
         return signed(NAME + " " + new RemoteGuard.Net(address, 32).text(), key, DAYS, NAME, signs, seq(
+            extension("551d13", true, seq()),                                           // basicConstraints: signs nothing
             extension("551d0f", true, tlv(0x03, 7, 0x80)),                              // keyUsage: digital signature
             extension("551d25", false, seq(tlv(0x06, hex("2b06010505070301")))),        // extKeyUsage: a server
             extension("551d11", false, seq(tlv(0x87, address))),                        // subjectAltName: the address, nothing else
+            extension("551d0e", false, tlv(0x04, name(key))),                           // subjectKeyIdentifier
             extension("551d23", false, seq(tlv(0x80, name(authority.getPublicKey())))))); // authorityKeyIdentifier
     }
 
@@ -67,7 +70,7 @@ final class PhoneCertificate {
     static String pem(X509Certificate one) throws GeneralSecurityException {
         return "-----BEGIN CERTIFICATE-----\n" + Base64.getMimeEncoder(64, new byte[]{'\n'}).encodeToString(one.getEncoded()) + "\n-----END CERTIFICATE-----\n";
     }
-    static X509Certificate read(byte[] said) throws GeneralSecurityException { return (X509Certificate) CertificateFactory.getInstance("X.509").generateCertificate(new ByteArrayInputStream(said)); }
+    static X509Certificate read(InputStream said) throws GeneralSecurityException { return (X509Certificate) CertificateFactory.getInstance("X.509").generateCertificate(said); }
 
     private static X509Certificate signed(String subject, PublicKey key, int days, String issuer, PrivateKey signs, byte[] extensions) throws GeneralSecurityException {
         byte[] with = seq(tlv(0x06, hex("2a8648ce3d040302"))), number = new byte[16];       // ecdsa-with-SHA256
@@ -75,7 +78,7 @@ final class PhoneCertificate {
         Instant now = Instant.now().truncatedTo(ChronoUnit.SECONDS), from = now.minus(1, ChronoUnit.DAYS); // a day back: the computer's clock may be behind
         byte[] body = seq(tlv(0xa0, tlv(0x02, 2)), tlv(0x02, new BigInteger(number).toByteArray()), with, called(issuer), seq(time(from), time(from.plus(days, ChronoUnit.DAYS))), called(subject), key.getEncoded(), tlv(0xa3, extensions));
         Signature sign = Signature.getInstance("SHA256withECDSA"); sign.initSign(signs); sign.update(body);
-        return read(seq(body, with, tlv(0x03, join(new byte[1], sign.sign()))));
+        return read(new ByteArrayInputStream(seq(body, with, tlv(0x03, join(new byte[1], sign.sign())))));
     }
 
     // DER (X.690): a tag, how long, what.

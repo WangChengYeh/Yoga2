@@ -25,6 +25,9 @@ public class RemoteServerTest {
     static void same(Object a, Object b, String what) { if (a == null ? b != null : !a.equals(b)) throw new AssertionError(what + ": " + a + " is not " + b); }
 
     static X509Certificate CA; static KeyPair SIGNS;
+    static final long LONGEST = 3000;   // ms for one connection: the first over TLS takes a busy machine a second or more
+    static final Map<String, SSLContext> SHOWN = new java.util.concurrent.ConcurrentHashMap<>();
+    static SSLContext shown(RemoteGuard.Net here) { return SHOWN.computeIfAbsent(here.text(), one -> { try { return PhoneCertificate.at(here.address(), CA, SIGNS.getPrivate()); } catch (Exception e) { throw new AssertionError(e); } }); }
     static KeyPair pair() throws Exception { KeyPairGenerator g = KeyPairGenerator.getInstance("EC"); g.initialize(256); return g.generateKeyPair(); }
     /** An AI's computer that trusts this certificate and no other, and looks whether it is for the address it called. */
     static SSLSocket call(X509Certificate trusts, int port, String... protocols) throws Exception { return callAt("127.0.0.1", trusts, port, protocols); }
@@ -57,7 +60,7 @@ public class RemoteServerTest {
             if (q.path().equals("/loading")) { me[0].loading(n); return; }
             me[0].answer(n, new RemoteServer.Answer(200, "application/json", ("{\"said\":\"" + body + "\"}").getBytes(StandardCharsets.UTF_8), Map.of("MCP-Protocol-Version", "x", "Bad", "a\r\nInjected: 1")));
         };
-        RemoteServer server = me[0] = new RemoteServer(net::get, here -> PhoneCertificate.at(here.address(), CA, SIGNS.getPrivate()), () -> KEY, page, 700);
+        RemoteServer server = me[0] = new RemoteServer(net::get, RemoteServerTest::shown, () -> KEY, page, LONGEST);
         same(server.port(), 0, "off until started");
         if (!server.start(0)) throw new AssertionError("no port");
         int port = server.port(); String host = "Host: 127.0.0.1:" + port + "\r\n", key = "Authorization: Bearer " + KEY + "\r\n", get = "GET /state HTTP/1.1\r\n";
@@ -75,15 +78,15 @@ public class RemoteServerTest {
         for (String old : new String[]{"TLSv1.1", "TLSv1"}) try (SSLSocket s = call(CA, port, old)) { s.startHandshake(); throw new AssertionError(old); } catch (SSLException right) { }
         for (String now : new String[]{"TLSv1.2", "TLSv1.3"}) try (SSLSocket s = call(CA, port, now)) { same(status(say(s, get + host + key + "\r\n")), 200, now); }
         HEARD.clear();
-        RemoteServer moved = new RemoteServer(net::get, here -> PhoneCertificate.at(new byte[]{10, 0, 0, 7}, CA, SIGNS.getPrivate()), () -> KEY, page, 700); moved.start(0);
+        RemoteServer moved = new RemoteServer(net::get, here -> PhoneCertificate.at(new byte[]{10, 0, 0, 7}, CA, SIGNS.getPrivate()), () -> KEY, page, LONGEST); moved.start(0);
         try (SSLSocket s = call(CA, moved.port())) { s.startHandshake(); throw new AssertionError("a certificate for another address"); } catch (SSLException right) { } moved.stop();
         X509Certificate leaf; try (SSLSocket s = call(CA, port)) { s.startHandshake(); leaf = (X509Certificate) s.getSession().getPeerCertificates()[0]; }
         same(leaf.getSubjectAlternativeNames().toString(), "[[7, 127.0.0.1]]", "the address and nothing else"); same(leaf.getExtendedKeyUsage().toString(), "[1.3.6.1.5.5.7.3.1]", "a server"); same(leaf.getBasicConstraints(), -1, "signs nothing");
         same(CA.getBasicConstraints(), 0, "nothing below it signs"); same(java.util.Arrays.toString(CA.getKeyUsage()), "[false, false, false, false, false, true, false, false, false]", "signs certificates only"); same(CA.getCriticalExtensionOIDs().contains("2.5.29.30"), true, "no DNS names, and whoever does not know the rule refuses it");
         same(CA.getSubjectX500Principal().getName(), "CN=Yoga 3D City phone", "its name"); CA.verify(SIGNS.getPublic());
-        long days = (CA.getNotAfter().getTime() - CA.getNotBefore().getTime()) / 86_400_000, year = (leaf.getNotAfter().getTime() - leaf.getNotBefore().getTime()) / 86_400_000; same(days, 3652L, "ten years"); same(year, 365L, "a year");
+        long days = (CA.getNotAfter().getTime() - CA.getNotBefore().getTime()) / 86_400_000, year = (leaf.getNotAfter().getTime() - leaf.getNotBefore().getTime()) / 86_400_000; same(days, 3650L, "ten years"); same(year, 365L, "a year");
         if (a.length > 0) java.nio.file.Files.writeString(java.nio.file.Path.of(a[0]), PhoneCertificate.pem(CA));
-        same(PhoneCertificate.read(PhoneCertificate.pem(CA).getBytes(StandardCharsets.UTF_8)), CA, "as text and back");
+        same(PhoneCertificate.read(new java.io.ByteArrayInputStream(PhoneCertificate.pem(CA).getBytes(StandardCharsets.UTF_8))), CA, "as text and back");
 
         Object[][] no = {
             {401, "no key", get + host}, {401, "empty key", get + host + "Authorization: Bearer \r\n"}, {401, "longer key", get + host + "Authorization: Bearer " + KEY + "x\r\n"},
@@ -115,13 +118,13 @@ public class RemoteServerTest {
 
         // A page that never answers, and one that is replaced meanwhile.
         same(status(say(port, "GET /never HTTP/1.1\r\n" + host + key + "\r\n")), 503, "the page never answers");
-RemoteServer patient = new RemoteServer(net::get, here -> PhoneCertificate.at(here.address(), CA, SIGNS.getPrivate()), () -> KEY, page, 20_000); patient.start(0);
+RemoteServer patient = new RemoteServer(net::get, RemoteServerTest::shown, () -> KEY, page, 20_000); patient.start(0);
         Thread swap = new Thread(() -> { try { Thread.sleep(100); } catch (InterruptedException e) { } patient.pageGone(); }); long at = System.nanoTime(); swap.start();
         same(status(say(patient.port(), "GET /never HTTP/1.1\r\nHost: 127.0.0.1:" + patient.port() + "\r\n" + key + "\r\n")), 503, "another page"); if (System.nanoTime() - at > 7_000_000_000L) throw new AssertionError("waited for a page that is gone"); patient.stop();
 
         // Eight that say nothing: the ninth is closed at once; when their time is up there is room again.
         List<Socket> idle = new ArrayList<>(); for (int i = 0; i < 8; i++) idle.add(new Socket("127.0.0.1", port));
-        Thread.sleep(100); same(say(port, get + host + key + "\r\n"), "", "the ninth"); Thread.sleep(700);
+        Thread.sleep(100); same(say(port, get + host + key + "\r\n"), "", "the ninth"); Thread.sleep(LONGEST);
         for (Socket s : idle) { s.setSoTimeout(500); same(s.getInputStream().read(), -1, "cut when its time is up"); s.close(); }
         same(status(say(port, get + host + key + "\r\n")), 200, "room again");
 
@@ -130,7 +133,7 @@ RemoteServer patient = new RemoteServer(net::get, here -> PhoneCertificate.at(he
         boolean shut = false; for (int i = 0; i < 40 && !shut; i++) try (Socket s = new Socket("127.0.0.1", port)) { s.setSoTimeout(500); s.getOutputStream().write((get + host + key + "\r\n").getBytes()); int word; try { word = s.getInputStream().read(); } catch (java.net.SocketException cut) { word = -1; } same(word, -1, "an answer after it was turned off"); Thread.sleep(25); } catch (java.net.SocketException gone) { shut = true; }
         same(shut, true, "still listening");
         if (!server.start(port)) throw new AssertionError("not on again"); same(status(say(port, get + host + key + "\r\n")), 200, "on again");
-        RemoteServer other = new RemoteServer(net::get, here -> PhoneCertificate.at(here.address(), CA, SIGNS.getPrivate()), () -> KEY, page, 700); same(other.start(port), false, "a port that is taken"); same(other.start(port, 0), true, "the next one"); other.stop(); server.stop();
+        RemoteServer other = new RemoteServer(net::get, RemoteServerTest::shown, () -> KEY, page, LONGEST); same(other.start(port), false, "a port that is taken"); same(other.start(port, 0), true, "the next one"); other.stop(); server.stop();
 
         byte[] phone = {(byte) 192, (byte) 168, 1, 5}; RemoteGuard.Net home = new RemoteGuard.Net(phone, 24);
         same(home.text(), "192.168.1.5", "text"); same(RemoteGuard.onWiFi(home, phone, new byte[]{(byte) 192, (byte) 168, 1, 77}), true, "the same Wi-Fi");

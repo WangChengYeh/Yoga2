@@ -145,8 +145,8 @@ final class RemoteBridge {
      *  belong together: one without the other, or at its end, and both are made anew (then the computer has to trust the new one). */
     private X509Certificate signer() throws GeneralSecurityException, IOException {
         if (signer != null) return signer;
-        try {
-            X509Certificate had = PhoneCertificate.read(Files.readAllBytes(signerFile.toPath())); had.checkValidity();
+        try (InputStream in = new FileInputStream(signerFile)) {
+            X509Certificate had = PhoneCertificate.read(in); had.checkValidity();
             Certificate held = keys().getCertificate(SIGNS);
             if (held != null && Arrays.equals(held.getPublicKey().getEncoded(), had.getPublicKey().getEncoded())) return signer = had;
         } catch (IOException | GeneralSecurityException none) { /* the first time */ }
