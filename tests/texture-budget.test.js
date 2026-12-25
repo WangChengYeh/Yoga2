@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { textureLimit, fittedSize, textureBytes, fitModelTextures } from '../src/devices/gpu/textures.js';
+import { textureLimit, texturesMax, fittedSize, textureBytes, fitModelTextures } from '../src/devices/gpu/textures.js';
 
 // Issue 585 「崩潰」: 175 MB of coach pictures on an iPhone that draws the 3D 529 × 1045.
 test('issue 585: a phone gets 2048 pictures, a large screen keeps 4096, never under 1024', () => {
@@ -8,6 +8,16 @@ test('issue 585: a phone gets 2048 pictures, a large screen keeps 4096, never un
   assert.equal(textureLimit(845 * 1.25), 2048); assert.equal(textureLimit(792 * 1.75), 2048, 'the Android test phone');
   assert.equal(textureLimit(2160), 4096); assert.equal(textureLimit(9000), 4096);
   assert.equal(textureLimit(300), 1024); assert.equal(textureLimit(0), 4096, 'size not known yet: as it is');
+});
+
+test('issue 2428: every phone gets 2048 whatever its screen and display size; a tablet and a computer keep 4096, unless they have little memory', () => {
+  const on = (userAgent, deviceMemory) => ({ userAgent, deviceMemory }), android = m => `Mozilla/5.0 (Linux; Android 15; ${m}) AppleWebKit/537.36 Chrome/143.0.0.0`;
+  const limit = (cssLongest, nav) => textureLimit(cssLongest * 1.75, { max: texturesMax(nav) });
+  const phone = on(`${android('PJZ110; wv')} Mobile Safari/537.36`, 8), tablet = on(`${android('Pixel Tablet')} Safari/537.36`, 8), mac = on('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/143.0.0.0', 8);
+  for (const css of [792 /* OnePlus */, 914 /* Pixel 7 */, 1067 /* Pixel 7, smallest display size */, 1280]) assert.equal(limit(css, phone), 2048, `${css}`);
+  assert.equal(limit(1366, on('Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X)')), 2048);
+  assert.equal(limit(1280, tablet), 4096); assert.equal(limit(1440, mac), 4096); assert.equal(limit(1440, on(mac.userAgent)), 4096, 'memory not said');
+  assert.equal(limit(1280, { ...tablet, deviceMemory: 4 }), 2048); assert.equal(limit(300, phone), 1024);
 });
 
 test('issue 585: a picture keeps its shape; one within the limit is left alone', () => {
