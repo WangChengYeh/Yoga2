@@ -34,7 +34,7 @@ test('issue 2338: no Mac, too slow or the use is up: said why, and it is left al
   for (const [failed, why, waits] of [['away', /連不到/, true], ['limit', /額度/, true], ['login', /重新登入/, true], ['off', /沒有開/, true], ['slow', /太久/, false], ['busy', /上一句/, false]]) {
     const h = make({ said: { failed } }), a = await h.mac.answer('嗯'); assert.equal(a.ok, false); assert.match(a.why, why); assert.equal(h.mac.ready, !waits, failed); h.later(REST); assert.equal(h.mac.ready, true);
   }
-  assert.equal(make({ line: { up: false } }).mac.ready, false); assert.equal(make({ line: { up: true, mac: false } }).mac.ready, false);
+  assert.equal(make({ line: { up: false } }).mac.ready, false); assert.equal(make({ line: { up: true, mac: false } }).mac.ready, false); assert.equal(make({ line: { up: true } }).mac.ready, false, 'a host from before this says nothing of it');
   let answer; const h = make({ said: () => new Promise(r => { answer = r; }) }), first = h.mac.answer('一'); await settle(); assert.match((await h.mac.answer('二')).why, /上一句/, 'one at a time'); h.timers[0][0](); assert.match((await first).why, /太久/); answer?.({ say: '晚了', steps: [{ name: 'speed', arguments: { rate: 1 } }] }); await settle(); assert.equal(h.ran.length, 0, 'an answer too late does nothing');
 });
 test('issue 2338: the person went on meanwhile: nothing is run and nothing is said', async () => { const h = make(); assert.deepEqual(await h.mac.answer('慢一點好嗎', () => false), { ok: true, text: null, ran: [] }); assert.equal(h.ran.length, 0); });

@@ -25,11 +25,11 @@ export function createMacAI({ document, ask, commands, look, talk = () => [], pi
   const read = () => { try { return storage?.getItem(MAC_KEY) === 'on'; } catch { return false; } }; let on = read();
   const show = () => {
     const box = $('mac-ai-toggle'); if (!box) return; box.checked = on;
-    $('mac-ai-status').textContent = !on ? '關著。' : !line().up ? '開著，但現在連不到 Mac。先用手機的 AI。' : line().mac === false ? '開著，但 Mac 上沒有開這個功能。先用手機的 AI。' : now() - rested < REST ? `${why}，先用手機的 AI。` : '開著。固定口令之外的話，由 Mac 上的 AI 回答。';
+    $('mac-ai-status').textContent = !on ? '關著。' : !line().up ? '開著，但現在連不到 Mac。先用手機的 AI。' : !line().mac ? '開著，但 Mac 上沒有開這個功能。先用手機的 AI。' : now() - rested < REST ? `${why}，先用手機的 AI。` : '開著。固定口令之外的話，由 Mac 上的 AI 回答。';
   };
   const set = value => { on = value; rested = -Infinity; try { if (on) storage?.setItem(MAC_KEY, 'on'); else storage?.removeItem(MAC_KEY); } catch { /* storage off: for this visit */ } onRuntime('mac-ai', { phase: on ? 'on' : 'off' }); show(); };
   $('mac-ai-toggle')?.addEventListener('change', async () => { const box = $('mac-ai-toggle'); if (!box.checked) return set(false); box.checked = false; if (await consent(document)) set(true); });
-  const could = answer => Boolean(on && line().up && line().mac !== false && now() - rested >= REST), fail = code => { why = WHY[code] || WHY.error; if (!['busy', 'slow'].includes(code)) rested = now(); onRuntime('mac-ai', { phase: 'failed', code }); show(); return { ok: false, why }; };
+  const could = () => Boolean(on && line().up && line().mac && now() - rested >= REST), fail = code => { why = WHY[code] || WHY.error; if (!['busy', 'slow'].includes(code)) rested = now(); onRuntime('mac-ai', { phase: 'failed', code }); show(); return { ok: false, why }; };
   show();
   return {
     show, get on() { return on; }, get ready() { return could(); },
