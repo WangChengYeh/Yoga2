@@ -10,6 +10,11 @@ import { setupCloudSwitch } from '../devices/platform/cloud-switch.js?v=0.20.72'
 import { createRemoteCommands } from './remote-commands.js?v=0.20.72';
 import { createPages, createRemoteDiary } from './remote-diary.js?v=0.20.72';
 import { createRemoteHttp } from './remote-http.js?v=0.20.72';
+import { createRemoteMenu } from './remote-menu.js?v=0.20.72';
+import { barWords } from '../devices/bars/index.js?v=0.20.72';
+import { screenWords, thingsOn, whereOn } from './screen-words.js?v=0.20.72';
+import { createRemoteBody } from './remote-body.js?v=0.20.72';
+import { createRemotePacks } from './remote-packs.js?v=0.20.72';
 import { setupAIMode } from './ai-mode.js?v=0.20.72';
 
 const IDLE = 10 * 60000, LOOK = 2000, SHOWN = 6000, BEFORE = 'yoga2.remote.before', OLD_MODE = 'yoga2.mac.ai.agreed-2'; // an AI that asks nothing for so long is gone; between two poses kept; how long the mark stays
@@ -39,7 +44,7 @@ export function createBorrowed({ storage = globalThis.localStorage, set }) {
 }
 
 /** state: the playback; levels(), playMode(), voice(): read when asked (they load late); draw() → the stage's canvas just drawn, or null. */
-export function setupRemote({ document, window, version, state, dispatch, lessonPanel, menu, levels, playMode, voice, look = null /* the camera on her: { hold(what), reset(), now(), kitten() } */, draw, coachName = () => null, onRuntime = () => {}, pose = () => null /* the pose panel */, media = () => null /* flow/default-media.js */, sensors = () => null /* human and coach, as the app's own AI has them */, effort = () => '', call = () => false /* another app has a call (devices/platform/sound-session.js) */, sound = null /* { heard(part), turn(part, on) } (devices/sound-out) */, quietAI = () => {} /* the app's own AI is not wanted now */, onOpen = () => {} /* an AI may come in now, or not any more */, device = () => ({}) }) {
+export function setupRemote({ document, window, version, state, dispatch, lessonPanel, menu, levels, playMode, voice, stage = () => null /* { scene, camera, eyes: hers in the world } */, figure = null /* { draft, read(), draw() }: her joints (coach/lesson/adjust.js createPoseDraft, coach/watch/skeleton-now.js) */, kittens = () => null /* coach/roam/kitten-look.js */, performance: measured = null /* { now(), mark(action) } */, look = null /* the camera on her: { hold(what), reset(), now(), kitten() } */, draw, coachName = () => null, onRuntime = () => {}, pose = () => null /* the pose panel */, media = () => null /* flow/default-media.js */, sensors = () => null /* human and coach, as the app's own AI has them */, effort = () => '', call = () => false /* another app has a call (devices/platform/sound-session.js) */, sound = null /* { heard(part), turn(part, on) } (devices/sound-out) */, quietAI = () => {} /* the app's own AI is not wanted now */, onOpen = () => {} /* an AI may come in now, or not any more */, device = () => ({}) }) {
   const inTown = () => Boolean(playMode()?.active()) && !levels()?.inLevel(), inHall = () => !playMode()?.active() && !levels()?.inLevel() && !levels()?.tourRunning;
   const phase = () => levels()?.state.phase ?? 'map', inLesson = () => state.ready && (levels()?.inLevel() ? phase() === 'lesson' : !inTown());
   const press = id => el(document, id)?.click();
@@ -61,6 +66,24 @@ export function setupRemote({ document, window, version, state, dispatch, lesson
   const poseNow = () => { const s = sensors() || {}; return { at: Date.now(), camera: pose()?.mediaStatus?.phase ?? 'off', scores: pose()?.scores ?? null, says: pose()?.summary?.message ?? null, person: s.human ?? null, coach: s.coach ?? null }; };
   const lessonBlock = (l, i) => ({ part: 'lesson', number: i + 1, id: l.id, name: l.name, english: l.english, seconds: l.duration, about: l.description, tips: l.tip, breath: l.breath, hold: l.hold, muscles: l.muscle, caution: l.caution, cue: l.poseCue, steps: (l.guidance || []).map(([at, says]) => ({ at, says })), checks: (l.checks || []).map(({ measure, min, max, say }) => ({ measure, min, max, says: say })) });
   const chunks = (part, list, n) => Array.from({ length: Math.ceil(list.length / n) }, (_, i) => ({ part, items: list.slice(i * n, i * n + n) }));
+  const packs = createRemotePacks({ open: course => window.setTimeout(() => { window.location.href = courseURL(window.location.href, course); }, SOON) });
+  const body = createRemoteBody({ figure, packs, state, dispatch });
+  // What is asked on the screen, as the person sees it. In a room some of it takes a thing away, shows a code of theirs or sends a picture of theirs: that stays theirs.
+  const THEIRS = /拿掉|放走|移走|移除|綁定|字串|ID|上傳|(?<!不用)照片|重做|複製/;
+  const question = () => {
+    const l = levels(), q = l?.asks?.(); if (!q) return null; const room = l.state.phase === 'choose';
+    return { ask: q.ask ?? '', acting: Boolean(q.acting), ...(q.step ? { step: q.step, of: q.steps } : {}), ...(q.ended ? { ended: true, title: q.title, points: q.points ?? null } : {}), scores: (q.meters || []).map(({ name, value, max }) => ({ name, value, max })), ...(q.warning ? { warning: q.warning } : {}),
+      options: (q.options || []).map((o, i) => ({ number: i + 1, text: o.text, ...(o.side ? { note: o.side } : {}), ...(o.lacks ? { why_not: o.lacks } : {}), ...(o.lesson ? { starts_lesson: true } : {}), ...(o.tap || room && THEIRS.test(`${o.text}${o.side || ''}`) ? { person_only: true } : {}) })) };
+  };
+  // The picture in words, as it is this moment (screen-words.js).
+  function screen() {
+    const at = stage(); if (!at?.camera) return null; const l = levels()?.state, here = l && levels().inLevel() ? l.levels.find(x => x.id === l.level) : null, round = look?.now(), cat = Boolean(kittens()?.at), things = thingsOn({ scene: at.scene, camera: at.camera, extra: kittens()?.places ?? [] });
+    const p = at.eyes && !cat ? at.camera.position.clone().set(at.eyes.x, at.eyes.y - .1, at.eyes.z).project(at.camera) : null, high = round ? 1.7 / (2 * round.distance * Math.tan(round.lens * Math.PI / 360)) : 0;
+    const f = courseFrame(state.time), told = [['show', '正在表演。'], ['choose', '正在選。'], ['result', '這一關過了。']].find(([k]) => here && phase() === k)?.[1];
+    const place = here ? `第 ${here.number} 關：${here.name}。${told || ''}` : inTown() ? '外面的小鎮。' : '瑜伽館裡，教練的瑜伽墊前。', doing = cat ? '從教練的眼睛近看一隻貓。' : inLesson() ? `課程「${COURSE.name}」，${state.playing ? '正在做' : '停在'}「${f.lesson.name}」：${f.cue}` : playMode()?.state?.doing ? `教練正在${{ walk: '走路', turn: '轉身', jump: '跳', dance: '跳舞' }[playMode().state.doing] || '動'}。` : '';
+    return { words: screenWords({ place, coach: cat ? null : { name: coachName() || 'Luna', on: Boolean(p) && Math.abs(p.x) <= 1 && Math.abs(p.y) <= 1.1 && p.z < 1, x: p?.x ?? 0, turn: round?.turn ?? 0, high }, things, doing, bar: inTown() ? '' : barWords(document, here && phase() === 'show'), question: question(), menuOpen: menu.open, person: Boolean(pose()?.mediaStatus?.open) && inLesson() }),
+      things: things.slice(0, 20).map(t => ({ name: t.name, where: whereOn(t.x), x: t.x, y: t.y, high: t.high, metres: t.far })) };
+  }
   const commands = createRemoteCommands({
     camera: () => { const image = pictureOf(video(), document, 768); if (image) takes('相機'); return image; }, pose: poseNow,
     talk: (since = 0) => { takes('說過的話'); return { at: Date.now(), talk: diary.since(since).talk }; },
@@ -88,7 +111,9 @@ export function setupRemote({ document, window, version, state, dispatch, lesson
     courses: () => COURSES.map(c => ({ id: c.id, name: c.name, current: c.id === courseOf(COURSE), lessons: c.lessons.map((id, i) => ({ number: i + 1, name: ALL_LESSONS[id].name, seconds: ALL_LESSONS[id].duration })) })),
     lesson: { dispatch, start: number => lessonPanel.start(number - 1, 'remote'), open: (course, number) => window.setTimeout(() => { window.location.href = `${courseURL(window.location.href, course)}&lesson=${number}`; }, SOON) },
     menu: { open: () => { el(document, 'practice-settings').open = true; }, close: () => menu.close() },
-    option: name => ({ power_saving: button('quality'), skeleton: box('coach-skeleton-toggle'), body_marks: box('body-marks-toggle') })[name],
+    screen, settings: createRemoteMenu(document), performance: measured, body, quiet: () => { voice()?.quiet(); voice()?.unquiet(); }, packs,
+    cats: { list: () => kittens()?.list ?? [], go: number => Boolean(kittens()?.go(number, window.performance.now() / 1000)), leave: () => Boolean(kittens()?.leave(window.performance.now() / 1000)) },
+    question, answer: number => { const q = levels()?.asks(); return q?.options[number - 1] ? levels().answer(q.options[number - 1].index) : false; },
     say: text => { voice().notice(text); return voice().audible; },
     picture: () => pictureOf(draw(), document),
     state: () => app.state(),
@@ -100,6 +125,7 @@ export function setupRemote({ document, window, version, state, dispatch, lesson
         ...(here ? { level: { number: here.number, name: here.name, phase: phase() } } : {}), ...(town ? { town: { x: +town.x.toFixed(1), z: +town.z.toFixed(1), doing: town.doing, taxi: town.ride } } : {}),
         lesson: inLesson() ? { course: COURSE.name, number: frame.index + 1, of: LESSONS.length, name: frame.lesson.name, seconds: Math.round(state.time), duration: COURSE_DURATION, playing: Boolean(state.playing), speed: state.speed } : null,
         camera_on: Boolean(pose()?.mediaStatus?.open), microphone_on: Boolean(voice()?.mediaStatus?.active), sound: { coach: Boolean(voice()?.audible), music: Boolean(sound?.heard('music')) }, call_elsewhere: Boolean(call()), app_ai: voice()?.localAI?.phase ?? 'off',
+        screen: screen()?.words ?? null, question: question(), cats: kittens()?.list ?? [], looking_at_cat: Boolean(kittens()?.at),
         view: look?.now() ?? null, menu_open: menu.open, tour_running: Boolean(levels()?.tourRunning) };
     },
   };
@@ -113,7 +139,7 @@ export function setupRemote({ document, window, version, state, dispatch, lesson
     if ((here || borrowed.any) && Date.now() - asked > IDLE) giveBack();
     if (diary.on && state.playing && pose()?.scores) diary.pose({ lesson: courseFrame(state.time).lesson.id, second: Math.round(state.time), ...pose().scores, says: pose().summary?.message });
   }, LOOK);
-  let shown = () => {};
+  let shown = () => {}; { const words = packs.news(); if (words) voice()?.notice(words); } // a course the AI put in, said where the page begins again
   const control = setupRemoteSwitch({ document, onRuntime, onState: on => { opened('wifi', on); shown(); } }), cloud = setupCloudSwitch({ document, win: window, onRuntime, onState: on => opened('cloud', on) });
   const mode = setupAIMode({ document, wifi: control, cloud, onRuntime }); cloud?.watch(() => mode?.show()); shown = () => mode?.show();
   // The mode 「我的 LLM」 is gone (issue 2477). It used the host's line and kept the outside AI out: a phone that had it chosen does not find that AI let in instead.

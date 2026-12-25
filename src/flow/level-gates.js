@@ -153,7 +153,7 @@ export function createGates({ slope = null } = {}) { // slope: what stands on th
       const p = new THREE.Mesh(pole, poleMaterial); p.position.set(0, 0, -.06); const board = new THREE.Mesh(sign, face);
       // The same words on the back, the right way round from the north.
       const back = new THREE.Mesh(sign, face); back.position.set(0, 0, -.01); back.rotation.y = Math.PI;
-      const words = new THREE.Group(); words.name = 'Yoga2RoofBoard'; words.position.y = 1.2; words.add(board, back); top.add(p, words);
+      const words = new THREE.Group(); words.name = 'Yoga2RoofBoard'; words.userData.sign = lines.join(' '); words.position.y = 1.2; words.add(board, back); top.add(p, words);
       board.onBeforeRender = back.onBeforeRender = (renderer, scene, camera) => boardToward(top, words, camera); // three.js: before its place on the screen is worked out
       house.add(front, top);
       const dx = look.doorX || 0, dh = look.doorH || 2.1;

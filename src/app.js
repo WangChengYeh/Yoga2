@@ -1,3 +1,5 @@
+import { createPoseDraft } from './coach/lesson/adjust.js?v=0.20.72';
+import { skeletonNow } from './coach/watch/skeleton-now.js?v=0.20.72';
 import { createSoundSession, CALL_SAYS } from './devices/platform/sound-session.js?v=0.20.72';
 import { createHeat, heatWords } from './devices/platform/heat.js?v=0.20.72';
 import { createYogaAI, HOLD_LEFT } from './flow/ai-for-yoga.js?v=0.20.72';
@@ -383,19 +385,20 @@ function whoMoves() {
 const sceneNow = () => sceneName({ town: playMode?.active(), level: levels?.scene(), course: COURSE.id }); // flow/stage-rules.js (issue 305)
 /** Her pose in the lesson now. Also in the very frame a show ended in, and where a new size of the picture draws one more: her bones were back as they
  *  stood before the show, and for one frame at the end of every show her arms were at her sides and she looked elsewhere (issue 2253). */
+const poseDraft = createPoseDraft() /* her joints as an AI tries them, where the lesson stands still (issue 2477) */, coachDoes = (id, time) => poseDraft.on(coachMotionAt(id, time), id, time);
 function poseLesson(now) {
   lastPlay = 0;
   const frame = courseFrame(state.time);
   activityLog.course(frame);
   // The coach turns to her side for folds, squats and front-back lunges (course.js coachTurn);
   // set before posing, since the pose reads her stage's facing.
-  turn = coachTurn(coachMotionAt(frame.lesson.id, frame.localTime)); if (warningMarks) turn = warningMarks.facing(turn); // Luna does the person's mirror image (course.js 鏡子跟練)
+  turn = coachTurn(coachDoes(frame.lesson.id, frame.localTime)); if (warningMarks) turn = warningMarks.facing(turn); // Luna does the person's mirror image (course.js 鏡子跟練)
   const down = kittenLook?.crouch || 0, cat = down && kittenLook.at; // before a kitten of the hall: she turns to it and crouches
   if (cat) kittenTurn = Math.atan2(cat.x, cat.z); if (down) turn += Math.atan2(Math.sin(kittenTurn - turn), Math.cos(kittenTurn - turn)) * down;
   levels?.arriveOff(); const toFront = levels?.turnLeft || 0; turn += toFront; // out of a show she turns on the spot to the front (coach/show/player.js)
   if (coachStage && !playMode?.active()) coachStage.rotation.set(0, turn, 0);
   if (coachStage) turnPracticeMat(coachStage, matAcross(frame.lesson.id), Math.min(.1, (now - matTurned) / 1000)); matTurned = now;
-  pose(frame.localTime, frame.lesson.id, down ? crouched(coachMotionAt(frame.lesson.id, frame.localTime), down) : coachMotionAt(frame.lesson.id, frame.localTime));
+  pose(frame.localTime, frame.lesson.id, down ? crouched(coachDoes(frame.lesson.id, frame.localTime), down) : coachDoes(frame.lesson.id, frame.localTime));
   levels?.arrive(toFront); // her joints come from the show's last pose too (issue 2253)
 }
 let shownUntil = 0; // a coach just put on, or what is drawn on her switched: till then frames are drawn beside the open menu too (the one before stood there)
@@ -481,7 +484,7 @@ window.__yoga2Gestures = () => stageCamera?.person.value.zoom ?? null; window.__
 hintDisplay=setupHintDisplay({getCoachLine:()=>$('voice-reply')?.textContent||'' /* #1585 */,getCoachLines:()=>voicePanel?.answers||0,document,getEffort:()=>coachEffort?.()||'',getInterval:()=>adaptive.caps.hintMs,getHint:()=>posePanel.displayHint,getWent:()=>posePanel.went,getFrame:()=>courseFrame(state.time),isPlaying:()=>state.playing,isCameraActive:()=>Boolean(posePanel?.mediaStatus.open),isReady:()=>state.ready,onEvent:(type,data)=>runtimeLog.record(type,data)});
 function getCoachContext(){
   const now=performance.now(),frame=courseFrame(state.time);
-  if(state.ready&&pose&&!levels?.drivesCoach())pose(frame.localTime,frame.lesson.id,coachMotionAt(frame.lesson.id,frame.localTime));
+  if(state.ready&&pose&&!levels?.drivesCoach())pose(frame.localTime,frame.lesson.id,coachDoes(frame.lesson.id,frame.localTime));
   coachStage?.updateWorldMatrix(true,true);
   return {capturedAtMs:now,human:posePanel?.aiContext,coach:coachContext(state.ready&&coachSkeletonSource?coachSkeletonSource():null,{now,names:HUMAN_JOINT_ORDER,lesson:frame.lesson.id,time:state.time,ready:state.ready})};
 }
@@ -518,7 +521,15 @@ const menu = setupMenu({ document, pause, letGo: () => kittenLook?.giveBack(), l
 document.body.classList.remove('starting'); // from here everything has its place; before, only 正在準備小鎮 was seen (index.html)
 // 讓 AI 操作 (issue 2271, docs/REMOTE.md): only in an app whose native side has the server.
 const drawStage = () => { if (!renderer || !scene || !camera) return null; picture.draw(scene, camera); carCameras?.draw(); return picture.canvas; };
-if (remoteNative(window)) import('./flow/remote.js?v=0.20.72').then(m => m.setupRemote({ document, window, version: APP_VERSION, state, dispatch, lessonPanel, menu, levels: () => levels, playMode: () => playMode, voice: () => voicePanel, look: { hold: what => stageCamera.hold(what, { still: matchMedia('(prefers-reduced-motion: reduce)').matches }), reset: () => { stageCamera.release(); if (stageOwner.is('lesson')) { setView('front'); autoFraming?.reset(); } }, now: () => stageCamera?.round ?? null, kitten: () => Boolean(kittenLook?.on) }, draw: drawStage, pose: () => posePanel, media: () => defaultMedia, sensors: getCoachContext, effort: () => coachEffort?.() || '', call: () => soundSession.call, sound: soundOut, quietAI: quiet => { outsideAI = quiet; }, onOpen: on => { outsideIn = on; }, device: () => ({ app: appOf() || 'web', screen: `${innerWidth}×${innerHeight}`, language: navigator.language, heat: heat.level, reduced_motion: matchMedia('(prefers-reduced-motion: reduce)').matches }), coachName: () => coachName, onRuntime: (type, data) => runtimeLog.record(type, data) })).then(r => { remoteSaid = r.said; }).catch(error => failureLog.record('remote', 'REMOTE_LOAD_FAILED', { error }));
+// What the app knows of its own work, for the AI that is let in (issue 2477): measured, or null with the reason; nothing is guessed.
+function performanceNow() {
+  const of = ms => { const s = taskLog.summary(ms), rate = kind => { const t = s.tasks.find(t => t.kind === kind); return t?.count ? +t.rate.toFixed(1) : null; }, share = v => (Number.isFinite(v) ? Math.round(v) : null); return { frames_3d: rate('render.frame'), camera: rate('camera.frame'), pose: rate('vision.frame'), app_cpu_percent: share(s.loading.cpuPercent), app_gpu_percent: share(s.loading.gpuPercent) }; };
+  const heap = performance.memory, MB = n => (Number.isFinite(n) ? Math.round(n / 1e6) : null), fps = posePanel?.diagnostics?.pipeline?.fps;
+  return { last_5_seconds: of(5000), last_5_minutes: of(300000), limits: { frames_3d: renderProfile().renderFPS, camera: fps?.requested ?? null, camera_gives: fps?.negotiated ?? null, cpu_factor: adaptive.cpuFactor, gpu_factor: adaptive.gpuFactor },
+    memory: { graphics_mb: MB(gpuLedger.used), graphics_limit_mb: MB(gpuLedger.limit), page_mb: MB(heap?.usedJSHeapSize) }, heat: heat.level, failures: failureLog.diagnostics?.failures?.slice?.(-10) ?? [], sound: soundOut.diagnostics,
+    not_known: ['整支手機的 CPU 和 GPU 負載：系統不告訴 App，app_cpu_percent 和 app_gpu_percent 是 App 自己做事的時間佔多少（估算）', '電池剩多少和耗電：沒有接', ...(heap ? [] : ['page_mb：iPhone 的 WebKit 不提供']), ...(heat.level ? [] : ['heat：App 沒有回報'])] };
+}
+if (remoteNative(window)) import('./flow/remote.js?v=0.20.72').then(m => m.setupRemote({ document, window, version: APP_VERSION, state, dispatch, lessonPanel, menu, levels: () => levels, playMode: () => playMode, voice: () => voicePanel, stage: () => (scene && camera ? { scene, camera, eyes: herEyes() } : null), figure: { draft: poseDraft, read: () => (coachModel && coachStage ? (getCoachContext(), skeletonNow(coachModel, coachStage)) : null) }, kittens: () => kittenLook, performance: { now: performanceNow, mark: action => { if (action === 'reset') taskLog.reset(); else taskLog.markBaseline(300000, { preferences: performancePreference.value }); taskPanel?.refresh(true); } }, look: { hold: what => stageCamera.hold(what, { still: matchMedia('(prefers-reduced-motion: reduce)').matches }), reset: () => { stageCamera.release(); if (stageOwner.is('lesson')) { setView('front'); autoFraming?.reset(); } }, now: () => stageCamera?.round ?? null, kitten: () => Boolean(kittenLook?.on) }, draw: drawStage, pose: () => posePanel, media: () => defaultMedia, sensors: getCoachContext, effort: () => coachEffort?.() || '', call: () => soundSession.call, sound: soundOut, quietAI: quiet => { outsideAI = quiet; }, onOpen: on => { outsideIn = on; }, device: () => ({ app: appOf() || 'web', screen: `${innerWidth}×${innerHeight}`, language: navigator.language, heat: heat.level, reduced_motion: matchMedia('(prefers-reduced-motion: reduce)').matches }), coachName: () => coachName, onRuntime: (type, data) => runtimeLog.record(type, data) })).then(r => { remoteSaid = r.said; }).catch(error => failureLog.record('remote', 'REMOTE_LOAD_FAILED', { error }));
 window.__yoga2At = (x, y) => kittenLook?.what(x, y) || carCameras?.what(x, y) || playMode?.taxiStops.what(x, y, picture.canvas.clientHeight || innerHeight) || levels?.what(x, y) || null; // what is there to tap in the 3D (scripts/random-person.mjs)
 window.__yoga2MenuOpen = () => menu.open;
 window.__yoga2Pause = () => ({ paused: pause.paused, reasons: pause.reasons, parts: pause.parts, pausedMs: Math.round(pause.pausedMs) }); // checks, the debug bundle
