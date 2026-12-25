@@ -244,6 +244,7 @@ function spokenPart(j, say, user) {
   if (/^先/.test(say)) return { ...j, share: true, name: '身體', b: of(23, 24), cue: say.includes('趴') ? '先趴到墊子上，雙手放在胸口兩旁' : '先雙手雙膝跪地，手在肩膀下、膝蓋在髖部下' };
   if (say.startsWith('骨盆')) return { ...j, name: '骨盆', b: of(23, 24), cue: '骨盆貼回墊子，胸口抬低一點也可以' };
   if (say.startsWith('臀部')) return { ...j, name: '臀部', b: of(23, 24), cue: say.includes('後坐') ? '臀部往後坐向腳跟，上半身跟著放低' : say.includes('上') ? '臀部往上往後推，背拉長' : `${say}，到膝蓋正上方` /* which way, as she says it: forward and back were one sentence */ };
+  if (say.startsWith('雙腳往後')) return { ...j, share: true, name: '雙腳', b: of(27, 28), cue: '雙腳往後退一點，離手遠一點，臀部留在最高' };
   if (say.startsWith('身體')) return { ...j, name: '上半身', b: of(11, 12), cue: say.includes('彎') ? '上半身從髖部再往前彎一點，膝蓋可以微彎' : '上半身抬高一點' };
   if (say.startsWith('上半身') && j.name !== '上半身') return { ...j, name: '上半身', b: of(11, 12), cue: say };
   if (/^[左右]腳往/.test(say)) return { ...j, name: say.slice(0, 2), b: seen(say[0] === '左' ? 27 : 28), cue: say };
