@@ -471,8 +471,9 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
 
     /// A short trace in Documents/voice-log.txt (the last 200 lines), to see on a real iPhone what the audio did.
     private var notes: [String] = []
+    static private(set) var lastNote = "none"   // for the self-test's STUCK line
     private func note(_ text: String) {
-        let f = DateFormatter(); f.dateFormat = "HH:mm:ss.SSS"
+        Self.lastNote = text; let f = DateFormatter(); f.dateFormat = "HH:mm:ss.SSS"
         notes.append("\(f.string(from: Date())) \(text)"); if notes.count > 200 { notes.removeFirst(notes.count - 200) }
         let file = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("voice-log.txt")
         try? notes.joined(separator: "\n").write(to: file, atomically: true, encoding: .utf8)
