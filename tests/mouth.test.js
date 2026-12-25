@@ -125,3 +125,10 @@ test('issue 2230: Luna speaks with a smaller smile and still closes smoothly aft
   assert.equal(uploaded.closed, 0);
   assert.ok(opening().gap > 11 && opening().width > 63);
 });
+test('issue 2473: at a comma Luna\'s lips meet, with no row of teeth between them; between two syllables they do not, and nothing jumps', async () => {
+  const model = await loadCharacter(), mouth = createMouthMotion(model), words = '吸氣，慢慢回正，', at = {};
+  let before = 1; mouth.setSpeech(false, 0, '', 0);
+  for (let frame = 1; frame <= 110; frame++) { const t = frame / 60; mouth.setSpeech(true, t, words, t); assert.ok(Math.abs(mouth.closed - before) < .1, `${t}`); before = mouth.closed; at[frame] = mouth.closed; }
+  const frame = (syllable) => Math.round(syllable / SYLLABLES_A_SECOND * 60);
+  assert.ok(at[frame(1)] < .85, 'between 吸 and 氣'); assert.equal(at[frame(2.5)], 1, 'at the comma'); assert.ok(at[frame(3.1)] < .9, 'and on with 慢');
+});

@@ -70,10 +70,10 @@ export function createMouthMotion(model) {
     setAmount(value, speaking = value > 0, now = globalThis.performance ? performance.now() / 1000 : 0) {
       move(value, speaking ? 0 : 1, now);
     },
-    /** Speech uses the same jaw timing as before, including pauses between words. */
+    /** While a line is said. At a comma or a full stop Luna's lips meet: a little apart, they show a thin row of teeth (issue 2473). The others go from a whole smile to none: theirs would flash. */
     setSpeech(speaking, seconds, text, now) {
       const value = mouthAmount(speaking, seconds, text);
-      const lipClosure = luna ? .80 - .20 * value / OPEN_MOST : 0;
+      const lipClosure = !luna ? 0 : value ? .80 - .20 * value / OPEN_MOST : 1;
       move(value, speaking ? lipClosure : 1, now);
     },
   };
