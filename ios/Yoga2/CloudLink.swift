@@ -39,7 +39,7 @@ final class CloudLink: NSObject {
         case "cloud-pair": pair(typed ?? "") { done(self.state) }
         case "cloud-code": code = nil; send(["do": "code"]); done(state)
         case "cloud-new-key": code = nil; if up { send(["do": "new-key"]) } else { problem = "連上主機才能換 key。" }; done(state)
-        case "mac-ask": askMac(typed ?? "", done)
+        case "cloud-ask": askMac(typed ?? "", done)
         case "cloud-now": done(state) // after `changed`: asking the host here would change it again, without an end
         default: if up { send(["do": "state"]) } else if on, line == nil, CloudKey.current != nil { call() }; done(state) // the menu opened: tried now, not at its next turn
         }

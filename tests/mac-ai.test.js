@@ -24,7 +24,7 @@ test('issue 2338: what it says is said and its commands go through the one list,
   const h = make({ said: { say: '好。', steps: [{ name: 'speed', arguments: { rate: .5 } }, { name: 'camera_on' }, { name: 'set_microphone', arguments: { on: false } }, { name: 'rm -rf' }] } });
   assert.deepEqual(await h.mac.answer('太快了我跟不上啦'), { ok: true, text: '好。', ran: ['speed'] }); assert.deepEqual(h.ran, [['speed', { rate: .5 }]]);
   assert.doesNotMatch(COMMAND_LIST, /^(?:say|set_microphone|set_local_ai|camera_off|camera_on|get_|screenshot|camera_picture)/m); assert.match(COMMAND_LIST, /^speed\(rate: 0\.25\|0\.5\|1\|1\.5\)/m); assert.match(COMMAND_LIST, /^start_lesson\(/m); assert.ok(COMMAND_LIST.length < 8000, String(COMMAND_LIST.length));
-  const [what, q] = h.asked[0]; assert.equal(what, 'mac-ask'); assert.equal(q.text, '太快了我跟不上啦'); assert.equal(JSON.parse(q.context).talk.length, 8); assert.equal(q.commands, COMMAND_LIST);
+  const [what, q] = h.asked[0]; assert.equal(what, 'cloud-ask'); assert.equal(q.text, '太快了我跟不上啦'); assert.equal(JSON.parse(q.context).talk.length, 8); assert.equal(q.commands, COMMAND_LIST);
   const no = make({ run: async () => ({ ok: false, error: '現在沒有在上課。' }) }); assert.equal((await no.mac.answer('慢慢來')).text, '現在沒有在上課。', 'it said it would, and nothing was done');
 });
 test('issue 2338: the camera\'s picture goes only with a sentence about what is seen; nothing that was said is in a log', async () => {
@@ -41,6 +41,7 @@ test('issue 2338: the person went on meanwhile: nothing is run and nothing is sa
 test('issue 2338: the fixed words are the rules\' first, in a lesson and in the town; the iPhone sends it only on the owner\'s line', () => {
   const voice = readFileSync('src/coach/talk/voice-panel.js', 'utf8'), swift = readFileSync('ios/Yoga2/CloudLink.swift', 'utf8'), host = readFileSync('report-server/cloud_remote.py', 'utf8');
   assert.match(voice, /const ruled=runRules\(text\);if\(ruled\.done\)\{ruleShown\(text,ruled\);return ruled\.reply;\}\n    return farFirst\(text,\(\)=>handleHere\(text\)\);/); assert.ok(voice.indexOf('if(!talk&&isFixedPhrase(text))return null;') < voice.indexOf('if(mac)return farFirst('));
+  const bridge = readFileSync('ios/Yoga2/RemoteServer.swift', 'utf8').match(/hasPrefix\("([^"]+)"\)/)[1]; assert.ok('cloud-ask'.startsWith(bridge), 'only what begins so reaches the line to the host'); assert.match(swift, /case "cloud-ask": askMac/);
   assert.match(swift, /guard up, line != nil/); assert.match(swift, /let left = asks; asks = \[:\]; left\.values\.forEach/, 'the line broke: the phone\'s own AI answers'); assert.match(host, /said\.get\('do'\) == 'ask'/); assert.doesNotMatch(host, /path == '[^']*ask/, 'no address of its own');
 });
 test('issue 2338: in the voice panel: 「暫停」 never leaves the phone; free speech goes to the Mac; when it cannot, she says why once and the phone\'s AI answers', async () => {

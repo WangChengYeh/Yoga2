@@ -146,7 +146,7 @@ ChengYeh（2026-12-25）：App 需要外部 LLM 時，全部導向他的 MacBook
 一句話怎麼走：
 
 1. 固定口令（暫停、慢一點、去第 2 關）先由 App 的規則做，**不送出去**。
-2. 其他的話，加上 App 的狀態、姿勢、最近 8 句話和指令清單，沿手機打給主機的 WebSocket 送出（`src/flow/mac-ai.js`、`CloudLink.swift` 的 `mac-ask`）。問到看得到的東西（「我的背有直嗎」）才附相機畫面。
+2. 其他的話，加上 App 的狀態、姿勢、最近 8 句話和指令清單，沿手機打給主機的 WebSocket 送出（`src/flow/mac-ai.js`、`CloudLink.swift` 的 `cloud-ask`）。問到看得到的東西（「我的背有直嗎」）才附相機畫面。
 3. 主機交給 Mac 上的 Claude Code（`report-server/mac_llm.py`），它回一個 JSON：教練要說的話，和要做的指令。
 4. App 用外部 AI 那一份清單（`remote-commands.js`）檢查每個指令再做，話由教練說。
 
@@ -197,7 +197,7 @@ python3 report-server/mac_llm.py on       # 關掉：off
 
 再到 App 的 ⋯ →「語音與 AI」→「讓雲端的 AI 操作」裡打開「用我的 Mac 當 AI」。
 
-**還沒做**：Android（介面一樣，`Yoga2RemoteNative.ask('mac-ask', …)`）。**還沒量**：真的 Claude 一句話幾秒。
+**還沒做**：Android（介面一樣，`Yoga2RemoteNative.ask('cloud-ask', …)`）。**還沒量**：真的 Claude 一句話幾秒。
 
 ## 測試
 

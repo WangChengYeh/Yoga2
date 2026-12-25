@@ -41,7 +41,7 @@ export function createMacAI({ document, ask, commands, look, talk = () => [], pi
       try {
         const words = String(text).slice(0, WORDS), image = SEEN.test(words) ? picture() : null;
         const asked = JSON.stringify({ text: words, commands: COMMAND_LIST, context: JSON.stringify({ ...look(), talk: talk().slice(-TALK).map(m => `${m.who === 'person' ? '使用者' : '教練'}：${m.text}`), picture: image ? '附上相機現在的畫面：使用者本人' : '沒有附圖' }), ...(image ? { picture: image.base64 } : {}) });
-        const said = await Promise.race([ask('mac-ask', asked), new Promise(r => { timer = setTimer(() => r({ failed: 'slow' }), LONGEST); })]);
+        const said = await Promise.race([ask('cloud-ask', asked), new Promise(r => { timer = setTimer(() => r({ failed: 'slow' }), LONGEST); })]);
         if (!said || said.failed || typeof said.say !== 'string') return fail(said?.failed || 'error');
         onRuntime('mac-ai', { phase: 'answered', code: `${now() - began} ms` }); if (!stands()) return { ok: true, text: null, ran: [] };
         const ran = []; let wrong = '';
