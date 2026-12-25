@@ -79,7 +79,9 @@ RemoteServer patient = new RemoteServer(net::get, () -> KEY, page, 20_000); pati
         same(status(say(port, get + host + key + "\r\n")), 200, "room again");
 
         Socket held = new Socket("127.0.0.1", port); Thread.sleep(100); server.stop(); held.setSoTimeout(500); int left; try { left = held.getInputStream().read(); } catch (java.net.SocketException cut) { left = -1; } same(left, -1, "open ones are cut");
-        same(server.port(), 0, "off"); try (Socket s = new Socket("127.0.0.1", port)) { throw new AssertionError("still listening"); } catch (java.net.ConnectException good2) { }
+        same(server.port(), 0, "off"); // Linux lets go of the port a moment after close(): who comes in that moment is cut without a word, and soon nobody comes in.
+        boolean shut = false; for (int i = 0; i < 40 && !shut; i++) try (Socket s = new Socket("127.0.0.1", port)) { s.setSoTimeout(500); s.getOutputStream().write((get + host + key + "\r\n").getBytes()); int word; try { word = s.getInputStream().read(); } catch (java.net.SocketException cut) { word = -1; } same(word, -1, "an answer after it was turned off"); Thread.sleep(25); } catch (java.net.SocketException gone) { shut = true; }
+        same(shut, true, "still listening");
         if (!server.start(port)) throw new AssertionError("not on again"); same(status(say(port, get + host + key + "\r\n")), 200, "on again");
         RemoteServer other = new RemoteServer(net::get, () -> KEY, page, 700); same(other.start(port), false, "a port that is taken"); same(other.start(port, 0), true, "the next one"); other.stop(); server.stop();
 
