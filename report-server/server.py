@@ -14,7 +14,7 @@ Standard library only. It must be reachable over HTTPS from phones: put it behin
 tunnel or reverse proxy and set that URL in index.html (data-report-url), or let tunnel.py publish
 it (report-url.json on main, read through GitHub Pages; the report-url branch is the backup). ?report=<url> only reaches a test server on this computer. See report-server/README.md.
 """
-import argparse, base64, io, json, os, re, subprocess, sys, threading, time, urllib.error, urllib.request, zipfile
+import argparse, base64, io, json, os, re, socket, subprocess, sys, threading, time, urllib.error, urllib.request, zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -268,12 +268,12 @@ class Reports:
         with self.lock:
             if report_id in self.done:
                 return {'url': self.done[report_id], 'reused': True}
+            self.limits.take(ip)  # before GitHub is asked anything: a report refused for being one too many costs nothing there (issue 2407)
             marker = f'yoga2-report:{report_id}'
             existing = self.github.find_issue(marker)
             if existing:
                 self.remember(report_id, existing['html_url'])
                 return {'url': existing['html_url'], 'reused': True}
-            self.limits.take(ip)
             commit = self.github.store(report_id, {**files, 'report.zip': data})
             version = re.sub(r'[^0-9.]', '', str(diagnostics.get('version')))[:12]
             issue = self.github.create_issue(issue_title(report_id, version, note), issue_body(report_id, diagnostics, commit, note, tuple(files)))
@@ -295,6 +295,53 @@ def there(part):
     return part if part and os.path.isdir(getattr(part, 'root', None) or part.keep) else None
 
 
+class Host(ThreadingHTTPServer):
+    """The host's connections (issue 2406): each has a time by which its first lines are here, and one by which all of it is done; so many together,
+    and so many from one visitor. Without it, connections that said nothing were kept for ever, a thread each, till nobody else got in."""
+    daemon_threads, request_queue_size = True, 64
+    HEAD, WHOLE, TOGETHER, EACH = 20, 900, 300, 40   # seconds, seconds (a GLB over a slow line), connections, connections
+
+    def __init__(self, *args, **more):
+        self.guard, self.open = threading.Lock(), {}  # the socket → [until (None: the phone's line, which has its own watch), whose]
+        super().__init__(*args, **more)
+
+    def process_request(self, request, client_address):
+        with self.guard:
+            full = len(self.open) >= self.TOGETHER
+            if not full:
+                self.open[request] = [time.monotonic() + self.HEAD, None]
+        if full:
+            return self.shutdown_request(request)
+        return super().process_request(request, client_address)
+
+    def shutdown_request(self, request):
+        with self.guard:
+            self.open.pop(request, None)
+        super().shutdown_request(request)
+
+    def heard(self, request, whose):
+        """Its first lines are here. False: this visitor has too many open already."""
+        with self.guard:
+            if request in self.open:
+                self.open[request] = [time.monotonic() + self.WHOLE, whose]
+            return sum(who == whose for _, who in self.open.values()) <= self.EACH
+
+    def stays(self, request):
+        with self.guard:
+            if request in self.open:
+                self.open[request][0] = None
+
+    def service_actions(self):  # twice a second, from serve_forever
+        now = time.monotonic()
+        with self.guard:
+            late = [request for request, (until, _) in self.open.items() if until is not None and until < now]
+        for request in late:
+            try:
+                request.shutdown(socket.SHUT_RDWR)  # its thread reads the end, and lets it go
+            except OSError:
+                pass
+
+
 def handler(reports, outfits=None, buildings=None, pets=None, selftests=None, cloud=None):
     owners = OutfitOwners(outfits, buildings.names if buildings else dict) if outfits else None  # whose each 造型 is (issue 1087)
     # Who may change a player's things (issue 2088): the string alone is shown to everyone.
@@ -303,6 +350,16 @@ def handler(reports, outfits=None, buildings=None, pets=None, selftests=None, cl
     parts = (outfits, buildings, pets)
 
     class Handler(BaseHTTPRequestHandler):
+        timeout = 60  # seconds without a byte
+
+        def parse_request(self):
+            if not super().parse_request():
+                return False
+            if isinstance(self.server, Host) and not self.server.heard(self.connection, client_ip(self.headers, self.client_address[0])):
+                self.send_error(503)
+                return False
+            return True
+
         def cors(self):
             self.send_header('Access-Control-Allow-Origin', '*')
             self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
@@ -447,7 +504,7 @@ def handler(reports, outfits=None, buildings=None, pets=None, selftests=None, cl
                         keys.bind(given['player'], self.player()[1])
                         return self.reply(200, given)
                     if re.match(r'^[0-9a-f]{16}$', self.player()[0]):  # else pair_code says what is wrong with it
-                        keys.check(*self.player())
+                        keys.check(*self.player(), ip=client_ip(self.headers, self.client_address[0]))
                     return self.reply(200, buildings.pair_code(self.player()[0]))
                 except BuildingError as error:
                     return self.reply(error.status, {'error': str(error)})
@@ -466,7 +523,7 @@ def handler(reports, outfits=None, buildings=None, pets=None, selftests=None, cl
                     if length <= 0 or length > 8 * 1024 * 1024:
                         raise BuildingError(413 if length else 411, 'too large' if length else 'length required')
                     buildings.may_redo(redone.group(1), self.player()[0])
-                    keys.check(*self.player())
+                    keys.check(*self.player(), ip=client_ip(self.headers, self.client_address[0]))
                     return self.reply(202, buildings.redo(redone.group(1), self.rfile.read(length), client_ip(self.headers, self.client_address[0]), self.headers.get('X-Player-Id', '')))
                 except BuildingError as error:
                     return self.reply(error.status, {'error': str(error)})
@@ -474,7 +531,7 @@ def handler(reports, outfits=None, buildings=None, pets=None, selftests=None, cl
             if claimed and buildings:
                 try:
                     if re.match(r'^[0-9a-f]{16}$', self.player()[0]):
-                        keys.check(*self.player(), ask=False)
+                        keys.check(*self.player(), ask=False, ip=client_ip(self.headers, self.client_address[0]))
                     return self.reply(200, buildings.claim(claimed.group(1), self.player()[0]))
                 except BuildingError as error:
                     return self.reply(error.status, {'error': str(error)})
@@ -483,7 +540,7 @@ def handler(reports, outfits=None, buildings=None, pets=None, selftests=None, cl
                     length = int(self.headers.get('Content-Length') or 0)
                     if length <= 0 or length > 8 * 1024 * 1024:
                         raise BuildingError(413 if length else 411, 'too large' if length else 'length required')
-                    return self.reply(202, buildings.take(self.headers.get('X-Building-Id', ''), self.rfile.read(length), client_ip(self.headers, self.client_address[0]), keys.maker(*self.player())))
+                    return self.reply(202, buildings.take(self.headers.get('X-Building-Id', ''), self.rfile.read(length), client_ip(self.headers, self.client_address[0]), keys.maker(*self.player(), ip=client_ip(self.headers, self.client_address[0]))))
                 except KeyRefused:
                     raise
                 except BuildingError as error:
@@ -495,7 +552,7 @@ def handler(reports, outfits=None, buildings=None, pets=None, selftests=None, cl
             if wearer and outfits:
                 try:
                     if re.match(r'^[0-9a-f]{16}$', self.player()[0]):
-                        keys.check(*self.player(), ask=wearer.group(2) == 'remove')
+                        keys.check(*self.player(), ask=wearer.group(2) == 'remove', ip=client_ip(self.headers, self.client_address[0]))
                     return self.reply(200, getattr(owners, wearer.group(2))(wearer.group(1), self.player()[0]))
                 except OutfitError as error:
                     return self.reply(error.status, {'error': str(error)})
@@ -504,7 +561,7 @@ def handler(reports, outfits=None, buildings=None, pets=None, selftests=None, cl
                     length = int(self.headers.get('Content-Length') or 0)
                     if length <= 0 or length > MAX_PICTURE:
                         raise OutfitError(413 if length else 411, 'picture too large' if length else 'length required')
-                    maker = keys.maker(*self.player())
+                    maker = keys.maker(*self.player(), ip=client_ip(self.headers, self.client_address[0]))
                     taken = outfits.take(self.headers.get('X-Outfit-Id', ''), self.headers.get('X-Outfit-Coach', ''), self.rfile.read(length), client_ip(self.headers, self.client_address[0]))
                     owners.own(self.headers.get('X-Outfit-Id', ''), maker)
                     return self.reply(202, taken)
@@ -597,7 +654,7 @@ def main():
     parser.add_argument('--host', default='127.0.0.1')
     parser.add_argument('--port', type=int, default=8790)
     args = parser.parse_args()
-    server = ThreadingHTTPServer((args.host, args.port), handler(*parts(GitHub(token()))))
+    server = Host((args.host, args.port), handler(*parts(GitHub(token()))))
     print(f'Yoga2 report server on http://{args.host}:{args.port} -> {REPO}', flush=True)
     server.serve_forever()
 

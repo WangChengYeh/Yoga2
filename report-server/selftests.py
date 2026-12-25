@@ -6,11 +6,13 @@ each file of its self-test here: POST /api/self-test/<run>/<file>. Only a run th
 """
 import os
 import re
+import time
 
 BASE = os.path.expanduser(os.environ.get('YOGA2_SELF_TEST_DIR', '~/Documents/Claude/runs/self-test'))
 RUN = re.compile(r'^stability-[0-9]{8}-[0-9]{6}$')
 FILE = re.compile(r'^[a-z0-9][a-z0-9-]{0,60}(\.partial)?\.(json|log|png)$')
 MAX = 20 * 1024 * 1024
+FILES, HOURS = 200, 24  # files a run may have; how long after it was opened it is taken (issue 2411)
 
 
 class SelfTests:
@@ -24,7 +26,9 @@ class SelfTests:
         folder = os.path.join(self.base, run)
         if not os.path.isdir(folder):
             return 404
-        if len(data) > MAX:
+        if time.time() - time.mktime(time.strptime(run[10:], '%Y%m%d-%H%M%S')) > HOURS * 3600:
+            return 404
+        if len(data) > MAX or (not os.path.exists(os.path.join(folder, name)) and len(os.listdir(folder)) >= FILES):
             return 413
         part = os.path.join(folder, name + '.part')
         with open(part, 'wb') as out:
