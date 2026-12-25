@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { loadSavedCoach, setupCoachPanel } from '../src/coach/model/coach-glb.js';
+import { createCoachSwitch, loadSavedCoach, renewSavedCoach, setupCoachPanel } from '../src/coach/model/coach-glb.js';
+import { COACHES } from '../src/coach/model/coaches.js';
 
 function fakeDocument() {
   const els = {};
@@ -48,6 +49,17 @@ test('issue 1100: 「照片跟model 完全不行」: a coach in memory is its by
   assert.ok(back.glb instanceof ArrayBuffer); assert.deepEqual([...new Uint8Array(back.glb)], [9, 8, 7]);
 });
 
+test('issue 2236: one of the app\'s own coaches kept from before its file was made anew is taken again after the start, for the next visit; the person\'s own file never, nor one changed or cut meanwhile', async () => {
+  const c = COACHES.find(o => o.id === 'man'), run = async (kept, { gives = new ArrayBuffer(c.bytes), during = async () => {} } = {}) => {
+    let saved = kept, got = 0; const store = { load: async () => saved, save: async (glb, name) => { saved = { glb, name }; } };
+    const id = await renewSavedCoach({ store, get: async one => { got++; assert.equal(one.id, 'man'); await during(store); return gives; } }); return { id, got, saved };
+  }, old = { glb: new ArrayBuffer(c.bytes - 9), name: '男教練' };
+  const done = await run(old); assert.equal(done.id, 'man'); assert.equal(done.saved.name, '阿中'); assert.equal(done.saved.glb.byteLength, c.bytes);
+  for (const kept of [null, { glb: new ArrayBuffer(c.bytes), name: '阿中' }, { glb: new ArrayBuffer(5), name: 'mine.glb' }, { glb: new ArrayBuffer(5), name: '阿中・我的造型' }]) { const r = await run(kept); assert.equal(r.id, null); assert.equal(r.got, 0, kept?.name); assert.equal(r.saved, kept); }
+  assert.equal((await run(old, { gives: new ArrayBuffer(7) })).saved, old, 'cut short: the one that works stays');
+  const changed = await run(old, { during: store => createCoachSwitch({ store, load: async () => {}, reload() {}, wear: () => null }).use(new ArrayBuffer(3), 'mine.glb') }); assert.equal(changed.saved.name, 'mine.glb');
+  assert.match(readFileSync('src/app.js', 'utf8'), /if \(coachName\) void renewSavedCoach\(\)/);
+});
 test('issue 1107: 「換GLB 不需要退出，可能要久一點」: with a wearer the coach is changed where she is, the page is not started again', async () => {
   const { createCoachSwitch } = await import('../src/coach/model/coach-glb.js'); const saved = [], worn = [], reloads = [];
   const store = { save: async (b, n) => saved.push(n), remove: async () => saved.push(null) };
