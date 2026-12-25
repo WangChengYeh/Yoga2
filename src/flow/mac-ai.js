@@ -3,9 +3,9 @@
 // through the one list an outside AI has (remote-commands.js), checked as theirs are, so it can do no more than they can: the camera stays the person's.
 // Off until the person chooses it (ai-mode.js) and agrees that everything goes to an outside LLM. No answer, too late, or the use is up: null, and why in words;
 // the caller goes on with the phone's own AI.
-import { el } from '../devices/display/dom.js?v=0.20.66';
-import { AGREED } from '../devices/platform/ai-consent.js?v=0.20.66';
-import { REMOTE_TOOLS } from './remote-commands.js?v=0.20.66';
+import { el } from '../devices/display/dom.js?v=0.20.67';
+import { AGREED } from '../devices/platform/ai-consent.js?v=0.20.67';
+import { REMOTE_TOOLS } from './remote-commands.js?v=0.20.67';
 
 export const MAC_KEY = `yoga2.mac.ai.${AGREED}`, LONGEST = 24000, REST = 60000; // ms for one answer (the Mac gives up at 20 s); how long it is left alone after it could not
 const TALK = 8, WORDS = 500;
