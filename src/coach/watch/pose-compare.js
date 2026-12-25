@@ -262,6 +262,8 @@ function asShown(user, shown, j, cur, tgt) {
   if (raisedFore(shown, fore) > .8 && user[fore.a] && user[fore.b] && user[fore.c]) his = tgt + (his - tgt) * Math.max(0, Math.min(1, (raisedFore(user, fore) - .2) / .5));
   return Math.min(Math.max(cur, Math.min(tgt, his)), Math.max(tgt, his));
 }
+/** 手臂旋轉: how far (degrees) her largest circle takes an arm over and under level. */
+const CIRCLE = 20;
 const SHOULDERS = new Set(['lsh', 'rsh']), AHEAD = .45;
 /** How much of the person's own arm the picture shows (1: all): one held out in front is short in it. */
 function armShown(user, j, lengths) { const t = torso(user), sh = j.b, el = j.a, wr = el + 2, own = (lengths[`${sh}-${el}`] || 0) + (lengths[`${el}-${wr}`] || 0); return t && own && user[sh] && user[el] && user[wr] ? (dist(user[sh], user[el]) + dist(user[el], user[wr])) / t.len / own : 1; }
@@ -276,7 +278,8 @@ export function evaluate(user, coach, body = null, holding = null, side = false,
   // How far a knee is bent where hers is straight: that leg's hip and ankle follow it.
   const bent = s => { const k = JOINTS.find(q => q.key === `${s}knee`), mine = angle(user, k.a, k.b, k.c), hers = angle(coach, k.a, k.b, k.c); return !folding && mine != null && hers >= STRAIGHT_KNEE ? Math.max(0, hers - mine) : 0; };
   for (const j of JOINTS) {
-    let cur = angle(user, j.a, j.b, j.c); const tgt = asShown(user, shown, j, cur, angle(coach, j.a, j.b, j.c));
+    let cur = angle(user, j.a, j.b, j.c), tgt = asShown(user, shown, j, cur, angle(coach, j.a, j.b, j.c));
+    if (body?.target?.circles && SHOULDERS.has(j.key) && cur != null && Math.abs(tgt - 90) <= CIRCLE) tgt = Math.max(90 - CIRCLE, Math.min(90 + CIRCLE, cur)); // anywhere on the circle is right
     if (away?.has(j.key) && !(ELBOWS.has(j.key) && body?.target?.foreOnly && inFull(user, j)) || !side && ANKLES.has(j.key) || okay.has(j.key)) cur = null;
     if ((folding || body?.target?.twist != null) && ARMS.has(j.key) || body?.target?.handsToCamera && WRISTS.has(j.key)) cur = null;
     if (folding && HIPS.has(j.key) && cur != null && tgt != null && cur < tgt) cur = tgt; // bent further than she is: nothing to put right
