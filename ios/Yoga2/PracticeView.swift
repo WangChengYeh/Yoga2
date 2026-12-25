@@ -76,7 +76,7 @@ struct PracticeView: UIViewRepresentable {
         webView.uiDelegate = context.coordinator
         webView.navigationDelegate = context.coordinator
         webView.allowsBackForwardNavigationGestures = false
-        webView.scrollView.contentInsetAdjustmentBehavior = .automatic
+        webView.scrollView.contentInsetAdjustmentBehavior = .never // the page keeps clear of the home bar itself (env(safe-area-inset-bottom)); with both, an empty strip stood under it
         // Safari's Web Inspector: test builds only; a store build (ios/package.sh --store: STORE) cannot be inspected (#1577).
         #if !STORE
         if #available(iOS 16.4, *) { webView.isInspectable = true }

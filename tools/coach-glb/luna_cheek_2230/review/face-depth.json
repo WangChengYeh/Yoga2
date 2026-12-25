@@ -1,0 +1,28 @@
+{
+ "一般人臉": {
+  "mm": {
+   "nose: back from 30 to 50 mm": 9.4,
+   "lip: back from 30 to 50 mm": 12.3,
+   "mouth: back from 30 to 50 mm": 14.4,
+   "eyes: corner by the nose behind the front of the eye": 1.2
+  }
+ },
+ "改之前": {
+  "glb": "ebd6efd29973b401a176c47179f42a6d590e2c3d165ffa2d233b80db4ca4c9a7",
+  "mm": {
+   "nose: back from 30 to 50 mm": 7.5,
+   "lip: back from 30 to 50 mm": 5.9,
+   "mouth: back from 30 to 50 mm": 6.4,
+   "eyes: corner by the nose behind the front of the eye": 6.2
+  }
+ },
+ "這一版": {
+  "glb": "b7b8cd7f30b8852dad4e3d5087e688ace5404933de0d2ccfb2c045f0403ebd88",
+  "mm": {
+   "nose: back from 30 to 50 mm": 5.0,
+   "lip: back from 30 to 50 mm": 12.5,
+   "mouth: back from 30 to 50 mm": 14.3,
+   "eyes: corner by the nose behind the front of the eye": 1.8
+  }
+ }
+}

@@ -43,7 +43,7 @@ export function setupStageLighting(THREE, { renderer, scene, RoomEnvironment = n
   const fill = new THREE.DirectionalLight(config.fill.color, config.fill.intensity); fill.position.set(...config.fill.position);
   const rim = new THREE.DirectionalLight(config.rim.color, config.rim.intensity); rim.position.set(...config.rim.position);
   for (const light of [hemisphere, key, fill, rim]) scene.add(light);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(50, 50), new THREE.ShadowMaterial({ opacity: config.floorShadow }));
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(50, 50), new THREE.ShadowMaterial({ opacity: config.floorShadow, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 4 /* a place's own ground at the same height is in front: on 第 2 關's stones the two shadows flickered in stripes */ }));
   floor.rotation.x = -Math.PI / 2; floor.position.y = -.008; floor.receiveShadow = true; scene.add(floor);
   const lights = { hemisphere, key, fill, rim, floor, environment };
   setShadowQuality(lights, lowPower ? 'low' : 'high', config);

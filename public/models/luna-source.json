@@ -6,8 +6,8 @@
   "source_page": "https://github.com/WangChengYeh/Avatar",
   "source_url": "chatgpt_avatar_001_release_1.7_rigged_lit.glb",
   "source_sha256": "99a1069162c8bfc212b820872cf48fceb5d2e346cf358e57b04bcc0dd761fa42",
-  "output_sha256": "6ae2cfa85f99afeb97cd389970ec87a8a76fe7c1701d5e7e2e79a89ab06db660",
-  "output_bytes": 12279292,
+  "output_sha256": "b7b8cd7f30b8852dad4e3d5087e688ace5404933de0d2ccfb2c045f0403ebd88",
+  "output_bytes": 12262064,
   "triangles": 190259,
   "base_texture_max_size": 4096,
   "other_texture_max_size": 4096,
@@ -26,7 +26,9 @@
     "2026-12-25 #2222. 「上衣背後靠肩膀的邊緣」「領口的雜色」 tools/coach-glb/luna_top_2222/build_top.py. 12378600 → 12378148 bytes. Mean back edge asymmetry 3.00 → 0.17 mm. Tinted collar skin samples 2034 → 0 of 17826. Unchanged geometry, speech, rig and dye rules.",
     "2026-12-25 #2230. 「整個頭改成照三張圖做，正面、45 度、側面的輪廓都要比」 tools/coach-glb/luna_chin_2230/build_head.py. 12378148 → 12361484 bytes. Taper the cheeks, raise the jaw and bun, reshape the neck and groom the hair. Blend jaw and neck skin across the welded boundary. Ease the outer jaw during mouthOpen. Keep the original rig, central lip motion and clothing.",
     "2026-12-25 #2232. 「膝蓋收進去、看得到膝蓋骨；小腿肚在小腿上段，往腳踝順順地變細；大腿往膝蓋順順地收。」 tools/coach-glb/luna_legs_2232/build_legs.py. 927 Body vertices. Sculpt the anterior and medial thigh, knee and upper calf. Shade the two kneecaps only. Keep all Y positions. 12361484 → 12363204 bytes.",
-    "2026-12-25 #2230. 「要改成一條往外凸的弧線」「顏色要深回去、數量少一點、分成幾撮」 tools/coach-glb/luna_cheek_2230/finish.py. 12363204 → 12279292 bytes. Front smile, lower cheek midpoint relative to the 1448–1420 mm chord, mean of both sides: −0.44 → +1.24 mm (AI +1.16). Round the centre of the crown by up to 2.80 mm and lift the chin underside by up to 1.30 mm, tapering before the seam. Restore the roundness behind the swept hairline, soften the right cheek transition by up to 0.242 mm, and comb the dark fringe with the existing 23 strips. Keep all 229 jaw seam pairs welded."
+    "2026-12-25 #2230. 「要改成一條往外凸的弧線」「顏色要深回去、數量少一點、分成幾撮」 tools/coach-glb/luna_cheek_2230/finish.py. 12363204 → 12279292 bytes. Front smile, lower cheek midpoint relative to the 1448–1420 mm chord, mean of both sides: −0.44 → +1.24 mm (AI +1.16). Round the centre of the crown by up to 2.80 mm and lift the chin underside by up to 1.30 mm, tapering before the seam. Restore the roundness behind the swept hairline, soften the right cheek transition by up to 0.242 mm, and comb the dark fringe with the existing 23 strips. Keep all 229 jaw seam pairs welded.",
+    "2026-12-25 #2230. 「保留乙的臉型和髮色，瀏海照 #2346 的細度，其他要修的照 #2230 寫的做。」 tools/coach-glb/luna_cheek_2230/groom.py. #2348 12279292 → 12262060 bytes. Give 23 hair ribbons independent tapered textures instead of three shared strips. Warm the temple ends and spread the ridge above the ears. Add swept luminance detail without shifting the block means or chroma. Lower cheek bow at 1434 mm stays +1.237 mm in a smile.",
+    "2026-12-25 #2230. 「決定不再保留乙的臉型」「臉頰修圓」「下半臉加寬」「兩邊眼頭的凹點補順」。tools/coach-glb/luna_cheek_2230/round_face.py after groom.py, 12262060 → 12262064 bytes. Smile, mean of left and right at 30 to 50 mm off centre, mouth and upper lip setback 6.3 → 14.3 and 5.2 → 12.5 mm. Width at mouth 116.5 → 122.0 mm. Depth at 20 vs 30 mm from centre at eye level 6.1 → 1.2 mm. Hair, atlases and morph deltas preserved."
   ],
   "build": "xargs -0 python tools/coach-glb/glb_edit.py avatar_001_rigged_lit.glb luna.glb --lock model_lock.json < avatar_001.args && python tools/coach-glb/mouth_open.py luna.glb luna.glb && python tools/coach-glb/teeth.py luna.glb luna.glb && python tools/coach-glb/mouth_closed.py luna.glb luna.glb && python tools/coach-glb/recolour.py luna.glb luna.glb --top '#c7b6e8' --shorts '#3a3a48' --hair '#3b2a22' && python tools/coach-glb/one_sided.py luna.glb luna.glb && python tools/coach-glb/luna_studio/edit.py luna.glb luna.glb && python tools/coach-glb/seam_paint.py luna.glb luna.glb && python tools/coach-glb/weld_seam.py luna.glb luna.glb && python tools/coach-glb/lip_patch.py luna.glb luna.glb",
   "origin": "The author's own avatar, made in the Avatar project (avatar_001) on a MakeHuman body (CC0), AI-assisted. Parts by others: top by punkduck (CC BY 3.0), hair by Rehman Polanski (CC0). Not the Grab3D model the coach was made from before 2026-12-13.",
@@ -115,5 +117,20 @@
     "command": "python3 tools/coach-glb/luna_cheek_2230/finish.py Luna2273.glb Luna.glb ./head_blocks",
     "instructions": "tools/coach-glb/luna_cheek_2230/README.md",
     "scope": "Shape the lower cheeks, chin underside and central crown, taper the temples, soften the swept roots, and comb the fringe. Protect wardrobe, legs, rig, mouth morphs and skin seams. Restore the folded lip patch last."
+  },
+  "luna_groom_2230_finish": {
+    "after": "luna_cheek_2230_finish",
+    "input": "Yoga2@bf15b9e8359fa46141a36f7aebd0e492197b748c:public/models/luna-v2.glb",
+    "input_sha256": "6ae2cfa85f99afeb97cd389970ec87a8a76fe7c1701d5e7e2e79a89ab06db660",
+    "command": "python3 tools/coach-glb/luna_cheek_2230/groom.py Luna2348.glb Groomed.glb",
+    "instructions": "tools/coach-glb/luna_cheek_2230/README.md",
+    "scope": "Comb 23 fine fringe ribbons and encode fine luminance detail and round the hair envelope above the ears. Keep #2348 face geometry, scalp colour and roots, rig, clothing, seam and mouth targets. Return the original folded lip patch last."
+  },
+  "luna_round_2230_finish": {
+    "after": "luna_groom_2230_finish",
+    "input_sha256": "4083b2484bcd973c003b5102f717038b0bf6dda077c03b3a051219cdb6df9ea7",
+    "command": "python3 tools/coach-glb/luna_cheek_2230/round_face.py Groomed.glb Luna.glb",
+    "instructions": "tools/coach-glb/luna_cheek_2230/README.md",
+    "scope": "Round and widen the lower cheeks and ease the inner corners. Keep all groomed hair, textures, expressions and skinning. Carry the smile, lashes and eye surfaces with the face, weld the jaw, restore the folded lip patch last."
   }
 }
