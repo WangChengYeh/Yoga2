@@ -1,10 +1,10 @@
 {
- "glb": "cdc17c3eb41563b678155ec4e2afefefcd38211f15784b62fc0262a6d686ed12",
+ "glb": "165045151d6821ca5d5084da97968bcde77674b07f449ee4646be9621c45974c",
  "pictures": {
   "front": {
    "file": "tools/coach-glb/luna_chin_2230/ai-front.png",
    "sha256": "b47e281586c515f220acc8542892551625df4ac51cf7ff5d00f336b7b57761d8",
-   "corner": 16.8,
+   "corner": 16.6,
    "corner in the picture": 13.4,
    "degrees": -3,
    "larger": 0.905,
@@ -12,32 +12,32 @@
    "mirrored": false,
    "mm": {
     "top of the head": [
-     2.19,
-     5.54
+     2.18,
+     5.53
     ],
     "cheeks": [
-     1.67,
+     1.68,
      3.17
     ],
     "jaw and chin": [
-     1.59,
-     3.53
+     1.64,
+     3.75
     ],
     "eyes": [
-     2.42,
-     4.59
+     2.35,
+     4.3
     ],
     "brows": [
      3.48,
-     5.76
+     5.62
     ],
     "nose": [
      2.51,
-     3.3
+     3.36
     ],
     "mouth": [
-     3.2,
-     5.57
+     3.28,
+     5.76
     ]
    }
   },
@@ -45,45 +45,45 @@
    "file": "tools/coach-glb/luna_chin_2230/ai-45.png",
    "sha256": "8a0b53198e40fa07c15e1f0864e67dece95c193465d92457c8b7173281c82feb",
    "degrees": 45,
-   "larger": 1.092,
-   "turn": -4.8,
+   "larger": 1.091,
+   "turn": -4.79,
    "mirrored": true,
    "mm": {
     "top of the head": [
-     20.37,
-     36.96
+     20.5,
+     37.17
     ],
     "back of the head": [
-     28.52,
-     34.6
+     28.65,
+     34.7
     ],
     "brow to cheek": [
-     1.43,
-     2.43
+     1.47,
+     2.59
     ],
     "cheek to chin": [
-     0.83,
-     1.96
+     0.78,
+     1.99
     ],
     "under the chin": [
-     1.49,
-     2.68
+     1.61,
+     3.02
     ],
     "eyes": [
-     3.99,
-     6.17
+     4.14,
+     6.28
     ],
     "brows": [
-     7.09,
-     9.59
+     7.02,
+     9.54
     ],
     "nose": [
-     4.06,
-     6.98
+     3.84,
+     6.41
     ],
     "mouth": [
-     2.94,
-     7.76
+     2.86,
+     7.89
     ]
    }
   },
@@ -91,34 +91,35 @@
    "file": "tools/coach-glb/luna_chin_2230/ai-side.png",
    "sha256": "4aec4217f84942c9b09ccbeec42d880161415818305f4b927de25db22f1049d7",
    "degrees": 83,
-   "larger": 0.926,
-   "turn": -1.56,
+   "larger": 0.927,
+   "turn": -1.55,
    "mirrored": true,
    "mm": {
     "top of the head": [
-     2.08,
-     5.14
+     2.0,
+     5.02
     ],
     "back of the head": [
-     1.44,
-     3.0
+     1.39,
+     3.02
     ],
     "brow to nose": [
-     1.4,
+     1.39,
      2.83
     ],
     "mouth to chin": [
-     0.92,
-     1.52
+     0.91,
+     1.39
     ],
     "under the chin": [
-     0.78,
-     1.52
+     0.86,
+     1.35
     ]
    }
   }
  },
  "over": [
-  "front jaw and chin: 1.59 mm, at most 3.53 mm (limits 2.0 and 3.5)"
+  "front jaw and chin: 1.64 mm, at most 3.75 mm (limits 2.0 and 3.5)",
+  "45 under the chin: 1.61 mm, at most 3.02 mm (limits 1.8 and 3.0)"
  ]
 }
