@@ -35,3 +35,7 @@ python3 tools/coach-glb/face_depth.py "$w/a.glb" --before "$w/Luna.glb" --out "$
 | 同上，嘴巴 | 1.432 | 0.184 |
 
 鼻翼下方往後退仍是 9.3 mm，眼頭 1.8 mm。上唇和嘴巴的往後退量由 12.0、11.8 降為 10.7、10.6 mm。這兩條線在 30–55 mm 內兩側皆持續往後走。耳前逐漸接回原模型，最外側還有差異。
+
+## 目視記錄
+
+[正面](review/front.jpg) · [45°](review/45.jpg) · [側面](review/side.jpg) 都由左至右排列為 AI、這版、紅藍輪廓、#2377。三張圖取自 `compare_views.py` 的完整角度搜尋。[六視圖](review/confirm.jpg) · [小鎮閉嘴和說話](review/phone.jpg)。在 Linux Chromium、MediaPipe 0.10.21 看過。請在 Mac 複核同一份模型。
