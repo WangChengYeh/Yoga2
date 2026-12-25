@@ -61,7 +61,9 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
   // kept: the next one, however late (READING_GAP_MAX), counts on from it.
   function expireWords(){evaluationTimer=null;if(getFrame().complete)return;hints.reset();warned.reset();latestObservation=null;busy();}
   // Where no pose is looked at (a show, the way into a level) nobody waits for one: 「現在有點忙」 stood there up to 6.5 s while a level loaded (issue 2331).
-  function busy(){if(inShow()){late=null;feedback(RESTING);return;}late??=now();feedback(BUSY,'info');}
+  // Nor before the lesson is begun: the app just opened, its AI getting ready, and up to 5.8 s of it.
+  const begun=()=>{const f=getFrame();return isPlaying()||f.index>0||f.localTime>0;};
+  function busy(){if(inShow()||!begun()){late=null;feedback(RESTING);return;}late??=now();feedback(BUSY,'info');}
   let key = null,latestObservation=null;const names=new Map();  // move id → its name, for the words after it
   let over=null /* a result already told */,doing={};  // the move and where in it the last reading was: 再一次 goes back in it
   let late=null; // since when no reading came though the camera's picture moves: the phone is busy (issue 2267)
@@ -177,7 +179,7 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
       if(summary.kind==='observed'&&done&&summary.message===finishedText(done,names.get(done.key))&&getFrame().complete)return {id:`compare-done-${done.key}`,code:'compare-done',source:'camera',kind:'observed',message:finishedLine(done,names.get(done.key)),timestamp:summary.updatedAt,expiresAt:Infinity,context:{scope:getKey(),generation:0}};
       if(getFrame().complete)return null;
       if(h&&c&&(h.kind==='hint'||h.kind==='observed'))return {...h,tally:tallyText(c)};  // the second line: the hint's words stay, so no new hint each frame
-      {const f=getFrame();if(summary.message===failed.words&&!failed.told){if(!isPlaying()&&!(f.index>0||f.localTime>0)){failed.at=now();return h;}failed.told=true;failed.at=now() /* its time begins when it is told: the safety line's first seconds, and the loading before them, do not ask here */;}} // before a lesson the line is the safety line's (hint.js): why there is no camera is told once it has begun
+      {if(summary.message===failed.words&&!failed.told){if(!begun()){failed.at=now();return h;}failed.told=true;failed.at=now() /* its time begins when it is told: the safety line's first seconds, and the loading before them, do not ask here */;}} // before a lesson the line is the safety line's (hint.js): why there is no camera is told once it has begun
       const over=summary.message===failed.words?failed.at+failedFor(failed.words):Infinity; // no camera: said once, then the lesson's own words (issue 2122)
       return h||((summary.kind==='setup'||late!==null&&summary.message===BUSY&&now()-late>=BUSY_SAID_MS)&&now()<over?{id:'camera-state',code:'camera-state',source:'camera',kind:'setup',message:summary.message,timestamp:summary.updatedAt,expiresAt:over,context:{scope:getKey(),generation:0}}:null);},
     /** How the move went, as she comes out of its last hold, for the bar's second line: [with its name, shorter], or null. Not at the next move's start: that one's
