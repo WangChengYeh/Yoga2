@@ -34,6 +34,7 @@ export class CameraSession {
     // As the screen lies: on a computer, or a phone on its side, an upright picture is the middle of the camera's cut out, and arms held out or a
     // body along the mat did not fit into it from where the whole of them fits into the camera's own.
     const [width, height] = this.wide() ? [640, 480] : [480, 640], base = { facingMode: { ideal: 'user' }, width: { ideal: width }, height: { ideal: height } };
+    this.shape = base;
     const tries = [{ ...base, frameRate: { ideal: this.requestedFPS, max: this.requestedFPS } }, { ...base, frameRate: { ideal: this.requestedFPS } }, base];
     // A Mac that already says its cameras' names: straight to its own one. Opening the first one and then looking at its
     // name wakes the iPhone nearby every time (the person, 2026-12-16: 「不要一直要iPhone 跟Mac 連結 camera」).
@@ -56,10 +57,27 @@ export class CameraSession {
   async cameras() { return ((await this.mediaDevices.enumerateDevices?.().catch(() => [])) || []).filter((d) => d.kind === 'videoinput'); }
   async openOwn(own, tries) {
     for (const video of tries) {
-      try { return await this.mediaDevices.getUserMedia({ audio: false, video: { ...video, facingMode: undefined, deviceId: { exact: own.deviceId } } }); }
+      try { const stream = await this.mediaDevices.getUserMedia({ audio: false, video: { ...video, facingMode: undefined, deviceId: { exact: own.deviceId } } }); this.shape = { width: video.width, height: video.height }; return stream; }
       catch (error) { if (error?.name !== 'OverconstrainedError') break; }
     }
     return null;
+  }
+  /** What the open camera is asked for, whole every time: applyConstraints puts away what it was asked before, and with the frame rate alone a
+   *  OnePlus gave its full 2464×3280, ten pictures a second, for good (issue 2276). */
+  asks(shape = this.shape) { return { ...shape, frameRate: { ideal: this.requestedFPS, max: this.requestedFPS } }; }
+  /** The picture lies the other way than the screen: some phones count width and height as the sensor lies (a OnePlus upright gave the middle of
+   *  the picture, top and bottom cut off: issue 2277). Asked for the other way round once, and kept only if the picture then lies right. */
+  async turn(token) {
+    const track = this.stream?.getVideoTracks?.()[0], v = this.video, want = Boolean(this.wide()), shape = this.shape;
+    const right = () => !(v.videoWidth > 0) || !(v.videoHeight > 0) || v.videoWidth === v.videoHeight || (v.videoWidth > v.videoHeight) === want;
+    if (right() || !track?.applyConstraints || !shape) return;
+    const turned = { ...shape, width: shape.height, height: shape.width };
+    try {
+      await track.applyConstraints(this.asks(turned));
+      for (let i = 0; i < 15 && !right() && token === this.epoch; i++) await new Promise((done) => this.setTimer(done, 100));
+      if (token === this.epoch && right()) { this.shape = turned; return; }
+    } catch { /* as it was */ }
+    if (token === this.epoch) await track.applyConstraints(this.asks(shape)).catch(() => {});
   }
   async start() {
     if (['requesting', 'loading', 'active'].includes(this.phase)) return;
@@ -75,6 +93,7 @@ export class CameraSession {
       for (const track of stream.getVideoTracks()) track.addEventListener?.('ended', () => { if (token === this.epoch) this.stop('相機連線已中斷，請重新開啟。'); }, { once: true });
       this.emit('loading', '相機已開啟，正在下載並準備本機辨識模型。');
       await this.video.play();
+      if (token === this.epoch) await this.turn(token);
       this.observeSourceFrames(token);
       if (token !== this.epoch) return;
       const engine = this.scheduler?await this.scheduler.run('vision-load',()=>this.createEngine(this.jobAbort.signal),{signal:this.jobAbort.signal}):await this.createEngine(this.jobAbort.signal);
@@ -165,7 +184,7 @@ export class CameraSession {
     this.fpsUpdates=(this.fpsUpdates||Promise.resolve()).catch(()=>{}).then(async()=>{
       if(serial!==this.fpsSerial||token!==this.epoch)return false;
       if(!track.applyConstraints){this.fpsStatus='unsupported';this.onFPS(this.fpsDiagnostics);return false;}
-      try{await track.applyConstraints({frameRate:{ideal:this.requestedFPS,max:this.requestedFPS}});if(serial!==this.fpsSerial||token!==this.epoch)return false;this.fpsStatus='negotiated';this.onFPS(this.fpsDiagnostics);return true;}
+      try{await track.applyConstraints(this.asks());if(serial!==this.fpsSerial||token!==this.epoch)return false;this.fpsStatus='negotiated';this.onFPS(this.fpsDiagnostics);return true;}
       catch(error){if(serial===this.fpsSerial&&token===this.epoch){this.fpsStatus='failed';this.fpsError=error?.name||'ConstraintError';this.onFPS(this.fpsDiagnostics);}return false;}
     });return this.fpsUpdates;
   }
