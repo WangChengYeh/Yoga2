@@ -644,3 +644,12 @@ test('issue 2150: the menu says 「仍在聆聽」 only while she can hear: not 
 test('issue 2150: before anything was started the menu does not say that she is getting ready to speak: without the AI she never is',async()=>{
  const {readFileSync}=await import('node:fs');for(const f of ['../src/index.html','../index.html']){const [,first]=/id="voice-status"[^>]*>([^<]*)</.exec(readFileSync(new URL(f,import.meta.url),'utf8'));assert.doesNotMatch(first,/正在準備/);assert.match(first,/「開始帶練」/);assert.match(readFileSync(new URL(f,import.meta.url),'utf8'),/id="media-start"/);}
 });
+test('issue 2150: while another app has a call the menu says why she does not listen, 「關閉聆聽」 is the button, and no level tells the person to speak',async()=>{
+ let call=false;const h=harness(undefined,undefined,undefined,undefined,{micLent:()=>call});try{
+  const status=()=>h.element('voice-status').textContent,button=()=>h.element('voice-toggle').textContent;
+  h.panel.enableListening();h.recognitions.at(-1).onstart?.();call=true;h.panel.disableListening();
+  assert.match(status(),/別的 App 正在通話或播放聲音，先不聽/);assert.equal(button(),'關閉聆聽','a press turns the wish over: it is on');
+  call=false;h.panel.cameraGone(false);assert.doesNotMatch(status(),/別的 App/);h.panel.enableListening();h.recognitions.at(-1).onstart?.();assert.equal(button(),'關閉聆聽');h.panel.disableListening();assert.equal(button(),'開啟聆聽');
+  const {readFileSync}=await import('node:fs');assert.match(readFileSync(new URL('../src/app.js',import.meta.url),'utf8'),/hears: \(\) => defaultMedia\?\.hears !== false && !soundSession\.call/);
+ }finally{h.close();}
+});
