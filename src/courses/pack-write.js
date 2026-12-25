@@ -1,7 +1,7 @@
 // A pose, a lesson and a course back into the words of a course pack (issue 2477): what pack.js reads, written. So that a course that is there, one written in
 // code too, can be taken down, changed and brought back, and a pose moved on Luna becomes a lesson.
-import { stand } from './kit.js?v=0.20.74';
-import { PACK_FORMAT } from './pack.js?v=0.20.74';
+import { stand } from './kit.js?v=0.20.75';
+import { PACK_FORMAT } from './pack.js?v=0.20.75';
 
 const deg = r => +(r * 180 / Math.PI).toFixed(2), num = v => +v.toFixed(3);
 /** A lesson's motion at one moment as a pack's pose: every field, over 「stand」. */
