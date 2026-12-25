@@ -707,9 +707,11 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
   // 「站姿的重心」). It comes there as a body brings it: the legs lean from the ankles and carry the pelvis over; the pelvis and the trunk keep
   // their turn (issue 2060: she leaned whole, 6 to 10° to the standing side, her arms with her), and the soles stay flat as they were.
   const MID_FOOT = [.4, .5] /* from the heel's end (0) to the toes' (1), by each coach's own foot */, MID_WIDE = .02; // m to each side
+  const MID_ONE = .28; // on one foot (樹式) it starts here: further forward the straight standing knee, with all of her on it, takes over a quarter of its hamstrings' strength
   // The corners of the middle of each foot that stands, its ankle, and how much it stands: a foot leaving the floor gives its share up as it rises, so
   // her weight goes over the other one with it (樹式, #1906). Its heel lifted, what stands of it is the ball.
-  function middles(feet) {
+  function middles(feet, one = 0 /* how far one foot is lifted */) {
+    const mid0 = [THREE.MathUtils.lerp(MID_FOOT[0], MID_ONE, one), MID_FOOT[1]];
     const all = feet.map((l) => {
       const ankle = l.foot.getWorldPosition(new THREE.Vector3()), toe = l.toe?.getWorldPosition(new THREE.Vector3()) ?? ankle.clone(), skin = treeSkin.get(l);
       return { l, ankle, toe, heelY: ankle.y - .06, toeY: toe.y - .02, skin, size: skin ? l.upLeg.getWorldPosition(end).distanceTo(l.leg.getWorldPosition(origin)) / skin.long : 1 };
@@ -718,7 +720,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
       const heel = stands(f.heelY), ball = stands(f.toeY), share = Math.max(heel, ball); if (!share) return [];
       const way = f.toe.clone().sub(f.ankle).setY(0), reach = way.length(); if (reach) way.divideScalar(reach);
       const side = new THREE.Vector3(way.z, 0, -way.x);
-      return MID_FOOT.flatMap((t) => { const at = f.skin && reach ? (t * (f.skin.heel + f.skin.tip) - f.skin.heel) * f.size : 0;
+      return mid0.flatMap((t) => { const at = f.skin && reach ? (t * (f.skin.heel + f.skin.tip) - f.skin.heel) * f.size : 0;
         return [-MID_WIDE, MID_WIDE].map((x) => ({ ankle: f.ankle, p: f.ankle.clone().addScaledVector(way, THREE.MathUtils.lerp(reach, at, heel / share)).addScaledVector(side, x).setY(low), share })); });
     });
     const sum = on.reduce((t, c) => t + c.share, 0), mid = on.reduce((m, c) => m.addScaledVector(c.p, c.share / sum), new THREE.Vector3());
@@ -733,7 +735,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     const lay = () => { const { lift, stand, k, before } = tree; [lift.upLeg, lift.leg, lift.foot].forEach((b, i) => b.quaternion.copy(before[i])); lift.upLeg.updateWorldMatrix(true, true); treeFoot(lift, stand, k); };
     for (let round = 0; round < 6; round++) {
       if (tree) lay();
-      const w = massCentre().clone(), { ankles, at } = middles(legs), near = nearestOnFeet(w, at);
+      const w = massCentre().clone(), { ankles, at } = middles(legs, tree?.k), near = nearestOnFeet(w, at);
       flat.set(w.x - near.x, 0, w.z - near.z); const over = flat.length(); if (over < 3e-4) return; // only as far as it takes
       const joints = mean('upLeg'), feet = mean('foot');
       const axis = new THREE.Vector3(-flat.z, 0, flat.x).normalize(); lean2.setFromAxisAngle(axis, Math.atan2(over, Math.max(.2, joints.y - ankles.y)));
