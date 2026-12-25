@@ -62,6 +62,26 @@ function further({ on, s }, metres, up) {
 // How many metres along the road the car at `them` is in front of the one at `me` (both { on, s }), or null where the roads
 // differ (up or down the hill: there it is seen as she is, in its lane). Round the corners a taxi in front is off to the side.
 const along = (me, them) => (me.on === 'loop' && them.on === 'loop' ? loop(them.s - me.s) : me.on === them.on ? (them.s >= me.s ? them.s - me.s : null) : null);
+// The road up the hill is one lane for both ways, and it crosses the lane to the sea at its foot: two taxis nose to nose there never moved again
+// (issue 2432). So nobody is met on it. Up: only with nobody on the way down, and the crossing free. Down: a taxi waits on top until those coming up
+// are there, and at the foot until the lane is free. In the lane to the sea one waits before the crossing for a taxi that is on it.
+// Metres of the car's middle: `s` on the loop, on the way up and on the way down.
+const FOOT = Object.freeze({ gate: S_UP - .3, before: S_UP - 43.5, over: S_UP - 24, line: S_UP - 33.5, crossed: 11, top: 5, narrow: 45, merge: 43, joined: S_DOWN + 5 });
+const between = (o, a, b) => o.on === 'loop' && o.s > a && o.s < b;
+const still = left => (left > LOOP - .05 ? 0 : left); // standing on the line, a hair past it
+// How far it may go before a line it has to wait at; Infinity: none.
+function line(me, up, others) {
+  const some = f => others.some(f);
+  if (me.on === 'loop') {
+    const gate = up && some(o => o.on === 'down' || between(o, FOOT.before, FOOT.over) || between(o, S_UP + .05, S_UP + 7)) ? still(loop(FOOT.gate - me.s)) : Infinity;
+    return Math.min(gate, some(o => (o.on === 'up' && o.s < FOOT.crossed) || (o.on === 'down' && o.s > FOOT.merge + .1)) ? still(loop(FOOT.line - me.s)) : Infinity);
+  }
+  if (me.on === 'up') return Infinity;
+  if (me.s <= FOOT.top) return some(o => o.on === 'up' && o.s < FOOT.narrow) ? FOOT.top - me.s : Infinity;
+  return me.s <= FOOT.merge && some(o => between(o, FOOT.before + 4, FOOT.joined)) ? FOOT.merge - me.s : Infinity;
+}
+// The taxis on another of the roads that it has to see before its nose: the others wait for it at their lines.
+const before = (me, o) => (me.on === 'loop' ? o.on === 'up' || o.s > FOOT.merge + .1 : me.on === 'up' ? o.on === 'down' && me.s > FOOT.narrow : between(o, S_DOWN - 2, S_DOWN + 6.5));
 const GAP = 1.5; // m between one taxi's nose and the next one's tail when it has stopped behind it
 const whereOn = ({ on, s }) => (on === 'loop' ? { ...carAt(s), y: 0, pitch: 0 } : (on === 'up' ? ROAD_UP : ROAD_DOWN).at(s));
 
@@ -133,7 +153,7 @@ export function createCar({ lowPower = false, start = 0, url = null, onRuntime =
       for (; dt > 0; dt -= .1) {
         const step = Math.min(dt, .1), now = whereOn(at), up = goal?.to === TOP_STOP;
         const brake = Math.max(CAR.ahead, speed * speed / (4 * CAR.accel) + 2); // the faster, the sooner it brakes
-        const room = Math.min(Infinity, ...others.map(o => { const d = along(at, o); return d == null ? (inTheWay(now, o, brake + CAR.l / 2) ? 0 : Infinity) : d - CAR.l - GAP; }));
+        const room = Math.min(Infinity, ...others.map(o => { const d = along(at, o); return d == null ? (before(at, o) && inTheWay(now, o, brake + CAR.l / 2) ? 0 : Infinity) : d - CAR.l - GAP; }), line(at, up, others));
         waiting = inTheWay(now, who, brake) || room < brake;
         // Sent to a stop: as fast as it was told, and slower and slower up to it.
         const most = goal ? Math.min(goal.top, Math.sqrt(2 * CAR.accel * goal.left) + .15) : CAR.speed;

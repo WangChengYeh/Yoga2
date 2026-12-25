@@ -168,6 +168,8 @@ function clear(a, b) {
   const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / .1)), x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), z0 = Math.min(a[1], b[1]), z1 = Math.max(a[1], b[1]);
   return HOUSES.every(f => { if (x1 < f.x0 - .25 || x0 > f.x1 + .25 || z1 < f.z0 - .25 || z0 > f.z1 + .25) return true; for (let i = 0; i <= n; i++) { const x = a[0] + (b[0] - a[0]) * i / n, z = a[1] + (b[1] - a[1]) * i / n; if (x > f.x0 - .25 && x < f.x1 + .25 && z > f.z0 - .25 && z < f.z1 + .25) return false; } return true; });
 }
+/** Is (x, z) in a house of either block, or nearer to its walls than `near` metres? */
+export function inHouse(x, z, near = 0) { HOUSES ??= [...SPOTS, ...LEFT_SPOTS].map(footprint); return HOUSES.some(f => x > f.x0 - near && x < f.x1 + near && z > f.z0 - near && z < f.z1 + near); }
 // The walkways as a graph: the crossings, and the streets' ends.
 const WEST = -TOWN.halfStreet, EAST = TOWN.halfStreet;
 const LINES = WAYS.map(w => (w.ns ? [[w.x, w.z + w.d / 2], [w.x, w.z - w.d / 2]] : [[w.x - w.w / 2, w.z], [w.x + w.w / 2, w.z]]));
