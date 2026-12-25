@@ -12,7 +12,7 @@ import { createLines } from './lines.js?v=0.20.69';
 import { respondToUtterance, classifyUtterance, requestOf, hurts, RESTED, HURT_SAYS } from './voice-intents.js?v=0.20.69';
 import { classifyControl, runControl, isYes, reportPending, phraseOfCommand, LEVEL_DONE } from './voice-controls.js?v=0.20.69';
 import { parseMovement, parseLevelPhrase, parseShowPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.20.69';
-import { createMouthMotion, mouthAmount } from '../watch/mouth.js?v=0.20.69';
+import { createMouthMotion } from '../watch/mouth.js?v=0.20.69';
 import { el, all } from '../../devices/display/dom.js?v=0.20.69';
 import { copyText } from '../../devices/display/copy-text.js?v=0.20.69';
 import { inApp } from '../../devices/platform/index.js?v=0.20.69';
@@ -126,6 +126,7 @@ export function setupVoicePanel({ outside=()=>null /* the LLM on the owner's Mac
     onFailure:(module,code,data)=>failureLog?.record(module,code,data),
     // While the AI answers, only a fixed command (暫停, 慢一點, 下一個動作…) cuts in; other talk waits.
     mouthOpen,mouthUnseen,offered:()=>play?.offered?.()||[],
+    stops:heard=>classifyUtterance(asked(heard))==='pause',
     holdWhileThinking:heard=>{const text=asked(heard);return !goes(text)&&!classifyControl(text)&&['unknown','hello'].includes(classifyUtterance(text));}, // 「回地圖」「去健身房」 too: whoever leaves does not wait for an answer
     Recognition,refreshRecognitionAfterSpeech:true,Utterance:speech.Utterance,synthesis:speech.synthesis,soundSettles:()=>speech.settles||0,
     // Android speaks through the app's own TextToSpeech (tts-shim.js), which needs no tap on the page:
@@ -508,7 +509,7 @@ export function setupVoicePanel({ outside=()=>null /* the LLM on the owner's Mac
     get speaking(){return Boolean(speaking);},
     /** Lines of hers that wait to be said; and whether what she says is heard at all (issue 2271: another AI asks before it speaks). */
     get linesWaiting(){return lines.waiting>0||Boolean(session.queuedKind);},get audible(){return Boolean($('voice-output').checked)&&soundWanted();},
-    update(now){mouth?.setAmount(mouthAmount(speaking,now/1000-speechStart,session.utterance?.text),Boolean(speaking),now/1000);}, // speaking: her lips open for the line (#1549)
+    update(now){mouth?.setSpeech(speaking,now/1000-speechStart,session.utterance?.text,now/1000);}, // speaking: her lips open for the line (#1549)
     get mouth(){return mouth?{supported:mouth.supported,amount:mouth.amount}:null;},
   };
 }

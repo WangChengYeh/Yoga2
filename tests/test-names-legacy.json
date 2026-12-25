@@ -83,7 +83,6 @@
 "camera-session.test.js :: a good detection between failures starts the count again",
 "camera-session.test.js :: camera diagnostics distinguish an in-flight first inference from video that stopped advancing",
 "camera-session.test.js :: camera failure has a stable error code and stopped inference cannot modify later session counters",
-"camera-session.test.js :: queued camera captures after admission, so waiting for AI does not invalidate the new frame",
 "camera-session.test.js :: stopping a queued camera does not reopen it or release another active workload",
 "camera-session.test.js :: FPS preference affects initial stream constraints and live apply records negotiated hardware limits",
 "camera-session.test.js :: FPS apply failure leaves the stream active and a rapid later selection wins after earlier apply settles",

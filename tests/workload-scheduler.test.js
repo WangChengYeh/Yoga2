@@ -39,12 +39,19 @@ test('Window timer receiver remains global during scene admission and queued TTL
  const release=await context.scheduler.acquire('scene-load'),queued=context.scheduler.acquire('vision-frame',{ttlMs:1000});release();const vr=await queued;vr();assert.equal(context.scheduler.diagnostics.completed,3);
 });
 
-test('issue 2267: the camera is read while the AI loads, one look at a time; an answer waits for the look, a look for the answer, the pose model\'s own load for the AI\'s',async()=>{
+test('issue 2267: the camera is read while the AI loads, one look at a time; an answer waits for the look, the pose model\'s own load for the AI\'s',async()=>{
  const s=new WorkloadScheduler(),flush=()=>new Promise(r=>setTimeout(r)),got=[];const load=await s.acquire('ai-load'),look=await s.acquire('vision-frame');
  assert.equal(s.profile().renderFPS,15);assert.equal(s.profile().visionPaused,false);
  const model=s.acquire('vision-load').then(r=>{got.push('model');return r;}),next=s.acquire('vision-frame').then(r=>{got.push('look');return r;}),answer=s.acquire('ai-inference').then(r=>{got.push('answer');return r;});
  await flush();assert.deepEqual(got,[]);look();(await next)();await flush();assert.deepEqual(got,['look']);
  const last=await s.acquire('vision-frame');load();await flush();assert.deepEqual(got,['look'],'the load is over, a look is not: the answer waits');
  last();(await answer)();(await model)();assert.deepEqual(got,['look','answer','model']);assert.equal(s.active,null);assert.equal(s.beside,null);
- const thinks=await s.acquire('ai-inference');s.acquire('vision-frame').then(()=>got.push('look'));await flush();assert.equal(got.length,3);thinks();
+});
+test('issue 2366: the camera is read while the AI answers or explains, one look at a time; the pose model\'s own load waits for the answer',async()=>{
+ for(const kind of ['ai-inference','ai-guidance']){
+  const s=new WorkloadScheduler(),flush=()=>new Promise(r=>setTimeout(r)),got=[],answer=await s.acquire(kind);
+  const model=s.acquire('vision-load').then(r=>{got.push('model');return r;}),look=await s.acquire('vision-frame'),next=s.acquire('vision-frame').then(r=>{got.push('look');return r;});
+  await flush();assert.equal(s.profile().visionPaused,false);assert.deepEqual(got,[],`${kind}: one look at a time`);look();const second=await next;assert.deepEqual(got,['look']);
+  answer();await flush();assert.deepEqual(got,['look'],`${kind}: over, a look is not: the load waits`);second();(await model)();assert.equal(s.active,null);assert.equal(s.beside,null);
+ }
 });
