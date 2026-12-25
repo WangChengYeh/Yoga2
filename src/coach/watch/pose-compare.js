@@ -235,7 +235,7 @@ function spokenPart(j, say, user) {
   if (say.startsWith('上半身') && j.name !== '上半身') return { ...j, name: '上半身', b: of(11, 12), cue: say };
   if (/^[左右]腳往/.test(say)) return { ...j, name: say.slice(0, 2), b: seen(say[0] === '左' ? 27 : 28), cue: say };
   const knee = /髖/.test(j.name) && say.match(/^([左右])膝/) ? JOINTS.find(q => q.name === say.slice(0, 2)) : null;
-  return knee ? { ...j, name: knee.name, b: knee.b, cue: /彎一點|伸直一點/.test(say) ? knee.cue : say } : j;
+  return knee ? { ...j, name: knee.name, b: knee.b, cue: say } : { ...j, cue: say }; // JOINTS' own words do not say which way (「再伸直或彎曲一點」)
 }
 /** How far the wrist is over the elbow, in upper arms; level: 0 unless the upper arm is level (仙人掌). */
 const raisedFore = (p, j, level = 0) => { const sh = p[j.key === 'lel' ? 11 : 12], el = p[j.b], wr = p[j.c], long = dist(sh, el) || 1; return level && Math.abs(sh[1] - el[1]) > long * .5 ? 0 : (el[1] - wr[1]) / long; };

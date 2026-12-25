@@ -29,7 +29,7 @@ test('issue 1445: the one correction is the joint most off, by its cue (「也�
   assert.equal(r.status,'correction',JSON.stringify(settings));assert.equal(r.hints.length,1,'one correction');
   const hint=r.hints[0],joint=JOINTS.find(j=>j.key===hint.joint)||c.worst.j; // or a part of the whole body: the lean
  
-  assert.equal(hint.code,`joint-${c.worst.j.key}`);assert.equal(hint.message,`${joint.cue}。`);assert.equal(r.message,hint.message);
+  assert.equal(hint.code,`joint-${c.worst.j.key}`);assert.equal(hint.message,`${JOINTS.includes(joint)?c.worst.say:joint.cue}。`);assert.equal(r.message,hint.message);
   assert.equal(hint.severity,'correction');assert.equal(hint.expiresAt,1500);assert.equal(hint.ttlMs,1500);assert.ok(hint.confidence>=.65);assert.equal(hint.tolerance,16);
  }
  const r=evaluatePose(poseSample(),courseFrame(8),{playing:true,now:0,aspect:.75});assert.equal(r.code,'no-coach');assert.equal(r.valid,false);assert.deepEqual(r.hints,[]);
@@ -80,4 +80,9 @@ test('the side stretch asks for the lean that Luna shows',async()=>{
   const shown=Math.atan2(h.x-s.x,s.y-h.y)*180/Math.PI,{torsoLean}=coursePoseTarget(courseFrame(16+t));assert.ok(Math.abs(shown-torsoLean)<2,`${t} s: shows ${shown.toFixed(1)}, asked ${torsoLean}`);}
  for(const lean of [16,22,28.6])assert.equal(trunkError(lean,{torsoLean:16,chestLean:28.6}),0);assert.equal(trunkError(4,{torsoLean:16,chestLean:28.6}),12);assert.equal(Math.round(trunkError(-40,{torsoLean:-16,chestLean:-28.6})*10)/10,11.4);
  assert.equal(evaluate(26).status,'matched');
+});
+// 「調整左手臂高度，讓上臂與軀幹夾角接近目標」 stood there for an arm too low and for one too high: with the sound off nobody knew which.
+test('issue 2150: the words on the screen say which way, as she does: an arm too low and one too high are two sentences',()=>{
+ for(const [at,by,way] of [[8,-.7,'抬高'],[56,-.6,'抬高'],[56,.6,'放低']])assert.match(evaluate(at,{armOffset:by}).message,new RegExp(`^[左右]手${way}一點。$`),`${at} ${by}`);
+ const words=new Set(JOINTS.map(j=>j.cue));for(const settings of [{armOffset:-.7},{elbowBend:1}])assert.ok(!words.has(evaluate(8,settings).message.replace(/。$/,'')),JSON.stringify(settings));
 });
