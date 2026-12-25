@@ -38,7 +38,7 @@ export function createClothes({ outfits = OUTFITS, storage = globalThis.localSto
     forget() { try { storage?.removeItem(CLOTHES_KEY); } catch { /* blocked */ } for (const kind of KINDS) { asked[kind]++; if (on[kind]) put(kind, null, null); } }, // what she has on too: the page stays when the coach is changed (issue 1107)
     /** A coach has come, before she is drawn (her materials are made ready once, so changing clothes compiles nothing): in what was worn last time. */
     async arrive(model) {
-      const brought = model?.userData?.yoga2Wear; own = { top: null, bottom: null };
+      const brought = model?.userData?.yoga2Wear; own = { top: null, bottom: null }; for (const kind of KINDS) on[kind] = null; // nothing of the coach before is on this one till it is here: with a bad network the button said 「穿著」, and could not be pressed
       for (const kind of KINDS) if (brought?.[kind]?.picture) { try { const { picture, ...g } = brought[kind]; own[kind] = { ...g, map: await decode(bytes(picture)) }; } catch (error) { onFailure('scene', 'CLOTHES_FAILED', { stage: `own ${kind}`, error }); } }
       const began = performance.now(); body = dress(model); onRuntime('clothes', { phase: 'measured', code: `${Math.round(performance.now() - began)}ms` }); const last = read(); for (const kind of KINDS) if (own[kind] && !find(kind, last[kind])) body.wear(kind, own[kind]); return Promise.all(KINDS.map(kind => { const g = find(kind, last[kind]); return g ? change(kind, g) : false; })); },
   };

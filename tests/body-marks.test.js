@@ -18,7 +18,7 @@ const names = new Map(Object.entries(bonesOf(model)).map(([n, b]) => [b, n]));
 
 test('issue 1498: load points: one circle for each limb, all her weight in them, the area its share', () => {
   const tree = loadPoints(hold('y1-tree', 15)); assert.deepEqual(Object.keys(tree), ['RightFoot']); assert.ok(tree.RightFoot.percent > 97);
-  const dog = loadPoints(hold('y1-down-dog', 20)); assert.deepEqual(Object.keys(dog).sort(), ['LeftFoot', 'LeftHand', 'RightFoot', 'RightHand']);
+  const dog = loadPoints(hold('y1-down-dog', 34)); assert.deepEqual(Object.keys(dog).sort(), ['LeftFoot', 'LeftHand', 'RightFoot', 'RightHand']);
   const sum = Object.values(dog).reduce((s, l) => s + l.percent, 0); assert.ok(Math.abs(sum - 100) < 3, `${sum}`);
   assert.ok(Math.abs(radiusOf(100) ** 2 / radiusOf(25) ** 2 - 4) < 1e-9, 'four times the weight, four times the area');
   // Palm 21 %, fingers 4 %: the circle lies between them, nearer the palm.

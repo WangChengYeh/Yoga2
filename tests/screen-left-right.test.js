@@ -48,7 +48,7 @@ test('Luna does the person\'s mirror image: the person\'s right is her left, on 
   const up = motionAt('alternate', 19.5), she = coachMotionAt('alternate', 19.5);
   assert.deepEqual(she.left, up.right); assert.deepEqual(she.right, up.left);
   assert.deepEqual(mirrorMotion(mirrorMotion(up)), up, 'twice is as it was');
-  assert.ok(motionAt('y1-cobra', 20).floor.on > 0); assert.deepEqual(coachMotionAt('y1-cobra', 20), motionAt('y1-cobra', 20), 'a floor lesson, filmed from the side, is not turned');
+  assert.ok(motionAt('y1-cobra', 34).floor.on > 0); assert.deepEqual(coachMotionAt('y1-cobra', 34), motionAt('y1-cobra', 34), 'a floor lesson, filmed from the side, is not turned');
 });
 
 test('her skeleton on the camera\'s mirror picture bends to the side of the screen she bends to', async () => {

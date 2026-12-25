@@ -16,7 +16,7 @@ import { coach, both, FLOOR, holdsRight } from './helpers/floor-contacts.js';
 const luna = await coach(), { model, pose, floor, heights } = luna;
 test('issue 1906: in every hold what should rest on the mat does, by her skin, and nothing is through it', () => {
   assert.deepEqual(holdsRight(luna, 1.5), []);
-  const lying = heights('y1-cobra', 3); for (const p of [...both('hand', 'thigh', 'foot', 'ball'), 'head', 'trunk']) assert.ok(lying[p] < 1.5, `眼鏡蛇式, lying down first: ${p} ${lying[p].toFixed(1)} cm over the mat`);
+  const lying = heights('y1-cobra', 17.5); for (const p of [...both('hand', 'thigh', 'foot', 'ball'), 'head', 'trunk']) assert.ok(lying[p] < 1.5, `眼鏡蛇式, lying down first: ${p} ${lying[p].toFixed(1)} cm over the mat`);
 });
 
 test('issue 1906: 嬰兒式: knees apart, the trunk between them, and she sits on her heels: her hips\' load goes down under her feet', () => {

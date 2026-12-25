@@ -100,3 +100,8 @@ test('issue 2338: the line broke while the Mac was thinking and came back: it is
   line.up = true; h.mac.show(); assert.match(card(), /^開著。固定口令之外/); assert.equal(h.mac.ready, true); assert.equal((await h.mac.answer('你好')).text, '回來了。');
   assert.match((await h.mac.answer('你好')).why, /額度/); assert.match(card(), /額度/); assert.equal(h.mac.ready, false); h.later(REST + 100); const [f, ms] = h.timers.at(-1); assert.ok(ms >= REST); f(); assert.match(card(), /^開著。固定口令之外/);
 });
+test('issue 2150: 「背有直嗎」, 「我蹲得夠低嗎」, 「哪裡做錯了」 carry the picture as 「我的背有直嗎」 does; what hurts and what is about a place do not', async () => {
+  const pictured = async t => { const h = make(); await h.mac.answer(t); return Boolean(h.asked[0][1].picture); };
+  for (const t of ['我的背有直嗎', '背有直嗎', '膝蓋有彎嗎', '我蹲得夠低嗎', '這樣可以嗎', '這樣夠低嗎', '哪裡做錯了', '我有駝背嗎', '肩膀有放鬆嗎', '我站太遠了嗎', '我穿什麼顏色的衣服', '我做對了嗎', '动作标准吗', '背有直吗']) assert.equal(await pictured(t), true, t);
+  for (const t of ['想去看海', '看起來好好玩', '我腰痛可以做嗎', '我的背很痠', '我膝蓋不舒服，可以蹲低嗎', '這堂課多久', '今天天氣好嗎', '海邊好看嗎', '我好累', '還要多久']) assert.equal(await pictured(t), false, t);
+});
