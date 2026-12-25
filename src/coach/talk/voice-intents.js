@@ -6,7 +6,7 @@ const phrases = {
   slow: ['慢一點','慢一点','放慢','放慢一點','放慢一点','速度調慢','速度调慢','調慢','调慢','慢點','慢点','速度慢一點','速度慢一点'],
   normal: ['正常速度','恢復正常','恢复正常','原速','一倍速','恢復速度','恢复速度','速度恢復正常','速度恢复正常','正常播放','速度正常'],
   repeat: ['再一次','再來一次','再来一次','重播','重做一次','重做','重來','重来','重來一次','重来一次','再重來一次','再重来一次','重新做一次','這個動作再做一次','这个动作再做一次','這個動作再來一次','这个动作再来一次','這個再做一次','这个再做一次','再教一次','示範一次','示范一次'],
-  pause: ['暫停','暂停','先暫停','先暂停','停一下','等一下','先等等','停','停下來','停下来','停止','停一停','等等','等一等','等我','先等一下','先停一下','我不想做了','不做了','我不想練了','不練了','我不做了','我不練了','今天到這裡','今天到这里','今天先到這裡','今天先到这里','先到這裡','先到这里','先這樣','先这样','stop','pause','wait'],
+  pause: ['暫停','暂停','先暫停','先暂停','停一下','等一下','先等等','停','停下來','停下来','停止','停一停','等等','等一等','等我','先等一下','先停一下','我不想做了','不做了','我不想練了','不練了','我不做了','我不練了','快停','快停下來','快停下来','不想做了','不想練了','不想练了','今天到這裡','今天到这里','今天先到這裡','今天先到这里','先到這裡','先到这里','先這樣','先这样','stop','pause','wait'],
   resume: ['繼續','继续','繼續播放','继续播放','開始','开始','開始帶練','开始带练','準備好了','准备好了','我準備好了','我准备好了','start','go','continue','resume'],
   hello: ['你好','嗨','哈囉','哈啰','hello','hi'],
   current: ['這是什麼動作','这是什么动作','這個叫什麼','这个叫什么','這是哪個動作','这是哪个动作','做到哪了','做到哪裡了','做到哪里了','現在做什麼','现在做什么','現在是什麼動作','现在是什么动作','這個動作叫什麼','这个动作叫什么','今天怎麼練','今天怎么练','今天練什麼','今天练什么'],
@@ -22,12 +22,16 @@ const phrases = {
 export const RESTED = /^我?(?:好了|可以了|不累了|休息(?:好|夠|够)了?)$/;
 /** Pain, dizziness, a fall, now: the course stops, whichever words say it (each lesson: 「有疼痛就馬上停」). 「沒有很痛」 and 「現在好了」 are none.
  *  A question about one (「肩膀痛可以練什麼」「拉筋會痛嗎」) is for the coach; one on stopping or going on with it (「頭暈可以繼續嗎」) is of now. */
-const PAIN = '(?:痛|疼|暈|晕|不舒服|不[太大]舒服|想吐|抽筋|抽到|拉傷|拉伤|扭到|扭傷|扭伤|受傷|受伤|跌倒|摔倒|胸悶|胸闷|喘不過氣|喘不过气|不能呼吸|救命)';
+const PAIN = '(?:痛|疼|暈|晕|不舒服|不[太大]舒服|想吐(?![氣气])|抽筋|抽到|拉傷|拉伤|扭到|扭傷|扭伤|受傷|受伤|跌倒|摔倒|胸悶|胸闷|喘不[過过][氣气來来]|(?:不能|[沒没][有辦办]*法?|[無无]法|不太能)呼吸|呼吸(?:困難|困难|不[過过到][來来]?)|吸不到[氣气]|(?<![黃黄])昏[倒了眩昏]|[頭头].{0,2}昏|胸口?.{0,2}[悶闷緊紧]|[難难]受(?!力)|救命)';
 const NONE = new RegExp(`(?:不[会會是太算怕再很]?|不怎[麼么]|不那[麼么]|[沒没]有?|[沒没][那什][麼么])(?:很|再|有|會|会|受|那麼|那么|特別|特别|覺得|觉得|感覺|感觉|感到|[頭头腰背腿腳脚手肩頸颈]|膝蓋|膝盖|哪[裡里])*${PAIN}|${PAIN}.{0,2}(?:好了|好多了|好很多|好一點|好一点|不見了|不见了|消失|過了|过了)|痛快|疼[愛爱]|[暈晕][車车]|可能`, 'g');
 const HURT = new RegExp(PAIN), BETTER = /(?:現在|现在|已經|已经).{0,2}(?:好了|好多了|[沒没]事|不[痛疼暈晕])/;
 const NOW = /停|等一?下|等我|休息|慢|[沒没][辦办]法|不能|不行|不想|不要|[練练做]到|怎[麼么][辦办]|繼續|继续|重[來来]|跳過|跳过|[換换]|[還还](?:可以|能)|(?:這樣|这样|這裡|这里).{0,3}[痛疼暈晕]/;
 const ABOUT = /[練练做](?:[什哪]|瑜)|(?:[^好很點点太真超][痛疼]|[時时]候?)(?:要|該|该|應該|应该)?怎[麼么][練练]|什[麼么](?:課|课|動作|动作)|哪[些個个]|適合|适合|幫助|帮助|改善|舒緩|舒缓|預防|预防|避免|的(?:動作|动作|課|课|人)|[痛疼暈晕][嗎吗]$/;
 const FELT = new RegExp(`[好很點点太真超][痛疼暈晕]|不[太大]?舒服|${PAIN}了`), ASKS = /[嗎吗哪]|什麼|什么|為何|为何|可以|能|好不好|會不會|会不会|正常|瑜[伽珈]/;
+/** Words that sound unwell and are no clear pain, or 「不行」 with nothing else said: the course waits and she asks; it does not go on by itself 13 s later. */
+const UNWELL = /^(?:我|真的|快|已經|已经|覺得|觉得|感覺|感觉)*(?:不行|[撐撑頂顶熬]不[住下了]|受不了|(?:不要){2,})+(?:了|啦|啊)*$|不對勁|不对劲|我.{0,3}怪怪|[要快]死|(?:[要快]|快要)吐(?![氣气])|心[臟脏悸]|心跳.{0,2}[快亂乱]|站不[住穩稳]|[沒没]力|[發发]抖|冷汗|[發发]黑|[好很太]喘|喘{2,}|喘死|流血|[叫打].{0,2}(?:救[護护]|119)/;
+export const UNWELL_SAYS = '先停一下。你不舒服嗎？不舒服就不要再練，找人幫忙；沒事的話，說「繼續」。';
+export const unwell = (text) => { const said = plainOf(text); return UNWELL.test(said) && !/累死|^(?!我).*[嗎吗]$|哪|怎[麼么]|什[麼么]|會不會|会不会|[為为]何|不會|不会/.test(said); };
 export const HURT_SAYS = '先停下來。還是不舒服就不要再練，找人幫忙或看醫生。';
 export const hurts = (text) => {
   const said = plainOf(text).replace(NONE, ''); return HURT.test(said) && !BETTER.test(plainOf(text)) && (NOW.test(said) || !ABOUT.test(said) && (FELT.test(said) || !ASKS.test(said)));
@@ -65,6 +69,8 @@ export function classifyUtterance(text, { exact = false } = {}) {
   let normalized = plainOf(text);
   if (normalized.length > 80) return 'unknown';
   normalized = normalized.replace(/^(?:教練|教练|老師|老师)/, '').replace(/^(?:請你|请你|麻煩你|麻烦你|請|请|幫我|帮我|可以(?!了$))/, '');
+  // Shouted over and over (「停停停」「暫停暫停」): the one word it is.
+  const cry = /^(.{1,4}?)\1+(?:了|啦|啊)*$/u.exec(normalized)?.[1]; if (!exact && (phrases.pause.includes(cry) || /^停+下[來来]$/.test(normalized))) return 'pause';
   const whole = normalized;
   for (const [intent, values] of Object.entries(phrases)) if (values.includes(normalized)) return intent;
   if (!/^(?:好|可以|開始|开始)了[嗎吗]$/.test(normalized)) normalized = normalized.replace(/(?:一下|好嗎|好吗|可以嗎|可以吗|嗎|吗)$/, '');
@@ -72,6 +78,7 @@ export function classifyUtterance(text, { exact = false } = {}) {
   const bare = exact ? '' : whole.replace(BEFORE, '').replace(AFTER, ''), plain = bare && bare !== whole && PLAIN.find(intent => phrases[intent].includes(bare)); if (plain) return plain;
   // Everyday ways of saying the same thing, anywhere in a short sentence.
   if (normalized.length <= 20 && hurts(text) && (!exact || new RegExp(`${PAIN}了?$`).test(normalized))) return 'pause';
+  if (!exact && (hurts(text) || unwell(text))) return 'pause'; // in a long sentence too
   if (!exact && normalized.length <= 20 && GO_ON.test(normalized) && !/什麼時候|什么时候|幾點|几点/.test(normalized)) return LATER.test(normalized) ? 'pause' : 'resume';
   if (!exact && normalized.length <= 20) for (const [intent, pattern] of LOOSE) if (pattern.test(normalized)) return intent;
   if (!exact && ASKS_POSE.test(whole.replace(ASKING, '').replace(ASKED_SO, ''))) return 'pose';
@@ -90,7 +97,7 @@ export function respondToUtterance(text, { state, pose = null, now = 0 }) {
     return state.speed <= .25 ? reply('目前已是最慢的慢動作四倍。') : reply(`好，已調整為${said[speed]}。`, { type:'speed', speed });
   }
   if (intent === 'normal') return state.speed === 1 ? reply('現在就是正常速度。') : reply('好，恢復一倍速。', { type:'speed', speed: 1 });
-  if (intent === 'pause') return reply(hurts(text) ? HURT_SAYS : state.playing ? '好，我等你。準備好再叫我繼續。' : '好，不急，我等你。準備好再叫我繼續。', { type:'pause', by:'voice-intent' }); // standing still already (the menu, a kitten) too: it is not to go on by itself after
+  if (intent === 'pause') return reply(hurts(text) ? HURT_SAYS : unwell(text) ? UNWELL_SAYS : state.playing ? '好，我等你。準備好再叫我繼續。' : '好，不急，我等你。準備好再叫我繼續。', { type:'pause', by:'voice-intent' }); // standing still already (the menu, a kitten) too: it is not to go on by itself after
   if (intent === 'resume') {
     if (frame.complete) return /開始|开始/.test(text) ? reply('好，從第一個動作重新帶練。', { type:'repeat' }) : reply('這段課程已完成。想重新練習，可以說再一次。');
     return state.playing ? reply('已經在帶練中，跟著教練慢慢來。') : reply('好，繼續帶練。', { type:'play' });

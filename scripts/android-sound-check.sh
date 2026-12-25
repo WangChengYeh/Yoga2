@@ -27,6 +27,6 @@ done
 # given here still wins (sound-check.mjs takes the first).
 CODE=0; node scripts/sound-check.mjs --attach=9336 --out=test-results/sound/android --adb="$ADB" "$@" --listening=on || CODE=$?
 "$ADB" forward --remove tcp:9336 || true
-# Void (2): no tone heard, or somebody turned the volume by hand: the app is closed before the volume goes back up.
-[ $CODE -ne 2 ] || "$ADB" shell am force-stop $PKG || true
+# Void (2): no tone heard, or somebody turned the volume by hand; the night came (3): the app is closed before the volume goes back up.
+{ [ $CODE -ne 2 ] && [ $CODE -ne 3 ]; } || "$ADB" shell am force-stop $PKG || true
 exit $CODE
