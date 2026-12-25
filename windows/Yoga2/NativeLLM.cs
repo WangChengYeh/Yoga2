@@ -179,7 +179,9 @@ sealed class NativeLLM
     // ---- download (with the person's OK; resumable; size and sha256 checked) ----
     async Task<(string, string)> Download(JsonNode c, string file)
     {
-        string? url = (string?)c["url"]; long bytes = (long?)c["bytes"] ?? 0; string label = (string?)c["label"] ?? Path.GetFileName(file);
+        // Only what the app's own list has, from where the list says, with its size and checksum, as in the other apps: not the page's word (issue 2411).
+        if (!Packed.Value.TryGetValue(Path.GetFileName(file), out var model)) return ("failed", "not in the app's list");
+        string? url = (string?)model["url"]; long bytes = (long?)model["bytes"] ?? 0; string label = (string?)c["label"] ?? Path.GetFileName(file);
         if (url == null || !url.StartsWith("https://")) return ("failed", "no url");
         if (NeverDownload) return ("declined", "");
         string part = file + ".part";
@@ -211,7 +213,7 @@ sealed class NativeLLM
             }
             if (Size(part) != bytes) throw new IOException($"size {Size(part)} != {bytes}");
             Progress(progressId, 1, "檢查下載的檔案…");
-            if ((string?)c["sha256"] is string sha && sha.Length > 0)
+            if ((string?)model["sha256"] is not { Length: > 0 } sha) throw new IOException("no checksum in the app's list");
             {
                 using var stream = File.OpenRead(part);
                 if (!Convert.ToHexString(SHA256.HashData(stream)).Equals(sha, StringComparison.OrdinalIgnoreCase)) { stream.Close(); File.Delete(part); throw new IOException("checksum mismatch"); }
@@ -222,6 +224,12 @@ sealed class NativeLLM
         catch (Exception e) { return ("failed", e.Message); }
     }
 
+    /// The files of the list packed in the app (src/devices/ai/llm-models.json), by name.
+    static readonly Lazy<Dictionary<string, JsonNode>> Packed = new(() =>
+    {
+        using var stream = typeof(NativeLLM).Assembly.GetManifestResourceStream("llm-models.json")!;
+        return JsonNode.Parse(stream)!["native"]!.AsArray().SelectMany(m => m!["files"]!.AsArray()).ToDictionary(f => (string)f!["file"]!, f => f!);
+    });
     static long Size(string path) => File.Exists(path) ? new FileInfo(path).Length : 0;
 
     // ---- generate: the page's messages as a conversation with the model file's own chat template ----
