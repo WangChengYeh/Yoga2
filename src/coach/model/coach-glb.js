@@ -67,6 +67,8 @@ export function createCoachSwitch({ store = createCoachStore(), load = loadUploa
       }
       await store.remove(); return put(waits);
     },
+    /** The one before (coach-store.js back). → its name, or null. */
+    async back({ waits = () => {} } = {}) { const name = await store.back(); if (!name) return null; asked++; await put(waits); return name; },
   };
 }
 
