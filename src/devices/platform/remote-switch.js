@@ -3,9 +3,9 @@
 //   iPhone  messageHandlers.yoga2Remote.postMessage({ do: 'look' | 'on' | 'off' | 'new-key' }) → { on, address, key, problem }
 //   Android Yoga2RemoteNative.ask('look' | …) → the same as JSON text
 // An app without it, and the web page, show nothing. The key is covered until the person asks to see it, and never goes to a log or a report.
-import { el } from '../display/dom.js?v=0.20.65';
-import { askConsent, AGREED } from './ai-consent.js?v=0.20.65';
-import { copyText } from '../display/copy-text.js?v=0.20.65';
+import { el } from '../display/dom.js?v=0.20.66';
+import { askConsent, AGREED } from './ai-consent.js?v=0.20.66';
+import { copyText } from '../display/copy-text.js?v=0.20.66';
 
 export function remoteNative(win = globalThis.window) {
   const ios = win?.webkit?.messageHandlers?.yoga2Remote, android = win?.Yoga2RemoteNative;
@@ -39,5 +39,7 @@ export function setupRemoteSwitch({ document, ask = remoteNative(document.defaul
   $('remote-key-new').addEventListener('click', () => { seen = false; void tell('new-key').then(() => { $('remote-status').textContent = '換了一把 key，舊的不能用了。'; }); });
   $('remote-copy').addEventListener('click', async () => { await tell('look'); if (!now.address) return; /* the Wi-Fi went meanwhile: the line says so */ const done = await copy(introduction(now)); $('remote-status').textContent = done === false ? '沒複製成，請按「看 key」自己抄。' : '複製好了，貼給你的 AI。裡面有 key，只給你信任的。'; });
   card.hidden = false; void tell('look');
-  return { look: () => { seen = false; return tell('look'); } /* the menu opened again: the key is covered */, get on() { return Boolean(now.on); } };
+  return { look: () => { seen = false; return tell('look'); } /* the menu opened again: the key is covered */, get on() { return Boolean(now.on); },
+    /** Another AI mode was chosen (flow/ai-mode.js): it only ever shuts it; to open it is the person's own switch. */
+    async turn(on) { if (!on && now.on) await tell('off'); } };
 }
