@@ -4,11 +4,12 @@
 // handleFor(id, request) and gets it back by its number (remote-switch.js giveAnswer).
 import { COURSE, COURSES, ALL_LESSONS, COURSE_DURATION, LESSONS, courseFrame, courseOf, courseURL } from '../coach/lesson/course.js?v=0.20.65';
 import { el } from '../devices/display/dom.js?v=0.20.65';
-import { setupRemoteSwitch, giveAnswer } from '../devices/platform/remote-switch.js?v=0.20.65';
+import { setupRemoteSwitch, giveAnswer, remoteNative } from '../devices/platform/remote-switch.js?v=0.20.65';
 import { setupCloudSwitch } from '../devices/platform/cloud-switch.js?v=0.20.65';
 import { createRemoteCommands } from './remote-commands.js?v=0.20.65';
 import { createPages, createRemoteDiary } from './remote-diary.js?v=0.20.65';
 import { createRemoteHttp } from './remote-http.js?v=0.20.65';
+import { createMacAI } from './mac-ai.js?v=0.20.65';
 
 const IDLE = 10 * 60000, LOOK = 2000, SHOWN = 6000, BEFORE = 'yoga2.remote.before'; // an AI that asks nothing for so long is gone; between two poses kept; how long the mark stays
 const BEHIND = '#e6efe4', // the hall's 3D has no background of its own: the page's colour behind it, not a JPEG's black
@@ -101,7 +102,11 @@ export function setupRemote({ document, window, version, state, dispatch, lesson
     if (diary.on && state.playing && pose()?.scores) diary.pose({ lesson: courseFrame(state.time).lesson.id, second: Math.round(state.time), ...pose().scores, says: pose().summary?.message });
   }, LOOK);
   const control = setupRemoteSwitch({ document, onRuntime, onState: on => opened('wifi', on) }), cloud = setupCloudSwitch({ document, win: window, onRuntime, onState: on => opened('cloud', on) });
+  // 「用我的 Mac 當 AI」 (mac-ai.js): the other way round, the app asks the LLM on the owner's Mac.
+  const mac = cloud && createMacAI({ document, ask: remoteNative(window), commands, onRuntime, line: () => cloud.line, talk: () => diary.since(0).talk, picture: () => { const image = pictureOf(video(), document, 512); if (image) takes('相機'); return image; },
+    look: () => { const s = app.state(), f = courseFrame(state.time), { person, coach, ...seen } = poseNow(); return { now: s, movement: s.lesson ? { name: f.lesson.name, cue: f.cue, tips: f.lesson.tip, caution: f.lesson.caution, breath: f.lesson.breath } : null, seen, courses: COURSES.map(c => `${c.id} ${c.name}：${c.lessons.map((id, i) => `${i + 1} ${ALL_LESSONS[id].name}`).join('、')}`), levels: (levels()?.state.levels || []).map(l => `${l.number} ${l.name}`) }; } });
+  cloud?.watch(() => mac.show());
   if (!control) open.wifi = false; if (!cloud) open.cloud = false;
   el(document, 'practice-settings')?.addEventListener('toggle', () => { if (menu.open) { void control?.look(); void cloud?.look(); } }); // another Wi-Fi since: the address as it is now
-  return { http, commands, control, cloud, said: diary.said };
+  return { http, commands, control, cloud, mac, said: diary.said };
 }

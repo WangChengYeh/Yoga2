@@ -279,6 +279,26 @@ final class SelfTest {
         if was { _ = await js("\(toggle).click(); document.getElementById('ai-consent-yes').click(); return true") }
     }
     #if targetEnvironment(simulator)
+    /// 「用我的 Mac 當 AI」 (issue 2338), where that host has an LLM (a stand-in: docs/REMOTE.md 測試): off at first, its own consent, a sentence the rules do not know
+    /// answered and done, one the rules know never sent, and with the host's switch off the phone's own answer with the reason.
+    @MainActor private func mac() async {
+        guard await js("return document.getElementById('mac-ai-status').textContent + (window.__yoga2Remote ? '' : '')") is String, await wait("const b = document.getElementById('mac-ai-toggle'); return b ? true : null", seconds: 5) != nil else { return }
+        record("「用我的 Mac 當 AI」 is off at first (#2338)", await js("return document.getElementById('mac-ai-toggle').checked") as? Bool == false)
+        _ = await js("document.getElementById('mac-ai-toggle').click(); await new Promise(r => setTimeout(r, 500)); document.getElementById('ai-consent-yes').click(); return true")
+        let on = await wait("return document.getElementById('mac-ai-toggle').checked ? document.getElementById('mac-ai-status').textContent : null", seconds: 5) as? String ?? ""
+        record("agreed, it is on (#2338)", on.contains("Mac 上的 AI 回答"), on); guard on.contains("Mac 上的 AI 回答") else { return }
+        func say(_ words: String, _ until: String) async -> String {
+            _ = await js("document.getElementById('voice-reply').textContent = ''; document.getElementById('voice-input').value = '\(words)'; document.getElementById('voice-form').requestSubmit(); return true")
+            return await wait("const t = document.getElementById('voice-reply').textContent; return \(until) ? t : null", seconds: 30) as? String ?? "no answer"
+        }
+        let began = Date(), slower = await say("我今天有點累，想要輕鬆一點", "t"), took = Date().timeIntervalSince(began)
+        let speed = await js("return document.querySelector('[data-speed][aria-pressed=true]')?.dataset.speed ?? ''") as? String ?? ""
+        record("a sentence goes to the Mac, she says the answer and the app does it (#2338)", slower.contains("測試的 Mac") && speed == "0.5", "\(slower) speed \(speed), \(String(format: "%.1f", took)) s")
+        let fixed = await say("一倍速", "t"); record("the app's own words never leave the phone (#2338)", !fixed.contains("測試的 Mac"), fixed)
+        let limit = await say("請說額度用完了", "t"); record("the use is up: why, and the phone's own answer (#2338)", limit.contains("額度用完了，先用手機的 AI"), limit)
+        _ = await js("document.getElementById('mac-ai-toggle').click(); return true")
+    }
+
     /// 「讓雲端的 AI 操作」 (issue 2297) against a host on this Mac (--cloud-host 127.0.0.1:<port> --cloud-pair <code> --hold <seconds>): the menu's own controls, as a
     /// person uses them: paired, on the line, a login code (Documents/test-cloud.txt, for the client that logs in meanwhile), hung up. scripts: docs/REMOTE.md.
     @MainActor private func cloud() async {
@@ -293,6 +313,7 @@ final class SelfTest {
         await pair(argument("--cloud-pair"))
         guard await wait("return document.getElementById('cloud-code').disabled ? null : true", seconds: 15) != nil else { record("paired and on the line (#2297)", false, await js(text) ?? ""); return }
         record("paired and on the line (#2297)", true, await js(text) ?? "")
+        await mac()
         _ = await js("document.getElementById('cloud-code').click(); return true")
         let code = await wait("return document.getElementById('cloud-code-text').textContent || null", seconds: 10) as? String ?? "", file = output.deletingLastPathComponent().appendingPathComponent("test-cloud.txt")
         record("a login code for the owner (#2297)", code.count == 9); try? code.write(to: file, atomically: true, encoding: .utf8)

@@ -100,7 +100,7 @@ class CloudRemoteTests(unittest.TestCase):
         p = Phone(self.port, key)
         self.assertEqual(p.status, 101)
         self.addCleanup(p.close)
-        self.assertEqual(p.receive(), {'state': {'url': BASE + '/mcp', 'ais': []}}, 'the address for the AI comes from the host')
+        self.assertEqual(p.receive(), {'state': {'url': BASE + '/mcp', 'mac': self.cloud.llm.on, 'ais': []}}, 'the address for the AI comes from the host')
         return p, key
 
     def away(self):
@@ -340,6 +340,44 @@ class CloudRemoteTests(unittest.TestCase):
         self.assertEqual(self.ask('GET', '/api/remote/phone', headers={'Authorization': f'Bearer {key}'})[0], 400)
         self.assertEqual(self.ask('GET', '/api/remote/phone', headers={'Authorization': f'Bearer {key}', 'Upgrade': 'websocket', 'Sec-WebSocket-Key': 'x', 'Origin': 'https://a.example'})[0], 400)
         self.assertEqual(Socket.accept('dGhlIHNhbXBsZSBub25jZQ=='), 's3pPLMBiTxaQ9kYGzzhZRbK+xOo=')
+
+
+    def test_the_owners_own_words(self):
+        """「用我的 Mac 當 AI」: only on the paired phone's line; the answer comes back by its number; the phone is told whether there is an LLM."""
+        class LLM:
+            on, heard, ready, rested = True, [], [], 0
+
+            def answer(self, said):
+                self.heard.append(said['text'])
+                return {'say': '好', 'steps': []} if said['text'] == '嗨' else {'failed': 'slow'}
+
+            def make_ready(self, commands):
+                self.ready.append(commands)
+
+            def rest(self):
+                self.rested += 1
+        self.cloud.llm = llm = LLM()
+        phone, _ = self.phone()
+        phone.send({'do': 'state'})
+        self.assertIs(phone.hears('state')['mac'], True)
+        phone.send({'do': 'ask', 'ask': 'a1', 'text': '嗨', 'commands': 'speed'})
+        self.assertEqual({k: v for k, v in self.next(phone, 'asked').items()}, {'asked': 'a1', 'say': '好', 'steps': []})
+        phone.send({'do': 'ask', 'ask': 'a2', 'text': '嗯', 'commands': 'speed'})
+        self.assertEqual(self.next(phone, 'asked'), {'asked': 'a2', 'failed': 'slow'})
+        self.assertEqual(llm.ready, ['speed'], 'made ready after an answer, not after a failure')
+        phone.close()
+        for _ in range(50):
+            if llm.rested:
+                break
+            time.sleep(.02)
+        self.assertTrue(llm.rested, 'the phone is gone: nothing waits for it')
+
+    @staticmethod
+    def next(phone, what):
+        while True:
+            said = phone.receive()
+            if what in said:
+                return said
 
 
 if __name__ == '__main__':
