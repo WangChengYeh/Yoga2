@@ -390,8 +390,8 @@ html[data-keyboard] .show-choices:has(.choice-write){margin-bottom:max(0px,calc(
 body:has(#practice-settings[open]) .pose-digits{visibility:hidden}
 
 /* The app did not start (index.html, boot-watch): the message has the whole page, nothing lies on its button. */
-.not-started body{overflow:hidden}.not-started body *{visibility:hidden}
-.not-started #loading{visibility:visible;position:fixed;inset:0;z-index:1000;border-radius:0;background:#eef3ea;opacity:1}.not-started #loading *{visibility:visible}
+body.starting,.not-started body{overflow:hidden}body.starting *,.not-started body *{visibility:hidden}
+.starting #loading,.not-started #loading{visibility:visible;position:fixed;inset:0;z-index:1000;border-radius:0;background:#eef3ea;opacity:1}.starting #loading *,.not-started #loading *{visibility:visible}
 /* On its side, and on a tablet, the bottom bar is one row over the picture: the show's line is in it, between the level's
    name and the buttons. It lay over her body. The show's camera frames her above the bar (coach/show/player.js). */
 @media(orientation:landscape),(min-width:761px){
