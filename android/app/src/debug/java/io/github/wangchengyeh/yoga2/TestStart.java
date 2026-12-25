@@ -19,6 +19,8 @@ final class TestStart {
     static boolean skipSystemAI(Intent i) { return i.getBooleanExtra("noSystemAI", false); }
     /** --es query '?…': added to the page's address. */
     static String query(Intent i) { String q = i.getStringExtra("query"); return q == null ? "" : q; }
+    /** --es cloudHost 127.0.0.1:<port> (with selftest): a host on this Mac, over adb reverse, in place of the owner's (CloudLink). Only this phone's own address. */
+    static String cloudHost(Intent i) { String at = i.getStringExtra("cloudHost"); return at != null && inspect(i) && at.matches("127\\.0\\.0\\.1:[0-9]{2,5}") ? at : ""; }
     /** window.Yoga2TestTurn.turn('landscape' | 'landscape-back' | 'portrait' | ''): the app asks for its own screen that way round, and the phone turns it
      *  (#2293), with no phone setting changed; '' and the end of the app give it back to the phone. */
     static void turns(Activity app, WebView page, Intent i) { if (inspect(i)) page.addJavascriptInterface(new Turn(app), "Yoga2TestTurn"); }

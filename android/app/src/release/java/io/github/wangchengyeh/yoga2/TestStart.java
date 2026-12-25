@@ -10,5 +10,6 @@ final class TestStart {
     static boolean inspect(Intent i) { return false; }
     static boolean skipSystemAI(Intent i) { return false; }
     static String query(Intent i) { return ""; }
+    static String cloudHost(Intent i) { return ""; }
     static void turns(Activity app, WebView page, Intent i) { }
 }

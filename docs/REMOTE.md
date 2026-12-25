@@ -207,7 +207,14 @@ python3 report-server/mac_llm.py on       # 關掉：off
 
 再到 App 的 ⋯ →「語音與 AI」→「AI 模式」選「我的 LLM（我的 Mac）」。配對沿用原來的，不用重新配對。
 
-**還沒做**：Android（介面一樣，`Yoga2RemoteNative.ask('cloud-ask', …)`）。**真的 Claude 一句話幾秒**（2026-12-26，Mac 上直接問主機的程式，送的是 App 真的會送的指令清單，加上真的關卡和課程名單）：
+**Android**（2026-12-26，只有開發版；要上架的版本裡沒有這段程式，`src/release/…/CloudLink.java` 是空的）：和 iPhone 同一條線、同一套規則，雲端的 AI 和「我的 LLM」都走它。
+
+- `CloudLink.java`（`src/debug`）：開關、key（放在不備份的資料夾）、斷了隔 1、2、5、10、30 秒再打、離開 App 就掛斷。`HostLine.java`：WebSocket，憑證一定要是主機的。
+- 要等的事（配對、問 Mac）先回 `{"later":true}`，答案之後用號碼送給 `window.__yoga2Remote.later`：Android 的橋當場回答時，整個頁面會停住。
+- 雲端 AI 的問題用負的號碼，Wi-Fi 的用正的，回答不會送錯邊。
+- 測試時可以指到電腦上的主機：`adb reverse tcp:8791 tcp:8791`，啟動時加 `--ez selftest true --es cloudHost 127.0.0.1:8791`。這時用另一把 key，真的 key 不會送過去。
+
+**真的 Claude 一句話幾秒**（2026-12-26，Mac 上直接問主機的程式，送的是 App 真的會送的指令清單，加上真的關卡和課程名單）：
 
 | 問什麼 | 用哪個 | 秒數 |
 |---|---|---|

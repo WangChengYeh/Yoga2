@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The dev version only: a test's host on this phone's own 127.0.0.1 (CloudLink.java, adb reverse) answers without TLS. Everything else stays with TLS. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application android:networkSecurityConfig="@xml/test_network" />
+</manifest>
