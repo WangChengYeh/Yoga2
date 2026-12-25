@@ -218,3 +218,8 @@ test('issue 2150: 「取消靜音」 and 「可以說話了」 make her heard ag
   cues.checked = false; assert.match(run('可以說話了'), /開啟帶練語音/); assert.equal(cues.checked, true);
   assert.match(run('取消靜音', false), /「聲音」關著/);
 });
+test('issue 2150: 「快一點」 is one step faster than now, as 「慢一點」 is one slower: after 「慢一點」 it is the normal speed again, not one and a half times', () => {
+  for (const [from, words, to, says] of [[.5, '快一點', 1, /一倍速/], [.5, '太慢了', 1, /一倍速/], [.25, '動作可以快一點嗎', .5, /慢動作兩倍/], [1, '快一點', 1.5, /一點五倍速/], [1, '太慢了', 1.5, /一點五倍速/], [.5, '一點五倍', 1.5, /一點五倍速/], [1.5, '快一點', 1.5, /已經是最快/]]) {
+    const h = harness({ speed: from }); assert.match(h.run(words), says, `${from} ${words}`); assert.equal(h.state.speed, to, `${from} ${words}`);
+  }
+});

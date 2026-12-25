@@ -94,17 +94,17 @@ claude mcp add --transport http yoga http://<手機的位置>:47200/mcp --header
 
 原生端只有開關、key、Wi-Fi 的規則和收發，不懂指令。
 
-- 頁面 → 原生：`look`、`on`、`off`、`new-key`，回 `{ on, address, key, problem }`。iPhone 是 `messageHandlers.yoga2Remote`；Android 是 `Yoga2RemoteNative.ask(字)`，回 JSON 文字。
+- 頁面 → 原生：`look`、`on`、`off`、`new-key`，回 `{ on, address, key, problem }`。iPhone 是 `messageHandlers.yoga2Remote`；Android 是 `Yoga2RemoteNative.ask(字, 打的字, 號碼)`，回 JSON 文字；回 `{"later":true}` 的，答案之後照號碼送到 `window.__yoga2Remote.later`。
 - 原生 → 頁面：`await window.__yoga2Remote.handle({ method, path, headers, body })`，回 `{ status, type, body, base64?, headers? }`。`headers` 的名字用小寫，不含 `authorization`。不能等 promise 的 WebView 叫 `handleFor(號碼, 要求)`，回答從 `Yoga2RemoteNative.answer(號碼, JSON 文字)` 來。
 - 頁面還沒載好（包括換課程）：回 503；經過主機時，做指令的回答改成 MCP 的「正在載入，等 5 到 20 秒」（`isError`），AI 看得懂。
 
 ## 雲端的 AI（Claude 和 ChatGPT）
 
 ```
-Claude / ChatGPT ──https /mcp（OAuth）──▶ 主機（report-server）◀──WebSocket（手機主動連出）── iPhone App
+Claude / ChatGPT ──https /mcp（OAuth）──▶ 主機（report-server）◀──WebSocket（手機主動連出）── iPhone App，或 Android 開發版
 ```
 
-手機不用在 Wi-Fi，行動網路也可以。只給主機的主人自己用：要先配對，而且 App Store 版看不到這個開關（TestFlight 和開發版才有）。
+手機不用在 Wi-Fi，行動網路也可以。只給主機的主人自己用：要先配對，而且 App Store 和 Google Play 版看不到這個開關（TestFlight 和兩邊的開發版才有）。
 
 ### 第一次設定
 
@@ -141,7 +141,7 @@ Claude / ChatGPT ──https /mcp（OAuth）──▶ 主機（report-server）�
 
 ## 用我的 Mac 當 AI
 
-ChengYeh（2026-12-25）：App 需要外部 LLM 時，全部導向他的 MacBook，由 Mac 當他的 LLM 服務。方向和上面相反：不是 AI 來操作 App，是 App 去問 AI。只有 iPhone 的開發版和 TestFlight，跟「讓雲端的 AI 操作」用同一條線、同一次配對。
+ChengYeh（2026-12-25）：App 需要外部 LLM 時，全部導向他的 MacBook，由 Mac 當他的 LLM 服務。方向和上面相反：不是 AI 來操作 App，是 App 去問 AI。只有 iPhone 的開發版和 TestFlight，還有 Android 的開發版，跟「讓雲端的 AI 操作」用同一條線、同一次配對。
 
 **AI 模式**（`src/flow/ai-mode.js`），人（2026-12-25）：「有多種模式：mcp or 導向我的LLM」。三種選一種：
 
@@ -156,7 +156,7 @@ ChengYeh（2026-12-25）：App 需要外部 LLM 時，全部導向他的 MacBook
 一句話怎麼走：
 
 1. 固定口令（暫停、慢一點、去第 2 關），和畫面上的按鈕用講的（打開相機、截圖、回報問題和接著的那一句），先由 App 的規則做，**不送出去**。上課、表演、小鎮都一樣。
-2. 其他的話，加上 App 的狀態、姿勢、最近 8 句話和指令清單，沿手機打給主機的 WebSocket 送出（`src/flow/mac-ai.js`、`CloudLink.swift` 的 `cloud-ask`）。問到自己的姿勢或樣子（「我的背有直嗎」「你看得到我嗎」）才附相機畫面；「想去看海」不附。
+2. 其他的話，加上 App 的狀態、姿勢、最近 8 句話和指令清單，沿手機打給主機的 WebSocket 送出（`src/flow/mac-ai.js`、`CloudLink.swift` 的 `cloud-ask`）。問到自己的姿勢或樣子（「我的背有直嗎」「我蹲得夠低嗎」「哪裡做錯了」「你看得到我嗎」）才附相機畫面；「想去看海」、說到痛的（「我腰痛可以做嗎」）不附。
 3. 主機交給 Mac 上的 Claude Code（`report-server/mac_llm.py`），它回一個 JSON：教練要說的話，和要做的指令。
 4. App 用外部 AI 那一份清單（`remote-commands.js`）檢查每個指令再做，話由教練說。
 
