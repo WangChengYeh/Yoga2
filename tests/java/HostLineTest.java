@@ -76,8 +76,8 @@ public final class HostLineTest {
         long began = System.nanoTime(); int[] pings = {0};
         run((in, out, head) -> { yes(out, accept(head)); for (int i = 0; i < 2; i++) { is((int) heard(in)[0] == 0x89, "asks whether it is there"); pings[0]++; if (i == 0) say(out, 0x8a, new byte[0]); } is(left(in), "the phone hung up"); }, 200, said, null);
         long took = (System.nanoTime() - began) / 1_000_000; is(pings[0] == 2 && took >= 550, pings[0] + " pings, " + took + " ms");
-        // Hung up from this side, before and during.
-        is(run((in, out, head) -> { yes(out, accept(head)); while (mine[0] == null) Thread.sleep(5); mine[0].close(); is(left(in), "closed"); }, 5000, said, line -> mine[0] = line) == 101, "closed by us");
+        // Hung up from this side, once it listens: it has answered a ping (closed while it still read the host's yes, it was never on the line, and that is a 0).
+        is(run((in, out, head) -> { yes(out, accept(head)); say(out, 0x89, new byte[0]); heard(in); mine[0].close(); is(left(in), "closed"); }, 5000, said, line -> mine[0] = line) == 101, "closed by us");
         for (String base : new String[]{"http://example.com", "http://127.0.0.1.example.com:80", "ftp://127.0.0.1:1"}) try { new HostLine(base, 1); is(false, base); } catch (IllegalArgumentException right) { /* only over TLS */ }
         System.out.println("ok");
     }

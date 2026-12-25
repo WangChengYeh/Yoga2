@@ -38,7 +38,7 @@ test('issue 2338: no Mac, too slow or the use is up: said why, and it is left al
 test('issue 2338: the person went on meanwhile: nothing is run and nothing is said', async () => { const h = make(); assert.deepEqual(await h.mac.answer('慢一點好嗎', () => false), { ok: true, text: null, ran: [] }); assert.equal(h.ran.length, 0); });
 test('issue 2338: the fixed words are the rules\' first, in a lesson and in the town; the iPhone sends it only on the owner\'s line', () => {
   const voice = readFileSync('src/coach/talk/voice-panel.js', 'utf8'), swift = readFileSync('ios/Yoga2/CloudLink.swift', 'utf8'), host = readFileSync('report-server/cloud_remote.py', 'utf8');
-  assert.match(voice, /const ruled=runRules\(text\);if\(ruled\.done\)\{ruleShown\(text,ruled\);return ruled\.reply;\}\n    return farFirst\(text,\(\)=>handleHere\(text\)\);/); assert.ok(voice.indexOf('if(!talk&&isFixedPhrase(text))return null;') < voice.indexOf('if(mac)return farFirst('));
+  assert.match(voice, /const ruled=runRules\(text\);if\(ruled\.done\)\{ruleShown\(text,ruled\);return ruled\.reply;\}\n    return farFirst\(text,\(\)=>handleHere\(text\)\);/); assert.ok(voice.indexOf('if(!talk&&(isFixedPhrase(text)||') < voice.indexOf('if(mac)return farFirst('));
   const bridge = readFileSync('ios/Yoga2/RemoteServer.swift', 'utf8').match(/hasPrefix\("([^"]+)"\)/)[1]; assert.ok('cloud-ask'.startsWith(bridge), 'only what begins so reaches the line to the host'); assert.match(swift, /case "cloud-ask": askMac/);
   assert.match(swift, /guard up, line != nil/); assert.match(swift, /let left = asks; asks = \[:\]; left\.values\.forEach/, 'the line broke: the phone\'s own AI answers'); assert.match(host, /said\.get\('do'\) == 'ask'/); assert.doesNotMatch(host, /path == '[^']*ask/, 'no address of its own');
 });
@@ -53,4 +53,44 @@ test('issue 2338: in the voice panel: 「暫停」 never leaves the phone; free 
     ask(h, '我還是沒睡好'); for (let i = 0; i < 5; i++) await next(); assert.match(h.element('voice-reply').textContent, /^手機的回答/, 'said once');
     mac.ready = false; const n = asked.length; ask(h, '那怎麼辦'); for (let i = 0; i < 5; i++) await next(); assert.equal(asked.length, n);
   } finally { h.close(); }
+});
+test('issue 2150: in the town what is on the screen is the rules\' too: 「回報問題」 and its line, 「打開相機」, 「截圖」 do not go to the Mac; free speech does', async () => {
+  const { harness, ask } = await import('./helpers/voice-panel.js'), next = () => new Promise(r => setImmediate(r)), asked = [];
+  const mac = { ready: true, answer: async text => { asked.push(text); return { ok: true, text: '這個我做不到。', ran: [] }; } };
+  const play = { setMode() {}, active: () => true, run: () => null, level: () => null, levels: () => [], inLevel: () => false, showing: () => null, tourWait: () => false, offered: () => [] };
+  const h = harness(() => ({ phase: 'off', ready: false, enable() {}, disable() {} }), undefined, undefined, undefined, { outside: () => mac, play });
+  try {
+    ask(h, '打開相機'); await next(); assert.deepEqual(asked, []);
+    ask(h, '回報問題'); await next(); assert.deepEqual(asked, []); assert.match(h.spoken.at(-1).text, /發生什麼事/);
+    ask(h, '地板有一塊黑黑的'); await next(); assert.deepEqual(asked, [], 'the report\'s line is not a question');
+    ask(h, '我昨天沒睡好'); await next(); await next(); assert.deepEqual(asked, ['我昨天沒睡好']);
+  } finally { h.close(); }
+});
+test('issue 2150: the Mac asleep, or its switch off: nothing is sent, and she says so once; then the phone\'s own answer alone, till the Mac answered again', async () => {
+  const line = { up: false, mac: true }, m = make({ line }); assert.deepEqual([m.mac.ready, m.mac.why, (await m.mac.answer('嗯')).why, m.asked.length], [false, '現在連不到 Mac', '現在連不到 Mac', 0]);
+  line.up = true; line.mac = false; assert.match(m.mac.why, /沒有開/); line.mac = true; assert.deepEqual([m.mac.ready, m.mac.why], [true, '']); m.mac.turn(false); line.up = false; assert.equal(m.mac.why, '', 'the phone\'s own AI was chosen');
+  const { harness, ask } = await import('./helpers/voice-panel.js'), next = async () => { for (let i = 0; i < 5; i++) await new Promise(r => setImmediate(r)); }; line.up = false; m.mac.turn(true);
+  const h = harness(() => ({ phase: 'ready', ready: true, enable() {}, disable() {}, ask: async () => '手機的回答。' }), undefined, undefined, undefined, { outside: () => m.mac }), says = () => h.element('voice-reply').textContent;
+  try {
+    ask(h, '我昨天沒睡好'); await next(); assert.match(says(), /^現在連不到 Mac，先用手機的 AI。手機的回答/); ask(h, '我還是沒睡好'); await next(); assert.match(says(), /^手機的回答/, 'said once'); assert.equal(m.asked.length, 0);
+    ask(h, '暫停'); await next(); assert.doesNotMatch(says(), /Mac/, 'the rules\' own');
+    line.up = true; ask(h, '我又沒睡好'); await next(); assert.match(says(), /好，慢一點/); line.up = false; ask(h, '我又又沒睡好'); await next(); assert.match(says(), /^現在連不到 Mac/, 'again, after it had answered');
+  } finally { h.close(); }
+});
+test('issue 2150: a lesson the Mac\'s LLM began waits till she has said its answer; the menu it opened stays open; no command\'s name is said to the person', async () => {
+  const { harness, ask } = await import('./helpers/voice-panel.js'), next = async () => { for (let i = 0; i < 5; i++) await new Promise(r => setImmediate(r)); }; let moved = 0, doing, answer;
+  const mac = { ready: true, answer: async (text, stands, hands = f => f()) => { hands(() => doing?.()); return answer; } }, h = harness(() => ({ phase: 'off', ready: false, enable() {}, disable() {} }), undefined, undefined, undefined, { outside: () => mac, onMove: () => { moved++; } });
+  try {
+    answer = { ok: true, text: '好，換到深蹲。', ran: ['start_lesson'] }; doing = () => h.dispatch({ type: 'play', by: 'remote' }); ask(h, '我想練腿的那個動作好了'); await next();
+    assert.equal(h.state.playing, false, 'not under her words'); assert.match(h.element('voice-reply').textContent, /換到深蹲/); assert.match(h.spoken.at(-1).text, /換到深蹲/); h.spoken.at(-1).onend(); await next(); assert.equal(h.state.playing, true, 'then it goes on'); assert.equal(moved, 1);
+    answer = { ok: true, text: '休息一下。', ran: ['pause'] }; doing = () => h.dispatch({ type: 'pause', by: 'remote' }); ask(h, '等我倒個水喔'); await next(); assert.match(h.spoken.at(-1).text, /休息一下/); h.spoken.at(-1).onend(); await next(); assert.equal(h.state.playing, false);
+    answer = { ok: true, text: '選單幫你打開了。', ran: ['open_menu'] }; doing = null; ask(h, '設定在哪裡啊幫我叫出來'); await next(); assert.equal(moved, 2);
+  } finally { h.close(); }
+  for (const [why, error, says] of [['now', '現在沒有在上課。先用 start_lesson。', '現在沒有在上課。'], ['now', '現在在瑜伽館，這個指令是在小鎮用的。先用 go_to_town。', '現在在瑜伽館，這個指令是在小鎮用的。'], ['arguments', '沒有「warrior」這堂課。用 list_lessons 看有哪些。', '這個我沒做成，換個說法再試一次。'], ['now', '這是上課用的；在小鎮用 camera。', '這個我沒做成，換個說法再試一次。']])
+    assert.equal((await make({ run: async () => ({ ok: false, why, error }) }).mac.answer('慢慢來')).text, says);
+});
+test('issue 2150: the camera\'s picture goes with a question about the pose or the looks, not with every 「看」', async () => {
+  for (const [text, goes] of [['我想去看海', false], ['看起來好好玩喔', false], ['最近在看一部電影', false], ['我看不懂這個動作', false], ['晚一點再說好不好', false], ['你看我的背有直嗎', true], ['你看得到我嗎', true], ['幫我看一下', true], ['看看我做得怎麼樣', true], ['我看起來會不會很累', true], ['這樣的姿勢對嗎', true], ['我的手有舉高嗎', true], ['你可以看一下我嗎', true]]) {
+    const h = make(); await h.mac.answer(text); assert.equal(h.asked[0][1].picture !== undefined, goes, text);
+  }
 });
