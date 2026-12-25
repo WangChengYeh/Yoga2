@@ -412,10 +412,11 @@ function animate(now) {
     turn = coachTurn(coachMotionAt(frame.lesson.id, frame.localTime)); if (warningMarks) turn = warningMarks.facing(turn); // Luna does the person's mirror image (course.js 鏡子跟練)
     const down = kittenLook?.crouch || 0, cat = down && kittenLook.at; // before a kitten of the hall: she turns to it and crouches
     if (cat) kittenTurn = Math.atan2(cat.x, cat.z); if (down) turn += Math.atan2(Math.sin(kittenTurn - turn), Math.cos(kittenTurn - turn)) * down;
-    turn += levels?.turnLeft || 0; // out of a show she turns on the spot to the front (coach/show/player.js)
+    levels?.arriveOff(); const toFront = levels?.turnLeft || 0; turn += toFront; // out of a show she turns on the spot to the front (coach/show/player.js)
     if (coachStage && !playMode?.active()) coachStage.rotation.set(0, turn, 0);
     if (coachStage) turnPracticeMat(coachStage, matAcross(frame.lesson.id), Math.min(.1, (now - matTurned) / 1000)); matTurned = now;
     pose(frame.localTime, frame.lesson.id, down ? crouched(coachMotionAt(frame.lesson.id, frame.localTime), down) : coachMotionAt(frame.lesson.id, frame.localTime));
+    levels?.arrive(toFront); // her joints come from the show's last pose too (issue 2253)
   }
   if (state.playing) defaultMedia?.begun(); // a lesson, however it was started (Tour, Yoga, a level, a spoken 「開始」): the camera and microphone wish (flow/default-media.js)
   levels?.update();

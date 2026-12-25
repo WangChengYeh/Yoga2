@@ -502,7 +502,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
     frame: () => player.frame(),
     drivesCoach: () => player.playing,
     // The show has the camera: while it plays, and while the camera glides from its last shot to the mat.
-    get turnLeft() { return player.turnLeft; }, holdsCamera: () => player.busy, endGlide: () => player.endGlide(), // the person touched the camera: the glide to the mat is done
+    get turnLeft() { return player.turnLeft; }, arrive: left => player.arrive(left), arriveOff: () => player.arriveOff(), holdsCamera: () => player.busy, endGlide: () => player.endGlide(), // the person touched the camera: the glide to the mat is done
     scene: () => `${{ 'to-mat': 'lesson', result: 'lesson' }[state.phase] || state.phase}:${state.level || ''}`, fingersForGame: () => live.on && state.phase === 'show', // a live game's drag is its own (數字門)
     // The lesson's camera in a level: how far back it may go there (place-behind.js).
     // Checks: where the coach's head and feet are on the screen now, during a show.
