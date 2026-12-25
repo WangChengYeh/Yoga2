@@ -7,7 +7,7 @@ import { createRemoteCommands, REMOTE_TOOLS } from '../src/flow/remote-commands.
 function app(where) {
   const log = []; let menu = true;
   const api = { call(name) { log.push(name); return where === 'hall' && name !== 'set_play_mode' ? { ok: false, error: '請先離開瑜伽館，到外面的小鎮（set_play_mode）。' } : { ok: true, text: `做 ${name}` }; } };
-  return { log, menu: () => menu, commands: createRemoteCommands({ ready: () => true, inLesson: () => false, inHall: () => where === 'hall', menu: { close: () => { menu = false; }, open: () => { menu = true; } }, town: () => ({ active: () => where !== 'hall', api }), levels: () => ({ inLevel: () => where === 'show', command: ({ name }) => (where === 'show' ? `好 ${name}` : null) }) }) };
+  return { log, menu: () => menu, commands: createRemoteCommands({ ready: () => true, look: { kitten: () => false }, inLesson: () => false, inHall: () => where === 'hall', menu: { close: () => { menu = false; }, open: () => { menu = true; } }, town: () => ({ active: () => where !== 'hall', api }), levels: () => ({ inLevel: () => where === 'show', command: ({ name }) => (where === 'show' ? `好 ${name}` : null) }) }) };
 }
 
 test('issue 2150: 「去小鎮」 in a show goes out to it and does not say 「已經在小鎮了」; 「繼續」 and 「跳過」 in a show close the menu that holds it still', async () => {
@@ -19,6 +19,6 @@ test('issue 2150: 「去小鎮」 in a show goes out to it and does not say 「�
 
 test('issue 2150: in the yoga hall the answer names a command the AI has', async () => {
   const names = REMOTE_TOOLS.map(t => t.name);
-  for (const [name, args] of [['walk', { direction: 'left', distance_cm: 100 }], ['camera', { action: 'closer' }], ['stop', {}]]) { const r = await app('hall').commands.call(name, args); assert.equal(r.why, 'now'); assert.match(r.error, /go_to_town/); for (const word of r.error.match(/[a-z]+(?:_[a-z]+)+/g)) assert.ok(names.includes(word), word); }
+  for (const [name, args] of [['walk', { direction: 'left', distance_cm: 100 }], ['camera', { action: 'overview' }], ['stop', {}]]) { const r = await app('hall').commands.call(name, args); assert.equal(r.why, 'now'); assert.match(r.error, /go_to_town/); for (const word of r.error.match(/[a-z]+(?:_[a-z]+)+/g)) assert.ok(names.includes(word), word); }
   assert.deepEqual(await app('hall').commands.call('back_to_practice'), { ok: true, text: '已經在瑜伽館了。' });
 });
