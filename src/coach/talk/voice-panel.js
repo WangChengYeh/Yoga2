@@ -120,7 +120,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
     const resume=conversation?.resume;conversation=null;hearing.ended();clearResume();owed=Boolean(resume);if(!owed){clearTimeout(stuckTimer);stuckTimer=null;}
     if(resume)resumeTimer=setTimeout(()=>{resumeTimer=null;resumeLesson('voice-cancelled');},conversationResumeMs);
   }
-  let statusSaid='',unseen=false;const showStatus=()=>{$('voice-status').textContent=unseen&&voicePhase==='listening'?'相機沒開，聽不到你說話；可以按按鈕或打字。':statusSaid;}; // heard only while the camera sees the mouth (devices/mic/rules.js)
+  let statusSaid='',unseen=false,on=false;const showStatus=()=>{$('voice-status').textContent=unseen&&on&&['listening','waiting','speaking'].includes(voicePhase)?'相機沒開，聽不到你說話；可以按按鈕或打字。':statusSaid;}; // heard only while the camera sees the mouth (devices/mic/rules.js)
   let micDenied=false; // set by onState below, which may run while the session is made
   const session=new VoiceSession({
     onFailure:(module,code,data)=>failureLog?.record(module,code,data),
@@ -164,7 +164,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
       if(inputCode){$('voice-input-error').hidden=false;$('voice-input-error').textContent=`語音輸入暫停 [${inputCode}]：${message}`;}else if(phase==='listening')$('voice-input-error').hidden=true;
       $('voice-toggle').textContent=active?'關閉聆聽':'開啟聆聽';
       $('voice-toggle').setAttribute('aria-pressed',active);
-      statusSaid=message;showStatus();
+      statusSaid=message;on=Boolean(active);showStatus();
       $('voice-card').dataset.phase=phase;onMediaState();
     },
     onSpeaking:(value)=>{play?.speech?.(value);if(value&&session.speechKind==='correction')hintSpeech?.speechStarted();if(value&&session.speechKind==='welcome')welcomeDelivered=true;speaking=value;speechStart=performance.now()/1000;if(value)onTalk('coach',session.utterance?.text);if(!value)mouth?.setAmount(0,false);},
@@ -444,7 +444,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
     enableListening(){if(!session.wanted)session.enable();},
     disableListening(){if(session.wanted)session.disableListening();},
     /** Whether the camera cannot be had (flow/default-media.js): then nothing said is heard, and the words say so. */
-    cameraGone(gone){if(unseen===Boolean(gone))return;unseen=Boolean(gone);if(voicePhase==='listening')showStatus();},
+    cameraGone(gone){if(unseen===Boolean(gone))return;unseen=Boolean(gone);if(statusSaid)showStatus();},
     get mediaStatus(){return {phase:voicePhase,active:session.wanted&&voicePhase!=='starting',wanted:session.wanted,denied:micDenied,outputBlocked:audioBlocked,needsGesture:Boolean(session.audioNeedsGesture),activationWelcome:session.failedSpeech?.kind==='welcome',welcomePending:welcomeEligible()&&Boolean(ai.ready||welcomePreparing||welcomeTextReady),welcoming:session.speechKind==='welcome'&&speaking,welcomePreparing,audioRetry:Boolean(session.failedSpeech)&&session.audioEnabled(session.failedSpeech.kind)&&(!session.inputActive||session.audioNeedsGesture)};},
     playbackChanged(action){
       // Out to the town: the lesson is left, also when a conversation had stopped it and it was to go on after the answer

@@ -198,3 +198,12 @@ test('issue 2267: no reading while the picture moves is the phone\'s doing, said
   h.options.onStale({frozen:true});assert.match(fb(),/相機畫面未及時更新/);assert.equal(h.panel.displayHint.kind,'setup');
  }finally{h.dispose();}
 });
+// Who carries the phone to the mat's side is not in its picture: 「還沒看清楚你」 stood there for the twelve seconds, and where the phone goes was said once and never shown.
+test('issue 2150: 地板課: while the phone is put down the big line keeps where it goes; once it is down, who is not seen is told so',async()=>{
+ const {lessonCamera}=await import('./helpers/lesson-camera.js'),see=await lessonCamera();
+ for(const id of ['y1-cat-cow','y1-child','y1-cobra','y1-down-dog']){let from=0;const h=harness(undefined,at=>see(id,{t:from+at/1000}));try{
+  for(let t=250;t<=4000;t+=250)h.send(t,{nobody:true});assert.match(h.panel.summary.message,/還沒看清楚你/);assert.equal(h.panel.displayHint,null,id);
+  from=12.5;for(let t=4250;t<=5000;t+=250)h.send(t,{nobody:true});assert.match(h.panel.displayHint?.message||'',/還沒看清楚你/,id);
+ }finally{h.dispose();}}
+ const h=harness(undefined,at=>see('y1-mountain',{t:.5+at/9000}));try{for(let t=250;t<=2000;t+=250)h.send(t,{nobody:true});assert.match(h.panel.displayHint?.message||'',/還沒看清楚你/,'standing lessons as ever');}finally{h.dispose();}
+});

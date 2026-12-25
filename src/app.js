@@ -251,7 +251,7 @@ async function init() {
       complete: () => state.time >= COURSE_DURATION && !state.playing,
     } });
   window.__yoga2Levels = levels;
-  if (custom) myOutfit.watch(); myBuildings.watch(); myPets.watch(); playMode?.setPet(myPets.pet); // one sent before and made while the app was closed: looked for now, worn at the first free moment (the person: 「10 mins 回來就有新的GLB」)
+  if (custom) myOutfit.watch(false); myBuildings.watch(); myPets.watch(); playMode?.setPet(myPets.pet); // one sent before and made while the app was closed: looked for now, worn at the first free moment (the person: 「10 mins 回來就有新的GLB」)
   playMode.setLevelTool(step => levels.command(step, 'tool'));
   $('viewport').appendChild(picture.canvas);
   // The fingers on the stage (devices/touch): a move only past MOVE, a tap otherwise; every gesture to the run log.

@@ -631,3 +631,16 @@ test('issue 2150: 「離開瑜伽館」 while the AI thinks: she goes, and the o
   answer?.('聊天回答');for(let i=0;i<3;i++)await new Promise(r=>setTimeout(r,0));assert.ok(!h.spoken.some(s=>s.text==='聊天回答'));
  }finally{h.close();}
 });
+test('issue 2150: the menu says 「仍在聆聽」 only while she can hear: not before the microphone is on, refused, or with the camera gone',()=>{
+ const h=harness();try{
+  const status=()=>h.element('voice-status').textContent,wrong=h.element('voice-input-error'),say=()=>{h.panel.primeAudio?.();ask(h,'關鍵要領');const u=h.spoken.at(-1);u.onstart();const during=status();u.onend();return [during,status()];};
+  for(const words of say())assert.doesNotMatch(words,/仍在聆聽/,'never turned on'); assert.match(status(),/語音輸入沒開/);
+  h.panel.enableListening();assert.match(say()[0],/仍在聆聽/);
+  h.panel.cameraGone(true);for(const words of say())assert.match(words,/相機沒開，聽不到你說話/);h.panel.cameraGone(false);
+  h.recognitions.at(-1).onerror({error:'not-allowed'});assert.equal(wrong.hidden,false);for(const words of say())assert.doesNotMatch(words,/仍在聆聽/);
+  h.panel.enableListening();assert.equal(wrong.hidden,true);assert.match(say()[1],/仍在聆聽|正在聽/);
+ }finally{h.close();}
+});
+test('issue 2150: before anything was started the menu does not say that she is getting ready to speak: without the AI she never is',async()=>{
+ const {readFileSync}=await import('node:fs');for(const f of ['../src/index.html','../index.html']){const [,first]=/id="voice-status"[^>]*>([^<]*)</.exec(readFileSync(new URL(f,import.meta.url),'utf8'));assert.doesNotMatch(first,/正在準備/);assert.match(first,/「開始帶練」/);assert.match(readFileSync(new URL(f,import.meta.url),'utf8'),/id="media-start"/);}
+});
