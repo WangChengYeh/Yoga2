@@ -20,6 +20,7 @@ function fake({ rest = null /* the Tour's rest between two: tour.js wait(), goOn
     lesson: { start: n => log.push(['start', n]), open: (c, n) => log.push(['open', c, n]), dispatch: a => log.push(['course', a]) },
     menu: { open: () => log.push(['menu', true]), close: () => log.push(['menu', false]) }, press: id => log.push(['press', id]),
     option: () => ({ on: false, press: () => log.push(['option']) }), view: s => log.push(['view', s]), say: t => { log.push(['say', t]); return audible; }, picture: () => ({ mime: 'image/jpeg', base64: 'QUJD' }), camera: () => (cam ? { mime: 'image/jpeg', base64: 'TUU=' } : null), pose: () => ({ camera: 'active' }), talk: since => ({ at: 9, talk: [{ who: 'person', text: '好', since }] }), context: ({ since, next }) => (next === 'old' ? null : { page: 1, pages: 2, next: '1-2', blocks: [{ since }] }),
+    sound: (part, on) => { log.push(['sound', part, on]); return { ok: true, text: '好' }; },
     microphone: on => { log.push(['mic', on]); return cam ? { ok: true, text: '好' } : { ok: false, error: '相機關著' }; }, localAI: on => { log.push(['ai', on]); return { ok: true, text: '好' }; }, cameraOff: () => { log.push(['camera off']); return { ok: true, text: '好' }; },
   };
   const commands = createRemoteCommands(app); return { log, commands, http: createRemoteHttp({ commands, version: '9.9.9' }) };

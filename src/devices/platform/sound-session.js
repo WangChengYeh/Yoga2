@@ -1,0 +1,26 @@
+// 平台・和別的 App 一起出聲 (docs/MODULES.md; ChengYeh, 2026-12-26: 「我们应该要支援整个是混音的」, and a call goes before everything that wants the
+// microphone). The apps own the phone's sound session (iPhone: ios/Yoga2/SoundSession.swift; Android: its own) and tell the page of a call in another
+// app: window.__yoga2Call, and the event app-call when it changes. A web page cannot know: there it is false.
+// The page's own music: 'ambient' plays together with other apps' sounds. Left to itself WebKit takes the sound for a player alone, and the other
+// app stops. Only in an app, where the microphone is the app's: in a browser that word would keep the page from listening.
+const native = w => { const ios = w?.webkit?.messageHandlers?.yoga2Speech, android = w?.Yoga2SoundNative; return ios ? cmd => ios.postMessage({ cmd }) : android?.ask ? cmd => android.ask(cmd) : null; };
+/** → { call, on(listener) → stop, microphoneOff(), diagnostics } */
+export function createSoundSession({ window: w = globalThis, onRuntime = () => {} } = {}) {
+  let call = Boolean(w.__yoga2Call); const listeners = new Set(), ask = native(w);
+  if (ask) { try { if (w.navigator?.audioSession) w.navigator.audioSession.type = 'ambient'; } catch { /* an older WebKit */ } }
+  const heard = event => { const now = Boolean(event?.detail?.on); if (now === call) return; call = now; onRuntime('app-call', { phase: call ? 'on' : 'off' }); for (const f of listeners) f(call); };
+  w.addEventListener?.('app-call', heard);
+  try { ask?.('look'); } catch { /* an older app */ }
+  return {
+    /** Another app has a call: its microphone is not ours to take. */
+    get call() { return call; },
+    on(listener) { listeners.add(listener); return () => listeners.delete(listener); },
+    /** Nobody listens any more: the app gives the microphone back now, not after some quiet seconds. */
+    microphoneOff() { try { ask?.('off'); } catch { /* an older app */ } },
+    get diagnostics() { return { app: Boolean(ask), call, mixes: w.navigator?.audioSession?.type ?? null }; },
+    dispose() { w.removeEventListener?.('app-call', heard); listeners.clear(); },
+  };
+}
+/** Said when a call begins while the person wants to be heard: why she does not listen, and that it comes back by itself. */
+export const CALL_SAYS = '別的 App 正在通話或播放聲音，我先不聽，把麥克風讓給它。結束後會自己恢復。';
+export const CALL_NO = '別的 App 正在通話，麥克風歸它，現在開不了。通話結束再試。';
