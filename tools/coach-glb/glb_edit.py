@@ -18,6 +18,8 @@ class Glb:
     def __init__(self, path):
         d = open(path, 'rb').read(); n = struct.unpack('<I', d[12:16])[0]
         self.j = json.loads(d[20:20 + n]); self.bin = bytearray(d[28 + n:28 + n + struct.unpack('<I', d[20 + n:24 + n])[0]])
+        offsets = [v.get('byteOffset', 0) for v in self.j['bufferViews']]
+        self.shared_views = len(set(offsets)) < len(offsets)
         self.views = [bytes(self.bin[v.get('byteOffset', 0):v.get('byteOffset', 0) + v['byteLength']]) for v in self.j['bufferViews']]
 
     def acc(self, i):
@@ -46,6 +48,12 @@ class Glb:
         img.save(b, fmt, **({'quality': 95} if fmt == 'JPEG' else {})); self.views[self.j['images'][i]['bufferView']] = b.getvalue()
 
     def save(self, path):
+        # Willow and later share identical data and prefixes at one offset.
+        # Repack by content so an edited view can diverge from its siblings.
+        # Keep the original writer for older, unpacked builds and their hashes.
+        if self.shared_views:
+            from luna_willow.compact import save_compact
+            return save_compact(self, path)
         out = bytearray()
         for v, data in zip(self.j['bufferViews'], self.views):
             out += b'\0' * (-len(out) % 4); v['byteOffset'] = len(out); v['byteLength'] = len(data); out += data
@@ -1024,6 +1032,58 @@ def under_chin(Q):      # the underside of the chin and jaw and the top of the n
     return step(Q[:, 1], 1.345, 1.365) * step(-Q[:, 1], -1.425, -1.405) * step(Q[:, 2], -.005, .02) * step(-np.abs(Q[:, 0]), -.075, -.055)
 
 
+def jaw_surfaces(g):
+    """Head skin, the jaw beneath it and any separate skin moving with mouthOpen."""
+    head, body = prim(g, 'Head'), prim(g, 'Body')
+    mesh = g.j['meshes'][0]
+    names = mesh.get('extras', {}).get('targetNames', [])
+    surfaces = [head, body]
+    if names == ['mouthOpen', 'mouthClosed']:
+        from weld_seam import read
+        for p in mesh['primitives']:
+            # Lashes and hair can share Head's material, but never open with the jaw.
+            if p is head or p.get('material') != head['material']:
+                continue
+            if np.any(read(g, p['targets'][0]['POSITION'])):
+                surfaces.append(p)
+    return surfaces
+
+
+def shape_split_jaw(g, surfaces, field):
+    """Move the skin in Luna's closed pose without changing either speech target."""
+    from luna_mouth import points
+    closed = [points(g, p) for p in surfaces]
+    offsets = np.cumsum([0] + [len(q) for q in closed])
+    triangles = [g.acc(p['indices']).astype(int).reshape(-1, 3) for p in surfaces]
+
+    # At rest the inside of the lower lip folds into a line. Keep that fold
+    # still and blend back to the full field over the next centimetre.
+    Q = np.vstack(closed)
+    D = field(Q)
+    for skin, tri in zip(closed[2:], triangles[2:]):
+        edges = np.stack((tri, np.roll(tri, -1, axis=1)), axis=2).reshape(-1, 2)
+        a, b = edges.T
+        folded = np.linalg.norm(skin[a] - skin[b], axis=1) < 1e-5
+        if folded.any():
+            distance = cKDTree(skin[np.unique(edges[folded])]).query(Q)[0]
+            t = step(distance, .002, .012)
+            D *= (t*t*(3 - 2*t))[:, None]
+
+    # Do not round the thin lip triangles onto one another. Compute normals
+    # together across the welded jaw, but apply each point's own displacement.
+    P = np.vstack([g.acc(p['attributes']['POSITION']) for p in surfaces]).astype(float)
+    N = np.vstack([g.acc(p['attributes']['NORMAL']) for p in surfaces]).astype(float)
+    I = np.vstack([tri + off for tri, off in zip(triangles, offsets)])
+    X = P + D
+    moved = np.linalg.norm(D, axis=1)
+    hit = moved > 1e-5
+    N[hit] = carry(N, P, I, geo_normals(X, I), hit)
+    for p, start, end in zip(surfaces, offsets, offsets[1:]):
+        g.set_acc(p['attributes']['POSITION'], X[start:end].astype(np.float32))
+        g.set_acc(p['attributes']['NORMAL'], N[start:end].astype(np.float32))
+    return float(moved.max())
+
+
 def shape_field(g, f):
     """2026-12-16: one smooth change of shape, fitted to several outlines at once (fit_outlines.py). f: {sigma, centres
     [[x, y, z]...] in m with x >= 0, move [[dy, dz]...] in m}. Each centre moves what is near it up or down and front or
@@ -1035,8 +1095,11 @@ def shape_field(g, f):
         for at in (C, C * [-1, 1, 1]):                       # the mirrored centres too, so the middle has no crease
             w = np.exp(-((A[near][:, None] - at[None]) ** 2).sum(2) / (2 * f['sigma'] ** 2)); D[near, 1:] += w @ V
         return D
-    for name in ('Head', 'Body'):
-        p = prim(g, name); P = g.acc(p['attributes']['POSITION']).astype(float); N = g.acc(p['attributes']['NORMAL']).astype(float)
+    surfaces = jaw_surfaces(g)
+    if len(surfaces) > 2:
+        return shape_split_jaw(g, surfaces, field)
+    for p in surfaces:
+        P = g.acc(p['attributes']['POSITION']).astype(float); N = g.acc(p['attributes']['NORMAL']).astype(float)
         I = g.acc(p['indices']).astype(int).reshape(-1, 3)
         key = np.round(P / 1e-5).astype(np.int64); _, wid, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); inv = inv.ravel()
         D = field(P[wid]); X = P[wid] + D; T = inv[I]
