@@ -156,6 +156,6 @@ test('issue 2150: a new size or sharpness empties the screen: a frame is drawn a
 });
 
 test('issue 2150: a coach put on, her bones or her marks switched with the menu open are seen beside it, not when it shuts', () => {
-  assert.match(app, /attachModel\(model\); shownUntil = performance\.now\(\) \+ 1500;/); assert.match(app, /\['coach-skeleton-toggle','body-marks-toggle'\]\)\$\(id\)\?\.addEventListener\('change',\(\)=>\{shownUntil=/);
+  assert.match(app, /attachModel\(model\); shownUntil = performance\.now\(\) \+ 1500;/); assert.match(app, /\[\['coach-skeleton-toggle','change'\],\['body-marks-toggle','change'\],\['seek','input'\][^\n]*\$\(id\)\?\.addEventListener\(on,\(\)=>\{shownUntil=/);
   assert.match(app, /if \(now < shownUntil && !levels\?\.drivesCoach\(\)\) \{[^\n]*\} else if \(pause\.reasons\.includes\('menu'\)\) \{ lastPlay = 0;/, 'a show keeps its own way');
 });
