@@ -93,19 +93,19 @@ export function createTour({ levels, at, go, inTown, toTown, leaving = () => fal
       const my = ++run, alive = () => my === run, list = courses(), limit = () => levelMs + lasts();
       const until = waiter(alive, sleep);
       on = true; onRuntime('tour', { phase: 'yoga-start', code: String(list.length) });
-      let done = 0, stopped = null; await until(() => !leaving(), enterMs); if (!alive()) stopped = 'stopped';
+      let done = 0, stopped = null, whole = false; await until(() => !leaving(), enterMs); if (!alive()) stopped = 'stopped';
       // In a level (a show, the Cosplay 館…): to the hall first; in the town or the hall she goes in at once (teach).
       const hall = levels().find(l => l.kind === 'hall');
       if (!stopped && hall && at().phase !== 'map') { const missed = await intoHall(hall, until, enterMs); if (missed) stopped = alive() ? missed : 'stopped'; }
       for (const c of stopped ? [] : list) {
         // Which course, to its end; then the course, whose first words name its first movement.
         at1(done + 1, list.length); still(); say(`Full Class，第 ${done + 1} 堂：${c.name}。`); await rest(sayMs, { until, alive, sleep, here: () => !playing() }); if (!alive()) { stopped = 'stopped'; break; }
-        teach(c, list[done + 1] ? `第 ${done + 1} 堂完成，下一堂：${list[done + 1].name}。` : `${list.length} 堂都上完了，休息一下。`);
+        const words = list[done + 1] ? `第 ${done + 1} 堂完成，下一堂：${list[done + 1].name}。` : `${list.length} 堂都上完了，休息一下。`; teach(c, () => (alive() || whole ? words : null)); // stopped: the course is one by itself again, nothing comes after it
         stopped = await toItsEnd(c.id, { until, alive, sleep, limit, pauseMs }); if (stopped) break;
         done += 1;
         if (c !== list.at(-1) && inTown()) { stopped = 'left'; break; }
       }
-      if (alive()) { run++; on = false; if (!stopped) say(`Full Class 結束，${done} 堂課都上完了，辛苦了！`); }
+      if (alive()) { whole = !stopped; run++; on = false; if (!stopped) say(`Full Class 結束，${done} 堂課都上完了，辛苦了！`); }
       if (my === run || !on) at1(0); onRuntime('tour', { phase: stopped ? 'yoga-stopped' : 'yoga-done', code: stopped || String(done) });
       return { taught: done, of: list.length, stopped };
     },
