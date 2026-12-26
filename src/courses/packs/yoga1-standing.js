@@ -766,7 +766,7 @@ export default {
           "seconds": 4,
           "pose": "stand",
           "show": "站穩，雙腳與髖同寬，膝蓋放鬆、不要鎖死。",
-          "say": "站穩，雙腳與髖同寬。"
+          "say": "雙腳與髖同寬；高血壓、青光眼別久停。"
         },
         {
           "state": "SETUP",
@@ -880,7 +880,7 @@ export default {
           "seconds": 5,
           "pose": "stand",
           "show": "站直，雙腳與髖同寬，膝蓋放鬆、不要鎖死，感覺腳掌穩穩踩地。",
-          "say": "站直，雙腳與髖同寬。"
+          "say": "雙腳與髖同寬；高血壓、青光眼別久停。"
         },
         {
           "state": "SETUP",
@@ -994,7 +994,7 @@ export default {
           "seconds": 5,
           "pose": "stand",
           "show": "站穩，閉上眼睛感受一下身體的狀態。深吸一口氣，吐氣，讓肩膀完全放下來。",
-          "say": "站穩，肩膀放下來。"
+          "say": "肩膀放下來；高血壓、青光眼別久停。"
         },
         {
           "state": "SETUP",
@@ -1108,7 +1108,7 @@ export default {
           "seconds": 3,
           "pose": "stand",
           "show": "站穩，雙腳與髖同寬，先把重心平均放在雙腳。",
-          "say": "站穩，雙腳與髖同寬。"
+          "say": "雙腳與髖同寬；高血壓、青光眼別久停。"
         },
         {
           "state": "SETUP",
@@ -1220,7 +1220,7 @@ export default {
           "seconds": 4,
           "pose": "stand",
           "show": "站穩，身體回到正中間。",
-          "say": "站穩，回到正中間。"
+          "say": "回到正中間；懷孕、骨質疏鬆先問醫師。"
         },
         {
           "state": "MOVEMENT",
@@ -1337,7 +1337,7 @@ export default {
           "seconds": 4,
           "pose": "stand",
           "show": "站穩，脊椎回到正中，肩膀放鬆，準備開始側邊扭轉。",
-          "say": "站穩，脊椎回正中。"
+          "say": "脊椎回正中；懷孕、骨質疏鬆先問醫師。"
         },
         {
           "state": "MOVEMENT",
@@ -1454,7 +1454,7 @@ export default {
           "seconds": 3,
           "pose": "stand",
           "show": "雙腳踩穩，身體回到正中間，背站直。",
-          "say": "回到正中間，背站直。"
+          "say": "背站直；懷孕、骨質疏鬆先問醫師。"
         },
         {
           "state": "MOVEMENT",
@@ -2432,8 +2432,8 @@ export default {
           "state": "SETUP",
           "seconds": 4,
           "pose": "table",
-          "show": "跪好，深呼吸一次。",
-          "say": "跪好，深呼吸一次。"
+          "show": "跪好，深呼吸一次。骨質疏鬆、椎間盤突出，先諮詢專業人員。",
+          "say": "跪好；骨鬆、椎間盤傷先諮詢。"
         },
         {
           "state": "MOVEMENT",
@@ -2631,8 +2631,8 @@ export default {
           "state": "SETUP",
           "seconds": 4,
           "pose": "table",
-          "show": "跪好，深呼吸一次。",
-          "say": "跪好，深呼吸一次。"
+          "show": "跪好，深呼吸一次。懷孕、膝蓋有傷，先諮詢專業人員。",
+          "say": "跪好；懷孕、膝蓋有傷先諮詢。"
         },
         {
           "state": "MOVEMENT",
@@ -2723,6 +2723,13 @@ export default {
           "pose": "table",
           "show": "雙手雙膝跪地。",
           "say": "雙手雙膝跪地。"
+        },
+        {
+          "state": "SETUP",
+          "seconds": 4,
+          "pose": "table",
+          "show": "跪好，深呼吸一次。懷孕不要趴著做，這個動作先跳過。",
+          "say": "懷孕不要趴著，先跳過。"
         },
         {
           "state": "SETUP",
@@ -2863,8 +2870,8 @@ export default {
           "state": "SETUP",
           "seconds": 4,
           "pose": "table",
-          "show": "跪好，深呼吸一次。",
-          "say": "跪好，深呼吸一次。"
+          "show": "跪好，深呼吸一次。高血壓、青光眼或頭暈，先不要做。",
+          "say": "跪好；高血壓、青光眼先不要做。"
         },
         {
           "state": "MOVEMENT",
