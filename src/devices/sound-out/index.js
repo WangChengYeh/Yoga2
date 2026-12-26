@@ -19,7 +19,7 @@ export function createSoundOut({ window: w = globalThis.window, onRuntime = () =
   const music = makeMusic({ window: w, onRuntime, floor });
   // One audio clock for the page: the cheer music plays on the shows' (where there is Web Audio at all).
   const cheer = makeCheer(music.audioContext ? { shared: () => music.audioContext(), wake: () => music.wake?.() } : {}); floor.wants(() => Boolean(cheer.wants)); music.onClock?.(() => cheer.sync?.());
-  let muted = false, cheerHeld = false, speaker = null, pressed = () => {};
+  let muted = false, cheerHeld = false, speaker = null, pressed = () => {}, shown = () => {};
   // Her voice and the music apart, for the AI the person has let in (flow/remote.js): null, as the person's button says; else as the AI has it.
   const outside = { coach: null, music: null }, heard = part => outside[part] ?? !muted;
   const apply = () => { const quiet = !heard('music'); music.setMuted(quiet); cheer.setMuted(quiet); if (!heard('coach')) speech.cancel(); };
@@ -46,8 +46,10 @@ export function createSoundOut({ window: w = globalThis.window, onRuntime = () =
     restart: () => floor.restart(),
     /** What is heard now: 'coach' (her voice) or 'music' (the shows', the cheers', their effects). */
     heard,
+    /** Only one of the two is heard: the one that is not, else null. The button shows it, and a press of it gives both back as the person had them (issue 2657). */
+    get lacks() { return heard('coach') === heard('music') ? null : heard('coach') ? 'music' : 'coach'; },
     /** The AI's own switch for one of the two; what the person's button says already needs none. */
-    turn(part, on) { outside[part] = Boolean(on) === !muted ? null : Boolean(on); apply(); },
+    turn(part, on) { outside[part] = Boolean(on) === !muted ? null : Boolean(on); apply(); shown(); },
     /** The person pressed the button: it counts for both. */
     asPerson() { outside.coach = outside.music = null; pressed(); },
     /** Told at each such press: what the AI had set there is over (flow/remote.js). */
@@ -57,7 +59,8 @@ export function createSoundOut({ window: w = globalThis.window, onRuntime = () =
     resume() { if (cheerHeld) { cheerHeld = false; cheer.resume?.(); } },
     /** The 聲音 button and the wish it keeps (wish.js); the outputs are this module's own. */
     wish({ document, button, onRuntime: log = onRuntime, store, ...rest } = {}) {
-      return setupSoundWish({ document, button, onRuntime: log, ...(store ? { store } : {}), ...rest, onPress: () => this.asPerson(), isOn: () => heard('coach') || heard('music'), outputs: { silence: on => this.setMuted(on), cheerState: () => cheer.state || 'none', cheerResume: () => cheer.resume(), cheerPrime: () => cheer.prime?.() } });
+      const wish = setupSoundWish({ document, button, onRuntime: log, ...(store ? { store } : {}), ...rest, onPress: () => this.asPerson(), isOn: () => heard('coach') || heard('music'), lacks: () => this.lacks, outputs: { silence: on => this.setMuted(on), cheerState: () => cheer.state || 'none', cheerResume: () => cheer.resume(), cheerPrime: () => cheer.prime?.() } });
+      shown = () => wish.check(); return wish;
     },
     /** For the debug bundle. */
     get diagnostics() { return { muted, coachHeard: heard('coach'), musicHeard: heard('music'), music: { context: music.context, blocked: music.blocked, ran: music.ran, tapped: music.tapped, last: music.last }, cheer: cheer.state || 'none', floor: floor.diagnostics, speech: speech.supported }; },

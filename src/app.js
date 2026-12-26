@@ -519,7 +519,7 @@ const reportPanel=setupReportPanel({onEvent:(type,data)=>{runtimeLog.record(type
 keepSwitches({ document, window, state, dispatch }); // the switches of this visit, into the next course's page
 startScene();
 soundWish=soundOut.wish({document,button:$('sound-toggle'),onChange:()=>defaultMedia?.refresh?.()});
-defaultMedia=setupDefaultMedia({need:()=>({camera:true,mic:micNeededNow()&&!soundSession.call}),micOff:()=>soundSession.microphoneOff(),micAsked:()=>callTold.look(true),checked:()=>callTold.look(),outside:()=>outsideIn,playing:()=>state.playing,soundWanted:()=>soundOut.heard('coach')||soundOut.heard('music'),document,camera:posePanel,voice:voicePanel,onError:()=>{ $('media-start-status').textContent='自動啟用未完成，請點擊啟用相機與語音。'; }});
+defaultMedia=setupDefaultMedia({need:()=>({camera:true,mic:micNeededNow()&&!soundSession.call}),micOff:()=>soundSession.microphoneOff(),micAsked:()=>callTold.look(true),checked:()=>callTold.look(),outside:()=>outsideIn,playing:()=>state.playing,soundWanted:()=>soundOut.heard('coach')||soundOut.heard('music'),soundLacks:()=>soundOut.lacks,document,camera:posePanel,voice:voicePanel,onError:()=>{ $('media-start-status').textContent='自動啟用未完成，請點擊啟用相機與語音。'; }});
 function startScene(){
   if(document.hidden||sceneTask)return;
   sceneTask=scheduler.run('scene-load',()=>init()).catch(error=>{

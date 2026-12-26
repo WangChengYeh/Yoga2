@@ -286,10 +286,11 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select{f
 #mic-toggle{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11z'/%3E%3C/svg%3E")}
 #camera-toggle{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M17 10.5V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 4v-11l-4 4z'/%3E%3C/svg%3E")}
 #sound-toggle{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 9v6h4l5 5V4L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z'/%3E%3C/svg%3E")}
-:is(#mic-toggle,#camera-toggle,#sound-toggle):is([data-look=on],[data-look=blocked]){background:#1d5145;border-color:#1d5145}
-:is(#mic-toggle,#camera-toggle,#sound-toggle):is([data-look=on],[data-look=blocked])::before{background:#fff}
+:is(#mic-toggle,#camera-toggle,#sound-toggle):is([data-look=on],[data-look=part],[data-look=blocked]){background:#1d5145;border-color:#1d5145}
+:is(#mic-toggle,#camera-toggle,#sound-toggle):is([data-look=on],[data-look=part],[data-look=blocked])::before{background:#fff}
 :is(#mic-toggle,#camera-toggle,#sound-toggle)[data-look=off]::after{content:"";position:absolute;left:7px;right:7px;top:calc(50% - 1px);height:2px;border-radius:1px;background:#b24a3a;transform:rotate(-45deg)}
 :is(#mic-toggle,#camera-toggle,#sound-toggle)[data-look=blocked]::after{content:"!";position:absolute;right:-4px;top:-4px;width:16px;height:16px;border-radius:50%;background:#e08a1e;color:#fff;font:700 11px/16px system-ui,sans-serif;text-align:center}
+#sound-toggle[data-look=part]::after{content:"\2013";position:absolute;right:-4px;top:-4px;width:16px;height:16px;border-radius:50%;background:#e08a1e;color:#fff;font:700 13px/15px system-ui,sans-serif;text-align:center} /* only her voice, or only the music (issue 2657) */
 
 /* Two bars only (the person, 2026-12-15: 「GUI 介面是跟人溝通的介面，簡潔，上面一條，下面一條，不要一直長出新介面」).
    On an upright phone, where the practice room fills the screen:

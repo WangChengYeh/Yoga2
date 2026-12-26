@@ -1,11 +1,11 @@
 // 運動場's show: the floor routine from the Avatar demo (timeline in athlete/timeline.js), on the
 // Yoga2 coach through show-rig.js. The contract (docs/PLAY_LEVELS.md): build({ THREE, rig }) →
 // { frame(s, aspect) → { camera, caption, banner }, dispose }.
-import { POSE, KEYS, CAPS, routine, makeShots, cutAt, SECONDS, MEET, EVENT, SCORE, TIMES } from './athlete/timeline.js?v=0.20.93';
+import { POSE, KEYS, CAPS, routine, makeShots, cutAt, SECONDS, CUTS, MEET, EVENT, SCORE, TIMES } from './athlete/timeline.js?v=0.20.93';
 import { eyesAhead } from '../show-kit/head-up.js?v=0.20.93';
 
 export default {
-  id: 'athlete', venue: 'arena', name: '地板動作', seconds: SECONDS,
+  id: 'athlete', venue: 'arena', name: '地板動作', seconds: SECONDS, cuts: CUTS,
   // Music and effects of the Avatar demo (public/shows/athlete/audio.mp3, scripts/pack-shows.mjs).
   assets: Object.freeze({ audio: 'athlete' }),
   // The announcer, spoken on the device at these routine seconds (the demo's recorded lines, in Chinese).
