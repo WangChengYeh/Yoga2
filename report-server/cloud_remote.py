@@ -1,11 +1,11 @@
-"""An AI in the cloud (Claude, ChatGPT) works the owner's own phone (docs/REMOTE.md).
+"""An AI in the cloud (Claude, ChatGPT, Codex) works the owner's own phone (docs/REMOTE.md).
 
 The phone calls in and stays on the line (a WebSocket, /api/remote/phone); the AI asks over https (/mcp); this passes the one to the
 other and knows nothing of what is asked: the commands, the guide and MCP's answers are the app's (src/flow/remote-http.js).
 
 Who may come in:
   the phone   one, paired with a code made on this Mac:  python3 report-server/cloud_remote.py pair
-  the AI      OAuth 2.1 with PKCE (S256), for the two services' own published callback addresses; the owner says yes on the
+  the AI      OAuth 2.1 with PKCE (S256), for published web callbacks or Codex on this computer; the owner says yes on the
               login page with a code that only the paired phone shows. There is no password.
 Off until:                                                python3 report-server/cloud_remote.py on      (off: everybody is cut off)
 
@@ -44,8 +44,7 @@ ANSWER = 25                   # seconds the phone has
 QUIET = 75                    # a phone that says nothing for so long is gone (it pings every 25 s)
 TOGETHER = 8                  # questions at once
 
-# Where the login may lead back to: the addresses the two services publish, nothing else. So a client needs no registration here and
-# nothing is fetched from an address somebody gives.
+# Web clients use published callbacks. The host never fetches a caller-supplied URL.
 # https://claude.com/docs/connectors/building/authentication  https://developers.openai.com/apps-sdk/build/auth
 CLIENTS = {
     'Claude': (re.compile(r'https://claude\.(ai|com)/[\w./-]+'), re.compile(r'https://claude\.(ai|com)/api/mcp/auth_callback')),
@@ -76,6 +75,18 @@ def new_code():
 def typed(code):
     """A code as somebody types it: small letters, a dash or a space in the middle."""
     return re.sub(r'[\s-]', '', str(code or '')).upper()
+
+
+def codex_client(uri):
+    """Codex registers one loopback listener per login (RFC 8252 section 7.3).
+    Bind its public client ID to the exact port and callback path without keeping a registry.
+    The ID does not authenticate the local program. Consent and PKCE are still required.
+    """
+    # Interactive login adds a random segment. --no-browser uses the bare path.
+    match = re.fullmatch(r'http://127\.0\.0\.1:([1-9][0-9]{0,4})/callback(?:/[A-Za-z0-9_-]{12})?', uri)
+    if match and int(match[1]) <= 65535:
+        return 'yoga-codex-' + digest(uri)
+    return None
 
 
 def client_of(client_id):
@@ -361,9 +372,12 @@ class CloudRemote:
 
     def request_wrong(self, q):
         """What is wrong with a login somebody was sent to: (who, words). Where it leads back to is looked at first: a wrong one is never led to."""
-        name = client_of(q.get('client_id'))
-        if not name or not CLIENTS[name][1].fullmatch(q.get('redirect_uri', '')):
-            return None, '這不是 Claude 或 ChatGPT 的登入要求。'
+        client, uri = q.get('client_id'), q.get('redirect_uri', '')
+        name = client_of(client)
+        if client and client == codex_client(uri):
+            name = 'Codex'
+        elif not name or not CLIENTS[name][1].fullmatch(uri):
+            return None, '登入要求的用戶端或回傳網址不符合規定。'
         if q.get('response_type') != 'code':
             return name, 'unsupported_response_type'
         if q.get('code_challenge_method') != 'S256' or not re.fullmatch(r'[\w-]{43}', q.get('code_challenge', '')):
@@ -519,10 +533,16 @@ class CloudRemote:
             uris = asked.get('redirect_uris')
         except (ValueError, AttributeError):
             uris = None
-        name = next((n for n, (_, back) in CLIENTS.items() if isinstance(uris, list) and uris and all(isinstance(u, str) and back.fullmatch(u) for u in uris)), None)
-        if not name:
+        if not isinstance(uris, list) or not uris or not all(isinstance(u, str) for u in uris):
             return self.send(http, 400, {'error': 'invalid_redirect_uri'})
-        client = next(i for i, n in REGISTERED.items() if n == name)
+        client = codex_client(uris[0]) if len(uris) == 1 else None
+        if client:
+            name = 'Codex'
+        else:
+            name = next((n for n, (_, back) in CLIENTS.items() if all(back.fullmatch(u) for u in uris)), None)
+            if not name:
+                return self.send(http, 400, {'error': 'invalid_redirect_uri'})
+            client = next(i for i, n in REGISTERED.items() if n == name)
         return self.send(http, 201, {'client_id': client, 'client_name': name, 'redirect_uris': uris, 'token_endpoint_auth_method': 'none', 'grant_types': ['authorization_code', 'refresh_token'], 'response_types': ['code']})
 
     def token_asked(self, http, text):
@@ -533,9 +553,10 @@ class CloudRemote:
 <style>body{{font:17px/1.7 -apple-system,"PingFang TC","Noto Sans TC",sans-serif;max-width:26rem;margin:8vh auto;padding:0 1.2rem;color:#24302c;background:#f6f8f4}}h1{{font-size:1.4rem}}input,button{{font:inherit;box-sizing:border-box;width:100%;padding:.8rem;border-radius:12px;border:1px solid #b9c8bd}}input[name=code]{{font-size:1.5rem;letter-spacing:.2em;text-align:center;text-transform:uppercase}}button{{margin-top:1rem;background:#1f5c47;color:#fff;border:0}}.wrong{{color:#a12c2c}}</style>
 <h1>{title}</h1>{body}</html>'''
 
-    def page(self, http, status, title, body):
+    def page(self, http, status, title, body, callback=None):
+        destinations = callback or 'https://claude.ai https://claude.com https://chatgpt.com'
         self.send(http, status, self.PAGE.format(title=html.escape(title), body=body), 'text/html; charset=utf-8',
-                  [('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; form-action 'self' https://claude.ai https://claude.com https://chatgpt.com; frame-ancestors 'none'; base-uri 'none'"), ('X-Frame-Options', 'DENY')])
+                  [('Content-Security-Policy', f"default-src 'none'; style-src 'unsafe-inline'; form-action 'self' {destinations}; frame-ancestors 'none'; base-uri 'none'"), ('X-Frame-Options', 'DENY')])
 
     def login_page(self, http, q, wrong=''):
         name, error = self.request_wrong(q)
@@ -544,10 +565,12 @@ class CloudRemote:
         if error:
             return self.lead(http, self.back(q, error=error))
         keep = ''.join(f'<input type="hidden" name="{k}" value="{html.escape(q[k], quote=True)}">' for k in ('client_id', 'redirect_uri', 'response_type', 'code_challenge', 'code_challenge_method', 'state', 'resource', 'scope') if k in q)
-        return self.page(http, 403 if wrong else 200, f'讓 {name} 操作你的 Yoga 3D City？', f'''<p>同意後，{name} 可以操作這個 App，也拿得到<b>這個 App 的所有資訊</b>：相機畫面（你本人）、你說的話（辨識出來的字）、你的姿勢和上課紀錄、設定和 3D 畫面。資料由那家 AI 公司照它自己的規定處理，隨時可以在 App 關掉。</p>
+        callback = q['redirect_uri'] if name == 'Codex' else None
+        notice = '<p><b>請確認你剛在這台電腦啟動 Codex 登入。</b>登入結果會交給這台電腦上的程式，主機無法驗證它的身分。若是別人傳來的連結，請關閉此頁。</p>' if callback else ''
+        return self.page(http, 403 if wrong else 200, f'讓 {name} 操作你的 Yoga 3D City？', f'''{notice}<p>同意後，{name} 可以操作這個 App，也拿得到<b>這個 App 的所有資訊</b>：相機畫面（你本人）、你說的話（辨識出來的字）、你的姿勢和上課紀錄、設定和 3D 畫面。資料由那家 AI 公司照它自己的規定處理，隨時可以在 App 關掉。</p>
 <p>在手機的 App 打開 ⋯ →「語音與 AI」→「AI 模式」，選「讓 Claude 或 ChatGPT 操作（MCP）」，再打開「讓雲端的 AI 操作」，按「登入碼」，把看到的字輸入這裡。</p>
 <p><b>看不到「登入碼」按鈕？</b>App 還沒配對。先輸入 Mac 產生的配對碼（只要一次），按鈕就會出現。</p>{f'<p class="wrong" role="alert">{wrong}</p>' if wrong else ''}
-<form method="post" action="/oauth/authorize">{keep}<input name="code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="12" required autofocus aria-label="登入碼"><button>同意，讓 {name} 操作</button></form><p>不是你要登入的，關掉這一頁就好。</p>''')
+<form method="post" action="/oauth/authorize">{keep}<input name="code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="12" required autofocus aria-label="登入碼"><button>同意，讓 {name} 操作</button></form><p>不是你要登入的，關掉這一頁就好。</p>''', callback)
 
     def lead(self, http, where):
         self.send(http, 302, b'', 'text/plain', [('Location', where)])

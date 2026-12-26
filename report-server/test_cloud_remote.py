@@ -302,6 +302,45 @@ class CloudRemoteTests(unittest.TestCase):
             self.assertEqual(self.ask('POST', '/oauth/register', {'redirect_uris': uris})[0], 400)
         self.assertEqual(self.ask('POST', '/oauth/register', '[')[0], 400)
 
+    def test_codex_loopback(self):
+        phone, _ = self.phone()
+        uri = 'http://127.0.0.1:52345/callback/abc_123-XYZ9'
+        status, _, text = self.ask('POST', '/oauth/register', {'redirect_uris': [uri]})
+        self.assertEqual(status, 201)
+        client = json.loads(text)['client_id']
+        auth = dict(client_id=client, redirect_uri=uri)
+        status, headers, page = self.ask('GET', '/oauth/authorize?' + urlencode(self.query(**auth)))
+        self.assertEqual(status, 200)
+        self.assertIn('Codex', page)
+        self.assertIn("form-action 'self' " + uri + ";", headers['Content-Security-Policy'])
+        other = uri.replace('52345', '52346')
+        for wrong in ({'client_id': 'yoga-claude'}, {'redirect_uri': CLAUDE}, {'redirect_uri': other},
+                      {'redirect_uri': uri[:-1] + '0'}, {'client_id': None}):
+            q = self.query(**{**auth, **wrong})
+            status, headers, _ = self.ask('GET', '/oauth/authorize?' + urlencode(q))
+            self.assertEqual((status, headers.get('Location')), (400, None))
+        form = dict(grant_type='authorization_code', code_verifier=VERIFIER, **auth)
+        for wrong in ({'redirect_uri': other}, {'code_verifier': 'x' * 50}):
+            self.assertEqual(self.tokens(code=self.login(phone, **auth), **{**form, **wrong})[0], 400)
+        code = self.login(phone, **auth)
+        status, tokens = self.tokens(code=code, **form)
+        self.assertEqual(status, 200)
+        self.assertEqual(self.tokens(code=code, **form)[0], 400)
+        self.assertEqual(self.tokens(grant_type='refresh_token', client_id=client, refresh_token=tokens['refresh_token'])[0], 200)
+        phone.send({'do': 'state'})
+        self.assertEqual(phone.hears('state')['ais'], ['Codex'])
+
+    def test_codex_registers_only_one_loopback_callback(self):
+        uri = 'http://127.0.0.1:65535/callback/abcdefgh1234'
+        self.assertEqual(self.ask('POST', '/oauth/register', {'redirect_uris': [uri]})[0], 201)
+        bare = uri.rsplit('/', 1)[0]  # codex mcp login --no-browser
+        self.assertEqual(self.ask('POST', '/oauth/register', {'redirect_uris': [bare]})[0], 201)
+        for bad in ('localhost', '127.0.0.2', '127.0.0.1.example.org', '127.0.0.1@evil.example', '192.168.0.1'):
+            self.assertEqual(self.ask('POST', '/oauth/register', {'redirect_uris': [uri.replace('127.0.0.1', bad)]})[0], 400)
+        for uris in ([uri, CLAUDE], [uri, uri], [bare + '/'], [bare + '/short'], [None], [uri + '?a=b'], [uri + '#x'], [uri + '/..'],
+                     [uri.replace('65535', '0')], [uri.replace('65535', '65536')], [uri.replace('callback', 'elsewhere')]):
+            self.assertEqual(self.ask('POST', '/oauth/register', {'redirect_uris': uris})[0], 400, uris)
+
     def test_phone_away(self):
         phone, key = self.phone()
         token = self.logged_in(phone)['access_token']

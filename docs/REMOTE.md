@@ -1,6 +1,6 @@
 # 讓 AI 操作（REST 和 MCP）
 
-兩種連法，指令是同一份：**同一個 Wi-Fi**（下面第一部分，issue 2271）和**雲端的 AI**（[Claude 和 ChatGPT 的 connector](#雲端的-aiclaude-和-chatgpt)，issue 2297）。
+兩種連法，指令是同一份：**同一個 Wi-Fi**（下面第一部分，issue 2271）和**雲端的 AI**（[Claude、ChatGPT 和 Codex](#雲端的-aiclaudechatgpt-和-codex)，issue 2297）。
 
 App 裡有一個小 server，讓使用者自己的 AI 操作 App：上課、走小鎮、移動鏡頭、讓教練說話、看 3D 畫面。issue 2271。iPhone 和 Android 有；網頁版和 Mac、Windows 沒有。
 
@@ -217,10 +217,10 @@ curl 用 `--cacert ~/.yoga2-phone.pem`；Node 的程式一樣用 `NODE_EXTRA_CA_
 - 原生 → 頁面：`await window.__yoga2Remote.handle({ method, path, headers, body })`，回 `{ status, type, body, base64?, headers? }`。`headers` 的名字用小寫，不含 `authorization`。不能等 promise 的 WebView 叫 `handleFor(號碼, 要求)`，回答從 `Yoga2RemoteNative.answer(號碼, JSON 文字)` 來。
 - 頁面還沒載好（包括換課程）：回 503；經過主機時，做指令的回答改成 MCP 的「正在載入，等 5 到 20 秒」（`isError`），AI 看得懂。
 
-## 雲端的 AI（Claude 和 ChatGPT）
+## 雲端的 AI（Claude、ChatGPT 和 Codex）
 
 ```
-Claude / ChatGPT ──https /mcp（OAuth）──▶ 主機（report-server）◀──WebSocket（手機主動連出）── iPhone App，或 Android 開發版
+Claude / ChatGPT / Codex ──https /mcp（OAuth）──▶ 主機（report-server）◀──WebSocket（手機主動連出）── iPhone App，或 Android 開發版
 ```
 
 手機不用在 Wi-Fi，行動網路也可以。只給主機的主人自己用：要先配對，而且 App Store 和 Google Play 版看不到這個開關（TestFlight 和兩邊的開發版才有）。
@@ -229,13 +229,23 @@ Claude / ChatGPT ──https /mcp（OAuth）──▶ 主機（report-server）�
 
 1. 主機的 Mac：`python3 report-server/cloud_remote.py on`，再 `python3 report-server/cloud_remote.py pair`，會印出配對碼（10 分鐘內用一次）。
 2. iPhone：⋯ →「語音與 AI」→「AI 模式」選「讓 Claude 或 ChatGPT 操作（MCP）」→ 打開「讓雲端的 AI 操作」→ 輸入配對碼。
-3. 在 Claude 或 ChatGPT 加一個自訂 connector：名稱填「Yoga 3D City」，網址在 App 同一區，按「複製網址」。網址是主機告訴 App 的，裡面沒有 key。有得選登入方式就選 OAuth。
+3. Codex 用下方的指令。Claude 或 ChatGPT 加一個自訂 connector：名稱填「Yoga 3D City」，網址在 App 同一區，按「複製網址」。網址是主機告訴 App 的，裡面沒有 key。有得選登入方式就選 OAuth。
 4. 登入頁會要登入碼：在 App 按「登入碼」，5 分鐘內輸入。在同一支手機上做也可以：先按登入碼、記下來，再切過去，App 到背景時碼還有效。ngrok 免費網址第一次會先出現一頁警告，按「Visit Site」。
 
 | | 在哪裡加 |
 |---|---|
 | Claude | claude.ai → Customize → Connectors → Add custom connector。OAuth client 選「Claude's OAuth client」 |
 | ChatGPT | chatgpt.com/plugins → ＋ → Add custom MCP server。2026-12-25 查到的說明只寫 Business、Enterprise、Edu 可以用；Plus 和 Pro 沒有寫 |
+
+### 在電腦上用 Codex 登入
+
+把以下網址換成手機「讓雲端的 AI 操作」裡複製的完整網址（結尾是 `/mcp`）。`yoga2-cloud` 和同一個 Wi-Fi 用的 `yoga2` 可以並存。
+
+```sh
+codex mcp add yoga2-cloud --url https://example.org/mcp --oauth-client-registration dcr
+```
+
+在啟動 Codex 的電腦上開啟登入頁，確認是自己剛發起的登入，再輸入手機顯示的登入碼。電腦上的其他程式也能使用相同格式的回傳網址，請勿使用別人傳來的登入連結。若已經加過伺服器，只要執行 `codex mcp login yoga2-cloud --oauth-client-registration dcr`。
 
 ### 關掉
 
@@ -249,7 +259,7 @@ Claude / ChatGPT ──https /mcp（OAuth）──▶ 主機（report-server）�
 |---|---|
 | 沒有密碼 | 登入要手機上的登入碼：5 分鐘、用一次、錯 5 次作廢。App 切到背景時還有效，因為在同一支手機上登入就得離開 App |
 | OAuth 2.1 | PKCE 只收 S256；存取權杖 1 小時，更新權杖 90 天、每次換新，舊的再用就整組作廢 |
-| 導回的網址 | 只有 claude.ai、claude.com、chatgpt.com 官方文件寫的；所以不用去抓別人給的網址，也不用存註冊資料 |
+| 導回的網址 | Claude、ChatGPT 用官方公布的網址。Codex 只收 [本機回呼](https://www.rfc-editor.org/rfc/rfc8252.html#section-7.3) `http://127.0.0.1:埠號/callback`，一般登入在後面再加一段 12 字元的隨機路徑。主機核對註冊、登入和換取權杖的完整網址 |
 | 只有一個網址 | 只在 ngrok 固定網址上有，臨時的 Cloudflare 網址上是 404 |
 | 存什麼 | `~/.yoga2/cloud-remote.json`（只有自己讀得到），只有雜湊值。日誌只寫路徑，不寫後面帶的東西 |
 | 手機 | 密鑰在鑰匙圈；只收 `POST /mcp`；開放的項目和 Wi-Fi 一樣 |
