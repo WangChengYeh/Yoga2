@@ -19,7 +19,8 @@ export function sentences(text=''){
 // Whom a pose may hurt (高血壓、青光眼、孕期、有傷、會痛、頭暈) is told before how it is done well: at five to seven seconds a turn the last of six cautions came when the pose was over.
 const HURTS=/高血壓|青光眼|孕期|骨質疏鬆|椎間盤|傷|痛|暈|諮詢/;
 // 「或…」 is the other half of the piece before it and stays behind it: 左右側伸展's 「或手只舉到肩膀高」 came alone, after 「有疑問先諮詢專業人員」.
-export const cautionsOf=text=>{const all=sentences(text),hurts=(s,i)=>HURTS.test(s)||s.startsWith('或')&&i>0&&HURTS.test(all[i-1]);return [...all.filter(hurts),...all.filter((s,i)=>!hurts(s,i))];};
+const parted=text=>{const all=sentences(text),hurts=(s,i)=>HURTS.test(s)||s.startsWith('或')&&i>0&&HURTS.test(all[i-1]);return {who:all.filter(hurts),how:all.filter((s,i)=>!hurts(s,i))};};
+export const cautionsOf=text=>{const {who,how}=parted(text);return [...who,...how];};
 /** Two lines on a phone, with 「教練：」 before them, at the usual text size; how long a character stays (41 of them took her 10.5 s, #1633), and a page at least. */
 export const COACH_PAGE_CHARS=30,COACH_CHAR_MS=250,COACH_PAGE_LEAST_MS=2500;
 /** How long the safety line stands before the camera's own words may have the line: as long as it takes to read. */
@@ -90,7 +91,9 @@ export function setupHintDisplay({getCoachLine=()=>'' /* #1585: what the coach j
   // 「補建議保持、主要訓練、注意事項」「確保她提供的資訊都進來」: a lesson's card (its whole-pose 口令 too) (the eight poses of the original page) takes its turns too, 注意事項 a sentence at a time.
   const across=roomOf(values,undefined,values.clientWidth||text.clientWidth /* empty, it is not there: as wide as the message over it */)/1.03 /* a browser may draw a character up to 3 % wider at some sizes: the last one was cut off */,fits=t=>wide(t)<=across;
   const l=frame.lesson,named=(name,words)=>!words?[]:fits(`${name}：${words}`)?[`${name}：${words}`]:sentences(words).flatMap(w=>fits(`${name}：${w}`)?[w]:cut(w,Math.max(4,Math.floor(across)-name.length-1))).map(w=>`${name}：${w}`);
-  const effort=String(getEffort()||''),parts=!frame.complete&&playing?[...cautionsOf(l.caution).flatMap(c=>named('注意事項',c)),...named('口令',hint&&message!==frame.cue&&frame.cue),...named('呼吸',l.breath),...named('口令',l.poseCue&&l.poseCue!==message&&l.poseCue),l.hold?`建議保持：${l.hold} 秒`:'',...named('主要訓練',l.muscle),...(fits(effort)?[effort]:effort.split('　').flatMap(e=>{const [name,words]=e.split('：');return !words||fits(e)?[e]:words.split('、').flatMap(w=>named(name,w));})),!isCameraActive()?(fits('開啟相機後可觀察你的動作')?'開啟相機後可觀察你的動作':'開啟相機可觀察動作'):'' /* a turn of its own: behind the cue it cut the cue off */].filter(Boolean):[];
+  const effort=String(getEffort()||''),{who,how:well}=parted(l.caution),efforts=(fits(effort)?[effort]:effort.split('　').flatMap(e=>{const [name,words]=e.split('：');return !words||fits(e)?[e]:words.split('、').flatMap(w=>named(name,w));})),
+   /* 深蹲 was over before its breath had come, and in 13 lessons 「現在用力」 came after the first hold: they come right behind whom it may hurt, how it is done well after them */
+   parts=!frame.complete&&playing?[...who.flatMap(c=>named('注意事項',c)),...named('呼吸',l.breath),...efforts,...well.flatMap(c=>named('注意事項',c)),...named('口令',hint&&message!==frame.cue&&frame.cue),...named('口令',l.poseCue&&l.poseCue!==message&&l.poseCue),l.hold?`建議保持：${l.hold} 秒`:'',...named('主要訓練',l.muscle),!isCameraActive()?(fits('開啟相機後可觀察你的動作')?'開啟相機後可觀察你的動作':'開啟相機可觀察動作'):'' /* a turn of its own: behind the cue it cut the cue off */].filter(Boolean):[];
   const metrics=!metric||fits(metric)?[metric]:metric.split(' · '),numbers=[hint?.tally,metric].filter(Boolean).join(' · '),ai=hint?.supplement?.message?`AI：${hint.supplement.message}`:'';
   // With the camera on the numbers stand on this line too, and on a phone 「注意事項」 was cut off after a few characters, every time. Where the two do not fit side by side they take turns.
   const beside=p=>[hint?.tally||'',p,metric,ai].filter(Boolean).join(' · '),tight=Boolean(numbers||ai)&&[...parts,turn.text,''].some(p=>!fits(beside(p)));
