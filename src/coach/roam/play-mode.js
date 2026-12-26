@@ -306,6 +306,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     if ((!on || !active) && leave) { const text = leave(on); if (text != null) return text; }
     stageCamera.takeBack(); // a kitten was looked at: first the camera is where this place had it
     if (on === active) return on ? '已經在外面的小鎮了，可以叫我走路、轉身、跳或跳舞。' : '我們就在瑜伽館，說「開始」就上課。'; // never nothing: an answer of no words was spoken, and never began
+    before(); // the glide from a show to the mat, still on, ends first: it went on over the result's picture to the lesson's 12°, and her head was out of it
     active = on;
     ride.cancel('play-mode', { place: false }); coachStage.visible = true;
     held = null; coach.reset(); cheerFollows(null);
@@ -334,7 +335,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   }
   // The levels' tools (go_level, next_level, back_to_map) go to play-levels.js (setLevelTool).
   // sent(): the person sends her somewhere here in the town that is no level's door (setSent: play-levels.js, the Tour is over then).
-  let levelTool = null, sent = () => {};
+  let levelTool = null, sent = () => {}, before = () => {}; // before: play-levels.js, as the town or the hall is changed to
   // 「往前走兩公尺，然後跳舞」: the walk is seen from the street's view, and danced there she was 9% of the picture (issue 2655). The dance has its own shot from its first step.
   let danceNext = false;
   function run(steps, { afterSpeech = false, said = null } = {}) {
@@ -456,5 +457,5 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     // (a door opening); the bird's-eye view (「俯瞰街景」) and how far and how low it may go are the map's.
     // 相機遠近 changed (issue 222): it glides to the new distance.
     rezoom: () => { if (active && base) glideOn(); },
-    aim, setHold: fn => { hold = fn; }, setOverview: fn => { overviewHook = fn; }, setRange: fn => { range = fn; }, town: TOWN_SIZE, api, get state() { return api.state; } };
+    aim, setHold: fn => { hold = fn; }, setBefore: fn => { before = fn; }, setOverview: fn => { overviewHook = fn; }, setRange: fn => { range = fn; }, town: TOWN_SIZE, api, get state() { return api.state; } };
 }

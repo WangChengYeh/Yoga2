@@ -421,7 +421,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
     if (state.phase === 'map' && !playMode.active() && !way.out) return null; /* she is there */ sent(); if (!hall) return null;
     if (state.phase === 'map' && !way.out) { const me = playMode.state; if (Math.hypot(me.x - standAt(hall).x, me.z - standAt(hall).z) < TOWN.reach) return null; }
     return viaMap(id) ? '好，走回瑜伽館。' : null;
-  }); playMode.setSent?.(() => { if (state.phase === 'map') sent(); }); // in the town, to a place that is no level: the paving, a kitten, a taxi, 「往前走」
+  }); playMode.setBefore?.(() => player.dropGlide()); playMode.setSent?.(() => { if (state.phase === 'map') sent(); }); // in the town, to a place that is no level: the paving, a kitten, a taxi, 「往前走」
   const showSaid = createShowSaid({ phase: () => state.phase, taught: () => Boolean(state.taught) || cur().taught, player, photo, game: cur, pause, dispatch: event => dispatch(event), render: () => render(), wardrobe });
   const flow = {
     // A level tool or phrase (coach-tools.js): what the coach says back, or null when it does not
