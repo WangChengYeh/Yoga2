@@ -40,16 +40,17 @@ export default play({
       { text: '亞里斯多德的中庸', ...story('柏拉圖的學生亞里斯多德說：美德在兩個極端的中間。勇氣在魯莽和膽小之間，大方在浪費和小氣之間。', '剛剛好，最難，也最好。', { act: 'think', sets: 'mean' }) },
       { text: '做瑜伽收心', act: 'stretch', lesson: true, again: true, gives: { body: 1 }, tells: '問題問完了，換身體安靜下來。', say: '深呼吸，把今天的問題帶回家。', back: { tells: '身體靜下來了。', say: '今天的問題，帶回家慢慢想。' } } ] },
   ],
+  // Every act ends with a second of standing: from there her hands go on (talks) while a story is longer than the act.
   acts: {
-    hello: { caption: '歡迎來到雅典', camera, keys: [at(0, 'stand'), at(.5, 'wave'), at(1, 'wave2'), at(1.5, 'wave'), at(2.2, 'stand')] },
+    hello: { caption: '歡迎來到雅典', camera, keys: [at(0, 'stand'), at(.5, 'wave'), at(1, 'wave2'), at(1.5, 'wave'), at(2.2, 'stand'), at(3.2, 'stand')] },
     tell: { caption: '聽故事', camera, keys: [at(0, 'stand'), at(.7, 'show'), at(2.4, 'show'), at(3.1, 'stand'), at(4.2, 'stand')] },
-    ask: { caption: '問一個問題', camera, keys: toBoard([[1.3, 'toBoard'], [3, 'toBoard'], [3.5, 'stand']], [at(4.7, 'point', FRONT), at(5.8, 'point', FRONT), at(6.5, 'stand', FRONT)]) },
-    think: { caption: '想一想', camera, keys: [at(0, 'stand'), at(.8, 'hold'), at(2.6, 'hold'), at(3.3, 'show'), at(4.4, 'stand')] },
-    show: { caption: '看這裡', camera, keys: toBoard([[1.3, 'toBoard'], [3.2, 'toBoard'], [3.7, 'stand']], [at(4.4, 'stand', FRONT)]) },
+    ask: { caption: '問一個問題', camera, keys: toBoard([[1.3, 'toBoard'], [3, 'toBoard'], [3.5, 'stand']], [at(4.7, 'point', FRONT), at(5.8, 'point', FRONT), at(6.5, 'stand', FRONT), at(7.5, 'stand', FRONT)]) },
+    think: { caption: '想一想', camera, keys: [at(0, 'stand'), at(.8, 'hold'), at(2.6, 'hold'), at(3.3, 'show'), at(4.4, 'stand'), at(5.4, 'stand')] },
+    show: { caption: '看這裡', camera, keys: toBoard([[1.3, 'toBoard'], [3.2, 'toBoard'], [3.7, 'stand']], [at(4.4, 'stand', FRONT), at(5.4, 'stand', FRONT)]) },
     proud: { caption: '說得好', camera, keys: [at(0, 'stand'), at(.7, 'show'), at(1.8, 'show'), at(2.5, 'cheer'), at(3.6, 'cheer'), at(4.4, 'stand'), at(5.4, 'stand')] },
     bow: { caption: '致敬', camera, keys: [at(0, 'stand'), at(.8, 'bow'), at(2.4, 'bow'), at(3.2, 'stand'), at(4.2, 'stand')] },
-    review: { caption: '一起複習', camera, keys: toBoard([[1.3, 'toBoard'], [2.6, 'toBoard'], [3.1, 'stand']], [at(3.8, 'clapOpen', FRONT), at(4.2, 'clap', FRONT), at(4.6, 'clapOpen', FRONT), at(5, 'clap', FRONT), at(5.7, 'stand', FRONT)]) },
-    stretch: { caption: '伸展一下', camera, keys: [at(0, 'stand'), at(.8, 'over'), at(2.4, 'over'), at(3.2, 'tree'), at(4.8, 'tree'), at(5.6, 'stand')] },
+    review: { caption: '一起複習', camera, keys: toBoard([[1.3, 'toBoard'], [2.6, 'toBoard'], [3.1, 'stand']], [at(4.2, 'clapOpen', FRONT), at(4.6, 'clap', FRONT), at(5, 'clapOpen', FRONT), at(5.4, 'clap', FRONT), at(6.1, 'stand', FRONT), at(7.1, 'stand', FRONT)]) },
+    stretch: { caption: '伸展一下', camera, keys: [at(0, 'stand'), at(.8, 'over'), at(2.4, 'over'), at(3.2, 'tree'), at(4.8, 'tree'), at(5.6, 'stand'), at(6.6, 'stand')] },
   },
   endings: [
     { title: '小小蘇格拉底', text: '正義、勇氣、人生，你都問了一遍。', when: { think: 13 }, act: 'proud' },
