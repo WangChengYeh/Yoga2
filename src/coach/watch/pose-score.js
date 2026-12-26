@@ -157,6 +157,6 @@ export class ScoreDisplay{
       if(shown===null||value===null||Math.abs(value-shown)>=2){this.shown[key]=value;this.count[key]=0;continue;}
       if(++this.count[key]>=this.hold){this.shown[key]=value;this.count[key]=0;}
     }
-    return {...this.shown};
+    return {...this.shown,...(scores?.wrong?{wrong:true}:{})}; // the pose is wrong: an X at once, gone at once (pose-compare.js)
   }
 }
