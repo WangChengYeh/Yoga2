@@ -281,3 +281,13 @@ test('issue 2150: 「我腰不好」 gets the caution that is on the screen, wha
     useCourse({ id: 'own', name: '我的', lessons: [id] }); try { assert.match(respondToUtterance(said, { state: { ready: true, playing: true, time: 3, speed: 1 } }).reply, words, `${id} ${said}`); } finally { useCourse(); } }
   assert.equal(respondToUtterance('我膝蓋有舊傷', { state: { ready: true, playing: true, time: 5, speed: 1 } }).intent, 'caution');
 });
+
+test('issue 2150: 「我膝蓋不好，慢一點」 slows down and tells the caution; asked whether slowly or for long is all right, only the caution', () => {
+  const say = t => respondToUtterance(t, { state: { ready: true, playing: true, time: 5, speed: 1 } });
+  const slow = say('我膝蓋不好，慢一點'); assert.equal(slow.intent, 'caution'); assert.deepEqual(slow.action, { type: 'speed', speed: .5 }); for (const t of ['我懷孕了可以慢一點嗎', '高血壓可以停留嗎']) { assert.equal(say(t).intent, 'caution', t); assert.equal(say(t).action, null, t); }
+});
+test('issue 2150: 「要注意什麼」 and 「動作要領」 are half a minute of speech at most, whom it may hurt first and 「有疼痛就馬上停」 last', async () => {
+  const { useCourse, ALL_LESSONS } = await import(`../src/coach/lesson/course.js?v=${JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version}`);
+  try { for (const l of Object.values(ALL_LESSONS)) { useCourse({ id: 'own', name: '我的', lessons: [l.id] }); for (const q of ['要注意什麼', '動作要領']) { const { reply } = respondToUtterance(q, { state: { ready: true, playing: true, time: 3, speed: 1 } }); assert.ok(reply.length <= 120, `${l.name} ${reply.length}`); assert.doesNotMatch(reply, /。；/, l.name); assert.match(reply, /馬上停。$/, l.name); } }
+    useCourse({ id: 'own', name: '我的', lessons: ['y1-fold-flex'] }); assert.match(respondToUtterance('要注意什麼', { state: { ready: true, playing: true, time: 3, speed: 1 } }).reply, /^前彎柔軟度。要小心：高血壓/); } finally { useCourse(); }
+});
