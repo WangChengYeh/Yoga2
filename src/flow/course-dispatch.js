@@ -1,4 +1,4 @@
-import { reducePlayback, courseFrame } from '../coach/lesson/course.js?v=0.20.100';
+import { reducePlayback, courseFrame } from '../coach/lesson/course.js?v=0.20.101';
 
 // The lesson's one way to change: an action goes through reducePlayback, and every action but the clock's tick is kept
 // with who did it (issue 420: the full test prints the last 30 when a lesson does not end) and written to the activity log.

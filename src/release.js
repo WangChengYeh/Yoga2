@@ -1,2 +1,2 @@
 // Generated from package.json by prepare-release.mjs.
-export const APP_VERSION = '0.20.100';
+export const APP_VERSION = '0.20.101';
