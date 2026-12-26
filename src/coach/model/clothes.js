@@ -3,10 +3,10 @@
 // striped top was on Luna.) The garments are src/outfits/*.json
 // (made from a photo: npm run outfit-photo, src/outfits/README.md); how cloth lies on a body is wear.js's. null: what she came in.
 import * as THREE from 'three';
-import { net as theNet } from '../../devices/net/index.js?v=0.20.82';
-import { versioned } from '../../versioned.js?v=0.20.82';
-import { OUTFITS } from '../../outfits/index.js?v=0.20.82';
-import { createWear } from './wear.js?v=0.20.82';
+import { net as theNet } from '../../devices/net/index.js?v=0.20.83';
+import { versioned } from '../../versioned.js?v=0.20.83';
+import { OUTFITS } from '../../outfits/index.js?v=0.20.83';
+import { createWear } from './wear.js?v=0.20.83';
 
 export const CLOTHES_KEY = 'yoga2.clothes.v1', KINDS = Object.freeze(['top', 'bottom']);
 /** Where public/outfits/ is: beside the models, on the website and in the apps. */

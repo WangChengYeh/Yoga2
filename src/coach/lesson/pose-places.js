@@ -1,7 +1,7 @@
 // Usual places for her arms, legs, waist and head, one word each (issue 2544; 「想讓教練把右手放下來」 took nine turns of single joints, and the palm faced
 // out). A place is written in the fields a lesson's pose has (courses/kit.js stand), not in joint turns: so the shoulder, the elbow and the palm come with
 // the arm, and the rig keeps her soles on the mat and her weight over them, as in every lesson. Pure. left and right are her own.
-import { mixless } from './adjust.js?v=0.20.82';
+import { mixless } from './adjust.js?v=0.20.83';
 
 const D = Math.PI / 180, both = v => ({ left: { ...v }, right: { ...v } });
 const NO_RAISE = both({ thigh: 0, knee: 0 }), NO_LUNGE = { front: 'right', stride: 0, wide: 0, back: 0 };

@@ -1,10 +1,10 @@
 // 流程層・AI 動教練的骨架，滿意了存成課 (docs/REMOTE.md, issue 2477). The lesson stands still at one pose; the AI moves her joints there (coach/lesson/adjust.js), is told
 // what she is like now, and when the expert says it is right the pose goes into a course pack: another course beside the old one, or in its place.
-import { COURSE, LESSONS, courseFrame, courseOf, coachMotionAt, mirrorMotion } from '../coach/lesson/course.js?v=0.20.82';
-import { mirrorAdjust } from '../coach/lesson/adjust.js?v=0.20.82';
-import { mirrorPlace, sayPlace, wrongPlace } from '../coach/lesson/pose-places.js?v=0.20.82';
-import { movePose, writePose } from '../courses/pack-write.js?v=0.20.82';
-import { packText } from './remote-packs.js?v=0.20.82';
+import { COURSE, LESSONS, courseFrame, courseOf, coachMotionAt, mirrorMotion } from '../coach/lesson/course.js?v=0.20.83';
+import { mirrorAdjust } from '../coach/lesson/adjust.js?v=0.20.83';
+import { mirrorPlace, sayPlace, wrongPlace } from '../coach/lesson/pose-places.js?v=0.20.83';
+import { movePose, writePose } from '../courses/pack-write.js?v=0.20.83';
+import { packText } from './remote-packs.js?v=0.20.83';
 
 /** figure: { draft, read(), turned() → true when her left is on the picture's left (seen from behind) }; packs: remote-packs.js; state, dispatch: the lesson's. */
 export function createRemoteBody({ figure, packs, state, dispatch }) {
