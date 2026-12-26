@@ -50,7 +50,7 @@ test('issue 2150: a store app takes no coach from an address (issue 1656), only 
   const store = memory(), change = createCoachSwitch({ store, load: async () => {}, wear: () => async () => {} }); let own = false, asked = 0; const coach = createRemoteCoach({ store, change, byAddress: () => own, fetchFile: async () => { asked++; return glb(9).buffer; } });
   const no = await coach.add({ url: 'https://a.example/b.glb' }); assert.equal(no.ok, false); assert.match(no.error, /不從網址下載.*data/); assert.equal(asked, 0, 'nothing is fetched'); assert.equal((await coach.add({ data: b64(glb(9)) })).ok, true);
   own = true; assert.equal((await coach.add({ url: 'https://a.example/b.glb' })).ok, true); assert.equal(asked, 1);
-  assert.match(readFileSync('src/flow/remote.js', 'utf8'), /createRemoteCoach\(\{ byAddress: \(\) => Boolean\(cloud\?\.offered\) \}\)/);
+  assert.match(readFileSync('src/flow/remote.js', 'utf8'), /createRemoteCoach\(\{ byAddress: \(\) => !web && Boolean\(cloud\?\.offered\) \}\)/);
 });
 test('issue 2654: a store app\'s list says nothing of a test version or an address, and takes none; the owner\'s own version does; the review notes say the coach and the packs can be taken and replaced', async () => {
   const { createRemoteCommands } = await import('../src/flow/remote-commands.js'), { agentGuide } = await import('../src/flow/remote-http.js');

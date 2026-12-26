@@ -16,12 +16,12 @@ h1{font-size:1.6rem}h2{font-size:1.15rem;margin-top:2rem}table{border-collapse:c
 
 <h2>我們不收集的資料</h2>
 <ul>
-<li><b>相機畫面</b>：只在你的裝置上計算姿勢，不會上傳、不會儲存。例外只有一個，要你自己做：按選單裡的「展示用螢幕照」，會把當時的畫面（相機開著時包括你）存成一張圖，只在你的裝置上。上課時，你的相機畫面和骨架會顯示在畫面上，只在你的裝置上。你按「回報問題」時，日誌裡有最近的關節位置（不是影像），見下方。</li>
+<li><b>相機畫面</b>：只在你的裝置上計算姿勢，不會上傳、不會儲存。例外有兩個，都要你自己做：打開「讓外部 AI 操作網頁」並同意（見下方）；按選單裡的「展示用螢幕照」，會把當時的畫面（相機開著時包括你）存成一張圖，只在你的裝置上。上課時，你的相機畫面和骨架會顯示在畫面上，只在你的裝置上。你按「回報問題」時，日誌裡有最近的關節位置（不是影像），見下方。</li>
 <li><b>看姿勢的程式庫（Google MediaPipe）</b>：在你的裝置上計算。這個程式庫本來會把自己的使用統計（用了哪個工具、哪一種系統、跑多快；它的說明說沒有影像）送給 Google；我們把它擋掉了。2026 年 12 月 9 日到 0.20.70 之間的版本沒有擋，重新整理就是新的。</li>
 <li><b>麥克風與語音</b>：轉成文字只用來操作這個網頁（例如「暫停」「慢一點」），我們收不到你的聲音。支援的裝置在裝置上辨識；不支援時，由瀏覽器的語音辨識服務處理（例如 Google、Apple 或 Microsoft）。</li>
 <li><b>什麼時候問相機和麥克風</b>：第一次打開網頁時，由瀏覽器問你，兩個分開。不允許的會關著，按鈕畫上斜線，之後不再問；你按那個按鈕才再問一次。按鈕是關著的樣子，那個裝置就真的關著。</li>
 <li><b>教練的聲音</b>：先用裝置上的聲音；瀏覽器沒有別的中文聲音可用時，教練要說的句子會送到提供聲音的公司（例如 Google 或 Microsoft）轉成聲音。那是教練的話；她回答你時，可能會提到你剛問的事。</li>
-<li><b>AI 對話</b>：AI 在你的裝置上執行，對話不會離開裝置（除非你按「回報這句」，見下方）。你按「允許下載 AI 模型」後，才從 Hugging Face 下載 Qwen3.5 0.8B（約 0.5 GB）。</li>
+<li><b>AI 對話</b>：AI 在你的裝置上執行，對話不會離開裝置（除非你按「回報這句」，或打開「讓外部 AI 操作網頁」，見下方）。你按「允許下載 AI 模型」後，才從 Hugging Face 下載 Qwen3.5 0.8B（約 0.5 GB）。</li>
 </ul>
 <p>沒有帳號、沒有廣告、不追蹤你、不販售任何資料。</p>
 
@@ -32,6 +32,16 @@ h1{font-size:1.6rem}h2{font-size:1.15rem;margin-top:2rem}table{border-collapse:c
 
 <h2>只有你按「回報這句」時才會送出的資料</h2>
 <p>覺得 AI 教練某一句回答不恰當時，可以按「回報這句」。按第一次會先說明；再按一次，網頁只把那一句 AI 的回答和版本送到開發者的主機，主機把它公開放到 GitHub 上這個專案的 Issue。你說的話（你問的問題）不會送出。不按就不會送出。</p>
+
+<h2>只有你打開「讓外部 AI 操作網頁」時才會給出去的資料</h2>
+<p>在選單的「AI 模式」可以讓外部的 AI（例如 Claude、ChatGPT）操作這個網頁。預設關著。有兩種方法，一次只能開一種，每次打開都會先說明，你按「同意並開啟」才開；關掉分頁就關掉了。</p>
+<ul>
+<li><b>會給什麼</b>：這個網頁的所有資訊，包括相機畫面（你本人）、你說的話（辨識出來的字，不是錄音）、姿勢、分數和上課紀錄、設定、3D 畫面，和你自己匯入的教練、課程包。</li>
+<li><b>相機和麥克風</b>：打開時兩個都先關掉。你自己按那個按鈕、再按「同意」，才會打開；AI 不能打開。AI 每拿一次相機畫面，螢幕都會顯示「外部 AI 正在看相機」。</li>
+<li><b>WebMCP</b>：資料給這個瀏覽器裡的 AI，和做那個 AI 的公司；你裝的瀏覽器擴充功能也可能拿得到。不經過我們的主機。</li>
+<li><b>經過主機</b>：只給配對過的裝置用。資料經過 ngrok 的通道到開發者的主機，馬上轉給你用登入碼放進來的 AI，和做那個 AI 的公司。主機只在記憶體裡轉，不存檔，日誌裡也沒有內容。主機只存配對和登入的雜湊值，和上次使用的時間；你的瀏覽器裡存著配對的 key，30 天沒用就作廢。選了這一類 AI 但還沒配對時，網頁會問主機有沒有這個功能，只是一般的網路請求，不帶你的資料。</li>
+</ul>
+<p>那家 AI 公司怎麼處理拿到的資料，照它自己的規定。你隨時可以按「AI」圖示或選單裡的開關關掉；已經給出去的，我們收不回來。</p>
 
 <h2>你自己選擇使用時才送到主機的資料</h2>
 <ul>
@@ -65,12 +75,12 @@ h1{font-size:1.6rem}h2{font-size:1.15rem;margin-top:2rem}table{border-collapse:c
 
 <h2>What we do not collect</h2>
 <ul>
-<li><b>Camera</b>: your pose is computed on your device; the image is never uploaded or stored. There is one exception, your own doing: you press “展示用螢幕照” (Screen picture to show) in the menu, which saves one picture of the screen, with you in it if the camera is on, on your device only. During a lesson your camera image and skeleton are shown at the side of the screen, on your device only. When you press “Report a problem”, the logs hold recent joint positions (not images), below.</li>
+<li><b>Camera</b>: your pose is computed on your device; the image is never uploaded or stored. There are two exceptions, both your own doing: you turn on “an outside AI works the page” and agree (below); or you press “展示用螢幕照” (Screen picture to show) in the menu, which saves one picture of the screen, with you in it if the camera is on, on your device only. During a lesson your camera image and skeleton are shown at the side of the screen, on your device only. When you press “Report a problem”, the logs hold recent joint positions (not images), below.</li>
 <li><b>The library that reads your pose (Google MediaPipe)</b>: it works on your device. By itself it sends its own usage statistics to Google (which tool, the kind of system, how fast; no images, its notice says); we block that. Versions from 9 December 2026 to 0.20.70 did not: reload the page to have the new one.</li>
 <li><b>Microphone and speech</b>: turned into text only to control the page; we never receive your voice. Supported devices recognise speech on the device; otherwise the browser's speech service does it (Google's, Apple's or Microsoft's, for example).</li>
 <li><b>When the camera and the microphone are asked for</b>: when you first open the page, by your browser, each on its own. What you refuse stays off, its button crossed out, and you are not asked again until you press that button. A button that looks off means the device is off.</li>
 <li><b>The coach's voice</b>: one on your device is used first; if the browser has no other Chinese voice, the sentences the coach says are sent to the company that provides the voice (Google or Microsoft, for example) to be spoken. They are the coach's words; an answer to you may mention what you asked.</li>
-<li><b>AI conversations</b>: the AI runs on your device and conversations never leave it (unless you press “Report this answer”, below). Only after you press “Allow AI model download” is Qwen3.5 0.8B (about 0.5 GB) downloaded from Hugging Face.</li>
+<li><b>AI conversations</b>: the AI runs on your device and conversations never leave it (unless you press “Report this answer” or turn on “an outside AI works the page”, below). Only after you press “Allow AI model download” is Qwen3.5 0.8B (about 0.5 GB) downloaded from Hugging Face.</li>
 </ul>
 <p>No accounts, no ads, no tracking; nothing is sold.</p>
 
@@ -80,6 +90,16 @@ h1{font-size:1.6rem}h2{font-size:1.15rem;margin-top:2rem}table{border-collapse:c
 
 <h2>Sent only when you press “Report this answer”</h2>
 <p>If an answer from the AI coach seems wrong or inappropriate, you can press “Report this answer”. The first press explains what will happen; the second sends only that one AI answer and the version to the developer's host, which puts it publicly in an Issue of this project on GitHub. What you said (your question) is not sent. Nothing is sent unless you press it.</p>
+
+<h2>Given out only when you turn on “an outside AI works the page”</h2>
+<p>In the menu's AI mode (AI 模式) you can have an outside AI (Claude or ChatGPT, for example) work this page. It is off by default. There are two ways, one on at a time; each time you turn one on the page first says what happens, and nothing opens until you press “同意並開啟” (Agree and turn on). Closing the tab turns it off.</p>
+<ul>
+<li><b>What is given</b>: all of this page's information, including the camera image (you), what you said (the recognised words, not a recording), your pose, scores and lesson history, the settings, the 3D picture, and the coaches and course packs you imported.</li>
+<li><b>Camera and microphone</b>: both are shut first. Each opens only when you press its button yourself and then agree; the AI cannot open them. Every time the AI takes a camera picture the screen shows “外部 AI 正在看相機” (an outside AI is looking at the camera).</li>
+<li><b>WebMCP</b>: the data go to the AI in this browser and the company that makes it; browser extensions you installed may be able to get them too. Nothing goes through our host.</li>
+<li><b>Through the host</b>: for a paired device only. The data travel through ngrok's tunnel to the developer's host, which passes them at once to the AI you let in with a login code, and to the company that makes it. The host passes them on in memory only: no file holds them, and its log has none of the content. The host keeps only hashes of the pairing and the logins and when they were last used; your browser keeps the pairing key, which ends after 30 days unused. If you choose this kind of AI and are not paired, the page asks the host whether it has this function: a plain request that carries none of your data.</li>
+</ul>
+<p>What the AI company does with what it gets follows its own terms. You can turn it off at any time with the “AI” icon or the switch in the menu; what was already given we cannot take back.</p>
 
 <h2>Sent to our host only when you choose to use it</h2>
 <ul>

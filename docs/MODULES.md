@@ -333,6 +333,7 @@
 | `flow/show-walk.js` | 表演中點地上：用一個暫停（`walk`）停住表演，她走過去再走回來，放開後表演從停的地方繼續（issue 1298）。 |
 | `flow/show-said.js` | 表演的按鈕用講的：暫停、繼續、跳過、快一點、拍照。 |
 | `flow/dissolve.js` | 表演接到上課：表演的最後一個畫面蓋在上面、0.45 秒淡出，下面已經是上課的畫面。道具、燈光、魚群不會一格就不見（#2253）。 |
+| `devices/platform/web-mcp.js`、`web-mcp-token.js`；`devices/net/web-line.js` | 網頁版讓外部 AI 操作的兩種方法（#2784，[REMOTE.md](REMOTE.md)「網頁版」）：把指令交給瀏覽器的 WebMCP，和它的開關（試用碼只放在 `web-mcp-token.js`）；網頁到主機的線，和 `ios/Yoga2/CloudLink.swift` 做一樣的事，開關和配對的畫面照用 `cloud-switch.js`。 |
 | `flow/ai-mode.js` | AI 模式：手機的 AI、讓外部 AI 操作（MCP），二選一；選回手機的 AI 就把兩個開關關掉（[REMOTE.md](REMOTE.md)）。 |
 | `flow/overlook.js`、`photo.js` | 瞭望鐵塔：把真的小鎮搬到腳下；拍整個城市的照片、顯示、存檔。 |
 | `flow/way-out.js` | 離開關卡回到地圖：變暗、收場地、教練站回那棟樓門口。還沒走完時（`out`），Tour、Full Class、要去的下一關都等她出來；這時的「回地圖」（按的、說的都走 `play-levels.js` 的 `toMap()`）把要去的下一關取消。 |

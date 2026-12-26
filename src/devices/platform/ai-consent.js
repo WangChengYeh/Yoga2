@@ -3,9 +3,10 @@
 // so a page that did not ask cannot open it, and whoever had it on before these words starts with it off.
 import { el } from '../display/dom.js?v=0.20.117';
 export const AGREED = 'agreed-2'; // another number when the words change in meaning: then everybody is asked again
-/** → Promise<boolean>. */
-export function askConsent(document) {
+/** way: on the web page, 'webmcp' or 'host': the words of that way are shown too (issue 2784). → Promise<boolean>. */
+export function askConsent(document, way = '') {
   const box = el(document, 'ai-consent'), yes = el(document, 'ai-consent-yes'), no = el(document, 'ai-consent-no'); if (!box || !yes || !no) return Promise.resolve(false);
+  if (way) box.dataset.way = way;
   return new Promise(done => {
     const end = agreed => { yes.onclick = no.onclick = box.oncancel = null; if (box.close) box.close(); else box.removeAttribute('open'); done(agreed); };
     yes.onclick = () => end(true); no.onclick = () => end(false); box.oncancel = event => { event.preventDefault?.(); end(false); };

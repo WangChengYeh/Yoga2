@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-export const OWN = [['section', 'cloud-control']];
+export const OWN = [['section', 'cloud-control'], ['section', 'webmcp-control'], ['section', 'ai-consent-web']];
 export function storePage(html) {
   for (const [tag, id] of OWN) {
     const at = html.indexOf(`<${tag} id="${id}"`); if (at < 0) throw new Error(`no ${id} in the page`);

@@ -78,6 +78,10 @@ class CloudRemoteTests(unittest.TestCase):
         self.time, self.store = time.time(), Store(self.folder)
         self.cloud = CloudRemote(BASE, self.store, now=lambda: self.time, answer=1, again=.02)
         self.store.turn(True)
+        # The web page's way (issue 2784) is there and on in every test, as on the host: nothing of the phone's is changed by it.
+        self.web_store = Store(self.folder, 'web-remote', cloud_remote.WebRemote.KEY_LASTS)
+        self.web = self.cloud.web = cloud_remote.WebRemote(BASE, self.web_store, now=lambda: self.time, answer=1, again=.02)
+        self.web_store.turn(True)
         self.server = server.Host(('127.0.0.1', 0), server.handler(None, cloud=self.cloud))
         self.port = self.server.server_address[1]
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
@@ -166,6 +170,7 @@ class CloudRemoteTests(unittest.TestCase):
 
     def test_off_nothing_is_there(self):
         self.store.turn(False)
+        self.web_store.turn(False)
         for method, path in (('GET', '/.well-known/oauth-protected-resource'), ('GET', '/oauth/authorize'), ('POST', '/mcp'), ('POST', '/api/remote/pair'), ('GET', '/api/remote/phone')):
             self.assertEqual(self.ask(method, path)[0], 404, path)
         self.store.turn(True)
@@ -446,6 +451,164 @@ class CloudRemoteTests(unittest.TestCase):
             said = phone.receive()
             if what in said:
                 return said
+
+
+SITE = 'https://wangchengyeh.github.io'
+
+
+class Page(Phone):
+    """The web page's end: a browser says where it is from, and its key is the first thing on the line."""
+
+    def __init__(self, port, first, origin=SITE, path='/api/remote/web'):
+        self.c = http.client.HTTPConnection('127.0.0.1', port, timeout=5)
+        self.c.request('GET', path, headers={'Host': HOST, 'Upgrade': 'websocket', 'Connection': 'Upgrade', 'Sec-WebSocket-Key': 'dGhlIHNhbXBsZSBub25jZQ==', 'Sec-WebSocket-Version': '13', **({'Origin': origin} if origin else {})})
+        self.sock = self.c.sock
+        self.r = self.c.getresponse()
+        self.status, self.asked = self.r.status, []
+        if self.status == 101:
+            self.file = self.r.fp
+            if first is not None:
+                self.send(first)
+
+
+class WebRemoteTests(CloudRemoteTests):
+    """The web page's way (issue 2784), beside the phone's."""
+
+    def pair(self):
+        status, headers, text = self.ask('POST', '/api/remote/web/pair', {'code': self.web_store.pair_code(self.time)}, {'Origin': SITE})
+        self.assertEqual((status, headers.get('Access-Control-Allow-Origin')), (200, SITE))
+        return json.loads(text)['key']
+
+    def page(self, key=None):
+        p = Page(self.port, {'key': key or self.pair()})
+        self.assertEqual(p.status, 101)
+        self.addCleanup(p.close)
+        self.assertEqual(p.hears('state')['url'], BASE + '/web/mcp')
+        return p
+
+    def web_login(self, page, resource=BASE + '/web/mcp'):
+        q = self.query(resource=resource)
+        status, headers, _ = self.ask('POST', '/oauth/authorize', urlencode({**q, 'code': self.code(page)}))
+        if status != 302:
+            return None
+        code = parse_qs(urlsplit(headers['Location']).query)['code'][0]
+        return self.tokens(grant_type='authorization_code', code=code, code_verifier=VERIFIER, client_id=q['client_id'], redirect_uri=CLAUDE, resource=resource)[1]
+
+    def web_mcp(self, token, path='/web/mcp'):
+        return self.ask('POST', path, {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call', 'params': {'name': 'get_state'}}, {'Authorization': f'Bearer {token}'})
+
+    def test_issue_2784_off_the_web_is_not_there_and_the_phone_is_as_before(self):
+        self.web_store.turn(False)
+        for method, path in (('GET', '/api/remote/web'), ('POST', '/api/remote/web/pair'), ('POST', '/web/mcp'), ('GET', '/.well-known/oauth-protected-resource/web/mcp')):
+            self.assertEqual(self.ask(method, path, headers={'Origin': SITE})[0], 404, path)
+        status, headers, _ = self.ask('GET', '/oauth/authorize?' + urlencode(self.query(resource=BASE + '/web/mcp')))
+        self.assertIn('error=invalid_target', headers['Location'])
+
+    def test_issue_2784_the_web_alone_with_the_phone_off(self):
+        self.store.turn(False)
+        self.assertEqual(self.ask('GET', '/.well-known/oauth-authorization-server')[0], 200)
+        self.assertEqual(self.ask('GET', '/oauth/authorize?' + urlencode(self.query()))[0], 404, 'the phone is off')
+        self.assertEqual(self.ask('POST', '/mcp')[0], 404)
+        self.assertIn('access_token', self.web_login(self.page()))
+
+    def test_issue_2784_only_our_own_page(self):
+        code = self.web_store.pair_code(self.time)
+        for origin in ('https://evil.example', 'http://wangchengyeh.github.io', 'https://wangchengyeh.github.io.evil.example', 'null', 'http://localhost:8080', None):
+            sent = {'Origin': origin} if origin else {}
+            self.assertEqual(self.ask('GET', '/api/remote/web', headers=sent)[0], 403, origin)
+            self.assertEqual(self.ask('POST', '/api/remote/web/pair', {'code': code}, sent)[0], 403, origin)
+            self.assertEqual(Page(self.port, None, origin).status, 403, origin)
+        status, headers, text = self.ask('GET', '/api/remote/web', headers={'Origin': SITE})
+        self.assertEqual((status, json.loads(text), headers['Access-Control-Allow-Origin']), (200, {'web': True}, SITE))
+        self.assertTrue(self.web_store.pair(code, self.time), 'none of them used the code up')
+
+    def test_issue_2784_the_line_opens_with_the_key_only(self):
+        for first in ({'key': 'wrong'}, {}, {'do': 'code'}, {'key': None}, {'key': self.store.new_phone()}):
+            p = Page(self.port, first)
+            self.assertEqual(p.receive(), {'refused': 'key'}, first)
+            with self.assertRaises((ConnectionError, ValueError)):
+                p.receive()
+            p.close()
+        self.assertIsNone(self.web.phone)
+        p = Page(self.port, {'key': 'x' * 2000})  # more than a key: hung up unread
+        with self.assertRaises((ConnectionError, ValueError)):
+            p.receive()
+        p.close()
+        key = self.pair()
+        self.assertEqual(Phone(self.port, key).status, 401, 'the web page\'s key is not the phone\'s')
+        self.assertEqual(self.page(key).status, 101)
+
+    def test_issue_2784_who_says_nothing_does_not_fill_the_host(self):
+        self.web.HELLO = 1
+        silent = [Page(self.port, None) for _ in range(self.web.STRANGERS)]
+        self.assertEqual({p.status for p in silent}, {101})
+        self.assertEqual(Page(self.port, None).status, 503)
+        time.sleep(1.4)
+        self.assertEqual(self.web.strangers, [], 'given up after its seconds')
+        self.page()
+
+    def test_issue_2784_a_login_of_the_page_reaches_the_page_and_never_the_phone(self):
+        phone, _ = self.phone()
+        phone.answering(lambda asked: {'status': 200, 'type': 'application/json', 'body': '{"from":"phone"}'})
+        page = self.page()
+        web = self.web_login(page)
+        page.answering(lambda asked: {'status': 200, 'type': 'application/json', 'body': '{"from":"page"}'})
+        status, _, text = self.web_mcp(web['access_token'])
+        self.assertEqual((status, text), (200, '{"from":"page"}'))
+        self.assertEqual(self.web_mcp(web['access_token'], '/mcp')[0], 401)
+        self.assertEqual(self.tokens(grant_type='refresh_token', refresh_token=web['refresh_token'], client_id=self.query()['client_id'], resource=BASE + '/mcp'), (400, {'error': 'invalid_grant'}))
+        status, fresh = self.tokens(grant_type='refresh_token', refresh_token=web['refresh_token'], client_id=self.query()['client_id'])  # which it is for is not said: found by the token
+        self.assertEqual(status, 200)
+        self.assertEqual(self.web_mcp(fresh['access_token'])[2], '{"from":"page"}')
+        self.assertEqual(self.store.read()['logins'], [])
+
+    def test_issue_2784_a_code_of_one_does_not_open_the_other(self):
+        page, (phone, _) = self.page(), self.phone()
+        self.assertEqual(self.ask('POST', '/oauth/authorize', urlencode({**self.query(), 'code': self.code(page)}))[0], 403)
+        self.assertEqual(self.ask('POST', '/oauth/authorize', urlencode({**self.query(resource=BASE + '/web/mcp'), 'code': self.code(phone)}))[0], 403)
+        status, _, text = self.ask('GET', '/oauth/authorize?' + urlencode(self.query(resource=BASE + '/web/mcp')))
+        self.assertIn('網頁版打開', text)
+        self.assertNotIn('在手機的 App', text)
+
+    def test_issue_2784_two_tabs_do_not_fight_and_a_new_pairing_ends_the_old(self):
+        key = self.pair()
+        first, second = self.page(key), self.page(key)
+        self.assertEqual(first.hears('refused'), 'moved')
+        self.pair()
+        with self.assertRaises((ConnectionError, ValueError)):
+            while True:
+                second.receive()
+        self.assertEqual(Page(self.port, {'key': key}).receive(), {'refused': 'key'})
+
+    def test_issue_2784_a_key_unused_for_thirty_days_is_over(self):
+        key, start = self.pair(), self.time
+        self.time = start + 29 * 86400
+        self.assertTrue(self.web_store.knows(key, self.time))
+        self.time += 29 * 86400
+        self.assertTrue(self.web_store.knows(key, self.time), 'used since')
+        self.time += 31 * 86400
+        self.assertEqual(Page(self.port, {'key': key}).receive(), {'refused': 'key'})
+
+    def test_issue_2784_nothing_that_passes_is_kept_or_logged(self):
+        code = self.web_store.pair_code(self.time)
+        key = json.loads(self.ask('POST', '/api/remote/web/pair', {'code': code}, {'Origin': SITE})[2])['key']
+        page = self.page(key)
+        token = self.web_login(page)
+        page.answering(lambda asked: {'status': 200, 'type': 'application/json', 'body': '{"said":"PRIVATEWORDS"}'})
+        self.assertIn('PRIVATEWORDS', self.web_mcp(token['access_token'])[2])
+        time.sleep(.05)
+        kept = ''.join(self.log)
+        self.assertIn('/web/mcp', kept)
+        for name in os.listdir(self.folder):
+            with open(os.path.join(self.folder, name)) as f:
+                kept += f.read()
+            self.assertEqual(stat.S_IMODE(os.stat(os.path.join(self.folder, name)).st_mode), 0o600)
+        for secret in (key, code, token['access_token'], token['refresh_token'], 'PRIVATEWORDS'):
+            self.assertNotIn(secret, kept)
+
+
+for name in [n for n in dir(CloudRemoteTests) if n.startswith('test')]:
+    setattr(WebRemoteTests, name, None)  # the phone's own tests: once is enough
 
 
 if __name__ == '__main__':
