@@ -102,7 +102,8 @@ def build(source, output):
             affected = (old > 0) & (joints == hips).any(axis=1) & (target != old)
             for i in np.flatnonzero(affected):
                 pelvic = np.argmax(np.where(joints[i] == hips, weights[i], -1))
-                weights[i, leg[i]] *= target[i] / old[i]
+                # Fix scalar precision before multiplying float32 weights (NumPy 1.x and 2.x).
+                weights[i, leg[i]] *= np.float32(target[i] / old[i])
                 weights[i, pelvic] += old[i] - target[i]
                 weights[i] /= weights[i].sum()
         if not np.allclose(weights.sum(axis=1), 1, atol=1e-6, rtol=0) or np.any(weights < 0):
