@@ -28,9 +28,13 @@ ZOOM=3 ONLY=y1-squat npm run test:pose-review   # 放大
 | trunkForward／trunkSide | 上身往前（負的是後仰）／往旁邊傾幾度 |
 | armRaise／armRaiseLow | 較高／較低的手臂從垂下抬起幾度（90 平舉） |
 | elbowBend、armGap | 手肘彎幾度；兩隻上臂夾幾度 |
-| feetWidth | 兩腳踝距離是兩肩關節距離的幾倍 |
-| kneePastToe、kneeInside | 彎的膝蓋比腳尖前面幾公分；正面看比腳踝靠內幾公分 |
+| feetWidth | 兩腳踝距離是兩肩關節距離（立體的，轉身或側彎時也一樣）的幾倍 |
+| kneePastToe、kneeInside | 彎的膝蓋順著那隻腳的方向，比腳尖前面幾公分；比腳踝往大腳趾那邊倒幾公分 |
 | pelvisTurn、twist | 骨盆轉幾度；胸口比骨盆多轉幾度 |
+
+三角式兩腳至少張開 2.5 個肩寬，是照她的示範定的（她 3.3，只張開 5 度是 2.1）；看過的教學頁都沒有寫步寬的數字。
+
+每一項檢查都配了一個故意做錯的姿勢（`tests/pose-wrong.test.js`）：做錯了還過，測試就失敗。
 
 ## 每個動作的參考和檢查
 

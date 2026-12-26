@@ -17,8 +17,8 @@ export const MEASURES = Object.freeze({
   elbowBend: ['手肘彎幾度（0 是伸直）', '度'],
   armGap: ['兩隻上臂之間幾度', '度'],
   feetWidth: ['兩腳踝距離是兩肩關節距離的幾倍', '倍'],
-  kneePastToe: ['彎的膝蓋比腳尖前面幾公分', '公分'],
-  kneeInside: ['彎的膝蓋從正面看比腳踝靠內幾公分（不內夾是 0 左右）', '公分'],
+  kneePastToe: ['彎的膝蓋順著那隻腳的方向，比腳尖前面幾公分', '公分'],
+  kneeInside: ['彎的膝蓋比腳踝往大腳趾那邊倒幾公分（不內夾是 0 左右）', '公分'],
   pelvisTurn: ['骨盆轉了幾度', '度'],
   twist: ['胸口比骨盆多轉幾度', '度'],
 });
@@ -36,7 +36,9 @@ export function measurePose(model) {
   const legs = ['Left', 'Right'].map((s, i) => {
     const out = i === 0 ? 1 : -1;
     const bend = 180 - between(P[s + 'UpLeg'].clone().sub(P[s + 'Leg']), P[s + 'Foot'].clone().sub(P[s + 'Leg']));
-    return { bend, inside: (P[s + 'Foot'].x - P[s + 'Leg'].x) * out * 100, pastToe: (P[s + 'Leg'].z - P[s + 'ToeBase'].z) * 100,
+    // Along the foot and across it, toward its big toe: in 戰士二式 and 三角式 the front foot points to the side, and front to back or left to right says nothing of the knee.
+    const foot = P[s + 'ToeBase'].clone().sub(P[s + 'Foot']).setY(0).normalize(), big = new THREE.Vector3(-foot.z * out, 0, foot.x * out);
+    return { bend, inside: P[s + 'Leg'].clone().sub(P[s + 'Foot']).dot(big) * 100, pastToe: P[s + 'Leg'].clone().sub(P[s + 'ToeBase']).dot(foot) * 100,
       hip: P[s + 'Leg'].clone().sub(P[s + 'UpLeg']) };
   });
   const trunk = P.Neck.clone().sub(P.Hips), down = new THREE.Vector3(0, -1, 0);
@@ -58,7 +60,7 @@ export function measurePose(model) {
     armRaiseLow: round(Math.min(...arms.map((a) => a.raise))),
     elbowBend: round(Math.max(...arms.map((a) => a.elbow))),
     armGap: round(between(arms[0].upper, arms[1].upper)),
-    feetWidth: round(Math.hypot(P.LeftFoot.x - P.RightFoot.x, P.LeftFoot.z - P.RightFoot.z) / Math.abs(P.LeftArm.x - P.RightArm.x), 1),
+    feetWidth: round(Math.hypot(P.LeftFoot.x - P.RightFoot.x, P.LeftFoot.z - P.RightFoot.z) / P.LeftArm.distanceTo(P.RightArm), 1),
     kneePastToe: round(bent.bend > 20 ? bent.pastToe : 0),
     kneeInside: round(Math.max(0, ...legs.filter((l) => l.bend > 20).map((l) => l.inside))),
     pelvisTurn: round(Math.abs(pelvis)),

@@ -2380,7 +2380,7 @@ export default {
         },
         {
           "measure": "feetWidth",
-          "min": 2,
+          "min": 2.5,
           "say": "雙腳打開一大步",
           "ref": "yi-triangle"
         }
