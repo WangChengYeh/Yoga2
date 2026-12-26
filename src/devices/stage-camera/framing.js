@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { all } from '../display/dom.js?v=0.20.85';
 import { HIGHEST } from './round-eyes.js?v=0.20.85';
+const ROOM=9; // how fast she goes over to a new room beside the words (1/s): there in about .3 s
 const TOP=HIGHEST*Math.PI/180; // as high or low as anywhere (round-eyes.js)
 const corners=box=>{const out=[];for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z])out.push(new THREE.Vector3(x,y,z));return out;};
 // A linear blend of non-negative normalized skin influences is inside the
@@ -112,7 +113,7 @@ export function observeStageInsets({document,viewport,Observer=globalThis.Resize
 // getEyes: where hers are. Walls stop it as everywhere (stageCamera.walls).
 export function createAutoFraming({stageCamera,getPoints,getSize,getInsets=()=>({left:0,right:0,top:0,bottom:0}),fill=.92,getEyes=()=>null}){
  const {camera}=stageCamera,box=new THREE.Box3(),size3=new THREE.Vector3(),middle=new THREE.Vector3(),eyes=new THREE.Vector3(),want=new THREE.Vector3(),back=new THREE.Vector3(),right=new THREE.Vector3(),up=new THREE.Vector3(),offset=new THREE.Vector3(),front=new THREE.Vector3(),way=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0);
- let initialized=false,last=null,frames=0,fitted=null,lastRequired=null,lastCount=0,out=null,zoomed=1;
+ let initialized=false,last=null,frames=0,fitted=null,lastRequired=null,lastCount=0,out=null,zoomed=1,room=null;
  const relative=()=>{const o=camera.position.clone().sub(stageCamera.target),flat=Math.hypot(o.x,o.z),deg=r=>Math.round(r*180/Math.PI);return {horizontalDeg:deg(Math.atan2(o.x,o.z)),heightDeg:deg(Math.atan2(o.y,flat)),distance:+o.length().toFixed(2),fov:camera.fov,y:+camera.position.y.toFixed(2),flat:+flat.toFixed(2)};}; // fov, y, flat: how far below her face the lens is (issue 457)
  // A wall is nearer than the distance she needs: the camera stays before it and the lens is wider, so she is as large as was asked.
  const lens=k=>{stageCamera.magnify=k;stageCamera.project();};
@@ -125,7 +126,9 @@ export function createAutoFraming({stageCamera,getPoints,getSize,getInsets=()=>(
   middle.lerp(box.getCenter(want),follow);const e=getEyes();if(e)want.set(e.x,e.y,e.z);else want.y=box.max.y-(box.max.y-box.min.y)*.08;eyes.lerp(want,follow);
   // Shift the optical center into the actual asymmetric safe rectangle. Reserving
   // the larger inset on both sides unnecessarily made standing avatars tiny.
-  const insets=getInsets(),left=insets.left||0,rightInset=insets.right||0,top=insets.top||0,bottom=insets.bottom||0,tanY=Math.tan(camera.fov*Math.PI/360),tanX=tanY*camera.aspect;
+  // The words beside her get a line more or less: she goes over to her new place, not in one frame (a phone on its side: 15 px and 7 % at once). Another size of picture: at once.
+  const asked=getInsets(),same=room&&initialized&&room.w===size.width&&room.h===size.height,over=same?1-Math.exp(-dt*ROOM):1,to=side=>{const now=same?room[side]:0,next=asked[side]||0;return Math.abs(next-now)<.5?next:now+(next-now)*over;};
+  room={w:size.width,h:size.height,left:to('left'),right:to('right'),top:to('top'),bottom:to('bottom')};const insets=room,left=insets.left||0,rightInset=insets.right||0,top=insets.top||0,bottom=insets.bottom||0,tanY=Math.tan(camera.fov*Math.PI/360),tanX=tanY*camera.aspect;
   stageCamera.shift((rightInset-left)/2,(bottom-top)/2,size);
   const fx=Math.max(.08,fill*(1-(left+rightInset)/size.width)),fy=Math.max(.08,fill*(1-(top+bottom)/size.height));
   // All of her, seen from where the person looks now: the way from her eyes to the camera there (way), and from her middle (back).

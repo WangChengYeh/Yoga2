@@ -68,13 +68,15 @@ export function flowLesson({ steps, ...fields }) {
   // above), so the coach's move and her words go together and no line is cut by the next.
   const timed = steps.map(([state, given, pose, shown, spoken]) => { const seconds = Math.max(given, spoken ? Math.ceil(speechMs(spoken) / 500) / 2 : 0); const step = { state, start: at, end: at + seconds, targets: [].concat(pose).map((p) => typeof p === 'string' ? POSES[p] : p), shown, spoken }; at += seconds; return step; });
   timed.forEach((step, i) => { if (step.targets.some((p) => !p)) throw new Error(`Lesson ${fields.id}: unknown pose in step ${i + 1}`); });
+  // How long she takes into a pose she is only getting ready in or already holds: 2 s, and 4 between standing and the mat (in 2 her head came down at 3 m/s, and whoever copies her drops).
+  const settles = (from, to) => (Boolean(from.floor?.on > 0) === Boolean(to.floor?.on > 0) ? 2 : 4);
   const poseAt = (t) => {
     let from = stand;
     for (const step of timed) {
       const length = step.end - step.start, part = length / step.targets.length;
       for (const [n, to] of step.targets.entries()) {
         const start = step.start + n * part, quick = step.state === 'SETUP' || step.state === 'HOLD';
-        if (t < start + part) return between(from, to, ease((t - start) / (quick ? Math.min(2, part) : part)));
+        if (t < start + part) return between(from, to, ease((t - start) / (quick ? Math.min(settles(from, to), part) : part)));
         from = to;
       }
     }

@@ -10,7 +10,7 @@ export const TOWN_KITTENS = Object.freeze([
   { look: 'orange', size: 2, speed: .7, path: [[-7.8, NEAR_ST - 1.2], [-4.6, NEAR_ST - .8], [-1.4, NEAR_ST - 1.4]] },
   { look: 'grey', size: 2, doing: 'sit', at: [-10.6, 0, WALKWAY], turn: 25 },
   { look: 'cream', size: 2, doing: 'sleep', at: [-3, 0, WALKWAY], turn: -20 },
-  { look: 'black', size: 2, speed: .6, path: [[MAIN - .6, 4.4], [MAIN + .5, 7.6], [MAIN - .4, 10.8]] },
+  { look: 'black', size: 2, speed: .6, path: [[MAIN + 1, 7.6], [MAIN + 1.2, 9.3], [MAIN + 1, 11]] /* beside the hall's door, never across where she comes out and stands */ },
   { look: 'cream', size: 2, doing: 'sit', at: [10.6, 0, WALKWAY], turn: -20 },
 ]);
 /** Where she stands to look at a kitten: BESIDE metres from it (issue 789: 「要走過去」; a metre was too near for one a metre long, issue 802:

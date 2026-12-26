@@ -68,3 +68,8 @@ test('issue 907: lying or standing, from every side and height, all of her is in
   h.person.add({zoom:.5});h.fit.update(16);assert.ok(Math.abs(new THREE.Vector3(eyes.x,eyes.y,eyes.z).distanceTo(h.camera.position)/from-Math.max(.5,Math.min(1,.3/from)))<.02,`${turnDeg} ${upDeg}: along the line to her eyes, no nearer than her face (as everywhere) unless its own shot is`);
  }
 });
+test('issue 2150: the words beside her get a line more: she goes over to her new place in about a third of a second, not in one frame; a turned phone is there at once',()=>{
+ const h=harness(),foot=()=>{const p=new THREE.Vector3(0,.02,0).project(h.camera);return p.y*190;};h.setSize({width:844,height:390});h.setPoints(body(1.2,2.1));h.setInsets({left:0,right:0,top:0,bottom:76});h.fit.update(0);let was=foot();const from=was;
+ h.setInsets({left:0,right:0,top:0,bottom:96});let most=0,t=0;for(let i=0;i<60;i++){t+=16.7;h.fit.update(t);most=Math.max(most,Math.abs(foot()-was));was=foot();if(i===24)assert.ok(Math.abs(was-from)>8,`${was-from}`);}
+ assert.ok(most<3,`${most} px in one frame`);const b=harness();b.setPoints(body(1.2,2.1));b.fit.update(0);b.setSize({width:390,height:844});b.setInsets({left:0,right:0,top:60,bottom:200});b.fit.update(17);const one=b.camera.position.clone();b.fit.update(34);assert.ok(b.camera.position.distanceTo(one)<.02,'turned');
+});

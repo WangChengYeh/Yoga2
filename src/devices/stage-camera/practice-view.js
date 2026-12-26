@@ -20,6 +20,8 @@ export function createPracticeView({ document, picture, stageCamera, camera, eye
     front(fov = camera.fov) { const { pos, target } = laid(); return { pos: new V(...pos), target: new V(...target), fov }; },
     /** front, side or back (a button, a new scene): as far from her as the person has it. */
     set(view) { stageCamera.person.set({ turnDeg: ANGLE[view], upDeg: 0 }); press(view); },
+    /** The view as the person had it before the page was loaded again, and its button. */
+    back(value) { stageCamera.person.set(value); press(value.upDeg ? null : Object.keys(ANGLE).find(k => Math.abs(ANGLE[k] - Math.abs(value.turnDeg)) < 1) ?? null); },
     // The person turned the camera themselves: no view button is the current one.
     unset() { press(null); },
     /** Each frame of a lesson whose camera does not follow her size (自動取景 is off). */

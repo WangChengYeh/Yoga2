@@ -515,6 +515,11 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     const flat = ahead.clone().setY(0).normalize(); for (const [b] of fingers) { const next = b.children.find((c) => c.isBone); if (!next || /Thumb/.test(b.name)) continue; b.getWorldPosition(origin); next.getWorldPosition(end); const way = end.clone().sub(origin).normalize(); way.y = 0; aim(b, next, way.addScaledVector(flat, .5).normalize()); }
     const there = fingers.map(([b]) => b.quaternion.clone()); fingers.forEach(([b, was], i) => b.quaternion.copy(was).slerp(there[i], k)); hand.updateWorldMatrix(false, true);
   }
+  // Down on the mat she breathes too (life.js): the chest, the upper arms back by as much, so that her hands stay where they bear her.
+  function breatheDown() {
+    if (!life) return; const breath = lifeAt(life()).chest, axis = own(new THREE.Vector3(1, 0, 0)).clone();
+    turn(spine[2], axis, -breath); for (const { arm } of arms) turn(arm, axis, breath);
+  }
   function floorPose(asked) {
     const f = { ...asked };
     const swingAxis = own(new THREE.Vector3(1, 0, 0));
@@ -1069,7 +1074,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     // Floor poses (下犬式、貓牛式、眼鏡蛇式、嬰兒式, issue 1464), filmed from the side: every part is aimed in her own
     // side plane (forward and up), then she is lowered until her lowest part rests on the floor, centred on the mat.
     if (motion.floor?.on > 0 && hips && legs.length === 2 && legs.every((l) => l.leg && l.foot)) {
-      floorPose(motion.floor); if (motion.adjust?.length) { const stood = lowest(); adjustJoints(motion.adjust); raiseBy(stood - lowest()); } halfway(); if (motion.floor.on >= LEAVE) return;
+      floorPose(motion.floor); if (motion.adjust?.length) { const stood = lowest(); adjustJoints(motion.adjust); raiseBy(stood - lowest()); } halfway(); if (motion.floor.on >= 1 && !motion.floor.plant) breatheDown(); if (motion.floor.on >= LEAVE) return;
       // Leaving the standing pose (and coming back to it): from one to the other, not from one frame to the next.
       const k = motion.floor.on / LEAVE, down = [...rest.keys()].map((bone) => bone.quaternion.clone()), at = hips.position.clone();
       poseNow(time, movement, { ...motion, floor: null });

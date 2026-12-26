@@ -54,3 +54,20 @@ test('issue 640: the glide to the mat ends at the lesson\'s front view', async (
   assert.match(readFileSync(new URL('../src/coach/show/player.js', import.meta.url), 'utf8'), /const front = practiceView\?\.\(\)[\s\S]{0,2200}\n\s+settle = \{ start: reducedMotion\(\) \? -Infinity : now\(\), shot, view: front \? \{ pos: front\.pos, target: front\.target, fov: front\.fov \}/);
   assert.match(readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'), /practiceView: \(\) => practiceView\?\.front\(ORBIT\.fov\)/);
 });
+
+// Round 93: from 28 to 40 s of 嬰兒式, 眼鏡蛇式 and 下犬式 not one of her joints moved, while she says 「慢慢呼吸」.
+test('issue 2150: down on the mat she breathes in a hold too: her head goes up and down with her chest, her hands and feet stay where they bear her', async () => {
+  const { loadCharacter } = await import('./helpers/character.js'), { prepareStandingCoach } = await import('../src/coach/lesson/rig.js'), THREE = await import('three');
+  let clock = 0; const model = await loadCharacter(), pose = prepareStandingCoach(model, { life: () => clock }), bones = {}; model.traverse(o => { if (o.isBone) bones[o.name.replace(/^mixamorig:?/, '')] ??= o; });
+  const where = (id, t, at) => { clock = at; pose(t, id, motionAt(id, t)); model.updateMatrixWorld(true); return n => bones[n].getWorldPosition(new THREE.Vector3()); };
+  for (const id of ['y1-child', 'y1-cobra', 'y1-down-dog']) {
+    const [s, e] = ALL_LESSONS[id].holds[0], t = (s + e) / 2, out = where(id, t, 3 * LIFE.breathS / 4), a = Object.fromEntries(['Head', 'Hips', 'LeftFoot', 'RightFoot', 'LeftHand', 'RightHand'].map(n => [n, out(n)])), full = where(id, t, LIFE.breathS / 4);
+    const moved = n => full(n).distanceTo(a[n]); assert.ok(moved('Head') > .004 && moved('Head') < .03, `${id}: her head ${(moved('Head') * 1000).toFixed(1)} mm`);
+    for (const n of ['Hips', 'LeftFoot', 'RightFoot']) assert.ok(moved(n) < .001, `${id}: ${n} ${moved(n)}`); for (const n of ['LeftHand', 'RightHand']) assert.ok(moved(n) < .005, `${id}: ${n} ${moved(n)}`);
+  }
+});
+test('issue 2150: between standing and the mat she takes her time: her head never faster than 2 m/s', async () => {
+  const { loadCharacter } = await import('./helpers/character.js'), { prepareStandingCoach } = await import('../src/coach/lesson/rig.js'), THREE = await import('three');
+  const model = await loadCharacter(), pose = prepareStandingCoach(model); let head = null; model.traverse(o => { if (o.isBone && /Head$/.test(o.name)) head ??= o; });
+  for (const id of ['y1-cat-cow', 'y1-child', 'y1-cobra', 'y1-down-dog']) { let was = null, most = 0; for (let t = 0; t <= 24; t += .05) { pose(t, id, motionAt(id, t)); model.updateMatrixWorld(true); const now = head.getWorldPosition(new THREE.Vector3()); if (was) most = Math.max(most, now.distanceTo(was) / .05); was = now; } assert.ok(most > .5 && most < 2, `${id}: ${most.toFixed(2)} m/s`); }
+});

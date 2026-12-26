@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { createNet } from '../src/devices/net/index.js';
 import { loadCoachModel, prepareCoachMeshes, ORBIT } from '../src/devices/display/scene.js';
@@ -45,4 +46,10 @@ test('the yoga room lens sees her face nearly straight on (issue 457)', async ()
     assert.ok(below < 5, `${w}x${h}: face seen ${below.toFixed(1)}° from below`);
   }
   assert.equal(PLAY_FOV, 35);   // the town keeps its lens
+});
+test('issue 2150: her side looked at, the page loaded again: the same view, and its button says so; another course begins from the front', async () => {
+  const { createPracticeView } = await import('../src/devices/stage-camera/practice-view.js'), buttons = ['front', 'side', 'back'].map(view => ({ dataset: { view }, setAttribute(_, v) { this.on = v; } })), set = [];
+  const view = createPracticeView({ document: { querySelectorAll: () => buttons }, stageCamera: { person: { set: v => set.push(v) } }, camera: { aspect: 1, fov: 35, position: new THREE.Vector3() } }), lit = () => buttons.filter(b => b.on === 'true').map(b => b.dataset.view).join();
+  for (const [turnDeg, upDeg, want] of [[90, 0, 'side'], [180, 0, 'back'], [-180, 0, 'back'], [0, 0, 'front'], [37, 0, ''], [90, 12, '']]) { view.back({ turnDeg, upDeg, zoom: .8 }); assert.equal(lit(), want, `${turnDeg} ${upDeg}`); } assert.deepEqual(set[0], { turnDeg: 90, upDeg: 0, zoom: .8 });
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'); assert.match(app, /const view = codeFiles\.takeView\(\); if \(view && !choice\.fresh /); assert.match(app, /levels\.state\.phase !== 'enter' /, 'her pet stays by her at the door');
 });
