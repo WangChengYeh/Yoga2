@@ -239,13 +239,13 @@ class Socket:
 
 
 class CloudRemote:
-    def __init__(self, base, store=None, now=time.time, answer=ANSWER):
+    def __init__(self, base, store=None, now=time.time, answer=ANSWER, again=3):
         """base: the one public address this is for, https://… without a slash at the end."""
         self.base, self.host, self.resource = base.rstrip('/'), urlsplit(base).netloc.lower(), base.rstrip('/') + '/mcp'
         self.store, self.now, self.answer = store or Store(), now, answer
         self.lock, self.phone, self.waiting = threading.Lock(), None, {}
         self.login, self.grants = None, {}   # the code the phone shows now; the codes on their way back to an AI
-        self.kept, self.learning = {}, threading.Lock()  # the phone's last answers to what an AI asks as it is set up
+        self.kept, self.again = {}, again    # the phone's last answers to what an AI asks as it is set up; seconds till a page that still loads is asked again
         self.pairs, self.logins, self.asked = HourDay(), HourDay(), HourDay()
 
     # ---- the phone ----
@@ -271,9 +271,8 @@ class CloudRemote:
         self.phone_in(socket)
         try:
             socket.send({'state': self.state()})
+            threading.Thread(target=self.learn, args=(socket,), daemon=True).start()
             while self.store.on:
-                if len(self.kept) < len(SETUP) and not self.learning.locked():
-                    threading.Thread(target=self.learn, daemon=True).start()
                 said = socket.receive()
                 if 'id' in said:
                     with self.lock:
@@ -291,6 +290,7 @@ class CloudRemote:
                     with self.lock:
                         self.login, self.grants, self.kept = None, {}, {}
                     socket.send({'key': key, 'state': self.state()})
+                    threading.Thread(target=self.learn, args=(socket,), daemon=True).start()
                 elif said.get('do') == 'state':
                     socket.send({'state': self.state()})
         except (ConnectionError, OSError, KeyError, TypeError):
@@ -299,16 +299,25 @@ class CloudRemote:
             self.phone_out(socket)
             socket.close()
 
-    def learn(self):
-        """What an AI asks as it is set up, asked of the phone as soon as it is there: an AI may log in while the phone is away. Not known
-        yet (the app's page still loads): again at the phone's next word."""
-        with self.learning:
-            for what, (headers, params) in SETUP.items():
-                if what not in self.kept:
-                    answer = self.ask({'method': 'POST', 'path': '/mcp', 'headers': headers, 'body': json.dumps({'jsonrpc': '2.0', 'id': 0, 'method': what, 'params': params})})
-                    if not answer or answer.get('status') != 200:
-                        return
+    def learn(self, socket):
+        """What an AI asks as it is set up, asked of the phone each time it is there: an AI may log in while the phone is away, and the app may be a
+        newer one than last time (an iPhone with 65 commands was still told of as the one with 45). The answer before stays till the new one is
+        here. Not known yet (the app's page still loads): again in a few seconds, as long as this is the phone's line."""
+        left = list(SETUP)
+        for _ in range(100):
+            for what in list(left):
+                if self.phone is not socket:
+                    return
+                headers, params = SETUP[what]
+                answer = self.ask({'method': 'POST', 'path': '/mcp', 'headers': headers, 'body': json.dumps({'jsonrpc': '2.0', 'id': 0, 'method': what, 'params': params})})
+                if answer and answer.get('status') == 200 and isinstance(answer.get('body'), str):
                     self.kept[what] = answer['body']
+                    left.remove(what)
+                else:
+                    break
+            if not left:
+                return
+            time.sleep(self.again)
 
     def state(self):
         return {'url': self.resource, 'ais': sorted({g['name'] for g in self.store.read()['logins'] if g['until'] > self.now()})}

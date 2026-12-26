@@ -1,5 +1,5 @@
-import { lesson, rise, BASE, DOWN, symmetric } from '../kit.js?v=0.20.76';
-import { sourced } from '../references.js?v=0.20.76';
+import { lesson, rise, BASE, DOWN, symmetric } from '../kit.js?v=0.20.77';
+import { sourced } from '../references.js?v=0.20.77';
 
 export default lesson({
   id: 'cactus', name: '仙人掌手臂', english: 'Cactus arms', duration: 18,

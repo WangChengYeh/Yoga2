@@ -26,6 +26,11 @@ test('issue 2440: each way round the list is seen: another name of the window, a
   for (const bad of ["self.fetch('/x')", 'top.x()', 'new Image()', "document.title='x'", "export * from 'https://a.b/c.js'", "import './other.js'", "import { FileLoader } from 'three'", "import * as THREE from 'three'; new THREE.TextureLoader()", "import * as THREE from 'three'; new THREE['Texture' + 'Loader']()", "import * as THREE from 'three'; const { ImageLoader } = THREE", "(() => 1).constructor('x')()", "[]['constructor']", "const a = '//a.b/c.png'", 'const a = `https://a.b/${1}`', "import('three')", 'import.meta.url', 'requestAnimationFrame(() => {})', 'new Worker("x")', "import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'"]) assert.notDeepEqual(reachesFor(bad), [], bad);
   for (const good of ["import * as THREE from 'three'; import { box } from './kit.js?v=0.20.1'; export const a = new THREE.Mesh(box(1), 2), b = Math.sin(1), c = 'window', d = { fetch: 1 }.fetch;", "export const talk = '左邊 // 右邊';"]) assert.deepEqual(reachesFor(good), [], good);
 });
+test('issue 2507: the example building of every interface passes the same list (the slow test puts each on the map, only after a merge)', () => {
+  const from = new URL('./fixtures/building-api/', import.meta.url); let seen = 0;
+  for (const f of readdirSync(from, { recursive: true }).filter(f => f.endsWith('.js'))) { seen++; assert.deepEqual(reachesFor(readFileSync(new URL(f.replaceAll('\\', '/'), from), 'utf8')), [], f); }
+  assert.ok(seen >= 40);
+});
 test('a story: what a key does not say stays, turns go the short way, a mistake is told in words', async () => {
   const k = fillKeys([at(0, 'stand', { x: 1, face: 170 }), at(1, 'wave'), at(2, 'stand', { face: -170 })]);
   assert.deepEqual([k[1].x, k[1].face, k[2].face], [1, 170, 190]);

@@ -108,11 +108,11 @@ test('issue 2271: the switch: nothing without an app; off until pressed; the key
   const document = { getElementById: id => (els[id] ??= make()), body: { classList: { toggle: (c, on) => (on ? body.add(c) : body.delete(c)) } } };
   assert.equal(setupRemoteSwitch({ document, ask: null }), null);
   const asked = [], logs = [], copied = []; let on = false;
-  let agrees = false; setupRemoteSwitch({ document, consent: async () => agrees, ask: async (what, typed) => { asked.push(what); if (what === 'on') assert.equal(typed, AGREED); if (what === 'on') on = true; if (what === 'off') on = false; return { on, address: 'http://10.0.0.2:47200', key: 'SECRET' }; }, copy: async t => { copied.push(t); return true; }, onRuntime: (t, d) => logs.push([t, d]) });
+  let agrees = false; setupRemoteSwitch({ document, consent: async () => agrees, ask: async (what, typed) => { asked.push(what); if (what === 'on') assert.equal(typed, AGREED); if (what === 'on') on = true; if (what === 'off') on = false; return { on, address: 'https://10.0.0.2:47200', key: 'SECRET' }; }, copy: async t => { copied.push(t); return true; }, onRuntime: (t, d) => logs.push([t, d]) });
   const settle = () => new Promise(r => setTimeout(r)); await settle(); assert.deepEqual(asked, ['look']); assert.equal(els['remote-toggle'].checked, false); assert.equal(els['remote-details'].hidden, true); assert.equal(body.has('remote-on'), false);
   els['remote-toggle'].checked = true; els['remote-toggle'].fire('change'); await settle(); assert.deepEqual(asked, ['look'], 'not agreed: the phone is not even asked'); assert.equal(els['remote-toggle'].checked, false);
   agrees = true; els['remote-toggle'].checked = true; els['remote-toggle'].fire('change'); await settle(); assert.equal(els['remote-details'].hidden, false); assert.ok(body.has('remote-on')); assert.doesNotMatch(els['remote-key'].textContent, /SECRET/);
-  els['remote-key-show'].fire('click'); assert.equal(els['remote-key'].textContent, 'SECRET'); els['remote-copy'].fire('click'); await settle(); assert.equal(copied[0], introduction({ address: 'http://10.0.0.2:47200', key: 'SECRET' }));
+  els['remote-key-show'].fire('click'); assert.equal(els['remote-key'].textContent, 'SECRET'); els['remote-copy'].fire('click'); await settle(); assert.equal(copied[0], introduction({ address: 'https://10.0.0.2:47200', key: 'SECRET' }));
   els['remote-toggle'].checked = false; els['remote-toggle'].fire('change'); await settle(); assert.equal(body.has('remote-on'), false); assert.doesNotMatch(JSON.stringify(logs), /SECRET/);
   assert.match(readFileSync(new URL('../src/index.html', import.meta.url), 'utf8'), /id="remote-details" hidden data-html2canvas-ignore/, 'not in a report\'s picture');
 });
@@ -123,7 +123,7 @@ test('issue 2271: a phone on no Wi-Fi has no address: nothing to copy, and the l
   setupRemoteSwitch({ document, ask: async () => ({ on: true, address, key: 'K', ...(address ? {} : { problem: '手機沒有連上 Wi-Fi' }) }), copy: async t => { copied.push(t); return true; } }); await settle();
   assert.equal(els['remote-copy'].disabled, true); assert.match(els['remote-status'].textContent, /Wi-Fi/); assert.equal(els['remote-address'].textContent, '還沒有');
   els['remote-copy'].fire('click'); await settle(); assert.deepEqual(copied, [], 'the person\'s first try, 2026-12-25: 「這個沒辦法連」, an empty address was copied');
-  address = 'http://192.168.1.5:47200'; els['remote-copy'].fire('click'); await settle(); await settle(); assert.equal(copied.length, 1); assert.match(copied[0], /位置：http:\/\/192\.168\.1\.5:47200\n/); assert.equal(els['remote-copy'].disabled, false);
+  address = 'https://192.168.1.5:47200'; els['remote-copy'].fire('click'); await settle(); await settle(); assert.equal(copied.length, 1); assert.match(copied[0], /位置：https:\/\/192\.168\.1\.5:47200\n/); assert.equal(els['remote-copy'].disabled, false);
 });
 test('issue 2297: an AI\'s own app is told which commands only look, and that none deletes or reaches outside', () => {
   for (const t of REMOTE_TOOLS) assert.deepEqual(t.annotations, { readOnlyHint: /^(get_|is_speaking|list_|describe_screen|screenshot|camera_picture)/.test(t.name), destructiveHint: false, openWorldHint: false }, t.name);

@@ -136,11 +136,18 @@ ChengYeh（2026-12-26）：「我们应该要支援整个是混音的」。使�
 | `GET /context`、`/pose`、`/talk`、`/camera` | 完整資料、姿勢、說過的話、相機畫面（JPEG，長邊最多 768） |
 | `POST /mcp` | MCP，Streamable HTTP，回答一律是 JSON，不開串流、沒有 session |
 
-MCP 接兩代：[2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)（每個要求自己帶版本，`server/discover`）和 2025 的三版（先 `initialize`）。用 Claude Code 接：
+MCP 接兩代：[2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)（每個要求自己帶版本，`server/discover`）和 2025 的三版（先 `initialize`）。
 
-```
-claude mcp add --transport http yoga http://<手機的位置>:47200/mcp --header "Authorization: Bearer <key>"
-```
+### 同一個 Wi-Fi 怎麼接（HTTPS）
+
+只有 HTTPS，沒有 HTTP。憑證是手機自己做的，不用網域也不用錢，所以電腦要先信任它一次。選單的「複製」把下面整段連憑證和 key 一起放進去，貼到終端機就好：
+
+1. 把憑證存成 `~/.yoga2-phone.pem`。它不是秘密，也開不了任何東西。
+2. 加這個連線：`claude mcp add --transport http yoga https://<手機的位置>:47200/mcp --header "Authorization: Bearer <key>"`
+3. 用信任它的方式打開 Claude Code：`NODE_EXTRA_CA_CERTS=~/.yoga2-phone.pem claude`。想每次都有，就寫進 `~/.claude/settings.json` 的 `env`（那裡要寫完整路徑，不能用 `~`）。
+
+curl 用 `--cacert ~/.yoga2-phone.pem`；Node 的程式一樣用 `NODE_EXTRA_CA_CERTS`。**不要裝進系統，也不要關掉憑證檢查。** 手機換了位址，再按一次「複製」改第 2 步就好，憑證不用再存；重裝 App 或換手機才要。
+
 
 指令只有一份清單，在 `src/flow/remote-commands.js`；REST、MCP 和說明都從它來，加指令只改那裡。每個指令走的路和按按鈕、說口令一樣；小鎮和關卡的直接用教練原本的工具（`src/coach/talk/coach-tools.js`）。
 
@@ -153,19 +160,20 @@ claude mcp add --transport http yoga http://<手機的位置>:47200/mcp --header
 | 預設關著，只有使用者能開 | iPhone `ios/Yoga2/RemoteServer.swift`；Android `RemoteBridge.java` |
 | 只收同一個 Wi-Fi：從 Wi-Fi 的位址進來、對方在同一個網段。行動網路、VPN、別的網段不收 | `RemoteGuard.onWiFi` |
 | 帶 `Origin` 的（瀏覽器裡的網頁）和 `Host` 不是這支手機位置的，403 | `RemoteGuard.refuses` |
+| 只有 HTTPS（TLS 1.2 以上），http 連不上。手機自己做一張根憑證（10 年，只做一次），再替現在的 Wi-Fi 位址簽一張；位址變了就重簽。根憑證只能替位址作保，不能替任何網域作保；兩把私鑰只在這支手機的鑰匙圈 | iPhone `PhoneCertificate.swift`、`RemoteServer.swift` 的 `RemoteCertificate` |
 | 沒有 key 或不對，401，內容不讀 | 同上 |
 | key 在手機上產生（約 128 位元），只存在這支手機：iPhone 在鑰匙圈，Android 在 App 自己、不會備份也不會搬到新手機的資料夾（`getNoBackupFilesDir`）。不進日誌、除錯包和截圖；頁面上蓋著，按了才看得到 | `RemoteKey`、`src/devices/platform/remote-switch.js` |
 | 標頭最多 16 KB、內容 64 KB、同時 8 個、每個 30 秒 | `RemoteGuard`、`RemoteServer` |
 
 兩支手機的規則是同一套，各寫一份：`ios/Yoga2/RemoteGuard.swift` 和 `android/…/RemoteGuard.java`，改一份就要改另一份。Android 的測試真的把 server 開起來、連進去試（`tests/java/RemoteServerTest.java`）；真手機用 `scripts/android-remote-test.mjs`。Android 關掉開關或離開畫面時，正在連的也馬上切斷。
 
-**知道的限制**：是 http，沒有加密：同一個 Wi-Fi 裡有心的人看得到 key，**也看得到經過的相機畫面和說過的話**，所以只在自己的 Wi-Fi 開。經過主機的那條路有加密。
+**知道的限制**：電腦沒有信任憑證就連不上，不會改走沒加密的路。0.20.76 和更舊的 App 是 http，沒有加密。
 
 ## 原生端和頁面怎麼接
 
 原生端只有開關、key、Wi-Fi 的規則和收發，不懂指令。
 
-- 頁面 → 原生：`look`、`on`、`off`、`new-key`，回 `{ on, address, key, problem }`。iPhone 是 `messageHandlers.yoga2Remote`；Android 是 `Yoga2RemoteNative.ask(字, 打的字, 號碼)`，回 JSON 文字；回 `{"later":true}` 的，答案之後照號碼送到 `window.__yoga2Remote.later`。
+- 頁面 → 原生：`look`、`on`、`off`、`new-key`，回 `{ on, address, key, certificate, problem }`（`certificate` 是根憑證，PEM）。iPhone 是 `messageHandlers.yoga2Remote`；Android 是 `Yoga2RemoteNative.ask(字, 打的字, 號碼)`，回 JSON 文字；回 `{"later":true}` 的，答案之後照號碼送到 `window.__yoga2Remote.later`。
 - 原生 → 頁面：`await window.__yoga2Remote.handle({ method, path, headers, body })`，回 `{ status, type, body, base64?, headers? }`。`headers` 的名字用小寫，不含 `authorization`。不能等 promise 的 WebView 叫 `handleFor(號碼, 要求)`，回答從 `Yoga2RemoteNative.answer(號碼, JSON 文字)` 來。
 - 頁面還沒載好（包括換課程）：回 503；經過主機時，做指令的回答改成 MCP 的「正在載入，等 5 到 20 秒」（`isError`），AI 看得懂。
 
