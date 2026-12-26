@@ -61,6 +61,8 @@ public class RemoteServerTest {
             me[0].answer(n, new RemoteServer.Answer(200, "application/json", ("{\"said\":\"" + body + "\"}").getBytes(StandardCharsets.UTF_8), Map.of("MCP-Protocol-Version", "x", "Bad", "a\r\nInjected: 1")));
         };
         RemoteServer server = me[0] = new RemoteServer(net::get, RemoteServerTest::shown, () -> KEY, page, LONGEST);
+        // Once with time to spare: what Java loads for its first TLS connection is not to count against the three seconds below.
+        RemoteServer warm = new RemoteServer(net::get, RemoteServerTest::shown, () -> KEY, page, 60_000); warm.start(0); try (SSLSocket s = call(CA, warm.port())) { s.setSoTimeout(60_000); s.startHandshake(); } warm.stop();
         same(server.port(), 0, "off until started");
         if (!server.start(0)) throw new AssertionError("no port");
         int port = server.port(); String host = "Host: 127.0.0.1:" + port + "\r\n", key = "Authorization: Bearer " + KEY + "\r\n", get = "GET /state HTTP/1.1\r\n";
