@@ -1,5 +1,6 @@
 // The coach's file, taken down, put on and gone back from by the AI that is let in (issue 2477): flow/remote-coach.js over the 換教練 card's own road.
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { createRemoteCoach, PIECE } from '../src/flow/remote-coach.js';
 import { createCoachSwitch, createCoachStore, setCoachWearer, AFTER_SHOW } from '../src/coach/model/coach-glb.js';
@@ -43,4 +44,11 @@ test('issue 2150: in a show the AI is answered at once that she is kept and put 
   const soon = p => Promise.race([p, new Promise(done => setTimeout(done, 200, { ok: false, text: 'still waiting' }))]);
   for (const r of [await soon(coach.add({ name: 'one.glb', data: b64(glb(9)) })), await soon(coach.restore('luna')), await soon(coach.restore('previous'))]) assert.deepEqual([r.ok, r.text], [true, AFTER_SHOW]);
   assert.equal((await store.load()).name, 'one.glb'); show = false; setCoachWearer(null);
+});
+
+test('issue 2150: a store app takes no coach from an address (issue 1656), only in parts; the owner\'s own version does', async () => {
+  const store = memory(), change = createCoachSwitch({ store, load: async () => {}, wear: () => async () => {} }); let own = false, asked = 0; const coach = createRemoteCoach({ store, change, byAddress: () => own, fetchFile: async () => { asked++; return glb(9).buffer; } });
+  const no = await coach.add({ url: 'https://a.example/b.glb' }); assert.equal(no.ok, false); assert.match(no.error, /不從網址下載.*data/); assert.equal(asked, 0, 'nothing is fetched'); assert.equal((await coach.add({ data: b64(glb(9)) })).ok, true);
+  own = true; assert.equal((await coach.add({ url: 'https://a.example/b.glb' })).ok, true); assert.equal(asked, 1);
+  assert.match(readFileSync('src/flow/remote.js', 'utf8'), /createRemoteCoach\(\{ byAddress: \(\) => Boolean\(cloud\?\.offered\) \}\)/);
 });

@@ -8,7 +8,7 @@ export const PIECE = 30000 /* bytes in one part: as base64 it fits what the phon
 const encode = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192)); return btoa(s); };
 const decode = text => { try { return Uint8Array.from(atob(text), c => c.charCodeAt(0)); } catch { return null; } };
 
-export function createRemoteCoach({ store = createCoachStore(), change = createCoachSwitch({ store }), luna = () => net.get(coachUrl(), { what: 'Coach' }), fetchFile = url => net.get(url, { what: 'Coach' }) } = {}) {
+export function createRemoteCoach({ store = createCoachStore(), change = createCoachSwitch({ store }), luna = () => net.get(coachUrl(), { what: 'Coach' }), fetchFile = url => net.get(url, { what: 'Coach' }), byAddress = () => true /* a store app takes nothing from an address (RULES.md 自訂內容, issue 1656): in parts only */ } = {}) {
   // A show has her: she is changed when it is over, but the AI is answered now (a request waits only so long). → { later: what to say, or '', done }
   const soon = run => new Promise((answer, no) => { run(words => answer({ later: words })).then(done => answer({ later: '', done }), no); });
   let parts = [], got = 0, out = null; // out: the file that is being taken down { name, bytes }
@@ -24,6 +24,7 @@ export function createRemoteCoach({ store = createCoachStore(), change = createC
     },
     async add({ url, name = 'coach.glb', data, part = 1, of = 1 }) {
       if (url) {
+        if (!byAddress()) return { ok: false, error: '這個版本不從網址下載檔案。請改成分段用 data 送。' };
         if (!/^https:\/\/\S+$/.test(url)) return { ok: false, error: '網址要是 https:// 開頭。' }; let bytes;
         try { bytes = await fetchFile(url); } catch (error) { return { ok: false, error: `下載不了：${String(error?.message || error).slice(0, 120)}。那個網站可能不讓 App 直接拿檔案，改成分段用 data 送。` }; }
         return (bytes.byteLength ?? bytes.size) > MOST_BYTES ? { ok: false, error: '檔案太大：最多 30 MB。' } : put(bytes, name);
