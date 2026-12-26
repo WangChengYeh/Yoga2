@@ -17,8 +17,9 @@ export function validHintExplanation(text){
  return s;
 }
 const key=h=>h?`${h.context?.scope}:${h.context?.generation}:${h.id}`:null;
-/** Judging the pose comes before explaining it: the AI and the camera take turns at the one place (devices/gpu/scheduler.js), and while the AI
- *  answers nothing is judged, warnings neither. It is asked only on a device whose own last answer took no longer than this. */
+/** The AI explains a correction only where this device's own last answer took no longer than this. Slower, its words come when the pose has changed
+ *  already, and the 3D is drawn 15 times a second all that time (devices/gpu/scheduler.js profile). The camera goes on being judged meanwhile
+ *  (issue 2366), so that is no reason any more (issue 2659). OnePlus takes 1.5 to 4 s, a Pixel 7 6 to 10: neither explains, and the menu says so. */
 export const EXPLAIN_WITHIN_MS=1000;
 /** Not seen for this long, and in more than one reading: she is no longer in front of the camera. */
 export const UNSEEN_MS=1200;
