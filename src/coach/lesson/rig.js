@@ -523,7 +523,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
   // On all fours her hands and knees stay where they bear her, whatever her back does (貓牛式): her rounded back is 11 cm shorter, and both slid over the mat
   // at every breath. How far apart they are and where her hands lie with a level back, this coach's own: measured once.
   const FOURS = Object.freeze({ on: 1, trunk: 8, arch: 0, head: 0, thigh: -90, knees: 0, shin: -180, foot: -180, arm: -90, forearm: -90, hand: 0 });
-  const onFours = (f) => (f.plant ? 0 : flatHand(f) * shinDown(f) * part01((25 - Math.abs(f.thigh + 90)) / 20) * part01((25 - Math.abs(f.arm + 90)) / 20));
+  const onFours = (f) => (f.plant ? 0 : flatHand(f) * shinDown(f) * (1 - THREE.MathUtils.smoothstep(Math.abs(f.thigh + 90), 0, 60)) * (1 - THREE.MathUtils.smoothstep(Math.abs(f.arm + 90), 0, 60)));
   let fours = null;
   function foursAt(fwd) { const mean = (list) => list.reduce((m, b) => m + b.getWorldPosition(end).dot(fwd), 0) / list.length; return { hand: mean(arms.map((a) => a.hand)), knee: mean(legs.map((l) => l.leg)) }; }
   function levelFours(fwd, stood) {

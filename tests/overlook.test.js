@@ -54,3 +54,8 @@ test('issue 2070: from her own eyes no rail, post or telescope of the deck lies 
     assert.equal(solid(TOWN_VIEW.from + 1), 0); assert.ok(solid(TOWN_VIEW.to + 1) > 0, 'the railing is there again');
   } finally { globalThis.document = was; }
 });
+test('issue 2150: nothing of the lift throws a shadow on the town under her: a black block slid over road, trees and beach on the way up', async () => {
+  const { default: venue } = await import('../src/venues/tower.js'), v = await venue.build({ THREE, quality: 'normal' }), high = []; v.update({ t: 11 });
+  v.group.traverse(o => { if (o.isMesh && o.castShadow && o.parent.name !== 'Yoga2Telescope') { const b = new THREE.Box3().setFromObject(o); high.push([o.name, o.geometry.type, ...b.min.toArray().concat(b.max.toArray()).map(n => +n.toFixed(1))].join(' ')); } });
+  assert.deepEqual(high, []); v.dispose();
+});

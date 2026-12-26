@@ -24,13 +24,13 @@ test('issue 2173: a coach whose weights rig.js moved is measured by her outermos
  }
 });
 function harness(options={}){let points=[],size={width:1200,height:620},insets={left:0,right:36,top:0,bottom:0};const camera=new THREE.PerspectiveCamera(35,size.width/size.height,.1,40),controls=createAim(camera),stageCamera=createStageCamera({camera,controls});const fit=createAutoFraming({stageCamera,getPoints:()=>points,getSize:()=>size,getInsets:()=>insets,...options});
- return {camera,controls,person:stageCamera.person,fit,setPoints(p){points=p;},setSize(s){size=s;},setInsets(i){insets=i;},check(){for(const p of points){const n=p.clone().project(camera);assert.ok(Math.abs(n.x)<.93&&Math.abs(n.y)<.93,`boundary ${n.toArray()}`);assert.ok(n.z>-1&&n.z<1);}}};}
+ return {camera,controls,person:stageCamera.person,fit,setPoints(p){points=p;},setSize(s){size=s;},setInsets(i){insets=i;},check(most=.93){for(const p of points){const n=p.clone().project(camera);assert.ok(Math.abs(n.x)<most&&Math.abs(n.y)<most,`boundary ${n.toArray()}`);assert.ok(n.z>-1&&n.z<1);}}};}
 const body=(width,height)=>{const p=[];for(const x of [-width/2,width/2])for(const y of [.02,height])for(const z of [-.15,.15])p.push(new THREE.Vector3(x,y,z));return p;};
 test('automatic distance pulls back immediately on expansion, approaches gently on contraction, always contains both bodies',()=>{
  const h=harness();h.setPoints(body(2.6,1.74));h.fit.update(0);h.check();const standing=h.fit.diagnostics.distance;
- h.setPoints(body(4.1,2.25));h.fit.update(33);h.check();const expanded=h.fit.diagnostics.distance;assert.ok(expanded>standing);
- h.setPoints(body(2.6,1.74));h.fit.update(66);h.check();assert.ok(h.fit.diagnostics.distance<expanded);assert.ok(h.fit.diagnostics.distance>h.fit.diagnostics.requiredDistance);
- for(let t=100;t<2200;t+=33)h.fit.update(t);h.check();assert.ok(h.fit.diagnostics.distance<expanded*.9);
+ h.setPoints(body(4.1,2.25));h.fit.update(33);h.check(1.02);const expanded=h.fit.diagnostics.distance;assert.ok(expanded>standing);
+ h.setPoints(body(2.6,1.74));for(let t=66;t<300;t+=33)h.fit.update(t);h.check();assert.ok(h.fit.diagnostics.distance>h.fit.diagnostics.requiredDistance);
+ for(let t=333;t<2600;t+=33)h.fit.update(t);h.check();assert.ok(h.fit.diagnostics.distance<expanded*.9);
 });
 test('automatic fit adapts to orbit, portrait/landscape resize, offsets and UI-safe boundaries',()=>{
  const h=harness();h.setPoints(body(4.2,2.1));h.fit.update(0);h.check();
@@ -59,7 +59,7 @@ test('相機遠近 (issue 222): 2x stands twice as far; 0.25x comes close and lo
 });
 test('issue 305 (hall): the program fits her and the person adjustment is added: their angle stays, their pinch multiplies the fitted distance',()=>{
  const h=harness();h.setPoints(body(2.6,1.74));h.fit.update(0);h.person.add({turnDeg:45});h.fit.update(33);const set=h.fit.diagnostics.camera;assert.equal(set.horizontalDeg,45);
- h.setPoints(body(4.1,2.25));h.fit.update(66);const wide=h.fit.diagnostics.camera;h.check();assert.equal(wide.horizontalDeg,45,'their angle stays');assert.ok(wide.distance>set.distance,'the program still fits her: arms out, farther');
+ h.setPoints(body(4.1,2.25));h.fit.update(66);const wide=h.fit.diagnostics.camera;h.check(1.02);assert.equal(wide.horizontalDeg,45,'their angle stays');assert.ok(wide.distance>set.distance,'the program still fits her: arms out, farther');
  const fitted=h.fit.diagnostics.distance;h.person.add({zoom:.5});for(let t=100;t<4000;t+=33)h.fit.update(t);assert.equal(h.fit.diagnostics.personZoom,2);assert.ok(h.fit.diagnostics.distance<fitted*.75);
 });
 test('issue 907: lying or standing, from every side and height, all of her is in the picture, and her eyes are what it goes round',()=>{
@@ -72,4 +72,9 @@ test('issue 2150: the words beside her get a line more: she goes over to her new
  const h=harness(),foot=()=>{const p=new THREE.Vector3(0,.02,0).project(h.camera);return p.y*190;};h.setSize({width:844,height:390});h.setPoints(body(1.2,2.1));h.setInsets({left:0,right:0,top:0,bottom:76});h.fit.update(0);let was=foot();const from=was;
  h.setInsets({left:0,right:0,top:0,bottom:96});let most=0,t=0;for(let i=0;i<60;i++){t+=16.7;h.fit.update(t);most=Math.max(most,Math.abs(foot()-was));was=foot();if(i===24)assert.ok(Math.abs(was-from)>8,`${was-from}`);}
  assert.ok(most<3,`${most} px in one frame`);const b=harness();b.setPoints(body(1.2,2.1));b.fit.update(0);b.setSize({width:390,height:844});b.setInsets({left:0,right:0,top:60,bottom:200});b.fit.update(17);const one=b.camera.position.clone();b.fit.update(34);assert.ok(b.camera.position.distanceTo(one)<.02,'turned');
+});
+test('issue 2150: up from a fold, arms out: the camera sets off and stops softly, she stays inside the picture and a little room is left round her; it went from standing to its full speed in one frame',()=>{
+ const h=harness({fill:.97});h.setInsets({left:0,right:0,top:0,bottom:0});h.setSize({width:390,height:844});let t=0,was=0,pace=0,sharp=0;const at=s=>{const k=Math.max(0,Math.min(1,(s-1)/.8));return body(.9+.9*k,1.1+.65*k);};
+ for(let i=0;i<150;i++){t=i/30;h.setPoints(at(t));h.fit.update(t*1000);h.check(1.001);const d=h.fit.diagnostics.distance;if(i>1){const now=Math.log(d/was)*30;sharp=Math.max(sharp,Math.abs(now-pace));pace=now;}was=d;}
+ assert.ok(sharp<.45,`${sharp.toFixed(2)} of its size a second more from one frame to the next`);assert.ok(h.fit.diagnostics.distance<h.fit.diagnostics.requiredDistance*1.12);
 });

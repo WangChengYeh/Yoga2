@@ -78,7 +78,7 @@ src/show-kit/scan.js      場地共用的程式（Avatar 的 scan.js：掃描材
 src/coach/show/show-rig.js           把 Avatar demo 的姿勢寫法套到 Yoga2 的教練骨架（見下）
 src/flow/play-levels.js        每個階段要做的事：載入場地、表演、換課程、過關、回地圖
 src/coach/roam/road.js               車子的 ㄇ 形馬路：中心線、離馬路多遠、她能走到哪裡（純函式）
-src/coach/roam/taxi-stops.js         三個計程車站牌（北站、南站、山頂站）：位置、樣子、點到了沒有
+src/coach/roam/taxi-stops.js         三個計程車站牌（北站、南站、山頂站）：位置、樣子（斜 45 度，從路上和街上都看得到字）、點到了沒有
 src/coach/roam/taxi-ride.js          坐計程車：走過去、等車、上車、三站一直繞、在人說的那一站下車
 src/coach/roam/mountains.js          馬路外側的山壁、山坡和松樹
 src/coach/roam/play-world.js         地圖：草地、小鎮的路、樹、石頭、方位牌

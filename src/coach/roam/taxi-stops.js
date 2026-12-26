@@ -26,7 +26,8 @@ export const STOPS = Object.freeze({ west: stop('west', '北站', -1), east: sto
 const standing = id => (id === 'hill' ? { on: 'up', s: ROAD_UP.long } : { on: 'loop', s: STOPS[id].s }), lap = order => order.reduce((m, id, i) => m + wayTo(standing(id), STOPS[order[(i + 1) % order.length]].s), 0);
 export const ROUND = Object.freeze([['west', 'hill', 'east'], ['west', 'east', 'hill']].sort((a, b) => lap(a) - lap(b))[0]);
 export const nextStop = id => ROUND[(ROUND.indexOf(id) + 1) % ROUND.length];
-export const SIGN = Object.freeze({ w: 1.5, h: 1, y: 2.5, top: 3.05 });
+// Turned half way between the road and the street: read from the taxi and from the town's own views, where it was a line, edge on.
+export const SIGN = Object.freeze({ w: 1.5, h: 1, y: 2.5, top: 3.05, turn: Math.PI / 4 });
 
 function face() {
   const c = globalThis.document?.createElement('canvas'), g = c?.getContext?.('2d'); if (!g) return null;
@@ -43,7 +44,7 @@ export function createTaxiStops({ lowPower = false } = {}) {
   const map = face(), front = new THREE.MeshBasicMaterial(map ? { map } : { color: 0xffc400 }), dark = new THREE.MeshStandardMaterial({ color: 0x3b4246, roughness: .6, metalness: .4 }), yellow = new THREE.MeshBasicMaterial({ color: 0xffc400, transparent: true, opacity: .9, depthWrite: false });
   const board = new THREE.PlaneGeometry(SIGN.w, SIGN.h), back = new THREE.BoxGeometry(SIGN.w + .08, SIGN.h + .08, .06), post = new THREE.CylinderGeometry(.05, .06, SIGN.y - SIGN.h / 2, 8), ring = new THREE.RingGeometry(.42, .58, 28).rotateX(-Math.PI / 2), signs = {};
   for (const at of Object.values(STOPS)) {
-    const sign = new THREE.Group(); sign.name = `Yoga2TaxiStop-${at.id}`; const y = at.y || 0; sign.position.set(at.sign[0], y, at.sign[1]);
+    const sign = new THREE.Group(); sign.name = `Yoga2TaxiStop-${at.id}`; const y = at.y || 0; sign.position.set(at.sign[0], y, at.sign[1]); sign.rotation.y = SIGN.turn;
     const add = (g, m, x, y, z, turn = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.rotation.y = turn; sign.add(o); return o; };
     add(post, dark, 0, (SIGN.y - SIGN.h / 2) / 2, 0).castShadow = !lowPower; add(back, dark, 0, SIGN.y, 0).castShadow = !lowPower;
     add(board, front, 0, SIGN.y, .035); add(board, front, 0, SIGN.y, -.035, Math.PI);
@@ -54,7 +55,7 @@ export function createTaxiStops({ lowPower = false } = {}) {
   function hit(x, y, camera, high, blockers) {
     for (const at of Object.values(STOPS)) {
       const [sx, sz] = at.sign, foot = at.y || 0; middle.set(sx, foot + SIGN.y, sz);
-      const corner = (i, v) => v.set(sx + (i & 1 ? .5 : -.5) * SIGN.w, foot + (i & 2 ? SIGN.top : 0), sz + (i & 4 ? .1 : -.1));
+      const corner = (i, v) => { const a = (i & 1 ? .5 : -.5) * SIGN.w, b = i & 4 ? .1 : -.1; return v.set(sx + a * Math.cos(SIGN.turn) + b * Math.sin(SIGN.turn), foot + (i & 2 ? SIGN.top : 0), sz - a * Math.sin(SIGN.turn) + b * Math.cos(SIGN.turn)); };
       if (tapped({ camera, x, y, high, corner, middle, near: .1, blockers, itself: signs[at.id] })) return at.id;
     }
     return null;

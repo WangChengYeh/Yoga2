@@ -111,9 +111,10 @@ export function observeStageInsets({document,viewport,Observer=globalThis.Resize
 // The lesson's own shot: in front of her, her whole body as large as the picture allows between the bars (getInsets), from
 // whichever side the person looks (issue 305). The person's change is laid over it as everywhere (round-eyes.js).
 // getEyes: where hers are. Walls stop it as everywhere (stageCamera.walls).
+const AHEAD=1.06,AWAY=14,NEARER=3; // how much farther than her size asks, and how fast it goes there (per second)
 export function createAutoFraming({stageCamera,getPoints,getSize,getInsets=()=>({left:0,right:0,top:0,bottom:0}),fill=.92,getEyes=()=>null}){
  const {camera}=stageCamera,box=new THREE.Box3(),size3=new THREE.Vector3(),middle=new THREE.Vector3(),eyes=new THREE.Vector3(),want=new THREE.Vector3(),back=new THREE.Vector3(),right=new THREE.Vector3(),up=new THREE.Vector3(),offset=new THREE.Vector3(),front=new THREE.Vector3(),way=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0);
- let initialized=false,last=null,frames=0,fitted=null,lastRequired=null,lastCount=0,out=null,zoomed=1,room=null;
+ let initialized=false,last=null,frames=0,fitted=null,speed=0,lastRequired=null,lastCount=0,out=null,zoomed=1,room=null;
  const relative=()=>{const o=camera.position.clone().sub(stageCamera.target),flat=Math.hypot(o.x,o.z),deg=r=>Math.round(r*180/Math.PI);return {horizontalDeg:deg(Math.atan2(o.x,o.z)),heightDeg:deg(Math.atan2(o.y,flat)),distance:+o.length().toFixed(2),fov:camera.fov,y:+camera.position.y.toFixed(2),flat:+flat.toFixed(2)};}; // fov, y, flat: how far below her face the lens is (issue 457)
  // A wall is nearer than the distance she needs: the camera stays before it and the lens is wider, so she is as large as was asked.
  const lens=k=>{stageCamera.magnify=k;stageCamera.project();};
@@ -135,9 +136,10 @@ export function createAutoFraming({stageCamera,getPoints,getSize,getInsets=()=>(
   const {turnDeg,upDeg}=stageCamera.person.value,at=[eyes.x,eyes.y,eyes.z],fit=()=>{right.crossVectors(UP,back).normalize();up.crossVectors(back,right).normalize();let d=camera.near*2;for(const p of points){offset.subVectors(p,middle);const z=offset.dot(back);d=Math.max(d,z+Math.abs(offset.dot(right))/(tanX*fx),z+Math.abs(offset.dot(up))/(tanY*fy),z+camera.near*2);}return d;};
   const tilt=Math.max(-TOP,Math.min(TOP,upDeg*Math.PI/180)),side=turnDeg*Math.PI/180;back.set(Math.cos(tilt)*Math.sin(side),Math.sin(tilt),Math.cos(tilt)*Math.cos(side));
   let required=0;for(let i=0;i<6;i++){required=fit();front.set(middle.x,middle.y,middle.z+required).sub(eyes).normalize();const el=Math.max(-TOP,Math.min(TOP,Math.asin(front.y)+tilt)),az=Math.atan2(front.x,front.z)+side;way.set(Math.cos(el)*Math.sin(az),Math.sin(el),Math.cos(el)*Math.cos(az));back.copy(way).multiplyScalar(fromEyes(way,required)).add(eyes).sub(middle).normalize();}
-  fitted=!initialized||required>fitted?required:fitted+(required-fitted)*(1-Math.exp(-dt*3));const far=fromEyes(way,fitted);
+  // Her body needs more room all at once (up from a fold, arms out): the camera sets off and stops softly, a little ahead (AHEAD), and in between she may reach into the margin that fill leaves, never past it.
+  if(!same){fitted=required*AHEAD;speed=0;}else{const goal=required*AHEAD,n=Math.max(1,Math.ceil(dt*120)),h=dt/n;for(let i=0;i<n;i++){const w=goal>fitted?AWAY:NEARER;speed+=(w*w*(goal-fitted)-2*w*speed)*h;fitted+=speed*h;}fitted=Math.max(fitted,required*(1+fill)/2);}const far=fromEyes(way,fitted);
   out=stageCamera.laid({pos:at.map((v,i)=>v+front.getComponent(i)*far),target:middle.toArray(),aim:middle.toArray()},at);zoomed=out.r/out.cut/far;
   stageCamera.stand(out);const deep=out.r+box.getSize(size3).length()+2;if(deep>camera.far){stageCamera.far=deep;stageCamera.project();}camera.updateMatrixWorld(true);initialized=true;frames++;lastRequired=required;lastCount=points.length;
   return true;
- },get diagnostics(){return {enabled:true,frames,distance:out&&out.r,requiredDistance:lastRequired,points:lastCount,fill,expansion:'immediate',contraction:'exponential',bounds:'current-avatar-skin-envelope',personZoom:+(1/zoomed).toFixed(2),camera:relative()};}};
+ },get diagnostics(){return {enabled:true,frames,distance:out&&out.r,requiredDistance:lastRequired,points:lastCount,fill,expansion:'soft, inside the margin',contraction:'soft',bounds:'current-avatar-skin-envelope',personZoom:+(1/zoomed).toFixed(2),camera:relative()};}};
 }

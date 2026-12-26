@@ -22,6 +22,7 @@
 //     score   { warm: 7, yoga: 8 }: points for a meter, for a thing each time      opening  { act, tells, say, mood }
 //     gaze    'pose': her head as the poses have it    camera  { tall: from where on an upright phone, push: nearer in the middle of the act, sway }    music: false: none
 //     How the panel and the words look is the app's (devices/bars, style.css): every level is one game, so no building changes it.
+//     talks   'tell': the act (stand, a gesture held, stand) that goes round while she still tells her lines and stands: a long story had her a statue
 //     badges  [{ icon, name, hint, when?, unless?, ending? }] kept over all plays   rests  [{ act, when? }] while it is asked
 //   props   ({ THREE, group, hand, where }) => ({ update(second, { act, at, has, meter }) {} })
 import { fillKeys, at } from './story.js?v=0.20.89';
@@ -33,6 +34,8 @@ export { at };
 const SAY = .24, BREATH = .4; // one character said by a phone's voice, and after it
 // While it is asked, in a play with `rests`: she comes to the pose once and stays in it; only what is between goes round.
 const idle = ({ keys }, e) => { const a = keys[1].t, b = keys.at(-2).t; return e < b || b <= a ? Math.min(e, b) : a + (e - a) % (b - a); };
+// The act of `talks` at p seconds of going round, and, once her last line is said (over seconds ago, it was at p then), the shortest way back to standing.
+const talking = ({ keys, seconds }, p, over = 0) => { const [, a, b, c] = keys.map(k => k.t), q = p % seconds; return !over ? q : q >= c ? seconds - 1e-3 : Math.min(seconds - 1e-3, (q < a ? c - q * (c - b) / a : Math.max(b, q)) + over); };
 const REST = { keys: [at(0, 'stand'), at(2, 'stand')], camera: { at: [0, 1.5, 4.6], look: [0, .62, 0] } };
 
 export function play({ id, venue, name, meters = {}, rounds, acts, endings, poses = {}, props = null, music = null, ...more }) {
@@ -73,7 +76,9 @@ export function play({ id, venue, name, meters = {}, rounds, acts, endings, pose
           const n = now?.n || rest, a = ACTS[n], e = second - from;
           // With lines to read she stays in the act's last pose until they are read, and then stands again.
           const t = now?.tell ? Math.min(a.seconds - 1e-3, e < now.hold ? Math.max(0, e) : now.hold + Math.max(0, e - (now.lasts - a.seconds + now.hold))) : now ? Math.min(Math.max(0, second - from), a.seconds - 1e-3) : more.rests ? idle(a, Math.max(0, e)) : Math.max(0, e) % a.seconds;
-          const f = frameOf(n)(t, aspect, [second, { act: now?.n || null, at: t, part: now ? Math.min(1, e / now.lasts) : 0, mood, has, meter }]);
+          // Still telling, and the act is over with her standing: her hands go on with it.
+          const told = now?.tell?.end ?? Infinity, on = now?.tell && ACTS[more.talks] && e > now.hold && Math.min(e, told) > now.hold && a.keys.at(-2).pose === 'stand', turn = on ? talking(ACTS[more.talks], Math.min(e, told) - now.hold, Math.max(0, e - told)) : 0;
+          const f = frameOf(on ? more.talks : n)(on ? turn : t, aspect, [second, { act: now?.n || null, at: t, part: now ? Math.min(1, e / now.lasts) : 0, mood, has, meter }]);
           return { ...f, caption: now?.tell ? line || '' : now?.caption || '', banner: '', venue: { t: second, act: now?.n || null, at: t, part: now ? Math.min(1, e / now.lasts) : 0, mood, has, meter } };
         },
         dispose: on.dispose,

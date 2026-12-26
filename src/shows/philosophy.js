@@ -13,6 +13,7 @@ const toBoard = (keys, then) => [at(0, 'stand', FRONT), at(.6, 'stand', BOARD), 
 const story = (tells, say, extra = {}) => ({ act: 'tell', gives: { think: 2 }, tells, say, ...extra });
 export default play({
   id: 'philosophy', venue: 'philosophy', name: '哲學課堂', poses,
+  talks: 'tell',
   meters: { think: { name: '思考', start: 0, max: 14 }, body: { name: '身體', start: 0, max: 4 } },
   opening: { act: 'hello', mood: 'joy', tells: 'Luna 站在雅典的廣場，柱廊下的木板寫著：什麼是正義？', say: '歡迎來到雅典！今天我們學蘇格拉底：一直問問題。' },
   rounds: [
@@ -45,8 +46,8 @@ export default play({
     ask: { caption: '問一個問題', camera, keys: toBoard([[1.3, 'toBoard'], [3, 'toBoard'], [3.5, 'stand']], [at(4.7, 'point', FRONT), at(5.8, 'point', FRONT), at(6.5, 'stand', FRONT)]) },
     think: { caption: '想一想', camera, keys: [at(0, 'stand'), at(.8, 'hold'), at(2.6, 'hold'), at(3.3, 'show'), at(4.4, 'stand')] },
     show: { caption: '看這裡', camera, keys: toBoard([[1.3, 'toBoard'], [3.2, 'toBoard'], [3.7, 'stand']], [at(4.4, 'stand', FRONT)]) },
-    proud: { caption: '說得好', camera, keys: [at(0, 'stand'), at(.7, 'show'), at(1.8, 'show'), at(2.5, 'cheer'), at(3.6, 'cheer'), at(4.4, 'stand')] },
-    bow: { caption: '致敬', camera, keys: [at(0, 'stand'), at(.8, 'bow'), at(2.4, 'bow'), at(3.2, 'stand')] },
+    proud: { caption: '說得好', camera, keys: [at(0, 'stand'), at(.7, 'show'), at(1.8, 'show'), at(2.5, 'cheer'), at(3.6, 'cheer'), at(4.4, 'stand'), at(5.4, 'stand')] },
+    bow: { caption: '致敬', camera, keys: [at(0, 'stand'), at(.8, 'bow'), at(2.4, 'bow'), at(3.2, 'stand'), at(4.2, 'stand')] },
     review: { caption: '一起複習', camera, keys: toBoard([[1.3, 'toBoard'], [2.6, 'toBoard'], [3.1, 'stand']], [at(3.8, 'clapOpen', FRONT), at(4.2, 'clap', FRONT), at(4.6, 'clapOpen', FRONT), at(5, 'clap', FRONT), at(5.7, 'stand', FRONT)]) },
     stretch: { caption: '伸展一下', camera, keys: [at(0, 'stand'), at(.8, 'over'), at(2.4, 'over'), at(3.2, 'tree'), at(4.8, 'tree'), at(5.6, 'stand')] },
   },
