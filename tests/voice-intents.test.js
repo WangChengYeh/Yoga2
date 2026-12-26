@@ -255,3 +255,9 @@ test('issue 2612: what people in Taiwan do say in the middle of it stops the les
   for (const t of ['我要裂掉了', '我會被用斷啦', '人家破皮了', '我不能講話了', '蠻喘的，不太好呼吸', '整個呼吸不順暢', '沒辦法繼續了，這樣做起來太吃力了', '我沒有辦法蹲太久，對不起', '哦不行', '老師我死了', '我已經快要感覺不到自己的腿', '現在手沒有力', '我現在手快不行了', '教練，我要抽筋了', '腿在發抖', '我下不去，好痛']) assert.equal(classifyUtterance(t), 'pause', t);
   for (const t of ['手機快不行了', '這樣有沒有力', '沒辦法繼續嗎', '怎麼呼吸比較順', '她的手為什麼沒有力', '好累喔', '太硬了', '呼吸順暢嗎']) assert.notEqual(classifyUtterance(t), t === '好累喔' ? '' : 'pause', t);
 });
+test('issue 2150: her name, or a cry, before the words changes nothing: 「老師我不行了」「教練地震了」 stop, 「老師，沒事了」 goes on; what is said of her does not', () => {
+  for (const t of ['老師我不行了', 'Luna，我撐不住了', '天啊我受不了了', '媽呀受不了了', '老師快幫我', '教練我看不見了']) assert.match(respondToUtterance(t, { state: { ready: true, playing: true, time: 5, speed: 1 } }).reply, /你不舒服嗎/, t);
+  assert.match(respondToUtterance('教練地震了', { state: { ready: true, playing: true, time: 5, speed: 1 } }).reply, /注意安全/);
+  for (const t of ['老師，沒事了', '教練我好多了', 'Luna不痛了']) assert.equal(respondToUtterance(t, { state: { ready: true, playing: false, time: 5, speed: 1 } }).action?.type, 'play', t); assert.equal(howTheyAre('老師，沒事'), 'no');
+  for (const t of ['教練動不了', '教練怪怪的', '老師看不到你', '老師好', '天啊']) assert.notEqual(classifyUtterance(t), 'pause', t); assert.equal(wellAgain('老師好'), false);
+});
