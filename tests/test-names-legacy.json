@@ -608,8 +608,6 @@
 "play-motion.test.js :: turn left 90: the coach's left is the east (+x); then forward goes east",
 "play-motion.test.js :: map directions, and back to the mat facing the camera",
 "play-motion.test.js :: the coach stays on the map; stop clears the queue; jump goes up and lands",
-"play-motion.test.js :: dance moves the arms over time",
-"play-motion.test.js :: baseball cheer dances: 三振 pumps one hand at a time, 安打 claps then hands up, 全壘打 hops and turns once",
 "play-timeline.test.js :: voice: she answers first, then dances; the timeline says what happened in order",
 "play-timeline.test.js :: no speech (voice off): she goes after 1.5 s; the tool API and buttons do not wait",
 "play-timeline.test.js :: a new dance stops the one she is dancing (music too) before she answers; slow frames do not slow the dance",

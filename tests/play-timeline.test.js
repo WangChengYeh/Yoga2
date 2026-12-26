@@ -21,17 +21,17 @@ function world(){
 }
 test('voice: she answers first, then dances; the timeline says what happened in order',()=>{
  const {play,tick}=world();
- const reply=play.run([checkTool('dance',{style:'homerun',seconds:6})],{afterSpeech:true,said:'全壘打'});
+ const reply=play.run([checkTool('dance',{style:'homerun',seconds:10})],{afterSpeech:true,said:'全壘打'});
  assert.equal(reply,'好，全壘打舞！');
  play.speech(true);tick(1);
  assert.equal(play.state.doing,null,'no dancing while she talks');assert.equal(play.state.waiting,true);
  play.speech(false);tick(.2);
  assert.equal(play.state.doing,'dance');
- tick(7);
+ tick(11);
  const events=play.timeline.map(e=>e.event).filter(e=>!e.startsWith('camera-'));
  assert.deepEqual(events.filter(e=>e!=='music-stop'),['command','wait-speech','speech-start','speech-end','go','dance-start','homerun-turn','dance-end']);
  const go=play.timeline.find(e=>e.event==='go');assert.equal(go.reason,'speech-ended');
- const start=play.timeline.find(e=>e.event==='dance-start');assert.equal(start.speaking,false);assert.equal(start.shot,'close');
+ const start=play.timeline.find(e=>e.event==='dance-start');assert.equal(start.speaking,false);assert.equal(start.shot,'dance');
 });
 test('no speech (voice off): she goes after 1.5 s; the tool API and buttons do not wait',()=>{
  const {play,tick}=world();

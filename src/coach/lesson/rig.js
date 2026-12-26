@@ -1,6 +1,7 @@
 import { lifeAt } from './life.js?v=0.20.78';
 import * as THREE from 'three';
 import { motionAt } from './course.js?v=0.20.78';
+import { createDancePose } from './dance-pose.js?v=0.20.78';
 
 // Normalize the actual asset's forward direction before framing it. A camera
 // on +Z must see the face even when an imported GLB uses another forward axis.
@@ -1021,6 +1022,16 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
   const lowest = () => Math.min(...[...rest.keys()].map((b) => skinLow(b)?.[1] ?? b.getWorldPosition(origin).y));
   const raiseBy = (by) => { if (!by || !hips?.parent) return; hips.getWorldPosition(origin); origin.y += by; hips.position.copy(hips.parent.worldToLocal(origin)); hips.updateWorldMatrix(false, true); };
   const LEAVE = .3; // how much of the way down (floor.on) the standing pose lasts
+  // Her dances (dance-pose.js): measured on her own skin at the first one, a point in every five is enough.
+  const danceSize = (back, leg) => {
+    const v = new THREE.Vector3(), mid = arms[0].arm.getWorldPosition(new THREE.Vector3()).add(arms[1].arm.getWorldPosition(end)).multiplyScalar(.5), pelvis = hips.getWorldPosition(new THREE.Vector3()), fronts = [], sides = [];
+    model.traverse((mesh) => { if (!mesh.isSkinnedMesh) return; const { position, skinIndex, skinWeight } = mesh.geometry.attributes, { bones } = mesh.skeleton;
+      for (let i = 0; i < position.count; i += 5) { let k = 0; for (let c = 1; c < 4; c++) if (skinWeight.getComponent(i, c) > skinWeight.getComponent(i, k)) k = c; const bone = bones[skinIndex.getComponent(i, k)], chest = bone === spine[1] || bone === spine[2]; if (!chest && bone !== hips && bone !== spine[0]) continue;
+        mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld).sub(chest ? mid : pelvis).applyQuaternion(back); if (chest) fronts.push(v.z); else if (Math.abs(v.y) < .12 * leg) sides.push(Math.abs(v.x)); } });
+    const most = (all, none) => (all.length > 20 ? all.sort((a, b) => a - b)[Math.floor(all.length * .97)] / leg : none);
+    return { chestFront: most(fronts, .14), waist: most(sides, .2), palm: .018 };
+  };
+  const dancePose = legs.length === 2 && legs.every((l) => l.leg && l.toe) && hips ? createDancePose({ hips, spine, neck, head, arms, legs, aim, turn, roll, hinge, own, setWorld, slimArm, handFrames, intoHead: bulk?.slices ? intoHead : null, thickOf: (b) => bulk.thick.get(b), measure: danceSize, lift, stageAt: () => (model.parent ? model.parent.getWorldPosition(new THREE.Vector3()) : hips.getWorldPosition(new THREE.Vector3())) }) : null;
   const poseNow = (time, movement = 'reach', motion = null) => {
     for (const [bone, q] of rest) bone.quaternion.copy(q);
     slimArm(0, 0); slimArm(1, 0); // floor poses and the like leave the arms as they are
@@ -1029,6 +1040,12 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     model.updateMatrixWorld(true);
     if (model.parent) model.parent.getWorldQuaternion(facing); else facing.identity();
     motion ||= motionAt(movement, time);
+    // A dance (coach/roam/dance/): every part has its place; into it and out of it from the pose she has without it, by `on`.
+    if (motion.dance && dancePose) {
+      dancePose(motion.dance); const on = motion.dance.on ?? 1; if (on >= 1) { halfway(); return; }
+      const all = [...rest.keys()], there = all.map((bone) => bone.quaternion.clone()), at = hips.position.clone(); poseNow(time, movement, { ...motion, dance: null });
+      all.forEach((bone, i) => bone.quaternion.slerp(there[i], on)); hips.position.lerp(at, on); hips.updateWorldMatrix(true, true); halfway(); return;
+    }
     // Floor poses (下犬式、貓牛式、眼鏡蛇式、嬰兒式, issue 1464), filmed from the side: every part is aimed in her own
     // side plane (forward and up), then she is lowered until her lowest part rests on the floor, centred on the mat.
     if (motion.floor?.on > 0 && hips && legs.length === 2 && legs.every((l) => l.leg && l.foot)) {

@@ -6,6 +6,7 @@
 //   「只要有地面」); she walks to a level and the camera follows.
 // - close: she performs (dance, jump, turn; a level's own view): in front of her, her whole body
 //   about 3/4 of the screen's height, so there is a show to watch (「舞蹈表演，相機鏡頭要夠近」).
+// - dance: as close, but far enough for her hands: out to the sides, over her head (docs/DANCE.md).
 // - The bird's-eye view of the town only when asked (「俯瞰街景」, or the person's pinch).
 // Offsets are from her feet: pos is the camera, target the point it looks at.
 
@@ -49,6 +50,14 @@ export function closeShot(heading = 0, fov = 35) {
   return { pos: [fx * d, 1.3, fz * d], target: [0, BODY * .52, 0], distance: d };
 }
 
+// A dance: from her feet to her hands over her head, and her arms out to the sides, as near as the picture's shape allows. On an upright phone
+// the close shot is ±.54 m wide and cut both arms off. Never farther than half the screen's height for her, as in a show (SHOW_MIN_SPAN).
+export const DANCE_WIDE = .95, DANCE_TALL = 1.28;
+export function danceShot(heading = 0, fov = 35, aspect = 1) {
+  const t = Math.tan((fov * Math.PI) / 360), d = Math.min(Math.max(DANCE_TALL, DANCE_WIDE / aspect), BODY / SHOW_MIN_SPAN) / t;
+  return { pos: [Math.sin(heading) * d, 1.3, Math.cos(heading) * d], target: [0, DANCE_TALL - .12, 0], distance: d };
+}
+
 // Where she stands in the close shot, of the screen's height from its top: the top of her hair, and the soles of her feet.
 // high: another height for the top, her hands at the top of her leap at a level's end (LEAP: measured, Luna 2.27 m, 阿中 2.36, 阿橘 2.06; issue 2259).
 export const LEAP = 2.4;
@@ -84,12 +93,13 @@ export function nameSpan(aspect) {
 export const CLOSE_TURNS = Object.freeze([0, .6, -.6, 1.2, -1.2, Math.PI / 2, -Math.PI / 2, Math.PI]);
 
 // Which shot a list of coach steps asks for: a walk (or going to a door) follows her from the
-// street view; dancing, jumping and turning in place get the close view; camera steps are the
+// street view; jumping and turning in place get the close view, dancing its own; camera steps are the
 // person's own (null: leave the camera where they put it).
 export function shotForSteps(steps = []) {
   if (steps.some(s => s.name === 'camera')) return null;
   if (steps.some(s => s.name === 'take_taxi' || s.name === 'walk' || s.name === 'back_to_mat')) return 'street';
-  if (steps.some(s => ['dance', 'jump', 'turn', 'face'].includes(s.name))) return 'close';
+  if (steps.some(s => s.name === 'dance')) return 'dance';
+  if (steps.some(s => ['jump', 'turn', 'face'].includes(s.name))) return 'close';
   return 'keep';
 }
 

@@ -158,10 +158,10 @@ test('cheer music: each baseball cheer dance has music on its own beat, and none
     assert.ok(score.every(n => n.at >= 0 && n.at < 8), `${style} stays inside the dance`);
     assert.ok(score.some(n => n.kind !== 'brass' && n.kind !== 'tuba'), `${style} has a beat`);
   }
-  assert.equal(cheerScore('happy', 8).length, 0);
+  assert.equal(cheerScore('no such dance', 8).length, 0);
   assert.equal(cheerScore('homerun', 0).length, 0);
-  // 全壘打: a crash when she turns (40 % into the dance).
-  assert.ok(cheerScore('homerun', 10).some(n => n.kind === 'crash' && Math.abs(n.at - 4) < 1e-9));
+  // 全壘打: a crash when she sets off round the bases.
+  assert.ok(cheerScore('homerun', 10).some(n => n.kind === 'crash' && Math.abs(n.at - CHEERS.homerun.turnAt(10)) < 1e-9));
 });
 
 test('town on the sea: a seafront level stands in the row by the sea, in an inner column while there is room, the sand behind it', async () => {
