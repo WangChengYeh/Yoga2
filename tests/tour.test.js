@@ -56,13 +56,13 @@ test('issue 1389: 純瑜伽 teaches every course in the yoga hall, whole, one af
     const tour = createTour({ levels: () => [], at: () => ({}), go() {}, inTown: () => outside, toTown() {}, dispatch() {}, speaking: () => false, say: t => said.push(t), onRuntime() {},
       courses: () => courses, teach: c => { taughtList.push(c.id); ticks = 0; }, taught: () => ++ticks > 8 });
     return { tour, taughtList, said, sleep: async () => { if (leaveAt && taughtList.length === leaveAt && ticks === 3) outside = true; } }; };
-  const all = make(); assert.deepEqual(await all.tour.yoga({ sleep: all.sleep }), { taught: 3, of: 3, stopped: null }); assert.deepEqual(all.taughtList, ['b1', 'b2', 'w']); assert.match(all.said.at(-1), /Yoga 結束，3 堂/); assert.equal(all.tour.on, false);
+  const all = make(); assert.deepEqual(await all.tour.yoga({ sleep: all.sleep }), { taught: 3, of: 3, stopped: null }); assert.deepEqual(all.taughtList, ['b1', 'b2', 'w']); assert.match(all.said.at(-1), /Full Class 結束，3 堂/); assert.equal(all.tour.on, false);
   const left = make({ leaveAt: 2 }); assert.deepEqual(await left.tour.yoga({ sleep: left.sleep }), { taught: 1, of: 3, stopped: 'left' });
   const p = page(); p.document.getElementById('yoga-start'); const calls = []; let finish;
   const flow = { tourRunning: false, tour() {}, yoga() { calls.push('yoga'); this.tourRunning = true; return new Promise(r => { finish = () => { this.tourRunning = false; r({ taught: 8, of: 8, stopped: null }); }; }); }, stopTour() { calls.push('stop'); this.tourRunning = false; finish(); return true; } };
   setupMenu({ document: p.document, pause: { hold() {}, release() {} }, levels: () => flow }); const b = p.els['yoga-start'];
-  const running = b.on.click(); assert.equal(b.textContent, '停止 Yoga'); await b.on.click(); await running; assert.deepEqual(calls, ['yoga', 'stop']); assert.match(b.textContent, /^Yoga：/);
-  assert.match(readFileSync('src/index.html', 'utf8'), /id="yoga-start"[^>]*>Yoga：/); assert.doesNotMatch(readFileSync('src/app.js', 'utf8'), /phase: 'after-course'/, 'no dance after any course (issues 1391, 1423)');
+  const running = b.on.click(); assert.equal(b.textContent, '停止 Full Class'); await b.on.click(); await running; assert.deepEqual(calls, ['yoga', 'stop']); assert.match(b.textContent, /^Full Class：/);
+  assert.match(readFileSync('src/index.html', 'utf8'), /id="yoga-start"[^>]*>Full Class：/); assert.doesNotMatch(readFileSync('src/app.js', 'utf8'), /phase: 'after-course'/, 'no dance after any course (issues 1391, 1423)');
 });
 
 // Issue 1423 (「瑜珈練完不要再跳舞了」): no course ends in a dance, the hall's own neither; the menu has no switch for one.
@@ -118,10 +118,10 @@ test('issue 1879: stopped, Tour or Yoga is off at once: the next press begins it
   const { createTour } = await import('../src/flow/tour.js'), rests = [], taught = []; let done = false;
   const tour = createTour({ levels: () => [], at: () => ({ phase: 'map' }), go() {}, inTown: () => false, toTown() {}, dispatch() {}, speaking: () => false, say() {}, onRuntime() {}, courses: () => [{ id: 'c1', name: '一' }, { id: 'c2', name: '二' }], teach: c => taught.push(c.id), taught: () => done });
   const p = page(); p.document.getElementById('yoga-start'); setupMenu({ document: p.document, pause: { hold() {}, release() {} }, levels: () => ({ get tourRunning() { return tour.on; }, stopTour: () => tour.stop(), yoga: () => tour.yoga({ sayMs: 5, sleep: ms => (ms === 5 ? Promise.resolve() : new Promise(r => rests.push(r))) }) }) });
-  const b = p.els['yoga-start'], tick = () => new Promise(r => setImmediate(r)); const old = b.on.click(); await tick(); done = true; assert.equal(b.textContent, '停止 Yoga');
-  await b.on.click(); assert.equal(tour.on, false); assert.match(b.textContent, /^Yoga：/); done = false; const now = b.on.click(); await tick(); assert.equal(tour.on, true); assert.deepEqual(taught, ['c1', 'c1']);
-  rests.shift()(); await old; assert.equal(tour.on, true, 'the old one woke'); assert.equal(b.textContent, '停止 Yoga'); assert.equal(taught.length, 2);
-  await b.on.click(); for (const r of rests) r(); await now; assert.match(b.textContent, /^Yoga：/); assert.equal(tour.on, false);
+  const b = p.els['yoga-start'], tick = () => new Promise(r => setImmediate(r)); const old = b.on.click(); await tick(); done = true; assert.equal(b.textContent, '停止 Full Class');
+  await b.on.click(); assert.equal(tour.on, false); assert.match(b.textContent, /^Full Class：/); done = false; const now = b.on.click(); await tick(); assert.equal(tour.on, true); assert.deepEqual(taught, ['c1', 'c1']);
+  rests.shift()(); await old; assert.equal(tour.on, true, 'the old one woke'); assert.equal(b.textContent, '停止 Full Class'); assert.equal(taught.length, 2);
+  await b.on.click(); for (const r of rests) r(); await now; assert.match(b.textContent, /^Full Class：/); assert.equal(tour.on, false);
 });
 
 // Found by a tracer: a kitten looked at in a lesson of the hall holds that lesson still. Yoga chosen from the ⋯ menu then began a course that stood still.
@@ -201,7 +201,7 @@ test('issue 1394: Yoga says which course, to its end, before the course begins: 
   const { createTour } = await import('../src/flow/tour.js'), log = []; let left = 0, taught = 0;
   const tour = createTour({ levels: () => [], at: () => ({ phase: 'map' }), go() {}, inTown: () => false, toTown() {}, dispatch() {}, speaking: () => left > 0, say: t => { log.push(t); left = 6; }, onRuntime() {},
     courses: () => [{ id: 'c1', name: '一' }, { id: 'c2', name: '二' }], teach: c => { log.push(`${c.id}${left ? ' while she speaks' : ''}`); taught = 0; }, taught: () => ++taught > 3 });
-  await tour.yoga({ sleep: async () => { left = Math.max(0, left - 1); } }); assert.deepEqual(log.slice(0, 4), ['Yoga，第 1 堂：一。', 'c1', 'Yoga，第 2 堂：二。', 'c2']);
+  await tour.yoga({ sleep: async () => { left = Math.max(0, left - 1); } }); assert.deepEqual(log.slice(0, 4), ['Full Class，第 1 堂：一。', 'c1', 'Full Class，第 2 堂：二。', 'c2']);
 });
 test('issue 2030: Yoga: 「開始」 said while the next course is announced is a yes to it, not the old course once more', async () => {
   const { createTour } = await import('../src/flow/tour.js'), log = []; let over = 0, tour = null, asked = null;

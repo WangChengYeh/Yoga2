@@ -6,10 +6,10 @@
 //   floor   who has the phone's sound now, her voice or the music: one place decides (floor.js)
 //   wish    「聲音：開／關」 (wish.js)
 // setMuted(on) silences all three at once; pause() / resume() are for pause.js.
-import { setupSoundUnlock } from './music.js?v=0.20.81';
-import { createFloor } from './floor.js?v=0.20.81';
-import { createCheerMusic, CHEERS, cheerScore } from './cheer.js?v=0.20.81';
-import { setupSoundWish } from './wish.js?v=0.20.81';
+import { setupSoundUnlock } from './music.js?v=0.20.82';
+import { createFloor } from './floor.js?v=0.20.82';
+import { createCheerMusic, CHEERS, cheerScore } from './cheer.js?v=0.20.82';
+import { setupSoundWish } from './wish.js?v=0.20.82';
 
 export { CHEERS, cheerScore };
 
@@ -18,7 +18,7 @@ export function createSoundOut({ window: w = globalThis.window, onRuntime = () =
   const floor = createFloor({ talking: () => synthesis?.speaking, onRuntime });
   const music = makeMusic({ window: w, onRuntime, floor });
   // One audio clock for the page: the cheer music plays on the shows' (where there is Web Audio at all).
-  const cheer = makeCheer(music.audioContext ? { shared: () => music.audioContext(), wake: () => music.wake?.() } : {}); floor.wants(() => Boolean(cheer.wants));
+  const cheer = makeCheer(music.audioContext ? { shared: () => music.audioContext(), wake: () => music.wake?.() } : {}); floor.wants(() => Boolean(cheer.wants)); music.onClock?.(() => cheer.sync?.());
   let muted = false, cheerHeld = false, speaker = null, pressed = () => {};
   // Her voice and the music apart, for the AI the person has let in (flow/remote.js): null, as the person's button says; else as the AI has it.
   const outside = { coach: null, music: null }, heard = part => outside[part] ?? !muted;
@@ -42,6 +42,8 @@ export function createSoundOut({ window: w = globalThis.window, onRuntime = () =
     /** 「聲音：關」: the shows' music, the cheer music and her voice, together. */
     setMuted(on) { muted = Boolean(on); apply(); },
     get muted() { return muted; },
+    /** Somebody hears nothing (issue 2532): the music is started anew, no switch is touched. → what became of it (floor.js restart). */
+    restart: () => floor.restart(),
     /** What is heard now: 'coach' (her voice) or 'music' (the shows', the cheers', their effects). */
     heard,
     /** The AI's own switch for one of the two; what the person's button says already needs none. */

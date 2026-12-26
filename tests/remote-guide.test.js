@@ -19,3 +19,7 @@ test('issue 2477: on both generations of MCP, the first words send it there; the
   const http = createRemoteHttp({ commands: { list: () => REMOTE_TOOLS, call: async () => ({ ok: true }) } }), ask = async (method, headers = {}, params = {}) => JSON.parse((await http.handle({ method: 'POST', path: '/mcp', headers, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) })).body);
   const before = (await ask('initialize', {}, { protocolVersion: '2025-06-18' })).result.instructions; assert.match(before, /第一次連上，先用 how_to_play/); assert.match(before, /改教練的姿勢/); assert.ok(before.length < 600); assert.match(agentGuide(), /how_to_play/);
 });
+
+test('issue 2150: the guide offers nothing the apps do not have: no house or pet of one\'s own (docs/RULES.md 自訂內容), for only the apps have this line', () => {
+  assert.doesNotMatch(LEVEL_WORDS.company, /自己的房子|請主機|別人蓋/); assert.doesNotMatch(LEVEL_WORDS.pets, /上傳|照片/); assert.doesNotMatch(guide, /ask_remove|我的造型/);
+});

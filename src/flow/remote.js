@@ -2,26 +2,26 @@
 // (devices/platform/remote-switch.js), the commands (remote-commands.js) and the answers (remote-http.js). Loaded only in an app that has the
 // server. The native side calls window.__yoga2Remote.handle(request); an app whose WebView cannot wait for a promise (Android) calls
 // handleFor(id, request) and gets it back by its number (remote-switch.js giveAnswer).
-import { createRemoteSpeech } from './remote-speech.js?v=0.20.81';
-import { townMap } from '../coach/roam/town-map.js?v=0.20.81';
-import { createAskPerson } from '../devices/platform/ask-person.js?v=0.20.81';
-import { createRemoteThings } from './remote-things.js?v=0.20.81';
-import { COURSE, COURSES, ALL_LESSONS, COURSE_DURATION, LESSONS, courseFrame, courseOf, courseURL } from '../coach/lesson/course.js?v=0.20.81';
-import { el } from '../devices/display/dom.js?v=0.20.81';
-import { setupRemoteSwitch, giveAnswer, takeLater, remoteNative } from '../devices/platform/remote-switch.js?v=0.20.81';
-import { CALL_NO } from '../devices/platform/sound-session.js?v=0.20.81';
-import { setupCloudSwitch } from '../devices/platform/cloud-switch.js?v=0.20.81';
-import { createRemoteCommands } from './remote-commands.js?v=0.20.81';
-import { createPages, createRemoteDiary } from './remote-diary.js?v=0.20.81';
-import { createRemoteCoach } from './remote-coach.js?v=0.20.81';
-import { createRemoteEvents } from './remote-events.js?v=0.20.81';
-import { createRemoteHttp, onlySetsUp } from './remote-http.js?v=0.20.81';
-import { createRemoteMenu } from './remote-menu.js?v=0.20.81';
-import { barWords } from '../devices/bars/index.js?v=0.20.81';
-import { screenWords, thingsOn, whereOn } from './screen-words.js?v=0.20.81';
-import { createRemoteBody } from './remote-body.js?v=0.20.81';
-import { createRemotePacks } from './remote-packs.js?v=0.20.81';
-import { setupAIMode } from './ai-mode.js?v=0.20.81';
+import { createRemoteSpeech } from './remote-speech.js?v=0.20.82';
+import { townMap } from '../coach/roam/town-map.js?v=0.20.82';
+import { createAskPerson } from '../devices/platform/ask-person.js?v=0.20.82';
+import { createRemoteThings } from './remote-things.js?v=0.20.82';
+import { COURSE, COURSES, ALL_LESSONS, COURSE_DURATION, LESSONS, courseFrame, courseOf, courseURL } from '../coach/lesson/course.js?v=0.20.82';
+import { el } from '../devices/display/dom.js?v=0.20.82';
+import { setupRemoteSwitch, giveAnswer, takeLater, remoteNative } from '../devices/platform/remote-switch.js?v=0.20.82';
+import { CALL_NO } from '../devices/platform/sound-session.js?v=0.20.82';
+import { setupCloudSwitch } from '../devices/platform/cloud-switch.js?v=0.20.82';
+import { createRemoteCommands } from './remote-commands.js?v=0.20.82';
+import { createPages, createRemoteDiary } from './remote-diary.js?v=0.20.82';
+import { createRemoteCoach } from './remote-coach.js?v=0.20.82';
+import { createRemoteEvents } from './remote-events.js?v=0.20.82';
+import { createRemoteHttp, onlySetsUp } from './remote-http.js?v=0.20.82';
+import { createRemoteMenu } from './remote-menu.js?v=0.20.82';
+import { barWords } from '../devices/bars/index.js?v=0.20.82';
+import { screenWords, thingsOn, whereOn } from './screen-words.js?v=0.20.82';
+import { createRemoteBody } from './remote-body.js?v=0.20.82';
+import { createRemotePacks } from './remote-packs.js?v=0.20.82';
+import { setupAIMode } from './ai-mode.js?v=0.20.82';
 
 const IDLE = 10 * 60000, LOOK = 2000, SHOWN = 6000, BEFORE = 'yoga2.remote.before', HERE = 'yoga2.remote.here', OLD_MODE = 'yoga2.mac.ai.agreed-2'; // an AI that asks nothing for so long is gone; between two poses kept; how long the mark stays
 const BEHIND = '#e6efe4', // the hall's 3D has no background of its own: the page's colour behind it, not a JPEG's black
@@ -52,6 +52,8 @@ export function createBorrowed({ storage = globalThis.localStorage, set }) {
 }
 
 /** state: the playback; levels(), playMode(), voice(): read when asked (they load late); draw() → the stage's canvas just drawn, or null. */
+const COACH_SOUND = { ready: '教練的聲音可以出來。', off: '教練的聲音是使用者自己關的，要他說好再打開。', off_by_ai: '教練的聲音是你用 set_sound 關的，可以再打開。', needs_tap: '教練的聲音要請使用者點一下畫面才出得來。' };
+const MUSIC_SOUND = { playing: '音樂重新開始播了。', waiting: '教練還在說話，說完音樂就會接著播。', none: '現在這裡沒有要放的音樂，表演和跳舞時才有。', off: '音樂是使用者自己關的，要他說好再打開。', off_by_ai: '音樂是你用 set_sound 關的，可以再打開。', call: '別的 App 正在通話，手機還不讓音樂出來；通話結束後會自己接著播。', needs_tap: '音樂還沒起來，請使用者點一下畫面。' };
 export function setupRemote({ document, window, version, state, dispatch, lessonPanel, menu, report = null /* flow/report-panel.js: { fill(note), written } */, mine = {} /* the person's own { pets, outfits, buildings } */, levels, playMode, carCameras = () => null /* coach/roam/car-cameras.js */, voice, stage = () => null /* { scene, camera, eyes: hers in the world } */, figure = null /* { draft, read(), draw() }: her joints (coach/lesson/adjust.js createPoseDraft, coach/watch/skeleton-now.js) */, kittens = () => null /* coach/roam/kitten-look.js */, performance: measured = null /* { now(), mark(action) } */, look = null /* the camera on her: { hold(what), reset(), now(), kitten() } */, draw, coachName = () => null, onRuntime = () => {}, pose = () => null /* the pose panel */, media = () => null /* flow/default-media.js */, sensors = () => null /* human and coach, as the app's own AI has them */, effort = () => '', call = () => false /* another app has a call (devices/platform/sound-session.js) */, sound = null /* { heard(part), turn(part, on) } (devices/sound-out) */, quietAI = () => {} /* the app's own AI is not wanted now */, onOpen = () => {} /* an AI may come in now, or not any more */, device = () => ({}) }) {
   const inTown = () => Boolean(playMode()?.active()) && !levels()?.inLevel(), inHall = () => !playMode()?.active() && !levels()?.inLevel() && !levels()?.tourRunning;
   const phase = () => levels()?.state.phase ?? 'map', inLesson = () => state.ready && (levels()?.inLevel() ? phase() === 'lesson' : !inTown());
@@ -119,6 +121,15 @@ export function setupRemote({ document, window, version, state, dispatch, lesson
       for (const p of part === 'all' ? ['coach', 'music'] : [part]) borrowed.turn(PARTS[p], is(PARTS[p]), on);
       if (on && part !== 'music' && !voice()?.audible) return { ok: true, text: '打開了。教練還是不會出聲：選單裡的「教練語音回覆」關著。' };
       return { ok: true, text: `${{ coach: '教練說話', music: '音樂和音效', all: '教練說話、音樂和音效' }[part]}${on ? '打開了。' : '關了，連線結束會還原。'}` };
+    },
+    // Nothing is heard (issue 2532): both started anew, and in words what became of each. No switch is touched.
+    restartSound: async () => {
+      if (!sound?.restart) return { ok: false, error: '這個 App 的聲音現在不能調。' };
+      const v = voice(), off = part => (sound.heard(part) ? null : sound.muted ? 'off' : 'off_by_ai');
+      let coach = off('coach') ?? (v?.audible === false ? 'off' : null), music = off('music'); if (!coach) v?.prepareAudio?.();
+      if (!music) { music = await sound.restart(); if (music === 'stopped') music = call() ? 'call' : 'needs_tap'; }
+      if (!coach) coach = v?.mediaStatus?.needsGesture ? 'needs_tap' : 'ready';
+      return { ok: true, data: { coach, music }, text: `${COACH_SOUND[coach]}${MUSIC_SOUND[music]}${coach === 'ready' && ['playing', 'none'].includes(music) ? '還是聽不到的話，請他看手機的音量和靜音開關。' : ''}` };
     },
     localAI: on => { borrowed.turn('app-ai', is('app-ai'), on); return { ok: true, text: on ? 'App 自己的 AI 會打開（上課時）。' : 'App 自己的 AI 關了，連線結束會還原。' }; },
     cameraOff: () => { media()?.setCamera(false); return { ok: true, text: '相機關了。要再打開用 ask_camera_on，使用者按了才開。' }; },

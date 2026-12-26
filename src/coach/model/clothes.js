@@ -3,10 +3,10 @@
 // striped top was on Luna.) The garments are src/outfits/*.json
 // (made from a photo: npm run outfit-photo, src/outfits/README.md); how cloth lies on a body is wear.js's. null: what she came in.
 import * as THREE from 'three';
-import { net as theNet } from '../../devices/net/index.js?v=0.20.81';
-import { versioned } from '../../versioned.js?v=0.20.81';
-import { OUTFITS } from '../../outfits/index.js?v=0.20.81';
-import { createWear } from './wear.js?v=0.20.81';
+import { net as theNet } from '../../devices/net/index.js?v=0.20.82';
+import { versioned } from '../../versioned.js?v=0.20.82';
+import { OUTFITS } from '../../outfits/index.js?v=0.20.82';
+import { createWear } from './wear.js?v=0.20.82';
 
 export const CLOTHES_KEY = 'yoga2.clothes.v1', KINDS = Object.freeze(['top', 'bottom']);
 /** Where public/outfits/ is: beside the models, on the website and in the apps. */
@@ -37,8 +37,9 @@ export function createClothes({ outfits = OUTFITS, storage = globalThis.localSto
     worn: kind => on[kind],
     /** The garment's id, or null for her own. False: it would not come, and she keeps what she has on. */
     async wear(kind, id = null) { const g = id ? find(kind, id) : null; if (id && !g) return false; if (g === on[kind]) return true; const done = await change(kind, g); if (done) keep(); return done; },
-    /** What was chosen in the Cosplay 館 is put away: she is to be seen in what her own file brings (a new 我的造型, issue 1013: it was there, under the top and the trousers chosen before). */
-    forget() { try { storage?.removeItem(CLOTHES_KEY); } catch { /* blocked */ } for (const kind of KINDS) { asked[kind]++; if (on[kind]) put(kind, null, null); } }, // what she has on too: the page stays when the coach is changed (issue 1107)
+    /** What was chosen in the Cosplay 館 is put away: she is to be seen in what her own file brings (a new 我的造型, issue 1013: it was there, under the top and the trousers chosen before). name: that coach's
+     *  choice alone, the others keep theirs. */
+    forget(name = who) { try { const { [name]: gone, ...by } = read().by; if (Object.keys(by).length) storage?.setItem(CLOTHES_KEY, JSON.stringify({ by })); else storage?.removeItem(CLOTHES_KEY); } catch { /* blocked */ } for (const kind of KINDS) { asked[kind]++; if (on[kind]) put(kind, null, null); } }, // what she has on too: the page stays when the coach is changed (issue 1107)
     /** A coach has come, before she is drawn (her materials are made ready once, so changing clothes compiles nothing): in what this coach wore last time. */
     async arrive(model, name = '') {
       who = name || 'Luna'; const last = read().by[who] || {}; if (Object.keys(last).length) try { storage?.setItem(CLOTHES_KEY, JSON.stringify(read())); } catch { /* blocked */ }

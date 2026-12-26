@@ -9,12 +9,12 @@ import { CHAPTERS } from '../src/levels/chapters.js';
 import { checkTool, parseMovement } from '../src/coach/talk/coach-tools.js';
 
 // Issue 227: a cheer dance asked by voice waits until her answer ends; every step is on the timeline.
-function world(){
+function world(more={}){
  let now=0;globalThis.performance={now:()=>now};
  const document={getElementById:()=>null,addEventListener(){},removeEventListener(){},documentElement:{dataset:{}}};
  const controls={target:new THREE.Vector3(),update(){},addEventListener(){},minDistance:1,maxDistance:10,minPolarAngle:0,maxPolarAngle:Math.PI};
  const camera=new THREE.PerspectiveCamera();camera.position.set(0,1.4,4);
- const play=setupPlayMode({document,scene:new THREE.Scene(),coachStage:new THREE.Group(),camera,controls});
+ const play=setupPlayMode({document,scene:new THREE.Scene(),coachStage:new THREE.Group(),camera,controls,...more});
  play.setMode(true);
  const tick=(s)=>{for(let i=0;i<s*20;i++){now+=50;play.update(.05);}};
  return {play,tick};
@@ -73,4 +73,10 @@ test('issue 2150: a cat or her own pet tapped while she dances has her stop for 
   play.run([checkTool('dance',{style:'spin',seconds:10})]);tick(1);assert.equal(play.state.doing,'dance');
   const place=play.api[key];assert.equal(place.busy,true);place.hold();tick(.2);assert.equal(play.state.doing,null);assert.equal(play.api[key].busy,false);
  }
+});
+
+test('issue 2150: 「聲音：開」 in the middle of a dance: its music comes in at the place where she is',()=>{
+ const starts=[];const cheer={muted:true,playing:null,state:'running',start(style,seconds,{from=0}={}){if(this.muted)return false;starts.push([style,+from.toFixed(1)]);this.playing=style;return true;},stop(){this.playing=null;}};
+ const {play,tick}=world({cheer});play.run([checkTool('dance',{style:'hit',seconds:10})]);tick(4);assert.equal(play.state.doing,'dance');assert.deepEqual(starts,[]);
+ cheer.muted=false;tick(2);assert.equal(starts.length,1,'once');assert.ok(starts[0][1]>3&&starts[0][1]<4.5,`${starts[0][1]}`);tick(8);assert.equal(cheer.playing,null);
 });

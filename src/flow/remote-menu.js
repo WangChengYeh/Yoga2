@@ -1,7 +1,7 @@
 // 流程層・選單裡的每一項，AI 也做得到 (docs/REMOTE.md, issue 2477; ChengYeh, 2026-12-26: 「所有 menu 上说的动作都要可以 MCP」): every control of the ⋯ menu and
 // of the two bars has a place here, by its id: a setting that is read and turned (get_settings, set_setting), a command that does the same, or a reason
 // why it stays the person's. tests/remote-menu.test.js looks at the page itself: a new control with no place here does not pass.
-import { el } from '../devices/display/dom.js?v=0.20.81';
+import { el } from '../devices/display/dom.js?v=0.20.82';
 
 /** Settings: name → [the control's id, what it is]. Turned as the person turns them: the control's own listeners do the rest, and it is remembered as theirs. */
 export const SETTINGS = Object.freeze({
@@ -16,7 +16,7 @@ export const SETTINGS = Object.freeze({
 
 /** Done by a command of its own. */
 export const BY_COMMAND = Object.freeze({
-  'tour-start': 'start_tour', 'yoga-start': 'start_yoga', 'sound-toggle': 'set_sound', 'mic-toggle': 'set_microphone', 'voice-toggle': 'set_microphone', 'play-mode': 'go_to_town', 'reset-view': 'camera',
+  'tour-start': 'start_tour', 'yoga-start': 'start_full_class', 'sound-toggle': 'set_sound', 'mic-toggle': 'set_microphone', 'voice-toggle': 'set_microphone', 'play-mode': 'go_to_town', 'reset-view': 'camera',
   seek: 'seek', play: 'play', 'stage-play': 'play', restart: 'restart', 'stage-course': 'start_lesson', 'voice-stop': 'be_quiet', 'voice-input': 'say', 'local-ai-retry': 'set_local_ai',
   'task-baseline': 'performance_mark', 'task-reset': 'performance_mark', 'pack-template': 'get_course_pack', 'pack-copy': 'get_course_pack', 'pack-file': 'add_course_pack', 'pack-text': 'add_course_pack', 'pack-apply': 'add_course_pack',
   'screen-shot': 'screenshot', 'local-ai-copy': 'get_context', 'audio-copy': 'get_performance', 'level-choices': 'choose', 'coach-glb': 'add_coach_file', 'coach-reset': 'restore_coach', 'report-note': 'fill_report',

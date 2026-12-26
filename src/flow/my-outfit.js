@@ -2,13 +2,13 @@
 // saves the coach's picture, has an AI of their own dress it anew, sends that one picture to our host under an ID made here (64 random bits, kept
 // on this device only), and when the host has made the GLB (minutes) it is fetched by that ID and becomes the coach. This module owns that job:
 // what was sent, how far it is, taking the result. Changing the coach is coach-glb.js's.
-import { COACHES, coachFile, MINE } from '../coach/model/coaches.js?v=0.20.81';
-import { net as theNet } from '../devices/net/index.js?v=0.20.81';
-import { createHost } from '../devices/net/host.js?v=0.20.81';
-import { pickPicture, UNREADABLE } from '../devices/display/pick-picture.js?v=0.20.81';
-import { saveFile, savedMessage } from '../devices/platform/save-file.js?v=0.20.81';
-import { createCoachSwitch } from '../coach/model/coach-glb.js?v=0.20.81';
-import { stringOf, playerId, refused } from '../devices/net/player.js?v=0.20.81';
+import { COACHES, coachFile, MINE } from '../coach/model/coaches.js?v=0.20.82';
+import { net as theNet } from '../devices/net/index.js?v=0.20.82';
+import { createHost } from '../devices/net/host.js?v=0.20.82';
+import { pickPicture, UNREADABLE } from '../devices/display/pick-picture.js?v=0.20.82';
+import { saveFile, savedMessage } from '../devices/platform/save-file.js?v=0.20.82';
+import { createCoachSwitch } from '../coach/model/coach-glb.js?v=0.20.82';
+import { stringOf, playerId, refused } from '../devices/net/player.js?v=0.20.82';
 
 // MADE_KEY: every one made for this device, newest first (issue 1118: 「我有做GLB怎麼沒得選」), to be chosen again; the host keeps each by its ID.
 export const MY_OUTFIT_KEY = 'yoga2.my-outfit.v1', MADE_KEY = 'yoga2.my-outfits.v1', REMOVED_KEY = 'yoga2.my-outfits-removed.v1', PICTURES_KEY = 'yoga2.outfit-pictures.v1', MOST = 40, EVERY = 15000;
@@ -53,7 +53,7 @@ export function createMyOutfit({ clothes = null /* coach/model/clothes.js */, fr
     // Taken again after it was taken off the list: on the list again.
     if (removed.delete(id)) try { storage?.setItem(REMOVED_KEY, JSON.stringify([...removed])); } catch { /* until the page closes */ }
     remember(id, c.id, other); tell('換上造型，馬上就好…'); let stays;
-    try { stays = await change.use(glb, `${c.name}${MINE}`, { before: () => clothes?.forget(), waits: tell }); } catch (error) { throw Object.assign(new Error(error?.message || String(error)), { notKept: true }); } // it came, but this device could not keep it
+    try { stays = await change.use(glb, `${c.name}${MINE}`, { before: () => clothes?.forget(`${c.name}${MINE}`), waits: tell }); } catch (error) { throw Object.assign(new Error(error?.message || String(error)), { notKept: true }); } // it came, but this device could not keep it
     const next = job(); keep({ base: c.id, id, state: 'worn', ...(next && next.id !== id ? { next } : {}) }); gone = !stays; onRuntime('my-outfit', { phase: 'worn', code: c.id }); // worn only once it is on her
     if (stays) tell('換上造型了。'); // the new clothes are seen, not those chosen before; the page stays (issue 1107)
   }

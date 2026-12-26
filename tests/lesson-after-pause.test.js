@@ -86,8 +86,8 @@ test('issue 1844: 「跳到下一個」: the next movement waits for her answer,
 });
 
 test('issue 1844: what the menu\'s Yoga and Tour say first is heard: the pause ends as the menu is closed for them', async t => {
-  let h; const flow = () => ({ yoga: async () => { h.panel.say('Yoga，第 1 堂：基本課程一。'); return { taught: 0, of: 1 }; } });
-  h = app(t, { flow }); h.openMenu(); h.element('yoga-start').click(); assert.match(h.saying, /^Yoga，第 1 堂/); h.pass(50); assert.equal(h.pause.paused, false);
+  let h; const flow = () => ({ yoga: async () => { h.panel.say('Full Class，第 1 堂：基本課程一。'); return { taught: 0, of: 1 }; } });
+  h = app(t, { flow }); h.openMenu(); h.element('yoga-start').click(); assert.match(h.saying, /^Full Class，第 1 堂/); h.pass(50); assert.equal(h.pause.paused, false);
 });
 
 test('issue 1843: a story waits while the person talks, the line they cut is said again after her answer', t => {
