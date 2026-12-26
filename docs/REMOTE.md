@@ -29,7 +29,7 @@ ChengYeh（2026-12-25）：「開啟時必須講明，所有資訊都給外部LL
 
 | **效能** | 選單的「效能監測」 | `get_performance`：3D、相機、辨識每秒幾次，App 用的 CPU 和 GPU 時間（估算）、顯示卡記憶體、發熱、錯誤。拿不到的寫原因，不猜。不用先打開「開發者選項」 | `set_setting`、`performance_mark` |
 | **貓、問答、房間裡的選擇** | 使用者點 | `get_state` 的 `cats`、`question`；`look_at_cat`、`leave_cat`、`choose` | 使用者，或 AI；會拿掉東西、送照片、給字串或綁定碼的選項只有使用者能按 |
-| **教練的骨架** | 照課程做 | `get_skeleton`；`hold_pose`、`move_joint`、`undo_joint`、`save_pose` | AI |
+| **教練的骨架** | 照課程做 | `get_skeleton`；`hold_pose`、`set_pose`、`move_joint`、`undo_joint`、`save_pose` | AI |
 | **教練的 GLB** | 存在手機上 | `get_coach_file`、`add_coach_file`、`restore_coach` | 使用者，或 AI |
 | **課程包** | 存在手機上 | `get_course_pack`（清單、格式說明、整包下載）、`add_course_pack`、`restore_course_pack` | 使用者，或 AI |
 
@@ -92,6 +92,7 @@ ChengYeh（2026-12-25）：「你负责听，然后把想要做的事情交给 A
 專家說哪裡不對，AI 動 Luna 的關節，停在那裡給專家看，直到專家說對，再存成課。
 
 1. `hold_pose` 停在一個姿勢；`get_skeleton` 讀每個關節的位置（公分）和角度，左右前後都照 Luna 自己。
+   - 先用 `set_pose` 一次到位（手、腳、腰、頭的常用位置，`src/coach/lesson/pose-places.js`）：肩膀、手肘、掌心一起到自然的角度，腳踩平、重心在腳上，跟上課時一樣。左右是教練自己的；加 `sides: screen` 就是畫面上的。再用 `move_joint` 微調；`undo_joint` 一步退回整個動作。地板姿勢不能用，用 `move_joint`。
 2. `move_joint` 一次動一個關節：哪一個、往哪邊、幾度，例如 `trunk` 往 `up` 25 度是「上半身打直」。一步一步疊上去，`undo_joint` 退回。腳照樣踩在墊子上，重心照樣在腳上面。
 3. AI 用 `screenshot` 和 `get_skeleton` 看，專家看手機。App 不會擋下真人做不到的角度，由專家判斷。
 4. `save_pose` 存起來：`new` 是新的一堂，舊的留著；`replace` 換掉原來那一堂，可以用 `restore_course_pack` 退回去。同一個動作裡一樣的姿勢一起改。

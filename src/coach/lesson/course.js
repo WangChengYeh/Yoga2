@@ -93,7 +93,7 @@ export function mirrorMotion(m) {
   if (!m) return m;
   const o = { ...m };
   for (const k of ['left', 'right']) if (m.left || m.right) o[k] = m[k === 'left' ? 'right' : 'left'];
-  for (const k of ['feet', 'tree', 'behind']) if (m[k]) o[k] = { ...m[k], left: m[k].right, right: m[k].left };
+  for (const k of ['feet', 'tree', 'raise', 'behind']) if (m[k]) o[k] = { ...m[k], left: m[k].right, right: m[k].left };
   for (const k of ['lean', 'twist', 'tilt']) if (m[k]) o[k] = -m[k];
   if (m.adjust) o.adjust = mirrorAdjust(m.adjust);
   if (m.lunge) o.lunge = { ...m.lunge, front: m.lunge.front === 'left' ? 'right' : m.lunge.front === 'right' ? 'left' : m.lunge.front };

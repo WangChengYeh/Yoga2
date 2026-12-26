@@ -733,7 +733,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
   function balance(tree = null) {
     if (legs.length !== 2 || !hips?.parent) return;
     const own1 = (l) => (l === tree?.lift ? 1 - tree.k : 1), on = tree ? [tree.stand] : legs, mean = (part) => on.reduce((m, l) => m.add(l[part].getWorldPosition(origin)), new THREE.Vector3()).divideScalar(on.length);
-    const lay = () => { const { lift, stand, k, before } = tree; [lift.upLeg, lift.leg, lift.foot].forEach((b, i) => b.quaternion.copy(before[i])); lift.upLeg.updateWorldMatrix(true, true); treeFoot(lift, stand, k); };
+    const lay = () => { const { lift, stand, k, before } = tree; [lift.upLeg, lift.leg, lift.foot].forEach((b, i) => b.quaternion.copy(before[i])); lift.upLeg.updateWorldMatrix(true, true); if (!tree.free) treeFoot(lift, stand, k); };
     for (let round = 0; round < 6; round++) {
       if (tree) lay();
       const w = massCentre().clone(), { ankles, at } = middles(legs, tree?.k), near = nearestOnFeet(w, at);
@@ -1189,6 +1189,12 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
       const k = motion.tree[key] || 0; if (!k) continue;
       turn(upLeg, bend, sign * TREE_THIGH * k); turn(leg, bend, -sign * TREE_KNEE * k); turn(upLeg, swing, -TREE_FORWARD * k);
       const lift = legs.find((l) => l.key === key), stand = legs.find((l) => l.key !== key); treeing = { lift, stand, k, before: [lift.upLeg, lift.leg, lift.foot].map((b) => b.quaternion.clone()) }; treeFoot(lift, stand, k);
+    }
+    // raise {left, right}: { thigh, knee } (issue 2544): that leg off the floor, its thigh up before her by thigh, its shin back by knee; she stands on the other.
+    if (motion.raise && !treeing && legs.length === 2) for (const { upLeg, leg, key } of legs) {
+      const { thigh = 0, knee: shin = 0 } = motion.raise[key] || {}; if (!thigh && !shin) continue;
+      turn(upLeg, swing, -thigh); if (leg) turn(leg, swing, shin); const lift = legs.find((l) => l.key === key), stand = legs.find((l) => l.key !== key);
+      treeing = { lift, stand, free: true, k: THREE.MathUtils.smoothstep(Math.max(thigh, shin), 0, .5), before: [lift.upLeg, lift.leg, lift.foot].map((b) => b.quaternion.clone()) }; break;
     }
     // Walking and dancing: each leg swings forward or back about the hips (feet stay roughly level).
     if (motion.legSwing && legs.length === 2) {

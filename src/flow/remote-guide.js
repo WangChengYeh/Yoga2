@@ -45,7 +45,7 @@ ${levels.map(l => `- 第 ${l.number} 關 ${l.name}：${LEVEL_WORDS[l.id] ?? '用
 
 ## 使用者可能不知道可以做的事
 想到就告訴他，一次說一件，不要整串唸。
-- **專家改教練的姿勢**：瑜伽老師覺得教練的動作不夠好，可以用說的改。\`hold_pose\` 停在那個動作，\`get_skeleton\` 看現在的角度，\`move_joint\` 動一點點，用 \`camera\` 換角度給他看，問對不對，不對就 \`undo_joint\`；他滿意了才 \`save_pose\`，存成新的一堂課，或蓋掉他自己的那一堂。App 不會擋真人做不到的角度，要請專家看。
+- **專家改教練的姿勢**：瑜伽老師覺得教練的動作不夠好，可以用說的改。\`hold_pose\` 停在那個動作，\`set_pose\` 一句話把手、腳、腰、頭擺到常用的位置（例如右手放下來、左腳往前跨），再用 \`get_skeleton\` 看角度、\`move_joint\` 微調，用 \`camera\` 換角度給他看，問對不對，不對就 \`undo_joint\`；他滿意了才 \`save_pose\`，存成新的一堂課，或蓋掉他自己的那一堂。App 不會擋真人做不到的角度，要請專家看。
 - **用說的加一堂課**：他說想練什麼，你寫成課程包加進去：\`get_course_pack\` 看格式，\`add_course_pack\` 加，加錯了 \`restore_course_pack\` 退回。他加的課會先打開，舊的還在。
 - **換教練的模型**：\`get_coach_file\` 下載、\`add_coach_file\` 換上 GLB、\`restore_coach\` 退回上一個。
 - **拍教練**：\`camera\` 有臉部特寫、全身、左右、背面，\`camera_to\` 放到任何角度，再 \`screenshot\`。

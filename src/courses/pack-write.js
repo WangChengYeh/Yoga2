@@ -11,6 +11,7 @@ export function writePose(motion) {
   for (const k of ['fold', 'twist', 'knee', 'shin', 'lean', 'tilt', 'chest']) if (m[k]) out[k] = deg(m[k]);
   if (m.legSpread) out.legs = deg(m.legSpread); if (m.palm) out.palms = num(m.palm * 90); if (m.feet?.left || m.feet?.right) out.feet = { left: deg(m.feet.left), right: deg(m.feet.right) };
   if (m.tree?.left || m.tree?.right) out.tree = m.tree.left > m.tree.right ? 'left' : 'right'; if (m.behind?.left || m.behind?.right) out.behind = { left: num(m.behind.left), right: num(m.behind.right) };
+  for (const leg of ['left', 'right']) if (m.raise?.[leg]?.thigh || m.raise?.[leg]?.knee) out.raise = { leg, thigh: deg(m.raise[leg].thigh), knee: deg(m.raise[leg].knee) };
   if (m.lunge?.stride || m.lunge?.back) out.lunge = { front: m.lunge.front, stride: deg(m.lunge.stride), wide: Boolean(m.lunge.wide), ...(m.lunge.wide ? {} : { back: deg(m.lunge.back || 0) }) };
   if (m.floor?.on) out.floor = Object.fromEntries(Object.entries(m.floor).filter(([k]) => k !== 'on' && k !== 'plant').map(([k, v]) => [k, num(v)])); if (m.adjust?.length) out.adjust = m.adjust.map(a => ({ ...a, degrees: +a.degrees.toFixed(1) }));
   return out;
@@ -27,10 +28,10 @@ export function writeLesson(l, id = l.id) {
 /** A course that is written in code, as a pack of its own. Its name is another: both are in the list. */
 export const writeCourse = (course, lessons) => ({ format: PACK_FORMAT, id: course.id, name: cut(`${course.name}（改）`, 40), lessons: course.lessons.map(id => writeLesson(lessons[id], id)), courses: [{ id: 'course', name: cut(`${course.name}（改）`, 20), lessons: [...course.lessons] }] });
 
-/** The pack with a pose changed: `steps` more on top of what lesson `lessonId` has at its step `n` (0…), there and wherever that lesson has the very same pose. → how many steps it changed. */
-export function movePose(pack, lessonId, n, steps) {
+/** The pack with a pose changed: `steps` more on top of what lesson `lessonId` has at its step `n` (0…), or `whole`, the pose itself, there and wherever that lesson has the very same pose. → how many steps it changed. */
+export function movePose(pack, lessonId, n, steps, whole = null) {
   const lesson = pack.lessons.find(l => l.id === lessonId), poseOf = s => (Array.isArray(s.pose) ? s.pose.at(-1) : s.pose ?? 'stand'), was = JSON.stringify(poseOf(lesson.steps[n])), old = JSON.parse(was); pack.poses ??= {};
-  let next; if (typeof old === 'string') { let i = 2; const base = old.replace(/-moved-\d+$/, ''); while (pack.poses[`${base}-moved-${i}`]) i++; next = `${base}-moved-${i}`; pack.poses[next] = { from: old, adjust: steps }; } else next = { ...old, adjust: [...(old.adjust || []), ...steps] };
+  let next; if (typeof old === 'string') { let i = 2; const base = old.replace(/-moved-\d+$/, ''); while (pack.poses[`${base}-moved-${i}`]) i++; next = `${base}-moved-${i}`; pack.poses[next] = whole ?? { from: old, adjust: steps }; } else next = whole ?? { ...old, adjust: [...(old.adjust || []), ...steps] };
   let changed = 0; for (const s of lesson.steps) if (JSON.stringify(poseOf(s)) === was) { s.pose = Array.isArray(s.pose) ? [...s.pose.slice(0, -1), next] : next; changed++; }
   return changed;
 }
