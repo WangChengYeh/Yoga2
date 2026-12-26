@@ -159,7 +159,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     pet.group.visible = true;
     if (!inStage(hips)) hips = (() => { let h = null; coachStage.traverse(o => { if (!h && o.isBone && /hips/i.test(o.name)) h = o; }); return h; })();
     (hips || coachStage).getWorldPosition(at); coachStage.getWorldQuaternion(turn); ahead.set(0, 0, 1).applyQuaternion(turn);
-    pet.update(clock(), { x: at.x, z: at.z, heading: Math.atan2(ahead.x, ahead.z), y: away ? 0 : ground() }, !away && (ride.inside || ride.boarding), pet.pet && away ? seatNow(show) : null);
+    pet.update(clock(), { x: at.x, z: at.z, heading: Math.atan2(ahead.x, ahead.z), y: away ? 0 : ground(), ground: away ? null : groundAt }, !away && (ride.inside || ride.boarding), pet.pet && away ? seatNow(show) : null);
   };
   // What stops the camera in the town, the same rule as in a venue (stageCamera.walls; the person, 2026-12-19: 「統一成一套規則」): the
   // town's houses, trees and slopes on a map drawn when first asked (about 0.2 s on a Mac) and again when the town has changed (a house
@@ -400,7 +400,9 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     /** The taxi ride she is on ({ phase, from, to }), or null. */
     get ride() { return ride.state; },
     // The taxi and what can stand before it (car-cameras.js), while the open town is shown.
-    get taxi() { return active && worldShown ? { taxis: cars.map(c => ({ car: c.object, state: c.state })), blockers: [world], riding: ride.riding } : null; },
+    get taxi() { return active && worldShown ? { taxis: cars.map(c => ({ car: c.object, state: c.state })), blockers: [world], riding: ride.riding, mine: cars.indexOf(ride.car) } : null; },
+    /** The cars themselves: how far each has to go (town-map.js). */
+    get taxiCars() { return cars; },
     // The town's kittens and what can stand before them (kitten-look.js), while the open town is shown.
     get kittens() { return active && worldShown ? { key: 'town', cats, blockers: [world], busy: coach.state.doing === 'walk',
       // How far she is from one, whether she stands still, walking up to it and turning to it.

@@ -71,7 +71,7 @@ test('issue 1861: what is sent has time of its own: a report of 4.8 MB on a slow
 test('issue 1859: a new 我的造型 puts away what was chosen before, on her too: it can be chosen again, and does not come back by itself', async () => {
   const storage = memory(), seen = [], c = createClothes({ storage, net: { get: async () => new Uint8Array(1) }, decode: async () => ({ dispose() {} }), dress: () => ({ wear: (kind, g) => seen.push([kind, g?.id || 'own']) }) });
   await c.arrive({}); const [top] = c.all('top'), [low] = c.all('bottom'); await c.wear('top', top.id); c.forget(); await c.arrive({});
-  assert.equal(c.worn('top'), null); await c.wear('bottom', low.id); assert.deepEqual(JSON.parse(storage.data[CLOTHES_KEY]), { top: null, bottom: low.id });
+  assert.equal(c.worn('top'), null); await c.wear('bottom', low.id); assert.deepEqual(JSON.parse(storage.data[CLOTHES_KEY]), { by: { Luna: { top: null, bottom: low.id } } });
   seen.length = 0; assert.equal(await c.wear('top', top.id), true); assert.deepEqual(seen, [['top', top.id]]);
 });
 

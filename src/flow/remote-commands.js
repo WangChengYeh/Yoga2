@@ -17,12 +17,18 @@ const takes = (properties, required = Object.keys(properties)) => ({ type: 'obje
 export const SAY_MOST = 200; // characters she is given to say at once
 // The camera's words, as devices/stage-camera hold() takes them; reset and overview are done otherwise.
 const CAMERA = { closeup: { name: 'closeup' }, whole: { name: 'whole' }, front: { name: 'front' }, left: { name: 'left' }, right: { name: 'right' }, back: { name: 'back' }, closer: { closer: 1 / .7 }, farther: { closer: .7 }, higher: { upBy: 15 }, lower: { upBy: -15 }, turn_left: { turnBy: 30 }, turn_right: { turnBy: -30 }, reset: null, overview: null };
+const MOST_STEPS = 10, MOST_WAIT = 15; // seconds in all: the line to the cloud waits no longer for an answer
 const GROUPS = [
+  ['一次做完', [
+    ['do_steps', `一次送好幾步，照順序做，少來回幾次；一步沒成就停在那裡，回答每一步的結果。最多 ${MOST_STEPS} 步。每一步是 {"name":"指令","args":{…},"wait":秒}：args 沒有就不寫；wait 是做完等幾秒再做下一步（例如等她轉過去再拍照），全部加起來最多 ${MOST_WAIT} 秒。name 可以是 list_commands 裡的任何一個，你自己的工具清單裡沒有的也行。`, takes({ steps: { type: 'array', minItems: 1, maxItems: MOST_STEPS, items: { type: 'object', properties: { name: { type: 'string' }, args: { type: 'object' }, wait: { type: 'number', minimum: 0, maximum: MOST_WAIT } }, required: ['name'] } } })],
+    ['list_commands', 'App 現在有哪些指令、各要什麼參數。App 更新後你的工具清單可能還是舊的：使用者要的事清單裡沒有，先看這裡，再用 do_steps 叫它。name：只看這一個的參數；不寫就是全部的名稱和說明。', takes({ name: { type: 'string', maxLength: 40 } }, [])],
+  ]],
   ['看現在', [
     ['get_state', '現在在哪裡、上課進度、速度、選單開著沒、教練有沒有在講話。', none],
     ['is_speaking', '教練現在有沒有在講話（speaking），或有話排著要講（waiting）。你要出聲以前先問。', none],
     ['list_lessons', '全部課程和每個動作（start_lesson 用的 course 和 number）。', none],
-    ['list_levels', '小鎮的關卡：號碼、名稱、過了沒（go_level 用的 number）。', none],
+    ['list_levels', '小鎮的關卡：號碼、名稱、過了沒（go_level 用的 number）。要去遠的地方，先用 get_map 看怎麼去最快。', none],
+    ['get_map', '整張小鎮的地圖：每一關和計程車北站、南站、山頂站在哪裡，從教練現在的地方走路和坐計程車各要幾秒、哪個快。使用者說要去哪裡時先看這個。', none],
     ['describe_screen', '現在畫面的文字說明：在哪裡、教練在中間還是旁邊、面向哪裡、左邊右邊各有什麼、下面在問什麼。左右是看手機的人的左右。things 有每樣東西的位置：x、y 從 -1 到 1，high 是佔畫面多高。被擋住的東西也可能列出來；要確定就用 screenshot。', none],
     ['screenshot', '拍一張現在的 3D 畫面（JPEG）：教練和場景，不是使用者。', none],
     ['camera_picture', '拍一張現在相機看到的（JPEG）：使用者本人，沒有鏡射。相機沒開就回答沒開，不會給舊的。', none],
@@ -70,6 +76,7 @@ const GROUPS = [
   ]],
   ['小鎮裡的貓、畫面上的選擇', [
     ['look_at_cat', '近看一隻貓：教練蹲下來，從她的眼睛看出去。number：第幾隻，1 是最近的（get_state 的 cats）；遠的她會先走過去。', takes({ number: { type: 'integer', minimum: 1, maximum: 99 } })],
+    ['taxi_cameras', '計程車的九個車上鏡頭，在畫面中間分九格，跟使用者點那台車一樣：on 打開或關掉。看她坐的那一台，沒坐車就看第一台；打開後用 screenshot 看得到。', takes({ on: { type: 'boolean' } })],
     ['leave_cat', '不看貓了，鏡頭回到原來的地方。', none],
     ['choose', '按畫面上的一個選項（哲學課堂、看房這類問答，和房間裡的選擇）。number 用 get_state 的 question.options；標了 person_only 的只有使用者自己能按。', takes({ number: { type: 'integer', minimum: 1, maximum: 99 } })],
   ]],
@@ -99,7 +106,7 @@ const GROUPS = [
 ];
 // What an AI's own app asks before it lets it (MCP's tool annotations; ChatGPT asks the person each time where nothing is said): looking changes
 // nothing, and nothing here deletes anything or reaches beyond the app.
-const LOOKS = new Set(['get_state', 'is_speaking', 'list_lessons', 'list_levels', 'screenshot', 'camera_picture', 'get_pose', 'get_talk', 'get_context', 'get_settings', 'get_performance', 'get_report', 'get_answer', 'get_my_things', 'get_course_pack', 'get_skeleton', 'describe_screen', 'get_coach_file']);
+const LOOKS = new Set(['get_state', 'is_speaking', 'list_lessons', 'list_levels', 'get_map', 'list_commands', 'screenshot', 'camera_picture', 'get_pose', 'get_talk', 'get_context', 'get_settings', 'get_performance', 'get_report', 'get_answer', 'get_my_things', 'get_course_pack', 'get_skeleton', 'describe_screen', 'get_coach_file']);
 const hints = name => Object.freeze({ readOnlyHint: LOOKS.has(name), destructiveHint: false, openWorldHint: false });
 export const REMOTE_GROUPS = Object.freeze(GROUPS.map(([name, tools]) => Object.freeze({ name, tools: Object.freeze(tools.map(([n, description, inputSchema]) => Object.freeze({ name: n, description, inputSchema, annotations: hints(n) }))) })));
 export const REMOTE_TOOLS = Object.freeze(REMOTE_GROUPS.flatMap(g => g.tools));
@@ -112,6 +119,7 @@ export function wrongArguments({ inputSchema: s }, args) {
   for (const key of s.required || []) if (args[key] === undefined) return `少了參數「${key}」。`;
   for (const [key, value] of Object.entries(args)) {
     const want = s.properties[key];
+    if (want.type === 'array') { if (!Array.isArray(value) || value.length < (want.minItems || 0) || value.length > want.maxItems) return `「${key}」要是 ${want.minItems || 0} 到 ${want.maxItems} 項的陣列。`; continue; }
     const right = want.type === 'integer' ? Number.isInteger(value) : want.type === 'number' ? Number.isFinite(value) : typeof value === want.type;
     if (!right) return `「${key}」要是 ${want.type}。`;
     if (want.enum && !want.enum.includes(value)) return `「${key}」只能是 ${want.enum.join('、')}。`;
@@ -129,7 +137,7 @@ export function wrongArguments({ inputSchema: s }, args) {
  * → null: no such page, microphone(on), sound(part, on), localAI(on), cameraOff() → { ok, text } | { ok: false, error }.
  * → { list(), call(name, args) → Promise<{ ok, text?, data?, image?, error?, why? }> }; why: 'unknown' | 'arguments' | 'now' (it cannot be done now) | 'failed'.
  */
-export function createRemoteCommands(app) {
+export function createRemoteCommands(app, { pause = ms => new Promise(done => setTimeout(done, ms)) } = {}) {
   const no = error => ({ ok: false, why: 'now', error }), did = (text, data) => ({ ok: true, text, ...(data === undefined ? {} : { data }) });
   const asked = r => (r.ok ? did(r.text || '手機上在問使用者了，等他按。用 get_answer 看結果。') : no(r.why)); // what only the person's own press does
   const said = r => (r.ok ? did(r.text) : no(r.error));
@@ -147,9 +155,28 @@ export function createRemoteCommands(app) {
     is_speaking: () => did('', app.speaking()),
     list_lessons: () => did('', app.courses()),
     list_levels: () => { const s = app.levels()?.state; return s ? did('', s.levels.map(l => ({ number: l.number, name: l.name, done: s.done.includes(l.id) }))) : no('小鎮還在準備，等一下再試。'); },
+    list_commands: ({ name }) => (name === undefined ? did('', REMOTE_TOOLS.map(t => ({ name: t.name, about: t.description, args: Object.keys(t.inputSchema.properties) }))) : TOOL.has(name) ? did('', { name, about: TOOL.get(name).description, args: TOOL.get(name).inputSchema }) : no(`沒有「${name}」這個指令。`)),
+    async do_steps({ steps }) {
+      // All of it looked at first: nothing is half done because of a word in the last step.
+      let waits = 0; for (const [i, s] of steps.entries()) {
+        const tool = s && typeof s === 'object' && !Array.isArray(s) ? TOOL.get(s.name) : null, bad = !tool || s.name === 'do_steps' ? `沒有「${s?.name ?? ''}」這個指令。` : Object.keys(s).some(k => !['name', 'args', 'wait'].includes(k)) ? '一步只有 name、args、wait。' : wrongArguments(tool, s.args ?? {}) || (s.wait !== undefined && !(Number.isFinite(s.wait) && s.wait >= 0) ? '「wait」要是秒數。' : null);
+        if (bad) return { ok: false, why: 'arguments', error: `第 ${i + 1} 步：${bad} 一步都還沒做。` }; waits += s.wait || 0;
+      }
+      if (waits > MOST_WAIT) return { ok: false, why: 'arguments', error: `等的時間加起來最多 ${MOST_WAIT} 秒。一步都還沒做。` };
+      const results = []; let image = null;
+      for (const s of steps) {
+        const r = await commands.call(s.name, s.args ?? {}); if (r.image) image = r.image;
+        results.push({ name: s.name, ok: r.ok, ...(r.ok ? { ...(r.text ? { text: r.text } : {}), ...(r.data === undefined ? {} : { data: r.data }) } : { error: r.error }) });
+        if (!r.ok) break; if (s.wait) await pause(s.wait * 1000);
+      }
+      const last = results.at(-1), all = last.ok && results.length === steps.length;
+      return { ...did(all ? `${steps.length} 步都做了。` : `做到第 ${results.length} 步停下來：${last.error}`, { done: results.filter(r => r.ok).length, of: steps.length, steps: results }), ...(image ? { image } : {}) };
+    },
+    get_map: () => { const m = app.map(); return m ? did('', m) : no('地圖還沒畫好。先用 go_to_town 到小鎮。'); },
+    taxi_cameras: ({ on }) => (app.carCameras(on) ? did(on ? '車上的九個鏡頭打開了。' : '關掉了。') : no('現在看不到計程車。先到小鎮（go_to_town），不要在關卡裡或看著貓。')),
     describe_screen() { const s = app.screen(); return s ? did(s.words, { things: s.things }) : no('3D 畫面還沒好。'); },
     async screenshot() { const image = await app.picture(); return image ? { ok: true, text: '現在的 3D 畫面', image } : no('3D 畫面還沒好。'); },
-    camera_picture() { const image = app.camera(); return image ? { ok: true, text: '現在相機看到的', image } : no('相機沒開，或還沒有畫面。只有使用者自己能打開：請他按畫面上方的相機。'); },
+    camera_picture() { const image = app.camera(); return image ? { ok: true, text: '現在相機看到的', image } : no('相機沒開，或還沒有畫面。只有使用者自己能打開：用 ask_camera_on 請他按。'); },
     get_pose: () => did('', app.pose()),
     get_talk: ({ since }) => did('', app.talk(since)),
     get_context({ since, next }) { const page = app.context({ since, next }); return page ? did(page.next ? `第 ${page.page} 頁，共 ${page.pages} 頁。下一頁：get_context {"next":"${page.next}"}` : '', page) : { ok: false, why: 'arguments', error: '沒有這一頁，或太久了。不寫 next，重新拿一次。' }; },
@@ -215,12 +242,12 @@ export function createRemoteCommands(app) {
     go_to_town() { const town = app.town(); if (!town) return no('小鎮還在準備，等一下再試。'); app.menu.close(); if (app.levels()?.inLevel()) return said(town.api.call('back_to_map')); /* in a show she is out of the hall too, and not in the town */ return did(town.active() ? '已經在小鎮了。' : town.api.call('set_play_mode', { on: true }).text || '好，到小鎮。'); },
     skip_show() { const said = show(parseShowPhrase('跳過').name); if (said) app.menu.close(); return said ? did(said) : no('現在沒有表演。'); },
   };
-  return {
+  const commands = {
     list: () => REMOTE_TOOLS,
     async call(name, args = {}) {
-      const tool = TOOL.get(name); if (!tool) return { ok: false, why: 'unknown', error: `沒有「${name}」這個指令。` };
+      const tool = TOOL.get(name); if (!tool) return { ok: false, why: 'unknown', error: `沒有「${name}」這個指令。用 list_commands 看現在有哪些。` };
       const wrong = wrongArguments(tool, args); if (wrong) return { ok: false, why: 'arguments', error: wrong };
-      if (!app.ready() && !['get_state', 'is_speaking', 'list_lessons', 'get_talk', 'camera_off', 'set_sound', 'set_microphone'].includes(name)) return no('教練還在準備，等一下再試。');
+      if (!app.ready() && !['get_state', 'is_speaking', 'list_lessons', 'list_commands', 'do_steps', 'get_talk', 'camera_off', 'set_sound', 'set_microphone'].includes(name)) return no('教練還在準備，等一下再試。');
       try {
         if (!COACH.has(name)) return await does[name](args);
         const town = app.town(); if (!town) return no('小鎮還在準備，等一下再試。');
@@ -231,4 +258,5 @@ export function createRemoteCommands(app) {
       } catch (error) { return { ok: false, why: 'failed', error: `沒做成：${String(error?.message || error).slice(0, 120)}` }; }
     },
   };
+  return commands;
 }

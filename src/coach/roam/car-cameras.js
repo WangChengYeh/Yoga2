@@ -81,6 +81,8 @@ export function createCarCameras({ camera, scene, picture, place, height = () =>
     what: (x, y) => { const i = view ? -1 : hit(x, y); return i < 0 ? null : { kind: 'car', name: i ? `taxi-${i + 1}` : 'taxi' }; },
     /** A tap at −1…1 across and up. True: it opened the picture, or put it away, and is for nothing else. */
     tap(x, y) { if (view) { close(); return true; } const i = hit(x, y); if (i < 0) return false; which = i; open(); return true; },
+    /** The same without a tap, for an AI that is let in: open for the taxi she rides (else the first), or away. False: no taxi is there to see. */
+    show(on) { if (!on) { close(); return true; } const now = place(); if (!now) return false; if (!view) { which = Math.max(0, now.mine ?? 0); open(); } return true; },
     /** After the frame itself is drawn: the next tiles, and the picture over the frame. */
     draw() {
       if (!view) return; const now = place(); if (!now) return close();

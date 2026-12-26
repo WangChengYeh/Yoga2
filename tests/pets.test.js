@@ -225,3 +225,14 @@ test('issue 2150: 寵物店 and 建築公司 say how many were not made, or are 
   assert.equal(pets('failed', 'failed'), '0 隻，有 2 隻沒做成'); assert.equal(pets('failed', 'kept'), '1 隻，有一隻沒做成'); assert.equal(pets('sent', 'sent', 'failed'), '0 隻，有 2 隻在做'); assert.equal(pets('kept'), '1 隻');
   assert.equal(houses('failed', 'failed', 'kept'), '1 棟，有 2 棟沒蓋成'); assert.equal(houses('failed'), '0 棟，有一棟沒蓋成'); assert.equal(houses(), '0 棟');
 });
+
+test('issue 2477: the pet stands on the ground under itself: down the road from the tower and up it, neither in the road nor over it (the person, 2026-12-26: 「在下坡的路段的时候，猫咪会不见」)', async () => {
+  const { groundAt, HILL_SPOT } = await import('../src/coach/roam/hill.js'), { routeTo } = await import('../src/coach/roam/level-layout.js'), { STOPS } = await import('../src/coach/roam/taxi-stops.js'), { createPetFollow } = await import('../src/coach/roam/pet-follow.js'), THREE = await import('three'), { readFileSync } = await import('node:fs');
+  const make = () => ({ group: new THREE.Group(), update() {} });
+  for (const [from, to] of [[HILL_SPOT, STOPS.east], [STOPS.east, HILL_SPOT]]) {
+    const pet = createPetFollow({ make }); pet.set({ kind: 'cat' }); let at = [from.x, from.z], t = 0, high = 0, off = 0;
+    for (const p of routeTo(from, to)) { const long = Math.hypot(p[0] - at[0], p[1] - at[1]), heading = Math.atan2(p[0] - at[0], p[1] - at[1]); for (let s = 0; s < long; s += .28) { t += .1; const x = at[0] + (p[0] - at[0]) * s / long, z = at[1] + (p[1] - at[1]) * s / long; pet.update(t, { x, z, heading, y: groundAt(x, z), ground: groundAt }); const shown = pet.group.children[0].position; high = Math.max(high, shown.y); off = Math.max(off, Math.abs(shown.y - groundAt(shown.x, shown.z))); } at = p; }
+    assert.ok(high > 9, 'it was up there'); assert.ok(off < .01, `${off.toFixed(2)} m`);
+  }
+  const play = readFileSync(new URL('../src/coach/roam/play-mode.js', import.meta.url), 'utf8'); assert.match(play, /ground: away \? null : groundAt \}/);
+});
