@@ -1,8 +1,9 @@
 // 流程層・讓 AI 操作 (docs/REMOTE.md, issue 2271): what a connected AI can do, one list for REST, MCP and the guide (remote-http.js).
 // Every command goes the way its button or its spoken word goes; the town's and the levels' are the coach's own tools (coach/talk/coach-tools.js).
 // The person agreed that everything goes to the AI that is connected, the camera's picture too (devices/platform/ai-consent.js). Not here, on purpose:
-// turning the camera on (the person's own press), 回報問題 (it uploads publicly), anything that deletes or uploads the person's things, keys and
+// turning the camera on and taking away what is theirs (asked for; the person's own press does it: remote-things.js), the press on 回報問題 (it uploads publicly; fill_report writes its line), anything that deletes or uploads the person's things, keys and
 // passwords, the server's own switch.
+import { THING_KINDS } from './remote-things.js?v=0.20.77';
 import { COACH_TOOLS, LEVEL_TOOLS, describeTool, parseShowPhrase } from '../coach/talk/coach-tools.js?v=0.20.77';
 import { SETTINGS } from './remote-menu.js?v=0.20.77';
 import { PACK_MAX_BYTES } from '../courses/pack.js?v=0.20.77';
@@ -37,7 +38,8 @@ const GROUPS = [
     ['set_sound', 'App 的聲音開或關，兩種分開：coach 教練說話，music 音樂和音效；all 兩種一起。關掉教練說話時，say 只寫在畫面上。App 的聲音會和別的 App 一起出來，不會切斷通話。現在開著沒，看 get_state 的 sound。連線結束會還原。', takes({ part: { type: 'string', enum: ['coach', 'music', 'all'] }, on: { type: 'boolean' } })],
     ['set_microphone', 'App 的麥克風開或關。你一連上，App 的麥克風就先關著（你在聽使用者說話，不用兩邊都聽）；要 App 自己聽，才打開。別的 App 正在通話時開不了：通話優先。相機關著時也開不了。連線結束會還原。', takes({ on: { type: 'boolean' } })],
     ['set_local_ai', 'App 自己的 AI（在手機上跑的小模型）開或關。你在當教練的助手時可以關掉，讓手機涼一點、只有你回答。連線結束會還原。', takes({ on: { type: 'boolean' } })],
-    ['camera_off', '關掉相機。要打開只有使用者自己能按，你不能。', none],
+    ['camera_off', '關掉相機。', none],
+    ['ask_camera_on', '請使用者打開相機：手機上跳出確認，使用者按了才開。你不能代按；結果用 get_answer 看。', none],
   ]],
   ['上課', [
     ['start_lesson', '回瑜伽館開始一堂課。course：課程的 id，不寫是現在這一堂；number：從第幾個動作開始，不寫是第 1 個。換到別的課程時頁面會重新載入，約 5 到 20 秒後 get_state 才有回答。', takes({ course: { type: 'string' }, number: { type: 'integer', minimum: 1, maximum: 99 } }, [])],
@@ -53,11 +55,18 @@ const GROUPS = [
     ['get_settings', '選單裡全部的設定：名稱、現在的值、可以選哪些、是什麼。', none],
     ['set_setting', '改一個設定，跟使用者自己改一樣，會記住。name 和 value 用 get_settings 裡的；開關是 on、off。', takes({ name: { type: 'string', enum: Object.keys(SETTINGS) }, value: { type: 'string', minLength: 1, maxLength: 20 } })],
     ['get_performance', '效能：3D、相機、辨識姿勢每秒幾次，App 用掉的 CPU 和 GPU 時間（估算），顯示卡記憶體，手機多熱，錯誤紀錄。拿不到的會寫 null 和原因，不會猜。', none],
+    ['fill_report', '幫使用者把「回報問題」填好：選單會打開，note 是發生什麼事（一行，會變成公開 issue 的標題，不要寫個人資料）。不會送出：請使用者看過，自己按「回報問題」，才會連同日誌和螢幕照公開上傳到 GitHub。', takes({ note: { type: 'string', minLength: 1, maxLength: 80 } })],
+    ['get_report', '「回報問題」現在填的那一行、是不是正在傳送、畫面上寫的結果。', none],
     ['performance_mark', '效能監測：baseline 把現在記成基準，reset 清掉統計重新算。', takes({ action: { type: 'string', enum: ['baseline', 'reset'] } })],
   ]],
   ['拍教練的鏡頭', [
     ['camera', '拍教練的鏡頭（不是使用者的相機），上課、每一關的表演、小鎮都能用，會跟著她走：closeup 臉部特寫（和眼睛一樣高）、whole 全身、front 正面、left 她的左邊、right 她的右邊、back 背面、closer 拉近、farther 拉遠、higher 升高、lower 降低、turn_left 往她的左邊轉 30 度、turn_right 往她的右邊轉 30 度、reset 還原成 App 自己的鏡頭、overview 俯瞰整個小鎮（只在小鎮）。現在的角度和距離在 get_state 的 view。換地方會自動還原。', takes({ action: { type: 'string', enum: Object.keys(CAMERA) } })],
     ['camera_to', '把鏡頭放到指定的位置，沒寫的不變。turn：繞著她的角度，0 正面、90 她的左邊、180 背面、-90 她的右邊；up：比她的眼睛高幾度，0 平視，負的是從下往上拍；distance：離她的眼睛幾公尺。碰到牆或地面會停在前面。', takes({ turn: { type: 'number', minimum: -180, maximum: 180 }, up: { type: 'number', minimum: -80, maximum: 89 }, distance: { type: 'number', minimum: .3, maximum: 400 } }, [])],
+  ]],
+  ['只有使用者能按的：你準備，他確認', [
+    ['get_answer', '你上次請使用者確認的事（ask_camera_on、ask_remove）怎麼了。state：waiting 還在等、yes 按了、no 不要、gone 連線斷過、failed 按了但沒做成；says 是結果。', none],
+    ['get_my_things', '使用者自己加的東西：寵物（pet）、造型（outfit）、房子（building），各自從 1 編號，有名字。', none],
+    ['ask_remove', '請使用者拿掉一個自己加的東西：手機上寫清楚是哪一個、會怎樣，使用者按了才拿掉。kind 和 number 用 get_my_things 的。你不能代按；結果用 get_answer 看。', takes({ kind: { type: 'string', enum: THING_KINDS }, number: { type: 'integer', minimum: 1, maximum: 999 } })],
   ]],
   ['小鎮裡的貓、畫面上的選擇', [
     ['look_at_cat', '近看一隻貓：教練蹲下來，從她的眼睛看出去。number：第幾隻，1 是最近的（get_state 的 cats）；遠的她會先走過去。', takes({ number: { type: 'integer', minimum: 1, maximum: 99 } })],
@@ -90,7 +99,7 @@ const GROUPS = [
 ];
 // What an AI's own app asks before it lets it (MCP's tool annotations; ChatGPT asks the person each time where nothing is said): looking changes
 // nothing, and nothing here deletes anything or reaches beyond the app.
-const LOOKS = new Set(['get_state', 'is_speaking', 'list_lessons', 'list_levels', 'screenshot', 'camera_picture', 'get_pose', 'get_talk', 'get_context', 'get_settings', 'get_performance', 'get_course_pack', 'get_skeleton', 'describe_screen', 'get_coach_file']);
+const LOOKS = new Set(['get_state', 'is_speaking', 'list_lessons', 'list_levels', 'screenshot', 'camera_picture', 'get_pose', 'get_talk', 'get_context', 'get_settings', 'get_performance', 'get_report', 'get_answer', 'get_my_things', 'get_course_pack', 'get_skeleton', 'describe_screen', 'get_coach_file']);
 const hints = name => Object.freeze({ readOnlyHint: LOOKS.has(name), destructiveHint: false, openWorldHint: false });
 export const REMOTE_GROUPS = Object.freeze(GROUPS.map(([name, tools]) => Object.freeze({ name, tools: Object.freeze(tools.map(([n, description, inputSchema]) => Object.freeze({ name: n, description, inputSchema, annotations: hints(n) }))) })));
 export const REMOTE_TOOLS = Object.freeze(REMOTE_GROUPS.flatMap(g => g.tools));
@@ -122,6 +131,7 @@ export function wrongArguments({ inputSchema: s }, args) {
  */
 export function createRemoteCommands(app) {
   const no = error => ({ ok: false, why: 'now', error }), did = (text, data) => ({ ok: true, text, ...(data === undefined ? {} : { data }) });
+  const asked = r => (r.ok ? did(r.text || '手機上在問使用者了，等他按。用 get_answer 看結果。') : no(r.why)); // what only the person's own press does
   const said = r => (r.ok ? did(r.text) : no(r.error));
   const NO_LESSON = '現在沒有在上課。先用 start_lesson。';
   const show = name => app.levels()?.command({ name, arguments: {} }, 'remote') ?? null; // null: no show on now
@@ -144,6 +154,8 @@ export function createRemoteCommands(app) {
     get_talk: ({ since }) => did('', app.talk(since)),
     get_context({ since, next }) { const page = app.context({ since, next }); return page ? did(page.next ? `第 ${page.page} 頁，共 ${page.pages} 頁。下一頁：get_context {"next":"${page.next}"}` : '', page) : { ok: false, why: 'arguments', error: '沒有這一頁，或太久了。不寫 next，重新拿一次。' }; },
     set_microphone: ({ on }) => said(app.microphone(on)), set_sound: ({ part, on }) => said(app.sound(part, on)), set_local_ai: ({ on }) => said(app.localAI(on)), camera_off: () => said(app.cameraOff()),
+    ask_camera_on: () => asked(app.askCamera()), ask_remove: ({ kind, number }) => asked(app.things.askRemove(kind, number)), get_my_things: () => did('', app.things.list()),
+    get_answer: () => { const a = app.asked(); return a ? did({ waiting: '還在等使用者按。', yes: '使用者按了。', no: '使用者說不要。', gone: '連線斷過，那個問題收掉了，要就再問一次。', failed: '使用者按了，但是沒做成。' }[a.state], a) : no('你還沒請使用者確認過什麼。'); },
     say: ({ text }) => (app.say(text.trim()) === false ? did('教練的聲音關著，只寫在畫面上。') : did('好，教練會說。')),
     start_lesson({ course, number = 1 }) {
       const all = app.courses(), one = course === undefined ? all.find(c => c.current) : all.find(c => c.id === course);
@@ -164,6 +176,8 @@ export function createRemoteCommands(app) {
     close_menu() { app.menu.close(); return did('選單關上了。'); },
     start_tour: () => run('tour-start', true), stop_tour: () => run('tour-start', false),
     start_yoga: () => run('yoga-start', true), stop_yoga: () => run('yoga-start', false),
+    fill_report({ note }) { const r = app.report.fill(note); return r.ok ? did('填好了，還沒送出。請使用者看過，自己按「回報問題」才會公開送出。', app.report.now()) : no(r.why); },
+    get_report: () => did('', app.report.now()),
     get_settings: () => did('', app.settings.all()),
     set_setting({ name, value }) { const r = app.settings.set(name, value); return r.ok ? did(`「${name}」現在是 ${r.value}。`, { name, value: r.value }) : { ok: false, why: 'arguments', error: r.error }; },
     get_performance: () => did('', app.performance.now()),

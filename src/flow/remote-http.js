@@ -50,7 +50,7 @@ export function agentGuide({ groups = REMOTE_GROUPS, version = '' } = {}) {
 
 ${groups.map(table).join('\n')}
 ## 做不到的
-打開相機、回報問題（會公開）、刪掉使用者的東西、連線的開關和 key。這些只有使用者自己能動。麥克風的錄音也沒有，只有辨識出來的字。
+替使用者按確認：打開相機（用 ask_camera_on 請他按）、拿掉他的東西（ask_remove）、送出公開回報（fill_report 先填好）。連線的開關和 key 只有使用者自己能動。麥克風的錄音也沒有，只有辨識出來的字。
 `;
 }
 

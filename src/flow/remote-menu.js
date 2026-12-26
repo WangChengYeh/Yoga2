@@ -19,16 +19,17 @@ export const BY_COMMAND = Object.freeze({
   'tour-start': 'start_tour', 'yoga-start': 'start_yoga', 'sound-toggle': 'set_sound', 'mic-toggle': 'set_microphone', 'voice-toggle': 'set_microphone', 'play-mode': 'go_to_town', 'reset-view': 'camera',
   seek: 'seek', play: 'play', 'stage-play': 'play', restart: 'restart', 'stage-course': 'start_lesson', 'voice-stop': 'be_quiet', 'voice-input': 'say', 'local-ai-retry': 'set_local_ai',
   'task-baseline': 'performance_mark', 'task-reset': 'performance_mark', 'pack-template': 'get_course_pack', 'pack-copy': 'get_course_pack', 'pack-file': 'add_course_pack', 'pack-text': 'add_course_pack', 'pack-apply': 'add_course_pack',
-  'screen-shot': 'screenshot', 'local-ai-copy': 'get_context', 'audio-copy': 'get_performance', 'level-choices': 'choose', 'coach-glb': 'add_coach_file', 'coach-reset': 'restore_coach',
+  'screen-shot': 'screenshot', 'local-ai-copy': 'get_context', 'audio-copy': 'get_performance', 'level-choices': 'choose', 'coach-glb': 'add_coach_file', 'coach-reset': 'restore_coach', 'report-note': 'fill_report',
 });
 
 const LINE = '這條連線自己的開關、key、登入碼和網址：只有人能動', PUBLIC = '會公開上傳，留給人', HERS = '手機要人自己碰一下才放聲音';
 /** The person's own, and why. */
 export const PERSONS = Object.freeze({
-  'camera-toggle': '打開相機只有人能按；關掉用 camera_off', 'media-start': '會打開相機，只有人能按',
+  'camera-toggle': '打開相機只有人能按：AI 用 ask_camera_on 請人按；關掉用 camera_off', 'media-start': '會打開相機，只有人能按；AI 用 ask_camera_on',
   'ai-mode-local': LINE, 'ai-mode-mcp': LINE, 'remote-toggle': LINE, 'remote-copy': LINE, 'remote-key-show': LINE, 'remote-key-new': LINE, 'cloud-toggle': LINE, 'cloud-pair-code': LINE, 'cloud-url-copy': LINE, 'cloud-code-copy': LINE, 'cloud-code': LINE, 'cloud-new-key': LINE,
+  'ask-person-no': '這是問本人的，只有本人能按', 'ask-person-yes': '這是問本人的，只有本人能按',
   'ai-consent-no': LINE, 'ai-consent-yes': LINE,
-  'report-problem': PUBLIC, 'report-note': PUBLIC, 'voice-reply-report': PUBLIC, 'report-dismiss': PUBLIC, 'report-download': '存檔時手機會問人放在哪裡；AI 要看的在 get_context 和 get_performance',
+  'report-problem': '會公開上傳：AI 用 fill_report 填好，人看過自己按', 'voice-reply-report': PUBLIC, 'report-dismiss': PUBLIC, 'report-download': '存檔時手機會問人放在哪裡；AI 要看的在 get_context 和 get_performance',
   'local-ai-file': '選手機上的檔案，只有人能選', 'local-ai-redownload': '會下載幾 GB，由人決定',
   'audio-retry': HERS, 'coach-hello': HERS, 'app-version': '會離開正在上的課去更新，由人決定', 'fullscreen-toggle': 'App 本來就是全螢幕', retry: '3D 沒載好時的重新載入，那時 AI 連不進來',
 });
