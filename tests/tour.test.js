@@ -212,8 +212,11 @@ test('issue 2030: Yoga: 「開始」 said while the next course is announced is 
 });
 test('issue 2643: Full Class: a course done says which comes next, not that the day is done, and the bar says which of how many; one course by itself as ever', async () => {
   const { createTour } = await import('../src/flow/tour.js'), courses = [{ id: 'b1', name: '基本課程一' }, { id: 'b2', name: '基本課程二' }], told = [], seen = []; let ticks = 0;
-  const tour = createTour({ levels: () => [], at: () => ({}), go() {}, inTown: () => false, toTown() {}, dispatch() {}, speaking: () => false, say() {}, onRuntime() {}, changed: () => seen.push(tour.now), courses: () => courses, teach: (c, done) => { told.push(done); ticks = 0; }, taught: () => ++ticks > 8 });
+  const tour = createTour({ levels: () => [], at: () => ({}), go() {}, inTown: () => false, toTown() {}, dispatch() {}, speaking: () => false, say() {}, onRuntime() {}, changed: () => seen.push(tour.now), courses: () => courses, teach: (c, done) => { told.push(done()); ticks = 0; }, taught: () => ++ticks > 8 });
   await tour.yoga({ sleep: async () => {} }); assert.deepEqual(told, ['第 1 堂完成，下一堂：基本課程二。', '2 堂都上完了，休息一下。']); assert.deepEqual(seen, ['第 1／2 堂', '第 2／2 堂', null]); assert.equal(tour.now, null);
   const { useCourse, courseFrame, COURSE } = await import('../src/coach/lesson/course.js'), end = () => courseFrame(1e6); assert.equal(end().complete, true); assert.match(end().done, /今天的練習完成了/);
-  try { useCourse({ id: 'yoga:b1', name: 'x', lessons: [...COURSE.lessons], done: told[0] }); assert.equal(end().done, told[0]); } finally { useCourse(null); }
+  // Stopped in the second course: that one is a course by itself again, nothing comes after it.
+  const late = []; let on = true; const cut = createTour({ levels: () => [], at: () => ({}), go() {}, inTown: () => false, toTown() {}, dispatch() {}, speaking: () => false, say() {}, onRuntime() {}, courses: () => [...courses, { id: 'b3', name: '基本課程三' }], teach: (c, done) => { late.push(done); if (late.length === 2) on = false; }, taught: () => on });
+  await cut.yoga({ sleep: async () => { if (!on) { assert.match(late[1](), /^第 2 堂完成，下一堂/); cut.stop(); } } }); assert.equal(late.length, 2); assert.equal(late[1](), null);
+  try { useCourse({ id: 'yoga:b1', name: 'x', lessons: [...COURSE.lessons], done: () => told[0] }); assert.equal(end().done, told[0]); } finally { useCourse(null); }
 });

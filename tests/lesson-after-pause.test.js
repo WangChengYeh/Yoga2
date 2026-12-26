@@ -239,3 +239,14 @@ test('issue 2469: told to leave the yoga hall in one\'s own words she goes, also
     const at = {}, h = app(t, { play: g => (at.play = town(g)) }); h.dispatch({ type: 'play' }); h.ask(words); h.speak(); assert.equal(at.play.active(), goes, words); h.panel.silence(); t.mock.timers.reset();
   }
 });
+
+test('issue 2150: 「好」 and 「沒事了」 in the town, a show or a room do not set the hall\'s half-done lesson going there', t => {
+  const at = {}, h = app(t, { play: g => (at.play = town(g)) }); h.dispatch({ type: 'play' }); h.speak(); h.state.time = 4; at.play.setMode(true); h.speak();
+  for (const text of ['好', 'OK', '沒事了', '不痛了']) { h.ask(text); assert.match(h.element('voice-reply').textContent, /^我在這裡/, text); h.speak(); h.pass(13000); assert.deepEqual([h.state.time, h.state.playing], [4, false], text); }
+  at.play.inLevel = () => true; for (const where of ['choose', 'show']) { at.play.showing = () => where; h.ask('沒事了'); h.speak(); h.pass(13000); assert.equal(h.state.playing, false, where); }
+});
+test('issue 2150: 「我要離開一下」 in a lesson is a wait, not the way out; 「我要離開」 is', t => {
+  const at = {}, h = app(t, { play: g => (at.play = town(g)) }); h.dispatch({ type: 'play' }); h.speak(); h.state.time = 4;
+  for (const text of ['我要離開一下', '離開一下', '我離開一下']) { h.ask(text); h.speak(); h.pass(20000); assert.deepEqual([at.play.active(), h.state.playing], [false, false], text); h.ask('我回來了'); h.speak(); assert.equal(h.state.playing, true, text); }
+  h.ask('我要離開'); assert.equal(at.play.active(), true);
+});

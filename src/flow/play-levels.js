@@ -3,36 +3,36 @@
 // level's lessons) → result → map. The steps are a pure reducer (play-levels-state.js); this
 // file does what each step needs. Venues and shows are loaded only on entering a level.
 import * as THREE from 'three';
-import { LEVELS, VENUES, SHOWS, WITH_FILES, CHAPTERS } from './town-registry.js?v=0.20.95';
-import { levelOrder, isLesson, isOpen, currentChapter, chapterMap, mapOf, TOWN, doorFront } from '../coach/roam/level-layout.js?v=0.20.95';
-import { loadProgress, saveProgress, recordDone, justDone } from './level-progress.js?v=0.20.95';
-import { initialLevelState, reduceLevel } from './play-levels-state.js?v=0.20.95';
-import { createGates } from './level-gates.js?v=0.20.95';
-import { loading } from '../show-kit/loading.js?v=0.20.95';
-import { small, isPhone } from '../show-kit/small.js?v=0.20.95';
-import { register, forget } from '../show-kit/packed.js?v=0.20.95';
-import { levelPrefetch } from './level-prefetch.js?v=0.20.95';
-import { levelCourse, allCourses } from './level-course.js?v=0.20.95';
-import { createDissolve } from './dissolve.js?v=0.20.95';
-import { createStageCamera } from '../devices/stage-camera/index.js?v=0.20.95';
-import { el } from '../devices/display/dom.js?v=0.20.95';
-import { createPicture } from '../devices/display/picture.js?v=0.20.95';
-import { createMapView } from '../devices/stage-camera/map-view.js?v=0.20.95';
-import { createShowPlayer, saidOut, showNeedsTap, SHOW_END, showEndHold } from '../coach/show/player.js?v=0.20.95';
-import { createCurtain } from './curtain.js?v=0.20.95';
-import { createPlaceBehind } from './place-behind.js?v=0.20.95';
-import { createVenueLoader } from './level-venue.js?v=0.20.95';
-import { createDoor } from './level-door.js?v=0.20.95';
-import { createBars } from '../devices/bars/index.js?v=0.20.95'; import { createLevelPanel } from './level-panel.js?v=0.20.95';
-import { createWayOut } from './way-out.js?v=0.20.95';
-import { createTour } from './tour.js?v=0.20.95';
-import { createWardrobe } from './wardrobe.js?v=0.20.95'; import { createCompany } from './company.js?v=0.20.95'; import { createPetShop } from './pet-shop.js?v=0.20.95'; import { createRooms, createClearPicture } from './rooms.js?v=0.20.95';
-import { createLevelGame, sayable } from './level-game.js?v=0.20.95';
-import { named } from '../show-kit/name.js?v=0.20.95';
-import { createOverlook } from './overlook.js?v=0.20.95';
-import { createShowSaid, SHOW_PAUSE } from './show-said.js?v=0.20.95'; import { parseLevelPhrase } from '../coach/talk/coach-tools.js?v=0.20.95';
-import { createPhoto } from './photo.js?v=0.20.95';
-import { createLiveGame } from './live-game.js?v=0.20.95';
+import { LEVELS, VENUES, SHOWS, WITH_FILES, CHAPTERS } from './town-registry.js?v=0.20.98';
+import { levelOrder, isLesson, isOpen, currentChapter, chapterMap, mapOf, TOWN, doorFront } from '../coach/roam/level-layout.js?v=0.20.98';
+import { loadProgress, saveProgress, recordDone, justDone } from './level-progress.js?v=0.20.98';
+import { initialLevelState, reduceLevel } from './play-levels-state.js?v=0.20.98';
+import { createGates } from './level-gates.js?v=0.20.98';
+import { loading } from '../show-kit/loading.js?v=0.20.98';
+import { small, isPhone } from '../show-kit/small.js?v=0.20.98';
+import { register, forget } from '../show-kit/packed.js?v=0.20.98';
+import { levelPrefetch } from './level-prefetch.js?v=0.20.98';
+import { levelCourse, allCourses } from './level-course.js?v=0.20.98';
+import { createDissolve } from './dissolve.js?v=0.20.98';
+import { createStageCamera } from '../devices/stage-camera/index.js?v=0.20.98';
+import { el } from '../devices/display/dom.js?v=0.20.98';
+import { createPicture } from '../devices/display/picture.js?v=0.20.98';
+import { createMapView } from '../devices/stage-camera/map-view.js?v=0.20.98';
+import { createShowPlayer, saidOut, showNeedsTap, SHOW_END, showEndHold } from '../coach/show/player.js?v=0.20.98';
+import { createCurtain } from './curtain.js?v=0.20.98';
+import { createPlaceBehind } from './place-behind.js?v=0.20.98';
+import { createVenueLoader } from './level-venue.js?v=0.20.98';
+import { createDoor } from './level-door.js?v=0.20.98';
+import { createBars } from '../devices/bars/index.js?v=0.20.98'; import { createLevelPanel } from './level-panel.js?v=0.20.98';
+import { createWayOut } from './way-out.js?v=0.20.98';
+import { createTour } from './tour.js?v=0.20.98';
+import { createWardrobe } from './wardrobe.js?v=0.20.98'; import { createCompany } from './company.js?v=0.20.98'; import { createPetShop } from './pet-shop.js?v=0.20.98'; import { createRooms, createClearPicture } from './rooms.js?v=0.20.98';
+import { createLevelGame, sayable } from './level-game.js?v=0.20.98';
+import { named } from '../show-kit/name.js?v=0.20.98';
+import { createOverlook } from './overlook.js?v=0.20.98';
+import { createShowSaid, SHOW_PAUSE } from './show-said.js?v=0.20.98'; import { parseLevelPhrase } from '../coach/talk/coach-tools.js?v=0.20.98';
+import { createPhoto } from './photo.js?v=0.20.98';
+import { createLiveGame } from './live-game.js?v=0.20.98';
 // The show's own rules live with its player; the tests and app.js read them from here as before.
 export { showNeedsTap, SHOW_END, showEndHold };
 
@@ -185,7 +185,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
     if (state.phase === 'result' && event.type === 'next') { const next = after(level()); if (next) return viaMap(next.id); }
     // 第 1 關 is the yoga hall: at its door she goes back in (play mode off), not a level.
     // There its whole course (基本課程一) starts from the beginning by itself (issue 210: no 「繼續」 to press).
-    if (event.type === 'go' && LEVELS.find(l => l.id === event.id)?.kind === 'hall') { if (playMode.active()) { mode(false); const taught = levelCourse(event.id, { order }); course.use({ id: `level:${event.id}`, from: taught.id, name: `瑜伽館・${taught.name}`, lessons: taught.lessons }); course.start(); } return true; } // its whole course from the start (level-course.js)
+    if (event.type === 'go' && LEVELS.find(l => l.id === event.id)?.kind === 'hall') { if (playMode.active()) { mode(false); const taught = levelCourse(event.id, { order }); course.use({ id: `level:${event.id}`, from: taught.id, name: `瑜伽館・${taught.name}`, lessons: taught.lessons, done: () => (tour.on ? '第 1 關完成，接著去下一關。' : null) /* the Tour walks on by itself */ }); course.start(); } return true; } // its whole course from the start (level-course.js)
     const before = state;
     state = reduceLevel(state, event, { order, isOpenAt: open });
     if (state === before) return false;

@@ -244,8 +244,8 @@ the person's own machine.
    password without showing it and prints which key signed the `.aab` → upload the `.aab`.
    keytool need not be on PATH (`android/find-keytool.sh` looks in JAVA_HOME and beside
    `java`; without it openssl reads the certificate).
-3. Play App Signing on; the data safety form: as `docs/STORE_ANDROID.md` section 4 (only
-   「回報問題」 and a second tap on 「回報這句」 send anything; camera and AI stay on the device).
+3. Play App Signing on; the data safety form: exactly as `docs/STORE_ANDROID.md` section 4 says.
+   It is written there only.
 
 **Microsoft Store** (Partner Center, free for individuals)
 
@@ -254,7 +254,7 @@ the person's own machine.
 2. Upload the `.msix` that `windows/package.sh` built on the Mac (it is also on the GitHub Release); the Store signs it.
 
 **All stores**: the privacy policy page (`privacy.html`: camera and AI on the device, speech on the
-device where supported, only 「回報問題」 and a second tap on 「回報這句」, which sends one AI answer, send anything), screenshots, a short and a long description, an age rating.
+device where supported, only 「回報問題」 and a second tap on 「回報這句」, which sends one AI answer, send anything; and, only once the person turns on 「讓 AI 操作」 and agrees, what the outside AI they connected takes), screenshots, a short and a long description, an age rating.
 Every app takes nothing made for one player (`src/flow/custom.js`): no outfit, building or pet upload, no
 building downloaded.
 
@@ -263,3 +263,5 @@ building downloaded.
 The name everywhere a person reads it (web title and header, README, privacy policy, stores, app windows, and under the icon on a phone's home screen):
 **Yoga 3D City** (the person, 2026-12-24: 「Yoga 3D city」), with 「一個身心靈放鬆的地方」 under it.
 "Yoga2" stays only as the code's name: the repository, the app ids, file names and the web address.
+
+發版時 App 的自我測試預設不跑，要用 `YOGA2_APPLE_TESTS=1`、`YOGA2_ANDROID_PHONE_TEST=1` 打開：[BUILD-TEST.md](BUILD-TEST.md)。

@@ -2,7 +2,7 @@
 // references (the person, 2026-12-12: 「每一個動作…引用的來源…列成 reference…根據這些 reference 去
 // check 我們的知識有沒有正確」). She faces +z, her left is +x, up is +y (as the rig poses her).
 // Angles in degrees, distances in centimetres. docs/POSE_REVIEW.md lists them for every pose.
-import { bonesOf } from '../../show-kit/bones.js?v=0.20.95';
+import { bonesOf } from '../../show-kit/bones.js?v=0.20.98';
 import * as THREE from 'three';
 
 // name: [what it means (shown when a check fails), unit]
@@ -67,12 +67,14 @@ export function measurePose(model) {
 }
 
 // A lesson's checks at each of its check times: [{ check, time, value, ok }].
+/** The checks of a lesson at this time: those of its hold, and those of every hold. */
+export const checksAt = (lesson, time) => (lesson.checks || []).filter((c) => !c.hold || lesson.holds[c.hold - 1] && time >= lesson.holds[c.hold - 1][0] && time <= lesson.holds[c.hold - 1][1]);
 export function checkLesson(lesson, pose, model) {
   const results = [];
   for (const time of lesson.checkAt || []) {
     pose(time, lesson.id);
     const m = measurePose(model);
-    for (const check of lesson.checks || []) {
+    for (const check of checksAt(lesson, time)) {
       const value = m[check.measure];
       const ok = (check.min === undefined || value >= check.min) && (check.max === undefined || value <= check.max);
       results.push({ check, time, value, ok });

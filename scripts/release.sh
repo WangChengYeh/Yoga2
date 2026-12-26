@@ -144,6 +144,7 @@ grep -q "^## v$VERSION（20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]）" CHANGELOG.md || 
 if [ -n "$ANDROID_FILES" ]; then
   for f in apk aab; do [ -f "$ANDROID_FILES/Yoga2-$VERSION-android.$f" ] || { echo "No $ANDROID_FILES/Yoga2-$VERSION-android.$f"; exit 1; }; done
   case "$(signer "$ANDROID_FILES/Yoga2-$VERSION-android.aab")" in *"Android Debug"*|"") echo "$ANDROID_FILES holds debug-signed Android files."; exit 1 ;; esac
+  OF=$(cat "$ANDROID_FILES/Yoga2-$VERSION-android.commit" 2>/dev/null || true); [ "$OF" = "$(git rev-parse HEAD)" ] || { echo "The Android files are of commit ${OF:-(not written down)}, this release is $(git rev-parse HEAD): android/package.sh again, on it."; exit 1; }
 fi
 
 if [ -z "$PUBLISH" ]; then step "2. Version $VERSION (dry run, not committed)"; npm version "$VERSION" --no-git-tag-version --allow-same-version >/dev/null; fi
@@ -254,7 +255,7 @@ if [ -n "$QA" ]; then
   # Its own exit status (it was tail's), 1 when a model did not run; and only the summary this run wrote.
   rm -f "$OUT/voice-ai/SUMMARY.md"
   if node scripts/run-voice-ai-qa.mjs --models web,system --out "$OUT/voice-ai" > "$OUT/voice-ai.log" 2>&1; then
-    tail -7 "$OUT/voice-ai.log"; cp "$OUT/voice-ai/SUMMARY.md" docs/voice-ai-results.md
+    tail -7 "$OUT/voice-ai.log"; echo "For docs/voice-ai-results.md, with the next pull request: $OUT/voice-ai/SUMMARY.md" # not copied here: main lay changed, and the next release stopped at it (issue 2666)
     note "語音 AI：$(grep -m1 '^| web' "$OUT/voice-ai/SUMMARY.md" | cut -d'|' -f3 | tr -d ' ') 句對"
   else tail -7 "$OUT/voice-ai.log"; FAILED="$FAILED voice-ai"; note "語音 AI：沒跑完，檢查中"; fi
 fi

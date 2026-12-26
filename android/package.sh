@@ -62,6 +62,8 @@ fi
 rm -f "$OUT/universal.apks"
 java -jar "$BT" build-apks --bundle="$AAB" --output="$OUT/universal.apks" --mode=universal $SIGN >/dev/null
 unzip -p "$OUT/universal.apks" universal.apk > "$OUT/Yoga2-$VERSION-android.apk"; rm -f "$OUT/universal.apks"
+# Of which code they are: release.sh --android-files takes only the release's own (issue 2666: the version alone was looked at).
+echo "$(git rev-parse HEAD)$(git diff --quiet HEAD -- src public android package.json || echo -changed)" > "$OUT/Yoga2-$VERSION-android.commit"
 ls -lh "$OUT"/Yoga2-$VERSION-android.* | awk '{print $5, $9}'
 # Which key signed the AAB (Google Play refuses the debug key).
 # #1670 (5): keytool is often not on PATH (Homebrew's openjdk is keg-only); without it, openssl reads the certificate.

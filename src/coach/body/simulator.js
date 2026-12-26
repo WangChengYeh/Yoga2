@@ -19,7 +19,7 @@
 // positions(name) → [x, y, z] in metres, y up (the rig's bones). Nothing here knows three.js.
 
 const G = 9.81;
-import { BODY_MASS, CONTACT, TOUCH, restOf } from './mass.js?v=0.20.95';
+import { BODY_MASS, CONTACT, TOUCH, restOf } from './mass.js?v=0.20.98';
 export { CONTACT, TOUCH };
 const PART = { Head: '頭頸', Spine2: '上軀幹', Spine: '中軀幹', Hips: '下軀幹', UpLeg: '大腿', Leg: '小腿', Foot: '腳', Arm: '上臂', ForeArm: '前臂', Hand: '手' };
 const partName = (bone) => { const side = bone.startsWith('Left') ? '左' : bone.startsWith('Right') ? '右' : ''; return side + PART[bone.replace(/^(Left|Right)/, '')]; };
@@ -228,6 +228,8 @@ function gauss(a) {
   return a.map((r, i) => (Math.abs(r[i]) < 1e-12 ? 0 : r[n] / r[i]));
 }
 
+/** Lying on her front, the leg straight and the foot pointed (眼鏡蛇式), knee and foot say nothing of where the thigh faces: under this it is taken from the pelvis (issue 2692: her 臀大肌 was called 臀中肌). */
+const FACES = .06;
 /** The middle of a hip joint. A model's thighs turn 22 cm apart (Luna, 阿中); a person's hip joints are about 18 cm apart, and the standing leg's work is as that distance (issue 2060). */
 const HIP_IN = .2;
 function hipCentre(positions, s) { const mine = positions(`${s}UpLeg`), other = positions(`${s === 'Left' ? 'Right' : 'Left'}UpLeg`); return mine.map((x, i) => x + (other[i] - x) * HIP_IN / 2); }
@@ -290,7 +292,7 @@ export function solve(positions, { weightKg = 55, floor = 0 } = {}) {
     } else if (j.kind === 'hip') {
       // About the thigh's own two ways: out or in, and forward or back; what is left turns the thigh about its own length. Its front is where the
       // knee and the foot face, not where the pelvis does: a leg turned out and to the side (三角式, 戰士二式) is bent at the hip, and the muscles behind it hold her.
-      const thigh = unit(way), foot = P(`${j.s}Foot`), shin = sub(foot, E), knee = unit(add(straight(way, shin), mul(straight(sub(P(`${j.s}ToeBase`), foot), shin), .3))), outward = unit(cross(thigh, knee)), forward = cross(thigh, outward), out = dot(turn, outward) * (j.s === 'Right' ? -1 : 1), bend = dot(turn, forward);
+      const thigh = unit(way), foot = P(`${j.s}Foot`), shin = sub(foot, E), faces = add(straight(sub(E, P(j.at)), shin) /* the bone's own way, not from hipCentre: a straight leg looked bent sideways */, mul(straight(sub(P(`${j.s}ToeBase`), foot), shin), .3)), knee = unit(add(faces, mul(hipsLeft, Math.max(0, FACES - len(faces))))), outward = unit(cross(thigh, knee)), forward = cross(thigh, outward), out = dot(turn, outward) * (j.s === 'Right' ? -1 : 1), bend = dot(turn, forward);
       turns = [[out > 0 ? '臀中肌' : '內收肌', Math.abs(out)], [bend > 0 ? '髂腰肌' : '臀大肌', Math.abs(bend)]];
     } else if (j.kind === 'trunk') {
       // About the left–right axis (the trunk stands up, so the same bend is the other sign), and sideways: the obliques of the side

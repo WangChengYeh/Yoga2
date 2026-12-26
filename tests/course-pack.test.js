@@ -91,7 +91,7 @@ test('every held pose of the built-in pack can be seen: arms, twist or side bend
     if (written[lesson.id][Number(name.split('-').at(-1)) - 1].pose === 'stand') continue; // a hold on standing, at the end
     const m = lesson.motion((start + end) / 2);
     const arms = Math.max(Math.abs(m.left.arm - standing.left.arm), Math.abs(m.right.arm - standing.right.arm));
-    const front = arms > 30 * deg || Math.abs(m.twist || 0) > 20 * deg || Math.abs(m.lean || 0) > 10 * deg || (m.lunge?.wide && m.lunge.stride > 10 * deg);
+    const front = arms > 30 * deg || Math.abs(m.twist || 0) > 20 * deg || Math.abs(m.lean || 0) > 10 * deg || (m.lunge?.wide && m.lunge.stride > 10 * deg) || Math.max(m.tree?.left || 0, m.tree?.right || 0) > .5;
     assert.ok(front || coachTurn(m) > SIDE_TURN / 2, `${lesson.id} (${name}) looks like standing from the front`);
   }
   assert.equal(coachTurn(standing), 0);
@@ -112,7 +112,7 @@ test('issue 688: two courses with one id are refused; one name twice too; a pack
 test('a pack pose can lift a foot to the thigh (tree) and hinge to the side (tilt)', () => {
   const pack = readPack(template()), tree = pack.lessons.find((x) => x.name === '樹式'), tri = pack.lessons.find((x) => x.name === '三角式');
   const mid = (l, n) => (l.holds[n][0] + l.holds[n][1]) / 2;
-  assert.deepEqual([tree.motion(mid(tree, 0)).tree, tree.motion(mid(tree, 1)).tree], [{ left: 1, right: 0 }, { left: 0, right: 1 }], 'left foot up, then right');
+  assert.deepEqual([tree.motion(mid(tree, 0)).tree, tree.motion(mid(tree, 2)).tree], [{ left: 1, right: 0 }, { left: 0, right: 1 }], 'left foot up, then right');
   assert.equal(Math.round(tri.motion(mid(tri, 0)).tilt * 180 / Math.PI), 70); assert.equal(Math.round(tri.motion(mid(tri, 1)).tilt * 180 / Math.PI), -70);
   const t = template(); t.poses['tree-left'].tree = 'up'; assert.throws(() => readPack(t), (e) => e instanceof PackError && e.message.includes('tree'));
   const k = template(); k.poses['triangle-right'].tilt = 200; const big = readPack(k).lessons.find((x) => x.name === '三角式');

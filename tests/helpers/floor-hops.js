@@ -12,7 +12,7 @@ export async function noHops(name, most, path) {
 const who = await readyCoach(path);
 test(`issue 1906: ${name}: no part of her jumps from one frame to the next: going down to the floor, up again, and to the other side`, () => {
   const bones = ['Hips', 'Head', 'LeftHand', 'RightHand', 'LeftForeArm', 'RightForeArm', 'LeftLeg', 'RightLeg', 'LeftFoot', 'RightFoot'], bad = [];
-  const windows = { 'y1-cat-cow': [[0, 2.2], [70.5, 73.5]], 'y1-cobra': [[0, 5]], 'y1-warrior-1': [[15, 25], [33, 36]], 'y1-warrior-2': [[38.5, 41], [67.5, 70]], 'y1-tree': [[3, 5], [28.5, 31.5]], 'y1-squat': [[3, 5]], reach: [[2.5, 5]], 'reach-behind': [[3, 5]], 'y1-fold': [[7.5, 9.5]], 'y1-deep-fold': [[5, 14.5]] };
+  const windows = { 'y1-cat-cow': [[0, 2.2], [70.5, 73.5]], 'y1-cobra': [[0, 5]], 'y1-warrior-1': [[15, 25], [33, 36]], 'y1-warrior-2': [[38.5, 41], [67.5, 70]], 'y1-tree': [[3, 7], [17, 21], [31, 35]], 'y1-squat': [[3, 5]], reach: [[2.5, 5]], 'reach-behind': [[3, 5]], 'y1-fold': [[7.5, 9.5]], 'y1-deep-fold': [[5, 14.5]] };
   for (const [id, spans] of Object.entries(windows)) for (const [from, to] of spans) {
     let last = null; for (let t = from; t <= to; t += 1 / 30) {
       who.pose(t, id, coachMotionAt(id, t)); who.model.updateMatrixWorld(true); const now = bones.map((b) => position(who.model, b));

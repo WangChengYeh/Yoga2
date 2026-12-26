@@ -17,5 +17,5 @@ function corner(model, side) {
 }
 test('issue 2060: 樹式: no corner folds in at the outside of the lifted hip', async () => {
   const model = await loadCharacter(), pose = prepareStandingCoach(model);
-  for (const [t, side] of [[17, 'left'], [44, 'right']]) { const motion = coachMotionAt('y1-tree', t), up = motion.tree.left > .5 ? 'left' : 'right'; pose(t, 'y1-tree', motion); model.updateMatrixWorld(true); const out = corner(model, up); assert.ok(out > 4, `${t} s, ${side}: ${out.toFixed(1)} cm out (0.20.31: 3.5)`); }
+  for (const [t, side] of [[26, 'left'], [57, 'right']]) { const motion = coachMotionAt('y1-tree', t), up = motion.tree.left > .5 ? 'left' : 'right'; pose(t, 'y1-tree', motion); model.updateMatrixWorld(true); const out = corner(model, up); assert.ok(out > 4, `${t} s, ${side}: ${out.toFixed(1)} cm out (0.20.31: 3.5)`); }
 });
