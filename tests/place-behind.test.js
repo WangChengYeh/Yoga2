@@ -96,6 +96,6 @@ test('issue 2150: 擂台, the picture made smaller: the corner the camera stands
   const any = new Proxy(() => any, { get: () => any, set: () => true }), had = globalThis.document; globalThis.document = { createElement: () => ({ getContext: () => any }) }; // a canvas that only takes what is drawn on it
   const { default: venue } = await import('../src/venues/ring.js'), { createWayBack } = await import('../src/coach/show/way-back.js'), v = await venue.build({ THREE, quality: 'normal' }), corners = v.seeThrough; if (had) globalThis.document = had; else delete globalThis.document; assert.equal(corners.length, 4);
   const seen = cam => { v.update({ t: 3, cam }); return corners.map(c => c.visible); };
-  assert.ok(seen([0, 1.5, 4]).every(Boolean), 'from the front all four'); assert.ok(seen([1.5, 1.5, 1.5]).every(Boolean), 'inside the ring too'); assert.deepEqual(corners.filter(c => { seen([4, 1.6, 4]); return !c.visible; }).map(c => c.userData.at), [[1, 1]]);
+  assert.ok(seen([0, 1.5, 4]).every(Boolean), 'from the front all four'); assert.deepEqual(seen([1.6, 1.5, 1.8]), [false, true, true, true], 'the shot itself is inside the ring: the person may make it smaller'); assert.deepEqual(corners.filter(c => { seen([4, 1.6, 4]); return !c.visible; }).map(c => c.userData.at), [[1, 1]]);
   v.group.updateMatrixWorld(true); const at = new THREE.Vector3(0, 1.1, 0), to = new THREE.Vector3(5, 1.6, 5), way = createWayBack(v.group, { skip: v.seeThrough })(at, to, { most: 6 }); assert.equal(way, 6); v.dispose();
 });
