@@ -163,14 +163,15 @@ export function bodyMetrics(world, { points = null, aspect = 1, standing = null,
     // To the front: the front foot is nearer (3D), and lower in the picture than the back one.
     if (!target.frontKnee.wide) {
       const ahead = [];
+      // That foot is behind, so it may be half hidden: found at all (seen.js) is enough to see where it is.
+      const found = i => world?.[i] && seenHidden(points?.[i]), both = found(ankle) && found(other) && inView(points, 11, 12);
+      const near = both ? (p(other).z - p(ankle).z) * 120 : null, low = both ? (points[ankle].y - points[other].y) / spread(points, aspect) / legs * 120 : null;
       if (has(ankle, other)) ahead.push((p(other).z - p(ankle).z) * 120);
       if (inView(points, 11, 12, ankle, other)) ahead.push((points[ankle].y - points[other].y) / spread(points, aspect) / legs * 120);
+      if (!ahead.length && near > 0 && low > 0) ahead.push(near, low); // a phone at 1.2 m sees it so: the knee alone read 24 degrees of a full step
       // The other foot in front: that knee is her back knee, bent or not.
       if (ahead.length && Math.max(...ahead) < -8) bends.length = 0, bends.push(0); else bends.push(...ahead);
-      // That foot is behind, so it may be half hidden: found at all (seen.js) is enough to see where it is.
-      const found = i => world?.[i] && seenHidden(points?.[i]);
-      if (found(ankle) && found(other) && inView(points, 11, 12)) {
-        const near = (p(other).z - p(ankle).z) * 120, low = (points[ankle].y - points[other].y) / spread(points, aspect) / legs * 120;
+      if (near !== null) {
         // With the phone on the floor both feet are as low in the picture, whichever is in front: then the 3D alone says it, when it is sure.
         if (Math.max(near, low) < -OTHER_FOOT || Math.abs(low) <= OTHER_FOOT && near < -OTHER_FOOT_SURE) out.otherFoot = true;
       }
