@@ -11,7 +11,8 @@ import { buildingSound, musicOf } from './building-sound.mjs';
 
 const args = process.argv.slice(2), id = args.find(a => !a.startsWith('--') && !/^[\d.,]+$/.test(a)), root = new URL('../', import.meta.url);
 const say = (ok, text) => console.log(`${ok ? '  ok   ' : '  FAIL '}${text}`); let bad = 0; const fail = text => { bad++; say(false, text); };
-if (!id || !existsSync(new URL(`src/shows/${id}.js`, root))) { console.error(id ? `No src/shows/${id}.js: npm run new-building -- ${id} <name> makes one.` : 'usage: npm run building -- <id>'); process.exit(1); }
+const isShow = id && existsSync(new URL(`src/shows/${id}.js`, root)); // a building may have no show: straight to the lesson (its level says show: null, issue 2438)
+if (!isShow && !(id && existsSync(new URL(`src/levels/${id}.js`, root)))) { console.error(id ? `No src/levels/${id}.js: npm run new-building -- ${id} <name> makes one.` : 'usage: npm run building -- <id>'); process.exit(1); }
 // Made on an older version of the app (a fork, a clone of last month): its files ask for the kit by that version. Now by this one's.
 const { version } = JSON.parse(await readFile(new URL('package.json', root), 'utf8'));
 for (const dir of ['buildings', 'venues', 'shows']) { const f = new URL(`src/${dir}/${id}.js`, root); if (!existsSync(f)) continue; const was = await readFile(f, 'utf8'), is = was.replace(/(\.js\?v=)[\w.-]+/g, `$1${version}`); if (is !== was) await writeFile(f, is); }
@@ -25,8 +26,11 @@ await writeLists();
 
 // The show, checked without drawing it: what a phone would show is worked out from her bones.
 const { checkStory } = await import('../tests/helpers/story-check.js'), { SHOWS } = await import('../src/levels/index.js');
-let show; try { show = (await SHOWS[id]()).default; } catch (error) { fail(`src/shows/${id}.js does not load: ${error.message}`); process.exit(1); }
-if (show.play) {
+let show = {}; if (isShow) try { show = (await SHOWS[id]()).default; } catch (error) { fail(`src/shows/${id}.js does not load: ${error.message}`); process.exit(1); }
+if (!isShow) {
+  const { show: wants } = (await import(file)).default;
+  if (wants) fail(`src/levels/${id}.js asks for the show 「${wants}」 and there is no src/shows/${wants}.js: write it, or show: null`); else console.log('  note no show (show: null): through the door she begins the lesson');
+} else if (show.play) {
   // Every way through it, and every act.
   const { checkPlay } = await import('../tests/helpers/play-check.js'), { wrong, ways } = await checkPlay(show); for (const p of wrong) fail(p);
   if (!wrong.length) { say(true, 'the play: every way through it, its words, its acts, and she is in the picture'); console.log(`  note played 4,000 times by chance, it ends: ${Object.entries(ways).map(([t, n]) => `${t} ${(n * 100).toFixed(0)} %`).join(', ')}`); }
