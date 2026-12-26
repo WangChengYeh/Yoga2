@@ -40,7 +40,7 @@ test('issue 2297: the iPhone\'s line to the host: encrypted, off until asked, no
   assert.match(link, /static let offered = takesTestArguments/); assert.match(link, /guard Self\.offered else \{ return done\(\["offered": false\]\) \}/); assert.match(link, /UserDefaults\.standard\.bool\(forKey: Self\.wish\)/);
   assert.match(link, /guard said\["path"\] as\? String == "\/mcp", said\["method"\] as\? String == "POST"/); assert.match(link, /kSecAttrAccessibleWhenUnlockedThisDeviceOnly/); assert.doesNotMatch(link, /\bprint\(|NSLog|os_log|Logger\(/);
   assert.match(server, /didEnterBackgroundNotification[^\n]*self\?\.cloud\.back\(\)/); assert.match(server, /guard message\.frameInfo\.isMainFrame[\s\S]{0,260}cloud\.ask\(what/, 'the page alone may ask');
-  const host = read('src/flow/remote.js'); assert.match(host, /setupCloudSwitch\(\{ document, win: window, onRuntime, /);
+  const host = read('src/flow/remote.js'); assert.match(host, /setupCloudSwitch\(\{ document, win: window, before, onRuntime, /);
 });
 
 test('issue 2297: a phone whose keychain cannot be read now is not asked to pair again: another pairing would put the old one, and the AI, out', () => {

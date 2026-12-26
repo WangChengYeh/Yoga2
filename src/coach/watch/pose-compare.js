@@ -5,8 +5,8 @@
 // What is Yoga2's: the target is the coach's own pose at this moment (her bones, skeleton.js), not a drawing of a still
 // pose, and points are [x, y] in the camera picture (0…1, x to the picture's right, y down), as MediaPipe gives them.
 
-import { FOLD_ROOM, foldShort, warningOf } from './pose-body.js?v=0.20.111';
-import { offMat, seatUp, spokenCue } from './spoken-cue.js?v=0.20.111';
+import { FOLD_ROOM, foldShort, warningOf } from './pose-body.js?v=0.20.112';
+import { offMat, seatUp, spokenCue } from './spoken-cue.js?v=0.20.112';
 
 export const JOINTS = Object.freeze([
   { key: 'lsh', name: '左肩', a: 13, b: 11, c: 23, cue: '調整左手臂高度，讓上臂與軀幹夾角接近目標' },
@@ -73,6 +73,11 @@ export const NOT_GREEN = 69;
 export const DANGER = 35;
 /** Degrees more upward for an arm to be level: on broad shoulders the pose model reads a level arm 4 to 8 higher than on narrow ones (阿中 up to 106, Luna 98 to 101). */
 const BROAD = 6;
+/** The pose is wrong: no score at all, a red X in place of both numbers (the person, 2026-12-27, issue 2614: 「錯誤的姿勢，就沒有分數，左上兩個數字要紅色打差！X X」).
+ *  In a hold, once the same thing has been read this many times in a row (when its words are on the screen, not on one reading in passing):
+ *  something that can hurt, the one thing the pose is about not done, or a number that would be red. An elbow a little off is told, with its number. */
+const WRONG_RUN = 4, RED = 39;
+const isWrong = ev => isOff(ev.worst) && Boolean(ev.worst.warning || ev.worst.j.whole || ev.score < RED);
 /** Before and after a hold the number is no less than this: 4 of 9, yellow. Someone half a second behind her as the arms go up read a red number, with nothing told. */
 export const ON_THE_WAY = 40;
 /** A joint told already stays the one to fix until another is this much further off (degrees). */
@@ -406,7 +411,7 @@ export function tally(history, held) {
   return { average: Math.round(average), best: Math.round(best), held: Math.round(held * 10) / 10, curve };
 }
 /** The words under the camera (「都在下面文字」): while doing, the hint with its 吻合 and 保持; after the move, its curve. */
-export const tallyText = compared => compared ? `吻合 ${Math.round(compared.score)}%・保持 ${compared.held.toFixed(1)} 秒` : '';
+export const tallyText = compared => compared ? `${compared.wrong ? '' /* no score */ : `吻合 ${Math.round(compared.score)}%・`}保持 ${compared.held.toFixed(1)} 秒` : '';
 export function compareText(message, compared) {
   return compared ? `${message}（${tallyText(compared)}）` : message;
 }
@@ -422,7 +427,7 @@ export const finishedShort = (done, name = '') => [`${name}做完：吻合平均
 export function withCompare(scores, compared) {
   if (!compared) return { ...scores, match: 0, worst: null };
   const off = isOff(compared.worst);
-  return { ...scores, match: Math.max(0, Math.min(9, Math.round(compared.score / 100 * 9))), score: Math.round(compared.score),
+  return { ...scores, wrong: Boolean(compared.wrong), match: Math.max(0, Math.min(9, Math.round(compared.score / 100 * 9))), score: Math.round(compared.score),
     worst: off ? { part: compared.worst.j.key, advice: compared.worst.j.cue } : null };
 }
 /** One lesson's comparison as it goes: smoothed points, seconds held at 85 % and over, the last 360 scores, when to say a cue. */
@@ -470,6 +475,7 @@ export function createPoseCompare({ now = () => performance.now() } = {}) {
   // 完美骨架每段長度 over time (the person, 2026-12-21: 「應該隨著時間不大變化，但是可能因為角度，量測偏差，要記錄，好debugging」):
   // once a second, each limb of the ideal skeleton and of the person as seen, over the person's trunk; the last LENGTH_LOG of them.
   const lengthLog = []; let lastLength = -Infinity, firstTime = null;
+  let missed = false;   // the last reading saw nothing wrong
   let finished = null;  // the move just done: its curve and seconds, given after it (「時間軸的分數也是做完給的」)
   const again = () => { held = 0; history = []; done = 0; right = false; };
   // The move is over (another began, or the course ended on it): its words, and the count starts from nothing.
@@ -499,12 +505,13 @@ export function createPoseCompare({ now = () => performance.now() } = {}) {
       const facing = (points) => (side ? faceLike(points, seen) : points), target = facing(front), shown = coach?.shown ? facing(side ? coachPointsOf(coach.shown, true) : mirrorCoach(coachPointsOf(coach.shown))) : null;
       if (body?.metrics) { const m = { ...body.metrics }; for (const k of ['knee', 'leftKnee', 'rightKnee', 'twist', 'fold']) if (Number.isFinite(m[k]) && Number.isFinite(was?.[k])) m[k] = was[k] + (m[k] - was[k]) * share; was = m; body = { ...body, metrics: m }; } else was = null;
       const ev = evaluate(seen, target, body && { ...body, holds: hold.now }, latest?.worst?.j.key ?? null, side, awayOf(coach, side), run >= 3, shown, lengths), dt = last == null ? 0 : Math.min(life, (time - last) * hold.share) / 1000, last0 = last; last = time; if (ev && !hold.now) ev.score = Math.max(ev.score, ON_THE_WAY);
-      if (doing) { done += last0 == null ? 0 : Math.min(life, time - last0) / 1000; if (hold.now) { right = ev.score >= HOLD_AT && !ev.worst?.warning && !(ev.worst?.j.whole && isOff(ev.worst)) /* no step, no turn: told so, not held */; history.push(ev.score); if (history.length > HISTORY) history.shift(); } if (right) held += dt; if (!hold.now) right = false; }
       run = isOff(ev.worst) ? (latest?.worst?.j.key === ev.worst.j.key ? run + 1 : 1) : 0;
+      const bad = doing && hold.now && isWrong(ev), wrong = bad ? run >= WRONG_RUN || Boolean(latest?.wrong) : doing && hold.now && Boolean(latest?.wrong) && !missed; missed = !bad; if (wrong) ev.score = 0; // one reading that misses it does not bring a number back for a moment
+      if (doing) { done += last0 == null ? 0 : Math.min(life, time - last0) / 1000; if (hold.now) { right = ev.score >= HOLD_AT && !ev.worst?.warning && !(ev.worst?.j.whole && isOff(ev.worst)) /* no step, no turn: told so, not held */; history.push(ev.score); if (history.length > HISTORY) history.shift(); } if (right) held += dt; if (!hold.now) right = false; }
       const ideal = idealCoach(shown ? armsNear(target, shown, seen, drawn) : target, seen, lengths, body?.target?.fold != null ? undefined : shownOf(coach, side));
       if (firstTime == null) firstTime = time;
       if (time - lastLength >= 1000) { lastLength = time; const row = limbLengths(ideal, seen); if (row) { lengthLog.push({ t: Math.round((time - firstTime) / 100) / 10, key: scope, ...row }); if (lengthLog.length > LENGTH_LOG) lengthLog.shift(); } }
-      latest = { ...ev, mirrored: !side, user, coach: unsquare(ideal, aspect), held, history: [...history], hint: hintOf(ev) };
+      latest = { ...ev, wrong, mirrored: !side, user, coach: unsquare(ideal, aspect), held, history: [...history], hint: hintOf(ev) };
       return latest;
     },
     /** The cue to say now (at most every 7 s), or null. */

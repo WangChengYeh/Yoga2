@@ -57,6 +57,7 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
         case "stop": if id == sessionID { finish(final: true) }
         case "abort": if id == sessionID { finish(final: false, error: "aborted") }
         case "off": offAfterSentence()
+        case "off-now": microphoneOff() // the button says off (ChengYeh, #2774): the phone shows it let go at once; the sentence she is in is said again
         case "look": SoundSession.shared.tell() // a page that has just loaded
         default: break
         }
@@ -222,7 +223,7 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
         return SoundSession.shared.take(.record)
     }
 
-    /// The person, the AI that works the app or a show's music has the microphone shut: nobody is listened to from now on, and it is given back when
+    /// A show's music has the microphone shut, the person's own wish still on: nobody is listened to from now on, and it is given back when
     /// the sentence she is in is over (as on Android). Given back in the middle, that sentence began anew: her answer in a show, a cue in a lesson.
     private func offAfterSentence() {
         if sessionID > 0 && !finished { finish(final: false, error: "aborted") }
