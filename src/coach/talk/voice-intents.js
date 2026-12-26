@@ -1,6 +1,6 @@
-import { GUIDANCE_TIPS } from '../lesson/guidance.js?v=0.20.102';
-import { inApp } from '../../devices/platform/index.js?v=0.20.102';
-import { ALL_LESSONS, LESSONS, COURSE_DURATION, courseFrame } from '../lesson/course.js?v=0.20.102';
+import { GUIDANCE_TIPS } from '../lesson/guidance.js?v=0.20.104';
+import { inApp } from '../../devices/platform/index.js?v=0.20.104';
+import { ALL_LESSONS, LESSONS, COURSE_DURATION, courseFrame } from '../lesson/course.js?v=0.20.104';
 
 const phrases = {
   slow: ['慢一點','慢一点','放慢','放慢一點','放慢一点','速度調慢','速度调慢','調慢','调慢','慢點','慢点','速度慢一點','速度慢一点'],
@@ -161,7 +161,7 @@ export function respondToUtterance(text, { state, pose = null, now = 0 }) {
   }
   if (intent === 'count') return reply(frame.complete ? ALL_DONE : `這是第${frame.index + 1}個動作，總共${LESSONS.length}個。`);
   if (intent === 'breath') return reply(frame.complete ? ALL_DONE : `${frame.lesson.name}。${frame.lesson.breath || '自然呼吸，不要憋氣'}。`);
-  if (intent === 'tips') { const named = Object.values(ALL_LESSONS).filter(l => GUIDANCE_TIPS[l.id] && String(text).includes(l.name)).sort((a, b) => b.name.length - a.name.length)[0]; if (named) return reply(`${named.name}。${GUIDANCE_TIPS[named.id]}`); }
+  if (intent === 'tips') { const named = Object.values(ALL_LESSONS).filter(l => GUIDANCE_TIPS[l.id] && [l.name, ...(l.also || [])].some(n => String(text).includes(n))).sort((a, b) => b.name.length - a.name.length)[0]; if (named) return reply(`${named.name}。${GUIDANCE_TIPS[named.id]}`); }
   if (intent === 'how'||intent === 'tips') return reply(frame.complete?'課程已完成，先放鬆休息；想再練習可以按重播。':`${frame.lesson.name}。${GUIDANCE_TIPS[frame.lesson.id]}`);
   if (intent === 'pose') {
     if (!pose?.active) return reply('相機還沒開啟，暫時看不到你的動作。可以按開啟相機，或直接跟著示範。');

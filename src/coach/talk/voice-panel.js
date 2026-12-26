@@ -1,22 +1,22 @@
-import { frontOf } from '../../devices/display/front.js?v=0.20.102';
-import { CALL_WAITS } from '../../devices/platform/sound-session.js?v=0.20.102';
-import { coachIs } from '../model/coaches.js?v=0.20.102';
-import { contextPreference, contextLabel, DEFAULT_CONTEXT_WINDOW } from '../../devices/ai/context-settings.js?v=0.20.102';
-import { APP_VERSION } from '../../release.js?v=0.20.102';
-import { HintSpeechRouter, hintSpeechPreferences } from './hint-speech.js?v=0.20.102';
-import { LocalCoachAI, clearWebFailures } from './local-ai.js?v=0.20.102';
-import { CourseNarrator, freeUntil } from '../lesson/guidance.js?v=0.20.102';
-import { courseFrame } from '../lesson/course.js?v=0.20.102';
-import { holdLeft } from '../watch/pose-rules.js?v=0.20.102';
-import { VoiceSession } from './voice-session.js?v=0.20.102';
-import { createLines } from './lines.js?v=0.20.102';
-import { respondToUtterance, classifyUtterance, requestOf, hurts, alarming, carefulSays, wellAgain, backAgain, RESTED, HURT_SAYS, UNWELL_SAYS, DANGER_SAYS, UNWELL_YES, UNWELL_NO, howTheyAre, asWritten } from './voice-intents.js?v=0.20.102';
-import { classifyControl, runControl, isYes, reportPending, reportWaits, dropReport, phraseOfCommand, aiPickFor, LEVEL_DONE } from './voice-controls.js?v=0.20.102';
-import { parseMovement, parseLevelPhrase, parseShowPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.20.102';
-import { createMouthMotion } from '../watch/mouth.js?v=0.20.102';
-import { el, all } from '../../devices/display/dom.js?v=0.20.102';
-import { copyText } from '../../devices/display/copy-text.js?v=0.20.102';
-import { inApp } from '../../devices/platform/index.js?v=0.20.102';
+import { frontOf } from '../../devices/display/front.js?v=0.20.104';
+import { CALL_WAITS } from '../../devices/platform/sound-session.js?v=0.20.104';
+import { coachIs } from '../model/coaches.js?v=0.20.104';
+import { contextPreference, contextLabel, DEFAULT_CONTEXT_WINDOW } from '../../devices/ai/context-settings.js?v=0.20.104';
+import { APP_VERSION } from '../../release.js?v=0.20.104';
+import { HintSpeechRouter, hintSpeechPreferences } from './hint-speech.js?v=0.20.104';
+import { LocalCoachAI, clearWebFailures } from './local-ai.js?v=0.20.104';
+import { CourseNarrator, freeUntil } from '../lesson/guidance.js?v=0.20.104';
+import { courseFrame } from '../lesson/course.js?v=0.20.104';
+import { holdLeft } from '../watch/pose-rules.js?v=0.20.104';
+import { VoiceSession } from './voice-session.js?v=0.20.104';
+import { createLines } from './lines.js?v=0.20.104';
+import { respondToUtterance, classifyUtterance, requestOf, hurts, alarming, carefulSays, wellAgain, backAgain, RESTED, HURT_SAYS, UNWELL_SAYS, DANGER_SAYS, UNWELL_YES, UNWELL_NO, howTheyAre, asWritten } from './voice-intents.js?v=0.20.104';
+import { classifyControl, runControl, isYes, reportPending, reportWaits, dropReport, phraseOfCommand, aiPickFor, LEVEL_DONE } from './voice-controls.js?v=0.20.104';
+import { parseMovement, parseLevelPhrase, parseShowPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.20.104';
+import { createMouthMotion } from '../watch/mouth.js?v=0.20.104';
+import { el, all } from '../../devices/display/dom.js?v=0.20.104';
+import { copyText } from '../../devices/display/copy-text.js?v=0.20.104';
+import { inApp } from '../../devices/platform/index.js?v=0.20.104';
 // The model's own size, as the download it asks for says (#1571: it said 約 2 GB; the files are 0.5, 2.6, 3.2 and 3.5 GB).
 export const downloadSize = bytes => (bytes > 0 ? `約 ${(bytes / 1e9).toFixed(1)} GB` : '檔案很大');
 
@@ -279,7 +279,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
       if(chosen!=null){shown(describeTool(picked),'rule');onRuntime('voice-play',{phase:'rule',code:picked.name});return chosen;}
       // Every way of saying stop stops the show, as it stops a lesson; pain or dizziness (「我頭暈」「膝蓋好痛」) too, and then she says what to do.
       const stop=on==='show'&&classifyUtterance(text)==='pause',ill=stop&&carefulSays(text);
-      const asked=parseShowPhrase(text)||(stop?{name:'show_pause',arguments:{}}:on==='show'&&!reportPending()&&wellAgain(text)?{name:'show_resume',arguments:{}}:null),done=asked&&play.level?go.level(asked):null;
+      const asked=parseShowPhrase(text)||(stop?{name:'show_pause',arguments:{}}:on==='show'&&!reportPending()&&wellAgain(text)?{name:'show_resume',arguments:{}}:on==='show'&&!reportPending()&&(backAgain(text)||classifyUtterance(text)==='resume')?{name:'show_back',arguments:{}}:null),done=asked&&play.level?go.level(asked):null;
       if(done!=null){shown(describeTool(asked),'rule');onRuntime('voice-play',{phase:'rule',code:asked.name});return ill||done;}
       if(ill)return ill;
       return on==='show'&&(isFixedPhrase(text)||ofLesson(text))&&!/看/.test(said)&&classifyControl(text)?.id!=='voice-stop'&&classifyControl(text)?.op!=='say'?showSays():RESTED.test(said)?hereSays():ofLesson(text)||on!=='show'&&ofSpeed(text)?NO_LESSON:null;

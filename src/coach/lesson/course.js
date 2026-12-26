@@ -1,7 +1,7 @@
-import { mirrorAdjust } from './adjust.js?v=0.20.102';
-import { overlapped } from './overlap.js?v=0.20.102';
-import { ALL_LESSONS as BUILT_IN_LESSONS, COURSES as BUILT_IN_COURSES, PACKS as BUILT_IN_PACKS } from '../../courses/index.js?v=0.20.102';
-import { readPack, parsePack, savedPacks } from '../../courses/pack.js?v=0.20.102';
+import { mirrorAdjust } from './adjust.js?v=0.20.104';
+import { overlapped } from './overlap.js?v=0.20.104';
+import { ALL_LESSONS as BUILT_IN_LESSONS, COURSES as BUILT_IN_COURSES, PACKS as BUILT_IN_PACKS } from '../../courses/index.js?v=0.20.104';
+import { readPack, parsePack, savedPacks } from '../../courses/pack.js?v=0.20.104';
 
 // Lessons and courses live in src/courses/. A standing lesson faces the phone, so the small (lite)
 // Pose Landmarker on an old phone sees every joint; a floor lesson (lesson.side, issue 1464) puts the
@@ -166,6 +166,9 @@ export function stayDown(index) {
   if (!a || !b || rounded(now.motion(a.last)) !== rounded(next.motion(b.first))) return null;
   return { at: lessonStart(index) + a.last, to: lessonStart(index + 1) + b.first };
 }
+
+/** The second of the course she is at, so many seconds of the course from now, the way she goes: over what stayDown() leaves out. */
+export function laterAt(time, by) { const on = time + by, down = stayDown(courseFrame(time).index); return down && time <= down.at && on > down.at ? down.to + on - down.at : on; }
 
 // 1× normal, 慢 2× = half speed, 慢 4× = quarter speed (slow motion), 1.5× faster.
 export const SPEEDS = Object.freeze([0.25, 0.5, 1, 1.5]);

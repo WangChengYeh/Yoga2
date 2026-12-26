@@ -34,3 +34,9 @@ test('issue 2630: put to a moment by hand she goes on from there: getting up, sh
   useCourse(FLOOR); const LESSONS = course.LESSONS;
   try { const { at } = stayDown(0); const s = reducePlayback({ ...createPlayback(), time: at + 1, playing: true }, { type: 'tick', delta: .1 }); assert.ok(Math.abs(s.time - at - 1.1) < 1e-6); } finally { useCourse(); }
 });
+test('issue 2150: what is asked about later on goes the way she goes: from one floor pose to the next she does not stand up for the camera either', () => {
+  useCourse(FLOOR); try {
+    for (let i = 0; i + 1 < course.LESSONS.length; i++) { const { at, to } = stayDown(i); for (let t = at - 3; t <= at; t += .25) { const f = courseFrame(course.laterAt(t, 3)); assert.equal(motionAt(f.lesson.id, f.localTime).floor.on, 1, `${f.lesson.name} ${t}`); } assert.equal(course.laterAt(at, 1), to + 1); assert.equal(course.laterAt(at - 5, 3), at - 2); }
+  } finally { useCourse(); }
+  assert.match(readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'), /courseFrame\(laterAt\(state\.time, LEAD \* state\.speed\)\)/);
+});

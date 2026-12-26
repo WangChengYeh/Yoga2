@@ -76,3 +76,12 @@ test('issue 2150: a choice named to refuse it or to ask about it is not chosen; 
 test('issue 2150: a choice said with her name before it is the choice', async () => {
   const { choiceSaid } = await import('../src/coach/talk/coach-tools.js'), options = [{ text: '阿中' }, { text: 'Luna' }, { text: '阿橘' }]; for (const [t, want] of [['教練，第一個', '阿中'], ['老師，第三個', '阿橘'], ['Luna，換阿橘', '阿橘'], ['Luna', 'Luna'], ['老師', undefined]]) assert.equal(choiceSaid(t, options)?.text, want, t);
 });
+test('issue 2150: where a name is a choice, it is one with 吧 or 好了 behind it too', async () => {
+  const { choiceSaid } = await import('../src/coach/talk/coach-tools.js'), options = [{ text: '阿中' }, { text: 'Luna' }, { text: '阿橘' }];
+  for (const [t, want] of [['Luna吧', 'Luna'], ['Luna好了', 'Luna'], ['Luna就好', 'Luna'], ['Luna，阿中', '阿中'], ['Luna，第三個', '阿橘'], ['不要Luna', undefined]]) assert.equal(choiceSaid(t, options)?.text, want, t);
+});
+test('issue 2150: a show that stands still goes on with 「我回來了」; one that plays is told nothing', async () => {
+  const { createShowSaid, SHOW_PAUSE } = await import('../src/flow/show-said.js'), pause = { reasons: [SHOW_PAUSE], release(r) { this.reasons = this.reasons.filter(x => x !== r); } };
+  const said = createShowSaid({ phase: () => 'show', player: {}, photo: {}, game: () => ({}), pause, dispatch() {}, render() {} }); assert.equal(said('show_back'), '好，繼續。'); assert.deepEqual(pause.reasons, []); assert.equal(said('show_back'), null);
+  assert.equal(parseShowPhrase('老師，繼續')?.name, 'show_resume');
+});

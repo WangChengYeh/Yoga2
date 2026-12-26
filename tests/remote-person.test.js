@@ -43,3 +43,10 @@ test('issue 2150: 「暫停」 in a lesson another AI began turns no camera on, 
   media.begun(); press(); assert.equal(cam.open, false, '暫停'); assert.equal(mic.active, false); press(); assert.equal(cam.open, true, '繼續'); media.dispose();
   const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'); assert.match(app, /setupDefaultMedia\(\{[^\n]*playing:\(\)=>state\.playing/); assert.ok(app.indexOf('createLessonPanel({') < app.indexOf('setupDefaultMedia({need'), 'the lesson turns first');
 });
+
+test('issue 2725: what an outside AI takes is said at her side, and her face in the middle stays free on every width', () => {
+  const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8'), rule = css.match(/\.ai-takes\{[^}]*\}/)[0], [, rem, less] = rule.match(/max-width:min\(([\d.]+)rem,calc\(50vw - (\d+)px/);
+  const left = Number(rule.match(/left:calc\([^;]*\+ (\d+)px\)/)[1]);
+  for (const wide of [320, 375, 412, 768]) assert.ok(left + Math.min(rem * 16, wide / 2 - less) <= wide / 2 - 40, `${wide} wide: over her face`);
+  assert.match(css, /\.studio:has\(\.ai-takes:not\(\[hidden\]\)\) \.camera-again\{[^}]*left:auto;right:/);
+});
