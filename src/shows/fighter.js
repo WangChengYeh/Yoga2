@@ -9,10 +9,10 @@
 // During the show the street sits at its own coordinates (the controller's offset is undone here).
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
-import { dressTwin, TWINS } from '../show-kit/twin.js?v=0.20.95';
-import { headUp, restInverse } from '../show-kit/head-up.js?v=0.20.95';
-import { createShowRig, captureRest } from '../coach/show/show-rig.js?v=0.20.95';
-import { POSE, KEYS, FOEKEYS, HITS, CALLS, FALLS, timeline, KO, hpA, hp, combo, LAG, moment, calm, DUEL, warp, STOPS, SECONDS, CUTS, HERO, FOE } from './fighter/timeline.js?v=0.20.95';
+import { dressTwin, TWINS } from '../show-kit/twin.js?v=0.20.97';
+import { headUp, restInverse } from '../show-kit/head-up.js?v=0.20.97';
+import { createShowRig, captureRest } from '../coach/show/show-rig.js?v=0.20.97';
+import { POSE, KEYS, FOEKEYS, HITS, CALLS, FALLS, timeline, KO, hpA, hp, combo, LAG, moment, calm, DUEL, warp, STOPS, SECONDS, CUTS, HERO, FOE } from './fighter/timeline.js?v=0.20.97';
 
 function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 function tex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
@@ -107,15 +107,11 @@ function effects(t) {
 }
     // Camera (the demo's shots; the duel camera circles the two, both in frame head to foot).
 const SHOTS = [
-  [0, (s) => ({ pos: [-4.5 + s * 1.2, 3.4 - s * 0.8, 9.5 - s * 1.2], look: [0, 1.5, -1], fov: 34 })],
-  [1.5, (s) => ({ pos: [A_.HEAD.x + 0.5 - 0.1 * s, A_.HEAD.y, A_.HEAD.z + 2.3], look: [A_.HEAD.x, A_.HEAD.y - 0.08, 0], fov: 24 })],
-  [2.35, (s) => ({ pos: [B_.HEAD.x - 0.7 + 0.1 * s, B_.HEAD.y - 0.1, 2.2], look: [B_.HEAD.x, B_.HEAD.y - 0.1, 0], fov: 25 })],
-  [3.1, null],
+  [0, null], // the film begins at 3.0 (CUTS): the demo's opening is not in it, and its last close shot of the foe flashed for a tenth of a second (issue 2656)
   [17.02, (s) => ({ pos: [A_.HIP.x - 0.75 + 0.2 * s, 0.5, 2.7], look: [(A_.HIP.x + B_.HIP.x) / 2 + 0.1, 1.0, 0], fov: 40 })],
   [17.9, null],
   [34.95, (s) => ({ pos: [A_.HIP.x - 0.5, 0.45, 3.0], look: [(A_.HIP.x + B_.HIP.x) / 2, 1.55, 0], fov: 52 })],
-  [35.75, null],
-  [38.5, (s) => ({ pos: [A_.HEAD.x + 1.2, A_.HEAD.y - 0.05, A_.HEAD.z + 1.9 - 0.25 * s], look: [A_.HEAD.x + 0.05, A_.HEAD.y - 0.12, A_.HEAD.z], fov: 24 })],
+  [38.4, (s) => ({ pos: [A_.HEAD.x + 1.2, A_.HEAD.y - 0.05, A_.HEAD.z + 1.9 - 0.25 * s], look: [A_.HEAD.x + 0.05, A_.HEAD.y - 0.12, A_.HEAD.z], fov: 24 })],
   [40.25, null],
   [KO - 0.45, (s) => ({ pos: [B_.HIP.x + 1.25 - 0.1 * s, 0.75, 1.75], look: [(A_.HIP.x + B_.HIP.x) / 2 - 0.1, 1.2, 0], fov: 44 })],
   [KO + 0.95, (s) => ({ pos: [A_.HIP.x - 1.5 + 0.12 * s, 0.42, 1.9], look: [A_.HIP.x + 1.1, 0.8 + 0.4 * Math.min(1, Math.max(0, (s - 1.3) / 1)), 0], fov: 46 + 6 * Math.min(1, Math.max(0, (s - 1.3) / 1)) })],
@@ -131,8 +127,6 @@ const SHOTS = [
       const hand = (k, a) => a * (Math.sin(t * 1.7 + k) + 0.6 * Math.sin(t * 3.1 + 2.3 * k)); c.pos[0] += hand(0, .022); c.pos[1] += hand(2, .014); c.look = [c.look[0] + hand(4, .012), c.look[1] + hand(6, .01), c.look[2]];
       const r = rnd(Math.round(t * 60) + 9); c.pos = [c.pos[0] + shake * (r() - 0.5) * 2, c.pos[1] + shake * (r() - 0.5) * 2, c.pos[2]];
       const punch = HITS.reduce((m, h) => t >= h.t && t < h.t + 0.35 && h.size > 1.2 ? Math.max(m, h.size * (1 - (t - h.t) / 0.35) ** 2) : m, 0); c.fov -= 1.6 * punch;
-      // Upright screens: the opening crane looks at the two, not past them.
-      if (upright && i === 0) c.look = [mid, 1.2, 0];
       return { ...c, wide: !SHOTS[i][1] };
     }
     const pop = (t, a, d) => t >= a && t < a + d;

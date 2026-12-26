@@ -14,8 +14,8 @@ test('issue 1981: she gives up on a slow level; the next one is not shown its do
   try {
     const panel = document.getElementById('level-panel');
     slow.add(1); t.play.setMode(true); t.flow.dispatch({ type: 'go', id: 'street-1' });
-    assert.ok(await t.until(() => !panel.hidden, 9000), 'the slow door says it is loading');
-    t.flow.dispatch({ type: 'map' }); slow.clear(); assert.equal(panel.hidden, true);
+    assert.ok(await t.until(() => !panel.hidden && panel.dataset.phase === 'enter', 9000), 'the slow door says it is loading');
+    t.flow.dispatch({ type: 'map' }); slow.clear(); assert.equal(panel.dataset.phase, 'map', 'on the map: the list for a keyboard, not a level');
     t.flow.dispatch({ type: 'go', id: 'gym-1' }); await t.until(() => false, 300);
     assert.equal(panel.hidden, true, 'nothing about the first one');
   } finally { t.end(); }

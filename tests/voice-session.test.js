@@ -237,7 +237,7 @@ test('issue 1966: a choice, or what she tells the person to say, heard as a piec
  }
  // 「暫停」 is never held back.
  say('現在是表演時間，可以說「暫停」「繼續」或「跳過」。');r.result('暫停');assert.deepEqual(h.texts,['暫停']);h.session.stop();
- assert.deepEqual(toldToSay('蘇格拉底問大家什麼是正義。'),[]);assert.deepEqual(toldToSay('好，我記下來了：「海邊的紅色燈塔」。要送出就說「送出」。'),['送出']);
+ assert.deepEqual(toldToSay('蘇格拉底問大家什麼是正義。'),[]);assert.deepEqual(toldToSay('好，我記下來了：「海邊的紅色燈塔」。要送出就說「送出」。'),['送出']);assert.deepEqual(toldToSay('要送就說「對」，不要就說「不要」。'),['對','不要']);
 });
 test('microphone history records detection during TTS and counts rejected echo independently of accepted input',()=>{
  const h=harness();h.session.enable();h.session.speak('教練口令獨特測試字串',{kind:'guidance'});h.utterances[0].onstart();const r=h.instances[0];r.onaudiostart();r.onspeechstart();r.result('教練口令獨特測試字串');

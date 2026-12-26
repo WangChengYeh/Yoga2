@@ -3,8 +3,8 @@
 // street seen again down both side ends, a dusk sky with the moon, fog, the moonlight key light.
 // Ported from WangChengYeh/Avatar demo/fighter.js lines 36–45 @ fdd5300.
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { buildStreet, TEX, MODELS } from './street/build.js?v=0.20.95';
-import { disposeTree } from '../show-kit/dispose.js?v=0.20.95';
+import { buildStreet, TEX, MODELS } from './street/build.js?v=0.20.97';
+import { disposeTree } from '../show-kit/dispose.js?v=0.20.97';
 
 export default {
   id: 'street', name: '夜市',
@@ -22,12 +22,20 @@ export default {
     const key = new THREE.DirectionalLight(0xffe8cc, 3.8); key.position.set(-3, 7, 6); key.castShadow = true; key.shadow.mapSize.set(low ? 1024 : 2048, low ? 1024 : 2048);
     Object.assign(key.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 22 }); key.shadow.bias = -0.0005; key.shadow.radius = 5; group.add(key, key.target);
     const moon = new THREE.Mesh(new THREE.CircleGeometry(2.2, 48), glow({ color: 0xfff3d0, fog: false })); moon.position.set(8, 13, -34); group.add(moon);
+    // The rest of the old town all round, far off: roofs against the dusk, a window lit here and there. One picture on one ring. Without it the end of the
+    // street, in 省電模式, and the side behind the camera were one bare pink sky down to the ground (issue 2656).
+    const roofs = tex(2048, 256, (g, w, h) => { const r = (n => () => (n = (n * 16807) % 2147483647) / 2147483647)(26); g.clearRect(0, 0, w, h);
+      for (const [dark, low_, high] of [['#1d1838', 96, 56], ['#110f24', 150, 64]]) for (let x = -20; x < w;) { const wide = 90 + r() * 110, top = low_ + r() * high, over = 14;
+        g.fillStyle = dark; g.fillRect(x, top, wide, h - top); g.beginPath(); g.moveTo(x - over, top + 4); g.quadraticCurveTo(x + wide * .18, top - 6, x + wide * .3, top - 26); g.lineTo(x + wide * .7, top - 26); g.quadraticCurveTo(x + wide * .82, top - 6, x + wide + over, top + 4); g.closePath(); g.fill();
+        if (dark === '#110f24') for (let k = 0; k < 4; k++) if (r() < .45) { g.fillStyle = r() < .5 ? '#e79a4a' : '#a85f34'; g.fillRect(x + wide * (.14 + .2 * k), top + 26 + r() * 20, 11, 15); } x += wide + 2 + r() * 14; } });
+    roofs.wrapS = THREE.RepeatWrapping; roofs.repeat.x = 2;
+    const town = new THREE.Mesh(new THREE.CylinderGeometry(30, 30, 9, 48, 1, true), glow({ map: roofs, side: THREE.BackSide, transparent: true, fog: false, depthWrite: false })); town.name = 'Yoga2StreetTown'; town.position.y = 3.6; town.renderOrder = -1; group.add(town);
     const street = new THREE.Group(); group.add(street);
     const lanterns = await buildStreet(street, renderer, { tex, glow });
     // The street again at both ends, turned (no lights, no shadows).
     if (!low) for (const [x, turn] of [[-5.5, Math.PI / 2], [7.5, -Math.PI / 2]]) { const end = street.clone(true), lamps = []; end.traverse((o) => { if (o.isLight) lamps.push(o); if (o.isMesh) o.castShadow = false; }); lamps.forEach((o) => o.removeFromParent()); end.position.set(x, -0.02, -1); end.rotation.y = turn; group.add(end); }
     // The background steps back: glowing things dimmer, sprites fainter (the demo's own pass).
-    group.traverse((o) => { if (!o.material || o === dome || o === moon) return; for (const m of [o.material].flat()) { if (m.dimmed) continue; m.dimmed = true; if (o.isSprite) { m.fog = false; m.opacity *= 0.3; } else if (m.isMeshBasicMaterial) m.color.multiplyScalar(0.55); } });
+    group.traverse((o) => { if (!o.material || o === dome || o === moon || o === town) return; for (const m of [o.material].flat()) { if (m.dimmed) continue; m.dimmed = true; if (o.isSprite) { m.fog = false; m.opacity *= 0.3; } else if (m.isMeshBasicMaterial) m.color.multiplyScalar(0.55); } });
     // The scanned night sky lit the demo's materials; a neutral room light stands in for it.
     const pm = new THREE.PMREMGenerator(renderer), target = pm.fromScene(new RoomEnvironment(), 0.04), ENV = { target, texture: target.texture, intensity: .35 }; pm.dispose();
     const swing = (t) => { for (const [k, l] of lanterns.entries()) l.rotation.z = 0.06 * Math.sin(t * 1.4 + k); };

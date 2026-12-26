@@ -1,7 +1,7 @@
 // 流程層・關卡 (docs/MODULES.md): what a level shows in the two bars: the bottom bar's title, status and buttons,
 // and the way-out button at the top. It only draws: look() says where the level is, act does what a button means.
-import { el } from '../devices/display/dom.js?v=0.20.95';
-import { createSlots } from '../devices/bars/index.js?v=0.20.95';
+import { el } from '../devices/display/dom.js?v=0.20.97';
+import { createSlots } from '../devices/bars/index.js?v=0.20.97';
 
 /**
  * look() → { phase, here: the level or null, inLevel, playMode: on?, waiting: at the door for files, loadingText,
@@ -55,8 +55,9 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
     slots.barTitle.set(here && ['to-mat', 'lesson'].includes(phase) ? `第 ${here.number} 關` : at.course || '');
     // On the map only the town shows (the person, 2026-12-11: 「不需要上面的第一章關卡 list, 只要有地面」):
     // tap a building or say 「第 N 關」.
-    panel.hidden = phase === 'map' || (phase === 'enter' && !at.waiting); // entering: the door, then dark
-    panel.dataset.phase = phase;
+    // With a keyboard or a screen reader there is no tapping a building: there the same list comes up when a key gets to it (style.css; issue 2661).
+    panel.hidden = (phase === 'map' && !at.playMode) || (phase === 'enter' && !at.waiting); // entering: the door, then dark
+    panel.dataset.phase = phase; panel.setAttribute?.('aria-live', phase === 'map' ? 'off' : 'polite');
     // The page knows the level's step: the course bar and its hints hide on the map and in a level
     // outside its lesson (style.css).
     document.documentElement.dataset.levelPhase = phase;

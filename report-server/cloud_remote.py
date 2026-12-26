@@ -246,7 +246,7 @@ class CloudRemote:
         self.lock, self.phone, self.waiting = threading.Lock(), None, {}
         self.login, self.grants = None, {}   # the code the phone shows now; the codes on their way back to an AI
         self.kept, self.again = {}, again    # the phone's last answers to what an AI asks as it is set up; seconds till a page that still loads is asked again
-        self.pairs, self.logins, self.asked = HourDay(), HourDay(), HourDay()
+        self.pairs, self.logins, self.asked, self.polled = HourDay(), HourDay(), HourDay(), HourDay()
 
     # ---- the phone ----
 
@@ -569,13 +569,15 @@ class CloudRemote:
         login = self.token(http.headers.get('Authorization'))
         if not login:
             return self.send(http, 401, {'error': 'invalid_token'}, headers=[('WWW-Authenticate', f'Bearer resource_metadata="{self.base}/.well-known/oauth-protected-resource/mcp", scope="yoga"')])
-        if self.asked.take(login['client'], 1200, 10000):
-            return self.send(http, 429, {'error': 'too many'})
         try:
             asked = json.loads(text)
             what, number = asked.get('method'), asked.get('id')
         except (ValueError, AttributeError):
             asked, what, number = None, None, None
+        # What is new is asked for every 3 seconds, three kinds of it (remote-events.js): 3,600 an hour, counted by itself. With the commands' 1,200 it
+        # used them up in 20 minutes, and every command after that was refused (issue 2658).
+        if self.polled.take(login['client'], 4800, 60000) if what == 'events/poll' else self.asked.take(login['client'], 1200, 10000):
+            return self.send(http, 429, {'error': 'too many'})
         # As the app's own server takes them: small letters, and never who is logged in.
         headers = {k.lower(): v for k, v in http.headers.items() if k.lower() in ('mcp-protocol-version', 'mcp-method', 'mcp-name', 'content-type', 'accept')}
         answer = self.ask({'method': 'POST', 'path': '/mcp', 'headers': headers, 'body': text})

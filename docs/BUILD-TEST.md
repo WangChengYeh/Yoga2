@@ -10,7 +10,7 @@
 
 ```sh
 npm ci
-npm run check     # 語法檢查和單元測試，約 5 秒
+npm run check     # 語法檢查和單元測試，約 30 秒
 npm run build     # 做出 dist/
 ```
 
@@ -102,7 +102,7 @@ windows/package.sh        # 在 Mac 上建 Windows 版，約 40 秒
   python3 windows/msix_pack.py --verify windows/out/vX.Y.Z/Yoga2-X.Y.Z-windows.msix
   ```
 - 發布用的 Windows 檔案只在這台 Mac 上建置，GitHub 不建置也不上傳。
-- **自我測試要真的 Windows**：推上 GitHub 後手動執行 `windows.yml`，它只測試、不上傳到 Release（也會讓 makeappx 拆開 `msix_pack.py` 打的包，確認一致）。也可以在 Windows 上跑 `pwsh windows/package.ps1 -SelfTest`。
+- **自我測試要真的 Windows**（沒過的話這次執行是紅的，檔案一樣留著可以看，#2666）：推上 GitHub 後手動執行 `windows.yml`，它只測試、不上傳到 Release（也會讓 makeappx 拆開 `msix_pack.py` 打的包，確認一致）。也可以在 Windows 上跑 `pwsh windows/package.ps1 -SelfTest`。
   - 自我測試檢查：頁面、Windows 語音辨識、3D 場景、本機 AI 載入並跑一句話。
   - GitHub 的電腦沒有能用的顯示卡，所以那裡 AI 用 CPU 跑。要測 GPU，得用一台有顯示卡的真 Windows 電腦。
 
@@ -166,6 +166,8 @@ App 一定要用那個 Release 自己的 commit 建。`main` 上已經有更新�
 - 要連新的改動一起：先發一個新版本，再跑新版本的指令。
 
 中途停下來（例如網路斷了）就再跑同一個指令：標籤已經在這個 commit 上就直接用（只在 GitHub 上有也一樣），Release 已經有了就接著補 App。`scripts/merge-release.sh` 也是：`main` 已經是這個版號、分支也不在 GitHub 上了，就是合併過了，接著發布；分支拿不到、`main` 又不是這個版號，就停下來，`main` 上什麼都不做。換版號換到一半停下來（有一步失敗、按 Ctrl-C、關掉終端機），`release.sh` 自己還原。被強制結束（`kill -9`、斷電）來不及還原，或資料夾裡本來就有還沒提交的檔案，會印 `REL_FAIL not committed`、列出檔案和清乾淨的指令（`git stash`），什麼都不改；照做後再跑同一個指令。
+
+App 的自我測試**預設不跑**，`scripts/release.sh` 只在 Release 上寫由誰跑（#1780）。自己是那台裝置的使用者時才打開：`YOGA2_APPLE_TESTS=1` 跑 Mac 和 iPhone 的，`YOGA2_ANDROID_PHONE_TEST=1` 跑接在電腦上的 Android 手機。`--android-files` 的檔案要是這次發版的 commit 打的（`android/package.sh` 會寫一個 `.commit`），版號一樣、程式不同會停下來。語音 AI 的結果留在 `release/vX.Y.Z/voice-ai/SUMMARY.md`，要放進 `docs/voice-ai-results.md` 就跟下一個 PR 一起。`--sound` 的測試過了 0:00 會停，算沒做完。
 
 不加 `--web` 時，`--publish` 會先跑單元測試、建網頁版，接著打標籤、建 GitHub Release，然後依序建好每個 App 並上傳。上傳後再跑較慢的檢查（Mac 自我測試、Android 手機或模擬器、語音 AI 的 38 句），結果寫進發布說明。每次寫之前先讀 GitHub 上現在的說明，只動這一項自己的那一行（`scripts/release-note.mjs`），別人這段時間補的結果留著；沒寫進去的，最後會列出來，要人補上。語音 AI 有一個模型沒跑起來就算失敗，不會拿上一次的結果來填。Windows 版也在 Mac 上建置並上傳，GitHub 不參與發布。
 
