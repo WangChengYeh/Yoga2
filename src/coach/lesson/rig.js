@@ -941,6 +941,11 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
   function restHand(hand, palm, k) {
     thumbIn(hand, k); for (const one of hand.children) if (one.isBone && !/Thumb/.test(one.name)) for (let b = one, next; (next = b.children.find((c) => c.isBone)); b = next) aim(b, next, swung(next.getWorldPosition(new THREE.Vector3()).sub(b.getWorldPosition(new THREE.Vector3())).normalize(), palm, REST_BEND * k));
   }
+  /** Where the wrist bends no further and the hand still points into the leg: the fingers bend back at the knuckles till they lie along the skin, which faces `front`. */
+  function fingersFlat(hand, front, k) {
+    if (k) for (const b of hand.children) { const next = b.isBone && b.children.find((c) => c.isBone); if (!next) continue;
+      const way = next.getWorldPosition(new THREE.Vector3()).sub(b.getWorldPosition(new THREE.Vector3())).normalize(), into = Math.asin(THREE.MathUtils.clamp(-way.dot(front), 0, 1)); if (into) aim(b, next, swung(way, front, into * k)); }
+  }
   function onShin(a, l, k) {
     const held = [a.arm, a.forearm, a.hand].map((b) => b.quaternion.clone()), ahead = own(new THREE.Vector3(0, 0, 1)), thin = bulk.thick.get(a.forearm); let hold = null;
     const put = (open) => {
@@ -968,7 +973,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
       const legHand = best.at, matHand = from.clone(); matHand.addScaledVector(across, Math.max(0, ankle.clone().sub(from).dot(across) + .125)); // outside the foot
       // Beside the foot, under the shoulder where that is, so the arm reaches as low as it can.
       const toe = l.toe.getWorldPosition(new THREE.Vector3()).sub(matHand).dot(ahead) + .02, heel = ankle.clone().sub(matHand).dot(ahead) + .03; matHand.addScaledVector(ahead, THREE.MathUtils.clamp(.08, heel, toe + .03)); const ends = fingerEnds(a.hand).reduce((x, q) => Math.max(x, q.distanceTo(a.hand.getWorldPosition(origin))), 0); matHand.y = mat + ends * TIPS_DOWN;
-      placeHand(a, legHand, across, best.along, best.front.clone().negate(), on * hang, WRIST_MOST);
+      placeHand(a, legHand, across, best.along, best.front.clone().negate(), on * hang, WRIST_MOST); fingersFlat(a.hand, best.front, on * hang * (1 - low));
       if (low) { // the wrist as high as puts the fingertips on the mat
         const along = ahead.clone().multiplyScalar(Math.sqrt(1 - TIPS_DOWN ** 2)).addScaledVector(down, TIPS_DOWN), palm = down.clone().multiplyScalar(Math.sqrt(1 - TIPS_DOWN ** 2)).addScaledVector(ahead, -TIPS_DOWN), held = [a.arm, a.forearm, a.hand].map((b) => b.quaternion.clone());
         for (let i = 0; i < 4; i++) {

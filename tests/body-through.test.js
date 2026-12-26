@@ -17,6 +17,7 @@ for (const [name, path, soft] of [['Luna', 'public/models/luna-v2.glb', 2], ['�
       const t = (from + to) / 2, motion = coachMotionAt(l.id, t), key = JSON.stringify(motion); if (seen.has(key)) continue; seen.add(key); pose(t, l.id, motion);
       if (l.id !== 'reach-behind') { const cm = through.head(); if (cm > soft + (soft > 2 && motion.floor ? 3 : 0)) wrong.push(`${l.id} ${t} s: an arm ${cm.toFixed(1)} cm in the head`); } // 手後背接觸: the hand is behind the head, in the hair
       if (/cobra/.test(l.id) || (/cat-cow/.test(l.id) && motion.floor.head > 0)) { const up = through.face(); if (up < -15 || up > 15) wrong.push(`${l.id} ${t} s: the face ${up.toFixed(0)}° from level`); }
+      if (!motion.floor && motion.fold > .3) { const cm = Math.max(through.leg('Left'), through.leg('Right')); if (cm > (soft > 2 ? 6 : 3)) wrong.push(`${l.id} ${t} s: a hand ${cm.toFixed(1)} cm in the leg it rests on`); } // the fingers lie along the shin
       if (motion.tilt) { const side = motion.tilt < 0 ? 'Left' : 'Right', cm = through.leg(side), off = through.onShin(side); if (cm > 3) wrong.push(`${l.id} ${t} s: the lower arm ${cm.toFixed(1)} cm in the leg`); if (off > 3.5) wrong.push(`${l.id} ${t} s: the hand ${off.toFixed(1)} cm off the shin`); }
     }
     // issue 2544: 「往左側彎」, the arms down: the hand on that side goes down the outside of the thigh, not through it, from the first degrees on.
