@@ -4,6 +4,7 @@ import { coachCalled, spaced } from '../coach/model/coaches.js?v=0.20.116';
 import { mediaActions, mediaWishStore, deviceLook, MIC_KEY, ASK_KEYS } from '../devices/platform/media-wish.js?v=0.20.116';
 import { onDocument } from '../devices/touch/index.js?v=0.20.116';
 import { el } from '../devices/display/dom.js?v=0.20.116';
+import { appOf } from '../devices/platform/index.js?v=0.20.116';
 import { canOpenSettings, openSettings, whereToAllow } from '../devices/platform/permission-help.js?v=0.20.116';
 // Camera and microphone follow the person's wish (issue 219, media-wish.js): one wish for both,
 // saved; checked now, on every return to the front, and every few seconds. The person's camera and microphone buttons turn it over.
@@ -50,6 +51,10 @@ export function setupDefaultMedia({need=()=>({camera:true,mic:true}) /* does the
  // Is a refusal an answer of the person's? After their tap it is, and when it took a person's time. One that comes at once and without a tap is the browser's, which
  // wants a tap first, or the system's, which keeps the answer it had: no question was on the screen, and the next tap tries.
  const PERSON_MS=800,answered=(tried,took)=>(afterTap()&&tried>=tappedAt)||(took??0)>=PERSON_MS;
+ // In the Android app a refusal is always the person's: nothing there wants a tap first. How long it took says nothing: its question hides the page, camera and listening
+ // stop, and what is asked for again on the way back is refused at once (issue 2796, seen on a Pixel 7). before: that refusal was there as a button was pressed.
+ const sure=()=>appOf()==='android',before={camera:false,mic:false};
+ const pressAgain=()=>{const c=camera.mediaStatus;before.camera=c.phase==='error'&&REFUSED.includes(c.error);before.mic=Boolean(voice.mediaStatus.denied);};
  /** 「不允許」: that one is off from now on. Pressed on its own button and refused at once, the system asks no more: the app opens its page in the phone's settings, and
   *  the wish stays, for the way back. → whether something was turned off. */
  function answers(){
@@ -57,9 +62,10 @@ export function setupDefaultMedia({need=()=>({camera:true,mic:true}) /* does the
   if(c.open&&on&&wishStore.decided===false)wishStore.set(true);if(v.active&&!v.asking&&micStore.decided===false)micStore.set(true); // allowed: kept. Asked, it is no answer yet (issue 2796)
   if(c.open&&!known.camera.value)known.camera.set(true);if(v.active&&!v.asking&&!known.mic.value)known.mic.set(true);
   if(v.denied)micTook??=Date.now()-micTried;
-  const cam=on&&!c.open&&c.phase==='error'&&REFUSED.includes(c.error)&&cameraTried>0&&answered(cameraTried,cameraTook),mic=micStore.value&&!v.active&&Boolean(v.denied)&&micTried>0&&answered(micTried,micTook);
+  const camNo=!c.open&&c.phase==='error'&&REFUSED.includes(c.error),micNo=!v.active&&Boolean(v.denied);if(!camNo)before.camera=false;if(!micNo)before.mic=false;
+  const cam=on&&camNo&&!before.camera&&(sure()||cameraTried>0&&answered(cameraTried,cameraTook)),mic=micStore.value&&micNo&&!before.mic&&(sure()||micTried>0&&answered(micTried,micTook));
   const barred=cam&&pressed==='camera'&&(cameraTook??0)<PERSON_MS||mic&&pressed==='mic'&&(micTook??0)<PERSON_MS;
-  if(barred&&canOpenSettings()){buttonAt=null;tappedAt=-Infinity;openSettings();return false;}
+  if(barred&&canOpenSettings()){buttonAt=null;tappedAt=-Infinity;pressAgain();openSettings();return false;} // the wish waits for the way back
   if(barred){const name=pressed==='camera'?'相機':'麥克風';voice.notice?.(`${name}還沒有允許。${whereToAllow(name)}，再按一次。`);} // no page of the settings to open here (a browser, Mac, Windows): the button was pressed and nothing came: she says why, and where
   if(cam){wishStore.set(false);known.camera.set(true);no.camera=off=true;}if(mic){micStore.set(false);known.mic.set(true);no.mic=off=true;}
   if(cam&&pressed==='camera'||mic&&pressed==='mic')buttonAt=null;return off; // the other one's refusal does not take the press away (issue 2796)
@@ -116,7 +122,7 @@ export function setupDefaultMedia({need=()=>({camera:true,mic:true}) /* does the
   if(disposed||document.hidden)return;
   if(event&&(asks.camera.value||asks.mic.value))return both();
   const first=!attempted;attempted=true;
-  if(event){wishStore.set(true);micStore.set(true);cameraTried=0;micTried=0;tappedAt=Date.now();} // 「啟用相機與語音」: both; the person's tap tries again at once
+  if(event){pressAgain();wishStore.set(true);micStore.set(true);cameraTried=0;micTried=0;tappedAt=Date.now();} // 「啟用相機與語音」: both; the person's tap tries again at once
   check();
   if(event)prime();
   if(first){
@@ -131,7 +137,7 @@ export function setupDefaultMedia({need=()=>({camera:true,mic:true}) /* does the
  function set(on){
   if(disposed||on&&!may('camera',()=>set(true)))return;
   wishStore.set(on);refused=false;
-  if(on){tappedAt=Date.now();cameraTried=micTried=0;retryNext=true;}
+  if(on){pressAgain();tappedAt=Date.now();cameraTried=micTried=0;retryNext=true;}
   check();if(!on)micOff(true); // also one that a show had let go only after her sentence
  }
  // The microphone's own switch, under the camera's (issue 1428: 「Camera 開，麥克風開或關，camera 關，麥克風就關」): with the camera
@@ -142,7 +148,7 @@ export function setupDefaultMedia({need=()=>({camera:true,mic:true}) /* does the
   if(on&&!may('mic',()=>setMic(true)))return;
   micStore.set(on);
   if(on&&!wishStore.value)return set(true);
-  if(on){refused=false;tappedAt=Date.now();micTried=0;retryNext=true;}
+  if(on){pressAgain();refused=false;tappedAt=Date.now();micTried=0;retryNext=true;}
   check();if(!on)micOff(true);
  }
  // A refused one looks shut: a press of it is always 「打開」.
