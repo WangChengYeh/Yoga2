@@ -1,8 +1,8 @@
-import { lifeAt } from './life.js?v=0.20.92';
+import { lifeAt } from './life.js?v=0.20.94';
 import * as THREE from 'three';
-import { motionAt } from './course.js?v=0.20.92';
-import { FLOOR_BEND } from '../../courses/kit.js?v=0.20.92';
-import { createDancePose } from './dance-pose.js?v=0.20.92';
+import { motionAt } from './course.js?v=0.20.94';
+import { FLOOR_BEND } from '../../courses/kit.js?v=0.20.94';
+import { createDancePose } from './dance-pose.js?v=0.20.94';
 
 // Normalize the actual asset's forward direction before framing it. A camera
 // on +Z must see the face even when an imported GLB uses another forward axis.
@@ -16,8 +16,8 @@ export const TURN_OUT_LUNGE = .8;
 // The hip hinge keeps a straight back up to here (半前彎 is 92°); a deeper fold rounds and hangs (rig, fold).
 export const FOLD_FLAT = THREE.MathUtils.degToRad(100);
 // Her weight (地心引力, #1496): one table, src/coach/body/mass.js.
-export { BODY_MASS } from '../body/mass.js?v=0.20.92';
-import { BODY_MASS, SKIN, SKIN_MARK, skinLow, LIMB_SKIN } from '../body/mass.js?v=0.20.92';
+export { BODY_MASS } from '../body/mass.js?v=0.20.94';
+import { BODY_MASS, SKIN, SKIN_MARK, skinLow, LIMB_SKIN } from '../body/mass.js?v=0.20.94';
 export function prepareStandingCoach(model, {boneMap={},life=null}={}) {
   const bones = [];
   model.traverse((object) => {
@@ -1161,10 +1161,20 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     if (tilt && hips && legs.length === 2) { turn(hips, bend, tilt * tiltHip); for (const { upLeg } of legs) turn(upLeg, bend, -tilt * tiltHip); }
     // The thighs then turn out a little about the vertical (KNEE_OUT of knee), so each knee is over its foot.
     // knee: a squat. Thighs forward by knee, shins back by shin (default about half), feet flat.
-    // Part of legs apart (legSpread) goes out first, so the knees bend along the line from the hip to the foot
-    // and track over the toes. Spreading after the bend left the feet out and the knees in (the
-    // person, 2026-12-12: 「不同方向要確認站姿正確」; 「膝蓋順腳尖方向、不內夾」).
-    if (knee && legs.length === 2) for (const { upLeg, leg, sign } of legs) { if (spread) turn(upLeg, bend, sign * spread * (1 - .6 * Math.min(1, knee / .9))); turn(upLeg, swing, -knee); turn(leg, swing, knee + (motion.shin ?? knee * .45)); turn(upLeg, up, sign * knee * KNEE_OUT); }
+    // The leg goes out to the side first, so the knee bends along the line from the hip to the foot and tracks over the toes. Spreading
+    // after the bend left the feet out and the knees in (the person, 2026-12-12: 「不同方向要確認站姿正確」; 「膝蓋順腳尖方向、不內夾」).
+    // How far out: until the foot is as far to the side as the straight leg would stand, so however deep she goes her feet stay where she
+    // put them (issue 2627: the ankles went from 57 cm apart to 44 and back to 49 with the soles on the mat).
+    if (knee && legs.length === 2) for (const { upLeg, leg, foot, sign } of legs) {
+      const hip = upLeg.quaternion.clone(), shin = leg.quaternion.clone(), side = own(new THREE.Vector3(sign, 0, 0)), aside = () => foot.getWorldPosition(new THREE.Vector3()).sub(upLeg.getWorldPosition(new THREE.Vector3()));
+      const straight = aside(), out = straight.dot(side) * Math.cos(spread) - straight.y * Math.sin(spread), folded = angle => {
+        upLeg.quaternion.copy(hip); leg.quaternion.copy(shin); upLeg.updateWorldMatrix(false, true);
+        turn(upLeg, bend, sign * angle); turn(upLeg, swing, -knee); turn(leg, swing, knee + (motion.shin ?? knee * .45)); turn(upLeg, up, sign * knee * KNEE_OUT);
+        return aside().dot(side) - out;
+      };
+      let a = 0, b = spread + .1, fa = folded(a), fb = folded(b);
+      for (let i = 0; i < 4 && Math.abs(fb) > 1e-4 && fa !== fb; i++) { const c = THREE.MathUtils.clamp(b - fb * (b - a) / (fb - fa), -.6, 1); a = b; fa = fb; b = c; fb = folded(b); }
+    }
     // lunge {front: 'left'|'right', stride, wide}: warrior 1 (legs front and back) or, wide, warrior 2
     // (legs apart to the sides). The back leg goes out straight by stride; the front thigh goes out
     // just far enough that, with its shin upright, both feet reach the floor.

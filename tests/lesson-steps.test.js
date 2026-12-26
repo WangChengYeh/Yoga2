@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { loadCharacter, position } from './helpers/character.js';
 import { prepareStandingCoach } from '../src/coach/lesson/rig.js';
-import { coachMotionAt } from '../src/coach/lesson/course.js';
+import { coachMotionAt, motionAt } from '../src/coach/lesson/course.js';
 import { ALL_LESSONS } from '../src/courses/index.js';
 
 const COACHES = { Luna: 'public/models/luna-v2.glb', 阿中: 'public/coaches/man.glb', 阿橘: 'public/coaches/orange.glb' };
@@ -39,5 +39,32 @@ test('issue 2137: 戰士二式: when her feet have stepped apart her hands are b
   for (const [who, file] of Object.entries(COACHES)) {
     const model = await loadCharacter(file), pose = prepareStandingCoach(model); pose(2.8, 'y1-warrior-2', coachMotionAt('y1-warrior-2', 2.8)); model.updateMatrixWorld(true);
     for (const side of ['Left', 'Right']) { const hand = at(model, `${side}Hand`), away = line.set(at(model, `${side}UpLeg`), at(model, `${side}Leg`)).closestPointToPoint(hand, true, q).distanceTo(hand); assert.ok(away > .2, `${who} ${side}: the wrist is ${(away * 100).toFixed(0)} cm from the middle of the thigh`); }
+  }
+});
+
+// She says 「吸氣，雙手平舉；吐氣，轉」 and turned 14 degrees with her arms a third of the way up: whoever copies her turns breathing in.
+test('issue 2629: 扭轉 and 戰士一式 on both sides: the arms are where they go before the chest turns or the front knee bends', () => {
+  const deg = 180 / Math.PI, full = { 'y1-twist': 88, 'y1-twist-both': 88, 'y1-twist-deep': 88, 'y1-warrior-1': 166 };
+  for (const [id, up] of Object.entries(full)) {
+    const l = ALL_LESSONS[id], step = m => m.lunge?.stride || 0; assert.equal(l.holds.length, 2, id);
+    for (const [start] of l.holds) for (let t = start - 6; t <= start; t += .1) {
+      const m = motionAt(id, t), ready = step(motionAt(id, start - 5.9)), arm = Math.min(m.left.arm, m.right.arm) * deg;
+      if (Math.abs(m.twist || 0) * deg > 2 || step(m) - ready > .02) assert.ok(arm > up - 2, `${id} ${t.toFixed(1)} s: arms at ${arm.toFixed(0)}°`);
+    }
+    assert.ok(Math.abs(motionAt(id, l.holds[0][0]).twist || 0) * deg > 40 || step(motionAt(id, l.holds[0][0])) > .8, `${id}: she gets there`);
+  }
+});
+
+// Her ankles went from 57 cm apart to 44, 49 and 21 with the soles on the mat, and the second squat began with the feet together:
+// whoever follows her pulls the feet in under load.
+test('issue 2627: 深蹲: from the stance to the last time she is up her feet stay where they are, on all three coaches; only then she steps in', async () => {
+  for (const [who, file] of Object.entries(COACHES)) {
+    const model = await loadCharacter(file), pose = prepareStandingCoach(model), apart = (id, t) => { pose(t, id, coachMotionAt(id, t)); model.updateMatrixWorld(true); return at(model, 'LeftFoot').distanceTo(at(model, 'RightFoot')); };
+    for (const id of ['y1-squat', 'y1-squat-strength', 'y1-power-squat']) {
+      const { guidance, duration } = ALL_LESSONS[id], [last, says] = guidance.at(-1), together = apart(id, 0), stance = apart(id, 3); assert.match(says, /雙腳收回/, id);
+      let least = stance, most = stance; for (let t = 3; t <= last; t += .25) { const d = apart(id, t); least = Math.min(least, d); most = Math.max(most, d); }
+      assert.ok(most - least < .02, `${who} ${id}: the ankles are ${(least * 100).toFixed(1)} to ${(most * 100).toFixed(1)} cm apart`);
+      assert.ok(stance > together + .15 && Math.abs(apart(id, duration) - together) < .01, `${who} ${id}: apart for the squat, together at the end`);
+    }
   }
 });

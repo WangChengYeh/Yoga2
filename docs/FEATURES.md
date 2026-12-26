@@ -106,7 +106,7 @@
 | 相機看你的姿勢，畫面不離開裝置 | `src/devices/body-camera/session.js`、`src/coach/watch/pose-worker.js` | 一樣 | POSE_EVALUATION.md | `camera-session`、`pose-worker`、`one-person-twice`；自測「camera pose engine」 |
 | 上課時顯示你的相機畫面和骨架，像鏡子：直的畫面在教練下面，橫的在右邊 | `src/coach/watch/debug-view.js`、`pose-debug.js` | 一樣 | README.md | `camera-debug-default`、`frame-still`、`pose-debug`；完整 1427、1434；CI `test:mirror` |
 | 相機畫面上兩副骨架：橘色是你，綠色是「你的身材做她的姿勢」；差最多的關節用紅圈圈起來 | `src/coach/watch/pose-compare.js` | 一樣 | README.md、POSE_EVALUATION.md | `pose-compare`；完整 1445、「ideal skeleton」 |
-| 每個動作的資料，輪流寫在提示下面那一行：呼吸（每個動作都有）、注意事項、建議保持幾秒、主要訓練（內建的動作都有；很短的動作可能輪不到） | `src/courses/`、`src/devices/bars/hint.js` | 一樣 | README.md、POSE_EVALUATION.md | `pose-compare`；完整「every lesson has 呼吸」 |
+| 每個動作的資料，輪流寫在提示下面那一行：誰要小心（最先）、呼吸（每個動作都有）、現在用力、其他注意事項、建議保持幾秒、主要訓練（內建的動作都有；很短的動作可能輪不到） | `src/courses/`、`src/devices/bars/hint.js` | 一樣 | README.md、POSE_EVALUATION.md | `pose-compare`；完整「every lesson has 呼吸」 |
 | 兩個分數（0 到 9）：在鏡頭、像教練 | `src/coach/watch/pose-score.js`、`pose-compare.js` | 一樣 | POSE_EVALUATION.md | `pose-score`、`bars`；完整 1445；`scripts/score-check.mjs` |
 | 取景提示：往後退、往左走一步、開燈 | `src/coach/watch/framing-hint.js` | 一樣 | POSE_EVALUATION.md | `framing-hint`、`seen-one-rule` |
 | 姿勢提示和安全提醒；做完一個動作（最後一個也是）顯示吻合和保持幾秒（只算停住、而且做對的時間）；旁邊有人一閃而過不影響 | `src/coach/watch/pose-evaluation.js`、`pose-body.js` | 一樣 | POSE_EVALUATION.md、HINT_STATE.md | `pose-evaluation`、`pose-panel-evaluation`、`pose-body`、`pose-review`；完整「the words under the camera」 |
@@ -166,7 +166,7 @@ AI 可以選的指令是 `voice-controls.js` 的 `AI_COMMANDS`（32 個，含十
 | 持續姿勢偏差時，AI 補充說明（預設 20 秒一次） | `src/coach/talk/hint-speech.js` | 沒有 AI、或這台裝置回答超過 1 秒就沒有 | HINT_STATE.md | `hint-speech` |
 | 回報這句：按兩次，把教練最後那句回答公開回報 | `src/flow/report-panel.js` | 一樣 | STORE_ANDROID.md、`privacy.html` | `report-panel`、`report-answer-size` |
 | 教練說話 | `src/devices/sound-out/speaker.js`、`src/coach/talk/lines.js` | 網頁、Mac、Windows：瀏覽器或 WebView 的聲音。iPhone、Android：App 播放。沒有中文語音會說去哪裡下載 | ARCHITECTURE.md | `voice-session`、`lines`、`android-voice`、`tts-shim`；自測「speech output …」 |
-| 聲音按鈕：關掉就全部沒聲音，會記住 | `src/devices/sound-out/wish.js` | 一樣 | MODULES.md | `sound-wish`、`sound-out`；完整 219 |
+| 聲音按鈕：關掉就全部沒聲音，會記住；AI 只關教練或只關音樂時有「–」的記號，按一下兩個都回來 | `src/devices/sound-out/wish.js` | 一樣 | MODULES.md | `sound-wish`、`sound-out`；完整 219 |
 | 麥克風按鈕：可以單獨關；相機關了它也關；相機被拒絕或找不到時它也有驚嘆號，因為聽不到 | `src/flow/default-media.js` | 一樣 | README.md | `default-media`；完整 1428 |
 | 表演的配樂；她說話時音樂讓開 | `src/devices/sound-out/music.js`、`floor.js` | iPhone 要先點過畫面才有聲音 | MODULES.md、SHOW_CHECKLIST.md | `sound-unlock`、`story-sound`；完整「its sound plays」；`scripts/check-shows.mjs` |
 | 來電或別的 App 通話時不聽，音量放回去；告訴網頁；不要音訊焦點 | `PhoneCall.java`、`CallAudio.java`、`SoundBridge.java` | 只有 Android App | VOICE.md | `phone-call`、`call-release` |

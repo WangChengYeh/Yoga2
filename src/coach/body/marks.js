@@ -5,7 +5,7 @@
 //     patch is, so it reads without telling red from green. A muscle on her far side shows through her, dim.
 // It is Luna in this pose, held still; it measures nobody. Marks on her body, not a card over the picture (docs/MODULES.md 「畫面的原則」).
 import * as THREE from 'three';
-import { bonesOf } from '../../show-kit/bones.js?v=0.20.92';
+import { bonesOf } from '../../show-kit/bones.js?v=0.20.94';
 
 // ---- what is shown (no 3D: tests/body-marks.test.js) ----
 /** The parts of one limb are one circle, where their loads' middle is. */
@@ -160,7 +160,9 @@ export function createBodyMarks({ stage, model }) {
   const quad = new THREE.PlaneGeometry(2, 2), ring = new THREE.InstancedBufferAttribute(new Float32Array(LIMB_NAMES.length), 1); quad.setAttribute('ring', ring);
   const circle = new THREE.ShaderMaterial({ vertexShader: LOAD.vertex, fragmentShader: LOAD.fragment, transparent: true, depthTest: false, depthWrite: false, toneMapped: false });
   const loads = new THREE.InstancedMesh(quad, circle, LIMB_NAMES.length); loads.count = 0; loads.frustumCulled = false; loads.renderOrder = 21; loads.name = 'Yoga2Loads'; group.add(loads); owned.push(quad, circle, loads);
-  const shown = LIMB_NAMES.map(() => ({ at: null, percent: 0 })), m = new THREE.Matrix4(); let disposed = false, last = null, lit = {};
+  const shown = LIMB_NAMES.map(() => ({ at: null, percent: 0 })), m = new THREE.Matrix4(); let disposed = false, last = null, lit = {}, worked = null;
+  // Worked out twice a second; between, each circle goes with its limb: its place is kept from her bone, along the mat. Down to the mat her feet go half a metre in a second, and their circles stayed behind on the bare mat.
+  const bones = bonesOf(model), under = new THREE.Vector3(), bone = (n) => { if (!bones[n]) return [0, 0, 0]; const { x, z } = stage.worldToLocal(bones[n].getWorldPosition(under)); return [x, 0, z]; };
   return {
     group, loads,
     /** What is drawn now (checks): { loads: { limb: percent }, muscles: { key: 0–1 } }. */
@@ -168,9 +170,10 @@ export function createBodyMarks({ stage, model }) {
     update(result, seconds) {
       if (disposed) return; const dt = last === null ? 0 : Math.max(0, seconds - last), k = 1 - Math.exp(-dt / EASE_S); last = seconds;
       if (!result) { if (group.visible) { group.visible = false; lit = {}; work.value.fill(0); for (const s of shown) s.percent = 0; } return; }
-      const points = loadPoints(result), muscles = lit = workingMuscles(result, (k) => k in lit); let count = 0, any = false;
+      const points = loadPoints(result), muscles = lit = workingMuscles(result, (k) => k in lit), fresh = result.contacts !== worked; let count = 0, any = false; worked = result.contacts;
       shown.forEach((s, i) => {
-        const to = points[LIMB_NAMES[i]]; if (to) s.at = s.at && s.percent > .5 ? s.at.map((v, j) => v + (to.at[j] - v) * k) : [...to.at];
+        const to = points[LIMB_NAMES[i]], b = to || s.by ? bone(LIMB_NAMES[i]) : null; if (to && (fresh || !s.to)) s.to = to.at.map((v, j) => v - b[j]);
+        if (to) s.by = s.by && s.percent > .5 ? s.by.map((v, j) => v + (s.to[j] - v) * k) : [...s.to]; if (s.by) s.at = s.by.map((v, j) => v + b[j]);
         s.percent += ((to?.percent || 0) - s.percent) * k; if (s.percent <= .5 || !s.at) return;
         const r = radiusOf(s.percent); m.makeScale(r, r, r).setPosition(s.at[0], s.at[1], s.at[2]); loads.setMatrixAt(count, m); ring.setX(count++, Math.min(.5, .022 / r));
       });

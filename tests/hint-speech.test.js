@@ -101,3 +101,9 @@ test('issue 2150: the same words for the other leg are another correction: 「�
  const see=to=>{for(;now<=to;now+=500){router.tick();router.speechEnded();}};
  see(12000);assert.equal(spoken.length,1);limb='right';see(24000);assert.equal(spoken.length,2);limb=null;
 });
+test('issue 2659: only a device that answers within a second explains, and the menu says so with the same number',async()=>{
+ const {EXPLAIN_WITHIN_MS}=await import('../src/coach/talk/hint-speech.js'),{readFileSync}=await import('node:fs'),{SETTINGS}=await import('../src/flow/remote-menu.js');
+ const html=readFileSync(new URL('../src/index.html',import.meta.url),'utf8'),within=new RegExp(`${EXPLAIN_WITHIN_MS/1000} 秒內`);
+ const options=html.slice(html.indexOf('id="hint-speech-options"'),html.indexOf('id="local-ai-options"')),guidance=html.slice(html.indexOf('class="guidance-options"'),html.indexOf('id="guidance-status"'));
+ for(const words of [options,guidance,SETTINGS.ai_prompt_seconds[1]])assert.match(words,within);
+});

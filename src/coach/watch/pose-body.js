@@ -3,7 +3,7 @@
 // the hips, x toward the person's left, y down, z away from the camera). The target comes from the same pose numbers the coach follows
 // (motion), so any course in a pack gets these checks without writing anything more.
 // Only "not far enough" is said, never "go deeper than you are"; the tolerances are wide.
-import { seenHidden } from './seen.js?v=0.20.92';
+import { seenHidden } from './seen.js?v=0.20.94';
 const deg = 180 / Math.PI;
 const sub = (a, b) => [a.x - b.x, a.y - b.y, a.z - b.z];
 const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2 });
@@ -12,8 +12,8 @@ const angle = (u, v) => { const l = Math.hypot(...u) * Math.hypot(...v); return 
 const joint = (a, b, c) => angle(sub(a, b), sub(c, b));
 const usable = (p) => p && [p.x, p.y, p.z].every(Number.isFinite) && (p.visibility === undefined || p.visibility >= .5);
 
-// The coach's front thigh in a lunge (as src/rig.js: thigh and shin about the same length, shin upright).
-const lungeThigh = (stride) => Math.acos(Math.max(-1, Math.min(1, 2 * Math.cos(stride) - 1)));
+// The coach's front thigh in a lunge (as src/rig.js: thigh and shin about the same length, shin upright). back: how far the back knee bends too, which takes the hips down with it.
+const lungeThigh = (stride, back = 0) => Math.acos(Math.max(-1, Math.min(1, Math.cos(stride) + Math.cos(stride + back) - 1)));
 /** #1670: the ankles' gap, over the shoulders' width, below which knees caving in is not judged (feet together). */
 export const KNEES_IN_MIN_FEET = 0.5;
 /** Standing with the feet as wide as in a squat the knees are this much closer than the ankles, and less the further down: half a squat with the knees over the feet is right. */
@@ -51,7 +51,7 @@ export function hiddenIn(target) {
 export function bodyTarget(motion, lesson = null) {
   const fold = motion.fold || 0, knee = motion.knee || 0, twist = motion.twist || 0, stride = motion.lunge?.stride || 0;
   const target = { fold: null, knee: null, frontKnee: null, twist: null };
-  if (stride > .1) target.frontKnee = { side: motion.lunge.front, angle: 180 - lungeThigh(stride) * deg, wide: !!motion.lunge.wide };
+  if (stride > .1) target.frontKnee = { side: motion.lunge.front, angle: 180 - lungeThigh(stride, motion.lunge.wide ? 0 : motion.lunge.back || 0) * deg, wide: !!motion.lunge.wide };
   else if (knee > .2) { target.thigh = knee * deg; target.shin = (motion.shin ?? knee * .45) * deg; target.knee = 180 - target.thigh - target.shin; }
   else if (fold > .3) { target.fold = fold * deg; target.foldLeast = lesson?.anyDepth ? Math.min(FOLD_ENOUGH, target.fold) : target.fold; }
   if (Math.abs(twist) > .2) target.twist = twist * deg;
@@ -101,6 +101,14 @@ export function turnOf(points, aspect = 1) {
   const nose = (points[0].x - (points[11].x + points[12].x) / 2) * aspect / spread(points, aspect) * 160;
   const shoulders = Math.atan2(points[11].z - points[12].z, Math.abs(points[11].x - points[12].x)) * deg * .75;
   return (Math.max(-90, Math.min(90, nose)) + (Number.isFinite(shoulders) ? shoulders : nose)) / 2;
+}
+/** How far (radians) the phone stands askew: the trunk, the shoulders and the hips all lean the same way in the picture, by the least of
+ *  the three. Who leans in truth keeps the hips level, so then it is 0. */
+export function askew(points, aspect = 1) {
+  const line = (a, b) => { const s = Math.sign(points[a].x - points[b].x) || 1; return Math.atan2((points[a].y - points[b].y) * s, (points[a].x - points[b].x) * aspect * s); };
+  const trunk = Math.atan2(((points[11].x + points[12].x) - (points[23].x + points[24].x)) * aspect, (points[23].y + points[24].y) - (points[11].y + points[12].y));
+  const all = [trunk, line(11, 12), line(23, 24)], way = Math.sign(trunk);
+  return all.every((a) => a * way > 0) ? way * Math.min(...all.map(Math.abs)) : 0;
 }
 // The leg's height in the picture over the shoulders' width. 2.5 standing (the coach); each person's own is learned.
 export const LEGS = 2.5;
@@ -180,7 +188,9 @@ export function bodyMetrics(world, { points = null, aspect = 1, standing = null,
     // Which way the middle is: toward the other hip. Not where the hips' middle lies from the ankle: with the phone 15 degrees aside the front
     // foot, half a metre nearer, is seen on its other side, and a knee fallen all the way in was praised.
     const left = target.frontKnee.side === 'left', knee = points[left ? 25 : 26], ankle = points[left ? 27 : 28], toward = Math.sign(left ? points[24].x - points[23].x : points[23].x - points[24].x);
-    let inward = toward * (knee.x - ankle.x) * aspect / spread(points, aspect);
+    // Over its ankle along her own upright, not the picture's: with the phone 5 to 8 degrees askew a right knee read as fallen in.
+    const roll = askew(points, aspect), across = (knee.x - ankle.x) * aspect * Math.cos(roll) + (knee.y - ankle.y) * Math.sin(roll);
+    let inward = toward * across / spread(points, aspect);
     // Warrior II bends in the picture's plane: a knee not bent far enough is inside its ankle too, its thigh and shin seen as long as the
     // back leg's; caving in, it leaves that plane and one of them is seen shorter. Both have to be so: a knee over its ankle is right however
     // long the legs look (one leg nearer the phone, hips turned), and a few percent shorter is the picture's own error.

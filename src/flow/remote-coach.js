@@ -1,8 +1,8 @@
 // 流程層・AI 下載、換上、退回教練的 GLB (docs/REMOTE.md, issue 2477; ChengYeh, 2026-12-26: 「AI 可以上传课程包，也可以把 GLB upload 进来」). The same road as the 換教練 card
 // (coach/model/coach-glb.js): checked first, kept on this phone alone, put on where she stands; one that is no good changes nothing. The one before is kept.
-import { createCoachStore, createCoachSwitch } from '../coach/model/coach-glb.js?v=0.20.92';
-import { net } from '../devices/net/index.js?v=0.20.92';
-import { coachUrl } from './early.js?v=0.20.92';
+import { createCoachStore, createCoachSwitch } from '../coach/model/coach-glb.js?v=0.20.94';
+import { net } from '../devices/net/index.js?v=0.20.94';
+import { coachUrl } from './early.js?v=0.20.94';
 
 export const PIECE = 30000 /* bytes in one part: as base64 it fits what the phone takes at once */, MOST_BYTES = 30 * 1024 * 1024, PARTS = Math.ceil(MOST_BYTES / PIECE);
 const encode = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192)); return btoa(s); };
@@ -17,6 +17,8 @@ export function createRemoteCoach({ store = createCoachStore(), change = createC
     catch (error) { return { ok: false, error: `不能用這個檔案：${error?.message || error} 教練沒有換。` }; }
   };
   return {
+    /** This version takes a file from an address (remote-commands.js says so in its list then). */
+    get byAddress() { return Boolean(byAddress()); },
     async get(part = 1) {
       if (part === 1 || !out) { const saved = await store.load().catch(() => null), glb = saved?.glb ?? await luna(); out = { name: saved?.name ?? 'Luna.glb', bytes: new Uint8Array(glb instanceof Blob ? await glb.arrayBuffer() : glb) }; }
       const of = Math.ceil(out.bytes.length / PIECE); if (part > of) return null; const data = encode(out.bytes.subarray((part - 1) * PIECE, part * PIECE)), { name, bytes } = out; if (part === of) out = null;

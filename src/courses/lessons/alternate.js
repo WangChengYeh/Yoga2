@@ -1,5 +1,5 @@
-import { lesson, rise, BASE, DOWN, UP } from '../kit.js?v=0.20.92';
-import { sourced } from '../references.js?v=0.20.92';
+import { lesson, rise, BASE, DOWN, UP } from '../kit.js?v=0.20.94';
+import { sourced } from '../references.js?v=0.20.94';
 
 export default lesson({
   id: 'alternate', name: '左右單手上舉', english: 'Alternating arm raise', duration: 26,
@@ -28,12 +28,12 @@ export default lesson({
       ? seen('alternate-seen', `目前觀察到你的${side}手高於頭部。`)
       : hint('alternate-hand', `請舉起你自己的${side}手：像照鏡子，和教練在畫面的同一邊。`);
   },
-  caution: '肩、頸有傷，雙手不要舉過頭；高血壓雙手不要高舉，放胸前。',
+  caution: '肩頸傷、高血壓：手放胸前，不要舉過頭',
   muscle: '三角肌、斜方肌、側腰伸展',
   breath: '吸氣單手上舉，吐氣慢慢放下',
   tip: '一次只舉一隻手，舉你自己的左手或右手，另一手輕鬆放在身側。手舉過肩膀時，上臂往外轉，掌心先朝前、再朝內。身體站直，不要往旁邊倒。肩、頸有傷，不要舉過頭；手臂痛或頭暈，就把手放下。有疼痛就馬上停。',
   guidance: [
-    [0, '舉起你的左手，右手放鬆。'],
+    [0, '舉左手；肩頸傷、高血壓放胸前。'],
     [4, '左手往上延伸，自然呼吸。'],
     [9, '左手慢慢放下。'],
     [13, '換舉起你的右手。'],

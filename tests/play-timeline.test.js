@@ -80,3 +80,8 @@ test('issue 2150: 「聲音：開」 in the middle of a dance: its music comes i
  const {play,tick}=world({cheer});play.run([checkTool('dance',{style:'hit',seconds:10})]);tick(4);assert.equal(play.state.doing,'dance');assert.deepEqual(starts,[]);
  cheer.muted=false;tick(2);assert.equal(starts.length,1,'once');assert.ok(starts[0][1]>3&&starts[0][1]<4.5,`${starts[0][1]}`);tick(8);assert.equal(cheer.playing,null);
 });
+test('issue 2655: 「往前走兩公尺，然後跳舞」: the walk from the street\'s view, the dance from its own shot; and every step between commas is done',()=>{
+ const {play,tick}=world(),names=t=>parseMovement(t)?.map(s=>s.name).join(' ');
+ play.run(parseMovement('往前走兩公尺，然後跳舞'));assert.equal(play.state.shot,'street');let i=0;while(play.state.doing!=='dance'&&i++<200)tick(.1);tick(.1);assert.equal(play.state.doing,'dance');assert.equal(play.state.shot,'dance');
+ assert.equal(names('走兩公尺，跳三下，跳舞'),'walk jump dance');assert.equal(names('向左轉九十度，往前走兩公尺，然後跳舞'),'turn walk dance');assert.equal(names('今天好累，不想跳舞'),undefined);assert.equal(names('跳舞，好不好'),names('跳舞好不好'));
+});

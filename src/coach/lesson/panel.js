@@ -2,10 +2,10 @@
 // list, the 課程 button of the bottom bar with every course, play / pause / restart / seek / speed, and the time and
 // cue of the moment. It draws and passes presses on as actions; the playback itself is course.js (rules) and app.js
 // (the one dispatch).
-import { COURSES, LESSONS, COURSE, ALL_LESSONS, courseOf, menuCourses, COURSE_DURATION, courseFrame, lessonStart, formatTime } from './course.js?v=0.20.92';
-import { el, all, spans } from '../../devices/display/dom.js?v=0.20.92';
-import { onDocument } from '../../devices/touch/index.js?v=0.20.92';
-import { SAFETY_LINE } from '../../devices/bars/hint.js?v=0.20.92';
+import { COURSES, LESSONS, COURSE, ALL_LESSONS, courseOf, menuCourses, COURSE_DURATION, courseFrame, lessonStart, formatTime } from './course.js?v=0.20.94';
+import { el, all, spans } from '../../devices/display/dom.js?v=0.20.94';
+import { onDocument } from '../../devices/touch/index.js?v=0.20.94';
+import { SAFETY_LINE } from '../../devices/bars/hint.js?v=0.20.94';
 export { SAFETY_LINE };
 // A lesson's button: number, name, length, each as plain text (issue 675: a course pack's name is never markup).
 const lessonRow = (button, index, lesson) => spans(button.ownerDocument, button, [['lesson-number', index + 1], ['lesson-item-name', lesson.name], ['lesson-length', formatTime(lesson.duration)]]);
@@ -110,7 +110,7 @@ export function createLessonPanel({ document, state, dispatch, onCourseFrame = (
       button.classList.toggle('done', index < frame.index || frame.complete);
     });
     const initial = state.time === 0 && !state.playing;
-    $('phase-label').textContent = frame.complete ? '今天的練習完成了' : initial ? '站立準備' : frame.label;
+    $('phase-label').textContent = frame.complete ? frame.done.split('，')[0] : initial ? '站立準備' : frame.label;
     $('phase-cue').textContent = frame.complete ? `${countWord()}個動作已完成，教練回到站姿。可以重播再看一次。` : initial ? `教練已正面站好，按開始進入${countWord()}個動作的帶練。${SAFETY_LINE}` : frame.cue;
     $('next-lesson').textContent = frame.complete ? `完成 · ${LESSONS.length} / ${LESSONS.length}` : frame.index < LESSONS.length - 1 ? `下一個：${LESSONS[frame.index + 1].name}` : '最後一個動作，慢慢收回。';
     afterTime(frame);

@@ -11,5 +11,6 @@ export const sceneName = ({ town, level, course }) => `${town ? 'town' : 'hall'}
 
 // The screen stays on (devices/display/awake.js) while something plays that is watched without a touch: a lesson, or a show nobody
 // holds. With the ⋯ menu open, or the show paused, the phone locks after its usual minute. Only while she is spoken to
-// (`hearing`) the show is about to go on.
-export const screenAwake = ({ playing, show, held = [] }) => Boolean(playing || (show && held.every(reason => reason === 'hearing')));
+// (`hearing`) the show is about to go on. `ai`: an outside AI had her do something in the last minutes (flow/remote.js): nobody touches
+// the phone then, and one that locks ends the AI's line (issue 2651).
+export const screenAwake = ({ playing, show, held = [], ai = false }) => Boolean(playing || ai || (show && held.every(reason => reason === 'hearing')));

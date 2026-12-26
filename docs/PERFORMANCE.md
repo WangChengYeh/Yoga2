@@ -35,11 +35,11 @@ Mac 上量整堂課 596 個時刻（2026-12-24，量身體那塊）：Luna 6.1 �
 
 ## 優先級、latest-wins 與取消
 
-重任務一次只放行一項，依序為場景載入、使用者 AI／AI 載入、相機載入／辨識、自動解釋。已執行的原生工作不搶占；渲染另設 FPS 預算。只有一個例外：**AI 載入時照樣看相機**（#2267；`scheduler.js` 的 `BESIDE`）：姿勢模型已經載好，在自己的 worker 用 CPU 跑，看一次不多用顯示卡或記憶體。姿勢模型自己的載入、AI 回答還是輪流。**AI 模型下載時不佔這個位置**：資料還在下載（進度小於 1）時相機和 3D 照常，下載完才排隊讀模型、建引擎（`src/devices/ai/runner.js` 的 `seat()`，網頁和 App 一樣）。
+重任務一次只放行一項，依序為場景載入、使用者 AI／AI 載入、相機載入／辨識、自動解釋。已執行的原生工作不搶占；渲染另設 FPS 預算。只有一個例外：**AI 載入、回答、自動解釋時照樣看相機**（#2267、#2366；`scheduler.js` 的 `BESIDE`）：姿勢模型已經載好，在自己的 worker 用 CPU 跑，看一次不多用顯示卡或記憶體。姿勢模型自己的載入還是輪流。**AI 模型下載時不佔這個位置**：資料還在下載（進度小於 1）時相機和 3D 照常，下載完才排隊讀模型、建引擎（`src/devices/ai/runner.js` 的 `seat()`，網頁和 App 一樣）。
 
 `WorkloadScheduler.acquire` 可指定 key／TTL。同 key 新工作替換尚未執行的舊工作；timer 與放行前各檢查期限，不能因 JS timer 延遲誤放行。相機排隊最多一秒，過期取消後安排下一次最新影格，不能讓相機靜默停止。取得通道後才讀當下影格與 timestamp，推論結果仍需在 1.5 秒內。
 
-自動解釋使用 `ai-guidance` 低優先通道與一秒排隊 TTL。使用者問題保持 `ai-inference` 及既有回覆期限；M3 Hint 的 scope／generation／capture TTL 規則繼續淘汰遲到內容。診斷列出 drop 次數、起訖及有界歷史。課程牆鐘時間、使用者命令、錯誤與追蹤未知狀態不進可丟棄工作佇列。
+自動解釋使用 `ai-guidance` 低優先通道與一秒排隊 TTL；這台裝置上一次回答在 1 秒以內才請（`EXPLAIN_WITHIN_MS`，原因在 RULES.md「夠快才讓 AI 解釋」）。使用者問題保持 `ai-inference` 及既有回覆期限；M3 Hint 的 scope／generation／capture TTL 規則繼續淘汰遲到內容。診斷列出 drop 次數、起訖及有界歷史。課程牆鐘時間、使用者命令、錯誤與追蹤未知狀態不進可丟棄工作佇列。
 
 看一次動作（`vision-frame`）可以和載入 AI、AI 回答、自動解釋同時跑，一次一個（issue 2267、2366）；載入姿勢模型（`vision-load`）仍要等。已送出的 AI 取消／逾時後，仍等待 worker `inference-done` 才釋放通道；五秒未結束會先終止 worker。背景取消排隊、關相機、釋放 AI；回到前景時，人要開（issue 219，src/devices/platform/media-wish.js）就自動重開相機和麥克風。致命場景錯誤仍封鎖新工作。
 

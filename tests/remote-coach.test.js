@@ -52,3 +52,10 @@ test('issue 2150: a store app takes no coach from an address (issue 1656), only 
   own = true; assert.equal((await coach.add({ url: 'https://a.example/b.glb' })).ok, true); assert.equal(asked, 1);
   assert.match(readFileSync('src/flow/remote.js', 'utf8'), /createRemoteCoach\(\{ byAddress: \(\) => Boolean\(cloud\?\.offered\) \}\)/);
 });
+test('issue 2654: a store app\'s list says nothing of a test version or an address, and takes none; the owner\'s own version does; the review notes say the coach and the packs can be taken and replaced', async () => {
+  const { createRemoteCommands } = await import('../src/flow/remote-commands.js'), { agentGuide } = await import('../src/flow/remote-http.js');
+  const make = byAddress => createRemoteCommands({ ready: () => true, coachFile: { byAddress, add: async () => ({ ok: true, text: 'on' }) } }), store = make(false), own = make(true), t = c => c.list().find(x => x.name === 'add_coach_file');
+  assert.doesNotMatch(agentGuide({ groups: store.groups() }), /測試版|商店版|https 的檔案網址/); assert.equal('url' in t(store).inputSchema.properties, false); assert.equal((await store.call('add_coach_file', { url: 'https://a.example/b.glb' })).why, 'arguments');
+  assert.match(t(own).description, /https 的檔案網址/); assert.equal((await own.call('add_coach_file', { url: 'https://a.example/b.glb' })).ok, true); assert.ok((await own.call('list_commands', { name: 'add_coach_file' })).data.args !== undefined);
+  assert.match(readFileSync('docs/STORE_IOS.md', 'utf8'), /take down and replace the coach model and the course packs/); assert.doesNotMatch(readFileSync('docs/STORE_IOS.md', 'utf8'), /reads no files/); assert.match(readFileSync('src/index.html', 'utf8'), /換掉你匯入的教練和課程包/);
+});

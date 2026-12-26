@@ -138,3 +138,13 @@ test('issue 2148: changing the coach does her clothes, her pose and her marks ea
   const order = ['clothes.arrive(model, name); await stepAside()', 'model.visible = false; coachStage.add(model)', 'prepareStandingCoach(model, { life: lifeClock }); await stepAside()', 'createAvatarEnvelope(model); await stepAside()', 'await stepAside(); if (coachModel !== model) return;', 'coachMarks=createBodyMarks(', 'model.visible = true' /* seen last, in her clothes (clothes.test.js) */].map((t) => wear.indexOf(t));
   assert.ok(order.every((at, i) => at > (order[i - 1] ?? -1)), order.join());
 });
+test('issue 2150: down to the mat and up again the circles go with her feet, knees and hands, though they are worked out twice a second: they lay half a metre away on the bare mat', () => {
+  for (const id of ['y1-cat-cow', 'y1-cobra', 'y1-warrior-2']) {
+    const marks = createBodyMarks({ stage, model }), bones = bonesOf(model), v = new THREE.Vector3(), m = new THREE.Matrix4(), c = new THREE.Vector3(), l = ALL_LESSONS[id]; let result = null, worst = 0, where = '', n = 0;
+    for (let t = 8; t < Math.min(l.duration, 60); t += 1 / 15) {
+      pose(t, id, l.motion(t)); stage.updateMatrixWorld(true); if (n++ % 8 === 0) result = simulate(at, { floor: rest }); marks.update(result, t);
+      for (let i = 0; i < marks.loads.count; i++) { marks.loads.getMatrixAt(i, m); c.setFromMatrixPosition(m); const off = Math.min(...['LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase', 'LeftLeg', 'RightLeg', 'LeftHand', 'RightHand', 'LeftUpLeg', 'RightUpLeg', 'Hips', 'Spine2'].filter((k) => bones[k]).map((k) => { stage.worldToLocal(bones[k].getWorldPosition(v)); return Math.hypot(v.x - c.x, v.z - c.z); })); if (off > worst) { worst = off; where = `${id} ${t.toFixed(1)} s`; } }
+    }
+    assert.ok(worst < .13, `${where}: ${(worst * 100).toFixed(0)} cm from her nearest joint`); marks.dispose();
+  }
+});

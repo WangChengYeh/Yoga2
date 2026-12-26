@@ -239,3 +239,12 @@ test('issue 2128: with the camera refused nothing said is heard: the button of t
  assert.equal(h.node('mic-toggle').dataset.look,'on');assert.equal(h.controller.hears,true);assert.equal(told.at(-1),false);
  h.setCamera({phase:'error',open:false,error:'NotAllowedError'});h.controller.refresh();assert.equal(h.node('mic-toggle').dataset.look,'blocked');assert.match(h.node('mic-toggle')['aria-label'],/相機沒開，聽不到/);assert.equal(h.controller.hears,false);assert.equal(told.at(-1),true);h.controller.dispose();
 });
+test('issue 2648: the camera that opened and could not read (its model did not come down) twice is not opened again by itself: the reason and 「再試一次」 stay, and a press tries again',async()=>{
+ const h=harness({cameraError:true}),was=Date.now,settle=()=>new Promise(r=>setImmediate(r)),cams=()=>h.calls.filter(c=>c==='camera').length,again=h.node('camera-again');let t=was();Date.now=()=>t;
+ try{await settle();h.controller.refresh();assert.equal(again.hidden,true,'once is nothing yet');
+ for(let i=0;i<20;i++){t+=16000;h.controller.check();await settle();}assert.equal(cams(),2);assert.equal(again.hidden,false);
+ h.events.click({target:{closest:()=>null}});await settle();assert.equal(cams(),2,'not at any tap');
+ again.listeners.click();await settle();assert.equal(cams(),3);assert.equal(again.hidden,false,'failed again: it stays');
+ h.setCamera({phase:'error',open:false,error:'NotReadableError'});assert.match(readFileSync(new URL('../src/index.html',import.meta.url),'utf8'),/id="camera-again"[^>]*hidden>[^<]+<b>再試一次/);
+ }finally{Date.now=was;h.controller.dispose();}
+});

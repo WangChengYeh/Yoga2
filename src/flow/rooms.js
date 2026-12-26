@@ -1,6 +1,6 @@
 // 流程層・可以走進去選東西的房間 (docs/MODULES.md): the Cosplay 館 (wardrobe.js), the 建築公司 (company.js) and the 寵物店 (pet-shop.js) are rooms of one kind: no show, no
 // lesson, a bottom bar that asks (view), choices by tap and by voice. The flow asks the room of the level it is in; this says which.
-import { BODY, LEAP, closeSpan, nameSpan } from '../devices/stage-camera/director.js?v=0.20.92';
+import { BODY, LEAP, closeSpan, nameSpan, rowSpan } from '../devices/stage-camera/director.js?v=0.20.94';
 
 const UP = 56; // px, the row of buttons along the top
 const UNDER = 14; // px a room's name on its wall keeps under the buttons
@@ -16,16 +16,26 @@ const GAP = 6; // px left free between her and the buttons, and the bar, at a le
 export function createClearPicture({ stageCamera, picture, bars, leaping = () => false, now = () => performance.now() }) {
   let at = -Infinity, was = null, size = '', x = 0, y = 0, scale = 1, landed = -Infinity, high = BODY * 1.01;
   const upright = canvas => canvas.clientHeight > canvas.clientWidth;
+  const fit = (canvas, { head, feet }, under) => {
+    const h = canvas.clientHeight, top = (upright(canvas) ? bars.above(canvas) : 0) + GAP, end = h - under - GAP, k = Math.min(1, Math.max(.5, (end - top) / ((feet - head) * h)));
+    return [0, h + (feet + head - 1) * h * k - top - end, k];
+  };
   /** All of her between the buttons and the bar: twice the px she goes up, and how much smaller she is (1: not). */
   const between = canvas => {
     // Lying down the buttons are at the right, beside her, not over her.
-    const h = canvas.clientHeight, top = (upright(canvas) ? bars.above(canvas) : 0) + GAP, end = h - bars.covers(canvas) - GAP, { head, feet } = closeSpan(high), k = Math.min(1, Math.max(.5, (end - top) / ((feet - head) * h)));
-    return [0, h + (feet + head - 1) * h * k - top - end, k];
+    return fit(canvas, closeSpan(high), bars.covers(canvas));
   };
   /** How far a room goes up (twice the px): as far as its name stays clear of the buttons, wherever the phone's clock or notch pushes them (issue 2147). */
   const up = canvas => Math.min(UP, 2 * (nameSpan(canvas.clientWidth / canvas.clientHeight) * canvas.clientHeight - bars.above(canvas) - UNDER));
+  /** An upright phone's room: a small phone's card lay over her from the waist down, or the neck, and the trousers she put on were not seen (issue 2647):
+   *  then all of her stands between the buttons and the card, smaller if she must, and the room's name goes up out of the picture. */
+  const room = canvas => {
+    const y = up(canvas), h = canvas.clientHeight, span = rowSpan(canvas.clientWidth / h), card = bars.cardUnder(canvas), over = span.feet * h - y / 2 - (h - card); // px of her the card lies over
+    if (!card || over < (span.feet - span.head) * h * .04 /* her soles */) return [0, y];
+    const whole = fit(canvas, span, card); return whole[2] < 1 ? whole : [0, y + 2 * (over + GAP)]; // no farther up than she must
+  };
   return phase => {
-    const canvas = picture?.canvas, over = phase === 'choose' ? () => [bars.cardBeside(canvas), upright(canvas) ? up(canvas) : 0] : phase === 'result' ? () => between(canvas) : null;
+    const canvas = picture?.canvas, over = phase === 'choose' ? () => (upright(canvas) ? room(canvas) : [bars.cardBeside(canvas), 0]) : phase === 'result' ? () => between(canvas) : null;
     if (!over) { if (was) { was = null; stageCamera.shift(); } return; }
     if (!canvas?.clientWidth) return;
     if (phase === 'result') { const t = now(); if (leaping()) landed = t; const e = Math.min(1, Math.max(0, (t - landed) / LAND)), next = LEAP + (BODY * 1.01 - LEAP) * e * e * (3 - 2 * e); if (next !== high) { high = next; at = -Infinity; } }

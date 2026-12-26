@@ -1,24 +1,24 @@
-import { frontOf } from '../../devices/display/front.js?v=0.20.92';
-import { poseFiles } from './pose-files.js?v=0.20.92';
-import { setupCameraPreviewLayout } from '../../devices/display/camera-preview-layout.js?v=0.20.92';
-import { createBars } from '../../devices/bars/index.js?v=0.20.92';
-import { COACH_CHAR_MS } from '../../devices/bars/hint.js?v=0.20.92';
-import { HintManager } from '../talk/hint-manager.js?v=0.20.92';
-import { PoseEvaluationEngine, bodyNow, readingLife, READING_GAP_MAX } from './pose-evaluation.js?v=0.20.92';
-import { createPoseCompare, createWarningHold, infoOf, withCompare, compareText, finishedText, finishedLine, finishedShort, tallyText } from './pose-compare.js?v=0.20.92';
-import { createPoseDebugOverlay } from './pose-debug.js?v=0.20.92';
-import { CAMERA_FPS, ANALYSIS_FPS, cameraPreferences } from '../../devices/stage-camera/camera-settings.js?v=0.20.92';
-import { humanObservation, humanContext } from '../talk/coach-context.js?v=0.20.92';
-import { CameraSession, createBodyCamera } from '../../devices/body-camera/index.js?v=0.20.92';
-import { createPoseEngine } from './pose-engine.js?v=0.20.92';
-import { feedbackKey, isFreshResult, holdOf, heldAll } from './pose-rules.js?v=0.20.92';
-import { framingNow } from './framing-hint.js?v=0.20.92';
-import { poseScores, learnStanding, ScoreDisplay } from './pose-score.js?v=0.20.92';
-import { Standing } from './pose-body.js?v=0.20.92';
-import { createMouthActivity } from './mouth-activity.js?v=0.20.92';
-import { createCompany } from './seen.js?v=0.20.92';
-import { el, one } from '../../devices/display/dom.js?v=0.20.92';
-import { createDebugView } from './debug-view.js?v=0.20.92';
+import { frontOf } from '../../devices/display/front.js?v=0.20.94';
+import { poseFiles } from './pose-files.js?v=0.20.94';
+import { setupCameraPreviewLayout } from '../../devices/display/camera-preview-layout.js?v=0.20.94';
+import { createBars } from '../../devices/bars/index.js?v=0.20.94';
+import { COACH_CHAR_MS } from '../../devices/bars/hint.js?v=0.20.94';
+import { HintManager } from '../talk/hint-manager.js?v=0.20.94';
+import { PoseEvaluationEngine, bodyNow, readingLife, READING_GAP_MAX } from './pose-evaluation.js?v=0.20.94';
+import { createPoseCompare, createWarningHold, infoOf, withCompare, compareText, finishedText, finishedLine, finishedShort, tallyText } from './pose-compare.js?v=0.20.94';
+import { createPoseDebugOverlay } from './pose-debug.js?v=0.20.94';
+import { CAMERA_FPS, ANALYSIS_FPS, cameraPreferences } from '../../devices/stage-camera/camera-settings.js?v=0.20.94';
+import { humanObservation, humanContext } from '../talk/coach-context.js?v=0.20.94';
+import { CameraSession, createBodyCamera } from '../../devices/body-camera/index.js?v=0.20.94';
+import { createPoseEngine } from './pose-engine.js?v=0.20.94';
+import { feedbackKey, isFreshResult, holdOf, heldAll } from './pose-rules.js?v=0.20.94';
+import { framingNow } from './framing-hint.js?v=0.20.94';
+import { poseScores, learnStanding, ScoreDisplay } from './pose-score.js?v=0.20.94';
+import { Standing } from './pose-body.js?v=0.20.94';
+import { createMouthActivity } from './mouth-activity.js?v=0.20.94';
+import { createCompany } from './seen.js?v=0.20.94';
+import { el, one } from '../../devices/display/dom.js?v=0.20.94';
+import { createDebugView } from './debug-view.js?v=0.20.94';
 
 // While a level's show plays nothing checks her pose: no body model and no light reading run, and while the microphone is not
 // wanted no frame is read at all (issue 1965). The camera reads only the mouth (the iPhone's microphone waits for it, devices/mic). A detection takes ~0.5 s on a slow phone and stops the picture for 0.2 s (OnePlus, level 2: one stutter a
@@ -152,7 +152,7 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
       const done=compare.finished;if(['stabilizing','matched','correction'].includes(stable.status))over=done; // the next move's hold has begun: the last one's result has been told
       const ended=data.context.frame.complete; // nothing is judged any more: they walk up to the phone to read it
       if(done&&done!==over&&(ended||now-done.at<FINISHED_SHOWN_MS&&['transition','paused'].includes(stable.status)))feedback(finishedText(done,names.get(done.key)),'observed');
-      else if(ended)feedback('今天的練習完成了，可以休息或再練一次。','info');
+      else if(ended)feedback(getFrame().done||'今天的練習完成了，可以休息或再練一次。','info');
       else feedback(compareText(shown.message,shown.status==='correction'||shown.status==='matched'?compared:null),shown.kind);
     },
   });

@@ -5,8 +5,8 @@
 // What is Yoga2's: the target is the coach's own pose at this moment (her bones, skeleton.js), not a drawing of a still
 // pose, and points are [x, y] in the camera picture (0…1, x to the picture's right, y down), as MediaPipe gives them.
 
-import { FOLD_ROOM, foldShort, warningOf } from './pose-body.js?v=0.20.92';
-import { offMat, seatUp, spokenCue } from './spoken-cue.js?v=0.20.92';
+import { FOLD_ROOM, foldShort, warningOf } from './pose-body.js?v=0.20.94';
+import { offMat, seatUp, spokenCue } from './spoken-cue.js?v=0.20.94';
 
 export const JOINTS = Object.freeze([
   { key: 'lsh', name: '左肩', a: 13, b: 11, c: 23, cue: '調整左手臂高度，讓上臂與軀幹夾角接近目標' },
@@ -65,6 +65,10 @@ function otherArm(user, coach, target) {
 function notDown(user, coach, target) { const say = offMat(user, coach, { seat: Boolean(target?.padded), lower: Boolean(target?.lower) }); return say && { ...spokenPart({ key: 'down', b: 23 }, say, user), whole: true, say }; }
 /** Nothing done of it is this far off, and the other way at most twice that: too far for 保持 to count (HOLD_AT, KEY_ROOM). */
 const WHOLE_OFF = 30;
+/** A front knee's bend (degrees, as pose-body.js reads it) that is a step at all, however little she bends hers: 戰士一式 counted 25 cm. */
+const STEP_LEAST = 45;
+/** At most this while the one thing the pose is about is missing: 6 of 9, under the green of the big number (devices/bars LEVEL: from 7). */
+export const NOT_GREEN = 69;
 /** A joint told already stays the one to fix until another is this much further off (degrees). */
 const STAYS = 8;
 /** The whole body's part (how far down, turned), once told, is right when this much closer than what is told at first (degrees): at the edge the words do not come and go. */
@@ -79,7 +83,7 @@ export const POSE_INFO = Object.freeze({
   山式: { sec: 30, breath: '鼻吸鼻吐，每次呼吸 4 秒', muscle: '全身姿勢肌群、核心、足弓', caution: '雙腳平均承重，膝蓋不鎖死；肩膀下沉遠離耳朵，頭頂向上延伸。', cue: '站直、肩膀下沉、雙手自然垂放。' },
   樹式: { sec: 20, breath: '穩定呼吸，視線固定一點', muscle: '單腳平衡、臀中肌、核心', caution: '腳掌貼大腿內側或小腿，避開膝蓋關節；膝蓋朝外但不硬往後壓，骨盆朝前不歪；高血壓雙手不要高舉，放胸前；站不穩先扶牆，左右各做一次。', cue: '單腳站穩，雙手往上延伸、手心相對，視線固定。' },
   戰士二式: { sec: 25, breath: '吸氣延展脊柱，吐氣沉髖', muscle: '股四頭肌、臀肌、肩臂耐力', caution: '前膝對齊第二腳趾、不內扣；骨盆不必硬轉正；後腳踩穩，軀幹直立不前傾；脖子不舒服就看前方，不轉頭；高血壓先諮詢，不要久停；左右各做一次。', cue: '雙臂水平打開，前膝彎曲對齊腳尖。' },
-  三角式: { sec: 25, breath: '吸氣拉長側腰，吐氣加深側彎', muscle: '側腰和核心、肩膀手臂、臀中肌和大腿、頸部', caution: '雙腿伸直但不鎖膝；手輕放小腿或磚塊，不硬壓；背不拱、臀部不往後推，胸口朝前；脖子不舒服就看前方，不抬頭；高血壓看地板、上手不舉高，頭暈就停。', cue: '雙腿打直，身體向側邊延展，上下手成一直線。' },
+  三角式: { sec: 25, breath: '吸氣拉長兩側腰，吐氣從髖往側邊延伸', muscle: '側腰和核心、肩膀手臂、臀中肌和大腿、頸部', caution: '雙腿伸直但不鎖膝；手輕放小腿或磚塊，不硬壓；背不拱、臀部不往後推，胸口朝前；脖子不舒服就看前方，不抬頭；高血壓看地板、上手不舉高，頭暈就停。', cue: '雙腿打直，身體向側邊延展，上下手成一直線。' },
   下犬式: { sec: 30, breath: '吐氣時臀部往後往上推', muscle: '肩背、腿後肌群、小腿', caution: '手掌平均壓地、手指張開；背打直優先於腿伸直，膝蓋可微彎，腳跟不必落地；手腕不舒服，掌根下墊捲起的毛巾；頭低於心臟，高血壓、青光眼或頭暈不要做或縮短停留。', cue: '臀部往天花板推，手腳拉長成倒 V。' },
   貓牛式: { sec: 40, breath: '吸氣凹背抬頭，吐氣拱背低頭', muscle: '脊柱活動度、核心、肩胛穩定', caution: '手腕在肩膀正下方、膝蓋在髖正下方；動作放慢跟呼吸走，腰不舒服縮小幅度；脖子有傷，頭跟背成一直線；骨質疏鬆、椎間盤突出，先諮詢專業人員。', cue: '四足跪姿，吸氣凹背、吐氣拱背，慢慢交替。' },
   眼鏡蛇式: { sec: 20, breath: '吸氣抬胸，吐氣放鬆肩膀', muscle: '背部伸肌、臀肌、胸口開展', caution: '手肘微彎不鎖死，恥骨貼地；腰有壓迫感就降低高度，下巴微收；孕期不要趴著做，先諮詢專業人員。', cue: '手掌在胸口旁，吸氣把胸口往前上方抬。' },
@@ -178,9 +182,9 @@ const ARMS = new Set(['lsh', 'rsh', 'lel', 'rel', 'lwr', 'rwr']), HIPS = new Set
 /** Where her knee is straight (STRAIGHT_KNEE and over), one bent up to SOFT_KNEE more is right too: 「膝蓋可微彎，不鎖死」. In a forward fold up to FOLD_KNEE.
  *  The hip and the ankle on that leg move with it: SOFT_ALONG of the bend. */
 const TOWEL = 50, PAD = 24, SHIN = 22 /* degrees: 三角式 with the hand on the shin or a block */, LEANS = 12 /* degrees: her trunk leans to a side */, STRAIGHT_KNEE = 160, SOFT_KNEE = 15, FOLD_KNEE = 45, SOFT_ALONG = .65;
-/** Both hands before the chest (樹式, 戰士一式 for who has high blood pressure: 「雙手不要高舉，放胸前」). */
+/** Both hands before the chest (樹式, 戰士一式 for who has high blood pressure: 「雙手不要高舉，放胸前」): in front of it, and no lower than the elbows. Hanging arms are in front of the hips. */
 function handsAtChest(p) {
-  const t = torso(p), at = i => p[i] && Math.abs(p[i][0] - t.cx) < t.len * .45 && Math.abs(p[i][1] - t.cy) < t.len * .55; return Boolean(t && at(15) && at(16));
+  const t = torso(p), at = i => p[i] && Math.abs(p[i][0] - t.cx) < t.len * .45 && Math.abs(p[i][1] - t.cy) < t.len * .55 && (!p[i - 2] || p[i][1] < p[i - 2][1] + t.len * .1) && p[i][1] < t.cy + t.len * .25; return Boolean(t && at(15) && at(16));
 }
 /** 前臂外轉: her forearms point at the phone. The person's in the picture as long as the upper arm: they hang, or are out to the side. */
 const inFull = (p, j) => Boolean(p[j.a] && p[j.b] && p[j.c] && dist(p[j.b], p[j.c]) > dist(p[j.a], p[j.b]) * .7);
@@ -305,7 +309,7 @@ export function evaluate(user, coach, body = null, holding = null, side = false,
   const { twist = null, knee = null, frontKnee = null } = body?.target || {}, seen = body?.metrics || {};
   if (twist != null) whole(WHOLE[twist > 0 ? 'left' : 'right'], Math.abs(twist), seen.twist * Math.sign(twist), 1 / 3);
   if (knee != null) whole(WHOLE.squat, 180 - knee, 180 - seen.knee, body.target.shallow ? .5 : .6);
-  else if (frontKnee && !frontKnee.wide) whole({ ...WHOLE.lunge, b: frontKnee.side === 'left' ? 25 : 26, ...(seen.otherFoot && swapped(frontKnee.side, 'front')) }, 180 - frontKnee.angle, 180 - seen[`${frontKnee.side}Knee`], 1 / 2);
+  else if (frontKnee && !frontKnee.wide) whole({ ...WHOLE.lunge, b: frontKnee.side === 'left' ? 25 : 26, ...(seen.otherFoot && swapped(frontKnee.side, 'front')) }, 180 - frontKnee.angle, 180 - seen[`${frontKnee.side}Knee`], Math.max(1 / 2, STEP_LEAST / (180 - frontKnee.angle)));
   const other = side ? notDown(user, coach, body?.target) : otherLeg(user, body?.target) || !folding && twist == null && otherArm(user, coach, body?.target) || null; if (other) whole(other, 1, 0, 1);
   if (body?.target?.apart) whole(WHOLE.feet, gap(coach), gap(user), .65, 60);
   // 戰士二式 with the feet too near each other: however far the front knee bends, the hip above it stays open and the knee goes past the ankle, and
@@ -325,8 +329,10 @@ export function evaluate(user, coach, body = null, holding = null, side = false,
   // is at most that joint's own score plus KEY_ROOM. Wrists and ankles are left out: the picture reads them poorly.
   const key = rows.filter((r) => r.diff != null && KEY_JOINTS.has(r.j.key)).sort((a, b) => b.diff - a.diff)[0];
   const average = n ? sum / n : 0; let score = key ? Math.min(average, key.score + KEY_ROOM) : average;
+  // The whole body's part has no such room: no step, no turn, not down is not the pose, however right the arms are, and while it is told the number is not green.
+  for (const r of rows) if (r.j.whole && r.score != null) score = Math.min(score, r.score, r.diff > CLOSE_WHOLE ? NOT_GREEN : 100);
   const warning = body && !seen.otherFoot && !other /* the wrong foot in front: that knee is the back one, it bends to the floor; first the feet are changed over */ && warningOf(body.target, body.metrics, holding);
-  if (warning) score = Math.min(score, 100 - WHOLE_OFF * 1.7 + KEY_ROOM); // a knee that can get hurt is no 「像教練 9」: as with nothing done of the whole body's part
+  if (warning) score = Math.min(score, 100 - WHOLE_OFF * 1.7); // a knee that can get hurt: as with nothing done of the whole body's part, and not green
   if (warning) worst = { j: warning, tgt: null, cur: null, diff: warning.error, score: null, warning: true };
   else if (worst) worst = { ...worst, say: spokenCue(worst, user, coach, { side, folding, seat: Boolean(body?.target?.padded), lower: Boolean(body?.target?.lower), tucked: Boolean(body?.target?.foreOnly), lunge: body?.target?.frontKnee != null && !body.target.frontKnee.wide, knee: rows.find(r => r.j.key === `${worst.j.key[0]}knee`) }) };
   if (worst && !worst.warning) worst.j = spokenPart(worst.j, worst.say, user);

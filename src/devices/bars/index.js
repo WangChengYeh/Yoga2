@@ -10,7 +10,7 @@
 //               choices  what is asked in a show that asks, how full the meters are, and the choices as buttons. It opens
 //                        upwards out of the bar while a choice is waited for, and is gone while she acts
 //               hint     the lesson's hint line and its numbers (hint.js draws it 4 times a second)
-import { el } from '../display/dom.js?v=0.20.92';
+import { el } from '../display/dom.js?v=0.20.94';
 
 const text = (document, id) => {
   const node = () => el(document, id);
@@ -56,6 +56,11 @@ export function createBars(document) {
     above(picture) {
       const box = el(document, 'camera-toggle')?.getBoundingClientRect?.(), at = picture?.getBoundingClientRect?.(); if (!box?.height || !at?.height || box.bottom > at.top + at.height / 2) return 0;
       return Math.max(0, Math.round(box.bottom - at.top));
+    },
+    /** How many px of the picture, from its bottom, the card of choices of an upright phone reaches up. 0 while the person types in it: the keyboard has pushed it up. */
+    cardUnder(picture) {
+      const box = el(document, 'show-choices')?.getBoundingClientRect?.(), at = picture?.getBoundingClientRect?.(); if (!box?.height || !at?.height || document.documentElement?.dataset?.keyboard !== undefined) return 0;
+      return Math.max(0, Math.round(at.bottom - box.top));
     },
     /** How many px at the picture's right the card of choices lies over: a room's, on a wide screen; 0 where it lies across the bottom, or is not there. */
     cardBeside(picture) {

@@ -1,5 +1,5 @@
-import { lesson, ease, BASE, DOWN, symmetric } from '../kit.js?v=0.20.92';
-import { sourced } from '../references.js?v=0.20.92';
+import { lesson, ease, BASE, DOWN, symmetric } from '../kit.js?v=0.20.94';
+import { sourced } from '../references.js?v=0.20.94';
 
 // 訓練重點 PDF 直立組「兩腿水平拉筋」: 背打直、從髖關節前傾、不弓背. Feet wide, hinge from the hips
 // with a flat back, held 20 s.
@@ -23,7 +23,7 @@ export default lesson({
     if (t < at[3]) return { label: '慢慢起身', cue: '膝蓋微彎，背打直，從髖部慢慢起身；頭暈就先停一下。' };
     return { label: '收回雙腳', cue: '雙腳收回站好。' };
   },
-  caution: '起身要慢，頭暈就停；高血壓、骨質疏鬆、下背或椎間盤有傷，先諮詢專業人員；大腿後側緊，膝蓋可微彎。',
+  caution: '先諮詢醫師：高血壓、骨質疏鬆；先諮詢：下背或椎間盤有傷；起身要慢，頭暈就停；大腿後側緊，膝蓋可微彎。',
   muscle: '大腿內側、腿後肌群',
   breath: '吸氣拉長背，吐氣從髖部往前彎',
   tip: '雙腳打開，背打直，從髖關節往前傾，不要弓背；不用摸到地板，有拉伸感就好。有疼痛就馬上停。',
