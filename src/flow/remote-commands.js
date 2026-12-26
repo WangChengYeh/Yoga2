@@ -49,6 +49,7 @@ const GROUPS = [
   ]],
   ['聲音、麥克風、相機和 App 自己的 AI', [
     ['set_sound', 'App 的聲音開或關，兩種分開：coach 教練說話，music 音樂和音效；all 兩種一起。關掉教練說話時，say 只寫在畫面上。App 的聲音會和別的 App 一起出來，不會切斷通話。現在開著沒，看 get_state 的 sound。連線結束會還原。', takes({ part: { type: 'string', enum: ['coach', 'music', 'all'] }, on: { type: 'boolean' } })],
+    ['restart_sound', '使用者說「沒聲音」「聽不到」「音樂不見了」時，可以主動用：重新啟動音樂和教練的聲音。不動使用者的開關，不切斷通話。回答會說清楚：正在播、現在沒有要放的音樂、使用者自己關了、別的 App 在通話，或要請使用者點一下畫面。', none],
     ['set_microphone', 'App 的麥克風開或關。你一連上，App 的麥克風就先關著（你在聽使用者說話，不用兩邊都聽）；要 App 自己聽，才打開。別的 App 正在通話時開不了：通話優先。相機關著時也開不了。連線結束會還原。', takes({ on: { type: 'boolean' } })],
     ['set_local_ai', 'App 自己的 AI（在手機上跑的小模型）開或關。你在當教練的助手時可以關掉，讓手機涼一點、只有你回答。連線結束會還原。', takes({ on: { type: 'boolean' } })],
     ['camera_off', '關掉相機。', none],
@@ -141,7 +142,7 @@ export function wrongArguments({ inputSchema: s }, args) {
  * levels' flow or null, town() → play-mode's { active(), api } or null, lesson: { start(number), open(course, number), dispatch(action) }, inLesson(), inHall() (in the yoga hall, no Tour on),
  * menu: { open(), close() }, press(id): the button's own press, settings: { all(), set(name, value) } (remote-menu.js), performance: { now(), mark(action) }, cats: { list(), go(number), leave() }, question() → { ask, options, acting } or null, answer(number), packs: { get(pack, next), add(text, part, of), back(pack) } (remote-packs.js), quiet(), coachFile: { get(part), add(…), restore(to) } (remote-coach.js), body: { read(), hold(number, seconds), move(step), undo(n), save(asked) } (remote-body.js), look: { hold(what) → false: she is not there, reset(), now() → the numbers, kitten() } (the camera on her), say(text) → false when her voice is off,
  * speaking() → { speaking, waiting }, screen() → { words, things } (screen-words.js), picture() → { mime, base64 } | Promise, camera() → the same or null when it is not on, pose(), talk(since), context({ since, next })
- * → null: no such page, microphone(on), sound(part, on), localAI(on), cameraOff() → { ok, text } | { ok: false, error }.
+ * → null: no such page, microphone(on), sound(part, on), restartSound() → Promise, localAI(on), cameraOff() → { ok, text } | { ok: false, error }.
  * → { list(), call(name, args) → Promise<{ ok, text?, data?, image?, error?, why? }> }; why: 'unknown' | 'arguments' | 'now' (it cannot be done now) | 'failed'.
  */
 export function createRemoteCommands(app, { pause = ms => new Promise(done => setTimeout(done, ms)) } = {}) {
@@ -189,7 +190,7 @@ export function createRemoteCommands(app, { pause = ms => new Promise(done => se
     get_pose: () => did('', app.pose()),
     get_talk: ({ since }) => did('', app.talk(since)),
     get_context({ since, next }) { const page = app.context({ since, next }); return page ? did(page.next ? `第 ${page.page} 頁，共 ${page.pages} 頁。下一頁：get_context {"next":"${page.next}"}` : '', page) : { ok: false, why: 'arguments', error: '沒有這一頁，或太久了。不寫 next，重新拿一次。' }; },
-    set_microphone: ({ on }) => said(app.microphone(on)), set_sound: ({ part, on }) => said(app.sound(part, on)), set_local_ai: ({ on }) => said(app.localAI(on)), camera_off: () => said(app.cameraOff()),
+    set_microphone: ({ on }) => said(app.microphone(on)), set_sound: ({ part, on }) => said(app.sound(part, on)), restart_sound: async () => { const r = await app.restartSound(); return r.ok ? did(r.text, r.data) : no(r.error); }, set_local_ai: ({ on }) => said(app.localAI(on)), camera_off: () => said(app.cameraOff()),
     ask_camera_on: () => asked(app.askCamera()), ask_remove: ({ kind, number }) => asked(app.things.askRemove(kind, number)), get_my_things: () => did('', app.things.list()),
     get_answer: () => { const a = app.asked(); return a ? did({ waiting: '還在等使用者按。', yes: '使用者按了。', no: '使用者說不要。', gone: '連線斷過，那個問題收掉了，要就再問一次。', failed: '使用者按了，但是沒做成。' }[a.state], a) : no('你還沒請使用者確認過什麼。'); },
     say: ({ text }) => (app.say(text.trim()) === false ? did('教練的聲音關著，只寫在畫面上。') : did('好，教練會說。')),
@@ -257,7 +258,7 @@ export function createRemoteCommands(app, { pause = ms => new Promise(done => se
     async call(name, args = {}) {
       const tool = TOOL.get(name); if (!tool || !there(tool)) return { ok: false, why: 'unknown', error: `沒有「${name}」這個指令。用 list_commands 看現在有哪些。` };
       const wrong = wrongArguments(tool, args); if (wrong) return { ok: false, why: 'arguments', error: wrong };
-      if (!app.ready() && !['get_state', 'is_speaking', 'list_lessons', 'how_to_play', 'list_commands', 'do_steps', 'get_talk', 'camera_off', 'set_sound', 'set_microphone'].includes(name)) return no('教練還在準備，等一下再試。');
+      if (!app.ready() && !['get_state', 'is_speaking', 'list_lessons', 'how_to_play', 'list_commands', 'do_steps', 'get_talk', 'camera_off', 'set_sound', 'restart_sound', 'set_microphone'].includes(name)) return no('教練還在準備，等一下再試。');
       try {
         if (!COACH.has(name)) return await does[name](args);
         const town = app.town(); if (!town) return no('小鎮還在準備，等一下再試。');

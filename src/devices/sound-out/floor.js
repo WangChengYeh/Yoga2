@@ -7,7 +7,7 @@
 //   3. For SETTLE ms after it came back a sentence waits (settles): begun then, it had no sound and no end.
 //   4. Started again, and still stopped: again, AGAIN ms later, as long as it is wanted (issue 2526: a phone call had stopped it, one start during the call
 //      did nothing, and no music came for the rest of the visit). Every RENEW-th time with a new clock, where the page may make one without a tap.
-const QUIET = 400, LOOK = 100, SETTLE = 800, AGAIN = [1000, 2000, 4000], RENEW = 3;
+const QUIET = 400, LOOK = 100, SETTLE = 800, AGAIN = [1000, 2000, 4000], RENEW = 3, HERS = 6000, STARTS = 1500;
 
 export function createFloor({ talking = () => false, now = () => globalThis.performance.now(), onRuntime = () => {} } = {}) {
   let music = null, later = null, again = null, tries = 0, quietFrom = 0, woke = null, more = 0; const wants = new Set();
@@ -40,6 +40,16 @@ export function createFloor({ talking = () => false, now = () => globalThis.perf
      *  coming on interrupts it) starts it again only within a tap, and wake() starts it a moment later, outside the tap, where it
      *  stayed suspended for good. So the tap starts it now, if music is wanted and she is quiet; while she speaks it waits as wake(). */
     tap() { if (!stopped() || !wanted()) return; if (hers()) return this.wake(); if (later) { clearTimeout(later); later = null; } woke = now(); onRuntime('sound', { phase: 'resume', code: `tap:${music.state()}` }); music.start(); check(); },
+    /** Asked for by somebody who hears nothing (issue 2532): started anew although the clock may say it runs, with a new clock where the page may make one. She is
+     *  not cut off: it waits for her, HERS ms at most. → 'none' (nothing wants music now), 'playing', 'waiting' (she still speaks) or 'stopped' (it goes on trying). */
+    async restart() {
+      if (!music || !wanted()) return 'none';
+      const wait = ms => new Promise(ok => setTimeout(ok, ms)); for (let t = 0; hers() && t < HERS; t += LOOK) await wait(LOOK);
+      if (hers()) { this.wake(); return 'waiting'; }
+      woke = now(); onRuntime('sound', { phase: 'resume', code: `asked:${music.state()}` }); music.renew?.(); music.start(); check();
+      for (let t = 0; stopped() && t < STARTS; t += LOOK) await wait(LOOK);
+      return stopped() || music.state() === 'closed' ? 'stopped' : 'playing';
+    },
     /** More of her lines are coming within ms: the pause between two is no quiet moment. */
     expect(ms = 1200) { more = now() + ms; },
     /** So many ms a sentence waits, because the music has just come back. */
