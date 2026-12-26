@@ -533,7 +533,7 @@ try {
       if(u.startsWith('${STAND_IN}/'))return (note=decodeURIComponent(o.headers['X-Report-Note']||''), new Response(JSON.stringify({url:'https://github.com/WangChengYeh/Yoga2/issues/1'})));
       return real(u,o);};
     try{ const say=async t=>{$('voice-reply').textContent='';$('voice-input').value=t;$('voice-form').requestSubmit();await until(()=>$('voice-reply').textContent,8000);return $('voice-reply').textContent;};
-      const asked=await say('回報問題'); const done=await say('教練不見了'); await until(()=>note!==null,30000);
+      const asked=await say('回報問題'); const back=await say('教練不見了'); if(note!==null)return {asked,back,note:'sent before 「對」'}; const done=await say('對'); await until(()=>note!==null,30000);
       return {asked:asked.slice(0,30),done:done.slice(0,30),note}; }
     finally{ window.fetch=real; $('report-dismiss')?.click(); }`);
   check('issue 297: 回報問題 by voice asks what happened and sends the next sentence as the line', /發生什麼事/.test(i297v.asked) && i297v.note === '教練不見了', i297v);

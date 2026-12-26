@@ -82,6 +82,7 @@ export function setupDefaultMedia({outside=()=>false /* another AI may operate t
   if(on){tappedAt=Date.now();cameraTried=micTried=0;retryNext=true;}
   check();
  }
+ let pressed=()=>{}; // told of each press of the person's own on the microphone (flow/remote.js: theirs from then on, not the AI's to give back)
  // The microphone's own switch, under the camera's (issue 1428: 「Camera 開，麥克風開或關，camera 關，麥克風就關」): with the camera
  // on it turns the microphone alone; with the camera off, turning it on turns both on (the microphone is read only while the camera sees the mouth).
  function setMic(on){
@@ -105,7 +106,7 @@ export function setupDefaultMedia({outside=()=>false /* another AI may operate t
  // begun() is called from the animation loop, not a tap (#1664): the wish, but no tappedAt — a camera the iPhone blocks for want of
  // a tap is not the person's 「不允許」.
  const begunNoTap=()=>{if(disposed||wishStore.decided!==false||outside())return;wishStore.set(true);refused=false;cameraTried=micTried=0;retryNext=true;check();};
- for(const id of ['mic-toggle','voice-toggle'])el(document,id)?.addEventListener('click',()=>{if(refusedTap('mic-toggle'))return;const on=!(wishStore.value&&micStore.value);setMic(on);if(on)micAsked();});
+ for(const id of ['mic-toggle','voice-toggle'])el(document,id)?.addEventListener('click',()=>{if(refusedTap('mic-toggle'))return;pressed();const on=!(wishStore.value&&micStore.value);setMic(on);if(on)micAsked();});
  onDocument(document,'click',event=>{prime(event);retryInTap(event);},{capture:true});
  // Any tap: what the wish wants but is closed is started inside the tap, where iPhone allows it (a
  // start outside a tap was refused, or the system closed it). A refusal here is the person's own.
@@ -131,6 +132,7 @@ export function setupDefaultMedia({outside=()=>false /* another AI may operate t
  const timer=setInterval?.(()=>{if(!document.hidden)check();},everyMs);timer?.unref?.(); // (Node tests: do not keep the process alive)
  refresh();start();
  return {refresh,start,check,set,setMic,setCamera,
+  onPerson(tell){pressed=tell;},/** 「停止聆聽」: said, as good as the button. */ stopListening(){pressed();setMic(false);},
   /** The microphone's own wish, whatever the camera's is; keepMic: put back as it was, without turning the camera on (flow/remote.js). */
   get micOwn(){return micStore.value;},keepMic(on){if(disposed)return;micStore.set(on);check();},
   /** A lesson has begun, however it was started: while the person has not said yet, that is the wish (media-wish.js). */
