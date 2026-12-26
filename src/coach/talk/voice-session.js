@@ -103,6 +103,6 @@ forward('speaker', ['utterance', 'sentence', 'speechKind', 'queuedKind', 'queued
   'primeAudio', 'audioSnapshot', 'retryDropped', 'retryAudio', 'audioFailure', 'dropSpeech', 'cancelSpeech', 'speak']);
 forward('listener', ['wanted', 'recognition', 'listenTimer', 'emptyTurns', 'emptyOnsets', 'onsetOnly', 'inputHistory', 'inputLastEvents', 'inputPhase', 'inputObserved', 'inputCounts', 'inputCapabilities',
   'lastNativeInputAt', 'lastRecognitionError', 'microphoneDiagnostics', 'inputEvent', 'detachRecognition', 'enable', 'disableListening', 'failListening', 'refreshListeningAfterOutput', 'scheduleListen', 'listen']);
-Object.defineProperty(VoiceSession.prototype, 'echoText', { configurable: true, get() { return this.echo.text; }, set(v) { this.echo.text = v; } });
+Object.defineProperty(VoiceSession.prototype, 'echoText', { configurable: true, get() { return this.echo.text; } });
 Object.defineProperty(VoiceSession.prototype, 'echoTimer', { configurable: true, get() { return this.echo.timerId; }, set(v) { this.echo.timerId = v; } });
 for (const [name, to] of [['rememberSpeech', 'remember'], ['expireEcho', 'expire'], ['likelyEcho', 'likely'], ['isEcho', 'is']]) VoiceSession.prototype[name] = function (...a) { return this.echo[to](...a); };

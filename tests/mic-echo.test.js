@@ -60,3 +60,14 @@ test('issue 2547: 「停止 Full Class」 while she still says that it begins is
   for (const w of ['開始 Full Class', 'Full Class第1堂', 'full class 第一堂基本課程']) assert.equal(says('好，開始 Full Class。', 'Full Class，第 1 堂：基本課程一。').is(w), true, w);
   assert.equal(says('先說「回地圖」，停止 Tour，再說「Full Class」').is('停止Tour再說Full Class'), true); assert.equal(says('結束以後再休息一下').is('結束以後在休息一下'), true);
 });
+
+test('issue 2547: each line of hers is forgotten 3 s after it ended, though she talks on', () => {
+  let at = 0; const e = new Echo({ ...clock(), now: () => at });
+  e.remember('好，開始 Full Class。'); at = 2000; e.remember('Full Class，第 1 堂：基本課程。'); at = 4000;
+  assert.equal(e.is('開始 full class', { final: true }), true, '2 s after: it can still come back');
+  at = 6000; e.remember('好，Full Class 停了。'); at = 7000;
+  assert.equal(e.is('開始 full class', { final: true }), false, '5 s after: the person');
+  assert.equal(e.is('開始 full class', { since: 4500, final: true }), true, 'first heard in time: hers, though finished late');
+  const off = new Echo(clock()); off.remember('好，Full Class 停了。');
+  assert.equal(off.is('開始 full class', { final: true }), false, 'on again, right after she said that it stopped');
+});
