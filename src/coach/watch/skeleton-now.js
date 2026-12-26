@@ -1,8 +1,8 @@
 // Her whole skeleton as it stands now, for an AI that moves it (issue 2477): each joint's place and the angles of the part that begins there. In her own
 // frame, whichever way she faces: left is her left, forward is where she looks; centimetres from the mat under the middle of her hips.
 import * as THREE from 'three';
-import { bonesOf } from '../../show-kit/bones.js?v=0.20.79';
-import { measurePose } from './pose-measure.js?v=0.20.79';
+import { bonesOf } from '../../show-kit/bones.js?v=0.20.80';
+import { measurePose } from './pose-measure.js?v=0.20.80';
 
 /** joint (adjust.js JOINTS, and the hips) → [its bone, the next one, the one before]. */
 const CHAIN = { trunk: ['Hips', 'Neck', null], waist: ['Spine', 'Spine2', 'Hips'], chest: ['Spine2', 'Neck', 'Spine'], neck: ['Neck', 'Head', 'Spine2'], head: ['Head', null, 'Neck'] };
