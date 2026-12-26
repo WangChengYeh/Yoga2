@@ -30,7 +30,7 @@ import { setupDeveloper } from './devices/platform/developer.js?v=0.20.92';
 import { createMyPets } from './flow/my-pets.js?v=0.20.92';
 import { createHost, isHostCall } from './devices/net/host.js?v=0.20.92';
 import { coachNow, coachUnder } from './coach/model/coaches.js?v=0.20.92';
-import { createAvatarEnvelope, createAutoFraming, observeStageInsets, createAim, createStageCamera, EYES_OVER_HEAD } from './devices/stage-camera/index.js?v=0.20.92';
+import { createAvatarEnvelope, createAutoFraming, observeStageInsets, createAim, createStageCamera, EYES_OVER_HEAD, LEAD } from './devices/stage-camera/index.js?v=0.20.92';
 import { setupCameraGestures, createStageGestures, createStageOwner, dropSecondTaps } from './devices/touch/index.js?v=0.20.92';
 import { setupKeyboardRoom } from './devices/display/keyboard-room.js?v=0.20.92';
 import { createPause } from './flow/pause.js?v=0.20.92';
@@ -353,7 +353,7 @@ async function init() {
     scenePhase='shader-compile';
     picture.compile(scene, camera);
     autoInsets?.dispose();autoInsets=observeStageInsets({document,viewport:$('viewport')});
-    const seenBy={getEyes:herEyes,getPoints:()=>[...(coachEnvelope?.update().points||[]),...(coachMarks?.points()||[]),...(warningMarks?.points()||[])],getSize:()=>autoInsets.size,getInsets:()=>autoInsets.value};
+    const seenBy={getEyes:herEyes,getPoints:()=>[...(coachEnvelope?.update().points||[]),...(coachMarks?.points()||[]),...(warningMarks?.points()||[])],getSize:()=>autoInsets.size,getInsets:()=>autoInsets.value,getSoon:soonPoints};
     autoFraming=createAutoFraming({fill:.97,stageCamera:stageCamera.as('lesson'),...seenBy});
     // The same framing on a camera of its own, nowhere drawn: where the lesson will stand, for the glide that leads to it (coach/show/player.js).
     const own=camera.clone(),aim=createAim(own),stage=createStageCamera({camera:own,controls:aim}),framing=createAutoFraming({fill:.97,stageCamera:stage,...seenBy}),unframed=createPracticeView({document,picture,stageCamera:stage,camera:own,eyes:herEyes});stage.person=stageCamera.person;
@@ -395,6 +395,16 @@ const poseDraft = createPoseDraft({ placed }) /* her joints as an AI tries them,
 let fades = null; const hop = createHop({ model: () => coachModel, dissolve: { hold: () => (fades ??= createDissolve({ document, picture, scene, camera })).hold(), fade: () => fades.fade() } }); // 「下一個」 in the middle of a movement
 /** Her mat as the lesson has it; out in the town it lies as at first. */
 function layMat(now, across = false, back = 0) { if (coachStage) turnPracticeMat(coachStage, across, Math.min(.1, (now - matTurned) / 1000), back); matTurned = now; }
+// Where all of her will be LEAD seconds of the lesson from now (devices/stage-camera/framing.js), ten times a second; [] in between, null while she waits.
+let soonAt = -Infinity;
+function soonPoints(now) {
+  if (!state.playing || !pose?.ahead || !coachStage || !coachEnvelope || kittenLook?.crouch || levels?.turnLeft) return null;
+  if (now - soonAt < 100) return []; soonAt = now;
+  const { lesson, localTime } = courseFrame(state.time + LEAD * state.speed), does = coachDoes(lesson.id, localTime), way = coachStage.rotation.y, at = coachStage.position.clone();
+  placeStage(coachStage, coachTurn(does), does.floor?.on || 0);
+  const points = pose.ahead(localTime, lesson.id, does, () => coachEnvelope.update().points.map(p => p.clone()));
+  coachStage.rotation.set(0, way, 0); coachStage.position.copy(at); coachStage.updateMatrixWorld(true); return points;
+}
 function poseLesson(now) {
   lastPlay = 0;
   const frame = courseFrame(state.time);
