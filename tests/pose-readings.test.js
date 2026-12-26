@@ -34,3 +34,14 @@ test('issue 1954: her own picture, read by the pose model, is right in every hol
     if (wrong) { assert.match(j.said ?? '', wrong, what); if (NOT_HELD.has(r.name)) assert.ok(j.score < HOLD_AT, what); } else { assert.equal(j.status, 'matched', what); assert.ok(j.score >= HOLD_AT, what); }
   }
 });
+test('issue 2737: 樹式 with the lifted foot hidden against the thigh has a score, 貓式 with straight arms is not told of an elbow; an elbow really bent there is, and a foot out of the picture is no foot', () => {
+  const mine = readings.filter(r => r.from.startsWith('issue 2737')); assert.equal(mine.length, 7);
+  for (const r of mine) { const j = judged(r); assert.equal(j.status, 'matched', `${r.from} ${r.lesson}: ${j.said ?? j.message}`); }
+  const hidden = mine.filter(r => r.lesson === 'y1-tree' && Math.min(r.image[27][3], r.image[28][3]) < .3); assert.ok(hidden.length >= 2);
+  for (const r of hidden) { const foot = r.image[27][3] < r.image[28][3] ? 27 : 28, out = { ...r, image: { ...r.image, [foot]: [r.image[foot][0], 1.02, 0, r.image[foot][3]] } }; assert.notEqual(judged(out).status, 'matched', r.from); }
+  for (const r of mine.filter(x => x.lesson === 'y1-cat-cow')) { // the elbow pushed out: 20 degrees more bent than she reads
+    const [s, e, w] = [12, 14, 16].map(i => [r.image[i][0] * 1.5, r.image[i][1]]), at = p => { const a = [s[0] - p[0], s[1] - p[1]], b = [w[0] - p[0], w[1] - p[1]]; return Math.acos((a[0] * b[0] + a[1] * b[1]) / Math.hypot(...a) / Math.hypot(...b)) * 180 / Math.PI; };
+    const mid = [(s[0] + w[0]) / 2, (s[1] + w[1]) / 2], from = at(e); let k = 1, p = e; while (at(p) > from - 20) { k += .02; p = [mid[0] + (e[0] - mid[0]) * k, mid[1] + (e[1] - mid[1]) * k]; }
+    const j = judged({ ...r, image: { ...r.image, 14: [p[0] / 1.5, p[1], r.image[14][2], r.image[14][3]] } }); assert.match(j.said ?? '', /手肘伸直/, `${r.from}: ${at(p)}`);
+  }
+});
