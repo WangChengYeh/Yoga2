@@ -26,7 +26,7 @@ export function localAIMessages(text,state,history=[],context=null,contextWindow
   return [
     {role:'system',content:coachBackground()+'你透過相機的骨架看他的姿勢。不要說出 fresh、valid 這類資料欄位名稱。用繁體中文，兩句內自然對話，像面對面陪練；先回答對方說的事。不催促、不自行開始；不要每次重複介紹自己。只提供溫和動作提示；不診斷、不承諾姿勢正確；依提供的相機判斷與真人、教練骨架回答；只有 fresh=true 才能描述當下真人觀察。資料缺失、過期、多人或關節不明時坦白說明，不猜測；stable.valid 不成立時不可宣稱動作已確認。骨架是有限量測，非影像；真人與教練座標不同，不能直接比較數值。使用者不舒服時請停止動作。不輸出程式、指令或工具呼叫。'},
     ...history.slice(contextWindow===16384?-12:contextWindow===4096?-6:-2).filter(m=>['user','assistant'].includes(m.role)).map(m=>({role:m.role,content:String(m.content).slice(0,contextWindow===16384?512:96)})),
-    {role:'user',content:`狀態：${frame.complete?'已完成':state.playing?'帶練中':state.time===0?'尚未開始':'暫停中'}。目前課程：${frame.lesson.name}；階段：${frame.complete?'已完成':frame.label}；要領：${GUIDANCE_TIPS[frame.lesson.id]}。速度：${state.speed||1}；進度秒：${Number(state.time)||0}。\n${sensorText(context,contextWindow)}\n${ours?text:theirWords(text,context,300,frame.lesson)}`},
+    {role:'user',content:`狀態：${frame.complete?'已完成':state.playing?'帶練中':state.time===0?'尚未開始':'暫停中'}。目前課程：${frame.lesson.name}；階段：${frame.complete?'已完成':frame.label}；要領：${GUIDANCE_TIPS[frame.lesson.id]}。${frame.lesson.caution?`注意事項：${frame.lesson.caution}。`.replace('。。','。'):''}速度：${state.speed||1}；進度秒：${Number(state.time)||0}。\n${sensorText(context,contextWindow)}\n${ours?text:theirWords(text,context,300,frame.lesson)}`},
   ];
 }
 

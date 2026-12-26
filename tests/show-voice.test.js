@@ -91,4 +91,5 @@ test('issue 2150: a yes or a no to 「你還嗎？」 is a choice, and so are th
   for (const t of ['不行', '不會', '不要', '不行，太危險了', '不可以還']) assert.equal(choiceSaid(t, knife), knife[1], t); for (const t of ['要', '還']) assert.equal(choiceSaid(t, knife), knife[0], t);
   for (const t of ['我不行了', '好', '我好累']) assert.equal(choiceSaid(t, knife), null, t); assert.equal(choiceSaid('是', brave), brave[0]); assert.equal(choiceSaid('不是', brave), brave[1]);
   assert.equal(choiceSaid('先暖身', first), first[0]); assert.equal(choiceSaid('不行', first), null, 'no yes or no asked');
+  const pet = [{ text: '我的寵物' }, { text: '不帶寵物' }], end = [{ text: '不逃走' }, { text: '飲下毒芹' }]; assert.equal(choiceSaid('帶寵物', pet), null, 'the opposite'); assert.equal(choiceSaid('不帶寵物', pet), pet[1]); assert.equal(choiceSaid('要', end), null); assert.equal(choiceSaid('不要逃走', end), end[0]);
 });

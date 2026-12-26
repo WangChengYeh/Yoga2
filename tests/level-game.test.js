@@ -153,4 +153,6 @@ test('issue 2107: while a coach comes down only the line\'s words change: a butt
 test('issue 2150: in the Tour each question is asked and stands, muted too, before the Tour answers it', () => {
   const t = table({ tour: true }); assert.deepEqual(t.said, ['窗戶？']); assert.equal(t.game.view.acting, false); assert.equal(t.game.view.options.length, 3, 'its choices are there to see');
   t.now = 5000; t.game.step(); assert.equal(t.game.view.acting, false, 'she is still asking'); t.now = 1000; t.talking = false; t.game.step(); assert.equal(t.game.view.acting, false, 'muted: time to read'); t.now = 2600; t.game.step(); assert.equal(t.game.view.acting, true);
+  const long = play({ id: 'q', venue: 'q', name: '問', rounds: [{ ask: '長'.repeat(40), choices: [{ text: '好', act: 'a' }, { text: '不好', act: 'a' }] }], acts: { a: act }, endings: [{ title: '完', text: '好', act: 'a' }] });
+  for (const [heard, until] of [[false, 10000], [true, 2500]]) { t.game.stop?.(); t.now = 0; t.acting = false; t.game.start(long, 'q-1', { tour: () => true }); t.talking = false; t.game.step(); t.talking = heard; t.game.step(); t.talking = false; t.now = until - 100; t.game.step(); assert.equal(t.game.view.acting, false, `${heard}`); t.now = until + 100; t.game.step(); assert.equal(t.game.view.acting, true); }
 });
