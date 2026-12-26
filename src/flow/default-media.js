@@ -54,15 +54,15 @@ export function setupDefaultMedia({need=()=>({camera:true,mic:true}) /* does the
   *  the wish stays, for the way back. → whether something was turned off. */
  function answers(){
   const c=camera.mediaStatus,v=voice.mediaStatus,on=wishStore.value,pressed=buttonAt;let off=false;
-  if(c.open&&on&&wishStore.decided===false)wishStore.set(true);if(v.active&&micStore.decided===false)micStore.set(true); // allowed: kept
-  if(c.open&&!known.camera.value)known.camera.set(true);if(v.active&&!known.mic.value)known.mic.set(true);
+  if(c.open&&on&&wishStore.decided===false)wishStore.set(true);if(v.active&&!v.asking&&micStore.decided===false)micStore.set(true); // allowed: kept. Asked, it is no answer yet (issue 2796)
+  if(c.open&&!known.camera.value)known.camera.set(true);if(v.active&&!v.asking&&!known.mic.value)known.mic.set(true);
   if(v.denied)micTook??=Date.now()-micTried;
-  const cam=on&&!c.open&&c.phase==='error'&&REFUSED.includes(c.error)&&cameraTried>0&&answered(cameraTried,cameraTook),mic=on&&micStore.value&&!v.active&&Boolean(v.denied)&&micTried>0&&answered(micTried,micTook);
+  const cam=on&&!c.open&&c.phase==='error'&&REFUSED.includes(c.error)&&cameraTried>0&&answered(cameraTried,cameraTook),mic=micStore.value&&!v.active&&Boolean(v.denied)&&micTried>0&&answered(micTried,micTook);
   const barred=cam&&pressed==='camera'&&(cameraTook??0)<PERSON_MS||mic&&pressed==='mic'&&(micTook??0)<PERSON_MS;
   if(barred&&canOpenSettings()){buttonAt=null;tappedAt=-Infinity;openSettings();return false;}
   if(barred){const name=pressed==='camera'?'相機':'麥克風';voice.notice?.(`${name}還沒有允許。${whereToAllow(name)}，再按一次。`);} // no page of the settings to open here (a browser, Mac, Windows): the button was pressed and nothing came: she says why, and where
   if(cam){wishStore.set(false);known.camera.set(true);no.camera=off=true;}if(mic){micStore.set(false);known.mic.set(true);no.mic=off=true;}
-  if(cam||mic)buttonAt=null;return off;
+  if(cam&&pressed==='camera'||mic&&pressed==='mic')buttonAt=null;return off; // the other one's refusal does not take the press away (issue 2796)
  }
  function refresh(){
   if(disposed)return;
@@ -169,11 +169,13 @@ export function setupDefaultMedia({need=()=>({camera:true,mic:true}) /* does the
  // Back in the app: is what the person asked for open again? If the permission is not there, ask for it
  // (「app 切換回來，就要看權限回來沒，沒有就去要」). At most once every 5 s: the three events come together.
  let backAt=-Infinity;
- // The system's own question takes the focus and gives it back: that is an answer, not a return.
- let asked=false;
- const asking=()=>camera.mediaStatus.phase==='requesting'||voice.mediaStatus.phase==='starting';
- const back=()=>{if(disposed||document.hidden)return;if(Date.now()-backAt>5000){backAt=Date.now();tappedAt=-Infinity;cameraTried=0;micTried=0;refused=false;retryNext=true;}check();};
- const unwatch=frontOf(document).on({back(){if(attempted)back();else start();},focus(){if(asked){asked=false;check();}else back();},blur(){asked=asking();}});
+ // The system's own question takes the focus and gives it back, and on Android the page is hidden behind it: that is an answer, not a return. Taken for one, what was
+ // asked was forgotten, and the 「不允許」 with it: the app asked again at the next start (issue 2796). The page may hear of the way back twice (shown, then the focus).
+ const ANSWER_MS=5000;let answerUntil=-Infinity;
+ const asking=()=>{const v=voice.mediaStatus;return camera.mediaStatus.phase==='requesting'||v.phase==='starting'||Boolean(v.active&&v.asking);};
+ const left=()=>{if(asking())answerUntil=Infinity;else if(answerUntil!==Infinity)answerUntil=-Infinity;} /* the focus goes first, then the page is hidden */,answer=()=>{if(answerUntil===Infinity)answerUntil=Date.now()+ANSWER_MS;return Date.now()<answerUntil;};
+ const back=()=>{if(disposed||document.hidden)return;if(answer())return check();if(Date.now()-backAt>5000){backAt=Date.now();tappedAt=-Infinity;cameraTried=0;micTried=0;refused=false;retryNext=true;}check();};
+ const unwatch=frontOf(document).on({away:left,blur:left,back(){if(attempted)back();else start();},focus:back});
  const timer=setInterval?.(()=>{if(!document.hidden)check();},everyMs);timer?.unref?.(); // (Node tests: do not keep the process alive)
  if(startsShut())forget();
  refresh();start();

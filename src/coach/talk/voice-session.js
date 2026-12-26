@@ -46,6 +46,8 @@ export class VoiceSession {
   /** While what was said is being carried out (onText), nothing cancels the conversation: 「停止聆聽」 and 「停止語音」 turn the microphone
    *  or her voice off, and her answer, on its way, still ends it. */
   cancelInput(){if(this.inputActive&&!this.answering){this.inputActive=false;this.onInputCancel();}}
+  /** The microphone has been open once: the person allowed it. */
+  get micOpened() { return this.listener.opened; }
   emit(phase,message) { this.onState({phase,message,active:this.wanted}); }
   timer(fn,ms) { const id=this.setTimer(()=>{this.timers.delete(id);fn();},ms);this.timers.add(id);return id; }
   cancelTimer(id) { this.clearTimer(id);this.timers.delete(id); }
