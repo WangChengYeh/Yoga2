@@ -82,15 +82,16 @@
 3. `android/package.sh --keystore ~/Documents/Claude/keys/yoga2-upload.jks` → 上傳 `.aab`。密碼可以只輸入一次：`android/remember-key.sh ~/Documents/Claude/keys/yoga2-upload.jks`，macOS 收進鑰匙圈，之後打包不再問。
 4. Console 上的表單：資料安全（見四）、**健康應用程式聲明**（見四）、內容分級問卷、目標年齡、廣告（無）。
 5. 新的個人帳號：Google 要求先做封閉測試（12 位測試者、連續 14 天）才能申請正式發布。
-6. 手機截圖：5 張（`store/android/screenshots/`，1080×1920，0.20.15 開發版，新的 Luna），教練外觀再改時重截。
+6. 手機截圖：5 張（`store/android/screenshots/`，1080×1920，0.20.76 開發版，真手機 Pixel 7），教練外觀再改時重截。
 
 ## 四、商店頁面的文字（草稿）
 
 - **名稱**（30 字內）：Yoga Avatar 3D City（人，2026-12-15；取代 12-14 的 YOGA AVATAR WORLD）
 - **手機桌面圖示下的字**：Yoga 3D City（全名太長會被截斷）；網頁標題、README、隱私權政策、各 App 視窗都用全名
 - **副標**：一個身心靈放鬆的地方
-- **主視覺圖最後一行**：相機和 AI 都在手機上處理
-- **簡短說明**（80 字內）：跟著 3D 教練練瑜伽；相機看姿勢和 AI 對話在手機上處理，用說的就能操作。
+- **主視覺圖最後一行**：相機看姿勢，用說的就能操作
+- **簡短說明**（80 字內）：跟著 3D 教練練瑜伽；相機看姿勢，AI 教練回答問題，用說的就能操作。
+- **主圖和簡短說明不寫「都在手機上處理」**：使用者可以打開「讓 AI 操作」，相機畫面和對話就會給他連上的 AI。那兩處放不下這個例外，所以只寫 App 做什麼；完整說明有寫。
 - **完整說明**：
 
   Yoga Avatar 3D City：一個身心靈放鬆的地方。一座在手機裡的 3D 小鎮，3D 教練帶你逛關卡、練瑜伽。
@@ -100,13 +101,13 @@
   ・用說的就能操作：「暫停」「慢一點」「下一個」。
   ・手機上的 AI 回答課程問題，不需要帳號。
 
-  隱私：相機畫面和 AI 對話在你的手機上處理，不上傳、不儲存（除了下面你自己按的回報，和你自己打開並同意「讓 AI 操作」時，會給你連上的 AI）。語音在支援的手機上辨識，不支援時用手機系統的語音服務。沒有帳號、沒有廣告、不追蹤。只有你自己按的兩個按鈕會把資料送給開發者的主機，再公開放到 GitHub：「回報問題」送除錯資料（相機開過的話，有最近約兩分鐘的身體關節位置，不是影像）、你寫的一行說明和一張 App 畫面；「回報這句」（按兩次）只送 AI 的那一句回答，你說的話不送。App 用到的 Google ML Kit 會自己把手機型號、App 版本、識別碼和使用統計送給 Google；Google 列出的項目裡沒有相機畫面和對話。
+  隱私：相機畫面和 AI 對話在你的手機上處理，不上傳、不儲存。例外有兩個：下面你自己按的回報；還有「讓 AI 操作」，預設關著，你自己打開並同意後，相機畫面、你說的話和姿勢會給你連上的 AI。語音在支援的手機上辨識，不支援時用手機系統的語音服務。沒有帳號、沒有廣告、不追蹤。只有你自己按的兩個按鈕會把資料送給開發者的主機，再公開放到 GitHub：「回報問題」送除錯資料（相機開過的話，有最近約兩分鐘的身體關節位置，不是影像）、你寫的一行說明和一張 App 畫面；「回報這句」（按兩次）只送 AI 的那一句回答，你說的話不送。App 用到的 Google ML Kit 會自己把手機型號、App 版本、識別碼和使用統計送給 Google；Google 列出的項目裡沒有相機畫面和對話。
 
   有系統內建 AI（Gemini Nano）的手機直接用；其他手機在 App 裡問過你才下載 AI 模型（依手機約 2.6 到 3.5 GB，建議用 Wi-Fi）；不下載也能練習。
 
   需要 Android 12 以上。本 App 提供一般運動資訊，不是醫療建議，也不是醫療器材，不診斷、治療、治癒或預防任何疾病。身體不適請停止，並請教專業人員。
 
-- **English short**: Practise yoga with a 3D coach. The camera's pose check and the AI run on your phone; control it by voice.
+- **English short**: Practise yoga with a 3D coach. The camera checks your pose, an AI coach answers questions, and you control it by voice.
 - **分類**：健康與健身。**聯絡信箱**：帳號持有人填。
 
 ### 健康應用程式聲明怎麼填
@@ -159,6 +160,6 @@ App 版沒有造型、建築、寵物的上傳（`src/flow/custom.js`，#1566）
 |---|---|
 | `store/android/icon-512.png` | 商店圖示 512×512（由 `icon.svg` 轉出，和 App 圖示同一片葉子） |
 | `store/android/feature-1024x500.png` | 主視覺圖 1024×500（由 `feature.svg` 轉出） |
-| `store/android/screenshots/01-lesson.png` … `05-ocean.png` | 手機截圖 5 張，和 iPhone 同樣的場景：瑜伽館上課、小鎮地圖、沙灘排球、健身房、海洋生物館。Android App 本身（0.20.15 開發版，清空資料後拍），相機和麥克風關著，沒有權限被拒的記號。在 Android 16 模擬器上把畫面設成 1080×1920 拍，模擬器用軟體繪圖開（`-gpu swiftshader`；用 Mac 的顯示卡時新的 Luna 身上有大片黑斑，真手機 OnePlus 沒有）（Play 規定長邊最多是短邊的 2 倍，OnePlus 的 1080×2376 超過，手機也不讓 adb 改畫面大小） |
+| `store/android/screenshots/01-lesson.png` … `05-ocean.png` | 手機截圖 5 張，和 iPhone 同樣的場景：瑜伽館上課、小鎮地圖、沙灘排球、健身房、海洋生物館。真手機 Pixel 7，0.20.76 開發版（2026-12-26，新的 Luna #2484、新的阿橘 #2489），相機和麥克風關著。頁面排成 412×732（倍率 2.625），再截手機畫面、裁成 1080×1920，沒有改手機設定（Play 規定長邊最多是短邊的 2 倍，手機自己的 1080×2400 超過） |
 
 轉圖：`"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --hide-scrollbars --force-device-scale-factor=1 --window-size=512,512 --screenshot=icon-512.png file://$PWD/icon.svg`
