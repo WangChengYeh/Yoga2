@@ -78,6 +78,11 @@ const fullRequests = [], checks = [], fail = [], requests = [], badResponses = [
 // Each check carries when it was decided (the event chart of a run: scripts/test-timeline.py, issue 338).
 const startedAt = new Date().toISOString();
 let lastCheck = "start", away = false, wasAway = false; const aways = [];
+// The line on the lesson's panel that this is no medical advice: kept with the start button's word the first time it is really seen, nothing over it.
+const SAFETY_SEEN = `if(window===top&&!window.__safetyLook)window.__safetyLook=setInterval(()=>{const e=document.getElementById('stage-hint-message'),load=document.getElementById('loading');
+  if(!e||!load?.hidden||!/不是醫療建議/.test(e.textContent))return;const b=e.getBoundingClientRect(),top=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);
+  if(!b.height||b.top<0||b.bottom>innerHeight||!(e.contains(top)||top?.contains(e)))return;
+  window.__safetySeen={line:e.textContent,button:document.getElementById('play-label')?.textContent||''};clearInterval(window.__safetyLook);},200);`;
 const AWAY = `if(!window.__yoga2AwayTold){window.__yoga2AwayTold=true;const h=Object.getOwnPropertyDescriptor(Document.prototype,'hidden').get;let was=false;
   document.addEventListener('visibilitychange',()=>{const now=h.call(document);if(now!==was){was=now;window.__yoga2Away(now?'away':'back');}},true);}`;
 const check = (name, ok, detail) => { lastCheck = name.slice(0, 60); const gone = wasAway; wasAway = away; checks.push({ name, ok: Boolean(ok), at: new Date().toISOString(), ...(gone ? { away: true } : {}), ...(detail !== undefined ? { detail } : {}) }); if (!ok) fail.push(name); console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${gone && !ok ? ' [the page was in the background: test again]' : ''}${detail !== undefined ? ` — ${typeof detail === 'string' ? detail : JSON.stringify(detail)}` : ''}`); };
@@ -149,6 +154,8 @@ try {
   // app. Said with its time, and beside each check that failed in it. The browser's own answer: a check below plays at being away.
   await send('Runtime.addBinding', { name: '__yoga2Away' });
   await send('Page.addScriptToEvaluateOnNewDocument', { source: AWAY });
+  // Issue 1575's line, as the person has it on the screen before the first lesson begins (#2429: the check read the program's own words, never the screen).
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: SAFETY_SEEN });
   await send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__plays=[];{const p=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){const s=String(this.src),r=p.call(this),e={src:s.slice(-60),state:'asked'};window.__plays.push(e);r?.then?.(()=>e.state='playing',x=>e.state=x?.name||'refused');return r;};}` });
   // An app page reloads in place; a question sent before the new page is up is never answered (iPhone app through
   // pymobiledevice3's inspector bridge: the test sat at its first step). Wait for the new page's load first.
@@ -298,14 +305,15 @@ try {
     el.textContent = prev; document.body.classList.toggle('practice-fullscreen', was); return { none, cards, shown, was };`);
   check('every lesson has 呼吸, the eight poses 建議保持・主要訓練・注意事項, and the second line shows on the full screen', iBreath.none.length === 0 && iBreath.cards === 9 && iBreath.shown, iBreath);
   check('the page is still full screen after that check (the app has no other mode)', (await page(`return document.body.classList.contains('practice-fullscreen');`)) === true, iBreath);
-  { // Issue 1544: typing a report, the keyboard halves the window; the report's picture must still be the stage as the screen shows it.
+  { const high = await page(`return innerHeight`);
+    // Issue 1544: typing a report, the keyboard halves the window; the report's picture must still be the stage as the screen shows it.
     const shot = await page(`const stage=document.querySelector('.studio').getBoundingClientRect(),real=innerHeight,was=Object.getOwnPropertyDescriptor(window,'innerHeight');Object.defineProperty(window,'innerHeight',{get:()=>Math.round(real/2),configurable:true});try{const r=await window.__yoga2Capture({images:true});return {stage:{w:Math.round(stage.width),h:Math.round(stage.height)},shot:r.diagnostics.screenshot};}finally{Object.defineProperty(window,'innerHeight',was);}`);
     check('issue 1544: a report typed with the keyboard up shows the stage in its own shape (not squeezed)', shot.shot && Math.abs(shot.shot.width / shot.shot.height - shot.stage.w / shot.stage.h) < .01, shot);
-    check('issue 1544: the window is as high as before that check', (await page(`return innerHeight`)) > 0);
+    check('issue 1544: the window is as high as before that check', (await page(`return innerHeight`)) === high, { before: high, after: await page(`return innerHeight`) });
   }
   { // Issue 1575 (App Store 1.4.1): before a lesson starts the screen says it is not medical advice.
-    const cue = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), m = await import(new URL('./coach/lesson/panel.js' + v.search, v).href); return { line: m.SAFETY_LINE, shown: document.getElementById('phase-cue')?.textContent || '' };`);
-    check('issue 1575: the lesson panel has the not-medical-advice line before the lesson starts', /不是醫療建議/.test(cue.line), cue);
+    const cue = await page(`return window.__safetySeen||null;`);
+    check('issue 1575: the lesson panel has the not-medical-advice line before the lesson starts', /不是醫療建議/.test(cue?.line || '') && /開始/.test(cue.button), cue);
   }
   { // #1669: the 0.19.112 review's issues (#1585–#1600, #1627–#1637) as a person meets them on the web page.
     // Issue 1597: the page starts without jsDelivr (three.js, MediaPipe and html2canvas come from vendor/).
@@ -898,7 +906,7 @@ try {
     check('a course chosen by address starts once, a reload does not start it again; 「換另一堂課」 is the next course', picked.fresh && !picked.again && picked.course === 'basic2' && picked.next === picked.third, picked);
     // Issue 1347 「需要對嘴」: the coach's mouth opens and shuts with what she says; shut when she is quiet.
     const i1347 = await page(`const f0 = window.__yoga2FramesDrawn?.() ?? -1, where = { phase: window.__yoga2Levels?.state?.phase, level: window.__yoga2Levels?.state?.level }; const seen = []; const end = performance.now() + 8000; window.__yoga2Mouth?.('大家好，我們開始做瑜伽。'); while (performance.now() < end) { const m = window.__yoga2Mouth?.(); if (m) seen.push([m.speaking, +m.amount.toFixed(3)]); await new Promise(r => setTimeout(r, 50)); } const m = window.__yoga2Mouth?.() || {}; return { menu: (window.__yoga2Pause?.()?.reasons || []).join(','), supported: m.supported, spoke: seen.filter(s => s[0]).length, opened: Math.max(0, ...seen.filter(s => s[0]).map(s => s[1])), quietOpen: Math.max(0, ...seen.filter(s => !s[0]).map(s => s[1])), frames: (window.__yoga2FramesDrawn?.() ?? -1) - f0, where };`);
-    check('issue 1347: her mouth has its shape, moves while she speaks and is shut when she is quiet', i1347.supported === true && i1347.quietOpen === 0 && (!i1347.spoke || i1347.opened > .2), i1347);
+    check('issue 1347: her mouth has its shape, moves while she speaks and is shut when she is quiet', i1347.supported === true && i1347.quietOpen === 0 && i1347.spoke > 0 && i1347.opened > .2, i1347);
     // Issue 1400 「Zoom out 要可以點到鐵塔」: the map reaches the tower's hill.
     const i1400 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), h = await import(new URL('./coach/roam/hill.js' + v.search, v).href); return { x1: h.TOWN_EXTENT.x1, tower: h.HILL_SPOT.cx, hill: h.HILL.mid.x + h.HILL.half.x };`);
     check('issue 1400: zoomed out, the map reaches the tower on its hill', i1400.x1 >= i1400.hill && i1400.x1 > i1400.tower, i1400);
