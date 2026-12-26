@@ -10,7 +10,7 @@ export const SETTINGS = Object.freeze({
   coach_prompts: ['guidance-toggle', '帶練語音：口令要不要說'], coach_replies: ['voice-output', '教練語音回覆：回答要不要說'], prompt_seconds: ['hint-speech-interval', '姿勢語音間隔，秒'],
   camera_fps: ['camera-fps', '相機每秒幾張'], pose_fps: ['analysis-fps', '辨識姿勢每秒最多幾次'], render_fps: ['render-fps', '3D 每秒最多幾張'],
   auto_workload: ['auto-workload', '忙碌時自動降規'], cpu_factor: ['cpu-factor', 'CPU 降載倍數，1 是不降'], gpu_factor: ['gpu-factor', 'GPU 降載倍數，1 是不降'],
-  ai_wait_seconds: ['response-seconds', 'App 自己的 AI 最多想幾秒'], ai_prompt_seconds: ['hint-llm-cooldown', 'App 自己的 AI 多久補充一次，秒'], ai_context: ['ai-context-window', 'App 自己的 AI 一次讀多少字（token）'],
+  ai_wait_seconds: ['response-seconds', 'App 自己的 AI 最多想幾秒'], ai_prompt_seconds: ['hint-llm-cooldown', 'App 自己的 AI 多久補充一次，秒；1 秒內答得完的裝置才會補充'], ai_context: ['ai-context-window', 'App 自己的 AI 一次讀多少字（token）'],
   performance_minutes: ['task-window', '效能監測看多長'], developer: ['developer-toggle', '開發者選項：選單多顯示開發者的項目'],
 });
 
