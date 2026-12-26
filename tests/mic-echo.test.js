@@ -51,3 +51,12 @@ test('issue 2400: her own words first heard 0.5 s after she ended are still her 
   at = 2700; assert.equal(e.is('先做瑜伽暖身'), false, '0.7 s');
   at = 3500; assert.equal(e.is('先做瑜伽暖身', { since: 2500 }), true, 'it is when the words began that counts, not when they are finished');
 });
+
+test('issue 2547: 「停止 Full Class」 while she still says that it begins is the person\'s: the word that turns it off she has not said; a switch of the menu the same', () => {
+  const says = (line, more) => { const e = new Echo(clock()); e.remember(line); if (more) e.remember(more); return e; };
+  for (const w of ['停止 Full Class', '結束 full class', '停止Full Class。', '關掉 Full Class']) assert.equal(says('好，開始 Full Class。', 'Full Class，第 1 堂：基本課程一。').is(w, { final: true }), false, w);
+  assert.equal(says('好，開啟教練語音回覆。').is('關閉教練語音回覆'), false); assert.equal(says('好，關閉教練語音回覆。').is('打開教練語音回覆'), false); assert.equal(says('Full Class').is('停止 Full Class'), false);
+  // Her own words are still hers, the ones with such a word in them too.
+  for (const w of ['開始 Full Class', 'Full Class第1堂', 'full class 第一堂基本課程']) assert.equal(says('好，開始 Full Class。', 'Full Class，第 1 堂：基本課程一。').is(w), true, w);
+  assert.equal(says('先說「回地圖」，停止 Tour，再說「Full Class」').is('停止Tour再說Full Class'), true); assert.equal(says('結束以後再休息一下').is('結束以後在休息一下'), true);
+});

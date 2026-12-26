@@ -1,6 +1,9 @@
 // 麥克風／回音 (docs/MODULES.md, issue 584): the coach's own voice comes back through the microphone. What she
 // said is remembered here (letters only) while its echo can still arrive, and what is heard is compared with it.
 // Its own state (issue 657: it shared echoText and echoTimer with the conversation); timer / cancelTimer are given.
+// A switch turned the other way (issue 2547): 「停止 Full Class」 right after her 「好，開始 Full Class」 is nearly all her own words, but the word that
+// matters she has not said.
+const TURNS=/^(停止|結束|结束|關閉|关闭|關掉|关掉|取消|不要|打開|打开|開啟|开启)(?=.{2})/;
 const letters=text=>String(text).replace(/[^\p{L}\p{N}]/gu,'').toLowerCase();
 /** The words a line of hers tells the person to say: 「可以說「去健身房」，或「回瑜伽館」」, 「準備好可以說開始」. */
 export function toldToSay(line){
@@ -54,6 +57,7 @@ export class Echo {
       if(hers&&final)this.owed.delete(value);
       return hers;
     }
+    const turn=value.match(TURNS)?.[1];if(turn&&!spoken.includes(turn))return false;
     const command=stop||/^(繼續|再一次|慢一點|下一關|回地圖)$/.test(value);
     if(value===spoken||!command&&value.length>=2&&(spoken.includes(value)||value.includes(spoken)))return true;
     // A microphone next to the speaker hears the coach a little wrong (a wrong or simplified
