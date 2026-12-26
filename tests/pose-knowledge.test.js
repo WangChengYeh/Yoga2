@@ -57,6 +57,13 @@ test('issue 2060: 三角式 from the hips: the pelvis tips with the trunk; 眼�
     c.show('y1-down-dog'); const slope = -c.up(c.way('Hips', 'Neck')); must(slope > (c.who === '阿橘' ? 26 : 34), `down-dog: the trunk ${slope.toFixed(0)}° down from the hips`); const lean = 90 + c.up(c.way('LeftUpLeg', 'LeftFoot')); must(lean > 17 && lean < 36, `down-dog: the legs ${lean.toFixed(0)}° off upright`);
   });
 });
+test('issue 2060: 三角式: the lower arm nearly straight and upright over the hand, the wrist as the forearm goes, the palm below the knee, on both sides', () => {
+  each((c, must) => { for (const n of [0, 1]) {
+    const s = c.show('y1-triangle', n).tilt < 0 ? 'Left' : 'Right', wrist = c.bend(`${s}ForeArm`, `${s}Hand`, `${s}HandMiddle1`), elbow = c.bend(`${s}Arm`, `${s}ForeArm`, `${s}Hand`), arm = c.way(`${s}Arm`, `${s}Hand`), aside = Math.abs(Math.atan2(arm.x, -arm.y)) * DEG;
+    must(wrist < 15, `${s}: the wrist ${wrist.toFixed(0)}°`); must(elbow < 10, `${s}: the elbow ${elbow.toFixed(0)}°`); must(aside < 10, `${s}: the arm ${aside.toFixed(0)}° aside`); must(c.at(`${s}HandMiddle1`).y < c.at(`${s}Leg`).y - .03, `${s}: the palm on the knee`);
+    if (c.who !== '阿橘') { const [near, most] = c.touch(`${s}Hand`, [`${s}Leg`, `${s}UpLeg`]); must(near < 1.2 && most < 3, `${s}: the hand ${near.toFixed(1)} to ${most.toFixed(1)} cm off the shin`); }
+  } });
+});
 test('issue 2060: 下犬式、嬰兒式: both hands on the mat, not past its edge', () => {
   each((c, must) => { for (const id of ['y1-down-dog', 'y1-child']) { c.show(id); for (const side of SIDES) { const x = c.wide([`${side}Hand`]); must(x < .375, `${id}: the ${side} hand ${(x * 100).toFixed(0)} cm out, the mat 36`); } } });
 });
