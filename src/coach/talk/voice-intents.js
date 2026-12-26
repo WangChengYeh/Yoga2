@@ -65,7 +65,7 @@ const OWN_BODY = /^我(?:的|現在|现在|覺得|觉得|[這这那][個个邊�
 /** Not understood, and there is a word of harm in it, or 「停」: a lesson waits for the person and does not go on by itself (voice-panel.js runRules).
  *  A question (「這個動作會不會受傷」) is answered as ever; 「不要停」「別停」「不會受傷」, and 「停久一點」 of a hold, are no stop. */
 export const alarming = (text) => {
-  const whole = plainOf(text); if (/[嗎吗哪幾几]|什[麼么]|怎[麼么]|多久|好不好|[會会]不[會会]/.test(whole)) return false;
+  const whole = plainOf(text).replace(CALLED, ''); if (/[嗎吗哪幾几]|什[麼么]|怎[麼么]|多久|好不好|[會会]不[會会]/.test(whole)) return false;
   const said = whole.replace(NONE, '').replace(/(?:不[要用會会]?|別|别)(?:[暫暂])?[停倒]|停[電电水]|多停|停(?:留)?(?:[好太很更]|[這这那][麼么])?久|[停]留|倒(?:[數数立]|.{0,2}[水茶])|停車|停车|吐[氣气納纳]|不[會会][傷伤撞]?|不[痛疼]+/g, '');
   return (/[痛疼傷伤倒撞暈晕吐救停]/.test(said) || OWN_BODY.test(said)) && !ABOUT.test(said);
 };
@@ -132,8 +132,9 @@ const BACK = /^(?:我|嗯|那)*(?:好|好的|好喔|好啊|好吧|ok|okay|可以
 /** 「沒事了」「不痛了」「好多了」 after a stop: well again, so on with what stood still, a lesson or a show, also when her question was a while ago. */
 const WELL = /^(?:我|嗯|那|現在|现在|已經|已经|真的|都|[頭头腰背腿腳脚手]|膝[蓋盖]|肩[膀頸颈]|脖子)*(?:[沒没]事|不(?:[痛疼暈晕]|[會会][痛疼暈晕]|不舒服)了|好[多很]了|好很多了?)(?:了|啦|喔|啊)*$/;
 export const wellAgain = (text) => WELL.test(onceOf(text));
-/** Any of them: 「好」「我回來了」「沒事了」. */
-export const backAgain = (text) => BACK.test(plainOf(text)) || wellAgain(text);
+const NAMED = /^(?:(?:老師|老师|教練|教练)+(?!好$)|(?:luna|露娜)+)(?=.)/; // 「老師好」 is a greeting
+/** Any of them: 「好」「我回來了」「沒事了」, her name before them or not. */
+export const backAgain = (text) => BACK.test(plainOf(text).replace(NAMED, '')) || wellAgain(text);
 const ALL_DONE = '這堂課的動作都做完了，先休息一下。';
 export function respondToUtterance(text, { state, pose = null, now = 0 }) {
   const heard = classifyUtterance(text), frame = courseFrame(state.time), intent = heard === 'unknown' && !state.playing && state.time > 0 && !frame.complete && backAgain(text) ? 'resume' : heard;
