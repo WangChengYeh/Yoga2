@@ -3,7 +3,7 @@
 // she stands, and there at once when she is put somewhere far (a door, a level). Which pet it is, is flow/my-pets.js's.
 // Given a seat (in a level: beside her mat, issue 1274 「寵物坐哪裡很重要，不用跟著跑」) it goes there and stays sitting,
 // its head turned to her wherever she goes; it does not run after her.
-// createPetFollow({ make }) → { group, set(pet | null), update(time, her: { x, z, heading, y? }, hidden, seat: { x, z } | null), get spot }.
+// createPetFollow({ make }) → { group, set(pet | null), update(time, her: { x, z, heading, y?, ground? }, hidden, seat: { x, z } | null), get spot }.
 import * as THREE from 'three';
 import { kitten } from '../../show-kit/kitten.js?v=0.20.77';
 import { lineIsClear } from '../../show-kit/sight.js?v=0.20.77';
@@ -105,8 +105,9 @@ export function createPetFollow({ make = made } = {}) {
       if (!placed || gap > PET.far) { x = tx; z = tz; heading = seat ? Math.atan2(her.x - x, her.z - z) : her.heading || 0; pace = 0; placed = true; }
       else if (gap > (seat ? .005 : PET.near)) { const speed = gap > 1.5 ? PET.run : PET.walk, step = Math.min(gap, speed * dt); x += dx / gap * step; z += dz / gap * step; heading = turnTo(heading, Math.atan2(dx, dz), dt * 8); pace += (1 - pace) * Math.min(1, dt * 8); }
       else { heading = turnTo(heading, Math.atan2(her.x - x, her.z - z), dt * 4); pace += (0 - pace) * Math.min(1, dt * 6); } // still: it looks at her
-      const walking = pace > .5;
-      for (const [k, on] of [[walker, walking], [sitter, !walking]]) { k.group.visible = on; k.group.position.set(x, her.y || 0, z); k.group.rotation.y = heading; }
+      // The ground under itself, not under her: 0.9 m behind her on the road up the hill that is 0.4 m higher or lower, and going down she had it all under the road (the person, 2026-12-26).
+      const walking = pace > .5, high = her.ground && !seat ? her.ground(x, z) : her.y || 0;
+      for (const [k, on] of [[walker, walking], [sitter, !walking]]) { k.group.visible = on; k.group.position.set(x, high, z); k.group.rotation.y = heading; }
       (walking ? walker : sitter).update(time, { walking: walking ? Math.min(1.6, pace * (gap > 1.5 ? 1.6 : 1)) : 0 });
     },
     dispose() { drop(); pet = null; },
