@@ -6,6 +6,8 @@ import { el } from '../devices/display/dom.js?v=0.20.113';
 import { onDocument } from '../devices/touch/index.js?v=0.20.113';
 
 /** levels(): the levels' flow once the 3D is ready (null before). say(text): the coach says it. letGo(): the look at a kitten ends (it holds the lesson still). */
+/** 「隱私權政策」 (issue 2782): the page's own on the web; in an app the apps', as the page is written. */
+export const ownPolicy = (document, app) => { const link = document.querySelector?.('#credits a[href$="/privacy.html"]'); if (link && !app) link.href = link.href.replace('/privacy.html', '/privacy-web.html'); };
 export function setupMenu({ document, pause, levels = () => null, say = () => {}, letGo = () => {}, onRuntime = () => {}, onFailure = () => {} }) {
   const menu = el(document, 'practice-settings'); let isOpen = false;
   const told = () => {

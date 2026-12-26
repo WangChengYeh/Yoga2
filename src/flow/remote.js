@@ -21,9 +21,10 @@ import { barWords } from '../devices/bars/index.js?v=0.20.113';
 import { screenWords, thingsOn, whereOn } from './screen-words.js?v=0.20.113';
 import { createRemoteBody } from './remote-body.js?v=0.20.113';
 import { createRemotePacks } from './remote-packs.js?v=0.20.113';
+import { setupAIButton } from '../devices/platform/ai-button.js?v=0.20.113';
 import { setupAIMode } from './ai-mode.js?v=0.20.113';
 
-const IDLE = 10 * 60000, LOOK = 2000, SHOWN = 6000, TOLD = 12000, STAYS = 3 * 60000, BEFORE = 'yoga2.remote.before', HERE = 'yoga2.remote.here', OLD_MODE = 'yoga2.mac.ai.agreed-2'; // an AI that asks nothing for so long is gone; between two poses kept; how long the mark stays, and the line how to stop her; how long the screen stays on after the AI last did something
+const CONNECTED = 60000 /* an AI that asked something so lately is shown as here */, IDLE = 10 * 60000, LOOK = 2000, SHOWN = 6000, TOLD = 12000, STAYS = 3 * 60000, BEFORE = 'yoga2.remote.before', HERE = 'yoga2.remote.here', OLD_MODE = 'yoga2.mac.ai.agreed-2'; // an AI that asks nothing for so long is gone; between two poses kept; how long the mark stays, and the line how to stop her; how long the screen stays on after the AI last did something
 const BEHIND = '#e6efe4', // the hall's 3D has no background of its own: the page's colour behind it, not a JPEG's black
   WIDEST = 1024, SOON = 400; // the picture's longer side; ms the answer gets to leave before another course's page loads
 /** A picture (the 3D's canvas, the camera's video) as a JPEG: drawn and read in one go (the canvas keeps nothing after its turn). */
@@ -197,7 +198,8 @@ return please('麥克風', 'microphone_on');
   }, LOOK);
   let shown = () => {}; { const words = packs.news(); if (words) voice()?.notice(words); } // a course the AI put in, said where the page begins again
   const control = setupRemoteSwitch({ document, before, onRuntime, onState: on => { opened('wifi', on); shown(); } }), cloud = setupCloudSwitch({ document, win: window, before, onRuntime, onState: on => opened('cloud', on) });
-  const mode = setupAIMode({ document, wifi: control, cloud, onRuntime }); cloud?.watch(() => mode?.show()); shown = () => mode?.show();
+  const mode = setupAIMode({ document, wifi: control, cloud, onRuntime }); const icon = setupAIButton({ document, wifi: control, cloud, here: () => here && Date.now() - asked < CONNECTED, onRuntime, opened: () => { if (control?.on) voice()?.notice?.('外部 AI 可以連進來了。位置和 key 在右上角的選單裡。'); } });
+  shown = () => { mode?.show(); icon?.show(); }; cloud?.watch(shown); window.setInterval(() => icon?.show(), LOOK);
   // The mode 「我的 LLM」 is gone (issue 2477). It used the host's line and kept the outside AI out: a phone that had it chosen does not find that AI let in instead.
   try { if (cloud && window.localStorage?.getItem(OLD_MODE) === 'on') void cloud.look().then(() => cloud.turn(false)).then(() => window.localStorage.removeItem(OLD_MODE)); } catch { /* storage off */ }
   if (!control) open.wifi = false; if (!cloud) open.cloud = false;
