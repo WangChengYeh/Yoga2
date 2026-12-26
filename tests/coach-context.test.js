@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {humanObservation,humanContext,coachContext,sensorContext} from '../src/coach/talk/coach-context.js';
 import { localAIMessages } from '../src/coach/talk/local-ai.js';
 const state={time:7,playing:true,speed:.5},frame={lesson:{id:'reach'},localTime:7};
@@ -50,4 +51,12 @@ test('issue 2593: what the person said stands last and by itself, to be answered
   assert.match(t,/他現在說：「台灣最高的山是哪一座」\n直接回答這一句/);assert.ok(t.indexOf('他現在說')>t.indexOf('課程'),'after the lesson, not before');assert.doesNotMatch(m[0].content+t,/聽得到/,'said each time, every answer began with it');}
  assert.match(last('你聽得到我說話嗎'),/事實：你聽得到他。/);assert.match(last('你看得到我嗎'),/事實：相機現在看不到他/);assert.match(last('看得到我嗎',seen),/事實：相機現在看得到他。/);
  assert.doesNotMatch(last('請主動打招呼',null,4096,true),/他現在說|直接回答/);
+});
+
+test('issue 2593: 「這個動作練到哪裡」: what the lesson says it trains is told as a fact; to another question it is not', async () => {
+ const {ALL_LESSONS,courseFrame,useCourse}=await import(`../src/coach/lesson/course.js?v=${JSON.parse(readFileSync('package.json','utf8')).version}`) /* the one the messages read */,asked=text=>localAIMessages(text,{time:3,playing:true,speed:1},[],null,4096).at(-1).content,ids=Object.keys(ALL_LESSONS);
+ try{useCourse({id:'t',name:'t',lessons:[ids.find(id=>ALL_LESSONS[id].muscle)]});const {muscle,name}=courseFrame(3).lesson;assert.ok(muscle);
+  for(const q of ['這個動作練到哪裡','這是練什麼的','哪裡要用力'])assert.ok(asked(q).includes(`事實：${name}主要練${muscle}。`),q);
+  for(const q of ['台灣最高的山是哪一座','這個動作要練多久'])assert.doesNotMatch(asked(q),/主要練/,q);
+ }finally{useCourse(null);}
 });
