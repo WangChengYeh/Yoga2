@@ -13,7 +13,7 @@
 | `src/venues/<venue>.js` | 走進去之後的場景，和瑜伽墊的位置 | `src/venues/ring.js` |
 | `src/shows/<show>.js`（大的放 `src/shows/<show>/timeline.js`） | 30 秒的表演：動作、鏡頭、字卡、口白 | `src/shows/athlete.js` |
 
-上的課不用寫：照課程包的順序，第 2 關上第一堂、第 3 關上第二堂……（`src/flow/level-course.js`）。設計的來龍去脈在 [PLAY_LEVELS.md](PLAY_LEVELS.md)。
+上的課不用寫：照課程選單的順序，第 1 關（瑜伽館）是基本課程一，第 2 關是基本課程二，第 3 關是訓練重點課程……沒有課的關（Cosplay 館、建築公司、寵物店）不算；（`src/flow/level-course.js`）。設計的來龍去脈在 [PLAY_LEVELS.md](PLAY_LEVELS.md)。
 
 ## 2. 模型怎麼來
 

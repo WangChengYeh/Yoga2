@@ -26,7 +26,6 @@ ChengYeh（2026-12-25）：「開啟時必須講明，所有資訊都給外部LL
 | **沒聲音時** | 通話結束會自己重開；網頁要點一下畫面 | AI 用 `restart_sound` 重新啟動音樂和教練的聲音，回答說清楚是正在播、使用者自己關了、在通話，還是要點一下 | 不動開關，不切斷通話 |
 | **App 自己的 AI**（本機） | 在手機上回答和給提醒 | 還是照常；兩邊會搶著回答時，AI 用 `set_local_ai` 關掉它 | 使用者，或 AI |
 | **課程、設定、裝置** | 在手機上 | `get_context` 一次給齊 | `get_settings`、`set_setting`：選單裡的每一項；做不到的和原因寫在 `src/flow/remote-menu.js` |
-
 | **效能** | 選單的「效能監測」 | `get_performance`：3D、相機、辨識每秒幾次，App 用的 CPU 和 GPU 時間（估算）、顯示卡記憶體、發熱、錯誤。拿不到的寫原因，不猜。不用先打開「開發者選項」 | `set_setting`、`performance_mark` |
 | **貓、問答、房間裡的選擇** | 使用者點 | `get_state` 的 `cats`、`question`；`look_at_cat`、`leave_cat`、`choose` | 使用者，或 AI；會拿掉東西、送照片、給字串或綁定碼的選項只有使用者能按 |
 | **教練的骨架** | 照課程做 | `get_skeleton`；`hold_pose`、`set_pose`、`move_joint`、`undo_joint`、`save_pose` | AI |
