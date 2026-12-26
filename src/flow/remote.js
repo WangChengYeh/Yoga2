@@ -80,6 +80,8 @@ export function setupRemote({ document, window, version, state, dispatch, lesson
   const arrives = () => { try { visit()?.setItem(HERE, String(asked)); } catch { /* storage off */ } if (here) return; here = true; if (is('microphone')) borrowed.turn('microphone', true, false); };
   const person = createAskPerson({ document, onRuntime }), things = createRemoteThings({ ...mine, ask: person, changed: () => levels()?.redraw?.() });
   const giveBack = () => { here = false; person.drop(); try { visit()?.removeItem(HERE); } catch { /* storage off */ } return borrowed.giveBack(is); };
+  // The two numbers at the top left, by their names (issue 2539: an AI that saw only 「平均 50%」 took it for them).
+  const scoresNow = () => { const s = pose()?.shownScores; if (!s) return null; const n = v => (Number.isFinite(v) ? v : null), said = (name, v) => `${name} ${n(v) ?? '—'}（0 到 9）`; return { in_frame: n(s.inFrame), like_coach: n(s.match), of: 9, words: `${said('在鏡頭', s.inFrame)}，${said('像教練', s.match)}` }; };
   const poseNow = () => { const s = sensors() || {}; return { at: Date.now(), camera: pose()?.mediaStatus?.phase ?? 'off', scores: pose()?.scores ?? null, says: pose()?.summary?.message ?? null, person: s.human ?? null, coach: s.coach ?? null }; };
   const lessonBlock = (l, i) => ({ part: 'lesson', number: i + 1, id: l.id, name: l.name, english: l.english, seconds: l.duration, about: l.description, tips: l.tip, breath: l.breath, hold: l.hold, muscles: l.muscle, caution: l.caution, cue: l.poseCue, steps: (l.guidance || []).map(([at, says]) => ({ at, says })), checks: (l.checks || []).map(({ measure, min, max, say }) => ({ measure, min, max, says: say })) });
   const chunks = (part, list, n) => Array.from({ length: Math.ceil(list.length / n) }, (_, i) => ({ part, items: list.slice(i * n, i * n + n) }));
@@ -158,7 +160,7 @@ export function setupRemote({ document, window, version, state, dispatch, lesson
       return { app: 'Yoga 3D City', version, ready: Boolean(state.ready), place: here ? 'level' : town ? 'town' : 'hall', coach: { name: coachName() || 'Luna', ...speaking() },
         ...(here ? { level: { number: here.number, name: here.name, phase: phase() } } : {}), ...(town ? { town: { x: +town.x.toFixed(1), z: +town.z.toFixed(1), doing: town.doing, taxi: town.ride } } : {}),
         lesson: inLesson() ? { course: COURSE.name, number: frame.index + 1, of: LESSONS.length, name: frame.lesson.name, seconds: Math.round(state.time), duration: COURSE_DURATION, playing: Boolean(state.playing), speed: state.speed } : null,
-        camera_on: Boolean(pose()?.mediaStatus?.open), microphone_on: Boolean(voice()?.mediaStatus?.active), sound: { coach: Boolean(voice()?.audible), music: Boolean(sound?.heard('music')) }, call_elsewhere: Boolean(call()), app_ai: voice()?.localAI?.phase ?? 'off',
+        scores: scoresNow(), camera_on: Boolean(pose()?.mediaStatus?.open), microphone_on: Boolean(voice()?.mediaStatus?.active), sound: { coach: Boolean(voice()?.audible), music: Boolean(sound?.heard('music')) }, call_elsewhere: Boolean(call()), app_ai: voice()?.localAI?.phase ?? 'off',
         screen: screen()?.words ?? null, question: question(), cats: kittens()?.list ?? [], looking_at_cat: Boolean(kittens()?.at),
         view: look?.now() ?? null, menu_open: menu.open, tour_running: Boolean(levels()?.tourRunning) };
     },

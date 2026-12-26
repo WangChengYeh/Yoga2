@@ -49,11 +49,11 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
   const evaluator = new PoseEvaluationEngine();
   const hints=new HintManager({now});
   const scoreDisplay=new ScoreDisplay(),standing=new Standing() /* how this person looks standing */;let looks=0,lookedAt=-Infinity; // heardVoice
-  let latestScores=null;
+  let latestScores=null,shownScores=null;
   // The two numbers go to the top bar's scores place (devices/bars): it decides whether they show now.
   function showScores(scores){
-    if(!scores){scoreDisplay.reset();latestScores=null;bars.scores.set(null);return;}
-    latestScores=scores;bars.scores.set(scoreDisplay.update(scores));
+    if(!scores){scoreDisplay.reset();latestScores=null;shownScores=null;bars.scores.set(null);return;}
+    latestScores=scores;shownScores=scoreDisplay.update(scores);bars.scores.set(shownScores);
   }
   let evaluationTimer=null;
   function resetEvaluation(){clearTimer(evaluationTimer);evaluationTimer=null;evaluator.reset();hints.reset();warned.reset();latestObservation=null;}
@@ -190,6 +190,8 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
     /** The warning to draw on her now (coach/body/warning-marks.js): { key, sides } or null. */
     get warning(){return warned.now(now());},
     get active() { return session.phase === 'active'; },
+    /** The two numbers as the person reads them at the top (whole, 0 to 9). */
+    get shownScores(){return shownScores?{...shownScores}:null;},
     get scores(){return latestScores?{...latestScores}:null;},
     get diagnostics(){return {debugView:debugView?.diagnostics??null,ring:debugOverlay.ring,compare:compare.diagnostics,mouth:mouth.diagnostics,people:company.diagnostics,scores:latestScores,settings:preference.value,effective:effective(),processingFPSCap:Math.min(effective().camera,effective().analysis),phase:session.phase,mode:session.engine?.mode||null,pipeline:session.diagnostics,summary:{...summary},evaluation:evaluator.snapshot(now()),hints:hints.diagnostics,video:{width:video.videoWidth,height:video.videoHeight,readyState:video.readyState}};},
     /** The recogniser hears a voice in a show: is it the person's? The mouth is read at once. */
