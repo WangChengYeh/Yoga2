@@ -94,6 +94,8 @@ body.practice-fullscreen #practice-settings #quality,body.practice-fullscreen #p
 @media(max-width:600px){.media-startup {flex-wrap:wrap;gap:8px;}}
 
 .coach-hello{position:absolute;z-index:12;left:50%;bottom:108px;transform:translateX(-50%);padding:14px 22px;border:1px solid #c2d3c5;border-radius:28px;background:#1d5145;color:#fff;font-size:1rem;box-shadow:0 5px 22px #1d514526;white-space:nowrap;cursor:pointer}.coach-hello[hidden]{display:none}.coach-hello:disabled{opacity:.85;cursor:default}
+/* A phone on its side: at her side, over the words. In the middle the framing kept all below it free, and she stood half as high (issue 2745). */
+@media(orientation:landscape) and (max-height:560px){.coach-hello{left:max(12px,env(safe-area-inset-left));bottom:calc(var(--stage-footer,88px) + 12px);transform:none;padding:8px 18px;font-size:.875rem}}
 
 #audio-details[hidden]{display:none}#audio-diagnostic{white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto;user-select:text;font-size:0.6875rem}#audio-copy-status{display:block}
 
@@ -157,7 +159,6 @@ body.practice-fullscreen .stage-hint{width:min(640px,calc(100% - 380px))}
 @media(orientation:landscape) and (max-width:740px){body.practice-fullscreen .studio:has(.stage-hint:not([hidden])){--stage-footer:110px}body.practice-fullscreen .stage-hint{max-height:max(106px,6.625rem)}body.practice-fullscreen #stage-hint-message{-webkit-line-clamp:3}}
 @media(max-width:760px) and (orientation:portrait){body.practice-fullscreen .studio:has(.stage-hint:not([hidden])){--stage-footer:max(166px,calc(var(--bar-bottom) + var(--bar-row) + var(--bar-line) + 8px)) /* the two bars of today (below), which grow with the text: at 166 px they lay over the feet in the person's own picture, 14 px of them one text size up on an iPhone, 79 px at its largest */}body.practice-fullscreen .stage-hint{bottom:80px;width:calc(100% - 24px)}}
 
-@media(max-width:900px) and (orientation:landscape){.studio:has(.camera-debug-visible:not([hidden])) #viewport{top:48px}}
 
 @media(max-aspect-ratio:1/1){.studio:has(.stage-hint:not([hidden])):has(.camera-debug-visible:not([hidden])) #viewport{top:0;bottom:calc(var(--debug-height) + max(var(--debug-bottom),var(--stage-footer)) + 12px)}}
 
