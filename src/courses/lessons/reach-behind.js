@@ -1,5 +1,5 @@
-import { lesson, ease, BASE, DOWN } from '../kit.js?v=0.20.94';
-import { sourced } from '../references.js?v=0.20.94';
+import { lesson, ease, BASE, DOWN } from '../kit.js?v=0.20.95';
+import { sourced } from '../references.js?v=0.20.95';
 
 // 訓練重點 PDF 直立組「手後背接觸」: 一手從上一手從下、不要硬拉、慢慢靠近. Each side held 15 s.
 const IN = 5, HOLD = 15, OUT = 4, SIDE = IN + HOLD + OUT;
@@ -29,12 +29,12 @@ export default lesson({
     if (s < IN + HOLD) return { label: '慢慢靠近', cue: '兩手在背後慢慢靠近，頭不往前低；碰不到也沒關係，不要硬拉。' };
     return { label: '放下手臂', cue: '雙手慢慢放回身側。' };
   },
-  caution: '肩膀有傷或剛動過手術，先諮詢專業人員；碰不到就拉毛巾，不要硬拉。',
+  caution: '高血壓：手放胸前，不要舉過頭；肩膀有傷或剛動過手術，先諮詢專業人員；碰不到就拉毛巾，不要硬拉。',
   muscle: '旋轉肌群、胸大肌、背闊肌',
   breath: '吸氣挺胸，吐氣手往背後靠近',
   tip: '一手從上一手從下，在背後慢慢靠近；碰不到可以拉一條毛巾，不要硬拉。肩膀放鬆，身體站直。有疼痛就馬上停。',
   guidance: [
-    [0, '手後背接觸，右手在上。'],
+    [0, '手後背接觸，右手在上；高血壓手放胸前。'],
     [IN, '兩手慢慢靠近，不要硬拉。'],
     [IN + HOLD, '雙手放下。'],
     [SIDE, '換左手在上。'],

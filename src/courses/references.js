@@ -21,6 +21,16 @@ export const REFERENCES = Object.freeze({
     "url": "https://www.everydayyoga.com/blogs/guides/how-to-do-upward-salute-in-yoga",
     "kind": "article"
   },
+  "yb-crescent-moon": {
+    "title": "Yoga Basics：Crescent Moon Pose",
+    "url": "https://www.yogabasics.com/asana/crescent-moon/",
+    "kind": "article"
+  },
+  "yi-hypertension": {
+    "title": "Yoga International：5 Poses to Reduce Hypertension",
+    "url": "https://yogainternational.com/article/view/5-poses-to-reduce-hypertension",
+    "kind": "article"
+  },
   "hh-side-bend": {
     "title": "Hinge Health：Standing Side Bend",
     "url": "https://www.hingehealth.com/resources/articles/side-bend",
@@ -215,6 +225,7 @@ const LESSONS = {
   },
   "side": {
     "references": [
+      "yb-crescent-moon",
       "ey-side-bend",
       "yj-upward-salute",
       "yb-side-bend",
@@ -443,6 +454,7 @@ const LESSONS = {
   },
   "reach-behind": {
     "references": [
+      "yi-hypertension",
       "pdf-training",
       "yj-cow-face",
       "kp-rotator-cuff"

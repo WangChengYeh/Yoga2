@@ -1,9 +1,9 @@
 // What is behind her in a level (docs/PLAY_LEVELS.md): the venue's sky, its fog and the light of its surroundings, and how far
 // the camera draws. One place puts them on the scene and takes them off again when she leaves.
 import * as THREE from 'three';
-import { createWayBack } from '../coach/show/way-back.js?v=0.20.94';
-import { REACH } from '../devices/stage-camera/index.js?v=0.20.94';
-import { solids, seesHer, learnPlace } from '../show-kit/sight.js?v=0.20.94';
+import { createWayBack } from '../coach/show/way-back.js?v=0.20.95';
+import { REACH } from '../devices/stage-camera/index.js?v=0.20.95';
+import { solids, seesHer, learnPlace } from '../show-kit/sight.js?v=0.20.95';
 
 // A venue's fog is made for a show's camera, some 4 m from her. The lesson's long lens stands 10 m off, and all behind her was
 // one dark wall (第 6 關): there the fog begins as much farther away, and farther still when the person makes the picture smaller.
@@ -36,12 +36,12 @@ export function createPlaceBehind({ scene, stageCamera, practiceView = null }) {
   // begins behind her from where the camera is.
   const walls = (at, toward, options) => { if (!way) return Infinity; const far = way(new THREE.Vector3(...at), new THREE.Vector3(...toward), own ? { ...options, thin: NO_RAIL } : options); if (own) fogFrom(Math.max(own, Math.min(options?.most ?? far, far))); return far; };
   const fogFrom = distance => { if (!venue.fog?.isFog || !scene.fog) return; const back = Math.max(0, distance - SHOW_STANDS); scene.fog.near = venue.fog.near + back; scene.fog.far = venue.fog.far + back; };
-  const putBack = () => { if (!away.length) return; away.forEach(o => { o.visible = true; delete o.userData.offMat; }); away = []; if (venue?.group) way = createWayBack(venue.group); };
+  const putBack = () => { if (!away.length) return; away.forEach(o => { o.visible = true; delete o.userData.offMat; }); away = []; if (venue?.group) way = createWayBack(venue.group, { skip: venue.seeThrough || [] }); };
   const place = {
     /** She is in this venue from now on. */
     enter(at) {
       venue = at; at.update?.({ idle: 0 }); // what moves in it stands where it belongs, not all of it at the middle: her front counted as walled up (第 9 關)
-      way = venue.group ? createWayBack(venue.group) : null; if (venue.group) learnPlace(venue.group); /* before a show asks (issue 1969) */ before = { fog: scene.fog, environment: scene.environment, environmentIntensity: scene.environmentIntensity };
+      way = venue.group ? createWayBack(venue.group, { skip: venue.seeThrough || [] }) : null; if (venue.group) learnPlace(venue.group); /* before a show asks (issue 1969) */ before = { fog: scene.fog, environment: scene.environment, environmentIntensity: scene.environmentIntensity };
       town ??= { walls: stageCamera.walls, ground: stageCamera.ground }; stageCamera.walls = walls; stageCamera.ground = () => venue?.group?.position.y || 0;
       // As far as it is drawn: a venue 40 m round its mat; one with the whole town under her (the tower, flow/overlook.js) as far as the town (issue 1299: 「這裡的縮小倍率很低」).
       stageCamera.reach = venue.overTown != null ? REACH.town : REACH.venue;
@@ -51,7 +51,7 @@ export function createPlaceBehind({ scene, stageCamera, practiceView = null }) {
     /** Behind a show, or (lesson) behind the lesson's camera. Without a venue: nothing. */
     show({ lesson = false } = {}) {
       if (!venue) return;
-      if (lesson && venue.group && !away.length) { away = onMat(venue.group, practiceView?.()?.pos); away.forEach(o => { o.visible = false; o.userData.offMat = true; }); if (away.length) way = createWayBack(venue.group); }
+      if (lesson && venue.group && !away.length) { away = onMat(venue.group, practiceView?.()?.pos); away.forEach(o => { o.visible = false; o.userData.offMat = true; }); if (away.length) way = createWayBack(venue.group, { skip: venue.seeThrough || [] }); }
       else if (!lesson) putBack();
       const front = lesson && practiceView?.(); own = front ? front.pos.distanceTo(front.target) : 0;
       if (venue.fog) scene.fog = venue.fog.isFog ? venue.fog.clone() : venue.fog; fogFrom(own);

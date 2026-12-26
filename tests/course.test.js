@@ -4,16 +4,16 @@ import assert from 'node:assert/strict';
 import { LESSONS, COURSE_DURATION, courseFrame, motionAt, cueAt, lessonStart, createPlayback, reducePlayback, formatTime } from '../src/coach/lesson/course.js';
 
 test('course: all three movements run in order with exact boundary countdowns', () => {
-  assert.equal(COURSE_DURATION, 68);
+  assert.equal(COURSE_DURATION, 90);
   assert.equal(courseFrame(0).lesson.id, 'reach');
   assert.equal(courseFrame(15.99).lesson.id, 'reach');
   assert.equal(courseFrame(16).lesson.id, 'side');
   assert.equal(courseFrame(16).localTime, 0);
-  assert.equal(courseFrame(16).remaining, 32);
-  assert.equal(courseFrame(48).lesson.id, 'open');
-  assert.equal(courseFrame(68).remaining, 0);
-  assert.equal(courseFrame(68).complete, true);
-  assert.deepEqual(LESSONS.map((_, index) => lessonStart(index)), [0, 16, 48]);
+  assert.equal(courseFrame(16).remaining, 54);
+  assert.equal(courseFrame(70).lesson.id, 'open');
+  assert.equal(courseFrame(90).remaining, 0);
+  assert.equal(courseFrame(90).complete, true);
+  assert.deepEqual(LESSONS.map((_, index) => lessonStart(index)), [0, 16, 70]);
 });
 for (const lesson of LESSONS) {
   test(`${lesson.id}: movement starts and ends in the same standing pose with continuous phases`, () => {
@@ -33,10 +33,10 @@ for (const lesson of LESSONS) {
 }
 test('side: both sides have equal opposite holds and a neutral midpoint', () => {
   assert.ok(motionAt('side', 10).lean > .2);
-  assert.equal(motionAt('side', 10).lean, -motionAt('side', 22).lean);
-  assert.equal(motionAt('side', 16 + LAG.lean).lean, 0, 'the trunk passes the middle a moment after the arms (overlap.js)');
+  assert.equal(motionAt('side', 10).lean, -motionAt('side', 38).lean);
+  assert.equal(motionAt('side', 27 + LAG.lean).lean, 0, 'the trunk passes the middle a moment after the arms (overlap.js)');
   assert.equal(cueAt('side', 10).label, '右側伸展');
-  assert.equal(cueAt('side', 22).label, '左側伸展');
+  assert.equal(cueAt('side', 38).label, '左側伸展');
 });
 test('open: arms extend sideways with chest opening, without torso backbend', () => {
   assert.equal(motionAt('open', 10).armAngle, Math.PI / 2);
@@ -67,35 +67,35 @@ test('speed: animation, movement countdown and course countdown share one clock'
   state = reducePlayback(state, { type: 'tick', delta: 10 });
   assert.equal(state.time, 20);
   assert.equal(courseFrame(state.time).lesson.id, 'side');
-  assert.equal(courseFrame(state.time).remaining, 28);
-  assert.equal(COURSE_DURATION - state.time, 48);
+  assert.equal(courseFrame(state.time).remaining, 50);
+  assert.equal(COURSE_DURATION - state.time, 70);
 });
 test('seek and selection: paused previews do not play; bounds and completion are clamped', () => {
   let state = reducePlayback({ ...createPlayback(), playing: true }, { type: 'seek', time: lessonStart(2), pause: true });
-  assert.equal(state.playing, false); assert.equal(state.time, 48);
-  assert.equal(reducePlayback(state, { type: 'tick', delta: 2 }).time, 48);
+  assert.equal(state.playing, false); assert.equal(state.time, 70);
+  assert.equal(reducePlayback(state, { type: 'tick', delta: 2 }).time, 70);
   state = reducePlayback(state, { type: 'seek', time: 999 });
-  assert.equal(state.time, 68); assert.equal(state.playing, false);
+  assert.equal(state.time, 90); assert.equal(state.playing, false);
   state = reducePlayback(state, { type: 'toggle' });
   assert.equal(state.time, 0); assert.equal(state.playing, true);
   assert.equal(reducePlayback(state, { type: 'seek', time: -5 }).time, 0);
 });
 test('completion and background pause: stop exactly at end and preserve the resume point', () => {
   let state = reducePlayback(createPlayback(), { type: 'restart' });
-  state = reducePlayback(state, { type: 'tick', delta: 66 });
+  state = reducePlayback(state, { type: 'tick', delta: 86 });
   state = reducePlayback(state, { type: 'pause' });
-  assert.equal(reducePlayback(state, { type: 'tick', delta: 60 }).time, 66);
+  assert.equal(reducePlayback(state, { type: 'tick', delta: 60 }).time, 86);
   state = reducePlayback(state, { type: 'toggle' });
   state = reducePlayback(state, { type: 'tick', delta: 10 });
-  assert.equal(state.time, 68); assert.equal(state.playing, false);
-  assert.equal(reducePlayback(state, { type: 'tick', delta: 100 }).time, 68);
+  assert.equal(state.time, 90); assert.equal(state.playing, false);
+  assert.equal(reducePlayback(state, { type: 'tick', delta: 100 }).time, 90);
 });
 test('timing: a slow frame does not lose elapsed time and formatted countdown never goes negative', () => {
   const state = { ...createPlayback(), playing: true };
   assert.equal(reducePlayback(state, { type: 'tick', delta: 2 }).time, 2);
   assert.equal(reducePlayback(state, { type: 'tick', delta: -2 }).time, 0);
   assert.equal(reducePlayback(state, { type: 'tick', delta: NaN }).time, 0);
-  assert.equal(formatTime(68), '01:08');
+  assert.equal(formatTime(90), '01:30');
   assert.equal(formatTime(.1), '00:01');
   assert.equal(formatTime(-1), '00:00');
 });

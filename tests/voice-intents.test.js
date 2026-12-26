@@ -12,7 +12,7 @@ test('slow: step through 1.5x, 1x, 慢 2x, 慢 4x and stop at minimum speed', ()
 test('repeat: restart current movement, preserving speed; at course end restart whole course', () => {
   let current=state({speed:.5});current=reducePlayback(current,respond('再一次',current).action);
   assert.equal(current.time,16);assert.equal(current.playing,true);assert.equal(current.speed,.5);
-  current=state({time:68,playing:false});current=reducePlayback(current,respond('再一次',current).action);
+  current=state({time:90,playing:false});current=reducePlayback(current,respond('再一次',current).action);
   assert.equal(current.time,0);assert.equal(current.playing,true);
 });
 test('pause: repeated pause is idempotent and does not resume the lesson', () => {
@@ -23,7 +23,7 @@ test('pause: repeated pause is idempotent and does not resume the lesson', () =>
 test('resume: repeated resume never pauses; completed lesson requires explicit repeat', () => {
   let current=state({playing:false});current=reducePlayback(current,respond('繼續',current).action);
   assert.equal(current.playing,true);assert.equal(respond('繼續',current).action,null);
-  assert.equal(respond('繼續',state({time:68,playing:false})).action,null);
+  assert.equal(respond('繼續',state({time:90,playing:false})).action,null);
 });
 test('all four controls wait until model is ready and cannot bypass failed loading', () => {
   for(const text of ['慢一點','再一次','暫停','繼續'])assert.equal(respond(text,state({ready:false})).action,null);
@@ -37,7 +37,7 @@ test('recognition grammar accepts polite Mandarin and punctuation, rejects negat
 test('course questions use current movement, next movement, remaining content time and instructions', () => {
   assert.match(respond('現在做什麼').reply,/左右側伸展/);
   assert.match(respond('下一個動作是什麼').reply,/展臂開胸/);
-  assert.match(respond('還有多久').reply,/43秒/);
+  assert.match(respond('還有多久').reply,/1分5秒/);
   assert.match(respond('怎麼做').reply,/雙臂/);
   for(const text of ['現在做什麼','下一個動作是什麼','還有多久','怎麼做'])assert.equal(respond(text).action,null);
 });

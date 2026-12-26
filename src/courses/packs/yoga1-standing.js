@@ -397,6 +397,26 @@ export default {
       "url": "https://yogainternational.com/article/view/5-poses-to-reduce-hypertension",
       "kind": "article"
     },
+    "yb-cobra": {
+      "title": "Yoga Basics：Cobra Pose",
+      "url": "https://www.yogabasics.com/asana/cobra/",
+      "kind": "article"
+    },
+    "webmd-cobra": {
+      "title": "WebMD：How to Do Cobra Pose",
+      "url": "https://www.webmd.com/fitness-exercise/how-to-do-cobra-pose",
+      "kind": "article"
+    },
+    "pe-warrior-1": {
+      "title": "PharmEasy：Virabhadrasana",
+      "url": "https://pharmeasy.in/blog/health-fitness-benefits-of-virabhadrasana-and-how-to-do-it/",
+      "kind": "article"
+    },
+    "grimaldi-hip": {
+      "title": "Dr Alison Grimaldi：3 Yoga Poses to Modify for Hip Pain",
+      "url": "https://dralisongrimaldi.com/blog/3-yoga-poses-to-modify-for-hip-pain/",
+      "kind": "article"
+    },
     "yj-cat": {
       "title": "Yoga Journal：Cat Pose (Marjaryasana)",
       "url": "https://www.yogajournal.com/poses/cat-pose/",
@@ -1773,7 +1793,7 @@ export default {
       "breath": "吸氣雙手往上延伸，吐氣沉髖",
       "hold": 8,
       "muscle": "股四頭肌、臀肌、髖屈肌、肩臂",
-      "caution": "前膝在腳踝正上方、對齊第二腳趾；後腳踩穩、腳尖斜朝外；骨盆盡量朝前，不硬轉；手上舉時肩膀放鬆不聳肩；高血壓雙手不要高舉，放胸前；左右各做一次。",
+      "caution": "高血壓雙手不要高舉，放胸前；膝蓋或下背痛先諮詢，前膝少彎；前膝在腳踝正上方、對齊第二腳趾；後腳踩穩、腳尖斜朝外；骨盆盡量朝前，不硬轉；肩膀放鬆。",
       "tip": "前膝對齊腳尖方向，後腳腳跟踩穩地面。；避免聳肩與腰椎過度壓迫，核心微收。；前膝不要內夾，後腿膝蓋保持伸直。；重心平均回到雙腳，放鬆肩頸。有疼痛就馬上停。",
       "from": "16_warrior_1.flow.json",
       "photo": {
@@ -1851,6 +1871,8 @@ export default {
         }
       ],
       "references": [
+        "pe-warrior-1",
+        "yi-hypertension",
         "liforme-warrior-1",
         "yi-warrior-1",
         "weil-warrior-1",
@@ -1898,7 +1920,7 @@ export default {
       "breath": "吸氣延展脊柱，吐氣沉髖",
       "hold": 25,
       "muscle": "股四頭肌、臀肌、肩臂耐力",
-      "caution": "前膝對齊第二腳趾、不內扣；骨盆不必硬轉正；後腳踩穩，軀幹直立不前傾；脖子不舒服就看前方，不轉頭；高血壓先諮詢，不要久停；左右各做一次。",
+      "caution": "高血壓、暈眩先諮詢，不要久停；髖痛就蹲淺、停短一點；前膝對齊第二腳趾、不內扣；骨盆不必硬轉正；後腳踩穩，軀幹直立不前傾；脖子不舒服就看前方。",
       "poseCue": "雙臂水平打開，前膝彎曲對齊腳尖。",
       "tip": "雙腳外側壓穩地板，骨盆不要前後傾斜過大。；前膝保持在腳踝上方，不要超過腳尖。；肩膀遠離耳朵，後腿持續踩穩。；回正時保持核心穩定，避免身體晃動。有疼痛就馬上停。",
       "from": "17_warrior_2.flow.json",
@@ -1977,6 +1999,7 @@ export default {
         }
       ],
       "references": [
+        "grimaldi-hip",
         "yi-warrior-2",
         "weil-warrior-2"
       ],
@@ -2525,7 +2548,7 @@ export default {
       "breath": "吸氣抬胸，吐氣放鬆肩膀",
       "hold": 20,
       "muscle": "背部伸肌、臀肌、胸口開展",
-      "caution": "手肘微彎不鎖死，恥骨貼地；腰有壓迫感就降低高度，下巴微收；孕期不要趴著做，先諮詢專業人員。",
+      "caution": "孕期不要趴著做；先諮詢：腹部剛動過手術、背或手腕有傷；手肘微彎不鎖死，恥骨貼地；腰有壓迫感就降低高度，下巴微收。",
       "poseCue": "手掌在胸口旁，吸氣把胸口往前上方抬。",
       "tip": "骨盆和腿貼地，用背的力量抬胸，手只輕輕推。；肩膀往下遠離耳朵，手肘靠身體。；腰不舒服就抬低一點。有疼痛就馬上停。",
       "photo": {
@@ -2596,6 +2619,8 @@ export default {
         }
       ],
       "references": [
+        "yb-cobra",
+        "webmd-cobra",
         "yj-cobra"
       ],
       "checks": [
