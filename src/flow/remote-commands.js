@@ -104,7 +104,7 @@ const GROUPS = [
   ]],
   ['教練的模型（GLB）：下載、換上、退回', [
     ['get_coach_file', `下載現在教練的 GLB，分段給 base64。part 從 1 開始，回答的 of 是總共幾段（一段 ${PIECE} 個位元組）。檔案有好幾 MB，用程式拿，不要一段一段讀。`, takes({ part: { type: 'integer', minimum: 1, maximum: PARTS } }, [])],
-    ['add_coach_file', '換上一個教練的 GLB，只存在這支手機上，最多 30 MB。用 data 分段送 base64：part 從 1 開始、of 是總共幾段，一段最多 30000 個位元組。測試版也可以改給 url：https 的檔案網址，App 自己去下載（那個網站要准許）；商店版不從網址下載。App 會檢查骨架，不能用就說原因，教練不變。原來的教練留著，可以用 restore_coach 退回。', takes({ url: { type: 'string', maxLength: 2000 }, name: { type: 'string', maxLength: 80 }, data: { type: 'string', maxLength: 42000 }, part: { type: 'integer', minimum: 1, maximum: PARTS }, of: { type: 'integer', minimum: 1, maximum: PARTS } }, [])],
+    ['add_coach_file', '換上一個教練的 GLB，只存在這支手機上，最多 30 MB。用 data 分段送 base64：part 從 1 開始、of 是總共幾段，一段最多 30000 個位元組。App 會檢查骨架，不能用就說原因，教練不變。原來的教練留著，可以用 restore_coach 退回。', takes({ name: { type: 'string', maxLength: 80 }, data: { type: 'string', maxLength: 42000 }, part: { type: 'integer', minimum: 1, maximum: PARTS }, of: { type: 'integer', minimum: 1, maximum: PARTS } }, [])],
     ['restore_coach', '退回教練：previous 是上一個，luna 是 App 自己的 Luna。被換下來的留著一個。', takes({ to: { type: 'string', enum: ['previous', 'luna'] } })],
   ]],
   ['小鎮和關卡', [
@@ -119,6 +119,8 @@ const GROUPS = [
 const LOOKS = new Set(['how_to_play', 'get_state', 'is_speaking', 'get_speech', 'wait_for', 'list_lessons', 'list_levels', 'get_map', 'list_commands', 'screenshot', 'camera_picture', 'get_pose', 'get_talk', 'get_context', 'get_settings', 'get_performance', 'get_report', 'get_answer', 'get_my_things', 'get_course_pack', 'get_skeleton', 'describe_screen', 'get_coach_file']);
 const hints = name => Object.freeze({ readOnlyHint: LOOKS.has(name), destructiveHint: false, openWorldHint: false });
 export const REMOTE_GROUPS = Object.freeze(GROUPS.map(([name, tools]) => Object.freeze({ name, tools: Object.freeze(tools.map(([n, description, inputSchema]) => Object.freeze({ name: n, description, inputSchema, annotations: hints(n) }))) })));
+/** add_coach_file as the owner's own version has it: from an address too. A store app takes nothing from an address, and its list says nothing of it (issue 2654). */
+export const byAddressToo = tool => (tool.name !== 'add_coach_file' ? tool : { ...tool, description: `${tool.description}也可以改給 url：https 的檔案網址，App 自己去下載（那個網站要准許）。`, inputSchema: { ...tool.inputSchema, properties: { url: { type: 'string', maxLength: 2000 }, ...tool.inputSchema.properties } } });
 export const REMOTE_TOOLS = Object.freeze(REMOTE_GROUPS.flatMap(g => g.tools));
 const BEFORE = Object.freeze({ start_yoga: 'start_full_class', stop_yoga: 'stop_full_class' }) /* what one was called before (issue 2536): done as ever, not listed */, now = name => (Object.hasOwn(BEFORE, name) ? BEFORE[name] : name), TOOL = new Map(REMOTE_TOOLS.map(t => [t.name, t])), COACH = new Set([...COACH_TOOLS.map(t => t.name).filter(n => n !== 'camera'), 'again_level']), OF_LEVELS = new Set(LEVEL_TOOLS);
 
@@ -167,7 +169,7 @@ export function createRemoteCommands(app, { pause = ms => new Promise(done => se
     list_levels: () => { const s = app.levels()?.state; return s ? did('', s.levels.map(l => ({ number: l.number, name: l.name, done: s.done.includes(l.id) }))) : no('小鎮還在準備，等一下再試。'); },
     how_to_play: () => did(playGuide({ levels: app.levels()?.state.levels ?? [], own: there({ name: 'ask_remove' }) })), get_speech: () => did('', app.talks.now()),
     async wait_for({ what, seconds }) { const r = await app.talks.wait(what, seconds); return did(r.happened ? `${HAPPENS[what]}。` : `等了 ${seconds} 秒，還沒發生。`, r); },
-    list_commands: ({ name }) => (name === undefined ? did('', commands.list().map(t => ({ name: t.name, about: t.description, args: Object.keys(t.inputSchema.properties) }))) : TOOL.has(now(name)) ? did('', { name: now(name), about: TOOL.get(now(name)).description, args: TOOL.get(now(name)).inputSchema }) : no(`沒有「${name}」這個指令。`)),
+    list_commands: ({ name }) => (name === undefined ? did('', commands.list().map(t => ({ name: t.name, about: t.description, args: Object.keys(t.inputSchema.properties) }))) : TOOL.has(now(name)) ? did('', { name: now(name), about: here(TOOL.get(now(name))).description, args: here(TOOL.get(now(name))).inputSchema }) : no(`沒有「${name}」這個指令。`)),
     async do_steps({ steps }) {
       // All of it looked at first: nothing is half done because of a word in the last step.
       let waits = 0; for (const [i, s] of steps.entries()) {
@@ -257,11 +259,12 @@ export function createRemoteCommands(app, { pause = ms => new Promise(done => se
     skip_show() { const said = show(parseShowPhrase('跳過').name); if (said) app.menu.close(); return said ? did(said) : no('現在沒有表演。'); },
   };
   const there = t => !(app.lacks?.() ?? []).includes(t.name); // what this app has no use for is not offered
+  const here = t => (app.coachFile?.byAddress ? byAddressToo(t) : t);
   const commands = {
-    list: () => REMOTE_TOOLS.filter(there), groups: () => REMOTE_GROUPS.map(g => ({ ...g, tools: g.tools.filter(there) })).filter(g => g.tools.length),
+    list: () => REMOTE_TOOLS.filter(there).map(here), groups: () => REMOTE_GROUPS.map(g => ({ ...g, tools: g.tools.filter(there).map(here) })).filter(g => g.tools.length),
     async call(name, args = {}) {
       const tool = TOOL.get(name = now(name)); if (!tool || !there(tool)) return { ok: false, why: 'unknown', error: `沒有「${name}」這個指令。用 list_commands 看現在有哪些。` };
-      const wrong = wrongArguments(tool, args); if (wrong) return { ok: false, why: 'arguments', error: wrong };
+      const wrong = wrongArguments(here(tool), args); if (wrong) return { ok: false, why: 'arguments', error: wrong };
       if (!app.ready() && !['get_state', 'is_speaking', 'list_lessons', 'how_to_play', 'list_commands', 'do_steps', 'get_talk', 'camera_off', 'set_sound', 'restart_sound', 'set_microphone'].includes(name)) return no('教練還在準備，等一下再試。');
       if (!LOOKS.has(name) && name !== 'do_steps' /* its steps say it themselves */) app.acted?.();
       try {

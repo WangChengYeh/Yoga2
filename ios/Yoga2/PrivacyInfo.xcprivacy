@@ -2,7 +2,9 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!-- App Store privacy manifest. No tracking, no tracking domains. The only data that leaves the phone is
      what the person sends with 回報問題 (logs, with the joint positions of about the last two minutes, and one screen picture, never the camera image), not linked
-     to them and not used for tracking. Camera, microphone and the AI stay on the phone. -->
+     to them and not used for tracking. Camera, microphone and the AI stay on the phone, with one exception:
+     when the person turns on 「讓 AI 操作」 and agrees, the camera picture, their words and pose go to the AI they connected, never to us.
+     Whether that is declared here too is ChengYeh's to decide (#2653). -->
 <plist version="1.0">
 <dict>
 	<key>NSPrivacyTracking</key>

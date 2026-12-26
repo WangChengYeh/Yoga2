@@ -17,6 +17,8 @@ export function createRemoteCoach({ store = createCoachStore(), change = createC
     catch (error) { return { ok: false, error: `不能用這個檔案：${error?.message || error} 教練沒有換。` }; }
   };
   return {
+    /** This version takes a file from an address (remote-commands.js says so in its list then). */
+    get byAddress() { return Boolean(byAddress()); },
     async get(part = 1) {
       if (part === 1 || !out) { const saved = await store.load().catch(() => null), glb = saved?.glb ?? await luna(); out = { name: saved?.name ?? 'Luna.glb', bytes: new Uint8Array(glb instanceof Blob ? await glb.arrayBuffer() : glb) }; }
       const of = Math.ceil(out.bytes.length / PIECE); if (part > of) return null; const data = encode(out.bytes.subarray((part - 1) * PIECE, part * PIECE)), { name, bytes } = out; if (part === of) out = null;

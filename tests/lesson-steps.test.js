@@ -54,3 +54,17 @@ test('issue 2629: 扭轉 and 戰士一式 on both sides: the arms are where they
     assert.ok(Math.abs(motionAt(id, l.holds[0][0]).twist || 0) * deg > 40 || step(motionAt(id, l.holds[0][0])) > .8, `${id}: she gets there`);
   }
 });
+
+// Her ankles went from 57 cm apart to 44, 49 and 21 with the soles on the mat, and the second squat began with the feet together:
+// whoever follows her pulls the feet in under load.
+test('issue 2627: 深蹲: from the stance to the last time she is up her feet stay where they are, on all three coaches; only then she steps in', async () => {
+  for (const [who, file] of Object.entries(COACHES)) {
+    const model = await loadCharacter(file), pose = prepareStandingCoach(model), apart = (id, t) => { pose(t, id, coachMotionAt(id, t)); model.updateMatrixWorld(true); return at(model, 'LeftFoot').distanceTo(at(model, 'RightFoot')); };
+    for (const id of ['y1-squat', 'y1-squat-strength', 'y1-power-squat']) {
+      const { guidance, duration } = ALL_LESSONS[id], [last, says] = guidance.at(-1), together = apart(id, 0), stance = apart(id, 3); assert.match(says, /雙腳收回/, id);
+      let least = stance, most = stance; for (let t = 3; t <= last; t += .25) { const d = apart(id, t); least = Math.min(least, d); most = Math.max(most, d); }
+      assert.ok(most - least < .02, `${who} ${id}: the ankles are ${(least * 100).toFixed(1)} to ${(most * 100).toFixed(1)} cm apart`);
+      assert.ok(stance > together + .15 && Math.abs(apart(id, duration) - together) < .01, `${who} ${id}: apart for the squat, together at the end`);
+    }
+  }
+});
