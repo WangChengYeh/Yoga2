@@ -73,20 +73,18 @@ const profiles = [
   [-0, 1, [[-100, -35]]],
   [45, .21, [[-98, -25], [-96, 1], [-102, 30]]],
   [-45, .21, [[-106, -25], [-104, -2], [-110, 29]]],
-  // The last two are the dent beside her shut mouth (issue 2567): gone when it is mended (DENTED below).
-  [45, 1, [[-98, -25], [-95, 1], [-101, 30], [-89, 74], [-90, 80]]],
-  [-45, 1, [[-106, -25], [-104, -1], [-108, 29], [-95, 74], [-97, 82]]],
+  [45, 1, [[-98, -25], [-95, 1], [-101, 30]]],
+  [-45, 1, [[-106, -25], [-104, -1], [-108, 29]]],
   [90, .21, [[-107, -33], [-103, -11], [-122, 35], [-107, 54], [-109, 61], [-102, 70], [-104, 75]]],
   [-90, .21, [[-106, -32], [-102, -11], [-121, 35], [-106, 54], [-108, 61], [-101, 69], [-104, 75]]],
   [90, 1, [[-107, -33], [-103, -12], [-122, 34], [-107, 56], [-110, 64], [-100, 87], [-101, 95]]],
   [-90, 1, [[-106, -32], [-102, -12], [-121, 34], [-106, 57], [-109, 64], [-98, 86], [-100, 93]]],
 ];
 
-for (let [angle, closed, reference] of profiles) {
+for (const [angle, closed, reference] of profiles) {
   const view = Object.is(angle, -0) ? '0° right edge' : angle === 0 ? '0° left edge' : angle + '°';
   test(`issue 2207: Luna ${view}, ${closed === 1 ? 'closed lips' : 'smile'}: all contour turns stay in order and in place`, () => {
     const { points, edge, top, step } = profile(contour, angle, closed);
-    if (Math.abs(angle) === 45 && closed === 1 && points.length === 3) reference = reference.slice(0, 3);
     if (angle !== 0) {
       const chin = top + (edge.length - 1) * step;
       const expected = (Math.abs(angle) === 45 ? 117.5 : 112.5) - (closed === 1 ? 2.5 : 0);
@@ -103,18 +101,16 @@ for (let [angle, closed, reference] of profiles) {
   });
 }
 
-// Beside the mouth nothing was measured: the cheek to 32 mm below the eye, then from 80 mm. There, her lips shut, the outline went in 3.8 mm at the corner
-// of the mouth and out again (the person, 2026-12-26, issue 2567: 「臉輪廓不順，看一下現在是轉幾度」, 46°); smiling it is one line. The same limits as the cheek's.
-const DENTED = '639516ca843261445a63600d2d903a73c10fc5920e8a5293e231753df188273b'; // the Luna there is now: mended by the next one (issue 2371); any other is held to it
-const { createHash } = await import('node:crypto'), { readFileSync } = await import('node:fs'), dented = createHash('sha256').update(readFileSync(new URL('../public/models/luna-v2.glb', import.meta.url))).digest('hex') === DENTED;
+// Beside the mouth, between the cheek (to 32 mm below the eye) and the chin (from 80 mm): one line, her lips shut too, with no dent at the corner of the
+// mouth (the person, 2026-12-26, issue 2567: 「臉輪廓不順，看一下現在是轉幾度」, 46°). The same limits as the cheek's.
 function beside(angle, closed) {
   const { edge } = contour({ angle, closed, top: 30, bottom: 82, step }); assert.ok(edge.every(Number.isFinite)); let back = 0, inner = -Infinity;
   for (const x of edge) { back = Math.max(back, inner - x); inner = Math.max(inner, x); } return { back, turn: sharpestTurn(edge) };
 }
 for (const angle of [40, 45, 46, -40, -45, -46]) test(`issue 2567: Luna ${angle}°: from the cheek past the corner of the mouth to the chin is one line, smiling and with her lips shut`, () => {
   const smile = beside(angle, .21), shut = beside(angle, 1); assert.ok(smile.back <= .5 && smile.turn <= 15, `smiling: out again ${smile.back.toFixed(2)} mm (limit 0.5), turn ${smile.turn.toFixed(1)}° (limit 15°)`);
-  const smooth = shut.back <= .5 && shut.turn <= 15; if (dented) return assert.ok(!smooth, 'the dent is what this measures'); assert.ok(smooth, `lips shut: out again ${shut.back.toFixed(2)} mm (limit 0.5), turn ${shut.turn.toFixed(1)}° (limit 15°)`);
+  const smooth = shut.back <= .5 && shut.turn <= 15; assert.ok(smooth, `lips shut: out again ${shut.back.toFixed(2)} mm (limit 0.5), turn ${shut.turn.toFixed(1)}° (limit 15°)`);
 });
 for (const angle of [50, 52, -50, -52]) test(`issue 2567: Luna ${angle}°: her lips shut, the outline beside the mouth is no rougher than when she smiles`, () => {
-  const smile = beside(angle, .21), shut = beside(angle, 1), smooth = shut.back <= Math.max(.5, smile.back) + .1 && shut.turn <= Math.max(15, smile.turn) + 1; if (dented) return assert.ok(!smooth); assert.ok(smooth, `lips shut: out again ${shut.back.toFixed(2)} mm, turn ${shut.turn.toFixed(1)}°; smiling ${smile.back.toFixed(2)} mm, ${smile.turn.toFixed(1)}°`);
+  const smile = beside(angle, .21), shut = beside(angle, 1), smooth = shut.back <= Math.max(.5, smile.back) + .1 && shut.turn <= Math.max(15, smile.turn) + 1; assert.ok(smooth, `lips shut: out again ${shut.back.toFixed(2)} mm, turn ${shut.turn.toFixed(1)}°; smiling ${smile.back.toFixed(2)} mm, ${smile.turn.toFixed(1)}°`);
 });
