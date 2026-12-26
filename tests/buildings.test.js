@@ -97,3 +97,6 @@ test('機器人訓練館: the robot breaks some eggs and puts the others whole o
   player.frame(3, .5); assert.equal(whole().length, 6); assert.ok(whole().every(x => x < .3), 'all on the left'); player.frame(29.9, .5);
   assert.equal(whole().length, 4); assert.equal(whole().filter(x => x > .5).length, 3, 'three on the right rack, one in her hands'); player.dispose(); rig.end();
 });
+test('issue 2438: only a new building leaves its picture in the folder: the beach\'s, drawn to compare with, made the check of one\'s own say no', () => {
+  assert.match(readFileSync(new URL('../scripts/building.mjs', import.meta.url), 'utf8'), /&& isNew\(\)\) \{ await mkdir\(new URL\('docs\/buildings\/'/);
+});

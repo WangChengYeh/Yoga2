@@ -78,9 +78,9 @@ const fullRequests = [], checks = [], fail = [], requests = [], badResponses = [
 // Each check carries when it was decided (the event chart of a run: scripts/test-timeline.py, issue 338).
 const startedAt = new Date().toISOString();
 let lastCheck = "start", away = false, wasAway = false; const aways = [];
-// The line on the lesson's panel that this is no medical advice: kept with the start button's word the first time it is really seen, nothing over it.
+// The line on the lesson's panel that this is no medical advice: kept with the start button's word the first time it is really seen, nothing over it. Fingers go through the line in the full screen (every phone), so for the look it takes them.
 const SAFETY_SEEN = `if(window===top&&!window.__safetyLook)window.__safetyLook=setInterval(()=>{const e=document.getElementById('stage-hint-message'),load=document.getElementById('loading');
-  if(!e||!load?.hidden||!/不是醫療建議/.test(e.textContent))return;const b=e.getBoundingClientRect(),top=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);
+  if(!e||!load?.hidden||!/不是醫療建議/.test(e.textContent))return;const b=e.getBoundingClientRect(),was=e.style.pointerEvents;e.style.pointerEvents='auto';const top=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);e.style.pointerEvents=was;
   if(!b.height||b.top<0||b.bottom>innerHeight||!(e.contains(top)||top?.contains(e)))return;
   window.__safetySeen={line:e.textContent,button:document.getElementById('play-label')?.textContent||''};clearInterval(window.__safetyLook);},200);`;
 const AWAY = `if(!window.__yoga2AwayTold){window.__yoga2AwayTold=true;const h=Object.getOwnPropertyDescriptor(Document.prototype,'hidden').get;let was=false;

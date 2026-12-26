@@ -6,15 +6,15 @@
 //   adjust.js     the person's turn, tilt and zoom, kept once (stageCamera.person)
 //   round-eyes.js how it is laid over every source's shot: round her eyes, the one rule (lay() below)
 // Reading (position, target, distances, projecting a point) is free: `camera` and `controls` are given for that.
-export * from './director.js?v=0.20.89';
-import { roundEyes, seen, fromEyes } from './round-eyes.js?v=0.20.89';
-import { PLAY_FOV, REACH } from './director.js?v=0.20.89';
-import { cameraZoom } from './camera-settings.js?v=0.20.89';
-import { createHeldShot, farFor, faceHigh, WHOLE, FAR } from './held-shot.js?v=0.20.89';
-import { createPersonAdjust, REACH_TIMES } from './adjust.js?v=0.20.89';
-export { roundEyes, changeTo, seen, FLOOR } from './round-eyes.js?v=0.20.89';
-export { REACH_TIMES, createPersonAdjust } from './adjust.js?v=0.20.89';
-export { createAutoFraming, createAvatarEnvelope, safeStageInsets, steadyInsets, observeStageInsets, INSET_HOLD_MS } from './framing.js?v=0.20.89';
+export * from './director.js?v=0.20.90';
+import { roundEyes, seen, fromEyes } from './round-eyes.js?v=0.20.90';
+import { PLAY_FOV, REACH } from './director.js?v=0.20.90';
+import { cameraZoom } from './camera-settings.js?v=0.20.90';
+import { createHeldShot, farFor, faceHigh, WHOLE, FAR } from './held-shot.js?v=0.20.90';
+import { createPersonAdjust, REACH_TIMES } from './adjust.js?v=0.20.90';
+export { roundEyes, changeTo, seen, FLOOR } from './round-eyes.js?v=0.20.90';
+export { REACH_TIMES, createPersonAdjust } from './adjust.js?v=0.20.90';
+export { createAutoFraming, createAvatarEnvelope, safeStageInsets, steadyInsets, observeStageInsets, INSET_HOLD_MS } from './framing.js?v=0.20.90';
 
 // A wall nearer than the shot wants: the lens widens, as far as a field this wide (degrees, up and down; the lesson's 12° lens
 // widened to 0.22 of itself, framing.js had it), whatever the lens is: the town's 35° widens less.
@@ -131,7 +131,7 @@ export function createStageCamera({ camera, controls = null }) {
       if (side !== undefined) { goal.turn = side; if (goal.distance > FAR) goal.distance = farFor(WHOLE, fov); goal.up = Math.max(-10, Math.min(25, goal.up)); }
       if (name === 'closeup') { goal.up = 0; goal.distance = farFor(faceHigh(camera.aspect), fov); } if (name === 'whole') { goal.up = Math.max(0, Math.min(10, goal.up)); goal.distance = farFor(WHOLE, fov); }
       for (const [k, v] of Object.entries(asked)) if (Number.isFinite(v)) goal[k] = v;
-      goal.turn = ((goal.turn + 180) % 360 + 360) % 360 - 180; goal.up = Math.max(-80, Math.min(89, goal.up)); goal.distance = Math.max(REACH.nearest, Math.min(Math.max(reach, goes), goal.distance));
+      goal.turn = ((goal.turn + 180) % 360 + 360) % 360 - 180; goal.up = Math.max(-80, Math.min(89, goal.up)); goal.distance = Math.max(REACH.nearest, Math.min(Math.max(reach, goes, closer < 1 ? was.distance : 0), goal.distance)); // farther is never nearer: how far the town goes changes with what is looked at, and from its farthest she came nearer each time
       if (was === own) this.person.held.change(goal, fov);
       else this.person.hold(createHeldShot({ heading: () => whom()?.heading ?? 0, from: { az: at.turn * Math.PI / 180 + whom().heading, el: at.up * Math.PI / 180, r: at.distance }, goal, fov, still }));
       return true;
