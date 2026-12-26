@@ -6,7 +6,7 @@ using Yoga2;
 // than the wait; a quick stop → start waits for the last one; many starts in a row: at most one running.
 static class RoundGateTest
 {
-    static void Check(bool ok, string what) { if (!ok) throw new Exception("FAIL: " + what); Console.WriteLine("ok: " + what); }
+    internal static void Check(bool ok, string what) { if (!ok) throw new Exception("FAIL: " + what); Console.WriteLine("ok: " + what); }
 
     static async Task<int> Main()
     {
@@ -42,6 +42,7 @@ static class RoundGateTest
         Check(SpeechErrors.OfRound("NetworkFailure") == "network" && SpeechErrors.OfLanguage("NetworkFailure") == "network", "no network: told as that");
         Check(SpeechErrors.OfRound("MicrophoneUnavailable") == "audio-capture" && SpeechErrors.OfLanguage("TopicLanguageNotSupported") == "language-not-supported", "no microphone, no such language");
         Check(SpeechErrors.OfRound("TimeoutExceeded") == "no-speech" && SpeechErrors.OfRound("Success") == "no-speech", "nothing said");
+        await RemoteTest.Run();
         return 0;
     }
 }

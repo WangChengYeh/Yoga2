@@ -67,5 +67,5 @@ test('issue 2399: mac/sign.sh signs a packed app, its library first and by the s
 test('issue 2411: Windows downloads only what the app\'s own list has; the iPhone\'s switch off ends the answer under way', () => {
   const win = text('windows/Yoga2/NativeLLM.cs').split('Task<(string, string)> Download(')[1].split('static long Size')[0]; assert.match(win, /Packed\.Value\.TryGetValue/); assert.doesNotMatch(win, /c\["(?:url|bytes|sha256)"\]/);
   assert.match(text('windows/Yoga2/Yoga2.csproj'), /llm-models\.json" LogicalName="llm-models\.json"/);
-  const stop = /private func stop\(\)[^\n]*/.exec(text('ios/Yoga2/RemoteServer.swift'))[0]; assert.match(stop, /live\.values\.forEach \{ \$0\.cancel\(\) \}/);
+  const stop = /private func stop\(\) \{[\s\S]*?\n    \}/.exec(text('ios/Yoga2/RemoteServer.swift'))[0]; assert.match(stop, /live\.values\.forEach \{ \$0\.cancel\(\) \}/);
 });

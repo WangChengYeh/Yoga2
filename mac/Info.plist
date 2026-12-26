@@ -17,8 +17,9 @@
   <key>NSHumanReadableCopyright</key><string>© 2026 Yoga2</string>
   <key>ITSAppUsesNonExemptEncryption</key><false/>
   <key>LSArchitecturePriority</key><array><string>arm64</string></array>
-  <key>NSCameraUsageDescription</key><string>Yoga 3D City 用相機看你的姿勢、給提示；畫面只在這台 Mac 上處理。</string>
-  <key>NSMicrophoneUsageDescription</key><string>Yoga 3D City 用麥克風聽你說話，讓你站在遠處用說的操作。</string>
+  <key>NSCameraUsageDescription</key><string>Yoga 3D City 用相機看你的姿勢、給提示；畫面在這台 Mac 上處理。只有你自己打開「讓 AI 操作」並同意後，才會給你連上的 AI。</string>
+  <key>NSLocalNetworkUsageDescription</key><string>你打開「讓 AI 操作」後，同一個網路裡、有 key 的 AI 才能操作這個 App。</string>
+  <key>NSMicrophoneUsageDescription</key><string>Yoga 3D City 用麥克風聽你說話，讓你站在遠處用說的操作。只有你自己打開「讓 AI 操作」並同意後，辨識出來的字才會給你連上的 AI。</string>
   <key>NSSpeechRecognitionUsageDescription</key><string>Yoga 3D City 把你說的話轉成文字交給 AI 教練；可以的話在這台 Mac 上辨識。</string>
 </dict>
 </plist>

@@ -21,6 +21,7 @@ public sealed class MainForm : Form
     readonly string[] args;
     SpeechBridge? speech;
     NativeLLM? llm;
+    RemoteBridge? remote;
     /// Model files: put there by hand, or downloaded by the native AI (NativeLLM.cs).
     public static readonly string ModelFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Yoga2", "models");
 
@@ -88,19 +89,22 @@ public sealed class MainForm : Form
 
         speech = new SpeechBridge(core, this);
         // The AI runs natively (LiteRT-LM, litert-lm.dll) behind window.__yoga2NativeLLM; its
-        // messages start with "llm:", the rest are speech recognition.
+        // messages start with "llm:"; those with no name before them are speech recognition's.
         llm = new NativeLLM(core, this, models);
         int test = Array.IndexOf(args, "--self-test");
         if (test >= 0) { llm.NeverDownload = true; llm.ForgetFailures(); }
+        // An AI works the app (issue 2783, docs/REMOTE.md); its messages start with "remote:".
+        remote = new RemoteBridge(core, this, "https://" + Host, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Yoga2", "remote"));
         FormClosing += (_, _) => llm.Leaving();
+        FormClosed += (_, _) => remote.Close();
         core.WebMessageReceived += (_, e) =>
         {
             string message = e.TryGetWebMessageAsString();
-            if (message.StartsWith("llm:")) llm.Receive(message[4..]); else speech.Receive(message);
+            if (message.StartsWith("llm:")) llm.Receive(message[4..]); else if (message.StartsWith(RemoteBridge.Prefix)) remote.Receive(message[RemoteBridge.Prefix.Length..], e.Source); else speech.Receive(message);
         };
         string flags = "window.__yoga2AIControl=true;window.__yoga2App='windows';" +
                        "window.Yoga2SpeechNative={post:s=>window.chrome.webview.postMessage(s)};";
-        await core.AddScriptToExecuteOnDocumentCreatedAsync(flags + $"window.__yoga2LocalModels={localModels};" + EmbeddedText("speech-shim.js") + NativeLLM.PageScript(EmbeddedText("llm-shim.js")));
+        await core.AddScriptToExecuteOnDocumentCreatedAsync(flags + $"window.__yoga2LocalModels={localModels};" + EmbeddedText("speech-shim.js") + RemoteBridge.PageScript + NativeLLM.PageScript(EmbeddedText("llm-shim.js")));
 
         int i = Array.IndexOf(args, "--self-test");
         if (i >= 0 && i + 1 < args.Length) _ = new SelfTest(core, args[i + 1], this).RunAsync();

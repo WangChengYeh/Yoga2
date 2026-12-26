@@ -11,7 +11,7 @@ const NAME = 'yoga-3d-city';
 const INSTRUCTIONS = '這是 Yoga 3D City，手機上的 3D 瑜伽教練，和一座有十幾關的小鎮。第一次連上，先用 how_to_play 讀怎麼玩（只要一次），再用 get_state 看現在在哪。可以上課、看姿勢、帶教練逛小鎮、換教練和衣服；專家可以用說的改教練的姿勢，也可以用說的加一堂課。要連著做好幾件用 do_steps，要去哪裡先看 get_map。你負責聽使用者要什麼、變成指令；要對使用者說的話用 say 交給教練說，不要自己出聲。使用者說痛、暈或不舒服，先 pause，請使用者休息。使用者同意過把 App 的資料給你，包含相機畫面：只在幫忙時拿，不要存。';
 
 /** The guide an AI reads first: made from the list, so it cannot say something else than the app does. */
-export function agentGuide({ groups = REMOTE_GROUPS, version = '' } = {}) {
+export function agentGuide({ groups = REMOTE_GROUPS, version = '', computer = false /* the Mac or the Windows app */ } = {}) {
   const args = s => { const all = Object.entries(s.properties); return all.length ? all.map(([name, p]) => `\`${name}\`${(s.required || []).includes(name) ? '' : '（可不寫）'}：${p.enum ? p.enum.join('、') : p.minimum !== undefined ? `${p.minimum} 到 ${p.maximum}` : p.type === 'boolean' ? 'true 或 false' : '文字'}`).join('；') : '—'; };
   const table = g => `### ${g.name}\n\n| 指令 | 做什麼 | 參數 |\n|---|---|---|\n${g.tools.map(t => `| \`${t.name}\` | ${t.description} | ${args(t.inputSchema)} |`).join('\n')}\n`;
   return `# Yoga 3D City：給 AI 的操作說明${version ? `（${version}）` : ''}
@@ -26,7 +26,7 @@ export function agentGuide({ groups = REMOTE_GROUPS, version = '' } = {}) {
 - **只有一個在聽。** 使用者讓你進來時，App 的相機和麥克風就關掉了，他同意才會再開：要看他的姿勢用 \`ask_camera_on\`，要 App 聽他說話用 \`set_microphone\`，教練會請他自己按，不會跳出視窗。也可以用 \`set_local_ai\` 關掉 App 自己的 AI，不然兩邊都會回答。
 - **使用者同意過把資料給你**：相機看到的、姿勢、說過的話、課程。相機畫面是真的人，只在要看動作時拿，不要存、不要傳給別人。App 會讓使用者看到你在拿。
 - 不確定現在在哪，先用 \`get_state\`。做完一件事也用它確認。
-- App 要在手機的畫面上才有回應；手機鎖住或切到別的 App 就連不到。換課程會重新載入頁面，等 5 到 20 秒再試。
+- ${computer ? 'App 開著就有回應，使用者在看別的視窗也可以。視窗縮到最小或整個被蓋住時，課和表演會停著等，相機也關著：先用 \`get_state\` 看 \`window_hidden\`，是 true 就用說的請使用者把 App 放到看得到的地方。' : 'App 要在手機的畫面上才有回應；手機鎖住或切到別的 App 就連不到。'}換課程會重新載入頁面，等 5 到 20 秒再試。
 - 瑜伽是運動：使用者說痛、暈或不舒服，先 \`pause\`，請使用者休息，不要繼續。
 
 ## 怎麼連
@@ -66,8 +66,8 @@ export function onlySetsUp({ method, path = '', body } = {}) {
   if (method !== 'POST' || String(path).split(/[?#]/)[0] !== '/mcp') return false;
   try { return /^(?:initialize|ping|server\/discover|tools\/list|events\/list|notifications\/.*)$/.test(JSON.parse(body).method); } catch { return false; }
 }
-/** events: remote-events.js, or null: then the extension is not offered. */
-export function createRemoteHttp({ commands, version = '', events = null }) {
+/** events: remote-events.js, or null: then the extension is not offered. words(text): how this device is called (devices/platform ofDevice); computer: the Mac or the Windows app. */
+export function createRemoteHttp({ commands, version = '', events = null, words = text => text, computer = false }) {
   const json = (status, value, headers) => ({ status, type: JSON_TYPE, body: JSON.stringify(value), ...(headers ? { headers } : {}) });
   const STATUS = { unknown: 404, arguments: 400, now: 409, failed: 500 }, serverInfo = { name: NAME, version: version || '0' };
   const plain = r => (r.ok ? { ok: true, ...(r.text ? { text: r.text } : {}), ...(r.data === undefined ? {} : { data: r.data }) } : { ok: false, error: r.error });
@@ -81,7 +81,7 @@ export function createRemoteHttp({ commands, version = '', events = null }) {
     if (method !== (tool ? 'POST' : 'GET')) return json(405, { ok: false, error: `這裡只收 ${tool ? 'POST' : 'GET'}。` }, { Allow: tool ? 'POST' : 'GET' });
     if (read) return answer(await commands.call(read, {}));
     if (path === '/tools') return json(200, { tools: commands.list() });
-    if (!tool) return { status: 200, type: 'text/markdown; charset=utf-8', body: agentGuide({ version, ...(commands.groups ? { groups: commands.groups() } : {}) }) };
+    if (!tool) return { status: 200, type: 'text/markdown; charset=utf-8', body: words(agentGuide({ version, computer, ...(commands.groups ? { groups: commands.groups() } : {}) })) };
     let args = {}; if (body?.trim()) try { args = JSON.parse(body); } catch { return json(400, { ok: false, error: '內容不是 JSON。' }); }
     return answer(await commands.call(tool, args));
   }
@@ -104,8 +104,8 @@ export function createRemoteHttp({ commands, version = '', events = null }) {
     }
     const good = (result, keep) => json(200, { jsonrpc: '2.0', id, result: now ? { resultType: 'complete', ...result, ...(keep ? { ttlMs: 60000 /* an app that was updated has others: an hour of the old list was an hour without the new commands */, cacheScope: 'private' } : {}), _meta: { [`${META}serverInfo`]: serverInfo } } : result });
     switch (what) {
-      case 'initialize': return good({ protocolVersion: MCP_BEFORE.includes(params.protocolVersion) ? params.protocolVersion : MCP_BEFORE[0], capabilities: { tools: {} }, serverInfo, instructions: INSTRUCTIONS });
-      case 'server/discover': return good({ supportedVersions: [MCP_NOW], capabilities: { tools: {}, ...(events ? { extensions: { [`${META}events`]: {} } } : {}) }, instructions: INSTRUCTIONS }, true);
+      case 'initialize': return good({ protocolVersion: MCP_BEFORE.includes(params.protocolVersion) ? params.protocolVersion : MCP_BEFORE[0], capabilities: { tools: {} }, serverInfo, instructions: words(INSTRUCTIONS) });
+      case 'server/discover': return good({ supportedVersions: [MCP_NOW], capabilities: { tools: {}, ...(events ? { extensions: { [`${META}events`]: {} } } : {}) }, instructions: words(INSTRUCTIONS) }, true);
       case 'ping': return good({});
       case 'tools/list': return good({ tools: commands.list() }, true);
       case 'tools/call': {
