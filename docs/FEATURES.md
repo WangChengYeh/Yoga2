@@ -26,7 +26,7 @@
 | 上面一條：兩個分數、麥克風、相機、聲音、離開／進入瑜伽館（關卡裡是「回地圖」）、⋯ | `src/index.html`、`src/flow/level-panel.js`、`src/devices/bars/` | 一樣 | MODULES.md（畫面的原則） | `bars`、`level-panel`、`touch-size-1599`（比對文字）；完整 1599 |
 | 下面一條：課程名稱、開始帶練／暫停／繼續；上一行是提示或字幕 | `src/coach/lesson/panel.js`、`src/devices/bars/hint.js` | 一樣 | MODULES.md | `hint-display`、`controls-at-bottom`；完整 583 |
 | 轉、縮放鏡頭：一指轉、兩指或滾輪縮放、點兩下還原；暫停時也可以 | `src/devices/touch/camera-gestures.js`、`src/devices/stage-camera/round-eyes.js` | 一樣 | RULES.md（鏡頭） | `camera-gestures`、`round-eyes`、`scene-reset`、`stage-gestures`；完整 241、305、579 |
-| 自動取景：上課時把她整個人框在畫面裡，起身、張開手時鏡頭慢慢起步、慢慢停；鏡頭前 2 公尺內有欄杆或繩子，就站到它前面 | `src/devices/stage-camera/framing.js`、`src/coach/show/way-back.js` | 一樣 | PLAY_LEVELS.md、MODULES.md | `auto-framing`、`steady-insets`、`way-back`、`place-behind`；完整 457 |
+| 自動取景：上課時把她整個人框在畫面裡，起身、張開手時鏡頭提早 3 秒開始，一次慢慢退完（`LEAD`）；鏡頭前 2 公尺內有欄杆或繩子，就站到它前面 | `src/devices/stage-camera/framing.js`、`src/coach/show/way-back.js` | 一樣 | PLAY_LEVELS.md、MODULES.md | `auto-framing`、`steady-insets`、`way-back`、`place-behind`；完整 457 |
 | 螢幕不要睡：上課、看表演時不暗下來；選單開著或表演暫停時照手機的設定 | `src/devices/display/awake.js` | 網頁和 Windows 用 Wake Lock；iPhone、Mac、Android 由 App 做 | RULES.md | `awake`、`awake-platforms` |
 | 暫停：選單開著、她在回答、看小貓、切到背景時，課、表演、音樂、她的話一起停；從背景回來，課要按「繼續」，表演自己接著演 | `src/flow/pause.js`、`src/flow/pause-parts.js`、`src/devices/display/front.js` | App：聆聽本來開著，回來會再開 | RULES.md、MODULES.md（暫停模組） | `pause`、`lesson-after-pause`、`front`、`default-media` |
 | 重新開頁面：記得在小鎮哪裡（每個地方都記）、街景朝哪邊、鏡頭轉到哪 | `src/devices/code/index.js` | 一樣 | RULES.md | `code-files`、`wardrobe` |
@@ -166,7 +166,7 @@ AI 可以選的指令是 `voice-controls.js` 的 `AI_COMMANDS`（32 個，含十
 | 持續姿勢偏差時，AI 補充說明（預設 20 秒一次） | `src/coach/talk/hint-speech.js` | 沒有 AI、或這台裝置回答超過 1 秒就沒有 | HINT_STATE.md | `hint-speech` |
 | 回報這句：按兩次，把教練最後那句回答公開回報 | `src/flow/report-panel.js` | 一樣 | STORE_ANDROID.md、`privacy.html` | `report-panel`、`report-answer-size` |
 | 教練說話 | `src/devices/sound-out/speaker.js`、`src/coach/talk/lines.js` | 網頁、Mac、Windows：瀏覽器或 WebView 的聲音。iPhone、Android：App 播放。沒有中文語音會說去哪裡下載 | ARCHITECTURE.md | `voice-session`、`lines`、`android-voice`、`tts-shim`；自測「speech output …」 |
-| 聲音按鈕：關掉就全部沒聲音，會記住 | `src/devices/sound-out/wish.js` | 一樣 | MODULES.md | `sound-wish`、`sound-out`；完整 219 |
+| 聲音按鈕：關掉就全部沒聲音，會記住；AI 只關教練或只關音樂時有「–」的記號，按一下兩個都回來 | `src/devices/sound-out/wish.js` | 一樣 | MODULES.md | `sound-wish`、`sound-out`；完整 219 |
 | 麥克風按鈕：可以單獨關；相機關了它也關；相機被拒絕或找不到時它也有驚嘆號，因為聽不到 | `src/flow/default-media.js` | 一樣 | README.md | `default-media`；完整 1428 |
 | 表演的配樂；她說話時音樂讓開 | `src/devices/sound-out/music.js`、`floor.js` | iPhone 要先點過畫面才有聲音 | MODULES.md、SHOW_CHECKLIST.md | `sound-unlock`、`story-sound`；完整「its sound plays」；`scripts/check-shows.mjs` |
 | 來電或別的 App 通話時不聽，音量放回去；告訴網頁；不要音訊焦點 | `PhoneCall.java`、`CallAudio.java`、`SoundBridge.java` | 只有 Android App | VOICE.md | `phone-call`、`call-release` |

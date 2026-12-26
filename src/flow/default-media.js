@@ -1,9 +1,9 @@
-import { frontOf } from '../devices/display/front.js?v=0.20.92';
-import { coachCalled, spaced } from '../coach/model/coaches.js?v=0.20.92';
-import { mediaActions, mediaWishStore, deviceLook, MIC_KEY } from '../devices/platform/media-wish.js?v=0.20.92';
-import { onDocument } from '../devices/touch/index.js?v=0.20.92';
-import { el } from '../devices/display/dom.js?v=0.20.92';
-import { canOpenSettings, openSettings } from '../devices/platform/permission-help.js?v=0.20.92';
+import { frontOf } from '../devices/display/front.js?v=0.20.93';
+import { coachCalled, spaced } from '../coach/model/coaches.js?v=0.20.93';
+import { mediaActions, mediaWishStore, deviceLook, MIC_KEY } from '../devices/platform/media-wish.js?v=0.20.93';
+import { onDocument } from '../devices/touch/index.js?v=0.20.93';
+import { el } from '../devices/display/dom.js?v=0.20.93';
+import { canOpenSettings, openSettings } from '../devices/platform/permission-help.js?v=0.20.93';
 // Camera and microphone follow the person's wish (issue 219, media-wish.js): one wish for both,
 // saved; checked now, on every return to the front, and every few seconds. The person's camera and
 // microphone buttons turn that one wish over. Refused permission leaves the wish on: the button shows a mark, and
@@ -12,7 +12,7 @@ const REFUSED=['NotAllowedError','SecurityError','PermissionDeniedError'];
 /** No camera to open: asked again only when the person turns it on or comes back (one may be plugged in by then), not every few seconds (issue 2122). */
 const MISSING=['NotFoundError','OverconstrainedError'];
 const who=()=>spaced(coachCalled()).trimStart(),hi=()=>`和${spaced(coachCalled())}打招呼`;
-export function setupDefaultMedia({outside=()=>false /* another AI may operate the app (flow/remote.js): a lesson may be its doing */,playing=()=>true /* the lesson goes on after a press of 「開始帶練」/「暫停」 */,need=()=>({camera:true,mic:true}) /* does the program have a use for them now? */,soundWanted=()=>true,micAsked=()=>{} /* the person's own press for the microphone */,checked=()=>{} /* the wish was looked at: turned on just now, back in front, every few seconds */,micOff=()=>{} /* the app gives the microphone back (devices/platform/sound-session.js) */,document,camera,voice,onError=()=>{},wishStore=mediaWishStore(undefined,undefined,false) /* not asked for until the person says: media-wish.js */,micStore=mediaWishStore(undefined,MIC_KEY),everyMs=3000,setInterval=globalThis.setInterval}){
+export function setupDefaultMedia({outside=()=>false /* another AI may operate the app (flow/remote.js): a lesson may be its doing */,playing=()=>true /* the lesson goes on after a press of 「開始帶練」/「暫停」 */,need=()=>({camera:true,mic:true}) /* does the program have a use for them now? */,soundWanted=()=>true,soundLacks=()=>null /* 'coach' or 'music': the AI has that one off, the other is heard */,micAsked=()=>{} /* the person's own press for the microphone */,checked=()=>{} /* the wish was looked at: turned on just now, back in front, every few seconds */,micOff=()=>{} /* the app gives the microphone back (devices/platform/sound-session.js) */,document,camera,voice,onError=()=>{},wishStore=mediaWishStore(undefined,undefined,false) /* not asked for until the person says: media-wish.js */,micStore=mediaWishStore(undefined,MIC_KEY),everyMs=3000,setInterval=globalThis.setInterval}){
  const audioRetry=el(document, 'audio-retry'),hello=el(document, 'coach-hello'),root=el(document, 'media-startup'),button=el(document, 'media-start'),status=el(document, 'media-start-status');
  let attempted=false,disposed=false;
  /** The camera cannot be had: the person's mouth is not seen, so nothing said is heard (devices/mic/rules.js, rule 2). */
@@ -28,8 +28,8 @@ export function setupDefaultMedia({outside=()=>false /* another AI may operate t
   button.textContent='啟用相機與語音';
   // The three device buttons in the top bar: the person's wish, and a mark when the system has not given the permission.
   const blocked=REFUSED.includes(c.error),missing=MISSING.includes(c.error),deaf=unseen();voice.cameraGone?.(deaf);
-  const looks={'camera-toggle':deviceLook({wish:wishStore.value,open:Boolean(c.open),denied:blocked,unsupported:Boolean(c.unsupported)||missing}),'mic-toggle':deviceLook({wish:wishStore.value&&micStore.value,open:Boolean(v.active)&&!deaf,denied:Boolean(v.denied)||deaf,unsupported:v.phase==='unsupported'}),'sound-toggle':deviceLook({wish:soundWanted()!==false,open:!v.outputBlocked,denied:Boolean(v.outputBlocked)})};
-  for(const [id,look] of Object.entries(looks)){const b=el(document,id);if(b){(b.dataset||(b.dataset={})).look=look;b.setAttribute?.('aria-pressed',String(look==='on'));b.setAttribute?.('aria-label',`${{'camera-toggle':'相機','mic-toggle':'麥克風','sound-toggle':'聲音'}[id]}${look==='blocked'?id==='camera-toggle'&&missing?'（找不到相機）':id==='mic-toggle'&&deaf&&!v.denied?'（相機沒開，聽不到）':'（未取得權限）':''}`); /* #1588: a refused one is not on */if(id==='camera-toggle')b.textContent=look==='off'?'開啟相機':'關閉相機';}}
+  const looks={'camera-toggle':deviceLook({wish:wishStore.value,open:Boolean(c.open),denied:blocked,unsupported:Boolean(c.unsupported)||missing}),'mic-toggle':deviceLook({wish:wishStore.value&&micStore.value,open:Boolean(v.active)&&!deaf,denied:Boolean(v.denied)||deaf,unsupported:v.phase==='unsupported'}),'sound-toggle':deviceLook({wish:soundWanted()!==false,open:!v.outputBlocked,denied:Boolean(v.outputBlocked)})},lacks=soundLacks();if(lacks&&looks['sound-toggle']==='on')looks['sound-toggle']='part';
+  for(const [id,look] of Object.entries(looks)){const b=el(document,id);if(b){(b.dataset||(b.dataset={})).look=look;b.setAttribute?.('aria-pressed',look==='part'?'mixed':String(look==='on'));b.setAttribute?.('aria-label',`${{'camera-toggle':'相機','mic-toggle':'麥克風','sound-toggle':'聲音'}[id]}${look==='part'?lacks==='music'?'（音樂關著）':'（教練關著）':look==='blocked'?id==='camera-toggle'&&missing?'（找不到相機）':id==='mic-toggle'&&deaf&&!v.denied?'（相機沒開，聽不到）':'（未取得權限）':''}`); /* #1588: a refused one is not on */if(id==='camera-toggle')b.textContent=look==='off'?'開啟相機':'關閉相機';}}
  }
  function prime(event){if(event?.target?.closest?.('#media-start, #coach-hello, #audio-retry, #voice-stop, #voice-output, #guidance-toggle, #stage-play, #play, #restart, [data-voice-text], #voice-form'))return;if(disposed||document.hidden)return;try{if(event)voice.prepareAudio?.();else voice.primeAudio?.();}catch(error){onError(error);}}
  let holdMic=false,cameraTried=0,micTried=0,tappedAt=-Infinity,retryNext=false,refused=false /* 「不允許」 in answer to a tap of the person's */;
@@ -82,6 +82,7 @@ export function setupDefaultMedia({outside=()=>false /* another AI may operate t
   if(on){tappedAt=Date.now();cameraTried=micTried=0;retryNext=true;}
   check();
  }
+ let pressed=()=>{}; // told of each press of the person's own on the microphone (flow/remote.js: theirs from then on, not the AI's to give back)
  // The microphone's own switch, under the camera's (issue 1428: 「Camera 開，麥克風開或關，camera 關，麥克風就關」): with the camera
  // on it turns the microphone alone; with the camera off, turning it on turns both on (the microphone is read only while the camera sees the mouth).
  function setMic(on){
@@ -105,7 +106,7 @@ export function setupDefaultMedia({outside=()=>false /* another AI may operate t
  // begun() is called from the animation loop, not a tap (#1664): the wish, but no tappedAt — a camera the iPhone blocks for want of
  // a tap is not the person's 「不允許」.
  const begunNoTap=()=>{if(disposed||wishStore.decided!==false||outside())return;wishStore.set(true);refused=false;cameraTried=micTried=0;retryNext=true;check();};
- for(const id of ['mic-toggle','voice-toggle'])el(document,id)?.addEventListener('click',()=>{if(refusedTap('mic-toggle'))return;const on=!(wishStore.value&&micStore.value);setMic(on);if(on)micAsked();});
+ for(const id of ['mic-toggle','voice-toggle'])el(document,id)?.addEventListener('click',()=>{if(refusedTap('mic-toggle'))return;pressed();const on=!(wishStore.value&&micStore.value);setMic(on);if(on)micAsked();});
  onDocument(document,'click',event=>{prime(event);retryInTap(event);},{capture:true});
  // Any tap: what the wish wants but is closed is started inside the tap, where iPhone allows it (a
  // start outside a tap was refused, or the system closed it). A refusal here is the person's own.
@@ -131,6 +132,7 @@ export function setupDefaultMedia({outside=()=>false /* another AI may operate t
  const timer=setInterval?.(()=>{if(!document.hidden)check();},everyMs);timer?.unref?.(); // (Node tests: do not keep the process alive)
  refresh();start();
  return {refresh,start,check,set,setMic,setCamera,
+  onPerson(tell){pressed=tell;},/** 「停止聆聽」: said, as good as the button. */ stopListening(){pressed();setMic(false);},
   /** The microphone's own wish, whatever the camera's is; keepMic: put back as it was, without turning the camera on (flow/remote.js). */
   get micOwn(){return micStore.value;},keepMic(on){if(disposed)return;micStore.set(on);check();},
   /** A lesson has begun, however it was started: while the person has not said yet, that is the wish (media-wish.js). */

@@ -8,7 +8,7 @@
 
 | 誰 | 負責 | 裝置 |
 |---|---|---|
-| Agent 1（Avatar agent） | iPhone、四個 App 共用的程式（瑜伽動作以外的 `src/`）、網頁版專屬的部分（網頁版才有的自訂、上傳、下載、網路 AI、社群）、測試、CI、文件；合併各 agent 的 PR；**只有它發版**（網頁版也是） | iPhone、iPhone／iPad 模擬器、Mac 版 App、這台 Mac 的瀏覽器（Chrome、Safari／WebKit，含手機大小）、GitHub 的雲端機器、Windows 的兩種測法 |
+| Agent 1（Avatar agent） | iPhone、四個 App 共用的程式（瑜伽動作以外的 `src/`）、網頁版專屬的部分（網頁版才有的自訂、上傳、下載、網路 AI、社群）、測試、CI、文件；GitHub 的合併設定；**只有它發版**（網頁版也是） | iPhone、iPhone／iPad 模擬器、Mac 版 App、這台 Mac 的瀏覽器（Chrome、Safari／WebKit，含手機大小）、GitHub 的雲端機器、Windows 的兩種測法 |
 | Agent 2 | Android 原生（`android/`）；兩支 Android 手機上的測試，網頁和 App 都是 | 兩支 Android 手機（OnePlus、Pixel 7，只有它用）、Android 模擬器 |
 | Agent 3 | **內容的正確**（人 2026-12-25：「Agent 3 就是負責內容的正確」）：人看到、聽到、跟著做的東西對不對。瑜伽動作：找可靠的教學資料，一個一個核對每個動作的進入、停留、離開、呼吸、口令、注意事項和三位教練的姿勢，修到對（`src/courses/`、`course-packs/`、姿勢的程式、[POSE_REVIEW.md](POSE_REVIEW.md)）。教練的模型（人 2026-12-25：「Agent 1 就是太忙，agent 3 幫忙GLB 的事」）：把要改的寫進 issue，新版照 [GLB_CHANGE.md](GLB_CHANGE.md) 檢查；**模型由 ChatGPT 改，Agent 3 不改；合併和發版是 Agent 1** | 這台 Mac 的瀏覽器，只用來看動作（`npm run test:pose-review`、`npm run test:pictures`）；不碰手機 |
 | ChatGPT | **只做 3D GLB，和產生 GLB 的程式**（人 2026-12-26：「ChatGPT 只出 3D GLB 以及出3DGLB 的script」）：Luna 等教練的模型、做模型的程式（`tools/coach-glb/`）、Cosplay 館把玩家照片做成 GLB 的那段（範圍見 `AGENTS.md`）。說明文件、測試、檢查、參考圖和 App 都是我們的 agent 做。工作從標題有 `[ChatGPT]` 的 issue 來（第 20 條），自己檢查過才送 PR；**不合併、不發版** | 不碰手機，也不碰主機的啟動、網址和重開（那是 Claude 的） |
@@ -16,7 +16,8 @@
 
 怎麼合作（人 2026-12-25：「你怎么跟底下的 Cloud Code 的 agent 合作，你怎么跟 Chat GPT 合作，哦，没有合作就没有生产力呀」「主要在分工里怎么分工，没写哦」；語音辨識，Cloud Code 就是 Claude Code）：
 
-- **交給 Claude 的 agent**：統籌的 Claude 開 issue 或直接傳訊息，寫明誰做、做完長什麼樣子；做的人開 PR，Agent 1 合併。
+- **交給 Claude 的 agent**：統籌的 Claude 開 issue 或直接傳訊息，寫明誰做、做完長什麼樣子；做的人開 PR，自己按自動合併（第 3 條）。
+- **每則 issue 都標清楚由誰修**（人 2026-12-26：「谁应该修哪一个…在 GitHub 上就把它 assign 给某个人」）：agent 沒有自己的 GitHub 帳號，不能用 assign，所以用標籤 `Agent 1`、`Agent 2`、`Agent 3`、`ChatGPT`、`Gemini`，一則一個。新開的也一樣，開的人當場標好；改由別人做就換標籤。每個 agent 看自己的標籤就知道要做哪些。
 - **交給 ChatGPT**：開標題有 `[ChatGPT]` 的 issue，要求寫在內文；人叫它「去看 GitHub」，它就去做；PR 上再檢查一次才合併（教練的模型是 Agent 3 檢查，主機程式是 Agent 1；合併都是 Agent 1）。
 - **誰發現問題誰寫下來**，交給負責的人，不自己改別人的部分。
 
@@ -39,7 +40,9 @@
 
 1. **先用網頁版修和驗證**：所有 issue 先在網頁版修、在瀏覽器確認，不等手機。
 2. **CI 只跑網頁版**：不在 CI 編譯 iPhone、Mac、Android App；App 在發版時在 Mac 上建置。
-3. **CI 過就合**：PR 不等完整測試（full test），也不等手機實測。手機實測在合併、發版之後，有問題再開新的 PR。整個 App 的檢查（whole-app）在合併後的 `main` 上跑，失敗就修。
+3. **CI 過就自動合併**（人 2026-12-26：「把 GitHub 上的 PR 改成 auto merge」）：開 PR 的 agent 自己按 `gh pr merge <PR> --auto --squash --delete-branch`，`build` 過了 GitHub 就合進去，不用等誰。`build` 是 `main` 的必過檢查，單元測試、語法、主機測試和打包都過才算過（`.github/workflows/pages.yml`）；沒過就合不進去，不用 `--admin` 跳過。
+   - **不按自動合併的**：外人的 PR（第 10 條）；換教練模型的，要 ChatGPT 和 Agent 3 都檢查過才按（第 21 條）；商店截圖和別的要給人看過才定的；發版的版號 PR（第 4 條的腳本自己合）。
+   - PR 不等完整測試（full test），也不等手機實測。手機實測在合併、發版之後，有問題再開新的 PR。整個 App 的檢查（whole-app）在合併後的 `main` 上跑，失敗就修。
 4. **排隊的 PR 先全部合完，再一次發版**（人：「先合完再發版」），不是合一個發一次。發版只有一種做法（#1780）：Agent 1 把版號放在最後一個 PR 上（`scripts/merge-release.sh <分支> X.Y.Z`，版號和程式一次合併，#1666），CI 過就合，接著發網頁版；沒有改動可帶時才用 `scripts/release.sh X.Y.Z --bump` 另開版號 PR。版號 PR 一樣是 CI 過由 Agent 1 合，不等人。
 5. **網頁版發版不等完整測試**：`scripts/release.sh X.Y.Z --publish --web` 只跑單元測試。
 6. **完整測試放最後，一次、徹底**：修 issue 的時候不跑；所有 issue 都修完、合併、發網頁版之後才跑，而且要徹底（`scripts/release-test.mjs` 手機和桌面大小、Chrome 和 Safari／WebKit、隨機的人、反覆跑）。發現問題開新的 issue 再修。
@@ -71,7 +74,7 @@
     - **ChatGPT 有問題**寫在 issue 留言，由 Claude 改內文來回答；只有要做成什麼樣子才問人。人說的「可以」「重做」只有人自己能說，誰都不能替他登記。
     - **Agent 1 每 10 分鐘巡一次**：看球在 Claude 手上的 `[ChatGPT]` issue 和 ChatGPT 新開的 PR，看到就開始檢查，不等人通知。
     - 只有真的要 ChatGPT 做的才加，也就是 GLB 和產生 GLB 的程式；文件、測試、參考圖、App 不掛 `[ChatGPT]`（人 2026-12-26：「Cosplay 的參考圖不是ChatGPT 要修」）。一則裡兩種都有就拆開。改成別人做，標題就拿掉。
-21. **換教練的模型，兩邊都檢查過才合併**（人 2026-12-25：「从 ChatGPT 就应该要 check，然后 check 过了才可以上来。上来之后，你这边主端还是要再 check 一下，然后两边都过了就可以再进去」）：ChatGPT 送 PR 前自己先跑，結果附在 PR；PR 上 Agent 3 再跑一次；兩邊都過就由 Agent 1 直接合併，不等人點頭（沒全過，但比線上好、沒有壞掉的，也一樣：Agent 3 換好准許的那一格就請 Agent 1 合併發網頁版，做完說一聲，人 2026-12-26，做法在 [GLB_CHANGE.md](GLB_CHANGE.md)），合併後把前後對照圖給人看（人 2026-12-25：「之前说好要我点了，后来不是有改正吗？」）。ChatGPT 不自己合併；合併到 `main`，網頁就會換成新的。（主機程式的 PR 不在此限，照第 11 條。）跑哪些見 [GLB_CHANGE.md](GLB_CHANGE.md)。
+21. **換教練的模型，兩邊都檢查過才合併**（人 2026-12-25：「从 ChatGPT 就应该要 check，然后 check 过了才可以上来。上来之后，你这边主端还是要再 check 一下，然后两边都过了就可以再进去」）：ChatGPT 送 PR 前自己先跑，結果附在 PR；PR 上 Agent 3 再跑一次；兩邊都過就由 Agent 1 按自動合併，不等人點頭（沒全過，但比線上好、沒有壞掉的，也一樣：Agent 3 換好准許的那一格就請 Agent 1 合併發網頁版，做完說一聲，人 2026-12-26，做法在 [GLB_CHANGE.md](GLB_CHANGE.md)），合併後把前後對照圖給人看（人 2026-12-25：「之前说好要我点了，后来不是有改正吗？」）。ChatGPT 不自己合併；合併到 `main`，網頁就會換成新的。（主機程式的 PR 不在此限，照第 11 條。）跑哪些見 [GLB_CHANGE.md](GLB_CHANGE.md)。
 22. **重的工作，每個 agent 同時最多跑一個**（人 2026-12-25：「一个 agent 不能同时丢两个 make job」「两个 agent 各跑一个 job」）：自己的前一個跑完才開始下一個；不同的 agent 可以各跑一個。重的工作是：編譯或打包 App、開模擬器跑測試、完整測試（`scripts/release-test.mjs`）、姿勢圖和每個畫面的拍照。這台 Mac 只有 8 核、16 GB 記憶體，幾個重的疊在一起，負載曾到 54（2026-12-25 04:06）。
 
 程式的規則（以下各段）：程式裡每一件事只有**一條規則**，寫在**一個檔案**裡；其他地方只提供自己的資料（站在哪、多大、要說什麼），不另外寫一份。同一件事寫了兩份，兩份遲早不一樣，人看到的就是 bug。
@@ -140,7 +143,7 @@
 |---|---|---|---|---|
 | **畫面上的介面** | 上面一條、下面一條，不長出新介面 | `devices/bars` | 要放的按鈕和字 | `tests/bars.test.js` |
 | **相機、麥克風、聲音三顆按鈕** | 按鈕顯示和切換的都是「人要不要」；系統不允許時按鈕加記號，點別處不會再問；再按一下，iPhone 和 Android App 帶人到手機設定（#1588），網頁、Mac、Windows 就關；回到 App 才再問一次 | `flow/default-media.js` | 無 | `tests/default-media.test.js` |
-| **受力點和用力的肌肉** | 上課時（也含暫停，從表演滑向墊子時就開始）畫在她身上，不寫字、不放卡片：**藍色圓圈**是身體壓在墊子上的地方，面積是那裡撐的體重（左右一起算：一邊的膝蓋碰到墊子、另一邊只高幾公釐，兩邊都算撐著；臀、胸、頭撐在身體中線上）；**黃、橘、深紅**是肌肉用力輕、中、重，越用力塊越大、越深；用到 11% 才畫（小腿前面的脛前肌 24%），畫了就留著，到不足 5% 才拿掉，她呼吸時不會一閃一閃；在身體背面的畫斜線。阿橘的尾巴不算肌肉，不畫。只畫 Luna 這個姿勢的估計，不說是人的身體。預設開，選單「受力點和肌肉」可以關，會記住 | `coach/body/marks.js`（數字：`coach/body/simulator.js`） | 哪塊肌肉在哪兩個關節之間、朝哪一面（`REGIONS`） | `tests/body-marks.test.js` |
+| **受力點和用力的肌肉** | 上課時（也含暫停，從表演滑向墊子時就開始）畫在她身上，不寫字、不放卡片：**藍色圓圈**是身體壓在墊子上的地方，跟著她的手腳走，面積是那裡撐的體重（左右一起算：一邊的膝蓋碰到墊子、另一邊只高幾公釐，兩邊都算撐著；臀、胸、頭撐在身體中線上）；**黃、橘、深紅**是肌肉用力輕、中、重，越用力塊越大、越深；用到 11% 才畫（小腿前面的脛前肌 24%），畫了就留著，到不足 5% 才拿掉，她呼吸時不會一閃一閃；在身體背面的畫斜線。阿橘的尾巴不算肌肉，不畫。只畫 Luna 這個姿勢的估計，不說是人的身體。預設開，選單「受力點和肌肉」可以關，會記住 | `coach/body/marks.js`（數字：`coach/body/simulator.js`） | 哪塊肌肉在哪兩個關節之間、朝哪一面（`REGIONS`） | `tests/body-marks.test.js` |
 | **會受傷的提醒畫在她身上** | 膝蓋內扣、前膝內倒、樹式踩膝蓋，字說的時候就畫：**✕** 在不對的關節，**白邊粗箭頭**指該往哪裡移，樹式多一個腳印；不寫字、不放卡片。畫在跟人照鏡子的那一邊；她轉到看得見箭頭的方向（多半是正面；戰士二式是前腳朝向手機），前膝的箭頭指向那隻腳的小趾側，那條腿的肌肉顏色先收起來。安全優先：「受力點和肌肉」關掉也畫。改好約一秒後消失（手機看得慢，就多等一兩次），暫停、換動作馬上消失；表演和小鎮裡不畫 | 現在是哪一個：`coach/watch/pose-compare.js`（`createWarningHold`）；畫：`coach/body/warning-marks.js` | 無 | `tests/warning-marks.test.js` |
 | **該著地的部位都著地** | 每個姿勢停住時，教法說該著地的部位（腳掌、腳背、膝蓋、手掌手指、額頭、大腿）用她自己的皮膚量，都貼在墊子上，也不陷進去；腳要踩在墊子上，寬站姿墊子橫放；動作中沒有部位一格跳超過 12 公分；四足跪姿時背凹下去、拱起來（貓牛式），手和膝蓋都留在原地，手臂往外斜一點，大腿差不多直立。下去墊子和起來時，撐著她的部位不滑：先是腳留在站的地方，手一碰到墊子就換手留在那裡，進每個姿勢都一樣，移動的是腳和身體。所以地板課她站在墊子靠前面的地方（墊子往後退多少，照每位教練趴下時的身長算），轉到側面、下去時，墊子的中間來到畫面中間。課程的角度照 Luna 寫，換成手腳長短不同的教練（阿橘、阿中、自己的模型），照他自己的長度調到一樣著地，深度前彎停在頭還沒碰到墊子的地方 | `coach/lesson/rig.js`（部位的厚度：`coach/body/mass.js`；墊子橫放：`matAcross`，`coach/lesson/course.js`；墊子往後退：`matBack`，擺到畫面中間：`placeStage`，`devices/display/stage.js`） | 姿勢的角度（教材包） | `tests/floor-contacts.test.js`、`tests/floor-hands.test.js` |
 | **聲音歸誰** | 一次只給一邊，她先說 | `devices/sound-out/floor.js` | 要說的話、要放的音樂 | `tests/sound-out.test.js` |
@@ -149,7 +152,7 @@
 | **什麼時候聽人說話** | 人要聽就一直聽，表演時也聽；相機看到嘴巴在動才算在說話，看嘴巴的時間跟著相機的快慢放長。只有一個例外：AI 在想的時候相機沒得看，她也沒出聲，聽到的就照收，但只有「暫停」這類指令會打斷，說到一半的字和閒聊都不會。她自己的聲音從麥克風傳回來的不算；她剛叫人說的話（「可以說「去健身房」」）和她唸的選項，她說完（0.6 秒）才開口的都算人說的，跟她的字一樣也算；她還在說的時候聽到，可能是她自己那一句被切成幾段，第一次不算，再說一次才算（「暫停」馬上算）。建築公司問「想蓋什麼樣的房子？」時就在聽，「我想一下」「好」和問題不算房子；「不要蓋了」「不要送」也不算，「不要屋頂」算；跟她說的話（「早安」「聽不懂」）也不算，她再問一次想蓋什麼，其他的馬上記下；問「我的房子蓋好了嗎」就回答；記下一句後，「改成…」「我要加…」加在後面，說另一棟時她問「要改成…嗎？」，說「對」才換，「重新說」或「說說想要的房子」重新說，「好，送出」「蓋吧」就是送出，其他的話她把記下的再說一次；沒送出就離開，再進來她會先說上次那句；整句就是指令的（「安靜」「關閉相機」）照做；句子裡有「休息」「太快」（「可以休息的小木屋」）是在說房子。選照片和全螢幕，瀏覽器只准用手按：用說的，她說要按哪一個。表演時說「安靜」，這一場剩下的只出字幕，下一場照唸。iPhone 放音樂時麥克風先關，看到開口才開。錄音出錯、換了耳機，這一輪結束，下一輪重新開；真的不能聽（含沒有網路），要告訴人。App 的畫面關掉或重建時，舊畫面跟手機登記的（來電、通話模式、正在說話）全部放掉 | `devices/mic/rules.js`（`mayHear`）、`devices/mic/echo.js`、`coach/watch/mouth-activity.js`；App：各自的語音程式 | 相機多久看一次 | `tests/mic-echo.test.js`、`tests/show-hears-mouth.test.js`、`tests/voice-session.test.js`、`tests/lesson-voice.test.js`、`tests/mic-keeper.test.js`、`tests/app-native-gaps.test.js`、`tests/apple-speech.test.js`、`tests/call-release.test.js` |
 | **說得懂的話** | README、商店文字和畫面上教人說的每一句，沒有 AI 也要聽得懂、照做；「停」「等等」「我不想做了」「我去接電話」「今天到這裡」是暫停，「開始吧」「好了」「休息好了」「我不累了，開始吧」「沒事了，繼續」是繼續；「我去上廁所，回來繼續」「休息完再開始」是先等；故事問的問題，用平常的話答也算（「不要還」「當然不還」就是「不還」）；前後多了「我要」「那」「Luna」「喔」「啦」也一樣懂；說痛、頭暈、抽筋、跌倒（「膝蓋痛」「頭暈」）就停課，叫人不要硬練，「膝蓋有點痛，可以繼續嗎」也算，「沒有很痛」不算，「肩膀痛可以練什麼」是問題，照樣回答；「大聲一點」「聽不到」就說按音量鍵；「關掉音樂」「音樂太吵了」就說按上面的「聲音」，「太吵了」才是要她安靜；那個地方做不到（小鎮裡、過關畫面上沒有課）就直接說那裡能說什麼，不答應了卻不做。打招呼、說累了也一樣，不教人說那裡用不到的「開始」「繼續」；沒有課在等的「好了」是閒聊。AI 想到指令時，人已經又說了話、按了課的按鈕或換了地方，就不做 | `coach/talk/voice-controls.js`、`coach/talk/coach-tools.js` | 現在有沒有課、在哪裡 | `tests/voice-controls.test.js`、`tests/taxi-said.test.js`、`tests/lesson-after-pause.test.js` |
 | **在前面還是在背景** | `away`／`back` 每次只說一次；整頁要走了再說 `gone` | `devices/display/front.js`（只有它監聽 `visibilitychange`、`pagehide`、`pageshow`、`focus`、`blur`） | 自己要停什麼、回來要做什麼 | `tests/front.test.js` |
-| **螢幕什麼時候不睡** | 課在上、或表演在演的時候；選單開著或表演暫停時，照手機自己的時間鎖 | `flow/stage-rules.js`（`screenAwake`），叫 `devices/display/awake.js` 做 | 無 | `tests/awake.test.js` |
+| **螢幕什麼時候不睡** | 課在上、或表演在演的時候，還有外部 AI 三分鐘內叫她做過事的時候（只看不算）；其他時候，選單開著或表演暫停時，照手機自己的時間鎖 | `flow/stage-rules.js`（`screenAwake`），叫 `devices/display/awake.js` 做 | 無 | `tests/awake.test.js` |
 | **3D 被系統收走** | 等它回來；在前面等滿 10 秒還沒回來才請人重新載入，在背景不算時間。回來後，載入卡片回到原本說的事（還在下載就說下載到哪，已經開始就收起來） | `devices/gpu/index.js`（`onContext`）、`devices/display/loading-screen.js`（`away`、`back`） | 無 | `tests/context-lost.test.js`、`tests/boot-watch.test.js` |
 | **舞的拍子** | 每支舞多快、舞步的順序、哪一拍有聲音，只寫在一張時間表；她的身體和音樂都照它，所以拍手聲和手合起來是同一刻，最後一個和弦和最後的姿勢是同一刻。走一步，重心先到站著的腳，另一隻腳才動，站著的腳不滑（[DANCE.md](DANCE.md)） | `devices/sound-out/dance-time.js` | 身體：這一拍各部位在哪（`coach/roam/dance/`）；音樂：這一小節有哪些音（`cheer.js`） | `tests/dance.test.js`、`tests/dance-luna.test.js`、`tests/dance-man.test.js`、`tests/dance-orange.test.js` |
 | **暫停** | **暫停只是教練暫停**：教練的課、表演和音樂、她說話、她走跳舞一起停、一起繼續；畫面、小貓、鏡頭照常（見 `docs/MODULES.md` 的「暫停模組」）。選單開著時畫面停在最後一格（issue 618），人動鏡頭、換教練、切換教練骨架或受力點才重畫。**暫停中課不會自己跑**：回答完、「跳到下一個」都等暫停結束才繼續；暫停中說「暫停」、離開瑜伽館，就不再繼續。Tour／Yoga 在兩堂課、兩關中間說「暫停」，她就等到人說「繼續」；人在那裡問的話，答完才往下走（`flow/tour.js` 的 `rest`） | `flow/pause.js`（誰按住、誰停）；`flow/pause-parts.js`（暫停結束後課要不要繼續）；選單開著畫面不畫：`app.js` 主迴圈的 `pause.reasons.includes('menu')` 那一段（`pausedAdjust`：打開時的鏡頭調整，人改了才重排表演鏡位、才重畫） | 自己怎麼停、怎麼繼續（課、表演和音樂、說話、走跳舞）；畫面、小貓、鏡頭不登記暫停 | `tests/lesson-after-pause.test.js`、`tests/issues-618-620.test.js`、`tests/level-panel.test.js`、`tests/menu-show-camera.test.js`、`tests/picture.test.js`、`scripts/release-test.mjs` issue 618 |

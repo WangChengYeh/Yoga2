@@ -2,7 +2,7 @@
 // Yoga2 coach through show-rig.js: greeting, side bends, forward and back bends, twists, warrior,
 // tree, balance, little jumps. The camera swings slowly round her and closes in on her face in the
 // demo's head shots. Ported from WangChengYeh/Avatar demo/yoga_gym.js @ fdd5300 (applyAt, cameraAt).
-import { POSE, KEYS, CLOSE, CUES, CUTS, SECONDS, cutAt } from './yoga/timeline.js?v=0.20.92';
+import { POSE, KEYS, CLOSE, CUES, CUTS, SECONDS, cutAt } from './yoga/timeline.js?v=0.20.93';
 
 const ease = u => u * u * u * (u * (u * 6 - 15) + 10);
 // The caption is the last cue said in the same played piece: a cue from a part that was cut
@@ -14,7 +14,7 @@ const cueAt = t => {
 const SWAY = .5, DIST = 4.0;
 
 export default {
-  id: 'yoga', venue: 'gym', name: '瑜伽教練', seconds: SECONDS,
+  id: 'yoga', venue: 'gym', name: '瑜伽教練', seconds: SECONDS, cuts: CUTS,
   assets: Object.freeze({ audio: 'yoga' }),
   // The teacher's cues, spoken on the device at the class's own seconds (only those in the 30 s played).
   says: Object.freeze(CUES.filter(([at]) => CUTS.some(([a, b]) => at >= a && at < b - .5))),

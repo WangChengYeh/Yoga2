@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { all } from '../display/dom.js?v=0.20.92';
-import { HIGHEST } from './round-eyes.js?v=0.20.92';
+import { all } from '../display/dom.js?v=0.20.93';
+import { HIGHEST } from './round-eyes.js?v=0.20.93';
 const ROOM=9; // how fast she goes over to a new room beside the words (1/s): there in about .3 s
 const TOP=HIGHEST*Math.PI/180; // as high or low as anywhere (round-eyes.js)
 const corners=box=>{const out=[];for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z])out.push(new THREE.Vector3(x,y,z));return out;};
@@ -112,15 +112,18 @@ export function observeStageInsets({document,viewport,Observer=globalThis.Resize
 // whichever side the person looks (issue 305). The person's change is laid over it as everywhere (round-eyes.js).
 // getEyes: where hers are. Walls stop it as everywhere (stageCamera.walls).
 const AHEAD=1.06,AWAY=14,NEARER=3; // how much farther than her size asks, and how fast it goes there (per second)
-export function createAutoFraming({stageCamera,getPoints,getSize,getInsets=()=>({left:0,right:0,top:0,bottom:0}),fill=.92,getEyes=()=>null}){
+/** How long before she needs it the camera begins to give her room (seconds), and how fast (per second): up from a fold and then her arms out was two moves with a stop between (issue 2604). */
+export const LEAD=3;const EARLY=2,LATER=1.06; // LATER: her middle, that the picture follows, is a little behind her then: what she will need comes out that much short. Not while she holds still
+export function createAutoFraming({stageCamera,getPoints,getSize,getInsets=()=>({left:0,right:0,top:0,bottom:0}),fill=.92,getEyes=()=>null,getSoon=()=>null /* (now) → where all of her will be in LEAD seconds of this lesson, points; null: not known, she stands still or waits */}){
  const {camera}=stageCamera,box=new THREE.Box3(),size3=new THREE.Vector3(),middle=new THREE.Vector3(),eyes=new THREE.Vector3(),want=new THREE.Vector3(),back=new THREE.Vector3(),right=new THREE.Vector3(),up=new THREE.Vector3(),offset=new THREE.Vector3(),front=new THREE.Vector3(),way=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0);
- let initialized=false,last=null,frames=0,fitted=null,speed=0,lastRequired=null,lastCount=0,out=null,zoomed=1,room=null;
+ let initialized=false,last=null,frames=0,fitted=null,speed=0,lastRequired=null,lastCount=0,out=null,zoomed=1,room=null,coming=[] /* [{until, needs}]: how far she will need, each until she is there */;
  const relative=()=>{const o=camera.position.clone().sub(stageCamera.target),flat=Math.hypot(o.x,o.z),deg=r=>Math.round(r*180/Math.PI);return {horizontalDeg:deg(Math.atan2(o.x,o.z)),heightDeg:deg(Math.atan2(o.y,flat)),distance:+o.length().toFixed(2),fov:camera.fov,y:+camera.position.y.toFixed(2),flat:+flat.toFixed(2)};}; // fov, y, flat: how far below her face the lens is (issue 457)
  // A wall is nearer than the distance she needs: the camera stays before it and the lens is wider, so she is as large as was asked.
  const lens=k=>{stageCamera.magnify=k;stageCamera.project();};
  // So far from her eyes, that way, that the camera is d from her middle.
  const fromEyes=(way,d)=>{offset.subVectors(eyes,middle);const b=offset.dot(way);return Math.max(.1,-b+Math.sqrt(Math.max(0,b*b-offset.lengthSq()+d*d)));};
- return {reset(){initialized=false;last=null;lens(1);},update(now){
+ return {reset(){initialized=false;last=null;coming=[];lens(1);},update(now){
+  const soon=getSoon(now);
   const points=getPoints().filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)&&Number.isFinite(p.z)),size=getSize();if(!points.length||!(size.width>0&&size.height>0))return false;
   if(camera.aspect!==size.width/size.height){stageCamera.aspect=size.width/size.height;stageCamera.project();}
   box.makeEmpty();points.forEach(p=>box.expandByPoint(p));const dt=last===null?0:Math.max(0,Math.min(.1,(now-last)/1000)),follow=initialized?1-Math.exp(-dt*4):1;last=now;
@@ -133,11 +136,13 @@ export function createAutoFraming({stageCamera,getPoints,getSize,getInsets=()=>(
   stageCamera.shift((rightInset-left)/2,(bottom-top)/2,size);
   const fx=Math.max(.08,fill*(1-(left+rightInset)/size.width)),fy=Math.max(.08,fill*(1-(top+bottom)/size.height));
   // All of her, seen from where the person looks now: the way from her eyes to the camera there (way), and from her middle (back).
-  const {turnDeg,upDeg}=stageCamera.person.value,at=[eyes.x,eyes.y,eyes.z],fit=()=>{right.crossVectors(UP,back).normalize();up.crossVectors(back,right).normalize();let d=camera.near*2;for(const p of points){offset.subVectors(p,middle);const z=offset.dot(back);d=Math.max(d,z+Math.abs(offset.dot(right))/(tanX*fx),z+Math.abs(offset.dot(up))/(tanY*fy),z+camera.near*2);}return d;};
+  const {turnDeg,upDeg}=stageCamera.person.value,at=[eyes.x,eyes.y,eyes.z],fit=(of=points,mid=middle)=>{right.crossVectors(UP,back).normalize();up.crossVectors(back,right).normalize();let d=camera.near*2;for(const p of of){offset.subVectors(p,mid);const z=offset.dot(back);d=Math.max(d,z+Math.abs(offset.dot(right))/(tanX*fx),z+Math.abs(offset.dot(up))/(tanY*fy),z+camera.near*2);}return d;};
   const tilt=Math.max(-TOP,Math.min(TOP,upDeg*Math.PI/180)),side=turnDeg*Math.PI/180;back.set(Math.cos(tilt)*Math.sin(side),Math.sin(tilt),Math.cos(tilt)*Math.cos(side));
   let required=0;for(let i=0;i<6;i++){required=fit();front.set(middle.x,middle.y,middle.z+required).sub(eyes).normalize();const el=Math.max(-TOP,Math.min(TOP,Math.asin(front.y)+tilt)),az=Math.atan2(front.x,front.z)+side;way.set(Math.cos(el)*Math.sin(az),Math.sin(el),Math.cos(el)*Math.cos(az));back.copy(way).multiplyScalar(fromEyes(way,required)).add(eyes).sub(middle).normalize();}
   // Her body needs more room all at once (up from a fold, arms out): the camera sets off and stops softly, a little ahead (AHEAD), and in between she may reach into the margin that fill leaves, never past it.
-  if(!same){fitted=required*AHEAD;speed=0;}else{const goal=required*AHEAD,n=Math.max(1,Math.ceil(dt*120)),h=dt/n;for(let i=0;i<n;i++){const w=goal>fitted?AWAY:NEARER;speed+=(w*w*(goal-fitted)-2*w*speed)*h;fitted+=speed*h;}fitted=Math.max(fitted,required*(1+fill)/2);}const far=fromEyes(way,fitted);
+  // What she will need in LEAD seconds is begun on now, so it is one slow move back, and the camera does not come near just before it.
+  if(!soon)coming=[];else if(soon.length){const b=new THREE.Box3();soon.forEach(p=>b.expandByPoint(p));coming.push({until:now+LEAD*1000,needs:fit(soon,b.getCenter(new THREE.Vector3()))});}coming=coming.filter(c=>c.until>now);
+  if(!same){fitted=required*AHEAD;speed=0;}else{const here=required*AHEAD,goal=Math.max(here,...coming.map(c=>c.needs*AHEAD*Math.min(LATER,1+Math.max(0,c.needs/required-1)*.5))),n=Math.max(1,Math.ceil(dt*120)),h=dt/n;for(let i=0;i<n;i++){const w=(coming.length?required*1.02:here)>fitted?AWAY:goal>fitted?EARLY:NEARER;speed+=(w*w*(goal-fitted)-2*w*speed)*h;fitted+=speed*h;}fitted=Math.max(fitted,required*(1+fill)/2);}const far=fromEyes(way,fitted);
   out=stageCamera.laid({pos:at.map((v,i)=>v+front.getComponent(i)*far),target:middle.toArray(),aim:middle.toArray()},at);zoomed=out.r/out.cut/far;
   stageCamera.stand(out);const deep=out.r+box.getSize(size3).length()+2;if(deep>camera.far){stageCamera.far=deep;stageCamera.project();}camera.updateMatrixWorld(true);initialized=true;frames++;lastRequired=required;lastCount=points.length;
   return true;

@@ -1,9 +1,9 @@
 // 流程層・選單裡的每一項，AI 也做得到 (docs/REMOTE.md, issue 2477; ChengYeh, 2026-12-26: 「所有 menu 上说的动作都要可以 MCP」): every control of the ⋯ menu and
 // of the two bars has a place here, by its id: a setting that is read and turned (get_settings, set_setting), a command that does the same, or a reason
 // why it stays the person's. tests/remote-menu.test.js looks at the page itself: a new control with no place here does not pass.
-import { el } from '../devices/display/dom.js?v=0.20.92';
+import { el } from '../devices/display/dom.js?v=0.20.93';
 
-/** Settings: name → [the control's id, what it is]. Turned as the person turns them: the control's own listeners do the rest, and it is remembered as theirs. */
+/** Settings: name → [the control's id, what it is]. Turned as the person turns them: the control's own listeners do the rest, and it is remembered as theirs, where theirs is (FORGOTTEN). */
 export const SETTINGS = Object.freeze({
   power_saving: ['quality', '省電模式：畫面和場景簡單一點'], skeleton: ['coach-skeleton-toggle', '教練骨架'], body_marks: ['body-marks-toggle', '受力點和肌肉'],
   auto_framing: ['auto-frame', '上課時自動取景'], camera_distance: ['camera-zoom', '3D 相機遠近，倍'], camera_debug: ['camera-debug', '一直顯示使用者的相機和骨架畫面'],
@@ -13,6 +13,9 @@ export const SETTINGS = Object.freeze({
   ai_wait_seconds: ['response-seconds', 'App 自己的 AI 最多想幾秒'], ai_prompt_seconds: ['hint-llm-cooldown', 'App 自己的 AI 多久補充一次，秒'], ai_context: ['ai-context-window', 'App 自己的 AI 一次讀多少字（token）'],
   performance_minutes: ['task-window', '效能監測看多長'], developer: ['developer-toggle', '開發者選項：選單多顯示開發者的項目'],
 });
+
+/** Of these only till the page is loaded again (another course, the app opened anew): then as the app begins. An AI is told so (issue 2657: 「會記住」 was said of all). */
+export const FORGOTTEN = Object.freeze(['power_saving', 'skeleton', 'auto_framing', 'camera_debug', 'coach_prompts', 'coach_replies', 'performance_minutes']);
 
 /** Done by a command of its own. */
 export const BY_COMMAND = Object.freeze({
@@ -38,8 +41,8 @@ const on = c => (c.type === 'checkbox' ? Boolean(c.checked) : c.getAttribute('ar
 export function createRemoteMenu(document) {
   const control = name => el(document, SETTINGS[name][0]), now = name => { const c = control(name); return !c ? null : c.options ? c.value : on(c) ? 'on' : 'off'; };
   return {
-    /** Every setting as it is: { name, value, choices, about }. */
-    all: () => Object.entries(SETTINGS).filter(([name]) => control(name)).map(([name, [, about]]) => ({ name, value: now(name), choices: choicesOf(control(name)), about })),
+    /** Every setting as it is: { name, value, choices, about, remembered }. */
+    all: () => Object.entries(SETTINGS).filter(([name]) => control(name)).map(([name, [, about]]) => ({ name, value: now(name), choices: choicesOf(control(name)), about, remembered: !FORGOTTEN.includes(name) })),
     /** Turned; → what it is now, or why not. */
     set(name, value) {
       const c = control(name); if (!c) return { ok: false, error: '這支手機上沒有這一項。' }; const choices = choicesOf(c), wanted = choices.find(v => v === value) ?? choices.find(v => value.trim() !== '' && Number(v) === Number(value));
