@@ -1,7 +1,7 @@
 // 上課中跳到別的時間，她的身體 (docs/MODULES.md): 「下一個」, 「再一次」 or a movement tapped in the list, and her raised hands were at her sides in one frame,
 // or she stood where she had lain. On her feet her joints go over by themselves, as out of a show (coach/show/arrive.js); to or from the mat the last
 // picture fades over the new one (flow/dissolve.js), for no short way leads there.
-import { createArrival, BODY_MS } from '../show/arrive.js?v=0.20.91';
+import { createArrival, BODY_MS } from '../show/arrive.js?v=0.20.92';
 
 const STILL = 500 /* ms: longer ago she was somewhere else (a show, the town) */, DRAG = 300 /* ms: the slider held and drawn is no jump at each step */, STEP = 1 /* s */;
 
