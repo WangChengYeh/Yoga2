@@ -71,6 +71,10 @@ ZOOM=3 ONLY=y1-squat npm run test:pose-review   # 放大
 | 眼鏡蛇式 | 胸口抬起、恥骨和大腿貼地、手肘彎著，脖子順著背、不仰頭，高度看自己（[Yoga Basics](https://www.yogabasics.com/asana/cobra/)、[Yoga Journal](https://www.yogajournal.com/poses/cobra-pose-2/)，課程包的 `yj-cobra`） | 先低的 10 秒：手肘彎約 105°、肩膀離地約身高的 19%、手只輕推（[beYogi](https://beyogi.com/learn-yoga/poses/baby-cobra-pose/)、WebMD）；再高的 10 秒：手肘彎約 30°、約 30%。兩個骨盆都貼近墊子 | 低的先教，高的是選做（人選的高度）；停在哪一個都算對 |
 | 下犬式 | 臀部最高的倒 V，背先拉長，背拱起就彎膝蓋，肩膀遠離耳朵、頭放鬆，腳跟不必落地（[Yoga Basics](https://www.yogabasics.com/asana/downward-facing-dog/)、[Yoga Journal](https://www.yogajournal.com/poses/downward-facing-dog/)、[Yoga International](https://yogainternational.com/article/view/7-common-misconceptions-about-down-dog/)） | 背和手臂一直線、腿直 | 一般 |
 
+弓箭步教哪一種（#2663）：上身直立、重心在兩腳中間的靜態弓步（前膝在腳踝上方，後膝朝地；來源同上表），不是上身往前、力量壓在前腳的那種。照這個姿勢算，兩腳各約一半（Luna 前 47%、後 53%），不改姿勢也不改數字。[一篇 2025 年的論文](https://pmc.ncbi.nlm.nih.gov/articles/PMC12408075/)引用的數字是後腳佔 25–45%，比我們的少一點；它引的原始研究打不開，不知道那時上身直不直，所以不拿來當標準。
+
+嬰兒式不畫受力圈，也不說哪條肌肉用力（#2662）：上身趴在大腿上、臀部坐在腳跟上，大腿和腳跟各分走多少沒有查到量過的數字；不算這一份，胸口會被算成 Luna 55%、阿中 22%、阿橘 0%，都不能信（`simulator.js` 的 `folded`）。伸展照樣說。
+
 三角式用到哪些肌肉（#2268）：模擬器算出最用力的是前腿臀大肌、後腿臀中肌和上面那側的腹斜肌。[一篇 2018 年的研究](https://pmc.ncbi.nlm.nih.gov/articles/PMC6134746)也說腹外斜肌和臀大、臀中肌用力，但臀大肌在後腿，而且只有一個人，除了腹外斜肌都是模擬的。腰方肌、腹橫肌、旋轉肌群、前鋸肌、斜方肌和胸鎖乳突肌，模擬器沒有分開算，不在身上標。
 
 「現在用力」的數字從哪裡來（#2632、#2633，在 `src/coach/body/mass.js` 和 `simulator.js` 的 `STRENGTH`）：

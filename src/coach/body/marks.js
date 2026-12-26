@@ -14,9 +14,9 @@ export const LIMBS = Object.freeze({ LeftHand: 'LeftHand', LeftHandMiddle1: 'Lef
 /** A circle's radius (m) when it carries all of her; one carrying less than LOAD_AT % is not drawn. */
 export const LOAD_RADIUS = .175, LOAD_AT = 3, MUSCLE_AT = 11, MUSCLE_GONE = 5;
 export const radiusOf = (percent) => LOAD_RADIUS * Math.sqrt(Math.max(0, percent) / 100);
-/** { limb: { at, percent } } from a result of simulate(). */
+/** { limb: { at, percent } } from a result of simulate(); none while she lies folded on her own legs (simulator.js simulate). */
 export function loadPoints(result) {
-  const out = {};
+  const out = {}; if (result?.folded) return out;
   for (const c of result?.contacts || []) {
     const l = out[LIMBS[c.bone]] ||= { at: [0, 0, 0], percent: 0 }, all = l.percent + c.percent;
     if (all > 0) l.at = l.at.map((v, i) => (v * l.percent + c.at[i] * c.percent) / all); l.percent = all;
