@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { arg as argIn, GUARD, holdVolume, mediaVolume, onEveryEnd } from './android-phone-parts.mjs';
 
 /** What each picture is of: a level's show held at a moment (0 to 1 of it), the hall's lesson, or the town's map. */
-export const SHOTS = Object.freeze({ '01-lesson': { lesson: .35 }, '02-map': {}, '03-beach': { level: 'beach-1', at: .35 }, '04-gym': { level: 'gym-1', at: .96 }, '05-ocean': { level: 'ocean', at: .865 } });
+export const SHOTS = Object.freeze({ '01-lesson': { lesson: .35 }, '02-map': {}, '03-beach': { level: 'beach-1', at: .35 }, '04-gym': { level: 'gym-1', at: .2 }, '05-ocean': { level: 'ocean', at: .99 } });
 const arg = (name, fallback) => argIn(process.argv, name, fallback), PKG = 'io.github.wangchengyeh.yoga2.dev', OUT = arg('out', 'test-results/android-store-shots');
 const PORT = 9237, ADB = join(process.env.ANDROID_HOME || join(process.env.HOME, 'Library/Android/sdk'), 'platform-tools/adb'), WIDE = 1080, HIGH = 1920, PAGE = { width: 412, height: 732 };
 const run = (a, o) => spawnSync(ADB, a, { timeout: 60000, maxBuffer: 1 << 27, ...o }).stdout, sh = c => run(['shell', c], { encoding: 'utf8' }) || '', sleep = ms => new Promise(r => setTimeout(r, ms));

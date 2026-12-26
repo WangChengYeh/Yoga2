@@ -100,6 +100,7 @@ iPhone、Mac 的 Swift 聲音程式（`ios/Yoga2/`、`mac/Yoga2/` 的錄音、�
 - `scripts/android-commands-test.mjs`（不出聲，晚上也可以跑；開發版；每支 Android 都可以跑，有 Google 辨識的也可以）：把 9 種台灣電腦聲音說的短口令和平常的話，直接交給 App 內建的辨識，數聽對幾句、有沒有平常的話變成口令（#2110）。改了 `android/speech-commands.mjs` 就要跑。結果見 VOICE.md「App 內建辨識的短口令」。
 - `scripts/android-remote-test.mjs`（不出聲，晚上也可以跑；開發版）：「讓 AI 操作」（[REMOTE.md](REMOTE.md)）。在手機上按開關和同意，再由這台 Mac 當 AI，走 Wi-Fi 連進去：誰會被拒絕、REST、MCP、換頁、切到背景、換 key、重開 App。Mac 和手機要在同一個 Wi-Fi。鏡頭前是一張圖，不拍房間；key 不會印出來；最後把開關關掉。
 - `scripts/android-look.mjs`（不出聲，晚上也可以跑；開發版）：手機自己截每一個畫面的圖，直拿和橫拿：大廳、小鎮、每一關的表演、課程、結果、沒有課程的房間。只截圖，不判斷對錯：每一張都要自己看（RULES 第 19 條）。`--levels beach-1` 只截某幾關，`--at 0.5,0.95` 選表演的哪一刻。要用它，是因為完整測試在 Android 存的圖沒有 3D。橫拿時開發版 App 自己要求轉橫（`Yoga2TestTurn`，商店版沒有），螢幕真的會轉，手機設定不動；用手轉手機還是沒看到。
+- `scripts/android-store-shots.mjs`（不出聲；開發版，1080 寬的手機）：拍 Google Play 的 5 張截圖，1080×1920。`--at 0.2,0.5` 一次拍幾個時刻來挑；用哪一張由人看過決定。
 - `scripts/android-sound-check.sh`（會出聲：只在台灣時間 9:00–24:00 跑，其他時間不跑、結束碼 3；測開發版；`--levels=3` 只測某幾關）：手機的麥克風錄下
   喇叭真的放出來的聲音，每一關的表演錄一段，在 Mac 上跟 `public/shows/<id>/audio.mp3` 比對。程式：`scripts/sound-check.mjs`。
 - 錄音是原始的：不消除回音、不抑制雜訊、不自動調音量（那些會把手機自己的聲音濾掉）。測試時聆聽關掉，
