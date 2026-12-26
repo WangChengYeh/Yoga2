@@ -1,29 +1,31 @@
 """One smooth change of the coach's chin and jaw, fitted to two pictures of her at once (45 degrees and the side).
 
-    python tools/coach-glb/fit_outlines.py luna.glb --pic45 A.png --pic90 B.png --ours45 a.png --ours90 b.png --out face.json
-    python tools/coach-glb/glb_edit.py luna.glb new.glb --shape-field face.json
+    node tools/coach-glb/render_views.mjs luna.glb views [--smile]
+    python3 tools/coach-glb/fit_outlines.py luna.glb views --pic45 45.png --pic90 side.png --out face.json [--smile]
+    python3 tools/coach-glb/glb_edit.py luna.glb new.glb --shape-field face.json
 
-luna.glb: the build BEFORE this change (a fit started from an already changed one fits only the rest).
-ours45, ours90: deg45.png and side.png of that build (render_views.mjs).
-The pictures are laid on ours by the face above the mouth, which does not change (outlines.py lay). The change goes up, down, forward and
-back only, so the front view keeps its width; it may not move the cheeks or bend the skin (a hollow shows only under a
-light from the side: render_views.mjs draws that too). Needs avatar_001's body3d package (facemesh)."""
+luna.glb: the build BEFORE this change (a fit started from an already changed one fits only the rest). --smile in both, or in neither:
+as she is in the pictures. Each picture is laid on hers, and its angle found, by compare_views.py, which measures the result too.
+The change goes up, down, forward and back only, so the front view keeps its width; it may not move the cheeks or bend the skin
+(a hollow shows only under a light from the side: render_views.mjs draws that too)."""
 import sys, os, json, argparse, numpy as np, cv2
-import glb_edit as E                                        # its path to avatar_001's body3d
+import glb_edit as E
+from compare_views import VIEWS, ZONES, OFF, against
 from luna_mouth import points
-from outlines import figure, lay, head_box
 from scipy.spatial import cKDTree
 from scipy.ndimage import gaussian_filter1d
-ap = argparse.ArgumentParser(); ap.add_argument('glb')
-for n in ('--pic45', '--pic90', '--ours45', '--ours90', '--out'): ap.add_argument(n, required=True)
+ap = argparse.ArgumentParser(); ap.add_argument('glb'); ap.add_argument('views', help='render_views.mjs of luna.glb')
+for n in ('--pic45', '--pic90', '--out'): ap.add_argument(n, required=True)
 ap.add_argument('--sigma', type=float, default=.016, help='how far each centre reaches, m'); ap.add_argument('--ridge', type=float, default=.05)
 ap.add_argument('--top', type=float, default=1.44, help='nothing above this height moves, m'); ap.add_argument('--bend', type=float, default=1, help='how strongly bending the skin is held back')
-O = ap.parse_args(); G45, G90, OUT = O.pic45, O.pic90, O.out; SIG, LAM = O.sigma, O.ridge
+ap.add_argument('--smile', action='store_true', help='the pictures smile, and views was drawn with --smile')
+O = ap.parse_args(); OUT = O.out; SIG, LAM = O.sigma, O.ridge
 g=E.Glb(O.glb)
-pr=E.jaw_surfaces(g); Ps=[(points(g,p) if len(pr)>2 else g.acc(p['attributes']['POSITION'])).astype(float) for p in pr]; Is=[g.acc(p['indices']).astype(int).reshape(-1,3) for p in pr]  # the skin glb_edit --shape-field moves, her mouth closed as the pictures show her
-P0=np.vstack(Ps); I0=np.vstack([i+o for i,o in zip(Is,np.cumsum([0]+[len(q) for q in Ps]))]); keep=(P0[:,1]>1.3)&(P0[:,1]<1.6)&(np.abs(P0[:,0])<.12)
+pr=E.jaw_surfaces(g)                                        # the same skin glb_edit.py --shape-field moves, in the mouth of the pictures
+MOUTH=(0,0) if O.smile else (0,1)
+Ps=[points(g,p,MOUTH) if len(pr)>2 else g.acc(p['attributes']['POSITION']).astype(float) for p in pr]; Is=[g.acc(p['indices']).astype(int).reshape(-1,3) for p in pr]
+P0=np.vstack(Ps); I0=np.vstack([i+at for i,at in zip(Is,np.cumsum([0]+[len(p) for p in Ps]))]); keep=(P0[:,1]>1.3)&(P0[:,1]<1.6)&(np.abs(P0[:,0])<.12)
 I0=I0[keep[I0].all(1)]
-VIEW={'45':np.array([.70710678,0,.70710678]),'90':np.array([0,0,1.])}   # what the picture's right is; the camera's height is 1.55
 proj=lambda X,r: np.c_[450+3000*(X@r),600-3000*(X[:,1]-1.55)]
 def outline(X,r):
     q=proj(X,r); m=np.zeros((2400,1800),np.uint8)
@@ -33,15 +35,21 @@ def outline(X,r):
     c=gaussian_filter1d(c,5,axis=0,mode='wrap'); t=np.gradient(c,axis=0); n=np.c_[t[:,1],-t[:,0]]; n/=np.linalg.norm(n,axis=1,keepdims=True)+1e-9
     if np.sum(n*(c-c.mean(0)))<0: n=-n
     return c,n
-# the targets in our picture's pixels
-def target(view, path, base):
-    im = cv2.imread(path); box = head_box(im); M = lay(view, im, cv2.imread(base), box); return figure(im, box) @ M[:, :2].T + M[:, 2]
-T45, T90 = target('deg45', G45, O.ours45), target('side', G90, O.ours90)
-TG={'45':T45,'90':T90}; tree={k:cKDTree(v) for k,v in TG.items()}
+# the pictures' outlines in our picture's pixels, and the angle each is seen from
+def target(view, path):
+    pic = cv2.imread(path); assert pic is not None, path
+    got, _, _, q = against(view, pic, {d: cv2.imread(os.path.join(O.views, n + '.png')) for d, n in VIEWS[view].items()})
+    print(f"{path}: seen from {got['degrees']} degrees, {got['larger']} times its size, turned {got['turn']} degrees"); return q - OFF, np.radians(got['degrees'])
+(T45, A45), (T90, A90) = target('45', O.pic45), target('side', O.pic90)
+VIEW={k:np.array([np.cos(a),0,np.sin(a)]) for k,a in (('45',A45),('side',A90))}   # what the picture's right is; the camera's height is 1.55
+TG={'45':T45,'side':T90}; tree={k:cKDTree(v) for k,v in TG.items()}
 CH=O.top; YR=600-3000*(CH-1.55)
-SEL={'45':lambda c:(c[:,1]>YR+20)&(c[:,1]<1150)&(c[:,0]>530),'90':lambda c:(c[:,1]>1018)&(c[:,1]<1170)&(c[:,0]>490)}
+# only what compare_views.py measures: how she holds her head moves the neck in a picture
+def SEL(k,c):
+    under=ZONES[k]['under the chin']; low=c[:,1]>=under[0]
+    return (c[:,1]>max(YR+20,1018 if k=='side' else 0))&(c[:,1]<under[1])&(c[:,0]>np.where(low,under[2],600))
 def gap(X,k):
-    c,n=outline(X,VIEW[k]); s=SEL[k](c); c,n=c[s][::4],n[s][::4]; d,i=tree[k].query(c); v=TG[k][i]-c; return c,n,(v*n).sum(1),d
+    c,n=outline(X,VIEW[k]); s=SEL(k,c); c,n=c[s][::4],n[s][::4]; d,i=tree[k].query(c); v=TG[k][i]-c; return c,n,(v*n).sum(1),d
 gx=np.arange(0,.061,.010); gy=np.arange(1.345,1.446,.010); gz=np.arange(P0[keep,2].max()-.10,P0[keep,2].max()-.005,.010)
 C=np.array(np.meshgrid(gx,gy,gz)).reshape(3,-1).T
 skin=P0[keep]; C=C[cKDTree(skin).query(C)[0]<.008]; V=np.zeros((len(C),2)); print('centres',len(C))

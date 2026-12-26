@@ -45,6 +45,7 @@
 set -eu
 d=tools/coach-glb/luna_chin_2230
 tmp=$(mktemp -d)
+git fetch origin 2ff2afa42965ec896eb4219e36d992e39d9b356e   # on a pull request's branch, not on main
 git show 2ff2afa42965ec896eb4219e36d992e39d9b356e:public/models/luna-v2.glb > "$tmp/before.glb"
 c++ -O2 -std=c++17 "$d/head_blocks.cpp" -ljpeg -o "$tmp/head_blocks"
 for i in 1 2; do
@@ -55,18 +56,18 @@ echo "6bc962033849de668844cd07dc61ad27ad1d35bccdbc02c772fc736db6886958  $tmp/out
 python3 "$d/verify_head.py" "$tmp/before.glb" "$tmp/out1.glb"
 python3 "$d/lip_cover.py" "$tmp/out1.glb"
 node scripts/glb-ok.mjs "$tmp/out1.glb"
-node scripts/coach-outline.mjs --record --pictures "$d/ai-45.png,$d/ai-side.png"
 npm run build
 node "$d/full-head.mjs" "$tmp/before.glb" "$tmp/before"
 node "$d/full-head.mjs" "$tmp/out1.glb" "$tmp/after"
+git fetch origin 4d49fe0acdc982d588c89c28848dd06774322f45   # on a pull request's branch, not on main
 git show 4d49fe0acdc982d588c89c28848dd06774322f45:public/models/luna-v2.glb > "$tmp/2249.glb"
 node "$d/full-head.mjs" "$tmp/2249.glb" "$tmp/from2249"
 node "$d/compare.cjs" "$d" "$tmp/from2249" "$tmp/after" "$tmp/review" --close
 python3 "$d/measure.py" "$tmp/before" "$tmp/after" --out "$tmp/plates"
 node "$d/compare.cjs" "$d" "$tmp/before" "$tmp/after" "$tmp/plates"
-node tools/coach-glb/render_views.mjs public/models/luna-v2.glb "$tmp/views" --smile
+node tools/coach-glb/render_views.mjs "$tmp/out1.glb" "$tmp/views" --smile
 python3 "$d/check_turns.py" "$tmp/views"
-python3 tools/coach-glb/compare_views.py "$tmp/views" --pic-front "$d/ai-front.png" --pic45 "$d/ai-45.png" --pic90 "$d/ai-side.png" --out "$tmp/match" --record
+python3 tools/coach-glb/compare_views.py "$tmp/views" --pic-front "$d/ai-front.png" --pic45 "$d/ai-45.png" --pic90 "$d/ai-side.png" --glb "$tmp/out1.glb" --out "$tmp/match"
 ```
 
 `python3 "$d/crown_gap.py" "$tmp/views"` 可重測下面的髮頂高度。

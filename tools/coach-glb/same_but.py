@@ -6,6 +6,7 @@ FAIL: something locked changed. WARN: allowed, but to be known. Exit 1 on failur
 A face edit needs no --may. Another edit names what it was meant to change, by the words of the FAIL line (part of them is
 enough; only a change of a value can be allowed, never a skeleton, triangles turned over, a gap at the neck or a lost part).
 A --may that nothing needed is a FAIL too: the edit did not do what it says.
+Her skin and the seam at the neck are looked at in nine shapes of her mouth: at rest, shut, and as she speaks.
 """
 import argparse
 import json
@@ -22,35 +23,55 @@ from weld_seam import read
 
 NEVER = re.compile(r'^(nodes|skins|animations|materials|textures|samplers|scenes|skeleton|mesh |--may|seam)|turned over|(JOINTS|WEIGHTS)_0|\] triangles$|\]$|count')
 
+SKIN = ('Head', 'Body')
+REST = (0, 0)
 
-def surface(before, after, name, label, triangles, say):
-    moved = np.any(before != after, axis=1)
-    if name == 'Body' and moved.any():
-        low = before[moved, 1].min()
-        largest = np.linalg.norm(after - before, axis=1).max() * 1000
-        say(None if low > 1.365 else False, f'{label} below the chin',
-            f'{moved.sum()} points moved, {largest:.2f} mm at most, lowest at {low:.3f} m')
-    if name not in ('Head', 'Body'):
+
+def shapes(targets):
+    """The mouths to look at, as (mouthOpen, mouthClosed): at rest, shut, between, and open as in speech."""
+    if targets == ['mouthOpen', 'mouthClosed']:
+        return [REST, (0, 1), (0, .5), (0, .21), (.4, .5), (.4, 0), (.8, .6), (.8, 0), (1, 0)]
+    return [REST, (.4, 0), (.8, 0), (1, 0)] if targets == ['mouthOpen'] else [REST]
+
+
+def posed(points, state):
+    rest, *moves = points
+    return rest + sum((w * m for w, m in zip(state, moves)), np.zeros_like(rest))
+
+
+def surface(before, after, name, label, triangles, states, say):
+    x, y = before[0], after[0]
+    moved = np.any(x != y, axis=1)
+    if name not in SKIN:
         say(not moved.any(), f'{label} positions', f'{moved.sum()} moved')
         if not moved.any():
             return
+    if name == 'Body' and moved.any():
+        low = x[moved, 1].min()
+        largest = np.linalg.norm(y - x, axis=1).max() * 1000
+        say(None if low > 1.365 else False, f'{label} below the chin',
+            f'{moved.sum()} points moved, {largest:.2f} mm at most, lowest at {low:.3f} m')
 
     def crosses(points):
         a, b, c = points[triangles].transpose(1, 0, 2)
         return np.cross(b-a, c-a)
 
-    u, v = crosses(before), crosses(after)
-    un, vn = np.linalg.norm(u, axis=1), np.linalg.norm(v, axis=1)
-    valid = un > 1e-12
-    turned = int(((u * v).sum(1)[valid] < 0).sum())
-    flat = int((vn[valid] < .05 * un[valid]).sum())
-    say(not (turned or flat), f'{label} triangles turned over or flat', f'{turned}, {flat}')
+    for state in states:
+        u, v = crosses(posed(before, state)), crosses(posed(after, state))
+        un, vn = np.linalg.norm(u, axis=1), np.linalg.norm(v, axis=1)
+        valid = un > 1e-12
+        turned = int(((u * v).sum(1)[valid] < 0).sum())
+        # The lips fold flat on purpose between shapes, so thinner is judged at rest only.
+        flat = int((vn[valid] < (.05 * un[valid] if state == REST else 1e-15)).sum())
+        if state == REST or turned or flat:
+            say(not (turned or flat), f'{label} triangles turned over or flat',
+                f'{turned}, {flat}, mouth open {state[0]:g}, shut {state[1]:g}')
 
 
 def features(g, heads, say):
     # Find landmarks only when a Head point moved. Missing pieces or locked
     # deltas already fail without requiring a local MediaPipe installation.
-    x, y = [np.vstack([part[i] for part in heads]) for i in (0, 1)]
+    x, y = [np.vstack([part[i][0] for part in heads]) for i in (0, 1)]
     move = np.linalg.norm(y - x, axis=1) * 1000
     if not move.any():
         say(True, 'eyes, nose, mouth and hair', 'no Head points moved')
@@ -71,21 +92,31 @@ def features(g, heads, say):
     say(move[hair].max() < .01, 'hair (above the hairline and behind)', f'{move[hair].max():.3f} mm at most')
 
 
-def seam(heads, bodies, say):
+def seam(heads, bodies, states, say):
     # Weld coincident vertices across all the Head primitives before looking
     # for their lower open edge. Indices are local to each primitive.
-    x, y = [np.vstack([part[i] for part in heads]) for i in (0, 1)]
-    offsets = np.cumsum([0] + [len(part[0]) for part in heads[:-1]])
+    def joined(parts, i, state):
+        return np.vstack([posed(part[i], state) for part in parts])
+
+    x = joined(heads, 0, REST)
+    offsets = np.cumsum([0] + [len(part[0][0]) for part in heads[:-1]])
     triangles = np.vstack([part[2] + offset for part, offset in zip(heads, offsets)])
     key = np.unique(np.round(x / 1e-5).astype(np.int64), axis=0, return_inverse=True)[1].ravel()
     tri = key[triangles]
     edges = np.stack((tri, np.roll(tri, -1, axis=1)), axis=2).reshape(-1, 2)
     unique, count = np.unique(np.sort(edges, axis=1), axis=0, return_counts=True)
     rim = np.isin(key, unique[count == 1].ravel()) & (x[:, 1] < 1.41)
-    gap = [cKDTree(np.vstack([part[i] for part in bodies])).query(points[rim])[0] * 1000
-           for i, points in enumerate((x, y))]
-    wider = (gap[1] - gap[0]).max()
-    say(wider < .02, 'seam head to body', f'{rim.sum()} points, gap grew {max(wider, 0):.4f} mm at most')
+    # Only where the two touch before the edit. The open edge of the lower face sheet lies elsewhere.
+    touch = np.flatnonzero(rim)[cKDTree(joined(bodies, 0, REST)).query(x[rim])[0] < .0001]
+    if not len(touch):
+        say(False, 'seam head to body', 'the two do not touch before the edit')
+        return
+    worst = -np.inf
+    for state in states:
+        gap = [cKDTree(joined(bodies, i, state)).query(joined(heads, i, state)[touch])[0] * 1000 for i in (0, 1)]
+        worst = max(worst, (gap[1] - gap[0]).max())
+    say(worst < .02, 'seam head to body',
+        f'{len(touch)} points, {len(states)} mouths, gap grew {max(worst, 0):.4f} mm at most')
 
 
 def compare(a, b, say):
@@ -101,7 +132,7 @@ def compare(a, b, say):
         say(False, 'mesh count', 'changed')
         return
     names = [m['name'] for m in a.j['materials']]
-    layers = {'Head': [], 'Body': []}
+    layers = {name: [] for name in SKIN}
     for mi, (mesh, other) in enumerate(zip(a.j['meshes'], b.j['meshes'])):
         ps, qs = mesh['primitives'], other['primitives']
         if len(ps) != len(qs):
@@ -109,7 +140,9 @@ def compare(a, b, say):
             return
         if mesh.get('extras') != other.get('extras') or mesh.get('weights') != other.get('weights'):
             say(False, f'mesh {mi} target names or weights', 'changed')
+            return
         targets = mesh.get('extras', {}).get('targetNames', [])
+        states = shapes(targets)
         for i, (p, q) in enumerate(zip(ps, qs)):
             name = names[p['material']]
             label = f'{name} [{mi}/{i}]'
@@ -126,7 +159,7 @@ def compare(a, b, say):
                 say(False, label, 'attributes changed')
                 return
             for key in pa:
-                if key != 'POSITION' and not (key == 'NORMAL' and name in layers):
+                if key != 'POSITION' and not (key == 'NORMAL' and name in SKIN):
                     locked(pa[key], qa[key], key)
             pt, qt = p.get('targets', []), q.get('targets', [])
             if len(pt) != len(qt):
@@ -139,27 +172,37 @@ def compare(a, b, say):
                 for key in src:
                     target = targets[index] if index < len(targets) else index
                     locked(src[key], dst[key], f'{target} {key}')
-            x, y = read(a, pa['POSITION']).astype(float), read(b, qa['POSITION']).astype(float)
-            if x.shape != y.shape or not np.isfinite(y).all():
-                say(False, label, 'vertex count changed or non-finite positions')
+            if any(a.j['accessors'][k['POSITION']]['count'] != b.j['accessors'][m['POSITION']]['count'] for k, m in ((pa, qa), *zip(pt, qt))):
+                say(False, f'{label} vertex count', 'changed')
+                return
+            x, y = [np.stack([read(g, k['POSITION']) for k in (at, *moves)]).astype(float)
+                    for g, at, moves in ((a, pa, pt), (b, qa, qt))]
+            if not np.isfinite(y).all():
+                say(False, label, 'non-finite positions')
                 return
             triangles = read(a, p['indices']).astype(int).reshape(-1, 3)
-            surface(x, y, name, label, triangles, say)
-            if name in layers:
+            surface(x, y, name, label, triangles, states, say)
+            if name in SKIN:
                 layers[name].append((x, y, triangles))
 
     if len(a.j['images']) != len(b.j['images']):
         say(False, 'image count', 'changed')
         return
-    texture = a.j['materials'][names.index('Head')]['pbrMetallicRoughness']['baseColorTexture']['index']
+    face = None
+    if 'Head' in names:
+        texture = a.j['materials'][names.index('Head')]['pbrMetallicRoughness']['baseColorTexture']['index']
+        face = a.j['textures'][texture]['source']
     for i, (src, dst) in enumerate(zip(a.j['images'], b.j['images'])):
         same = a.views[src['bufferView']] == b.views[dst['bufferView']]
-        head = i == a.j['textures'][texture]['source']
         size = b.image(i).size
-        say(size == a.image(i).size and (same or head), f'picture {i}',
+        say(size == a.image(i).size and (same or i == face), f'picture {i}',
             ('the same' if same else 'changed') + f', {size[0]} x {size[1]}')
+    if not all(layers.values()):
+        # 阿中 and 阿橘 are not made of a Head and a Body: every part of theirs is locked until --may names it.
+        say(None, 'face and seam', 'no Head and Body here: not looked at')
+        return
     features(a, layers['Head'], say)
-    seam(layers['Head'], layers['Body'], say)
+    seam(layers['Head'], layers['Body'], states, say)
 
 
 def main():
@@ -172,6 +215,7 @@ def main():
     rows, used = [], set()
 
     def say(ok, name, value):
+        ok = None if ok is None else bool(ok)       # numpy's False is not False
         allowed = [] if ok is not False or NEVER.search(name) else [m for m in args.may if m in name]
         used.update(allowed)
         ok = None if allowed else ok

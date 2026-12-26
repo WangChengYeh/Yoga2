@@ -145,6 +145,21 @@ class LunaChecks(unittest.TestCase):
         self.parts[0]['material'] = self.parts[1]['material']
         self.run_tool('same_but.py', LUNA, self.save('other.glb'), '--may', 'Body', failure='material')
 
+    def test_issue_2437_skin_turned_over_only_as_she_speaks(self):
+        key = self.parts[15]['targets'][0]['POSITION']
+        write_dense(self.g, key, -4 * read(self.g, key))
+        self.run_tool('same_but.py', LUNA, self.save(), '--may', 'mouthOpen', failure='triangles turned over or flat')
+
+    def test_issue_2437_the_neck_opens_only_with_her_lips_shut(self):
+        key = self.parts[0]['targets'][1]['POSITION']
+        write_sparse(self.g, key, 1.5 * read(self.g, key))
+        self.run_tool('same_but.py', LUNA, self.save(), '--may', 'mouthClosed', failure='FAIL seam head to body')
+
+    def test_issue_2437_the_other_coaches_can_be_compared_too(self):
+        for name in ('man', 'orange'):
+            glb = ROOT / f'public/coaches/{name}.glb'
+            self.assertIn('Fail = 0', self.run_tool('same_but.py', glb, glb))
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -141,7 +141,7 @@
     "scope": "Round the lower cheek sections and blend the inner eye corners. Retain the smile and teeth. Move lashes and eye surfaces with the skin, weld the jaw, restore LipPatch last and reseat its outer edge with refit.py."
   },
   "luna_relief_2371_finish": {
-    "after": "luna_round_2371_finish",
+    "after": "luna_round_2230_finish",
     "input_sha256": "cdc17c3eb41563b678155ec4e2afefefcd38211f15784b62fc0262a6d686ed12",
     "command": "python3 tools/coach-glb/luna_relief_2371/shape.py Luna.glb Relief.glb",
     "instructions": "tools/coach-glb/luna_relief_2371/README.md",
