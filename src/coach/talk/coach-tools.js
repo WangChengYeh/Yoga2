@@ -194,7 +194,17 @@ const bare = text => String(text || '').replace(/[（(][^）)]*[）)]/g, '').rep
 const REFUSED = /不|別|别|除了|留著|留着|是(?:誰|谁|什麼|什么)|為什|为什/;
 /** The choice somebody means among those on the screen: 「第二個」, or words of its text (「換新玻璃」, 「換阿橘」). options: [{ text, … }]. Two that fit: null. */
 /** The choice that is meant: without her name before it (「教練，第一個」), or with it, where the name is the choice (「Luna吧」). */
-export const choiceSaid = (raw, options = []) => { const plain = bare(raw).replace(/^(?:老師|老师|教練|教练|luna|露娜)+(?=.)/, ''); return choiceOf(plain, options) || (plain === bare(raw) ? null : choiceOf(raw, options)); };
+export const choiceSaid = (raw, options = []) => { const plain = bare(raw).replace(/^(?:老師|老师|教練|教练|luna|露娜)+(?=.)/, ''); return choiceOf(plain, options) || (plain === bare(raw) ? null : choiceOf(raw, options)) || yesOrNo(plain, options) || partly(plain, options); };
+/** 「還給他」 or 「不還」: 「不行」「不會」 is the one with 不 before it, 「要」「是」 the other (「會」 alone is half a sentence). Only between two such. */
+const NO = /^(?:我|覺得|觉得|當然|当然|應該|应该)*(?:不(?:行|會|会|要|可以|能|是|對|对|應該|应该|好)?|別|别)(?:[還还給给算]|太危險了?|太危险了?|吧|啊|喔|的)*$/, YES = /^(?:我|覺得|觉得|當然|当然|應該|应该)*(?:要|是|對|对|可以|應該|应该)(?:的|啊|喔|吧|[還还]|給他|给他)*$/;
+function yesOrNo(said, options) {
+  const no = options.filter(o => bare(o.text).startsWith('不')); if (options.length !== 2 || no.length !== 1) return null;
+  return NO.test(said) ? no[0] : YES.test(said) ? options.find(o => o !== no[0]) : null;
+}
+/** 「先暖身」 for 「先做瑜伽暖身」: all of its characters stand in one choice, in their order, and are half of it or more. */
+function partly(said, options) {
+  if (said.length < 3 || REFUSED.test(said)) return null; const hits = options.filter(o => { const text = bare(o.text); let i = 0; for (const ch of text) if (ch === said[i]) i++; return i === said.length && said.length * 2 >= text.length; }); return hits.length === 1 ? hits[0] : null;
+}
 function choiceOf(raw, options) {
   const same = options.filter(o => bare(o.text) && bare(o.text) === bare(raw)); if (same.length === 1) return same[0]; // its whole name: 「我的字串」 beside 「公開的字串」, 「造型 1」 beside 「造型 11」
   const said = bare(raw).replace(/^(?:可不可以|能不能|可以|麻煩|麻烦|請|请)?(?:幫我|帮我)?(?=.{2,}[嗎吗]?$)/, '').replace(/^(?:那就?|就|好(?=[^了的吧啊好])|嗯|我們|我们|還是(?=.)|还是(?=.)|我?決定|我?决定)+/, '').replace(/^(?:我要選|我要选|我選擇|我选择|我選|我选|選擇|选择|選|选|當然|当然|覺得|觉得|應該|应该|我要|我想|我|會(?=.)|会(?=.))+/, '').replace(NOT, '不').replace(/(?:吧|好了|好|啊|嗎|吗)$/, ''), nth = said.match(new RegExp(`^第?(${NUM})(?:個|个|項|项|號|号)(?:選項|选项)?$`));

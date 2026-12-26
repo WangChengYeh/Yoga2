@@ -266,3 +266,9 @@ test('issue 2150: her name first, and then 「我回來了」, 「好」 or a wo
   for (const t of ['老師好', '我媽回來了']) assert.equal(respondToUtterance(t, { state: { ready: true, playing: false, time: 5, speed: 1 } }).action, null, t);
   for (const t of ['老師，我的腳好酸', '哎呀，我膝蓋卡卡的', 'Luna，我的腰好緊']) assert.equal(alarming(t), true, t); for (const t of ['老師的手好美', '老師，我腳踩好了嗎']) assert.equal(alarming(t), false, t);
 });
+
+test('issue 2150: who says 「我懷孕了」 or 「高血壓可以做嗎」 is told what this movement\'s own caution says of it, and that it can be left out', () => {
+  const say = (t, time) => respondToUtterance(t, { state: { ready: true, playing: true, time, speed: 1 } });
+  assert.match(say('高血壓可以做嗎', 5).reply, /高血壓：手放胸前.*先問醫師.*「跳過」/); assert.match(say('誰不能做', 5).reply, /肩頸傷/); assert.match(say('我懷孕了', 5).reply, /沒有特別寫到.*先問醫師/); assert.match(say('要注意什麼', 5).reply, /要小心：.*高血壓/);
+  assert.equal(say('我懷孕了，肚子好痛', 5).action?.type, 'pause'); for (const t of ['高血壓可以練什麼', '今天天氣很好']) assert.notEqual(say(t, 5).intent, 'caution', t);
+});

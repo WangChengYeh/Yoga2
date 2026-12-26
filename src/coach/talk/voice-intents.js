@@ -135,9 +135,16 @@ export const wellAgain = (text) => WELL.test(onceOf(text));
 const NAMED = /^(?:(?:老師|老师|教練|教练)+(?!好$)|(?:luna|露娜)+)(?=.)/; // 「老師好」 is a greeting
 /** Any of them: 「好」「我回來了」「沒事了」, her name before them or not. */
 export const backAgain = (text) => BACK.test(plainOf(text).replace(NAMED, '')) || wellAgain(text);
+/** 「我懷孕了」「高血壓可以做嗎」「誰不能做」: she names some of these aloud herself before a move (issue 2613). */
+const CONDITIONS = [/懷孕|怀孕|孕婦|孕妇|孕期|有身孕/, /高血壓|高血压|血壓高|血压高/, /青光眼/, /骨質疏鬆|骨质疏松|骨鬆|骨松/, /椎間盤|椎间盘/], CONDITION = new RegExp(`${CONDITIONS.map(c => c.source).join('|')}|(?:誰|谁|[什哪][麼么些]人|哪些人)(?:不[能要可適适]|要小心|別|别)`);
+const HURTS_WHO = /高血壓|青光眼|孕期|懷孕|骨質疏鬆|骨鬆|椎間盤|傷|痛|暈|諮詢/;
+/** The pieces of a lesson's caution that say whom it may hurt: about what was named, or else all of them. */
+function whoOf(lesson, text = '') { const all = String(lesson.caution || '').split(/[；。]/).map(s => s.trim()).filter(s => HURTS_WHO.test(s)), named = CONDITIONS.filter(c => c.test(text)); return named.length ? all.filter(s => named.some(c => c.test(s))) : all; }
+/** 「要注意什麼」 names the conditions too, in the caution's own words. */
+const careOf = (lesson) => { const who = whoOf(lesson).filter(s => CONDITIONS.some(c => c.test(s))); return who.length ? `要小心：${who.join('；')}。` : ''; };
 const ALL_DONE = '這堂課的動作都做完了，先休息一下。';
 export function respondToUtterance(text, { state, pose = null, now = 0 }) {
-  const heard = classifyUtterance(text), frame = courseFrame(state.time), intent = heard === 'unknown' && !state.playing && state.time > 0 && !frame.complete && backAgain(text) ? 'resume' : heard;
+  const heard = classifyUtterance(text), frame = courseFrame(state.time), asked = heard === 'unknown' && !frame.complete && CONDITION.test(plainOf(text)) && !/[練练做](?:[什哪]|瑜)/.test(plainOf(text)) ? 'caution' : heard, intent = asked === 'unknown' && !state.playing && state.time > 0 && !frame.complete && backAgain(text) ? 'resume' : asked;
   const reply = (message, action = null) => ({ intent, reply: message, action });
   if (['slow','normal','repeat','pause','resume'].includes(intent) && !state.ready) return reply(`教練還沒載入完成，請稍候；也可以${inApp() ? '關掉 App 再重新打開' : '重新整理頁面'}。`);
   if (intent === 'hello') return reply('嗨，我在這裡。今天想輕鬆伸展，還是先聊聊怎麼練？準備好可以說開始。');
@@ -161,8 +168,9 @@ export function respondToUtterance(text, { state, pose = null, now = 0 }) {
   }
   if (intent === 'count') return reply(frame.complete ? ALL_DONE : `這是第${frame.index + 1}個動作，總共${LESSONS.length}個。`);
   if (intent === 'breath') return reply(frame.complete ? ALL_DONE : `${frame.lesson.name}。${frame.lesson.breath || '自然呼吸，不要憋氣'}。`);
-  if (intent === 'tips') { const named = Object.values(ALL_LESSONS).filter(l => GUIDANCE_TIPS[l.id] && [l.name, ...(l.also || [])].some(n => String(text).includes(n))).sort((a, b) => b.name.length - a.name.length)[0]; if (named) return reply(`${named.name}。${GUIDANCE_TIPS[named.id]}`); }
-  if (intent === 'how'||intent === 'tips') return reply(frame.complete?'課程已完成，先放鬆休息；想再練習可以按重播。':`${frame.lesson.name}。${GUIDANCE_TIPS[frame.lesson.id]}`);
+  if (intent === 'tips') { const named = Object.values(ALL_LESSONS).filter(l => GUIDANCE_TIPS[l.id] && [l.name, ...(l.also || [])].some(n => String(text).includes(n))).sort((a, b) => b.name.length - a.name.length)[0]; if (named) return reply(`${named.name}。${GUIDANCE_TIPS[named.id]}${careOf(named)}`); }
+  if (intent === 'how'||intent === 'tips') return reply(frame.complete?'課程已完成，先放鬆休息；想再練習可以按重播。':`${frame.lesson.name}。${GUIDANCE_TIPS[frame.lesson.id]}${intent === 'tips' ? careOf(frame.lesson) : ''}`);
+  if (intent === 'caution') { const who = whoOf(frame.lesson, String(text)); return reply(`${frame.lesson.name}：${who.length ? `${who.join('；')}。` : '這個動作沒有特別寫到。'}有這種情況，練之前先問醫師；不做這個動作，可以說「跳過」。`); }
   if (intent === 'pose') {
     if (!pose?.active) return reply('相機還沒開啟，暫時看不到你的動作。可以按開啟相機，或直接跟著示範。');
     if (frame.complete) return reply(/做完：/.test(pose.message) ? `${pose.message.split('　')[0]}。` : ALL_DONE);

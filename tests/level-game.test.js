@@ -36,10 +36,10 @@ test('the steps of a level whose show has its lesson in the middle', () => {
 
 // The app around the game: a stage whose acts end when told, a storage, what was said.
 function table({ tour = false } = {}) {
-  const t = { acts: [], lines: [], said: [], lessons: 0, ended: 0, acting: false, store: {}, talking: false };
+  const t = { acts: [], lines: [], said: [], lessons: 0, ended: 0, acting: false, store: {}, talking: false, now: 0 };
   const stage = { act(n, o) { t.acts.push([n, o.caption]); t.lines.push(o.lines); t.acting = true; return o.say || ''; }, finish() { t.acting = false; }, know(s) { t.known = s; }, get acting() { return t.acting; } };
-  t.game = createLevelGame({ stage: () => stage, say: x => { t.said.push(x); t.talking = true; }, speaking: () => t.talking, hush: () => { t.talking = false; }, lesson: () => t.lessons++, ended: () => t.ended++, storage: { getItem: k => t.store[k] ?? null, setItem: (k, v) => { t.store[k] = v; } } });
-  t.done = () => { t.acting = t.talking = false; t.game.step(); }; t.game.start(show, 'x-1', { tour: () => tour && !t.stopped }); t.game.step(); return t;
+  t.game = createLevelGame({ stage: () => stage, say: x => { t.said.push(x); t.talking = true; }, now: () => t.now, speaking: () => t.talking, hush: () => { t.talking = false; }, lesson: () => t.lessons++, ended: () => t.ended++, storage: { getItem: k => t.store[k] ?? null, setItem: (k, v) => { t.store[k] = v; } } });
+  t.done = () => { t.acting = t.talking = false; t.now += 3000; t.game.step(); }; t.game.start(show, 'x-1', { tour: () => tour && !t.stopped }); t.game.step(); return t;
 }
 
 test('a round: asked, chosen, acted, asked again; a rest when worn out; the ending is remembered', () => {
@@ -59,7 +59,7 @@ test('issue 1949: the question and what can be chosen are read out, once each; c
   t.game.again(); t.said.length = 0; t.game.step(); assert.equal(t.said[0], '窗戶？', 'played again: read again');
   const long = play({ id: 'q', venue: 'q', name: '問', rounds: [1, 2, 3].map(() => ({ ask: '還嗎？', choices: [{ text: '🛏️還給他，欠的要還（舒適↑）', act: 'a' }, { text: '不還！', act: 'a' }] })), acts: { a: act }, endings: [{ title: '完', text: '好', act: 'a' }] });
   t.said.length = 0; t.game.start(long, 'q-1'); t.game.step(); assert.deepEqual(t.said, ['還嗎？', '可以選：還給他，欠的要還。或是：不還。'], 'a choice with a comma in it stays one choice');
-  const tour = table({ tour: true }); assert.equal(tour.said.some(x => x.includes('窗戶')), false);
+  const tour = table({ tour: true }); assert.equal(tour.said.some(x => x.includes('可以選')), false);
 });
 
 // The person, 2026-12-16 (issue 751): 「快一點要好幾次是正常的嗎？」
@@ -77,7 +77,7 @@ test('yoga in the middle: to the mat, and then on from there with what it gives'
 });
 
 test('the Tour plays it to an ending by itself', () => {
-  const t = table({ tour: true }); for (let i = 0; i < 12 && !t.ended; i++) t.done(); assert.equal(t.ended, 1); assert.equal(t.lessons, 0); assert.ok(t.game.view.ended);
+  const t = table({ tour: true }); for (let i = 0; i < 24 && !t.ended; i++) t.done(); assert.equal(t.ended, 1); assert.equal(t.lessons, 0); assert.ok(t.game.view.ended);
 });
 
 test('the bottom bar: the question, the meters and the choices as buttons; what cannot be paid for is grey and says why', () => {
@@ -102,7 +102,7 @@ test('a longer story: told a sentence at a time, then what she says; what comes 
 
 // Found by a tracer: 「去第 14 關」 in a Tour, and that show went on answering its own questions.
 test('issue 1850: a game begun by the Tour is the person\'s from the moment the Tour is stopped: it waits for their answer', () => {
-  const t = table({ tour: true }); assert.equal(t.game.view.acting, true, 'the Tour chose'); t.stopped = true;
+  const t = table({ tour: true }); t.done(); assert.equal(t.game.view.acting, true, 'the Tour chose'); t.stopped = true;
   for (let i = 0; i < 6; i++) t.done(); assert.equal(t.game.view.acting, false); assert.equal(t.game.view.ended, false); assert.equal(t.ended, 0); assert.ok(t.game.choose(0));
 });
 
@@ -147,4 +147,10 @@ test('issue 2107: while a coach comes down only the line\'s words change: a butt
   const set = (warning, text = '換衣服') => { choices.set({ ask: '想讓誰當教練？', meters: [], options: [{ index: 0, text }], warning }); return box.children.find(c => c.className === 'choice'); };
   const none = set(''), first = set('下載阿橘… 1.2 / 6.3 MB'); assert.notEqual(first, none); assert.equal(set('下載阿橘… 1.3 / 6.3 MB'), first); assert.equal(box.children.find(c => c.className === 'choice-warning').textContent, '下載阿橘… 1.3 / 6.3 MB');
   assert.notEqual(set('下載阿橘… 1.4 / 6.3 MB', '回上一頁'), first); set(''); assert.ok(!box.children.some(c => c.className === 'choice-warning'));
+});
+
+// 哲學課堂 in the Tour: 「蘇格拉底會再問：他拿刀去傷人怎麼辦？」, and nobody had told of a friend or a knife.
+test('issue 2150: in the Tour each question is asked and stands, muted too, before the Tour answers it', () => {
+  const t = table({ tour: true }); assert.deepEqual(t.said, ['窗戶？']); assert.equal(t.game.view.acting, false); assert.equal(t.game.view.options.length, 3, 'its choices are there to see');
+  t.now = 5000; t.game.step(); assert.equal(t.game.view.acting, false, 'she is still asking'); t.now = 1000; t.talking = false; t.game.step(); assert.equal(t.game.view.acting, false, 'muted: time to read'); t.now = 2600; t.game.step(); assert.equal(t.game.view.acting, true);
 });

@@ -1,5 +1,5 @@
 import { coachBackground } from './coach-background.js?v=0.20.104';
-import { COURSES, COURSE, LESSONS, lessonStart, courseFrame, courseOf } from '../lesson/course.js?v=0.20.104';
+import { COURSES, COURSE, LESSONS, lessonStart, courseFrame, courseOf, nextOnFloor } from '../lesson/course.js?v=0.20.104';
 import { el, one } from '../../devices/display/dom.js?v=0.20.104';
 import { needsTap } from '../../devices/display/pick-picture.js?v=0.20.104';
 import { inApp } from '../../devices/platform/index.js?v=0.20.104';
@@ -212,7 +212,7 @@ export function runControl(command, { document: doc, dispatch, getState, inLevel
     if (index < 0) return '這已經是第一個動作。';
     if (index >= LESSONS.length) return '這是最後一個動作了。';
     // A lesson asked for by name starts at once (issue 210).
-    dispatch({ type: 'seek', time: lessonStart(index) }); dispatch({ type: 'play' });
+    dispatch({ type: 'seek', time: (command.step === 1 && nextOnFloor(state.time)) || lessonStart(index) }); dispatch({ type: 'play' });
     return `好，${LESSONS[index].name}。`;
   }
   if (command.op === 'course') {

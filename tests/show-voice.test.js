@@ -85,3 +85,10 @@ test('issue 2150: a show that stands still goes on with 「我回來了」; one 
   const said = createShowSaid({ phase: () => 'show', player: {}, photo: {}, game: () => ({}), pause, dispatch() {}, render() {} }); assert.equal(said('show_back'), '好，繼續。'); assert.deepEqual(pause.reasons, []); assert.equal(said('show_back'), null);
   assert.equal(parseShowPhrase('老師，繼續')?.name, 'show_resume');
 });
+
+test('issue 2150: a yes or a no to 「你還嗎？」 is a choice, and so are the words of a choice with some left out; a plain 「我不行了」 is none', async () => {
+  const { choiceSaid } = await import('../src/coach/talk/coach-tools.js'), knife = [{ text: '還給他，欠的要還' }, { text: '不還，太危險了' }], brave = [{ text: '算，堅持就是勇敢' }, { text: '不算，亂衝不是勇敢' }], first = [{ text: '🧘 先做瑜伽暖身' }, { text: '直接聽故事' }];
+  for (const t of ['不行', '不會', '不要', '不行，太危險了', '不可以還']) assert.equal(choiceSaid(t, knife), knife[1], t); for (const t of ['要', '還']) assert.equal(choiceSaid(t, knife), knife[0], t);
+  for (const t of ['我不行了', '好', '我好累']) assert.equal(choiceSaid(t, knife), null, t); assert.equal(choiceSaid('是', brave), brave[0]); assert.equal(choiceSaid('不是', brave), brave[1]);
+  assert.equal(choiceSaid('先暖身', first), first[0]); assert.equal(choiceSaid('不行', first), null, 'no yes or no asked');
+});
