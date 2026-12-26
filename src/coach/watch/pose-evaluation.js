@@ -50,7 +50,7 @@ export const facesSideways=frame=>{const lunge=frame?.lesson&&motionAt(frame.les
 export function bodyNow(data,frame,{aspect=1,standing=null}={}) {
   const points=data?.landmarks?.[0];if(!points||!frame?.lesson||!Number.isFinite(frame.localTime)||!ALL_LESSONS[frame.lesson.id])return null;
   if(ALL_LESSONS[frame.lesson.id].side)return floorBody(ALL_LESSONS[frame.lesson.id]);
-  const target=coursePoseTarget(frame).body;return {target,metrics:bodyMetrics(data.worldLandmarks?.[0],{points,aspect,standing,target})};
+  const target=coursePoseTarget(frame).body;return {mended:Boolean(data.mended),target,metrics:bodyMetrics(data.worldLandmarks?.[0],{points,aspect,standing,target})};
 }
 const unknown = (code,message,now) => ({schema:1,source:'original-mediapipe',status:'unknown',code,message,kind:'setup',valid:false,confidence:0,capturedAt:null,evaluatedAt:now,expiresAt:null,target:null,metrics:null,hints:[]});
 export function evaluatePose(data,frame,{now,playing=false,aspect=1,activeCodes=new Set(),standing=null,compared=null,life=POSE_TTL_MS}={}) {

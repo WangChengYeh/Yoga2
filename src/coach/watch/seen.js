@@ -70,7 +70,7 @@ export function createFacing({ gone = 3000 } = {}) {
       for (const [l, r] of PAIRS) if (points[l] && points[r] && points[l].x < points[r].x) { [points[l], points[r]] = [points[r], points[l]]; if (world) [world[l], world[r]] = [world[r], world[l]]; }
       for (const [n, [l, r]] of [[11, 12], [23, 24]].entries()) { const mid = (points[l].x + points[r].x) / 2, half = Math.max((points[l].x - points[r].x) / 2, broad[n] * trunk / aspect / 2); points[l] = { ...points[l], x: mid + half }; points[r] = { ...points[r], x: mid - half }; }
       points[0] = { ...points[0], z: Math.min(points[11].z, points[12].z) };
-      return { ...data, landmarks: [points], ...(world ? { worldLandmarks: [world] } : {}) };
+      return { ...data, mended: true, landmarks: [points], ...(world ? { worldLandmarks: [world] } : {}) };
     },
     reset() { broad = null; last = -Infinity; },
     get diagnostics() { return { put }; },

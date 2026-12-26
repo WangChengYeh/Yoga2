@@ -130,3 +130,7 @@ test('issue 2150: put somewhere else at once (the slider behind the menu), what 
   l('y1-child', 38); assert.ok(near(effort.result())); time += 100; const held = effort.result(); time += 100; assert.equal(effort.result(), held, 'as she is: twice a second');
   l('y1-down-dog', 38); time += 100; effort(); /* the words, first */ assert.ok(near(effort.result()), `${now}: drawn where she is`);
 });
+test('issue 2150: both sides do the same and one glows on from before: it goes out with the other; a side that works more alone stays', () => {
+  const at = (l, r) => ({ muscles: [{ joint: '左髖', muscle: '腿後肌群', percent: l }, { joint: '右髖', muscle: '腿後肌群', percent: r }] }), lit = k => k === 'Left 腿後肌群';
+  assert.deepEqual(workingMuscles(at(9, 10), lit), {}); assert.deepEqual(workingMuscles(at(9, 3), lit), { 'Left 腿後肌群': 9 }); assert.deepEqual(workingMuscles(at(9, 8), () => true), { 'Left 腿後肌群': 9, 'Right 腿後肌群': 8 });
+});

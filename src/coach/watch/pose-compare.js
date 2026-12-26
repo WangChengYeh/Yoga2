@@ -77,7 +77,7 @@ const BROAD = 6;
  *  In a hold, once the same thing has been read this many times in a row (when its words are on the screen, not on one reading in passing):
  *  something that can hurt, the one thing the pose is about not done, or a number that would be red. An elbow a little off is told, with its number. */
 const WRONG_RUN = 4, RED = 39, STEPPED = 20 /* 戰士二式, the feet not quite as far apart as hers: she did step; it is told, with its number */;
-const isWrong = ev => isOff(ev.worst) && Boolean(ev.worst.warning || ev.worst.j.whole && !(ev.worst.j.key === 'feet' && ev.worst.diff < STEPPED) || ev.score < RED);
+const isWrong = (ev, mended = false) => isOff(ev.worst) && !mended /* the reading had to be put right (createFacing, seen.js): not sure enough for an X */ && Boolean(ev.worst.warning || ev.worst.j.whole && !(ev.worst.j.key === 'feet' && ev.worst.diff < STEPPED) || ev.score < RED);
 /** Before and after a hold the number is no less than this: 4 of 9, yellow. Someone half a second behind her as the arms go up read a red number, with nothing told. */
 export const ON_THE_WAY = 40;
 /** A joint told already stays the one to fix until another is this much further off (degrees). */
@@ -289,6 +289,8 @@ function asShown(user, shown, j, cur, tgt) {
   if (raisedFore(shown, fore) > .8 && user[fore.a] && user[fore.b] && user[fore.c]) his = tgt + (his - tgt) * Math.max(0, Math.min(1, (raisedFore(user, fore) - .2) / .5));
   return Math.min(Math.max(cur, Math.min(tgt, his)), Math.max(tgt, his));
 }
+/** 手臂旋轉: an arm lower than this hangs (degrees from the body; a hanging one is read at 15 to 25). */
+const HANGS = 40;
 /** 手臂旋轉: how far (degrees) her largest circle takes an arm over and under level. */
 const CIRCLE = 20;
 const SHOULDERS = new Set(['lsh', 'rsh']), AHEAD = .45;
@@ -307,7 +309,7 @@ export function evaluate(user, coach, body = null, holding = null, side = false,
   const bent = s => { const k = JOINTS.find(q => q.key === `${s}knee`), mine = angle(user, k.a, k.b, k.c), hers = angle(coach, k.a, k.b, k.c); return !folding && mine != null && hers >= STRAIGHT_KNEE ? Math.max(0, hers - mine) : 0; };
   for (const j of JOINTS) {
     let cur = angle(user, j.a, j.b, j.c), tgt = asShown(user, shown, j, cur, angle(coach, j.a, j.b, j.c));
-    if (body?.target?.circles && SHOULDERS.has(j.key) && cur != null && Math.abs(tgt - 90) <= CIRCLE) tgt = Math.max(90 - CIRCLE, Math.min(90 + CIRCLE, cur)); // anywhere on the circle is right
+    if (body?.target?.circles && SHOULDERS.has(j.key) && cur != null && Math.abs(tgt - 90) <= CIRCLE) tgt = cur < HANGS ? 90 : Math.max(90 - CIRCLE, Math.min(90 + CIRCLE, cur)); // anywhere on the circle is right; an arm that hangs is on none
     if (away?.has(j.key) && !(ELBOWS.has(j.key) && body?.target?.foreOnly && inFull(user, j)) || !side && ANKLES.has(j.key) || okay.has(j.key)) cur = null;
     if ((folding || body?.target?.twist != null) && ARMS.has(j.key) || body?.target?.handsToCamera && WRISTS.has(j.key)) cur = null;
     if (folding && HIPS.has(j.key) && cur != null && tgt != null && cur < tgt) cur = tgt; // bent further than she is: nothing to put right
@@ -513,7 +515,7 @@ export function createPoseCompare({ now = () => performance.now() } = {}) {
       const ev = evaluate(seen, target, body && { ...body, holds: hold.now }, latest?.worst?.j.key ?? null, side, awayOf(coach, side), run >= 3, shown, lengths), dt = last == null ? 0 : Math.min(life, (time - last) * hold.share) / 1000, last0 = last; last = time; if (ev && !hold.now) ev.score = Math.max(ev.score, ON_THE_WAY);
       run = isOff(ev.worst) ? (latest?.worst?.j.key === ev.worst.j.key ? run + 1 : 1) : 0;
       still = run && hold.now ? (run === 1 ? 1 : still + 1) : 0;
-      const bad = doing && hold.now && isWrong(ev), wrong = bad ? still >= WRONG_RUN || Boolean(latest?.wrong) : doing && hold.now && Boolean(latest?.wrong) && !missed; missed = !bad; if (wrong) ev.score = 0; // one reading that misses it does not bring a number back for a moment
+      const bad = doing && hold.now && isWrong(ev, body?.mended), wrong = bad ? still >= WRONG_RUN || Boolean(latest?.wrong) : doing && hold.now && Boolean(latest?.wrong) && !missed; missed = !bad; if (wrong) ev.score = 0; // one reading that misses it does not bring a number back for a moment
       if (doing) { done += last0 == null ? 0 : Math.min(life, time - last0) / 1000; if (hold.now) { right = ev.score >= HOLD_AT && !ev.worst?.warning && !(ev.worst?.j.whole && isOff(ev.worst)) /* no step, no turn: told so, not held */; history.push(ev.score); if (history.length > HISTORY) history.shift(); } if (right) held += dt; if (!hold.now) right = false; }
       const ideal = idealCoach(shown ? armsNear(target, shown, seen, drawn) : target, seen, lengths, body?.target?.fold != null ? undefined : shownOf(coach, side));
       if (firstTime == null) firstTime = time;
