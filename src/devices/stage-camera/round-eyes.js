@@ -24,6 +24,12 @@ export function seen({ pos, target, aim = null }, eyes) {
 }
 const stand = ({ az, el, r, aim }, eyes) => ({ pos: [eyes[0] + r * Math.cos(el) * Math.sin(az), eyes[1] + r * Math.sin(el), eyes[2] + r * Math.cos(el) * Math.cos(az)], target: [...aim] });
 
+// How high the camera is seen from her eyes: the shot's own angle own, coming level with them as it comes near (k, 0-1), and the
+// person's up on it. What of theirs only takes the shot's angle back shrinks with it: 「近一點」 twice in the town, 51° taken off a shot
+// from 76° above, stood on the ground looking up at her. angleOf(own, k, angleBack(own, k, el)) is el.
+const angleOf = (own, k, up) => { const back = own * up < 0 ? Math.sign(up) * Math.min(Math.abs(up), Math.abs(own)) : 0; return (own + back) * (1 - k) + up - back; };
+const angleBack = (own, k, el) => { const s = Math.sign(own) || 1, level = Math.abs(own) * (1 - k), e = el * s; return s * (e >= level ? e - level : e >= 0 ? e / (1 - k) - Math.abs(own) : e - Math.abs(own)); };
+
 /**
  * The place's shot with the person's change on it: { pos, target, r: how far from her eyes, upDeg: what of the change up or
  * down is to be seen }. fov: the lens (degrees, up and down). ground(x, z): how high the ground is under a camera there (m; the
@@ -37,7 +43,7 @@ export function roundEyes(shot, eyes, { turnDeg = 0, upDeg = 0, zoom = 1 } = {},
   const s = seen(shot, eyes);
   const r = s.r * zoom, lens = Math.tan(fov * RAD / 2) / Math.tan(PLAY_FOV * RAD / 2), k = zoom < 1 ? nearness(r * lens, s.r * lens) : 0, keep = zoom < 1 ? zoom * (1 - k) : 1;
   const down = over && zoom > 1 ? Math.atan2(eyes[1] - over[1], Math.hypot(eyes[0] - over[0], eyes[2] - over[2])) : null;
-  const own = down != null && down > s.el ? s.el + (down - s.el) * (1 - 1 / zoom) : s.el * (1 - k), az = s.az + turnDeg * RAD, wanted = own + upDeg * RAD;
+  const own = down != null && down > s.el ? s.el + (down - s.el) * (1 - 1 / zoom) : s.el, az = s.az + turnDeg * RAD, wanted = angleOf(own, k, upDeg * RAD);
   // As low as the ground lets it: under the camera and all the way from it to her eyes, nothing of the ground between (issue 1331:
   // 「鏡頭在山坡上，控制不好」: under the camera was low, the slope between stood before her). Found again from there (three steps reach it on a slope).
   // The ground looked at every STEP metres of the way, however far (issue 1400: zoomed out to the tower, 16 looks were 9 m apart and
@@ -53,12 +59,12 @@ export function roundEyes(shot, eyes, { turnDeg = 0, upDeg = 0, zoom = 1 } = {},
   // slope before her, and a shot below the ground was let be). Nothing to change and nothing in the way: the shot as it is.
   if (!turnDeg && !upDeg && zoom === 1 && s.el >= low - 1e-9) return { pos: [...shot.pos], target: [...shot.target], r: s.r, upDeg: 0 };
   const el = clamp(wanted, low, Math.max(low, HIGHEST * RAD));
-  return { ...stand({ az, el, r, aim: s.aim.map((v, i) => eyes[i] + (v - eyes[i]) * keep) }, eyes), r, upDeg: (el - own) / RAD };
+  return { ...stand({ az, el, r, aim: s.aim.map((v, i) => eyes[i] + (v - eyes[i]) * keep) }, eyes), r, upDeg: angleBack(own, k, el) / RAD };
 }
 /** The change that puts the camera at az, el, r round her eyes, over this shot (a command: 「側面」「俯瞰街景」). */
 export function changeTo(shot, eyes, { az, el, r }, { fov = PLAY_FOV } = {}) {
   const s = seen(shot, eyes), zoom = r / s.r, lens = Math.tan(fov * RAD / 2) / Math.tan(PLAY_FOV * RAD / 2), k = zoom < 1 ? nearness(r * lens, s.r * lens) : 0;
-  return { turnDeg: wrap(az - s.az) / RAD, upDeg: (el - s.el * (1 - k)) / RAD, zoom };
+  return { turnDeg: wrap(az - s.az) / RAD, upDeg: angleBack(s.el, k, el) / RAD, zoom };
 }
 
 /**

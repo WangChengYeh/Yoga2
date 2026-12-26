@@ -157,7 +157,7 @@ export function createGates({ slope = null } = {}) { // slope: what stands on th
       board.onBeforeRender = back.onBeforeRender = (renderer, scene, camera) => boardToward(top, words, camera); // three.js: before its place on the screen is worked out
       house.add(front, top);
       const dx = look.doorX || 0, dh = look.doorH || 2.1;
-      const hole = new THREE.Mesh(doorway, room(venue)); hole.position.set(dx, 0, look.doorZ + .025); hole.scale.y = dh;
+      const hole = new THREE.Mesh(doorway, room(venue)); hole.name = 'Yoga2Doorway'; hole.position.set(dx, 0, look.doorZ + .1 /* before all that stands out of a front: 第 5, 11, 12 and 13 關 have up to 9 cm, and a piece of it hung in the open door */); hole.scale.y = dh;
       // Two leaves at the porch's front, hinged at its sides; each turns inward (its free edge away from the street).
       const porchFront = look.doorZ + PORCH, wood = paint(0x7a5232), panelWood = paint(0x8e6340), leaves = [];
       for (const side of [-1, 1]) {
@@ -165,7 +165,7 @@ export function createGates({ slope = null } = {}) { // slope: what stands on th
         const leaf = new THREE.Group(); leaf.scale.set(-side, dh, 1);   // the right leaf is the left one mirrored
         leaf.add(new THREE.Mesh(leafParts.slab, wood), ...leafParts.panels.map(p => new THREE.Mesh(p, panelWood)), new THREE.Mesh(leafParts.glass, glassMat));
         const knob = new THREE.Mesh(leafParts.knob, brass); knob.scale.y = 1 / dh; knob.position.y = .48 * (1 - 1 / dh); leaf.add(knob);
-        hinge.add(leaf); house.add(hinge); leaves.push([hinge, -side]);
+        hinge.add(leaf); hinge.name = 'Yoga2DoorLeaf'; house.add(hinge); leaves.push([hinge, -side]);
       }
       // The porch: side walls and a roof from the doorway out to the leaves, a stone step before them, a lamp over it.
       const frame = paint(0xf4efe2), z0 = look.doorZ;

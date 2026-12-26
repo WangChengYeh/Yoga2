@@ -35,3 +35,10 @@ test('somebody looks at one kitten: another that walks waits before it comes bet
   run(1); cats.notice(0, { x: 0, y: 1, z: 0 }); run(12); assert.ok(x() < -.6 && x() > -1.2, `${x()}`); const was = x(); run(2); assert.ok(Math.abs(x() - was) < .05);
   cats.notice(0, null); run(3); assert.ok(x() > 0);
 });
+test('issue 2150: no cat of the town walks over the spot where she stands as she comes out of the hall, nor along her way down the main street', () => {
+  const door = gateSpots(GATES_PER_MAP), cats = TOWN_KITTENS.filter(c => c.path); assert.ok(cats.length > 1);
+  for (const c of cats) for (let i = 1; i < c.path.length; i++) for (let k = 0; k <= 1; k += .05) {
+    const [a, b] = [c.path[i - 1], c.path[i]], x = a[0] + (b[0] - a[0]) * k, z = a[1] + (b[1] - a[1]) * k; assert.ok(Math.hypot(x - TOWN.avenues[0], z - TOWN.streets.at(-1)) > .9, `${c.look} over the hall's door`);
+    assert.ok(Math.abs(x - TOWN.avenues[0]) > .7, `${c.look} on her way: ${x.toFixed(2)} ${z.toFixed(2)}`); for (const d of door) assert.ok(Math.hypot(x - d.x, z - d.z) > .7, `${c.look} at a door`);
+  }
+});

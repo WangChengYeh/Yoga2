@@ -73,3 +73,9 @@ test('issue 1299 (「這個塔的目的就是要可以鳥看整個城市」): pu
   const half = roundEyes(shot, eyes, { zoom: 2 }, { over }), mid = Math.atan2(half.pos[1] - eyes[1], Math.hypot(half.pos[0], half.pos[2]));
   assert.ok(mid > 0 && mid < up, 'it rises as it goes');
 });
+test('issue 2150: what the person took off a high shot shrinks with it as the camera comes near: it comes level with her, never under her; changeTo is still its other way round', () => {
+  const high = { pos: [7, 28, 0], target: [0, 1.5, 0] }, own = seen(high, EYES); assert.ok(own.el > 1.3);
+  const come = changeTo(high, EYES, { az: own.az, el: 25 * Math.PI / 180, r: 8 }, { fov: 35 }); let was = Infinity;
+  for (const step of [1, .7, .49, .34, .24, .17]) { const up = seen(roundEyes(high, EYES, { ...come, zoom: come.zoom * step }, { fov: 35 }), EYES).el * 180 / Math.PI; assert.ok(up > -.01 && up <= was + 1e-9, `${step}: ${up.toFixed(1)}° above her eyes`); was = up; }
+  for (const el of [-20, -3, 2, 12, 40, 80]) for (const r of [2, 5, 8, 20]) { if (Math.sin(el * Math.PI / 180) * r < -1.3) continue; /* the ground */ const to = { az: .7, el: el * Math.PI / 180, r }, at = seen(roundEyes(high, EYES, changeTo(high, EYES, to, { fov: 35 }), { fov: 35, ground: () => -100 }), EYES); assert.ok(Math.abs(at.el - to.el) < 1e-6 && Math.abs(at.r - r) < 1e-6, `${el}° at ${r} m: ${(at.el * 180 / Math.PI).toFixed(2)}`); }
+});

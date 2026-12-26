@@ -18,6 +18,8 @@ import { createHallKittens } from './coach/roam/play-kittens.js?v=0.20.83';
 import { createCarCameras } from './coach/roam/car-cameras.js?v=0.20.83';
 import { createKittenLook } from './coach/roam/kitten-look.js?v=0.20.83';
 import { createOutfit } from './coach/model/outfit.js?v=0.20.83';
+import { createHop } from './coach/lesson/hop.js?v=0.20.83';
+import { createDissolve } from './flow/dissolve.js?v=0.20.83';
 import { createClothes } from './coach/model/clothes.js?v=0.20.83';
 import { createMyOutfit } from './flow/my-outfit.js?v=0.20.83';
 import { createMyBuildings, closedOn } from './flow/my-buildings.js?v=0.20.83';
@@ -373,7 +375,7 @@ async function init() {
     if (asked && !state.playing) dispatch({ type: 'restart', by: 'level-course' });
     // Back after a restart for a level that would not load (issue 627): go there again.
     // Back after an update or a reload: in the street she stands where she stood (issue 787).
-    { const at = codeFiles.takePlace(); if (at && !choice.fresh && early === null) { levels.standOnMap(at); runtimeLog.record('play-mode', { phase: 'kept-place' }); } codeFiles.keepPlace(() => levels.whereOnMap()); const view = codeFiles.takeView(); if (view) { stageCamera.person.set(view); runtimeLog.record('play-mode', { phase: 'kept-view' }); } codeFiles.keepView(() => stageCamera.person.value); }
+    { const at = codeFiles.takePlace(); if (at && !choice.fresh && early === null) { levels.standOnMap(at); runtimeLog.record('play-mode', { phase: 'kept-place' }); } codeFiles.keepPlace(() => levels.whereOnMap()); const view = codeFiles.takeView(); if (view && !choice.fresh /* another course is a new scene: from the front */) { practiceView.back(view); runtimeLog.record('play-mode', { phase: 'kept-view' }); } codeFiles.keepView(() => stageCamera.person.value); }
     { const resume = codeFiles.takeResume(); if (resume?.level) { const l = levels.state.levels.find(x => x.id === resume.level); if (l) { runtimeLog.record('code-load', { phase: 'resumed', code: l.id }); setTimeout(() => levels.command({ name: 'go_level', arguments: { number: l.number } }), 1500); } } }
     console.info(`Yoga2: model ready in ${((performance.now() - started) / 1000).toFixed(2)}s`);
   }
@@ -389,9 +391,11 @@ const sceneNow = () => sceneName({ town: playMode?.active(), level: levels?.scen
 /** Her pose in the lesson now. Also in the very frame a show ended in, and where a new size of the picture draws one more: her bones were back as they
  *  stood before the show, and for one frame at the end of every show her arms were at her sides and she looked elsewhere (issue 2253). */
 const poseDraft = createPoseDraft({ placed }) /* her joints as an AI tries them, where the lesson stands still (issue 2477) */, coachDoes = (id, time) => (state.playing ? coachMotionAt(id, time) : poseDraft.on(coachMotionAt(id, time), id, time));
+let fades = null; const hop = createHop({ model: () => coachModel, dissolve: { hold: () => (fades ??= createDissolve({ document, picture, scene, camera })).hold(), fade: () => fades.fade() } }); // 「下一個」 in the middle of a movement
 function poseLesson(now) {
   lastPlay = 0;
   const frame = courseFrame(state.time);
+  hop.before({ time: state.time, now, floor: Boolean(frame.lesson.side), drawn: !pause.reasons.includes('menu') });
   activityLog.course(frame);
   // The coach turns to her side for folds, squats and front-back lunges (course.js coachTurn);
   // set before posing, since the pose reads her stage's facing.
@@ -402,7 +406,7 @@ function poseLesson(now) {
   if (coachStage && !playMode?.active()) coachStage.rotation.set(0, turn, 0);
   if (coachStage) turnPracticeMat(coachStage, matAcross(frame.lesson.id), Math.min(.1, (now - matTurned) / 1000)); matTurned = now;
   pose(frame.localTime, frame.lesson.id, down ? crouched(coachDoes(frame.lesson.id, frame.localTime), down) : coachDoes(frame.lesson.id, frame.localTime));
-  levels?.arrive(toFront); // her joints come from the show's last pose too (issue 2253)
+  hop.after(now); levels?.arrive(toFront); // her joints come from the show's last pose too (issue 2253)
 }
 let shownUntil = 0; // a coach just put on, or what is drawn on her switched: till then frames are drawn beside the open menu too (the one before stood there)
 let pausedAdjust = null; // the person's camera adjustment at the last frame with the menu open (null: it is shut)
@@ -440,7 +444,7 @@ function animate(now) {
   }
   if (state.playing) defaultMedia?.begun(); // a lesson, however it was started (Tour, Yoga, a level, a spoken 「開始」): the camera and microphone wish (flow/default-media.js)
   { const show = levels?.drivesCoach(); levels?.update(); if (show && !levels.drivesCoach() && pose && !playMode?.active()) poseLesson(now); }
-  playMode?.follow(Boolean(levels?.inLevel()), levels?.state.phase === 'show'); // her pet goes where she is, whoever moved her (the town, a level's show or lesson; issue 1264)
+  playMode?.follow(Boolean(levels?.inLevel() && levels.state.phase !== 'enter' /* still at the door */), levels?.state.phase === 'show'); // her pet goes where she is, whoever moved her (the town, a level's show or lesson; issue 1264)
   // The yoga hall's kittens are in the hall only (not on the map, not in a level).
   hallCats.group.visible = Boolean(coachModel) && !playMode?.active() && !levels?.inLevel();
   if (hallCats.group.visible) { hallCats.floor?.(Boolean(courseFrame(state.time).lesson.side)); hallCats.update(now / 1000); }

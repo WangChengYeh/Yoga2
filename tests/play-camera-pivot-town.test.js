@@ -1,7 +1,7 @@
 // The town's camera among houses, slopes and taps (issues 1155, 1302, 1306, 1309, 1311, 1331). Part 2 of 2 (#1606).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { THREE, EYE_Y, FLOOR, townFit, gateSpots, GATES_PER_MAP, town, clearance, walk } from './helpers/play-town.js';
+import { THREE, EYE_Y, FLOOR, townFit, gateSpots, GATES_PER_MAP, town, tool, clearance, walk } from './helpers/play-town.js';
 
 
 test('issue 1155 「統一成一套規則」: in the town a house stops the camera as a venue\'s wall does, the lens widens and she stays in the picture; the whole town is still there from above', () => {
@@ -67,4 +67,13 @@ test('issue 227: a dance at a door, a house across the street: the camera stands
     t.play.run([{ name: 'dance', arguments: { style: 'hit', seconds: 10 } }]); t.run(160); assert.equal(t.play.state.doing, 'dance');
     const e = t.eyes(), c = t.camera.position, turn = Math.atan2(c.x - e.x, c.z - e.z) - t.play.state.front; assert.ok(t.camera.zoom > .97, `no wall before it: ${t.camera.zoom}`); assert.ok(Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn))) < .1, `she faces it: ${turn}`);
   }
+});
+test('issue 2150: out of a building 「近一點」 again and again comes level with her, she in the middle of the picture: it stood on the ground looking up at her', () => {
+  const t = town(); t.stage.walls = null; t.play.place(27, 6.2, Math.PI / 2); t.play.aim('town', { now: true, facing: Math.PI / 2 }); t.run(3);
+  for (let i = 0; i < 4; i++) { t.play.run([tool('camera', { action: 'closer' })]); t.run(20); t.camera.updateMatrixWorld(true); const her = t.eyes().project(t.camera); assert.ok(t.camera.position.y > 1.4 && Math.abs(her.x) < .2 && Math.abs(her.y) < .5, `${i}: ${t.camera.position.y.toFixed(2)} m high, her eyes at ${her.x.toFixed(2)} ${her.y.toFixed(2)}`); }
+});
+test('issue 2150: the slope at the foot of the hill is no wall on the way of the camera behind the taxi: here one and there none, it jerked', async () => {
+  const { groundAt } = await import('../src/coach/roam/hill.js'), t = town(); t.play.aim('street', { now: true }); t.run(2); const far = [];
+  for (const x of [41.5, 42.5]) for (let z = 14; z > 6; z -= .2) far.push(t.stage.walls([x, groundAt(x, z) + 1.5, z], [x + 3, groundAt(x, z) + 6, z + 9.5]));
+  assert.ok(Math.min(...far) > 10.8, far.map(v => v.toFixed(1)).join(' '));
 });

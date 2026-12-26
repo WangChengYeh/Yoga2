@@ -176,7 +176,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   const things = () => { let n = 0; const skip = new Set([...carObjects, cats.group, stops.group]); const count = o => { if (skip.has(o) || !o.visible) return; if (o.isMesh) n++; o.children.forEach(count); }; count(world); return n; }; // the car and cats come and go: not walls
   stageCamera.walls = (at, toward, options) => {
     if (!world.visible) return Infinity;
-    const now = performance.now(); if (!townWay || now - lookedAt > 1000) { lookedAt = now; const key = things(); if (key !== townKey) { townKey = key; townWay = createWayBack(world, { wide: TOWN_WIDE, skip: [...carObjects, cats.group, stops.group /* a stop's sign between her and the shot behind the taxi brought the camera down to the back of her head at every ride */] }); } }
+    const now = performance.now(); if (!townWay || now - lookedAt > 1000) { lookedAt = now; const key = things(); if (key !== townKey) { townKey = key; townWay = createWayBack(world, { wide: TOWN_WIDE, skip: [mountains /* no wall: ground() keeps the camera over the slope. On the map's half-metre squares it was one here and none there, and the camera behind the taxi jerked at the foot of the hill */, ...carObjects, cats.group, stops.group /* a stop's sign between her and the shot behind the taxi brought the camera down to the back of her head at every ride */] }); } }
     return townWay(new THREE.Vector3(...at), new THREE.Vector3(...toward), options);
   };
   stageCamera.ground = (x, z) => (inCity(x, z) ? groundAt(x, z) : Math.max(groundAt(x, z), groundOut(x, z)));
@@ -195,6 +195,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     const all = action === 'overview' ? overviewHook?.() : {}; if (!all) return;
     const at = seen(camNow(), eyesAt()), to = { az: at.az, el: at.el, r: at.r, ...(at.r > FAR ? COME : {}), ...all }, side = { front: 0, side: Math.PI / 2, back: Math.PI }[action];
     if (side != null) to.az = coach.state.heading + side;
+    if (at.r > FAR && action !== 'overview' && base?.kind === 'town') base = { ...streetShot(streetFacing), kind: 'street' }; // the whole town's shot looks at the town's middle: near her it had her at the picture's edge
     if (side != null || at.r > FAR || action === 'overview') person.set(changeTo(base, EYES, to, { fov: camera.fov }));
     if (action === 'closer' || action === 'farther') person.add({ zoom: action === 'closer' ? STEP : 1 / STEP });
     glide = null; put(laid());

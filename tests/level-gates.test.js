@@ -132,3 +132,11 @@ test('issue 1311: narrower walkways, the 32 houses closer together', async () =>
   }
   assert.ok(WAYS.every(w => (w.ns ? w.w : w.d) === TOWN.street));
 });
+test('issue 2150: nothing of a house\'s front hangs in its open door: the lit room is before all of it', async () => {
+  const { createGates } = await import('../src/flow/level-gates.js'), { levelOrder, chapterMap } = await import('../src/coach/roam/level-layout.js'), { LEVELS } = await import('../src/levels/index.js'), { CHAPTERS } = await import('../src/levels/chapters.js');
+  const gates = createGates(); gates.show(chapterMap(levelOrder(LEVELS, CHAPTERS), CHAPTERS[0].id, {}, { all: true })); gates.group.updateMatrixWorld(true); const holes = []; gates.group.traverse(o => { if (o.name === 'Yoga2Doorway') holes.push(o); }); assert.ok(holes.length > 10);
+  const leaf = o => { for (; o; o = o.parent) if (o.name === 'Yoga2DoorLeaf') return true; return false; };
+  for (const hole of holes) { const house = hole.parent, back = new THREE.Vector3(0, 0, -1).transformDirection(house.matrixWorld), high = hole.scale.y;
+    for (const x of [-.45, -.2, 0, .2, .45]) for (const y of [.2, .5, .8, .95]) { const from = house.localToWorld(new THREE.Vector3(hole.position.x + x, y * high, hole.position.z + .3)), first = new THREE.Raycaster(from, back, 0, 1).intersectObject(house, true).find(h => !leaf(h.object)); assert.equal(first?.object, hole, `${house.name || house.userData.level}: ${first?.object.name || first?.object.geometry?.type} at ${x} ${y}, ${(.3 - (first?.distance ?? 0)).toFixed(3)} m before it`); } }
+  gates.dispose();
+});
