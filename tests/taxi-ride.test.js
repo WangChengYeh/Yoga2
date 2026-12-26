@@ -133,3 +133,8 @@ test('issue 1376: with no stop said the taxi goes round all three stops, stands 
   const v = world(); v.ride.call('east'); while (v.ride.state?.phase !== 'halt') v.step(1 / 30); const here = v.ride.state.to; assert.equal(v.ride.getOff(here), true); assert.equal(v.ride.state.phase, 'out', 'told at the stop she stands at: out at once');
   assert.equal(world().ride.getOff('east'), false, 'not in a taxi: nothing to get out of');
 });
+test('issue 2150: a stop sign is read along the road and along the street: from the town it was a black line, edge on', async () => {
+  const { createTaxiStops } = await import('../src/coach/roam/taxi-stops.js'), { group } = createTaxiStops(); group.updateMatrixWorld(true);
+  for (const at of Object.values(STOPS)) { const boards = group.getObjectByName(`Yoga2TaxiStop-${at.id}`).children.filter(o => o.geometry.type === 'PlaneGeometry').map(o => new THREE.Vector3(0, 0, 1).transformDirection(o.matrixWorld));
+    for (const [x, z] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) assert.ok(Math.max(...boards.map(b => b.x * x + b.z * z)) > .6, `${at.id} from ${x}, ${z}`); }
+});

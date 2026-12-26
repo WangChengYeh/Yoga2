@@ -47,10 +47,10 @@ export default {
     // The telescope at the railing.
     const scope = new THREE.Group(), lens = m => { scope.add(m); return m; }; scope.name = 'Yoga2Telescope'; into(scope);
     lens(p.post(STEEL, .045, 1.28, [SCOPE.x, y + .64, SCOPE.z])); lens(p.post(0x2f6f86, .075, .5, [SCOPE.x, y + SCOPE.y, SCOPE.z], { turn: [-82, 0, 0], metalness: .4 })); lens(p.ring(0xe9c46a, .075, .018, [SCOPE.x, y + SCOPE.y + .034, SCOPE.z - .25], {}));
-    // The cabin stays where she is: a floor, a roof, glass round it, doors towards the tower.
+    // The cabin stays where she is: a floor, a roof, glass round it, doors towards the tower. No shadow of it on the town, as of the iron: a black block slid over the houses.
     const cabin = new THREE.Group(), of = m => { cabin.add(m); return m; }; p.group.add(cabin);
-    of(p.box(0x8f9aa0, [w, .06, w], [x, -.03, z], { metalness: .3 })); of(p.box(STEEL, [w + .06, .1, w + .06], [x, h + .05, z], { metalness: .3 })); of(p.box(0xfff3cf, [w * .5, .02, w * .5], [x, h - .01, z], { emissive: 0xffe7a8, shadow: false }));
-    const bars = []; for (const a of [-1, 1]) for (const b of [-1, 1]) bars.push(rod(V(x + a * w / 2, 0, z + b * w / 2), V(x + a * w / 2, h, z + b * w / 2), .028)); of(p.put(p.merge(bars), STEEL, [0, 0, 0], { metalness: .3 }));
+    of(p.box(0x8f9aa0, [w, .06, w], [x, -.03, z], { metalness: .3, shadow: false })); of(p.box(STEEL, [w + .06, .1, w + .06], [x, h + .05, z], { metalness: .3, shadow: false })); of(p.box(0xfff3cf, [w * .5, .02, w * .5], [x, h - .01, z], { emissive: 0xffe7a8, shadow: false }));
+    const bars = []; for (const a of [-1, 1]) for (const b of [-1, 1]) bars.push(rod(V(x + a * w / 2, 0, z + b * w / 2), V(x + a * w / 2, h, z + b * w / 2), .028)); of(p.put(p.merge(bars), STEEL, [0, 0, 0], { metalness: .3, shadow: false }));
     for (const s of [-1, 1]) of(p.box(0xd8f1f6, [w, h, .015], [x, h / 2, z + s * w / 2], { ...GLASS, opacity: .1, shadow: false })).renderOrder = 2;
     of(p.box(0xd8f1f6, [.015, h, w], [x - w / 2, h / 2, z], { ...GLASS, opacity: .1, shadow: false })).renderOrder = 2;
     const doors = [-1, 1].map(s => { const d = of(p.box(0xbfe4ee, [.02, h - .05, w / 2 - .02], [x + w / 2 + .02, h / 2, z + s * w / 4], { ...GLASS, opacity: .3, shadow: false })); d.renderOrder = 2; return [d, s]; });

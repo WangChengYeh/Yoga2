@@ -45,3 +45,15 @@ test('the game says nothing ahead: the story first, then what Luna says, each as
   game.start(show, 'z-1'); game.step(); assert.deepEqual(said.splice(0), ['?', '可以選：a。或是：b。'], 'the question itself is read'); game.choose(0); assert.deepEqual(said, []); assert.deepEqual(got[0].lines.map(l => l.text), ['旁白。', '台詞']);
   for (const l of got[0].lines) got[0].voice(l.text); assert.deepEqual(said, ['旁白。', '台詞']);
 });
+test('issue 2150: while a long story is told she does not stand as she was: her hands go on, she never stops in a bow or with her arms up, and nothing jumps', async () => {
+  const [THREE, { loadCharacter }, { captureRest, createShowRig }, { default: show }] = await Promise.all([import('three'), import('./helpers/character.js'), import('../src/coach/show/show-rig.js'), import('../src/shows/philosophy.js')]);
+  const model = await loadCharacter(), world = new THREE.Group(), stage = new THREE.Group(); stage.add(model); world.add(stage); const rig = createShowRig({ model, stage, rest: captureRest(model) }); rig.begin(); const player = await show.build({ THREE, rig });
+  const at = b => rig.where(b, new THREE.Vector3()).clone(); let start = 0;
+  for (const act of ['proud', 'bow', 'tell']) {
+    player.act(act, { lines: [{ text: '雅典人告他不敬神、帶壞年輕人。他在法庭上說：未經檢視的人生，不值得活。每天問自己：我這樣活，對嗎？' }] }); let was = null, moved = 0, still = 0, n = 0;
+    for (let e = 0; player.acting || !e; e += 1 / 30) { player.frame(start + e, .5); world.updateMatrixWorld(true); const now = ['LeftHand', 'RightHand', 'Head'].map(at); n = e;
+      if (was) { const d = Math.max(...now.map((p, i) => p.distanceTo(was[i]))); assert.ok(d < .12, `${act} ${e.toFixed(2)} s: ${d.toFixed(3)} m in one frame`); still = d < 1e-4 ? still + 1 / 30 : 0; moved = Math.max(moved, still); } was = now; if (e > 5) assert.ok(now[2].y > 1.35, `${act} ${e.toFixed(1)} s: her head is at ${now[2].y.toFixed(2)} m`); }
+    assert.ok(n > 9, `${act}: ${n}`); assert.ok(moved < 2.6, `${act}: still for ${moved.toFixed(1)} s`); start += n + 5; player.frame(start, .5);
+  }
+  player.dispose(); rig.end();
+});
