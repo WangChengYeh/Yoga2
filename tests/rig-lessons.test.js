@@ -26,7 +26,7 @@ test('transitions: all three displayed skins return to the same neutral standing
   const { model, pose } = await readyCoach();
   const parts = ['Head', 'LeftHand', 'RightHand', 'LeftFoot', 'RightFoot'];
   const neutral = parts.map((part) => skinCenter(model, part));
-  for (const [movement, duration] of [['reach', 16], ['side', 32], ['open', 20]]) {
+  for (const [movement, duration] of [['reach', 16], ['side', 54], ['open', 20]]) {
     pose(duration / 2, movement); pose(duration, movement);
     for (const [index, part] of parts.entries()) assert.ok(skinCenter(model, part).distanceTo(neutral[index]) < 1e-5, `${movement} ends neutral`);
     pose(0, movement);

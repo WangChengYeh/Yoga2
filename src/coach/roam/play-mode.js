@@ -3,30 +3,30 @@
 // The course pauses; the practice AI is unchanged. The same tools are on the page as
 // window.__yoga2Tools (list / call), in the MCP tool shape, for any AI that drives the page.
 import * as THREE from 'three';
-import { COACH_TOOLS, LEVEL_TOOLS, checkTool, describeTool } from '../talk/coach-tools.js?v=0.20.94';
-import { createPlayCoach, crouched } from './play-motion.js?v=0.20.94';
-import { CHEERS } from '../../devices/sound-out/index.js?v=0.20.94';
-import { COACHES, coachCalled } from '../model/coaches.js?v=0.20.94';
-import { createPlayWorld } from './play-world.js?v=0.20.94';
-import { createCar, CAR_LOOP } from './play-car.js?v=0.20.94';
+import { COACH_TOOLS, LEVEL_TOOLS, checkTool, describeTool } from '../talk/coach-tools.js?v=0.20.95';
+import { createPlayCoach, crouched } from './play-motion.js?v=0.20.95';
+import { CHEERS } from '../../devices/sound-out/index.js?v=0.20.95';
+import { COACHES, coachCalled } from '../model/coaches.js?v=0.20.95';
+import { createPlayWorld } from './play-world.js?v=0.20.95';
+import { createCar, CAR_LOOP } from './play-car.js?v=0.20.95';
 const TAXIS = 3;
-import { STOPS, ROUND, createTaxiStops } from './taxi-stops.js?v=0.20.94';
-import { onHill, groundAt, offMat, TOWN_EXTENT } from './hill.js?v=0.20.94';
-import { townView, EXIT } from '../../devices/stage-camera/map-view.js?v=0.20.94';
-import { groundOut, inCity, sideOf } from './mountains.js?v=0.20.94';
-import { createWayBack } from '../show/way-back.js?v=0.20.94';
+import { STOPS, ROUND, createTaxiStops } from './taxi-stops.js?v=0.20.95';
+import { onHill, groundAt, offMat, TOWN_EXTENT } from './hill.js?v=0.20.95';
+import { townView, EXIT } from '../../devices/stage-camera/map-view.js?v=0.20.95';
+import { groundOut, inCity, sideOf } from './mountains.js?v=0.20.95';
+import { createWayBack } from '../show/way-back.js?v=0.20.95';
 const TOWN_WIDE = 90; // m round the town's middle the camera's walls are known: the town, the west block and the slopes (beyond: open)
-import { createTaxiRide, RIDE } from './taxi-ride.js?v=0.20.94';
-import { createTownKittens, besideKitten } from './play-kittens.js?v=0.20.94';
-import { createPetFollow, findSeat, SEATS, SHOW_SEATS } from './pet-follow.js?v=0.20.94';
-import { routeTo, walkLength, onWay, HOUSE_EXTENT as HOUSES } from './level-layout.js?v=0.20.94';
-import { ROAD } from './road.js?v=0.20.94';
+import { createTaxiRide, RIDE } from './taxi-ride.js?v=0.20.95';
+import { createTownKittens, besideKitten } from './play-kittens.js?v=0.20.95';
+import { createPetFollow, findSeat, SEATS, SHOW_SEATS } from './pet-follow.js?v=0.20.95';
+import { routeTo, walkLength, onWay, HOUSE_EXTENT as HOUSES } from './level-layout.js?v=0.20.95';
+import { ROAD } from './road.js?v=0.20.95';
 // The town with its car's road, in metres: how far the map's camera goes to fill the screen with it (map-view.js townFit).
 const TOWN_SIZE = TOWN_EXTENT; // the town, its road and the tower's hill (hill.js, issue 1400)
-import { streetShot, EYE_Y, CLOSE_TURNS, nearness, PLAY_FOV, REACH, closeShot, danceShot, rideShot, rowShot, shotForSteps, onShot, createStageCamera, changeTo, seen } from '../../devices/stage-camera/index.js?v=0.20.94';
-import { solids, seesHer } from '../../show-kit/sight.js?v=0.20.94';
-import { el } from '../../devices/display/dom.js?v=0.20.94';
-import { reducedMotion } from '../../devices/display/motion.js?v=0.20.94';
+import { streetShot, EYE_Y, CLOSE_TURNS, nearness, PLAY_FOV, REACH, closeShot, danceShot, rideShot, rowShot, shotForSteps, onShot, createStageCamera, changeTo, seen } from '../../devices/stage-camera/index.js?v=0.20.95';
+import { solids, seesHer } from '../../show-kit/sight.js?v=0.20.95';
+import { el } from '../../devices/display/dom.js?v=0.20.95';
+import { reducedMotion } from '../../devices/display/motion.js?v=0.20.95';
 
 // Who dances: each coach has a way of their own (dance/choreo.js); the person's own GLB dances as Luna does.
 const dancerNow = () => COACHES.find(c => c.name === coachCalled())?.id ?? 'luna';
@@ -335,6 +335,8 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   // The levels' tools (go_level, next_level, back_to_map) go to play-levels.js (setLevelTool).
   // sent(): the person sends her somewhere here in the town that is no level's door (setSent: play-levels.js, the Tour is over then).
   let levelTool = null, sent = () => {};
+  // 「往前走兩公尺，然後跳舞」: the walk is seen from the street's view, and danced there she was 9% of the picture (issue 2655). The dance has its own shot from its first step.
+  let danceNext = false;
   function run(steps, { afterSpeech = false, said = null } = {}) {
     const level = steps?.find(step => LEVEL_TOOLS.includes(step.name));
     if (level) return levelTool ? levelTool(level) : null;
@@ -346,6 +348,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     if (ride.on && steps.some(step => step.name !== 'camera')) { ride.cancel('command'); coach.run([{ name: 'stop' }]); }
     const shot = shotForSteps(steps);
     if (shot) aim(shot);
+    danceNext = shot === 'street' && steps.some(step => step.name === 'dance');
     const moves = steps.filter(step => step.name !== 'camera');
     mark('command', { said, steps: steps.map(describeTool) });
     // On foot to a place, as in a taxi (above): what she is told now is instead of it. Behind the walk it was lost at the door: 「好，跳 10 秒輕快的舞」, and she went in (random walks 812810, 570194).
@@ -382,6 +385,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     for (; dt > .25; dt -= .25) coach.update(.25); // the coach takes at most 0.25 s a step
     const motion = crouched(coach.update(dt), ride.stoop), s = coach.state;
     cheerFollows(s.dance);
+    if (danceNext && s.doing === 'dance') { danceNext = false; if (base?.kind === 'street') aim('dance'); }
     const high = ground(); mountains.userData.whole = high > .5 || cars.some(c => c.state.y > .5); mountains.userData.follow?.(camera);
     coachStage.position.set(s.x, high + s.y + (ride.inside || ride.boarding ? 0 : offMat(s.x, s.z)), s.z); coachStage.rotation.set(0, s.heading, 0);
     now.set(s.x, high, s.z);

@@ -3,17 +3,17 @@
 // The person agreed that everything goes to the AI that is connected, the camera's picture too (devices/platform/ai-consent.js). Not here, on purpose:
 // turning the camera on and taking away what is theirs (asked for; the person's own press does it: remote-things.js), the press on 回報問題 (it uploads publicly; fill_report writes its line), anything that deletes or uploads the person's things, keys and
 // passwords, the server's own switch.
-import { playGuide } from './remote-guide.js?v=0.20.94';
-import { HAPPENS } from './remote-speech.js?v=0.20.94';
-import { THING_KINDS } from './remote-things.js?v=0.20.94';
-import { COACH_TOOLS, LEVEL_TOOLS, describeTool, parseShowPhrase } from '../coach/talk/coach-tools.js?v=0.20.94';
-import { FORGOTTEN, SETTINGS } from './remote-menu.js?v=0.20.94';
-import { PACK_MAX_BYTES } from '../courses/pack.js?v=0.20.94';
-import { PART } from './remote-packs.js?v=0.20.94';
-import { PIECE, PARTS } from './remote-coach.js?v=0.20.94';
-import { ALL_PLACES, PLACED_PARTS } from '../coach/lesson/pose-places.js?v=0.20.94';
-import { JOINTS, TOWARD } from '../coach/lesson/adjust.js?v=0.20.94';
-import { SPEEDS } from '../coach/lesson/course.js?v=0.20.94';
+import { playGuide } from './remote-guide.js?v=0.20.95';
+import { HAPPENS } from './remote-speech.js?v=0.20.95';
+import { THING_KINDS } from './remote-things.js?v=0.20.95';
+import { COACH_TOOLS, LEVEL_TOOLS, describeTool, parseShowPhrase } from '../coach/talk/coach-tools.js?v=0.20.95';
+import { FORGOTTEN, SETTINGS } from './remote-menu.js?v=0.20.95';
+import { PACK_MAX_BYTES } from '../courses/pack.js?v=0.20.95';
+import { PART } from './remote-packs.js?v=0.20.95';
+import { PIECE, PARTS } from './remote-coach.js?v=0.20.95';
+import { ALL_PLACES, PLACED_PARTS } from '../coach/lesson/pose-places.js?v=0.20.95';
+import { JOINTS, TOWARD } from '../coach/lesson/adjust.js?v=0.20.95';
+import { SPEEDS } from '../coach/lesson/course.js?v=0.20.95';
 
 const none = { type: 'object', properties: {}, additionalProperties: false };
 const takes = (properties, required = Object.keys(properties)) => ({ type: 'object', properties, required, additionalProperties: false });
@@ -65,7 +65,7 @@ const GROUPS = [
   ]],
   ['選單和畫面', [
     ['open_menu', '打開選單（教練會停下來等）。', none], ['close_menu', '關上選單。', none],
-    ['start_tour', 'Tour：從第 1 關每一關走一次。', none], ['stop_tour', '停止 Tour。', none],
+    ['start_tour', 'Tour：從第 1 關開始，有課的關各走一次（Cosplay 館這種沒有課的不去）。', none], ['stop_tour', '停止 Tour。', none],
     ['start_full_class', 'Full Class：在瑜伽館一堂接一堂上完每堂課（選單裡的同一個名字；以前叫 Yoga）。', none], ['stop_full_class', '停止 Full Class。', none],
     ['get_settings', '選單裡全部的設定：名稱、現在的值、可以選哪些、是什麼。', none],
     ['set_setting', '改一個設定，跟使用者自己改一樣；會不會記住，看 get_settings 的 remembered（false：換課程或重新打開 App 就回到原來的）。name 和 value 用 get_settings 裡的；開關是 on、off。', takes({ name: { type: 'string', enum: Object.keys(SETTINGS) }, value: { type: 'string', minLength: 1, maxLength: 20 } })],

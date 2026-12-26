@@ -26,3 +26,9 @@ test('every developer part is hidden by the page\'s look and is in the page; the
   const swift = readFileSync(new URL('../ios/Yoga2/PracticeView.swift', import.meta.url), 'utf8'); assert.match(swift, /#if !STORE\n\s*if #available\(iOS 16\.4, \*\) \{ webView\.isInspectable = true \}/);
   assert.match(readFileSync(new URL('../ios/package.sh', import.meta.url), 'utf8'), /SWIFT_ACTIVE_COMPILATION_CONDITIONS=\\?\$\(inherited\) STORE/);
 });
+test('issue 2660: with 開發者選項 off the menu has no 協商 FPS, 1K／2K, or file of the repository; Tour and the course pack say what they are', async () => {
+  const html = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8'), pack = (await import('../src/courses/packs/yoga1-standing.js')).default;
+  let left = html; for (const d of DEVELOPER_ONLY) left = left.replace(new RegExp(d.startsWith('.') ? `<(\\w+)[^>]*class="${d.slice(1)}"[\\s\\S]*?</\\1>` : `<(\\w+)[^>]*id="${d}"[\\s\\S]*?</\\1>`), '');
+  const text = left.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]*>/g, ' '); assert.doesNotMatch(text, /協商|\b(?:1|2|4|16)K\b|docs\/|\.md\b/); assert.match(text, /Tour：從第 1 關開始，有課的關各走一次/);
+  if (pack.courses.some(c => /地板/.test(c.name))) assert.match(pack.name, /地板/);
+});

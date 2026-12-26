@@ -20,7 +20,7 @@ test('camera integration exposes stable structured evaluation, expires UI and st
 });
 test('a previous course result clears feedback; camera stale and off reset structured state',()=>{
  const h=harness();try{
-  for(const t of [0,250,500])h.send(t,{armOffset:-1});h.setCourse(58);
+  for(const t of [0,250,500])h.send(t,{armOffset:-1});h.setCourse(80);
   const old=poseSample(8,{capturedAt:600});old.context.key=feedbackKey(courseFrame(8),true);h.options.onResult(old,600);
   assert.equal(h.panel.summary.valid,false);assert.equal(h.timers.size,0);
   for(const t of [700,950,1200])h.send(t);assert.equal(h.panel.diagnostics.evaluation.status,'matched');
