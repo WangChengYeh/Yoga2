@@ -8,10 +8,10 @@
 
 | 欄位 | 內容 |
 |---|---|
-| `id`、`name`、`english`、`description` | 名稱與說明（`name` 也是語音指令「跳到星星式」） |
+| `id`、`name`、`english`、`description` | 名稱與說明（`name` 也是語音指令「跳到星星式」）；`also`（可不寫）是別的叫法，語音也聽得懂 |
 | `duration` | 秒數 |
 | `holds` | 會判斷姿勢的時段 `[開始, 結束, 名稱]`，其他時間是銜接 |
-| `motion(t)` | 教練在第 t 秒的姿勢：`armAngle`、`left`／`right`（`arm`、`forearm`）、`lean`、`depth`、`legSpread`（弧度；`kit.js` 有 `ease`、`rise`、`symmetric`、`BASE`）。站姿新加的（都可以不寫）：`fold` 從髖部前彎、背打直；`twist` 脊椎轉（正數往練的人自己的左；教練照鏡子，往她的右轉）；`knee`、`shin` 深蹲的大腿、小腿；`lunge {front, stride, wide, back}` 戰士一式（前後）或戰士二式（`wide`，左右），前膝彎到兩腳都踩地；`back` 是前後弓步的後膝往地面彎、後腳跟抬起（向前馬步）。有這些時雙腳留在墊子上 |
+| `motion(t)` | 教練在第 t 秒的姿勢：`armAngle`、`left`／`right`（`arm`、`forearm`）、`lean`、`depth`、`legSpread`（弧度；`kit.js` 有 `ease`、`rise`、`symmetric`、`BASE`）。站姿新加的（都可以不寫）：`fold` 從髖部前彎、背打直；`twist` 脊椎轉（正數往練的人自己的左；教練照鏡子，往她的右轉）；`knee`、`shin` 深蹲的大腿、小腿；`lunge {front, stride, wide, back}` 戰士一式（前後）或戰士二式（`wide`，左右），前膝彎到兩腳都踩地；`back` 是前後弓步的後膝往地面彎、後腳跟抬起（弓箭步）。有這些時雙腳留在墊子上 |
 | `cue(t)` | 畫面上第 t 秒的 `{label, cue}` |
 | `tip` | 問「怎麼做」時的回答 |
 | `guidance` | 說出來的帶練口令 `[秒, 口令]`，第一句在 0 秒，照原文用本機語音唸 |
@@ -24,7 +24,7 @@
 
 站姿的動作面向手機、手腳離開身體，舊手機上小的姿勢模型才看得到每個關節。地板的動作（貓牛式、嬰兒式、眼鏡蛇式、下犬式，姿勢寫 `floor`）手機放在側面拍：教練轉向側面，相機只要看到頭和靠手機那一側的手、膝、腳，比對也用側面的骨架。地板課程排在所有站姿課程後面。相機只說「觀察到」或給提示，不說姿勢正確或安全；入鏡、光線、正面這些共用的檢查在 `src/coach/watch/pose-rules.js`。
 
-「訓練重點課程」（`training.js`）是人給的訓練 PDF 裡還沒有的站姿動作：手臂旋轉、前臂外轉、向前馬步、手後背接觸、兩腿水平拉筋（docs/archive/PDF_COMPARE.md）。
+「訓練重點課程」（`training.js`）是人給的訓練 PDF 裡還沒有的站姿動作：手臂旋轉、前臂外轉、弓箭步、手後背接觸、兩腿水平拉筋（docs/archive/PDF_COMPARE.md）。
 
 ## 姿勢對照（每個姿勢都要）
 

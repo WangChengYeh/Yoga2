@@ -124,7 +124,7 @@ Still open:
 
 ### The trunk falling forward in lunges, warriors and the triangle: measured, no reminder
 
-Nothing is said when the trunk leans forward in 向前馬步, 戰士一式, 戰士二式 or 三角式. From the front a lean toward the phone changes the
+Nothing is said when the trunk leans forward in 弓箭步, 戰士一式, 戰士二式 or 三角式. From the front a lean toward the phone changes the
 picture's shoulder and hip points very little, so it has to be read from the model's depth (world points 11, 12, 23, 24).
 Measured on pictures of Luna drawn by the app and read by the pose model:
 

@@ -261,3 +261,8 @@ test('issue 2150: an answer that is neither 「對」 nor a no to 「要送就�
   for (const t of ['好', '嗯', '不對', '不是', '對嗎', '可以送嗎', '對？']) { run('回報問題，畫面黑了'); assert.equal(reportWaits(t), true, t); assert.match(run(t), /^還沒送。.*「對」/, t); assert.equal(sent(), 0, t); assert.equal(reportWaits('好'), false, 'said once'); assert.equal(reportWaits('對'), true); }
   assert.match(run('對'), /畫面黑了/); assert.equal(sent(), 1); run('回報問題，畫面黑了'); run('請送出'); assert.equal(sent(), 2); run('回報問題，畫面黑了'); assert.match(run('不要'), /不回報/); assert.equal(sent(), 2);
 });
+test('issue 2635: the lunge is 弓箭步, as Taiwan calls it, on the screen and in what she says; 「弓箭步」 and its old name 「向前馬步」 both go to it', async () => {
+  const { COURSES, ALL_LESSONS, useCourse } = await import(`../src/coach/lesson/course.js?v=${JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version}`), { classifyControl } = await import('../src/coach/talk/voice-controls.js');
+  const course = COURSES.find(c => c.lessons.includes('lunge')), index = course.lessons.indexOf('lunge'); assert.equal(ALL_LESSONS.lunge.name, '弓箭步'); assert.match(ALL_LESSONS.lunge.guidance[0][1], /^弓箭步/);
+  try { useCourse(course); for (const said of ['弓箭步', '換到弓箭步', '我想練弓箭步', '向前馬步', '跳到向前馬步', '去向前马步']) assert.deepEqual(classifyControl(said), { op: 'lesson', index }, said); } finally { useCourse(); }
+});

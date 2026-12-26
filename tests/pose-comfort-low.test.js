@@ -1,4 +1,4 @@
-// What a lesson's words allow is right and is not corrected: a shallower squat, a lower 眼鏡蛇式, a knee bent less in 向前馬步 (issues 2150, 2311).
+// What a lesson's words allow is right and is not corrected: a shallower squat, a lower 眼鏡蛇式, a knee bent less in 弓箭步 (issues 2150, 2311).
 // Folds and arms: pose-comfort.test.js.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -48,7 +48,7 @@ test('issue 2692: 眼鏡蛇式 shows the low one first and the high one as a cho
   for (const t of at) { for (const [name, floor] of [['low', floors[0]], ['between', between], ['high', floors[1]]]) { const r = told('y1-cobra', { t, change: (m) => ({ ...m, floor }) }); assert.equal(r.status, 'matched', `${t} s, ${name}: ${r.message}`); assert.ok(r.held > 2, `${t} s, ${name}`); }
     for (const up of [0, 3]) { const r = told('y1-cobra', { t, change: (m) => ({ ...m, floor: flat }), move: (p) => { const y = Math.abs(p[11][2] - p[23][2]) * Math.tan(up * deg); for (const i of [0, 11, 12]) p[i][1] += y; } }); assert.notEqual(r.status, 'matched', `${t} s, flat + ${up}`); assert.equal(r.held, 0, `${t} s, flat + ${up}`); assert.match(r.message, /上半身抬高一點/); } }
 });
-test('issue 2150: 向前馬步, the deepest single-knee move, says who should take care, and 「膝蓋痛就少彎一點」 is right and held', () => {
+test('issue 2150: 弓箭步, the deepest single-knee move, says who should take care, and 「膝蓋痛就少彎一點」 is right and held', () => {
   const l = ALL_LESSONS.lunge; assert.match(l.caution, /^膝蓋痛就少彎一點；.*有傷.*先諮詢專業人員/); // the only one of 訓練重點課程 that had none
   for (const part of [1, .7, .55]) for (const n of [0, 1]) { const r = told('lunge', { t: holdMid('lunge', n), change: (m) => ({ ...m, lunge: { ...m.lunge, stride: m.lunge.stride * part, back: m.lunge.back * part } }) }); assert.equal(r.status, 'matched', `${part} ${n}: ${r.message}`); assert.ok(r.held > 2, `${part} ${n}`); }
   assert.match(told('lunge', { change: (m) => ({ ...m, lunge: { ...m.lunge, stride: 0, back: 0 } }) }).message, /前腳再往前跨/, 'standing is no lunge');

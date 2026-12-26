@@ -37,7 +37,7 @@ test('issue 2060: folding forward the hands hold her: on the shins, or in a deep
 test('issue 2060: how wide she stands: 星星式 and 寬腿前彎 about a leg\'s length or more, and in the narrow poses the feet under the hips', () => {
   each((c, must) => { for (const [id, least, most] of [['star', .9, 1.35], ['wide-fold', .95, 1.35], ['y1-mountain', 0, .42], ['y1-fold', 0, .42]]) { c.show(id); must(c.feet() > least && c.feet() < most, `${id}: feet ${c.feet().toFixed(2)} of a leg apart`); } });
 });
-test('issue 2060: 戰士一式、戰士二式、向前馬步: the front thigh near level with the knee over the ankle, the lunge\'s back knee under her', () => {
+test('issue 2060: 戰士一式、戰士二式、弓箭步: the front thigh near level with the knee over the ankle, the lunge\'s back knee under her', () => {
   each((c, must) => { for (const [id, most] of [['y1-warrior-1', 25], ['y1-warrior-2', 19], ['lunge', 24]]) for (const n of [0, 1]) {
     const F = c.show(id, n).lunge.front === 'left' ? 'Left' : 'Right', O = F === 'Left' ? 'Right' : 'Left', thigh = -c.up(c.way(`${F}UpLeg`, `${F}Leg`)), k = c.at(`${F}Leg`), a = c.at(`${F}Foot`), across = id === 'y1-warrior-2' ? k.z - a.z : k.x - a.x;
     must(thigh > 0 && thigh < most, `${id} ${n}: the thigh ${thigh.toFixed(0)}° above level`); must(Math.abs(across) < .035, `${id} ${n}: the knee ${(across * 100).toFixed(1)} cm to the side of the foot`);

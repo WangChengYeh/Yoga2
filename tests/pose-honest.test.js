@@ -19,7 +19,7 @@ test('issue 2621: arms hanging or hands on the hips are not hands before the che
     const at = id === 'alternate' ? arms((a, s) => { if (s === ['left', 'right'][n]) { a.arm = .5; a.forearm = -2.3; } }) : chest; const r = full(id, { change: at }, n); assert.ok(!isOff(r.worst) && r.held > 1.5, `${id} ${n}: at the chest: ${r.worst?.say}`);
   }
 });
-test('issue 2622: 向前馬步 and 戰士一式 with a step of 12 or 25 cm: told to step on, nothing held; seven tenths of her step, or all of it, is right', () => {
+test('issue 2622: 弓箭步 and 戰士一式 with a step of 12 or 25 cm: told to step on, nothing held; seven tenths of her step, or all of it, is right', () => {
   const step = (id, cm, n) => { const at = k => { const { data } = see(id, { t: holdMid(id, n), change: part(k) }), w = data.worldLandmarks[0]; return Math.abs(w[27].z - w[28].z) * 100; }; let low = 0, high = .5; for (let i = 0; i < 5; i++) { const k = (low + high) / 2; if (at(k) < cm) low = k; else high = k; } return high; }, part = k => m => ({ ...m, lunge: { ...m.lunge, stride: m.lunge.stride * k, back: (m.lunge.back || 0) * k } });
   for (const id of ['lunge', 'y1-warrior-1']) for (const n of [0, 1]) {
     for (const cm of [12, 25]) { const r = full(id, { change: part(step(id, cm, n)) }, n); assert.equal(isOff(r.worst) && r.worst.say, '前腳再往前跨', `${id} ${n} ${cm} cm`); assert.equal(r.held, 0, `${id} ${n} ${cm} cm`); assert.ok(digit(r) < 7, `${id} ${n} ${cm} cm: ${digit(r)}`); }
