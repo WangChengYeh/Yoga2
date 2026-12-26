@@ -11,6 +11,7 @@ import { SETTINGS } from './remote-menu.js?v=0.20.82';
 import { PACK_MAX_BYTES } from '../courses/pack.js?v=0.20.82';
 import { PART } from './remote-packs.js?v=0.20.82';
 import { PIECE, PARTS } from './remote-coach.js?v=0.20.82';
+import { ALL_PLACES, PLACED_PARTS } from '../coach/lesson/pose-places.js?v=0.20.82';
 import { JOINTS, TOWARD } from '../coach/lesson/adjust.js?v=0.20.82';
 import { SPEEDS } from '../coach/lesson/course.js?v=0.20.82';
 
@@ -91,8 +92,9 @@ const GROUPS = [
   ['教練的骨架：讀、動、存成課', [
     ['get_skeleton', '教練現在整副骨架。joints 每個關節：at 位置，公分 [她的左邊, 高度, 她的前面]，從墊子上她髖部正下方算；up 這一段比水平高幾度、toward 朝哪（0 她的正前方、90 她的左邊）；bend 和前一段夾幾度（0 是直的）。measures 是整體的量法：膝蓋彎幾度、上身前傾幾度等。', none],
     ['hold_pose', '讓教練停在現在這堂課的一個姿勢上不動，才好一點一點改。number：第幾個動作，不寫是現在這個；seconds：這個動作的第幾秒，不寫就停在它停留的中間。', takes({ number: { type: 'integer', minimum: 1, maximum: 99 }, seconds: { type: 'number', minimum: 0, maximum: 3600 } }, [])],
+    ['set_pose', `一句話把教練的手、腳、腰或頭擺到常用的位置，相關的關節一起到自然的角度，腳照樣踩在墊子上；要先停著（hold_pose）。part 的左右是教練自己的左右；使用者說的是畫面上的左右，就加 sides: screen。to：手 up 往上舉直、side 平舉、front 往前伸、hip 叉腰、down 放下來；腳 lift 抬起來、step_forward 往前跨、step_back 往後跨、apart 打開、bend 膝蓋彎、straight 站直；腰 bend_forward 往前彎、lean_back 往後仰、side_left／side_right 側彎、turn_left／turn_right 轉、straight 打直；頭 up 抬頭、down 低頭、turn_left／turn_right 轉、tilt_left／tilt_right 側、straight 回正。做完用 screenshot 看，再用 move_joint 微調；undo_joint 退一步就是退掉這整個動作。`, takes({ part: { type: 'string', enum: [...PLACED_PARTS] }, to: { type: 'string', enum: [...ALL_PLACES] }, sides: { type: 'string', enum: ['coach', 'screen'] } }, ['part', 'to'])],
     ['move_joint', `動教練的一個關節，馬上看得到；要先停著（hold_pose）。toward：這一段的末端往哪邊去，left、right 是她自己的左右，turn_left、turn_right 是繞著自己轉；手指用 curl、open。degrees：幾度。一步一步疊上去，做錯用 undo_joint。trunk 是整個上身連骨盆（腿不動），waist、chest 只彎背。每動一次都用 screenshot 或 get_skeleton 看，教練不會自己擋下做不到的姿勢。`, takes({ joint: { type: 'string', enum: [...JOINTS] }, toward: { type: 'string', enum: [...TOWARD] }, degrees: { type: 'number', minimum: .5, maximum: 180 } })],
-    ['undo_joint', '退掉最後幾步 move_joint。steps：幾步，不寫是一步；要全部退掉寫 40。', takes({ steps: { type: 'integer', minimum: 1, maximum: 40 } }, [])],
+    ['undo_joint', '退掉最後幾步 move_joint 或 set_pose（一個 set_pose 算一步）。steps：幾步，不寫是一步；要全部退掉寫 40。', takes({ steps: { type: 'integer', minimum: 1, maximum: 40 } }, [])],
     ['save_pose', '姿勢滿意了，存成課程。mode：new 存成新的一堂課（舊的留著），要寫 name（課程名稱，20 字內）和 pack（新的 id：小寫英文、數字、-）；replace 換掉原來那一堂（舊的可以用 restore_course_pack 退回去）。同一個動作裡一樣的姿勢會一起改。加好後頁面重新載入。', takes({ mode: { type: 'string', enum: ['new', 'replace'] }, name: { type: 'string', maxLength: 20 }, pack: { type: 'string', maxLength: 40 } }, ['mode'])],
   ]],
   ['課程包：下載、改、加進來', [
@@ -230,6 +232,7 @@ export function createRemoteCommands(app, { pause = ms => new Promise(done => se
     },
     get_skeleton() { const s = app.body.read(); return s ? did('', s) : no('教練還沒出來，等一下再試。'); },
     hold_pose({ number, seconds }) { if (!app.inLesson()) return no(NO_LESSON); app.menu.close(); const at = app.body.hold(number, seconds); return at ? did(`停在「${at.name}」第 ${at.seconds} 秒。`, at) : { ok: false, why: 'arguments', error: '這堂課沒有這個動作，或沒有這一秒。' }; },
+    set_pose(asked) { if (!app.inLesson()) return no(NO_LESSON); const r = app.body.place(asked); return r.ok ? did(`好，教練的${r.said}。這個姿勢改了 ${r.steps} 步。`, r.now) : { ...no(r.error), ...(r.why ? { why: r.why } : {}) }; },
     move_joint(step) { if (!app.inLesson()) return no(NO_LESSON); const r = app.body.move(step); return r.ok ? did(`動了。這個姿勢改了 ${r.steps} 步。`, r.now) : no(r.error); },
     undo_joint({ steps = 1 }) { const n = app.body.undo(steps); return n ? did(`退了 ${n} 步。`, app.body.read()) : no('沒有可以退的。'); },
     save_pose(asked) { const r = app.body.save(asked); return r.ok ? did(r.text, r.data) : no(r.error); },

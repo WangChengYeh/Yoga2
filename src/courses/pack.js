@@ -58,6 +58,10 @@ function readPose(spec, named, what) {
     if (!Array.isArray(spec.adjust)) fail(`${what} adjust：要寫成 [{ joint, toward, degrees }, …]。`); const all = [...(pose.adjust || []), ...spec.adjust]; if (all.length > MOST) fail(`${what} adjust：最多 ${MOST} 步。`);
     spec.adjust.forEach((a, i) => { const wrong = wrongAdjust(a); if (wrong) fail(`${what} adjust 第 ${i + 1} 步：${wrong}。`); }); pose.adjust = all.map(({ joint, toward, degrees }) => ({ joint, toward, degrees }));
   }
+  if (spec.raise !== undefined) {
+    const r = spec.raise; if (!r || !['left', 'right'].includes(r.leg)) fail(`${what} raise：leg 要是 left 或 right（抬起的那隻腳）。`); const none = { thigh: 0, knee: 0 };
+    pose.raise = { left: none, right: none, [r.leg]: { thigh: angle(r.thigh ?? 80, 0, 110, `${what} raise.thigh`), knee: angle(r.knee ?? 80, 0, 130, `${what} raise.knee`) } };
+  }
   if (spec.lunge !== undefined) {
     const l = spec.lunge;
     if (!l || !['left', 'right'].includes(l.front)) fail(`${what} lunge：front 要是 left 或 right。`);

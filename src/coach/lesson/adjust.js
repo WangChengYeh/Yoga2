@@ -25,15 +25,18 @@ export function wrongAdjust(a) {
   if (/^(curl|open)$/.test(a.toward) !== /_fingers$/.test(a.joint)) return 'curl 和 open 是手指用的，手指也只能用這兩個';
   return Number.isFinite(a.degrees) && a.degrees > 0 && a.degrees <= 180 ? null : 'degrees 要是 0 到 180 度，往另一邊就換 toward';
 }
-/** What is being tried on her now: one place in one lesson, while it stands still there. */
-export function createPoseDraft() {
+/** A motion with these joint turns, or with none at all. */
+export const mixless = ({ adjust: _, ...motion }, list) => (list.length ? { ...motion, adjust: list } : motion);
+/** What is being tried on her now: one place in one lesson, while it stands still there. A list of joint turns and of places ({ part, to }: pose-places.js,
+ *  whose placed() is given), in their order. */
+export function createPoseDraft({ placed = m => m } = {}) {
   let at = null, list = []; const here = (id, time) => at !== null && at.id === id && Math.abs(at.time - time) < .02;
   return {
     get list() { return list.map(a => ({ ...a })); }, get at() { return at && { ...at }; }, here,
-    add(id, time, step) { if (!here(id, time)) { at = { id, time }; list = []; } if (list.length >= MOST) return false; list.push({ joint: step.joint, toward: step.toward, degrees: step.degrees }); return true; },
+    add(id, time, step) { if (!here(id, time)) { at = { id, time }; list = []; } if (list.length >= MOST) return false; list.push(step.part ? { part: step.part, to: step.to } : { joint: step.joint, toward: step.toward, degrees: step.degrees }); return true; },
     undo(n = 1) { const had = list.length; list = list.slice(0, Math.max(0, had - n)); return had - list.length; },
     clear() { at = null; list = []; },
     /** Her motion there with it. */
-    on(motion, id, time) { return list.length && here(id, time) ? { ...motion, adjust: [...(motion.adjust || []), ...list] } : motion; },
+    on(motion, id, time) { return list.length && here(id, time) ? list.reduce((m, a) => (a.part ? placed(m, a) : { ...m, adjust: [...(m.adjust || []), a] }), motion) : motion; },
   };
 }
