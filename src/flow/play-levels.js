@@ -185,7 +185,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
     if (state.phase === 'result' && event.type === 'next') { const next = after(level()); if (next) return viaMap(next.id); }
     // 第 1 關 is the yoga hall: at its door she goes back in (play mode off), not a level.
     // There its whole course (基本課程一) starts from the beginning by itself (issue 210: no 「繼續」 to press).
-    if (event.type === 'go' && LEVELS.find(l => l.id === event.id)?.kind === 'hall') { if (playMode.active()) { mode(false); const taught = levelCourse(event.id, { order }); course.use({ id: `level:${event.id}`, from: taught.id, name: `瑜伽館・${taught.name}`, lessons: taught.lessons }); course.start(); } return true; } // its whole course from the start (level-course.js)
+    if (event.type === 'go' && LEVELS.find(l => l.id === event.id)?.kind === 'hall') { if (playMode.active()) { mode(false); const taught = levelCourse(event.id, { order }); course.use({ id: `level:${event.id}`, from: taught.id, name: `瑜伽館・${taught.name}`, lessons: taught.lessons, done: () => (tour.on ? '第 1 關完成，接著去下一關。' : null) /* the Tour walks on by itself */ }); course.start(); } return true; } // its whole course from the start (level-course.js)
     const before = state;
     state = reduceLevel(state, event, { order, isOpenAt: open });
     if (state === before) return false;
