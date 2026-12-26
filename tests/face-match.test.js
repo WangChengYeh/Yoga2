@@ -10,7 +10,7 @@ const at = path => new URL(`../${path}`, import.meta.url), sha = path => createH
 const record = JSON.parse(readFileSync(at('tools/coach-glb/luna-match.json'), 'utf8')), limits = JSON.parse(readFileSync(at('tools/coach-glb/match-limits.json'), 'utf8')).mm, CORNER = JSON.parse(readFileSync(at('tools/coach-glb/match-limits.json'), 'utf8')).corner;
 // The one Luna who is in the app though she does not pass: better than the one before her, with what is wrong written in luna-looked.json and issue 2371
 // (ChengYeh, 2026-12-26: 「新的GLB有變好, 就要merge」, and no need to ask for the next one that is better and not broken). The limits stay, her record says that she fails, and the next Luna is measured like any other.
-const BEFORE = 'f3fdd0ddfc44342b07f100d7d9666731de0c6da5df85d7079e06478f0635c51d';
+const BEFORE = null; // nobody now: the Luna there is passes every one
 const WHOLE = ['top of the head', 'back of the head'], JUDGED = { front: ['cheeks', 'jaw and chin', 'top of the head'], 45: ['cheek to chin', 'under the chin'], side: ['mouth to chin', 'under the chin', ...WHOLE] };
 const over = r => Object.entries(JUDGED).flatMap(([view, names]) => names.filter(n => { const got = r.pictures[view]?.mm?.[n]; return !got || !(got[0] <= limits[n][0] && got[1] <= limits[n][1]); }).map(n => `${view} ${n}`)).concat(r.pictures.front?.corner <= CORNER ? [] : ['front corner of the chin']);
 
@@ -47,4 +47,10 @@ test('issue 2230: the depth of her face can be measured: the parts are where the
   const skin = [...tool.match(/^SKIN = \{(.*?)\}/m)[1].matchAll(/(\d+): '(\w+)'/g)]; assert.equal(skin.length, 7); assert.ok(skin.some(([, , name]) => name === 'LipPatch'));
   for (const [, i, name] of skin) assert.equal(g.materials[g.meshes[0].primitives[i].material].name, name);
   assert.ok(readFileSync(at('THIRD_PARTY_ASSETS.md'), 'utf8').includes(sha('tools/coach-glb/canonical_face_model.obj')));
+});
+
+test('issue 2401: docs/GLB_CHANGE.md says what is true now: the limits are the limits, and every file it names is there', () => {
+  const doc = readFileSync(at('docs/GLB_CHANGE.md'), 'utf8'), rows = { '45°：嘴巴以下到下巴': 'cheek to chin', '側面：嘴巴以下到下巴': 'mouth to chin', '45°：下巴底下': 'under the chin', '側面：下巴底下': 'under the chin', '側面：頭頂和髮髻': 'top of the head', '側面：後腦': 'back of the head', '正面：頭頂': 'top of the head', '正面：臉頰': 'cheeks', '正面：下顎和下巴': 'jaw and chin' };
+  for (const [name, part] of Object.entries(rows)) { const cells = doc.split('\n').find(l => l.startsWith(`| ${name} |`))?.split('|').map(c => c.trim()); assert.ok(cells, name); assert.deepEqual(cells[2].split('／').map(Number), limits[part], name); }
+  const named = [...new Set([...doc.matchAll(/`((?:tools|scripts|tests|docs|public|src)\/[\w./-]+\.\w+)`/g)].map(m => m[1]))], gone = named.filter(f => !existsSync(at(f))); assert.ok(named.length > 10); assert.deepEqual(gone, []);
 });
