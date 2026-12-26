@@ -50,6 +50,7 @@ python3 -m pip install numpy scipy Pillow opencv-python matplotlib
 node scripts/sync-pages.mjs     # 網頁用檔案指紋載入 Luna；不跑，手機會留著舊的 Luna（#761）
 node scripts/luna-frame.mjs     # 重新取得構圖用的外框頂點
 npm run build && node scripts/coach-picture.mjs luna
+node scripts/coach/reference.mjs      # Cosplay 館「存參考圖」的那張（#2436）；不跑，玩家拿到舊的 Luna，tests/my-outfit.test.js 也不會過
 ```
 
 用 `shasum -a 256 public/models/luna-v2.glb public/coaches/luna.webp` 核對新模型和縮圖，更新 `tests/coach-picture.test.js` 的 Luna 指紋（各取前 16 碼）。

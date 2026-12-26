@@ -212,3 +212,8 @@ test('issue 2150: the page opened, or the Cosplay 館 entered, sends nobody\'s p
   await room.choose(room.view.options.find(o => o.text === '我的造型').index); await settle(a.timers); assert.deepEqual(a.asked, [`/api/player/${'f'.repeat(16)}/outfits`], '我的造型 opened');
   const b = make(new Map([[MY_OUTFIT_KEY, JSON.stringify({ id: 'a'.repeat(16), coach: 'luna', state: 'sent' })]])); b.mine.watch(...(atStart ? [JSON.parse(atStart)] : [])); await settle(b.timers); assert.ok(b.asked.length && b.asked.every(p => p === `/api/outfit/${'a'.repeat(16)}`));
 });
+
+test('issue 2436: 「存參考圖」 is the coach there is now: each picture was drawn from the very GLB the app has', async () => {
+  const { createHash } = await import('node:crypto'), ref = JSON.parse(readFileSync('scripts/coach/reference.json', 'utf8'));
+  for (const c of COACHES.filter(c => c.ready)) assert.equal(ref[c.id].glb, createHash('sha256').update(readFileSync(c.file ? `public/coaches/${c.file}` : 'public/models/luna-v2.glb')).digest('hex'), `${c.id}: draw it again: node scripts/coach/reference.mjs`);
+});
