@@ -42,6 +42,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
     let speech = SpeechBridge()
     let llm = NativeLLM(folder: localModelFolder)
     let awake = AwakeBridge()
+    let remote = RemoteServer() // an AI works the app (issue 2783), as on the iPhone
     let heat = HeatBridge() // how hot the Mac is, for the page (issue 2262)
     var server: LocalServer?
 
@@ -65,6 +66,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         content.addUserScript(WKUserScript(source: NativeLLM.pageScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         content.add(llm, name: NativeLLM.handlerName)
         content.add(awake, name: AwakeBridge.handlerName)   // #1663: the display stays on while a lesson plays, as on the iPhone
+        content.addScriptMessageHandler(remote, contentWorld: .page, name: RemoteServer.handlerName)
         NativeLLM.neverDownload = selfTestOutput != nil
         // --no-system-ai: run Gemma 4 even where Apple Intelligence is on (the self-test's second pass).
         NativeLLM.skipSystem = arguments.contains("--no-system-ai")
@@ -75,6 +77,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         webView.allowsBackForwardNavigationGestures = false
         speech.webView = webView
         heat.watch(webView)
+        remote.isPage = { $0.securityOrigin.host == siteURL.host && $0.securityOrigin.port == (siteURL.port ?? 0) }
+        remote.watch(webView)
         llm.webView = webView
 
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1280, height: 820),

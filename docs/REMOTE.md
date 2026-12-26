@@ -2,7 +2,7 @@
 
 兩種連法，指令是同一份：**同一個 Wi-Fi**（下面第一部分，issue 2271）和**雲端的 AI**（[Claude、ChatGPT 和 Codex](#雲端的-aiclaudechatgpt-和-codex)，issue 2297）。
 
-App 裡有一個小 server，讓使用者自己的 AI 操作 App：上課、走小鎮、移動鏡頭、讓教練說話、看 3D 畫面。issue 2271。iPhone 和 Android 有；網頁版和 Mac、Windows 沒有。
+App 裡有一個小 server，讓使用者自己的 AI 操作 App：上課、走小鎮、移動鏡頭、讓教練說話、看 3D 畫面。issue 2271、2783。iPhone、Android、Mac、Windows 四個 App 都有；網頁版沒有。下面寫「手機」的，電腦也一樣；不一樣的只有[電腦上](#電腦上mac-和-windows)那一節寫的。
 
 ## 打開之前，先講明所有資訊都會給外部的 AI
 
@@ -102,7 +102,28 @@ ChengYeh，2026-12-27（#2774）：「MCP 開啟時，要先關閉相機跟麥�
 
 手機沒連 Wi-Fi 時沒有位置，「複製連線資料」按不了，那一行字會說要先連上 Wi-Fi。只有同一個 Wi-Fi 裡的 AI 連得進來：跑在自己電腦上的可以，跑在雲端的不行。
 
-App 要在畫面上才連得到；手機鎖住或切走就停，回來自己再開。
+App 要在畫面上才連得到；手機鎖住或切走就停，回來自己再開。電腦不一樣，看下一節。
+
+## 電腦上（Mac 和 Windows）
+
+issue 2783。頁面那一半（指令、同意畫面、相機和麥克風先關、AI 圖示、標示）和手機是同一份。不一樣的只有這些：
+
+| | 手機 | 電腦 | 為什麼 |
+|---|---|---|---|
+| AI 從哪裡連 | 同一個 Wi-Fi 的電腦 | **同一台電腦**用 `https://127.0.0.1:47200`；同一個網路的另一台電腦用選單裡的第二個位置 | 電腦上的 AI（例如 Claude Code）多半就在同一台。Mac 的防火牆開著時，連同一台 Mac 從網路位址進來的也會擋，要人允許才放行；127.0.0.1 不用問，換網路也不會變 |
+| 沒有網路 | 連不進來 | 同一台電腦照樣連得到，選單不寫第二個位置 | |
+| 同一台電腦的 AI 要不要 key | — | 要，同意畫面、key、`Host`、憑證都一樣 | 電腦上別的程式和網頁不能因為在同一台就進得來 |
+| 切到別的視窗 | 停 | **照樣回答** | 使用者正在看的就是 AI 的視窗 |
+| 縮到最小，或整個被蓋住 | 停 | 照樣回答，也拿得到 3D 圖。但頁面算在背景：課和表演停著等，相機關著，和平常一樣。`get_state` 的 `window_hidden` 是 true，AI 就請使用者把 App 放到看得到的地方 | 頁面的背景規則只有一套 |
+| 關掉 App | 停 | 停。下次打開，開關還開著就再開，相機和麥克風從關著開始 | |
+| 雲端的 AI | iPhone 的 TestFlight、開發版 | 沒有 | 電腦本來就連得到自己 |
+
+- **網路卡**：選真的 Ethernet 或 Wi-Fi，兩個都有就用電腦自己正在用的那一張；VPN、虛擬機、自己給自己的 169.254 都不算（Mac：`mac/Yoga2/RemotePlace.swift`，Windows：`windows/Yoga2/RemotePlace.cs`）。只在這兩個位址上聽，不是全部。每個位址各有一張憑證，同一張根憑證簽的，AI 那邊信任一次就好。
+- **防火牆**：第一次打開時系統可能會問要不要讓 Yoga 3D City 接受連線，同意畫面先說。AI 在同一台電腦，不允許也連得到；在另一台，要允許（Windows 選「私人網路」）。
+- **key 和私鑰放哪裡**
+  - Mac：App 自己的沙盒資料夾（`Application Support/remote`），只有這個使用者讀得到，不進備份；macOS 14 起，別的 App 要讀別人的沙盒，系統會先問人。不放鑰匙圈：不問密碼的那一種只給有開發者團隊簽名的 App，現在發的是 ad hoc 簽名；登入鑰匙圈把每一版都當成另一個 App，每次更新就會跳出來要密碼。給位址用的私鑰只在記憶體。
+  - Windows：`%LOCALAPPDATA%\Yoga2\remote`，用 Windows 的 DPAPI 替這個使用者加密，複製到別台電腦打不開。給位址用的那一把由 Windows 收在這個使用者自己的金鑰裡，不用了就刪（Windows 的 TLS 不能用只在記憶體的私鑰）。
+- **複製出來的連線資料**：憑證存成 `~/.yoga2-computer.pem`，連線叫 `yoga-computer`，和手機的 `yoga` 可以並存。`NODE_EXTRA_CA_CERTS` 只收一個檔案：兩個都要用，就把兩張憑證放進同一個檔。Windows 上給的是 PowerShell 的寫法。
 
 ## 只有一個聲音
 
@@ -229,15 +250,15 @@ curl 用 `--cacert ~/.yoga2-phone.pem`；Node 的程式一樣用 `NODE_EXTRA_CA_
 
 | 規則 | 在哪 |
 |---|---|
-| 預設關著，只有使用者能開 | iPhone `ios/Yoga2/RemoteServer.swift`；Android `RemoteBridge.java` |
-| 只收同一個 Wi-Fi：從 Wi-Fi 的位址進來、對方在同一個網段。行動網路、VPN、別的網段不收 | `RemoteGuard.onWiFi` |
-| 帶 `Origin` 的（瀏覽器裡的網頁）和 `Host` 不是這支手機位置的，403 | `RemoteGuard.refuses` |
-| 只有 HTTPS（TLS 1.2 以上），http 連不上。手機自己做一張根憑證（10 年，只做一次），再替現在的 Wi-Fi 位址簽一張；位址變了就重簽。根憑證只能替位址作保，不能替任何網域作保；私鑰不離開這支手機：iPhone 兩把都在鑰匙圈；Android 簽章的那把在系統的 AndroidKeyStore，拿不出來，給位址用的那把只在記憶體，每次開 App 重做 | iPhone `PhoneCertificate.swift`、`RemoteServer.swift` 的 `RemoteCertificate`；Android `PhoneCertificate.java`、`RemoteBridge.java` |
+| 預設關著，只有使用者能開 | iPhone、Mac `ios/Yoga2/RemoteServer.swift`；Android `RemoteBridge.java`；Windows `RemoteBridge.cs` |
+| 只收同一個 Wi-Fi：從 Wi-Fi 的位址進來、對方在同一個網段。行動網路、VPN、別的網段不收。電腦再加自己（127.0.0.1） | `RemoteGuard.onWiFi`；Windows `RemoteGuard.OnNetwork` |
+| 帶 `Origin` 的（瀏覽器裡的網頁）和 `Host` 不是這支手機位置的，403 | `RemoteGuard.refuses`；Windows `RemoteGuard.Check` |
+| 只有 HTTPS（TLS 1.2 以上），http 連不上。手機自己做一張根憑證（10 年，只做一次），再替現在的 Wi-Fi 位址簽一張；位址變了就重簽。根憑證只能替位址作保，不能替任何網域作保；私鑰不離開這支手機：iPhone 兩把都在鑰匙圈；Android 簽章的那把在系統的 AndroidKeyStore，拿不出來，給位址用的那把只在記憶體，每次開 App 重做；電腦看[上面](#電腦上mac-和-windows) | iPhone `PhoneCertificate.swift`、`RemoteServer.swift` 的 `RemoteCertificate`；Android `PhoneCertificate.java`、`RemoteBridge.java`；Mac `mac/Yoga2/RemoteKeys.swift`；Windows `RemoteCertificate.cs`、`RemoteStore.cs` |
 | 沒有 key 或不對，401，內容不讀 | 同上 |
 | key 在手機上產生（約 128 位元），只存在這支手機：iPhone 在鑰匙圈，Android 在 App 自己、不會備份也不會搬到新手機的資料夾（`getNoBackupFilesDir`）。不進日誌、除錯包和截圖；頁面上蓋著，按了才看得到 | `RemoteKey`、`src/devices/platform/remote-switch.js` |
 | 標頭最多 16 KB、內容 64 KB、同時 8 個、每個 30 秒 | `RemoteGuard`、`RemoteServer` |
 
-兩支手機的規則是同一套，各寫一份：`ios/Yoga2/RemoteGuard.swift` 和 `android/…/RemoteGuard.java`，改一份就要改另一份。Android 的測試真的把 server 開起來、連進去試（`tests/java/RemoteServerTest.java`）；真手機用 `scripts/android-remote-test.mjs`。Android 關掉開關或離開畫面時，正在連的也馬上切斷。
+四個 App 的規則是同一套，用三種語言各寫一份：`ios/Yoga2/RemoteGuard.swift`（iPhone 和 Mac 共用，`RemoteServer.swift` 也是）、`android/…/RemoteGuard.java`、`windows/Yoga2/RemoteGuard.cs`，改一份就要改另外兩份。Android 的測試真的把 server 開起來、連進去試（`tests/java/RemoteServerTest.java`）；真手機用 `scripts/android-remote-test.mjs`。Android 關掉開關或離開畫面時，正在連的也馬上切斷。
 
 **知道的限制**：電腦沒有信任憑證就連不上，不會改走沒加密的路。iPhone 0.20.76、Android 0.20.78 和更舊的 App 是 http，沒有加密。
 
@@ -245,7 +266,7 @@ curl 用 `--cacert ~/.yoga2-phone.pem`；Node 的程式一樣用 `NODE_EXTRA_CA_
 
 原生端只有開關、key、Wi-Fi 的規則和收發，不懂指令。
 
-- 頁面 → 原生：`look`、`on`、`off`、`new-key`，回 `{ on, address, key, certificate, problem }`（`certificate` 是根憑證，PEM）。iPhone 是 `messageHandlers.yoga2Remote`；Android 是 `Yoga2RemoteNative.ask(字, 打的字, 號碼)`，回 JSON 文字；回 `{"later":true}` 的，答案之後照號碼送到 `window.__yoga2Remote.later`。
+- 頁面 → 原生：`look`、`on`、`off`、`new-key`，回 `{ on, address, network, key, certificate, problem }`（`certificate` 是根憑證，PEM；`network` 只有電腦有：給另一台電腦的位置）。iPhone 和 Mac 是 `messageHandlers.yoga2Remote`；Android 是 `Yoga2RemoteNative.ask(字, 打的字, 號碼)`，回 JSON 文字；回 `{"later":true}` 的，答案之後照號碼送到 `window.__yoga2Remote.later`。Windows 是同一個 `Yoga2RemoteNative`，用 WebView2 的訊息做的，所以每一個答案都是之後才到。
 - 原生 → 頁面：`await window.__yoga2Remote.handle({ method, path, headers, body })`，回 `{ status, type, body, base64?, headers? }`。`headers` 的名字用小寫，不含 `authorization`。不能等 promise 的 WebView 叫 `handleFor(號碼, 要求)`，回答從 `Yoga2RemoteNative.answer(號碼, JSON 文字)` 來。
 - 頁面還沒載好（包括換課程）：回 503；經過主機時，做指令的回答改成 MCP 的「正在載入，等 5 到 20 秒」（`isError`），AI 看得懂。
 
@@ -314,3 +335,9 @@ codex mcp add yoga2-cloud --url https://example.org/mcp --oauth-client-registrat
 雲端的部分：`report-server/test_cloud_remote.py`（關著、配對、登入碼、導回網址、權杖、手機不在、換 key、日誌）、`tests/remote.test.js`、`tests/remote-native.test.js`。手機到主機那一段在模擬器跑：App 用 `--self-test self-test.json --mute --cloud-host 127.0.0.1:<埠> --cloud-pair <配對碼> --hold <秒>` 開，連這台 Mac 上只給測試用的主機。
 
 `tests/remote.test.js`（指令、說明、REST、兩代 MCP、開關）、`tests/remote-native.test.js`（在 Mac 上把 `RemoteGuard.swift` 編起來跑）。收發本身由 iPhone App 的自我測試走一遍（`ios/test.sh`，`--remote` 只跑這一項）：關著沒有回應、打開後沒有 key 被拒絕、有 key 能做、再關掉又沒有回應。模擬器裡用 127.0.0.1 當它的 Wi-Fi（Mac 的防火牆會擋住從 Wi-Fi 位址進來的），所以真的 Wi-Fi 那一段只有手機上試得到。
+
+電腦（issue 2783）：
+
+- Mac：`mac/test.sh --remote`（不出聲，晚上也可以跑），和 iPhone 是同一份檢查（`ios/Yoga2/RemoteCheck.swift`），再加兩項：畫的相機開著，打開開關時真的關掉；縮到最小照樣回答。`--hold <秒>` 讓它開著，這台 Mac 上的 curl 或 Claude Code 可以連進去；位址和 key 那段時間放在 `~/Downloads/Yoga2-self-test/test-remote.json`。這份檢查會自己按同意，所以只編進 `mac/test.sh` 建的那一個，發佈的 App 裡沒有。
+- Windows：`dotnet run --project windows/Tests/RoundGateTest.csproj` 把 server 真的開起來、連進去試，Mac、Linux、Windows 都能跑（`windows/Tests/RemoteTest.cs`）。橋（`RemoteBridge.cs`）、DPAPI、防火牆那一問，要真的 Windows 才試得到。
+- `tests/desktop-remote.test.js`：Mac 選網路卡和存 key 的程式編起來跑；兩邊怎麼接起來從程式讀。

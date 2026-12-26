@@ -25,6 +25,8 @@ android/local.properties
 windows/out/
 windows/Yoga2/bin/
 windows/Yoga2/obj/
+windows/Tests/bin/
+windows/Tests/obj/
 ios/build/
 xcuserdata/
 .claude/launch.json

@@ -30,6 +30,6 @@ test('issue 2271: Android answers over https only: its signing key stays in the 
 });
 
 test('issue 2271: the privacy policy says in both languages that the Android app too gives everything to an AI let in, and nowhere that the AI cannot see the camera', () => {
-  const words = readFileSync('privacy.html', 'utf8'); assert.match(words, /iPhone 和 Android 的 App 可以讓你自己的 AI 操作它/); assert.match(words, /The iPhone and Android apps can be operated by an AI of your own/); assert.match(words, /相機畫面（你本人）/); assert.match(words, /the camera image \(you\)/);
+  const words = readFileSync('privacy.html', 'utf8'); assert.match(words, /四個 App（iPhone、Android、Mac、Windows）都可以讓你自己的 AI 操作它/); assert.match(words, /All four apps \(iPhone, Android, Mac and Windows\) can be operated by an AI of your own/); assert.match(words, /相機畫面（你本人）/); assert.match(words, /the camera image \(you\)/);
   for (const file of ['privacy.html', 'src/index.html', 'report-server/cloud_remote.py', 'src/flow/remote-http.js']) assert.doesNotMatch(readFileSync(file, 'utf8'), /看不到相機|聽不到麥克風|cannot see your camera/, file);
 });

@@ -1,12 +1,17 @@
 import Foundation
 import Network
 import Security
+#if os(iOS)
 import UIKit
+#endif
 import WebKit
 
 /// 「讓 AI 操作」 (issue 2271, docs/REMOTE.md): a small HTTPS server on the phone's Wi-Fi, with a certificate the phone makes itself (PhoneCertificate.swift), for an AI the person gives the key to. Off until the person
 /// turns it on in the menu. This side has the switch, the key, the Wi-Fi rule (RemoteGuard) and the sending; what a request means is the
-/// page's (src/flow/remote-http.js, REST and MCP). It listens only while the app is in front.
+/// page's (src/flow/remote-http.js, REST and MCP). A phone listens only while the app is in front.
+/// The Mac app is built from this file too (issue 2783). What a Mac does otherwise: it has two places to be called at (mac/Yoga2/RemotePlace.swift), itself for an AI on the
+/// same Mac and its address on the network for others; the key and the certificates are kept by mac/Yoga2/RemoteKeys.swift; and it goes on answering while another
+/// window is in front (awake, below).
 final class RemoteServer: NSObject, WKScriptMessageHandlerWithReply {
     static let handlerName = "yoga2Remote"
     private static let ports: [UInt16] = [47200, 47201, 47202, 47203], wish = "remote.on.agreed-2" // a new name with new words: on before them is off now
@@ -17,27 +22,49 @@ final class RemoteServer: NSObject, WKScriptMessageHandlerWithReply {
     /// The page's own address: only it may ask for the switch and the key.
     var isPage: (WKFrameInfo) -> Bool = { _ in false }
     private let queue = DispatchQueue(label: "yoga2.remote")
-    private var listener: NWListener?, open = 0, live: [ObjectIdentifier: NWConnection] = [:]          // on `queue`
-    private var port: UInt16?, problem: String?, front: [NSObjectProtocol] = []   // on the main queue
+    private var listeners: [String: NWListener] = [:], open = 0, live: [ObjectIdentifier: NWConnection] = [:]          // on `queue`; by the address each is for
+    private var ports: [String: UInt16] = [:], problem: String?, stops = 0, front: [NSObjectProtocol] = []   // on the main queue; where it is open: address → port
     private var waiting: [() -> Void] = []                                          // who asked while it was being opened
-    private var certified = ""; private let paths = NWPathMonitor()                  // the address its certificate is for; the Wi-Fi may give another
+    private let paths = NWPathMonitor()                                              // the Wi-Fi may give another address
     private var on: Bool { get { UserDefaults.standard.bool(forKey: Self.wish) } set { UserDefaults.standard.set(newValue, forKey: Self.wish) } }
 
     func watch(_ view: WKWebView) {
         webView = view; cloud.webView = view
         cloud.changed = { [weak view] in view?.evaluateJavaScript("window.dispatchEvent(new Event('app-cloud'))", completionHandler: nil) }; cloud.front()
+        #if os(iOS)
         let center = NotificationCenter.default
-        front = [center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in self?.cloud.front(); guard let self, self.on, self.port == nil || self.moved else { return }; self.start { } },
+        front = [center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in self?.cloud.front(); guard let self, self.on, self.moved else { return }; self.start { } },
                  center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in self?.cloud.back(); self?.stop() }]
-        paths.pathUpdateHandler = { [weak self] _ in guard let self, self.on, self.port == nil || self.moved, UIApplication.shared.applicationState == .active else { return }; self.start { } }
+        #endif
+        paths.pathUpdateHandler = { [weak self] _ in guard let self, self.on, self.moved, Self.heard else { return }; self.start { } }
         paths.start(queue: .main)
         if on { start { } }
     }
-    deinit { front.forEach(NotificationCenter.default.removeObserver); paths.cancel(); listener?.cancel() }
-    /// Another address since: the certificate says the old one.
-    private var moved: Bool { guard let net = Self.wifi() else { return false }; return net.text != certified }
+    deinit { front.forEach(NotificationCenter.default.removeObserver); paths.cancel(); listeners.values.forEach { $0.cancel() } }
+    /// May it listen now? A phone: with the app in front only. A computer: as long as the app is open, since the person is then in their AI's window.
+    private static var heard: Bool {
+        #if os(iOS)
+        return UIApplication.shared.applicationState == .active
+        #else
+        return true
+        #endif
+    }
+    #if os(macOS)
+    private var held: NSObjectProtocol?, before: WKPreferences.InactiveSchedulingPolicy?
+    /// While it is on, macOS does not slow the app down behind other windows (App Nap), nor WebKit the page: an AI's request would wait. The Mac itself may sleep.
+    private func awake(_ on: Bool) {
+        if let page = webView?.configuration.preferences {
+            if on, before == nil { before = page.inactiveSchedulingPolicy; page.inactiveSchedulingPolicy = .none }
+            if !on, let was = before { page.inactiveSchedulingPolicy = was; before = nil }
+        }
+        if on, held == nil { held = ProcessInfo.processInfo.beginActivity(options: .userInitiatedAllowingIdleSystemSleep, reason: "An AI may work the app") }
+        if !on, let was = held { ProcessInfo.processInfo.endActivity(was); held = nil }
+    }
+    #endif
+    /// Not open yet, or another address since: the certificate says the old one.
+    private var moved: Bool { Set(Self.places().map(\.text)) != Set(ports.keys) || ports.isEmpty }
 
-    // The page's menu: look, on, off, new-key → { on, address, key, problem }.
+    // The page's menu: look, on, off, new-key → { on, address, network, key, certificate, problem }. network: a Mac's address for the other machines of its network.
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage, replyHandler: @escaping (Any?, String?) -> Void) {
         guard message.frameInfo.isMainFrame, isPage(message.frameInfo), let asked = message.body as? [String: Any], let what = asked["do"] as? String else { return replyHandler(nil, "refused") }
         if what.hasPrefix("cloud-") { return cloud.ask(what, asked["typed"] as? String) { replyHandler($0, nil) } }
@@ -46,51 +73,84 @@ final class RemoteServer: NSObject, WKScriptMessageHandlerWithReply {
         case "on": guard asked["typed"] as? String == RemoteGuard.agreed else { return answer() }; on = true; start(answer)
         case "off": on = false; problem = nil; stop(); answer()
         case "new-key": RemoteKey.forget(); answer()
-        default: if on, port == nil || moved { start(answer) } else { answer() }
+        default: if on, moved { start(answer) } else { answer() }
         }
     }
     private var state: [String: Any] {
         guard on else { return ["on": false] }
-        guard let net = Self.wifi() else { return ["on": true, "address": "", "key": RemoteKey.current, "problem": "手機沒有連上 Wi-Fi，AI 連不進來。連上和 AI 同一個 Wi-Fi，再打開選單，就會有位置。"] }
-        guard let port else { return ["on": true, "address": "", "key": RemoteKey.current, "problem": problem ?? "還沒開好，等一下再看。"] }
-        return ["on": true, "address": "https://\(net.text):\(port)", "key": RemoteKey.current, "certificate": RemoteCertificate.authorityPEM]
+        let places = Self.places(); guard let first = places.first else { return ["on": true, "address": "", "key": RemoteKey.current, "problem": "手機沒有連上 Wi-Fi，AI 連不進來。連上和 AI 同一個 Wi-Fi，再打開選單，就會有位置。"] }
+        guard let port = ports[first.text] else { return ["on": true, "address": "", "key": RemoteKey.current, "problem": problem ?? "還沒開好，等一下再看。"] }
+        var now: [String: Any] = ["on": true, "address": "https://\(first.text):\(port)", "key": RemoteKey.current, "certificate": RemoteCertificate.authorityPEM]
+        if let other = places.dropFirst().first, let port = ports[other.text] { now["network"] = "https://\(other.text):\(port)" }
+        return now
     }
 
     // MARK: listening
 
-    /// Opened once however many ask meanwhile; each is told when it is.
+    /// Opened once however many ask meanwhile; each is told when it is. A place where it is open already stays as it is: an AI there is not cut because the Wi-Fi changed.
     private func start(_ done: @escaping () -> Void) {
         waiting.append(done); guard waiting.count == 1 else { return }
-        guard let net = Self.wifi() else { return stop() } // no address, no certificate; the Wi-Fi back, it opens (paths)
-        guard let identity = RemoteCertificate.identity(for: net.address) else { problem = "手機做不出這條連線的憑證，請重新開啟 App 再試。"; return stop() }
-        certified = net.text
+        let places = Self.places()
+        guard !places.isEmpty else { return stop() } // no address, no certificate; the Wi-Fi back, it opens (paths)
+        #if os(macOS)
+        awake(true)
+        #endif
+        let gone = ports.keys.filter { text in !places.contains { $0.text == text } }
+        gone.forEach { ports[$0] = nil }; queue.async { gone.forEach { self.shut($0) } }
+        let all = DispatchGroup(), begun = stops; problem = nil // stopped meanwhile: what comes then is nobody's
+        for net in places where ports[net.text] == nil {
+            guard let identity = RemoteCertificate.identity(for: net.address) else { problem = "做不出這條連線的憑證，請重新開啟 App 再試。"; continue }
+            all.enter(); listen(at: net, identity) { port in
+                if self.stops == begun { self.ports[net.text] = port; if port == nil { self.problem = "打不開，請重新開啟 App 再試。" } }
+                all.leave()
+            }
+        }
+        all.notify(queue: .main) { if self.stops == begun { self.answerAll() } }
+    }
+
+    /// On the first free one of the ports. `opened` is called once, on the main queue: the port, or nil.
+    private func listen(at net: RemoteGuard.Net, _ identity: sec_identity_t, _ opened: @escaping (UInt16?) -> Void) {
         let secure = NWProtocolTLS.Options()
         sec_protocol_options_set_local_identity(secure.securityProtocolOptions, identity)
         sec_protocol_options_set_min_tls_protocol_version(secure.securityProtocolOptions, .TLSv12)
         var left = Self.ports, told = false
-        let end = { (port: UInt16?) in DispatchQueue.main.async { if told { return }; told = true; self.port = self.on ? port : nil; self.problem = port == nil ? "打不開，請重新開啟 App 再試。" : nil; if !self.on { self.stop() }; self.answerAll() } }
+        let end = { (port: UInt16?) in if told { return }; told = true; DispatchQueue.main.async { opened(port) } }
         func next() {
             guard let port = left.first, let at = NWEndpoint.Port(rawValue: port) else { return end(nil) }
             left.removeFirst()
             let parameters = NWParameters(tls: secure); parameters.allowLocalEndpointReuse = true
             (parameters.defaultProtocolStack.internetProtocol as? NWProtocolIP.Options)?.version = .v4
-            guard let listener = try? NWListener(using: parameters, on: at) else { return next() }
+            #if os(macOS)
+            // At that one address only: a computer has others (a VPN's, a virtual machine's), and at 127.0.0.1 the Mac's firewall has nothing to ask.
+            guard let mine = IPv4Address(Data(net.address)) else { return end(nil) }
+            parameters.requiredLocalEndpoint = .hostPort(host: .ipv4(mine), port: at)
+            let made = try? NWListener(using: parameters)
+            #else
+            let made = try? NWListener(using: parameters, on: at)
+            #endif
+            guard let listener = made else { return next() }
             listener.newConnectionHandler = { [weak self] in self?.take($0, port) }
             listener.stateUpdateHandler = { [weak self, weak listener] state in
-                guard let self, let listener, self.listener === listener else { return }
+                guard let self, let listener, self.listeners[net.text] === listener else { return }
                 switch state {
                 case .ready: end(port)
-                case .failed, .waiting: listener.stateUpdateHandler = nil; listener.cancel(); self.listener = nil; DispatchQueue.main.async { self.port = nil }; if !told { next() }
+                case .failed, .waiting: self.shut(net.text); if told { DispatchQueue.main.async { self.ports[net.text] = nil } } else { next() }
                 default: break
                 }
             }
-            self.listener?.stateUpdateHandler = nil; self.listener?.cancel(); self.listener = listener
+            shut(net.text); listeners[net.text] = listener
             listener.start(queue: queue)
         }
         queue.async(execute: next)
     }
+    private func shut(_ text: String) { let one = listeners.removeValue(forKey: text); one?.stateUpdateHandler = nil; one?.cancel() }
     private func answerAll() { let all = waiting; waiting = []; all.forEach { $0() } }
-    private func stop() { port = nil; answerAll(); queue.async { self.listener?.stateUpdateHandler = nil; self.listener?.cancel(); self.listener = nil; self.live.values.forEach { $0.cancel() } } } // the one being answered too (issue 2411)
+    private func stop() {
+        #if os(macOS)
+        if !on { awake(false) }
+        #endif
+        stops += 1; ports = [:]; answerAll(); queue.async { self.listeners.keys.forEach { self.shut($0) }; self.live.values.forEach { $0.cancel() } } // the one being answered too (issue 2411)
+    }
 
     // MARK: one connection, one request
 
@@ -101,7 +161,8 @@ final class RemoteServer: NSObject, WKScriptMessageHandlerWithReply {
             guard let self, let connection else { return }
             switch state {
             case .ready:
-                guard let net = Self.wifi(), RemoteGuard.onWiFi(net, local: Self.bytes(connection.currentPath?.localEndpoint), peer: Self.bytes(connection.currentPath?.remoteEndpoint ?? connection.endpoint)) else { return connection.cancel() }
+                let local = Self.bytes(connection.currentPath?.localEndpoint), peer = Self.bytes(connection.currentPath?.remoteEndpoint ?? connection.endpoint)
+                guard let net = Self.places().first(where: { net in RemoteGuard.onWiFi(net, local: local, peer: peer) }) else { return connection.cancel() }
                 self.receive(connection, host: "\(net.text):\(port)", Data())
             case .failed: connection.cancel()
             case .cancelled: if !closed { closed = true; self.open -= 1; self.live[ObjectIdentifier(connection)] = nil }
@@ -164,6 +225,8 @@ final class RemoteServer: NSObject, WKScriptMessageHandlerWithReply {
 
     private static func bytes(_ endpoint: NWEndpoint?) -> [UInt8] { if case .hostPort(host: .ipv4(let address), port: _)? = endpoint { return [UInt8](address.rawValue) }; return [] }
 
+    #if os(iOS)
+    static func places() -> [RemoteGuard.Net] { wifi().map { [$0] } ?? [] }
     /// The Wi-Fi's IPv4 address (en0 on an iPhone and an iPad). In the simulator the Mac's own loopback stands for it: the Mac's firewall holds
     /// whatever comes to a new program on its Wi-Fi address.
     static func wifi() -> RemoteGuard.Net? {
@@ -183,8 +246,12 @@ final class RemoteServer: NSObject, WKScriptMessageHandlerWithReply {
         }
         return nil
     }
+    #else
+    static func places() -> [RemoteGuard.Net] { RemotePlace.now() }
+    #endif
 }
 
+#if os(iOS)
 /// The key, in this phone's keychain only: not in a backup for another phone, not in a file, never in a log.
 enum RemoteKey {
     private static let item: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "yoga2.remote", kSecAttrAccount as String: "key"]
@@ -253,3 +320,4 @@ enum RemoteCertificate {
         return nil
     }
 }
+#endif

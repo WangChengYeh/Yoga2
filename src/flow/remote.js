@@ -1,6 +1,6 @@
 // 流程層・讓 AI 操作 (docs/REMOTE.md, issue 2271): the page's side of the app's server, put together: the switch in the menu
 // (devices/platform/remote-switch.js), the commands (remote-commands.js) and the answers (remote-http.js). Loaded only in an app that has the
-// server. The native side calls window.__yoga2Remote.handle(request); an app whose WebView cannot wait for a promise (Android) calls
+// server. The native side calls window.__yoga2Remote.handle(request); an app whose WebView cannot wait for a promise (Android, Windows) calls
 // handleFor(id, request) and gets it back by its number (remote-switch.js giveAnswer).
 import { createRemoteSpeech } from './remote-speech.js?v=0.20.115';
 import { townMap } from '../coach/roam/town-map.js?v=0.20.115';
@@ -8,6 +8,7 @@ import { createAskPerson } from '../devices/platform/ask-person.js?v=0.20.115';
 import { createRemoteThings } from './remote-things.js?v=0.20.115';
 import { COURSE, COURSES, ALL_LESSONS, COURSE_DURATION, LESSONS, courseFrame, courseOf, courseURL } from '../coach/lesson/course.js?v=0.20.115';
 import { el } from '../devices/display/dom.js?v=0.20.115';
+import { ofDevice, onComputer } from '../devices/platform/index.js?v=0.20.115';
 import { setupRemoteSwitch, giveAnswer, takeLater, remoteNative, LEFT_ON, SHUT } from '../devices/platform/remote-switch.js?v=0.20.115';
 import { CALL_NO } from '../devices/platform/sound-session.js?v=0.20.115';
 import { setupCloudSwitch } from '../devices/platform/cloud-switch.js?v=0.20.115';
@@ -116,7 +117,8 @@ export function setupRemote({ document, window, version, state, dispatch, lesson
   }
   // 「MCP 的時候，先關閉，等人點打開」 (ChengYeh, 2026-12-27): the AI opens neither and brings no card; the coach asks the person to press.
   const please = (name, state) => { voice()?.notice?.(`要打開${name}，請按上面的${name}圖，再按「同意」。`); return { ok: true, text: `教練請使用者自己按${name}圖了。他按了、再按「同意」才會開，也可以不開；你不能代按。看 get_state 的 ${state}。` }; };
-  const commands = createRemoteCommands({
+  const computer = onComputer(window), words = text => ofDevice(text, window); document.body?.classList?.toggle('on-computer', computer); // the menu and the consent say it (src/index.html, of-phone and of-computer)
+  const commands = createRemoteCommands({ ...(computer ? { words } : {}),
     camera: () => { const image = pictureOf(video(), document, 768); if (image) takes('相機'); return image; }, pose: () => { if (pose()?.mediaStatus?.open) takes('姿勢'); return poseNow(); },
     talk: (since = 0) => { takes('說過的話'); return { at: Date.now(), talk: diary.since(since).talk }; },
     context: ({ since, next }) => {
@@ -172,7 +174,7 @@ return please('麥克風', 'microphone_on');
   const app = {
     state: () => {
       const l = levels()?.state, here = l && levels().inLevel() ? l.levels.find(x => x.id === l.level) : null, frame = courseFrame(state.time), town = inTown() ? playMode().state : null;
-      return { app: 'Yoga 3D City', version, ready: Boolean(state.ready), place: here ? 'level' : town ? 'town' : 'hall', coach: { name: coachName() || 'Luna', ...speaking() },
+      return { app: 'Yoga 3D City', version, ready: Boolean(state.ready), ...(computer ? { window_hidden: Boolean(document.hidden) } : {}), place: here ? 'level' : town ? 'town' : 'hall', coach: { name: coachName() || 'Luna', ...speaking() },
         ...(here ? { level: { number: here.number, name: here.name, phase: phase() } } : {}), ...(town ? { town: { x: +town.x.toFixed(1), z: +town.z.toFixed(1), doing: town.doing, taxi: town.ride } } : {}),
         lesson: inLesson() ? { course: COURSE.name, number: frame.index + 1, of: LESSONS.length, name: frame.lesson.name, seconds: Math.round(state.time), duration: COURSE_DURATION, playing: Boolean(state.playing), speed: state.speed } : null,
         scores: scoresNow(), camera_on: Boolean(pose()?.mediaStatus?.open), microphone_on: Boolean(voice()?.mediaStatus?.active), sound: { coach: Boolean(voice()?.audible), music: Boolean(sound?.heard('music')) }, call_elsewhere: Boolean(call()), app_ai: voice()?.localAI?.phase ?? 'off',
@@ -185,7 +187,7 @@ return please('麥克風', 'microphone_on');
       lesson: s.lesson && { playing: s.lesson.playing, course: s.lesson.course, number: s.lesson.number, name: s.lesson.name, seconds: s.lesson.seconds, finished: s.lesson.seconds >= Math.round(s.lesson.duration) } };
   };
   const events = createRemoteEvents({ now: () => ({ ...seen(), speech: talks.now() }) });
-  const http = createRemoteHttp({ commands, version, events });
+  const http = createRemoteHttp({ commands, version, events, words, computer });
   const handle = async request => { if (!onlySetsUp(request)) { asked = Date.now(); arrives(); } /* the app's server lets in only who has the key */ const answer = await http.handle(request); if (request?.headers?.['mcp-method'] !== 'events/poll') /* every few seconds: not in the log */ onRuntime('remote', { phase: 'asked', code: `${request?.method} ${String(request?.path).split('?')[0].slice(0, 40)} ${answer.status}` }); return answer; };
   window.__yoga2Remote = { handle, handleFor: (id, request) => handle(request).then(a => giveAnswer(id, a, window)), later: takeLater };
   // Nobody can come in any more: the list ends, and what was borrowed goes back. Also when an AI has asked nothing for ten minutes, and what an

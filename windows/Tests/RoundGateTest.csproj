@@ -9,5 +9,10 @@
   <ItemGroup>
     <Compile Include="../Yoga2/RoundGate.cs" />
     <Compile Include="../Yoga2/SpeechErrors.cs" />
+    <Compile Include="../Yoga2/RemoteGuard.cs" />
+    <Compile Include="../Yoga2/RemoteCertificate.cs" />
+    <Compile Include="../Yoga2/RemotePlace.cs" />
+    <Compile Include="../Yoga2/RemoteStore.cs" />
+    <Compile Include="../Yoga2/RemoteServer.cs" />
   </ItemGroup>
 </Project>
