@@ -57,3 +57,9 @@ test('issue 2150: in a twist one shoulder read nearer, with the head and chest t
   const aside = new Standing(), still = { knee: null, frontKnee: null, fold: null, twist: null }; for (let i = 0; i < 9; i++) aside.see(at(.02, .02), 1, still);
   assert.ok(Math.abs(aside.nose - 16) < 1); assert.ok(twist(at(.02, .1), aside) < 1, 'the phone to one side is no turn'); assert.ok(twist(at(.08, .1), aside) > 25);
 });
+// Beginners watch the coach on the phone: chest and arms all the way round, the face still to the front (round 106: told 「上半身往右轉」 for the whole hold).
+test('issue 2150: in a twist the chest turned with both hands round to that side is a turn though the face stays to the phone; hands one on each side say nothing', () => {
+  const at = (nose, tilt, hands) => { const p = Array.from({ length: 33 }, () => ({ x: .5, y: .5, z: 0, visibility: .99 })); p[0] = { ...p[0], x: .5 + nose, y: .2 }; p[11] = { ...p[11], x: .6, y: .3, z: tilt }; p[12] = { ...p[12], x: .4, y: .3, z: -tilt }; [15, 16].forEach((i, k) => { p[i] = { ...p[i], x: .5 + hands[k], y: .3 }; }); return p; };
+  const twist = (way, ...a) => bodyMetrics(null, { points: at(...a), target: { twist: way, knee: null, fold: null } }).twist;
+  for (const way of [1, -1]) { assert.ok(way * twist(46 * way, 0, .07 * way, [.35 * way, .1 * way]) > 23, 'hands round'); assert.ok(way * twist(46 * way, 0, .07 * way, [.15, -.15]) < 1, 'a hand on each side'); assert.ok(way * twist(46 * way, 0, 0, [.3 * way, .3 * way]) < 1, 'hands alone are no turn'); }
+});

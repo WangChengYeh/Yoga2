@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { alarming, howTheyAre, wellAgain, requestOf, classifyUtterance, respondToUtterance } from '../src/coach/talk/voice-intents.js';
 import { reducePlayback } from '../src/coach/lesson/course.js';
 const state = (extra={}) => ({ready:true,time:25,playing:true,speed:1,...extra});
@@ -271,5 +272,12 @@ test('issue 2150: who says 「我懷孕了」 or 「高血壓可以做嗎」 is 
   const say = (t, time) => respondToUtterance(t, { state: { ready: true, playing: true, time, speed: 1 } });
   assert.match(say('高血壓可以做嗎', 5).reply, /高血壓：手放胸前.*先問醫師.*「跳過」/); assert.match(say('誰不能做', 5).reply, /肩頸傷/); assert.match(say('我懷孕了', 5).reply, /沒有特別寫到.*先問醫師/); assert.match(say('要注意什麼', 5).reply, /要小心：.*高血壓/);
   assert.equal(say('我懷孕了，肚子好痛', 5).action?.type, 'pause'); assert.equal(say('我膝蓋不好可以做嗎', 5).intent, 'caution'); assert.equal(say('膝蓋痛', 5).action?.type, 'pause');
-  for (const t of ['高血壓可以練什麼', '今天天氣很好', '我沒有高血壓', '背不好看', '我懷孕了，先跳過']) assert.notEqual(say(t, 5).intent, 'caution', t);
+  for (const t of ['高血壓可以練什麼', '今天天氣很好', '我沒有高血壓', '背不好看', '我懷孕了，先跳過', '我膝蓋不好我要停']) assert.notEqual(say(t, 5).intent, 'caution', t);
+});
+
+test('issue 2150: 「我腰不好」 gets the caution that is on the screen, whatever name it has there: 下背, 背傷, 椎間盤; an old injury is no pain now', async () => {
+  const { useCourse } = await import(`../src/coach/lesson/course.js?v=${JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version}`); // the one the answers read
+  for (const [id, said, words] of [['y1-fold', '我腰不好', /椎間盤/], ['y1-fold', '我背不好', /椎間盤/], ['y1-down-dog', '我手腕不好', /手腕不舒服/], ['y1-cobra', '我腰不好', /腰有壓迫感/], ['y1-triangle', '我脖子不好', /脖子/]]) {
+    useCourse({ id: 'own', name: '我的', lessons: [id] }); try { assert.match(respondToUtterance(said, { state: { ready: true, playing: true, time: 3, speed: 1 } }).reply, words, `${id} ${said}`); } finally { useCourse(); } }
+  assert.equal(respondToUtterance('我膝蓋有舊傷', { state: { ready: true, playing: true, time: 5, speed: 1 } }).intent, 'caution');
 });

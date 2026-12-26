@@ -97,6 +97,13 @@ const KNEES_IN = 20, FRONT_KNEE_IN = 20, FRONT_KNEE_IN_WIDE = 15, KNEE_ZONE = .1
 const SOLE = .45, BALL = .7;
 /** How far the nose has moved over the shoulders: the head's turn, + to the person's left. */
 export const noseOf = (points, aspect = 1) => (inView(points, 0, 11, 12) ? (points[0].x - (points[11].x + points[12].x) / 2) * aspect / spread(points, aspect) * 160 : null);
+/** Where the hands are from the middle of the shoulders, in shoulders' widths, + to the person's left: the nearer of the two; 0 with one on each side, or unseen. */
+function handsTo(points, aspect) {
+  if (!inView(points, 11, 12, 15, 16)) return 0;
+  const [left, right] = [15, 16].map((i) => (points[i].x - (points[11].x + points[12].x) / 2) * aspect / spread(points, aspect));
+  return left * right > 0 ? Math.sign(left) * Math.min(Math.abs(left), Math.abs(right)) : 0;
+}
+const HANDS_ROUND = .15;
 /** The turn of the chest, + to the person's left: how far the nose has moved over the shoulders, and which shoulder is nearer. */
 export function turnOf(points, aspect = 1) {
   const nose = noseOf(points, aspect); if (nose === null) return null;
@@ -143,8 +150,9 @@ export class Standing {
 export function bodyMetrics(world, { points = null, aspect = 1, standing = null, target = null } = {}) {
   const legs = standing?.legs ?? LEGS, out = {}, p = (i) => world[i], has = (...ids) => Array.isArray(world) && ids.every((i) => usable(world[i]));
   if (has(11, 12, 23, 24, 27, 28)) out.fold = Math.max(0, angle(sub(mid(p(11), p(12)), mid(p(23), p(24))), sub(mid(p(23), p(24)), mid(p(27), p(28)))) - UPRIGHT) * 1.1;
-  // With both arms held toward a phone a little to one side one shoulder reads nearer, and a chest that never turned was praised as turned: in a twist it is no more than the head's own turn.
-  const turn = turnOf(points, aspect); if (turn !== null) { out.twist = turn - (standing?.turn ?? 0); if (target?.twist) { const way = Math.sign(target.twist); out.twist = way * Math.min(way * out.twist, way * (noseOf(points, aspect) - (standing?.nose ?? 0))); } }
+  // In a twist two things say whether the nearer shoulder is a turn. Arms held toward a phone a little to one side make one shoulder read nearer on a chest that never turned:
+  // then it is no more than the head's own turn. With both hands gone round to that side the chest went with them, and the head may stay: beginners watch the phone. Then the shoulders count alone.
+  const turn = turnOf(points, aspect); if (turn !== null) { out.twist = turn - (standing?.turn ?? 0); if (target?.twist) { const way = Math.sign(target.twist), both = way * out.twist, nose = way * (noseOf(points, aspect) - (standing?.nose ?? 0)); out.twist = way * (way * handsTo(points, aspect) >= HANDS_ROUND ? Math.max(both, 2 * both - nose) : Math.min(both, nose)); } }
   if (target?.knee !== null && target?.knee !== undefined && inView(points, 11, 12, 23, 24, 27, 28)) {
     const height = (legHeight(points, 23, 27, aspect) + legHeight(points, 24, 28, aspect)) / 2 / legs;
     out.knee = 180 - bendOf(height, target.thigh, target.shin);
