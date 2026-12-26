@@ -1,4 +1,5 @@
 """python3 -m unittest report-server/test_cloud_remote.py (npm run test:report-server): an AI in the cloud and the owner's phone (issue 2297)."""
+import os
 import base64, hashlib, http.client, json, os, shutil, stat, sys, tempfile, threading, time, unittest
 from http.server import ThreadingHTTPServer
 from urllib.parse import parse_qs, urlencode, urlsplit
@@ -380,6 +381,18 @@ class CloudRemoteTests(unittest.TestCase):
         self.assertIn('/oauth/authorize', log)
         for secret in (token, 'SECRETSTATE', CHALLENGE, '?'):
             self.assertNotIn(secret, log)
+
+    def test_issue_2658_asking_what_is_new_does_not_use_up_the_commands(self):
+        now, taken = 1000.0, 0
+        for second in range(0, 3600, 3):  # as remote-events.js says: every 3 seconds, three kinds, for an hour
+            for _ in range(3):
+                self.assertEqual(self.cloud.polled.take('ai', 4800, 60000, now + second), 0)
+        for n in range(1200):
+            taken += self.cloud.asked.take('ai', 1200, 10000, now + 3599) == 0
+        self.assertEqual(taken, 1200, 'an hour of commands is still there')
+        self.assertTrue(self.cloud.asked.take('ai', 1200, 10000, now + 3599), 'and its limit is as it was')
+        src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cloud_remote.py'), encoding='utf-8').read()
+        self.assertIn("self.polled.take(login['client'], 4800, 60000) if what == 'events/poll' else self.asked.take(login['client'], 1200, 10000)", src)
 
     def test_only_a_phone_calls(self):
         key = self.store.new_phone()

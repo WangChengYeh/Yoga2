@@ -64,6 +64,8 @@ node scripts/coach/reference.mjs      # Cosplay 館「存參考圖」的那張�
 
 ## 5. 跑檢查（全部要過）
 
+**誰做哪一步**：第 0 到 4 節做模型的程式和 GLB 是 ChatGPT。這一節第 1 到 7、9 項，ChatGPT 送 PR 前先跑一次，Agent 3 在 PR 上再跑一次；第 8 項、`luna-match.json`、`luna-outline.json`、`luna-looked.json` 是 Agent 3。來源紀錄、指紋、縮圖、Cosplay 參考圖、頁面快取版本和合併是 Agent 1。參考圖都是我們的 agent 做，不是 ChatGPT（[RULES.md](RULES.md)「工作方式」20、21）。
+
 **過兩關才能合併**：改模型的人（或 ChatGPT）送 PR 前自己先跑完這一節，全部過了才送；PR 送上來後，GitHub 和 Agent 3 用同一套再跑一次。兩邊都過才合併；第 8 項沒過、但比線上好的，照下面「比線上好就合併」。
 
 | # | 指令 | 查什麼 | 過的條件 |

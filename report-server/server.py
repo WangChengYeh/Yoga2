@@ -12,7 +12,7 @@ the AI / camera state into the issue body, and answers with the issue URL.
 
 Standard library only. It must be reachable over HTTPS from phones: put it behind a
 tunnel or reverse proxy and set that URL in index.html (data-report-url), or let tunnel.py publish
-it (report-url.json on main, read through GitHub Pages; the report-url branch is the backup). ?report=<url> only reaches a test server on this computer. See report-server/README.md.
+it (report-url.json, alone on the branch report-url: tunnel.py). ?report=<url> only reaches a test server on this computer. See report-server/README.md.
 """
 import argparse, base64, io, json, os, re, socket, subprocess, sys, threading, time, urllib.error, urllib.request, zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer

@@ -1,8 +1,8 @@
 // 機器人訓練館's show, 30 seconds (issue 845: 「機器人在拿雞蛋從左邊蛋架放到右邊蛋架，有時候會太大力，就會壓爆，有時候就剛好」).
 // The robot takes eggs from the left rack to the right one: too hard, right, too hard again; Luna shows it a soft hand, and then
 // it can do it. Everything that moves is worked out from the second alone.
-import { story, at } from '../show-kit/story.js?v=0.20.95';
-import { POSES, AXES } from '../show-kit/poses.js?v=0.20.95';
+import { story, at } from '../show-kit/story.js?v=0.20.97';
+import { POSES, AXES } from '../show-kit/poses.js?v=0.20.97';
 
 const MID = .36, BACK = -1.28, TABLE = -.78, TOP = .84, LEFT = .03, RIGHT = .7, EGG = .062;
 const slot = (rack, i) => [rack + (i % 3 - 1) * .135, TOP + .045 + EGG * 1.25, TABLE + (i < 3 ? .075 : -.075)];
@@ -34,7 +34,7 @@ const take = { ...POSES.stand, LeftArm: [[Y, -90], [X, 9]], Spine: [[X, 22]] }; 
 const cup = { LeftArm: [[Z, -78], [X, -8], [Y, -20]], RightArm: [[Z, 78], [X, -8], [Y, 20]], LeftForeArm: [[Y, -90]], RightForeArm: [[Y, 90]] }; // the egg between two soft hands
 const high = { LeftArm: [[Y, -90], [X, -82]], RightArm: [[Y, 90], [X, -82]] };
 // An upright phone is narrow: she stands in front on the left, the robot and its table behind her on the right.
-const wide = { at: [.1, 1.55, 3.9], look: [.02, 1.14, -.5] }, near = { at: [.16, 1.6, 3.4], look: [.02, 1.14, -.6] };
+const wide = { at: [.1, 1.55, 3.9], look: [.02, 1.14, -.5] }; // one place for all of it: half a metre nearer and back again at every sentence was a jerk (issue 2656)
 export default story({
   id: 'robots', venue: 'robots', name: '機器人訓練館',
   keys: [
@@ -48,14 +48,14 @@ export default story({
   poses: { oh, take, cup, high },
   parts: [
     { from: 0, caption: '機器人要學拿雞蛋', say: '今天，機器人要學拿雞蛋', camera: wide },
-    { from: 3.4, caption: '左邊拿，放到右邊', camera: near },
+    { from: 3.4, caption: '左邊拿，放到右邊', camera: wide },
     { from: BREAKS[0], caption: '太大力，蛋破了！', say: '哎呀，太大力了', camera: wide },
-    { from: 7.8, caption: '輕一點，再一次', camera: near },
+    { from: 7.8, caption: '輕一點，再一次', camera: wide },
     { from: LANDS[0], caption: '這次剛剛好！', say: '這次剛剛好', camera: wide },
-    { from: 12.4, caption: '再拿一顆', camera: near },
+    { from: 12.4, caption: '再拿一顆', camera: wide },
     { from: BREAKS[1], caption: '又太大力了', say: '又太大力了', camera: wide },
     { from: 16.2, caption: '看我，手放鬆', say: '看我，手放鬆，輕輕的', camera: { at: [.1, 1.5, 2.9], look: [0, 1.16, -.6] } },
-    { from: 20.2, caption: '輕輕拿，輕輕放', say: '輕輕拿，輕輕放', camera: near },
+    { from: 20.2, caption: '輕輕拿，輕輕放', say: '輕輕拿，輕輕放', camera: wide },
     { from: 26.9, caption: '學會了！', say: '學會了，你好棒', camera: wide },
   ],
   props({ THREE, group, hand, grip }) {

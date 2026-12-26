@@ -115,7 +115,7 @@ The seconds held (「保持 N 秒」, `pose-compare.js`) are real seconds, count
 
 ## Acceptance and remaining work
 
-Automated evidence uses synthetic source landmarks with known course targets and controlled deviations, not simulated device acceptance. Tests cover every lesson's holds (each lesson file's `observe`), mirrors, aspect ratios, elbow/elevation/asymmetry/side errors, confidence gates, correction clearing, hysteresis, staleness/duplicates, panel lifecycle and repeated retarget cycles. Existing voice/course tests remain required.
+Automated evidence uses synthetic source landmarks with known course targets and controlled deviations, not simulated device acceptance. Tests cover every lesson's holds (against the coach's own pose; the lesson files' old `observe` is not run in a lesson), mirrors, aspect ratios, elbow/elevation/asymmetry/side errors, confidence gates, correction clearing, hysteresis, staleness/duplicates, panel lifecycle and repeated retarget cycles. Existing voice/course tests remain required.
 
 Still open:
 

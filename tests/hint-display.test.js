@@ -230,7 +230,7 @@ test('issue 2150: a caution in pieces: whom it is for stands together, and what 
   const panel=setupHintDisplay({document,getInterval:()=>250,getHint:()=>null,getFrame:()=>({index:0,localTime:1,lesson:ALL_LESSONS[id],cue:'站穩。',label:'a'}),isPlaying:()=>true,isCameraActive:()=>true,now:()=>now,setTimer:()=>1,clearTimer(){}}),out=[];
   for(;now<60000;now+=250){panel.refresh();const t=nodes.get('stage-hint-values').textContent;if(t.startsWith('注意事項：')&&!out.includes(t.slice(5)))out.push(t.slice(5));}panel.dispose();return out;};
  try{
-  assert.deepEqual(turns('side',286,19.5).slice(0,2),['肩頸傷、高血壓：','…手放胸前']);assert.deepEqual(turns('y1-down-dog',286,13).slice(0,2),['高血壓、青光眼或頭暈','…不要做或縮短停留。']);
+  assert.deepEqual(turns('side',286,19.5).slice(0,3),['背傷別做','肩頸傷、高血壓：','…手放胸前']);assert.deepEqual(turns('y1-down-dog',286,13).slice(0,2),['高血壓、青光眼或頭暈','…不要做或縮短停留。']);
   assert.deepEqual(turns('y1-tree',286,19.5).slice(0,2),['高血壓雙手不要高舉','…放胸前']);
   for(const id of Object.keys(ALL_LESSONS))for(const [w,px] of [[286,13],[286,19.5],[356,19.5]])for(const t of turns(id,w,px)){assert.doesNotMatch(t,/^.{1,2}、$/,`${id} ${w} ${px}`);assert.doesNotMatch(t,/^(先不要做|放胸前|不要久停)/,`${id} ${w} ${px}: ${t}`);assert.ok(t.length+5<=w/px/1.03+.01,`${id} ${w} ${px}: ${t}`);}
  }finally{globalThis.getComputedStyle=was;}
@@ -241,9 +241,9 @@ test('issue 2150: a text cut short by her answer or a pause was not read: it com
  const {ALL_LESSONS}=await import('../src/coach/lesson/course.js');let now=0,playing=true,id='reach';const nodes=new Map(),document={hidden:false,getElementById(i){if(!nodes.has(i))nodes.set(i,{textContent:'',hidden:true,dataset:{}});return nodes.get(i);},addEventListener(){},removeEventListener(){}};
  const panel=setupHintDisplay({document,getInterval:()=>250,getHint:()=>null,getFrame:()=>({index:0,localTime:1,lesson:ALL_LESSONS[id],cue:'站穩。',label:'a'}),isPlaying:()=>playing,isCameraActive:()=>true,now:()=>now,setTimer:()=>1,clearTimer(){}});
  const run=ms=>{const till=now+ms;for(;now<till;now+=250)panel.refresh();return nodes.get('stage-hint-values').textContent;};
- run(3000);id='side';assert.match(run(250),/肩頸傷、高血壓：手放胸前/);playing=false;run(1750);playing=true;
- assert.match(run(4500),/肩頸傷、高血壓：手放胸前/,'whom it may hurt first');assert.match(run(1000),/背有傷先不要做/);
- playing=false;run(1000);playing=true;assert.match(run(500),/背有傷先不要做/);run(4000);assert.match(run(1500),/^呼吸/);
+ run(3000);id='side';assert.match(run(250),/背傷別做，肩頸傷、高血壓：手放胸前/);playing=false;run(1750);playing=true;
+ assert.match(run(4500),/高血壓：手放胸前/,'whom it may hurt first');assert.match(run(1000),/有疑問先諮詢/);
+ playing=false;run(1000);playing=true;assert.match(run(500),/有疑問先諮詢/);run(4000);assert.match(run(1500),/^呼吸/);
  playing=false;run(1000);playing=true;run(4750);playing=false;run(1000);playing=true;assert.doesNotMatch(run(500),/^呼吸/,'read to its end: the next one');panel.dispose();
 });
 

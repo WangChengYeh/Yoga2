@@ -1,7 +1,7 @@
-import { mirrorAdjust } from './adjust.js?v=0.20.95';
-import { overlapped } from './overlap.js?v=0.20.95';
-import { ALL_LESSONS as BUILT_IN_LESSONS, COURSES as BUILT_IN_COURSES, PACKS as BUILT_IN_PACKS } from '../../courses/index.js?v=0.20.95';
-import { readPack, parsePack, savedPacks } from '../../courses/pack.js?v=0.20.95';
+import { mirrorAdjust } from './adjust.js?v=0.20.97';
+import { overlapped } from './overlap.js?v=0.20.97';
+import { ALL_LESSONS as BUILT_IN_LESSONS, COURSES as BUILT_IN_COURSES, PACKS as BUILT_IN_PACKS } from '../../courses/index.js?v=0.20.97';
+import { readPack, parsePack, savedPacks } from '../../courses/pack.js?v=0.20.97';
 
 // Lessons and courses live in src/courses/. A standing lesson faces the phone, so the small (lite)
 // Pose Landmarker on an old phone sees every joint; a floor lesson (lesson.side, issue 1464) puts the
@@ -66,8 +66,8 @@ export let COURSE = PAGE_COURSE;
 export let LESSONS = Object.freeze(COURSE.lessons.map((id) => ALL_LESSONS[id]));
 export let COURSE_DURATION = LESSONS.reduce((sum, lesson) => sum + lesson.duration, 0);
 // course: { id, name, lessons: [lesson id] } (not in COURSES, so not offered by voice); null: the page's course.
-/** Told on the screen when the course is over. A course that another follows (Full Class) says which comes, not that the day is done (issue 2643). */
-export const doneWords = () => COURSE.done || '今天的練習完成了，可以休息或再練一次。';
+/** Told on the screen when the course is over. A course that another follows (Full Class) says which comes, not that the day is done (issue 2643); done(): null once that is off. */
+export const doneWords = () => COURSE.done?.() || '今天的練習完成了，可以休息或再練一次。';
 export function useCourse(course = null) {
   const next = course || PAGE_COURSE;
   for (const id of next.lessons) if (!ALL_LESSONS[id]) throw new Error(`Unknown movement: ${id}`);
