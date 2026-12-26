@@ -39,7 +39,7 @@ export class Listener {
   /** ports: what it needs from the conversation (voice-session.js), by name, nothing else (issue 657). */
   constructor(ports) {
     this.p = ports;
-    this.wanted = false; this.recognition = null; this.emptyTurns = 0; this.emptyOnsets = 0; this.onsetOnly = false;
+    this.wanted = false; this.opened = false; this.recognition = null; this.emptyTurns = 0; this.emptyOnsets = 0; this.onsetOnly = false;
     this.inputHistory = []; this.inputLastEvents = {}; this.inputPhase = 'off'; this.inputObserved = { audioActive: null, soundActive: null, speechActive: null };
     this.inputCounts = { starts: 0, audioStarts: 0, soundStarts: 0, speechStarts: 0, resultEvents: 0, acceptedFinals: 0, echoResults: 0, manualInputs: 0, noMatches: 0, errors: 0, reconnects: 0 };
   }
@@ -50,7 +50,7 @@ export class Listener {
     if(code)entry.code=code;if(typeof final==='boolean')entry.final=final;
     if(native&&!derived)this.lastNativeInputAt=at;this.inputLastEvents[type]=at;
     const counter={started:'starts','audio-start':'audioStarts','sound-start':'soundStarts','speech-start':'speechStarts',result:'resultEvents','accepted-final':'acceptedFinals','echo-result':'echoResults','manual-input':'manualInputs','no-match':'noMatches',error:'errors',reconnect:'reconnects'}[type];if(counter)this.inputCounts[counter]++;
-    if(type==='audio-start')this.inputObserved.audioActive=true;
+    if(type==='audio-start'){this.inputObserved.audioActive=true;this.opened=true;} // the person allowed it: 'started' alone comes while the system still asks (issue 2796)
     if(type==='audio-end')this.inputObserved.audioActive=false;
     if(type==='sound-start')this.inputObserved.soundActive=true;
     if(type==='sound-end')this.inputObserved.soundActive=false;

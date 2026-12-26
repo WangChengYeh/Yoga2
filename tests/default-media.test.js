@@ -135,16 +135,16 @@ test('issue 2648: the camera that opened and could not read (its model did not c
 
 // ChengYeh, 2026-12-27 (issue 2774): 「第一次打開時就問同不同意，不同意就關著，顯示禁止，點禁止的時候才在問一次」.
 /** A phone: ask(what) → 'yes' | 'no' after the person has read it (2 s), 'silent': refused at once, no question on the screen. */
-function phone(answer,{app='',saved=new Map()}={}){
+function phone(answer,{app='',saved=new Map(),behind=false /* Android: the page is hidden behind the question, and listening 「started」 before the answer */}={}){
  const nodes=new Map(),events={},asked=[],opened=[],told=[],was=globalThis.window;let at=1e6,c;const real=Date.now;Date.now=()=>at;
  globalThis.window={__yoga2App:app,...(app==='android'?{Yoga2SettingsNative:{open:()=>{opened.push(1);return true;}}}:{})};
  const node=id=>{if(!nodes.has(id))nodes.set(id,{listeners:{},attributes:{},addEventListener(type,fn){this.listeners[type]=fn;},setAttribute(k,v){this.attributes[k]=v;}});return nodes.get(id);};
  const document={hidden:false,getElementById:node,addEventListener:(type,fn)=>events[type]=fn},store=key=>mediaWishStore(()=>({getItem:k=>saved.get(k)??null,setItem:(k,v)=>saved.set(k,v)}),key);
  let cam={phase:'idle',open:false},mic={phase:'off',active:false},pending=[];
  const camera={get mediaStatus(){return cam;},start(){asked.push('camera');cam={phase:'requesting',open:false};return new Promise(done=>pending.push(['camera',a=>{cam=a==='yes'?{phase:'active',open:true}:{phase:'error',open:false,error:'NotAllowedError'};done();}]));},stop(){cam={phase:'idle',open:false};}};
- const voice={get mediaStatus(){return mic;},enableListening(){asked.push('mic');mic={phase:'starting',active:false};pending.push(['mic',a=>{mic=a==='yes'?{phase:'listening',active:true}:{phase:'error',active:false,denied:true};c?.refresh();}]);},disableListening(){mic={phase:'off',active:false};},notice(text){told.push(text);}};
+ const voice={get mediaStatus(){return mic;},enableListening(){asked.push('mic');mic=behind?{phase:'listening',active:true,asking:true}:{phase:'starting',active:false};pending.push(['mic',a=>{mic=a==='yes'?{phase:'listening',active:true}:{phase:'error',active:false,denied:true};c?.refresh();}]);},disableListening(){mic={phase:'off',active:false};},notice(text){told.push(text);}};
  c=setupDefaultMedia({document,camera,voice,wishStore:store('w'),micStore:store('m'),setInterval:()=>null});
- const settle=async()=>{while(pending.length){const now=pending;pending=[];for(const [what,f] of now){const a=answer(what);if(a!=='silent')at+=2000;f(a);await new Promise(r=>setImmediate(r));}}};
+ const settle=async()=>{while(pending.length){const now=pending;pending=[];if(behind){c.check();document.hidden=true;events.visibilitychange();at+=6000;}for(const [i,[what,f]] of now.entries()){const a=answer(what);if(a!=='silent')at+=2000;if(behind&&i===now.length-1){document.hidden=false;events.visibilitychange();}f(a);await new Promise(r=>setImmediate(r));}}};
  return {c,asked,opened,told,saved,settle,node,look:()=>['camera','mic'].map(w=>node(`${w}-toggle`).dataset.look),tap:async id=>{at+=5000;events.click({target:{closest:q=>id&&q.includes('#'+id)}});if(id)node(id).listeners.click?.();await settle();},wait:async s=>{at+=s*1000;c.check();await settle();},
   away:async()=>{document.hidden=true;events.visibilitychange();at+=60000;document.hidden=false;events.visibilitychange();await settle();},done(){c.dispose();Date.now=real;globalThis.window=was;}};
 }
@@ -158,6 +158,19 @@ test('issue 2774: 「不允許」: that one is shut and crossed out, the other a
    say=()=>'yes';await p.tap(`${no}-toggle`);assert.ok(p.asked.slice(n).includes(no),'its own button asks once more');assert.equal(p.look()[no==='camera'?0:1],'on');
   }finally{p.done();}}
  const saved=new Map(),a=phone(()=>'no',{saved});await a.settle();a.done();const b=phone(()=>'yes',{saved});try{await b.settle();assert.deepEqual(b.asked,[],'opened again: the answer stands');assert.deepEqual(b.look(),['off','off']);}finally{b.done();}
+});
+test('issue 2796: 「不允許」 on Android, where the question hides the page and listening has begun behind it: kept, so the next start asks nothing; the first press of a button asks',async()=>{
+ for(const [no,look] of [['camera mic',['off','off']],['camera',['off','off']],['mic',['on','off']]]){
+  const saved=new Map(),answer=w=>{assert.equal(saved.get(w==='mic'?'m':'w'),undefined,`${no}: nothing is kept while the question is on the screen`);return no.includes(w)?'no':'yes';},p=phone(answer,{saved,app:'android',behind:true});
+  try{await p.wait(0);assert.deepEqual(p.look(),look,no);
+   assert.equal(saved.get('w'),no.includes('camera')?'off':'on',no);if(no.includes('mic'))assert.equal(saved.get('m'),'off',no);
+   const n=p.asked.length;for(const s of [6,20])await p.wait(s);await p.away();assert.equal(p.asked.length,n,`${no}: nobody asks`);}finally{p.done();}
+  const b=phone(w=>no.includes(w)?'no':'yes',{saved,app:'android',behind:true});try{await b.settle();const gone=no.split(' ');for(const w of gone)assert.ok(!b.asked.includes(w),`${no}: opened again, it is not asked`);assert.deepEqual(b.look(),look);
+   const n=b.asked.length;await b.tap(`${gone[0]}-toggle`);assert.ok(b.asked.slice(n).includes(gone[0]),`${no}: the first press asks`);}finally{b.done();}
+ }
+});
+test('issue 2796: the refusal of the other one does not take a press away',async()=>{
+ const saved=new Map([['m','on']]),p=phone(()=>'silent',{saved,app:'android'});try{await p.settle();await p.tap('camera-toggle');assert.equal(p.opened.length,1);}finally{p.done();}
 });
 test('issue 2774: a browser that wants a tap first refuses with no question on the screen: that is no answer, the first tap asks',async()=>{
  let say='silent';const p=phone(()=>say);try{await p.settle();assert.equal(p.c.wish,true);say='yes';await p.tap(null);assert.deepEqual(p.look(),['on','on']);}finally{p.done();}
