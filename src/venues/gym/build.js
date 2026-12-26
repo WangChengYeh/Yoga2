@@ -8,6 +8,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 import { Reflector } from 'three/addons/objects/Reflector.js';
+import { disposeTree } from '../../show-kit/dispose.js?v=0.20.86';
 import { load, mat, boxUV, scatter, put as place, growTree, plant, leafMat } from '../../show-kit/scan.js?v=0.20.86';
 import { createPicture } from '../../devices/display/picture.js?v=0.20.86';
 
@@ -31,8 +32,8 @@ async function outside(renderer) { const s = new THREE.Scene(), W = 2048, H = 33
   const b = new THREE.Mesh(boxUV(new THREE.BoxGeometry(80, 14, 4), 3), mat('red_brick_03', { plain: 0x9a5a48, color: new THREE.Color(1.2, 1.1, 1.05) })); b.position.set(0, -5, -48); s.add(b); for (let i = 0; i < 26; i++) { const w = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.9, .1), new THREE.MeshStandardMaterial({ color: 0x44586a, roughness: .2 })); w.position.set(-38 + i * 3, -.2, -45.9); s.add(w); }
   c.position.set(0, .4, 6); const rt = new THREE.WebGLRenderTarget(W, H, { samples: 4, colorSpace: THREE.SRGBColorSpace }); createPicture(renderer).drawInto(rt, s, c, { toneMapping: THREE.NoToneMapping });
   // Freeing the picture frees its render target (three.js frees nothing for a target's texture alone), and
-  // the little street scene goes at once: both stayed on the graphics card after 第 5 關 (2026-12-12).
-  rt.texture.addEventListener('dispose', () => rt.dispose()); s.traverse(o => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); });
+  // the little street scene goes at once, its bark, leaves and bricks with it (issue 2444: 6 MB more at each visit): both stayed on the graphics card after 第 5 關 (2026-12-12).
+  rt.texture.addEventListener('dispose', () => rt.dispose()); disposeTree(s);
   return rt.texture; }
 
 export const TEX = Object.freeze(['rubber_tiles', 'wood_floor', 'factory_brick', 'white_plaster_02', 'brushed_concrete', 'bark_brown_02', 'red_brick_03']);

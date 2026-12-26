@@ -73,3 +73,14 @@ test('issue 1972: how the page began stays in the log, however many events come 
  const h=harness();for(let i=0;i<900;i++)h.log.record('voice',{code:'e'+i});const all=h.log.diagnostics.current.events;
  assert.equal(all.length,300);assert.equal(all[0].type,'app-start');assert.equal(all.at(-1).code,'e899');assert.equal(all[1].code,'e601');h.log.dispose();
 });
+
+test('issue 2444: a full log lets the oldest taps and sounds go first; levels, loads and failures stay, the last sixty too, and it says how many went',()=>{
+ const h=harness();h.log.record('level',{phase:'enter',code:'gym-1'});h.log.record('js-error',{name:'TypeError'});for(let i=0;i<700;i++)h.log.record(i%10?'tap':'level',{code:'n'+i});
+ const {events,dropped}=h.log.diagnostics.current;assert.equal(events.length,300);assert.ok(events.some(e=>e.code==='gym-1')&&events.some(e=>e.type==='js-error'),'the first level and the failure');assert.equal(events.filter(e=>e.type==='level').length,71);
+ assert.deepEqual(events.slice(-60).map(e=>e.code),Array.from({length:60},(_,i)=>'n'+(640+i)),'the last steps, taps and all');assert.equal(dropped.steps,0);assert.equal(dropped.frequent,703-300);
+ for(let i=0;i<400;i++)h.log.record('level',{code:'m'+i});assert.ok(h.log.diagnostics.current.dropped.steps>0);assert.equal(h.log.diagnostics.current.events[0].type,'app-start');h.log.dispose();
+});
+test('issue 2444: the street behind the gym\'s windows goes whole once it is drawn: its bark, leaves and bricks stayed on the graphics chip, 6 MB more at each visit',async()=>{
+ const {readFile}=await import('node:fs/promises'),src=await readFile('src/venues/gym/build.js','utf8'),street=src.slice(src.indexOf('async function outside'),src.indexOf('return rt.texture;'));
+ assert.match(street,/drawInto\(rt[\s\S]*disposeTree\(s\)/);
+});
