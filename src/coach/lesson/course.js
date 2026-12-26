@@ -1,7 +1,7 @@
-import { mirrorAdjust } from './adjust.js?v=0.20.80';
-import { overlapped } from './overlap.js?v=0.20.80';
-import { ALL_LESSONS as BUILT_IN_LESSONS, COURSES as BUILT_IN_COURSES, PACKS as BUILT_IN_PACKS } from '../../courses/index.js?v=0.20.80';
-import { readPack, parsePack, savedPacks } from '../../courses/pack.js?v=0.20.80';
+import { mirrorAdjust } from './adjust.js?v=0.20.81';
+import { overlapped } from './overlap.js?v=0.20.81';
+import { ALL_LESSONS as BUILT_IN_LESSONS, COURSES as BUILT_IN_COURSES, PACKS as BUILT_IN_PACKS } from '../../courses/index.js?v=0.20.81';
+import { readPack, parsePack, savedPacks } from '../../courses/pack.js?v=0.20.81';
 
 // Lessons and courses live in src/courses/. A standing lesson faces the phone, so the small (lite)
 // Pose Landmarker on an old phone sees every joint; a floor lesson (lesson.side, issue 1464) puts the
