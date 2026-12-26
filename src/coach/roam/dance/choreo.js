@@ -7,9 +7,9 @@
 // - the groove: a knee bend on every beat under everything (bounce);
 // - one part after another: the pelvis is first, the chest a little after, the head last, and an arm goes a little past its place and comes back (SETTLE);
 // - parts on their own: pelvis, ribs, shoulders and head each have their keys, from her own front.
-import { danceTime } from '../../../devices/sound-out/dance-time.js?v=0.20.81';
-import { MOVES } from './moves.js?v=0.20.81';
-import { ARMS } from './arms.js?v=0.20.81';
+import { danceTime } from '../../../devices/sound-out/dance-time.js?v=0.20.82';
+import { MOVES } from './moves.js?v=0.20.82';
+import { ARMS } from './arms.js?v=0.20.82';
 
 const DEG = Math.PI / 180, clamp01 = v => Math.max(0, Math.min(1, v)), smooth = u => u * u * (3 - 2 * u);
 const EASE = { hit: u => { const v = 1 - u; return 1 - v * v * v * (1 + 3 * u); }, flow: smooth, even: u => u };
