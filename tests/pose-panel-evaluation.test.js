@@ -105,7 +105,7 @@ test('issue 1748: on the page, a foot on the standing knee is the words shown an
  const move=p=>{const down=p[27][1]-(p[26][1]+.06);for(const i of [27,29,31])p[i][1]-=down;};
  const h=harness(undefined,at=>see('y1-tree',{at,move}));try{
   for(let t=0;t<=3000;t+=300)h.send(t);
-  assert.match(h.nodes.get('camera-feedback').textContent,/^腳掌放在大腿內側或小腿，避開膝蓋。（吻合 \d+%・保持 0\.0 秒）$/);
+  assert.match(h.nodes.get('camera-feedback').textContent,/^腳掌放在大腿內側或小腿，避開膝蓋。（保持 0\.0 秒）$/); assert.equal(h.panel.shownScores.wrong,true); // no score for a wrong pose (issue 2614)
   const hint=h.panel.displayHint;assert.equal(hint.message,'腳掌放在大腿內側或小腿，避開膝蓋。');assert.equal(hint.kind,'hint');assert.ok(!Number.isFinite(hint.values.measured),'no 「影像角度」 for it');
   assert.equal(h.panel.scores.worst.advice,'腳掌放在大腿內側或小腿，避開膝蓋','and what the AI is told');
  }finally{h.dispose();}
