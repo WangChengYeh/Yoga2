@@ -3,6 +3,7 @@
 // The person agreed that everything goes to the AI that is connected, the camera's picture too (devices/platform/ai-consent.js). Not here, on purpose:
 // turning the camera on and taking away what is theirs (asked for; the person's own press does it: remote-things.js), the press on 回報問題 (it uploads publicly; fill_report writes its line), anything that deletes or uploads the person's things, keys and
 // passwords, the server's own switch.
+import { playGuide } from './remote-guide.js?v=0.20.77';
 import { HAPPENS } from './remote-speech.js?v=0.20.77';
 import { THING_KINDS } from './remote-things.js?v=0.20.77';
 import { COACH_TOOLS, LEVEL_TOOLS, describeTool, parseShowPhrase } from '../coach/talk/coach-tools.js?v=0.20.77';
@@ -20,6 +21,9 @@ export const SAY_MOST = 200; // characters she is given to say at once
 const CAMERA = { closeup: { name: 'closeup' }, whole: { name: 'whole' }, front: { name: 'front' }, left: { name: 'left' }, right: { name: 'right' }, back: { name: 'back' }, closer: { closer: 1 / .7 }, farther: { closer: .7 }, higher: { upBy: 15 }, lower: { upBy: -15 }, turn_left: { turnBy: 30 }, turn_right: { turnBy: -30 }, reset: null, overview: null };
 const MOST_STEPS = 10, MOST_WAIT = 15; // seconds in all: the line to the cloud waits no longer for an answer
 const GROUPS = [
+  ['先讀這個', [
+    ['how_to_play', '第一次連上先讀一次：這個 App 怎麼玩。兩個地方、上課和分數、相機怎麼擺、小鎮和計程車、每一關有什麼，還有使用者可能不知道可以做的事（例如專家用說的改教練的姿勢、用說的加一堂課）。', none],
+  ]],
   ['一次做完', [
     ['do_steps', `一次送好幾步，照順序做，少來回幾次；一步沒成就停在那裡，回答每一步的結果。最多 ${MOST_STEPS} 步。每一步是 {"name":"指令","args":{…},"wait":秒}：args 沒有就不寫；wait 是做完等幾秒再做下一步（例如等她轉過去再拍照），全部加起來最多 ${MOST_WAIT} 秒。name 可以是 list_commands 裡的任何一個，你自己的工具清單裡沒有的也行。`, takes({ steps: { type: 'array', minItems: 1, maxItems: MOST_STEPS, items: { type: 'object', properties: { name: { type: 'string' }, args: { type: 'object' }, wait: { type: 'number', minimum: 0, maximum: MOST_WAIT } }, required: ['name'] } } })],
     ['list_commands', 'App 現在有哪些指令、各要什麼參數。App 更新後你的工具清單可能還是舊的：使用者要的事清單裡沒有，先看這裡，再用 do_steps 叫它。name：只看這一個的參數；不寫就是全部的名稱和說明。', takes({ name: { type: 'string', maxLength: 40 } }, [])],
@@ -109,7 +113,7 @@ const GROUPS = [
 ];
 // What an AI's own app asks before it lets it (MCP's tool annotations; ChatGPT asks the person each time where nothing is said): looking changes
 // nothing, and nothing here deletes anything or reaches beyond the app.
-const LOOKS = new Set(['get_state', 'is_speaking', 'get_speech', 'wait_for', 'list_lessons', 'list_levels', 'get_map', 'list_commands', 'screenshot', 'camera_picture', 'get_pose', 'get_talk', 'get_context', 'get_settings', 'get_performance', 'get_report', 'get_answer', 'get_my_things', 'get_course_pack', 'get_skeleton', 'describe_screen', 'get_coach_file']);
+const LOOKS = new Set(['how_to_play', 'get_state', 'is_speaking', 'get_speech', 'wait_for', 'list_lessons', 'list_levels', 'get_map', 'list_commands', 'screenshot', 'camera_picture', 'get_pose', 'get_talk', 'get_context', 'get_settings', 'get_performance', 'get_report', 'get_answer', 'get_my_things', 'get_course_pack', 'get_skeleton', 'describe_screen', 'get_coach_file']);
 const hints = name => Object.freeze({ readOnlyHint: LOOKS.has(name), destructiveHint: false, openWorldHint: false });
 export const REMOTE_GROUPS = Object.freeze(GROUPS.map(([name, tools]) => Object.freeze({ name, tools: Object.freeze(tools.map(([n, description, inputSchema]) => Object.freeze({ name: n, description, inputSchema, annotations: hints(n) }))) })));
 export const REMOTE_TOOLS = Object.freeze(REMOTE_GROUPS.flatMap(g => g.tools));
@@ -158,7 +162,7 @@ export function createRemoteCommands(app, { pause = ms => new Promise(done => se
     is_speaking: () => did('', app.speaking()),
     list_lessons: () => did('', app.courses()),
     list_levels: () => { const s = app.levels()?.state; return s ? did('', s.levels.map(l => ({ number: l.number, name: l.name, done: s.done.includes(l.id) }))) : no('小鎮還在準備，等一下再試。'); },
-    get_speech: () => did('', app.talks.now()),
+    how_to_play: () => did(playGuide({ levels: app.levels()?.state.levels ?? [] })), get_speech: () => did('', app.talks.now()),
     async wait_for({ what, seconds }) { const r = await app.talks.wait(what, seconds); return did(r.happened ? `${HAPPENS[what]}。` : `等了 ${seconds} 秒，還沒發生。`, r); },
     list_commands: ({ name }) => (name === undefined ? did('', REMOTE_TOOLS.map(t => ({ name: t.name, about: t.description, args: Object.keys(t.inputSchema.properties) }))) : TOOL.has(name) ? did('', { name, about: TOOL.get(name).description, args: TOOL.get(name).inputSchema }) : no(`沒有「${name}」這個指令。`)),
     async do_steps({ steps }) {
@@ -252,7 +256,7 @@ export function createRemoteCommands(app, { pause = ms => new Promise(done => se
     async call(name, args = {}) {
       const tool = TOOL.get(name); if (!tool) return { ok: false, why: 'unknown', error: `沒有「${name}」這個指令。用 list_commands 看現在有哪些。` };
       const wrong = wrongArguments(tool, args); if (wrong) return { ok: false, why: 'arguments', error: wrong };
-      if (!app.ready() && !['get_state', 'is_speaking', 'list_lessons', 'list_commands', 'do_steps', 'get_talk', 'camera_off', 'set_sound', 'set_microphone'].includes(name)) return no('教練還在準備，等一下再試。');
+      if (!app.ready() && !['get_state', 'is_speaking', 'list_lessons', 'how_to_play', 'list_commands', 'do_steps', 'get_talk', 'camera_off', 'set_sound', 'set_microphone'].includes(name)) return no('教練還在準備，等一下再試。');
       try {
         if (!COACH.has(name)) return await does[name](args);
         const town = app.town(); if (!town) return no('小鎮還在準備，等一下再試。');

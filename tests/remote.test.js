@@ -127,7 +127,7 @@ test('issue 2271: a phone on no Wi-Fi has no address: nothing to copy, and the l
   address = 'https://192.168.1.5:47200'; els['remote-copy'].fire('click'); await settle(); await settle(); assert.equal(copied.length, 1); assert.match(copied[0], /位置：https:\/\/192\.168\.1\.5:47200\n/); assert.equal(els['remote-copy'].disabled, false);
 });
 test('issue 2297: an AI\'s own app is told which commands only look, and that none deletes or reaches outside', () => {
-  for (const t of REMOTE_TOOLS) assert.deepEqual(t.annotations, { readOnlyHint: /^(get_|is_speaking|wait_for|list_|describe_screen|screenshot|camera_picture)/.test(t.name), destructiveHint: false, openWorldHint: false }, t.name);
+  for (const t of REMOTE_TOOLS) assert.deepEqual(t.annotations, { readOnlyHint: /^(get_|is_speaking|wait_for|how_to_play|list_|describe_screen|screenshot|camera_picture)/.test(t.name), destructiveHint: false, openWorldHint: false }, t.name);
 });
 test('issue 2297: the switch for the cloud: not offered, off, pairing, the code only when asked for and for its time, all logged out only at the second press; nothing secret in a log', async () => {
   const { setupCloudSwitch } = await import('../src/devices/platform/cloud-switch.js');

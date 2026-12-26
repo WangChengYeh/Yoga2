@@ -8,7 +8,7 @@ import { REMOTE_GROUPS } from './remote-commands.js?v=0.20.77';
 export const MCP_NOW = '2026-07-28', MCP_BEFORE = Object.freeze(['2025-11-25', '2025-06-18', '2025-03-26']);
 const META = 'io.modelcontextprotocol/', JSON_TYPE = 'application/json; charset=utf-8';
 const NAME = 'yoga-3d-city';
-const INSTRUCTIONS = '這是 Yoga 3D City，手機上的 3D 瑜伽教練。先用 get_state 看現在在哪。你負責聽使用者要什麼、變成指令；要對使用者說的話用 say 交給教練說，不要自己出聲。使用者說痛、暈或不舒服，先 pause，請使用者休息。使用者同意過把 App 的資料給你，包含相機畫面：只在幫忙時拿，不要存。';
+const INSTRUCTIONS = '這是 Yoga 3D City，手機上的 3D 瑜伽教練，和一座有十幾關的小鎮。第一次連上，先用 how_to_play 讀怎麼玩（只要一次），再用 get_state 看現在在哪。可以上課、看姿勢、帶教練逛小鎮、換教練和衣服；專家可以用說的改教練的姿勢，也可以用說的加一堂課。要連著做好幾件用 do_steps，要去哪裡先看 get_map。你負責聽使用者要什麼、變成指令；要對使用者說的話用 say 交給教練說，不要自己出聲。使用者說痛、暈或不舒服，先 pause，請使用者休息。使用者同意過把 App 的資料給你，包含相機畫面：只在幫忙時拿，不要存。';
 
 /** The guide an AI reads first: made from the list, so it cannot say something else than the app does. */
 export function agentGuide({ groups = REMOTE_GROUPS, version = '' } = {}) {
@@ -17,6 +17,9 @@ export function agentGuide({ groups = REMOTE_GROUPS, version = '' } = {}) {
   return `# Yoga 3D City：給 AI 的操作說明${version ? `（${version}）` : ''}
 
 你現在連著一支手機上的 App。裡面有一位 3D 瑜伽教練，她在瑜伽館上課，也會走到外面的小鎮，進每一關的建築看表演、上課。
+
+## 怎麼玩
+\`how_to_play\` 有完整的玩法：每一關有什麼、分數怎麼算、相機怎麼擺、使用者可能不知道可以做的事。第一次連上先讀一次。
 
 ## 先知道
 - **只有一個聲音。** 你負責聽使用者說話，把要做的事變成指令。你要說的話用 \`say\` 交給教練說，不要自己出聲。
