@@ -3,30 +3,30 @@
 // The course pauses; the practice AI is unchanged. The same tools are on the page as
 // window.__yoga2Tools (list / call), in the MCP tool shape, for any AI that drives the page.
 import * as THREE from 'three';
-import { COACH_TOOLS, LEVEL_TOOLS, checkTool, describeTool } from '../talk/coach-tools.js?v=0.20.105';
-import { createPlayCoach, crouched } from './play-motion.js?v=0.20.105';
-import { CHEERS } from '../../devices/sound-out/index.js?v=0.20.105';
-import { COACHES, coachCalled } from '../model/coaches.js?v=0.20.105';
-import { createPlayWorld } from './play-world.js?v=0.20.105';
-import { createCar, CAR_LOOP } from './play-car.js?v=0.20.105';
+import { COACH_TOOLS, LEVEL_TOOLS, checkTool, describeTool } from '../talk/coach-tools.js?v=0.20.106';
+import { createPlayCoach, crouched } from './play-motion.js?v=0.20.106';
+import { CHEERS } from '../../devices/sound-out/index.js?v=0.20.106';
+import { COACHES, coachCalled } from '../model/coaches.js?v=0.20.106';
+import { createPlayWorld } from './play-world.js?v=0.20.106';
+import { createCar, CAR_LOOP } from './play-car.js?v=0.20.106';
 const TAXIS = 3;
-import { STOPS, ROUND, createTaxiStops } from './taxi-stops.js?v=0.20.105';
-import { onHill, groundAt, offMat, TOWN_EXTENT } from './hill.js?v=0.20.105';
-import { townView, EXIT } from '../../devices/stage-camera/map-view.js?v=0.20.105';
-import { groundOut, inCity, sideOf } from './mountains.js?v=0.20.105';
-import { createWayBack } from '../show/way-back.js?v=0.20.105';
+import { STOPS, ROUND, createTaxiStops } from './taxi-stops.js?v=0.20.106';
+import { onHill, groundAt, offMat, TOWN_EXTENT } from './hill.js?v=0.20.106';
+import { townView, EXIT } from '../../devices/stage-camera/map-view.js?v=0.20.106';
+import { groundOut, inCity, sideOf } from './mountains.js?v=0.20.106';
+import { createWayBack } from '../show/way-back.js?v=0.20.106';
 const TOWN_WIDE = 90; // m round the town's middle the camera's walls are known: the town, the west block and the slopes (beyond: open)
-import { createTaxiRide, RIDE } from './taxi-ride.js?v=0.20.105';
-import { createTownKittens, besideKitten } from './play-kittens.js?v=0.20.105';
-import { createPetFollow, findSeat, SEATS, SHOW_SEATS } from './pet-follow.js?v=0.20.105';
-import { routeTo, walkLength, onWay, HOUSE_EXTENT as HOUSES } from './level-layout.js?v=0.20.105';
-import { ROAD } from './road.js?v=0.20.105';
+import { createTaxiRide, RIDE } from './taxi-ride.js?v=0.20.106';
+import { createTownKittens, besideKitten } from './play-kittens.js?v=0.20.106';
+import { createPetFollow, findSeat, SEATS, SHOW_SEATS } from './pet-follow.js?v=0.20.106';
+import { routeTo, walkLength, onWay, HOUSE_EXTENT as HOUSES } from './level-layout.js?v=0.20.106';
+import { ROAD } from './road.js?v=0.20.106';
 // The town with its car's road, in metres: how far the map's camera goes to fill the screen with it (map-view.js townFit).
 const TOWN_SIZE = TOWN_EXTENT; // the town, its road and the tower's hill (hill.js, issue 1400)
-import { streetShot, EYE_Y, CLOSE_TURNS, nearness, PLAY_FOV, REACH, closeShot, danceShot, rideShot, rowShot, shotForSteps, onShot, createStageCamera, changeTo, seen } from '../../devices/stage-camera/index.js?v=0.20.105';
-import { solids, seesHer } from '../../show-kit/sight.js?v=0.20.105';
-import { el } from '../../devices/display/dom.js?v=0.20.105';
-import { reducedMotion } from '../../devices/display/motion.js?v=0.20.105';
+import { streetShot, EYE_Y, CLOSE_TURNS, nearness, PLAY_FOV, REACH, closeShot, danceShot, rideShot, rowShot, shotForSteps, onShot, createStageCamera, changeTo, seen } from '../../devices/stage-camera/index.js?v=0.20.106';
+import { solids, seesHer } from '../../show-kit/sight.js?v=0.20.106';
+import { el } from '../../devices/display/dom.js?v=0.20.106';
+import { reducedMotion } from '../../devices/display/motion.js?v=0.20.106';
 
 // Who dances: each coach has a way of their own (dance/choreo.js); the person's own GLB dances as Luna does.
 const dancerNow = () => COACHES.find(c => c.name === coachCalled())?.id ?? 'luna';
@@ -306,6 +306,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     if ((!on || !active) && leave) { const text = leave(on); if (text != null) return text; }
     stageCamera.takeBack(); // a kitten was looked at: first the camera is where this place had it
     if (on === active) return on ? '已經在外面的小鎮了，可以叫我走路、轉身、跳或跳舞。' : '我們就在瑜伽館，說「開始」就上課。'; // never nothing: an answer of no words was spoken, and never began
+    before(); // the glide from a show to the mat, still on, ends first: it went on over the result's picture to the lesson's 12°, and her head was out of it
     active = on;
     ride.cancel('play-mode', { place: false }); coachStage.visible = true;
     held = null; coach.reset(); cheerFollows(null);
@@ -334,7 +335,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   }
   // The levels' tools (go_level, next_level, back_to_map) go to play-levels.js (setLevelTool).
   // sent(): the person sends her somewhere here in the town that is no level's door (setSent: play-levels.js, the Tour is over then).
-  let levelTool = null, sent = () => {};
+  let levelTool = null, sent = () => {}, before = () => {}; // before: play-levels.js, as the town or the hall is changed to
   // 「往前走兩公尺，然後跳舞」: the walk is seen from the street's view, and danced there she was 9% of the picture (issue 2655). The dance has its own shot from its first step.
   let danceNext = false;
   function run(steps, { afterSpeech = false, said = null } = {}) {
@@ -456,5 +457,5 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     // (a door opening); the bird's-eye view (「俯瞰街景」) and how far and how low it may go are the map's.
     // 相機遠近 changed (issue 222): it glides to the new distance.
     rezoom: () => { if (active && base) glideOn(); },
-    aim, setHold: fn => { hold = fn; }, setOverview: fn => { overviewHook = fn; }, setRange: fn => { range = fn; }, town: TOWN_SIZE, api, get state() { return api.state; } };
+    aim, setHold: fn => { hold = fn; }, setBefore: fn => { before = fn; }, setOverview: fn => { overviewHook = fn; }, setRange: fn => { range = fn; }, town: TOWN_SIZE, api, get state() { return api.state; } };
 }
