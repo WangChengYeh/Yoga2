@@ -41,3 +41,5 @@ coaches/*.jpeg
 coaches/*.png
 coaches/*.heic
 coaches/*.webp
+# tools/coach-glb/compare_views.py run without --out writes its pictures here
+/compare-*.png
