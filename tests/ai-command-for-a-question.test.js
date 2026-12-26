@@ -39,3 +39,11 @@ test('issue 2150: whom a movement may hurt is answered from the lesson, with an 
   for (const app of [true, false]) { const { asked, out } = await said([['高血壓可以做嗎', null], ['我懷孕了', '離開瑜伽館'], ['誰不能做', null]], app, 5); assert.deepEqual(asked, []); for (const reply of out) assert.match(reply, /先問醫師.*「跳過」/); assert.match(out[0], /高血壓：手放胸前/); }
   const { localAIMessages } = await import('../src/coach/talk/local-ai.js'); assert.match(localAIMessages('要注意什麼', { time: 5, playing: true, speed: 1 }).at(-1).content, /注意事項：.*高血壓/);
 });
+
+test('issue 2779: who is tired and wants to talk is talked with, the lesson stays; who names going out goes', async () => {
+  const talk = ['我今天有點累，想聊聊天', '想聊天', '跟我聊聊', '我有點累，陪我聊天', '心情不好']; const { went, asked } = await said(talk.map(text => [text, '離開瑜伽館'])); assert.deepEqual(went, []); assert.deepEqual(asked, talk);
+  for (const text of ['出去走走', '好累想去小鎮逛逛', '陪我出去散步']) assert.equal(aiPickFor(text, '離開瑜伽館'), 'run', text); assert.equal(aiPickFor('好累', '暫停'), 'run', 'a pause does not end the lesson');
+});
+test('issue 2779: 「要注意什麼」 with the AI on is the lesson\'s own words, whom it may hurt first, and no waiting for the model', async () => {
+  for (const app of [true, false]) { const { asked, out } = await said([['要注意什麼', null]], app, 5); assert.deepEqual(asked, []); assert.match(out[0], /要小心：.*高血壓/); }
+});

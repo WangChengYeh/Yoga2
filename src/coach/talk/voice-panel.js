@@ -17,6 +17,8 @@ import { createMouthMotion } from '../watch/mouth.js?v=0.20.113';
 import { el, all } from '../../devices/display/dom.js?v=0.20.113';
 import { copyText } from '../../devices/display/copy-text.js?v=0.20.113';
 import { inApp } from '../../devices/platform/index.js?v=0.20.113';
+/** Answered by the lesson's own words, with an AI too: going on after a stop, and whom it may hurt (「要注意什麼」, issue 2779; its 「動作要領」 are the AI's to tell). */
+const ownWords = (intent, text) => intent === 'resume' || intent === 'caution' || (intent === 'tips' && /注意/.test(text));
 // The model's own size, as the download it asks for says (#1571: it said 約 2 GB; the files are 0.5, 2.6, 3.2 and 3.5 GB).
 export const downloadSize = bytes => (bytes > 0 ? `約 ${(bytes / 1e9).toFixed(1)} GB` : '檔案很大');
 
@@ -204,7 +206,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
           // Slow down, pause, go on, and a view are fixed phrases in the app too (Android app test, issue 391: on the
           // map the AI took 「我累了想休息一下」 for 進入瑜伽館 and 「太快了我跟不上」 for 停下來).
           // So is every command said whole: the AI's list has no 「關閉聆聽」, 「關閉受力點」 or 「還剩多久」, and 「重來」 was a question to it.
-          if(isFixedPhrase(text)||isCommand(text)||alarming(text)||['resume','caution'].includes(respondToUtterance(text,{state:getState()}).intent)/* 「不痛了」「好」 to a lesson that stands still; 「高血壓可以做嗎」: the lesson's own words, not the model's */){const ruled=runRules(text);if(ruled.done){ruleShown(text,ruled);return ruled.reply;}}
+          if(isFixedPhrase(text)||isCommand(text)||alarming(text)||ownWords(respondToUtterance(text,{state:getState()}).intent,text)/* 「不痛了」「好」 to a lesson that stands still; 「高血壓可以做嗎」「要注意什麼」: the lesson's own words, not the model's */){const ruled=runRules(text);if(ruled.done){ruleShown(text,ruled);return ruled.reply;}}
           const asked=performance.now(),mine=question();
           return ai.command(text).then(phrase=>{
             if(!mine.stands())return mine.drop();
@@ -346,7 +348,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
         if(response.action.type!=='play'){conversationDispatch(response.action);conversationDispatch({type:'pause',by:'voice-ai'});}
       }else conversationDispatch(response.action);
     }
-    return {done:!['unknown','how','tips','breath','hello','pose'].includes(response.intent),intent:response.intent,reply:response.reply};
+    return {done:!['unknown','how','tips','breath','hello','pose'].includes(response.intent)||ownWords(response.intent,text),intent:response.intent,reply:response.reply};
   }
   function audioDiagnostic(){return {version:APP_VERSION,userAgent:window.navigator?.userAgent||globalThis.navigator?.userAgent||'unavailable',lastAudioError:session.lastAudioError||null,lastRecognitionError:session.lastRecognitionError||null,microphone:session.microphoneDiagnostics,blocked:audioBlocked,needsGesture:Boolean(session.audioNeedsGesture),engine:session.lastAudioSnapshot||null,events:session.audioEvents||[]};}
   $('audio-copy').addEventListener('click',async()=>{
