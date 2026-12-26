@@ -1,9 +1,9 @@
-import { coachBackground } from './coach-background.js?v=0.20.112';
-import { COURSES, COURSE, LESSONS, lessonStart, courseFrame, courseOf, nextOnFloor } from '../lesson/course.js?v=0.20.112';
-import { el, one } from '../../devices/display/dom.js?v=0.20.112';
-import { needsTap } from '../../devices/display/pick-picture.js?v=0.20.112';
-import { inApp } from '../../devices/platform/index.js?v=0.20.112';
-import { classifyUtterance, hurts, unwell } from './voice-intents.js?v=0.20.112';
+import { coachBackground } from './coach-background.js?v=0.20.113';
+import { COURSES, COURSE, LESSONS, lessonStart, courseFrame, courseOf, nextOnFloor } from '../lesson/course.js?v=0.20.113';
+import { el, one } from '../../devices/display/dom.js?v=0.20.113';
+import { needsTap } from '../../devices/display/pick-picture.js?v=0.20.113';
+import { inApp } from '../../devices/platform/index.js?v=0.20.113';
+import { classifyUtterance, hurts, unwell } from './voice-intents.js?v=0.20.113';
 
 // Every control used while practising can be said instead of tapped. Matching
 // is on the whole utterance after polite words are removed, so a sentence that
