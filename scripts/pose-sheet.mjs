@@ -39,7 +39,8 @@ const PAGE = `<!doctype html><meta charset="utf-8"><body style="margin:0;backgro
 import * as THREE from 'three';
 import { createPracticeScene, loadCoachModel } from './devices/display/scene.js${V}';
 import { prepareStandingCoach } from './coach/lesson/rig.js${V}';
-import { ALL_LESSONS } from './coach/lesson/course.js${V}';
+import { ALL_LESSONS, matAcross } from './coach/lesson/course.js${V}';
+import { turnPracticeMat } from './devices/display/stage.js${V}';
 import { simulate } from './coach/body/simulator.js${V}';
 import { dressTwin, paintTexel, twinRegions, TWINS } from './show-kit/twin.js${V}';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
@@ -67,7 +68,7 @@ function drawSheet(who, pose, label) {
   const at = (n) => bone(n).getWorldPosition(new THREE.Vector3()).toArray();
   who.updateMatrixWorld(true); const floor = Math.min(at('LeftToeBase')[1], at('RightToeBase')[1]) - .02; // as the gravity check (#1496)
   list.forEach((f, row) => {
-    pose(f.time, f.id); who.updateMatrixWorld(true);
+    pose(f.time, f.id); who.updateMatrixWorld(true); turnPracticeMat(coachStage, matAcross(f.id), 9, ALL_LESSONS[f.id].side ? pose.matBack() : 0); // the mat as the app lays it
     const sim = SIM ? simulate(at, { weightKg: SIM, floor }) : null;
     const chest = new THREE.Vector3(); who.getObjectByName('Spine2')?.getWorldPosition(chest);
     const box = new THREE.Box3().setFromObject(who, true), c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
@@ -77,7 +78,7 @@ function drawSheet(who, pose, label) {
     const shown = upright || FOCUS ? views : [...views.slice(0, 3), ['背面', [0, .05, -1], 1]];
     shown.forEach(([vl, d, zoom], col) => {
       const focus = zoom > 1 ? (FOCUS ? who.getObjectByName(FOCUS).getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(0, chest.y, 0)) : c;
-      const dist = Math.max(size.x, size.y, size.z) * 1.9 / zoom /* lying down she is long in depth (floor poses, issue 1464) */, dir = new THREE.Vector3(...d).normalize();
+      const dist = Math.max(size.x, size.y, size.z) * (size.z > size.y && zoom === 1 ? 2.8 : 1.9) / zoom /* lying down she is long in depth (floor poses, issue 1464) */, dir = new THREE.Vector3(...d).normalize();
       // Its own lens: the app's camera is a long one (ORBIT.fov 12°); the distance below is for 35°.
       camera.fov = 35; camera.aspect = W / H; camera.near = .02; camera.updateProjectionMatrix();
       camera.position.copy(focus).addScaledVector(dir, dist); camera.lookAt(focus); renderer.render(scene, camera);
