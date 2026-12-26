@@ -53,8 +53,8 @@ YOGA2_GPU=1 node scripts/score-check.mjs
 | luna-y1-twist | courses | 60/64 · 60/64 · 92/96 | — | 0/531 | 1% (worst R elbow 1.4%) |
 | luna-y1-squat | courses | 30/32 · 106/112 · 38/40 | — | 0/455 | 0.8% (worst R elbow 1.3%) |
 | luna-y1-warrior | courses | 60/64 · 98/200 | — | 0/444 | 1.5% (worst R wrist 3.6%) |
-| luna-y1-balance | courses | 119/160 · 196/200 | y1-tree: joint-lknee | 0/532 | 1.1% (worst L toe 1.7%) |
-| luna-y1-floor | courses | 76/160 · 178/180 · 76/80 · 118/120 | y1-cat-cow: joint-rel | 0/1182 | 1% (worst L toe 1.6%) |
+| luna-y1-balance | courses | 152/160 · 196/200 | — | 0/532 | 1.1% (worst L toe 1.7%) |
+| luna-y1-floor | courses | 144/160 · 178/180 · 76/80 · 118/120 | — | 0/1198 | 1% (worst L toe 1.6%) |
 
 **還沒過的一個（#2737）**：戰士二式的第一邊，Luna 正對鏡頭時整段「看不清楚」，沒有分數。MediaPipe 把她看成側身站，右手肘找不到，不是分數的規則能修的。手機往旁邊斜 12 度就正常，阿中正對鏡頭也正常。
 
