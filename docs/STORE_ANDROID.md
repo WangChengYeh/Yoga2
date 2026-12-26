@@ -134,7 +134,7 @@ App 版沒有造型、建築、寵物的上傳（`src/flow/custom.js`，#1566）
 
 1. 「回報問題」（日誌裡有最近約兩分鐘的身體關節位置，每秒一次，不是影像，#2404）和「回報這句」（只送 AI 的那一句回答，不送人說的話，#1659）。
 2. Google 的 ML Kit（App 用 `genai-prompt` 問手機有沒有 Gemini Nano）會自己把診斷和使用統計送給 Google：手機型號和系統版本、App 名稱和版本、「使用者、裝置或其他識別碼」、每次安裝的識別碼、快慢、設定的語言、錯誤代碼。這一頁沒有寫能不能關掉。Google 說這些用 HTTPS 送、不給第三方（[ML Kit 的說明](https://developers.google.com/ml-kit/android-data-disclosure)，2026-12-26 讀）。程式庫送的也要填進表單（[Play 的說明](https://support.google.com/googleplay/android-developer/answer/10787469)）。我們沒有在手機上量過它實際送了什麼。
-3. 「讓 AI 操作」（預設關著）：同一個 Wi-Fi 這條路從 0.20.78 起是 HTTPS，憑證由手機自己做（`docs/REMOTE.md`）；0.20.77 和更舊的是 http，沒有加密。
+3. 「讓 AI 操作」（預設關著）：同一個 Wi-Fi 這條路從 0.20.79 起是 HTTPS，憑證由手機自己做（`docs/REMOTE.md`）；0.20.78 和更舊的是 http，沒有加密。
 
 [Play 的說明](https://support.google.com/googleplay/android-developer/answer/10787469)把「收集」定義成資料離開手機，不管送給誰；沒有講到送給同一個 Wi-Fi 裡自己的電腦算不算。下面照比較嚴的讀法填：算。那一頁很長，後半讀的是摘要，**送審前由帳號持有人對一次原文再送出**。
 
@@ -150,7 +150,7 @@ App 版沒有造型、建築、寵物的上傳（`src/flow/custom.js`，#1566）
 | 分享給第三方 | 是（只有回報；ML Kit 的說明寫 Google 不把它收的資料給第三方）：回報會公開放到 GitHub（專案的公開 Issue），由開發者的主機送出 | `report-server/server.py` |
 | 用途 | App 功能（修正問題） | |
 | 是否必要 | 回報和「讓 AI 操作」：非必要，使用者自己發起。ML Kit：必要（見上） | |
-| 全部資料傳輸時都加密嗎 | **送審的是 0.20.78 或更新的版本才能答「是」**：回報、ML Kit 和「讓 AI 操作」都用 HTTPS。送 0.20.77 或更舊的版本要答「否」 | `docs/REMOTE.md` 「怎麼保護」 |
+| 全部資料傳輸時都加密嗎 | **送審的是 0.20.79 或更新的版本才能答「是」**：回報、ML Kit 和「讓 AI 操作」都用 HTTPS。送 0.20.78 或更舊的版本要答「否」 | `docs/REMOTE.md` 「怎麼保護」 |
 | 可要求刪除 | 可以，來信（我們主機上的回報；ML Kit 收的在 Google 那裡，我們刪不到） | `privacy.html` |
 | 「讓 AI 操作」（#2271，預設關著） | 使用者看過說明、同意後，相機畫面、說過的話、姿勢會給他自己連上的 AI。Google 的表把「使用者自己要求、而且講明的傳送」算例外，不算「分享」；這個例外沒有說也不算「收集」，所以上面照填 | `docs/REMOTE.md` |
 | 相機、麥克風 | 不收集（使用者自己打開「讓 AI 操作」並同意時例外，見上一列；相機只在裝置上處理；語音在支援的手機上辨識，不支援時由系統的語音服務處理，沒有系統語音辨識的手機由 App 自己在手機上辨識（`LocalSpeech`），聲音不送出） | `privacy.html` |

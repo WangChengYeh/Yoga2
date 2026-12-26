@@ -26,6 +26,7 @@ public class RemoteServerTest {
 
     static X509Certificate CA; static KeyPair SIGNS;
     static final long LONGEST = 3000;   // ms for one connection: the first over TLS takes a busy machine a second or more
+    static final long BRIEF = 700;      // and for the server whose time is waited for to the end
     static final Map<String, SSLContext> SHOWN = new java.util.concurrent.ConcurrentHashMap<>();
     static SSLContext shown(RemoteGuard.Net here) { return SHOWN.computeIfAbsent(here.text(), one -> { try { return PhoneCertificate.at(here.address(), CA, SIGNS.getPrivate()); } catch (Exception e) { throw new AssertionError(e); } }); }
     static KeyPair pair() throws Exception { KeyPairGenerator g = KeyPairGenerator.getInstance("EC"); g.initialize(256); return g.generateKeyPair(); }
@@ -40,14 +41,21 @@ public class RemoteServerTest {
         return s;
     }
     static String say(int port, String text) throws Exception { try (Socket s = call(CA, port)) { return say(s, text); } catch (java.net.SocketTimeoutException slow) { throw slow; } catch (IOException cut) { return ""; } }
+    /** All of the answer is here, by the length it says: a program hangs up then, and does not wait for the server to. */
+    static boolean whole(String got) {
+        int head = got.indexOf("\r\n\r\n"); java.util.regex.Matcher length = java.util.regex.Pattern.compile("(?i)content-length: (\\d+)").matcher(got);
+        return head >= 0 && length.find() && got.length() >= head + 4 + Integer.parseInt(length.group(1));
+    }
     static String say(Socket s, String text) throws Exception {
         {
             try { s.getOutputStream().write(text.getBytes(StandardCharsets.UTF_8)); } catch (IOException shut) { }
             ByteArrayOutputStream all = new ByteArrayOutputStream(); byte[] b = new byte[4096];
-            try { for (int n; (n = s.getInputStream().read(b)) > 0; ) all.write(b, 0, n); } catch (java.net.SocketTimeoutException slow) { throw slow; } catch (IOException cut) { }
+            try { for (int n; !whole(all.toString(StandardCharsets.ISO_8859_1)) && (n = s.getInputStream().read(b)) > 0; ) all.write(b, 0, n); } catch (java.net.SocketTimeoutException slow) { throw slow; } catch (IOException cut) { }
             return all.toString(StandardCharsets.UTF_8);
         }
     }
+    /** Of a server with a short time for each connection: a busy machine may need more than that for TLS alone, so not only once. */
+    static int statusInTime(int port, String text) throws Exception { int got = 0; for (int i = 0; i < 6 && got == 0; i++) got = status(say(port, text)); return got; }
     static int status(String answer) { return answer.isEmpty() ? 0 : Integer.parseInt(answer.split(" ")[1]); }
 
     public static void main(String[] a) throws Exception {
@@ -119,16 +127,18 @@ public class RemoteServerTest {
         }
 
         // A page that never answers, and one that is replaced meanwhile.
-        same(status(say(port, "GET /never HTTP/1.1\r\n" + host + key + "\r\n")), 503, "the page never answers");
-RemoteServer patient = new RemoteServer(net::get, RemoteServerTest::shown, () -> KEY, page, 20_000); patient.start(0);
-        Thread swap = new Thread(() -> { try { Thread.sleep(100); } catch (InterruptedException e) { } patient.pageGone(); }); long at = System.nanoTime(); swap.start();
+        RemoteServer brief = new RemoteServer(net::get, RemoteServerTest::shown, () -> KEY, page, BRIEF); brief.start(0); me[0] = brief; int soon = brief.port(); String there = "Host: 127.0.0.1:" + soon + "\r\n" + key + "\r\n";
+        same(statusInTime(soon, "GET /never HTTP/1.1\r\n" + there), 503, "the page never answers");
+        java.util.concurrent.CountDownLatch heard = new java.util.concurrent.CountDownLatch(1); // replaced once the page has the question, however long TLS took
+        RemoteServer patient = new RemoteServer(net::get, RemoteServerTest::shown, () -> KEY, (n, q, body) -> heard.countDown(), 20_000); patient.start(0);
+        Thread swap = new Thread(() -> { try { heard.await(); } catch (InterruptedException e) { } patient.pageGone(); }); long at = System.nanoTime(); swap.start();
         same(status(say(patient.port(), "GET /never HTTP/1.1\r\nHost: 127.0.0.1:" + patient.port() + "\r\n" + key + "\r\n")), 503, "another page"); if (System.nanoTime() - at > 7_000_000_000L) throw new AssertionError("waited for a page that is gone"); patient.stop();
 
         // Eight that say nothing: the ninth is closed at once; when their time is up there is room again.
-        List<Socket> idle = new ArrayList<>(); for (int i = 0; i < 8; i++) idle.add(new Socket("127.0.0.1", port));
-        Thread.sleep(100); same(say(port, get + host + key + "\r\n"), "", "the ninth"); Thread.sleep(LONGEST);
+        List<Socket> idle = new ArrayList<>(); for (int i = 0; i < 8; i++) idle.add(new Socket("127.0.0.1", soon));
+        Thread.sleep(100); same(say(soon, get + there), "", "the ninth"); Thread.sleep(BRIEF);
         for (Socket s : idle) { s.setSoTimeout(500); same(s.getInputStream().read(), -1, "cut when its time is up"); s.close(); }
-        same(status(say(port, get + host + key + "\r\n")), 200, "room again");
+        same(statusInTime(soon, get + there), 200, "room again"); brief.stop(); me[0] = server;
 
         Socket held = new Socket("127.0.0.1", port); Thread.sleep(100); server.stop(); held.setSoTimeout(500); int left; try { left = held.getInputStream().read(); } catch (java.net.SocketException cut) { left = -1; } same(left, -1, "open ones are cut");
         same(server.port(), 0, "off"); // Linux lets go of the port a moment after close(): who comes in that moment is cut without a word, and soon nobody comes in.
