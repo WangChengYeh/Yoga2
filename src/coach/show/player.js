@@ -33,8 +33,9 @@ export const SHOW_READY_WAIT = 4000;
 export const SHOW_GETTING_READY = '準備中…';
 // Two frames: the one that draws the words, and the one after it (the first may come before they are laid out).
 const painted = () => new Promise(r => { const f = globalThis.requestAnimationFrame; if (typeof f !== 'function') return r(); f(() => f(() => r())); setTimeout(r, 200); });
-export function showEndHold({ now, until, speaking, quietSince }, { wait, breath } = SHOW_END) {
-  if (now < until) return { done: false, quietSince: null };
+/** looking: the person has a picture of the show open (the photo from the tower): it is looked at and kept first (issue 2645). */
+export function showEndHold({ now, until, speaking, quietSince, looking = false }, { wait, breath } = SHOW_END) {
+  if (now < until || looking) return { done: false, quietSince: null };
   if (speaking && now < until + wait) return { done: false, quietSince: 0 };          // 0: talking, seen after the end
   if (quietSince == null) return { done: true, quietSince: null };                    // she was not talking at the end
   const since = quietSince || now;

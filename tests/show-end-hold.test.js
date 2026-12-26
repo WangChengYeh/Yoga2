@@ -33,3 +33,8 @@ test('issue 984: a lesson in the middle of a show that asks: her last words of i
   assert.equal(at(0, false), false, 'she begins a moment after the lesson is over'); assert.equal(at(250, true), false); assert.equal(at(3000, true), false); assert.equal(at(3100, false), false); assert.equal(at(3100 + SHOW_END.breath, false), true);
   assert.equal(at(9000, false), false, 'the next lesson: anew'); last.reset(); assert.equal(at(20000, false), false); assert.equal(at(20000 + SHOW_END.breath, false), true, 'nothing said: only the breath');
 });
+
+test('issue 2645: a photo the tower took lies on the screen: the show does not go on to the lesson before it is gone', () => {
+  const at = (now, looking) => showEndHold({ now, until: 10000, speaking: false, quietSince: null, looking }).done;
+  assert.equal(at(10001, true), false); assert.equal(at(60000, true), false, 'however long it is looked at'); assert.equal(at(14200, false), true);
+});
