@@ -89,7 +89,7 @@ export function createPetFollow({ make = made } = {}) {
   /** It alone, as show-kit/kitten.js kittens() gives several: what a tap on it needs (kitten-look.js, issue 2529). Looked at, it stays where it is and looks back. */
   const cats = {
     group,
-    spots() { if (!pet || !group.visible) return []; group.updateWorldMatrix(true, true); const k = shown(); return [{ x, y: k.group.position.y, z, turn: heading, head: k.head.getWorldPosition(new THREE.Vector3()).toArray(), size: k.group.scale.x, doing: k.doing }]; },
+    spots() { if (!pet || !group.visible) return []; group.updateWorldMatrix(true, true); const k = shown(); return [{ x, y: k.group.position.y, z, turn: heading, head: k.head.getWorldPosition(new THREE.Vector3()).toArray(), size: k.group.scale.x, doing: k.doing, kind: pet.kind === 'dog' ? 'dog' : 'cat', hers: true }]; },
     box() { group.updateWorldMatrix(true, true); return new THREE.Box3().setFromObject(shown().group, true); },
     notice(index, from) { eye = from ? { x: from.x, y: from.y ?? 0, z: from.z } : null; },
   };

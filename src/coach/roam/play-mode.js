@@ -391,6 +391,8 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   }
 
   // The tools on the page, MCP-shaped: list() → [{name, description, inputSchema}], call(name, args).
+  // A cat or her pet tapped while she walks or dances: she stops for it. Danced on, the picture out of her eyes went round with her head.
+  const stillFor = () => ({ busy: ['walk', 'dance'].includes(coach.state.doing), hold: () => { sent(); coach.run([{ name: 'stop' }]); } });
   const api = {
     // Only set_play_mode until 娛樂模式 is on; then every coach tool.
     list: () => (active ? [PLAY_TOOL, ...COACH_TOOLS] : [PLAY_TOOL]).map(t => ({ ...t })),
@@ -418,12 +420,12 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     /** In the taxi: the stop it comes to next, in how many seconds, and what is said there. */
     get arrival() { const r = ride.state; if (r?.phase !== 'ride') return null; const at = STOPS[r.to], out = r.off === r.to; return { in_seconds: Math.round(ride.car.wayTo(at.s) / RIDE.speed), text: out ? `${at.name}到了，下車囉！` : `${at.name}到了。要下車就點站牌，或點想去的地方。` }; },
     // The town's kittens and what can stand before them (kitten-look.js), while the open town is shown.
-    get kittens() { return active && worldShown ? { key: 'town', cats, blockers: [world], busy: coach.state.doing === 'walk',
+    get kittens() { return active && worldShown ? { key: 'town', cats, blockers: [world], ...stillFor(),
       // How far she is from one, whether she stands still, walking up to it and turning to it.
       far: s => Math.hypot(s.x - coach.state.x, s.z - coach.state.z), still: !coach.state.busy, walk: s => { sent(); const goes = goTo({ ...besideKitten(s, coach.state) }); tellOut(); return goes; }, face: s => coach.turnTo(Math.atan2(s.x - coach.state.x, s.z - coach.state.z)) } : null; },
     /** Her own pet, for a tap on it (issue 2529): by her side already, so she stops and turns to it; in a level's lesson the caller holds the lesson. */
     get petPlace() { if (!pet.pet || !pet.group.visible) return null; if (!active || !worldShown) return { key: 'pet', cats: pet.cats, blockers: [] };
-      return { key: 'pet', cats: pet.cats, blockers: [world], busy: coach.state.doing === 'walk', hold: () => { sent(); coach.run([{ name: 'stop' }]); }, face: s => coach.turnTo(Math.atan2(s.x - coach.state.x, s.z - coach.state.z)) }; },
+      return { key: 'pet', cats: pet.cats, blockers: [world], ...stillFor(), face: s => coach.turnTo(Math.atan2(s.x - coach.state.x, s.z - coach.state.z)) }; },
     cameraView: () => ({ camera: camera.position.toArray().map(v => +v.toFixed(2)), target: controls.target.toArray().map(v => +v.toFixed(2)) }),
   };
   // The open map shown or hidden while playing; shown again, its sky comes back too.
