@@ -1,9 +1,9 @@
-import { frontOf } from '../devices/display/front.js?v=0.20.109';
-import { coachCalled, spaced } from '../coach/model/coaches.js?v=0.20.109';
-import { mediaActions, mediaWishStore, deviceLook, MIC_KEY } from '../devices/platform/media-wish.js?v=0.20.109';
-import { onDocument } from '../devices/touch/index.js?v=0.20.109';
-import { el } from '../devices/display/dom.js?v=0.20.109';
-import { canOpenSettings, openSettings } from '../devices/platform/permission-help.js?v=0.20.109';
+import { frontOf } from '../devices/display/front.js?v=0.20.110';
+import { coachCalled, spaced } from '../coach/model/coaches.js?v=0.20.110';
+import { mediaActions, mediaWishStore, deviceLook, MIC_KEY } from '../devices/platform/media-wish.js?v=0.20.110';
+import { onDocument } from '../devices/touch/index.js?v=0.20.110';
+import { el } from '../devices/display/dom.js?v=0.20.110';
+import { canOpenSettings, openSettings } from '../devices/platform/permission-help.js?v=0.20.110';
 // Camera and microphone follow the person's wish (issue 219, media-wish.js): one wish for both,
 // saved; checked now, on every return to the front, and every few seconds. The person's camera and
 // microphone buttons turn that one wish over. Refused permission leaves the wish on: the button shows a mark, and

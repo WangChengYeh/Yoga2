@@ -3,17 +3,17 @@
 // The person agreed that everything goes to the AI that is connected, the camera's picture too (devices/platform/ai-consent.js). Not here, on purpose:
 // turning the camera on and taking away what is theirs (asked for; the person's own press does it: remote-things.js), the press on 回報問題 (it uploads publicly; fill_report writes its line), anything that deletes or uploads the person's things, keys and
 // passwords, the server's own switch.
-import { playGuide } from './remote-guide.js?v=0.20.109';
-import { HAPPENS } from './remote-speech.js?v=0.20.109';
-import { THING_KINDS } from './remote-things.js?v=0.20.109';
-import { COACH_TOOLS, LEVEL_TOOLS, describeTool, parseShowPhrase } from '../coach/talk/coach-tools.js?v=0.20.109';
-import { FORGOTTEN, SETTINGS } from './remote-menu.js?v=0.20.109';
-import { PACK_MAX_BYTES } from '../courses/pack.js?v=0.20.109';
-import { PART } from './remote-packs.js?v=0.20.109';
-import { PIECE, PARTS } from './remote-coach.js?v=0.20.109';
-import { ALL_PLACES, PLACED_PARTS } from '../coach/lesson/pose-places.js?v=0.20.109';
-import { JOINTS, TOWARD } from '../coach/lesson/adjust.js?v=0.20.109';
-import { SPEEDS } from '../coach/lesson/course.js?v=0.20.109';
+import { playGuide } from './remote-guide.js?v=0.20.110';
+import { HAPPENS } from './remote-speech.js?v=0.20.110';
+import { THING_KINDS } from './remote-things.js?v=0.20.110';
+import { COACH_TOOLS, LEVEL_TOOLS, describeTool, parseShowPhrase } from '../coach/talk/coach-tools.js?v=0.20.110';
+import { FORGOTTEN, SETTINGS } from './remote-menu.js?v=0.20.110';
+import { PACK_MAX_BYTES } from '../courses/pack.js?v=0.20.110';
+import { PART } from './remote-packs.js?v=0.20.110';
+import { PIECE, PARTS } from './remote-coach.js?v=0.20.110';
+import { ALL_PLACES, PLACED_PARTS } from '../coach/lesson/pose-places.js?v=0.20.110';
+import { JOINTS, TOWARD } from '../coach/lesson/adjust.js?v=0.20.110';
+import { SPEEDS } from '../coach/lesson/course.js?v=0.20.110';
 
 const none = { type: 'object', properties: {}, additionalProperties: false };
 const takes = (properties, required = Object.keys(properties)) => ({ type: 'object', properties, required, additionalProperties: false });
