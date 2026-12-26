@@ -3,30 +3,30 @@
 // The course pauses; the practice AI is unchanged. The same tools are on the page as
 // window.__yoga2Tools (list / call), in the MCP tool shape, for any AI that drives the page.
 import * as THREE from 'three';
-import { COACH_TOOLS, LEVEL_TOOLS, checkTool, describeTool } from '../talk/coach-tools.js?v=0.20.114';
-import { createPlayCoach, crouched } from './play-motion.js?v=0.20.114';
-import { CHEERS } from '../../devices/sound-out/index.js?v=0.20.114';
-import { COACHES, coachCalled } from '../model/coaches.js?v=0.20.114';
-import { createPlayWorld } from './play-world.js?v=0.20.114';
-import { createCar, CAR_LOOP } from './play-car.js?v=0.20.114';
+import { COACH_TOOLS, LEVEL_TOOLS, checkTool, describeTool } from '../talk/coach-tools.js?v=0.20.115';
+import { createPlayCoach, crouched } from './play-motion.js?v=0.20.115';
+import { CHEERS } from '../../devices/sound-out/index.js?v=0.20.115';
+import { COACHES, coachCalled } from '../model/coaches.js?v=0.20.115';
+import { createPlayWorld } from './play-world.js?v=0.20.115';
+import { createCar, CAR_LOOP } from './play-car.js?v=0.20.115';
 const TAXIS = 3;
-import { STOPS, ROUND, createTaxiStops } from './taxi-stops.js?v=0.20.114';
-import { onHill, groundAt, offMat, TOWN_EXTENT } from './hill.js?v=0.20.114';
-import { townView, EXIT } from '../../devices/stage-camera/map-view.js?v=0.20.114';
-import { groundOut, inCity, sideOf } from './mountains.js?v=0.20.114';
-import { createWayBack } from '../show/way-back.js?v=0.20.114';
+import { STOPS, ROUND, createTaxiStops } from './taxi-stops.js?v=0.20.115';
+import { onHill, groundAt, offMat, TOWN_EXTENT } from './hill.js?v=0.20.115';
+import { townView, EXIT } from '../../devices/stage-camera/map-view.js?v=0.20.115';
+import { groundOut, inCity, sideOf } from './mountains.js?v=0.20.115';
+import { createWayBack } from '../show/way-back.js?v=0.20.115';
 const TOWN_WIDE = 90; // m round the town's middle the camera's walls are known: the town, the west block and the slopes (beyond: open)
-import { createTaxiRide, RIDE } from './taxi-ride.js?v=0.20.114';
-import { createTownKittens, besideKitten } from './play-kittens.js?v=0.20.114';
-import { createPetFollow, findSeat, SEATS, SHOW_SEATS } from './pet-follow.js?v=0.20.114';
-import { routeTo, walkLength, onWay, HOUSE_EXTENT as HOUSES } from './level-layout.js?v=0.20.114';
-import { ROAD } from './road.js?v=0.20.114';
+import { createTaxiRide, RIDE } from './taxi-ride.js?v=0.20.115';
+import { createTownKittens, besideKitten } from './play-kittens.js?v=0.20.115';
+import { createPetFollow, findSeat, SEATS, SHOW_SEATS } from './pet-follow.js?v=0.20.115';
+import { routeTo, walkLength, onWay, HOUSE_EXTENT as HOUSES } from './level-layout.js?v=0.20.115';
+import { ROAD } from './road.js?v=0.20.115';
 // The town with its car's road, in metres: how far the map's camera goes to fill the screen with it (map-view.js townFit).
 const TOWN_SIZE = TOWN_EXTENT; // the town, its road and the tower's hill (hill.js, issue 1400)
-import { streetShot, EYE_Y, CLOSE_TURNS, nearness, PLAY_FOV, REACH, closeShot, danceShot, rideShot, rowShot, shotForSteps, onShot, createStageCamera, changeTo, seen } from '../../devices/stage-camera/index.js?v=0.20.114';
-import { solids, seesHer } from '../../show-kit/sight.js?v=0.20.114';
-import { el } from '../../devices/display/dom.js?v=0.20.114';
-import { reducedMotion } from '../../devices/display/motion.js?v=0.20.114';
+import { streetShot, EYE_Y, CLOSE_TURNS, nearness, PLAY_FOV, REACH, closeShot, danceShot, rideShot, rowShot, shotForSteps, onShot, createStageCamera, changeTo, seen } from '../../devices/stage-camera/index.js?v=0.20.115';
+import { solids, seesHer } from '../../show-kit/sight.js?v=0.20.115';
+import { el } from '../../devices/display/dom.js?v=0.20.115';
+import { reducedMotion } from '../../devices/display/motion.js?v=0.20.115';
 
 // Who dances: each coach has a way of their own (dance/choreo.js); the person's own GLB dances as Luna does.
 const dancerNow = () => COACHES.find(c => c.name === coachCalled())?.id ?? 'luna';
