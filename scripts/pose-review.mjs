@@ -28,6 +28,7 @@ const PAGE = `<!doctype html><meta charset="utf-8"><body style="margin:0;backgro
 import * as THREE from 'three';
 import { createPracticeScene, loadCoachModel } from './devices/display/scene.js${V}';
 import { prepareStandingCoach } from './coach/lesson/rig.js${V}';
+import { turnPracticeMat } from './devices/display/stage.js${V}';
 import { ALL_LESSONS } from './coach/lesson/course.js${V}';
 ${(await readFile('tests/helpers/pose-frames.js', 'utf8')).replace('export function', 'function')}
 const W = 300, H = 420;
@@ -60,12 +61,13 @@ for (const [id, l] of Object.entries(ALL_LESSONS)) {
     g.font = '12px sans-serif'; const bad = checks.filter(c => !c.ok);
     g.fillStyle = bad.length ? '#b00' : '#060';
     g.fillText((bad.length ? '✗ ' + bad.map(c => c.say + '（' + c.measure + ' ' + c.value + '）').join('；') : '✓ 參考檢查都通過：' + checks.map(c => c.say).join('、')).slice(0, 150), 6, top + 42);
-    scene.updateMatrixWorld(true);
+    turnPracticeMat(coachStage, C.matAcross(id), 9, l.side ? stand.matBack() : 0); scene.updateMatrixWorld(true); // the mat as the app lays it
     const box = new THREE.Box3().setFromObject(model, true), c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
     views.forEach(([vl, d], col) => {
       coachStage.rotation.y = d ? 0 : C.coachTurn(C.motionAt(id, t)); scene.updateMatrixWorld(true);
       camera.aspect = W2 / H2; camera.near = .02; camera.fov = 35; camera.updateProjectionMatrix();
-      const dir = new THREE.Vector3(...(d || [0, .05, 1])).normalize(); camera.position.copy(c).addScaledVector(dir, Math.max(size.x, size.y, size.z) * 2); camera.lookAt(c);
+      const dir = new THREE.Vector3(...(d || [0, .05, 1])).normalize(); const middle = c.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), coachStage.rotation.y), long = size.z > size.y /* lying down: her whole length across the picture */;
+      camera.position.copy(middle).addScaledVector(dir, Math.max(size.x, size.y, size.z) * (long ? 2.7 : 2)); camera.lookAt(middle);
       renderer.render(scene, camera);
       g.drawImage(renderer.domElement, col * W2, top + 52); g.fillStyle = '#555'; g.font = '14px sans-serif'; g.fillText(vl, col * W2 + 6, top + 52 + H2 - 8);
     });
