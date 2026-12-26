@@ -103,6 +103,7 @@ export class Speaker {
     this.utterance=null;const kind=this.speechKind;this.speechKind=null;this.speaking=false;this.p.onSpeaking(false);this.p.echo.expire();this.p.onSpeechEnd(kind);}
   /** The kind of the line waiting for the one being said, or null. */
   get queuedKind(){return this.queued?.kind??null;}
+  get queuedText(){return this.queued?.text??null;}
   /** The line that waits is said once the sentence being said must be over (its end may never come). Counted from when her voice began it; not
    *  begun yet, it is given its whole time again (one that never begins fails by itself). */
   assumeEnd(){const now=this.utterance,left=(this.startedAt??Date.now())+speechMs(now.text,now.rate)*1.5-Date.now();

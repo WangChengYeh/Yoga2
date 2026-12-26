@@ -34,6 +34,6 @@ export function createLines({ speak, busy, current, cut = () => null, stop = () 
     hold() { if (held) return false; held = true; if (saying(line) || (line?.said && cut() === line.said)) { line.went = false; line.said = null; queue.unshift(line); } line = null; clearTimer(timer); timer = null; return true; },
     go() { if (!held) return; held = false; for (const l of queue) l.at = now(); pump(); },
     clear({ stop: cutIt = false } = {}) { if (cutIt && saying(line)) stop(); queue = []; line = null; clearTimer(timer); timer = null; },
-    get waiting() { return queue.length; },
+    get waiting() { return queue.length; }, get texts() { return queue.map(l => l.text); },
   };
 }

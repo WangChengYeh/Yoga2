@@ -337,7 +337,7 @@
 | `flow/way-out.js` | 離開關卡回到地圖：變暗、收場地、教練站回那棟樓門口。還沒走完時（`out`），Tour、Yoga、要去的下一關都等她出來；這時的「回地圖」（按的、說的都走 `play-levels.js` 的 `toMap()`）把要去的下一關取消。 |
 | `flow/early.js` | 網頁第一個跑的程式：App 還在下載時就先要教練的模型。 |
 | `flow/menu.js` | ⋯ 選單：打開時按住暫停；Tour 按鈕（從第 1 關瑜伽館開始，每一關走一次）、Yoga 按鈕（瑜伽館每堂課一堂接一堂，issue 1389）。 |
-| `flow/remote.js`、`remote-commands.js`、`remote-http.js`、`remote-diary.js`、`remote-things.js`；`devices/platform/ai-consent.js`、`ask-person.js`（AI 請本人按的確認）、`remote-switch.js`、`cloud-switch.js` | 讓 AI 操作（issue 2271、2297，[REMOTE.md](REMOTE.md)）：打開前的說明和同意、給 AI 的紀錄和分頁、AI 借用的麥克風和本機 AI 用完還原；接起來、唯一的一份指令、REST 和 MCP 的回答；選單裡的開關和 key。收發在 App 的原生端。 |
+| `flow/remote.js`、`remote-commands.js`、`remote-http.js`、`remote-diary.js`、`remote-things.js`、`remote-speech.js`（她正要說什麼、等事情發生）；`devices/platform/ai-consent.js`、`ask-person.js`（AI 請本人按的確認）、`remote-switch.js`、`cloud-switch.js` | 讓 AI 操作（issue 2271、2297，[REMOTE.md](REMOTE.md)）：打開前的說明和同意、給 AI 的紀錄和分頁、AI 借用的麥克風和本機 AI 用完還原；接起來、唯一的一份指令、REST 和 MCP 的回答；選單裡的開關和 key。收發在 App 的原生端。 |
 | `flow/remote-body.js`；`coach/lesson/adjust.js`、`coach/watch/skeleton-now.js`、`courses/pack-write.js` | AI 動教練的關節（[REMOTE.md](REMOTE.md)「專家用說的改姿勢」）：一步一步疊在姿勢上的寫法、讀整副骨架、把課程和姿勢寫回課程包。 |
 | `flow/remote-coach.js` | AI 下載、換上、退回教練的 GLB（[REMOTE.md](REMOTE.md)）。 |
 | `flow/remote-events.js` | 畫面和課程變了，照 MCP 的 Events 標準讓 AI 問得到（[REMOTE.md](REMOTE.md)）。 |

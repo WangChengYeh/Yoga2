@@ -41,6 +41,7 @@ export function agentGuide({ groups = REMOTE_GROUPS, version = '' } = {}) {
 - 要連著做好幾件：用 \`do_steps\` 一次送，不用一步一步來回。
 - 使用者要的事你的工具清單裡沒有：App 可能更新過，先看 \`list_commands\`，再用 \`do_steps\` 叫它。
 - 要去小鎮的哪裡：先看 \`get_map\` 的 \`fastest\`。她走得很快，常常走路就比較快；是 taxi，或使用者想坐車，就 \`take_taxi\` 帶 \`to\`，下車後 \`go_level\`。
+- 要接在她說完、到站或畫面換了之後做事：用 \`wait_for\` 等，不要一直問。要先準備：\`get_speech\` 有接下來一分鐘她會說的話。
 - 看現在的畫面：\`describe_screen\` 是文字，\`screenshot\` 是圖。畫面下面有東西要選，就看 \`question\`，用 \`choose\`。
 - 使用者想要一堂新的課，或要改課：\`get_course_pack\` 先看怎麼寫，寫好用 \`add_course_pack\`。
 - 專家要改教練的姿勢：\`hold_pose\` → \`move_joint\`，一次動一點、問對不對 → \`save_pose\`。

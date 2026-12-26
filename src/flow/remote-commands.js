@@ -3,6 +3,7 @@
 // The person agreed that everything goes to the AI that is connected, the camera's picture too (devices/platform/ai-consent.js). Not here, on purpose:
 // turning the camera on and taking away what is theirs (asked for; the person's own press does it: remote-things.js), the press on 回報問題 (it uploads publicly; fill_report writes its line), anything that deletes or uploads the person's things, keys and
 // passwords, the server's own switch.
+import { HAPPENS } from './remote-speech.js?v=0.20.77';
 import { THING_KINDS } from './remote-things.js?v=0.20.77';
 import { COACH_TOOLS, LEVEL_TOOLS, describeTool, parseShowPhrase } from '../coach/talk/coach-tools.js?v=0.20.77';
 import { SETTINGS } from './remote-menu.js?v=0.20.77';
@@ -26,6 +27,8 @@ const GROUPS = [
   ['看現在', [
     ['get_state', '現在在哪裡、上課進度、速度、選單開著沒、教練有沒有在講話。', none],
     ['is_speaking', '教練現在有沒有在講話（speaking），或有話排著要講（waiting）。你要出聲以前先問。', none],
+    ['get_speech', '教練正在說的那一句、排著等說的、接下來一分鐘預計要說的（課程的口令、表演的台詞、計程車到站），各還有幾秒，和剛說過的幾句。要先準備下一步、或要避開她說話，看這個。aloud 是 false 就是沒出聲，字還是會在畫面上。', none],
+    ['wait_for', `等一件事發生，一發生就回答，不用一直來問：${Object.entries(HAPPENS).map(([k, v]) => `${k} ${v}`).join('、')}。seconds：最多等幾秒；到時間還沒發生，happened 是 false。回答裡有 get_speech 的內容。`, takes({ what: { type: 'string', enum: Object.keys(HAPPENS) }, seconds: { type: 'number', minimum: 1, maximum: 20 } })],
     ['list_lessons', '全部課程和每個動作（start_lesson 用的 course 和 number）。', none],
     ['list_levels', '小鎮的關卡：號碼、名稱、過了沒（go_level 用的 number）。要去遠的地方，先用 get_map 看怎麼去最快。', none],
     ['get_map', '整張小鎮的地圖：每一關和計程車北站、南站、山頂站在哪裡，從教練現在的地方走路和坐計程車各要幾秒、哪個快。使用者說要去哪裡時先看這個。', none],
@@ -106,7 +109,7 @@ const GROUPS = [
 ];
 // What an AI's own app asks before it lets it (MCP's tool annotations; ChatGPT asks the person each time where nothing is said): looking changes
 // nothing, and nothing here deletes anything or reaches beyond the app.
-const LOOKS = new Set(['get_state', 'is_speaking', 'list_lessons', 'list_levels', 'get_map', 'list_commands', 'screenshot', 'camera_picture', 'get_pose', 'get_talk', 'get_context', 'get_settings', 'get_performance', 'get_report', 'get_answer', 'get_my_things', 'get_course_pack', 'get_skeleton', 'describe_screen', 'get_coach_file']);
+const LOOKS = new Set(['get_state', 'is_speaking', 'get_speech', 'wait_for', 'list_lessons', 'list_levels', 'get_map', 'list_commands', 'screenshot', 'camera_picture', 'get_pose', 'get_talk', 'get_context', 'get_settings', 'get_performance', 'get_report', 'get_answer', 'get_my_things', 'get_course_pack', 'get_skeleton', 'describe_screen', 'get_coach_file']);
 const hints = name => Object.freeze({ readOnlyHint: LOOKS.has(name), destructiveHint: false, openWorldHint: false });
 export const REMOTE_GROUPS = Object.freeze(GROUPS.map(([name, tools]) => Object.freeze({ name, tools: Object.freeze(tools.map(([n, description, inputSchema]) => Object.freeze({ name: n, description, inputSchema, annotations: hints(n) }))) })));
 export const REMOTE_TOOLS = Object.freeze(REMOTE_GROUPS.flatMap(g => g.tools));
@@ -155,12 +158,14 @@ export function createRemoteCommands(app, { pause = ms => new Promise(done => se
     is_speaking: () => did('', app.speaking()),
     list_lessons: () => did('', app.courses()),
     list_levels: () => { const s = app.levels()?.state; return s ? did('', s.levels.map(l => ({ number: l.number, name: l.name, done: s.done.includes(l.id) }))) : no('小鎮還在準備，等一下再試。'); },
+    get_speech: () => did('', app.talks.now()),
+    async wait_for({ what, seconds }) { const r = await app.talks.wait(what, seconds); return did(r.happened ? `${HAPPENS[what]}。` : `等了 ${seconds} 秒，還沒發生。`, r); },
     list_commands: ({ name }) => (name === undefined ? did('', REMOTE_TOOLS.map(t => ({ name: t.name, about: t.description, args: Object.keys(t.inputSchema.properties) }))) : TOOL.has(name) ? did('', { name, about: TOOL.get(name).description, args: TOOL.get(name).inputSchema }) : no(`沒有「${name}」這個指令。`)),
     async do_steps({ steps }) {
       // All of it looked at first: nothing is half done because of a word in the last step.
       let waits = 0; for (const [i, s] of steps.entries()) {
         const tool = s && typeof s === 'object' && !Array.isArray(s) ? TOOL.get(s.name) : null, bad = !tool || s.name === 'do_steps' ? `沒有「${s?.name ?? ''}」這個指令。` : Object.keys(s).some(k => !['name', 'args', 'wait'].includes(k)) ? '一步只有 name、args、wait。' : wrongArguments(tool, s.args ?? {}) || (s.wait !== undefined && !(Number.isFinite(s.wait) && s.wait >= 0) ? '「wait」要是秒數。' : null);
-        if (bad) return { ok: false, why: 'arguments', error: `第 ${i + 1} 步：${bad} 一步都還沒做。` }; waits += s.wait || 0;
+        if (bad) return { ok: false, why: 'arguments', error: `第 ${i + 1} 步：${bad} 一步都還沒做。` }; waits += (s.wait || 0) + (s.name === 'wait_for' ? s.args.seconds : 0);
       }
       if (waits > MOST_WAIT) return { ok: false, why: 'arguments', error: `等的時間加起來最多 ${MOST_WAIT} 秒。一步都還沒做。` };
       const results = []; let image = null;

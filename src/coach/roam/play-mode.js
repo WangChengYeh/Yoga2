@@ -15,7 +15,7 @@ import { townView, EXIT } from '../../devices/stage-camera/map-view.js?v=0.20.77
 import { groundOut, inCity, sideOf } from './mountains.js?v=0.20.77';
 import { createWayBack } from '../show/way-back.js?v=0.20.77';
 const TOWN_WIDE = 90; // m round the town's middle the camera's walls are known: the town, the west block and the slopes (beyond: open)
-import { createTaxiRide } from './taxi-ride.js?v=0.20.77';
+import { createTaxiRide, RIDE } from './taxi-ride.js?v=0.20.77';
 import { createTownKittens, besideKitten } from './play-kittens.js?v=0.20.77';
 import { createPetFollow, findSeat, SEATS, SHOW_SEATS } from './pet-follow.js?v=0.20.77';
 import { routeTo, walkLength, onWay, HOUSE_EXTENT as HOUSES } from './level-layout.js?v=0.20.77';
@@ -403,6 +403,8 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     get taxi() { return active && worldShown ? { taxis: cars.map(c => ({ car: c.object, state: c.state })), blockers: [world], riding: ride.riding, mine: cars.indexOf(ride.car) } : null; },
     /** The cars themselves: how far each has to go (town-map.js). */
     get taxiCars() { return cars; },
+    /** In the taxi: the stop it comes to next, in how many seconds, and what is said there. */
+    get arrival() { const r = ride.state; if (r?.phase !== 'ride') return null; const at = STOPS[r.to], out = r.off === r.to; return { in_seconds: Math.round(ride.car.wayTo(at.s) / RIDE.speed), text: out ? `${at.name}到了，下車囉！` : `${at.name}到了。要下車就點站牌，或點想去的地方。` }; },
     // The town's kittens and what can stand before them (kitten-look.js), while the open town is shown.
     get kittens() { return active && worldShown ? { key: 'town', cats, blockers: [world], busy: coach.state.doing === 'walk',
       // How far she is from one, whether she stands still, walking up to it and turning to it.
