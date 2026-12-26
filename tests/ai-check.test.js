@@ -35,3 +35,7 @@ test('issue 2433: every app\'s self-test asks through the page\'s one check, and
   for (const f of ['ios/Yoga2/SelfTest.swift', 'mac/Yoga2/SelfTest.swift', 'windows/Yoga2/SelfTest.cs', 'scripts/android-self-test.mjs']) assert.match(of(f), /__yoga2AiCheck\(\)/, f);
   for (const f of ['ios/Yoga2/SelfTest.swift', 'mac/Yoga2/SelfTest.swift']) assert.match(of(f), /record\("camera pose engine[^\n]*active[^\n]*\? true : [^\n]*idle[^\n]*\? nil : false/, f);
 });
+test('issue 2433: the Mac\'s report names the AI that answered, whichever way its file is written', () => {
+  const swift = readFileSync(new URL('../mac/Yoga2/SelfTest.swift', import.meta.url), 'utf8');
+  assert.match(swift, /let aiModel = ready\.map \{ \$0\.lowercased\(\)\.contains\("gemma"\)/); // 「本機 gemma-4-E2B-it-web」 was written down as 「system」, and the same model tested twice
+});
