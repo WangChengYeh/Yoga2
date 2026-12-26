@@ -6,7 +6,7 @@
   "source_page": "https://github.com/WangChengYeh/Avatar",
   "source_url": "chatgpt_avatar_001_release_1.7_rigged_lit.glb",
   "source_sha256": "99a1069162c8bfc212b820872cf48fceb5d2e346cf358e57b04bcc0dd761fa42",
-  "output_sha256": "5b4f7b09ba1b0b246d87514ba76563ac07320029aa63a42c8329827759e817ec",
+  "output_sha256": "cf23da6d4c6bf59b73b87ac77daa1b27a15a735d517d072cb16c178a0807bc9f",
   "output_bytes": 12320536,
   "triangles": 190259,
   "base_texture_max_size": 4096,
@@ -35,7 +35,8 @@
     "2026-12-26 #2371 從 f3fdd0dd 接續。把嘴巴以下到下巴的兩側放寬、修順仰角接縫、睫毛要有長短和彎度。下巴截面 y=1400 由 62 到 66 mm，y=1430 由 118.5 到 122 mm，42 根上睫毛調整。luna_jaw_2371/curve.py",
     "2026-12-26 #2371 從 #2480 的 42e3292a 接續，補圓閉嘴下顎、稍微抬高下巴底部、柔化兩側仰視接縫並加粗睫毛末端。luna_arc_2371/curve.py",
     "2026-12-26 #2371「從下往上看時，臉上還有輕微的明暗差。」從 #2484 的 c4e761cb 接續，用 tools/coach-glb/luna_light_2371/light.py 調整兩頰 1,439 個頂點的 RGB。仰視 −40°／+40° 時，嘴角外側相隔 6 像素的亮度差 P90（0–255）從 4.227／2.666 降至 2.621／1.517。輪廓位移 0 mm，保留法線、貼圖與說話變形。",
-    "2026-12-26 #2371／#2567「臉輪廓不順，看一下現在是轉幾度」（46 度）。從 #2522 的 639516ca 接續，用 luna_contour_2371.py 只調 mouthClosed 的深度：閉嘴時嘴角到下巴是一條順的線。46 度那裡的轉角 37.5 → 4.9 度，往外彈 2.34 → 0 毫米。基礎網格、mouthOpen、法線、貼圖不變。"
+    "2026-12-26 #2371／#2567「臉輪廓不順，看一下現在是轉幾度」（46 度）。從 #2522 的 639516ca 接續，用 luna_contour_2371.py 只調 mouthClosed 的深度：閉嘴時嘴角到下巴是一條順的線。46 度那裡的轉角 37.5 → 4.9 度，往外彈 2.34 → 0 毫米。基礎網格、mouthOpen、法線、貼圖不變。",
+    "2026-12-26 #2371「從胸口高度往上近看，閉嘴時下巴兩側有一個小折。」從 #2576 的 5b4f7b09 接續，用 luna_low_chin_2371.py 只調 Head 820 個和 Body 110 個頂點的 mouthClosed。鏡頭高 1.12 公尺、離臉 0.75 公尺、左右 40 度往上看：那裡最大的轉角 22.4／23.8 → 9.9／8.9 度，凹進去 1.22／1.45 → 0.08／0.15 毫米（ChatGPT 量）。平視的輪廓最多移 0.05 毫米。"
   ],
   "build": "xargs -0 python tools/coach-glb/glb_edit.py avatar_001_rigged_lit.glb luna.glb --lock model_lock.json < avatar_001.args && python tools/coach-glb/mouth_open.py luna.glb luna.glb && python tools/coach-glb/teeth.py luna.glb luna.glb && python tools/coach-glb/mouth_closed.py luna.glb luna.glb && python tools/coach-glb/recolour.py luna.glb luna.glb --top '#c7b6e8' --shorts '#3a3a48' --hair '#3b2a22' && python tools/coach-glb/one_sided.py luna.glb luna.glb && python tools/coach-glb/luna_studio/edit.py luna.glb luna.glb && python tools/coach-glb/seam_paint.py luna.glb luna.glb && python tools/coach-glb/weld_seam.py luna.glb luna.glb && python tools/coach-glb/lip_patch.py luna.glb luna.glb",
   "origin": "The author's own avatar, made in the Avatar project (avatar_001) on a MakeHuman body (CC0), AI-assisted. Parts by others: top by punkduck (CC BY 3.0), hair by Rehman Polanski (CC0). Not the Grab3D model the coach was made from before 2026-12-13.",
@@ -195,5 +196,12 @@
     "command": "python3 tools/coach-glb/luna_contour_2371.py From2522.glb Luna.glb",
     "instructions": "tools/coach-glb/luna_contour_2371.py",
     "scope": "Closed lips only: the depth of mouthClosed from the corner of the mouth to the chin, on Body, Head, the lower face and LipPatch. Everything else unchanged."
+  },
+  "luna_low_chin_2371_finish": {
+    "after": "luna_contour_2371_finish",
+    "input_sha256": "5b4f7b09ba1b0b246d87514ba76563ac07320029aa63a42c8329827759e817ec",
+    "command": "python3 tools/coach-glb/luna_low_chin_2371.py From2576.glb Luna.glb",
+    "instructions": "tools/coach-glb/luna_low_chin_2371.py",
+    "scope": "Closed lips only: mouthClosed on Head and Body at both sides of the chin, seen from chest height. Everything else unchanged."
   }
 }
