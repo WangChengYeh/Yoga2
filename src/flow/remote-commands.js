@@ -147,10 +147,12 @@ export function wrongArguments({ inputSchema: s }, args) {
  * menu: { open(), close() }, press(id): the button's own press, settings: { all(), set(name, value) } (remote-menu.js), performance: { now(), mark(action) }, cats: { list(), go(number), leave() }, question() → { ask, options, acting } or null, answer(number), packs: { get(pack, next), add(text, part, of), back(pack) } (remote-packs.js), quiet(), coachFile: { get(part), add(…), restore(to) } (remote-coach.js), body: { read(), hold(number, seconds), move(step), undo(n), save(asked) } (remote-body.js), look: { hold(what) → false: she is not there, reset(), now() → the numbers, kitten() } (the camera on her), say(text) → false when her voice is off,
  * speaking() → { speaking, waiting }, screen() → { words, things } (screen-words.js), picture() → { mime, base64 } | Promise, camera() → the same or null when it is not on, pose(), talk(since), context({ since, next })
  * → null: no such page, microphone(on), sound(part, on), restartSound() → Promise, localAI(on), cameraOff() → { ok, text } | { ok: false, error }.
+ * words(text): how this device is called, or none.
  * → { list(), call(name, args) → Promise<{ ok, text?, data?, image?, error?, why? }> }; why: 'unknown' | 'arguments' | 'now' (it cannot be done now) | 'failed'.
  */
 export function createRemoteCommands(app, { pause = ms => new Promise(done => setTimeout(done, ms)) } = {}) {
-  const no = error => ({ ok: false, why: 'now', error }), did = (text, data) => ({ ok: true, text, ...(data === undefined ? {} : { data }) });
+  const words = app.words ?? (text => text); // as this device is called: written for a phone (devices/platform ofDevice)
+  const no = error => ({ ok: false, why: 'now', error: words(String(error)) }), did = (text, data) => ({ ok: true, text: words(String(text ?? '')), ...(data === undefined ? {} : { data }) });
   const asked = r => (r.ok ? did(r.text || '手機上在問使用者了，等他按。用 get_answer 看結果。') : no(r.why)); // what only the person's own press does
   const said = r => (r.ok ? did(r.text) : no(r.error));
   const NO_LESSON = '現在沒有在上課。先用 start_lesson。';
@@ -259,7 +261,7 @@ export function createRemoteCommands(app, { pause = ms => new Promise(done => se
     skip_show() { const said = show(parseShowPhrase('跳過').name); if (said) app.menu.close(); return said ? did(said) : no('現在沒有表演。'); },
   };
   const there = t => !(app.lacks?.() ?? []).includes(t.name); // what this app has no use for is not offered
-  const here = t => (app.coachFile?.byAddress ? byAddressToo(t) : t);
+  const here = t => { const one = app.coachFile?.byAddress ? byAddressToo(t) : t; return app.words ? { ...one, description: words(one.description) } : one; };
   const commands = {
     list: () => REMOTE_TOOLS.filter(there).map(here), groups: () => REMOTE_GROUPS.map(g => ({ ...g, tools: g.tools.filter(there).map(here) })).filter(g => g.tools.length),
     async call(name, args = {}) {

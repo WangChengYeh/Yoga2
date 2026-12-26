@@ -1,7 +1,7 @@
 import Foundation
 import Security
 
-/// The phone's own certificates for the server on its Wi-Fi (issue 2477, docs/REMOTE.md): no domain, no company, nothing paid. The phone makes a small
+/// The phone's own certificates, and a Mac's (issue 2783), for the server on its Wi-Fi (issue 2477, docs/REMOTE.md): no domain, no company, nothing paid. The phone makes a small
 /// authority of its own once; the computer is told to trust it for this one connection. With it the phone signs a certificate for the address it has now,
 /// and a new one when the Wi-Fi gives another address, so the computer trusts once. Nothing here writes to the keychain (RemoteCertificate does), so
 /// the unit test builds and runs it as it is (tests/remote-certificate.test.js).
@@ -56,7 +56,7 @@ enum PhoneCertificate {
             + more(0x25, list([6, 8, 0x2B, 6, 1, 5, 5, 7, 3, 1])) // a server
             + more(0x11, list(der(0x87, address)))
             + more(0x0E, octets(mark(point))) + more(0x23, list(der(0x80, mark(maker))))
-        return certificate(serial: serial(), maker: called, owner: "Yoga 3D City on this phone", from: now - day, to: now + lasts * day, point: point, extras: extras, by: authority)
+        return certificate(serial: serial(), maker: called, owner: "Yoga 3D City on this device", from: now - day, to: now + lasts * day, point: point, extras: extras, by: authority)
     }
     static let lasts = 365.0, renewed = 30.0 // days; a new one is made that long before its end
 

@@ -37,7 +37,7 @@ final class SelfTest {
 
     func start() { Task { @MainActor in await run() } }
 
-    @MainActor private func record(_ name: String, _ ok: Bool?, _ detail: Any = "") {
+    @MainActor func record(_ name: String, _ ok: Bool?, _ detail: Any = "") {
         checks.append(["name": name, "status": ok == nil ? "skipped" : ok! ? "pass" : "fail", "detail": detail,
                        "seconds": Int(Date().timeIntervalSince(started))])
         log("\(ok == nil ? "SKIP" : ok! ? "PASS" : "FAIL") \(name): \(detail)")
@@ -45,7 +45,7 @@ final class SelfTest {
 
     /// Progress lines, also in self-test.log next to the report (ios/test.sh shows it live).
     private let logLock = NSLock()   // also written when the main thread stands still (SelfTestEvents)
-    private func log(_ line: String) {
+    func log(_ line: String) {
         logLock.lock(); defer { logLock.unlock() }
         print(line); fflush(stdout)
         let file = logFile
@@ -55,14 +55,14 @@ final class SelfTest {
     }
 
     /// What the app shows, as a PNG next to the report.
-    @MainActor private func snapshot(_ name: String) async {
+    @MainActor func snapshot(_ name: String) async {
         // A screen gone dark draws nothing, and the snapshot would wait for ever (2026-12-20, the person's phone): 15 s at most.
         guard let image = await within(15, { try? await self.webView.takeSnapshot(configuration: nil) }) ?? nil, let png = image.pngData() else { log("  no picture \(name) in 15 s"); return }
         let file = output.deletingLastPathComponent().appendingPathComponent("\(name).png")
         try? png.write(to: file); send(file)
     }
 
-    @MainActor private func js(_ code: String, seconds: Double = 300) async -> Any? {
+    @MainActor func js(_ code: String, seconds: Double = 300) async -> Any? {
         await within(seconds, { try? await self.webView.callAsyncJavaScript(code, arguments: [:], in: nil, contentWorld: .page) }) ?? nil
     }
 
@@ -78,7 +78,7 @@ final class SelfTest {
     }
 
     /// Polls `code` (returns a value or null) once a second until it is non-null or time runs out.
-    @MainActor private func wait(_ code: String, seconds: Int) async -> Any? {
+    @MainActor func wait(_ code: String, seconds: Int) async -> Any? {
         for second in 0..<seconds {
             if let value = await js(code), !(value is NSNull) { return value }
             // Long waits (the AI) show where they are, every 15 s.
@@ -243,49 +243,6 @@ final class SelfTest {
         await finish()
     }
 
-    /// 「讓 AI 操作」 (issue 2271, docs/REMOTE.md): off nothing answers; turned on in the menu as a person does, it answers over the Wi-Fi's address,
-    /// only with the key; off again, nothing does. It is left as it was. `--remote` runs this alone; in the simulator `--hold <seconds>` then keeps it on
-    /// for a client on the Mac (its address and key in Documents/test-remote.json).
-    @MainActor private func remote() async {
-        guard let net = RemoteServer.wifi() else { record("an AI works the app (#2271)", nil, "no Wi-Fi"); return }
-        let toggle = "document.getElementById('remote-toggle')"
-        guard await wait("return document.getElementById('remote-control')?.hidden === false ? true : null", seconds: 20) != nil else { record("an AI works the app (#2271)", false, "no switch in the menu"); return }
-        let was = await js("return \(toggle).checked") as? Bool ?? false
-        if was { _ = await js("\(toggle).click(); return true"); try? await Task.sleep(nanoseconds: 1_500_000_000) }
-        var silent = true; for port in UInt16(47200)...47203 where await http(net.text, port, "GET /state HTTP/1.1\r\nHost: \(net.text):\(port)\r\n\r\n", trusting: nil) != nil { silent = false }
-        record("off, nothing answers on the Wi-Fi (#2271)", silent, silent ? "" : "something answered")
-        _ = await js("\(toggle).click(); return true"); try? await Task.sleep(nanoseconds: 1_000_000_000)
-        let asks = await js("return document.getElementById('ai-consent').open && document.getElementById('ai-consent').offsetHeight > 200 && !\(toggle).checked && document.getElementById('remote-details').hidden") as? Bool == true, early = await http(net.text, 47200, "GET /state HTTP/1.1\r\nHost: \(net.text):47200\r\n\r\n", trusting: nil) == nil
-        record("before the person agrees that everything goes to an outside AI, nothing is open (#2297)", asks && early); await snapshot("self-test-consent")
-        _ = await js("document.getElementById('ai-consent-yes').click(); return true")
-        guard let address = await wait("const at = document.getElementById('remote-address').textContent; return at.startsWith('http') ? at : null", seconds: 15) as? String, let url = URL(string: address), let port = url.port.map({ UInt16($0) }) else { record("an AI works the app (#2271)", false, await js("return document.getElementById('remote-status').textContent") ?? "no address"); return }
-        let key = await js("const b = document.getElementById('remote-key-show'); b.click(); const k = document.getElementById('remote-key').textContent; b.click(); return k") as? String ?? ""
-        let pem = RemoteCertificate.authorityPEM
-        let host = "\(net.text):\(port)", good = "Authorization: Bearer \(key)\r\n"
-        func ask(_ first: String, _ more: String, _ body: String = "") async -> String { await http(net.text, port, "\(first) HTTP/1.1\r\nHost: \(host)\r\n\(more)Content-Length: \(body.utf8.count)\r\n\r\n\(body)", trusting: pem) ?? "no answer" }
-        let other = SecKeyCreateRandomKey([kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom, kSecAttrKeySizeInBits as String: 256] as CFDictionary, nil).flatMap { PhoneCertificate.authority($0, called: "Yoga 3D City phone") }.map(PhoneCertificate.pem) ?? ""
-        let knock = "GET /state HTTP/1.1\r\nHost: \(host)\r\n\(good)\r\n", plain = await http(net.text, port, knock, trusting: nil), stranger = await http(net.text, port, knock, trusting: other), trusted = await http(net.text, port, knock, trusting: pem)
-        record("HTTPS only: with this phone's certificate it answers; with another of the same name, or with http, nothing (#2477)", address.hasPrefix("https://") && plain?.hasPrefix("HTTP/") != true && !other.isEmpty && stranger == nil && trusted?.hasPrefix("HTTP/1.1 200") == true, ["http": plain?.count ?? 0, "another certificate": stranger?.count ?? 0, "its own": String((trusted ?? "nothing").prefix(12))])
-        let status = { (answer: String) in String(answer.dropFirst(9).prefix(3)) }
-        let refused = [status(await ask("GET /state", "")), status(await ask("GET /state", "Authorization: Bearer \(key)x\r\n")), status(await ask("GET /state", good + "Origin: http://\(host)\r\n"))]
-        record("no key, a wrong key, a web page: refused (#2271)", refused == ["401", "401", "403"] && key.count == 26, refused)
-        let state = await ask("GET /state", good), guide = await ask("GET /agent.md", good), picture = await ask("GET /screenshot", good)
-        let hello = await ask("POST /mcp", good, #"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"self-test","version":"1"}}}"#)
-        _ = await ask("POST /tools/speed", good, #"{"rate":0.5}"#); let slow = await js("return Number(document.querySelector('[data-speed][aria-pressed=\"true\"]').dataset.speed)") as? Double
-        _ = await ask("POST /tools/speed", good, #"{"rate":1}"#)
-        record("an AI works the app: REST, MCP, the picture (#2271)", status(state) == "200" && state.contains("Yoga 3D City") && guide.contains("start_lesson") && status(picture) == "200" && picture.contains("image/jpeg") && hello.contains("protocolVersion") && slow == 0.5,
-               ["state": status(state), "guide": guide.count, "picture": picture.count, "mcp": status(hello), "speed": slow ?? 0])
-        #if targetEnvironment(simulator)
-        if let hold = CommandLine.arguments.firstIndex(of: "--hold").flatMap({ $0 + 1 < CommandLine.arguments.count ? Double(CommandLine.arguments[$0 + 1]) : nil }), CommandLine.arguments.contains("--remote") {
-            let file = output.deletingLastPathComponent().appendingPathComponent("test-remote.json")
-            try? JSONSerialization.data(withJSONObject: ["address": address, "key": key, "certificate": pem]).write(to: file); log("  on for \(Int(hold)) s")
-            try? await Task.sleep(nanoseconds: UInt64(hold * 1e9)); try? FileManager.default.removeItem(at: file)
-        }
-        #endif
-        _ = await js("\(toggle).click(); return true"); try? await Task.sleep(nanoseconds: 1_500_000_000)
-        record("turned off, it answers no more (#2271)", await http(net.text, port, "GET /state HTTP/1.1\r\nHost: \(host)\r\n\(good)\r\n", trusting: pem) == nil)
-        if was { _ = await js("\(toggle).click(); document.getElementById('ai-consent-yes').click(); return true") }
-    }
     #if targetEnvironment(simulator)
     /// 「讓雲端的 AI 操作」 (issue 2297) against a host on this Mac (--cloud-host 127.0.0.1:<port> --cloud-pair <code> --hold <seconds>): the menu's own controls, as a
     /// person uses them: paired, on the line, a login code (Documents/test-cloud.txt, for the client that logs in meanwhile), hung up. scripts: docs/REMOTE.md.
@@ -311,30 +268,6 @@ final class SelfTest {
         record("turned off (#2297)", (await js(text) as? String) == "關著。")
     }
     #endif
-    /// One request to an address, plain; the answer as text (its bytes one by one), nil when nobody answers in 20 s.
-    /// `trusting`: the phone's own certificate (PEM), as the computer has it; nothing else is believed. nil: no TLS at all, as before it.
-    @MainActor private func http(_ to: String, _ port: UInt16, _ request: String, trusting pem: String?) async -> String? {
-        let parameters: NWParameters
-        if let pem {
-            let secure = NWProtocolTLS.Options(), text = pem.split(separator: "\n").filter { !$0.hasPrefix("-----") }.joined()
-            guard let data = Data(base64Encoded: text), let anchor = SecCertificateCreateWithData(nil, data as CFData) else { return nil }
-            sec_protocol_options_set_verify_block(secure.securityProtocolOptions, { _, trust, answer in
-                let trust = sec_trust_copy_ref(trust).takeRetainedValue()
-                SecTrustSetPolicies(trust, SecPolicyCreateSSL(true, to as CFString)); SecTrustSetAnchorCertificates(trust, [anchor] as CFArray); SecTrustSetAnchorCertificatesOnly(trust, true)
-                answer(SecTrustEvaluateWithError(trust, nil))
-            }, DispatchQueue(label: "yoga2.self-test.trust"))
-            parameters = NWParameters(tls: secure)
-        } else { parameters = .tcp }
-        let connection = NWConnection(host: NWEndpoint.Host(to), port: NWEndpoint.Port(rawValue: port)!, using: parameters), queue = DispatchQueue(label: "yoga2.self-test.http")
-        return await withCheckedContinuation { (done: CheckedContinuation<String?, Never>) in
-            var got = Data(), over = false
-            let end = { if over { return }; over = true; connection.cancel(); done.resume(returning: got.isEmpty ? nil : String(data: got, encoding: .isoLatin1)) }
-            func more() { connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) { data, _, last, error in if let data { got.append(data) }; if last || error != nil { end() } else { more() } } }
-            connection.stateUpdateHandler = { state in switch state { case .ready: connection.send(content: Data(request.utf8), completion: .contentProcessed { _ in }); more(); case .failed, .waiting: end(); default: break } }
-            connection.start(queue: queue); queue.asyncAfter(deadline: .now() + 20, execute: end)
-        }
-    }
-
     /// --camera-people (issue 1797: one person close to the phone was told 「畫面中請只留一位練習者」): drawn people (Documents/test-camera,
     /// from tests/fixtures/camera) are the camera's picture, moving a little as a person does, and the app reads them as it reads
     /// anyone. A picture named one-… must never be called two; two-… must be, or the check would pass with nobody read at all.

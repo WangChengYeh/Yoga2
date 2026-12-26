@@ -26,14 +26,14 @@ final class SelfTest {
         return kr == KERN_SUCCESS ? Double(info.phys_footprint) / 1e6 : -1
     }
 
-    @MainActor private func record(_ name: String, _ ok: Bool?, _ detail: Any = "") {
+    @MainActor func record(_ name: String, _ ok: Bool?, _ detail: Any = "") {
         checks.append(["name": name, "status": ok == nil ? "skipped" : ok! ? "pass" : "fail", "detail": detail,
                        "seconds": Int(Date().timeIntervalSince(started))])
         log("\(ok == nil ? "SKIP" : ok! ? "PASS" : "FAIL") \(name): \(detail)")
     }
 
     /// Progress lines, also in self-test.log next to the report (mac/test.sh shows it live).
-    private func log(_ line: String) {
+    func log(_ line: String) {
         print(line); fflush(stdout)
         let file = output.deletingPathExtension().appendingPathExtension("log")
         if let handle = try? FileHandle(forWritingTo: file) { handle.seekToEndOfFile(); handle.write((line + "\n").data(using: .utf8)!); try? handle.close() }
@@ -41,7 +41,7 @@ final class SelfTest {
     }
 
     /// What the app shows, as a PNG next to the report.
-    @MainActor private func snapshot(_ name: String) async {
+    @MainActor func snapshot(_ name: String) async {
         // Without the title bar's height: the page begins under it, and as much was photographed below its end (a white strip).
         let part = WKSnapshotConfiguration(); part.rect = CGRect(x: 0, y: 0, width: webView.bounds.width, height: webView.bounds.height - webView.safeAreaInsets.top)
         guard let image = try? await webView.takeSnapshot(configuration: part),
@@ -49,12 +49,12 @@ final class SelfTest {
         try? png.write(to: output.deletingLastPathComponent().appendingPathComponent("\(name).png"))
     }
 
-    @MainActor private func js(_ code: String) async -> Any? {
+    @MainActor func js(_ code: String) async -> Any? {
         return try? await webView.callAsyncJavaScript(code, arguments: [:], in: nil, contentWorld: .page)
     }
 
     /// Polls `code` (returns a value or null) once a second until it is non-null or time runs out.
-    @MainActor private func wait(_ code: String, seconds: Int) async -> Any? {
+    @MainActor func wait(_ code: String, seconds: Int) async -> Any? {
         for second in 0..<seconds {
             if let value = await js(code), !(value is NSNull) { return value }
             // Long waits (the AI) show where they are, every 15 s.
@@ -78,6 +78,9 @@ final class SelfTest {
         let scene = await wait("return document.getElementById('loading').hidden ? document.getElementById('lesson-title').textContent : null", seconds: 90)
         let loadingDetail = scene == nil ? await js("return document.getElementById('loading-detail').textContent") : nil
         record("3D scene ready", scene != nil, scene ?? loadingDetail ?? "timeout")
+        #if REMOTE_CHECK
+        if CommandLine.arguments.contains("--remote") { await remote(); await finish(aiModel: "not asked"); return }
+        #endif
         // Camera pose (MediaPipe): the person's skeleton on the camera picture comes from this.
         var pose = await wait("const d = window.__yoga2Camera && window.__yoga2Camera(); if (!d) return null; return d.phase === 'active' || d.phase === 'error' || d.phase === 'idle' ? JSON.stringify({phase: d.phase, mode: d.mode, error: d.pipeline && d.pipeline.lastError, summary: d.summary && d.summary.message}) : null", seconds: 60) as? String
         if pose == nil { pose = await js("const d = window.__yoga2Camera && window.__yoga2Camera(); return d ? JSON.stringify({phase: d.phase, mode: d.mode, pipeline: d.pipeline}) : 'no camera panel'") as? String }
@@ -182,6 +185,14 @@ final class SelfTest {
         let custom = await js("return window.__yoga2Custom ? window.__yoga2Custom() : null") as? [String: Any]
         record("no player-made outfits, pets or buildings in the app (#1650)", custom?["ok"] as? Bool ?? false, custom ?? "no report")
 
+        #if REMOTE_CHECK
+        await remote()
+        #endif
+        await finish(aiModel: aiModel)
+    }
+
+    /// The last check and the report.
+    @MainActor private func finish(aiModel: String) async {
         // WebGL shares WebKit's GPU process with WebGPU: the coach must still be drawing at the end.
         let scene3D = await js("const c = [...document.querySelectorAll('canvas')].map(c => c.getContext('webgl2') || c.getContext('webgl')).find(Boolean); return c ? (c.isContextLost() ? 'lost' : 'drawing') : 'no canvas'") as? String
         record("3D coach still drawing at the end", scene3D == "drawing", scene3D ?? "error")
