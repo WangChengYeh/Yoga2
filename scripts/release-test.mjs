@@ -299,13 +299,13 @@ try {
   check('every lesson has 呼吸, the eight poses 建議保持・主要訓練・注意事項, and the second line shows on the full screen', iBreath.none.length === 0 && iBreath.cards === 9 && iBreath.shown, iBreath);
   check('the page is still full screen after that check (the app has no other mode)', (await page(`return document.body.classList.contains('practice-fullscreen');`)) === true, iBreath);
   { // Issue 1544: typing a report, the keyboard halves the window; the report's picture must still be the stage as the screen shows it.
-    const shot = await page(`const stage=document.querySelector('.studio').getBoundingClientRect(),real=innerHeight,was=Object.getOwnPropertyDescriptor(window,'innerHeight');Object.defineProperty(window,'innerHeight',{get:()=>Math.round(real/2),configurable:true});try{const r=await window.__yoga2Capture({images:true});return {stage:{w:Math.round(stage.width),h:Math.round(stage.height)},shot:r.diagnostics.screenshot};}finally{Object.defineProperty(window,'innerHeight',was);}`);
+    const shot = await page(`const stage=document.querySelector('.studio').getBoundingClientRect(),real=innerHeight,was=Object.getOwnPropertyDescriptor(window,'innerHeight');Object.defineProperty(window,'innerHeight',{get:()=>Math.round(real/2),configurable:true});try{const r=await window.__yoga2Capture({images:true});return {real,stage:{w:Math.round(stage.width),h:Math.round(stage.height)},shot:r.diagnostics.screenshot};}finally{Object.defineProperty(window,'innerHeight',was);}`);
     check('issue 1544: a report typed with the keyboard up shows the stage in its own shape (not squeezed)', shot.shot && Math.abs(shot.shot.width / shot.shot.height - shot.stage.w / shot.stage.h) < .01, shot);
-    check('issue 1544: the window is as high as before that check', (await page(`return innerHeight`)) > 0);
+    check('issue 1544: the window is as high as before that check', (await page(`return innerHeight`)) === shot.real, shot);
   }
   { // Issue 1575 (App Store 1.4.1): before a lesson starts the screen says it is not medical advice.
     const cue = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), m = await import(new URL('./coach/lesson/panel.js' + v.search, v).href); return { line: m.SAFETY_LINE, shown: document.getElementById('phase-cue')?.textContent || '' };`);
-    check('issue 1575: the lesson panel has the not-medical-advice line before the lesson starts', /不是醫療建議/.test(cue.line), cue);
+    check('issue 1575: the lesson panel has the not-medical-advice line before the lesson starts', /不是醫療建議/.test(cue.line) && cue.shown.includes(cue.line), cue);
   }
   { // #1669: the 0.19.112 review's issues (#1585–#1600, #1627–#1637) as a person meets them on the web page.
     // Issue 1597: the page starts without jsDelivr (three.js, MediaPipe and html2canvas come from vendor/).
@@ -898,7 +898,7 @@ try {
     check('a course chosen by address starts once, a reload does not start it again; 「換另一堂課」 is the next course', picked.fresh && !picked.again && picked.course === 'basic2' && picked.next === picked.third, picked);
     // Issue 1347 「需要對嘴」: the coach's mouth opens and shuts with what she says; shut when she is quiet.
     const i1347 = await page(`const f0 = window.__yoga2FramesDrawn?.() ?? -1, where = { phase: window.__yoga2Levels?.state?.phase, level: window.__yoga2Levels?.state?.level }; const seen = []; const end = performance.now() + 8000; window.__yoga2Mouth?.('大家好，我們開始做瑜伽。'); while (performance.now() < end) { const m = window.__yoga2Mouth?.(); if (m) seen.push([m.speaking, +m.amount.toFixed(3)]); await new Promise(r => setTimeout(r, 50)); } const m = window.__yoga2Mouth?.() || {}; return { menu: (window.__yoga2Pause?.()?.reasons || []).join(','), supported: m.supported, spoke: seen.filter(s => s[0]).length, opened: Math.max(0, ...seen.filter(s => s[0]).map(s => s[1])), quietOpen: Math.max(0, ...seen.filter(s => !s[0]).map(s => s[1])), frames: (window.__yoga2FramesDrawn?.() ?? -1) - f0, where };`);
-    check('issue 1347: her mouth has its shape, moves while she speaks and is shut when she is quiet', i1347.supported === true && i1347.quietOpen === 0 && (!i1347.spoke || i1347.opened > .2), i1347);
+    check('issue 1347: her mouth has its shape, moves while she speaks and is shut when she is quiet', i1347.supported === true && i1347.quietOpen === 0 && i1347.spoke > 0 && i1347.opened > .2, i1347);
     // Issue 1400 「Zoom out 要可以點到鐵塔」: the map reaches the tower's hill.
     const i1400 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), h = await import(new URL('./coach/roam/hill.js' + v.search, v).href); return { x1: h.TOWN_EXTENT.x1, tower: h.HILL_SPOT.cx, hill: h.HILL.mid.x + h.HILL.half.x };`);
     check('issue 1400: zoomed out, the map reaches the tower on its hill', i1400.x1 >= i1400.hill && i1400.x1 > i1400.tower, i1400);

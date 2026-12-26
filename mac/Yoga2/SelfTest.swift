@@ -81,7 +81,7 @@ final class SelfTest {
         // Camera pose (MediaPipe): the person's skeleton on the camera picture comes from this.
         var pose = await wait("const d = window.__yoga2Camera && window.__yoga2Camera(); if (!d) return null; return d.phase === 'active' || d.phase === 'error' || d.phase === 'idle' ? JSON.stringify({phase: d.phase, mode: d.mode, error: d.pipeline && d.pipeline.lastError, summary: d.summary && d.summary.message}) : null", seconds: 60) as? String
         if pose == nil { pose = await js("const d = window.__yoga2Camera && window.__yoga2Camera(); return d ? JSON.stringify({phase: d.phase, mode: d.mode, pipeline: d.pipeline}) : 'no camera panel'") as? String }
-        record("camera pose engine (MediaPipe)", pose?.contains("\"phase\":\"active\"") == true ? true : nil, pose ?? "timeout")
+        record("camera pose engine (MediaPipe)", pose?.contains("\"phase\":\"active\"") == true ? true : pose?.contains("\"phase\":\"idle\"") == true ? nil : false, pose ?? "timeout")
         // The skeleton must sit above the video: WebKit on iPhone once drew the playing video over it.
         let stack = await js("const v = document.getElementById('camera-video'), c = document.getElementById('camera-overlay'); if (!v || !c) return null; if (!document.getElementById('camera-debug').checked) return 'debug view off'; return JSON.stringify({video: getComputedStyle(v).zIndex, skeleton: getComputedStyle(c).zIndex})") as? String
         record("skeleton drawn above the camera picture", stack == "debug view off" ? nil : stack?.contains("\"skeleton\":\"1\"") == true, stack ?? "no camera overlay")
@@ -132,7 +132,7 @@ final class SelfTest {
         // The system's own AI (Apple Intelligence): used first when it is there; only reported, since many devices have none.
         let system = SystemLLM.status()
         record("Apple Intelligence (system AI)", system["available"] as? Bool == true ? true : nil, system)
-        // The local AI: load, then one sentence must change the app.
+        // The local AI: load, the fixed phrases with it on, then questions only it can answer.
         let ready = await wait("const t = document.getElementById('local-ai-status').textContent; return t.startsWith('AI 對話已開啟') ? t : (/失敗|無法|錯誤/.test(t) ? 'ERROR ' + t : null)", seconds: 1200) as? String
         record("local AI loads", ready.map { !$0.hasPrefix("ERROR") }, ready ?? "timeout")
         // Which AI answered: Apple Intelligence (「Apple 內建 AI」) or Gemma 4, from the status line.
@@ -143,8 +143,12 @@ final class SelfTest {
                 let reply = await wait("const r = document.getElementById('voice-reply').textContent; return r ? r : null", seconds: 60)
                 try? await Task.sleep(nanoseconds: 800_000_000)
                 let shown = await js("return {speed: Number(document.querySelector('[data-speed][aria-pressed=\"true\"]').dataset.speed), transcript: document.getElementById('voice-transcript').textContent}") as? [String: Any]
-                record("AI runs 「\(text)」", (shown?["speed"] as? Double) == speed, ["reply": reply ?? "none", "app": shown ?? [:]])
+                record("the fixed rules run 「\(text)」 with the AI on", (shown?["speed"] as? Double) == speed, ["reply": reply ?? "none", "app": shown ?? [:]])
             }
+            // Only the AI can answer these (issue 2433, src/coach/talk/ai-check.js): its own words must be what is shown.
+            let answers = await js("return window.__yoga2AiCheck ? await window.__yoga2AiCheck() : null") as? [[String: Any]] ?? []
+            if answers.isEmpty { record("the AI answers", false, "the page has no check of its AI") }
+            for answer in answers { record("the AI answers 「\(answer["question"] as? String ?? "?")」", answer["ok"] as? Bool == true, answer) }
         }
 
         // Camera: only when macOS already allows it.

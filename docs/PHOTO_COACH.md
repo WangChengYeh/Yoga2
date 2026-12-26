@@ -84,7 +84,7 @@ npm run coach -- ~/coach-private/coach-r1.glb --review-dir ~/coach-private/reche
 ## 回歸測試
 
 ```sh
-python3 -m unittest discover -s tests/slow -p test_photo_coach.py
+npm run test:photo-coach
 npm run check
 ```
 
