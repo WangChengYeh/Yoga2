@@ -226,7 +226,7 @@ test('issue 2150: 寵物店 and 建築公司 say how many were not made, or are 
   assert.equal(houses('failed', 'failed', 'kept'), '1 棟，有 2 棟沒蓋成'); assert.equal(houses('failed'), '0 棟，有一棟沒蓋成'); assert.equal(houses(), '0 棟');
 });
 
-test('the pet stands on the ground under itself: down the road from the tower and up it, neither in the road nor over it (the person, 2026-12-26: 「在下坡的路段的时候，猫咪会不见」)', async () => {
+test('issue 2477: the pet stands on the ground under itself: down the road from the tower and up it, neither in the road nor over it (the person, 2026-12-26: 「在下坡的路段的时候，猫咪会不见」)', async () => {
   const { groundAt, HILL_SPOT } = await import('../src/coach/roam/hill.js'), { routeTo } = await import('../src/coach/roam/level-layout.js'), { STOPS } = await import('../src/coach/roam/taxi-stops.js'), { createPetFollow } = await import('../src/coach/roam/pet-follow.js'), THREE = await import('three'), { readFileSync } = await import('node:fs');
   const make = () => ({ group: new THREE.Group(), update() {} });
   for (const [from, to] of [[HILL_SPOT, STOPS.east], [STOPS.east, HILL_SPOT]]) {
