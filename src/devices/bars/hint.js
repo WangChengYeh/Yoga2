@@ -31,7 +31,7 @@ export function pageRoom(el,style=globalThis.getComputedStyle){
 const wide=text=>[...text].reduce((n,c)=>n+(c<'\u2000'?.6:1),0); // in characters: a Latin letter or a digit is about .6 of one
 // In large text a sentence without a comma is cut in as many even pieces as it takes; a list (「孕期、骨質疏鬆、腰椎或椎間盤有傷」) between its words first, never inside one.
 // So is it before what to do (「先不要做」「先諮詢…」「不要久停低頭」): 「肩、」 stood alone, and 「…青光眼或頭暈不要」 lost its other half.
-const listed=(text,room)=>{const out=[],words=text.split(/(?<=、)|(?<!請|雙手|先)(?=請?先|不要)/).reduce((all,w)=>{if(all.length&&/^(請?先|不要)/.test(w)&&!HURTS.test(all.at(-1)))all[all.length-1]+=w;else all.push(w);return all;},[]);for(const w of words){if(out.length&&(out.at(-1)+w).length<=room)out[out.length-1]+=w;else out.push(w);}return out;};
+const listed=(text,room)=>{const out=[],words=text.split(/(?<=[、：])|(?<!請|雙手|先)(?=請?先|不要)/).reduce((all,w)=>{if(all.length&&/^(請?先|不要)/.test(w)&&!HURTS.test(all.at(-1)))all[all.length-1]+=w;else all.push(w);return all;},[]);for(const w of words){if(out.length&&(out.at(-1)+w).length<=room)out[out.length-1]+=w;else out.push(w);}return out;};
 // Cut behind 「肩、頸有傷，」 its other half was a rule for everybody: 「雙手不要舉過頭」, just as she raises both arms: whom it is for stays with it.
 const whose=(pieces,room)=>pieces.map((p,i)=>{if(!(i>0&&/有傷，$/.test(pieces[i-1]))||HURTS.test(p))return p;const words=p.replace(/[，。]$/,'');return words.length+3<=room?`有傷，${words}`:words.length<room?`…${words}`:p;});
 // …and what is left of such a sentence shows that it goes on: 「先不要做」 and 「放胸前」 alone are said to everybody.

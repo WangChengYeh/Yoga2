@@ -36,7 +36,7 @@ test('issue 2150: 深度前彎 says 「停在今天舒服的深度」 (#2282): a
 });
 test('issue 2150: a hurt shoulder does not go overhead (#2294): it stands on the screen, and arms held level are not told to go up; hanging, bent or the other arm still are', () => {
   const set = (s, arm, forearm = arm) => (m) => ({ ...m, [s]: { ...m[s], arm: arm * deg, forearm: forearm * deg } }), both = (...a) => (m) => set('right', ...a)(set('left', ...a)(m));
-  for (const id of ['reach', 'alternate', 'y1-morning-sun']) assert.match(ALL_LESSONS[id].caution, /^肩、頸有傷，雙手不要舉過頭/, id);
+  for (const id of ['reach', 'alternate', 'y1-morning-sun']) assert.match(ALL_LESSONS[id].caution, /^肩頸傷、高血壓：手放胸前，不要舉過頭/, id);
   for (const id of ['open', 'cactus', 'arm-circles', 'forearm-turn', 'reach-behind']) assert.match(ALL_LESSONS[id].caution, /肩膀有傷或剛動過手術，先諮詢專業人員/, id);
   for (const id of ['reach', 'y1-morning-sun']) {
     for (const a of [75, 90, 110]) { const r = told(id, { change: both(a) }); assert.equal(r.status, 'matched', `${id} ${a}°: ${r.message}`); assert.ok(r.held > 2, `${id} ${a}°`); }
@@ -72,7 +72,7 @@ test('issue 1782: anyDepth in a course pack is true or false, and nothing else',
   assert.throws(() => readPack(pack), (e) => e instanceof PackError && /anyDepth/.test(e.message));
 });
 test('issue 2386: every lesson whose arms go over the head says the same to who has high blood pressure; 貓牛式 says who asks first; the floor lessons leave time to put the phone down; 戰士二式 names the knee', () => {
-  const says = /高血壓雙手不要高舉，放胸前/, up = l => l.holds.some(([a, b]) => { const m = motionAt(l.id, (a + b) / 2); return !m.floor?.on && !m.fold && !m.behind?.left && !m.behind?.right && Math.max(m.left.arm, m.right.arm) > 2.4; }); let seen = 0;
+  const says = /高血壓(雙手不要高舉，|：手)放胸前/, up = l => l.holds.some(([a, b]) => { const m = motionAt(l.id, (a + b) / 2); return !m.floor?.on && !m.fold && !m.behind?.left && !m.behind?.right && Math.max(m.left.arm, m.right.arm) > 2.4; }); let seen = 0;
   for (const l of Object.values(ALL_LESSONS)) if (up(l) && !l.side) { seen++; assert.match(l.caution, says, l.name); }
   assert.ok(seen >= 6, `${seen} lessons`);
   assert.match(ALL_LESSONS['y1-cat-cow'].caution, /骨質疏鬆、椎間盤突出，先諮詢專業人員/);
