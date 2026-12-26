@@ -159,7 +159,7 @@ export function createRemoteCommands(app, { pause = ms => new Promise(done => se
   const run = (which, start) => {
     const flow = app.levels(); if (!flow) return no('小鎮還在準備，等一下再試。');
     if (Boolean(flow.tourRunning) === start) return no(start ? 'Tour 或 Full Class 正在走，先停下來。' : '現在沒有在走。');
-    app.press(which); return did(start ? '開始了。' : '停下來了。');
+    app.press(which); return did(start ? '開始了。' : app.inLesson?.() ? '不會再接下一堂了；這一堂課還在上，要停下來用 pause。' : '停下來了。');
   };
   const held = what => { app.menu.close(); return app.look.hold(what) ? did('好，鏡頭過去了。', app.look.now()) : no('教練還沒出來，等一下再試。'); };
   const does = {

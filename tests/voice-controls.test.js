@@ -269,6 +269,7 @@ test('issue 2635: the lunge is 弓箭步, as Taiwan calls it, on the screen and 
 
 test('issue 2150: 「回報問題，她的手怪怪的」 in one breath is a report; 「回報問題，我膝蓋好痛」 is the person', () => {
   for (const t of ['回報問題，她的手怪怪的', '回報問題，教練跌倒了', '回報問題，太快了', '回報問題，畫面怪怪的', '回報問題，教練的腳卡住了']) { assert.equal(reportsFault(t), true, t); assert.equal(classifyControl(t)?.op, 'report', t); dropReport(); }
+  classifyControl('回報問題，畫面黑了'); runControl({ op: 'report-ask' }, { document: { getElementById: () => ({}) }, getState: () => ({}), dispatch() {} }); assert.equal(classifyControl('回報問題，她的手怪怪的').note, '她的手怪怪的', 'told once more while it waits'); dropReport();
   for (const t of ['回報問題，我膝蓋好痛', '回報問題，膝蓋怪怪的', '回報問題', '回報問題，算了', '她的手怪怪的', '停']) assert.equal(reportsFault(t), false, t);
 });
 test('issue 2150: 「關閉相機」 closes the microphone too, and she says so and how to come back', () => {

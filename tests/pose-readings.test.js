@@ -67,6 +67,13 @@ test('issue 2150: in a twist the chest turned with both hands round to that side
 test('issue 2150: a broad person is right too: 戰士一式 with the phone 12 degrees aside, level arms from a low phone, 戰士二式 from where standing was near enough', () => {
   const mine = readings.filter(r => r.from.startsWith('2150 broad')); assert.equal(mine.length, 3); for (const r of mine) { const j = judged(r); assert.equal(j.status, 'matched', `${r.from} ${r.lesson}: ${j.said ?? j.message}`); assert.ok(j.score >= HOLD_AT); }
 });
+// From the mat's side, both arms, hips and knees do the same, and the far ones are half hidden.
+test('issue 2150: right on the floor is right: straight arms in 下犬式 read a little bent, the high 眼鏡蛇式 on longer arms, 貓式 with the far hip read elsewhere; arms really bent and hips off are told', () => {
+  const mine = readings.filter(r => r.from.startsWith('2150 floor')); assert.equal(mine.length, 4); for (const r of mine) { const j = judged(r); assert.equal(j.status, 'matched', `${r.lesson}: ${j.said ?? j.message}`); assert.ok(j.score >= HOLD_AT); }
+  const moved = (r, by) => ({ ...r, image: { ...r.image, ...Object.fromEntries(Object.entries(by).map(([i, [x, y]]) => [i, [r.image[i][0] + x, r.image[i][1] + y, ...r.image[i].slice(2)]])) } });
+  const dog = mine.find(r => r.lesson === 'y1-down-dog'); assert.match(judged(moved(dog, { 13: [0, .05], 14: [0, .05] })).said ?? '', /手肘伸直一點/, 'elbows 40 degrees bent');
+  for (const cat of mine.filter(r => r.lesson === 'y1-cat-cow')) for (const way of [1, -1]) { const head = Math.sign(cat.image[11][0] - cat.image[23][0]); assert.match(judged(moved(cat, { 23: [way * head * .09, 0], 24: [way * head * .09, 0] })).said ?? '', way > 0 ? /臀部往後/ : /臀部往前/, 'hips off the knees: which way'); }
+});
 test('issue 2776: 弓箭步 before a phone 1.2 m high: the back foot half hidden still says how far the front one is ahead; a quarter of the step is told', () => {
   const at = from => readings.find(r => r.from === from), right = at('high phone copy');
   assert.ok(right.image[27][3] < .5, 'the back foot is half hidden'); assert.equal(judged(right).status, 'matched');

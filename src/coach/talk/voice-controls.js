@@ -75,15 +75,15 @@ const reportLine = raw => String(raw || '').replace(new RegExp(`^[\\s\\S]*?(?:${
 
 // Returns null when the words are not a control command.
 export function classifyControl(raw, now = Date.now(), { exact = false /* as classifyUtterance's */ } = {}) {
-  const text = normalize(raw);
+  const text = normalize(raw), opens = new RegExp(`^(?:${REPORT})(.*)$`);
   if (reportPending(now) && text) {
     if (whole(text, REPORT)) return { op: 'report-ask' }; // said twice: still asked what happened
     // It goes on GitHub for everybody to read: any way of saying no is a no, and who calls for help or a stop is not describing a fault (voice-panel.js reportWaits).
     if (reportNote && sends(raw)) return { op: 'report-send', note: reportNote };
     if (reportNote && unclear(raw)) return { op: 'report-again' };
-    return NO_REPORT.test(text) ? { op: 'report-cancel' } : { op: 'report', note: String(raw).trim().slice(0, 80) };
+    return NO_REPORT.test(text) ? { op: 'report-cancel' } : { op: 'report', note: opens.test(text) ? reportLine(raw) : String(raw).trim().slice(0, 80) }; // 「回報問題，…」 once more: its line without those words
   }
-  const report = text.match(new RegExp(`^(?:${REPORT})(.*)$`));
+  const report = text.match(opens);
   if (report && report[1] && NO_REPORT.test(report[1])) return { op: 'report-cancel' };
   if (report) return report[1] && !NO_FAULT.test(report[1]) ? { op: 'report', note: reportLine(raw) } : { op: 'report-ask' };
   if (!text || text.length > 30) return null;

@@ -20,6 +20,13 @@ test('issue 1585: the same answer given twice is shown twice; it does not come b
  said='好，我等你。';times=1;assert.equal(line(1000),'教練：好，我等你。');assert.doesNotMatch(line(20000),/^教練：/);assert.doesNotMatch(line(40000),/^教練：/);times=2;assert.equal(line(60000),'教練：好，我等你。');panel.dispose();
 });
 
+test('issue 2150: what she said in a room of the town is gone when the person is out of it; what she says on the way out stays',()=>{
+ let now=0,said='',times=0,room=null;const nodes=new Map(),document={hidden:false,getElementById(id){if(!nodes.has(id))nodes.set(id,{textContent:'',hidden:true,dataset:{}});return nodes.get(id);},addEventListener(){},removeEventListener(){}};
+ const panel=setupHintDisplay({document,getCoachLine:()=>said,getCoachLines:()=>times,getRoom:()=>room,getInterval:()=>250,getHint:()=>null,getFrame:()=>courseFrame(8),isPlaying:()=>false,isCameraActive:()=>false,now:()=>now,setTimer:()=>1,clearTimer(){}});
+ const line=at=>{now=at;panel.refresh();return nodes.get('stage-hint-message').textContent;};
+ line(0);room='pets';said='歡迎來到寵物店！';times++;assert.equal(line(1000),'教練：歡迎來到寵物店！');room=null;assert.doesNotMatch(line(2000),/^教練：/);assert.doesNotMatch(line(3000),/^教練：/);
+ said='好，回地圖。';times++;assert.equal(line(4000),'教練：好，回地圖。');assert.equal(line(6000),'教練：好，回地圖。');panel.dispose();
+});
 test('issue 2150: what she said before the course began does not stand over its first step; an answer given in the lesson has its whole time',()=>{
  let now=0,said='',times=0,time=0,playing=false;const nodes=new Map(),document={hidden:false,getElementById(id){if(!nodes.has(id))nodes.set(id,{textContent:'',hidden:true,dataset:{}});return nodes.get(id);},addEventListener(){},removeEventListener(){}};
  const panel=setupHintDisplay({document,getCoachLine:()=>said,getCoachLines:()=>times,getInterval:()=>250,getHint:()=>null,getFrame:()=>courseFrame(time),isPlaying:()=>playing,isCameraActive:()=>false,now:()=>now,setTimer:()=>1,clearTimer(){}});
