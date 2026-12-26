@@ -35,7 +35,7 @@ export function pictureOf(canvas, document, widest = WIDEST) {
   return { mime: 'image/jpeg', base64: small.toDataURL('image/jpeg', .85).split(',')[1] };
 }
 
-/** What the AI turned over, given back when it is gone: the microphone and the app's own AI as the person had them. Only what still is as the AI left
+/** What the AI turned over, given back when it is gone: the sound and the app's own AI as the person had them (not the camera and the microphone: they stay shut until the person opens them). Only what still is as the AI left
  *  it, so a press of the person's own meanwhile stays. Kept in the storage too: an app killed meanwhile gives it back when it opens. */
 export function createBorrowed({ storage = globalThis.localStorage, set }) {
   let held = {}; try { held = JSON.parse(storage?.getItem(BEFORE) || '{}') || {}; } catch { /* storage off */ }
@@ -54,12 +54,12 @@ export function createBorrowed({ storage = globalThis.localStorage, set }) {
 /** She walks, turns or jumps, is to begin when she has spoken, or is on her way (a level, a taxi). A dance is no way to anywhere. */
 export const onHerWay = s => Boolean(s && (s.going || s.ride || s.waiting || (s.busy && s.doing !== 'dance')));
 // An AI has come and the app hears nobody (issue 2650): how to stop her, said and shown once.
-export const HOW_TO_STOP = '外部 AI 連上了，App 先不聽你說話。要停請按「暫停」，要 App 聽就按麥克風。';
+export const HOW_TO_STOP = '外部 AI 連上了，相機和麥克風先關掉。要停請按「暫停」；要再打開，按相機或麥克風，同意就開。';
 
 /** state: the playback; levels(), playMode(), voice(): read when asked (they load late); draw() → the stage's canvas just drawn, or null. */
 const COACH_SOUND = { ready: '教練的聲音可以出來。', off: '教練的聲音是使用者自己關的，要他說好再打開。', off_by_ai: '教練的聲音是你用 set_sound 關的，可以再打開。', needs_tap: '教練的聲音要請使用者點一下畫面才出得來。' };
 const MUSIC_SOUND = { playing: '音樂重新開始播了。', waiting: '教練還在說話，說完音樂就會接著播。', none: '現在這裡沒有要放的音樂，表演和跳舞時才有。', off: '音樂是使用者自己關的，要他說好再打開。', off_by_ai: '音樂是你用 set_sound 關的，可以再打開。', call: '別的 App 正在通話，手機還不讓音樂出來；通話結束後會自己接著播。', needs_tap: '音樂還沒起來，請使用者點一下畫面。' };
-export function setupRemote({ document, window, version, state, dispatch, lessonPanel, menu, report = null /* flow/report-panel.js: { fill(note), written } */, mine = {} /* the person's own { pets, outfits, buildings } */, levels, playMode, carCameras = () => null /* coach/roam/car-cameras.js */, voice, stage = () => null /* { scene, camera, eyes: hers in the world } */, figure = null /* { draft, read(), draw() }: her joints (coach/lesson/adjust.js createPoseDraft, coach/watch/skeleton-now.js) */, kittens = () => null /* coach/roam/kitten-look.js */, performance: measured = null /* { now(), mark(action) } */, look = null /* the camera on her: { hold(what), reset(), now(), kitten() } */, draw, coachName = () => null, onRuntime = () => {}, pose = () => null /* the pose panel */, media = () => null /* flow/default-media.js */, sensors = () => null /* human and coach, as the app's own AI has them */, effort = () => '', call = () => false /* another app has a call (devices/platform/sound-session.js) */, sound = null /* { heard(part), turn(part, on) } (devices/sound-out) */, quietAI = () => {} /* the app's own AI is not wanted now */, onOpen = () => {} /* an AI may come in now, or not any more */, device = () => ({}) }) {
+export function setupRemote({ document, window, version, state, dispatch, lessonPanel, menu, person = createAskPerson({ document }) /* the card the person answers on, the same one the camera's and the microphone's buttons use */, report = null /* flow/report-panel.js: { fill(note), written } */, mine = {} /* the person's own { pets, outfits, buildings } */, levels, playMode, carCameras = () => null /* coach/roam/car-cameras.js */, voice, stage = () => null /* { scene, camera, eyes: hers in the world } */, figure = null /* { draft, read(), draw() }: her joints (coach/lesson/adjust.js createPoseDraft, coach/watch/skeleton-now.js) */, kittens = () => null /* coach/roam/kitten-look.js */, performance: measured = null /* { now(), mark(action) } */, look = null /* the camera on her: { hold(what), reset(), now(), kitten() } */, draw, coachName = () => null, onRuntime = () => {}, pose = () => null /* the pose panel */, media = () => null /* flow/default-media.js */, sensors = () => null /* human and coach, as the app's own AI has them */, effort = () => '', call = () => false /* another app has a call (devices/platform/sound-session.js) */, sound = null /* { heard(part), turn(part, on) } (devices/sound-out) */, quietAI = () => {} /* the app's own AI is not wanted now */, onOpen = () => {} /* an AI may come in now, or not any more */, device = () => ({}) }) {
   const inTown = () => Boolean(playMode()?.active()) && !levels()?.inLevel(), inHall = () => !playMode()?.active() && !levels()?.inLevel() && !levels()?.tourRunning;
   const phase = () => levels()?.state.phase ?? 'map', inLesson = () => state.ready && (levels()?.inLevel() ? phase() === 'lesson' : !inTown());
   const press = id => el(document, id)?.click();
@@ -73,19 +73,19 @@ export function setupRemote({ document, window, version, state, dispatch, lesson
   // While an AI takes the camera's picture or what was said, the person sees it.
   const takes = what => { const chip = el(document, 'ai-takes'); if (!chip) return; const left = told - Date.now(), lines = [left > 0 ? HOW_TO_STOP : '', what ? `外部 AI 正在看${what}` : ''].filter(Boolean); chip.textContent = lines.join('\n'); chip.hidden = !lines.length; window.clearTimeout(mark); mark = window.setTimeout(() => { if (told > Date.now()) takes(''); else chip.hidden = true; }, what ? SHOWN : Math.max(0, left)); };
   const PARTS = { coach: 'coach-voice', music: 'music' }, partOf = what => (what === PARTS.coach ? 'coach' : what === PARTS.music ? 'music' : null);
-  const is = what => (partOf(what) ? Boolean(sound?.heard(partOf(what))) : what === 'microphone' ? Boolean(media()?.micOwn) /* its own switch: with the camera off too */ : !aiQuiet);
-  const borrowed = createBorrowed({ set: (what, on) => { if (partOf(what)) return sound?.turn(partOf(what), on); if (what === 'microphone') { if (!on || media()?.wish) media()?.setMic(on); else media()?.keepMic(on); /* the camera is off: as it was once that is on again */ return; } aiQuiet = !on; quietAI(aiQuiet); if (on) voice()?.startAI?.(); else voice()?.stopAI?.('外部 AI 連著，App 自己的 AI 先關著。連線結束會自己打開。'); } });
+  const is = what => (partOf(what) ? Boolean(sound?.heard(partOf(what))) : !aiQuiet);
+  const borrowed = createBorrowed({ set: (what, on) => { if (partOf(what)) return sound?.turn(partOf(what), on); if (what === 'microphone') return; /* kept by an app before 0.20.113 */ aiQuiet = !on; quietAI(aiQuiet); if (on) voice()?.startAI?.(); else voice()?.stopAI?.('外部 AI 連著，App 自己的 AI 先關著。連線結束會自己打開。'); } });
   // The app's own AI as it is, its talk from the moment the person agreed on, as everything else that was said (remote-diary.js).
   const earlier = new Set(), ownAI = () => { const ai = voice()?.localAI; return ai ? { ...ai, talk: (ai.talk ?? []).filter(m => !earlier.has(m.who + m.text)) } : null; };
-  // An AI is there: it hears the person, so the app's own microphone is shut until the AI asks for it (ChengYeh, 2026-12-26: first a call, then the AI, then
-  // Yoga itself). Once each time it comes; what the person presses after that counts, also after the page of another course was loaded: when it asked last is
+  // An AI is there: the camera and the microphone are shut until the person agrees to each (ChengYeh, 2026-12-27; flow/default-media.js shutOut).
+  // Once each time it comes; what the person agrees to after that counts, also after the page of another course was loaded: when it asked last is
   // kept as long as the app is open.
   const visit = () => { try { return window.sessionStorage; } catch { return null; } }, last = Number(visit()?.getItem(HERE)) || 0;
-  let here = Date.now() - last < IDLE, fresh = Boolean(visit()) && !here; if (here) asked = last; sound?.onPerson?.(() => { for (const what of Object.values(PARTS)) borrowed.theirs(what); }); const theirMic = () => media()?.onPerson?.(() => borrowed.theirs('microphone')); theirMic();
+  let here = Date.now() - last < IDLE, fresh = Boolean(visit()) && !here; if (here) asked = last; sound?.onPerson?.(() => { for (const what of Object.values(PARTS)) borrowed.theirs(what); });
   // The app was opened anew, not a course's page loaded: no AI is there yet, so what the last one had turned off is as the person had it, at once (issue 2649).
   const newlyOpened = () => { if (!fresh) return; fresh = false; borrowed.giveBack(is); };
-  const arrives = () => { try { visit()?.setItem(HERE, String(asked)); } catch { /* storage off */ } if (here) return; newlyOpened(); here = true; theirMic(); if (is('microphone')) borrowed.turn('microphone', true, false); told = Date.now() + TOLD; takes(''); voice()?.notice?.(HOW_TO_STOP); };
-  const person = createAskPerson({ document, onRuntime }), things = createRemoteThings({ ...mine, ask: person, changed: () => levels()?.redraw?.() });
+  const arrives = () => { try { visit()?.setItem(HERE, String(asked)); } catch { /* storage off */ } if (here) return; newlyOpened(); here = true; media()?.shutOut(); told = Date.now() + TOLD; takes(''); voice()?.notice?.(HOW_TO_STOP); };
+  const things = createRemoteThings({ ...mine, ask: person, changed: () => levels()?.redraw?.() });
   const giveBack = () => { here = false; did = -Infinity; person.drop(); try { visit()?.removeItem(HERE); } catch { /* storage off */ } return borrowed.giveBack(is); };
   // The two numbers at the top left, by their names (issue 2539: an AI that saw only 「平均 50%」 took it for them).
   const scoresNow = () => { const s = pose()?.shownScores; if (!s) return null; const n = v => (Number.isFinite(v) ? v : null), said = (name, v) => `${name} ${n(v) ?? '—'}（0 到 9）`; if (s.wrong) return { in_frame: null, like_coach: null, wrong: true, of: 9, words: '姿勢不對，沒有分數：左上角兩個都是紅色的 X' }; return { in_frame: n(s.inFrame), like_coach: n(s.match), of: 9, words: `${said('在鏡頭', s.inFrame)}，${said('像教練', s.match)}` }; };
@@ -122,8 +122,9 @@ export function setupRemote({ document, window, version, state, dispatch, lesson
     },
     microphone: on => {
       if (on && call()) return { ok: false, error: CALL_NO };
-      if (on && !media()?.wish) return { ok: false, error: '相機關著：App 要看得到嘴巴在動才會聽。請使用者自己打開相機。' };
-      borrowed.turn('microphone', is('microphone'), on); return { ok: true, text: on ? 'App 的麥克風打開了。' : 'App 的麥克風關了，連線結束會還原。' };
+      if (!on) { media()?.setMic(false); return { ok: true, text: 'App 的麥克風關了。要再打開用 set_microphone，使用者按了才開。' }; }
+      if (media()?.micWish) return { ok: true, text: 'App 的麥克風已經開著。' };
+      const r = media()?.askFor('mic') ?? { ok: false, why: '這裡不能問使用者。' }; return r.ok ? { ok: true, text: '手機上在問使用者要不要打開麥克風，等他按。用 get_answer 看結果。' } : { ok: false, error: r.why };
     },
     sound: (part, on) => {
       if (!sound) return { ok: false, error: '這個 App 的聲音現在不能調。' };
@@ -142,7 +143,7 @@ export function setupRemote({ document, window, version, state, dispatch, lesson
     },
     localAI: on => { borrowed.turn('app-ai', is('app-ai'), on); return { ok: true, text: on ? 'App 自己的 AI 會打開（上課時）。' : 'App 自己的 AI 關了，連線結束會還原。' }; },
     cameraOff: () => { media()?.setCamera(false); return { ok: true, text: '相機關了。要再打開用 ask_camera_on，使用者按了才開。' }; },
-    askCamera: () => (pose()?.mediaStatus?.open ? { ok: true, text: '相機已經開著。' } : person.ask({ about: 'camera on', title: '打開相機？', words: 'AI 請你打開相機。打開後，相機畫面（你本人）也會給你連上的 AI。', yes: '打開相機', does: () => { media()?.setCamera(true); return '按了打開。get_state 的 camera_on 變成 true 才是開好了；手機可能還會問一次權限。'; } })),
+    askCamera: () => (pose()?.mediaStatus?.open ? { ok: true, text: '相機已經開著。' } : media()?.askFor('camera') ?? { ok: false, why: '這裡不能問使用者。' }),
     things, asked: () => person.now,
     lacks: () => (mine.outfits ? [] : ['get_my_things', 'ask_remove']), talks, map: () => {
       const flow = levels(), all = flow?.state.levels ?? [], doors = new Map((flow?.doors?.() ?? []).map(d => [d.id, d.spot])), me = flow?.whereOnMap?.() ?? playMode()?.state; if (!doors.size || !me) return null;

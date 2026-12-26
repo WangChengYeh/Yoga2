@@ -56,6 +56,8 @@ export function soundActions({ wish, visible = true, applied = null, cheer = 'no
 const KEY = 'yoga2.media.wish.v1';
 export const MIC_KEY = 'yoga2.mic.wish.v1'; // issue 1428: the microphone's own, under the camera's
 export const SOUND_KEY = 'yoga2.sound.wish.v1';
+/** Shut as an AI from outside came in: the person is asked anew before each is opened (flow/default-media.js shutOut). On: to be asked. */
+export const ASK_KEYS = { camera: 'yoga2.media.ask.v1', mic: 'yoga2.mic.ask.v1' };
 /** unset: the wish while the person has not said yet (nothing saved). decided: they have said, on or off. */
 export function mediaWishStore(getStorage = () => globalThis.localStorage, key = KEY, unset = true) {
   let wish = Boolean(unset), decided = false, storage = null;
@@ -64,5 +66,7 @@ export function mediaWishStore(getStorage = () => globalThis.localStorage, key =
     get value() { return wish; },
     get decided() { return decided; },
     set(on) { wish = Boolean(on); decided = true; try { storage?.setItem(key, wish ? 'on' : 'off'); } catch { /* in memory only */ } return wish; },
+    /** As before anything was said. */
+    forget() { wish = Boolean(unset); decided = false; try { storage?.removeItem(key); } catch { /* in memory only */ } },
   };
 }

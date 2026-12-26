@@ -18,7 +18,7 @@ test('issue 2150: while another AI may operate the app, a lesson that begins tur
     if (press === 'lesson') media.begun(); else node('stage-play').on.click({ isTrusted: press === 'own' });
     assert.equal(cam.open, opens, `${outside} ${press}`); media.dispose();
   }
-  assert.match(readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'), /setupDefaultMedia\(\{need:[^\n]*outside:\(\)=>outsideIn,[\s\S]*onOpen: on => \{ outsideIn = on; \}/);
+  assert.match(readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'), /setupDefaultMedia\(\{askPerson,need:[^\n]*outside:\(\)=>outsideIn,[\s\S]*onOpen: on => \{ outsideIn = on; \}/);
 });
 
 test('issue 2150: the app\'s own AI is told of with its talk since the switch went on, as REMOTE.md says of everything said', async () => {
@@ -41,7 +41,7 @@ test('issue 2150: 「暫停」 in a lesson another AI began turns no camera on, 
   const press = () => { playing = !playing; node('stage-play').on.click({ isTrusted: true }); }; // the lesson's own listener is the first (coach/lesson/panel.js)
   const media = setupDefaultMedia({ outside: () => true, playing: () => playing, document, wishStore: mediaWishStore(() => kept, undefined, false), micStore: mediaWishStore(() => kept, MIC_KEY), setInterval: () => null, camera: { mediaStatus: cam, async start() { cam.open = true; }, stop() {} }, voice: { mediaStatus: mic, enableListening() { mic.active = true; }, disableListening() {} } });
   media.begun(); press(); assert.equal(cam.open, false, '暫停'); assert.equal(mic.active, false); press(); assert.equal(cam.open, true, '繼續'); media.dispose();
-  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'); assert.match(app, /setupDefaultMedia\(\{[^\n]*playing:\(\)=>state\.playing/); assert.ok(app.indexOf('createLessonPanel({') < app.indexOf('setupDefaultMedia({need'), 'the lesson turns first');
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'); assert.match(app, /setupDefaultMedia\(\{[^\n]*playing:\(\)=>state\.playing/); assert.ok(app.indexOf('createLessonPanel({') < app.indexOf('setupDefaultMedia({askPerson,need'), 'the lesson turns first');
 });
 
 test('issue 2725: what an outside AI takes is said at her side, and her face in the middle stays free on every width', () => {
