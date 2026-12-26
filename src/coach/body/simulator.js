@@ -45,12 +45,15 @@ export function massCentre(positions) {
 /** The parts within TOUCH of the floor: { bone, at (the point on the floor), height }. */
 export function contacts(positions, floor = 0) {
   // Sitting on her heels (嬰兒式) her hips press on her feet, not on the mat: that push reaches the floor under her ankles.
-  const hips = positions('Hips'), heels = mul(add(positions('LeftFoot'), positions('RightFoot')), .5), high = hips[1] - heels[1];
-  const sits = heels[1] - floor < .08 && high > .05 && high < HEEL_SEAT && Math.hypot(hips[0] - heels[0], hips[2] - heels[2]) < .12;
-  if (sits) return onFloor(positions, floor).filter((c) => c.bone !== 'Hips').concat({ bone: 'Hips', name: NAMES.Hips, at: [heels[0], floor, heels[2]], height: 0 });
+  const heels = onHeels(positions, floor); if (heels) return onFloor(positions, floor).filter((c) => c.bone !== 'Hips').concat({ bone: 'Hips', name: NAMES.Hips, at: [heels[0], floor, heels[2]], height: 0 });
   return onFloor(positions, floor);
 }
 const HEEL_SEAT = .2;
+/** Where her heels are while she sits on them, or null. */
+function onHeels(positions, floor) {
+  const hips = positions('Hips'), heels = mul(add(positions('LeftFoot'), positions('RightFoot')), .5), high = hips[1] - heels[1];
+  return heels[1] - floor < .08 && high > .05 && high < HEEL_SEAT && Math.hypot(hips[0] - heels[0], hips[2] - heels[2]) < .12 ? heels : null;
+}
 // A heel presses on the mat behind the ankle, not under it (about a third as far back as the toes' joint is ahead): with the weight over the ankle the ball of the foot
 // carries some too, and no muscle has to hold the foot up.
 const HEEL_BACK = .33;
@@ -344,6 +347,8 @@ export function solve(positions, { weightKg = 55, floor = 0 } = {}) {
 
 /** One moment of a pose: pushes, joints, and the muscles most at work (strongest first). */
 export function simulate(positions, options = {}) {
-  const r = solve(positions, options);
+  // Folded up on her own legs (嬰兒式) her trunk lies on her thighs and her seat on her heels. How much each of them takes is not known (no measured share was
+  // found), and the mat's share under her chest, head and knees hangs on it: worked out without it, the chest took 55 % of it with Luna, 22 % with 阿中 and nothing with 阿橘. So none is told.
+  const r = solve(positions, options); if (onHeels(positions, options.floor ?? 0)) return { ...r, folded: true, muscles: [], stretch: r.stretched.filter((x) => x.percent >= 30) };
   return { ...r, muscles: r.joints.filter((j) => j.percent >= 5).sort((a, b) => b.percent - a.percent), stretch: r.stretched.filter((x) => x.percent >= 30) };
 }
