@@ -1,6 +1,9 @@
 // 麥克風／回音 (docs/MODULES.md, issue 584): the coach's own voice comes back through the microphone. What she
 // said is remembered here (letters only) while its echo can still arrive, and what is heard is compared with it.
 // Its own state (issue 657: it shared echoText and echoTimer with the conversation); timer / cancelTimer are given.
+// A switch turned the other way (issue 2547): 「停止 Full Class」 right after her 「好，開始 Full Class」 is nearly all her own words, but the word that
+// matters she has not said.
+const TURNS=/^(停止|結束|结束|關閉|关闭|關掉|关掉|取消|不要|打開|打开|開啟|开启|開始|开始)(?=.{2})/;
 const letters=text=>String(text).replace(/[^\p{L}\p{N}]/gu,'').toLowerCase();
 /** The words a line of hers tells the person to say: 「可以說「去健身房」，或「回瑜伽館」」, 「準備好可以說開始」. */
 export function toldToSay(line){
@@ -10,11 +13,17 @@ export function toldToSay(line){
 }
 /** What the microphone hears this soon after her line, or that was first heard as a finished word this long after, can still be her voice (ms). */
 export const HER_TAIL=600, FINAL_LAG=1500;
+/** A line of hers is forgotten this long after it ended (ms): the recogniser's final words come 1–2 s after the sound (the full test, 2026-12-14: it was 1.2 s and a
+ *  line the coach had finished came back as the person's). Each line by itself, though she talks on: 「開始 Full Class」 was dropped for a line of 7 s before (issue 2547). */
+const KEPT=3000;
 export class Echo {
   /** offered(): the words the person may say now to choose (the buttons on the screen), which she has just read out herself. */
   constructor({ timer, cancelTimer, offered = () => [], now = () => performance.now() }) { this.offered = offered; this.timer = timer; this.cancelTimer = cancelTimer; this.now = now; this.timerId = null; this.forget(); }
   /** line: the one she says now ({ endedAt }); owed: the words to say that have not come back yet, each with the line that said it. */
-  forget() { this.text = ''; this.told = []; this.owed = new Map(); }
+  forget() { this.lines = []; this.told = []; this.owed = new Map(); }
+  /** Her last 80 letters, of the lines that could still come back at that time. */
+  still(at) { return this.lines.filter(l => at < l.endedAt + KEPT).map(l => l.letters).join('').slice(-80); }
+  get text() { return this.still(this.now()); }
   clear() { if (this.timerId) this.cancelTimer(this.timerId); this.timerId = null; this.forget(); }
   remember(text){
     if(this.timerId)this.cancelTimer(this.timerId);
@@ -22,16 +31,14 @@ export class Echo {
     // straight on (「膝蓋伸長，到舒服就好」 then 「停在這裡」) and the first line's echo came after the second began.
     const line=letters(text);
     if(!this.text)this.forget();
-    this.told=[...this.told,...toldToSay(text)].slice(-24);if(this.line)this.line.endedAt=Math.min(this.line.endedAt,this.now());this.line={endedAt:Infinity};
+    this.told=[...this.told,...toldToSay(text)].slice(-24);if(this.line)this.line.endedAt=Math.min(this.line.endedAt,this.now());this.line={endedAt:Infinity,letters:line};this.lines=[...this.lines.filter(l=>this.now()<l.endedAt+2*KEPT),this.line];
     for(const word of new Set([...this.told,...this.offered().map(letters)]))if(word&&line.includes(word))this.owed.set(word,this.line);
-    this.timerId=null;this.text=((this.text||'')+line).slice(-80);
+    this.timerId=null;
   }
   expire(){
     if(this.line)this.line.endedAt=Math.min(this.line.endedAt,this.now());
     if(this.timerId)this.cancelTimer(this.timerId);
-    // 3 s: the recogniser's final words come 1–2 s after the sound (the full test, 2026-12-14: it was 1.2 s and a
-    // line the coach had finished came back as the person's).
-    this.timerId=this.timer(()=>{this.forget();this.timerId=null;},3000);
+    this.timerId=this.timer(()=>{this.forget();this.timerId=null;},KEPT);
   }
   /** Half or more of the characters are the coach's last lines (while they are remembered). */
   likely(text){
@@ -44,7 +51,7 @@ export class Echo {
    *  the recogniser may cut her own line at its pauses, so while she says it, and just after, it is hers, once. The person
    *  says it when she has finished, or once more. */
   is(text,{since=this.now(),final=false}={}){
-    const value=letters(text),spoken=this.text;
+    const value=letters(text),spoken=this.still(since);
     // Text-only echo filtering is conservative: do not discard a distinct short command.
     if(!value||!spoken)return false;
     if(since>=(this.line?.endedAt??Infinity)+HER_TAIL)return false; // begun when she had finished: the person's, though the words are hers (「我選先做瑜伽暖身」)
@@ -54,6 +61,7 @@ export class Echo {
       if(hers&&final)this.owed.delete(value);
       return hers;
     }
+    const turn=value.match(TURNS)?.[1];if(turn&&!spoken.includes(turn))return false;
     const command=stop||/^(繼續|再一次|慢一點|下一關|回地圖)$/.test(value);
     if(value===spoken||!command&&value.length>=2&&(spoken.includes(value)||value.includes(spoken)))return true;
     // A microphone next to the speaker hears the coach a little wrong (a wrong or simplified

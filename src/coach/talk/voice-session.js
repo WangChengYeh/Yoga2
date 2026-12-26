@@ -4,8 +4,8 @@
 // own state; the conversation holds the three and is the only one that knows them all: each gets, by name, only
 // the conversation's steps it needs (its ports), and says what happened through them (issue 657: they used to be
 // installed on this class and read and wrote one another's fields).
-import { Speaker } from '../../devices/sound-out/speaker.js?v=0.20.83';
-import { Listener, Echo, recognitionMessage, isNoise } from '../../devices/mic/index.js?v=0.20.83';
+import { Speaker } from '../../devices/sound-out/speaker.js?v=0.20.84';
+import { Listener, Echo, recognitionMessage, isNoise } from '../../devices/mic/index.js?v=0.20.84';
 
 export { recognitionMessage, isNoise };
 
@@ -103,6 +103,6 @@ forward('speaker', ['utterance', 'sentence', 'speechKind', 'queuedKind', 'queued
   'primeAudio', 'audioSnapshot', 'retryDropped', 'retryAudio', 'audioFailure', 'dropSpeech', 'cancelSpeech', 'speak']);
 forward('listener', ['wanted', 'recognition', 'listenTimer', 'emptyTurns', 'emptyOnsets', 'onsetOnly', 'inputHistory', 'inputLastEvents', 'inputPhase', 'inputObserved', 'inputCounts', 'inputCapabilities',
   'lastNativeInputAt', 'lastRecognitionError', 'microphoneDiagnostics', 'inputEvent', 'detachRecognition', 'enable', 'disableListening', 'failListening', 'refreshListeningAfterOutput', 'scheduleListen', 'listen']);
-Object.defineProperty(VoiceSession.prototype, 'echoText', { configurable: true, get() { return this.echo.text; }, set(v) { this.echo.text = v; } });
+Object.defineProperty(VoiceSession.prototype, 'echoText', { configurable: true, get() { return this.echo.text; } });
 Object.defineProperty(VoiceSession.prototype, 'echoTimer', { configurable: true, get() { return this.echo.timerId; }, set(v) { this.echo.timerId = v; } });
 for (const [name, to] of [['rememberSpeech', 'remember'], ['expireEcho', 'expire'], ['likelyEcho', 'likely'], ['isEcho', 'is']]) VoiceSession.prototype[name] = function (...a) { return this.echo[to](...a); };
