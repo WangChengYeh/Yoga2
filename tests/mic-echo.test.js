@@ -51,3 +51,22 @@ test('issue 2400: her own words first heard 0.5 s after she ended are still her 
   at = 2700; assert.equal(e.is('先做瑜伽暖身'), false, '0.7 s');
   at = 3500; assert.equal(e.is('先做瑜伽暖身', { since: 2500 }), true, 'it is when the words began that counts, not when they are finished');
 });
+
+test('issue 2547: 「停止 Full Class」 said while she still names it is the person\'s: the stopping or starting is not her word', () => {
+  const e = new Echo(clock()); e.remember('好，開始 Full Class。'); e.remember('Full Class，第 1 堂：基本課程。');
+  for (const said of ['停止 Full Class', '停止full class', '結束 Full Class', 'stop full class', 'Full Class 停止']) assert.equal(e.is(said, { final: true }), false, said);
+  assert.equal(e.is('Full Class'), true, 'her own words still are');
+  e.remember('Full Class 結束，3 堂課都上完了，辛苦了！');
+  assert.equal(e.is('Full Class 結束'), true, 'she said that herself');
+  const off = new Echo(clock()); off.remember('好，Full Class 停了。');
+  assert.equal(off.is('開始 full class', { final: true }), false, 'on again, right after she said that it stopped');
+});
+
+test('issue 2547: each line of hers is forgotten 3 s after it ended, though she talks on', () => {
+  let at = 0; const e = new Echo({ ...clock(), now: () => at });
+  e.remember('好，開始 Full Class。'); at = 2000; e.remember('Full Class，第 1 堂：基本課程。'); at = 4000;
+  assert.equal(e.is('開始 full class', { final: true }), true, '2 s after: it can still come back');
+  at = 6000; e.remember('好，Full Class 停了。'); at = 7000;
+  assert.equal(e.is('開始 full class', { final: true }), false, '5 s after: the person');
+  assert.equal(e.is('開始 full class', { since: 4500, final: true }), true, 'first heard in time: hers, though finished late');
+});
