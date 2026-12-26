@@ -142,7 +142,8 @@ Avatar 的 demo 是獨立的網頁（自己的 renderer、16:9、一開頁就跑
 export default {
   id: 'athlete', venue: 'arena', seconds: 30,
   assets: { audio: 'athlete' },          // public/shows/athlete/audio.mp3
-  says: [[秒, '口白']],                   // 由裝置的語音念
+  says: [[秒, '口白']],                   // 由裝置的語音念；秒是整套（沒剪過）的時間
+  cuts: CUTS,                            // 只放其中幾段時：[[從, 到], …]，也是整套的時間。教練接下來要說什麼、還有幾秒，照這個算（issue 2657）
   async build({ THREE, rig, venue })     // rig：教練的骨架（coach/show/show-rig.js）；venue：已經建好的場地
     → { frame(s, aspect) → { camera: { pos, look, fov }, caption, banner, venue: { t, busy, at } }, dispose() }
 };

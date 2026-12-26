@@ -1,22 +1,22 @@
-import { frontOf } from '../../devices/display/front.js?v=0.20.93';
-import { CALL_WAITS } from '../../devices/platform/sound-session.js?v=0.20.93';
-import { coachIs } from '../model/coaches.js?v=0.20.93';
-import { contextPreference, contextLabel, DEFAULT_CONTEXT_WINDOW } from '../../devices/ai/context-settings.js?v=0.20.93';
-import { APP_VERSION } from '../../release.js?v=0.20.93';
-import { HintSpeechRouter, hintSpeechPreferences } from './hint-speech.js?v=0.20.93';
-import { LocalCoachAI, clearWebFailures } from './local-ai.js?v=0.20.93';
-import { CourseNarrator, freeUntil } from '../lesson/guidance.js?v=0.20.93';
-import { courseFrame } from '../lesson/course.js?v=0.20.93';
-import { holdLeft } from '../watch/pose-rules.js?v=0.20.93';
-import { VoiceSession } from './voice-session.js?v=0.20.93';
-import { createLines } from './lines.js?v=0.20.93';
-import { respondToUtterance, classifyUtterance, requestOf, hurts, unwell, alarming, RESTED, HURT_SAYS, UNWELL_SAYS, UNWELL_YES, UNWELL_NO, howTheyAre, asWritten } from './voice-intents.js?v=0.20.93';
-import { classifyControl, runControl, isYes, reportPending, reportWaits, dropReport, phraseOfCommand, aiPickFor, LEVEL_DONE } from './voice-controls.js?v=0.20.93';
-import { parseMovement, parseLevelPhrase, parseShowPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.20.93';
-import { createMouthMotion } from '../watch/mouth.js?v=0.20.93';
-import { el, all } from '../../devices/display/dom.js?v=0.20.93';
-import { copyText } from '../../devices/display/copy-text.js?v=0.20.93';
-import { inApp } from '../../devices/platform/index.js?v=0.20.93';
+import { frontOf } from '../../devices/display/front.js?v=0.20.94';
+import { CALL_WAITS } from '../../devices/platform/sound-session.js?v=0.20.94';
+import { coachIs } from '../model/coaches.js?v=0.20.94';
+import { contextPreference, contextLabel, DEFAULT_CONTEXT_WINDOW } from '../../devices/ai/context-settings.js?v=0.20.94';
+import { APP_VERSION } from '../../release.js?v=0.20.94';
+import { HintSpeechRouter, hintSpeechPreferences } from './hint-speech.js?v=0.20.94';
+import { LocalCoachAI, clearWebFailures } from './local-ai.js?v=0.20.94';
+import { CourseNarrator, freeUntil } from '../lesson/guidance.js?v=0.20.94';
+import { courseFrame } from '../lesson/course.js?v=0.20.94';
+import { holdLeft } from '../watch/pose-rules.js?v=0.20.94';
+import { VoiceSession } from './voice-session.js?v=0.20.94';
+import { createLines } from './lines.js?v=0.20.94';
+import { respondToUtterance, classifyUtterance, requestOf, hurts, unwell, alarming, RESTED, HURT_SAYS, UNWELL_SAYS, UNWELL_YES, UNWELL_NO, howTheyAre, asWritten } from './voice-intents.js?v=0.20.94';
+import { classifyControl, runControl, isYes, reportPending, reportWaits, dropReport, phraseOfCommand, aiPickFor, LEVEL_DONE } from './voice-controls.js?v=0.20.94';
+import { parseMovement, parseLevelPhrase, parseShowPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.20.94';
+import { createMouthMotion } from '../watch/mouth.js?v=0.20.94';
+import { el, all } from '../../devices/display/dom.js?v=0.20.94';
+import { copyText } from '../../devices/display/copy-text.js?v=0.20.94';
+import { inApp } from '../../devices/platform/index.js?v=0.20.94';
 // The model's own size, as the download it asks for says (#1571: it said 約 2 GB; the files are 0.5, 2.6, 3.2 and 3.5 GB).
 export const downloadSize = bytes => (bytes > 0 ? `約 ${(bytes / 1e9).toFixed(1)} GB` : '檔案很大');
 
@@ -113,6 +113,8 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
     // the count again, and the lesson never came back (the full test's fourth run).
     if(owed&&!stuckTimer)stuckTimer=setTimeout(()=>{stuckTimer=null;if(!owed)return;onRuntime('voice-conversation',{phase:'stuck'});conversation=null;hearing.ended();session.cancelInput();resumeLesson('voice-stuck');},conversationStuckMs);
   }
+  /** The lesson as the app's own AI is told of it: standing still only while she listens and answers, it is going on, not 「暫停中」 (issue 2657). */
+  const lessonNow=()=>conversation?.resume?{...getState(),playing:true}:getState();
   function finishConversation(){
     const resume=conversation?.resume;conversation=null;hearing.ended();clearTimeout(stuckTimer);stuckTimer=null;clearResume();owed=false;
     if(resume&&!document.hidden&&getState().ready&&!getState().playing)conversationDispatch({type:'play',by:'voice-ended'});
@@ -209,7 +211,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
             if(how==='ask')return suggest(text,phrase);
             const run=how==='run'?runPhrase(phrase):null;
             if(run?.done){$('voice-transcript').textContent=`${text} → ${phrase}`;$('voice-transcript').dataset.source='ai';onRuntime('voice-ai-command',{phase:'run',code:phrase});return run.reply;}
-            return ai.ask(text,getState(),currentContext(),currentContext).then(reply=>reply||run?.reply||AI_TOO_SLOW);
+            return ai.ask(text,lessonNow(),currentContext(),currentContext).then(reply=>reply||run?.reply||AI_TOO_SLOW);
           });
         }
         const ruled=runRules(text);
@@ -218,7 +220,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
           if(ruled.intent==='unknown')return hereSays()||(['off','error'].includes(ai.phase)?'我在這裡。可以說「開始」「暫停」，或「去健身房」到別的地方，也可以問我動作要領；完整對話暫時還沒準備好。':'我還在準備，先慢慢來。你可以先問「現在做什麼」或「動作要領」，準備好時再說「開始」。');
           return ruled.reply;
         }
-        const ask=()=>ai.ask(text,getState(),currentContext(),currentContext).then(reply=>reply||ruled.reply);
+        const ask=()=>ai.ask(text,lessonNow(),currentContext(),currentContext).then(reply=>reply||ruled.reply);
         if(ruled.intent!=='unknown'||typeof ai.command!=='function'||String(text).length>40||isYes(text))return ask();
         // The AI may map free speech to one app command. The phone-sized model is
         // often wrong, so it asks first; a yes runs the command through the same rules.
@@ -296,7 +298,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
       const mine=question();return ai.tools(text).then(found=>{
         if(!mine.stands())return mine.drop();
         // Not a movement: in 娛樂模式 the coach only chats (a course command here would surprise).
-        if(!found?.length)return ai.ask(text,getState(),currentContext(),currentContext).then(reply=>reply||'我在這裡。可以叫我走路、轉身、跳舞，或說「回瑜伽館」。');
+        if(!found?.length)return ai.ask(text,lessonNow(),currentContext(),currentContext).then(reply=>reply||'我在這裡。可以叫我走路、轉身、跳舞，或說「回瑜伽館」。');
         if(found.some(s=>s.name==='back_to_practice')){shown('進入瑜伽館','ai');return go.setMode(false);}
         const lv=found.find(s=>LEVEL_TOOLS.includes(s.name));
         if(lv&&play.level){const done=go.level(lv);if(done!=null){shown(describeTool(lv),'ai');return done;}}

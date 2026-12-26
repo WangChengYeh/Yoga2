@@ -40,6 +40,11 @@ export default {
       "arms": 10,
       "forward": 0.7
     },
+    "arms-ahead": {
+      "arms": 88,
+      "forward": 9,
+      "palms": 90
+    },
     "twist-left": {
       "twist": 45.8,
       "arms": 88,
@@ -283,6 +288,14 @@ export default {
         "left": 90,
         "right": -15
       }
+    },
+    "warrior-1-reach": {
+      "from": "warrior-1-ready",
+      "arms": 166.2
+    },
+    "warrior-1-reach-left": {
+      "from": "warrior-1-ready-left",
+      "arms": 166.2
     },
     "squat-ready": {
       "legs": 13
@@ -566,7 +579,7 @@ export default {
           "seconds": 3,
           "pose": "stand",
           "show": "站到墊子中央，雙腳穩穩踩地，讓早晨的呼吸慢慢展開。",
-          "say": "晨光山式，站到中央。"
+          "say": "晨光山式；肩頸傷、高血壓手放胸前。"
         },
         {
           "state": "MOVEMENT",
@@ -1117,8 +1130,8 @@ export default {
         },
         {
           "state": "MOVEMENT",
-          "seconds": 5,
-          "pose": "twist-right",
+          "seconds": 6,
+          "pose": ["arms-ahead", "twist-right"],
           "show": "吸氣，雙手往前平舉、脊椎拉長；吐氣，慢慢往右轉。",
           "say": "雙手往前平舉，吐氣往右轉。"
         },
@@ -1145,8 +1158,8 @@ export default {
         },
         {
           "state": "MOVEMENT",
-          "seconds": 5,
-          "pose": "twist-left",
+          "seconds": 6,
+          "pose": ["arms-ahead", "twist-left"],
           "show": "換另一邊：吸氣，雙手往前平舉、脊椎拉長；吐氣，慢慢往左轉。",
           "say": "換邊，雙手平舉，吐氣往左轉。"
         },
@@ -1228,8 +1241,8 @@ export default {
         },
         {
           "state": "MOVEMENT",
-          "seconds": 5,
-          "pose": "twist-right",
+          "seconds": 6,
+          "pose": ["arms-ahead", "twist-right"],
           "show": "吸氣，雙手往前平舉，脊椎往上拉長。吐氣，從胸口往右轉，骨盆朝前。",
           "say": "雙手往前平舉，吐氣往右轉。"
         },
@@ -1256,8 +1269,8 @@ export default {
         },
         {
           "state": "MOVEMENT",
-          "seconds": 5,
-          "pose": "twist-left",
+          "seconds": 6,
+          "pose": ["arms-ahead", "twist-left"],
           "show": "吸氣，雙手往前平舉，脊椎往上拉長。吐氣，從胸口往左轉，骨盆朝前。",
           "say": "雙手往前平舉，吐氣往左轉。"
         },
@@ -1339,8 +1352,8 @@ export default {
         },
         {
           "state": "MOVEMENT",
-          "seconds": 4,
-          "pose": "twist-left",
+          "seconds": 6,
+          "pose": ["arms-ahead", "twist-left"],
           "show": "吸氣，雙手往前平舉；吐氣，從胸口向左轉，雙手跟著轉。",
           "say": "雙手往前平舉，吐氣向左轉。"
         },
@@ -1360,8 +1373,8 @@ export default {
         },
         {
           "state": "MOVEMENT",
-          "seconds": 4,
-          "pose": "twist-right",
+          "seconds": 6,
+          "pose": ["arms-ahead", "twist-right"],
           "show": "再吸氣，雙手往前平舉；吐氣，從胸口向右轉，雙手跟著轉。",
           "say": "雙手往前平舉，吐氣向右轉。"
         },
@@ -1764,12 +1777,12 @@ export default {
           "seconds": 3,
           "pose": "warrior-1-ready",
           "show": "右腳往前一大步，兩腳左右留一個髖寬才站得穩；左腳尖斜朝外約 45 度。",
-          "say": "右腳往前站穩。"
+          "say": "右腳往前；高血壓手放胸前。"
         },
         {
           "state": "MOVEMENT",
-          "seconds": 4,
-          "pose": "warrior-1",
+          "seconds": 6,
+          "pose": ["warrior-1-reach", "warrior-1"],
           "show": "吸氣時雙手向上延伸，吐氣彎曲前膝，進入戰士一式。",
           "say": "雙手上舉，彎曲前膝。"
         },
@@ -1796,8 +1809,8 @@ export default {
         },
         {
           "state": "MOVEMENT",
-          "seconds": 4,
-          "pose": "warrior-1-left",
+          "seconds": 6,
+          "pose": ["warrior-1-reach-left", "warrior-1-left"],
           "show": "換另一邊：吸氣時雙手向上延伸，吐氣彎曲前膝，進入戰士一式。",
           "say": "換另一邊，雙手上舉，彎曲前膝。"
         },
@@ -2095,7 +2108,7 @@ export default {
       "name": "三角式",
       "english": "Triangle Pose",
       "description": "雙腳大開，雙腿打直，身體從髖部往側邊延伸，雙手上下一直線。",
-      "breath": "吸氣拉長側腰，吐氣加深側彎",
+      "breath": "吸氣拉長兩側腰，吐氣從髖往側邊延伸",
       "hold": 25,
       "muscle": "側腰和核心、肩膀手臂、臀中肌和大腿、頸部",
       "caution": "雙腿伸直但不鎖膝；手輕放小腿或磚塊，不硬壓；背不拱、臀部不往後推，胸口朝前；脖子不舒服就看前方，不抬頭；高血壓看地板、上手不舉高，頭暈就停。",

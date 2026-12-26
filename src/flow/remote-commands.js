@@ -3,17 +3,17 @@
 // The person agreed that everything goes to the AI that is connected, the camera's picture too (devices/platform/ai-consent.js). Not here, on purpose:
 // turning the camera on and taking away what is theirs (asked for; the person's own press does it: remote-things.js), the press on 回報問題 (it uploads publicly; fill_report writes its line), anything that deletes or uploads the person's things, keys and
 // passwords, the server's own switch.
-import { playGuide } from './remote-guide.js?v=0.20.93';
-import { HAPPENS } from './remote-speech.js?v=0.20.93';
-import { THING_KINDS } from './remote-things.js?v=0.20.93';
-import { COACH_TOOLS, LEVEL_TOOLS, describeTool, parseShowPhrase } from '../coach/talk/coach-tools.js?v=0.20.93';
-import { SETTINGS } from './remote-menu.js?v=0.20.93';
-import { PACK_MAX_BYTES } from '../courses/pack.js?v=0.20.93';
-import { PART } from './remote-packs.js?v=0.20.93';
-import { PIECE, PARTS } from './remote-coach.js?v=0.20.93';
-import { ALL_PLACES, PLACED_PARTS } from '../coach/lesson/pose-places.js?v=0.20.93';
-import { JOINTS, TOWARD } from '../coach/lesson/adjust.js?v=0.20.93';
-import { SPEEDS } from '../coach/lesson/course.js?v=0.20.93';
+import { playGuide } from './remote-guide.js?v=0.20.94';
+import { HAPPENS } from './remote-speech.js?v=0.20.94';
+import { THING_KINDS } from './remote-things.js?v=0.20.94';
+import { COACH_TOOLS, LEVEL_TOOLS, describeTool, parseShowPhrase } from '../coach/talk/coach-tools.js?v=0.20.94';
+import { FORGOTTEN, SETTINGS } from './remote-menu.js?v=0.20.94';
+import { PACK_MAX_BYTES } from '../courses/pack.js?v=0.20.94';
+import { PART } from './remote-packs.js?v=0.20.94';
+import { PIECE, PARTS } from './remote-coach.js?v=0.20.94';
+import { ALL_PLACES, PLACED_PARTS } from '../coach/lesson/pose-places.js?v=0.20.94';
+import { JOINTS, TOWARD } from '../coach/lesson/adjust.js?v=0.20.94';
+import { SPEEDS } from '../coach/lesson/course.js?v=0.20.94';
 
 const none = { type: 'object', properties: {}, additionalProperties: false };
 const takes = (properties, required = Object.keys(properties)) => ({ type: 'object', properties, required, additionalProperties: false });
@@ -68,7 +68,7 @@ const GROUPS = [
     ['start_tour', 'Tour：從第 1 關每一關走一次。', none], ['stop_tour', '停止 Tour。', none],
     ['start_full_class', 'Full Class：在瑜伽館一堂接一堂上完每堂課（選單裡的同一個名字；以前叫 Yoga）。', none], ['stop_full_class', '停止 Full Class。', none],
     ['get_settings', '選單裡全部的設定：名稱、現在的值、可以選哪些、是什麼。', none],
-    ['set_setting', '改一個設定，跟使用者自己改一樣，會記住。name 和 value 用 get_settings 裡的；開關是 on、off。', takes({ name: { type: 'string', enum: Object.keys(SETTINGS) }, value: { type: 'string', minLength: 1, maxLength: 20 } })],
+    ['set_setting', '改一個設定，跟使用者自己改一樣；會不會記住，看 get_settings 的 remembered（false：換課程或重新打開 App 就回到原來的）。name 和 value 用 get_settings 裡的；開關是 on、off。', takes({ name: { type: 'string', enum: Object.keys(SETTINGS) }, value: { type: 'string', minLength: 1, maxLength: 20 } })],
     ['get_performance', '效能：3D、相機、辨識姿勢每秒幾次，App 用掉的 CPU 和 GPU 時間（估算），顯示卡記憶體，手機多熱，錯誤紀錄。拿不到的會寫 null 和原因，不會猜。', none],
     ['fill_report', '幫使用者把「回報問題」填好：選單會打開，note 是發生什麼事（一行，會變成公開 issue 的標題，不要寫個人資料）。不會送出：請使用者看過，自己按「回報問題」，才會連同日誌和螢幕照公開上傳到 GitHub。', takes({ note: { type: 'string', minLength: 1, maxLength: 80 } })],
     ['get_report', '「回報問題」現在填的那一行、是不是正在傳送、畫面上寫的結果。', none],
@@ -209,7 +209,8 @@ export function createRemoteCommands(app, { pause = ms => new Promise(done => se
     pause() { const waits = app.levels()?.tourWait?.(true), said = show('show_pause'); if (said) return did(said); if (waits) { if (app.inLesson()) app.lesson.dispatch({ type: 'pause', by: 'remote' }); return did('停下來了。'); } if (!app.inLesson()) return no(NO_LESSON); app.lesson.dispatch({ type: 'pause', by: 'remote' }); return did('停下來了。'); },
     repeat: () => lesson({ type: 'repeat' }, '這個動作再做一次。'),
     restart: () => lesson({ type: 'restart' }, '從頭開始。'),
-    seek: ({ seconds }) => lesson({ type: 'seek', time: seconds }, `跳到第 ${seconds} 秒。`),
+    // Past its end it said 「跳到第 36000 秒」, and the lesson was over (issue 2657).
+    seek({ seconds }) { const lasts = app.inLesson() ? app.state().lesson?.duration : null; return seconds > lasts && lasts ? { ok: false, why: 'arguments', error: `這堂課只有 ${Math.floor(lasts)} 秒，還在原來的地方。` } : lesson({ type: 'seek', time: seconds }, `跳到第 ${seconds} 秒。`); },
     speed({ rate }) { app.lesson.dispatch({ type: 'speed', speed: rate, by: 'remote' }); return did(`速度 ${rate} 倍。`); },
     open_menu() { app.menu.open(); return did('選單打開了。'); },
     close_menu() { app.menu.close(); return did('選單關上了。'); },
@@ -218,7 +219,7 @@ export function createRemoteCommands(app, { pause = ms => new Promise(done => se
     fill_report({ note }) { const r = app.report.fill(note); return r.ok ? did('填好了，還沒送出。請使用者看過，自己按「回報問題」才會公開送出。', app.report.now()) : no(r.why); },
     get_report: () => did('', app.report.now()),
     get_settings: () => did('', app.settings.all()),
-    set_setting({ name, value }) { const r = app.settings.set(name, value); return r.ok ? did(`「${name}」現在是 ${r.value}。`, { name, value: r.value }) : { ok: false, why: 'arguments', error: r.error }; },
+    set_setting({ name, value }) { const r = app.settings.set(name, value); return r.ok ? did(`「${name}」現在是 ${r.value}。${FORGOTTEN.includes(name) ? '不會記住：換課程或重新打開 App 就回到原來的。' : ''}`, { name, value: r.value }) : { ok: false, why: 'arguments', error: r.error }; },
     get_performance: () => did('', app.performance.now()),
     performance_mark({ action }) { app.performance.mark(action); return did(action === 'reset' ? '清掉了，重新算。' : '記成基準了。'); },
     be_quiet() { app.quiet(); return did('好，不講了。'); },

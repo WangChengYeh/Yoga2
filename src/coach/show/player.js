@@ -1,19 +1,19 @@
 // 教練層・表演 (docs/MODULES.md): one show playing. The rig takes the coach, the show's shots take the stage camera,
 // its music goes to the sound-out device, its subtitle to the display's bottom bar. It knows nothing about levels:
 // the flow (play-levels.js) tells it which show and venue, and asks whether it is over.
-import { createArrival, BODY_MS } from './arrive.js?v=0.20.93';
-import { named } from '../../show-kit/name.js?v=0.20.93';
-import { reducedMotion } from '../../devices/display/motion.js?v=0.20.93';
+import { createArrival, BODY_MS } from './arrive.js?v=0.20.94';
+import { named } from '../../show-kit/name.js?v=0.20.94';
+import { reducedMotion } from '../../devices/display/motion.js?v=0.20.94';
 import * as THREE from 'three';
-import { seesHer, HER, lineIsClear, solids } from '../../show-kit/sight.js?v=0.20.93';
-import { followHalves } from '../lesson/rig.js?v=0.20.93';
-import { createShowRig } from './show-rig.js?v=0.20.93';
-import { showDistance, SHOW_MAX_SPAN, EYES_OVER_HEAD, CROWN_OVER_HEAD, leastShift } from '../../devices/stage-camera/index.js?v=0.20.93';
-import { onDocument } from '../../devices/touch/index.js?v=0.20.93';
-import { versioned } from '../../versioned.js?v=0.20.93';
-import { fromPack } from '../../show-kit/packed.js?v=0.20.93';
-import { createSlots } from '../../devices/bars/index.js?v=0.20.93';
-import { createWalkAside, reach } from './walk-aside.js?v=0.20.93';
+import { seesHer, HER, lineIsClear, solids } from '../../show-kit/sight.js?v=0.20.94';
+import { followHalves } from '../lesson/rig.js?v=0.20.94';
+import { createShowRig } from './show-rig.js?v=0.20.94';
+import { showDistance, SHOW_MAX_SPAN, EYES_OVER_HEAD, CROWN_OVER_HEAD, leastShift } from '../../devices/stage-camera/index.js?v=0.20.94';
+import { onDocument } from '../../devices/touch/index.js?v=0.20.94';
+import { versioned } from '../../versioned.js?v=0.20.94';
+import { fromPack } from '../../show-kit/packed.js?v=0.20.94';
+import { createSlots } from '../../devices/bars/index.js?v=0.20.94';
+import { createWalkAside, reach } from './walk-aside.js?v=0.20.94';
 
 // A show with sound waits for a tap when there has been none since the page loaded (issue 337): the
 // phone plays no sound before one. Web Audio already running, or any tap before, and it starts at once.
@@ -33,12 +33,24 @@ export const SHOW_READY_WAIT = 4000;
 export const SHOW_GETTING_READY = '準備中…';
 // Two frames: the one that draws the words, and the one after it (the first may come before they are laid out).
 const painted = () => new Promise(r => { const f = globalThis.requestAnimationFrame; if (typeof f !== 'function') return r(); f(() => f(() => r())); setTimeout(r, 200); });
-export function showEndHold({ now, until, speaking, quietSince }, { wait, breath } = SHOW_END) {
-  if (now < until) return { done: false, quietSince: null };
+/** looking: the person has a picture of the show open (the photo from the tower): it is looked at and kept first (issue 2645). */
+export function showEndHold({ now, until, speaking, quietSince, looking = false }, { wait, breath } = SHOW_END) {
+  if (now < until || looking) return { done: false, quietSince: null };
   if (speaking && now < until + wait) return { done: false, quietSince: 0 };          // 0: talking, seen after the end
   if (quietSince == null) return { done: true, quietSince: null };                    // she was not talking at the end
   const since = quietSince || now;
   return { done: now - since >= breath || now >= until + wait + breath, quietSince: since };
+}
+
+const LATE = 1.5; // s: a line whose second is so little past is still said
+/**
+ * When the routine's second `at` comes in a show played in parts (its `cuts`: [[from, to], …]; none: all of it), in seconds of the show; null: in a part
+ * left out. A part that begins right after it says it as it begins (frame()).
+ */
+export function playedAt(cuts, at) {
+  if (!cuts) return at;
+  let played = 0; for (const [from, to] of cuts) { if (at < to) return from - at < LATE ? played + Math.max(0, at - from) : null; played += to - from; }
+  return null;
 }
 
 /** The lesson before a show goes on is over: done() each frame, true once her last words of it are said and a breath after. */
@@ -359,7 +371,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       if (hall) place?.update?.(hall);
       // The announcer's lines at their seconds of the routine (spoken by the device).
       const says = theShow.says || []; playing.at = hall ? hall.t : null;
-      while (hall && playing.said < says.length && hall.t >= says[playing.said][0]) { if (playing.held == null && hall.t - says[playing.said][0] < 1.5) sayInTurn(named(says[playing.said][1])); playing.said++; }   // in turn: one never cuts the one before
+      while (hall && playing.said < says.length && hall.t >= says[playing.said][0]) { if (playing.held == null && hall.t - says[playing.said][0] < LATE) sayInTurn(named(says[playing.said][1])); playing.said++; }   // in turn: one never cuts the one before
       // The show's coordinates are the venue's; the venue sits shifted so its mat is at the origin.
       const ox = place?.mat?.x || 0, oz = place?.mat?.z || 0;
       // The show's own shot, near enough to her; then what the person changed, round her eyes as everywhere (stageCamera.laid).
@@ -385,7 +397,10 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     },
 
     /** Its lines still to come: [{ in_seconds, text }] (flow/remote-speech.js). */
-    get coming() { return playing?.at == null ? [] : (show()?.says || []).slice(playing.said).map(([at, text]) => ({ in_seconds: Math.max(0, Math.round((at - playing.at) * 10) / 10), text: named(text) })); },
+    get coming() {
+      if (playing?.at == null) return []; const { says = [], cuts } = show() || {}, now = playedAt(cuts, playing.at) ?? 0;
+      return says.slice(playing.said).map(([at, text]) => [playedAt(cuts, at), text]).filter(([at]) => at !== null).map(([at, text]) => ({ in_seconds: Math.max(0, Math.round((at - now) * 10) / 10), text: named(text) }));
+    },
 
     // The show ends and the lesson begins where it left her (the person, 2026-12-11: 「表演完的地方就要剛好有
     // 瑜伽墊，就立刻做起瑜伽，要很自然的從表演轉換成瑜伽」). leave() stops the show and says where she stood and
