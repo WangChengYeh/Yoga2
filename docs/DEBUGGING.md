@@ -106,7 +106,7 @@ App 裡的網頁不能下載檔案（人，2026-12-12：「ZIP 無法下載」�
 
 螢幕照拍不成（html2canvas 拋錯）時，包裡只有診斷資料，原因寫在 captureErrors；若瀏覽器整個程序被終止，JS catch 無法完成打包，需重開後再按一次。
 
-`runtime` 包含目前與前一次最多各 32 筆事件，近期紀錄存於本機 localStorage；只留 allowlist 的階段、錯誤名稱／類別、來源檔名、行列與時間。全域 error／unhandledrejection 只記錄結構化線索，記憶體相關字串僅標為 hint，不代表已證實記憶體不足。不留原始訊息、stack、對話或影像；載入進度去重，避免頻繁同步寫入。儲存被拒／損壞不阻擋網站，診斷標明 persistence。
+`runtime` 包含目前與前一次最多各 300 筆事件；滿了先丟最舊的瑣碎事件（點擊、聲音、網路這類一直來的，`FREQUENT`），關卡、載入和失敗最後才丟，最近 60 筆都留著，丟了幾筆寫在 `dropped`；近期紀錄存於本機 localStorage；只留 allowlist 的階段、錯誤名稱／類別、來源檔名、行列與時間。全域 error／unhandledrejection 只記錄結構化線索，記憶體相關字串僅標為 hint，不代表已證實記憶體不足。不留原始訊息、stack、對話或影像；載入進度去重，避免頻繁同步寫入。儲存被拒／損壞不阻擋網站，診斷標明 persistence。
 
 `previousSessionUnclean` 只表示上一筆前景活動紀錄沒等到正常離開／背景事件。強制關閉、系統回收、重新載入或崩潰都可能缺最後事件；反之，背景先記成 inactive 再被終止也不一定有未正常標記。因此不能用它確診 crash，更無法代替 OS crash dump。另記錄 WebGL context loss、AI phase／code、語音 phase／code、手動課程控制及開始擷取，供比對時間。
 
