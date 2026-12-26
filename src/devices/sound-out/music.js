@@ -27,10 +27,13 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
   // pauses the AudioContext when the microphone or another sound takes over (state suspended or
   // interrupted). It is started again at once, and on any later tap; a soundtrack asked for meanwhile
   // waits and starts at the show's own time as soon as it runs again.
+  // In the iPhone app a sound needs no tap: a clock that a call has stopped for good (interrupted) is left, and a new one goes on (issue 2526).
+  const free = Boolean(w?.webkit?.messageHandlers?.yoga2Speech);
   let ran = false, hersAt = -Infinity; const waiting = new Set(), AFTER_HER = 1500;
   // When, and whether at all, is decided in floor.js: never while she speaks, and only if a soundtrack wants it.
+  const renewed = new Set();     // soundtracks that have to come over to a new clock
   const following = new Set();   // soundtracks playing: after a stop they go on at the show's time
-  floor.clock({ state: () => ctx?.state || 'closed', start: () => { try { ctx.resume?.()?.catch?.(() => {}); } catch {} } });
+  floor.clock({ state: () => ctx?.state || 'closed', start: () => { try { ctx.resume?.()?.catch?.(() => {}); } catch {} }, ...(free ? { renew() { const old = ctx; ctx = null; if (!context()) { ctx = old; return; } onRuntime('sound', { phase: 'renewed', code: ctx.state }); try { old?.close?.()?.catch?.(() => {}); } catch {} for (const f of [...renewed]) f(); if (ctx.state === 'running') for (const f of [...waiting]) f(); } } : {}) });
   // A show is being built and will want its music: the clock runs before it begins. Asked for only at the first second, it
   // waits for her on a phone that has paused it, and a show where she talks from the start (看房) could be long over.
   let soonUntil = 0; const clockNow = () => (w?.performance || globalThis.performance).now();
@@ -42,7 +45,8 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
     if (!ctx && typeof C === 'function') {
       try { ctx = new C(); } catch { ctx = null; }
       if (ctx) {
-        const changed = () => {
+        const mine = ctx, changed = () => {
+          if (ctx !== mine) return; // one that was left
           if (ctx.state === 'running') { ran = true; for (const f of [...waiting]) f(); for (const f of following) f(); }
           else if (ran) { onRuntime('sound', { phase: 'context', code: ctx.state }); revive(); }
         };
@@ -156,7 +160,8 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
   // currentTime, removeAttribute/load to end it). Decoding takes a moment: it starts at the show's time then.
   function track(src, at, mine, loop = false, name = '') {
     let buffer = null, node = null, offset = 0, began = 0, want = true, ended = false;
-    const gain = ctx.createGain(); gain.gain.value = muted ? 0 : 1; gain.connect(ctx.destination); gains.add(gain);
+    let gain = null; const plug = () => { if (gain) { gains.delete(gain); try { gain.disconnect(); } catch {} } gain = ctx.createGain(); gain.gain.value = muted ? 0 : 1; gain.connect(ctx.destination); gains.add(gain); }; plug();
+    const over = () => { node = null; plug(); if (want && buffer && !ended) waiting.add(later); }; renewed.add(over);
     const later = () => { waiting.delete(later); offset = Math.max(0, at()); start(); };
     const start = () => {
       if (!buffer || node || ended || !want) return;
@@ -175,7 +180,7 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
       get currentTime() { return node ? ctx.currentTime - began : offset; },
       set currentTime(t) { const was = Boolean(node); halt(); offset = Number(t) || 0; if (was) start(); },
       set muted(on) { gain.gain.value = on ? 0 : 1; },
-      removeAttribute() { ended = true; following.delete(follow); waiting.delete(later); halt(); try { gain.disconnect(); } catch {} gains.delete(gain); },
+      removeAttribute() { ended = true; renewed.delete(over); following.delete(follow); waiting.delete(later); halt(); try { gain.disconnect(); } catch {} gains.delete(gain); },
       load() {},
     };
     const fetchIt = tries => decode(src)
