@@ -17,6 +17,9 @@ function person(kind) { const J = (gs) => mergeGeometries(gs.map((g) => (g.index
 export function flagsFor(people, flags, random) {
   const out = Array(people).fill(null); for (let i = 0; i < flags; i++) { const p = Math.floor(random() * people); out[p] ??= [0xd62f3f, 0xffffff, 0x2352a8, 0xf2c230, 0x2a9a5a][i % 5]; } return out;
 }
+/** The crowd before all else (issue 2554): thousands of people are more than the Pixel 7's chip (Mali) holds for one picture, so it puts what is drawn aside half-way,
+ *  and what stood in front by then lost its smooth edges: dark teeth round her and the mat. Drawn after the crowd they are whole; no slower on the phone. */
+export function crowdFirst(scene) { for (const o of scene.children) if (o.isInstancedMesh) o.renderOrder = -1; }
 export async function buildArena(scene, renderer, { canvasTexture, time, rings = 14 }) {
   await load({ tex: ['brushed_concrete'], models: [] }); await light(renderer, scene, 'photo_studio_loft_hall', .16); const r = rnd(42);
   const std = (o) => new THREE.MeshStandardMaterial({ roughness: .8, ...o }), M = { conc: mat('brushed_concrete', { color: 0x6a7488, plain: 0x141b2b }), dark: std({ color: 0x161d2c }), navy: std({ color: 0x14295a, roughness: .7 }), white: std({ color: 0xe8ecf4, roughness: .6 }), steel: std({ color: 0xaab4c4, roughness: .35, metalness: .75 }), truss: std({ color: 0x59657c, roughness: .4, metalness: .6, emissive: 0x0c1220 }), wood: std({ color: 0xc9a46a }), mat: std({ color: 0x2a63b8 }), red: std({ color: 0xc23a3a }), black: std({ color: 0x0c0e12, roughness: .5 }) };
@@ -50,5 +53,6 @@ export async function buildArena(scene, renderer, { canvasTexture, time, rings =
   bx('mat', 5, .2, 8, 14, -.8, 3.8); for (const [h, z] of [[1.6, 3], [2.4, 4.6]]) { tube('wood', [12.8, h, z], [15.2, h, z], .022, 10); for (const x of [12.8, 15.2]) { tube('steel', [x, -.7, z], [x, h, z], .035); tube('steel', [x, h - .05, z], [x + Math.sign(x - 14) * 1.6, -.7, z + 1.2], .008, 5); tube('steel', [x, h - .05, z], [x + Math.sign(x - 14) * 1.6, -.7, z - 1.2], .008, 5); } }
   bx('mat', 12, .06, 1, -13, -.86, 6); add('red', new THREE.BoxGeometry(.95, .28, 1.2, 4, 4, 4).rotateZ(.06).translate(-14, .28, 6)); tube('steel', [-14, -.8, 6], [-14, .2, 6], .1); bx('navy', 2.5, .4, 2.2, -17, -.7, 6); bx('wood', 1.2, .16, .6, -12.4, -.78, 6); bx('steel', .5, .5, .5, 9, -.65, -5.6); add('white', new THREE.CylinderGeometry(.28, .12, .16, 24).translate(9, -.32, -5.6)); for (const [x, z] of [[-9.8, -5.5], [9.9, 6.8], [-9.9, 5.2]]) { bx('navy', .3, .34, .5, x, -.73, z, .4); add('steel', new THREE.CylinderGeometry(.035, .035, .22, 12).translate(x + .4, -.79, z)); }
   for (const [m, gs] of Object.entries(bag)) { const q = new THREE.Mesh(mergeGeometries(gs), M[m]); q.castShadow = m !== 'truss' && m !== 'black'; q.receiveShadow = true; scene.add(q); }
+  crowdFirst(scene);
   return { seats: full.map((i) => { const [th, rad, y] = seats[i]; return [Math.sin(th) * (rad - .2), y + .6, Math.cos(th) * (rad - .2)]; }) };
 }
