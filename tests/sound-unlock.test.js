@@ -214,3 +214,32 @@ test('issue 1981: an iPhone stops the music\'s clock while she speaks: no 「開
   // Her answer to a question while the show waits: nothing asks for its sound until she is done (issue 2050).
   sound.stop?.(); hers = true; assert.equal(sound.blocked, false); hers = false; now += 100; sound.play('./shows/gym/audio.m4a', { at: () => 2 }); await tick(); assert.equal(sound.blocked, false, 'just after her answer: no button for a moment'); now += 1600; assert.equal(sound.blocked, true);
 });
+
+// A phone call (issue 2526): iPhone stops the page's sound; a start during the call does nothing.
+function callable({ app = true } = {}) {
+  const made = [], w = fakeWindow(); let inCall = false, stuck = false;
+  class AC { constructor() { this.state = inCall ? 'interrupted' : 'running'; this.currentTime = 0; this.destination = {}; this.resumes = 0; this.started = []; made.push(this); } resume() { this.resumes++; if (!inCall && !stuck) this.set('running'); return Promise.resolve(); } close() { this.state = 'closed'; return Promise.resolve(); } set(s) { this.state = s; this.onstatechange?.(); } createGain() { return { gain: { value: 1 }, connect() {}, disconnect() {}, context: this }; } createBuffer() { return {}; } decodeAudioData(b, ok) { ok({ duration: 30 }); } createBufferSource() { const c = this; return { connect() {}, start(_, o) { c.started.push(o); }, stop() {} }; } }
+  w.AudioContext = AC; w.fetch = async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) }); if (app) w.webkit = { messageHandlers: { yoga2Speech: {} } };
+  return { w, made, call(on) { inCall = on; if (on) made.at(-1).set('interrupted'); }, stick(on) { stuck = on; } };
+}
+const calm = async (t, ms) => { for (let i = 0; i < ms; i += 50) { t.mock.timers.tick(50); await Promise.resolve(); await Promise.resolve(); } };
+
+test('issue 2526: a call stops the music, and a start during it does nothing: when the call is over the music goes on by itself, at the show\'s time, on the same clock if it runs again', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] }); let clock = 0; const p = callable(), floor = createFloor({ now: () => clock }), sound = setupSoundUnlock({ window: p.w, floor, load: p.w.fetch }), go = async ms => { for (let i = 0; i < ms; i += 50) { clock += 50; await calm(t, 50); } };
+  sound.unlock(); let at = 3; sound.play('a.mp3', { at: () => at }); await go(300); assert.deepEqual(p.made[0].started.slice(-1), [3]);
+  p.call(true); await go(900); assert.ok(p.made.at(-1).state === 'interrupted'); const during = p.made.length; at = 20; p.call(false); await go(5000);
+  assert.equal(p.made.at(-1).state, 'running', 'nobody tapped'); assert.ok(p.made.length <= during + 1); assert.equal(sound.last.state, 'playing'); sound.stop();
+});
+test('issue 2526: a clock the phone never gives back is left for a new one, and the soundtrack comes over to it; in a browser, where that takes a tap, none is made', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  for (const app of [true, false]) {
+    let clock = 0; const p = callable({ app }), floor = createFloor({ now: () => clock }), sound = setupSoundUnlock({ window: p.w, floor, load: p.w.fetch }), go = async ms => { for (let i = 0; i < ms; i += 50) { clock += 50; await calm(t, 50); } };
+    sound.unlock(); let at = 1; sound.play('a.mp3', { at: () => at }); await go(300); p.stick(true); p.made[0].set('interrupted'); at = 12; await go(12000);
+    if (app) { assert.equal(p.made.length, 2); assert.equal(p.made[0].state, 'closed'); assert.deepEqual(p.made[1].started, [12]); assert.equal(sound.last.state, 'playing'); } else { assert.equal(p.made.length, 1); assert.ok(p.made[0].resumes >= 3, 'asked again and again'); }
+    sound.stop();
+  }
+});
+test('issue 2526: the retries wait for her, and she does not wait for them', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] }); let clock = 0, hers = false, starts = 0; const floor = createFloor({ talking: () => hers, now: () => clock }); floor.clock({ state: () => 'interrupted', start: () => { starts++; } }); floor.wants(() => true);
+  const go = async ms => { for (let i = 0; i < ms; i += 50) { clock += 50; await calm(t, 50); } }; floor.wake(); await go(700); assert.equal(starts, 1); await go(1200); const before = starts; assert.ok(before >= 2); assert.equal(floor.settles, 0, 'a sentence begins at once'); hers = true; await go(9000); assert.equal(starts, before); hers = false; await go(9000); assert.ok(starts > before);
+});
