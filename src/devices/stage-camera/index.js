@@ -131,7 +131,7 @@ export function createStageCamera({ camera, controls = null }) {
       if (side !== undefined) { goal.turn = side; if (goal.distance > FAR) goal.distance = farFor(WHOLE, fov); goal.up = Math.max(-10, Math.min(25, goal.up)); }
       if (name === 'closeup') { goal.up = 0; goal.distance = farFor(faceHigh(camera.aspect), fov); } if (name === 'whole') { goal.up = Math.max(0, Math.min(10, goal.up)); goal.distance = farFor(WHOLE, fov); }
       for (const [k, v] of Object.entries(asked)) if (Number.isFinite(v)) goal[k] = v;
-      goal.turn = ((goal.turn + 180) % 360 + 360) % 360 - 180; goal.up = Math.max(-80, Math.min(89, goal.up)); goal.distance = Math.max(REACH.nearest, Math.min(Math.max(reach, goes), goal.distance));
+      goal.turn = ((goal.turn + 180) % 360 + 360) % 360 - 180; goal.up = Math.max(-80, Math.min(89, goal.up)); goal.distance = Math.max(REACH.nearest, Math.min(Math.max(reach, goes, closer < 1 ? was.distance : 0), goal.distance)); // farther is never nearer: how far the town goes changes with what is looked at, and from its farthest she came nearer each time
       if (was === own) this.person.held.change(goal, fov);
       else this.person.hold(createHeldShot({ heading: () => whom()?.heading ?? 0, from: { az: at.turn * Math.PI / 180 + whom().heading, el: at.up * Math.PI / 180, r: at.distance }, goal, fov, still }));
       return true;
