@@ -1,9 +1,9 @@
-import { APP_VERSION } from '../release.js?v=0.20.87';
-import { pairedFrame, viewportDiagnostics, reportFiles, reportIsLocal } from './report-core.js?v=0.20.87';
-import { nativeSaver, saveFile, savedMessage } from '../devices/platform/save-file.js?v=0.20.87';
-import { staleFiles } from '../versioned.js?v=0.20.87';
-import { el } from '../devices/display/dom.js?v=0.20.87';
-import { hostHeaders, createHost, HOST_FILE, saidBy, untilAnswer } from '../devices/net/host.js?v=0.20.87';
+import { APP_VERSION } from '../release.js?v=0.20.88';
+import { pairedFrame, viewportDiagnostics, reportFiles, reportIsLocal } from './report-core.js?v=0.20.88';
+import { nativeSaver, saveFile, savedMessage } from '../devices/platform/save-file.js?v=0.20.88';
+import { staleFiles } from '../versioned.js?v=0.20.88';
+import { el } from '../devices/display/dom.js?v=0.20.88';
+import { hostHeaders, createHost, HOST_FILE, saidBy, untilAnswer } from '../devices/net/host.js?v=0.20.88';
 
 /** The window the screenshot's copy is laid out in: the stage's own size on screen, never the keyboard-shortened window. */
 export const stageWindow=rect=>({windowWidth:Math.round(rect.width),windowHeight:Math.round(rect.height)});
