@@ -1,4 +1,4 @@
-# Yoga Avatar 3D City (Yoga2) apps: Mac, iPhone, Android, Windows
+# Yoga 3D City (Yoga2) apps: Mac, iPhone, Android, Windows
 
 ## The local AI: the system's own AI, then Gemma 4 E2B (2026-12-10)
 
@@ -260,6 +260,6 @@ building downloaded.
 
 ## Name
 
-The name everywhere a person reads it (web title and header, README, privacy policy, store, app windows): **Yoga Avatar 3D City**,
-with 「一個身心靈放鬆的地方」 under it. Under the icon on a phone's home screen: **Yoga 3D City** (the full name is cut off there).
+The name everywhere a person reads it (web title and header, README, privacy policy, stores, app windows, and under the icon on a phone's home screen):
+**Yoga 3D City** (the person, 2026-12-24: 「Yoga 3D city」), with 「一個身心靈放鬆的地方」 under it.
 "Yoga2" stays only as the code's name: the repository, the app ids, file names and the web address.

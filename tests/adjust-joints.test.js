@@ -1,4 +1,5 @@
 // Luna's joints moved one by one, by the words an expert would use, and kept in a lesson (issue 2477): adjust.js, rig.js, the course pack.
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readyCoach } from './helpers/character.js';
@@ -40,4 +41,8 @@ test('issue 2477: a course pack holds it, on a pose of its own or on top of anot
 test('issue 2477: what is tried on her is there where she stands still, and nowhere else', () => {
   const d = createPoseDraft(), m = { ...stand, adjust: [step('head', 'up', 1)] }; assert.equal(d.on(m, 'a', 5), m); d.add('a', 5, step('left_arm', 'up', 10)); d.add('a', 5, step('left_arm', 'up', 5)); assert.equal(d.on(m, 'a', 5).adjust.length, 3); assert.equal(d.on(m, 'a', 6), m); assert.equal(d.on(m, 'b', 5), m);
   assert.equal(d.undo(), 1); assert.equal(d.list.length, 1); d.add('a', 9, step('head', 'up', 3)); assert.deepEqual(d.list, [step('head', 'up', 3)], 'another place: begun anew'); d.clear(); assert.equal(d.at, null);
+});
+
+test('issue 2150: a joint being tried is on her while the lesson stands still, and does not flash by when it is played over that moment', () => {
+  assert.match(readFileSync('src/app.js', 'utf8'), /coachDoes = \(id, time\) => \(state\.playing \? coachMotionAt\(id, time\) : poseDraft\.on\(/);
 });

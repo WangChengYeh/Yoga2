@@ -35,7 +35,7 @@ android {
   androidResources { noCompress += ['bin', 'wasm', 'glb', 'task', 'tflite', 'json', 'js', 'mjs', 'onnx'] }
   // sherpa-onnx (speech recognition, LocalSpeech.java): phones only, so its emulator/32-bit copies stay out.
   packaging { jniLibs { excludes += ['lib/x86/**', 'lib/x86_64/libsherpa-onnx-jni.so', 'lib/armeabi-v7a/libsherpa-onnx-jni.so'] } }
-  buildFeatures { resValues true }   // app_label per build type (Yoga 3D City / Yoga 3D City Dev): the store's name, Yoga Avatar 3D City, short enough for the home screen
+  buildFeatures { resValues true }   // app_label per build type (Yoga 3D City / Yoga 3D City Dev): the store's name
   compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 dependencies {

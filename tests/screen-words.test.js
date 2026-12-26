@@ -20,3 +20,9 @@ test('issue 2477: what has a name and stands in the picture is told, left and ri
 test('issue 2477: which side of her is seen: the camera at her left sees her look to the left of the picture', () => {
   assert.equal(facingWords(0), '面向畫面'); assert.equal(facingWords(-179), '背對畫面'); assert.equal(facingWords(90), '側面，臉朝左'); assert.equal(facingWords(-90), '側面，臉朝右'); assert.match(facingWords(50), /面向畫面，朝左/);
 });
+
+test('issue 2150: the boards over the houses keep their words in the town as it is put up, so they are told', async () => {
+  const { createGates } = await import('../src/flow/level-gates.js'), { levelOrder, chapterMap } = await import('../src/coach/roam/level-layout.js'), { LEVELS } = await import('../src/levels/index.js'), { CHAPTERS } = await import('../src/levels/chapters.js');
+  const gates = createGates(), signs = []; gates.show(chapterMap(levelOrder(LEVELS, CHAPTERS), CHAPTERS[0].id, {}, { all: true })); gates.group.traverse(o => { if (o.name === 'Yoga2RoofBoard') signs.push(o.userData.sign); });
+  assert.ok(signs.length > 5); for (const s of signs) assert.match(s ?? '', /\S/); assert.ok(signs.some(s => /第 1 關 瑜伽館/.test(s)), signs.join('、'));
+});

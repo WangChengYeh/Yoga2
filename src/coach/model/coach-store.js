@@ -23,18 +23,23 @@ export function createCoachStore({ indexedDB = globalThis.indexedDB } = {}) {
     const tx = d.transaction(STORE, mode), request = fn(tx.objectStore(STORE)); let value;
     request.onsuccess = () => { value = request.result; }; tx.oncomplete = () => resolve(value); tx.onerror = tx.onabort = () => reject(tx.error || new Error('模型儲存失敗。'));
   }); };
-  // No room for two, or nothing there: the new one goes on all the same.
-  const aside = async () => { try { const now = await run('readonly', s => s.get(KEY)); if (now?.glb) await run('readwrite', s => s.put(now, BEFORE)); } catch { /* not kept */ } };
+  // The one before is kept only for an AI that changes the coach (last: 'keep'), and Luna is one too: she has no file here. What the person changes or takes
+  // away with their own hand is gone, the one before with it (last: 'drop'). Neither: what is there is only repaired. No room for two: the new one goes on all the same.
+  const NONE = { luna: true }, drop = () => run('readwrite', s => s.delete(BEFORE)).catch(() => {});
+  const aside = async () => { try { const now = await run('readonly', s => s.get(KEY)); await run('readwrite', s => s.put(now?.glb ? now : NONE, BEFORE)); } catch { await drop(); } };
+  const first = last => (last === 'keep' ? aside() : last === 'drop' ? drop() : null);
   return {
     // The bytes themselves, in and out, never a Blob: an iPhone keeps a Blob as a file beside the data base, and could
     // not read it any more (issue 926), nor one made in memory (issue 1100). A Blob kept by an older version is given as it is.
     load: () => run('readonly', s => s.get(KEY)).then(async v => v?.glb instanceof Blob ? v : v?.glb?.byteLength ? { ...v, glb: await glbBytes(v.glb) } : null),
-    save: async (file, name) => { const glb = await glbBytes(file); await aside(); return run('readwrite', s => s.put({ glb, name: String(name || 'coach.glb').slice(0, 160) }, KEY)); },
-    remove: async () => { await aside(); return run('readwrite', s => s.delete(KEY)); },
-    /** The one before is the coach again, and this one is the one before. → its name, or null: there is none. */
+    save: async (file, name, { last } = {}) => { const glb = await glbBytes(file); await first(last); return run('readwrite', s => s.put({ glb, name: String(name || 'coach.glb').slice(0, 160) }, KEY)); },
+    remove: async ({ last } = {}) => { if (last !== 'keep' || (await run('readonly', s => s.get(KEY)).catch(() => null))?.glb) await first(last); /* Luna already: who was before her stays kept */ return run('readwrite', s => s.delete(KEY)); },
+    /** Who was the coach before: { name }, { luna: true }, or null: nobody is kept. */
+    before: async () => { const was = await run('readonly', s => s.get(BEFORE)); return was?.luna ? { luna: true } : was?.glb ? { name: was.name } : null; },
+    /** The one before (a file, not Luna) is the coach again, and this one is the one before. → its name, or null: there is none. */
     back: async () => {
       const was = await run('readonly', s => s.get(BEFORE)), now = await run('readonly', s => s.get(KEY)); if (!was?.glb) return null;
-      await run('readwrite', s => s.put(was, KEY)); await run('readwrite', s => (now?.glb ? s.put(now, BEFORE) : s.delete(BEFORE))); return was.name;
+      await run('readwrite', s => s.put(was, KEY)); await run('readwrite', s => s.put(now?.glb ? now : NONE, BEFORE)); return was.name;
     },
   };
 }

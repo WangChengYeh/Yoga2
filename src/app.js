@@ -385,7 +385,7 @@ function whoMoves() {
 const sceneNow = () => sceneName({ town: playMode?.active(), level: levels?.scene(), course: COURSE.id }); // flow/stage-rules.js (issue 305)
 /** Her pose in the lesson now. Also in the very frame a show ended in, and where a new size of the picture draws one more: her bones were back as they
  *  stood before the show, and for one frame at the end of every show her arms were at her sides and she looked elsewhere (issue 2253). */
-const poseDraft = createPoseDraft() /* her joints as an AI tries them, where the lesson stands still (issue 2477) */, coachDoes = (id, time) => poseDraft.on(coachMotionAt(id, time), id, time);
+const poseDraft = createPoseDraft() /* her joints as an AI tries them, where the lesson stands still (issue 2477) */, coachDoes = (id, time) => (state.playing ? coachMotionAt(id, time) : poseDraft.on(coachMotionAt(id, time), id, time));
 function poseLesson(now) {
   lastPlay = 0;
   const frame = courseFrame(state.time);

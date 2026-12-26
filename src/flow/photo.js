@@ -38,7 +38,7 @@ export function createPhoto({ document, scene, picture, city, near = () => [], c
     // Only what is drawn is put away: the place's lights stay on.
     const away = []; for (const o of near()) o?.traverse(m => { if (m.isMesh && m.visible) { m.visible = false; away.push(m); } });
     try { snap(view, g, 0, 0, WIDE, HIGH); } finally { for (const m of away) m.visible = true; }
-    g.textBaseline = 'middle'; g.textAlign = 'right'; g.shadowColor = 'rgba(10,30,40,.6)'; g.shadowBlur = 14; g.fillStyle = '#fff'; g.font = `700 46px ${font}`; g.fillText('Yoga Avatar 3D City', WIDE - 52, HIGH - 108); g.font = `500 34px ${font}`; g.fillText(`瞭望鐵塔　${now.getFullYear()}.${two(now.getMonth() + 1)}.${two(now.getDate())}`, WIDE - 52, HIGH - 56);
+    g.textBaseline = 'middle'; g.textAlign = 'right'; g.shadowColor = 'rgba(10,30,40,.6)'; g.shadowBlur = 14; g.fillStyle = '#fff'; g.font = `700 46px ${font}`; g.fillText('Yoga 3D City', WIDE - 52, HIGH - 108); g.font = `500 34px ${font}`; g.fillText(`瞭望鐵塔　${now.getFullYear()}.${two(now.getMonth() + 1)}.${two(now.getDate())}`, WIDE - 52, HIGH - 56);
     if (coach) {
       g.save(); g.translate(x + w / 2, y + h / 2); g.rotate(lean); g.shadowColor = 'rgba(10,20,30,.45)'; g.shadowBlur = 34; g.shadowOffsetY = 12; g.fillStyle = '#fffdf7'; g.fillRect(-w / 2, -h / 2, w, h); g.shadowColor = 'transparent';
       const { model } = who(), was = model.visible; model.visible = true; // from her own eyes she is not drawn (app.js); in her own print she is

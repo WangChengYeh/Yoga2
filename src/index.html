@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#173d36">
-  <meta name="description" content="Yoga Avatar 3D City：一個身心靈放鬆的地方。一座 3D 小鎮，3D 教練帶你逛關卡、練瑜伽；相機在你的裝置上看姿勢，也可以用說的操作。">
-  <meta name="application-name" content="Yoga Avatar 3D City">
+  <meta name="description" content="Yoga 3D City：一個身心靈放鬆的地方。一座 3D 小鎮，3D 教練帶你逛關卡、練瑜伽；相機在你的裝置上看姿勢，也可以用說的操作。">
+  <meta name="application-name" content="Yoga 3D City">
   <meta name="apple-mobile-web-app-title" content="Yoga 3D City">
-  <meta property="og:title" content="Yoga Avatar 3D City">
+  <meta property="og:title" content="Yoga 3D City">
   <meta property="og:description" content="一個身心靈放鬆的地方">
-  <title>Yoga Avatar 3D City · 一個身心靈放鬆的地方</title>
+  <title>Yoga 3D City · 一個身心靈放鬆的地方</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./style.css?v=0.20.77">
   <!-- A browser that blocks the site's storage throws at the first look at localStorage, and nothing started: 「小鎮未能啟動」 at every visit.
@@ -26,7 +26,7 @@
 </head>
 <body class="starting">
   <header class="header">
-    <a class="brand" href="./" aria-label="Yoga Avatar 3D City 首頁"><svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M20 31C7 31 5 21 7 15c8 0 13 6 13 16Zm0 0c13 0 15-10 13-16-8 0-13 6-13 16Z" stroke="currentColor" stroke-width="1.7"/><path d="M20 28c-8-7-8-13 0-20 8 7 8 13 0 20Z" stroke="currentColor" stroke-width="1.7"/></svg><span>Yoga Avatar 3D City</span><i>一個身心靈放鬆的地方</i></a>
+    <a class="brand" href="./" aria-label="Yoga 3D City 首頁"><svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M20 31C7 31 5 21 7 15c8 0 13 6 13 16Zm0 0c13 0 15-10 13-16-8 0-13 6-13 16Z" stroke="currentColor" stroke-width="1.7"/><path d="M20 28c-8-7-8-13 0-20 8 7 8 13 0 20Z" stroke="currentColor" stroke-width="1.7"/></svg><span>Yoga 3D City</span><i>一個身心靈放鬆的地方</i></a>
     <div class="version-tools"><button id="app-version" class="version-button" type="button" aria-label="檢查並載入最新版本">v0.20.77</button><span id="update-status" role="status" aria-live="polite">點版號更新</span></div>
   </header>
   <main>
@@ -43,7 +43,7 @@
         <div id="loading" class="loading-panel" role="status" aria-live="polite"><span class="spinner"></span><strong id="loading-title">正在準備小鎮</strong><p id="loading-detail">正在載入教練，請稍候。</p><button id="retry" hidden type="button">重新載入</button></div>
         <div class="coach-tag"><span class="coach-avatar">L</span><div><strong>Luna</strong><span>你的瑜伽教練</span></div></div>
         <div class="view-tools" role="group" aria-label="觀看角度"><button type="button" data-view="front" aria-pressed="true">正面</button><button type="button" data-view="side" aria-pressed="false">側面</button><button type="button" data-view="back" aria-pressed="false">背面</button><button type="button" id="reset-view" aria-label="重設視角" title="重設視角">↺</button></div>
-        <dialog id="ai-consent" class="ai-consent" aria-labelledby="ai-consent-title"><h2 id="ai-consent-title" tabindex="-1" autofocus>所有資訊都會給外部的 AI</h2><p>打開後，這個 App 的<b>所有資訊</b>都會給你連上的外部 AI（LLM，例如 Claude、ChatGPT），包含：</p><ul><li><b>相機畫面</b>，也就是你本人</li><li><b>你說的話</b>（麥克風聽到、辨識出來的字）和教練說的話</li><li>你的姿勢、分數和上課紀錄</li><li>App 的設定和 3D 畫面</li></ul><p>AI 也可以操作 App，以及開關 App 的麥克風和 App 自己的 AI。打開相機只有你自己能按。</p><p>這些資料會離開這支手機，由那家 AI 公司照它自己的規定處理。隨時可以關掉。</p><div class="ai-consent-actions"><button id="ai-consent-no" type="button">取消</button><button id="ai-consent-yes" type="button">同意並開啟</button></div></dialog><dialog id="ask-person" class="ai-consent" aria-labelledby="ask-person-title" aria-describedby="ask-person-words"><h2 id="ask-person-title" tabindex="-1" autofocus></h2><p id="ask-person-words"></p><div class="ai-consent-actions"><button id="ask-person-no" type="button">不要</button><button id="ask-person-yes" class="ask-person-yes" type="button"></button></div></dialog><p id="ai-takes" class="ai-takes" role="status" aria-live="polite" hidden></p><button id="audio-retry" class="coach-hello" type="button" hidden>重試聲音</button><button id="coach-hello" class="coach-hello" type="button" hidden>和 Luna 打招呼</button><div class="stage-playback"><div class="stage-course"><button id="stage-course" type="button" aria-expanded="false" aria-controls="stage-course-panel" aria-label="課程：選擇課程和動作"><b id="stage-course-tag">課程</b><span id="stage-lesson">站姿上舉伸展 · 01:08</span><i aria-hidden="true">▾</i></button><div id="stage-course-panel" class="stage-course-panel" hidden></div></div><button id="stage-play" type="button" disabled>開始帶練</button></div>
+        <dialog id="ai-consent" class="ai-consent" aria-labelledby="ai-consent-title"><h2 id="ai-consent-title" tabindex="-1" autofocus>所有資訊都會給外部的 AI</h2><p>打開後，這個 App 的<b>所有資訊</b>都會給你連上的外部 AI（LLM，例如 Claude、ChatGPT），包含：</p><ul><li><b>相機畫面</b>，也就是你本人</li><li><b>你說的話</b>（麥克風聽到、辨識出來的字）和教練說的話</li><li>你的姿勢、分數和上課紀錄</li><li>App 的設定、3D 畫面，和你自己匯入的教練、課程包</li></ul><p>AI 也可以操作 App，以及開關 App 的麥克風和 App 自己的 AI。打開相機只有你自己能按。</p><p>這些資料會離開這支手機，由那家 AI 公司照它自己的規定處理。隨時可以關掉。</p><div class="ai-consent-actions"><button id="ai-consent-no" type="button">取消</button><button id="ai-consent-yes" type="button">同意並開啟</button></div></dialog><dialog id="ask-person" class="ai-consent" aria-labelledby="ask-person-title" aria-describedby="ask-person-words"><h2 id="ask-person-title" tabindex="-1" autofocus></h2><p id="ask-person-words"></p><div class="ai-consent-actions"><button id="ask-person-no" type="button">不要</button><button id="ask-person-yes" class="ask-person-yes" type="button"></button></div></dialog><p id="ai-takes" class="ai-takes" role="status" aria-live="polite" hidden></p><button id="audio-retry" class="coach-hello" type="button" hidden>重試聲音</button><button id="coach-hello" class="coach-hello" type="button" hidden>和 Luna 打招呼</button><div class="stage-playback"><div class="stage-course"><button id="stage-course" type="button" aria-expanded="false" aria-controls="stage-course-panel" aria-label="課程：選擇課程和動作"><b id="stage-course-tag">課程</b><span id="stage-lesson">站姿上舉伸展 · 01:08</span><i aria-hidden="true">▾</i></button><div id="stage-course-panel" class="stage-course-panel" hidden></div></div><button id="stage-play" type="button" disabled>開始帶練</button></div>
         <div id="level-fade" class="level-fade" aria-hidden="true"></div><div id="show-caption" class="show-caption" hidden></div><div id="show-choices" class="show-choices" role="group" aria-label="選擇接下來做什麼" hidden></div><div id="level-panel" class="level-panel" hidden aria-live="polite"><strong id="level-title"></strong><span id="level-status"></span><div id="level-buttons" class="level-buttons"></div></div><div id="stage-hint" class="stage-hint" hidden><span id="stage-hint-message" role="status" aria-live="polite"></span><span id="stage-hint-values" aria-live="off"></span></div><p class="gesture-hint"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 9-3 3 3 3m12-6 3 3-3 3M3 12h18" stroke="currentColor" stroke-width="1.5"/></svg>拖曳旋轉 · 雙指縮放</p>
       </section>
       <section class="camera-card" aria-label="相機與姿勢觀察">
@@ -58,7 +58,7 @@
         <p class="human-note">相機用來看你的姿勢、給提示。上課時相機開著，畫面上會顯示你的相機畫面和骨架，只在這台裝置上，不上傳、不保存；只有你自己打開「讓 AI 操作」並同意時，外部 AI 看得到。</p>
       </section>
       <section id="coach-card" class="avatar-card" aria-label="換教練">
-        <p class="eyebrow">教練</p><h3>換教練的 3D 模型（GLB）</h3><p>選一個自己的 GLB 當教練，取代 Luna。模型要有人形骨架（規格見 docs/GLB_IMPORT.md）；先檢查，通過才換上，並保存在這個瀏覽器，下次自動使用。檔案不會上傳。</p>
+        <p class="eyebrow">教練</p><h3>換教練的 3D 模型（GLB）</h3><p>選一個自己的 GLB 當教練，取代 Luna。模型要有人形骨架（規格見 docs/GLB_IMPORT.md）；先檢查，通過才換上，並保存在這台裝置上，下次自動使用。檔案不會上傳；只有你打開「讓 AI 操作」並同意時，連上的 AI 可以下載它。</p>
         <div class="avatar-actions"><label class="avatar-file-pick">選擇教練 GLB<input id="coach-glb" type="file" accept=".glb,model/gltf-binary"></label><button id="coach-reset" type="button" hidden>還原預設教練 Luna</button></div>
         <p id="coach-glb-status" role="status" aria-live="polite">目前教練：Luna（預設）。</p>
       </section>
@@ -98,7 +98,7 @@
     </div>
     <section class="journey" aria-label="開發里程碑"><div><span class="eyebrow">一步一步來</span><h3>我們的練習，慢慢長大。</h3></div><ol><li class="finished"><span class="step-marker">✓</span><div><strong>認識教練</strong><span>已完成</span></div></li><li class="finished"><span class="step-marker">✓</span><div><strong>完整帶練</strong><span>已交付</span></div></li><li class="finished"><span class="step-marker">✓</span><div><strong>姿勢觀察</strong><span>已交付</span></div></li><li class="finished"><span class="step-marker">✓</span><div><strong>語音互動</strong><span>已交付</span></div></li><li class="finished"><span class="step-marker">✓</span><div><strong>版號更新</strong><span>點版號更新</span></div></li><li class="finished"><span class="step-marker">✓</span><div><strong>角色升級</strong><span>Luna 教練</span></div></li><li class="finished"><span class="step-marker">✓</span><div><strong>真人入場</strong><span>已交付</span></div></li><li class="finished"><span class="step-marker">✓</span><div><strong>AI 骨架</strong><span>已交付</span></div></li><li class="current"><span class="step-marker">08</span><div><strong>除錯回報</strong><span>專用 App 代送</span></div></li></ol></section>
   </main>
-  <footer><span>Yoga Avatar 3D City <i>一個身心靈放鬆的地方</i></span><a href="https://github.com/WangChengYeh/Yoga2" target="_blank" rel="noopener">專案與製作資訊</a></footer>
+  <footer><span>Yoga 3D City <i>一個身心靈放鬆的地方</i></span><a href="https://github.com/WangChengYeh/Yoga2" target="_blank" rel="noopener">專案與製作資訊</a></footer>
   <script id="boot-watch">
     // The app did not start (issue 839). A code file did not come (a release going out: a minute in which a file is not there
     // yet): the page starts again by itself, once in two minutes (the same note as devices/code). Otherwise, or when nothing comes any more: say so, on

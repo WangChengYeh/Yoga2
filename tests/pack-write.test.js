@@ -15,7 +15,7 @@ test('issue 2477: every pose of every lesson, held, is written and read again as
 });
 
 test('issue 2477: a course written in code is taken down as a pack that can be put in beside it', () => {
-  for (const course of COURSES.filter(c => !c.pack)) { const p = readPack(writeCourse(course, ALL_LESSONS)); assert.equal(p.lessons.length, course.lessons.length); assert.notEqual(p.courses[0].name, course.name); p.lessons.forEach((l, i) => { const was = ALL_LESSONS[course.lessons[i]]; assert.equal(l.name, was.name); assert.ok(Math.abs(l.duration - was.duration) < was.duration * .5 + 8, `${l.id}: ${l.duration} for ${was.duration}`); }); }
+  for (const course of COURSES.filter(c => !c.pack)) { const p = readPack(writeCourse(course, ALL_LESSONS)); assert.equal(p.lessons.length, course.lessons.length); assert.notEqual(p.courses[0].name, course.name); p.lessons.forEach((l, i) => { const was = ALL_LESSONS[course.lessons[i]]; assert.equal(l.name, was.name); assert.equal(Boolean(l.anyDepth), Boolean(was.anyDepth), `issue 2150: ${l.id}: a comfortable fold stays right`); assert.ok(Math.abs(l.duration - was.duration) < was.duration * .5 + 8, `${l.id}: ${l.duration} for ${was.duration}`); }); }
   assert.ok(writeLesson(ALL_LESSONS.reach).steps.some(s => s.state === 'HOLD'));
 });
 
