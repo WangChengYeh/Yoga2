@@ -10,6 +10,7 @@ import { createClothes, CLOTHES_KEY } from '../src/coach/model/clothes.js';
 import { AT_LEAST, createWear, fitted, measure } from '../src/coach/model/wear.js';
 import { createWardrobe } from '../src/flow/wardrobe.js';
 import { loadCharacter } from './helpers/character.js';
+import { prepareStandingCoach } from '../src/coach/lesson/rig.js';
 
 const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), memory = (data = {}) => ({ data, getItem: k => data[k] ?? null, setItem: (k, v) => { data[k] = v; }, removeItem: k => { delete data[k]; } });
 const make = ({ storage = memory(), offline = false } = {}) => {
@@ -44,6 +45,12 @@ test('every coach of the app can be measured, and a tail wears nothing', async (
     const model = await loadCharacter(path), meshes = measure(model); assert.ok(meshes.length, path); let chest = 0, sleeve = 0, leg = 0, tail = 0;
     for (const m of meshes) { const w = m.geometry.attributes.wear; for (let i = 0; i < w.count; i++) { const h = w.getX(i), a = w.getY(i); assert.ok(Number.isFinite(h + a + w.getZ(i) + w.getW(i)), path); if (a === 9) tail++; else if (a > .3 && a < .5) sleeve++; else if (h > .5 && h < .9) chest++; else if (h < -.3 && h > -.6) leg++; } }
     assert.ok(chest > 200 && sleeve > 50 && leg > 100, `${path}: ${chest} ${sleeve} ${leg}`); assert.equal(tail > 100, path.includes('orange'), path); createWear(model).wear('top', { map: null });
+  }
+});
+test('issue 2477: a coach ready to move has bones put in at her arms, and her sleeves are measured as before', async () => {
+  for (const path of ['public/models/luna-v2.glb', 'public/coaches/man.glb', 'public/coaches/orange.glb']) {
+    const arms = async ready => { const model = await loadCharacter(path); if (ready) prepareStandingCoach(model); let on = 0, bare = 0; for (const m of measure(model)) { const w = m.geometry.attributes.wear; for (let i = 0; i < w.count; i++) if (w.getY(i) !== 9) { if (w.getY(i) > .1 && w.getY(i) < .6) on++; else if (Math.abs(w.getZ(i)) > 1.35 && w.getX(i) > .5) bare++; } } return { on, bare }; };
+    const before = await arms(false), after = await arms(true); assert.ok(after.on > before.on * .97, `${path}: ${after.on} of ${before.on} points on the arms`); assert.ok(after.bare <= before.bare * 1.05 + 5, `${path}: ${before.bare} then ${after.bare} points of the arms taken for trunk`);
   }
 });
 test('the program: how to use it, and the photo stays on the computer', () => {

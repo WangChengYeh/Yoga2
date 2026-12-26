@@ -1,11 +1,11 @@
 {
   "name": "條紋上衣",
   "kind": "top",
-  "sha": "a209f383d02f",
-  "bytes": 8384,
+  "sha": "557b3f0673df",
+  "bytes": 7450,
   "hem": -0.23,
   "sleeve": 0.48,
-  "neck": 0.02,
+  "neck": 0.12,
   "wide": 0.42,
   "loose": 0.3
 }
