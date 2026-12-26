@@ -9,7 +9,7 @@ import { BODY, LEAP, closeShot, nameSpan, rowShot } from '../src/devices/stage-c
 import { createClearPicture } from '../src/flow/rooms.js';
 
 const rect = (left, top, right, bottom) => ({ getBoundingClientRect: () => ({ left, top, right, bottom, width: right - left, height: bottom - top }) });
-const lay = (camera, w, h) => createClearPicture({ stageCamera: createStageCamera({ camera }), picture: { canvas: { ...rect(0, 0, w, h), clientWidth: w, clientHeight: h } }, bars: { cardBeside: () => 0, above: () => 56 }, now: () => 0 })('choose');
+const lay = (camera, w, h) => createClearPicture({ stageCamera: createStageCamera({ camera }), picture: { canvas: { ...rect(0, 0, w, h), clientWidth: w, clientHeight: h } }, bars: { cardBeside: () => 0, cardUnder: () => 0, above: () => 56 }, now: () => 0 })('choose');
 const view = (w, h) => { const camera = new THREE.PerspectiveCamera(PLAY_FOV, w / h, .1, 100), shot = rowShot(PLAY_FOV, w / h); camera.position.set(...shot.pos); camera.lookAt(...shot.target); camera.updateMatrixWorld(); return camera; };
 
 test('issue 1013: a phone lying down: the picture is the whole screen, and she stands in the middle of what the card at the right leaves', () => {
@@ -72,7 +72,7 @@ test('issues 2070, 2133: the end of a level on an upright phone: all of her betw
 test('issue 2147: in a room on an upright phone its name stays clear of the buttons, wherever the clock or a notch pushes them, on a short phone too', () => {
   for (const [w, h, above] of [[390, 844, 56], [390, 844, 103], [412, 915, 80], [430, 932, 103], [360, 640, 68], [320, 568, 64]]) {
     const canvas = { ...rect(0, 0, w, h), clientWidth: w, clientHeight: h }, camera = view(w, h);
-    createClearPicture({ stageCamera: createStageCamera({ camera }), picture: { canvas }, bars: { cardBeside: () => 0, above: () => above }, now: () => 0 })('choose');
+    createClearPicture({ stageCamera: createStageCamera({ camera }), picture: { canvas }, bars: { cardBeside: () => 0, cardUnder: () => 0, above: () => above }, now: () => 0 })('choose');
     const top = (1 - new THREE.Vector3(0, 3.01, -2.4).project(camera).y) / 2 * h;
     assert.ok(top - above >= 12, `${w} x ${h}: the buttons end at ${above}, the name begins at ${top.toFixed(0)}`);
   }
@@ -82,7 +82,7 @@ test('issue 2147: in a room on an upright phone its name stays clear of the butt
 test('issue 2259: at a level\'s end she jumps with her hands up: hands and feet are in the picture at the top of the leap, on every screen; then it comes near again, smoothly', () => {
   for (const [w, h, bar, top] of [[844, 390, 66, 0], [926, 428, 76, 0], [390, 844, 146, 60], [430, 932, 146, 107]]) {
     const canvas = { ...rect(0, 0, w, h), clientWidth: w, clientHeight: h }, camera = new THREE.PerspectiveCamera(PLAY_FOV, w / h, .1, 100), shot = closeShot(0, PLAY_FOV); camera.position.set(...shot.pos); camera.lookAt(...shot.target); camera.updateMatrixWorld();
-    let t = 0, leaps = true; const px = y => (1 - new THREE.Vector3(0, y, 0).project(camera).y) / 2 * h, clear = createClearPicture({ stageCamera: createStageCamera({ camera }), picture: { canvas }, bars: { above: () => top, covers: () => bar, cardBeside: () => 0 }, leaping: () => leaps, now: () => t });
+    let t = 0, leaps = true; const px = y => (1 - new THREE.Vector3(0, y, 0).project(camera).y) / 2 * h, clear = createClearPicture({ stageCamera: createStageCamera({ camera }), picture: { canvas }, bars: { above: () => top, covers: () => bar, cardBeside: () => 0, cardUnder: () => 0 }, leaping: () => leaps, now: () => t });
     clear('result'); const say = `${w}×${h}: ${px(LEAP).toFixed(0)} to ${px(0).toFixed(0)}`; assert.ok(px(LEAP) >= top && px(0) <= h - bar, say); assert.ok(px(0) - px(BODY) > (h - bar - top) * .55, `still near: ${say}`);
     leaps = false; let was = px(0) - px(BODY); for (let i = 0; i < 60; i++) { t += 16.7; clear('result'); const tall = px(0) - px(BODY); assert.ok(tall >= was - .5 && tall < was * 1.04, `nearer a little at a time (${i})`); was = tall; }
     assert.ok(px(BODY) >= top && px(0) <= h - bar);
@@ -91,10 +91,20 @@ test('issue 2259: at a level\'s end she jumps with her hands up: hands and feet 
 
 test('issue 2150: a level\'s end: she stands between the buttons and the bar from its first frame on, also as her camera\'s window goes and the picture is as high as the screen again', () => {
   const [w, h] = [390, 844], canvas = { ...rect(0, 0, w, h), clientWidth: w, clientHeight: 466 }, camera = new THREE.PerspectiveCamera(PLAY_FOV, w / h, .1, 100), shot = closeShot(0, PLAY_FOV); camera.position.set(...shot.pos); camera.lookAt(...shot.target); camera.updateMatrixWorld();
-  const px = y => (1 - new THREE.Vector3(0, y, 0).project(camera).y) / 2 * h, clear = createClearPicture({ stageCamera: createStageCamera({ camera }), picture: { canvas }, bars: { above: () => 60, covers: () => 146, cardBeside: () => 0 }, leaping: () => true, now: () => 0 });
+  const px = y => (1 - new THREE.Vector3(0, y, 0).project(camera).y) / 2 * h, clear = createClearPicture({ stageCamera: createStageCamera({ camera }), picture: { canvas }, bars: { above: () => 60, covers: () => 146, cardBeside: () => 0, cardUnder: () => 0 }, leaping: () => true, now: () => 0 });
   clear('result'); canvas.clientHeight = h; clear('result'); assert.ok(px(LEAP) >= 60 && px(0) <= h - 146, `${px(LEAP).toFixed(0)} to ${px(0).toFixed(0)}`);
   // app.js: the lesson's own shift is taken off in the frame the lesson ends in; the end's is put on in the same one, and again as the new size is drawn.
   const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'), off = app.indexOf('else if(framedLesson){framedLesson=false;'), on = app.indexOf('levels?.clearPicture();', off), drawn = app.indexOf('picture.draw(scene,camera)', off);
   assert.ok(off > 0 && on > off && on < drawn); assert.match(app, /new ResizeObserver\([^\n]*clearPicture\(\);[^\n]*picture\.draw\(scene, camera\)/);
   assert.match(readFileSync(new URL('../src/flow/play-levels.js', import.meta.url), 'utf8'), /doing === 'jump' \|\| Boolean\(busy && !doing\)/, 'told to jump, not in the air yet: the picture is as wide already');
+});
+
+test('issue 2647: a small upright phone: the card of choices lies under all of her, not over her trousers; a bigger one keeps the room\'s name', () => {
+  for (const [w, h, top] of [[375, 667, 312], [320, 568, 213], [390, 844, 489]]) { // the card as measured in the Cosplay 館, 「想穿哪條褲子？」
+    const camera = view(w, h), canvas = { ...rect(0, 0, w, h), clientWidth: w, clientHeight: h }, px = y => (1 - new THREE.Vector3(0, y, 0).project(camera).y) / 2 * h;
+    const bars = createBars({ getElementById: id => (id === 'show-choices' ? rect(12, top, w - 12, h - 74) : id === 'camera-toggle' ? rect(173, 12, 217, 56) : null) });
+    createClearPicture({ stageCamera: createStageCamera({ camera }), picture: { canvas }, bars, now: () => 0 })('choose');
+    assert.ok(px(0) <= top + 1, `${w}×${h}: her feet at ${px(0).toFixed(0)}, the card from ${top}`); assert.ok(px(BODY) >= 56, `${w}×${h}: her head at ${px(BODY).toFixed(0)}`); assert.ok(px(0) - px(BODY) > 130, `${w}×${h}: big enough to see`);
+    if (w === 390) { const name = (1 - new THREE.Vector3(0, 3.01, -2.4).project(camera).y) / 2 * h; assert.ok(name >= 56, `the room's name is under the buttons: ${name.toFixed(0)}`); }
+  }
 });
