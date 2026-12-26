@@ -1,8 +1,8 @@
-import { lifeAt } from './life.js?v=0.20.92';
+import { lifeAt } from './life.js?v=0.20.93';
 import * as THREE from 'three';
-import { motionAt } from './course.js?v=0.20.92';
-import { FLOOR_BEND } from '../../courses/kit.js?v=0.20.92';
-import { createDancePose } from './dance-pose.js?v=0.20.92';
+import { motionAt } from './course.js?v=0.20.93';
+import { FLOOR_BEND } from '../../courses/kit.js?v=0.20.93';
+import { createDancePose } from './dance-pose.js?v=0.20.93';
 
 // Normalize the actual asset's forward direction before framing it. A camera
 // on +Z must see the face even when an imported GLB uses another forward axis.
@@ -16,8 +16,8 @@ export const TURN_OUT_LUNGE = .8;
 // The hip hinge keeps a straight back up to here (半前彎 is 92°); a deeper fold rounds and hangs (rig, fold).
 export const FOLD_FLAT = THREE.MathUtils.degToRad(100);
 // Her weight (地心引力, #1496): one table, src/coach/body/mass.js.
-export { BODY_MASS } from '../body/mass.js?v=0.20.92';
-import { BODY_MASS, SKIN, SKIN_MARK, skinLow, LIMB_SKIN } from '../body/mass.js?v=0.20.92';
+export { BODY_MASS } from '../body/mass.js?v=0.20.93';
+import { BODY_MASS, SKIN, SKIN_MARK, skinLow, LIMB_SKIN } from '../body/mass.js?v=0.20.93';
 export function prepareStandingCoach(model, {boneMap={},life=null}={}) {
   const bones = [];
   model.traverse((object) => {
@@ -1367,6 +1367,13 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     }
   };
   /** How far behind where she stands the middle of the mat lies in a floor lesson, metres (floorPose). */
+  /** look() with her in another moment's pose; then she is as she was, every bone (the arm's slim one and the half ones between two are not in `rest`). For the camera, that begins early for the room she will need (issue 2604). */
+  let everyBone = null; poseNow.ahead = (time, movement, motion, look) => {
+    if (!hips) return null; everyBone ||= (() => { const all = []; model.traverse((o) => { if (o.isBone) all.push(o); }); return all; })();
+    const was = everyBone.map((b) => [b.position.clone(), b.quaternion.clone(), b.scale.clone()]);
+    try { poseNow(time, movement, motion); return look(); }
+    finally { everyBone.forEach((b, i) => { b.position.copy(was[i][0]); b.quaternion.copy(was[i][1]); b.scale.copy(was[i][2]); }); model.updateMatrixWorld(true); }
+  };
   poseNow.matBack = () => { if (!firstHands && hips && legs.length === 2 && legs.every((l) => l.leg && l.foot)) measured(() => poseNow(0, 'reach', { floor: FLOOR_BEND })); return firstHands ? firstHands.mat - firstHands.from : 0; };
   return poseNow;
 }
