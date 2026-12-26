@@ -3,7 +3,7 @@
 // diagnostics and the sound diagnostics. They are for whoever works on the app: shown only with 開發者選項 on. The apps
 // start with it off; the web page, where the app is made and checked, with it on. The person's choice is kept.
 // The one place that says what is a developer's; the page's look hides them (style.css body.developer-off).
-import { inApp } from './index.js?v=0.20.81';
+import { inApp } from './index.js?v=0.20.82';
 export const DEVELOPER_KEY = 'yoga2.developer.v1';
 /** The menu's parts that are a developer's (ids, or a class with a dot). */
 export const DEVELOPER_ONLY = Object.freeze(['performance-options', 'task-performance', 'camera-debug-control', '.ai-context-label', 'ai-context-status', 'local-ai-details', 'audio-details']);
