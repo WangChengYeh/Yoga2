@@ -56,3 +56,14 @@ test('issue 2150: she says each step in the same everyday words, and 力量深�
   const pack = (await import('../src/courses/packs/yoga1-standing.js')).default;
   for (const l of pack.lessons) for (const s of l.steps) { assert.doesNotMatch(s.say, /胸椎|中立|基底|下行|背側線條|骨盆與脊椎/, `${l.name}: ${s.say}`); assert.doesNotMatch(s.show, /高位|輸出力量|充分喚醒/, `${l.name}: ${s.show}`); }
 });
+
+// Four seconds a side was one breath: she came up as the side began to stretch.
+test('issue 2691: 左右側伸展 is held 10 to 20 s on each side, both the same, with a word about breathing in the middle of each', async () => {
+  const { ALL_LESSONS } = await import('../src/coach/lesson/course.js'), { holds, guidance } = ALL_LESSONS.side, long = holds.map(([a, b]) => b - a);
+  assert.equal(holds.length, 2); assert.equal(long[0], long[1]); assert.ok(long[0] >= 10 && long[0] <= 20, `${long[0]} s`);
+  for (const [a, b] of holds) assert.ok(guidance.some(([t, says]) => t > a && t < b && /憋氣|呼吸/.test(says)), `${a} s`);
+});
+test('issue 2628: who takes care is said first: 眼鏡蛇式 (belly just operated on, back, wrists), 戰士一式 (knee, low back), 戰士二式 (dizzy, hip), 手後背接觸 (high blood pressure)', async () => {
+  const { ALL_LESSONS } = await import('../src/coach/lesson/course.js'), who = { 'y1-cobra': [/腹部剛動過手術/, /背/, /手腕有傷/, /孕期/], 'y1-warrior-1': [/膝蓋/, /下背痛/, /高血壓.*放胸前/], 'y1-warrior-2': [/暈眩/, /髖痛/, /高血壓/], 'reach-behind': [/高血壓：手放胸前/, /肩膀有傷/] };
+  for (const [id, all] of Object.entries(who)) { const first = ALL_LESSONS[id].caution.split('；').slice(0, 2).join('；'); for (const one of all) assert.match(first, one, id); }
+});

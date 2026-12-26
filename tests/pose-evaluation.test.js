@@ -10,12 +10,12 @@ const against=(time,settings={})=>comparedWith(poseSample(time,settings).landmar
 const evaluate=(time=8,settings={},options={})=>evaluatePose(poseSample(time,settings),courseFrame(time),{playing:true,now:0,aspect:settings.aspect||.75,compared:against(time,settings),...options});
 
 test('who follows the coach is matched in every hold; the targets are the course motion',()=>{
- for(const time of [8,26,38])for(const mirror of [false,true]){
+ for(const time of [8,26,54])for(const mirror of [false,true]){
   const result=evaluate(time,{mirror});assert.equal(result.status,'matched',`${time} mirror=${mirror}`);assert.equal(result.hints.length,0);assert.equal(result.source,'original-mediapipe');
   assert.ok(Math.abs(result.metrics.leftArmElevation-result.target.armElevation)<.2);assert.equal(result.target.depthEvaluated,false);
  }
- assert.deepEqual([26,38].map(t=>{const {torsoLean,chestLean}=coursePoseTarget(courseFrame(t));return [torsoLean,chestLean];}),[[16,28.6],[-16,-28.6]]);
- assert.equal(evaluate(58).message,'很接近教練示範，保持呼吸與穩定。','its words when nothing is off (issue 1445)');
+ assert.deepEqual([26,54].map(t=>{const {torsoLean,chestLean}=coursePoseTarget(courseFrame(t));return [torsoLean,chestLean];}),[[16,28.6],[-16,-28.6]]);
+ assert.equal(evaluate(80).message,'很接近教練示範，保持呼吸與穩定。','its words when nothing is off (issue 1445)');
 });
 test('angles compensate camera aspect; zero-length bones never produce a verdict',()=>{
  for(const aspect of [.75,1,16/9])assert.equal(evaluate(8,{aspect}).status,'matched');
@@ -44,8 +44,8 @@ test('all confidence/framing/person/light/freshness gates yield unknown with no 
 });
 test('pause, complete and transitions supply no corrections or praise',()=>{
  assert.equal(evaluate(8,{}, {playing:false}).status,'paused');
- for(const time of [2,17,30,45,50,65]){const r=evaluate(time);assert.equal(r.status,'transition');assert.equal(r.valid,false);assert.deepEqual(r.hints,[]);}
- assert.equal(evaluate(68).status,'paused');
+ for(const time of [2,17,41,67,72,87]){const r=evaluate(time);assert.equal(r.status,'transition');assert.equal(r.valid,false);assert.deepEqual(r.hints,[]);}
+ assert.equal(evaluate(90).status,'paused');
 });
 const step=(engine,time,at,settings={})=>engine.update(poseSample(time,{...settings,capturedAt:at}),courseFrame(time),{now:at,playing:true,aspect:.75,compared:against(time,settings)});
 function feed(engine,time,start,settings={}){let r;for(const offset of [0,250,500])r=step(engine,time,start+offset,settings);return r;}
@@ -67,9 +67,9 @@ test('unknown, expiry, duplicate frames, backward clocks, gaps and target change
  assert.equal(engine.update(bad,courseFrame(8),{now:600,playing:true,aspect:.75,compared:against(8)}).status,'unknown');
  assert.equal(feed(engine,8,700).status,'matched');
  const repeated=poseSample(8,{capturedAt:1200});assert.equal(engine.update(repeated,courseFrame(8),{now:1250,playing:true,aspect:.75,compared:against(8)}).code,'duplicate');
- assert.equal(step(engine,58,1300).status,'stabilizing');
- assert.equal(step(engine,58,3000).status,'stabilizing');
- assert.equal(step(engine,58,2000).status,'stabilizing');
+ assert.equal(step(engine,80,1300).status,'stabilizing');
+ assert.equal(step(engine,80,3000).status,'stabilizing');
+ assert.equal(step(engine,80,2000).status,'stabilizing');
 });
 
 // Issue 831: in the side stretch Luna herself was told to lean to the side: the program wanted 28.6°, her shoulders show 16°.
@@ -83,7 +83,7 @@ test('the side stretch asks for the lean that Luna shows',async()=>{
 });
 // 「調整左手臂高度，讓上臂與軀幹夾角接近目標」 stood there for an arm too low and for one too high: with the sound off nobody knew which.
 test('issue 2150: the words on the screen say which way, as she does: an arm too low and one too high are two sentences',()=>{
- for(const [at,by,way] of [[8,-.7,'抬高'],[56,-.6,'抬高'],[56,.6,'放低']])assert.match(evaluate(at,{armOffset:by}).message,new RegExp(`^[左右]手${way}一點。$`),`${at} ${by}`);
+ for(const [at,by,way] of [[8,-.7,'抬高'],[78,-.6,'抬高'],[78,.6,'放低']])assert.match(evaluate(at,{armOffset:by}).message,new RegExp(`^[左右]手${way}一點。$`),`${at} ${by}`);
  const words=new Set(JOINTS.map(j=>j.cue));for(const settings of [{armOffset:-.7},{elbowBend:1}])assert.ok(!words.has(evaluate(8,settings).message.replace(/。$/,'')),JSON.stringify(settings));
 });
 // 星星式 with the feet near read 「影像角度 2° · 參考 3°」: how many hips apart they are, called degrees.

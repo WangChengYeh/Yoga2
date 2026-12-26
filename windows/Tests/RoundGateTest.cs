@@ -13,10 +13,10 @@ static class RoundGateTest
         var gate = new RoundGate();
         Check(await gate.Free(10), "nothing ran yet: free");
 
-        var slow = gate.TryBegin()!;                       // a round whose cancel takes 3× the wait
-        _ = Task.Delay(300).ContinueWith(_ => slow.TrySetResult());
+        var slow = gate.TryBegin()!;                       // a round whose cancel takes longer than the wait: it ends only after the check, however slow the machine
         Check(!await gate.Free(100), "the last round is still ending after the wait: not free (the new round is aborted)");
         Check(gate.Busy, "still busy");
+        _ = Task.Delay(50).ContinueWith(_ => slow.TrySetResult());
         Check(await gate.Free(1000), "once it has ended: free");
 
         var quick = gate.TryBegin()!;                      // stop → start at once: the start waits for the end

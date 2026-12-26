@@ -28,22 +28,22 @@ test('reach feedback: both wrists above the nose are observed; low hands get a l
   assert.equal(check(one, 8).code, 'reach-hands');
 });
 test('side feedback: right and left holds follow anatomical directions even when mirrored', () => {
-  for (const [time, dx] of [[26,-.08],[38,.08]]) {
+  for (const [time, dx] of [[26,-.08],[54,.08]]) {
     const points = up();
     for (const index of [0,11,12,13,14,15,16]) points[index].x += dx;
     assert.equal(check(points, time).code, 'side-seen');
     assert.equal(check(points.map((p) => ({ ...p, x: 1 - p.x })), time).code, 'side-seen');
-    assert.equal(check(points, time === 26 ? 38 : 26).code, 'side-direction');
+    assert.equal(check(points, time === 26 ? 54 : 26).code, 'side-direction');
   }
   assert.equal(check(body(), 26).code, 'side-hands');
 });
 test('open feedback: only spread and shoulder-level wrists are observed, no depth claim', () => {
   const points = body(); points[15].x = .8; points[16].x = .2; points[15].y = points[16].y = .32;
-  const observed = check(points, 58);
+  const observed = check(points, 80);
   assert.equal(observed.code, 'open-seen'); assert.match(observed.message, /無法確認/);
-  points[16].y = .55; assert.equal(check(points, 58).code, 'open-level');
+  points[16].y = .55; assert.equal(check(points, 80).code, 'open-level');
   points[16].y = .32; points[15].x = .61; points[16].x = .39;
-  assert.equal(check(points, 58).code, 'open-level');
+  assert.equal(check(points, 80).code, 'open-level');
 });
 test('confidence gate: each required joint can independently suppress all pose feedback', () => {
   for (const index of REQUIRED_POINTS) {
@@ -74,11 +74,11 @@ test('lighting and orientation: dark, sideways, malformed and too-small frames d
   assert.equal(check(small, 8).code, 'small');
 });
 test('transitions, paused playback and course completion never judge a yoga movement', () => {
-  for (const time of [2,17,30,45,50,65]) assert.equal(check(up(), time).code, 'transition');
+  for (const time of [2,17,41,67,72,87]) assert.equal(check(up(), time).code, 'transition');
   assert.equal(check(up(), 8, { playing: false }).code, 'positioned');
-  assert.equal(check(up(), 68).code, 'positioned');
+  assert.equal(check(up(), 90).code, 'positioned');
   assert.equal(feedbackWindow(courseFrame(26)), 'side-right');
-  assert.equal(feedbackWindow(courseFrame(38)), 'side-left');
+  assert.equal(feedbackWindow(courseFrame(54)), 'side-left');
   assert.notEqual(feedbackKey(courseFrame(8), true), feedbackKey(courseFrame(8), false));
 });
 
