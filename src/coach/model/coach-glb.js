@@ -14,7 +14,7 @@ export { createCoachStore } from './coach-store.js?v=0.20.77';
 export async function loadSavedCoach({ store = createCoachStore(), load = loadUploadedAvatar, again = fetchAgain, onAgain = () => {}, hostMade = false } = {}) {
   const saved = await store.load().catch(() => null);
   if (!saved) return null;
-  if (hostMade && String(saved.name || '').endsWith(MINE)) { await store.remove?.().catch(() => {}); return null; }
+  if (hostMade && String(saved.name || '').endsWith(MINE)) { await store.remove?.({ last: 'drop' }).catch(() => {}); return null; }
   const made = async glb => ({ model: await load({ schema: 3, glb, name: saved.name }), name: saved.name, glb });
   try { return await made(saved.glb); } catch (error) {
     // What was kept cannot be read (issue 926). One of the app's own coaches is fetched once more and kept again.
@@ -55,20 +55,20 @@ export function createCoachSwitch({ store = createCoachStore(), load = loadUploa
   const put = async waits => { const w = wear(); if (w) { if (!noShow()) waits(AFTER_SHOW); await puts(w); panel(); return true; } reload(); return false; };
   return {
     // glb: its bytes, or the file the person picked (read once, here).
-    // waits(text): a show is on; what to say until she is changed.
-    async use(glb, name, { checked = false, before = () => {}, waits = () => {} } = {}) { const bytes = await glbBytes(glb); if (!checked) await load({ schema: 3, glb: bytes, name }); asked++; await store.save(bytes, name); before(); return put(waits); },
+    // waits(text): a show is on; what to say until she is changed. keep: an AI changes her, the one before can come back (back()).
+    async use(glb, name, { checked = false, before = () => {}, waits = () => {}, keep = false } = {}) { const bytes = await glbBytes(glb); if (!checked) await load({ schema: 3, glb: bytes, name }); asked++; await store.save(bytes, name, { last: keep ? 'keep' : 'drop' }); before(); return put(waits); },
     // Without her file nothing changes: the coach there stays, on the stage and in the store.
-    async luna({ before = () => {}, waits = () => {} } = {}) {
+    async luna({ before = () => {}, waits = () => {}, keep = false } = {}) {
       const mine = ++asked; before();
       if (wear() && lunaFile) {
         let file; try { file = await lunaFile(); } catch (error) { if (mine !== asked) return true; throw new Error('Luna 沒有下載完，教練先不換，網路好一點再按一次。', { cause: error }); }
         if (mine !== asked) return true; // another coach was chosen meanwhile: that one it is
         brought = file;
       }
-      await store.remove(); return put(waits);
+      await store.remove({ last: keep ? 'keep' : 'drop' }); return put(waits);
     },
     /** The one before (coach-store.js back). → its name, or null. */
-    async back({ waits = () => {} } = {}) { const name = await store.back(); if (!name) return null; asked++; await put(waits); return name; },
+    async back({ waits = () => {} } = {}) { if ((await store.before())?.luna) { await this.luna({ waits, keep: true }); return 'Luna'; } const name = await store.back(); if (!name) return null; asked++; await put(waits); return name; },
   };
 }
 

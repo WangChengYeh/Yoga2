@@ -19,7 +19,7 @@ import { createRemoteBody } from './remote-body.js?v=0.20.77';
 import { createRemotePacks } from './remote-packs.js?v=0.20.77';
 import { setupAIMode } from './ai-mode.js?v=0.20.77';
 
-const IDLE = 10 * 60000, LOOK = 2000, SHOWN = 6000, BEFORE = 'yoga2.remote.before', OLD_MODE = 'yoga2.mac.ai.agreed-2'; // an AI that asks nothing for so long is gone; between two poses kept; how long the mark stays
+const IDLE = 10 * 60000, LOOK = 2000, SHOWN = 6000, BEFORE = 'yoga2.remote.before', HERE = 'yoga2.remote.here', OLD_MODE = 'yoga2.mac.ai.agreed-2'; // an AI that asks nothing for so long is gone; between two poses kept; how long the mark stays
 const BEHIND = '#e6efe4', // the hall's 3D has no background of its own: the page's colour behind it, not a JPEG's black
   WIDEST = 1024, SOON = 400; // the picture's longer side; ms the answer gets to leave before another course's page loads
 /** A picture (the 3D's canvas, the camera's video) as a JPEG: drawn and read in one go (the canvas keeps nothing after its turn). */
@@ -39,6 +39,8 @@ export function createBorrowed({ storage = globalThis.localStorage, set }) {
   return {
     turn(what, was, on) { if (held[what] ? held[what].was === on : was === on) delete held[what]; else held[what] = { was: held[what]?.was ?? was, on }; keep(); set(what, on); },
     giveBack(now) { const back = held; held = {}; keep(); for (const [what, { was, on }] of Object.entries(back)) if (now(what) === on) set(what, was); return Object.keys(back).length > 0; },
+    /** The person's own press on it: it is theirs now, on the next page too. */
+    theirs(what) { if (held[what]) { delete held[what]; keep(); } },
     get any() { return Object.keys(held).length > 0; },
     /** A page loaded again while the AI is still there (another course): what lives in the page is turned as the AI had it. */
     again(what) { if (held[what]) set(what, held[what].on); },
@@ -62,9 +64,12 @@ export function setupRemote({ document, window, version, state, dispatch, lesson
   // The app's own AI as it is, its talk from the moment the person agreed on, as everything else that was said (remote-diary.js).
   const earlier = new Set(), ownAI = () => { const ai = voice()?.localAI; return ai ? { ...ai, talk: (ai.talk ?? []).filter(m => !earlier.has(m.who + m.text)) } : null; };
   // An AI is there: it hears the person, so the app's own microphone is shut until the AI asks for it (ChengYeh, 2026-12-26: first a call, then the AI, then
-  // Yoga itself). Once each time it comes; what the person presses after that counts.
-  let here = false; const arrives = () => { if (here) return; here = true; if (is('microphone')) borrowed.turn('microphone', true, false); };
-  const giveBack = () => { here = false; return borrowed.giveBack(is); };
+  // Yoga itself). Once each time it comes; what the person presses after that counts, also after the page of another course was loaded: when it asked last is
+  // kept as long as the app is open.
+  const visit = () => { try { return window.sessionStorage; } catch { return null; } }, last = Number(visit()?.getItem(HERE)) || 0;
+  let here = Date.now() - last < IDLE; if (here) asked = last; sound?.onPerson?.(() => { for (const what of Object.values(PARTS)) borrowed.theirs(what); });
+  const arrives = () => { try { visit()?.setItem(HERE, String(asked)); } catch { /* storage off */ } if (here) return; here = true; if (is('microphone')) borrowed.turn('microphone', true, false); };
+  const giveBack = () => { here = false; try { visit()?.removeItem(HERE); } catch { /* storage off */ } return borrowed.giveBack(is); };
   const poseNow = () => { const s = sensors() || {}; return { at: Date.now(), camera: pose()?.mediaStatus?.phase ?? 'off', scores: pose()?.scores ?? null, says: pose()?.summary?.message ?? null, person: s.human ?? null, coach: s.coach ?? null }; };
   const lessonBlock = (l, i) => ({ part: 'lesson', number: i + 1, id: l.id, name: l.name, english: l.english, seconds: l.duration, about: l.description, tips: l.tip, breath: l.breath, hold: l.hold, muscles: l.muscle, caution: l.caution, cue: l.poseCue, steps: (l.guidance || []).map(([at, says]) => ({ at, says })), checks: (l.checks || []).map(({ measure, min, max, say }) => ({ measure, min, max, says: say })) });
   const chunks = (part, list, n) => Array.from({ length: Math.ceil(list.length / n) }, (_, i) => ({ part, items: list.slice(i * n, i * n + n) }));
