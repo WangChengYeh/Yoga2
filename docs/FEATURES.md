@@ -240,7 +240,7 @@ AI 可以選的指令是 `voice-controls.js` 的 `AI_COMMANDS`（32 個，含十
 
 | 功能 | 程式 | 平台 | 文件 | 測試 |
 |---|---|---|---|---|
-| 權限一次問一個，拒絕過就不再問 | `PermissionQueue.java`、`PagePermission.java` | Android | APPS.md | `permission-queue`、`android-decisions` |
+| 權限一次問一個，拒絕過只有自己按圖才再問 | `PermissionQueue.java`、`PagePermission.java` | Android | APPS.md | `permission-queue`、`android-decisions` |
 | 開系統設定頁 | `SettingsBridge.java`、`PracticeView.swift` | iPhone、Android | ARCHITECTURE.md | `permission-help`；按下去真的打開：缺 |
 | 知道手機多熱，告訴頁面（四級） | `mac/Yoga2/HeatBridge.swift`；`HeatBridge.java`、`HeatLevel.java`、`heat-shim.js` | iPhone、Mac；Android | APPS.md、MODULES.md | `heat`、`android-heat`；手機上用假的級別試過 |
 | 選檔案 | `FileChoice.java`、`MainActivity.java`；Mac 的 `main.swift` | Android、Mac（其他的網頁元件自己有） | APPS.md、MAC_APP.md | `file-chooser`、`app-bridges` |

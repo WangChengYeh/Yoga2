@@ -108,7 +108,7 @@ All four apps behave the same:
 - Open in full screen. Camera and voice are asked for when the first lesson starts (or their buttons), then remembered.
   On Android the questions come one at a time, each answered by its own request (`PermissionQueue.java`,
   issue 1658); listening waits for the microphone's answer, and one refused is not asked again in that run
-  (the page leads to the settings). On the iPhone and the Mac the page is told the round has started while the
+  but by the person's own press (issue 2797); refused twice, Android asks no more and the page leads to the settings. On the iPhone and the Mac the page is told the round has started while the
   system asks, so its 12 s check does not end it; a round the page ended meanwhile stays ended.
 - The page's process ended (no memory, a crash): the page is shown again (iPhone, Windows: loaded again; Android: the
   screen is made again, but not twice within 10 s; the Mac's WebKit does it by itself).
