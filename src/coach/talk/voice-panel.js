@@ -1,22 +1,24 @@
-import { frontOf } from '../../devices/display/front.js?v=0.20.107';
-import { CALL_WAITS } from '../../devices/platform/sound-session.js?v=0.20.107';
-import { coachIs } from '../model/coaches.js?v=0.20.107';
-import { contextPreference, contextLabel, DEFAULT_CONTEXT_WINDOW } from '../../devices/ai/context-settings.js?v=0.20.107';
-import { APP_VERSION } from '../../release.js?v=0.20.107';
-import { HintSpeechRouter, hintSpeechPreferences } from './hint-speech.js?v=0.20.107';
-import { LocalCoachAI, clearWebFailures } from './local-ai.js?v=0.20.107';
-import { CourseNarrator, freeUntil } from '../lesson/guidance.js?v=0.20.107';
-import { courseFrame } from '../lesson/course.js?v=0.20.107';
-import { holdLeft } from '../watch/pose-rules.js?v=0.20.107';
-import { VoiceSession } from './voice-session.js?v=0.20.107';
-import { createLines } from './lines.js?v=0.20.107';
-import { respondToUtterance, classifyUtterance, requestOf, hurts, alarming, carefulSays, wellAgain, backAgain, RESTED, HURT_SAYS, UNWELL_SAYS, DANGER_SAYS, UNWELL_YES, UNWELL_NO, howTheyAre, asWritten } from './voice-intents.js?v=0.20.107';
-import { classifyControl, runControl, isYes, reportPending, reportWaits, dropReport, phraseOfCommand, aiPickFor, LEVEL_DONE } from './voice-controls.js?v=0.20.107';
-import { parseMovement, parseLevelPhrase, parseShowPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.20.107';
-import { createMouthMotion } from '../watch/mouth.js?v=0.20.107';
-import { el, all } from '../../devices/display/dom.js?v=0.20.107';
-import { copyText } from '../../devices/display/copy-text.js?v=0.20.107';
-import { inApp } from '../../devices/platform/index.js?v=0.20.107';
+import { frontOf } from '../../devices/display/front.js?v=0.20.116';
+import { CALL_WAITS } from '../../devices/platform/sound-session.js?v=0.20.116';
+import { coachIs } from '../model/coaches.js?v=0.20.116';
+import { contextPreference, contextLabel, DEFAULT_CONTEXT_WINDOW } from '../../devices/ai/context-settings.js?v=0.20.116';
+import { APP_VERSION } from '../../release.js?v=0.20.116';
+import { HintSpeechRouter, hintSpeechPreferences } from './hint-speech.js?v=0.20.116';
+import { LocalCoachAI, clearWebFailures } from './local-ai.js?v=0.20.116';
+import { CourseNarrator, freeUntil } from '../lesson/guidance.js?v=0.20.116';
+import { courseFrame } from '../lesson/course.js?v=0.20.116';
+import { holdLeft } from '../watch/pose-rules.js?v=0.20.116';
+import { VoiceSession } from './voice-session.js?v=0.20.116';
+import { createLines } from './lines.js?v=0.20.116';
+import { respondToUtterance, classifyUtterance, requestOf, hurts, alarming, carefulSays, wellAgain, backAgain, RESTED, HURT_SAYS, UNWELL_SAYS, DANGER_SAYS, UNWELL_YES, UNWELL_NO, howTheyAre, asWritten } from './voice-intents.js?v=0.20.116';
+import { classifyControl, runControl, isYes, reportPending, reportWaits, reportsFault, dropReport, phraseOfCommand, aiPickFor, LEVEL_DONE } from './voice-controls.js?v=0.20.116';
+import { parseMovement, parseLevelPhrase, parseShowPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.20.116';
+import { createMouthMotion } from '../watch/mouth.js?v=0.20.116';
+import { el, all } from '../../devices/display/dom.js?v=0.20.116';
+import { copyText } from '../../devices/display/copy-text.js?v=0.20.116';
+import { inApp } from '../../devices/platform/index.js?v=0.20.116';
+/** Answered by the lesson's own words, with an AI too: going on after a stop, and whom it may hurt (「要注意什麼」, issue 2779; its 「動作要領」 are the AI's to tell). */
+const ownWords = (intent, text) => intent === 'resume' || intent === 'caution' || (intent === 'tips' && /注意/.test(text));
 // The model's own size, as the download it asks for says (#1571: it said 約 2 GB; the files are 0.5, 2.6, 3.2 and 3.5 GB).
 export const downloadSize = bytes => (bytes > 0 ? `約 ${(bytes / 1e9).toFixed(1)} GB` : '檔案很大');
 
@@ -204,7 +206,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
           // Slow down, pause, go on, and a view are fixed phrases in the app too (Android app test, issue 391: on the
           // map the AI took 「我累了想休息一下」 for 進入瑜伽館 and 「太快了我跟不上」 for 停下來).
           // So is every command said whole: the AI's list has no 「關閉聆聽」, 「關閉受力點」 or 「還剩多久」, and 「重來」 was a question to it.
-          if(isFixedPhrase(text)||isCommand(text)||alarming(text)||['resume','caution'].includes(respondToUtterance(text,{state:getState()}).intent)/* 「不痛了」「好」 to a lesson that stands still; 「高血壓可以做嗎」: the lesson's own words, not the model's */){const ruled=runRules(text);if(ruled.done){ruleShown(text,ruled);return ruled.reply;}}
+          if(isFixedPhrase(text)||isCommand(text)||alarming(text)||ownWords(respondToUtterance(text,{state:getState()}).intent,text)/* 「不痛了」「好」 to a lesson that stands still; 「高血壓可以做嗎」「要注意什麼」: the lesson's own words, not the model's */){const ruled=runRules(text);if(ruled.done){ruleShown(text,ruled);return ruled.reply;}}
           const asked=performance.now(),mine=question();
           return ai.command(text).then(phrase=>{
             if(!mine.stands())return mine.drop();
@@ -251,7 +253,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
   /** Words that take her somewhere: out to the town, back to the hall, to a level. */
   function goes(text){const said=String(text).replace(/[\s，。！？]/g,'');return Boolean(play&&(TO_TOWN.test(said)||TO_HALL.test(said)||parseLevelPhrase(said,play.levels?.()||[])));}
   function playText(text){
-    if(!play)return null;
+    if(!play||!reportPending()&&reportsFault(text)/* 「回報問題，太快了」: a report in every place, no pause and no speed */)return null;
     const said=String(text).replace(/[\s，。！？]/g,''),shown=(what,source)=>{$('voice-transcript').textContent=`${text} → ${what}`;$('voice-transcript').dataset.source=source;};
     if(/^(?:打開|开启|開啟|打开|進入|进入|開|开)?(?:娛樂模式|娱乐模式)$|^(?:帶我|带我|我們|我们|我|要|想)*(?:離開|离开|出去|走出)(?:瑜伽館|瑜伽馆)(?:吧|了|啦)?$/.test(said)){shown('離開瑜伽館','rule');return go.setMode(true);}
     if(/^(?:關閉|关闭|關掉|关掉|離開|离开|退出)(?:娛樂模式|娱乐模式)$|^回到練習$|^回到练习$|^(?:進入|进入|回|回去|回到|進|进|去|到|走去|帶我去|带我去|帶我回|带我回)(?:瑜伽館|瑜伽馆)$/.test(said)){shown('進入瑜伽館','rule');return go.setMode(false);}
@@ -278,7 +280,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
       const picked={name:'show_choose',arguments:{said:text,known:!['unknown','remaining','count','how'].includes(classifyUtterance(text,{exact:true}))/* a room may answer these */||Boolean(classifyControl(text,Date.now(),{exact:true}))}},chosen=play.level?go.level(picked):null;
       if(chosen!=null){shown(describeTool(picked),'rule');onRuntime('voice-play',{phase:'rule',code:picked.name});return chosen;}
       // Every way of saying stop stops the show, as it stops a lesson; pain or dizziness (「我頭暈」「膝蓋好痛」) too, and then she says what to do.
-      const stop=on==='show'&&classifyUtterance(text)==='pause',ill=stop&&carefulSays(text);
+      const stop=on==='show'&&!reportsFault(text)&&classifyUtterance(text)==='pause',ill=stop&&carefulSays(text);
       const asked=parseShowPhrase(text)||(stop?{name:'show_pause',arguments:{}}:on==='show'&&!reportPending()&&wellAgain(text)?{name:'show_resume',arguments:{}}:on==='show'&&!reportPending()&&(backAgain(text)||classifyUtterance(text)==='resume')?{name:'show_back',arguments:{}}:null),done=asked&&play.level?go.level(asked):null;
       if(done!=null){shown(describeTool(asked),'rule');onRuntime('voice-play',{phase:'rule',code:asked.name});return ill||done;}
       if(ill)return ill;
@@ -316,7 +318,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
   function runPhrase(phrase){const played=playText(phrase);return played!=null?{done:true,reply:played}:runRules(phrase);}
   // Fixed phrases and on-screen controls. done=false: the AI coach should answer.
   function runRules(text){
-    const response=respondToUtterance(text,{state:getState(),pose:conversation?.pose||getPose(),now:conversation?.pose?conversation.at:performance.now()}); // how she looked when the person began to ask, and how old that was then
+    const response=!reportPending()&&reportsFault(text)?{intent:'unknown',reply:'',action:null}:respondToUtterance(text,{state:getState(),pose:conversation?.pose||getPose(),now:conversation?.pose?conversation.at:performance.now()}); // how she looked when the person began to ask, and how old that was then
     if(response.intent==='pause'&&conversation)conversation.resume=false;
     const waits=response.intent==='pause'&&play?.tourWait?.(true); // between two courses of the Tour or Yoga: she waits there
     // Where no lesson is on, 「開始」 and 「繼續」 have nothing to begin: a greeting and a rest end with what can be said there.
@@ -346,7 +348,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
         if(response.action.type!=='play'){conversationDispatch(response.action);conversationDispatch({type:'pause',by:'voice-ai'});}
       }else conversationDispatch(response.action);
     }
-    return {done:!['unknown','how','tips','breath','hello','pose'].includes(response.intent),intent:response.intent,reply:response.reply};
+    return {done:!['unknown','how','tips','breath','hello','pose'].includes(response.intent)||ownWords(response.intent,text),intent:response.intent,reply:response.reply};
   }
   function audioDiagnostic(){return {version:APP_VERSION,userAgent:window.navigator?.userAgent||globalThis.navigator?.userAgent||'unavailable',lastAudioError:session.lastAudioError||null,lastRecognitionError:session.lastRecognitionError||null,microphone:session.microphoneDiagnostics,blocked:audioBlocked,needsGesture:Boolean(session.audioNeedsGesture),engine:session.lastAudioSnapshot||null,events:session.audioEvents||[]};}
   $('audio-copy').addEventListener('click',async()=>{
@@ -453,7 +455,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
     disableListening(){if(session.wanted)session.disableListening();},
     /** Whether the camera cannot be had (flow/default-media.js): then nothing said is heard, and the words say so. */
     cameraGone(gone){unseen=Boolean(gone);if(statusSaid||micLent())showStatus();},
-    get mediaStatus(){return {phase:voicePhase,active:session.wanted&&voicePhase!=='starting',wanted:session.wanted,denied:micDenied,outputBlocked:audioBlocked,needsGesture:Boolean(session.audioNeedsGesture),activationWelcome:session.failedSpeech?.kind==='welcome',welcomePending:welcomeEligible()&&Boolean(ai.ready||welcomePreparing||welcomeTextReady),welcoming:session.speechKind==='welcome'&&speaking,welcomePreparing,audioRetry:Boolean(session.failedSpeech)&&session.audioEnabled(session.failedSpeech.kind)&&(!session.inputActive||session.audioNeedsGesture)};},
+    get mediaStatus(){return {phase:voicePhase,active:session.wanted&&voicePhase!=='starting',asking:session.wanted&&!session.micOpened /* on its way, or the system's question is on the screen: nothing was heard through it yet */,wanted:session.wanted,denied:micDenied,outputBlocked:audioBlocked,needsGesture:Boolean(session.audioNeedsGesture),activationWelcome:session.failedSpeech?.kind==='welcome',welcomePending:welcomeEligible()&&Boolean(ai.ready||welcomePreparing||welcomeTextReady),welcoming:session.speechKind==='welcome'&&speaking,welcomePreparing,audioRetry:Boolean(session.failedSpeech)&&session.audioEnabled(session.failedSpeech.kind)&&(!session.inputActive||session.audioNeedsGesture)};},
     playbackChanged(action){
       // Out to the town: the lesson is left, also when a conversation had stopped it and it was to go on after the answer
       // (it came back in the town). What she is saying about it goes on.

@@ -642,7 +642,7 @@ test('issue 2150: the menu says 「仍在聆聽」 only while she can hear: not 
  }finally{h.close();}
 });
 test('issue 2150: before anything was started the menu does not say that she is getting ready to speak: without the AI she never is',async()=>{
- const {readFileSync}=await import('node:fs');for(const f of ['../src/index.html','../index.html']){const [,first]=/id="voice-status"[^>]*>([^<]*)</.exec(readFileSync(new URL(f,import.meta.url),'utf8'));assert.doesNotMatch(first,/正在準備/);assert.match(first,/「開始帶練」/);assert.match(readFileSync(new URL(f,import.meta.url),'utf8'),/id="media-start"/);}
+ const {readFileSync}=await import('node:fs');for(const f of ['../src/index.html','../index.html']){const [,first]=/id="voice-status"[^>]*>([^<]*)</.exec(readFileSync(new URL(f,import.meta.url),'utf8'));assert.doesNotMatch(first,/正在準備/);assert.match(first,/按上面的麥克風/);assert.match(readFileSync(new URL(f,import.meta.url),'utf8'),/id="media-start"/);}
 });
 test('issue 2150: while another app has a call the menu says why she does not listen, 「關閉聆聽」 is the button, and no level tells the person to speak',async()=>{
  let call=false;const h=harness(undefined,undefined,undefined,undefined,{micLent:()=>call});try{

@@ -30,6 +30,11 @@ test('issue 2011: words nobody understands, and 「你會什麼」: she tells wh
  }
 });
 const townOf=(showing=null,inLevel=false,more={})=>({play:{setMode:()=>'',active:()=>true,run:()=>'好。',speech(){},level:()=>null,levels:()=>[],inLevel:()=>inLevel,showing:()=>showing,tourWait:()=>false,...more}});
+test('issue 2150: 「回報問題，太快了」 and 「回報問題，她的手怪怪的」 in one breath are a report in a show, a room and the town too',()=>{
+ for(const [showing,inLevel] of [['show',true],['choose',true],[null,false]])for(const t of ['回報問題，太快了','回報問題，她的手怪怪的']){
+  const h=harness(undefined,undefined,undefined,undefined,townOf(showing,inLevel));try{ask(h,t);assert.match(h.element('voice-reply').textContent,/公開.*「對」/,`${showing} ${t}`);ask(h,'不要');}finally{h.close();}
+ }
+});
 test('issue 2012: 「好了」 and 「休息夠了」 go on with a lesson; where none is on they are talk: the AI answers, or she tells what can be said',async()=>{
  for(const t of ['好了','可以了','我好了','休息夠了','我休息好了']){
   let h=harness(undefined,undefined,undefined,undefined,townOf());try{ask(h,t);assert.match(h.element('voice-reply').textContent,/我在這裡.*「去健身房」/,t);assert.equal(h.state.playing,false,t);}finally{h.close();}

@@ -68,7 +68,7 @@ test('no 重試聲音 button (issue 219); retrying audio never restarts camera, 
 test('first-interaction greeting is shown as activation, not an automatic playback failure',()=>{
  const h=harness();h.setVoice({phase:'awaiting-gesture',active:true,outputBlocked:true,needsGesture:true,activationWelcome:true,audioRetry:true,welcomePending:true});h.controller.refresh();assert.equal(h.node('audio-retry').hidden,true,'issue 219: no button; a tap anywhere greets');h.controller.dispose();
 });
-test('issue 219: the person turning the camera off turns both off and keeps them off; refused permission leaves the wish on, with a mark (2026-12-15)',()=>{
+test('issue 219: the person turning the camera off turns both off and keeps them off; refused, it is off too (issue 2774)',()=>{
  const data=new Map(),storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
  const nodes=new Map(),events={},calls=[];let cam={phase:'active',open:true},mic={phase:'listening',active:true,wanted:true};
  const node=id=>{if(!nodes.has(id))nodes.set(id,{hidden:false,listeners:{},addEventListener(type,fn){this.listeners[type]=fn;}});return nodes.get(id);};
@@ -81,52 +81,11 @@ test('issue 219: the person turning the camera off turns both off and keeps them
  node('camera-toggle').listeners.click();camera.stop();c.check();assert.equal(c.wish,false);assert.ok(calls.includes('voice-stop'));
  document.hidden=true;events.visibilitychange();document.hidden=false;events.visibilitychange();assert.ok(!calls.includes('camera'),'off stays off');
  node('media-start').listeners.click({type:'click'});assert.equal(c.wish,true);assert.deepEqual(calls.slice(-2),['camera','voice']);
- cam={phase:'error',open:false,error:'NotAllowedError'};c.check();assert.equal(c.wish,true,'refused: the person still wants it');
- assert.equal(node('camera-toggle').dataset.look,'blocked','the button says the system has not given the permission');
- c.dispose();
-});
-test('a refusal keeps the wish on; back in the app it asks again, and so does a tap; it never asks every few seconds (2026-12-15)',()=>{
- const data=new Map(),storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
- const nodes=new Map(),events={},calls=[];let cam={phase:'idle',open:false},mic={phase:'off',active:false,wanted:false};
- const node=id=>{if(!nodes.has(id))nodes.set(id,{hidden:false,listeners:{},addEventListener(type,fn){this.listeners[type]=fn;}});return nodes.get(id);};
- const document={hidden:false,getElementById:node,addEventListener:(type,fn)=>events[type]=fn};
- const camera={get mediaStatus(){return cam;},start(){calls.push('camera');cam={phase:'error',open:false,error:'NotAllowedError'};return Promise.resolve();},stop(){cam={phase:'idle',open:false};}};
- const voice={get mediaStatus(){return mic;},enableListening(){calls.push('voice');mic={phase:'error',active:false,wanted:false,denied:true};},disableListening(){calls.push('voice-stop');}};
- const c=setupDefaultMedia({document,camera,voice,wishStore:mediaWishStore(()=>storage),setInterval:()=>null});
- assert.deepEqual(calls,['camera','voice'],'the page load tries once');
- c.check();c.check();assert.equal(c.wish,true,'refused: the wish stays');
- assert.deepEqual(calls,['camera','voice'],'and the regular check does not ask again');
- const leave=()=>{document.hidden=true;events.visibilitychange();},comeBack=()=>{document.hidden=false;events.visibilitychange();};leave();comeBack();
- assert.deepEqual(calls,['camera','voice','camera','voice'],'back in the app: the permission is asked for again');
- events.visibilitychange();c.check();assert.equal(calls.length,4,'once per return, not once per event');
- c.check();assert.equal(c.wish,true,'refused again: still the person\'s wish');
+ cam={phase:'error',open:false,error:'NotAllowedError'};c.check();assert.equal(c.wish,false,'refused: off');
+ assert.equal(node('camera-toggle').dataset.look,'off','crossed out');
  c.dispose();
 });
 
-// Issue 905 (「點相機不允許，還是無法禁止」), issue 907: every button turns the same wish over, whatever the device does.
-function refusing(){
- const nodes=new Map(),events={},calls=[];let cam={phase:'idle',open:false},mic={phase:'off',active:false};
- const node=id=>{if(!nodes.has(id))nodes.set(id,{listeners:{},attributes:{},addEventListener(type,fn){this.listeners[type]=fn;},setAttribute(k,v){this.attributes[k]=v;}});return nodes.get(id);};
- const document={hidden:false,getElementById:node,addEventListener:(type,fn)=>events[type]=fn};
- const camera={get mediaStatus(){return cam;},start(){calls.push('camera');cam={phase:'error',open:false,error:'NotAllowedError'};return Promise.resolve();},stop(){cam={phase:'idle',open:false};}};
- const voice={get mediaStatus(){return mic;},enableListening(){calls.push('voice');mic={phase:'error',active:false,denied:true};},disableListening(){mic={phase:'off',active:false};}};
- const c=setupDefaultMedia({document,camera,voice,wishStore:mediaWishStore(()=>({getItem:()=>'off',setItem(){}})),setInterval:()=>null});
- const tap=(id,target={closest:()=>null})=>{events.click({target:id?{closest:q=>q.includes('#'+id)}:target});if(id)node(id).listeners.click();};
- return {c,calls,node,tap};
-}
-test('refused: the camera button turns it off again, and nothing is asked',()=>{
- for(const id of ['camera-toggle']){ // the microphone's own buttons: issue 1428 below
-  const h=refusing();assert.deepEqual(h.calls,[]);
-  h.tap(id);assert.equal(h.c.wish,true);const asked=h.calls.length;assert.ok(asked>=1);assert.equal(h.node('camera-toggle').dataset.look,'blocked');
-  h.tap(id);assert.equal(h.c.wish,false,`${id}: off`);assert.equal(h.calls.length,asked,`${id}: not asked again`);assert.equal(h.node('camera-toggle').dataset.look,'off');assert.equal(h.node('camera-toggle').attributes['aria-pressed'],'false');
-  h.tap(id);assert.equal(h.c.wish,true);assert.ok(h.calls.length>asked,`${id}: turned on again it asks`);h.c.dispose();
- }
-});
-test('「不允許」 is an answer: taps anywhere else never ask again',()=>{
- const h=refusing();h.tap('camera-toggle');h.c.check();const asked=h.calls.length;
- const was=Date.now;try{for(const s of [4,12,40,300]){const at=was()+s*1000;Date.now=()=>at;h.tap(null);h.c.check();}}finally{Date.now=was;}
- assert.equal(h.calls.length,asked);assert.equal(h.c.wish,true);h.c.dispose();
-});
 test('the camera turned off stays closed: nothing asks again',()=>{
  const h=harness();h.setVoice({phase:'listening',active:true});h.setCamera({phase:'active',open:true});h.controller.set(false);h.setVoice({phase:'off',active:false});h.setCamera({phase:'idle',open:false});const n=h.calls.length;
  h.controller.check();h.controller.check();assert.equal(h.calls.length,n);assert.equal(h.controller.wish,false);h.controller.dispose();
@@ -152,92 +111,17 @@ test('issue 1428: with the camera on the microphone turns alone; the camera off 
  c.setMic(false);c.check();assert.equal(mic.active,false,'「停止聆聽」: the microphone alone');assert.equal(cam.open,true);c.dispose();
 });
 
-test('issue 1845: 「打開相機」 said with the camera refused keeps the wish on and asks again; 「關閉相機」 turns it off',()=>{
- let starts=0,cam={phase:'error',error:'NotAllowedError',open:false};const saved={},store={getItem:()=>'on',setItem(k,v){saved[k]=v;}},node=()=>({addEventListener(){}});
- const c=setupDefaultMedia({document:{hidden:false,getElementById:node,addEventListener(){}},camera:{get mediaStatus(){return cam;},start(){starts++;return Promise.resolve();},stop(){}},voice:{mediaStatus:{phase:'off',active:false},enableListening(){}},wishStore:mediaWishStore(()=>store),everyMs:1e9});
- const before=starts;c.setCamera(true);assert.equal(c.wish,true);assert.equal(starts,before+1);c.setCamera(false);assert.equal(c.wish,false);c.dispose();
-});
 
-// The quality check, 2026-12-21: 「第一次打開連跳權限」. Until the person has said, nothing is asked for; the first 「開始帶練」 is the wish.
-test('first open: the camera and the microphone are not asked for until 開始帶練 (or their own buttons); then it is saved',()=>{
- const nodes=new Map(),calls=[],saved={};let cameraState={phase:'idle',open:false},voiceState={phase:'off',active:false};
- const node=id=>{if(!nodes.has(id))nodes.set(id,{hidden:false,listeners:{},addEventListener(type,fn){this.listeners[type]=fn;}});return nodes.get(id);};
- const document={hidden:false,getElementById:node,addEventListener(){}};
- const camera={get mediaStatus(){return cameraState;},start(){calls.push('camera');cameraState={phase:'requesting',open:false};return new Promise(()=>{});}};
- const voice={get mediaStatus(){return voiceState;},enableListening(){calls.push('voice');voiceState={phase:'starting',active:false};}};
- const storage={getItem:k=>saved[k]??null,setItem:(k,v)=>{saved[k]=v;}};
- const wishStore=mediaWishStore(()=>storage,undefined,false);
- assert.equal(wishStore.decided,false);assert.equal(wishStore.value,false);
- const c=setupDefaultMedia({document,camera,voice,wishStore,setInterval:()=>null});
- assert.deepEqual(calls,[],'the app opened: nothing asked for');assert.equal(node('camera-toggle').dataset.look,'off');
- c.check();assert.deepEqual(calls,[],'nor at the checks every few seconds');
- node('stage-play').listeners.click({type:'click'});
- assert.deepEqual(calls,['camera','voice'],'開始帶練: asked for inside the tap');assert.equal(wishStore.decided,true);assert.equal(Object.values(saved).includes('on'),true);
- node('stage-play').listeners.click({type:'click'});assert.deepEqual(calls,['camera','voice'],'the next 開始帶練 asks nothing more');
- c.dispose();
- // Said before: the next start opens them without a tap, as always.
- const again=mediaWishStore(()=>storage,undefined,false);assert.equal(again.decided,true);assert.equal(again.value,true);
-});
-
-test('first open: a person who turns the camera off and plays is not asked by 開始帶練',()=>{
- const nodes=new Map(),calls=[],saved={};
- const node=id=>{if(!nodes.has(id))nodes.set(id,{hidden:false,listeners:{},addEventListener(type,fn){this.listeners[type]=fn;}});return nodes.get(id);};
- const document={hidden:false,getElementById:node,addEventListener(){}};
- const camera={mediaStatus:{phase:'idle',open:false},start(){calls.push('camera');return new Promise(()=>{});},stop(){}};
- const voice={mediaStatus:{phase:'off',active:false},enableListening(){calls.push('voice');},disableListening(){}};
- const wishStore=mediaWishStore(()=>({getItem:k=>saved[k]??null,setItem:(k,v)=>{saved[k]=v;}}),undefined,false);
- const c=setupDefaultMedia({document,camera,voice,wishStore,setInterval:()=>null});
- c.set(false);node('stage-play').listeners.click({type:'click'});
- assert.deepEqual(calls,[]);assert.equal(wishStore.value,false);c.dispose();
-});
-
-// The review, 2026-12-21: a lesson started from Tour, Yoga, a level or a spoken 「開始」 (no 開始帶練 tap) opened neither, and no score came.
-test('first open: a lesson started any other way is the wish too (begun)',()=>{
- const nodes=new Map(),calls=[],saved={};
- const node=id=>{if(!nodes.has(id))nodes.set(id,{hidden:false,listeners:{},addEventListener(type,fn){this.listeners[type]=fn;}});return nodes.get(id);};
- const document={hidden:false,getElementById:node,addEventListener(){}};
- const camera={mediaStatus:{phase:'idle',open:false},start(){calls.push('camera');return new Promise(()=>{});}};
- const voice={mediaStatus:{phase:'off',active:false},enableListening(){calls.push('voice');}};
- const wishStore=mediaWishStore(()=>({getItem:k=>saved[k]??null,setItem:(k,v)=>{saved[k]=v;}}),undefined,false);
- const c=setupDefaultMedia({document,camera,voice,wishStore,setInterval:()=>null});
- assert.deepEqual(calls,[]);c.begun();assert.deepEqual(calls,['camera','voice']);assert.equal(wishStore.decided,true);
- c.begun();assert.deepEqual(calls,['camera','voice']);c.dispose();
- // Said no before: a lesson does not ask.
- const off=mediaWishStore(()=>({getItem:()=>'off',setItem(){}}),undefined,false),calls2=[];
- const c2=setupDefaultMedia({document,camera:{...camera,start(){calls2.push('camera');}},voice:{...voice,enableListening(){calls2.push('voice');}},wishStore:off,setInterval:()=>null});
- c2.begun();assert.deepEqual(calls2,[]);c2.dispose();
-});
-test('the app says begun every frame a lesson plays',()=>{
- const app=readFileSync(new URL('../src/app.js',import.meta.url),'utf8');
- assert.match(app,/if \(state\.playing\) defaultMedia\?\.begun\(\);/);
-});
-
-// issue 1664: begun() runs from the animation loop, not a tap. A camera refused then (the iPhone wants a tap) is not the person's
-// 「不允許」: the person's next tap asks again. Before, it was marked as theirs and no tap ever asked.
-test('issue 1664: a lesson begun without a tap: a refusal then is not the person\'s, the next tap asks again',()=>{
- const nodes=new Map(),saved={},events={},calls=[];
- const node=id=>{if(!nodes.has(id))nodes.set(id,{hidden:false,listeners:{},dataset:{},addEventListener(type,fn){this.listeners[type]=fn;}});return nodes.get(id);};
- const document={hidden:false,getElementById:node,addEventListener:(type,fn)=>events[type]=fn};
- let cam={phase:'idle',open:false};
- const camera={get mediaStatus(){return cam;},start(){calls.push('camera');cam={phase:'error',open:false,error:'NotAllowedError'};return Promise.resolve();},stop(){}};
- const voice={mediaStatus:{phase:'off',active:false},enableListening(){},disableListening(){}};
- const wishStore=mediaWishStore(()=>({getItem:k=>saved[k]??null,setItem:(k,v)=>{saved[k]=v;}}),undefined,false);
- const c=setupDefaultMedia({document,camera,voice,wishStore,setInterval:()=>null});
- c.begun();c.check();assert.equal(c.wish,true);assert.deepEqual(calls,['camera']);
- events.click({target:{closest:()=>null}});
- assert.deepEqual(calls,['camera','camera'],'the person\'s tap asks again');
- c.dispose();
-});
 test('issue 2122: a computer without a camera is not asked for one every few seconds; its button says so; coming back or turning it on asks once more', () => {
  const h=harness(),cameras=()=>h.calls.filter(c=>c==='camera').length;h.node('camera-toggle').setAttribute=function(k,v){this[k]=v;};h.setCamera({phase:'error',open:false,error:'NotFoundError'});h.setVoice({phase:'listening',active:true});
  const real=Date.now;try{for(const s of [20,40,60]){Date.now=()=>real()+s*1000;h.controller.holdMic(false);}}finally{Date.now=real;}
  assert.equal(cameras(),1);h.controller.refresh();assert.equal(h.node('camera-toggle').dataset.look,'blocked');assert.match(h.node('camera-toggle')['aria-label'],/找不到相機/);
  h.controller.setCamera(false);h.controller.setCamera(true);assert.equal(cameras(),2);h.controller.dispose();
 });
-test('issue 2128: with the camera refused nothing said is heard: the button of the microphone and the words say so, and she names buttons, not words to say', () => {
+test('issue 2128: with the camera refused nothing said is heard: both buttons are crossed out, and she names buttons, not words to say', () => {
  const told=[],h=harness({voiceHooks:{cameraGone:gone=>told.push(gone)}});h.node('mic-toggle').setAttribute=function(k,v){this[k]=v;};h.setVoice({phase:'listening',active:true});h.setCamera({phase:'active',open:true});h.controller.refresh();
  assert.equal(h.node('mic-toggle').dataset.look,'on');assert.equal(h.controller.hears,true);assert.equal(told.at(-1),false);
- h.setCamera({phase:'error',open:false,error:'NotAllowedError'});h.controller.refresh();assert.equal(h.node('mic-toggle').dataset.look,'blocked');assert.match(h.node('mic-toggle')['aria-label'],/相機沒開，聽不到/);assert.equal(h.controller.hears,false);assert.equal(told.at(-1),true);h.controller.dispose();
+ h.setCamera({phase:'error',open:false,error:'NotAllowedError'});h.controller.refresh();assert.equal(h.node('mic-toggle').dataset.look,'off');assert.equal(h.node('camera-toggle').dataset.look,'off');assert.equal(h.controller.hears,false);assert.equal(told.at(-1),true);h.controller.dispose();
 });
 test('issue 2648: the camera that opened and could not read (its model did not come down) twice is not opened again by itself: the reason and 「再試一次」 stay, and a press tries again',async()=>{
  const h=harness({cameraError:true}),was=Date.now,settle=()=>new Promise(r=>setImmediate(r)),cams=()=>h.calls.filter(c=>c==='camera').length,again=h.node('camera-again');let t=was();Date.now=()=>t;
@@ -247,4 +131,56 @@ test('issue 2648: the camera that opened and could not read (its model did not c
  again.listeners.click();await settle();assert.equal(cams(),3);assert.equal(again.hidden,false,'failed again: it stays');
  h.setCamera({phase:'error',open:false,error:'NotReadableError'});assert.match(readFileSync(new URL('../src/index.html',import.meta.url),'utf8'),/id="camera-again"[^>]*hidden>[^<]+<b>再試一次/);
  }finally{Date.now=was;h.controller.dispose();}
+});
+
+// ChengYeh, 2026-12-27 (issue 2774): 「第一次打開時就問同不同意，不同意就關著，顯示禁止，點禁止的時候才在問一次」.
+/** A phone: ask(what) → 'yes' | 'no' after the person has read it (2 s), 'silent': refused at once, no question on the screen. */
+function phone(answer,{app='',saved=new Map(),behind=false /* Android: the page is hidden behind the question, and listening 「started」 before the answer */}={}){
+ const nodes=new Map(),events={},asked=[],opened=[],told=[],was=globalThis.window;let at=1e6,c;const real=Date.now;Date.now=()=>at;
+ globalThis.window={__yoga2App:app,...(app==='android'?{Yoga2SettingsNative:{open:()=>{opened.push(1);return true;}}}:{})};
+ const node=id=>{if(!nodes.has(id))nodes.set(id,{listeners:{},attributes:{},addEventListener(type,fn){this.listeners[type]=fn;},setAttribute(k,v){this.attributes[k]=v;}});return nodes.get(id);};
+ const document={hidden:false,getElementById:node,addEventListener:(type,fn)=>events[type]=fn},store=key=>mediaWishStore(()=>({getItem:k=>saved.get(k)??null,setItem:(k,v)=>saved.set(k,v)}),key);
+ let cam={phase:'idle',open:false},mic={phase:'off',active:false},pending=[];
+ const camera={get mediaStatus(){return cam;},start(){asked.push('camera');cam={phase:'requesting',open:false};return new Promise(done=>pending.push(['camera',a=>{cam=a==='yes'?{phase:'active',open:true}:{phase:'error',open:false,error:'NotAllowedError'};done();}]));},stop(){cam={phase:'idle',open:false};}};
+ const voice={get mediaStatus(){return mic;},enableListening(){asked.push('mic');mic=behind?{phase:'listening',active:true,asking:true}:{phase:'starting',active:false};pending.push(['mic',a=>{mic=a==='yes'?{phase:'listening',active:true}:{phase:'error',active:false,denied:true};c?.refresh();}]);},disableListening(){mic={phase:'off',active:false};},notice(text){told.push(text);}};
+ c=setupDefaultMedia({document,camera,voice,wishStore:store('w'),micStore:store('m'),setInterval:()=>null});
+ const settle=async()=>{while(pending.length){const now=pending;pending=[];if(behind){c.check();document.hidden=true;events.visibilitychange();at+=6000;}for(const [i,[what,f]] of now.entries()){const a=answer(what);if(a!=='silent')at+=2000;if(behind&&i===now.length-1){document.hidden=false;events.visibilitychange();}f(a);await new Promise(r=>setImmediate(r));}}};
+ return {c,asked,opened,told,saved,settle,node,look:()=>['camera','mic'].map(w=>node(`${w}-toggle`).dataset.look),tap:async id=>{at+=5000;events.click({target:{closest:q=>id&&q.includes('#'+id)}});if(id)node(id).listeners.click?.();await settle();},wait:async s=>{at+=s*1000;c.check();await settle();},
+  away:async()=>{document.hidden=true;events.visibilitychange();at+=60000;document.hidden=false;events.visibilitychange();await settle();},done(){c.dispose();Date.now=real;globalThis.window=was;}};
+}
+test('issue 2774: the app opened the first time asks for both at once; allowed, they are open, and the next time nothing is asked of the person',async()=>{
+ const p=phone(()=>'yes');try{assert.deepEqual(p.asked,['camera','mic']);await p.settle();assert.deepEqual(p.look(),['on','on']);assert.deepEqual([...p.saved.values()],['on','on']);}finally{p.done();}
+});
+test('issue 2774: 「不允許」: that one is shut and crossed out, the other as it was answered; no lesson, no return, no tap elsewhere and no new start asks again; its own button does',async()=>{
+ for(const [no,look] of [['camera',['off','off']],['mic',['on','off']]]){let say=what=>what===no?'no':'yes';const saved=new Map(),p=phone(w=>say(w),{saved});
+  try{await p.settle();assert.deepEqual(p.look(),look,no);assert.match(p.node(`${no}-toggle`).attributes['aria-label'],/未取得權限/);const n=p.asked.length;
+   for(const s of [3,20,300])await p.wait(s);await p.away();await p.tap('stage-play');await p.tap(null);assert.equal(p.asked.length,n,`${no}: nobody asks`);assert.deepEqual(p.look(),look);
+   say=()=>'yes';await p.tap(`${no}-toggle`);assert.ok(p.asked.slice(n).includes(no),'its own button asks once more');assert.equal(p.look()[no==='camera'?0:1],'on');
+  }finally{p.done();}}
+ const saved=new Map(),a=phone(()=>'no',{saved});await a.settle();a.done();const b=phone(()=>'yes',{saved});try{await b.settle();assert.deepEqual(b.asked,[],'opened again: the answer stands');assert.deepEqual(b.look(),['off','off']);}finally{b.done();}
+});
+test('issue 2796: 「不允許」 on Android, where the question hides the page and listening has begun behind it: kept, so the next start asks nothing; the first press of a button asks',async()=>{
+ for(const [no,look] of [['camera mic',['off','off']],['camera',['off','off']],['mic',['on','off']]]){
+  const saved=new Map(),answer=w=>{assert.equal(saved.get(w==='mic'?'m':'w'),undefined,`${no}: nothing is kept while the question is on the screen`);return no.includes(w)?'no':'yes';},p=phone(answer,{saved,app:'android',behind:true});
+  try{await p.wait(0);assert.deepEqual(p.look(),look,no);
+   assert.equal(saved.get('w'),no.includes('camera')?'off':'on',no);if(no.includes('mic'))assert.equal(saved.get('m'),'off',no);
+   const n=p.asked.length;for(const s of [6,20])await p.wait(s);await p.away();assert.equal(p.asked.length,n,`${no}: nobody asks`);}finally{p.done();}
+  const b=phone(w=>no.includes(w)?'no':'yes',{saved,app:'android',behind:true});try{await b.settle();const gone=no.split(' ');for(const w of gone)assert.ok(!b.asked.includes(w),`${no}: opened again, it is not asked`);assert.deepEqual(b.look(),look);
+   const n=b.asked.length;await b.tap(`${gone[0]}-toggle`);assert.ok(b.asked.slice(n).includes(gone[0]),`${no}: the first press asks`);}finally{b.done();}
+ }
+});
+test('issue 2796: the refusal of the other one does not take a press away',async()=>{
+ const saved=new Map([['m','on']]),p=phone(()=>'silent',{saved,app:'android'});try{await p.settle();await p.tap('camera-toggle');assert.equal(p.opened.length,1);}finally{p.done();}
+});
+test('issue 2774: a browser that wants a tap first refuses with no question on the screen: that is no answer, the first tap asks',async()=>{
+ let say='silent';const p=phone(()=>say);try{await p.settle();assert.equal(p.c.wish,true);say='yes';await p.tap(null);assert.deepEqual(p.look(),['on','on']);}finally{p.done();}
+});
+test('issues 1588, 2774: the system asks no more: in the Android app the button opens the phone\'s settings, back from there with the permission it is open; on the web it stays shut',async()=>{
+ let say='no';const p=phone(()=>say,{app:'android'});try{await p.settle();say='silent';await p.tap('camera-toggle');assert.deepEqual(p.opened,[1]);assert.equal(p.look()[0],'off');await p.tap(null);assert.deepEqual(p.opened,[1],'not at any tap');
+  await p.tap('camera-toggle');assert.equal(p.opened.length,2);say='yes';await p.away();assert.equal(p.look()[0],'on');}finally{p.done();}
+ say='no';const w=phone(()=>say);try{await w.settle();say='silent';await w.tap('camera-toggle');assert.deepEqual(w.look(),['off','off']);}finally{w.done();}
+});
+test('issue 2150: refused before, the button pressed again in a browser: she says that it is not allowed and where to allow it; not for the 「不允許」 itself, nor where the app opens the settings',async()=>{
+ let say='no';const w=phone(()=>say);try{await w.settle();assert.deepEqual(w.told,[]);say='silent';await w.tap('camera-toggle');assert.match(w.told.join(),/^相機還沒有允許。在瀏覽器.*，再按一次。$/);say='no';w.told.length=0;await w.tap('camera-toggle');assert.deepEqual(w.told,[],'the question was on the screen, and answered');}finally{w.done();}
+ say='no';const p=phone(()=>say,{app:'android'});try{await p.settle();say='silent';await p.tap('camera-toggle');assert.deepEqual(p.told,[]);}finally{p.done();}
 });

@@ -2,7 +2,7 @@
 
 兩種連法，指令是同一份：**同一個 Wi-Fi**（下面第一部分，issue 2271）和**雲端的 AI**（[Claude、ChatGPT 和 Codex](#雲端的-aiclaudechatgpt-和-codex)，issue 2297）。
 
-App 裡有一個小 server，讓使用者自己的 AI 操作 App：上課、走小鎮、移動鏡頭、讓教練說話、看 3D 畫面。issue 2271。iPhone 和 Android 有；網頁版和 Mac、Windows 沒有。
+App 裡有一個小 server，讓使用者自己的 AI 操作 App：上課、走小鎮、移動鏡頭、讓教練說話、看 3D 畫面。issue 2271、2783。iPhone、Android、Mac、Windows 四個 App 都有；網頁版沒有。下面寫「手機」的，電腦也一樣；不一樣的只有[電腦上](#電腦上mac-和-windows)那一節寫的。
 
 ## 打開之前，先講明所有資訊都會給外部的 AI
 
@@ -16,10 +16,10 @@ ChengYeh（2026-12-25）：「開啟時必須講明，所有資訊都給外部LL
 |---|---|---|---|
 | **3D 畫面**（教練和場景） | 只在手機上 | 文字：`describe_screen`，`get_state` 的 `screen` 也有，說在哪裡、教練在哪邊、面向哪裡、左邊右邊各有什麼、下面在問什麼（`src/flow/screen-words.js`，照 3D 場景裡真的在畫面內、有名字的東西算；被擋住的也可能列出來）。圖：`screenshot` 拿一張 JPEG | — |
 | **拍教練的鏡頭** | 程式自己運鏡，使用者用手指或說的調 | `camera`（特寫、全身、正面、左右、背面、拉近拉遠、升降、還原）、`camera_to`（自己填角度和距離），上課、表演、小鎮都能用，跟著她走；換地方自動還原。現在的角度和距離在 `get_state` 的 `view`：`turn` 繞著她幾度（0 正面、90 她的左邊）、`up` 比她的眼睛高幾度、`distance` 幾公尺 | 使用者，或 AI |
-| **相機畫面**（使用者本人） | 只在手機上算姿勢，不存、不送 | `camera_picture` 拿一張 JPEG；拿的時候畫面上寫「外部 AI 正在看相機」。相機沒開就回答沒開，不給舊的 | 打開：只有使用者自己按。關掉：使用者，或 AI 用 `camera_off` |
+| **相機畫面**（使用者本人） | 只在手機上算姿勢，不存、不送 | `camera_picture` 拿一張 JPEG；拿的時候畫面上寫「外部 AI 正在看相機」。相機沒開就回答沒開，不給舊的 | 打開「讓 AI 操作」時就關掉。打開：只有使用者自己按相機圖，再按「同意」；AI 用 `ask_camera_on` 讓教練請他按，不會跳出視窗。關掉：使用者，或 AI 用 `camera_off` |
 | **姿勢** | 在手機上算，給提醒和分數用 | `get_pose`：關節、分數、提醒的話；這堂課的紀錄在 `get_context` | 跟著相機 |
 | **嘴巴有沒有在動** | 看到嘴巴在動才聽（[VOICE.md](VOICE.md)） | 不變 | 跟著相機 |
-| **App 的麥克風** | 聲音轉成字，做口令和回答；錄音不存 | AI 拿得到**辨識出來的字**（`get_talk`），拿不到錄音 | 外部 AI 一來就先關著；使用者，或 AI 用 `set_microphone` 再打開。別的 App 在通話時、相機關著時 AI 開不了（後者會連相機一起打開） |
+| **App 的麥克風** | 聲音轉成字，做口令和回答；錄音不存 | AI 拿得到**辨識出來的字**（`get_talk`），拿不到錄音 | 打開「讓 AI 操作」時就關掉。打開：只有使用者自己按麥克風圖，再按「同意」；AI 用 `set_microphone` 讓教練請他按。相機關著時先開相機。別的 App 在通話時 AI 不能請。關掉：使用者，或 AI |
 | **外部 AI 自己的麥克風** | — | 是那個 AI 的 App 在聽，和 Yoga 無關 | 在那個 AI 的 App 裡 |
 | **教練的聲音** | 口令、提醒、回答 | 只有一個聲音：AI 要說的話用 `say` 交給教練，`is_speaking` 問她講完沒 | 使用者，或 AI 用 `set_sound`（`coach`） |
 | **音樂和音效** | 表演、跳舞時的配樂 | 不變 | 使用者，或 AI 用 `set_sound`（`music`） |
@@ -34,7 +34,7 @@ ChengYeh（2026-12-25）：「開啟時必須講明，所有資訊都給外部LL
 
 **原則**（ChengYeh 2026-12-26）：AI 連上時，擁有人的權限；人按得到的，AI 都要做得到。頁面上每一個按鈕和欄位都要在 `src/flow/remote-menu.js` 有一個位置：設定、有自己的指令，或寫明為什麼只留給人。多一個按鈕沒寫，`tests/remote-menu.test.js` 就不過。
 
-AI 動過的麥克風、聲音和本機 AI，在開關關掉、AI 十分鐘沒有動靜，或 App 關掉後重新打開時（馬上，不用等十分鐘），會還原成使用者原來的樣子；使用者中間自己改過的不動，換課程（頁面重新載入）之後也一樣（`createBorrowed`）。
+AI 動過的聲音和本機 AI，在開關關掉、AI 十分鐘沒有動靜，或 App 關掉後重新打開時（馬上，不用等十分鐘），會還原成使用者原來的樣子；使用者中間自己改過的不動，換課程（頁面重新載入）之後也一樣（`createBorrowed`）。相機和麥克風不在這裡面，看[相機和麥克風](#相機和麥克風)。
 
 **不給**：key、密碼、登入資料、麥克風的錄音。錄音不給是因為 Claude 的文件只寫了收文字和圖，ChatGPT 的沒寫能收聲音，給了也聽不到。
 
@@ -49,6 +49,40 @@ AI 動過的麥克風、聲音和本機 AI，在開關關掉、AI 十分鐘沒�
 
 `get_context` 內容長，每頁約 2 萬字（Claude 的 App 單次約 15 萬字，Claude Code 約 2.5 萬 token；ChatGPT 沒有寫上限），有下一頁時回答裡有 `next`，不會默默截斷。之後用 `since` 只拿新的。姿勢每 2 秒記一筆，和說過的話都只放在記憶體，開關一關就清掉（`src/flow/remote-diary.js`）。
 
+## AI 圖示
+
+上面那一排按鈕裡的「AI」（直拿時在 ⋯ 下面），看得出外部 AI 是開還是關（#2781）：
+
+| 樣子 | 意思 | 按下去 |
+|---|---|---|
+| 畫斜線 | 關著 | 出現同意畫面，按「同意並開啟」才開。開的是上次用的那一種連法，第一次是同一個 Wi-Fi |
+| 深綠色 | 開著，還沒有 AI 連進來 | 馬上關掉，兩種連法都關 |
+| 深綠色，外面一圈亮的，加綠點 | 開著，一分鐘內有 AI 來過 | 一樣 |
+
+位置和 key 在選單裡。AI 自己不能按它。程式在 `src/devices/platform/ai-button.js`。
+
+## 相機和麥克風
+
+ChengYeh，2026-12-27（#2774）：「MCP 開啟時，要先關閉相機跟麥克風，要開的時候要同意畫面，點同意」「MCP 的時候，先關閉，等人點打開」「第一次打開時就問同不同意，不同意就關著，顯示禁止，點禁止的時候才在問一次」「只要畫面表示人禁止相機，就要關掉相機；畫面表示人禁止mic ，就要關掉mic」。
+
+| 什麼時候 | 相機 | 麥克風 | 誰能打開 |
+|---|---|---|---|
+| 第一次打開 App | 問 | 問 | 馬上用手機系統的詢問問，兩個分開。允許就開，下次打開 App 照樣開，不再問 |
+| 不允許 | 關 | 關 | 只關不允許的那一個，畫上斜線。記下來，重開 App 也不問；系統還在問的時候不算回答（#2796）。開始上課、回到 App、點別的地方都不再問；按那個圖才再問一次。手機系統不能再問的，iPhone 和 Android 帶到手機的設定，其他的她說到哪裡允許 |
+| 按鈕是關著，或沒有權限的樣子 | 關 | 關 | 使用者再按那個圖。關是真的關掉，馬上還給手機，不只是不用。相機沒有權限或找不到時，麥克風也關（看不到嘴巴在動就不聽） |
+| 切到背景 | 關 | 關 | 回到前景，照使用者原來要的再開 |
+| 打開「讓 AI 操作」（同一個 Wi-Fi 或雲端） | 關 | 關 | 先關好才打開這個開關；關不掉就不打開，並說明原因 |
+| 開關開著，使用者按相機或麥克風的圖 | 問 | 問 | 出現同意畫面，按「同意」才開。相機和麥克風分開問，先相機再麥克風 |
+| 開關開著，開始上課，或 AI 來請 | 關 | 關 | 不會自己打開，也不會跳出視窗。課照上，沒有分數；AI 來請時，教練說一句請使用者自己按 |
+| 開關開著，同意過 | 開 | 開 | 換課程、AI 離開又回來，都不再問 |
+| 開關開著，App 關掉再打開 | 關 | 關 | 再同意一次 |
+| 關掉「讓 AI 操作」 | 不變 | 不變 | 關著的不會自己打開，使用者按那個圖就開 |
+
+- 關掉就是關掉，不會每隔幾秒、從背景回來、或點畫面別的地方就自己又打開。手機系統給過的權限 App 收不回來，所以打開「讓 AI 操作」後由 App 自己問。
+- 第一次打開直接用系統的詢問，前面不放自己的畫面（Apple 的設計指南：前面的說明只能有一個會打開系統詢問的按鈕）。同一份指南也建議不要一打開就問，除非功能需要；一打開就問是 ChengYeh 的決定。
+- AI 拿資料時畫面會寫：相機畫面「外部 AI 正在看相機」、`get_pose`「姿勢」、`get_talk`「說過的話」、`get_context`「姿勢和說過的話」。`get_state` 裡的兩個分數不另外寫。
+- 程式：`flow/default-media.js`（`answers`、`shutOut`、`question`）、`flow/remote.js`（`before`）、`devices/platform/remote-switch.js`（`leftOn`）。這張表由 `tests/remote-camera-and-microphone.test.js` 檢查。
+
 ## AI 模式
 
 ⋯ →「語音與 AI」→「AI 模式」，兩種選一種（`src/flow/ai-mode.js`）：
@@ -58,7 +92,7 @@ AI 動過的麥克風、聲音和本機 AI，在開關關掉、AI 十分鐘沒�
 | 手機的 AI（預設） | 手機上的小模型 | App 自己的規則和小模型 |
 | 讓 Claude 或 ChatGPT 操作（MCP） | Claude 或 ChatGPT，在它們自己的 App 裡說 | 它們，經過同一個 Wi-Fi 或雲端；各有自己的開關 |
 
-選回「手機的 AI」，兩個開關馬上關掉，AI 借用的麥克風、聲音和本機 AI 還原。選 MCP 不會自己打開，要按開關、看過同意才開。
+選回「手機的 AI」，兩個開關馬上關掉，AI 借用的聲音和本機 AI 還原。選 MCP 不會自己打開，要按開關、看過同意才開。
 
 ## 使用者怎麼開
 
@@ -68,7 +102,28 @@ AI 動過的麥克風、聲音和本機 AI，在開關關掉、AI 十分鐘沒�
 
 手機沒連 Wi-Fi 時沒有位置，「複製連線資料」按不了，那一行字會說要先連上 Wi-Fi。只有同一個 Wi-Fi 裡的 AI 連得進來：跑在自己電腦上的可以，跑在雲端的不行。
 
-App 要在畫面上才連得到；手機鎖住或切走就停，回來自己再開。
+App 要在畫面上才連得到；手機鎖住或切走就停，回來自己再開。電腦不一樣，看下一節。
+
+## 電腦上（Mac 和 Windows）
+
+issue 2783。頁面那一半（指令、同意畫面、相機和麥克風先關、AI 圖示、標示）和手機是同一份。不一樣的只有這些：
+
+| | 手機 | 電腦 | 為什麼 |
+|---|---|---|---|
+| AI 從哪裡連 | 同一個 Wi-Fi 的電腦 | **同一台電腦**用 `https://127.0.0.1:47200`；同一個網路的另一台電腦用選單裡的第二個位置 | 電腦上的 AI（例如 Claude Code）多半就在同一台。Mac 的防火牆開著時，連同一台 Mac 從網路位址進來的也會擋，要人允許才放行；127.0.0.1 不用問，換網路也不會變 |
+| 沒有網路 | 連不進來 | 同一台電腦照樣連得到，選單不寫第二個位置 | |
+| 同一台電腦的 AI 要不要 key | — | 要，同意畫面、key、`Host`、憑證都一樣 | 電腦上別的程式和網頁不能因為在同一台就進得來 |
+| 切到別的視窗 | 停 | **照樣回答** | 使用者正在看的就是 AI 的視窗 |
+| 縮到最小，或整個被蓋住 | 停 | 照樣回答，也拿得到 3D 圖。但頁面算在背景：課和表演停著等，相機關著，和平常一樣。`get_state` 的 `window_hidden` 是 true，AI 就請使用者把 App 放到看得到的地方 | 頁面的背景規則只有一套 |
+| 關掉 App | 停 | 停。下次打開，開關還開著就再開，相機和麥克風從關著開始 | |
+| 雲端的 AI | iPhone 的 TestFlight、開發版 | 沒有 | 電腦本來就連得到自己 |
+
+- **網路卡**：選真的 Ethernet 或 Wi-Fi，兩個都有就用電腦自己正在用的那一張；VPN、虛擬機、自己給自己的 169.254 都不算（Mac：`mac/Yoga2/RemotePlace.swift`，Windows：`windows/Yoga2/RemotePlace.cs`）。只在這兩個位址上聽，不是全部。每個位址各有一張憑證，同一張根憑證簽的，AI 那邊信任一次就好。
+- **防火牆**：第一次打開時系統可能會問要不要讓 Yoga 3D City 接受連線，同意畫面先說。AI 在同一台電腦，不允許也連得到；在另一台，要允許（Windows 選「私人網路」）。
+- **key 和私鑰放哪裡**
+  - Mac：App 自己的沙盒資料夾（`Application Support/remote`），只有這個使用者讀得到，不進備份；macOS 14 起，別的 App 要讀別人的沙盒，系統會先問人。不放鑰匙圈：不問密碼的那一種只給有開發者團隊簽名的 App，現在發的是 ad hoc 簽名；登入鑰匙圈把每一版都當成另一個 App，每次更新就會跳出來要密碼。給位址用的私鑰只在記憶體。
+  - Windows：`%LOCALAPPDATA%\Yoga2\remote`，用 Windows 的 DPAPI 替這個使用者加密，複製到別台電腦打不開。給位址用的那一把由 Windows 收在這個使用者自己的金鑰裡，不用了就刪（Windows 的 TLS 不能用只在記憶體的私鑰）。
+- **複製出來的連線資料**：憑證存成 `~/.yoga2-computer.pem`，連線叫 `yoga-computer`，和手機的 `yoga` 可以並存。`NODE_EXTRA_CA_CERTS` 只收一個檔案：兩個都要用，就把兩張憑證放進同一個檔。Windows 上給的是 PowerShell 的寫法。
 
 ## 只有一個聲音
 
@@ -120,11 +175,10 @@ ChengYeh（2026-12-26）：「我们应该要支援整个是混音的」。使�
 
 - 教練說話、音樂、音效一律和別的 App 混音，不要別的 App 停下來。
 - 麥克風的順序：**別的 App 的通話 → 連上的 AI → Yoga 自己**。通話時 Yoga 不聽，教練和畫面說一次原因（開課前就開始的，按「開始帶練」時說）；通話結束自己恢復，還沒說的就不說了，使用者的開關不變。`get_state` 的 `call_elsewhere` 說現在是不是這樣。
-- 外部 AI 第一次真的要做事或看東西，App 的麥克風就關起來。只關一次；之後 AI 打開的、使用者自己按的都算數。只問怎麼連、有哪些指令的不算：手機每次連上主機，主機都會自己問一次。
-- 關起來時，教練說一次、畫面也寫一次怎麼停：「外部 AI 連上了，App 先不聽你說話。要停請按「暫停」，要 App 聽就按麥克風。」同一次連線不重複說；AI 離開（十分鐘沒有動靜）後再來，會再說一次。
+- 外部 AI 第一次真的要做事或看東西時（只問怎麼連、有哪些指令的不算：手機每次連上主機，主機都會自己問一次），教練說一次、畫面也寫一次：「外部 AI 連上了，相機和麥克風先關掉了。要停請按「暫停」；要打開，按相機或麥克風，再按同意。」使用者已經同意打開的，只說前後兩句。同一次連線不重複說；AI 離開（十分鐘沒有動靜）後再來，會再說一次。
 - 外部 AI 三分鐘內叫她做過事，手機就不會自己鎖上，免得連線斷掉；只看（`get_state`、`screenshot` 這類）不算。
 - iPhone 不告訴 App 別人是在通話還是在放不能混音的聲音（例如音樂 App），所以兩種都當通話，Yoga 先不聽。
-- 麥克風關起來時（使用者按的、表演的音樂開始、外部 AI 來了），馬上不再聽；她正在說的那一句說完才把麥克風還給手機。通話來了就馬上還，那一句從頭再說。
+- 按鈕是關著的樣子，麥克風就馬上還給手機，她正在說的那一句從頭再說；通話來了也一樣。只有表演的音樂開始時（使用者還是要開），等她那一句說完才還。
 - 沒有要說的話、也沒有在聽的時候，App 不佔用聲音。iPhone 由 `ios/Yoga2/SoundSession.swift` 一個檔案管，網頁那一半是 `src/devices/platform/sound-session.js`。
 
 ## 介面
@@ -181,15 +235,14 @@ curl 用 `--cacert ~/.yoga2-phone.pem`；Node 的程式一樣用 `NODE_EXTRA_CA_
 
 指令只有一份清單，在 `src/flow/remote-commands.js`；REST、MCP 和說明都從它來，加指令只改那裡。每個指令走的路和按按鈕、說口令一樣；小鎮和關卡的直接用教練原本的工具（`src/coach/talk/coach-tools.js`）。
 
-**AI 準備，本人按**（ChengYeh，2026-12-26）：這三件 AI 先弄好，手機上寫清楚會怎樣，使用者的手指按了才發生。沒有指令能代按，程式做出來的按也不算。一次只問一件；AI 斷線，問題就收掉。
+**AI 準備，本人按**（ChengYeh，2026-12-26）：這兩件 AI 先弄好，手機上寫清楚會怎樣，使用者的手指按了才發生。沒有指令能代按，程式做出來的按也不算。一次只問一件；AI 斷線，問題就收掉。
 
 | | AI 做什麼 | 使用者按什麼 | 結果 |
 |---|---|---|---|
-| 打開相機 | `ask_camera_on` | 「打開相機」或「不要」 | `get_answer`，再看 `get_state` 的 `camera_on` |
 | 拿掉自己加的寵物、造型、房子（只有網頁有這些；App 沒有，所以 App 不列這兩個指令） | `get_my_things` 看有哪些，`ask_remove` 選一個 | 「放走」「移除」「移走」或「不要」 | `get_answer` |
 | 公開回報 | `fill_report` 填一行說明 | 看過、可以改，再按「回報問題」 | `get_report` |
 
-關相機 AI 可以直接做（`camera_off`）。問的那個視窗是 `src/devices/platform/ask-person.js`，拿掉東西的字在 `src/flow/remote-things.js`。
+相機和麥克風不在這裡：AI 只能請教練說一句，使用者自己按（看[相機和麥克風](#相機和麥克風)）。關掉 AI 可以直接做（`camera_off`、`set_microphone`）。問的那個視窗是 `src/devices/platform/ask-person.js`，拿掉東西的字在 `src/flow/remote-things.js`。
 
 **不開放**：上傳使用者的照片、拍照存檔、東西的 ID 和綁定碼、這個開關和 key。
 
@@ -197,15 +250,15 @@ curl 用 `--cacert ~/.yoga2-phone.pem`；Node 的程式一樣用 `NODE_EXTRA_CA_
 
 | 規則 | 在哪 |
 |---|---|
-| 預設關著，只有使用者能開 | iPhone `ios/Yoga2/RemoteServer.swift`；Android `RemoteBridge.java` |
-| 只收同一個 Wi-Fi：從 Wi-Fi 的位址進來、對方在同一個網段。行動網路、VPN、別的網段不收 | `RemoteGuard.onWiFi` |
-| 帶 `Origin` 的（瀏覽器裡的網頁）和 `Host` 不是這支手機位置的，403 | `RemoteGuard.refuses` |
-| 只有 HTTPS（TLS 1.2 以上），http 連不上。手機自己做一張根憑證（10 年，只做一次），再替現在的 Wi-Fi 位址簽一張；位址變了就重簽。根憑證只能替位址作保，不能替任何網域作保；私鑰不離開這支手機：iPhone 兩把都在鑰匙圈；Android 簽章的那把在系統的 AndroidKeyStore，拿不出來，給位址用的那把只在記憶體，每次開 App 重做 | iPhone `PhoneCertificate.swift`、`RemoteServer.swift` 的 `RemoteCertificate`；Android `PhoneCertificate.java`、`RemoteBridge.java` |
+| 預設關著，只有使用者能開 | iPhone、Mac `ios/Yoga2/RemoteServer.swift`；Android `RemoteBridge.java`；Windows `RemoteBridge.cs` |
+| 只收同一個 Wi-Fi：從 Wi-Fi 的位址進來、對方在同一個網段。行動網路、VPN、別的網段不收。電腦再加自己（127.0.0.1） | `RemoteGuard.onWiFi`；Windows `RemoteGuard.OnNetwork` |
+| 帶 `Origin` 的（瀏覽器裡的網頁）和 `Host` 不是這支手機位置的，403 | `RemoteGuard.refuses`；Windows `RemoteGuard.Check` |
+| 只有 HTTPS（TLS 1.2 以上），http 連不上。手機自己做一張根憑證（10 年，只做一次），再替現在的 Wi-Fi 位址簽一張；位址變了就重簽。根憑證只能替位址作保，不能替任何網域作保；私鑰不離開這支手機：iPhone 兩把都在鑰匙圈；Android 簽章的那把在系統的 AndroidKeyStore，拿不出來，給位址用的那把只在記憶體，每次開 App 重做；電腦看[上面](#電腦上mac-和-windows) | iPhone `PhoneCertificate.swift`、`RemoteServer.swift` 的 `RemoteCertificate`；Android `PhoneCertificate.java`、`RemoteBridge.java`；Mac `mac/Yoga2/RemoteKeys.swift`；Windows `RemoteCertificate.cs`、`RemoteStore.cs` |
 | 沒有 key 或不對，401，內容不讀 | 同上 |
 | key 在手機上產生（約 128 位元），只存在這支手機：iPhone 在鑰匙圈，Android 在 App 自己、不會備份也不會搬到新手機的資料夾（`getNoBackupFilesDir`）。不進日誌、除錯包和截圖；頁面上蓋著，按了才看得到 | `RemoteKey`、`src/devices/platform/remote-switch.js` |
 | 標頭最多 16 KB、內容 64 KB、同時 8 個、每個 30 秒 | `RemoteGuard`、`RemoteServer` |
 
-兩支手機的規則是同一套，各寫一份：`ios/Yoga2/RemoteGuard.swift` 和 `android/…/RemoteGuard.java`，改一份就要改另一份。Android 的測試真的把 server 開起來、連進去試（`tests/java/RemoteServerTest.java`）；真手機用 `scripts/android-remote-test.mjs`。Android 關掉開關或離開畫面時，正在連的也馬上切斷。
+四個 App 的規則是同一套，用三種語言各寫一份：`ios/Yoga2/RemoteGuard.swift`（iPhone 和 Mac 共用，`RemoteServer.swift` 也是）、`android/…/RemoteGuard.java`、`windows/Yoga2/RemoteGuard.cs`，改一份就要改另外兩份。Android 的測試真的把 server 開起來、連進去試（`tests/java/RemoteServerTest.java`）；真手機用 `scripts/android-remote-test.mjs`。Android 關掉開關或離開畫面時，正在連的也馬上切斷。
 
 **知道的限制**：電腦沒有信任憑證就連不上，不會改走沒加密的路。iPhone 0.20.76、Android 0.20.78 和更舊的 App 是 http，沒有加密。
 
@@ -213,7 +266,7 @@ curl 用 `--cacert ~/.yoga2-phone.pem`；Node 的程式一樣用 `NODE_EXTRA_CA_
 
 原生端只有開關、key、Wi-Fi 的規則和收發，不懂指令。
 
-- 頁面 → 原生：`look`、`on`、`off`、`new-key`，回 `{ on, address, key, certificate, problem }`（`certificate` 是根憑證，PEM）。iPhone 是 `messageHandlers.yoga2Remote`；Android 是 `Yoga2RemoteNative.ask(字, 打的字, 號碼)`，回 JSON 文字；回 `{"later":true}` 的，答案之後照號碼送到 `window.__yoga2Remote.later`。
+- 頁面 → 原生：`look`、`on`、`off`、`new-key`，回 `{ on, address, network, key, certificate, problem }`（`certificate` 是根憑證，PEM；`network` 只有電腦有：給另一台電腦的位置）。iPhone 和 Mac 是 `messageHandlers.yoga2Remote`；Android 是 `Yoga2RemoteNative.ask(字, 打的字, 號碼)`，回 JSON 文字；回 `{"later":true}` 的，答案之後照號碼送到 `window.__yoga2Remote.later`。Windows 是同一個 `Yoga2RemoteNative`，用 WebView2 的訊息做的，所以每一個答案都是之後才到。
 - 原生 → 頁面：`await window.__yoga2Remote.handle({ method, path, headers, body })`，回 `{ status, type, body, base64?, headers? }`。`headers` 的名字用小寫，不含 `authorization`。不能等 promise 的 WebView 叫 `handleFor(號碼, 要求)`，回答從 `Yoga2RemoteNative.answer(號碼, JSON 文字)` 來。
 - 頁面還沒載好（包括換課程）：回 503；經過主機時，做指令的回答改成 MCP 的「正在載入，等 5 到 20 秒」（`isError`），AI 看得懂。
 
@@ -282,3 +335,9 @@ codex mcp add yoga2-cloud --url https://example.org/mcp --oauth-client-registrat
 雲端的部分：`report-server/test_cloud_remote.py`（關著、配對、登入碼、導回網址、權杖、手機不在、換 key、日誌）、`tests/remote.test.js`、`tests/remote-native.test.js`。手機到主機那一段在模擬器跑：App 用 `--self-test self-test.json --mute --cloud-host 127.0.0.1:<埠> --cloud-pair <配對碼> --hold <秒>` 開，連這台 Mac 上只給測試用的主機。
 
 `tests/remote.test.js`（指令、說明、REST、兩代 MCP、開關）、`tests/remote-native.test.js`（在 Mac 上把 `RemoteGuard.swift` 編起來跑）。收發本身由 iPhone App 的自我測試走一遍（`ios/test.sh`，`--remote` 只跑這一項）：關著沒有回應、打開後沒有 key 被拒絕、有 key 能做、再關掉又沒有回應。模擬器裡用 127.0.0.1 當它的 Wi-Fi（Mac 的防火牆會擋住從 Wi-Fi 位址進來的），所以真的 Wi-Fi 那一段只有手機上試得到。
+
+電腦（issue 2783）：
+
+- Mac：`mac/test.sh --remote`（不出聲，晚上也可以跑），和 iPhone 是同一份檢查（`ios/Yoga2/RemoteCheck.swift`），再加兩項：畫的相機開著，打開開關時真的關掉；縮到最小照樣回答。`--hold <秒>` 讓它開著，這台 Mac 上的 curl 或 Claude Code 可以連進去；位址和 key 那段時間放在 `~/Downloads/Yoga2-self-test/test-remote.json`。這份檢查會自己按同意，所以只編進 `mac/test.sh` 建的那一個，發佈的 App 裡沒有。
+- Windows：`dotnet run --project windows/Tests/RoundGateTest.csproj` 把 server 真的開起來、連進去試，Mac、Linux、Windows 都能跑（`windows/Tests/RemoteTest.cs`）。橋（`RemoteBridge.cs`）、DPAPI、防火牆那一問，要真的 Windows 才試得到。
+- `tests/desktop-remote.test.js`：Mac 選網路卡和存 key 的程式編起來跑；兩邊怎麼接起來從程式讀。

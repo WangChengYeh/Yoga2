@@ -54,7 +54,7 @@ test('issues 2271, 2297: what stays closed is not in the list: turning the camer
   assert.deepEqual(REMOTE_TOOLS.map(t => t.name).filter(n => /report/.test(n)), ['fill_report', 'get_report'], 'filled in and read; the press that makes it public is the person\'s');
   assert.deepEqual(REMOTE_TOOLS.map(t => t.name).filter(n => /send|submit|delete|remove|upload|key|remote|photo/.test(n)), ['ask_remove'], 'asked for only');
   assert.deepEqual(REMOTE_TOOLS.map(t => t.name).filter(n => /camera/.test(n)), ['camera_picture', 'camera_off', 'ask_camera_on', 'camera', 'camera_to', 'taxi_cameras'], 'the person\'s: looked through and turned off, asked for, never turned on; the last three are the 3D\'s');
-  assert.match(REMOTE_TOOLS.find(t => t.name === 'ask_camera_on').description, /使用者按了才開。你不能代按/);
+  assert.match(REMOTE_TOOLS.find(t => t.name === 'ask_camera_on').description, /不會跳出視窗。你不能代按/);
 });
 
 test('issue 2271: arguments are checked before anything is done', async () => {

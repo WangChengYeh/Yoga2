@@ -186,7 +186,7 @@
 
 **畫面的方向：** 跟著螢幕要：電腦、橫拿的手機要橫的（640×480，相機自己的整個畫面），直拿的手機要直的。電腦的相機本來是橫的，要直的會被瀏覽器裁掉兩邊：戰士二式平舉的手進不了畫面。
 
-**在哪裡：** `src/devices/body-camera/`：`index.js`（`createBodyCamera()`：瀏覽器給的相機、頁面是否安全、支不支援）、`session.js`（開關、幀率、相機斷線、把畫面交給姿勢模型；畫面和螢幕同一個方向，不同就把寬高對調再要一次；改幀率時每次連大小一起要，#2276、#2277）。`getUserMedia`、`mediaDevices`、`enumerateDevices`、`applyConstraints` 只出現在這個資料夾。
+**在哪裡：** `src/devices/body-camera/`：`index.js`（`createBodyCamera()`：瀏覽器給的相機、頁面是否安全、支不支援）、`ask.js`（只問系統的權限，不留著開）、`session.js`（開關、幀率、相機斷線、把畫面交給姿勢模型；畫面和螢幕同一個方向，不同就把寬高對調再要一次；改幀率時每次連大小一起要，#2276、#2277）。`getUserMedia`、`mediaDevices`、`enumerateDevices`、`applyConstraints` 只出現在這個資料夾。
 
 不在這裡的：相機和麥克風「要不要開」的意願（`devices/platform/media-wish.js`、`flow/default-media.js`）兩個裝置共用，屬於流程；`devices/stage-camera/camera-settings.js` 同時存相機幀率和場景鏡頭的遠近（同一個儲存鍵），留在上層當設定。
 
@@ -338,7 +338,7 @@
 | `flow/way-out.js` | 離開關卡回到地圖：變暗、收場地、教練站回那棟樓門口。還沒走完時（`out`），Tour、Full Class、要去的下一關都等她出來；這時的「回地圖」（按的、說的都走 `play-levels.js` 的 `toMap()`）把要去的下一關取消。 |
 | `flow/early.js` | 網頁第一個跑的程式：App 還在下載時就先要教練的模型。 |
 | `flow/menu.js` | ⋯ 選單：打開時按住暫停；Tour 按鈕（從第 1 關瑜伽館開始，有課的關各走一次）、Full Class 按鈕（瑜伽館每堂課一堂接一堂，issue 1389）。 |
-| `flow/remote.js`、`remote-commands.js`、`remote-http.js`、`remote-diary.js`、`remote-things.js`、`remote-speech.js`（她正要說什麼、等事情發生）、`remote-guide.js`（給第一次連上的 AI 的玩法）；`devices/platform/ai-consent.js`、`ask-person.js`（AI 請本人按的確認）、`remote-switch.js`、`cloud-switch.js` | 讓 AI 操作（issue 2271、2297，[REMOTE.md](REMOTE.md)）：打開前的說明和同意、給 AI 的紀錄和分頁、AI 借用的麥克風和本機 AI 用完還原；接起來、唯一的一份指令、REST 和 MCP 的回答；選單裡的開關和 key。收發在 App 的原生端。 |
+| `flow/remote.js`、`remote-commands.js`、`remote-http.js`、`remote-diary.js`、`remote-things.js`、`remote-speech.js`（她正要說什麼、等事情發生）、`remote-guide.js`（給第一次連上的 AI 的玩法）；`devices/platform/ai-consent.js`、`ask-person.js`（AI 請本人按的確認）、`remote-switch.js`、`cloud-switch.js`、`ai-button.js`（AI 圖示） | 讓 AI 操作（issue 2271、2297，[REMOTE.md](REMOTE.md)）：打開前的說明和同意、給 AI 的紀錄和分頁、AI 借用的聲音和本機 AI 用完還原，相機和麥克風一來就關、本人同意才開；接起來、唯一的一份指令、REST 和 MCP 的回答；選單裡的開關和 key。收發在 App 的原生端：iPhone 和 Mac 共用 `ios/Yoga2/RemoteServer.swift`、`RemoteGuard.swift`、`PhoneCertificate.swift`，Mac 自己的位址和 key 在 `mac/Yoga2/RemotePlace.swift`、`RemoteKeys.swift`；Android 是 `RemoteBridge.java`、`RemoteServer.java`；Windows 是 `windows/Yoga2/RemoteBridge.cs`、`RemoteServer.cs`、`RemoteStore.cs`、`RemotePlace.cs`、`RemoteCertificate.cs`。電腦上的字：`devices/platform/index.js` 的 `ofDevice`，和 `index.html` 的 `of-phone`、`of-computer`。 |
 | `flow/remote-body.js`；`coach/lesson/adjust.js`、`coach/lesson/pose-places.js`（手、腳、腰、頭的常用位置）、`coach/watch/skeleton-now.js`、`courses/pack-write.js` | AI 動教練的關節（[REMOTE.md](REMOTE.md)「專家用說的改姿勢」）：一步一步疊在姿勢上的寫法、讀整副骨架、把課程和姿勢寫回課程包。 |
 | `flow/remote-coach.js` | AI 下載、換上、退回教練的 GLB（[REMOTE.md](REMOTE.md)）。 |
 | `flow/remote-events.js` | 畫面和課程變了，照 MCP 的 Events 標準讓 AI 問得到（[REMOTE.md](REMOTE.md)）。 |

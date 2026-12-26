@@ -6,11 +6,12 @@ import { createActivityLog } from '../src/logs/activity-log.js';
 
 const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 const privacy = read('privacy.html'), [zh, en] = privacy.split('<div class="en">');
+const web = read('privacy-web.html'), [webZh, webEn] = web.split('<div class="en">');
 const LOG = /約兩分鐘的身體關節位置/;
 
 test('issue 2404: every place that says what a report sends names the joint positions in its log', () => {
   for (const f of ['README.md', 'docs/STORE_ANDROID.md', 'docs/STORE_IOS.md']) assert.match(read(f), LOG, f);
-  assert.match(zh, LOG); assert.match(en, /joint positions of about the last two minutes/);
+  for (const [a, b] of [[zh, en], [webZh, webEn]]) { assert.match(a, LOG); assert.match(b, /joint positions of about the last two minutes/); }
   const page = read('src/index.html');
   for (const [what, words] of [['report-status', /id="report-status"[^>]*>([^<]+)</], ['report-consent', /report-consent[^>]*>([^<]+)</], ['camera-privacy', /class="camera-privacy">([^<]+)</]]) assert.match(words.exec(page)[1], LOG, what);
 });
@@ -25,7 +26,7 @@ test('issue 2404: the log holds two minutes of joints at one a second, no face, 
   // A new kind of data in the log goes into privacy.html (both languages) first, then here.
   assert.deepEqual(Object.keys(d).sort(), ['events', 'limits', 'note', 'poses', 'sampleIntervalMs', 'schema', 'storage']);
   assert.deepEqual(Object.keys(d.poses[0]).sort(), ['at', 'capturedAtMs', 'courseTime', 'elapsedMs', 'joints', 'lesson', 'observation', 'people', 'phase', 'playing', 'sequence', 'speed', 'stable', 'type', 'valid']);
-  for (const said of [/按過的按鈕/, /上課的進度/, /錯誤紀錄/, /姿勢觀察的結果和分數/, /嘴巴動多少/, /帶練的話/]) assert.match(zh, said);
+  for (const said of [/按過的按鈕/, /上課的進度/, /錯誤紀錄/, /姿勢觀察的結果和分數/, /嘴巴動多少/, /帶練的話/]) { assert.match(zh, said); assert.match(webZh, said); }
 });
 
 test('issue 2396: every 「不經過雲端」「不上傳」「不會離開裝置」 of ours names the exception the person can turn on', () => {
@@ -42,4 +43,36 @@ test('issue 2395: wherever a person is told how to reach the switch, 「AI 模�
     for (const l of read(f).split('\n')) if (/⋯/.test(l) && /語音與 AI/.test(l) && /讓 AI 操作|讓雲端的 AI 操作/.test(l)) assert.match(l, /AI 模式/, `${f}: ${l.slice(0, 80)}`);
   assert.match(read('report-server/cloud_remote.py'), /「AI 模式」，選「讓 Claude 或 ChatGPT 操作（MCP）」/);
   assert.match(read('docs/STORE_IOS.md'), /Only two things are ever sent to us/);
+});
+
+test('issue 2653: the camera pictures an AI can take are declared the same everywhere, and the screen says so each time', () => {
+  const manifest = read('ios/Yoga2/PrivacyInfo.xcprivacy'), types = [...manifest.matchAll(/NSPrivacyCollectedDataType<\/key>\s*<string>NSPrivacyCollectedDataType(\w+)</g)].map(m => m[1]).sort();
+  assert.deepEqual(types, ['Fitness', 'OtherDiagnosticData', 'OtherUserContent', 'PhotosorVideos', 'ProductInteraction']);
+  const ios = read('docs/STORE_IOS.md'); assert.match(ios, /填五項/); for (const row of ['照片或影片', '其他使用者內容', '健身', '產品互動', '其他診斷資料']) assert.ok(ios.includes(`| **${row}** |`), row);
+  // ChengYeh: 「在開大語言模型的時候就要說」: the question asked before either way in is opened says it too, the same dialog for both.
+  const asked = read('src/index.html').match(/<dialog id="ai-consent".*?<\/dialog>/s)[0]; for (const words of ['預設關著，不會傳給外部的 AI', '你自己打開相機後，AI 才拿得到', '螢幕都會顯示「外部 AI 正在看相機」', '打開時，相機和麥克風會先關掉；之後要開，要你自己按相機或麥克風的按鈕，再按「同意」']) assert.ok(asked.includes(words), words);
+  for (const f of ['remote-switch', 'cloud-switch']) assert.match(read(`src/devices/platform/${f}.js`), /askConsent/);
+  const mark = '外部 AI 正在看相機'; for (const f of ['privacy.html', 'docs/STORE_IOS.md', 'docs/STORE_ANDROID.md', 'docs/REMOTE.md']) assert.ok(read(f).includes(mark), f);
+  const remote = read('src/flow/remote.js'); assert.match(remote, /camera: \(\) => \{ const image = pictureOf\([^;]*; if \(image\) takes\('相機'\)/); assert.match(remote, /`外部 AI 正在看\$\{what\}`/);
+});
+
+test('issue 2774: what the first privacy check found stays put right: each thing the app does is in the policy, in both languages', () => {
+  const both = (a, b) => { assert.ok(zh.includes(a), a); assert.ok(en.includes(b), b); };
+  both('第一次打開 App 時，由手機或電腦的系統問你', 'when you first open the app'); both('展示用螢幕照', 'saves one picture of the screen'); both('只用裝置上的聲音，不用要連網的', 'the apps use only voices on your device'); assert.match(webZh, /句子會送到提供聲音的公司/); assert.match(webEn, /sent to the company that provides the voice/); both('WebView2', 'WebView2'); both('Claude、ChatGPT 或 Codex', 'Claude, ChatGPT or Codex'); both('或用說的回報', 'or report by voice'); assert.match(webZh, /第一次打開網頁時，由瀏覽器問你/); both('放除錯資料的分支', 'holds its diagnostics'); both('最多一小時', 'at most an hour'); assert.ok(webZh.includes('留 24 小時後刪除') && webEn.includes('deleted after 24 hours') && webZh.includes('最多一小時') && webEn.includes('at most an hour'));
+  assert.equal(JSON.parse(read('report-server/outfit-rules.json')).keepFailedHours, 24); assert.match(read('report-server/limits.py'), /now - t < 3600/); assert.match(read('report-server/server.py'), /branch = f'debug-reports\/\{report_id\}'/);
+  assert.match(read('src/devices/sound-out/speaker.js'), /if\(inApp\(\)\)voices=voices\.filter\(voice=>voice\.localService!==false\)/); assert.match(read('windows/Yoga2/MainForm.cs'), /IsReputationCheckingRequired = false/);
+  const android = read('android/app/src/main/java/io/github/wangchengyeh/yoga2/TtsBridge.java'); assert.match(android, /equals\(voiceName\) && !v\.isNetworkConnectionRequired\(\)/); assert.match(android, /VoicePick\.onPhone\(/);
+  for (const words of [/NSMicrophoneUsageDescription = "[^"]*辨識出來的字才會給你連上的 AI/g, /NSSpeechRecognitionUsageDescription = "[^"]*這些字才會給你連上的 AI/g]) assert.equal(read('ios/Yoga2.xcodeproj/project.pbxproj').match(words)?.length, 2);
+  assert.doesNotMatch(read('src/index.html'), /相機原始畫面不顯示/); for (const f of ['docs/STORE_IOS.md', 'docs/STORE_ANDROID.md']) assert.match(read(f), /自己匯入的教練（GLB）和課程包/, f);
+});
+test('issue 2774: in an app no sentence goes to a voice on the network; on the web the device\'s own goes first', async () => {
+  const { Speaker } = await import('../src/devices/sound-out/speaker.js'), src = read('src/devices/sound-out/speaker.js'); assert.equal(typeof Speaker, 'function'); assert.ok(src.indexOf('if(inApp())voices=') < src.indexOf('utterance.voice=this.systemVoice'));
+});
+
+test('issue 2782: the web version has a policy of its own: each names only what it has, both languages, and leads to the other; the app leads to the apps\', the page to its own', async () => {
+  const only = { app: ['WebView2', 'ML Kit', '讓 AI 操作', 'Let an AI', 'Gemma', '%LOCALAPPDATA%'], web: ['我的造型', '建築公司', '寵物店', '玩家字串', 'My outfit', 'Player string', 'Qwen3.5'] };
+  for (const word of only.app) { assert.ok(privacy.includes(word), word); assert.ok(!web.includes(word), `web: ${word}`); } for (const word of only.web) { assert.ok(web.includes(word), word); assert.ok(!privacy.includes(word), `app: ${word}`); }
+  const link = f => `<a href="https://wangchengyeh.github.io/Yoga2/${f}">`; for (const half of [zh, en]) assert.ok(half.includes(link('privacy-web.html'))); for (const half of [webZh, webEn]) assert.ok(half.includes(link('privacy.html')));
+  for (const half of [zh, webZh]) assert.match(half, /生效日期：2026 年 12 月 27 日/); for (const f of ['docs/STORE_IOS.md', 'docs/STORE_ANDROID.md']) assert.doesNotMatch(read(f), /privacy-web/);
+  const { ownPolicy } = await import('../src/flow/menu.js'), a = { href: 'https://wangchengyeh.github.io/Yoga2/privacy.html' }, doc = { querySelector: q => (q.includes('privacy.html') ? a : null) }; ownPolicy(doc, true); assert.match(a.href, /\/privacy\.html$/); ownPolicy(doc, false); assert.match(a.href, /\/privacy-web\.html$/);
 });

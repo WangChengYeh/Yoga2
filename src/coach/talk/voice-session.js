@@ -4,8 +4,8 @@
 // own state; the conversation holds the three and is the only one that knows them all: each gets, by name, only
 // the conversation's steps it needs (its ports), and says what happened through them (issue 657: they used to be
 // installed on this class and read and wrote one another's fields).
-import { Speaker } from '../../devices/sound-out/speaker.js?v=0.20.107';
-import { Listener, Echo, recognitionMessage, isNoise } from '../../devices/mic/index.js?v=0.20.107';
+import { Speaker } from '../../devices/sound-out/speaker.js?v=0.20.116';
+import { Listener, Echo, recognitionMessage, isNoise } from '../../devices/mic/index.js?v=0.20.116';
 
 export { recognitionMessage, isNoise };
 
@@ -46,6 +46,8 @@ export class VoiceSession {
   /** While what was said is being carried out (onText), nothing cancels the conversation: 「停止聆聽」 and 「停止語音」 turn the microphone
    *  or her voice off, and her answer, on its way, still ends it. */
   cancelInput(){if(this.inputActive&&!this.answering){this.inputActive=false;this.onInputCancel();}}
+  /** The microphone has been open once: the person allowed it. */
+  get micOpened() { return this.listener.opened; }
   emit(phase,message) { this.onState({phase,message,active:this.wanted}); }
   timer(fn,ms) { const id=this.setTimer(()=>{this.timers.delete(id);fn();},ms);this.timers.add(id);return id; }
   cancelTimer(id) { this.clearTimer(id);this.timers.delete(id); }

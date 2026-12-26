@@ -8,7 +8,8 @@ import { lessonCamera } from './helpers/lesson-camera.js';
 import { ALL_LESSONS } from '../src/coach/lesson/course.js';
 import { bodyMetrics, Standing } from '../src/coach/watch/pose-body.js';
 import { awayOf, coachPointsOf, evaluate, faceLike, HOLD_AT, mirrorCoach, pointsOf } from '../src/coach/watch/pose-compare.js';
-import { bodyNow, evaluatePose } from '../src/coach/watch/pose-evaluation.js';
+import { bodyNow, evaluatePose, facesSideways } from '../src/coach/watch/pose-evaluation.js';
+import { createFacing } from '../src/coach/watch/seen.js';
 
 const see = await lessonCamera(), readings = JSON.parse(readFileSync(new URL('./fixtures/pose-readings.json', import.meta.url), 'utf8'));
 function judged({ lesson, t, image, world }) {
@@ -22,7 +23,7 @@ function judged({ lesson, t, image, world }) {
 // name → what she says; every other one is right.
 const MISTAKES = { star: { 'feet 0': /雙腳再打開一點/ }, 'reach-behind': { 'low hangs': /手肘彎一點/ }, 'wide-fold': { 'feet 0': /雙腳再打開一點/ },
   'y1-morning-sun': { 'bent 45': /手肘伸直一點/, 'bent 70': /手肘伸直一點/ },
-  lunge: { 'other foot': /換[左右]腳在前/ }, 'y1-warrior-1': { 'other foot': /換[左右]腳在前/, 'no step': /前腳再往前跨/ },
+  lunge: { 'other foot': /換[左右]腳在前/, '1/4': /前腳再往前跨/ }, 'y1-warrior-1': { 'other foot': /換[左右]腳在前/, 'no step': /前腳再往前跨/ },
   'y1-warrior-2': { 'other foot': /換[左右]膝彎/ }, 'y1-tree': { 'other foot': /換[左右]腳抬起來/, 'foot down': /^[左右]腳抬起來/ },
   'y1-child': { 'hips 35': /臀部往後坐一點/, 'hips 45': /臀部往後坐一點/, 'hips 60': /臀部往後坐一點/ } };
 // Never held: the pose is not there.
@@ -56,4 +57,36 @@ test('issue 2150: in a twist one shoulder read nearer, with the head and chest t
   assert.ok(twist(at(0, .1)) < 1); assert.ok(twist(at(.06, .1)) > 30); assert.ok(twist(at(0, -.1), null, -46) > -1); assert.ok(twist(at(-.06, -.1), null, -46) < -30);
   const aside = new Standing(), still = { knee: null, frontKnee: null, fold: null, twist: null }; for (let i = 0; i < 9; i++) aside.see(at(.02, .02), 1, still);
   assert.ok(Math.abs(aside.nose - 16) < 1); assert.ok(twist(at(.02, .1), aside) < 1, 'the phone to one side is no turn'); assert.ok(twist(at(.08, .1), aside) > 25);
+});
+// Beginners watch the coach on the phone: chest and arms all the way round, the face still to the front (round 106: told 「上半身往右轉」 for the whole hold).
+test('issue 2150: in a twist the chest turned with both hands round to that side is a turn though the face stays to the phone; hands one on each side say nothing', () => {
+  const at = (nose, tilt, hands) => { const p = Array.from({ length: 33 }, () => ({ x: .5, y: .5, z: 0, visibility: .99 })); p[0] = { ...p[0], x: .5 + nose, y: .2 }; p[11] = { ...p[11], x: .6, y: .3, z: tilt }; p[12] = { ...p[12], x: .4, y: .3, z: -tilt }; [15, 16].forEach((i, k) => { p[i] = { ...p[i], x: .5 + hands[k], y: .3 }; }); return p; };
+  const twist = (way, ...a) => bodyMetrics(null, { points: at(...a), target: { twist: way, knee: null, fold: null } }).twist;
+  for (const way of [1, -1]) { assert.ok(way * twist(46 * way, 0, .07 * way, [.35 * way, .1 * way]) > 23, 'hands round'); assert.ok(way * twist(46 * way, 0, .07 * way, [.15, -.15]) < 1, 'a hand on each side'); assert.ok(way * twist(46 * way, 0, 0, [.3 * way, .3 * way]) < 1, 'hands alone are no turn'); }
+});
+// 阿中's build, read by the pose model: broader shoulders, and longer legs, than Luna's.
+test('issue 2150: a broad person is right too: 戰士一式 with the phone 12 degrees aside, level arms from a low phone, 戰士二式 from where standing was near enough', () => {
+  const mine = readings.filter(r => r.from.startsWith('2150 broad')); assert.equal(mine.length, 3); for (const r of mine) { const j = judged(r); assert.equal(j.status, 'matched', `${r.from} ${r.lesson}: ${j.said ?? j.message}`); assert.ok(j.score >= HOLD_AT); }
+});
+// From the mat's side, both arms, hips and knees do the same, and the far ones are half hidden.
+test('issue 2150: right on the floor is right: straight arms in 下犬式 read a little bent, the high 眼鏡蛇式 on longer arms, 貓式 with the far hip read elsewhere; arms really bent and hips off are told', () => {
+  const mine = readings.filter(r => r.from.startsWith('2150 floor')); assert.equal(mine.length, 4); for (const r of mine) { const j = judged(r); assert.equal(j.status, 'matched', `${r.lesson}: ${j.said ?? j.message}`); assert.ok(j.score >= HOLD_AT); }
+  const moved = (r, by) => ({ ...r, image: { ...r.image, ...Object.fromEntries(Object.entries(by).map(([i, [x, y]]) => [i, [r.image[i][0] + x, r.image[i][1] + y, ...r.image[i].slice(2)]])) } });
+  const dog = mine.find(r => r.lesson === 'y1-down-dog'); assert.match(judged(moved(dog, { 13: [0, .05], 14: [0, .05] })).said ?? '', /手肘伸直一點/, 'elbows 40 degrees bent');
+  for (const cat of mine.filter(r => r.lesson === 'y1-cat-cow')) for (const way of [1, -1]) { const head = Math.sign(cat.image[11][0] - cat.image[23][0]); assert.match(judged(moved(cat, { 23: [way * head * .09, 0], 24: [way * head * .09, 0] })).said ?? '', way > 0 ? /臀部往後/ : /臀部往前/, 'hips off the knees: which way'); }
+});
+test('issue 2776: 弓箭步 before a phone 1.2 m high: the back foot half hidden still says how far the front one is ahead; a quarter of the step is told', () => {
+  const at = from => readings.find(r => r.from === from), right = at('high phone copy');
+  assert.ok(right.image[27][3] < .5, 'the back foot is half hidden'); assert.equal(judged(right).status, 'matched');
+  assert.match(judged(at('high phone quarter')).said ?? '', /前腳再往前跨/);
+});
+// Two readings of Luna in 戰士二式, the phone straight ahead at 1 m: on the way in, and with the head turned to the front hand, which the model takes for a back.
+test('issue 2150: 戰士二式 with the face to the side: read as somebody seen from behind, it is still the person who faced the phone; a back seen from the start is told', () => {
+  const [before, read] = JSON.parse(readFileSync(new URL('./fixtures/warrior-2-seen-from-behind.json', import.meta.url), 'utf8')), aspect = 480 / 640, lesson = 'y1-warrior-2';
+  const data = ({ image, world }) => ({ landmarks: [image.map(([x, y, z, visibility]) => ({ x, y, z, visibility, presence: .99 }))], worldLandmarks: [world.map(([x, y, z], i) => ({ x, y, z, visibility: image[i][3], presence: .99 }))] });
+  const again = d => ({ from: 'mended', lesson, t: 10, name: 'copy', image: d.landmarks[0].map(p => [p.x, p.y, p.z, p.visibility]), world: d.worldLandmarks[0].map(p => [p.x, p.y, p.z]) });
+  const see2 = (...rows) => { const f = createFacing(); let out; rows.forEach(([d, now, sideways]) => { out = f.of(data(d), now, { sideways, aspect }); }); return judged(again(out)); };
+  assert.notEqual(see2([read, 0, true]).status, 'matched', 'never seen from the front: told'); const right = see2([before, 0, true], [read, 330, true]); assert.equal(right.status, 'matched', right.said ?? right.message); assert.ok(right.score >= HOLD_AT);
+  assert.notEqual(see2([before, 0, true], [read, 5000, true]).status, 'matched', 'gone for some seconds: it may be a back'); assert.notEqual(see2([before, 0, false], [read, 330, false], [read, 660, true]).status, 'matched', 'turned round in another pose');
+  assert.equal(facesSideways({ lesson: ALL_LESSONS[lesson], localTime: 10 }), true); for (const id of ['y1-warrior-1', 'lunge', 'star']) assert.equal(facesSideways({ lesson: ALL_LESSONS[id], localTime: 10 }), false, id);
 });

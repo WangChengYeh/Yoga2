@@ -1,7 +1,7 @@
 // The bottom bar's hint place (bars.hint, index.js; issue 656: it was a display file of its own that looked its
 // elements up itself). 4 Hz display state, independent of rendering, pose inference and speech.
-import { frontOf } from '../display/front.js?v=0.20.107';
-import { createBars } from './index.js?v=0.20.107';
+import { frontOf } from '../display/front.js?v=0.20.116';
+import { createBars } from './index.js?v=0.20.116';
 /** How long the coach's answer stays on the hint line (#1585: in full screen nothing else showed it). */
 export const COACH_LINE_MS = 8000;
 /** #1575 (App Store 1.4.1): on the screen before a lesson starts, with who should ask first. The bottom line is what the app's full screen shows,
@@ -49,9 +49,12 @@ export function coachPages(text='',room=COACH_PAGE_CHARS){
  if(cur.trim())out.push(cur.trim());
  return out;
 }
-export function setupHintDisplay({getCoachLine=()=>'' /* #1585: what the coach just said or answered (voice-panel.js), shown on this line for COACH_LINE_MS */,getCoachLines=()=>0 /* how many she has said: the same words again are news too */,getEffort=()=>'' /* 現在用力 (#1498, coach/body/effort.js) */,document,getHint,getWent=()=>null /* how the move went, as she comes out of it (pose-panel.js) */,getFrame,isPlaying,isCameraActive,noCamera=()=>false /* there is none: it is not asked for */,isReady=()=>true /* the loading card is gone: the line is seen */,now=()=>performance.now(),setTimer=(fn,ms)=>setTimeout(fn,ms),clearTimer=id=>clearTimeout(id),onEvent=()=>{},getInterval=()=>250}){
+/** 「像照鏡子」, 「和教練在畫面的同一邊」 are true from the front only (a standing coach is the person's mirror image): from behind her the other side is said. */
+export const behindSays=words=>String(words||'').replace(/：像照鏡子，和教練在畫面的同一邊|（和教練在畫面的同一邊）/,'').replace(/像照鏡子(?:一樣)?(?:跟著教練)?[：，]/,'從背面看，左右相反：');
+export function setupHintDisplay({getWait=()=>'' /* the lesson stands still because she is thinking of an answer */,getCoachLine=()=>'' /* #1585: what the coach just said or answered (voice-panel.js), shown on this line for COACH_LINE_MS */,getCoachLines=()=>0 /* how many she has said: the same words again are news too */,getEffort=()=>'' /* 現在用力 (#1498, coach/body/effort.js) */,document,getHint,getRoom=()=>null /* the room of the town she is in (寵物店, Cosplay 館…): what she said there is not said of the town */,getWent=()=>null /* how the move went, as she comes out of it (pose-panel.js) */,getFrame,isPlaying,isCameraActive,fromBehind=()=>false /* the coach is seen from behind: her mirror image is so from the front alone */,noCamera=()=>false /* there is none: it is not asked for */,isReady=()=>true /* the loading card is gone: the line is seen */,now=()=>performance.now(),setTimer=(fn,ms)=>setTimeout(fn,ms),clearTimer=id=>clearTimeout(id),onEvent=()=>{},getInterval=()=>250}){
  const place=createBars(document).hint,box=place.box(),text=place.message(),values=place.values();
- let timer=null,stopped=false,lastPaint=-Infinity,identity=null,lastMessage='',lastValues='',lastKind='',started=now(),lastSaid=String(getCoachLine()||''),lastLines=getCoachLines(),saidAt=-Infinity; // the line already there at the start is not news
+ const seen=words=>fromBehind()?behindSays(words):words;
+ let timer=null,stopped=false,lastPaint=-Infinity,identity=null,lastMessage='',lastValues='',lastKind='',started=now(),lastSaid=String(getCoachLine()||''),lastLines=getCoachLines(),saidAt=-Infinity,saidIn=null; // the line already there at the start is not news
  let began=-Infinity,ran=false,moved=-Infinity,index=null,local=0; // when the course last began from its start; when a movement did (the next one, one asked for, 再一次)
  let paged=null; // the answer now on the line, in pages: { key, pages: [[text, until (ms)]] }
  // Each page as long as she takes to say it: the lesson's own words are back when she is done.
@@ -75,15 +78,16 @@ export function setupHintDisplay({getCoachLine=()=>'' /* #1585: what the coach j
   const frame=getFrame(),playing=isPlaying(),before=!frame.complete&&!playing&&!(frame.index>0||frame.localTime>0);
   // From the second visit on the camera opens by itself, and 「主要關節已入鏡」, or why it does not open, took the line from who should ask a doctor first.
   safeAt=before&&isReady()?safeAt??now():null;const hint=before&&(safeAt===null||now()-safeAt<SAFETY_MS)?null:getHint();
-  const fallback=frame.complete?frame.done||'今天的練習完成了，可以休息或再練一次。':!playing?(frame.index>0||frame.localTime>0?'準備好時按繼續，跟著教練練習。':SAFETY_LINE):frame.cue;
-  const said=String(getCoachLine()||'');const lines=getCoachLines();if(said!==lastSaid||lines!==lastLines){lastSaid=said;lastLines=lines;saidAt=now();}
+  const fallback=frame.complete?frame.done||'今天的練習完成了，可以休息或再練一次。':!playing?(frame.index>0||frame.localTime>0?'準備好時按繼續，跟著教練練習。':SAFETY_LINE):seen(frame.cue);
+  const said=String(getCoachLine()||'');const lines=getCoachLines();if(said!==lastSaid||lines!==lastLines){lastSaid=said;lastLines=lines;saidAt=now();saidIn=getRoom();}
+  if(saidIn!==null&&getRoom()!==saidIn)saidAt=-Infinity;
   // What she said before the course began (「好，走去第 1 關：瑜伽館。」, 「好，走回瑜伽館。」: the walk is over) stood on over the first movement's own words, its whole first step.
   if(playing&&!ran&&frame.index===0&&frame.localTime<1)began=now();ran=playing;
   // 「好，左右側伸展。」「好，再做一次站姿上舉伸展。」: the movement she was asked for is on already, and her answer stood over its first step's words to their end.
   if(index!==null&&(frame.index!==index||frame.localTime<local-1))moved=now();index=frame.index;local=frame.localTime;
   const past=saidAt<=began&&now()-saidAt>=COACH_PAGE_LEAST_MS||playing&&saidAt<=moved+1000&&now()-saidAt>=readingMs(said);
-  const page=said&&Number.isFinite(saidAt)&&!past?coachPage(said,saidAt):null,coach=page?`教練：${page.text}`:'';
-  const message=coach||hint?.message||fallback,kind=coach?'coach':hint?.kind||(message===SAFETY_LINE?'safety':'info') /* whole, also in large text (style.css) */,id=coach?`coach:${saidAt}:${page.n}`:hint?`${hint.context?.scope}:${hint.context?.generation}:${hint.id}:${kind}`:`course:${frame.lesson.id}:${frame.label}:${playing}`;
+  const page=said&&Number.isFinite(saidAt)&&!past?coachPage(said,saidAt):null,coach=page?`教練：${page.text}`:'',wait=!playing&&!frame.complete&&getWait()||'';
+  const message=coach||wait||hint?.message&&seen(hint.message)||fallback,kind=coach?'coach':wait?'info':hint?.kind||(message===SAFETY_LINE?'safety':'info') /* whole, also in large text (style.css) */,id=coach?`coach:${saidAt}:${page.n}`:wait?`wait:${wait}`:hint?`${hint.context?.scope}:${hint.context?.generation}:${hint.id}:${kind}`:`course:${frame.lesson.id}:${frame.label}:${playing}:${fromBehind()}`;
   if(id===identity&&now()-lastPaint<getInterval())return;
   const numeric=hint?.values,metric=numeric&&Number.isFinite(numeric.measured)?`影像角度 ${Math.round(numeric.measured)}° · 參考 ${Math.round(numeric.target)}°`:'';
   // 「口令，呼吸，都寫在下方文字」: the step's cue (when the first line is a hint, not the cue itself) and the lesson's breath.

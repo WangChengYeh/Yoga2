@@ -4,8 +4,10 @@
 # speech bridge, the native local AI and voice control inside the app's own WebKit
 # view. The app runs sandboxed, as in the store. Report:
 # test-results/mac/self-test.json. Exit 1 if a check fails.
-#   npm run build && mac/test.sh [--live] [--model-file FILE] [--sound]      (no sound without --sound: scripts/quiet.sh)
+#   npm run build && mac/test.sh [--live] [--model-file FILE] [--sound] [--remote [--hold SECONDS]]      (no sound without --sound: scripts/quiet.sh)
 #   mac/package.sh && mac/test.sh --packed [--model-file path/to/gemma-4-E2B-it.litertlm]
+# --remote runs 「讓 AI 操作」 alone (docs/REMOTE.md); --hold <seconds> keeps it on meanwhile for a client on this Mac, which finds the address, the key and the certificate
+# in ~/Downloads/Yoga2-self-test/test-remote.json. macOS may ask whether Yoga2 may take connections from the network (the firewall): the test does not need it.
 # Two passes when the Mac has Apple Intelligence: first the app's own choice (Apple's AI), then
 # --no-system-ai so Gemma 4 runs too. --ai system or --ai gemma runs one pass.
 # The AI model is a local file (default .cache/models/gemma-4-E2B-it.litertlm), linked into the
@@ -13,9 +15,9 @@
 # The camera stays closed (macOS may hand over the iPhone nearby and wake it); --camera tests it too.
 set -e
 cd "$(dirname "$0")/.."
-URL=; PACKED=; CAMERA=; SOUND=; AI=both; NATIVE_MODEL=.cache/models/gemma-4-E2B-it.litertlm
-while [ $# -gt 0 ]; do case "$1" in --live) URL=https://wangchengyeh.github.io/Yoga2/ ;; --packed) PACKED=1 ;; --model-file) NATIVE_MODEL=$2; shift ;; --ai) AI=$2; shift ;; --camera) CAMERA=--camera ;; --sound) SOUND=1 ;; esac; shift; done; MUTE=$(sh scripts/quiet.sh "$SOUND")
-[ -n "$PACKED" ] || ./mac/build.sh >/dev/null
+URL=; PACKED=; CAMERA=; REMOTE=; SOUND=; AI=both; NATIVE_MODEL=.cache/models/gemma-4-E2B-it.litertlm
+while [ $# -gt 0 ]; do case "$1" in --live) URL=https://wangchengyeh.github.io/Yoga2/ ;; --packed) PACKED=1 ;; --model-file) NATIVE_MODEL=$2; shift ;; --ai) AI=$2; shift ;; --camera) CAMERA=--camera ;; --sound) SOUND=1 ;; --remote) REMOTE="--remote $REMOTE"; AI=system ;; --hold) REMOTE="$REMOTE --hold $2"; shift ;; esac; shift; done; MUTE=$(sh scripts/quiet.sh "$SOUND")
+[ -n "$PACKED" ] || REMOTE_CHECK=1 ./mac/build.sh >/dev/null
 mkdir -p test-results/mac
 # The app clears its own page storage in a self-test and writes its report to
 # ~/Downloads/Yoga2-self-test/. The only thing put in its container is the model file.
@@ -27,7 +29,7 @@ else echo "No native model $NATIVE_MODEL: the native AI check will fail (it is n
 PORT_FILE=$(mktemp); node -e '
   const {createServer}=require("node:http"),{readFile,stat}=require("node:fs/promises"),{createReadStream}=require("node:fs"),{join,extname,basename}=require("node:path");
   const [portFile]=process.argv.slice(1);
-  const types={".html":"text/html",".js":"text/javascript",".json":"application/json",".css":"text/css",".wasm":"application/wasm"};
+  const types={".html":"text/html",".js":"text/javascript",".mjs":"text/javascript",".json":"application/json",".css":"text/css",".wasm":"application/wasm"};
   const s=createServer(async(q,r)=>{let p=decodeURIComponent(new URL(q.url,"http://x").pathname);
     if(p.endsWith("/"))p+="index.html";
     try{const d=await readFile(join("dist",p));r.writeHead(200,{"content-type":types[extname(p)]||"application/octet-stream","cache-control":"no-store"});r.end(d);}catch{r.writeHead(404);r.end();}}).listen(0,"127.0.0.1",()=>require("node:fs").writeFileSync(portFile,String(s.address().port)));' "$PORT_FILE" &
@@ -63,7 +65,7 @@ else [ -n "$URL" ] || URL=$BASE; echo "Self-test on $URL"; WHERE="--url $URL"; f
 FAILED=0
 if [ "$AI" != gemma ]; then
   echo "== AI: the app's own choice (Apple Intelligence when it is on)"
-  run_app --self-test self-test.json $WHERE $CAMERA || FAILED=1
+  run_app --self-test self-test.json $WHERE $CAMERA $REMOTE || FAILED=1
   cp test-results/mac/self-test.json test-results/mac/self-test-system.json 2>/dev/null || true
   # Apple Intelligence off on this Mac: that pass already ran Gemma 4.
   grep -q '"aiModel" : "system"' test-results/mac/self-test.json 2>/dev/null || AI=system

@@ -3,7 +3,7 @@
 // the hips, x toward the person's left, y down, z away from the camera). The target comes from the same pose numbers the coach follows
 // (motion), so any course in a pack gets these checks without writing anything more.
 // Only "not far enough" is said, never "go deeper than you are"; the tolerances are wide.
-import { seenHidden } from './seen.js?v=0.20.107';
+import { seenHidden } from './seen.js?v=0.20.116';
 const deg = 180 / Math.PI;
 const sub = (a, b) => [a.x - b.x, a.y - b.y, a.z - b.z];
 const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2 });
@@ -97,6 +97,13 @@ const KNEES_IN = 20, FRONT_KNEE_IN = 20, FRONT_KNEE_IN_WIDE = 15, KNEE_ZONE = .1
 const SOLE = .45, BALL = .7;
 /** How far the nose has moved over the shoulders: the head's turn, + to the person's left. */
 export const noseOf = (points, aspect = 1) => (inView(points, 0, 11, 12) ? (points[0].x - (points[11].x + points[12].x) / 2) * aspect / spread(points, aspect) * 160 : null);
+/** Where the hands are from the middle of the shoulders, in shoulders' widths, + to the person's left: the nearer of the two; 0 with one on each side, or unseen. */
+function handsTo(points, aspect) {
+  if (!inView(points, 11, 12, 15, 16)) return 0;
+  const [left, right] = [15, 16].map((i) => (points[i].x - (points[11].x + points[12].x) / 2) * aspect / spread(points, aspect));
+  return left * right > 0 ? Math.sign(left) * Math.min(Math.abs(left), Math.abs(right)) : 0;
+}
+const HANDS_ROUND = .15;
 /** The turn of the chest, + to the person's left: how far the nose has moved over the shoulders, and which shoulder is nearer. */
 export function turnOf(points, aspect = 1) {
   const nose = noseOf(points, aspect); if (nose === null) return null;
@@ -143,8 +150,9 @@ export class Standing {
 export function bodyMetrics(world, { points = null, aspect = 1, standing = null, target = null } = {}) {
   const legs = standing?.legs ?? LEGS, out = {}, p = (i) => world[i], has = (...ids) => Array.isArray(world) && ids.every((i) => usable(world[i]));
   if (has(11, 12, 23, 24, 27, 28)) out.fold = Math.max(0, angle(sub(mid(p(11), p(12)), mid(p(23), p(24))), sub(mid(p(23), p(24)), mid(p(27), p(28)))) - UPRIGHT) * 1.1;
-  // With both arms held toward a phone a little to one side one shoulder reads nearer, and a chest that never turned was praised as turned: in a twist it is no more than the head's own turn.
-  const turn = turnOf(points, aspect); if (turn !== null) { out.twist = turn - (standing?.turn ?? 0); if (target?.twist) { const way = Math.sign(target.twist); out.twist = way * Math.min(way * out.twist, way * (noseOf(points, aspect) - (standing?.nose ?? 0))); } }
+  // In a twist two things say whether the nearer shoulder is a turn. Arms held toward a phone a little to one side make one shoulder read nearer on a chest that never turned:
+  // then it is no more than the head's own turn. With both hands gone round to that side the chest went with them, and the head may stay: beginners watch the phone. Then the shoulders count alone.
+  const turn = turnOf(points, aspect); if (turn !== null) { out.twist = turn - (standing?.turn ?? 0); if (target?.twist) { const way = Math.sign(target.twist), both = way * out.twist, nose = way * (noseOf(points, aspect) - (standing?.nose ?? 0)); out.twist = way * (way * handsTo(points, aspect) >= HANDS_ROUND ? Math.max(both, 2 * both - nose) : Math.min(both, nose)); } }
   if (target?.knee !== null && target?.knee !== undefined && inView(points, 11, 12, 23, 24, 27, 28)) {
     const height = (legHeight(points, 23, 27, aspect) + legHeight(points, 24, 28, aspect)) / 2 / legs;
     out.knee = 180 - bendOf(height, target.thigh, target.shin);
@@ -155,21 +163,22 @@ export function bodyMetrics(world, { points = null, aspect = 1, standing = null,
     // To the front: the front foot is nearer (3D), and lower in the picture than the back one.
     if (!target.frontKnee.wide) {
       const ahead = [];
+      // That foot is behind, so it may be half hidden: found at all (seen.js) is enough to see where it is.
+      const found = i => world?.[i] && seenHidden(points?.[i]), both = found(ankle) && found(other) && inView(points, 11, 12);
+      const near = both ? (p(other).z - p(ankle).z) * 120 : null, low = both ? (points[ankle].y - points[other].y) / spread(points, aspect) / legs * 120 : null;
       if (has(ankle, other)) ahead.push((p(other).z - p(ankle).z) * 120);
       if (inView(points, 11, 12, ankle, other)) ahead.push((points[ankle].y - points[other].y) / spread(points, aspect) / legs * 120);
+      if (!ahead.length && near > 0 && low > 0) ahead.push(near, low); // a phone at 1.2 m sees it so: the knee alone read 24 degrees of a full step
       // The other foot in front: that knee is her back knee, bent or not.
       if (ahead.length && Math.max(...ahead) < -8) bends.length = 0, bends.push(0); else bends.push(...ahead);
-      // That foot is behind, so it may be half hidden: found at all (seen.js) is enough to see where it is.
-      const found = i => world?.[i] && seenHidden(points?.[i]);
-      if (found(ankle) && found(other) && inView(points, 11, 12)) {
-        const near = (p(other).z - p(ankle).z) * 120, low = (points[ankle].y - points[other].y) / spread(points, aspect) / legs * 120;
+      if (near !== null) {
         // With the phone on the floor both feet are as low in the picture, whichever is in front: then the 3D alone says it, when it is sure.
         if (Math.max(near, low) < -OTHER_FOOT || Math.abs(low) <= OTHER_FOOT && near < -OTHER_FOOT_SURE) out.otherFoot = true;
       }
       // Hidden behind the other leg (inside the picture, not seen): not in front either.
       if (!bends.length && inView(points, other) && points[ankle].y < 1) bends.push(0);
     }
-    if (bends.length) out[`${target.frontKnee.side}Knee`] = 180 - Math.max(0, Math.min(110, Math.max(...bends)));
+    if (bends.length) out[`${target.frontKnee.side}Knee`] = 180 - Math.max(0, Math.min(110, Math.max(...bends, target.frontKnee.wide || bends.length < 3 ? 0 : bends.reduce((a, b) => a + b, 0) / 1.7 /* the phone a little to one side: each of the three reads a full step as half of it, all of them together */)));
   }
   // Knees caving in (the pose review, 2026-12-21: not caught in squats and the warriors). From the front: a squat's knees
   // closer together than its ankles (kneesIn: 1 − knees' gap over ankles' gap, 0 when the knees are over the feet);

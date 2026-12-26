@@ -10,7 +10,7 @@
 //               choices  what is asked in a show that asks, how full the meters are, and the choices as buttons. It opens
 //                        upwards out of the bar while a choice is waited for, and is gone while she acts
 //               hint     the lesson's hint line and its numbers (hint.js draws it 4 times a second)
-import { el } from '../display/dom.js?v=0.20.107';
+import { el } from '../display/dom.js?v=0.20.116';
 
 const text = (document, id) => {
   const node = () => el(document, id);
@@ -39,10 +39,11 @@ export function createBars(document) {
     if (!show) return;
     for (const [id, v] of [['pose-digit-frame', last.inFrame], ['pose-digit-match', last.match]]) {
       const n = el(document, id); if (!n) continue;
-      const t = v === null || v === undefined ? '–' : String(v);
+      const t = last.wrong ? 'X' : v === null || v === undefined ? '–' : String(v);
       if (n.textContent !== t) n.textContent = t;
-      n.dataset.level = LEVEL(v);
+      n.dataset.level = last.wrong ? 'wrong' : LEVEL(v);
     }
+    const says = last.wrong ? '姿勢不對，沒有分數' : '在鏡頭與像教練的分數，0 到 9'; if (box.getAttribute?.('aria-label') !== says) box.setAttribute?.('aria-label', says);
   };
   const bars = {
     /** How many px of the picture (its element) the level's bottom bar lies over, with the message line that an upright phone has on top of it
@@ -68,7 +69,7 @@ export function createBars(document) {
       return Math.max(0, Math.round(at.right - box.left));
     },
     scores: {
-      /** { inFrame, match } as 0–9 (null: no number yet); null: no scores, the place is empty. */
+      /** { inFrame, match } as 0–9 (null: no number yet); wrong: the pose is wrong, a red X for each (issue 2614); null: no scores, the place is empty. */
       set(scores) { last = scores || null; drawScores(); },
       /** when(() => boolean): the place holds the scores only while this says so (the yoga lesson). */
       when(fn) { wanted = fn; drawScores(); },

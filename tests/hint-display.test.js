@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {setupHintDisplay,sentences,cautionsOf,coachPages,pageRoom,COACH_PAGE_CHARS} from '../src/devices/bars/hint.js';
+import {setupHintDisplay,sentences,cautionsOf,coachPages,pageRoom,behindSays,COACH_PAGE_CHARS} from '../src/devices/bars/hint.js';
 import {courseFrame} from '../src/coach/lesson/course.js';
 function harness(interval=250){let now=0,hint=null,frame=courseFrame(8),playing=true;const nodes=new Map(),events={},timers=new Map();let next=0;const document={hidden:false,getElementById(id){if(!nodes.has(id))nodes.set(id,{textContent:'',hidden:true,dataset:{}});return nodes.get(id);},addEventListener:(k,v)=>events[k]=v,removeEventListener(){}};
  const panel=setupHintDisplay({document,getInterval:()=>interval,getHint:()=>hint,getFrame:()=>frame,isPlaying:()=>playing,isCameraActive:()=>true,now:()=>now,setTimer:fn=>{timers.set(++next,fn);return next;},clearTimer:id=>timers.delete(id)});
@@ -20,6 +20,18 @@ test('issue 1585: the same answer given twice is shown twice; it does not come b
  said='好，我等你。';times=1;assert.equal(line(1000),'教練：好，我等你。');assert.doesNotMatch(line(20000),/^教練：/);assert.doesNotMatch(line(40000),/^教練：/);times=2;assert.equal(line(60000),'教練：好，我等你。');panel.dispose();
 });
 
+test('issue 2150: what she said in a room of the town is gone when the person is out of it; what she says on the way out stays',()=>{
+ let now=0,said='',times=0,room=null;const nodes=new Map(),document={hidden:false,getElementById(id){if(!nodes.has(id))nodes.set(id,{textContent:'',hidden:true,dataset:{}});return nodes.get(id);},addEventListener(){},removeEventListener(){}};
+ const panel=setupHintDisplay({document,getCoachLine:()=>said,getCoachLines:()=>times,getRoom:()=>room,getInterval:()=>250,getHint:()=>null,getFrame:()=>courseFrame(8),isPlaying:()=>false,isCameraActive:()=>false,now:()=>now,setTimer:()=>1,clearTimer(){}});
+ const line=at=>{now=at;panel.refresh();return nodes.get('stage-hint-message').textContent;};
+ line(0);room='pets';said='歡迎來到寵物店！';times++;assert.equal(line(1000),'教練：歡迎來到寵物店！');room=null;assert.doesNotMatch(line(2000),/^教練：/);assert.doesNotMatch(line(3000),/^教練：/);
+ said='好，回地圖。';times++;assert.equal(line(4000),'教練：好，回地圖。');assert.equal(line(6000),'教練：好，回地圖。');panel.dispose();
+});
+test('issue 2150: while she thinks of an answer the lesson stands, and the line says so, over what the camera says too; 「按繼續」 is said once she is done',()=>{
+ let now=0,wait='教練正在想，請等一下。',hint=null,playing=false;const nodes=new Map(),document={hidden:false,getElementById(id){if(!nodes.has(id))nodes.set(id,{textContent:'',hidden:true,dataset:{}});return nodes.get(id);},addEventListener(){},removeEventListener(){}};
+ const panel=setupHintDisplay({document,getWait:()=>wait,getInterval:()=>250,getHint:()=>hint,getFrame:()=>courseFrame(8),isPlaying:()=>playing,isCameraActive:()=>false,now:()=>now,setTimer:()=>1,clearTimer(){}}),line=()=>{now+=1000;panel.refresh();return nodes.get('stage-hint-message').textContent;};
+ assert.equal(line(),wait);hint={id:'a',message:'主要關節已入鏡',kind:'info',context:{scope:'reach',generation:1}};assert.equal(line(),'教練正在想，請等一下。');hint=null;const said=wait;wait='';assert.match(line(),/按繼續/);playing=true;wait=said;assert.notEqual(line(),said);panel.dispose();
+});
 test('issue 2150: what she said before the course began does not stand over its first step; an answer given in the lesson has its whole time',()=>{
  let now=0,said='',times=0,time=0,playing=false;const nodes=new Map(),document={hidden:false,getElementById(id){if(!nodes.has(id))nodes.set(id,{textContent:'',hidden:true,dataset:{}});return nodes.get(id);},addEventListener(){},removeEventListener(){}};
  const panel=setupHintDisplay({document,getCoachLine:()=>said,getCoachLines:()=>times,getInterval:()=>250,getHint:()=>null,getFrame:()=>courseFrame(time),isPlaying:()=>playing,isCameraActive:()=>false,now:()=>now,setTimer:()=>1,clearTimer(){}});
@@ -305,4 +317,11 @@ test('issue 2150: begun from rest, or joined in the middle of a floor lesson, th
   const panel=setupHintDisplay({document,getHint:()=>null,getEffort:()=>playing?'現在用力：背部':'',getFrame:()=>({index:0,lesson:l,localTime:t(),complete:false,...l.cue(t())}),isPlaying:()=>playing,isCameraActive:()=>true,now:()=>now,setTimer:()=>1,clearTimer(){}}),seen={};
   for(;t()<l.holds[0][1];now+=250){if(now>=2000)playing=true;panel.refresh();const k=nodes.get('stage-hint-values').textContent.split('：')[0];if(playing)seen[k]??=t();}panel.dispose();
   assert.ok(seen['呼吸']&&seen['現在用力'],`${l.name}: ${JSON.stringify(seen)}`);}}finally{globalThis.getComputedStyle=was;}
+});
+
+test('issue 2150: 「像照鏡子」 stands on the line from the front only; from behind the coach it says that left and right are the other way round',()=>{
+ let behind=false,hint=null;const nodes=new Map(),document={hidden:false,getElementById(id){if(!nodes.has(id))nodes.set(id,{textContent:'',hidden:true,dataset:{}});return nodes.get(id);},addEventListener(){},removeEventListener(){}},frame={...courseFrame(8),cue:'像照鏡子一樣跟著教練：舉你自己的左手，右手放在身側。'};
+ const panel=setupHintDisplay({document,fromBehind:()=>behind,getInterval:()=>250,getHint:()=>hint,getFrame:()=>frame,isPlaying:()=>true,isCameraActive:()=>false,now:()=>0,setTimer:()=>1,clearTimer(){}}),line=()=>{panel.refresh();return nodes.get('stage-hint-message').textContent;};
+ assert.equal(line(),frame.cue);behind=true;assert.equal(line(),'從背面看，左右相反：舉你自己的左手，右手放在身側。');behind=false;assert.equal(line(),frame.cue);panel.dispose();
+ assert.equal(behindSays('請舉起你自己的左手：像照鏡子，和教練在畫面的同一邊。'),'請舉起你自己的左手。');assert.equal(behindSays('像照鏡子一樣跟著教練：向你的右側側彎（和教練在畫面的同一邊）。'),'從背面看，左右相反：向你的右側側彎。');assert.equal(behindSays('肩膀放鬆。'),'肩膀放鬆。');
 });

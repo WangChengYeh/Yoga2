@@ -1,7 +1,7 @@
-import { motionAt, ALL_LESSONS } from '../lesson/course.js?v=0.20.107';
-import { observePose, feedbackWindow, feedbackKey, REQUIRED_POINTS } from './pose-rules.js?v=0.20.107';
-import { bodyTarget, bodyMetrics, floorBody, hiddenIn } from './pose-body.js?v=0.20.107';
-import { CLOSE, isOff } from './pose-compare.js?v=0.20.107';
+import { motionAt, ALL_LESSONS } from '../lesson/course.js?v=0.20.116';
+import { observePose, feedbackWindow, feedbackKey, REQUIRED_POINTS } from './pose-rules.js?v=0.20.116';
+import { bodyTarget, bodyMetrics, floorBody, hiddenIn } from './pose-body.js?v=0.20.116';
+import { CLOSE, isOff } from './pose-compare.js?v=0.20.116';
 
 // Deterministic frontal image-plane comparison against the same course motion
 // parameters that drive Luna. No rendered avatar, AI model or world-depth claims.
@@ -45,6 +45,8 @@ export function coursePoseTarget(frame) {
  *  Null for a floor lesson: filmed from the side, these measures (made from the front) say nothing. */
 /** The joints her pose hides at this moment: they need not be seen as clearly as the others. */
 export const hiddenNow=(frame,target=coursePoseTarget(frame))=>hiddenIn(ALL_LESSONS[frame.lesson.id].side?floorBody(ALL_LESSONS[frame.lesson.id])?.target:target.body);
+/** Her pose now has the front knee bent out to the side and the face with it (戰士二式): createFacing, seen.js. */
+export const facesSideways=frame=>{const lunge=frame?.lesson&&motionAt(frame.lesson.id,frame.localTime).lunge;return Boolean(lunge?.wide&&lunge.stride>.1);};
 export function bodyNow(data,frame,{aspect=1,standing=null}={}) {
   const points=data?.landmarks?.[0];if(!points||!frame?.lesson||!Number.isFinite(frame.localTime)||!ALL_LESSONS[frame.lesson.id])return null;
   if(ALL_LESSONS[frame.lesson.id].side)return floorBody(ALL_LESSONS[frame.lesson.id]);
@@ -60,7 +62,7 @@ export function evaluatePose(data,frame,{now,playing=false,aspect=1,activeCodes=
   // Shared conservative framing/person/confidence gates; do not depend on its
   // old movement heuristics. All required joints must be visible, even for arms.
   const target=coursePoseTarget(frame);
-  const hidden=hiddenNow(frame,target),gate=observePose(data.landmarks,frame,{playing:false,practising:playing,hidden,aspect,brightness:data.brightness,bent:target.body.fold!==null||target.body.knee!==null,turned:target.body.twist!==null});
+  const hidden=hiddenNow(frame,target),gate=observePose(data.landmarks,frame,{playing:false,practising:playing,hidden,aspect,brightness:data.brightness,bent:target.body.fold!==null||target.body.knee!==null,wide:Boolean(target.body.apart||target.body.feetApart||target.body.frontKnee),turned:target.body.twist!==null});
   if(!gate.valid)return {...unknown(gate.code,gate.message,now),capturedAt:data.capturedAt};
   const points=data.landmarks[0],shoulder=midpoint(points[11],points[12]),hip=midpoint(points[23],points[24]);
   const down=vector(shoulder,hip,aspect),rightSign=Math.sign(points[12].x-points[11].x);

@@ -1,9 +1,9 @@
-import { coachBackground } from './coach-background.js?v=0.20.107';
-import { COURSES, COURSE, LESSONS, lessonStart, courseFrame, courseOf, nextOnFloor } from '../lesson/course.js?v=0.20.107';
-import { el, one } from '../../devices/display/dom.js?v=0.20.107';
-import { needsTap } from '../../devices/display/pick-picture.js?v=0.20.107';
-import { inApp } from '../../devices/platform/index.js?v=0.20.107';
-import { classifyUtterance, hurts, unwell } from './voice-intents.js?v=0.20.107';
+import { coachBackground } from './coach-background.js?v=0.20.116';
+import { COURSES, COURSE, LESSONS, lessonStart, courseFrame, courseOf, nextOnFloor } from '../lesson/course.js?v=0.20.116';
+import { el, one } from '../../devices/display/dom.js?v=0.20.116';
+import { needsTap } from '../../devices/display/pick-picture.js?v=0.20.116';
+import { inApp } from '../../devices/platform/index.js?v=0.20.116';
+import { classifyUtterance, hurts, unwell } from './voice-intents.js?v=0.20.116';
 
 // Every control used while practising can be said instead of tapped. Matching
 // is on the whole utterance after polite words are removed, so a sentence that
@@ -66,23 +66,26 @@ const unclear = raw => !sends(raw) && (NOT_CLEAR.test(spoken(raw)) || SEND_IT.te
 const ofPicture = raw => spoken(raw).replace(/^(?:教練|教练|luna|露娜)(?=我)/, '').replace(/我的?(?=[畫画]面|[螢萤屏]幕|[鏡镜][頭头]|相[機机])/, ''), OF_HER = /^(?!.*(?:我|救命)).*(?:她|他|教練|教练|luna|露娜|[鏡镜][頭头]|[頭头][髮发]|[畫画]面|[螢萤屏]幕|影像|相[機机]|[貓猫狗])/;
 /** The next sentence is still the report's line: not when it is a cry for help or 「停」, which count as ever; the sentence whole, dropReport() then (voice-panel.js onText). */
 export const reportWaits = (raw, now = Date.now()) => reportPending(now) && (!reportNote && OF_HER.test(ofPicture(raw)) || !hurts(raw) && !unwell(raw) && classifyUtterance(raw) !== 'pause') && (!reportNote || sends(raw) || !reportTold && unclear(raw) || NO_REPORT.test(normalize(raw)) || new RegExp(`^(?:${REPORT})`).test(normalize(raw)));
+const NO_FAULT = /^(?:[喔哦啦吧]|一?[個个]?(?:問題|问题|錯誤|错误))+$/; // 「回報問題喔」, 「回報一個問題」: nothing told yet
+/** 「回報問題，她的手怪怪的」「回報問題，太快了」 in one breath: a fault, not the person ill or a wish. With 「我…」 or a bare 「膝蓋怪怪的」 she stops for them. */
+export const reportsFault = raw => { const line = normalize(raw).match(new RegExp(`^(?:${REPORT})(.+)$`))?.[1]; return Boolean(line) && !NO_FAULT.test(line) && !NO_REPORT.test(line) && (OF_HER.test(ofPicture(line)) || !hurts(line) && !unwell(line) && classifyUtterance(line) !== 'pause'); };
 export const dropReport = () => { reportAskedAt = 0; reportNote = ''; reportTold = false; };
 export const reportPending = (now = Date.now()) => Boolean(reportAskedAt && now - reportAskedAt < 30000);
 const reportLine = raw => String(raw || '').replace(new RegExp(`^[\\s\\S]*?(?:${REPORT})[\\s，,。：:、]*`), '').trim().slice(0, 80);
 
 // Returns null when the words are not a control command.
 export function classifyControl(raw, now = Date.now(), { exact = false /* as classifyUtterance's */ } = {}) {
-  const text = normalize(raw);
+  const text = normalize(raw), opens = new RegExp(`^(?:${REPORT})(.*)$`);
   if (reportPending(now) && text) {
     if (whole(text, REPORT)) return { op: 'report-ask' }; // said twice: still asked what happened
     // It goes on GitHub for everybody to read: any way of saying no is a no, and who calls for help or a stop is not describing a fault (voice-panel.js reportWaits).
     if (reportNote && sends(raw)) return { op: 'report-send', note: reportNote };
     if (reportNote && unclear(raw)) return { op: 'report-again' };
-    return NO_REPORT.test(text) ? { op: 'report-cancel' } : { op: 'report', note: String(raw).trim().slice(0, 80) };
+    return NO_REPORT.test(text) ? { op: 'report-cancel' } : { op: 'report', note: opens.test(text) ? reportLine(raw) : String(raw).trim().slice(0, 80) }; // 「回報問題，…」 once more: its line without those words
   }
-  const report = text.match(new RegExp(`^(?:${REPORT})(.*)$`));
+  const report = text.match(opens);
   if (report && report[1] && NO_REPORT.test(report[1])) return { op: 'report-cancel' };
-  if (report) return report[1] && !/^(?:[喔哦啦吧]|一?[個个]?(?:問題|问题|錯誤|错误))+$/.test(report[1]) ? { op: 'report', note: reportLine(raw) } : { op: 'report-ask' };
+  if (report) return report[1] && !NO_FAULT.test(report[1]) ? { op: 'report', note: reportLine(raw) } : { op: 'report-ask' };
   if (!text || text.length > 30) return null;
   // The menu's Full Class (issue 2536), the button's own press.
   if (whole(text, `(?:開始|开始|上|來|来|start|${ON})?(?:一個|一个)?${FULL}`)) return { op: 'full-class', on: true };
@@ -152,7 +155,8 @@ export function runControl(command, { document: doc, dispatch, getState, inLevel
     // turned the wish over: 「打開相機」 turned it off.
     if (command.id === 'camera-toggle' && camera && control.dataset?.look) {
       if (control.dataset.look === (command.value ? 'on' : 'off')) return `${command.label}已經是${command.value ? '開啟' : '關閉'}的。`;
-      camera(command.value); return `好，${command.value ? '開啟' : '關閉'}${command.label}。`;
+      const heard = !command.value && $('mic-toggle')?.getAttribute('aria-pressed') === 'true';
+      camera(command.value); return heard ? '好，關閉相機，麥克風也一起關了。要再用說的，請按「相機」。' : `好，${command.value ? '開啟' : '關閉'}${command.label}。`; // the microphone goes with the camera (issue 1428)
     }
     const on = command.kind === 'checkbox' ? control.checked : control.getAttribute('aria-pressed') === 'true';
     // 「取消靜音」「可以說話了」: she is to be heard again, whichever switch had silenced her. 「帶練語音已經是開啟的」 was written while nothing sounded.
@@ -274,9 +278,12 @@ export function phraseOfCommand(c) {
 // Issue 2469: 「晚上睡不著適合練什麼瑜伽」 was 離開瑜伽館 to the model, and the lesson was gone. What the AI picked for a question, where it
 // would end the lesson: 'answer', the question is answered instead; 'ask', it could be a wish (「可以出去玩嗎」): she asks first. All else: 'run'.
 const ENDS_LESSON = new Set(['play_on', 'restart', ...COURSES.map((_, i) => `course_${i + 1}`)].map(code => AI_PHRASE[code]));
+// 「我今天有點累，想聊聊天」 was 離開瑜伽館 too (issue 2779, both phones, each time): who wants to talk, or says how they feel, is answered, unless they name going out.
+const TALKS = /聊|陪(?:我|伴)|[說说講讲]{1,2}[話话]|[談谈][心天]|累|心情|[煩烦]|[難难]過|[壓压]力|想哭|寂寞|孤[單单]/, GOES = /出去|出門|出门|小[鎮镇]|[離离][開开]|外面|走走|散步|逛|娛樂|娱乐|去玩|[換换](?:成|到|一)|[從从][頭头]|重新[開开]始/;
 export function aiPickFor(text, phrase) {
   if (!ENDS_LESSON.has(phrase)) return 'run';
   const said = String(text);
+  if (TALKS.test(said) && !GOES.test(said)) return 'answer';
   if (/[什怎][麼么]|為何|为何|[哪誰谁]|多[久少長长]|[適适]合|有[沒没]有|[會会是]不[會会是]|差[別别]|幾|几/.test(said)) return 'answer';
   return /[嗎吗呢？?]|可不可以|能不能|好不好|要不要/.test(said) ? 'ask' : 'run';
 }

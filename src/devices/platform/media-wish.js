@@ -5,13 +5,9 @@
 //   need    whether the program has a use for it at this moment (default: yes).
 // A device is open when all three say so. The button shows the wish, and a mark when the system has not given
 // the permission; the program not needing it for a while changes nothing the person sees.
-// - Until the person has said (nothing saved yet) the camera and the microphone are not asked for: the first 「開始帶練」, or
-//   their own buttons, is the wish (the quality check, 2026-12-21: 「第一次打開連跳權限」: the app asked for the camera, the
-//   microphone and speech recognition the moment it opened, before the person had seen what for). Said once, it is saved,
-//   and the next start opens what was wished without a tap, as before.
-// - Refused permission does NOT turn the wish off: the button stays on with its mark, and the app asks again
-//   when the person comes back to it (「app 切換回來，就要看權限回來沒，沒有就去要」) or turns the button on again.
-//   「不允許」 is an answer: no other tap asks (issue 905: 「點相機不允許，還是無法禁止」).
+// - The app opened the first time (nothing saved yet) asks for both at once, with the system's own question (ChengYeh, 2026-12-27, issue 2774: 「第一次打開時就問同不同意，
+//   不同意就關著，顯示禁止，點禁止的時候才在問一次」; from 2026-12-21 till then it waited for the first 「開始帶練」). Said once, it is saved.
+// - Refused, the wish is off: the button is crossed out, and nothing asks again but a press of that button (flow/default-media.js answers).
 // - The camera's wish, and the microphone's under it (issue 1428: 「Camera 開，麥克風開或關，camera 關，麥克風就關」;
 //   issue 219 had them one: by the sound rules the microphone is read only while the camera sees the mouth).
 //   The microphone is wanted when both are on; the camera off closes it, the camera on again brings back what the
@@ -31,9 +27,9 @@ export function mediaActions({ wish, micWish = true, visible = true, holdMic = f
   else if (needMic && !mic.open && !mic.busy && !mic.unsupported && (!mic.denied || retry)) out.push('mic-start');
   return out;
 }
-/** What a device's button shows: 'off' (the person's wish), 'blocked' (wanted, the system has not given it), 'on'. */
-export function deviceLook({ wish, open = false, denied = false, unsupported = false }) {
-  if (!wish) return 'off';
+/** What a device's button shows: 'off' (crossed out: not wished, or refused; it is shut), 'blocked' (wanted, and it does not open), 'on'. */
+export function deviceLook({ wish, open = false, refused = false, denied = false, unsupported = false }) {
+  if (!wish || (refused && !open)) return 'off';
   if (unsupported) return 'blocked';
   return open ? 'on' : denied ? 'blocked' : 'on';
 }
@@ -56,6 +52,8 @@ export function soundActions({ wish, visible = true, applied = null, cheer = 'no
 const KEY = 'yoga2.media.wish.v1';
 export const MIC_KEY = 'yoga2.mic.wish.v1'; // issue 1428: the microphone's own, under the camera's
 export const SOUND_KEY = 'yoga2.sound.wish.v1';
+/** Shut as an AI from outside came in: the person is asked anew before each is opened (flow/default-media.js shutOut). On: to be asked. */
+export const ASK_KEYS = { camera: 'yoga2.media.ask.v1', mic: 'yoga2.mic.ask.v1' };
 /** unset: the wish while the person has not said yet (nothing saved). decided: they have said, on or off. */
 export function mediaWishStore(getStorage = () => globalThis.localStorage, key = KEY, unset = true) {
   let wish = Boolean(unset), decided = false, storage = null;

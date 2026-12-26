@@ -1,7 +1,7 @@
 // 流程層・選單裡的每一項，AI 也做得到 (docs/REMOTE.md, issue 2477; ChengYeh, 2026-12-26: 「所有 menu 上说的动作都要可以 MCP」): every control of the ⋯ menu and
 // of the two bars has a place here, by its id: a setting that is read and turned (get_settings, set_setting), a command that does the same, or a reason
 // why it stays the person's. tests/remote-menu.test.js looks at the page itself: a new control with no place here does not pass.
-import { el } from '../devices/display/dom.js?v=0.20.107';
+import { el } from '../devices/display/dom.js?v=0.20.116';
 
 /** Settings: name → [the control's id, what it is]. Turned as the person turns them: the control's own listeners do the rest, and it is remembered as theirs, where theirs is (FORGOTTEN). */
 export const SETTINGS = Object.freeze({
@@ -31,7 +31,7 @@ export const PERSONS = Object.freeze({
   'camera-toggle': '打開相機只有人能按：AI 用 ask_camera_on 請人按；關掉用 camera_off', 'media-start': '會打開相機，只有人能按；AI 用 ask_camera_on',
   'ai-mode-local': LINE, 'ai-mode-mcp': LINE, 'remote-toggle': LINE, 'remote-copy': LINE, 'remote-key-show': LINE, 'remote-key-new': LINE, 'cloud-toggle': LINE, 'cloud-pair-code': LINE, 'cloud-url-copy': LINE, 'cloud-code-copy': LINE, 'cloud-code': LINE, 'cloud-new-key': LINE,
   'ask-person-no': '這是問本人的，只有本人能按', 'ask-person-yes': '這是問本人的，只有本人能按',
-  'ai-consent-no': LINE, 'ai-consent-yes': LINE,
+  'ai-toggle': LINE, 'ai-consent-no': LINE, 'ai-consent-yes': LINE,
   'report-problem': '會公開上傳：AI 用 fill_report 填好，人看過自己按', 'voice-reply-report': PUBLIC, 'report-dismiss': PUBLIC, 'report-download': '存檔時手機會問人放在哪裡；AI 要看的在 get_context 和 get_performance',
   'local-ai-file': '選手機上的檔案，只有人能選', 'local-ai-redownload': '會下載幾 GB，由人決定',
   'audio-retry': HERS, 'coach-hello': HERS, 'camera-again': '打開相機由人自己按', 'app-version': '會離開正在上的課去更新，由人決定', 'fullscreen-toggle': 'App 本來就是全螢幕', retry: '3D 沒載好時的重新載入，那時 AI 連不進來',

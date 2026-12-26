@@ -1,5 +1,5 @@
-import { lesson, ease, BASE, DOWN } from '../kit.js?v=0.20.107';
-import { sourced } from '../references.js?v=0.20.107';
+import { lesson, ease, BASE, DOWN } from '../kit.js?v=0.20.116';
+import { sourced } from '../references.js?v=0.20.116';
 
 // 訓練重點 PDF 單槓組「手臂旋轉」: 控制速度不要甩、肩胛穩定不聳肩. Arms out at shoulder height,
 // circles from small to large, forward then back (about 15 s each way, the PDF's 每側 15–30 秒).
@@ -14,7 +14,7 @@ export default lesson({
     const forward = t >= UP && t < UP + ONE, back = t >= UP + ONE + PAUSE && t < end;
     const start = forward ? UP : UP + ONE + PAUSE, along = (t - start) / ONE;
     const size = forward || back ? (.12 + .23 * along) * Math.min(1, along * 4, (1 - along) * 4) : 0;
-    const turn = (back ? -1 : 1) * 2 * Math.PI * (t - start) / LAP;
+    const turn = (back ? 1 : -1) * /* forward: from the front down, back and up over the top, as in front crawl */ 2 * Math.PI * (t - start) / LAP;
     const arm = DOWN + (Math.PI / 2 - DOWN) * lift + size * Math.sin(turn), depth = BASE.depth * (1 - lift) + Math.tan(size) * Math.cos(turn);
     const side = { arm, forearm: arm, depth, forearmDepth: depth };
     return { ...BASE, armAngle: arm, left: side, right: { ...side } };

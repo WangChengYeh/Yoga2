@@ -4,7 +4,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { lessonCamera, holdMid, ASPECT } from './helpers/lesson-camera.js';
 import { motionAt, ALL_LESSONS } from '../src/coach/lesson/course.js';
-import { createPoseCompare, isOff, withCompare } from '../src/coach/watch/pose-compare.js';
+import { readFileSync } from 'node:fs';
+import { createPoseCompare, isOff, withCompare, tallyText } from '../src/coach/watch/pose-compare.js';
+import { ScoreDisplay } from '../src/coach/watch/pose-score.js';
+import { createBars } from '../src/devices/bars/index.js';
 import { bodyNow } from '../src/coach/watch/pose-evaluation.js';
 
 const see = await lessonCamera(), arms = f => m => { for (const s of ['left', 'right']) f(m[s], s); return m; };
@@ -48,4 +51,31 @@ test('issue 2150: red is for a knee that she speaks of: someone who goes down in
 test('issue 2150: half a second behind her on the way up and down is no red number', () => {
   for (const id of ['y1-warrior-1', 'y1-tree']) { let now = 0; const c = createPoseCompare({ now: () => now }), l = ALL_LESSONS[id];
     for (let t = 1; t < l.duration - 1; t += .3, now += 300) { const { data, frame } = see(id, { t: t - .6, at: now }), { coach } = see(id, { t, at: now }), hold = l.holds.some(([a, b]) => t >= a && t < b), ev = c.update(data.landmarks[0], coach, id, now, ASPECT, now, false, true, bodyNow(data, frame, { aspect: ASPECT }), 1500, { now: hold, share: 1 }); if (ev && !hold) assert.ok(digit(ev) >= 4, `${id} ${t.toFixed(1)}: ${digit(ev)}`); } }
+});
+test('issue 2614: a wrong pose has no score: a knee that can get hurt, no squat at all; the X goes as soon as it is right, an elbow a little off has its number', () => {
+  const caving = p => { for (const [k, a] of [[25, 27], [26, 28]]) p[k] = [p[a][0] * .45, p[k][1], p[k][2]]; };
+  for (const [id, options] of [['y1-squat', { move: caving }], ['y1-squat', { change: still }], ['y1-twist', { change: still }], ['lunge', { change: still }]]) {
+    const r = full(id, options), s = withCompare({ inFrame: 9 }, r); assert.equal(r.wrong, true, id); assert.equal(s.match, 0); assert.equal(s.wrong, true); assert.equal(r.held, 0); assert.doesNotMatch(tallyText(r), /吻合/); assert.match(tallyText(r), /^保持/);
+  }
+  for (const id of ['y1-squat', 'y1-twist', 'lunge', 'y1-tree', 'reach']) { const r = full(id); assert.equal(r.wrong, false, id); assert.match(tallyText(r), /^吻合 \d+%/); }
+  let now = 0, r; const c = createPoseCompare({ now: () => now }), look = options => { const { data, frame, coach } = see('y1-squat', { t: holdMid('y1-squat', 0), ...options, at: now }); r = c.update(data.landmarks[0], coach, 'y1-squat', now, ASPECT, now, false, true, bodyNow(data, frame, { aspect: ASPECT })); now += 400; return r.wrong; };
+  const seen = Array.from({ length: 6 }, () => look({ move: caving })); assert.equal(seen[0], false, 'one reading in passing is no X'); assert.equal(seen.at(-1), true);
+  assert.equal(look({}), true, 'one reading that misses it: no number for a moment'); assert.equal(look({ move: caving }), true);
+  let n = 0; while (look({}) && n < 9) n++; assert.ok(n <= 5, `right again, the X stayed ${n} readings`);
+});
+test('issue 2150: who comes two seconds after her is no red X as the hold begins; who never turns is; 戰士二式 with the feet a little too near is told, with its number', () => {
+  const run = late => { let now = 0, x = 0; const id = 'y1-twist', c = createPoseCompare({ now: () => now }), l = ALL_LESSONS[id], [from, to] = l.holds[0];
+    for (let t = 1; t < to; t += .4, now += 400) { const { data, frame } = see(id, { t: Math.max(0, late(t)), at: now }), { coach } = see(id, { t, at: now }), hold = t >= from, ev = c.update(data.landmarks[0], coach, id, now, ASPECT, now, false, true, bodyNow(data, { ...frame, localTime: t }, { aspect: ASPECT }), 1500, { now: hold, share: 1 }); if (ev?.wrong) x++; } return x; };
+  assert.equal(run(t => t - 2), 0); assert.ok(run(() => 0) > 0);
+  const near = k => p => { for (const [n, by] of [[25, .5], [26, .5], [27, 1], [28, 1], [31, 1], [32, 1]]) if (p[n]) p[n] = [p[n][0] * (1 - (1 - k) * by), p[n][1], p[n][2]]; };
+  const some = full('y1-warrior-2', { move: near(.5) }); assert.match(some.worst.say, /雙腳再打開一點/); assert.equal(some.wrong, false); assert.equal(some.held, 0);
+  assert.equal(full('y1-warrior-2', { move: near(.3) }).wrong, true);
+});
+test('issue 2614: the two numbers at the top are a red X each while the pose is wrong, and say so to a screen reader', () => {
+  const node = () => ({ textContent: '', dataset: {}, hidden: true, said: '', getAttribute() { return this.said; }, setAttribute(_, v) { this.said = v; } }), els = { 'pose-digits': node(), 'pose-digit-frame': node(), 'pose-digit-match': node() }, bars = createBars({ getElementById: id => els[id] ?? null });
+  const display = new ScoreDisplay(), show = s => bars.scores.set(display.update(s)), both = () => ['pose-digit-frame', 'pose-digit-match'].map(id => [els[id].textContent, els[id].dataset.level]);
+  show({ inFrame: 9, match: 8 }); assert.deepEqual(both(), [['9', 'good'], ['8', 'good']]);
+  show({ inFrame: 9, match: 0, wrong: true }); assert.deepEqual(both(), [['X', 'wrong'], ['X', 'wrong']]); assert.equal(els['pose-digits'].said, '姿勢不對，沒有分數');
+  show({ inFrame: 9, match: 8 }); assert.deepEqual(both(), [['9', 'good'], ['8', 'good']]); assert.match(els['pose-digits'].said, /0 到 9/);
+  assert.match(readFileSync(new URL('../src/style.css', import.meta.url), 'utf8'), /data-level=wrong\]\{color:#c8102e\}/);
 });

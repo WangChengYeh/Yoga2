@@ -4,6 +4,7 @@
 // failedSpeech, the audio fields; issue 657). What it needs from the conversation comes as ports: timer /
 // cancelTimer, emit, finishInput, cancelInput, listen / scheduleListen (to hear again after a sentence),
 // echo.remember / echo.expire, and whether the microphone is on.
+import { inApp } from '../platform/index.js?v=0.20.116';
 /** After the speech is stopped, the next sentence waits this long; a sentence that ended unsaid is asked for again after it, UNSAID_TRIES times (#1482). */
 export const SPEECH_SETTLE_MS=300,UNSAID_TRIES=1;
 /** The longest a sentence may take: about twice a slow voice (four characters a second). */
@@ -143,6 +144,7 @@ export class Speaker {
     const token=this.p.epoch,utterance=new this.p.Utterance(String(text));this.utterance=utterance;this.startedAt=null;const said=this.token=sentence||{};this.p.echo.remember(text);
     utterance.lang='zh-TW';utterance.rate=Math.max(.8,Math.min(1.25,rate));
     let voices=[];try{voices=this.p.synthesis.getVoices?.()||[];}catch{/* Let the browser choose its default voice. */}
+    if(inApp())voices=voices.filter(voice=>voice.localService!==false); // privacy.html: in the apps no sentence goes to a voice on the network
     utterance.volume=1;utterance.pitch=1;
     utterance.voice=this.systemVoice?null:voices.find((voice)=>voice.lang==='zh-TW'&&voice.localService)||voices.find((voice)=>voice.lang?.startsWith('zh')&&voice.localService)||voices.find((voice)=>voice.lang==='zh-TW')||voices.find((voice)=>voice.lang?.startsWith('zh'))||null;
     const current=()=>token===this.p.epoch&&this.utterance===utterance;

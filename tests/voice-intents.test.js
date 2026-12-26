@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { alarming, howTheyAre, wellAgain, requestOf, classifyUtterance, respondToUtterance } from '../src/coach/talk/voice-intents.js';
 import { reducePlayback } from '../src/coach/lesson/course.js';
 const state = (extra={}) => ({ready:true,time:25,playing:true,speed:1,...extra});
@@ -165,6 +166,7 @@ test('issue 2055: what is still to come is a wait: 「我去上廁所，回來�
 });
 test('issue 2066: rested, in any plain words, she goes on: 「我休息好了，開始吧」「我不累了，繼續」「我準備好了，開始」; what is still to come is a wait', () => {
   for (const t of ['我休息好了，開始吧', '休息完了，開始', '我不累了，繼續', '我不累了', '不用休息了，繼續', '不喘了，繼續', '我準備好了，開始吧', '準備好了，我們開始', '沒事了，開始吧', '回來了，開始', '暫停好了，繼續', '墊子鋪好了，開始']) assert.equal(classifyUtterance(t), 'resume', t);
+  for (const t of ['好累喔，陪我聊聊天', '好累，我們聊聊天吧', '我累了，想說說話']) assert.equal(classifyUtterance(t), 'unknown', `${t}: talk, not a stop`); assert.equal(classifyUtterance('太累了，先停一下再聊'), 'pause');
   for (const t of ['我累了', '累了，休息好了再繼續', '休息完再繼續', '等我好了再開始', '等我回來再繼續']) assert.equal(classifyUtterance(t), 'pause', t); assert.equal(classifyUtterance('什麼時候好了可以開始'), 'unknown');
 });
 test('issue 2074: 「…再開始」 waits as 「…再繼續」 does; 「我休息好了，再繼續吧」 goes on', () => {
@@ -271,5 +273,29 @@ test('issue 2150: who says 「我懷孕了」 or 「高血壓可以做嗎」 is 
   const say = (t, time) => respondToUtterance(t, { state: { ready: true, playing: true, time, speed: 1 } });
   assert.match(say('高血壓可以做嗎', 5).reply, /高血壓：手放胸前.*先問醫師.*「跳過」/); assert.match(say('誰不能做', 5).reply, /肩頸傷/); assert.match(say('我懷孕了', 5).reply, /沒有特別寫到.*先問醫師/); assert.match(say('要注意什麼', 5).reply, /要小心：.*高血壓/);
   assert.equal(say('我懷孕了，肚子好痛', 5).action?.type, 'pause'); assert.equal(say('我膝蓋不好可以做嗎', 5).intent, 'caution'); assert.equal(say('膝蓋痛', 5).action?.type, 'pause');
-  for (const t of ['高血壓可以練什麼', '今天天氣很好', '我沒有高血壓', '背不好看', '我懷孕了，先跳過']) assert.notEqual(say(t, 5).intent, 'caution', t);
+  for (const t of ['高血壓可以練什麼', '今天天氣很好', '我沒有高血壓', '背不好看', '我懷孕了，先跳過', '我膝蓋不好我要停']) assert.notEqual(say(t, 5).intent, 'caution', t);
+});
+
+test('issue 2150: 「我腰不好」 gets the caution that is on the screen, whatever name it has there: 下背, 背傷, 椎間盤; an old injury is no pain now', async () => {
+  const { useCourse } = await import(`../src/coach/lesson/course.js?v=${JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version}`); // the one the answers read
+  for (const [id, said, words] of [['y1-fold', '我腰不好', /椎間盤/], ['y1-fold', '我背不好', /椎間盤/], ['y1-down-dog', '我手腕不好', /手腕不舒服/], ['y1-cobra', '我腰不好', /腰有壓迫感/], ['y1-triangle', '我脖子不好', /脖子/]]) {
+    useCourse({ id: 'own', name: '我的', lessons: [id] }); try { assert.match(respondToUtterance(said, { state: { ready: true, playing: true, time: 3, speed: 1 } }).reply, words, `${id} ${said}`); } finally { useCourse(); } }
+  assert.equal(respondToUtterance('我膝蓋有舊傷', { state: { ready: true, playing: true, time: 5, speed: 1 } }).intent, 'caution');
+});
+
+test('issue 2150: 「我膝蓋不好，慢一點」 slows down and tells the caution; asked whether slowly or for long is all right, only the caution', () => {
+  const say = t => respondToUtterance(t, { state: { ready: true, playing: true, time: 5, speed: 1 } });
+  const slow = say('我膝蓋不好，慢一點'); assert.equal(slow.intent, 'caution'); assert.deepEqual(slow.action, { type: 'speed', speed: .5 }); for (const t of ['我懷孕了可以慢一點嗎', '高血壓可以停留嗎']) { assert.equal(say(t).intent, 'caution', t); assert.equal(say(t).action, null, t); }
+});
+test('issue 2150: 「要注意什麼」 and 「動作要領」 are half a minute of speech at most, whom it may hurt first and 「有疼痛就馬上停」 last', async () => {
+  const { useCourse, ALL_LESSONS } = await import(`../src/coach/lesson/course.js?v=${JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version}`);
+  try { for (const l of Object.values(ALL_LESSONS)) { useCourse({ id: 'own', name: '我的', lessons: [l.id] }); for (const q of ['要注意什麼', '動作要領']) { const { reply } = respondToUtterance(q, { state: { ready: true, playing: true, time: 3, speed: 1 } }); assert.ok(reply.length <= 120, `${l.name} ${reply.length}`); assert.doesNotMatch(reply, /。；/, l.name); assert.match(reply, /馬上停。$/, l.name); } }
+    useCourse({ id: 'own', name: '我的', lessons: ['y1-fold-flex'] }); assert.match(respondToUtterance('要注意什麼', { state: { ready: true, playing: true, time: 3, speed: 1 } }).reply, /^前彎柔軟度。要小心：高血壓/); } finally { useCourse(); }
+});
+
+test('issue 2150: 「我膝蓋不好要注意什麼」 is answered for the knee, and of the movement that is named; 「要注意什麼」 tells of the knee too', async () => {
+  const { useCourse } = await import(`../src/coach/lesson/course.js?v=${JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version}`);
+  try { useCourse({ id: 'own', name: '我的', lessons: ['lunge'] }); const say = t => respondToUtterance(t, { state: { ready: true, playing: true, time: 3, speed: 1 } });
+    for (const t of ['我膝蓋不好要注意什麼', '要注意什麼', '有什麼要注意的', '注意事項']) assert.match(say(t).reply, /膝蓋有傷/, t); const other = say('高血壓做三角式要注意什麼').reply; assert.match(other, /^三角式：.*高血壓/); assert.doesNotMatch(other, /跳過/); assert.equal(say('膝蓋好痛要注意什麼').action?.type, 'pause');
+  } finally { useCourse(); }
 });

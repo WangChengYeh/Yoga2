@@ -1,6 +1,6 @@
-import { GUIDANCE_TIPS } from '../lesson/guidance.js?v=0.20.107';
-import { inApp } from '../../devices/platform/index.js?v=0.20.107';
-import { ALL_LESSONS, LESSONS, COURSE_DURATION, courseFrame } from '../lesson/course.js?v=0.20.107';
+import { GUIDANCE_TIPS } from '../lesson/guidance.js?v=0.20.116';
+import { inApp } from '../../devices/platform/index.js?v=0.20.116';
+import { ALL_LESSONS, LESSONS, COURSE_DURATION, courseFrame } from '../lesson/course.js?v=0.20.116';
 
 const phrases = {
   slow: ['慢一點','慢一点','放慢','放慢一點','放慢一点','速度調慢','速度调慢','調慢','调慢','慢點','慢点','速度慢一點','速度慢一点'],
@@ -85,8 +85,9 @@ const LOOSE = [
   // 「這速度我有點吃不消」: the web AI made her faster (the voice AI test, 2026-12-14).
   ['slow', /太快|跟不上|吃不消|受不了|慢慢來|慢慢来|慢一些|慢點|慢点|放慢|^再慢$|^(?:luna|露娜|那|先|請|请|麻煩|麻烦|可不可以|能不能|可以|能|你|我要|我想要?|想要?|稍微|再|更|都|動作|动作|速度|節奏|节奏|帶|带|做|教|播|放|說話?|说话?|講話?|讲话?|用|看)*(?:慢一[點点]{1,2}|慢動作|慢动作)(?:好不好)?[吧喔哦啦嘛]?$/],
   ['resume', RESTED], // before 「休息」: rested, so on with it
-  ['tips', /注意(?:些)?(?:什麼|什么|哪些)(?:事|地方)?$/],
-  ['pause', /休息|喝水|喝口水|好累|(?<!不)累了|等我一下|等等我|等我.{1,3}(?:秒|分)|累死|接(?:個|个)?電話|接(?:個|个)?电话|按門鈴|按门铃|[上去]個?(?:廁所|厕所|洗手間|洗手间|化妝室)|尿尿/],
+  ['tips', /注意(?:些)?(?:什麼|什么|哪些)(?:事|地方)?$|(?:什麼|什么|哪些)(?:地方)?(?:要|該|该|需要|得)注意的?$|^(?:這個動作的?|这个动作的?)?注意事[項项](?:是什麼|是什么)?$/],
+  // 「好累喔，陪我聊聊天」: talk, not a stop.
+  ['pause', /休息|喝水|喝口水|停一下.*聊|(?:好累|(?<!不)累了)(?!.*(?:聊|[說说講讲]{1,2}[話话]|[談谈]心|陪我))|等我一下|等等我|等我.{1,3}(?:秒|分)|累死|接(?:個|个)?電話|接(?:個|个)?电话|按門鈴|按门铃|[上去]個?(?:廁所|厕所|洗手間|洗手间|化妝室)|尿尿/],
   ['repeat', /^(?:我要|我想|想|要|那)?(?:再[來来做玩練练]一[次遍]|再一遍)(?:吧|好了)?$|沒看清楚|没看清楚|沒看懂|没看懂|再示範|再示范|再看一次|再做一遍/],
   // 「好了我們繼續吧」 went to the AI, which asked back (Android test, issue 376); not 「不要繼續」.
   ['next', /下一[個个](?:動作|动作)?(?:是|叫|要|做|會|会){0,3}(?:什麼|什么|啥|哪一?[個个]?)(?:動作|动作)?$/],
@@ -136,21 +137,32 @@ const NAMED = /^(?:(?:老師|老师|教練|教练)+(?!好$)|(?:luna|露娜)+)(?=
 /** Any of them: 「好」「我回來了」「沒事了」, her name before them or not. */
 export const backAgain = (text) => BACK.test(plainOf(text).replace(NAMED, '')) || wellAgain(text);
 /** 「我懷孕了」「高血壓可以做嗎」「誰不能做」: she names some of these aloud herself before a move (issue 2613). */
-const CONDITIONS = [/懷孕|怀孕|孕婦|孕妇|孕期|有身孕/, /高血壓|高血压|血壓高|血压高/, /青光眼/, /骨質疏鬆|骨质疏松|骨鬆|骨松/, /椎間盤|椎间盘/], PLACES = [/膝/, /腰/, /背/, /肩/, /頸|颈|脖子/, /手腕/, /腳踝|脚踝/, /髖|髋/], CONDITION = new RegExp(`${CONDITIONS.map(c => c.source).join('|')}|(?:${PLACES.map(c => c.source).join('|')})[^，。]{0,3}(?:不太?好(?!看|意思)|有傷|有伤|受過傷|受过伤|開過刀|开过刀)|(?:誰|谁|[什哪][麼么些]人|哪些人)(?:不[能要可適适]|要小心|別|别)`);
-const HURTS_WHO = /高血壓|青光眼|孕期|懷孕|骨質疏鬆|骨鬆|椎間盤|傷|痛|暈|諮詢/;
+const CONDITIONS = [/懷孕|怀孕|孕婦|孕妇|孕期|有身孕/, /高血壓|高血压|血壓高|血压高/, /青光眼/, /骨質疏鬆|骨质疏松|骨鬆|骨松/, /椎間盤|椎间盘/], PLACES = [/膝/, /腰/, /背/, /肩/, /頸|颈|脖子/, /手腕/, /腳踝|脚踝/, /髖|髋/], CONDITION = new RegExp(`${CONDITIONS.map(c => c.source).join('|')}|(?:${PLACES.map(c => c.source).join('|')})[^，。]{0,3}(?:不太?好(?!看|意思)|有舊?傷|有旧?伤|受過傷|受过伤|開過刀|开过刀|動過手術|动过手术)|(?:誰|谁|[什哪][麼么些]人|哪些人)(?:不[能要可適适]|要小心|別|别)`);
+const HURTS_WHO = /高血壓|青光眼|孕期|懷孕|骨質疏鬆|骨鬆|椎間盤|傷|痛|暈|諮詢|不舒服|壓迫/;
+/** Where a lesson's words name the place another way: 「我腰不好」, 「下背或椎間盤有傷」. */
+const ALSO = [[/腰/, /腰|背.{0,6}傷|下背|椎間盤/], [/背/, /背.{0,6}傷|下背|腰|椎間盤/], [/手腕/, /手腕|掌根/], [/頸|颈|脖子/, /頸|脖子/]];
 /** The pieces of a lesson's caution that say whom it may hurt: about what was named, or else all of them. */
-function whoOf(lesson, text = '') { const all = String(lesson.caution || '').split(/[；。]/).map(s => s.trim()).filter(s => HURTS_WHO.test(s)), named = [...CONDITIONS, ...PLACES].filter(c => c.test(text)); return named.length ? all.filter(s => named.some(c => c.test(s))) : all; }
-/** 「要注意什麼」 names the conditions too, in the caution's own words. */
-const careOf = (lesson) => { const who = whoOf(lesson).filter(s => CONDITIONS.some(c => c.test(s))); return who.length ? `要小心：${who.join('；')}。` : ''; };
+function whoOf(lesson, text = '') { const all = String(lesson.caution || '').split(/[；。]/).map(s => s.trim()).filter(s => HURTS_WHO.test(s)), named = [...CONDITIONS, ...PLACES].filter(c => c.test(text)).map(c => ALSO.find(([said]) => said.source === c.source)?.[1] || c); return named.length ? all.filter(s => named.some(c => c.test(s))) : all; }
+/** 「要注意什麼」 names the conditions too, in the caution's own words, and the sore knee or back where there is room. */
+const careOf = (lesson) => { const all = whoOf(lesson), must = new Set(all.filter(s => CONDITIONS.some(c => c.test(s)))); let long = [...must].join('').length; for (const s of all) if (!must.has(s) && long + s.length <= 50) { must.add(s); long += s.length; } const who = all.filter(s => must.has(s)); return who.length ? `要小心：${who.join('；')}。` : ''; };
+/** The movement a question names (「懷孕可以做三角式嗎」), by its longest name; none: undefined. */
+const lessonNamed = (text) => Object.values(ALL_LESSONS).filter(l => GUIDANCE_TIPS[l.id] && [l.name, ...(l.also || [])].some(n => String(text).includes(n))).sort((a, b) => b.name.length - a.name.length)[0];
+/** The tip as it is said: whole sentences up to about 110 characters with the caution before it (25 seconds), and the last one, 「有疼痛就馬上停」. Its own cues say the rest in time. */
+function tipOf(lesson, care = '') {
+  const all = GUIDANCE_TIPS[lesson.id].match(/[^。]+。?/g) || [], end = all.length > 1 ? all.pop() : '', most = Math.max(60, 110 - care.length) - end.length; let out = '';
+  for (const s of all) { if (out && out.length + s.length > most) break; out += s; }
+  return care + out + end;
+}
 const ALL_DONE = '這堂課的動作都做完了，先休息一下。';
 export function respondToUtterance(text, { state, pose = null, now = 0 }) {
-  const heard = classifyUtterance(text), frame = courseFrame(state.time), asked = heard === 'unknown' && !frame.complete && CONDITION.test(plainOf(text)) && !/跳過|跳过|不想做|(?:沒有?|没有?)(?:懷孕|怀孕|高血|青光|骨|椎)/.test(plainOf(text)) && !/[練练做](?:[什哪]|瑜)/.test(plainOf(text)) ? 'caution' : heard, intent = asked === 'unknown' && !state.playing && state.time > 0 && !frame.complete && backAgain(text) ? 'resume' : asked;
+  const heard = classifyUtterance(text), frame = courseFrame(state.time), asked = (heard === 'unknown' || heard === 'tips') && !frame.complete && CONDITION.test(plainOf(text)) && !/跳過|跳过|不想做|停(?![留多])|休息|(?:沒有?|没有?)(?:懷孕|怀孕|高血|青光|骨|椎)/.test(plainOf(text)) && !/[練练做](?:[什哪]|瑜)/.test(plainOf(text)) ? 'caution' : heard, intent = asked === 'unknown' && !state.playing && state.time > 0 && !frame.complete && backAgain(text) ? 'resume' : asked;
   const reply = (message, action = null) => ({ intent, reply: message, action });
   if (['slow','normal','repeat','pause','resume'].includes(intent) && !state.ready) return reply(`教練還沒載入完成，請稍候；也可以${inApp() ? '關掉 App 再重新打開' : '重新整理頁面'}。`);
   if (intent === 'hello') return reply('嗨，我在這裡。今天想輕鬆伸展，還是先聊聊怎麼練？準備好可以說開始。');
+  // One step slower each time: 1.5× → 1× → 慢 2× (0.5) → 慢 4× (0.25).
+  const slower = state.speed > 1 ? 1 : state.speed > .5 ? .5 : .25;
   if (intent === 'slow') {
-    // One step slower each time: 1.5× → 1× → 慢 2× (0.5) → 慢 4× (0.25).
-    const speed = state.speed > 1 ? 1 : state.speed > .5 ? .5 : .25, said = { 1: '一倍速', .5: '慢動作兩倍，零點五倍速', .25: '慢動作四倍，零點二五倍速' };
+    const speed = slower, said = { 1: '一倍速', .5: '慢動作兩倍，零點五倍速', .25: '慢動作四倍，零點二五倍速' };
     return state.speed <= .25 ? reply('目前已是最慢的慢動作四倍。') : reply(`好，已調整為${said[speed]}。`, { type:'speed', speed });
   }
   if (intent === 'normal') return state.speed === 1 ? reply('現在就是正常速度。') : reply('好，恢復一倍速。', { type:'speed', speed: 1 });
@@ -168,9 +180,9 @@ export function respondToUtterance(text, { state, pose = null, now = 0 }) {
   }
   if (intent === 'count') return reply(frame.complete ? ALL_DONE : `這是第${frame.index + 1}個動作，總共${LESSONS.length}個。`);
   if (intent === 'breath') return reply(frame.complete ? ALL_DONE : `${frame.lesson.name}。${frame.lesson.breath || '自然呼吸，不要憋氣'}。`);
-  if (intent === 'tips') { const named = Object.values(ALL_LESSONS).filter(l => GUIDANCE_TIPS[l.id] && [l.name, ...(l.also || [])].some(n => String(text).includes(n))).sort((a, b) => b.name.length - a.name.length)[0]; if (named) return reply(`${named.name}。${GUIDANCE_TIPS[named.id]}${careOf(named)}`); }
-  if (intent === 'how'||intent === 'tips') return reply(frame.complete?'課程已完成，先放鬆休息；想再練習可以按重播。':`${frame.lesson.name}。${GUIDANCE_TIPS[frame.lesson.id]}${intent === 'tips' ? careOf(frame.lesson) : ''}`);
-  if (intent === 'caution') { const who = whoOf(frame.lesson, String(text)); return reply(`${frame.lesson.name}：${who.length ? `${who.join('；')}。` : '這個動作沒有特別寫到。'}有這種情況，練之前先問醫師；不做這個動作，可以說「跳過」。`); }
+  if (intent === 'tips') { const named = lessonNamed(text); if (named) return reply(`${named.name}。${tipOf(named, careOf(named))}`); }
+  if (intent === 'how'||intent === 'tips') return reply(frame.complete?'課程已完成，先放鬆休息；想再練習可以按重播。':`${frame.lesson.name}。${tipOf(frame.lesson, intent === 'tips' ? careOf(frame.lesson) : '')}`);
+  if (intent === 'caution') { const about = lessonNamed(text) || frame.lesson, who = whoOf(about, String(text)); return reply(`${about.name}：${who.length ? `${who.join('；')}。` : '這個動作沒有特別寫到。'}有這種情況，練之前先問醫師${about.id === frame.lesson.id ? '；不做這個動作，可以說「跳過」' : ''}。`, /慢[一1]?[點点些]/.test(text) && !/[嗎吗?？]/.test(text) && state.speed > .25 ? { type: 'speed', speed: slower } : null); } // 「我膝蓋不好，慢一點」: slower too
   if (intent === 'pose') {
     if (!pose?.active) return reply('相機還沒開啟，暫時看不到你的動作。可以按開啟相機，或直接跟著示範。');
     if (frame.complete) return reply(/做完：/.test(pose.message) ? `${pose.message.split('　')[0]}。` : ALL_DONE);

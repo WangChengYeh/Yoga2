@@ -2,10 +2,12 @@
 // and starts it again, issue 578; issue 343: 「選項在scrolling動，後面的教練也在動」); it says nothing else to
 // anybody. Its Tour button walks every level once from 第 1 關 (the person, 2026-12-14; 「把demo 改成tour」 2026-12-15), its Yoga
 // button teaches every course in the yoga hall (issue 1389); a press stops either.
-import { el } from '../devices/display/dom.js?v=0.20.107';
-import { onDocument } from '../devices/touch/index.js?v=0.20.107';
+import { el } from '../devices/display/dom.js?v=0.20.116';
+import { onDocument } from '../devices/touch/index.js?v=0.20.116';
 
 /** levels(): the levels' flow once the 3D is ready (null before). say(text): the coach says it. letGo(): the look at a kitten ends (it holds the lesson still). */
+/** 「隱私權政策」 (issue 2782): the page's own on the web; in an app the apps', as the page is written. */
+export const ownPolicy = (document, app) => { const link = document.querySelector?.('#credits a[href$="/privacy.html"]'); if (link && !app) link.href = link.href.replace('/privacy.html', '/privacy-web.html'); };
 export function setupMenu({ document, pause, levels = () => null, say = () => {}, letGo = () => {}, onRuntime = () => {}, onFailure = () => {} }) {
   const menu = el(document, 'practice-settings'); let isOpen = false;
   const told = () => {
