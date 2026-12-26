@@ -6,7 +6,7 @@ import { createHeat, heatWords } from './devices/platform/heat.js?v=0.20.90';
 import { createYogaAI, HOLD_LEFT } from './flow/ai-for-yoga.js?v=0.20.90';
 import { holdLeft } from './coach/watch/pose-rules.js?v=0.20.90';
 import { frontOf } from './devices/display/front.js?v=0.20.90';
-import { createPracticeScene, loadCoachModel, fitCoachModel, refreshCoachTextures, downloadText, createPicture, ORBIT, turnPracticeMat } from './devices/display/index.js?v=0.20.90';
+import { createPracticeScene, loadCoachModel, fitCoachModel, refreshCoachTextures, downloadText, createPicture, ORBIT, turnPracticeMat, placeStage } from './devices/display/index.js?v=0.20.90';
 const coachModelUrl = coachUrl(); // early.js asked for it already
 // The town's taxi lies beside the coach's model (public/models/taxi/).
 const carModelUrl = versioned(new URL('taxi/taxi.glb', new URL(document.documentElement.dataset.modelUrl || './models/luna-v2.glb', location.href)).href);
@@ -145,7 +145,7 @@ const custom = wired.custom; // the apps take nothing made for one player
 window.__yoga2Custom = wired.report;
 const myPets = createMyPets({ custom, host, along: pet => playMode?.setPet(pet), changed: () => levels?.redraw?.(), onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) }); // 寵物店 (issue 1220): the one that walks with her
 const myOutfit = createMyOutfit({ clothes, free: () => freeNow() && !pause.reasons.length /* a question or the menu in the middle of a lesson is no free moment */, base: () => (coachNow(coachName) || coachUnder(coachName))?.id || 'luna', host, changed: () => levels?.redraw?.(), onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) });
-let lights, playMode, levels, coachRest, coachModel, wearCoach, coachSource = null, lastPlay = 0, turn = 0, matTurned = 0; // coachSource: her GLB's url or saved Blob (issue 652)
+let lights, playMode, levels, coachRest, coachModel, wearCoach, coachSource = null, lastPlay = 0, turn = 0, onFloor = 0, matTurned = 0; // coachSource: her GLB's url or saved Blob (issue 652)
 let framedLesson = false, lunaFrame = null, coachName = null; // the name the person's coach GLB is kept under (coach-glb.js); null: Luna
 let soundWish=null;
 // iPhone/iPad web page (not an app): the AI and the 3D share about 1.5 GB (issue 372).
@@ -393,6 +393,8 @@ const sceneNow = () => sceneName({ town: playMode?.active(), level: levels?.scen
  *  stood before the show, and for one frame at the end of every show her arms were at her sides and she looked elsewhere (issue 2253). */
 const poseDraft = createPoseDraft({ placed }) /* her joints as an AI tries them, where the lesson stands still (issue 2477) */, coachDoes = (id, time) => (state.playing ? coachMotionAt(id, time) : poseDraft.on(coachMotionAt(id, time), id, time));
 let fades = null; const hop = createHop({ model: () => coachModel, dissolve: { hold: () => (fades ??= createDissolve({ document, picture, scene, camera })).hold(), fade: () => fades.fade() } }); // 「下一個」 in the middle of a movement
+/** Her mat as the lesson has it; out in the town it lies as at first. */
+function layMat(now, across = false, back = 0) { if (coachStage) turnPracticeMat(coachStage, across, Math.min(.1, (now - matTurned) / 1000), back); matTurned = now; }
 function poseLesson(now) {
   lastPlay = 0;
   const frame = courseFrame(state.time);
@@ -404,8 +406,8 @@ function poseLesson(now) {
   const down = kittenLook?.crouch || 0, cat = down && kittenLook.at; // before a kitten of the hall: she turns to it and crouches
   if (cat) kittenTurn = Math.atan2(cat.x, cat.z); if (down) turn += Math.atan2(Math.sin(kittenTurn - turn), Math.cos(kittenTurn - turn)) * down;
   levels?.arriveOff(); const toFront = levels?.turnLeft || 0; turn += toFront; // out of a show she turns on the spot to the front (coach/show/player.js)
-  if (coachStage && !playMode?.active()) coachStage.rotation.set(0, turn, 0);
-  if (coachStage) turnPracticeMat(coachStage, matAcross(frame.lesson.id), Math.min(.1, (now - matTurned) / 1000)); matTurned = now;
+  layMat(now, matAcross(frame.lesson.id), frame.lesson.side ? pose.matBack() : 0);
+  onFloor = coachDoes(frame.lesson.id, frame.localTime).floor?.on || 0; if (coachStage && !playMode?.active()) placeStage(coachStage, turn, onFloor);
   pose(frame.localTime, frame.lesson.id, down ? crouched(coachDoes(frame.lesson.id, frame.localTime), down) : coachDoes(frame.lesson.id, frame.localTime));
   hop.after(now); levels?.arrive(toFront); // her joints come from the show's last pose too (issue 2253)
 }
@@ -439,7 +441,7 @@ function animate(now) {
   } else if (pose && playMode?.active()) {
     // 娛樂模式: the coach's own walk / turn / jump / dance pose (play-motion.js) instead of the course.
     const dt = lastPlay && !pause.paused ? Math.min(.25, (now - lastPlay) / 1000) : 0; lastPlay = now; // paused: she stands still mid-step
-    pose(0, 'reach', crouched(playMode.update(dt, kittenLook?.at), kittenLook?.crouch));
+    layMat(now); pose(0, 'reach', crouched(playMode.update(dt, kittenLook?.at), kittenLook?.crouch));
   } else if (pose) {
     poseLesson(now);
   }
@@ -456,7 +458,7 @@ function animate(now) {
   // The need for the microphone changed (a show's music began or ended, the mouth moved): act on it now, not at the next 3 s check.
   { const need = micNeededNow(); if (need !== micNeed) { micNeed = need; runtimeLog.record('mic-need', { phase: need ? 'on' : 'off', code: levels?.drivesCoach() ? 'show' : 'none' }); defaultMedia?.check(); } }
   const sceneStart=performance.now();
-  if(coachStage&&state.ready&&!playMode?.active()){coachStage.position.set(0,0,0);coachStage.rotation.set(0, levels?.drivesCoach()?0:turn, 0);}
+  if(coachStage&&state.ready&&!playMode?.active())placeStage(coachStage,...(levels?.drivesCoach()?[0,0]:[turn,onFloor]));
   if(state.ready&&coachSkeletonSource&&$('coach-skeleton-toggle').checked){
     coachSkeleton ||= createSkeletonLayer({parent:coachStage,color:0xb25813,name:'Yoga2CoachSkeleton'});
     coachSkeleton.update(coachSkeletonSource());
