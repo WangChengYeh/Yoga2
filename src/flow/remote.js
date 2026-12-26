@@ -2,6 +2,7 @@
 // (devices/platform/remote-switch.js), the commands (remote-commands.js) and the answers (remote-http.js). Loaded only in an app that has the
 // server. The native side calls window.__yoga2Remote.handle(request); an app whose WebView cannot wait for a promise (Android) calls
 // handleFor(id, request) and gets it back by its number (remote-switch.js giveAnswer).
+import { createRemoteSpeech } from './remote-speech.js?v=0.20.78';
 import { townMap } from '../coach/roam/town-map.js?v=0.20.78';
 import { createAskPerson } from '../devices/platform/ask-person.js?v=0.20.78';
 import { createRemoteThings } from './remote-things.js?v=0.20.78';
@@ -57,6 +58,9 @@ export function setupRemote({ document, window, version, state, dispatch, lesson
   const press = id => el(document, id)?.click();
   const button = id => ({ on: el(document, id)?.getAttribute('aria-pressed') === 'true', press: () => press(id) }), box = id => ({ on: Boolean(el(document, id)?.checked), press: () => press(id) });
   const speaking = () => ({ speaking: Boolean(voice()?.speaking), waiting: Boolean(voice()?.linesWaiting) });
+  // What she says and is about to say, and the wait for what happens (remote-speech.js).
+  const talks = createRemoteSpeech({ voice, state, inLesson: () => inLesson(), show: () => levels()?.comingLines?.() ?? [], taxi: () => (inTown() ? playMode()?.api.arrival ?? null : null), talk: () => diary.since(0).talk,
+    look: () => { const s = seen(); return { screen: s.screen && [s.screen.place, s.screen.phase, s.screen.coach, s.screen.question], lesson: s.lesson && [s.lesson.playing, s.lesson.course, s.lesson.number, s.lesson.finished], moving: Boolean(inTown() && (playMode()?.state.going || playMode()?.state.ride)) }; } });
   const diary = createRemoteDiary(), pages = createPages(); let aiQuiet = false, asked = Date.now(), mark = null;
   const video = () => { const v = el(document, 'camera-video'); return pose()?.mediaStatus?.open && v?.readyState >= 2 && !v.paused ? v : null; };
   // While an AI takes the camera's picture or what was said, the person sees it.
@@ -120,7 +124,7 @@ export function setupRemote({ document, window, version, state, dispatch, lesson
     cameraOff: () => { media()?.setCamera(false); return { ok: true, text: '相機關了。要再打開用 ask_camera_on，使用者按了才開。' }; },
     askCamera: () => (pose()?.mediaStatus?.open ? { ok: true, text: '相機已經開著。' } : person.ask({ about: 'camera on', title: '打開相機？', words: 'AI 請你打開相機。打開後，相機畫面（你本人）也會給你連上的 AI。', yes: '打開相機', does: () => { media()?.setCamera(true); return '按了打開。get_state 的 camera_on 變成 true 才是開好了；手機可能還會問一次權限。'; } })),
     things, asked: () => person.now,
-    map: () => {
+    talks, map: () => {
       const flow = levels(), all = flow?.state.levels ?? [], doors = new Map((flow?.doors?.() ?? []).map(d => [d.id, d.spot])), me = flow?.whereOnMap?.() ?? playMode()?.state; if (!doors.size || !me) return null;
       return townMap({ me, cars: playMode()?.api.taxiCars ?? [], places: all.filter(l => doors.has(l.id)).map(l => ({ number: l.number, name: l.name, done: flow.state.done.includes(l.id), spot: doors.get(l.id) })) });
     },
@@ -130,7 +134,7 @@ export function setupRemote({ document, window, version, state, dispatch, lesson
     lesson: { dispatch, start: number => lessonPanel.start(number - 1, 'remote'), open: (course, number) => window.setTimeout(() => { window.location.href = `${courseURL(window.location.href, course)}&lesson=${number}`; }, SOON) },
     report: { fill: note => { if (!report) return { ok: false, why: '這裡沒有回報的欄位。' }; el(document, 'practice-settings').open = true; return report.fill(note); }, now: () => report?.written ?? null },
     menu: { open: () => { el(document, 'practice-settings').open = true; }, close: () => menu.close() },
-    screen, settings: createRemoteMenu(document), performance: measured, body, coachFile: createRemoteCoach(), quiet: () => { voice()?.quiet(); voice()?.unquiet(); }, packs,
+    screen, settings: createRemoteMenu(document), performance: measured, body, coachFile: createRemoteCoach({ byAddress: () => Boolean(cloud?.offered) }), quiet: () => { voice()?.quiet(); voice()?.unquiet(); }, packs,
     cats: { list: () => kittens()?.list ?? [], go: number => Boolean(kittens()?.go(number, window.performance.now() / 1000)), leave: () => Boolean(kittens()?.leave(window.performance.now() / 1000)) },
     question, answer: number => { const q = levels()?.asks(); return q?.options[number - 1] ? levels().answer(q.options[number - 1].index) : false; },
     say: text => { voice().notice(text); return voice().audible; },
@@ -148,10 +152,11 @@ export function setupRemote({ document, window, version, state, dispatch, lesson
         view: look?.now() ?? null, menu_open: menu.open, tour_running: Boolean(levels()?.tourRunning) };
     },
   };
-  const events = createRemoteEvents({ now: () => {
+  const seen = () => {
     const s = app.state(), q = s.question; return { screen: { place: s.level ? `第 ${s.level.number} 關：${s.level.name}` : s.place === 'town' ? '小鎮' : '瑜伽館', phase: s.level?.phase ?? '', coach: s.coach.name, question: q?.ask ?? '', options: (q?.options ?? []).map(o => o.text), screen: s.screen ?? '' },
       lesson: s.lesson && { playing: s.lesson.playing, course: s.lesson.course, number: s.lesson.number, name: s.lesson.name, seconds: s.lesson.seconds, finished: s.lesson.seconds >= Math.round(s.lesson.duration) } };
-  } });
+  };
+  const events = createRemoteEvents({ now: () => ({ ...seen(), speech: talks.now() }) });
   const http = createRemoteHttp({ commands, version, events });
   const handle = async request => { if (!onlySetsUp(request)) { asked = Date.now(); arrives(); } /* the app's server lets in only who has the key */ const answer = await http.handle(request); if (request?.headers?.['mcp-method'] !== 'events/poll') /* every few seconds: not in the log */ onRuntime('remote', { phase: 'asked', code: `${request?.method} ${String(request?.path).split('?')[0].slice(0, 40)} ${answer.status}` }); return answer; };
   window.__yoga2Remote = { handle, handleFor: (id, request) => handle(request).then(a => giveAnswer(id, a, window)), later: takeLater };

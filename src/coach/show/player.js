@@ -358,7 +358,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       followHalves(playing.rig.model); for (const o of playing.rig.stage.parent?.children || []) if (/^Yoga2Show(?:Foe|Double)$/.test(o.name)) followHalves(o); // her skin, and her double's, at the joints
       if (hall) place?.update?.(hall);
       // The announcer's lines at their seconds of the routine (spoken by the device).
-      const says = theShow.says || [];
+      const says = theShow.says || []; playing.at = hall ? hall.t : null;
       while (hall && playing.said < says.length && hall.t >= says[playing.said][0]) { if (playing.held == null && hall.t - says[playing.said][0] < 1.5) sayInTurn(named(says[playing.said][1])); playing.said++; }   // in turn: one never cuts the one before
       // The show's coordinates are the venue's; the venue sits shifted so its mat is at the origin.
       const ox = place?.mat?.x || 0, oz = place?.mat?.z || 0;
@@ -383,6 +383,9 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       slots.caption.set(named([banner, caption].filter(Boolean).join('　｜　')));
       return true;
     },
+
+    /** Its lines still to come: [{ in_seconds, text }] (flow/remote-speech.js). */
+    get coming() { return playing?.at == null ? [] : (show()?.says || []).slice(playing.said).map(([at, text]) => ({ in_seconds: Math.max(0, Math.round((at - playing.at) * 10) / 10), text: named(text) })); },
 
     // The show ends and the lesson begins where it left her (the person, 2026-12-11: 「表演完的地方就要剛好有
     // 瑜伽墊，就立刻做起瑜伽，要很自然的從表演轉換成瑜伽」). leave() stops the show and says where she stood and

@@ -40,7 +40,7 @@
 | 點一棟樓：她走到門口，門打開就進去；檔案沒到會說「還在下載」 | `src/flow/level-gates.js`、`level-door.js`、`level-prefetch.js` | App 讀自己的檔案，不下載 | PLAY_LEVELS.md、ARCHITECTURE.md | `level-gates`、`level-prefetch`、`level-venue`；完整「walk in」1362 |
 | 點街道：她走過去停在那裡 | `src/coach/roam/play-mode.js`（`tapStreet`） | 一樣 | README.md、PLAY_LEVELS.md | `play-camera-pivot-town`；完整 1309 |
 | 叫她走、轉身、跳、跳舞（說法見第 7 節） | `src/coach/roam/play-motion.js`、`src/coach/talk/coach-tools.js` | 一樣 | VOICE.md（小鎮） | `play-motion`、`coach-tools`；完整 1256 |
-| 棒球應援舞：全壘打、安打、三振，有自己的音樂 | `src/devices/sound-out/cheer.js` | 一樣 | SHOW_CHECKLIST.md、PLAY_LEVELS.md | `cheer-music`、`sound-out`；完整 227 |
+| 六支舞：輕快、揮手臂、轉圈、三振、安打、全壘打，每支有自己的舞步和音樂，三位教練跳得不一樣 | `src/coach/roam/dance/`、`src/coach/lesson/dance-pose.js`、`src/devices/sound-out/dance-time.js`、`cheer.js` | 一樣 | [DANCE.md](DANCE.md) | `dance`、`dance-luna`、`dance-man`、`dance-orange`、`cheer-music`、`sound-out`；完整 227 |
 | 計程車：點站牌或說「坐計程車」，在北站、山頂站、南站一直繞；點站牌、想去的地方，或說「我要下車」「去山頂站」才下車 | `src/coach/roam/taxi-ride.js`、`taxi-stops.js` | 一樣 | PLAY_LEVELS.md、VOICE.md、README.md | `taxi-ride`、`play-car`；完整 864、1301 |
 | 點計程車：看九個車上鏡頭的畫面（八個自駕鏡頭、中間看駕駛）；再點一下關掉 | `src/coach/roam/car-cameras.js` | 一樣 | README.md、MODULES.md | `car-cameras` |
 | 點小貓：小鎮五隻（省電模式兩隻）、瑜伽館兩隻；她走過去蹲下，從她的眼睛看牠；再點一下離開 | `src/coach/roam/kitten-look.js`、`play-kittens.js` | 一樣 | README.md、RULES.md、MODULES.md | `kitten`、`kitten-look` |

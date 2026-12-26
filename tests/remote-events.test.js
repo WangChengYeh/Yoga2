@@ -11,9 +11,9 @@ const make = () => {
   return { at, events, http, ask, pass: ms => { t += ms; } };
 };
 
-test('issue 2477: the extension is offered, its two events are listed, and older connections are as they were', async () => {
+test('issue 2477: the extension is offered, its three events are listed, and older connections are as they were', async () => {
   const { ask, http } = make(); assert.deepEqual((await ask('server/discover')).result.capabilities, { tools: {}, extensions: { 'io.modelcontextprotocol/events': {} } });
-  const { events } = (await ask('events/list')).result; assert.deepEqual(events.map(e => e.name), ['screen.changed', 'lesson.changed']); for (const e of events) { assert.deepEqual(e.delivery, ['poll']); assert.equal(e.inputSchema.type, 'object'); assert.equal(e.payloadSchema.type, 'object'); }
+  const { events } = (await ask('events/list')).result; assert.deepEqual(events.map(e => e.name), ['screen.changed', 'lesson.changed', 'coach.speech']); for (const e of events) { assert.deepEqual(e.delivery, ['poll']); assert.equal(e.inputSchema.type, 'object'); assert.equal(e.payloadSchema.type, 'object'); }
   const old = async method => JSON.parse((await http.handle({ method: 'POST', path: '/mcp', headers: {}, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params: { name: 'screen.changed' } }) })).body); assert.deepEqual((await old('initialize')).result.capabilities, { tools: {} }); assert.equal((await old('events/poll')).error.code, -32601); assert.equal((await ask('events/stream', { name: 'screen.changed' })).error.code, -32601, 'not offered');
 });
 

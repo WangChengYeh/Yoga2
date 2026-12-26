@@ -10,6 +10,7 @@ import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
@@ -20,8 +21,12 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.SSLSocket;
 
-/** The small HTTP server of 「讓 AI 操作」 (issue 2271, docs/REMOTE.md): one connection, one request, each through RemoteGuard before the page hears of it.
+/** The small HTTPS server of 「讓 AI 操作」 (issue 2271, docs/REMOTE.md): one connection, one request, each through RemoteGuard before the page hears of it.
+ *  Nothing is said or read outside TLS, 1.2 or newer: who comes with plain http is cut. The certificate is looked up for every connection, for the address
+ *  the Wi-Fi has then, so another Wi-Fi needs no new start (PhoneCertificate).
  *  It knows no command: what a request means is the page's. Plain Java, so the unit test opens it and connects (tests/java/RemoteServerTest.java);
  *  the switch, the key's place and the page are RemoteBridge's. Nothing here writes a log. */
 final class RemoteServer {
@@ -29,11 +34,15 @@ final class RemoteServer {
     /** Hands a request to the page; its answer comes back by the number (answer below). */
     interface Page { void ask(int number, RemoteGuard.Request request, String body); }
 
+    /** The certificate shown at this address. */
+    interface Shows { SSLContext at(RemoteGuard.Net net) throws GeneralSecurityException, IOException; }
+
     static final int[] PORTS = {47200, 47201, 47202, 47203};
     private static final int TOGETHER = 8;   // connections at once
     private static final Answer LOADING = refusal(503, "the app is loading; ask again in a few seconds");
 
     private final Supplier<RemoteGuard.Net> wifi;
+    private final Shows shows;
     private final Supplier<String> key;
     private final Page page;
     private final long longest;              // ms for one connection
@@ -43,7 +52,7 @@ final class RemoteServer {
     private ServerSocket listening;
     private ScheduledExecutorService clock;
 
-    RemoteServer(Supplier<RemoteGuard.Net> wifi, Supplier<String> key, Page page, long longest) { this.wifi = wifi; this.key = key; this.page = page; this.longest = longest; }
+    RemoteServer(Supplier<RemoteGuard.Net> wifi, Shows shows, Supplier<String> key, Page page, long longest) { this.wifi = wifi; this.shows = shows; this.key = key; this.page = page; this.longest = longest; }
 
     /** Listens on the first free one of the ports; false when there is none. */
     synchronized boolean start(int... ports) {
@@ -90,16 +99,24 @@ final class RemoteServer {
                 clock.schedule(() -> close(socket), longest, TimeUnit.MILLISECONDS);
             }
             thread(() -> {
-                try { serve(socket, mine.getLocalPort()); } catch (IOException gone) { /* the other end left, or its time was up */ }
+                try { serve(socket, mine.getLocalPort()); } catch (IOException | GeneralSecurityException gone) { /* the other end left, does not trust the certificate, spoke plain http, or its time was up */ }
                 finally { close(socket); synchronized (this) { open.remove(socket); } }
             }, "yoga2-remote-one").start();
         }
     }
 
-    private void serve(Socket socket, int port) throws IOException {
+    private void serve(Socket wire, int port) throws IOException, GeneralSecurityException {
         long until = System.nanoTime() + longest * 1_000_000;
         RemoteGuard.Net net = wifi.get();
-        if (!RemoteGuard.onWiFi(net, socket.getLocalAddress().getAddress(), socket.getInetAddress().getAddress())) return;
+        if (!RemoteGuard.onWiFi(net, wire.getLocalAddress().getAddress(), wire.getInetAddress().getAddress())) return;
+        try (SSLSocket socket = (SSLSocket) shows.at(net).getSocketFactory().createSocket(wire, wire.getInetAddress().getHostAddress(), wire.getPort(), true)) {
+            socket.setUseClientMode(false); socket.setEnabledProtocols(new String[]{"TLSv1.3", "TLSv1.2"});
+            socket.startHandshake();
+            talk(socket, net, port, until);
+        }
+    }
+
+    private void talk(Socket socket, RemoteGuard.Net net, int port, long until) throws IOException {
         DataInputStream in = new DataInputStream(new BufferedInputStream(socket.getInputStream()));
         Answer answer; boolean refused = true;
         try {
@@ -148,7 +165,6 @@ final class RemoteServer {
         ByteArrayOutputStream all = new ByteArrayOutputStream();
         all.write(head.append("\r\n").toString().getBytes(StandardCharsets.UTF_8)); all.write(answer.body);
         socket.getOutputStream().write(all.toByteArray()); socket.getOutputStream().flush();
-        socket.shutdownOutput();
     }
     private static void line(StringBuilder head, String name, String value) { if (!(name + value).matches("(?s).*[\r\n].*")) head.append(name).append(": ").append(value).append("\r\n"); }
     private static String words(int status) {

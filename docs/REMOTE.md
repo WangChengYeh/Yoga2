@@ -99,16 +99,16 @@ ChengYeh（2026-12-25）：「你负责听，然后把想要做的事情交给 A
 
 ## 教練的 GLB
 
-- `get_coach_file` 分段下載現在的教練（base64，一段 30000 個位元組）；`add_coach_file` 換上一個，給 https 網址讓 App 自己下載，或分段送。最多 30 MB。
+- `get_coach_file` 分段下載現在的教練（base64，一段 30000 個位元組）；`add_coach_file` 換上一個，分段送；測試版也可以給 https 網址讓 App 自己下載，商店版不從網址下載（[RULES.md](RULES.md)「自訂內容」）。最多 30 MB。
 - 和手動匯入同一套檢查（[GLB_IMPORT.md](GLB_IMPORT.md)）：沒過說原因，教練不變；過了就地換上，表演中等演完。只存在這支手機上，和 App 自己的 Luna 無關。
 - AI 換下來的那一個留著，Luna 也算：`restore_coach` 的 `previous` 退回去，再退一次又回來；`luna` 換回 App 自己的 Luna。使用者自己換教練或按「還原預設教練 Luna」時，留著的那一個一起刪掉。
-- 經過主機時一小時最多 1200 個要求，一個 6 MB 的檔案要 200 多個；大檔案用網址比較快。
+- 經過主機時一小時最多 1200 個要求，一個 6 MB 的檔案要 200 多個；測試版的大檔案用網址比較快。
 
 ## 畫面換了，主動告訴 AI
 
 照 MCP 的 Events 擴充（`io.modelcontextprotocol/events`，[SEP-3415](https://modelcontextprotocol.io/seps/3415-events-extension)），`src/flow/remote-events.js`。只有 2026-07-28 版的連線有；舊版的連線不變。
 
-- 兩種事件：`screen.changed`（換地方、換關卡、換教練、下面的問題或選項變了，附畫面的文字說明）、`lesson.changed`（開始、停下、換動作、上完）。
+- 三種事件：`screen.changed`（換地方、換關卡、換教練、下面的問題或選項變了，附畫面的文字說明）、`lesson.changed`（開始、停下、換動作、上完）、`coach.speech`（她開始說一句，附接下來要說的）。
 - 送法是 `poll`：AI 的程式每 3 秒用 `events/poll` 來問，只拿得到上次之後發生的事。最後 100 件留在記憶體；換課程會重新載入頁面，那時從頭算，回答會說 `truncated`。
 - **還沒有的**：一直開著的連線（`push`）和 `webhook`，要改兩支手機的 server 和主機。
 - 誰收得到要看那個 AI 的程式支不支援；不支援的，照樣用 `get_state` 和 `describe_screen` 自己看。
@@ -147,9 +147,24 @@ ChengYeh（2026-12-26）：AI 要能很有效率地用。每個指令來回大�
 - `get_map`：整張小鎮的地圖，每一關和三個計程車站的位置，從教練現在的地方走路和坐車各幾秒、哪個快。路線和速度跟她真的走的、車真的開的是同一份（`src/coach/roam/town-map.js`）。
 - `taxi_cameras`：計程車的九個車上鏡頭，跟點那台車一樣。
 
+### 第一次連上就知道怎麼玩
+
+ChengYeh（2026-12-26）：「这很重要啊，不然的话，新的 AI 根本不知道怎么玩啊。」「一些有的没的功能…都要放进去。」
+
+`how_to_play` 是完整的玩法（`src/flow/remote-guide.js`）：兩個地方、上課和兩個分數、相機怎麼擺、小鎮和計程車、每一關有什麼，還有使用者可能不知道可以做的事。連上時的短說明（MCP 的 `instructions`）會叫 AI 先讀它；同一個 Wi-Fi 和經過主機拿到的是同一份。**加一個關卡就要在這裡加一句，測試會擋；加一個使用者想不到的功能，也寫進「可能不知道可以做的事」。**
+
+### 她正要說什麼，和等事情發生
+
+ChengYeh（2026-12-26）：「你应该要收到露娜讲什么话或预计讲什么话的资讯吧？…不然的话，AI 怎么有办法预判做事情？」
+
+- `get_speech`：正在說的那一句、排著的、接下來一分鐘預計要說的（課程口令、表演台詞、計程車到站的那句），各還有幾秒；還有剛說過的五句。預計的話在她真的說出來以前都可能變：課停了、使用者問了問題、表演跳過了。會問問題的關卡，下一題沒有先給。
+- `wait_for`：等到她說完、開始說下一句、走到或下車、課程換了、畫面換了，一發生就回答，最多等 20 秒。不支援 Events 的 AI 用這個就不用一直來問。
+- Events 多一種 `coach.speech`：她每開始說一句就有一則，內容和 `get_speech` 一樣。
+- 程式在 `src/flow/remote-speech.js`；話的來源是她真的會說的那一份，沒有另外寫一份。
+
 ### 同一個 Wi-Fi 怎麼接（HTTPS）
 
-iPhone 只有 HTTPS，沒有 HTTP（Android 還是 http，選單會寫沒有加密，只在自己的 Wi-Fi 開；下面的 `https://` 換成 `http://`，憑證的步驟不用做）。憑證是手機自己做的，不用網域也不用錢，所以電腦要先信任它一次。選單的「複製」把下面整段連憑證和 key 一起放進去，貼到終端機就好：
+iPhone 從 0.20.77 起、Android 從 0.20.79 起只有 HTTPS，沒有 HTTP（更舊的是 http，選單會寫沒有加密，只在自己的 Wi-Fi 開；下面的 `https://` 換成 `http://`，憑證的步驟不用做）。憑證是手機自己做的，不用網域也不用錢，所以電腦要先信任它一次。選單的「複製」把下面整段連憑證和 key 一起放進去，貼到終端機就好：
 
 1. 把憑證存成 `~/.yoga2-phone.pem`。它不是秘密，也開不了任何東西。
 2. 加這個連線：`claude mcp add --transport http yoga https://<手機的位置>:47200/mcp --header "Authorization: Bearer <key>"`
@@ -179,14 +194,14 @@ curl 用 `--cacert ~/.yoga2-phone.pem`；Node 的程式一樣用 `NODE_EXTRA_CA_
 | 預設關著，只有使用者能開 | iPhone `ios/Yoga2/RemoteServer.swift`；Android `RemoteBridge.java` |
 | 只收同一個 Wi-Fi：從 Wi-Fi 的位址進來、對方在同一個網段。行動網路、VPN、別的網段不收 | `RemoteGuard.onWiFi` |
 | 帶 `Origin` 的（瀏覽器裡的網頁）和 `Host` 不是這支手機位置的，403 | `RemoteGuard.refuses` |
-| 只有 HTTPS（TLS 1.2 以上），http 連不上。手機自己做一張根憑證（10 年，只做一次），再替現在的 Wi-Fi 位址簽一張；位址變了就重簽。根憑證只能替位址作保，不能替任何網域作保；兩把私鑰只在這支手機的鑰匙圈 | iPhone `PhoneCertificate.swift`、`RemoteServer.swift` 的 `RemoteCertificate` |
+| 只有 HTTPS（TLS 1.2 以上），http 連不上。手機自己做一張根憑證（10 年，只做一次），再替現在的 Wi-Fi 位址簽一張；位址變了就重簽。根憑證只能替位址作保，不能替任何網域作保；私鑰不離開這支手機：iPhone 兩把都在鑰匙圈；Android 簽章的那把在系統的 AndroidKeyStore，拿不出來，給位址用的那把只在記憶體，每次開 App 重做 | iPhone `PhoneCertificate.swift`、`RemoteServer.swift` 的 `RemoteCertificate`；Android `PhoneCertificate.java`、`RemoteBridge.java` |
 | 沒有 key 或不對，401，內容不讀 | 同上 |
 | key 在手機上產生（約 128 位元），只存在這支手機：iPhone 在鑰匙圈，Android 在 App 自己、不會備份也不會搬到新手機的資料夾（`getNoBackupFilesDir`）。不進日誌、除錯包和截圖；頁面上蓋著，按了才看得到 | `RemoteKey`、`src/devices/platform/remote-switch.js` |
 | 標頭最多 16 KB、內容 64 KB、同時 8 個、每個 30 秒 | `RemoteGuard`、`RemoteServer` |
 
 兩支手機的規則是同一套，各寫一份：`ios/Yoga2/RemoteGuard.swift` 和 `android/…/RemoteGuard.java`，改一份就要改另一份。Android 的測試真的把 server 開起來、連進去試（`tests/java/RemoteServerTest.java`）；真手機用 `scripts/android-remote-test.mjs`。Android 關掉開關或離開畫面時，正在連的也馬上切斷。
 
-**知道的限制**：電腦沒有信任憑證就連不上，不會改走沒加密的路。Android 和 0.20.76 以前的 iPhone App 是 http，沒有加密。
+**知道的限制**：電腦沒有信任憑證就連不上，不會改走沒加密的路。iPhone 0.20.76、Android 0.20.78 和更舊的 App 是 http，沒有加密。
 
 ## 原生端和頁面怎麼接
 

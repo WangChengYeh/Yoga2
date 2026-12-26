@@ -1,0 +1,68 @@
+# 跳舞：舞步和音樂
+
+教練會跳六支舞：輕快、揮手臂、轉圈、三振、安打、全壘打。人 2026-12-26：「各式各样的跳舞都重新弄一次吧」「从源头，整个跳舞的理论跟整个动作这些全部都要，还有音乐啊这些的全部要结合在一起」。這份寫：照什麼道理編、六支舞各跳什麼、程式怎麼分、怎麼檢查、怎麼加新的。
+
+舞步都是各種舞裡人人會用的基本步，自己排的，不照哪個人、哪個球隊的編舞；音樂是程式當場合成的，不是誰的歌，也沒有錄音檔。
+
+## 一張時間表，身體和音樂都照它
+
+`src/devices/sound-out/dance-time.js` 是唯一寫拍子的地方：每支舞多快、舞步的順序、哪一步的第幾拍有聲音。身體（`coach/roam/dance/`）和音樂（`cheer.js`）都讀它，所以手合起來的那一刻聽到拍手，最後一個和弦響的時候擺出最後的姿勢。
+
+一支舞是：1 拍預備 → 四拍一步的舞步（兩步是舞者數的一個八拍）→ 長度需要時加 2 拍的小過門 → 3 拍結尾（擺姿勢、停住、站好）。2 到 30 秒都這樣排，拍子最多快慢 16%，讓結尾剛好落在最後；3 秒以下的短舞會再快一點。
+
+## 照什麼道理
+
+| 道理 | 說的是什麼 | 在程式的哪裡 | 出處 |
+|---|---|---|---|
+| **八拍** | 音樂四拍一小節，舞者兩小節數一個八拍；拍子中間的「and」也能踩 | `dance-time.js`；舞步的每個動作寫在第幾拍，2.5 就是第 2 拍後的 and | [Steezy：音樂性](https://www.steezy.co/posts/basics-dance-musicality) |
+| **動作在拍點到** | 看得到的「到位」要落在音樂的拍點上；評分的方法也是量動作停下來的時刻離拍點多近 | 每個動作寫的是「第幾拍到」，不是「第幾拍開始」；到了停一下 | [DanceFormer（Beat Consistency Score）](https://arxiv.org/pdf/2103.10206v2) |
+| **重心** | 走一步是把重心移到新的那隻腳上，另一隻腳才空得出來動 | `choreo.js` 的 `goes`：骨盆先移到要站的腳上，另一隻腳才離地；站著的腳不動 | [Wikipedia：Weight transfer](https://en.wikipedia.org/wiki/Weight_transfer_(dancing)) |
+| **胯和肩** | 站哪隻腳，胯就到哪邊；肩膀和胯反方向轉 | `moves.js` 的 `hips`、`chest` | [CSULB：Hips](https://home.csulb.edu/~kwest/wido/articles/hips.pdf) |
+| **好看在軀幹** | 看的人覺得跳得好的，胯擺得大、兩腿動得不一樣、手臂稍微不對稱；脖子和軀幹動得多又有變化 | 每一步都有胯、胸、頭自己的動作；兩隻手多半做不一樣的事 | [McCarty 等 2017](https://pmc.ncbi.nlm.nih.gov/articles/PMC5299992/)、[Neave 等 2011](https://pmc.ncbi.nlm.nih.gov/articles/PMC3061152) |
+| **分開動** | 爵士的基礎：頭、肩、胸、胯各自動，有切分拍 | 每個部位有自己的時間表 | [LibreTexts：Jazz technique](https://human.libretexts.org/Bookshelves/Dance/Dance_Studies%3A_Choreographing_Dance_and_Life_(Worth)/05%3A_American_Jazz_Dance/5.03%3A_Defining_Jazz_Technique) |
+| **先後和餘勢** | 身體不會每個部位同時到、同時停：重的先動，末端晚到，過頭一點再回來 | 胯先、胸晚 0.05 拍、頭晚 0.1 拍；手過頭 7% 再回來（`PARTS`、`SETTLE`） | [UIC：Follow through](https://www.evl.uic.edu/ralph/508S99/follow.html) |
+| **編舞的結構** | 重複讓人認得，對比讓人想看，最後回來 | 每支六種舞步，左右各來一次，排成 12 步一輪；有開頭、有結尾 | [Dance Spirit](https://dancespirit.com/how-to-structure-a-dance/)、[CODE：舞蹈的元素](https://www.code.on.ca/section/compositional-elements) |
+| **恰恰** | 踩步在前半拍、胯在後半拍；數「二、三、恰恰恰」 | 轉圈的舞：慢兩步、快三步（1、2、3 and 4） | [Wikipedia：Cha-cha-cha](https://en.wikipedia.org/wiki/Cha-cha-cha_(dance)) |
+| **啦啦隊的手** | 高 V、低 V、T、匕首手；手在身體稍前面、打直、一到就停 | 安打、全壘打的手（`arms.js`） | [LAUSD：Cheer／Pom](https://sites.google.com/lausd.net/dance-resource-book/dance-styles/cheer-pom) |
+| **甩手和波浪** | Waacking 是手臂繞著肩膀甩過頭；手波一個關節接一個關節過去 | 揮手臂的舞 | [Steezy：Waacking](https://www.steezy.co/posts/waacking-voguing) |
+
+## 六支舞
+
+| 舞 | 一分鐘幾拍 | 舞步（六種四拍，左右都跳） | 音樂 | 感覺 |
+|---|---|---|---|---|
+| 輕快 `happy` | 120 | 左右踏步彈指、藤蔓步拍手、扭扭、腳跟點地、走一圈、開合小跳 | 每拍大鼓、電鋼琴、跳八度的低音 | 流行、迪斯可 |
+| 揮手臂 `arms` | 104 | 手波從一隻手到另一隻手、身體波浪、甩手、大風車、直角、頭上擺 | 長和弦、分散和弦、鈴聲 | 手在說話，柔和對俐落 |
+| 轉圈 `spin` | 116 | 恰恰基本步、定點轉、紐約步、移動轉、繞著一腳轉、8 字胯 | 牛鈴、康加鼓、鋼琴切分 | 拉丁，每一輪都有轉圈 |
+| 三振 `strikeout` | 100 | 叉腰慢踏、揮空聳肩、主審拉弓、出局的拇指、抱胸抖肩、機器人 | 低音號、木魚、搖擺拍 | 面無表情，有點好笑 |
+| 安打 `hit` | 128 | 原地踏步拍手、揮棒起跑、出拳、踢腿、「安全！」、繞手 | 小號、銅管、低音號的進行曲 | 加油的隊伍 |
+| 全壘打 `homerun` | 138 | 高低抖手、揮棒看球飛出去、繞壘一圈、開合跳、高踢腿、看台的波浪 | 大鼓、銅管、號角；繞壘時一聲大鈸 | 最大、最高興 |
+
+三位教練各有自己的樣子（`choreo.js` 的 `MANNERS`、`moves.js` 的 `@orange`、`@man`）：Luna 照舞步跳；阿中胯小、肩膀大，安打和全壘打最後秀二頭肌；阿橘走路左右搖，另有轉過去搖屁股、貓掌打蒼蠅、企鵝走路，結尾是兩隻手掌貼著臉（人 2026-12-26：搞笑的可愛風）。人自己的 GLB 照 Luna 跳。
+
+**鏡頭**：在她正前方，照螢幕的形狀退到兩手打開、舉高都看得到；直拿的手機上她至少佔畫面一半高，和表演一樣（`devices/stage-camera/director.js` 的 `danceShot`）。
+
+## 程式怎麼分
+
+| 檔案 | 做什麼 |
+|---|---|
+| `src/devices/sound-out/dance-time.js` | 時間表：速度、順序、哪一拍有聲音。只有數字 |
+| `src/devices/sound-out/cheer.js` | 照時間表寫出每支舞的音符，當場合成 |
+| `src/coach/roam/dance/moves.js` | 舞步：第幾拍哪隻腳踩哪裡，手、胯、胸、頭、肩到哪裡 |
+| `src/coach/roam/dance/arms.js` | 手臂的姿勢，有名字 |
+| `src/coach/roam/dance/choreo.js` | 編舞：這一刻每個部位在哪（`danceAt(style, seconds, t, coach)`） |
+| `src/coach/lesson/dance-pose.js` | 把那一刻擺到她的骨架上：腳踩在地上不動，膝蓋、骨盆照腳算；手臂照方向，手指照名字 |
+| `src/coach/roam/play-motion.js` | 什麼時候跳、跳多久、中途叫停時 0.35 秒回到站姿 |
+
+教練的 GLB 不用改，三位用同一套舞步。
+
+## 怎麼檢查
+
+- `tests/dance.test.js`：任何長度都從站好開始、站好結束；沒有一格跳太遠；腳離地時重心不在那隻腳上；身體在拍點到位；有聲音的那一拍手剛好到；六支都不一樣；直拿的手機上手和腳都在畫面裡。
+- `tests/dance-luna.test.js`、`dance-man.test.js`、`dance-orange.test.js`：真的模型、真的骨架跳完每一步，站著的腳不滑、腳底不穿過地面、拍手時兩手真的合上、關節不翻。
+- `npm run build && node scripts/dance-sheet.mjs`：每一拍一張圖，六支舞、三位教練；`VIDEO=1` 錄成有音樂的影片。改了舞步，畫出來一張一張看（[RULES.md](RULES.md)「工作方式」第 19 條）。
+
+## 加一種舞步
+
+1. `moves.js` 在那支舞裡寫四拍：`steps`（第幾拍、哪隻腳、踩在哪）、`arms`、`hips`、`chest`、`head`；結束時面向和開始一樣。
+2. 有聲音的拍寫進 `dance-time.js` 的 `HITS`，把名字放進 `TEMPOS` 的 `moves`；加 `~` 是左右相反。
+3. 跑上面兩種檢查。

@@ -541,7 +541,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       render();
       return true;
     },
-    doors: () => (town?.gates || []).map(({ id, spot }) => ({ id, spot })), inLevel: () => state.phase !== 'map', leaving: () => way.out, stockNext,
+    comingLines: () => (state.phase === 'show' ? player.coming : []), doors: () => (town?.gates || []).map(({ id, spot }) => ({ id, spot })), inLevel: () => state.phase !== 'map', leaving: () => way.out, stockNext,
     /** In the Cosplay 館, where one changes: the coach, and Luna her clothes (issue 811). */
     changing: () => state.phase === 'choose', redraw: () => render(), grown: () => { order = levelOrder(LEVELS, CHAPTERS); if (state.phase === 'map') drawMap(); render(); }, tellChanging: text => wardrobe.tell(text), // grown: one of her own came in (issue 1104)
     /** Where she is on the map (in a level: in the street before its door), or null in the yoga room; and putting her there (issue 787). */

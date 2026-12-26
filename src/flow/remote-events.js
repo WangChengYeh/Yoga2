@@ -6,17 +6,18 @@ const object = properties => ({ type: 'object', properties }), text = { type: 's
 export const EVENTS = Object.freeze([
   { name: 'screen.changed', description: '畫面換了：到了別的地方或別的關卡、開始或結束表演、換了教練、畫面下面的問題或選項變了。內容有整個畫面的文字說明。', delivery: ['poll'], inputSchema: object({}), payloadSchema: object({ place: text, phase: text, coach: text, question: text, options: { type: 'array', items: text }, screen: text }) },
   { name: 'lesson.changed', description: '課程開始、停下、換了動作或上完了。', delivery: ['poll'], inputSchema: object({}), payloadSchema: object({ playing: { type: 'boolean' }, course: text, number: { type: 'integer' }, name: text, seconds: { type: 'number' }, finished: { type: 'boolean' } }) },
+  { name: 'coach.speech', description: '教練開始說一句話。內容有這一句、排著的、接下來一分鐘預計要說的（各還有幾秒）和剛說過的。', delivery: ['poll'], inputSchema: object({}), payloadSchema: object({ saying: { type: ['string', 'null'] }, waiting: { type: 'array', items: text }, coming: { type: 'array', items: object({ in_seconds: { type: 'number' }, text, from: text }) } }) },
 ]);
 
 /** now(): { screen: { place, phase, coach, question, options, screen }, lesson: {…} | null }, as it is. look(): asked every second or two while an AI may come in. */
 export function createRemoteEvents({ now, clock = () => Date.now(), epoch = Math.random().toString(36).slice(2, 8) }) {
   const kept = []; let count = 0, was = null;
-  const key = s => ({ 'screen.changed': JSON.stringify([s.screen.place, s.screen.phase, s.screen.coach, s.screen.question, s.screen.options]), 'lesson.changed': JSON.stringify(s.lesson && [s.lesson.playing, s.lesson.course, s.lesson.number, s.lesson.finished]) });
+  const key = s => ({ 'screen.changed': JSON.stringify([s.screen.place, s.screen.phase, s.screen.coach, s.screen.question, s.screen.options]), 'lesson.changed': JSON.stringify(s.lesson && [s.lesson.playing, s.lesson.course, s.lesson.number, s.lesson.finished]), 'coach.speech': s.speech?.saying ?? '' });
   const cursor = n => `${epoch}.${n}`, fail = (code, message, data) => ({ error: { code, message, ...(data ? { data } : {}) } });
   return {
     look() {
       const s = now(), k = key(s), first = was === null, old = was; was = k; if (first) return;
-      for (const { name } of EVENTS) if (k[name] !== old[name]) { const data = name === 'screen.changed' ? s.screen : s.lesson ?? { playing: false, finished: false }; kept.push({ n: ++count, event: { eventId: `${epoch}-${count}`, name, timestamp: new Date(clock()).toISOString(), data } }); if (kept.length > KEPT) kept.shift(); }
+      for (const { name } of EVENTS) if (k[name] !== old[name] && (name !== 'coach.speech' || k[name])) { const data = name === 'coach.speech' ? s.speech : name === 'screen.changed' ? s.screen : s.lesson ?? { playing: false, finished: false }; kept.push({ n: ++count, event: { eventId: `${epoch}-${count}`, name, timestamp: new Date(clock()).toISOString(), data } }); if (kept.length > KEPT) kept.shift(); }
     },
     list: () => ({ events: EVENTS }),
     poll({ name, arguments: args = {}, cursor: from = null, maxAgeMs, maxEvents } = {}) {

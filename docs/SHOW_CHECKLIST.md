@@ -37,15 +37,13 @@ issue 227：「全壘打舞／三振舞／安打舞要有音樂；訂規格的�
 
 `scripts/pack-shows.mjs` 重新打包時會自動做同樣的調整。
 
-## 二、棒球應援舞（娛樂模式，說「跳全壘打舞」等）
+## 二、教練跳的舞（娛樂模式，說「跳舞」「跳全壘打舞」等）
 
-音樂在手機上即時合成（src/devices/sound-out/cheer.js）。不用任何人的歌，也不用錄音檔。舞從第一步開始，音樂就開始；舞停，音樂就停。
+音樂在手機上即時合成（`src/devices/sound-out/cheer.js`）。不用任何人的歌，也不用錄音檔。舞從第一步開始，音樂就開始；舞停，音樂就停。六支舞的速度、舞步、樂器見 [DANCE.md](DANCE.md)；舞步和音樂讀同一張時間表（`dance-time.js`），要檢查的是：
 
-| 舞 | 動作（play-motion.js） | 節奏 | 樂器 | 重點 |
-|---|---|---|---|---|
-| 全壘打舞 homerun | 每秒跳 1.2 下，跳到 40% 時轉一圈 | 每拍 0.42 秒（144 BPM） | 大鼓每拍、小鼓 2、4 拍、腳踏鈸、小號吹 G C E G – E G | 一開始和轉圈時各一聲大鈸 |
-| 安打舞 hit | 0.83 秒一循環：拍手兩下，舉拳 | 144 BPM | 拍手聲對上她拍手、舉拳時一個明亮和弦（每循環升一個音） | 拍手和她的手同時 |
-| 三振舞 strikeout | 每秒 4 下比讚，面無表情，臀部跟著擺 | 每拍 0.5 秒（120 BPM） | 低音大號 oom-pah、木魚 | 故意呆呆的、有點好笑 |
+- 拍手、彈指、揮棒的聲音，和她的手同時。
+- 全壘打：她開始繞壘時一聲大鈸。
+- 最後一個和弦響時，她擺出最後的姿勢。
 
 ### 參考：球場應援的聲音（2026-12-12 查的資料）
 
@@ -53,7 +51,7 @@ issue 227：「全壘打舞／三振舞／安打舞要有音樂；訂規格的�
 - **日本職棒**：外野的應援團用太鼓和小號，每位打者有自己的應援歌。得分機會時換成「チャンステーマ」（機會主題曲），依情況輪換好幾首。來源：[MLB.com 應援團歷史](https://www.mlb.com/news/japan-baseball-cheer-squads-oendan-history)、[Wikipedia: Ōendan](https://en.wikipedia.org/wiki/Oendan)。
 - **韓國職棒**：應援團長帶頭，啦啦隊跳舞，打者應援歌多是改詞的流行歌。投手投到兩好球時，觀眾喊投手的名字，等三振。來源：[Wikipedia: Baseball cheering culture in South Korea](https://en.wikipedia.org/wiki/Baseball_cheering_culture_in_South_Korea)、[MLB.com](https://mlb.com/news/korea-cheer-squads-creating-festive-atmosphere-for-mlb-games)。
 
-對到三支舞：
+對到三支棒球舞：
 
 - 全壘打：用小號的勝利樂句加大鼓、大鈸，像日職、中職的得分時刻。
 - 安打：用拍手和明亮和弦，像加油棒跟著拍子敲。
