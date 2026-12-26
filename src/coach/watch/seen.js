@@ -49,3 +49,30 @@ export function createCompany({ ms = COMPANY.ms, frames = COMPANY.frames } = {})
     get diagnostics() { return { ...count }; },
   };
 }
+
+/** Left and right of the body, joint by joint (the pose model's numbers). */
+const PAIRS = [[1, 4], [2, 5], [3, 6], [7, 8], [9, 10], ...Array.from({ length: 11 }, (_, i) => [11 + 2 * i, 12 + 2 * i])];
+/** 戰士二式, the head turned to the front hand: the pose model at times takes the person for somebody seen from behind. It then puts the face behind the shoulders, swaps left and right and
+ *  narrows the trunk, and who stood right was told 「你背對著手機」 or 「請正面面向手機」 for the whole hold. Nobody turns round there, so whoever faced the phone a moment ago still does:
+ *  each left joint is the one to the picture's right again, and the shoulders and hips are as broad as they were. */
+export function createFacing({ gone = 3000 } = {}) {
+  let broad = null /* shoulders and hips, in trunks, as last seen from the front */, last = -Infinity, put = 0;
+  return {
+    /** data: one reading; sideways: her pose now has the feet wide, the front knee bent and the face to the side. → the same, put right where that is needed. */
+    of(data, now, { sideways = false, aspect = 1 } = {}) {
+      const p = data.landmarks?.length === 1 ? data.landmarks[0] : null; if (!p || ![0, 11, 12, 23, 24].every(i => p[i])) return data;
+      if (now - last > gone) broad = null; last = now;
+      const trunk = Math.hypot((p[11].x + p[12].x - p[23].x - p[24].x) / 2 * aspect, (p[11].y + p[12].y - p[23].y - p[24].y) / 2), wide = (l, r) => (p[l].x - p[r].x) * aspect / Math.max(1e-6, trunk);
+      if (p[0].z <= (p[11].z + p[12].z) / 2) { if (wide(11, 12) > .4 && wide(23, 24) > .1) broad = [wide(11, 12), wide(23, 24)]; return data; }
+      if (!sideways) { broad = null; return data; } // really turned round
+      if (!broad) return data;
+      const points = [...p], world = data.worldLandmarks?.[0] ? [...data.worldLandmarks[0]] : null; put++;
+      for (const [l, r] of PAIRS) if (points[l] && points[r] && points[l].x < points[r].x) { [points[l], points[r]] = [points[r], points[l]]; if (world) [world[l], world[r]] = [world[r], world[l]]; }
+      for (const [n, [l, r]] of [[11, 12], [23, 24]].entries()) { const mid = (points[l].x + points[r].x) / 2, half = Math.max((points[l].x - points[r].x) / 2, broad[n] * trunk / aspect / 2); points[l] = { ...points[l], x: mid + half }; points[r] = { ...points[r], x: mid - half }; }
+      points[0] = { ...points[0], z: Math.min(points[11].z, points[12].z) };
+      return { ...data, landmarks: [points], ...(world ? { worldLandmarks: [world] } : {}) };
+    },
+    reset() { broad = null; last = -Infinity; },
+    get diagnostics() { return { put }; },
+  };
+}

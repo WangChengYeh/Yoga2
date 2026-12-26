@@ -8,7 +8,8 @@ import { lessonCamera } from './helpers/lesson-camera.js';
 import { ALL_LESSONS } from '../src/coach/lesson/course.js';
 import { bodyMetrics, Standing } from '../src/coach/watch/pose-body.js';
 import { awayOf, coachPointsOf, evaluate, faceLike, HOLD_AT, mirrorCoach, pointsOf } from '../src/coach/watch/pose-compare.js';
-import { bodyNow, evaluatePose } from '../src/coach/watch/pose-evaluation.js';
+import { bodyNow, evaluatePose, facesSideways } from '../src/coach/watch/pose-evaluation.js';
+import { createFacing } from '../src/coach/watch/seen.js';
 
 const see = await lessonCamera(), readings = JSON.parse(readFileSync(new URL('./fixtures/pose-readings.json', import.meta.url), 'utf8'));
 function judged({ lesson, t, image, world }) {
@@ -78,4 +79,14 @@ test('issue 2776: 弓箭步 before a phone 1.2 m high: the back foot half hidden
   const at = from => readings.find(r => r.from === from), right = at('high phone copy');
   assert.ok(right.image[27][3] < .5, 'the back foot is half hidden'); assert.equal(judged(right).status, 'matched');
   assert.match(judged(at('high phone quarter')).said ?? '', /前腳再往前跨/);
+});
+// Two readings of Luna in 戰士二式, the phone straight ahead at 1 m: on the way in, and with the head turned to the front hand, which the model takes for a back.
+test('issue 2150: 戰士二式 with the face to the side: read as somebody seen from behind, it is still the person who faced the phone; a back seen from the start is told', () => {
+  const [before, read] = JSON.parse(readFileSync(new URL('./fixtures/warrior-2-seen-from-behind.json', import.meta.url), 'utf8')), aspect = 480 / 640, lesson = 'y1-warrior-2';
+  const data = ({ image, world }) => ({ landmarks: [image.map(([x, y, z, visibility]) => ({ x, y, z, visibility, presence: .99 }))], worldLandmarks: [world.map(([x, y, z], i) => ({ x, y, z, visibility: image[i][3], presence: .99 }))] });
+  const again = d => ({ from: 'mended', lesson, t: 10, name: 'copy', image: d.landmarks[0].map(p => [p.x, p.y, p.z, p.visibility]), world: d.worldLandmarks[0].map(p => [p.x, p.y, p.z]) });
+  const see2 = (...rows) => { const f = createFacing(); let out; rows.forEach(([d, now, sideways]) => { out = f.of(data(d), now, { sideways, aspect }); }); return judged(again(out)); };
+  assert.notEqual(see2([read, 0, true]).status, 'matched', 'never seen from the front: told'); const right = see2([before, 0, true], [read, 330, true]); assert.equal(right.status, 'matched', right.said ?? right.message); assert.ok(right.score >= HOLD_AT);
+  assert.notEqual(see2([before, 0, true], [read, 5000, true]).status, 'matched', 'gone for some seconds: it may be a back'); assert.notEqual(see2([before, 0, false], [read, 330, false], [read, 660, true]).status, 'matched', 'turned round in another pose');
+  assert.equal(facesSideways({ lesson: ALL_LESSONS[lesson], localTime: 10 }), true); for (const id of ['y1-warrior-1', 'lunge', 'star']) assert.equal(facesSideways({ lesson: ALL_LESSONS[id], localTime: 10 }), false, id);
 });

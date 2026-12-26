@@ -63,6 +63,14 @@ test('issue 2614: a wrong pose has no score: a knee that can get hurt, no squat 
   assert.equal(look({}), true, 'one reading that misses it: no number for a moment'); assert.equal(look({ move: caving }), true);
   let n = 0; while (look({}) && n < 9) n++; assert.ok(n <= 5, `right again, the X stayed ${n} readings`);
 });
+test('issue 2150: who comes two seconds after her is no red X as the hold begins; who never turns is; 戰士二式 with the feet a little too near is told, with its number', () => {
+  const run = late => { let now = 0, x = 0; const id = 'y1-twist', c = createPoseCompare({ now: () => now }), l = ALL_LESSONS[id], [from, to] = l.holds[0];
+    for (let t = 1; t < to; t += .4, now += 400) { const { data, frame } = see(id, { t: Math.max(0, late(t)), at: now }), { coach } = see(id, { t, at: now }), hold = t >= from, ev = c.update(data.landmarks[0], coach, id, now, ASPECT, now, false, true, bodyNow(data, { ...frame, localTime: t }, { aspect: ASPECT }), 1500, { now: hold, share: 1 }); if (ev?.wrong) x++; } return x; };
+  assert.equal(run(t => t - 2), 0); assert.ok(run(() => 0) > 0);
+  const near = k => p => { for (const [n, by] of [[25, .5], [26, .5], [27, 1], [28, 1], [31, 1], [32, 1]]) if (p[n]) p[n] = [p[n][0] * (1 - (1 - k) * by), p[n][1], p[n][2]]; };
+  const some = full('y1-warrior-2', { move: near(.5) }); assert.match(some.worst.say, /雙腳再打開一點/); assert.equal(some.wrong, false); assert.equal(some.held, 0);
+  assert.equal(full('y1-warrior-2', { move: near(.3) }).wrong, true);
+});
 test('issue 2614: the two numbers at the top are a red X each while the pose is wrong, and say so to a screen reader', () => {
   const node = () => ({ textContent: '', dataset: {}, hidden: true, said: '', getAttribute() { return this.said; }, setAttribute(_, v) { this.said = v; } }), els = { 'pose-digits': node(), 'pose-digit-frame': node(), 'pose-digit-match': node() }, bars = createBars({ getElementById: id => els[id] ?? null });
   const display = new ScoreDisplay(), show = s => bars.scores.set(display.update(s)), both = () => ['pose-digit-frame', 'pose-digit-match'].map(id => [els[id].textContent, els[id].dataset.level]);

@@ -76,8 +76,8 @@ const BROAD = 6;
 /** The pose is wrong: no score at all, a red X in place of both numbers (the person, 2026-12-27, issue 2614: 「錯誤的姿勢，就沒有分數，左上兩個數字要紅色打差！X X」).
  *  In a hold, once the same thing has been read this many times in a row (when its words are on the screen, not on one reading in passing):
  *  something that can hurt, the one thing the pose is about not done, or a number that would be red. An elbow a little off is told, with its number. */
-const WRONG_RUN = 4, RED = 39;
-const isWrong = ev => isOff(ev.worst) && Boolean(ev.worst.warning || ev.worst.j.whole || ev.score < RED);
+const WRONG_RUN = 4, RED = 39, STEPPED = 20 /* 戰士二式, the feet not quite as far apart as hers: she did step; it is told, with its number */;
+const isWrong = ev => isOff(ev.worst) && Boolean(ev.worst.warning || ev.worst.j.whole && !(ev.worst.j.key === 'feet' && ev.worst.diff < STEPPED) || ev.score < RED);
 /** Before and after a hold the number is no less than this: 4 of 9, yellow. Someone half a second behind her as the arms go up read a red number, with nothing told. */
 export const ON_THE_WAY = 40;
 /** A joint told already stays the one to fix until another is this much further off (degrees). */
@@ -475,7 +475,7 @@ export function createWarningHold() {
   };
 }
 export function createPoseCompare({ now = () => performance.now() } = {}) {
-  let user = null, last = null, held = 0, history = [], done = 0 /* seconds of this move seen done, on the way in and out too */, right = false /* the last one in a hold was held */, latest = null, lastVoice = -Infinity, run = 0 /* readings in a row that told the same */, was = null /* the whole body's measures, smoothed as the points are */, scope = null;
+  let user = null, last = null, held = 0, history = [], done = 0 /* seconds of this move seen done, on the way in and out too */, right = false /* the last one in a hold was held */, latest = null, lastVoice = -Infinity, run = 0 /* readings in a row that told the same */, still = 0 /* …of them in the hold: who comes a second or two after her is on the way, not wrong */, was = null /* the whole body's measures, smoothed as the points are */, scope = null;
   const drawn = {}, lengths = {};  // the person's build, kept across moves
   let latency = null, fps = 0, frames = 0, since = null;  // 辨識延遲 and fps: in the debug bundle only
   // 完美骨架每段長度 over time (the person, 2026-12-21: 「應該隨著時間不大變化，但是可能因為角度，量測偏差，要記錄，好debugging」):
@@ -512,7 +512,8 @@ export function createPoseCompare({ now = () => performance.now() } = {}) {
       if (body?.metrics) { const m = { ...body.metrics }; for (const k of ['knee', 'leftKnee', 'rightKnee', 'twist', 'fold']) if (Number.isFinite(m[k]) && Number.isFinite(was?.[k])) m[k] = was[k] + (m[k] - was[k]) * share; was = m; body = { ...body, metrics: m }; } else was = null;
       const ev = evaluate(seen, target, body && { ...body, holds: hold.now }, latest?.worst?.j.key ?? null, side, awayOf(coach, side), run >= 3, shown, lengths), dt = last == null ? 0 : Math.min(life, (time - last) * hold.share) / 1000, last0 = last; last = time; if (ev && !hold.now) ev.score = Math.max(ev.score, ON_THE_WAY);
       run = isOff(ev.worst) ? (latest?.worst?.j.key === ev.worst.j.key ? run + 1 : 1) : 0;
-      const bad = doing && hold.now && isWrong(ev), wrong = bad ? run >= WRONG_RUN || Boolean(latest?.wrong) : doing && hold.now && Boolean(latest?.wrong) && !missed; missed = !bad; if (wrong) ev.score = 0; // one reading that misses it does not bring a number back for a moment
+      still = run && hold.now ? (run === 1 ? 1 : still + 1) : 0;
+      const bad = doing && hold.now && isWrong(ev), wrong = bad ? still >= WRONG_RUN || Boolean(latest?.wrong) : doing && hold.now && Boolean(latest?.wrong) && !missed; missed = !bad; if (wrong) ev.score = 0; // one reading that misses it does not bring a number back for a moment
       if (doing) { done += last0 == null ? 0 : Math.min(life, time - last0) / 1000; if (hold.now) { right = ev.score >= HOLD_AT && !ev.worst?.warning && !(ev.worst?.j.whole && isOff(ev.worst)) /* no step, no turn: told so, not held */; history.push(ev.score); if (history.length > HISTORY) history.shift(); } if (right) held += dt; if (!hold.now) right = false; }
       const ideal = idealCoach(shown ? armsNear(target, shown, seen, drawn) : target, seen, lengths, body?.target?.fold != null ? undefined : shownOf(coach, side));
       if (firstTime == null) firstTime = time;

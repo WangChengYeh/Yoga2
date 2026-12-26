@@ -45,6 +45,8 @@ export function coursePoseTarget(frame) {
  *  Null for a floor lesson: filmed from the side, these measures (made from the front) say nothing. */
 /** The joints her pose hides at this moment: they need not be seen as clearly as the others. */
 export const hiddenNow=(frame,target=coursePoseTarget(frame))=>hiddenIn(ALL_LESSONS[frame.lesson.id].side?floorBody(ALL_LESSONS[frame.lesson.id])?.target:target.body);
+/** Her pose now has the front knee bent out to the side and the face with it (戰士二式): createFacing, seen.js. */
+export const facesSideways=frame=>{const lunge=frame?.lesson&&motionAt(frame.lesson.id,frame.localTime).lunge;return Boolean(lunge?.wide&&lunge.stride>.1);};
 export function bodyNow(data,frame,{aspect=1,standing=null}={}) {
   const points=data?.landmarks?.[0];if(!points||!frame?.lesson||!Number.isFinite(frame.localTime)||!ALL_LESSONS[frame.lesson.id])return null;
   if(ALL_LESSONS[frame.lesson.id].side)return floorBody(ALL_LESSONS[frame.lesson.id]);
