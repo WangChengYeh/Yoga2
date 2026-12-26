@@ -140,3 +140,15 @@ test('issue 1221: after a reload with the camera turned round (behind and above 
     assert.ok(face.angleTo(to) < .6, `${turnDeg}: its face is to her, not its back: ${face.angleTo(to).toFixed(2)}`);
   }
 });
+test('issue 2529: a tap on her own pet looks at it, as at the town\'s cats: it stops and looks back, she is stopped if she walks, and after it follows her again', async () => {
+  const { createPetFollow } = await import('../src/coach/roam/pet-follow.js');
+  for (const walking of [false, true]) {
+    const t = town(), pet = createPetFollow(); pet.set({ kind: 'cat', look: 'orange' }); const her = { x: -.5, z: -5, heading: 0 }; let held = 0, busy = walking;
+    const step = (from, s) => { for (let k = from; k <= from + s; k += 1 / 30) { if (busy) her.x += .03; pet.update(k, her); t.places[0].eyes = { x: her.x, y: 1.5, z: her.z }; t.places[0].busy = busy; t.look.update(k); t.camera.updateMatrixWorld(true); } };
+    t.places = [{ key: 'pet', cats: pet.cats, blockers: [], eyes: { x: her.x, y: 1.5, z: her.z }, busy, hold: () => { held++; busy = false; } }]; step(0, 1);
+    const s = pet.cats.spots()[0], p = new THREE.Vector3(s.x, s.y + .4, s.z).project(t.camera); assert.equal(t.look.tap(p.x, p.y, 1), true, 'the pet has the tap'); assert.equal(held, walking ? 1 : 0); step(1, 2); assert.equal(t.look.on, true);
+    const seen = pet.cats.spots()[0]; her.heading = 2.5; step(3, 1); const now = pet.cats.spots()[0]; assert.ok(Math.hypot(now.x - seen.x, now.z - seen.z) < .01, 'it stays, though she turns'); assert.ok(Math.abs(Math.atan2(Math.sin(now.turn - Math.atan2(her.x - now.x, her.z - now.z)), Math.cos(now.turn - Math.atan2(her.x - now.x, her.z - now.z)))) < .1, 'and looks back');
+    assert.equal(t.look.tap(.9, .9, 4), true); step(4, 3); assert.equal(t.look.on, false); assert.ok(Math.hypot(pet.spot.x - now.x, pet.spot.z - now.z) > .3, 'with her again');
+    pet.set(null); assert.deepEqual(pet.cats.spots(), []);
+  }
+});

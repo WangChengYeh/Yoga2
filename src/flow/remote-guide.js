@@ -9,7 +9,8 @@ export const LEVEL_WORDS = Object.freeze({
   cosplay: '換人和換衣服的房間：換教練（Luna、阿橘是一隻貓、阿中），換上衣和褲子，每位教練各穿各的。不上課。', company: '用說的請主機蓋一棟自己的房子，或看別人蓋的。不上課。', pets: '選一隻貓或狗跟著走，也可以上傳自己寵物的照片做一隻。不上課。',
 });
 /** levels: [{ number, id, name }], as the town has them. */
-export function playGuide({ levels = [] } = {}) {
+/** own: this version has pets, outfits and houses of the person's own (the web page; the apps have not). */
+export function playGuide({ levels = [], own = true } = {}) {
   return `# Yoga 3D City 怎麼玩
 
 手機裡有一位 3D 教練（預設是 Luna）和一座小鎮。使用者跟著教練做瑜伽，也可以帶教練在小鎮走走、看表演、換衣服。你是使用者的手：他用說的，你用指令做。
@@ -50,7 +51,7 @@ ${levels.map(l => `- 第 ${l.number} 關 ${l.name}：${LEVEL_WORDS[l.id] ?? '用
 - **拍教練**：\`camera\` 有臉部特寫、全身、左右、背面，\`camera_to\` 放到任何角度，再 \`screenshot\`。
 - **調 App**：省電、字和提示、多久提醒一次、教練出不出聲，都在 \`get_settings\` 和 \`set_setting\`。手機燙或不順，看 \`get_performance\`。
 - **回報問題**：你幫他寫好（\`fill_report\`），他看過自己按才會公開送出。
-- **拿掉他加的東西**：\`get_my_things\`、\`ask_remove\`，他按了才拿掉。
+${own ? '- **拿掉他加的東西**：`get_my_things`、`ask_remove`，他按了才拿掉。' : '- App 裡沒有自己做的寵物、造型和房子：寵物店選小鎮的貓狗，Cosplay 館換現成的衣服；自己做的在網頁版。'}
 
 ## 兩個人說話不要疊在一起
 你出聲以前先看 \`is_speaking\`；要接在她後面，用 \`wait_for\` 等 speech_end。\`get_speech\` 有接下來一分鐘她會說的話，可以先準備。要對使用者說的話，用 \`say\` 交給教練說。

@@ -124,7 +124,7 @@ export function setupRemote({ document, window, version, state, dispatch, lesson
     cameraOff: () => { media()?.setCamera(false); return { ok: true, text: '相機關了。要再打開用 ask_camera_on，使用者按了才開。' }; },
     askCamera: () => (pose()?.mediaStatus?.open ? { ok: true, text: '相機已經開著。' } : person.ask({ about: 'camera on', title: '打開相機？', words: 'AI 請你打開相機。打開後，相機畫面（你本人）也會給你連上的 AI。', yes: '打開相機', does: () => { media()?.setCamera(true); return '按了打開。get_state 的 camera_on 變成 true 才是開好了；手機可能還會問一次權限。'; } })),
     things, asked: () => person.now,
-    talks, map: () => {
+    lacks: () => (mine.outfits ? [] : ['get_my_things', 'ask_remove']), talks, map: () => {
       const flow = levels(), all = flow?.state.levels ?? [], doors = new Map((flow?.doors?.() ?? []).map(d => [d.id, d.spot])), me = flow?.whereOnMap?.() ?? playMode()?.state; if (!doors.size || !me) return null;
       return townMap({ me, cars: playMode()?.api.taxiCars ?? [], places: all.filter(l => doors.has(l.id)).map(l => ({ number: l.number, name: l.name, done: flow.state.done.includes(l.id), spot: doors.get(l.id) })) });
     },

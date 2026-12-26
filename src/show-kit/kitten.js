@@ -87,11 +87,11 @@ export function along(path, speed, time, rest = 3) {
 export function kittens(list) {
   const group = new THREE.Group(); group.name = 'Yoga2Kittens';
   const all = list.map((d, i) => { const k = kitten({ ...d, doing: d.path ? 'walk' : d.doing, seed: i }); if (d.at) { k.group.position.set(...d.at); k.group.rotation.y = (d.turn || 0) * Math.PI / 180; } group.add(k.group); return { ...d, k, pace: 1, late: 0, eye: null, home: k.group.rotation.y }; });
-  let before = null;
+  let before = null, seen = null; // seen: { from, to }: a picture nothing should walk into (clear())
   // Somebody looks at one of them: another that walks waits before it comes between (the orange one filled the picture of the cream one).
-  const between = (a, p) => Math.min(...all.filter(o => o !== a && o.eye).map(o => {
-    const c = o.k.group.position, dx = c.x - o.eye.x, dz = c.z - o.eye.z, k = Math.max(0, Math.min(1, ((p.x - o.eye.x) * dx + (p.z - o.eye.z) * dz) / (dx * dx + dz * dz || 1)));
-    return Math.hypot(p.x - o.eye.x - dx * k, p.z - o.eye.z - dz * k) / (.2 + .45 * (a.size || 1));
+  const between = (a, p) => Math.min(...[...all.filter(o => o !== a && o.eye).map(o => [o.eye, o.k.group.position]), ...(seen ? [[seen.from, seen.to]] : [])].map(([eye, c]) => {
+    const dx = c.x - eye.x, dz = c.z - eye.z, k = Math.max(0, Math.min(1, ((p.x - eye.x) * dx + (p.z - eye.z) * dz) / (dx * dx + dz * dz || 1)));
+    return Math.hypot(p.x - eye.x - dx * k, p.z - eye.z - dz * k) / (.2 + .45 * (a.size || 1));
   }), Infinity);
   return {
     group, get count() { return all.length; },
@@ -103,10 +103,13 @@ export function kittens(list) {
     box(index) { group.updateWorldMatrix(true, true); return new THREE.Box3().setFromObject(all[index].k.group, true); },
     /** Somebody looks at it from there (a point in the world), or no longer (null): it stops and turns to them. */
     notice(index, eye) { all[index].eye = eye ? { x: eye.x, y: eye.y ?? 0, z: eye.z } : null; },
+    /** She dances to the camera: { from: where it is, to: where she is }, or null. A cat on its way waits before it comes between; one that is there goes on, quicker. */
+    clear(picture) { seen = picture; },
     update(time) {
       const dt = before == null ? 0 : Math.min(.1, Math.max(0, time - before)); before = time;
       for (const a of all) {
         if (a.path) { const at = a.k.group.position, waits = !a.eye && dt > 0 && between(a, at) >= 1 && between(a, along(a.path, a.speed || .45, time - a.late)) < 1;
+          if (seen && !a.eye && between(a, at) < 1) a.late -= 1.5 * dt;
           if (a.eye || waits) a.late += dt; /* it stops, and goes on from there */ const p = along(a.path, a.speed || .45, time - a.late); a.k.group.position.set(p.x, a.y || 0, p.z); a.home = p.heading; a.pace += ((p.walking && !a.eye && !waits ? 1 : 0) - a.pace) * Math.min(1, dt * 8); }
         // One that lies down turns its head, and its body only as far as the neck does not reach.
         const at = a.k.group.position, dx = a.eye ? a.eye.x - at.x : 0, dz = a.eye ? a.eye.z - at.z : 0, rel = Math.atan2(Math.sin(Math.atan2(dx, dz) - a.home), Math.cos(Math.atan2(dx, dz) - a.home)), neck = a.k.doing === 'sleep' ? Math.max(-1, Math.min(1, rel)) : 0;
