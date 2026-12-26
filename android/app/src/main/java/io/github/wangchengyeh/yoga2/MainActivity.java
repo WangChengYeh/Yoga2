@@ -45,7 +45,8 @@ public class MainActivity extends Activity {
     /** Refused in this run: not asked again by itself (a second no in a row is 「don't ask again」), only for the person's own press (issue 2797). */
     private final java.util.Set<String> refused = new java.util.HashSet<>();
     private volatile long touchedAt, refusedAt;
-    private java.util.Set<String> refused() { return PagePermission.pressedAgain(touchedAt, refusedAt, android.os.SystemClock.uptimeMillis()) ? java.util.Collections.emptySet() : refused; }
+    /** A press forgets the noes before it: with both devices asked for, the second question may come long after the press. */
+    private java.util.Set<String> refused() { if (PagePermission.pressedAgain(touchedAt, refusedAt, android.os.SystemClock.uptimeMillis())) refused.clear(); return refused; }
     @Override public boolean dispatchTouchEvent(android.view.MotionEvent event) { touchedAt = android.os.SystemClock.uptimeMillis(); return super.dispatchTouchEvent(event); }
 
     @Override protected void onCreate(Bundle saved) {
