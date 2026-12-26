@@ -38,3 +38,8 @@ test('issue 2477: a question on the screen is answered by its number; what is th
   q.acting = true; assert.equal((await choose(1)).why, 'now'); q = null; assert.equal((await choose(1)).why, 'now');
   assert.equal((await c.call('look_at_cat', { number: 1 })).ok, true); assert.equal((await c.call('look_at_cat', { number: 5 })).ok, false); assert.equal((await c.call('leave_cat')).why, 'now');
 });
+
+test('issue 2150: her pet is on the list of cats too, as what it is: a dog is no cat', async () => {
+  const c = createRemoteCommands({ ready: () => true, menu: { close() {} }, cats: { list: () => [{ number: 1, kind: 'dog', hers: true, metres: .9 }, { number: 2, kind: 'cat', metres: 4 }], go: () => true, leave: () => false } });
+  assert.equal((await c.call('look_at_cat', { number: 1 })).text, '好，去看跟著她的那隻狗。'); assert.equal((await c.call('look_at_cat', { number: 2 })).text, '好，去看那隻貓。');
+});

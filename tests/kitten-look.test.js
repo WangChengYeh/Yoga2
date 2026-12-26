@@ -152,3 +152,9 @@ test('issue 2529: a tap on her own pet looks at it, as at the town\'s cats: it s
     pet.set(null); assert.deepEqual(pet.cats.spots(), []);
   }
 });
+test('issue 2150: her own dog is told as a dog that is hers, on the list and in the words of the picture; the town\'s are cats', async () => {
+  const { createPetFollow } = await import('../src/coach/roam/pet-follow.js'); const t = town(), pet = createPetFollow(); pet.set({ kind: 'dog', look: 'brown' }); pet.update(0, { x: -.5, z: -5, heading: 0 });
+  t.places.push({ key: 'pet', cats: pet.cats, blockers: [], eyes: t.places[0].eyes, busy: false });
+  const { list, places } = t.look, dogs = list.filter(c => c.kind === 'dog'); assert.equal(dogs.length, 1); assert.equal(dogs[0].hers, true); assert.ok(list.length > 1 && list.every(c => c === dogs[0] || (c.kind === 'cat' && !c.hers)));
+  assert.deepEqual(places.map(p => p.name).sort(), [...list.slice(1).map(() => '貓'), '狗'].sort());
+});

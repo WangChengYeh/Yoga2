@@ -66,3 +66,11 @@ test('issue 2150: what she tells one to say as she comes out of the hall keeps h
  }
  assert.ok(walks>=4);
 });
+test('issue 2150: a cat or her own pet tapped while she dances has her stop for it: danced on, the picture out of her eyes went round with her head',()=>{
+ for(const key of ['petPlace','kittens']){
+  const {play,tick}=world();play.setPet({kind:'dog',look:'brown'});tick(.5);
+  assert.equal(play.api[key].busy,false);
+  play.run([checkTool('dance',{style:'spin',seconds:10})]);tick(1);assert.equal(play.state.doing,'dance');
+  const place=play.api[key];assert.equal(place.busy,true);place.hold();tick(.2);assert.equal(play.state.doing,null);assert.equal(play.api[key].busy,false);
+ }
+});

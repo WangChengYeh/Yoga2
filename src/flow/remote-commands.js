@@ -82,7 +82,7 @@ const GROUPS = [
     ['ask_remove', '請使用者拿掉一個自己加的東西：手機上寫清楚是哪一個、會怎樣，使用者按了才拿掉。kind 和 number 用 get_my_things 的。你不能代按；結果用 get_answer 看。', takes({ kind: { type: 'string', enum: THING_KINDS }, number: { type: 'integer', minimum: 1, maximum: 999 } })],
   ]],
   ['小鎮裡的貓、畫面上的選擇', [
-    ['look_at_cat', '近看一隻貓：教練蹲下來，從她的眼睛看出去。number：第幾隻，1 是最近的（get_state 的 cats）；遠的她會先走過去。', takes({ number: { type: 'integer', minimum: 1, maximum: 99 } })],
+    ['look_at_cat', '近看一隻貓，或跟著她的寵物：教練蹲下來，從她的眼睛看出去。number：第幾隻，1 是最近的（get_state 的 cats：kind 是貓 cat 或狗 dog，hers 是跟著她的那隻）；遠的她會先走過去。', takes({ number: { type: 'integer', minimum: 1, maximum: 99 } })],
     ['taxi_cameras', '計程車的九個車上鏡頭，在畫面中間分九格，跟使用者點那台車一樣：on 打開或關掉。看她坐的那一台，沒坐車就看第一台；打開後用 screenshot 看得到。', takes({ on: { type: 'boolean' } })],
     ['leave_cat', '不看貓了，鏡頭回到原來的地方。', none],
     ['choose', '按畫面上的一個選項（哲學課堂、看房這類問答，和房間裡的選擇）。number 用 get_state 的 question.options；標了 person_only 的只有使用者自己能按。', takes({ number: { type: 'integer', minimum: 1, maximum: 99 } })],
@@ -219,7 +219,7 @@ export function createRemoteCommands(app, { pause = ms => new Promise(done => se
     get_performance: () => did('', app.performance.now()),
     performance_mark({ action }) { app.performance.mark(action); return did(action === 'reset' ? '清掉了，重新算。' : '記成基準了。'); },
     be_quiet() { app.quiet(); return did('好，不講了。'); },
-    look_at_cat({ number }) { app.menu.close(); return app.cats.go(number) ? did('好，去看那隻貓。') : no(app.cats.list().length ? `沒有第 ${number} 隻，或現在過不去。` : '這裡現在沒有貓可以看；到小鎮或瑜伽館。'); },
+    look_at_cat({ number }) { app.menu.close(); const one = app.cats.list().find(c => c.number === number); return app.cats.go(number) ? did(`好，去看${one?.hers ? '跟著她的' : ''}那隻${one?.kind === 'dog' ? '狗' : '貓'}。`) : no(app.cats.list().length ? `沒有第 ${number} 隻，或現在過不去。` : '這裡現在沒有貓可以看；到小鎮或瑜伽館。'); },
     leave_cat: () => (app.cats.leave() ? did('好，回來了。') : no('現在沒有在看貓。')),
     choose({ number }) {
       const q = app.question(); if (!q) return no('現在畫面上沒有要選的。'); if (q.acting) return no('教練正在演，等一下才能選。');
