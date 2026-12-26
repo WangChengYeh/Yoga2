@@ -697,11 +697,11 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
   // over what touches the floor falls. Going down to the floor or up into 下犬式 she was a stiff board on her toes, the
   // rest in the air. So, as gravity would, she tips over the contact nearest her weight, a degree at a time, until her
   // weight is over her contacts or another part lands (then that part rests on the floor, not in it).
-  const massBones = BODY_MASS.map(([a, b, m]) => [find(a), b && find(b), m]);
+  const massBones = BODY_MASS.map(([a, b, m, along]) => [find(a), b && find(b), m, along]);
   const HANDS_NEAR = .2, FOOT_STARTS = .03, GRAVITY_TOUCH = .03, GRAVITY_EDGE = .03, FOOT_LEAVES = .1, GRAVITY_TIP = 25, weight = new THREE.Vector3(), pivot = new THREE.Vector3(), turnQ = new THREE.Quaternion();
   function massCentre() {
     let total = 0; weight.set(0, 0, 0);
-    for (const [a, b, m] of massBones) { if (!a) continue; a.getWorldPosition(origin); if (b) origin.add(b.getWorldPosition(end)).multiplyScalar(.5); weight.addScaledVector(origin, m); total += m; }
+    for (const [a, b, m, along] of massBones) { if (!a) continue; a.getWorldPosition(origin); if (b) origin.lerp(b.getWorldPosition(end), along); weight.addScaledVector(origin, m); total += m; }
     return weight.multiplyScalar(1 / total);
   }
   function settle(parts, floorY, fwd, axis, onFeet) {

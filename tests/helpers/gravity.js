@@ -13,7 +13,7 @@ export const floorUnder = (model) => standFloor((n) => position(model, n).toArra
 
 export function gravity(model, floor) {
   let total = 0; const com = new THREE.Vector3();
-  for (const [a, b, m] of MASS) { const p = position(model, a); if (b) p.add(position(model, b)).multiplyScalar(.5); com.addScaledVector(p, m); total += m; }
+  for (const [a, b, m, along] of MASS) { const p = position(model, a); if (b) p.lerp(position(model, b), along); com.addScaledVector(p, m); total += m; }
   com.multiplyScalar(1 / total);
   const bone = (n) => { let o; model.traverse((x) => { if (x.isBone && x.name.endsWith(n)) o = x; }); return o; };
   const lows = Object.entries(CONTACT).map(([b, r]) => { const { p, h } = restOf(b, r, (n) => position(model, n).toArray(), (n) => skinLow(bone(n)), floor); return { b, p: new THREE.Vector3(...p), h }; });

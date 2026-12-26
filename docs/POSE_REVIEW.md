@@ -69,6 +69,12 @@ ZOOM=3 ONLY=y1-squat npm run test:pose-review   # 放大
 
 三角式用到哪些肌肉（#2268）：模擬器算出最用力的是前腿臀大肌、後腿臀中肌和上面那側的腹斜肌。[一篇 2018 年的研究](https://pmc.ncbi.nlm.nih.gov/articles/PMC6134746)也說腹外斜肌和臀大、臀中肌用力，但臀大肌在後腿，而且只有一個人，除了腹外斜肌都是模擬的。腰方肌、腹橫肌、旋轉肌群、前鋸肌、斜方肌和胸鎖乳突肌，模擬器沒有分開算，不在身上標。
 
+「現在用力」的數字從哪裡來（#2632、#2633，在 `src/coach/body/mass.js` 和 `simulator.js` 的 `STRENGTH`）：
+
+- 身體每一段的重量和重心是 de Leva 1996 女性的表，加起來 1.00（大腿 14.78%、頭 6.68%）。
+- 肌力有量測來源的：股四頭肌、髖往外（[Daun 和 Kibele 2019](https://pmc.ncbi.nlm.nih.gov/articles/PMC6405087/)、[Whiler 等 2017](https://pmc.ncbi.nlm.nih.gov/articles/PMC5963550/)）、髖往內、手腕（[Decostre 等 2015](https://pmc.ncbi.nlm.nih.gov/articles/PMC4322806/)）。其他是估計。
+- 樹式站著的那條腿：關節要撐的力和量到的一樣（[Wang 等 2013](https://pmc.ncbi.nlm.nih.gov/articles/PMC3557154/)），但人的臀中肌訊號只有 11.5% 到 25%（[Lehecka 等 2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC8168988/) 推測是靠在髖的軟組織上）。訊號和力量不能直接比；軟組織分擔多少沒有人量過，程式用**估計**的 55%，所以標「中」，不標「重」。
+
 ## 三位教練一張一張看（2026-12-24）
 
 上面的表量的是 Luna。26 個不同的停留，三位教練從正面、斜前、側面、背面畫出來，Claude 看過，三位沒參與擺姿勢的助手也只憑圖評過。是在電腦上用程式的骨架和模型畫的，不是手機。
