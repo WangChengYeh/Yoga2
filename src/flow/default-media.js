@@ -64,9 +64,10 @@ export function setupDefaultMedia({need=()=>({camera:true,mic:true}) /* does the
   if(v.denied)micTook??=Date.now()-micTried;
   const camNo=!c.open&&c.phase==='error'&&REFUSED.includes(c.error),micNo=!v.active&&Boolean(v.denied);if(!camNo)before.camera=false;if(!micNo)before.mic=false;
   const cam=on&&camNo&&!before.camera&&(sure()||cameraTried>0&&answered(cameraTried,cameraTook)),mic=micStore.value&&micNo&&!before.mic&&(sure()||micTried>0&&answered(micTried,micTook));
-  const barred=cam&&pressed==='camera'&&(cameraTook??0)<PERSON_MS||mic&&pressed==='mic'&&(micTook??0)<PERSON_MS;
+  const noCam=cam&&Boolean(pressed)&&(cameraTook??0)<PERSON_MS /* the microphone is heard with the camera on only: its button wants both */,barred=noCam||mic&&pressed==='mic'&&(micTook??0)<PERSON_MS;
   if(barred&&canOpenSettings()){buttonAt=null;tappedAt=-Infinity;pressAgain();openSettings();return false;} // the wish waits for the way back
-  if(barred){const name=pressed==='camera'?'相機':'麥克風';voice.notice?.(`${name}還沒有允許。${whereToAllow(name)}，再按一次。`);} // no page of the settings to open here (a browser, Mac, Windows): the button was pressed and nothing came: she says why, and where
+  // The press is answered before she speaks: her line changes the voice's state, and this is read again.
+  if(barred){const name=noCam?'相機':'麥克風',why=noCam&&pressed==='mic'?'麥克風要開著相機才會聽。':'';buttonAt=null;voice.notice?.(`${why}${name}還沒有允許。${whereToAllow(name)}，再按一次。`);} // no page of the settings to open here (a browser, Mac, Windows): the button was pressed and nothing came: she says why, and where
   if(cam){wishStore.set(false);known.camera.set(true);no.camera=off=true;}if(mic){micStore.set(false);known.mic.set(true);no.mic=off=true;}
   if(cam&&pressed==='camera'||mic&&pressed==='mic')buttonAt=null;return off; // the other one's refusal does not take the press away (issue 2796)
  }

@@ -27,3 +27,7 @@ test('issue 1445: turned away from the phone, or the phone on its side: told to 
   const { data } = see('reach', { t: 7 }), lying = data.landmarks[0].map(p => ({ ...p, x: p.y, y: p.x }));
   assert.equal(observePose([lying], { lesson: ALL_LESSONS.reach, localTime: 7 }, { aspect: 1 }).code, 'front');
 });
+test('issue 2150: down into a forward bend and up from it her arms may hide the knees: no word about the light over 「慢慢起身」; in the hold, and for a hand, it is said', () => {
+  const id = 'y1-fold', l = ALL_LESSONS[id], hold = l.holds[0], look = (t, joints) => { const { data } = see(id, { t: hold[0] + 1 }), points = data.landmarks[0].map((p, i) => (joints.includes(i) ? { ...p, visibility: .1 } : p)); return observePose([points], { lesson: l, localTime: t }, { aspect: ASPECT, bent: true, practising: true }); };
+  assert.equal(look(hold[0] - 1, [25, 26]).code, 'transition'); assert.equal(look(l.holds.at(-1)[1] + 1, [25, 27]).code, 'transition'); assert.match(look(hold[0] + 1, [25, 26]).message, /膝蓋看不清楚/); assert.match(look(hold[0] - 1, [15]).message, /看不清楚/);
+});
