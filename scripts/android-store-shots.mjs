@@ -1,0 +1,62 @@
+// The five pictures of the app for Google Play (store/android/screenshots, docs/STORE_ANDROID.md), taken by the phone itself (screencap), 1080×1920: the
+// page is laid out 412×732 for it, for the phone's own 1080×2400 is longer than Play takes. No phone setting is changed.
+//   ANDROID_SERIAL=… node scripts/android-store-shots.mjs [--only 01-lesson,03-beach] [--at 0.93,0.95,0.97] [--out test-results/android-store-shots]
+// --at: other moments, from 0 to 1 of the show or the lesson, each a picture of its own, to choose from; not given: the moment chosen (SHOTS).
+// Needs the dev version, a phone 1080 px wide, awake and unlocked. No sound: media volume 0 for the run and put back after. The camera and the microphone
+// are off in the pictures; what the person chose for them stays as it is on the phone (the page only reads 「off」). It takes pictures only: whether they may go to the store, a person says.
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { arg as argIn, GUARD, holdVolume, mediaVolume, onEveryEnd } from './android-phone-parts.mjs';
+
+/** What each picture is of: a level's show held at a moment (0 to 1 of it), the hall's lesson, or the town's map. */
+export const SHOTS = Object.freeze({ '01-lesson': { lesson: .35 }, '02-map': {}, '03-beach': { level: 'beach-1', at: .35 }, '04-gym': { level: 'gym-1', at: .96 }, '05-ocean': { level: 'ocean', at: .865 } });
+const arg = (name, fallback) => argIn(process.argv, name, fallback), PKG = 'io.github.wangchengyeh.yoga2.dev', OUT = arg('out', 'test-results/android-store-shots');
+const PORT = 9237, ADB = join(process.env.ANDROID_HOME || join(process.env.HOME, 'Library/Android/sdk'), 'platform-tools/adb'), WIDE = 1080, HIGH = 1920, PAGE = { width: 412, height: 732 };
+const run = (a, o) => spawnSync(ADB, a, { timeout: 60000, maxBuffer: 1 << 27, ...o }).stdout, sh = c => run(['shell', c], { encoding: 'utf8' }) || '', sleep = ms => new Promise(r => setTimeout(r, ms));
+const only = arg('only', Object.keys(SHOTS).join(',')).split(','), times = arg('at', '').split(',').filter(Boolean).map(Number); if (only.some(n => !SHOTS[n])) { console.error(`there is only ${Object.keys(SHOTS).join(', ')}`); process.exit(1); }
+mkdirSync(OUT, { recursive: true }); const volume = holdVolume(sh, 0); let closed = false;
+onEveryEnd(process, () => { if (closed) return; closed = true; sh(`am force-stop ${PKG}`); run(['forward', '--remove', `tcp:${PORT}`]); volume.putBack(); });
+const stop = why => { console.error(`FAIL ${why}`); process.exit(1); };
+if (mediaVolume(sh('cmd media_session volume --stream 3 --get'))?.now !== 0) stop('the media volume is not 0: nothing was started');
+if (!sh('wm size').includes(`${WIDE}x`)) stop(`the phone is not ${WIDE} px wide`);
+
+sh(`am force-stop ${PKG}`); sh('input keyevent KEYCODE_WAKEUP'); sh(`am start -n ${PKG}/io.github.wangchengyeh.yoga2.MainActivity --ez selftest true`);
+let target = null; for (let i = 0; i < 30 && !target; i++) {
+  await sleep(1000); const pid = sh(`pidof ${PKG}`).trim(); if (!pid) continue; run(['forward', `tcp:${PORT}`, `localabstract:webview_devtools_remote_${pid}`]);
+  try { target = (await (await fetch(`http://127.0.0.1:${PORT}/json`)).json()).find(t => t.type === 'page'); } catch { /* not yet */ }
+}
+if (!target) stop('the app’s page did not come up (the dev version?)');
+const ws = new WebSocket(target.webSocketDebuggerUrl); await new Promise(ok => ws.addEventListener('open', ok, { once: true })); ws.addEventListener('close', () => { if (!closed) stop('the app closed'); });
+let id = 0; const waiting = new Map(); ws.addEventListener('message', e => { const m = JSON.parse(e.data); waiting.get(m.id)?.(m); waiting.delete(m.id); });
+const send = (method, params = {}) => new Promise(ok => { const n = ++id; waiting.set(n, ok); ws.send(JSON.stringify({ id: n, method, params })); });
+const js = async body => { const m = await send('Runtime.evaluate', { expression: `(async()=>{const L=window.__yoga2Levels,$=i=>document.getElementById(i);${body}})()`, awaitPromise: true, returnByValue: true, userGesture: true }); if (m.result?.exceptionDetails) throw new Error(m.result.exceptionDetails.exception?.description || 'page error'); return m.result?.result?.value; };
+const until = async (body, seconds) => { for (const t = Date.now(); Date.now() - t < seconds * 1000; await sleep(400)) { const v = await js(body).catch(() => null); if (v) return v; } return null; };
+const need = async (body, seconds, what) => (await until(body, seconds)) || stop(what);
+// No camera at all while it runs (never the room), its and the microphone's switch off without a word written, and the page laid out as the picture is.
+const OFF = `{const keys=['yoga2.media.wish.v1','yoga2.mic.wish.v1'],get=Storage.prototype.getItem,set=Storage.prototype.setItem;Storage.prototype.getItem=function(k){return keys.includes(k)?'off':get.call(this,k);};Storage.prototype.setItem=function(k,v){if(!keys.includes(k))set.call(this,k,v);};navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException('pictures','NotFoundError');};}`;
+await send('Page.enable'); await send('Page.addScriptToEvaluateOnNewDocument', { source: `${OFF}(()=>{${GUARD}})()` });
+await send('Emulation.setDeviceMetricsOverride', { ...PAGE, deviceScaleFactor: WIDE / PAGE.width, mobile: true }); await send('Page.reload'); await sleep(3000);
+await need(`return L&&$('loading').hidden`, 120, 'still loading after 2 minutes'); await sleep(3000);
+const version = await js(`return $('app-version')?.textContent||''`); console.log(version.trim());
+/** The phone's own picture, its top 1080×1920. */
+const snap = name => { const raw = run(['exec-out', 'screencap', '-p']), file = join(OUT, `${name}.png`); writeFileSync(file, raw); const cut = spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', '-', '-vf', `crop=${WIDE}:${HIGH}:0:0`, '-pix_fmt', 'rgb24', file], { input: raw }); if (cut.status) stop(`ffmpeg: ${cut.stderr}`); console.log(name); };
+const named = (name, at) => (times.length ? `${name}-${at}` : name);
+for (const name of only) {
+  const shot = SHOTS[name];
+  if (shot.lesson) {
+    for (const at of times.length ? times : [shot.lesson]) {
+      await js(`const s=$('seek');s.value=Number(s.max)*${at};s.dispatchEvent(new Event('input',{bubbles:true}));s.dispatchEvent(new Event('change',{bubbles:true}));if($('stage-play').textContent!=='暫停')$('stage-play').click();return 1`);
+      await sleep(2300); snap(named(name, at));
+    }
+    await js(`if($('stage-play').textContent==='暫停')$('stage-play').click();return 1`); continue;
+  }
+  // The town: L.state.phase is 'map' in the hall too, so the page's own play mode says it.
+  await js(`if(L.state.phase!=='map')L.dispatch({type:'map'});else if(document.documentElement.dataset.playMode!=='on')$('play-mode').click();return 1`);
+  await need(`return L.state.phase==='map'&&document.documentElement.dataset.playMode==='on'`, 40, 'the town did not open'); await sleep(6000);
+  if (!shot.level) { snap(name); continue; }
+  await js(`L.dispatch({type:'go',id:${JSON.stringify(shot.level)}});return 1`); await need(`return L.state.phase==='show'&&L.showTime>1`, 90, `${name}: its show`); const seconds = await js('return L.state.showSeconds');
+  for (const at of times.length ? times : [shot.at]) { await js(`L.holdShow(${(seconds * at).toFixed(2)});return 1`); await sleep(2500); snap(named(name, at)); }
+  await js(`L.holdShow(null);L.dispatch({type:'map'});return 1`); await sleep(2000);
+}
+process.exit(0);
