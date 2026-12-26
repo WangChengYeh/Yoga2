@@ -151,7 +151,17 @@ curl 用 `--cacert ~/.yoga2-phone.pem`；Node 的程式一樣用 `NODE_EXTRA_CA_
 
 指令只有一份清單，在 `src/flow/remote-commands.js`；REST、MCP 和說明都從它來，加指令只改那裡。每個指令走的路和按按鈕、說口令一樣；小鎮和關卡的直接用教練原本的工具（`src/coach/talk/coach-tools.js`）。
 
-**不開放**：打開相機、送出回報（會公開上傳；AI 用 `fill_report` 把說明填好，使用者看過、自己按「回報問題」才送出，`get_report` 讀得到填的內容和結果）、刪除或上傳使用者的東西、拍照存檔、房間裡的選擇（會放走寵物、移除造型）、這個開關和 key。
+**AI 準備，本人按**（ChengYeh，2026-12-26）：這三件 AI 先弄好，手機上寫清楚會怎樣，使用者的手指按了才發生。沒有指令能代按，程式做出來的按也不算。一次只問一件；AI 斷線，問題就收掉。
+
+| | AI 做什麼 | 使用者按什麼 | 結果 |
+|---|---|---|---|
+| 打開相機 | `ask_camera_on` | 「打開相機」或「不要」 | `get_answer`，再看 `get_state` 的 `camera_on` |
+| 拿掉自己加的寵物、造型、房子 | `get_my_things` 看有哪些，`ask_remove` 選一個 | 「放走」「移除」「移走」或「不要」 | `get_answer` |
+| 公開回報 | `fill_report` 填一行說明 | 看過、可以改，再按「回報問題」 | `get_report` |
+
+關相機 AI 可以直接做（`camera_off`）。問的那個視窗是 `src/devices/platform/ask-person.js`，拿掉東西的字在 `src/flow/remote-things.js`。
+
+**不開放**：上傳使用者的照片、拍照存檔、東西的 ID 和綁定碼、這個開關和 key。
 
 ## 怎麼保護
 
