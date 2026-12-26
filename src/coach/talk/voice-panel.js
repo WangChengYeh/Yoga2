@@ -113,6 +113,8 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
     // the count again, and the lesson never came back (the full test's fourth run).
     if(owed&&!stuckTimer)stuckTimer=setTimeout(()=>{stuckTimer=null;if(!owed)return;onRuntime('voice-conversation',{phase:'stuck'});conversation=null;hearing.ended();session.cancelInput();resumeLesson('voice-stuck');},conversationStuckMs);
   }
+  /** The lesson as the app's own AI is told of it: standing still only while she listens and answers, it is going on, not 「暫停中」 (issue 2657). */
+  const lessonNow=()=>conversation?.resume?{...getState(),playing:true}:getState();
   function finishConversation(){
     const resume=conversation?.resume;conversation=null;hearing.ended();clearTimeout(stuckTimer);stuckTimer=null;clearResume();owed=false;
     if(resume&&!document.hidden&&getState().ready&&!getState().playing)conversationDispatch({type:'play',by:'voice-ended'});
@@ -209,7 +211,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
             if(how==='ask')return suggest(text,phrase);
             const run=how==='run'?runPhrase(phrase):null;
             if(run?.done){$('voice-transcript').textContent=`${text} → ${phrase}`;$('voice-transcript').dataset.source='ai';onRuntime('voice-ai-command',{phase:'run',code:phrase});return run.reply;}
-            return ai.ask(text,getState(),currentContext(),currentContext).then(reply=>reply||run?.reply||AI_TOO_SLOW);
+            return ai.ask(text,lessonNow(),currentContext(),currentContext).then(reply=>reply||run?.reply||AI_TOO_SLOW);
           });
         }
         const ruled=runRules(text);
@@ -218,7 +220,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
           if(ruled.intent==='unknown')return hereSays()||(['off','error'].includes(ai.phase)?'我在這裡。可以說「開始」「暫停」，或「去健身房」到別的地方，也可以問我動作要領；完整對話暫時還沒準備好。':'我還在準備，先慢慢來。你可以先問「現在做什麼」或「動作要領」，準備好時再說「開始」。');
           return ruled.reply;
         }
-        const ask=()=>ai.ask(text,getState(),currentContext(),currentContext).then(reply=>reply||ruled.reply);
+        const ask=()=>ai.ask(text,lessonNow(),currentContext(),currentContext).then(reply=>reply||ruled.reply);
         if(ruled.intent!=='unknown'||typeof ai.command!=='function'||String(text).length>40||isYes(text))return ask();
         // The AI may map free speech to one app command. The phone-sized model is
         // often wrong, so it asks first; a yes runs the command through the same rules.
@@ -296,7 +298,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
       const mine=question();return ai.tools(text).then(found=>{
         if(!mine.stands())return mine.drop();
         // Not a movement: in 娛樂模式 the coach only chats (a course command here would surprise).
-        if(!found?.length)return ai.ask(text,getState(),currentContext(),currentContext).then(reply=>reply||'我在這裡。可以叫我走路、轉身、跳舞，或說「回瑜伽館」。');
+        if(!found?.length)return ai.ask(text,lessonNow(),currentContext(),currentContext).then(reply=>reply||'我在這裡。可以叫我走路、轉身、跳舞，或說「回瑜伽館」。');
         if(found.some(s=>s.name==='back_to_practice')){shown('進入瑜伽館','ai');return go.setMode(false);}
         const lv=found.find(s=>LEVEL_TOOLS.includes(s.name));
         if(lv&&play.level){const done=go.level(lv);if(done!=null){shown(describeTool(lv),'ai');return done;}}

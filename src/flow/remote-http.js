@@ -37,7 +37,7 @@ export function agentGuide({ groups = REMOTE_GROUPS, version = '' } = {}) {
   - \`GET /agent.md\`：這份說明。\`GET /tools\`：全部指令和參數（JSON）。
   - \`GET /state\`、\`GET /lessons\`、\`GET /levels\`、\`GET /pose\`、\`GET /talk\`、\`GET /context\`、\`GET /screenshot\`（3D 畫面）、\`GET /camera\`（使用者，JPEG）。
   - \`POST /tools/<指令>\`：內容是參數的 JSON 物件，沒有參數可以空白。例：\`POST /tools/walk\`，內容 \`{"direction":"forward","distance_cm":200}\`。
-  - 回答：\`{"ok":true,"text":"…","data":…}\`；不成是 \`{"ok":false,"error":"…"}\`。400 參數不對、404 沒有這個指令、409 現在不能做。
+  - 回答：\`{"ok":true,"text":"…","data":…}\`；不成是 \`{"ok":false,"error":"…"}\`。400 參數不對、404 沒有這個指令、409 現在不能做。\`screenshot\` 直接回圖；\`do_steps\` 裡有拍照時一樣回 JSON，最後一張在 \`image\`（\`mime\`、\`base64\`）。
 
 ## 常用的做法
 - 剛連上：\`get_context\` 拿一次完整的，看回答裡有沒有 \`next\`；之後用 \`since\` 只拿新的，平常用短的 \`get_state\`。
@@ -72,7 +72,8 @@ export function createRemoteHttp({ commands, version = '', events = null }) {
   const STATUS = { unknown: 404, arguments: 400, now: 409, failed: 500 }, serverInfo = { name: NAME, version: version || '0' };
   const plain = r => (r.ok ? { ok: true, ...(r.text ? { text: r.text } : {}), ...(r.data === undefined ? {} : { data: r.data }) } : { ok: false, error: r.error });
   const READS = { '/state': 'get_state', '/lessons': 'list_lessons', '/levels': 'list_levels', '/screenshot': 'screenshot', '/camera': 'camera_picture', '/pose': 'get_pose', '/talk': 'get_talk', '/context': 'get_context' };
-  const answer = r => (r.image ? { status: 200, type: r.image.mime, body: r.image.base64, base64: true } : json(r.ok ? 200 : STATUS[r.why] || 500, plain(r)));
+  // A picture alone is the picture; one with more to tell (do_steps: each step's result, and what went wrong) is in the JSON beside it (issue 2657).
+  const answer = r => (r.image && r.data !== undefined ? json(200, { ...plain(r), image: { mime: r.image.mime, base64: r.image.base64 } }) : r.image ? { status: 200, type: r.image.mime, body: r.image.base64, base64: true } : json(r.ok ? 200 : STATUS[r.why] || 500, plain(r)));
 
   async function rest(method, path, body) {
     const read = Object.hasOwn(READS, path) ? READS[path] : null, tool = path.match(/^\/tools\/([\w-]+)$/)?.[1], known = read || tool || ['/', '/agent.md', '/tools'].includes(path);

@@ -14,7 +14,7 @@ const cueAt = t => {
 const SWAY = .5, DIST = 4.0;
 
 export default {
-  id: 'yoga', venue: 'gym', name: '瑜伽教練', seconds: SECONDS,
+  id: 'yoga', venue: 'gym', name: '瑜伽教練', seconds: SECONDS, cuts: CUTS,
   assets: Object.freeze({ audio: 'yoga' }),
   // The teacher's cues, spoken on the device at the class's own seconds (only those in the 30 s played).
   says: Object.freeze(CUES.filter(([at]) => CUTS.some(([a, b]) => at >= a && at < b - .5))),

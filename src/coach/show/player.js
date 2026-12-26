@@ -41,6 +41,17 @@ export function showEndHold({ now, until, speaking, quietSince }, { wait, breath
   return { done: now - since >= breath || now >= until + wait + breath, quietSince: since };
 }
 
+const LATE = 1.5; // s: a line whose second is so little past is still said
+/**
+ * When the routine's second `at` comes in a show played in parts (its `cuts`: [[from, to], …]; none: all of it), in seconds of the show; null: in a part
+ * left out. A part that begins right after it says it as it begins (frame()).
+ */
+export function playedAt(cuts, at) {
+  if (!cuts) return at;
+  let played = 0; for (const [from, to] of cuts) { if (at < to) return from - at < LATE ? played + Math.max(0, at - from) : null; played += to - from; }
+  return null;
+}
+
 /** The lesson before a show goes on is over: done() each frame, true once her last words of it are said and a breath after. */
 export function saidOut() {
   let since = null, quiet = 0;
@@ -359,7 +370,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       if (hall) place?.update?.(hall);
       // The announcer's lines at their seconds of the routine (spoken by the device).
       const says = theShow.says || []; playing.at = hall ? hall.t : null;
-      while (hall && playing.said < says.length && hall.t >= says[playing.said][0]) { if (playing.held == null && hall.t - says[playing.said][0] < 1.5) sayInTurn(named(says[playing.said][1])); playing.said++; }   // in turn: one never cuts the one before
+      while (hall && playing.said < says.length && hall.t >= says[playing.said][0]) { if (playing.held == null && hall.t - says[playing.said][0] < LATE) sayInTurn(named(says[playing.said][1])); playing.said++; }   // in turn: one never cuts the one before
       // The show's coordinates are the venue's; the venue sits shifted so its mat is at the origin.
       const ox = place?.mat?.x || 0, oz = place?.mat?.z || 0;
       // The show's own shot, near enough to her; then what the person changed, round her eyes as everywhere (stageCamera.laid).
@@ -385,7 +396,10 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     },
 
     /** Its lines still to come: [{ in_seconds, text }] (flow/remote-speech.js). */
-    get coming() { return playing?.at == null ? [] : (show()?.says || []).slice(playing.said).map(([at, text]) => ({ in_seconds: Math.max(0, Math.round((at - playing.at) * 10) / 10), text: named(text) })); },
+    get coming() {
+      if (playing?.at == null) return []; const { says = [], cuts } = show() || {}, now = playedAt(cuts, playing.at) ?? 0;
+      return says.slice(playing.said).map(([at, text]) => [playedAt(cuts, at), text]).filter(([at]) => at !== null).map(([at, text]) => ({ in_seconds: Math.max(0, Math.round((at - now) * 10) / 10), text: named(text) }));
+    },
 
     // The show ends and the lesson begins where it left her (the person, 2026-12-11: 「表演完的地方就要剛好有
     // 瑜伽墊，就立刻做起瑜伽，要很自然的從表演轉換成瑜伽」). leave() stops the show and says where she stood and
