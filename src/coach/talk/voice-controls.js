@@ -278,9 +278,12 @@ export function phraseOfCommand(c) {
 // Issue 2469: 「晚上睡不著適合練什麼瑜伽」 was 離開瑜伽館 to the model, and the lesson was gone. What the AI picked for a question, where it
 // would end the lesson: 'answer', the question is answered instead; 'ask', it could be a wish (「可以出去玩嗎」): she asks first. All else: 'run'.
 const ENDS_LESSON = new Set(['play_on', 'restart', ...COURSES.map((_, i) => `course_${i + 1}`)].map(code => AI_PHRASE[code]));
+// 「我今天有點累，想聊聊天」 was 離開瑜伽館 too (issue 2779, both phones, each time): who wants to talk, or says how they feel, is answered, unless they name going out.
+const TALKS = /聊|陪(?:我|伴)|[說说講讲]{1,2}[話话]|[談谈][心天]|累|心情|[煩烦]|[難难]過|[壓压]力|想哭|寂寞|孤[單单]/, GOES = /出去|出門|出门|小[鎮镇]|[離离][開开]|外面|走走|散步|逛|娛樂|娱乐|去玩|[換换](?:成|到|一)|[從从][頭头]|重新[開开]始/;
 export function aiPickFor(text, phrase) {
   if (!ENDS_LESSON.has(phrase)) return 'run';
   const said = String(text);
+  if (TALKS.test(said) && !GOES.test(said)) return 'answer';
   if (/[什怎][麼么]|為何|为何|[哪誰谁]|多[久少長长]|[適适]合|有[沒没]有|[會会是]不[會会是]|差[別别]|幾|几/.test(said)) return 'answer';
   return /[嗎吗呢？?]|可不可以|能不能|好不好|要不要/.test(said) ? 'ask' : 'run';
 }
