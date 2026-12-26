@@ -67,7 +67,7 @@ the lesson asks nothing of legs or chest, so long legs or a phone to one side ar
 - Whom a pose may hurt, and what to do instead, is the line's first text (5 s), before the arms are up or the chest turns: 「肩頸傷、高血壓：手放胸前，不要舉過頭」, 「先諮詢醫師：孕期、骨質疏鬆」.
 - 「不要舉過頭」 (站姿上舉伸展, 左右單手上舉, 晨光山式): an arm anywhere from about level (60° from the body) up where hers is overhead is right too (`underHead`); bent or hanging is still told.
 - In a fold the arms are not compared (they hang, or rest on the legs or the floor), and in an `anyDepth` lesson the hips go by the 3D fold, not by the flat picture (in the deep fold too, when the knees are hidden).
-- A folded or squatting person is about half as tall in the same place: the "too small" gate is 0.2 of the picture for them, 0.35 standing.
+- A folded or squatting person is about half as tall in the same place: the "too small" gate is 0.16 of the picture for them, 0.26 in a wide stance or a lunge, 0.2 on the floor and 0.35 standing, so who was large enough standing is not asked to step nearer in the hold.
 - Floor lessons, filmed from the side, use none of these, only what their own words allow (`floorBody`): the cobra's chest anywhere from about 6 cm off the mat to her high one, whichever she shows, bent knees in the downward dog, a towel in the child's pose. Whoever is not down on the mat yet is told only how to get there.
 - While the body bends forward, turns, or the hands point at the camera, the flat-picture arm, elbow, side-bend and arm-symmetry checks rest, and the 0–9 match uses these measures instead.
 - The framing gate does not ask a bent person to face the phone because their torso looks short (`bent`), and a turned person is judged by hip width (`turned`).
@@ -95,7 +95,7 @@ One correction at a time (`pose-compare.js`): what is wrong for the whole pose f
 
 | Part | Told when it is off by more than | Once told |
 | --- | --- | --- |
-| A joint | 16° (`CLOSE`) | it stays the one told until another is 8° further off (`STAYS`) |
+| A joint | 16° (`CLOSE`); an arm to be level 6° more upward (`BROAD`: broad shoulders read higher) | it stays the one told until another is 8° further off (`STAYS`) |
 | A part of the whole body (squat, turn, side bend, feet) | 8 after its allowance (`CLOSE_WHOLE`) | it must come 4 closer to be right (`LEAVES`) |
 
 Whoever has their back to the phone is asked to turn round, and nothing is judged. A lesson's own words widen the limits (`bodyTarget` in `pose-body.js` reads 「放胸前」, 「扶牆」, 「減少深度」, 「不要舉過頭」 and the like): changing the words changes what is told.

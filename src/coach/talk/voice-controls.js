@@ -66,6 +66,9 @@ const unclear = raw => !sends(raw) && (NOT_CLEAR.test(spoken(raw)) || SEND_IT.te
 const ofPicture = raw => spoken(raw).replace(/^(?:教練|教练|luna|露娜)(?=我)/, '').replace(/我的?(?=[畫画]面|[螢萤屏]幕|[鏡镜][頭头]|相[機机])/, ''), OF_HER = /^(?!.*(?:我|救命)).*(?:她|他|教練|教练|luna|露娜|[鏡镜][頭头]|[頭头][髮发]|[畫画]面|[螢萤屏]幕|影像|相[機机]|[貓猫狗])/;
 /** The next sentence is still the report's line: not when it is a cry for help or 「停」, which count as ever; the sentence whole, dropReport() then (voice-panel.js onText). */
 export const reportWaits = (raw, now = Date.now()) => reportPending(now) && (!reportNote && OF_HER.test(ofPicture(raw)) || !hurts(raw) && !unwell(raw) && classifyUtterance(raw) !== 'pause') && (!reportNote || sends(raw) || !reportTold && unclear(raw) || NO_REPORT.test(normalize(raw)) || new RegExp(`^(?:${REPORT})`).test(normalize(raw)));
+const NO_FAULT = /^(?:[喔哦啦吧]|一?[個个]?(?:問題|问题|錯誤|错误))+$/; // 「回報問題喔」, 「回報一個問題」: nothing told yet
+/** 「回報問題，她的手怪怪的」「回報問題，太快了」 in one breath: a fault, not the person ill or a wish. With 「我…」 or a bare 「膝蓋怪怪的」 she stops for them. */
+export const reportsFault = raw => { const line = normalize(raw).match(new RegExp(`^(?:${REPORT})(.+)$`))?.[1]; return Boolean(line) && !NO_FAULT.test(line) && !NO_REPORT.test(line) && (OF_HER.test(ofPicture(line)) || !hurts(line) && !unwell(line) && classifyUtterance(line) !== 'pause'); };
 export const dropReport = () => { reportAskedAt = 0; reportNote = ''; reportTold = false; };
 export const reportPending = (now = Date.now()) => Boolean(reportAskedAt && now - reportAskedAt < 30000);
 const reportLine = raw => String(raw || '').replace(new RegExp(`^[\\s\\S]*?(?:${REPORT})[\\s，,。：:、]*`), '').trim().slice(0, 80);
@@ -82,7 +85,7 @@ export function classifyControl(raw, now = Date.now(), { exact = false /* as cla
   }
   const report = text.match(new RegExp(`^(?:${REPORT})(.*)$`));
   if (report && report[1] && NO_REPORT.test(report[1])) return { op: 'report-cancel' };
-  if (report) return report[1] && !/^(?:[喔哦啦吧]|一?[個个]?(?:問題|问题|錯誤|错误))+$/.test(report[1]) ? { op: 'report', note: reportLine(raw) } : { op: 'report-ask' };
+  if (report) return report[1] && !NO_FAULT.test(report[1]) ? { op: 'report', note: reportLine(raw) } : { op: 'report-ask' };
   if (!text || text.length > 30) return null;
   // The menu's Full Class (issue 2536), the button's own press.
   if (whole(text, `(?:開始|开始|上|來|来|start|${ON})?(?:一個|一个)?${FULL}`)) return { op: 'full-class', on: true };
@@ -152,7 +155,8 @@ export function runControl(command, { document: doc, dispatch, getState, inLevel
     // turned the wish over: 「打開相機」 turned it off.
     if (command.id === 'camera-toggle' && camera && control.dataset?.look) {
       if (control.dataset.look === (command.value ? 'on' : 'off')) return `${command.label}已經是${command.value ? '開啟' : '關閉'}的。`;
-      camera(command.value); return `好，${command.value ? '開啟' : '關閉'}${command.label}。`;
+      const heard = !command.value && $('mic-toggle')?.getAttribute('aria-pressed') === 'true';
+      camera(command.value); return heard ? '好，關閉相機，麥克風也一起關了。要再用說的，請按「相機」。' : `好，${command.value ? '開啟' : '關閉'}${command.label}。`; // the microphone goes with the camera (issue 1428)
     }
     const on = command.kind === 'checkbox' ? control.checked : control.getAttribute('aria-pressed') === 'true';
     // 「取消靜音」「可以說話了」: she is to be heard again, whichever switch had silenced her. 「帶練語音已經是開啟的」 was written while nothing sounded.

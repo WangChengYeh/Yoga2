@@ -177,7 +177,7 @@ export function bodyMetrics(world, { points = null, aspect = 1, standing = null,
       // Hidden behind the other leg (inside the picture, not seen): not in front either.
       if (!bends.length && inView(points, other) && points[ankle].y < 1) bends.push(0);
     }
-    if (bends.length) out[`${target.frontKnee.side}Knee`] = 180 - Math.max(0, Math.min(110, Math.max(...bends)));
+    if (bends.length) out[`${target.frontKnee.side}Knee`] = 180 - Math.max(0, Math.min(110, Math.max(...bends, target.frontKnee.wide || bends.length < 3 ? 0 : bends.reduce((a, b) => a + b, 0) / 1.7 /* the phone a little to one side: each of the three reads a full step as half of it, all of them together */)));
   }
   // Knees caving in (the pose review, 2026-12-21: not caught in squats and the warriors). From the front: a squat's knees
   // closer together than its ankles (kneesIn: 1 − knees' gap over ankles' gap, 0 when the knees are over the feet);

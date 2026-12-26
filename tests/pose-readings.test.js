@@ -63,3 +63,7 @@ test('issue 2150: in a twist the chest turned with both hands round to that side
   const twist = (way, ...a) => bodyMetrics(null, { points: at(...a), target: { twist: way, knee: null, fold: null } }).twist;
   for (const way of [1, -1]) { assert.ok(way * twist(46 * way, 0, .07 * way, [.35 * way, .1 * way]) > 23, 'hands round'); assert.ok(way * twist(46 * way, 0, .07 * way, [.15, -.15]) < 1, 'a hand on each side'); assert.ok(way * twist(46 * way, 0, 0, [.3 * way, .3 * way]) < 1, 'hands alone are no turn'); }
 });
+// 阿中's build, read by the pose model: broader shoulders, and longer legs, than Luna's.
+test('issue 2150: a broad person is right too: 戰士一式 with the phone 12 degrees aside, level arms from a low phone, 戰士二式 from where standing was near enough', () => {
+  const mine = readings.filter(r => r.from.startsWith('2150 broad')); assert.equal(mine.length, 3); for (const r of mine) { const j = judged(r); assert.equal(j.status, 'matched', `${r.from} ${r.lesson}: ${j.said ?? j.message}`); assert.ok(j.score >= HOLD_AT); }
+});
