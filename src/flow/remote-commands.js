@@ -65,7 +65,7 @@ const GROUPS = [
   ]],
   ['選單和畫面', [
     ['open_menu', '打開選單（教練會停下來等）。', none], ['close_menu', '關上選單。', none],
-    ['start_tour', 'Tour：從第 1 關每一關走一次。', none], ['stop_tour', '停止 Tour。', none],
+    ['start_tour', 'Tour：從第 1 關開始，有課的關各走一次（Cosplay 館這種沒有課的不去）。', none], ['stop_tour', '停止 Tour。', none],
     ['start_full_class', 'Full Class：在瑜伽館一堂接一堂上完每堂課（選單裡的同一個名字；以前叫 Yoga）。', none], ['stop_full_class', '停止 Full Class。', none],
     ['get_settings', '選單裡全部的設定：名稱、現在的值、可以選哪些、是什麼。', none],
     ['set_setting', '改一個設定，跟使用者自己改一樣；會不會記住，看 get_settings 的 remembered（false：換課程或重新打開 App 就回到原來的）。name 和 value 用 get_settings 裡的；開關是 on、off。', takes({ name: { type: 'string', enum: Object.keys(SETTINGS) }, value: { type: 'string', minLength: 1, maxLength: 20 } })],
