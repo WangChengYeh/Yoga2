@@ -142,7 +142,7 @@ function phone(answer,{app='',saved=new Map(),behind=false /* Android: the page 
  const document={hidden:false,getElementById:node,addEventListener:(type,fn)=>events[type]=fn},store=key=>mediaWishStore(()=>({getItem:k=>saved.get(k)??null,setItem:(k,v)=>saved.set(k,v)}),key);
  let cam={phase:'idle',open:false},mic={phase:'off',active:false},pending=[];const said={}; // what the person answered, as the system keeps it
  const camera={get mediaStatus(){return cam;},start(){if(!said.camera||!behind)asked.push('camera');cam={phase:'requesting',open:false};return new Promise(done=>pending.push(['camera',a=>{cam=a==='yes'?{phase:'active',open:true}:{phase:'error',open:false,error:'NotAllowedError'};done();}]));},stop(){cam={phase:'idle',open:false};}};
- const voice={get mediaStatus(){return mic;},enableListening(){if(!said.mic||!behind)asked.push('mic');mic=behind?{phase:'listening',active:true,asking:true}:{phase:'starting',active:false};pending.push(['mic',a=>{mic=a==='yes'?{phase:'listening',active:true}:{phase:'error',active:false,denied:true};c?.refresh();}]);},disableListening(){mic={phase:'off',active:false};},notice(text){told.push(text);}};
+ const voice={get mediaStatus(){return mic;},enableListening(){if(!said.mic||!behind)asked.push('mic');mic=behind?{phase:'listening',active:true,asking:true}:{phase:'starting',active:false};pending.push(['mic',a=>{mic=a==='yes'?{phase:'listening',active:true}:{phase:'error',active:false,denied:true};c?.refresh();}]);},disableListening(){mic={phase:'off',active:false};},notice(text){told.push(text);c.refresh();/* her line changes the voice's state */}};
  c=setupDefaultMedia({document,camera,voice,wishStore:store('w'),micStore:store('m'),setInterval:()=>null});
  const settle=async()=>{while(pending.length){const now=pending;pending=[];
   // Android: the questions are on the screen and hide the page; camera and listening stop (pose-panel.js, voice-panel.js away) and nobody hears the answers. Back in
@@ -189,4 +189,9 @@ test('issues 1588, 2774: the system asks no more: in the Android app the button 
 test('issue 2150: refused before, the button pressed again in a browser: she says that it is not allowed and where to allow it; not for the 「不允許」 itself, nor where the app opens the settings',async()=>{
  let say='no';const w=phone(()=>say);try{await w.settle();assert.deepEqual(w.told,[]);say='silent';await w.tap('camera-toggle');assert.match(w.told.join(),/^相機還沒有允許。在瀏覽器.*，再按一次。$/);say='no';w.told.length=0;await w.tap('camera-toggle');assert.deepEqual(w.told,[],'the question was on the screen, and answered');}finally{w.done();}
  say='no';const p=phone(()=>say,{app:'android'});try{await p.settle();say='silent';await p.tap('camera-toggle');assert.deepEqual(p.told,[]);}finally{p.done();}
+});
+test('issue 2150: the reason is said once; the camera alone refused, the microphone\'s button says that it wants the camera, and in the app opens the settings',async()=>{
+ let say=w=>w==='camera'?'no':'yes';const w=phone(x=>say(x));try{await w.settle();say=x=>x==='camera'?'silent':'yes';await w.tap('camera-toggle');assert.equal(w.told.length,1,w.told.join());w.told.length=0;
+  await w.tap('mic-toggle');assert.equal(w.told.length,1);assert.match(w.told[0],/^麥克風要開著相機才會聽。相機還沒有允許。/);}finally{w.done();}
+ say=x=>x==='camera'?'no':'yes';const p=phone(x=>say(x),{app:'android'});try{await p.settle();say=x=>x==='camera'?'silent':'yes';await p.tap('mic-toggle');assert.deepEqual(p.opened,[1]);assert.deepEqual(p.told,[]);}finally{p.done();}
 });

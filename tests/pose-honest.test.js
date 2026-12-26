@@ -79,3 +79,8 @@ test('issue 2614: the two numbers at the top are a red X each while the pose is 
   show({ inFrame: 9, match: 8 }); assert.deepEqual(both(), [['9', 'good'], ['8', 'good']]); assert.match(els['pose-digits'].said, /0 到 9/);
   assert.match(readFileSync(new URL('../src/style.css', import.meta.url), 'utf8'), /data-level=wrong\]\{color:#c8102e\}/);
 });
+test('issue 2150: 手臂旋轉 with the arms hanging has no score, anywhere on her circle is right; a reading that had to be put right gets no X', () => {
+  const hang = m => { for (const s of ['left', 'right']) Object.assign(m[s], { arm: .3, forearm: .3, depth: .06, forearmDepth: .06 }); return m; };
+  const down = full('arm-circles', { change: hang }); assert.match(down.worst.say, /抬高一點/); assert.equal(down.wrong, true); assert.equal(full('arm-circles').wrong, false);
+  let now = 0, ev; const id = 'y1-warrior-2', c = createPoseCompare({ now: () => now }); for (; now <= 2500; now += 500) { const { data, frame, coach } = see(id, { t: holdMid(id, 0), change: still, at: now }); ev = c.update(data.landmarks[0], coach, id, now, ASPECT, now, false, true, bodyNow({ ...data, mended: true }, frame, { aspect: ASPECT })); } assert.equal(ev.wrong, false); assert.equal(ev.held, 0);
+});

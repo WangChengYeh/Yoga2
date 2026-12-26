@@ -69,7 +69,10 @@ export function observePose(poses, frame, { playing = false, practising = playin
   if (!required.every((index) => visible(points?.[index]))) {
     // A joint the model places outside the picture is not seen (seen.js); the body is cut off there, so 'cropped'.
     const outside = required.some((index) => { const p = points?.[index]; return p && !visible(p) && Number.isFinite(p.visibility) && p.visibility >= .65 && (p.x < 0 || p.x > 1 || p.y < 0 || p.y > 1); });
-    const hint = framingHint(points, required, visible, side); return { ...result(outside ? 'cropped' : 'uncertain', hint.message, 'setup'), step: hint.step, parts: hint.parts };
+    const hint = framingHint(points, required, visible, side);
+    // Going down into a forward bend, or up from it, her own arms hide the legs for a moment: no word about the light over 「慢慢起身」. In the hold it is said.
+    if (!side && practising && !frame.complete && hint.step === 'light' && feedbackWindow(frame).endsWith('transition') && required.every(index => index >= 25 || visible(points?.[index]))) return result('transition', '目前是動作銜接，先跟著教練，停留時再觀察。');
+    return { ...result(outside ? 'cropped' : 'uncertain', hint.message, 'setup'), step: hint.step, parts: hint.parts };
   }
   if (required.some((index) => atEdge(points[index]))) { const hint = edgeHint(points, required, side); return { ...result('cropped', hint.message, 'setup'), step: hint.step, parts: hint.parts }; }
   const shoulder = midpoint(points[11], points[12]), hip = midpoint(points[23], points[24]);

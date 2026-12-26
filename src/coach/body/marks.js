@@ -12,7 +12,7 @@ import { bonesOf } from '../../show-kit/bones.js?v=0.20.117';
 export const LIMBS = Object.freeze({ LeftHand: 'LeftHand', LeftHandMiddle1: 'LeftHand', RightHand: 'RightHand', RightHandMiddle1: 'RightHand', LeftFoot: 'LeftFoot', LeftToeBase: 'LeftFoot',
   RightFoot: 'RightFoot', RightToeBase: 'RightFoot', LeftLeg: 'LeftLeg', RightLeg: 'RightLeg', Hips: 'Hips', Spine2: 'Spine2', Head: 'Head' });
 /** A circle's radius (m) when it carries all of her; one carrying less than LOAD_AT % is not drawn. */
-export const LOAD_RADIUS = .175, LOAD_AT = 3, MUSCLE_AT = 11, MUSCLE_GONE = 5;
+export const LOAD_RADIUS = .175, LOAD_AT = 3, MUSCLE_AT = 11, MUSCLE_GONE = 5, SAME_SIDES = 3 /* percent: left and right this near each other do the same */;
 export const radiusOf = (percent) => LOAD_RADIUS * Math.sqrt(Math.max(0, percent) / 100);
 /** { limb: { at, percent } } from a result of simulate(); none while she lies folded on her own legs (simulator.js simulate). */
 export function loadPoints(result) {
@@ -32,6 +32,9 @@ export function workingMuscles(result, lit = () => false) {
     if (m.percent < MUSCLE_GONE || !REGIONS[m.muscle]) continue;
     for (const side of m.joint.startsWith('左') ? ['Left'] : m.joint.startsWith('右') ? ['Right'] : ['Left', 'Right']) { const k = `${side} ${m.muscle}`; if (m.percent >= (m.muscle === '脛前肌' ? 24 : MUSCLE_AT) || lit(k)) out[k] = Math.max(out[k] || 0, Math.min(100, m.percent)); }
   }
+  // Both sides do the same and one of them only glows on from before (a step out of the show had loaded that leg): it goes out with the other.
+  const now = k => (result?.muscles || []).reduce((most, m) => (k.endsWith(` ${m.muscle}`) && (k.startsWith('Left') ? !m.joint.startsWith('右') : !m.joint.startsWith('左')) ? Math.max(most, m.percent) : most), 0);
+  for (const k of Object.keys(out)) { const other = k.startsWith('Left') ? k.replace('Left', 'Right') : k.replace('Right', 'Left'); if (out[k] < MUSCLE_AT && !(other in out) && out[k] - now(other) < SAME_SIDES) delete out[k]; }
   return out;
 }
 
