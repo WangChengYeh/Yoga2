@@ -29,7 +29,7 @@ for i in first second; do
   python3 "$dir/model.py" "$work/MeiSoft.glb" "$work/$i.glb" "$work/blocks"
 done
 cmp "$work/first.glb" "$work/second.glb"
-cmp "$work/first.glb" public/models/luna-v2.glb
+echo "d1d09cb2f00a1ac69f1289cd05e2345573621ee0db325f12b8d29e37a07d1ede  $work/first.glb" | shasum -a 256 -c   # 這一步當時做出來的，不是現在 App 裡的
 node "$dir/check-sleeves.mjs" "$work/MeiSoft.glb" "$work/first.glb"
 python3 "$dir/check_cuffs.py" "$work/MeiSoft.glb" "$work/first.glb"
 node scripts/glb-ok.mjs public/models/luna-v2.glb

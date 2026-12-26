@@ -21,7 +21,7 @@ for i in first second; do
   python3 "$d/build_top.py" "$work/source.glb" "$work/$i.glb" "$work/blocks"
 done
 cmp "$work/first.glb" "$work/second.glb"
-cmp "$work/first.glb" public/models/luna-v2.glb
+echo "5ab123154695d9107ee82234fadb079c37b7102ee781db2636cea69b7114f6a7  $work/first.glb" | shasum -a 256 -c   # 這一步當時做出來的，不是現在 App 裡的
 python3 "$d/check_shoulders.py" "$work/source.glb" "$work/first.glb"
 node "$d/check-collar.mjs" "$work/source.glb" "$work/first.glb"
 node "$prev/check-sleeves.mjs" "$work/source.glb" "$work/first.glb"

@@ -11,7 +11,7 @@ These are the tools that make it and look at it. What "OK" means for the result 
 | `compare_views.py` | How far Luna's chin is from the two AI pictures she was made after, in mm, with limits (`match-limits.json`) and a record (`luna-match.json`) no new Luna gets in without; and pictures one above the other. |
 | `face_depth.py` | How deep Luna's face is, in mm: a map from the front and four cuts from above, beside the build before and an average person (`canonical_face_model.obj`). Run for every new Luna (docs/GLB_CHANGE.md, step 5, number 9). |
 | `look20.py` | Luna as a woman of 20: small changes of the face's texture and shape, every amount a setting. |
-| `same_but.py` | Compares two builds part by part and says what changed: the rig, weights, UVs, body, hair, nose, eyes and mouth must not (Fail), the rest is listed. |
+| `same_but.py` | Before and after, for any edit: compares two builds part by part. After a face edit the rig, weights, UVs, body, hair, nose, eyes and mouth must be the same (Fail), the rest is listed; another edit names with `--may` what it was meant to change. |
 | `outlines.py` | Reads outlines and lays a picture on ours; used by the two above. |
 | `mouth_open.py` | Gives a coach GLB its mouth (issue 1347: 「需要對嘴、不一定要露牙」): one morph target, `mouthOpen`, the lower jaw turned down about its hinge below the lips' line, which it finds from the face texture. No teeth are added. Stored sparse. `src/coach/watch/mouth.js` opens it with each syllable she says. |
 | `teeth.py` | Gives a coach with `mouthOpen` the photo's own teeth in 3D (issue 1347: 「照片牙做成立體牙片」): two pieces of the face's skin in the mouth's opening, wearing the photo, cut where the teeth end; the upper teeth stay, the lower lip opens with the jaw; the skin behind is painted the mouth's dark. Run after `mouth_open.py`: `python3 tools/coach-glb/teeth.py in.glb out.glb`. |
@@ -24,6 +24,34 @@ These are the tools that make it and look at it. What "OK" means for the result 
 | `lip_patch.py` | Draws her closed lips again (issue 1534: 「Luna 嘴不是很好看」, a jagged line where they met and her mouth's inside at the corners): her closed mouth is drawn from the front from her own textures, the lips' line laid onto one smooth curve ending in her mouth's corners, the corners painted over, a soft crease drawn; the picture goes into a free place of her face's texture and a thin sheet (`LipPatch`, Head's material) carries it just in front of her face, brought out by `mouthClosed` only (folded inside her head at rest). Last step; built again, the sheet is drawn again. |
 | `viewer.html` | A page that shows a GLB in the app's own poses from any angle and hands the pictures to `recv.py`. For looking at a build before it is released. |
 | `recv.py` | Receives the viewer's pictures and writes them to `./look/`. |
+
+## 哪個資料夾是現在的
+
+App 裡的 Luna 是從上往下一步一步做出來的，最後一列就是現在的。每個資料夾只有那一步的程式和當時的紀錄：裡面的圖和數字是**那一版**的，不是現在的。現在的數字看 `luna-outline.json`、`luna-match.json`。要改 Luna，從最後一列的「做出來」（就是 `public/models/luna-v2.glb`）開始，做法見 [GLB_CHANGE.md](../../docs/GLB_CHANGE.md)。
+
+| | 資料夾或程式 | 改了什麼 | 在哪裡合併 | 從 | 做出來 |
+|---|---|---|---|---|---|
+| 歷史 | `luna_studio` | 臉、髮型、衣服的整理 | #1827 | `ddac7c35` | `4deea48a` |
+| 歷史 | `lunar_texture.py` | 短褲接縫、髮際、換裝用的貼圖 | `03f613ea7` | `41c2b1d5` | `f60bbdd8` |
+| 歷史 | `luna_mira` | 臉和說話的嘴形 | #2132 | `f60bbdd8` | `078cb7a6` |
+| 歷史 | `luna_aurora` | 臉的弧線、髮絲、眼睛 | #2132 | `078cb7a6` | `9f41488e` |
+| 歷史 | `luna_petal` | 輪廓和牙齒 | #2132 | `9f41488e` | `deb16b6a` |
+| 歷史 | `luna_willow` | 後面的頭髮和髮際 | #2174 | `deb16b6a` | `e3ef2c14` |
+| 歷史 | `luna_mei` | 臉、虹膜、微笑 | #2196 | `e3ef2c14` | `e0a2f244` |
+| 歷史 | `luna_mei_soft` | 眼窩、臉頰、下巴 | #2207 | `e0a2f244` | `dc60b4f4` |
+| 歷史 | `luna_mei_2179` | 袖口、褲管、牙齒的顏色 | #2218 | `dc60b4f4` | `d1d09cb2` |
+| 歷史 | `luna_top_2222` | 上衣背後和領口 | #2222 | `d1d09cb2` | `5ab12315` |
+| 歷史 | `luna_chin_2230` | 整個頭照三張圖 | #2230 | `5ab12315` | `6bc96203` |
+| 歷史 | `luna_legs_2232` | 雙腿 | #2273 | `6bc96203` | `ebd6efd2` |
+| 歷史 | `luna_cheek_2230` | 臉頰、瀏海、圓臉 | #2377 | `ebd6efd2` | `cdc17c3e` |
+| 歷史 | `luna_relief_2371` | 下巴加寬 | #2466 | `cdc17c3e` | `44ac1edf` |
+| 歷史 | `luna_fibres_2371` | 髮絲、小腿、下巴底下 | #2466 | `44ac1edf` | `f3fdd0dd` |
+| 歷史 | `luna_jaw_2371` | 下顎弧線、睫毛 | #2480 | `f3fdd0dd` | `42e3292a` |
+| 歷史 | `luna_arc_2371` | 閉嘴的下顎、睫毛尖 | #2484 | `42e3292a` | `c4e761cb` |
+| 歷史 | `luna_light_2371` | 仰視時兩頰的明暗 | #2522 | `c4e761cb` | `639516ca` |
+| **現在** | `luna_contour_2371.py` | 閉嘴時臉頰到下巴的線 | #2576 | `639516ca` | `5b4f7b09` |
+
+指紋是 SHA-256 的前 8 碼，全部的在 `public/models/luna-source.json`。`speaking_2223` 是阿中和阿橘的，不是 Luna 的。
 
 ## Build the coach
 

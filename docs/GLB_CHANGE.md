@@ -12,7 +12,7 @@ git clone https://github.com/WangChengYeh/Yoga2 && cd Yoga2
 git fetch origin main
 git switch -c <claude 或 codex>/<這次改什麼> origin/main
 npm ci                                       # 會裝 jpeg-js：慢的檢查要用它解貼圖
-python3 -m pip install numpy scipy Pillow opencv-python matplotlib
+python3 -m pip install numpy scipy Pillow opencv-python matplotlib jpeglib
 ```
 
 要有 Chrome（出圖檢查用）。找不到時設 `CHROMIUM_BIN=<Chrome 的路徑>`。
@@ -43,6 +43,8 @@ python3 -m pip install numpy scipy Pillow opencv-python matplotlib
 - `modifications` 最後加一條：日期、人說的原話、改了什麼（附改前改後的數字）、用哪支程式做的。
 
 已上線的 Luna 如有分段製作，保留原有的 `build` 和每段的來源指紋。依序在 `mira_finish`、`aurora_finish`、`petal_finish`、`willow_finish` 後接上新步驟，記下輸入指紋和能重做的指令。不要把需要上一版特定網格的步驟拿到原始模型上執行。
+
+`tools/coach-glb/README.md` 的「哪個資料夾是現在的」加一列，原來那一列改成「歷史」。
 
 接著跑：
 
@@ -91,7 +93,17 @@ python3 tools/coach-glb/luna_chin_2230/lip_cover.py public/models/luna-v2.glb
 python3 tools/coach-glb/teeth_rays.py public/models/luna-v2.glb
 ```
 
-只調臉時用 `same_but.py` 比對改前、改後的兩個檔案。用 `refit.py` 收唇片時，把這一步前後的兩個檔案交給同目錄的 `verify_refit.py`。改檢查程式後跑 `node --test tests/face-light.test.js` 和 `python3 tests/test_luna_checks.py`，會用暫存副本故意破壞各部位，確認能擋下來。
+**改前、改後一定要比**（每一版都用同一支，不用為這一版另寫 `verify`）：
+
+```bash
+git show origin/main:public/models/luna-v2.glb > before.glb
+python3 tools/coach-glb/same_but.py before.glb public/models/luna-v2.glb                      # 只改臉
+python3 tools/coach-glb/same_but.py before.glb public/models/luna-v2.glb --may 'mouthClosed POSITION' --may 'COLOR_0'   # 改別的：把打算改的寫出來
+```
+
+沒寫出來的改變就不過。骨架、權重、三角面、脖子的接縫不能用 `--may` 放行。寫了卻沒有改到，也不過。各資料夾裡的 `verify_*.py` 是那一步當時用的，綁著當時的 Luna。
+
+用 `refit.py` 收唇片時，把這一步前後的兩個檔案交給同目錄的 `verify_refit.py`。改檢查程式後跑 `node --test tests/face-light.test.js` 和 `npm run test:luna-tools`，會用暫存副本故意破壞各部位，確認能擋下來。
 
 第 7 項會把量到的輪廓寫進 `tools/coach-glb/luna-outline.json`，和模型放在同一個 PR。`npm run check` 會重新量 PR 裡的模型：沒有紀錄、紀錄是別的檔案、量到的不一樣、凹點不在眼睛、有折角，或臉改了卻沒附參考圖，就不過。
 

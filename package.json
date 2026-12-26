@@ -12,6 +12,7 @@
     "test": "node scripts/build-levels-index.mjs && node scripts/prepare-model.mjs && node scripts/unit-tests.mjs",
     "test:slow": "node scripts/prepare-model.mjs && node --test tests/slow/*.test.js",
     "test:photo-coach": "python3 -m unittest discover -s tests/slow -p test_photo_coach.py",
+    "test:luna-tools": "python3 -W ignore -m unittest tests/test_luna_checks.py",
     "check": "node scripts/check-syntax.mjs && npm test",
     "lint": "eslint .",
     "qa:voice-ai": "node scripts/run-voice-ai-qa.mjs",

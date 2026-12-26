@@ -20,8 +20,7 @@ python "$dir/model.py" Petal.glb Willow.glb ./groom
 python "$dir/model.py" Petal.glb repeat.glb ./groom
 cmp Willow.glb repeat.glb
 python "$dir/manifest.py" Petal.json Willow.glb Willow.json
-cmp Willow.glb public/models/luna-v2.glb
-cmp Willow.json public/models/luna-source.json
+echo "e3ef2c1402b6a133617e1f60d76d19b426d5b8ca2e4b7e65fb772078d6cc1f76  Willow.glb" | shasum -a 256 -c   # 這一步當時做出來的，不是現在 App 裡的
 node scripts/glb-ok.mjs Willow.glb
 ```
 

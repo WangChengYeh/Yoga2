@@ -26,8 +26,7 @@ python tools/coach-glb/luna_mira/build.py Iris.glb Luna-Mira.glb
 python tools/coach-glb/luna_mira/manifest.py Iris.json Luna-Mira.glb Mira.json
 python tools/coach-glb/luna_aurora/model.py Luna-Mira.glb Luna-Aurora.glb
 python tools/coach-glb/luna_aurora/manifest.py Mira.json Luna-Aurora.glb Aurora.json
-cmp public/models/luna-v2.glb Luna-Aurora.glb
-cmp public/models/luna-source.json Aurora.json
+echo "9f41488e3fe6550d2355b891f2fa12d08756faab33b2f71424d4cb44b7b038c5  Luna-Aurora.glb" | shasum -a 256 -c   # 這一步當時做出來的，不是現在 App 裡的
 node scripts/glb-ok.mjs Luna-Aurora.glb
 ~~~
 

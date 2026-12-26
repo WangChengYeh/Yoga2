@@ -8,7 +8,7 @@ Luna 的下巴、下顎線和脖子怎麼照人給的參考圖（正面、45°�
 
 - 三張同一個人、同一個姿勢、背景乾淨的圖：正面、45°、側面。三張都要有，少一個角度就會在那個角度出問題。AI 生的 45° 和側面圖要和新模型放在同一個 PR（[GLB_CHANGE.md](GLB_CHANGE.md) 第 5 節）；真人的照片不放進 repo。
 - 改之前的 GLB。擬合一定從「改之前」的模型開始；從已經改過的開始，只會算出剩下的一點點。
-- `pip install -r scripts/coach/requirements-face.txt scipy pillow`（讀臉部特徵點）和 Chrome。改臉型（`glb_edit.py`）還要 avatar_001 的 `body3d`。
+- `pip install -r scripts/coach/requirements-face.txt scipy pillow matplotlib jpeglib`（讀臉部特徵點）和 Chrome。改臉型（`glb_edit.py`）還要 avatar_001 的 `body3d`。
 
 ## 步驟
 
@@ -40,6 +40,7 @@ flowchart TD
   H -->|過| I[換進 app]
 ```
 
+- **動到哪些面**：頭、身體，和跟著嘴巴張開的那幾塊臉皮（嘴巴到下巴是分開的一塊），擬合和變形都用同一份名單（`glb_edit.py` 的 `jaw_surfaces`），在閉嘴的樣子上量。
 - **變形**：下巴和脖子附近一格一格（每 1 公分）的控制點，每點影響周圍約 1.6 公分，只往上下和前後移，不往左右，所以正面的臉寬不會被推開。左右對稱。
 - **固定的地方**：嘴唇、1.44 公尺以上的臉、領口以下。
 - **不准折**（`--bend`）：鄰近皮膚的移動量要接近，臉頰才不會凹一塊。

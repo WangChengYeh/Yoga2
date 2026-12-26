@@ -18,7 +18,7 @@ npm install --prefix tools/coach-glb/luna_mira --no-save --package-lock=false pn
 python tools/coach-glb/luna_mira/build.py Iris.glb Mira-A.glb
 python tools/coach-glb/luna_mira/build.py Iris.glb Mira-B.glb
 cmp Mira-A.glb Mira-B.glb
-cmp public/models/luna-v2.glb Mira-A.glb
+echo "078cb7a668c24b91dce90d7b07c8c38ffd718fbed0f2bfd0ac7325bd92dba6e7  Mira-A.glb" | shasum -a 256 -c   # 這一步當時做出來的，不是現在 App 裡的
 python tools/coach-glb/luna_mira/manifest.py Iris.json Mira-A.glb Mira.json
 node scripts/glb-ok.mjs Mira-A.glb
 ~~~

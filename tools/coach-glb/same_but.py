@@ -1,11 +1,15 @@
-"""Proof that a face edit left the rest of the coach alone.
+"""Proof that an edit changed what it was meant to change and left the rest of the coach alone: any two builds, before and after.
 
-    python3 tools/coach-glb/same_but.py before.glb after.glb [--report report.json]
+    python3 tools/coach-glb/same_but.py before.glb after.glb [--may "Body [0/1] positions" ...] [--report report.json]
 
 FAIL: something locked changed. WARN: allowed, but to be known. Exit 1 on failure.
+A face edit needs no --may. Another edit names what it was meant to change, by the words of the FAIL line (part of them is
+enough; only a change of a value can be allowed, never a skeleton, triangles turned over, a gap at the neck or a lost part).
+A --may that nothing needed is a FAIL too: the edit did not do what it says.
 """
 import argparse
 import json
+import re
 from pathlib import Path
 import sys
 
@@ -14,6 +18,9 @@ from scipy.spatial import cKDTree
 
 import glb_edit as E
 from weld_seam import read
+
+
+NEVER = re.compile(r'^(nodes|skins|animations|materials|textures|samplers|scenes|skeleton|mesh |--may|seam)|turned over|(JOINTS|WEIGHTS)_0|\] triangles$|\]$|count')
 
 
 def surface(before, after, name, label, triangles, say):
@@ -25,7 +32,8 @@ def surface(before, after, name, label, triangles, say):
             f'{moved.sum()} points moved, {largest:.2f} mm at most, lowest at {low:.3f} m')
     if name not in ('Head', 'Body'):
         say(not moved.any(), f'{label} positions', f'{moved.sum()} moved')
-        return
+        if not moved.any():
+            return
 
     def crosses(points):
         a, b, c = points[triangles].transpose(1, 0, 2)
@@ -158,14 +166,21 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('before')
     parser.add_argument('after')
+    parser.add_argument('--may', action='append', default=[], help='what the edit was meant to change, by the words of its FAIL line')
     parser.add_argument('--report')
     args = parser.parse_args()
-    rows = []
+    rows, used = [], set()
 
     def say(ok, name, value):
+        allowed = [] if ok is not False or NEVER.search(name) else [m for m in args.may if m in name]
+        used.update(allowed)
+        ok = None if allowed else ok
         rows.append(dict(result='WARN' if ok is None else 'ok' if ok else 'FAIL', check=name, value=value))
 
     compare(E.Glb(args.before), E.Glb(args.after), say)
+    for m in args.may:
+        if m not in used:
+            say(False, f'--may "{m}"', 'nothing there needed it')
     fail = sum(r['result'] == 'FAIL' for r in rows)
     warn = sum(r['result'] == 'WARN' for r in rows)
     for r in rows:
