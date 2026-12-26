@@ -389,14 +389,14 @@ export const tallyText = compared => compared ? `吻合 ${Math.round(compared.sc
 export function compareText(message, compared) {
   return compared ? `${message}（${tallyText(compared)}）` : message;
 }
-/** Two lines on an upright phone, the curve and all. */
+/** Two lines on an upright phone, the curve and all. 吻合平均: of what the average is (issue 2539: next to 在鏡頭 and 像教練 it was taken for them). */
 export function finishedText(done, name = '') {
-  return `${name ? `${name}做完` : '做完了'}：平均 ${done.average}%，最高 ${done.best}%，保持 ${done.held} 秒　${done.curve}`;
+  return `${name ? `${name}做完` : '做完了'}：吻合平均${done.average}%，最高${done.best}%，保持${done.held}秒　${done.curve}`;
 }
-/** The same for the big line at a course's end, all before 「保持」 on its first line: with a six-character name (站姿上舉伸展) the whole of it turned pages there, and the seconds and the curve were not seen. */
-export const finishedLine = (done, name = '') => finishedText(done, name).replace('做完：', '：').replace(/ /g, '');
+/** The same for the big line at a course's end, all before 「保持」 on its first line: with a six-character name (站姿上舉伸展) the whole of it turned pages there, and the seconds and the curve were not seen. Without the best, which the curve shows. */
+export const finishedLine = (done, name = '') => finishedText(done, name).replace('做完：', '：').replace(/，最高\d+%/, '');
 /** The same on the second line of the bar, as she comes out of the pose; without the name where it does not fit (devices/bars/hint.js). */
-export const finishedShort = (done, name = '') => [`${name}做完：平均 ${done.average}%，保持 ${done.held} 秒`, `做完：保持 ${done.held} 秒`];
+export const finishedShort = (done, name = '') => [`${name}做完：吻合平均${done.average}%，保持${done.held}秒`, `做完：保持${done.held}秒`];
 /** 像教練 (0–9) and the AI's worst part from the comparison (「也換成它的」): the score's tenths, the joint most off and its cue. */
 export function withCompare(scores, compared) {
   if (!compared) return { ...scores, match: 0, worst: null };

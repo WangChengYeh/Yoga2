@@ -29,7 +29,7 @@ const GROUPS = [
     ['list_commands', 'App 現在有哪些指令、各要什麼參數。App 更新後你的工具清單可能還是舊的：使用者要的事清單裡沒有，先看這裡，再用 do_steps 叫它。name：只看這一個的參數；不寫就是全部的名稱和說明。', takes({ name: { type: 'string', maxLength: 40 } }, [])],
   ]],
   ['看現在', [
-    ['get_state', '現在在哪裡、上課進度、速度、選單開著沒、教練有沒有在講話。', none],
+    ['get_state', '現在在哪裡、上課進度、速度、選單開著沒、教練有沒有在講話，還有左上角的兩個分數（scores：在鏡頭、像教練，都是 0 到 9；沒有就是現在沒有在量）。', none],
     ['is_speaking', '教練現在有沒有在講話（speaking），或有話排著要講（waiting）。你要出聲以前先問。', none],
     ['get_speech', '教練正在說的那一句、排著等說的、接下來一分鐘預計要說的（課程的口令、表演的台詞、計程車到站），各還有幾秒，和剛說過的幾句。要先準備下一步、或要避開她說話，看這個。aloud 是 false 就是沒出聲，字還是會在畫面上。', none],
     ['wait_for', `等一件事發生，一發生就回答，不用一直來問：${Object.entries(HAPPENS).map(([k, v]) => `${k} ${v}`).join('、')}。seconds：最多等幾秒；到時間還沒發生，happened 是 false。回答裡有 get_speech 的內容。`, takes({ what: { type: 'string', enum: Object.keys(HAPPENS) }, seconds: { type: 'number', minimum: 1, maximum: 20 } })],

@@ -74,10 +74,10 @@ test('issue 1837: a reading without the person lets their points go, not the sec
  const h=harness();try{
   const fb=()=>h.nodes.get('camera-feedback').textContent,held=()=>h.panel.diagnostics.compare.held,name=courseFrame(8).lesson.name;let t=0;
   for(let i=0;i<12;i++)h.send(t+=333);const was=held();assert.ok(was>3);
-  h.send(t+=333,{nobody:true});assert.doesNotMatch(fb(),/做完/);assert.equal(h.panel.scores.match,0);
+  h.send(t+=333,{nobody:true});assert.doesNotMatch(fb(),/做完/);assert.equal(h.panel.scores.match,0);assert.equal(h.panel.shownScores.match,0,'issue 2539: as it is shown');
   h.send(t+=20000);assert.equal(held(),was,'the time away is not held');for(let i=0;i<3;i++)h.send(t+=333);assert.ok(held()>was+.9&&held()<was+1.1,`it goes on: ${was} → ${held()}`);
   const all=held();h.send(t+=333,{nobody:true});h.setCourse(30);h.send(t+=333,{nobody:true});h.pause();h.send(t+=333);
-  assert.match(fb(),new RegExp(`^${name}做完：平均 \\d+%，最高 \\d+%，保持 ${all} 秒`),'the next move began while nobody was seen');
+  assert.match(fb(),new RegExp(`^${name}做完：吻合平均\\d+%，最高\\d+%，保持${all}秒`),'the next move began while nobody was seen');
  }finally{h.dispose();}
 });
 test('issue 1837: the last move of a course says its result when the course ends, and once',()=>{
@@ -85,7 +85,7 @@ test('issue 1837: the last move of a course says its result when the course ends
   const fb=()=>h.nodes.get('camera-feedback').textContent,first=courseFrame(COURSE_DURATION-10).lesson;let t=0;
   for(let c=COURSE_DURATION-10;c<COURSE_DURATION;c+=.333){h.setCourse(c);h.send(t+=333);}
   h.setCourse(COURSE_DURATION);h.pause();h.send(t+=333);
-  assert.match(fb(),new RegExp(`^${first.name}做完：平均 \\d+%`));
+  assert.match(fb(),new RegExp(`^${first.name}做完：吻合平均\\d+%`));
   const said=fb();h.send(t+=333);assert.equal(fb(),said);
  }finally{h.dispose();}
 });

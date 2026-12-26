@@ -8,7 +8,7 @@ import { mediaWishStore, MIC_KEY } from '../src/devices/platform/media-wish.js';
 
 const settle = () => new Promise(r => setTimeout(r, 5));
 /** A page of the app: storage and the native switches live over a load of it. */
-function page({ kept, native, call = () => false, sound = null, levels = () => null, visit }) {
+function page({ kept, native, call = () => false, sound = null, levels = () => null, visit, pose = () => null }) {
   const storage = { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v)), removeItem: k => kept.delete(k) };
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: storage });
   const nodes = new Map(), node = id => { if (!nodes.has(id)) nodes.set(id, { hidden: true, textContent: '', dataset: {}, on: {}, setAttribute() {}, getAttribute() {}, addEventListener(t, f) { this.on[t] = f; }, click() { this.on.click?.(); } }); return nodes.get(id); };
@@ -16,7 +16,7 @@ function page({ kept, native, call = () => false, sound = null, levels = () => n
   const looks = [], window = { webkit: { messageHandlers: { yoga2Remote: { postMessage: ask } } }, addEventListener() {}, setInterval: f => { looks.push(f); }, setTimeout, clearTimeout, sessionStorage: visit };
   const document = { hidden: false, defaultView: window, body: { classList: { toggle() {} } }, getElementById: node, addEventListener() {} }, cam = { open: false, phase: 'idle' }, mic = { active: false, phase: 'off' };
   const media = setupDefaultMedia({ document, wishStore: mediaWishStore(() => storage, undefined, false), micStore: mediaWishStore(() => storage, MIC_KEY), setInterval: () => null, camera: { mediaStatus: cam, async start() { cam.open = true; }, stop() { cam.open = false; } }, voice: { mediaStatus: mic, enableListening() { mic.active = true; }, disableListening() { mic.active = false; } } });
-  const said = [], remote = setupRemote({ document, window, version: '1', state: { ready: true, time: 0 }, dispatch() {}, lessonPanel: {}, menu: { open: false, close() {} }, levels, playMode: () => null, voice: () => ({ startAI: () => said.push('AI on'), stopAI: () => said.push('AI off') }), view() {}, draw: () => null, media: () => media, call, sound });
+  const said = [], remote = setupRemote({ document, window, version: '1', state: { ready: true, time: 0 }, dispatch() {}, lessonPanel: {}, menu: { open: false, close() {} }, levels, playMode: () => null, voice: () => ({ startAI: () => said.push('AI on'), stopAI: () => said.push('AI off') }), view() {}, draw: () => null, media: () => media, call, sound, pose });
   return { remote, media, cam, mic, said, window, looks };
 }
 const tell = async (p, name, on) => assert.equal((await p.remote.commands.call(name, on === undefined ? {} : { on })).ok, true, name);
@@ -98,4 +98,10 @@ test('issue 2532: restart_sound says what became of the sound, and moves no swit
   const restart = async () => (await p.remote.commands.call('restart_sound')); assert.equal((await restart()).data.music, 'playing');
   became = 'none'; assert.match((await restart()).text, /沒有要放的音樂/); became = 'stopped'; assert.match((await restart()).text, /點一下畫面/); call = true; assert.match((await restart()).text, /通話/); assert.deepEqual(turned, []);
   const before = asked; heard.music = false; assert.equal((await restart()).data.music, 'off_by_ai'); muted = true; const off = await restart(); assert.deepEqual(off.data, { coach: 'off', music: 'off' }); assert.match(off.text, /使用者自己關的/); assert.equal(asked, before, 'what is off is left off'); assert.deepEqual(turned, []);
+});
+
+test('issue 2539: the two numbers at the top left are in get_state by their names, 0 to 9, as the person reads them; not measured, null', async () => {
+  let shown = { inFrame: 5, match: 0 }; const p = page({ kept: new Map(), native: { wifi: true, cloud: false }, pose: () => ({ mediaStatus: { open: true }, shownScores: shown }) }); await settle();
+  const scores = async () => (await p.remote.commands.call('get_state')).data.scores; assert.deepEqual(await scores(), { in_frame: 5, like_coach: 0, of: 9, words: '在鏡頭 5（0 到 9），像教練 0（0 到 9）' });
+  shown = { inFrame: 0, match: null }; assert.deepEqual(await scores(), { in_frame: 0, like_coach: null, of: 9, words: '在鏡頭 0（0 到 9），像教練 —（0 到 9）' }); shown = null; assert.equal(await scores(), null);
 });
