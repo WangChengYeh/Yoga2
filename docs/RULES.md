@@ -11,7 +11,7 @@
 | Agent 1（Avatar agent） | iPhone、四個 App 共用的程式（瑜伽動作以外的 `src/`）、網頁版專屬的部分（網頁版才有的自訂、上傳、下載、網路 AI、社群）、測試、CI、文件；合併各 agent 的 PR；**只有它發版**（網頁版也是） | iPhone、iPhone／iPad 模擬器、Mac 版 App、這台 Mac 的瀏覽器（Chrome、Safari／WebKit，含手機大小）、GitHub 的雲端機器、Windows 的兩種測法 |
 | Agent 2 | Android 原生（`android/`）；兩支 Android 手機上的測試，網頁和 App 都是 | 兩支 Android 手機（OnePlus、Pixel 7，只有它用）、Android 模擬器 |
 | Agent 3 | **內容的正確**（人 2026-12-25：「Agent 3 就是負責內容的正確」）：人看到、聽到、跟著做的東西對不對。瑜伽動作：找可靠的教學資料，一個一個核對每個動作的進入、停留、離開、呼吸、口令、注意事項和三位教練的姿勢，修到對（`src/courses/`、`course-packs/`、姿勢的程式、[POSE_REVIEW.md](POSE_REVIEW.md)）。教練的模型（人 2026-12-25：「Agent 1 就是太忙，agent 3 幫忙GLB 的事」）：把要改的寫進 issue，新版照 [GLB_CHANGE.md](GLB_CHANGE.md) 檢查；**模型由 ChatGPT 改，Agent 3 不改；合併和發版是 Agent 1** | 這台 Mac 的瀏覽器，只用來看動作（`npm run test:pose-review`、`npm run test:pictures`）；不碰手機 |
-| ChatGPT | Luna 等教練的模型（GLB），改模型的流程和檢查工具；Cosplay 館把玩家照片做成 GLB 的那段主機程式（範圍見 `AGENTS.md`）。工作從標題有 `[ChatGPT]` 的 issue 來（第 20 條），自己檢查過才送 PR；**不合併、不發版** | 不碰手機，也不碰主機的啟動、網址和重開（那是 Claude 的） |
+| ChatGPT | **只做 3D GLB，和產生 GLB 的程式**（人 2026-12-26：「ChatGPT 只出 3D GLB 以及出3DGLB 的script」）：Luna 等教練的模型、做模型的程式（`tools/coach-glb/`）、Cosplay 館把玩家照片做成 GLB 的那段（範圍見 `AGENTS.md`）。說明文件、測試、檢查、參考圖和 App 都是我們的 agent 做。工作從標題有 `[ChatGPT]` 的 issue 來（第 20 條），自己檢查過才送 PR；**不合併、不發版** | 不碰手機，也不碰主機的啟動、網址和重開（那是 Claude 的） |
 | 主頻道的 Claude（統籌） | 找問題、分工、把要求寫清楚、品質最後把關；**不合併、不發版、不改 Luna 的模型** | 不碰手機 |
 
 怎麼合作（人 2026-12-25：「你怎么跟底下的 Cloud Code 的 agent 合作，你怎么跟 Chat GPT 合作，哦，没有合作就没有生产力呀」「主要在分工里怎么分工，没写哦」；語音辨識，Cloud Code 就是 Claude Code）：
@@ -70,7 +70,7 @@
     - **Claude 檢查沒過**：把哪一項、量到多少、門檻多少寫在內文最上面，球改回 ChatGPT；ChatGPT 另開新的 PR，舊的關掉，同一題只留一個開著的 PR。
     - **ChatGPT 有問題**寫在 issue 留言，由 Claude 改內文來回答；只有要做成什麼樣子才問人。人說的「可以」「重做」只有人自己能說，誰都不能替他登記。
     - **Agent 1 每 10 分鐘巡一次**：看球在 Claude 手上的 `[ChatGPT]` issue 和 ChatGPT 新開的 PR，看到就開始檢查，不等人通知。
-    - 只有真的要 ChatGPT 做的才加；改成別人做，標題就拿掉。
+    - 只有真的要 ChatGPT 做的才加，也就是 GLB 和產生 GLB 的程式；文件、測試、參考圖、App 不掛 `[ChatGPT]`（人 2026-12-26：「Cosplay 的參考圖不是ChatGPT 要修」）。一則裡兩種都有就拆開。改成別人做，標題就拿掉。
 21. **換教練的模型，兩邊都檢查過才合併**（人 2026-12-25：「从 ChatGPT 就应该要 check，然后 check 过了才可以上来。上来之后，你这边主端还是要再 check 一下，然后两边都过了就可以再进去」）：ChatGPT 送 PR 前自己先跑，結果附在 PR；PR 上 Agent 3 再跑一次；兩邊都過就由 Agent 1 直接合併，不等人點頭（沒全過，但比線上好、沒有壞掉的，也一樣：Agent 3 換好准許的那一格就請 Agent 1 合併發網頁版，做完說一聲，人 2026-12-26，做法在 [GLB_CHANGE.md](GLB_CHANGE.md)），合併後把前後對照圖給人看（人 2026-12-25：「之前说好要我点了，后来不是有改正吗？」）。ChatGPT 不自己合併；合併到 `main`，網頁就會換成新的。（主機程式的 PR 不在此限，照第 11 條。）跑哪些見 [GLB_CHANGE.md](GLB_CHANGE.md)。
 22. **重的工作，每個 agent 同時最多跑一個**（人 2026-12-25：「一个 agent 不能同时丢两个 make job」「两个 agent 各跑一个 job」）：自己的前一個跑完才開始下一個；不同的 agent 可以各跑一個。重的工作是：編譯或打包 App、開模擬器跑測試、完整測試（`scripts/release-test.mjs`）、姿勢圖和每個畫面的拍照。這台 Mac 只有 8 核、16 GB 記憶體，幾個重的疊在一起，負載曾到 54（2026-12-25 04:06）。
 
