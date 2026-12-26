@@ -4,8 +4,8 @@
 //   → { offered, on, can, cannot, paired, up, url, ais, problem, code, lasts }     can: true | false | null (not asked yet); cannot: why, in plain words
 // The host is asked nothing until the person looks at this choice ('cloud-look'). On: only as long as this tab is open, and only while it is in front. The key is in
 // this browser's storage, where another page of the same address could read it: it opens this line and nothing else, ends after 30 days unused, and 「全部登出、換 key」 ends it at once.
-import { hostHeaders } from './host.js?v=0.20.118';
-import { frontOf } from '../display/front.js?v=0.20.118';
+import { hostHeaders } from './host.js?v=0.20.119';
+import { frontOf } from '../display/front.js?v=0.20.119';
 
 const SITE = 'https://wangchengyeh.github.io', HOST = 'https://clad-unreached-thrill.ngrok-free.dev'; // as in CloudLink.swift: the key goes to no address read from a file
 const KEY = 'yoga2.web-line.key', ON = 'yoga2.web-line.on', MOST = 64 << 10, TOGETHER = 8, STILL = 25000, SILENT = 60000, WAITS = [1, 2, 5, 10, 30], ANSWER = 12000;
