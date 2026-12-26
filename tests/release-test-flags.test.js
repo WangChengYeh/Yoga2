@@ -47,10 +47,10 @@ test('issue 2429: three checks of the release test can fail', () => {
 test('issue 2429: the not-medical-advice line counts only when it is on the screen, with nothing over it', () => {
   const source = readFileSync('scripts/release-test.mjs', 'utf8').match(/const SAFETY_SEEN = `([\s\S]*?)`;/)[1];
   const seen = ({ words = '本 App 不是醫療建議。', loading = false, height = 20, cover = false } = {}) => {
-    let tick; const hint = { textContent: words, getBoundingClientRect: () => ({ x: 0, y: 100, top: 100, bottom: 100 + height, width: 300, height }), contains: (e) => e === hint }, over = { contains: () => false };
+    let tick; const hint = { style: { pointerEvents: 'none' }, textContent: words, getBoundingClientRect: () => ({ x: 0, y: 100, top: 100, bottom: 100 + height, width: 300, height }), contains: (e) => e === hint }, over = { contains: () => false };
     const window = {}, parts = { 'stage-hint-message': hint, loading: { hidden: !loading }, 'play-label': { textContent: '開始帶練' } };
-    new Function('window', 'top', 'document', 'innerHeight', 'setInterval', 'clearInterval', source)(window, window, { getElementById: (id) => parts[id], elementFromPoint: () => (cover ? over : hint) }, 800, (f) => { tick = f; return 1; }, () => {});
-    tick(); return window.__safetySeen;
+    new Function('window', 'top', 'document', 'innerHeight', 'setInterval', 'clearInterval', source)(window, window, { getElementById: (id) => parts[id], elementFromPoint: () => (cover || hint.style.pointerEvents !== 'auto' ? over : hint) }, 800, (f) => { tick = f; return 1; }, () => {});
+    tick(); assert.equal(hint.style.pointerEvents, 'none', 'put back as it was'); return window.__safetySeen;
   };
   assert.deepEqual(seen(), { line: '本 App 不是醫療建議。', button: '開始帶練' });
   for (const broken of [{ words: '開始' }, { loading: true }, { height: 0 }, { cover: true }]) assert.equal(seen(broken), undefined);

@@ -72,7 +72,7 @@ test('floor lessons: hands, knees and feet on the mat, nothing through it, each 
     assert.ok(Math.min(...lows) > -.005, `${lesson.id} ${t}s: nothing goes through the mat`);
     assert.ok(Math.min(...lows) < .01, `${lesson.id} ${t}s: she rests on the mat`);
     const hips = position(model, 'Hips');
-    assert.ok(Math.hypot(hips.x - restHips.x, hips.z - restHips.z) < .6, `${lesson.id} ${t}s: she stays over the mat`);
+    assert.ok(Math.hypot(hips.x - restHips.x, hips.z - (restHips.z - (coachMotionAt(lesson.id, t).floor?.on >= 1 ? pose.matBack() : 0))) < .6, `${lesson.id} ${t}s: she stays over the mat`);
   }
   const at = (id, n = 0) => { const l = ALL_LESSONS[id], [s, e] = l.holds[n]; pose((s + e) / 2, id, l.motion((s + e) / 2)); return (b) => position(model, b); };
   const lift = (p, b) => p(b).y - floor;

@@ -46,3 +46,10 @@ test('issue 2477: the AI has it in the hall, a level and the town, with the numb
   assert.match((await say('overview')).error, /只在小鎮/); inLevel = false; assert.equal((await say('overview')).ok, true); assert.deepEqual(log, [['camera', 'overview']]);
   assert.equal(REMOTE_TOOLS.filter(t => t.name === 'camera').length, 1); for (const action of REMOTE_TOOLS.find(t => t.name === 'camera').inputSchema.properties.action.enum) assert.equal((await say(action)).ok, true, action);
 });
+
+test('issue 2477: farther from as far as the town goes stays there: how far it goes had become less, and each 「拉遠」 came nearer (Pixel 7, 0.20.89: 90, 88, 82 m up)', () => {
+  const p = place(), high = () => ({ pos: [p.her.eyes.x, 90, p.her.eyes.z + 25], target: [p.her.eyes.x, 1.5, p.her.eyes.z] }), eyes = [p.her.eyes.x, p.her.eyes.y, p.her.eyes.z], far = [];
+  for (const goes of [92, 85, 78, 70]) { p.stage.stand(p.stage.laid(high(), eyes, { far: goes })); far.push(p.stage.round.distance); p.stage.hold({ closer: .7 }, now); }
+  p.stage.stand(p.stage.laid(high(), eyes, { far: 70 })); far.push(p.stage.round.distance); for (let i = 1; i < far.length; i++) assert.ok(far[i] >= far[i - 1] - .02, far.join(' '));
+  p.stage.hold({ closer: 1 / .7 }, now); p.stage.stand(p.stage.laid(high(), eyes, { far: 70 })); assert.ok(p.stage.round.distance < far.at(-1) * .75, 'nearer is nearer');
+});
