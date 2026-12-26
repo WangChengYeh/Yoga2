@@ -17,8 +17,8 @@ import { musicOf } from '../../scripts/building-sound.mjs';
 const root = fileURLToPath(new URL('../../', import.meta.url)), ID = 'api-example', DIRS = { level: 'levels', building: 'buildings', venue: 'venues', show: 'shows' };
 export const fixture = version => join(root, 'tests/fixtures/building-api', version);
 
-/** A copy of the app with the example on its map, made the way a person's AI makes one. done() removes it. */
-export async function townWithExample(version) {
+/** A copy of the app to build in: run(script, ...args) runs one of its commands. done() removes it. */
+export async function townCopy() {
   const dir = await mkdtemp(join(tmpdir(), 'yoga2-api-')), done = () => rm(dir, { recursive: true, force: true });
   try {
     for (const part of ['src', 'scripts', 'templates', 'tests', 'docs', 'public', 'packs', 'package.json', 'index.html', 'README.md', 'LICENSE', 'LICENSE-LUNA.md', 'THIRD_PARTY_ASSETS.md'])
@@ -30,6 +30,13 @@ export async function townWithExample(version) {
     // Without NODE_TEST_CONTEXT: with it, a test run started inside a test skips every file and still says it passed.
     const env = { ...process.env }; delete env.NODE_TEST_CONTEXT;
     const run = (...args) => { const r = spawnSync(process.execPath, args, { cwd: dir, encoding: 'utf8', env }); return { ok: r.status === 0, text: `${r.stdout}${r.stderr}` }; };
+    return { dir, run, done };
+  } catch (error) { await done(); throw error; }
+}
+/** That copy with the example on its map, made the way a person's AI makes one. */
+export async function townWithExample(version) {
+  const { dir, run, done } = await townCopy();
+  try {
     const made = run('scripts/new-building.mjs', ID, '介面範例'); if (!made.ok) throw new Error(`npm run new-building: ${made.text}`);
     for (const [file, folder] of Object.entries(DIRS)) await cp(join(fixture(version), `${file}.js`), join(dir, 'src', folder, `${ID}.js`));
     // Its sound: another show's, marked as made from this music, so that the test needs no ffmpeg.

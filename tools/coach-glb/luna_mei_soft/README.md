@@ -16,7 +16,7 @@ for name in a b; do
   python3 tools/coach-glb/luna_mei_soft/model.py "$work/Mei.glb" "$work/$name.glb"
 done
 cmp "$work/a.glb" "$work/b.glb"
-cmp "$work/a.glb" public/models/luna-v2.glb
+echo "dc60b4f4dbf741a45b37c9d55c868fda06d241154f4b2bd7a9a9cd6c5e06e304  $work/a.glb" | shasum -a 256 -c   # 這一步當時做出來的，不是現在 App 裡的
 node scripts/glb-ok.mjs "$work/a.glb"
 node --test tests/luna-eye-contour.test.js tests/stage-lighting.test.js
 node scripts/luna-contour.mjs "$work/Mei.glb" "$work/before"

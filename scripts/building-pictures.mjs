@@ -21,9 +21,10 @@ import { levelOrder } from '../src/coach/roam/level-layout.js';
 
 const id = process.argv[2], asked = (process.argv[3] || '').split(',').filter(Boolean).map(Number), level = levelOrder(LEVELS, CHAPTERS).find(l => l.show === id || l.venue === id || l.id === id);
 if (!level) { console.error(`No level shows ${id}`); process.exit(1); }
-const show = (await SHOWS[level.show]()).default, out = resolve('test-results/building', id); await rm(out, { recursive: true, force: true }); await mkdir(out, { recursive: true });
+const show = level.show ? (await SHOWS[level.show]()).default : {}, // show: null: straight to the lesson
+   out = resolve('test-results/building', id); await rm(out, { recursive: true, force: true }); await mkdir(out, { recursive: true });
 const parts = show.story?.parts || [], keys = show.story?.keys || [];
-const times = show.interactive ? [] : asked.length ? asked : [...new Set([...(parts.length ? parts.map((p, i) => +(((parts[i + 1]?.from ?? 30) - p.from) * .45 + p.from).toFixed(1)) : [2, 7, 12, 17, 22, 27]), ...keys.flatMap((k, i) => k.jump ? [+((keys[i - 1].t + k.t) / 2).toFixed(2)] : []).slice(0, 2)])].sort((a, b) => a - b);
+const times = !level.show || show.interactive ? [] : asked.length ? asked : [...new Set([...(parts.length ? parts.map((p, i) => +(((parts[i + 1]?.from ?? 30) - p.from) * .45 + p.from).toFixed(1)) : [2, 7, 12, 17, 22, 27]), ...keys.flatMap((k, i) => k.jump ? [+((keys[i - 1].t + k.t) / 2).toFixed(2)] : []).slice(0, 2)])].sort((a, b) => a - b);
 let sheet = '';
 const BUILDING = `<!doctype html><meta charset="utf-8"><body style="margin:0"><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script><script type="module">
 import * as THREE from 'three'; import { buildingFor } from '/src/flow/level-buildings.js';
@@ -72,7 +73,7 @@ try {
   await size(428, 800); await send('Page.navigate', { url: `${origin}/` }); await sleep(1500);
   if (!await run("return until(() => window.__yoga2Tools && window.__yoga2Levels && document.getElementById('loading')?.hidden, 90000)")) throw new Error('the app did not start');
   await run("T.call('set_play_mode', { on: true }); await until(() => L.state.phase === 'map', 30000); T.call('camera', { action: 'overview' }); await wait(2500);"); await snap('town');
-  if (!await run(`T.call('go_level', { number: ${level.number} }); return until(() => L.drivesCoach(), 150000);`, 200000)) throw new Error(`the show does not begin: ${errors[0] || 'no error told'}`);
+  if (!await run(`T.call('go_level', { number: ${level.number} }); return until(() => ${level.show ? 'L.drivesCoach()' : "L.state.phase === 'lesson'"}, 150000);`, 200000)) throw new Error(`the ${level.show ? 'show' : 'lesson'} does not begin: ${errors[0] || 'no error told'}`);
   // A show that asks: its questions on the way of the first choice each time, to an ending; then every act.
   const asks = [], acts = show.play ? Object.entries(show.play.acts).filter(([a]) => a !== 'rest') : [];
   if (show.play) {
@@ -85,9 +86,9 @@ try {
     await run("document.getElementById('show-choices').style.visibility = ''");
   }
   for (const t of times) { await run(`L.holdShow(${t}); await wait(700);`); await snap(`show-${String(t).padStart(4, '0')}`); }
-  await run("L.holdShow(null); L.dispatch({ type: 'skip' }); await until(() => L.state.phase === 'lesson', 20000); await wait(3500);"); await snap('lesson');
+  await run((level.show ? "L.holdShow(null); L.dispatch({ type: 'skip' });" : '') + " await until(() => L.state.phase === 'lesson', 20000); await wait(3500);"); await snap('lesson');
   // The sheet: the outside on top, then the town, the show in order, the lesson.
-  const tiles = [['town', '小鎮地圖'], ...asks, ...acts.map(([a, { caption }]) => [`act-${a}`, caption || a]), ...times.map(t => [`show-${String(t).padStart(4, '0')}`, `${t} 秒　${parts.reduce((p, q) => (t >= q.from ? q : p), parts[0])?.caption || ''}`]), ['lesson', '表演後的瑜伽課']], cols = 4, rows = Math.ceil(tiles.length / cols);
+  const tiles = [['town', '小鎮地圖'], ...asks, ...acts.map(([a, { caption }]) => [`act-${a}`, caption || a]), ...times.map(t => [`show-${String(t).padStart(4, '0')}`, `${t} 秒　${parts.reduce((p, q) => (t >= q.from ? q : p), parts[0])?.caption || ''}`]), ['lesson', level.show ? '表演後的瑜伽課' : '瑜伽課']], cols = 4, rows = Math.ceil(tiles.length / cols);
   sheet = `<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#fff;font:600 15px sans-serif}img{display:block}div{display:grid;grid-template-columns:repeat(${cols},315px);gap:0}figure{margin:0;padding:6px}figcaption{padding:4px 2px;height:20px;overflow:hidden}figure img{width:303px;height:566px;object-fit:cover;object-position:top}</style><img src="/__shot/building.jpg" width=1260><div>${tiles.map(([f, w]) => `<figure><figcaption>${w}</figcaption><img src="/__shot/${f}.jpg"></figure>`).join('')}</div>`;
   await size(1260, 420 + rows * 606); await send('Page.navigate', { url: `${origin}/__sheet.html` });
   if (!await run("return until(() => location.pathname === '/__sheet.html' && document.readyState === 'complete' && [...document.images].every(i => i.naturalWidth), 60000)")) throw new Error('the sheet did not load its pictures'); await snap('sheet'); ws.close();

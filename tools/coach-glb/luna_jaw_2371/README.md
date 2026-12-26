@@ -13,7 +13,7 @@ w=$(mktemp -d)
 git show 0f0045394f7c76a964d87e8f440a03f1849f861f:public/models/luna-v2.glb > "$w/From2466.glb"
 for v in a b; do python3 "$d/curve.py" "$w/From2466.glb" "$w/$v.glb"; done
 cmp "$w/a.glb" "$w/b.glb"
-cmp "$w/a.glb" public/models/luna-v2.glb
+echo "42e3292a3558fe763e2c17b82a7132fc2ab6a76fbd477a9300280793b70cfc8b  $w/a.glb" | shasum -a 256 -c   # 這一步當時做出來的，不是現在 App 裡的
 for check in verify_curve measure cheek_states; do
   python3 "$d/$check.py" "$w/From2466.glb" "$w/a.glb"
 done

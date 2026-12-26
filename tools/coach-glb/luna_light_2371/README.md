@@ -53,7 +53,7 @@ git show dec3d94fe1fc53abd9032997367e4f288965286f:public/models/luna-v2.glb > "$
 python3 "$d/light.py" "$w/main.glb" "$w/new.glb"
 python3 "$d/light.py" "$w/main.glb" "$w/copy.glb"
 cmp "$w/new.glb" "$w/copy.glb"
-cmp "$w/new.glb" public/models/luna-v2.glb
+echo "639516ca843261445a63600d2d903a73c10fc5920e8a5293e231753df188273b  $w/new.glb" | shasum -a 256 -c   # 這一步當時做出來的，不是現在 App 裡的
 python3 "$d/verify_light.py" "$w/main.glb" "$w/new.glb"
 python3 "$h/lip_cover.py" "$w/new.glb"
 python3 tools/coach-glb/teeth_rays.py "$w/new.glb"

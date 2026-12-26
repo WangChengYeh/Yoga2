@@ -34,7 +34,7 @@ for name in after repeat; do
   python3 "$dir/build_legs.py" "$work/before.glb" "$work/$name.glb" "$work/blocks"
 done
 cmp "$work/after.glb" "$work/repeat.glb"
-cmp "$work/after.glb" public/models/luna-v2.glb
+echo "ebd6efd29973b401a176c47179f42a6d590e2c3d165ffa2d233b80db4ca4c9a7  $work/after.glb" | shasum -a 256 -c   # 這一步當時做出來的，不是現在 App 裡的
 python3 "$dir/leg_atlas.py" "$work/before.glb" "$work/after.glb" "$work/blocks"
 node "$dir/validate_legs.mjs" "$work/before.glb" "$work/after.glb"
 node "$dir/check-tree.mjs" "$work/before.glb" "$work/after.glb"

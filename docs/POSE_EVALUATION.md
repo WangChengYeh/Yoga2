@@ -1,6 +1,6 @@
 # Pose Evaluation
 
-更新日期：2026-12-24（對照到 v0.20.32）。
+更新日期：2026-12-26（對照到 v0.20.89）。
 
 The evaluation contract. Checks with real people on real devices: #11.
 
@@ -29,8 +29,8 @@ the top bar while the camera is on:
 
 On the camera picture two skeletons are drawn (`pose-debug.js`): orange is the learner, green is the learner's own bone
 lengths in the coach's pose, so whoever does the pose right lies on it, whatever their build. A bone that points at the phone in the coach's pose (戰士一式, the front thigh) is drawn as short as it looks (`shownOf`). The joint most off (over
-16°: the pose model reads the coach's own picture up to 15° off) has a red ring. Wrists and ankles, read up to 60° off, are drawn but not judged. The eight poses of `POSE_INFO` (山式, 樹式, 戰士二式, 三角式, 下犬式, 貓牛式, 眼鏡蛇式, 嬰兒式) also have a card, shown
-in turns on the line at the bottom while the move plays: how long to hold, how to breathe, what it trains, what to look out for.
+16°: the pose model reads the coach's own picture up to 15° off) has a red ring. Wrists and ankles, read up to 60° off, are drawn but not judged. Each lesson's own card, from the lesson file, is shown
+in turns on the line at the bottom while the move plays, what to look out for first: then the cue, how to breathe, how long to hold, what it trains.
 
 Unlike the hints, the numbers do not wait for the full-body gate, so a learner who is half
 in view sees a low first number at once. A jump of 2 or more shows at once; a change of 1 shows after two
@@ -41,12 +41,12 @@ samples in a row (`ScoreDisplay`). The AI gets both as `human.scores`
 
 Course packs (src/courses/README.md 課程包) add standing poses that a flat front picture cannot measure. `src/coach/watch/pose-body.js` measures them from the picture and the camera's 3D joints (MediaPipe `worldLandmarks`). The targets come from the same pose numbers the coach follows (`motion`), so a coach writes no camera rules.
 
-| Pose number | Measured | Hint when short of the target |
+| Pose number | Measured | Told when (`pose-compare.js`) |
 |---|---|---|
-| `fold` | 3D: the angle between the torso and the legs (a standing body reads 14–17°, taken off) | `fold-more`, more than 25° short |
-| `knee`, `shin` (squat) | picture: how much shorter the legs are than when this person stands | `squat-deeper`, more than 35° straighter |
-| `lunge` | 3D front knee, and the front foot nearer and lower in the picture; the other foot in front is no bend. With the phone on the floor both feet are as low in the picture: then the 3D alone says which is in front, 25 cm at least | `left-knee-bend` / `right-knee-bend`, more than 30° straighter |
-| `twist` | picture: how far the nose is over the shoulders, and which shoulder is nearer, + to the person's left | `twist-direction`, more than 30° short or the other way |
+| `fold` | 3D: the angle between the torso and the legs (a standing body reads 14–17°, taken off) | the hips more than 16° short; a lesson without `anyDepth` has 25° more room (`FOLD_ROOM`) |
+| `knee`, `shin` (squat) | picture: how much shorter the legs are than when this person stands | under about 44 % of her depth (37 % where the words say 「減少深度」) |
+| `lunge` | 3D front knee, and the front foot nearer and lower in the picture; the other foot in front is no bend. With the phone on the floor both feet are as low in the picture: then the 3D alone says which is in front, 25 cm at least | the front knee under about 37 % of her bend |
+| `twist` | picture: how far the nose is over the shoulders, and which shoulder is nearer, + to the person's left | under about a quarter of her turn, or the other way |
 
 The 3D joints cannot be used for more than that: from in front they read a 46° turn as 5°, and a squat three quarters down
 as a slight bend. `Standing` (pose-body.js) keeps how this person looks standing to this phone — leg height and turn — while
@@ -56,7 +56,7 @@ the lesson asks nothing of legs or chest, so long legs or a phone to one side ar
 - Only "not far enough" is said, never "go deeper than you are".
 - **How deep a fold has to be is the lesson's** (`anyDepth: true`: 站姿前彎, 前彎柔軟度, 晚間放鬆前彎, 深度前彎, 兩腿水平拉筋, whose words say not to chase depth): from `FOLD_ENOUGH` (40°) on, any fold is right, shallower or deeper than the coach's; standing up is not. Without it (a course pack that does not write it) her own depth is the goal. `bodyTarget` turns it into `foldLeast`, `foldShort` says how far short.
 - **What can hurt comes first** (`warningOf`): the knees caving in in a squat (`knees-in`), a lunge's front knee falling in (`front-knee-in`), the tree's sole on the standing knee (`tree-foot-knee`). The comparison (`pose-compare.js` `evaluate`) puts it in the place of the joint most off, so the words, the voice, the red ring and the AI all have it, and no seconds are held while it is so. With the other foot in front, the other knee bent or the other foot up, that comes first (「前後腳換過來」): the knee read would be the back one. In the tree with both feet on the floor the words are 「左腳抬起來，腳掌貼右腿內側」. Each is judged only where the front picture can tell:
-  - `knees-in`: each knee by itself, so one fallen in alone counts as both do (less how far the other is out over its foot: a phone to one side moves both the same way); feet apart, facing the phone, and at least half her way down (straight legs apart have the knees closer than the feet too).
+  - `knees-in`: each knee by itself, so one fallen in alone counts as both do (less how far the other is out over its foot: a phone to one side moves both the same way); feet apart, facing the phone, and at least 44 % of her way down, 36 % where the lesson's words allow less depth, as all three squat lessons do (straight legs apart have the knees closer than the feet too).
   - `front-knee-in`, front to back: the knee inside its ankle. Side to side (warrior II) the knee bends in the picture's plane, and one not bent far enough is inside its ankle too, its thigh and shin seen as long as the back leg's; caving in, it leaves that plane and one of them is seen shorter. Both must be so by 15 %: the smaller of the two is the measure. A knee over its ankle is right however long the two legs look. Small caving in, or a knee that only turns toward the phone, cannot be told from the front and is not said.
   - Each has two limits (`bodyChecks` enter/exit): a warning that holds stays until under the lower one (`warningOf` holding), so at the edge it does not come and go.
   - `tree-foot-knee`: the sole, from the ankle to the ball of the foot, at the height of the standing knee (the ankle alone is a hand's width to the side of it).
@@ -66,10 +66,10 @@ the lesson asks nothing of legs or chest, so long legs or a phone to one side ar
 - 「肩、頸有傷，雙手不要舉過頭」 (站姿上舉伸展, 左右單手上舉, 晨光山式): an arm anywhere from about level (60° from the body) up where hers is overhead is right too (`underHead`); bent or hanging is still told.
 - In a fold the arms are not compared (they hang, or rest on the legs or the floor), and in an `anyDepth` lesson the hips go by the 3D fold, not by the flat picture (in the deep fold too, when the knees are hidden).
 - A folded or squatting person is about half as tall in the same place: the "too small" gate is 0.2 of the picture for them, 0.35 standing.
-- Floor lessons, filmed from the side, use none of these.
+- Floor lessons, filmed from the side, use none of these, only what their own words allow (`floorBody`): the cobra's chest a fifth as high as hers, bent knees in the downward dog, a towel in the child's pose. Whoever is not down on the mat yet is told only how to get there.
 - While the body bends forward, turns, or the hands point at the camera, the flat-picture arm, elbow, side-bend and arm-symmetry checks rest, and the 0–9 match uses these measures instead.
 - The framing gate does not ask a bent person to face the phone because their torso looks short (`bent`), and a turned person is judged by hip width (`turned`).
-- Without 3D joints, these checks rest.
+- Without 3D joints only the fold rests and the lunge goes by the feet in the picture; the squat, the twist and the warnings are read from the picture.
 - Tests: `tests/pose-warnings.test.js` follows a person in the lesson from the joints to the words shown, `tests/pose-comfort.test.js` and `tests/pose-comfort-low.test.js` one who does only as much as the lesson's words allow (both through `tests/helpers/lesson-told.js`), `tests/warning-marks.test.js` to what is drawn on Luna. `tests/pose-body.test.js` uses the coach as the camera:
   - The coach's own pose at each hold gets no body hint.
   - The coach standing straight gets the hint.
@@ -79,28 +79,30 @@ the lesson asks nothing of legs or chest, so long legs or a phone to one side ar
 
 ## Data and boundaries
 
-`src/coach/watch/pose-evaluation.js` consumes original MediaPipe landmarks, capture time, brightness, image aspect ratio and a course frame/play state. `coursePoseTarget` reads `motionAt`, the same authored movement parameters used by Luna. There is no Three.js, avatar render, LLM or TTS dependency. Inputs remain labelled anatomical left/right whether the image is mirrored. Avatar display mirroring does not change the course target.
+`src/coach/watch/pose-evaluation.js` consumes original MediaPipe landmarks, capture time, brightness, image aspect ratio and a course frame/play state. `coursePoseTarget` reads `motionAt`, the same authored movement parameters used by Luna. What is told comes from the coach's own skeleton at this moment (`pose-compare.js`); without it the status is `no-coach` and nothing is judged. There is no Three.js, avatar render, LLM or TTS dependency. Inputs remain labelled anatomical left/right whether the image is mirrored. Avatar display mirroring does not change the course target.
 
-All angles are **frontal image-plane** observations. X coordinates are scaled by the camera aspect ratio before angle calculations. World-space MediaPipe estimates are reserved for avatar retargeting, not silently mixed into 2D comparison. A single front view cannot validate 3D anatomical angles, depth, inward/outward rotation, forward knee bending, or the depth of chest opening. No safety/correctness verdict is issued.
+Joint angles are **image-plane** observations (from the side in a floor lesson); only the fold and the lunge also use the 3D joints (the table above). X coordinates are scaled by the camera aspect ratio before angle calculations. A single front view cannot validate 3D anatomical angles, depth, inward/outward rotation, forward knee bending, or the depth of chest opening. No safety/correctness verdict is issued.
 
 The current conservative framing gate requires one person, visible/present major joints including feet, enough light, front orientation, a useful image size and no required joint near the frame edge. A second person counts only when found in every reading for a second, three readings or more (`createCompany` in `seen.js`, #1797); until then the judging goes on with the first. The debug bundle's `camera.people` has how often the model found two, how many were kept, and their joints. Unknown, low-confidence, cropped, multiple-person, degenerate, future or >1.5-second-old inputs produce **no correction**. Partial upper-body display in Debug remains available; it does not make a partial body valid for evaluation.
 
 ## Targets and output
 
-Evaluation runs only in course hold windows: reach 6–10 s, side 8–12 s / 20–24 s, open 6–14 s (times within each exercise). Paused/complete/transition states have no corrections. Measurements include both arm elevations relative to torso, elbows, knees, arm elevation asymmetry and anatomical torso lean. Knee angles are diagnostic only in this increment.
+Evaluation runs only in course hold windows: every lesson's own `holds` (reach 6–10 s, side 8–12 s / 20–24 s, open 6–14 s, counted within the exercise). Paused/complete/transition states have no corrections. Measurements include both arm elevations relative to torso, elbows, knees, arm elevation asymmetry and anatomical torso lean. Knees are compared and told too (`KEY_JOINTS`).
 
-| Comparison | Enter error | Exit error | Target |
-| --- | --- | --- | --- |
-| Upper arm elevation | >25° | ≤18° | Authored course arm angle |
-| Elbow bend | >35° | ≤25° | 180° in image plane |
-| Left/right arm elevation difference | >25° | ≤18° | 0° |
-| Torso direction/lean | >12° | ≤8° | Authored course lean (0° or ±16°) |
+One correction at a time (`pose-compare.js`): what is wrong for the whole pose first (front and back foot changed over, the wrong arm or leg up, 戰士二式 with the feet too close), then the joint most off.
+
+| Part | Told when it is off by more than | Once told |
+| --- | --- | --- |
+| A joint | 16° (`CLOSE`) | it stays the one told until another is 8° further off (`STAYS`) |
+| A part of the whole body (squat, turn, side bend, feet) | 8 after its allowance (`CLOSE_WHOLE`) | it must come 4 closer to be right (`LEAVES`) |
+
+Whoever has their back to the phone is asked to turn round, and nothing is judged. A lesson's own words widen the limits (`bodyTarget` in `pose-body.js` reads 「放胸前」, 「扶牆」, 「減少深度」, 「不要舉過頭」 and the like): changing the words changes what is told.
 
 These are prototype tolerances, not validated coaching or clinical thresholds. Per-joint world accuracy and tolerance calibration still need real capture evidence.
 
 Output schema 1 includes `source`, `inputMirrored`, `status`, `capturedAt`, `evaluatedAt`, `expiresAt`, `confidence`, `target`, `metrics`, and `hints`. Each hint has code, anatomical joint, severity, confidence, measured value, target, error, active tolerance, TTL, expiry and short text. TTL runs from **capture time**, not processing completion: 1500 ms, or longer on a phone that reads slower, until the next reading has had time to come at the pace measured (`readingLife`: the detection's time and 1.5 × the time between readings). Minimum required-joint visibility/presence supplies confidence; it is not a calibrated probability of correctness.
 
-Three distinct agreeing samples spanning at least 450 ms confirm the full set of hints. Confirmed hints use a narrower exit threshold to avoid threshold flicker. A changed candidate immediately clears old text/hints while stabilizing. Unknown data, duplicate/out-of-order captures, >3 s sample gaps (`READING_GAP_MAX`: the slowest camera still on time), backward clocks or course window/play state changes reset confirmation. The panel also discards results from an old capture context. Corrected observations clear the previous correction and become matched after confirmation. No stale correction or praise is retained while waiting. When the TTL runs out the panel takes back the words, the hint and the mark on her, and keeps the count: the next reading goes on from it. So a phone whose detection takes over a second still says how the person does. Analysis never runs under 2 FPS (`MIN_ANALYSIS_FPS`).
+Three distinct agreeing samples spanning at least 450 ms confirm the full set of hints. A changed candidate immediately clears old text/hints while stabilizing. Unknown data, duplicate/out-of-order captures, >3 s sample gaps (`READING_GAP_MAX`: the slowest camera still on time), backward clocks or course window/play state changes reset confirmation. The panel also discards results from an old capture context. Corrected observations clear the previous correction and become matched after confirmation. No stale correction or praise is retained while waiting. When the TTL runs out the panel takes back the words, the hint and the mark on her, and keeps the count: the next reading goes on from it. So a phone whose detection takes over a second still says how the person does. Analysis never runs under 2 FPS (`MIN_ANALYSIS_FPS`).
 
 The seconds held (「保持 N 秒」, `pose-compare.js`) are real seconds, counted only in the lesson's holds (`holds`, `pose-rules.js` `holdOf`; so are the average, the best and the curve, and the way in and out is in none of them), while the lesson plays, the match is good enough (`HOLD_AT`), what the whole body does is done (the step, the squat, the turn, the side bend), no warning holds and the last reading could be judged (framing, light). A reading without the person lets their points go, not the seconds or the curve: the move goes on when they are seen again, and the time away is not held. A move's result is given when the next move begins or when the course ends on it.
 

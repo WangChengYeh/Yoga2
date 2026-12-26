@@ -16,7 +16,7 @@ const files = { level: 'levels', building: 'buildings', venue: 'venues', show: '
 for (const dir of Object.values(files)) if (await access(new URL(`src/${dir}/${id}.js`, root)).then(() => true, () => false)) stop(`src/${dir}/${id}.js is there already: choose another id`);
 const { LEVELS } = await import('../src/levels/index.js'); if (LEVELS.some(l => l.name === name)) stop(`There is a ${name} already: choose another name (people go there by saying it).`);
 
-const fn = id.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase());
+const fn = id.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase()) + 'Building'; // as in the list (build-levels-index.mjs): box, roof and class are names of the kit and of the language (issue 2438)
 for (const [file, dir] of Object.entries(files)) {
   const text = await readFile(new URL(`templates/building/${asks && file === 'show' ? 'play' : file}.js`, root), 'utf8');
   await writeFile(new URL(`src/${dir}/${id}.js`, root), text.replaceAll('__ID__', id).replaceAll('__NAME__', name).replaceAll('__FN__', fn).replace(/\?v=0\.0\.0/g, `?v=${version}`));

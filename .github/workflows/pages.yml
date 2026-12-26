@@ -134,9 +134,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libegl1 libgles2
           python -m pip install -r tests/requirements-pose-photo.txt
-      - name: A coach made from a photo (issue 2434)
+      - name: A coach made from a photo, and the checks of Luna's tools (issues 2434, 2437)
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: python -m pip install scipy==1.14.1 pillow==10.4.0 && npm run test:photo-coach
+        run: python -m pip install scipy==1.14.1 pillow==10.4.0 && npm run test:photo-coach && npm run test:luna-tools
       - name: Real photo through the pose model and AI skeleton
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: npm run test:pose-photo

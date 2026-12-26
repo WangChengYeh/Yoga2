@@ -1,6 +1,7 @@
 // Garments tried on by the three coaches: a tall picture, the photo it was read from on top, then each coach from the front, half from the side and from behind.
 //   node scripts/coach/try_on.mjs <out.jpg> <id> [<id>] [--photo <photo>]      ids of src/outfits/*.json, at most one top and one pair of trousers
-import { createServer } from 'node:http'; import { spawn } from 'node:child_process'; import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:http'; import { spawn } from 'node:child_process';
+import { closeWithTool } from '../close-with-tool.mjs'; import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { extname, join, resolve } from 'node:path'; import { tmpdir } from 'node:os'; import { fileURLToPath } from 'node:url'; import { findChrome } from '../chrome.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url)), types = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json', '.webp': 'image/webp' };
@@ -24,7 +25,7 @@ try { const { fitCoachModel } = await load('/src/devices/display/scene.js'), { l
 export async function tryOn(out, garments, photo = null) {
   const server = createServer(async (q, r) => { const path = decodeURIComponent(new URL(q.url, 'http://x').pathname); try { const body = path === '/' ? PAGE({ garments, photo: Boolean(photo) }) : await readFile(path === '/__photo' ? photo : join(root, path.replace(/\.\./g, ''))); r.writeHead(200, { 'content-type': path === '/' ? 'text/html' : types[extname(path)] || 'application/octet-stream' }); r.end(body); } catch { r.writeHead(404); r.end(); } });
   await new Promise(ok => server.listen(0, '127.0.0.1', ok)); const profile = await mkdtemp(join(tmpdir(), 'yoga2-try-on-')), sleep = ms => new Promise(r => setTimeout(r, ms));
-  const browser = spawn(findChrome(), ['--headless=new', `--user-data-dir=${profile}`, '--remote-debugging-port=0', '--no-first-run', `http://127.0.0.1:${server.address().port}/`], { stdio: 'ignore' });
+  const browser = closeWithTool(spawn(findChrome(), ['--headless=new', `--user-data-dir=${profile}`, '--remote-debugging-port=0', '--no-first-run', `http://127.0.0.1:${server.address().port}/`], { stdio: 'ignore' }));
   try {
     let target; for (let i = 0; i < 60 && !target; i++) { await sleep(300); try { const port = (await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).split('\n')[0]; target = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === 'page'); } catch { /* not up yet */ } }
     if (!target) throw new Error('Chrome did not start'); const ws = new WebSocket(target.webSocketDebuggerUrl); await new Promise(ok => { ws.onopen = ok; }); let got = null; ws.onmessage = e => { got = JSON.parse(e.data).result?.result?.value ?? got; };

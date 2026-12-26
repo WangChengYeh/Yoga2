@@ -51,7 +51,7 @@ for i in 1 2; do
   python3 "$d/build_head.py" "$tmp/before.glb" "$tmp/out$i.glb" "$tmp/head_blocks"
 done
 cmp "$tmp/out1.glb" "$tmp/out2.glb"
-cmp "$tmp/out1.glb" public/models/luna-v2.glb
+echo "6bc962033849de668844cd07dc61ad27ad1d35bccdbc02c772fc736db6886958  $tmp/out1.glb" | shasum -a 256 -c   # 這一步當時做出來的，不是現在 App 裡的
 python3 "$d/verify_head.py" "$tmp/before.glb" "$tmp/out1.glb"
 python3 "$d/lip_cover.py" "$tmp/out1.glb"
 node scripts/glb-ok.mjs "$tmp/out1.glb"

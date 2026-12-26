@@ -35,3 +35,23 @@ test('release test: 1415 goes to the map before it looks', () => {
 test('release test: a desktop run on a Mac uses its card', () => {
   assert.match(readFileSync('scripts/release-test.mjs', 'utf8'), /process\.env\.YOGA2_GPU \|\| \(desktop && process\.platform === 'darwin' && !process\.env\.YOGA2_SOFTWARE\)/);
 });
+
+// #2429: three checks said ok whatever the app did: a window higher than nothing, the program's own words instead of the screen, a mouth that never spoke.
+test('issue 2429: three checks of the release test can fail', () => {
+  const src = readFileSync('scripts/release-test.mjs', 'utf8');
+  assert.match(src, /as high as before that check', \(await page\(`return innerHeight`\)\) === shot\.real/);
+  assert.match(src, /__safetySeen\|\|null/); assert.doesNotMatch(src, /line: m\.SAFETY_LINE/);
+  assert.match(src, /i1347\.spoke > 0 && i1347\.opened > \.2/);
+});
+
+test('issue 2429: the not-medical-advice line counts only when it is on the screen, with nothing over it', () => {
+  const source = readFileSync('scripts/release-test.mjs', 'utf8').match(/const SAFETY_SEEN = `([\s\S]*?)`;/)[1];
+  const seen = ({ words = '本 App 不是醫療建議。', loading = false, height = 20, cover = false } = {}) => {
+    let tick; const hint = { textContent: words, getBoundingClientRect: () => ({ x: 0, y: 100, top: 100, bottom: 100 + height, width: 300, height }), contains: (e) => e === hint }, over = { contains: () => false };
+    const window = {}, parts = { 'stage-hint-message': hint, loading: { hidden: !loading }, 'play-label': { textContent: '開始帶練' } };
+    new Function('window', 'top', 'document', 'innerHeight', 'setInterval', 'clearInterval', source)(window, window, { getElementById: (id) => parts[id], elementFromPoint: () => (cover ? over : hint) }, 800, (f) => { tick = f; return 1; }, () => {});
+    tick(); return window.__safetySeen;
+  };
+  assert.deepEqual(seen(), { line: '本 App 不是醫療建議。', button: '開始帶練' });
+  for (const broken of [{ words: '開始' }, { loading: true }, { height: 0 }, { cover: true }]) assert.equal(seen(broken), undefined);
+});

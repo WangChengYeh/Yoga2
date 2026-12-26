@@ -117,6 +117,34 @@ class LunaChecks(unittest.TestCase):
         write_dense(self.g, key, np.zeros_like(read(self.g, key)))
         self.run_tool('face_depth.py', self.save(), failure='empty mouthClosed on Head 15')
 
+    def test_issue_2437_saved_again_unchanged_it_is_the_same_file(self):
+        import glb_edit as E
+        again = self.folder / 'again.glb'
+        E.Glb(LUNA).save(again)
+        self.assertEqual(again.stat().st_size, LUNA.stat().st_size)
+        self.assertEqual(again.read_bytes(), LUNA.read_bytes())
+
+    def test_issue_2437_the_chin_step_takes_the_skin_beside_the_mouth_along(self):
+        import glb_edit as E
+        g = E.Glb(LUNA)
+        before = [g.acc(p['attributes']['POSITION']) for p in E.jaw_surfaces(g)]
+        self.assertGreater(len(before), 2)
+        E.shape_field(g, {'sigma': .016, 'centres': [[0, 1.39, .09], [.03, 1.40, .08]], 'move': [[.001, -.001]] * 2})
+        for old, p in zip(before, E.jaw_surfaces(g)):
+            self.assertTrue((g.acc(p['attributes']['POSITION']) != old).any())
+
+    def test_issue_2437_before_and_after_any_edit(self):
+        body = self.parts[0]['attributes']['POSITION']
+        moved = read(self.g, body)
+        moved[moved[:, 1] < .5, 0] += .001
+        write_dense(self.g, body, moved)
+        after = self.save()
+        self.run_tool('same_but.py', LUNA, LUNA)
+        self.run_tool('same_but.py', LUNA, after, failure='Body')
+        self.run_tool('same_but.py', LUNA, LUNA, '--may', 'mouthClosed', failure='nothing there needed it')
+        self.parts[0]['material'] = self.parts[1]['material']
+        self.run_tool('same_but.py', LUNA, self.save('other.glb'), '--may', 'Body', failure='material')
+
 
 if __name__ == '__main__':
     unittest.main()
