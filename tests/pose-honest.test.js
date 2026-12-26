@@ -38,5 +38,5 @@ test('issue 2623: the phone 8 degrees askew either way: a right front knee has n
 test('issue 2624: while a knee can get hurt, or the one thing the pose is about is not done, the big number is not green (under 7); done right it is', () => {
   const none = m => ({ ...m, knee: 0, shin: 0, fold: 0, twist: 0, lunge: m.lunge && { ...m.lunge, stride: 0, back: 0 } });
   for (const id of ['lunge', 'y1-warrior-1', 'y1-twist', 'y1-twist-both', 'y1-twist-deep', 'y1-squat', 'y1-squat-strength', 'y1-power-squat']) for (const change of [none, still]) { const r = full(id, { change }); assert.ok(digit(r) < 7, `${id}: ${digit(r)}`); assert.ok(digit(full(id)) >= 8, id); }
-  const caving = p => { for (const [k, a] of [[25, 27], [26, 28]]) p[k] = [p[a][0] * .45, p[k][1], p[k][2]]; }, r = full('y1-squat', { move: caving }); assert.ok(r.worst.warning); assert.ok(digit(r) < 7, `${digit(r)}`);
+  const caving = p => { for (const [k, a] of [[25, 27], [26, 28]]) p[k] = [p[a][0] * .45, p[k][1], p[k][2]]; }, r = full('y1-squat', { move: caving }); assert.ok(r.worst.warning); assert.ok(digit(r) < 4, `red: ${digit(r)}`);
 });

@@ -69,6 +69,8 @@ const WHOLE_OFF = 30;
 const STEP_LEAST = 45;
 /** At most this while the one thing the pose is about is missing: 6 of 9, under the green of the big number (devices/bars LEVEL: from 7). */
 export const NOT_GREEN = 69;
+/** At most this while a knee can get hurt: 3 of 9, red. From two metres only the number's colour is read, and yellow says no more than 「not quite」. */
+export const DANGER = 35;
 /** A joint told already stays the one to fix until another is this much further off (degrees). */
 const STAYS = 8;
 /** The whole body's part (how far down, turned), once told, is right when this much closer than what is told at first (degrees): at the edge the words do not come and go. */
@@ -339,7 +341,7 @@ export function evaluate(user, coach, body = null, holding = null, side = false,
   // The whole body's part has no such room: no step, no turn, not down is not the pose, however right the arms are, and while it is told the number is not green.
   for (const r of rows) if (r.j.whole && r.score != null) score = Math.min(score, r.score, r.diff > CLOSE_WHOLE ? NOT_GREEN : 100);
   const warning = body && !seen.otherFoot && !other /* the wrong foot in front: that knee is the back one, it bends to the floor; first the feet are changed over */ && warningOf(body.target, body.metrics, holding);
-  if (warning) score = Math.min(score, 100 - WHOLE_OFF * 1.7); // a knee that can get hurt: as with nothing done of the whole body's part, and not green
+  if (warning) score = Math.min(score, DANGER);
   if (warning) worst = { j: warning, tgt: null, cur: null, diff: warning.error, score: null, warning: true };
   else if (worst) worst = { ...worst, say: spokenCue(worst, user, coach, { side, folding, seat: Boolean(body?.target?.padded), lower: Boolean(body?.target?.lower), tucked: Boolean(body?.target?.foreOnly), lunge: body?.target?.frontKnee != null && !body.target.frontKnee.wide, knee: rows.find(r => r.j.key === `${worst.j.key[0]}knee`) }) };
   if (worst && !worst.warning) worst.j = spokenPart(worst.j, worst.say, user);
