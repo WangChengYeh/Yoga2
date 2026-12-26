@@ -54,7 +54,7 @@
       "twist": -45.8
     },
     "squat": {
-      "legs": 13,
+      "legs": 10,
       "knee": 80,
       "shin": 30,
       "fold": 32,
@@ -296,7 +296,7 @@
       "arms": 166.2
     },
     "squat-ready": {
-      "legs": 13
+      "legs": 10
     }
   },
   "references": {
@@ -1469,9 +1469,16 @@
         {
           "state": "TRANSITION",
           "seconds": 4,
-          "pose": "stand",
+          "pose": "squat-ready",
           "show": "吐氣，腳掌推地，臀部和胸口一起往上，慢慢站起來。",
           "say": "慢慢站起來。"
+        },
+        {
+          "state": "TRANSITION",
+          "seconds": 3,
+          "pose": "stand",
+          "show": "站直了再把雙腳收回來，站穩，放鬆呼吸。",
+          "say": "雙腳收回，站穩。"
         }
       ],
       "references": [
@@ -1568,14 +1575,14 @@
         {
           "state": "TRANSITION",
           "seconds": 4,
-          "pose": "stand",
+          "pose": "squat-ready",
           "show": "吐氣，用大腿和臀部的力量把身體推回站立，膝蓋不鎖死。",
           "say": "吐氣，推回站立。"
         },
         {
           "state": "SETUP",
           "seconds": 3,
-          "pose": "stand",
+          "pose": "squat-ready",
           "show": "站回來，感受大腿和臀部的疲勞感。這是進步的訊號。深呼吸一口。",
           "say": "站回來，深呼吸一口。"
         },
@@ -1596,9 +1603,16 @@
         {
           "state": "TRANSITION",
           "seconds": 4,
-          "pose": "stand",
+          "pose": "squat-ready",
           "show": "最後一次起身，吐氣，用力把身體推回站立。",
           "say": "最後一次起身。"
+        },
+        {
+          "state": "TRANSITION",
+          "seconds": 3,
+          "pose": "stand",
+          "show": "站直了再把雙腳收回來，站穩，放鬆呼吸。",
+          "say": "雙腳收回，站穩。"
         }
       ],
       "references": [
@@ -1688,7 +1702,7 @@
         {
           "state": "MOVEMENT",
           "seconds": 4,
-          "pose": "stand",
+          "pose": "squat-ready",
           "show": "吐氣，雙腳推地站起來，上半身保持穩定。",
           "say": "吐氣，推地起身。"
         },
@@ -1702,9 +1716,16 @@
         {
           "state": "MOVEMENT",
           "seconds": 4,
-          "pose": "stand",
+          "pose": "squat-ready",
           "show": "吐氣推地，用 4 秒慢慢站起來。",
           "say": "吐氣，慢慢站起來。"
+        },
+        {
+          "state": "TRANSITION",
+          "seconds": 3,
+          "pose": "stand",
+          "show": "站直了再把雙腳收回來，站穩，放鬆呼吸。",
+          "say": "雙腳收回，站穩。"
         }
       ],
       "references": [
