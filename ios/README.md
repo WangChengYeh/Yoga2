@@ -11,8 +11,8 @@ opens https://wangchengyeh.github.io/Yoga2/ instead; the store app is always pac
   `SpeechBridge.swift` supplies `webkitSpeechRecognition` to the page from iOS
   speech recognition (on the phone when it supports it). A sentence ends after
   about 1.1 s of silence. Every voice command of the website works unchanged.
-- **Coach's voice**: the page's `speechSynthesis`, through the speaker while
-  listening (`playAndRecord` + `defaultToSpeaker`).
+- **Coach's voice**: spoken by the app (`SpeechBridge.swift`), not by the page; the page's
+  `speechSynthesis` is a shim over it (`tts-shim.js`). Through the speaker while listening.
 - Links to other sites open in Safari.
 - iOS 16 or later, iPhone only.
 

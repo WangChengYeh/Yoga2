@@ -63,7 +63,7 @@
         <p id="coach-glb-status" role="status" aria-live="polite">目前教練：Luna（預設）。</p>
       </section>
       <section id="pack-card" class="avatar-card" aria-label="課程包">
-        <p class="eyebrow">課程包</p><h3>課程包：自己寫課程</h3><p>課程是一個文字檔（JSON）：每個動作有幾步、每步幾秒、教練做什麼姿勢、畫面上的字和唸出來的話。下載範本，自己改或請 AI 改（範本開頭的「說明」寫了每一欄的意思），再上傳，教練就照著做。和範本同一個 id 會取代它；換一個 id 就是多一組課程。檔案只存在這個瀏覽器，不會上傳。</p>
+        <p class="eyebrow">課程包</p><h3>課程包：自己寫課程</h3><p>課程是一個文字檔（JSON）：每個動作有幾步、每步幾秒、教練做什麼姿勢、畫面上的字和唸出來的話。下載範本，自己改或請 AI 改（範本開頭的「說明」寫了每一欄的意思），再上傳，教練就照著做。和範本同一個 id 會取代它；換一個 id 就是多一組課程。檔案只存在這台裝置，不會上傳；只有你打開「讓 AI 操作」並同意時，連上的 AI 可以下載和更換它。</p>
         <div class="avatar-actions"><label class="avatar-file-pick">上傳課程包<input id="pack-file" type="file" accept=".json,application/json,text/plain"></label><button id="pack-template" type="button">下載範本</button><button id="pack-copy" type="button">複製範本</button></div>
         <details id="pack-paste"><summary>或貼上課程包的文字</summary><textarea id="pack-text" rows="6" spellcheck="false" aria-label="課程包的文字"></textarea><div class="avatar-actions"><button id="pack-apply" type="button">套用貼上的課程包</button></div></details>
         <p id="pack-status" role="status" aria-live="polite"></p>
