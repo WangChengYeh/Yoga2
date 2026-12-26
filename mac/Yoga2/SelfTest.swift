@@ -136,7 +136,7 @@ final class SelfTest {
         let ready = await wait("const t = document.getElementById('local-ai-status').textContent; return t.startsWith('AI 對話已開啟') ? t : (/失敗|無法|錯誤/.test(t) ? 'ERROR ' + t : null)", seconds: 1200) as? String
         record("local AI loads", ready.map { !$0.hasPrefix("ERROR") }, ready ?? "timeout")
         // Which AI answered: Apple Intelligence (「Apple 內建 AI」) or Gemma 4, from the status line.
-        let aiModel = ready.map { $0.contains("Gemma") ? "gemma-4-E2B" : "system" } ?? "none"
+        let aiModel = ready.map { $0.lowercased().contains("gemma") ? "gemma-4-E2B" : "system" } ?? "none"
         if let ready, !ready.hasPrefix("ERROR") {
             for (text, speed) in [("太快了我跟不上", 0.5), ("速度恢復正常", 1.0)] {
                 _ = await js("document.getElementById('voice-reply').textContent=''; document.getElementById('voice-input').value=\(String(reflecting: text)); document.getElementById('voice-form').requestSubmit(); return true")
