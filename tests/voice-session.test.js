@@ -512,3 +512,8 @@ test('issue 1972: while she talks, sentence after sentence, a recogniser that en
   const quick=lesson.slice(1).filter((t,i)=>t-lesson[i]<400).length;assert.ok(quick<=2,`${quick} waits under 0.4 s`);
   assert.ok([...h.timers.values()].length<=4,'no timers piled up');h.session.stop();
 });
+test('issue 2641: her own words are on her lips (「頭暈就先停一下」) and the person says 「頭暈」: it is the person\'s; her line itself, and 「停在這裡」 of hers, are her echo still', async () => {
+ const { hurts } = await import('../src/coach/talk/voice-intents.js'), h = harness({ cries: hurts }); h.session.enable(); const r = h.instances[0];
+ const line = text => { h.session.speak(text, { kind: 'guidance' }); h.utterances.at(-1).onstart(); };
+ line('頭暈就先停一下，停在這裡。'); r.result('頭暈就先停一下'); r.result('停在這裡'); assert.deepEqual(h.texts, []); r.result('頭暈', .9, false); assert.deepEqual(h.texts, [], 'half-heard: not yet'); r.result('頭暈'); assert.deepEqual(h.texts, ['頭暈']); h.session.stop();
+});
