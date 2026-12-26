@@ -10,7 +10,7 @@ import { courseFrame } from '../lesson/course.js?v=0.20.93';
 import { holdLeft } from '../watch/pose-rules.js?v=0.20.93';
 import { VoiceSession } from './voice-session.js?v=0.20.93';
 import { createLines } from './lines.js?v=0.20.93';
-import { respondToUtterance, classifyUtterance, requestOf, hurts, unwell, alarming, RESTED, HURT_SAYS, UNWELL_SAYS } from './voice-intents.js?v=0.20.93';
+import { respondToUtterance, classifyUtterance, requestOf, hurts, unwell, alarming, RESTED, HURT_SAYS, UNWELL_SAYS, UNWELL_YES, UNWELL_NO, howTheyAre, asWritten } from './voice-intents.js?v=0.20.93';
 import { classifyControl, runControl, isYes, reportPending, reportWaits, dropReport, phraseOfCommand, aiPickFor, LEVEL_DONE } from './voice-controls.js?v=0.20.93';
 import { parseMovement, parseLevelPhrase, parseShowPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.20.93';
 import { createMouthMotion } from '../watch/mouth.js?v=0.20.93';
@@ -121,13 +121,13 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
     const resume=conversation?.resume;conversation=null;hearing.ended();clearResume();owed=Boolean(resume);if(!owed){clearTimeout(stuckTimer);stuckTimer=null;}
     if(resume)resumeTimer=setTimeout(()=>{resumeTimer=null;resumeLesson('voice-cancelled');},conversationResumeMs);
   }
-  let statusSaid='',unseen=false,on=false;const showStatus=()=>{const lent=!on&&micLent(),words=lent?CALL_WAITS:unseen&&on&&['listening','waiting','speaking'].includes(voicePhase)?'相機沒開，聽不到你說話；可以按按鈕或打字。':statusSaid;if(words&&$('voice-status').textContent!==words)$('voice-status').textContent=words;$('voice-toggle').textContent=on||lent?'關閉聆聽':'開啟聆聽';$('voice-toggle').setAttribute('aria-pressed',on||lent) /* a press turns the wish over: 「開啟聆聽」 in a call turned it off for good */;}; // heard only while the camera sees the mouth (devices/mic/rules.js)
+  let unwellUntil=0 /* she has asked 「你不舒服嗎？」: what is said till then is the answer */;let statusSaid='',unseen=false,on=false;const showStatus=()=>{const lent=!on&&micLent(),words=lent?CALL_WAITS:unseen&&on&&['listening','waiting','speaking'].includes(voicePhase)?'相機沒開，聽不到你說話；可以按按鈕或打字。':statusSaid;if(words&&$('voice-status').textContent!==words)$('voice-status').textContent=words;$('voice-toggle').textContent=on||lent?'關閉聆聽':'開啟聆聽';$('voice-toggle').setAttribute('aria-pressed',on||lent) /* a press turns the wish over: 「開啟聆聽」 in a call turned it off for good */;}; // heard only while the camera sees the mouth (devices/mic/rules.js)
   let micDenied=false; // set by onState below, which may run while the session is made
   const session=new VoiceSession({
     onFailure:(module,code,data)=>failureLog?.record(module,code,data),
     // While the AI answers, only a fixed command (暫停, 慢一點, 下一個動作…) cuts in; other talk waits.
     mouthOpen,mouthUnseen,offered:()=>play?.offered?.()||[],
-    stops:heard=>classifyUtterance(asked(heard))==='pause',
+    stops:heard=>classifyUtterance(asked(heard))==='pause'||alarming(asWritten(heard)) /* 「有人倒了」 too, while the AI thinks (issue 2641) */,cries:heard=>hurts(asWritten(heard)),
     holdWhileThinking:heard=>{const text=asked(heard);return !goes(text)&&!classifyControl(text)&&!alarming(text)&&['unknown','hello'].includes(classifyUtterance(text));}, // 「回地圖」「去健身房」 too: whoever leaves does not wait for an answer
     Recognition,refreshRecognitionAfterSpeech:true,Utterance:speech.Utterance,synthesis:speech.synthesis,soundSettles:()=>speech.settles||0,
     // Android speaks through the app's own TextToSpeech (tts-shim.js), which needs no tap on the page:
@@ -145,10 +145,12 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
     onInputStart:beginConversation,
     onReplyEnd:finishConversation,
     onInputCancel:cancelConversation,
-    onText:(heard)=>{hintSpeech?.allowAgain?.();if(reportPending()&&!reportWaits(heard))dropReport();const text=asked(heard);
+    onText:(words)=>{const heard=asWritten(words);hintSpeech?.allowAgain?.();if(reportPending()&&!reportWaits(heard))dropReport();const text=asked(heard);
       $('voice-transcript').textContent=text;$('voice-transcript').dataset.source='';onTalk('person',text);
       answering=true;
       try{
+        const how=performance.now()<unwellUntil?howTheyAre(text):null;if(how||classifyUtterance(text)!=='unknown')unwellUntil=0; // the answer to 「你不舒服嗎？」
+        if(how==='yes')return UNWELL_YES;if(how==='no'){const waits=!getState().playing&&!hereSays()&&!play?.showing?.()&&getState().time>0;return waits?UNWELL_NO+runRules('繼續').reply:UNWELL_NO;}
         // 娛樂模式 first: entering or leaving it, and moving the coach (fixed phrases, then the AI's tools).
         const played=playText(text);
         return played??handleText(text);
@@ -156,7 +158,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
     },
     // #1662: only the coach's answers go to voice-reply (the hint line's 「教練：…」, 回報這句); the course's own lines (guidance,
     // correction) one after another covered the pose hints there, and 回報這句 could report a scripted line. They show in the guidance status.
-    onReply:(text,kind)=>{if(kind==='guidance'||kind==='correction'){guidanceStatus.textContent=`${guidanceSource==='AI'?'AI 教練 · ':''}${text}`;return;}$('voice-reply').textContent=text;answers++;},
+    onReply:(text,kind)=>{if(text===UNWELL_SAYS)unwellUntil=performance.now()+30000;if(kind==='guidance'||kind==='correction'){guidanceStatus.textContent=`${guidanceSource==='AI'?'AI 教練 · ':''}${text}`;return;}$('voice-reply').textContent=text;answers++;},
     onSpeechError:kind=>{if(kind==='correction')hintSpeech?.speechEnded(true);if(kind==='guidance'){guidanceStatus.textContent='這句沒有聲音，文字先留著；會自己再試一次，點畫面任何地方也會重播。';} /* the cue was asked for: the speaker tries it once more, and the next one comes in its time */},
     onState:({phase,message,active,inputCode})=>{
       // Refused microphone (issue 219: the wish turns off); a new start clears it.
@@ -238,7 +240,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
   };
   // 「可以暫停一下嗎」「能不能回地圖」「我要回瑜伽館」: where what is left without the polite words is, whole, something she can be told, it is that, in every place.
   const TO_TOWN=/^(?:離開|离开|出去|走出)(?:瑜伽館|瑜伽馆)$/,TO_HALL=/^(?:進入|进入|回|回去|回到|進|进|去|到)(?:瑜伽館|瑜伽馆)$/;
-  function asked(text){
+  function asked(words){const text=asWritten(words);
     if(reportWaits(text))return text;const plain=requestOf(text);if(!plain||plain===String(text)||hurts(plain))return text;
     return isCommand(plain)||RESTED.test(plain)||goes(plain)||play&&(play.showing?.()==='show'?parseShowPhrase(plain):play.active?.()&&!play.inLevel?.()&&parseMovement(plain))?plain:text;
   }

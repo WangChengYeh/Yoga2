@@ -146,7 +146,8 @@ export class Listener {
         if(!text||finals.has(index)||(blind&&!result.isFinal))continue;
         // The coach's own voice, a cough, a dog: not the person. It does not cut the coach off, and
         // if a half-heard word already did, the practice goes on and the cut sentence is said again.
-        const echo=this.p.echo.is(text,{since:since.get(index),final:Boolean(result.isFinal)}),noise=!echo&&isNoise(text);
+        // A cry of a few letters is never hers, though she says the same words just now (「頭暈就先停一下」, issue 2641): a lesson stopped for nothing goes on again.
+        const echo=this.p.echo.is(text,{since:since.get(index),final:Boolean(result.isFinal)})&&!(result.isFinal&&text.length<=5&&this.p.cries(text)),noise=!echo&&isNoise(text);
         if(echo||noise){
           this.inputEvent(echo?'echo-result':'noise-result',{native:true,final:Boolean(result.isFinal)});
           if(result.isFinal){finals.add(index);this.p.resumeAfterNothing();}

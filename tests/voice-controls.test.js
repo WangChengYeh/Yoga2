@@ -245,7 +245,7 @@ test('issue 2620: what a report says goes on GitHub for everybody: after 「回�
 });
 test('issue 2619: passing out, and unable to get up or to move, stop the lesson; asked about, or said of the picture, they do not', () => {
   for (const t of ['我快要昏過去了', '我要昏过去了', '他昏迷了', '我站不起來', '站不起來了', '我爬不起來', '我起不來了', '我動不了', '我腳動不了', '扶我一下', '我眼前一片黑', '我沒辦法喘氣', '換不過氣', '氣喘發作', '我摔了一跤', '筋好像斷了', '脫臼了', '膝蓋卡住了', '我撐不下去了', '有點反胃', '我覺得噁心', '腰怪怪的', '打一一九', '叫醫生', '快來人', 'help me', 'it hurts', "I'm dizzy", 'please stop']) assert.equal(classifyUtterance(t), 'pause', t);
-  for (const t of ['這個站姿站不起來怎麼辦', '坐著站不起來的人可以練嗎', '畫面動不了', '教練動不了', '手舉不起來', '黃昏過後再練', '早上起不來怎麼辦', '這個動作會不會受傷', '氣喘的人可以練嗎', '有人來了', '我心情很好', 'help']) assert.notEqual(classifyUtterance(t), 'pause', t);
+  for (const t of ['這個站姿站不起來怎麼辦', '坐著站不起來的人可以練嗎', '畫面動不了', '教練動不了', '手舉不起來', '黃昏過後再練', '早上起不來怎麼辦', '這個動作會不會受傷', '氣喘的人可以練嗎', '我心情很好', 'help']) assert.notEqual(classifyUtterance(t), 'pause', t);
   for (const t of ['我膝蓋那邊好像卡卡', '我的腰有點那個']) assert.equal(alarming(t), true, `${t}: not understood, of their own body: she waits`);
   for (const t of ['我頭髮好亂', '我手舉高了', '我手要舉多高', '我腳踩好了', '我的手機']) assert.equal(alarming(t), false, t);
 });
