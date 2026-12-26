@@ -1,6 +1,6 @@
 # 功能總表
 
-更新日期：2026-12-24（對照到 v0.20.41）。人在網頁或 App 裡碰得到的每一個功能，一列一個：做什麼、程式在哪、各平台差在哪、哪份文件寫它、哪些測試守著。用字照 [TERMS.md](TERMS.md)。
+更新日期：2026-12-26（對照到 v0.20.89）。人在網頁或 App 裡碰得到的每一個功能，一列一個：做什麼、程式在哪、各平台差在哪、哪份文件寫它、哪些測試守著。用字照 [TERMS.md](TERMS.md)。
 
 **怎麼讀**
 
@@ -170,6 +170,8 @@ AI 可以選的指令是 `voice-controls.js` 的 `AI_COMMANDS`（32 個，含十
 | 麥克風按鈕：可以單獨關；相機關了它也關；相機被拒絕或找不到時它也有驚嘆號，因為聽不到 | `src/flow/default-media.js` | 一樣 | README.md | `default-media`；完整 1428 |
 | 表演的配樂；她說話時音樂讓開 | `src/devices/sound-out/music.js`、`floor.js` | iPhone 要先點過畫面才有聲音 | MODULES.md、SHOW_CHECKLIST.md | `sound-unlock`、`story-sound`；完整「its sound plays」；`scripts/check-shows.mjs` |
 | 來電或別的 App 通話時不聽，音量放回去；告訴網頁；不要音訊焦點 | `PhoneCall.java`、`CallAudio.java`、`SoundBridge.java` | 只有 Android App | VOICE.md | `phone-call`、`call-release` |
+| 通話後音樂自己接著播，不用點畫面；播放器回不來就換新的，從原來的地方接 | `src/devices/sound-out/floor.js`、`music.js`、`cheer.js` | 一樣；真的電話還沒試過 | VOICE.md | `sound-with-calls` |
+| 連上的 AI 能做的事（MCP）：人在選單和畫面上做得到的都可以，還有鏡頭角度、擺教練的姿勢、改課程、換教練 GLB、重新啟動聲音；開相機、送出回報、拿掉自己的東西只能準備好，由人按 | `src/flow/remote.js`、`remote-commands.js` | iPhone 和 Android 的 App | REMOTE.md | `remote`、`remote-ask-person` |
 
 ## 9. 造型、樓、寵物、照片、匯入
 
@@ -195,7 +197,7 @@ AI 可以選的指令是 `voice-controls.js` 的 `AI_COMMANDS`（32 個，含十
 | 組 | 項目 | 說明 | 平台差異 | 文件 | 測試 |
 |---|---|---|---|---|---|
 | 最上面 | Tour | 從第 1 關每一關走一次；再按停 | 一樣 | PLAY_LEVELS.md、TERMS.md | `tour`、`sent-elsewhere`；自測（iPhone `--rounds`） |
-| 最上面 | Yoga | 在瑜伽館一堂接一堂上完十套課程；再按停 | 一樣 | TERMS.md | `tour`；完整 1389、1473 |
+| 最上面 | Full Class | 在瑜伽館一堂接一堂上完十套課程；再按停；也能用說的開始和停止 | 一樣 | TERMS.md | `tour`；完整 1389、1473 |
 | 最上面 | 關於與授權 | 素材的作者和授權、隱私權政策、使用說明與支援 | 一樣（連結用瀏覽器打開） | README.md、STORE_IOS.md | `credits` |
 | 最上面 | 版號 | 點了檢查並載入最新版 | App 只顯示版號，更新在商店 | DEBUGGING.md、README.md | `update`、`update-entry`（比對文字）；完整「the page is the release version」 |
 | 最上面 | 全螢幕／退出全螢幕 | 藏瀏覽器的列 | App、iPhone Safari 沒有 | README.md | `fullscreen` |

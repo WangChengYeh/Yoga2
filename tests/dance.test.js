@@ -36,7 +36,7 @@ test('issue 227: nothing jumps: from one frame to the next no part goes farther 
   const FAST = { place: 8 /* leg lengths a second */, turn: 1700 /* degrees */ };
   for (const style of STYLES) for (const who of WHO) { let was = null; const dt = 1 / 60;
     for (let t = 0; t <= 30; t += dt) { const d = danceAt(style, 30, t, who), now = { place: [d.x, d.y, d.z, d.hop, ...['left', 'right'].flatMap(s => [d.feet[s].x, d.feet[s].y, d.feet[s].z])], turn: [d.yaw, ...Object.values(d.pelvis), ...Object.values(d.chest), ...Object.values(d.head), ...['left', 'right'].flatMap(s => [d.feet[s].yaw, d.feet[s].pitch])].map(v => v * DEG) };
-      if (was) for (const k of ['place', 'turn']) now[k].forEach((v, i) => assert.ok(Math.abs(v - was[k][i]) / dt < FAST[k], `${style} ${who} ${k} ${i} at ${t.toFixed(2)} s (${JSON.stringify(moveAt(style, 30, t))}): ${(Math.abs(v - was[k][i]) / dt).toFixed(1)} a second`)); was = now; } }
+      if (was) for (const k of ['place', 'turn']) now[k].forEach((v, i) => { if (Math.abs(v - was[k][i]) / dt < FAST[k]) return; /* the words only when it is wrong: half this test's time went into them */ assert.fail(`${style} ${who} ${k} ${i} at ${t.toFixed(2)} s (${JSON.stringify(moveAt(style, 30, t))}): ${(Math.abs(v - was[k][i]) / dt).toFixed(1)} a second`); }); was = now; } }
 });
 
 test('issue 227: weight: a foot moves only when her weight is off it, and her pelvis goes over the foot she stands on', () => {
