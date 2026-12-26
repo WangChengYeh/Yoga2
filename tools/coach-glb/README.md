@@ -50,7 +50,8 @@ App 裡的 Luna 是從上往下一步一步做出來的，最後一列就是現�
 | 歷史 | `luna_arc_2371` | 閉嘴的下顎、睫毛尖 | #2484 | `42e3292a` | `c4e761cb` |
 | 歷史 | `luna_light_2371` | 仰視時兩頰的明暗 | #2522 | `c4e761cb` | `639516ca` |
 | 歷史 | `luna_contour_2371.py` | 閉嘴時臉頰到下巴的線 | #2576 | `639516ca` | `5b4f7b09` |
-| **現在** | `luna_low_chin_2371.py` | 往上近看時下巴兩側的邊緣 | #2589 | `5b4f7b09` | `cf23da6d` |
+| 歷史 | `luna_low_chin_2371.py` | 往上近看時下巴兩側的邊緣 | #2589 | `5b4f7b09` | `cf23da6d` |
+| **現在** | `luna_jaw_smile.py` | 下半臉加寬、微笑少露牙齒 | #2678 | `cf23da6d` | `d49a4ddd` |
 
 指紋是 SHA-256 的前 8 碼，全部的在 `public/models/luna-source.json`。`speaking_2223` 是阿中和阿橘的，不是 Luna 的。
 
