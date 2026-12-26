@@ -123,3 +123,8 @@ test('a course or lesson chosen by the address starts once: after a reload or an
   const app = (await import('node:fs')).readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
   assert.match(app, /if \(choice\.fresh\) history\.replaceState\(history\.state, '', begunURL\(location\.href\)\)/); assert.match(app, /if \(at && !choice\.fresh && early === null\)/, "nor when a movement was chosen while she came down (issue 2189)");
 });
+
+test('issue 2150: 手臂旋轉: forward is from the front down, back and up over the top, as in front crawl; the second half the other way', async () => {
+  const { ALL_LESSONS } = await import('../src/coach/lesson/course.js'), l = ALL_LESSONS['arm-circles'];
+  for (const [[from], sign] of [[l.holds[0], -1], [l.holds[1], 1]]) { const at = t => l.motion(from + t).left, front = at(4), next = at(4.3); assert.ok(front.depth > .15, 'at the front'); assert.ok(sign * (next.arm - front.arm) > .02, sign < 0 ? 'then down' : 'then up'); }
+});

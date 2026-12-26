@@ -49,12 +49,14 @@ export const isFreshResult = (data, currentKey, now) => data?.context?.key === c
 // The body's height in the picture, below which the person is too far away. Folded or squatting she is about half as tall in
 // the same place; so is one on hands and knees, filmed from where she stood.
 const SMALL = .35, BENT_SMALL = .2;
+// Who was large enough standing is in the hold too, without a step: in a wide stance or a lunge she is 78 % as tall, folded or squatting less than half.
+const WIDE_SMALL = .26, FOLD_SMALL = .16;
 // Less of the torso's length up and down than this: the phone lies on its side, or the person does.
 const UPRIGHT = .15;
 // bent: the pose bends forward (fold, squat): from the front the torso looks short, so only the
 // width says whether the person faces the phone. turned (twist): the shoulders look narrow, so the
 // hips' width is used. hidden: the joints her own pose hides (pose-body.js hiddenIn).
-export function observePose(poses, frame, { playing = false, practising = playing /* the lesson runs, also where the caller has no use for the hold's own words */, aspect = 1, brightness = null, bent = false, turned = false, hidden = null } = {}) {
+export function observePose(poses, frame, { playing = false, practising = playing /* the lesson runs, also where the caller has no use for the hold's own words */, aspect = 1, brightness = null, bent = false, wide = false /* the feet far apart, or a lunge */, turned = false, hidden = null } = {}) {
   if (Number.isFinite(brightness) && brightness < 32) return result('dark', '畫面偏暗，請增加光線，暫停動作判斷。', 'setup');
   if (!poses?.length) return result('missing', '還沒看清楚你，請讓頭、雙手與雙腳完整入鏡。', 'setup');
   if (poses.length !== 1) return result('multiple', '畫面中請只留一位練習者，暫停動作判斷。', 'setup');
@@ -85,7 +87,7 @@ export function observePose(poses, frame, { playing = false, practising = playin
   const ys = required.map((index) => points[index].y), xs = required.map((index) => points[index].x * ratio);
   // Going down to the floor or up from it she is short in the picture: nobody has to come nearer for that.
   const goingDown = side && practising && !frame.complete && feedbackWindow(frame).endsWith('transition');
-  if (!goingDown && Math.max(Math.max(...ys) - Math.min(...ys), side ? (Math.max(...xs) - Math.min(...xs)) / Math.max(1, ratio) : 0) < (bent || side ? BENT_SMALL : SMALL)) return { ...result('small', '你在畫面中有點小：往前走一步，頭到腳仍要在畫面裡。', 'setup'), step: 'forward' };
+  if (!goingDown && Math.max(Math.max(...ys) - Math.min(...ys), side ? (Math.max(...xs) - Math.min(...xs)) / Math.max(1, ratio) : 0) < (side ? BENT_SMALL : bent ? FOLD_SMALL : wide ? WIDE_SMALL : SMALL)) return { ...result('small', '你在畫面中有點小：往前走一步，頭到腳仍要在畫面裡。', 'setup'), step: 'forward' };
   if (!playing || frame.complete) return result('positioned', '主要關節已入鏡。按開始／繼續後，在動作停留時提供觀察。', 'info', true);
   const window = feedbackWindow(frame);
   if (window.endsWith('transition')) return result('transition', '目前是動作銜接，先跟著教練，停留時再觀察。', 'info', true);

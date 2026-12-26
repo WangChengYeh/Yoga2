@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { classifyControl, runControl, reportWaits, dropReport, HELP_TEXT } from '../src/coach/talk/voice-controls.js';
+import { classifyControl, runControl, reportWaits, reportsFault, dropReport, HELP_TEXT } from '../src/coach/talk/voice-controls.js';
 import { alarming, classifyUtterance } from '../src/coach/talk/voice-intents.js';
 import { createPlayback, reducePlayback, lessonStart, LESSONS } from '../src/coach/lesson/course.js';
 import { readFileSync } from 'node:fs';
@@ -265,4 +265,14 @@ test('issue 2635: the lunge is 弓箭步, as Taiwan calls it, on the screen and 
   const { COURSES, ALL_LESSONS, useCourse } = await import(`../src/coach/lesson/course.js?v=${JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version}`), { classifyControl } = await import('../src/coach/talk/voice-controls.js');
   const course = COURSES.find(c => c.lessons.includes('lunge')), index = course.lessons.indexOf('lunge'); assert.equal(ALL_LESSONS.lunge.name, '弓箭步'); assert.match(ALL_LESSONS.lunge.guidance[0][1], /^弓箭步/);
   try { useCourse(course); for (const said of ['弓箭步', '換到弓箭步', '我想練弓箭步', '向前馬步', '跳到向前馬步', '去向前马步']) assert.deepEqual(classifyControl(said), { op: 'lesson', index }, said); } finally { useCourse(); }
+});
+
+test('issue 2150: 「回報問題，她的手怪怪的」 in one breath is a report; 「回報問題，我膝蓋好痛」 is the person', () => {
+  for (const t of ['回報問題，她的手怪怪的', '回報問題，教練跌倒了', '回報問題，太快了', '回報問題，畫面怪怪的', '回報問題，教練的腳卡住了']) { assert.equal(reportsFault(t), true, t); assert.equal(classifyControl(t)?.op, 'report', t); dropReport(); }
+  for (const t of ['回報問題，我膝蓋好痛', '回報問題，膝蓋怪怪的', '回報問題', '回報問題，算了', '她的手怪怪的', '停']) assert.equal(reportsFault(t), false, t);
+});
+test('issue 2150: 「關閉相機」 closes the microphone too, and she says so and how to come back', () => {
+  const page = fakePage(), camera = page.elements['camera-toggle'], set = []; camera.dataset = { look: 'on' }; page.elements['mic-toggle'] = { getAttribute: () => 'true' };
+  const run = () => runControl(classifyControl('關閉相機'), { document: page.document, getState: () => ({}), dispatch() {}, camera: on => set.push(on) });
+  assert.match(run(), /麥克風也一起關了.*按「相機」/); page.elements['mic-toggle'] = { getAttribute: () => 'false' }; assert.equal(run(), '好，關閉相機。'); assert.deepEqual(set, [false, false]);
 });
