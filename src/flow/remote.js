@@ -23,7 +23,7 @@ import { createRemoteBody } from './remote-body.js?v=0.20.92';
 import { createRemotePacks } from './remote-packs.js?v=0.20.92';
 import { setupAIMode } from './ai-mode.js?v=0.20.92';
 
-const IDLE = 10 * 60000, LOOK = 2000, SHOWN = 6000, BEFORE = 'yoga2.remote.before', HERE = 'yoga2.remote.here', OLD_MODE = 'yoga2.mac.ai.agreed-2'; // an AI that asks nothing for so long is gone; between two poses kept; how long the mark stays
+const IDLE = 10 * 60000, LOOK = 2000, SHOWN = 6000, TOLD = 12000, STAYS = 3 * 60000, BEFORE = 'yoga2.remote.before', HERE = 'yoga2.remote.here', OLD_MODE = 'yoga2.mac.ai.agreed-2'; // an AI that asks nothing for so long is gone; between two poses kept; how long the mark stays, and the line how to stop her; how long the screen stays on after the AI last did something
 const BEHIND = '#e6efe4', // the hall's 3D has no background of its own: the page's colour behind it, not a JPEG's black
   WIDEST = 1024, SOON = 400; // the picture's longer side; ms the answer gets to leave before another course's page loads
 /** A picture (the 3D's canvas, the camera's video) as a JPEG: drawn and read in one go (the canvas keeps nothing after its turn). */
@@ -51,6 +51,11 @@ export function createBorrowed({ storage = globalThis.localStorage, set }) {
   };
 }
 
+/** She walks, turns or jumps, is to begin when she has spoken, or is on her way (a level, a taxi). A dance is no way to anywhere. */
+export const onHerWay = s => Boolean(s && (s.going || s.ride || s.waiting || (s.busy && s.doing !== 'dance')));
+// An AI has come and the app hears nobody (issue 2650): how to stop her, said and shown once.
+export const HOW_TO_STOP = '外部 AI 連上了，App 先不聽你說話。要停請按「暫停」，要 App 聽就按麥克風。';
+
 /** state: the playback; levels(), playMode(), voice(): read when asked (they load late); draw() → the stage's canvas just drawn, or null. */
 const COACH_SOUND = { ready: '教練的聲音可以出來。', off: '教練的聲音是使用者自己關的，要他說好再打開。', off_by_ai: '教練的聲音是你用 set_sound 關的，可以再打開。', needs_tap: '教練的聲音要請使用者點一下畫面才出得來。' };
 const MUSIC_SOUND = { playing: '音樂重新開始播了。', waiting: '教練還在說話，說完音樂就會接著播。', none: '現在這裡沒有要放的音樂，表演和跳舞時才有。', off: '音樂是使用者自己關的，要他說好再打開。', off_by_ai: '音樂是你用 set_sound 關的，可以再打開。', call: '別的 App 正在通話，手機還不讓音樂出來；通話結束後會自己接著播。', needs_tap: '音樂還沒起來，請使用者點一下畫面。' };
@@ -62,11 +67,11 @@ export function setupRemote({ document, window, version, state, dispatch, lesson
   const speaking = () => ({ speaking: Boolean(voice()?.speaking), waiting: Boolean(voice()?.linesWaiting) });
   // What she says and is about to say, and the wait for what happens (remote-speech.js).
   const talks = createRemoteSpeech({ voice, state, inLesson: () => inLesson(), show: () => levels()?.comingLines?.() ?? [], taxi: () => (inTown() ? playMode()?.api.arrival ?? null : null), talk: () => diary.since(0).talk,
-    look: () => { const s = seen(); return { screen: s.screen && [s.screen.place, s.screen.phase, s.screen.coach, s.screen.question], lesson: s.lesson && [s.lesson.playing, s.lesson.course, s.lesson.number, s.lesson.finished], moving: Boolean(inTown() && (playMode()?.state.going || playMode()?.state.ride)) }; } });
-  const diary = createRemoteDiary(), pages = createPages(); let aiQuiet = false, asked = Date.now(), mark = null;
+    look: () => { const s = seen(); return { screen: s.screen && [s.screen.place, s.screen.phase, s.screen.coach, s.screen.question], lesson: s.lesson && [s.lesson.playing, s.lesson.course, s.lesson.number, s.lesson.finished], moving: inTown() && onHerWay(playMode()?.state) }; } });
+  const diary = createRemoteDiary(), pages = createPages(); let aiQuiet = false, asked = Date.now(), mark = null, told = 0, did = -Infinity;
   const video = () => { const v = el(document, 'camera-video'); return pose()?.mediaStatus?.open && v?.readyState >= 2 && !v.paused ? v : null; };
   // While an AI takes the camera's picture or what was said, the person sees it.
-  const takes = what => { const chip = el(document, 'ai-takes'); if (!chip) return; chip.textContent = `外部 AI 正在看${what}`; chip.hidden = false; window.clearTimeout(mark); mark = window.setTimeout(() => { chip.hidden = true; }, SHOWN); };
+  const takes = what => { const chip = el(document, 'ai-takes'); if (!chip) return; const left = told - Date.now(), lines = [left > 0 ? HOW_TO_STOP : '', what ? `外部 AI 正在看${what}` : ''].filter(Boolean); chip.textContent = lines.join('\n'); chip.hidden = !lines.length; window.clearTimeout(mark); mark = window.setTimeout(() => { if (told > Date.now()) takes(''); else chip.hidden = true; }, what ? SHOWN : Math.max(0, left)); };
   const PARTS = { coach: 'coach-voice', music: 'music' }, partOf = what => (what === PARTS.coach ? 'coach' : what === PARTS.music ? 'music' : null);
   const is = what => (partOf(what) ? Boolean(sound?.heard(partOf(what))) : what === 'microphone' ? Boolean(media()?.micOwn) /* its own switch: with the camera off too */ : !aiQuiet);
   const borrowed = createBorrowed({ set: (what, on) => { if (partOf(what)) return sound?.turn(partOf(what), on); if (what === 'microphone') { if (!on || media()?.wish) media()?.setMic(on); else media()?.keepMic(on); /* the camera is off: as it was once that is on again */ return; } aiQuiet = !on; quietAI(aiQuiet); if (on) voice()?.startAI?.(); else voice()?.stopAI?.('外部 AI 連著，App 自己的 AI 先關著。連線結束會自己打開。'); } });
@@ -76,10 +81,12 @@ export function setupRemote({ document, window, version, state, dispatch, lesson
   // Yoga itself). Once each time it comes; what the person presses after that counts, also after the page of another course was loaded: when it asked last is
   // kept as long as the app is open.
   const visit = () => { try { return window.sessionStorage; } catch { return null; } }, last = Number(visit()?.getItem(HERE)) || 0;
-  let here = Date.now() - last < IDLE; if (here) asked = last; sound?.onPerson?.(() => { for (const what of Object.values(PARTS)) borrowed.theirs(what); });
-  const arrives = () => { try { visit()?.setItem(HERE, String(asked)); } catch { /* storage off */ } if (here) return; here = true; if (is('microphone')) borrowed.turn('microphone', true, false); };
+  let here = Date.now() - last < IDLE, fresh = Boolean(visit()) && !here; if (here) asked = last; sound?.onPerson?.(() => { for (const what of Object.values(PARTS)) borrowed.theirs(what); });
+  // The app was opened anew, not a course's page loaded: no AI is there yet, so what the last one had turned off is as the person had it, at once (issue 2649).
+  const newlyOpened = () => { if (!fresh) return; fresh = false; borrowed.giveBack(is); };
+  const arrives = () => { try { visit()?.setItem(HERE, String(asked)); } catch { /* storage off */ } if (here) return; newlyOpened(); here = true; if (is('microphone')) borrowed.turn('microphone', true, false); told = Date.now() + TOLD; takes(''); voice()?.notice?.(HOW_TO_STOP); };
   const person = createAskPerson({ document, onRuntime }), things = createRemoteThings({ ...mine, ask: person, changed: () => levels()?.redraw?.() });
-  const giveBack = () => { here = false; person.drop(); try { visit()?.removeItem(HERE); } catch { /* storage off */ } return borrowed.giveBack(is); };
+  const giveBack = () => { here = false; did = -Infinity; person.drop(); try { visit()?.removeItem(HERE); } catch { /* storage off */ } return borrowed.giveBack(is); };
   // The two numbers at the top left, by their names (issue 2539: an AI that saw only 「平均 50%」 took it for them).
   const scoresNow = () => { const s = pose()?.shownScores; if (!s) return null; const n = v => (Number.isFinite(v) ? v : null), said = (name, v) => `${name} ${n(v) ?? '—'}（0 到 9）`; return { in_frame: n(s.inFrame), like_coach: n(s.match), of: 9, words: `${said('在鏡頭', s.inFrame)}，${said('像教練', s.match)}` }; };
   const poseNow = () => { const s = sensors() || {}; return { at: Date.now(), camera: pose()?.mediaStatus?.phase ?? 'off', scores: pose()?.scores ?? null, says: pose()?.summary?.message ?? null, person: s.human ?? null, coach: s.coach ?? null }; };
@@ -150,6 +157,7 @@ export function setupRemote({ document, window, version, state, dispatch, lesson
     screen, settings: createRemoteMenu(document), performance: measured, body, coachFile: createRemoteCoach({ byAddress: () => Boolean(cloud?.offered) }), quiet: () => { voice()?.quiet(); voice()?.unquiet(); }, packs,
     cats: { list: () => kittens()?.list ?? [], go: number => Boolean(kittens()?.go(number, window.performance.now() / 1000)), leave: () => Boolean(kittens()?.leave(window.performance.now() / 1000)) },
     question, answer: number => { const q = levels()?.asks(); return q?.options[number - 1] ? levels().answer(q.options[number - 1].index) : false; },
+    acted: () => { did = Date.now(); },
     say: text => { voice().notice(text); return voice().audible; },
     picture: () => pictureOf(draw(), document),
     state: () => app.state(),
@@ -175,7 +183,7 @@ export function setupRemote({ document, window, version, state, dispatch, lesson
   window.__yoga2Remote = { handle, handleFor: (id, request) => handle(request).then(a => giveAnswer(id, a, window)), later: takeLater };
   // Nobody can come in any more: the list ends, and what was borrowed goes back. Also when an AI has asked nothing for ten minutes, and what an
   // app that was killed had not given back.
-  const open = { wifi: null, cloud: null } /* null: has not said yet */, opened = (way, on) => { open[way] = on; const any = Boolean(open.wifi || open.cloud); if (!any && Object.values(open).includes(null)) return; /* the other one may be on: a page loaded for another course */ if (any && !diary.on) for (const m of voice()?.localAI?.talk ?? []) earlier.add(m.who + m.text); diary.turn(any); onOpen(any); if (!any) giveBack(); else { if (!aiQuiet) borrowed.again('app-ai'); for (const what of Object.values(PARTS)) borrowed.again(what); } };
+  const open = { wifi: null, cloud: null } /* null: has not said yet */, opened = (way, on) => { open[way] = on; const any = Boolean(open.wifi || open.cloud); if (!any && Object.values(open).includes(null)) return; /* the other one may be on: a page loaded for another course */ if (any && !diary.on) for (const m of voice()?.localAI?.talk ?? []) earlier.add(m.who + m.text); diary.turn(any); onOpen(any); newlyOpened(); if (!any) giveBack(); else { if (!aiQuiet) borrowed.again('app-ai'); for (const what of Object.values(PARTS)) borrowed.again(what); } };
   window.setInterval(() => {
     if (open.wifi || open.cloud) events.look();
     if ((here || borrowed.any) && Date.now() - asked > IDLE) giveBack();
@@ -188,5 +196,5 @@ export function setupRemote({ document, window, version, state, dispatch, lesson
   try { if (cloud && window.localStorage?.getItem(OLD_MODE) === 'on') void cloud.look().then(() => cloud.turn(false)).then(() => window.localStorage.removeItem(OLD_MODE)); } catch { /* storage off */ }
   if (!control) open.wifi = false; if (!cloud) open.cloud = false;
   el(document, 'practice-settings')?.addEventListener('toggle', () => { if (menu.open) { void control?.look(); void cloud?.look(); } }); // another Wi-Fi since: the address as it is now
-  return { http, commands, control, cloud, said: diary.said };
+  return { http, commands, control, cloud, said: diary.said, /** The AI has her do things: nobody touches the phone, and a phone that locks ends the line (issue 2651). */ acting: () => Date.now() - did < STAYS };
 }
