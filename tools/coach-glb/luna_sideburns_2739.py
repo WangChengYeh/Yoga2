@@ -72,6 +72,10 @@ def comb(atlas, surface, left):
     samples = ramp(-12, -8, z) * ramp(1495, 1499, y)
     tone = smooth(shade * samples) / np.maximum(smooth(samples), 1.e-8)
     strength = area * ramp(170, 92, tone) * ramp(6, 24, tone)
+    if not left:
+        # A second Head primitive uses u >= 1674 for the bun. Fade
+        # out before its first JPEG block, including mipmap padding.
+        strength *= ramp(1658, 1633, u)
     fibre = locks(y, z, left)
     target = tone + fibre * ramp(164, 74, tone)
     delta = np.repeat(((target - shade) * strength)[:, None], 3, axis=1)
