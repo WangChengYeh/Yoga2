@@ -43,15 +43,17 @@ export const UNWELL_YES = '那就不要再練了。先坐下來休息，找人�
 /** What was answered to 「你不舒服嗎？」 (issue 2639): 'yes', 'no', or null: something else. */
 export const howTheyAre = (text) => { const said = onceOf(text).replace(/(?:啦|喔|哦|啊|呀|耶|吧|了)+$/, '');
   return /^(?:我|嗯|應該|应该|現在|现在|已經|已经|真的|都)*(?:[沒没](?:有|事|關係|关系|問題|问题|有不舒服|不舒服|怎樣|怎样)?|不(?:會|会|痛|暈|晕|是)|還好|还好|很好|好多|好|ok|可以|不用擔心|不用担心)$/.test(said) ? 'no' : /^(?:我|嗯|對|对|真的|覺得|觉得)*(?:有|對|对|是|是的|有[點点一]?[點点]?|有一[點点]|很?不舒服|很|會|会|嗯|yes)(?:不舒服|難受|难受|怪怪的)?$/.test(said) ? 'yes' : null; };
-export const unwell = (text) => { const said = plainOf(text).replace(OF_PICTURE, ''); return UNWELL.test(said) && !/累死|^(?!我).*[嗎吗]$|哪|怎[麼么]|什[麼么]|會不會|会不会|[為为]何|不會|不会/.test(said); };
+export const unwell = (text) => { const said = plainOf(text).replace(CALLS_HER, '').replace(OF_PICTURE, ''); return UNWELL.test(said) && !/累死|^(?!我).*[嗎吗]$|哪|怎[麼么]|什[麼么]|會不會|会不会|[為为]何|不會|不会/.test(said); };
 export const HURT_SAYS = '先停下來。還是不舒服就不要再練，找人幫忙或看醫生。';
 export const hurts = (text) => {
   const said = plainOf(text).replace(/不知道?(?:[為为]什[麼么]|怎[麼么](?:了|回事|搞的)?)/g, '').replace(NONE, ''); return HURT.test(said) && !BETTER.test(plainOf(text)) && (NOW.test(said) || !ABOUT.test(said) && (FELT.test(said) || !ASKS.test(said)));
 };
 /** What she says to words that stop her for the person's sake; null: another stop, or none. */
-export const carefulSays = (text) => (hurts(text) ? HURT_SAYS : unwell(text) ? UNWELL_SAYS : DANGER.test(plainOf(text)) ? DANGER_SAYS : null);
+export const carefulSays = (text) => (hurts(text) ? HURT_SAYS : unwell(text) ? UNWELL_SAYS : DANGER.test(plainOf(text).replace(CALLED, '')) ? DANGER_SAYS : null);
+/** 「老師，」「Luna，」「天啊，」 before what is meant (issue 2612). 「教練動不了」 is about her: there only where the person's own words follow. */
+const CRY_FIRST = '天[啊哪呀吶]|[媽妈我]的?[呀媽妈][呀啊]?|[唉哎][唷呦喲哟呀]', CALLED = new RegExp(`^(?:老師|老师|教練|教练|luna|露娜|${CRY_FIRST})+(?=.)(?!的)`), CALLS_HER = new RegExp(`^(?:(?:老師|老师|教練|教练|luna|露娜)+(?=[我快幫帮救真]|不行|[撐撑受看])|(?:${CRY_FIRST})+(?=.))+`);
 /** 「沒事沒事」「沒事，謝謝」「還好還好」: the one word it is. */
-const onceOf = (text) => plainOf(text).replace(/(?:謝謝你?|谢谢你?)$/, '').replace(/^(.{1,5}?)\1+(?=(?:啦|喔|哦|啊|了)*$)/u, '$1');
+const onceOf = (text) => plainOf(text).replace(CALLED, '').replace(/(?:謝謝你?|谢谢你?)$/, '').replace(/^(.{1,5}?)\1+(?=(?:啦|喔|哦|啊|了)*$)/u, '$1');
 const plainOf = (text) => String(text || '').normalize('NFKC').toLowerCase().replace(/[\s，。！？、,.!?：:；;]/g, '');
 /** 「趕快停」「我要停下來」「暫停課程」「不能繼續了」「不要做了」: stop, whichever way it is urged. */
 const STOP = /^(?:我|真的|拜託|拜托|求你|[趕赶][快緊紧]|快[點点]?|[馬马]上|立刻|要|想)*[暫暂]?停(?:下[來来]?|止|掉|住)?(?:[一二兩两三四五六七八九十半\d]+[個个]?(?:分[鐘钟]?|秒[鐘钟]?|小[時时]))?(?:上[課课]|[課课]程|[練练][習习]|帶[練练])?(?:了|啦|啊|吧)*$|^(?:我們|我们|我|真的|已經|已经)*(?:(?:不想|不能|不要|[沒没][辦办]法|[無无]法)再?(?:[繼继][續续](?:[練练做]|下去)?|[練练做]下去)|不(?:能|要)再?[練练做])(?:了|啦|啊)*$/;
@@ -130,9 +132,11 @@ const BACK = /^(?:我|嗯|那)*(?:好|好的|好喔|好啊|好吧|ok|okay|可以
 /** 「沒事了」「不痛了」「好多了」 after a stop: well again, so on with what stood still, a lesson or a show, also when her question was a while ago. */
 const WELL = /^(?:我|嗯|那|現在|现在|已經|已经|真的|都|[頭头腰背腿腳脚手]|膝[蓋盖]|肩[膀頸颈]|脖子)*(?:[沒没]事|不(?:[痛疼暈晕]|[會会][痛疼暈晕]|不舒服)了|好[多很]了|好很多了?)(?:了|啦|喔|啊)*$/;
 export const wellAgain = (text) => WELL.test(onceOf(text));
+/** Any of them: 「好」「我回來了」「沒事了」. */
+export const backAgain = (text) => BACK.test(plainOf(text)) || wellAgain(text);
 const ALL_DONE = '這堂課的動作都做完了，先休息一下。';
 export function respondToUtterance(text, { state, pose = null, now = 0 }) {
-  const heard = classifyUtterance(text), frame = courseFrame(state.time), intent = heard === 'unknown' && !state.playing && state.time > 0 && !frame.complete && (BACK.test(plainOf(text)) || wellAgain(text)) ? 'resume' : heard;
+  const heard = classifyUtterance(text), frame = courseFrame(state.time), intent = heard === 'unknown' && !state.playing && state.time > 0 && !frame.complete && backAgain(text) ? 'resume' : heard;
   const reply = (message, action = null) => ({ intent, reply: message, action });
   if (['slow','normal','repeat','pause','resume'].includes(intent) && !state.ready) return reply(`教練還沒載入完成，請稍候；也可以${inApp() ? '關掉 App 再重新打開' : '重新整理頁面'}。`);
   if (intent === 'hello') return reply('嗨，我在這裡。今天想輕鬆伸展，還是先聊聊怎麼練？準備好可以說開始。');

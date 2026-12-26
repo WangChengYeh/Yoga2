@@ -10,7 +10,7 @@ import { courseFrame } from '../lesson/course.js?v=0.20.99';
 import { holdLeft } from '../watch/pose-rules.js?v=0.20.99';
 import { VoiceSession } from './voice-session.js?v=0.20.99';
 import { createLines } from './lines.js?v=0.20.99';
-import { respondToUtterance, classifyUtterance, requestOf, hurts, alarming, carefulSays, wellAgain, RESTED, HURT_SAYS, UNWELL_SAYS, DANGER_SAYS, UNWELL_YES, UNWELL_NO, howTheyAre, asWritten } from './voice-intents.js?v=0.20.99';
+import { respondToUtterance, classifyUtterance, requestOf, hurts, alarming, carefulSays, wellAgain, backAgain, RESTED, HURT_SAYS, UNWELL_SAYS, DANGER_SAYS, UNWELL_YES, UNWELL_NO, howTheyAre, asWritten } from './voice-intents.js?v=0.20.99';
 import { classifyControl, runControl, isYes, reportPending, reportWaits, dropReport, phraseOfCommand, aiPickFor, LEVEL_DONE } from './voice-controls.js?v=0.20.99';
 import { parseMovement, parseLevelPhrase, parseShowPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.20.99';
 import { createMouthMotion } from '../watch/mouth.js?v=0.20.99';
@@ -185,6 +185,8 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
         // A yes to the AI's "你是要「…」嗎？" within 15 s runs that command.
         const suggested=aiSuggestion&&performance.now()<aiSuggestion.until?aiSuggestion.phrase:null;aiSuggestion=null;
         if(suggested&&isYes(text)){const confirmed=runPhrase(suggested);if(confirmed.done){$('voice-transcript').textContent=`${text} → ${suggested}`;onRuntime('voice-ai-command',{phase:'confirmed',code:suggested});return confirmed.reply;}}
+        // The Full Class waits between two courses (「等一下」), where the one before is over: 「好」 and 「沒事了」 are 「繼續」 there too.
+        if(!reportPending()&&backAgain(text)&&play?.tourWait?.(false)){ruleShown(text,{said:'繼續'});return GO_ON;}
         // AI control (the Mac app, or ?voice=ai): every sentence goes to the AI, no fixed rules.
         // If the AI cannot run here (no WebGPU), the fixed phrases below keep voice working.
         if(aiControl&&ai.phase!=='error'){
@@ -259,7 +261,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
     const level=parseLevelPhrase(said,play.levels?.()||[]);
     if(level&&play.level){const done=go.level(level);if(done!=null){shown(describeTool(level),'rule');onRuntime('voice-play',{phase:'rule',code:level.name});return done;}}
     // The page after a level's lesson: there is no lesson to go on with there. From the start is the level once more; its other words are told what can be said.
-    if(play.showing?.()==='result'&&classifyUtterance(text)==='resume'&&play.tourWait?.(false)){shown('繼續','rule');return GO_ON;} // the Tour waited here
+    if(play.showing?.()==='result'&&(classifyUtterance(text)==='resume'||backAgain(text))&&play.tourWait?.(false)){shown('繼續','rule');return GO_ON;} // the Tour waited here
     if(play.showing?.()==='result'&&ofLesson(text)){
       const again={name:'again_level',arguments:{}},afresh=classifyControl(text)?.op==='restart'||classifyUtterance(text)==='repeat',done=afresh&&play.level?go.level(again):null;
       if(done!=null){shown(describeTool(again),'rule');onRuntime('voice-play',{phase:'rule',code:again.name});return done;}

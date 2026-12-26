@@ -101,7 +101,7 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
     update() {
       if (++frames % 20 === 0) place();
       topLabel();
-      const at = look();
+      const at = look(); if (panel && at.phase === 'map' && panel.hidden === Boolean(at.playMode)) panel.hidden = !at.playMode; // into the hall or out of it: nothing else is drawn anew, and by keyboard the list lay over the lesson
       if (at.waiting && at.phase === 'enter') { const st = $('level-status'), text = at.loadingText; if (st && st.textContent !== text) st.textContent = text; }
     },
   };

@@ -250,3 +250,9 @@ test('issue 2150: 「我要離開一下」 in a lesson is a wait, not the way ou
   for (const text of ['我要離開一下', '離開一下', '我離開一下']) { h.ask(text); h.speak(); h.pass(20000); assert.deepEqual([at.play.active(), h.state.playing], [false, false], text); h.ask('我回來了'); h.speak(); assert.equal(h.state.playing, true, text); }
   h.ask('我要離開'); assert.equal(at.play.active(), true);
 });
+test('issue 2150: a Full Class or a Tour held between two parts goes on with 「好」 and 「沒事了」 as with 「繼續」', t => {
+  for (const showing of [null, 'result']) for (const text of ['好', '沒事了', '我回來了', '繼續']) {
+    let held = true; const h = app(t, { play: () => ({ setMode() {}, active: () => false, run: () => null, speech() {}, level: () => null, levels: () => [], inLevel: () => Boolean(showing), showing: () => showing, tourWait: on => { if (on || !held) return false; held = false; return true; } }) }); h.state.time = 999;
+    h.ask(text); assert.equal(h.element('voice-reply').textContent, '好，我們繼續。', `${showing} ${text}`); assert.equal(held, false); h.speak(); h.panel.silence(); t.mock.timers.reset();
+  }
+});

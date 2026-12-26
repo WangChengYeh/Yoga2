@@ -102,7 +102,7 @@ export function setupHintDisplay({getCoachLine=()=>'' /* #1585: what the coach j
   const at=now(),step=`${l.id}:${frame.cue}`;
   if(turn.step!==step){if(turn.lesson!==l.id){turn.told.clear();turn.until=-1;}else if(turn.text.startsWith('口令：')&&!texts.includes(turn.text))turn.until=-1;turn.step=step;turn.lesson=l.id;}
   // How the move went comes at once, for one turn: a few seconds later the next one's cautions have the line.
-  const went=playing&&getWent(),how=went?went.find(fits)||went.at(-1):'';if(how&&turn.went!==l.id){turn.numbers=false;turn.until=at+LESSON_TURN_MS;turn.text=how;}else if(how&&turn.text.includes('做完：'))turn.text=how;turn.went=how?l.id:'';
+  const went=playing&&getWent(),how=went?went.find(fits)||went.at(-1):'';if(how&&turn.went!==l.id){if(!turn.numbers&&turn.until-at>LESSON_TURN_MS/2)turn.told.delete(turn.text); /* cut short too: with no camera its line came 0.1 s after the first caution */turn.numbers=false;turn.until=at+LESSON_TURN_MS;turn.text=how;}else if(how&&turn.text.includes('做完：'))turn.text=how;turn.went=how?l.id:'';
   if((!how||turn.text!==how)&&(!texts.length||(!texts.includes(turn.text)&&(!/^(現在用力|伸展|口令)：/.test(turn.text)||!fits(turn.text))))){if(!turn.numbers&&turn.until-at>LESSON_TURN_MS/2)turn.told.delete(turn.text); /* cut short before it could be read (「下一個動作」: she stands still to answer, a pause): it comes again, first */turn.until=-1;} // no longer so (the camera is on now), or the phone was turned
   if(turn.numbers?!(tight&&sets.length)||at>=turn.until:at>=turn.until){
    if(!turn.numbers&&turn.text&&tight&&sets.length&&turn.until>=0){turn.numbers=true;turn.set=(turn.set+1)%sets.length;turn.until=at+NUMBERS_MS;}

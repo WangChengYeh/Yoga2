@@ -51,3 +51,8 @@ test('at an ending the one on the screen counts as seen, also when a live game s
   const panel = createLevelPanel({ document: { ...fakeDocument(), documentElement: { dataset: {} } }, act: {}, slots: { choices: { set: v => { shown = v; } }, barTitle: none, caption: none, scores: none }, look: () => ({ phase: 'show', inLevel: true, playMode: true, here: { number: 9, name: '數字門' }, game }) });
   panel.render(); assert.equal(shown.note, '5 分 · 看過 1 / 2 種結局'); game.seen = 2; panel.render(); assert.equal(shown.note, '5 分 · 看過 2 / 2 種結局');
 });
+test('issue 2150: into the hall and out of it, the town\'s list goes and comes with no other drawing (by keyboard it lay over the lesson)', () => {
+  const none = { set() {}, hide() {}, when() {}, refresh() {} }, document = fakeDocument(); let at = { phase: 'map', inLevel: false, playMode: true };
+  const ui = createLevelPanel({ document, look: () => at, act: {}, slots: { barTitle: none, caption: none, scores: none } }), panel = document.getElementById('level-panel'); ui.update(); assert.equal(Boolean(panel.hidden), false);
+  at = { ...at, playMode: false }; ui.update(); assert.equal(panel.hidden, true); at = { ...at, playMode: true }; ui.update(); assert.equal(panel.hidden, false);
+});
