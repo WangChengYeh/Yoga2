@@ -47,7 +47,7 @@ for(const lesson of Object.values(ALL_LESSONS)){if(only&&!only.includes(lesson.i
       let r,compared;const judge=createJudge(person);for(let i=0;i<5;i++){clock+=300;r=detector.detectForVideo(renderer.domElement,clock);compared=judge.read({landmarks:r.landmarks,worldLandmarks:r.worldLandmarks,capturedAt:clock},frame,W/H);}
       const s=judge.scores(poseScores(r.landmarks[0],frame,W/H,r.worldLandmarks?.[0],person),compared),ev=evaluatePose({landmarks:r.landmarks,worldLandmarks:r.worldLandmarks,capturedAt:clock},frame,{now:clock,playing:true,aspect:W/H,standing:person,compared});
       const values=Object.values(off),most=Object.entries(off).sort((a,b)=>b[1]-a[1])[0];
-      rows.push({lesson:lesson.id,phase,name,match:s.match,inFrame:s.inFrame,parts:s.parts,advice:s.worst?.advice||null,points:{image:r.landmarks[0]?.map(p=>[p.x,p.y,p.z,p.visibility].map(v=>+v.toFixed(4))),world:r.worldLandmarks?.[0]?.map(p=>[p.x,p.y,p.z,p.visibility].map(v=>+v.toFixed(4)))},hints:ev.hints.map(h=>h.code),status:ev.status,code:ev.code,off,mean:Math.round(values.reduce((a,b)=>a+b)/values.length),worst:most});
+      rows.push({lesson:lesson.id,phase,name,match:s.match,inFrame:s.inFrame,parts:s.parts,advice:s.worst?.advice||null,points:{image:r.landmarks[0]?.map(p=>[p.x,p.y,p.z,p.visibility].map(v=>+v.toFixed(4))),world:r.worldLandmarks?.[0]?.map(p=>[p.x,p.y,p.z,p.visibility].map(v=>+v.toFixed(4)))},hints:ev.hints.map(h=>h.code),told:ev.hints.map(h=>[h.measured,h.target,h.error]),status:ev.status,code:ev.code,off,mean:Math.round(values.reduce((a,b)=>a+b)/values.length),worst:most});
       shots[lesson.id+'_'+phase+'_'+name.replace(/\\W/g,'')]=renderer.domElement.toDataURL('image/jpeg',.7);status(lesson.id+' '+name);}}}
 window.__score={rows,shots};status('done');`;
 

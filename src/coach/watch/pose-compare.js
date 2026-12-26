@@ -195,13 +195,13 @@ const inFull = (p, j) => Boolean(p[j.a] && p[j.b] && p[j.c] && dist(p[j.b], p[j.
 /** How far off a joint may be here, on top of CLOSE. 手後背接觸, a towel between the hands: the elbows as far as it is long, the arms lower. 下犬式: the
  *  knees bent, the back first. 嬰兒式: the hips as high as the towel under them. 樹式: the lifted leg, which the pose model reads poorly. 前臂外轉: the elbows. wider: opened further than hers. */
 function roomFor(j, target, wider, propped = false) {
-  if (propped && ELBOWS.has(j.key) && !wider) return 14; // 貓式: the chin on the chest, the model puts the shoulder at the chin and her straight arm looks bent, 25 to 30
+  if (propped && ELBOWS.has(j.key) && !wider) return 20; // 貓式: the chin on the chest, the model puts the shoulder at the chin and her straight arm looks bent, 25 to 34
   if (target?.foreOnly && ELBOWS.has(j.key) && !wider) return PAD; // from a phone on the floor a forearm on its way out looks bent up
   if (target?.behind) return ELBOWS.has(j.key) ? TOWEL : /sh/.test(j.key) ? PAD : 0;
   if (target?.higher) return ELBOWS.has(j.key) ? 6 : 0; // the hand before the shin: that wrist is read against the leg, up to 18 off on the coach's own picture
   if (target?.kneesBend) return KNEES.has(j.key) && !wider ? FOLD_KNEE : 0;
   if (target?.padded) return /hip|knee/.test(j.key) ? PAD : 0;
-  return target?.tree && j.key[0] === target.tree[0] && /hip|knee/.test(j.key) ? 10 : 0;
+  return target?.tree && j.key[0] === target.tree[0] && /hip|knee/.test(j.key) ? KNEES.has(j.key) ? 14 /* its foot is hidden: up to 28 off */ : 10 : 0;
 }
 /** 眼鏡蛇式: how far the shoulders are over the hips, seen from them: the least that counts; under CHEST_LOW she shows the low one (19°), and there up to a little over her high one (52°) is right too. */
 const CHEST_UP = 10.4 * Math.PI / 180, CHEST_LOW = 35 * Math.PI / 180, CHEST_HIGH = 58 * Math.PI / 180;
