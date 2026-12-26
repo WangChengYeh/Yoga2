@@ -1,19 +1,19 @@
 // 教練層・表演 (docs/MODULES.md): one show playing. The rig takes the coach, the show's shots take the stage camera,
 // its music goes to the sound-out device, its subtitle to the display's bottom bar. It knows nothing about levels:
 // the flow (play-levels.js) tells it which show and venue, and asks whether it is over.
-import { createArrival, BODY_MS } from './arrive.js?v=0.20.93';
-import { named } from '../../show-kit/name.js?v=0.20.93';
-import { reducedMotion } from '../../devices/display/motion.js?v=0.20.93';
+import { createArrival, BODY_MS } from './arrive.js?v=0.20.94';
+import { named } from '../../show-kit/name.js?v=0.20.94';
+import { reducedMotion } from '../../devices/display/motion.js?v=0.20.94';
 import * as THREE from 'three';
-import { seesHer, HER, lineIsClear, solids } from '../../show-kit/sight.js?v=0.20.93';
-import { followHalves } from '../lesson/rig.js?v=0.20.93';
-import { createShowRig } from './show-rig.js?v=0.20.93';
-import { showDistance, SHOW_MAX_SPAN, EYES_OVER_HEAD, CROWN_OVER_HEAD, leastShift } from '../../devices/stage-camera/index.js?v=0.20.93';
-import { onDocument } from '../../devices/touch/index.js?v=0.20.93';
-import { versioned } from '../../versioned.js?v=0.20.93';
-import { fromPack } from '../../show-kit/packed.js?v=0.20.93';
-import { createSlots } from '../../devices/bars/index.js?v=0.20.93';
-import { createWalkAside, reach } from './walk-aside.js?v=0.20.93';
+import { seesHer, HER, lineIsClear, solids } from '../../show-kit/sight.js?v=0.20.94';
+import { followHalves } from '../lesson/rig.js?v=0.20.94';
+import { createShowRig } from './show-rig.js?v=0.20.94';
+import { showDistance, SHOW_MAX_SPAN, EYES_OVER_HEAD, CROWN_OVER_HEAD, leastShift } from '../../devices/stage-camera/index.js?v=0.20.94';
+import { onDocument } from '../../devices/touch/index.js?v=0.20.94';
+import { versioned } from '../../versioned.js?v=0.20.94';
+import { fromPack } from '../../show-kit/packed.js?v=0.20.94';
+import { createSlots } from '../../devices/bars/index.js?v=0.20.94';
+import { createWalkAside, reach } from './walk-aside.js?v=0.20.94';
 
 // A show with sound waits for a tap when there has been none since the page loaded (issue 337): the
 // phone plays no sound before one. Web Audio already running, or any tap before, and it starts at once.
@@ -33,8 +33,9 @@ export const SHOW_READY_WAIT = 4000;
 export const SHOW_GETTING_READY = '準備中…';
 // Two frames: the one that draws the words, and the one after it (the first may come before they are laid out).
 const painted = () => new Promise(r => { const f = globalThis.requestAnimationFrame; if (typeof f !== 'function') return r(); f(() => f(() => r())); setTimeout(r, 200); });
-export function showEndHold({ now, until, speaking, quietSince }, { wait, breath } = SHOW_END) {
-  if (now < until) return { done: false, quietSince: null };
+/** looking: the person has a picture of the show open (the photo from the tower): it is looked at and kept first (issue 2645). */
+export function showEndHold({ now, until, speaking, quietSince, looking = false }, { wait, breath } = SHOW_END) {
+  if (now < until || looking) return { done: false, quietSince: null };
   if (speaking && now < until + wait) return { done: false, quietSince: 0 };          // 0: talking, seen after the end
   if (quietSince == null) return { done: true, quietSince: null };                    // she was not talking at the end
   const since = quietSince || now;

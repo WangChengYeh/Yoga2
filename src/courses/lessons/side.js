@@ -1,5 +1,5 @@
-import { lesson, ease, BASE, DOWN, symmetric } from '../kit.js?v=0.20.93';
-import { sourced } from '../references.js?v=0.20.93';
+import { lesson, ease, BASE, DOWN, symmetric } from '../kit.js?v=0.20.94';
+import { sourced } from '../references.js?v=0.20.94';
 
 export default lesson({
   id: 'side', name: '左右側伸展', english: 'Standing side stretch', duration: 32,
@@ -49,7 +49,7 @@ export default lesson({
   breath: '吸氣拉長身體，吐氣往旁邊彎',
   tip: '先站穩，雙臂上舉，手過肩膀時上臂往外轉，掌心轉到朝內，再跟教練輕輕側彎。胸口朝前，不要往前倒，也不要憋氣；回到中間後再換邊。有疼痛就馬上停。',
   guidance: [
-    [0, '左右側伸展，雙手舉高。'],
+    [0, '左右側伸展；高血壓手放胸前。'],
     [4, '跟教練側彎，雙腳穩住。'],
     [8, '腰側拉長，保持自然呼吸。'],
     [12, '慢慢回到中間。'],
