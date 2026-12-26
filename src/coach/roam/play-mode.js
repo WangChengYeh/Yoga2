@@ -418,6 +418,9 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     get kittens() { return active && worldShown ? { key: 'town', cats, blockers: [world], busy: coach.state.doing === 'walk',
       // How far she is from one, whether she stands still, walking up to it and turning to it.
       far: s => Math.hypot(s.x - coach.state.x, s.z - coach.state.z), still: !coach.state.busy, walk: s => { sent(); const goes = goTo({ ...besideKitten(s, coach.state) }); tellOut(); return goes; }, face: s => coach.turnTo(Math.atan2(s.x - coach.state.x, s.z - coach.state.z)) } : null; },
+    /** Her own pet, for a tap on it (issue 2529): by her side already, so she stops and turns to it; in a level's lesson the caller holds the lesson. */
+    get petPlace() { if (!pet.pet || !pet.group.visible) return null; if (!active || !worldShown) return { key: 'pet', cats: pet.cats, blockers: [] };
+      return { key: 'pet', cats: pet.cats, blockers: [world], busy: coach.state.doing === 'walk', hold: () => { sent(); coach.run([{ name: 'stop' }]); }, face: s => coach.turnTo(Math.atan2(s.x - coach.state.x, s.z - coach.state.z)) }; },
     cameraView: () => ({ camera: camera.position.toArray().map(v => +v.toFixed(2)), target: controls.target.toArray().map(v => +v.toFixed(2)) }),
   };
   // The open map shown or hidden while playing; shown again, its sky comes back too.
