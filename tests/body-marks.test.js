@@ -143,7 +143,7 @@ test('issue 2150: down to the mat and up again the circles go with her feet, kne
     const marks = createBodyMarks({ stage, model }), bones = bonesOf(model), v = new THREE.Vector3(), m = new THREE.Matrix4(), c = new THREE.Vector3(), l = ALL_LESSONS[id]; let result = null, worst = 0, where = '', n = 0;
     for (let t = 8; t < Math.min(l.duration, 60); t += 1 / 15) {
       pose(t, id, l.motion(t)); stage.updateMatrixWorld(true); if (n++ % 8 === 0) result = simulate(at, { floor: rest }); marks.update(result, t);
-      for (let i = 0; i < marks.loads.count; i++) { marks.loads.getMatrixAt(i, m); c.setFromMatrixPosition(m); const off = Math.min(...['LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase', 'LeftLeg', 'RightLeg', 'LeftHand', 'RightHand', 'LeftUpLeg', 'RightUpLeg', 'Hips', 'Spine2', 'Head'].filter((k) => bones[k]).map((k) => { stage.worldToLocal(bones[k].getWorldPosition(v)); return Math.hypot(v.x - c.x, v.z - c.z); })); if (off > worst) { worst = off; where = `${id} ${t.toFixed(1)} s`; } }
+      for (let i = 0; i < marks.loads.count; i++) { marks.loads.getMatrixAt(i, m); c.setFromMatrixPosition(m); const off = Math.min(...['LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase', 'LeftLeg', 'RightLeg', 'LeftHand', 'RightHand', 'LeftUpLeg', 'RightUpLeg', 'Hips', 'Spine2', 'Head'].filter((k) => bones[k]).map((k) => { stage.worldToLocal(bones[k].getWorldPosition(v)); return Math.hypot(v.x - c.x, v.z - c.z) - (k === 'Head' ? .15 : 0) /* her forehead, from the joint at the top of the neck */; })); if (off > worst) { worst = off; where = `${id} ${t.toFixed(1)} s`; } }
     }
     assert.ok(worst < .13, `${where}: ${(worst * 100).toFixed(0)} cm from her nearest joint`); marks.dispose();
   }
