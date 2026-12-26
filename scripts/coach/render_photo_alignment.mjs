@@ -2,6 +2,7 @@
 import {createServer} from 'node:http';
 import {readFile,writeFile,mkdtemp,rm} from 'node:fs/promises';
 import {spawn} from 'node:child_process';
+import { closeWithTool } from '../close-with-tool.mjs';
 import {resolve,join,dirname,extname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {tmpdir} from 'node:os';
@@ -31,7 +32,7 @@ const server=createServer(async(q,r)=>{try{
 }catch{r.statusCode=404;r.end();}});
 await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
 const profile=await mkdtemp(join(tmpdir(),'photo-flow-align-'));
-const chrome=spawn(process.env.CHROMIUM_BIN|| (process.platform==='darwin'?'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome':'chromium'),['--headless=new','--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader','--remote-debugging-port=0','--user-data-dir='+profile,'http://127.0.0.1:'+server.address().port],{stdio:'ignore'});
+const chrome=closeWithTool(spawn(process.env.CHROMIUM_BIN|| (process.platform==='darwin'?'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome':'chromium'),['--headless=new','--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader','--remote-debugging-port=0','--user-data-dir='+profile,'http://127.0.0.1:'+server.address().port],{stdio:'ignore'}));
 let spawnError;chrome.on('error',e=>spawnError=e);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 try {
