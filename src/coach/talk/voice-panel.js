@@ -11,7 +11,7 @@ import { holdLeft } from '../watch/pose-rules.js?v=0.20.92';
 import { VoiceSession } from './voice-session.js?v=0.20.92';
 import { createLines } from './lines.js?v=0.20.92';
 import { respondToUtterance, classifyUtterance, requestOf, hurts, unwell, alarming, RESTED, HURT_SAYS, UNWELL_SAYS } from './voice-intents.js?v=0.20.92';
-import { classifyControl, runControl, isYes, reportPending, phraseOfCommand, aiPickFor, LEVEL_DONE } from './voice-controls.js?v=0.20.92';
+import { classifyControl, runControl, isYes, reportPending, reportWaits, dropReport, phraseOfCommand, aiPickFor, LEVEL_DONE } from './voice-controls.js?v=0.20.92';
 import { parseMovement, parseLevelPhrase, parseShowPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.20.92';
 import { createMouthMotion } from '../watch/mouth.js?v=0.20.92';
 import { el, all } from '../../devices/display/dom.js?v=0.20.92';
@@ -145,7 +145,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
     onInputStart:beginConversation,
     onReplyEnd:finishConversation,
     onInputCancel:cancelConversation,
-    onText:(heard)=>{hintSpeech?.allowAgain?.();const text=asked(heard);
+    onText:(heard)=>{hintSpeech?.allowAgain?.();if(reportPending()&&!reportWaits(heard))dropReport();const text=asked(heard);
       $('voice-transcript').textContent=text;$('voice-transcript').dataset.source='';onTalk('person',text);
       answering=true;
       try{
@@ -194,7 +194,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
           if(slowAI){const ruled=runRules(text);if(ruled.done){ruleShown(text,ruled);return ruled.reply;}}
           // 回報問題 and the line after it are never the AI's (Android app test, issue 380: the AI answered
           // 「回報問題」 with the lesson's tips and never asked what happened).
-          if(reportPending()||/^(?:report|report-ask|report-cancel)$/.test(classifyControl(text)?.op||'')){const ruled=runRules(text);if(ruled.done)return ruled.reply;}
+          if(reportPending()||/^(?:report|report-ask|report-send|report-cancel)$/.test(classifyControl(text)?.op||'')){const ruled=runRules(text);if(ruled.done)return ruled.reply;}
           // Slow down, pause, go on, and a view are fixed phrases in the app too (Android app test, issue 391: on the
           // map the AI took 「我累了想休息一下」 for 進入瑜伽館 and 「太快了我跟不上」 for 停下來).
           // So is every command said whole: the AI's list has no 「關閉聆聽」, 「關閉受力點」 or 「還剩多久」, and 「重來」 was a question to it.
@@ -239,7 +239,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
   // 「可以暫停一下嗎」「能不能回地圖」「我要回瑜伽館」: where what is left without the polite words is, whole, something she can be told, it is that, in every place.
   const TO_TOWN=/^(?:離開|离开|出去|走出)(?:瑜伽館|瑜伽馆)$/,TO_HALL=/^(?:進入|进入|回|回去|回到|進|进|去|到)(?:瑜伽館|瑜伽馆)$/;
   function asked(text){
-    if(reportPending())return text;const plain=requestOf(text);if(!plain||plain===String(text)||hurts(plain))return text;
+    if(reportWaits(text))return text;const plain=requestOf(text);if(!plain||plain===String(text)||hurts(plain))return text;
     return isCommand(plain)||RESTED.test(plain)||goes(plain)||play&&(play.showing?.()==='show'?parseShowPhrase(plain):play.active?.()&&!play.inLevel?.()&&parseMovement(plain))?plain:text;
   }
   /** Words that take her somewhere: out to the town, back to the hall, to a level. */
