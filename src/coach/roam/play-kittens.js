@@ -2,8 +2,8 @@
 // show-kit/kitten.js; here is only where they are. In the town they are bigger than real: the map is seen from far above.
 // On the streets' north side: a building on the south side hides its own sidewalk from the map's camera.
 // Never at a door's spot (TOWN.stand) nor on the car's road (ROAD).
-import { kittens } from '../../show-kit/kitten.js?v=0.20.33';
-import { TOWN } from './level-layout.js?v=0.20.33';
+import { kittens } from '../../show-kit/kitten.js?v=0.20.77';
+import { TOWN } from './level-layout.js?v=0.20.77';
 
 const [NEAR_ST] = TOWN.streets, MAIN = TOWN.avenues[0], WALKWAY = NEAR_ST - TOWN.stand; // the near street's sidewalk on the town's side; the main street (issue 1285)
 export const TOWN_KITTENS = Object.freeze([
@@ -28,6 +28,6 @@ export const createTownKittens = ({ lowPower = false } = {}) => kittens(lowPower
 // In the yoga hall: behind the mat and beside it, so no arm or leg of a lesson reaches them and they hide nothing of her.
 export const HALL_KITTENS = Object.freeze([
   { look: 'orange', doing: 'sit', at: [-.56, 0, -1.35], turn: 22 },
-  { look: 'grey', doing: 'sleep', at: [.6, 0, -1.3], turn: -25 },
+  { look: 'grey', doing: 'sleep', at: [.6, 0, -1.3], turn: -25, down: [-1.15, 0, -1.6] }, // down: where it sleeps in a floor lesson: her head comes down right before the first place (issue 2147)
 ]);
 export const createHallKittens = () => kittens(HALL_KITTENS);

@@ -147,3 +147,45 @@ test('issue 1787: Luna, 阿橘 and 阿中 are all our grey + emission split, so 
     assert.ok(grey.length > 0 && grey.every(isLitSplit), `${f}: every grey textured part is our split`);
   }
 });
+
+test('issue 2207: Luna’s soft key lights the upper left cheek and preserves the other side and the chin shadow', async () => {
+  const { bakedShade, lookForCoach, BAKED_LOOK } = await import('../src/devices/display/coach-look.js');
+  const { readFileSync } = await import('node:fs');
+  const bytes = readFileSync('public/models/luna-v2.glb');
+  const gltf = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)).toString());
+  const model = new THREE.Group();
+  model.userData = gltf.scenes[gltf.scene ?? 0].extras ?? {};
+  assert.equal(lookForCoach(model).portrait, 'luna-soft-v1', 'the shipped model opts into soft lighting');
+  const look = lookForCoach(model), skin = [.7, .45, .35];
+  const red = (x, y, z) => bakedShade(skin, [x, y, z], look)[0];
+  const left = red(-.68, .48, 1), front = red(0, 0, 1), right = red(.68, .48, 1);
+  assert.ok(left < 1 && left > front && front > right && right > .6, 'a broad key with fill on the far cheek');
+  assert.ok(red(0, -1, .1) < right, 'the underside of the chin still falls into shade');
+  model.userData.asset = 'uploaded-glb';
+  assert.equal(lookForCoach(model), BAKED_LOOK, 'an upload keeps its own baked colours even with copied extras');
+});
+
+test('issue 2207: the same soft shader covers Luna’s head, lip patch, teeth and neck, including a cloned show look', async () => {
+  const { applyCoachLook, BAKED_LOOK } = await import('../src/devices/display/coach-look.js');
+  const { prepareCoachMeshes } = await import('../src/devices/display/scene.js');
+  const model = new THREE.Group();
+  model.userData.yoga2CoachLook = 'luna-soft-v1';
+  const materials = ['Head', 'LipPhoto', 'LipPatch', 'Teeth', 'TeethPhoto', 'Body'].map(name => new THREE.MeshStandardMaterial({ name }));
+  model.add(new THREE.Mesh(new THREE.BoxGeometry(), materials));
+  prepareCoachMeshes(model);
+  const copy = materials[0].clone();
+  copy.userData.coachLook = false;
+  applyCoachLook(copy, copy.userData.coachLookUsed);
+  const plain = applyCoachLook(new THREE.MeshStandardMaterial({ name: 'Head' }), BAKED_LOOK);
+  for (const m of [...materials, copy]) {
+    assert.notEqual(m.customProgramCacheKey(), plain.customProgramCacheKey());
+    const shader = { ...THREE.ShaderLib.standard };
+    m.onBeforeCompile(shader);
+    assert.match(shader.fragmentShader, /outgoingLight = albedo \* lit/);
+    assert.doesNotMatch(shader.fragmentShader, /tonemapping_fragment|NaN|undefined/);
+    assert.equal(m.fog, false);
+  }
+});
+test('issue 2350: the hall\'s shadow floor gives way to a place\'s own ground at the same height: in 第 2 關 the two flickered on the stones', async () => {
+  const { readFileSync } = await import('node:fs'); const src = readFileSync('src/devices/display/lighting.js', 'utf8'); assert.match(src, /new THREE\.ShadowMaterial\(\{ opacity: config\.floorShadow, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 4 /);
+});

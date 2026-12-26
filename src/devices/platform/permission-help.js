@@ -3,7 +3,7 @@
 // kind of app turns a permission back on, and opens that page where the app can (iPhone: Settings > the app; Android: the
 // app's page in Settings). The camera and microphone buttons (flow/default-media.js) and the messages (body-camera/session.js,
 // mic/listener.js) ask here.
-import { appOf } from './index.js?v=0.20.33';
+import { appOf } from './index.js?v=0.20.77';
 const app = (win = globalThis.window) => appOf(win);
 /** Where the person turns it back on, in words. what: '相機' or '麥克風'. */
 export function whereToAllow(what, win = globalThis.window) {
@@ -13,6 +13,14 @@ export function whereToAllow(what, win = globalThis.window) {
     mac: `到「系統設定 > 隱私權與安全性 > ${what}」允許 Yoga 3D City`,
     windows: `到「設定 > 隱私權與安全性 > ${what}」允許 Yoga 3D City`,
   })[app(win)] || `在瀏覽器網址列旁的網站設定允許${what}`;
+}
+/** Speech recognition has a switch of its own (iPhone and Mac: 「語音辨識」 and 「聽寫」; Windows: 「線上語音辨識」), not the microphone's. */
+export function whereToAllowSpeech(win = globalThis.window) {
+  return ({
+    ios: '請到「設定 > Yoga 3D City」打開「語音辨識」，並在「設定 > 一般 > 鍵盤」打開「啟用聽寫」',
+    mac: '請到「系統設定 > 隱私權與安全性 > 語音辨識」允許 Yoga 3D City，並在「系統設定 > 鍵盤」打開「聽寫」',
+    windows: '請到 Windows 的「設定 > 隱私權與安全性 > 語音」打開「線上語音辨識」',
+  })[app(win)] || '';
 }
 /** Opens the app's page in the system settings. → true when it could (the iPhone and Android apps). */
 export function openSettings(win = globalThis.window) {

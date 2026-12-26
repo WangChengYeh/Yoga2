@@ -41,3 +41,13 @@ test('issue 1876: on her way out of a level to the next one, 回地圖 pressed i
     } finally { t.end(); }
   }
 });
+
+test('issue 2150: 「進入瑜伽館」 pressed in the taxi: she says at once where she gets out; it drove on without a word for up to 53 s', async () => {
+  const { button, document } = page(), said = [], t = levelFlow({ document, say: text => said.push(text) }); try {
+    const ride = () => t.play.api.ride, inIt = async () => { t.play.run([{ name: 'take_taxi', arguments: {} }]); assert.ok(await t.until(() => ride()?.phase === 'ride', 90000)); said.length = 0; };
+    t.play.setMode(true); await inIt(); button.click();
+    assert.match(said.join(), /^好，.+站下車，再走過去。$/); assert.ok(ride().off, 'out at the stop nearest the hall');
+    t.play.place(0, 9); await inIt(); const spoken = t.flow.command({ name: 'go_level', arguments: { number: 5 } }); assert.match(spoken, /第 5 關/); assert.deepEqual(said, [], 'asked by voice she has her answer: no second one');
+    t.play.place(0, 9); said.length = 0; button.click(); assert.deepEqual(said, [], 'on foot one sees her go');
+  } finally { t.end(); }
+});

@@ -67,7 +67,15 @@ final class SpeechBridge {
     private final CallAudio call;
     SpeechBridge(MainActivity activity, WebView webView) {
         this.activity = activity; this.webView = webView; call = new CallAudio(activity);
-        call.onCall(taken -> { if (taken) callTook(); else callGaveBack(); });
+        call.onCall(taken -> { if (taken) callTook(); tellCall(); if (!taken) callGaveBack(); });
+    }
+
+    /** The page is told whether another app is in a call: the microphone is that call's (docs/VOICE.md). */
+    private void tellCall() { webView.evaluateJavascript(PhoneCall.page(call.callBusy()), null); }
+    /** The page asks (SoundBridge): look, tell it once more; off, the microphone let go now, also the one kept for the next round. */
+    void sound(String cmd) {
+        if ("look".equals(cmd)) { call.look(); tellCall(); }
+        else if ("off".equals(cmd)) { finish(false, "aborted"); LocalSpeech.closeMicrophone(); call.leaveAfterSentence(); }
     }
 
     // #1635: while a call uses the phone's audio (ringing as a banner, answered, another app's), the round the page asked
@@ -88,7 +96,7 @@ final class SpeechBridge {
     }
     private void callTook() {
         if (finished || heldId == sessionId) return;
-        note("a call took the phone's audio");
+        note("a call took the phone's audio (" + call.why() + ")");
         LocalSpeech.closeMicrophone();   // #1632: the kept microphone goes to the call at once
         if (!lastText.isEmpty()) { finish(true, null); return; }   // words already heard: given to the page, not lost
         teardown(); hold(sessionId);
@@ -101,7 +109,7 @@ final class SpeechBridge {
     /** The app left the front: give the phone its own sound back. */
     void pause() { paused = true; call.leaveNow(); ownMicRetry.reset(); LocalSpeech.closeMicrophone(); }   // #1632: the kept microphone is let go at once
     /** Back in front: a round held for a call that ended meanwhile starts now (#1635). */
-    void resume() { paused = false; if (!call.callBusy()) callGaveBack(); }
+    void resume() { paused = false; call.look(); if (!call.callBusy()) callGaveBack(); }
     private boolean paused;
     /** "call" while the phone is in call mode for listening (the coach's voice then plays as call audio). */
     @JavascriptInterface public String audioMode() { return call.active() ? "call" : "normal"; }
@@ -184,8 +192,9 @@ final class SpeechBridge {
         intent.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, !onDeviceUnsupported);
         ready = false;
         headphones = call.headphones();   // #1630: one answer for the round, for the microphone and for EchoGuard
-        ownMic = android.os.Build.VERSION.SDK_INT >= 33 && !headphones && ownMicRetry.tryOwn() && openMicrophone();   // not with headphones on
-        if (ownMic) call.enter();
+        ownMic = android.os.Build.VERSION.SDK_INT >= 33 && ownMicRetry.tryOwn() && openMicrophone();   // headphones too: a service that opens the microphone itself asks for the audio focus, and other apps' music stops at every round
+        CallAudio.serviceRecords = !ownMic;
+        if (ownMic && !headphones && !TestSound.on()) call.enter();   // a test's recording needs no echo cancel, and call mode would let the coach be heard
         if (ownMic) {
             intent.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE, pipe[0]);
             intent.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_CHANNEL_COUNT, 1);
@@ -198,6 +207,7 @@ final class SpeechBridge {
     /** Records in call mode with the echo canceller and pumps the sound into a pipe for the recognizer. */
     private boolean openMicrophone() {
         try {
+            if (TestSound.on()) { pump(null); mode = "recording"; note("a test's recording in place of the microphone"); return true; }
             int min = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
             AudioRecord record = new AudioRecord(MediaRecorder.AudioSource.VOICE_COMMUNICATION, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, Math.max(min * 4, RATE));
             if (record.getState() != AudioRecord.STATE_INITIALIZED) { note("call-mode recording not available"); record.release(); return false; }
@@ -205,26 +215,32 @@ final class SpeechBridge {
                 canceller = AcousticEchoCanceler.create(record.getAudioSessionId());
                 if (canceller != null) canceller.setEnabled(true);
             }
-            pipe = ParcelFileDescriptor.createPipe(); taken = 0;
-            mic = record; record.startRecording();
-            pumping = true;
-            final ParcelFileDescriptor writeEnd = pipe[1];
-            pump = new Thread(() -> {
-                byte[] buffer = new byte[RATE / 10 * 2]; // 100 ms
-                try (OutputStream out = new ParcelFileDescriptor.AutoCloseOutputStream(writeEnd)) {
-                    while (pumping) {
-                        int n = record.read(buffer, 0, buffer.length);
-                        if (n < 0) break; if (n == 0) continue;
-                        peak = MicSound.loudest(buffer, n, peak);
-                        out.write(buffer, 0, n); taken += n;
-                    }
-                } catch (Exception ignored) { } // the recognizer closed its end
-            }, "yoga2-mic");
-            pump.start();
+            CallAudio.OURS.add(record.getAudioSessionId());   // before it starts: not another app's call
+            pump(record);
             mode = canceller != null && canceller.getEnabled() ? "echo-cancel" : "call-mode";
             note("own microphone open: " + mode);
             return true;
         } catch (Exception e) { note("own microphone failed", e); closeMicrophone(); return false; }
+    }
+
+    /** The recognizer's sound, into a pipe: from the microphone, or (null, the dev version's test only) from TestSound. */
+    private void pump(AudioRecord record) throws java.io.IOException {
+        pipe = ParcelFileDescriptor.createPipe(); taken = 0;
+        mic = record; if (record != null) record.startRecording();
+        pumping = true;
+        final ParcelFileDescriptor writeEnd = pipe[1];
+        pump = new Thread(() -> {
+            byte[] buffer = new byte[RATE / 10 * 2]; // 100 ms
+            try (OutputStream out = new ParcelFileDescriptor.AutoCloseOutputStream(writeEnd)) {
+                while (pumping) {
+                    int n = record == null ? TestSound.read(buffer) : record.read(buffer, 0, buffer.length);
+                    if (n < 0) break; if (n == 0) continue;
+                    peak = MicSound.loudest(buffer, n, peak);
+                    out.write(buffer, 0, n); taken += n;
+                }
+            } catch (Exception ignored) { } // the recognizer closed its end
+        }, "yoga2-mic");
+        pump.start();
     }
 
     private void note(String text) { String all = note.isEmpty() ? text : note + " | " + text; note = all.length() > 600 ? all.substring(all.length() - 600) : all; Log.i("Yoga2Mic", text); }
@@ -244,7 +260,7 @@ final class SpeechBridge {
         // #1745: as with the system's recognizer (#1630, #1660): headphones on, no call mode (the volume keys stay on the music),
         // and EchoGuard told so.
         headphones = call.headphones();
-        if (!headphones) call.enter(); // before the microphone opens
+        if (!headphones && !TestSound.on()) call.enter(); // before the microphone opens
         LocalSpeech own = new LocalSpeech();
         local = own;
         own.start(activity, new LocalSpeech.Listener() {
@@ -279,6 +295,7 @@ final class SpeechBridge {
 
     private void teardown() {
         if (recognizer != null) { recognizer.destroy(); recognizer = null; }
+        CallAudio.serviceRecords = false;
         closeMicrophone(); ownMic = false;
         if (local != null) { local.stop(); local = null; }
     }

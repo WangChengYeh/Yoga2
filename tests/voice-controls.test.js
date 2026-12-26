@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { classifyControl, runControl, HELP_TEXT } from '../src/coach/talk/voice-controls.js';
 import { classifyUtterance } from '../src/coach/talk/voice-intents.js';
-import { createPlayback, reducePlayback, lessonStart } from '../src/coach/lesson/course.js';
+import { createPlayback, reducePlayback, lessonStart, LESSONS } from '../src/coach/lesson/course.js';
 import { readFileSync } from 'node:fs';
 
 function fakePage() {
@@ -126,6 +126,7 @@ test('everyday sentences map by rule, without the AI', () => {
   for (const [text, op] of [['動作可以快一點嗎', 'speed'], ['速度正常就好', 'speed'], ['這個動作我不想做', 'lesson'], ['畫面太小了', 'toggle'], ['教練先不要講話', 'click']]) assert.equal(classifyControl(text)?.op, op, text);
   assert.equal(classifyControl('速度正常就好').speed, 1);
   assert.ok(isYes('對') && isYes('好的') && isYes('對啊') && !isYes('不要') && !isYes('對不起'));
+  for (const text of ['對對對', '好好好', '是是是', '沒錯沒錯']) assert.ok(isYes(text), `issue 2426: ${text}`);
   for (const text of ['要', '要！', '可以', '教練，好', '我要']) assert.ok(isYes(text), text); // issue 376: 「要」 was taken off as a polite word, and nothing was left
 });
 
@@ -189,4 +190,37 @@ test('issue 2012: 「大聲一點」 and 「聽不到」: which keys do it; 「�
   assert.match(classifyControl('聲音太大').reply, /按上面的「聲音」/); assert.equal(classifyControl('太吵了').id, 'voice-stop'); for (const t of ['大一點的房子', '大一點', '小一點']) assert.equal(classifyControl(t), null, t);
   assert.match(classifyControl('太大聲了').reply, /按音量鍵/); assert.equal(classifyControl('大聲一點', Date.now(), { exact: true }).op, 'say', '建築公司 too');
   assert.equal(classifyControl('我可以說什麼').op, 'help');
+});
+test('issue 2150: plain ways to say what the app names: the movement before and after, a thing turned off; a refusal is none; a report with no words in it is asked for', () => {
+  const is = (t, want) => { const got = classifyControl(t); assert.ok(got && Object.entries(want).every(([k, v]) => got[k] === v), `${t} → ${JSON.stringify(got)}`); };
+  for (const t of ['下個動作', '做下一個動作']) is(t, { op: 'lesson', step: 1 }); for (const t of ['回上一個動作', '上個動作']) is(t, { op: 'lesson', step: -1 }); is('從第二個動作開始', { op: 'lesson', index: 1 });
+  is('把相機關掉', { op: 'toggle', id: 'camera-toggle', value: false }); is('關掉麥克風', { op: 'listen-off' }); is('關掉語音', { op: 'click', id: 'voice-stop' });
+  for (const t of ['不要跳過', '別跳過這個動作']) assert.notEqual(classifyControl(t)?.op, 'lesson', t); assert.notEqual(classifyControl('眼睛要看前面嗎')?.op, 'view');
+  for (const t of ['回報問題喔', '回報一個問題']) is(t, { op: 'report-ask' }); is('回報問題手跳一下', { op: 'report' });
+});
+
+test('issue 2150: 「打開語音」 undoes 「關掉語音」; a course by its name with 練, 做 or 換成 before it', () => {
+  for (const t of ['打開語音', '開啟語音']) { const c = classifyControl(t); assert.deepEqual([c?.op, c?.id, c?.value], ['toggle', 'guidance-toggle', true], t); }
+  assert.equal(classifyControl('關掉語音')?.id, 'voice-stop'); assert.notEqual(classifyControl('打開聲音')?.id, 'guidance-toggle');
+  for (const t of ['我想練地板課程', '做地板課程', '換成地板課程', '上地板課程']) assert.equal(classifyControl(t)?.op, 'course', t);
+});
+
+test('issue 2150: 「換到」 and 「換成」 take a movement as they take a course', () => {
+  const last = LESSONS[LESSONS.length - 1].name, step = t => classifyControl(t)?.step;
+  for (const said of [`換到${last}`, `換成${last}`, `改做${last}`]) assert.deepEqual(classifyControl(said), { op: 'lesson', index: LESSONS.length - 1 }, said);
+  assert.deepEqual(classifyControl('換到第二個動作'), { op: 'lesson', index: 1 }); assert.equal(step('換到下一個動作'), 1); assert.equal(step('換到上一個動作'), -1); assert.equal(step('換到上一個'), -1);
+  for (const no of ['先不要換下一個', '不要換下一個', '不要快一點', '我不想要換下一個', '我不想換別的課']) assert.equal(classifyControl(no), null, no);
+  assert.equal(classifyControl('換到基本課程一')?.op, 'course'); assert.notEqual(classifyControl(`不要換到${last}`)?.op, 'lesson');
+});
+
+test('issue 2150: 「取消靜音」 and 「可以說話了」 make her heard again whichever switch silenced her; with 「聲音」 off she writes so', () => {
+  const page = fakePage(), run = (text, sound = true) => runControl(classifyControl(text), { document: page.document, getState: () => ({ ready: true }), dispatch() {}, soundOn: () => sound }), { 'guidance-toggle': cues, 'voice-output': answers } = page.elements;
+  cues.checked = true; answers.checked = false; assert.doesNotMatch(run('取消靜音'), /已經是/); assert.equal(answers.checked, true); assert.deepEqual(page.changes, [['voice-output', 'change', true]]);
+  cues.checked = false; assert.match(run('可以說話了'), /開啟帶練語音/); assert.equal(cues.checked, true);
+  assert.match(run('取消靜音', false), /「聲音」關著/);
+});
+test('issue 2150: 「快一點」 is one step faster than now, as 「慢一點」 is one slower: after 「慢一點」 it is the normal speed again, not one and a half times', () => {
+  for (const [from, words, to, says] of [[.5, '快一點', 1, /一倍速/], [.5, '太慢了', 1, /一倍速/], [.25, '動作可以快一點嗎', .5, /慢動作兩倍/], [1, '快一點', 1.5, /一點五倍速/], [1, '太慢了', 1.5, /一點五倍速/], [.5, '一點五倍', 1.5, /一點五倍速/], [1.5, '快一點', 1.5, /已經是最快/]]) {
+    const h = harness({ speed: from }); assert.match(h.run(words), says, `${from} ${words}`); assert.equal(h.state.speed, to, `${from} ${words}`);
+  }
 });

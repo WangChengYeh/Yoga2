@@ -5,8 +5,9 @@
 // Map: x to the east, z to the south (towards the first camera), metres; the mat is at 0,0.
 // heading 0 = facing south (the camera); the coach's left is then the east (+x).
 // Turning left raises the heading; forward = (sin heading, cos heading).
-import { onHill, keepOn, onRoadUp } from './hill.js?v=0.20.33';
-import { WALK } from './road.js?v=0.20.33';
+import { onHill, keepOn, onRoadUp, groundAt } from './hill.js?v=0.20.77';
+import { inHouse } from './level-layout.js?v=0.20.77';
+import { WALK } from './road.js?v=0.20.77';
 
 export const SPEED = Object.freeze({ walk: .9, turn: Math.PI, stride: .6, jump: .7, town: 2.8 });
 // The map's directions (the person, 2026-12-19, with issue 1285: 「把東西南北也對調」, the sea is the east): the sea (−z) is 東, the mat's
@@ -26,7 +27,8 @@ export function crouched(motion, k) {
   return { ...motion, knee: mix(motion.knee || 0, 1.75), fold: mix(motion.fold || 0, .35), legSpread: mix(motion.legSpread || 0, .25), left: arm('left'), right: arm('right') };
 }
 
-export function createPlayCoach() {
+/** wayHome(state): in the town, the points of her way back to the mat, along the streets and the road down the hill; nothing: straight there. */
+export function createPlayCoach({ wayHome = () => null } = {}) {
   const me = { x: 0, z: 0, heading: 0, y: 0, queue: [], current: null, going: false, gait: 0, clock: 0 };
 
   // Tool calls (coach-tools.js checkTool) → small actions on the queue.
@@ -35,10 +37,10 @@ export function createPlayCoach() {
     switch (step.name) {
       case 'walk': {
         const cm = a.distance_cm / 100;
-        if (a.direction === 'forward') return [{ type: 'walk', metres: cm }];
-        if (a.direction === 'backward') return [{ type: 'walk', metres: cm, back: true }];
-        if (a.direction === 'left' || a.direction === 'right') return [{ type: 'turn', by: (a.direction === 'left' ? 1 : -1) * Math.PI / 2 }, { type: 'walk', metres: cm }];
-        return [{ type: 'turn', to: COMPASS[a.direction] }, { type: 'walk', metres: cm }];
+        if (a.direction === 'forward') return [{ type: 'walk', metres: cm, asked: true }];
+        if (a.direction === 'backward') return [{ type: 'walk', metres: cm, asked: true, back: true }];
+        if (a.direction === 'left' || a.direction === 'right') return [{ type: 'turn', by: (a.direction === 'left' ? 1 : -1) * Math.PI / 2 }, { type: 'walk', metres: cm, asked: true }];
+        return [{ type: 'turn', to: COMPASS[a.direction] }, { type: 'walk', metres: cm, asked: true }];
       }
       case 'turn': return [{ type: 'turn', by: (a.direction === 'left' ? 1 : -1) * a.degrees * Math.PI / 180 }];
       case 'face': return [{ type: 'turn', to: COMPASS[a.direction] }];
@@ -47,6 +49,22 @@ export function createPlayCoach() {
       case 'back_to_mat': return [{ type: 'home' }];
       default: return [];
     }
+  }
+
+  // From where she stands through the points ([[x, z], …]): a turn and a walk each.
+  function along(points, speed) {
+    const steps = []; let x = me.x, z = me.z;
+    for (const [px, pz] of points) { const metres = Math.hypot(px - x, pz - z); if (metres < .05) continue; steps.push({ type: 'turn', to: Math.atan2(px - x, pz - z) }, { type: 'walk', metres, speed }); x = px; z = pz; }
+    return steps;
+  }
+
+  // Told to walk so far (issue 2432): straight on, never farther than she was told, and she stops before a house, at the edge of the hill's
+  // top or its road, and where the town ends. She used to be set back onto the hill's top from its road: 13 m through the mountain for three.
+  const open = (x, z) => onRoadUp(x, z) || (onHill({ x, z }) ? keepOn(x, z).every((v, i) => Math.abs(v - [x, z][i]) < 1e-9) : clampX(x) === x && clampZ(z) === z && !(groundAt(x, z) > 0));
+  function asFarAs(dx, dz, metres) {
+    const at = m => [me.x + dx * m, me.z + dz * m], near = inHouse(me.x, me.z, .25) ? 0 : .25; let out = !open(me.x, me.z), m = 0; // where she stands is no edge: on from there
+    for (;;) { const next = Math.min(metres, m + .05), [x, z] = at(next); if (open(x, z)) out = false; else if (!out) break; if (inHouse(x, z, near) && !inHouse(me.x, me.z, 0)) break; m = next; if (m >= metres) break; }
+    return at(m);
   }
 
   // Starts an action: turns get their target angle, walks their end point (kept on the map).
@@ -58,15 +76,14 @@ export function createPlayCoach() {
     }
     if (action.type === 'walk') {
       const dir = action.back ? -1 : 1;
-      const wx = me.x + dir * Math.sin(me.heading) * action.metres, wz = me.z + dir * Math.cos(me.heading) * action.metres, [tx, tz] = onRoadUp(wx, wz) ? [wx, wz] : onHill(me) ? keepOn(wx, wz) : [clampX(wx), clampZ(wz)]; // the road up is walked on too (issue 1366)
+      const [tx, tz] = action.asked ? asFarAs(dir * Math.sin(me.heading), dir * Math.cos(me.heading), action.metres) : [me.x + dir * Math.sin(me.heading) * action.metres, me.z + dir * Math.cos(me.heading) * action.metres];
       const metres = Math.hypot(tx - me.x, tz - me.z);
       return { ...action, fromX: me.x, fromZ: me.z, tx, tz, t: 0, duration: metres / (action.speed || SPEED.walk) };
     }
     if (action.type === 'home') {
       // Face the mat, walk there, then face the camera again.
-      const metres = Math.hypot(me.x, me.z);
-      const steps = metres > .05 ? [{ type: 'turn', to: Math.atan2(-me.x, -me.z) }, { type: 'walk', metres }] : [];
-      me.queue.unshift(...steps, { type: 'turn', to: 0 });
+      const way = wayHome({ x: me.x, z: me.z });
+      me.queue.unshift(...along(way || [[0, 0]], way ? SPEED.town : undefined), { type: 'turn', to: 0 }); if (way) me.going = true;
       return null;
     }
     if (action.type === 'jump') return { ...action, t: 0, duration: action.times * SPEED.jump };
@@ -150,13 +167,7 @@ export function createPlayCoach() {
     /** Walks through the points ([[x, z], …]) at speed (m/s), instead of whatever she was doing. state.going: on that way still. */
     go(points, speed = SPEED.town) {
       me.queue = []; me.current = null; me.y = 0; me.going = false;
-      let x = me.x, z = me.z;
-      for (const [px, pz] of points) {
-        const metres = Math.hypot(px - x, pz - z);
-        if (metres < .05) continue;
-        me.queue.push({ type: 'turn', to: Math.atan2(px - x, pz - z) }, { type: 'walk', metres, speed });
-        x = px; z = pz; me.going = true;
-      }
+      me.queue.push(...along(points, speed)); me.going = me.queue.length > 0;
     },
     /** Standing still, she turns on the spot to a heading (the short way round). Busy: nothing. */
     turnTo(heading) { if (me.current || me.queue.length) return false; me.queue.push({ type: 'turn', to: heading }); return true; },

@@ -72,6 +72,12 @@ test('issue 1966: put right, and off again in the next hold: said there too; in 
  const h=talk(),right={kind:'observed'};h.at(0,'elbow');h.end();h.at(4000,'reach-matched',right);h.at(9000,'elbow');h.at(14000,'elbow');assert.equal(h.asked.length,1);
  h.at(16000,'reach-matched',right);h.at(22000,'elbow',{scope:'next:true'});assert.equal(h.asked.length,2);h.end();h.at(30000,'elbow',{scope:'third:true'});assert.equal(h.asked.length,2,'not put right between them: as before');
 });
+// 扭轉課程, too small a turn all through: 「上半身往左轉」 at 31 s of 左右扭轉, and in the 12 s of 進階左右扭轉's first hold only on the screen, while the person looks to the side.
+test('issue 2150: the same correction in the next movement is said there too; in the same movement it waits its 30 s',()=>{
+ let now=0,move='1:y1-twist-both',scope='a:true';const spoken=[],say='上半身往左轉。',router=new HintSpeechRouter({getMove:()=>move,getHint:()=>({id:'joint-turn',code:'joint-turn',say,message:say,kind:'hint',timestamp:now,expiresAt:now+1500,context:{scope,generation:1}}),getPolicy:()=>({intervalMs:7000,cooldownMs:20000}),getState:()=>({}),speak:x=>{spoken.push(now);return true;},now:()=>now,setTimer:()=>1,clearTimer(){}});
+ const to=ms=>{for(;now<=ms;now+=250)router.tick();router.speechEnded();};to(5000);scope='b:true';to(12000);assert.deepEqual(spoken,[0],'the next hold of the same movement');
+ move='2:y1-twist-deep';scope='c:true';to(20000);assert.equal(spoken.length,2);to(24000);assert.equal(spoken.length,2);
+});
 test('issue 1445: what can hurt is said at once in place of a correction, and no correction stops it',()=>{
  const h=talk();h.at(0,'elbow');h.at(900,'knees-in',{warning:true});assert.deepEqual([h.asked,h.cut],[['elbow','knees-in'],['elbow']]);
  h.at(1200,'elbow');h.at(1500,'foot-on-knee',{warning:true});assert.deepEqual(h.cut,['elbow'],'the warning goes on');
@@ -89,4 +95,9 @@ test('issue 1985: put right, the same joint has another sentence: it is said onc
  const see=(to,say)=>{for(;now<=to;now+=500){hint={id:'joint-lsh',code:'joint-lsh',say,message:say,kind:'hint',timestamp:now,expiresAt:now+1500,context:{scope:'child:hold',generation:1},values:{error:30}};router.tick();router.speechEnded();}};
  see(4000,'臀部往後坐一點');see(4500,'上半身再低一點');see(9000,'臀部往後坐一點');assert.deepEqual(spoken.map(s=>s[1]),['臀部往後坐一點'],'one reading is no change');
  see(20000,'上半身再低一點');assert.equal(spoken.length,2);assert.equal(spoken[1][1],'上半身再低一點');see(39000,'上半身再低一點');assert.equal(spoken.length,2);see(60000,'上半身再低一點');assert.equal(spoken.length,3);see(120000,'上半身再低一點');assert.equal(spoken.length,3);
+});
+test('issue 2150: the same words for the other leg are another correction: 「前膝…」 on the second side is said too',()=>{
+ let now=0,limb='left';const spoken=[],say='前膝對齊第二腳趾，不要往內倒。',router=new HintSpeechRouter({getHint:()=>({id:'k',code:'k',say,message:say,limb,warning:true,kind:'hint',timestamp:now,expiresAt:now+1500,context:{scope:'warrior:hold',generation:1},values:{error:30}}),now:()=>now,speak:text=>{spoken.push(now);return true;},canExplain:()=>false,getPolicy:()=>({intervalMs:7000,cooldownMs:20000}),setTimer:()=>1,clearTimer(){}});
+ const see=to=>{for(;now<=to;now+=500){router.tick();router.speechEnded();}};
+ see(12000);assert.equal(spoken.length,1);limb='right';see(24000);assert.equal(spoken.length,2);limb=null;
 });

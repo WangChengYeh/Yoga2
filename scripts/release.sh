@@ -62,7 +62,7 @@ signer() { keytool -J-Duser.language=en -printcert -jarfile "$1" 2>/dev/null | s
 if [ -n "$BUMP" ]; then
   step "Version $VERSION as a pull request"
   # Every file git knows, not only the code: what stops half-way is undone below, and that puts them all back.
-  [ -z "$(git status --porcelain --untracked-files=no; git status --porcelain -- src tests scripts)" ] || { git status --short; echo "Commit or stash first."; exit 1; }
+  [ -z "$(git status --porcelain)" ] || { git status --short; echo "Commit or stash first."; exit 1; }
   # With --on the section is on the change's branch: looked for there (the first --on release stopped here on main).
   [ -n "$ON" ] || grep -q "^## v$VERSION（20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]）" CHANGELOG.md || { echo "CHANGELOG.md has no '## v$VERSION（YYYY-MM-DD）' section (dated, CLAUDE.md)."; exit 1; }
   # From the first change until the version is committed, whatever stops the script (a step that fails, Ctrl-C, a closed terminal)
@@ -122,7 +122,8 @@ if [ -n "$BUMP" ]; then
 fi
 
 step "1. Clean tree on main"
-[ -z "$(git status --porcelain -- src tests scripts mac android windows package.json CHANGELOG.md)" ] || { git status --short; echo "Commit or stash first."; exit 1; }
+# Everything, also a model or an iPhone file nobody has added yet: the apps take what lies in the folder (issue 2397). What the scripts make is in .gitignore.
+[ -z "$(git status --porcelain)" ] || { git status --short; echo "Commit or stash first."; exit 1; }
 HEAD=$(git rev-parse HEAD)
 if [ -n "$PUBLISH" ]; then
   # Out already (the apps follow a web release, or a run that stopped goes on): the files must be built from the very commit the
@@ -180,7 +181,8 @@ if [ -n "$WEB" ]; then step "Done (web only): apps catch up later with: scripts/
 step "6. Mac app"
 if mac/package.sh > "$OUT/mac-build.log" 2>&1; then tail -1 "$OUT/mac-build.log"
   MAC_ZIP=mac/build/Yoga2-$VERSION-mac.zip; cp "$MAC_ZIP" "$OUT/"; upload "$OUT/Yoga2-$VERSION-mac.zip"
-  if mac/test.sh --packed; then cp test-results/mac/self-test.json "$OUT/mac-self-test.json"; note "Mac App 自我測試：通過"
+  if [ "${YOGA2_APPLE_TESTS:-}" != 1 ]; then note "Mac App 自我測試：由 Agent 1 跑（RULES 15）"
+  elif mac/test.sh --packed; then cp test-results/mac/self-test.json "$OUT/mac-self-test.json"; note "Mac App 自我測試：通過"
   else FAILED="$FAILED mac-test"; note "Mac App 自我測試：有失敗，檢查中"; fi
 else FAILED="$FAILED mac-build"; note "Mac App 自我測試：建置失敗，稍後補上"; fi
 
@@ -201,7 +203,10 @@ else echo "No --team: no iPhone file."; fi
 
 # #1649: the iPhone is tested like the other apps. The simulator always (ios/test.sh); a real iPhone too when one is connected
 # and unlocked (ios/device-test.sh: it closes the app the person has open, and needs no hands). Both go in the release notes.
+# The iPhone, the simulators and the Mac app are Agent 1's (docs/RULES.md 「工作方式」 15): their tests run there, not from this script, unless
+# YOGA2_APPLE_TESTS=1 says the one running it is their user.
 step "6c. iPhone self-test"
+if [ "${YOGA2_APPLE_TESTS:-}" != 1 ]; then note "iPhone 自我測試（模擬器和實機）：由 Agent 1 跑（RULES 15）"; else
 if ios/package.sh > "$OUT/ios-sim-build.log" 2>&1 && ios/test.sh > "$OUT/ios-sim-test.log" 2>&1; then
   cp test-results/ios/self-test.json "$OUT/ios-self-test.json" 2>/dev/null || true; note "iPhone 自我測試（模擬器）：通過"
 else FAILED="$FAILED ios-test"; note "iPhone 自我測試（模擬器）：有失敗，檢查中（$(grep -m1 '^FAIL' "$OUT/ios-sim-test.log" | cut -c1-80)）"; fi
@@ -209,7 +214,9 @@ PHONE=$(xcrun devicectl list devices 2>/dev/null | grep physical | grep -E 'conn
 if [ -z "$PHONE" ]; then note "iPhone 實機自我測試：沒有連著 iPhone，這次沒在 iPhone 上測"
 elif xcrun devicectl device info lockState --device "$PHONE" 2>/dev/null | grep -q 'passcodeRequired: true'; then note "iPhone 實機自我測試：手機鎖著，這次沒在 iPhone 上測"
 elif ios/device-test.sh --rounds 1 > "$OUT/ios-device-test.log" 2>&1; then cp test-results/ios-device/result.txt "$OUT/ios-device-result.txt"; note "iPhone 實機自我測試：通過（每一關走一輪）"
+elif grep -q '^NOT FINISHED' "$OUT/ios-device-test.log" && ! grep -q '^FAIL' "$OUT/ios-device-test.log"; then note "iPhone 實機自我測試：沒跑完（測試中手機被拿去用或連不上），這次不算測過"
 else FAILED="$FAILED ios-device-test"; note "iPhone 實機自我測試：有失敗，檢查中（$(grep -m1 '^FAIL' "$OUT/ios-device-test.log" | cut -c1-80)）"; fi
+fi
 
 step "7. Android"
 ADB=${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools/adb
@@ -227,13 +234,14 @@ if [ -f "$OUT/Yoga2-$VERSION-android.aab" ]; then
        # The Android phone is Agent 2's (docs/RULES.md 「工作方式」 15, #1780): its tests run there, not from this script,
        # unless YOGA2_ANDROID_PHONE_TEST=1 says the one running it is the phone's user.
        if [ "${YOGA2_ANDROID_PHONE_TEST:-}" = 1 ] && "$ADB" get-state >/dev/null 2>&1; then
-         if android/test.sh "$OUT/Yoga2-$VERSION-android.apk"; then cp test-results/android/self-test.json "$OUT/android-self-test.json"; note "Android 手機自我測試：通過"
+         # The dev version of the same code: the uploaded one takes nothing from a test that starts it (#2084).
+         if android/package.sh --dev --out "$OUT" && android/test.sh "$OUT/Yoga2-$VERSION-android-dev.apk"; then cp test-results/android/self-test.json "$OUT/android-self-test.json"; note "Android 手機自我測試：通過"
          else FAILED="$FAILED android-test"; note "Android 手機自我測試：有失敗，檢查中"; fi
          # A formal (X.Y.0) release: the phone's own microphone records every level's show, and its music must be
          # there second by second (scripts/sound-check.mjs; the person, 2026-12-14: 「要確保 show 都有完整聲音」).
          case "$VERSION" in *.*.0)
            if scripts/android-sound-check.sh; then cp test-results/sound/android/result.json "$OUT/android-sound-check.json"; note "Android 表演聲音：每支表演都完整（手機麥克風錄音比對）"
-           elif C=$?; [ $C -eq 3 ]; then note "Android 表演聲音：沒跑（會出聲，只在白天 9:00–21:00 跑）"
+           elif C=$?; [ $C -eq 3 ]; then note "Android 表演聲音：沒跑（會出聲，只在 9:00–24:00 跑）"
            elif [ $C -eq 2 ]; then note "Android 表演聲音：麥克風沒錄到校正音（音量或環境），這次無效，要重跑"
            else FAILED="$FAILED android-sound"; note "Android 表演聲音：有表演缺聲，檢查中（test-results/sound/android）"; fi ;;
          esac

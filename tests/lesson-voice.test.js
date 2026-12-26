@@ -23,10 +23,16 @@ test('issue 1445: the AI explains a correction only on a device that answers in 
   });
 });
 
-test('issue 1842: 「暫停」 is heard while the AI thinks for long, when the camera has no turn to see the mouth', async t => {
+test('issue 2366: 「暫停」 stops her while the AI thinks, though no mouth is seen moving', async t => {
+  const h = await lesson(t, { course: LONG, answerMs: 12000 }); h.voice.enableListening(); h.jaw = () => (Math.floor(T / 300) % 2 ? .3 : .05); await h.pass(3000);
+  h.dispatch({ type: 'play' }); await h.pass(500); h.hear('我今天腰有點緊怎麼做比較好'); await h.pass(1000); h.jaw = () => .05; await h.pass(3500);
+  h.hear('慢一點'); assert.doesNotMatch(h.node('voice-transcript').textContent, /慢一點/, 'other words need the mouth'); h.hear('暫停'); assert.match(h.node('voice-transcript').textContent, /^暫停/);
+  await h.pass(9000); h.end(); assert.equal(h.state.playing, false); assert.ok(!h.heard.some(r => r.text === '慢慢來，舒服就好。' && r.start > T - 9000), 'the answer it stopped is not said');
+});
+test('issue 1842: 「暫停」 is heard while the AI thinks for long, and the camera goes on seeing the mouth (issue 2366)', async t => {
   const h = await lesson(t, { course: LONG, answerMs: 12000 }); h.voice.enableListening(); h.jaw = () => (Math.floor(T / 300) % 2 ? .3 : .05); await h.pass(3000);
   h.dispatch({ type: 'play' }); await h.pass(500); h.hear('我今天腰有點緊怎麼做比較好'); assert.equal(h.state.playing, false); await h.pass(6000);
-  const reads = h.reads; await h.pass(500); assert.equal(h.reads, reads, 'the camera waits'); h.hear('外面的聲音'); assert.match(h.node('voice-status').textContent, /還在想上一句/);
+  const reads = h.reads; await h.pass(500); assert.ok(h.reads > reads, 'the camera is read'); h.hear('外面的聲音'); assert.match(h.node('voice-status').textContent, /還在想上一句/);
   h.hear('暫停'); assert.match(h.node('voice-transcript').textContent, /暫停/); await h.pass(20000); h.end();
   assert.equal(h.state.playing, false); assert.ok(!h.heard.some(r => r.text === '慢慢來，舒服就好。' && r.start > T - 20000), 'the answer it stopped is not said');
 });

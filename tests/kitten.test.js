@@ -23,7 +23,9 @@ test('a walk goes there and back, rests at the ends and never jumps', () => {
 test('the town\'s kittens keep off the doors and the car\'s road; the hall\'s keep off the mat', () => {
   const doors = BLOCKS.flatMap(b => gateSpots(GATES_PER_MAP, [], b)).map(s => [s.x, s.z]);
   for (const k of TOWN_KITTENS) for (const [x, , z] of (k.path ? k.path.map(([x, z]) => [x, 0, z]) : [k.at])) { assert.ok(z < ROAD.z - ROAD.width / 2, 'road'); for (const d of doors) assert.ok(Math.hypot(d[0] - x, d[1] - z) > TOWN.reach, `door ${d} ${x},${z}`); }
-  for (const k of HALL_KITTENS) assert.ok(Math.abs(k.at[0]) > .5 && k.at[2] < -1.2);
+  for (const k of HALL_KITTENS) for (const at of [k.at, k.down || k.at]) assert.ok(Math.abs(at[0]) > .5 && at[2] < -1.2);
+  // On the mat her head is toward +x: nobody sleeps beside it (issue 2150).
+  const hall = kittens(HALL_KITTENS), xs = () => hall.spots().map(s => s.x); assert.ok(Math.max(...xs()) > .5); hall.floor(true); assert.ok(Math.max(...xs()) < 0); hall.floor(false); assert.ok(Math.max(...xs()) > .5, 'back when she stands');
   assert.equal(kittens(TOWN_KITTENS).count, TOWN_KITTENS.length);
 });
 

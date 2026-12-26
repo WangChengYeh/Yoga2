@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { courseFrame } from '../src/coach/lesson/course.js';
-import { evaluatePose, PoseEvaluationEngine, jointAngle2D, coursePoseTarget, trunkError } from '../src/coach/watch/pose-evaluation.js';
+import { ALL_LESSONS, courseFrame } from '../src/coach/lesson/course.js';
+import { bodyNow, evaluatePose, PoseEvaluationEngine, jointAngle2D, coursePoseTarget, trunkError } from '../src/coach/watch/pose-evaluation.js';
 import { REQUIRED_POINTS } from '../src/coach/watch/pose-rules.js';
 import { JOINTS } from '../src/coach/watch/pose-compare.js';
 import { poseSample, comparedWith } from './helpers/pose-samples.js';
@@ -29,7 +29,7 @@ test('issue 1445: the one correction is the joint most off, by its cue (「也�
   assert.equal(r.status,'correction',JSON.stringify(settings));assert.equal(r.hints.length,1,'one correction');
   const hint=r.hints[0],joint=JOINTS.find(j=>j.key===hint.joint)||c.worst.j; // or a part of the whole body: the lean
  
-  assert.equal(hint.code,`joint-${c.worst.j.key}`);assert.equal(hint.message,`${joint.cue}。`);assert.equal(r.message,hint.message);
+  assert.equal(hint.code,`joint-${c.worst.j.key}`);assert.equal(hint.message,`${JOINTS.includes(joint)?c.worst.say:joint.cue}。`);assert.equal(r.message,hint.message);
   assert.equal(hint.severity,'correction');assert.equal(hint.expiresAt,1500);assert.equal(hint.ttlMs,1500);assert.ok(hint.confidence>=.65);assert.equal(hint.tolerance,16);
  }
  const r=evaluatePose(poseSample(),courseFrame(8),{playing:true,now:0,aspect:.75});assert.equal(r.code,'no-coach');assert.equal(r.valid,false);assert.deepEqual(r.hints,[]);
@@ -80,4 +80,18 @@ test('the side stretch asks for the lean that Luna shows',async()=>{
   const shown=Math.atan2(h.x-s.x,s.y-h.y)*180/Math.PI,{torsoLean}=coursePoseTarget(courseFrame(16+t));assert.ok(Math.abs(shown-torsoLean)<2,`${t} s: shows ${shown.toFixed(1)}, asked ${torsoLean}`);}
  for(const lean of [16,22,28.6])assert.equal(trunkError(lean,{torsoLean:16,chestLean:28.6}),0);assert.equal(trunkError(4,{torsoLean:16,chestLean:28.6}),12);assert.equal(Math.round(trunkError(-40,{torsoLean:-16,chestLean:-28.6})*10)/10,11.4);
  assert.equal(evaluate(26).status,'matched');
+});
+// 「調整左手臂高度，讓上臂與軀幹夾角接近目標」 stood there for an arm too low and for one too high: with the sound off nobody knew which.
+test('issue 2150: the words on the screen say which way, as she does: an arm too low and one too high are two sentences',()=>{
+ for(const [at,by,way] of [[8,-.7,'抬高'],[56,-.6,'抬高'],[56,.6,'放低']])assert.match(evaluate(at,{armOffset:by}).message,new RegExp(`^[左右]手${way}一點。$`),`${at} ${by}`);
+ const words=new Set(JOINTS.map(j=>j.cue));for(const settings of [{armOffset:-.7},{elbowBend:1}])assert.ok(!words.has(evaluate(8,settings).message.replace(/。$/,'')),JSON.stringify(settings));
+});
+// 星星式 with the feet near read 「影像角度 2° · 參考 3°」: how many hips apart they are, called degrees.
+test('issue 2150: what is not measured in degrees has no 「影像角度」 beside it: the feet apart, the other leg',async()=>{
+ const {lessonCamera,ASPECT}=await import('./helpers/lesson-camera.js'),see=await lessonCamera(),{createPoseCompare}=await import('../src/coach/watch/pose-compare.js');
+ const told=(id,t,change)=>{const {data,frame,coach}=see(id,{t,at:1000,change}),c=createPoseCompare({now:()=>1000});return evaluatePose(data,frame,{now:1000,playing:true,aspect:ASPECT,compared:c.update(data.landmarks[0],coach,id,1000,ASPECT,1000,false,true,bodyNow(data,frame,{aspect:ASPECT}))}).hints[0];};
+ const near=told('star',9,m=>({...m,legSpread:.1}));assert.match(near.message,/^雙腳再打開一點/);assert.equal(near.measured,null);assert.equal(near.target,null);
+ const wrong=told('y1-warrior-2',ALL_LESSONS['y1-warrior-2'].holds[0][0]+3,m=>({...m,lunge:{...m.lunge,front:m.lunge.front==='left'?'right':'left'}}));assert.match(wrong.message,/^換邊/);assert.equal(wrong.measured,null);
+ const back=told('y1-twist',ALL_LESSONS['y1-twist'].holds[1][0]+3,m=>({...m,twist:-m.twist}));assert.match(back.message,/^從胸口往你的左邊轉/);assert.equal(back.measured,null,'turned the other way: 「影像角度 -12°」');
+ const low=told('star',9,m=>({...m,left:{...m.left,arm:.8,forearm:.8}}));assert.match(low.message,/抬高一點/);assert.ok(Number.isFinite(low.measured));
 });

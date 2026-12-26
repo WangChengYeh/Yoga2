@@ -1,30 +1,27 @@
-// What can hurt reaches the person first (issues 1670, 1748: the checks were there, but only the joint most off was shown),
-// and a forward fold is judged by what its lesson says (issue 1782 made the deep folds deep: a comfortable one read as wrong).
+// What can hurt reaches the person first (issues 1670, 1748: the checks were there, but only the joint most off was shown).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { lessonCamera, holdMid, ASPECT } from './helpers/lesson-camera.js';
+import { told } from './helpers/lesson-told.js';
+import { aside, shaky, otherWay } from './helpers/lesson-move.js';
 import { ALL_LESSONS, motionAt } from '../src/coach/lesson/course.js';
 import { PoseEvaluationEngine, bodyNow } from '../src/coach/watch/pose-evaluation.js';
-import { createPoseCompare, HOLD_AT, POSE_INFO, withCompare, isOff } from '../src/coach/watch/pose-compare.js';
+import { createPoseCompare, POSE_INFO, withCompare, isOff } from '../src/coach/watch/pose-compare.js';
+import { Standing } from '../src/coach/watch/pose-body.js';
+import { learnStanding } from '../src/coach/watch/pose-score.js';
 import { HintManager } from '../src/coach/talk/hint-manager.js';
 import { drawPoseCompare } from '../src/coach/watch/pose-debug.js';
-import { readPack, PackError } from '../src/courses/pack.js';
-import { BUILT_IN_PACKS } from '../src/courses/index.js';
 
 const see = await lessonCamera(), deg = Math.PI / 180;
-/** Three seconds of a person doing this, through the comparison, the judging and the hint: what is told, and the seconds held. */
-function told(id, options = {}) {
-  let now = 0, hint = null, result = null; const compare = createPoseCompare({ now: () => now }), engine = new PoseEvaluationEngine(), hints = new HintManager({ now: () => now });
-  for (; now <= 3000; now += 300) {
-    const { data, frame, coach } = see(id, { ...options, at: now }), side = Boolean(frame.lesson.side), body = bodyNow(data, frame, { aspect: ASPECT });
-    const compared = compare.update(data.landmarks[0], coach, id, now, ASPECT, now, side, true, body);
-    result = engine.update(data, frame, { now, playing: true, aspect: ASPECT, compared }); hint = hints.acceptEvaluation(result, { scope: id });
-  }
-  return { message: hint.message, code: hint.code, status: result.status, held: compare.latest.held, compared: compare.latest };
-}
 const lower = (to) => (p) => { const d = p[27][1] - to; for (const i of [27, 29, 31]) p[i][1] -= d; };   // her left foot slides down the standing leg
 const gap = (p, a, b) => Math.abs(p[a][0] - p[b][0]);
 
+// American Heart Association and ACE (docs/POSE_REVIEW.md): a held breath raises the blood pressure; lifted heels or a rounded back say the squat is deep enough.
+test('issue 2268: the squats say to keep breathing, and none asks for a lower second hold', () => {
+  for (const id of ['y1-squat', 'y1-squat-strength', 'y1-power-squat']) assert.match(ALL_LESSONS[id].caution, /不要憋氣；高血壓/, id);
+  const strength = ALL_LESSONS['y1-squat-strength']; for (const [from] of strength.holds) assert.doesNotMatch(strength.cue(from + 1).cue, /更低/);
+  const squat = ALL_LESSONS['y1-squat']; assert.match(squat.cue(squat.holds[0][0] + 1).cue, /腳跟踩穩.*不要憋氣/);
+});
 test('issue 1748: a front knee falling in is the hint, first, and no seconds are held; also in the forward lunge', () => {
   for (const id of ['y1-warrior-1', 'y1-warrior-2', 'lunge']) for (const n of [0, 1]) {
     const t = holdMid(id, n), knee = motionAt(id, t).lunge.front === 'left' ? 25 : 26;
@@ -43,11 +40,6 @@ const higher = (left, back) => (p) => {
 };
 /** One leg looks longer or shorter than the other: grown from its hip. */
 const grown = (left, by) => (p) => { const h = p[left ? 23 : 24]; for (const i of left ? [25, 27, 29, 31] : [26, 28, 30, 32]) if (p[i]) p[i] = p[i].map((x, k) => h[k] + (x - h[k]) * by); };
-/** The phone stands to one side of her. */
-const aside = (angle) => (p) => { const c = Math.cos(angle * deg), s = Math.sin(angle * deg); for (const i in p) if (p[i]) p[i] = [p[i][0] * c + p[i][2] * s, p[i][1], p[i][2] * c - p[i][0] * s]; };
-let seed = 7; const chance = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-/** The camera's own error: each joint up to this far (m) off, another way in every reading. */
-const shaky = (by) => (p) => { for (const i in p) if (p[i]) for (const k of [0, 1]) p[i][k] += (chance() - .5) * 2 * by; };
 const kneeIn = (left, by) => (p) => { const k = left ? 25 : 26; p[k][0] -= Math.sign(p[k][0]) * by * gap(p, 11, 12); };
 test('issue 1748: a good warrior 2 is never told its knee falls in, however deep, whichever side, one leg looking longer, the phone aside; a knee .35 shoulder widths in is', () => {
   let good = 0;
@@ -89,37 +81,6 @@ test('issue 1748: a warning is what the AI, the ring and the voice\'s hint get t
   assert.match(r.compared.hint.cue, /避開膝蓋/); assert.equal(r.code, 'joint-tree-foot-knee');
   const nothing = () => {}, ctx = new Proxy({}, { get: () => nothing, set: () => true });
   assert.equal(drawPoseCompare(ctx, { width: 480, height: 640 }, r.compared, 0).ring.label, '站立腳的膝蓋');
-});
-
-const FOLDS = ['y1-fold', 'y1-fold-flex', 'y1-evening', 'wide-fold'];
-test('issue 1782: a lesson that says not to chase depth takes a shallower fold as right; the arms are not the hint', () => {
-  for (const id of FOLDS) {
-    assert.equal(ALL_LESSONS[id].anyDepth, true, id);
-    for (const fold of [50, 70, 89]) {
-      const r = told(id, { change: (m) => ({ ...m, fold: fold * deg }) });
-      assert.equal(r.status, 'matched', `${id} at ${fold}°: ${r.message}`); assert.ok(r.compared.score > 95 && r.held > 2, `${id} at ${fold}°: ${r.compared.score}, held ${r.held}`);
-    }
-    const arms = told(id, { change: (m) => ({ ...m, left: { ...m.left, arm: 1.2, forearm: 1.2 }, right: { ...m.right, arm: 1.2, forearm: 1.2 } }) });
-    assert.equal(arms.status, 'matched', `${id}: hands on the legs or in front: ${arms.message}`);
-    const upright = told(id, { change: (m) => ({ ...m, fold: 0 }) });
-    assert.match(upright.message, /髖部/, `${id}: standing up is no fold`); assert.ok(upright.compared.score < 40 && upright.held === 0, `${id}: standing up ${upright.compared.score}`);
-  }
-});
-test('issue 1782: the deep fold still asks for her depth', () => {
-  assert.ok(!ALL_LESSONS['y1-deep-fold'].anyDepth);
-  const half = told('y1-deep-fold', { change: (m) => ({ ...m, fold: 89 * deg }) });
-  assert.match(half.message, /髖部/); assert.ok(half.compared.score < HOLD_AT && half.held === 0);
-});
-test('issue 1782: folded, the knees hidden from the camera: still judged, by the measured fold', () => {
-  for (const id of ['y1-evening', 'y1-deep-fold']) {
-    const { data, frame, coach } = see(id); for (const i of [25, 26]) data.landmarks[0][i].visibility = .1;
-    const r = createPoseCompare({ now: () => 0 }).update(data.landmarks[0], coach, id, 0, ASPECT, null, false, true, bodyNow(data, frame, { aspect: ASPECT }));
-    assert.ok(r.score > 98 && !r.hint.none, `${id}: ${r.score} ${r.hint.text}`);
-  }
-});
-test('issue 1782: anyDepth in a course pack is true or false, and nothing else', () => {
-  const pack = structuredClone(BUILT_IN_PACKS[0]); pack.lessons[0].anyDepth = 'yes';
-  assert.throws(() => readPack(pack), (e) => e instanceof PackError && /anyDepth/.test(e.message));
 });
 
 test('issue 1445: who does as the coach does scores as she does in every hold of every lesson, with nothing to put right', () => {
@@ -178,4 +139,75 @@ test('issue 2066: coming up from a forward fold more slowly than she does, the p
 test('issue 2066: 前臂外轉: a forearm on its way out that looks bent up (a phone on the floor) is right; a forearm that hangs is not', () => {
   const id = 'forearm-turn', up = by => p => { for (const [el, wr, ...tips] of [[13, 15, 17, 19, 21], [14, 16, 18, 20, 22]]) { const y = p[el][1], x = p[wr][0] - p[el][0], r = Math.hypot(x, p[wr][1] - y), a = Math.atan2(p[wr][1] - y, Math.abs(x)) + by * deg, dx = Math.sign(x) * r * Math.cos(a) - x, dy = r * Math.sin(a) + y - p[wr][1]; for (const i of [wr, ...tips]) if (p[i]) { p[i][0] += dx; p[i][1] += dy; } } };
   assert.doesNotMatch(told(id, { t: 6, move: up(28) }).message, /手肘/); assert.match(told(id, { t: 6, move: up(-60) }).message, /手肘/);
+});
+test('issue 2150: the wrong foot in front, or the other knee bent, with the phone to one side: change over, not a knee falling in', () => {
+  for (const [id, words] of [['lunge', /^前後腳換過來/], ['y1-warrior-2', /^換邊/]]) for (const n of [0, 1]) for (const angle of [-15, -8, 0, 8, 15]) {
+    const r = told(id, { t: holdMid(id, n), move: (p) => { otherWay(p); aside(angle)(p); } });
+    assert.match(r.message, words, `${id} ${n}, phone ${angle}°`); assert.ok(!r.compared.worst?.warning, `${id} ${n} ${angle}: no mark on that knee`); assert.equal(r.held, 0);
+  }
+});
+test('issue 2150: a correction whose words name no side carries the leg it is about: the other one on the second side', () => {
+  const legs = [0, 1].map((n) => { const t = holdMid('y1-warrior-1', n), left = motionAt('y1-warrior-1', t).lunge.front === 'left', manager = new HintManager({ now: () => 3000 });
+    let now = 0, result; const compare = createPoseCompare({ now: () => now }), engine = new PoseEvaluationEngine();
+    for (; now <= 3000; now += 300) { const { data, frame, coach } = see('y1-warrior-1', { t, at: now, move: kneeIn(left, .35) }); const compared = compare.update(data.landmarks[0], coach, 'w', now, ASPECT, now, false, true, bodyNow(data, frame, { aspect: ASPECT })); result = engine.update(data, frame, { now, playing: true, aspect: ASPECT, compared }); }
+    const hint = manager.acceptEvaluation(result, { scope: 'w' }); assert.match(hint.say, /^前膝/); assert.equal(hint.limb, left ? 'left' : 'right'); return hint.limb; });
+  assert.notEqual(legs[0], legs[1]);
+});
+test('issue 2150: a squat not deep enough is told to go down, not that the knees fall in, also with shorter legs; knees in at half depth are still told', () => {
+  const legs = (by) => (p) => { const hip = [23, 24].map((i) => [...p[i]]); for (const i of [25, 27, 29, 31]) p[i] = p[i].map((x, k) => hip[0][k] + (x - hip[0][k]) * by); for (const i of [26, 28, 30, 32]) p[i] = p[i].map((x, k) => hip[1][k] + (x - hip[1][k]) * by); };
+  const at = (part) => (m) => ({ ...m, knee: m.knee * part, shin: m.shin * part, fold: m.fold * part });
+  for (const by of [.92, 1, 1.08]) for (const part of [.2, .35, .5]) assert.doesNotMatch(told('y1-squat', { change: at(part), move: legs(by) }).message, /內扣/, `legs × ${by}, ${part} of the depth`);
+  // Standing before the first squat, feet as wide as in a squat: how tall this person's legs look is learnt there, and a quarter of the depth is told as such.
+  for (const by of [.92, 1, 1.08]) { let now = 0, result; const standing = new Standing(), compare = createPoseCompare({ now: () => now }), engine = new PoseEvaluationEngine();
+    for (let i = 0; i < 8; i++) { const { data, frame } = see('y1-squat', { t: .5 + i * .1, move: legs(by) }); learnStanding(standing, data.landmarks[0], frame, ASPECT); } assert.ok(standing.heights.length > 5, 'learnt');
+    for (; now <= 3000; now += 300) { const { data, frame, coach } = see('y1-squat', { at: now, change: at(.25), move: legs(by) }), compared = compare.update(data.landmarks[0], coach, 'y1-squat', now, ASPECT, now, false, true, bodyNow(data, frame, { aspect: ASPECT, standing })); result = engine.update(data, frame, { now, playing: true, aspect: ASPECT, compared }); }
+    assert.match(result.message, /^再往下蹲一點/, `legs × ${by}`); }
+  const caving = told('y1-squat', { change: at(.55), move(p) { const c = (p[27][0] + p[28][0]) / 2, half = gap(p, 27, 28) * .55 / 2; p[25][0] = c + half; p[26][0] = c - half; } });
+  assert.match(caving.message, /內扣/);
+});
+test('issue 2150: 向前馬步 and 戰士一式 with the phone aside: a knee fallen in is told, a knee over a foot near the middle line is not', () => {
+  for (const id of ['lunge', 'y1-warrior-1']) for (const n of [0, 1]) for (const angle of [-15, -8, 0, 8, 15]) {
+    const t = holdMid(id, n), left = motionAt(id, t).lunge.front === 'left', name = `${id} ${n}, phone ${angle}°`;
+    // Her front foot, and the knee over it, 8 cm nearer the middle line.
+    const near = (p) => { const s = Math.sign(p[left ? 27 : 28][0]), ids = left ? [27, 29, 31] : [28, 30, 32]; for (const i of ids) p[i][0] -= s * .08; p[left ? 25 : 26][0] -= s * .08; };
+    assert.match(told(id, { t, move: (p) => [near, kneeIn(left, .5), aside(angle)].forEach((f) => f(p)) }).message, /往內倒/, name);
+    assert.doesNotMatch(told(id, { t, move: (p) => [near, aside(angle)].forEach((f) => f(p)) }).message, /往內倒/, `${name}: right`);
+  }
+});
+test('issue 2150: 向前馬步 and 戰士一式: a front knee 17 % of the shoulders inside its foot (as a right one can read with the phone on the floor and aside) is not told, one 30 % inside is', () => {
+  for (const id of ['lunge', 'y1-warrior-1']) for (const n of [0, 1]) { const t = holdMid(id, n), left = motionAt(id, t).lunge.front === 'left', over = (p) => { p[left ? 25 : 26][0] = p[left ? 27 : 28][0]; };
+    for (const [by, is] of [[.17, false], [.3, true]]) assert.equal(/往內倒/.test(told(id, { t, move: (p) => [over, kneeIn(left, by)].forEach((f) => f(p)) }).message), is, `${id} ${n} ${by}`); }
+});
+// Everyday Yoga and AAOS (docs/POSE_REVIEW.md): a hurt shoulder does not go overhead, and pain stops an exercise.
+test('issue 2268: every arm lesson says what a hurt shoulder does, and tells the person to move, not to watch', () => {
+  for (const id of ['reach', 'alternate', 'y1-morning-sun']) assert.match(ALL_LESSONS[id].tip, /不要舉過頭/, id);
+  for (const id of ['reach', 'alternate', 'arm-circles', 'cactus', 'forearm-turn', 'open', 'reach-behind']) {
+    const l = ALL_LESSONS[id]; assert.match((l.caution || '') + l.tip, /肩、頸有傷|肩膀有傷/, id); for (let t = 0; t < l.duration; t++) assert.doesNotMatch(l.cue(t).cue, /^(請)?觀察/, id);
+  }
+});
+// Osteoporosis Canada (docs/POSE_REVIEW.md): a twist never goes as far as it can.
+test('issue 2268: the twists name osteoporosis and never ask for more, the side stretch keeps the hips still', () => {
+  for (const id of ['y1-twist', 'y1-twist-both', 'y1-twist-deep']) {
+    const l = ALL_LESSONS[id]; assert.match(l.caution, /骨質疏鬆/, id); assert.match(l.cue(l.holds[0][0] + 1).cue, /轉到底/, id);
+    for (const [from] of l.holds) assert.doesNotMatch(l.cue(from + 1).cue + l.breath, /加深|再深|多轉/, id);
+  }
+  assert.match(ALL_LESSONS.side.cue(9).cue, /骨盆不往旁邊推/);
+});
+// #2268, the teaching pages of docs/POSE_REVIEW.md: hips forced square twist the front knee (戰士), the lifted knee forced back turns the pelvis (樹式).
+test('issue 2268: the warriors do not ask for hips forced square, 樹式 not for the knee forced back; what is said of the width is what she does', () => {
+  assert.match(ALL_LESSONS['y1-warrior-1'].caution, /骨盆盡量朝前，不硬轉/); assert.match(ALL_LESSONS['y1-warrior-2'].caution, /骨盆不必硬轉正/);
+  assert.match(ALL_LESSONS['y1-tree'].caution, /膝蓋朝外但不硬往後壓/); assert.match(ALL_LESSONS['y1-warrior-2'].cue(1).cue, /腳踝到手腕下方/);
+});
+// The teaching pages of docs/POSE_REVIEW.md: the lift is in the chest, not a sinking waist; a rounded back in 下犬式 means bent knees; the neck stays long in 眼鏡蛇式.
+test('issue 2268: the floor poses say what to do with the back, the neck and the breath', () => {
+  const all = (id) => { const l = ALL_LESSONS[id]; return [...l.guidance.map(([, s]) => s), ...l.guidance.map(([t]) => l.cue(t).cue)].join('；'); };
+  assert.doesNotMatch(all('y1-cat-cow'), /抬頭塌腰/); assert.match(all('y1-cat-cow'), /腰不用力壓/);
+  assert.match(all('y1-down-dog'), /背拱起就彎膝蓋/); assert.match(all('y1-cobra'), /不仰頭/);
+  assert.match(all('y1-child'), /吐氣，臀部往後坐/); assert.match(all('y1-child'), /吸氣，雙手推地/);
+});
+// Royal Osteoporosis Society (docs/POSE_REVIEW.md): a rounded back on the way to the toes presses on the spine. YogaUOnline: up slowly with bent knees, a stop when dizzy.
+test('issue 2268: every forward bend names osteoporosis, and none asks for more depth', () => {
+  for (const id of ['y1-fold', 'y1-fold-flex', 'y1-evening', 'y1-deep-fold', 'wide-fold']) assert.match(ALL_LESSONS[id].caution, /骨質疏鬆/, id);
+  const deep = ALL_LESSONS['y1-deep-fold']; assert.match(deep.tip, /彎膝蓋/); assert.doesNotMatch(deep.guidance.map(([t, s]) => s + deep.cue(t).cue).join(), /深處/);
+  const wide = ALL_LESSONS['wide-fold'], up = wide.holds[0][1] + 1; assert.match(wide.cue(up).cue, /膝蓋微彎.*頭暈/);
 });

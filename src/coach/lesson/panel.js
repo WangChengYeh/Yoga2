@@ -2,10 +2,10 @@
 // list, the 課程 button of the bottom bar with every course, play / pause / restart / seek / speed, and the time and
 // cue of the moment. It draws and passes presses on as actions; the playback itself is course.js (rules) and app.js
 // (the one dispatch).
-import { COURSES, LESSONS, COURSE, ALL_LESSONS, courseOf, menuCourses, COURSE_DURATION, courseFrame, lessonStart, formatTime } from './course.js?v=0.20.33';
-import { el, all, spans } from '../../devices/display/dom.js?v=0.20.33';
-import { onDocument } from '../../devices/touch/index.js?v=0.20.33';
-import { SAFETY_LINE } from '../../devices/bars/hint.js?v=0.20.33';
+import { COURSES, LESSONS, COURSE, ALL_LESSONS, courseOf, menuCourses, COURSE_DURATION, courseFrame, lessonStart, formatTime } from './course.js?v=0.20.77';
+import { el, all, spans } from '../../devices/display/dom.js?v=0.20.77';
+import { onDocument } from '../../devices/touch/index.js?v=0.20.77';
+import { SAFETY_LINE } from '../../devices/bars/hint.js?v=0.20.77';
 export { SAFETY_LINE };
 // A lesson's button: number, name, length, each as plain text (issue 675: a course pack's name is never markup).
 const lessonRow = (button, index, lesson) => spans(button.ownerDocument, button, [['lesson-number', index + 1], ['lesson-item-name', lesson.name], ['lesson-length', formatTime(lesson.duration)]]);
@@ -16,13 +16,14 @@ const lessonRow = (button, index, lesson) => spans(button.ownerDocument, button,
  */
 export function createLessonPanel({ document, state, dispatch, onCourseFrame = () => {}, afterTime = () => {} }) {
   const $ = id => el(document, id), location = document.defaultView?.location || globalThis.location;
-  let activeLesson = -1;
+  let activeLesson = -1, early = null; // early: a movement chosen while the coach is still coming down
   // How many lessons the course in use has, in words (兩個, 三個, …; a pack may have more than ten).
   const countWord = () => LESSONS.length === 2 ? '兩' : '一二三四五六七八九十'[LESSONS.length - 1] || String(LESSONS.length);
   const lessonButtons = [];
   // The coach leads on her own (issue 210: 「學員選完課程，就開始，不應該還被'繼續' 卡住」): a chosen
   // lesson or course starts at once.
-  function startLesson(index, by) { dispatch({ type: 'seek', time: lessonStart(index) }); dispatch({ type: 'play', ...(by ? { by } : {}) }); }
+  // Playing already, the seek alone does it: a 「play」 after it stopped her voice once more, and the chosen movement's first words were cut off or never said.
+  function startLesson(index, by) { dispatch({ type: 'seek', time: lessonStart(index) }); if (!state.playing) dispatch({ type: 'play', ...(by ? { by } : {}) }); }
   // The course's title, lesson list and length; again when a level of 娛樂模式 swaps its lessons in.
   function renderCourse(){
   lessonButtons.length = 0; $('lesson-list').replaceChildren(); activeLesson = -1;
@@ -64,8 +65,10 @@ export function createLessonPanel({ document, state, dispatch, onCourseFrame = (
         lessonRow(button, index, lesson);
         button.addEventListener('click', () => {
           if (!here) { location.href = `?course=${encodeURIComponent(course.id)}&lesson=${index + 1}`; return; }
-          if (!state.ready) return;
-          startLesson(index); showStageCourse(false);
+          showStageCourse(false);
+          // Chosen while she is still coming down: the bar names it, and it starts when she is here (enable), as another course's does.
+          if (!state.ready) { early = index; $('stage-lesson').textContent = `${lesson.name} · ${formatTime(COURSE_DURATION - lessonStart(index))}`; return; }
+          startLesson(index);
         });
         group.appendChild(button);
       });
@@ -131,5 +134,7 @@ export function createLessonPanel({ document, state, dispatch, onCourseFrame = (
     render: renderCourse, syncPlayback, syncTime, start: startLesson,
     // The lesson buttons can be pressed (the scene is ready) or not.
     enable(on) { lessonButtons.forEach((button) => { button.disabled = !on; }); },
+    /** The movement chosen before the scene was ready, once; null: none. */
+    chosenEarly() { const index = early; early = null; return index; },
   };
 }

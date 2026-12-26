@@ -1,6 +1,6 @@
-import { frontOf } from './front.js?v=0.20.33';
-import { onDocument } from '../touch/index.js?v=0.20.33';
-import { el, one } from './dom.js?v=0.20.33';
+import { frontOf } from './front.js?v=0.20.77';
+import { onDocument } from '../touch/index.js?v=0.20.77';
+import { el, one } from './dom.js?v=0.20.77';
 // CSS fills the viewport on iPhone/webviews without Element Fullscreen support.
 // Native fullscreen is requested directly from the button's user gesture.
 // startActive: open in fullscreen (the standard mode). The page fills the screen
@@ -46,7 +46,7 @@ export function setupFullscreen({document,window,onChange=()=>{},startActive=fal
     // click, keydown: pointerdown comes too early, devices/sound-out/music.js). Leaving it with the button stays left.
     if(native&&nativeOnFirstTap&&studio.requestFullscreen){
       const events=['touchend','click','keydown'];
-      let offs=[];const first=()=>{for(const off of offs)off();offs=[];if(document.fullscreenElement!==studio){try{Promise.resolve(studio.requestFullscreen()).catch(()=>{});}catch{/* the page fills the screen anyway */}}};
+      let offs=[];const first=event=>{if(event?.isTrusted===false)return; /* a press the page makes itself (省電模式 taken along to the next course, or said) is no tap: it used up the one time and was refused */ for(const off of offs)off();offs=[];if(document.fullscreenElement!==studio){try{Promise.resolve(studio.requestFullscreen()).catch(()=>{});}catch{/* the page fills the screen anyway */}}};
       offs=events.map(e=>onDocument(document,e,first,true));
     }
     return {get active(){return true;},exit:exitNative};

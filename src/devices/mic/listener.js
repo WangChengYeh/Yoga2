@@ -4,27 +4,31 @@
 // still mouth, and only then given to the conversation through its ports: interruptForInput, acceptText,
 // resumeAfterNothing, speak (「我沒有聽清楚」), emit; what the coach is saying it reads from ports too.
 export function recognitionMessage(code) {
-  return ({ 'not-allowed':`未取得麥克風權限。${whereToAllow('麥克風')}，或用 ⋯ 選單裡「問教練」的按鈕和打字。`, 'service-not-allowed':'語音服務沒有被允許，請用 ⋯ 選單裡「問教練」的按鈕。', network:'語音服務連線失敗，請重試或用 ⋯ 選單裡「問教練」的按鈕。', 'audio-capture':'找不到可用麥克風，請確認其他 App 沒有占用。', 'language-not-supported':'這個瀏覽器暫不支援中文辨識，請用 ⋯ 選單裡「問教練」的按鈕。' })[code] || '語音聆聽已停止，請再按一次開啟，或用 ⋯ 選單裡「問教練」的按鈕。';
+  return ({ 'not-allowed':`未取得麥克風權限。${whereToAllow('麥克風')}，或用 ⋯ 選單裡「問教練」的按鈕和打字。`, 'service-not-allowed':whereToAllowSpeech()?`語音辨識沒有打開。${whereToAllowSpeech()}，或用 ⋯ 選單裡「問教練」的按鈕和打字。`:'語音服務沒有被允許，請用 ⋯ 選單裡「問教練」的按鈕。', network:'語音服務連線失敗，請重試或用 ⋯ 選單裡「問教練」的按鈕。', 'audio-capture':'找不到可用麥克風，請確認其他 App 沒有占用。', 'language-not-supported':'這個瀏覽器暫不支援中文辨識，請用 ⋯ 選單裡「問教練」的按鈕。' })[code] || '語音聆聽已停止，請再按一次開啟，或用 ⋯ 選單裡「問教練」的按鈕。';
 }
 
 // Recognised "speech" that is only noise: hums and fillers (嗯嗯啊啊), one sound repeated
 // (的的的的), or no word at all. It is dropped before it can interrupt the coach or reach the AI.
+// A word said again and again (抽筋抽筋抽筋, 休息休息休息) is that word, not noise: whoever is hurt shouts it. Of one sound alone only the ones
+// that mean something: stop, wait, pain, and an answer (對對對, 好好好).
+const CRY = /[停痛疼暈晕昏喘救傷伤累]|不要|不行/, MEANT = /[停等痛疼暈晕昏喘救累悶闷麻對对好是要]/;
 const FILLER = /^[嗯恩啊阿呃額喔哦噢欸誒唉哎哈呵嘿哼嘛呀耶吼齁咦嗚唔ㄜ]+$/u;
 export function isNoise(text) {
   const t = String(text || '').normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{S}]/gu, '');
   if (!t || !/[\p{L}\p{N}]/u.test(t)) return true;
   if (FILLER.test(t)) return true;
+  if (CRY.test(t)) return false;
   const chars = [...t], kinds = new Set(chars).size;
-  if (chars.length >= 3 && kinds === 1) return true;
-  if (chars.length >= 6 && kinds <= 2) return true;
+  if (chars.length >= 3 && kinds === 1) return !MEANT.test(t);
+  if (chars.length >= 6 && kinds === 2 && chars.some(c => FILLER.test(c))) return true;
   // Mostly fillers (嗯嗯啊對啊嗯): at least 4 sounds and under a third of them anything else.
   if (chars.length >= 4 && chars.filter(c => !FILLER.test(c)).length * 3 < chars.length) return true;
   return false;
 }
 
-import { FINAL_LAG } from './echo.js?v=0.20.33';
-import { mayHear } from './rules.js?v=0.20.33';
-import { whereToAllow } from '../platform/permission-help.js?v=0.20.33';
+import { FINAL_LAG } from './echo.js?v=0.20.77';
+import { mayHear } from './rules.js?v=0.20.77';
+import { whereToAllow, whereToAllowSpeech } from '../platform/permission-help.js?v=0.20.77';
 
 /** The recogniser is asked again this long after it ended. One that ends within QUICK of its start with nothing heard, several times in a row
  *  (a phone whose browser ends it at once: 71 starts in 10 s, for ever, issue 1972), is asked less and less often, up to SLOWEST. listen()
@@ -40,7 +44,7 @@ export class Listener {
     this.inputCounts = { starts: 0, audioStarts: 0, soundStarts: 0, speechStarts: 0, resultEvents: 0, acceptedFinals: 0, echoResults: 0, manualInputs: 0, noMatches: 0, errors: 0, reconnects: 0 };
   }
   /** Rule 2 (rules.js), asked at the first sound and at every result. */
-  mayHear(){return mayHear({mouthMoving:this.p.mouthOpen(),thinking:this.p.thinking,unseen:this.p.mouthUnseen()});}
+  mayHear(text=''){return mayHear({mouthMoving:this.p.mouthOpen(),thinking:this.p.thinking,unseen:this.p.mouthUnseen(),stops:Boolean(text)&&this.p.stops(text)});}
   inputEvent(type,{native=false,code,final}={}){
     const derived=['echo-result','accepted-final'].includes(type),at=new Date().toISOString(),entry={at,type,origin:derived?'recognition-result':native?'browser-event':'controller',outputKind:this.p.speechKind||null,whileSpeaking:this.p.speaking};
     if(code)entry.code=code;if(typeof final==='boolean')entry.final=final;
@@ -130,10 +134,16 @@ export class Listener {
       for(let index=event.resultIndex||0;index<results.length;index++)if(!since.has(index))since.set(index,this.p.now()-(results[index]?.isFinal?FINAL_LAG:0));
       // Only while the camera sees the mouth moving (the person, 2026-12-14: 「camera 看到嘴巴在動，才把聲音分析，其它時候都
       // 忽略麥克風的聲音，聲音讀進來不處理」): otherwise what the microphone heard is dropped, unread.
-      if(!this.mayHear()){for(let index=event.resultIndex||0;index<results.length;index++)if(results[index]?.isFinal)finals.add(index);this.inputEvent('mouth-still',{native:true});return;}
+      // A word to stop, while the AI thinks, is the one thing heard without it (rules.js, issue 2366): the whole of it, not half a word.
+      let blind=false;
+      if(!this.mayHear()){
+        blind=true;let stop=false;
+        for(let index=event.resultIndex||0;index<results.length;index++)if(results[index]?.isFinal&&!finals.has(index)){if(this.mayHear(String(results[index][0]?.transcript||'').trim()))stop=true;else finals.add(index);}
+        if(!stop){this.inputEvent('mouth-still',{native:true});return;}
+      }
       for(let index=event.resultIndex||0;index<results.length;index++){
         const result=results[index],alternative=result?.[0],text=String(alternative?.transcript||'').trim();
-        if(!text||finals.has(index))continue;
+        if(!text||finals.has(index)||(blind&&!result.isFinal))continue;
         // The coach's own voice, a cough, a dog: not the person. It does not cut the coach off, and
         // if a half-heard word already did, the practice goes on and the cut sentence is said again.
         const echo=this.p.echo.is(text,{since:since.get(index),final:Boolean(result.isFinal)}),noise=!echo&&isNoise(text);

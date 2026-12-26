@@ -48,15 +48,33 @@ def drive_folder():
     return next((f for f in found if os.path.isdir(f)), None)
 
 
+def log_reads(output):
+    """Log timings only, even if the job timed out with partial output."""
+    if isinstance(output, bytes):
+        output = output.decode('utf-8', errors='replace')
+    for line in output.splitlines():
+        if re.fullmatch(r'OUTFIT_READ (top|bottom) [12] \d+\.\d+s (ok|absent|timeout|error)', line):
+            print(line, flush=True)
+
+
 def run_job(picture, folder, coach, glb):
-    done = subprocess.run(['node', os.path.join(ROOT, 'scripts/outfit-job.mjs'), picture, folder, coach, '--glb', glb], capture_output=True, text=True, timeout=420)
-    lines = [l for l in done.stdout.splitlines() if l.startswith('JOB_')]
-    if lines and lines[-1].startswith('JOB_OK'):
+    # One timeout for the whole job, including all garment attempts and the GLB.
+    try:
+        done = subprocess.run(['node', os.path.join(ROOT, 'scripts/outfit-job.mjs'), picture, folder, coach, '--glb', glb], capture_output=True, text=True, timeout=420)
+    except subprocess.TimeoutExpired as error:
+        log_reads(error.stdout or '')
+        return 'host'
+    log_reads(done.stdout)
+    lines = done.stdout.splitlines()
+    last = lines[-1].split() if lines else []
+    if done.returncode == 0 and len(last) >= 2 and last[0] == 'JOB_OK':
         return None
-    return (lines[-1].split(' ', 2) + ['', ''])[1] if lines else 'host'
+    return last[1] if len(last) >= 2 and last[0] == 'JOB_FAIL' else 'host'
 
 
 class Outfits:
+    TIDY = 3600  # seconds between looks at the pictures that are kept for a day
+
     def __init__(self, keep, work=run_job, limits=None, notes=None):
         self.keep, self.work, self.limits = keep, work, limits
         self.notes = notes or keep  # where the state of each ID is written (small JSON), beside the GLBs by default
@@ -64,13 +82,16 @@ class Outfits:
         os.makedirs(self.notes, exist_ok=True)
         threading.Thread(target=self.loop, daemon=True).start()
 
-    def keep_failed(self, outfit_id, picture, now=None):
-        """The picture that could not be read, for a day; those older go."""
+    def keep_failed(self, outfit_id=None, picture=None, now=None):
+        """The picture that could not be read, for a day; those older go: at each job's end, as the host starts, and every hour (issue 2409)."""
         folder = os.path.join(self.notes, 'failed')
         os.makedirs(folder, exist_ok=True)
         for name in os.listdir(folder):
-            if (now or time.time()) - os.path.getmtime(os.path.join(folder, name)) > rules()['keepFailedHours'] * 3600:
-                os.remove(os.path.join(folder, name))
+            try:
+                if (now or time.time()) - os.path.getmtime(os.path.join(folder, name)) > rules()['keepFailedHours'] * 3600:
+                    os.remove(os.path.join(folder, name))
+            except FileNotFoundError:
+                pass  # gone meanwhile
         if picture and os.path.isfile(picture):
             shutil.copyfile(picture, os.path.join(folder, outfit_id + os.path.splitext(picture)[1]))
 
@@ -110,8 +131,9 @@ class Outfits:
         if kind not in rule['picture']['kinds'] or (kind == 'webp' and data[8:12] != b'WEBP'):
             raise OutfitError(415, rule['why']['notPicture'])
         with self.lock:
-            if any(q[0] == outfit_id for q in self.queue):
-                raise OutfitError(409, 'this one is being made already')
+            # An ID is used once (issue 2402), also after it is made, or failed: the App makes a new one for each picture.
+            if any(q[0] == outfit_id for q in self.queue) or any(os.path.exists(self.path(outfit_id, kind)) for kind in ('json', 'glb')):
+                raise OutfitError(409, 'this one is here already')
             if len(self.queue) >= rule['limits']['waiting']:
                 raise OutfitError(429, rule['why']['tooMany'])
             if self.limits:
@@ -126,8 +148,16 @@ class Outfits:
         return {'state': 'queued', 'ahead': len(self.queue) - 1}
 
     def loop(self):
+        tidied = 0
         while True:
-            self.wake.wait()
+            if time.time() - tidied >= self.TIDY:
+                tidied = time.time()
+                try:
+                    self.keep_failed()
+                except OSError as error:  # the Drive is away: again in an hour
+                    print('outfit pictures not tidied:', repr(error), flush=True)
+            if not self.wake.wait(self.TIDY):
+                continue
             with self.lock:
                 job = self.queue[0] if self.queue else None
                 if not job:

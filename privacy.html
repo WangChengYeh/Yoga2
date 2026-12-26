@@ -12,18 +12,22 @@ h1{font-size:1.6rem}h2{font-size:1.15rem;margin-top:2rem}table{border-collapse:c
 </head>
 <body>
 <h1>Yoga 3D City 隱私權政策</h1>
-<p>生效日期：2026 年 12 月 22 日。適用於 Yoga 3D City 的網頁版，以及 iPhone、Android、Mac、Windows App。</p>
+<p>生效日期：2026 年 12 月 26 日。適用於 Yoga 3D City 的網頁版，以及 iPhone、Android、Mac、Windows App。</p>
 
 <h2>我們不收集的資料</h2>
 <ul>
-<li><b>相機畫面</b>：只在你的裝置上計算姿勢，不會上傳、不會儲存。上課時，你的相機畫面和骨架會顯示在畫面右邊，只在你的裝置上。</li>
+<li><b>相機畫面</b>：只在你的裝置上計算姿勢，不會上傳、不會儲存（只有你自己打開「讓 AI 操作」並同意時例外，見下方）。上課時，你的相機畫面和骨架會顯示在畫面上，只在你的裝置上。你按「回報問題」時，日誌裡有最近的關節位置（不是影像），見下方。</li>
+<li><b>看姿勢的程式庫（Google MediaPipe）</b>：在你的裝置上計算。這個程式庫本來會把自己的使用統計（用了哪個工具、哪一種系統、跑多快；它的說明說沒有影像）送給 Google；我們把它擋掉了。0.20.70 和 2026 年 12 月 9 日以後的較早版本沒有擋，請更新。</li>
 <li><b>麥克風與語音</b>：轉成文字只用來操作 App（例如「暫停」「慢一點」），我們收不到你的聲音。支援的裝置在裝置上辨識；不支援時，由系統（Apple、Google 或 Microsoft）或瀏覽器的語音辨識服務處理。</li>
-<li><b>AI 對話</b>：AI 在你的裝置上執行，對話不會離開裝置（除非你按「回報這句」，見下方）。App 用裝置內建的 AI（Apple Intelligence、Gemini Nano）；沒有內建 AI 的裝置，在你按「允許下載 AI 模型」後，從 Hugging Face 下載 Google Gemma 4 E2B（依手機約 2.6 到 3.5 GB）。網頁版用 Qwen3.5 0.8B（約 0.5 GB），也是你同意後才下載。</li>
+<li><b>AI 對話</b>：AI 在你的裝置上執行，對話不會離開裝置（除非你按「回報這句」，或自己打開「讓 AI 操作」並同意，見下方）。App 用裝置內建的 AI（Apple Intelligence、Gemini Nano）；沒有內建 AI 的裝置，在你按「允許下載 AI 模型」後，從 Hugging Face 下載 Google Gemma 4 E2B（依手機約 2.6 到 3.5 GB）。網頁版用 Qwen3.5 0.8B（約 0.5 GB），也是你同意後才下載。</li>
+<li><b>Android App 裡的 Google ML Kit</b>：App 用它問手機有沒有 Gemini Nano。Google 說它會自己把診斷和使用統計送給 Google：手機型號和系統版本、App 名稱和版本、裝置或其他識別碼、快慢、設定的語言和錯誤代碼。這些不經過我們。詳情見 <a href="https://developers.google.com/ml-kit/android-data-disclosure">Google 的說明</a>。</li>
 </ul>
 <p>沒有帳號、沒有廣告、不追蹤你、不販售任何資料。</p>
 
 <h2>只有你按「回報問題」時才會送出的資料</h2>
-<p>你寫下一行說明並按「回報問題」後，App 會把這次的除錯資料（日誌、版本、裝置類型與效能紀錄）、你寫的那一行說明和當下的一張螢幕照（不含相機畫面）送到開發者自己的電腦（主機）。資料經過連到主機的公開通道（ngrok 和 Cloudflare）送達；App 先從 GitHub（github.io，或 api.github.com 備用）讀主機現在的網址，這次讀取只帶一般的網路請求，不帶你的資料。主機再把它們公開放到 GitHub 上這個專案的 Issue，除錯資料另存在同一個公開專案裡，用來修正問題。送出前畫面會說明這件事；不按就不會送出。你也可以選「下載除錯包」，只存在自己的裝置上。</p>
+<p>你寫下一行說明並按「回報問題」後，App 會把這次的除錯資料（日誌、版本、裝置類型與效能紀錄）、你寫的那一行說明和當下的一張螢幕照（不含相機畫面）送到開發者自己的電腦（主機）。資料經過連到主機的公開通道（ngrok 和 Cloudflare）送達；App 先從 GitHub（raw.githubusercontent.com，或 api.github.com 備用）讀主機現在的網址，這次讀取只帶一般的網路請求，不帶你的資料。主機再把它們公開放到 GitHub 上這個專案的 Issue，除錯資料另存在同一個公開專案裡，用來修正問題。送出前畫面會說明這件事；不按就不會送出。</p>
+<p>日誌裡有：你按過的按鈕、上課的進度、錯誤紀錄、姿勢觀察的結果和分數，還有<b>最近約兩分鐘的身體關節位置</b>（每秒一次，不是影像）：肩膀、手肘、手腕、髖部、膝蓋、腳踝和腳在畫面裡的座標，沒有臉部的點；另有嘴巴動多少的幾個數字。相機沒開就沒有這些。日誌裡也有教練最近一句帶練的話；沒有你說的話、你和 AI 的對話，也沒有聲音。螢幕照會拍到那一刻畫面上的字。</p>
+<p>你也可以選「下載除錯包」，只存在自己的裝置上。</p>
 
 <h2>只有你按「回報這句」時才會送出的資料</h2>
 <p>覺得 AI 教練某一句回答不恰當時，可以按「回報這句」。按第一次會先說明；再按一次，App 只把那一句 AI 的回答和版本送到開發者的主機，主機把它公開放到 GitHub 上這個專案的 Issue。你說的話（你問的問題）不會送出。不按就不會送出。</p>
@@ -31,14 +35,17 @@ h1{font-size:1.6rem}h2{font-size:1.15rem;margin-top:2rem}table{border-collapse:c
 <h2>只有網頁版有、你自己選擇使用時才送到主機的資料</h2>
 <p>App 版（iPhone、Android、Mac、Windows）沒有下面這些功能，不會送出這些資料：App 只有跟著 App 一起來的房子、造型和寵物。App 可以從你的裝置匯入自己的教練 GLB 和課程包，也可以匯出；它們只存在你的裝置上，只有你看得到，不會送到主機或任何伺服器。課程包只能是文字資料，不能帶程式。</p>
 <ul>
-<li><b>我的造型</b>：你選的一張圖片送到主機，做成 3D 造型。做好後圖片立刻刪除；讀不懂的圖片在主機上留一天以便修正，然後刪除。做好的 3D 造型和它的小圖存在主機的儲存空間（Google Drive），用一個隨機碼標記。知道你的玩家字串的人可以看到並穿上你的造型。「移除造型」只把它從清單拿掉；要真的刪除請來信。</li>
+<li><b>我的造型</b>：你選的一張圖片送到主機，做成 3D 造型。做好後圖片立刻刪除；讀不懂的圖片在主機上留一天以便修正，然後刪除。做好的 3D 造型和它的小圖存在主機的儲存空間（Google Drive），用一個隨機碼標記。知道你的玩家字串的人可以看到並穿上你的造型（蓋好過房子的玩家字串是公開的，見下面）。「移除造型」只把它從清單拿掉；要真的刪除請來信。</li>
 <li><b>建築公司</b>：你寫的描述（和你選的一張照片，如果有）送到主機，存在主機的儲存空間（Google Drive），不會公開。開發者用 AI 程式助理（Anthropic 的 Claude）依你的描述蓋這棟房子。蓋好的房子（名稱和建築本身）會公開在小鎮的房子清單上。</li>
 <li><b>寵物店</b>：你選的一張寵物照片送到主機，只讀出牠是貓還是狗和毛色，照片讀完立刻刪除，不放到 GitHub 也不存進儲存空間；只留下讀到的幾個數字（存在主機的 Google Drive），用來畫出跟著你的寵物。</li>
-<li><b>玩家字串</b>：App 在你的裝置上隨機產生的 16 個英文字母和數字。上面這些功能送出時會帶著它，讓你的造型、房子和寵物列在它底下；你可以用綁定碼讓兩台裝置用同一個名字。它不包含、也不連到你是誰。</li>
+<li><b>玩家字串</b>：App 在你的裝置上隨機產生的 16 個英文字母和數字。上面這些功能送出時會帶著它，讓你的造型和房子列在它底下；你可以用綁定碼讓兩台裝置用同一個名字。它不包含、也不連到你是誰。蓋好過房子的玩家字串，會和房子的名稱一起列在公開的清單上，誰都看得到，也就看得到它底下的造型。</li>
 </ul>
 
+<h2>只有你打開「讓 AI 操作」時</h2>
+<p>iPhone 和 Android 的 App 可以讓你自己的 AI 操作它。這個開關在選單的「AI 模式」選「MCP」後出現，預設關著。打開前，App 會先說明，你按「同意並開啟」才會開。打開後，同一個 Wi-Fi 裡、拿到你給的 key 的 AI 可以操作 App，也拿得到<b>這個 App 的所有資訊</b>：相機畫面（你本人）、你說的話（辨識出來的字）和教練說的話、你的姿勢和上課紀錄、設定和 3D 畫面。它拿不到麥克風的錄音、key 和密碼，也不能替你打開相機。這些資料會離開你的裝置，直接給你連上的 AI，不經過我們；那家 AI 公司怎麼處理，看它自己的隱私權政策。iPhone App 從 0.20.77 起，這條連線有加密（HTTPS），憑證由你的手機自己做；選單會寫你這一版有沒有加密，沒有的話請只在自己的 Wi-Fi 打開。關掉就停止，key 可以隨時換。</p>
+<p>測試版（iPhone 的 TestFlight、Android 的開發版）另外有「讓雲端的 AI 操作」，只給開發者自己配對過的手機用：同樣要先同意，給的資訊也一樣，經過開發者的主機轉給 Claude 或 ChatGPT，主機不保存。商店版沒有這一項。</p>
 <h2>裝置上的資料</h2>
-<p>練習設定（例如聲音、相機的開關）、玩家字串、造型清單和小圖、下載的 AI 模型，以及你自己匯入的教練 GLB 和課程包，存在你的裝置上。刪除 App 就會一併刪除。注意：「回報問題」的螢幕照會拍到畫面上的教練，包括你自己匯入的。</p>
+<p>練習設定（例如聲音、相機的開關）、玩家字串、造型清單和小圖、下載的 AI 模型，以及你自己匯入的教練 GLB 和課程包，存在你的裝置上。刪除 iPhone 或 Android 的 App 就會一併刪除。Windows 移除 App 後，AI 模型的資料夾（<code>%LOCALAPPDATA%\Yoga2</code>）可能還在，要自己刪；網頁版請在瀏覽器清除這個網站的資料。注意：「回報問題」的螢幕照會拍到畫面上的教練，包括你自己匯入的。</p>
 
 <h2>兒童</h2>
 <p>Yoga 3D City 不要求任何人的個人資料，包括兒童。請不要用別人的照片做造型、房子或寵物。</p>
@@ -49,18 +56,21 @@ h1{font-size:1.6rem}h2{font-size:1.15rem;margin-top:2rem}table{border-collapse:c
 <hr>
 <div class="en">
 <h1>Yoga 3D City Privacy Policy</h1>
-<p>Effective 22 December 2026. Covers the Yoga 3D City web app and its iPhone, Android, Mac and Windows apps.</p>
+<p>Effective 26 December 2026. Covers the Yoga 3D City web app and its iPhone, Android, Mac and Windows apps.</p>
 
 <h2>What we do not collect</h2>
 <ul>
-<li><b>Camera</b>: your pose is computed on your device; the image is never uploaded or stored. During a lesson your camera image and skeleton are shown at the side of the screen, on your device only.</li>
+<li><b>Camera</b>: your pose is computed on your device; the image is never uploaded or stored (the one exception is when you turn on “Let an AI operate the app” and agree, below). During a lesson your camera image and skeleton are shown at the side of the screen, on your device only. When you press “Report a problem”, the logs hold recent joint positions (not images), below.</li>
+<li><b>The library that reads your pose (Google MediaPipe)</b>: it works on your device. By itself it sends its own usage statistics to Google (which tool, the kind of system, how fast; no images, its notice says); we block that. Version 0.20.70 and earlier ones from 9 December 2026 on did not: please update.</li>
 <li><b>Microphone and speech</b>: turned into text only to control the app; we never receive your voice. Supported devices recognise speech on the device; otherwise the system's (Apple's, Google's or Microsoft's) or the browser's speech service does it.</li>
-<li><b>AI conversations</b>: the AI runs on your device and conversations never leave it (unless you press “Report this answer”, below). The apps use the device's built-in AI (Apple Intelligence, Gemini Nano); a device without one downloads Google Gemma 4 E2B from Hugging Face (about 2.6 to 3.5 GB, depending on the phone) after you press “Allow AI model download”. The web app uses Qwen3.5 0.8B (about 0.5 GB), also only after you agree.</li>
+<li><b>AI conversations</b>: the AI runs on your device and conversations never leave it (unless you press “Report this answer”, or turn on “Let an AI operate the app” and agree, below). The apps use the device's built-in AI (Apple Intelligence, Gemini Nano); a device without one downloads Google Gemma 4 E2B from Hugging Face (about 2.6 to 3.5 GB, depending on the phone) after you press “Allow AI model download”. The web app uses Qwen3.5 0.8B (about 0.5 GB), also only after you agree.</li>
+<li><b>Google ML Kit in the Android app</b>: the app uses it to ask whether the phone has Gemini Nano. Google says it sends diagnostics and usage statistics to Google by itself: phone model and system version, app name and version, device or other identifiers, performance, configured languages and error codes. None of it goes through us. See <a href="https://developers.google.com/ml-kit/android-data-disclosure">Google's page</a>.</li>
 </ul>
 <p>No accounts, no ads, no tracking; nothing is sold.</p>
 
 <h2>Sent only when you press “Report a problem”</h2>
-<p>After you write a one-line description and press “Report a problem”, the app sends that session's diagnostics (logs, version, device type, performance records), your line and one screen picture (never the camera image) to the developer's own computer (the host). They travel through public tunnels to the host (ngrok and Cloudflare); the app first reads the host's current address from GitHub (github.io, or api.github.com as a backup), a plain request that carries none of your data. The host puts them publicly in an Issue of this project on GitHub and keeps the diagnostics in the same public project, to fix the problem. Nothing is sent unless you press it; “Download debug bundle” keeps it on your device only.</p>
+<p>After you write a one-line description and press “Report a problem”, the app sends that session's diagnostics (logs, version, device type, performance records), your line and one screen picture (never the camera image) to the developer's own computer (the host). They travel through public tunnels to the host (ngrok and Cloudflare); the app first reads the host's current address from GitHub (raw.githubusercontent.com, or api.github.com as a backup), a plain request that carries none of your data. The host puts them publicly in an Issue of this project on GitHub and keeps the diagnostics in the same public project, to fix the problem. Nothing is sent unless you press it; “Download debug bundle” keeps it on your device only.</p>
+<p>The logs hold: the buttons you pressed, how far the lesson was, errors, the results and scores of the pose check, and <b>your body's joint positions of about the last two minutes</b> (once a second, not images): where the shoulders, elbows, wrists, hips, knees, ankles and feet were in the picture, with no points of the face, and a few numbers for how much the mouth moved. With the camera off there are none. The coach's last line of guidance is in the logs too; what you said, your conversation with the AI and sound are not. The screen picture shows whatever words are on the screen at that moment.</p>
 
 <h2>Sent only when you press “Report this answer”</h2>
 <p>If an answer from the AI coach seems wrong or inappropriate, you can press “Report this answer”. The first press explains what will happen; the second sends only that one AI answer and the version to the developer's host, which puts it publicly in an Issue of this project on GitHub. What you said (your question) is not sent. Nothing is sent unless you press it.</p>
@@ -68,14 +78,17 @@ h1{font-size:1.6rem}h2{font-size:1.15rem;margin-top:2rem}table{border-collapse:c
 <h2>Web app only: sent to our host when you choose to use it</h2>
 <p>The apps (iPhone, Android, Mac, Windows) do not have these features and send none of this: they have only the buildings, outfits and pets that come with the app. The apps can import your own coach (a GLB file) and course packs from your device, and export them; these stay on your device, only you see them, and they are never sent to the host or any server. A course pack can only be text data, never a program.</p>
 <ul>
-<li><b>My outfit</b>: the one picture you choose is sent to the host and made into a 3D outfit. The picture is deleted as soon as it is made; one that cannot be read is kept on the host for a day to fix the problem, then deleted. The 3D outfit and its small picture are kept in the host's storage (Google Drive) under a random code. Anyone who knows your player string can see and wear your outfits. “Remove” only takes one off your list; to have it deleted, write to us.</li>
+<li><b>My outfit</b>: the one picture you choose is sent to the host and made into a 3D outfit. The picture is deleted as soon as it is made; one that cannot be read is kept on the host for a day to fix the problem, then deleted. The 3D outfit and its small picture are kept in the host's storage (Google Drive) under a random code. Anyone who knows your player string can see and wear your outfits (a player string with a finished building is public, below). “Remove” only takes one off your list; to have it deleted, write to us.</li>
 <li><b>Building company</b>: your description (and one photo, if you add one) is sent to the host and kept in its storage (Google Drive); it is not made public. The developer builds it from your description with an AI coding assistant (Anthropic's Claude). The finished building (its name and the building itself) is public in the town's list.</li>
 <li><b>Pet shop</b>: the one pet photo you choose is sent to the host, which reads only whether it is a cat or a dog and its colours; the photo is deleted as soon as it is read and never goes to GitHub or to storage. Only those few numbers are kept (in the host's Google Drive) to draw the pet that walks with you.</li>
-<li><b>Player string</b>: 16 random letters and digits made on your device. It is sent with the above, so your outfits, buildings and pets list under it; a binding code lets two devices share one name. It does not contain or link to who you are.</li>
+<li><b>Player string</b>: 16 random letters and digits made on your device. It is sent with the above, so your outfits and buildings list under it; a binding code lets two devices share one name. It does not contain or link to who you are. A player string that has a finished building is in a public list with the buildings' names: anyone can see it, and so the outfits under it.</li>
 </ul>
 
+<h2>Only when you turn on “讓 AI 操作” (Let an AI operate the app)</h2>
+<p>The iPhone and Android apps can be operated by an AI of your own. This switch appears in the menu once you choose “MCP” as the AI mode, and is off by default. The app explains this first and opens nothing until you press “同意並開啟” (Agree and turn on). While it is on, an AI on the same Wi-Fi that has the key you gave it can operate the app and gets <b>all of the app's information</b>: the camera image (you), what you said (as recognised text) and what the coach said, your pose and lesson records, settings and the 3D picture. It does not get microphone recordings, keys or passwords, and it cannot turn the camera on for you. This leaves your device and goes straight to the AI you connected, not to us; how that company handles it is up to its own privacy policy. In the iPhone app from version 0.20.77 the connection is encrypted (HTTPS), with a certificate your phone makes itself; the menu says whether it is in your version, and if not, turn it on only on your own Wi-Fi. Turning it off stops it, and you can change the key at any time.</p>
+<p>The test versions (TestFlight on iPhone, the development version on Android) also have “讓雲端的 AI 操作” (Let an AI in the cloud operate the app), for the developer's own paired phone only: the same consent comes first and the same information, the camera image included, passes through the developer's host to Claude or ChatGPT; the host keeps none of it. The store versions do not have it.</p>
 <h2>On your device</h2>
-<p>Settings (such as sound and camera on or off), your player string, your outfit list and pictures, the downloaded AI model, and the coach GLB files and course packs you imported stay on your device and are removed with the app. Note: the screen picture sent with “Report a problem” shows the coach on screen, including one you imported.</p>
+<p>Settings (such as sound and camera on or off), your player string, your outfit list and pictures, the downloaded AI model, and the coach GLB files and course packs you imported stay on your device. On iPhone and Android they are removed with the app. On Windows the AI model's folder (<code>%LOCALAPPDATA%\Yoga2</code>) may stay after the app is removed: delete it yourself. For the web app, clear this site's data in the browser. Note: the screen picture sent with “Report a problem” shows the coach on screen, including one you imported.</p>
 
 <h2>Children</h2>
 <p>Yoga 3D City asks nobody for personal data, children included. Please do not use other people's photos for outfits, buildings or pets.</p>

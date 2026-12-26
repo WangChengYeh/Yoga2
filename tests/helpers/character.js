@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
+import { prepareStandingCoach } from '../../src/coach/lesson/rig.js';
 import { inspectHumanoidRig } from '../../src/coach/lesson/humanoid-rig.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
@@ -9,8 +10,9 @@ export async function loadCharacter(path = 'public/models/luna-v2.glb') {
   const jsonLength = original.readUInt32LE(12);
   const json = JSON.parse(original.subarray(20, 20 + jsonLength).toString());
   // GPU-free geometry test: retain all geometry/skin buffers; omit texture decoding.
-  delete json.images; delete json.textures; delete json.materials;
-  for (const mesh of json.meshes) for (const primitive of mesh.primitives) delete primitive.material;
+  delete json.images; delete json.textures;
+  // Keep material names so the same face surfaces can be found here and in the app.
+  if (json.materials) json.materials = json.materials.map(({ name }) => ({ name }));
   let jsonBytes = Buffer.from(JSON.stringify(json));
   jsonBytes = Buffer.concat([jsonBytes, Buffer.alloc((4 - jsonBytes.length % 4) % 4, 32)]);
   const binChunk = original.subarray(20 + jsonLength);
@@ -52,3 +54,11 @@ export function skinCenter(model, part) {
   return sum.divideScalar(count);
 }
 
+
+const ready = new Map();
+/** A coach ready to pose, { model, pose }: made once for a test file and used by all its tests, as the app goes from lesson to lesson with one
+ *  coach. Preparing her goes over all her points (Luna: 0.5 to 1.4 s on a Mac, issue 2148). A test that turns, moves or changes her makes its own. */
+export async function readyCoach(path = 'public/models/luna-v2.glb') {
+  if (!ready.has(path)) ready.set(path, loadCharacter(path).then((model) => ({ model, pose: prepareStandingCoach(model) })));
+  return ready.get(path);
+}

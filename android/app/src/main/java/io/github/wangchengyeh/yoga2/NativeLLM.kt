@@ -206,11 +206,15 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
           Download.FAILED, Download.CANCELLED -> { errors += "Gemini Nano: ${nanoStatus.optString("status")} ${nanoStatus.optString("reason")}".trim(); continue }
         }
       }
+      // #2083: the page names the file, so it gets no further than the models folder; one not on the app's list is used only if it is here.
+      if (!ModelMemory.safeName(name)) { errors += "${name.take(60)}: not a model file"; continue }
       val file = File(folder, name)
       if (!file.exists()) {
-        when (download(id, c, file, allowDownload, mine)) {
+        val own = listed(name, c.optString("url"))
+        if (own == null) { errors += "$name: not on the app's list of models"; continue }
+        when (download(id, own, file, allowDownload, mine)) {
           Download.DONE -> {}
-          Download.NEEDS_OK -> { needsOK = maxOf(needsOK, c.optLong("bytes")); continue }
+          Download.NEEDS_OK -> { needsOK = maxOf(needsOK, own.optLong("bytes")); continue }
           Download.FAILED, Download.CANCELLED -> { errors += "$name: download failed"; continue }
         }
       }
@@ -251,12 +255,24 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
   private fun pick(id: Int, msg: JSONObject) {
     val c = msg.optJSONObject("candidate") ?: return fail(id, "PICK_FAILED", "no model given")
     val name = c.optString("file").takeIf { ModelMemory.safeName(it) } ?: return fail(id, "PICK_FAILED", "not a model file")
-    when (fromPhone(id, c, File(folder, name))) {
+    val own = listed(name, c.optString("url")) ?: return fail(id, "PICK_FAILED", "not on the app's list of models")
+    when (fromPhone(id, own, File(folder, name))) {
       Download.DONE -> reply(id, JSONObject().put("file", name))
       Download.CANCELLED -> fail(id, "PICK_CANCELLED", "no file chosen")
       else -> fail(id, "PICK_FAILED", "not this model (size or checksum)")
     }
   }
+
+  // #2083: the models this app may bring in, from the list inside the app and not from the page: address, size and checksum are
+  // the list's own. An unreadable list allows none.
+  private val list: Map<String, JSONObject> by lazy {
+    try {
+      val models = JSONObject(activity.assets.open("web/devices/ai/llm-models.json").use { it.readBytes().toString(Charsets.UTF_8) }).getJSONArray("native")
+      buildMap { for (m in 0 until models.length()) { val model = models.getJSONObject(m); val files = model.getJSONArray("files")
+        for (f in 0 until files.length()) files.getJSONObject(f).let { put(it.getString("file"), it.put("label", model.optString("label"))) } } }
+    } catch (t: Throwable) { Log.w(TAG, "no list of models", t); emptyMap() }
+  }
+  private fun listed(name: String, url: String): JSONObject? = list[name]?.takeIf { ModelMemory.listed(list.mapValues { e -> e.value.optString("url") }, name, url) }
 
   private enum class Download { DONE, NEEDS_OK, CANCELLED, FAILED }
 

@@ -15,6 +15,7 @@ New-Item -ItemType Directory -Force $Out | Out-Null
 $app = Join-Path $Out "Yoga2"
 dotnet publish windows/Yoga2/Yoga2.csproj -c Release -o $app -p:Version=$version
 Copy-Item -Recurse dist (Join-Path $app "web")
+Remove-Item -Recurse -Force (Join-Path $app "web/vendor/litert-lm/wasm")  # the web's AI (123 MB): the app's AI is native, the page never loads this here
 # LiteRT-LM C library (Apache-2.0), the same v0.20.1 as the other apps; checksum checked.
 $lrt = ".cache/litertlm/0.20.1"; $lrtZip = "$lrt/litert_lm_c_api-1.1.0.zip"
 New-Item -ItemType Directory -Force $lrt | Out-Null
@@ -22,6 +23,7 @@ if (-not (Test-Path $lrtZip)) { Invoke-WebRequest -Uri "https://github.com/googl
 if ((Get-FileHash $lrtZip -Algorithm SHA256).Hash -ne "0868EBC7862BD75DBA0199458B03F6CF8DAEFFB64024ECAEF29C763AB1A5157D") { Remove-Item $lrtZip; throw "litert_lm_c_api checksum mismatch" }
 Expand-Archive -Force $lrtZip "$lrt/c_api"
 Copy-Item "$lrt/c_api/lib/windows_x86_64/bin/litert-lm.dll" $app
+Copy-Item -Recurse windows/licenses (Join-Path $app "licenses")  # .NET and WebView2 (#2435); the rest is in web/licenses
 
 if ($SelfTest) {
   $report = Join-Path (Resolve-Path $Out) "self-test.json"

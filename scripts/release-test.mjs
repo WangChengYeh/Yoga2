@@ -23,7 +23,9 @@
 //   --level=<id>: of the levels only this one (after the rest of the checks).
 //   CHROMIUM_BIN=… to pick Chrome. Writes test-results/release/<device>/ (result.json, one picture
 //   per step) and exits 1 on any failure.
+import { closeWithTool } from './close-with-tool.mjs';
 import { SILENT_PAGE } from './silent-page.mjs';
+import { EARS, FACE } from './stand-in-media.mjs';
 import { openSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
@@ -46,6 +48,11 @@ import { backFlaps } from '../tests/helpers/back-top.js';
 
 const attach = Number(process.argv.find(a => a.startsWith('--attach='))?.slice(9)) || 0;
 const issuesOnly = process.argv.includes('--issues');
+// --no-download: the web page asks before it downloads the AI's model; the test does not say yes, and leaves the AI out.
+// ATTACH_TAB: text in the address of the tab to test, in a browser where someone's own tabs are open too.
+// --stand-in-media: a picture and a deaf microphone in place of the phone's own; the report says so.
+const standIn = process.argv.includes('--stand-in-media');
+const mayDownload = !process.argv.includes('--no-download'), attachTab = process.env.ATTACH_TAB || '';
 const desktop = process.argv.includes('--desktop'), device = attach ? 'app' : desktop ? 'desktop' : 'phone';
 const root = resolve('.'), out = resolve('test-results/release', device);
 const port = await freePort(), debugPort = await freePort();
@@ -70,22 +77,25 @@ server?.listen(port, '127.0.0.1');
 const fullRequests = [], checks = [], fail = [], requests = [], badResponses = [], exceptions = [];
 // Each check carries when it was decided (the event chart of a run: scripts/test-timeline.py, issue 338).
 const startedAt = new Date().toISOString();
-let lastCheck = "start";
-const check = (name, ok, detail) => { lastCheck = name.slice(0, 60); checks.push({ name, ok: Boolean(ok), at: new Date().toISOString(), ...(detail !== undefined ? { detail } : {}) }); if (!ok) fail.push(name); console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail !== undefined ? ` — ${typeof detail === 'string' ? detail : JSON.stringify(detail)}` : ''}`); };
+let lastCheck = "start", away = false, wasAway = false; const aways = [];
+const AWAY = `if(!window.__yoga2AwayTold){window.__yoga2AwayTold=true;const h=Object.getOwnPropertyDescriptor(Document.prototype,'hidden').get;let was=false;
+  document.addEventListener('visibilitychange',()=>{const now=h.call(document);if(now!==was){was=now;window.__yoga2Away(now?'away':'back');}},true);}`;
+const check = (name, ok, detail) => { lastCheck = name.slice(0, 60); const gone = wasAway; wasAway = away; checks.push({ name, ok: Boolean(ok), at: new Date().toISOString(), ...(gone ? { away: true } : {}), ...(detail !== undefined ? { detail } : {}) }); if (!ok) fail.push(name); console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${gone && !ok ? ' [the page was in the background: test again]' : ''}${detail !== undefined ? ` — ${typeof detail === 'string' ? detail : JSON.stringify(detail)}` : ''}`); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const profile = await mkdtemp(join(tmpdir(), 'yoga2-release-test-'));
 const browser = attach ? null : spawn(chrome, ['--headless=new', `--user-data-dir=${profile}`, `--remote-debugging-port=${debugPort}`, '--no-first-run', '--no-sandbox', '--disable-dev-shm-usage',
   // YOGA2_GPU=1: this computer's own graphics card. On software drawing (the default, also where there is no card) a frame
   // of a show can take over a second; issue 579's and 618's checks then look before the next frame and fail by it.
   // On a Mac the desktop run uses its card unless YOGA2_SOFTWARE=1: with the camera on, software drawing stalled a show's start 15 s (0.19.64).
-  ...(process.env.YOGA2_GPU || (desktop && process.platform === 'darwin' && !process.env.YOGA2_SOFTWARE) ? ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--autoplay-policy=no-user-gesture-required', '--mute-audio', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', /* a page Chrome counts as behind another has its timers run once a minute: 50 ms took 34 s (issue 1298's run, 2026-12-20) */
+  ...(process.env.YOGA2_GPU || (desktop && process.platform === 'darwin' && !process.env.YOGA2_SOFTWARE) ? ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--autoplay-policy=no-user-gesture-required', '--mute-audio', '--js-flags=--stack-size=500', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', /* a page Chrome counts as behind another has its timers run once a minute: 50 ms took 34 s (issue 1298's run, 2026-12-20) */
   '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', // a camera for the checks that need one (297): a // comment above had them out of the list from 0.19.54 on
   desktop ? '--window-size=1280,900' : '--window-size=390,844', ...(process.env.YOGA2_CHROME_LOG ? ['--enable-logging=stderr', '--v=0'] : []), 'about:blank'],
   // YOGA2_CHROME_LOG=<file>: Chrome's own messages (a renderer or GPU process gone, and why) kept in that file.
   { stdio: process.env.YOGA2_CHROME_LOG ? ['ignore', 'ignore', openSync(process.env.YOGA2_CHROME_LOG, 'w')] : 'ignore' });
+closeWithTool(browser);
 let shotN = 0;
 try {
-  let target; for (let i = 0; i < 60 && !target; i++) { await sleep(500); try { target = (await (await fetch(`http://127.0.0.1:${attach || debugPort}/json`)).json()).find(t => t.type === 'page' && (!attach || /appassets|^file:|^https?:/.test(t.url))); } catch { /* starting */ } }
+  let target; for (let i = 0; i < 60 && !target; i++) { await sleep(500); try { target = (await (await fetch(`http://127.0.0.1:${attach || debugPort}/json`)).json()).find(t => t.type === 'page' && (!attach || /appassets|^file:|^https?:/.test(t.url)) && t.url.includes(attachTab)); } catch { /* starting */ } }
   if (!target) throw new Error('Chrome did not start');
   const ws = new WebSocket(target.webSocketDebuggerUrl); await new Promise((ok, no) => { ws.addEventListener('open', ok, { once: true }); ws.addEventListener('error', no, { once: true }); });
   let id = 0; const waiting = new Map();
@@ -103,6 +113,7 @@ try {
     // The first line, where it was thrown, and the check that ran then (Android 0.19.136: 「matrixWorld」 ×5 with no place to look).
     if (m.method === 'Runtime.exceptionThrown') { const d = m.params.exceptionDetails, lines = String(d?.exception?.description || d?.text || '').split('\n'), frame = d?.stackTrace?.callFrames?.[0];
       exceptions.push([lines[0], (lines.find((l, i) => i && /^\s*at |@/.test(l)) || (frame ? `at ${frame.functionName || '?'} (${frame.url}:${frame.lineNumber + 1}:${frame.columnNumber + 1})` : '')).trim(), `after: ${lastCheck || 'start'}`].filter(Boolean).join(' | ')); }
+    if (m.method === 'Runtime.bindingCalled' && m.params.name === '__yoga2Away') { away = m.params.payload === 'away'; if (away) wasAway = true; const at = new Date().toISOString(); aways.push({ at, away, after: lastCheck }); console.log(`note: ${at} ${away ? 'the page went to the background' : 'the page is in front again'} (after: ${lastCheck})`); }
     if (m.method === 'Network.requestWillBeSent') requests.push(new URL(m.params.request.url).pathname.replace(/^\//, '')); if (m.method === 'Network.requestWillBeSent') fullRequests.push({ url: m.params.request.url, initiator: m.params.initiator });
     if (m.method === 'Network.responseReceived' && m.params.response.status >= 400) badResponses.push(`${m.params.response.status} ${m.params.response.url}`);
     if (m.method === 'Network.loadingFailed' && !m.params.canceled) badResponses.push(`failed ${m.params.errorText} ${m.params.requestId}`);
@@ -130,8 +141,14 @@ try {
     const sp=window.speechSynthesis?.speak?.bind(window.speechSynthesis); if(sp)window.speechSynthesis.speak=u=>{P('speak',(u.text||'').slice(0,30));return sp(u);};` });
   if (!desktop && !attach) { await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }); await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }); }
   // Every play() of a sound, and whether it started.
-  // In an app or a phone's browser (--attach) Chrome's --mute-audio does not reach the speaker: silent in the page itself.
-  if (attach) await send('Page.addScriptToEvaluateOnNewDocument', { source: SILENT_PAGE });
+  // Chrome's --mute-audio does not reach the speaker of an app or a phone's browser (--attach), nor surely her voice on a Mac, which
+  // the system speaks (ChengYeh at 5:47 in the morning, 2026-12-25: 「有听到声音吗？」): silent in the page itself, always.
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: SILENT_PAGE });
+  if (standIn) { await send('Page.addScriptToEvaluateOnNewDocument', { source: `${FACE};${EARS}` }); console.log("note: the camera and the microphone are stand-ins, not the phone's own"); }
+  // Someone took the phone or went to another app: the 3D stands still, and what is checked meanwhile says nothing about the
+  // app. Said with its time, and beside each check that failed in it. The browser's own answer: a check below plays at being away.
+  await send('Runtime.addBinding', { name: '__yoga2Away' });
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: AWAY });
   await send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__plays=[];{const p=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){const s=String(this.src),r=p.call(this),e={src:s.slice(-60),state:'asked'};window.__plays.push(e);r?.then?.(()=>e.state='playing',x=>e.state=x?.name||'refused');return r;};}` });
   // An app page reloads in place; a question sent before the new page is up is never answered (iPhone app through
   // pymobiledevice3's inspector bridge: the test sat at its first step). Wait for the new page's load first.
@@ -178,13 +195,25 @@ try {
     // The web (Android Chrome) asks before downloading the model: the test says yes, like the person would.
     const ai = await page(`const $=id=>document.getElementById(id),t0=performance.now();
       for(let i=0;i<20&&$('local-ai-retry')?.dataset.allow!=='1'&&!($('local-ai-status')?.textContent||'').startsWith('AI 對話已開啟');i++)await new Promise(r=>setTimeout(r,500));
-      if($('local-ai-retry')?.dataset.allow==='1')$('local-ai-retry').click();
+      if($('local-ai-retry')?.dataset.allow==='1'){if(!${mayDownload})return {left:true};$('local-ai-retry').click();}
       // A load the phone killed in an earlier run is remembered and not tried again by itself (issue 347);
       // on the test phone that was the last run's browser, not this version (issue 388): try again, as 重試 does.
       else if(/FAILED_BEFORE/.test($('local-ai-status')?.textContent||'')&&!$('local-ai-retry').hidden)$('local-ai-retry').click();
-      for(let i=0;i<600&&!($('local-ai-status')?.textContent||'').startsWith('AI 對話已開啟');i++)await new Promise(r=>setTimeout(r,500));
-      return {status:($('local-ai-status')?.textContent||'').slice(0,80),s:Math.round((performance.now()-t0)/1000)};`, 330000);
-    check('the AI loads on the phone', ai.status.startsWith('AI 對話已開啟'), `${ai.s} s: ${ai.status}`);
+      for(let i=0;i<600&&!/^AI 對話已開啟|GPU_PROCESS_GONE|瀏覽器跑不動 AI 對話/.test($('local-ai-status')?.textContent||'');i++)await new Promise(r=>setTimeout(r,500));
+      return {web:!window.__yoga2App,said:$('local-ai-status')?.textContent||'',status:($('local-ai-status')?.textContent||'').slice(0,80),s:Math.round((performance.now()-t0)/1000)};`, 330000);
+    if (ai.left) { ai.status = ''; console.log('SKIP the AI on the phone: its model is not downloaded (--no-download)'); }
+    // Issue 2254: a browser that ends its graphics process as the model answers (Chromium on the Pixel 7) cannot run it, and a page cannot
+    // change that: said plainly, with the basic commands still working, is right there; in an app it is not.
+    // Since issue 2288 the page does not even try by itself on such a phone (WEB_PHONE_UNFIT), and the test does not press 重試: it once took the phone's
+    // whole screen system down.
+    else if (ai.web && /\[GPU_PROCESS_GONE\]|瀏覽器跑不動 AI 對話/.test(ai.said)) {
+      console.log('note the AI does not run in this browser: its graphics process ends as the model answers, or the page knows and did not try (issues 2254, 2288)');
+      check('issue 2254: the page says plainly that this browser cannot run the AI', /瀏覽器跑不動 AI 對話/.test(ai.said) && /基本語音指令/.test(ai.said), `${ai.s} s: ${ai.said.slice(0, 160)}`);
+      const r = await page(`const $=id=>document.getElementById(id);$('voice-transcript').textContent='';$('voice-input').value='慢一點';$('voice-form').requestSubmit();
+        for(let i=0;i<40&&!$('voice-transcript').textContent.includes(' → ');i++)await new Promise(r=>setTimeout(r,250)); const heard=$('voice-transcript').textContent; document.querySelector('[data-speed="1"]')?.click(); return heard;`);
+      check('issue 2254: without the AI a basic command still works (「慢一點」)', r.startsWith('慢一點 → '), r);
+    }
+    else check('the AI loads on the phone', ai.status.startsWith('AI 對話已開啟'), `${ai.s} s: ${ai.status}`);
     if (ai.status.startsWith('AI 對話已開啟')) {
       // What sound and camera were before the sentences: the camera wish is saved, so a phone whose
       // last session turned it off starts with it off (not the AI's doing).
@@ -216,7 +245,10 @@ try {
   // person does before practising (the camera button), and with them on the page may also play sound without a tap.
   const mediaOn = await page(`const $=id=>document.getElementById(id), sleep=ms=>new Promise(r=>setTimeout(r,ms)); const was=$('camera-toggle')?.dataset.look;
     if(was!=='on'){$('camera-toggle').click(); for(let i=0;i<60&&!(window.__yoga2Camera?.()?.debugView?.shown);i++)await sleep(250);}
-    return {was, camera:$('camera-toggle')?.dataset.look, mic:$('mic-toggle')?.dataset.look, sound:$('sound-toggle')?.dataset.look};`);
+    const micWas=$('mic-toggle')?.dataset.look; if(micWas==='off'){$('mic-toggle').click(); for(let i=0;i<20&&$('mic-toggle').dataset.look==='off';i++)await sleep(100);}
+    return {was, micWas, camera:$('camera-toggle')?.dataset.look, mic:$('mic-toggle')?.dataset.look, sound:$('sound-toggle')?.dataset.look};`);
+  // The microphone's own button keeps what was last chosen on this phone (issue 1428): left off, it is not the app's fault (the Pixel 7, 2026-12-25).
+  if (mediaOn.micWas === 'off') console.log("note: the microphone's button was left off on this device before this test; turned on for it");
   check('the person turns the camera on: camera and microphone on', mediaOn.camera === 'on' && mediaOn.mic === 'on', mediaOn);
   // Issue 1427 「瑜伽動作除錯預設要開啟」: in a lesson the camera/skeleton view is open by itself, the menu's 強制打開 not ticked (debug-view.js).
   // Read again for up to 5 s: the view opens at its next update after the camera comes on (0.19.150's Android run read it
@@ -365,7 +397,9 @@ try {
   check('issue 1428: the microphone turns off alone, the camera stays on, and it turns back on', i1428.off.mic === 'off' && i1428.off.camera !== 'off' && i1428.after.mic !== 'off' && i1428.after.camera === i1428.before.camera, i1428);
   check('levels numbered, 第 1 關 is the 瑜伽館', practice.levels[0] === `1 ${hall?.name}` && practice.levels.length === order.length, practice.levels);
   // 做動作: the course in the hall runs (its clock moves), then pauses.
-  const course = await page(`${H} const clock=()=>document.getElementById('stage-lesson')?.textContent||''; const before=clock();
+  // 「好了我們繼續吧」 above lets the course go on once her last answer is said: with a short answer it runs already here (0.20.49, OnePlus), so it is paused first.
+  const course = await page(`${H} const clock=()=>document.getElementById('stage-lesson')?.textContent||''; const lead=document.getElementById('play-label');
+    if(lead?.textContent==='暫停課程'){document.getElementById('play').click(); await sleep(500);} const before=clock();
     document.getElementById('play').click(); await sleep(8000); const during=clock(), label=document.getElementById('play-label')?.textContent;
     document.getElementById('play').click(); await sleep(500);
     return {before,during,label,after:document.getElementById('play-label')?.textContent};`);
@@ -378,7 +412,8 @@ try {
   check('issues 483, 491: neither wrist\'s outline dips more than 4 mm', wrist.Left.mm < 4 && wrist.Right.mm < 4, wrist);
   // The person, 2026-12-14: 「腹部那邊要瘦一點」, then the goal 「把她變成20歲」 (「教練有點老、身材也不好」): the belly's depth,
   // the hips' and a calf's width, as shares of her height, on the model the page serves.
-  const shape = await loadCharacter(join(root, 'public/models/luna-v2.glb')); const slim = { belly: bellyDepth(shape), ...slimness(shape) };
+  const coachPath = join(root, 'public/models/luna-v2.glb');
+  const shape = await loadCharacter(coachPath); const slim = { belly: bellyDepth(shape), ...slimness(shape) };
   check('the coach is slim: belly under 11.5 %, hips under 21.5 %, calf under 5.3 % of her height', slim.belly < .115 && slim.hips < .215 && slim.calf < .053, slim);
   check('「背部太厚」: the upper back under 1.5 % of her height behind the small of the back', slim.back < .015, slim.back);
   // The person, 2026-12-14: 「正面的耳朵不夠漂亮」: the ears do not stand out past the face by more than 13 %.
@@ -390,7 +425,7 @@ try {
   // The person, 2026-12-14: 「手臂不是圓形」: the upper arm's section, front to back over up and down, near 1.
   const sect = armSection(shape); check('the upper arms are round in section (0.87 to 1.15)', ['Left', 'Right'].every(k => sect[k].ratio < 1.15 && sect[k].ratio > .87), sect);
   // The coach's GLB is OK (docs/COACH_GLB_OK.md): every rule the mesh can answer, in one list.
-  const notOk = coachOk(shape).filter(r => !r.ok); check('the coach\'s GLB is OK (docs/COACH_GLB_OK.md)', notOk.length === 0, notOk);
+  const notOk = coachOk(shape, await readFile(coachPath)).filter(r => !r.ok); check('the coach\'s GLB is OK (docs/COACH_GLB_OK.md)', notOk.length === 0, notOk);
   // Issue 488: the top is a racerback (「衣服很奇怪」): no flaps of it on the back's sides, measured on the GLB the
   // page serves, its texture decoded by the browser.
   const i488 = await page(`${H} const f=${backFlaps.toString()}; const res=await fetch(new URL(document.documentElement.dataset.modelUrl||'./models/luna-v2.glb',location.href).href.split('?')[0]+'?check=1'); if(!res.ok) throw new Error('the coach GLB: HTTP '+res.status); const glb=await res.arrayBuffer();
@@ -419,8 +454,9 @@ try {
     const r={muscles:[{joint:'左髖',muscle:'臀中肌',percent:50,level:'重'}]}; return [effortText(r,{mirrored:true}),effortText(r)];`);
   check('issue 1871: 現在用力 is said on the person\'s own side in a mirrored lesson', /右髖/.test(i1871[0]) && /左髖/.test(i1871[1]), i1871);
   // Issue 1906: 戰士一式 changes sides through her feet together, 嬰兒式 has the knees apart, and the mat lies across for a wide stand.
+  // The whole lesson is looked at (36 s): when she changes is the lesson's own business.
   const i1906 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), {coachMotionAt, matAcross} = await import(new URL('./coach/lesson/course.js' + v.search, v).href);
-    let last = null, least = 9; for (let t = 20; t < 36; t += 1/30) { const l = coachMotionAt('y1-warrior-1', t).lunge; if (last && last.front !== l.front) least = Math.min(least, Math.max(last.stride, l.stride)); last = l; }
+    let last = null, least = 9; for (let t = 0; t < 36; t += 1/30) { const l = coachMotionAt('y1-warrior-1', t).lunge; if (last && last.front !== l.front) least = Math.min(least, Math.max(last.stride, l.stride)); last = l; }
     return {change: least, knees: coachMotionAt('y1-child', 30).floor.knees, across: matAcross('y1-warrior-2'), along: matAcross('reach')};`);
   check('issue 1906: a lunge changes sides with her feet together, 嬰兒式 has the knees apart, a wide stand has the mat across', i1906 && i1906.change < .1 && i1906.knees > 10 && i1906.across === true && i1906.along === false, i1906);
   // Issue 219: the 聲音 button is the person's: off, remembered, back on.
@@ -464,12 +500,15 @@ try {
   check('issue 297: 回報問題 asks for a one-line description first', i250.asked, i250);
   check('issue 348: without the line nothing is sent; the box is marked and the reminder stays in view', i250.required, i250);
   check('issue 250: 回報問題 says what happened right under the button', i250.inPlace && i250.afterButton && i250.shown, i250);
+  // The stand-in host has a name the app takes (only the two tunnels' names, issue 2080), its first part a letter longer than DNS allows, so that it is
+  // nobody's: the page keeps the address, and what it asks later, without the stand-in, goes nowhere.
+  const STAND_IN = `https://${'t'.repeat(64)}.trycloudflare.com`;
   // Issue 297 (second ask): 回報問題 sends one picture of the screen at the press, drawn without the
   // camera image (the camera is on here, a fake device), and no camera.png. The server is stubbed.
   const i297 = await page(`${H} const real=window.fetch; let body=null;
-    window.fetch=async(u,o)=>{u=String(u); if(/report-url/.test(u))return new Response(JSON.stringify({content:btoa(JSON.stringify({url:'https://reports.test'}))}));
-      if(u.startsWith('https://reports.test/api/status'))return new Response(JSON.stringify({ready:true})); // the host is asked first whether it answers (v0.18.100, two addresses)
-      if(u.startsWith('https://reports.test/'))return (body=new Uint8Array(await o.body.arrayBuffer()), new Response(JSON.stringify({url:'https://github.com/WangChengYeh/Yoga2/issues/1'})));
+    window.fetch=async(u,o)=>{u=String(u); if(/report-url/.test(u))return new Response(JSON.stringify({content:btoa(JSON.stringify({url:'${STAND_IN}'}))}));
+      if(u.startsWith('${STAND_IN}/api/status'))return new Response(JSON.stringify({ready:true})); // the host is asked first whether it answers (v0.18.100, two addresses)
+      if(u.startsWith('${STAND_IN}/'))return (body=new Uint8Array(await o.body.arrayBuffer()), new Response(JSON.stringify({url:'https://github.com/WangChengYeh/Yoga2/issues/1'})));
       return real(u,o);};
     try{ const cameraOn=Boolean(document.getElementById('camera-video')?.srcObject); document.getElementById('report-note').value='full test 297';
       document.getElementById('report-problem').click(); await until(()=>body||/回報成功|尚未完成/.test(document.getElementById('report-status').textContent),30000);
@@ -482,9 +521,9 @@ try {
   }
   // Issue 297 (third ask): the line can be said: 「回報問題」, then the next sentence.
   const i297v = await page(`${H} const $=id=>document.getElementById(id), real=window.fetch; let note=null;
-    window.fetch=async(u,o)=>{u=String(u); if(/report-url/.test(u))return new Response(JSON.stringify({content:btoa(JSON.stringify({url:'https://reports.test'}))}));
-      if(u.startsWith('https://reports.test/api/status'))return new Response(JSON.stringify({ready:true})); // the host is asked first whether it answers (v0.18.100, two addresses)
-      if(u.startsWith('https://reports.test/'))return (note=decodeURIComponent(o.headers['X-Report-Note']||''), new Response(JSON.stringify({url:'https://github.com/WangChengYeh/Yoga2/issues/1'})));
+    window.fetch=async(u,o)=>{u=String(u); if(/report-url/.test(u))return new Response(JSON.stringify({content:btoa(JSON.stringify({url:'${STAND_IN}'}))}));
+      if(u.startsWith('${STAND_IN}/api/status'))return new Response(JSON.stringify({ready:true})); // the host is asked first whether it answers (v0.18.100, two addresses)
+      if(u.startsWith('${STAND_IN}/'))return (note=decodeURIComponent(o.headers['X-Report-Note']||''), new Response(JSON.stringify({url:'https://github.com/WangChengYeh/Yoga2/issues/1'})));
       return real(u,o);};
     try{ const say=async t=>{$('voice-reply').textContent='';$('voice-input').value=t;$('voice-form').requestSubmit();await until(()=>$('voice-reply').textContent,8000);return $('voice-reply').textContent;};
       const asked=await say('回報問題'); const done=await say('教練不見了'); await until(()=>note!==null,30000);
@@ -502,7 +541,9 @@ try {
   await shot('map');
   // Issue 241: after she walks off, the person's drag turns the camera around her.
   // Wait until she has stopped and the street shot has settled: the camera follows her while she walks.
-  await page(`${H} await T.call('walk',{direction:'right',distance_cm:400}); await sleep(1000); await until(()=>!T.state.doing&&!T.state.busy,20000); await sleep(1500);`);
+  await page(`${H} await T.call('walk',{direction:'right',distance_cm:400}); await sleep(1000); await until(()=>!T.state.doing&&!T.state.busy,20000);
+    // The camera stands still over her: by looking, not by a time (1.5 s was too short on a busy Mac: it was still 1.4 m behind her).
+    await until(()=>{ const v=T.cameraView().target, m=me(); return Math.hypot(v[0]-m.x,v[2]-m.z)<.05; },30000); await sleep(500);`);
   const touch = (type, x, y) => send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
   const before = await page(`${H} const v=T.cameraView(); return {target:v.target,distance:+T.state.cameraDistance.toFixed(2)};`);
   await touch('touchStart', 200, 600); for (let k = 1; k <= 6; k++) await touch('touchMove', 200 + k * 12, 600 + k * 3); await touch('touchEnd');
@@ -723,9 +764,12 @@ try {
       await T.call('back_to_map',{}); await until(()=>L.state.phase==='map'&&!T.state.doing&&!T.state.busy,60000);
       /* the lesson is let go after the fade to the map (play-levels.js): wait for it, up to 15 s; never let go, the 1189 check after fails */
       const released=await until(()=>window.__yoga2YogaAI?.()===false,15000);
-      return {skip,pause,panelBox,caption,height:innerHeight,width:innerWidth,after:L.state.phase,released};`);
+      /* the camera picture goes with the lesson: debug-view.js looks twice a second, so it may stay half a second; 3 s and still there is a fault */
+      const paneClosed=await until(()=>!document.querySelector('.camera-debug-visible'),3000);
+      return {skip,pause,panelBox,caption,height:innerHeight,width:innerWidth,after:L.state.phase,released,paneClosed:Boolean(paneClosed)};`);
     const s = i583.skip, q = i583.pause;
     check('issue 583: in a show 跳過 is at the bottom right, in the place of the lesson\'s 暫停', Boolean(s && q) && s.bottom > i583.height - 90 && s.right > i583.width - 40 && Math.abs(s.bottom - q.bottom) <= 24 && Math.abs(s.right - q.right) <= 24, i583);
+    check('issue 1421: back on the map the camera picture of the lesson is gone', i583.paneClosed, { paneClosed: i583.paneClosed });
     await shot('issue-583-lesson');
   }
   // Issue 585 「崩潰」 (iPhone: the 3D taken away on the way into a level): on a phone her pictures are cut to 2048,
@@ -823,9 +867,26 @@ try {
     // Issue 1389 「…還有純瑜伽，就是一直都是第一關，有每堂瑜伽課」: the menu's 純瑜伽 button, and every course to teach.
     const i1389 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), { allCourses } = await import(new URL('./flow/level-course.js' + v.search, v).href); const b = document.getElementById('yoga-start'); return { button: b?.textContent || null, courses: allCourses().length, yoga: typeof window.__yoga2Levels?.yoga === 'function' };`);
     check('issues 1389, 1394: the menu has Yoga, every course in the yoga hall one after the other', /^Yoga：/.test(i1389.button || '') && i1389.courses >= 8 && i1389.yoga, i1389);
+    // Issue 2384: one knee fallen in alone, warrior 1 with the feet the other way round, arm circles a second late: a person in each pose is
+    // needed, which headless Chrome has not; tests/pose-late-or-one-side.test.js does them with the coach's own model.
+    // Issue 2381: a shout to stop, and words that sound unwell, stop the lesson (in a show: tests/quiet-in-a-show.test.js).
+    const i2381 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), { classifyUtterance } = await import(new URL('./coach/talk/voice-intents.js' + v.search, v).href), { isNoise } = await import(new URL('./devices/mic/listener.js' + v.search, v).href); return ['停停停', '好痛好痛好痛', '救命救命救命', '喘不過來', '沒辦法呼吸', '我不行了', '不想做了', '閃到腰了', '救我', '趕快停', '不能繼續了', '抽筋抽筋抽筋'].filter(t => isNoise(t) || classifyUtterance(t) !== 'pause');`);
+    check('issue 2381: 「停停停」, 「喘不過來」 and the like stop the lesson', Array.isArray(i2381) && !i2381.length, i2381);
+    // Issue 2443: the words on what can be won stand out from their card; the rest (a screen reader, 減少動態): tests/easier-to-see.test.js.
+    const i2443 = await page(`const p = document.createElement('p'); p.className = 'choice-item'; document.body.append(p); const c = getComputedStyle(p), r = { ink: c.color, card: c.backgroundColor, faint: c.opacity }; p.remove(); return r;`);
+    check('issue 2443: what can be won is written dark enough', i2443?.ink === 'rgb(90, 102, 95)' && i2443.card === 'rgb(238, 241, 236)' && i2443.faint === '1', i2443);
+    // Issue 2473: Luna's lips meet at a comma: a tenth of a second, no picture catches it for certain; measured frame by frame in tests/mouth.test.js.
+    // Issue 2441: feet that slid 4 cm in a hold, load circles on one side, a palm or an elbow that jumped in one frame: too small for a picture; measured frame by frame in tests/pose-details.test.js.
+    // Issue 2488: 阿橘 with round eyes nothing covers and the corners of its mouth up: read from its GLB in tests/mouth.test.js.
+    // Issue 2424: the phone's AI is told where the person watches from, the same way the fixed phrases go. What the model makes of it needs the
+    // model itself: scripts/run-voice-ai-qa.mjs --play; the words it is told: tests/coach-tools.test.js.
+    // Issues 2425, 2394: rested, or no rest wanted: on with the lesson. Issue 2426: 「對對對」 is an answer, not noise.
+    const i2425 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), { classifyUtterance } = await import(new URL('./coach/talk/voice-intents.js' + v.search, v).href), { isNoise } = await import(new URL('./devices/mic/listener.js' + v.search, v).href); return ['休息夠了，繼續上課', '不休息了，繼續上課', '不要休息'].filter(t => classifyUtterance(t) !== 'resume').concat(['對對對', '好好好'].filter(isNoise));`);
+    check('issue 2425: 「休息夠了，繼續上課」 goes on; 「對對對」 is heard', Array.isArray(i2425) && !i2425.length, i2425);
     // Issues 1391, 1423 「瑜珈練完不要再跳舞了」: no course ends in a dance: none is started after it, and no switch for it in the menu.
     const i1423 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), src = await (await fetch(new URL('./app.js' + v.search, v))).text(); return { dance: /phase: 'after-course'/.test(src), toggle: Boolean(document.getElementById('play-after-course')) };`);
     check('issues 1391, 1423: a course ends with no dance or talk, and no switch for one', !i1423.dance && !i1423.toggle, i1423);
+    // Issue 2386: what the lessons say (high blood pressure, 貓牛式, the phone to the side first, which knee) is read from every lesson in tests/pose-comfort.test.js.
     // Issue 1401 「…點了tour, yoga, 就只有一堂」: the course menu lists every course while one of them is taught under its own name.
     const i1401 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), c = await import(new URL('./coach/lesson/course.js' + v.search, v).href); const two = c.COURSES[1]; return { all: c.COURSES.length, listed: c.menuCourses({ id: 'yoga:' + two.id, from: two.id, name: two.name, lessons: two.lessons }).length };`);
     check('issue 1401: the course menu lists every course while Yoga teaches one', i1401.listed === i1401.all && i1401.all >= 8, i1401);
@@ -851,7 +912,8 @@ try {
       const q = createPhoto({ document: { createElement: tag => (tag === 'canvas' ? { getContext: () => new Proxy({}, { get: () => () => {} }), toBlob: done => done(new Blob(['jpg'])) } : { addEventListener() {}, remove() {} }) }, scene: new T.Scene(), picture: { canvas: { width: 1170, height: 2532, parentElement: { append() {} } }, draw: (s, c) => drawn.push(c), wiped() {} }, city: () => ({ pos: [0, 40, 9], look: [0, 0, 0], fov: 60 }), coach: () => ({ model }) });
       const took = await q.take(); const her = drawn[1] && new T.Vector3(3, 26.9, -4).project(drawn[1]); return { took, x: her?.x, y: her?.y, z: her?.z };`);
     check('issue 1377: on the tower her small print is taken of her up on the deck', i1377.took && Math.abs(i1377.x) < .5 && Math.abs(i1377.y) < .5 && i1377.z < 1, i1377);
-    const i1338 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), w = await (await fetch(new URL('./shows/workout.js' + v.search, v))).text(); return { held: /function holdBall/.test(w), scoop: (w.match(/k\\([\\d.]+, 'scoop'/g) || []).length };`);
+    // How both palms lie on the ball is measured in tests/shows.test.js (issue 1338); here only that this release has it.
+    const i1338 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), w = await (await fetch(new URL('./shows/workout.js' + v.search, v))).text(); return { held: /hands\\.both\\(\\{ at: a, r: BALL/.test(w), scoop: (w.match(/k\\([\\d.]+, 'scoop'/g) || []).length };`);
     check('issue 1338: the medicine ball is held in both palms and picked up from the floor', i1338.held && i1338.scoop === 2, i1338);
     const i1355 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), r = await (await fetch(new URL('./devices/body-camera/session.js' + v.search, v))).text(); return { keeps: /keepPlaying\\(token\\)\\{/.test(r), said: /videoResumes:/.test(r) };`);
     check('issue 1355: the camera picture paused by the system plays again while the camera is on', i1355.keeps && i1355.said, i1355);
@@ -893,7 +955,8 @@ try {
     // 「換教練」 (issue 1107: the page stays): a GLB from the device, then 還原 Luna: the button and the name are what is so now.
     // Not here, they need our host or a full device: a building kept while the host has no record of it, a lost answer (409), a
     // refused 重做, a slow upload, 我的造型 that cannot be kept, a pet waiting when the host starts again (tests/host-custom-flows.test.js, report-server/test_server.py).
-    const card = await page(`${H} const $=id=>document.getElementById(id), now=()=>({reset:!$('coach-reset').hidden,says:$('coach-glb-status').textContent}); const before=now();
+    // First out of the tower she was sent to (1366): while a show plays, a new coach waits for its end (coach-glb.js AFTER_SHOW), longer than this looks on a busy Mac.
+    const card = await page(`${H} if(L.state.phase!=='map'){ await T.call('back_to_map',{}); await until(()=>L.state.phase==='map'&&!T.state.doing&&!T.state.busy,60000); } const $=id=>document.getElementById(id), now=()=>({reset:!$('coach-reset').hidden,says:$('coach-glb-status').textContent}); const before=now();
       const V=new URL(document.querySelector('script[src*="app.js?v="]').src).search /* of this release, as every file the site asks for */, glb=await (await fetch(new URL((/\\/src\\//.test(document.querySelector('script[src*="app.js?v="]').src)?'./public/coaches/':'./coaches/')+'orange.glb'+V, document.baseURI))).blob() /* the repo's page: public/; a built one (an app): beside it. One right request, no 404 of the test's own */, files=new DataTransfer(); files.items.add(new File([glb],'mine.glb'));
       $('coach-glb').files=files.files; $('coach-glb').dispatchEvent(new Event('change',{bubbles:true})); await until(()=>/目前教練：mine|不能用/.test($('coach-glb-status').textContent),120000); const own=now();
       $('coach-reset').click(); await until(()=>/Luna（預設）|還原失敗/.test($('coach-glb-status').textContent),120000); return {before,own,back:now()};`);
@@ -997,7 +1060,7 @@ try {
   browser?.kill(); server?.close();
   await rm(profile, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 }).catch(() => {});
 }
-const result = { device, version, startedAt, endedAt: new Date().toISOString(), ok: fail.length === 0, failed: fail, checks };
+const result = { device, version, startedAt, endedAt: new Date().toISOString(), ok: fail.length === 0, failed: fail, checks, aways, standInMedia: standIn };
 await mkdir(out, { recursive: true }); await writeFile(join(out, 'result.json'), JSON.stringify(result, null, 2) + '\n');
 console.log(`\nrelease test (${device}, v${version}): ${result.ok ? 'passed' : `FAILED ${fail.length}`} — ${checks.length} checks; pictures in ${out}`);
 process.exit(result.ok ? 0 : 1);

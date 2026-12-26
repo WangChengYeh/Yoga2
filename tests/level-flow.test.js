@@ -62,7 +62,7 @@ test('issues 1847, 1848, 1849: in the town, one flow', async s => {
     await s.test('issue 1847: the course begun at the yoga hall\'s door is the hall\'s: out in the town the AI is let go', async () => {
       // What app.js gives the AI's rule: as a level's lesson, the AI stayed on in the town and through every show after it.
       const { createYogaAI } = await import('../src/flow/ai-for-yoga.js'), ai = createYogaAI(), use = () => ai.lesson(Boolean(t.flow.inLevel()));
-      assert.match(readFileSync('src/app.js', 'utf8'), /use: c => \{ yogaAI\.lesson\(Boolean\(levels\?\.inLevel\(\)\)\);/);
+      assert.match(readFileSync('src/app.js', 'utf8'), /use: c => \{.*yogaAI\.lesson\(Boolean\(levels\?\.inLevel\(\)\)\);/);
       t.play.setMode(true); ai.town(true); t.flow.dispatch({ type: 'go', id: 'hall-1' }); ai.town(false); use(); assert.equal(ai.wanted, true);
       t.play.setMode(true); ai.town(true); assert.equal(ai.wanted, false);
     });

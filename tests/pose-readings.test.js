@@ -1,5 +1,5 @@
 // What the app's own pose model (pose_landmarker_lite) read from pictures of Luna doing each hold, and versions of it
-// (tests/fixtures/pose-readings.json: rendered 480 × 640 from the front, 960 × 640 from the side; 2026-12-23). A person made of numbers has no reading
+// (tests/fixtures/pose-readings.json: rendered 480 × 640 from the front, 960 × 640 from the side; 2026-12-23; the poses that changed read again, 2026-12-24). A person made of numbers has no reading
 // errors: these have the model's. A copy of her is right; what the lesson's words offer is right; a mistake is told and not held.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -20,15 +20,16 @@ function judged({ lesson, t, image, world }) {
 }
 // name → what she says; every other one is right.
 const MISTAKES = { star: { 'feet 0': /雙腳再打開一點/ }, 'reach-behind': { 'low hangs': /手肘彎一點/ }, 'wide-fold': { 'feet 0': /雙腳再打開一點/ },
-  'y1-morning-sun': { '.85': /手抬高一點/, 'bent 45': /手肘伸直一點/, 'bent 70': /手肘伸直一點/ }, 'y1-cobra': { 'low .3': /上半身抬高一點/ },
+  'y1-morning-sun': { 'bent 45': /手肘伸直一點/, 'bent 70': /手肘伸直一點/ },
   lunge: { 'other foot': /換[左右]腳在前/ }, 'y1-warrior-1': { 'other foot': /換[左右]腳在前/, 'no step': /前腳再往前跨/ },
-  'y1-warrior-2': { 'other foot': /換[左右]膝彎/ }, 'y1-tree': { 'other foot': /換[左右]腳抬起來/, 'foot down': /[左右]膝彎一點/ },
+  'y1-warrior-2': { 'other foot': /換[左右]膝彎/ }, 'y1-tree': { 'other foot': /換[左右]腳抬起來/, 'foot down': /^[左右]腳抬起來/ },
   'y1-child': { 'hips 35': /臀部往後坐一點/, 'hips 45': /臀部往後坐一點/, 'hips 60': /臀部往後坐一點/ } };
 // Never held: the pose is not there.
 const NOT_HELD = new Set(['feet 0', 'other foot', 'no step', 'foot down', 'hips 45', 'hips 60']);
 test('issue 1954: her own picture, read by the pose model, is right in every hold and is held; so is what the words offer; a mistake is told', () => {
-  assert.ok(readings.length > 80);
-  for (const r of readings) {
+  const held = readings.filter(r => ALL_LESSONS[r.lesson].holds.some(([from, to]) => r.t >= from && r.t < to)); // the folds' last seconds, standing again, are no hold (issue 2150)
+  assert.ok(held.length > 80);
+  for (const r of held) {
     const j = judged(r), wrong = MISTAKES[r.lesson]?.[r.name], what = `${r.from} ${r.lesson} ${r.t} ${r.name}: ${j.status} ${j.said ?? j.message} ${Math.round(j.score)}`;
     if (wrong) { assert.match(j.said ?? '', wrong, what); if (NOT_HELD.has(r.name)) assert.ok(j.score < HOLD_AT, what); } else { assert.equal(j.status, 'matched', what); assert.ok(j.score >= HOLD_AT, what); }
   }

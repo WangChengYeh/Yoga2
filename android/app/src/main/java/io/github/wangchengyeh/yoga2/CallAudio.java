@@ -4,6 +4,8 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
+import android.media.AudioRecordingConfiguration;
+import android.media.MediaRecorder;
 import android.os.Handler;
 import android.os.Looper;
 
@@ -47,6 +49,45 @@ final class CallAudio {
     CallAudio(Context context) {
         this.context = context.getApplicationContext(); audio = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
         try { audio.addOnModeChangedListener(this.context.getMainExecutor(), watch); } catch (Exception ignored) { }
+        try { audio.registerAudioRecordingCallback(recorders, main); } catch (Exception ignored) { }
+        // A call that was on before the app was opened: no change of the mode will tell of it.
+        try { call.modeChanged(audio.getMode()); call.otherRecords(otherCallRecords()); } catch (Exception ignored) { }
+    }
+
+    /** Our own recorders, by session (never used again by the phone while it is on): OURS.add before each starts. */
+    static final java.util.Set<Integer> OURS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    /** The recognition service has the microphone itself: a recorder that is not ours is then most likely its own. */
+    static volatile boolean serviceRecords;
+    private final AudioManager.AudioRecordingCallback recorders = new AudioManager.AudioRecordingCallback() {
+        @Override public void onRecordingConfigChanged(java.util.List<AudioRecordingConfiguration> all) { look(); }
+    };
+    private boolean otherCallRecords() {
+        if (serviceRecords) return false;
+        for (AudioRecordingConfiguration r : audio.getActiveRecordingConfigurations())
+            if (r.getClientAudioSource() == MediaRecorder.AudioSource.VOICE_COMMUNICATION && !OURS.contains(r.getClientAudioSessionId())) return true;
+        return false;
+    }
+
+    private final Runnable lookAgain = this::look;
+    private long letGoAt = System.nanoTime() - 10_000_000_000L;
+    /** The phone's calls as they are now, not only as they change: a page asks, the app is back in front, a recorder came or went. */
+    void look() {
+        if (released) return;
+        main.removeCallbacks(lookAgain);
+        try {
+            int change = call.otherRecords(otherCallRecords());
+            call.apply(change, steps);
+            // Another app's call came up under our own call mode: ours is let go, so that the mode left is theirs and says when they end.
+            if (change == PhoneCall.TAKEN && call.held() && audio.getMode() == AudioManager.MODE_IN_COMMUNICATION) normalMode();
+            int mode = audio.getMode();
+            // We asked for call mode and the phone is not in it: some (Pixel 7) go into it only once our recorder is on. Nobody's call, and still our request.
+            if (mode == AudioManager.MODE_NORMAL && call.held() && !call.busy()) return;
+            // Just let go: the phone takes a moment to leave it, and until then our own would read as another app's.
+            if (mode == AudioManager.MODE_IN_COMMUNICATION && !call.held() && System.nanoTime() - letGoAt < 1_200_000_000L) { main.postDelayed(lookAgain, 1250); return; }
+            // #1744: ours is our request, held through a call, not only while listening. #1785: the steps and their order are
+            // PhoneCall.apply's, tested alone.
+            call.apply(call.modeChanged(mode), steps);
+        } catch (Exception ignored) { }
     }
     /** The phone keeps this until it is taken off, also after the screen it was made for is gone: a screen made again has a
      *  CallAudio of its own, and the old one would take the new one's call mode for a phone call and put `on` out. */
@@ -55,7 +96,9 @@ final class CallAudio {
     /** The screen is closed: the phone gets its own sound back, and its calls are not followed here any more. */
     void release() {
         leaveNow(); released = true;
+        main.removeCallbacks(lookAgain);
         try { audio.removeOnModeChangedListener(watch); } catch (Exception ignored) { }
+        try { audio.unregisterAudioRecordingCallback(recorders); } catch (Exception ignored) { }
     }
 
     void onCall(java.util.function.Consumer<Boolean> then) { onCall = then; }
@@ -65,19 +108,15 @@ final class CallAudio {
     /** #1635: a call rang (a banner: the app stays in front and the page goes on), was answered, or another app called. Our
      *  call mode is the phone app's now: our state and volume are let go without touching the mode, and listening waits;
      *  when the call is over, listening comes back (as the iPhone app does after an interruption). */
-    private void modeChanged(int reported) {
-        if (released) return;   // posted before it was taken off
-        // The mode now, not the one reported: the report is posted, and our own call mode left meanwhile must not read as a call.
-        int mode = audio.getMode();
-        // #1744: ours is our request, held through a call, not only while listening. #1785: the steps and their order are
-        // PhoneCall.apply's, tested alone.
-        call.apply(call.modeChanged(mode), new PhoneCall.Steps() {
-            @Override public void letStateGo() { let(false); }
-            @Override public void tell(boolean taken) { onCall.accept(taken); }
-            @Override public boolean listening() { return active; }
-            @Override public void normalMode() { CallAudio.this.normalMode(); }
-        });
-    }
+    private void modeChanged(int reported) { look(); }   // the mode now, not the one reported: the report is posted, and may be of our own call mode, left meanwhile
+    /** What the last call was told by, for the voice log. */
+    String why() { return call.why(); }
+    private final PhoneCall.Steps steps = new PhoneCall.Steps() {
+        @Override public void letStateGo() { let(false); }
+        @Override public void tell(boolean taken) { onCall.accept(taken); }
+        @Override public boolean listening() { return active; }
+        @Override public void normalMode() { CallAudio.this.normalMode(); }
+    };
 
     /** Listening starts (or goes on): enter call mode, or stay in it. */
     void enter() {
@@ -100,7 +139,7 @@ final class CallAudio {
     void leaveSoon() { main.removeCallbacks(leave); main.postDelayed(leave, 4000); }
     /** #1634: the sentence being said was started as call audio; leaving now would move it to the earpiece or make it quiet on
      *  some phones. Wait for its end (looked at again each second), then leave. */
-    private void leaveAfterSentence() { if (CallMode.waitToLeave(TtsBridge.speaking)) { main.postDelayed(leave, 1000); return; } leaveNow(); }
+    void leaveAfterSentence() { main.removeCallbacks(leave); if (CallMode.waitToLeave(TtsBridge.speaking)) { main.postDelayed(leave, 1000); return; } leaveNow(); }
 
     /** Listening is over (off, in the background, closed): the phone gets its own sound back. */
     void leaveNow() { let(true); }
@@ -126,7 +165,7 @@ final class CallAudio {
 
     /** The phone's mode back to normal: our request for call mode let go. */
     private void normalMode() {
-        try { audio.setMode(AudioManager.MODE_NORMAL); call.held(false); } catch (Exception ignored) { }
+        try { audio.setMode(AudioManager.MODE_NORMAL); call.held(false); letGoAt = System.nanoTime(); } catch (Exception ignored) { }
     }
 
     boolean active() { return active; }

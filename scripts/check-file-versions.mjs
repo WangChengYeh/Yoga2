@@ -3,10 +3,12 @@
 // show, and fails with the list of files that have no version or another one, each with the code that asked for it.
 //   node scripts/check-file-versions.mjs      (CHROMIUM_BIN to pick Chrome; about a minute)
 // scripts/release.sh runs it before the version's pull request and before publishing.
+import { closeWithTool } from './close-with-tool.mjs';
 import { createServer } from 'node:http';
 import { readFile, mkdtemp, rm } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import { findChrome, freePort } from './chrome.mjs';
+import { SILENT_PAGE } from './silent-page.mjs';
 import { extname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { looseFiles } from '../tests/helpers/file-versions.js';
@@ -30,6 +32,7 @@ const profile = await mkdtemp(join(tmpdir(), 'yoga2-file-versions-'));
 const drawing = process.platform === 'darwin' ? ['--use-angle=metal'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 const browser = spawn(chrome, ['--headless=new', `--user-data-dir=${profile}`, `--remote-debugging-port=${debugPort}`, '--no-first-run', '--no-sandbox', '--disable-dev-shm-usage', ...drawing,
   '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--window-size=500,900', 'about:blank'], { stdio: 'ignore' });
+closeWithTool(browser);
 const sleep = ms => new Promise(ok => setTimeout(ok, ms)), requests = []; let went, code = 1;
 try {
   let target; for (let i = 0; i < 60 && !target; i++) { await sleep(500); try { target = (await (await fetch(`http://127.0.0.1:${debugPort}/json`)).json()).find(t => t.type === 'page'); } catch { /* starting */ } }
@@ -40,7 +43,7 @@ try {
   const send = (method, params = {}) => new Promise(ok => { const n = ++id; waiting.set(n, ok); ws.send(JSON.stringify({ id: n, method, params })); });
   // Debugger on: Chrome then follows a request back through the awaits to the code that began it.
   await send('Network.enable'); await send('Page.enable'); await send('Runtime.enable'); await send('Debugger.enable'); await send('Debugger.setAsyncCallStackDepth', { maxDepth: 16 });
-  await send('Page.navigate', { url: `${origin}/` });
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: SILENT_PAGE }); await send('Page.navigate', { url: `${origin}/` });
   const r = await send('Runtime.evaluate', { awaitPromise: true, returnByValue: true, expression: `(async () => {
     const until = async (f, ms) => { const t = performance.now(); while (!f() && performance.now() - t < ms) await new Promise(ok => setTimeout(ok, 200)); return Boolean(f()); }, T = () => window.__yoga2Tools, L = () => window.__yoga2Levels;
     const hall = await until(() => T() && L() && document.getElementById('loading')?.hidden, 90000); if (!hall) return { hall };

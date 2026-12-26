@@ -8,7 +8,9 @@
 // The coach's answers are spoken with `say -v Sandy` into the video's sound track (headless Chrome
 // has no sound). A caption at the bottom shows each step and how long it took. Every step is also
 // checked: what was heard, what the coach did, where she ended up; result.json and SUMMARY.md say.
+import { closeWithTool } from './close-with-tool.mjs';
 import { freePort } from './chrome.mjs';
+import { SILENT_PAGE } from './silent-page.mjs';
 import { createServer } from 'node:http';
 import { readFile, mkdir, writeFile, rm } from 'node:fs/promises';
 import { spawn, execFile } from 'node:child_process';
@@ -69,6 +71,7 @@ const debug = await freePort();
 await rm(resolve('.cache/e2e-chrome'), { recursive: true, force: true });
 const chrome = spawn(chromePath, ['--headless=new', '--mute-audio', `--user-data-dir=${resolve('.cache/e2e-chrome')}`, '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream',
   '--autoplay-policy=no-user-gesture-required', '--window-size=1280,800', `--remote-debugging-port=${debug}`, 'about:blank'], { stdio: 'ignore' });
+closeWithTool(chrome);
 const rows = [], audio = [], frames = [];
 let recordStart = null;
 try {
@@ -85,7 +88,7 @@ try {
     if (m.id && waiting.has(m.id)) { waiting.get(m.id)(m); waiting.delete(m.id); } };
   await send('Runtime.enable'); await send('Page.enable'); await send('Runtime.addBinding', { name: '__systemAsk' });
   await send('Emulation.setFocusEmulationEnabled', { enabled: true });
-  await send('Page.addScriptToEvaluateOnNewDocument', { source: SYSTEM_BRIDGE(status) });
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: SILENT_PAGE }); await send('Page.addScriptToEvaluateOnNewDocument', { source: SYSTEM_BRIDGE(status) });
   await send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/?voice=ai` });
   for (let i = 0; i < 120; i++) { await sleep(500); if ((await value(`document.getElementById('local-ai-status')?.textContent||''`))?.startsWith('AI 對話已開啟') && await value('Boolean(window.__yoga2Tools)')) break; }
   console.log('ready:', await value(`document.getElementById('local-ai-status')?.textContent`));

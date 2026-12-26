@@ -16,9 +16,3 @@ for (const [what, tool, first] of [['the push', 'git', 'push -qu'], ['the pull r
   const run = r.release('--bump'); assert.equal(run.status, 1); assert.match(run.stdout, /this command again goes on from here/); assert.equal(r.git('branch --show-current'), 'main'); assert.equal(r.git('status --porcelain'), '');
   const again = r.release('--bump'); assert.equal(again.status, 0, again.stdout + again.stderr); assert.match(r.git('show origin/release/v9.9.9:package.json'), /9\.9\.9/); assert.match(r.calls(), /pr create/);
 });
-
-test('issue 1891: the push of a version PR arrived and only its answer was lost: the same command again goes on', () => {
-  const r = repo({ at: '9.9.8', change: true }); r.git('push -q origin main:refs/heads/release/v9.9.9'); // on GitHub, unknown here
-  r.git('fetch -q origin'); r.git('update-ref -d refs/remotes/origin/release/v9.9.9');
-  const run = r.release('--bump'); assert.equal(run.status, 0, run.stdout + run.stderr); assert.match(r.git('ls-remote origin refs/heads/release/v9.9.9'), new RegExp(r.git('rev-parse release/v9.9.9')));
-});

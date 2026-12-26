@@ -1,9 +1,9 @@
-import { lesson, ease, BASE, DOWN, symmetric } from '../kit.js?v=0.20.33';
-import { sourced } from '../references.js?v=0.20.33';
+import { lesson, ease, BASE, DOWN, symmetric } from '../kit.js?v=0.20.77';
+import { sourced } from '../references.js?v=0.20.77';
 
 // 訓練重點 PDF 直立組「向前馬步」: 前膝不超過腳尖太多、後膝朝地、軀幹直立. Right foot forward, then
 // left; each side held 20 s (the PDF's 每側 15–30 秒).
-const IN = 5, HOLD = 20, OUT = 5, SIDE = IN + HOLD + OUT, STRIDE = .6, BACK = .85;
+const IN = 5, HOLD = 20, OUT = 5, SIDE = IN + HOLD + OUT, STRIDE = .35, BACK = 1.06;
 const depth = (t) => t < IN ? ease(t / IN) : t < IN + HOLD ? 1 : t < SIDE ? 1 - ease((t - IN - HOLD) / OUT) : 0;
 export default lesson({
   id: 'lunge', name: '向前馬步', english: 'Forward lunge', duration: 2 * SIDE,
@@ -21,6 +21,7 @@ export default lesson({
     return { label: '回到站姿', cue: '前腳推地，慢慢收回站好。' };
   },
   breath: '吸氣往下彎膝，吐氣站回',
+  caution: '膝蓋痛就少彎一點；膝蓋有傷或剛動過手術，先諮詢專業人員。',
   tip: '前腳跨大步，前膝在腳踝上方、不要超過腳尖太多；後膝往地面彎，後腳腳跟抬起；上身直立，不要往前倒。有疼痛就馬上停。',
   guidance: [
     [0, '向前馬步，右腳往前跨。'],

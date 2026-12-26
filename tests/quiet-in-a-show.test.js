@@ -51,3 +51,35 @@ test('issue 2012: 「怎麼呼吸」 and 「這動作怎麼做」 where no lesso
  const h=harness(undefined,undefined,undefined,undefined,townOf()),reply=()=>h.element('voice-reply').textContent;
  try{for(const t of ['怎麼呼吸','這動作怎麼做','還剩幾個動作']){ask(h,t);assert.match(reply(),/沒有在上課/,t);}ask(h,'仙人掌手臂要注意什麼');assert.match(reply(),/^仙人掌手臂。/);}finally{h.close();}
 });
+test('issue 2128: listening with a camera that cannot be had: the voice card says that nothing is heard, and says 「正在聽」 again with the camera back', () => {
+ const h=harness(null);try{h.panel.enableListening();assert.match(h.element('voice-status').textContent,/正在聽/);h.panel.cameraGone(true);assert.match(h.element('voice-status').textContent,/相機沒開，聽不到/);h.panel.cameraGone(false);assert.match(h.element('voice-status').textContent,/正在聽/);}finally{h.close();}
+});
+test('issue 2150: 「暫停」 at a level\'s door, where nothing waits yet: she promises no waiting; in the level\'s lesson she does',()=>{
+ const h=harness(undefined,undefined,undefined,undefined,townOf(null,true)),reply=()=>h.element('voice-reply').textContent;
+ try{ask(h,'暫停');assert.match(reply(),/正要進門/);assert.doesNotMatch(reply(),/叫我繼續/);}finally{h.close();}
+});
+test('issue 2150: 「靜音」 and 「安靜」 are taken back by 「可以說話了」 or 帶練語音 on, in the same show; 「我這樣做對嗎」 where no lesson is on says so',async()=>{
+ const h=harness(undefined,undefined,undefined,undefined,townOf('show',true)),later=()=>new Promise(r=>setTimeout(r,SPEECH_SETTLE_MS+200)),reply=()=>h.element('voice-reply').textContent;
+ try{
+  h.element('voice-stop').click=()=>h.element('voice-stop').listeners.click();h.element('guidance-toggle').dispatchEvent=()=>h.element('guidance-toggle').listeners.change();
+  for(const [off,on] of [['靜音','取消靜音'],['安靜','可以說話了']]){
+   ask(h,off);assert.match(reply(),/先安靜/,off);await later();h.spoken.at(-1).onend?.();assert.equal(h.panel.sayInTurn('第二站。',{keep:60000}).state,'over',off);
+   ask(h,on);assert.match(reply(),/開啟帶練語音/,on);await later();h.spoken.at(-1).onend?.();assert.notEqual(h.panel.sayInTurn('第三站。',{keep:60000}).state,'over',on);h.panel.linesOver();
+  }
+  ask(h,'我這樣做對嗎');assert.match(reply(),/上課的時候我才看.*「跳過」/);
+ }finally{h.close();}
+});
+test('issue 2381: pain or dizziness said in a show stops the show, and she says what to do; other words get the show\'s',()=>{
+ const asked=[],h=harness(undefined,undefined,undefined,undefined,townOf('show',true,{level:l=>{asked.push(l.name);return l.name==='show_pause'?'好，先停在這裡，想看再說「繼續」。':null;}})),reply=()=>h.element('voice-reply').textContent,stops=()=>asked.splice(0).filter(n=>n==='show_pause').length;
+ try{
+  for(const t of ['我頭暈','膝蓋好痛','喘不過來']){ask(h,t);assert.equal(stops(),1,t);assert.match(reply(),/看醫生/,t);}
+  ask(h,'我不行了');assert.equal(stops(),1);assert.match(reply(),/不舒服嗎/);
+  ask(h,'停停停');assert.equal(stops(),1,'the shout too');
+  ask(h,'慢一點');assert.equal(stops(),0);assert.match(reply(),/表演時間/);
+ }finally{h.close();}
+});
+test('issue 2150: a word said twice or shouted is the one word it is: 「停停停」 halts her in the town as 「停」 does, 「繼續繼續」 goes on, 「慢一點慢一點」 is slower',()=>{
+ const ran=[],h=harness(undefined,undefined,undefined,undefined,townOf(null,false,{run:steps=>{ran.push(steps[0].name);return '好，停下來。';}}));
+ try{for(const t of ['停','停停停','停停','停下來停下來']){ask(h,t);assert.equal(ran.pop(),'stop',t);assert.match(h.element('voice-reply').textContent,/停下來/,t);}ask(h,'我頭暈');assert.equal(ran.length,0);assert.match(h.element('voice-reply').textContent,/看醫生/);}finally{h.close();}
+ const l=harness();try{ask(l,'慢一點慢一點');assert.equal(l.state.speed,.5);ask(l,'暫停暫停');assert.equal(l.state.playing,false);for(const t of ['繼續繼續','好了好了']){ask(l,t);assert.match(l.element('voice-reply').textContent,/繼續帶練/,t);}ask(l,'好痛好痛');assert.match(l.element('voice-reply').textContent,/看醫生/);}finally{l.close();}
+});

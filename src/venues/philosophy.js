@@ -1,13 +1,13 @@
 // 哲學課堂 inside: a stoa in the agora of Athens, where Socrates asked his questions: a marble floor, a colonnade behind her, the
 // Acropolis and its temple on the hill beyond, an olive tree, stone benches, amphorae, a board with the question of the day.
-import { place } from '../show-kit/place.js?v=0.20.33';
+import { place } from '../show-kit/place.js?v=0.20.77';
 
 export default {
   id: 'philosophy', name: '哲學課堂',
   async build({ THREE, quality }) {
     const p = place({ THREE, quality, name: 'philosophy' });
     p.air(0xfff8ec, 0xc9b48e, 1.2); p.sun(0xfff1d8, 1.5, [4, 7, 5], 7);
-    p.floor(p.texture('tiles', 0xeee6d6, { second: 0xd8ccb6, repeat: [6, 6] }), [16, 16]);
+    p.floor(p.texture('tiles', 0xeee6d6, { second: 0xd8ccb6, repeat: [60, 60] }), [160, 160]);
     // The stoa behind her: a back wall, a row of columns, the beam on them.
     p.box(0xe8dfcc, [14, 4.2, .3], [0, 2.1, -4.2]);
     for (let i = 0; i < 9; i++) { const x = -6 + i * 1.5; p.post(0xf4efe4, .2, 3.6, [x, 1.8, -3.2]); p.box(0xddd4c2, [.55, .14, .55], [x, 3.65, -3.2]); p.box(0xddd4c2, [.5, .1, .5], [x, .05, -3.2]); }

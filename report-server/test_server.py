@@ -1,5 +1,5 @@
 """python3 -m unittest report-server/test_server.py (npm run test:report-server)"""
-import base64, io, json, os, re, sys, threading, unittest, urllib.request, zipfile
+import base64, io, json, os, re, shutil, sys, tempfile, threading, time, unittest, urllib.error, urllib.request, zipfile
 from http.server import ThreadingHTTPServer
 sys.path.insert(0, os.path.dirname(__file__))
 import server  # noqa: E402
@@ -28,6 +28,12 @@ def _temp_dir(case):
     path = tempfile.mkdtemp(prefix='yoga2-test-')
     case.addCleanup(shutil.rmtree, path, True)
     return path
+
+def with_key(headers):
+    """A device's own key goes with its string (issue 2088): here made from the string, so one device is one key."""
+    who = headers.get('X-Player-Id', '')
+    return {**headers, 'X-Player-Key': headers.get('X-Player-Key') or who * 4} if re.match(r'^[0-9a-f]{16}$', who) else headers
+
 
 class FakeGitHub:
     def __init__(self):
@@ -94,6 +100,21 @@ class ServerTest(unittest.TestCase):
             with self.assertRaises(server.ReportError) as caught:
                 reports.file(rid, data)
             self.assertIn(words, str(caught.exception))
+
+    def test_issue_2422_a_small_file_does_not_hold_the_host(self):
+        import warnings
+        import zipfile
+        out = io.BytesIO()
+        with warnings.catch_warnings(), zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
+            warnings.simplefilter('ignore')
+            z.writestr('diagnostics.json', '{}')
+            for _ in range(12):
+                z.writestr('memory-diagnostics.json', b' ' * (3 << 20))
+        self.assertLess(len(out.getvalue()), 100_000)
+        began = time.monotonic()
+        with self.assertRaises(server.ReportError):
+            server.read_bundle(out.getvalue())
+        self.assertLess(time.monotonic() - began, .1)
 
     def test_issue_297_the_screen_picture_without_camera_is_kept_and_shown(self):
         gh = FakeGitHub()
@@ -191,6 +212,26 @@ class ServerTest(unittest.TestCase):
 class OutfitTests(unittest.TestCase):
     """客製化 (outfits.py): one picture in under an ID, the GLB out to whoever knows the ID."""
 
+    def test_issue_2153_one_deadline_and_a_clean_exit(self):
+        import outfits, subprocess
+        from unittest.mock import patch
+        with patch.object(subprocess, 'run') as run:
+            def job():
+                return outfits.run_job('photo', 'work', 'luna', 'coach.glb')
+            run.return_value = subprocess.CompletedProcess([], 0, 'JOB_OK bottom\n')
+            self.assertIsNone(job())
+            run.return_value = subprocess.CompletedProcess([], 1, 'JOB_OK bottom\n')
+            self.assertEqual(job(), 'host')
+            run.return_value = subprocess.CompletedProcess([], 1, 'JOB_FAIL clothes no clothes found\n')
+            self.assertEqual(job(), 'clothes')
+            run.reset_mock()
+            run.side_effect = subprocess.TimeoutExpired('node', 420, output=b'private path\nOUTFIT_READ top 1 150.01s timeout\n')
+            with patch('builtins.print') as log:
+                self.assertEqual(job(), 'host')
+                log.assert_called_once_with('OUTFIT_READ top 1 150.01s timeout', flush=True)
+            run.assert_called_once()
+            self.assertEqual(run.call_args.kwargs['timeout'], 420)
+
     def make(self, why=None):
         import outfits, tempfile
         keep, notes, seen = tempfile.mkdtemp(), tempfile.mkdtemp(), []
@@ -201,6 +242,33 @@ class OutfitTests(unittest.TestCase):
                 open(glb, 'wb').write(b'glTF-made')
             return why
         return outfits, outfits.Outfits(keep, work=work, notes=notes), keep, seen
+
+    def test_issue_2434_too_large_too_many_waiting_and_too_often_are_refused(self):
+        import tempfile, threading, server as host
+        outfits, _, keep, _ = self.make(); rule, hold = outfits.rules(), threading.Event()
+        self.addCleanup(hold.set)
+        was, tempfile.tempdir = tempfile.tempdir, _temp_dir(self)  # the pictures still waiting at its end are left in a folder of its own
+        self.addCleanup(setattr, tempfile, 'tempdir', was)
+        def fails(want, made, one, data=b'\xff\xd8\xff p', ip='1.1.1.1'):
+            with self.assertRaises(outfits.OutfitError) as no:
+                made.take(one, 'luna', data, ip)
+            self.assertEqual((no.exception.status, str(no.exception)), want)
+        slow = outfits.Outfits(keep, work=lambda *a: hold.wait(20) and None)
+        fails((413, rule['why']['tooLarge']), slow, 'e' * 16, b'\xff\xd8\xff' + b'0' * rule['picture']['maxBytes'])
+        slow.take('d' * 16, 'luna', b'\xff\xd8\xff p')
+        for _ in range(300):  # taken in hand: the rest wait
+            if slow.state('d' * 16)['state'] != 'queued': break
+            import time; time.sleep(.01)
+        for i in range(rule['limits']['waiting'] + 1):
+            try: slow.take(f'{i:016x}', 'luna', b'\xff\xd8\xff p')
+            except outfits.OutfitError as error: last = (error.status, str(error)); break
+        else: self.fail('no end to who may wait')
+        self.assertEqual(last, (429, rule['why']['tooMany'])); self.assertGreaterEqual(i, rule['limits']['waiting'] - 1)
+        often = outfits.Outfits(tempfile.mkdtemp(), work=lambda *a: None, limits=type('Few', (host.OutfitLimits,), {'take': lambda me, ip, limit=None, now=None: host.OutfitLimits.take(me, ip, {'perIpHour': 2, 'perDay': 3}, now)})())
+        for one, ip in (('a' * 16, '1.1.1.1'), ('b' * 16, '1.1.1.1')):
+            often.take(one, 'luna', b'\xff\xd8\xff p', ip)
+        fails((429, 'too many, try again later'), often, 'c' * 16)
+        often.take('c' * 16, 'luna', b'\xff\xd8\xff p', '2.2.2.2'); fails((429, 'too many, try again later'), often, 'f' * 16, ip='3.3.3.3')
 
     def wait(self, made, outfit_id):
         import time
@@ -296,7 +364,7 @@ class OutfitTests(unittest.TestCase):
         threading.Thread(target=httpd.serve_forever, daemon=True).start()
         base, me, other = f'http://127.0.0.1:{httpd.server_address[1]}', '1111222233334444', '9999888877776666'
         get = lambda path: json.load(urllib.request.urlopen(base + path))
-        post = lambda path, headers, body=b'': urllib.request.urlopen(urllib.request.Request(base + path, data=body, method='POST', headers=headers))
+        post = lambda path, headers, body=b'': urllib.request.urlopen(urllib.request.Request(base + path, data=body, method='POST', headers=with_key(headers)))
         post('/api/outfit', {'X-Outfit-Id': 'aaaaaaaaaaaaaaaa', 'X-Outfit-Coach': 'orange', 'X-Player-Id': me}, b'\xff\xd8\xff picture')
         import time
         made_ = lambda one: next((True for _ in range(300) if os.path.isfile(made.path(one)) and made.state(one)['state'] == 'done' or time.sleep(.01)), False)
@@ -326,6 +394,13 @@ class OutfitTests(unittest.TestCase):
         self.assertEqual(get(f'/api/player/{other}/outfits'), [])
         self.assertEqual([o['id'] for o in both.made('cywang')], ['aaaaaaaaaaaaaaaa'], 'a name does not list it either')
         self.assertTrue(os.path.isfile(made.path('bbbbbbbbbbbbbbbb')), 'the GLB is kept')
+        # issue 2440: whose it is is proved by the device's own key, not by knowing its string
+        for what in ('claim', 'remove'):
+            for key in ('f' * 64, ''):
+                with self.assertRaises(urllib.error.HTTPError) as refused:
+                    urllib.request.urlopen(urllib.request.Request(f'{base}/api/outfit/aaaaaaaaaaaaaaaa/{what}', data=b'', method='POST', headers={'X-Player-Id': me, 'X-Player-Key': key}))
+                self.assertEqual(refused.exception.code, 403, f'{what} with key {key[:3]!r}')
+        self.assertEqual(get(f'/api/player/{me}/outfits'), [{'id': 'aaaaaaaaaaaaaaaa', 'coach': 'orange'}])
         httpd.shutdown()
 
     def test_issue_1147_small_picture_drawn_once(self):
@@ -421,7 +496,7 @@ class BuildingTests(unittest.TestCase):
         httpd = ThreadingHTTPServer(('127.0.0.1', 0), server.handler(None, None, made))
         threading.Thread(target=httpd.serve_forever, daemon=True).start()
         base, me, other, one = f'http://127.0.0.1:{httpd.server_address[1]}', '1111222233334444', '9999888877776666', 'aaaaaaaaaaaaaaaa'
-        post = lambda path, body, headers: urllib.request.urlopen(urllib.request.Request(base + path, data=body, method='POST', headers=headers))
+        post = lambda path, body, headers: urllib.request.urlopen(urllib.request.Request(base + path, data=body, method='POST', headers=with_key(headers)))
         post('/api/building', json.dumps({'text': '水上樂園'}).encode(), {'X-Building-Id': one, 'X-Player-Id': me, 'Content-Type': 'application/json'})
         folder = os.path.join(keep, 'buildings', one)
         json.dump({'state': 'done', 'name': '水上樂園', 'version': 'v1'}, open(os.path.join(folder, 'state.json'), 'w'))
@@ -502,20 +577,43 @@ class BuildingTests(unittest.TestCase):
         buildings.Buildings(keep, file).file_waiting()
         self.assertEqual(filed.count('[蓋樓請求] cccccccccccccccc'), 1)
 
+    @staticmethod
+    def stray(made):
+        made.take('cccccccccccccccc', b'{"text":"x"}')
+        return 'cccccccccccccccc'
+
+    def test_issue_2411_binding_codes_have_one_limit_for_all_addresses(self):
+        import buildings
+        _, made, _, _ = self.make()
+        code = made.pair_code('1111222233334444')['code']
+        wrong = '000000' if code != '000000' else '000001'
+        for i in range(made.PAIR_WRONG_ALL):
+            with self.assertRaises(buildings.BuildingError) as no:
+                made.pair_take(wrong, f'10.0.{i // 200}.{i % 200}')
+            self.assertEqual(no.exception.status, 404)
+        with self.assertRaises(buildings.BuildingError) as full:
+            made.pair_take(code, '10.9.9.9')
+        self.assertEqual(full.exception.status, 429)
+
     def test_issue_1084_owner_lists_claim_public_and_look(self):
         _, made, keep, _ = self.make()
         httpd = ThreadingHTTPServer(('127.0.0.1', 0), server.handler(None, None, made))
         threading.Thread(target=httpd.serve_forever, daemon=True).start()
         base, me, other = f'http://127.0.0.1:{httpd.server_address[1]}', '1111222233334444', '9999888877776666'
         get = lambda path: json.load(urllib.request.urlopen(base + path))
-        post = lambda path, body, headers: urllib.request.urlopen(urllib.request.Request(base + path, data=body, method='POST', headers=headers))
+        post = lambda path, body, headers: urllib.request.urlopen(urllib.request.Request(base + path, data=body, method='POST', headers=with_key(headers)))
         post('/api/building', json.dumps({'text': '燈塔'}).encode(), {'X-Building-Id': 'aaaaaaaaaaaaaaaa', 'X-Player-Id': me, 'Content-Type': 'application/json'})
         post('/api/building', json.dumps({'text': '舊的'}).encode(), {'X-Building-Id': 'bbbbbbbbbbbbbbbb', 'Content-Type': 'application/json'})
         self.assertEqual(get(f'/api/player/{me}/buildings'), [], 'not made yet')
+        self.assertEqual(post('/api/building/bbbbbbbbbbbbbbbb/claim', b'', {'X-Player-Id': me}).status, 200, 'nobody but its maker knows its ID yet')
         for one, name in (('aaaaaaaaaaaaaaaa', '燈塔'), ('bbbbbbbbbbbbbbbb', '舊屋')):
             # packed as building-pack.mjs does: state.json written whole, owner kept apart
             json.dump({'state': 'done', 'name': name, 'version': 'v1'}, open(os.path.join(keep, 'buildings', one, 'state.json'), 'w'))
-        self.assertEqual(get(f'/api/player/{me}/buildings'), [{'id': 'aaaaaaaaaaaaaaaa', 'name': '燈塔'}])
+        json.dump({'state': 'done', 'name': '沒主人', 'version': 'v1'}, open(os.path.join(keep, 'buildings', self.stray(made), 'state.json'), 'w'))
+        with self.assertRaises(urllib.error.HTTPError) as anyone:
+            post('/api/building/cccccccccccccccc/claim', b'', {'X-Player-Id': other})
+        self.assertEqual((anyone.exception.code, made.owner('cccccccccccccccc')), (403, ''), 'issue 2405: its ID is on the public list, so who asks may be anyone')
+        shutil.rmtree(os.path.join(keep, 'buildings', 'cccccccccccccccc'))
         self.assertEqual({o['id'] for o in get('/api/buildings/public')}, {'aaaaaaaaaaaaaaaa', 'bbbbbbbbbbbbbbbb'})
         self.assertNotIn('燈塔的', json.dumps(get('/api/buildings/public'), ensure_ascii=False))
         self.assertEqual(post('/api/building/bbbbbbbbbbbbbbbb/claim', b'', {'X-Player-Id': me}).status, 200)
@@ -566,6 +664,229 @@ class BuildingTests(unittest.TestCase):
         self.assertEqual((got.headers['Content-Type'], got.read()), ('image/jpeg', b'\xff\xd8\xffjpg'))
         httpd.shutdown()
 
+
+
+class ClosedDoorTests(unittest.TestCase):
+    """What the whole look at the program of 2026-12-26 found in the host."""
+
+    def test_issue_2402_an_id_is_used_once(self):
+        import outfits
+        keep = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, keep, True)
+
+        def work(_picture, _folder, _coach, glb):
+            open(glb, 'wb').write(b'the first')
+        made, one, picture = outfits.Outfits(keep, work=work), 'aaaaaaaaaaaaaaaa', b'\xff\xd8\xff' + b'x' * 50
+        made.take(one, 'luna', picture)
+        for _ in range(200):
+            if made.state(one)['state'] == 'done':
+                break
+            time.sleep(.02)
+        for gone in ((), ('json',)):  # its notes lost: the GLB alone still holds the ID
+            for kind in gone:
+                os.remove(made.path(one, kind))
+            with self.assertRaises(outfits.OutfitError) as again:
+                made.take(one, 'man', picture)
+            self.assertEqual(again.exception.status, 409)
+        self.assertEqual(open(made.path(one), 'rb').read(), b'the first')
+
+    def test_issue_2409_a_failed_picture_goes_after_a_day_with_no_new_one(self):
+        import outfits
+        keep = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, keep, True)
+        os.makedirs(os.path.join(keep, 'failed'))
+        for name, hours in (('old.jpg', 25), ('new.jpg', 23)):
+            path = os.path.join(keep, 'failed', name)
+            open(path, 'w').close()
+            os.utime(path, (time.time() - hours * 3600,) * 2)
+        outfits.Outfits(keep, work=lambda *a: None)
+        for _ in range(200):
+            if os.listdir(os.path.join(keep, 'failed')) == ['new.jpg']:
+                break
+            time.sleep(.02)
+        self.assertEqual(os.listdir(os.path.join(keep, 'failed')), ['new.jpg'])
+
+    def test_issue_2407_a_report_too_many_costs_nothing_at_github(self):
+        asked = []
+
+        class Full(server.Limits):
+            def take(self, ip, now=None):
+                raise server.ReportError(429, 'too many', 60)
+        github = type('G', (), {'find_issue': lambda _, m: asked.append(m)})()
+        with self.assertRaises(server.ReportError) as no:
+            server.Reports(github, Full()).file(RID, bundle())
+        self.assertEqual((no.exception.status, asked), (429, []))
+
+    def test_issue_2410_keys_and_codes_have_limits_and_a_code_given_stays(self):
+        import player_keys
+        keep = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, keep, True)
+        old, key = '1111222233334444', lambda n: f'{n:064x}'
+        keys = player_keys.PlayerKeys(keep, has_made=lambda player: player == old)
+
+        def why(f):
+            with self.assertRaises(player_keys.KeyRefused) as no:
+                f()
+            return no.exception
+        mine = why(lambda: keys.check(old, key(1), ip='a')).code
+        for n in range(2, player_keys.WAITING_EACH + 1):
+            self.assertEqual(why(lambda: keys.check(old, key(n), ip='b')).why, 'old')
+        self.assertEqual(why(lambda: keys.check(old, key(99), ip='b')).why, 'many')
+        self.assertEqual(why(lambda: keys.check(old, key(1), ip='a')).code, mine, 'the first one still has its code')
+        self.assertEqual(keys.accept(mine), old)
+        for n in range(player_keys.NEW_HOUR):
+            keys.check(f'{n:016x}', key(n), ip='c')
+        size = os.path.getsize(keys.file)
+        self.assertEqual(why(lambda: keys.check('f' * 16, key(7), ip='c')).why, 'many')
+        self.assertEqual(os.path.getsize(keys.file), size, 'nothing written')
+        keys.check('f' * 16, key(7), ip='d')
+        keys.check('f' * 16, key(7), ip='c')  # one that is known is never counted
+
+    def test_issue_2411_a_self_test_run_takes_so_many_files_for_a_day(self):
+        import selftests
+        base = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, base, True)
+        runs = [time.strftime('stability-%Y%m%d-%H%M%S', time.localtime(time.time() - ago)) for ago in (60, 25 * 3600)]
+        for run in runs:
+            os.makedirs(os.path.join(base, run))
+        tests = selftests.SelfTests(base)
+        self.assertEqual([tests.save(run, 'a.log', b'x') for run in runs], [200, 404])
+        for n in range(selftests.FILES - 1):
+            self.assertEqual(tests.save(runs[0], f'f{n}.log', b'x'), 200)
+        self.assertEqual([tests.save(runs[0], name, b'y') for name in ('one-more.log', 'a.log')], [413, 200], 'the same file again is no other one')
+
+    def test_issue_2406_a_connection_that_says_nothing_ends_and_the_others_get_in(self):
+        import socket
+
+        class Small(server.Host):
+            HEAD, WHOLE, TOGETHER, EACH = 60, 600, 6, 4
+        host = Small(('127.0.0.1', 0), server.handler(server.Reports(FakeGitHub())))
+        threading.Thread(target=host.serve_forever, daemon=True).start()
+        self.addCleanup(host.server_close)
+        self.addCleanup(host.shutdown)
+        call = lambda: socket.create_connection(host.server_address, timeout=5)
+        ask = b'GET /api/status HTTP/1.1\r\nHost: x\r\n'
+
+        def status():
+            c = call()
+            try:
+                c.sendall(ask + b'\r\n')
+                return c.recv(100)[9:12]
+            except OSError:
+                return b''
+            finally:
+                c.close()
+
+        def until(what, why):
+            for _ in range(1000):
+                if what():
+                    return
+                time.sleep(.01)
+            self.fail(why)
+
+        def later(seconds):  # the time goes on for the ones that are open: a slow computer changes nothing here
+            with host.guard:
+                for one in host.open.values():
+                    one[0] -= seconds
+        self.assertEqual(status(), b'200')
+        until(lambda: not host.open, 'the first one is gone')
+        silent = [call() for _ in range(6)]
+        silent[0].sendall(ask)  # the empty line never comes
+        until(lambda: len(host.open) == 6, 'all six are in')
+        self.assertEqual(status(), b'', 'full: hung up at once')
+        later(host.HEAD)
+        for c in silent:
+            self.assertEqual(c.recv(10), b'')
+            c.close()
+        until(lambda: not host.open, 'they are let go')
+        self.assertEqual(status(), b'200', 'and then there is room')
+        slow = [call() for _ in range(4)]  # what one visitor sends never ends
+        for c in slow:
+            c.sendall(b'POST /api/report HTTP/1.1\r\nHost: x\r\nContent-Length: 100\r\n\r\n')
+        until(lambda: sum(who is not None for _, who in list(host.open.values())) == 4, 'all four are heard')
+        self.assertEqual(status(), b'503', 'so many from one visitor')
+        later(host.HEAD)
+        time.sleep(.7)  # one look of the host at the clock
+        self.assertEqual(len([who for _, who in list(host.open.values()) if who]), 4, 'their first lines came: they have longer')
+        later(host.WHOLE - host.HEAD)
+        for c in slow:
+            while c.recv(1000):
+                pass
+            c.close()
+        until(lambda: not host.open, 'all are let go')
+        self.assertEqual(host.open, {})
+
+
+class PlayerKeyTests(unittest.TestCase):
+    """Issue 2088: a player string is shown to everyone; what a player made is changed only from their own devices."""
+    ME, OTHER, ONE = 'a' * 16, 'b' * 16, 'c' * 16
+    MINE, NEW, THIEF = '1' * 64, '2' * 64, '3' * 64
+
+    def setUp(self):
+        import buildings as module
+        self.keep = tempfile.mkdtemp(); self.addCleanup(lambda: shutil.rmtree(self.keep, ignore_errors=True))
+        self.made = module.Buildings(self.keep, lambda title, body: 'https://example.com/1')
+        httpd = ThreadingHTTPServer(('127.0.0.1', 0), server.handler(None, None, self.made))
+        threading.Thread(target=httpd.serve_forever, daemon=True).start(); self.addCleanup(httpd.server_close); self.addCleanup(httpd.shutdown)
+        self.base = f'http://127.0.0.1:{httpd.server_address[1]}'
+
+    def post(self, path, body=b'', player='', key='', **more):
+        headers = {**({'X-Player-Id': player} if player else {}), **({'X-Player-Key': key} if key else {}), **more}
+        try:
+            with urllib.request.urlopen(urllib.request.Request(self.base + path, data=body, method='POST', headers=headers)) as r:
+                return r.status, json.load(r)
+        except urllib.error.HTTPError as error:
+            return error.code, json.load(error)
+
+    def ask(self, player, key, one=ONE):
+        return self.post('/api/building', '{"text":"塔"}'.encode(), player, key, **{'X-Building-Id': one})
+
+    def redo(self, player, key):
+        return self.post(f'/api/building/{self.ONE}/redo', '{"text":"更高"}'.encode(), player, key)
+
+    def test_issue_2088_the_string_alone_changes_nothing(self):
+        self.assertEqual(self.ask(self.ME, self.MINE)[0], 202)
+        for key in ('', self.THIEF, 'x', self.MINE[:-1]):
+            for path in (f'/api/building/{self.ONE}/redo', f'/api/building/{self.ONE}/claim', '/api/player/pair'):
+                status, said = self.post(path, '{"text":"更高"}'.encode(), self.ME, key)
+                self.assertEqual((status, said['why']), (403, 'key'), (path, key))
+            self.assertEqual(self.ask(self.ME, key, 'd' * 16)[0], 403, 'nor is one put on their list')
+        self.assertEqual(self.redo(self.ME, self.MINE)[0], 202)
+
+    def test_issue_2088_a_player_from_before_keys_is_not_whoever_comes_first(self):
+        self.assertEqual(self.ask(self.ME, '')[0], 202, 'an older page still makes')
+        status, thief = self.redo(self.ME, self.THIEF)
+        self.assertEqual((status, thief['why']), (403, 'old')); self.assertRegex(thief['code'], r'^[0-9]{6}$')
+        self.assertEqual(self.redo(self.ME, self.THIEF)[1]['code'], thief['code'], 'one code for one device')
+        mine = self.redo(self.ME, self.MINE)[1]['code']; self.assertNotEqual(mine, thief['code'])
+        self.assertEqual(self.post(f'/api/building/{self.ONE}/claim', b'', self.ME, self.NEW)[1].get('code'), None, 'what the app does by itself makes no code')
+        import player_keys
+        keys = player_keys.PlayerKeys(self.keep)
+        self.assertEqual((keys.accept('000000x'), keys.accept(mine), keys.accept(mine)), ('', self.ME, ''))
+        self.assertEqual(self.redo(self.ME, self.MINE)[0], 202); self.assertEqual(self.redo(self.ME, self.THIEF)[1]['why'], 'key')
+        late = player_keys.PlayerKeys(self.keep, now=lambda: time.time() + player_keys.WAITS_SECONDS + 1)
+        self.assertEqual(late.accept(thief['code']), '', 'a code is for a week')
+
+    def test_issue_2088_a_new_phone_may_change_and_the_old_one_still(self):
+        self.ask(self.ME, self.MINE); code = self.post('/api/player/pair', b'', self.ME, self.MINE)[1]['code']
+        self.assertEqual(self.post(f'/api/player/pair/{code}', b'', self.OTHER, self.NEW), (200, {'player': self.ME}))
+        for key in (self.NEW, self.MINE):
+            self.assertEqual(self.redo(self.ME, key)[0], 202)
+        code = self.post('/api/player/pair', b'', self.ME, self.NEW)[1]['code']
+        self.assertEqual(self.post(f'/api/player/pair/{code}')[0], 200, 'an older page: it lists'); self.assertEqual(self.redo(self.ME, '')[0], 403)
+
+    def test_issue_2088_no_key_is_kept_or_told_and_a_broken_file_opens_nothing(self):
+        self.ask(self.ME, self.MINE); self.made.write(self.ONE, 'done', name='塔', version=1)
+        for path in ('/api/players/public', '/api/buildings/public', f'/api/player/{self.ME}/buildings', f'/api/player/{self.ME}/name', f'/api/building/{self.ONE}'):
+            with urllib.request.urlopen(self.base + path) as r:
+                self.assertNotIn(self.MINE, r.read().decode(), path)
+        kept = open(os.path.join(self.keep, 'player-keys.json'), encoding='utf-8').read()
+        import player_keys
+        self.assertNotIn(self.MINE, kept); self.assertIn(player_keys.digest(self.MINE), kept)
+        with open(os.path.join(self.keep, 'player-keys.json'), 'w', encoding='utf-8') as f:
+            f.write('{')
+        with self.assertRaises(ValueError):
+            player_keys.PlayerKeys(self.keep).check(self.ME, self.THIEF)
 
 if __name__ == '__main__':
     unittest.main()
@@ -712,6 +1033,7 @@ class SelfTestFilesTest(unittest.TestCase):
     """「Flight test 要可以自動測試」 (2026-12-21): a TestFlight build sends its self-test files here; only a run this Mac opened."""
     def test_files_of_an_opened_run_only(self):
         import tempfile
+        RUN = time.strftime('stability-%Y%m%d-%H%M%S')  # a run is taken for a day
         with tempfile.TemporaryDirectory() as base:
             tests = server.SelfTests(base)
             httpd = ThreadingHTTPServer(('127.0.0.1', 0), server.handler(None, selftests=tests))
@@ -720,17 +1042,17 @@ class SelfTestFilesTest(unittest.TestCase):
             post = lambda path, data=b'x': urllib.request.urlopen(urllib.request.Request(f'{url}/{path}', data=data, method='POST'))
             try:
                 with self.assertRaises(urllib.error.HTTPError) as caught:
-                    post('stability-20261221-093000/stability-20261221-093000.log')
+                    post(f'{RUN}/{RUN}.log')
                 self.assertEqual(caught.exception.code, 404, 'a run this Mac did not open')
-                os.makedirs(os.path.join(base, 'stability-20261221-093000'))
-                for name in ('stability-20261221-093000.log', 'stability-20261221-093000.partial.json', 'stability-20261221-093000.json', 'self-test-round-1.png'):
-                    self.assertEqual(post(f'stability-20261221-093000/{name}', b'hello').status, 200)
-                    self.assertEqual(open(os.path.join(base, 'stability-20261221-093000', name), 'rb').read(), b'hello')
-                for bad in ('stability-20261221-093000/..json', 'stability-20261221-093000/x.sh', 'other/x.log'):
+                os.makedirs(os.path.join(base, RUN))
+                for name in (f'{RUN}.log', f'{RUN}.partial.json', f'{RUN}.json', 'self-test-round-1.png'):
+                    self.assertEqual(post(f'{RUN}/{name}', b'hello').status, 200)
+                    self.assertEqual(open(os.path.join(base, RUN, name), 'rb').read(), b'hello')
+                for bad in (f'{RUN}/..json', f'{RUN}/x.sh', 'other/x.log'):
                     with self.assertRaises(urllib.error.HTTPError) as caught:
                         post(bad)
                     self.assertEqual(caught.exception.code, 404, bad)
-                self.assertEqual(sorted(os.listdir(base)), ['stability-20261221-093000'])
+                self.assertEqual(sorted(os.listdir(base)), [RUN])
             finally:
                 httpd.shutdown()
 
@@ -790,40 +1112,41 @@ class TunnelTest(unittest.TestCase):
         commit = next(i for i, (p, m, b) in enumerate(calls) if p == 'git/commits') + 1
         self.assertEqual(calls[-1], ('git/refs', 'POST', {'ref': 'refs/heads/report-url', 'sha': f'sha{commit}'}))
 
-    def test_publish_also_writes_the_file_on_main_for_pages(self):
+    def test_issue_2079_a_new_address_writes_nothing_on_main(self):
         import tunnel
         calls = []
 
         class Fake:
             def call(self, path, method='GET', body=None):
                 calls.append((path, method, body))
-                return {'sha': 'old'}
-        tunnel.publish(Fake(), ['https://a.ngrok-free.dev', 'https://b.trycloudflare.com'], now='2026-12-21T00:00:00Z')
-        self.assertEqual(calls[0], ('contents/report-url.json?ref=main', 'GET', None))
-        path, method, body = calls[1]
-        self.assertEqual((path, method, body['branch'], body['sha']), ('contents/report-url.json', 'PUT', 'main', 'old'))
-        self.assertEqual(json.loads(base64.b64decode(body['content']))['urls'], ['https://a.ngrok-free.dev', 'https://b.trycloudflare.com'])
-        self.assertIn('[skip ci]', body['message'])
-
-        class Same:
-            def call(self, path, method='GET', body=None):
-                calls.append((path, method, body))
-                if path.startswith('contents/') and method == 'GET':
-                    return {'sha': 'old', 'content': base64.b64encode(json.dumps({'urls': ['https://a.ngrok-free.dev']}).encode()).decode()}
                 return {'sha': 'x'}
-        calls.clear()
-        tunnel.publish(Same(), ['https://a.ngrok-free.dev'])
-        self.assertFalse(any(p.startswith('contents/') and m == 'PUT' for p, m, b in calls), 'the same address: main is not written')
+        tunnel.publish(Fake(), ['https://a.ngrok-free.dev', 'https://b.trycloudflare.com'])
+        self.assertTrue(all(p.startswith('git/') for p, m, b in calls), calls)
+        self.assertEqual([p for p, m, b in calls if 'refs' in p], ['git/refs/heads/report-url'])
+        self.assertNotIn("'main'", open(tunnel.__file__, encoding='utf-8').read())
 
-        class Down:
-            def call(self, path, method='GET', body=None):
-                if path.startswith('contents/'):
-                    raise tunnel.ReportError(502, 'main not written')
-                calls.append((path, method, body))
-                return {'sha': 'x'}
-        calls.clear()
-        tunnel.publish(Down(), 'https://c.trycloudflare.com')
-        self.assertTrue(any(p == 'git/blobs' for p, m, b in calls), 'the branch copy is still written')
+    def test_issue_2082_what_a_sender_writes_is_only_text_in_the_issue(self):
+        note = 'a `b` ```\n## not a heading\n@someone #12 [x](https://e.test) <img src=x>\n````\nend\u202e'
+        bad = {'version': '1`\n# x', 'viewport': {'window': {'width': '9](x)', 'height': None}}, 'failures': {'failures': [{'code': '```\n@all', 'error': {'message': '```\n# loud'}}]}}
+        body = server.issue_body('5ef859ec-0000-4000-8000-000000000000', bad, 'abc', note)
+        # read as GitHub does: a block ends only at a fence as long as its own
+        outside, fence = [], ''
+        for line in body.split('\n'):
+            ticks = re.match(r'^(`{3,})', line)
+            if fence:
+                if ticks and line.strip('`') == '' and len(line) >= len(fence):
+                    fence = ''
+                continue
+            if ticks:
+                fence = ticks.group(1)
+                continue
+            outside.append(line)
+        said = '\n'.join(outside)
+        self.assertEqual(fence, '', 'every block is closed')
+        for word in ('not a heading', '@someone', '#12', 'e.test', '<img src=x>', 'loud', '@all', '# x', '](x)', '\u202e'):
+            self.assertNotIn(word, said)
+        self.assertIn('檔案：', said); self.assertIn('## not a heading', body, 'their words are all there, as text')
+        self.assertEqual(server.issue_title('5ef859ec-0000', '1`x', '@a #1 `b` <i>'), '[回報] ＠a ＃1 ｀b｀ ＜i＞ · v1x 5ef859ec')
 
     def test_issue_687_bad_diagnostics_are_refused_before_github(self):
         for text in ('[]', '"x"', '3', json.dumps({'failures': {'failures': 'nope'}, 'voice': [], 'viewport': 'x'})):
@@ -926,7 +1249,7 @@ class AddressWriteTest(unittest.TestCase):
             def call(self, path, method='GET', body=None):
                 raise server.ReportError(403, 'protected branch')
         server.ADDRESS.clear()
-        self.assertFalse(tunnel.publish_page(Refusing(), b'{"url": "https://a", "urls": ["https://a"]}', ['https://a']))
+        tunnel.Addresses(Refusing()).set('ngrok', 'https://a')
         self.assertEqual(server.ADDRESS['written'], False)
         self.assertIn('protected branch', server.ADDRESS['error'])
         httpd = ThreadingHTTPServer(('127.0.0.1', 0), server.handler(None))
@@ -937,6 +1260,31 @@ class AddressWriteTest(unittest.TestCase):
             httpd.shutdown()
         self.assertEqual(status['address']['written'], False)
         server.ADDRESS.clear()
+
+
+class AddressAgainTest(unittest.TestCase):
+    def test_issue_2430_an_address_not_written_is_written_later(self):
+        import tunnel
+
+        class Quick(tunnel.Addresses):
+            WAITS = (.05,)
+        tries, written = [], []
+
+        def publish(_, urls):
+            tries.append(list(urls))
+            if len(tries) < 3:
+                raise OSError('GitHub is away')
+            written.append(list(urls))
+        self.addCleanup(server.ADDRESS.clear)
+        Quick(None, publish=publish).set('ngrok', 'https://a')
+        self.assertEqual((len(tries), server.ADDRESS['written']), (1, False))
+        for _ in range(200):
+            if written:
+                break
+            time.sleep(.02)
+        time.sleep(.2)
+        self.assertEqual((written, len(tries), server.ADDRESS['written']), ([['https://a']], 3, True))
+        self.assertEqual(tunnel.Addresses.WAITS, (60, 300, 900))
 
 
 class OneLimiterTest(unittest.TestCase):

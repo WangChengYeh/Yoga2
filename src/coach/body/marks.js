@@ -5,7 +5,7 @@
 //     patch is, so it reads without telling red from green. A muscle on her far side shows through her, dim.
 // It is Luna in this pose, held still; it measures nobody. Marks on her body, not a card over the picture (docs/MODULES.md 「畫面的原則」).
 import * as THREE from 'three';
-import { bonesOf } from '../../show-kit/bones.js?v=0.20.33';
+import { bonesOf } from '../../show-kit/bones.js?v=0.20.77';
 
 // ---- what is shown (no 3D: tests/body-marks.test.js) ----
 /** The parts of one limb are one circle, where their loads' middle is. */
@@ -30,7 +30,7 @@ export function workingMuscles(result, lit = () => false) {
   const out = {};
   for (const m of result?.muscles || []) {
     if (m.percent < MUSCLE_GONE || !REGIONS[m.muscle]) continue;
-    for (const side of m.joint.startsWith('左') ? ['Left'] : m.joint.startsWith('右') ? ['Right'] : ['Left', 'Right']) { const k = `${side} ${m.muscle}`; if (m.percent >= MUSCLE_AT || lit(k)) out[k] = Math.max(out[k] || 0, Math.min(100, m.percent)); }
+    for (const side of m.joint.startsWith('左') ? ['Left'] : m.joint.startsWith('右') ? ['Right'] : ['Left', 'Right']) { const k = `${side} ${m.muscle}`; if (m.percent >= (m.muscle === '脛前肌' ? 24 : MUSCLE_AT) || lit(k)) out[k] = Math.max(out[k] || 0, Math.min(100, m.percent)); }
   }
   return out;
 }
@@ -78,11 +78,16 @@ export function musclesUnder(mesh, names) {
   }).filter(Boolean);
   const { position, normal, skinIndex, skinWeight } = mesh.geometry.attributes, index = new Float32Array(position.count * 4), share = new Float32Array(position.count * 4);
   const v = new THREE.Vector3(), x = new THREE.Vector3(), n = new THREE.Vector3(), turn = new THREE.Matrix3().setFromMatrix4(mesh.bindMatrix); let any = false;
+  // Which places each bone's skin can be, looked up once: asked point by point and place by place it was a third of a second on the phone (issue 2148).
+  const mine = bones.map((b, i) => places.filter((p) => p.bones.has(i))), none = [], at = [0, 0, 0, 0], held4 = [0, 0, 0, 0];
   for (let i = 0; i < position.count; i++) {
     v.fromBufferAttribute(position, i).applyMatrix4(mesh.bindMatrix); if (x.copy(v).sub(hips).dot(front) < -wide) continue; // that far behind her: a tail (阿橘), no muscle of a person's
+    let top = 0, main = 0, all = 0; for (let j = 0; j < 4; j++) { at[j] = skinIndex.getComponent(i, j); held4[j] = skinWeight.getComponent(i, j); all += held4[j]; if (held4[j] > top) { top = held4[j]; main = j; } }
+    // One bone holds nearly all of a point: only its places can hold .3 of it.
+    const those = all - top < .29 ? mine[at[main]] || none : places; if (!those.length) continue;
     n.fromBufferAttribute(normal, i).applyMatrix3(turn).normalize(); const found = [];
-    for (const p of places) {
-      let held = 0; for (let j = 0; j < 4; j++) if (p.bones.has(skinIndex.getComponent(i, j))) held += skinWeight.getComponent(i, j); if (held < .3) continue;
+    for (const p of those) {
+      let held = 0; for (let j = 0; j < 4; j++) if (held4[j] && p.bones.has(at[j])) held += held4[j]; if (held < .3) continue;
       x.copy(v).sub(p.A); const t = x.dot(p.way) / p.long; if (t < p.from || t > p.to) continue;
       // 1 in the oval's middle, 0 at its edge: along it, and round the limb; the trunk is no tube: across it, where the skin looks its way.
       const flat = p.far !== undefined, along = (2 * t - p.from - p.to) / (p.to - p.from);
@@ -137,8 +142,9 @@ export const EASE_S = .22;
 /** stage: her stage; model: the coach. update(result, seconds): what simulate() gave (null: nothing shown, at once), once a frame, and the clock. */
 export function createBodyMarks({ stage, model }) {
   const group = new THREE.Group(); group.name = 'Yoga2BodyMarks'; group.visible = false; stage.add(group);
-  const work = { value: new Float32Array(MUSCLES.length) }, stripe = { value: 14 }, owned = [];
-  const glow = (far) => { const m = new THREE.ShaderMaterial({ uniforms: { work, strength: { value: far ? .6 : 1 }, behind: far ? stripe : { value: 0 }, lift: { value: far ? 0 : .03 } }, vertexShader: GLOW.vertex, fragmentShader: GLOW.fragment,
+  // through: what shows through her from her far side. Not the back of her neck: from the front its stripes lay on her chin.
+  const work = { value: new Float32Array(MUSCLES.length) }, through = { value: new Float32Array(MUSCLES.length) }, stripe = { value: 14 }, owned = [];
+  const glow = (far) => { const m = new THREE.ShaderMaterial({ uniforms: { work: far ? through : work, strength: { value: far ? .6 : 1 }, behind: far ? stripe : { value: 0 }, lift: { value: far ? 0 : .03 } }, vertexShader: GLOW.vertex, fragmentShader: GLOW.fragment,
     transparent: true, depthWrite: false, toneMapped: false, side: far ? THREE.DoubleSide : THREE.FrontSide, depthFunc: far ? THREE.GreaterDepth : THREE.LessEqualDepth }); owned.push(m); return m; };
   const nearSide = glow(false), farSide = glow(true), names = new Map(Object.entries(bonesOf(model)).map(([n, b]) => [b, n])), skins = [];
   model.traverse((o) => { if (o.isSkinnedMesh && !/lash|brow|eye|hair|teeth|gum|tongue|lip/i.test([o.material].flat()[0]?.name || '')) skins.push(o); });
@@ -146,7 +152,7 @@ export function createBodyMarks({ stage, model }) {
     const under = musclesUnder(skin, names); if (!under) continue;
     // Her own points and her own skeleton, only the triangles with a muscle under them: nothing of hers is changed or copied.
     const src = skin.geometry, g = new THREE.BufferGeometry(), ids = [], at = src.index ? (i) => src.index.getX(i) : (i) => i, n = src.index ? src.index.count : src.attributes.position.count;
-    for (let i = 0; i < n; i += 3) { const t = [at(i), at(i + 1), at(i + 2)]; if (t.some((v) => under.share[v * 4] > 0)) ids.push(...t); }
+    for (let i = 0; i < n; i += 3) { const a = at(i), b = at(i + 1), c = at(i + 2); if (under.share[a * 4] > 0 || under.share[b * 4] > 0 || under.share[c * 4] > 0) ids.push(a, b, c); }
     for (const k of ['position', 'skinIndex', 'skinWeight']) g.setAttribute(k, src.attributes[k]);
     g.setAttribute('muscleAt', new THREE.BufferAttribute(under.index, 4)); g.setAttribute('muscleShare', new THREE.BufferAttribute(under.share, 4)); g.setIndex(ids); owned.push(g);
     for (const [material, order] of [[farSide, 18], [nearSide, 19]]) { const mesh = new THREE.SkinnedMesh(g, material); mesh.bind(skin.skeleton, skin.bindMatrix); mesh.frustumCulled = false; mesh.renderOrder = order; mesh.name = 'Yoga2Muscles'; mesh.userData.on = skin; group.add(mesh); }
@@ -169,7 +175,7 @@ export function createBodyMarks({ stage, model }) {
         const r = radiusOf(s.percent); m.makeScale(r, r, r).setPosition(s.at[0], s.at[1], s.at[2]); loads.setMatrixAt(count, m); ring.setX(count++, Math.min(.5, .022 / r));
       });
       loads.count = count; loads.instanceMatrix.needsUpdate = ring.needsUpdate = true;
-      MUSCLES.forEach((n, i) => { const v = work.value[i] + ((muscles[n] || 0) / 100 - work.value[i]) * k; work.value[i] = v < .005 ? 0 : v; any ||= v >= .005; });
+      MUSCLES.forEach((n, i) => { const v = work.value[i] + ((muscles[n] || 0) / 100 - work.value[i]) * k; work.value[i] = v < .005 ? 0 : v; any ||= v >= .005; through.value[i] = /頸後肌群/.test(n) ? 0 : work.value[i]; });
       for (const c of group.children) if (c !== loads) c.visible = any && c.userData.on.visible;
       group.visible = any || count > 0;
     },

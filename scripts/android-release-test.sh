@@ -6,8 +6,9 @@
 set -e
 cd "$(dirname "$0")/.."
 ADB=${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools/adb
-# YOGA2_DEV=1: the dev version (android/package.sh --dev), installed beside the signed one.
-PKG=io.github.wangchengyeh.yoga2${YOGA2_DEV:+.dev}
+# The dev version (android/package.sh --dev), installed beside the signed one: the store's cannot be inspected (#2084).
+PKG=io.github.wangchengyeh.yoga2.dev
+DEVTOOLS=${DEVTOOLS:-9334}   # two phones at once: a port each
 . scripts/android-volume.sh; quiet_volume 0   # silent, put back however it ends (docs/RULES.md 9)
 "$ADB" shell am force-stop $PKG; "$ADB" shell am force-stop org.chromium.chrome 2>/dev/null   # its tabs' graphics memory (issue 381)
 "$ADB" shell am start -n $PKG/io.github.wangchengyeh.yoga2.MainActivity --ez selftest true >/dev/null   # selftest: lets the page be inspected
@@ -17,7 +18,7 @@ PID=""; for i in 1 2 3 4 5 6 7 8 9 10; do
   [ -n "$PID" ] && break
 done
 [ -n "$PID" ] || { echo "The app's page did not come up for inspection."; exit 1; }
-"$ADB" forward tcp:9334 localabstract:webview_devtools_remote_$PID >/dev/null
-CODE=0; node scripts/release-test.mjs --attach=9334 || CODE=$?
-"$ADB" forward --remove tcp:9334 || true
+"$ADB" forward tcp:$DEVTOOLS localabstract:webview_devtools_remote_$PID >/dev/null
+CODE=0; node scripts/release-test.mjs --attach=$DEVTOOLS || CODE=$?
+"$ADB" forward --remove tcp:$DEVTOOLS || true
 exit $CODE

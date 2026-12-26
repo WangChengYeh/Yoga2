@@ -1,6 +1,6 @@
-import { ALL_LESSONS } from '../lesson/course.js?v=0.20.33';
-import { framingHint, edgeHint, atEdge } from './framing-hint.js?v=0.20.33';
-import { usableJoint, seenHidden } from './seen.js?v=0.20.33';
+import { ALL_LESSONS, motionAt } from '../lesson/course.js?v=0.20.77';
+import { framingHint, edgeHint, atEdge } from './framing-hint.js?v=0.20.77';
+import { usableJoint, seenHidden } from './seen.js?v=0.20.77';
 // Conservative, image-space observations only. These are prototype thresholds,
 // not a clinical assessment or a verdict that a yoga pose is safe/correct.
 export const REQUIRED_POINTS = [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28, 31, 32];
@@ -25,6 +25,18 @@ export function holdLeft(frame) {
   const t = frame.localTime, hold = !frame.complete && (ALL_LESSONS[frame.lesson.id]?.holds || []).find(([start, end]) => t >= start && t < end);
   return hold ? hold[1] - t : 0;
 }
+// From when on she only comes back: the last hold's end, or later where she goes into the pose once more after it (力量深蹲: 「做完」 stood over the second squat).
+const backs = new Map();
+function backFrom(id) {
+  if (backs.has(id)) return backs.get(id);
+  const { holds, duration } = ALL_LESSONS[id] || {}; if (!holds?.length) return Infinity;
+  const flat = v => (typeof v === 'number' ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(flat) : []), end = holds.at(-1)[1], pose = flat(motionAt(id, end));
+  let back = end, away = false;
+  for (let t = end; t < duration; t += .25) { const off = flat(motionAt(id, t)).reduce((sum, v, i) => sum + Math.abs(v - (pose[i] ?? 0)), 0); if (off > 1) away = true; else if (away && off < .3) back = t; }
+  backs.set(id, back); return back;
+}
+/** The last hold of this movement is over: she comes back from it. */
+export function heldAll(frame) { return !frame.complete && frame.localTime >= backFrom(frame.lesson.id); }
 /** Is this moment in a hold, and which share of the lesson's time since `from` was (null, or no time gone by: this moment's word). */
 export function holdOf(frame, from = null) {
   const to = frame.localTime, now = holdLeft(frame) > 0; if (from == null || !(to > from)) return { now, share: now ? 1 : 0 };
@@ -42,7 +54,7 @@ const UPRIGHT = .15;
 // bent: the pose bends forward (fold, squat): from the front the torso looks short, so only the
 // width says whether the person faces the phone. turned (twist): the shoulders look narrow, so the
 // hips' width is used. hidden: the joints her own pose hides (pose-body.js hiddenIn).
-export function observePose(poses, frame, { playing = false, aspect = 1, brightness = null, bent = false, turned = false, hidden = null } = {}) {
+export function observePose(poses, frame, { playing = false, practising = playing /* the lesson runs, also where the caller has no use for the hold's own words */, aspect = 1, brightness = null, bent = false, turned = false, hidden = null } = {}) {
   if (Number.isFinite(brightness) && brightness < 32) return result('dark', '畫面偏暗，請增加光線，暫停動作判斷。', 'setup');
   if (!poses?.length) return result('missing', '還沒看清楚你，請讓頭、雙手與雙腳完整入鏡。', 'setup');
   if (poses.length !== 1) return result('multiple', '畫面中請只留一位練習者，暫停動作判斷。', 'setup');
@@ -66,9 +78,13 @@ export function observePose(poses, frame, { playing = false, aspect = 1, brightn
   const long = Math.hypot(torso, (shoulder.x - hip.x) * ratio);
   const facing = turned ? Math.abs(points[23].x - points[24].x) * ratio * 2 : bent ? width : Math.hypot(width, points[11].y - points[12].y);
   if (!side && (bent ? facing < .04 : long < .06 || torso < long * UPRIGHT || facing < long * .4)) return result('front', '請正面面向手機、保持手機直立，暫停動作判斷。', 'setup');
+  // Their back to the phone: their left is on the picture's left. Her pose is their mirror image, so whoever bent to the right side was told to bend further to the right.
+  // The face is behind the shoulders then too: a picture that is only turned round (x alone) is no back.
+  const across = (l, r) => (points[l].x - points[r].x) * ratio / Math.max(1e-6, long);
+  if (!side && !bent && across(23, 24) < -.12 && across(11, 12) < .1 && points[0].z > (points[11].z + points[12].z) / 2) return result('front', '你背對著手機：請轉過來，正面面向手機，暫停動作判斷。', 'setup');
   const ys = required.map((index) => points[index].y), xs = required.map((index) => points[index].x * ratio);
   // Going down to the floor or up from it she is short in the picture: nobody has to come nearer for that.
-  const goingDown = side && playing && !frame.complete && feedbackWindow(frame).endsWith('transition');
+  const goingDown = side && practising && !frame.complete && feedbackWindow(frame).endsWith('transition');
   if (!goingDown && Math.max(Math.max(...ys) - Math.min(...ys), side ? (Math.max(...xs) - Math.min(...xs)) / Math.max(1, ratio) : 0) < (bent || side ? BENT_SMALL : SMALL)) return { ...result('small', '你在畫面中有點小：往前走一步，頭到腳仍要在畫面裡。', 'setup'), step: 'forward' };
   if (!playing || frame.complete) return result('positioned', '主要關節已入鏡。按開始／繼續後，在動作停留時提供觀察。', 'info', true);
   const window = feedbackWindow(frame);

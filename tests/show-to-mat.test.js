@@ -27,8 +27,8 @@ test('issue 1880: out of a show she turns on the spot from the way she faced; th
   const coach = her(), t = levelFlow({ show: standing({}, Math.PI * .75), getCoach: () => coach, practiceView: () => front, venue: () => ({ default: { build: async () => wall } }) }); try {
     await showOn(t); t.step(.05); t.flow.dispatch({ type: 'skip' }); assert.ok(Math.abs(t.flow.turnLeft - Math.PI * .75) < .1, `as the show left her: ${t.flow.turnLeft}`);
     await settle(300); const mid = t.flow.turnLeft; assert.ok(mid > .3 && mid < 2.2, `on her way round: ${mid}`); t.flow.endGlide(); assert.ok(t.flow.turnLeft > .2, 'a touch moves the camera, not her');
-    await settle(1200); assert.equal(t.flow.turnLeft, 0);
+    for (let i = 0; i < 24; i++) { await settle(50); t.flow.turnLeft; } assert.equal(t.flow.turnLeft, 0);
   } finally { t.end(); }
   // app.js poses her in the lesson: its own turn, and what is left of this one, in one number.
-  assert.match(readFileSync('src/app.js', 'utf8'), /turn \+= levels\?\.turnLeft \|\| 0;[^\n]*\n\s*if \(coachStage && !playMode\?\.active\(\)\) coachStage\.rotation\.set\(0, turn, 0\);/);
+  assert.match(readFileSync('src/app.js', 'utf8'), /toFront = levels\?\.turnLeft \|\| 0; turn \+= toFront;[^\n]*\n\s*if \(coachStage && !playMode\?\.active\(\)\) coachStage\.rotation\.set\(0, turn, 0\);/);
 });

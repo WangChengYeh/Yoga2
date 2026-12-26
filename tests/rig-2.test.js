@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { loadCharacter, position, skinCenter } from './helpers/character.js';
+import { loadCharacter, position, skinCenter, readyCoach } from './helpers/character.js';
 import { prepareStandingCoach } from '../src/coach/lesson/rig.js';
 import { coachMotionAt } from '../src/coach/lesson/course.js';
 import { CONTACT, restOf, skinLow } from '../src/coach/body/mass.js';
@@ -44,7 +44,7 @@ test('issue 942: the stage is turned with all three of its angles, so it always 
 // other). The palm's side is the hand's own: fingers × (little → index knuckle), by the side.
 test('arms overhead: the palms, not the backs of the hands, face each other', async () => {
   const THREE = await import('three'), { ALL_LESSONS } = await import('../src/courses/index.js');
-  const model = await loadCharacter(), pose = prepareStandingCoach(model), at = (n) => model.getObjectByName(n).getWorldPosition(new THREE.Vector3());
+  const { model, pose } = await readyCoach(), at = (n) => model.getObjectByName(n).getWorldPosition(new THREE.Vector3());
   for (const [id, t] of [['reach', 8], ['y1-tree', 11], ['y1-tree', 26]]) {
     pose(t, id, ALL_LESSONS[id]?.motion(t)); model.updateMatrixWorld(true);
     for (const [side, sign] of [['Left', 1], ['Right', -1]]) {
@@ -60,7 +60,7 @@ test('arms overhead: the palms, not the backs of the hands, face each other', as
 // the mat and nothing goes through it, she stays over the mat, and each pose has its shape.
 test('floor lessons: hands, knees and feet on the mat, nothing through it, each pose shows', async () => {
   const { ALL_LESSONS } = await import('../src/courses/index.js');
-  const model = await loadCharacter(); const pose = prepareStandingCoach(model);
+  const { model, pose } = await readyCoach();
   const floor = floorUnder(model), restHips = position(model, 'Hips');
   const bone = (n) => { let o; model.traverse((x) => { if (x.isBone && x.name.endsWith(n)) o = x; }); return o; };
   const parts = CONTACT;   // the one table (body/mass.js), the trunk and head on their skin (#1648)
@@ -87,16 +87,16 @@ test('floor lessons: hands, knees and feet on the mat, nothing through it, each 
 });
 
 // 三角式 (the person, 2026-12-21: 「這人形很奇怪」 at the front hip): the side bend was all at the pelvis, 70°, which pressed
-// the lower thigh 99° from the pelvis and the shorts bulged there. The pelvis takes half, the waist the rest.
+// the lower thigh 99° from the pelvis and the shorts bulged there. The pelvis takes most of it (TILT_HIP: from the hips, as the guides teach it), the waist the rest.
 test('triangle: the side bend is shared by the pelvis and the waist, the hips are not crushed', async () => {
   const { ALL_LESSONS } = await import('../src/courses/index.js');
-  const model = await loadCharacter(); const pose = prepareStandingCoach(model), l = ALL_LESSONS['y1-triangle'];
+  const { model, pose } = await readyCoach(), l = ALL_LESSONS['y1-triangle'];
   for (const [a, b] of l.holds) {
     const t = (a + b) / 2; pose(t, l.id, l.motion(t)); model.updateMatrixWorld(true);
     const lr = position(model, 'LeftUpLeg').sub(position(model, 'RightUpLeg')).normalize(), down = position(model, 'Hips').sub(position(model, 'Spine')).normalize();
     const tilt = Math.asin(Math.abs(lr.y)) * 180 / Math.PI;
-    assert.ok(tilt > 25 && tilt < 45, `${t}s: the pelvis tilts ${tilt.toFixed(0)}°`);
-    for (const s of ['Left', 'Right']) { const thigh = position(model, `${s}Leg`).sub(position(model, `${s}UpLeg`)).normalize().angleTo(down) * 180 / Math.PI; assert.ok(thigh < 75, `${t}s: ${s} thigh ${thigh.toFixed(0)}° from the pelvis`); }
+    assert.ok(tilt > 35 && tilt < 48, `${t}s: the pelvis tilts ${tilt.toFixed(0)}°`);
+    for (const s of ['Left', 'Right']) { const thigh = position(model, `${s}Leg`).sub(position(model, `${s}UpLeg`)).normalize().angleTo(down) * 180 / Math.PI; assert.ok(thigh < 92, `${t}s: ${s} thigh ${thigh.toFixed(0)}° from the pelvis`); }
     const hand = Math.min(position(model, 'LeftHand').y, position(model, 'RightHand').y), knee = Math.min(position(model, 'LeftLeg').y, position(model, 'RightLeg').y);
     assert.ok(hand < knee + .1, `${t}s: the lower hand reaches the shin`);
   }
@@ -105,7 +105,7 @@ test('triangle: the side bend is shared by the pelvis and the waist, the hips ar
 // #1486 「三角腳有離地？」: the tilted pelvis lifted the upper foot 13 cm. Both feet stay on the floor all through.
 test('triangle: both feet stay on the floor', async () => {
   const { ALL_LESSONS } = await import('../src/courses/index.js');
-  const model = await loadCharacter(); const pose = prepareStandingCoach(model), l = ALL_LESSONS['y1-triangle'];
+  const { model, pose } = await readyCoach(), l = ALL_LESSONS['y1-triangle'];
   const rest = ['LeftFoot', 'RightFoot'].map((n) => position(model, n).y);
   for (let t = 0; t <= l.duration; t += .5) {
     pose(t, l.id, coachMotionAt(l.id, t));
@@ -117,7 +117,7 @@ test('triangle: both feet stay on the floor', async () => {
 // toes down (Yoga Journal, Tree Pose; the original page's skeleton). It floated 12 cm in front, toes up.
 test('tree: the lifted foot is on the inner standing thigh, toes down', async () => {
   const { ALL_LESSONS } = await import('../src/courses/index.js');
-  const model = await loadCharacter(); const pose = prepareStandingCoach(model), l = ALL_LESSONS['y1-tree'];
+  const { model, pose } = await readyCoach(), l = ALL_LESSONS['y1-tree'];
   for (const [a, b] of l.holds) {
     const t = (a + b) / 2, m = l.motion(t).tree, up = m.left > m.right ? 'Left' : 'Right', st = up === 'Left' ? 'Right' : 'Left'; pose(t, l.id, l.motion(t));
     const ankle = position(model, `${up}Foot`), toe = position(model, `${up}ToeBase`), hip = position(model, `${st}UpLeg`), knee = position(model, `${st}Leg`), kneeUp = position(model, `${up}Leg`);
@@ -133,7 +133,7 @@ test('tree: the lifted foot is on the inner standing thigh, toes down', async ()
 // #1487, #1488 「手掌不對」: in the floor poses the palms lie flat on the floor, fingers ahead (they lay on their side, fingers out).
 test('floor poses: palms down, fingers ahead', async () => {
   const { ALL_LESSONS } = await import('../src/courses/index.js');
-  const model = await loadCharacter(); const pose = prepareStandingCoach(model);
+  const { model, pose } = await readyCoach();
   const bone = (n) => { let b; model.traverse((o) => { if (o.isBone && o.name.endsWith(n) && !b) b = o; }); return b; };
   for (const id of ['y1-down-dog', 'y1-cobra', 'y1-cat-cow', 'y1-child']) {
     const l = ALL_LESSONS[id], [a, b] = l.holds[0], t = (a + b) / 2; pose(t, id, l.motion(t)); model.updateMatrixWorld(true);
@@ -150,7 +150,7 @@ test('floor poses: palms down, fingers ahead', async () => {
 // Issue 1496 (「你每個姿勢都要 chrome 去查正確的姿勢，找到圖，比對，手腳的角度都要對」): each pose against its photo.
 test('issue 1496: feet, knees and hands as in the reference photos', async () => {
   const { ALL_LESSONS } = await import('../src/courses/index.js');
-  const model = await loadCharacter(); const pose = prepareStandingCoach(model);
+  const { model, pose } = await readyCoach();
   const floor = floorUnder(model);
   const at = (id, n = 0) => { const l = ALL_LESSONS[id], [s, e] = l.holds[n]; pose((s + e) / 2, id, l.motion((s + e) / 2)); return (b) => position(model, b); };
   const toes = (p, side) => { const v = p(`${side}ToeBase`).sub(p(`${side}Foot`)); return Math.atan2(v.x, v.z) * 180 / Math.PI; };  // 0 = forward, ±90 = to a side
@@ -164,7 +164,7 @@ test('issue 1496: feet, knees and hands as in the reference photos', async () =>
   assert.ok(Math.abs(Math.abs(toes(p, 'Left')) - 45) < 15, `warrior 1: back toes out about 45° (${toes(p, 'Left').toFixed(0)}°)`);
   assert.ok(straight(p, 'Right') > 60 && Math.abs(p('RightLeg').z - p('RightFoot').z) < .08, 'warrior 1: front knee bent over the ankle');
   for (const [n, front] of [[0, 'Right'], [1, 'Left']]) { p = at('y1-triangle', n); assert.ok(Math.abs(Math.abs(toes(p, front)) - 90) < 15, `triangle: front toes to the side (${toes(p, front).toFixed(0)}°)`); }
-  p = at('y1-fold'); { const t = p('Neck').sub(p('Hips')); assert.ok(Math.abs(Math.atan2(t.z, t.y) * 180 / Math.PI - 90) < 15, 'half fold: the back level'); }
+  p = at('y1-fold'); { const t = p('Neck').sub(p('Hips')); assert.ok(Math.abs(Math.atan2(t.z, t.y) * 180 / Math.PI - 110) < 10, 'half fold: a little past level, the back long, the hands on the shins'); }
   p = at('y1-deep-fold'); { const tip = p('RightHandMiddle3').y - floor; assert.ok(tip > -.005 && tip < .06, `deep fold: fingertips at the floor, not through it (${tip.toFixed(2)})`); }
   p = at('y1-child');
   assert.ok(p('RightLeg').y - floor < .08 && p('RightFoot').y - floor < .09, 'child: knees and feet on the mat');

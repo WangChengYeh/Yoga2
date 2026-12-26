@@ -4,7 +4,7 @@
 // whatever is painted or modelled there, a little off the skin. So a top and trousers are changed each for itself, and nobody
 // makes a picture for each coach. This module owns what the coach's cloth looks like; who wears what is outfit.js's.
 import * as THREE from 'three';
-import { bonesOf } from '../../show-kit/bones.js?v=0.20.33';
+import { bonesOf } from '../../show-kit/bones.js?v=0.20.77';
 
 // Heights: 1 at the neck's joint, 0 at the hips' joints, −1 at the ankles. Along an arm: 0 at the shoulder, 1 at the wrist.
 /** What every garment covers at least: the sports clothes the coaches come in. A shorter one is made as long as this. */
@@ -21,7 +21,7 @@ const ARM = /^(Left|Right)(Arm|ForeArm|Hand.*)$/;
 /** Measures a coach (once): the attribute `wear` on each skinned mesh: height, along the arm, across (1: the shoulder's joint), facing front (1) or back (−1). */
 export function measure(model) {
   const meshes = []; model.traverse(o => { if (o.isSkinnedMesh) meshes.push(o); }); if (!meshes.length) return [];
-  const names = new Map(Object.entries(bonesOf(model)).map(([n, b]) => [b, n])), m = new THREE.Matrix4(), v = new THREE.Vector3(), n = new THREE.Vector3(), turn = new THREE.Matrix3();
+  const names = new Map(Object.entries(bonesOf(model)).map(([n, b]) => [b, n])), m = new THREE.Matrix4(), v = new THREE.Vector3(), n = new THREE.Vector3(), X = new THREE.Vector3(), F = new THREE.Vector3(), turn = new THREE.Matrix3();
   for (const mesh of meshes) {
     if (mesh.geometry.attributes.wear) continue;
     // As the file's own pose has her, whatever she does now: a bone's place is in the inverse it was bound with.
@@ -33,17 +33,22 @@ export function measure(model) {
     const arms = ['Left', 'Right'].map(s => { const from = at[`${s}Arm`], way = at[`${s}Hand`].clone().sub(from), long = way.length(); return { from, way: way.normalize(), long }; });
     const { position, normal, skinIndex, skinWeight } = mesh.geometry.attributes, out = new Float32Array(position.count * 4), sleeve = new Float32Array(position.count), ways = new Float32Array(position.count * 3), arm = bones.map(b => ARM.test(names.get(b) || '')), head = bones.map(b => ({ Head: 1, Neck: .55 })[names.get(b)] || 0); turn.setFromMatrix4(mesh.bindMatrix);
     // Points in one place with a normal each (a seam of the file) move one way, or the cloth opens there.
-    const places = new Map(); for (let i = 0; i < position.count; i++) { const key = `${position.getX(i).toFixed(4)},${position.getY(i).toFixed(4)},${position.getZ(i).toFixed(4)}`, sum = places.get(key) || places.set(key, { way: new THREE.Vector3(), of: [] }).get(key); sum.way.add(n.fromBufferAttribute(normal, i)); sum.of.push(i); }
-    for (const { way, of } of places.values()) { way.normalize(); for (const i of of) way.toArray(ways, i * 3); }
+    // (To a tenth of a millimetre, as whole numbers: written out as text it was half of what the clothes cost on the phone, issue 2148.)
+    const place = new Int32Array(position.count), sums = [], xs = new Map(), tenth = q => Math.round(q * 1e4);
+    for (let i = 0; i < position.count; i++) {
+      const x = tenth(position.getX(i)), yz = tenth(position.getY(i)) * 2097152 + tenth(position.getZ(i)); let row = xs.get(x); if (!row) xs.set(x, row = new Map());
+      let p = row.get(yz); if (p === undefined) { row.set(yz, p = sums.length); sums.push(new THREE.Vector3()); } place[i] = p; sums[p].add(n.fromBufferAttribute(normal, i));
+    }
+    for (const way of sums) way.normalize(); for (let i = 0; i < position.count; i++) sums[place[i]].toArray(ways, i * 3);
     for (let i = 0; i < position.count; i++) {
       v.fromBufferAttribute(position, i).applyMatrix4(mesh.bindMatrix); n.fromArray(ways, i * 3).applyMatrix3(turn).normalize(); let held = 0, above = 0; for (let k = 0; k < 4; k++) { const b = skinIndex.getComponent(i, k), w = skinWeight.getComponent(i, k); if (arm[b]) held += w; above += w * head[b]; }
-      const x = v.clone().sub(hips), high = x.dot(up), across = x.dot(left) / wide, a = arms[across > 0 ? 0 : 1], far = v.clone().sub(a.from).dot(a.way) / a.long;
+      const x = X.copy(v).sub(hips), high = x.dot(up), across = x.dot(left) / wide, a = arms[across > 0 ? 0 : 1], far = F.copy(v).sub(a.from).dot(a.way) / a.long;
       // The stock star sleeve runs across the arm in bind space. Surface normals
       // turn at the biceps and would stretch a single star into a column.
-      sleeve[i] = v.clone().sub(a.from).addScaledVector(a.way, -far * a.long).dot(up) / tall;
+      sleeve[i] = F.copy(v).sub(a.from).addScaledVector(a.way, -far * a.long).dot(up) / tall;
       // What goes with the head is no shoulder (a cat's short neck); what stands far out behind is a tail, and wears nothing.
       const tail = x.dot(front) < -1.08 * wide; out[i * 4] = high >= 0 ? high / tall + .5 * Math.max(0, above - .45) : high / leg; out[i * 4 + 1] = tail ? 9 : Math.max(0, far) * THREE.MathUtils.smoothstep(held, .05, .6); // Down a leg: across that leg, the left one from 0 to 1, the right one from −1 to 0.
-      const l = legs[across > 0 ? 0 : 1], down = -high / l.deep, off = v.clone().sub(l.from).addScaledVector(l.way, -Math.max(0, down)), aside = off.dot(left), own = (across > 0 ? 1 : -1) * .5 + Math.atan2(aside, Math.abs(off.dot(front)) + 1e-6) / Math.PI; // round the leg: its side seams are the cloth's edges, whatever the leg's width
+      const l = legs[across > 0 ? 0 : 1], down = -high / l.deep, off = F.copy(v).sub(l.from).addScaledVector(l.way, -Math.max(0, down)), aside = off.dot(left), own = (across > 0 ? 1 : -1) * .5 + Math.atan2(aside, Math.abs(off.dot(front)) + 1e-6) / Math.PI; // round the leg: its side seams are the cloth's edges, whatever the leg's width
       out[i * 4 + 2] = THREE.MathUtils.lerp(across, own, THREE.MathUtils.smoothstep(down, .02, .16)); out[i * 4 + 3] = n.dot(front);
     }
     mesh.geometry.setAttribute('sleeveCross', new THREE.BufferAttribute(sleeve, 1));

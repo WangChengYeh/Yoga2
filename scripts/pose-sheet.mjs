@@ -7,10 +7,11 @@
 // Writes test-results/pose-sheet/poses.png (Luna, one row per pose, read top to bottom) and
 // poses-beach.png, poses-nova.png, poses-foe.png (each show's second person, a recoloured copy, in
 // the same poses), and fails when the recolouring is wrong.
+import { closeWithTool } from './close-with-tool.mjs';
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
-import { findChrome, freePort } from './chrome.mjs';
+import { drawWith, findChrome, freePort } from './chrome.mjs';
 import { extname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import assert from 'node:assert/strict';
@@ -111,60 +112,97 @@ function drawPhone(f) {
   renderer.setPixelRatio(1); renderer.setSize(W, H);
   return out.toDataURL('image/png');
 }
+// Compare the real GLSL result to Luna with the same camera. A side close-up includes
+// the bright sweep above the ear, where brown patches stand out in the blond hair.
+function sideView(who) {
+  who.updateMatrixWorld(true);
+  const focus = who.getObjectByName('Head').getWorldPosition(new THREE.Vector3());
+  focus.y += .082; focus.z -= .022;
+  camera.fov = 16; camera.near = .05; camera.aspect = 1; camera.updateProjectionMatrix();
+  camera.position.copy(focus).addScaledVector(new THREE.Vector3(.906, .03, .423), 1.33);
+  camera.lookAt(focus); renderer.setSize(W, W); renderer.render(scene, camera);
+  const cv = document.createElement('canvas'); cv.width = cv.height = W;
+  const g = cv.getContext('2d'); g.drawImage(renderer.domElement, 0, 0);
+  renderer.setSize(W, H);
+  return g.getImageData(0, 0, W, W).data;
+}
 const sheets = TRY ? [] : [{ file: 'poses.png', png: drawSheet(model, pose, '') }];
 if (PHONE) sheets.push({ file: 'phone.png', png: drawPhone(list[0]) });
-// The second person of a show (a recoloured copy): check every texel of the texture the way the
-// shader paints it, against what the texel plainly is: grey/black cloth (low saturation) on the
-// top or the shorts, warm saturated skin, dark saturated hair on the head.
-// The body, by its material's name (head, lashes and brows are skinned meshes of the same node).
-let skinned; const names = []; model.traverse(o => { if (o.isSkinnedMesh) { names.push(o.material?.name); if (o.material?.name === 'Body') skinned = o; } });
-if (!skinned) throw new Error('no mesh with the material Body among ' + names.join(', '));
-const img = skinned.material.map.image, S = img.width, cv = document.createElement('canvas'); cv.width = cv.height = S;
-const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(img, 0, 0); const px = cx.getImageData(0, 0, S, S).data;
-const uv = skinned.geometry.attributes.uv, idx = skinned.geometry.index, region = twinRegions(skinned);
-const n = { cloth: 0, missed: 0, skin: 0, skinPainted: 0, topDark: 0, topDarkPainted: 0, legsGrey: 0, legsGreyPainted: 0, hair: 0, hairMissed: 0, face: 0, faceHair: 0 };
-const done = new Uint8Array(S * S), mark = new Uint8Array(S * S); // 1 skin, 2 hair, 4 grey on the shorts part, 8 face, 16 painted, 32 dark cloth
-for (let t = 0; t < idx.count; t += 3) {
-  const v = [idx.getX(t), idx.getX(t + 1), idx.getX(t + 2)], p = v.map(i => [uv.getX(i) * S, uv.getY(i) * S]);
-  const x0 = Math.max(0, Math.floor(Math.min(p[0][0], p[1][0], p[2][0]))), x1 = Math.min(S - 1, Math.ceil(Math.max(p[0][0], p[1][0], p[2][0])));
-  const y0 = Math.max(0, Math.floor(Math.min(p[0][1], p[1][1], p[2][1]))), y1 = Math.min(S - 1, Math.ceil(Math.max(p[0][1], p[1][1], p[2][1])));
-  const d = (p[1][1] - p[2][1]) * (p[0][0] - p[2][0]) + (p[2][0] - p[1][0]) * (p[0][1] - p[2][1]); if (Math.abs(d) < 1e-9) continue;
-  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-    const qx = x + .5, qy = y + .5;
-    const a = ((p[1][1] - p[2][1]) * (qx - p[2][0]) + (p[2][0] - p[1][0]) * (qy - p[2][1])) / d, b = ((p[2][1] - p[0][1]) * (qx - p[2][0]) + (p[0][0] - p[2][0]) * (qy - p[2][1])) / d, c = 1 - a - b;
-    if (a < 0 || b < 0 || c < 0 || done[y * S + x]) continue; done[y * S + x] = 1;
-    const reg = [0, 1, 2].map(k => a * region[v[0] * 3 + k] + b * region[v[1] * 3 + k] + c * region[v[2] * 3 + k]);
-    const o = (y * S + x) * 4, r = px[o] / 255, g = px[o + 1] / 255, bl = px[o + 2] / 255;
-    const hi = Math.max(r, g, bl), lo = Math.min(r, g, bl), sat = hi > 0 ? (hi - lo) / hi : 0, warmHue = hi === r && g >= bl;
-    const out = paintTexel(r, g, bl, reg), cloth = out.top + out.legs;
-    const body = reg[0] >= .5 || reg[1] >= .5, head = reg[2] >= .5;
-    // What the texel plainly is, by her clothes now (0.19.122: lavender top, charcoal shorts, dark brown hair; skin hue 0.05–0.07;
-    // measured on luna-v2.glb, src/show-kit/twin.js LIMITS).
-    const c0 = hi - lo; let hue = 0; if (c0 > 1e-4) { hue = hi === r ? (((g - bl) / c0) % 6 + 6) % 6 : hi === g ? (bl - r) / c0 + 2 : (r - g) / c0 + 4; hue /= 6; }
-    const charcoal = hue > .64 && hue < .76 && sat > .06 && hi < .33, lavender = hue > .7 && hue < .8 && sat > .14 && sat < .28 && hi > .58;
-    if (body && (charcoal || lavender)) { n.cloth++; if (cloth < .5) n.missed++; mark[y * S + x] |= 32;
-      if (charcoal) { n.topDark++; if (out.top > .5) n.topDarkPainted++; }
-      if (lavender && out.legs > .5) n.legsGreyPainted++; }
-    if (sat > .28 && warmHue && hue > .03 && hue < .08 && hi > .3) { mark[y * S + x] |= 1; if (!head) { n.skin++; if (cloth > .1) n.skinPainted++; } }
-    if (head && sat > .36 && hi < .35 && warmHue) { mark[y * S + x] |= 2; n.hair++; if (out.hair < .5) n.hairMissed++; }
-    if (head && sat > .28 && sat < .45 && hi > .55 && warmHue) mark[y * S + x] |= 8 | (out.hair > .1 ? 16 : 0);
+// Scan each atlas once across every primitive using it. Head contains the scalp
+// and face, LashesBrows carries the wisps. Body alone cannot verify a hair colour.
+const n = { cloth: 0, missed: 0, skin: 0, skinPainted: 0, topDark: 0, topDarkPainted: 0, legsGrey: 0, legsGreyPainted: 0, hair: 0, hairMissed: 0, face: 0, faceHair: 0, neck: 0, neckHair: 0, strands: 0, strandsMissed: 0, rendered: 0, brown: 0 };
+for (const material of ['Body', 'Head', 'LashesBrows']) {
+  const meshes = []; model.traverse(o => { if (o.isSkinnedMesh && o.material.name === material) meshes.push(o); });
+  if (!meshes.length) throw new Error('no mesh with the material ' + material);
+  const img = meshes[0].material.map.image, S = img.width, cv = document.createElement('canvas'); cv.width = cv.height = S;
+  const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(img, 0, 0); const px = cx.getImageData(0, 0, S, S).data;
+  const done = new Uint8Array(S * S), mark = new Uint8Array(S * S); // 1 skin, 2 hair, 4 grey on the shorts part, 8 face, 16 painted, 32 dark cloth
+  for (const skinned of meshes) {
+    const uv = skinned.geometry.attributes.uv, idx = skinned.geometry.index, region = twinRegions(skinned);
+    for (let t = 0; t < idx.count; t += 3) {
+      const v = [idx.getX(t), idx.getX(t + 1), idx.getX(t + 2)], p = v.map(i => [uv.getX(i) * S, uv.getY(i) * S]);
+      const x0 = Math.max(0, Math.floor(Math.min(p[0][0], p[1][0], p[2][0]))), x1 = Math.min(S - 1, Math.ceil(Math.max(p[0][0], p[1][0], p[2][0])));
+      const y0 = Math.max(0, Math.floor(Math.min(p[0][1], p[1][1], p[2][1]))), y1 = Math.min(S - 1, Math.ceil(Math.max(p[0][1], p[1][1], p[2][1])));
+      const d = (p[1][1] - p[2][1]) * (p[0][0] - p[2][0]) + (p[2][0] - p[1][0]) * (p[0][1] - p[2][1]); if (Math.abs(d) < 1e-9) continue;
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        const qx = x + .5, qy = y + .5;
+        const a = ((p[1][1] - p[2][1]) * (qx - p[2][0]) + (p[2][0] - p[1][0]) * (qy - p[2][1])) / d, b = ((p[2][1] - p[0][1]) * (qx - p[2][0]) + (p[0][0] - p[2][0]) * (qy - p[2][1])) / d, c = 1 - a - b;
+        if (a < 0 || b < 0 || c < 0 || done[y * S + x]) continue; done[y * S + x] = 1;
+        const reg = [0, 1, 2].map(k => a * region[v[0] * 3 + k] + b * region[v[1] * 3 + k] + c * region[v[2] * 3 + k]);
+        const o = (y * S + x) * 4, r = px[o] / 255, g = px[o + 1] / 255, bl = px[o + 2] / 255;
+        const hi = Math.max(r, g, bl), lo = Math.min(r, g, bl), sat = hi > 0 ? (hi - lo) / hi : 0, warmHue = hi === r && g >= bl;
+        const out = paintTexel(r, g, bl, reg, material, qy / S), cloth = out.top + out.legs;
+        if (material === 'LashesBrows') {
+          if (qy / S > .28 && px[o + 3] >= 128) { n.strands++; if (out.hair < .5) n.strandsMissed++; }
+          continue;
+        }
+        const body = reg[0] >= .5 || reg[1] >= .5, head = material === 'Head' || reg[2] >= .5;
+        // What the texel plainly is, by her clothes now (0.19.122: lavender top, charcoal shorts, dark brown hair; skin hue 0.05–0.07;
+        // measured on luna-v2.glb, src/show-kit/twin.js LIMITS).
+        const c0 = hi - lo; let hue = 0; if (c0 > 1e-4) { hue = hi === r ? (((g - bl) / c0) % 6 + 6) % 6 : hi === g ? (bl - r) / c0 + 2 : (r - g) / c0 + 4; hue /= 6; }
+        const charcoal = hue > .64 && hue < .76 && sat > .06 && hi < .33, lavender = hue > .7 && hue < .8 && sat > .14 && sat < .28 && hi > .58;
+        if (body && (charcoal || lavender)) { n.cloth++; if (cloth < .5) n.missed++; mark[y * S + x] |= 32;
+          if (charcoal) { n.topDark++; if (out.top > .5) n.topDarkPainted++; }
+          if (lavender && out.legs > .5) n.legsGreyPainted++; }
+        if (sat > .28 && warmHue && hue > .03 && hue < .08 && hi > .3) { mark[y * S + x] |= 1; if (!head) { n.skin++; if (cloth > .1) n.skinPainted++; } }
+        if (head && ((sat > .36 && hi < .35 && warmHue) || (material === 'Head' && hi < .45))) { mark[y * S + x] |= 2; n.hair++; if (out.hair < .5) n.hairMissed++; }
+        if (head && sat > .28 && sat < .45 && hi > .55 && warmHue) mark[y * S + x] |= 8 | (out.hair > .1 ? 16 : 0);
+      }
+    }
+  }
+  // Where cloth meets skin and hair meets face the texels are blends (the black shorts' hem slivers are
+  // grey, the hairline is half hair); a texel within 3 of the other kind is an edge, not judged.
+  const near = (x0, y0, bit) => { for (let y = Math.max(0, y0 - 3); y <= Math.min(S - 1, y0 + 3); y++) for (let x = Math.max(0, x0 - 3); x <= Math.min(S - 1, x0 + 3); x++) if (mark[y * S + x] & bit) return true; return false; };
+  for (let i = 0; i < S * S; i++) {
+    const m = mark[i]; if (!(m & 12)) continue; const x = i % S, y = (i - x) / S;
+    if (m & 4 && !near(x, y, 1 | 32)) { n.legsGrey++; if (m & 16) n.legsGreyPainted++; }
+    // Keep the original Body sample separate so the larger Head atlas cannot dilute a neck failure.
+    if (m & 8 && !near(x, y, 2)) {
+      if (material === 'Body') { n.neck++; if (m & 16) n.neckHair++; }
+      else { n.face++; if (m & 16) n.faceHair++; }
+    }
   }
 }
-// Where cloth meets skin and hair meets face the texels are blends (the black shorts' hem slivers are
-// grey, the hairline is half hair); a texel within 3 of the other kind is an edge, not judged.
-const near = (x0, y0, bit) => { for (let y = Math.max(0, y0 - 3); y <= Math.min(S - 1, y0 + 3); y++) for (let x = Math.max(0, x0 - 3); x <= Math.min(S - 1, x0 + 3); x++) if (mark[y * S + x] & bit) return true; return false; };
-for (let i = 0; i < S * S; i++) {
-  const m = mark[i]; if (!(m & 12)) continue; const x = i % S, y = (i - x) / S;
-  if (m & 4 && !near(x, y, 1 | 32)) { n.legsGrey++; if (m & 16) n.legsGreyPainted++; }
-  if (m & 8 && !near(x, y, 2)) { n.face++; if (m & 16) n.faceHair++; }
-}
 // Each second person of a show in every lesson pose too (the person, 2026-12-12: 「每個人的姿勢圖都給出來」).
-coachStage.remove(model);
+// drawSheet leaves her on the final lesson frame. Start each double at rest.
+pose(0); model.updateMatrixWorld(true); coachStage.remove(model);
 const people = TRY ? [['試色 ' + Object.entries(TRY).map(([k, v]) => k + ' ' + (Array.isArray(v) ? v.join(',') : '#' + v.toString(16).padStart(6, '0'))).join('、'), 'try', 'twin-try.png']]
   : [['沙灘隊友', 'beach', 'poses-beach.png'], ['NOVA', 'nova', 'poses-nova.png'], ['摔角對手', 'foe', 'poses-foe.png']];
 if (TRY) TWINS.try = TRY;
 for (const [label, key, file] of people) {
-  const twin = cloneSkinned(model); dressTwin(THREE, twin, TWINS[key]); coachStage.add(twin);
+  const twin = cloneSkinned(model); coachStage.add(twin);
+  const original = key === 'foe' ? sideView(twin) : null;
+  dressTwin(THREE, twin, TWINS[key]);
+  if (key === 'foe') {
+    const blond = sideView(twin);
+    // Upper head only, excluding the eyes. The dark opaque pixels in the
+    // original must turn gold, even where their source saturation is low.
+    for (let i = 0; i < W * W * .40 * 4; i += 4) {
+      if (original[i + 3] < 250 || Math.max(original[i], original[i + 1], original[i + 2]) > 140) continue;
+      n.rendered++;
+      if (blond[i + 3] < 250 || blond[i + 1] < 100 || blond[i + 1] - blond[i + 2] < 20) n.brown++;
+    }
+  }
   sheets.push({ file, png: drawSheet(twin, prepareStandingCoach(twin), label) });
   coachStage.remove(twin);
 }
@@ -181,7 +219,8 @@ const server = createServer(async (q, r) => {
 
 const profile = await mkdtemp(join(tmpdir(), 'yoga2-pose-sheet-'));
 const browser = spawn(chrome, ['--headless=new', '--mute-audio', `--user-data-dir=${profile}`, `--remote-debugging-port=${debugPort}`, '--no-first-run', '--no-sandbox', '--disable-dev-shm-usage',
-  '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--window-size=900,900', 'about:blank'], { stdio: 'ignore' });
+  ...drawWith(), '--window-size=900,900', 'about:blank'], { stdio: 'ignore' });
+closeWithTool(browser);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let result, errors = [];
 try {
@@ -203,7 +242,7 @@ await mkdir(out, { recursive: true });
 for (const { file, png } of result.sheets) await writeFile(join(out, file), Buffer.from(png.split(',')[1], 'base64'));
 console.log(`pose sheets — ${result.poses} poses each: ${result.sheets.map(s => join(out, s.file)).join(', ')}`);
 // The second person's clothes, strictly (the person, 2026-12-12: 第二人的衣服換色要嚴格驗證).
-const k = result.check, share = (a, b) => (b ? a / b : 0), pct = x => (100 * x).toFixed(3) + '%';
+const k = result.check, share = (a, b) => (b ? a / b : Infinity), pct = x => (100 * x).toFixed(3) + '%';
 const checks = [
   ['cloth left unrecoloured', share(k.missed, k.cloth), .005, k.cloth],
   ['skin recoloured as cloth', share(k.skinPainted, k.skin), .0005, k.skin],
@@ -211,8 +250,13 @@ const checks = [
   ['charcoal shorts cloth painted the top colour', share(k.topDarkPainted, k.cloth), .0005, k.cloth],
   ['lavender top cloth painted the shorts colour', share(k.legsGreyPainted, k.cloth), .0005, k.cloth],
   ['hair left unrecoloured', share(k.hairMissed, k.hair), .02, k.hair],
+  ['hair strands left unrecoloured', share(k.strandsMissed, k.strands), .02, k.strands],
+  ...(TRY ? [] : [['foe hair not blond on screen', share(k.brown, k.rendered), .02, k.rendered, 'pixels']]),
+  ['neck recoloured as hair', share(k.neckHair, k.neck), .001, k.neck],
   ['face recoloured as hair', share(k.faceHair, k.face), .001, k.face],
 ];
-for (const [what, got, limit, of] of checks) console.log(`  ${got <= limit ? 'ok  ' : 'FAIL'} ${what}: ${pct(got)} of ${of} texels (limit ${pct(limit)})`);
+for (const [what, got, limit, of, unit = 'texels'] of checks) console.log(`  ${got <= limit ? 'ok  ' : 'FAIL'} ${what}: ${pct(got)} of ${of} ${unit} (limit ${pct(limit)})`);
 assert.ok(k.cloth > 100000 && k.skin > 100000, 'the check found too few texels to judge: ' + JSON.stringify(k));
+assert.ok(k.hair > 100000 && k.face > 100000 && k.strands > 1000, 'head or strands not sampled: ' + JSON.stringify(k));
+if (!TRY) assert.ok(k.rendered > 5000, 'too little visible hair: ' + k.rendered);
 assert.deepEqual(checks.filter(([, got, limit]) => got > limit).map(([w]) => w), [], 'second person clothes');

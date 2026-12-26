@@ -1,15 +1,15 @@
 // 教練層・對話 (docs/MODULES.md): what the coach asks the language model and what she does with the answer: a
 // greeting, a reply in the conversation, a spoken sentence as a command or as tool calls, a hint put in words.
 // Loading and running the model is the AI device's (devices/ai/runner.js).
-import { coachIs } from '../model/coaches.js?v=0.20.33';
-import { coachBackground } from './coach-background.js?v=0.20.33';
-import { sensorText, sensorContext, modelSensorContext } from './coach-context.js?v=0.20.33';
-import { courseFrame } from '../lesson/course.js?v=0.20.33';
-import { GUIDANCE_TIPS } from '../lesson/guidance.js?v=0.20.33';
-import { aiCommandMessages, aiCommandPhrase } from './voice-controls.js?v=0.20.33';
-import { toolMessages, parseToolLines } from './coach-tools.js?v=0.20.33';
-import { DEFAULT_CONTEXT_WINDOW } from '../../devices/ai/context-settings.js?v=0.20.33';
-import { LocalAIRunner, webFailures, clearWebFailures, transientFailure, rememberKilledLoad, firstWebFailure } from '../../devices/ai/runner.js?v=0.20.33';
+import { coachIs } from '../model/coaches.js?v=0.20.77';
+import { coachBackground } from './coach-background.js?v=0.20.77';
+import { sensorText, sensorContext, modelSensorContext } from './coach-context.js?v=0.20.77';
+import { courseFrame } from '../lesson/course.js?v=0.20.77';
+import { GUIDANCE_TIPS } from '../lesson/guidance.js?v=0.20.77';
+import { aiCommandMessages, aiCommandPhrase } from './voice-controls.js?v=0.20.77';
+import { toolMessages, parseToolLines } from './coach-tools.js?v=0.20.77';
+import { DEFAULT_CONTEXT_WINDOW } from '../../devices/ai/context-settings.js?v=0.20.77';
+import { LocalAIRunner, webFailures, clearWebFailures, transientFailure, rememberKilledLoad, firstWebFailure } from '../../devices/ai/runner.js?v=0.20.77';
 
 export { webFailures, clearWebFailures, transientFailure, rememberKilledLoad, firstWebFailure };
 export function localAIMessages(text,state,history=[],context=null,contextWindow=DEFAULT_CONTEXT_WINDOW) {
@@ -22,16 +22,19 @@ export function localAIMessages(text,state,history=[],context=null,contextWindow
   ];
 }
 
+/** What she says of an answer: the small model writes what she does beside it (「（微笑著點點頭）」), and that was read out and shown (2026-12-25). */
+export const saidOnly=reply=>typeof reply==='string'?(reply.replace(/（[^（）]*）|\([^()]*\)|\*[^*\n]+\*(?!\*)/g,'').replace(/\s{2,}/g,' ').trim()||reply):reply;
+
 export class LocalCoachAI extends LocalAIRunner {
   constructor(options={}){super(options);this.describe={model:modelSensorContext,source:sensorContext};}
   greet(state,context=null,refreshContext=null){
     const hello=`請主動向剛進來的使用者打招呼：簡短自我介紹（${coachIs()}），問想先聊聊還是伸展，等待回答，不要指示開始動作。`;
     this.cancelGuidance();
-    return this.request(localAIMessages(hello,state,[],context,this.contextWindow),'reply',context,refreshContext,c=>localAIMessages(hello,state,[],c,this.contextWindow));
+    return this.request(localAIMessages(hello,state,[],context,this.contextWindow),'reply',context,refreshContext,c=>localAIMessages(hello,state,[],c,this.contextWindow)).then(saidOnly);
   }
   ask(text,state,context=null,refreshContext=null){
     this.cancelGuidance();const generation=this.generation;
-    return this.request(localAIMessages(text,state,this.history,context,this.contextWindow),'reply',context,refreshContext,c=>localAIMessages(text,state,this.history,c,this.contextWindow)).then(reply=>{
+    return this.request(localAIMessages(text,state,this.history,context,this.contextWindow),'reply',context,refreshContext,c=>localAIMessages(text,state,this.history,c,this.contextWindow)).then(answer=>{const reply=saidOnly(answer);
       if(reply&&generation===this.generation)this.history=this.history.concat([{role:'user',content:String(text).slice(0,300)},{role:'assistant',content:reply.slice(0,512)}]).slice(-12);
       return reply;
     });

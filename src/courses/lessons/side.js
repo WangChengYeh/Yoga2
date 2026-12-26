@@ -1,5 +1,5 @@
-import { lesson, ease, BASE, DOWN, symmetric } from '../kit.js?v=0.20.33';
-import { sourced } from '../references.js?v=0.20.33';
+import { lesson, ease, BASE, DOWN, symmetric } from '../kit.js?v=0.20.77';
+import { sourced } from '../references.js?v=0.20.77';
 
 export default lesson({
   id: 'side', name: '左右側伸展', english: 'Standing side stretch', duration: 32,
@@ -25,9 +25,9 @@ export default lesson({
   },
   cue(t) {
     if (t < 4) return { label: '雙臂上舉', cue: '先回到直立，再將雙臂慢慢上舉。' };
-    if (t < 12) return { label: '右側伸展', cue: '像照鏡子一樣跟著教練，向你的右側輕輕彎身，雙腳保持不動。' };
-    if (t < 16) return { label: '回到中間', cue: '慢慢回正，準備換另一側。' };
-    if (t < 24) return { label: '左側伸展', cue: '換到你的左側，保持自然呼吸。' };
+    if (t < 12) return { label: '右側伸展', cue: '像照鏡子，吐氣，向你的右側輕輕彎身；骨盆不往旁邊推，雙腳踩穩。' };
+    if (t < 16) return { label: '回到中間', cue: '吸氣，慢慢回正，準備換另一側。' };
+    if (t < 24) return { label: '左側伸展', cue: '吐氣，換到你的左側；兩邊的腰都拉長，胸口朝前，自然呼吸。' };
     if (t < 28) return { label: '回到中間', cue: '上半身回正，準備放下雙臂。' };
     return { label: '回到站姿', cue: '雙臂慢慢回到身側。' };
   },
@@ -44,7 +44,7 @@ export default lesson({
     if (degrees * expected >= 6) return b.seen('side-seen', `目前觀察到上半身向你的${side}側傾斜。`);
     return b.hint('side-direction', `像照鏡子一樣跟著教練：向你的${side}側彎（和教練在畫面的同一邊）。`);
   },
-  caution: '肩、頸或背有傷先不要做，或手放低；有疑問先諮詢專業人員。',
+  caution: '肩、頸或背有傷先不要做，或手只舉到肩膀高；高血壓雙手不要高舉，放胸前；有疑問先諮詢專業人員。',
   breath: '吸氣拉長身體，吐氣往旁邊彎',
   tip: '先站穩，雙臂上舉，手過肩膀時上臂往外轉，掌心轉到朝內，再跟教練輕輕側彎。胸口朝前，不要往前倒，也不要憋氣；回到中間後再換邊。有疼痛就馬上停。',
   guidance: [

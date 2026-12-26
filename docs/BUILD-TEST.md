@@ -42,12 +42,12 @@ npm run build     # 做出 dist/
 android/package.sh                                   # 用除錯金鑰簽名：可以直接安裝，Google Play 不收
 android/package.sh --keystore path/to/yoga2-upload.jks   # 用上傳金鑰簽名，給 Google Play
 android/package.sh --dev                             # 開發版「Yoga2 Dev」（App ID 多 .dev）：跟正式版並存，不用金鑰
-YOGA2_DEV=1 android/test.sh android/build/out/Yoga2-X.Y.Z-android-dev.apk   # 在手機上測開發版
-android/test.sh                                      # 安裝最新的 APK，跑自我測試
+android/test.sh                                      # 安裝這一版的開發版 APK（沒有就停，不拿舊版來測，#2429），跑自我測試（#2084：正式版不收測試用的啟動參數，手機測試都用開發版）
 ```
 
-`android/test.sh` 晚上不出聲（[RULES.md](RULES.md)「工作方式」第 9 條）：要聽喇叭或 Mac 說話的那幾項寫 SKIP。白天（台灣時間 9:00–21:00）照跑：媒體音量是最大的 15%（`SOUND_VOLUME`），只有量喇叭聲音的那兩句調到 40%（`MEASURE_VOLUME`），量完馬上調回。結束後放回原本的音量。
-#1781：其他手機測試的腳本（`scripts/android-web-test.sh`、`android-release-test.sh`、`android-stress.mjs`、`android-lesson-video.mjs`）媒體音量都是 0，頁面自己的聲音也是 0（`scripts/silent-page.mjs`：聆聽開著時教練的聲音走通話聲道，媒體音量管不到），原本的音量記在手機上（`/data/local/tmp/yoga2-volume-was`）。正常結束、例外、Ctrl-C、`kill`、關掉終端機都會放回；`kill -9` 或斷線來不及放回時，下一次手機測試看到手機上的紀錄，放回那個音量，而不是被留下的測試音量（`scripts/android-volume.sh`、`scripts/android-phone-parts.mjs` 的 `holdVolume`）。
+`android/test.sh` 半夜（0:00–9:00）不出聲（[RULES.md](RULES.md)「工作方式」第 9 條）：要聽喇叭或 Mac 說話的那幾項寫 SKIP。其他時間（台灣時間 9:00–24:00）照跑：媒體音量是最大的 15%（`SOUND_VOLUME`），只有量喇叭聲音的那兩句調到 40%（`MEASURE_VOLUME`），量完馬上調回。結束後放回原本的音量。
+測試中有人用手調音量，就是要安靜：聲音檢查會停下來、關掉 App，寫「the volume was changed by hand」，這次無效（結束碼 2），不算 App 的錯。不要調回去再放。
+#1781：其他手機測試的腳本（`scripts/android-web-test.sh`、`android-release-test.sh`、`android-stress.mjs`、`android-lesson-video.mjs`）媒體音量都是 0，頁面自己的聲音也是 0（`scripts/silent-page.mjs`：聆聽開著時教練的聲音走通話聲道，媒體音量管不到），原本的音量記在手機上（`/data/local/tmp/yoga2-volume-was`）。正常結束、例外、Ctrl-C、`kill`、關掉終端機都會放回；頁面重新載入或換一頁也一樣安靜（#2429，`keepGuard`）；`kill -9` 或斷線來不及放回時，下一次手機測試看到手機上的紀錄，放回那個音量，而不是被留下的測試音量（`scripts/android-volume.sh`、`scripts/android-phone-parts.mjs` 的 `holdVolume`）。
 
 - 手機不用一直插 USB：用 Wi-Fi 接（Android 11 以上）。第一次在手機「開發人員選項 → 無線偵錯」打開、按「使用配對碼配對裝置」，跑 `scripts/android-wifi.sh pair <IP:配對埠> <配對碼>`；之後手機和電腦在同一個 Wi-Fi、無線偵錯開著，跑 `scripts/android-wifi.sh` 就會自己找到手機接上。
 - 測試前要先接手機，或開模擬器（模擬器要 8 GB 記憶體才跑得動 AI：`~/.android/avd/yoga2-test.avd/config.ini` 的 `hw.ramSize=8192M`，模型用 `adb push` 放進 `/sdcard/Android/data/io.github.wangchengyeh.yoga2/files/models/`）：
@@ -70,7 +70,7 @@ ios/package.sh --device --team 9TB3JTL899        # 真的 iPhone：簽名、用 
 ```
 
 - 自我測試檢查：頁面、iOS 語音辨識、3D 場景、網頁的每個檔案都來自 App 本身、中文語音、Apple Intelligence（只回報）、本機 AI 載入並跑兩句話。Apple 內建 AI 有回答時跑兩次：Apple 內建 AI 一次、Gemma 4 一次（`--no-system-ai`）。WebGPU 只回報，AI 不用它。
-- 這台 Mac 只裝了 iOS 17.5 模擬器，所以模擬器上只驗到「沒有 Apple Intelligence 就用 Gemma 4」；Apple 內建 AI 要 iOS 26 以上的模擬器或真的 iPhone。
+- 這台 Mac 有 iOS 17.5 和 27.2 的模擬器。`ios/test.sh` 預設用 17.5 的 iPhone 15 Pro，只驗到「沒有 Apple Intelligence 就用 Gemma 4」；Apple 內建 AI 要 iOS 26 以上的模擬器，或支援的真 iPhone。
 - `.ipa` 用人的 Personal Team 簽名，只能裝在登記過的 iPhone 上。
 - **要人動手**：
   - 簽名時，鑰匙圈可能跳出要 Mac 密碼的視窗，請人輸入。
@@ -192,7 +192,7 @@ node scripts/scenario.mjs tower
 ```
 
 ```bash
-node scripts/scenario.mjs tower --url https://wangchengye.github.io/Yoga2/
+node scripts/scenario.mjs tower --url https://wangchengyeh.github.io/Yoga2/
 ```
 
 - 結果在 `test-results/scenario/<名字>/`：`result.json`（每一步的數字、哪些房子在畫面外／被蓋住／被擋住）和每一步的照片。有一步沒過，結束碼是 1。
@@ -208,6 +208,7 @@ node scripts/scenario.mjs tower --url https://wangchengye.github.io/Yoga2/
 npm run test:pictures                                    # 全部關卡
 npm run test:pictures -- --levels 4,7 --sizes side       # 只看幾關、只看橫拿
 npm run test:pictures -- --coach orange                  # 換一位教練
+npm run test:pictures -- --pet black --moments 8 --shows # 帶黑貓，只看表演，每場拍 8 個時刻
 npm run test:pictures -- --url https://wangchengyeh.github.io/Yoga2/   # 看線上版
 ```
 
@@ -253,4 +254,14 @@ node scripts/random-person.mjs --size 880x412         # 手機橫放；平板 82
 
 ## iPhone 實機穩定度
 
-`ios/device-test.sh --rounds 3`（加 `--no-build` 用已裝好的版本）：手機用 Wi-Fi 或 USB 連著 Mac、保持解鎖。App 自己跑完檢查後，照選單的 Tour 把每一關走 3 輪；每分鐘拿回紀錄。報告在 `test-results/ios-device/`：每輪一張圖、每關花幾分鐘、剩多少記憶體、這一輪新出現的錯誤。App 中途不見時，會抓 iOS 寫下的當機或記憶體回收紀錄（`JetsamEvent-*.ips`：哪個程序、多大）；沒有紀錄表示是被關掉或切到背景。啟動會關掉手機上開著的 App。
+`ios/device-test.sh --camera-people`（約 4 分鐘，不走關卡）：不用真人站到鏡頭前，把畫出來的人（`tests/fixtures/camera/`：臉很近、半身、下犬式、兩個人）當成相機畫面，讓 App 照平常判斷。一個人不能被說成兩個人（#1797），兩個人要說得出來。模擬器用 `ios/test.sh --camera-people`。
+
+`ios/device-test.sh --rounds 3`（加 `--no-build` 用已裝好的版本）：手機用 Wi-Fi 或 USB 連著 Mac、保持解鎖。App 自己跑完檢查後，照選單的 Tour 把每一關走 3 輪；每分鐘拿回紀錄。報告在 `test-results/ios-device/`：每輪一張圖、每關花幾分鐘、剩多少記憶體、這一輪新出現的錯誤。App 中途不見時，會抓 iOS 寫下的當機或記憶體回收紀錄（`JetsamEvent-*.ips`：哪個程序、多大）；沒有紀錄表示是被關掉。啟動會關掉手機上開著的 App。
+
+測試時手機可以拿起來用（人 2026-12-25：「那个 iPhone 有时候就是要移动啊」「你本来就是要记录这些 event 啊」「这些都算正常的啊」）。紀錄和報告的 `events` 會寫下時間和事件：切到背景、回到前景（離開幾秒）、鎖屏、來電或別的 App 拿走聲音。在背景時 iOS 會讓整個 App 停住，這段時間不算進任何時限；回到前景就接著測，那一步因此沒過的會重做；課程在切走時會自己暫停，測試回來後替人按「繼續」。三種結果分開寫：
+
+- `EVENT … background`：在背景，正常，不算失敗。
+- `STUCK …`：在前景，主執行緒 30 秒沒回應，才是卡住，要修。紀錄附上它停在哪裡（堆疊）和聲音程式最後做的事；一直沒動就以 `FAIL` 結束（exit 1）。
+- `NOT FINISHED`：在背景時被 iOS 或人關掉，或手機一小時連不上。不是 App 的錯，但也不算測過（exit 3），要再跑一次。
+
+拔線、離開 Wi-Fi 只是 Mac 看不到，測試在手機上照走，連上後接著讀。紀錄一課可能好幾分鐘沒有新的一行，不表示卡住，看有沒有 `STUCK`。測試中不要用 lldb 接手機上的 App：接的時候 lldb 自己當掉，會把 App 一起關掉（2026-12-25 兩次）。

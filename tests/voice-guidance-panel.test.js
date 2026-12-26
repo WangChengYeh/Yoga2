@@ -611,3 +611,45 @@ test('issue 1985: the box is empty once the sentence is taken, so the next one i
   assert.ok(told.length>1);for(const t of [...told,'今天怎麼練'])assert.notEqual(classifyUtterance(t),'unknown',t);
  }finally{h.close();}
 });
+test('issue 2150: asked politely it is the same command, with no AI; a question about it is not',()=>{
+ for(const text of ['可以暫停一下嗎','能不能暫停','我要暫停一下','麻煩暫停好嗎？']){const h=harness();try{h.dispatch({type:'play'});ask(h,text);h.spoken.at(-1).onend?.();assert.equal(h.state.playing,false,text);}finally{h.close();}}
+ const h=harness();try{h.dispatch({type:'play'});const speed=h.state.speed;ask(h,'呼吸要慢一點嗎');assert.equal(h.state.speed,speed);ask(h,'可以再慢一點嗎');assert.ok(h.state.speed<speed);}finally{h.close();}
+});
+test('issue 2150: in the apps a whole command is done by the rules, not guessed by the AI; while it loads, what the rules know is answered; outside yoga, what can be said there',async()=>{
+ globalThis.__yoga2AIControl=true;const commands=[],wait=async()=>{for(let i=0;i<3;i++)await new Promise(r=>setTimeout(r,0));};
+ const ai=ready=>()=>({phase:ready?'ready':'loading',ready,diagnostics:{},disable(){},cancelReply(){},enable(){},command:text=>{commands.push(text);return Promise.resolve(null);},ask:()=>Promise.resolve('聊天回答')});
+ try{
+  let h=harness(ai(true));try{h.dispatch({type:'play'});ask(h,'還剩多久');await wait();assert.match(h.spoken.at(-1).text,/秒|分/);ask(h,'關閉受力點');await wait();ask(h,'重來');await wait();assert.deepEqual(commands,[]);ask(h,'今天天氣真好');await wait();assert.deepEqual(commands,['今天天氣真好']);}finally{h.close();}
+  h=harness(ai(false));try{ask(h,'怎麼呼吸');assert.match(h.spoken.at(-1).text,/呼吸|吸氣|吐氣/);assert.doesNotMatch(h.spoken.at(-1).text,/AI 還在準備/);}finally{h.close();}
+  h=harness(ai(false),undefined,undefined,undefined,{play:{setMode:()=>'',active:()=>true,run:()=>null,speech(){},level:()=>null,levels:()=>[],inLevel:()=>false}});try{ask(h,'這裡是哪裡');assert.match(h.spoken.at(-1).text,/回瑜伽館/);}finally{h.close();}
+ }finally{delete globalThis.__yoga2AIControl;}
+});
+test('issue 2150: 「離開瑜伽館」 while the AI thinks: she goes, and the old answer is not said',async()=>{
+ let answer;const modes=[];const ai={phase:'ready',ready:true,diagnostics:{},disable(){},cancelReply(){},command:()=>Promise.resolve(null),ask:()=>new Promise(r=>{answer=r;})};
+ const h=harness(()=>ai,undefined,undefined,undefined,{play:{setMode:on=>{modes.push(on);return '好，出門。';},active:()=>false,run:()=>null,speech(){},level:()=>null,levels:()=>[],inLevel:()=>false}});try{
+  ask(h,'今天天氣真好');for(let i=0;i<3;i++)await new Promise(r=>setTimeout(r,0));ask(h,'我要離開瑜伽館');for(let i=0;i<3;i++)await new Promise(r=>setTimeout(r,0));assert.deepEqual(modes,[true]);
+  answer?.('聊天回答');for(let i=0;i<3;i++)await new Promise(r=>setTimeout(r,0));assert.ok(!h.spoken.some(s=>s.text==='聊天回答'));
+ }finally{h.close();}
+});
+test('issue 2150: the menu says 「仍在聆聽」 only while she can hear: not before the microphone is on, refused, or with the camera gone',()=>{
+ const h=harness();try{
+  const status=()=>h.element('voice-status').textContent,wrong=h.element('voice-input-error'),say=()=>{h.panel.primeAudio?.();ask(h,'關鍵要領');const u=h.spoken.at(-1);u.onstart();const during=status();u.onend();return [during,status()];};
+  for(const words of say())assert.doesNotMatch(words,/仍在聆聽/,'never turned on'); assert.match(status(),/語音輸入沒開/);
+  h.panel.enableListening();assert.match(say()[0],/仍在聆聽/);
+  h.panel.cameraGone(true);for(const words of say())assert.match(words,/相機沒開，聽不到你說話/);h.panel.cameraGone(false);
+  h.recognitions.at(-1).onerror({error:'not-allowed'});assert.equal(wrong.hidden,false);for(const words of say())assert.doesNotMatch(words,/仍在聆聽/);
+  h.panel.enableListening();assert.equal(wrong.hidden,true);assert.match(say()[1],/仍在聆聽|正在聽/);
+ }finally{h.close();}
+});
+test('issue 2150: before anything was started the menu does not say that she is getting ready to speak: without the AI she never is',async()=>{
+ const {readFileSync}=await import('node:fs');for(const f of ['../src/index.html','../index.html']){const [,first]=/id="voice-status"[^>]*>([^<]*)</.exec(readFileSync(new URL(f,import.meta.url),'utf8'));assert.doesNotMatch(first,/正在準備/);assert.match(first,/「開始帶練」/);assert.match(readFileSync(new URL(f,import.meta.url),'utf8'),/id="media-start"/);}
+});
+test('issue 2150: while another app has a call the menu says why she does not listen, 「關閉聆聽」 is the button, and no level tells the person to speak',async()=>{
+ let call=false;const h=harness(undefined,undefined,undefined,undefined,{micLent:()=>call});try{
+  const status=()=>h.element('voice-status').textContent,button=()=>h.element('voice-toggle').textContent;
+  h.panel.enableListening();h.recognitions.at(-1).onstart?.();call=true;h.panel.disableListening();
+  assert.match(status(),/別的 App 正在通話或播放聲音，先不聽/);assert.equal(button(),'關閉聆聽','a press turns the wish over: it is on');
+  call=false;h.panel.cameraGone(false);assert.doesNotMatch(status(),/別的 App/);h.panel.enableListening();h.recognitions.at(-1).onstart?.();assert.equal(button(),'關閉聆聽');h.panel.disableListening();assert.equal(button(),'開啟聆聽');
+  const {readFileSync}=await import('node:fs');assert.match(readFileSync(new URL('../src/app.js',import.meta.url),'utf8'),/hears: \(\) => defaultMedia\?\.hears !== false && !soundSession\.call/);
+ }finally{h.close();}
+});

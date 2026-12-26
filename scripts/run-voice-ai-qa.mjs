@@ -10,7 +10,9 @@
 // The model comes from a local file, as an app's hand-placed model does (window.__yoga2LocalModels):
 // --model-file, or .cache/models/<web file> when it is there. No network for the model then.
 // --download tests the real download instead (into .cache/voice-ai-chrome, reused later).
+import { closeWithTool } from './close-with-tool.mjs';
 import { freePort } from './chrome.mjs';
+import { SILENT_PAGE } from './silent-page.mjs';
 import { createServer } from 'node:http';
 import { readFile, mkdir, writeFile, stat } from 'node:fs/promises';
 import { createReadStream, existsSync } from 'node:fs';
@@ -75,6 +77,7 @@ async function runModel(size) {
   const debug = await freePort(), out = join(root, size);
   const chrome = spawn(chromePath, ['--headless=new', '--mute-audio', `--user-data-dir=${resolve('.cache/voice-ai-chrome')}`, '--enable-unsafe-webgpu', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream',
     '--autoplay-policy=no-user-gesture-required', '--window-size=1280,900', `--remote-debugging-port=${debug}`, 'about:blank'], { stdio: 'ignore' });
+  closeWithTool(chrome);
   try {
     let tabs = []; for (let i = 0; i < 240 && !tabs.length; i++) { try { tabs = (await (await fetch(`http://127.0.0.1:${debug}/json`)).json()).filter(t => t.type === 'page' && !t.url.startsWith('chrome://')); } catch { /* starting */ } await sleep(250); }
     const ws = new WebSocket(tabs[0].webSocketDebuggerUrl); await new Promise(r => ws.onopen = r);
@@ -88,7 +91,7 @@ async function runModel(size) {
     await send('Runtime.enable'); await send('Page.enable'); await send('Network.enable'); await send('Network.setCacheDisabled', { cacheDisabled: true });
     await send('Emulation.setFocusEmulationEnabled', { enabled: true });
     // --download stands in for the person's click on 「允許下載 AI 模型」.
-    if (tool) { await send('Runtime.addBinding', { name: '__systemAsk' }); await send('Page.addScriptToEvaluateOnNewDocument', { source: SYSTEM_BRIDGE(status) }); }
+    await send('Page.addScriptToEvaluateOnNewDocument', { source: SILENT_PAGE }); if (tool) { await send('Runtime.addBinding', { name: '__systemAsk' }); await send('Page.addScriptToEvaluateOnNewDocument', { source: SYSTEM_BRIDGE(status) }); }
     await send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__yoga2LocalModels=${JSON.stringify(localModels)};${modelFile ? '' : "localStorage.setItem('yoga2.llm.allowDownload','1');"}` });
     await send('Page.navigate', { url: `${base}?voice=ai&aimodel=${size}` });
     const started = Date.now(); let state;

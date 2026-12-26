@@ -1,16 +1,16 @@
 // 機器人訓練館 (issue 845): a bright workshop. Robots rest in their docks at the back, egg boxes ride on a belt, a hen looks on.
 // The robot that practises and its table are the show's (shows/robots.js): the yoga mat needs the middle of the floor.
-import { place } from '../show-kit/place.js?v=0.20.33';
+import { place } from '../show-kit/place.js?v=0.20.77';
 
 export default {
   id: 'robots', name: '機器人訓練館',
   async build({ THREE, quality }) {
     const p = place({ THREE, quality, name: 'robots' });
     p.air(0xf7fbff, 0xb9c3c6, .95); p.sun(0xfff4e4, 1.25, [2.5, 7, 5], 6);
-    p.floor(0xcfd8dc, [16, 14], { roughness: .55 }); p.post(0xe8eef0, 1.9, .008, [0, .003, 0], { shadow: false }); p.ring(0x2d9aa8, 1.9, .025, [0, .01, 0], { turn: [90, 0, 0], shadow: false });
+    p.floor(0xcfd8dc, [160, 160], { roughness: .55 }); p.post(0xe8eef0, 1.9, .008, [0, .003, 0], { shadow: false }); p.ring(0x2d9aa8, 1.9, .025, [0, .01, 0], { turn: [90, 0, 0], shadow: false });
     p.box(0xe6eef1, [16, 5.4, .2], [0, 2.7, -3.4]); p.box(0x2d9aa8, [16, .16, .24], [0, .95, -3.38]); p.box(0x22343d, [16, .3, .24], [0, .15, -3.38]);
     for (const s of [-1, 1]) p.box(0xdbe6ea, [.2, 5.4, 12], [s * 5, 2.7, 0]);
-    p.sign('機器人訓練館', [3, .56], [0, 3.35, -3.27], { color: '#22343d', ink: '#7ff0ea', glow: true });
+    p.sign('機器人訓練館', [2.4, .44], [0, 2.95, -3.27], { color: '#22343d', ink: '#7ff0ea', glow: true });
     // Cogs on the wall; they turn slowly.
     const cogs = [[-1.75, 2.35, .42, 0xf2b84b], [-1.18, 1.95, .27, 0x2d9aa8], [1.85, 2.3, .46, 0xf26b4e]].map(([x, y, r, color], n) => {
       const teeth = Math.round(r * 24), parts = [new THREE.CylinderGeometry(r, r, .08, 28).rotateX(Math.PI / 2)]; for (let i = 0; i < teeth; i++) parts.push(new THREE.BoxGeometry(r * .17, r * .24, .08).translate(0, r * 1.08, 0).rotateZ(i / teeth * Math.PI * 2));

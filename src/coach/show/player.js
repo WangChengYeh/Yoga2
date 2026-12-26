@@ -1,16 +1,19 @@
 // 教練層・表演 (docs/MODULES.md): one show playing. The rig takes the coach, the show's shots take the stage camera,
 // its music goes to the sound-out device, its subtitle to the display's bottom bar. It knows nothing about levels:
 // the flow (play-levels.js) tells it which show and venue, and asks whether it is over.
-import { named } from '../../show-kit/name.js?v=0.20.33';
+import { createArrival, BODY_MS } from './arrive.js?v=0.20.77';
+import { named } from '../../show-kit/name.js?v=0.20.77';
+import { reducedMotion } from '../../devices/display/motion.js?v=0.20.77';
 import * as THREE from 'three';
-import { seesHer, HER, lineIsClear, solids } from '../../show-kit/sight.js?v=0.20.33';
-import { createShowRig } from './show-rig.js?v=0.20.33';
-import { showDistance, SHOW_MAX_SPAN, EYES_OVER_HEAD, CROWN_OVER_HEAD, leastShift } from '../../devices/stage-camera/index.js?v=0.20.33';
-import { onDocument } from '../../devices/touch/index.js?v=0.20.33';
-import { versioned } from '../../versioned.js?v=0.20.33';
-import { fromPack } from '../../show-kit/packed.js?v=0.20.33';
-import { createSlots } from '../../devices/bars/index.js?v=0.20.33';
-import { createWalkAside, reach } from './walk-aside.js?v=0.20.33';
+import { seesHer, HER, lineIsClear, solids } from '../../show-kit/sight.js?v=0.20.77';
+import { followHalves } from '../lesson/rig.js?v=0.20.77';
+import { createShowRig } from './show-rig.js?v=0.20.77';
+import { showDistance, SHOW_MAX_SPAN, EYES_OVER_HEAD, CROWN_OVER_HEAD, leastShift } from '../../devices/stage-camera/index.js?v=0.20.77';
+import { onDocument } from '../../devices/touch/index.js?v=0.20.77';
+import { versioned } from '../../versioned.js?v=0.20.77';
+import { fromPack } from '../../show-kit/packed.js?v=0.20.77';
+import { createSlots } from '../../devices/bars/index.js?v=0.20.77';
+import { createWalkAside, reach } from './walk-aside.js?v=0.20.77';
 
 // A show with sound waits for a tap when there has been none since the page loaded (issue 337): the
 // phone plays no sound before one. Web Audio already running, or any tap before, and it starts at once.
@@ -45,7 +48,11 @@ export function saidOut() {
 }
 
 // The glide from the show's last shot to the practice view, and the mat opening under her feet.
+const GLIDE_STALL = 400, GLIDE_STEP = 50; // no frame for so long (ms): it goes on so little from where it stood
 const SETTLE_MS = 1600, MAT_MS = 700, FACE = .16; // FACE: metres before her eyes for a shot from them (as kitten-look.js)
+const LESSON_STANDS = 11; // metres before her: as far as the lesson's framing stands
+const nearer = ({ pos, target }) => target.clone().lerp(pos, Math.min(1, LESSON_STANDS / pos.distanceTo(target)));
+const CLOSE_UP_FROM = .5; // over SHOW_MAX_SPAN by this much, a shot is all its maker's
 const wrapAngle = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 /**
@@ -55,7 +62,7 @@ const wrapAngle = a => Math.atan2(Math.sin(a), Math.cos(a));
 // The music came with the level's pack (devices/net): never asked for a second time at the start of the show.
 const soundFile = (base, id) => { const url = `${base}${id}/audio.mp3`, held = fromPack(url); return held === url ? versioned(url) : held; };
 
-export function createShowPlayer({ document, scene, camera, controls, practiceView = null /* () => the lesson's front view (devices/stage-camera/practice-view.js) */, wayBack = null /* how far back the camera may go (flow/place-behind.js) */, stageCamera: stage, picture = null, slots = createSlots(document), sound = null, voice = { pause: () => false, resume() {} }, getCoach = () => null, coachReady = () => null, onFailure = () => {}, show, venue, onRuntime = () => {}, sayInTurn = () => {}, changed = () => {}, begun = () => {} /* the tap a show waited for has come */ }) {
+export function createShowPlayer({ document, scene, camera, controls, practiceView = null /* () => the lesson's front view (devices/stage-camera/practice-view.js) */, lessonView = null /* () => where the lesson's own framing would stand the camera now; null: the front view */, wayBack = null /* how far back the camera may go (flow/place-behind.js) */, onStage = () => true /* still the show's own bar on the screen (not the lesson's, laid out just before the show is left) */, stageCamera: stage, picture = null, slots = createSlots(document), sound = null, voice = { pause: () => false, resume() {} }, getCoach = () => null, coachReady = () => null, onFailure = () => {}, show, venue, onRuntime = () => {}, sayInTurn = () => {}, changed = () => {}, begun = () => {} /* the tap a show waited for has come */ }) {
   let fromEyes = false; // the picture is from her own eyes now (camera.eyes)
   let aside = null; // she walks aside while the show stands still (walk-aside.js, issue 1298)
   // The camera as the show's (devices/stage-camera): its shots go in only while the camera follows the show.
@@ -63,7 +70,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
   // The show playing (null: none). until: when it is over on the clock (0: no show; Infinity: held or waiting).
   let playing = null, until = 0;
   const look = new THREE.Vector3();
-  const B = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], P = new THREE.Vector3(), top = new THREE.Vector3(), aimed = new THREE.Vector3(), middle = new THREE.Vector3();
+  const B = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], P = new THREE.Vector3(), top = new THREE.Vector3(), aimed = new THREE.Vector3(), own = new THREE.Vector3(), middle = new THREE.Vector3();
   const L = new THREE.Vector3(), R = new THREE.Vector3(), H = new THREE.Vector3(), ray = new THREE.Raycaster(), STEP = .25; // ray: what is under the finger (issue 1298)
   const person = stageCamera.person;
   const now = () => performance.now();
@@ -96,11 +103,19 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     return { x: H.x, z: H.z, heading: Math.hypot(rx, rz) > 1e-4 ? Math.atan2(rz, -rx) : 0 };
   }
   let settle = null, unroll = null, turning = null; // turning: { start, heading }, her turn on the spot from where the show left her to the lesson's front
+  let arriving = null; // { start, body }: her joints from the show's last pose to the lesson's (arrive.js)
+  /** Laid on the lesson's pose, each frame after app.js has set it. */
+  function arrive(left) { if (!arriving) return; const k = Math.min(1, (now() - arriving.start) / BODY_MS); if (k >= 1) { arriving = null; } else arriving.body.lay(k * k * (3 - 2 * k), left); }
+  /** Taken off again, before app.js sets the next. */
+  function arriveOff() { arriving?.body.off(); }
   // On its side a phone's bottom bar lies over the picture (it hid her feet and the ball): the shot is framed above it.
-  let barAt = -Infinity, bar = 0;
+  // The card of a show that asks lies at the right there (issue 2070): she glides to the middle of what it leaves, and back.
+  let barAt = -Infinity, bar = 0, card = 0, beside = 0, movedAt = 0;
   function aboveBar() {
     const canvas = picture?.canvas; if (!canvas?.clientHeight) return;
-    if (now() - barAt > 500) { barAt = now(); bar = slots.covers?.(canvas) || 0; } stageCamera.underBar?.(bar, { width: canvas.clientWidth, height: canvas.clientHeight });
+    const t = now(); if (t - barAt > 200 && onStage()) { barAt = t; bar = slots.covers?.(canvas) || 0; card = slots.cardBeside?.(canvas) || 0; }
+    beside = Math.abs(card - beside) < 1 ? card : beside + (card - beside) * Math.min(1, Math.max(0, t - movedAt) / 125); movedAt = t;
+    stageCamera.underBar?.(bar, { width: canvas.clientWidth, height: canvas.clientHeight, right: beside });
   }
   function prepareBrought(brought) {
     if (!picture?.prepare || !brought.length) return Promise.resolve();
@@ -108,16 +123,47 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     for (const o of brought) { o.visible = true; try { done.push(picture.prepare(o, camera, scene)); } catch { /* nothing to prepare */ } finally { o.visible = false; } }
     return Promise.all(done);
   }
-  function wholePicture() { const canvas = picture?.canvas; barAt = -Infinity; if (canvas?.clientHeight) stageCamera.underBar?.(0, { width: canvas.clientWidth, height: canvas.clientHeight }); }
+  function wholePicture() { const canvas = picture?.canvas; barAt = -Infinity; card = beside = 0; if (canvas?.clientHeight) stageCamera.underBar?.(0, { width: canvas.clientWidth, height: canvas.clientHeight }); }
   // How far she has still to turn (radians): app.js, which poses her in the lesson, lays it on the lesson's own way.
-  function turnLeft() { if (!turning) return 0; const k = Math.min(1, (now() - turning.start) * 1.6 / SETTLE_MS); if (k >= 1) turning = null; return turning ? wrapAngle(turning.heading) * (1 - k * k * (3 - 2 * k)) : 0; }
+  // The way to the mat stands still with the page: while the menu holds the picture, or the camera and its AI start (a second without a frame),
+  // it had gone on by itself, and she was half as large again in one frame.
+  // One such time, not every frame of a page that draws only one a second: that one keeps the clock.
+  let glideAt = null, stood = false;
+  function glideOn() {
+    const t = now(), gap = glideAt == null ? 0 : t - glideAt, was = stood; glideAt = settle || turning || unroll || arriving ? t : null; if (gap > 0) stood = gap > GLIDE_STALL;
+    if (gap > GLIDE_STALL && !was) for (const part of [settle, turning, unroll, arriving]) if (part) part.start += gap - GLIDE_STEP;
+  }
+  function turnLeft() { glideOn(); if (!turning) return 0; const k = Math.min(1, (now() - turning.start) * 1.6 / SETTLE_MS); if (k >= 1) turning = null; return turning ? wrapAngle(turning.heading) * (1 - k * k * (3 - 2 * k)) : 0; }
   function settleStep() {
     if (!settle) return;
-    const k = Math.min(1, (now() - settle.start) / SETTLE_MS), e = k * k * (3 - 2 * k), { shot, view } = settle;
-    stageCamera.lerpPosition(shot.pos, view.pos, e); stageCamera.fov = shot.fov + (view.fov - shot.fov) * e; stageCamera.project();
-    look.lerpVectors(shot.target, view.target, e);
+    // To where the lesson itself will stand the camera, asked each frame: the picture's shape changes under way (the person's camera
+    // comes on), and she moves. Her size goes evenly: place and lens each on their own way made her a third as large in the middle.
+    const k = Math.min(1, (now() - settle.start) / SETTLE_MS), { shot } = settle, view = lessonView?.() || settle.view;
+    // The show's shot may have stood for two people, and the picture is half as high once the lesson's own bars and the person's camera are
+    // there: she was out of it for most of a second (夜市格鬥 skipped half way, issue 2197). On the way she is in the picture: where the
+    // glide would not have her, it goes on from the first place that has.
+    let e = Math.max(k * k * (3 - 2 * k), settle.from || 0); settleTo(e, shot, view); while (e < 1 && !inPicture()) settleTo(e = Math.min(1, e + .04), shot, view);
+    settle.from = e; if (k >= 1) settle = null;
+  }
+  /** Is she in the picture now: her head and her hips between its sides, her head under its top? */
+  function inPicture() {
+    camera.updateMatrixWorld(true); const [x, y] = [.97, 1];
+    // Where they are in the pose she is in now: 海洋生物館's lesson begins on hands and knees, and a head counted as standing was over the
+    // top of the lesson's low picture, so the glide went to its end in one frame, she half as large again.
+    const model = settle?.from == null ? null : getCoach()?.model;
+    return [['Head', HER[0][1]], ['Hips', HER[1][1]]].every(([name, h]) => { const bone = model?.getObjectByName(name); (bone ? bone.getWorldPosition(P) : P.set(0, h, 0)).project(camera); return P.z < 1 && Math.abs(P.x) < x && P.y < y; });
+  }
+  /** The camera at e of the way (0-1) from the show's shot to the lesson's view. */
+  function settleTo(e, shot, view) {
+    const zoom = 1 + ((view.zoom ?? 1) - 1) * e, tan = fov => Math.tan(fov * Math.PI / 360), fov = shot.fov + (view.fov - shot.fov) * e;
+    // Round her: what the show looked at, and what a lesson before a wall looks at, may lie metres behind her, and she went out of the picture on the way.
+    const herAt = ({ pos, target }) => { const way = target.clone().sub(pos).normalize(), deep = P.set(0, HER[1][1], 0).sub(pos).dot(way); return deep > .5 ? pos.clone().addScaledVector(way, deep) : target; }, start = herAt(shot), end = herAt(view);
+    const from = shot.pos.clone().sub(start), to = view.pos.clone().sub(end), high = (far, lens, z) => Math.max(1e-3, far * tan(lens) / z);
+    const far = high(from.length(), shot.fov, 1) ** (1 - e) * high(to.length(), view.fov, view.zoom ?? 1) ** e * zoom / tan(fov);
+    look.lerpVectors(start, end, e);
+    stageCamera.copyPosition(from.normalize().lerp(to.normalize(), e).normalize().multiplyScalar(far).add(look));
+    stageCamera.fov = fov; stageCamera.magnify = zoom; const canvas = picture?.canvas, size = view.shift || { width: canvas?.clientWidth || 1, height: canvas?.clientHeight || 1 }, off = shot.off || { x: 0, y: 0 }; stageCamera.shift((view.shift?.x || 0) * e + off.x * size.width * (1 - e), (view.shift?.y || 0) * e + off.y * size.height * (1 - e), size); stageCamera.project();
     if (controls) { stageCamera.copyTarget(look); stageCamera.update(); } else stageCamera.lookAt(look);
-    if (k >= 1) settle = null;
   }
   // The mat is put away while a show plays and opens from under her feet when it ends.
   // Only here is it said whether it lies there. A show hides it while it builds and puts back what it found when it goes,
@@ -156,9 +202,12 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
   // check 相機的位置」): the camera is close enough for her, standing, to fill half the screen's
   // height (it comes closer along its line to her, so she stays where the show put her on the
   // screen), and unless the show is on a close-up of her face, her head and feet are on the screen.
+  // Her feet are to be seen, not her ankles: with a camera above the floor her toes, in front, are lower in the picture (健身房's end on a phone
+  // lying down: the ankles over the bar, the feet behind it; issue 2246).
+  const sole = (side, out) => { const { BONES } = playing.rig, toe = `${side}ToeBase`; playing.rig.where(BONES?.[toe] ? toe : `${side}Foot`, out); if (BONES?.[toe]) out.y -= .03; };
   function keepBig() {
     const [head, left, right, hips] = B;
-    playing.rig.where('Head', head); playing.rig.where('LeftFoot', left); playing.rig.where('RightFoot', right); playing.rig.where('Hips', hips);
+    playing.rig.where('Head', head); sole('Left', left); sole('Right', right); playing.rig.where('Hips', hips);
     camera.updateMatrixWorld(true);
     playing.rig.where('Neck', P); top.subVectors(head, P).setLength(CROWN_OVER_HEAD).add(head); // the top of her head, whichever way it is turned (issue 911)
     const ndc = () => [top, left, right].map(v => { P.copy(v).project(camera); return [P.x, P.y]; });
@@ -166,11 +215,18 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     const d = showDistance(camera.position.distanceTo(hips), camera.fov);
     if (d != null) { P.subVectors(camera.position, hips).setLength(d).add(hips); look.add(P).sub(camera.position); stageCamera.copyPosition(P); camera.updateMatrixWorld(true); pts = ndc(); }
     const tall = Math.max(...pts.map(p => p[1])) - Math.min(...pts.map(p => p[1]));
-    if (tall <= SHOW_MAX_SPAN) {
-      middle.set(hips.x, (top.y + Math.min(left.y, right.y)) / 2, hips.z);
-      leastShift(k => { aimed.lerpVectors(look, middle, k); stageCamera.lookAt(aimed); camera.updateMatrixWorld(true); pts = ndc(); return pts.every(([x, y]) => Math.abs(x) <= .95 && Math.abs(y) <= .95); });
-      look.copy(aimed);
+    // The picture is what the bar leaves of the canvas: her feet, or her shins, counted as shown under it (a phone lying down, a
+    // computer), and where she is taller than that, aiming at her middle put her eyes over the top edge (夜市格鬥's 奧義, upright).
+    const high = picture?.canvas?.clientHeight, open = high ? 1 - bar / high : 1, aim = (at, fits) => { leastShift(k => { aimed.lerpVectors(look, at, k); stageCamera.lookAt(aimed); camera.updateMatrixWorld(true); pts = ndc(); return fits(); }); look.copy(aimed); };
+    // Larger than that is the shot's own close-up, left as it is. Between the two it goes over a little at a time: 擂台摔角's 金臂勾 on a
+    // phone lying down grew past it and back, and the picture leapt a quarter of the screen down and up again.
+    const whole = Math.min(1, (SHOW_MAX_SPAN - tall) / CLOSE_UP_FROM + 1);
+    if (whole > 0) {
+      middle.set(hips.x, (top.y + Math.min(left.y, right.y)) / 2, hips.z); own.copy(look);
+      aim(middle, () => pts.every(([x, y]) => Math.abs(x) <= .95 && y <= .95 && y >= 1 - 1.9 * open));
+      if (whole < 1) { look.lerpVectors(own, look, whole); stageCamera.lookAt(look); camera.updateMatrixWorld(true); pts = ndc(); }
     }
+    if (pts[0][1] > .95 && Math.abs(pts[0][0]) <= 1) aim(head, () => pts[0][1] <= .95); // not all of her fits: her head does
     if (playing) playing.fit = { span: +(Math.max(...pts.map(p => p[1])) - Math.min(...pts.map(p => p[1]))).toFixed(2), moved: d != null };
   }
 
@@ -273,7 +329,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     stop() {
       // Left while the camera still glides to the mat: the glide and the mat are where they were going, now. The glide went on in
       // the town, over the town's lens, and the lens it was at then was kept as the yoga hall's.
-      this.endGlide(); turning = null; if (unroll) { unroll.start = -Infinity; unrollStep(); }
+      if (settle) { this.endGlide(); stageCamera.shift(); stageCamera.magnify = 1; } turning = null; arriveOff(); arriving = null; if (unroll) { unroll.start = -Infinity; unrollStep(); }
       if (!playing) return;
       const { rig, player, camera: was, audio, listening } = playing;
       aside?.cancel(); aside = null;
@@ -299,6 +355,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       const s = seconds(), aspect = camera.aspect || 1;
       let { camera: c, caption, banner, venue: hall } = playing.player.frame(s, aspect);
       const walked = aside?.frame(aspect); if (walked && c.eyes) c = { ...c, look: walked.camera.look }; else if (aside?.over) aside = null; // her body is the walk's, the shot stays the show's
+      followHalves(playing.rig.model); for (const o of playing.rig.stage.parent?.children || []) if (/^Yoga2Show(?:Foe|Double)$/.test(o.name)) followHalves(o); // her skin, and her double's, at the joints
       if (hall) place?.update?.(hall);
       // The announcer's lines at their seconds of the routine (spoken by the device).
       const says = theShow.says || [];
@@ -333,37 +390,45 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     // the origin, glides the camera from the show's last shot to the practice view, turns her to face it and opens
     // the mat under her feet.
     leave() {
-      const end = playing ? standing(playing.rig) : null;
-      const shot = playing ? { pos: camera.position.clone(), target: (controls?.target || look).clone(), fov: camera.fov } : null;
+      const place = venue()?.group?.position, end = playing ? { ...standing(playing.rig), ground: place && { x: place.x, z: place.z } } : null, body = end ? createArrival(playing.rig.model, end.heading) : null;
+      // Its picture was framed in what the bar and the card leave of the canvas; the lesson's has the whole canvas. The glide starts from the same
+      // picture: the lens as much wider, the middle as much higher. She grew by a quarter in one frame at every show's end, her legs behind the bar.
+      const canvas = picture?.canvas, high = canvas?.clientHeight || 0, wide = canvas?.clientWidth || 0, off = high > bar && wide > beside ? { x: beside / 2 / wide, y: bar / 2 / high } : { x: 0, y: 0 }, fov = 2 * Math.atan(Math.tan(camera.fov * Math.PI / 360) / (1 - 2 * off.y)) * 180 / Math.PI;
+      const shot = playing ? { pos: camera.position.clone(), target: (controls?.target || look).clone(), fov, off, eyes: fromEyes } : null;
       until = 0; this.stop(); // the lesson is a new scene: stageCamera.scene
-      return { end, shot };
+      return { end, shot, body };
     },
-    settleAt({ end, shot }) {
+    settleAt({ end, shot, body = null }) {
+      glideAt = null; stood = false;
       const hall = venue();
       if (!end || !hall) { building = null; layMat(); return; }
       const front = practiceView?.(), was = hall.group.position.clone();
-      hall.group.position.x -= end.x; hall.group.position.z -= end.z; hall.group.updateMatrixWorld(true);
+      // From where the place stood in the show's last picture: 沙灘排球 and 格鬥 had put it back to the lesson's by now, and it jumped 6.35 m (issue 2427).
+      hall.group.position.x = (end.ground ?? was).x - end.x; hall.group.position.z = (end.ground ?? was).z - end.z; hall.group.updateMatrixWorld(true);
       // A wall or a window would stand before her there (the house's bathroom): the place's own lesson spot, with a cut
       // instead of the glide, as nothing leads from one to the other.
       // Glass before her in both (the tower's lift, skipped on its way up, and the railing on top): where the camera can stand farther back.
       const room = () => (wayBack && front ? wayBack(new THREE.Vector3(0, HER[0][1], 0), front.pos) : Infinity);
-      if (front && !seesHer(front.pos, { x: 0, z: 0 }, hall.group)) {
+      // Or from where the lesson itself stands: upright, the plain front view is twice as far, behind 運動場's far stand: every show's end was a cut.
+      const seen = () => [front.pos, nearer(front)].some(from => seesHer(from, { x: 0, z: 0 }, hall.group));
+      if (front && !seen()) {
         const here = room();
         const spot = hall.mat || { x: 0, z: 0 }, there = hall.group.position.clone(); hall.group.position.set(-spot.x, was.y, -spot.z);
-        if (seesHer(front.pos, { x: 0, z: 0 }, hall.group) || room() > here + 1) { onRuntime('show', { phase: 'lesson-spot', code: 'view-blocked' }); settle = { start: -Infinity, shot: { pos: front.pos, target: front.target, fov: front.fov }, view: front }; settleStep(); unrollMat(); return; }
+        if (seen() || room() > here + 1) { onRuntime('show', { phase: 'lesson-spot', code: 'view-blocked' }); settle = { start: -Infinity, shot: { pos: front.pos, target: front.target, fov: front.fov }, view: front }; settleStep(); unrollMat(); return; }
         hall.group.position.copy(there); hall.group.updateMatrixWorld(true);
       }
       shot.pos.x -= end.x; shot.pos.z -= end.z; shot.target.x -= end.x; shot.target.z -= end.z;
       // Issue 640: the glide ends at the lesson's own front view. It used to end where the camera was, but while the show
       // still has the camera the lesson cannot put its view there first, and the glide went from the show's close-up to
       // the same close-up.
-      settle = { start: now(), shot, view: front ? { pos: front.pos, target: front.target, fov: front.fov } : { pos: camera.position.clone(), target: controls ? controls.target.clone() : new THREE.Vector3(), fov: camera.fov } }; turning = { start: now(), heading: end.heading };
+      settle = { start: reducedMotion() ? -Infinity : now(), shot, view: front ? { pos: front.pos, target: front.target, fov: front.fov } : { pos: camera.position.clone(), target: controls ? controls.target.clone() : new THREE.Vector3(), fov: camera.fov } }; turning = { start: now(), heading: end.heading }; if (body && !reducedMotion() && !shot.eyes) arriving = { start: now(), body };
+      if (shot.eyes) { settle.start = -Infinity; turning = null; } // out of her own eyes the way led through her head and shoulder: a cut
       settleStep();
       unrollMat();
     },
     // Each frame: the glide to the mat and the mat opening.
-    step() { settleStep(); unrollStep(); },
-    get turnLeft() { return turnLeft(); },
+    step() { glideOn(); settleStep(); unrollStep(); },
+    get turnLeft() { return turnLeft(); }, arrive, arriveOff,
     // The person touched the camera (2026-12-19: the person can always move it): the glide is done at once, theirs from there.
     endGlide() { if (settle) { settle.start = -Infinity; settleStep(); } },
 

@@ -42,6 +42,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
     let speech = SpeechBridge()
     let llm = NativeLLM(folder: localModelFolder)
     let awake = AwakeBridge()
+    let heat = HeatBridge() // how hot the Mac is, for the page (issue 2262)
     var server: LocalServer?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -53,9 +54,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         let content = config.userContentController
         // Before the page runs: AI control on, the model files on this Mac, and speech recognition from macOS.
         let flags = "window.__yoga2AIControl=true;window.__yoga2App='mac';"
+        if LocalServer.muted { content.addUserScript(WKUserScript(source: LocalServer.muteScript, injectionTime: .atDocumentStart, forMainFrameOnly: true)) }
         content.addUserScript(WKUserScript(source: flags + localModelsScript(), injectionTime: .atDocumentStart, forMainFrameOnly: true))
         content.addUserScript(WKUserScript(source: SpeechBridge.pageScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         content.add(speech, name: SpeechBridge.handlerName)
+        HeatBridge.mayPretend = selfTestOutput != nil
+        content.addUserScript(WKUserScript(source: HeatBridge.pageScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        content.add(heat, name: HeatBridge.handlerName)
         // The AI runs natively (LiteRT-LM on the GPU) behind window.__yoga2NativeLLM.
         content.addUserScript(WKUserScript(source: NativeLLM.pageScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         content.add(llm, name: NativeLLM.handlerName)
@@ -69,6 +74,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         webView.navigationDelegate = self
         webView.allowsBackForwardNavigationGestures = false
         speech.webView = webView
+        heat.watch(webView)
         llm.webView = webView
 
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1280, height: 820),
@@ -133,25 +139,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         let cameraToo = type == .microphone || CommandLine.arguments.contains("--camera")
         let allowed = selfTestOutput == nil || cameraToo && [AVMediaType.video, .audio].allSatisfy { kind in
             (type == .camera && kind == .audio) || (type == .microphone && kind == .video) || AVCaptureDevice.authorizationStatus(for: kind) == .authorized }
-        decisionHandler(origin.host == siteURL.host && allowed ? .grant : .deny)
+        decisionHandler(origin.host == siteURL.host && origin.port == (siteURL.port ?? 0) && allowed ? .grant : .deny)
     }
 
-    /// Links to other sites open in the browser; a file the page saves goes to the Downloads folder.
+    /// Only the app's own pages load, in a frame too (AppGuard, as the iPhone app; issue 2085). A pressed link to another site opens in the browser; a file the page saves goes to the Downloads folder.
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-        if let url = action.request.url, action.targetFrame?.isMainFrame != false, url.host != siteURL.host, ["http", "https"].contains(url.scheme ?? "") {
-            NSWorkspace.shared.open(url); return decisionHandler(.cancel)
-        }
         // A file the page saves (a photo, a course pack template: <a download>, save-file.js): WebKit only says it wants a
         // download; allowed as a page, the picture or the JSON was opened in place of the app.
-        if action.shouldPerformDownload { return decisionHandler(.download) }
-        decisionHandler(.allow)
+        guard let url = action.request.url else { return decisionHandler(.cancel) }
+        if AppGuard.stays(url, site: siteURL) { return decisionHandler(action.shouldPerformDownload ? .download : .allow) }
+        if action.navigationType == .linkActivated, AppGuard.forBrowser(url) { NSWorkspace.shared.open(url) }
+        decisionHandler(.cancel)
     }
 
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
                  for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
         // Web addresses only (issue 680), as the Windows app: never another app's scheme.
-        if let url = action.request.url, ["http", "https"].contains(url.scheme?.lowercased() ?? "") { NSWorkspace.shared.open(url) }
+        if let url = action.request.url, AppGuard.forBrowser(url) { NSWorkspace.shared.open(url) }
         return nil
     }
 

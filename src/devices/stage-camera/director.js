@@ -49,6 +49,15 @@ export function closeShot(heading = 0, fov = 35) {
   return { pos: [fx * d, 1.3, fz * d], target: [0, BODY * .52, 0], distance: d };
 }
 
+// Where she stands in the close shot, of the screen's height from its top: the top of her hair, and the soles of her feet.
+// high: another height for the top, her hands at the top of her leap at a level's end (LEAP: measured, Luna 2.27 m, 阿中 2.36, 阿橘 2.06; issue 2259).
+export const LEAP = 2.4;
+export function closeSpan(high = BODY * 1.01) {
+  const { pos: [, y, d], target } = closeShot(0, PLAY_FOV), dip = Math.atan2(y - target[1], d), half = Math.tan(PLAY_FOV * Math.PI / 360);
+  const at = h => .5 - Math.tan(Math.atan2(h - y, d) + dip) / half / 2;
+  return { head: at(high), feet: at(-BODY * .02) };
+}
+
 // The taxi ride (issue 864): behind the car and above its roof, looking along the road; yaw: the way it looks (0 = south).
 export function rideShot(yaw = 0) {
   const x = Math.sin(yaw), z = Math.cos(yaw); return { pos: [-x * 9.5, 6, -z * 9.5], target: [x * 1.5, 1.1, z * 1.5] };
@@ -60,6 +69,14 @@ export function rideShot(yaw = 0) {
 export function rowShot(fov = 35, aspect = 1, half = 1.3) {
   const t = Math.tan((fov * Math.PI) / 360), wide = aspect > 1, d = Math.max((wide ? 1.5 : 1.45) / t, half / (t * Math.min(aspect, 2)));
   return { pos: [0, 1.5, d], target: [0, wide ? 1.5 - .09 * d : 1.25 - .07 * d, 0], distance: d };
+}
+
+// Where the top of a room's name on its wall (src/venues/cosplay.js, company.js, pets.js: 3.01 m up, 2.4 m behind her) stands in rowShot, of the
+// screen's height from its top: lower on a tall narrow phone, where the camera is farther back.
+export const ROOM_NAME = Object.freeze({ y: 3.01, z: -2.4 });
+export function nameSpan(aspect) {
+  const { pos: [, y, d], target } = rowShot(PLAY_FOV, aspect), dip = Math.atan2(y - target[1], d);
+  return .5 - Math.tan(Math.atan2(ROOM_NAME.y - y, d - ROOM_NAME.z) + dip) / Math.tan(PLAY_FOV * Math.PI / 360) / 2;
 }
 
 // Where to try the close shot, in turn, when something stands between the camera and her (a house

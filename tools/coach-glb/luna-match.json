@@ -1,0 +1,122 @@
+{
+ "glb": "c4e761cb27cf9e3670861bbc58498c22871b95c5b4f790dac02b594730eccd09",
+ "pictures": {
+  "front": {
+   "file": "tools/coach-glb/luna_chin_2230/ai-front.png",
+   "sha256": "b47e281586c515f220acc8542892551625df4ac51cf7ff5d00f336b7b57761d8",
+   "corner": 16.8,
+   "corner in the picture": 13.5,
+   "degrees": 0,
+   "larger": 0.908,
+   "turn": -1.26,
+   "mirrored": true,
+   "mm": {
+    "top of the head": [
+     1.99,
+     5.67
+    ],
+    "cheeks": [
+     1.56,
+     2.78
+    ],
+    "jaw and chin": [
+     1.69,
+     2.95
+    ],
+    "eyes": [
+     2.36,
+     4.0
+    ],
+    "brows": [
+     3.65,
+     4.93
+    ],
+    "nose": [
+     3.76,
+     4.78
+    ],
+    "mouth": [
+     4.5,
+     7.25
+    ]
+   }
+  },
+  "45": {
+   "file": "tools/coach-glb/luna_chin_2230/ai-45.png",
+   "sha256": "8a0b53198e40fa07c15e1f0864e67dece95c193465d92457c8b7173281c82feb",
+   "degrees": 45,
+   "larger": 1.09,
+   "turn": -4.81,
+   "mirrored": true,
+   "mm": {
+    "top of the head": [
+     20.62,
+     37.38
+    ],
+    "back of the head": [
+     28.91,
+     34.96
+    ],
+    "brow to cheek": [
+     1.48,
+     2.64
+    ],
+    "cheek to chin": [
+     0.73,
+     1.7
+    ],
+    "under the chin": [
+     1.32,
+     2.66
+    ],
+    "eyes": [
+     4.12,
+     6.29
+    ],
+    "brows": [
+     7.01,
+     9.37
+    ],
+    "nose": [
+     3.58,
+     6.06
+    ],
+    "mouth": [
+     2.92,
+     7.96
+    ]
+   }
+  },
+  "side": {
+   "file": "tools/coach-glb/luna_chin_2230/ai-side.png",
+   "sha256": "4aec4217f84942c9b09ccbeec42d880161415818305f4b927de25db22f1049d7",
+   "degrees": 83,
+   "larger": 0.923,
+   "turn": -1.5,
+   "mirrored": true,
+   "mm": {
+    "top of the head": [
+     2.4,
+     5.6
+    ],
+    "back of the head": [
+     1.73,
+     3.38
+    ],
+    "brow to nose": [
+     1.41,
+     2.85
+    ],
+    "mouth to chin": [
+     0.96,
+     1.63
+    ],
+    "under the chin": [
+     1.22,
+     1.72
+    ]
+   }
+  }
+ },
+ "over": []
+}

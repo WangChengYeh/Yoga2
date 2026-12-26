@@ -23,7 +23,7 @@ test('sound out: a browser with no voice is not an error', () => {
   const { out } = device({});
   assert.equal(out.speech.supported, false); assert.equal(out.speech.synthesis, null);
   out.speech.cancel(); out.setMuted(true);
-  assert.deepEqual(out.diagnostics, { muted: true, music: { context: 'running', blocked: false, ran: true, tapped: true, last: null }, cheer: 'running', floor: { wanted: false, hers: false, waiting: false, music: 'none' }, speech: false });
+  assert.deepEqual(out.diagnostics, { muted: true, coachHeard: false, musicHeard: false, music: { context: 'running', blocked: false, ran: true, tapped: true, last: null }, cheer: 'running', floor: { wanted: false, hers: false, waiting: false, music: 'none' }, speech: false });
 });
 
 test('sound out: the same cheer music and the same music player are what the others get', () => {

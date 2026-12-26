@@ -2,6 +2,7 @@
 //   node scripts/run-loop-qa.mjs [--coach a.glb] [--model lite|full|heavy] [--yaw 15] [--dist 1] [--camh .25] [--w 480 --h 640] [--out dir]
 // All cases: node scripts/run-loop-qa.mjs --cases tests/loop-qa/cases.json [--only name,name] [--out test-results/loop-qa]
 // Run after `npm run build`, `node scripts/prepare-loop-qa.mjs` and, for full/heavy, `node scripts/prepare-pose-models.mjs`.
+import { closeWithTool } from './close-with-tool.mjs';
 import { freePort } from './chrome.mjs';
 import { createServer } from 'node:http';
 import { readFile, mkdir, writeFile, access } from 'node:fs/promises';
@@ -35,7 +36,8 @@ async function runCase(c, out) {
   if (coach) query.set('coach', './qa-coach.glb'); if (model) query.set('model', './qa-pose.task');
   for (const key of ['course', 'yaw', 'dist', 'camh', 'w', 'h', 'step', 'speed', 'fps']) if (c[key] !== undefined) query.set(key, String(c[key]));
   const debug = await freePort();
-  const chrome = spawn(chromePath, ['--headless=new', '--mute-audio', `--user-data-dir=${resolve(out)}/.chrome`, ...(process.env.YOGA2_GPU ? ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), `--remote-debugging-port=${debug}`, 'about:blank'], { stdio: 'ignore' });
+  const chrome = spawn(chromePath, ['--headless=new', '--mute-audio', '--js-flags=--stack-size=500', `--user-data-dir=${resolve(out)}/.chrome`, ...(process.env.YOGA2_GPU ? ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), `--remote-debugging-port=${debug}`, 'about:blank'], { stdio: 'ignore' });
+  closeWithTool(chrome);
   try {
     let tabs = []; for (let i = 0; i < 80 && !tabs.length; i++) { try { tabs = (await (await fetch(`http://127.0.0.1:${debug}/json`)).json()).filter(t => t.type === 'page'); } catch { /* starting */ } await sleep(250); }
     const ws = new WebSocket(tabs[0].webSocketDebuggerUrl); await new Promise(r => ws.onopen = r);

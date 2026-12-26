@@ -38,6 +38,8 @@ public class MainActivity extends Activity {
     private SpeechBridge speech;
     private TtsBridge tts;
     private NativeLLM llm;
+    private HeatBridge heat;
+    private RemoteBridge remote;
     /** #1658: one permission request at a time, each answered by its own code. */
     private final PermissionQueue permissions = new PermissionQueue((list, code) -> requestPermissions(list, code));
     /** Refused in this run: not asked again (a second no in a row is 「don't ask again」); the page leads to the settings. */
@@ -45,9 +47,8 @@ public class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
-        // android/test.sh starts the app with --ez selftest true (only possible over USB debugging)
-        // so its checks can read the page through the WebView inspector.
-        if (getIntent().getBooleanExtra("selftest", false)) WebView.setWebContentsDebuggingEnabled(true);
+        // What the phone tests ask of the app when they start it: the dev version only, the store's reads none of it (TestStart, #2084).
+        if (TestStart.inspect(getIntent())) WebView.setWebContentsDebuggingEnabled(true);
         webView = new AppWebView(this);   // #1663: the screen stays on only when the page asks
         setContentView(webView);
         immersive();
@@ -90,6 +91,7 @@ public class MainActivity extends Activity {
                 if (request.isForMainFrame()) runOnUiThread(permissions::clear);
                 return loader.shouldInterceptRequest(request.getUrl());
             }
+            @Override public void doUpdateVisitedHistory(WebView view, String url, boolean reload) { followBack(); }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri url = request.getUrl();
                 if (ORIGIN.equals(url.getScheme() + "://" + url.getHost())) return false;
@@ -127,10 +129,13 @@ public class MainActivity extends Activity {
 
         speech = new SpeechBridge(this, webView);
         webView.addJavascriptInterface(speech, "Yoga2SpeechNative");
+        webView.addJavascriptInterface(new SoundBridge(this, speech), "Yoga2SoundNative");
+        TestStart.turns(this, webView, getIntent());   // the dev version's tests turn the screen (#2293); empty in the store's version
+        TestSound.attach(webView, getIntent());   // the dev version's silent voice test; empty in the store's version
         tts = new TtsBridge(this, webView);
         webView.addJavascriptInterface(tts, "Yoga2TtsNative");
         // The self-test's Gemma 4 pass (scripts/android-self-test.mjs): skip the phone's own AI.
-        NativeLLM.Companion.setSkipSystem(getIntent().getBooleanExtra("noSystemAI", false));
+        NativeLLM.Companion.setSkipSystem(TestStart.skipSystemAI(getIntent()));
         llm = new NativeLLM(this, webView);
         webView.addJavascriptInterface(llm, "Yoga2LLMNative");
         // Files the page saves (debug pack, course pack) go to the phone's 下載 folder.
@@ -139,15 +144,22 @@ public class MainActivity extends Activity {
         webView.addJavascriptInterface(new SettingsBridge(this), "Yoga2SettingsNative");
         // #1663: the screen stays on only while a lesson or a show plays (the page's wake lock), not all the time.
         webView.addJavascriptInterface(new AwakeBridge(this), "Yoga2AwakeNative");
+        // #2262: how hot the phone is, so the page does less before it gets slow (heat-shim.js, the 'app-heat' event).
+        heat = new HeatBridge(this, webView);
+        webView.addJavascriptInterface(heat, "Yoga2HeatNative");
+        // #2271: 「讓 AI 操作」, a small server on the phone's Wi-Fi; off until the person turns it on in the menu (docs/REMOTE.md).
+        remote = new RemoteBridge(this, webView, TestStart.cloudHost(getIntent()));
+        webView.addJavascriptInterface(remote, "Yoga2RemoteNative");
         // __yoga2LLMPicks: this app has a picker for a model file on the phone (NativeLLM.kt "pick"; llm-shim.js offers it only then).
         String flags = "window.__yoga2AIControl=true;window.__yoga2App='android';window.__yoga2LLMPicks=true;";
         // #1657: one way on every WebView: the page's first script (AppHead), so the page knows it is the app before any of
         // its code runs. Before, a WebView without document-start scripts (#1637) got them as the page started, sometimes
         // after src/app.js, and the app then offered the web version's host features.
-        appScript = (flags + nonNull(asset("speech-shim.js")) + nonNull(asset("tts-shim.js")) + nonNull(asset("llm-shim.js")) + nonNull(asset("wakelock-shim.js"))).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        // fresh(): #2271, a page has begun, so what an AI asked the one before is answered 「loading」 at once (RemoteBridge).
+        appScript = ("window.Yoga2RemoteNative.fresh();" + flags + nonNull(asset("speech-shim.js")) + nonNull(asset("tts-shim.js")) + nonNull(asset("llm-shim.js")) + nonNull(asset("wakelock-shim.js")) + nonNull(asset("heat-shim.js"))).getBytes(java.nio.charset.StandardCharsets.UTF_8);
         // #1581: nothing asked for at the start; the page asks when the person starts a lesson or taps the camera or
         // microphone (onPermissionRequest above, src/flow/default-media.js), and a refusal leads to the settings (SettingsBridge).
-        webView.loadUrl(ORIGIN + "/" + (getIntent().getStringExtra("query") == null ? "" : getIntent().getStringExtra("query")));
+        webView.loadUrl(ORIGIN + "/" + TestStart.query(getIntent()));
     }
 
     /** An asset as text; null when it is not there. */
@@ -210,10 +222,20 @@ public class MainActivity extends Activity {
     }
 
     @Override public void onWindowFocusChanged(boolean focus) { super.onWindowFocusChanged(focus); if (focus) immersive(); }
-    @Override public void onBackPressed() { if (webView.canGoBack()) webView.goBack(); else super.onBackPressed(); }
+    @Override public void onBackPressed() { if (webView.canGoBack()) webView.goBack(); else super.onBackPressed(); }   // Android 12 to 15
+    // Android 16 and later does not call onBackPressed in an app made for it (targetSdk 36): back left the app also where the page had
+    // a page before. It asks who registered instead, so the app does while there is one; with none, back leaves by Android's own way.
+    private Object backToPage;
+    private void followBack() {
+        if (android.os.Build.VERSION.SDK_INT < 36 || webView.canGoBack() == (backToPage != null)) return;
+        if (backToPage == null) {
+            android.window.OnBackInvokedCallback back = () -> { if (webView.canGoBack()) webView.goBack(); };
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, back); backToPage = back;
+        } else { getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback((android.window.OnBackInvokedCallback) backToPage); backToPage = null; }
+    }
     @Override protected void onPause() { super.onPause(); speech.pause(); webView.onPause(); }
     @Override protected void onResume() { super.onResume(); webView.onResume(); speech.resume(); }
-    @Override protected void onStart() { super.onStart(); llm.back(); }
-    @Override protected void onStop() { super.onStop(); llm.leaving(); }
-    @Override protected void onDestroy() { permissions.clear(); speech.release(); tts.release(); llm.release(); webView.destroy(); super.onDestroy(); }
+    @Override protected void onStart() { super.onStart(); llm.back(); remote.front(); }
+    @Override protected void onStop() { super.onStop(); llm.leaving(); remote.back(); }
+    @Override protected void onDestroy() { permissions.clear(); speech.release(); tts.release(); llm.release(); remote.release(); heat.release(); webView.destroy(); super.onDestroy(); }
 }

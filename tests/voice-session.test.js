@@ -1,4 +1,5 @@
 import {sentenceMs,SPEECH_SETTLE_MS,speechMs} from '../src/devices/sound-out/speaker.js';
+import { classifyUtterance } from '../src/coach/talk/voice-intents.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { toldToSay } from '../src/devices/mic/echo.js';
@@ -278,6 +279,11 @@ test('reconnect failure stays visible and cancels automatic course resumption',(
 test('continuous noise (hums, one sound repeated) is dropped: it neither reaches the AI nor stops the coach', () => {
   for (const t of ['嗯嗯嗯', '啊啊啊啊', '的的的的', '嗯啊嗯啊嗯啊', '……', '嗯嗯啊對啊嗯', '哈哈哈']) assert.equal(isNoise(t), true, t);
   for (const t of ['好', '對', '暫停', '慢一點', '嗯，慢一點', '太快了我跟不上', 'ok']) assert.equal(isNoise(t), false, t);
+  for (const t of ['等等等', '等等等等等等']) assert.equal(isNoise(t), false, `issue 2150: ${t} is to wait`);
+  for (const t of ['停停停', '痛痛痛', '好痛好痛好痛', '救命救命救命', '不要不要不要', '喘喘喘']) assert.equal(isNoise(t), false, `issue 2381: ${t} has to stop the course`);
+  for (const t of ['抽筋抽筋抽筋', '胸悶胸悶胸悶', '想吐想吐想吐', '好累好累好累', '受傷受傷受傷', '休息休息休息', '救我救我救我', '啊啊啊啊啊啊救我']) assert.equal(isNoise(t), false, `issue 2381: ${t} is a word, said again`);
+  for (const t of ['對對對', '好好好', '是是是']) assert.equal(isNoise(t), false, `issue 2426: ${t} is an answer`);
+  for (const t of ['的啊的啊的啊', '汪汪汪']) assert.equal(isNoise(t), true, t);
   const h = harness();
   h.session.acceptText('嗯嗯嗯嗯', { source: 'recognition' }); assert.equal(h.texts.length, 0);
   h.session.acceptText('慢一點', { source: 'recognition' }); assert.deepEqual(h.texts, ['慢一點']);
@@ -464,6 +470,15 @@ test('issue 1842: with no reading of the mouth to tell by, what is heard is look
   const h = harness({ mouthOpen: () => false, mouthUnseen: () => true, onText: text => { h.texts.push(text); return text === '暫停' ? '好。' : new Promise(() => {}); }, holdWhileThinking: () => false });
   h.session.enable(); h.instances.at(-1).result('腰有點緊'); assert.deepEqual(h.texts, [], 'not in the lesson'); h.session.acceptText('腰有點緊'); h.instances.at(-1).result('暫停');
   assert.deepEqual(h.texts, ['腰有點緊', '暫停']); h.instances.at(-1).result('繼續'); assert.deepEqual(h.texts, ['腰有點緊', '暫停'], 'nor while she speaks'); h.session.stop();
+});
+test('issue 2366: no mouth seen moving: while she thinks a word to stop counts, whole and not by half; no other word, and none when she does not think', () => {
+  const stops = text => ['pause'].includes(classifyUtterance(text)), h = harness({ mouthOpen: () => false, mouthUnseen: () => false, stops, onText: text => { h.texts.push(text); return stops(text) ? '好。' : new Promise(() => {}); }, holdWhileThinking: () => false });
+  h.session.enable(); h.instances.at(-1).result('暫停'); assert.deepEqual(h.texts, [], 'not in the lesson');
+  for (const words of ['暫停', '停', '停下來', '等一下', '我不舒服', '膝蓋好痛', '頭暈']) {
+    h.texts.length = 0; h.session.acceptText('腰有點緊'); assert.ok(h.session.thinking); h.instances.at(-1).result('慢一點'); h.instances.at(-1).result(words, .9, false); assert.deepEqual(h.texts, ['腰有點緊']);
+    h.instances.at(-1).result(words); assert.deepEqual(h.texts, ['腰有點緊', words]); assert.equal(h.session.thinking, false);
+  }
+  h.session.stop();
 });
 test('issue 1445: a correction cut by what was only noise is not said again from here: it comes by itself while it is still true', () => {
   for (const [kind, times] of [['guidance', 2], ['correction', 1]]) {

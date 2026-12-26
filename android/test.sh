@@ -1,13 +1,18 @@
 #!/bin/sh
-# Installs the packed APK on the connected phone or emulator and runs the app's checks.
-#   android/test.sh [path/to/app.apk]
+# Installs the packed dev version (android/package.sh --dev) on the connected phone or emulator and runs the app's checks.
+#   android/test.sh [path/to/Yoga2-X.Y.Z-android-dev.apk]
 # Two passes on a phone with Gemini Nano: the app's own choice, then Gemma 4 (noSystemAI).
 set -e
 cd "$(dirname "$0")/.."
 ADB=${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools/adb
-APK=${1:-$(ls -t android/build/out/*.apk | head -1)}
-# YOGA2_DEV=1: the dev version (android/package.sh --dev), installed beside the signed one.
-PKG=io.github.wangchengyeh.yoga2${YOGA2_DEV:+.dev}
+# This checkout's version, never just the newest file there (#2429): the last one built could be of an older version.
+VERSION=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' package.json | head -1)
+APK=${1:-android/build/out/Yoga2-$VERSION-android-dev.apk}
+[ -f "$APK" ] || { echo "No $APK: android/package.sh --dev, then this again" >&2; exit 1; }
+# Always the dev version, installed beside the signed one: the store's version takes nothing from a test that starts it, so its
+# page cannot be inspected (#2084). The same code; TestStart (android/app/src/debug and release) is what differs, and the key.
+case "$APK" in *-android-dev.apk) ;; *) echo "The tests need the dev version: android/package.sh --dev, then this again (not ${APK:-an APK: none is here})" >&2; exit 1 ;; esac
+PKG=io.github.wangchengyeh.yoga2.dev
 "$ADB" wait-for-device
 echo "Installing $APK"; SAID=$("$ADB" install -r "$APK" 2>&1) || { echo "FAIL: not installed, nothing tested: $SAID"; exit 1; }; echo "$SAID" | tail -1
 # Some phones (ColorOS) refuse pm grant over USB; that is fine when the person already allowed them.
@@ -26,6 +31,8 @@ echo "$NOW of $MAX" > test-results/android/volume-before.txt
 export YOGA2_ADB="$ADB" YOGA2_QUIET_VOLUME=$(( MAX * TEST_PERCENT / 100 )) YOGA2_MEASURE_VOLUME=$(( MAX * ${MEASURE_VOLUME:-40} / 100 ))
 if [ "$TEST_PERCENT" != 0 ]; then echo "${MEASURE_VOLUME:-40} % only while measuring the speaker"; else echo "Night: silent, the speaker checks are skipped"; fi
 run() { # $1: report name, $2: --ez noSystemAI true|false
+  # Asked again at each pass: the night may have come since the first.
+  node scripts/silent-page.mjs 2>/dev/null || "$ADB" shell "$(yoga2_set_volume 0)" >/dev/null 2>&1 || true
   "$ADB" shell am force-stop $PKG
   "$ADB" shell am start -n $PKG/io.github.wangchengyeh.yoga2.MainActivity --ez selftest true --ez noSystemAI $2 >/dev/null
   sleep 3
@@ -36,6 +43,7 @@ run() { # $1: report name, $2: --ez noSystemAI true|false
   done
   "$ADB" forward tcp:9333 localabstract:webview_devtools_remote_$PID >/dev/null
   node scripts/android-self-test.mjs 9333 "$PWD/test-results/android/$1.json"; C=$?
+  [ $C -ne 3 ] || "$ADB" shell am force-stop $PKG || true   # the night came: closed before the volume goes back
   "$ADB" forward --remove tcp:9333 || true
   return $C
 }

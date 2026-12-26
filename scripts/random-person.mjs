@@ -7,12 +7,14 @@
 //   node scripts/random-person.mjs --again test-results/random/<seed>            the same walk again (what is not there is left out)
 //   node scripts/random-person.mjs --issue test-results/random/<seed> --step N --title 「…」 --say 「…」   Claude has judged: an issue
 // Writes test-results/random/<seed>/: walk.json (every step), photos, sheet-N.jpg (twelve photos each, with their steps).
+import { closeWithTool } from './close-with-tool.mjs';
 import { createServer } from 'node:http';
 import { spawn, execFileSync } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { extname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { findChrome, freePort } from './chrome.mjs';
+import { SILENT_PAGE } from './silent-page.mjs';
 import { choose, dice } from './random-person/choose.mjs';
 import { COACHES } from '../src/coach/model/coaches.js';
 
@@ -29,7 +31,8 @@ const server = arg('url') ? null : createServer(async (q, r) => { let path = dec
 if (server) await new Promise(ok => server.listen(0, '127.0.0.1', ok));
 const url = arg('url') || `http://127.0.0.1:${server.address().port}/`, chrome = findChrome(); if (!chrome) { console.error('Set CHROMIUM_BIN to an installed Chrome/Chromium.'); process.exit(2); }
 const profile = await mkdtemp(join(tmpdir(), 'yoga2-random-')), debug = await freePort();
-const browser = spawn(chrome, ['--headless=new', `--user-data-dir=${profile}`, `--remote-debugging-port=${debug}`, '--no-first-run', '--mute-audio', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', ...(process.platform === 'darwin' ? ['--use-angle=metal', '--enable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), 'about:blank'], { stdio: 'ignore' });
+const browser = spawn(chrome, ['--headless=new', `--user-data-dir=${profile}`, `--remote-debugging-port=${debug}`, '--no-first-run', '--mute-audio', '--js-flags=--stack-size=500', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', ...(process.platform === 'darwin' ? ['--use-angle=metal', '--enable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), 'about:blank'], { stdio: 'ignore' });
+closeWithTool(browser);
 // Who the coach is: another one at each walk, by a dice of its own (issue 914: every check had only Luna).
 const coach = COACHES.find(c => c.id === (again ? again.coach || 'luna' : arg('coach', COACHES[Math.floor(dice(seed + 914)() * COACHES.length)].id))); if (!coach) { console.error('--coach: ' + COACHES.map(c => c.id).join(', ')); process.exit(2); }
 const walk = { seed, coach: coach.id, size: `${W}x${H}`, url: arg('url') || 'local', version: JSON.parse(await readFile('version.json', 'utf8')).version, startedAt: new Date().toISOString(), steps: [], found: [] };
@@ -48,8 +51,8 @@ try {
   const tap = async (x, y) => { await touch('touchStart', [[x, y]]); await sleep(70); await touch('touchEnd', []); };
   for (const d of ['Page', 'Runtime', 'Network']) await send(`${d}.enable`);
   // No report is sent and no AI model is downloaded.
-  await send('Network.setBlockedURLs', { urls: ['*api.github.com*', '*trycloudflare*', '*huggingface*', '*.litertlm*'] });
-  await send('Page.addScriptToEvaluateOnNewDocument', { source: await readFile(new URL('./random-person/in-page.js', import.meta.url), 'utf8') });
+  await send('Network.setBlockedURLs', { urls: ['*api.github.com*', '*report-url*', '*trycloudflare*', '*ngrok*', '*huggingface*', '*.litertlm*'] });
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: SILENT_PAGE }); await send('Page.addScriptToEvaluateOnNewDocument', { source: await readFile(new URL('./random-person/in-page.js', import.meta.url), 'utf8') });
   await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1.5, mobile: true }); await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
   const ready = async (ms, why) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await page(`return Boolean(window.__yoga2Levels && document.getElementById('loading')?.hidden)`)) return true; } catch { /* between two pages */ } await sleep(300); } found(`${why}：載入超過 ${ms / 1000} 秒`); return false; };
   await send('Page.navigate', { url }); await ready(90000, '打開網頁');

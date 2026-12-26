@@ -37,6 +37,7 @@ struct PracticeView: UIViewRepresentable {
         // does not provide it, so the app supplies it from iOS speech recognition.
         // Before the page runs: AI control on, the local model list, speech recognition from iOS.
         let flags = "window.__yoga2AIControl=true;window.__yoga2App='ios';"
+        if selfTestName != nil && LocalServer.muted { controller.addUserScript(WKUserScript(source: LocalServer.muteScript, injectionTime: .atDocumentStart, forMainFrameOnly: true)) }
         controller.addUserScript(WKUserScript(source: flags + LocalServer.localModelsScript(in: localModelFolder), injectionTime: .atDocumentStart, forMainFrameOnly: true))
         controller.addUserScript(WKUserScript(source: SpeechBridge.pageScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         controller.add(context.coordinator.speech, name: SpeechBridge.handlerName)
@@ -53,6 +54,11 @@ struct PracticeView: UIViewRepresentable {
         controller.add(context.coordinator.llm, name: NativeLLM.handlerName)
         // A lesson or a show plays: the screen stays on (src/devices/display/awake.js).
         controller.add(context.coordinator.awake, name: AwakeBridge.handlerName)
+        HeatBridge.mayPretend = takesTestArguments; SoundSession.mayPretend = takesTestArguments
+        controller.addUserScript(WKUserScript(source: HeatBridge.pageScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        controller.add(context.coordinator.heat, name: HeatBridge.handlerName)
+        // An AI the person lets in works the app over the Wi-Fi (issue 2271): off until the person turns it on in the menu.
+        controller.addScriptMessageHandler(context.coordinator.remote, contentWorld: .page, name: RemoteServer.handlerName)
         // A refused camera or microphone: the app's page in Settings (src/devices/platform/permission-help.js, #1588).
         controller.add(context.coordinator.settings, name: SettingsBridge.handlerName)
         // Files the page saves (debug pack, course pack): WebKit in an app cannot download them.
@@ -60,6 +66,9 @@ struct PracticeView: UIViewRepresentable {
         controller.addScriptMessageHandler(context.coordinator.serverCheck, contentWorld: .page, name: ServerBridge.handlerName)
 
         let webView = WKWebView(frame: .zero, configuration: configuration)
+        context.coordinator.heat.watch(webView)
+        context.coordinator.remote.isPage = { $0.securityOrigin.host == practiceURL.host && $0.securityOrigin.port == (practiceURL.port ?? 0) }
+        context.coordinator.remote.watch(webView)
         // The phone's text size changed while the app is open: the page follows at once (#1598).
         context.coordinator.textSize = NotificationCenter.default.addObserver(forName: UIContentSizeCategory.didChangeNotification, object: nil, queue: .main) { [weak webView] _ in
             webView?.evaluateJavaScript(TextSize.script, completionHandler: nil)
@@ -67,7 +76,7 @@ struct PracticeView: UIViewRepresentable {
         webView.uiDelegate = context.coordinator
         webView.navigationDelegate = context.coordinator
         webView.allowsBackForwardNavigationGestures = false
-        webView.scrollView.contentInsetAdjustmentBehavior = .automatic
+        webView.scrollView.contentInsetAdjustmentBehavior = .never // the page keeps clear of the home bar itself (env(safe-area-inset-bottom)); with both, an empty strip stood under it
         // Safari's Web Inspector: test builds only; a store build (ios/package.sh --store: STORE) cannot be inspected (#1577).
         #if !STORE
         if #available(iOS 16.4, *) { webView.isInspectable = true }
@@ -75,7 +84,8 @@ struct PracticeView: UIViewRepresentable {
         context.coordinator.speech.webView = webView
         context.coordinator.llm.webView = webView
         context.coordinator.files.webView = webView
-        Coordinator.configureAudio()
+        SoundSession.shared.onCall = { [weak speech = context.coordinator.speech] on in if on { speech?.microphoneOff() } } // the call goes first
+        SoundSession.shared.begin(webView)
         let coordinator = context.coordinator
         if let web = packedWeb {
             // Offline: everything comes from inside the app.
@@ -108,6 +118,8 @@ struct PracticeView: UIViewRepresentable {
         let speech = SpeechBridge()
         let llm = NativeLLM(folder: localModelFolder)
         let awake = AwakeBridge()
+        let heat = HeatBridge() // how hot the phone is, for the page (issue 2262)
+        let remote = RemoteServer() // an AI works the app (issue 2271)
         let settings = SettingsBridge()
         let files = SaveFileBridge()
         let serverCheck = ServerBridge()
@@ -126,13 +138,6 @@ struct PracticeView: UIViewRepresentable {
             }
         }
 
-        /// Recording (speech recognition) and the coach's voice at the same time, through the speaker.
-        static func configureAudio() {
-            let session = AVAudioSession.sharedInstance()
-            try? session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothA2DP, .mixWithOthers])
-            try? session.setActive(true)
-        }
-
         // Camera and microphone for the practice site only; iOS still asks the person once.
         func webView(_ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin,
                      initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType,
@@ -143,10 +148,8 @@ struct PracticeView: UIViewRepresentable {
         func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
                      decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
             guard let url = action.request.url else { return decisionHandler(.cancel) }
-            if (url.host == practiceURL.host && url.port == practiceURL.port) || url.scheme == "about" || url.scheme == "blob" || url.scheme == "data" {
-                return decisionHandler(.allow)
-            }
-            if action.navigationType == .linkActivated { UIApplication.shared.open(url) }
+            if AppGuard.stays(url, site: practiceURL) { return decisionHandler(.allow) }
+            if action.navigationType == .linkActivated, AppGuard.forBrowser(url) { UIApplication.shared.open(url) }
             decisionHandler(.cancel)
         }
 
@@ -154,7 +157,7 @@ struct PracticeView: UIViewRepresentable {
         // Windows app does the same), never another app's scheme.
         func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
                      for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
-            if let url = action.request.url, ["http", "https"].contains(url.scheme?.lowercased() ?? "") { UIApplication.shared.open(url) }
+            if let url = action.request.url, AppGuard.forBrowser(url) { UIApplication.shared.open(url) }
             return nil
         }
 

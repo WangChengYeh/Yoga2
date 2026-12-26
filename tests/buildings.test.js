@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { tempDir } from './helpers/temp-dir.js';
 import { readFileSync, readdirSync } from 'node:fs';
 import { SHOWS } from '../src/levels/index.js';
+import { reachesFor } from './helpers/building-reach.js';
 import { checkStory } from './helpers/story-check.js';
 import { checkPlay } from './helpers/play-check.js';
 import { story, at, fillKeys } from '../src/show-kit/story.js';
@@ -15,13 +16,20 @@ test('every show written with show-kit/story.js can be seen and followed on an u
 // A merged building is on the live site at once: it brings its own shapes and sound, and reaches for nothing outside.
 test('a building, its place and its show fetch nothing, store nothing and run nothing of their own', () => {
   const ours = new Set(['arena', 'gym', 'house', 'ring', 'shore', 'street', 'athlete', 'beach', 'fighter', 'workout', 'wrestle', 'yoga', 'hall', 'index', 'kit', 'chapters', 'beach-1', 'gym-1', 'hall-1', 'house-1', 'ring-1', 'stadium-1', 'street-1', 'tower', 'ocean', 'pets']); // pets: the app's own 寵物店 (issue 1220) shows the kit's animals
-  for (const dir of ['buildings', 'venues', 'shows', 'levels']) for (const f of readdirSync(new URL(`../src/${dir}/`, import.meta.url)).filter(f => f.endsWith('.js') && !ours.has(f.slice(0, -3)))) {
-    const text = readFileSync(new URL(`../src/${dir}/${f}`, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1')
-      .replace(/'window'/g, "'glass'"); // a play may call a thing that happened 'window' (its guide does): a word, not the browser's window
-    const found = text.match(/https?:|\bfetch\b|XMLHttpRequest|WebSocket|EventSource|sendBeacon|\bnavigator\b|\blocalStorage\b|sessionStorage|indexedDB|\bcookie\b|\beval\b|\bFunction\s*\(|\bimport\s*\(|\bwindow\b|globalThis|\blocation\b|innerHTML|setInterval|setTimeout|\bparent\b|\bpostMessage\b/);
-    assert.equal(found, null, `src/${dir}/${f}: 「${found?.[0]}」 is not for a building`);
-    for (const [, from] of text.matchAll(/from\s+'([^']+)'/g)) assert.match(from, /^three$|^three\/addons\/|^\.\/kit\.js|^\.\.\/show-kit\/(story|play|poses|place|dispose|name)\.js/, `src/${dir}/${f} imports ${from}`);
+  let seen = 0;
+  for (const dir of ['buildings', 'venues', 'shows', 'levels']) for (const f of readdirSync(new URL(`../src/${dir}/`, import.meta.url), { recursive: true }).filter(f => f.endsWith('.js') && !ours.has(f.split(/[\\/]/)[0].replace(/\.js$/, '')))) {
+    seen++; assert.deepEqual(reachesFor(readFileSync(new URL(`../src/${dir}/${f}`, import.meta.url), 'utf8')), [], `src/${dir}/${f}: not for a building`);
   }
+  assert.ok(seen > 10);
+});
+test('issue 2440: each way round the list is seen: another name of the window, a picture\'s address, three\'s loaders, a door to the program', () => {
+  for (const bad of ["self.fetch('/x')", 'top.x()', 'new Image()', "document.title='x'", "export * from 'https://a.b/c.js'", "import './other.js'", "import { FileLoader } from 'three'", "import * as THREE from 'three'; new THREE.TextureLoader()", "import * as THREE from 'three'; new THREE['Texture' + 'Loader']()", "import * as THREE from 'three'; const { ImageLoader } = THREE", "(() => 1).constructor('x')()", "[]['constructor']", "const a = '//a.b/c.png'", 'const a = `https://a.b/${1}`', "import('three')", 'import.meta.url', 'requestAnimationFrame(() => {})', 'new Worker("x")', "import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'"]) assert.notDeepEqual(reachesFor(bad), [], bad);
+  for (const good of ["import * as THREE from 'three'; import { box } from './kit.js?v=0.20.1'; export const a = new THREE.Mesh(box(1), 2), b = Math.sin(1), c = 'window', d = { fetch: 1 }.fetch;", "export const talk = '左邊 // 右邊';"]) assert.deepEqual(reachesFor(good), [], good);
+});
+test('issue 2507: the example building of every interface passes the same list (the slow test puts each on the map, only after a merge)', () => {
+  const from = new URL('./fixtures/building-api/', import.meta.url); let seen = 0;
+  for (const f of readdirSync(from, { recursive: true }).filter(f => f.endsWith('.js'))) { seen++; assert.deepEqual(reachesFor(readFileSync(new URL(f.replaceAll('\\', '/'), from), 'utf8')), [], f); }
+  assert.ok(seen >= 40);
 });
 test('a story: what a key does not say stays, turns go the short way, a mistake is told in words', async () => {
   const k = fillKeys([at(0, 'stand', { x: 1, face: 170 }), at(1, 'wave'), at(2, 'stand', { face: -170 })]);

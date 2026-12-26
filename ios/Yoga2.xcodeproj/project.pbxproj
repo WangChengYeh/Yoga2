@@ -9,14 +9,23 @@
 /* Begin PBXBuildFile section */
 		A10000000000000000000001 /* Yoga2App.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000001 /* Yoga2App.swift */; };
 		A10000000000000000000002 /* PracticeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000002 /* PracticeView.swift */; };
+		A100000000000000000000C2 /* RemoteServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A200000000000000000000C2 /* RemoteServer.swift */; };
+		A100000000000000000000C3 /* CloudLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = A200000000000000000000C3 /* CloudLink.swift */; };
+		A100000000000000000000C5 /* SoundSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = A200000000000000000000C5 /* SoundSession.swift */; };
+		A100000000000000000000C6 /* PhoneCertificate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A200000000000000000000C6 /* PhoneCertificate.swift */; };
+		A100000000000000000000C1 /* RemoteGuard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A200000000000000000000C1 /* RemoteGuard.swift */; };
+		A100000000000000000000B1 /* AudioGuard.m in Sources */ = {isa = PBXBuildFile; fileRef = A200000000000000000000B1 /* AudioGuard.m */; };
 		A10000000000000000000003 /* SpeechBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000003 /* SpeechBridge.swift */; };
 		A1000000000000000000000A /* SelfTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000A /* SelfTest.swift */; };
+		A100000000000000000000B4 /* HeatBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A200000000000000000000B4 /* HeatBridge.swift */; };
 		A1000000000000000000000B /* LocalServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000B /* LocalServer.swift */; };
+		A100000000000000000000A1 /* AppGuard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A200000000000000000000A1 /* AppGuard.swift */; };
 		A1000000000000000000001F /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000001F /* PrivacyInfo.xcprivacy */; };
 		A1000000000000000000000C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000C /* Assets.xcassets */; };
 		A1000000000000000000000D /* NativeLLM.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000D /* NativeLLM.swift */; };
 		A10000000000000000000010 /* SystemLLM.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000010 /* SystemLLM.swift */; };
 		A1000000000000000000000E /* llm-shim.js in Resources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000E /* llm-shim.js */; };
+		A100000000000000000000A2 /* llm-models.json in Resources */ = {isa = PBXBuildFile; fileRef = A200000000000000000000A2 /* llm-models.json */; };
 		A10000000000000000000021 /* speech-shim.js in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000021 /* speech-shim.js */; };
 		A1000000000000000000000F /* LiteRTLM in Frameworks */ = {isa = PBXBuildFile; productRef = AA0000000000000000000002 /* LiteRTLM */; };
 /* End PBXBuildFile section */
@@ -24,15 +33,26 @@
 /* Begin PBXFileReference section */
 		A20000000000000000000001 /* Yoga2App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Yoga2App.swift; sourceTree = "<group>"; };
 		A20000000000000000000002 /* PracticeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PracticeView.swift; sourceTree = "<group>"; };
+		A200000000000000000000C2 /* RemoteServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteServer.swift; sourceTree = "<group>"; };
+		A200000000000000000000C3 /* CloudLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudLink.swift; sourceTree = "<group>"; };
+		A200000000000000000000C5 /* SoundSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundSession.swift; sourceTree = "<group>"; };
+		A200000000000000000000C6 /* PhoneCertificate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneCertificate.swift; sourceTree = "<group>"; };
+		A200000000000000000000C1 /* RemoteGuard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteGuard.swift; sourceTree = "<group>"; };
+		A200000000000000000000B1 /* AudioGuard.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = AudioGuard.m; sourceTree = "<group>"; };
+		A200000000000000000000B2 /* AudioGuard.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = AudioGuard.h; sourceTree = "<group>"; };
+		A200000000000000000000B3 /* Yoga2-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Yoga2-Bridging-Header.h"; sourceTree = "<group>"; };
 		A20000000000000000000003 /* SpeechBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechBridge.swift; sourceTree = "<group>"; };
 		A20000000000000000000009 /* Yoga2.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Yoga2.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A2000000000000000000000A /* SelfTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelfTest.swift; sourceTree = "<group>"; };
+		A200000000000000000000B4 /* HeatBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HeatBridge.swift; path = ../../mac/Yoga2/HeatBridge.swift; sourceTree = "<group>"; };
 		A2000000000000000000000B /* LocalServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LocalServer.swift; path = ../../mac/Yoga2/LocalServer.swift; sourceTree = "<group>"; };
+		A200000000000000000000A1 /* AppGuard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppGuard.swift; path = ../../mac/Yoga2/AppGuard.swift; sourceTree = "<group>"; };
 		A2000000000000000000001F /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		A2000000000000000000000C /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A2000000000000000000000D /* NativeLLM.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = NativeLLM.swift; path = ../../mac/Yoga2/NativeLLM.swift; sourceTree = "<group>"; };
 		A20000000000000000000010 /* SystemLLM.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SystemLLM.swift; path = ../../mac/Yoga2/SystemLLM.swift; sourceTree = "<group>"; };
 		A2000000000000000000000E /* llm-shim.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = "llm-shim.js"; path = "../../android/app/src/main/assets/llm-shim.js"; sourceTree = "<group>"; };
+		A200000000000000000000A2 /* llm-models.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = "llm-models.json"; path = "../../src/devices/ai/llm-models.json"; sourceTree = "<group>"; };
 		A20000000000000000000021 /* speech-shim.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = "speech-shim.js"; path = "../../android/app/src/main/assets/speech-shim.js"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -61,11 +81,22 @@
 			children = (
 				A20000000000000000000001 /* Yoga2App.swift */,
 				A20000000000000000000002 /* PracticeView.swift */,
+				A200000000000000000000C2 /* RemoteServer.swift */,
+				A200000000000000000000C3 /* CloudLink.swift */,
+				A200000000000000000000C5 /* SoundSession.swift */,
+				A200000000000000000000C6 /* PhoneCertificate.swift */,
+				A200000000000000000000C1 /* RemoteGuard.swift */,
 				A20000000000000000000003 /* SpeechBridge.swift */,
+				A200000000000000000000B1 /* AudioGuard.m */,
+				A200000000000000000000B2 /* AudioGuard.h */,
+				A200000000000000000000B3 /* Yoga2-Bridging-Header.h */,
 				A2000000000000000000000B /* LocalServer.swift */,
+				A200000000000000000000B4 /* HeatBridge.swift */,
+				A200000000000000000000A1 /* AppGuard.swift */,
 				A2000000000000000000000D /* NativeLLM.swift */,
 				A20000000000000000000010 /* SystemLLM.swift */,
 				A2000000000000000000000E /* llm-shim.js */,
+				A200000000000000000000A2 /* llm-models.json */,
 				A20000000000000000000021 /* speech-shim.js */,
 				A2000000000000000000000A /* SelfTest.swift */,
 				A2000000000000000000000C /* Assets.xcassets */,
@@ -145,6 +176,7 @@
 				A1000000000000000000000C /* Assets.xcassets in Resources */,
 				A1000000000000000000001F /* PrivacyInfo.xcprivacy in Resources */,
 				A1000000000000000000000E /* llm-shim.js in Resources */,
+				A100000000000000000000A2 /* llm-models.json in Resources */,
 				A10000000000000000000021 /* speech-shim.js in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -158,8 +190,16 @@
 			files = (
 				A10000000000000000000001 /* Yoga2App.swift in Sources */,
 				A10000000000000000000002 /* PracticeView.swift in Sources */,
+				A100000000000000000000C2 /* RemoteServer.swift in Sources */,
+				A100000000000000000000C3 /* CloudLink.swift in Sources */,
+				A100000000000000000000C5 /* SoundSession.swift in Sources */,
+				A100000000000000000000C6 /* PhoneCertificate.swift in Sources */,
+				A100000000000000000000C1 /* RemoteGuard.swift in Sources */,
 				A10000000000000000000003 /* SpeechBridge.swift in Sources */,
+				A100000000000000000000B1 /* AudioGuard.m in Sources */,
 				A1000000000000000000000B /* LocalServer.swift in Sources */,
+				A100000000000000000000B4 /* HeatBridge.swift in Sources */,
+				A100000000000000000000A1 /* AppGuard.swift in Sources */,
 				A1000000000000000000000A /* SelfTest.swift in Sources */,
 				A1000000000000000000000D /* NativeLLM.swift in Sources */,
 				A10000000000000000000010 /* SystemLLM.swift in Sources */,
@@ -211,7 +251,8 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "Yoga 3D City";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
-				INFOPLIST_KEY_NSCameraUsageDescription = "練習時用相機看你的姿勢，畫面只在手機上處理。";
+				INFOPLIST_KEY_NSCameraUsageDescription = "練習時用相機看你的姿勢，畫面在手機上處理。只有你自己打開「讓 AI 操作」並同意後，才會給你連上的 AI。";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "你打開「讓 AI 操作」後，同一個 Wi-Fi 裡、有 key 的 AI 才能操作這個 App。";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "用說的操作練習室，例如「暫停」「慢兩倍」。";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "把你在城市裡拍的照片存進相簿，不會讀取其他照片。";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "把你說的話轉成文字，用來操作練習室。";
@@ -230,9 +271,10 @@
 					"-weak_framework",
 					FoundationModels,
 				);
-				MARKETING_VERSION = 0.20.33;
+				MARKETING_VERSION = 0.20.77;
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.wangchengyeh.yoga2;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_OBJC_BRIDGING_HEADER = "Yoga2/Yoga2-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
 			};
@@ -249,7 +291,8 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "Yoga 3D City";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
-				INFOPLIST_KEY_NSCameraUsageDescription = "練習時用相機看你的姿勢，畫面只在手機上處理。";
+				INFOPLIST_KEY_NSCameraUsageDescription = "練習時用相機看你的姿勢，畫面在手機上處理。只有你自己打開「讓 AI 操作」並同意後，才會給你連上的 AI。";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "你打開「讓 AI 操作」後，同一個 Wi-Fi 裡、有 key 的 AI 才能操作這個 App。";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "用說的操作練習室，例如「暫停」「慢兩倍」。";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "把你在城市裡拍的照片存進相簿，不會讀取其他照片。";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "把你說的話轉成文字，用來操作練習室。";
@@ -268,9 +311,10 @@
 					"-weak_framework",
 					FoundationModels,
 				);
-				MARKETING_VERSION = 0.20.33;
+				MARKETING_VERSION = 0.20.77;
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.wangchengyeh.yoga2;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_OBJC_BRIDGING_HEADER = "Yoga2/Yoga2-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
 			};

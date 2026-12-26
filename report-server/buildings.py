@@ -7,6 +7,8 @@ building.zip and state.json beside the request (scripts/building-pack.mjs); the 
     GET  /api/building/<id>       {"state": "queued" | "building" | "done" | "failed", "why"?, "name"?, "version"?}  (version: when it was packed; a new one is taken again)
     GET  /api/building/<id>/building.zip   once made; while it is made again, the made one
     GET  /api/building/<id>/look.jpg   a small picture of it, to choose by (packed beside the zip)
+    What changes a player's things needs X-Player-Key too, this device's own key (player_keys.py, issue 2088): redo, claim and pair.
+
     POST /api/building/<id>/redo       X-Player-Id: its owner; JSON { "text", "photo"?, "once"? }: made again (issue 1241); the made one stays until the new is packed
     POST /api/building/<id>/claim      X-Player-Id: an old one (asked before owners) becomes this player's, once
     GET  /api/player/<player id>/buildings   [{"id", "name", "core"?}]: the made ones that player asked for (issue 1084); core: the town's level it is a copy of
@@ -49,6 +51,7 @@ class Buildings:
 
     def __init__(self, keep, file, now=time.time):
         self.root, self.file, self.now, self.lock, self.seen = os.path.join(keep, 'buildings'), file, now, threading.Lock(), HourDay()
+        self.wrong_all = HourDay()
         self.codes, self.wrong = {}, HourDay()  # binding codes: code → (player, until); wrong tries, the host's one limit (issue 1753)
         self.filing = threading.Lock()
         os.makedirs(self.root, exist_ok=True)
@@ -56,7 +59,7 @@ class Buildings:
 
     # Binding a new phone to a player's string (the person: 「做「綁定碼」功能」): the phone that has the string asks for a
     # code, six digits for ten minutes, once; the new phone gives the code and is told the string. Kept in memory only.
-    PAIR_SECONDS, PAIR_WRONG = 600, 8
+    PAIR_SECONDS, PAIR_WRONG, PAIR_WRONG_ALL = 600, 8, 200
 
     def pair_code(self, player):
         if not ID_RE.match(player or ''):
@@ -71,11 +74,13 @@ class Buildings:
     def pair_take(self, code, ip):
         now = self.now()
         with self.lock:
-            if self.wrong.wait(ip, self.PAIR_WRONG, now):
+            # Of all addresses together too (issue 2411): the codes are six digits, and wait for a few minutes only.
+            if self.wrong.wait(ip, self.PAIR_WRONG, now) or self.wrong_all.wait('', self.PAIR_WRONG_ALL, now):
                 raise BuildingError(429, 'too many tries')
             got = self.codes.pop(code or '', None)
             if not got or got[1] <= now:
                 self.wrong.count(ip, now)
+                self.wrong_all.count('', now)
                 raise BuildingError(404, 'no such code')
         return {'player': got[0]}
 
@@ -132,6 +137,15 @@ class Buildings:
         print(f'building {building_id[:4]}… asked{" (issue filed)" if url else ""}', flush=True)
         return {'state': 'queued'}
 
+    def has_any(self, player):
+        """This string has asked for a building here, made or not."""
+        return any(ID_RE.match(b) and self.owner(b) == player for b in os.listdir(self.root))
+
+    def may_redo(self, building_id, owner):
+        self.state(building_id)  # 404 when there is none
+        if not ID_RE.match(owner or '') or self.owner(building_id) != owner:
+            raise BuildingError(403, rules()['why'].get('notYours', '只有蓋這一棟的人可以重做。'))
+
     def redo(self, building_id, data, ip='?', owner=''):
         """Its owner asks for it again with new words (issue 1241: 「要可以重做、然後更新」). Kept beside the first request as redo-<n>.json
         (and redo-<n>.jpg); an issue carries only the ID. "once" is the app's own number for this asking (16 hex): the app sends it again when
@@ -140,9 +154,7 @@ class Buildings:
         the newest words; being built, the same words ask for nothing new. The made one stays (its name and version) until the new one is packed, so
         the towns keep it meanwhile and take the new version by itself."""
         rule, folder = rules(), self.folder(building_id)
-        self.state(building_id)  # 404 when there is none
-        if not ID_RE.match(owner or '') or self.owner(building_id) != owner:
-            raise BuildingError(403, rule['why'].get('notYours', '只有蓋這一棟的人可以重做。'))
+        self.may_redo(building_id, owner)
         text, photo = self.words(data, rule)
         once = str(json.loads(data.decode('utf-8')).get('once') or '')
         with self.lock:
@@ -272,6 +284,9 @@ class Buildings:
             if now and now != owner:
                 raise BuildingError(409, 'taken')
             if not now:
+                # The public list shows its ID, so whoever asks for one that stands there may be anyone (issue 2405): its owner is set at this Mac.
+                if self.standing(self.state(building_id)):
+                    raise BuildingError(403, 'its owner is set by the host')
                 self.own(building_id, owner)
         return {'owner': True}
 

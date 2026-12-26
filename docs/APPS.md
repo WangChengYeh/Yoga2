@@ -55,6 +55,9 @@
   - The app installs without the model, then downloads it on first use, after
     asking (2.6 GB, Wi-Fi advised). A `.litertlm` put by hand in
     `Android/data/<package>/files/models/` (adb push) is used first.
+    On Android the page cannot choose what is downloaded (issue 2083): a model's name must be a plain
+    file name, and only the files of the app's own copy of `llm-models.json` are fetched, by the address,
+    size and checksum written there.
   - Android is done (`NativeLLM.kt`, `llm-shim.js`; verified on a Pixel 4). Mac is done
     (Apple M-series: load about 3 s, a sentence 1–2 s, a command 0.2–0.3 s). iPhone runs
     the same code (built and checked in the simulator; on a real iPhone not yet).
@@ -109,6 +112,7 @@ All four apps behave the same:
   system asks, so its 12 s check does not end it; a round the page ended meanwhile stays ended.
 - The page's process ended (no memory, a crash): the page is shown again (iPhone, Windows: loaded again; Android: the
   screen is made again, but not twice within 10 s; the Mac's WebKit does it by itself).
+- Minimised on Windows is the background: the page is told, so the lesson waits and the camera closes (`MainForm.cs`).
 - Speech recognition comes from the system (macOS, Android, Windows). A small
   page script (`android/app/src/main/assets/speech-shim.js`, the one copy all
   four apps use; Mac and iPhone load it behind their WebKit message handler)
@@ -181,15 +185,19 @@ The self-test needs Windows. Under Wine (Gcenx `wine-devel` 11.23 on macOS 27; t
 the page, AI-flags and speech checks, then stops at the 3D scene (WebGL), so the AI is not
 reached there.
 
+### The phone's heat (#2262)
+
+The app tells the page how hot the phone is: `window.__yoga2Heat` and an `app-heat` event, `normal`, `fair`, `serious` or `critical`, when a page has loaded and at each change. Android: `HeatBridge.java` from the system's thermal status (none; light and moderate; severe; critical and above). To try it, `adb shell cmd thermalservice override-status 0`…`6`; always end with `adb shell cmd thermalservice reset`. The web version cannot know.
+
 ### Measuring a phone (Android)
 
 `scripts/android-perf.mjs` measures what a real phone can do: 3D frames per second at
 each 「3D FPS 上限」 and how long the AI takes to answer a voice command. The web view
-inspector is only on when the app starts in self-test mode, so start it the way
+inspector is only on when the dev version starts in self-test mode, so start it the way
 `android/test.sh` does, then:
 
 ```sh
-PID=$(adb shell pidof io.github.wangchengyeh.yoga2 | tr -d '\r')
+PID=$(adb shell pidof io.github.wangchengyeh.yoga2.dev | tr -d '\r')
 adb forward tcp:9333 localabstract:webview_devtools_remote_$PID
 node scripts/android-perf.mjs 9333 test-results/android/perf.json
 ```

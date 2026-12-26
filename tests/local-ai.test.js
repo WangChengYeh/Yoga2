@@ -187,7 +187,7 @@ test('response deadline includes queue wait, cancels unsent job and preserves wo
  const scheduler=new WorkloadScheduler(),h=harness({scheduler});await h.ai.enable();h.ready();const release=await scheduler.acquire('vision-frame');const p=h.ai.ask('hello',{time:0});assert.equal(scheduler.diagnostics.queued.length,1);h.timers.get(8000)();assert.equal(await p,null);await Promise.resolve();assert.equal(h.ai.diagnostics.response.outcome,'deadline');assert.equal(scheduler.diagnostics.queued.length,0);assert.equal(h.workers[0].messages.filter(m=>m.type==='ask'||m.type==='cancel-reply').length,0);assert.equal(h.ai.ready,true);release();h.ai.disable();assert.equal(h.timers.size,0);
 });
 test('deadline resolves fallback but holds active lane until native completion acknowledgement',async()=>{
- const scheduler=new WorkloadScheduler(),h=harness({scheduler});await h.ai.enable();h.ready();const p=h.ai.ask('hello',{time:0});await Promise.resolve();const w=h.workers[0],id=w.messages.at(-1).id;h.timers.get(8000)();assert.equal(await p,null);assert.equal(scheduler.diagnostics.active.kind,'ai-inference');assert.equal(h.timers.has(45000),true);let admitted=false;const next=scheduler.acquire('vision-frame').then(r=>{admitted=true;return r;});await Promise.resolve();assert.equal(admitted,false);w.onmessage({data:{type:'reply',id,text:'late'}});assert.equal(h.ai.diagnostics.response.outcome,'deadline');w.onmessage({data:{type:'inference-done',id}});const release=await next;assert.equal(h.timers.has(45000),false);release();h.ai.disable();
+ const scheduler=new WorkloadScheduler(),h=harness({scheduler});await h.ai.enable();h.ready();const p=h.ai.ask('hello',{time:0});await Promise.resolve();const w=h.workers[0],id=w.messages.at(-1).id;h.timers.get(8000)();assert.equal(await p,null);assert.equal(scheduler.diagnostics.active.kind,'ai-inference');assert.equal(h.timers.has(45000),true);let admitted=false;const next=scheduler.acquire('vision-load').then(r=>{admitted=true;return r;});await Promise.resolve();assert.equal(admitted,false);w.onmessage({data:{type:'reply',id,text:'late'}});assert.equal(h.ai.diagnostics.response.outcome,'deadline');w.onmessage({data:{type:'inference-done',id}});const release=await next;assert.equal(h.timers.has(45000),false);release();h.ai.disable();
 });
 test('native cancellation that never acknowledges terminates worker before releasing lane, then starts the AI again (issue 653)',async()=>{
  const scheduler=new WorkloadScheduler(),h=harness({scheduler,responseDeadlineMs:3000});await h.ai.enable();h.ready();
@@ -343,7 +343,7 @@ test('issue 686: the downloading flag: set by the current load, cleared by stopp
 // Logic round 1: the download of the AI held the one place for heavy work: the camera could not start and the 3D ran at 15 FPS for all of it.
 test('issue 1854: the AI holds the scheduler while it is read and made, not while its bytes come down',async()=>{
  const scheduler=new WorkloadScheduler(),h=harness({scheduler}),settle=()=>new Promise(r=>setTimeout(r)),say=progress=>h.workers[0].onmessage({data:{type:'progress',progress}});
- await h.ai.enable();assert.equal(scheduler.diagnostics.active.kind,'ai-load');assert.equal(scheduler.profile().visionPaused,true);
+ await h.ai.enable();assert.equal(scheduler.diagnostics.active.kind,'ai-load');assert.equal(scheduler.profile().visionPaused,false,'the camera is read beside it (issue 2267)');
  say(0);assert.equal(scheduler.diagnostics.active,null);assert.equal(scheduler.profile().visionPaused,false);assert.equal(scheduler.profile().renderFPS,30);
  const camera=await scheduler.acquire('vision-load');say(.5);say(1);say(1);await settle();assert.deepEqual(scheduler.diagnostics.queued.map(j=>j.kind),['ai-load'],'the bytes are here: it waits its turn, once');
  camera();await settle();assert.equal(scheduler.diagnostics.active.kind,'ai-load');h.ready();assert.equal(scheduler.diagnostics.active,null);assert.equal(scheduler.diagnostics.queued.length,0);
@@ -373,4 +373,26 @@ test('issue 1445: how long this device takes over an answer is measured on its o
  p = h.ai.greet(state); reply(700); await p; assert.equal(h.ai.answerMs, 700);
  p = hint(); t.mock.timers.tick(200); h.ai.cancelGuidance(); await p; assert.equal(h.ai.answerMs, 700);
  p = hint(); t.mock.timers.tick(2500); h.ai.cancelGuidance(); await p; assert.equal(h.ai.answerMs, 2500); h.ai.disable();
+});
+
+test('issue 1585, 2026-12-25: what the AI writes that she does (in brackets) is neither said nor shown; an answer of nothing else stays',async()=>{
+ const {saidOnly}=await import('../src/coach/talk/local-ai.js');
+ assert.equal(saidOnly('（微笑著點點頭）你好！(揮手)今天想伸展嗎？'),'你好！今天想伸展嗎？');assert.equal(saidOnly('*輕輕點頭* 好，我們慢慢來。'),'好，我們慢慢來。');
+ assert.equal(saidOnly('（點頭）'),'（點頭）');assert.equal(saidOnly('樹式可以扶牆。'),'樹式可以扶牆。');assert.equal(saidOnly(null),null);
+});
+
+test('issue 2288: a Pixel 7\'s browser does not try the AI by itself; the person\'s 「重試 AI 教練」 does', async () => {
+  const { notByItself, clearWebFailures } = await import('../src/devices/ai/runner.js');
+  const store = () => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; };
+  const hints = model => ({ userAgent: 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 Chrome/161.0.0.0 Mobile Safari/537.36', userAgentData: { getHighEntropyValues: async () => ({ model }) } });
+  for (const m of ['Pixel 7', 'Pixel 7 Pro', 'Pixel 7a']) assert.equal(await notByItself(hints(m), store()), true, m);
+  for (const m of ['PJZ110', 'Pixel 8', 'Pixel 70', '']) assert.equal(await notByItself(hints(m), store()), false, m);
+  assert.equal(await notByItself({ userAgent: 'Mozilla/5.0 (Linux; Android 17; Pixel 7 Build/CP4A.261205.008.B2) Chrome/161' }, store()), true);
+  assert.equal(await notByItself({ userAgent: 'x', userAgentData: { getHighEntropyValues: async () => { throw new Error('NotAllowed'); } } }, store()), false, 'not told which phone: as before');
+  const s = store(); clearWebFailures(s); assert.equal(await notByItself(hints('Pixel 7'), s), false, 'asked for by the person');
+  const saved = Object.getOwnPropertyDescriptor(globalThis, 'navigator'); let asked = false; Object.defineProperty(globalThis, 'navigator', { value: hints('Pixel 7'), configurable: true });
+  try {
+    const h = harness(); h.ai.gpu.requestAdapter = async () => { asked = true; return null; }; await h.ai.enable();
+    assert.equal(h.ai.diagnostics.failure.code, 'WEB_PHONE_UNFIT'); assert.equal(asked, false, 'the graphics card is not touched'); assert.match(h.states.at(-1).message, /^這支手機的瀏覽器跑不動 AI 對話/);
+  } finally { if (saved) Object.defineProperty(globalThis, 'navigator', saved); else delete globalThis.navigator; }
 });

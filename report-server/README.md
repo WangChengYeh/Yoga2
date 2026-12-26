@@ -5,6 +5,7 @@
 - 只用 Python 標準函式庫。
 - issue 標題是 `[回報] vX.Y.Z <id>`，標籤是 `app-report`。內容有失敗紀錄（`failures`）、AI／相機／場景狀態，和使用者說明。
 - 原始檔案放在分支 `debug-reports/<id>`。
+- 使用者寫的說明和裝置送來的資料，在 issue 裡只以純文字區塊出現（`told()`，issue 2082）：看得出是引用的資料，不是指令，也不會變成連結或提醒別人。
 - 同一份回報（同一個 id）不會開兩個 issue。
 - 只收 `scene.png` 這一張畫面（最大 8 MB，要是真的 PNG）；其他圖片、相機畫面（`camera.png`）一律拒收。
 - 同一個 IP 一小時最多 30 份，一天全部最多 200 份（`server.py` 的 `PER_IP_HOUR`、`PER_DAY`，issue 1322）。
@@ -19,7 +20,7 @@ GITHUB_TOKEN=<token> python3 report-server/server.py # 或指定 token（要能�
 手機上的網頁是 HTTPS，所以伺服器要有 HTTPS 網址（tunnel 或反向代理）。網址設定在兩個地方之一：
 
 - **全部的人**：寫進 `index.html` 的 `data-report-url`。
-- **主機自己公開的網址**：`tunnel.py` 開好通道後發布 `report-url.json`（GitHub Pages，`report-url` 分支備用），網頁從那裡讀（`src/devices/net/host.js`）。
+- **主機自己公開的網址**：`tunnel.py` 開好通道後發布 `report-url.json`（只在 `report-url` 分支，不寫 `main`，issue 2079），網頁從那裡讀（`src/devices/net/host.js`）。
 - **本機測試**：`?report=http://localhost:8790` 只接受這台電腦的測試伺服器，只在那次開頁有效、不記住（issue 685，見下方「介面」後面那段）。
 
 本機測試可以用 `http://localhost:8790`。
@@ -85,6 +86,19 @@ curl -H "ngrok-skip-browser-warning: 1" https://clad-unreached-thrill.ngrok-free
 
 一台裝置一個字串（16 個小寫十六進位字，標頭 `X-Player-Id`），存在 `owner.json`；也可以有名字（`names.json`）。清單只給名字和 ID，沒有描述和照片。
 
+**字串是給人看的，改東西要金鑰**（`player_keys.py`，issue 2088）。每台裝置自己做一把金鑰（64 個小寫十六進位字，標頭 `X-Player-Key`），不顯示、不在清單和回報裡；主機只存它的 SHA-256（Drive 的 `yoga2/player-keys.json`）。重做、移除、認領、拿綁定碼都要驗；不對就回 403，`why` 是 `key` 或 `old`。
+
+- 新玩家：第一次送東西時就登記。
+- 有金鑰以前的玩家（`old`）：字串早就公開，不能誰先來就算誰的。App 會顯示 6 位確認碼（7 天內有效），請他寫在「回報問題」的說明裡（圖裡的碼會遮住）；收到後在主機的 Mac 上接受。確認是本人才接受：
+
+```bash
+python3 report-server/player_keys.py                  # 等著的確認碼
+python3 report-server/player_keys.py accept 123456
+```
+
+- 新手機：在原本的手機拿綁定碼，輸入後新手機的金鑰一起登記，原本的照樣能用。一個玩家最多 12 台。
+- 主機程式要重開才會生效。
+
 - `GET /api/player/<字串或名字>/buildings`：他蓋好的房子；`GET /api/buildings/public`：全部蓋好的房子。
 - `GET /api/players/public`：公開的字串，`[{"id", "count", "names"}]`，每個字串蓋了幾棟（issue 1088）。
 - `GET /api/player/<字串>/name`：這個字串叫什麼名字，沒有就是空的。
@@ -107,6 +121,10 @@ curl -H "ngrok-skip-browser-warning: 1" https://clad-unreached-thrill.ngrok-free
 
 造型是誰的（issue 1087，`outfit_owners.py`，Claude 的；做 GLB 的 `outfits.py` 是 ChatGPT 的）：`POST /api/outfit` 帶 `X-Player-Id` 就記成那個字串的；`POST /api/outfit/<id>/claim` 讓以前做的認領一次（別人的回 409）；`GET /api/player/<16 位或名字>/outfits` 回 `[{"id","coach"}]`，只列做好的。記在 Drive `yoga2/outfit-owners.json`，不放進造型自己的狀態檔。
 - `GET /api/outfit/<id>/thumb.jpg`：造型的小圖（outfit_thumbs.py，Blender 畫一次，存在 Drive thumbs/）。`POST /api/outfit/<id>/remove`：從主人的清單拿掉（outfit_owners.py，GLB 留著）。
+
+## 雲端的 AI 操作主人的手機
+
+`cloud_remote.py`：Claude 和 ChatGPT 從 `/mcp` 進來，轉給配對過的 iPhone。預設關著，`python3 report-server/cloud_remote.py on` 才開。說明在 [docs/REMOTE.md](../docs/REMOTE.md)。
 
 ## 公開網址：ngrok（固定）和 Cloudflare 臨時網址，兩條一起開
 

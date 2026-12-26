@@ -1,7 +1,7 @@
 // Pure functions over the level data: numbers, chapters, gate places, what is open.
 // They take the data as arguments, so the tests can run them on 100 made-up levels.
 
-import { HILL_SPOT, ROAD_UP, onHill } from './hill.js?v=0.20.33';
+import { HILL_SPOT, ROAD_UP, onHill, onRoadUp } from './hill.js?v=0.20.77';
 
 // Levels in play order, each with its number (1…), chapter and place in the chapter.
 export function levelOrder(levels, chapters) {
@@ -168,6 +168,8 @@ function clear(a, b) {
   const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / .1)), x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), z0 = Math.min(a[1], b[1]), z1 = Math.max(a[1], b[1]);
   return HOUSES.every(f => { if (x1 < f.x0 - .25 || x0 > f.x1 + .25 || z1 < f.z0 - .25 || z0 > f.z1 + .25) return true; for (let i = 0; i <= n; i++) { const x = a[0] + (b[0] - a[0]) * i / n, z = a[1] + (b[1] - a[1]) * i / n; if (x > f.x0 - .25 && x < f.x1 + .25 && z > f.z0 - .25 && z < f.z1 + .25) return false; } return true; });
 }
+/** Is (x, z) in a house of either block, or nearer to its walls than `near` metres? */
+export function inHouse(x, z, near = 0) { HOUSES ??= [...SPOTS, ...LEFT_SPOTS].map(footprint); return HOUSES.some(f => x > f.x0 - near && x < f.x1 + near && z > f.z0 - near && z < f.z1 + near); }
 // The walkways as a graph: the crossings, and the streets' ends.
 const WEST = -TOWN.halfStreet, EAST = TOWN.halfStreet;
 const LINES = WAYS.map(w => (w.ns ? [[w.x, w.z + w.d / 2], [w.x, w.z - w.d / 2]] : [[w.x - w.w / 2, w.z], [w.x + w.w / 2, w.z]]));
@@ -194,11 +196,16 @@ function along(from, to) {
 // a point every UP_EVERY samples; up there it is open. Her height on it is the road's (hill.js groundAt).
 const UP_EVERY = 4, UP_TOP = ROAD_UP.samples.findIndex(([x, z]) => onHill({ x, z }));
 const UP_WAY = Object.freeze(ROAD_UP.samples.slice(0, UP_TOP + 1).filter((_, i) => i % UP_EVERY === 0 || i === UP_TOP).map(([x, z]) => Object.freeze([x, z])));
+/** How far up that road she is: the nearest of its points, 0 at its foot and off it. */
+const upTheRoad = ({ x, z }) => { if (!onRoadUp(x, z)) return 0; const far = UP_WAY.map(([a, b]) => Math.hypot(a - x, b - z)); return far.indexOf(Math.min(...far)); };
 /** Her way to a spot (a door, a taxi stop, a kitten, the tower): onto the nearest walkway, along the walkways, off it to the
- *  spot; to the hill and down from it, along the road up. */
+ *  spot; to the hill and down from it, along the road up. Sent elsewhere halfway up: along the road from there (a straight line
+ *  to the town ended at the edge of where she may walk, and she stood between the houses, at no door). */
 export function routeTo(from, spot) {
   const up = Boolean(spot.hill) || onHill(spot), there = onHill(from), foot = { x: UP_WAY[0][0], z: UP_WAY[0][1] };
   if (up && there) return [[spot.x, spot.z]]; // up there it is open
+  const half = there ? 0 : upTheRoad(from);
+  if (half) return up ? [...UP_WAY.slice(half + 1), [spot.x, spot.z]] : [...UP_WAY.slice(0, half).reverse(), ...routeTo(foot, spot)];
   if (up) return [...routeTo(from, foot), ...UP_WAY.slice(1), [spot.x, spot.z]];
   if (there) return [...[...UP_WAY].reverse(), ...routeTo(foot, spot)];
   const points = [], near = STREET / 2 + .6;

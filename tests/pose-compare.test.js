@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { compareText, finishedText, tally, JOINTS, angle, torso, alignCoach, idealCoach, learnLengths, LIMBS, evaluate, hintOf, smooth, pointsOf, coachPointsOf, faceLike, headward, mirrorCoach, createPoseCompare, infoOf, HISTORY } from '../src/coach/watch/pose-compare.js';
+import { compareText, finishedText, finishedLine, tally, JOINTS, angle, torso, alignCoach, idealCoach, learnLengths, LIMBS, evaluate, hintOf, smooth, pointsOf, coachPointsOf, faceLike, headward, mirrorCoach, createPoseCompare, infoOf, HISTORY } from '../src/coach/watch/pose-compare.js';
 import { drawPoseCompare } from '../src/coach/watch/pose-debug.js';
 
 // Its 山式 (the page's own drawing of the pose).
@@ -124,7 +124,7 @@ test('after a move: its average, best, seconds held and curve, in words', () => 
   assert.equal(c.finished, null, 'nothing before the move is done');
   c.update(lm, her, 'b', 2100); const done = c.finished;
   assert.equal(done.key, 'a'); assert.equal(done.at, 2100, 'when the next one began'); assert.equal(done.best, 100); assert.equal(done.curve, '████████████');
-  assert.equal(finishedText(done, '山式'), `山式做完：平均吻合 100%，最高 100%，保持 ≥85% 共 ${done.held} 秒　████████████`);
+  assert.equal(finishedText(done, '山式'), `山式做完：平均 100%，最高 100%，保持 ${done.held} 秒　████████████`);
 });
 
 // Issue 1464: a floor lesson is compared from the side: the coach's forward goes across the picture, and she lies the way
@@ -153,7 +153,7 @@ test('every field of the original page\'s eight poses is in a lesson', async () 
     assert.ok(ls.length, `${name}: a lesson`);
     for (const l of ls) {
       assert.equal(l.hold, info.sec, `${l.name} 建議保持`); assert.equal(l.muscle, info.muscle, `${l.name} 主要訓練`);
-      assert.equal(l.caution, info.caution, `${l.name} 注意事項`); assert.ok(l.poseCue, `${l.name} 口令`); // its own, as its 3D does (#1733)
+      assert.ok(l.caution.includes(info.caution), `${l.name} 注意事項`); assert.ok(l.poseCue, `${l.name} 口令`); // its own, as its 3D does (#1733)
       assert.ok(l.breath.includes(info.breath), `${l.name} 呼吸`);
     }
   }
@@ -212,14 +212,14 @@ test('issue 1970: on a phone that reads every 0.8 s the arms judged keep up with
 test('issue 1981: the floor moves: 嬰兒式 with the arms stretched is right; 貓牛式 with the hips behind the knees is told of the hips, never of one knee; 眼鏡蛇式 flat, of the chest', async () => {
   const { lessonCamera, ASPECT } = await import('./helpers/lesson-camera.js'), see = await lessonCamera(), dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   const at = (id, t) => { const s = see(id, { t }), me = Object.fromEntries(Object.entries(pointsOf(s.data.landmarks[0])).map(([k, [x, y]]) => [k, [x * ASPECT, y]])); return { me, hers: faceLike(coachPointsOf(s.coach, true), me) }; };
-  const child = at('y1-child', 30), p = child.me, ahead = Math.sign(p[11][0] - p[23][0]);
+  const child = at('y1-child', 44), p = child.me, ahead = Math.sign(p[11][0] - p[23][0]);
   for (const [s, e, w] of [[11, 13, 15], [12, 14, 16]]) { const reach = dist(p[s], p[e]) + dist(p[e], p[w]), y = p[w][1], x = p[s][0] + ahead * Math.sqrt(Math.max(0, reach ** 2 - (y - p[s][1]) ** 2)); p[w] = [x, y]; p[e] = [(x + p[s][0]) / 2, (y + p[s][1]) / 2]; }
   const right = evaluate(p, child.hers, { target: { padded: true }, metrics: null }, null, true); assert.ok(right.score >= 85, `${right.score}`); assert.ok(!right.worst || hintOf(right).close, right.worst?.say);
   for (const back of [1, -1]) {
-    const cat = at('y1-cat-cow', 10), q = cat.me, way = Math.sign(q[11][0] - q[23][0]), thigh = dist(q[23], q[25]), lean = 25 * Math.PI / 180, dx = -back * way * Math.sin(lean) * thigh, dy = (1 - Math.cos(lean)) * thigh; for (const i of [...Array(25).keys()]) if (q[i]) q[i] = [q[i][0] + dx, q[i][1] + dy];
+    const cat = at('y1-cat-cow', 24), q = cat.me, way = Math.sign(q[11][0] - q[23][0]), thigh = dist(q[23], q[25]), lean = 25 * Math.PI / 180, dx = -back * way * Math.sin(lean) * thigh, dy = (1 - Math.cos(lean)) * thigh; for (const i of [...Array(25).keys()]) if (q[i]) q[i] = [q[i][0] + dx, q[i][1] + dy];
     const said = evaluate(q, cat.hers, null, null, true).worst; assert.equal(said.say, back === 1 ? '臀部往前一點' : '臀部往後一點'); assert.equal(said.j.name, '臀部'); assert.match(said.j.cue, /膝蓋正上方/);
   }
-  const cobra = at('y1-cobra', 8), c = cobra.me, hip = c[23], turn = Math.atan2(hip[1] - c[11][1], Math.abs(c[11][0] - hip[0])) * .9, sg = Math.sign(c[11][0] - hip[0]);
+  const cobra = at('y1-cobra', 22), c = cobra.me, hip = c[23], turn = Math.atan2(hip[1] - c[11][1], Math.abs(c[11][0] - hip[0])) * .9, sg = Math.sign(c[11][0] - hip[0]);
   for (const i of [0, 7, 8, 11, 12, 13, 14, 15, 16]) if (c[i]) { const x = c[i][0] - hip[0], y = c[i][1] - hip[1], a = sg * turn; c[i] = [hip[0] + x * Math.cos(a) - y * Math.sin(a), hip[1] + x * Math.sin(a) + y * Math.cos(a)]; }
   const flat = evaluate(c, cobra.hers, { target: { lower: true }, metrics: null }, null, true).worst; assert.doesNotMatch(flat?.say ?? '', /手肘伸直/);
 });
@@ -240,4 +240,43 @@ test('issue 2050: bent toward the phone the trunk looks short: no limb is learnt
   const u = pointsOf(Array.from({ length: 33 }, (_, i) => ({ x: .5, y: .5, visibility: 1 }))) && Object.fromEntries(Object.entries({ 11: [.6, .3], 12: [.4, .3], 13: [.65, .45], 14: [.35, .45], 15: [.66, .58], 16: [.34, .58], 23: [.56, .6], 24: [.44, .6], 25: [.57, .78], 26: [.43, .78], 27: [.57, .95], 28: [.43, .95] }));
   const standing = learnLengths({}, u), folded = { ...u }; for (const i of [11, 12]) folded[i] = [u[i][0], .5]; // the shoulders come down toward the hips, the trunk still upright in the picture
   const after = learnLengths({ ...standing }, folded); assert.ok(standing['11-13'] > .3); assert.deepEqual(after, standing);
+});
+test('issue 2099: a move\'s result is two lines on a phone held upright, its curve too, and the words on a small phone lying down have three', () => {
+  const text = finishedText({ average: 92, best: 98, held: 12.5, curve: '████████████' }, '站姿上舉伸展'), wide = [...text].reduce((n, c) => n + (/[\u2e80-\uffef█]/.test(c) ? 1 : .56), 0); assert.ok(wide <= 40, `${wide.toFixed(1)}: ${text}`);
+  const css = readFileSync('src/style.css', 'utf8'); assert.match(css, /orientation:landscape\) and \(max-width:740px\)\{[^\n]*#stage-hint-message\{-webkit-line-clamp:3\}/); assert.match(css, /max-width:380px\) and \(orientation:portrait\)\{[^\n]*data-kind=observed\]\{font-size:\.9375rem/);
+});
+test('issue 2099: the picture is moved over for the lesson\'s bars only while the lesson has it', () => {
+  assert.match(readFileSync('src/app.js', 'utf8'), /else if\(framedLesson\)\{framedLesson=false;stageCamera\?\.shift\(\);\}/);
+});
+test('issue 2107: 「身體再往前彎」 is the upper body on the screen too, and 「左腳往右一點」 that foot, never a hip', async () => {
+  const { lessonCamera, ASPECT } = await import('./helpers/lesson-camera.js'), see = await lessonCamera(), square = pts => Object.fromEntries(Object.entries(pointsOf(pts)).map(([k, [x, y]]) => [k, [x * ASPECT, y]]));
+  const { bodyNow } = await import('../src/coach/watch/pose-evaluation.js'), half = see('y1-deep-fold', { t: 20, change: m => ({ ...m, fold: (m.fold || 0) * .2 }) }), hers = see('y1-deep-fold', { t: 20 });
+  const fold = evaluate(square(half.data.landmarks[0]), mirrorCoach(coachPointsOf(hers.coach)), bodyNow(half.data, hers.frame, { aspect: ASPECT })).worst;
+  assert.equal(fold.say, '身體再往前彎'); assert.equal(fold.j.name, '上半身'); assert.ok([11, 12].includes(fold.j.b)); assert.match(fold.j.cue, /上半身.*往前彎/);
+  const stand = see('y1-mountain'), wide = see('y1-mountain', { change: m => ({ ...m, legSpread: 1.2 }) }), feet = evaluate(square(wide.data.landmarks[0]), mirrorCoach(coachPointsOf(stand.coach))).worst;
+  assert.match(feet.say, /^[左右]腳往/); assert.equal(feet.j.name, feet.say.slice(0, 2)); assert.equal(feet.j.b, feet.say[0] === '左' ? 27 : 28); assert.equal(feet.j.cue, feet.say);
+});
+// 貓牛式: she said 「臀部往前一點」 or 「往後一點」, and the screen 「臀部移到膝蓋正上方」 for both; the second time she says nothing for 30 s, and it was all there was.
+test('issue 2150: 貓牛式 with the hips behind or ahead of the knees: the big line says which way, as she does', async () => {
+  const { lessonCamera, ASPECT } = await import('./helpers/lesson-camera.js'), see = await lessonCamera(), square = pts => Object.fromEntries(Object.entries(pointsOf(pts)).map(([k, [x, y]]) => [k, [x * ASPECT, y]]));
+  const told = by => { const { data, coach } = see('y1-cat-cow', { t: 24, move: p => { for (let i = 0; i < 25; i++) if (p[i]) p[i] = [p[i][0], p[i][1], p[i][2] + by]; } }), user = square(data.landmarks[0]); return evaluate(user, faceLike(coachPointsOf(coach, true), user), null, null, true).worst; };
+  for (const [by, way] of [[-.17, '前'], [.17, '後']]) { const w = told(by); assert.equal(w.say, `臀部往${way}一點`); assert.ok(w.j.cue.startsWith(w.say), w.j.cue); assert.equal(w.j.name, '臀部'); }
+});
+// 站姿上舉伸展's result, the first a visitor sees: 38.8 characters where a 390 px phone holds 38.5. It turned pages, and the seconds and the curve stood on the second, which never came.
+test('issue 2150: a move\'s result stands whole on the phone\'s two lines, whatever its name and seconds', async () => {
+  const { ALL_LESSONS } = await import('../src/coach/lesson/course.js'), curve = '▇'.repeat(12), wide = t => [...t].reduce((n, c) => n + (c < '\u2000' ? .6 : 1), 0); // hint.js wide()
+  for (const px of [330, 336, 339, 348]) for (const l of Object.values(ALL_LESSONS)) for (const held of [4, 2.1, 12.3, 44.9]) { const text = finishedLine({ average: 96, best: 100, held, curve }, l.name); assert.ok(wide(text) <= px / 17 * 2 - 1, `${px}: ${text}`);
+    const [first, rest] = text.split(/(?=保持)/); assert.ok(wide(first) + 1 <= px / 17 && wide(rest) <= px / 17, `${px}: a line of its own each: ${text}`); }
+});
+
+// 手後背接觸 with the other arm on top heard 「左手放低一點」 (or 「右手抬高一點」, the hand behind the back) again and again, and 保持 stayed 0 to the hold's end.
+test('issue 2150: one arm up, one down, and the person has the other one up: told to change over, and which one it is to be', async () => {
+  const { lessonCamera, ASPECT } = await import('./helpers/lesson-camera.js'), { ALL_LESSONS } = await import('../src/coach/lesson/course.js'), { bodyNow } = await import('../src/coach/watch/pose-evaluation.js');
+  const { isOff, evaluate: judge, mirrorCoach: mirror, coachPointsOf: hers, pointsOf: seen } = await import('../src/coach/watch/pose-compare.js'), see = await lessonCamera();
+  const other = i => (i === 0 ? 0 : i <= 6 ? (i <= 3 ? i + 3 : i - 3) : i % 2 ? i + 1 : i - 1), turned = p => { const q = p.map(a => a && [...a]); for (let i = 0; i < 33; i++) if (q[other(i)]) { const [x, y, z] = q[other(i)]; p[i] = [-x, y, z]; } };
+  const hears = (id, t, move) => { const { data, frame, coach } = see(id, { t, move }), p = Object.fromEntries(Object.entries(seen(data.landmarks[0])).map(([k, [x, y]]) => [k, [x * ASPECT, y]])), w = judge(p, mirror(hers(coach)), bodyNow(data, frame, { aspect: ASPECT })).worst; return isOff(w) ? w.say : null; };
+  for (const [id, words] of [['reach-behind', /^換([左右])手在上$/], ['alternate', /^換([左右])手往上舉$/]]) { const told = [];
+    for (const [a, b] of ALL_LESSONS[id].holds) { const t = (a + b) / 2; assert.equal(hears(id, t), null, id); const say = hears(id, t, turned); assert.match(say ?? '', words, `${id} ${t}`); told.push(say.match(words)[1]); }
+    assert.equal(new Set(told).size, 2, `${id}: one side, then the other`); }
+  const [a, b] = ALL_LESSONS['y1-triangle'].holds[0]; assert.doesNotMatch(hears('y1-triangle', (a + b) / 2, turned) ?? '', /手/);
 });

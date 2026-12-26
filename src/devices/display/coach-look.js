@@ -22,21 +22,58 @@ export const STUDIO_LOOK = {
 // shows 20 % brighter from the side, one of 0.7 about 13 %, and white stays white.
 export const BAKED_LOOK = { baked: true, light: [0, .6, 1], base: .95, shade: .12, lift: .85 };
 
-/** The look for a coach GLB: the old Luna (one material named 'Luna') keeps Studio; an Avatar GLB is baked-lit. */
+// GLTFLoader copies scene extras into userData. Only the new Luna opts in.
+// Keep the tag on the look as well, since show twins clone material.userData.
+const SOFT_LOOK = {
+  baked: true, portrait: 'luna-soft-v1', lift: .865, base: .52,
+  light: [-.68, .48, 1], fill: [.85, .1, .58], rim: [1, .65, -.4],
+  keyColor: [.62, .61, .595], fillColor: [.123, .13, .142], rimColor: [.39, .36, .33], sheenColor: [.028, .027, .026],
+};
+
+/** The original one-material Luna keeps Studio. Other avatars keep their existing baked light. */
 export function lookForCoach(model) {
+  if (model.userData?.yoga2CoachLook === SOFT_LOOK.portrait && model.userData.asset !== 'uploaded-glb') return SOFT_LOOK;
   let luna = false; model.traverse(o => { for (const m of [o.material].flat()) if (m?.name === 'Luna') luna = true; });
   return luna ? STUDIO_LOOK : BAKED_LOOK;
 }
 
 /** The colour (linear) the baked look gives albedo `c` (linear RGB) with view normal `n`. */
-export function bakedShade(c, n, look = BAKED_LOOK) {
+export function bakedShade(c, n, look = BAKED_LOOK, view = [0, 0, 1]) {
   const norm = a => { const l = Math.hypot(...a); return a.map(x => x / l); }, L = norm(look.light); n = norm(n);
+  if (look.portrait === SOFT_LOOK.portrait) {
+    const dot = v => n[0] * v[0] + n[1] * v[1] + n[2] * v[2];
+    const d = dot(L), f = dot(norm(look.fill));
+    const broad = (d + Math.sqrt(d * d + .21)) * .477, fill = (f + Math.sqrt(f * f + .42)) * .455;
+    const edge = Math.max(dot(norm(look.rim)), 0) ** 3.5;
+    const sheen = Math.max(dot(norm(norm(view).map((x, i) => x + L[i]))), 0) ** 15;
+    return c.map((x, i) => Math.max(x, 0) ** look.lift * (look.base + look.keyColor[i] * broad + look.fillColor[i] * fill
+      + look.rimColor[i] * edge) + look.sheenColor[i] * sheen + .018 * edge);
+  }
   const k = look.base + look.shade * Math.max(n[0] * L[0] + n[1] * L[1] + n[2] * L[2], 0);
   return c.map(x => Math.max(x, 0) ** (look.lift ?? 1) * k);
 }
 
 const f = x => Number(x).toFixed(4);
 const v3 = ([x, y, z]) => { const l = Math.hypot(x, y, z); return `vec3(${f(x / l)}, ${f(y / l)}, ${f(z / l)})`; };
+
+// A broad upper-left light, cooler bounce and a rim, all in view space.
+// The smooth falloff across the cheek needs no scene lights or extra shadow passes.
+function bakedLight(look) {
+  if (look.portrait !== SOFT_LOOK.portrait) return `
+        float k = ${f(look.base)} + ${f(look.shade)} * max(dot(n, ${v3(look.light)}), 0.0);
+        outgoingLight = pow(max(diffuseColor.rgb, vec3(0.0)), vec3(${f(look.lift ?? 1)})) * k;`;
+  const rgb = a => `vec3(${a.map(f).join(', ')})`;
+  return `
+        vec3 key = normalize(${rgb(look.light)});
+        float d = dot(n, key), bounce = dot(n, normalize(${rgb(look.fill)}));
+        float broad = (d + sqrt(d * d + 0.21)) * 0.477;
+        float fill = (bounce + sqrt(bounce * bounce + 0.42)) * 0.455;
+        float sheen = pow(max(dot(n, normalize(normalize(vViewPosition) + key)), 0.0), 15.0);
+        float edge = pow(max(dot(n, normalize(${rgb(look.rim)})), 0.0), 3.5);
+        vec3 albedo = pow(max(diffuseColor.rgb, vec3(0.0)), vec3(${f(look.lift)}));
+        vec3 lit = ${f(look.base)} + ${rgb(look.keyColor)} * broad + ${rgb(look.fillColor)} * fill + ${rgb(look.rimColor)} * edge;
+        outgoingLight = albedo * lit + ${rgb(look.sheenColor)} * sheen + 0.018 * edge;`;
+}
 
 /** The colour (linear, before AgX) the shader gives a texel of albedo `c` (linear RGB) with view normal `n`, view direction `v`. */
 export function studioShade(c, n, v = [0, 0, 1], look = STUDIO_LOOK) {
@@ -90,8 +127,7 @@ export function applyCoachLook(material, look = STUDIO_LOOK) {
       // The texture's own colours, a gentle shade, and no tone mapping (the scene's would darken it again).
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <opaque_fragment>', `{
-        vec3 n = normalize(normal); float k = ${f(look.base)} + ${f(look.shade)} * max(dot(n, ${v3(look.light)}), 0.0);
-        outgoingLight = pow(max(diffuseColor.rgb, vec3(0.0)), vec3(${f(look.lift ?? 1)})) * k;
+        vec3 n = normalize(normal);${bakedLight(look)}
       }
       #include <opaque_fragment>`)
         .replace('#include <tonemapping_fragment>', '');
@@ -112,7 +148,8 @@ export function applyCoachLook(material, look = STUDIO_LOOK) {
         gl_FragColor.rgb = AgXToneMapping(gl_FragColor.rgb / max(toneMappingExposure, 1e-3));
       #endif`);
   };
-  material.customProgramCacheKey = () => `${key ? key.call(material) : ''}|coach-${look.baked ? 'baked-2' : 'studio-1'}`;
+  const program = look.portrait === SOFT_LOOK.portrait ? SOFT_LOOK.portrait : look.baked ? 'baked-2' : 'studio-1';
+  material.customProgramCacheKey = () => `${key ? key.call(material) : ''}|coach-${program}`;
   material.needsUpdate = true;
   return material;
 }

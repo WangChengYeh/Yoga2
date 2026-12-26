@@ -8,6 +8,7 @@
 
 - 正在載入時頁面被關掉或殺掉（iOS 不給錯誤）：下次開啟時記一筆 `INTERRUPTED`，附上當時的階段和下載到幾 bytes。
 - `MODEL_LIST_UNREAD`：網頁讀不到模型清單（`llm-models.json`），是網路，不是模型或選的檔案；不記成這個瀏覽器載入失敗，下次再試。
+- `WEB_PHONE_UNFIT`：Pixel 7、7 Pro、7a 的瀏覽器不自動試 AI（每次試，顯示卡程序都會結束，有一次連手機的畫面系統也重開，#2254、#2288）。使用者按「重試 AI 教練」才試。App 不受影響。
 - `GEMMA_FAILED_BEFORE`：`firstFailure` 是第一次失敗的完整原因（`yoga2.llm.webFailedDetail`，「重試 AI 教練」也不刪）。
 - 斷線、重新整理或關頁面造成的下載中斷（Safari「Load failed」、AbortError、HTTP 5xx）不算 Gemma 在這個瀏覽器失敗，下次會再試。
 - 錯誤文字經 `cleanAIText` 處理：網址去掉 query、去掉 token。語音辨識到的話、問題與回答不記。
@@ -118,7 +119,7 @@ App 裡的網頁不能下載檔案（人，2026-12-12：「ZIP 無法下載」�
 ## 日誌與公開資料
 
 - 程式診斷不含影像、骨架或問答；資源 URL 去除 query／fragment，錯誤訊息會刪除問題字串。不自動上傳。
-- 主動一鍵回報是另一流程，**會包含畫面截圖（不含相機畫面）與診斷並公開至 GitHub**；送出前確認畫面內容（匯入的教練也會在截圖裡）。
+- 主動一鍵回報是另一流程，**會包含畫面截圖（不含相機畫面）與診斷並公開至 GitHub**；送出前確認畫面內容（匯入的教練也會在截圖裡）。建築公司的綁定碼在圖裡畫成圓點（`report-panel.js` 的 `hideCodes`）。
 - 執行輸出可重導向本機檔案，例如 `npm run check > /tmp/yoga-check.log 2>&1`。`*.log`、`test-results/`、`.venv/` 與 `dist/` 已忽略，不納入 git。
 - 長期追查只保存必要的去識別摘要、可重現步驟、版本與結論，寫入 [問題日誌](logs/ISSUES.md)；測試指令／結果寫入 [驗證日誌](logs/VALIDATION.md)。
 - 不保存或貼出權杖、私鑰、cookie、一次性 code、管理者帳號及完整對話。後端金鑰名稱與部署規則見其 README；不可任意旋轉已用於加密 App 設定的金鑰。

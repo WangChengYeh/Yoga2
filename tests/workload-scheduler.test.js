@@ -7,7 +7,7 @@ test('cancelling a running job cannot release the lane before its actual operati
  const s=new WorkloadScheduler(),a=new AbortController(),d=defer();const job=s.run('vision-frame',()=>d.promise,{signal:a.signal});await Promise.resolve();const next=s.acquire('ai-inference');a.abort();assert.equal(s.diagnostics.active.kind,'vision-frame');d.resolve();await job;const release=await next;assert.equal(s.diagnostics.active.kind,'ai-inference');release();
 });
 test('background cancels queued work and blocks new admissions, foreground allows explicit new work',async()=>{
- const s=new WorkloadScheduler(),release=await s.acquire('ai-load'),queued=s.acquire('vision-frame');const rejected=assert.rejects(queued,{name:'AbortError'});s.setHidden(true);await rejected;await assert.rejects(s.acquire('vision-load'),{name:'AbortError'});assert.equal(s.profile().renderFPS,0);release();s.setHidden(false);const next=await s.acquire('vision-frame');next();
+ const s=new WorkloadScheduler(),release=await s.acquire('ai-load'),queued=s.acquire('vision-load');const rejected=assert.rejects(queued,{name:'AbortError'});s.setHidden(true);await rejected;await assert.rejects(s.acquire('vision-load'),{name:'AbortError'});assert.equal(s.profile().renderFPS,0);release();s.setHidden(false);const next=await s.acquire('vision-frame');next();
 });
 test('aborted queued requests leave no pending lane and fatal scene blocking survives foreground',async()=>{
  const s=new WorkloadScheduler(),release=await s.acquire('vision-frame'),a=new AbortController(),queued=s.acquire('ai-inference',{signal:a.signal});const rejected=assert.rejects(queued,{name:'AbortError'});a.abort();await rejected;assert.equal(s.diagnostics.queued.length,0);s.block('scene-error');release();s.setHidden(false);assert.equal(s.profile().renderFPS,0);await assert.rejects(s.acquire('ai-load'),{name:'AbortError'});
@@ -37,4 +37,21 @@ test('Window timer receiver remains global during scene admission and queued TTL
  runInNewContext(`globalThis.setTimeout=function(){'use strict';if(this!==globalThis)throw new TypeError('Illegal timer receiver');return 1;};globalThis.clearTimeout=function(){'use strict';if(this!==globalThis)throw new TypeError('Illegal timer receiver');};${readFileSync('src/devices/gpu/scheduler.js','utf8').replace('export class','class')};globalThis.scheduler=new WorkloadScheduler();`,context);
  let initialized=false;await context.scheduler.run('scene-load',()=>{initialized=true;});assert.equal(initialized,true);
  const release=await context.scheduler.acquire('scene-load'),queued=context.scheduler.acquire('vision-frame',{ttlMs:1000});release();const vr=await queued;vr();assert.equal(context.scheduler.diagnostics.completed,3);
+});
+
+test('issue 2267: the camera is read while the AI loads, one look at a time; an answer waits for the look, the pose model\'s own load for the AI\'s',async()=>{
+ const s=new WorkloadScheduler(),flush=()=>new Promise(r=>setTimeout(r)),got=[];const load=await s.acquire('ai-load'),look=await s.acquire('vision-frame');
+ assert.equal(s.profile().renderFPS,15);assert.equal(s.profile().visionPaused,false);
+ const model=s.acquire('vision-load').then(r=>{got.push('model');return r;}),next=s.acquire('vision-frame').then(r=>{got.push('look');return r;}),answer=s.acquire('ai-inference').then(r=>{got.push('answer');return r;});
+ await flush();assert.deepEqual(got,[]);look();(await next)();await flush();assert.deepEqual(got,['look']);
+ const last=await s.acquire('vision-frame');load();await flush();assert.deepEqual(got,['look'],'the load is over, a look is not: the answer waits');
+ last();(await answer)();(await model)();assert.deepEqual(got,['look','answer','model']);assert.equal(s.active,null);assert.equal(s.beside,null);
+});
+test('issue 2366: the camera is read while the AI answers or explains, one look at a time; the pose model\'s own load waits for the answer',async()=>{
+ for(const kind of ['ai-inference','ai-guidance']){
+  const s=new WorkloadScheduler(),flush=()=>new Promise(r=>setTimeout(r)),got=[],answer=await s.acquire(kind);
+  const model=s.acquire('vision-load').then(r=>{got.push('model');return r;}),look=await s.acquire('vision-frame'),next=s.acquire('vision-frame').then(r=>{got.push('look');return r;});
+  await flush();assert.equal(s.profile().visionPaused,false);assert.deepEqual(got,[],`${kind}: one look at a time`);look();const second=await next;assert.deepEqual(got,['look']);
+  answer();await flush();assert.deepEqual(got,['look'],`${kind}: over, a look is not: the load waits`);second();(await model)();assert.equal(s.active,null);assert.equal(s.beside,null);
+ }
 });

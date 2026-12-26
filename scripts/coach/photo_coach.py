@@ -23,7 +23,7 @@ from PIL import Image, ImageOps
 from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates
 from scipy.interpolate import RBFInterpolator
 
-BASE_SHA256 = "0085beabf4c2fc8b1671371ec4677e32c2b64e4223bfd38736b3606c58ac3d8e"
+BASE_SHA256 = "6930b31b614e7ef756302da936d504a9162a09a2c5b1a9a674250b2c7cb2f8a0"
 REFERENCE_SIZE = (1774, 887)
 
 class GLB:
@@ -589,7 +589,7 @@ def render_review(output):
             try:
                 image = Path(tmp) / source
                 with Image.open(image) as img:
-                    if img.format != "JPEG" or (key == "confirm" and img.size != (1200, 2740)):
+                    if img.format != "JPEG" or (key == "confirm" and img.size != (1200, 3700)):
                         raise ValueError("Unexpected review image format or size")
                     img.verify()
                 shutil.copyfile(image, dest)

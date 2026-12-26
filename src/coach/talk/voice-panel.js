@@ -1,21 +1,22 @@
-import { frontOf } from '../../devices/display/front.js?v=0.20.33';
-import { coachIs } from '../model/coaches.js?v=0.20.33';
-import { contextPreference, contextLabel, DEFAULT_CONTEXT_WINDOW } from '../../devices/ai/context-settings.js?v=0.20.33';
-import { APP_VERSION } from '../../release.js?v=0.20.33';
-import { HintSpeechRouter, hintSpeechPreferences } from './hint-speech.js?v=0.20.33';
-import { LocalCoachAI, clearWebFailures } from './local-ai.js?v=0.20.33';
-import { CourseNarrator, freeUntil } from '../lesson/guidance.js?v=0.20.33';
-import { courseFrame } from '../lesson/course.js?v=0.20.33';
-import { holdLeft } from '../watch/pose-rules.js?v=0.20.33';
-import { VoiceSession } from './voice-session.js?v=0.20.33';
-import { createLines } from './lines.js?v=0.20.33';
-import { respondToUtterance, classifyUtterance, RESTED, HURT_SAYS } from './voice-intents.js?v=0.20.33';
-import { classifyControl, runControl, isYes, reportPending, phraseOfCommand, LEVEL_DONE } from './voice-controls.js?v=0.20.33';
-import { parseMovement, parseLevelPhrase, parseShowPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.20.33';
-import { createMouthMotion, mouthAmount } from '../watch/mouth.js?v=0.20.33';
-import { el, all } from '../../devices/display/dom.js?v=0.20.33';
-import { copyText } from '../../devices/display/copy-text.js?v=0.20.33';
-import { inApp } from '../../devices/platform/index.js?v=0.20.33';
+import { frontOf } from '../../devices/display/front.js?v=0.20.77';
+import { CALL_WAITS } from '../../devices/platform/sound-session.js?v=0.20.77';
+import { coachIs } from '../model/coaches.js?v=0.20.77';
+import { contextPreference, contextLabel, DEFAULT_CONTEXT_WINDOW } from '../../devices/ai/context-settings.js?v=0.20.77';
+import { APP_VERSION } from '../../release.js?v=0.20.77';
+import { HintSpeechRouter, hintSpeechPreferences } from './hint-speech.js?v=0.20.77';
+import { LocalCoachAI, clearWebFailures } from './local-ai.js?v=0.20.77';
+import { CourseNarrator, freeUntil } from '../lesson/guidance.js?v=0.20.77';
+import { courseFrame } from '../lesson/course.js?v=0.20.77';
+import { holdLeft } from '../watch/pose-rules.js?v=0.20.77';
+import { VoiceSession } from './voice-session.js?v=0.20.77';
+import { createLines } from './lines.js?v=0.20.77';
+import { respondToUtterance, classifyUtterance, requestOf, hurts, unwell, alarming, RESTED, HURT_SAYS, UNWELL_SAYS } from './voice-intents.js?v=0.20.77';
+import { classifyControl, runControl, isYes, reportPending, phraseOfCommand, aiPickFor, LEVEL_DONE } from './voice-controls.js?v=0.20.77';
+import { parseMovement, parseLevelPhrase, parseShowPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.20.77';
+import { createMouthMotion } from '../watch/mouth.js?v=0.20.77';
+import { el, all } from '../../devices/display/dom.js?v=0.20.77';
+import { copyText } from '../../devices/display/copy-text.js?v=0.20.77';
+import { inApp } from '../../devices/platform/index.js?v=0.20.77';
 // The model's own size, as the download it asks for says (#1571: it said 約 2 GB; the files are 0.5, 2.6, 3.2 and 3.5 GB).
 export const downloadSize = bytes => (bytes > 0 ? `約 ${(bytes / 1e9).toFixed(1)} GB` : '檔案很大');
 
@@ -32,6 +33,8 @@ const SLOW_COMMAND_MS=8000;
 // 「速度正常就好」 and 「這速度我有點吃不消」 made her faster, 「教練先不要講話」 left the 瑜伽館. A sentence the rules
 // read as a speed, a step through the lesson, a course, silence or help is now done by the rules, never the AI.
 const FIXED_OPS = new Set(['view', 'speed', 'lesson', 'course', 'help', 'say']);
+/** The whole sentence is one of the commands the app itself names (「你會什麼」 reads them out): the rules do it, with or without an AI. */
+const isCommand=text=>classifyUtterance(text,{exact:true})!=='unknown'||Boolean(classifyControl(text,Date.now(),{exact:true}));
 export function isFixedPhrase(text){
   if(['slow','normal','pause','resume','next'].includes(classifyUtterance(text)))return true;
   const c=classifyControl(text);
@@ -41,7 +44,7 @@ export function isFixedPhrase(text){
 const GO_ON='好，我們繼續。',SHOW_SAYS='現在是表演時間，可以說「暫停」「繼續」或「跳過」。',PICK_SAYS='輪到你選。可以說畫面上的選項，或說「跳過」。',NO_LESSON='現在沒有在上課。可以說「去健身房」，或「回瑜伽館」。',ofLesson=text=>!reportPending()&&(['lesson','restart'].includes(classifyControl(text)?.op)||['next','resume','repeat','current','remaining','count','breath','how'].includes(classifyUtterance(text)));
 const ofSpeed=text=>!reportPending()&&(classifyControl(text)?.op==='speed'||['slow','normal'].includes(classifyUtterance(text)));
 export const AI_TOO_SLOW='我想得太久，沒來得及回答，請再說一次。';
-export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」: the person's wish is turned off where the buttons turn it (flow/default-media.js) */, onCamera=null /* 「打開相機」: the person's wish, on or off (flow/default-media.js) */, onMove=()=>{} /* told to move or to go on: the menu, which stops everything, closes (issue 861) */, aiMayLoad=()=>true /* is there room for the browser's model? (app.js asks the graphics card's ledger) */, aiWanted=()=>true /* is it yoga time? (flow/ai-for-yoga.js, issue 1189) */, hearing={started(){},ended(){}} /* rule 3 (devices/mic/rules.js): input stops output */, mic={Recognition:null,supported:false} /* the microphone device (app.js gives it); none given, she cannot hear */, speech={synthesis:null,Utterance:null,supported:false} /* her voice: the sound-out device's (app.js gives it); none given, she is silent */, soundWanted=()=>true, getState, dispatch, getPose, getHint=()=>null,getBudget=()=>({optionalLLM:true,cooldownScale:1}),publishHint=()=>false, getContext=()=>null, scheduler=null, onGPUCompletion=()=>{}, responseDeadlineMs=30000, conversationResumeMs=12000, conversationStuckMs=90000, mouthOpen=()=>true, mouthUnseen=()=>false, onMemoryEvent=()=>{}, failureLog=null, createAI=options=>new LocalCoachAI(options), onMediaState=()=>{},onRuntime=()=>{}, play=null }) {
+export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as heard, hers as she begins them (issue 2297, flow/remote-diary.js) */, onVoiceUnseen=()=>{} /* a voice, and no mouth seen moving */, micLent=()=>false /* the person wants to be heard and a call has the microphone (devices/platform/sound-session.js) */, onListenOff=()=>{} /* said 「停止聆聽」: the person's wish is turned off where the buttons turn it (flow/default-media.js) */, onCamera=null /* 「打開相機」: the person's wish, on or off (flow/default-media.js) */, onMove=()=>{} /* told to move or to go on: the menu, which stops everything, closes (issue 861) */, aiMayLoad=()=>true /* is there room for the browser's model? (app.js asks the graphics card's ledger) */, aiWanted=()=>true /* is it yoga time? (flow/ai-for-yoga.js, issue 1189) */, hearing={started(){},ended(){}} /* rule 3 (devices/mic/rules.js): input stops output */, mic={Recognition:null,supported:false} /* the microphone device (app.js gives it); none given, she cannot hear */, speech={synthesis:null,Utterance:null,supported:false} /* her voice: the sound-out device's (app.js gives it); none given, she is silent */, soundWanted=()=>true, getState, dispatch, getPose, getHint=()=>null,getBudget=()=>({optionalLLM:true,cooldownScale:1}),publishHint=()=>false, getContext=()=>null, scheduler=null, onGPUCompletion=()=>{}, responseDeadlineMs=30000, conversationResumeMs=12000, conversationStuckMs=90000, mouthOpen=()=>true, mouthUnseen=()=>false, onMemoryEvent=()=>{}, failureLog=null, createAI=options=>new LocalCoachAI(options), onMediaState=()=>{},onRuntime=()=>{}, play=null }) {
   const $=(id)=>el(document, id);
   const preference=contextPreference();for(const option of $('ai-context-window').options||[])if(Number(option.value)===DEFAULT_CONTEXT_WINDOW)option.textContent+=' · 預設';$('ai-context-window').value=String(preference.value);
   $('ai-context-status').textContent=`已選擇 ${contextLabel(preference.value)}，等待載入。`;
@@ -118,12 +121,14 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
     const resume=conversation?.resume;conversation=null;hearing.ended();clearResume();owed=Boolean(resume);if(!owed){clearTimeout(stuckTimer);stuckTimer=null;}
     if(resume)resumeTimer=setTimeout(()=>{resumeTimer=null;resumeLesson('voice-cancelled');},conversationResumeMs);
   }
+  let statusSaid='',unseen=false,on=false;const showStatus=()=>{const lent=!on&&micLent(),words=lent?CALL_WAITS:unseen&&on&&['listening','waiting','speaking'].includes(voicePhase)?'相機沒開，聽不到你說話；可以按按鈕或打字。':statusSaid;if(words&&$('voice-status').textContent!==words)$('voice-status').textContent=words;$('voice-toggle').textContent=on||lent?'關閉聆聽':'開啟聆聽';$('voice-toggle').setAttribute('aria-pressed',on||lent) /* a press turns the wish over: 「開啟聆聽」 in a call turned it off for good */;}; // heard only while the camera sees the mouth (devices/mic/rules.js)
   let micDenied=false; // set by onState below, which may run while the session is made
   const session=new VoiceSession({
     onFailure:(module,code,data)=>failureLog?.record(module,code,data),
     // While the AI answers, only a fixed command (暫停, 慢一點, 下一個動作…) cuts in; other talk waits.
     mouthOpen,mouthUnseen,offered:()=>play?.offered?.()||[],
-    holdWhileThinking:text=>!classifyControl(text)&&['unknown','hello'].includes(classifyUtterance(text)),
+    stops:heard=>classifyUtterance(asked(heard))==='pause',
+    holdWhileThinking:heard=>{const text=asked(heard);return !goes(text)&&!classifyControl(text)&&!alarming(text)&&['unknown','hello'].includes(classifyUtterance(text));}, // 「回地圖」「去健身房」 too: whoever leaves does not wait for an answer
     Recognition,refreshRecognitionAfterSpeech:true,Utterance:speech.Utterance,synthesis:speech.synthesis,soundSettles:()=>speech.settles||0,
     // Android speaks through the app's own TextToSpeech (tts-shim.js), which needs no tap on the page:
     // waiting for one left the coach silent after the app was opened again.
@@ -134,14 +139,14 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
       audioBlocked=blocked;$('voice-audio-status').hidden=!blocked;$('voice-audio-status').textContent=message;
       $('audio-details').hidden=!blocked||needsGesture;if(blocked&&!needsGesture)$('audio-diagnostic').textContent=JSON.stringify(audioDiagnostic(),null,2);onMediaState();
     },
-    onMicrophoneEvent:event=>{if(['error','audio-start','audio-end','speech-start','reconnect'].includes(event.type))onRuntime('microphone',{phase:event.type,code:event.code||'none',source:event.outputKind||'none'});},
+    onMicrophoneEvent:event=>{if(event.type==='mouth-still')onVoiceUnseen();if(['error','audio-start','audio-end','speech-start','reconnect'].includes(event.type))onRuntime('microphone',{phase:event.type,code:event.code||'none',source:event.outputKind||'none'});},
     onSpeechEnd:kind=>{if(kind==='correction')hintSpeech?.speechEnded();if(kind==='welcome'){welcomeCompleted=true;welcomeTextReady='';onMediaState();}},
     onInterrupt:()=>{ai.cancelReply?.();},
     onInputStart:beginConversation,
     onReplyEnd:finishConversation,
     onInputCancel:cancelConversation,
-    onText:(text)=>{hintSpeech?.allowAgain?.();
-      $('voice-transcript').textContent=text;$('voice-transcript').dataset.source='';
+    onText:(heard)=>{hintSpeech?.allowAgain?.();const text=asked(heard);
+      $('voice-transcript').textContent=text;$('voice-transcript').dataset.source='';onTalk('person',text);
       answering=true;
       try{
         // 娛樂模式 first: entering or leaving it, and moving the coach (fixed phrases, then the AI's tools).
@@ -158,12 +163,10 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
       if(inputCode==='not-allowed'||inputCode==='service-not-allowed')micDenied=true;else if(phase==='starting'||phase==='listening')micDenied=false;
       if(phase!==voicePhase||inputCode)onRuntime('voice',{phase,code:inputCode||'none'});voicePhase=phase;
       if(inputCode){$('voice-input-error').hidden=false;$('voice-input-error').textContent=`語音輸入暫停 [${inputCode}]：${message}`;}else if(phase==='listening')$('voice-input-error').hidden=true;
-      $('voice-toggle').textContent=active?'關閉聆聽':'開啟聆聽';
-      $('voice-toggle').setAttribute('aria-pressed',active);
-      $('voice-status').textContent=message;
+      statusSaid=message;on=Boolean(active);showStatus();
       $('voice-card').dataset.phase=phase;onMediaState();
     },
-    onSpeaking:(value)=>{play?.speech?.(value);if(value&&session.speechKind==='correction')hintSpeech?.speechStarted();if(value&&session.speechKind==='welcome')welcomeDelivered=true;speaking=value;speechStart=performance.now()/1000;if(!value)mouth?.setAmount(0,false);},
+    onSpeaking:(value)=>{play?.speech?.(value);if(value&&session.speechKind==='correction')hintSpeech?.speechStarted();if(value&&session.speechKind==='welcome')welcomeDelivered=true;speaking=value;speechStart=performance.now()/1000;if(value)onTalk('coach',session.utterance?.text);if(!value)mouth?.setAmount(0,false);},
   });
   // A command the AI finds comes seconds after it was asked for. It is done only when nothing happened meanwhile: no newer sentence, no
   // press on the lesson, the same place. Otherwise the person has moved on, and it is let go without a word.
@@ -173,15 +176,18 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
     return {stands:()=>same()&&acted===was&&place()===at,drop(){if(same()&&session.thinking){session.cancelSpeech('reply',{preserveInput:true});session.finishInput('acted');}return null;}};
   }
   speech.spokenBy?.(()=>{if(session.utterance)session.cancelSpeech();}); // 「聲音：關」 in the middle of a sentence (issue 835)
+  function suggest(text,phrase){aiSuggestion={phrase,until:performance.now()+15000};$('voice-transcript').textContent=`${text} → ${phrase}？`;return `你是要「${phrase}」嗎？說「對」就照做。`;}
   function handleText(text){
         // A yes to the AI's "你是要「…」嗎？" within 15 s runs that command.
+        const suggested=aiSuggestion&&performance.now()<aiSuggestion.until?aiSuggestion.phrase:null;aiSuggestion=null;
+        if(suggested&&isYes(text)){const confirmed=runPhrase(suggested);if(confirmed.done){$('voice-transcript').textContent=`${text} → ${suggested}`;onRuntime('voice-ai-command',{phase:'confirmed',code:suggested});return confirmed.reply;}}
         // AI control (the Mac app, or ?voice=ai): every sentence goes to the AI, no fixed rules.
         // If the AI cannot run here (no WebGPU), the fixed phrases below keep voice working.
         if(aiControl&&ai.phase!=='error'){
           if(!ai.ready||typeof ai.command!=='function'){
             // Until the AI is ready (or while it recovers), the fixed phrases still work.
             const ruled=runRules(text);if(ruled.done){ruleShown(text,ruled);return ruled.reply;}
-            startAI();return 'AI 還在準備，好了就可以用說的操作。';
+            startAI();return ruled.intent&&ruled.intent!=='unknown'?ruled.reply:hereSays()||'AI 還在準備，好了就可以用說的操作。'; // the rules' own answer (「怎麼呼吸」); in the town, a show or a room no AI is coming (flow/ai-for-yoga.js): what can be said there
           }
           // A device where the AI answers slower than the reply limit (Pixel 4: 25–38 s) hears the fixed phrases
           // first, at once; the AI then takes only the sentences they do not know.
@@ -191,18 +197,19 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
           if(reportPending()||/^(?:report|report-ask|report-cancel)$/.test(classifyControl(text)?.op||'')){const ruled=runRules(text);if(ruled.done)return ruled.reply;}
           // Slow down, pause, go on, and a view are fixed phrases in the app too (Android app test, issue 391: on the
           // map the AI took 「我累了想休息一下」 for 進入瑜伽館 and 「太快了我跟不上」 for 停下來).
-          if(isFixedPhrase(text)){const ruled=runRules(text);if(ruled.done){ruleShown(text,ruled);return ruled.reply;}}
+          // So is every command said whole: the AI's list has no 「關閉聆聽」, 「關閉受力點」 or 「還剩多久」, and 「重來」 was a question to it.
+          if(isFixedPhrase(text)||isCommand(text)||alarming(text)){const ruled=runRules(text);if(ruled.done){ruleShown(text,ruled);return ruled.reply;}}
           const asked=performance.now(),mine=question();
           return ai.command(text).then(phrase=>{
             if(!mine.stands())return mine.drop();
             if(performance.now()-asked>SLOW_COMMAND_MS&&!slowAI){slowAI=true;onRuntime('voice-ai-command',{phase:'slow-device',code:String(Math.round(performance.now()-asked))});}
-            const run=phrase?runPhrase(phrase):null;
+            const how=phrase?aiPickFor(text,phrase):'answer';if(phrase&&how!=='run')onRuntime('voice-ai-command',{phase:how==='ask'?'suggested':'not-run',code:phrase});
+            if(how==='ask')return suggest(text,phrase);
+            const run=how==='run'?runPhrase(phrase):null;
             if(run?.done){$('voice-transcript').textContent=`${text} → ${phrase}`;$('voice-transcript').dataset.source='ai';onRuntime('voice-ai-command',{phase:'run',code:phrase});return run.reply;}
             return ai.ask(text,getState(),currentContext(),currentContext).then(reply=>reply||run?.reply||AI_TOO_SLOW);
           });
         }
-        const suggested=aiSuggestion&&performance.now()<aiSuggestion.until?aiSuggestion.phrase:null;aiSuggestion=null;
-        if(suggested&&isYes(text)){const confirmed=runPhrase(suggested);if(confirmed.done){$('voice-transcript').textContent=`${text} → ${suggested}`;onRuntime('voice-ai-command',{phase:'confirmed',code:suggested});return confirmed.reply;}}
         const ruled=runRules(text);
         if(ruled.done){ruleShown(text,ruled);return ruled.reply;} // the web page too shows 「→ 慢一點」 (issue 376)
         if(!ai.ready||typeof ai.ask!=='function'){
@@ -217,9 +224,7 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
         return ai.command(text).then(phrase=>{
           if(!mine.stands())return mine.drop();
           if(!phrase)return ask();
-          aiSuggestion={phrase,until:performance.now()+15000};onRuntime('voice-ai-command',{phase:'suggested',code:phrase});
-          $('voice-transcript').textContent=`${text} → ${phrase}？`;
-          return `你是要「${phrase}」嗎？說「對」就照做。`;
+          onRuntime('voice-ai-command',{phase:'suggested',code:phrase});return suggest(text,phrase);
         });
   }
   // 娛樂模式 (coach-tools.js): only there can the coach be moved; the course AI is unchanged.
@@ -231,11 +236,19 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
     if(!play?.active?.())return null;const on=play.showing?.();
     return on==='show'?showSays():on==='result'?LEVEL_DONE:on?'我在這裡。可以說畫面上的選項，或說「回地圖」。':play.inLevel?.()?null:'我在這裡。可以說「去健身房」到別的地方，叫我「轉身」「跳舞」，或說「回瑜伽館」。';
   };
+  // 「可以暫停一下嗎」「能不能回地圖」「我要回瑜伽館」: where what is left without the polite words is, whole, something she can be told, it is that, in every place.
+  const TO_TOWN=/^(?:離開|离开|出去|走出)(?:瑜伽館|瑜伽馆)$/,TO_HALL=/^(?:進入|进入|回|回去|回到|進|进|去|到)(?:瑜伽館|瑜伽馆)$/;
+  function asked(text){
+    if(reportPending())return text;const plain=requestOf(text);if(!plain||plain===String(text)||hurts(plain))return text;
+    return isCommand(plain)||RESTED.test(plain)||goes(plain)||play&&(play.showing?.()==='show'?parseShowPhrase(plain):play.active?.()&&!play.inLevel?.()&&parseMovement(plain))?plain:text;
+  }
+  /** Words that take her somewhere: out to the town, back to the hall, to a level. */
+  function goes(text){const said=String(text).replace(/[\s，。！？]/g,'');return Boolean(play&&(TO_TOWN.test(said)||TO_HALL.test(said)||parseLevelPhrase(said,play.levels?.()||[])));}
   function playText(text){
     if(!play)return null;
     const said=String(text).replace(/[\s，。！？]/g,''),shown=(what,source)=>{$('voice-transcript').textContent=`${text} → ${what}`;$('voice-transcript').dataset.source=source;};
-    if(/^(?:打開|开启|開啟|打开|進入|进入|開|开)?(?:娛樂模式|娱乐模式)$|^(?:離開|离开|出去|走出)(?:瑜伽館|瑜伽馆)$/.test(said)){shown('離開瑜伽館','rule');return go.setMode(true);}
-    if(/^(?:關閉|关闭|關掉|关掉|離開|离开|退出)(?:娛樂模式|娱乐模式)$|^回到練習$|^回到练习$|^(?:進入|进入|回|回到|進|进|去|到|走去|帶我去|带我去)(?:瑜伽館|瑜伽馆)$/.test(said)){shown('進入瑜伽館','rule');return go.setMode(false);}
+    if(/^(?:打開|开启|開啟|打开|進入|进入|開|开)?(?:娛樂模式|娱乐模式)$|^(?:帶我|带我|我們|我们|我|要|想)*(?:離開|离开|出去|走出)(?:瑜伽館|瑜伽馆)(?:吧|了|啦)?$/.test(said)){shown('離開瑜伽館','rule');return go.setMode(true);}
+    if(/^(?:關閉|关闭|關掉|关掉|離開|离开|退出)(?:娛樂模式|娱乐模式)$|^回到練習$|^回到练习$|^(?:進入|进入|回|回去|回到|進|进|去|到|走去|帶我去|带我去|帶我回|带我回)(?:瑜伽館|瑜伽馆)$/.test(said)){shown('進入瑜伽館','rule');return go.setMode(false);}
     // The levels: 「第二關」「下一關」「回地圖」…; null when it does not apply here (then the other rules).
     // 「離開」 alone in the 瑜伽館: out of its door, the same as 「離開瑜伽館」 (in a level it is 回地圖, below).
     if(!play.active()&&!play.inLevel?.()&&/^(?:離開|离开|出去|走出去|出門|出门|我要離開|我要出去)(?:吧|了|啦)?$/.test(said)){shown('離開瑜伽館','rule');return go.setMode(true);}
@@ -248,6 +261,7 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
       if(done!=null){shown(describeTool(again),'rule');onRuntime('voice-play',{phase:'rule',code:again.name});return done;}
       return LEVEL_DONE;
     }
+    if(play.level&&!play.showing?.()&&play.inLevel?.()&&parseShowPhrase(text)?.name==='show_skip'){const late=go.level({name:'show_skip',arguments:{}});if(late!=null)return late;} // the show's, just over (show-said.js)
     if(!play.active())return null;
     // In a level's show or lesson, nothing heard moves her: the AI took a sound in the room for 「走路」 and walked
     // her out of 第 2 關's lesson (Android app full test, 2026-12-14). The level phrases above still work
@@ -257,8 +271,11 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
       const on=play.showing?.();if(!on)return null;
       const picked={name:'show_choose',arguments:{said:text,known:!['unknown','remaining','count','how'].includes(classifyUtterance(text,{exact:true}))/* a room may answer these */||Boolean(classifyControl(text,Date.now(),{exact:true}))}},chosen=play.level?go.level(picked):null;
       if(chosen!=null){shown(describeTool(picked),'rule');onRuntime('voice-play',{phase:'rule',code:picked.name});return chosen;}
-      const asked=parseShowPhrase(text),done=asked&&play.level?go.level(asked):null;
-      if(done!=null){shown(describeTool(asked),'rule');onRuntime('voice-play',{phase:'rule',code:asked.name});return done;}
+      // Every way of saying stop stops the show, as it stops a lesson; pain or dizziness (「我頭暈」「膝蓋好痛」) too, and then she says what to do.
+      const stop=on==='show'&&classifyUtterance(text)==='pause',ill=stop&&(hurts(text)?HURT_SAYS:unwell(text)?UNWELL_SAYS:null);
+      const asked=parseShowPhrase(text)||(stop?{name:'show_pause',arguments:{}}:null),done=asked&&play.level?go.level(asked):null;
+      if(done!=null){shown(describeTool(asked),'rule');onRuntime('voice-play',{phase:'rule',code:asked.name});return ill||done;}
+      if(ill)return ill;
       return on==='show'&&(isFixedPhrase(text)||ofLesson(text))&&!/看/.test(said)&&classifyControl(text)?.id!=='voice-stop'&&classifyControl(text)?.op!=='say'?showSays():RESTED.test(said)?hereSays():ofLesson(text)||on!=='show'&&ofSpeed(text)?NO_LESSON:null;
     }
     const steps=parseMovement(text);
@@ -268,8 +285,12 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
     if(!talk&&(ofLesson(text)||ofSpeed(text)))return NO_LESSON; // a speed too: nothing changed there, and the next lesson ran at 1.5 times
     // Slow down / pause / go on / a view are fixed phrases on the map too (Android web test, issue 406: with the AI
     // on, the map sent them to the AI's movement tools, slow, and 「太快了我跟不上」 once became 「向南走 1 公尺」).
-    if(!talk&&isFixedPhrase(text))return null;
-    if(chats){
+    // So is what is on the screen (「回報問題」 and the line after it, 「打開相機」, 「截圖」): the one on the Mac has no such command, and said it could not.
+    if(!talk&&(isFixedPhrase(text)||reportPending()||classifyUtterance(text)==='unknown'&&classifyControl(text)))return null;
+    if(chats)return townChat(text,shown);
+    return null;
+  }
+  function townChat(text,shown){
       const mine=question();return ai.tools(text).then(found=>{
         if(!mine.stands())return mine.drop();
         // Not a movement: in 娛樂模式 the coach only chats (a course command here would surprise).
@@ -280,8 +301,6 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
         shown(found.map(describeTool).join('；'),'ai');onRuntime('voice-play',{phase:'ai',code:found.map(s=>s.name).join('+')});
         return go.run(found,text);
       });
-    }
-    return null;
   }
   // A phrase the AI picked: 娛樂模式 first (entering it), then the fixed phrases.
   // A fixed phrase that ran shows what it did, the same as an AI command (Android web test, 2026-12-13: on a
@@ -295,8 +314,10 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
     if(response.intent==='pause'&&conversation)conversation.resume=false;
     const waits=response.intent==='pause'&&play?.tourWait?.(true); // between two courses of the Tour or Yoga: she waits there
     // Where no lesson is on, 「開始」 and 「繼續」 have nothing to begin: a greeting and a rest end with what can be said there.
-    const over=courseFrame(getState().time).complete&&'想再練一次，就說「再一次」。',there=hereSays()||(response.intent==='pause'&&over);
-    if(there&&(response.intent==='hello'||response.intent==='pause'&&!waits))return {done:true,intent:response.intent,reply:response.reply===HURT_SAYS?HURT_SAYS:(response.intent==='hello'?'嗨，':'好，不急。')+there};
+    const over=courseFrame(getState().time).complete&&'想再練一次，就說「再一次」。',door=play?.active?.()&&play.inLevel?.()&&!play.showing?.()&&!getState().playing&&'我們正要進門，進去以後再跟我說一次。' /* a level's door: nothing there waits yet */,there=hereSays()||(response.intent==='pause'&&(door||over));
+    if(there&&(response.intent==='hello'||response.intent==='pause'&&!waits))return {done:true,intent:response.intent,reply:[HURT_SAYS,UNWELL_SAYS].includes(response.reply)?response.reply:(response.intent==='hello'?'嗨，':'好，不急。')+there};
+    // 「我這樣做對嗎」 where no lesson is on (the town, a show, a room): nothing looks at the pose there, and she asked the person to step into the picture.
+    if(there&&response.intent==='pose'&&play.showing?.()!=='result'&&!/看.{0,2}到/.test(text))return {done:true,intent:'pose',reply:`上課的時候我才看你的姿勢。${there}`};
     if(response.intent==='resume'&&play?.tourWait?.(false))return {done:true,reply:GO_ON,intent:'resume'};
     // Anything on screen used while practising can also be said (voice-controls.js).
     // After 「發生什麼事？」 the next sentence is the report's line, whatever it is about (issue 297).
@@ -306,8 +327,10 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
       if(['restart','lesson','course','view'].includes(command.op))onMove();
       if(command.op==='restart'&&conversation)conversation.resume=true;
       return {done:true,reply:runControl(command,{document,getState,dispatch:action=>{conversationDispatch(action);if(action.type==='restart')conversationDispatch({type:'pause',by:'voice-restart'});},
-        camera:onCamera,inLevel:()=>Boolean(play?.inLevel?.()),listenOff:()=>{welcomeEngaged=true;session.disableListening();onListenOff();}})||'好。',said:phraseOfCommand(command)};
+        camera:onCamera,soundOn:()=>soundWanted()!==false,inLevel:()=>Boolean(play?.inLevel?.()),listenOff:()=>{welcomeEngaged=true;session.disableListening();onListenOff();}})||'好。',said:phraseOfCommand(command)};
     }
+    // A word of harm that nobody understood, in a lesson: she waits and asks, before any AI, and the lesson does not go on by itself.
+    if(response.intent==='unknown'&&!there&&!play?.showing?.()&&(getState().playing||conversation?.resume)&&alarming(text)){if(conversation)conversation.resume=false;conversationDispatch({type:'pause',by:'voice-intent'});return {done:true,intent:'pause',reply:UNWELL_SAYS};}
     if(response.action){
       if(['play','repeat','restart'].includes(response.action.type)){
         onMove();
@@ -326,7 +349,7 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
   let guidanceSource='基本口令',hushed=false,showQuiet=false /* 「安靜」 in a show: the rest of it is on the screen only */;
   const speechPreference=hintSpeechPreferences();
   const speechAllowed=()=>guidanceToggle.checked&&!conversation&&!answering&&!hushed&&!document.hidden&&!session.waitsForTap&&session.speechKind!=='reply'&&session.speechKind!=='welcome'&&!welcomePreparing&&(!welcomeTextReady||welcomeCompleted||welcomeEngaged);
-  hintSpeech=new HintSpeechRouter({getHint,ai,getState,getContext:currentContext,publish:publishHint,getPolicy:()=>({...speechPreference.value,cooldownMs:speechPreference.value.cooldownMs*(getBudget().cooldownScale||1)}),enabled:()=>guidanceToggle.checked&&getState().playing&&!document.hidden,canSpeak:over=>speechAllowed()&&((over&&session.speechKind==='correction')||(!session.sentence&&!session.queuedKind)) /* a correction begins when she has nothing to say: the course's own words go first */,timeLeft:()=>{const s=getState();return Math.min(holdLeft(courseFrame(s.time)),freeUntil(s.time)-s.time)*1000/(s.speed||1);},canExplain:()=>getBudget().optionalLLM!==false&&speechAllowed()&&!session.inputActive,speak:(text,{over})=>{session.speak(text,{kind:'correction',over});return Boolean(session.utterance&&session.speechKind==='correction')||session.queuedKind==='correction';},cancelSpeech:()=>{session.cancelSpeech('correction');if(session.failedSpeech?.kind==='correction')session.failedSpeech=null;}});
+  hintSpeech=new HintSpeechRouter({getHint,ai,getState,getMove:()=>{const f=courseFrame(getState().time);return `${f.index}:${f.lesson.id}`;},getContext:currentContext,publish:publishHint,getPolicy:()=>({...speechPreference.value,cooldownMs:speechPreference.value.cooldownMs*(getBudget().cooldownScale||1)}),enabled:()=>guidanceToggle.checked&&getState().playing&&!document.hidden,canSpeak:over=>speechAllowed()&&((over&&session.speechKind==='correction')||(!session.sentence&&!session.queuedKind)) /* a correction begins when she has nothing to say: the course's own words go first */,timeLeft:()=>{const s=getState();return Math.min(holdLeft(courseFrame(s.time)),freeUntil(s.time)-s.time)*1000/(s.speed||1);},canExplain:()=>getBudget().optionalLLM!==false&&speechAllowed()&&!session.inputActive,speak:(text,{over})=>{session.speak(text,{kind:'correction',over});return Boolean(session.utterance&&session.speechKind==='correction')||session.queuedKind==='correction';},cancelSpeech:()=>{session.cancelSpeech('correction');if(session.failedSpeech?.kind==='correction')session.failedSpeech=null;}});
   hintSpeech.start();
   narrator=new CourseNarrator({speak:(text,options)=>{guidanceSource='基本口令';return session.speak(text,options);},cancel:()=>session.cancelSpeech('guidance'),canSpeak:speechAllowed,enabled:guidanceToggle.checked});
   for(const [id,key] of [['hint-speech-interval','intervalMs'],['hint-llm-cooldown','cooldownMs']]){const input=$(id);if(!input)continue;input.value=String(speechPreference.value[key]/1000);input.addEventListener('change',()=>{const policy=speechPreference.set({[key]:Number(input.value)*1000});input.value=String(policy[key]/1000);});}
@@ -382,18 +405,18 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
     onMediaState();return false;
   }
   function activateAudio(){if(session.retryAudio())return;if(!welcome({gesture:true}))session.primeAudio();}
-  guidanceToggle.addEventListener('change',()=>{hintSpeech.invalidate();narrator.setEnabled(guidanceToggle.checked,getState());if(!guidanceToggle.checked)guidanceStatus.textContent='帶練語音已關閉。';});
+  guidanceToggle.addEventListener('change',()=>{if(guidanceToggle.checked)showQuiet=false;/* 「安靜」 in a show, taken back: the rest of the show is told again */hintSpeech.invalidate();narrator.setEnabled(guidanceToggle.checked,getState());if(!guidanceToggle.checked)guidanceStatus.textContent='帶練語音已關閉。';});
   if(!Recognition){$('voice-toggle').disabled=true;$('voice-status').textContent='此瀏覽器不支援語音辨識，仍可使用按鈕或輸入問題。';}
   $('voice-stop').addEventListener('click',()=>{guidanceToggle.checked=false;narrator.setEnabled(false);hintSpeech.invalidate();lines.clear({stop:true});showQuiet=play?.showing?.()==='show';session.stop();guidanceStatus.textContent='帶練語音已關閉。';welcomeEngaged=true;ai.cancelReply?.();});
-  $('voice-output').addEventListener('change',()=>{if(!$('voice-output').checked){session.cancelSpeech('reply');session.cancelSpeech('welcome');}else activateAudio();onMediaState();});
+  $('voice-output').addEventListener('change',()=>{if(!$('voice-output').checked){session.cancelSpeech('reply');session.cancelSpeech('welcome');}else{showQuiet=false;activateAudio();}onMediaState();});
   for(const button of all(document, '[data-voice-text]'))button.addEventListener('click',()=>session.acceptText(button.dataset.voiceText));
   $('voice-form').addEventListener('submit',(event)=>{event.preventDefault();const text=$('voice-input').value.trim();if(text&&session.acceptText(text)!==false)$('voice-input').value='';/* not taken while the AI thinks: it stays to be sent again */});
   // In the apps, listening that was on comes back after switching away and back (the web page asks again).
   let listenOnReturn=false,linesHeld=false;
   const quiet=()=>{cancelWelcome();narrator.suspend();session.stop();hintSpeech.stop();};
   frontOf(document,window).on({
-    away(){linesHeld=lines.hold();/* before she is cut: the line is said again on the way back */listenOnReturn=Boolean(inApp()&&session.wanted);quiet();/* Downloading or loading goes on in the background (issue 213); a ready model is released. */if(ai.phase!=='loading')ai.disable();},
-    back(){if(linesHeld)lines.go();linesHeld=false;hintSpeech.start();startAI();if(listenOnReturn&&!session.wanted)session.enable();listenOnReturn=false;},
+    away(){linesHeld=lines.hold();/* before she is cut: the line is said again on the way back */listenOnReturn=Boolean(inApp()&&session.wanted);quiet();/* Downloading or loading goes on in the background (issue 213); a ready model is released. */if(ai.phase!=='loading')ai.disable();else ai.left?.();},
+    back(){if(linesHeld)lines.go();linesHeld=false;hintSpeech.start();ai.back?.();startAI();if(listenOnReturn&&!session.wanted)session.enable();listenOnReturn=false;},
     gone(){quiet();ai.disable();},
   });
   return {
@@ -409,6 +432,8 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
     /** Says it once the line she is saying now has ended (at most 12 s): the end of a lesson used to cut 「完成了，放鬆肩膀，
      *  休息一下」 with 「這一節做完了…」 said in the same moment (the sound check on the phone, 2026-12-14). */
     sayAfter(text){lines.say(text,{keep:12000});},
+    /** Something the person should know now (the phone is too hot): on the line under her at once, also with her voice off; said when it is its turn. → drop() */
+    notice(text){if(!text)return;$('voice-reply').textContent=text;answers++;const line=lines.say(text,{keep:30000});return {/** No longer true: not said any more, and not shown. */drop(){line.drop();if($('voice-reply').textContent===text)$('voice-reply').textContent='';}};},
     refreshHints(){hintSpeech.tick();},
     setResponseDeadline:ms=>ai.setResponseDeadline?.(ms),
     // Any tap: a line that could not play (iPhone drops speech outside a tap) plays now, inside the tap.
@@ -418,6 +443,8 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
     enableAI:startAI,
     enableListening(){if(!session.wanted)session.enable();},
     disableListening(){if(session.wanted)session.disableListening();},
+    /** Whether the camera cannot be had (flow/default-media.js): then nothing said is heard, and the words say so. */
+    cameraGone(gone){unseen=Boolean(gone);if(statusSaid||micLent())showStatus();},
     get mediaStatus(){return {phase:voicePhase,active:session.wanted&&voicePhase!=='starting',wanted:session.wanted,denied:micDenied,outputBlocked:audioBlocked,needsGesture:Boolean(session.audioNeedsGesture),activationWelcome:session.failedSpeech?.kind==='welcome',welcomePending:welcomeEligible()&&Boolean(ai.ready||welcomePreparing||welcomeTextReady),welcoming:session.speechKind==='welcome'&&speaking,welcomePreparing,audioRetry:Boolean(session.failedSpeech)&&session.audioEnabled(session.failedSpeech.kind)&&(!session.inputActive||session.audioNeedsGesture)};},
     playbackChanged(action){
       // Out to the town: the lesson is left, also when a conversation had stopped it and it was to go on after the answer
@@ -425,6 +452,8 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
       const left=action.by==='play-mode'||action.by==='level-leave';
       if(!managedPlayback&&!answering&&action.type!=='tick'&&action.by!=='pause')acted++;
       if(left){if(conversation)conversation.resume=false;clearResume();clearTimeout(stuckTimer);stuckTimer=null;owed=false;}
+      // The slider moved while she answers (「好，再做一次」): the lesson she had stopped goes on from there. It is no pause, and it stood still till somebody pressed 繼續.
+      const goesOn=action.type==='seek'&&!action.pause&&!managedPlayback&&!answering&&(conversation?conversation.resume:owed);
       // Not the person's: the pause stopping the lesson and giving it back (pause-parts.js).
       if(!managedPlayback&&!answering&&action.by!=='pause'&&!(left&&!narrator.running)&&['pause','toggle','play','seek','restart','repeat'].includes(action.type)){
         if(getState().playing){welcomeEngaged=true;cancelWelcome();}
@@ -433,7 +462,7 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
         clearResume();clearTimeout(stuckTimer);stuckTimer=null;owed=false;   // the person works the course: no lesson comes back by itself
         onMediaState();
       }
-      narrator.update(getState(),action);hintSpeech.tick(); // a cue due now goes before a correction; one that waits is said when the correction's hold is over
+      narrator.update(getState(),action);if(goesOn&&!document.hidden&&getState().ready&&!getState().playing)conversationDispatch({type:'play',by:'voice-ended'});hintSpeech.tick(); // a cue due now goes before a correction; one that waits is said when the correction's hold is over
     },
     // Everything is paused (pause.js): she stops talking at once and says nothing new until it ends. Listening stays.
     // A lesson her cut answer had stopped goes on when the pause ends (pause-parts.js), not 12 s later behind the menu.
@@ -455,11 +484,15 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
     get memoryStatus(){return ai.memoryStatus||null;},
     get contextState(){return {selected:preference.value,loading:ai.diagnostics?.context?.loading??null,active:ai.diagnostics?.context?.active??null,status:ai.diagnostics?.context?.status||ai.phase};},
     get answers(){return answers;},
+    /** The app's own AI, for an AI that is connected (issue 2297): off, loading, ready, thinking or error, in the app's own words too; and its talk so far. */
+    get localAI(){return {phase:ai.phase,ready:Boolean(ai.ready),says:aiStatus.textContent,talk:(ai.history||[]).map(m=>({who:m.role==='user'?'person':'coach',text:m.content}))};},
     get diagnostics(){return {welcomeDelivered,welcomeCompleted,welcomePreparing,welcomeEngaged,conversationPaused:Boolean(conversation),resumeAfterReply:Boolean(conversation?.resume),localAI:ai.phase,contextPreference:{selected:preference.value,persistent:preference.persistent},localAIDiagnostics:ai.diagnostics||null,lastAudioError:session.lastAudioError||null,lastRecognitionError:session.lastRecognitionError||null,microphone:session.microphoneDiagnostics,audioNeedsGesture:Boolean(session.audioNeedsGesture),audioBlocked,audioEngine:session.lastAudioSnapshot||null,audioEvents:session.audioEvents||[],audioRetryAvailable:Boolean(session.failedSpeech),guidanceSource,guidanceEnabled:guidanceToggle.checked,hintSpeech:hintSpeech.diagnostics,lastCue:narrator.lastKey,speaking,kind:session.speechKind||null,listening:session.wanted,recognitionAttached:Boolean(session.recognition),bargeInMode:'transcript-echo-filter',status:$('voice-status').textContent,guidanceStatus:guidanceStatus.textContent};},
     attachModel(model){mouth=createMouthMotion(model);},
     /** Whether the coach is saying something now (the levels wait for her sentence before the screen changes, issue 420). */
     get speaking(){return Boolean(speaking);},
-    update(now){mouth?.setAmount(mouthAmount(speaking,now/1000-speechStart,session.utterance?.text),Boolean(speaking),now/1000);}, // speaking: her lips open for the line (#1549)
+    /** Lines of hers that wait to be said; and whether what she says is heard at all (issue 2271: another AI asks before it speaks). */
+    get linesWaiting(){return lines.waiting>0||Boolean(session.queuedKind);},get audible(){return Boolean($('voice-output').checked)&&soundWanted();},
+    update(now){mouth?.setSpeech(speaking,now/1000-speechStart,session.utterance?.text,now/1000);}, // speaking: her lips open for the line (#1549)
     get mouth(){return mouth?{supported:mouth.supported,amount:mouth.amount}:null;},
   };
 }

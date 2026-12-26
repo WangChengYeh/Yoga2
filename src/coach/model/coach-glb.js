@@ -1,12 +1,12 @@
 // 換教練：a GLB the person chooses replaces Luna as the coach. The file is checked like any
 // imported model (Yoga2-Humanoid-1 skeleton, glb-avatar.js), kept in this browser (IndexedDB)
 // and used on every visit until it is removed. It never leaves the device.
-import { loadUploadedAvatar } from './glb-avatar.js?v=0.20.33';
-import { el } from '../../devices/display/dom.js?v=0.20.33';
-import { createCoachStore, glbBytes } from './coach-store.js?v=0.20.33';
-import { MINE, coachFile, coachNow } from './coaches.js?v=0.20.33';
-import { net } from '../../devices/net/index.js?v=0.20.33';
-export { createCoachStore } from './coach-store.js?v=0.20.33';
+import { loadUploadedAvatar } from './glb-avatar.js?v=0.20.77';
+import { el } from '../../devices/display/dom.js?v=0.20.77';
+import { createCoachStore, glbBytes } from './coach-store.js?v=0.20.77';
+import { MINE, coachFile, coachNow } from './coaches.js?v=0.20.77';
+import { net, LATER } from '../../devices/net/index.js?v=0.20.77';
+export { createCoachStore } from './coach-store.js?v=0.20.77';
 
 // The model to use as coach: the saved GLB, checked again, or null for Luna.
 // hostMade: in a store app (#1656), a coach the host made (我的造型, kept by an app before 0.19.114) is not put on and is
@@ -22,7 +22,16 @@ export async function loadSavedCoach({ store = createCoachStore(), load = loadUp
     const coach = await made(glb); onAgain(error); await store.save(glb, saved.name).catch(() => {}); return coach;
   }
 }
-async function fetchAgain(name) { const c = coachNow(name); return c?.file ? net.get(coachFile(c.file, c.sha), { bytes: c.bytes, what: 'Coach' }) : null; }
+// One of the app's own coaches, kept before its file was made anew: 阿中 chosen before 0.20.52 never opened his mouth, for the kept file was the coach for ever,
+// and the Cosplay 館 does not put on again who is there. The new file comes after the start, behind all else, and is the coach from the next visit on.
+// → the coach's id, or null: nothing newer, or another coach was chosen meanwhile.
+export async function renewSavedCoach({ store = createCoachStore(), get = c => ownFile(c, { priority: LATER }) } = {}) {
+  const saved = await store.load(), c = saved ? coachNow(saved.name) : null; if (!c?.file || (saved.glb.byteLength ?? saved.glb.size) === c.bytes) return null;
+  const mine = asked, glb = await glbBytes(await get(c)); if (mine !== asked || glb.byteLength !== c.bytes) return null;
+  await store.save(glb, c.name); return c.id;
+}
+const ownFile = (c, how) => net.get(coachFile(c.file, c.sha), { bytes: c.bytes, what: 'Coach', ...how });
+async function fetchAgain(name) { const c = coachNow(name); return c?.file ? ownFile(c) : null; }
 
 // Changing the coach, for whoever asks (the 「換教練」 card, the Cosplay 館): checked, kept, and put on the stage where she is
 // (issue 1107: 「換GLB 不需要退出，可能要久一點」) by the one way app.js puts a coach there, at the start and now (setCoachWearer).
@@ -58,6 +67,8 @@ export function createCoachSwitch({ store = createCoachStore(), load = loadUploa
       }
       await store.remove(); return put(waits);
     },
+    /** The one before (coach-store.js back). → its name, or null. */
+    async back({ waits = () => {} } = {}) { const name = await store.back(); if (!name) return null; asked++; await put(waits); return name; },
   };
 }
 

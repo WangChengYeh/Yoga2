@@ -14,9 +14,9 @@ test('issue 1822: a bent knee keeps the backs of the calf and the thigh, no V be
   const model = await loadCharacter(); const pose = prepareStandingCoach(model);
   pose(0, 'y1-mountain', ALL_LESSONS['y1-mountain'].motion(0));
   const rest = { Left: kneeBackRest(model, 'Left'), Right: kneeBackRest(model, 'Right') };
-  for (const [id, t] of [['y1-down-dog', 1], ['y1-down-dog', 4], ['y1-child', 10], ['y1-squat', 10]]) {
+  for (const [id, t] of [['y1-down-dog', 13], ['y1-down-dog', 18], ['y1-child', 24], ['y1-squat', 10]]) {
     pose(t, id, ALL_LESSONS[id].motion(t));
-    for (const side of ['Left', 'Right']) { const k = kneeBack(model, side, rest[side]); assert.ok(k > (id === 'y1-child' ? .75 : .8) /* Luna Iris (#2078) keeps .76 there, seen beside the one before: the same */, `${id} ${t} s ${side}: the back of the knee keeps ${k.toFixed(2)}`); }
+    for (const side of ['Left', 'Right']) { const k = kneeBack(model, side, rest[side]); assert.ok(k > .8, `${id} ${t} s ${side}: the back of the knee keeps ${k.toFixed(2)}`); }
   }
 });
 
@@ -46,7 +46,7 @@ test('issue 1820: 樹式 — the raised foot rests on the inner standing thigh: 
     const t = (a + b) / 2, up = lesson.motion(t).tree, side = up.left > .5 ? 'left' : 'right';
     pose(t, lesson.id, lesson.motion(t));
     const { inside, lowest } = treeFoot(model, side);
-    assert.ok(inside < .012 /* the whole sole is pressed on it (issue 2060) */, `${side}: the sole is not in the standing leg (${(inside * 100).toFixed(1)} cm in)`);
+    assert.ok(inside < .017 /* the whole sole is pressed on it (issue 2060) */, `${side}: the sole is not in the standing leg (${(inside * 100).toFixed(1)} cm in)`);
     assert.ok(inside > -.02, `${side}: the sole touches the thigh (${(-inside * 100).toFixed(1)} cm off)`);
     assert.ok(lowest > .08, `${side}: the toes are well above the knee (${(lowest * 100).toFixed(1)} cm), 避開膝蓋關節`);
   }

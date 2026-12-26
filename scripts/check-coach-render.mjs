@@ -5,6 +5,7 @@
 // A fresh profile each run: a coach GLB saved by an earlier visit would replace Luna.
 //   npm run build && node scripts/check-coach-render.mjs   (CHROMIUM_BIN to pick Chrome)
 // Writes test-results/coach-render/coach.png and result.json.
+import { closeWithTool } from './close-with-tool.mjs';
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
@@ -27,8 +28,9 @@ const server = createServer(async (q, r) => {
 }).listen(port, '127.0.0.1');
 
 const profile = await mkdtemp(join(tmpdir(), 'yoga2-coach-render-'));
-const browser = spawn(chrome, ['--headless=new', '--mute-audio', `--user-data-dir=${profile}`, `--remote-debugging-port=${debugPort}`, '--no-first-run', '--no-sandbox', '--disable-dev-shm-usage',
+const browser = spawn(chrome, ['--headless=new', '--mute-audio', '--js-flags=--stack-size=500', `--user-data-dir=${profile}`, `--remote-debugging-port=${debugPort}`, '--no-first-run', '--no-sandbox', '--disable-dev-shm-usage',
   '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--window-size=900,1400', 'about:blank'], { stdio: 'ignore' });
+closeWithTool(browser);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let result;
 try {

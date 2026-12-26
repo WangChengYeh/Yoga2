@@ -113,7 +113,7 @@ export const REFERENCES = Object.freeze({
   },
   "ncsu-standing": {
     "title": "NC State Yoga：Standing poses",
-    "url": "https://yoga.dasa.ncsu.edu/asana/standing-poses/",
+    "url": "https://yoga.chass.ncsu.edu/asana/standing-poses/",
     "kind": "article"
   },
   "yj-cow-face": {
@@ -237,7 +237,7 @@ const LESSONS = {
       },
       {
         "measure": "trunkForward",
-        "min": -5,
+        "min": -8,
         "say": "不要拱下背撐開胸口",
         "ref": "ace-chest-stretch"
       }
@@ -301,7 +301,7 @@ const LESSONS = {
     "checks": [
       {
         "measure": "feetWidth",
-        "min": 1.5,
+        "min": 2.2,
         "say": "雙腳打開",
         "ref": "wl-star"
       },
@@ -396,7 +396,7 @@ const LESSONS = {
       },
       {
         "measure": "straightKnee",
-        "min": 40,
+        "min": 60,
         "say": "後膝往地面彎",
         "ref": "pdf-training"
       },
@@ -418,7 +418,7 @@ const LESSONS = {
     "checks": [
       {
         "measure": "armRaise",
-        "min": 140,
+        "min": 125,
         "say": "一手從上",
         "ref": "pdf-training"
       },
@@ -452,13 +452,13 @@ const LESSONS = {
     "checks": [
       {
         "measure": "feetWidth",
-        "min": 1.6,
+        "min": 2.2,
         "say": "雙腳打開",
         "ref": "liforme-wide-fold"
       },
       {
         "measure": "hipBend",
-        "min": 50,
+        "min": 75,
         "say": "從髖關節前傾",
         "ref": "pdf-training"
       },
@@ -470,7 +470,7 @@ const LESSONS = {
       },
       {
         "measure": "trunkForward",
-        "min": 45,
+        "min": 65,
         "max": 100,
         "say": "背打直往前傾，不用摸到地",
         "ref": "liforme-wide-fold"

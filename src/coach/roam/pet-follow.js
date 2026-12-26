@@ -5,18 +5,25 @@
 // its head turned to her wherever she goes; it does not run after her.
 // createPetFollow({ make }) → { group, set(pet | null), update(time, her: { x, z, heading, y? }, hidden, seat: { x, z } | null), get spot }.
 import * as THREE from 'three';
-import { kitten } from '../../show-kit/kitten.js?v=0.20.33';
-import { lineIsClear } from '../../show-kit/sight.js?v=0.20.33';
+import { kitten } from '../../show-kit/kitten.js?v=0.20.77';
+import { lineIsClear } from '../../show-kit/sight.js?v=0.20.77';
 
 export const PET = Object.freeze({ side: .55, behind: .7, near: .25, walk: 1.1, run: 2.6, far: 6, size: 1.6 });
 // In a level her mat is at the origin and she faces +z (the camera). Its seat there: the first clear floor (nothing standing on it
-// where it sits) going round her mat: first on her left and half a metre behind her: the lesson's
+// where it sits) going round her mat: first on her right and a metre behind her: the lesson's
 // camera sees it beside her, small and whole, clear of her feet in a wide stance.
 // Out of her reach (Agent 2's phone shots, 2026-12-22: the black cat sat in her chest and arms in 貓牛式, the nearest seat 0.78 m
 // out): on all fours, lying or in a down dog she reaches about 0.9 m each way along the mat (x), and the cat is 0.15 m to its middle;
 // so a seat is at least HER_REACH.x across or HER_REACH.z behind or before her.
 export const HER_REACH = Object.freeze({ x: 1.05, z: .7 });
-export const SEATS = Object.freeze([1.25, 1.5, 1.85].flatMap(r => [-1, -.7, -.15, .5].flatMap(a => [1, -1].map(side => Object.freeze({ x: side * r * Math.cos(a), z: r * Math.sin(a) }))))); // a: up from her side toward the camera
+// Not by her face either (issue 2147): in every floor lesson her head is toward +x, and a cat behind her there looked out from beside her cheek. So her
+// feet's side first (-x), then far out on her head's side, and what is near her head only when nothing else is clear.
+const BY_HER_FACE = 1.4, byHerFace = s => s.x > 0 && s.x < BY_HER_FACE;
+const round = (...sides) => [1.25, 1.5, 1.85].flatMap(r => [-1, -.7, -.15, .5].flatMap(a => sides.map(side => Object.freeze({ x: side * r * Math.cos(a), z: r * Math.sin(a) })))), ROUND = round(-1, 1); // a: up from her side toward the camera
+export const SEATS = Object.freeze([...ROUND.filter(s => !byHerFace(s)), ...ROUND.filter(byHerFace)]);
+// In a show she is on her feet and the camera goes round her: her left first. On her right the pet sat right before the camera of 擂台's
+// pin, over both of them (issue 2182).
+export const SHOW_SEATS = Object.freeze(round(1, -1));
 const FOOT = [[0, 0], [.2, 0], [-.2, 0], [0, .25], [0, -.25]], CLEAR = .08, HIGH = 2.5, top = new THREE.Vector3(), floor = new THREE.Vector3();
 // Issue 1868: play-mode asks once a second in a level. Each ray went through every mesh of the level, triangle by triangle (up to 120
 // rays), and on the phone (OnePlus) that took 0.5–1.3 s each second: 沙灘排球's show drew 7.4 frames a second with a pet, 15 without.
@@ -54,19 +61,19 @@ function stands(f, x, z) {
   if (!s.at.has(at)) s.at.set(at, !lineIsClear(top.set(x, HIGH, z), floor.set(x, CLEAR, z), [f.o], { deep: false })); // show-kit/sight.js says
   return s.at.get(at);
 }
-let was = { key: null, seat: null };
-/** The first of SEATS whose floor is clear, looking down on `things` (the level's own, without her and the pet); null if none. */
-export function findSeat(things) {
+let was = { key: null, seat: null, seats: null };
+/** The first of the seats (a lesson's; a show's: SHOW_SEATS) whose floor is clear, looking down on `things` (the level's own, without her and the pet); null if none. */
+export function findSeat(things, seats = SEATS) {
   const { found, key } = near(things);
-  if (key === was.key) return was.seat; // nothing round her mat has moved: the same seat
+  if (key === was.key && seats === was.seats) return was.seat; // nothing round her mat has moved: the same seat
   // A posed figure (a show's players) is the box of its bones, not its triangles: a ray through a skinned mesh first moves every
   // vertex by its bones, and the figures move all the time.
   const clear = (x, z) => {
     const over = found.filter(f => x >= f.x0 && x <= f.x1 && z >= f.z0 && z <= f.z1);
     return !over.some(f => (f.o.isSkinnedMesh ? f.y1 > CLEAR : stands(f, x, z))); // nothing stands there
   };
-  const seat = SEATS.find(s => FOOT.every(([dx, dz]) => clear(s.x + dx, s.z + dz))) || null;
-  was = { key, seat };
+  const seat = seats.find(s => FOOT.every(([dx, dz]) => clear(s.x + dx, s.z + dz))) || null;
+  was = { key, seat, seats };
   return seat;
 }
 
@@ -94,9 +101,9 @@ export function createPetFollow({ make = made } = {}) {
       // Its place: its seat if it has one, else behind her and to her left, as she faces.
       const sin = Math.sin(her.heading || 0), cos = Math.cos(her.heading || 0), tx = seat ? seat.x : her.x - sin * PET.behind + cos * PET.side, tz = seat ? seat.z : her.z - cos * PET.behind - sin * PET.side;
       const dx = tx - x, dz = tz - z, gap = Math.hypot(dx, dz), seatNow = seat ? `${seat.x},${seat.z}` : null;
-      if (seatNow !== seatWas) { placed = false; seatWas = seatNow; } // a new seat (into a level, back to the town): there at once
+      if (seatNow !== seatWas) { if (!seat || !seatWas) placed = false; seatWas = seatNow; } // into a level, back to the town: there at once; another seat in the level (a show's people came over its own): it trots there, as anything that steps aside
       if (!placed || gap > PET.far) { x = tx; z = tz; heading = seat ? Math.atan2(her.x - x, her.z - z) : her.heading || 0; pace = 0; placed = true; }
-      else if (gap > PET.near) { const speed = gap > 1.5 ? PET.run : PET.walk, step = Math.min(gap, speed * dt); x += dx / gap * step; z += dz / gap * step; heading = turnTo(heading, Math.atan2(dx, dz), dt * 8); pace += (1 - pace) * Math.min(1, dt * 8); }
+      else if (gap > (seat ? .005 : PET.near)) { const speed = gap > 1.5 ? PET.run : PET.walk, step = Math.min(gap, speed * dt); x += dx / gap * step; z += dz / gap * step; heading = turnTo(heading, Math.atan2(dx, dz), dt * 8); pace += (1 - pace) * Math.min(1, dt * 8); }
       else { heading = turnTo(heading, Math.atan2(her.x - x, her.z - z), dt * 4); pace += (0 - pace) * Math.min(1, dt * 6); } // still: it looks at her
       const walking = pace > .5;
       for (const [k, on] of [[walker, walking], [sitter, !walking]]) { k.group.visible = on; k.group.position.set(x, her.y || 0, z); k.group.rotation.y = heading; }

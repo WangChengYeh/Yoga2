@@ -1,0 +1,45 @@
+// What the app says about what leaves the device, held to what the code does (issues 2404, 2396, 2395).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createActivityLog } from '../src/logs/activity-log.js';
+
+const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+const privacy = read('privacy.html'), [zh, en] = privacy.split('<div class="en">');
+const LOG = /約兩分鐘的身體關節位置/;
+
+test('issue 2404: every place that says what a report sends names the joint positions in its log', () => {
+  for (const f of ['README.md', 'docs/STORE_ANDROID.md', 'docs/STORE_IOS.md']) assert.match(read(f), LOG, f);
+  assert.match(zh, LOG); assert.match(en, /joint positions of about the last two minutes/);
+  const page = read('src/index.html');
+  for (const [what, words] of [['report-status', /id="report-status"[^>]*>([^<]+)</], ['report-consent', /report-consent[^>]*>([^<]+)</], ['camera-privacy', /class="camera-privacy">([^<]+)</]]) assert.match(words.exec(page)[1], LOG, what);
+});
+
+test('issue 2404: the log holds two minutes of joints at one a second, no face, and only kinds the privacy page names', () => {
+  let ms = 0; const log = createActivityLog({ clock: () => ms, now: () => 't' });
+  const body = Array.from({ length: 33 }, () => ({ x: .5, y: .5, visibility: 1 }));
+  for (; ms < 200000; ms += 250) log.pose({ landmarks: [body], capturedAt: ms }, { code: 'a', valid: true }, { code: 'b' });
+  const d = log.diagnostics;
+  assert.equal(d.poses.length, 120); assert.equal(d.sampleIntervalMs, 1000);
+  assert.ok(d.poses[0].joints.length && d.poses.every(p => p.joints.every(j => j.index >= 11)), 'no point of the face');
+  // A new kind of data in the log goes into privacy.html (both languages) first, then here.
+  assert.deepEqual(Object.keys(d).sort(), ['events', 'limits', 'note', 'poses', 'sampleIntervalMs', 'schema', 'storage']);
+  assert.deepEqual(Object.keys(d.poses[0]).sort(), ['at', 'capturedAtMs', 'courseTime', 'elapsedMs', 'joints', 'lesson', 'observation', 'people', 'phase', 'playing', 'sequence', 'speed', 'stable', 'type', 'valid']);
+  for (const said of [/按過的按鈕/, /上課的進度/, /錯誤紀錄/, /姿勢觀察的結果和分數/, /嘴巴動多少/, /帶練的話/]) assert.match(zh, said);
+});
+
+test('issue 2396: every 「不經過雲端」「不上傳」「不會離開裝置」 of ours names the exception the person can turn on', () => {
+  for (const f of ['README.md', 'src/index.html', 'support.html', 'privacy.html']) {
+    const lines = read(f).split('\n').filter(l => /不經過雲端|不上傳、|不會上傳|不會離開裝置|never uploaded|never leave it|stays on your device \(/.test(l) && !/課程包：|GLB）|檔案不會上傳/.test(l) /* a file of the person's own: never sent */);
+    assert.ok(lines.length, f);
+    for (const l of lines) { assert.match(l, /讓 AI 操作|Let an AI operate the app/, `${f}: ${l.slice(0, 80)}`); }
+  }
+  assert.match(read('src/devices/net/host.js'), /https:\/\/raw\.githubusercontent\.com/); for (const l of [zh, en]) assert.match(l, /raw\.githubusercontent\.com/);
+});
+
+test('issue 2395: wherever a person is told how to reach the switch, 「AI 模式」 is on the way', () => {
+  for (const f of ['docs/STORE_IOS.md', 'docs/REMOTE.md', 'report-server/cloud_remote.py'])
+    for (const l of read(f).split('\n')) if (/⋯/.test(l) && /語音與 AI/.test(l) && /讓 AI 操作|讓雲端的 AI 操作/.test(l)) assert.match(l, /AI 模式/, `${f}: ${l.slice(0, 80)}`);
+  assert.match(read('report-server/cloud_remote.py'), /「AI 模式」，選「讓 Claude 或 ChatGPT 操作（MCP）」/);
+  assert.match(read('docs/STORE_IOS.md'), /Only two things are ever sent to us/);
+});

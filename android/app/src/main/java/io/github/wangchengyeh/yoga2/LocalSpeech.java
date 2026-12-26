@@ -3,6 +3,7 @@ package io.github.wangchengyeh.yoga2;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.icu.text.Transliterator;
+import com.k2fsa.sherpa.onnx.OnlineCtcFstDecoderConfig;
 import com.k2fsa.sherpa.onnx.OnlineModelConfig;
 import com.k2fsa.sherpa.onnx.OnlineRecognizer;
 import com.k2fsa.sherpa.onnx.OnlineRecognizerConfig;
@@ -17,7 +18,7 @@ import com.k2fsa.sherpa.onnx.OnlineZipformer2CtcModelConfig;
 final class LocalSpeech {
     interface Listener { void onStart(); void onSpeech(); void onPartial(String text); void onFinal(String text); void onError(String code); }
 
-    static final String MODEL = "asr/model.int8.onnx", TOKENS = "asr/tokens.txt";
+    static final String MODEL = "asr/model.int8.onnx", TOKENS = "asr/tokens.txt", COMMANDS = "asr/commands.fst";
     private static final int RATE = 16000;
     /** Nothing said for this long: no-speech, like the system recognizer. */
     private static final long SILENCE_MS = 8000;
@@ -47,11 +48,43 @@ final class LocalSpeech {
             model.setTokens(TOKENS); model.setNumThreads(2); model.setProvider("cpu"); model.setDebug(false);
             OnlineRecognizerConfig config = new OnlineRecognizerConfig();
             config.setModelConfig(model); config.setEnableEndpoint(true); config.setDecodingMethod("greedy_search");
+            // The short commands count more when one is all that is said (issue 2110; android/speech-commands.mjs).
+            // The library reads the graph from a file only; without it the words are taken as they come, as before.
+            String commands = commandsFile(context);
+            if (commands != null) config.setCtcFstDecoderConfig(new OnlineCtcFstDecoderConfig(commands, 3000));
             recognizer = new OnlineRecognizer(context.getAssets(), config);
             toTraditional = Transliterator.getInstance("Hans-Hant");
         }
         return recognizer;
     }
+
+    /** The commands' graph as a file; null when it cannot be written. Written again in every process: an update brings another. */
+    private static String commandsFile(Context context) {
+        java.io.File file = new java.io.File(context.getNoBackupFilesDir(), "speech-commands.fst");
+        try (java.io.InputStream in = context.getAssets().open(COMMANDS); java.io.OutputStream out = new java.io.FileOutputStream(file)) {
+            byte[] part = new byte[1 << 14]; for (int n; (n = in.read(part)) > 0; ) out.write(part, 0, n);
+        } catch (java.io.IOException e) { return null; }
+        return file.getPath();
+    }
+
+    /** What is said in a recording (16 kHz), as a round of listening writes it; for the tests of the dev version (TestSound). */
+    static String heardIn(Context context, short[] sound) {
+        OnlineRecognizer r = recognizer(context); OnlineStream stream = r.createStream("");
+        try {
+            String last = "";
+            for (int at = 0; at < sound.length; at += RATE / 10) {
+                float[] chunk = new float[Math.min(RATE / 10, sound.length - at)];
+                for (int i = 0; i < chunk.length; i++) chunk[i] = sound[at + i] / 32768f;
+                stream.acceptWaveform(chunk, RATE);
+                while (r.isReady(stream)) r.decode(stream);
+                String text = textOf(r, stream); if (!text.isEmpty()) last = text;
+                if (r.isEndpoint(stream) && !last.isEmpty()) break;
+            }
+            return last;
+        } finally { stream.release(); }
+    }
+
+    private static String textOf(OnlineRecognizer r, OnlineStream stream) { return traditional(r.getResult(stream).getText().replaceAll("<?unk>", "").trim()); }
 
     static String traditional(String text) { return toTraditional == null ? text : toTraditional.transliterate(text); }
 
@@ -68,7 +101,7 @@ final class LocalSpeech {
             boolean free = true;
             if (before != null) { try { before.join(LET_GO_MS); } catch (InterruptedException e) { running.set(false); } free = !before.isAlive(); }
             if (!free || !running.get()) { running.set(false); listener.onError(free ? "no-speech" : "aborted"); return; }
-            OnlineStream stream = null; long[] at = { -1 }; boolean begun = false;
+            OnlineStream stream = null; long[] at = { -1 }; boolean begun = false, quiet = false;
             try {
                 OnlineRecognizer r = recognizer(context);
                 try { at[0] = KEEPER.begin(LET_GO_MS); begun = true; } catch (Exception e) { listener.onError("audio-capture"); return; }
@@ -84,20 +117,20 @@ final class LocalSpeech {
                     for (int i = 0; i < n; i++) chunk[i] = buf[i] / 32768f;
                     stream.acceptWaveform(chunk, RATE);
                     while (r.isReady(stream)) r.decode(stream);
-                    String text = traditional(r.getResult(stream).getText().replace("<unk>", "").trim());
+                    String text = textOf(r, stream);
                     if (!text.isEmpty() && !text.equals(last)) {
                         if (last.isEmpty()) listener.onSpeech();
                         last = text; listener.onPartial(text);
                     }
                     if (r.isEndpoint(stream) && !last.isEmpty()) { listener.onFinal(last); return; }
-                    if (last.isEmpty() && System.currentTimeMillis() - began > SILENCE_MS) { listener.onError("no-speech"); return; }
+                    if (last.isEmpty() && System.currentTimeMillis() - began > SILENCE_MS) { quiet = true; listener.onError("no-speech"); return; }
                 }
                 if (!last.isEmpty()) listener.onFinal(last); else listener.onError("no-speech");   // also when the app left the front: an empty round
             } catch (Throwable e) {
                 listener.onError("audio-capture");
             } finally {
                 running.set(false);
-                if (begun) KEEPER.end(at[0]);   // the next round starts after what this one read
+                if (begun) KEEPER.end(at[0], quiet);   // the next round starts after what this one read; after a silent one a little before (a word just begun)
                 if (stream != null) stream.release();
             }
         }, "yoga2-local-speech");

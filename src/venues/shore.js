@@ -3,8 +3,9 @@
 // Ported from WangChengYeh/Avatar demo/beach.js lines 34–51 and 165 @ fdd5300; `scene` is the
 // venue's group. The court: x across (net at x = 0), +z towards the camera.
 import * as THREE from 'three';
-import { buildShore, TEX, MODELS } from './shore/build.js?v=0.20.33';
-import { disposeTree } from '../show-kit/dispose.js?v=0.20.33';
+import { buildShore, TEX, MODELS } from './shore/build.js?v=0.20.77';
+import { NOISE as POINTS } from '../show-kit/noise.js?v=0.20.77';
+import { disposeTree } from '../show-kit/dispose.js?v=0.20.77';
 
 export default {
   id: 'shore', name: '沙灘',
@@ -13,7 +14,7 @@ export default {
     const scene = new THREE.Group(); scene.name = 'Yoga2VenueShore';
     const low = quality === 'low';
     const V3 = (...a) => new THREE.Vector3(...a), std = (o) => new THREE.MeshStandardMaterial({ roughness: .9, ...o });
-const NOISE = 'float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.), f.x), f.y); } float fb(vec2 p){ return n(p) * .5 + n(p * 2.1) * .25 + n(p * 4.3) * .13 + n(p * 8.7) * .07; }';
+const NOISE = `${POINTS} float fb(vec2 p){ return n(p) * .5 + n(p * 2.1) * .25 + n(p * 4.3) * .13 + n(p * 8.7) * .07; }`;
 const U = { t: { value: 0 }, k: { value: 0 } };
 const sky = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: U, vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
   fragmentShader: `uniform float k, t; varying vec3 d; ${NOISE} void main(){ vec3 v = normalize(d); float y = max(v.y, 0.); vec3 day = mix(vec3(.60, .82, .93), vec3(.07, .30, .70), pow(y, .5)), eve = mix(vec3(1., .50, .20), mix(vec3(.62, .26, .38), vec3(.13, .14, .34), smoothstep(.15, .6, y)), smoothstep(0., .28, y)); float c = smoothstep(.46, .72, fb(v.xz / (y + .16) * 1.2 + t * .006)) * smoothstep(.015, .16, y); vec3 o = mix(mix(day, vec3(1.), c * .85), mix(eve, vec3(1., .52, .40), c * .5), k); float s = dot(v, normalize(vec3(.25, .075, -1.))); o += k * (vec3(1., .75, .4) * smoothstep(.9985, .999, s) + vec3(.5, .22, .06) * pow(max(s, 0.), 90.)); gl_FragColor = vec4(o, 1.); }` });

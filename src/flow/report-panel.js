@@ -1,9 +1,9 @@
-import { APP_VERSION } from '../release.js?v=0.20.33';
-import { pairedFrame, viewportDiagnostics, reportFiles, reportIsLocal } from './report-core.js?v=0.20.33';
-import { nativeSaver, saveFile, savedMessage } from '../devices/platform/save-file.js?v=0.20.33';
-import { staleFiles } from '../versioned.js?v=0.20.33';
-import { el } from '../devices/display/dom.js?v=0.20.33';
-import { hostHeaders, createHost, HOST_FILE, untilAnswer } from '../devices/net/host.js?v=0.20.33';
+import { APP_VERSION } from '../release.js?v=0.20.77';
+import { pairedFrame, viewportDiagnostics, reportFiles, reportIsLocal } from './report-core.js?v=0.20.77';
+import { nativeSaver, saveFile, savedMessage } from '../devices/platform/save-file.js?v=0.20.77';
+import { staleFiles } from '../versioned.js?v=0.20.77';
+import { el } from '../devices/display/dom.js?v=0.20.77';
+import { hostHeaders, createHost, HOST_FILE, saidBy, untilAnswer } from '../devices/net/host.js?v=0.20.77';
 
 /** The window the screenshot's copy is laid out in: the stage's own size on screen, never the keyboard-shortened window. */
 export const stageWindow=rect=>({windowWidth:Math.round(rect.width),windowHeight:Math.round(rect.height)});
@@ -22,8 +22,15 @@ export function drawMasks(clone) {
     el.style.backgroundColor='transparent';el.style.backgroundSize='contain';el.style.backgroundPosition='center';el.style.backgroundRepeat='no-repeat';
   }
 }
-export async function captureReport({stage, human, render, diagnostics, screenshot, win=window, doc=document, id=crypto.randomUUID(),images=true,camera=true,fallbackReason=null,memory=()=>null}) {
-  // camera:false (reports uploaded to the public Issue) never takes a camera picture.
+/** The picture is public: a binding code (建築公司, six digits; shown, typed or said) is dots in its copy of the page. */
+const CODE=/(?<![0-9０-９])[0-9０-９](?:[ ，、]?[0-9０-９]){5}(?![0-9０-９])|[〇零一二三四五六七八九](?:[ ，、]?[〇零一二三四五六七八九]){5}/g;
+export function hideCodes(node) {
+  if(node.nodeType===3){const text=node.nodeValue||'',hidden=text.replace(CODE,'●●●●●●');if(hidden!==text)node.nodeValue=hidden;return;}
+  if(typeof node.value==='string'&&/^(?:INPUT|TEXTAREA)$/.test(node.tagName||''))node.value=node.value.replace(CODE,'●●●●●●');
+  for(const child of node.childNodes||[])hideCodes(child);
+}
+export async function captureReport({stage, human, render, diagnostics, screenshot, win=window, doc=document, id=crypto.randomUUID(),images=true,camera=false,fallbackReason=null,memory=()=>null}) {
+  // No camera picture unless the caller says camera:true (issue 2087): one that forgets it must not send the room. 回報問題 goes to a public issue.
   if(!images){
     const data={schema:1,id,version:APP_VERSION,createdAt:new Date().toISOString(),captureMode:'diagnostics-only',staleFiles:staleFiles(),page:{origin:win.location.origin,path:win.location.pathname},localServer:win.__yoga2LocalServer||null,userAgent:win.navigator.userAgent,viewport:viewportDiagnostics(win,doc,stage,null),...diagnostics(),missingCamera:true,missingScene:true,captureErrors:[fallbackReason==='image-capture-failed'?'Full image capture failed; diagnostic-only fallback without renderer or screenshot.':'Images omitted by user; no renderer or screenshot invoked.']};
     return {id,diagnostics:data,files:await reportFiles(data,null,null,memory())};
@@ -53,7 +60,7 @@ export async function captureReport({stage, human, render, diagnostics, screensh
     scene=await screenshot(stage,{scale,...stageWindow(rect),backgroundColor:'#e6eee5',logging:false,allowTaint:false,useCORS:true,ignoreElements:node=>!camera&&(node.id==='camera-preview'||node.id==='camera-debug-frame'||node.tagName==='VIDEO'),onclone:clone=>{
       for(const selector of ['#report-local-controls','#practice-settings']){const menu=clone.querySelector(selector);if(menu)menu.open=false;}
       if(!camera)for(const selector of ['#camera-preview','#camera-debug-frame','#camera-video','#camera-overlay','video']){for(const el of clone.querySelectorAll(selector))el.remove();}
-      drawMasks(clone);
+      drawMasks(clone);hideCodes(clone.body||clone);
       const notice=clone.querySelector('.report-notice');if(notice){notice.hidden=true;notice.style.setProperty('display','none','important');}
       // The 3D stays where it is on the screen: without the camera picture in the copy, the rule that keeps it above that
       // (style.css :has(.camera-debug-visible)) let go, and she came out 1.8 times too tall.
@@ -67,7 +74,7 @@ export async function captureReport({stage, human, render, diagnostics, screensh
   return {id,diagnostics:data,files:await reportFiles(data,cameraBlob,sceneBlob,memory())};
 }
 // The report server's address changes each time its Quick Tunnel starts (issue 251, the person chose
-// it): report-server/tunnel.py writes the new one to report-url.json (GitHub Pages serves it), and
+// it): report-server/tunnel.py writes the new one to report-url.json (on the branch report-url), and
 // 回報問題 reads it there when no address is set. A new address needs no new version.
 export const REPORT_URL_FILE=HOST_FILE; // the one place the address is published for the app (devices/net/host.js)
 export async function publishedEndpoint(win,file=REPORT_URL_FILE){ // the one reading of the published addresses is host.js's (「2 tunnels」)
@@ -132,7 +139,7 @@ export function setupReportPanel({capture,endpoint,addressFile=REPORT_URL_FILE,w
     try{
       message('正在擷取螢幕照；只存在本機，不會上傳。');onEvent('report-capture',{phase:'screenshot'});
       // The display picture is its own capture (issue 297: 展示用的螢幕截圖要分開設計), never the report's.
-      const pack=await getCapture(crypto.randomUUID(),{images:true});
+      const pack=await getCapture(crypto.randomUUID(),{images:true,camera:true}); // the screen as the person sees it, themselves too: kept on this device
       if(disposed)return;
       const png=pack.files.find(file=>file.name==='scene.png')?.blob;
       if(!png)throw new Error('畫面擷取失敗');
@@ -174,7 +181,7 @@ export function setupReportPanel({capture,endpoint,addressFile=REPORT_URL_FILE,w
       const zip=report.files.find(file=>file.name==='report.zip')?.blob;if(!zip)throw new Error('回報缺少 ZIP');
       message(reportIsLocal(target)?`正在傳送回報（測試：送到這台電腦的 ${new URL(target).host}）…`:'正在傳送回報…');onEvent('report-send',{phase:'start'});
       const response=await untilAnswer((...a)=>win.fetch(...a),`${target.replace(/\/$/,'')}/api/report`,{method:'POST',headers:{...hostHeaders(target),'Content-Type':'application/zip','X-Report-Id':report.id,...(note?{'X-Report-Note':encodeURIComponent(note)}:{})},body:zip});
-      const result=await response.json().catch(()=>({}));
+      const result=await saidBy(response);
       if(response.status===429)retryAt=now()+Math.max(1,Number(result.wait)||30)*1000; // as long as the server says (issue 1322: ten minutes each time)
       if(!response.ok)throw new Error(result.error||`HTTP ${response.status}`);
       if(!/^https:\/\/github\.com\/WangChengYeh\/Yoga2\/issues\/\d+$/.test(result.url||''))throw new Error('回報服務沒有回傳 issue 連結');
@@ -200,10 +207,10 @@ export function setupReportPanel({capture,endpoint,addressFile=REPORT_URL_FILE,w
   }
   const answerButton=el(doc,'voice-reply-report');
   // #1659: like 回報問題, it says first that the report is public; only a second tap within ANSWER_CONFIRM_MS sends it.
-  let confirmUntil=0;
+  let confirmUntil=0,confirmed=''; // the answer that was there at the first tap: she may have said something else since (issue 2394)
   const onAnswer=async()=>{
-    if(now()>confirmUntil){confirmUntil=now()+ANSWER_CONFIRM_MS;answerButton.textContent=ANSWER_CONFIRM;later(()=>{if(now()>=confirmUntil&&answerButton.textContent===ANSWER_CONFIRM)answerButton.textContent='回報這句';},ANSWER_CONFIRM_MS);return;}
-    confirmUntil=0;answerButton.disabled=true;const got=await reportAnswer({answer:el(doc,'voice-reply')?.textContent});if(disposed)return;answerButton.textContent=got.ok?'已回報，謝謝':got.why;later(()=>{answerButton.disabled=false;answerButton.textContent='回報這句';},4000);};
+    if(now()>confirmUntil){confirmUntil=now()+ANSWER_CONFIRM_MS;answerButton.textContent=ANSWER_CONFIRM;confirmed=el(doc,'voice-reply')?.textContent;later(()=>{if(now()>=confirmUntil&&answerButton.textContent===ANSWER_CONFIRM)answerButton.textContent='回報這句';},ANSWER_CONFIRM_MS);return;}
+    confirmUntil=0;answerButton.disabled=true;const got=await reportAnswer({answer:confirmed});if(disposed)return;answerButton.textContent=got.ok?'已回報，謝謝':got.why;later(()=>{answerButton.disabled=false;answerButton.textContent='回報這句';},4000);};
   answerButton?.addEventListener('click',onAnswer); // #1753: taken off in dispose(), and nothing changed once disposed
   return {reportAnswer,dispose(){disposed=true;answerButton?.removeEventListener?.('click',onAnswer);for(const id of timers)clearTimeout(id);timers.clear();if(localURL)win.URL.revokeObjectURL(localURL);localURL=null;link.hidden=true;link.removeAttribute?.('href');}};
 }

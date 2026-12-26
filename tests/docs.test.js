@@ -12,6 +12,10 @@ const DOCS = ['README.md', 'CLAUDE.md', ...readdirSync(join(root, 'docs')).filte
 test('every link in the documents leads to a file that is there', () => {
   for (const f of [...DOCS, 'docs/archive/PLAY_LEVELS-plan.md']) for (const [, to] of read(f).matchAll(/\]\((?!https?:|#|mailto:)([^)#\s]+)/g)) assert.ok(existsSync(join(root, dirname(f), decodeURIComponent(to))), `${f}: ${to}`);
 });
+test('issue 2400: docs/README.md, the index, lists every document in docs/', () => {
+  const doc = read('docs/README.md');
+  for (const f of readdirSync(join(root, 'docs')).filter(f => f.endsWith('.md') && f !== 'README.md')) assert.ok(doc.includes(`](${f})`), `docs/${f}: give it a line in docs/README.md`);
+});
 test('every program that a document names by its place is there', () => {
   const example = /aquarium|<|\*/; // the made-up building of the guide
   for (const f of DOCS) for (const [, p] of read(f).matchAll(/`((?:src|scripts|tests|templates|mac|ios|android|windows)\/[\w./-]+\.(?:m?js|py|sh|swift|kt|java|cs|json|css|html))`/g)) if (!example.test(p)) { const made = /^(tests\/m2-|.*\/build\/|.*\/out\/)/.test(p); assert.ok(made || existsSync(join(root, p)), `${f}: ${p}`); }
@@ -60,4 +64,10 @@ test('issue 1892: docs/FEATURES.md counts the AI\'s commands and the town\'s too
   const { COACH_TOOLS } = await import('../src/coach/talk/coach-tools.js'), { AI_COMMANDS } = await import('../src/coach/talk/voice-controls.js');
   const [, commands, tools] = read('docs/FEATURES.md').match(/`AI_COMMANDS`（(\d+) 個.*?`COACH_TOOLS`（(\d+) 個）/) || [];
   assert.deepEqual([Number(commands), Number(tools)], [Object.keys(AI_COMMANDS).length, COACH_TOOLS.length]);
+});
+test('issue 2150: docs/FEATURES.md tells the heat bridge of every app that has one, and a show that goes on by itself', () => {
+  const row = start => read('docs/FEATURES.md').split('\n').find(l => l.startsWith(start));
+  for (const f of ['mac/Yoga2/HeatBridge.swift', 'android/app/src/main/java/io/github/wangchengyeh/yoga2/HeatBridge.java']) if (existsSync(join(root, f))) assert.ok(row('| 知道手機多熱').includes(f.split('/').at(-1)), f);
+  assert.doesNotMatch(row('| 暫停：'), /從背景回來後按「繼續」/); // a lesson waits for 「繼續」, a show does not
+  assert.doesNotMatch(row('| 每個動作的資料') ?? '| 八個姿勢的卡片', /八個姿勢/);
 });

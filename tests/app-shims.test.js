@@ -91,19 +91,19 @@ test('issue 677, #1632: Android offline speech: each round its own flag; the nex
   assert.doesNotMatch(java, /new AudioRecord/, 'the recorder is MicKeeper\'s, kept across rounds (#1632)');
   // Waited on the new background thread, before the round reads: the round before has finished (two never hear the same sound).
   assert.match(java, /thread = new Thread\(\(\) -> \{[\s\S]*?before\.join\(LET_GO_MS\)[\s\S]*?KEEPER\.begin\(LET_GO_MS\)/);
-  assert.match(java, /finally \{[\s\S]*?if \(begun\) KEEPER\.end\(at\[0\]\)/, 'the next round starts after what this one read');
+  assert.match(java, /finally \{[\s\S]*?if \(begun\) KEEPER\.end\(at\[0\], quiet\)/, 'the next round starts after what this one read, or a little before when nothing was said');
   const keeper = readFileSync(new URL('../android/app/src/main/java/io/github/wangchengyeh/yoga2/MicKeeper.java', import.meta.url), 'utf8');
   assert.match(keeper, /MIC\.hold\(waitMs\)/); assert.match(keeper, /MediaRecorder\.AudioSource\.VOICE_COMMUNICATION/); assert.match(keeper, /AcousticEchoCanceler\.create/);
   assert.match(keeper, /main\.postDelayed\(closeLater, KEEP_MS\)/, 'let go a moment after the last round');
   assert.match(readFileSync(new URL('../android/app/src/main/java/io/github/wangchengyeh/yoga2/SpeechBridge.java', import.meta.url), 'utf8'), /void pause\(\) \{[^}]*LocalSpeech\.closeMicrophone\(\)/, 'and at once when the app leaves the front');
-  assert.match(readFileSync(new URL('../android/app/src/main/java/io/github/wangchengyeh/yoga2/SpeechBridge.java', import.meta.url), 'utf8'), /a call took the phone's audio"\);\s*LocalSpeech\.closeMicrophone\(\)/, 'and when a call takes the audio (#1635)');
+  assert.match(readFileSync(new URL('../android/app/src/main/java/io/github/wangchengyeh/yoga2/SpeechBridge.java', import.meta.url), 'utf8'), /a call took the phone's audio \(" \+ call\.why\(\) \+ "\)"\);\s*LocalSpeech\.closeMicrophone\(\)/, 'and when a call takes the audio (#1635)');
 });
 
 test('issue 680: every app opens only web addresses outside; the Mac saves under a free name', () => {
   const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
-  assert.match(read('ios/Yoga2/PracticeView.swift'), /\["http", "https"\]\.contains\(url\.scheme\?\.lowercased\(\) \?\? ""\) \{ UIApplication\.shared\.open/);
+  assert.match(read('ios/Yoga2/PracticeView.swift'), /AppGuard\.forBrowser\(url\) \{ UIApplication\.shared\.open/);
   const mac = read('mac/Yoga2/main.swift');
-  assert.match(mac, /\["http", "https"\]\.contains\(url\.scheme\?\.lowercased\(\) \?\? ""\) \{ NSWorkspace\.shared\.open/);
+  assert.match(mac, /AppGuard\.forBrowser\(url\) \{ NSWorkspace\.shared\.open/);
   assert.match(mac, /lastPathComponent/); assert.match(mac, /while FileManager\.default\.fileExists\(atPath: file\.path\)/);
   const android = read('android/app/src/main/java/io/github/wangchengyeh/yoga2/MainActivity.java');
   assert.match(android, /scheme\.equals\("http"\) \|\| scheme\.equals\("https"\)/); assert.match(android, /ActivityNotFoundException/);
@@ -132,10 +132,10 @@ test('issue 684: AI shim: cancel(page id) reaches the app as the transport id; a
 // guarded function's.
 test('issue 1404: the apps start a sound player only through the guard that checks its engine runs', () => {
   for (const f of ['ios/Yoga2/SpeechBridge.swift', 'mac/Yoga2/SpeechBridge.swift']) {
-    const swift = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'), plays = swift.match(/\bplayer\.play\(\)/g) || [];
-    if (!plays.length) continue;
+    const swift = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'); assert.doesNotMatch(swift, /\bplayer\.play\(\)/, `${f}: never bare (issue 2251)`);
+    const plays = swift.match(/\bYoga2Play\(player\)/g) || []; if (!plays.length) continue;
     assert.equal(plays.length, 1, `${f}: one place starts the player`);
-    assert.match(swift, /func playIfReady\(\) -> Bool \{\s*guard player\.engine != nil, engine\.isRunning else \{[^\n]*return false \}\s*player\.play\(\); return true/, `${f}: it plays only on a running engine`);
+    assert.match(swift, /func playIfReady\(\) -> Bool \{\s*guard player\.engine != nil, engine\.isRunning else \{[^\n]*return false \}[\s\S]{0,300}?if let why = Yoga2Play\(player\) \{[^\n]*return false \}\s*return true/, `${f}: it plays only on a running engine`);
   }
 });
 

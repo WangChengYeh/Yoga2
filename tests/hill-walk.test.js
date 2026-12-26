@@ -6,6 +6,8 @@ import * as THREE from 'three';
 import { routeTo, footprint, gateSpots, GATES_PER_MAP, TOWN } from '../src/coach/roam/level-layout.js';
 import { HILL_SPOT, ROAD_UP, onHill, groundAt } from '../src/coach/roam/hill.js';
 import { setupPlayMode } from '../src/coach/roam/play-mode.js';
+import { parseMovement } from '../src/coach/talk/coach-tools.js';
+import { createPlayCoach } from '../src/coach/roam/play-motion.js';
 import { createAim, createStageCamera } from '../src/devices/stage-camera/index.js';
 
 const lots = [...gateSpots(GATES_PER_MAP), ...gateSpots(GATES_PER_MAP, [], TOWN.left)].map(footprint);
@@ -33,4 +35,35 @@ test('issue 1366: sent to the tower she walks, no taxi, and stands at its door o
   let top = 0; for (let i = 0; i < 4000 && Math.hypot(play.state.x - HILL_SPOT.x, play.state.z - HILL_SPOT.z) > .3; i++) { now += 50; play.update(.05); assert.equal(play.taxi?.riding ?? false, false, 'no taxi'); top = Math.max(top, groundAt(play.state.x, play.state.z)); }
   assert.ok(Math.hypot(play.state.x - HILL_SPOT.x, play.state.z - HILL_SPOT.z) < .3, `at the door: ${play.state.x.toFixed(1)},${play.state.z.toFixed(1)}`);
   assert.ok(top > 10, 'on top of the hill');
+});
+
+test('issue 1366: halfway up the hill she is sent elsewhere: down the road to that door, or on up to the tower', () => {
+  const door = gateSpots(GATES_PER_MAP).find(s => s.out && s.x > 20 && s.z > 0), turned = [];
+  for (const goal of [door, HILL_SPOT]) for (const part of [.05, .2, .4, .6, .8, .95]) {
+    const coach = createPlayCoach(); coach.go(routeTo({ x: 0, z: 0 }, HILL_SPOT));
+    const from = ROAD_UP.samples[Math.round(part * ROAD_UP.samples.findIndex(([x, z]) => onHill({ x, z })))];
+    for (let i = 0; i < 4000 && Math.hypot(coach.state.x - from[0], coach.state.z - from[1]) > .6; i++) coach.update(.05);
+    const at = coach.state; coach.go(routeTo(at, goal)); let off = 0;
+    for (let i = 0; i < 4000 && coach.state.busy; i++) { coach.update(.05); const s = coach.state, p = [s.x, s.z]; if (groundAt(...p) > .3 && !onHill({ x: p[0], z: p[1] })) off = Math.max(off, nearRoad(p) ? 0 : 1); assert.ok(!inHouse(p) || Math.hypot(p[0] - goal.x, p[1] - goal.z) < 1, `through a house at ${p}`); }
+    const miss = Math.hypot(coach.state.x - goal.x, coach.state.z - goal.z); turned.push(at.z.toFixed(0));
+    assert.ok(miss < .5, `from ${at.x.toFixed(1)}, ${at.z.toFixed(1)} she ends ${miss.toFixed(1)} m from the door`); assert.equal(off, 0, 'the slope only on the road');
+  }
+  assert.ok(new Set(turned).size > 4, 'from several places on the road');
+});
+
+test('issue 2137: 「回來」 in the town: back to the mat along the streets, through no house and down the road of the hill, and she faces the camera', () => {
+  const home = { x: 0, z: 0 }, starts = [HILL_SPOT, { x: ROAD_UP.samples[Math.floor(ROAD_UP.samples.length / 2)][0], z: ROAD_UP.samples[Math.floor(ROAD_UP.samples.length / 2)][1] }, ...[...gateSpots(GATES_PER_MAP), ...gateSpots(GATES_PER_MAP, [], TOWN.left)].map(({ x, z }) => ({ x, z }))];
+  for (const from of starts) {
+    const coach = createPlayCoach({ wayHome: (at) => routeTo(at, home) }); coach.place(from.x, from.z); let high = groundAt(from.x, from.z), steps = 0; const seen = [];
+    coach.run(parseMovement('回來'));
+    do { coach.update(1 / 30); const s = coach.state, y = groundAt(s.x, s.z); assert.ok(Math.abs(y - high) < .2, `from ${from.x}, ${from.z}: ${high.toFixed(1)} to ${y.toFixed(1)} m high in one frame`); high = y; seen.push([s.x, s.z]); } while (coach.state.busy && ++steps < 9000);
+    const out = seen.findIndex((p) => !inHouse(p)); assert.ok(seen.slice(out).every((p) => !inHouse(p)), `from ${from.x}, ${from.z}: through a house`);
+    assert.ok(Math.hypot(coach.state.x, coach.state.z) < .06, `from ${from.x}, ${from.z}: she stands at ${coach.state.x}, ${coach.state.z}`); assert.ok(Math.abs(coach.state.heading) < .01);
+  }
+});
+
+test('issue 2202: the car\'s road by the hill is flat: no slope of the hill on it, and the road up climbs only once its asphalt is off the lane', async () => {
+  const { groundOut } = await import('../src/coach/roam/mountains.js'), { ROAD } = await import('../src/coach/roam/road.js'), { HILL, ROAD_UP, ROAD_DOWN } = await import('../src/coach/roam/hill.js'), side = ROAD.x + ROAD.lane / 2 + .95; // as far as a taxi in the lane by the hill is wide
+  for (const x of [ROAD.x - ROAD.lane / 2, ROAD.x + ROAD.lane / 2, side]) for (let z = -14; z <= 14; z += .5) assert.ok(groundOut(x, z) < .3, `the rock at ${x}, ${z}: ${groundOut(x, z).toFixed(1)} m`);
+  for (const { samples, heights } of [ROAD_UP, ROAD_DOWN]) samples.forEach(([x, z, heading], i) => { for (const w of [-HILL.wide / 2, 0, HILL.wide / 2]) { const at = x - w * Math.cos(heading); if (at < side) assert.ok(heights[i] < .06, `the asphalt at ${at.toFixed(1)}, ${z.toFixed(1)}: ${heights[i].toFixed(2)} m over the lane`); } });
 });

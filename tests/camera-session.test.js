@@ -107,8 +107,8 @@ test('camera diagnostics distinguish an in-flight first inference from video tha
 test('camera failure has a stable error code and stopped inference cannot modify later session counters',async()=>{
  const h=harness();h.engine.detect=async()=>{throw Object.assign(new Error('not persisted'),{code:'POSE_REQUEST_TIMEOUT'});};await h.session.start();await h.frame();assert.equal(h.session.diagnostics.lastError,'POSE_REQUEST_TIMEOUT');assert.equal(h.session.diagnostics.inFlight,false);assert.doesNotMatch(JSON.stringify(h.session.diagnostics),/not persisted/);h.session.stop();
 });
-test('queued camera captures after admission, so waiting for AI does not invalidate the new frame',async()=>{
- const {WorkloadScheduler}=await import('../src/devices/gpu/scheduler.js');const s=new WorkloadScheduler(),h=harness({scheduler:s});await h.session.start();const held=await s.acquire('ai-inference'),frame=h.frame(200);await Promise.resolve();assert.equal(h.session.diagnostics.waitingForSchedule,true);h.setTime(5000);h.video.currentTime=5;held();await frame;assert.equal(h.results.length,1);assert.equal(h.results[0].capturedAt,5000);assert.equal(h.session.diagnostics.lastScheduleWaitMs,4800);assert.equal(h.session.diagnostics.waitingForSchedule,false);h.session.stop();
+test('issue 2366: queued camera captures after admission, so waiting for other work does not invalidate the new frame',async()=>{
+ const {WorkloadScheduler}=await import('../src/devices/gpu/scheduler.js');const s=new WorkloadScheduler(),h=harness({scheduler:s});await h.session.start();const held=await s.acquire('vision-load'),frame=h.frame(200);await Promise.resolve();assert.equal(h.session.diagnostics.waitingForSchedule,true);h.setTime(5000);h.video.currentTime=5;held();await frame;assert.equal(h.results.length,1);assert.equal(h.results[0].capturedAt,5000);assert.equal(h.session.diagnostics.lastScheduleWaitMs,4800);assert.equal(h.session.diagnostics.waitingForSchedule,false);h.session.stop();
 });
 test('stopping a queued camera does not reopen it or release another active workload',async()=>{
  const {WorkloadScheduler}=await import('../src/devices/gpu/scheduler.js');const s=new WorkloadScheduler(),h=harness({scheduler:s});await h.session.start();const held=await s.acquire('ai-inference'),frame=h.frame();h.session.stop();await frame;assert.equal(s.diagnostics.queued.length,0);assert.equal(s.diagnostics.active.kind,'ai-inference');assert.equal(h.results.length,0);held();assert.equal(h.calls,1);
@@ -184,4 +184,40 @@ test('issue 1664: a new start counts its own failures; one failed frame does not
   assert.equal(h.session.phase, 'error');
   await h.session.start(); assert.equal(h.session.phase, 'active');
   await h.frame(1000 * (INFERENCE_GIVE_UP + 1)); assert.equal(h.session.phase, 'active', 'one failed frame after a new start is dropped');
+});
+test('issue 2122: a browser\'s own error is known by its name, not by its old number', async () => {
+  const h = harness({ mediaDevices: { getUserMedia: async () => { throw new DOMException('no camera', 'NotFoundError'); } } }); await h.session.start(); assert.equal(h.session.lastError, 'NotFoundError'); assert.equal(h.states.at(-1).phase, 'error');
+});
+// Round 67: on a computer the middle 480x640 of the camera's wide picture was asked for: 戰士二式's arms did not fit into it (「看不到右手：往你的左手邊走一步」) from where the whole person did.
+test('issue 2150: the camera is asked for a picture that lies as the screen does: wide on a computer or a phone on its side, upright on an upright phone', async () => {
+  for (const [wide, size] of [[true, [640, 480]], [false, [480, 640]]]) {
+    const h = harness({ wide: () => wide }); await h.session.start(); const { width, height } = h.requests[0].video; assert.deepEqual([width.ideal, height.ideal], size); h.session.stop();
+  }
+});
+/** A phone's camera: it gives a picture of the size it is asked for, turned when `sensor` (it counts as the sensor lies); asked for no size, its largest. */
+function phone({ sensor = false, turns = true, ...more } = {}) {
+  const h = harness({ wide: () => false, setTimer: (fn, ms) => setTimeout(fn, Math.min(ms, 1)), clearTimer: clearTimeout, ...more }), track = h.stream.getVideoTracks()[0], asked = [];
+  const give = c => { const [w, x] = c.width ? [c.width.ideal, c.height.ideal] : [2464, 3280], turned = sensor && c.width; [h.video.videoWidth, h.video.videoHeight] = turned ? [x, w] : [w, x]; };
+  track.applyConstraints = async c => { asked.push(c); if (turns) give(c); }; h.video.play = async () => give(h.requests.at(-1).video); return { h, asked };
+}
+test('issue 2276: another frame rate asks for the picture\'s size as well: with the rate alone a OnePlus gave 2464×3280', async () => {
+  const { h, asked } = phone(); await h.session.start(); assert.equal(asked.length, 0, 'it lies right: nothing more is asked');
+  await h.session.setFPS(15); assert.deepEqual([asked[0].width.ideal, asked[0].height.ideal, asked[0].frameRate.max], [480, 640, 15]); assert.deepEqual([h.video.videoWidth, h.video.videoHeight], [480, 640]); h.session.stop();
+});
+test('issue 2277: a phone that counts as its sensor lies is asked the other way round, and stays so at another frame rate', async () => {
+  const { h, asked } = phone({ sensor: true }); await h.session.start(); assert.equal(h.session.phase, 'active'); assert.deepEqual([h.video.videoWidth, h.video.videoHeight], [480, 640]); assert.deepEqual([asked[0].width.ideal, asked[0].height.ideal], [640, 480]);
+  await h.session.setFPS(15); assert.deepEqual([h.video.videoWidth, h.video.videoHeight], [480, 640]); assert.equal(h.calls, 1, 'the camera is not opened again'); h.session.stop();
+});
+test('issue 2277: a camera that lies wide whatever it is asked is left as it was', async () => {
+  const { h, asked } = phone({ turns: false }); h.video.play = async () => { h.video.videoWidth = 640; h.video.videoHeight = 480; }; await h.session.start();
+  assert.equal(h.session.phase, 'active'); assert.deepEqual(asked.map(c => c.width.ideal), [640, 480], 'asked once, then as before'); h.session.stop();
+});
+test('issue 2150: a narrow window beside another one on a computer: its camera still lies wide; an upright phone stays upright', async () => {
+  const was = Object.fromEntries(['innerWidth', 'innerHeight', 'screen'].map(k => [k, Object.getOwnPropertyDescriptor(globalThis, k)]));
+  const put = o => { for (const [k, value] of Object.entries(o)) Object.defineProperty(globalThis, k, { configurable: true, value }); };
+  try {
+    for (const [now, size] of [[{ innerWidth: 720, innerHeight: 800, screen: { width: 1440, height: 900 } }, [640, 480]], [{ innerWidth: 390, innerHeight: 844, screen: { width: 390, height: 844 } }, [480, 640]], [{ innerWidth: 844, innerHeight: 390, screen: { width: 390, height: 844 } }, [640, 480]]]) {
+      put(now); const h = harness(); await h.session.start(); const { width, height } = h.requests[0].video; assert.deepEqual([width.ideal, height.ideal], size); h.session.stop();
+    }
+  } finally { for (const [k, d] of Object.entries(was)) if (d) Object.defineProperty(globalThis, k, d); else delete globalThis[k]; }
 });

@@ -3,35 +3,36 @@
 // level's lessons) → result → map. The steps are a pure reducer (play-levels-state.js); this
 // file does what each step needs. Venues and shows are loaded only on entering a level.
 import * as THREE from 'three';
-import { LEVELS, VENUES, SHOWS, WITH_FILES, CHAPTERS } from './town-registry.js?v=0.20.33';
-import { levelOrder, isLesson, isOpen, currentChapter, chapterMap, mapOf, TOWN, doorFront } from '../coach/roam/level-layout.js?v=0.20.33';
-import { loadProgress, saveProgress, recordDone } from './level-progress.js?v=0.20.33';
-import { initialLevelState, reduceLevel } from './play-levels-state.js?v=0.20.33';
-import { createGates } from './level-gates.js?v=0.20.33';
-import { loading } from '../show-kit/loading.js?v=0.20.33';
-import { small, isPhone } from '../show-kit/small.js?v=0.20.33';
-import { register, forget } from '../show-kit/packed.js?v=0.20.33';
-import { levelPrefetch } from './level-prefetch.js?v=0.20.33';
-import { levelCourse, allCourses } from './level-course.js?v=0.20.33';
-import { createStageCamera } from '../devices/stage-camera/index.js?v=0.20.33';
-import { el } from '../devices/display/dom.js?v=0.20.33';
-import { createPicture } from '../devices/display/picture.js?v=0.20.33';
-import { createMapView } from '../devices/stage-camera/map-view.js?v=0.20.33';
-import { createShowPlayer, saidOut, showNeedsTap, SHOW_END, showEndHold } from '../coach/show/player.js?v=0.20.33';
-import { createCurtain } from './curtain.js?v=0.20.33';
-import { createPlaceBehind } from './place-behind.js?v=0.20.33';
-import { createVenueLoader } from './level-venue.js?v=0.20.33';
-import { createDoor } from './level-door.js?v=0.20.33';
-import { createBars } from '../devices/bars/index.js?v=0.20.33'; import { createLevelPanel } from './level-panel.js?v=0.20.33';
-import { createWayOut } from './way-out.js?v=0.20.33';
-import { createTour } from './tour.js?v=0.20.33';
-import { createWardrobe } from './wardrobe.js?v=0.20.33'; import { createCompany } from './company.js?v=0.20.33'; import { createPetShop } from './pet-shop.js?v=0.20.33'; import { createRooms, createClearPicture } from './rooms.js?v=0.20.33';
-import { createLevelGame, sayable } from './level-game.js?v=0.20.33';
-import { named } from '../show-kit/name.js?v=0.20.33';
-import { createOverlook } from './overlook.js?v=0.20.33';
-import { createShowSaid, SHOW_PAUSE } from './show-said.js?v=0.20.33';
-import { createPhoto } from './photo.js?v=0.20.33';
-import { createLiveGame } from './live-game.js?v=0.20.33';
+import { LEVELS, VENUES, SHOWS, WITH_FILES, CHAPTERS } from './town-registry.js?v=0.20.77';
+import { levelOrder, isLesson, isOpen, currentChapter, chapterMap, mapOf, TOWN, doorFront } from '../coach/roam/level-layout.js?v=0.20.77';
+import { loadProgress, saveProgress, recordDone } from './level-progress.js?v=0.20.77';
+import { initialLevelState, reduceLevel } from './play-levels-state.js?v=0.20.77';
+import { createGates } from './level-gates.js?v=0.20.77';
+import { loading } from '../show-kit/loading.js?v=0.20.77';
+import { small, isPhone } from '../show-kit/small.js?v=0.20.77';
+import { register, forget } from '../show-kit/packed.js?v=0.20.77';
+import { levelPrefetch } from './level-prefetch.js?v=0.20.77';
+import { levelCourse, allCourses } from './level-course.js?v=0.20.77';
+import { createDissolve } from './dissolve.js?v=0.20.77';
+import { createStageCamera } from '../devices/stage-camera/index.js?v=0.20.77';
+import { el } from '../devices/display/dom.js?v=0.20.77';
+import { createPicture } from '../devices/display/picture.js?v=0.20.77';
+import { createMapView } from '../devices/stage-camera/map-view.js?v=0.20.77';
+import { createShowPlayer, saidOut, showNeedsTap, SHOW_END, showEndHold } from '../coach/show/player.js?v=0.20.77';
+import { createCurtain } from './curtain.js?v=0.20.77';
+import { createPlaceBehind } from './place-behind.js?v=0.20.77';
+import { createVenueLoader } from './level-venue.js?v=0.20.77';
+import { createDoor } from './level-door.js?v=0.20.77';
+import { createBars } from '../devices/bars/index.js?v=0.20.77'; import { createLevelPanel } from './level-panel.js?v=0.20.77';
+import { createWayOut } from './way-out.js?v=0.20.77';
+import { createTour } from './tour.js?v=0.20.77';
+import { createWardrobe } from './wardrobe.js?v=0.20.77'; import { createCompany } from './company.js?v=0.20.77'; import { createPetShop } from './pet-shop.js?v=0.20.77'; import { createRooms, createClearPicture } from './rooms.js?v=0.20.77';
+import { createLevelGame, sayable } from './level-game.js?v=0.20.77';
+import { named } from '../show-kit/name.js?v=0.20.77';
+import { createOverlook } from './overlook.js?v=0.20.77';
+import { createShowSaid, SHOW_PAUSE } from './show-said.js?v=0.20.77'; import { parseLevelPhrase } from '../coach/talk/coach-tools.js?v=0.20.77';
+import { createPhoto } from './photo.js?v=0.20.77';
+import { createLiveGame } from './live-game.js?v=0.20.77';
 // The show's own rules live with its player; the tests and app.js read them from here as before.
 export { showNeedsTap, SHOW_END, showEndHold };
 
@@ -39,17 +40,18 @@ export { showNeedsTap, SHOW_END, showEndHold };
 // Beta (the person, 2026-12-11: 「Beta 版本，每個gate 都可以直接去，不卡gate dependency」): all open.
 export const ALL_OPEN = true;
 
-export function setupLevels({ pause = null /* flow/pause.js: the one pause; the show's 暫停 button holds it (report 699) */, document, scene, clothes = null /* coach/model/clothes.js */, buildings = null /* flow/my-buildings.js */, pets = null /* flow/my-pets.js */, mine = null /* flow/my-outfit.js */, coachName = () => null /* the name her GLB is kept under; null: Luna */, practiceView = null, code = null /* devices/code: the app's code files (issue 627) */, onFailure = () => {}, selfProbe = null /* the self-test's look at the devices during a show (app.js) */, ledger = null, venueBytes = () => 0, renderer = null, picture = renderer ? createPicture(renderer) : null, sound = null, voice = { pause: () => false, resume() {}, over() {} /* a show is over: its lines too */ }, quality = () => 'normal', camera, controls, stageCamera = createStageCamera({ camera, controls }), getCoach = () => null, coachReady = () => null /* a coach being put on just now (coach-glb.js) */, playMode, course, getScores = () => null, storage = globalThis.localStorage, onRuntime = () => {}, onPhase = () => {}, say = () => {}, sayInTurn = say, sayMore = () => {} /* a story is told: more lines are coming (sound-out speech.expect) */, speaking = () => false }) {
+export function setupLevels({ pause = null /* flow/pause.js: the one pause; the show's 暫停 button holds it (report 699) */, document, scene, clothes = null /* coach/model/clothes.js */, buildings = null /* flow/my-buildings.js */, pets = null /* flow/my-pets.js */, mine = null /* flow/my-outfit.js */, coachName = () => null /* the name her GLB is kept under; null: Luna */, practiceView = null, lessonView = null, code = null /* devices/code: the app's code files (issue 627) */, onFailure = () => {}, selfProbe = null /* the self-test's look at the devices during a show (app.js) */, ledger = null, venueBytes = () => 0, renderer = null, picture = renderer ? createPicture(renderer) : null, sound = null, voice = { pause: () => false, resume() {}, over() {} /* a show is over: its lines too */ }, quality = () => 'normal', camera, controls, stageCamera = createStageCamera({ camera, controls }), getCoach = () => null, coachReady = () => null /* a coach being put on just now (coach-glb.js) */, playMode, course, getScores = () => null, storage = globalThis.localStorage, onRuntime = () => {}, onPhase = () => {}, say = () => {}, sayInTurn = say, sayMore = () => {} /* a story is told: more lines are coming (sound-out speech.expect) */, speaking = () => false }) {
   let order = levelOrder(LEVELS, CHAPTERS); // a new one when one of her own comes in (grown)
   let progress = loadProgress(storage), state = initialLevelState(), chapter = currentChapter(order, progress.done);
   let showQuiet = null, doneLine = null; const lastWords = saidOut(); // doneLine: 「第 N 關完成了」, in turn after the lesson's last words: the Tour hears it before it goes on
   // The menu's Tour and Yoga (tour.js). sent(): the person sends her somewhere, or begins a level again (a button, a word, a tap): the one that was on is over at once. What they do within a level (跳過, a choice, 暫停) leaves it on.
   const tour = createTour({ levels: () => order.filter((l, i) => l.kind === 'hall' || (isLesson(l) && open(i))), at: () => state, go: number => flow.command({ name: 'go_level', arguments: { number } }, 'tour'), taught: () => course.complete(), courses: allCourses, teach: c => { if (playMode.active()) mode(false); course.use({ id: `yoga:${c.id}`, from: c.id, name: `瑜伽館・${c.name}`, lessons: c.lessons }); course.start(); }, still: () => course.still?.(),
     inTown: () => playMode.active(), leaving: () => way.out, toTown: () => { outOfHall(); render(); }, dispatch: event => dispatch(event), say: text => say(text), speaking: () => Boolean(speaking()) || pausedAt != null || document.hidden || doneLine?.state === 'waiting', playing: () => course.playing(), onRuntime, pace: () => (pausedAt != null || document.hidden ? 0 : state.phase === 'lesson' || (state.phase === 'map' && !playMode.active() && !way.out) ? (course.playing() ? course.speed?.() ?? 1 : 0) : 1), lasts: () => course.lasts?.() ?? 0 }), sent = (by = 'person') => by !== 'tour' && tour.stop();
-  let venue = null, show = null, samples = [], token = 0, driving = false, soundBlocked = false;
+  let venue = null, show = null, samples = [], token = 0, driving = false, opening = false, soundBlocked = false;
   // Play mode switched by the level itself (not by the person): playModeChanged ignores these.
   // The practice background, so play mode never keeps a venue's sky as the one to go back to.
   const practiceBackground = scene.background;
+  const aroundHer = () => { if (!player.playing) behind.alive(); if (venue) overlook.step(venue, town?.gates.find(g => g.id === state.level), { still: pausedAt != null }); };
   const mode = on => { if (on && !playMode.active()) scene.background = practiceBackground; driving = true; try { playMode.setMode(on); } finally { driving = false; } };
   // Out of the yoga hall, whoever asks (the button, Tour, 「去第 N 關」): out of its door (第 1 關), facing out (issues 1282, 1285; the person, 2026-12-12: 「離開瑜伽館的時候
   // 就要從瑜伽館門口離開」), with the view over the whole town as out of any building (issue 1317). Standing at that door counts as used, so she does not go straight back in.
@@ -59,14 +61,14 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
   const gates = createGates({ slope: playMode.slope }); playMode.world.add(gates.group); const overlook = createOverlook({ world: playMode.world, houses: gates.group, alive: playMode.alive }); stageCamera.overlooks = () => overlook.view();
   const photo /* from the tower (photo.js): the show takes one by itself, the button at any time up there */ = createPhoto({ document, scene, picture, city: overlook.city, near: () => [venue?.group, getCoach()?.model, ...['Yoga2ShowThings', 'Yoga2Pet'].flatMap(n => scene.getObjectsByProperty('name', n))] /* all that stands round the camera up there (issue 1333: 「拍照畫面怎麼有腳架」) */, coach: getCoach, up: () => overlook.on && ['show', 'result'].includes(state.phase) && venue.high && !player.waitsForTap, changed: () => render(), onRuntime, onFailure: (...a) => onFailure(...a) });
   // The show of the level on screen (coach/show/player.js): it owns the coach and the camera while it plays.
-  const behind = createPlaceBehind({ scene, stageCamera, practiceView });
-  const player = createShowPlayer({ document, scene, camera, controls, practiceView, wayBack: behind.wayBack, stageCamera, picture, sound, voice, getCoach, coachReady, onFailure: (...a) => onFailure(...a), show: () => show, venue: () => venue, onRuntime, sayInTurn: t => { if (state.phase === 'show') sayInTurn(t); } /* left, it plays on till the screen is dark */, changed: () => render(), begun: () => { pause?.release(SHOW_PAUSE); if (pausedAt != null) pausedShow = player.pause(); } /* 「暫停」 said before its first tap; the menu open over it, or her answer: it stands with the rest */ });
+  const behind = createPlaceBehind({ scene, stageCamera, practiceView }), dissolve = createDissolve({ document, picture, scene, camera });
+  const player = createShowPlayer({ document, scene, camera, controls, practiceView, lessonView, wayBack: behind.wayBack, onStage: () => state.phase === 'show', stageCamera, picture, sound, voice, getCoach, coachReady, onFailure: (...a) => onFailure(...a), show: () => show, venue: () => venue, onRuntime, sayInTurn: t => { if (state.phase === 'show') sayInTurn(t); } /* left, it plays on till the screen is dark */, changed: () => render(), begun: () => { pause?.release(SHOW_PAUSE); if (pausedAt != null) pausedShow = player.pause(); } /* 「暫停」 said before its first tap; the menu open over it, or her answer: it stands with the rest */ });
   // A show that asks (level-game.js): it answers for the question, the choice and the ending.
   const game = createLevelGame({ stage: () => player.stage, say: sayInTurn, speaking: () => Boolean(speaking()), more: () => sayMore(), hush: () => voice?.pause?.(), changed: () => render(), lesson: () => dispatch({ type: 'game-lesson', by: 'game' }), ended: () => dispatch({ type: 'show-done', by: 'game' }), storage, onRuntime });
   const live /* a live show (real-time game, live-game.js); cur() is whichever game is on */ = createLiveGame({ document, storage, changed: () => render(), lesson: () => dispatch({ type: 'game-lesson', by: 'live' }), ended: () => dispatch({ type: 'show-done', by: 'live' }), onRuntime });
   const cur = () => live.on ? live : game, startGame = (here, opts) => (show.live ? live : game).start(show, here.id, opts);
   // The rooms (rooms.js): the Cosplay 館 (wardrobe.js), who can be the coach and what they wear; the 建築公司 (company.js), a building of one's own.
-  const clearPicture = createClearPicture({ stageCamera, picture, bars: createBars(document) }), wardrobe = createRooms({ kind: () => level()?.kind, wardrobe: createWardrobe({ clothes, mine, current: coachName, say: text => say(text), changed: () => render(), onRuntime, onFailure }), company: createCompany({ mine: buildings, say: text => say(text), changed: () => render(), onRuntime, go: id => { const at = order.find(l => l.id === id); return at ? flow.command({ name: 'go_level', arguments: { number: at.number } }, 'company') : null; } }) , pets: pets && createPetShop({ pets, say: text => say(text), changed: () => render(), onRuntime }) });
+  const clearPicture = createClearPicture({ stageCamera, picture, bars: createBars(document), leaping: () => { const { doing, busy } = playMode.state || {}; return doing === 'jump' || Boolean(busy && !doing); } /* or is just about to: asked in the very frame she is told to */ }), wardrobe = createRooms({ kind: () => level()?.kind, say: text => say(text), wardrobe: createWardrobe({ clothes, mine, current: coachName, say: text => say(text), here: () => level()?.kind === 'wardrobe', changed: () => render(), onRuntime, onFailure }), company: createCompany({ mine: buildings, say: text => say(text), here: () => level()?.kind === 'company', changed: () => render(), onRuntime, go: id => { const at = order.find(l => l.id === id); return at ? flow.command({ name: 'go_level', arguments: { number: at.number } }, 'company') : null; } }) , pets: pets && createPetShop({ pets, say: text => say(text), changed: () => render(), onRuntime }) });
   // The door of the building she goes in by (level-door.js).
   const doorway = createDoor({ camera, controls, stageCamera: stageCamera.as('map') });
   const level = () => order.find(l => l.id === state.level) || null;
@@ -169,7 +171,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
   const curtain = createCurtain({ element: el(document, 'level-fade'), onLift: () => { if (enterTimes?.shown == null) mark('shown'); }, firstPicture: () => {
     if (!player.playing) return; player.frame(); // 暫停 was pressed before it: the show stands still there (it ran on by itself, with its music)
     if (pausedAt != null) { pausedShow = player.pause() || pausedShow; try { picture.draw(scene, camera); } catch {} }
-  } }), fadeTo = dark => curtain.fadeTo(dark), lift = () => curtain.lift();
+  } }), fadeTo = dark => curtain.fadeTo(dark), lift = () => { opening = false; curtain.lift(); };
 
   function leaveVenue() {
     player.stop(); player.until = 0; game.stop(); live.stop(); doorway.cancel(); // left while the door opened: the camera is the town's again
@@ -190,14 +192,14 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
     // Issue 625 (「按不到關卡、會移動」: back on the map 1.2 s into a show, and nothing said who asked): who moved it.
     onRuntime('level', { phase: state.phase, code: state.level || 'map', ...(event.by ? { source: event.by } : {}) });
     // Skipped, finished or left, a show's lines are over with it, and then its 暫停 (report 699): what the pause had kept was said again in the town.
-    if (before.phase === 'result' || before.phase === 'show' && state.phase !== 'show') voice.over?.(); if (state.phase !== 'show') pause?.release(SHOW_PAUSE);
+    if (before.phase === 'result' || before.phase === 'show' && state.phase !== 'show') voice.over?.(); if (state.phase !== 'show' || event.type === 'replay') pause?.release(SHOW_PAUSE); // seen again it begins, it does not stand
     run(before);
     return true;
   }
 
   // What each step does when it starts.
   async function run(before) {
-    const my = ++token, here = level(); waiting = false; slow = 0; // the door she left was slow, not this one
+    if (before.phase === 'show' && state.phase === 'to-mat') showSaid.over(); const my = ++token, here = level(); waiting = false; slow = 0; // the door she left was slow, not this one
     render();
     onPhase(state.phase, here);
     if (state.phase !== 'map') way.end();
@@ -292,7 +294,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       player.until = 0;
       // Back from the lesson in the middle of a show that asks, or once more from its end: the place as it was at first.
       if (before.phase === 'lesson' || before.phase === 'result') {
-        await fadeTo(true); if (my !== token) return;
+        opening = true; render(); await fadeTo(true); if (my !== token) return;
         course.leave(); mode(false); mode(true); playMode.setWorld(false); behind.show();
         const spot = venue.mat || { x: 0, z: 0 }; venue.group.position.set(-spot.x, 0, -spot.z);
       }
@@ -310,9 +312,9 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       // 瑜伽墊，就立刻做起瑜伽，要很自然的從表演轉換成瑜伽」): the venue moves so that spot is the
       // origin, the camera glides from the show's last shot to the practice view, she turns to face
       // it and the mat opens under her feet.
-      const last = player.leave();
+      dissolve.hold(); const last = player.leave();
       mode(false); behind.show({ lesson: true });
-      player.settleAt(last);
+      player.settleAt(last); aroundHer(); dissolve.fade(); // in this very frame: for one, the lesson had the show's evening sky, and no town under the tower (issue 2253)
       // One whole course a level, in the courses' order (level-course.js).
       const taught = levelCourse(here.id, { order });
       course.use({ id: `level:${here.id}`, from: taught?.id, name: taught ? `${here.name}・${taught.name}` : here.name, lessons: taught?.lessons || [] });
@@ -324,17 +326,17 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
     if (state.phase === 'lesson') { course.start(); return; }
     if (state.phase === 'result') {
       if (before.phase === 'show') { player.leave(); mode(false); } // a play with its lesson in the middle ends here
-      const avg = key => { const v = samples.map(s => s?.[key]).filter(Number.isFinite); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
-      const scores = { inFrame: avg('inFrame'), match: avg('match') };
+      const avg = (key, of = samples) => { const v = of.map(s => s?.[key]).filter(Number.isFinite); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+      const scores = { inFrame: avg('inFrame'), match: avg('match', samples.filter(s => s?.inFrame > 0)) /* nobody in the picture: 在鏡頭 says so */ };
       // The menu's Tour walks every level: it does not count as the person's own (their progress stays as it was).
-      if (!tour.on) { progress = saveProgress(recordDone(progress, here.id, scores), storage); }
+      const first = !progress.done[here.id]; if (!tour.on) { progress = saveProgress(recordDone(progress, here.id, scores), storage); }
       chapter = currentChapter(order, progress.done);
       mode(true); playMode.setWorld(false); behind.show();
       playMode.aim?.('close', { now: true, open: behind.clear });
       playMode.run([{ name: 'jump', arguments: { times: 2 } }]);
       render(scores);
       const next = after(here);
-      doneLine = sayInTurn(tour.on ? `第 ${here.number} 關完成了！` : `第 ${here.number} 關完成了！${next ? `可以說「下一關」去${next.name}，或說「回地圖」。` : order.every(l => !isLesson(l) || progress.done[l.id]) ? '全部的關卡都完成了。' : '這是最後一關，可以說「回地圖」去選別關。'}`, { keep: 12000 }); // after the lesson's last words, said in this same moment
+      const how = voice.hears?.() === false ? '按' : '說'; doneLine = sayInTurn(tour.on ? `第 ${here.number} 關完成了！` : `第 ${here.number} 關完成了！${(first || !next) && order.every(l => !isLesson(l) || progress.done[l.id]) /* whichever level was the last one missing */ ? '全部的關卡都完成了。' : next ? `可以${how}「下一關」去${next.name}，或${how}「回地圖」。` : `這是最後一關，可以${how}「回地圖」去選別關。`}`, { keep: 12000 }); // after the lesson's last words, said in this same moment
     }
   }
 
@@ -349,8 +351,8 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
     if (waits && !loading.total && !(pre?.done && pre.total)) return `網路很慢，還在下載${pre?.got ? `：${(pre.got / 1e6).toFixed(1)}${pre.total ? ` / ${(pre.total / 1e6).toFixed(1)}` : ''} MB` : '…'}（${secs} 秒）\n下載完會自動進去；不想等可以按右上回地圖。`;
     if (!loading.total && pre && !pre.done) return `下載場地中… ${(pre.got / 1e6).toFixed(1)} / ${pre.total ? (pre.total / 1e6).toFixed(1) : '…'} MB（${secs} 秒）`;
     if (!loading.total) {
-      // Still loading code: which part, and the last script file that arrived.
-      const c = loader.entering?.code, last = (globalThis.performance?.getEntriesByType?.('resource') || []).filter(e => /\.m?js(\?|$)/.test(e.name)).pop();
+      // Still loading code: which part, and with 開發者選項 on the last script file that arrived (a file's name says nothing to who waits at the door).
+      const c = loader.entering?.code, last = el(document, 'developer-toggle')?.checked && (globalThis.performance?.getEntriesByType?.('resource') || []).filter(e => /\.m?js(\?|$)/.test(e.name)).pop();
       const name = last ? last.name.split('?')[0].split('/').slice(-2).join('/') : '';
       return `載入程式中… 場地${c?.venue ? '✓' : '…'} 表演${c?.show ? '✓' : '…'}（${secs} 秒）${name ? `\n最後到的：${name}` : ''}`;
     }
@@ -363,9 +365,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
     ui.update();
     if (Boolean(sound?.blocked) !== soundBlocked) { soundBlocked = !soundBlocked; render(); }
     doors();
-    // The venue alive around the lesson too (crowd, boards), on its own clock.
-    if (venue && !player.playing) { venue.update?.({ idle: performance.now() / 1000 }); if (venue.environment?.texture) scene.environmentIntensity = venue.environment.intensity; }
-    if (venue) overlook.step(venue, town?.gates.find(g => g.id === state.level), { still: pausedAt != null });
+    aroundHer();
     photo.step(player.playing && player.held == null ? { show, time: player.time } : {});
     // The show is over, but she may still be saying its last line (a phone speaks slower than the show's clock):
     // the screen waits for the sentence to end, then one breath more, before it changes to the lesson (issue 420,
@@ -376,7 +376,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       if (hold.done) { showQuiet = null; dispatch({ type: 'show-done', by: 'clock' }); }
     } else showQuiet = null;
     if (state.phase === 'lesson') {
-      if (course.playing()) samples.push(getScores());
+      if (course.playing() && course.holding?.() !== false) samples.push(getScores()); // like every movement's own result: the holds alone, not the ways in and out
       if (!course.complete()) lastWords.reset(); else if (!(game.on && game.view?.acting) /* a show that asks waits for the lesson */ || lastWords.done(Boolean(speaking()))) dispatch({ type: 'lesson-done' });
     }
   }
@@ -390,9 +390,9 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       chapterName: order.find(l => l.chapter === chapter)?.chapterName,
       get gates() { return chapterMap(order, chapter, progress.done, { all: ALL_OPEN }).gates; },
       hasNext: Boolean(after(level())), waitsForTap: player.waitsForTap, soundBlocked: Boolean(sound?.blocked), canPause: Boolean(pause), showPaused: Boolean(pause?.reasons.includes(SHOW_PAUSE)),
-      game: named(cur().view) /* both kinds of game (show-kit/name.js) */, wardrobe: state.phase === 'choose' ? wardrobe.view : null, taught: Boolean(state.taught) || cur().taught, canReplay: Boolean(show?.interactive), photo: photo.view,
+      game: named(cur().view) /* both kinds of game (show-kit/name.js) */, wardrobe: state.phase === 'choose' ? wardrobe.view : null, taught: Boolean(state.taught) || cur().taught, canReplay: Boolean(show?.interactive), ...(opening ? { game: null } : {}) /* the last question of the time before stood there meanwhile */, photo: photo.view,
     }),
-    act: { write: text => showSaid('show_choose', { said: text }), photo: what => void photo.press(what), showPause: () => { if (state.phase !== 'show' || !pause) return; if (pause.reasons.includes(SHOW_PAUSE)) pause.release(SHOW_PAUSE); else pause.hold(SHOW_PAUSE); render(); }, top: () => { if (!toMap('top-button')) playMode.setMode(!playMode.active()); }, choose: i => { if (state.phase === 'choose') { void wardrobe.choose(i); return; } pause?.release(SHOW_PAUSE); cur().choose(i); }, hurry: () => { pause?.release(SHOW_PAUSE); cur().hurry(); }, dispatch: event => { if (['next', 'again', 'replay'].includes(event.type)) sent(); dispatch(event); }, walk: id => { sent(); outOfHall(); walkTo(id); }, begin: () => player.begin(), sound: () => { sound.resume(); render(); } },
+    act: { write: text => wardrobe.typed(text, said => showSaid('show_choose', { said }), said => { const way = parseLevelPhrase(said, order); return way && flow.command(way); }), photo: what => void photo.press(what), showPause: () => { if (state.phase !== 'show' || !pause) return; if (pause.reasons.includes(SHOW_PAUSE)) pause.release(SHOW_PAUSE); else pause.hold(SHOW_PAUSE); render(); }, top: () => { if (!toMap('top-button')) { playMode.setMode(!playMode.active()); playMode.tellOut?.(); } }, choose: i => { if (state.phase === 'choose') { void wardrobe.choose(i); return; } pause?.release(SHOW_PAUSE); cur().choose(i); }, hurry: () => { pause?.release(SHOW_PAUSE); cur().hurry(); }, dispatch: event => { if (['next', 'again', 'replay'].includes(event.type)) sent(); dispatch(event); }, walk: id => { sent(); outOfHall(); walkTo(id); }, begin: () => player.begin(), sound: () => { sound.resume(); render(); } },
   });
   let kept = null; function render(scores) { kept = state.phase === 'result' ? scores || kept : null; ui.render(kept || scores); } // drawn again (the photo's button), the result keeps its numbers
 
@@ -405,8 +405,8 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
     // What the tap reached (issue 625: taps on the town and nothing to say where they landed).
     onRuntime('tap', { phase: hit?.level ? 'level' : hit?.chapter ? 'chapter' : 'nothing', code: hit?.level || (hit?.chapter ? `chapter-${hit.chapter}` : `${x.toFixed(2)}:${y.toFixed(2)}`) });
     if (!hit) return playMode.tapStreet?.(x, y) || false; // the paving: she walks there (issue 1309)
-    if (hit.level) { if (!hit.open) say('這一關還沒開，先完成前一關。'); else { sent(); walkTo(hit.level); } return true; }
-    if (hit.chapter) { if (hit.open) sent(), walkTo({ chapter: hit.chapter }); return true; }
+    if (hit.level) { if (!hit.open) say('這一關還沒開，先完成前一關。'); else { sent(); walkTo(hit.level); playMode.tellOut?.(); } return true; }
+    if (hit.chapter) { if (hit.open) sent(), walkTo({ chapter: hit.chapter }), playMode.tellOut?.(); return true; }
     return false;
   }
 
@@ -422,7 +422,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
     if (state.phase === 'map' && !way.out) { const me = playMode.state; if (Math.hypot(me.x - standAt(hall).x, me.z - standAt(hall).z) < TOWN.reach) return null; }
     return viaMap(id) ? '好，走回瑜伽館。' : null;
   }); playMode.setSent?.(() => { if (state.phase === 'map') sent(); }); // in the town, to a place that is no level: the paving, a kitten, a taxi, 「往前走」
-  const showSaid = createShowSaid({ phase: () => state.phase, player, photo, game: cur, pause, dispatch: event => dispatch(event), render: () => render(), wardrobe });
+  const showSaid = createShowSaid({ phase: () => state.phase, taught: () => Boolean(state.taught) || cur().taught, player, photo, game: cur, pause, dispatch: event => dispatch(event), render: () => render(), wardrobe });
   const flow = {
     // A level tool or phrase (coach-tools.js): what the coach says back, or null when it does not
     // apply now (then the phrase means something else, e.g. 「再一次」 in the lesson repeats the movement).
@@ -500,9 +500,9 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
     dispatch, update, tap, what, render,
     // Each animation frame while a show plays (app.js calls it instead of the course or play pose).
     frame: () => player.frame(),
-    drivesCoach: () => player.playing,
+    drivesCoach: () => player.playing, clearPicture: () => clearPicture(state.phase),
     // The show has the camera: while it plays, and while the camera glides from its last shot to the mat.
-    get turnLeft() { return player.turnLeft; }, holdsCamera: () => player.busy, endGlide: () => player.endGlide(), // the person touched the camera: the glide to the mat is done
+    get turnLeft() { return player.turnLeft; }, arrive: left => player.arrive(left), arriveOff: () => player.arriveOff(), holdsCamera: () => player.busy, endGlide: () => player.endGlide(), // the person touched the camera: the glide to the mat is done
     scene: () => `${{ 'to-mat': 'lesson', result: 'lesson' }[state.phase] || state.phase}:${state.level || ''}`, fingersForGame: () => live.on && state.phase === 'show', // a live game's drag is its own (數字門)
     // The lesson's camera in a level: how far back it may go there (place-behind.js).
     // Checks: where the coach's head and feet are on the screen now, during a show.
@@ -550,7 +550,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       if (state.phase !== 'map' || !playMode.active()) return null; const { x, z, heading } = playMode.state; return { x, z, heading, ...playMode.view };
     },
     standOnMap(at) { if (state.phase !== 'map') return false; if (!playMode.active()) playMode.setMode(true); playMode.place(at.x, at.z, at.heading); atDoor = null; fresh = true; mapView(at.facing ?? at.heading, { wide: at.wide }); render(); return true; },
-    tour: options => tour.walk(options), yoga: options => tour.yoga(options), offered: () => ((state.phase === 'choose' ? wardrobe.view : state.phase === 'show' ? cur().view : null)?.options || []).map(o => sayable(o.text)), tourWait: on => (on ? tour.wait() : tour.goOn()), stopTour() { if (!tour.stop()) return false; if (way.out) way.ask(null); else if (state.phase === 'map') playMode.run([{ name: 'stop' }]); return true; } /* the menu's 停止, 回地圖: her walk to a door for it ends there too */, get tourRunning() { return tour.on; },
+    tour: options => tour.walk(options), yoga: options => tour.yoga(options), offered() { return (flow.asks()?.options || []).map(o => sayable(o.text)); }, /* what is asked on the screen, and an answer to it as a press */ asks: () => (state.phase === 'choose' ? wardrobe.view : state.phase === 'show' ? cur().view : null), answer: index => (state.phase === 'choose' ? (void wardrobe.choose(index, true), true) : (pause?.release(SHOW_PAUSE), cur().choose(index))), tourWait: on => (on ? tour.wait() : tour.goOn()), stopTour() { if (!tour.stop()) return false; if (way.out) way.ask(null); else if (state.phase === 'map') playMode.run([{ name: 'stop' }]); return true; } /* the menu's 停止, 回地圖: her walk to a door for it ends there too */, get tourRunning() { return tour.on; },
     get enterTimes() { return enterTimes && { ...enterTimes, t0: undefined }; },
     get state() { return { ...state, chapter, showSeconds: player.playing || state.phase === 'show' ? show?.seconds ?? null : null, done: Object.keys(progress.done), levels: order.map(l => ({ id: l.id, number: l.number, name: l.name, chapter: l.chapter })) }; },
   };

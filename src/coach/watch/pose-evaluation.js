@@ -1,7 +1,7 @@
-import { motionAt, ALL_LESSONS } from '../lesson/course.js?v=0.20.33';
-import { observePose, feedbackWindow, feedbackKey, REQUIRED_POINTS } from './pose-rules.js?v=0.20.33';
-import { bodyTarget, bodyMetrics, floorBody, hiddenIn } from './pose-body.js?v=0.20.33';
-import { CLOSE, isOff } from './pose-compare.js?v=0.20.33';
+import { motionAt, ALL_LESSONS } from '../lesson/course.js?v=0.20.77';
+import { observePose, feedbackWindow, feedbackKey, REQUIRED_POINTS } from './pose-rules.js?v=0.20.77';
+import { bodyTarget, bodyMetrics, floorBody, hiddenIn } from './pose-body.js?v=0.20.77';
+import { CLOSE, isOff } from './pose-compare.js?v=0.20.77';
 
 // Deterministic frontal image-plane comparison against the same course motion
 // parameters that drive Luna. No rendered avatar, AI model or world-depth claims.
@@ -60,7 +60,7 @@ export function evaluatePose(data,frame,{now,playing=false,aspect=1,activeCodes=
   // Shared conservative framing/person/confidence gates; do not depend on its
   // old movement heuristics. All required joints must be visible, even for arms.
   const target=coursePoseTarget(frame);
-  const hidden=hiddenNow(frame,target),gate=observePose(data.landmarks,frame,{playing:false,hidden,aspect,brightness:data.brightness,bent:target.body.fold!==null||target.body.knee!==null,turned:target.body.twist!==null});
+  const hidden=hiddenNow(frame,target),gate=observePose(data.landmarks,frame,{playing:false,practising:playing,hidden,aspect,brightness:data.brightness,bent:target.body.fold!==null||target.body.knee!==null,turned:target.body.twist!==null});
   if(!gate.valid)return {...unknown(gate.code,gate.message,now),capturedAt:data.capturedAt};
   const points=data.landmarks[0],shoulder=midpoint(points[11],points[12]),hip=midpoint(points[23],points[24]);
   const down=vector(shoulder,hip,aspect),rightSign=Math.sign(points[12].x-points[11].x);
@@ -88,8 +88,8 @@ export function evaluatePose(data,frame,{now,playing=false,aspect=1,activeCodes=
   if(!compared?.rows)return {...base,...unknown('no-coach','等待教練骨架，暫停動作判斷。',now),capturedAt:data.capturedAt};
   if(compared.rows.length&&!compared.rows.some(r=>r.diff!=null)&&!compared.worst)return {...base,...unknown('degenerate','部分骨段無法量測，暫停動作判斷。',now),capturedAt:data.capturedAt};
   const worst=compared.worst,off=isOff(worst),degrees=v=>v==null?null:round(v);
-  const hints=off?[{code:`joint-${worst.j.key}`,joint:worst.j.key,severity:'correction',warning:Boolean(worst.warning),confidence,measured:degrees(worst.cur),target:degrees(worst.tgt),error:round(worst.diff),tolerance:CLOSE,
-    ttlMs:Math.max(0,base.expiresAt-now),expiresAt:base.expiresAt,message:`${worst.j.cue}。`,say:`${worst.say||worst.j.cue}。`}]:[];
+  const hints=off?[{code:`joint-${worst.j.key}`,joint:worst.j.key,severity:'correction',warning:Boolean(worst.warning),confidence,measured:worst.j.share||worst.cur<0?null:degrees(worst.cur),target:worst.j.share||worst.cur<0?null:degrees(worst.tgt),error:round(worst.diff),tolerance:CLOSE,
+    ttlMs:Math.max(0,base.expiresAt-now),expiresAt:base.expiresAt,message:`${worst.j.cue}。`,say:`${worst.say||worst.j.cue}。`,limb:/[左右]/.test(worst.say||worst.j.cue)?null:target.body.frontKnee?.side??target.body.tree??null /* 「前膝…」 on the second side is the other knee */}]:[];
   return {...base,score:round(compared.score),status:off?'correction':'matched',valid:true,code:off?hints[0].code:`${frame.lesson.id}-matched`,kind:off?'hint':'observed',
     message:off?hints[0].message:'很接近教練示範，保持呼吸與穩定。',hints};
 }

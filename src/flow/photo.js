@@ -2,9 +2,9 @@
 // city, and the coach as she stands up there in a small print on it. It is taken from the 3D itself, laid out here, shown
 // in the middle of the screen and kept by the phone when the person says so. Nothing is sent anywhere.
 import * as THREE from 'three';
-import { bonesOf } from '../show-kit/bones.js?v=0.20.33';
-import { coachName } from '../show-kit/name.js?v=0.20.33';
-import { saveFile, savedMessage } from '../devices/platform/save-file.js?v=0.20.33';
+import { bonesOf } from '../show-kit/bones.js?v=0.20.77';
+import { coachName } from '../show-kit/name.js?v=0.20.77';
+import { saveFile, savedMessage } from '../devices/platform/save-file.js?v=0.20.77';
 
 const WIDE = 1200, HIGH = 1600, PRINT = { x: 60, y: 64, w: 400, h: 500, edge: 22, foot: 62, turn: -.07 };
 
@@ -76,9 +76,10 @@ export function createPhoto({ document, scene, picture, city, near = () => [], c
     /** The last one once more. */
     show() { if (!kept) return false; clearTimeout(timer); said = ''; put(); changed(); return true; },
     async save() {
-      if (!kept) return; clearTimeout(timer);
+      if (!kept || kept.saving) return; clearTimeout(timer); const one = kept; one.saving = true; // tapped twice: one photo, one share sheet
       try { const result = await save(kept.blob, kept.name, { share: true }); said = savedMessage(result, '照片') || '照片在「下載」裡'; onRuntime('photo', { phase: 'saved', code: result || 'failed' }); }
       catch (error) { said = savedMessage('', '照片'); onFailure('levels', 'PHOTO_FAILED', { stage: 'save', error }); }
+      setTimeout(() => { one.saving = false; }, 1000);
       changed();
     },
     hide,

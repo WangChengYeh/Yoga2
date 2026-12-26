@@ -175,7 +175,7 @@ export class Speaker {
       if(!started&&unsaid<UNSAID_TRIES){this.p.cancelTimer(watchdog);this.speechTimer=null;this.utterance=null;this.unsaid=said;this.audioSnapshot('ended-unsaid',utterance);
         this.p.timer(()=>{if(token===this.p.epoch&&!this.utterance&&this.unsaid===said)this.speak(text,{kind,rate,retry,unsaid:unsaid+1,sentence:said});},SPEECH_SETTLE_MS);return;}
       this.p.cancelTimer(watchdog);this.speechTimer=null;this.utterance=null;this.speechKind=null;this.speaking=false;this.p.onSpeaking(false);
-      this.audioSnapshot('ended',utterance);this.p.echo.expire();this.p.onSpeechEnd(kind);this.p.emit('waiting','教練回覆完畢，仍在聆聽。');this.p.refreshListeningAfterOutput(kind);if(kind==='reply')this.p.finishInput('ended');if(this.p.wanted)this.p.scheduleListen();
+      this.audioSnapshot('ended',utterance);this.p.echo.expire();this.p.onSpeechEnd(kind);this.p.emit('waiting',this.p.wanted?'教練回覆完畢，仍在聆聽。':'教練說完了；語音輸入沒開，可以按按鈕或打字。');this.p.refreshListeningAfterOutput(kind);if(kind==='reply')this.p.finishInput('ended');if(this.p.wanted)this.p.scheduleListen();
       this.next();
     };
     utterance.onerror=event=>fail(event?.error||'synthesis-error');

@@ -44,12 +44,13 @@ test('1 life: the rig lays it on only when given a clock (the app does; tests an
 test('issue 640: the coach envelope is made (its line is not inside a comment)', async () => {
   const { readFileSync } = await import('node:fs');
   const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
-  const line = app.split('\n').find(l => l.includes('coachEnvelope=createAvatarEnvelope(model)'));
-  assert.ok(line, 'the envelope is made'); assert.ok(!line.slice(0, line.indexOf('coachEnvelope=')).includes('//'), 'and not after a //');
+  for (const [code, what] of [['envelope = createAvatarEnvelope(model)', 'made'], ['coachEnvelope = envelope', 'used']]) {
+    const line = app.split('\n').find(l => l.includes(code)); assert.ok(line, `the envelope is ${what}`); assert.ok(!line.slice(0, line.indexOf(code)).includes('//'), 'and not after a //');
+  }
 });
 
 test('issue 640: the glide to the mat ends at the lesson\'s front view', async () => {
   const { readFileSync } = await import('node:fs');
-  assert.match(readFileSync(new URL('../src/coach/show/player.js', import.meta.url), 'utf8'), /const front = practiceView\?\.\(\)[\s\S]{0,1600}\n\s+settle = \{ start: now\(\), shot, view: front \? \{ pos: front\.pos, target: front\.target, fov: front\.fov \}/);
+  assert.match(readFileSync(new URL('../src/coach/show/player.js', import.meta.url), 'utf8'), /const front = practiceView\?\.\(\)[\s\S]{0,2200}\n\s+settle = \{ start: reducedMotion\(\) \? -Infinity : now\(\), shot, view: front \? \{ pos: front\.pos, target: front\.target, fov: front\.fov \}/);
   assert.match(readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'), /practiceView: \(\) => practiceView\?\.front\(ORBIT\.fov\)/);
 });

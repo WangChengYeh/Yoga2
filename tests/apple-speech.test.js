@@ -11,9 +11,10 @@ const part = (text, from, to) => { const a = text.indexOf(from), b = text.indexO
 test('issue 1863: both apps look at the microphone\'s format before tapping it (a Mac without a microphone reports an empty one)', () => {
   for (const f of FILES) {
     const swift = code(f);
-    assert.equal((swift.match(/\.installTap\(/g) || []).length, 1, `${f}: one tap`);
-    assert.doesNotMatch(swift, /installTap\([^)]*format: input\.outputFormat/, `${f}: no tap with an unchecked format`);
-    assert.ok(swift.indexOf('Self.usable(format)') > 0 && swift.indexOf('Self.usable(format)') < swift.indexOf('.installTap('), `${f}: checked first`);
+    const tap = /\.installTap\(|Yoga2Tap\(input/; // the iPhone's goes through AudioGuard.m (issue 2251)
+    assert.equal(swift.split(tap).length, 2, `${f}: one tap`);
+    assert.doesNotMatch(swift, /(installTap|Yoga2Tap)\([^)]*input\.outputFormat/, `${f}: no tap with an unchecked format`);
+    assert.ok(swift.indexOf('Self.usable(format)') > 0 && swift.indexOf('Self.usable(format)') < swift.search(tap), `${f}: checked first`);
     assert.match(swift, /static func usable\(_ format: AVAudioFormat\) -> Bool \{ format\.sampleRate > 0 && format\.channelCount > 0 \}/);
   }
   assert.match(code('mac/Yoga2/SpeechBridge.swift'), /guard Self\.usable\(format\) else \{ return fail\("audio-capture"\) \}/, 'the page is told there is no microphone');
@@ -37,4 +38,7 @@ test('issue 1865: listening switched off in the system, or no network, is said t
   assert.match(codes[0], /e\.domain == NSURLErrorDomain \{ return "network" \}/);
   assert.match(codes[0], /"kLSRErrorDomain" && e\.code == 201\) \|\| \(e\.domain == "kAFAssistantErrorDomain" && e\.code == 1700\) \{ return "service-not-allowed" \}/);
   for (const f of FILES) assert.match(code(f), /else if let error \{\s*self\.finish\(final: self\.heardSpeech, error: self\.heardSpeech \? nil : Self\.pageCode\(error\)\)/, f);
+});
+test('issue 2150: a round the system ends by itself sends its words as final, also when they are the last partial\'s own', () => {
+  for (const f of FILES) assert.match(code(f), /if result\.isFinal \{ if !text\.isEmpty \{ self\.lastText = text \}; return self\.finish\(final: true\) \}\n\s+if text != self\.lastText \{ self\.lastText = text; self\.result\(text, final: false\) \}/, f);
 });

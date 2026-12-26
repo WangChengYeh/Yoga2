@@ -18,7 +18,7 @@ const names = new Map(Object.entries(bonesOf(model)).map(([n, b]) => [b, n]));
 
 test('issue 1498: load points: one circle for each limb, all her weight in them, the area its share', () => {
   const tree = loadPoints(hold('y1-tree', 15)); assert.deepEqual(Object.keys(tree), ['RightFoot']); assert.ok(tree.RightFoot.percent > 97);
-  const dog = loadPoints(hold('y1-down-dog', 20)); assert.deepEqual(Object.keys(dog).sort(), ['LeftFoot', 'LeftHand', 'RightFoot', 'RightHand']);
+  const dog = loadPoints(hold('y1-down-dog', 34)); assert.deepEqual(Object.keys(dog).sort(), ['LeftFoot', 'LeftHand', 'RightFoot', 'RightHand']);
   const sum = Object.values(dog).reduce((s, l) => s + l.percent, 0); assert.ok(Math.abs(sum - 100) < 3, `${sum}`);
   assert.ok(Math.abs(radiusOf(100) ** 2 / radiusOf(25) ** 2 - 4) < 1e-9, 'four times the weight, four times the area');
   // Palm 21 %, fingers 4 %: the circle lies between them, nearer the palm.
@@ -60,7 +60,10 @@ test('issue 1498: drawn: her own points and skeleton, nothing of hers changed; i
   assert.ok(early > 5 && early < loads.RightFoot * .6, `${early} on the way to ${loads.RightFoot}`); assert.ok(loads.RightFoot > loads.LeftFoot, 'the bent leg carries more');
   assert.equal(Object.entries(muscles).sort((a, b) => b[1] - a[1])[0][0], 'Right 股四頭肌'); assert.equal(marks.loads.count, 2);
   const p = marks.points(); assert.equal(p.length, 12); assert.ok(p.every((q) => [q.x, q.y, q.z].every(Number.isFinite)));
-  marks.update(null, 3.02); assert.equal(marks.group.visible, false); assert.deepEqual(marks.shown, { loads: {}, muscles: {} }); assert.deepEqual(marks.points(), []);
+  // What shows through her: the same work, but not the back of her neck, whose stripes lay on her chin (issue 2150).
+  const [through, own] = ['farSide', 'nearSide'].map((_, i) => meshes[i].material.uniforms.work.value), neck = MUSCLES.indexOf('Left 頸後肌群'), thigh = MUSCLES.indexOf('Right 股四頭肌');
+  marks.update(war, 5); marks.update({ ...war, muscles: [...war.muscles, { joint: '頸', muscle: '頸後肌群', percent: 40 }] }, 8); assert.ok(own[neck] > .05); assert.equal(through[neck], 0); assert.equal(through[thigh], own[thigh]);
+  marks.update(null, 6.02); assert.equal(marks.group.visible, false); assert.deepEqual(marks.shown, { loads: {}, muscles: {} }); assert.deepEqual(marks.points(), []);
   marks.dispose(); assert.equal(marks.group.parent, null); marks.update(war, 4);
 });
 
@@ -106,4 +109,32 @@ test('issue 2042: a glow that has begun stays while her breathing moves it up an
   for (let i = 0; i < 300; i++) step(7.5 + 2.4 * Math.sin(i / 8)); assert.equal(changes, 0, 'never strong enough to begin');
   for (let i = 0; i < 300; i++) step(9 + 3.5 * Math.sin(i / 8)); assert.equal(changes, 1, 'on once, and it stays');
   for (let i = 0; i < 40; i++) step(3); assert.equal(changes, 2); step(12); step(12); step(null); step(9); assert.deepEqual(marks.shown.muscles, {}, 'a new lesson begins anew'); marks.dispose();
+});
+test('issue 2060: in a hold her breath does not switch a load on or off, nor a glowing muscle off, for all three coaches; hanging in a fold, 阿橘 stands on both feet alike', async () => {
+  for (const file of [undefined, 'public/coaches/man.glb', 'public/coaches/orange.glb']) {
+    const who = await loadCharacter(...(file ? [file] : [])), own = new THREE.Group(); own.add(who); const poseWho = prepareStandingCoach(who), bones = stageBones(who, own);
+    const put = (id, t) => { poseWho(t, id, ALL_LESSONS[id].motion(t)); own.updateMatrixWorld(true); }; put('y1-mountain', 0); const floor = standFloor(bones);
+    for (const id of ['y1-fold-flex', 'y1-deep-fold', 'y1-triangle', 'y1-warrior-2', 'y1-tree']) {
+      const [from, to] = ALL_LESSONS[id].holds[0]; let was = null, lit = {};
+      for (let t = from + 1; t < to; t += .5) {
+        put(id, t); const r = simulate(bones, { floor }), loads = Object.keys(loadPoints(r)).sort().join(); const now = workingMuscles(r, (k) => k in lit);
+        if (was) { assert.equal(loads, was, `${file || 'Luna'} ${id} ${t.toFixed(1)} s`); assert.deepEqual(Object.keys(lit).filter((k) => !(k in now)), [], `${file || 'Luna'} ${id} ${t.toFixed(1)} s: went off`); } was = loads; lit = now;
+        if (/fold/.test(id)) { const side = (s) => r.contacts.filter((c) => c.bone.startsWith(s)).reduce((n, c) => n + c.percent, 0); assert.ok(Math.abs(side('Left') - side('Right')) < 6 && !r.contacts.some((c) => c.bone === 'Head'), `${file || 'Luna'} ${id}: left ${side('Left').toFixed(0)}, right ${side('Right').toFixed(0)}`); }
+      }
+    }
+  }
+});
+
+test('issue 2148: where her muscles are is looked up once for each point of her skin, not once for each muscle, when a coach comes', () => {
+  let skin = null; model.traverse((o) => { if (o.isSkinnedMesh && (!skin || o.geometry.attributes.position.count > skin.geometry.attributes.position.count)) skin = o; });
+  const { skinIndex, position } = skin.geometry.attributes, own = Object.getOwnPropertyDescriptor(skinIndex, 'getComponent'), read = skinIndex.getComponent; let asked = 0;
+  skinIndex.getComponent = function (...a) { asked++; return read.apply(this, a); };
+  try { assert.ok(musclesUnder(skin, names)); } finally { if (own) Object.defineProperty(skinIndex, 'getComponent', own); else delete skinIndex.getComponent; }
+  assert.ok(asked <= position.count * 4, `${(asked / position.count).toFixed(1)} looks a point (up to 160 before)`);
+});
+
+test('issue 2148: changing the coach does her clothes, her pose and her marks each in a turn of its own', () => {
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'), wear = app.slice(app.indexOf('wearCoach = async'));
+  const order = ['clothes.arrive(model); await stepAside()', 'model.visible = false; coachStage.add(model)', 'prepareStandingCoach(model, { life: lifeClock }); await stepAside()', 'createAvatarEnvelope(model); await stepAside()', 'await stepAside(); if (coachModel !== model) return;', 'coachMarks=createBodyMarks(', 'model.visible = true' /* seen last, in her clothes (clothes.test.js) */].map((t) => wear.indexOf(t));
+  assert.ok(order.every((at, i) => at > (order[i - 1] ?? -1)), order.join());
 });

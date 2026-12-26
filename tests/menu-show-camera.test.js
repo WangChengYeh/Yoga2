@@ -36,7 +36,7 @@ test('issue 579: one place decides who has the camera; nobody saves and restores
   assert.match(app, /onChange: \(\) => \{ levels\?\.endGlide\(\);/); assert.match(levels, /endGlide: \(\) => player\.endGlide\(\)/);
   assert.match(readFileSync(new URL('../src/coach/show/player.js', import.meta.url), 'utf8'), /endGlide\(\) \{ if \(settle\) \{ settle\.start = -Infinity; settleStep\(\); \} \}/);
   assert.doesNotMatch(readFileSync(new URL('../src/flow/stage-rules.js', import.meta.url), 'utf8').match(/export const personMayMove = [^\n]+/)[0], /pause/, '「暫停也可以動鏡頭」');
-  assert.match(app, /reasons\.includes\('menu'\)\) \{ lastPlay = 0; whoMoves\(\); const was = camera\.matrixWorld\.clone\(\), adj = JSON\.stringify\(stageCamera\.person\.value\); pausedAdjust \?\?= adj; \/\* as it was when the menu opened \*\/ if \(levels\?\.drivesCoach\(\) && adj !== pausedAdjust\) levels\.frame\(\); pausedAdjust = adj; if \(!kittenLook\?\.on\) stageCamera\.update\(\); camera\.updateMatrixWorld\(\); if \(picture\.owes \|\| camera\.matrixWorld\.elements\.some/);
+  assert.match(app, /reasons\.includes\('menu'\)\) \{ lastPlay = 0; whoMoves\(\); const was = camera\.matrixWorld\.clone\(\), adj = JSON\.stringify\(stageCamera\.person\.value\); pausedAdjust \?\?= adj; \/\* as it was when the menu opened \*\/ if \(levels\?\.drivesCoach\(\) && \(adj !== pausedAdjust \|\| picture\.owes\)\) levels\.frame\(\); pausedAdjust = adj; if \(!kittenLook\?\.on\) stageCamera\.update\(\); camera\.updateMatrixWorld\(\); if \(picture\.owes \|\| camera\.matrixWorld\.elements\.some/);
   // While the menu is open or a show is paused no new picture is drawn: it is decided all the same, before the frame ends.
   assert.match(app, /reasons\.includes\('menu'\)\) \{ lastPlay = 0; whoMoves\(\);/); assert.equal((app.match(/\bwhoMoves\(\)/g) || []).length, 3);
   assert.doesNotMatch(app, /controls\.enabled\s*=/); assert.doesNotMatch(levels, /controls\.enabled\s*=|personCanMove\s*=/);
@@ -147,4 +147,15 @@ test('issue 1903: shaders are not read back for errors one by one, unless ?shade
   } finally { globalThis.location = was; }
   const { readFileSync } = await import('node:fs');
   assert.match(readFileSync('src/devices/display/scene.js', 'utf8'), /renderer\.debug\.checkShaderErrors = SHADER_CHECK\(\);/);
+});
+
+test('issue 2150: a new size or sharpness empties the screen: a frame is drawn at once, with the show\'s own shot', () => {
+  assert.match(app, /if \(!pacing\.due\(now\) && !\(picture\.owes && state\.ready\)\) return;/);
+  assert.match(app, /new ResizeObserver\(\(\) => \{ resize\(true\); if \(state\.ready && picture\.owes\) \{ if \(levels\?\.drivesCoach\(\)\) levels\.frame\(\); [^\n]*picture\.draw\(scene, camera\); \}/);
+  assert.match(app, /if \(at && !choice\.fresh && early === null\) \{ levels\.standOnMap\(at\)/, 'a movement picked while she came down is a lesson, not the street');
+});
+
+test('issue 2150: a coach put on, her bones or her marks switched with the menu open are seen beside it, not when it shuts', () => {
+  assert.match(app, /attachModel\(model\); shownUntil = performance\.now\(\) \+ 1500;/); assert.match(app, /\['coach-skeleton-toggle','body-marks-toggle'\]\)\$\(id\)\?\.addEventListener\('change',\(\)=>\{shownUntil=/);
+  assert.match(app, /if \(now < shownUntil && !levels\?\.drivesCoach\(\)\) \{[^\n]*\} else if \(pause\.reasons\.includes\('menu'\)\) \{ lastPlay = 0;/, 'a show keeps its own way');
 });

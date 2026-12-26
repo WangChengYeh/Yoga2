@@ -19,7 +19,7 @@ const memory = (data = {}) => ({ data, getItem: k => data[k] ?? null, setItem: (
 const A = 'a'.repeat(16), B = 'b'.repeat(16), later = () => new Promise(r => setTimeout(r, 0));
 const block = (list, host, more = {}) => {
   const storage = memory({ [MY_BUILDINGS_KEY]: JSON.stringify(list) }), timers = [], took = [];
-  const mine = createMyBuildings({ host: { send: async () => ({ status: 200, data: {} }), take: async p => (took.push(p), new Uint8Array([1])), ...host }, store: { put: async () => {}, get: async () => new Uint8Array([1]) }, storage, me: () => '1'.repeat(16),
+  const mine = createMyBuildings({ check: async () => {} /* signed: tests/building-signature.test.js */, host: { send: async () => ({ status: 200, data: {} }), take: async p => (took.push(p), new Uint8Array([1])), ...host }, store: { put: async () => {}, get: async () => new Uint8Array([1]) }, storage, me: () => '1'.repeat(16),
     free: () => false, reload: () => {}, later: fn => timers.push(fn), slowly: () => 0, unpack: async () => ({ level: { id: 'own-aaaaaaaa' } }), add: () => true, ...more });
   return { mine, storage, timers, took, once: async () => { mine.watch(); await timers.shift()(); } };
 };

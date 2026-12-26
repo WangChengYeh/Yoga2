@@ -1,6 +1,6 @@
 # 專案文件索引
 
-更新日期：2026-12-23。docs/ 裡每一份文件都列在這裡（#1668）。現行行為以根目錄 README 與原始碼為準。文件只寫現在的做法，以前的寫在哪裡見 [RULES.md](RULES.md)「工作方式」第 18 條；整份不用了的在 [archive/](archive/)。
+更新日期：2026-12-26。docs/ 裡每一份文件都列在這裡（#1668，`tests/docs.test.js` 會檢查）。現行行為以根目錄 README 與原始碼為準。文件只寫現在的做法，以前的寫在哪裡見 [RULES.md](RULES.md)「工作方式」第 18 條；整份不用了的在 [archive/](archive/)。
 
 ## 現在的系統
 
@@ -21,13 +21,15 @@
 | [蓋一棟自己的樓，加一場表演](../src/buildings/README.md) | **從這裡開始**：clone 下來、打開 Claude Code、講幾句話；給 Claude 的做法、姿勢、規定、怎麼送 PR |
 | [蓋一棟樓：進階參考](YOGA_CITY_BUILDING.md) | 積木底下的介面合約：關卡、樓、場地、表演；素材、口白、大小和檢查 |
 | [語音操作](VOICE.md) | 固定說法、交給 AI 的句子、為什麼先問再做、教練聲音的回音 |
+| [讓 AI 操作（REST 和 MCP）](REMOTE.md) | AI 模式二選一、同一個 Wi-Fi、雲端的 Claude 和 ChatGPT；打開前怎麼講明 |
 | [語音 AI 實測](voice-ai-results.md) | 38 句測試句的最新結果（發布時更新） |
 | [課程與動作](../src/courses/README.md) | 一個動作一個檔、一個課程一個檔；怎麼加新的 |
 | [做一個自己的教練](../coaches/README.md) | 講幾句話讓 AI 做出教練 GLB：安裝、配方、檢查拍照、放進 App |
-| [教練的 GLB 怎樣算合格](COACH_GLB_OK.md) | GLB OK：骨架、大小、五張檢查照 |
+| [教練的 GLB 怎樣算合格](COACH_GLB_OK.md) | GLB OK：骨架、檔案大小、三角面數、六張檢查照 |
 | [教練的臉型](COACH_FACE.md) | 照參考圖調輪廓 |
 | [Luna 眼球和角膜原型](LUNA_OPAL.md) | 眼瞼取樣、分區反光與三視角檢查 |
 | [真人照片 → GLB（實驗性）](PHOTO_COACH.md) | 本機從一張照片做教練 GLB |
+| [改 GLB 的流程](GLB_CHANGE.md) | 改教練模型的步驟、檢查、誰合併 |
 | [換教練 GLB](GLB_IMPORT.md) | 自備教練模型的交件與匯入規格 |
 | [姿勢評估](POSE_EVALUATION.md) | 角度／課程目標與信心限制 |
 | [教練姿勢檢查](POSE_REVIEW.md) | 每個姿勢五方向拍照、量角度、對照網路參考 |
@@ -45,7 +47,7 @@
 | [驗證執行日誌](logs/VALIDATION.md) | 各版本實際檢查結果與限制 |
 | [回報後端](../report-server/README.md) | Mac 上的回報主機：收回報、開 issue、對外網址 |
 | [真實照片骨架測試](../tests/fixtures/README.md) | 測試照片、模型與重製方式 |
-| [整個 project 的介紹簡報](slides/yoga-3d-city.pdf) | 70 頁 PDF：人看到的、怎麼運作、GLB 和姿勢、怎麼做出來的（2026-12-24，照 0.20.32 寫） |
+| [整個 project 的介紹簡報](slides/yoga-3d-city.pdf) | 82 頁 PDF：人看到的、怎麼運作、GLB 和姿勢、換 Luna 模型的檢查、分工和合作（2026-12-25；大部分照 0.20.42 寫，後兩項照 12 月 25 日寫） |
 | [素材與授權](../THIRD_PARTY_ASSETS.md) | 角色、AI 模型與第三方資源來源 |
 
 ## 歷史（archive/）

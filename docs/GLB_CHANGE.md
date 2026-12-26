@@ -9,9 +9,10 @@
 
 ```bash
 git clone https://github.com/WangChengYeh/Yoga2 && cd Yoga2
-git checkout -b claude/<這次改什麼>        # 從最新的 main 開分支
+git fetch origin main
+git switch -c <claude 或 codex>/<這次改什麼> origin/main
 npm ci                                       # 會裝 jpeg-js：慢的檢查要用它解貼圖
-python3 -m pip install numpy scipy Pillow opencv-python
+python3 -m pip install numpy scipy Pillow opencv-python matplotlib
 ```
 
 要有 Chrome（出圖檢查用）。找不到時設 `CHROMIUM_BIN=<Chrome 的路徑>`。
@@ -41,11 +42,17 @@ python3 -m pip install numpy scipy Pillow opencv-python
 - `build`：把你的步驟插進第 2 步說的位置。
 - `modifications` 最後加一條：日期、人說的原話、改了什麼（附改前改後的數字）、用哪支程式做的。
 
+已上線的 Luna 如有分段製作，保留原有的 `build` 和每段的來源指紋。依序在 `mira_finish`、`aurora_finish`、`petal_finish`、`willow_finish` 後接上新步驟，記下輸入指紋和能重做的指令。不要把需要上一版特定網格的步驟拿到原始模型上執行。
+
 接著跑：
 
 ```bash
 node scripts/sync-pages.mjs     # 網頁用檔案指紋載入 Luna；不跑，手機會留著舊的 Luna（#761）
+node scripts/luna-frame.mjs     # 重新取得構圖用的外框頂點
+npm run build && node scripts/coach-picture.mjs luna
 ```
+
+用 `shasum -a 256 public/models/luna-v2.glb public/coaches/luna.webp` 核對新模型和縮圖，更新 `tests/coach-picture.test.js` 的 Luna 指紋（各取前 16 碼）。
 
 ## 4. 衣服顏色有改的話
 
@@ -54,40 +61,107 @@ node scripts/sync-pages.mjs     # 網頁用檔案指紋載入 Luna；不跑，�
 
 ## 5. 跑檢查（全部要過）
 
+**過兩關才能合併**：改模型的人（或 ChatGPT）送 PR 前自己先跑完這一節，全部過了才送；PR 送上來後，GitHub 和 Agent 3 用同一套再跑一次。兩邊都過才合併；第 8 項沒過、但比線上好的，照下面「比線上好就合併」。
+
 | # | 指令 | 查什麼 | 過的條件 |
 |---|---|---|---|
-| 1 | `node scripts/glb-ok.mjs public/models/luna-v2.glb` | [COACH_GLB_OK.md](COACH_GLB_OK.md) 的每條規則：身材、手臂、腿、頭、衣服 | 最後一行是 `the coach's GLB is OK`（沒過會寫幾條沒過） |
+| 1 | `node scripts/glb-ok.mjs public/models/luna-v2.glb` | [COACH_GLB_OK.md](COACH_GLB_OK.md) 的每條規則：檔案大小、三角面數、身材、手臂、腿、頭、衣服 | 最後一行是 `the coach's GLB is OK`（沒過會寫幾條沒過） |
 | 2 | `npm run check` | 單元測試：紀錄和指紋、嘴唇片最後、接縫、手臂、骨架、每個姿勢、作者標示、換色 | `# fail 0` |
 | 3 | `npm run test:slow` | 要解貼圖的檢查：上衣背後是挖背、上衣下緣、身體不穿進地墊 | `# fail 0`，而且 `# skipped 0`（有 skipped 就是沒裝好 jpeg-js，回第 0 步） |
 | 4 | `npm run build && npm run test:pose-sheet` | 58 個姿勢；第二個人的上衣、短褲、頭髮有沒有換對顏色 | 最後每一行都是 `ok` |
-| 5 | `npm run coach -- public/models/luna-v2.glb` | 做出給人看的五張照片 `confirm.jpg` | 有產出，五張都看過 |
+| 5 | `npm run coach -- public/models/luna-v2.glb` | 產生六張確認照 `test-results/coach/luna-v2/confirm.jpg` | 正面全身、背面全身、特寫正面、側面、45 度、背面都看過 |
 | 6 | `npm run build && npm run test:pose-review` | 每個動作從手機、正面、斜前、側面、背面拍，對照參考姿勢 | 看過 `test-results/pose-sheet/all-*.png`：沒有破面、摺痕、穿模（肩膀、腋下、舉手、膝蓋特別看） |
+| 7 | `node scripts/coach-outline.mjs --record --pictures <45°.png>,<側面.png>` | 臉的輪廓：正面、35°、45°、側面，左右兩邊，閉嘴和微笑。眉毛到臉頰的凹點要在眼睛的高度、只有一個、平滑（45°）；下唇到下巴沒有折角；每個角度比上一版移了幾毫米 | 最後兩行是 `the outline is OK` 和 `recorded in …`；看過 `test-results/coach-outline/outline.svg`（灰線是上一版，藍線是新版，紅圈是折角） |
+| 8 | `node tools/coach-glb/render_views.mjs public/models/luna-v2.glb views --smile`，再跑 `python3 tools/coach-glb/compare_views.py views --pic-front <正面.png> --pic45 <45°.png> --pic90 <側面.png> --record`（圖裡沒有笑就不加 `--smile`） | **跟三張 AI 參考圖比整個頭，每一次都做，沒有例外**：下巴、頭頂和髮髻、後腦、正面的臉頰和下顎，差幾毫米。**由 Agent 3 在 Mac 上跑** | 沒有 `FAIL`；看過 `compare-front.png`、`compare-45.png`、`compare-side.png`（紅線是參考圖，藍線是模型）；**用眼睛看過整個頭**，寫進 `luna-looked.json` |
+| 9 | `python3 tools/coach-glb/face_depth.py public/models/luna-v2.glb --before <上一版.glb> --out face-depth`（目前只有 Luna） | **臉的深度，每次換模型都量**：正面的深度圖，和眼睛、鼻子底下、上嘴唇、嘴巴四個高度從頭頂往下看的曲線；一般人臉、上一版、這一版放在一起 | 沒有及格的數字；看過 `face-depth-map.png` 和 `face-depth-cuts.png`，把印出來的表和看到的寫進 PR |
 
-第 1–4 項由程式判定；第 5、6 項要自己看圖，在 PR 裡寫看了什麼。
+第 9 項看的是輪廓看不到的地方（ChengYeh 2026-12-25：「我觉得这个分析很好，把它做成标准的方法」）：三個角度的輪廓都對，臉頰還是可能太平，到兩側才突然折過去，像方盒子。
+
+- 表裡的「往後退」：離中線 3 公分到 5 公分，臉頰往後幾毫米，左右平均。越小越平。「眼頭凹點」：眼頭比眼睛前面深幾毫米。
+- 曲線以離中線 3 公分的地方對齊，所以比的是彎法，不是整張臉前後的位置。
+- 一般人臉是 MediaPipe 的 `canonical_face_model.obj`，照兩眼的距離縮放。它只有 468 點，眼睛附近更少：用來看方向，不是要照著做。
+- 兩版都用 App 靜止時的閉嘴表情（`mouthOpen=0`、`mouthClosed=1`），包括分開的下半臉與唇片。直接拿原始頂點會量到露齒笑。#2421 重新量測了兩版 Luna。從 #2348（`6ae2cfa8`）到 `cdc17c3e`，嘴巴高度的後退量由 9.3 增至 15.6 毫米。見[深度圖](images/face-depth-map.png)、[四個高度的曲線](images/face-depth-cuts.png)、[指紋、嘴形和數值](images/face-depth.json)。
+- 高度、中線和網格編號是照 Luna 定的。阿中和阿橘要先定他們自己的，現在會直接拒絕。
+
+換 Luna 前也檢查嘴巴和下巴（#2421）。第 1 項的側光檢查包含嘴唇到下巴的網格。下列兩支程式和側光檢查都量閉嘴及說話時的五個嘴形（張嘴權重 0 到 0.8，閉嘴權重隨之從 0.8 到 0.6）。唇片突出臉部 **0.3 毫米以上**、牙齒缺失、閉嘴露齒或說話時完全看不到牙齒都不過。
+
+```bash
+python3 tools/coach-glb/luna_chin_2230/lip_cover.py public/models/luna-v2.glb
+python3 tools/coach-glb/teeth_rays.py public/models/luna-v2.glb
+```
+
+只調臉時用 `same_but.py` 比對改前、改後的兩個檔案。用 `refit.py` 收唇片時，把這一步前後的兩個檔案交給同目錄的 `verify_refit.py`。改檢查程式後跑 `node --test tests/face-light.test.js` 和 `python3 tests/test_luna_checks.py`，會用暫存副本故意破壞各部位，確認能擋下來。
+
+第 7 項會把量到的輪廓寫進 `tools/coach-glb/luna-outline.json`，和模型放在同一個 PR。`npm run check` 會重新量 PR 裡的模型：沒有紀錄、紀錄是別的檔案、量到的不一樣、凹點不在眼睛、有折角，或臉改了卻沒附參考圖，就不過。
+
+**參考圖和模型放在同一個 PR**：照著做的三張 AI 生圖（正面、45°、側面）放在 `tools/coach-glb/<這次的資料夾>/`，Agent 3 用同三張圖算第 8 項。repo 是公開的，只放 AI 生的圖，不放真人的照片。**臉沒有改也要附**，用上一次那三張就可以。圖要看得到整個頭（含髮髻）和肩膀，背景單色，而且和衣服、皮膚的顏色差得夠多。
+第 1–4 項和第 7 項的凹點、折角、參考圖有沒有附，由程式判定。第 7 項「移了幾毫米」和側面（90°）的凹點只列出來，不判定；側面的凹點是鼻樑，在眼睛上面約 11 毫米。第 8 項要用讀臉的程式，GitHub 不會算；Agent 3 在 Mac 上算好，把 `tools/coach-glb/luna-match.json` 推進同一個 PR。`npm run check`（`tests/face-match.test.js`）會看這份紀錄是不是這個模型的、有沒有過：**沒有數字、或沒過，就不能合併**。所以 ChatGPT 送 PR 時，只有這一個測試檔可以是紅的。
+
+**數字過了還要用眼睛看**（ChengYeh 2026-12-25：「我们不是有讲要 AI 去直接看影像吗？」）：Agent 3 看正面、45° 和側面的並排圖（參考圖、模型、兩條輪廓），再看 App 在手機尺寸的實際畫面，把下巴、臉型、眼睛、鼻子、嘴巴、頭髮、手機畫面各看到什麼寫進 `tools/coach-glb/luna-looked.json`，像不像寫在 `ok`。沒看就寫「沒看過」，那就不算過，`npm run check` 會擋。
+
+第 8 項的上限（`tools/coach-glb/match-limits.json`），平均／十分之九的點：
+
+| 量哪裡 | 上限（毫米） | 程式自己的誤差 | 現在線上的 Luna（#2218） |
+|---|---|---|---|
+| 45°：嘴巴以下到下巴 | 1.0／2.0 | 0.3／0.5 | 0.6／1.0 |
+| 側面：嘴巴以下到下巴 | 1.0／2.0 | 0.4／0.6 | 0.8／1.7 |
+| 45°：下巴底下 | 1.8／3.0 | 0.4／0.5 | 0.8／1.5 |
+| 側面：下巴底下 | 1.8／3.0 | 0.8／1.2 | **3.5／6.4，不過** |
+| 側面：頭頂和髮髻 | 3.5／6.0 | 2.4／4.0 | **7.3／13.1，不過** |
+| 側面：後腦 | 3.5／6.0 | 2.5／3.1 | **2.4／7.0，不過** |
+| 正面：頭頂 | 3.5／6.0 | 0.7／1.0 | 8.2／21.0，不過（正面圖的髮髻比側面圖高 17.5，要重畫） |
+| 正面：臉頰 | 2.0／3.5 | 1.3／2.4 | 1.3／2.5 |
+| 正面：下顎和下巴 | 2.0／3.5 | 0.2／0.4 | **2.6／4.0，不過** |
+| 正面：下巴最尖的轉角（8 毫米內轉幾度） | 18° | 參考圖 13° | **約 22°，不過** |
+
+- 程式自己的誤差：拿模型自己的圖，縮小、轉 3 到 4 度，再當成參考圖去量。
+- **比線上好就合併**（ChengYeh 2026-12-26：「新的GLB有變好, 就要merge」）：跟線上那位並排看正面、45 度、側面，再從胸口高度、離臉不到一公尺往上看，整體比較好就合併，不必每一項都過。只有比線上差，或模型壞掉（glb-ok 不過、破圖、表情或骨架壞掉）才不合。沒過的照實寫成已知問題（PR、issue、`luna-looked.json` 的 `ok` 寫 false），下一版修；上限不改。
+- `tests/face-match.test.js` 的 `BEFORE` 只放行一個沒過的檔案，最近一次用的是 `f3fdd0dd…`（正面的下顎 3.76 毫米，#2371）；現在的 Luna 每一項都過，不靠這一格。新版沒全過，但比線上好、也沒有壞掉，Agent 3 就直接把這一格換成新的檔案，請 Agent 1 合併、發網頁版，不用先問，做完跟 ChengYeh 說一聲（ChengYeh 2026-12-26：「以後的新版，只要比線上好、沒有壞掉，直接照這樣做，不用再問，做完說一聲」）。比線上差或壞掉的，不放進這一格。
+- 參考圖會放在最有利於模型的位置再量（整條臉的輪廓都拿來對齊），所以量到的差別只會少算，不會多算。
+- 量不準的地方：同兩張 AI 圖縮小或轉幾度再量，平均會差到 0.3 毫米。AI 圖沒有標角度，程式自己找最接近的；側面差幾度，輪廓差很少，所以側面的角度只是大概。脖子不量（頭抬高或低下就會變，參考圖的衣服和背景也太接近）。45° 的頭頂和後腦只印出來：近距離的圖後面會變小，現在這張 45° 圖的臉像轉了 42°，後腦卻只像轉了 30°，和同一人的側面圖對不起來。額頭到臉頰、眼、眉、鼻、嘴也只印出來，不判定，要自己看圖。
+- 正面的數字是用 #2242 附的正面圖 `ai-front.png` 量的。模型的下巴邊緣從立體深度找：讀臉的程式會把方下巴畫成圓的，不能用它讀模型；參考圖上的點則貼著真的下顎線。轉角的誤差只有同一張圖不同大小和角度的對照，沒有第三個人可以比。下巴和脖子的明暗量不到，要用眼睛看。
+- 目前只有 Luna 有這一項；阿中和阿橘沒有 45° 和側面的參考圖。
+
+檢查第 4 項的頭髮、額前碎髮和摔角對手畫面都要有實際取樣。第 5–9 項要自己看圖，在 PR 裡逐項記錄看到的結果。
+
+放大「特寫背面」，再對照 `sheet.jpg` 和側面。完整看見後腦勺、髮髻和後頸後，分三處看：
+
+1. 從左右耳後沿髮絲看到髮髻，檢查中間接縫、木紋結和菱形重複。
+2. 看後頸髮際線是否有自然的高低和短髮，留意齊切、方塊與鋸齒。
+3. 從髮際線往下看脖子，記下有沒有淡黃邊、斷色或暗線。
+
+再放大額前髮絲，對照摔角對手的金髮，檢查偏灰和漏染的棕色塊。
 
 ## 6. 沒過怎麼辦
 
 - **不能改門檻，也不能改測試**讓它過。
 - 停下來，在 PR 寫：哪一項、量到多少、門檻多少、差多少，還有你認為的原因。
+- 送上來以後 Agent 3 量到沒過：他把哪一項、量到多少、門檻多少寫在 issue 內文最上面，第一行改成「球在：ChatGPT」。照著改好，另開新的 PR，把舊的關掉。
 - 同一項在 main 上也沒過的話，附上在 main 上跑的結果，證明不是這次造成的。
 
 ## 7. 開 PR
 
-- 分支 `claude/<這次改什麼>` → `main`。
-- 只放：模型檔、`luna-source.json`、`index.html`（sync-pages 改的）、`tools/coach-glb/` 的程式，和第 4 步該改的檔。
+- 提交後、開 PR 前再跑 `git fetch origin main`，用 `git merge-base --is-ancestor origin/main HEAD` 確認含最新的 main。若落後就更新分支，確認來源模型指紋，依新版重做受影響的輸出和檢查。從本次新分支另開 PR 到 `main`，不要沿用舊 PR；舊的還開著就關掉，同一題只留一個。
+- 把 `public/models/luna-v2.glb`、`public/models/luna-source.json`、`index.html`、`public/coaches/luna.webp` 四個檔案直接放在**同一個 PR**，不可用 `.patch` 代替或另送。一起提交有變化的構圖資料、重建程式、相關文件和測試。
+- PR 內附上 `confirm.jpg` 六張照片和下列紀錄。
 - PR 內容照這個寫：
 
 ```
 新檔 SHA-256：… （跑兩次相同）
 改了什麼：…（改前 → 改後的數字）
-1 glb-ok：全過
+1 glb-ok：檔案位元組、三角面數及各自上限，全部檢查結果
 2 npm run check：pass N / fail 0
 3 npm run test:slow：pass N / fail 0 / skipped 0
-4 pose-sheet：全部 ok
-5 confirm.jpg：已看，…
+4 pose-sheet：姿勢數、髮色抽樣數、漏染比例、畫面結果
+5 confirm.jpg：六張都看過。後腦髮流…，後頸髮際線…，膚色邊…，額前髮色…
 6 pose-review：已看，肩膀/腋下/舉手/膝蓋 …
+7 coach-outline：45° 的凹點離眼睛 … mm，最大折角 …°（哪個角度），比上一版最多移 … mm；outline.svg 已看；參考圖兩張已附
+8 和參考圖比（Agent 3 填）：正面 頭頂 …、臉頰 …、下顎 … mm、下巴轉角 …°；45° 嘴下到下巴 …、下巴底下 … mm；側面 嘴下到下巴 …、下巴底下 …、頭頂 …、後腦 … mm；三張參考圖已附；用眼睛看：下巴 …，臉型 …，眼睛 …，鼻子 …，嘴巴 …，頭髮 …，手機畫面 …
+9 臉的深度（一般人臉／上一版／這一版）：往後退 鼻子底下 …、上嘴唇 …、嘴巴 … mm；眼頭凹點 … mm；兩張圖已看：…
 ```
 
 - **不要**放人或貓的真實照片。
 
-PR 開好後，Agent 1（Claude）會重跑一次、合併、排進下一次發版，三個平台一起換，並在 iPhone 上看肩膀、腋下和舉手。
+PR 開好後，Agent 3（Claude）會重跑一次第 5 節。**兩邊都過，就由 Agent 1 直接合併，不用等人點頭；合併後把前後對照圖給人看。** 合併到 `main`，網頁馬上就換成新的；App 跟著下一次發版換。之後由 Agent 3 在 iPhone 上看肩膀、腋下和舉手。
+
+工作怎麼交接（內文第一行「球在：…」、有問題問誰）見 [RULES.md](RULES.md) 第 20 條。

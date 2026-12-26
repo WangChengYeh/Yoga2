@@ -46,3 +46,13 @@ test('issue 1401: the course menu lists every course while a level, the Tour or 
   const src = (await import('node:fs')).readFileSync('src/flow/play-levels.js', 'utf8');
   const uses = src.split('\n').filter(l => l.includes('course.use(')); assert.ok(uses.length >= 3); for (const l of uses) assert.match(l, /course\.use\(\{ id: .*, from: /, 'every course a level uses says which course it is');
 });
+// 進階左右扭轉 held twelve seconds under 「把旋轉集中在胸椎」, and began with 「先建立穩定基底」: words of a teacher's course, not for who stands on the mat for the first time.
+test('issue 2150: the big line says each step in everyday words', async () => {
+  const { ALL_LESSONS } = await import('../src/coach/lesson/course.js');
+  for (const l of Object.values(ALL_LESSONS)) for (let t = 0; t < l.duration; t += .5) assert.doesNotMatch(l.cue(t).cue, /胸椎|中立|基底|下行|背側線條/, `${l.name} ${t}`);
+});
+// Round 74 changed the words on the screen; from the mat they are heard: 「骨盆與脊椎回正中」, 「控制下行」 and 「回到中立站姿」 were still said over them.
+test('issue 2150: she says each step in the same everyday words, and 力量深蹲 is told as standing up and going down', async () => {
+  const pack = (await import('../src/courses/packs/yoga1-standing.js')).default;
+  for (const l of pack.lessons) for (const s of l.steps) { assert.doesNotMatch(s.say, /胸椎|中立|基底|下行|背側線條|骨盆與脊椎/, `${l.name}: ${s.say}`); assert.doesNotMatch(s.show, /高位|輸出力量|充分喚醒/, `${l.name}: ${s.show}`); }
+});

@@ -1,6 +1,6 @@
 # 功能總表
 
-更新日期：2026-12-24（對照到 v0.20.32）。人在網頁或 App 裡碰得到的每一個功能，一列一個：做什麼、程式在哪、各平台差在哪、哪份文件寫它、哪些測試守著。用字照 [TERMS.md](TERMS.md)。
+更新日期：2026-12-24（對照到 v0.20.41）。人在網頁或 App 裡碰得到的每一個功能，一列一個：做什麼、程式在哪、各平台差在哪、哪份文件寫它、哪些測試守著。用字照 [TERMS.md](TERMS.md)。
 
 **怎麼讀**
 
@@ -28,7 +28,7 @@
 | 轉、縮放鏡頭：一指轉、兩指或滾輪縮放、點兩下還原；暫停時也可以 | `src/devices/touch/camera-gestures.js`、`src/devices/stage-camera/round-eyes.js` | 一樣 | RULES.md（鏡頭） | `camera-gestures`、`round-eyes`、`scene-reset`、`stage-gestures`；完整 241、305、579 |
 | 自動取景：上課時把她整個人框在畫面裡；鏡頭前 2 公尺內有欄杆或繩子，就站到它前面 | `src/devices/stage-camera/framing.js`、`src/coach/show/way-back.js` | 一樣 | PLAY_LEVELS.md、MODULES.md | `auto-framing`、`steady-insets`、`way-back`、`place-behind`；完整 457 |
 | 螢幕不要睡：上課、看表演時不暗下來；選單開著或表演暫停時照手機的設定 | `src/devices/display/awake.js` | 網頁和 Windows 用 Wake Lock；iPhone、Mac、Android 由 App 做 | RULES.md | `awake`、`awake-platforms` |
-| 暫停：選單開著、她在回答、看小貓、切到背景時，課、表演、音樂、她的話一起停；從背景回來後按「繼續」 | `src/flow/pause.js`、`src/flow/pause-parts.js`、`src/devices/display/front.js` | App：聆聽本來開著，回來會再開 | RULES.md、MODULES.md（暫停模組） | `pause`、`lesson-after-pause`、`front`、`default-media` |
+| 暫停：選單開著、她在回答、看小貓、切到背景時，課、表演、音樂、她的話一起停；從背景回來，課要按「繼續」，表演自己接著演 | `src/flow/pause.js`、`src/flow/pause-parts.js`、`src/devices/display/front.js` | App：聆聽本來開著，回來會再開 | RULES.md、MODULES.md（暫停模組） | `pause`、`lesson-after-pause`、`front`、`default-media` |
 | 重新開頁面：記得在小鎮哪裡（每個地方都記）、街景朝哪邊、鏡頭轉到哪 | `src/devices/code/index.js` | 一樣 | RULES.md | `code-files`、`wardrobe` |
 | 打字時鍵盤不蓋住輸入框 | `src/devices/display/keyboard-room.js` | 一樣 | MODULES.md | `keyboard-room`、`no-focus-zoom`；完整 336、1544 |
 
@@ -85,7 +85,7 @@
 | 功能 | 程式 | 平台差異 | 文件 | 測試 |
 |---|---|---|---|---|
 | 三位教練：Luna、阿橘、阿中 | `src/coach/model/coaches.js`、`src/coach/model/coach-glb.js` | 一樣 | README.md、coaches/README.md、COACH_GLB_OK.md | `wardrobe`、`coach-glb`、`coach-ok`（只量 Luna）；完整「the coach's GLB is OK」 |
-| 嘴巴照說的字開合，不說話時閉上 | `src/coach/watch/mouth.js` | 一樣 | GLB_CHANGE.md | `mouth`、`character-asset`；完整 1347 |
+| Luna、阿橘和阿中的嘴巴照說的字開合，不說話時閉上；Luna 說到逗號、句號也閉上 | `src/coach/watch/mouth.js` | 一樣 | GLB_CHANGE.md | `mouth`、`character-asset`；完整 1347 |
 | 她的姿勢照每位教練自己的身材擺：停留時手、腳、膝蓋貼著墊子，手臂不穿過頭和身體，抬手時上臂往外轉，髖和膝彎的地方皮膚不塌 | `src/coach/lesson/rig.js`、`src/coach/body/mass.js` | 一樣 | POSE_REVIEW.md、MODULES.md | `floor-contacts`、`floor-skin`、`body-through`、`arm-turns`、`arm-flip`、`tree-pose`、`skin-check`、`hip-crease`、`hip-corner`；CI `test:pose-sheet` |
 | 站著時呼吸、重心微動 | `src/coach/lesson/life.js` | 一樣 | MODULES.md | `natural-motion`（多半比對文字） |
 | 十套課程、31 個動作 | `src/courses/index.js` | 一樣 | README.md、src/courses/README.md | `courses`、`course-pack`、`rig-lessons`、`rig-legs`、`pose-references` |
@@ -102,15 +102,15 @@
 
 | 功能 | 程式 | 平台差異 | 文件 | 測試 |
 |---|---|---|---|---|
-| 相機按鈕：記得你要不要開；第一次上課才問；被拒絕時按鈕有驚嘆號 | `src/flow/default-media.js`、`src/devices/platform/media-wish.js` | 被拒絕後再按：iPhone、Android 打開系統設定頁；Mac、Windows、網頁只說到哪裡打開 | RULES.md、ARCHITECTURE.md | `default-media`、`media-wish`、`permission-help`、`mac-camera-on-use`；完整「the person turns the camera on」 |
+| 相機按鈕：記得你要不要開；第一次上課才問；被拒絕或找不到相機時按鈕有驚嘆號 | `src/flow/default-media.js`、`src/devices/platform/media-wish.js` | 被拒絕後再按：iPhone、Android 打開系統設定頁；Mac、Windows、網頁只說到哪裡打開 | RULES.md、ARCHITECTURE.md | `default-media`、`media-wish`、`permission-help`、`mac-camera-on-use`；完整「the person turns the camera on」 |
 | 相機看你的姿勢，畫面不離開裝置 | `src/devices/body-camera/session.js`、`src/coach/watch/pose-worker.js` | 一樣 | POSE_EVALUATION.md | `camera-session`、`pose-worker`、`one-person-twice`；自測「camera pose engine」 |
-| 上課時右邊顯示你的相機畫面和骨架，像鏡子 | `src/coach/watch/debug-view.js`、`pose-debug.js` | 一樣 | README.md | `camera-debug-default`、`frame-still`、`pose-debug`；完整 1427、1434；CI `test:mirror` |
+| 上課時顯示你的相機畫面和骨架，像鏡子：直的畫面在教練下面，橫的在右邊 | `src/coach/watch/debug-view.js`、`pose-debug.js` | 一樣 | README.md | `camera-debug-default`、`frame-still`、`pose-debug`；完整 1427、1434；CI `test:mirror` |
 | 相機畫面上兩副骨架：橘色是你，綠色是「你的身材做她的姿勢」；差最多的關節用紅圈圈起來 | `src/coach/watch/pose-compare.js` | 一樣 | README.md、POSE_EVALUATION.md | `pose-compare`；完整 1445、「ideal skeleton」 |
-| 八個姿勢的卡片：保持幾秒、呼吸、主要訓練、注意事項 | `src/coach/watch/pose-compare.js`（`POSE_INFO`） | 一樣 | README.md、POSE_EVALUATION.md | `pose-compare`；完整「every lesson has 呼吸」 |
+| 每個動作的資料，輪流寫在提示下面那一行：呼吸（每個動作都有）、注意事項、建議保持幾秒、主要訓練（有寫的才有） | `src/courses/`、`src/devices/bars/hint.js` | 一樣 | README.md、POSE_EVALUATION.md | `pose-compare`；完整「every lesson has 呼吸」 |
 | 兩個分數（0 到 9）：在鏡頭、像教練 | `src/coach/watch/pose-score.js`、`pose-compare.js` | 一樣 | POSE_EVALUATION.md | `pose-score`、`bars`；完整 1445；`scripts/score-check.mjs` |
 | 取景提示：往後退、往左走一步、開燈 | `src/coach/watch/framing-hint.js` | 一樣 | POSE_EVALUATION.md | `framing-hint`、`seen-one-rule` |
 | 姿勢提示和安全提醒；做完一個動作（最後一個也是）顯示吻合和保持幾秒（只算停住、而且做對的時間）；旁邊有人一閃而過不影響 | `src/coach/watch/pose-evaluation.js`、`pose-body.js` | 一樣 | POSE_EVALUATION.md、HINT_STATE.md | `pose-evaluation`、`pose-panel-evaluation`、`pose-body`、`pose-review`；完整「the words under the camera」 |
-| 膝蓋內扣、前膝內倒、樹式踩到膝蓋：畫在 Luna 身上，✕ 是不對的關節，粗箭頭是該往哪裡移；她會轉到正面 | `src/coach/body/warning-marks.js`、`src/coach/watch/pose-compare.js`（`createWarningHold`） | 一樣 | README.md、POSE_EVALUATION.md、RULES.md | `warning-marks`、`pose-panel-evaluation` |
+| 膝蓋內扣、前膝內倒、樹式踩到膝蓋：畫在 Luna 身上，✕ 是不對的關節，粗箭頭是該往哪裡移；她會轉到看得見箭頭的方向（多半是正面） | `src/coach/body/warning-marks.js`、`src/coach/watch/pose-compare.js`（`createWarningHold`） | 一樣 | README.md、POSE_EVALUATION.md、RULES.md | `warning-marks`、`pose-panel-evaluation` |
 | 用說的糾正：短句，說往哪邊動；說了就說完，講不完就不開口；預設 7 秒最多一次，可以改；可能受傷的馬上說 | `src/coach/talk/hint-speech.js`、`src/coach/watch/spoken-cue.js` | 一樣 | HINT_STATE.md | `spoken-cue`、`hint-speech`、`hint-manager`、`lesson-voice`、`lesson-short-holds`；完整 1445 |
 | 強制打開相機／骨架畫面（開發者） | `src/coach/watch/debug-view.js` | App 預設看不到 | MODULES.md | `camera-debug-default`、`developer` |
 
@@ -121,7 +121,7 @@
 | 功能 | 程式 | 平台差異 | 文件 | 測試 |
 |---|---|---|---|---|
 | 聽：麥克風一直開；相機看到你的嘴在動才算；你一開口，課、表演、音樂都停，她回答完再繼續 | `src/devices/mic/rules.js`、`listener.js` | iPhone（網頁和 App）：表演放音樂時，嘴動了才開麥克風 | VOICE.md | `mic-rules`、`mouth-activity`、`show-hears-mouth`、`voice-session` |
-| 語音變文字；系統關掉聽寫、沒有網路、沒有麥克風時說原因 | `src/devices/mic/index.js`、App 的 `SpeechBridge`、`LocalSpeech.java` | 網頁：瀏覽器的（不支援就只能打字）。iPhone、Mac：Apple。Windows：系統的。Android：Google 的；沒有就用 App 內建的 | ARCHITECTURE.md、VOICE.md | `app-shims`、`apple-speech`；自測「speech recognition comes from …」 |
+| 語音變文字；系統關掉語音辨識或聽寫（說到哪裡打開）、沒有網路、沒有麥克風時說原因 | `src/devices/mic/index.js`、App 的 `SpeechBridge`、`LocalSpeech.java` | 網頁：瀏覽器的（不支援就只能打字）。iPhone、Mac：Apple。Windows：系統的。Android：Google 的；沒有就用 App 內建的 | ARCHITECTURE.md、VOICE.md | `app-shims`、`apple-speech`；自測「speech recognition comes from …」 |
 | 不把教練自己的聲音當成你說的 | `src/devices/mic/echo.js` | iPhone、Android App 有回音消除；網頁、Mac、Windows 只比對文字 | VOICE.md | `mic-echo`、`echo-guard`、`call-mode`；自測（Android）「echo cancel」 |
 | 固定的說法先做，其他交給 AI | `src/coach/talk/voice-panel.js` | App：AI 選了就做。網頁：先問「你是要…嗎？」，說「對」才做。網址加 `?voice=ai` 就和 App 一樣 | VOICE.md | `voice-guidance-panel`、`voice-controls`；完整 376；`npm run qa:voice-ai` |
 | 打字問（問教練）和四顆按鈕（慢一點、再一次、暫停、繼續） | `src/coach/talk/voice-panel.js` | 一樣 | README.md、VOICE.md | `fullscreen-tools`、`voice-guidance-panel` |
@@ -132,21 +132,21 @@
 
 | 在哪裡 | 說什麼 | 做什麼 | 程式 | 測試 |
 |---|---|---|---|---|
-| 上課 | 開始、繼續、準備好了、休息好了；停、暫停、等一下、我累了、我去上廁所、休息完再開始；膝蓋痛、頭暈、抽筋、不舒服、我跌倒了（用問的「頭暈可以繼續嗎」也算） | 繼續；暫停，等你說繼續；停課，叫人不要硬練 | `src/coach/talk/voice-intents.js` | `voice-intents` |
+| 上課 | 開始、繼續、準備好了、休息好了；停、暫停、等一下、等等等、我還沒準備好、我累了、我去上廁所、休息完再開始；膝蓋痛、頭暈、抽筋、不舒服、我跌倒了（用問的「頭暈可以繼續嗎」也算） | 繼續；暫停，等你說繼續；停課，叫人不要硬練 | `src/coach/talk/voice-intents.js` | `voice-intents` |
 | 上課 | 慢一點、太快、跟不上；正常速度、一倍速 | 慢一級；回到 1 倍 | `voice-intents.js` | `voice-intents` |
-| 上課 | 快一點、一點五倍；慢兩倍、半速；慢四倍、最慢 | 換速度 | `src/coach/talk/voice-controls.js` | `voice-controls` |
+| 上課 | 快一點（從現在快一級，和「慢一點」相反）、一點五倍；慢兩倍、半速；慢四倍、最慢 | 換速度 | `src/coach/talk/voice-controls.js` | `voice-controls` |
 | 都可以 | 大聲一點、小聲一點、聽不到；音樂太吵了 | 說按音量鍵；說按上面的「聲音」 | `src/coach/talk/voice-controls.js` | `voice-controls` |
 | 上課 | 再一次、重播、沒看清楚；從頭開始、重新開始 | 這個動作再做；整堂重來 | 兩個檔 | `voice-intents`、`voice-controls` |
 | 上課 | 下一個、下一個動作、跳過、不想做；上一個動作；第二個動作 | 換動作。問「下一個動作是什麼」只說名稱 | `voice-controls.js`、`voice-intents.js` | `voice-controls`、`voice-intents` |
-| 上課 | 基本課程二、課程三、換到深蹲課程；換一堂課；這一堂的動作名稱 | 換課程（重新載入），「換一堂課」是下一堂；跳到那個動作。別堂課的動作名稱聽不懂 | `voice-controls.js` | `courses`、`voice-controls` |
-| 上課 | 現在做什麼、接下來做什麼、還有多久、還剩幾個動作、怎麼做、要領、「仙人掌手臂要注意什麼」、怎麼呼吸、我做得對嗎、你有看到我嗎、你好 | 用說的回答；不在上課時說現在沒有在上課 | `voice-intents.js` | `voice-intents` |
+| 上課 | 基本課程二、課程三、換到深蹲課程；換一堂課；這一堂的動作名稱 | 換課程（重新載入；速度和切過的開關跟著過去，`src/flow/visit-switches.js`），「換一堂課」是下一堂；跳到那個動作。別堂課的動作名稱聽不懂 | `voice-controls.js` | `courses`、`voice-controls` |
+| 上課 | 現在做什麼、接下來做什麼、還有多久、還剩幾個動作、怎麼做、要領、「仙人掌手臂要注意什麼」、怎麼呼吸、我做得對嗎、我這樣做對不對、我哪裡做錯了（不在上課時說「上課的時候我才看你的姿勢」）、你有看到我嗎、你好 | 用說的回答；不在上課時說現在沒有在上課 | `voice-intents.js` | `voice-intents` |
 | 都可以 | 看正面、看側面、看背面、重設視角 | 換鏡頭 | `voice-controls.js` | `voice-controls` |
 | 都可以 | 打開／關閉：相機、全螢幕、省電模式、教練骨架、受力點和肌肉、帶練語音、教練語音回覆、自動取景、除錯畫面 | 切換那一項 | `voice-controls.js` | `voice-controls` |
-| 都可以 | 停止語音、安靜、太吵；停止聆聽、不要聽了 | 她不說話；只關麥克風，相機照舊 | `voice-controls.js` | `voice-controls`、`default-media` |
+| 都可以 | 停止語音、安靜、靜音、太吵；可以說話了、取消靜音；停止聆聽、不要聽了 | 她不說話（音樂用「聲音」按鈕關）；她再開口，表演中也馬上有效（「教練語音回覆」關著也一起打開；「聲音」關著就寫出來請人按）；只關麥克風，相機照舊 | `voice-controls.js` | `voice-controls`、`default-media` |
 | 都可以 | 截圖、拍螢幕照；回報問題，接著說一句；檢查更新；重試聲音；重試 AI 教練 | 按那顆按鈕 | `voice-controls.js` | `voice-controls`；完整 297、219 |
 | 都可以 | 離開瑜伽館、打開娛樂模式；回瑜伽館、回到練習 | 到小鎮；回來 | `src/coach/talk/voice-panel.js` | `voice-guidance-panel`；完整 |
-| 都可以 | 第二關、下一關、進去、去健身房、看企鵝、回地圖、離開、再一次（過關後） | 走到那一關；回地圖 | `src/coach/talk/coach-tools.js` | `level-words`、`coach-tools` |
-| 小鎮 | 往前走兩公尺、向東走三步、後退、過來；向左轉九十度、轉一圈、面向東邊、轉過來；跳三下 | 走、轉、跳（最多三步，用「然後」接） | `coach-tools.js` | `coach-tools`、`play-motion` |
+| 都可以 | 第二關、下一關、進去、去健身房、去看企鵝、回地圖、離開、再一次（過關後） | 走到那一關；回地圖 | `src/coach/talk/coach-tools.js` | `level-words`、`coach-tools` |
+| 小鎮 | 往前走一公尺、向東走三步、後退、過來；向左轉九十度、轉一圈、面向東邊、轉過來；跳三下 | 走、轉、跳（最多三步，用「然後」接） | `coach-tools.js` | `coach-tools`、`play-motion` |
 | 小鎮 | 跳舞、轉圈的舞、揮手臂的舞；全壘打、安打、三振 | 跳舞 | `coach-tools.js` | `coach-tools`；完整 227 |
 | 小鎮 | 近一點、拉遠、從側面看、俯瞰街景；坐計程車、去山頂站、坐到南站、我要下車；回到墊子；停下來 | 鏡頭；計程車；走回墊子；停 | `coach-tools.js` | `coach-tools`、`taxi-ride` |
 | 表演 | 暫停、繼續、跳過、上課、快一點、拍照、存照片（鐵塔上）；第一個、選項裡的字 | 和按鈕一樣 | `src/flow/show-said.js`、`coach-tools.js` | `show-voice` |
@@ -164,12 +164,12 @@ AI 可以選的指令是 `voice-controls.js` 的 `AI_COMMANDS`（32 個，含十
 | AI 只在練瑜伽時開：到小鎮、看表演時放掉模型，回來再載入 | `src/flow/ai-for-yoga.js`、`src/devices/ai/runner.js` | 一樣 | RULES.md | `ai-for-yoga`、`local-ai`、`app-bridges`；完整 1189；自測（Mac）1189 |
 | AI 準備好會打招呼；「和 Luna 打招呼」按鈕 | `src/coach/talk/voice-panel.js`、`src/flow/default-media.js` | 一樣（沒有 AI 就不會打招呼） | README.md | `default-media`、`voice-guidance-panel` |
 | 持續姿勢偏差時，AI 補充說明（預設 20 秒一次） | `src/coach/talk/hint-speech.js` | 沒有 AI、或這台裝置回答超過 1 秒就沒有 | HINT_STATE.md | `hint-speech` |
-| 回報這句：按兩次，把 AI 的那一句公開回報 | `src/flow/report-panel.js` | 一樣 | STORE_ANDROID.md、`privacy.html` | `report-panel`、`report-answer-size` |
+| 回報這句：按兩次，把教練最後那句回答公開回報 | `src/flow/report-panel.js` | 一樣 | STORE_ANDROID.md、`privacy.html` | `report-panel`、`report-answer-size` |
 | 教練說話 | `src/devices/sound-out/speaker.js`、`src/coach/talk/lines.js` | 網頁、Mac、Windows：瀏覽器或 WebView 的聲音。iPhone、Android：App 播放。沒有中文語音會說去哪裡下載 | ARCHITECTURE.md | `voice-session`、`lines`、`android-voice`、`tts-shim`；自測「speech output …」 |
 | 聲音按鈕：關掉就全部沒聲音，會記住 | `src/devices/sound-out/wish.js` | 一樣 | MODULES.md | `sound-wish`、`sound-out`；完整 219 |
-| 麥克風按鈕：可以單獨關；相機關了它也關 | `src/flow/default-media.js` | 一樣 | README.md | `default-media`；完整 1428 |
+| 麥克風按鈕：可以單獨關；相機關了它也關；相機被拒絕或找不到時它也有驚嘆號，因為聽不到 | `src/flow/default-media.js` | 一樣 | README.md | `default-media`；完整 1428 |
 | 表演的配樂；她說話時音樂讓開 | `src/devices/sound-out/music.js`、`floor.js` | iPhone 要先點過畫面才有聲音 | MODULES.md、SHOW_CHECKLIST.md | `sound-unlock`、`story-sound`；完整「its sound plays」；`scripts/check-shows.mjs` |
-| 來電時不聽，音量放回去 | `PhoneCall.java`、`CallAudio.java` | 只有 Android App | VOICE.md | `phone-call`、`call-release` |
+| 來電或別的 App 通話時不聽，音量放回去；告訴網頁；不要音訊焦點 | `PhoneCall.java`、`CallAudio.java`、`SoundBridge.java` | 只有 Android App | VOICE.md | `phone-call`、`call-release` |
 
 ## 9. 造型、樓、寵物、照片、匯入
 
@@ -212,6 +212,9 @@ AI 可以選的指令是 `voice-controls.js` 的 `AI_COMMANDS`（32 個，含十
 | 語音與 AI | 帶練語音 | 口令要不要說 | 一樣 | README.md | `voice-guidance-panel` |
 | 語音與 AI | 姿勢語音間隔、AI 補充間隔 | 多久說一次 | 一樣 | HINT_STATE.md | `hint-speech` |
 | 語音與 AI | AI 狀態、允許下載、重試、從本機檔案載入 | 見第 8 節 | 上下文和失敗診斷要開「開發者選項」 | APPS.md | `ai-context-settings`、`local-ai` |
+| 語音與 AI | AI 模式：手機的 AI、讓 Claude 或 ChatGPT 操作（MCP），二選一 | 預設是手機的 AI；選回它就把兩個開關關掉 | iPhone 和 Android 的 App | REMOTE.md | `ai-mode` |
+| 語音與 AI | 讓 AI 操作（同一個 Wi-Fi） | 打開後，有 key 的 AI 用 REST 或 MCP 操作 App；預設關著 | iPhone 和 Android 的 App | REMOTE.md | `remote`、`remote-native`、`android-remote` |
+| 語音與 AI | 讓雲端的 AI 操作（Claude、ChatGPT） | 配對過的手機主動連到主機，Claude 和 ChatGPT 登入後可以操作 App；預設關著 | 只有 iPhone 的 TestFlight、開發版和 Android 的開發版 | REMOTE.md | `remote`、`remote-native`、`android-cloud` |
 | 效能 | 省電模式 | 畫面和場景簡單一點 | 一樣 | PERFORMANCE.md、PLAY_LEVELS.md | `shadow-quality`、`workload-budget` |
 | 效能 | 3D FPS、CPU／GPU 降載、自動降規、AI 等待上限、效能監測 | 開發者用 | App 預設看不到 | PERFORMANCE.md、TASK_PERFORMANCE.md | `performance-policy`、`task-performance`、`task-performance-panel` |
 | 螢幕照與回報 | 回報問題 | 寫一行，把日誌和螢幕照公開到 GitHub；沒送出時同一行字重送同一份，換一行字就是新的一份 | 一樣 | README.md、`privacy.html` | `report-panel`、`report`；完整 250、297、348 |
@@ -225,7 +228,7 @@ AI 可以選的指令是 `voice-controls.js` 的 `AI_COMMANDS`（32 個，含十
 | 離線使用 | `scripts/build.mjs`、App 的 `LocalServer` 等 | App：都可以，除了下載 AI 模型、回報、部分手機的語音辨識。網頁：不行，只會保留下載過的大檔 | APPS.md | `app-package`、`no-custom-in-apps`；自測「every file from inside the app」「page loads …（offline）」 |
 | 下載斷了接著下，重開也接著下 | `src/devices/net/` | 主要是網頁；App 只有 AI 模型 | MODULES.md | `net`、`net-file`；完整 761 |
 | 程式檔沒載到：自己重新開一次 | `src/devices/code/index.js` | 一樣；iPhone 還會請 App 檢查自己的伺服器 | MODULES.md | `code-files`；完整 627、1417 |
-| 減少動態效果：鏡頭直接切、計程車快三倍、畫面不滑動 | `src/devices/display/motion.js` | 一樣（讀系統設定） | README.md、MODULES.md | `reduced-motion`；完整 1600 |
+| 減少動態效果：鏡頭直接切、計程車快三倍、畫面不滑動、等待的圓環改成忽明忽暗、不轉 | `src/devices/display/motion.js` | 一樣（讀系統設定） | README.md、MODULES.md | `reduced-motion`、`easier-to-see`；完整 1600 |
 | 字大小跟著系統，可以放大網頁 | `src/style.css`、`ios/Yoga2/PracticeView.swift`（`TextSize`） | iPhone App 跟系統的字級，其他跟瀏覽器或 WebView | README.md、MODULES.md | `text-size-1598`（比對文字）；完整 1598 |
 | 按鈕至少 44 px | `src/style.css` | 一樣 | MODULES.md | `touch-size-1599`（比對文字）；完整 1599 |
 | 螢幕閱讀器：被 3D 蓋住的不念 | `src/devices/display/fullscreen-tools.js`（`inert`） | 一樣 | MODULES.md | `fullscreen-tools` |
@@ -237,10 +240,11 @@ AI 可以選的指令是 `voice-controls.js` 的 `AI_COMMANDS`（32 個，含十
 |---|---|---|---|---|
 | 權限一次問一個，拒絕過就不再問 | `PermissionQueue.java`、`PagePermission.java` | Android | APPS.md | `permission-queue`、`android-decisions` |
 | 開系統設定頁 | `SettingsBridge.java`、`PracticeView.swift` | iPhone、Android | ARCHITECTURE.md | `permission-help`；按下去真的打開：缺 |
+| 知道手機多熱，告訴頁面（四級） | `mac/Yoga2/HeatBridge.swift`；`HeatBridge.java`、`HeatLevel.java`、`heat-shim.js` | iPhone、Mac；Android | APPS.md、MODULES.md | `heat`、`android-heat`；手機上用假的級別試過 |
 | 選檔案 | `FileChoice.java`、`MainActivity.java`；Mac 的 `main.swift` | Android、Mac（其他的網頁元件自己有） | APPS.md、MAC_APP.md | `file-chooser`、`app-bridges` |
 | 頁面的程序被系統收走：自己再打開頁面 | `MainActivity.java`、`PracticeView.swift`、`MainForm.cs` | App（Mac 的 WebKit 自己會） | APPS.md | `app-bridges`（只讀程式）；要在裝置上試：BUILD-TEST.md |
 | 接上鍵盤、摺疊機打開：課不中斷 | `AndroidManifest.xml` | Android | BUILD-TEST.md | `app-bridges`（只讀程式） |
-| 返回鍵：有上一頁就回上一頁，沒有就離開 | `MainActivity.java`（`onBackPressed`） | Android | STORE_ANDROID.md（二、執行品質） | 缺（人工測過） |
+| 返回鍵：有上一頁就回上一頁，沒有就離開 | `MainActivity.java`（`followBack`；Android 15 以前是 `onBackPressed`） | Android | STORE_ANDROID.md（二、執行品質） | `tests/app-bridges.test.js`（只看程式），真手機看過 |
 | 選單列：關於、結束、重新載入、全螢幕、剪下貼上 | `mac/Yoga2/main.swift` | Mac | MAC_APP.md | 缺 |
 | 外部連結在瀏覽器打開 | 四個 App 的殼 | App | APPS.md | 缺 |
 | 自我測試：頁面、語音、3D、AI、第一個有表演的關卡、沒有玩家做的東西 | `SelfTest.swift`、`SelfTest.cs`、`scripts/android-self-test.mjs` | App | APPS.md、BUILD-TEST.md | `ios-self-test`、`app-words-1577` |

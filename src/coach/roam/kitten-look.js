@@ -3,8 +3,9 @@
 // anywhere else, and the camera is back where it was. In the town she walks up to a far one first (issue 789: 「點太遠的貓咪，
 // 要走過去進到一公尺先」); it waits for her. While it looks, the camera follows the source 'kitten' (devices/stage-camera), so the map and the lesson leave it alone.
 import * as THREE from 'three';
-import { lineIsClear } from '../../show-kit/sight.js?v=0.20.33';
-import { NEAR, TOO_NEAR } from './play-kittens.js?v=0.20.33';
+import { reducedMotion } from '../../devices/display/motion.js?v=0.20.77';
+import { lineIsClear } from '../../show-kit/sight.js?v=0.20.77';
+import { NEAR, TOO_NEAR } from './play-kittens.js?v=0.20.77';
 
 const GLIDE = .7, REACH = 20;                       // seconds there and back; how near a finger must come, in pixels
 
@@ -66,6 +67,14 @@ export function createKittenLook({ camera, controls, stageCamera, places, height
     if (!place.still) return; if (place.far(s) > NEAR + .3) return leave();
     going = null; begin(place, index, s, now);
   }
+  // To this one: she walks there first if it is far (or too near).
+  function come({ place, index, s }, now) {
+    leave();
+    if (place.walk && (place.far(s) > NEAR || place.far(s) < TOO_NEAR)) { if (!place.walk(s)) return false; going = { cats: place.cats, index, key: place.key }; place.cats.notice(index, place.eyes); onRuntime('kitten', { phase: 'walk', code: `${place.key}:${index}` }); }
+    else { if (place.busy && place.hold) { place.hold(); held = place; } begin(place, index, s, now); }
+    return true;
+  }
+  const all = () => places().filter(p => p.walk || p.hold || !p.busy).flatMap(place => place.cats.spots().map((s, index) => ({ place, index, s, d: Math.hypot(s.x - place.eyes.x, s.z - place.eyes.z) }))).sort((a, b) => a.d - b.d);
   return {
     /** She crouches before it (issue 795: 「要蹲下看貓咪」; standing, her own arms and chest were in the way): how far down, 0…1,
      *  and the kitten she turns to. */
@@ -80,26 +89,29 @@ export function createKittenLook({ camera, controls, stageCamera, places, height
     get inside() { return Boolean(look) && camera.position.distanceTo(look.to.pos) < INSIDE && !look.back; },
     /** What a tap there would reach, without tapping (scripts/random-person.mjs looks before it chooses). */
     what(x, y) { const found = look ? null : hit(x, y); return found && { kind: 'kitten', name: `${found.place.key}:${found.index}` }; },
+    /** Every kitten there is now, nearest first: { number, kind, metres }; number is what go() takes. */
+    get list() { return all().map(({ place, s }, i) => ({ number: i + 1, metres: +Math.hypot(s.x - place.eyes.x, s.z - place.eyes.z).toFixed(1) })); },
+    /** Where each stands, for the words of the picture (flow/screen-words.js). */
+    get places() { return all().map(({ s }) => ({ name: '貓', at: [s.x, s.y + .2 * s.size, s.z], high: .4 * s.size })); },
+    /** To that one, as a tap on it: she walks there if it is far. leave(): away from the one she looks at. */
+    go(number, now) { if (look) giveBack(); const found = all()[number - 1]; return Boolean(found) && come(found, now); },
+    leave(now) { return Boolean(look) && this.tap(0, 0, now); },
     /** A tap at −1…1 across and up. True: it was for a kitten (or ended looking at one), and for nothing else. */
     tap(x, y, now) {
       if (look) { if (!look.back) { look.back = true; look.start = now; look.cats.notice(look.index, null); look.to = { pos: camera.position.clone(), target: controls.target.clone(), near: camera.near, magnify: camera.zoom }; } return true; }
-      const found = hit(x, y); if (!found) return false;
-      leave(); const { place, index, s } = found;
-      if (place.walk && (place.far(s) > NEAR || place.far(s) < TOO_NEAR)) { if (!place.walk(s)) return false; going = { cats: place.cats, index, key: place.key }; place.cats.notice(index, place.eyes); onRuntime('kitten', { phase: 'walk', code: `${place.key}:${index}` }); }
-      else { if (place.busy && place.hold) { place.hold(); held = place; } begin(place, index, s, now); }
-      return true;
+      const found = hit(x, y); return Boolean(found) && come(found, now);
     },
     /** Each frame, before the camera's own update (which app.js leaves out while `on`: its limits are another place's). */
     update(now) {
       if (going) arrive(now);
-      const step = last == null ? 0 : Math.max(0, now - last) / GLIDE, down = look && !look.back ? 1 : 0; last = now; low += Math.max(-step, Math.min(step, down - low));
+      const step = last == null ? 0 : reducedMotion() ? 1 : Math.max(0, now - last) / GLIDE, down = look && !look.back ? 1 : 0; last = now; low += Math.max(-step, Math.min(step, down - low));
       if (!look) return;
       const place = places().find(p => p.key === look.key);
       if (!place) return end(); // another place: it has put the camera where it wants it
       if (place.busy) return giveBack();
       if (!look.back && !look.faced) look.faced = place.face?.(look.s) !== false; // squarely to it, as soon as she may turn (issue 1226)
       if (!look.back) look.to = shot(place, look.index); // her eyes, on their way down
-      const k = ease(Math.min(1, Math.max(0, (now - look.start) / GLIDE))), t = look.back ? 1 - k : k, cam = stageCamera.as('kitten');
+      const k = reducedMotion() ? 1 : ease(Math.min(1, Math.max(0, (now - look.start) / GLIDE))), t = look.back ? 1 - k : k, cam = stageCamera.as('kitten');
       // There: seen from her eyes all the time (the person, 2026-12-19: 「第一人視角看貓咪」; issue 1226: zoomed out, the camera went
       // back over her head and showed her hair before the kitten). The person's turn and tilt turn her look, their zoom is the lens.
       if (!look.back && k >= 1) {

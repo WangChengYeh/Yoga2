@@ -35,7 +35,7 @@ export function levelFlow({ show = id => ({ default: { id, seconds: 30, dance: '
   const camera = new THREE.PerspectiveCamera(12, .46, .1, 40); camera.position.set(0, 1.4, 9);
   const controls = createAim(camera), stageCamera = createStageCamera({ camera, controls }), scene = new THREE.Scene(), coachStage = new THREE.Group(); scene.add(coachStage);
   const asked = []; let flow = null, playing = false;
-  const play = setupPlayMode({ document, scene, coachStage, camera, controls, stageCamera, onChange: on => { flow?.playModeChanged(on); } });
+  const play = setupPlayMode({ document, scene, coachStage, camera, controls, stageCamera, onChange: on => { flow?.playModeChanged(on); }, say: text => options.say?.(text) });
   stageCamera.walls = () => Infinity; // the houses' map for the camera takes a second to draw, and the camera's walls have tests of their own
   const course = { use: c => asked.push(`use ${c.id}`), leave: () => { asked.push('leave'); playing = false; }, start: () => { asked.push('start'); playing = true; }, resume() {}, playing: () => playing, complete: () => false };
   const kept = { venues: { ...VENUES }, shows: { ...SHOWS } };
@@ -45,6 +45,7 @@ export function levelFlow({ show = id => ({ default: { id, seconds: 30, dance: '
   globalThis.fetch = async () => new Response(JSON.stringify({ files: [] }), { headers: { 'content-type': 'application/json' } }); // no level has a file to wait for
   globalThis.requestAnimationFrame ??= f => setTimeout(() => f(performance.now()), 16);
   const picture = { draw() {}, compile: () => null, prepare() {}, canvas: null, getViewport: v => v, getScissor: v => v, getScissorTest: () => false, setViewport() {}, setScissor() {}, setScissorTest() {} };
+  if (options.holding) course.holding = options.holding;
   flow = setupLevels({ document, scene, camera, controls, stageCamera, picture, playMode: play, course, storage: null, ...options });
   const step = dt => { if (flow.drivesCoach()) flow.frame(); else play.update(dt); flow.update(); }; // as app.js animate()
   return { flow, play, scene, camera, coachStage, stageCamera, asked, step,

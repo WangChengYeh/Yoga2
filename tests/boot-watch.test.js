@@ -21,6 +21,15 @@ test('a slow network is told after 20 s, not started again; an app that is up is
   const slow = page(); slow.run(20000); assert.equal(slow.reloads, 0); assert.equal(slow.els['loading-title'].textContent, '小鎮未能啟動');
   const up = page(); up.window.yogaAppStarted = true; up.missing(); up.run(20000); assert.equal(up.classes.size, 0); assert.equal(up.reloads, 0);
 });
+test('issue 2150: files that still come are no failure: on a slow network it says that it is downloading, and fails only after 45 s without one', t => {
+  let now = 1e6, came; t.mock.method(Date, 'now', () => now); const before = globalThis.PerformanceObserver;
+  globalThis.PerformanceObserver = class { constructor(f) { came = f; } observe(o) { assert.deepEqual(o, { type: 'resource', buffered: true }); } }; t.after(() => { globalThis.PerformanceObserver = before; });
+  const els = {}, el = id => (els[id] ||= { hidden: id === 'retry', textContent: '' }), timers = [], window = { addEventListener() {}, setTimeout: (f, ms) => timers.push({ f, at: now + ms }) };
+  new Function('window', 'document', 'sessionStorage', 'location', 'setTimeout', code)(window, { getElementById: el, querySelector: el, documentElement: { classList: { add() {} } } }, { getItem: () => null, setItem() {} }, {}, window.setTimeout);
+  el('retry'); const start = now, until = s => { for (; now < start + s * 1000; now += 500) { if (now < start + 41000) came?.(); for (const w of timers.splice(0)) (w.at <= now ? w.f() : timers.push(w)); } };
+  until(40); assert.equal(els.retry.hidden, true, '重新載入 over a download that goes on'); assert.match(els['loading-detail'].textContent, /還在下載/); assert.notEqual(els['loading-title']?.textContent, '小鎮未能啟動');
+  until(84); assert.equal(els.retry.hidden, true); until(91); assert.equal(els['loading-title'].textContent, '小鎮未能啟動', 'nothing came for 45 s'); assert.equal(els.retry.hidden, false);
+});
 test('the whole page is the message\'s, so nothing lies on its button', async () => {
   const css = await readFile('src/style.css', 'utf8'); assert.match(css, /\.not-started body \*\{visibility:hidden\}/); assert.match(css, /\.not-started #loading\{[^}]*position:fixed;inset:0/);
 });

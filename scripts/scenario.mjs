@@ -4,12 +4,14 @@
 //
 //   node scripts/scenario.mjs [tower] [--url https://…] [--size 428x926]      one scenario, or all; local files unless --url
 // Writes test-results/scenario/<name>/: result.json (every step, its numbers) and <step>.jpg. Exit code 1 when a step fails.
+import { closeWithTool } from './close-with-tool.mjs';
 import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { extname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { findChrome, freePort } from './chrome.mjs';
+import { SILENT_PAGE } from './silent-page.mjs';
 
 const arg = (name, or = null) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? or : process.argv[i + 1]; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -77,7 +79,8 @@ let failed = false;
 for (const name of run) {
   const out = resolve('test-results/scenario', name); await rm(out, { recursive: true, force: true }); await mkdir(out, { recursive: true });
   const profile = await mkdtemp(join(tmpdir(), 'yoga2-scenario-')), debug = await freePort();
-  const browser = spawn(chrome, ['--headless=new', `--user-data-dir=${profile}`, `--remote-debugging-port=${debug}`, `--window-size=${W},${H}`, '--no-first-run', '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-angle=metal'], { stdio: 'ignore' });
+  const browser = spawn(chrome, ['--headless=new', `--user-data-dir=${profile}`, `--remote-debugging-port=${debug}`, `--window-size=${W},${H}`, '--no-first-run', '--mute-audio', '--js-flags=--stack-size=500', '--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-angle=metal'], { stdio: 'ignore' });
+  closeWithTool(browser);
   const result = { scenario: name, url, size: `${W}x${H}`, startedAt: new Date().toISOString(), steps: [] };
   try {
     let target; for (let i = 0; i < 60 && !target; i++) { await sleep(300); try { target = (await (await fetch(`http://127.0.0.1:${debug}/json`)).json()).find(t => t.type === 'page'); } catch { /* not up yet */ } }
@@ -88,7 +91,7 @@ for (const name of run) {
     const photo = async file => { const r = await send('Page.captureScreenshot', { format: 'jpeg', quality: 75 }); await writeFile(join(out, `${file}.jpg`), Buffer.from(r.result.data, 'base64')); };
     const phase = () => page('return window.__yoga2Levels?.state?.phase');
     await send('Page.enable'); await send('Runtime.enable'); await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 2, mobile: true });
-    await send('Page.navigate', { url });
+    await send('Page.addScriptToEvaluateOnNewDocument', { source: SILENT_PAGE }); await send('Page.navigate', { url });
     for (let i = 0; i < 240 && !(await page(`return Boolean(window.__yoga2Levels && document.getElementById('loading')?.hidden)`)); i++) await sleep(500);
     await sleep(1500); await page(`document.getElementById('play-mode')?.click()`); await sleep(3000);
     result.version = await page(`return document.querySelector('script[src*="app.js?v="]').src.split('v=')[1]`);

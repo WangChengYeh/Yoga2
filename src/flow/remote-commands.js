@@ -1,0 +1,220 @@
+// 流程層・讓 AI 操作 (docs/REMOTE.md, issue 2271): what a connected AI can do, one list for REST, MCP and the guide (remote-http.js).
+// Every command goes the way its button or its spoken word goes; the town's and the levels' are the coach's own tools (coach/talk/coach-tools.js).
+// The person agreed that everything goes to the AI that is connected, the camera's picture too (devices/platform/ai-consent.js). Not here, on purpose:
+// turning the camera on (the person's own press), 回報問題 (it uploads publicly), anything that deletes or uploads the person's things, keys and
+// passwords, the server's own switch.
+import { COACH_TOOLS, LEVEL_TOOLS, describeTool, parseShowPhrase } from '../coach/talk/coach-tools.js?v=0.20.77';
+import { SETTINGS } from './remote-menu.js?v=0.20.77';
+import { PACK_MAX_BYTES } from '../courses/pack.js?v=0.20.77';
+import { PART } from './remote-packs.js?v=0.20.77';
+import { PIECE, PARTS } from './remote-coach.js?v=0.20.77';
+import { JOINTS, TOWARD } from '../coach/lesson/adjust.js?v=0.20.77';
+import { SPEEDS } from '../coach/lesson/course.js?v=0.20.77';
+
+const none = { type: 'object', properties: {}, additionalProperties: false };
+const takes = (properties, required = Object.keys(properties)) => ({ type: 'object', properties, required, additionalProperties: false });
+export const SAY_MOST = 200; // characters she is given to say at once
+// The camera's words, as devices/stage-camera hold() takes them; reset and overview are done otherwise.
+const CAMERA = { closeup: { name: 'closeup' }, whole: { name: 'whole' }, front: { name: 'front' }, left: { name: 'left' }, right: { name: 'right' }, back: { name: 'back' }, closer: { closer: 1 / .7 }, farther: { closer: .7 }, higher: { upBy: 15 }, lower: { upBy: -15 }, turn_left: { turnBy: 30 }, turn_right: { turnBy: -30 }, reset: null, overview: null };
+const GROUPS = [
+  ['看現在', [
+    ['get_state', '現在在哪裡、上課進度、速度、選單開著沒、教練有沒有在講話。', none],
+    ['is_speaking', '教練現在有沒有在講話（speaking），或有話排著要講（waiting）。你要出聲以前先問。', none],
+    ['list_lessons', '全部課程和每個動作（start_lesson 用的 course 和 number）。', none],
+    ['list_levels', '小鎮的關卡：號碼、名稱、過了沒（go_level 用的 number）。', none],
+    ['describe_screen', '現在畫面的文字說明：在哪裡、教練在中間還是旁邊、面向哪裡、左邊右邊各有什麼、下面在問什麼。左右是看手機的人的左右。things 有每樣東西的位置：x、y 從 -1 到 1，high 是佔畫面多高。被擋住的東西也可能列出來；要確定就用 screenshot。', none],
+    ['screenshot', '拍一張現在的 3D 畫面（JPEG）：教練和場景，不是使用者。', none],
+    ['camera_picture', '拍一張現在相機看到的（JPEG）：使用者本人，沒有鏡射。相機沒開就回答沒開，不會給舊的。', none],
+    ['get_pose', '使用者現在的姿勢：關節位置、在鏡頭和像教練的分數、提醒的話；還有教練現在的關節。', none],
+    ['get_talk', '說過的話：使用者說的（App 辨識出來的字）和教練說的。since：只要這個時間之後的（上次回答裡的 at），不寫是全部。', takes({ since: { type: 'number', minimum: 0, maximum: 1e15 } }, [])],
+    ['get_context', '一次給齊：這堂課每個動作的步驟、口令、要點、注意事項和檢查標準，現在的姿勢，這堂課到現在的姿勢紀錄，說過的話，設定和裝置，App 自己的 AI。開始時拿一次，之後用 since 只拿新的。內容長會分頁：回答裡有 next，就用 next 再要下一頁。', takes({ since: { type: 'number', minimum: 0, maximum: 1e15 }, next: { type: 'string', maxLength: 40 } }, [])],
+  ]],
+  ['說話', [
+    ['say', `讓教練說一句話，也寫在畫面上。AI 要對使用者說的話都用這個，不要自己出聲：只有一個聲音。最多 ${SAY_MOST} 個字；她正在講就排在後面。`, takes({ text: { type: 'string', minLength: 1, maxLength: SAY_MOST } })],
+    ['be_quiet', '讓教練馬上不要講了，排著的話也不講。', none],
+  ]],
+  ['聲音、麥克風、相機和 App 自己的 AI', [
+    ['set_sound', 'App 的聲音開或關，兩種分開：coach 教練說話，music 音樂和音效；all 兩種一起。關掉教練說話時，say 只寫在畫面上。App 的聲音會和別的 App 一起出來，不會切斷通話。現在開著沒，看 get_state 的 sound。連線結束會還原。', takes({ part: { type: 'string', enum: ['coach', 'music', 'all'] }, on: { type: 'boolean' } })],
+    ['set_microphone', 'App 的麥克風開或關。你一連上，App 的麥克風就先關著（你在聽使用者說話，不用兩邊都聽）；要 App 自己聽，才打開。別的 App 正在通話時開不了：通話優先。相機關著時也開不了。連線結束會還原。', takes({ on: { type: 'boolean' } })],
+    ['set_local_ai', 'App 自己的 AI（在手機上跑的小模型）開或關。你在當教練的助手時可以關掉，讓手機涼一點、只有你回答。連線結束會還原。', takes({ on: { type: 'boolean' } })],
+    ['camera_off', '關掉相機。要打開只有使用者自己能按，你不能。', none],
+  ]],
+  ['上課', [
+    ['start_lesson', '回瑜伽館開始一堂課。course：課程的 id，不寫是現在這一堂；number：從第幾個動作開始，不寫是第 1 個。換到別的課程時頁面會重新載入，約 5 到 20 秒後 get_state 才有回答。', takes({ course: { type: 'string' }, number: { type: 'integer', minimum: 1, maximum: 99 } }, [])],
+    ['play', '繼續上課或繼續表演。', none], ['pause', '暫停上課或暫停表演。', none],
+    ['repeat', '現在這個動作再做一次。', none], ['restart', '這堂課從頭開始。', none],
+    ['seek', '跳到這堂課的第幾秒（get_state 的 lesson.seconds）。', takes({ seconds: { type: 'number', minimum: 0, maximum: 36000 } })],
+    ['speed', '上課的速度，只有這四種。', takes({ rate: { type: 'number', enum: [...SPEEDS] } })],
+  ]],
+  ['選單和畫面', [
+    ['open_menu', '打開選單（教練會停下來等）。', none], ['close_menu', '關上選單。', none],
+    ['start_tour', 'Tour：從第 1 關每一關走一次。', none], ['stop_tour', '停止 Tour。', none],
+    ['start_yoga', 'Yoga：在瑜伽館一堂接一堂上完每堂課。', none], ['stop_yoga', '停止 Yoga。', none],
+    ['get_settings', '選單裡全部的設定：名稱、現在的值、可以選哪些、是什麼。', none],
+    ['set_setting', '改一個設定，跟使用者自己改一樣，會記住。name 和 value 用 get_settings 裡的；開關是 on、off。', takes({ name: { type: 'string', enum: Object.keys(SETTINGS) }, value: { type: 'string', minLength: 1, maxLength: 20 } })],
+    ['get_performance', '效能：3D、相機、辨識姿勢每秒幾次，App 用掉的 CPU 和 GPU 時間（估算），顯示卡記憶體，手機多熱，錯誤紀錄。拿不到的會寫 null 和原因，不會猜。', none],
+    ['performance_mark', '效能監測：baseline 把現在記成基準，reset 清掉統計重新算。', takes({ action: { type: 'string', enum: ['baseline', 'reset'] } })],
+  ]],
+  ['拍教練的鏡頭', [
+    ['camera', '拍教練的鏡頭（不是使用者的相機），上課、每一關的表演、小鎮都能用，會跟著她走：closeup 臉部特寫（和眼睛一樣高）、whole 全身、front 正面、left 她的左邊、right 她的右邊、back 背面、closer 拉近、farther 拉遠、higher 升高、lower 降低、turn_left 往她的左邊轉 30 度、turn_right 往她的右邊轉 30 度、reset 還原成 App 自己的鏡頭、overview 俯瞰整個小鎮（只在小鎮）。現在的角度和距離在 get_state 的 view。換地方會自動還原。', takes({ action: { type: 'string', enum: Object.keys(CAMERA) } })],
+    ['camera_to', '把鏡頭放到指定的位置，沒寫的不變。turn：繞著她的角度，0 正面、90 她的左邊、180 背面、-90 她的右邊；up：比她的眼睛高幾度，0 平視，負的是從下往上拍；distance：離她的眼睛幾公尺。碰到牆或地面會停在前面。', takes({ turn: { type: 'number', minimum: -180, maximum: 180 }, up: { type: 'number', minimum: -80, maximum: 89 }, distance: { type: 'number', minimum: .3, maximum: 400 } }, [])],
+  ]],
+  ['小鎮裡的貓、畫面上的選擇', [
+    ['look_at_cat', '近看一隻貓：教練蹲下來，從她的眼睛看出去。number：第幾隻，1 是最近的（get_state 的 cats）；遠的她會先走過去。', takes({ number: { type: 'integer', minimum: 1, maximum: 99 } })],
+    ['leave_cat', '不看貓了，鏡頭回到原來的地方。', none],
+    ['choose', '按畫面上的一個選項（哲學課堂、看房這類問答，和房間裡的選擇）。number 用 get_state 的 question.options；標了 person_only 的只有使用者自己能按。', takes({ number: { type: 'integer', minimum: 1, maximum: 99 } })],
+  ]],
+  ['教練的骨架：讀、動、存成課', [
+    ['get_skeleton', '教練現在整副骨架。joints 每個關節：at 位置，公分 [她的左邊, 高度, 她的前面]，從墊子上她髖部正下方算；up 這一段比水平高幾度、toward 朝哪（0 她的正前方、90 她的左邊）；bend 和前一段夾幾度（0 是直的）。measures 是整體的量法：膝蓋彎幾度、上身前傾幾度等。', none],
+    ['hold_pose', '讓教練停在現在這堂課的一個姿勢上不動，才好一點一點改。number：第幾個動作，不寫是現在這個；seconds：這個動作的第幾秒，不寫就停在它停留的中間。', takes({ number: { type: 'integer', minimum: 1, maximum: 99 }, seconds: { type: 'number', minimum: 0, maximum: 3600 } }, [])],
+    ['move_joint', `動教練的一個關節，馬上看得到；要先停著（hold_pose）。toward：這一段的末端往哪邊去，left、right 是她自己的左右，turn_left、turn_right 是繞著自己轉；手指用 curl、open。degrees：幾度。一步一步疊上去，做錯用 undo_joint。trunk 是整個上身連骨盆（腿不動），waist、chest 只彎背。每動一次都用 screenshot 或 get_skeleton 看，教練不會自己擋下做不到的姿勢。`, takes({ joint: { type: 'string', enum: [...JOINTS] }, toward: { type: 'string', enum: [...TOWARD] }, degrees: { type: 'number', minimum: .5, maximum: 180 } })],
+    ['undo_joint', '退掉最後幾步 move_joint。steps：幾步，不寫是一步；要全部退掉寫 40。', takes({ steps: { type: 'integer', minimum: 1, maximum: 40 } }, [])],
+    ['save_pose', '姿勢滿意了，存成課程。mode：new 存成新的一堂課（舊的留著），要寫 name（課程名稱，20 字內）和 pack（新的 id：小寫英文、數字、-）；replace 換掉原來那一堂（舊的可以用 restore_course_pack 退回去）。同一個動作裡一樣的姿勢會一起改。加好後頁面重新載入。', takes({ mode: { type: 'string', enum: ['new', 'replace'] }, name: { type: 'string', maxLength: 20 }, pack: { type: 'string', maxLength: 40 } }, ['mode'])],
+  ]],
+  ['課程包：下載、改、加進來', [
+    ['get_course_pack', '下載課程包。不寫 pack：給全部課程包的清單和格式說明，先讀這個。寫 pack（清單裡的 id）：那一包的全部內容，改好用 add_course_pack 送回來。內容長會分頁：回答有 next，就用同一個 pack 和 next 再要。', takes({ pack: { type: 'string', maxLength: 40 }, next: { type: 'integer', minimum: 0, maximum: 1e6 } }, [])],
+    ['add_course_pack', `把課程包加進來，只存在這支手機上。pack：整包 JSON 文字，最多 ${PACK_MAX_BYTES / 1024} KB；一次最多 ${PART} 個字，太長就分幾次送，part 從 1 開始、of 是總共幾次，最後一次送到才檢查。沒過會說哪裡錯，改好再送。同一個 id 會取代舊的（舊的留著，可以用 restore_course_pack 退回去）；要兩堂都留著，就換一個 id 和課程名稱。加好後頁面重新載入，約 5 到 20 秒，再用 start_lesson 上新課。`, takes({ pack: { type: 'string', minLength: 1, maxLength: PART }, part: { type: 'integer', minimum: 1, maximum: 50 }, of: { type: 'integer', minimum: 1, maximum: 50 } }, ['pack'])],
+    ['restore_course_pack', '課程包退回上一版；沒有上一版而是內建的，就還原成內建的。再退一次會回到現在這版。', takes({ pack: { type: 'string', maxLength: 40 } })],
+  ]],
+  ['教練的模型（GLB）：下載、換上、退回', [
+    ['get_coach_file', `下載現在教練的 GLB，分段給 base64。part 從 1 開始，回答的 of 是總共幾段（一段 ${PIECE} 個位元組）。檔案有好幾 MB，用程式拿，不要一段一段讀。`, takes({ part: { type: 'integer', minimum: 1, maximum: PARTS } }, [])],
+    ['add_coach_file', '換上一個教練的 GLB，只存在這支手機上，最多 30 MB。url：https 的檔案網址，App 自己去下載（那個網站要准許）；或用 data 分段送 base64，part 從 1 開始、of 是總共幾段，一段最多 30000 個位元組。App 會檢查骨架，不能用就說原因，教練不變。原來的教練留著，可以用 restore_coach 退回。', takes({ url: { type: 'string', maxLength: 2000 }, name: { type: 'string', maxLength: 80 }, data: { type: 'string', maxLength: 42000 }, part: { type: 'integer', minimum: 1, maximum: PARTS }, of: { type: 'integer', minimum: 1, maximum: PARTS } }, [])],
+    ['restore_coach', '退回教練：previous 是上一個，luna 是 App 自己的 Luna。被換下來的留著一個。', takes({ to: { type: 'string', enum: ['previous', 'luna'] } })],
+  ]],
+  ['小鎮和關卡', [
+    ['go_to_town', '離開瑜伽館，到外面的小鎮。走路、跳舞、坐計程車、俯瞰都要先到小鎮。', none],
+    ...COACH_TOOLS.filter(t => t.name !== 'camera').map(t => [t.name, t.description, { additionalProperties: false, ...t.inputSchema }]),
+    ['again_level', '這一關再做一次（過關後）。', none],
+    ['skip_show', '跳過表演，直接上課。', none],
+  ]],
+];
+// What an AI's own app asks before it lets it (MCP's tool annotations; ChatGPT asks the person each time where nothing is said): looking changes
+// nothing, and nothing here deletes anything or reaches beyond the app.
+const LOOKS = new Set(['get_state', 'is_speaking', 'list_lessons', 'list_levels', 'screenshot', 'camera_picture', 'get_pose', 'get_talk', 'get_context', 'get_settings', 'get_performance', 'get_course_pack', 'get_skeleton', 'describe_screen', 'get_coach_file']);
+const hints = name => Object.freeze({ readOnlyHint: LOOKS.has(name), destructiveHint: false, openWorldHint: false });
+export const REMOTE_GROUPS = Object.freeze(GROUPS.map(([name, tools]) => Object.freeze({ name, tools: Object.freeze(tools.map(([n, description, inputSchema]) => Object.freeze({ name: n, description, inputSchema, annotations: hints(n) }))) })));
+export const REMOTE_TOOLS = Object.freeze(REMOTE_GROUPS.flatMap(g => g.tools));
+const TOOL = new Map(REMOTE_TOOLS.map(t => [t.name, t])), COACH = new Set([...COACH_TOOLS.map(t => t.name).filter(n => n !== 'camera'), 'again_level']), OF_LEVELS = new Set(LEVEL_TOOLS);
+
+/** What is wrong with the arguments, in words, or null. */
+export function wrongArguments({ inputSchema: s }, args) {
+  if (args === null || typeof args !== 'object' || Array.isArray(args)) return '參數要是一個 JSON 物件。';
+  for (const key of Object.keys(args)) if (!Object.hasOwn(s.properties, key)) return `沒有「${key}」這個參數。`;
+  for (const key of s.required || []) if (args[key] === undefined) return `少了參數「${key}」。`;
+  for (const [key, value] of Object.entries(args)) {
+    const want = s.properties[key];
+    const right = want.type === 'integer' ? Number.isInteger(value) : want.type === 'number' ? Number.isFinite(value) : typeof value === want.type;
+    if (!right) return `「${key}」要是 ${want.type}。`;
+    if (want.enum && !want.enum.includes(value)) return `「${key}」只能是 ${want.enum.join('、')}。`;
+    if (value < want.minimum || value > want.maximum) return `「${key}」要在 ${want.minimum} 到 ${want.maximum}。`;
+    if (want.type === 'string' && (value.trim().length < (want.minLength || 0) || value.length > (want.maxLength ?? 200))) return `「${key}」要有字，最多 ${want.maxLength ?? 200} 個字。`;
+  }
+  return null;
+}
+
+/**
+ * app: what the page gives (app.js): ready(), state() → what get_state says, courses() → [{ id, name, current, lessons: [{ number, name, seconds }] }], levels() → the
+ * levels' flow or null, town() → play-mode's { active(), api } or null, lesson: { start(number), open(course, number), dispatch(action) }, inLesson(), inHall() (in the yoga hall, no Tour on),
+ * menu: { open(), close() }, press(id): the button's own press, settings: { all(), set(name, value) } (remote-menu.js), performance: { now(), mark(action) }, cats: { list(), go(number), leave() }, question() → { ask, options, acting } or null, answer(number), packs: { get(pack, next), add(text, part, of), back(pack) } (remote-packs.js), quiet(), coachFile: { get(part), add(…), restore(to) } (remote-coach.js), body: { read(), hold(number, seconds), move(step), undo(n), save(asked) } (remote-body.js), look: { hold(what) → false: she is not there, reset(), now() → the numbers, kitten() } (the camera on her), say(text) → false when her voice is off,
+ * speaking() → { speaking, waiting }, screen() → { words, things } (screen-words.js), picture() → { mime, base64 } | Promise, camera() → the same or null when it is not on, pose(), talk(since), context({ since, next })
+ * → null: no such page, microphone(on), sound(part, on), localAI(on), cameraOff() → { ok, text } | { ok: false, error }.
+ * → { list(), call(name, args) → Promise<{ ok, text?, data?, image?, error?, why? }> }; why: 'unknown' | 'arguments' | 'now' (it cannot be done now) | 'failed'.
+ */
+export function createRemoteCommands(app) {
+  const no = error => ({ ok: false, why: 'now', error }), did = (text, data) => ({ ok: true, text, ...(data === undefined ? {} : { data }) });
+  const said = r => (r.ok ? did(r.text) : no(r.error));
+  const NO_LESSON = '現在沒有在上課。先用 start_lesson。';
+  const show = name => app.levels()?.command({ name, arguments: {} }, 'remote') ?? null; // null: no show on now
+  const lesson = (action, text) => { if (!app.inLesson()) return no(NO_LESSON); app.menu.close(); app.lesson.dispatch({ ...action, by: 'remote' }); return did(text); };
+  const run = (which, start) => {
+    const flow = app.levels(); if (!flow) return no('小鎮還在準備，等一下再試。');
+    if (Boolean(flow.tourRunning) === start) return no(start ? 'Tour 或 Yoga 正在走，先停下來。' : '現在沒有在走。');
+    app.press(which); return did(start ? '開始了。' : '停下來了。');
+  };
+  const held = what => { app.menu.close(); return app.look.hold(what) ? did('好，鏡頭過去了。', app.look.now()) : no('教練還沒出來，等一下再試。'); };
+  const does = {
+    get_state: () => did('', app.state()),
+    is_speaking: () => did('', app.speaking()),
+    list_lessons: () => did('', app.courses()),
+    list_levels: () => { const s = app.levels()?.state; return s ? did('', s.levels.map(l => ({ number: l.number, name: l.name, done: s.done.includes(l.id) }))) : no('小鎮還在準備，等一下再試。'); },
+    describe_screen() { const s = app.screen(); return s ? did(s.words, { things: s.things }) : no('3D 畫面還沒好。'); },
+    async screenshot() { const image = await app.picture(); return image ? { ok: true, text: '現在的 3D 畫面', image } : no('3D 畫面還沒好。'); },
+    camera_picture() { const image = app.camera(); return image ? { ok: true, text: '現在相機看到的', image } : no('相機沒開，或還沒有畫面。只有使用者自己能打開：請他按畫面上方的相機。'); },
+    get_pose: () => did('', app.pose()),
+    get_talk: ({ since }) => did('', app.talk(since)),
+    get_context({ since, next }) { const page = app.context({ since, next }); return page ? did(page.next ? `第 ${page.page} 頁，共 ${page.pages} 頁。下一頁：get_context {"next":"${page.next}"}` : '', page) : { ok: false, why: 'arguments', error: '沒有這一頁，或太久了。不寫 next，重新拿一次。' }; },
+    set_microphone: ({ on }) => said(app.microphone(on)), set_sound: ({ part, on }) => said(app.sound(part, on)), set_local_ai: ({ on }) => said(app.localAI(on)), camera_off: () => said(app.cameraOff()),
+    say: ({ text }) => (app.say(text.trim()) === false ? did('教練的聲音關著，只寫在畫面上。') : did('好，教練會說。')),
+    start_lesson({ course, number = 1 }) {
+      const all = app.courses(), one = course === undefined ? all.find(c => c.current) : all.find(c => c.id === course);
+      if (!one) return { ok: false, why: 'arguments', error: `沒有「${course}」這堂課。用 list_lessons 看有哪些。` };
+      const move = one.lessons[number - 1]; if (!move) return { ok: false, why: 'arguments', error: `「${one.name}」只有 ${one.lessons.length} 個動作。` };
+      app.menu.close();
+      if (one.current && app.inHall()) { app.lesson.start(number); return did(`開始「${one.name}」，從「${move.name}」。`); }
+      app.lesson.open(one.id, number); return did(`換到「${one.name}」，從「${move.name}」。頁面重新載入中。`, { reloading: true });
+    },
+    // Between two lessons or levels of the Tour or Yoga she waits, as when it is said (issue 2389): 「停下來了」, and seconds later the next one began.
+    play() { if (app.levels()?.tourWait?.(false)) return did('繼續。'); const said = show('show_resume'); if (said) app.menu.close(); /* open, it holds the show still */ return said ? did(said) : lesson({ type: 'play' }, '繼續。'); },
+    pause() { const waits = app.levels()?.tourWait?.(true), said = show('show_pause'); if (said) return did(said); if (waits) { if (app.inLesson()) app.lesson.dispatch({ type: 'pause', by: 'remote' }); return did('停下來了。'); } if (!app.inLesson()) return no(NO_LESSON); app.lesson.dispatch({ type: 'pause', by: 'remote' }); return did('停下來了。'); },
+    repeat: () => lesson({ type: 'repeat' }, '這個動作再做一次。'),
+    restart: () => lesson({ type: 'restart' }, '從頭開始。'),
+    seek: ({ seconds }) => lesson({ type: 'seek', time: seconds }, `跳到第 ${seconds} 秒。`),
+    speed({ rate }) { app.lesson.dispatch({ type: 'speed', speed: rate, by: 'remote' }); return did(`速度 ${rate} 倍。`); },
+    open_menu() { app.menu.open(); return did('選單打開了。'); },
+    close_menu() { app.menu.close(); return did('選單關上了。'); },
+    start_tour: () => run('tour-start', true), stop_tour: () => run('tour-start', false),
+    start_yoga: () => run('yoga-start', true), stop_yoga: () => run('yoga-start', false),
+    get_settings: () => did('', app.settings.all()),
+    set_setting({ name, value }) { const r = app.settings.set(name, value); return r.ok ? did(`「${name}」現在是 ${r.value}。`, { name, value: r.value }) : { ok: false, why: 'arguments', error: r.error }; },
+    get_performance: () => did('', app.performance.now()),
+    performance_mark({ action }) { app.performance.mark(action); return did(action === 'reset' ? '清掉了，重新算。' : '記成基準了。'); },
+    be_quiet() { app.quiet(); return did('好，不講了。'); },
+    look_at_cat({ number }) { app.menu.close(); return app.cats.go(number) ? did('好，去看那隻貓。') : no(app.cats.list().length ? `沒有第 ${number} 隻，或現在過不去。` : '這裡現在沒有貓可以看；到小鎮或瑜伽館。'); },
+    leave_cat: () => (app.cats.leave() ? did('好，回來了。') : no('現在沒有在看貓。')),
+    choose({ number }) {
+      const q = app.question(); if (!q) return no('現在畫面上沒有要選的。'); if (q.acting) return no('教練正在演，等一下才能選。');
+      const one = q.options[number - 1]; if (!one) return { ok: false, why: 'arguments', error: `只有 ${q.options.length} 個選項。` };
+      if (one.person_only) return no(`「${one.text}」只有使用者自己能按。`); if (one.why_not) return no(`「${one.text}」：${one.why_not}。`);
+      app.menu.close(); return app.answer(number) === false ? no('現在選不了，等一下再試。') : did(`選了「${one.text}」。`);
+    },
+    get_skeleton() { const s = app.body.read(); return s ? did('', s) : no('教練還沒出來，等一下再試。'); },
+    hold_pose({ number, seconds }) { if (!app.inLesson()) return no(NO_LESSON); app.menu.close(); const at = app.body.hold(number, seconds); return at ? did(`停在「${at.name}」第 ${at.seconds} 秒。`, at) : { ok: false, why: 'arguments', error: '這堂課沒有這個動作，或沒有這一秒。' }; },
+    move_joint(step) { if (!app.inLesson()) return no(NO_LESSON); const r = app.body.move(step); return r.ok ? did(`動了。這個姿勢改了 ${r.steps} 步。`, r.now) : no(r.error); },
+    undo_joint({ steps = 1 }) { const n = app.body.undo(steps); return n ? did(`退了 ${n} 步。`, app.body.read()) : no('沒有可以退的。'); },
+    save_pose(asked) { const r = app.body.save(asked); return r.ok ? did(r.text, r.data) : no(r.error); },
+    get_course_pack({ pack, next = 0 }) { const r = app.packs.get(pack, next); return r ? did('', r) : { ok: false, why: 'arguments', error: `沒有「${pack}」這個課程包。不寫 pack 看有哪些。` }; },
+    add_course_pack({ pack, part = 1, of = 1 }) { const r = app.packs.add(pack, part, of); return r.ok ? did(r.text, r.data) : { ok: false, why: 'arguments', error: r.error }; },
+    async get_coach_file({ part }) { const r = await app.coachFile.get(part); return r ? did('', r) : { ok: false, why: 'arguments', error: '沒有這一段。' }; },
+    async add_coach_file(asked) { const r = await app.coachFile.add(asked); return r.ok ? did(r.text) : { ok: false, why: 'arguments', error: r.error }; },
+    async restore_coach({ to }) { const r = await app.coachFile.restore(to); return r.ok ? did(r.text) : no(r.error); },
+    restore_course_pack({ pack }) { const r = app.packs.back(pack); return r ? did(r, { reloading: true }) : no(`「${pack}」沒有上一版可以退。`); },
+    camera({ action }) {
+      if (app.look.kitten()) return no('現在是近看貓的畫面，先離開貓再調鏡頭。');
+      if (action === 'overview') {
+        const town = app.town(); if (!town?.active() || app.levels()?.inLevel()) return no('俯瞰只在小鎮用。先用 go_to_town。');
+        app.menu.close(); app.look.reset(); const r = town.api.call('camera', { action }); return r.ok ? did('好，俯瞰小鎮。', app.look.now()) : no(r.error);
+      }
+      if (action === 'reset') { app.look.reset(); return did('還原成 App 自己的鏡頭了。', app.look.now()); }
+      return held(CAMERA[action]);
+    },
+    camera_to: ({ turn, up, distance }) => (app.look.kitten() ? no('現在是近看貓的畫面，先離開貓再調鏡頭。') : held({ turn, up, distance })),
+    go_to_town() { const town = app.town(); if (!town) return no('小鎮還在準備，等一下再試。'); app.menu.close(); if (app.levels()?.inLevel()) return said(town.api.call('back_to_map')); /* in a show she is out of the hall too, and not in the town */ return did(town.active() ? '已經在小鎮了。' : town.api.call('set_play_mode', { on: true }).text || '好，到小鎮。'); },
+    skip_show() { const said = show(parseShowPhrase('跳過').name); if (said) app.menu.close(); return said ? did(said) : no('現在沒有表演。'); },
+  };
+  return {
+    list: () => REMOTE_TOOLS,
+    async call(name, args = {}) {
+      const tool = TOOL.get(name); if (!tool) return { ok: false, why: 'unknown', error: `沒有「${name}」這個指令。` };
+      const wrong = wrongArguments(tool, args); if (wrong) return { ok: false, why: 'arguments', error: wrong };
+      if (!app.ready() && !['get_state', 'is_speaking', 'list_lessons', 'get_talk', 'camera_off', 'set_sound', 'set_microphone'].includes(name)) return no('教練還在準備，等一下再試。');
+      try {
+        if (!COACH.has(name)) return await does[name](args);
+        const town = app.town(); if (!town) return no('小鎮還在準備，等一下再試。');
+        if (!OF_LEVELS.has(name) && app.levels()?.inLevel()) return no('現在在一關裡面，這個指令是在小鎮用的。先用 back_to_map。');
+        if (!OF_LEVELS.has(name) && !town.active()) return name === 'back_to_practice' ? did('已經在瑜伽館了。') : no('現在在瑜伽館，這個指令是在小鎮用的。先用 go_to_town。');
+        app.menu.close(); const r = town.api.call(name, args);
+        return r.ok ? did(r.text || describeTool({ name, arguments: args })) : no(r.error);
+      } catch (error) { return { ok: false, why: 'failed', error: `沒做成：${String(error?.message || error).slice(0, 120)}` }; }
+    },
+  };
+}

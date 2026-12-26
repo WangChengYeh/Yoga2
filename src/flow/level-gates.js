@@ -3,10 +3,10 @@
 // board on the roof (read from the start view too), the state (done / open / closed) on the signs
 // and the ring on the street where she must stand to go in, and a building for the next chapter.
 import * as THREE from 'three';
-import { shadeUnder, wallPicture } from '../coach/roam/town-look.js?v=0.20.33';
-import { TOWN } from '../coach/roam/level-layout.js?v=0.20.33';
-import { buildingFor } from './level-buildings.js?v=0.20.33';
-import { tapped } from '../coach/roam/tap-box.js?v=0.20.33';
+import { shadeUnder, wallPicture } from '../coach/roam/town-look.js?v=0.20.77';
+import { TOWN } from '../coach/roam/level-layout.js?v=0.20.77';
+import { buildingFor } from './level-buildings.js?v=0.20.77';
+import { tapped } from '../coach/roam/tap-box.js?v=0.20.77';
 
 // The state shows on the signs and the ring; a closed level's building is grey.
 // The roof board's face, world yaw: +x, south (the hill); its back reads from the north (issue 1295).
@@ -153,7 +153,7 @@ export function createGates({ slope = null } = {}) { // slope: what stands on th
       const p = new THREE.Mesh(pole, poleMaterial); p.position.set(0, 0, -.06); const board = new THREE.Mesh(sign, face);
       // The same words on the back, the right way round from the north.
       const back = new THREE.Mesh(sign, face); back.position.set(0, 0, -.01); back.rotation.y = Math.PI;
-      const words = new THREE.Group(); words.name = 'Yoga2RoofBoard'; words.position.y = 1.2; words.add(board, back); top.add(p, words);
+      const words = new THREE.Group(); words.name = 'Yoga2RoofBoard'; words.userData.sign = lines.join(' '); words.position.y = 1.2; words.add(board, back); top.add(p, words);
       board.onBeforeRender = back.onBeforeRender = (renderer, scene, camera) => boardToward(top, words, camera); // three.js: before its place on the screen is worked out
       house.add(front, top);
       const dx = look.doorX || 0, dh = look.doorH || 2.1;

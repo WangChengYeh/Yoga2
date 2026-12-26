@@ -1,0 +1,3 @@
+{ "name": "阿橘", "animal": "cat", "pattern": "tabby",
+  "colors": { "fur": "#d4985d", "light": "#e2b589", "dark": "#855331", "eyes": "#b88630", "nose": "#cf9a94" },
+  "shape": { "flat": 0.91, "lids": 0, "eyes": 0.8, "mouth": 1, "cheeks": 0.54, "plump": 0.5, "ears": 0.45, "tail": 0.6 } }

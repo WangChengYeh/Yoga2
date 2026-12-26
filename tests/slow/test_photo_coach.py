@@ -49,9 +49,9 @@ class PhotoCoachTests(unittest.TestCase):
             output.write_bytes(b"GLB")
             def render(args, **kwargs):
                 self.assertEqual(args[-2], "--review-dir")
-                self.assertEqual(Path(args[-3]), output)
+                self.assertEqual(Path(args[-3]).resolve(), output.resolve())  # a Mac says /var and /private/var for the same place
                 directory = Path(args[-1])
-                Image.new("RGB", (1200, 2740)).save(directory / "confirm.jpg")
+                Image.new("RGB", (1200, 3700)).save(directory / "confirm.jpg")
                 Image.new("RGB", (100, 100)).save(directory / "sheet.jpg")
                 return SimpleNamespace(returncode=0)
             with patch.object(coach.subprocess, "run", side_effect=render):

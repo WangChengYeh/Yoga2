@@ -21,5 +21,6 @@
   <ItemGroup>
     <EmbeddedResource Include="..\..\android\app\src\main\assets\speech-shim.js" LogicalName="speech-shim.js" />
     <EmbeddedResource Include="..\..\android\app\src\main\assets\llm-shim.js" LogicalName="llm-shim.js" />
+    <EmbeddedResource Include="..\..\src\devices\ai\llm-models.json" LogicalName="llm-models.json" />
   </ItemGroup>
 </Project>

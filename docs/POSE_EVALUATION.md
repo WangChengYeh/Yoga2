@@ -19,7 +19,8 @@ the top bar while the camera is on:
 - **像教練 (match)**: how much of the coach's pose at this moment the learner does (`src/coach/watch/pose-compare.js`,
   issue 1445). Twelve joint angles are compared, left and right: shoulder, elbow, wrist, hip, knee, ankle. The target is
   the lesson done by Luna's build, mirrored (in a floor lesson seen from the side). Another coach's limbs are not the person's, so
-  while another coach teaches, `luna-frame.js` (her joints and outermost skin, made by `scripts/luna-frame.mjs`) does the lesson unseen. Each joint starts at 100 and loses 1.7 for
+  while another coach teaches, `luna-frame.js` (her joints and outermost skin, made by `scripts/luna-frame.mjs`) does the lesson unseen. Arms
+  between hers and those of the coach on the screen are right too: 阿橘's go round his big head, and the person copies what they see (issue 2099). Each joint starts at 100 and loses 1.7 for
   every degree off; the joints seen are averaged. The whole may be at most 30 above the worst shoulder, elbow, hip or
   knee, so one of those far off is never 「很接近」. While a warning on what can hurt holds (below), the whole is kept as low as with the whole body's part left out (`WHOLE_OFF`).
   With the coach's upper arm level and her forearm up (仙人掌), a forearm that hangs or points ahead is at least 45° off, though the elbow's angle is the same (`raisedFore`). That 0–100 (「吻合 N%」 on the line under the camera) becomes 0–9.
@@ -44,30 +45,32 @@ Course packs (src/courses/README.md 課程包) add standing poses that a flat fr
 |---|---|---|
 | `fold` | 3D: the angle between the torso and the legs (a standing body reads 14–17°, taken off) | `fold-more`, more than 25° short |
 | `knee`, `shin` (squat) | picture: how much shorter the legs are than when this person stands | `squat-deeper`, more than 35° straighter |
-| `lunge` | 3D front knee, and the front foot nearer and lower in the picture; the other foot in front is no bend | `left-knee-bend` / `right-knee-bend`, more than 30° straighter |
+| `lunge` | 3D front knee, and the front foot nearer and lower in the picture; the other foot in front is no bend. With the phone on the floor both feet are as low in the picture: then the 3D alone says which is in front, 25 cm at least | `left-knee-bend` / `right-knee-bend`, more than 30° straighter |
 | `twist` | picture: how far the nose is over the shoulders, and which shoulder is nearer, + to the person's left | `twist-direction`, more than 30° short or the other way |
 
 The 3D joints cannot be used for more than that: from in front they read a 46° turn as 5°, and a squat three quarters down
 as a slight bend. `Standing` (pose-body.js) keeps how this person looks standing to this phone — leg height and turn — while
 the lesson asks nothing of legs or chest, so long legs or a phone to one side are not a pose.
 
+- **手臂旋轉**: an arm anywhere on her largest circle (20° over or under level, `CIRCLE`) is right: whoever is a second or two behind her is at another place of the same circle.
 - Only "not far enough" is said, never "go deeper than you are".
-- **How deep a fold has to be is the lesson's** (`anyDepth: true`: 站姿前彎, 前彎柔軟度, 晚間放鬆前彎, 兩腿水平拉筋, whose words say not to chase depth): from `FOLD_ENOUGH` (40°) on, any fold is right, shallower or deeper than the coach's; standing up is not. Without it (深度前彎) her own depth is the goal. `bodyTarget` turns it into `foldLeast`, `foldShort` says how far short.
-- **What can hurt comes first** (`warningOf`): the knees caving in in a squat (`knees-in`), a lunge's front knee falling in (`front-knee-in`), the tree's sole on the standing knee (`tree-foot-knee`). The comparison (`pose-compare.js` `evaluate`) puts it in the place of the joint most off, so the words, the voice, the red ring and the AI all have it, and no seconds are held while it is so. Each is judged only where the front picture can tell:
-  - `knees-in`: feet apart, facing the phone, and at least half her way down (straight legs apart have the knees closer than the feet too).
+- **How deep a fold has to be is the lesson's** (`anyDepth: true`: 站姿前彎, 前彎柔軟度, 晚間放鬆前彎, 深度前彎, 兩腿水平拉筋, whose words say not to chase depth): from `FOLD_ENOUGH` (40°) on, any fold is right, shallower or deeper than the coach's; standing up is not. Without it (a course pack that does not write it) her own depth is the goal. `bodyTarget` turns it into `foldLeast`, `foldShort` says how far short.
+- **What can hurt comes first** (`warningOf`): the knees caving in in a squat (`knees-in`), a lunge's front knee falling in (`front-knee-in`), the tree's sole on the standing knee (`tree-foot-knee`). The comparison (`pose-compare.js` `evaluate`) puts it in the place of the joint most off, so the words, the voice, the red ring and the AI all have it, and no seconds are held while it is so. With the other foot in front, the other knee bent or the other foot up, that comes first (「前後腳換過來」): the knee read would be the back one. In the tree with both feet on the floor the words are 「左腳抬起來，腳掌貼右腿內側」. Each is judged only where the front picture can tell:
+  - `knees-in`: each knee by itself, so one fallen in alone counts as both do (less how far the other is out over its foot: a phone to one side moves both the same way); feet apart, facing the phone, and at least half her way down (straight legs apart have the knees closer than the feet too).
   - `front-knee-in`, front to back: the knee inside its ankle. Side to side (warrior II) the knee bends in the picture's plane, and one not bent far enough is inside its ankle too, its thigh and shin seen as long as the back leg's; caving in, it leaves that plane and one of them is seen shorter. Both must be so by 15 %: the smaller of the two is the measure. A knee over its ankle is right however long the two legs look. Small caving in, or a knee that only turns toward the phone, cannot be told from the front and is not said.
   - Each has two limits (`bodyChecks` enter/exit): a warning that holds stays until under the lower one (`warningOf` holding), so at the edge it does not come and go.
   - `tree-foot-knee`: the sole, from the ankle to the ball of the foot, at the height of the standing knee (the ankle alone is a hand's width to the side of it).
-  - It is drawn on Luna too, to be read from across the mat (`src/coach/body/warning-marks.js`): ✕ on the joint that is wrong and a thick white-edged arrow to where it goes; no words. `knees-in`: both knees out; `front-knee-in`: the front knee out; `tree-foot-knee`: a foot's print and ✕ at the standing knee, one arrow up to the thigh, one down to the calf. She turns to the front while it shows: out over the toes cannot be seen from her side.
+  - It is drawn on Luna too, to be read from across the mat (`src/coach/body/warning-marks.js`): ✕ on the joint that is wrong and a thick white-edged arrow to where it goes; no words. `knees-in`: both knees out; `front-knee-in`: the front knee out, across its foot to the little toe's side; `tree-foot-knee`: a foot's print and ✕ at the standing knee, one arrow up to the thigh, one down to the calf. She turns while it shows so that the arrow goes across the screen: to the front, and in warrior II, where the front foot points to the side, that foot toward the phone.
     - Which one holds is `createWarningHold` (`pose-compare.js`): it begins with the words (three readings that agree) and goes 1.2 s after the last reading that had it (`WARNING_HOLD_MS`; on a slower phone 2.2 of its readings, `WARNING_HOLD_GAPS`), so one missed reading is no flicker. On pause, in a transition and with the camera closed it goes at once, as the words do.
     - It is on the limb that mirrors the person's: their right knee, her left. A floor lesson is no mirror (none of the three is judged there).
+- 「肩、頸有傷，雙手不要舉過頭」 (站姿上舉伸展, 左右單手上舉, 晨光山式): an arm anywhere from about level (60° from the body) up where hers is overhead is right too (`underHead`); bent or hanging is still told.
 - In a fold the arms are not compared (they hang, or rest on the legs or the floor), and in an `anyDepth` lesson the hips go by the 3D fold, not by the flat picture (in the deep fold too, when the knees are hidden).
 - A folded or squatting person is about half as tall in the same place: the "too small" gate is 0.2 of the picture for them, 0.35 standing.
 - Floor lessons, filmed from the side, use none of these.
 - While the body bends forward, turns, or the hands point at the camera, the flat-picture arm, elbow, side-bend and arm-symmetry checks rest, and the 0–9 match uses these measures instead.
 - The framing gate does not ask a bent person to face the phone because their torso looks short (`bent`), and a turned person is judged by hip width (`turned`).
 - Without 3D joints, these checks rest.
-- Tests: `tests/pose-warnings.test.js` follows a person in the lesson from the joints to the words shown, `tests/warning-marks.test.js` to what is drawn on Luna. `tests/pose-body.test.js` uses the coach as the camera:
+- Tests: `tests/pose-warnings.test.js` follows a person in the lesson from the joints to the words shown, `tests/pose-comfort.test.js` and `tests/pose-comfort-low.test.js` one who does only as much as the lesson's words allow (both through `tests/helpers/lesson-told.js`), `tests/warning-marks.test.js` to what is drawn on Luna. `tests/pose-body.test.js` uses the coach as the camera:
   - The coach's own pose at each hold gets no body hint.
   - The coach standing straight gets the hint.
   - A twist the other way is told which way to turn.
@@ -114,3 +117,20 @@ Still open:
 
 - #11: real three-motion captures, false-positive review, threshold adjustment and iPhone Safari practice acceptance; non-blocking.
 - #11: before/after device baselines and sustained practice. Owner M1 acceptance is not a new performance measurement.
+
+### The trunk falling forward in lunges, warriors and the triangle: measured, no reminder
+
+Nothing is said when the trunk leans forward in 向前馬步, 戰士一式, 戰士二式 or 三角式. From the front a lean toward the phone changes the
+picture's shoulder and hip points very little, so it has to be read from the model's depth (world points 11, 12, 23, 24).
+Measured on pictures of Luna drawn by the app and read by the pose model:
+
+| Lean she was drawn with | Forward angle read |
+|---|---|
+| the pose as taught | 7–17° |
+| 25° more | 21–40° |
+| 40° more | 39–62° |
+
+So 40° can be told from the right pose, 25° cannot always. It is left out because a phone that stands tilted moves the same angle,
+and no real person has tried it: a right pose could be corrected. To pick it up: take the person's own angle in a standing
+move of the same visit as zero, speak only from about 25° over it for the whole of a correction's usual wait, and try it with people
+and a tilted phone first.

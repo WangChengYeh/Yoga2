@@ -3,8 +3,9 @@
 // 「真的教練…拿著這個 file…用 AI 去做修改，修改完之後就上載上來」). A pack is only data: it is
 // checked here, numbers are kept in safe ranges, and nothing in it runs as code.
 // The format is in src/courses/README.md (課程包).
-import { flowLesson, POSES, stand, arms, FLOOR_STAND } from './kit.js?v=0.20.33';
-import { MEASURES } from '../coach/watch/pose-measure.js?v=0.20.33';
+import { flowLesson, POSES, stand, arms, FLOOR_STAND } from './kit.js?v=0.20.77';
+import { wrongAdjust, MOST } from '../coach/lesson/adjust.js?v=0.20.77';
+import { MEASURES } from '../coach/watch/pose-measure.js?v=0.20.77';
 
 export const PACK_FORMAT = 'yoga2-course-pack/1';
 export const PACK_MAX_BYTES = 200 * 1024;
@@ -27,7 +28,7 @@ function readPose(spec, named, what) {
   const set = (key, value) => { if (value !== undefined) pose[key] = value; };
   set('fold', angle(spec.fold, 0, 160, `${what} fold`)); set('twist', angle(spec.twist, -70, 70, `${what} twist`));
   set('knee', angle(spec.knee, 0, 100, `${what} knee`)); set('shin', angle(spec.shin, 0, 60, `${what} shin`));
-  set('lean', angle(spec.lean, -35, 35, `${what} lean`)); set('tilt', angle(spec.tilt, -80, 80, `${what} tilt`));
+  set('lean', angle(spec.lean, -35, 35, `${what} lean`)); if (spec.palms !== undefined) pose.palm = angle(spec.palms, -90, 90, `${what} palms`) / (Math.PI / 2); set('chest', angle(spec.chest, 0, 20, `${what} chest`)); set('tilt', angle(spec.tilt, -80, 80, `${what} tilt`));
   if (spec.floor !== undefined) {
     const f = spec.floor; if (!f || typeof f !== 'object' || Array.isArray(f)) fail(`${what} floor：要寫成 { trunk, thigh, … }（度）。`);
     pose.floor = { ...FLOOR_STAND, on: 1 };
@@ -45,12 +46,17 @@ function readPose(spec, named, what) {
   for (const side of ['left', 'right']) if (spec[side] !== undefined) {
     const s = spec[side], now = pose[side];
     if (!s || typeof s !== 'object') fail(`${what} ${side}：要寫成 { arm, forearm }。`);
-    pose[side] = { arm: angle(s.arm, 0, 180, `${what} ${side}.arm`) ?? now.arm, forearm: angle(s.forearm ?? s.arm, 0, 180, `${what} ${side}.forearm`) ?? now.forearm,
+    pose[side] = { arm: angle(s.arm, 0, 180, `${what} ${side}.arm`) ?? now.arm, forearm: angle(s.forearm ?? s.arm, -130, 330, `${what} ${side}.forearm`) ?? now.forearm,
       depth: amount(s.forward, -1, 12, `${what} ${side}.forward`) ?? now.depth, forearmDepth: amount(s.forearmForward ?? s.forward, -1, 12, `${what} ${side}.forearmForward`) ?? now.forearmDepth };
   }
   if (spec.feet !== undefined) {
     const f = spec.feet; if (!f || typeof f !== 'object' || Array.isArray(f)) fail(`${what} feet：要寫成 { left, right }（腳尖往外轉幾度，往內是負的）。`);
     pose.feet = { left: angle(f.left ?? 0, -45, 100, `${what} feet.left`), right: angle(f.right ?? 0, -45, 100, `${what} feet.right`) };
+  }
+  if (spec.behind !== undefined) { const b = spec.behind; if (!b || typeof b !== 'object' || Array.isArray(b)) fail(`${what} behind：要寫成 { left, right }（手到背後，1 從肩膀上方，-1 從下面）。`); pose.behind = { left: amount(b.left ?? 0, -1, 1, `${what} behind.left`), right: amount(b.right ?? 0, -1, 1, `${what} behind.right`) }; }
+  if (spec.adjust !== undefined) {
+    if (!Array.isArray(spec.adjust)) fail(`${what} adjust：要寫成 [{ joint, toward, degrees }, …]。`); const all = [...(pose.adjust || []), ...spec.adjust]; if (all.length > MOST) fail(`${what} adjust：最多 ${MOST} 步。`);
+    spec.adjust.forEach((a, i) => { const wrong = wrongAdjust(a); if (wrong) fail(`${what} adjust 第 ${i + 1} 步：${wrong}。`); }); pose.adjust = all.map(({ joint, toward, degrees }) => ({ joint, toward, degrees }));
   }
   if (spec.lunge !== undefined) {
     const l = spec.lunge;
@@ -175,9 +181,26 @@ export function savedPacks(storage = globalThis.localStorage) {
 }
 export function keepPack(textOfPack, packId, storage = globalThis.localStorage) {
   readPack(textOfPack);   // only a pack that reads is kept (issue 688): the store never holds a bad one
+  remember(packId, storage);
   const list = savedPacks(storage).filter((t) => { try { return JSON.parse(t).id !== packId; } catch { return false; } });
   storage.setItem(KEY, JSON.stringify([...list, textOfPack]));
 }
+// The one before (ChengYeh, 2026-12-26: a course changed for the worse goes back): what a pack replaced is kept, one of each id. Going back keeps what was
+// there in its turn, so that going back again undoes it, and nothing is lost by it.
+const BEFORE = 'yoga2.coursePacks.before';
+const befores = (storage) => { try { const all = JSON.parse(storage?.getItem(BEFORE) || '{}'); return all && typeof all === 'object' && !Array.isArray(all) ? all : {}; } catch { return {}; } };
+const savedPack = (packId, storage) => savedPacks(storage).find((t) => { try { return JSON.parse(t).id === packId; } catch { return false; } }) ?? null;
+function remember(packId, storage) { const now = savedPack(packId, storage); try { storage.setItem(BEFORE, JSON.stringify({ ...befores(storage), [packId]: now })); } catch { /* no room: the pack itself goes first */ } }
+/** Is there one to go back to? builtIn: the app has one of its own by this id. */
+export const canGoBack = (packId, builtIn, storage = globalThis.localStorage) => { const was = befores(storage)[packId]; return Boolean(was) || (was === null || was === undefined) && builtIn && savedPack(packId, storage) !== null; };
+/** The one before again (the app's own, where none of the person's was before). false: there is none. */
+export function goBack(packId, builtIn, storage = globalThis.localStorage) {
+  if (!canGoBack(packId, builtIn, storage)) return false; const was = befores(storage)[packId] ?? null, now = savedPack(packId, storage);
+  dropPack(packId, storage); if (was) storage.setItem(KEY, JSON.stringify([...savedPacks(storage), was]));
+  try { storage.setItem(BEFORE, JSON.stringify({ ...befores(storage), [packId]: now })); } catch { /* no room */ }
+  return true;
+}
 export function dropPack(packId, storage = globalThis.localStorage) {
+  remember(packId, storage); // taken off the list, it can come back too
   storage.setItem(KEY, JSON.stringify(savedPacks(storage).filter((t) => { try { return JSON.parse(t).id !== packId; } catch { return false; } })));
 }

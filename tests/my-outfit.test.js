@@ -98,9 +98,9 @@ test('issue 1087: 「輸入別人的 string 就可以拿他的東西」: a strin
     ask: async path => { asked.push(path); return { status: 200, data: path.includes('gkmike') ? [{ id: 'd'.repeat(16), coach: 'orange' }, { id: 'nope' }] : [] }; }, take: async () => new Uint8Array([1]) };
   const change = { use: async (glb, name) => { worn.push(name); current = name; return true; } };
   const mine = createMyOutfit({ host, storage, change, later: () => {} }), w = createWardrobe({ mine, current: () => current, change });
-  w.enter(); await new Promise(r => setTimeout(r, 0));
+  w.enter(); await w.choose(w.view.options.findIndex(o => o.text === '我的造型')); await new Promise(r => setTimeout(r, 0));
   assert.deepEqual(sent, [`/api/outfit/${'a'.repeat(16)}/claim`], 'only the one not claimed yet'); assert.equal(JSON.parse(store.get(MADE_KEY))[0].claimed, true);
-  await w.choose(w.view.options.findIndex(o => o.text === '我的造型')); await w.choose(w.view.options.findIndex(o => o.text === '看別人的造型'));
+  await w.choose(w.view.options.findIndex(o => o.text === '看別人的造型'));
   assert.ok(w.view.write, 'a box to write the string in'); assert.equal(w.heard('nobody here!'), '好，我去主機找。'); await new Promise(r => setTimeout(r, 0)); assert.match(w.view.warning, /不是一個字串/);
   await w.choose(w.view.options.findIndex(o => o.text === '看別人的造型')); w.heard('gkmike'); await new Promise(r => setTimeout(r, 0));
   assert.equal(asked.at(-1), '/api/player/gkmike/outfits'); assert.match(w.view.ask, /gkmike 的造型/);
@@ -108,6 +108,13 @@ test('issue 1087: 「輸入別人的 string 就可以拿他的東西」: a strin
   assert.equal(await w.choose(0), true); assert.deepEqual(worn, ['阿橘・我的造型']);
   const kept = JSON.parse(store.get(MADE_KEY)); assert.equal(kept[0].id, 'd'.repeat(16)); assert.equal(kept[0].claimed, 'other', 'joins 我的造型, never claimed as this player\'s');
   assert.equal(w.heard('again'), null, 'not listening any more');
+});
+test('issue 2150: a friend\'s 造型 on its way, and one that could not be fetched, are told on the friend\'s own list', async () => {
+  const { createMyOutfit } = await import('../src/flow/my-outfit.js'), { createWardrobe } = await import('../src/flow/wardrobe.js'), store = new Map(), storage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) }, later = () => new Promise(r => setTimeout(r, 0));
+  let fail; const host = { send: async () => ({ status: 200, data: {} }), ask: async path => ({ status: 200, data: path.includes('gkmike') ? [{ id: 'd'.repeat(16), coach: 'orange' }] : [] }), take: path => (path.endsWith('.glb') ? new Promise((_, no) => { fail = no; }) : Promise.reject(new Error('off'))) };
+  const change = { use: async () => true }, mine = createMyOutfit({ host, storage, change, later: () => {} }), w = createWardrobe({ mine, change }), tap = t => w.choose(w.view.options.findIndex(o => o.text === t));
+  w.enter(); await tap('我的造型'); await tap('看別人的造型'); w.heard('gkmike'); await later(); const done = tap('造型 1'); await later(); assert.match(w.view.warning, /拿這套造型中/);
+  fail(new Error('off')); assert.equal(await done, false); assert.match(w.view.warning, /沒有拿回來/);
 });
 test('ngrok (「Add ngrok」): requests to an ngrok address carry the header that skips its warning page; others do not', async () => {
   const { createHost, hostHeaders } = await import('../src/devices/net/host.js');
@@ -183,4 +190,25 @@ test('issue 2039: a photo the browser cannot open (HEIC in Chrome on a computer)
   const mine = createMyOutfit({ host: { send: async () => { sent.push('outfit'); } }, pick, storage: memory(), later: () => {}, onFailure: () => sent.push('failure') }); assert.equal(await mine.upload(), false); assert.equal(mine.view.line, UNREADABLE);
   const shop = createPetShop({ pets: { list: [], room: 4, town: [], ask: async () => { sent.push('pet'); return { ok: true }; }, watch() {} }, pick }); shop.enter(); assert.equal(await shop.choose(0), false); assert.equal(shop.view.warning, UNREADABLE);
   const c = createCompany({ mine: { list: [], room: 16, me: '1'.repeat(16), ask: async () => ({ ok: true }), watch() {} }, pick }); c.enter(); assert.equal(await c.choose(1), false); assert.equal(c.view.warning, UNREADABLE); assert.deepEqual(sent, []); assert.match(UNREADABLE, /打不開.*JPG/);
+});
+
+test('issue 2150: a 造型 that is made is not put on in the middle of a lesson begun while it came down, or while she answers a question in one', async () => {
+  let busy = false, came; const timers = [], did = [], lines = [], take = () => new Promise(done => { did.push('take'); came = () => done(new Uint8Array([1])); });
+  const mine = createMyOutfit({ host: { ask: async path => (/outfit\//.test(path) ? { status: 200, data: { state: 'done' } } : { status: 404, data: {} }), take, send: async () => ({ status: 200 }) }, change: { use: async () => { did.push('use'); return true; } },
+    storage: memory({ [MY_OUTFIT_KEY]: JSON.stringify({ id: 'a'.repeat(16), coach: 'luna', state: 'sent' }) }), free: () => !busy, later: fn => timers.push(fn), changed: () => lines.push(mine.view.line) });
+  mine.watch(); const first = timers.shift()(); while (!came) await new Promise(r => setTimeout(r, 0)); busy = true; came(); await first;
+  assert.deepEqual(did, ['take'], 'the lesson that began meanwhile keeps its coach'); assert.equal(mine.view.line, '新造型做好了，這一段結束就換上。'); assert.equal(mine.view.state, 'sent');
+  await timers.shift()(); assert.deepEqual(did, ['take']); busy = false; await timers.shift()(); assert.deepEqual(did, ['take', 'use'], 'the first free moment, and not downloaded twice'); assert.equal(mine.view.state, 'worn');
+  const { readFileSync } = await import('node:fs'), free = new Function('freeNow', 'pause', `return ${readFileSync(new URL('../src/app.js', import.meta.url), 'utf8').match(/createMyOutfit\(\{ clothes, free: (.+?), base:/)[1]}`), at = (free_, ...reasons) => free(() => free_, { reasons })();
+  assert.equal(at(true), true); assert.equal(at(false), false); assert.equal(at(true, 'hearing'), false, 'a question stops the lesson, it does not end it'); assert.equal(at(true, 'menu'), false);
+});
+test('issue 2150: the page opened, or the Cosplay 館 entered, sends nobody\'s player string to the host: only 我的造型 does (privacy.html: 「你自己選擇使用時才送到主機」); one being made is still looked for', async () => {
+  const { createMyOutfit, MY_OUTFIT_KEY } = await import('../src/flow/my-outfit.js'), { createWardrobe } = await import('../src/flow/wardrobe.js'), { readFileSync } = await import('node:fs');
+  const make = store => { const asked = [], timers = [], storage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) }; return { asked, timers, mine: createMyOutfit({ storage, player: () => 'f'.repeat(16), later: f => timers.push(f), host: { send: async p => { asked.push(p); return { status: 200, data: {} }; }, ask: async p => { asked.push(p); return { status: 200, data: p.endsWith('/outfits') ? [] : { state: 'queued' } }; } } }) }; };
+  const settle = async t => { for (let i = 0; i < 3; i++) { await t.shift()?.(); await new Promise(r => setTimeout(r, 0)); } };
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'), atStart = /myOutfit\.watch\((.*?)\); myBuildings\.watch/.exec(app)[1];
+  const a = make(new Map()); a.mine.watch(...(atStart ? [JSON.parse(atStart)] : [])); await settle(a.timers); assert.deepEqual(a.asked, [], 'opened');
+  const room = createWardrobe({ mine: a.mine }); room.enter(); await settle(a.timers); assert.deepEqual(a.asked, [], 'in the room');
+  await room.choose(room.view.options.find(o => o.text === '我的造型').index); await settle(a.timers); assert.deepEqual(a.asked, [`/api/player/${'f'.repeat(16)}/outfits`], '我的造型 opened');
+  const b = make(new Map([[MY_OUTFIT_KEY, JSON.stringify({ id: 'a'.repeat(16), coach: 'luna', state: 'sent' })]])); b.mine.watch(...(atStart ? [JSON.parse(atStart)] : [])); await settle(b.timers); assert.ok(b.asked.length && b.asked.every(p => p === `/api/outfit/${'a'.repeat(16)}`));
 });

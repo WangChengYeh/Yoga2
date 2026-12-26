@@ -101,7 +101,7 @@ if mask is not None:
         a, b = np.meshgrid(s * np.linspace(.35, 1.9, 120), np.linspace(-2.6, -.3, 180)); on = inside(a, b); top = np.where(on.any(0), b[on.argmax(0), np.arange(on.shape[1])], 0); k = int(np.argmin(top)); tips.append(-float(top[k]))
     ears = max(tips); shape['ears'] = float(np.clip(((ears * .146 - .080) / .124 - .68) / .5, 0, 1)); notes.append(f'face {face:.2f} and ears {ears:.2f} eye distances')
 else: shape.update(cheeks=.5, ears=.5); notes.append('cheeks, ears: not measured (no outline of the animal)')
-shape.update(plump=.5, tail=.6); notes.append('plump, tail: not read from the photo')
+shape.update(plump=.5, tail=.6, eyes=0., mouth=0.); notes.append('plump, tail, eyes, mouth: not read from the photo')
 u_tilt = abs(float((nose - mid) @ U / E))
 if u_tilt > .22: notes.append('the head is turned sideways: a photo from the front reads better')
 if E < 60: notes.append(f'the face is small in the photo ({E:.0f} px between the eyes)')

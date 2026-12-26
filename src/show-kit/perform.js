@@ -1,6 +1,7 @@
 // Her body moved by keys: the engine under story() (story.js) and play() (play.js). Not for a building to import.
-import { disposeTree } from './dispose.js?v=0.20.33';
-import { eyesAhead } from './head-up.js?v=0.20.33';
+import { disposeTree } from './dispose.js?v=0.20.77';
+import { eyesAhead } from './head-up.js?v=0.20.77';
+import { holder } from './hands.js?v=0.20.77';
 
 export const AIR = 'leap';
 const FREE = new Set(['stand', 'step', 'step2']); // her arms swing as she walks; in any other pose they have something to do
@@ -17,7 +18,8 @@ export function performer({ THREE, rig, POSE, props, gaze = 'ahead' }) {
   const hand = (side = 'both') => side === 'both' ? hand('left').clone().add(hand('right')).multiplyScalar(.5) : rig.where(rig.BONES[side === 'left' ? 'LeftHandMiddle1' : 'RightHandMiddle1'] ? (side === 'left' ? 'LeftHandMiddle1' : 'RightHandMiddle1') : side === 'left' ? 'LeftHand' : 'RightHand', side === 'left' ? a : b);
   const group = new THREE.Group(), world = rig.stage.parent, off = rig.offset(); group.name = 'Yoga2ShowThings'; /* flow/photo.js leaves them out of the city's photo */ group.position.set(-off.x, 0, -off.z); world?.add(group);
   const inShow = v => v.clone().add({ x: off.x, y: 0, z: off.z }); // positions are given in the show's own metres
-  const things = props?.({ THREE, group, hand: side => inShow(hand(side)), where: bone => inShow(rig.where(bone, new THREE.Vector3())) }) || {};
+  const hands = holder({ THREE, rig }), grip = { palm: side => { const p = hands.palm(side === 'left' ? 'Left' : 'Right'); return p && { at: inShow(p.at), facing: p.facing }; }, both: (at, r, k = 1, cup = false) => hands.both({ at: at.clone().sub({ x: off.x, y: 0, z: off.z }), r, k, cup }) };
+  const things = props?.({ THREE, group, grip, hand: side => inShow(hand(side)), where: bone => inShow(rig.where(bone, new THREE.Vector3())) }) || {};
   function moves({ KEYS, PARTS, name = '' }) {
     let walked = 0;
 

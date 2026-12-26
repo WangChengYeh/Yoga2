@@ -1,7 +1,7 @@
 // 流程層・寵物店 (docs/MODULES.md; issue 1220): the room where the player sends a photo of their own pet and chooses which one walks with
 // her: their own, one of the town's, or none. It says what the bottom bar asks (view) and asks flow/my-pets.js. A room like the
 // 建築公司 (company.js) and the Cosplay 館 (wardrobe.js).
-import { pickPicture, needsTap, UNREADABLE } from '../devices/display/pick-picture.js?v=0.20.33';
+import { pickPicture, needsTap, UNREADABLE } from '../devices/display/pick-picture.js?v=0.20.77';
 
 export function createPetShop({ pets, pick = pickPicture, say = () => {}, changed = () => {}, onRuntime = () => {} } = {}) {
   let page = 'main', line = '', busy = false, waits = null; // waits: the one just sent; the line says what became of it
@@ -10,6 +10,7 @@ export function createPetShop({ pets, pick = pickPicture, say = () => {}, change
   const turn = to => { page = to; line = ''; waits = null; changed(); return true; };
   const nameOf = id => pets.town.find(t => t.id === id)?.name || pets.list.find(o => o.id === id)?.name || '';
   const bring = (id, name) => { pets.bring(id); tell(id ? `好，${name}跟著你走。` : '好，這次不帶寵物。'); return true; };
+  const some = (state, what) => { const n = pets.list.filter(o => o.state === state).length; return n ? `，有${n > 1 ? ` ${n} ` : '一'}隻${what}` : ''; }; // two that failed read 「有一隻沒做成」
   const options = () => {
     if (page === 'mine') return [...pets.list.map(o => (o.state === 'kept'
       ? { text: o.name, side: pets.with === o.id ? '現在跟著你' : `一隻${o.pet.kind === 'dog' ? '狗' : '貓'}，按一下帶著走`, does: () => bring(o.id, o.name) }
@@ -22,7 +23,7 @@ export function createPetShop({ pets, pick = pickPicture, say = () => {}, change
     if (pets.custom === false) return [...pets.town.map(t => ({ text: t.name, side: pets.with === t.id ? '現在跟著你' : '按一下帶著走', does: () => bring(t.id, t.name) })), { text: '不帶寵物', ...(pets.with ? { side: `現在跟著的是${nameOf(pets.with)}` } : { lacks: '現在沒帶' }), does: () => bring(null) }];
     return [
       { text: '① 上傳你家寵物的照片', tap: true, ...(busy ? { lacks: '送出中' } : pets.room <= 0 ? { lacks: '最多 4 隻' } : { side: '貓或狗，拍清楚全身' }), does: send },
-      { text: '我的寵物', side: `${pets.list.filter(o => o.state === 'kept').length} 隻${pets.list.some(o => o.state === 'sent') ? '，有一隻在做' : pets.list.some(o => o.state === 'failed') ? '，有一隻沒做成' : ''}`, does: () => turn('mine') },
+      { text: '我的寵物', side: `${pets.list.filter(o => o.state === 'kept').length} 隻${some('sent', '在做') || some('failed', '沒做成')}`, does: () => turn('mine') },
       { text: '小鎮的貓狗', side: '不用照片，直接帶', does: () => turn('town') },
       { text: '不帶寵物', ...(pets.with ? { side: `現在跟著的是${nameOf(pets.with)}` } : { lacks: '現在沒帶' }), does: () => bring(null) },
     ];

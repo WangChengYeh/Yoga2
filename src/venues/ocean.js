@@ -1,8 +1,8 @@
 // 海洋生物館 (2026-12-17): a dim blue hall before one big tank: a whale shark, rays, turtles and schools of fish over a reef. To the left
 // jellyfish shine in three columns; to the right penguins waddle and slide on the ice, and a sea lion keeps a ball on its nose.
-import { place } from '../show-kit/place.js?v=0.20.33';
-import { SPOTS } from '../show-kit/ocean-spots.js?v=0.20.33';
-import { penguin, seaLion, jellyfish, whaleShark, ray, turtle, school } from '../show-kit/sea-life.js?v=0.20.33';
+import { place } from '../show-kit/place.js?v=0.20.77';
+import { SPOTS } from '../show-kit/ocean-spots.js?v=0.20.77';
+import { penguin, seaLion, jellyfish, whaleShark, ray, turtle, school } from '../show-kit/sea-life.js?v=0.20.77';
 
 const TAU = Math.PI * 2, GLASS = -2.9, smooth = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
 // Round and round in the tank: an ellipse, the nose ahead.
@@ -15,7 +15,7 @@ export default {
     p.air(0xbfe8ff, 0x3b5a78, 1.15); p.sun(0xeaf7ff, 1.5, [2.5, 7, 6], 7); const sea = p.lamp(0x49c8ff, 14, [0, 2.6, -1.6], 9);
     const paint2 = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
     // The hall: a dark floor that shines a little, walls, a ceiling with small lights like stars.
-    p.floor(0x24405a, [26, 16], { roughness: .32, metalness: .25 }); for (const s of [-1, 1]) p.box(0x1d3a55, [.2, 5.6, 14], [s * 9.4, 2.8, 2]); p.box(0x14293f, [19, .2, 12], [0, 5.5, 3]);
+    p.floor(0x24405a, [160, 160], { roughness: .32, metalness: .25 }); for (const s of [-1, 1]) p.box(0x1d3a55, [.2, 5.6, 14], [s * 9.4, 2.8, 2]); p.box(0x14293f, [19, .2, 12], [0, 5.5, 3]);
     p.many(new THREE.SphereGeometry(.028, 8, 6), 0xfff6d8, low ? 40 : 90, i => ({ at: [((i * 7.31) % 18) - 9, 5.38, ((i * 3.77) % 9) - 2.4] }), { emissive: 0xffe9a8 });
     p.box(0x10263b, [19, .5, .5], [0, .25, GLASS + .05]); p.box(0x10263b, [19, .9, .5], [0, 5.05, GLASS + .05]); p.box(0x57d3f2, [19, .05, .06], [0, .52, GLASS + .33], { emissive: 0x2bb6e6, shadow: false });
     p.sign('海洋生物館', [3.2, .52], [0, 5.0, GLASS + .32], { color: '#10263b', ink: '#8fe9ff', glow: true });

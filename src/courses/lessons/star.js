@@ -1,5 +1,5 @@
-import { lesson, rise, BASE, DOWN, symmetric } from '../kit.js?v=0.20.33';
-import { sourced } from '../references.js?v=0.20.33';
+import { lesson, rise, BASE, DOWN, symmetric } from '../kit.js?v=0.20.77';
+import { sourced } from '../references.js?v=0.20.77';
 
 export default lesson({
   id: 'star', name: '星星式', english: 'Star pose', duration: 20,
@@ -9,11 +9,11 @@ export default lesson({
   motion(t) {
     // WorkoutLabs, Five Pointed Star: toes turned diagonally out, arms up to shoulder height, palms down (#1496).
     const amount = rise(t, 5, 15, 20), a = DOWN + (Math.PI / 2 - DOWN) * amount, out = .5 * amount;
-    return { ...BASE, armAngle: a, legSpread: .26 * amount, feet: { left: out, right: out }, ...symmetric(a) };
+    return { ...BASE, armAngle: a, legSpread: .46 * amount, feet: { left: out, right: out }, ...symmetric(a) };
   },
   cue(t) {
     if (t < 5) return { label: '打開成星星', cue: '雙腳向兩側踏開，雙臂舉到和肩同高。' };
-    if (t < 15) return { label: '星星停留', cue: '雙腳踩穩，手指往外延伸，自然呼吸。' };
+    if (t < 15) return { label: '星星停留', cue: '雙腳踩穩，膝蓋不鎖死，肩膀放鬆，手指往外延伸，自然呼吸。' };
     return { label: '慢慢收回', cue: '雙臂放下，雙腳收回併攏站好。' };
   },
   // What the camera checks in a hold (pose-rules.js gives the measured body:

@@ -42,7 +42,9 @@ final class SelfTest {
 
     /// What the app shows, as a PNG next to the report.
     @MainActor private func snapshot(_ name: String) async {
-        guard let image = try? await webView.takeSnapshot(configuration: nil),
+        // Without the title bar's height: the page begins under it, and as much was photographed below its end (a white strip).
+        let part = WKSnapshotConfiguration(); part.rect = CGRect(x: 0, y: 0, width: webView.bounds.width, height: webView.bounds.height - webView.safeAreaInsets.top)
+        guard let image = try? await webView.takeSnapshot(configuration: part),
               let tiff = image.tiffRepresentation, let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) else { return }
         try? png.write(to: output.deletingLastPathComponent().appendingPathComponent("\(name).png"))
     }
@@ -86,8 +88,8 @@ final class SelfTest {
         try? await Task.sleep(nanoseconds: 3_000_000_000)
         await snapshot("self-test-scene")
         // Every file must come from the app itself; list what failed or came from elsewhere. The host (devices/net/host.js:
-        // report-url.json on GitHub Pages, then its /api/ on the tunnel: outfits, reports) is the online service, not the app's files.
-        let resources = await js("const e = performance.getEntriesByType('resource'), host = n => n.startsWith('https://wangchengyeh.github.io/Yoga2/report-url.json') || new URL(n).pathname.startsWith('/api/'); return {count: e.length, outside: e.filter(r => !r.name.startsWith(location.origin) && !r.name.endsWith('.litertlm') && !host(r.name)).map(r => r.name).slice(0, 5), failed: e.filter(r => r.responseStatus >= 400).map(r => r.name + ' ' + r.responseStatus).slice(0, 5)}") as? [String: Any]
+        // where it is now, then its /api/ on the tunnel: outfits, reports) is the online service, not the app's files; the page knows which.
+        let resources = await js("const e = performance.getEntriesByType('resource'), host = n => window.__yoga2HostCall?.(n); return {count: e.length, outside: e.filter(r => !r.name.startsWith(location.origin) && !r.name.endsWith('.litertlm') && !host(r.name)).map(r => r.name).slice(0, 5), failed: e.filter(r => r.responseStatus >= 400).map(r => r.name + ' ' + r.responseStatus).slice(0, 5)}") as? [String: Any]
         let outside = resources?["outside"] as? [Any] ?? [], failedFiles = resources?["failed"] as? [Any] ?? []
         record("every file from inside the app", resources != nil && outside.isEmpty && failedFiles.isEmpty, resources ?? [:])
         let textures = await js("const c = [...document.querySelectorAll('canvas')]; return c.map(x => x.width + 'x' + x.height).join(',')") as? String
@@ -97,6 +99,7 @@ final class SelfTest {
         record("WebGPU (not needed by the AI)", gpu?.hasPrefix("adapter") == true ? true : nil, gpu ?? "error")
         // The voice list fills in a moment after the page loads: wait for it, as the Android test does.
         let speechSynthesis = await wait("if (typeof speechSynthesis === 'undefined') return 'none'; const zh = speechSynthesis.getVoices().filter(v => /zh/i.test(v.lang)).map(v => v.lang); return zh.length ? zh.slice(0, 3).join(',') : null", seconds: 15) as? String
+        if LocalServer.muted { record("the test makes no sound", await js("return window.__yoga2TestMuted === true") as? Bool == true, "--mute") }
         record("speech output (Chinese voice)", speechSynthesis.map { $0 != "none" } ?? false, speechSynthesis ?? "no Chinese voice in 15 s")
         // A long sentence spoken while the microphone listens, as in practice: does it play to the end,
         // and what does the microphone hear meanwhile (the coach's own voice)?
@@ -106,12 +109,20 @@ final class SelfTest {
             const heard = []; const r = new webkitSpeechRecognition(); r.lang = 'zh-TW'; r.continuous = true; r.interimResults = true;
             r.onresult = e => { for (let i = e.resultIndex; i < e.results.length; i++) heard.push((e.results[i].isFinal ? 'F:' : 'P:') + e.results[i][0].transcript); };
             r.start(); await new Promise(ok => setTimeout(ok, 800));
-            const u = new SpeechSynthesisUtterance(text); u.lang = 'zh-TW'; const v = speechSynthesis.getVoices().find(v => v.lang === 'zh-TW'); if (v) u.voice = v;
-            const t0 = performance.now(); let started = null, boundary = 0;
-            const end = await new Promise(ok => { u.onstart = () => started = performance.now() - t0; u.onboundary = e => boundary = e.charIndex; u.onend = () => ok('end'); u.onerror = e => ok('error ' + e.error); setTimeout(() => ok('timeout'), 30000); speechSynthesis.speak(u); });
+            // Her own first words (the greeting, once the AI is ready) do not know of this sentence and cut it (issue 2118: failed for
+            // that in every run). Then it is said again after them; a sentence that stops for another reason is a failure.
+            const cancel = speechSynthesis.cancel; let cut = 0, hers = false; speechSynthesis.cancel = function () { hers = true; return cancel.call(this); };
+            let end, started, boundary, t0;
+            do {
+                if (hers) { cut++; await new Promise(ok => setTimeout(ok, 1500)); for (let i = 0; i < 40 && speechSynthesis.speaking; i++) await new Promise(ok => setTimeout(ok, 500)); }
+                hers = false; started = null; boundary = 0; t0 = performance.now();
+                const u = new SpeechSynthesisUtterance(text); u.lang = 'zh-TW'; const v = speechSynthesis.getVoices().find(v => v.lang === 'zh-TW'); if (v) u.voice = v;
+                end = await new Promise(ok => { u.onstart = () => started = performance.now() - t0; u.onboundary = e => boundary = e.charIndex; u.onend = () => ok('end'); u.onerror = e => ok('error ' + e.error); setTimeout(() => ok('timeout'), 30000); speechSynthesis.speak(u); });
+            } while (end !== 'end' && hers && cut < 3);
+            delete speechSynthesis.cancel;
             r.stop();
             document.removeEventListener('visibilitychange', seen); seen();
-            return JSON.stringify({end, seconds: Math.round(performance.now() - t0) / 1000, started, lastChar: boundary, length: text.length, heard: heard.slice(-6), hidden: hid});
+            return JSON.stringify({end, seconds: Math.round(performance.now() - t0) / 1000, started, lastChar: boundary, length: text.length, cutByHer: cut, heard: heard.slice(-6), hidden: hid});
             """) as? String
         // Hidden meanwhile (the stress run hides the app at random, 2026-12-15): the app stops speaking in the
         // background on purpose, so the sentence is not measured then.

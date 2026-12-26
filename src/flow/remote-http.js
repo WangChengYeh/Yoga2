@@ -1,0 +1,117 @@
+// 流程層・讓 AI 操作 (docs/REMOTE.md, issue 2271): what the app's server answers, REST and MCP over the one list of commands
+// (remote-commands.js). The app's native side has already checked the switch, the key and the Wi-Fi; it hands the request over as text:
+//   handle({ method, path, headers: { lower-case name: value }, body }) → { status, type, body, base64?, headers? }
+// MCP is Streamable HTTP with plain JSON answers and no sessions: revision 2026-07-28 (every request says its version in _meta and in the
+// headers; server/discover) and the 2025 ones (initialize first), told apart by the request itself.
+import { REMOTE_GROUPS } from './remote-commands.js?v=0.20.77';
+
+export const MCP_NOW = '2026-07-28', MCP_BEFORE = Object.freeze(['2025-11-25', '2025-06-18', '2025-03-26']);
+const META = 'io.modelcontextprotocol/', JSON_TYPE = 'application/json; charset=utf-8';
+const NAME = 'yoga-3d-city';
+const INSTRUCTIONS = '這是 Yoga 3D City，手機上的 3D 瑜伽教練。先用 get_state 看現在在哪。你負責聽使用者要什麼、變成指令；要對使用者說的話用 say 交給教練說，不要自己出聲。使用者說痛、暈或不舒服，先 pause，請使用者休息。使用者同意過把 App 的資料給你，包含相機畫面：只在幫忙時拿，不要存。';
+
+/** The guide an AI reads first: made from the list, so it cannot say something else than the app does. */
+export function agentGuide({ groups = REMOTE_GROUPS, version = '' } = {}) {
+  const args = s => { const all = Object.entries(s.properties); return all.length ? all.map(([name, p]) => `\`${name}\`${(s.required || []).includes(name) ? '' : '（可不寫）'}：${p.enum ? p.enum.join('、') : p.minimum !== undefined ? `${p.minimum} 到 ${p.maximum}` : p.type === 'boolean' ? 'true 或 false' : '文字'}`).join('；') : '—'; };
+  const table = g => `### ${g.name}\n\n| 指令 | 做什麼 | 參數 |\n|---|---|---|\n${g.tools.map(t => `| \`${t.name}\` | ${t.description} | ${args(t.inputSchema)} |`).join('\n')}\n`;
+  return `# Yoga 3D City：給 AI 的操作說明${version ? `（${version}）` : ''}
+
+你現在連著一支手機上的 App。裡面有一位 3D 瑜伽教練，她在瑜伽館上課，也會走到外面的小鎮，進每一關的建築看表演、上課。
+
+## 先知道
+- **只有一個聲音。** 你負責聽使用者說話，把要做的事變成指令。你要說的話用 \`say\` 交給教練說，不要自己出聲。
+- **只有一個在聽。** 你一連上，App 的麥克風就先關著；要 App 聽才用 \`set_microphone\` 打開。也可以用 \`set_local_ai\` 關掉 App 自己的 AI，不然兩邊都會回答。
+- **使用者同意過把資料給你**：相機看到的、姿勢、說過的話、課程。相機畫面是真的人，只在要看動作時拿，不要存、不要傳給別人。App 會讓使用者看到你在拿。
+- 不確定現在在哪，先用 \`get_state\`。做完一件事也用它確認。
+- App 要在手機的畫面上才有回應；手機鎖住或切到別的 App 就連不到。換課程會重新載入頁面，等 5 到 20 秒再試。
+- 瑜伽是運動：使用者說痛、暈或不舒服，先 \`pause\`，請使用者休息，不要繼續。
+
+## 怎麼連
+每個要求都要帶 \`Authorization: Bearer <key>\`。key 在 App 的選單「讓 AI 操作」裡。
+
+- **MCP**：\`POST /mcp\`（Streamable HTTP）。
+- **REST**：
+  - \`GET /agent.md\`：這份說明。\`GET /tools\`：全部指令和參數（JSON）。
+  - \`GET /state\`、\`GET /lessons\`、\`GET /levels\`、\`GET /pose\`、\`GET /talk\`、\`GET /context\`、\`GET /screenshot\`（3D 畫面）、\`GET /camera\`（使用者，JPEG）。
+  - \`POST /tools/<指令>\`：內容是參數的 JSON 物件，沒有參數可以空白。例：\`POST /tools/walk\`，內容 \`{"direction":"forward","distance_cm":200}\`。
+  - 回答：\`{"ok":true,"text":"…","data":…}\`；不成是 \`{"ok":false,"error":"…"}\`。400 參數不對、404 沒有這個指令、409 現在不能做。
+
+## 常用的做法
+- 剛連上：\`get_context\` 拿一次完整的，看回答裡有沒有 \`next\`；之後用 \`since\` 只拿新的，平常用短的 \`get_state\`。
+- 看現在的畫面：\`describe_screen\` 是文字，\`screenshot\` 是圖。畫面下面有東西要選，就看 \`question\`，用 \`choose\`。
+- 使用者想要一堂新的課，或要改課：\`get_course_pack\` 先看怎麼寫，寫好用 \`add_course_pack\`。
+- 專家要改教練的姿勢：\`hold_pose\` → \`move_joint\`，一次動一點、問對不對 → \`save_pose\`。
+- 看使用者做得對不對：\`get_pose\`，要親眼看再用 \`camera_picture\`，和 \`screenshot\` 裡的教練比。
+- 開始上課：\`list_lessons\` → \`start_lesson\` → \`play\`／\`pause\`／\`speed\`。
+- 在小鎮走走：\`go_to_town\` → \`walk\`、\`turn\`、\`camera\`、\`take_taxi\`。方向 forward、left 是教練自己的，north、east 是地圖的。
+- 玩一關：\`list_levels\` → \`go_level\`。她走過去、開門、表演、上課；表演可以 \`pause\`、\`play\`、\`skip_show\`。
+
+## 全部指令
+
+${groups.map(table).join('\n')}
+## 做不到的
+打開相機、回報問題（會公開）、刪掉使用者的東西、連線的開關和 key。這些只有使用者自己能動。麥克風的錄音也沒有，只有辨識出來的字。
+`;
+}
+
+/** events: remote-events.js, or null: then the extension is not offered. */
+export function createRemoteHttp({ commands, version = '', events = null }) {
+  const json = (status, value, headers) => ({ status, type: JSON_TYPE, body: JSON.stringify(value), ...(headers ? { headers } : {}) });
+  const STATUS = { unknown: 404, arguments: 400, now: 409, failed: 500 }, serverInfo = { name: NAME, version: version || '0' };
+  const plain = r => (r.ok ? { ok: true, ...(r.text ? { text: r.text } : {}), ...(r.data === undefined ? {} : { data: r.data }) } : { ok: false, error: r.error });
+  const READS = { '/state': 'get_state', '/lessons': 'list_lessons', '/levels': 'list_levels', '/screenshot': 'screenshot', '/camera': 'camera_picture', '/pose': 'get_pose', '/talk': 'get_talk', '/context': 'get_context' };
+  const answer = r => (r.image ? { status: 200, type: r.image.mime, body: r.image.base64, base64: true } : json(r.ok ? 200 : STATUS[r.why] || 500, plain(r)));
+
+  async function rest(method, path, body) {
+    const read = Object.hasOwn(READS, path) ? READS[path] : null, tool = path.match(/^\/tools\/([\w-]+)$/)?.[1], known = read || tool || ['/', '/agent.md', '/tools'].includes(path);
+    if (!known) return json(404, { ok: false, error: '沒有這個位置。先讀 GET /agent.md。' });
+    if (method !== (tool ? 'POST' : 'GET')) return json(405, { ok: false, error: `這裡只收 ${tool ? 'POST' : 'GET'}。` }, { Allow: tool ? 'POST' : 'GET' });
+    if (read) return answer(await commands.call(read, {}));
+    if (path === '/tools') return json(200, { tools: commands.list() });
+    if (!tool) return { status: 200, type: 'text/markdown; charset=utf-8', body: agentGuide({ version }) };
+    let args = {}; if (body?.trim()) try { args = JSON.parse(body); } catch { return json(400, { ok: false, error: '內容不是 JSON。' }); }
+    return answer(await commands.call(tool, args));
+  }
+
+  async function mcp(method, headers, body) {
+    if (method !== 'POST') return json(405, { jsonrpc: '2.0', error: { code: -32600, message: 'POST only' } }, { Allow: 'POST' });
+    const bad = (status, id, code, message, data) => json(status, { jsonrpc: '2.0', id: id ?? null, error: { code, message, ...(data ? { data } : {}) } });
+    let ask; try { ask = JSON.parse(body); } catch { return bad(400, null, -32700, 'Parse error'); }
+    if (!ask || Array.isArray(ask) || ask.jsonrpc !== '2.0' || typeof ask.method !== 'string') return bad(400, ask?.id, -32600, 'Invalid request');
+    const { id, method: what, params = {} } = ask;
+    if (id === undefined || id === null) return { status: 202, type: JSON_TYPE, body: '' }; // a notification: nothing here waits for one
+    const meta = params?._meta, asked = meta?.[`${META}protocolVersion`], said = headers['mcp-protocol-version'], now = what !== 'initialize' && (asked !== undefined || what === 'server/discover' || Boolean(said && !MCP_BEFORE.includes(said)));
+    if (now) {
+      const named = headers['mcp-name'], coded = named?.match(/^=\?base64\?(.*)\?=$/); let name = named; if (coded) try { name = new TextDecoder().decode(Uint8Array.from(atob(coded[1]), c => c.charCodeAt(0))); } catch { name = null; }
+      if (!said || !headers['mcp-method']) return bad(400, id, -32020, 'Header mismatch: MCP-Protocol-Version and Mcp-Method are required');
+      if (asked === undefined || !meta[`${META}clientCapabilities`]) return bad(400, id, -32602, `Invalid params: _meta needs ${META}protocolVersion and ${META}clientCapabilities`);
+      if (asked !== said) return bad(400, id, -32020, 'Header mismatch: MCP-Protocol-Version');
+      if (asked !== MCP_NOW) return bad(400, id, -32022, 'Unsupported protocol version', { supported: [MCP_NOW], requested: asked });
+      if (headers['mcp-method'] !== what || (['tools/call', 'events/poll'].includes(what) && name !== params.name)) return bad(400, id, -32020, 'Header mismatch: Mcp-Method or Mcp-Name');
+    }
+    const good = (result, keep) => json(200, { jsonrpc: '2.0', id, result: now ? { resultType: 'complete', ...result, ...(keep ? { ttlMs: 3600000, cacheScope: 'private' } : {}), _meta: { [`${META}serverInfo`]: serverInfo } } : result });
+    switch (what) {
+      case 'initialize': return good({ protocolVersion: MCP_BEFORE.includes(params.protocolVersion) ? params.protocolVersion : MCP_BEFORE[0], capabilities: { tools: {} }, serverInfo, instructions: INSTRUCTIONS });
+      case 'server/discover': return good({ supportedVersions: [MCP_NOW], capabilities: { tools: {}, ...(events ? { extensions: { [`${META}events`]: {} } } : {}) }, instructions: INSTRUCTIONS }, true);
+      case 'ping': return good({});
+      case 'tools/list': return good({ tools: commands.list() }, true);
+      case 'tools/call': {
+        const r = await commands.call(params.name, params.arguments ?? {});
+        if (r.why === 'unknown') return bad(now ? 400 : 200, id, -32602, `Unknown tool: ${params.name}`);
+        return good({ content: [r.image ? { type: 'image', data: r.image.base64, mimeType: r.image.mime } : { type: 'text', text: r.ok ? [r.text, r.data === undefined ? '' : JSON.stringify(r.data)].filter(Boolean).join('\n') : r.error }], isError: !r.ok });
+      }
+      // The Events extension: with the 2026-07-28 revision only (SEP-3415).
+      case 'events/list': if (now && events) return good(events.list(), true); return bad(now ? 404 : 200, id, -32601, `Method not found: ${what}`);
+      case 'events/poll': if (now && events) { const r = events.poll(params); return r.error ? bad(200, id, r.error.code, r.error.message, r.error.data) : good(r.result); } return bad(now ? 404 : 200, id, -32601, `Method not found: ${what}`);
+      default: return bad(now ? 404 : 200, id, -32601, `Method not found: ${what}`);
+    }
+  }
+
+  return {
+    async handle({ method = 'GET', path = '/', headers = {}, body = '' } = {}) {
+      const at = String(path).split(/[?#]/)[0].replace(/(.)\/+$/, '$1');
+      try { return at === '/mcp' ? await mcp(method, headers, body) : await rest(method, at, body); }
+      catch (error) { return json(500, { ok: false, error: String(error?.message || error).slice(0, 160) }); }
+    },
+  };
+}

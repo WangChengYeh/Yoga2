@@ -50,11 +50,12 @@ test('issue 1865: a load the page left ends at its next step in all apps, before
 });
 
 test('issue 1865: an app closed or left while a model loads does not hold that against the model; 「重試 AI 教練」 clears what failed', () => {
-  assert.match(kt, /fun leaving\(\) \{ away = true; prefs\.edit\(\)\.remove\("trying"\)\.commit\(\) \}/); assert.match(main, /void onStop\(\) \{ super\.onStop\(\); llm\.leaving\(\); \}/); assert.match(main, /void onStart\(\) \{ super\.onStart\(\); llm\.back\(\); \}/);
+  assert.match(kt, /fun leaving\(\) \{ away = true; prefs\.edit\(\)\.remove\("trying"\)\.commit\(\) \}/); assert.match(main, /void onStop\(\) \{ super\.onStop\(\); llm\.leaving\(\);/); assert.match(main, /void onStart\(\) \{ super\.onStart\(\); llm\.back\(\);/);
   assert.match(kt, /if \(!away\) prefs\.edit\(\)\.putString\("trying", key\)/);
   assert.match(swift, /UIApplication\.didEnterBackgroundNotification, UIApplication\.willTerminateNotification/); assert.match(swift, /\[NSApplication\.willTerminateNotification\]/);
   assert.match(swift, /leavings \+= 1 \}\s*self\.defaults\.removeObject\(forKey: "llm\.trying"\)/);
   assert.match(swift, /leavings != leftBefore \}\) \{ interrupted = true \} else \{ markFailed\(key\) \}/, 'iOS refuses the GPU to an app in the background: no fault of the model');
+  assert.match(read('windows/Yoga2/MainForm.cs'), /WindowState != FormWindowState\.Minimized;[^\n]*web\.Visible = seen/, 'issue 2150: minimised is the background: the lesson waits, the camera closes');
   assert.match(read('windows/Yoga2/MainForm.cs'), /FormClosing \+= \(_, _\) => llm\.Leaving\(\)/); assert.match(cs, /public void Leaving\(\)[^\n]*Remove\("trying"\)/);
   // A real kill still counts: the marker is read at the start (Android asks first how the app ended, issue 1986: native-llm-memory.test.js).
   assert.match(kt, /prefs\.getString\("trying", null\)\?\.let \{[\s\S]{0,400}?if \(counts\) markFailed\(it\)/); assert.match(swift, /if let key = defaults\.string\(forKey: "llm\.trying"\) \{ markFailed\(key\)/); assert.match(cs, /state\["trying"\] is JsonValue trying\) \{ Failed\(state\)\.Add/);
@@ -103,10 +104,16 @@ test('issue 1865: a page that comes after one whose process ended takes no answe
   assert.notEqual(ids[0], ids[1]); for (const id of ids) assert.ok(id > 0 && id < 2 ** 31, 'an Int in every app');
   assert.match(swift, /case "load": let mine = nextLoad\(\); ModelDownload\.shared\.leave\(\); enqueue/, 'a load after a page that went does not wait for that one\'s whole download');
   // Android: the page's own mark on its address (a course has begun) forgets no permission question that is on the screen.
-  assert.doesNotMatch(main, /void doUpdateVisitedHistory/); assert.match(main, /if \(request\.isForMainFrame\(\)\) runOnUiThread\(permissions::clear\);/);
+  assert.doesNotMatch(main, /void doUpdateVisitedHistory[^\n]*permissions/); assert.match(main, /if \(request\.isForMainFrame\(\)\) runOnUiThread\(permissions::clear\);/);
 });
 
 test('issue 1862: Android: a wait for the phone\'s own AI to come down ends when its page has left, so that the next load is not behind it', () => {
   const nano = kt.slice(kt.indexOf('private fun loadNano('), kt.indexOf('model.warmup()'));
   assert.match(kt, /loadNano\(id, allowDownload, mine\)/); assert.match(nano, /while \(coming\.isActive && loads\.get\(\) == mine\)/); assert.match(nano, /if \(left\) return Download\.CANCELLED/);
+});
+
+test('issue 2392: on Android 16 and later too, back goes to the page before, and leaves the app when there is none', () => {
+  const main = readFileSync(new URL('../android/app/src/main/java/io/github/wangchengyeh/yoga2/MainActivity.java', import.meta.url), 'utf8');
+  assert.match(main, /doUpdateVisitedHistory\(WebView view, String url, boolean reload\) \{ followBack\(\); \}/, 'asked at every page');
+  assert.match(main, /webView\.canGoBack\(\) == \(backToPage != null\)\) return;/, 'registered only while there is a page before'); assert.match(main, /unregisterOnBackInvokedCallback/); assert.match(main, /void onBackPressed\(\) \{ if \(webView\.canGoBack\(\)\) webView\.goBack\(\)/, 'Android 12 to 15');
 });
