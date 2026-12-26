@@ -4,7 +4,7 @@
 // the AI it checks the clear message and that the fixed voice phrases still work.
 import { writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { AI_QUESTIONS, WATCH_AI, aiAnswered, aiLoaded, keepGuard, setVolumeCommand } from './android-phone-parts.mjs';
+import { aiLoaded, keepGuard, setVolumeCommand } from './android-phone-parts.mjs';
 import { NIGHT, SILENT_PAGE, STOP_PAGE, endAtNight, maySound } from './silent-page.mjs';
 const [port, output] = process.argv.slice(2);
 const started = Date.now(); const checks = [];
@@ -116,11 +116,9 @@ if (loaded) for (const [text, want] of [['太快了我跟不上', .5], ['速度�
   record('fixed voice phrase still works (慢一點)', got === .5, got);
 }
 // #2433: the two above never reach the AI (the rules take them). These do, and the answer must be the AI's own: its words, not the app's.
-if (loaded) for (const text of AI_QUESTIONS) {
-  await js(WATCH_AI); await say(text); const started = Date.now(); let seen, ok = false;
-  do { await sleep(1000); seen = await js(`return {asked:window.__yoga2Asked,reply:document.getElementById('voice-reply').textContent,source:document.getElementById('voice-transcript').dataset.source||''}`) ?? {}; ok = aiAnswered(seen); } while (!ok && !/想得太久/.test(seen.reply ?? '') && Date.now() - started < 90000);
-  record(`the AI answers 「${text}」`, ok, `${((Date.now() - started) / 1000).toFixed(1)} s; reply ${seen.reply || 'none'}; asked ${JSON.stringify(seen.asked ?? []).slice(0, 400)}`); await sleep(1500);
-}
+if (loaded) { const said = await js('return window.__yoga2AiCheck()');
+  if (!said?.length) record('the AI answers', false, 'the page has no check of its AI');
+  for (const a of said ?? []) record(`the AI answers 「${a.question}」`, a.ok, `${a.seconds} s; reply ${a.reply || 'none'}; asked ${JSON.stringify(a.asked).slice(0, 400)}`); await sleep(1500); }
 // The microphone end to end (#1628), below the page's own rule 2 (src/devices/mic/rules.js: what is heard counts only while
 // the camera sees a mouth move; on a test bench nobody is in front of it, so the page drops everything and a check through
 // the page could never fail, nor pass). The page's listening is turned off and the test listens with its own

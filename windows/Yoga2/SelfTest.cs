@@ -72,7 +72,12 @@ sealed class SelfTest
                 var reply = await Wait("return document.getElementById('voice-reply').textContent||null", 180);
                 await Task.Delay(800);
                 var speed = await Js("return Number(document.querySelector('[data-speed][aria-pressed=\"true\"]').dataset.speed)");
-                Record("AI runs 「太快了我跟不上」", speed.ValueKind == JsonValueKind.Number && speed.GetDouble() == 0.5, $"{speed} {reply}");
+                Record("the fixed rules run 「太快了我跟不上」 with the AI on", speed.ValueKind == JsonValueKind.Number && speed.GetDouble() == 0.5, $"{speed} {reply}");
+                // Only the AI can answer these (issue 2433, src/coach/talk/ai-check.js): its own words must be what is shown. No answer in time fails.
+                await Js("window.__aiCheck=null;window.__yoga2AiCheck().then(r=>{window.__aiCheck=r},e=>{window.__aiCheck=[{question:'?',ok:false,reply:String(e)}]});return true");
+                var answers = await Wait("return window.__aiCheck", 240);
+                if (answers.ValueKind != JsonValueKind.Array || answers.GetArrayLength() == 0) Record("the AI answers", false, answers);
+                else foreach (var answer in answers.EnumerateArray()) Record($"the AI answers 「{answer.GetProperty("question").GetString()}」", answer.GetProperty("ok").GetBoolean(), answer);
             }
         }
         else

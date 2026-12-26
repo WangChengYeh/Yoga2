@@ -1,4 +1,4 @@
-// issue 2433, 2429: the phone's checks can fail. Their deciding parts run here with a broken AI, a reloaded page and an old build.
+// issue 2433, 2429: the phone's checks can fail. Their deciding parts run here (the AI's own answer: tests/ai-check.test.js) with a broken AI, a reloaded page and an old build.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -7,37 +7,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
-import { AI_QUESTIONS, GUARD, WATCH_AI, aiAnswered, aiLoaded, keepGuard } from '../scripts/android-phone-parts.mjs';
+import { GUARD, aiLoaded, keepGuard } from '../scripts/android-phone-parts.mjs';
 import { SILENT_PAGE } from '../scripts/silent-page.mjs';
-import { isFixedPhrase } from '../src/coach/talk/voice-panel.js';
-import { alarming, classifyUtterance } from '../src/coach/talk/voice-intents.js';
-import { classifyControl } from '../src/coach/talk/voice-controls.js';
 const root = fileURLToPath(new URL('..', import.meta.url));
-
-test('issue 2433: the questions go to the AI: no fixed rule takes them, as it took the old ones', () => {
-  const byRules = t => isFixedPhrase(t) || alarming(t) || classifyUtterance(t) !== 'unknown' || Boolean(classifyControl(t));
-  for (const q of AI_QUESTIONS) assert.equal(byRules(q), false, q);
-  assert.equal(byRules('太快了我跟不上'), true); assert.equal(byRules('速度恢復正常'), true);
-});
-
-test('issue 2433: with an AI that cannot be used the check fails; only the AI\'s own words pass', async () => {
-  const ask = async (generate, reply) => {
-    const window = { __yoga2NativeLLM: { generate } }, ctx = vm.createContext({ window, String, Boolean });
-    const watch = () => vm.runInContext(`(() => { ${WATCH_AI} })()`, ctx);
-    assert.equal(watch(), true); watch();
-    await window.__yoga2NativeLLM.generate({ kind: 'reply' }).catch(() => {});
-    assert.equal(window.__yoga2Asked.length, 1, 'watched once, however often it is put on');
-    return aiAnswered({ asked: window.__yoga2Asked, reply });
-  };
-  const words = '瑜伽重視呼吸和伸展，跑步主要練心肺。';
-  assert.equal(await ask(async () => ({ text: words }), words), true);
-  assert.equal(await ask(async () => { throw Object.assign(new Error('x'), { code: 'BROKEN' }); }, '我在這裡。可以說「開始」「暫停」。'), false, 'broken: the app\'s own words are not an answer');
-  assert.equal(await ask(async () => ({ text: '' }), words), false, 'an empty answer');
-  assert.equal(await ask(async () => ({ text: words }), '我想得太久，沒來得及回答，請再說一次。'), false, 'its answer never shown');
-  assert.equal(aiAnswered({ asked: [], reply: words }), false, 'never asked');
-  assert.equal(aiAnswered({ asked: [{ kind: 'guidance', text: words }], reply: words }), false, 'what she says by herself');
-  assert.equal(aiAnswered({ asked: [{ kind: 'command', text: '暫停' }], reply: '好，我等你。', source: 'ai' }), true);
-});
 
 test('issue 2433: an AI that broke while loading fails; only a device that cannot have it is skipped', () => {
   assert.equal(aiLoaded('AI 對話已開啟 · 本機 Gemma 4'), true);
