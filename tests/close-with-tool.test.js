@@ -25,7 +25,7 @@ test('issue 2166: a browser collected while its record is read is closed, not al
   let asked = 0; const kill = process.kill; process.kill = () => { if (asked++) throw new Error('ESRCH'); }; // there at the first question, gone at the second
   try { assert.equal(alive(1, none), false); } finally { process.kill = kill; }
 });
-test('issue 2166: every test tool in scripts/ that starts a headless Chrome closes it with itself', () => {
-  const dir = new URL('../scripts/', import.meta.url), bad = readdirSync(dir).filter((f) => f.endsWith('.mjs')).filter((f) => { const s = readFileSync(new URL(f, dir), 'utf8'); return /--headless=new/.test(s) && !/closeWithTool\(/.test(s); });
-  assert.deepEqual(bad, []);
+test('issues 2166, 2429: every tool in scripts/ and tools/ that starts a headless Chrome closes it with itself', () => {
+  const seen = [], bad = []; for (const folder of ['../scripts/', '../tools/']) { const dir = new URL(folder, import.meta.url); for (const f of readdirSync(dir, { recursive: true }).filter((f) => f.endsWith('.mjs'))) { const s = readFileSync(new URL(f.replaceAll('\\', '/'), dir), 'utf8'); if (/--headless=new/.test(s)) { seen.push(f); if (!/closeWithTool\(/.test(s)) bad.push(folder + f); } } }
+  assert.ok(seen.length > 25); assert.deepEqual(bad, []);
 });
