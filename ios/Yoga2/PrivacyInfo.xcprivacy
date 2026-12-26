@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- App Store privacy manifest. No tracking, no tracking domains. The only data that leaves the phone is
-     what the person sends with 回報問題 (logs, with the joint positions of about the last two minutes, and one screen picture, never the camera image), not linked
-     to them and not used for tracking. Camera, microphone and the AI stay on the phone, with one exception:
-     when the person turns on 「讓 AI 操作」 and agrees, the camera picture, their words and pose go to the AI they connected, never to us.
-     Whether that is declared here too is ChengYeh's to decide (#2653). -->
+<!-- App Store privacy manifest. No tracking, no tracking domains. By default the camera, the microphone
+     and the AI stay on the phone. Data leaves it in two ways, both started by the person, not linked to them and not used for tracking:
+     1. 回報問題: logs, with the joint positions of about the last two minutes, and one screen picture, never the camera image.
+     2. 「讓 AI 操作」 (off by default): once the person agrees, the AI they connected gets their words, pose and lesson records, and, with the camera
+        turned on by the person, camera pictures; the screen says 「外部 AI 正在看相機」 each time one is taken. Never to us.
+     ChengYeh, 2026-12-27 (#2653): declared as it is, photos too. -->
 <plist version="1.0">
 <dict>
 	<key>NSPrivacyTracking</key>
@@ -26,7 +27,7 @@
 			</array>
 		</dict>
 		<dict>
-			<!-- 「回報問題」: the body's joint positions of about the last two minutes, in the logs (#2404). -->
+			<!-- 「回報問題」: the body's joint positions of about the last two minutes, in the logs (#2404). 「讓 AI 操作」: pose and lesson records. -->
 			<key>NSPrivacyCollectedDataType</key>
 			<string>NSPrivacyCollectedDataTypeFitness</string>
 			<key>NSPrivacyCollectedDataTypeLinked</key>
@@ -39,9 +40,22 @@
 			</array>
 		</dict>
 		<dict>
-			<!-- 「回報問題」: the line the person writes and one screen picture of the app (never the camera), sent only when they press it (#1567). -->
+			<!-- 「回報問題」: the line the person writes and one screen picture of the app (never the camera), sent only when they press it (#1567). 「讓 AI 操作」: their words as text. -->
 			<key>NSPrivacyCollectedDataType</key>
 			<string>NSPrivacyCollectedDataTypeOtherUserContent</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<!-- 「讓 AI 操作」: the camera pictures the AI the person connected asks for, only after they agreed and turned the camera on (#2653). -->
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypePhotosorVideos</string>
 			<key>NSPrivacyCollectedDataTypeLinked</key>
 			<false/>
 			<key>NSPrivacyCollectedDataTypeTracking</key>
