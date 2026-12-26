@@ -22,7 +22,7 @@ function judged({ lesson, t, image, world }) {
 // name → what she says; every other one is right.
 const MISTAKES = { star: { 'feet 0': /雙腳再打開一點/ }, 'reach-behind': { 'low hangs': /手肘彎一點/ }, 'wide-fold': { 'feet 0': /雙腳再打開一點/ },
   'y1-morning-sun': { 'bent 45': /手肘伸直一點/, 'bent 70': /手肘伸直一點/ },
-  lunge: { 'other foot': /換[左右]腳在前/ }, 'y1-warrior-1': { 'other foot': /換[左右]腳在前/, 'no step': /前腳再往前跨/ },
+  lunge: { 'other foot': /換[左右]腳在前/, '1/4': /前腳再往前跨/ }, 'y1-warrior-1': { 'other foot': /換[左右]腳在前/, 'no step': /前腳再往前跨/ },
   'y1-warrior-2': { 'other foot': /換[左右]膝彎/ }, 'y1-tree': { 'other foot': /換[左右]腳抬起來/, 'foot down': /^[左右]腳抬起來/ },
   'y1-child': { 'hips 35': /臀部往後坐一點/, 'hips 45': /臀部往後坐一點/, 'hips 60': /臀部往後坐一點/ } };
 // Never held: the pose is not there.
@@ -66,4 +66,10 @@ test('issue 2150: in a twist the chest turned with both hands round to that side
 // 阿中's build, read by the pose model: broader shoulders, and longer legs, than Luna's.
 test('issue 2150: a broad person is right too: 戰士一式 with the phone 12 degrees aside, level arms from a low phone, 戰士二式 from where standing was near enough', () => {
   const mine = readings.filter(r => r.from.startsWith('2150 broad')); assert.equal(mine.length, 3); for (const r of mine) { const j = judged(r); assert.equal(j.status, 'matched', `${r.from} ${r.lesson}: ${j.said ?? j.message}`); assert.ok(j.score >= HOLD_AT); }
+});
+
+test('issue 2776: 弓箭步 before a phone 1.2 m high: the back foot half hidden still says how far the front one is ahead; a quarter of the step is told', () => {
+  const at = from => readings.find(r => r.from === from), right = at('high phone copy');
+  assert.ok(right.image[27][3] < .5, 'the back foot is half hidden'); assert.equal(judged(right).status, 'matched');
+  assert.match(judged(at('high phone quarter')).said ?? '', /前腳再往前跨/);
 });

@@ -39,6 +39,6 @@ test('issue 1659 the page says what 「回報問題」 sends, and when the camer
   const page = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8');
   const camera = /<p class="camera-privacy">([^<]+)</.exec(page)[1], voice = /<p class="voice-privacy">([^<]+)</.exec(page)[1];
   assert.match(camera, /「回報問題」會公開上傳日誌和按下那一刻的螢幕照，不含相機畫面/);
-  assert.match(voice, /^第一次開始帶練，或按相機、麥克風按鈕時，才會請你允許/);
+  assert.match(voice, /^第一次打開時會請你允許相機與麥克風；不允許的會關著，按那個按鈕才再問/);
   assert.doesNotMatch(page, /不含任何照片或截圖|進入頁面會嘗試啟用|預設嘗試啟用/);
 });

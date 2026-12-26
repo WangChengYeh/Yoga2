@@ -3,7 +3,7 @@
 //   handle({ method, path, headers: { lower-case name: value }, body }) → { status, type, body, base64?, headers? }
 // MCP is Streamable HTTP with plain JSON answers and no sessions: revision 2026-07-28 (every request says its version in _meta and in the
 // headers; server/discover) and the 2025 ones (initialize first), told apart by the request itself.
-import { REMOTE_GROUPS } from './remote-commands.js?v=0.20.111';
+import { REMOTE_GROUPS } from './remote-commands.js?v=0.20.112';
 
 export const MCP_NOW = '2026-07-28', MCP_BEFORE = Object.freeze(['2025-11-25', '2025-06-18', '2025-03-26']);
 const META = 'io.modelcontextprotocol/', JSON_TYPE = 'application/json; charset=utf-8';
@@ -23,7 +23,7 @@ export function agentGuide({ groups = REMOTE_GROUPS, version = '' } = {}) {
 
 ## 先知道
 - **只有一個聲音。** 你負責聽使用者說話，把要做的事變成指令。你要說的話用 \`say\` 交給教練說，不要自己出聲。
-- **只有一個在聽。** 你一連上，App 的麥克風就先關著；要 App 聽才用 \`set_microphone\` 打開。也可以用 \`set_local_ai\` 關掉 App 自己的 AI，不然兩邊都會回答。
+- **只有一個在聽。** 使用者讓你進來時，App 的相機和麥克風就關掉了，他同意才會再開：要看他的姿勢用 \`ask_camera_on\`，要 App 聽他說話用 \`set_microphone\`，教練會請他自己按，不會跳出視窗。也可以用 \`set_local_ai\` 關掉 App 自己的 AI，不然兩邊都會回答。
 - **使用者同意過把資料給你**：相機看到的、姿勢、說過的話、課程。相機畫面是真的人，只在要看動作時拿，不要存、不要傳給別人。App 會讓使用者看到你在拿。
 - 不確定現在在哪，先用 \`get_state\`。做完一件事也用它確認。
 - App 要在手機的畫面上才有回應；手機鎖住或切到別的 App 就連不到。換課程會重新載入頁面，等 5 到 20 秒再試。
@@ -57,7 +57,7 @@ export function agentGuide({ groups = REMOTE_GROUPS, version = '' } = {}) {
 
 ${groups.map(table).join('\n')}
 ## 做不到的
-替使用者按確認：打開相機（用 ask_camera_on 請他按）、拿掉他的東西（ask_remove）、送出公開回報（fill_report 先填好）。連線的開關和 key 只有使用者自己能動。麥克風的錄音也沒有，只有辨識出來的字。
+替使用者按確認：打開相機（用 ask_camera_on 請他按）、打開麥克風（用 set_microphone 請他按）、拿掉他的東西（ask_remove）、送出公開回報（fill_report 先填好）。連線的開關和 key 只有使用者自己能動。麥克風的錄音也沒有，只有辨識出來的字。
 `;
 }
 

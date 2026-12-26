@@ -9,38 +9,23 @@ import { MIC_KEY } from '../src/devices/platform/media-wish.js';
 const tell = async (p, name, on) => assert.equal((await p.remote.commands.call(name, on === undefined ? {} : { on })).ok, true, name);
 const off = async (p, native) => { native.wifi = native.cloud = false; await p.remote.control.look(); await p.remote.cloud.look(); };
 
-test('issue 2150: the microphone an AI turned off is the person\'s again when it is gone, also when the camera was off at the time or by then', async () => {
-  for (const before of [true, false]) { // the camera is on as the AI turns the microphone off, and off when the switch goes off; or not on yet
-    const kept = new Map(), native = { wifi: true, cloud: false }, p = page({ kept, native }); await settle();
-    if (before) p.media.setCamera(true);
-    await tell(p, 'set_microphone', false); if (before) await tell(p, 'camera_off');
-    await off(p, native); assert.equal(p.cam.open, false, 'nothing turns the camera on');
-    p.media.setCamera(true); assert.equal(p.media.micWish, true, `the next lesson hears the person (camera on before: ${before})`); assert.equal(p.mic.active, true);
-  }
-  const kept = new Map([[MIC_KEY, 'off'], ['yoga2.media.wish.v1', 'on']]), native = { wifi: true, cloud: false }, p = page({ kept, native }); await settle();
-  await tell(p, 'set_microphone', true); await tell(p, 'camera_off'); await off(p, native); p.media.setCamera(true); assert.equal(p.media.micWish, false, 'the person had it off');
-});
-
 test('issue 2150: another course loads the page again: what the AI turned off stays so, whichever of the two switches is on; both off gives it back', async () => {
   for (const way of ['wifi', 'cloud']) {
     const kept = new Map([['yoga2.media.wish.v1', 'on']]), native = { wifi: way === 'wifi', cloud: way === 'cloud' }; let p = page({ kept, native }); await settle();
-    await tell(p, 'set_microphone', false); await tell(p, 'set_local_ai', false);
-    p = page({ kept, native }); await settle(); assert.equal(p.media.micWish, false, way); assert.deepEqual(p.said, ['AI off'], way);
-    await off(p, native); assert.equal(p.media.micWish, true, way); assert.equal(p.said.at(-1), 'AI on', way);
+    await tell(p, 'set_local_ai', false);
+    p = page({ kept, native }); await settle(); assert.deepEqual(p.said, ['AI off'], way);
+    await off(p, native); assert.equal(p.said.at(-1), 'AI on', way);
   }
 });
 
-// ChengYeh, 2026-12-26: 「麥克風順序是電話先，再來是連上 MCP 的 AI，最後才是 Yoga 自己。AI 可以控制靜音、音樂和麥克風。」
-test('issue 2477: an AI that comes finds the app\'s microphone shut; it may open it, not during a call; gone, all is as the person had it', async () => {
+// ChengYeh, 2026-12-26: 「麥克風順序是電話先，再來是連上 MCP 的 AI，最後才是 Yoga 自己。AI 可以控制靜音、音樂和麥克風。」 Opening the microphone: tests/remote-camera-and-microphone.test.js.
+test('issue 2477: an AI turns the sound over; it cannot ask for the microphone during a call; gone, the sound is as the person had it', async () => {
   let call = false; const heard = { coach: true, music: true }, sound = { heard: p => heard[p], turn: (p, on) => { heard[p] = on; } };
-  const kept = new Map([['yoga2.media.wish.v1', 'on']]), native = { wifi: false, cloud: true }, p = page({ kept, native, call: () => call, sound }); await settle();
-  assert.equal(p.mic.active, true, 'the switch is on and nobody has come: the person\'s');
+  const native = { wifi: false, cloud: true }, p = page({ kept: new Map([['yoga2.media.wish.v1', 'on']]), native, call: () => call, sound }); await settle();
   const handle = p.window.__yoga2Remote.handle, tool = (name, args) => handle({ method: 'POST', path: '/mcp', headers: {}, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }) });
-  await tool('get_state', {}); assert.equal(p.mic.active, false, 'it hears the person itself'); assert.equal(p.media.wish, true, 'the camera is as it was');
-  await tool('set_microphone', { on: true }); assert.equal(p.mic.active, true); await tool('get_state', {}); assert.equal(p.mic.active, true, 'shut once, not at every question');
-  await tool('set_microphone', { on: false }); call = true; const no = await tool('set_microphone', { on: true }); assert.match(no.body, /別的 App 正在通話/); assert.equal(p.mic.active, false); call = false;
+  call = true; const no = await tool('set_microphone', { on: true }); assert.match(no.body, /別的 App 正在通話/); assert.equal(p.card(), null); call = false;
   await tool('set_sound', { part: 'music', on: false }); assert.deepEqual(heard, { coach: true, music: false }); await tool('set_sound', { part: 'all', on: false }); assert.deepEqual(heard, { coach: false, music: false });
-  await off(p, native); assert.deepEqual(heard, { coach: true, music: true }); assert.equal(p.media.micWish, true); assert.equal(p.mic.active, true);
+  await off(p, native); assert.deepEqual(heard, { coach: true, music: true });
 });
 
 test('issue 2477: in the Cosplay 館 the AI reads what is under the picture and changes the coach to 阿中; what takes a thing of the person\'s away stays theirs', async () => {
@@ -58,25 +43,23 @@ test('issue 2150: what the person turned on again after the AI had turned it off
   const quiet = () => ({ setMuted() {}, audioContext: null }), soundOf = () => createSoundOut({ window: {}, makeMusic: quiet, makeCheer: quiet });
   let sound = soundOf(), p = page({ kept, native, sound, visit }); await settle();
   const tool = (name, args = {}) => p.window.__yoga2Remote.handle({ method: 'POST', path: '/mcp', headers: {}, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }) });
-  await tool('set_sound', { part: 'all', on: false }); assert.equal(p.media.micWish, false, 'the AI is there'); assert.equal(sound.heard('coach'), false);
+  await tool('set_sound', { part: 'all', on: false }); assert.equal(sound.heard('coach'), false);
   const load = async () => { sound = soundOf(); p = page({ kept, native, sound, visit }); await settle(); };
   await load(); assert.equal(sound.heard('coach'), false, 'nobody pressed anything: as the AI had it');
-  sound.asPerson(); p.media.setMic(true); await load(); assert.equal(sound.heard('coach'), true, 'the person pressed 聲音'); assert.equal(sound.heard('music'), true);
-  await tool('is_speaking'); assert.equal(p.media.micWish, true, 'shut once when the AI came, not again on each page');
-  await off(p, native); assert.equal(here.size, 0); assert.equal(p.media.micWish, true); native.wifi = true; await load(); await tool('get_state'); assert.equal(p.media.micWish, false, 'gone and come again: once more');
+  sound.asPerson(); await load(); assert.equal(sound.heard('coach'), true, 'the person pressed 聲音'); assert.equal(sound.heard('music'), true);
 });
 
-test('issue 2434: an AI that has asked nothing for ten minutes is gone: the microphone is the person\'s again, with the switch still on', async t => {
-  const p = page({ kept: new Map([['yoga2.media.wish.v1', 'on']]), native: { wifi: false, cloud: true } }); await settle(); const start = Date.now(); let now = start; t.mock.method(Date, 'now', () => now);
-  await p.window.__yoga2Remote.handle({ method: 'GET', path: '/state', headers: {}, body: '' }); assert.equal(p.mic.active, false, 'it is here');
-  now = start + 9.5 * 60000; p.looks.forEach(f => f()); assert.equal(p.mic.active, false, 'quiet for nine minutes and a half'); now = start + 10 * 60000 + 1; p.looks.forEach(f => f()); assert.equal(p.mic.active, true);
+test('issue 2434: an AI that has asked nothing for ten minutes is gone: her sound is the person\'s again, with the switch still on', async t => {
+  const heard = { coach: true, music: true }, sound = { heard: p => heard[p], turn: (p, on) => { heard[p] = on; } }, p = page({ kept: new Map(), native: { wifi: false, cloud: true }, sound }); await settle(); const start = Date.now(); let now = start; t.mock.method(Date, 'now', () => now);
+  await p.window.__yoga2Remote.handle({ method: 'POST', path: '/tools/set_sound', headers: {}, body: '{"part":"all","on":false}' }); assert.equal(heard.coach, false, 'it is here');
+  now = start + 9.5 * 60000; p.looks.forEach(f => f()); assert.equal(heard.coach, false, 'quiet for nine minutes and a half'); now = start + 10 * 60000 + 1; p.looks.forEach(f => f()); assert.equal(heard.coach, true);
 });
 
-test('issue 2150: the host asking what the app can do, as the phone comes to it, is no AI: the person is still heard; the first thing an AI does shuts the microphone', async () => {
-  const p = page({ kept: new Map([['yoga2.media.wish.v1', 'on']]), native: { wifi: false, cloud: true } }); await settle(); assert.equal(p.mic.active, true);
+test('issue 2150: the host asking what the app can do, as the phone comes to it, is no AI: nobody is told that one is there; the first thing an AI does is told', async () => {
+  const p = page({ kept: new Map(), native: { wifi: false, cloud: true } }); await settle();
   const ask = (method, params = {}) => p.window.__yoga2Remote.handle({ method: 'POST', path: '/mcp', headers: {}, body: JSON.stringify({ jsonrpc: '2.0', id: 0, method, params }) });
-  for (const what of ['initialize', 'tools/list', 'server/discover', 'ping']) await ask(what); assert.equal(p.mic.active, true, 'nobody is there yet'); assert.equal(p.media.micWish, true);
-  await ask('tools/call', { name: 'is_speaking', arguments: {} }); assert.equal(p.mic.active, false);
+  for (const what of ['initialize', 'tools/list', 'server/discover', 'ping']) await ask(what); assert.deepEqual(p.told, []);
+  await ask('tools/call', { name: 'is_speaking', arguments: {} }); assert.equal(p.told.length, 1);
 });
 
 test('issue 2532: restart_sound says what became of the sound, and moves no switch', async () => {
@@ -96,18 +79,18 @@ test('issue 2539: the two numbers at the top left are in get_state by their name
 const visitOf = here => ({ getItem: k => here.get(k) ?? null, setItem: (k, v) => here.set(k, String(v)), removeItem: k => here.delete(k) });
 const asks = p => (name, args = {}) => p.window.__yoga2Remote.handle({ method: 'POST', path: '/mcp', headers: {}, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }) });
 
-test('issue 2649: the app killed and opened anew: her voice and the microphone are the person\'s at once; the page of another course keeps what the AI set', async () => {
+test('issue 2649: the app killed and opened anew: her voice is the person\'s at once, the camera and the microphone wait for them; the page of another course keeps what the AI set', async () => {
   const kept = new Map([['yoga2.media.wish.v1', 'on']]), native = { wifi: true, cloud: false }; let here = new Map(), heard, p;
   const open = async () => { heard = { coach: true, music: true }; p = page({ kept, native, visit: visitOf(here), sound: { heard: k => heard[k], turn: (k, on) => { heard[k] = on; } } }); await settle(); };
   await open(); await asks(p)('set_sound', { part: 'all', on: false }); assert.deepEqual(heard, { coach: false, music: false }); assert.equal(p.media.micWish, false);
   await open(); assert.deepEqual(heard, { coach: false, music: false }, 'another course: as the AI had it'); assert.equal(p.media.micWish, false);
-  here = new Map(); await open(); assert.deepEqual(heard, { coach: true, music: true }, 'opened anew: no ten minutes to wait'); assert.equal(p.media.micWish, true); assert.equal(p.mic.active, true);
+  here = new Map(); await open(); assert.deepEqual(heard, { coach: true, music: true }, 'opened anew: no ten minutes to wait'); assert.equal(p.media.micWish, false); assert.equal(p.cam.open, false);
   p.remote.control.look(); await settle(); assert.deepEqual(heard, { coach: true, music: true }, 'the menu opened later turns nothing off again');
 });
 
 test('issue 2650: an AI comes: how to stop her is said and shown once, not at every question, nor on the page of another course; it stays over what the AI looks at', async t => {
   const kept = new Map([['yoga2.media.wish.v1', 'on']]), native = { wifi: true, cloud: false }, here = new Map(); let p = page({ kept, native, visit: visitOf(here) }); await settle();
-  assert.deepEqual(p.told, []); await asks(p)('get_talk'); const chip = p.node('ai-takes'); assert.deepEqual(p.told, [HOW_TO_STOP]); assert.equal(chip.hidden, false); assert.equal(chip.textContent, `${HOW_TO_STOP}\n外部 AI 正在看說過的話`); assert.match(HOW_TO_STOP, /暫停.*麥克風/);
+  assert.deepEqual(p.told, []); await asks(p)('get_talk'); const chip = p.node('ai-takes'); assert.deepEqual(p.told, [HOW_TO_STOP]); assert.equal(chip.hidden, false); assert.equal(chip.textContent, `${HOW_TO_STOP}\n外部 AI 正在看說過的話`); assert.match(HOW_TO_STOP, /相機和麥克風先關掉了.*暫停.*同意/);
   await asks(p)('get_state'); assert.equal(p.told.length, 1); p = page({ kept, native, visit: visitOf(here) }); await settle(); await asks(p)('get_state'); assert.deepEqual(p.told, []);
   const later = Date.now() + 13000; t.mock.method(Date, 'now', () => later); await asks(p)('get_talk'); assert.equal(p.node('ai-takes').textContent, '外部 AI 正在看說過的話');
 });
@@ -117,11 +100,4 @@ test('issue 2651: the AI has her do something: the screen stays on for some minu
   assert.equal(p.remote.acting(), false); await asks(p)('get_state'); await asks(p)('do_steps', { steps: [{ name: 'get_state' }] }); assert.equal(p.remote.acting(), false);
   await asks(p)('set_microphone', { on: false }); assert.equal(p.remote.acting(), true); now += 2.9 * 60000; assert.equal(p.remote.acting(), true); now += .2 * 60000; assert.equal(p.remote.acting(), false);
   await asks(p)('set_microphone', { on: false }); await off(p, native); assert.equal(p.remote.acting(), false);
-});
-
-test('issue 2626: the microphone the person turned off while an AI was there stays off when it is gone; one nobody pressed goes back on', async () => {
-  for (const [presses, after] of [[0, true], [1, true], [2, false]]) { const native = { wifi: true, cloud: false }, p = page({ kept: new Map([['yoga2.media.wish.v1', 'on']]), native }); await settle();
-    await p.window.__yoga2Remote.handle({ method: 'GET', path: '/state', headers: {}, body: '' }); assert.equal(p.media.micWish, false, 'the AI is there'); for (let i = 0; i < presses; i++) p.press('mic-toggle');
-    await off(p, native); assert.equal(p.media.micWish, after, `${presses} presses`); assert.equal(p.mic.active, after); }
-  const native = { wifi: true, cloud: false }, p = page({ kept: new Map([['yoga2.media.wish.v1', 'on']]), native }); await settle(); await p.window.__yoga2Remote.handle({ method: 'GET', path: '/state', headers: {}, body: '' }); p.media.stopListening(); await off(p, native); assert.equal(p.mic.active, false, 'said 「停止聆聽」');
 });

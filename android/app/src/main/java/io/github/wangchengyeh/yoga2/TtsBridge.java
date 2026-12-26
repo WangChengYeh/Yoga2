@@ -85,12 +85,20 @@ final class TtsBridge implements TextToSpeech.OnInitListener {
         main.post(() -> {
             if (!ready) { send(id, "error", "synthesis-unavailable"); return; }
             Voice chosen = null;
-            try { for (Voice v : tts.getVoices()) if (v.getName().equals(voiceName)) chosen = v; } catch (Exception ignored) { }
+            try { for (Voice v : tts.getVoices()) if (v.getName().equals(voiceName) && !v.isNetworkConnectionRequired()) chosen = v; } catch (Exception ignored) { }
             if (chosen != null) tts.setVoice(chosen);
             else {
                 int asked = tts.setLanguage(Locale.forLanguageTag(lang == null || lang.isEmpty() ? "zh-TW" : lang));
                 String error = VoicePick.speakError(asked, asked >= VoicePick.LANG_AVAILABLE ? asked : tts.setLanguage(Locale.CHINESE));
                 if (error != null) { send(id, "error", error); return; }   // #1631: not silent
+                Voice own = tts.getVoice();
+                if (own != null && own.isNetworkConnectionRequired()) {   // the engine's own choice goes over the network: one on the phone, or none
+                    java.util.ArrayList<Voice> all = new java.util.ArrayList<>(); java.util.ArrayList<String> tags = new java.util.ArrayList<>(); java.util.ArrayList<Boolean> network = new java.util.ArrayList<>();
+                    try { for (Voice v : tts.getVoices()) { if (v.getFeatures() != null && v.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) continue; all.add(v); tags.add(v.getLocale().toLanguageTag()); network.add(v.isNetworkConnectionRequired()); } } catch (Exception ignored) { }
+                    int here = VoicePick.onPhone(own.getLocale().toLanguageTag(), tags, network);
+                    if (here < 0) { send(id, "error", VoicePick.NO_CHINESE); return; }
+                    tts.setVoice(all.get(here));
+                }
             }
             tts.setSpeechRate(rate > 0 ? rate : 1f); tts.setPitch(pitch > 0 ? pitch : 1f);
             // In call mode (CallAudio) the coach plays as call audio, the sound the phone's echo canceller removes.
