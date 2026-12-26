@@ -16,8 +16,9 @@
  * person goes out to the town or stops it. yoga() resolves to { taught, of, stopped }; teach(course): that course from its start; still():
  * the lesson on now stands, so that which course is next is not said over its words.
  */
-export function createTour({ levels, at, go, inTown, toTown, leaving = () => false, taught = () => true, courses = () => [], teach = () => {}, still = () => {}, playing = () => false, pace = () => 1, lasts = () => 0, dispatch, say, speaking, onRuntime }) {
-  let on = false, run = 0, resting = false, held = false;
+export function createTour({ levels, at, go, inTown, toTown, leaving = () => false, taught = () => true, courses = () => [], teach = () => {}, still = () => {}, playing = () => false, pace = () => 1, lasts = () => 0, dispatch, say, speaking, onRuntime, changed = () => {} }) {
+  let on = false, run = 0, resting = false, held = false, now = null /* Full Class: which course of how many */;
+  const at1 = (n, of) => { now = n ? `第 ${n}／${of} 堂` : null; changed(); };
   // How long something may take is counted in time that runs. pace(): how fast it does now: 0 while everything is paused, a lesson
   // stands still or the phone is away; a lesson's own speed in one, so that a course at 慢 4 倍 has the same limit (lasts(): how
   // long the course is, in ms at 1 倍); else 1. One look counts at most a second: a page that was asleep wakes with hours on the clock.
@@ -98,14 +99,14 @@ export function createTour({ levels, at, go, inTown, toTown, leaving = () => fal
       if (!stopped && hall && at().phase !== 'map') { const missed = await intoHall(hall, until, enterMs); if (missed) stopped = alive() ? missed : 'stopped'; }
       for (const c of stopped ? [] : list) {
         // Which course, to its end; then the course, whose first words name its first movement.
-        still(); say(`Full Class，第 ${done + 1} 堂：${c.name}。`); await rest(sayMs, { until, alive, sleep, here: () => !playing() }); if (!alive()) { stopped = 'stopped'; break; }
-        teach(c);
+        at1(done + 1, list.length); still(); say(`Full Class，第 ${done + 1} 堂：${c.name}。`); await rest(sayMs, { until, alive, sleep, here: () => !playing() }); if (!alive()) { stopped = 'stopped'; break; }
+        teach(c, list[done + 1] ? `第 ${done + 1} 堂完成，下一堂：${list[done + 1].name}。` : `${list.length} 堂都上完了，休息一下。`);
         stopped = await toItsEnd(c.id, { until, alive, sleep, limit, pauseMs }); if (stopped) break;
         done += 1;
         if (c !== list.at(-1) && inTown()) { stopped = 'left'; break; }
       }
       if (alive()) { run++; on = false; if (!stopped) say(`Full Class 結束，${done} 堂課都上完了，辛苦了！`); }
-      onRuntime('tour', { phase: stopped ? 'yoga-stopped' : 'yoga-done', code: stopped || String(done) });
+      if (my === run || !on) at1(0); onRuntime('tour', { phase: stopped ? 'yoga-stopped' : 'yoga-done', code: stopped || String(done) });
       return { taught: done, of: list.length, stopped };
     },
     /** At once: the run that was on finds out when it wakes, and does nothing further. */
@@ -113,6 +114,6 @@ export function createTour({ levels, at, go, inTown, toTown, leaving = () => fal
     /** 「暫停」 between two courses or levels: she waits there. → false: nothing to wait between now. 「繼續」: goOn(). */
     wait() { if (!on || !resting) return false; held = true; return true; },
     goOn() { const was = on && (held || resting); held = false; /* resting: the next course is coming by itself, 「開始」 is a yes to it */ return was; },
-    get on() { return on; },
+    get on() { return on; }, /** 「第 3／10 堂」 while a Full Class is on; else null. */ get now() { return on ? now : null; },
   };
 }

@@ -271,3 +271,7 @@ test('issue 2625: who is not to raise the arms, and who asks first, is on the li
   else if(turn!==null){turned++;assert.match(by(turn),/先諮詢/,`${l.name} ${px}: turns at ${turn.toFixed(1)} s`);}else panel.dispose();}}finally{globalThis.getComputedStyle=was;}
  assert.ok(up>=6&&turned>=3,`${up} ${turned}`);
 });
+test('issue 2642: on the town map the line is there while it holds what the coach says, and only then', async () => {
+  const css = (await import('node:fs')).readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
+  assert.match(css, /html\[data-play-mode="on"\]\[data-level-phase="map"\] :is\(\.stage-playback,\.stage-hint:not\(\[data-kind="coach"\]\),#stage-hint-values\)/);
+});

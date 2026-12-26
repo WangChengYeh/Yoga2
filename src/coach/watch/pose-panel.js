@@ -152,7 +152,7 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
       const done=compare.finished;if(['stabilizing','matched','correction'].includes(stable.status))over=done; // the next move's hold has begun: the last one's result has been told
       const ended=data.context.frame.complete; // nothing is judged any more: they walk up to the phone to read it
       if(done&&done!==over&&(ended||now-done.at<FINISHED_SHOWN_MS&&['transition','paused'].includes(stable.status)))feedback(finishedText(done,names.get(done.key)),'observed');
-      else if(ended)feedback('今天的練習完成了，可以休息或再練一次。','info');
+      else if(ended)feedback(getFrame().done||'今天的練習完成了，可以休息或再練一次。','info');
       else feedback(compareText(shown.message,shown.status==='correction'||shown.status==='matched'?compared:null),shown.kind);
     },
   });

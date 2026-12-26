@@ -110,7 +110,7 @@ export function createLessonPanel({ document, state, dispatch, onCourseFrame = (
       button.classList.toggle('done', index < frame.index || frame.complete);
     });
     const initial = state.time === 0 && !state.playing;
-    $('phase-label').textContent = frame.complete ? '今天的練習完成了' : initial ? '站立準備' : frame.label;
+    $('phase-label').textContent = frame.complete ? frame.done.split('，')[0] : initial ? '站立準備' : frame.label;
     $('phase-cue').textContent = frame.complete ? `${countWord()}個動作已完成，教練回到站姿。可以重播再看一次。` : initial ? `教練已正面站好，按開始進入${countWord()}個動作的帶練。${SAFETY_LINE}` : frame.cue;
     $('next-lesson').textContent = frame.complete ? `完成 · ${LESSONS.length} / ${LESSONS.length}` : frame.index < LESSONS.length - 1 ? `下一個：${LESSONS[frame.index + 1].name}` : '最後一個動作，慢慢收回。';
     afterTime(frame);

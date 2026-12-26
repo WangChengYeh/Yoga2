@@ -74,7 +74,7 @@ export function setupHintDisplay({getCoachLine=()=>'' /* #1585: what the coach j
   const frame=getFrame(),playing=isPlaying(),before=!frame.complete&&!playing&&!(frame.index>0||frame.localTime>0);
   // From the second visit on the camera opens by itself, and 「主要關節已入鏡」, or why it does not open, took the line from who should ask a doctor first.
   safeAt=before&&isReady()?safeAt??now():null;const hint=before&&(safeAt===null||now()-safeAt<SAFETY_MS)?null:getHint();
-  const fallback=frame.complete?'今天的練習完成了，可以休息或再練一次。':!playing?(frame.index>0||frame.localTime>0?'準備好時按繼續，跟著教練練習。':SAFETY_LINE):frame.cue;
+  const fallback=frame.complete?frame.done||'今天的練習完成了，可以休息或再練一次。':!playing?(frame.index>0||frame.localTime>0?'準備好時按繼續，跟著教練練習。':SAFETY_LINE):frame.cue;
   const said=String(getCoachLine()||'');const lines=getCoachLines();if(said!==lastSaid||lines!==lastLines){lastSaid=said;lastLines=lines;saidAt=now();}
   // What she said before the course began (「好，走去第 1 關：瑜伽館。」, 「好，走回瑜伽館。」: the walk is over) stood on over the first movement's own words, its whole first step.
   if(playing&&!ran&&frame.index===0&&frame.localTime<1)began=now();ran=playing;

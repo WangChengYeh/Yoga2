@@ -210,3 +210,10 @@ test('issue 2030: Yoga: 「開始」 said while the next course is announced is 
   await tour.yoga({ pauseMs: 7, sayMs: 1, sleep: async ms => { if (over) { over -= 1; if (ms !== 7) assert.equal(tour.goOn(), false, 'in a course it is the course\'s'); } if (ms === 7) asked = tour.goOn(); } });
   assert.equal(asked, true); assert.deepEqual(log.filter(t => /^c/.test(t)), ['c1', 'c2']); assert.equal(tour.goOn(), false);
 });
+test('issue 2643: Full Class: a course done says which comes next, not that the day is done, and the bar says which of how many; one course by itself as ever', async () => {
+  const { createTour } = await import('../src/flow/tour.js'), courses = [{ id: 'b1', name: '基本課程一' }, { id: 'b2', name: '基本課程二' }], told = [], seen = []; let ticks = 0;
+  const tour = createTour({ levels: () => [], at: () => ({}), go() {}, inTown: () => false, toTown() {}, dispatch() {}, speaking: () => false, say() {}, onRuntime() {}, changed: () => seen.push(tour.now), courses: () => courses, teach: (c, done) => { told.push(done); ticks = 0; }, taught: () => ++ticks > 8 });
+  await tour.yoga({ sleep: async () => {} }); assert.deepEqual(told, ['第 1 堂完成，下一堂：基本課程二。', '2 堂都上完了，休息一下。']); assert.deepEqual(seen, ['第 1／2 堂', '第 2／2 堂', null]); assert.equal(tour.now, null);
+  const { useCourse, courseFrame, COURSE } = await import('../src/coach/lesson/course.js'), end = () => courseFrame(1e6); assert.equal(end().complete, true); assert.match(end().done, /今天的練習完成了/);
+  try { useCourse({ id: 'yoga:b1', name: 'x', lessons: [...COURSE.lessons], done: told[0] }); assert.equal(end().done, told[0]); } finally { useCourse(null); }
+});
