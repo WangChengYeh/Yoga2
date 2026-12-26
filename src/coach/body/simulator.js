@@ -7,8 +7,7 @@
 //      joint's turning force against what it can hold, squared). Resting on many parts lets the bones carry, not the muscles.
 //   3. What each joint holds: the turning force (N·m) of the weight beyond the joint and the floor's pushes beyond it.
 //   4. Which muscles hold it, and how hard: the way the joint is pushed says the muscle group; the strength is the turning force
-//      against what women's muscles there give at most (isometric, per kg of body weight; approximate values from the literature:
-//      Harbo et al. 2012, Eur J Appl Physiol, 178 healthy subjects; knee extensors ≈ 2.2 N·m/kg, PMC8554160). 輕 < 20 %, 中 to 40 %, 重 above.
+//      against what women's muscles there give at most (STRENGTH, where each number's source stands). 輕 < 20 %, 中 to 40 %, 重 above.
 //      A muscle turns its joint only the way it pulls: a knee, elbow or ankle pushed sideways, or a straight elbow pushed straighter,
 //      is held by its bones and ligaments; a hip or the waist pushed two ways at once has a muscle group for each.
 //   5. (#1498 「肌肉的力量模型？」, the person chose A + B + E) A: what a muscle gives depends on its joint's angle (BY_ANGLE);
@@ -32,11 +31,11 @@ const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a
 const len = (a) => Math.hypot(...a), unit = (a) => { const l = len(a) || 1; return mul(a, 1 / l); };
 const angle = (a, b) => Math.acos(Math.max(-1, Math.min(1, dot(unit(a), unit(b)))));
 
-// The table's shares add up to .94: each part's here is of all of her, so that the parts weigh what the floor carries.
+// The table's rounded shares add up to .9999: each part's here is of all of her, so that the parts weigh what the floor carries.
 const ALL = BODY_MASS.reduce((sum, [, , share]) => sum + share, 0);
 /** Each segment's centre (m) and its share of her weight (all of them: 1). */
 export function centres(positions) {
-  return BODY_MASS.map(([a, b, share]) => { const p = positions(a); return { name: partName(a), share: share / ALL, at: b ? mul(add(p, positions(b)), .5) : p }; });
+  return BODY_MASS.map(([a, b, share, along]) => { const p = positions(a); return { name: partName(a), share: share / ALL, at: b ? add(p, mul(sub(positions(b), p), along)) : p }; });
 }
 /** Her centre of mass. */
 export function massCentre(positions) {
@@ -125,9 +124,12 @@ export function jointAngles(P) {
 // Her shin to her foot as she stands (the rig's ankle to the ball of the foot), so ankle reads 0 standing; her chest to her pelvis.
 const ANKLE_REST = 108, TRUNK_REST = -5;
 
-/** Women's isometric strength at most, N·m per kg of body weight (approximate; see the top). */
-export const STRENGTH = Object.freeze({ 小腿後側: 1.4, 脛前肌: .45, 股四頭肌: 2.2, 腿後肌群: 1.04, 臀大肌: 2.0, 髂腰肌: 1.6, 臀中肌: 1.2, 內收肌: 1.2,
-  豎脊肌: 2.6, 腹直肌: 1.7, 腹斜肌: 1.6, 三角肌前束: .65, 背闊肌: .8, 三角肌中束: .6, 胸大肌: .9, 肱三頭肌: .5, 肱二頭肌: .6, 前臂屈肌: .15, 前臂伸肌: .15, 頸後肌群: .35, 頸前肌群: .25 });
+/** Women's isometric strength at most, N·m per kg of body weight, and where each number is from.
+ *  Measured: 股四頭肌 (about 2.2, PMC8554160); 臀中肌 (all that move the thigh out; 1.28 lying on the side, Daun and Kibele 2019, PMC6405087, and 86 N·m at 59 kg = 1.45,
+ *  Whiler et al. 2017, PMC5963550: with BY_ANGLE 1.33 at the leg straight down); 內收肌 (1.18, Daun and Kibele); 前臂屈肌 and 前臂伸肌 (8.2 and 6.3 N·m at 64 kg, Decostre et al. 2015, PMC4322806).
+ *  ESTIMATES, chosen beside the sizes such tests give, with no table read for them: all the others. */
+export const STRENGTH = Object.freeze({ 小腿後側: 1.4, 脛前肌: .45, 股四頭肌: 2.2, 腿後肌群: 1.04, 臀大肌: 2.0, 髂腰肌: 1.6, 臀中肌: 1.4, 內收肌: 1.2,
+  豎脊肌: 2.6, 腹直肌: 1.7, 腹斜肌: 1.6, 三角肌前束: .65, 背闊肌: .8, 三角肌中束: .6, 胸大肌: .9, 肱三頭肌: .5, 肱二頭肌: .6, 前臂屈肌: .13, 前臂伸肌: .1, 頸後肌群: .35, 頸前肌群: .25 });
 /** How far from the joint each muscle group pulls (m, roughly; textbook moment arms): its pull is the turning force over it,
  *  and that pull presses the joint together (#1498 「膝蓋受力？」). */
 export const PULL_ARM = Object.freeze({ 小腿後側: .05, 脛前肌: .04, 股四頭肌: .045, 腿後肌群: .03, 臀大肌: .06, 髂腰肌: .05, 臀中肌: .05, 內收肌: .05,
@@ -191,7 +193,7 @@ function shoulder(out, bend, nm) {
 export const level = (percent) => (percent < 20 ? '輕' : percent < 40 ? '中' : '重');
 
 // What each joint can hold at most, N·m per kg of body weight (its strongest way, roughly; for sharing the floor's pushes).
-const HOLD = { ankle: 1.4, hinge: 2.0, hip: 1.8, wrist: .3, shoulder: .7, trunk: 2.2, neck: .3 };
+const HOLD = { ankle: 1.4, hinge: 2.0, hip: 1.8, wrist: .1 /* the weaker of its two muscle groups (STRENGTH): with more, the push stayed at the wrist and the forearm came first in 下犬式 (issue 2633) */, shoulder: .7, trunk: 2.2, neck: .3 };
 const holdOf = (j) => (j.kind === 'hinge' && j.joint.endsWith('肘') ? .55 : HOLD[j.kind]);
 
 // Least squares with every unknown ≥ 0 (Lawson and Hanson): rows [a, d] for a·u ≈ d. One unknown at a time is let in, the one that
@@ -233,6 +235,17 @@ const FACES = .06;
 /** The middle of a hip joint. A model's thighs turn 22 cm apart (Luna, 阿中); a person's hip joints are about 18 cm apart, and the standing leg's work is as that distance (issue 2060). */
 const HIP_IN = .2;
 function hipCentre(positions, s) { const mine = positions(`${s}UpLeg`), other = positions(`${s === 'Left' ? 'Right' : 'Left'}UpLeg`); return mine.map((x, i) => x + (other[i] - x) * HIP_IN / 2); }
+
+/** A hip she stands on alone rests in part on its own tissue. The turning force is that of people (Wang et al. 2013, .97 N·m/kg in 樹式), over half of what the muscles give at most; yet their
+ *  臀中肌 works at 11.5 % (Lehecka et al. 2021, PMC8168988, who think their hips leant on it), 20 % standing on one leg (Krause et al. 2009) or 25 % (older people, Wang). How much the
+ *  tissue takes was not measured: this share is an ESTIMATE, which brings 樹式 to 中. It comes in as the other foot gives up its load. */
+export const HIP_RESTS = .55;
+const alone = (own, other) => { const x = Math.max(0, Math.min(1, ((own - other) / (own + other || 1) - .5) / .4)); return own + other ? x * x * (3 - 2 * x) : 0; };
+/** The way a palm faces: across the hand from its little finger to its forefinger, and along it. A model without those bones: down, as on the mat. */
+function palmWay(P, hand, way) {
+  let across; try { across = sub(P(`${hand}Index1`), P(`${hand}Pinky1`)); } catch { return [0, -1, 0]; }
+  return unit(mul(cross(way, across), hand.startsWith('Left') ? 1 : -1));
+}
 
 /** The floor's pushes (N, kg, % of her weight) and every joint's turning force, the muscle group holding it and how hard.
  *  unbalanced: how far (m, seen from above) the pushes' centre lies from her weight's; carried: the pushes against her weight;
@@ -278,7 +291,7 @@ export function solve(positions, { weightKg = 55, floor = 0 } = {}) {
   const joints = per.map(({ j, J, t }) => {
     const held = on.reduce((s, x, k) => (j.parts.includes(x.bone) ? add(s, cross(sub(x.at, J), push[k])) : s), t), nm = len(held), E = P(j.end);
     // Which way the muscles must turn the part beyond, and how much of it is theirs: turns = [[muscle, N·m]], the harder first.
-    const turn = mul(held, -1), way = sub(E, J), i = sideOf(j.joint), straight = (a, b) => cross(unit(a), unit(b)); let turns;
+    const turn = mul(held, -1), way = sub(E, J), i = sideOf(j.joint), straight = (a, b) => cross(unit(a), unit(b)); let turns, eased = 0;
     if (j.kind === 'hinge') {
       // About the hinge alone. A bent joint's hinge stands square to the bend; a straight knee's, square to the shin and the foot.
       const from = sub(J, P(j.from)), knee = j.joint.endsWith('膝'), foot = knee && sub(P(j.end.replace('Foot', 'ToeBase')), E);
@@ -287,13 +300,14 @@ export function solve(positions, { weightKg = 55, floor = 0 } = {}) {
     } else if (j.kind === 'ankle') {
       const push = dot(held, unit(cross(way, sub(J, P(j.from))))); turns = [[push > 0 ? '脛前肌' : '小腿後側', Math.abs(push)]];
     } else if (j.kind === 'wrist') {
-      const before = angle(sub(P(j.from), J), way), opens = angle(sub(P(j.from), J), add(way, mul(unit(cross(turn, way)), 1e-3))) > before;
-      turns = [[opens ? '前臂伸肌' : '前臂屈肌', nm]];
+      turns = [[dot(turn, cross(way, palmWay(P, j.at, way))) > 0 ? '前臂屈肌' : '前臂伸肌', nm]];
     } else if (j.kind === 'hip') {
       // About the thigh's own two ways: out or in, and forward or back; what is left turns the thigh about its own length. Its front is where the
       // knee and the foot face, not where the pelvis does: a leg turned out and to the side (三角式, 戰士二式) is bent at the hip, and the muscles behind it hold her.
       const thigh = unit(way), foot = P(`${j.s}Foot`), shin = sub(foot, E), faces = add(straight(sub(E, P(j.at)), shin) /* the bone's own way, not from hipCentre: a straight leg looked bent sideways */, mul(straight(sub(P(`${j.s}ToeBase`), foot), shin), .3)), knee = unit(add(faces, mul(hipsLeft, Math.max(0, FACES - len(faces))))), outward = unit(cross(thigh, knee)), forward = cross(thigh, outward), out = dot(turn, outward) * (j.s === 'Right' ? -1 : 1), bend = dot(turn, forward);
+      const legLoad = (s) => on.reduce((n, x, k) => (x.bone.startsWith(s) && /Foot|ToeBase|Leg/.test(x.bone) ? n + F[k] : n), 0);
       turns = [[out > 0 ? '臀中肌' : '內收肌', Math.abs(out)], [bend > 0 ? '髂腰肌' : '臀大肌', Math.abs(bend)]];
+      if (out > 0) eased = HIP_RESTS * alone(legLoad(j.s), legLoad(j.s === 'Left' ? 'Right' : 'Left')) * (total ? legLoad(j.s) / total : 0);
     } else if (j.kind === 'trunk') {
       // About the left–right axis (the trunk stands up, so the same bend is the other sign), and sideways: the obliques of the side
       // that is pulled long hold her. The trunk's tissues (E): hanging forward or sideways they carry a part, bent back she holds against them.
@@ -318,7 +332,7 @@ export function solve(positions, { weightKg = 55, floor = 0 } = {}) {
     on.forEach((x, k) => { if (j.parts.includes(x.bone)) through = add(through, push[k]); });
     const pull = turns.reduce((s, [muscle, t]) => s + t * (1 - rests) / PULL_ARM[muscle], 0), kg = (len(through) + pull) / G;
     return turns.map(([muscle, turned, side = '']) => {
-      const percent = 100 * turned * (1 - rests) / (STRENGTH[muscle] * weightKg * byAngle(muscle, ang, i));
+      const percent = 100 * turned * (1 - rests) * (muscle === '臀中肌' ? 1 - eased : 1) / (STRENGTH[muscle] * weightKg * byAngle(muscle, ang, i));
       return { joint: side + j.joint, nm: turned, muscle, percent, level: level(percent), kg, times: kg / weightKg };
     });
   }).flat();
