@@ -75,7 +75,7 @@ self.onmessage=async({data})=>{
     self.postMessage({type:'error',stage,code:aiErrorCode(error,stage,resource),error:aiErrorDetail(error),resource});
    }
   }else if(data.type==='ask'&&engine){
-   resource=null;redactions=(data.messages||[]).flatMap(m=>[m.content,String(m.content||'').split('使用者問題：')[1]]).filter(Boolean);enter('inference');
+   resource=null;redactions=(data.messages||[]).flatMap(m=>[m.content,/他現在說：「([\s\S]*)」\n/.exec(String(m.content||''))?.[1] /* what the person said, by itself (coach/talk/local-ai.js theirWords): kept out of an error's words */]).filter(Boolean);enter('inference');
    const run=async()=>{
     if(cancelledInference.delete(data.id)){self.postMessage({type:'inference-done',id:data.id});return;}
     activeInference=data.id;let finished=false;sendMemory();
