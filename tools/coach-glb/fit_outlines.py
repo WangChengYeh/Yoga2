@@ -10,6 +10,7 @@ back only, so the front view keeps its width; it may not move the cheeks or bend
 light from the side: render_views.mjs draws that too). Needs avatar_001's body3d package (facemesh)."""
 import sys, os, json, argparse, numpy as np, cv2
 import glb_edit as E                                        # its path to avatar_001's body3d
+from luna_mouth import points
 from outlines import figure, lay, head_box
 from scipy.spatial import cKDTree
 from scipy.ndimage import gaussian_filter1d
@@ -19,8 +20,8 @@ ap.add_argument('--sigma', type=float, default=.016, help='how far each centre r
 ap.add_argument('--top', type=float, default=1.44, help='nothing above this height moves, m'); ap.add_argument('--bend', type=float, default=1, help='how strongly bending the skin is held back')
 O = ap.parse_args(); G45, G90, OUT = O.pic45, O.pic90, O.out; SIG, LAM = O.sigma, O.ridge
 g=E.Glb(O.glb)
-pr=[E.prim(g,n) for n in ('Head','Body')]; Ps=[g.acc(p['attributes']['POSITION']).astype(float) for p in pr]; Is=[g.acc(p['indices']).astype(int).reshape(-1,3) for p in pr]
-P0=np.vstack(Ps); I0=np.vstack([Is[0],Is[1]+len(Ps[0])]); keep=(P0[:,1]>1.3)&(P0[:,1]<1.6)&(np.abs(P0[:,0])<.12)
+pr=E.jaw_surfaces(g); Ps=[(points(g,p) if len(pr)>2 else g.acc(p['attributes']['POSITION'])).astype(float) for p in pr]; Is=[g.acc(p['indices']).astype(int).reshape(-1,3) for p in pr]  # the skin glb_edit --shape-field moves, her mouth closed as the pictures show her
+P0=np.vstack(Ps); I0=np.vstack([i+o for i,o in zip(Is,np.cumsum([0]+[len(q) for q in Ps]))]); keep=(P0[:,1]>1.3)&(P0[:,1]<1.6)&(np.abs(P0[:,0])<.12)
 I0=I0[keep[I0].all(1)]
 VIEW={'45':np.array([.70710678,0,.70710678]),'90':np.array([0,0,1.])}   # what the picture's right is; the camera's height is 1.55
 proj=lambda X,r: np.c_[450+3000*(X@r),600-3000*(X[:,1]-1.55)]

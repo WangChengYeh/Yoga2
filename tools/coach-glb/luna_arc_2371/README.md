@@ -16,7 +16,7 @@ for v in first second; do
   python3 "$d/curve.py" "$w/From2480.glb" "$w/$v.glb"
 done
 cmp "$w/first.glb" "$w/second.glb"
-cmp "$w/first.glb" public/models/luna-v2.glb
+echo "c4e761cb27cf9e3670861bbc58498c22871b95c5b4f790dac02b594730eccd09  $w/first.glb" | shasum -a 256 -c   # 這一步當時做出來的，不是現在 App 裡的
 for script in "$d/rest.py" "$old/measure.py" "$old/cheek_states.py" "$old/verify_curve.py"; do
   python3 "$script" "$w/From2480.glb" "$w/first.glb"
 done

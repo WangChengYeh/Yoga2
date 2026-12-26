@@ -13,7 +13,7 @@ for n in 1 2; do
 done
 sha256sum /tmp/luna-[12].glb
 cmp /tmp/luna-1.glb /tmp/luna-2.glb
-cmp /tmp/luna-1.glb public/models/luna-v2.glb
+echo "4deea48a70d887dade70fb884bc6b8717343dabb80da1b3373f1604a298ea12a  /tmp/luna-1.glb" | shasum -a 256 -c   # 這一步當時做出來的，不是現在 App 裡的
 ```
 
 The expected digest is `4deea48a70d887dade70fb884bc6b8717343dabb80da1b3373f1604a298ea12a`. The source manifest also records where the edit goes in the full pipeline from the author's original avatar. The commands above reproduce the shipped-file route.
