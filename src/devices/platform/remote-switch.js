@@ -25,8 +25,12 @@ export const introduction = ({ address, key, certificate }) => `你可以操作�
 const FILE = '~/.yoga2-phone.pem';
 const trusting = ({ address, key, certificate }) => `連線是 HTTPS，憑證是手機自己做的，每台電腦存一次就好。只給這條連線用：不要裝進系統，也不要關掉憑證檢查。\n在終端機貼上，存成檔案：\ncat > ${FILE} <<'END'\n${certificate.trim()}\nEND\n\nClaude Code 再貼這兩行（以前加過 yoga 的，先跑 claude mcp remove yoga）：\nclaude mcp add --transport http yoga ${address}/mcp --header "Authorization: Bearer ${key}"\nNODE_EXTRA_CA_CERTS=${FILE} claude\n\n別的程式：curl 加 --cacert ${FILE}；Node 的程式啟動時一樣加 NODE_EXTRA_CA_CERTS。`;
 
+/** 「讓 AI 操作」 was on as the app was closed, and this is not the page of another course: the camera and the microphone begin shut, before anything asks for them (issue 2774). */
+export const LEFT_ON = 'yoga2.remote.left-on', SHUT = 'yoga2.remote.shut';
+export const leftOn = (win = globalThis.window) => { try { return Boolean(remoteNative(win)) && win.localStorage.getItem(LEFT_ON) === 'on' && win.sessionStorage.getItem(SHUT) !== 'yes'; } catch { return false; } };
+export const NOT_SHUT = '相機或麥克風關不掉，所以先不打開。請重新開啟 App 再試。';
 const NO_PLACE = '手機沒有連上 Wi-Fi，AI 連不進來。連上後再打開選單，就會有位置。';
-export function setupRemoteSwitch({ document, ask = remoteNative(document.defaultView), copy = copyText, consent = askConsent, onState = () => {}, onRuntime = () => {} }) {
+export function setupRemoteSwitch({ document, ask = remoteNative(document.defaultView), copy = copyText, consent = askConsent, before = async () => true /* the camera and the microphone are shut first: was it done? */, onState = () => {}, onRuntime = () => {} }) {
   const card = el(document, 'remote-control'); if (!card || !ask) return null;
   const $ = id => el(document, id); let now = { on: false }, seen = false;
   const show = () => {
@@ -43,7 +47,7 @@ export function setupRemoteSwitch({ document, ask = remoteNative(document.defaul
     try { now = await ask(what, typed) || { on: false }; } catch { there = false; if (what !== 'new-key') now = { on: false, problem: '打不開，請重新開啟 App 再試。' }; /* else the one before still opens it (issue 2439) */ }
     if (what !== 'look') onRuntime('remote', { phase: now.on ? 'on' : 'off', code: what }); show(); onState(Boolean(now.on)); return there && Boolean(now.key) && now.key !== key;
   };
-  $('remote-toggle').addEventListener('change', async () => { seen = false; if (!$('remote-toggle').checked) return tell('off'); $('remote-toggle').checked = false; if (await consent(document)) await tell('on', AGREED); });
+  $('remote-toggle').addEventListener('change', async () => { seen = false; if (!$('remote-toggle').checked) return tell('off'); $('remote-toggle').checked = false; if (!await consent(document)) return; if (await before()) await tell('on', AGREED); else { now = { ...now, problem: NOT_SHUT }; show(); } });
   $('remote-key-show').addEventListener('click', () => { seen = !seen; show(); });
   $('remote-key-new').addEventListener('click', () => { seen = false; void tell('new-key').then(changed => { $('remote-status').textContent = changed ? '換了一把 key，舊的不能用了。' : 'key 沒有換成，舊的還能用。再按一次，或重新開啟 App。'; }); });
   $('remote-copy').addEventListener('click', async () => { await tell('look'); if (!now.address) return; /* the Wi-Fi went meanwhile: the line says so */ const done = await copy(introduction(now)); $('remote-status').textContent = done === false ? '沒複製成，請按「看 key」自己抄。' : '複製好了，貼給你的 AI。裡面有 key，只給你信任的。'; });

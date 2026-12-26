@@ -43,7 +43,7 @@ const stubs = {
       public TextToSpeech(android.content.Context c, OnInitListener l) { made.add(this); } public TextToSpeech(android.content.Context c, OnInitListener l, String engine) { this(c, l); }
       public int isLanguageAvailable(Locale l) { return 1; } public int setLanguage(Locale l) { return 1; } public List<EngineInfo> getEngines() { return List.of(); } public String getDefaultEngine() { return ""; } public Set<Voice> getVoices() { return Set.of(); }
       public int setOnUtteranceProgressListener(UtteranceProgressListener l) { listener = l; return 0; } public int setAudioAttributes(android.media.AudioAttributes a) { return 0; } public int setVoice(Voice v) { return 0; } public int setPitch(float p) { return 0; } public int setSpeechRate(float r) { return 0; }
-      public int speak(CharSequence t, int q, android.os.Bundle b, String id) { return 0; } public int stop() { return 0; } public void shutdown() { } }`,
+      public int speak(CharSequence t, int q, android.os.Bundle b, String id) { return 0; } public int stop() { return 0; } public Voice getVoice() { return null; } public void shutdown() { } }`,
   'android.webkit.WebView': 'public class WebView { public void evaluateJavascript(String js, Object then) { } }',
   'android.webkit.JavascriptInterface': 'public @interface JavascriptInterface { }',
   'org.json.JSONObject': 'public class JSONObject { public JSONObject put(String k, Object v) { return this; } }',

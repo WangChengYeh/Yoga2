@@ -39,13 +39,14 @@ ios/package.sh --store --own --team TEAMID    # 自己用的 TestFlight：多了
 ## 三、App Store Connect 的表單
 
 - **隱私權政策**：要填在 App Store Connect，App 裡面也要容易找到（[審查準則](https://developer.apple.com/app-store/review/guidelines/) 5.1.1(i)，2026-12-23 查）。App 裡在 ⋯ →「關於與授權」。
-- **App 隱私權**：填四項，每一項都是「App 功能」、不與身分連結、不用於追蹤（ChengYeh 2026-12-27：「照實多填」，#2653）。和 `ios/Yoga2/PrivacyInfo.xcprivacy` 一致。預設什麼都不會傳出去，只有使用者自己開始的兩件事會：
+- **App 隱私權**：填五項，每一項都是「App 功能」、不與身分連結、不用於追蹤（ChengYeh 2026-12-27：「照實多填」，#2653）。和 `ios/Yoga2/PrivacyInfo.xcprivacy` 一致。預設什麼都不會傳出去，只有使用者自己開始的兩件事會：
 
   | 蘋果的項目 | 「回報問題」「回報這句」 | 「讓 AI 操作」（預設關著，同意後才開） |
   |---|---|---|
-  | **照片或影片** | 不送相機畫面 | 使用者自己打開相機後，他連上的 AI 可以拿相機畫面；每拿一張，螢幕顯示「外部 AI 正在看相機」 |
-  | **其他使用者內容** | 人寫的一行說明、一張 App 畫面的螢幕照（不含相機畫面）；「回報這句」只送 AI 的那一句回答，不送人說的話（#1659） | 說過的話（辨識出來的字，不是錄音） |
+  | **照片或影片** | 不送相機畫面 | 打開時，相機和麥克風先關掉；使用者在同意畫面按「同意」、打開相機後，他連上的 AI 可以拿相機畫面；每拿一張，螢幕顯示「外部 AI 正在看相機」 |
+  | **其他使用者內容** | 人寫的一行說明、一張 App 畫面的螢幕照（不含相機畫面）；「回報這句」只送 AI 的那一句回答，不送人說的話（#1659） | 說過的話（辨識出來的字，不是錄音）；使用者自己匯入的教練（GLB）和課程包，連上的 AI 可以拿到、也可以更換 |
   | **健身** | 紀錄裡最近約兩分鐘的身體關節位置（每秒一次，不是影像）和上課進度（#2404） | 姿勢和上課紀錄 |
+  | **產品互動** | 紀錄裡按過的按鈕、上課到哪裡 | 上課紀錄 |
   | **其他診斷資料** | 執行紀錄、版本、裝置類型、效能紀錄 | App 的設定和狀態 |
 
   回報送到開發者的主機，再公開放到 GitHub 的 Issue，按第一次先說會公開。「讓 AI 操作」直接給使用者自己連上的 AI，開發者收不到；蘋果沒有寫明這種要不要填，所以照嚴的填。App 版沒有造型、建築、寵物的上傳（`src/flow/custom.js`）。
@@ -79,8 +80,8 @@ ios/package.sh --store --own --team TEAMID    # 自己用的 TestFlight：多了
 
   No account is needed. The 3D town, the lessons, the shows, the camera's pose estimate and the AI all run on the device; the app downloads no code. Only two things are ever sent to us, each only when the person presses it: "Report a problem" (the diagnostics, which hold the body's joint positions of about the last two minutes when the camera was on, as numbers and never as images; a line the person writes and one screen picture of the app, never the camera) and "Report this answer" (one AI answer only, never what the person said; the first tap says it will be public, a second tap sends). Both go to the developer's server, which posts them as a public GitHub issue.
   The person can import their own coach model (GLB) and course pack (JSON) from the device and export them; they stay on the device, are never sent to a server, and a course pack is data only (no code is run from it).
-  Tap the map button at the top right, then a building, to enter a level. The camera is optional: it estimates the person's pose on the device, and no picture leaves it unless the person turns on "Let an AI operate the app" and agrees (below).
-  "讓 AI 操作" (Let an AI operate the app) is off by default. To see it: ⋯ menu → 語音與 AI → AI 模式 (AI mode) → choose "讓 Claude 或 ChatGPT 操作（MCP）"; the switch then appears below. Each time it is turned on the app first says that all of its information, the camera image included, goes to the outside AI the person connects, and opens nothing until they agree. It then answers HTTPS requests from the same Wi-Fi only (with a certificate the phone makes itself), and only with the key shown there (GET /agent.md lists every command). It can take down and replace the coach model and the course packs that the person imported into this app, as the consent screen says; it reaches no other file on the phone. It cannot turn the camera on (it can only ask, and the person taps), and it stops when the app leaves the screen. Nothing of it goes to our server.
+  Tap the map button at the top right, then a building, to enter a level. The app asks for the camera and the microphone, with the system's own prompts, when it is first opened: comparing the person's pose with the coach's, and hands-free voice control from two metres away, are what the lessons are built on. Either can be refused; it then stays off with its button crossed out, the app does not ask again until the person taps that button, and every lesson still works. The camera is optional: it estimates the person's pose on the device, and no picture leaves it unless the person turns on "Let an AI operate the app" and agrees (below).
+  "讓 AI 操作" (Let an AI operate the app) is off by default. To see it: ⋯ menu → 語音與 AI → AI 模式 (AI mode) → choose "讓 Claude 或 ChatGPT 操作（MCP）"; the switch then appears below. Each time it is turned on the app first says that all of its information, the camera image included, goes to the outside AI the person connects, and opens nothing until they agree. It then answers HTTPS requests from the same Wi-Fi only (with a certificate the phone makes itself), and only with the key shown there (GET /agent.md lists every command). It can take down and replace the coach model and the course packs that the person imported into this app, as the consent screen says; it reaches no other file on the phone. Turning the switch on shuts both the camera and the microphone first. After that each opens only when the person taps its own button and then agrees on a screen that says what the AI will receive; the AI cannot open either or bring up that screen, and each camera picture it takes is marked on the screen. It stops when the app leaves the screen. Nothing of it goes to our server.
   Voice control uses iOS speech recognition (Traditional Chinese), on the device where the phone supports it; otherwise Apple's own speech service handles it, and we never receive the sound. The on-device AI uses Apple Intelligence where available; otherwise "Allow AI model download" under 語音與 AI (the ⋯ menu) downloads an open model (about 2.6 GB of data, no code); the app works without it.
 
 ## 五、截圖

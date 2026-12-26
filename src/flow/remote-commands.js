@@ -51,10 +51,10 @@ const GROUPS = [
   ['聲音、麥克風、相機和 App 自己的 AI', [
     ['set_sound', 'App 的聲音開或關，兩種分開：coach 教練說話，music 音樂和音效；all 兩種一起。關掉教練說話時，say 只寫在畫面上。App 的聲音會和別的 App 一起出來，不會切斷通話。現在開著沒，看 get_state 的 sound。連線結束會還原。', takes({ part: { type: 'string', enum: ['coach', 'music', 'all'] }, on: { type: 'boolean' } })],
     ['restart_sound', '使用者說「沒聲音」「聽不到」「音樂不見了」時，可以主動用：重新啟動音樂和教練的聲音。不動使用者的開關，不切斷通話。回答會說清楚：正在播、現在沒有要放的音樂、使用者自己關了、別的 App 在通話，或要請使用者點一下畫面。', none],
-    ['set_microphone', 'App 的麥克風開或關。你一連上，App 的麥克風就先關著（你在聽使用者說話，不用兩邊都聽）；要 App 自己聽，才打開。別的 App 正在通話時開不了：通話優先。相機關著時也開不了。連線結束會還原。', takes({ on: { type: 'boolean' } })],
+    ['set_microphone', 'App 的麥克風。使用者讓你進來時，App 的麥克風和相機就關掉了。關（on: false）馬上關；開（on: true）只能請：教練請使用者自己按麥克風圖、再按「同意」，不會跳出視窗，你不能代按；看 get_state 的 microphone_on。相機關著時要先開相機（App 要看得到嘴巴在動才會聽）。別的 App 正在通話時開不了：通話優先。', takes({ on: { type: 'boolean' } })],
     ['set_local_ai', 'App 自己的 AI（在手機上跑的小模型）開或關。你在當教練的助手時可以關掉，讓手機涼一點、只有你回答。連線結束會還原。', takes({ on: { type: 'boolean' } })],
     ['camera_off', '關掉相機。', none],
-    ['ask_camera_on', '請使用者打開相機：手機上跳出確認，使用者按了才開。你不能代按；結果用 get_answer 看。', none],
+    ['ask_camera_on', '請使用者打開相機（他讓你進來時就關掉了）：教練請他自己按相機圖、再按「同意」，不會跳出視窗。你不能代按；看 get_state 的 camera_on。', none],
   ]],
   ['上課', [
     ['start_lesson', '回瑜伽館開始一堂課。course：課程的 id，不寫是現在這一堂；number：從第幾個動作開始，不寫是第 1 個。換到別的課程時頁面會重新載入，約 5 到 20 秒後 get_state 才有回答。', takes({ course: { type: 'string' }, number: { type: 'integer', minimum: 1, maximum: 99 } }, [])],
@@ -79,7 +79,7 @@ const GROUPS = [
     ['camera_to', '把鏡頭放到指定的位置，沒寫的不變。turn：繞著她的角度，0 正面、90 她的左邊、180 背面、-90 她的右邊；up：比她的眼睛高幾度，0 平視，負的是從下往上拍；distance：離她的眼睛幾公尺。碰到牆或地面會停在前面。', takes({ turn: { type: 'number', minimum: -180, maximum: 180 }, up: { type: 'number', minimum: -80, maximum: 89 }, distance: { type: 'number', minimum: .3, maximum: 400 } }, [])],
   ]],
   ['只有使用者能按的：你準備，他確認', [
-    ['get_answer', '你上次請使用者確認的事（ask_camera_on、ask_remove）怎麼了。state：waiting 還在等、yes 按了、no 不要、gone 連線斷過、failed 按了但沒做成；says 是結果。', none],
+    ['get_answer', '你上次請使用者確認的事（ask_remove）怎麼了。state：waiting 還在等、yes 按了、no 不要、gone 連線斷過、failed 按了但沒做成；says 是結果。', none],
     ['get_my_things', '使用者自己加的東西：寵物（pet）、造型（outfit）、房子（building），各自從 1 編號，有名字。', none],
     ['ask_remove', '請使用者拿掉一個自己加的東西：手機上寫清楚是哪一個、會怎樣，使用者按了才拿掉。kind 和 number 用 get_my_things 的。你不能代按；結果用 get_answer 看。', takes({ kind: { type: 'string', enum: THING_KINDS }, number: { type: 'integer', minimum: 1, maximum: 999 } })],
   ]],
@@ -195,7 +195,7 @@ export function createRemoteCommands(app, { pause = ms => new Promise(done => se
     get_talk: ({ since }) => did('', app.talk(since)),
     get_context({ since, next }) { const page = app.context({ since, next }); return page ? did(page.next ? `第 ${page.page} 頁，共 ${page.pages} 頁。下一頁：get_context {"next":"${page.next}"}` : '', page) : { ok: false, why: 'arguments', error: '沒有這一頁，或太久了。不寫 next，重新拿一次。' }; },
     set_microphone: ({ on }) => said(app.microphone(on)), set_sound: ({ part, on }) => said(app.sound(part, on)), restart_sound: async () => { const r = await app.restartSound(); return r.ok ? did(r.text, r.data) : no(r.error); }, set_local_ai: ({ on }) => said(app.localAI(on)), camera_off: () => said(app.cameraOff()),
-    ask_camera_on: () => asked(app.askCamera()), ask_remove: ({ kind, number }) => asked(app.things.askRemove(kind, number)), get_my_things: () => did('', app.things.list()),
+    ask_camera_on: () => said(app.askCamera()), ask_remove: ({ kind, number }) => asked(app.things.askRemove(kind, number)), get_my_things: () => did('', app.things.list()),
     get_answer: () => { const a = app.asked(); return a ? did({ waiting: '還在等使用者按。', yes: '使用者按了。', no: '使用者說不要。', gone: '連線斷過，那個問題收掉了，要就再問一次。', failed: '使用者按了，但是沒做成。' }[a.state], a) : no('你還沒請使用者確認過什麼。'); },
     say: ({ text }) => (app.say(text.trim()) === false ? did('教練的聲音關著，只寫在畫面上。') : did('好，教練會說。')),
     start_lesson({ course, number = 1 }) {

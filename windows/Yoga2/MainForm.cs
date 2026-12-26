@@ -72,6 +72,7 @@ public sealed class MainForm : Form
             .Select(n => new { file = n, url = "./local-models/" + Uri.EscapeDataString(n!) }));
         core.Settings.IsGeneralAutofillEnabled = false;
         core.Settings.IsPasswordAutosaveEnabled = false;
+        core.Settings.IsReputationCheckingRequired = false; // the pages are the app's own files: none is asked about at Microsoft
         core.PermissionRequested += (_, e) =>
         {
             bool ours = new Uri(e.Uri).Host == Host;

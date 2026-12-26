@@ -3,7 +3,7 @@
 // app: window.__yoga2Call, and the event app-call when it changes. A web page cannot know: there it is false.
 // The page's own music: 'ambient' plays together with other apps' sounds. Left to itself WebKit takes the sound for a player alone, and the other
 // app stops. Only in an app, where the microphone is the app's: in a browser that word would keep the page from listening.
-const native = w => { const ios = w?.webkit?.messageHandlers?.yoga2Speech, android = w?.Yoga2SoundNative; return ios ? cmd => ios.postMessage({ cmd }) : android?.ask ? cmd => android.ask(cmd) : null; };
+const native = w => { const ios = w?.webkit?.messageHandlers?.yoga2Speech, android = w?.Yoga2SoundNative; return ios ? (cmd, now) => ios.postMessage({ cmd: now ? `${cmd}-now` : cmd }) : android?.ask ? cmd => android.ask(cmd) : null; };
 /** → { call, on(listener) → stop, microphoneOff(), diagnostics } */
 export function createSoundSession({ window: w = globalThis, onRuntime = () => {} } = {}) {
   let call = Boolean(w.__yoga2Call); const listeners = new Set(), ask = native(w);
@@ -15,8 +15,9 @@ export function createSoundSession({ window: w = globalThis, onRuntime = () => {
     /** Another app has a call: its microphone is not ours to take. */
     get call() { return call; },
     on(listener) { listeners.add(listener); return () => listeners.delete(listener); },
-    /** Nobody listens any more: the app gives the microphone back now, not after some quiet seconds. */
-    microphoneOff() { try { ask?.('off'); } catch { /* an older app */ } },
+    /** Nobody listens any more: the app gives the microphone back, not after some quiet seconds. now: the button says off, so not even after her sentence (iPhone;
+     *  Android has let go of it at once anyway). */
+    microphoneOff(now = false) { try { ask?.('off', now); } catch { /* an older app */ } },
     get diagnostics() { return { app: Boolean(ask), call, mixes: w.navigator?.audioSession?.type ?? null }; },
     dispose() { w.removeEventListener?.('app-call', heard); listeners.clear(); },
   };
