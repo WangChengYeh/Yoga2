@@ -109,7 +109,7 @@ export function createCheerMusic({ AudioContextImpl = globalThis.AudioContext ||
   let ctx = null, master = null, playing = null, noise = null, muted = false, held = null;
   function context() {
     if (!shared && !AudioContextImpl) return null;
-    if (!ctx) {
+    if (!ctx || (shared && !playing && ctx !== shared())) { // or the page's clock is another one since (music.js renew)
       // Not navigator.audioSession.type = 'playback' (it would make the silent switch not mute this):
       // on iPhone it is the whole page's audio, and 'playback' stops the microphone.
       ctx = shared ? shared() : new AudioContextImpl();
@@ -118,7 +118,7 @@ export function createCheerMusic({ AudioContextImpl = globalThis.AudioContext ||
       master = ctx.createGain(); master.gain.value = muted ? 0 : volume; master.connect(squash);
       noise = makeNoise(ctx);
     }
-    if (ctx.state === 'suspended') { if (wake) wake(); else ctx.resume().catch(() => {}); }
+    if (!['running', 'closed'].includes(ctx.state)) { if (wake) wake(); else ctx.resume().catch(() => {}); }
     return ctx;
   }
   function stop() {
