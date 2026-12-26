@@ -43,3 +43,14 @@ test('issue 2395: wherever a person is told how to reach the switch, 「AI 模�
   assert.match(read('report-server/cloud_remote.py'), /「AI 模式」，選「讓 Claude 或 ChatGPT 操作（MCP）」/);
   assert.match(read('docs/STORE_IOS.md'), /Only two things are ever sent to us/);
 });
+
+test('issue 2653: the camera pictures an AI can take are declared the same everywhere, and the screen says so each time', () => {
+  const manifest = read('ios/Yoga2/PrivacyInfo.xcprivacy'), types = [...manifest.matchAll(/NSPrivacyCollectedDataType<\/key>\s*<string>NSPrivacyCollectedDataType(\w+)</g)].map(m => m[1]).sort();
+  assert.deepEqual(types, ['Fitness', 'OtherDiagnosticData', 'OtherUserContent', 'PhotosorVideos']);
+  const ios = read('docs/STORE_IOS.md'); assert.match(ios, /填四項/); for (const row of ['照片或影片', '其他使用者內容', '健身', '其他診斷資料']) assert.ok(ios.includes(`| **${row}** |`), row);
+  // ChengYeh: 「在開大語言模型的時候就要說」: the question asked before either way in is opened says it too, the same dialog for both.
+  const asked = read('src/index.html').match(/<dialog id="ai-consent".*?<\/dialog>/s)[0]; for (const words of ['預設關著，不會傳給外部的 AI', '你自己打開相機後，AI 才拿得到', '螢幕都會顯示「外部 AI 正在看相機」']) assert.ok(asked.includes(words), words);
+  for (const f of ['remote-switch', 'cloud-switch']) assert.match(read(`src/devices/platform/${f}.js`), /askConsent/);
+  const mark = '外部 AI 正在看相機'; for (const f of ['privacy.html', 'docs/STORE_IOS.md', 'docs/STORE_ANDROID.md', 'docs/REMOTE.md']) assert.ok(read(f).includes(mark), f);
+  const remote = read('src/flow/remote.js'); assert.match(remote, /camera: \(\) => \{ const image = pictureOf\([^;]*; if \(image\) takes\('相機'\)/); assert.match(remote, /`外部 AI 正在看\$\{what\}`/);
+});
