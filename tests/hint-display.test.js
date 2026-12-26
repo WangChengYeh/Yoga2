@@ -57,10 +57,10 @@ test('口令 and 呼吸 are written on the second line while the lesson plays', 
  const {ALL_LESSONS}=await import('../src/coach/lesson/course.js');
  for(const l of Object.values(ALL_LESSONS))assert.ok(l.breath&&l.breath.length<=30,`${l.name}: 呼吸`);
  const h=harness(),frame=courseFrame(8),values=()=>h.nodes.get('stage-hint-values').textContent;
- h.poll(0);assert.match(values(),/^注意事項：肩、頸有傷，雙手不要舉過頭/);h.poll(5000);assert.match(values(),/^注意事項：高血壓雙手不要高舉，放胸前/);h.poll(10000);assert.match(values(),new RegExp(`呼吸：${frame.lesson.breath}`));assert.doesNotMatch(values(),/口令/);  // no hint: the cue is the first line
- h.set(10300);assert.match(values(),new RegExp(`呼吸：${frame.lesson.breath}`));  // a turn begun is kept to its end
- h.set(15300);assert.match(values(),new RegExp(`口令：${frame.cue}`));assert.doesNotMatch(values(),/呼吸：/);  // with a hint: 口令 and 呼吸 take turns on the one line
- h.set(20300);assert.doesNotMatch(values(),/口令/);
+ h.poll(0);assert.match(values(),/^注意事項：肩頸傷、高血壓：手放胸前，不要舉過頭/);h.poll(5000);assert.match(values(),new RegExp(`呼吸：${frame.lesson.breath}`));assert.doesNotMatch(values(),/口令/);  // no hint: the cue is the first line
+ h.set(5300);assert.match(values(),new RegExp(`呼吸：${frame.lesson.breath}`));  // a turn begun is kept to its end
+ h.set(10300);assert.match(values(),new RegExp(`口令：${frame.cue}`));assert.doesNotMatch(values(),/呼吸：/);  // with a hint: 口令 and 呼吸 take turns on the one line
+ h.set(15300);assert.doesNotMatch(values(),/口令/);
  h.panel.dispose();
 });
 
@@ -202,9 +202,8 @@ test('issue 2150: before a lesson who should ask a doctor first is on the line f
 // 基本課程一's second movement: 「有疑問先諮詢專業人員」 stood between 「肩、頸或背有傷先不要做」 and its other half, and 「或手只舉到肩膀高」 came alone.
 test('issue 2150: on the narrow line 「或…」 comes right after what it is the other way of',async()=>{
  const {ALL_LESSONS}=await import('../src/coach/lesson/course.js');
- assert.deepEqual(cautionsOf(ALL_LESSONS.side.caution),['肩、頸或背有傷先不要做','或手只舉到肩膀高','高血壓雙手不要高舉，放胸前','有疑問先諮詢專業人員。']);let seen=0;
- for(const l of Object.values(ALL_LESSONS)){const said=sentences(l.caution),told=cautionsOf(l.caution);assert.deepEqual([...told].sort(),[...said].sort(),l.name);said.forEach((s,i)=>{if(i&&s.startsWith('或')){seen++;assert.equal(told[told.indexOf(s)-1],said[i-1],l.name);}});}
- assert.ok(seen>0);
+ assert.deepEqual(cautionsOf('有疑問先看說明；肩、頸或背有傷先不要做，或手只舉到肩膀高；膝蓋痛就停。'),['肩、頸或背有傷先不要做','或手只舉到肩膀高','膝蓋痛就停。','有疑問先看說明']);
+ for(const l of Object.values(ALL_LESSONS)){const said=sentences(l.caution),told=cautionsOf(l.caution);assert.deepEqual([...told].sort(),[...said].sort(),l.name);said.forEach((s,i)=>{if(i&&s.startsWith('或'))assert.equal(told[told.indexOf(s)-1],said[i-1],l.name);});}
 });
 
 // With the phone's text at 150 % 「肩、頸有傷，雙手不要舉過頭」 is two turns: for five seconds of her raised arms the line said 「注意事項：雙手不要舉過頭」 to everybody.
@@ -215,7 +214,7 @@ test('issue 2150: a caution in two turns says in the second one too whom it is f
  try{for(const id of ['reach','alternate','y1-morning-sun']){let now=0;const lesson=ALL_LESSONS[id],seen=new Set(),nodes=new Map(),document={hidden:false,getElementById(i){if(!nodes.has(i))nodes.set(i,{textContent:'',hidden:true,dataset:{},title:'',clientWidth:336});return nodes.get(i);},addEventListener(){},removeEventListener(){}};
   const panel=setupHintDisplay({document,getHint:()=>null,getFrame:()=>({index:0,lesson,localTime:now/1000,complete:false,...lesson.cue(now/1000)}),isPlaying:()=>true,isCameraActive:()=>true,now:()=>now,setTimer:()=>1,clearTimer(){}});
   for(;now<15000;now+=250){panel.refresh();seen.add(nodes.get('stage-hint-values').textContent);}panel.dispose();
-  assert.ok(seen.has('注意事項：肩、頸有傷'),id);assert.ok(seen.has('注意事項：有傷，雙手不要舉過頭'),`${id}: ${[...seen].join(' | ')}`);}}finally{globalThis.getComputedStyle=was;}
+  assert.ok(seen.has('注意事項：肩頸傷、高血壓：')&&seen.has('注意事項：…手放胸前'),id);assert.ok(seen.has('注意事項：…不要舉過頭'),`${id}: ${[...seen].join(' | ')}`);}}finally{globalThis.getComputedStyle=was;}
 });
 
 test('issue 2150: a caution in pieces: whom it is for stands together, and what is left of it shows that it goes on',async()=>{
@@ -224,7 +223,7 @@ test('issue 2150: a caution in pieces: whom it is for stands together, and what 
   const panel=setupHintDisplay({document,getInterval:()=>250,getHint:()=>null,getFrame:()=>({index:0,localTime:1,lesson:ALL_LESSONS[id],cue:'站穩。',label:'a'}),isPlaying:()=>true,isCameraActive:()=>true,now:()=>now,setTimer:()=>1,clearTimer(){}}),out=[];
   for(;now<60000;now+=250){panel.refresh();const t=nodes.get('stage-hint-values').textContent;if(t.startsWith('注意事項：')&&!out.includes(t.slice(5)))out.push(t.slice(5));}panel.dispose();return out;};
  try{
-  assert.deepEqual(turns('side',286,19.5).slice(0,2),['肩、頸或背有傷','…先不要做']);assert.deepEqual(turns('y1-down-dog',286,13).slice(0,2),['高血壓、青光眼或頭暈','…不要做或縮短停留。']);
+  assert.deepEqual(turns('side',286,19.5).slice(0,2),['肩頸傷、高血壓：','…手放胸前']);assert.deepEqual(turns('y1-down-dog',286,13).slice(0,2),['高血壓、青光眼或頭暈','…不要做或縮短停留。']);
   assert.deepEqual(turns('y1-tree',286,19.5).slice(0,2),['高血壓雙手不要高舉','…放胸前']);
   for(const id of Object.keys(ALL_LESSONS))for(const [w,px] of [[286,13],[286,19.5],[356,19.5]])for(const t of turns(id,w,px)){assert.doesNotMatch(t,/^.{1,2}、$/,`${id} ${w} ${px}`);assert.doesNotMatch(t,/^(先不要做|放胸前|不要久停)/,`${id} ${w} ${px}: ${t}`);assert.ok(t.length+5<=w/px/1.03+.01,`${id} ${w} ${px}: ${t}`);}
  }finally{globalThis.getComputedStyle=was;}
@@ -235,19 +234,33 @@ test('issue 2150: a text cut short by her answer or a pause was not read: it com
  const {ALL_LESSONS}=await import('../src/coach/lesson/course.js');let now=0,playing=true,id='reach';const nodes=new Map(),document={hidden:false,getElementById(i){if(!nodes.has(i))nodes.set(i,{textContent:'',hidden:true,dataset:{}});return nodes.get(i);},addEventListener(){},removeEventListener(){}};
  const panel=setupHintDisplay({document,getInterval:()=>250,getHint:()=>null,getFrame:()=>({index:0,localTime:1,lesson:ALL_LESSONS[id],cue:'站穩。',label:'a'}),isPlaying:()=>playing,isCameraActive:()=>true,now:()=>now,setTimer:()=>1,clearTimer(){}});
  const run=ms=>{const till=now+ms;for(;now<till;now+=250)panel.refresh();return nodes.get('stage-hint-values').textContent;};
- run(3000);id='side';assert.match(run(250),/肩、頸或背有傷先不要做/);playing=false;run(1750);playing=true;
- assert.match(run(4500),/肩、頸或背有傷先不要做/,'whom it may hurt first');assert.match(run(1000),/或手只舉到肩膀高/);
- playing=false;run(1000);playing=true;assert.match(run(500),/或手只舉到肩膀高/);run(4000);assert.match(run(1500),/高血壓雙手不要高舉/);
- playing=false;run(1000);playing=true;run(4750);playing=false;run(1000);playing=true;assert.doesNotMatch(run(500),/高血壓/,'read to its end: the next one');panel.dispose();
+ run(3000);id='side';assert.match(run(250),/肩頸傷、高血壓：手放胸前/);playing=false;run(1750);playing=true;
+ assert.match(run(4500),/肩頸傷、高血壓：手放胸前/,'whom it may hurt first');assert.match(run(1000),/背有傷先不要做/);
+ playing=false;run(1000);playing=true;assert.match(run(500),/背有傷先不要做/);run(4000);assert.match(run(1500),/肩頸傷也可以手只舉到肩膀高/);
+ playing=false;run(1000);playing=true;run(4750);playing=false;run(1000);playing=true;assert.doesNotMatch(run(500),/只舉到肩膀高/,'read to its end: the next one');panel.dispose();
 });
 
 // 貓牛式 read 「注意事項：先諮詢專業人員。」 by itself, and whom it is for (「骨質疏鬆、椎間盤突出」) half a minute later, when the back had been round and hollow twice.
 test('issue 2150: 「先諮詢專業人員」 comes right after whom it is for, before how the move is done, in every lesson',async()=>{
  const {ALL_LESSONS}=await import('../src/coach/lesson/course.js');
  assert.deepEqual(cautionsOf(ALL_LESSONS['y1-cat-cow'].caution).slice(0,3),['脖子有傷，頭跟背成一直線','骨質疏鬆、椎間盤突出','先諮詢專業人員。']);
- for(const l of Object.values(ALL_LESSONS)){const said=sentences(l.caution),told=cautionsOf(l.caution);said.forEach((s,i)=>{if(i&&/^先諮詢/.test(s))assert.equal(told[told.indexOf(s)-1],said[i-1],`${l.name}: ${told.join(' | ')}`);});}
+ for(const l of Object.values(ALL_LESSONS)){const said=sentences(l.caution),told=cautionsOf(l.caution);said.forEach((s,i)=>{if(i&&/^先諮詢(?!.*：)/.test(s))assert.equal(told[told.indexOf(s)-1],said[i-1],`${l.name}: ${told.join(' | ')}`);});}
 });
 // Issue 2386 asked it of 嬰兒式 too, whose back is round for 45 seconds: only 貓牛式 had it.
 test('issue 2150: 嬰兒式 says of weak bones and a slipped disc what 貓牛式 says, first of all',async()=>{
  const {ALL_LESSONS}=await import('../src/coach/lesson/course.js');assert.deepEqual(cautionsOf(ALL_LESSONS['y1-child'].caution).slice(0,2),['孕期、膝傷、骨質疏鬆、椎間盤突出','先諮詢專業人員。']);
+});
+
+// The line's first text stands 5 s: 左右側伸展 had both arms over the head at 2.1 s, and 「高血壓雙手不要高舉」 came at 10 s; the twists had turned before 「先諮詢」.
+test('issue 2625: who is not to raise the arms, and who asks first, is on the line before the arms are up or the chest turns, in every lesson',async()=>{
+ const {ALL_LESSONS,motionAt}=await import('../src/coach/lesson/course.js');let up=0,turned=0;
+ const when=(l,is)=>{for(let t=0;t<l.duration;t+=.1)if(is(motionAt(l.id,t)))return t;return null;},was=globalThis.getComputedStyle;
+ try{const px=14;for(const l of Object.values(ALL_LESSONS)){
+  globalThis.getComputedStyle=()=>({fontSize:`${px}px`,webkitLineClamp:'2'});let now=0;const nodes=new Map(),document={hidden:false,getElementById(i){if(!nodes.has(i))nodes.set(i,{textContent:'',hidden:true,dataset:{},clientWidth:330});return nodes.get(i);},addEventListener(){},removeEventListener(){}};
+  const panel=setupHintDisplay({document,getHint:()=>null,getFrame:()=>({index:0,lesson:l,localTime:now/1000,complete:false,...l.cue(now/1000)}),isPlaying:()=>true,isCameraActive:()=>true,now:()=>now,setTimer:()=>1,clearTimer(){}});
+  const by=t=>{const out=[];for(;now<t*1000;now+=100){panel.refresh();out.push(nodes.get('stage-hint-values').textContent);}panel.dispose();return out.join(' ');};
+  const arms=l.holds.some(([a,b])=>{const m=motionAt(l.id,(a+b)/2);return !l.side&&!m.behind?.left&&!m.behind?.right&&!m.tilt&&Math.max(m.left?.arm||0,m.right?.arm||0)>2.4;})?when(l,m=>Math.max(m.left?.arm||0,m.right?.arm||0)>1.75):null,turn=when(l,m=>Math.abs(m.twist||0)>.1);
+  if(arms!==null){up++;const said=by(arms);assert.match(said,/高血壓.*放胸前/,`${l.name} ${px}: arms up at ${arms.toFixed(1)} s, said ${said.slice(0,60)}`);if(/肩頸傷/.test(l.caution))assert.match(said,/肩頸傷.*放胸前/,l.name);}
+  else if(turn!==null){turned++;assert.match(by(turn),/先諮詢/,`${l.name} ${px}: turns at ${turn.toFixed(1)} s`);}else panel.dispose();}}finally{globalThis.getComputedStyle=was;}
+ assert.ok(up>=6&&turned>=3,`${up} ${turned}`);
 });
