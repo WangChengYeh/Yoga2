@@ -171,7 +171,7 @@ try {
   const H = `const L=window.__yoga2Levels,T=window.__yoga2Tools,sleep=ms=>new Promise(r=>setTimeout(r,ms));
     const until=async(f,ms)=>{const end=performance.now()+ms;while(performance.now()<end){if(f())return true;await sleep(200);}return f();};
     const shown=s=>{const e=document.querySelector(s);return !!e&&!e.hidden&&getComputedStyle(e).display!=='none';};
-    const bar=()=>shown('.stage-playback')||shown('.stage-hint');
+    const bar=()=>shown('.stage-playback')||shown('.stage-hint:not([data-kind="coach"])') /* what the coach says is there on the map too (issue 2642) */;
     const top=()=>document.getElementById('play-mode')?.textContent;
     const panel=()=>[...document.querySelectorAll('#level-panel [data-level-action]')].map(b=>b.textContent);
     const me=()=>({x:T.state.x,z:T.state.z});`;
