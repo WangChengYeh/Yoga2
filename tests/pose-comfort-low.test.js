@@ -53,3 +53,14 @@ test('issue 2150: 向前馬步, the deepest single-knee move, says who should ta
   for (const part of [1, .7, .55]) for (const n of [0, 1]) { const r = told('lunge', { t: holdMid('lunge', n), change: (m) => ({ ...m, lunge: { ...m.lunge, stride: m.lunge.stride * part, back: m.lunge.back * part } }) }); assert.equal(r.status, 'matched', `${part} ${n}: ${r.message}`); assert.ok(r.held > 2, `${part} ${n}`); }
   assert.match(told('lunge', { change: (m) => ({ ...m, lunge: { ...m.lunge, stride: 0, back: 0 } }) }).message, /前腳再往前跨/, 'standing is no lunge');
 });
+// 樹式 (issue 2634): the hands before the chest first, over the head once she stands well, as YogaUOnline teaches it. Which of the two she shows does not matter.
+test('issue 2634: 樹式 shows the hands before the chest first and over the head as a choice; either is right and held while she shows the other, hanging arms are told in both', () => {
+  const id = 'y1-tree', l = ALL_LESSONS[id], at = [0, 1, 2, 3].map((n) => holdMid(id, n)), arms = at.map((t) => l.motion(t).left.arm / deg);
+  assert.equal(l.holds.length, 4); for (const n of [0, 2]) { assert.ok(arms[n] < 30 && arms[n + 1] > 160, `chest, then up: ${arms}`); assert.match(l.cue(l.holds[n + 1][0] - 1).cue, /可以的話雙手往上舉.*胸前也一樣算對/); }
+  assert.match(l.guidance.find(([t]) => t > 0 && t < l.holds[0][0])[1], /雙手放胸前/); assert.match(l.caution, /高血壓雙手不要高舉，放胸前/);
+  const from = (t) => (m) => { const o = l.motion(t); return { ...m, armAngle: o.armAngle, left: o.left, right: o.right, adjust: o.adjust }; };
+  for (const t of at) {
+    for (const [name, other] of [['chest', at[0]], ['up', at[1]]]) { const r = told(id, { t, change: from(other) }); assert.equal(r.status, 'matched', `${t} s, ${name}: ${r.message}`); assert.ok(r.held > 2, `${t} s, ${name}`); }
+    const r = told(id, { t, change: (m) => ({ ...from(1)(m), left: { arm: .1, forearm: .1 }, right: { arm: .1, forearm: .1 } }) }); assert.notEqual(r.status, 'matched', `${t} s, hanging`); assert.match(r.message, at.indexOf(t) % 2 ? /手(肘|再)?.*(抬高|往上|伸直)/ : /雙手放到胸前/, r.message);
+  }
+});

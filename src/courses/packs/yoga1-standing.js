@@ -113,6 +113,80 @@ export default {
         "right": -15
       }
     },
+    "tree-left-chest": {
+      "tree": "left",
+      "left": {
+        "arm": 14,
+        "forearm": 253,
+        "forward": 0.4,
+        "forearmForward": 0.5
+      },
+      "right": {
+        "arm": 14,
+        "forearm": 253,
+        "forward": 0.4,
+        "forearmForward": 0.5
+      },
+      "adjust": [
+        {
+          "joint": "left_wrist",
+          "toward": "up",
+          "degrees": 85
+        },
+        {
+          "joint": "right_wrist",
+          "toward": "up",
+          "degrees": 85
+        },
+        {
+          "joint": "left_wrist",
+          "toward": "turn_left",
+          "degrees": 35
+        },
+        {
+          "joint": "right_wrist",
+          "toward": "turn_right",
+          "degrees": 35
+        }
+      ]
+    },
+    "tree-right-chest": {
+      "tree": "right",
+      "left": {
+        "arm": 14,
+        "forearm": 253,
+        "forward": 0.4,
+        "forearmForward": 0.5
+      },
+      "right": {
+        "arm": 14,
+        "forearm": 253,
+        "forward": 0.4,
+        "forearmForward": 0.5
+      },
+      "adjust": [
+        {
+          "joint": "left_wrist",
+          "toward": "up",
+          "degrees": 85
+        },
+        {
+          "joint": "right_wrist",
+          "toward": "up",
+          "degrees": 85
+        },
+        {
+          "joint": "left_wrist",
+          "toward": "turn_left",
+          "degrees": 35
+        },
+        {
+          "joint": "right_wrist",
+          "toward": "turn_right",
+          "degrees": 35
+        }
+      ]
+    },
     "tree-left": {
       "tree": "left",
       "arms": 170
@@ -463,6 +537,11 @@ export default {
     "weil-tree": {
       "title": "Dr. Weil：Tree Pose",
       "url": "https://www.drweil.com/health-wellness/balanced-living/exercise-fitness/tree-pose/",
+      "kind": "article"
+    },
+    "yu-tree": {
+      "title": "YogaUOnline: Tree Pose",
+      "url": "https://yogauonline.com/yoga-poses/tree-pose/",
       "kind": "article"
     },
     "aol-triangle": {
@@ -1164,7 +1243,10 @@ export default {
         {
           "state": "MOVEMENT",
           "seconds": 6,
-          "pose": ["arms-ahead", "twist-right"],
+          "pose": [
+            "arms-ahead",
+            "twist-right"
+          ],
           "show": "吸氣，雙手往前平舉、脊椎拉長；吐氣，慢慢往右轉。",
           "say": "雙手往前平舉，吐氣往右轉。"
         },
@@ -1192,7 +1274,10 @@ export default {
         {
           "state": "MOVEMENT",
           "seconds": 6,
-          "pose": ["arms-ahead", "twist-left"],
+          "pose": [
+            "arms-ahead",
+            "twist-left"
+          ],
           "show": "換另一邊：吸氣，雙手往前平舉、脊椎拉長；吐氣，慢慢往左轉。",
           "say": "換邊，雙手平舉，吐氣往左轉。"
         },
@@ -1275,7 +1360,10 @@ export default {
         {
           "state": "MOVEMENT",
           "seconds": 6,
-          "pose": ["arms-ahead", "twist-right"],
+          "pose": [
+            "arms-ahead",
+            "twist-right"
+          ],
           "show": "吸氣，雙手往前平舉，脊椎往上拉長。吐氣，從胸口往右轉，骨盆朝前。",
           "say": "雙手往前平舉，吐氣往右轉。"
         },
@@ -1303,7 +1391,10 @@ export default {
         {
           "state": "MOVEMENT",
           "seconds": 6,
-          "pose": ["arms-ahead", "twist-left"],
+          "pose": [
+            "arms-ahead",
+            "twist-left"
+          ],
           "show": "吸氣，雙手往前平舉，脊椎往上拉長。吐氣，從胸口往左轉，骨盆朝前。",
           "say": "雙手往前平舉，吐氣往左轉。"
         },
@@ -1386,7 +1477,10 @@ export default {
         {
           "state": "MOVEMENT",
           "seconds": 6,
-          "pose": ["arms-ahead", "twist-left"],
+          "pose": [
+            "arms-ahead",
+            "twist-left"
+          ],
           "show": "吸氣，雙手往前平舉；吐氣，從胸口向左轉，雙手跟著轉。",
           "say": "雙手往前平舉，吐氣向左轉。"
         },
@@ -1407,7 +1501,10 @@ export default {
         {
           "state": "MOVEMENT",
           "seconds": 6,
-          "pose": ["arms-ahead", "twist-right"],
+          "pose": [
+            "arms-ahead",
+            "twist-right"
+          ],
           "show": "再吸氣，雙手往前平舉；吐氣，從胸口向右轉，雙手跟著轉。",
           "say": "雙手往前平舉，吐氣向右轉。"
         },
@@ -1836,7 +1933,10 @@ export default {
         {
           "state": "MOVEMENT",
           "seconds": 6,
-          "pose": ["warrior-1-reach", "warrior-1"],
+          "pose": [
+            "warrior-1-reach",
+            "warrior-1"
+          ],
           "show": "吸氣時雙手向上延伸，吐氣彎曲前膝，進入戰士一式。",
           "say": "雙手上舉，彎曲前膝。"
         },
@@ -1864,7 +1964,10 @@ export default {
         {
           "state": "MOVEMENT",
           "seconds": 6,
-          "pose": ["warrior-1-reach-left", "warrior-1-left"],
+          "pose": [
+            "warrior-1-reach-left",
+            "warrior-1-left"
+          ],
           "show": "換另一邊：吸氣時雙手向上延伸，吐氣彎曲前膝，進入戰士一式。",
           "say": "換另一邊，雙手上舉，彎曲前膝。"
         },
@@ -2061,12 +2164,12 @@ export default {
       "id": "tree",
       "name": "樹式",
       "english": "Tree Pose",
-      "description": "單腳站穩，另一腳腳掌貼在站立腿大腿內側，雙手往上延伸。",
+      "description": "單腳站穩，另一腳腳掌貼在站立腿大腿內側。雙手先放胸前，站穩了可以往上延伸。",
       "breath": "穩定呼吸，視線固定一點",
       "hold": 20,
       "muscle": "單腳平衡、臀中肌、核心",
       "caution": "腳掌貼大腿內側或小腿，避開膝蓋關節；膝蓋朝外但不硬往後壓，骨盆朝前不歪；高血壓雙手不要高舉，放胸前；站不穩先扶牆，左右各做一次。",
-      "poseCue": "單腳站穩，雙手往上延伸、手心相對，視線固定。",
+      "poseCue": "單腳站穩，雙手放胸前；可以的話往上延伸，手心相對。",
       "tip": "腳掌貼大腿內側或小腿內側，不要壓在膝蓋上。；站立腳往下踩穩，身體往上延伸。；站不穩就扶牆，或把腳放低到小腿。有疼痛就馬上停。",
       "photo": {
         "image": "https://cdn.yogajournal.com/wp-content/uploads/2022/01/Tree-Pose_Alt-1_2400x1350_Andrew-Clark.jpeg",
@@ -2095,16 +2198,30 @@ export default {
         {
           "state": "MOVEMENT",
           "seconds": 4,
-          "pose": "tree-left",
-          "show": "左腳掌貼在右大腿內側，膝蓋朝外，雙手往上延伸。",
-          "say": "左腳貼右大腿內側，雙手往上。"
+          "pose": "tree-left-chest",
+          "show": "左腳掌貼在右大腿內側，膝蓋朝外，雙手放胸前。",
+          "say": "左腳貼右大腿，雙手放胸前。"
         },
         {
           "state": "HOLD",
-          "seconds": 20,
+          "seconds": 10,
+          "pose": "tree-left-chest",
+          "show": "先停在這裡站穩：右腳往下踩，眼睛看前方一點。",
+          "say": "踩穩，慢慢呼吸。"
+        },
+        {
+          "state": "MOVEMENT",
+          "seconds": 4,
           "pose": "tree-left",
-          "show": "右腳往下踩，頭頂往上延伸，眼睛看前方一點。",
-          "say": "踩穩，往上延伸。"
+          "show": "站穩了，可以的話雙手往上舉；留在胸前也一樣算對。",
+          "say": "可以的話，雙手往上舉。"
+        },
+        {
+          "state": "HOLD",
+          "seconds": 10,
+          "pose": "tree-left",
+          "show": "右腳往下踩，頭頂往上延伸。手放胸前或往上都好。",
+          "say": "胸前、往上都好。"
         },
         {
           "state": "TRANSITION",
@@ -2116,16 +2233,30 @@ export default {
         {
           "state": "MOVEMENT",
           "seconds": 4,
-          "pose": "tree-right",
-          "show": "換邊：右腳掌貼在左大腿內側，雙手往上延伸。",
-          "say": "換邊，右腳貼左大腿內側。"
+          "pose": "tree-right-chest",
+          "show": "換邊：右腳掌貼在左大腿內側，雙手先放胸前。",
+          "say": "換邊，雙手先放胸前。"
         },
         {
           "state": "HOLD",
-          "seconds": 20,
-          "pose": "tree-right",
-          "show": "左腳往下踩，站立腿的髖不往外頂，頭頂往上延伸，保持呼吸。",
+          "seconds": 10,
+          "pose": "tree-right-chest",
+          "show": "左腳往下踩，站立腿的髖不往外頂，保持呼吸。",
           "say": "踩穩，保持呼吸。"
+        },
+        {
+          "state": "MOVEMENT",
+          "seconds": 4,
+          "pose": "tree-right",
+          "show": "站穩了，可以的話雙手往上舉；留在胸前也一樣算對。",
+          "say": "可以的話，雙手往上舉。"
+        },
+        {
+          "state": "HOLD",
+          "seconds": 10,
+          "pose": "tree-right",
+          "show": "左腳往下踩，頭頂往上延伸。手放胸前或往上都好。",
+          "say": "胸前、往上都好。"
         },
         {
           "state": "TRANSITION",
@@ -2137,12 +2268,14 @@ export default {
       ],
       "references": [
         "yj-tree",
-        "weil-tree"
+        "weil-tree",
+        "yu-tree"
       ],
       "checks": [
         {
           "measure": "armRaise",
           "min": 160,
+          "hold": 2,
           "say": "雙手往上延伸",
           "ref": "yj-tree"
         },

@@ -16,7 +16,7 @@ const pose = prepareStandingCoach(model, { life: () => clock }), bonesOf = (mode
 
 test('issue 2441: her feet stay on their place through 10 s of a hold, on both feet and on one', async () => {
   const bad = [];
-  for (const [id, t, feet] of [['y1-mountain', 22, ['LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase']], ['reach', 8, ['LeftFoot', 'RightFoot']], ['y1-tree', 17, null], ['y1-tree', 44, null]]) {
+  for (const [id, t, feet] of [['y1-mountain', 22, ['LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase']], ['reach', 8, ['LeftFoot', 'RightFoot']], ['y1-tree', 12, null], ['y1-tree', 26, null], ['y1-tree', 57, null]]) {
     const at = {}, hips = []; for (clock = 0; clock < 10; clock += .5) { pose(t, id, coachMotionAt(id, t)); model.updateMatrixWorld(true); hips.push(position(model, 'Hips').x);
       const on = feet || [position(model, 'LeftFoot').y < position(model, 'RightFoot').y ? 'LeftFoot' : 'RightFoot']; for (const n of on) (at[n] ||= []).push(position(model, n).clone()); }
     for (const [n, all] of Object.entries(at)) { const cm = Math.max(...all.map((p) => p.distanceTo(all[0]))) * 100; if (cm > .5) bad.push(`${id} ${t} s ${n} ${cm.toFixed(1)} cm`); }

@@ -42,7 +42,7 @@ test('issue 1498: what each part carries, as bodies do', () => {
   assert.ok(on(r, /Hand/) < 50 && on(r, /Hips/) > 25, `cobra: she lies on her pelvis, the hands help (${on(r, /Hand/).toFixed(0)} / ${on(r, /Hips/).toFixed(0)})`);
   r = sim('y1-child', 44);
   assert.ok(on(r, /Hand/) < 10 && r.joints.every((j) => j.percent < 40), 'child: resting, not held up by the arms');
-  r = sim('y1-tree', 20);
+  r = sim('y1-tree', 26);
   assert.ok(on(r, /^Right/) > 95, 'tree: all on the standing foot');
 });
 
@@ -78,7 +78,7 @@ test('issue 1498: what presses on the knees and hips, as measured in people', ()
   const j = (r, n) => r.joints.find((x) => x.joint === n);
   let r = sim('y1-mountain', 10);
   assert.ok(j(r, '左膝').times < .8 && j(r, '右膝').times < .8, `mountain: knees under her weight (${j(r, '左膝').times.toFixed(1)})`);
-  r = sim('y1-tree', 20);
+  r = sim('y1-tree', 26);
   assert.ok(j(r, '右髖').times > 2.2 && j(r, '右髖').times < 3.5, `tree: the standing hip 2.2–3.5 × (${j(r, '右髖').times.toFixed(1)})`);
   r = sim('y1-squat', 10);
   assert.ok(j(r, '左膝').times > 1.5 && j(r, '左膝').times < 4, `squat: knees 1.5–4 × (${j(r, '左膝').times.toFixed(1)})`);
@@ -95,7 +95,7 @@ test('issue 1498: the hardest-working muscles match the lessons\' 主要訓練 w
   assert.deepEqual(['腿後肌群', '臀大肌', '豎脊肌'].filter((m) => top('y1-fold', 12).includes(m)), ['腿後肌群', '臀大肌', '豎脊肌'], 'fold: 腿後肌群、下背');
   assert.ok(['臀大肌', '股四頭肌', '豎脊肌'].every((m) => top('y1-squat', 10).includes(m)), `squat: 股四頭肌、臀肌、核心 (${top('y1-squat', 10)})`);
   assert.ok(!top('y1-squat', 10).includes('髂腰肌') && !top('y1-fold', 12).includes('髂腰肌'), 'bent forward the hip flexors do not hold her');
-  assert.equal(top('y1-tree', 20)[0], '臀中肌', 'tree: 臀中肌');
+  assert.equal(top('y1-tree', 26)[0], '臀中肌', 'tree: 臀中肌');
   assert.ok(top('y1-triangle', 39).includes('腹斜肌'), 'triangle: 側腰');
 });
 
@@ -128,7 +128,7 @@ const pull = (r, joint, muscle) => r.joints.find((j) => j.joint === joint && j.m
 test('issue 1498: the turning forces are those measured in people: tree and warrior-2 (Wang et al. 2013, PMC3557154)', () => {
   const nm = (r, joint, muscle) => r.joints.find((j) => j.joint === joint && j.muscle === muscle).nm / 55;
   // Tree: the standing hip's abductors 12 % over walking's .87 N·m/kg; warrior-2: both hips' adductors about 4 × walking's .08.
-  const tree = nm(sim('y1-tree', 17), '右髖', '臀中肌'); assert.ok(tree > .8 && tree < 1.15, `tree: ${tree.toFixed(2)} N·m/kg`);
+  const tree = nm(sim('y1-tree', 26), '右髖', '臀中肌'); assert.ok(tree > .8 && tree < 1.15, `tree: ${tree.toFixed(2)} N·m/kg`);
   const w = sim('y1-warrior-2', 19.5); { const v = nm(w, '左髖', '內收肌'); assert.ok(v > .2 && v < .65, `warrior-2, back hip: ${v.toFixed(2)} N·m/kg`); } // hers is a longer stance than theirs
   // They measured the front hip about the pelvis; the leg is turned out, so about the thigh the same turning force is the hip's extensors'.
   { const v = nm(w, '右髖', '臀大肌'); assert.ok(v > .2 && v < .65, `warrior-2, front hip: ${v.toFixed(2)} N·m/kg`); }
@@ -138,7 +138,7 @@ test('issue 1498: her parts weigh what the floor carries: all of her', () => {
   assert.ok(Math.abs(centres(at).reduce((s, c) => s + c.share, 0) - 1) < 1e-9);
 });
 test('issue 1498: a knee or elbow pushed sideways, or a straight elbow, is held by the joint, not by its muscles', () => {
-  let r = sim('y1-tree', 17); // standing on one leg pushes the knee sideways: muscles take 11–14 % of that (Lloyd and Buchanan)
+  let r = sim('y1-tree', 26); // standing on one leg pushes the knee sideways: muscles take 11–14 % of that (Lloyd and Buchanan)
   assert.ok(pull(r, '右膝', '腿後肌群') < 25 && pull(r, '右膝', '股四頭肌') < 25, 'tree: the standing knee');
   r = sim('y1-triangle', 19.5); assert.equal(pull(r, '右膝', '股四頭肌'), 0); assert.ok(pull(r, '右膝', '腿後肌群') > 10, 'triangle: over a straight front knee, its hamstrings');
   for (const [id, t] of [['y1-warrior-2', 19.5], ['y1-mountain', 22], ['y1-down-dog', 37]]) assert.ok(sim(id, t).muscles.every((m) => !m.joint.endsWith('肘')), `${id}: straight arms`);
@@ -146,7 +146,7 @@ test('issue 1498: a knee or elbow pushed sideways, or a straight elbow, is held 
 });
 test('issue 1498: a hip pushed two ways has two muscle groups at work, each with its own part', () => {
   let r = sim('y1-warrior-1', 11); assert.ok(pull(r, '右髖', '臀大肌') > 10 && pull(r, '右髖', '臀中肌') > 10, 'warrior-1: the front hip, back and side');
-  r = sim('y1-tree', 17); assert.ok(pull(r, '左髖', '髂腰肌') > 10 && pull(r, '左髖', '臀中肌') < 30, 'tree: the lifted thigh is held up as well as out');
+  r = sim('y1-tree', 26); assert.ok(pull(r, '左髖', '髂腰肌') > 10 && pull(r, '左髖', '臀中肌') < 30, 'tree: the lifted thigh is held up as well as out');
 });
 test('issue 1498: bending sideways, the side pulled long holds her', () => {
   const right = sim('side', 10), left = sim('side', 38);
