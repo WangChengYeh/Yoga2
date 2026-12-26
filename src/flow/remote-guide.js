@@ -6,7 +6,7 @@ export const LEVEL_WORDS = Object.freeze({
   'house-1': '看一棟有庭院和泳池的房子，教練逐間介紹；然後上課。', 'beach-1': '沙灘排球比賽；然後在沙灘上課。', 'stadium-1': '運動場的地板體操；然後上課。', 'gym-1': '健身房：單槓、壺鈴、跳箱、藥球；然後上課。',
   'street-1': '夜市格鬥，對手是 NOVA；然後上課。', 'ring-1': '擂台摔角，對手是 ROXY；然後上課。', robots: '看機器人學拿雞蛋；然後上課。', tower: '在小鎮南邊的山上。坐電梯到鐵塔上看整座城市，可以轉頭看四周、拍照；然後上課。',
   ocean: '海邊的水族館：鯨鯊、水母、企鵝、海獅頂球；然後上課。', philosophy: '蘇格拉底的故事，中間會停下來問問題，要選答案；然後上課。',
-  cosplay: '換人和換衣服的房間：換教練（Luna、阿橘是一隻貓、阿中），換上衣和褲子，每位教練各穿各的。不上課。', company: '用說的請主機蓋一棟自己的房子，或看別人蓋的。不上課。', pets: '選一隻貓或狗跟著走，也可以上傳自己寵物的照片做一隻。不上課。',
+  cosplay: '換人和換衣服的房間：換教練（Luna、阿橘是一隻貓、阿中），換上衣和褲子，每位教練各穿各的。不上課。', company: '新的房子跟著 App 更新一起來，現在不能自己蓋。不上課。', pets: '選一隻小鎮的貓或狗跟著走。不上課。',
 });
 /** levels: [{ number, id, name }], as the town has them. */
 export function playGuide({ levels = [] } = {}) {
@@ -50,7 +50,6 @@ ${levels.map(l => `- 第 ${l.number} 關 ${l.name}：${LEVEL_WORDS[l.id] ?? '用
 - **拍教練**：\`camera\` 有臉部特寫、全身、左右、背面，\`camera_to\` 放到任何角度，再 \`screenshot\`。
 - **調 App**：省電、字和提示、多久提醒一次、教練出不出聲，都在 \`get_settings\` 和 \`set_setting\`。手機燙或不順，看 \`get_performance\`。
 - **回報問題**：你幫他寫好（\`fill_report\`），他看過自己按才會公開送出。
-- **拿掉他加的東西**：\`get_my_things\`、\`ask_remove\`，他按了才拿掉。
 
 ## 兩個人說話不要疊在一起
 你出聲以前先看 \`is_speaking\`；要接在她後面，用 \`wait_for\` 等 speech_end。\`get_speech\` 有接下來一分鐘她會說的話，可以先準備。要對使用者說的話，用 \`say\` 交給教練說。

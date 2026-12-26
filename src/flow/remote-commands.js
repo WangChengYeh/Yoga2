@@ -25,7 +25,7 @@ const GROUPS = [
     ['how_to_play', '第一次連上先讀一次：這個 App 怎麼玩。兩個地方、上課和分數、相機怎麼擺、小鎮和計程車、每一關有什麼，還有使用者可能不知道可以做的事（例如專家用說的改教練的姿勢、用說的加一堂課）。', none],
   ]],
   ['一次做完', [
-    ['do_steps', `一次送好幾步，照順序做，少來回幾次；一步沒成就停在那裡，回答每一步的結果。最多 ${MOST_STEPS} 步。每一步是 {"name":"指令","args":{…},"wait":秒}：args 沒有就不寫；wait 是做完等幾秒再做下一步（例如等她轉過去再拍照），全部加起來最多 ${MOST_WAIT} 秒。name 可以是 list_commands 裡的任何一個，你自己的工具清單裡沒有的也行。`, takes({ steps: { type: 'array', minItems: 1, maxItems: MOST_STEPS, items: { type: 'object', properties: { name: { type: 'string' }, args: { type: 'object' }, wait: { type: 'number', minimum: 0, maximum: MOST_WAIT } }, required: ['name'] } } })],
+    ['do_steps', `一次送好幾步，照順序做，少來回幾次；一步沒成就停在那裡，回答每一步的結果。換課程會重新載入頁面，也停在那一步，後面的過幾秒再送。最多 ${MOST_STEPS} 步。每一步是 {"name":"指令","args":{…},"wait":秒}：args 沒有就不寫；wait 是做完等幾秒再做下一步（例如等她轉過去再拍照），全部加起來最多 ${MOST_WAIT} 秒。name 可以是 list_commands 裡的任何一個，你自己的工具清單裡沒有的也行。`, takes({ steps: { type: 'array', minItems: 1, maxItems: MOST_STEPS, items: { type: 'object', properties: { name: { type: 'string' }, args: { type: 'object' }, wait: { type: 'number', minimum: 0, maximum: MOST_WAIT } }, required: ['name'] } } })],
     ['list_commands', 'App 現在有哪些指令、各要什麼參數。App 更新後你的工具清單可能還是舊的：使用者要的事清單裡沒有，先看這裡，再用 do_steps 叫它。name：只看這一個的參數；不寫就是全部的名稱和說明。', takes({ name: { type: 'string', maxLength: 40 } }, [])],
   ]],
   ['看現在', [
@@ -176,10 +176,10 @@ export function createRemoteCommands(app, { pause = ms => new Promise(done => se
       for (const s of steps) {
         const r = await commands.call(s.name, s.args ?? {}); if (r.image) image = r.image;
         results.push({ name: s.name, ok: r.ok, ...(r.ok ? { ...(r.text ? { text: r.text } : {}), ...(r.data === undefined ? {} : { data: r.data }) } : { error: r.error }) });
-        if (!r.ok) break; if (s.wait) await pause(s.wait * 1000);
+        if (!r.ok || r.data?.reloading) break; if (s.wait) await pause(s.wait * 1000);
       }
-      const last = results.at(-1), all = last.ok && results.length === steps.length;
-      return { ...did(all ? `${steps.length} 步都做了。` : `做到第 ${results.length} 步停下來：${last.error}`, { done: results.filter(r => r.ok).length, of: steps.length, steps: results }), ...(image ? { image } : {}) };
+      const last = results.at(-1), all = last.ok && results.length === steps.length, loads = last.ok && !all;
+      return { ...did(all ? `${steps.length} 步都做了。` : loads ? `做到第 ${results.length} 步，頁面重新載入中。後面的還沒做：等 5 到 20 秒再送。` : `做到第 ${results.length} 步停下來：${last.error}`, { done: results.filter(r => r.ok).length, of: steps.length, steps: results }), ...(image ? { image } : {}) };
     },
     get_map: () => { const m = app.map(); return m ? did('', m) : no('地圖還沒畫好。先用 go_to_town 到小鎮。'); },
     taxi_cameras: ({ on }) => (app.carCameras(on) ? did(on ? '車上的九個鏡頭打開了。' : '關掉了。') : no('現在看不到計程車。先到小鎮（go_to_town），不要在關卡裡或看著貓。')),

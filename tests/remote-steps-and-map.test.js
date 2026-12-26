@@ -41,3 +41,9 @@ test('issue 2477: the town\'s map: three stops and each door by the map\'s own d
   const far = byTaxi(me, HILL_SPOT, [{ busy: false, wayTo: () => 6000 }]); assert.ok(far.seconds > tower.taxi.seconds + 400, 'a car far off is waited for');
   assert.equal(townMap({ me: { x: 0, z: 0 }, cars, places: [{ number: 10, name: 'x', spot: HILL_SPOT }] }).levels[0].fastest, 'walk');
 });
+
+test('issue 2150: a step that loads the page again (another course) ends the row: what comes after it is said to be still undone', async () => {
+  const a = app(); a.courses = () => [{ id: 'one', name: '一', current: true, lessons: [] }, { id: 'two', name: '二', lessons: [{ number: 1, name: 'x', seconds: 9 }] }]; a.menu = { close() {} }; a.inHall = () => true; a.lesson = { open: () => a.log.push('opens') };
+  const r = await createRemoteCommands(a, { pause: async () => a.log.push('wait') }).call('do_steps', { steps: [{ name: 'start_lesson', args: { course: 'two' }, wait: 5 }, { name: 'camera_off' }] });
+  assert.equal(r.ok, true); assert.equal(r.data.done, 1); assert.equal(r.data.of, 2); assert.match(r.text, /第 1 步，頁面重新載入中。後面的還沒做/); assert.deepEqual(a.log, ['opens']);
+});

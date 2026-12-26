@@ -53,7 +53,7 @@ export function createMyOutfit({ clothes = null /* coach/model/clothes.js */, fr
     // Taken again after it was taken off the list: on the list again.
     if (removed.delete(id)) try { storage?.setItem(REMOVED_KEY, JSON.stringify([...removed])); } catch { /* until the page closes */ }
     remember(id, c.id, other); tell('換上造型，馬上就好…'); let stays;
-    try { stays = await change.use(glb, `${c.name}${MINE}`, { before: () => clothes?.forget(), waits: tell }); } catch (error) { throw Object.assign(new Error(error?.message || String(error)), { notKept: true }); } // it came, but this device could not keep it
+    try { stays = await change.use(glb, `${c.name}${MINE}`, { before: () => clothes?.forget(`${c.name}${MINE}`), waits: tell }); } catch (error) { throw Object.assign(new Error(error?.message || String(error)), { notKept: true }); } // it came, but this device could not keep it
     const next = job(); keep({ base: c.id, id, state: 'worn', ...(next && next.id !== id ? { next } : {}) }); gone = !stays; onRuntime('my-outfit', { phase: 'worn', code: c.id }); // worn only once it is on her
     if (stays) tell('換上造型了。'); // the new clothes are seen, not those chosen before; the page stays (issue 1107)
   }

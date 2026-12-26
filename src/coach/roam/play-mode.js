@@ -48,7 +48,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     timeline.push({ at: +clock().toFixed(2), time: new Date().toISOString(), event, doing: s.doing, dance: s.dance?.style || null, shot: base?.kind || null, music: cheer.playing, speaking, ...extra });
     if (timeline.length > 80) timeline.splice(0, timeline.length - 80);
   }
-  let dancePart = null, cheerStart = 0;
+  let dancePart = null, cheerStart = 0, unheard = false; // unheard: the sound is off in this dance
   function cheerFollows(dance) {
     const id = dance && CHEERS[dance.style] ? dance.id : null;
     const turnAt = dance?.style === 'homerun' ? CHEERS.homerun.turnAt(dance.seconds) : null;
@@ -57,9 +57,12 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
       if (part !== dancePart && part === 'turn') mark('homerun-turn', { sound: 'crash' });
       dancePart = part;
     } else dancePart = null;
-    if (id === cheering) return;
+    if (id === cheering) {
+      if (id != null && cheer.muted) unheard = true; else if (id != null && unheard) { unheard = false; cheerStart = clock() - dance.t; mark('music-on', { musicStarted: cheer.start(dance.style, dance.seconds, { from: dance.t }) }); } // 「聲音：開」 in the middle of a dance: from where she is
+      return;
+    }
     if (cheering != null) mark('dance-end');
-    cheering = id;
+    cheering = id; unheard = false;
     if (id == null) { cheer.stop(); mark('music-stop'); }
     else { cheerStart = clock() - dance.t; const ok = cheer.start(dance.style, dance.seconds, { from: dance.t }); mark('dance-start', { style: dance.style, seconds: dance.seconds, musicStarted: ok, audio: cheer.state }); }
   }
