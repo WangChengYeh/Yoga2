@@ -32,9 +32,7 @@ cmp "$work/first.glb" "$work/second.glb"
 echo "d1d09cb2f00a1ac69f1289cd05e2345573621ee0db325f12b8d29e37a07d1ede  $work/first.glb" | shasum -a 256 -c   # 這一步當時做出來的，不是現在 App 裡的
 node "$dir/check-sleeves.mjs" "$work/MeiSoft.glb" "$work/first.glb"
 python3 "$dir/check_cuffs.py" "$work/MeiSoft.glb" "$work/first.glb"
-node scripts/glb-ok.mjs public/models/luna-v2.glb
-node scripts/coach-outline.mjs --record --pictures "$dir/ai-45.png,$dir/ai-side.png"
-node --test tests/luna-eye-contour.test.js tests/coach-outline.test.js
+node scripts/glb-ok.mjs "$work/first.glb"
 node scripts/luna-contour.mjs "$work/MeiSoft.glb" "$work/before"
 node scripts/luna-contour.mjs "$work/first.glb" "$work/after"
 cmp "$work/before/points.json" "$work/after/points.json"

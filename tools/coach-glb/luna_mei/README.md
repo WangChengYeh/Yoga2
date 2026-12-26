@@ -25,7 +25,6 @@ done
 cmp "$work/first.glb" "$work/second.glb"
 echo "e0a2f244dca1d306c18eab57f9897e6e00c72db823f6122f0def8bf3ff6d7d28  $work/first.glb" | shasum -a 256 -c   # 這一步當時做出來的，不是現在 App 裡的
 node scripts/glb-ok.mjs "$work/first.glb"
-node --test tests/luna-lip-patch.test.js tests/coach-picture.test.js
 ```
 
 Expected SHA-256 for both outputs is

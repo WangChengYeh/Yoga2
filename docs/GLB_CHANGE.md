@@ -101,7 +101,7 @@ python3 tools/coach-glb/same_but.py before.glb public/models/luna-v2.glb        
 python3 tools/coach-glb/same_but.py before.glb public/models/luna-v2.glb --may 'mouthClosed POSITION' --may 'COLOR_0'   # 改別的：把打算改的寫出來
 ```
 
-沒寫出來的改變就不過。骨架、權重、三角面、脖子的接縫不能用 `--may` 放行。寫了卻沒有改到，也不過。各資料夾裡的 `verify_*.py` 是那一步當時用的，綁著當時的 Luna。
+沒寫出來的改變就不過。皮膚有沒有翻面、脖子的接縫有沒有變大，在九種嘴形都看（靜止、閉嘴、說話）。骨架、權重、三角面、翻面和脖子的接縫不能用 `--may` 放行。寫了卻沒有改到，也不過。各資料夾裡的 `verify_*.py` 是那一步當時用的，綁著當時的 Luna。
 
 用 `refit.py` 收唇片時，把這一步前後的兩個檔案交給同目錄的 `verify_refit.py`。改檢查程式後跑 `node --test tests/face-light.test.js` 和 `npm run test:luna-tools`，會用暫存副本故意破壞各部位，確認能擋下來。
 

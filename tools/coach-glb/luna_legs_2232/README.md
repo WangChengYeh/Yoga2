@@ -28,6 +28,7 @@
 set -eu
 dir=tools/coach-glb/luna_legs_2232
 work=$(mktemp -d)
+git fetch origin 073f70428e996990d4a73b551d97a7ffaa65634d   # on a pull request's branch, not on main
 git show 073f70428e996990d4a73b551d97a7ffaa65634d:public/models/luna-v2.glb > "$work/before.glb"
 c++ -O2 -std=c++17 tools/coach-glb/luna_mei_2179/blocks.cpp -ljpeg -o "$work/blocks"
 for name in after repeat; do

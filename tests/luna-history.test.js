@@ -12,5 +12,5 @@ test('issue 2437: the table of Luna\'s steps ends at the Luna in the app, each s
   for (let i = rows.findIndex(r => r.what === 'luna_aurora'); i < rows.length; i++) assert.equal(rows[i].from, rows[i - 1].made, rows[i].what);
   const folders = readdirSync(new URL(`../${folder}/`, import.meta.url), { withFileTypes: true }).filter(d => d.isDirectory() && d.name.startsWith('luna_')).map(d => d.name);
   assert.deepEqual(folders.filter(f => !rows.some(r => r.what === f)), [], 'a folder nobody can tell is current or history');
-  for (const f of folders) if (f !== rows.at(-1).what) { let text = ''; try { text = of(`${folder}/${f}/README.md`); } catch { continue; } assert.doesNotMatch(text, /^cmp .*public\/models\/luna-v2\.glb/m, `${f}: what it made then is not the Luna of today`); }
+  for (const f of folders) if (f !== rows.at(-1).what) { let text = ''; try { text = of(`${folder}/${f}/README.md`); } catch { assert.fail(`${f} has no README.md: nobody can do its step again`); } assert.doesNotMatch(text, /^cmp .*public\/models\/luna-v2\.glb/m, `${f}: what it made then is not the Luna of today`); assert.doesNotMatch(text, /--record\b/, `${f}: done again, it would write over today's record`); }
 });

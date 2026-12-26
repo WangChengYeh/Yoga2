@@ -20,7 +20,6 @@ python3 "$d/lift.py" "$w/Fibres.glb" "$w/Luna.glb"
 echo "f3fdd0ddfc44342b07f100d7d9666731de0c6da5df85d7079e06478f0635c51d  $w/Luna.glb" | shasum -a 256 -c   # 這一步當時做出來的，不是現在 App 裡的
 python3 "$d/verify_finish.py" "$w/Ease.glb" "$w/Fibres.glb"
 python3 "$d/verify_hems.py" "$w/Main.glb" "$w/Luna.glb"
-node --test tests/luna-eye-contour.test.js tests/coach-outline.test.js tests/coach-picture.test.js tests/face-match.test.js
 ```
 
 ## 接續 #2446

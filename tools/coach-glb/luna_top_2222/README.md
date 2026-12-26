@@ -25,9 +25,7 @@ echo "5ab123154695d9107ee82234fadb079c37b7102ee781db2636cea69b7114f6a7  $work/fi
 python3 "$d/check_shoulders.py" "$work/source.glb" "$work/first.glb"
 node "$d/check-collar.mjs" "$work/source.glb" "$work/first.glb"
 node "$prev/check-sleeves.mjs" "$work/source.glb" "$work/first.glb"
-node scripts/glb-ok.mjs public/models/luna-v2.glb
-node scripts/coach-outline.mjs --record --pictures "$d/ai-45.png,$d/ai-side.png"
-node --test tests/luna-eye-contour.test.js tests/coach-outline.test.js
+node scripts/glb-ok.mjs "$work/first.glb"
 node scripts/luna-contour.mjs "$work/source.glb" "$work/before"
 node scripts/luna-contour.mjs "$work/first.glb" "$work/after"
 cmp "$work/before/points.json" "$work/after/points.json"
