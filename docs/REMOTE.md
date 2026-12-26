@@ -119,7 +119,7 @@ ChengYeh（2026-12-26）：「我们应该要支援整个是混音的」。使�
 
 - 教練說話、音樂、音效一律和別的 App 混音，不要別的 App 停下來。
 - 麥克風的順序：**別的 App 的通話 → 連上的 AI → Yoga 自己**。通話時 Yoga 不聽，教練和畫面說一次原因（開課前就開始的，按「開始帶練」時說）；通話結束自己恢復，還沒說的就不說了，使用者的開關不變。`get_state` 的 `call_elsewhere` 說現在是不是這樣。
-- 外部 AI 來的第一個要求，App 的麥克風就關起來（只關一次；之後 AI 打開的、使用者自己按的都算數）。
+- 外部 AI 第一次真的要做事或看東西，App 的麥克風就關起來。只關一次；之後 AI 打開的、使用者自己按的都算數。只問怎麼連、有哪些指令的不算：手機每次連上主機，主機都會自己問一次。
 - iPhone 不告訴 App 別人是在通話還是在放不能混音的聲音（例如音樂 App），所以兩種都當通話，Yoga 先不聽。
 - 麥克風關起來時（使用者按的、表演的音樂開始、外部 AI 來了），馬上不再聽；她正在說的那一句說完才把麥克風還給手機。通話來了就馬上還，那一句從頭再說。
 - 沒有要說的話、也沒有在聽的時候，App 不佔用聲音。iPhone 由 `ios/Yoga2/SoundSession.swift` 一個檔案管，網頁那一半是 `src/devices/platform/sound-session.js`。
@@ -149,7 +149,7 @@ ChengYeh（2026-12-26）：AI 要能很有效率地用。每個指令來回大�
 
 ### 同一個 Wi-Fi 怎麼接（HTTPS）
 
-只有 HTTPS，沒有 HTTP。憑證是手機自己做的，不用網域也不用錢，所以電腦要先信任它一次。選單的「複製」把下面整段連憑證和 key 一起放進去，貼到終端機就好：
+iPhone 只有 HTTPS，沒有 HTTP（Android 還是 http，選單會寫沒有加密，只在自己的 Wi-Fi 開；下面的 `https://` 換成 `http://`，憑證的步驟不用做）。憑證是手機自己做的，不用網域也不用錢，所以電腦要先信任它一次。選單的「複製」把下面整段連憑證和 key 一起放進去，貼到終端機就好：
 
 1. 把憑證存成 `~/.yoga2-phone.pem`。它不是秘密，也開不了任何東西。
 2. 加這個連線：`claude mcp add --transport http yoga https://<手機的位置>:47200/mcp --header "Authorization: Bearer <key>"`
@@ -186,7 +186,7 @@ curl 用 `--cacert ~/.yoga2-phone.pem`；Node 的程式一樣用 `NODE_EXTRA_CA_
 
 兩支手機的規則是同一套，各寫一份：`ios/Yoga2/RemoteGuard.swift` 和 `android/…/RemoteGuard.java`，改一份就要改另一份。Android 的測試真的把 server 開起來、連進去試（`tests/java/RemoteServerTest.java`）；真手機用 `scripts/android-remote-test.mjs`。Android 關掉開關或離開畫面時，正在連的也馬上切斷。
 
-**知道的限制**：電腦沒有信任憑證就連不上，不會改走沒加密的路。0.20.76 和更舊的 App 是 http，沒有加密。
+**知道的限制**：電腦沒有信任憑證就連不上，不會改走沒加密的路。Android 和 0.20.76 以前的 iPhone App 是 http，沒有加密。
 
 ## 原生端和頁面怎麼接
 

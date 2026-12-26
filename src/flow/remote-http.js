@@ -57,6 +57,11 @@ ${groups.map(table).join('\n')}
 `;
 }
 
+/** Only how to talk to the app and what it can do, before anything is wanted of it. The host asks this by itself each time the phone comes to it, with no AI there. */
+export function onlySetsUp({ method, path = '', body } = {}) {
+  if (method !== 'POST' || String(path).split(/[?#]/)[0] !== '/mcp') return false;
+  try { return /^(?:initialize|ping|server\/discover|tools\/list|events\/list|notifications\/.*)$/.test(JSON.parse(body).method); } catch { return false; }
+}
 /** events: remote-events.js, or null: then the extension is not offered. */
 export function createRemoteHttp({ commands, version = '', events = null }) {
   const json = (status, value, headers) => ({ status, type: JSON_TYPE, body: JSON.stringify(value), ...(headers ? { headers } : {}) });
