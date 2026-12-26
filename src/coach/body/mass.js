@@ -38,7 +38,7 @@ const HEEL_UP = .1; // m, the ankle over the toes' joint: standing flat it is 4 
 export function restOf(name, flesh, pos, skin, floor) {
   const s = SKIN.includes(name) ? skin?.(name) : null; if (s) return { p: s, h: s[1] - floor };
   const p = pos(name); let low = LIMB_SKIN.includes(name) ? skin?.(name) : null;
-  // A foot with its heel up stands on its toes: under the ball the skin bends with them and reaches no lower (向前馬步's back foot, #2060).
+  // A foot with its heel up stands on its toes: under the ball the skin bends with them and reaches no lower (弓箭步's back foot, #2060).
   if (low && name.endsWith('Foot')) { const toe = name.replace('Foot', 'ToeBase'), under = skin(toe); if (under && under[1] > low[1] && p[1] - pos(toe)[1] > HEEL_UP) low = under; }
   return { p, h: (low ? low[1] : p[1] - flesh) - floor };
 }

@@ -165,7 +165,7 @@ test('issue 2150: a squat not deep enough is told to go down, not that the knees
   const caving = told('y1-squat', { change: at(.55), move(p) { const c = (p[27][0] + p[28][0]) / 2, half = gap(p, 27, 28) * .55 / 2; p[25][0] = c + half; p[26][0] = c - half; } });
   assert.match(caving.message, /內扣/);
 });
-test('issue 2150: 向前馬步 and 戰士一式 with the phone aside: a knee fallen in is told, a knee over a foot near the middle line is not', () => {
+test('issue 2150: 弓箭步 and 戰士一式 with the phone aside: a knee fallen in is told, a knee over a foot near the middle line is not', () => {
   for (const id of ['lunge', 'y1-warrior-1']) for (const n of [0, 1]) for (const angle of [-15, -8, 0, 8, 15]) {
     const t = holdMid(id, n), left = motionAt(id, t).lunge.front === 'left', name = `${id} ${n}, phone ${angle}°`;
     // Her front foot, and the knee over it, 8 cm nearer the middle line.
@@ -174,7 +174,7 @@ test('issue 2150: 向前馬步 and 戰士一式 with the phone aside: a knee fal
     assert.doesNotMatch(told(id, { t, move: (p) => [near, aside(angle)].forEach((f) => f(p)) }).message, /往內倒/, `${name}: right`);
   }
 });
-test('issue 2150: 向前馬步 and 戰士一式: a front knee 17 % of the shoulders inside its foot (as a right one can read with the phone on the floor and aside) is not told, one 30 % inside is', () => {
+test('issue 2150: 弓箭步 and 戰士一式: a front knee 17 % of the shoulders inside its foot (as a right one can read with the phone on the floor and aside) is not told, one 30 % inside is', () => {
   for (const id of ['lunge', 'y1-warrior-1']) for (const n of [0, 1]) { const t = holdMid(id, n), left = motionAt(id, t).lunge.front === 'left', over = (p) => { p[left ? 25 : 26][0] = p[left ? 27 : 28][0]; };
     for (const [by, is] of [[.17, false], [.3, true]]) assert.equal(/往內倒/.test(told(id, { t, move: (p) => [over, kneeIn(left, by)].forEach((f) => f(p)) }).message), is, `${id} ${n} ${by}`); }
 });

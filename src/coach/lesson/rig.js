@@ -1290,7 +1290,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
       const moved = new THREE.Vector3(); let lowNow = Infinity, lowRest = Infinity;
       legs.forEach(({ foot }, i) => { foot.getWorldPosition(nowFoot); moved.add(nowFoot).sub(restFeet[i].at); lowNow = Math.min(lowNow, nowFoot.y); lowRest = Math.min(lowRest, restFeet[i].at.y); });
       moved.multiplyScalar(1 / legs.length); moved.y = lowNow - lowRest;
-      // Nor a toe through the floor (向前馬步's back toes, heel lifted, went 1.6 cm in: 地心引力, #1496).
+      // Nor a toe through the floor (弓箭步's back toes, heel lifted, went 1.6 cm in: 地心引力, #1496).
       legs.forEach(({ toe }, i) => { if (!toe) return; toe.getWorldPosition(nowFoot); moved.y = Math.min(moved.y, nowFoot.y - restFeet[i].toe); });
       if (hips?.parent) { hips.getWorldPosition(origin); origin.sub(moved); hips.position.copy(hips.parent.worldToLocal(origin)); hips.updateWorldMatrix(false, true); }
     }

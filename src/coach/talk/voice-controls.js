@@ -112,7 +112,7 @@ export function classifyControl(raw, now = Date.now(), { exact = false /* as cla
   for (const target of COURSES) if (spokenName(target.name) && whole(text, `${GO}${spokenName(target.name)}`)) return { op: 'course', id: target.id };
   const course = text.match(new RegExp(`^${GO}(?:基本)?(?:課程|课程)(${ORDINAL_WORD})$`));
   if (course) return { op: 'course', id: COURSES[ordinalIndex(course[1])]?.id };
-  for (const [index, lesson] of LESSONS.entries()) if (spokenName(lesson.name) && whole(text, `${TO}${spokenName(lesson.name)}`)) return { op: 'lesson', index };
+  for (const [index, lesson] of LESSONS.entries()) if ([lesson.name, ...lesson.also || []].some(name => spokenName(name) && whole(text, `${TO}${spokenName(name)}`))) return { op: 'lesson', index };
   if (/^(?:可以|再|說話|说话|你)*(?:(?:聲音|声音|音量|音樂|音乐)*(?:太)?(?:大聲|大声|小聲|小声)|(?:聲音|声音|音量|音樂|音乐)(?:太)?(?:大|小))(?:一?[點点些])?(?:嗎|吗|了)?$|^我?(?:聽不到|听不到|沒聲音|没声音|沒有聲音|没有声音|聽不見|听不见|聽不清楚|听不清楚)(?:你|聲音|声音|音樂|音乐|你說話|你说话)?$/.test(text)
     && !/(?:聲音|声音|音樂|音乐)太大/.test(text)) return { op: 'say', reply: '我的音量跟著這台裝置，按音量鍵就能調；上面的「聲音」也要開著。' };
   // Everyday ways of saying a command, anywhere in a short sentence.
