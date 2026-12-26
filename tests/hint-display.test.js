@@ -78,6 +78,13 @@ test('建議保持, 主要訓練 and 注意事項 take their turns on the second
  panel.dispose();
 });
 
+// 「這個動作練到哪裡」 (issue 2593): the coach's AI answers from the lesson's 主要訓練; eleven lessons had none.
+test('issue 2593: every lesson says what it trains, and each part of it is whole on a phone\'s second line',async()=>{
+ const {ALL_LESSONS}=await import('../src/coach/lesson/course.js');
+ for(const l of Object.values(ALL_LESSONS)){assert.ok(l.muscle&&l.muscle.length<=30,`${l.name}: 主要訓練`);for(const m of l.muscle.split('、'))assert.ok(`主要訓練：${m}`.length<=18,`${l.name}: ${m}`);}
+ for(const id of ['reach','side','open','cactus','alternate','star','arm-circles','forearm-turn','lunge','reach-behind','wide-fold'])assert.ok(`主要訓練：${ALL_LESSONS[id].muscle}`.length<=18,`${ALL_LESSONS[id].name}: more than one line`);
+});
+
 test('注意事項 a sentence at a time, a long one in pieces that fit a phone\'s line', async ()=>{
  assert.deepEqual(sentences('額頭可墊毛巾；膝蓋不舒服在小腿下墊枕頭，孕期或膝傷請先諮詢專業人員。'),['額頭可墊毛巾','膝蓋不舒服在小腿下墊枕頭','孕期或膝傷請先諮詢專業人員。']);
  const {ALL_LESSONS}=await import('../src/coach/lesson/course.js');
