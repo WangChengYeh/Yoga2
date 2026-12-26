@@ -39,7 +39,7 @@ const C = await import('./coach/lesson/course.js${V}');
 
 const K = ${Number(process.env.ZOOM) || 1}, W2 = 240 * K, H2 = 330 * K;
 renderer.setSize(W2, H2);
-const { measurePose, MEASURES } = await import('./coach/watch/pose-measure.js${V}');
+const { measurePose, checksAt, MEASURES } = await import('./coach/watch/pose-measure.js${V}');
 const only = ${JSON.stringify(process.env.ONLY || '')};
 window.sheets = []; const who = ${JSON.stringify(process.env.COACH || '')};
 const views = [['手機', null], ['正面', [0, .05, 1]], ['斜前', [1, .1, 1]], ['側面', [1, .05, 0]], ['背面', [0, .05, -1]]];
@@ -54,7 +54,7 @@ for (const [id, l] of Object.entries(ALL_LESSONS)) {
   const g = sheet.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, sheet.width, sheet.height);
   times.forEach(([t, hold], row) => {
     stand(t, id); coachStage.rotation.y = 0; const m = measurePose(model);
-    const checks = l.checks.map(c => { const v = m[c.measure], ok = (c.min === undefined || v >= c.min) && (c.max === undefined || v <= c.max); return { ...c, value: v, ok }; });
+    const checks = checksAt(l, t).map(c => { const v = m[c.measure], ok = (c.min === undefined || v >= c.min) && (c.max === undefined || v <= c.max); return { ...c, value: v, ok }; });
     all[hold] = { id, name: l.name, t, ...m, checks };
     const top = row * (H2 + 52);
     g.fillStyle = '#123'; g.font = '17px sans-serif'; g.fillText(coach.name + '　' + l.name + ' ' + t + ' 秒', 6, top + 20);

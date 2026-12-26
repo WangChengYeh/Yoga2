@@ -40,7 +40,7 @@ test('issue 1871: 現在用力 names the person\'s own side, as the cue does, no
   const at = stageBones(model, stage), rest = standFloor(at);
   let time = 0, id; const effort = createEffort({ positions: at, floor: () => rest, mirrored: () => !ALL_LESSONS[id].side, now: () => time });
   const line = (lesson, t) => { id = lesson; time += EFFORT_MS; pose(t, id, coachMotionAt(id, t)); model.updateMatrixWorld(true); return effort(); };
-  const { holds } = ALL_LESSONS['y1-tree']; assert.equal(holds.length, 2);
+  const { holds } = ALL_LESSONS['y1-tree']; assert.equal(holds.length, 4, 'each side: the hands before the chest, then up');
   for (const [from, to] of holds) {
     const t = (from + to) / 2, { tree } = ALL_LESSONS['y1-tree'].motion(t), stands = tree.left > tree.right ? '右' : '左'; // the lesson's own sides are the person's
     const text = line('y1-tree', t), sides = text.match(/[左右](?=髖|膝|踝)/g) || [];

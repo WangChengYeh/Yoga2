@@ -83,6 +83,6 @@ export default Object.freeze({ id: 'basic3', name: '基本課程三', lessons: O
 - `pack.js` 只把它當資料：每一欄都檢查，數字拉回教練做得到的範圍，不跑裡面的任何東西；文字只用 textContent 放進頁面。動作 id 變成 `<課程包 id>-<動作 id>`，課程也一樣（例如 `?course=y1-warrior`）；合起來和別的包或內建的動作同名（包 `reach` 的動作 `behind` 就是內建的 `reach-behind`）會被擋下，請換一個 id。一個動作裡有任何一步用 `floor`，整個動作都從側面拍、左右照字面（她不做鏡像）；全部站著的動作她做人的鏡像。名稱裡的括號和符號，用說的時不用唸。
 - 相機判斷不用另外寫：`pose-evaluation.js` 照每一步的姿勢比手臂、手肘、側彎、雙腳；前彎、深蹲、轉身、弓步前膝用相機的 3D 關節量（`src/coach/watch/pose-body.js`，worldLandmarks）。身體彎或轉時，畫面上的手臂比對先停。只提醒「還不夠」。膝蓋內扣、前膝內倒、樹式踩到膝蓋會先提醒，不累積保持秒數。課文說不追求深度的前彎，動作寫 `"anyDepth": true`。
 - 給教練的 JSON 檔放在 `course-packs/`（和 `packs/yoga1-standing.js` 一字不差，有測試）。
-- 每個動作都要有來源（人，2026-12-12：「每一個動作…引用的來源…都需要把它列成 reference」）：課程包的 `references` 寫一次 `key: { title, url, kind }`，每個動作的 `references` 列出它參考哪些，`checks` 寫照參考量教練姿勢的範圍（`measure`、`min`／`max`、`say`、`ref`，measure 是 `src/coach/watch/pose-measure.js` 的 `MEASURES`）。內建的 6 個動作寫在 `references.js`。`tests/pose-references.test.js` 要每個動作都有參考和檢查，並在每個停留量教練。
+- 每個動作都要有來源（人，2026-12-12：「每一個動作…引用的來源…都需要把它列成 reference」）：課程包的 `references` 寫一次 `key: { title, url, kind }`，每個動作的 `references` 列出它參考哪些，`checks` 寫照參考量教練姿勢的範圍（`measure`、`min`／`max`、`say`、`ref`，只看某一次停留就加 `hold`：第幾次，從 1 開始；measure 是 `src/coach/watch/pose-measure.js` 的 `MEASURES`）。內建的 6 個動作寫在 `references.js`。`tests/pose-references.test.js` 要每個動作都有參考和檢查，並在每個停留量教練。
 - 要寫新的內建姿勢，放在課程包的 `poses`；要新的身體動作（rig 不會的），才要改 `src/coach/lesson/rig.js` 和 `pack.js`。
 - 瑜伽一的橋式和鴿式還沒搬。

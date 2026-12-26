@@ -45,7 +45,7 @@ test('issue 942: the stage is turned with all three of its angles, so it always 
 test('arms overhead: the palms, not the backs of the hands, face each other', async () => {
   const THREE = await import('three'), { ALL_LESSONS } = await import('../src/courses/index.js');
   const { model, pose } = await readyCoach(), at = (n) => model.getObjectByName(n).getWorldPosition(new THREE.Vector3());
-  for (const [id, t] of [['reach', 8], ['y1-tree', 11], ['y1-tree', 26]]) {
+  for (const [id, t] of [['reach', 8], ['y1-tree', 23], ['y1-tree', 30]]) {
     pose(t, id, ALL_LESSONS[id]?.motion(t)); model.updateMatrixWorld(true);
     for (const [side, sign] of [['Left', 1], ['Right', -1]]) {
       const wrist = at(`${side}Hand`), fingers = at(`${side}HandMiddle1`).sub(wrist).normalize(), knuckles = at(`${side}HandIndex1`).sub(at(`${side}HandPinky1`));

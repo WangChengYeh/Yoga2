@@ -186,6 +186,8 @@ const TOWEL = 50, PAD = 24, SHIN = 22 /* degrees: 三角式 with the hand on the
 function handsAtChest(p, hands = [15, 16]) {
   const t = torso(p), at = i => p[i] && Math.abs(p[i][0] - t.cx) < t.len * .45 && Math.abs(p[i][1] - t.cy) < t.len * .55 && (!p[i - 2] || p[i][1] < p[i - 2][1] + t.len * .1) && p[i][1] < t.cy + t.len * .25; return Boolean(t && hands.every(at));
 }
+/** Both hands over the head, while she shows them before the chest (樹式): 「可以的話，雙手往上舉」 is right from the start. */
+const handsUp = p => Boolean(p[0] && p[15] && p[16] && p[15][1] < p[0][1] && p[16][1] < p[0][1]);
 /** 前臂外轉: her forearms point at the phone. The person's in the picture as long as the upper arm: they hang, or are out to the side. */
 const inFull = (p, j) => Boolean(p[j.a] && p[j.b] && p[j.c] && dist(p[j.b], p[j.c]) > dist(p[j.a], p[j.b]) * .7);
 /** How far off a joint may be here, on top of CLOSE. 手後背接觸, a towel between the hands: the elbows as far as it is long, the arms lower. 下犬式: the
@@ -199,10 +201,12 @@ function roomFor(j, target, wider, propped = false) {
   if (target?.padded) return /hip|knee/.test(j.key) ? PAD : 0;
   return target?.tree && j.key[0] === target.tree[0] && /hip|knee/.test(j.key) ? 10 : 0;
 }
+/** 眼鏡蛇式: how far the shoulders are over the hips, seen from them: the least that counts; under CHEST_LOW she shows the low one (19°), and there up to a little over her high one (52°) is right too. */
+const CHEST_UP = 10.4 * Math.PI / 180, CHEST_LOW = 35 * Math.PI / 180, CHEST_HIGH = 58 * Math.PI / 180;
 /** The joints that rest because the person does what the lesson's own words offer instead (bodyTarget, floorBody). */
 function allowed(user, coach, target) {
   const out = new Set(), rest = (s, ...parts) => { for (const part of parts) out.add(s + part); };
-  if (target?.handsAtChest && handsAtChest(user)) for (const s of 'lr') rest(s, 'sh', 'el', 'wr');
+  if (target?.handsAtChest && (handsAtChest(user) || handsAtChest(coach) && handsUp(user))) for (const s of 'lr') rest(s, 'sh', 'el', 'wr');
   // 左右單手上舉: only the raised arm's hand goes to the chest, the other one hangs as hers does.
   if (target?.handsAtChest) for (const [s, hand, up, down] of [['l', 15, [13, 11, 23], [14, 12, 24]], ['r', 16, [14, 12, 24], [13, 11, 23]]]) if (angle(coach, ...up) > 128 && angle(coach, ...down) < 45 && handsAtChest(user, [hand])) rest(s, 'sh', 'el', 'wr');
   if (target?.tree) {
@@ -229,9 +233,9 @@ function allowed(user, coach, target) {
   if (target?.padded && !seatUp(user, coach)) for (const [s, a, b, c, d] of [['l', 11, 13, 15, 23], ['r', 12, 14, 16, 24]]) {
     if (angle(user, b, a, d) > angle(coach, b, a, d)) rest(s, 'sh'); if (angle(user, a, b, c) > angle(coach, a, b, c)) rest(s, 'el');
   }
-  if (target?.lower) { // the chest up, as low as is comfortable: a fifth of hers at least, about 6 cm off the mat (docs/POSE_REVIEW.md)
+  if (target?.lower) { // the chest up, low or high as is comfortable, whichever of the two she shows: about 6 cm off the mat at least (docs/POSE_REVIEW.md)
     const lift = p => { const a = either(p, 11, 12), h = either(p, 23, 24); return a && h ? Math.atan2(h[1] - a[1], Math.abs(a[0] - h[0])) : 0; }, mine = lift(user), hers = lift(coach);
-    if (mine > hers / 5 && mine < hers) for (const s of 'lr') rest(s, 'sh', 'el', 'wr', 'hip');
+    if (mine > CHEST_UP && mine < (hers < CHEST_LOW ? CHEST_HIGH : hers)) for (const s of 'lr') rest(s, 'sh', 'el', 'wr', 'hip');
   }
   return out;
 }
@@ -280,6 +284,7 @@ function armShown(user, j, lengths) { const t = torso(user), sh = j.b, el = j.a,
 export function evaluate(user, coach, body = null, holding = null, side = false, away = null, said = false, shown = null, lengths = {}) {
   const rows = []; let sum = 0, n = 0, worst = null;
   const okay = allowed(user, coach, body?.target);
+  const chest = Boolean(!side && body?.target?.handsAtChest && handsAtChest(coach)); // she shows both hands there: where to, not which elbow
   const folding = body?.target?.fold != null, comfortable = folding && body.target.foldLeast < body.target.fold, short = folding ? foldShort(body.target, body.metrics) : null;
   // How far a knee is bent where hers is straight: that leg's hip and ankle follow it.
   const bent = s => { const k = JOINTS.find(q => q.key === `${s}knee`), mine = angle(user, k.a, k.b, k.c), hers = angle(coach, k.a, k.b, k.c); return !folding && mine != null && hers >= STRAIGHT_KNEE ? Math.max(0, hers - mine) : 0; };
@@ -298,7 +303,7 @@ export function evaluate(user, coach, body = null, holding = null, side = false,
     const ahead = !side && SHOULDERS.has(j.key) && tgt > 90 && angle(coach, j.a, j.b, j.c) > 140 && angle(coach, j.b, j.a, j.a + 2) > 140 /* her arm straight up: a forearm behind her back is short in the picture when right */ && armShown(user, j, lengths) < AHEAD;
     const turned = !side && ELBOWS.has(j.key) && raisedFore(coach, j, 1) > .8 && raisedFore(user, j) < .4; // hers up from a level arm, the person's down or ahead: the elbow's angle alone is the same
     const diff = turned || ahead ? Math.max(45, Math.abs(cur - tgt)) : Math.abs(cur - tgt), score = Math.max(0, 100 - diff * 1.7);
-    rows.push({ j: ahead ? { ...j, cue: '手臂再往上舉，靠近耳朵，不要伸在前面', say: `${j.key[0] === 'l' ? '左手' : '右手'}抬高一點` } : turned ? { ...j, cue: '前臂往上轉，指尖朝天花板，掌心朝前', say: '前臂往上轉' } : j, tgt, cur, diff, score }); if (WRISTS.has(j.key) || ANKLES.has(j.key)) continue; // read 10 to 60 degrees wrong: drawn, not judged
+    rows.push({ j: chest && ARMS.has(j.key) ? { ...j, cue: '雙手放到胸前，手心相對', say: '雙手放到胸前' } : ahead ? { ...j, cue: '手臂再往上舉，靠近耳朵，不要伸在前面', say: `${j.key[0] === 'l' ? '左手' : '右手'}抬高一點` } : turned ? { ...j, cue: '前臂往上轉，指尖朝天花板，掌心朝前', say: '前臂往上轉' } : j, tgt, cur, diff, score }); if (WRISTS.has(j.key) || ANKLES.has(j.key)) continue; // read 10 to 60 degrees wrong: drawn, not judged
     sum += score; n++; if (!worst || over(rows.at(-1)) > over(worst)) worst = rows.at(-1);
   }
   // The feet wide (兩腿水平拉筋, 星星式): how much further apart than the hips, over the hips' width.
