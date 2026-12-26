@@ -128,7 +128,7 @@ Claude Code 的 `/goal` 會讓 Claude 一輪接一輪做下去，直到條件達
 
 ## Issue
 
-- 修好就開 PR；合併和發版照 [docs/RULES.md](docs/RULES.md)「工作方式」（CI 過由 Agent 1 合併，排隊的 PR 合完再一次發版）。發版後在 issue 裡回覆修了什麼、哪一版有。
+- 修好就開 PR；合併和發版照 [docs/RULES.md](docs/RULES.md)「工作方式」（CI 過就自動合併，排隊的 PR 合完再一次發版）。發版後在 issue 裡回覆修了什麼、哪一版有。
 - **一個除錯包就要能修。** issue 附的除錯包（完整除錯包、精簡日誌或「回報問題」）先用下面的指令看。它會先列出 `failures`：每一次失敗的原始錯誤、階段、當時狀況，重新開頁面也會留著，由 `src/logs/failure-log.js` 記錄。
 
   ```sh

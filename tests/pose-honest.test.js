@@ -1,0 +1,42 @@
+// The number on the screen and what is told, of a person who does it wrong on purpose (coach/watch/pose-compare.js, pose-body.js): only standing
+// there, a step too short, the phone askew, a knee falling in. The person is the coach's own body doing the lesson, changed.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { lessonCamera, holdMid, ASPECT } from './helpers/lesson-camera.js';
+import { motionAt } from '../src/coach/lesson/course.js';
+import { createPoseCompare, isOff, withCompare } from '../src/coach/watch/pose-compare.js';
+import { bodyNow } from '../src/coach/watch/pose-evaluation.js';
+
+const see = await lessonCamera(), arms = f => m => { for (const s of ['left', 'right']) f(m[s], s); return m; };
+// Round of 2026-12-26: a person who only stood there had 9 of 9, and an unsafe knee a green 7.
+const digit = r => withCompare({}, r).match, still = () => { const m = structuredClone(motionAt('y1-mountain', 0)); for (const s of ['left', 'right']) { m[s].arm = 7 * Math.PI / 180; m[s].forearm = 7 * Math.PI / 180; } return m; };
+const full = (id, options, n = 0) => { let now = 0, ev; const c = createPoseCompare({ now: () => now }); for (; now <= 2000; now += 500) { const { data, frame, coach } = see(id, { t: holdMid(id, n), ...options, at: now }); ev = c.update(data.landmarks[0], coach, id, now, ASPECT, now, false, true, bodyNow(data, frame, { aspect: ASPECT })); } return ev; };
+test('issue 2621: arms hanging or hands on the hips are not hands before the chest: told, nothing held, no high number; palms together at the chest are right', () => {
+  const hips = p => { for (const [sh, el, w, h, s] of [[11, 13, 15, 23, 1], [12, 14, 16, 24, -1]]) { p[el] = [p[sh][0] + s * .16, (p[sh][1] + p[h][1]) / 2, p[sh][2]]; p[w] = [p[h][0] + s * .03, p[h][1] + .06, p[h][2] + .05]; p[w + 4] = [p[h][0], p[h][1] + .03, p[h][2] + .1]; } };
+  const chest = arms(a => { a.arm = .5; a.forearm = -2.3; }), hang = arms(a => { a.arm = a.forearm = 7 * Math.PI / 180; });
+  for (const [id, n] of [['reach', 0], ['alternate', 0], ['alternate', 1], ['y1-morning-sun', 0], ['y1-warrior-1', 0], ['y1-tree', 0]]) {
+    for (const [name, options] of [['hanging', { change: hang }], ['on the hips', { move: hips }]]) { const r = full(id, options, n); assert.ok(isOff(r.worst), `${id} ${n} ${name}: told`); assert.equal(r.held, 0, `${id} ${n} ${name}`); assert.ok(digit(r) < 7, `${id} ${n} ${name}: ${digit(r)}`); }
+    if (id !== 'alternate') { const r = full(id, { change: chest }, n); assert.ok(!isOff(r.worst) && r.held > 1.5, `${id}: at the chest`); }
+  }
+});
+test('issue 2622: 向前馬步 and 戰士一式 with a step of 12 or 25 cm: told to step on, nothing held; seven tenths of her step, or all of it, is right', () => {
+  const step = (id, cm, n) => { const at = k => { const { data } = see(id, { t: holdMid(id, n), change: part(k) }), w = data.worldLandmarks[0]; return Math.abs(w[27].z - w[28].z) * 100; }; let low = 0, high = .5; for (let i = 0; i < 5; i++) { const k = (low + high) / 2; if (at(k) < cm) low = k; else high = k; } return high; }, part = k => m => ({ ...m, lunge: { ...m.lunge, stride: m.lunge.stride * k, back: (m.lunge.back || 0) * k } });
+  for (const id of ['lunge', 'y1-warrior-1']) for (const n of [0, 1]) {
+    for (const cm of [12, 25]) { const r = full(id, { change: part(step(id, cm, n)) }, n); assert.equal(isOff(r.worst) && r.worst.say, '前腳再往前跨', `${id} ${n} ${cm} cm`); assert.equal(r.held, 0, `${id} ${n} ${cm} cm`); assert.ok(digit(r) < 7, `${id} ${n} ${cm} cm: ${digit(r)}`); }
+    for (const k of [.7, 1]) { const r = full(id, { change: part(k) }, n); assert.ok(!isOff(r.worst) && r.held > 1.5 && digit(r) >= 8, `${id} ${n} ${k}: ${r.worst?.say}`); }
+  }
+});
+/** What a phone on the floor two metres away sees, standing askew by so many degrees. */
+const onFloor = degrees => p => { const a = degrees * Math.PI / 180, far = 2, eye = .1; for (const i in p) if (p[i]) { const k = far / (far - p[i][2]), x = p[i][0] * k, y = (p[i][1] - eye) * k; p[i] = [x * Math.cos(a) - y * Math.sin(a), eye + x * Math.sin(a) + y * Math.cos(a), p[i][2]]; } };
+test('issue 2623: the phone 8 degrees askew either way: a right front knee has no warning, one fallen in has', () => {
+  const falls = (n, id) => p => { const [k, a] = holdSide(id, n) === 'left' ? [25, 27] : [26, 28], s = k === 25 ? -1 : 1; p[k] = [p[a][0] + s * .16, p[k][1], p[k][2]]; }, holdSide = (id, n) => motionAt(id, holdMid(id, n)).lunge.front;
+  for (const id of ['lunge', 'y1-warrior-1']) for (const n of [0, 1]) for (const d of [-8, 0, 8]) {
+    const r = full(id, { move: onFloor(d) }, n); assert.ok(!r.worst?.warning, `${id} ${n} ${d}°: ${r.worst?.say}`); assert.ok(r.held > 1.5, `${id} ${n} ${d}° held ${r.held} ${r.worst?.say}`);
+    const bad = full(id, { move: p => { falls(n, id)(p); onFloor(d)(p); } }, n); assert.ok(bad.worst?.warning, `${id} ${n} ${d}°: fallen in`); assert.equal(bad.held, 0);
+  }
+});
+test('issue 2624: while a knee can get hurt, or the one thing the pose is about is not done, the big number is not green (under 7); done right it is', () => {
+  const none = m => ({ ...m, knee: 0, shin: 0, fold: 0, twist: 0, lunge: m.lunge && { ...m.lunge, stride: 0, back: 0 } });
+  for (const id of ['lunge', 'y1-warrior-1', 'y1-twist', 'y1-twist-both', 'y1-twist-deep', 'y1-squat', 'y1-squat-strength', 'y1-power-squat']) for (const change of [none, still]) { const r = full(id, { change }); assert.ok(digit(r) < 7, `${id}: ${digit(r)}`); assert.ok(digit(full(id)) >= 8, id); }
+  const caving = p => { for (const [k, a] of [[25, 27], [26, 28]]) p[k] = [p[a][0] * .45, p[k][1], p[k][2]]; }, r = full('y1-squat', { move: caving }); assert.ok(r.worst.warning); assert.ok(digit(r) < 7, `${digit(r)}`);
+});
