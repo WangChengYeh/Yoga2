@@ -40,16 +40,17 @@ const LONG = (() => { const a = UP.findIndex(p => p[1] > FROM), b = UP.findIndex
 const climb = t => { t = Math.max(0, Math.min(1, t)); return TOP * (.6 * t + .4 * t * t * (3 - 2 * t)); };
 // How far it is to the road (up or down), and how high the road is there: the way down lies as high as the way up beside it.
 const closest = (list, x, z) => { let best = Infinity, at = 0; for (let i = 0; i < list.length; i++) { const d = (list[i][0] - x) ** 2 + (list[i][1] - z) ** 2; if (d < best) { best = d; at = i; } } return [Math.sqrt(best), at]; };
-const rise = UP.map((_, i) => climb((i - LONG.a) / (LONG.b - LONG.a))), LAID = [...UP.map(([x, z], i) => [x, z, rise[i]]), ...DOWN.map(([x, z]) => [x, z, rise[closest(UP, x, z)[1]]])].filter((_, i) => i % 2 === 0);
-// Between two of its points the height is that of the straight slope drawn there: with the nearer point's alone she went up in stairs of 7 to 15 cm.
-function nearest(x, z) {
-  let [far, at] = closest(LAID, x, z), [ax, az, y] = LAID[at];
-  for (const b of [LAID[at - 1], LAID[at + 1]]) {
+// Between two points the height is that of the straight slope drawn there: with the nearer point's alone she went up in stairs of 7 to 15 cm.
+function heightOn(list, x, z) {
+  let [far, at] = closest(list, x, z), [ax, az, y] = list[at];
+  for (const b of [list[at - 1], list[at + 1]]) {
     const dx = b ? b[0] - ax : 0, dz = b ? b[1] - az : 0, long = dx * dx + dz * dz; if (!(long > 0) || long > 1) continue; // the end of the way up and the start of the way down are no slope
-    const t = Math.min(1, ((x - ax) * dx + (z - az) * dz) / long), d = Math.hypot(ax + dx * t - x, az + dz * t - z); if (t > 0 && d < far) { far = d; y = LAID[at][2] + (b[2] - LAID[at][2]) * t; }
+    const t = Math.min(1, ((x - ax) * dx + (z - az) * dz) / long), d = Math.hypot(ax + dx * t - x, az + dz * t - z); if (t > 0 && d < far) { far = d; y = list[at][2] + (b[2] - list[at][2]) * t; }
   }
   return { far, y };
 }
+const RISING = UP.map(([x, z], i) => [x, z, climb((i - LONG.a) / (LONG.b - LONG.a))]), LAID = [...RISING, ...DOWN.map(([x, z]) => [x, z, heightOn(RISING, x, z).y])].filter((_, i) => i % 2 === 0);
+const nearest = (x, z) => heightOn(LAID, x, z);
 const outside = (x, z) => { const a = Math.max(0, Math.abs(x - MID.x) - HALF.x + 2.5), b = Math.max(0, Math.abs(z - MID.z) - HALF.z + 2.5); return Math.hypot(a, b) - 2.5; }; // metres outside the level ground, its corners round
 
 /** Is (x, z) on the level ground on top? */
