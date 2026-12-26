@@ -40,3 +40,8 @@ test('issue 584: a lesson\'s camera stands before a rail right in front of it, n
   assert.equal(to(room(rail(13.9))), 14.2, 'a show\'s shot is its maker\'s'); const near = to(room(rail(13.9)), { thin: 2 }); assert.ok(near < 13.6 && near > 12.5, `${near}`);
   assert.equal(to(room(rail(9)), { thin: 2 }), 14.2); assert.equal(to(room(...Array.from({ length: 24 }, (_, i) => rail(1 + i * .55))), { thin: 2 }), 14.2);
 });
+test('issue 2150: with nothing behind the camera it goes as far as the finger asks, at once: in a show two fingers together did a third of it, and the rest was taken for a wall; before a wall the small steps are still glided over', () => {
+  const open = createWayBack(room(box(60, .1, 60, [0, -.05, 0]))); for (const most of [6, 6, 6.4, 6.9, 7.6, 8.5, 8.1, 7.5]) assert.equal(open(at, back, { most }), most);
+  const wall = () => createWayBack(room(box(40, 6, .1, [0, 3, 9]))), inside = wall(), ways = []; for (let x = 0; x < 6; x += .4) ways.push(inside(at, back.clone().add(new THREE.Vector3(x, 0, 0)), { most: 14 }));
+  assert.ok(ways[0] > 7.5 && ways.at(-1) > ways[0] && ways.at(-1) < 14, ways.map(w => w.toFixed(2)).join(' ')); for (let i = 1; i < ways.length; i++) { const fresh = wall()(at, back.clone().add(new THREE.Vector3(i * .4, 0, 0)), { most: 14 }); if (Math.abs(fresh - ways[i - 1]) > .02 && Math.abs(fresh - ways[i - 1]) <= 1) assert.ok(Math.abs(ways[i] - ways[i - 1]) < .16, 'glided'); }
+});

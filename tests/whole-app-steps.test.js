@@ -22,11 +22,11 @@ test('issue 2490: the unit tests have their 4 minutes to themselves; the other c
   const yml = readFileSync(new URL('../.github/workflows/pages.yml', import.meta.url), 'utf8');
   const job = name => yml.split(new RegExp(`\\n  ${name}:\\n`))[1].split(/\n  [\w-]+:\n/)[0], runs = name => [...job(name).matchAll(/run: (npm [^#\n]*)/g)].map(m => m[1].trim());
   assert.deepEqual(runs('units'), ['npm ci', 'npm run check']);
-  // Two machines, half of the files each; the merges wait for build, which passes only when both halves have.
-  assert.match(job('units'), /half: \['1\/2', '2\/2'\]/); assert.match(job('units'), /UNITS_PART: \$\{\{ matrix\.half \}\}/); assert.match(job('build'), /needs: units\n\s+if: always\(\)/); assert.match(job('build'), /test "\$\{\{ needs\.units\.result \}\}" = success/);
+  // Two machines, half of the files each; the merges wait for build, which passes only when both halves and the page have.
+  assert.match(job('units'), /half: \['1\/2', '2\/2'\]/); assert.match(job('units'), /UNITS_PART: \$\{\{ matrix\.half \}\}/); assert.match(job('build'), /needs: \[units, page\]\n\s+if: always\(\)/); assert.match(job('build'), /test "\$\{\{ needs\.units\.result \}\} \$\{\{ needs\.page\.result \}\}" = "success success"/);
   assert.deepEqual(runs('page'), ['npm ci', 'npm run lint', 'npm run test:report-server', 'npm run build']);
   for (const name of ['units', 'build', 'page']) assert.match(job(name), /timeout-minutes: 4\n/, name);
-  assert.match(job('whole-app'), /needs: \[build, page\]/);
+  assert.match(job('whole-app'), /needs: build\n/);
 });
 
 test('issue 2490: the halves of the unit tests are all of them, each file once', () => {
