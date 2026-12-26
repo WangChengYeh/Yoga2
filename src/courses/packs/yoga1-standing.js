@@ -115,15 +115,16 @@ export default {
     },
     "tree-left-chest": {
       "tree": "left",
+      "palms": -35,
       "left": {
-        "arm": 14,
-        "forearm": 253,
+        "arm": 11,
+        "forearm": 256,
         "forward": 0.4,
         "forearmForward": 0.5
       },
       "right": {
-        "arm": 14,
-        "forearm": 253,
+        "arm": 11,
+        "forearm": 256,
         "forward": 0.4,
         "forearmForward": 0.5
       },
@@ -137,30 +138,21 @@ export default {
           "joint": "right_wrist",
           "toward": "up",
           "degrees": 85
-        },
-        {
-          "joint": "left_wrist",
-          "toward": "turn_left",
-          "degrees": 35
-        },
-        {
-          "joint": "right_wrist",
-          "toward": "turn_right",
-          "degrees": 35
         }
       ]
     },
     "tree-right-chest": {
       "tree": "right",
+      "palms": -35,
       "left": {
-        "arm": 14,
-        "forearm": 253,
+        "arm": 11,
+        "forearm": 256,
         "forward": 0.4,
         "forearmForward": 0.5
       },
       "right": {
-        "arm": 14,
-        "forearm": 253,
+        "arm": 11,
+        "forearm": 256,
         "forward": 0.4,
         "forearmForward": 0.5
       },
@@ -174,16 +166,6 @@ export default {
           "joint": "right_wrist",
           "toward": "up",
           "degrees": 85
-        },
-        {
-          "joint": "left_wrist",
-          "toward": "turn_left",
-          "degrees": 35
-        },
-        {
-          "joint": "right_wrist",
-          "toward": "turn_right",
-          "degrees": 35
         }
       ]
     },
@@ -288,10 +270,10 @@ export default {
     },
     "cobra-low": {
       "floor": {
-        "trunk": 21,
-        "arch": 15,
+        "trunk": 27,
+        "arch": 6,
         "head": 40,
-        "thigh": -174,
+        "thigh": -170,
         "shin": -178,
         "foot": -180,
         "arm": -150,
