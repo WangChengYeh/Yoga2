@@ -313,7 +313,7 @@ async function init() {
     // Compiled in one blocking call, Safari gives up and drops the 3D ("3D 畫面已暫停"); the
     // iPhone sat on the loading title (then 「正在準備你的練習空間」). Compile it in the background first
     // (KHR_parallel_shader_compile), with the stage's lights, and only then add her.
-    coachName = name; callCoach(name); const garments = clothes.arrive(model); await stepAside(); // her clothes, her pose and her marks each in a turn of its own (issue 2148)
+    coachName = name; callCoach(name); const garments = clothes.arrive(model, name); await stepAside(); // her clothes, her pose and her marks each in a turn of its own (issue 2148)
     if (name && !lunaFrame) import('./coach/watch/luna-frame.js?v=0.20.77').then(m => { lunaFrame = m.createLunaFrame(); }).catch(error => failureLog.record('scene', 'LUNA_FRAME_FAILED', { stage: 'saved-coach', error }));
     scenePhase='shader-compile';
     if (renderer.compileAsync) await picture.compileAsync(model, camera, scene).catch(error => { runtimeLog.record('shader-compile-async', { message: String(error?.message || error).slice(0, 120) }); failureLog.record('scene', 'SHADER_COMPILE_ASYNC', { stage: 'shader-compile', error }); });

@@ -24,9 +24,9 @@ test('a garment covers at least what the coaches came in, whatever its file says
   const top = fitted('top', { hem: .9, neck: .8, sleeve: -1 }), low = fitted('bottom', { waist: 0, length: .05 });
   assert.equal(top.hem, AT_LEAST.top.hem); assert.equal(top.neck, AT_LEAST.top.neck); assert.equal(low.waist, AT_LEAST.bottom.waist); assert.equal(low.length, AT_LEAST.bottom.length);
 });
-test('top and trousers are changed each for itself, kept, and put on whoever comes next', async () => {
+test('top and trousers are changed each for itself, kept, and put on when that coach comes next', async () => {
   const a = make(), [top] = a.clothes.all('top'), [low] = a.clothes.all('bottom'); await a.clothes.arrive({}); assert.deepEqual(a.did, []);
-  assert.equal(await a.clothes.wear('top', top.id), true); assert.equal(await a.clothes.wear('bottom', low.id), true); assert.deepEqual(JSON.parse(a.storage.data[CLOTHES_KEY]), { top: top.id, bottom: low.id });
+  assert.equal(await a.clothes.wear('top', top.id), true); assert.equal(await a.clothes.wear('bottom', low.id), true); assert.deepEqual(JSON.parse(a.storage.data[CLOTHES_KEY]), { by: { Luna: { top: top.id, bottom: low.id } } });
   const b = make({ storage: a.storage }); await b.clothes.arrive({}); assert.deepEqual(b.did.sort(), [`bottom ${low.id}`, `top ${top.id}`]);
   assert.equal(await b.clothes.wear('top'), true); assert.equal(b.clothes.worn('top'), null); assert.equal(b.clothes.worn('bottom').id, low.id);
   b.net.offline = true; const other = b.clothes.all('bottom')[1]; assert.equal(await b.clothes.wear('bottom', other.id), false); assert.equal(b.clothes.worn('bottom').id, low.id, 'she keeps what she has on'); assert.ok(b.did.includes('CLOTHES_FAILED'));
@@ -80,6 +80,12 @@ test('issue 1958: the star sleeve uses the arm cross section and switching tops 
 });
 test('issue 2360: she is seen in the clothes of last time, not a moment in her own first; a slow network does not hold her back long', () => {
   const app = readFileSync('src/app.js', 'utf8'), wait = 'await Promise.race([dressed, new Promise(done => setTimeout(done, 1500))]); if (coachModel !== model) return;';
-  assert.match(app, /const garments = clothes\.arrive\(model\)/); assert.match(app, /model\.userData\.dressing = true; const dressed = Promise\.all\(\[garments, outfit\?\.arrive\(\)\]\)/);
+  assert.match(app, /const garments = clothes\.arrive\(model, name\)/); assert.match(app, /model\.userData\.dressing = true; const dressed = Promise\.all\(\[garments, outfit\?\.arrive\(\)\]\)/);
   const at = app.indexOf(wait); assert.ok(at > 0 && app.indexOf('model.userData.dressing = false; model.visible = true;') > at && app.indexOf('loadingScreen.hide();', at) > at); assert.match(app, /coachModel && !coachModel\.userData\.dressing && coachModel\.visible === ownEyes/, 'the frames do not show her earlier');
+});
+
+test('issue 2477: each coach keeps their own clothes: 阿中\'s top is not on Luna when she comes back, and is on him again; what was kept before for all of them is the first one\'s', async () => {
+  const a = make(), [one, two] = a.clothes.all('top'); await a.clothes.arrive({}, null); await a.clothes.wear('top', one.id);
+  await a.clothes.arrive({}, '阿中'); assert.equal(a.clothes.worn('top'), null); await a.clothes.wear('top', two.id); await a.clothes.arrive({}, 'Luna'); assert.equal(a.clothes.worn('top').id, one.id); await a.clothes.arrive({}, '阿中'); assert.equal(a.clothes.worn('top').id, two.id);
+  const old = make({ storage: memory({ [CLOTHES_KEY]: JSON.stringify({ top: one.id, bottom: null }) }) }); await old.clothes.arrive({}, 'Luna'); assert.equal(old.clothes.worn('top').id, one.id); await old.clothes.arrive({}, '阿橘'); assert.equal(old.clothes.worn('top'), null); await old.clothes.arrive({}, 'Luna'); assert.equal(old.clothes.worn('top').id, one.id);
 });

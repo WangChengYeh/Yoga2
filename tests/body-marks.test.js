@@ -135,6 +135,6 @@ test('issue 2148: where her muscles are is looked up once for each point of her 
 
 test('issue 2148: changing the coach does her clothes, her pose and her marks each in a turn of its own', () => {
   const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'), wear = app.slice(app.indexOf('wearCoach = async'));
-  const order = ['clothes.arrive(model); await stepAside()', 'model.visible = false; coachStage.add(model)', 'prepareStandingCoach(model, { life: lifeClock }); await stepAside()', 'createAvatarEnvelope(model); await stepAside()', 'await stepAside(); if (coachModel !== model) return;', 'coachMarks=createBodyMarks(', 'model.visible = true' /* seen last, in her clothes (clothes.test.js) */].map((t) => wear.indexOf(t));
+  const order = ['clothes.arrive(model, name); await stepAside()', 'model.visible = false; coachStage.add(model)', 'prepareStandingCoach(model, { life: lifeClock }); await stepAside()', 'createAvatarEnvelope(model); await stepAside()', 'await stepAside(); if (coachModel !== model) return;', 'coachMarks=createBodyMarks(', 'model.visible = true' /* seen last, in her clothes (clothes.test.js) */].map((t) => wear.indexOf(t));
   assert.ok(order.every((at, i) => at > (order[i - 1] ?? -1)), order.join());
 });
