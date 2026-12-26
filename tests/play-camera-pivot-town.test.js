@@ -77,3 +77,8 @@ test('issue 2150: the slope at the foot of the hill is no wall on the way of the
   for (const x of [41.5, 42.5]) for (let z = 14; z > 6; z -= .2) far.push(t.stage.walls([x, groundAt(x, z) + 1.5, z], [x + 3, groundAt(x, z) + 6, z + 9.5]));
   assert.ok(Math.min(...far) > 10.8, far.map(v => v.toFixed(1)).join(' '));
 });
+test('issue 2150: 「遠一點」 from high over the town is farther still: it came down to her, 2 m before her; as far as the town is drawn for an AI too', () => {
+  const t = town(); t.stage.walls = null; t.camera.aspect = 428 / 926; t.camera.updateProjectionMatrix(); t.play.place(27, 6.2, Math.PI / 2); t.play.aim('town', { now: true, facing: Math.PI / 2 }); t.run(3);
+  const far = t.away(); assert.ok(far > 60, `${far}`); t.play.run([tool('camera', { action: 'farther' })]); t.run(20); assert.ok(t.away() > far + 1, `${far} then ${t.away()}`);
+  t.stage.subject = () => ({ eyes: t.eyes(), heading: 0 }); assert.equal(t.stage.hold({ distance: 90 }, { still: true }), true); t.run(20); assert.ok(Math.abs(t.away() - 90) < 1, `asked for 90 m: ${t.away()}`);
+});

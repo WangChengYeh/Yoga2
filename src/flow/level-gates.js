@@ -203,7 +203,7 @@ export function createGates({ slope = null } = {}) { // slope: what stands on th
     const on = pick.intersectObjects(group.children, true)[0]?.object.userData; if (on) return on;
     let best = null, far = Infinity;
     for (const placed of group.children) {
-      if (!boxes.has(placed)) boxes.set(placed, new THREE.Box3().setFromObject(placed)); const b = boxes.get(placed);
+      if (!boxes.has(placed)) boxes.set(placed, placed.children.filter(o => o.name !== 'Yoga2Shade' /* painted on the street round it: a tap there is on the paving */).reduce((all, o) => all.expandByObject(o), new THREE.Box3())); const b = boxes.get(placed);
       const corner = (i, v) => v.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z);
       if (b.isEmpty() || !tapped({ camera, x, y, high, corner, middle: b.getCenter(middle) })) continue;
       const p = b.getCenter(middle).project(camera), d = Math.hypot(p.x - x, (p.y - y) / camera.aspect); if (d < far) { far = d; best = placed; }
