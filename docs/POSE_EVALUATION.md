@@ -96,7 +96,7 @@ One correction at a time (`pose-compare.js`): what is wrong for the whole pose f
 
 | Part | Told when it is off by more than | Once told |
 | --- | --- | --- |
-| A joint | 16° (`CLOSE`); an arm to be level 6° more upward (`BROAD`: broad shoulders read higher) | it stays the one told until another is 8° further off (`STAYS`) |
+| A joint | 16° (`CLOSE`); an arm to be level 6° more upward (`BROAD`: broad shoulders read higher). On the floor, filmed from the side: 下犬式's elbows 14° more bent (a straight arm beside the head reads 153–161°); 貓牛式's hips 14° more closed, 4° more open (`roomFor`); of the two hips, and of the two knees, the one read nearer to hers counts, because the far one is behind the body (`worseRead`); 眼鏡蛇式's arms rest from 10° to 64° of chest (`CHEST_UP`, `CHEST_HIGH`) | it stays the one told until another is 8° further off (`STAYS`) |
 | A part of the whole body (squat, turn, side bend, feet) | 8 after its allowance (`CLOSE_WHOLE`) | it must come 4 closer to be right (`LEAVES`) |
 
 Whoever has their back to the phone is asked to turn round, and nothing is judged. A lesson's own words widen the limits (`bodyTarget` in `pose-body.js` reads 「放胸前」, 「扶牆」, 「減少深度」, 「不要舉過頭」 and the like): changing the words changes what is told.

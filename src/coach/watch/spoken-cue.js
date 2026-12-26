@@ -13,7 +13,7 @@ const peak = p => { const h = middle(p, 23, 24), s = middle(p, 11, 12), a = midd
 /** How far the hips stand above the ankles, in trunks. */
 const raised = p => { const h = middle(p, 23, 24), s = middle(p, 11, 12), a = middle(p, 27, 28); return h && s && a ? (a[1] - h[1]) / Math.max(1e-6, Math.hypot(s[0] - h[0], s[1] - h[1])) : 0; };
 /** How far the hips are ahead of the knees, toward the head, in trunks; on hands and knees: her hips over her knees. */
-const over = p => { const h = middle(p, 23, 24), k = middle(p, 25, 26), s = middle(p, 11, 12); return h && k && s ? (h[0] - k[0]) * Math.sign(s[0] - h[0]) / Math.max(1e-6, Math.hypot(s[0] - h[0], s[1] - h[1])) : 0; };
+const over = (p, part) => { const h = p?.[part === 'r' ? 24 : 23] ?? null, k = p?.[part === 'r' ? 26 : 25] ?? null /* the leg that is judged: the other one is behind the body, and at times read on the arm */, s = middle(p, 11, 12); return h && k && s ? (h[0] - k[0]) * Math.sign(s[0] - h[0]) / Math.max(1e-6, Math.hypot(s[0] - h[0], s[1] - h[1])) : 0; };
 const kneels = p => { const h = middle(p, 23, 24), k = middle(p, 25, 26), a = middle(p, 27, 28); return Boolean(h && k && a) && Math.abs(over(p)) < .25 && k[1] - h[1] > Math.abs(k[1] - a[1]) * 3; };
 /** The chest above the hips, as an angle. */
 const lift = p => { const h = middle(p, 23, 24), s = middle(p, 11, 12); return h && s ? Math.atan2(h[1] - s[1], Math.abs(s[0] - h[0])) : 0; };
@@ -53,7 +53,7 @@ export function spokenCue(row, user, coach, { side = false, folding = false, lun
   // …and seated, the hands on the mat, the chest still up: it is the chest that goes down, not an arm that goes up.
   if (seat && joint === 'sh' && wider && row.cur > 45 /* not along the body */ && lift(user) > lift(coach) + .06) return '上半身再低一點';
   // On hands and knees (貓牛式): the knees stay on the mat, so the hips go over them, not one knee straighter.
-  if (side && !seat && /hip|knee/.test(joint) && row.j && kneels(coach)) return `臀部往${over(user) < over(coach) ? '前' : '後'}一點`;
+  if (side && !seat && /hip|knee/.test(joint) && row.j && kneels(coach)) return `臀部往${over(user, key[0]) < over(coach, key[0]) ? '前' : '後'}一點`;
   // 眼鏡蛇式, pushed up on the arms: the hips are off the mat; that is what to put right, not a knee.
   if (side && lower && /sh|hip|knee/.test(joint) && raised(user) > raised(coach) + .2) return '骨盆放低一點';
   // 眼鏡蛇式: the chest hardly up is the chest to lift with the back, not an elbow to push straight.

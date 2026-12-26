@@ -203,17 +203,23 @@ const handsUp = p => Boolean(p[0] && p[15] && p[16] && p[15][1] < p[0][1] && p[1
 const inFull = (p, j) => Boolean(p[j.a] && p[j.b] && p[j.c] && dist(p[j.b], p[j.c]) > dist(p[j.a], p[j.b]) * .7);
 /** How far off a joint may be here, on top of CLOSE. 手後背接觸, a towel between the hands: the elbows as far as it is long, the arms lower. 下犬式: the
  *  knees bent, the back first. 嬰兒式: the hips as high as the towel under them. 樹式: the lifted leg, which the pose model reads poorly. 前臂外轉: the elbows. wider: opened further than hers. */
-function roomFor(j, target, wider, propped = false) {
+function roomFor(j, target, wider, propped = false, onFours = false) {
+  if (onFours && HIPS.has(j.key)) return wider ? 4 : 14; // 貓牛式: with the back rounded the pose model puts the hip up to 24 too closed, or 17 too open
   if (propped && ELBOWS.has(j.key) && !wider) return 20; // 貓式: the chin on the chest, the model puts the shoulder at the chin and her straight arm looks bent, 25 to 34
   if (target?.foreOnly && ELBOWS.has(j.key) && !wider) return PAD; // from a phone on the floor a forearm on its way out looks bent up
   if (target?.behind) return ELBOWS.has(j.key) ? TOWEL : /sh/.test(j.key) ? PAD : 0;
   if (target?.higher) return ELBOWS.has(j.key) ? 6 : 0; // the hand before the shin: that wrist is read against the leg, up to 18 off on the coach's own picture
-  if (target?.kneesBend) return KNEES.has(j.key) && !wider ? FOLD_KNEE : 0;
+  if (target?.kneesBend) return wider ? 0 : KNEES.has(j.key) ? FOLD_KNEE : ELBOWS.has(j.key) ? 14 /* a straight arm beside the head is read at 153 to 161 */ : 0;
   if (target?.padded) return /hip|knee/.test(j.key) ? PAD : 0;
   return target?.tree && j.key[0] === target.tree[0] && /hip|knee/.test(j.key) ? KNEES.has(j.key) ? 14 /* its foot is hidden: up to 28 off */ : 10 : 0;
 }
-/** 眼鏡蛇式: how far the shoulders are over the hips, seen from them: the least that counts; under CHEST_LOW she shows the low one (19°), and there up to a little over her high one (52°) is right too. */
-const CHEST_UP = 10.4 * Math.PI / 180, CHEST_LOW = 35 * Math.PI / 180, CHEST_HIGH = 58 * Math.PI / 180;
+/** From the side both hips do the same, and both knees: the far one is behind the body and at times read on the arm (30 where it is 99). The one read nearer to hers counts. */
+function worseRead(user, coach, okay) {
+  const off = key => { const j = JOINTS.find(q => q.key === key), mine = angle(user, j.a, j.b, j.c), hers = angle(coach, j.a, j.b, j.c); return mine == null || hers == null || okay.has(key) ? null : Math.abs(mine - hers); };
+  return ['hip', 'knee'].flatMap(part => { const [l, r] = [off(`l${part}`), off(`r${part}`)]; return l == null || r == null ? [] : [l > r ? `l${part}` : `r${part}`]; });
+}
+/** 眼鏡蛇式: how far the shoulders are over the hips, seen from them: the least that counts, and more than the pose model reads a right person at her high one (55 for Luna, 58 for 阿中; her low one is 19). */
+const CHEST_UP = 10.4 * Math.PI / 180, CHEST_HIGH = 64 * Math.PI / 180;
 /** The joints that rest because the person does what the lesson's own words offer instead (bodyTarget, floorBody). */
 function allowed(user, coach, target) {
   const out = new Set(), rest = (s, ...parts) => { for (const part of parts) out.add(s + part); };
@@ -245,8 +251,8 @@ function allowed(user, coach, target) {
     if (angle(user, b, a, d) > angle(coach, b, a, d)) rest(s, 'sh'); if (angle(user, a, b, c) > angle(coach, a, b, c)) rest(s, 'el');
   }
   if (target?.lower) { // the chest up, low or high as is comfortable, whichever of the two she shows: about 6 cm off the mat at least (docs/POSE_REVIEW.md)
-    const lift = p => { const a = either(p, 11, 12), h = either(p, 23, 24); return a && h ? Math.atan2(h[1] - a[1], Math.abs(a[0] - h[0])) : 0; }, mine = lift(user), hers = lift(coach);
-    if (mine > CHEST_UP && mine < (hers < CHEST_LOW ? CHEST_HIGH : hers)) for (const s of 'lr') rest(s, 'sh', 'el', 'wr', 'hip');
+    const lift = p => { const a = either(p, 11, 12), h = either(p, 23, 24); return a && h ? Math.atan2(h[1] - a[1], Math.abs(a[0] - h[0])) : 0; }, mine = lift(user);
+    if (mine > CHEST_UP && mine < CHEST_HIGH) for (const s of 'lr') rest(s, 'sh', 'el', 'wr', 'hip');
   }
   return out;
 }
@@ -294,7 +300,7 @@ function armShown(user, j, lengths) { const t = torso(user), sh = j.b, el = j.a,
  *  whose own bones point at the phone in her pose (awayOf). shown: the coach on the stage where that is not Luna (asShown). */
 export function evaluate(user, coach, body = null, holding = null, side = false, away = null, said = false, shown = null, lengths = {}) {
   const rows = []; let sum = 0, n = 0, worst = null;
-  const okay = allowed(user, coach, body?.target);
+  const okay = allowed(user, coach, body?.target); if (side) for (const key of worseRead(user, coach, okay)) okay.add(key);
   const chest = Boolean(!side && body?.target?.handsAtChest && handsAtChest(coach)); // she shows both hands there: where to, not which elbow
   const folding = body?.target?.fold != null, comfortable = folding && body.target.foldLeast < body.target.fold, short = folding ? foldShort(body.target, body.metrics) : null;
   // How far a knee is bent where hers is straight: that leg's hip and ankle follow it.
@@ -308,7 +314,7 @@ export function evaluate(user, coach, body = null, holding = null, side = false,
     if (KNEES.has(j.key) && cur != null && tgt != null && cur < tgt) cur = Math.min(tgt, cur + (folding ? FOLD_KNEE : tgt >= STRAIGHT_KNEE ? SOFT_KNEE : 0));
     if (cur != null && tgt != null && /hip|ank/.test(j.key)) { const room = Math.min(SOFT_KNEE, bent(j.key[0])) * SOFT_ALONG; cur = cur < tgt ? Math.min(tgt, cur + room) : Math.max(tgt, cur - room); }
     if (folding && HIPS.has(j.key) && tgt != null && (comfortable || cur == null)) cur = short == null ? null : tgt + (comfortable ? short : Math.max(0, short - FOLD_ROOM));
-    if (cur != null && tgt != null) { const room = roomFor(j, body?.target, cur > tgt, side && !body?.target && tgt > 160); cur = cur < tgt ? Math.min(tgt, cur + room) : Math.max(tgt, cur - room); }
+    if (cur != null && tgt != null) { const room = roomFor(j, body?.target, cur > tgt, side && !body?.target && tgt > 160, side && !body?.target); cur = cur < tgt ? Math.min(tgt, cur + room) : Math.max(tgt, cur - room); }
     if (!side && SHOULDERS.has(j.key) && cur != null && tgt != null && cur > tgt && Math.abs(tgt - 90) < 12) cur = Math.max(tgt, cur - BROAD); // a level arm
     if (body?.target?.higher && cur != null && tgt != null && /sh|hip/.test(j.key) && Math.abs(cur - tgt) < SHIN) cur = tgt;
     if (cur == null || tgt == null) { rows.push({ j, tgt, cur: null, diff: null, score: null }); continue; }
