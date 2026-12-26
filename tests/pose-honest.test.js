@@ -45,3 +45,7 @@ test('issue 2150: red is for a knee that she speaks of: someone who goes down in
     for (let t = 2; t < l.duration - 1; t += .3, now += 300) { const { data, frame, coach } = see('y1-squat', { t, at: now, ...(change ? { move: caving } : {}) }), hold = l.holds.some(([a, b]) => t >= a && t < b); const ev = c.update(data.landmarks[0], coach, 'y1-squat', now, ASPECT, now, false, true, bodyNow(data, frame, { aspect: ASPECT }), 1500, { now: hold, share: 1 }); if (!ev) continue; told ||= hold && Boolean(ev.worst?.warning) && digit(ev) < 4; if (!change) low = Math.min(low, digit(ev)); else if (!hold) assert.ok(digit(ev) >= 4 || told, `before it is told: ${digit(ev)} at ${t}`); }
     if (change) assert.ok(told, 'knees in, in the hold: red'); else assert.ok(low >= 4, `right: ${low}`); }
 });
+test('issue 2150: half a second behind her on the way up and down is no red number', () => {
+  for (const id of ['y1-warrior-1', 'y1-tree']) { let now = 0; const c = createPoseCompare({ now: () => now }), l = ALL_LESSONS[id];
+    for (let t = 1; t < l.duration - 1; t += .3, now += 300) { const { data, frame } = see(id, { t: t - .6, at: now }), { coach } = see(id, { t, at: now }), hold = l.holds.some(([a, b]) => t >= a && t < b), ev = c.update(data.landmarks[0], coach, id, now, ASPECT, now, false, true, bodyNow(data, frame, { aspect: ASPECT }), 1500, { now: hold, share: 1 }); if (ev && !hold) assert.ok(digit(ev) >= 4, `${id} ${t.toFixed(1)}: ${digit(ev)}`); } }
+});

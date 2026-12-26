@@ -324,6 +324,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
     if(there&&(response.intent==='hello'||response.intent==='pause'&&!waits))return {done:true,intent:response.intent,reply:[HURT_SAYS,UNWELL_SAYS,DANGER_SAYS].includes(response.reply)?response.reply:(response.intent==='hello'?'嗨，':'好，不急。')+there};
     // 「我這樣做對嗎」 where no lesson is on (the town, a show, a room): nothing looks at the pose there, and she asked the person to step into the picture.
     if(there&&response.intent==='pose'&&play.showing?.()!=='result'&&!/看.{0,2}到/.test(text))return {done:true,intent:'pose',reply:`上課的時候我才看你的姿勢。${there}`};
+    if(there&&response.intent==='caution')return {done:false,intent:'unknown',reply:there}; // no lesson here to ask about
     if(response.intent==='resume'&&play?.tourWait?.(false))return {done:true,reply:GO_ON,intent:'resume'};
     if(there&&response.intent==='resume'&&response.action)return {done:true,reply:there}; // 「好」「沒事了」 in the town, a show or a room: the hall's lesson is not to run there
     // Anything on screen used while practising can also be said (voice-controls.js).
@@ -345,7 +346,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
         if(response.action.type!=='play'){conversationDispatch(response.action);conversationDispatch({type:'pause',by:'voice-ai'});}
       }else conversationDispatch(response.action);
     }
-    return {done:!['unknown','how','tips','breath','hello','pose'].includes(response.intent),intent:response.intent,reply:response.reply};
+    return {done:!['unknown','how','tips','breath','hello','pose','caution'].includes(response.intent),intent:response.intent,reply:response.reply};
   }
   function audioDiagnostic(){return {version:APP_VERSION,userAgent:window.navigator?.userAgent||globalThis.navigator?.userAgent||'unavailable',lastAudioError:session.lastAudioError||null,lastRecognitionError:session.lastRecognitionError||null,microphone:session.microphoneDiagnostics,blocked:audioBlocked,needsGesture:Boolean(session.audioNeedsGesture),engine:session.lastAudioSnapshot||null,events:session.audioEvents||[]};}
   $('audio-copy').addEventListener('click',async()=>{

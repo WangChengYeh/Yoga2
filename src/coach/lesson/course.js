@@ -167,6 +167,8 @@ export function stayDown(index) {
   return { at: lessonStart(index) + a.last, to: lessonStart(index + 1) + b.first };
 }
 
+/** 「跳過」, 「下一個動作」 while she is down on the mat for one floor lesson of a row: the next one begins where the person is, on the floor. null: from its beginning. */
+export function nextOnFloor(time) { const { index, lesson, localTime } = courseFrame(time), down = stayDown(index); return down && time <= down.at && localTime >= downOf(lesson).first ? down.to : null; }
 /** The second of the course she is at, so many seconds of the course from now, the way she goes: over what stayDown() leaves out. */
 export function laterAt(time, by) { const on = time + by, down = stayDown(courseFrame(time).index); return down && time <= down.at && on > down.at ? down.to + on - down.at : on; }
 
