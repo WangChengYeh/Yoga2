@@ -92,3 +92,10 @@ test('issue 584: no rail right before the lesson\'s lens; the show keeps its mak
   behind.enter({ group }); assert.equal(stageCamera.walls([0, 1, 0], [0, 1, 1], { most: 14.2 }), 14.2);
   behind.show({ lesson: true }); let way; for (let i = 0; i < 40; i++) way = stageCamera.walls([0, 1, 0], [0, 1, 1], { most: 14.2 }); /* it glides there */ assert.ok(way < 13.7, `${way}`); behind.leave();
 });
+test('issue 2150: 擂台, the picture made smaller: the corner the camera stands behind is not drawn and is no wall: it was a third of the picture, and the camera jumped 1.3 m nearer for a moment', async () => {
+  const any = new Proxy(() => any, { get: () => any, set: () => true }), had = globalThis.document; globalThis.document = { createElement: () => ({ getContext: () => any }) }; // a canvas that only takes what is drawn on it
+  const { default: venue } = await import('../src/venues/ring.js'), { createWayBack } = await import('../src/coach/show/way-back.js'), v = await venue.build({ THREE, quality: 'normal' }), corners = v.seeThrough; if (had) globalThis.document = had; else delete globalThis.document; assert.equal(corners.length, 4);
+  const seen = cam => { v.update({ t: 3, cam }); return corners.map(c => c.visible); };
+  assert.ok(seen([0, 1.5, 4]).every(Boolean), 'from the front all four'); assert.ok(seen([1.5, 1.5, 1.5]).every(Boolean), 'inside the ring too'); assert.deepEqual(corners.filter(c => { seen([4, 1.6, 4]); return !c.visible; }).map(c => c.userData.at), [[1, 1]]);
+  v.group.updateMatrixWorld(true); const at = new THREE.Vector3(0, 1.1, 0), to = new THREE.Vector3(5, 1.6, 5), way = createWayBack(v.group, { skip: v.seeThrough })(at, to, { most: 6 }); assert.equal(way, 6); v.dispose();
+});
