@@ -21,8 +21,16 @@ test('issue 1648: every whole-app step after test:slow runs even when one before
 test('issue 2490: the unit tests have their 4 minutes to themselves; the other checks run beside them, and whole-app waits for both', () => {
   const yml = readFileSync(new URL('../.github/workflows/pages.yml', import.meta.url), 'utf8');
   const job = name => yml.split(new RegExp(`\\n  ${name}:\\n`))[1].split(/\n  [\w-]+:\n/)[0], runs = name => [...job(name).matchAll(/run: (npm [^#\n]*)/g)].map(m => m[1].trim());
-  assert.deepEqual(runs('build'), ['npm ci', 'npm run check']);
+  assert.deepEqual(runs('units'), ['npm ci', 'npm run check']);
+  // Two machines, half of the files each; the merges wait for build, which passes only when both halves have.
+  assert.match(job('units'), /half: \['1\/2', '2\/2'\]/); assert.match(job('units'), /UNITS_PART: \$\{\{ matrix\.half \}\}/); assert.match(job('build'), /needs: units\n\s+if: always\(\)/); assert.match(job('build'), /test "\$\{\{ needs\.units\.result \}\}" = success/);
   assert.deepEqual(runs('page'), ['npm ci', 'npm run lint', 'npm run test:report-server', 'npm run build']);
-  for (const name of ['build', 'page']) assert.match(job(name), /timeout-minutes: 4\n/, name);
+  for (const name of ['units', 'build', 'page']) assert.match(job(name), /timeout-minutes: 4\n/, name);
   assert.match(job('whole-app'), /needs: \[build, page\]/);
+});
+
+test('issue 2490: the halves of the unit tests are all of them, each file once', () => {
+  const src = readFileSync(new URL('../scripts/unit-tests.mjs', import.meta.url), 'utf8'), inPart = new Function(`${src.match(/^function inPart[^\n]*/m)[0]} return inPart;`)();
+  const files = Array.from({ length: 11 }, (_, i) => `f${i}`), [a, b] = ['1/2', '2/2'].map(p => files.filter(inPart(p)));
+  assert.deepEqual([...a, ...b].sort(), [...files].sort()); assert.ok(Math.abs(a.length - b.length) <= 1); assert.deepEqual(files.filter(inPart(undefined)), files); assert.throws(() => inPart('3/2')); assert.throws(() => inPart('x'));
 });
