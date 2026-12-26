@@ -1277,11 +1277,12 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
       turn(collar, bend, sign * lift * Math.max(0, Math.min(1, (side.arm - Math.PI / 2) / (Math.PI / 2))));
       target.set(sign * Math.sin(side.arm), -Math.cos(side.arm), reach).normalize().applyAxisAngle(bendAxis, lean + tilt).applyAxisAngle(upAxis, twist);
       own(target); const lower = own(new THREE.Vector3(sign * Math.sin(side.forearm), -Math.cos(side.forearm), side.forearmDepth ?? reach).normalize().applyAxisAngle(bendAxis, lean + tilt).applyAxisAngle(upAxis, twist));
-      // Up beside the head: out to the side as far as it takes. Down along the front leg (三角式): forward, the hand resting on it.
+      // Up beside the head: out to the side as far as it takes. Down along the front leg (三角式): forward, the hand resting on it. Hanging, with her bent to that side or her feet apart: out, down the outside of the thigh.
       let rests = null; if (bulk) {
-        const raised = besideHead(target, lower), leg = tilt && legs.find((l) => l.sign === -Math.sign(tilt)), down = leg && leg.sign === sign;
-        const out = raised ? own(new THREE.Vector3(sign, 0, 0).applyAxisAngle(bendAxis, lean + tilt).applyAxisAngle(upAxis, twist)) : own(new THREE.Vector3(0, 0, 1));
+        const raised = besideHead(target, lower), leg = legs.find((l) => l.sign === sign), down = tilt && sign === -Math.sign(tilt), hang = leg && !tilt ? 1 - THREE.MathUtils.smoothstep(Math.max(Math.abs(side.arm), Math.abs(side.forearm)), .4, .8) : 0;
+        const out = raised || !tilt ? own(new THREE.Vector3(sign, 0, 0).applyAxisAngle(bendAxis, lean + tilt).applyAxisAngle(upAxis, twist)) : own(new THREE.Vector3(0, 0, 1));
         if (raised) swingClear({ arm, forearm, hand }, target, lower, out, intoHead, { k: raised, give: HEAD_GIVE, along: .55 });
+        else if (hang) swingClear({ arm, forearm, hand }, target, lower, out, (p, t) => intoLeg(leg, p, t), { k: hang * THREE.MathUtils.smoothstep(Math.max(-sign * lean, spread), 0, .1), straight: true });
         else if (down) { swingClear({ arm, forearm, hand }, target, lower, out, (p, t) => intoLeg(leg, p, t), { k: THREE.MathUtils.smoothstep(Math.abs(tilt), 0, .3), straight: true }); rests = leg; }
       }
       aim(arm, forearm, target);
