@@ -22,6 +22,7 @@ const api = existsSync(file) ? Number((await readFile(file, 'utf8')).match(/\bap
 if (api > Number(now.split('.')[0])) fail(`this building is written to interface ${api}, this app has ${now}: get the newest app (git pull)`); else say(true, `interface ${api} (this app: ${now})`);
 // Only its own files are changed. --app: for the app's author, who changes both at once.
 if (!args.includes('--app')) { const files = changedHere(root), found = files && judge(files); if (!files) console.log('  note which files are changed could not be looked at (no link to the app\'s main here); the pull request looks again'); if (found?.ids.includes(id)) { for (const [path, why] of found.outside) fail(`${path}: ${why}`); if (!found.outside.length) say(true, 'only its own files are changed'); } }
+const isNew = () => { const files = changedHere(root); return !files || judge(files).ids.includes(id); };
 await writeLists();
 
 // The show, checked without drawing it: what a phone would show is worked out from her bones.
@@ -59,7 +60,7 @@ const ran = Number(t.stdout.match(/^# pass (\d+)/m)?.[1] || 0);
 if (!wrong.length) (t.status || !ran ? fail : s => say(true, s))(t.status || !ran ? `the app's tests did not run to the end: ${(t.stdout + t.stderr).slice(-400)}` : 'the app\'s rules for levels, buildings, shows and their files');
 if (!args.includes('--no-pictures')) {
   const when = args.find(a => /^[\d.,]+$/.test(a)), p = spawnSync(process.execPath, ['scripts/building-pictures.mjs', id, ...(when ? [when] : [])], { cwd: root, stdio: 'inherit' }); if (p.status) bad++;
-  // A copy that goes with the pull request.
-  else if (!bad && !when) { await mkdir(new URL('docs/buildings/', root), { recursive: true }); await copyFile(new URL(`test-results/building/${id}/sheet.jpg`, root), new URL(`docs/buildings/${id}.jpg`, root)); }
+  // A copy that goes with the pull request: of a new building only. The guide has beach drawn to compare with, and its copy left here failed the check of one's own (issue 2438).
+  else if (!bad && !when && isNew()) { await mkdir(new URL('docs/buildings/', root), { recursive: true }); await copyFile(new URL(`test-results/building/${id}/sheet.jpg`, root), new URL(`docs/buildings/${id}.jpg`, root)); }
 }
 console.log(bad ? `\n${bad} to fix.` : `\nAll good. Look at the pictures before saying it is done. Then: npm run building-commit -- ${id}`); process.exit(bad ? 1 : 0);
