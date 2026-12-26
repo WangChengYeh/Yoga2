@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import {humanObservation,humanContext,coachContext,sensorContext} from '../src/coach/talk/coach-context.js';
+import {humanObservation,humanContext,coachContext,modelSensorContext,sensorContext} from '../src/coach/talk/coach-context.js';
 import { localAIMessages } from '../src/coach/talk/local-ai.js';
 const state={time:7,playing:true,speed:.5},frame={lesson:{id:'reach'},localTime:7};
 function sample(){return humanObservation({capturedAt:100,context:{frame},brightness:100,landmarks:[Array.from({length:33},()=>({x:.4,y:.2,z:-.1,visibility:.9}))]}, {code:'reach-seen',message:'雙手高於頭部',valid:true},{code:'reach-seen',message:'雙手高於頭部',valid:true});}
@@ -59,4 +59,11 @@ test('issue 2593: 「這個動作練到哪裡」: what the lesson says it trains
   for(const q of ['這個動作練到哪裡','這是練什麼的','哪裡要用力'])assert.ok(asked(q).includes(`事實：${name}主要練${muscle}。`),q);
   for(const q of ['台灣最高的山是哪一座','這個動作要練多久'])assert.doesNotMatch(asked(q),/主要練/,q);
  }finally{useCourse(null);}
+});
+
+// Counted on the web page: a question with the camera on was 2063 tokens of 2048, and the AI ended with INFERENCE_ERROR.
+test('issue 2150: a 2048 window gets the camera as a summary, so a question and its answer fit; from 4096 up the joints themselves', () => {
+ const now={...context(),coach:coachContext({points:Array.from({length:33},(_,i)=>[.123+i/50,1.234,-.056]),edges:[[0,1]]},{now:200,names:Array.from({length:33},(_,i)=>`joint${i}`),lesson:'reach',time:7,ready:true})};
+ const size=w=>localAIMessages('我今天有點累，想聊聊天',{time:7,playing:true,speed:1},[],now,w).reduce((n,m)=>n+m.content.length,0);
+ assert.equal(modelSensorContext(now,2048).representation,'skeleton-summary');assert.notEqual(modelSensorContext(now,4096).representation,'skeleton-summary');assert.ok(size(2048)<1900,`${size(2048)}`);assert.ok(size(4096)>size(2048)+500);
 });

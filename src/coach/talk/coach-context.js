@@ -40,8 +40,9 @@ function elbow(points,a,b,c,aspect=1,threeD=false){
  const p=points?.[a],q=points?.[b],r=points?.[c];if(!p||!q||!r)return null;
  const u=[(p[0]-q[0])*aspect,p[1]-q[1]],v=[(r[0]-q[0])*aspect,r[1]-q[1]];if(threeD){u.push(p[2]-q[2]);v.push(r[2]-q[2]);}const length=Math.hypot(...u)*Math.hypot(...v);return length?Math.round(Math.acos(Math.max(-1,Math.min(1,u.reduce((sum,value,i)=>sum+value*v[i],0)/length)))*180/Math.PI):null;
 }
+/** What the model is told of the camera. The 66 joints as numbers are over 1300 tokens: with them no question fits a 2048 window beside its answer, and the first one ended the AI (INFERENCE_ERROR). They go from 4096 up; below that, the summary. */
 export function modelSensorContext(context,windowSize){
- const full=sensorContext(context);if(windowSize!==1024||!full.available)return full;
+ const full=sensorContext(context);if(!(windowSize<=2048)||!full.available)return full;
  const h=full.human,c=full.coach,hj=h.joints,cj=c.joints;
  const above=(points,hand,head,down)=>points?.[hand]&&points?.[head]?(down?points[hand][1]<points[head][1]:points[hand][1]>points[head][1]):null;
  return {representation:'skeleton-summary',human:{camera:h.camera,fresh:h.fresh,ageMs:h.ageMs,people:h.people,scores:h.scores,observation:{...h.observation,message:h.observation.message?.slice(0,48)||null},stable:{code:h.stable.code,valid:h.stable.valid},visibleJoints:hj.filter(Boolean).length,handsAboveHead:[above(hj,15,0,true),above(hj,16,0,true)],elbow2D:[elbow(hj,11,13,15,h.video.aspect||1),elbow(hj,12,14,16,h.video.aspect||1)]},coach:{ready:c.ready,lesson:c.lesson,courseTime:c.courseTime,elbow3D:[elbow(cj,11,13,15,1,true),elbow(cj,12,14,16,1,true)],handsAboveHead:[above(cj,15,0,false),above(cj,16,0,false)]},interaction:{listening:full.interaction.listening,conversationPaused:full.interaction.conversationPaused}};
