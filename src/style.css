@@ -427,6 +427,8 @@ body.practice-fullscreen .view-tools button,body.practice-fullscreen #practice-s
 .remote-actions{display:flex;flex-wrap:wrap;gap:8px}#remote-copy:disabled,#cloud-url-copy:disabled{opacity:.45}#cloud-url,#cloud-name{overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}#remote-address,#remote-key{overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
 /* Words that are others on a computer, the Mac and the Windows app (issue 2783, flow/remote.js). */
 .of-computer,body.on-computer .of-phone{display:none}body.on-computer .of-computer{display:inline}body.on-computer p.of-computer{display:block}body.on-computer .ai-consent{width:min(92vw,36rem)}
+/* …and on the web page (issue 2784); the consent says of the way being opened who gets what. */
+.of-web,body.on-web :is(.of-app,.of-phone),.ai-consent:not([data-way=webmcp]) .of-webmcp,.ai-consent:not([data-way=host]) .of-host{display:none}body.on-web .of-web{display:inline}body.on-web :is(p,section).of-web{display:block}.remote-switch:has(input:disabled){opacity:.6}body.on-web .remote-switch input{flex:none}
 /* AI 圖示 (issue 2781): drawn as the camera, the microphone and the sound are. live: an AI is here, a green dot. On an upright phone the row is full: it stands under ⋯. */
 #ai-toggle{position:relative;flex:none;width:44px;height:44px;padding:0;border:1px solid #91ad91;border-radius:50%;background:#edf5e9;color:#244f40}#ai-toggle[hidden]{display:none}
 #ai-toggle::before{content:"AI";position:absolute;inset:0;display:grid;place-items:center;font:800 17px/1 system-ui,sans-serif;letter-spacing:.02em}

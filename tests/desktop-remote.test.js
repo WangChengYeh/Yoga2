@@ -45,7 +45,7 @@ test('issue 2783: the AI is told of a computer: no phone in its guide or its com
   assert.doesNotMatch(JSON.stringify(commands.list()), /手機/); const http = createRemoteHttp({ commands, words, computer: true });
   const guide = await http.handle({ path: '/agent.md' }), hello = await http.handle({ method: 'POST', path: '/mcp', body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} }) }), play = await commands.call('how_to_play', {});
   for (const said of [guide.body, hello.body, play.text]) { assert.doesNotMatch(said, /手機/); assert.match(said, /電腦/); }
-  assert.match(guide.body, /window_hidden/); assert.doesNotMatch(agentGuide(), /window_hidden/); assert.match(agentGuide(), /App 要在手機的畫面上才有回應/); assert.match(read('src/flow/remote.js'), /computer \? \{ window_hidden: Boolean\(document\.hidden\) \}/);
+  assert.match(guide.body, /window_hidden/); assert.doesNotMatch(agentGuide(), /window_hidden/); assert.match(agentGuide(), /App 要在手機的畫面上才有回應/); assert.match(read('src/flow/remote.js'), /computer \|\| web \? \{ window_hidden: Boolean\(document\.hidden\) \}/);
   const page = read('src/index.html'), consent = page.match(/<dialog id="ai-consent".*?<\/dialog>/s)[0]; assert.match(consent, /<p class="of-computer">電腦的防火牆可能會問/, 'said before it asks'); assert.match(read('src/style.css'), /\.of-computer,body\.on-computer \.of-phone\{display:none\}/);
 });
 

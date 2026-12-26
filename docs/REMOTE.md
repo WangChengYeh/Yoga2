@@ -2,7 +2,7 @@
 
 兩種連法，指令是同一份：**同一個 Wi-Fi**（下面第一部分，issue 2271）和**雲端的 AI**（[Claude、ChatGPT 和 Codex](#雲端的-aiclaudechatgpt-和-codex)，issue 2297）。
 
-App 裡有一個小 server，讓使用者自己的 AI 操作 App：上課、走小鎮、移動鏡頭、讓教練說話、看 3D 畫面。issue 2271、2783。iPhone、Android、Mac、Windows 四個 App 都有；網頁版沒有。下面寫「手機」的，電腦也一樣；不一樣的只有[電腦上](#電腦上mac-和-windows)那一節寫的。
+App 裡有一個小 server，讓使用者自己的 AI 操作 App：上課、走小鎮、移動鏡頭、讓教練說話、看 3D 畫面。issue 2271、2783。iPhone、Android、Mac、Windows 四個 App 都有；網頁版有另外兩種連法，看[網頁版](#網頁版webmcp-和經過主機)。下面寫「手機」的，電腦也一樣；不一樣的只有[電腦上](#電腦上mac-和-windows)那一節寫的。
 
 ## 打開之前，先講明所有資訊都會給外部的 AI
 
@@ -71,11 +71,12 @@ ChengYeh，2026-12-27（#2774）：「MCP 開啟時，要先關閉相機跟麥�
 | 不允許 | 關 | 關 | 只關不允許的那一個，畫上斜線。記下來，重開 App 也不問；系統還在問的時候不算回答（#2796）。開始上課、回到 App、點別的地方都不再問；按那個圖才再問一次。手機系統不能再問的，iPhone 和 Android 帶到手機的設定，其他的她說到哪裡允許 |
 | 按鈕是關著，或沒有權限的樣子 | 關 | 關 | 使用者再按那個圖。關是真的關掉，馬上還給手機，不只是不用。相機沒有權限或找不到時，麥克風也關（看不到嘴巴在動就不聽） |
 | 切到背景 | 關 | 關 | 回到前景，照使用者原來要的再開 |
-| 打開「讓 AI 操作」（同一個 Wi-Fi 或雲端） | 關 | 關 | 先關好才打開這個開關；關不掉就不打開，並說明原因 |
+| 打開「讓 AI 操作」（同一個 Wi-Fi、雲端、WebMCP 或經過主機） | 關 | 關 | 先關好才打開這個開關；關不掉就不打開，並說明原因 |
 | 開關開著，使用者按相機或麥克風的圖 | 問 | 問 | 出現同意畫面，按「同意」才開。相機和麥克風分開問，先相機再麥克風 |
 | 開關開著，開始上課，或 AI 來請 | 關 | 關 | 不會自己打開，也不會跳出視窗。課照上，沒有分數；AI 來請時，教練說一句請使用者自己按 |
 | 開關開著，同意過 | 開 | 開 | 換課程、AI 離開又回來，都不再問 |
 | 開關開著，App 關掉再打開 | 關 | 關 | 再同意一次 |
+| 網頁版從一種連法換到另一種 | 關 | 關 | 先關掉原來那一種和這兩個，才出現新的那一種的同意畫面；按「取消」就兩種都關著。換好以後要再同意一次 |
 | 關掉「讓 AI 操作」 | 不變 | 不變 | 關著的不會自己打開，使用者按那個圖就開 |
 
 - 關掉就是關掉，不會每隔幾秒、從背景回來、或點畫面別的地方就自己又打開。手機系統給過的權限 App 收不回來，所以打開「讓 AI 操作」後由 App 自己問。
@@ -330,7 +331,70 @@ codex mcp add yoga2-cloud --url https://example.org/mcp --oauth-client-registrat
 - 雲端 AI 的問題用負的號碼，Wi-Fi 的用正的，回答不會送錯邊。
 - 測試時可以指到電腦上的主機：`adb reverse tcp:8791 tcp:8791`，啟動時加 `--ez selftest true --es cloudHost 127.0.0.1:8791`。這時用另一把 key，真的 key 不會送過去。
 
+## 網頁版：WebMCP 和經過主機
+
+ChengYeh，2026-12-27（#2784）：「用 WebMCP」「iPhone web 怎麼辦」「做經過你的主機轉」「WebMCP/跟主機都給選」。
+
+選單「AI 模式」→「讓 Claude 或 ChatGPT 操作（MCP）」下面有兩個開關，都預設關著，一次開一種。指令、同意畫面、相機和麥克風、AI 圖示、「外部 AI 正在看相機」的標示，都是 App 用的那一份。
+
+| | WebMCP | 經過主機 |
+|---|---|---|
+| 誰連得進來 | 這個瀏覽器裡的 AI；你裝的擴充功能也可能用得到 | 用登入碼放進來的 Claude、ChatGPT、Codex |
+| 資料經過誰 | 那個 AI 和它的公司 | 先經過 ngrok 和開發者的主機，再到那個 AI 和它的公司。主機只在記憶體轉，不存、不記 |
+| 哪裡能用 | 有 WebMCP 的瀏覽器：現在只有 Chrome 在試用 | 有新一點瀏覽器的都可以，iPhone 也可以；只給配對過的一個瀏覽器 |
+| 不能用時 | 開關是灰的，寫：這個瀏覽器沒有 WebMCP（iPhone 另外寫） | 開關是灰的，寫：主機還沒有開給網頁版，或現在連不到主機 |
+| 關掉 | 按開關，指令馬上從瀏覽器拿掉 | 按開關，馬上掛斷 |
+
+- **開關只到這個分頁關掉為止**（App 是一直記住）。換課程會重新載入頁面，那時自己接回去，不用再同意。
+- **換一種**：先關掉原來的，相機和麥克風也關，再出現新的那一種的同意畫面。按「取消」就兩種都關著。
+- **AI 圖示**：第一次按，或上次用的那一種現在不能用，就打開選單讓人選；不然出現上次那一種的同意畫面。
+- **主機那一種只有網頁在畫面上時連得到**，切到別的分頁就掛斷，回來自己再連。WebMCP 不會斷，但是網頁在背景時相機關著、課停著：看 `get_state` 的 `window_hidden`。
+- 沒有選 MCP 的人，網頁不會去問主機。
+- 網頁版不提供「從網址下載教練」，和商店版一樣。
+
+### WebMCP
+
+這個標準很新，還在改。2026-12-27 查到的：
+
+| 來源 | 寫什麼 |
+|---|---|
+| [規格草案](https://webmachinelearning.github.io/webmcp/)（[原始檔](https://github.com/webmachinelearning/webmcp/blob/main/index.bs)，2026-12-24 改過） | `window.toolManager.registerTool({ name, execute, naturalLanguageProperties })`；用 `AbortSignal` 拿掉 |
+| [Chrome 的說明](https://developer.chrome.com/docs/ai/webmcp)、[怎麼寫指令](https://developer.chrome.com/docs/ai/webmcp/imperative-api)、[安全](https://developer.chrome.com/docs/ai/webmcp/secure-tools) | Chrome 149 起的試用（origin trial）是 `document.modelContext.registerTool({ name, description, inputSchema, annotations, execute })`；160 起多一個 `waitForToolsUntil` |
+
+兩種寫法都認得（`src/devices/platform/web-mcp.js`），先看新的，沒有再看 Chrome 現在的；都沒有就是不能用，不會出錯。指令全部登記成功才算開，少一個就全部拿掉。回答是 MCP 的格式（`content`、`isError`）；瀏覽器裡的 AI 會不會把裡面的圖當成圖看，標準沒有寫。Chrome 建議每次回答不超過 1500 字，`get_context` 這類會超過。
+
+**加入試用（要 ChengYeh 做，要登入 Google、同意條款）**：到 [Chrome 的 origin trials](https://developer.chrome.com/origintrials) 找 WebMCP，網址填 `https://wangchengyeh.github.io`，把拿到的試用碼放進 `src/devices/platform/web-mcp-token.js`，只有這一個地方。試用碼會到期，到期就換新的。沒有試用碼時，只有自己打開 `chrome://flags/#enable-webmcp-testing` 的 Chrome 能用。
+
+### 經過主機
+
+```
+Claude / ChatGPT / Codex ──https /web/mcp（OAuth）──▶ 主機（WebRemote）◀──WebSocket /api/remote/web（網頁主動連出）── 網頁
+```
+
+和手機那條同一套程式，但是分開的一份：自己的開關、配對、key、登入和網址。手機照舊，兩邊可以同時連著。在 Claude 或 ChatGPT 裡是另一個連接器，名稱「Yoga 3D City 網頁版」。
+
+1. 主機要是新版的 `cloud_remote.py`，並且重開過。
+2. 主機的 Mac：`python3 report-server/cloud_remote.py web-on`，再 `web-pair`，會印出配對碼（10 分鐘內用一次）。
+3. 網頁：⋯ →「語音與 AI」→「AI 模式」選「讓 Claude 或 ChatGPT 操作（MCP）」→ 打開「經過主機」→ 輸入配對碼。
+4. 加連接器、輸入登入碼，和 [App 一樣](#第一次設定)。
+5. 不要了：`web-off`，全部切斷（連著的網頁最多半分鐘）。
+
+| 怎麼保護 | 內容 |
+|---|---|
+| 別的網站 | 網頁那幾個位置只收 `Origin` 是 `https://wangchengyeh.github.io` 的，別的 403。這只擋得住瀏覽器裡的網頁，擋不住自己寫的程式，所以真正的門是 key |
+| key 怎麼送 | 瀏覽器的 WebSocket 不能帶 `Authorization`，所以 key 是連上後的第一句話，不放在網址，不會進日誌。沒有對的 key：10 秒、512 個位元組，然後掛斷；一個來源最多同時 4 條 |
+| key 放在哪 | 瀏覽器的 `localStorage`。同一個網址（`wangchengyeh.github.io`）下別的網頁也讀得到，瀏覽器沒有辦法像鑰匙圈那樣收 |
+| key 被拿走會怎樣 | 進不了手機那條，看不到別人的相機。能做的：佔走這條線（原來的網頁會關掉，寫「另一個分頁接手了」），或拿登入碼讓自己的 AI 登入，之後你的網頁連上時那個 AI 也用得到；選單會寫誰登入過。相機仍然要你自己按、再同意 |
+| key 怎麼結束 | 30 天沒用就作廢；在別的瀏覽器配對，舊的作廢；「全部登出、換 key」把 key 和登入一起換掉 |
+| 誰登入到哪裡 | 登入的要求裡寫著給哪個網址（RFC 8707），網頁的登入碼只放進網頁，手機的只放進手機 |
+| 主機存什麼 | `~/.yoga2/web-remote.json`，只有雜湊值和上次使用的時間。日誌只寫路徑 |
+| 網頁連去哪 | 主機的固定網址寫在程式裡，不從檔案讀。別的網址上的網頁不連；這台電腦上的網頁只連 `?cloud-host=127.0.0.1:<埠>` 指定的測試主機 |
+
+**還沒確認的**：ngrok 免費網址會對瀏覽器的 GET 先給一頁警告，要帶 `ngrok-skip-browser-warning` 才跳過（[說明](https://ngrok.com/docs/pricing-limits/free-plan-limits)）。瀏覽器的 WebSocket 帶不了這個標頭，說明沒有寫 WebSocket 會不會被擋。主機更新後第一件事就是試這個；被擋的話，選單會停在「主機連不到，會自己再試」。
+
 ## 測試
+
+網頁版：`tests/web-remote.test.js`（兩種 WebMCP 的寫法、同意、換一種、線、主機沒有這條時怎麼說）、`report-server/test_cloud_remote.py`（`WebRemoteTests`）。
 
 雲端的部分：`report-server/test_cloud_remote.py`（關著、配對、登入碼、導回網址、權杖、手機不在、換 key、日誌）、`tests/remote.test.js`、`tests/remote-native.test.js`。手機到主機那一段在模擬器跑：App 用 `--self-test self-test.json --mute --cloud-host 127.0.0.1:<埠> --cloud-pair <配對碼> --hold <秒>` 開，連這台 Mac 上只給測試用的主機。
 

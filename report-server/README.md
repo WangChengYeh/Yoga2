@@ -124,7 +124,7 @@ python3 report-server/player_keys.py accept 123456
 
 ## 雲端的 AI 操作主人的手機
 
-`cloud_remote.py`：Claude 和 ChatGPT 從 `/mcp` 進來，轉給配對過的 iPhone。預設關著，`python3 report-server/cloud_remote.py on` 才開。說明在 [docs/REMOTE.md](../docs/REMOTE.md)。
+`cloud_remote.py`：Claude 和 ChatGPT 從 `/mcp` 進來，轉給配對過的 iPhone。預設關著，`python3 report-server/cloud_remote.py on` 才開。網頁版走另一條（`/web/mcp`，`web-on`、`web-off`、`web-pair`），開關、配對、登入都分開，也是預設關著（#2784）。說明在 [docs/REMOTE.md](../docs/REMOTE.md)。
 
 ## 公開網址：ngrok（固定）和 Cloudflare 臨時網址，兩條一起開
 

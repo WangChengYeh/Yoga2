@@ -21,5 +21,7 @@ export function isIOS(win = globalThis.window) {
 export const isPhone = (win = globalThis.window) => isIOS(win) || /Android/i.test(win?.navigator?.userAgent || '');
 /** The Mac or the Windows app. */
 export const onComputer = (win = globalThis.window) => ['mac', 'windows'].includes(appOf(win));
+/** The same words on the web page, which is on a phone or on a computer (issue 2784). */
+export const ofWeb = text => text.replace(/([這那一])支手機/g, '$1台裝置').replaceAll('手機', '裝置');
 /** Words written for the phones as a computer has them (issue 2783): this computer, on a network that may be a cable. Elsewhere as they are. */
 export const ofDevice = (text, win = globalThis.window) => (onComputer(win) ? text.replace(/([這那一])支手機/g, '$1台電腦').replaceAll('手機', '電腦').replaceAll('同一個 Wi-Fi', '同一個網路') : text);

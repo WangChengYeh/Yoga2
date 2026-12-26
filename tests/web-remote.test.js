@@ -1,0 +1,99 @@
+// The web page's two ways for an outside AI (docs/REMOTE.md 「網頁版」, issue 2784): WebMCP, or through the owner's host.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { setupRemote } from '../src/flow/remote.js';
+import { setupAIButton } from '../src/devices/platform/ai-button.js';
+import { AGREED } from '../src/devices/platform/ai-consent.js';
+import { createWebLine, hostOf } from '../src/devices/net/web-line.js';
+import { registerAll, startTrial, webMcpOf } from '../src/devices/platform/web-mcp.js';
+import { WEB_MCP_TOKEN } from '../src/devices/platform/web-mcp-token.js';
+
+const settle = () => new Promise(r => setTimeout(r, 5));
+const memory = (kept = new Map()) => ({ kept, getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v)), removeItem: k => kept.delete(k) });
+/** A browser with WebMCP as Chrome has it. */
+const chrome = ({ refuses = '' } = {}) => { const tools = new Map(); return { tools, async registerTool(tool, { signal } = {}) { if (tool.name === refuses) throw new Error('no'); if (tools.has(tool.name)) throw new Error('twice'); tools.set(tool.name, tool); signal?.addEventListener('abort', () => tools.delete(tool.name)); } }; };
+
+/** The web page with flow/remote.js in it, a host that answers `web`, and sockets the test holds. */
+function page({ modelContext = chrome(), web = true, visit = memory(), keys = memory(), shutSoon = true } = {}) {
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: keys });
+  const nodes = new Map(), node = id => { if (!nodes.has(id)) nodes.set(id, { hidden: true, textContent: '', dataset: {}, on: {}, setAttribute() {}, removeAttribute() {}, getAttribute() {}, closest: () => null, addEventListener(t, f) { this.on[t] = f; } }); return nodes.get(id); };
+  const sockets = [], asked = [], events = [], back = {};
+  class Socket { constructor(url) { this.url = url; this.readyState = 1; this.sent = []; sockets.push(this); } send(text) { this.sent.push(JSON.parse(text)); } close() { this.readyState = 3; this.closed = true; } says(value) { this.onmessage({ data: JSON.stringify(value) }); } }
+  const window = { location: { origin: 'http://localhost:8080', hostname: 'localhost', search: '?cloud-host=127.0.0.1:8791', href: 'http://localhost:8080/' }, navigator: { userAgent: 'Chrome' }, localStorage: keys, sessionStorage: visit, WebSocket: Socket, addEventListener() {}, setInterval() {}, setTimeout: (f, ms) => { const t = setTimeout(f, ms); t.unref(); return t; }, clearTimeout };
+  const classes = new Set(), document = { hidden: false, defaultView: window, modelContext, head: { append() {} }, body: { classList: { toggle: (c, on) => classes[on ? 'add' : 'delete'](c) } }, getElementById: node, addEventListener(t, f) { back[t] = f; } }; window.document = document;
+  const was = globalThis.fetch; globalThis.fetch = async (url, o = {}) => { asked.push(url); const pair = url.endsWith('/pair'); return { status: web ? 200 : 404, json: async () => (web ? pair ? { key: 'KEY1' } : { web: true } : { error: 'not found' }), o }; };
+  const media = { open: true, shut: false, shutOut() { events.push('shut'); if (shutSoon) this.shut = true; }, letGo() { events.push('let go'); }, wish: null };
+  const remote = setupRemote({ document, window, web: true, version: '1', state: { ready: true, time: 0 }, dispatch() {}, lessonPanel: {}, menu: { open: false, close() {} }, levels: () => null, playMode: () => null, voice: () => ({ startAI() {}, stopAI() {}, notice() {} }), draw: () => null, media: () => media });
+  const turn = async (id, on = true) => { node(id).checked = on; const done = node(id).on.change(); await settle(); return done; };
+  return { node, window, document, remote, sockets, asked, events, media, classes, visit, keys, turn, tools: modelContext?.tools, consent: async yes => { node(yes ? 'ai-consent-yes' : 'ai-consent-no').onclick(); await settle(); await settle(); }, mcp: () => node('ai-mode-mcp').on.change(), hide(h) { document.hidden = h; back.visibilitychange(); }, end() { globalThis.fetch = was; } };
+}
+
+test('issue 2784: both are off at first and nothing goes out: no command in the browser, no word to the host, no way in from outside the page', async t => {
+  const p = page(); t.after(p.end); await settle(); assert.deepEqual([p.remote.control.on, p.remote.cloud.on, p.tools.size, p.asked.length, p.sockets.length], [false, false, 0, 0, 0]); assert.equal(p.window.__yoga2Remote, undefined); assert.ok(p.classes.has('on-web'));
+  p.mcp(); await settle(); assert.deepEqual(p.asked, ['http://127.0.0.1:8791/api/remote/web'], 'asked once the person looks at this choice'); assert.equal(p.node('cloud-toggle').disabled, false); assert.equal(p.node('webmcp-toggle').disabled, false);
+});
+test('issue 2784: WebMCP: the consent of that way, the camera and the microphone shut, then the same commands as over MCP; off, they are gone', async t => {
+  const p = page(); t.after(p.end); await settle(); const turning = p.turn('webmcp-toggle'); await settle(); assert.equal(p.node('ai-consent').dataset.way, 'webmcp'); assert.equal(p.tools.size, 0, 'not before the yes'); assert.equal(p.node('webmcp-toggle').checked, false); await p.consent(true); await turning;
+  assert.equal(p.events.at(-1), 'shut'); assert.deepEqual([...p.tools.keys()], p.remote.commands.list().map(x => x.name)); const state = p.tools.get('get_state'); assert.equal(state.annotations.readOnlyHint, true); assert.equal(p.tools.get('play').annotations.readOnlyHint, false); assert.equal(p.tools.get('get_talk').annotations.untrustedContentHint, true);
+  const said = await state.execute({}); assert.equal(said.isError, false); const now = JSON.parse(said.content[0].text); assert.equal(now.app, 'Yoga 3D City'); assert.deepEqual([now.window_hidden, now.call_elsewhere], [false, false]); assert.equal((await p.tools.get('camera_picture').execute()).isError, true);
+  await p.turn('webmcp-toggle', false); assert.equal(p.tools.size, 0); assert.equal(p.remote.control.on, false); await assert.rejects(state.execute({}), /關掉/, 'one held from before does nothing');
+});
+test('issue 2784: 「取消」 opens nothing, and a camera that cannot be shut keeps it off', async t => {
+  let p = page(); t.after(p.end); await settle(); let turning = p.turn('webmcp-toggle'); await settle(); await p.consent(false); await turning; assert.deepEqual([p.tools.size, p.remote.control.on, p.events.includes('shut')], [0, false, false]);
+  p = page({ shutSoon: false }); p.window.setTimeout = f => { queueMicrotask(f); }; await settle(); turning = p.turn('webmcp-toggle'); await settle(); await p.consent(true); await turning; assert.equal(p.tools.size, 0); assert.match(p.node('webmcp-status').textContent, /關不掉/);
+});
+test('issue 2784: one way at a time: the one before is shut, the camera and the microphone too, and only then the other\'s consent comes', async t => {
+  const p = page(); t.after(p.end); await settle(); p.mcp(); await settle(); let turning = p.turn('webmcp-toggle'); await settle(); await p.consent(true); await turning; assert.ok(p.tools.size > 50); p.events.length = 0;
+  turning = p.turn('cloud-toggle'); await settle(); assert.deepEqual([p.tools.size, p.remote.control.on, p.remote.cloud.on, p.node('ai-consent').dataset.way], [0, false, false, 'host']); assert.ok(p.events.includes('shut')); await p.consent(false); await turning; assert.deepEqual([p.remote.control.on, p.remote.cloud.on, p.events.at(-1)], [false, false, 'let go'], '取消: both stay off'); assert.equal(p.node('ai-mode-mcp').checked, true, 'and both are still there to choose');
+  turning = p.turn('cloud-toggle'); await settle(); await p.consent(true); await turning; assert.equal(p.remote.cloud.on, true); turning = p.turn('webmcp-toggle'); await settle(); assert.equal(p.remote.cloud.on, false); await p.consent(true); await turning; assert.deepEqual([p.remote.control.on, p.remote.cloud.on], [true, false]);
+});
+test('issue 2784: through the host: paired once, the key is the first thing said and stands in no address; an AI\'s question is answered; off, the line is cut', async t => {
+  const p = page(); t.after(p.end); await settle(); p.mcp(); await settle(); const turning = p.turn('cloud-toggle'); await settle(); await p.consent(true); await turning; assert.equal(p.sockets.length, 0, 'not paired'); assert.equal(p.node('cloud-pairing').hidden, false);
+  p.node('cloud-pair-code').value = 'ABCD-EFGH'; p.node('cloud-pair').on.submit({ preventDefault() {} }); await settle(); const [line] = p.sockets; assert.equal(line.url, 'ws://127.0.0.1:8791/api/remote/web'); line.onopen(); assert.deepEqual(line.sent, [{ key: 'KEY1' }]);
+  line.says({ state: { url: 'http://127.0.0.1:8791/web/mcp', ais: ['Claude'] } }); await settle(); assert.match(p.node('cloud-status').textContent, /Claude 登入過/); assert.equal(p.node('cloud-url-copy').disabled, false);
+  const ask = (id, more = {}) => line.says({ id, method: 'POST', path: '/mcp', headers: {}, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'get_state', arguments: {} } }), ...more }); ask('q1'); await settle(); const a = line.sent.at(-1); assert.deepEqual([a.id, a.status], ['q1', 200]); assert.match(a.body, /camera_on\\":false/);
+  ask('q2', { path: '/state' }); await settle(); assert.equal(line.sent.at(-1).status, 503, 'only MCP'); ask('q3', { body: 'x'.repeat(65537) }); await settle(); assert.equal(line.sent.at(-1).status, 503);
+  await p.turn('cloud-toggle', false); assert.equal(line.closed, true); assert.equal(line.onmessage, null); assert.equal(p.sockets.length, 1);
+});
+test('issue 2784: a host that does not know this yet, and a browser without WebMCP: both are listed, neither can be turned on, each says why', async t => {
+  const p = page({ web: false, modelContext: null }); t.after(p.end); await settle(); p.mcp(); await settle(); for (const id of ['webmcp-toggle', 'cloud-toggle']) assert.equal(p.node(id).disabled, true, id); for (const id of ['webmcp-control', 'cloud-control']) assert.equal(p.node(id).hidden, false, id);
+  assert.match(p.node('webmcp-status').textContent, /這個瀏覽器沒有 WebMCP/); assert.match(p.node('cloud-status').textContent, /主機還沒有開給網頁版/); await p.remote.control.open(); assert.equal(p.remote.control.on, false);
+  p.window.navigator.userAgent = 'iPhone'; await p.remote.control.look(); assert.match(p.node('webmcp-status').textContent, /iPhone/);
+});
+test('issue 2784: another course loads the page anew in the same tab: it goes on by itself; a new tab begins with both off', async t => {
+  let p = page(); t.after(p.end); await settle(); const turning = p.turn('webmcp-toggle'); await settle(); await p.consent(true); await turning; const { visit, keys } = p; p = page({ visit, keys }); await settle(); assert.equal(p.remote.control.on, true); assert.ok(p.tools.size > 50); assert.equal(p.events.includes('shut'), false, 'what the person agreed to since stays');
+  p = page({ keys }); await settle(); assert.deepEqual([p.remote.control.on, p.tools.size], [false, 0]);
+});
+
+const lineOf = (more = {}) => { const sockets = [], timers = []; class Socket { constructor() { this.readyState = 1; this.sent = []; sockets.push(this); } send(x) { this.sent.push(JSON.parse(x)); } close() { this.closed = true; } } const parts = [], front = { away: false, on: part => parts.push(part) }, keys = memory(new Map([['yoga2.web-line.key', 'K']])), visit = memory(); let ms = 0;
+  const line = createWebLine({ win: {}, handle: async () => ({ status: 200, body: '{}' }), agreed: AGREED, host: 'https://h.example', Socket, front, keys: () => keys, visit: () => visit, now: () => ms, setTimer: (f, wait) => { const x = { f, wait }; timers.push(x); return x; }, clearTimer: x => { const i = timers.indexOf(x); if (i >= 0) timers.splice(i, 1); }, ...more }); return { line, sockets, timers, front, keys, visit, tick: n => { ms += n; }, go: what => { front.away = what === 'away'; parts.forEach(x => x[what]()); }, says: v => sockets.at(-1).onmessage({ data: JSON.stringify(v) }) }; };
+test('issue 2784: the line: not without the consent\'s mark; broken, called again later and later; in the background hung up; silent too long, given up', async () => {
+  const h = lineOf(); await h.line.ask('cloud-on', 'yes'); assert.equal(h.line.on, false); await h.line.ask('cloud-on', AGREED); assert.equal(h.sockets.length, 1); for (const wait of [1, 2, 5, 10, 30, 30]) { h.sockets.at(-1).onclose(); const next = h.timers.find(x => x.wait === wait * 1000); assert.ok(next, `${wait} s`); h.timers.splice(h.timers.indexOf(next), 1); next.f(); }
+  h.says({ state: { ais: [], url: '' } }); const n = h.sockets.length; h.go('away'); assert.equal(h.sockets.at(-1).closed, true); assert.equal(h.timers.length, 0); assert.equal(h.sockets.length, n); h.go('back'); assert.equal(h.sockets.length, n + 1); h.says({ state: {} }); h.tick(61000); h.timers.find(x => x.wait === 25000).f(); assert.equal(h.sockets.at(-1).closed, true); assert.match((await h.line.ask('cloud-now')).problem, /會自己再試/);
+});
+test('issue 2784: another tab took over: off here, and it does not fight for the line; the key is no good any more: forgotten, paired again', async () => {
+  let h = lineOf(); await h.line.ask('cloud-on', AGREED); h.says({ refused: 'moved' }); assert.deepEqual([h.line.on, h.timers.length, h.keys.getItem('yoga2.web-line.key')], [false, 0, 'K']); assert.match((await h.line.ask('cloud-now')).problem, /另一個分頁/);
+  h = lineOf(); await h.line.ask('cloud-on', AGREED); h.says({ refused: 'key' }); const s = await h.line.ask('cloud-now'); assert.deepEqual([s.on, s.paired, h.timers.length, h.keys.getItem('yoga2.web-line.key')], [true, false, 0, null]); h = lineOf(); await h.line.ask('cloud-on', AGREED); h.says({ state: {} }); h.says({ key: 'NEW', state: {} }); assert.equal(h.keys.getItem('yoga2.web-line.key'), 'NEW');
+});
+test('issue 2784: which host: our own page the one address in the program, a page on this computer only one on this computer, any other page none', () => {
+  const at = (url) => hostOf(new URL(url)); assert.match(at('https://wangchengyeh.github.io/Yoga2/?cloud-host=127.0.0.1:1234'), /^https:\/\/clad-unreached/); assert.equal(at('http://localhost:8080/'), ''); assert.equal(at('http://127.0.0.1:8080/?cloud-host=127.0.0.1:8791'), 'http://127.0.0.1:8791'); for (const u of ['http://localhost/?cloud-host=evil.example:80', 'https://someone.github.io/Yoga2/?cloud-host=127.0.0.1:8791', 'http://localhost/?cloud-host=127.0.0.1:80@evil.example']) assert.equal(at(u), '', u);
+  assert.ok(readFileSync('ios/Yoga2/CloudLink.swift', 'utf8').includes(at('https://wangchengyeh.github.io/Yoga2/').replace('http', '')), 'the same as the app\'s');
+});
+test('issue 2784: both shapes of WebMCP are known, the newer first; missing or forbidden is no error; one command refused, none is left', async () => {
+  const api = chrome(), a = { name: 'a', description: 'A', inputSchema: { type: 'object' }, annotations: { readOnlyHint: true } }, b = { name: 'b', description: 'B', inputSchema: { type: 'object' } }; assert.equal(webMcpOf({}), null); assert.equal(webMcpOf({ get toolManager() { throw new Error('SecurityError'); }, document: {} }), null); assert.equal(webMcpOf(undefined), null);
+  const newer = webMcpOf({ toolManager: api, document: { modelContext: chrome() } }); assert.equal(newer.api, api); const set = await registerAll({ found: newer, tools: [a, b], call: async (name, input) => ({ name, input }) }); assert.deepEqual(api.tools.get('a').naturalLanguageProperties.annotations.effectHint, 'none'); assert.equal(api.tools.get('b').naturalLanguageProperties.annotations.effectHint, 'modifies'); assert.deepEqual(await api.tools.get('b').execute({ x: 1 }), { name: 'b', input: { x: 1 } }); set.close(); assert.equal(api.tools.size, 0);
+  const half = chrome({ refuses: 'b' }); await assert.rejects(registerAll({ found: webMcpOf({ document: { modelContext: half } }), tools: [a, b], call: async () => ({}) })); assert.equal(half.tools.size, 0);
+});
+test('issue 2784: the trial\'s token has one place, empty until the owner signs up; with one it is put into the page', () => {
+  assert.equal(typeof WEB_MCP_TOKEN, 'string'); const put = [], doc = { createElement: () => ({}), head: { append: m => put.push(m) } }; assert.equal(startTrial(doc, ''), false); assert.equal(put.length, 0); assert.equal(startTrial(doc, 'T'), true); assert.deepEqual(put, [{ httpEquiv: 'origin-trial', content: 'T' }]);
+});
+test('issue 2784: the icon on the web: no way yet, or one that cannot be used now: the menu, for the person to choose; else the consent of the last one', async () => {
+  const button = { dataset: {}, setAttribute() {}, addEventListener(t, f) { this.press = () => f({ isTrusted: true }); } }, way = () => ({ on: false, can: true, offered: true, opens: 0, async look() {}, async open() { this.opens++; this.on = true; }, async turn() { this.on = false; } }), wifi = way(), cloud = way(); let chose = 0; setupAIButton({ document: { getElementById: () => button }, storage: memory(), wifi, cloud, choose: () => { chose++; } });
+  await button.press(); assert.deepEqual([chose, wifi.opens, cloud.opens], [1, 0, 0]); cloud.on = true; await button.press(); assert.equal(cloud.on, false); /* shown as on once: remembered */ await button.press(); assert.equal(chose, 2); wifi.on = true; setupAIButton({ document: { getElementById: () => button }, storage: memory(new Map([['yoga2.remote.last-way', 'cloud']])), wifi: Object.assign(wifi, { on: false }), cloud, choose: () => { chose++; } }); await button.press(); assert.equal(cloud.opens, 1); await button.press(); cloud.can = false; await button.press(); assert.equal(chose, 3);
+});
+test('issue 2784: the consent and the web\'s own policy say for each way who gets what; an app sent to a store has none of it', async () => {
+  const html = readFileSync('src/index.html', 'utf8'), asks = html.match(/<section id="ai-consent-web".*?<\/section>/s)[0], [webmcp, host] = [/class="of-webmcp">(.*?)<\/p>/, /class="of-host">(.*?)<\/p>/].map(r => r.exec(asks)[1]); for (const w of ['這個瀏覽器裡的 AI', '那個 AI 的公司', '擴充功能', '不經過我們的主機']) assert.ok(webmcp.includes(w), w); for (const w of ['開發者的主機', 'ngrok', '登入碼', '那個 AI 的公司', '主機不存，也不記']) assert.ok(host.includes(w), w);
+  const [zh, en] = readFileSync('privacy-web.html', 'utf8').split('<div class="en">'); for (const w of ['讓外部 AI 操作網頁', 'WebMCP', '經過主機', '外部 AI 正在看相機', '30 天', '例外有兩個']) assert.ok(zh.includes(w), w); for (const w of ['an outside AI works the page', 'WebMCP', 'Through the host', '外部 AI 正在看相機', '30 days', 'two exceptions']) assert.ok(en.includes(w), w); assert.doesNotMatch(readFileSync('privacy.html', 'utf8'), /WebMCP/);
+  const { storePage } = await import('../scripts/store-page.mjs'), store = storePage(html); assert.doesNotMatch(store, /WebMCP|webmcp|開發者的主機（連線/);
+});

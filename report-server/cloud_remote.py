@@ -9,7 +9,10 @@ Who may come in:
               login page with a code that only the paired phone shows. There is no password.
 Off until:                                                python3 report-server/cloud_remote.py on      (off: everybody is cut off)
 
-Kept in ~/.yoga2/cloud-remote.json, for this user only (0600): the hashes of what was given out, never the thing itself. No code, key or
+The web page (issue 2784) has a way of its own beside the phone's, WebRemote below: its own switch, pairing, key, logins and address (/web/mcp), so neither
+can reach the other:  python3 report-server/cloud_remote.py web-on | web-off | web-pair
+
+Kept in ~/.yoga2/cloud-remote.json (the web page's: web-remote.json), for this user only (0600): the hashes of what was given out, never the thing itself. No code, key or
 token is printed or logged, but the pairing code that `pair` is asked for. Standard library only.
 """
 import base64
@@ -107,9 +110,10 @@ def wrong(waiting, place):
 class Store:
     """What is kept between two starts. Two programs write it (the host, and the command line on the same Mac): each change reads it first."""
 
-    def __init__(self, folder=HOME):
-        self.folder, self.path = folder, os.path.join(folder, 'cloud-remote.json')
-        self.switch, self.pairing = os.path.join(folder, 'cloud-remote.on'), os.path.join(folder, 'cloud-remote-pair.json')
+    def __init__(self, folder=HOME, name='cloud-remote', lasts=None):
+        """lasts: a key not used for so many seconds is no good any more (None: it has no end)."""
+        self.folder, self.path, self.lasts = folder, os.path.join(folder, f'{name}.json'), lasts
+        self.switch, self.pairing = os.path.join(folder, f'{name}.on'), os.path.join(folder, f'{name}-pair.json')
         self.lock = threading.RLock()
 
     @property
@@ -172,17 +176,26 @@ class Store:
         key = secrets.token_urlsafe(32)
 
         def how(value):
-            value.update(phone=digest(key), logins=[])
+            value.update(phone=digest(key), logins=[], **({'used': time.time()} if self.lasts else {}))
         self.change(how)
         return key
+
+    def knows(self, key, now=None):
+        """Is this the paired one's key? With an end to it (lasts), each use puts the end off."""
+        value, now = self.read(), now or time.time()
+        if not isinstance(key, str) or not same(key, value['phone']) or (self.lasts and value.get('used', 0) + self.lasts < now):
+            return False
+        if self.lasts:
+            self.change(lambda kept: kept.update(used=now) if same(key, kept['phone']) else None)
+        return True
 
 
 class Socket:
     """One WebSocket, the server's end (RFC 6455): whole text messages, one writer at a time."""
     GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11'
 
-    def __init__(self, connection, reader):
-        self.connection, self.reader, self.lock, self.closed = connection, reader, threading.Lock(), False
+    def __init__(self, connection, reader, most=FRAME):
+        self.connection, self.reader, self.lock, self.closed, self.most = connection, reader, threading.Lock(), False, most
 
     @classmethod
     def accept(cls, key):
@@ -225,7 +238,7 @@ class Socket:
                 size, = struct.unpack('!H', self._exactly(2))
             elif size == 127:
                 size, = struct.unpack('!Q', self._exactly(8))
-            if not second & 128 or first & 0x70 or len(whole) + size > FRAME:
+            if not second & 128 or first & 0x70 or len(whole) + size > self.most:
                 raise ConnectionError('bad frame')
             mask, data = self._exactly(4), self._exactly(size)
             data = (int.from_bytes(data, 'big') ^ int.from_bytes((mask * (size // 4 + 1))[:size], 'big')).to_bytes(size, 'big') if size else b''
@@ -250,9 +263,14 @@ class Socket:
 
 
 class CloudRemote:
-    def __init__(self, base, store=None, now=time.time, answer=ANSWER, again=3):
-        """base: the one public address this is for, https://… without a slash at the end."""
-        self.base, self.host, self.resource = base.rstrip('/'), urlsplit(base).netloc.lower(), base.rstrip('/') + '/mcp'
+    PATH, NAME = '/mcp', 'Yoga 3D City'
+    AWAY = '手機現在連不到。請使用者在 iPhone 打開 Yoga 3D City，留在畫面上，再試一次。'
+    WHERE = '''<p>在手機的 App 打開 ⋯ →「語音與 AI」→「AI 模式」，選「讓 Claude 或 ChatGPT 操作（MCP）」，再打開「讓雲端的 AI 操作」，按「登入碼」，把看到的字輸入這裡。</p>
+<p><b>看不到「登入碼」按鈕？</b>App 還沒配對。先輸入 Mac 產生的配對碼（只要一次），按鈕就會出現。</p>'''
+
+    def __init__(self, base, store=None, now=time.time, answer=ANSWER, again=3, web=None):
+        """base: the one public address this is for, https://… without a slash at the end. web: the web page's way (WebRemote), or None."""
+        self.base, self.host, self.resource, self.web = base.rstrip('/'), urlsplit(base).netloc.lower(), base.rstrip('/') + self.PATH, web
         self.store, self.now, self.answer = store or Store(), now, answer
         self.lock, self.phone, self.waiting = threading.Lock(), None, {}
         self.login, self.grants = None, {}   # the code the phone shows now; the codes on their way back to an AI
@@ -434,8 +452,8 @@ class CloudRemote:
     # ---- what is asked over https ----
 
     def metadata(self, path):
-        if path in ('/.well-known/oauth-protected-resource', '/.well-known/oauth-protected-resource/mcp'):
-            return {'resource': self.resource, 'authorization_servers': [self.base], 'scopes_supported': ['yoga'], 'bearer_methods_supported': ['header'], 'resource_name': 'Yoga 3D City'}
+        if path in ('/.well-known/oauth-protected-resource', '/.well-known/oauth-protected-resource' + self.PATH):
+            return {'resource': self.resource, 'authorization_servers': [self.base], 'scopes_supported': ['yoga'], 'bearer_methods_supported': ['header'], 'resource_name': self.NAME}
         if path in ('/.well-known/oauth-authorization-server', '/.well-known/openid-configuration'):
             return {'issuer': self.base, 'authorization_endpoint': f'{self.base}/oauth/authorize', 'token_endpoint': f'{self.base}/oauth/token', 'registration_endpoint': f'{self.base}/oauth/register',
                     'response_types_supported': ['code'], 'grant_types_supported': ['authorization_code', 'refresh_token'], 'code_challenge_methods_supported': ['S256'],
@@ -444,10 +462,28 @@ class CloudRemote:
 
     ROUTES = re.compile(r'/mcp|/oauth/(authorize|token|register)|/\.well-known/(oauth-protected-resource(/mcp)?|oauth-authorization-server|openid-configuration)|/api/remote/(phone|pair)')
 
+    LOGIN = re.compile(r'/oauth/(authorize|token|register)|/\.well-known/(oauth-authorization-server|openid-configuration)')  # one door for the phone's and the web page's
+
+    def side(self, asked):
+        """Whose login this is, the phone's or the web page's: by the address it is for (RFC 8707), or, not said, by what it brings. None: that one is off."""
+        web = self.web if self.web and self.web.store.on else None
+        if web and (asked['resource'].rstrip('/') == web.resource if 'resource' in asked else web.holds(asked)):
+            return web
+        return self if self.store.on else None
+
+    def holds(self, form):
+        """This way gave out the code or the refresh token in the form."""
+        refresh = form.get('refresh_token')
+        return digest(form.get('code', '')) in self.grants or any(same(refresh, g.get(which)) for g in self.store.read()['logins'] for which in ('refresh', 'before'))
+
     def handles(self, http):
         """Takes the request when it is one of these, on the one public address, and this is on. http: the server's handler."""
         path = http.path.split('?')[0]
-        if not self.ROUTES.fullmatch(path) or not self.store.on or (http.headers.get('Host') or '').lower() != self.host:
+        if self.web and self.web.handles(http):
+            return True
+        if not self.ROUTES.fullmatch(path) or (http.headers.get('Host') or '').lower() != self.host:
+            return False
+        if not self.store.on and not (self.web and self.web.store.on and self.LOGIN.fullmatch(path)):
             return False
         http.requestline = f'{http.command} {path}'  # the log has where, never what came with it
         try:
@@ -485,12 +521,18 @@ class CloudRemote:
             return self.phone_line(http)
         if path == '/oauth/authorize' and method == 'GET':
             q = {k: v[0] for k, v in parse_qs(urlsplit(http.path).query).items()}
-            return self.login_page(http, q)
+            side = self.side(q)
+            return side.login_page(http, q) if side else self.send(http, 404, {'error': 'not found'})
         if method == 'POST':
             text = self.body(http)
             if text is None:
                 return None
-            return {'/mcp': self.mcp, '/oauth/authorize': self.login_done, '/oauth/token': self.token_asked, '/oauth/register': self.register, '/api/remote/pair': self.pair}[path](http, text)
+            if path in ('/oauth/authorize', '/oauth/token'):
+                side = self.side({k: v[0] for k, v in parse_qs(text).items()})
+                if not side:
+                    return self.send(http, 404, {'error': 'not found'})
+                return side.login_done(http, text) if path == '/oauth/authorize' else side.token_asked(http, text)
+            return {'/mcp': self.mcp, '/oauth/register': self.register, '/api/remote/pair': self.pair}[path](http, text)
         return self.send(http, 405, {'error': 'POST'}, headers=[('Allow', 'POST')])
 
     def where_from(self, http):
@@ -519,13 +561,20 @@ class CloudRemote:
         kind, _, secret = (http.headers.get('Authorization') or '').partition(' ')
         if kind.lower() != 'bearer' or not same(secret.strip(), self.store.read()['phone']):
             return self.send(http, 401, {'error': 'not paired'})
+        self.upgrade(http, key)
+        return self.stay(http, Socket(http.connection, http.rfile))
+
+    @staticmethod
+    def upgrade(http, key):
         http.log_request(101)
         http.connection.sendall(('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n'
                                  f'Sec-WebSocket-Accept: {Socket.accept(key.strip())}\r\n\r\n').encode())
         http.close_connection = True
+
+    def stay(self, http, socket):
         http.connection.settimeout(QUIET)
         getattr(http.server, 'stays', lambda _: None)(http.connection)  # for as long as the app is open
-        return self.serve_phone(Socket(http.connection, http.rfile))
+        return self.serve_phone(socket)
 
     def register(self, http, text):
         try:
@@ -568,8 +617,7 @@ class CloudRemote:
         callback = q['redirect_uri'] if name == 'Codex' else None
         notice = '<p><b>請確認你剛在這台電腦啟動 Codex 登入。</b>登入結果會交給這台電腦上的程式，主機無法驗證它的身分。若是別人傳來的連結，請關閉此頁。</p>' if callback else ''
         return self.page(http, 403 if wrong else 200, f'讓 {name} 操作你的 Yoga 3D City？', f'''{notice}<p>同意後，{name} 可以操作這個 App，也拿得到<b>這個 App 的所有資訊</b>：相機畫面（你本人）、你說的話（辨識出來的字）、你的姿勢和上課紀錄、設定和 3D 畫面。資料由那家 AI 公司照它自己的規定處理，隨時可以在 App 關掉。</p>
-<p>在手機的 App 打開 ⋯ →「語音與 AI」→「AI 模式」，選「讓 Claude 或 ChatGPT 操作（MCP）」，再打開「讓雲端的 AI 操作」，按「登入碼」，把看到的字輸入這裡。</p>
-<p><b>看不到「登入碼」按鈕？</b>App 還沒配對。先輸入 Mac 產生的配對碼（只要一次），按鈕就會出現。</p>{f'<p class="wrong" role="alert">{wrong}</p>' if wrong else ''}
+{self.WHERE}{f'<p class="wrong" role="alert">{wrong}</p>' if wrong else ''}
 <form method="post" action="/oauth/authorize">{keep}<input name="code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="12" required autofocus aria-label="登入碼"><button>同意，讓 {name} 操作</button></form><p>不是你要登入的，關掉這一頁就好。</p>''', callback)
 
     def lead(self, http, where):
@@ -591,7 +639,7 @@ class CloudRemote:
     def mcp(self, http, text):
         login = self.token(http.headers.get('Authorization'))
         if not login:
-            return self.send(http, 401, {'error': 'invalid_token'}, headers=[('WWW-Authenticate', f'Bearer resource_metadata="{self.base}/.well-known/oauth-protected-resource/mcp", scope="yoga"')])
+            return self.send(http, 401, {'error': 'invalid_token'}, headers=[('WWW-Authenticate', f'Bearer resource_metadata="{self.base}/.well-known/oauth-protected-resource{self.PATH}", scope="yoga"')])
         try:
             asked = json.loads(text)
             what, number = asked.get('method'), asked.get('id')
@@ -623,11 +671,102 @@ class CloudRemote:
                 return self.send(http, 200, kept)
             except (ValueError, TypeError, KeyError, AttributeError):
                 pass
-        away = 'App 正在載入（例如換課程）。等 5 到 20 秒，再試一次。' if loading else '手機現在連不到。請使用者在 iPhone 打開 Yoga 3D City，留在畫面上，再試一次。'
+        away = 'App 正在載入（例如換課程）。等 5 到 20 秒，再試一次。' if loading else self.AWAY
         if what == 'tools/call':
             modern = headers.get('mcp-protocol-version', '') >= '2026'
             return self.send(http, 200, {'jsonrpc': '2.0', 'id': number, 'result': {**({'resultType': 'complete'} if modern else {}), 'content': [{'type': 'text', 'text': away}], 'isError': True}})
         return self.send(http, 503, {'jsonrpc': '2.0', 'id': number, 'error': {'code': -32000, 'message': away}}, headers=[('Retry-After', '10')])
+
+
+class WebRemote(CloudRemote):
+    """The web page's way in (issue 2784, docs/REMOTE.md 「網頁版」): the same as the phone's, for one paired browser, and apart from it: an AI let in with the page's
+    login code reaches the page and never the phone, and the page's key opens nothing of the phone's. What is different:
+      - a page of another site is refused (Origin); that holds for browsers only, so the key is what counts;
+      - a browser cannot send Authorization with a WebSocket: the key is the line's first message, never in an address or a header, and till it is right the line may
+        say only a few hundred bytes for a few seconds;
+      - a browser keeps the key where every page of the same site can read it, so an unused one ends after 30 days;
+      - the page is told why it is refused (a browser does not see the status of a WebSocket that is turned away): the key is no good, or another tab took over."""
+    PATH, NAME, ORIGINS = '/web/mcp', 'Yoga 3D City 網頁版', ('https://wangchengyeh.github.io',)
+    KEY_LASTS, HELLO, HELLO_MOST, STRANGERS, STRANGERS_ALL = 30 * 86400, 10, 512, 4, 64  # seconds; seconds and bytes till the key is here; lines without one, from one place and in all
+    AWAY = '網頁現在連不到。請使用者在瀏覽器打開 Yoga 3D City 網頁版，留在畫面上，再試一次。'
+    WHERE = '''<p>在 Yoga 3D City 網頁版打開 ⋯ →「語音與 AI」→「AI 模式」，選「讓 Claude 或 ChatGPT 操作（MCP）」，再打開「經過主機」，按「登入碼」，把看到的字輸入這裡。資料會經過開發者的主機轉給 AI，主機不存。</p>
+<p><b>看不到「登入碼」按鈕？</b>網頁還沒配對。先輸入 Mac 產生的配對碼（只要一次），按鈕就會出現。</p>'''
+    ROUTES = re.compile(r'/web/mcp|/api/remote/web(/pair)?|/\.well-known/oauth-protected-resource/web/mcp')
+
+    def __init__(self, base, store=None, origins=ORIGINS, **more):
+        super().__init__(base, store or Store(name='web-remote', lasts=self.KEY_LASTS), **more)
+        self.origins, self.calls, self.strangers = tuple(origins), HourDay(), []
+
+    def metadata(self, path):
+        return super().metadata(path) if path.endswith(self.PATH) else None
+
+    def send(self, http, status, body, kind='application/json; charset=utf-8', headers=()):
+        origin = http.headers.get('Origin')
+        if origin in self.origins:
+            headers = [*headers, ('Access-Control-Allow-Origin', origin), ('Vary', 'Origin')]
+        super().send(http, status, body, kind, headers)
+
+    def route(self, http, path):
+        if not path.startswith('/api/remote/web'):
+            return super().route(http, path) if path.startswith('/.well-known/') or http.command != 'POST' else self.mcp_asked(http)
+        if http.headers.get('Origin') not in self.origins:
+            http.close_connection = True  # what it sent is not read
+            return self.send(http, 403, {'error': 'not from here'})
+        if path.endswith('/pair'):
+            if http.command != 'POST':
+                return self.send(http, 405, {'error': 'POST'}, headers=[('Allow', 'POST')])
+            text = self.body(http)
+            return None if text is None else self.pair(http, text)
+        if http.command != 'GET':
+            http.close_connection = True
+            return self.send(http, 405, {'error': 'GET'}, headers=[('Allow', 'GET')])
+        if self.calls.take(self.where_from(http), 400, 20000):
+            return self.send(http, 429, {'error': 'too many'})
+        if (http.headers.get('Upgrade') or '').lower() != 'websocket':
+            return self.send(http, 200, {'web': True})  # the page asks whether there is such a way here, before it offers it
+        return self.phone_line(http)
+
+    def mcp_asked(self, http):
+        text = self.body(http)
+        return None if text is None else self.mcp(http, text)
+
+    def phone_line(self, http):
+        key, place = http.headers.get('Sec-WebSocket-Key'), self.where_from(http)
+        if not key:
+            return self.send(http, 400, {'error': 'a page calls here'})
+        with self.lock:
+            full = self.strangers.count(place) >= self.STRANGERS or len(self.strangers) >= self.STRANGERS_ALL
+            if not full:
+                self.strangers.append(place)
+        if full:
+            return self.send(http, 503, {'error': 'too many'})
+        socket = Socket(http.connection, http.rfile, self.HELLO_MOST)
+        try:
+            self.upgrade(http, key)
+            http.connection.settimeout(self.HELLO)
+            try:
+                known = self.store.knows(socket.receive().get('key'), self.now())
+                if not known:
+                    socket.send({'refused': 'key'})
+            except (ConnectionError, OSError):
+                known = False
+        finally:
+            with self.lock:
+                self.strangers.remove(place)
+        if not known:
+            return socket.close()
+        socket.most = FRAME
+        return self.stay(http, socket)
+
+    def phone_in(self, socket):
+        with self.lock:
+            before = self.phone
+        if before:
+            try:
+                before.send({'refused': 'moved'})  # else two tabs of one browser would take the line from each other for ever
+            except OSError:
+                pass
+        super().phone_in(socket)
 
 
 def public_address(path=os.path.expanduser('~/Documents/yoga2/ngrok.json')):
@@ -643,23 +782,25 @@ def public_address(path=os.path.expanduser('~/Documents/yoga2/ngrok.json')):
 def cloud_remote():
     """For server.py: always there when the address is, and shut until the switch is on."""
     base = public_address()
-    return CloudRemote(base) if base else None
+    return CloudRemote(base, web=WebRemote(base)) if base else None
 
 
 def main(args=None):
     import argparse
     parser = argparse.ArgumentParser(description='An AI in the cloud works the owner\'s phone (docs/REMOTE.md)')
-    parser.add_argument('command', choices=('on', 'off', 'pair', 'status'))
-    command, store = parser.parse_args(args).command, Store()
+    parser.add_argument('command', choices=('on', 'off', 'pair', 'status', 'web-on', 'web-off', 'web-pair'))
+    command, phone, web = parser.parse_args(args).command, Store(), Store(name='web-remote', lasts=WebRemote.KEY_LASTS)
+    store, command, where = (web, command[4:], '網頁') if command.startswith('web-') else (phone, command, 'App ')
     if command in ('on', 'off'):
         store.turn(command == 'on')
     if command == 'pair':
         code = store.pair_code()
-        print(f'配對碼（{PAIR_LASTS // 60} 分鐘內，在 App 裡輸入一次）：{code[:4]}-{code[4:]}')
+        print(f'配對碼（{PAIR_LASTS // 60} 分鐘內，在{where}裡輸入一次）：{code[:4]}-{code[4:]}')
         return
-    kept = store.read()
-    print(f"雲端的 AI：{'開著' if store.on else '關著'}；手機：{'配對過' if kept['phone'] else '還沒配對'}；登入中：{'、'.join(sorted({g['name'] for g in kept['logins'] if g['until'] > time.time()})) or '沒有'}")
-    print(f'網址：{public_address() or "沒有固定網址"}/mcp')
+    for store, what, which, path in ((phone, '雲端的 AI', '手機', CloudRemote.PATH), (web, '網頁版', '瀏覽器', WebRemote.PATH)):
+        kept = store.read()
+        print(f"{what}：{'開著' if store.on else '關著'}；{which}：{'配對過' if kept['phone'] else '還沒配對'}；登入中：{'、'.join(sorted({g['name'] for g in kept['logins'] if g['until'] > time.time()})) or '沒有'}")
+        print(f'網址：{public_address() or "沒有固定網址"}{path}')
 
 
 if __name__ == '__main__':
