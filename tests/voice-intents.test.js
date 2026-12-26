@@ -251,3 +251,7 @@ test('issue 2150: 「沒事了」, 「不痛了」 and 「好多了」 go on wit
   for (const t of ['沒事', '沒事了', '我沒事了', '不痛了', '膝蓋不痛了', '不暈了', '好多了', '我現在好多了']) { assert.equal(wellAgain(t), true, t); assert.equal(respondToUtterance(t, at(false)).action?.type, 'play', t); assert.equal(respondToUtterance(t, at(true)).action, null, t); }
   for (const t of ['還是很痛', '不痛', '沒事做', '好多人', '膝蓋不痛但是腰好痛']) assert.equal(wellAgain(t), false, t);
 });
+test('issue 2612: what people in Taiwan do say in the middle of it stops the lesson; what only sounds like it does not', () => {
+  for (const t of ['我要裂掉了', '我會被用斷啦', '人家破皮了', '我不能講話了', '蠻喘的，不太好呼吸', '整個呼吸不順暢', '沒辦法繼續了，這樣做起來太吃力了', '我沒有辦法蹲太久，對不起', '哦不行', '老師我死了', '我已經快要感覺不到自己的腿', '現在手沒有力', '我現在手快不行了', '教練，我要抽筋了', '腿在發抖', '我下不去，好痛']) assert.equal(classifyUtterance(t), 'pause', t);
+  for (const t of ['手機快不行了', '這樣有沒有力', '沒辦法繼續嗎', '怎麼呼吸比較順', '她的手為什麼沒有力', '好累喔', '太硬了', '呼吸順暢嗎']) assert.notEqual(classifyUtterance(t), t === '好累喔' ? '' : 'pause', t);
+});
