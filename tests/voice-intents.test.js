@@ -291,3 +291,10 @@ test('issue 2150: 「要注意什麼」 and 「動作要領」 are half a minute
   try { for (const l of Object.values(ALL_LESSONS)) { useCourse({ id: 'own', name: '我的', lessons: [l.id] }); for (const q of ['要注意什麼', '動作要領']) { const { reply } = respondToUtterance(q, { state: { ready: true, playing: true, time: 3, speed: 1 } }); assert.ok(reply.length <= 120, `${l.name} ${reply.length}`); assert.doesNotMatch(reply, /。；/, l.name); assert.match(reply, /馬上停。$/, l.name); } }
     useCourse({ id: 'own', name: '我的', lessons: ['y1-fold-flex'] }); assert.match(respondToUtterance('要注意什麼', { state: { ready: true, playing: true, time: 3, speed: 1 } }).reply, /^前彎柔軟度。要小心：高血壓/); } finally { useCourse(); }
 });
+
+test('issue 2150: 「我膝蓋不好要注意什麼」 is answered for the knee, and of the movement that is named; 「要注意什麼」 tells of the knee too', async () => {
+  const { useCourse } = await import(`../src/coach/lesson/course.js?v=${JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version}`);
+  try { useCourse({ id: 'own', name: '我的', lessons: ['lunge'] }); const say = t => respondToUtterance(t, { state: { ready: true, playing: true, time: 3, speed: 1 } });
+    for (const t of ['我膝蓋不好要注意什麼', '要注意什麼', '有什麼要注意的', '注意事項']) assert.match(say(t).reply, /膝蓋有傷/, t); const other = say('高血壓做三角式要注意什麼').reply; assert.match(other, /^三角式：.*高血壓/); assert.doesNotMatch(other, /跳過/); assert.equal(say('膝蓋好痛要注意什麼').action?.type, 'pause');
+  } finally { useCourse(); }
+});
