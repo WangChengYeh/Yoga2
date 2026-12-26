@@ -32,7 +32,8 @@ sealed class SpeechBridge
     readonly RoundGate rounds = new();
     const int LetGoMs = 2000;
 
-    public SpeechBridge(CoreWebView2 core, System.Windows.Forms.Control owner) { this.core = core; this.owner = owner; }
+    readonly MediaConsent consent;
+    public SpeechBridge(CoreWebView2 core, System.Windows.Forms.Control owner, MediaConsent consent) { this.core = core; this.owner = owner; this.consent = consent; }
 
     public void Receive(string json)
     {
@@ -83,9 +84,17 @@ sealed class SpeechBridge
     async Task StartAsync(int id, string lang)
     {
         if (!ended && session != 0) Finish(session, aborted: true);
-        session = id; heard = ""; ended = false;
+        session = id; heard = ""; ended = false; bool begun = false;
         try
         {
+            // Nothing is listened to before the person has allowed the microphone. While they are asked, the page sees the round started, as in the other apps: its 12 s check
+            // must not end it. 'audiostart' comes only when it is really listening.
+            if (!consent.Allowed(MediaConsent.Microphone))
+            {
+                begun = true; Send("start", new(), id);
+                if (!await consent.May(MediaConsent.Microphone)) { if (id == session && !ended) Fail("not-allowed", id); return; }
+                if (id != session || ended) return;
+            }
             // The last round may still be finishing its cancel: the recognizer takes one round at a time, and is
             // changed for another language only when none runs.
             if (!await rounds.Free(LetGoMs)) { if (id == session && !ended) Fail("aborted", id); return; }
@@ -95,7 +104,7 @@ sealed class SpeechBridge
             if (active == null) { Fail(why, id); return; }
             var done = rounds.TryBegin();   // never two at once, whatever came in between
             if (done == null) { Fail("aborted", id); return; }
-            Send("start", new(), id); Send("audiostart", new(), id);
+            if (!begun) Send("start", new(), id); Send("audiostart", new(), id);
             listeningRound = id;
             try { listening = active.RecognizeAsync(); } catch { listeningRound = 0; done.TrySetResult(); throw; }
             SpeechRecognitionResult result;

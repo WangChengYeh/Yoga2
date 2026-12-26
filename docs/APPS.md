@@ -105,7 +105,7 @@
 
 All four apps behave the same:
 
-- Open in full screen. Camera and voice are asked for when the first lesson starts (or their buttons), then remembered.
+- Open in full screen. Camera and voice are asked for when the app is first opened, each on its own, then remembered; refused, one is asked for again only by its button. Windows asks nobody for a desktop program, so there the app asks (`windows/Yoga2/MediaConsent.cs`).
   On Android the questions come one at a time, each answered by its own request (`PermissionQueue.java`,
   issue 1658); listening waits for the microphone's answer, and one refused is not asked again in that run
   but by the person's own press (issue 2797); refused twice, Android asks no more and the page leads to the settings. On the iPhone and the Mac the page is told the round has started while the

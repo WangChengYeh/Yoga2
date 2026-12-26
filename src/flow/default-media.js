@@ -51,9 +51,9 @@ export function setupDefaultMedia({need=()=>({camera:true,mic:true}) /* does the
  // Is a refusal an answer of the person's? After their tap it is, and when it took a person's time. One that comes at once and without a tap is the browser's, which
  // wants a tap first, or the system's, which keeps the answer it had: no question was on the screen, and the next tap tries.
  const PERSON_MS=800,answered=(tried,took)=>(afterTap()&&tried>=tappedAt)||(took??0)>=PERSON_MS;
- // In the Android app a refusal is always the person's: nothing there wants a tap first. How long it took says nothing: its question hides the page, camera and listening
+ // In the Android and the Windows app (which asks by itself, windows/Yoga2/MediaConsent.cs) a refusal is always the person's: nothing there wants a tap first. How long it took says nothing: its question hides the page, camera and listening
  // stop, and what is asked for again on the way back is refused at once (issue 2796, seen on a Pixel 7). before: that refusal was there as a button was pressed.
- const sure=()=>appOf()==='android',before={camera:false,mic:false};
+ const sure=()=>['android','windows'].includes(appOf()),before={camera:false,mic:false};
  const pressAgain=()=>{const c=camera.mediaStatus;before.camera=c.phase==='error'&&REFUSED.includes(c.error);before.mic=Boolean(voice.mediaStatus.denied);};
  /** 「不允許」: that one is off from now on. Pressed on its own button and refused at once, the system asks no more: the app opens its page in the phone's settings, and
   *  the wish stays, for the way back. → whether something was turned off. */

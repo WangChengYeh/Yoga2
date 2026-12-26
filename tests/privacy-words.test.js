@@ -58,7 +58,7 @@ test('issue 2653: the camera pictures an AI can take are declared the same every
 
 test('issue 2774: what the first privacy check found stays put right: each thing the app does is in the policy, in both languages', () => {
   const both = (a, b) => { assert.ok(zh.includes(a), a); assert.ok(en.includes(b), b); };
-  both('第一次打開 App 時，由手機或電腦的系統問你', 'when you first open the app'); both('展示用螢幕照', 'saves one picture of the screen'); both('只用裝置上的聲音，不用要連網的', 'the apps use only voices on your device'); assert.match(webZh, /句子會送到提供聲音的公司/); assert.match(webEn, /sent to the company that provides the voice/); both('WebView2', 'WebView2'); both('Claude、ChatGPT 或 Codex', 'Claude, ChatGPT or Codex'); both('或用說的回報', 'or report by voice'); assert.match(webZh, /第一次打開網頁時，由瀏覽器問你/); both('放除錯資料的分支', 'holds its diagnostics'); both('最多一小時', 'at most an hour'); assert.ok(webZh.includes('留 24 小時後刪除') && webEn.includes('deleted after 24 hours') && webZh.includes('最多一小時') && webEn.includes('at most an hour'));
+  both('第一次打開 App 時就問你', 'when you first open the app'); both('展示用螢幕照', 'saves one picture of the screen'); both('只用裝置上的聲音，不用要連網的', 'the apps use only voices on your device'); assert.match(webZh, /句子會送到提供聲音的公司/); assert.match(webEn, /sent to the company that provides the voice/); both('WebView2', 'WebView2'); both('Claude、ChatGPT 或 Codex', 'Claude, ChatGPT or Codex'); both('或用說的回報', 'or report by voice'); assert.match(webZh, /第一次打開網頁時，由瀏覽器問你/); both('放除錯資料的分支', 'holds its diagnostics'); both('最多一小時', 'at most an hour'); assert.ok(webZh.includes('留 24 小時後刪除') && webEn.includes('deleted after 24 hours') && webZh.includes('最多一小時') && webEn.includes('at most an hour'));
   assert.equal(JSON.parse(read('report-server/outfit-rules.json')).keepFailedHours, 24); assert.match(read('report-server/limits.py'), /now - t < 3600/); assert.match(read('report-server/server.py'), /branch = f'debug-reports\/\{report_id\}'/);
   assert.match(read('src/devices/sound-out/speaker.js'), /if\(inApp\(\)\)voices=voices\.filter\(voice=>voice\.localService!==false\)/); assert.match(read('windows/Yoga2/MainForm.cs'), /IsReputationCheckingRequired = false/);
   const android = read('android/app/src/main/java/io/github/wangchengyeh/yoga2/TtsBridge.java'); assert.match(android, /equals\(voiceName\) && !v\.isNetworkConnectionRequired\(\)/); assert.match(android, /VoicePick\.onPhone\(/);
@@ -69,6 +69,15 @@ test('issue 2774: in an app no sentence goes to a voice on the network; on the w
   const { Speaker } = await import('../src/devices/sound-out/speaker.js'), src = read('src/devices/sound-out/speaker.js'); assert.equal(typeof Speaker, 'function'); assert.ok(src.indexOf('if(inApp())voices=') < src.indexOf('utterance.voice=this.systemVoice'));
 });
 
+test('issue 2653: what the second privacy check found stays put right: the AI icon as a way in, who asks on Windows, what goes to Microsoft, where the web page\'s AI comes from', () => {
+  const both = (a, b) => { assert.ok(zh.includes(a), a); assert.ok(en.includes(b), b); };
+  both('按畫面上方的 AI 圖示', 'press the AI icon at the top of the screen'); both('由 App 自己問', 'the app asks by itself'); both('必要的診斷資料一定會送', 'required diagnostic data is always sent');
+  assert.ok(webZh.includes('jsDelivr') && webEn.includes('jsDelivr')); assert.match(read('src/devices/ai/litert-web.js'), /cdn\.jsdelivr\.net/); assert.match(read('docs/STORE_IOS.md'), /"AI" icon at the top right/);
+  assert.match(read('mac/Info.plist'), /NSSpeechRecognitionUsageDescription<\/key><string>[^<]*辨識出來的字才會給你連上的 AI/); assert.doesNotMatch(read('README.md'), /要用到\*\*相機\*\*/);
+  // Windows: neither opens before the person has said yes, and listening waits for the same answer.
+  const form = read('windows/Yoga2/MainForm.cs'), speech = read('windows/Yoga2/SpeechBridge.cs'); assert.match(form, /e\.SavesInProfile = false; e\.State = CoreWebView2PermissionState\.Deny;/); assert.match(form, /if \(await consent\.May\(what\)\) e\.State = CoreWebView2PermissionState\.Allow;/); assert.equal(form.match(/CoreWebView2PermissionState\.Allow/g).length, 1);
+  assert.ok(speech.indexOf('consent.May(MediaConsent.Microphone)') > 0 && speech.indexOf('consent.May(MediaConsent.Microphone)') < speech.indexOf('RecognizeAsync()'));
+});
 test('issue 2782: the web version has a policy of its own: each names only what it has, both languages, and leads to the other; the app leads to the apps\', the page to its own', async () => {
   const only = { app: ['WebView2', 'ML Kit', '讓 AI 操作', 'Let an AI', 'Gemma', '%LOCALAPPDATA%'], web: ['我的造型', '建築公司', '寵物店', '玩家字串', 'My outfit', 'Player string', 'Qwen3.5'] };
   for (const word of only.app) { assert.ok(privacy.includes(word), word); assert.ok(!web.includes(word), `web: ${word}`); } for (const word of only.web) { assert.ok(web.includes(word), word); assert.ok(!privacy.includes(word), `app: ${word}`); }
