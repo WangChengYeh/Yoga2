@@ -45,3 +45,7 @@ test('issue 2737: 樹式 with the lifted foot hidden against the thigh has a sco
     const j = judged({ ...r, image: { ...r.image, 14: [p[0] / 1.5, p[1], r.image[14][2], r.image[14][3]] } }); assert.match(j.said ?? '', /手肘伸直/, `${r.from}: ${at(p)}`);
   }
 });
+test('issue 2737: 扭轉 from a phone a little to the side: an elbow half hidden by her turned trunk is no reason for no score, no arm is compared there; a knee not seen is', () => {
+  const r = readings.find(x => x.from === '2737 twist yaw 12'); assert.ok(r.image[14][3] < .65); assert.equal(judged(r).status, 'matched');
+  assert.notEqual(judged({ ...r, image: { ...r.image, 26: [...r.image[26].slice(0, 3), .4] } }).status, 'matched');
+});
