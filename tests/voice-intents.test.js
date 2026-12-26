@@ -235,7 +235,7 @@ test('issue 2640: whoever leaves is waited for; 「我回來了」, 「好」 an
 });
 test('issue 2639: what is answered to 「你不舒服嗎？」', () => {
   for (const t of ['有', '對', '有點', '有一點', '很不舒服', '嗯']) assert.equal(howTheyAre(t), 'yes', t);
-  for (const t of ['沒事了', '沒事', '不痛了', '我很好', '沒有', '還好']) assert.equal(howTheyAre(t), 'no', t);
+  for (const t of ['沒事了', '沒事', '不痛了', '我很好', '沒有', '還好', '沒事沒事', '沒事，謝謝', '還好還好', '沒事沒事啦']) assert.equal(howTheyAre(t), 'no', t);
   for (const t of ['繼續', '我膝蓋痛', '今天天氣很好', '有人來了']) assert.equal(howTheyAre(t), null, t);
 });
 
@@ -248,7 +248,7 @@ test('issue 2150: a call for help, an earthquake or a fire, no air, no sight, an
 });
 test('issue 2150: 「沒事了」, 「不痛了」 and 「好多了」 go on with a lesson that stands still, however long after her question; while it plays they are talk', () => {
   const at = playing => ({ state: { ready: true, playing, time: 5, speed: 1 } });
-  for (const t of ['沒事', '沒事了', '我沒事了', '不痛了', '膝蓋不痛了', '不暈了', '好多了', '我現在好多了']) { assert.equal(wellAgain(t), true, t); assert.equal(respondToUtterance(t, at(false)).action?.type, 'play', t); assert.equal(respondToUtterance(t, at(true)).action, null, t); }
+  for (const t of ['沒事', '沒事了', '我沒事了', '不痛了', '膝蓋不痛了', '不暈了', '好多了', '我現在好多了', '沒事沒事', '沒事了謝謝']) { assert.equal(wellAgain(t), true, t); assert.equal(respondToUtterance(t, at(false)).action?.type, 'play', t); assert.equal(respondToUtterance(t, at(true)).action, null, t); }
   for (const t of ['還是很痛', '不痛', '沒事做', '好多人', '膝蓋不痛但是腰好痛']) assert.equal(wellAgain(t), false, t);
 });
 test('issue 2612: what people in Taiwan do say in the middle of it stops the lesson; what only sounds like it does not', () => {

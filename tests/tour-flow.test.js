@@ -48,3 +48,10 @@ test('issue 2150: the level\'s numbers count the holds alone, as each movement\'
     t.flow.dispatch({ type: 'lesson-done' }); await settle(50); const { inFrame, match } = JSON.parse(kept['yoga2.levels.v1']).done.robots; assert.deepEqual({ inFrame, match }, { inFrame: 4.5, match: 9 });
   } finally { t.end(); }
 });
+
+test('issue 2150: the Tour\'s first course ends with where she goes next, not with the day being done; the Tour stopped, or the hall by itself, as ever', async () => {
+  const used = [], course = { use: c => used.push(c), leave() {}, start() {}, resume() {}, playing: () => false, complete: () => false }, t = levelFlow({ course }); try {
+    t.play.setMode(true); t.flow.dispatch({ type: 'go', id: 'hall-1' }); assert.equal(used.at(-1).id, 'level:hall-1'); assert.equal(used.at(-1).done(), null); t.play.setMode(true);
+    void t.flow.tour(); const n = used.length; assert.ok(await t.until(() => used.length > n)); assert.match(used.at(-1).done(), /^第 1 關完成/); t.flow.stopTour(); assert.equal(used.at(-1).done(), null);
+  } finally { t.flow.stopTour(); t.end(); }
+});
