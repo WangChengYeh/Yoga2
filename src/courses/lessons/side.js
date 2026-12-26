@@ -1,5 +1,5 @@
-import { lesson, ease, BASE, DOWN, symmetric } from '../kit.js?v=0.20.117';
-import { sourced } from '../references.js?v=0.20.117';
+import { lesson, ease, BASE, DOWN, symmetric } from '../kit.js?v=0.20.118';
+import { sourced } from '../references.js?v=0.20.118';
 
 // Three slow breaths on each side (issue 2691: 2 to 6 breaths, Yoga Basics; at 4 s she came up as the side began to stretch).
 const STEP = 4, HOLD = 15, RIGHT = 2 * STEP, BACK = RIGHT + HOLD, OVER = BACK + STEP, LEFT = OVER + STEP, UP = LEFT + HOLD, DOWNWARD = UP + STEP;

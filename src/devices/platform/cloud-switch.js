@@ -3,10 +3,10 @@
 //     → { offered, on, paired, up, url (what the AI's connector is given, from the host), ais: [who is logged in], problem, code, lasts (seconds) }
 // and the app sends the event 'app-cloud' when something changed by itself (the host answered, the line broke). Not offered in an App Store install:
 // it is for the owner's own phone. On the web page the same is answered by devices/net/web-line.js (issue 2784), which also says whether it can be used here (can, cannot). The codes stand here only while the person looks, and go to no log and no report.
-import { el } from '../display/dom.js?v=0.20.117';
-import { askConsent, AGREED } from './ai-consent.js?v=0.20.117';
-import { copyText } from '../display/copy-text.js?v=0.20.117';
-import { remoteNative, NOT_SHUT } from './remote-switch.js?v=0.20.117';
+import { el } from '../display/dom.js?v=0.20.118';
+import { askConsent, AGREED } from './ai-consent.js?v=0.20.118';
+import { copyText } from '../display/copy-text.js?v=0.20.118';
+import { remoteNative, NOT_SHUT } from './remote-switch.js?v=0.20.118';
 
 export function setupCloudSwitch({ document, win = document.defaultView, ask = remoteNative(win), consent = askConsent, before = async () => true, copy = copyText, begin = 'cloud-look', heard = f => win?.addEventListener?.('app-cloud', f), onState = () => {}, onRuntime = () => {}, setTimer = (f, ms) => setTimeout(f, ms), clearTimer = id => clearTimeout(id) }) {
   const card = el(document, 'cloud-control'); if (!card || !ask) return null;
