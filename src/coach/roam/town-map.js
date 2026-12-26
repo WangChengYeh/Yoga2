@@ -1,12 +1,12 @@
 // 教練層・小鎮的地圖，用資料說 (docs/REMOTE.md, issue 2477). ChengYeh, 2026-12-26: 「没有让你有完整的资讯，知道南站、北站、铁山顶的铁塔站…你不知道怎么样最快去铁塔」: every door and
 // every taxi stop with its place, and for each door how long it takes from where she is, on foot and by taxi. The ways and the speeds are those she and
 // the cars really go by (level-layout.js routeTo, play-motion.js SPEED, taxi-ride.js RIDE); nothing here moves anything.
-import { walkLength } from './level-layout.js?v=0.20.82';
-import { onHill, ROAD_UP } from './hill.js?v=0.20.82';
-import { SPEED } from './play-motion.js?v=0.20.82';
-import { STOPS } from './taxi-stops.js?v=0.20.82';
-import { RIDE } from './taxi-ride.js?v=0.20.82';
-import { TOP_STOP, wayTo } from './play-car.js?v=0.20.82';
+import { walkLength } from './level-layout.js?v=0.20.83';
+import { onHill, ROAD_UP } from './hill.js?v=0.20.83';
+import { SPEED } from './play-motion.js?v=0.20.83';
+import { STOPS } from './taxi-stops.js?v=0.20.83';
+import { RIDE } from './taxi-ride.js?v=0.20.83';
+import { TOP_STOP, wayTo } from './play-car.js?v=0.20.83';
 
 const ALL = Object.values(STOPS), round = n => Math.round(n * 10) / 10;
 /** Metres from the mat, by the map's own directions (play-motion.js COMPASS): the sea is the east. */

@@ -1,7 +1,7 @@
 // 流程層・教練說過什麼、正要說什麼 (docs/REMOTE.md, issue 2477). ChengYeh, 2026-12-26: 「你应该要收到露娜讲什么话或预计讲什么话的资讯吧？…不然的话，AI 怎么有办法预判做事情？」
 // What she says is known before she says it: a lesson's cues stand at their seconds, a show's lines at theirs, the taxi comes to its stop in so many
 // seconds, and what waits for its turn waits as text. And an AI that wants to go on the moment something happens waits here, not by asking again and again.
-import { guidanceAt } from '../coach/lesson/guidance.js?v=0.20.82';
+import { guidanceAt } from '../coach/lesson/guidance.js?v=0.20.83';
 export const AHEAD = 60, SAID = 5; // seconds looked ahead; how many of her last lines are told
 export const HAPPENS = Object.freeze({
   speech_end: '教練說完了，也沒有話排著', speech: '教練開始說下一句', arrived: '她走到了，或下車了', lesson: '課程開始、停下、換動作或上完', screen: '到了別的地方、表演開始或結束、問題或選項變了',

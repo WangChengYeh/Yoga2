@@ -1,4 +1,4 @@
-import { APP_VERSION } from './release.js?v=0.20.82';
+import { APP_VERSION } from './release.js?v=0.20.83';
 
 export function parseRelease(value) {
   if (!value || typeof value.version !== 'string' || !/^\d+\.\d+\.\d+$/.test(value.version)) throw new Error('Invalid release metadata');

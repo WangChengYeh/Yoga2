@@ -5,7 +5,7 @@
 // the ring and the camera never load again. Only starting the page again clears it.
 // One owner for this: load() says why a load failed (the server down, or the page's memory of a failure), and
 // restart() starts the page again with a note of what to go back to (takeResume() after it is up).
-import { frontOf } from '../display/front.js?v=0.20.82';
+import { frontOf } from '../display/front.js?v=0.20.83';
 export const CODE_LOAD_FAILED = /Importing a module script failed|error loading dynamically imported module|Failed to fetch dynamically imported module|Load failed/i;
 export const isCodeLoadFailure = error => CODE_LOAD_FAILED.test(String(error?.message || error || ''));
 
