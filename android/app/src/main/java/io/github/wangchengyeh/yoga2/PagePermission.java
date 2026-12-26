@@ -7,8 +7,8 @@ import java.util.Set;
 /**
  * #1751: MainActivity's camera and microphone decisions, in plain Java so they run in tests (tests/java/PagePermissionTest.java,
  * tests/android-decisions.test.js). Only the app's own page may ask (#1581: and only when it needs them, never at the start);
- * the camera and the microphone are asked for each on their own, and one refused is not asked again; the page gets what
- * was allowed. The names are Android's (fixed by the API; the test compares them with the SDK when one is there).
+ * the camera and the microphone are asked for each on their own, and one refused is asked again only for the person's own press
+ * (issue 2797); the page gets what was allowed. The names are Android's (fixed by the API; the test compares them with the SDK when one is there).
  */
 final class PagePermission {
     static final String VIDEO = "android.webkit.resource.VIDEO_CAPTURE", AUDIO = "android.webkit.resource.AUDIO_CAPTURE";
@@ -29,6 +29,11 @@ final class PagePermission {
         }
         return need.toArray(new String[0]);
     }
+
+    static final long PRESS_MS = 5000;
+    /** Issue 2797: the person touched the app after the last no, just now: their press on the button asks once more, as docs/REMOTE.md says.
+     *  Android itself says when it asks no more (a second no); then it answers at once, and the page opens the settings. */
+    static boolean pressedAgain(long touchedAt, long refusedAt, long now) { return touchedAt > refusedAt && now - touchedAt <= PRESS_MS; }
 
     /** What the page is given: each allowed one on its own (empty: the request is denied). */
     static String[] grant(String[] resources, boolean hasCamera, boolean hasMicrophone) {
