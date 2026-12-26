@@ -66,8 +66,8 @@ export let COURSE = PAGE_COURSE;
 export let LESSONS = Object.freeze(COURSE.lessons.map((id) => ALL_LESSONS[id]));
 export let COURSE_DURATION = LESSONS.reduce((sum, lesson) => sum + lesson.duration, 0);
 // course: { id, name, lessons: [lesson id] } (not in COURSES, so not offered by voice); null: the page's course.
-/** Told on the screen when the course is over. A course that another follows (Full Class) says which comes, not that the day is done (issue 2643). */
-export const doneWords = () => COURSE.done || '今天的練習完成了，可以休息或再練一次。';
+/** Told on the screen when the course is over. A course that another follows (Full Class) says which comes, not that the day is done (issue 2643); done(): null once that is off. */
+export const doneWords = () => COURSE.done?.() || '今天的練習完成了，可以休息或再練一次。';
 export function useCourse(course = null) {
   const next = course || PAGE_COURSE;
   for (const id of next.lessons) if (!ALL_LESSONS[id]) throw new Error(`Unknown movement: ${id}`);
