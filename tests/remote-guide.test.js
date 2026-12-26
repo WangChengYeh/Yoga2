@@ -21,5 +21,5 @@ test('issue 2477: on both generations of MCP, the first words send it there; the
 });
 
 test('issue 2150: the guide offers nothing the apps do not have: no house or pet of one\'s own (docs/RULES.md 自訂內容), for only the apps have this line', () => {
-  assert.doesNotMatch(LEVEL_WORDS.company, /自己的房子|請主機|別人蓋/); assert.doesNotMatch(LEVEL_WORDS.pets, /上傳|照片/); assert.doesNotMatch(guide, /ask_remove|我的造型/);
+  assert.doesNotMatch(LEVEL_WORDS.company, /自己的房子|請主機|別人蓋/); assert.doesNotMatch(LEVEL_WORDS.pets, /上傳|照片/); assert.doesNotMatch(playGuide({ levels: [], own: false }), /ask_remove/);
 });

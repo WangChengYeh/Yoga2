@@ -3,16 +3,16 @@
 // The person agreed that everything goes to the AI that is connected, the camera's picture too (devices/platform/ai-consent.js). Not here, on purpose:
 // turning the camera on and taking away what is theirs (asked for; the person's own press does it: remote-things.js), the press on 回報問題 (it uploads publicly; fill_report writes its line), anything that deletes or uploads the person's things, keys and
 // passwords, the server's own switch.
-import { playGuide } from './remote-guide.js?v=0.20.80';
-import { HAPPENS } from './remote-speech.js?v=0.20.80';
-import { THING_KINDS } from './remote-things.js?v=0.20.80';
-import { COACH_TOOLS, LEVEL_TOOLS, describeTool, parseShowPhrase } from '../coach/talk/coach-tools.js?v=0.20.80';
-import { SETTINGS } from './remote-menu.js?v=0.20.80';
-import { PACK_MAX_BYTES } from '../courses/pack.js?v=0.20.80';
-import { PART } from './remote-packs.js?v=0.20.80';
-import { PIECE, PARTS } from './remote-coach.js?v=0.20.80';
-import { JOINTS, TOWARD } from '../coach/lesson/adjust.js?v=0.20.80';
-import { SPEEDS } from '../coach/lesson/course.js?v=0.20.80';
+import { playGuide } from './remote-guide.js?v=0.20.81';
+import { HAPPENS } from './remote-speech.js?v=0.20.81';
+import { THING_KINDS } from './remote-things.js?v=0.20.81';
+import { COACH_TOOLS, LEVEL_TOOLS, describeTool, parseShowPhrase } from '../coach/talk/coach-tools.js?v=0.20.81';
+import { SETTINGS } from './remote-menu.js?v=0.20.81';
+import { PACK_MAX_BYTES } from '../courses/pack.js?v=0.20.81';
+import { PART } from './remote-packs.js?v=0.20.81';
+import { PIECE, PARTS } from './remote-coach.js?v=0.20.81';
+import { JOINTS, TOWARD } from '../coach/lesson/adjust.js?v=0.20.81';
+import { SPEEDS } from '../coach/lesson/course.js?v=0.20.81';
 
 const none = { type: 'object', properties: {}, additionalProperties: false };
 const takes = (properties, required = Object.keys(properties)) => ({ type: 'object', properties, required, additionalProperties: false });
@@ -162,9 +162,9 @@ export function createRemoteCommands(app, { pause = ms => new Promise(done => se
     is_speaking: () => did('', app.speaking()),
     list_lessons: () => did('', app.courses()),
     list_levels: () => { const s = app.levels()?.state; return s ? did('', s.levels.map(l => ({ number: l.number, name: l.name, done: s.done.includes(l.id) }))) : no('小鎮還在準備，等一下再試。'); },
-    how_to_play: () => did(playGuide({ levels: app.levels()?.state.levels ?? [] })), get_speech: () => did('', app.talks.now()),
+    how_to_play: () => did(playGuide({ levels: app.levels()?.state.levels ?? [], own: there({ name: 'ask_remove' }) })), get_speech: () => did('', app.talks.now()),
     async wait_for({ what, seconds }) { const r = await app.talks.wait(what, seconds); return did(r.happened ? `${HAPPENS[what]}。` : `等了 ${seconds} 秒，還沒發生。`, r); },
-    list_commands: ({ name }) => (name === undefined ? did('', REMOTE_TOOLS.map(t => ({ name: t.name, about: t.description, args: Object.keys(t.inputSchema.properties) }))) : TOOL.has(name) ? did('', { name, about: TOOL.get(name).description, args: TOOL.get(name).inputSchema }) : no(`沒有「${name}」這個指令。`)),
+    list_commands: ({ name }) => (name === undefined ? did('', commands.list().map(t => ({ name: t.name, about: t.description, args: Object.keys(t.inputSchema.properties) }))) : TOOL.has(name) ? did('', { name, about: TOOL.get(name).description, args: TOOL.get(name).inputSchema }) : no(`沒有「${name}」這個指令。`)),
     async do_steps({ steps }) {
       // All of it looked at first: nothing is half done because of a word in the last step.
       let waits = 0; for (const [i, s] of steps.entries()) {
@@ -251,10 +251,11 @@ export function createRemoteCommands(app, { pause = ms => new Promise(done => se
     go_to_town() { const town = app.town(); if (!town) return no('小鎮還在準備，等一下再試。'); app.menu.close(); if (app.levels()?.inLevel()) return said(town.api.call('back_to_map')); /* in a show she is out of the hall too, and not in the town */ return did(town.active() ? '已經在小鎮了。' : town.api.call('set_play_mode', { on: true }).text || '好，到小鎮。'); },
     skip_show() { const said = show(parseShowPhrase('跳過').name); if (said) app.menu.close(); return said ? did(said) : no('現在沒有表演。'); },
   };
+  const there = t => !(app.lacks?.() ?? []).includes(t.name); // what this app has no use for is not offered
   const commands = {
-    list: () => REMOTE_TOOLS,
+    list: () => REMOTE_TOOLS.filter(there), groups: () => REMOTE_GROUPS.map(g => ({ ...g, tools: g.tools.filter(there) })).filter(g => g.tools.length),
     async call(name, args = {}) {
-      const tool = TOOL.get(name); if (!tool) return { ok: false, why: 'unknown', error: `沒有「${name}」這個指令。用 list_commands 看現在有哪些。` };
+      const tool = TOOL.get(name); if (!tool || !there(tool)) return { ok: false, why: 'unknown', error: `沒有「${name}」這個指令。用 list_commands 看現在有哪些。` };
       const wrong = wrongArguments(tool, args); if (wrong) return { ok: false, why: 'arguments', error: wrong };
       if (!app.ready() && !['get_state', 'is_speaking', 'list_lessons', 'how_to_play', 'list_commands', 'do_steps', 'get_talk', 'camera_off', 'set_sound', 'set_microphone'].includes(name)) return no('教練還在準備，等一下再試。');
       try {

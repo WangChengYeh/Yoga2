@@ -3,7 +3,7 @@
 //   handle({ method, path, headers: { lower-case name: value }, body }) → { status, type, body, base64?, headers? }
 // MCP is Streamable HTTP with plain JSON answers and no sessions: revision 2026-07-28 (every request says its version in _meta and in the
 // headers; server/discover) and the 2025 ones (initialize first), told apart by the request itself.
-import { REMOTE_GROUPS } from './remote-commands.js?v=0.20.80';
+import { REMOTE_GROUPS } from './remote-commands.js?v=0.20.81';
 
 export const MCP_NOW = '2026-07-28', MCP_BEFORE = Object.freeze(['2025-11-25', '2025-06-18', '2025-03-26']);
 const META = 'io.modelcontextprotocol/', JSON_TYPE = 'application/json; charset=utf-8';
@@ -80,7 +80,7 @@ export function createRemoteHttp({ commands, version = '', events = null }) {
     if (method !== (tool ? 'POST' : 'GET')) return json(405, { ok: false, error: `這裡只收 ${tool ? 'POST' : 'GET'}。` }, { Allow: tool ? 'POST' : 'GET' });
     if (read) return answer(await commands.call(read, {}));
     if (path === '/tools') return json(200, { tools: commands.list() });
-    if (!tool) return { status: 200, type: 'text/markdown; charset=utf-8', body: agentGuide({ version }) };
+    if (!tool) return { status: 200, type: 'text/markdown; charset=utf-8', body: agentGuide({ version, ...(commands.groups ? { groups: commands.groups() } : {}) }) };
     let args = {}; if (body?.trim()) try { args = JSON.parse(body); } catch { return json(400, { ok: false, error: '內容不是 JSON。' }); }
     return answer(await commands.call(tool, args));
   }

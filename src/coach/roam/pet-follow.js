@@ -5,8 +5,8 @@
 // its head turned to her wherever she goes; it does not run after her.
 // createPetFollow({ make }) → { group, set(pet | null), update(time, her: { x, z, heading, y?, ground? }, hidden, seat: { x, z } | null), get spot }.
 import * as THREE from 'three';
-import { kitten } from '../../show-kit/kitten.js?v=0.20.80';
-import { lineIsClear } from '../../show-kit/sight.js?v=0.20.80';
+import { kitten } from '../../show-kit/kitten.js?v=0.20.81';
+import { lineIsClear } from '../../show-kit/sight.js?v=0.20.81';
 
 export const PET = Object.freeze({ side: .55, behind: .7, near: .25, walk: 1.1, run: 2.6, far: 6, size: 1.6 });
 // In a level her mat is at the origin and she faces +z (the camera). Its seat there: the first clear floor (nothing standing on it
@@ -82,16 +82,25 @@ const made = (pet, doing) => kitten({ kind: pet.kind === 'dog' ? 'dog' : 'cat', 
 
 export function createPetFollow({ make = made } = {}) {
   const group = new THREE.Group(); group.name = 'Yoga2Pet';
+  let eye = null; // somebody looks at it from there (cats.notice)
   let pet = null, walker = null, sitter = null, x = 0, z = 0, heading = 0, before = null, pace = 0, placed = false, seatWas = null;
   const drop = () => { for (const k of [walker, sitter]) if (k) { group.remove(k.group); k.group.traverse(o => { o.geometry?.dispose?.(); o.material?.dispose?.(); }); } walker = sitter = null; };
-  return {
+  const shown = () => (walker?.group.visible ? walker : sitter);
+  /** It alone, as show-kit/kitten.js kittens() gives several: what a tap on it needs (kitten-look.js, issue 2529). Looked at, it stays where it is and looks back. */
+  const cats = {
     group,
+    spots() { if (!pet || !group.visible) return []; group.updateWorldMatrix(true, true); const k = shown(); return [{ x, y: k.group.position.y, z, turn: heading, head: k.head.getWorldPosition(new THREE.Vector3()).toArray(), size: k.group.scale.x, doing: k.doing }]; },
+    box() { group.updateWorldMatrix(true, true); return new THREE.Box3().setFromObject(shown().group, true); },
+    notice(index, from) { eye = from ? { x: from.x, y: from.y ?? 0, z: from.z } : null; },
+  };
+  return {
+    group, cats,
     get pet() { return pet; },
     /** Where it is now: { x, z, heading, walking } (null with none). */
     get spot() { return pet ? { x, z, heading, walking: pace > .5 } : null; },
     set(next) {
       if (JSON.stringify(next || null) === JSON.stringify(pet)) return;
-      drop(); pet = next || null; placed = false; if (!pet) return;
+      drop(); eye = null; pet = next || null; placed = false; if (!pet) return;
       walker = make(pet, 'walk'); sitter = make(pet, 'sit'); group.add(walker.group, sitter.group);
     },
     update(time, her, hidden = false, seat = null) {
@@ -100,15 +109,15 @@ export function createPetFollow({ make = made } = {}) {
       // Its place: behind her and to her left, as she faces.
       // Its place: its seat if it has one, else behind her and to her left, as she faces.
       const sin = Math.sin(her.heading || 0), cos = Math.cos(her.heading || 0), tx = seat ? seat.x : her.x - sin * PET.behind + cos * PET.side, tz = seat ? seat.z : her.z - cos * PET.behind - sin * PET.side;
-      const dx = tx - x, dz = tz - z, gap = Math.hypot(dx, dz), seatNow = seat ? `${seat.x},${seat.z}` : null;
+      const stays = eye && placed, dx = stays ? 0 : tx - x, dz = stays ? 0 : tz - z, gap = Math.hypot(dx, dz), seatNow = seat ? `${seat.x},${seat.z}` : null;
       if (seatNow !== seatWas) { if (!seat || !seatWas) placed = false; seatWas = seatNow; } // into a level, back to the town: there at once; another seat in the level (a show's people came over its own): it trots there, as anything that steps aside
       if (!placed || gap > PET.far) { x = tx; z = tz; heading = seat ? Math.atan2(her.x - x, her.z - z) : her.heading || 0; pace = 0; placed = true; }
       else if (gap > (seat ? .005 : PET.near)) { const speed = gap > 1.5 ? PET.run : PET.walk, step = Math.min(gap, speed * dt); x += dx / gap * step; z += dz / gap * step; heading = turnTo(heading, Math.atan2(dx, dz), dt * 8); pace += (1 - pace) * Math.min(1, dt * 8); }
-      else { heading = turnTo(heading, Math.atan2(her.x - x, her.z - z), dt * 4); pace += (0 - pace) * Math.min(1, dt * 6); } // still: it looks at her
+      else { heading = turnTo(heading, stays ? Math.atan2(eye.x - x, eye.z - z) : Math.atan2(her.x - x, her.z - z), dt * 4); pace += (0 - pace) * Math.min(1, dt * 6); } // still: it looks at her
       // The ground under itself, not under her: 0.9 m behind her on the road up the hill that is 0.4 m higher or lower, and going down she had it all under the road (the person, 2026-12-26).
       const walking = pace > .5, high = her.ground && !seat ? her.ground(x, z) : her.y || 0;
       for (const [k, on] of [[walker, walking], [sitter, !walking]]) { k.group.visible = on; k.group.position.set(x, high, z); k.group.rotation.y = heading; }
-      (walking ? walker : sitter).update(time, { walking: walking ? Math.min(1.6, pace * (gap > 1.5 ? 1.6 : 1)) : 0 });
+      (walking ? walker : sitter).update(time, { walking: walking ? Math.min(1.6, pace * (gap > 1.5 ? 1.6 : 1)) : 0, ...(stays ? { noticed: true, toward: [0, Math.max(0, Math.min(.75, .8 * Math.atan2(eye.y - high - .5, Math.hypot(eye.x - x, eye.z - z))))] } : {}) });
     },
     dispose() { drop(); pet = null; },
   };

@@ -236,3 +236,8 @@ test('issue 2477: the pet stands on the ground under itself: down the road from 
   }
   const play = readFileSync(new URL('../src/coach/roam/play-mode.js', import.meta.url), 'utf8'); assert.match(play, /ground: away \? null : groundAt \}/);
 });
+test('issue 2477: a town\'s cat does not walk before the camera while she dances: it waits, or, there already, goes on quicker', async () => {
+  const { kittens } = await import('../src/show-kit/kitten.js'), path = [[0, -6], [0, 0], [0, 6]], one = () => kittens([{ look: 'black', size: 2, speed: .6, path }]), picture = { from: { x: 4, z: 0 }, to: { x: -4, z: 0 } }, near = k => Math.abs(k.spots()[0].z);
+  const held = one(); held.clear(picture); let least = Infinity; for (let t = 0; t < 40; t += .05) { held.update(t); least = Math.min(least, near(held)); } assert.ok(least > 1, `${least}`); held.clear(null); for (let t = 40; t < 50; t += .05) { held.update(t); least = Math.min(least, near(held)); } assert.ok(least < .2, 'the dance over, it goes on');
+  const away = quick => { const k = one(); let t = 0; for (; t < 10; t += .05) k.update(t); assert.ok(near(k) < 1); if (quick) k.clear(picture); const began = t; while (near(k) < 1.05 && t < 60) { t += .05; k.update(t); } return t - began; }; assert.ok(away(true) < .6 * away(false));
+});

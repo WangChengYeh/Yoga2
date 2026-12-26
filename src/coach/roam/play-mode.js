@@ -3,30 +3,30 @@
 // The course pauses; the practice AI is unchanged. The same tools are on the page as
 // window.__yoga2Tools (list / call), in the MCP tool shape, for any AI that drives the page.
 import * as THREE from 'three';
-import { COACH_TOOLS, LEVEL_TOOLS, checkTool, describeTool } from '../talk/coach-tools.js?v=0.20.80';
-import { createPlayCoach, crouched } from './play-motion.js?v=0.20.80';
-import { CHEERS } from '../../devices/sound-out/index.js?v=0.20.80';
-import { COACHES, coachCalled } from '../model/coaches.js?v=0.20.80';
-import { createPlayWorld } from './play-world.js?v=0.20.80';
-import { createCar, CAR_LOOP } from './play-car.js?v=0.20.80';
+import { COACH_TOOLS, LEVEL_TOOLS, checkTool, describeTool } from '../talk/coach-tools.js?v=0.20.81';
+import { createPlayCoach, crouched } from './play-motion.js?v=0.20.81';
+import { CHEERS } from '../../devices/sound-out/index.js?v=0.20.81';
+import { COACHES, coachCalled } from '../model/coaches.js?v=0.20.81';
+import { createPlayWorld } from './play-world.js?v=0.20.81';
+import { createCar, CAR_LOOP } from './play-car.js?v=0.20.81';
 const TAXIS = 3;
-import { STOPS, ROUND, createTaxiStops } from './taxi-stops.js?v=0.20.80';
-import { onHill, groundAt, offMat, TOWN_EXTENT } from './hill.js?v=0.20.80';
-import { townView, EXIT } from '../../devices/stage-camera/map-view.js?v=0.20.80';
-import { groundOut, inCity, sideOf } from './mountains.js?v=0.20.80';
-import { createWayBack } from '../show/way-back.js?v=0.20.80';
+import { STOPS, ROUND, createTaxiStops } from './taxi-stops.js?v=0.20.81';
+import { onHill, groundAt, offMat, TOWN_EXTENT } from './hill.js?v=0.20.81';
+import { townView, EXIT } from '../../devices/stage-camera/map-view.js?v=0.20.81';
+import { groundOut, inCity, sideOf } from './mountains.js?v=0.20.81';
+import { createWayBack } from '../show/way-back.js?v=0.20.81';
 const TOWN_WIDE = 90; // m round the town's middle the camera's walls are known: the town, the west block and the slopes (beyond: open)
-import { createTaxiRide, RIDE } from './taxi-ride.js?v=0.20.80';
-import { createTownKittens, besideKitten } from './play-kittens.js?v=0.20.80';
-import { createPetFollow, findSeat, SEATS, SHOW_SEATS } from './pet-follow.js?v=0.20.80';
-import { routeTo, walkLength, onWay, HOUSE_EXTENT as HOUSES } from './level-layout.js?v=0.20.80';
-import { ROAD } from './road.js?v=0.20.80';
+import { createTaxiRide, RIDE } from './taxi-ride.js?v=0.20.81';
+import { createTownKittens, besideKitten } from './play-kittens.js?v=0.20.81';
+import { createPetFollow, findSeat, SEATS, SHOW_SEATS } from './pet-follow.js?v=0.20.81';
+import { routeTo, walkLength, onWay, HOUSE_EXTENT as HOUSES } from './level-layout.js?v=0.20.81';
+import { ROAD } from './road.js?v=0.20.81';
 // The town with its car's road, in metres: how far the map's camera goes to fill the screen with it (map-view.js townFit).
 const TOWN_SIZE = TOWN_EXTENT; // the town, its road and the tower's hill (hill.js, issue 1400)
-import { streetShot, EYE_Y, CLOSE_TURNS, nearness, PLAY_FOV, REACH, closeShot, danceShot, rideShot, rowShot, shotForSteps, onShot, createStageCamera, changeTo, seen } from '../../devices/stage-camera/index.js?v=0.20.80';
-import { solids, seesHer } from '../../show-kit/sight.js?v=0.20.80';
-import { el } from '../../devices/display/dom.js?v=0.20.80';
-import { reducedMotion } from '../../devices/display/motion.js?v=0.20.80';
+import { streetShot, EYE_Y, CLOSE_TURNS, nearness, PLAY_FOV, REACH, closeShot, danceShot, rideShot, rowShot, shotForSteps, onShot, createStageCamera, changeTo, seen } from '../../devices/stage-camera/index.js?v=0.20.81';
+import { solids, seesHer } from '../../show-kit/sight.js?v=0.20.81';
+import { el } from '../../devices/display/dom.js?v=0.20.81';
+import { reducedMotion } from '../../devices/display/motion.js?v=0.20.81';
 
 // Who dances: each coach has a way of their own (dance/choreo.js); the person's own GLB dances as Luna does.
 const dancerNow = () => COACHES.find(c => c.name === coachCalled())?.id ?? 'luna';
@@ -368,7 +368,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   // seen: the kitten the camera is at now ({ x, z }): the light whose shadow reaches 2.5 m is over it, as she is not in the picture.
   function update(dt, seen = null) {
     if (!active) return null;
-    if (worldShown) { drive(Math.min(dt, 1), ride.inside || ride.boarding ? null : { x: coach.state.x, z: coach.state.z }); ride.update(Math.min(dt, 1)); cats.update(clock()); world.userData.update(clock()); }
+    if (worldShown) { drive(Math.min(dt, 1), ride.inside || ride.boarding ? null : { x: coach.state.x, z: coach.state.z }); ride.update(Math.min(dt, 1)); cats.clear(coach.state.dance ? { from: camera.position, to: coach.state } : null); cats.update(clock()); world.userData.update(clock()); }
     if (coachStage.visible === ride.inside) coachStage.visible = !ride.inside; // in the car she is not seen
     behindTaxi(dt);
     if (held && clock() > held.deadline) release(speaking ? 'speech-too-long' : 'no-speech');
@@ -421,6 +421,9 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     get kittens() { return active && worldShown ? { key: 'town', cats, blockers: [world], busy: coach.state.doing === 'walk',
       // How far she is from one, whether she stands still, walking up to it and turning to it.
       far: s => Math.hypot(s.x - coach.state.x, s.z - coach.state.z), still: !coach.state.busy, walk: s => { sent(); const goes = goTo({ ...besideKitten(s, coach.state) }); tellOut(); return goes; }, face: s => coach.turnTo(Math.atan2(s.x - coach.state.x, s.z - coach.state.z)) } : null; },
+    /** Her own pet, for a tap on it (issue 2529): by her side already, so she stops and turns to it; in a level's lesson the caller holds the lesson. */
+    get petPlace() { if (!pet.pet || !pet.group.visible) return null; if (!active || !worldShown) return { key: 'pet', cats: pet.cats, blockers: [] };
+      return { key: 'pet', cats: pet.cats, blockers: [world], busy: coach.state.doing === 'walk', hold: () => { sent(); coach.run([{ name: 'stop' }]); }, face: s => coach.turnTo(Math.atan2(s.x - coach.state.x, s.z - coach.state.z)) }; },
     cameraView: () => ({ camera: camera.position.toArray().map(v => +v.toFixed(2)), target: controls.target.toArray().map(v => +v.toFixed(2)) }),
   };
   // The open map shown or hidden while playing; shown again, its sky comes back too.

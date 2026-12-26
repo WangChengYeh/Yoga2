@@ -180,7 +180,7 @@ curl 用 `--cacert ~/.yoga2-phone.pem`；Node 的程式一樣用 `NODE_EXTRA_CA_
 | | AI 做什麼 | 使用者按什麼 | 結果 |
 |---|---|---|---|
 | 打開相機 | `ask_camera_on` | 「打開相機」或「不要」 | `get_answer`，再看 `get_state` 的 `camera_on` |
-| 拿掉自己加的寵物、造型、房子（現在只有網頁版做得出來，App 的清單是空的） | `get_my_things` 看有哪些，`ask_remove` 選一個 | 「放走」「移除」「移走」或「不要」 | `get_answer` |
+| 拿掉自己加的寵物、造型、房子（只有網頁有這些；App 沒有，所以 App 不列這兩個指令） | `get_my_things` 看有哪些，`ask_remove` 選一個 | 「放走」「移除」「移走」或「不要」 | `get_answer` |
 | 公開回報 | `fill_report` 填一行說明 | 看過、可以改，再按「回報問題」 | `get_report` |
 
 關相機 AI 可以直接做（`camera_off`）。問的那個視窗是 `src/devices/platform/ask-person.js`，拿掉東西的字在 `src/flow/remote-things.js`。
