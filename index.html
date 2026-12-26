@@ -103,19 +103,23 @@
     // The app did not start (issue 839). A code file did not come (a release going out: a minute in which a file is not there
     // yet): the page starts again by itself, once in two minutes (the same note as devices/code). Otherwise, or when nothing comes any more: say so, on
     // the whole page, so nothing lies on 重新載入. Plain script: it runs when no file of the app does.
+    // Or the files do not fit each other (issue 2398): opened again within the ten minutes a browser keeps a file, after a change went out, an old file stood
+    // beside a new one that asks it for something it has not. Started again it would take the same old file: so every code file is asked for anew first.
     (function(){
-      var KEY='yoga2.restarts',$=function(id){return document.getElementById(id);},told=false;
-      function say(title,detail,again){document.documentElement.classList.add('not-started');$('loading-title').textContent=title;$('loading-detail').textContent=detail;document.querySelector('.spinner').hidden=again;$('retry').hidden=!again;$('retry').onclick=function(){location.reload();};}
+      var KEY='yoga2.restarts',$=function(id){return document.getElementById(id);},told=false,files={};
+      function say(title,detail,again){document.documentElement.classList.add('not-started');$('loading-title').textContent=title;$('loading-detail').textContent=detail;document.querySelector('.spinner').hidden=again;$('retry').hidden=!again;$('retry').onclick=function(){anew(0);};}
+      function anew(least){var began=Date.now(),gone=false,go=function(){if(gone)return;gone=true;setTimeout(function(){location.reload();},Math.max(0,least-(Date.now()-began)));};
+        try{setTimeout(go,20000);Promise.all(Object.keys(files).map(function(u){return fetch(u,{cache:'no-cache'}).then(function(r){return r.arrayBuffer();}).catch(function(){});})).then(go,go);}catch(e){go();}}
       function failed(){if(!window.yogaAppStarted)say('小鎮未能啟動','請確認網路連線，再按「重新載入」。',true);}
       function missing(){
         if(told||window.yogaAppStarted)return;told=true;var now=Date.now(),last=0;
         try{if(sessionStorage.lasts===false)throw 0;last=(JSON.parse(sessionStorage.getItem(KEY)||'null')||{}).at||0;sessionStorage.setItem(KEY,JSON.stringify({at:now}));}catch(e){last=now;}
         if(now-last<120000)return failed();
-        say('正在重新載入','有一個檔案還沒到，馬上再試一次。',false);setTimeout(function(){location.reload();},4000);
+        say('正在重新載入','有一個檔案還沒到，馬上再試一次。',false);anew(4000);
       }
-      window.addEventListener('error',function(e){var t=e.target;if(t&&t.tagName==='SCRIPT'&&/app\.js/.test(t.src))missing();},true);
+      window.addEventListener('error',function(e){var t=e.target;if(t&&t.tagName==='SCRIPT'&&/app\.js/.test(t.src)||/provide an export|Importing binding name|import not found|ambiguous (?:export|indirect)/i.test(e.message||''))missing();},true);
       // Only silence is a failure (docs/MODULES.md 網路, rule 2): on 400 kbit/s the code takes 41 s, and 「小鎮未能啟動」 with 重新載入 stood over a download that went on. A file is seen here only once it is whole: 45 s for the largest one.
-      var came=0;try{new PerformanceObserver(function(){came=Date.now();}).observe({type:'resource',buffered:true});}catch(e){/* an old browser: as before */}
+      var came=0;try{new PerformanceObserver(function(l){came=Date.now();if(l)l.getEntries().forEach(function(f){if(f.name.indexOf(location.origin+'/')===0&&/\.js(\?|$)/.test(f.name))files[f.name]=1;});}).observe({type:'resource',buffered:true});}catch(e){/* an old browser: as before */}
       function look(){if(told||window.yogaAppStarted)return;var left=came+45000-Date.now();if(left<=0)return failed();$('loading-detail').textContent='網路很慢，還在下載，請稍候。';window.setTimeout(look,Math.max(left,1000));}
       window.setTimeout(look,20000);
     })();
