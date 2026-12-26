@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { lessonCamera } from './helpers/lesson-camera.js';
 import { ALL_LESSONS } from '../src/coach/lesson/course.js';
+import { bodyMetrics, Standing } from '../src/coach/watch/pose-body.js';
 import { awayOf, coachPointsOf, evaluate, faceLike, HOLD_AT, mirrorCoach, pointsOf } from '../src/coach/watch/pose-compare.js';
 import { bodyNow, evaluatePose } from '../src/coach/watch/pose-evaluation.js';
 
@@ -48,4 +49,11 @@ test('issue 2737: 樹式 with the lifted foot hidden against the thigh has a sco
 test('issue 2737: 扭轉 from a phone a little to the side: an elbow half hidden by her turned trunk is no reason for no score, no arm is compared there; a knee not seen is', () => {
   const r = readings.find(x => x.from === '2737 twist yaw 12'); assert.ok(r.image[14][3] < .65); assert.equal(judged(r).status, 'matched');
   assert.notEqual(judged({ ...r, image: { ...r.image, 26: [...r.image[26].slice(0, 3), .4] } }).status, 'matched');
+});
+test('issue 2150: in a twist one shoulder read nearer, with the head and chest to the front, is no turn; the head turned with it is, and so is a phone to one side learned as such', () => {
+  const at = (nose, tilt) => { const p = Array.from({ length: 33 }, () => ({ x: .5, y: .5, z: 0, visibility: .99 })); p[0] = { ...p[0], x: .5 + nose, y: .2 }; p[11] = { ...p[11], x: .6, y: .3, z: tilt }; p[12] = { ...p[12], x: .4, y: .3, z: -tilt }; for (const [i, x, y] of [[23, .56, .55], [24, .44, .55], [25, .56, .75], [26, .44, .75], [27, .56, .95], [28, .44, .95]]) p[i] = { ...p[i], x, y }; return p; };
+  const twist = (points, standing = null, way = 46) => bodyMetrics(null, { points, standing, target: { twist: way, knee: null, fold: null } }).twist;
+  assert.ok(twist(at(0, .1)) < 1); assert.ok(twist(at(.06, .1)) > 30); assert.ok(twist(at(0, -.1), null, -46) > -1); assert.ok(twist(at(-.06, -.1), null, -46) < -30);
+  const aside = new Standing(), still = { knee: null, frontKnee: null, fold: null, twist: null }; for (let i = 0; i < 9; i++) aside.see(at(.02, .02), 1, still);
+  assert.ok(Math.abs(aside.nose - 16) < 1); assert.ok(twist(at(.02, .1), aside) < 1, 'the phone to one side is no turn'); assert.ok(twist(at(.08, .1), aside) > 25);
 });

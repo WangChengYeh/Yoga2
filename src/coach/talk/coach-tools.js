@@ -199,11 +199,11 @@ export const choiceSaid = (raw, options = []) => { const plain = bare(raw).repla
 const NO = /^(?:我|覺得|觉得|當然|当然|應該|应该)*(?:不(?:行|會|会|要|可以|能|是|對|对|應該|应该|好)?|別|别)(?:[還还給给算]|太危險了?|太危险了?|吧|啊|喔|的)*$/, YES = /^(?:我|覺得|觉得|當然|当然|應該|应该)*(?:要|是|對|对|可以|應該|应该)(?:的|啊|喔|吧|[還还]|給他|给他)*$/;
 function yesOrNo(said, options) {
   const no = options.filter(o => bare(o.text).startsWith('不')); if (options.length !== 2 || no.length !== 1) return null;
-  return NO.test(said) ? no[0] : YES.test(said) ? options.find(o => o !== no[0]) : null;
+  return NO.test(said) ? no[0] : YES.test(said) ? options.find(o => o !== no[0] && bare(o.text)[0] === bare(no[0].text)[1]) || null : null; // 「要」 is no answer to 「不逃走」 or 「飲下毒芹」
 }
 /** 「先暖身」 for 「先做瑜伽暖身」: all of its characters stand in one choice, in their order, and are half of it or more. */
 function partly(said, options) {
-  if (said.length < 3 || REFUSED.test(said)) return null; const hits = options.filter(o => { const text = bare(o.text); let i = 0; for (const ch of text) if (ch === said[i]) i++; return i === said.length && said.length * 2 >= text.length; }); return hits.length === 1 ? hits[0] : null;
+  if (said.length < 3 || REFUSED.test(said)) return null; const hits = options.filter(o => { const text = bare(o.text); if (/^[不別别]/.test(text)) return false; /* 「帶寵物」 is not 「不帶寵物」 */ let i = 0; for (const ch of text) if (ch === said[i]) i++; return i === said.length && said.length * 2 >= text.length; }); return hits.length === 1 ? hits[0] : null;
 }
 function choiceOf(raw, options) {
   const same = options.filter(o => bare(o.text) && bare(o.text) === bare(raw)); if (same.length === 1) return same[0]; // its whole name: 「我的字串」 beside 「公開的字串」, 「造型 1」 beside 「造型 11」

@@ -204,7 +204,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
           // Slow down, pause, go on, and a view are fixed phrases in the app too (Android app test, issue 391: on the
           // map the AI took 「我累了想休息一下」 for 進入瑜伽館 and 「太快了我跟不上」 for 停下來).
           // So is every command said whole: the AI's list has no 「關閉聆聽」, 「關閉受力點」 or 「還剩多久」, and 「重來」 was a question to it.
-          if(isFixedPhrase(text)||isCommand(text)||alarming(text)||respondToUtterance(text,{state:getState()}).intent==='resume'/* 「不痛了」「好」 to a lesson that stands still */){const ruled=runRules(text);if(ruled.done){ruleShown(text,ruled);return ruled.reply;}}
+          if(isFixedPhrase(text)||isCommand(text)||alarming(text)||['resume','caution'].includes(respondToUtterance(text,{state:getState()}).intent)/* 「不痛了」「好」 to a lesson that stands still; 「高血壓可以做嗎」: the lesson's own words, not the model's */){const ruled=runRules(text);if(ruled.done){ruleShown(text,ruled);return ruled.reply;}}
           const asked=performance.now(),mine=question();
           return ai.command(text).then(phrase=>{
             if(!mine.stands())return mine.drop();
@@ -346,7 +346,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
         if(response.action.type!=='play'){conversationDispatch(response.action);conversationDispatch({type:'pause',by:'voice-ai'});}
       }else conversationDispatch(response.action);
     }
-    return {done:!['unknown','how','tips','breath','hello','pose','caution'].includes(response.intent),intent:response.intent,reply:response.reply};
+    return {done:!['unknown','how','tips','breath','hello','pose'].includes(response.intent),intent:response.intent,reply:response.reply};
   }
   function audioDiagnostic(){return {version:APP_VERSION,userAgent:window.navigator?.userAgent||globalThis.navigator?.userAgent||'unavailable',lastAudioError:session.lastAudioError||null,lastRecognitionError:session.lastRecognitionError||null,microphone:session.microphoneDiagnostics,blocked:audioBlocked,needsGesture:Boolean(session.audioNeedsGesture),engine:session.lastAudioSnapshot||null,events:session.audioEvents||[]};}
   $('audio-copy').addEventListener('click',async()=>{

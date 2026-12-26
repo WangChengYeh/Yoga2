@@ -34,3 +34,8 @@ test('issue 2150: in the apps 「不痛了」, 「沒事了」 and 「好」 aft
   const { asked, out } = await said([['開始', null], ['我膝蓋好痛', null], ['不痛了', null], ['停', null], ['沒事了', null], ['我累了', null], ['好', null]], true, 4);
   assert.deepEqual(asked, []); for (const i of [2, 4, 6]) assert.match(out[i], /繼續帶練/, `${i}: ${out[i]}`);
 });
+
+test('issue 2150: whom a movement may hurt is answered from the lesson, with an AI too; and the AI is told the caution for what else is asked', async () => {
+  for (const app of [true, false]) { const { asked, out } = await said([['高血壓可以做嗎', null], ['我懷孕了', '離開瑜伽館'], ['誰不能做', null]], app, 5); assert.deepEqual(asked, []); for (const reply of out) assert.match(reply, /先問醫師.*「跳過」/); assert.match(out[0], /高血壓：手放胸前/); }
+  const { localAIMessages } = await import('../src/coach/talk/local-ai.js'); assert.match(localAIMessages('要注意什麼', { time: 5, playing: true, speed: 1 }).at(-1).content, /注意事項：.*高血壓/);
+});

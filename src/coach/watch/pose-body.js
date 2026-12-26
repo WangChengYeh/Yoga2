@@ -95,10 +95,11 @@ const KNEES_IN = 20, FRONT_KNEE_IN = 20, FRONT_KNEE_IN_WIDE = 15, KNEE_ZONE = .1
 // With the sole against the leg the ankle is still this far to the side of that leg's knee (Luna .46); the ball of the foot is
 // this part of the way from the ankle to the toes.
 const SOLE = .45, BALL = .7;
+/** How far the nose has moved over the shoulders: the head's turn, + to the person's left. */
+export const noseOf = (points, aspect = 1) => (inView(points, 0, 11, 12) ? (points[0].x - (points[11].x + points[12].x) / 2) * aspect / spread(points, aspect) * 160 : null);
 /** The turn of the chest, + to the person's left: how far the nose has moved over the shoulders, and which shoulder is nearer. */
 export function turnOf(points, aspect = 1) {
-  if (!inView(points, 0, 11, 12)) return null;
-  const nose = (points[0].x - (points[11].x + points[12].x) / 2) * aspect / spread(points, aspect) * 160;
+  const nose = noseOf(points, aspect); if (nose === null) return null;
   const shoulders = Math.atan2(points[11].z - points[12].z, Math.abs(points[11].x - points[12].x)) * deg * .75;
   return (Math.max(-90, Math.min(90, nose)) + (Number.isFinite(shoulders) ? shoulders : nose)) / 2;
 }
@@ -127,21 +128,23 @@ export function bendOf(height, thigh, shin) {
  * are (long legs are not a straight knee) and how far the chest seems turned (a phone to one side is not a twist).
  */
 export class Standing {
-  constructor() { this.heights = []; this.turns = []; }
+  constructor() { this.heights = []; this.turns = []; this.noses = []; }
   #middle(list, unknown, low, high) { return list.length < 5 ? unknown : Math.max(low, Math.min(high, [...list].sort((a, b) => a - b)[list.length >> 1])); }
   get legs() { return this.#middle(this.heights, LEGS, 1.9, 3.1); }
   get turn() { return this.#middle(this.turns, 0, -35, 35); }
+  get nose() { return this.#middle(this.noses, 0, -35, 35); }
   see(points, aspect, target) {
     if (!target || target.knee !== null || target.frontKnee || target.fold !== null || target.twist !== null || target.tree || target.feetApart || !inView(points, 0, 11, 12, 23, 24, 25, 26, 27, 28)) return;
     const add = (list, value) => { if (!Number.isFinite(value)) return; list.push(value); if (list.length > 60) list.shift(); };
-    add(this.turns, turnOf(points, aspect)); add(this.heights, (legHeight(points, 23, 27, aspect) + legHeight(points, 24, 28, aspect)) / 2);
+    add(this.turns, turnOf(points, aspect)); add(this.noses, noseOf(points, aspect)); add(this.heights, (legHeight(points, 23, 27, aspect) + legHeight(points, 24, 28, aspect)) / 2);
   }
 }
 /** points: the picture's joints; standing: how this person looks standing (Standing); target: what the coach does now (bodyTarget). */
 export function bodyMetrics(world, { points = null, aspect = 1, standing = null, target = null } = {}) {
   const legs = standing?.legs ?? LEGS, out = {}, p = (i) => world[i], has = (...ids) => Array.isArray(world) && ids.every((i) => usable(world[i]));
   if (has(11, 12, 23, 24, 27, 28)) out.fold = Math.max(0, angle(sub(mid(p(11), p(12)), mid(p(23), p(24))), sub(mid(p(23), p(24)), mid(p(27), p(28)))) - UPRIGHT) * 1.1;
-  const turn = turnOf(points, aspect); if (turn !== null) out.twist = turn - (standing?.turn ?? 0);
+  // With both arms held toward a phone a little to one side one shoulder reads nearer, and a chest that never turned was praised as turned: in a twist it is no more than the head's own turn.
+  const turn = turnOf(points, aspect); if (turn !== null) { out.twist = turn - (standing?.turn ?? 0); if (target?.twist) { const way = Math.sign(target.twist); out.twist = way * Math.min(way * out.twist, way * (noseOf(points, aspect) - (standing?.nose ?? 0))); } }
   if (target?.knee !== null && target?.knee !== undefined && inView(points, 11, 12, 23, 24, 27, 28)) {
     const height = (legHeight(points, 23, 27, aspect) + legHeight(points, 24, 28, aspect)) / 2 / legs;
     out.knee = 180 - bendOf(height, target.thigh, target.shin);

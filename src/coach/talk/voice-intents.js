@@ -136,15 +136,15 @@ const NAMED = /^(?:(?:老師|老师|教練|教练)+(?!好$)|(?:luna|露娜)+)(?=
 /** Any of them: 「好」「我回來了」「沒事了」, her name before them or not. */
 export const backAgain = (text) => BACK.test(plainOf(text).replace(NAMED, '')) || wellAgain(text);
 /** 「我懷孕了」「高血壓可以做嗎」「誰不能做」: she names some of these aloud herself before a move (issue 2613). */
-const CONDITIONS = [/懷孕|怀孕|孕婦|孕妇|孕期|有身孕/, /高血壓|高血压|血壓高|血压高/, /青光眼/, /骨質疏鬆|骨质疏松|骨鬆|骨松/, /椎間盤|椎间盘/], CONDITION = new RegExp(`${CONDITIONS.map(c => c.source).join('|')}|(?:誰|谁|[什哪][麼么些]人|哪些人)(?:不[能要可適适]|要小心|別|别)`);
+const CONDITIONS = [/懷孕|怀孕|孕婦|孕妇|孕期|有身孕/, /高血壓|高血压|血壓高|血压高/, /青光眼/, /骨質疏鬆|骨质疏松|骨鬆|骨松/, /椎間盤|椎间盘/], PLACES = [/膝/, /腰/, /背/, /肩/, /頸|颈|脖子/, /手腕/, /腳踝|脚踝/, /髖|髋/], CONDITION = new RegExp(`${CONDITIONS.map(c => c.source).join('|')}|(?:${PLACES.map(c => c.source).join('|')})[^，。]{0,3}(?:不太?好(?!看|意思)|有傷|有伤|受過傷|受过伤|開過刀|开过刀)|(?:誰|谁|[什哪][麼么些]人|哪些人)(?:不[能要可適适]|要小心|別|别)`);
 const HURTS_WHO = /高血壓|青光眼|孕期|懷孕|骨質疏鬆|骨鬆|椎間盤|傷|痛|暈|諮詢/;
 /** The pieces of a lesson's caution that say whom it may hurt: about what was named, or else all of them. */
-function whoOf(lesson, text = '') { const all = String(lesson.caution || '').split(/[；。]/).map(s => s.trim()).filter(s => HURTS_WHO.test(s)), named = CONDITIONS.filter(c => c.test(text)); return named.length ? all.filter(s => named.some(c => c.test(s))) : all; }
+function whoOf(lesson, text = '') { const all = String(lesson.caution || '').split(/[；。]/).map(s => s.trim()).filter(s => HURTS_WHO.test(s)), named = [...CONDITIONS, ...PLACES].filter(c => c.test(text)); return named.length ? all.filter(s => named.some(c => c.test(s))) : all; }
 /** 「要注意什麼」 names the conditions too, in the caution's own words. */
 const careOf = (lesson) => { const who = whoOf(lesson).filter(s => CONDITIONS.some(c => c.test(s))); return who.length ? `要小心：${who.join('；')}。` : ''; };
 const ALL_DONE = '這堂課的動作都做完了，先休息一下。';
 export function respondToUtterance(text, { state, pose = null, now = 0 }) {
-  const heard = classifyUtterance(text), frame = courseFrame(state.time), asked = heard === 'unknown' && !frame.complete && CONDITION.test(plainOf(text)) && !/[練练做](?:[什哪]|瑜)/.test(plainOf(text)) ? 'caution' : heard, intent = asked === 'unknown' && !state.playing && state.time > 0 && !frame.complete && backAgain(text) ? 'resume' : asked;
+  const heard = classifyUtterance(text), frame = courseFrame(state.time), asked = heard === 'unknown' && !frame.complete && CONDITION.test(plainOf(text)) && !/跳過|跳过|不想做|(?:沒有?|没有?)(?:懷孕|怀孕|高血|青光|骨|椎)/.test(plainOf(text)) && !/[練练做](?:[什哪]|瑜)/.test(plainOf(text)) ? 'caution' : heard, intent = asked === 'unknown' && !state.playing && state.time > 0 && !frame.complete && backAgain(text) ? 'resume' : asked;
   const reply = (message, action = null) => ({ intent, reply: message, action });
   if (['slow','normal','repeat','pause','resume'].includes(intent) && !state.ready) return reply(`教練還沒載入完成，請稍候；也可以${inApp() ? '關掉 App 再重新打開' : '重新整理頁面'}。`);
   if (intent === 'hello') return reply('嗨，我在這裡。今天想輕鬆伸展，還是先聊聊怎麼練？準備好可以說開始。');
