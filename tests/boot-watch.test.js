@@ -9,13 +9,13 @@ function page({ restarted = null } = {}) {
   let onerror, reloads = 0;
   const window = { addEventListener: (type, f) => { onerror = f; }, setTimeout: (f, ms) => timers.push({ f, ms }) };
   new Function('window', 'document', 'sessionStorage', 'location', 'setTimeout', code)(window, { getElementById: el, querySelector: el, documentElement: { classList: { add: c => classes.add(c) } } },
-    { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; } }, { reload: () => reloads++ }, window.setTimeout);
-  return { window, els, classes, run: ms => timers.filter(t => t.ms === ms).forEach(t => t.f()), missing: () => onerror({ target: { tagName: 'SCRIPT', src: 'https://x/app.js?v=1' } }), get reloads() { return reloads; } };
+    { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; } }, { origin: 'https://x', reload: () => reloads++ }, window.setTimeout);
+  return { window, els, classes, run: ms => timers.filter(t => t.ms === ms).forEach(t => t.f()), missing: () => onerror({ target: { tagName: 'SCRIPT', src: 'https://x/app.js?v=1' } }), again: async () => { for (let i = 0; i < 8; i++) await null; timers.filter(t => t.ms <= 4000).forEach(t => t.f()); }, unfit: message => onerror({ target: window, message }), get reloads() { return reloads; } };
 }
-test('issue 839: a code file that is not there yet: the page starts again by itself, once', () => {
-  const p = page(); p.missing(); p.missing(); assert.equal(p.els.retry.hidden, true); p.run(20000); assert.equal(p.els['loading-title'].textContent, '正在重新載入'); p.run(4000); assert.equal(p.reloads, 1);
-  const again = page({ restarted: Date.now() - 5000 }); again.missing(); again.run(4000);
-  assert.equal(again.reloads, 0, 'not in a circle'); assert.equal(again.els.retry.hidden, false); assert.ok(again.classes.has('not-started')); again.els.retry.onclick(); assert.equal(again.reloads, 1);
+test('issue 839: a code file that is not there yet: the page starts again by itself, once', async () => {
+  const p = page(); p.missing(); p.missing(); assert.equal(p.els.retry.hidden, true); p.run(20000); assert.equal(p.els['loading-title'].textContent, '正在重新載入'); await p.again(); assert.equal(p.reloads, 1);
+  const again = page({ restarted: Date.now() - 5000 }); again.missing(); await again.again();
+  assert.equal(again.reloads, 0, 'not in a circle'); assert.equal(again.els.retry.hidden, false); assert.ok(again.classes.has('not-started')); again.els.retry.onclick(); await again.again(); assert.equal(again.reloads, 1);
 });
 test('a slow network is told after 20 s, not started again; an app that is up is left alone', () => {
   const slow = page(); slow.run(20000); assert.equal(slow.reloads, 0); assert.equal(slow.els['loading-title'].textContent, '小鎮未能啟動');
@@ -53,4 +53,15 @@ test('issue 372: the 3D lost and given back in the first load: the card is as it
   c.screen.away('3D 畫面正在恢復', '馬上'); c.screen.hide(); assert.match(c.says(), /^3D/, 'ready, but there is no 3D to show yet'); c.screen.back(); assert.match(c.says(), /^gone/);
   c.screen.away('3D 畫面正在恢復', '馬上'); c.screen.back(); assert.match(c.says(), /^gone/, 'later, over nothing');
   c.screen.away('3D 畫面正在恢復', '馬上'); c.screen.failed('3D 畫面已暫停', '請重新載入'); c.screen.back(); assert.equal(c.says(), '3D 畫面已暫停|請重新載入|still|reload');
+});
+
+test('issue 2398: an old file beside a new one, just after a change went out: every code file is asked for anew, then the page starts again, once', async t => {
+  let came; const asked = [], had = { fetch: globalThis.fetch, seen: globalThis.PerformanceObserver }; t.after(() => { globalThis.fetch = had.fetch; globalThis.PerformanceObserver = had.seen; });
+  globalThis.PerformanceObserver = class { constructor(f) { came = f; } observe() {} }; globalThis.fetch = async (url, how) => { asked.push([url, how.cache]); if (/b\.js/.test(url)) throw new Error('gone'); return { arrayBuffer: async () => {} }; };
+  for (const message of ["Uncaught SyntaxError: The requested module './a.js' does not provide an export named 'x'", "SyntaxError: Importing binding name 'x' is not found.", 'SyntaxError: The requested module doesn\'t provide an export named: x']) {
+    asked.length = 0; const p = page(); came({ getEntries: () => ['https://x/a.js?v=1', 'https://x/b.js', 'https://x/a.png', 'https://other/c.js'].map(name => ({ name })) }); p.unfit(message);
+    assert.equal(p.els['loading-title'].textContent, '正在重新載入', message); assert.deepEqual(asked, [['https://x/a.js?v=1', 'no-cache'], ['https://x/b.js', 'no-cache']], 'this page\'s code, past what the browser has kept'); assert.equal(p.reloads, 0); await p.again(); assert.ok(p.reloads >= 1);
+    const twice = page({ restarted: Date.now() - 5000 }); twice.unfit(message); await twice.again(); assert.equal(twice.reloads, 0, 'not in a circle'); assert.equal(twice.els.retry.hidden, false);
+  }
+  const other = page(); other.unfit('ResizeObserver loop completed'); await other.again(); assert.equal(other.reloads, 0); const up = page(); up.window.yogaAppStarted = true; up.unfit('does not provide an export named x'); assert.equal(up.classes.size, 0);
 });
