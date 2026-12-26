@@ -17,7 +17,7 @@ function page({ kept, native, call = () => false, sound = null, levels = () => n
   const document = { hidden: false, defaultView: window, body: { classList: { toggle() {} } }, getElementById: node, addEventListener() {} }, cam = { open: false, phase: 'idle' }, mic = { active: false, phase: 'off' };
   const media = setupDefaultMedia({ document, wishStore: mediaWishStore(() => storage, undefined, false), micStore: mediaWishStore(() => storage, MIC_KEY), setInterval: () => null, camera: { mediaStatus: cam, async start() { cam.open = true; }, stop() { cam.open = false; } }, voice: { mediaStatus: mic, enableListening() { mic.active = true; }, disableListening() { mic.active = false; } } });
   const said = [], remote = setupRemote({ document, window, version: '1', state: { ready: true, time: 0 }, dispatch() {}, lessonPanel: {}, menu: { open: false, close() {} }, levels, playMode: () => null, voice: () => ({ startAI: () => said.push('AI on'), stopAI: () => said.push('AI off') }), view() {}, draw: () => null, media: () => media, call, sound, pose });
-  return { remote, media, cam, mic, said, window, looks };
+  return { remote, media, cam, mic, said, window, looks, press: id => node(id).click() };
 }
 const tell = async (p, name, on) => assert.equal((await p.remote.commands.call(name, on === undefined ? {} : { on })).ok, true, name);
 const off = async (p, native) => { native.wifi = native.cloud = false; await p.remote.control.look(); await p.remote.cloud.look(); };
@@ -104,4 +104,11 @@ test('issue 2539: the two numbers at the top left are in get_state by their name
   let shown = { inFrame: 5, match: 0 }; const p = page({ kept: new Map(), native: { wifi: true, cloud: false }, pose: () => ({ mediaStatus: { open: true }, shownScores: shown }) }); await settle();
   const scores = async () => (await p.remote.commands.call('get_state')).data.scores; assert.deepEqual(await scores(), { in_frame: 5, like_coach: 0, of: 9, words: '在鏡頭 5（0 到 9），像教練 0（0 到 9）' });
   shown = { inFrame: 0, match: null }; assert.deepEqual(await scores(), { in_frame: 0, like_coach: null, of: 9, words: '在鏡頭 0（0 到 9），像教練 —（0 到 9）' }); shown = null; assert.equal(await scores(), null);
+});
+
+test('issue 2626: the microphone the person turned off while an AI was there stays off when it is gone; one nobody pressed goes back on', async () => {
+  for (const [presses, after] of [[0, true], [1, true], [2, false]]) { const native = { wifi: true, cloud: false }, p = page({ kept: new Map([['yoga2.media.wish.v1', 'on']]), native }); await settle();
+    await p.window.__yoga2Remote.handle({ method: 'GET', path: '/state', headers: {}, body: '' }); assert.equal(p.media.micWish, false, 'the AI is there'); for (let i = 0; i < presses; i++) p.press('mic-toggle');
+    await off(p, native); assert.equal(p.media.micWish, after, `${presses} presses`); assert.equal(p.mic.active, after); }
+  const native = { wifi: true, cloud: false }, p = page({ kept: new Map([['yoga2.media.wish.v1', 'on']]), native }); await settle(); await p.window.__yoga2Remote.handle({ method: 'GET', path: '/state', headers: {}, body: '' }); p.media.stopListening(); await off(p, native); assert.equal(p.mic.active, false, 'said 「停止聆聽」');
 });

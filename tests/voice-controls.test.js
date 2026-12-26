@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { classifyControl, runControl, HELP_TEXT } from '../src/coach/talk/voice-controls.js';
-import { classifyUtterance } from '../src/coach/talk/voice-intents.js';
+import { classifyControl, runControl, reportWaits, dropReport, HELP_TEXT } from '../src/coach/talk/voice-controls.js';
+import { alarming, classifyUtterance } from '../src/coach/talk/voice-intents.js';
 import { createPlayback, reducePlayback, lessonStart, LESSONS } from '../src/coach/lesson/course.js';
 import { readFileSync } from 'node:fs';
 
@@ -149,22 +149,22 @@ test('issue 219: saying 重試聲音 still works with no button on screen', () =
   h.page.elements['local-ai-retry'].hidden = true; assert.match(h.run('重試AI教練'), /沒有出現/);
 });
 
-test('issue 297: 回報問題 by voice: the line said with it, or asked for and the next sentence', () => {
-  const h = harness();
-  assert.match(h.run('回報問題，相機跑掉了'), /相機跑掉了/);
-  assert.equal(h.page.elements['report-note'].value, '相機跑掉了'); assert.deepEqual(h.page.clicks, ['report-problem']);
+test('issue 297: 回報問題 by voice: the line said with it, or asked for and the next sentence; issue 2620: read back, and sent only on 「對」', () => {
+  const h = harness(), sent = () => h.page.clicks.filter(c => c === 'report-problem').length;
+  assert.match(h.run('回報問題，相機跑掉了'), /相機跑掉了.*公開.*「對」/); assert.equal(sent(), 0, 'not yet');
+  assert.match(h.run('對'), /相機跑掉了/); assert.equal(h.page.elements['report-note'].value, '相機跑掉了'); assert.equal(sent(), 1);
   assert.match(h.run('回報問題'), /發生什麼事/);
-  assert.match(h.run('教練不見了'), /教練不見了/, 'any next sentence is the line');
-  assert.equal(h.page.elements['report-note'].value, '教練不見了'); assert.equal(h.page.clicks.length, 2);
-  h.run('回報'); assert.match(h.run('算了'), /不回報/); assert.equal(h.page.clicks.length, 2);
-  assert.equal(classifyControl('教練不見了'), null, 'without the question it is not a command');
+  assert.match(h.run('教練不見了'), /教練不見了.*每個人都看得到/, 'any next sentence is the line'); assert.equal(sent(), 1);
+  h.run('送出'); assert.equal(h.page.elements['report-note'].value, '教練不見了'); assert.equal(sent(), 2);
+  h.run('回報'); assert.match(h.run('算了'), /不回報/); h.run('回報問題，畫面黑了'); assert.match(h.run('不要'), /不回報/); assert.equal(sent(), 2);
+  assert.equal(classifyControl('對'), null, 'nothing waits any more'); assert.equal(classifyControl('教練不見了'), null, 'without the question it is not a command');
   assert.equal(classifyControl('回報問題'.padEnd(4)).op, 'report-ask');
   assert.equal(classifyControl('教練不見了', Date.now() + 60000), null);
 });
 
 test('issue 380: 回報問題 and the line after it are commands, never sentences for the AI', async () => {
   const src = (await import('node:fs')).readFileSync(new URL('../src/coach/talk/voice-panel.js', import.meta.url), 'utf8');
-  const ai = src.indexOf('return ai.command(text)'), guard = src.indexOf("if(reportPending()||/^(?:report|report-ask|report-cancel)$/");
+  const ai = src.indexOf('return ai.command(text)'), guard = src.indexOf("if(reportPending()||/^(?:report|report-ask|report-send|report-cancel)$/");
   assert.ok(guard > 0 && guard < ai, 'the report guard runs before the AI command');
   const { classifyControl } = await import('../src/coach/talk/voice-controls.js');
   assert.equal(classifyControl('回報問題').op, 'report-ask');
@@ -233,4 +233,19 @@ test('issue 2536: 「Full Class」 said begins it, 「停止 Full Class」 stops
   const pressed = { 'yoga-start': 'false', 'tour-start': 'false' }; let clicks = 0; const at = id => (id in pressed ? { disabled: false, getAttribute: () => pressed[id], click: () => { clicks++; pressed[id] = pressed[id] === 'true' ? 'false' : 'true'; } } : null), page = { document: { getElementById: at, querySelector: s => at(s.slice(1)) }, dispatch() {}, getState: () => ({ ready: true }) };
   assert.match(run(heard('Full Class'), page), /開始/); assert.equal(clicks, 1); run(heard('Full Class'), page); assert.equal(clicks, 1, 'on already'); run(heard('停止 Full Class'), page); assert.equal(clicks, 2); run(heard('停止 Full Class'), page); assert.equal(clicks, 2);
   pressed['tour-start'] = 'true'; assert.match(run(heard('Full Class'), page), /Tour/); assert.equal(clicks, 2);
+});
+test('issue 2620: what a report says goes on GitHub for everybody: after 「回報問題」 any way of no is a no, and a cry for help or 「停」 is that, not the report\'s line', () => {
+  const document = { getElementById: () => ({}) }, ask = () => runControl({ op: 'report-ask' }, { document, getState: () => ({}), dispatch() {} });
+  for (const no of ['不要', '不要了', '還是不要', '不用了謝謝', '別送出', '取消', '按錯了', '沒事', '算了吧']) { ask(); assert.equal(reportWaits(no), true); assert.equal(classifyControl(no).op, 'report-cancel', no); }
+  for (const now of ['停', '暫停', '救命', '我頭好暈', '我快要昏過去了', '我站不起來']) { ask(); assert.equal(reportWaits(now), false, now); assert.equal(classifyUtterance(now), 'pause', now); }
+  for (const line of ['相機跑掉了', '不要動就卡住', '她停不下來', '膝蓋的圖錯了']) { ask(); assert.equal(reportWaits(line), true); assert.deepEqual(classifyControl(line), { op: 'report', note: line }); }
+  ask(); runControl({ op: 'report', note: '相機跑掉了' }, { document: { getElementById: () => ({ click() { throw new Error('sent'); } }) }, getState: () => ({}), dispatch() {} });
+  for (const other of ['嗯', '好', '今天天氣很好', '停', '救命']) assert.equal(reportWaits(other), false, `${other}: not sent, and heard as ever`); assert.equal(reportWaits('對'), true); assert.equal(classifyControl('對').op, 'report-send');
+  dropReport(); assert.equal(classifyControl('相機跑掉了'), null); assert.equal(classifyControl('回報問題，不要').op, 'report-cancel'); assert.equal(classifyControl('回報問題，相機跑掉了').note, '相機跑掉了');
+});
+test('issue 2619: passing out, and unable to get up or to move, stop the lesson; asked about, or said of the picture, they do not', () => {
+  for (const t of ['我快要昏過去了', '我要昏过去了', '他昏迷了', '我站不起來', '站不起來了', '我爬不起來', '我起不來了', '我動不了', '我腳動不了', '扶我一下', '我眼前一片黑', '我沒辦法喘氣', '換不過氣', '氣喘發作', '我摔了一跤', '筋好像斷了', '脫臼了', '膝蓋卡住了', '我撐不下去了', '有點反胃', '我覺得噁心', '腰怪怪的', '打一一九', '叫醫生', '快來人', 'help me', 'it hurts', "I'm dizzy", 'please stop']) assert.equal(classifyUtterance(t), 'pause', t);
+  for (const t of ['這個站姿站不起來怎麼辦', '坐著站不起來的人可以練嗎', '畫面動不了', '教練動不了', '手舉不起來', '黃昏過後再練', '早上起不來怎麼辦', '這個動作會不會受傷', '氣喘的人可以練嗎', '有人來了', '我心情很好', 'help']) assert.notEqual(classifyUtterance(t), 'pause', t);
+  for (const t of ['我膝蓋那邊好像卡卡', '我的腰有點那個']) assert.equal(alarming(t), true, `${t}: not understood, of their own body: she waits`);
+  for (const t of ['我頭髮好亂', '我手舉高了', '我手要舉多高', '我腳踩好了', '我的手機']) assert.equal(alarming(t), false, t);
 });
