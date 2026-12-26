@@ -224,3 +224,13 @@ test('issue 2150: 「快一點」 is one step faster than now, as 「慢一點�
     const h = harness({ speed: from }); assert.match(h.run(words), says, `${from} ${words}`); assert.equal(h.state.speed, to, `${from} ${words}`);
   }
 });
+
+test('issue 2536: 「Full Class」 said begins it, 「停止 Full Class」 stops it: the menu button\'s own press; with the Tour on, it says so and presses nothing', async () => {
+  const heard = classifyControl, run = runControl;
+  for (const s of ['Full Class', '開始 Full Class', '我要上 full class', 'Full class 模式', '打開Full Class', 'FULL CLASSES']) assert.deepEqual(heard(s), { op: 'full-class', on: true }, s);
+  for (const s of ['停止 Full Class', '結束 full class', 'Full Class 停止']) assert.deepEqual(heard(s), { op: 'full-class', on: false }, s);
+  for (const s of ['Full Class', '停止 Full Class']) assert.equal(classifyUtterance(s), 'unknown', 'no other command takes it first'); assert.equal(heard('Full Class 是什麼'), null);
+  const pressed = { 'yoga-start': 'false', 'tour-start': 'false' }; let clicks = 0; const at = id => (id in pressed ? { disabled: false, getAttribute: () => pressed[id], click: () => { clicks++; pressed[id] = pressed[id] === 'true' ? 'false' : 'true'; } } : null), page = { document: { getElementById: at, querySelector: s => at(s.slice(1)) }, dispatch() {}, getState: () => ({ ready: true }) };
+  assert.match(run(heard('Full Class'), page), /開始/); assert.equal(clicks, 1); run(heard('Full Class'), page); assert.equal(clicks, 1, 'on already'); run(heard('停止 Full Class'), page); assert.equal(clicks, 2); run(heard('停止 Full Class'), page); assert.equal(clicks, 2);
+  pressed['tour-start'] = 'true'; assert.match(run(heard('Full Class'), page), /Tour/); assert.equal(clicks, 2);
+});

@@ -32,8 +32,9 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
   let ran = false, hersAt = -Infinity; const waiting = new Set(), AFTER_HER = 1500;
   // When, and whether at all, is decided in floor.js: never while she speaks, and only if a soundtrack wants it.
   const renewed = new Set();     // soundtracks that have to come over to a new clock
+  const clocks = new Set();      // told when the clock runs again or is another one (the dances' music)
   const following = new Set();   // soundtracks playing: after a stop they go on at the show's time
-  floor.clock({ state: () => ctx?.state || 'closed', start: () => { try { ctx.resume?.()?.catch?.(() => {}); } catch {} }, ...(free ? { renew() { const old = ctx; ctx = null; if (!context()) { ctx = old; return; } onRuntime('sound', { phase: 'renewed', code: ctx.state }); try { old?.close?.()?.catch?.(() => {}); } catch {} for (const f of [...renewed]) f(); if (ctx.state === 'running') for (const f of [...waiting]) f(); } } : {}) });
+  floor.clock({ state: () => ctx?.state || 'closed', start: () => { try { ctx.resume?.()?.catch?.(() => {}); } catch {} }, ...(free ? { renew() { const old = ctx; ctx = null; if (!context()) { ctx = old; return; } onRuntime('sound', { phase: 'renewed', code: ctx.state }); try { old?.close?.()?.catch?.(() => {}); } catch {} for (const f of [...renewed]) f(); if (ctx.state === 'running') for (const f of [...waiting]) f(); for (const f of clocks) f(); } } : {}) });
   // A show is being built and will want its music: the clock runs before it begins. Asked for only at the first second, it
   // waits for her on a phone that has paused it, and a show where she talks from the start (看房) could be long over.
   let soonUntil = 0; const clockNow = () => (w?.performance || globalThis.performance).now();
@@ -47,7 +48,7 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
       if (ctx) {
         const mine = ctx, changed = () => {
           if (ctx !== mine) return; // one that was left
-          if (ctx.state === 'running') { ran = true; for (const f of [...waiting]) f(); for (const f of following) f(); }
+          if (ctx.state === 'running') { ran = true; for (const f of [...waiting]) f(); for (const f of following) f(); for (const f of clocks) f(); }
           else if (ran) { onRuntime('sound', { phase: 'context', code: ctx.state }); revive(); }
         };
         if (ctx.addEventListener) ctx.addEventListener('statechange', changed); else ctx.onstatechange = changed;
@@ -133,6 +134,8 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
     get last() { return last; },
     // running: the shows' music plays with no tap (Web Audio); otherwise the music player, which a phone may refuse.
     get context() { return ctx?.state || 'none'; },
+    /** tell(): the clock runs again after a stop, or is another one. */
+    onClock(tell) { clocks.add(tell); },
     // The one audio clock of the page, made on first use: the cheer music plays on it too (one to wake by a tap,
     // one for the phone to pause and give back).
     audioContext() { return context(); },

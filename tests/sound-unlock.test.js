@@ -243,3 +243,18 @@ test('issue 2526: the retries wait for her, and she does not wait for them', asy
   t.mock.timers.enable({ apis: ['setTimeout'] }); let clock = 0, hers = false, starts = 0; const floor = createFloor({ talking: () => hers, now: () => clock }); floor.clock({ state: () => 'interrupted', start: () => { starts++; } }); floor.wants(() => true);
   const go = async ms => { for (let i = 0; i < ms; i += 50) { clock += 50; await calm(t, 50); } }; floor.wake(); await go(700); assert.equal(starts, 1); await go(1200); const before = starts; assert.ok(before >= 2); assert.equal(floor.settles, 0, 'a sentence begins at once'); hers = true; await go(9000); assert.equal(starts, before); hers = false; await go(9000); assert.ok(starts > before);
 });
+test('issue 2532: asked for, the sound is started anew: also when the clock says it runs, after her sentence, and it says what became of it', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] }); let hers = false, clock = 0; const p = callable(), floor = createFloor({ now: () => clock, talking: () => hers }), sound = setupSoundUnlock({ window: p.w, floor, load: p.w.fetch }), go = async ms => { for (let i = 0; i < ms; i += 50) { clock += 50; await calm(t, 50); } };
+  const ask = async ms => { let said = null; floor.restart().then(s => { said = s; }); await go(ms); return said; };
+  assert.equal(await ask(100), 'none'); sound.unlock(); let at = 5; sound.play('a.mp3', { at: () => at }); await go(300); at = 9; assert.equal(await ask(300), 'playing'); assert.equal(p.made.length, 2, 'a new clock'); assert.deepEqual(p.made[1].started, [9], 'at the show\'s time');
+  hers = true; assert.equal(await ask(1000), null, 'it waits for her'); assert.equal(p.made.length, 2); hers = false; await go(500); assert.equal(p.made.length, 3);
+  hers = true; assert.equal(await ask(7000), 'waiting'); hers = false; p.call(true); assert.equal(await ask(2000), 'stopped'); p.call(false); await go(6000); assert.equal(p.made.at(-1).state, 'running', 'the call over, by itself'); sound.stop();
+});
+test('issue 2526: a dance\'s music goes on where she is in the dance, on the new clock or on the same one after a call', async () => {
+  const { createCheerMusic } = await import('../src/devices/sound-out/cheer.js'), real = performance.now.bind(performance); let now = 0; performance.now = () => now;
+  const param = () => new Proxy({ value: 1 }, { get: (o, k) => (k in o ? o[k] : () => {}), set: (o, k, v) => { o[k] = v; return true; } }), node = () => new Proxy({}, { get: (o, k) => (k === 'connect' ? x => x : ['start', 'stop', 'disconnect'].includes(k) ? () => {} : (o[k] ??= param())), set: (o, k, v) => { o[k] = v; return true; } });
+  const make = () => new Proxy({ state: 'running', currentTime: 0, sampleRate: 100, gains: 0, createBuffer: () => ({ getChannelData: () => new Float32Array(100) }) }, { get: (o, k) => { if (k === 'createGain') o.gains++; return k in o ? o[k] : typeof k === 'string' && k.startsWith('create') ? node : k === 'destination' ? {} : undefined; } });
+  try { let page = make(); const first = page, cheer = createCheerMusic({ shared: () => page }); assert.ok(cheer.start('homerun', 20)); now = 4000; page.currentTime = 4; let made = first.gains; cheer.sync(); assert.equal(first.gains, made, 'in time: left alone');
+    now = 9000; cheer.sync(); assert.ok(first.gains > made, 'behind her: started again'); assert.equal(cheer.playing, 'homerun'); page = make(); cheer.sync(); assert.ok(page.gains > 0, 'on the new clock'); assert.equal(cheer.playing, 'homerun'); now = 30000; cheer.sync(); assert.equal(cheer.playing, null, 'the dance is over'); cheer.stop();
+  } finally { performance.now = real; }
+});

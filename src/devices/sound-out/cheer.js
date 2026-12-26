@@ -139,7 +139,7 @@ export function createCheerMusic({ AudioContextImpl = globalThis.AudioContext ||
     const t0 = ctx.currentTime + .03 - from; const sources = []; let next = 0;
     // A long dance has a thousand notes: not all at once, but always the next AHEAD seconds.
     const feed = () => { for (; next < score.length && t0 + score[next].at < ctx.currentTime + AHEAD; next++) sources.push(...sound(ctx, noise, out, score[next], Math.max(ctx.currentTime, t0 + score[next].at))); if (next >= score.length) clearInterval(playing?.timer); };
-    feed(); playing = { style, seconds, out, sources, began: ctx.currentTime - from, timer: null };
+    feed(); playing = { style, seconds, out, sources, began: ctx.currentTime - from, since: performance.now() - from * 1000, timer: null };
     if (next < score.length) { playing.timer = setInterval(feed, FEED); playing.timer?.unref?.(); }
     if (ctx.state !== 'running') wake?.(); // now that there is something to play (floor.js)
     return true;
@@ -154,6 +154,12 @@ export function createCheerMusic({ AudioContextImpl = globalThis.AudioContext ||
     if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') return wake ? wake() : ctx.resume().catch(() => {});
     return null;
   }
+  // The page's clock runs again after a call stopped it, or is another one (music.js onClock): she danced on meanwhile, so the music goes on where she is now.
+  function sync() {
+    if (!playing || !shared) return; const { style, seconds, since, began } = playing, at = (performance.now() - since) / 1000;
+    if (ctx === shared() && Math.abs(ctx.currentTime - began - at) < .3) return;
+    stop(); if (at < seconds) start(style, seconds, { from: at });
+  }
   // Everything is paused (pause.js): the music stops where it is and goes on from there. On the shared clock it
   // stops its own notes and remembers the place (stopping the clock would stop a show's music with it, and the
   // clock's keeper would start it again at once); on a clock of its own it stops the clock.
@@ -162,7 +168,7 @@ export function createCheerMusic({ AudioContextImpl = globalThis.AudioContext ||
     if (ctx && ctx.state === 'running') return ctx.suspend().catch(() => {});
     return null;
   }
-  return { start, stop() { held = null; stop(); } /* also what waits for the end of a pause */, prime, setMuted, resume, suspend, get muted() { return muted; },
+  return { start, stop() { held = null; stop(); } /* also what waits for the end of a pause */, prime, sync, setMuted, resume, suspend, get muted() { return muted; },
     /** A cheer is on: the clock must run for it. */ get wants() { return Boolean(held || (playing && ctx && ctx.currentTime - playing.began < playing.seconds)); },
     get state() { return ctx?.state || 'none'; }, get playing() { return playing?.style || null; }, get held() { return held?.style || null; } };
 }

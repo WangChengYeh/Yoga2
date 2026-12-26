@@ -91,3 +91,11 @@ test('issue 2150: the host asking what the app can do, as the phone comes to it,
   for (const what of ['initialize', 'tools/list', 'server/discover', 'ping']) await ask(what); assert.equal(p.mic.active, true, 'nobody is there yet'); assert.equal(p.media.micWish, true);
   await ask('tools/call', { name: 'is_speaking', arguments: {} }); assert.equal(p.mic.active, false);
 });
+
+test('issue 2532: restart_sound says what became of the sound, and moves no switch', async () => {
+  let call = false, became = 'playing', muted = false, asked = 0; const heard = { coach: true, music: true }, turned = [], sound = { heard: p => !muted && heard[p], turn: (p, on) => { turned.push(p); heard[p] = on; }, get muted() { return muted; }, restart: async () => { asked++; return became; } };
+  const kept = new Map([['yoga2.media.wish.v1', 'on']]), p = page({ kept, native: { wifi: false, cloud: true }, call: () => call, sound }); await settle(); turned.length = 0;
+  const restart = async () => (await p.remote.commands.call('restart_sound')); assert.equal((await restart()).data.music, 'playing');
+  became = 'none'; assert.match((await restart()).text, /沒有要放的音樂/); became = 'stopped'; assert.match((await restart()).text, /點一下畫面/); call = true; assert.match((await restart()).text, /通話/); assert.deepEqual(turned, []);
+  const before = asked; heard.music = false; assert.equal((await restart()).data.music, 'off_by_ai'); muted = true; const off = await restart(); assert.deepEqual(off.data, { coach: 'off', music: 'off' }); assert.match(off.text, /使用者自己關的/); assert.equal(asked, before, 'what is off is left off'); assert.deepEqual(turned, []);
+});

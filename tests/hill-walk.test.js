@@ -67,3 +67,9 @@ test('issue 2202: the car\'s road by the hill is flat: no slope of the hill on i
   for (const x of [ROAD.x - ROAD.lane / 2, ROAD.x + ROAD.lane / 2, side]) for (let z = -14; z <= 14; z += .5) assert.ok(groundOut(x, z) < .3, `the rock at ${x}, ${z}: ${groundOut(x, z).toFixed(1)} m`);
   for (const { samples, heights } of [ROAD_UP, ROAD_DOWN]) samples.forEach(([x, z, heading], i) => { for (const w of [-HILL.wide / 2, 0, HILL.wide / 2]) { const at = x - w * Math.cos(heading); if (at < side) assert.ok(heights[i] < .06, `the asphalt at ${at.toFixed(1)}, ${z.toFixed(1)}: ${heights[i].toFixed(2)} m over the lane`); } });
 });
+
+test('issue 2150: up and down the hill road the ground is a slope, not stairs: no step of more than 5 cm in 10 cm of road', async () => {
+  const { ROAD_UP, ROAD_DOWN, groundAt } = await import('../src/coach/roam/hill.js'); let most = 0, n = 0;
+  for (const road of [ROAD_UP, ROAD_DOWN]) for (let s = 0, was = null; s < road.long; s += .1) { const p = road.at(s), y = groundAt(p.x ?? p[0], p.z ?? p[1]); if (was !== null && y > 0 && was > 0) { most = Math.max(most, Math.abs(y - was)); n++; } was = y; }
+  assert.ok(n > 300, `${n}`); assert.ok(most < .05, `${most}`);
+});
