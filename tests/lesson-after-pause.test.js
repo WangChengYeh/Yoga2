@@ -256,3 +256,7 @@ test('issue 2150: a Full Class or a Tour held between two parts goes on with 「
     h.ask(text); assert.equal(h.element('voice-reply').textContent, '好，我們繼續。', `${showing} ${text}`); assert.equal(held, false); h.speak(); h.panel.silence(); t.mock.timers.reset();
   }
 });
+test('issue 2150: 「好了」, 「我回來了」 and 「好」 to a show that stands still ask for it to go on', t => {
+  const asked = [], h = app(t, { play: () => ({ setMode() {}, active: () => true, run: () => null, speech() {}, level: s => (asked.push(s.name), s.name === 'show_back' ? '好，繼續。' : null), levels: () => [], inLevel: () => true, showing: () => 'show' }) });
+  for (const text of ['好了', '我回來了', '老師，我回來了', '好']) { asked.length = 0; h.ask(text); assert.equal(asked.at(-1), 'show_back', text); assert.equal(h.element('voice-reply').textContent, '好，繼續。'); h.speak(); }
+});

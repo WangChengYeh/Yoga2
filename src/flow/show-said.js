@@ -13,6 +13,7 @@ export function createShowSaid({ phase, taught = () => false /* the lesson was i
   const does = {
     show_pause() { if (!pause) return null; pause.hold(SHOW_PAUSE); render(); return '好，先停在這裡，想看再說「繼續」。'; },
     show_resume() { if (player.waitsForTap) { player.begin(); return '好，開始。'; } pause?.release(SHOW_PAUSE); render(); return '好，繼續。'; },
+    show_back() { return pause?.reasons.includes(SHOW_PAUSE) ? does.show_resume() : null; }, // 「我回來了」「好了」: only to a show that stands still
     show_skip() { const done = taught(); dispatch({ type: game().view?.ended ? 'show-done' : 'skip', by: 'said' }); return done ? '好，這一關完成了。' : '好，我們去上課。'; },
     show_end() { if (!game().view?.ended) return null; dispatch({ type: 'show-done', by: 'said' }); return '好。'; }, // the ending's own button
     show_photo() { if (!photo.view.can) return '要到鐵塔上面才能拍照。'; photo.press('take'); return '好，拍一張！'; },

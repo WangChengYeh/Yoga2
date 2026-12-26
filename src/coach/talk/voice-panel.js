@@ -279,7 +279,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
       if(chosen!=null){shown(describeTool(picked),'rule');onRuntime('voice-play',{phase:'rule',code:picked.name});return chosen;}
       // Every way of saying stop stops the show, as it stops a lesson; pain or dizziness (「我頭暈」「膝蓋好痛」) too, and then she says what to do.
       const stop=on==='show'&&classifyUtterance(text)==='pause',ill=stop&&carefulSays(text);
-      const asked=parseShowPhrase(text)||(stop?{name:'show_pause',arguments:{}}:on==='show'&&!reportPending()&&wellAgain(text)?{name:'show_resume',arguments:{}}:null),done=asked&&play.level?go.level(asked):null;
+      const asked=parseShowPhrase(text)||(stop?{name:'show_pause',arguments:{}}:on==='show'&&!reportPending()&&wellAgain(text)?{name:'show_resume',arguments:{}}:on==='show'&&!reportPending()&&(backAgain(text)||classifyUtterance(text)==='resume')?{name:'show_back',arguments:{}}:null),done=asked&&play.level?go.level(asked):null;
       if(done!=null){shown(describeTool(asked),'rule');onRuntime('voice-play',{phase:'rule',code:asked.name});return ill||done;}
       if(ill)return ill;
       return on==='show'&&(isFixedPhrase(text)||ofLesson(text))&&!/看/.test(said)&&classifyControl(text)?.id!=='voice-stop'&&classifyControl(text)?.op!=='say'?showSays():RESTED.test(said)?hereSays():ofLesson(text)||on!=='show'&&ofSpeed(text)?NO_LESSON:null;
