@@ -148,6 +148,25 @@ export function courseFrame(time) {
   }
 }
 
+// The first of a floor lesson's written steps that begins down on the mat, and the last: there she gets up (seconds of the lesson; null: not a floor lesson).
+const downs = new WeakMap(), rounded = m => JSON.stringify(m, (k, v) => typeof v === 'number' ? Math.round(v * 1000) / 1000 + 0 : v);
+function downOf(lesson) {
+  if (!lesson?.side || !lesson.stepsAt) return null;
+  if (!downs.has(lesson)) {
+    const times = lesson.stepsAt.map(([from]) => from).filter(t => lesson.motion(t).floor?.on === 1);
+    downs.set(lesson, times.length ? { first: times[0], last: times.at(-1) } : null);
+  }
+  return downs.get(lesson);
+}
+/** One floor lesson after another (issue 2630): the phone stands at the mat's side already and the person is down, so she does not stand up and have the phone put down
+ *  again. { at, to } (seconds of the course): from where she would stand up to where the next one is down too, in the same pose; null: the next one begins at its beginning,
+ *  and so does one that is asked for by itself. */
+export function stayDown(index) {
+  const [now, next] = [LESSONS[index], LESSONS[index + 1]], a = downOf(now), b = downOf(next);
+  if (!a || !b || rounded(now.motion(a.last)) !== rounded(next.motion(b.first))) return null;
+  return { at: lessonStart(index) + a.last, to: lessonStart(index + 1) + b.first };
+}
+
 // 1× normal, 慢 2× = half speed, 慢 4× = quarter speed (slow motion), 1.5× faster.
 export const SPEEDS = Object.freeze([0.25, 0.5, 1, 1.5]);
 export const createPlayback = () => ({ time: 0, playing: false, speed: 1 });
@@ -165,7 +184,7 @@ export function reducePlayback(state, action) {
     case 'speed': return SPEEDS.includes(action.speed) ? { ...state, speed: action.speed } : state;
     case 'tick': {
       if (!state.playing || !Number.isFinite(action.delta) || action.delta <= 0) return state;
-      const time = clamp(state.time + action.delta * state.speed, COURSE_DURATION);
+      const on = clamp(state.time + action.delta * state.speed, COURSE_DURATION), down = stayDown(courseFrame(state.time).index), time = down && state.time <= down.at && on > down.at ? down.to : on;
       return { ...state, time, playing: time < COURSE_DURATION };
     }
     default: return state;

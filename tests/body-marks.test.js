@@ -18,7 +18,7 @@ const names = new Map(Object.entries(bonesOf(model)).map(([n, b]) => [b, n]));
 
 test('issue 1498: load points: one circle for each limb, all her weight in them, the area its share', () => {
   const tree = loadPoints(hold('y1-tree', 15)); assert.deepEqual(Object.keys(tree), ['RightFoot']); assert.ok(tree.RightFoot.percent > 97);
-  const dog = loadPoints(hold('y1-down-dog', 34)); assert.deepEqual(Object.keys(dog).sort(), ['LeftFoot', 'LeftHand', 'RightFoot', 'RightHand']);
+  const dog = loadPoints(hold('y1-down-dog', 38)); assert.deepEqual(Object.keys(dog).sort(), ['LeftFoot', 'LeftHand', 'RightFoot', 'RightHand']);
   const sum = Object.values(dog).reduce((s, l) => s + l.percent, 0); assert.ok(Math.abs(sum - 100) < 3, `${sum}`);
   assert.ok(Math.abs(radiusOf(100) ** 2 / radiusOf(25) ** 2 - 4) < 1e-9, 'four times the weight, four times the area');
   // Palm 21 %, fingers 4 %: the circle lies between them, nearer the palm.
@@ -127,6 +127,6 @@ test('issue 2148: changing the coach does her clothes, her pose and her marks ea
 test('issue 2150: put somewhere else at once (the slider behind the menu), what is drawn is worked out anew: the circles lay 70 cm from her feet for a second', () => {
   let time = 0, now = 'y1-tree'; const l = (id, t) => { now = id; pose(t, id, ALL_LESSONS[id].motion(t)); stage.updateMatrixWorld(true); }, effort = createEffort({ positions: at, floor: () => rest, now: () => time });
   const near = (result) => Object.entries(loadPoints(result)).every(([limb, p]) => { const b = at(limb); return Math.hypot(b[0] - p.at[0], b[2] - p.at[2]) < .15; });
-  l('y1-child', 34); assert.ok(near(effort.result())); time += 100; const held = effort.result(); time += 100; assert.equal(effort.result(), held, 'as she is: twice a second');
-  l('y1-down-dog', 34); time += 100; effort(); /* the words, first */ assert.ok(near(effort.result()), `${now}: drawn where she is`);
+  l('y1-child', 38); assert.ok(near(effort.result())); time += 100; const held = effort.result(); time += 100; assert.equal(effort.result(), held, 'as she is: twice a second');
+  l('y1-down-dog', 38); time += 100; effort(); /* the words, first */ assert.ok(near(effort.result()), `${now}: drawn where she is`);
 });

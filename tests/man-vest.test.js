@@ -18,5 +18,5 @@ test('issue 2669: bent forward, in 下犬式 and in 深蹲 the hem stays on 阿�
   const at = vest.geometry.attributes.position, hem = Array.from({ length: at.count }, (_, i) => i).filter((i) => at.getY(i) < 1.04), v = new THREE.Vector3(); assert.ok(hem.length > 50, `${hem.length} points`);
   const onHips = (id, t) => { pose(t, id, ALL_LESSONS[id].motion(t)); model.updateMatrixWorld(true); return hem.map((i) => hips.worldToLocal(vest.getVertexPosition(i, v).applyMatrix4(vest.matrixWorld)).toArray()); };
   const stands = onHips('y1-mountain', 10), size = hips.getWorldScale(v).x;
-  for (const [id, t] of [['y1-fold', 21], ['y1-down-dog', 37], ['y1-squat', 13]]) { const off = Math.max(...onHips(id, t).map((p, k) => Math.hypot(...p.map((x, a) => x - stands[k][a])))) * size * 100; assert.ok(off < 1, `${id} ${t} s: ${off.toFixed(1)} cm from where it is on his hips when he stands`); }
+  for (const [id, t] of [['y1-fold', 21], ['y1-down-dog', 41], ['y1-squat', 13]]) { const off = Math.max(...onHips(id, t).map((p, k) => Math.hypot(...p.map((x, a) => x - stands[k][a])))) * size * 100; assert.ok(off < 1, `${id} ${t} s: ${off.toFixed(1)} cm from where it is on his hips when he stands`); }
 });
