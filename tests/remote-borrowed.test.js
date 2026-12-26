@@ -84,3 +84,10 @@ test('issue 2434: an AI that has asked nothing for ten minutes is gone: the micr
   await p.window.__yoga2Remote.handle({ method: 'GET', path: '/state', headers: {}, body: '' }); assert.equal(p.mic.active, false, 'it is here');
   now = start + 9.5 * 60000; p.looks.forEach(f => f()); assert.equal(p.mic.active, false, 'quiet for nine minutes and a half'); now = start + 10 * 60000 + 1; p.looks.forEach(f => f()); assert.equal(p.mic.active, true);
 });
+
+test('issue 2150: the host asking what the app can do, as the phone comes to it, is no AI: the person is still heard; the first thing an AI does shuts the microphone', async () => {
+  const p = page({ kept: new Map([['yoga2.media.wish.v1', 'on']]), native: { wifi: false, cloud: true } }); await settle(); assert.equal(p.mic.active, true);
+  const ask = (method, params = {}) => p.window.__yoga2Remote.handle({ method: 'POST', path: '/mcp', headers: {}, body: JSON.stringify({ jsonrpc: '2.0', id: 0, method, params }) });
+  for (const what of ['initialize', 'tools/list', 'server/discover', 'ping']) await ask(what); assert.equal(p.mic.active, true, 'nobody is there yet'); assert.equal(p.media.micWish, true);
+  await ask('tools/call', { name: 'is_speaking', arguments: {} }); assert.equal(p.mic.active, false);
+});
