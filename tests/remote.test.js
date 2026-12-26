@@ -39,6 +39,17 @@ test('issue 2271: every command in the list is done by something, and the guide 
   assert.equal(new Set(REMOTE_TOOLS.map(t => t.name)).size, REMOTE_TOOLS.length); for (const t of COACH_TOOLS) assert.ok(REMOTE_TOOLS.some(r => r.name === t.name), t.name);
 });
 
+test('issue 2562: an action is answered as soon as the app has it, not when it is done: only these wait, and the time limits are the line\'s', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] }); // no time goes by: whatever waits for some stays unanswered
+  const WAITS = ['wait_for', 'do_steps', 'restart_sound', 'screenshot', 'camera_picture', 'get_coach_file', 'add_coach_file', 'restore_coach'];
+  for (const tool of REMOTE_TOOLS.filter(x => !WAITS.includes(x.name))) for (const how of [{}, { hall: false, lesson: false }, { show: true }]) {
+    const args = {}; for (const key of tool.inputSchema.required || []) { const p = tool.inputSchema.properties[key]; args[key] = p.enum ? p.enum[0] : p.type === 'boolean' ? true : p.type === 'string' ? '好' : p.minimum ?? 1; }
+    let said = null; fake(how).commands.call(tool.name, args).then(r => { said = r; }); for (let i = 0; i < 20 && !said; i++) await null; assert.ok(said, `${tool.name} keeps the AI waiting`);
+  }
+  const { commands } = fake({}); let done = null; commands.call('do_steps', { steps: [{ name: 'get_state' }, { name: 'get_state' }] }).then(r => { done = r; }); for (let i = 0; i < 40; i++) await null; assert.equal(done?.ok, true, 'steps without a wait: at once');
+  done = null; commands.call('do_steps', { steps: [{ name: 'get_state', wait: 2 }, { name: 'get_state' }] }).then(r => { done = r; }); for (let i = 0; i < 40; i++) await null; assert.equal(done, null); t.mock.timers.tick(2000); for (let i = 0; i < 40; i++) await null; assert.equal(done?.ok, true, 'a wait that was asked for');
+});
+
 test('issues 2271, 2297: what stays closed is not in the list: turning the camera on, sending a report, deleting, uploading, the key', () => {
   assert.deepEqual(REMOTE_TOOLS.map(t => t.name).filter(n => /report/.test(n)), ['fill_report', 'get_report'], 'filled in and read; the press that makes it public is the person\'s');
   assert.deepEqual(REMOTE_TOOLS.map(t => t.name).filter(n => /send|submit|delete|remove|upload|key|remote|photo/.test(n)), ['ask_remove'], 'asked for only');
