@@ -14,7 +14,7 @@ import { createHeldShot, farFor, faceHigh, WHOLE, FAR } from './held-shot.js?v=0
 import { createPersonAdjust, REACH_TIMES } from './adjust.js?v=0.20.92';
 export { roundEyes, changeTo, seen, FLOOR } from './round-eyes.js?v=0.20.92';
 export { REACH_TIMES, createPersonAdjust } from './adjust.js?v=0.20.92';
-export { createAutoFraming, createAvatarEnvelope, safeStageInsets, steadyInsets, observeStageInsets, INSET_HOLD_MS } from './framing.js?v=0.20.92';
+export { createAutoFraming, createAvatarEnvelope, safeStageInsets, steadyInsets, observeStageInsets, INSET_HOLD_MS, LEAD } from './framing.js?v=0.20.92';
 
 // A wall nearer than the shot wants: the lens widens, as far as a field this wide (degrees, up and down; the lesson's 12° lens
 // widened to 0.22 of itself, framing.js had it), whatever the lens is: the town's 35° widens less.
