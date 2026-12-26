@@ -16,7 +16,7 @@ test('issue 2621: arms hanging or hands on the hips are not hands before the che
   const chest = arms(a => { a.arm = .5; a.forearm = -2.3; }), hang = arms(a => { a.arm = a.forearm = 7 * Math.PI / 180; });
   for (const [id, n] of [['reach', 0], ['alternate', 0], ['alternate', 1], ['y1-morning-sun', 0], ['y1-warrior-1', 0], ['y1-tree', 0]]) {
     for (const [name, options] of [['hanging', { change: hang }], ['on the hips', { move: hips }]]) { const r = full(id, options, n); assert.ok(isOff(r.worst), `${id} ${n} ${name}: told`); assert.equal(r.held, 0, `${id} ${n} ${name}`); assert.ok(digit(r) < 7, `${id} ${n} ${name}: ${digit(r)}`); }
-    if (id !== 'alternate') { const r = full(id, { change: chest }, n); assert.ok(!isOff(r.worst) && r.held > 1.5, `${id}: at the chest`); }
+    const at = id === 'alternate' ? arms((a, s) => { if (s === ['left', 'right'][n]) { a.arm = .5; a.forearm = -2.3; } }) : chest; const r = full(id, { change: at }, n); assert.ok(!isOff(r.worst) && r.held > 1.5, `${id} ${n}: at the chest: ${r.worst?.say}`);
   }
 });
 test('issue 2622: 向前馬步 and 戰士一式 with a step of 12 or 25 cm: told to step on, nothing held; seven tenths of her step, or all of it, is right', () => {

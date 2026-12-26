@@ -5,8 +5,8 @@
 // What is Yoga2's: the target is the coach's own pose at this moment (her bones, skeleton.js), not a drawing of a still
 // pose, and points are [x, y] in the camera picture (0…1, x to the picture's right, y down), as MediaPipe gives them.
 
-import { FOLD_ROOM, foldShort, warningOf } from './pose-body.js?v=0.20.95';
-import { offMat, seatUp, spokenCue } from './spoken-cue.js?v=0.20.95';
+import { FOLD_ROOM, foldShort, warningOf } from './pose-body.js?v=0.20.96';
+import { offMat, seatUp, spokenCue } from './spoken-cue.js?v=0.20.96';
 
 export const JOINTS = Object.freeze([
   { key: 'lsh', name: '左肩', a: 13, b: 11, c: 23, cue: '調整左手臂高度，讓上臂與軀幹夾角接近目標' },
@@ -183,8 +183,8 @@ const ARMS = new Set(['lsh', 'rsh', 'lel', 'rel', 'lwr', 'rwr']), HIPS = new Set
  *  The hip and the ankle on that leg move with it: SOFT_ALONG of the bend. */
 const TOWEL = 50, PAD = 24, SHIN = 22 /* degrees: 三角式 with the hand on the shin or a block */, LEANS = 12 /* degrees: her trunk leans to a side */, STRAIGHT_KNEE = 160, SOFT_KNEE = 15, FOLD_KNEE = 45, SOFT_ALONG = .65;
 /** Both hands before the chest (樹式, 戰士一式 for who has high blood pressure: 「雙手不要高舉，放胸前」): in front of it, and no lower than the elbows. Hanging arms are in front of the hips. */
-function handsAtChest(p) {
-  const t = torso(p), at = i => p[i] && Math.abs(p[i][0] - t.cx) < t.len * .45 && Math.abs(p[i][1] - t.cy) < t.len * .55 && (!p[i - 2] || p[i][1] < p[i - 2][1] + t.len * .1) && p[i][1] < t.cy + t.len * .25; return Boolean(t && at(15) && at(16));
+function handsAtChest(p, hands = [15, 16]) {
+  const t = torso(p), at = i => p[i] && Math.abs(p[i][0] - t.cx) < t.len * .45 && Math.abs(p[i][1] - t.cy) < t.len * .55 && (!p[i - 2] || p[i][1] < p[i - 2][1] + t.len * .1) && p[i][1] < t.cy + t.len * .25; return Boolean(t && hands.every(at));
 }
 /** 前臂外轉: her forearms point at the phone. The person's in the picture as long as the upper arm: they hang, or are out to the side. */
 const inFull = (p, j) => Boolean(p[j.a] && p[j.b] && p[j.c] && dist(p[j.b], p[j.c]) > dist(p[j.a], p[j.b]) * .7);
@@ -203,6 +203,8 @@ function roomFor(j, target, wider, propped = false) {
 function allowed(user, coach, target) {
   const out = new Set(), rest = (s, ...parts) => { for (const part of parts) out.add(s + part); };
   if (target?.handsAtChest && handsAtChest(user)) for (const s of 'lr') rest(s, 'sh', 'el', 'wr');
+  // 左右單手上舉: only the raised arm's hand goes to the chest, the other one hangs as hers does.
+  if (target?.handsAtChest) for (const [s, hand, up, down] of [['l', 15, [13, 11, 23], [14, 12, 24]], ['r', 16, [14, 12, 24], [13, 11, 23]]]) if (angle(coach, ...up) > 128 && angle(coach, ...down) < 45 && handsAtChest(user, [hand])) rest(s, 'sh', 'el', 'wr');
   if (target?.tree) {
     const [s, foot, stands, knee] = target.tree === 'left' ? ['l', 27, 28, 26] : ['r', 28, 27, 25];
     if (target.calf && user[foot] && user[stands] && user[knee]) { const up = (user[stands][1] - user[foot][1]) / (user[stands][1] - user[knee][1]); if (up > .25 && up < 1.05 /* on up to the knee, where its own warning begins */) rest(s, 'hip', 'knee'); }

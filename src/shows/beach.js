@@ -4,11 +4,11 @@
 // Ported from WangChengYeh/Avatar demo/beach.js @ fdd5300 (lines 50–52, 109–149, 161–177); the
 // timeline is in beach/timeline.js. Not ported: the swimsuit shader, lighting and close-up passes.
 // During the show the venue sits at its own coordinates (the controller's offset is undone here).
-import { bonesOf } from '../show-kit/bones.js?v=0.20.95';
+import { bonesOf } from '../show-kit/bones.js?v=0.20.96';
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
-import { dressTwin, TWINS } from '../show-kit/twin.js?v=0.20.95';
-import { V3, Q, rad, clamp, smooth, mix, X, Y, Z, axis, simOf, RALLY, CUT, END, POSE, blend, player, seg, es, rootAt, jumpAt, POINTS, CALL, SECONDS, CUTS, cutAt } from './beach/timeline.js?v=0.20.95';
+import { dressTwin, TWINS } from '../show-kit/twin.js?v=0.20.96';
+import { V3, Q, rad, clamp, smooth, mix, X, Y, Z, axis, simOf, RALLY, CUT, END, POSE, blend, player, seg, es, rootAt, jumpAt, POINTS, CALL, SECONDS, CUTS, cutAt } from './beach/timeline.js?v=0.20.96';
 
 const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }, std = (o) => new THREE.MeshStandardMaterial({ roughness: .9, ...o });
 
@@ -99,7 +99,7 @@ const SHOTS = [[0, (s) => ({ pos: [-7.5 + .75 * s, 3.4 - .25 * s, 10.5 - .5 * s]
         // Upright: the camera slides towards her (the rally's far side may leave the picture).
         if (aspect < 1) { const d = (A.x - c.look[0]) * .5; c.look = [c.look[0] + d, c.look[1], c.look[2]]; c.pos = [c.pos[0] + d * .6, c.pos[1], c.pos[2]]; }
         if (aspect < 1) { const h = 2 * Math.atan(Math.tan(rad(fov) / 2) * 16 / 9); fov = Math.min(80, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(h / 2) * .62 / aspect))); }
-        const n = POINTS.filter((p) => t > p + .2).length, board = smooth(7.6, 8.2, t) * smooth(52.6, 52.2, t) > .5 ? `教練 ${n}　：　0 分身` : '';
+        const n = POINTS.filter((p) => t > p + .2 && CUTS.some(([a, b]) => p >= a && p < b) /* only what was played here: the second rally is cut out, and the score went from 1 to 2 by itself (issue 2656) */).length, board = smooth(7.6, 8.2, t) * smooth(52.6, 52.2, t) > .5 ? `教練 ${n}　：　0 分身` : '';
         let caption = '';
         POINTS.forEach((p, i) => { const a = t - p - .25; if (a > 0 && a < 2) caption = CALL[i]; });
         if (t > 43.1 && t < 44.6) caption = '救到了！';

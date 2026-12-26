@@ -2,7 +2,7 @@
 // timeline only; the posing, holds and camera are in shows/wrestle.js. Ported from WangChengYeh/Avatar
 // demo/wrestle.js @ fdd5300, lines 40–98 (poses, the scripted match, hits, falls, holds), 121–122
 // (moments, the body's lag) and 156 (moves called). x, z on the ring, yaw (90 is +x), hip height when off the feet.
-import { fingers } from '../../show-kit/hands.js?v=0.20.95';
+import { fingers } from '../../show-kit/hands.js?v=0.20.96';
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, u) => a + (b - a) * u;
 const POST = 3.0, TOP = 1.25;
 const ease = (u) => u * u * (3 - 2 * u), fast = (u) => 1 - (1 - u) ** 3;
@@ -60,10 +60,10 @@ a(15.2, 'lie', { hip: .11 }); b(13.6, 'slam'); b(13.95, 'pin', { x: -.5, z: -.42
 a(15.8, 'sit', { hip: .2, yaw: 40 }); a(16.1, 'low', { x: -.95, yaw: 90 }); a(16.45, 'ready', { x: -.9 }); b(16.05, 'low', { x: .8, z: 0 }); b(16.4, 'ready', { x: 1.2 }); run(b, 16.5, 16.95, 1.2, .0, -90); b(17.05, 'lariat', { x: -.3, snap: 1 }); a(16.8, 'ready2'); a(16.98, 'low', { x: -.8, z: .45, snap: 1 }); a(17.2, 'low', { x: -.55 });       // 蹲過去
 b(17.3, 'runL', { x: -.95 }); b(17.6, 'ready', { x: -1.15, yaw: 90 }); la.yaw = 90; a(17.5, 'ready', { x: -.3, z: 0, yaw: -90 }); b(E.kick, 'ready'); a(E.kick, 'kick', { snap: 1, x: -.36 }); b(17.9, 'bent', { x: -1.2, snap: 1 }); a(18.05, 'ready', { x: -.55 }); a(18.35, 'hold', { x: -.62 }); b(18.35, 'bent', { x: -1.15, z: -.24 });
 a(18.6, 'hold'); b(18.6, 'bent'); a(18.95, 'arch', { x: -.6 }); b(18.82, 'up1', { x: -.95, hip: 1.35 }); b(19.08, 'up2', { x: -.55, hip: 2.02 }); a(19.22, 'arch', { x: -.58 }); b(19.28, 'up2', { x: -.42, hip: 2.0 }); a(19.45, 'back', { x: -.45, hip: .55 }); b(19.45, 'up3', { x: .35, hip: 1.2 }); a(E.plex, 'lie', { x: -.35, hip: .11 }); b(E.plex, 'lie2', { x: 1.3, z: -.3, hip: .11 });   // 後翻摔
-a(20.1, 'lie', { hip: .11 }); a(20.45, 'sit', { hip: .2 }); a(20.8, 'low', { yaw: -60 }); a(21.15, 'ready', { yaw: -40 }); b(21.19, 'lie2', { hip: .11 });
+a(20.1, 'lie', { hip: .11 }); a(20.45, 'sit', { hip: .2 }); a(20.8, 'low', { yaw: -60 }); a(21.15, 'ready', { yaw: -40 }); a(21.1999, 'ready'); b(21.1999, 'lie2', { hip: .11 }); // both stay until the cut: she flew to the corner in the picture before (issue 2656)
 // 角柱（切鏡頭：她站在角柱上，對手躺在前面）
 const C = POST - .2; la = { x: -C, z: -C, yaw: 45 }; a(21.2, 'crouch', { hip: 1.85 }); a(21.7, 'hype', { hip: TOP + .88 }); a(22.3, 'hype', { hip: TOP + .88 }); a(22.6, 'crouch', { hip: 1.8 }); a(22.8, 'splash', { hip: 2.45, x: -2.2, z: -2.2, snap: 1 }); a(23.1, 'splash', { hip: 1.75, x: -1.35, z: -1.35 }); a(E.splash, 'pin', { hip: .31, x: -.75, z: -.75 });
-lb = { x: -.75, z: -.75, yaw: 135 }; b(21.2, 'lie', { hip: .11 }); b(E.splash, 'lie', { hip: .11 }); b(E.splash + .08, 'kickout', { hip: .13, snap: 1 }); b(23.8, 'lie', { hip: .11 }); a(26.1, 'pin', { hip: .31 }); b(26.29, 'lie', { hip: .11 });
+lb = { x: -.75, z: -.75, yaw: 135 }; b(21.2, 'lie', { hip: .11 }); b(E.splash, 'lie', { hip: .11 }); b(E.splash + .08, 'kickout', { hip: .13, snap: 1 }); b(23.8, 'lie', { hip: .11 }); a(E.win - 1e-4, 'pin', { hip: .31 }); b(E.win - 1e-4, 'lie', { hip: .11 });
 la = { x: 0, z: .4, yaw: 0 }; a(E.win, 'hype'); a(31, 'hype'); lb = { x: 1.5, z: -1.3, yaw: 110 }; b(E.win, 'lie', { hip: .11 }); b(31, 'lie', { hip: .11 }); KA.sort((p, q) => p[0] - q[0]); KB.sort((p, q) => p[0] - q[0]);
 const HITS = [[E.lariat, 1.3], [E.drop, 1.5], [E.kick, 1]], FALLS = [6.42, 9.55, E.slam, E.plex, E.splash], HARD = [E.slam, E.plex, E.splash];
 // 手抓住對方：[從, 到, 誰的, 哪隻手, 抓誰的骨頭]
