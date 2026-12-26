@@ -101,7 +101,7 @@ const GROUPS = [
   ]],
   ['教練的模型（GLB）：下載、換上、退回', [
     ['get_coach_file', `下載現在教練的 GLB，分段給 base64。part 從 1 開始，回答的 of 是總共幾段（一段 ${PIECE} 個位元組）。檔案有好幾 MB，用程式拿，不要一段一段讀。`, takes({ part: { type: 'integer', minimum: 1, maximum: PARTS } }, [])],
-    ['add_coach_file', '換上一個教練的 GLB，只存在這支手機上，最多 30 MB。url：https 的檔案網址，App 自己去下載（那個網站要准許）；或用 data 分段送 base64，part 從 1 開始、of 是總共幾段，一段最多 30000 個位元組。App 會檢查骨架，不能用就說原因，教練不變。原來的教練留著，可以用 restore_coach 退回。', takes({ url: { type: 'string', maxLength: 2000 }, name: { type: 'string', maxLength: 80 }, data: { type: 'string', maxLength: 42000 }, part: { type: 'integer', minimum: 1, maximum: PARTS }, of: { type: 'integer', minimum: 1, maximum: PARTS } }, [])],
+    ['add_coach_file', '換上一個教練的 GLB，只存在這支手機上，最多 30 MB。用 data 分段送 base64：part 從 1 開始、of 是總共幾段，一段最多 30000 個位元組。測試版也可以改給 url：https 的檔案網址，App 自己去下載（那個網站要准許）；商店版不從網址下載。App 會檢查骨架，不能用就說原因，教練不變。原來的教練留著，可以用 restore_coach 退回。', takes({ url: { type: 'string', maxLength: 2000 }, name: { type: 'string', maxLength: 80 }, data: { type: 'string', maxLength: 42000 }, part: { type: 'integer', minimum: 1, maximum: PARTS }, of: { type: 'integer', minimum: 1, maximum: PARTS } }, [])],
     ['restore_coach', '退回教練：previous 是上一個，luna 是 App 自己的 Luna。被換下來的留著一個。', takes({ to: { type: 'string', enum: ['previous', 'luna'] } })],
   ]],
   ['小鎮和關卡', [
