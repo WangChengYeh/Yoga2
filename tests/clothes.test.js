@@ -24,7 +24,7 @@ test('a garment covers at least what the coaches came in, whatever its file says
   const top = fitted('top', { hem: .9, neck: .8, sleeve: -1 }), low = fitted('bottom', { waist: 0, length: .05 });
   assert.equal(top.hem, AT_LEAST.top.hem); assert.equal(top.neck, AT_LEAST.top.neck); assert.equal(low.waist, AT_LEAST.bottom.waist); assert.equal(low.length, AT_LEAST.bottom.length);
 });
-test('top and trousers are changed each for itself, kept, and put on when that coach comes next', async () => {
+test('issue 2477: top and trousers are changed each for itself, kept, and put on when that coach comes next', async () => {
   const a = make(), [top] = a.clothes.all('top'), [low] = a.clothes.all('bottom'); await a.clothes.arrive({}); assert.deepEqual(a.did, []);
   assert.equal(await a.clothes.wear('top', top.id), true); assert.equal(await a.clothes.wear('bottom', low.id), true); assert.deepEqual(JSON.parse(a.storage.data[CLOTHES_KEY]), { by: { Luna: { top: top.id, bottom: low.id } } });
   const b = make({ storage: a.storage }); await b.clothes.arrive({}); assert.deepEqual(b.did.sort(), [`bottom ${low.id}`, `top ${top.id}`]);
