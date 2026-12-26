@@ -1,7 +1,7 @@
 // The bottom bar's hint place (bars.hint, index.js; issue 656: it was a display file of its own that looked its
 // elements up itself). 4 Hz display state, independent of rendering, pose inference and speech.
-import { frontOf } from '../display/front.js?v=0.20.95';
-import { createBars } from './index.js?v=0.20.95';
+import { frontOf } from '../display/front.js?v=0.20.107';
+import { createBars } from './index.js?v=0.20.107';
 /** How long the coach's answer stays on the hint line (#1585: in full screen nothing else showed it). */
 export const COACH_LINE_MS = 8000;
 /** #1575 (App Store 1.4.1): on the screen before a lesson starts, with who should ask first. The bottom line is what the app's full screen shows,
@@ -49,7 +49,7 @@ export function coachPages(text='',room=COACH_PAGE_CHARS){
  if(cur.trim())out.push(cur.trim());
  return out;
 }
-export function setupHintDisplay({getCoachLine=()=>'' /* #1585: what the coach just said or answered (voice-panel.js), shown on this line for COACH_LINE_MS */,getCoachLines=()=>0 /* how many she has said: the same words again are news too */,getEffort=()=>'' /* 現在用力 (#1498, coach/body/effort.js) */,document,getHint,getWent=()=>null /* how the move went, as she comes out of it (pose-panel.js) */,getFrame,isPlaying,isCameraActive,isReady=()=>true /* the loading card is gone: the line is seen */,now=()=>performance.now(),setTimer=(fn,ms)=>setTimeout(fn,ms),clearTimer=id=>clearTimeout(id),onEvent=()=>{},getInterval=()=>250}){
+export function setupHintDisplay({getCoachLine=()=>'' /* #1585: what the coach just said or answered (voice-panel.js), shown on this line for COACH_LINE_MS */,getCoachLines=()=>0 /* how many she has said: the same words again are news too */,getEffort=()=>'' /* 現在用力 (#1498, coach/body/effort.js) */,document,getHint,getWent=()=>null /* how the move went, as she comes out of it (pose-panel.js) */,getFrame,isPlaying,isCameraActive,noCamera=()=>false /* there is none: it is not asked for */,isReady=()=>true /* the loading card is gone: the line is seen */,now=()=>performance.now(),setTimer=(fn,ms)=>setTimeout(fn,ms),clearTimer=id=>clearTimeout(id),onEvent=()=>{},getInterval=()=>250}){
  const place=createBars(document).hint,box=place.box(),text=place.message(),values=place.values();
  let timer=null,stopped=false,lastPaint=-Infinity,identity=null,lastMessage='',lastValues='',lastKind='',started=now(),lastSaid=String(getCoachLine()||''),lastLines=getCoachLines(),saidAt=-Infinity; // the line already there at the start is not news
  let began=-Infinity,ran=false,moved=-Infinity,index=null,local=0; // when the course last began from its start; when a movement did (the next one, one asked for, 再一次)
@@ -61,7 +61,7 @@ export function setupHintDisplay({getCoachLine=()=>'' /* #1585: what the coach j
   if(paged?.key!==key){let until=0;const pages=coachPages(said,room).map(p=>[p,until+=Math.max(COACH_PAGE_LEAST_MS,p.length*COACH_CHAR_MS)]);if(pages.length)pages.at(-1)[1]=Math.max(until,COACH_LINE_MS);paged={key,pages};}
   const n=paged.pages.findIndex(([,until])=>now()-at<until);return n<0?null:{n,text:paged.pages[n][0]};
  }
- const turn={text:'',until:-1,numbers:false,set:-1,told:new Map(),step:'',lesson:'',went:''}; // whose turn it is on the second line, and when each text was last there
+ const turn={text:'',from:0,until:-1,numbers:false,set:-1,told:new Map(),ms:LESSON_TURN_MS /* how long this turn is */,round:false /* the first round of this movement is over */,step:'',lesson:'',went:''}; // whose turn it is on the second line, and when each text was last there
  let messageAt=0,lastShown='',safeAt=null; // safeAt: since when the safety line is seen before a lesson
  function pageOf(message,ms,once=false /* why the camera does not open: told once, its last page stays */){
   const across=roomOf(text),lines=parseInt(globalThis.getComputedStyle?.(text)?.webkitLineClamp,10)||2;
@@ -93,20 +93,23 @@ export function setupHintDisplay({getCoachLine=()=>'' /* #1585: what the coach j
   const l=frame.lesson,named=(name,words)=>!words?[]:fits(`${name}：${words}`)?[`${name}：${words}`]:sentences(words).flatMap(w=>fits(`${name}：${w}`)?[w]:cut(w,Math.max(4,Math.floor(across)-name.length-1))).map(w=>`${name}：${w}`);
   const effort=String(getEffort()||''),{who,how:well}=parted(l.caution),efforts=(fits(effort)?[effort]:effort.split('　').flatMap(e=>{const [name,words]=e.split('：');return !words||fits(e)?[e]:words.split('、').flatMap(w=>named(name,w));})),
    /* 深蹲 was over before its breath had come, and in 13 lessons 「現在用力」 came after the first hold: they come right behind whom it may hurt, how it is done well after them */
-   parts=!frame.complete&&playing?[...who.flatMap(c=>named('注意事項',c)),...named('呼吸',l.breath),...efforts,...well.flatMap(c=>named('注意事項',c)),...named('口令',hint&&message!==frame.cue&&frame.cue),...named('口令',l.poseCue&&l.poseCue!==message&&l.poseCue),l.hold?`建議保持：${l.hold} 秒`:'',...named('主要訓練',l.muscle),!isCameraActive()?(fits('開啟相機後可觀察你的動作')?'開啟相機後可觀察你的動作':'開啟相機可觀察動作'):'' /* a turn of its own: behind the cue it cut the cue off */].filter(Boolean):[];
+   parts=!frame.complete&&playing?[...who.flatMap(c=>named('注意事項',c)),...named('呼吸',l.breath),...efforts,...well.flatMap(c=>named('注意事項',c)),...named('口令',hint&&message!==frame.cue&&frame.cue),...named('口令',l.poseCue&&l.poseCue!==message&&l.poseCue),l.hold?`建議保持：${l.hold} 秒`:'',...named('主要訓練',l.muscle),!isCameraActive()&&!noCamera()?(fits('開啟相機後可觀察你的動作')?'開啟相機後可觀察你的動作':'開啟相機可觀察動作'):'' /* a turn of its own: behind the cue it cut the cue off */].filter(Boolean):[];
+  // Where the first hold is over before 5 s a line would have shown all of these once (站姿上舉: at 10 s, 「現在用力」 came at 15), the first round gives each as long as its words take to read, and the numbers wait for it.
+  const due=frame.complete||!playing?[]:[...who.flatMap(c=>named('注意事項',c)),...named('呼吸',l.breath),...efforts.slice(0,1)],quick=due.length*LESSON_TURN_MS>((l.holds?.[0]?.[1]??Infinity)-(turn.lesson===l.id?Math.min(turn.from,frame.localTime):frame.localTime) /* a floor lesson after another is joined at its middle */)*1000&&!turn.round;
+  const turnMs=t=>quick&&due.includes(t)?Math.min(LESSON_TURN_MS,Math.max(COACH_PAGE_LEAST_MS,t.replace(/^[^：]*：/,'').length*COACH_CHAR_MS)):LESSON_TURN_MS;
   const metrics=!metric||fits(metric)?[metric]:metric.split(' · '),numbers=[hint?.tally,metric].filter(Boolean).join(' · '),ai=hint?.supplement?.message?`AI：${hint.supplement.message}`:'';
   // With the camera on the numbers stand on this line too, and on a phone 「注意事項」 was cut off after a few characters, every time. Where the two do not fit side by side they take turns.
   const beside=p=>[hint?.tally||'',p,metric,ai].filter(Boolean).join(' · '),tight=Boolean(numbers||ai)&&[...parts,turn.text,''].some(p=>!fits(beside(p)));
   const sets=!numbers?[]:fits(numbers)?[numbers]:[hint?.tally,...metrics].filter(Boolean),texts=tight?[...parts,...coachPages(ai,Math.min(LINE_CHARS,Math.floor(across)))]:parts;
   // A turn once begun is kept to its end. What there is to say changes several times a second (a muscle more, a hint gone, the numbers of a hold), and counting the turns off the clock put another text there each time: most stood under a second.
   const at=now(),step=`${l.id}:${frame.cue}`;
-  if(turn.step!==step){if(turn.lesson!==l.id){turn.told.clear();turn.until=-1;}else if(turn.text.startsWith('口令：')&&!texts.includes(turn.text))turn.until=-1;turn.step=step;turn.lesson=l.id;}
+  if(turn.step!==step){if(turn.lesson!==l.id){turn.told.clear();turn.round=false;turn.until=-1;}else if(turn.text.startsWith('口令：')&&!texts.includes(turn.text))turn.until=-1;if(turn.lesson!==l.id)turn.from=frame.localTime;turn.step=step;turn.lesson=l.id;}
   // How the move went comes at once, for one turn: a few seconds later the next one's cautions have the line.
-  const went=playing&&getWent(),how=went?went.find(fits)||went.at(-1):'';if(how&&turn.went!==l.id){turn.numbers=false;turn.until=at+LESSON_TURN_MS;turn.text=how;}else if(how&&turn.text.includes('做完：'))turn.text=how;turn.went=how?l.id:'';
-  if((!how||turn.text!==how)&&(!texts.length||(!texts.includes(turn.text)&&(!/^(現在用力|伸展|口令)：/.test(turn.text)||!fits(turn.text))))){if(!turn.numbers&&turn.until-at>LESSON_TURN_MS/2)turn.told.delete(turn.text); /* cut short before it could be read (「下一個動作」: she stands still to answer, a pause): it comes again, first */turn.until=-1;} // no longer so (the camera is on now), or the phone was turned
+  const went=playing&&getWent(),how=went?went.find(fits)||went.at(-1):'';if(how&&turn.went!==l.id){if(!turn.numbers&&turn.until-at>turn.ms/2)turn.told.delete(turn.text); /* cut short too: with no camera its line came 0.1 s after the first caution */turn.numbers=false;turn.ms=LESSON_TURN_MS;turn.until=at+turn.ms;turn.text=how;}else if(how&&turn.text.includes('做完：'))turn.text=how;turn.went=how?l.id:'';
+  if((!how||turn.text!==how)&&(!texts.length||(!texts.includes(turn.text)&&(!/^(現在用力|伸展|口令)：/.test(turn.text)||!fits(turn.text))))){if(!turn.numbers&&turn.until-at>turn.ms/2)turn.told.delete(turn.text); /* cut short before it could be read (「下一個動作」: she stands still to answer, a pause): it comes again, first */turn.until=-1;} // no longer so (the camera is on now), or the phone was turned
   if(turn.numbers?!(tight&&sets.length)||at>=turn.until:at>=turn.until){
-   if(!turn.numbers&&turn.text&&tight&&sets.length&&turn.until>=0){turn.numbers=true;turn.set=(turn.set+1)%sets.length;turn.until=at+NUMBERS_MS;}
-   else{turn.numbers=false;turn.text=texts.reduce((best,t)=>best===null||(turn.told.get(t)??-1)<(turn.told.get(best)??-1)?t:best,null)||'';turn.until=at+LESSON_TURN_MS;if(turn.text)turn.told.set(turn.text,at);}
+   if(!turn.numbers&&turn.text&&tight&&sets.length&&turn.until>=0&&!quick){turn.numbers=true;turn.set=(turn.set+1)%sets.length;turn.until=at+NUMBERS_MS;}
+   else{turn.numbers=false;turn.text=texts.reduce((best,t)=>best===null||(turn.told.get(t)??-1)<(turn.told.get(best)??-1)?t:best,null)||'';turn.ms=turnMs(turn.text);turn.until=at+turn.ms;if(turn.text)turn.told.set(turn.text,at);if(turn.text&&(turn.text===due.filter(Boolean).at(-1)||efforts.includes(turn.text)))turn.round=true; /* standing still before the start there is no text and no effort: that is no round */}
   }
   const detail=!tight?beside(turn.numbers?'':turn.text):turn.numbers||!turn.text?sets[turn.set%sets.length]||'':turn.text;
   if(message!==lastMessage){lastMessage=message;messageAt=at;counts.textUpdates++;onEvent('hint_displayed',{code:hint?.code||'course',kind});}

@@ -1,8 +1,8 @@
 // 流程層・關卡 (docs/MODULES.md): a show that asks (show-kit/play.js), played on the screen: the question, the person's
 // choice, the act, the yoga lesson in the middle and back, the ending. It owns where the game is; the rules are
 // show-kit/play-rules.js, the acting is the show's, the drawing is level-panel.js's and devices/bars'.
-import { named } from '../show-kit/name.js?v=0.20.95';
-import { begin, choose, choicesOf, scoreOf, badgesOf, restOf, warningOf } from '../show-kit/play-rules.js?v=0.20.95';
+import { named } from '../show-kit/name.js?v=0.20.107';
+import { begin, choose, choicesOf, scoreOf, badgesOf, restOf, warningOf } from '../show-kit/play-rules.js?v=0.20.107';
 
 // { level id: [endings seen] } and { level id: [badges won] }, on this device.
 const KEY = 'yoga2.endings.v1', BADGES = 'yoga2.badges.v1';
@@ -15,7 +15,8 @@ export const sayable = text => String(text).replace(/（[^）]*）|\([^)]*\)/g, 
  * more(): more of the story's lines are coming (each frame while one is told); speaking() → she is talking; hush(): she stops talking, and what was to be said is dropped; changed(): draw the bars again; lesson(): to the mat now, start() follows when she is back;
  * ended(): the Tour is at the ending and goes on. start(…, { tour }): tour() says each time whether the Tour plays it: stopped in the middle, the game is the person's.
  */
-export function createLevelGame({ stage, say: tellHer = () => {}, more = () => {}, speaking = () => false, hush = () => {}, changed = () => {}, lesson = () => {}, ended = () => {}, storage = null, onRuntime = () => {} }) {
+const ASKED_MS = 2500, READ_MS = 250; // a question stands at least so long in the Tour, and, with her voice off, a quarter of a second for each of its characters
+export function createLevelGame({ stage, say: tellHer = () => {}, more = () => {}, speaking = () => false, hush = () => {}, changed = () => {}, lesson = () => {}, ended = () => {}, storage = null, onRuntime = () => {}, now = () => performance.now() }) {
   const say = (text, how) => tellHer(named(text), how); // who the coach is now (show-kit/name.js)
   let play = null, id = null, state = null, busy = false, waiting = null, shown = false, tour = () => false, then = null /* what follows when her acts are done */, taught = false, opened = false, told = false, mood = '', fresh = [], read = null /* the question that was read out: the state it belongs to */;
   const kept = key => { try { return JSON.parse(storage?.getItem(key) || '{}') || {}; } catch { return {}; } };
@@ -46,7 +47,7 @@ export function createLevelGame({ stage, say: tellHer = () => {}, more = () => {
     return acts;
   }
   // What she does now, one after another: her act, a rest if she is worn out, the ending.
-  let acts = [];
+  let acts = [], asked = 0, heard = false;
   function nextAct() {
     const a = acts.shift(), her = stage(); if (!a || !her) { const next = then; busy = false; then = null; if (next) next(); else changed(); return; }
     busy = true; if (a.ending) keep(KEY, play.endings, [a.ending]);
@@ -104,10 +105,11 @@ export function createLevelGame({ stage, say: tellHer = () => {}, more = () => {
       if (!opened) { opened = true; if (play.opening && !busy) { acts = tale(play.opening, []); nextAct(); } }
       if (busy && stage().acting) more();
       if (busy && !stage().acting && (told || !speaking())) nextAct();
-      // The Tour walks on by itself: it takes the first thing there is, to the ending.
+      // The Tour walks on by itself: it asks, or the story makes no sense (「他拿刀去傷人怎麼辦？」), and takes the first thing there is, to the ending.
       else if (!busy && !waiting && tour()) {
         if (endingOf()) { tour = () => false; ended(); return; }
-        const c = this.view.options.find(o => !o.lacks && !o.lesson); if (c) this.choose(c.index); else ended();
+        const c = this.view.options.find(o => !o.lacks && !o.lesson); if (c && read !== state) { read = state; asked = now(); heard = false; voice(this.view.ask); changed(); return; }
+        if (c) { const speaks = speaking(); heard ||= speaks; if (speaks || now() - asked < (heard ? ASKED_MS : Math.max(ASKED_MS, READ_MS * this.view.ask.length))) return; } if (c) this.choose(c.index); else ended();
       } else if (!busy && !waiting && !toOpen() && !endingOf() && read !== state) readOut();
     },
   };

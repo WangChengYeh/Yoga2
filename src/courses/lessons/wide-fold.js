@@ -1,9 +1,9 @@
-import { lesson, ease, BASE, DOWN, symmetric } from '../kit.js?v=0.20.95';
-import { sourced } from '../references.js?v=0.20.95';
+import { lesson, ease, BASE, DOWN, symmetric } from '../kit.js?v=0.20.107';
+import { sourced } from '../references.js?v=0.20.107';
 
 // 訓練重點 PDF 直立組「兩腿水平拉筋」: 背打直、從髖關節前傾、不弓背. Feet wide, hinge from the hips
 // with a flat back, held 20 s.
-const OPEN = 4, DOWNTIME = 5, HOLD = 20, UPTIME = 5, CLOSE = 4, SPREAD = .44, FOLD = 1.5;
+const OPEN = 4, DOWNTIME = 5, HOLD = 20, UPTIME = 5, CLOSE = 4, SPREAD = .44, FOLD = 1.46;
 const at = [OPEN, OPEN + DOWNTIME, OPEN + DOWNTIME + HOLD, OPEN + DOWNTIME + HOLD + UPTIME];
 export default lesson({
   id: 'wide-fold', name: '兩腿水平拉筋', english: 'Wide-legged forward bend', duration: at[3] + CLOSE,
@@ -28,7 +28,7 @@ export default lesson({
   breath: '吸氣拉長背，吐氣從髖部往前彎',
   tip: '雙腳打開，背打直，從髖關節往前傾，不要弓背；不用摸到地板，有拉伸感就好。有疼痛就馬上停。',
   guidance: [
-    [0, '兩腿水平拉筋，雙腳打開。'],
+    [0, '雙腳打開；高血壓、骨鬆先諮詢。'],
     [OPEN, '背打直，從髖部往前傾。'],
     [at[1], '背平直，不要弓背。'],
     [at[1] + 10, '有拉伸感就好，不要硬撐。'],

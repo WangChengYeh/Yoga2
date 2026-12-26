@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { lessonCamera } from './helpers/lesson-camera.js';
 import { ALL_LESSONS } from '../src/coach/lesson/course.js';
+import { bodyMetrics, Standing } from '../src/coach/watch/pose-body.js';
 import { awayOf, coachPointsOf, evaluate, faceLike, HOLD_AT, mirrorCoach, pointsOf } from '../src/coach/watch/pose-compare.js';
 import { bodyNow, evaluatePose } from '../src/coach/watch/pose-evaluation.js';
 
@@ -33,4 +34,26 @@ test('issue 1954: her own picture, read by the pose model, is right in every hol
     const j = judged(r), wrong = MISTAKES[r.lesson]?.[r.name], what = `${r.from} ${r.lesson} ${r.t} ${r.name}: ${j.status} ${j.said ?? j.message} ${Math.round(j.score)}`;
     if (wrong) { assert.match(j.said ?? '', wrong, what); if (NOT_HELD.has(r.name)) assert.ok(j.score < HOLD_AT, what); } else { assert.equal(j.status, 'matched', what); assert.ok(j.score >= HOLD_AT, what); }
   }
+});
+test('issue 2737: 樹式 with the lifted foot hidden against the thigh has a score, 貓式 with straight arms is not told of an elbow; an elbow really bent there is, and a foot out of the picture is no foot', () => {
+  const mine = readings.filter(r => r.from.startsWith('issue 2737')); assert.equal(mine.length, 7);
+  for (const r of mine) { const j = judged(r); assert.equal(j.status, 'matched', `${r.from} ${r.lesson}: ${j.said ?? j.message}`); }
+  const hidden = mine.filter(r => r.lesson === 'y1-tree' && Math.min(r.image[27][3], r.image[28][3]) < .3); assert.ok(hidden.length >= 2);
+  for (const r of hidden) { const foot = r.image[27][3] < r.image[28][3] ? 27 : 28, out = { ...r, image: { ...r.image, [foot]: [r.image[foot][0], 1.02, 0, r.image[foot][3]] } }; assert.notEqual(judged(out).status, 'matched', r.from); }
+  for (const r of mine.filter(x => x.lesson === 'y1-cat-cow')) { // the elbow pushed out: 20 degrees more bent than she reads
+    const [s, e, w] = [12, 14, 16].map(i => [r.image[i][0] * 1.5, r.image[i][1]]), at = p => { const a = [s[0] - p[0], s[1] - p[1]], b = [w[0] - p[0], w[1] - p[1]]; return Math.acos((a[0] * b[0] + a[1] * b[1]) / Math.hypot(...a) / Math.hypot(...b)) * 180 / Math.PI; };
+    const mid = [(s[0] + w[0]) / 2, (s[1] + w[1]) / 2], from = at(e); let k = 1, p = e; while (at(p) > from - 20) { k += .02; p = [mid[0] + (e[0] - mid[0]) * k, mid[1] + (e[1] - mid[1]) * k]; }
+    const j = judged({ ...r, image: { ...r.image, 14: [p[0] / 1.5, p[1], r.image[14][2], r.image[14][3]] } }); assert.match(j.said ?? '', /手肘伸直/, `${r.from}: ${at(p)}`);
+  }
+});
+test('issue 2737: 扭轉 from a phone a little to the side: an elbow half hidden by her turned trunk is no reason for no score, no arm is compared there; a knee not seen is', () => {
+  const r = readings.find(x => x.from === '2737 twist yaw 12'); assert.ok(r.image[14][3] < .65); assert.equal(judged(r).status, 'matched');
+  assert.notEqual(judged({ ...r, image: { ...r.image, 26: [...r.image[26].slice(0, 3), .4] } }).status, 'matched');
+});
+test('issue 2150: in a twist one shoulder read nearer, with the head and chest to the front, is no turn; the head turned with it is, and so is a phone to one side learned as such', () => {
+  const at = (nose, tilt) => { const p = Array.from({ length: 33 }, () => ({ x: .5, y: .5, z: 0, visibility: .99 })); p[0] = { ...p[0], x: .5 + nose, y: .2 }; p[11] = { ...p[11], x: .6, y: .3, z: tilt }; p[12] = { ...p[12], x: .4, y: .3, z: -tilt }; for (const [i, x, y] of [[23, .56, .55], [24, .44, .55], [25, .56, .75], [26, .44, .75], [27, .56, .95], [28, .44, .95]]) p[i] = { ...p[i], x, y }; return p; };
+  const twist = (points, standing = null, way = 46) => bodyMetrics(null, { points, standing, target: { twist: way, knee: null, fold: null } }).twist;
+  assert.ok(twist(at(0, .1)) < 1); assert.ok(twist(at(.06, .1)) > 30); assert.ok(twist(at(0, -.1), null, -46) > -1); assert.ok(twist(at(-.06, -.1), null, -46) < -30);
+  const aside = new Standing(), still = { knee: null, frontKnee: null, fold: null, twist: null }; for (let i = 0; i < 9; i++) aside.see(at(.02, .02), 1, still);
+  assert.ok(Math.abs(aside.nose - 16) < 1); assert.ok(twist(at(.02, .1), aside) < 1, 'the phone to one side is no turn'); assert.ok(twist(at(.08, .1), aside) > 25);
 });

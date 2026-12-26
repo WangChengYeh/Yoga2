@@ -14,7 +14,7 @@ test('issue 2585: down to the mat, through every pose and up again her feet, the
     const v = new THREE.Vector3(), z = (n) => bones[n].getWorldPosition(v).z, half = .825, back = pose.matBack();
     for (const l of Object.values(ALL_LESSONS)) if (l.side) {
       const range = {}, see = (n) => { const r = range[n] ??= [Infinity, -Infinity], at = z(n); r[0] = Math.min(r[0], at); r[1] = Math.max(r[1], at); }, [on, out] = [l.holds[0][0], l.holds.at(-1)[1]];
-      for (let t = on - 11; t < out + 6; t += t < on + 1 || t > out - 1 ? .1 : 2) {
+      for (let t = on - 20; t < out + 6; t += t < on + 1 || t > out - 1 ? .1 : 2) {
         const m = motionAt(l.id, t); pose(t, l.id, m); model.updateMatrixWorld(true); const down = m.floor?.on || 0;
         if (down < 1) see('LeftToeBase'); else for (const n of ['LeftHand', 'RightHand']) see(n);
         if (down >= 1) for (const n of ['LeftHandMiddle3', 'LeftToeBase']) if (bones[n]) assert.ok(Math.abs(z(n) + back) < half + .02, `${file} ${l.id} ${t.toFixed(1)}s: ${n} ${((Math.abs(z(n) + back) - half) * 100).toFixed(1)} cm off the mat`);

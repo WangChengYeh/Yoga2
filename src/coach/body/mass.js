@@ -1,10 +1,12 @@
 // Her weight and what of her can rest on the floor (地心引力 #1496, 身體模擬器 #1498). One table, one owner: the rig keeps her
 // weight over what touches the floor with it (rig.js settle), the gravity check checks every pose with it
 // (tests/helpers/gravity.js), and the body simulator shares her weight among the parts on the floor with it (simulator.js).
-// Shares of body mass at the middle of each part, [from joint, to joint (null: at the joint), share]; roughly de Leva 1996.
-export const BODY_MASS = Object.freeze([['Head', null, .08], ['Spine2', 'Neck', .16], ['Spine', 'Spine2', .14], ['Hips', 'Spine', .14],
-  ...['Left', 'Right'].flatMap((s) => [[`${s}UpLeg`, `${s}Leg`, .1], [`${s}Leg`, `${s}Foot`, .045], [`${s}Foot`, `${s}ToeBase`, .015],
-    [`${s}Arm`, `${s}ForeArm`, .028], [`${s}ForeArm`, `${s}Hand`, .016], [`${s}Hand`, `${s}HandMiddle1`, .006]])].map(Object.freeze));
+// [from joint, to joint (null: at the joint), share of her body, how far along its middle of mass lies]: the women's numbers of de Leva 1996
+// (J Biomech 29(9), "Adjustments to Zatsiorsky-Seluyanov's segment inertia parameters", the women's table), which add up to 1. The trunk's three parts there end at
+// the breastbone's tip and the navel, where the rig has no bone: each of hers is taken half way along the nearest bones.
+export const BODY_MASS = Object.freeze([['Head', null, .0668, 0], ['Spine2', 'Neck', .1545, .5], ['Spine', 'Spine2', .1465, .5], ['Hips', 'Spine', .1247, .5],
+  ...['Left', 'Right'].flatMap((s) => [[`${s}UpLeg`, `${s}Leg`, .1478, .361], [`${s}Leg`, `${s}Foot`, .0481, .435], [`${s}Foot`, `${s}ToeBase`, .0129, .4],
+    [`${s}Arm`, `${s}ForeArm`, .0255, .575], [`${s}ForeArm`, `${s}Hand`, .0138, .456], [`${s}Hand`, `${s}HandMiddle1`, .0056, .747]])].map(Object.freeze));
 // What can bear weight, and how far the flesh under its joint reaches down (m). A part within TOUCH of the floor rests on it;
 // her weight may lie EDGE beyond them, seen from above (the size of a hand or foot).
 export const CONTACT = Object.freeze({ LeftHand: .025, RightHand: .025, LeftHandMiddle1: .015, RightHandMiddle1: .015, LeftLeg: .05, RightLeg: .05,
@@ -36,7 +38,9 @@ const HEEL_UP = .1; // m, the ankle over the toes' joint: standing flat it is 4 
 export function restOf(name, flesh, pos, skin, floor) {
   const s = SKIN.includes(name) ? skin?.(name) : null; if (s) return { p: s, h: s[1] - floor };
   const p = pos(name); let low = LIMB_SKIN.includes(name) ? skin?.(name) : null;
-  // A foot with its heel up stands on its toes: under the ball the skin bends with them and reaches no lower (向前馬步's back foot, #2060).
+  // A paw has no fingers of its own (阿橘): its palm's skin goes on under where they would begin, and it stands on that too, not on the wrist alone.
+  if (!low && name.endsWith('HandMiddle1')) low = skin?.(name.replace('Middle1', '')) || null;
+  // A foot with its heel up stands on its toes: under the ball the skin bends with them and reaches no lower (弓箭步's back foot, #2060).
   if (low && name.endsWith('Foot')) { const toe = name.replace('Foot', 'ToeBase'), under = skin(toe); if (under && under[1] > low[1] && p[1] - pos(toe)[1] > HEEL_UP) low = under; }
   return { p, h: (low ? low[1] : p[1] - flesh) - floor };
 }

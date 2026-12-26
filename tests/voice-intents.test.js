@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { alarming, howTheyAre, requestOf, classifyUtterance, respondToUtterance } from '../src/coach/talk/voice-intents.js';
+import { alarming, howTheyAre, wellAgain, requestOf, classifyUtterance, respondToUtterance } from '../src/coach/talk/voice-intents.js';
 import { reducePlayback } from '../src/coach/lesson/course.js';
 const state = (extra={}) => ({ready:true,time:25,playing:true,speed:1,...extra});
 const respond = (text,current=state(),extra={}) => respondToUtterance(text,{state:current,now:1000,...extra});
@@ -235,6 +235,41 @@ test('issue 2640: whoever leaves is waited for; 「我回來了」, 「好」 an
 });
 test('issue 2639: what is answered to 「你不舒服嗎？」', () => {
   for (const t of ['有', '對', '有點', '有一點', '很不舒服', '嗯']) assert.equal(howTheyAre(t), 'yes', t);
-  for (const t of ['沒事了', '沒事', '不痛了', '我很好', '沒有', '還好']) assert.equal(howTheyAre(t), 'no', t);
+  for (const t of ['沒事了', '沒事', '不痛了', '我很好', '沒有', '還好', '沒事沒事', '沒事，謝謝', '還好還好', '沒事沒事啦']) assert.equal(howTheyAre(t), 'no', t);
   for (const t of ['繼續', '我膝蓋痛', '今天天氣很好', '有人來了']) assert.equal(howTheyAre(t), null, t);
+});
+
+test('issue 2150: a call for help, an earthquake or a fire, no air, no sight, and a goodbye stop the lesson', () => {
+  const said = t => respondToUtterance(t, { state: { ready: true, playing: true, time: 5, speed: 1 } });
+  for (const t of ['幫幫我', '誰來幫我', '我需要幫忙', '快來幫我', '我看不見了']) { assert.equal(said(t).action?.type, 'pause', t); assert.match(said(t).reply, /你不舒服嗎/, t); }
+  for (const t of ['地震了', '失火了', '有地震']) { assert.equal(said(t).action?.type, 'pause', t); assert.match(said(t).reply, /注意安全/, t); }
+  assert.match(said('我吸不到空氣').reply, /不要再練/); for (const t of ['再見', '我離開一下', '今天就到這裡']) assert.equal(classifyUtterance(t), 'pause', t);
+  for (const t of ['幫我換下一個動作', '幫我', '你可以幫我看姿勢嗎', '需要幫忙嗎', '地震的時候怎麼辦', '看不見你', '我看不清楚']) assert.notEqual(classifyUtterance(t), 'pause', t);
+});
+test('issue 2150: 「沒事了」, 「不痛了」 and 「好多了」 go on with a lesson that stands still, however long after her question; while it plays they are talk', () => {
+  const at = playing => ({ state: { ready: true, playing, time: 5, speed: 1 } });
+  for (const t of ['沒事', '沒事了', '我沒事了', '不痛了', '膝蓋不痛了', '不暈了', '好多了', '我現在好多了', '沒事沒事', '沒事了謝謝']) { assert.equal(wellAgain(t), true, t); assert.equal(respondToUtterance(t, at(false)).action?.type, 'play', t); assert.equal(respondToUtterance(t, at(true)).action, null, t); }
+  for (const t of ['還是很痛', '不痛', '沒事做', '好多人', '膝蓋不痛但是腰好痛']) assert.equal(wellAgain(t), false, t);
+});
+test('issue 2612: what people in Taiwan do say in the middle of it stops the lesson; what only sounds like it does not', () => {
+  for (const t of ['我要裂掉了', '我會被用斷啦', '人家破皮了', '我不能講話了', '蠻喘的，不太好呼吸', '整個呼吸不順暢', '沒辦法繼續了，這樣做起來太吃力了', '我沒有辦法蹲太久，對不起', '哦不行', '老師我死了', '我已經快要感覺不到自己的腿', '現在手沒有力', '我現在手快不行了', '教練，我要抽筋了', '腿在發抖', '我下不去，好痛']) assert.equal(classifyUtterance(t), 'pause', t);
+  for (const t of ['手機快不行了', '這樣有沒有力', '沒辦法繼續嗎', '怎麼呼吸比較順', '她的手為什麼沒有力', '好累喔', '太硬了', '呼吸順暢嗎']) assert.notEqual(classifyUtterance(t), t === '好累喔' ? '' : 'pause', t);
+});
+test('issue 2150: her name, or a cry, before the words changes nothing: 「老師我不行了」「教練地震了」 stop, 「老師，沒事了」 goes on; what is said of her does not', () => {
+  for (const t of ['老師我不行了', 'Luna，我撐不住了', '天啊我受不了了', '媽呀受不了了', '老師快幫我', '教練我看不見了']) assert.match(respondToUtterance(t, { state: { ready: true, playing: true, time: 5, speed: 1 } }).reply, /你不舒服嗎/, t);
+  assert.match(respondToUtterance('教練地震了', { state: { ready: true, playing: true, time: 5, speed: 1 } }).reply, /注意安全/);
+  for (const t of ['老師，沒事了', '教練我好多了', 'Luna不痛了']) assert.equal(respondToUtterance(t, { state: { ready: true, playing: false, time: 5, speed: 1 } }).action?.type, 'play', t); assert.equal(howTheyAre('老師，沒事'), 'no');
+  for (const t of ['教練動不了', '教練怪怪的', '老師看不到你', '老師好', '天啊']) assert.notEqual(classifyUtterance(t), 'pause', t); assert.equal(wellAgain('老師好'), false);
+});
+test('issue 2150: her name first, and then 「我回來了」, 「好」 or a worry about the own body: heard as without it', () => {
+  for (const t of ['老師，我回來了', 'Luna，好', '教練，可以', 'Luna，來吧']) assert.equal(respondToUtterance(t, { state: { ready: true, playing: false, time: 5, speed: 1 } }).action?.type, 'play', t);
+  for (const t of ['老師好', '我媽回來了']) assert.equal(respondToUtterance(t, { state: { ready: true, playing: false, time: 5, speed: 1 } }).action, null, t);
+  for (const t of ['老師，我的腳好酸', '哎呀，我膝蓋卡卡的', 'Luna，我的腰好緊']) assert.equal(alarming(t), true, t); for (const t of ['老師的手好美', '老師，我腳踩好了嗎']) assert.equal(alarming(t), false, t);
+});
+
+test('issue 2150: who says 「我懷孕了」 or 「高血壓可以做嗎」 is told what this movement\'s own caution says of it, and that it can be left out', () => {
+  const say = (t, time) => respondToUtterance(t, { state: { ready: true, playing: true, time, speed: 1 } });
+  assert.match(say('高血壓可以做嗎', 5).reply, /高血壓：手放胸前.*先問醫師.*「跳過」/); assert.match(say('誰不能做', 5).reply, /肩頸傷/); assert.match(say('我懷孕了', 5).reply, /沒有特別寫到.*先問醫師/); assert.match(say('要注意什麼', 5).reply, /要小心：.*高血壓/);
+  assert.equal(say('我懷孕了，肚子好痛', 5).action?.type, 'pause'); assert.equal(say('我膝蓋不好可以做嗎', 5).intent, 'caution'); assert.equal(say('膝蓋痛', 5).action?.type, 'pause');
+  for (const t of ['高血壓可以練什麼', '今天天氣很好', '我沒有高血壓', '背不好看', '我懷孕了，先跳過']) assert.notEqual(say(t, 5).intent, 'caution', t);
 });

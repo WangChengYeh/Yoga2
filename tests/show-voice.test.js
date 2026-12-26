@@ -73,3 +73,23 @@ test('issue 2150: a choice named to refuse it or to ask about it is not chosen; 
   for (const [list, said] of [[coaches, '不要換阿橘'], [coaches, '不要阿中'], [coaches, '阿橘是誰'], [pets, '不要放走寵物 1'], [pets, '別放走寵物 1'], [pets, '不要柴犬']]) assert.equal(choiceSaid(said, list), null, said);
   for (const [list, said, want] of [[coaches, '換阿橘', 2], [pets, '放走寵物 1', 0], [wallet, '我選擇還給他', 0], [wallet, '那就還給他吧', 0], [wallet, '好，還給他', 0], [wallet, '那不還', 1]]) assert.equal(choiceSaid(said, list)?.index, want, said);
 });
+test('issue 2150: a choice said with her name before it is the choice', async () => {
+  const { choiceSaid } = await import('../src/coach/talk/coach-tools.js'), options = [{ text: '阿中' }, { text: 'Luna' }, { text: '阿橘' }]; for (const [t, want] of [['教練，第一個', '阿中'], ['老師，第三個', '阿橘'], ['Luna，換阿橘', '阿橘'], ['Luna', 'Luna'], ['老師', undefined]]) assert.equal(choiceSaid(t, options)?.text, want, t);
+});
+test('issue 2150: where a name is a choice, it is one with 吧 or 好了 behind it too', async () => {
+  const { choiceSaid } = await import('../src/coach/talk/coach-tools.js'), options = [{ text: '阿中' }, { text: 'Luna' }, { text: '阿橘' }];
+  for (const [t, want] of [['Luna吧', 'Luna'], ['Luna好了', 'Luna'], ['Luna就好', 'Luna'], ['Luna，阿中', '阿中'], ['Luna，第三個', '阿橘'], ['不要Luna', undefined]]) assert.equal(choiceSaid(t, options)?.text, want, t);
+});
+test('issue 2150: a show that stands still goes on with 「我回來了」; one that plays is told nothing', async () => {
+  const { createShowSaid, SHOW_PAUSE } = await import('../src/flow/show-said.js'), pause = { reasons: [SHOW_PAUSE], release(r) { this.reasons = this.reasons.filter(x => x !== r); } };
+  const said = createShowSaid({ phase: () => 'show', player: {}, photo: {}, game: () => ({}), pause, dispatch() {}, render() {} }); assert.equal(said('show_back'), '好，繼續。'); assert.deepEqual(pause.reasons, []); assert.equal(said('show_back'), null);
+  assert.equal(parseShowPhrase('老師，繼續')?.name, 'show_resume');
+});
+
+test('issue 2150: a yes or a no to 「你還嗎？」 is a choice, and so are the words of a choice with some left out; a plain 「我不行了」 is none', async () => {
+  const { choiceSaid } = await import('../src/coach/talk/coach-tools.js'), knife = [{ text: '還給他，欠的要還' }, { text: '不還，太危險了' }], brave = [{ text: '算，堅持就是勇敢' }, { text: '不算，亂衝不是勇敢' }], first = [{ text: '🧘 先做瑜伽暖身' }, { text: '直接聽故事' }];
+  for (const t of ['不行', '不會', '不要', '不行，太危險了', '不可以還']) assert.equal(choiceSaid(t, knife), knife[1], t); for (const t of ['要', '還']) assert.equal(choiceSaid(t, knife), knife[0], t);
+  for (const t of ['我不行了', '好', '我好累']) assert.equal(choiceSaid(t, knife), null, t); assert.equal(choiceSaid('是', brave), brave[0]); assert.equal(choiceSaid('不是', brave), brave[1]);
+  assert.equal(choiceSaid('先暖身', first), first[0]); assert.equal(choiceSaid('不行', first), null, 'no yes or no asked');
+  const pet = [{ text: '我的寵物' }, { text: '不帶寵物' }], end = [{ text: '不逃走' }, { text: '飲下毒芹' }]; assert.equal(choiceSaid('帶寵物', pet), null, 'the opposite'); assert.equal(choiceSaid('不帶寵物', pet), pet[1]); assert.equal(choiceSaid('要', end), null); assert.equal(choiceSaid('不要逃走', end), end[0]);
+});

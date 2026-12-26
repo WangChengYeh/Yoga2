@@ -90,10 +90,19 @@ test('issue 2604: up from a fold, her arms out after it: the camera goes back on
 });
 test('issue 2604: her pose a moment ahead is only looked at: she is as she was after it', async () => {
  const {coachMotionAt}=await import('../src/coach/lesson/course.js'),model=await loadCharacter(),pose=prepareStandingCoach(model),all=()=>{const out=[];model.updateMatrixWorld(true);model.traverse(o=>{if(o.isBone)out.push(...o.matrixWorld.elements);});return out;};
- for(const [id,t,later] of [['y1-fold',30,36],['y1-cobra',12,16],['y1-cobra',16,20],['reach',2,5]]){pose(t,id,coachMotionAt(id,t));pose.ahead(later,id,coachMotionAt(id,later),()=>0);pose(t,id,coachMotionAt(id,t));const was=all();let there;pose.ahead(later,id,coachMotionAt(id,later),()=>{there=all();});const is=all();
+ for(const [id,t,later] of [['y1-fold',30,36],['y1-cobra',12,16],['y1-cobra',20,24],['y1-cobra',24,28],['reach',2,5]]){pose(t,id,coachMotionAt(id,t));pose.ahead(later,id,coachMotionAt(id,later),()=>0);pose(t,id,coachMotionAt(id,t));const was=all();let there;pose.ahead(later,id,coachMotionAt(id,later),()=>{there=all();});const is=all();
   assert.ok(Math.max(...was.map((v,i)=>Math.abs(v-is[i])))<1e-6,`${id} ${t}`);assert.ok(Math.max(...was.map((v,i)=>Math.abs(v-there[i])))>.05,`${id}: another pose was looked at`);}
 });
 test('issue 2150: the marks under her feet are there from the glide to the mat on, as the lesson\'s camera has left room for them: she and the room hopped in the lesson\'s first frame',()=>{
  const app=readFileSync(new URL('../src/app.js',import.meta.url),'utf8'),line=/const inLesson=([\s\S]*?),warning=/.exec(app)[1],at=(source,phase,shows,time=5)=>Function('state','stageCamera','levels','COURSE_DURATION',`return Boolean(${line})`)({ready:true,time},{source},phase?{state:{phase},drivesCoach:()=>shows}:null,100);
  assert.equal(at('lesson'),true);assert.equal(at('lesson','lesson',false),true);assert.equal(at('show','lesson',false),true,'the glide');assert.equal(at('show','show',true),false);assert.equal(at('map'),false);assert.equal(at('map','town',false),false);assert.equal(at('show','lesson',false,0),false);
+});
+// The boxes are those measured on the OnePlus on its side (792 × 360).
+test('issue 2745: on a phone on its side the hello leaves her the height of the picture, and the picture begins at the top',()=>{
+ const css=readFileSync(new URL('../src/style.css',import.meta.url),'utf8');
+ assert.match(css,/@media\(orientation:landscape\) and \(max-height:560px\)\{\.coach-hello\{left:max\(12px[^}]*transform:none/);
+ assert.doesNotMatch(css,/\(orientation:landscape\)\{\.studio:has\(\.camera-debug-visible:not\(\[hidden\]\)\) #viewport\{top:/);
+ const box=(left,top,right,bottom)=>({left,top,right,bottom,width:right-left,height:bottom-top}),free=(view,hello)=>{const i=safeStageInsets(view,[hello,box(540,12,780,56)]);return view.height-i.top-i.bottom;};
+ const before=free(box(0,48,594,272),box(320,203,472,252)),now=free(box(0,0,594,272),box(40,226,171,260));
+ assert.ok(now>before*1.4,`${before} → ${now} px for her`);
 });

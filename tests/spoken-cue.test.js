@@ -42,7 +42,7 @@ test('issue 1445: what her own words allow is not put right: soft knees in a fol
   for (const l of Object.values(ALL_LESSONS)) if (/twist/.test(l.id)) for (const [a, b] of l.holds) assert.equal(hears(l.id, { t: (a + b) / 2, change: m => ({ ...m, twist: m.twist * .5 }) }), null, `${l.id}, half her turn`);
 });
 
-test('issue 1445: 向前馬步 a little too shallow: the knee, never the front foot toward the middle', () => {
+test('issue 1445: 弓箭步 a little too shallow: the knee, never the front foot toward the middle', () => {
   for (const [a, b] of ALL_LESSONS.lunge.holds) assert.match(hears('lunge', { t: (a + b) / 2, change: m => ({ ...m, lunge: { ...m.lunge, stride: m.lunge.stride * .85 } }) }) ?? '膝彎一點', /膝彎一點|髖再彎一點/);
 });
 

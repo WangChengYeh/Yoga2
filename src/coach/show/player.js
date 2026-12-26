@@ -1,19 +1,19 @@
 // 教練層・表演 (docs/MODULES.md): one show playing. The rig takes the coach, the show's shots take the stage camera,
 // its music goes to the sound-out device, its subtitle to the display's bottom bar. It knows nothing about levels:
 // the flow (play-levels.js) tells it which show and venue, and asks whether it is over.
-import { createArrival, BODY_MS } from './arrive.js?v=0.20.95';
-import { named } from '../../show-kit/name.js?v=0.20.95';
-import { reducedMotion } from '../../devices/display/motion.js?v=0.20.95';
+import { createArrival, BODY_MS } from './arrive.js?v=0.20.107';
+import { named } from '../../show-kit/name.js?v=0.20.107';
+import { reducedMotion } from '../../devices/display/motion.js?v=0.20.107';
 import * as THREE from 'three';
-import { seesHer, HER, lineIsClear, solids } from '../../show-kit/sight.js?v=0.20.95';
-import { followHalves } from '../lesson/rig.js?v=0.20.95';
-import { createShowRig } from './show-rig.js?v=0.20.95';
-import { showDistance, SHOW_MAX_SPAN, EYES_OVER_HEAD, CROWN_OVER_HEAD, leastShift } from '../../devices/stage-camera/index.js?v=0.20.95';
-import { onDocument } from '../../devices/touch/index.js?v=0.20.95';
-import { versioned } from '../../versioned.js?v=0.20.95';
-import { fromPack } from '../../show-kit/packed.js?v=0.20.95';
-import { createSlots } from '../../devices/bars/index.js?v=0.20.95';
-import { createWalkAside, reach } from './walk-aside.js?v=0.20.95';
+import { seesHer, HER, lineIsClear, solids } from '../../show-kit/sight.js?v=0.20.107';
+import { followHalves } from '../lesson/rig.js?v=0.20.107';
+import { createShowRig } from './show-rig.js?v=0.20.107';
+import { showDistance, SHOW_MAX_SPAN, EYES_OVER_HEAD, CROWN_OVER_HEAD, leastShift } from '../../devices/stage-camera/index.js?v=0.20.107';
+import { onDocument } from '../../devices/touch/index.js?v=0.20.107';
+import { versioned } from '../../versioned.js?v=0.20.107';
+import { fromPack } from '../../show-kit/packed.js?v=0.20.107';
+import { createSlots } from '../../devices/bars/index.js?v=0.20.107';
+import { createWalkAside, reach } from './walk-aside.js?v=0.20.107';
 
 // A show with sound waits for a tap when there has been none since the page loaded (issue 337): the
 // phone plays no sound before one. Web Audio already running, or any tap before, and it starts at once.
@@ -341,7 +341,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     stop() {
       // Left while the camera still glides to the mat: the glide and the mat are where they were going, now. The glide went on in
       // the town, over the town's lens, and the lens it was at then was kept as the yoga hall's.
-      if (settle) { this.endGlide(); stageCamera.shift(); stageCamera.magnify = 1; } turning = null; arriveOff(); arriving = null; if (unroll) { unroll.start = -Infinity; unrollStep(); }
+      this.dropGlide(); turning = null; arriveOff(); arriving = null; if (unroll) { unroll.start = -Infinity; unrollStep(); }
       if (!playing) return;
       const { rig, player, camera: was, audio, listening } = playing;
       aside?.cancel(); aside = null;
@@ -448,6 +448,8 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     step() { glideOn(); settleStep(); unrollStep(); },
     get turnLeft() { return turnLeft(); }, arrive, arriveOff,
     // The person touched the camera (2026-12-19: the person can always move it): the glide is done at once, theirs from there.
+    /** She is taken elsewhere on the way: to its end, and the camera's own lens and middle back, before the next place sets its own. */
+    dropGlide() { if (settle) { this.endGlide(); stageCamera.shift(); stageCamera.magnify = 1; } },
     endGlide() { if (settle) { settle.start = -Infinity; settleStep(); } },
 
     // Everything is paused (pause.js, issue 578): the show stands still where it is, its music too.

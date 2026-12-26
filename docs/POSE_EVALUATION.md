@@ -22,7 +22,7 @@ the top bar while the camera is on:
   while another coach teaches, `luna-frame.js` (her joints and outermost skin, made by `scripts/luna-frame.mjs`) does the lesson unseen. Arms
   between hers and those of the coach on the screen are right too: 阿橘's go round his big head, and the person copies what they see (issue 2099). Each joint starts at 100 and loses 1.7 for
   every degree off; the joints seen are averaged. The whole may be at most 30 above the worst shoulder, elbow, hip or
-  knee, so one of those far off is never 「很接近」. The whole body's part (the step, the turn, how far down) has no such room: the whole is at most that part's own score, and while it is told at most 69 (`NOT_GREEN`: 6 of 9; the big number is green from 7). While a warning on what can hurt holds (below), the whole is at most 49 (`WHOLE_OFF`), 4 of 9: never green.
+  knee, so one of those far off is never 「很接近」. The whole body's part (the step, the turn, how far down) has no such room: the whole is at most that part's own score, and while it is told at most 69 (`NOT_GREEN`: 6 of 9; the big number is green from 7). While a warning on what can hurt holds (below), the whole is at most 35 (`DANGER`), 3 of 9: the big number is red (4 to 6 is yellow), because from two metres its colour is all that is read.
   With the coach's upper arm level and her forearm up (仙人掌), a forearm that hangs or points ahead is at least 45° off, though the elbow's angle is the same (`raisedFore`). That 0–100 (「吻合 N%」 on the line under the camera) becomes 0–9.
   It always has a number (the person, 2026-12-12: 「像教練的值不能是 - 要有值」) and compares
   only what is in the picture; what is not seen is 在鏡頭's job (「沒看到的部分算'在鏡頭'」). Nobody in view is 0.
@@ -46,7 +46,7 @@ Course packs (src/courses/README.md 課程包) add standing poses that a flat fr
 | `fold` | 3D: the angle between the torso and the legs (a standing body reads 14–17°, taken off) | the hips more than 16° short; a lesson without `anyDepth` has 25° more room (`FOLD_ROOM`) |
 | `knee`, `shin` (squat) | picture: how much shorter the legs are than when this person stands | under about 44 % of her depth (37 % where the words say 「減少深度」) |
 | `lunge` | 3D front knee, and the front foot nearer and lower in the picture; the other foot in front is no bend. With the phone on the floor both feet are as low in the picture: then the 3D alone says which is in front, 25 cm at least | the front knee under about 37 % of her bend, and always under about 33° (`STEP_LEAST`): a step of 25 cm is standing. Her bend counts her back knee going down too (`lungeThigh`) |
-| `twist` | picture: how far the nose is over the shoulders, and which shoulder is nearer, + to the person's left | under about a quarter of her turn, or the other way |
+| `twist` | picture: how far the nose is over the shoulders, and which shoulder is nearer, + to the person's left; in a twist no more than the nose's own share, since arms held toward the phone make one shoulder read nearer on a chest that never turned | under about a quarter of her turn, or the other way |
 
 The 3D joints cannot be used for more than that: from in front they read a 46° turn as 5°, and a squat three quarters down
 as a slight bend. `Standing` (pose-body.js) keeps how this person looks standing to this phone — leg height and turn — while
@@ -68,7 +68,7 @@ the lesson asks nothing of legs or chest, so long legs or a phone to one side ar
 - 「不要舉過頭」 (站姿上舉伸展, 左右單手上舉, 晨光山式): an arm anywhere from about level (60° from the body) up where hers is overhead is right too (`underHead`); bent or hanging is still told.
 - In a fold the arms are not compared (they hang, or rest on the legs or the floor), and in an `anyDepth` lesson the hips go by the 3D fold, not by the flat picture (in the deep fold too, when the knees are hidden).
 - A folded or squatting person is about half as tall in the same place: the "too small" gate is 0.2 of the picture for them, 0.35 standing.
-- Floor lessons, filmed from the side, use none of these, only what their own words allow (`floorBody`): the cobra's chest a fifth as high as hers, bent knees in the downward dog, a towel in the child's pose. Whoever is not down on the mat yet is told only how to get there.
+- Floor lessons, filmed from the side, use none of these, only what their own words allow (`floorBody`): the cobra's chest anywhere from about 6 cm off the mat to her high one, whichever she shows, bent knees in the downward dog, a towel in the child's pose. Whoever is not down on the mat yet is told only how to get there.
 - While the body bends forward, turns, or the hands point at the camera, the flat-picture arm, elbow, side-bend and arm-symmetry checks rest, and the 0–9 match uses these measures instead.
 - The framing gate does not ask a bent person to face the phone because their torso looks short (`bent`), and a turned person is judged by hip width (`turned`).
 - Without 3D joints only the fold rests and the lunge goes by the feet in the picture; the squat, the twist and the warnings are read from the picture.
@@ -115,7 +115,7 @@ The seconds held (「保持 N 秒」, `pose-compare.js`) are real seconds, count
 
 ## Acceptance and remaining work
 
-Automated evidence uses synthetic source landmarks with known course targets and controlled deviations, not simulated device acceptance. Tests cover every lesson's holds (each lesson file's `observe`), mirrors, aspect ratios, elbow/elevation/asymmetry/side errors, confidence gates, correction clearing, hysteresis, staleness/duplicates, panel lifecycle and repeated retarget cycles. Existing voice/course tests remain required.
+Automated evidence uses synthetic source landmarks with known course targets and controlled deviations, not simulated device acceptance. Tests cover every lesson's holds (against the coach's own pose; the lesson files' old `observe` is not run in a lesson), mirrors, aspect ratios, elbow/elevation/asymmetry/side errors, confidence gates, correction clearing, hysteresis, staleness/duplicates, panel lifecycle and repeated retarget cycles. Existing voice/course tests remain required.
 
 Still open:
 
@@ -124,7 +124,7 @@ Still open:
 
 ### The trunk falling forward in lunges, warriors and the triangle: measured, no reminder
 
-Nothing is said when the trunk leans forward in 向前馬步, 戰士一式, 戰士二式 or 三角式. From the front a lean toward the phone changes the
+Nothing is said when the trunk leans forward in 弓箭步, 戰士一式, 戰士二式 or 三角式. From the front a lean toward the phone changes the
 picture's shoulder and hip points very little, so it has to be read from the model's depth (world points 11, 12, 23, 24).
 Measured on pictures of Luna drawn by the app and read by the pose model:
 

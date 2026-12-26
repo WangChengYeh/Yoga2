@@ -1,8 +1,8 @@
-import { lifeAt } from './life.js?v=0.20.95';
+import { lifeAt } from './life.js?v=0.20.107';
 import * as THREE from 'three';
-import { motionAt } from './course.js?v=0.20.95';
-import { FLOOR_BEND } from '../../courses/kit.js?v=0.20.95';
-import { createDancePose } from './dance-pose.js?v=0.20.95';
+import { motionAt } from './course.js?v=0.20.107';
+import { FLOOR_BEND } from '../../courses/kit.js?v=0.20.107';
+import { createDancePose } from './dance-pose.js?v=0.20.107';
 
 // Normalize the actual asset's forward direction before framing it. A camera
 // on +Z must see the face even when an imported GLB uses another forward axis.
@@ -16,8 +16,8 @@ export const TURN_OUT_LUNGE = .8;
 // The hip hinge keeps a straight back up to here (半前彎 is 92°); a deeper fold rounds and hangs (rig, fold).
 export const FOLD_FLAT = THREE.MathUtils.degToRad(100);
 // Her weight (地心引力, #1496): one table, src/coach/body/mass.js.
-export { BODY_MASS } from '../body/mass.js?v=0.20.95';
-import { BODY_MASS, SKIN, SKIN_MARK, skinLow, LIMB_SKIN } from '../body/mass.js?v=0.20.95';
+export { BODY_MASS } from '../body/mass.js?v=0.20.107';
+import { BODY_MASS, SKIN, SKIN_MARK, skinLow, LIMB_SKIN } from '../body/mass.js?v=0.20.107';
 export function prepareStandingCoach(model, {boneMap={},life=null}={}) {
   const bones = [];
   model.traverse((object) => {
@@ -697,11 +697,11 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
   // over what touches the floor falls. Going down to the floor or up into 下犬式 she was a stiff board on her toes, the
   // rest in the air. So, as gravity would, she tips over the contact nearest her weight, a degree at a time, until her
   // weight is over her contacts or another part lands (then that part rests on the floor, not in it).
-  const massBones = BODY_MASS.map(([a, b, m]) => [find(a), b && find(b), m]);
+  const massBones = BODY_MASS.map(([a, b, m, along]) => [find(a), b && find(b), m, along]);
   const HANDS_NEAR = .2, FOOT_STARTS = .03, GRAVITY_TOUCH = .03, GRAVITY_EDGE = .03, FOOT_LEAVES = .1, GRAVITY_TIP = 25, weight = new THREE.Vector3(), pivot = new THREE.Vector3(), turnQ = new THREE.Quaternion();
   function massCentre() {
     let total = 0; weight.set(0, 0, 0);
-    for (const [a, b, m] of massBones) { if (!a) continue; a.getWorldPosition(origin); if (b) origin.add(b.getWorldPosition(end)).multiplyScalar(.5); weight.addScaledVector(origin, m); total += m; }
+    for (const [a, b, m, along] of massBones) { if (!a) continue; a.getWorldPosition(origin); if (b) origin.lerp(b.getWorldPosition(end), along); weight.addScaledVector(origin, m); total += m; }
     return weight.multiplyScalar(1 / total);
   }
   function settle(parts, floorY, fwd, axis, onFeet) {
@@ -1290,7 +1290,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
       const moved = new THREE.Vector3(); let lowNow = Infinity, lowRest = Infinity;
       legs.forEach(({ foot }, i) => { foot.getWorldPosition(nowFoot); moved.add(nowFoot).sub(restFeet[i].at); lowNow = Math.min(lowNow, nowFoot.y); lowRest = Math.min(lowRest, restFeet[i].at.y); });
       moved.multiplyScalar(1 / legs.length); moved.y = lowNow - lowRest;
-      // Nor a toe through the floor (向前馬步's back toes, heel lifted, went 1.6 cm in: 地心引力, #1496).
+      // Nor a toe through the floor (弓箭步's back toes, heel lifted, went 1.6 cm in: 地心引力, #1496).
       legs.forEach(({ toe }, i) => { if (!toe) return; toe.getWorldPosition(nowFoot); moved.y = Math.min(moved.y, nowFoot.y - restFeet[i].toe); });
       if (hips?.parent) { hips.getWorldPosition(origin); origin.sub(moved); hips.position.copy(hips.parent.worldToLocal(origin)); hips.updateWorldMatrix(false, true); }
     }

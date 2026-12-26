@@ -49,3 +49,11 @@ test('issue 1876: a way out cut off in its dark by a newer step is ended by that
   assert.equal(way.out, true); way.end(); assert.equal(way.out, false); assert.equal(way.begin(undefined), null, 'a new one has no level of the old');
   assert.match(readFileSync('src/flow/play-levels.js', 'utf8'), /if \(before\.phase !== 'map' \|\| way\.out\)/);
 });
+
+test('issue 1877: the lesson over while the camera still glides to the mat (its end pulled to at once, a slow phone): the result has its own lens and keeps it, and the hall its own after', async () => {
+  const coach = her(), t = levelFlow({ show: standing(), getCoach: () => coach, practiceView: () => front, venue: () => ({ default: { build: async () => ({ ...wall, group: new THREE.Group() }) } }) }); try {
+    await showOn(t); t.flow.dispatch({ type: 'skip' }); assert.equal(t.flow.state.phase, 'lesson'); t.step(.05); assert.ok(t.camera.fov > 20, `on its way (${t.camera.fov})`);
+    t.flow.dispatch({ type: 'lesson-done' }); assert.equal(t.flow.state.phase, 'result'); for (let i = 0; i < 30; i++) { t.step(.05); await settle(20); } assert.equal(t.camera.fov, 35, 'the result\'s lens');
+    t.flow.dispatch({ type: 'map' }); assert.ok(await t.until(() => t.flow.state.phase === 'map' && t.play.active() && !t.flow.leaving())); assert.equal(t.camera.fov, 35, 'the town\'s'); await t.until(() => false, 700); t.flow.dispatch({ type: 'go', id: 'hall-1' }); assert.ok(Math.abs(t.camera.fov - 12) < 1e-6, `the hall's: ${t.camera.fov}`);
+  } finally { t.end(); }
+});

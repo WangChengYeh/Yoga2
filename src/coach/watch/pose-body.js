@@ -3,7 +3,7 @@
 // the hips, x toward the person's left, y down, z away from the camera). The target comes from the same pose numbers the coach follows
 // (motion), so any course in a pack gets these checks without writing anything more.
 // Only "not far enough" is said, never "go deeper than you are"; the tolerances are wide.
-import { seenHidden } from './seen.js?v=0.20.95';
+import { seenHidden } from './seen.js?v=0.20.107';
 const deg = 180 / Math.PI;
 const sub = (a, b) => [a.x - b.x, a.y - b.y, a.z - b.z];
 const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2 });
@@ -36,13 +36,13 @@ export function floorBody(lesson) {
   const says = lesson?.caution || '', target = { lower: /降低高度/.test(says), kneesBend: /背打直優先於腿伸直/.test(says), padded: /大腿和小腿之間墊/.test(says) };
   return Object.values(target).some(Boolean) ? { target, metrics: null } : null;
 }
-/** Joints (landmarks) that her own pose hides behind the body or the arms: 前彎 the legs, and the arms with the hands on the shins or the mat behind the head, 手後背接觸 the arms, 前後站 the leg behind (the other one when that foot is in front), 樹式 the lifted foot (whichever it is), 嬰兒式 the
+/** Joints (landmarks) that her own pose hides behind the body or the arms: 前彎 the legs, and the arms with the hands on the shins or the mat behind the head, 手後背接觸 and 扭轉 the arms, 前後站 the leg behind (the other one when that foot is in front), 樹式 the lifted foot (whichever it is), 嬰兒式 the
  *  folded legs. They count as seen when the model places them in the picture at all (seen.js `seenHidden`). */
 const ARMS = [13, 14, 15, 16, 17, 18, 19, 20, 21, 22];
 export function hiddenIn(target) {
   const leg = side => (side === 'left' ? [25, 27, 31] : [26, 28, 32]);
   if (target?.fold != null) return new Set([...leg('left'), ...leg('right'), ...ARMS]);
-  if (target?.behind) return new Set(ARMS); // the hands
+  if (target?.behind || target?.twist != null) return new Set(ARMS); // the hands; a turned trunk hides an elbow, and in a twist no arm is compared (pose-compare.js)
   if (target?.padded || target?.tree) return new Set([...leg('left'), ...leg('right')]);
   if (target?.frontKnee && !target.frontKnee.wide) return new Set([...leg('left'), ...leg('right')]);
   return new Set([]);
@@ -95,10 +95,11 @@ const KNEES_IN = 20, FRONT_KNEE_IN = 20, FRONT_KNEE_IN_WIDE = 15, KNEE_ZONE = .1
 // With the sole against the leg the ankle is still this far to the side of that leg's knee (Luna .46); the ball of the foot is
 // this part of the way from the ankle to the toes.
 const SOLE = .45, BALL = .7;
+/** How far the nose has moved over the shoulders: the head's turn, + to the person's left. */
+export const noseOf = (points, aspect = 1) => (inView(points, 0, 11, 12) ? (points[0].x - (points[11].x + points[12].x) / 2) * aspect / spread(points, aspect) * 160 : null);
 /** The turn of the chest, + to the person's left: how far the nose has moved over the shoulders, and which shoulder is nearer. */
 export function turnOf(points, aspect = 1) {
-  if (!inView(points, 0, 11, 12)) return null;
-  const nose = (points[0].x - (points[11].x + points[12].x) / 2) * aspect / spread(points, aspect) * 160;
+  const nose = noseOf(points, aspect); if (nose === null) return null;
   const shoulders = Math.atan2(points[11].z - points[12].z, Math.abs(points[11].x - points[12].x)) * deg * .75;
   return (Math.max(-90, Math.min(90, nose)) + (Number.isFinite(shoulders) ? shoulders : nose)) / 2;
 }
@@ -127,21 +128,23 @@ export function bendOf(height, thigh, shin) {
  * are (long legs are not a straight knee) and how far the chest seems turned (a phone to one side is not a twist).
  */
 export class Standing {
-  constructor() { this.heights = []; this.turns = []; }
+  constructor() { this.heights = []; this.turns = []; this.noses = []; }
   #middle(list, unknown, low, high) { return list.length < 5 ? unknown : Math.max(low, Math.min(high, [...list].sort((a, b) => a - b)[list.length >> 1])); }
   get legs() { return this.#middle(this.heights, LEGS, 1.9, 3.1); }
   get turn() { return this.#middle(this.turns, 0, -35, 35); }
+  get nose() { return this.#middle(this.noses, 0, -35, 35); }
   see(points, aspect, target) {
     if (!target || target.knee !== null || target.frontKnee || target.fold !== null || target.twist !== null || target.tree || target.feetApart || !inView(points, 0, 11, 12, 23, 24, 25, 26, 27, 28)) return;
     const add = (list, value) => { if (!Number.isFinite(value)) return; list.push(value); if (list.length > 60) list.shift(); };
-    add(this.turns, turnOf(points, aspect)); add(this.heights, (legHeight(points, 23, 27, aspect) + legHeight(points, 24, 28, aspect)) / 2);
+    add(this.turns, turnOf(points, aspect)); add(this.noses, noseOf(points, aspect)); add(this.heights, (legHeight(points, 23, 27, aspect) + legHeight(points, 24, 28, aspect)) / 2);
   }
 }
 /** points: the picture's joints; standing: how this person looks standing (Standing); target: what the coach does now (bodyTarget). */
 export function bodyMetrics(world, { points = null, aspect = 1, standing = null, target = null } = {}) {
   const legs = standing?.legs ?? LEGS, out = {}, p = (i) => world[i], has = (...ids) => Array.isArray(world) && ids.every((i) => usable(world[i]));
   if (has(11, 12, 23, 24, 27, 28)) out.fold = Math.max(0, angle(sub(mid(p(11), p(12)), mid(p(23), p(24))), sub(mid(p(23), p(24)), mid(p(27), p(28)))) - UPRIGHT) * 1.1;
-  const turn = turnOf(points, aspect); if (turn !== null) out.twist = turn - (standing?.turn ?? 0);
+  // With both arms held toward a phone a little to one side one shoulder reads nearer, and a chest that never turned was praised as turned: in a twist it is no more than the head's own turn.
+  const turn = turnOf(points, aspect); if (turn !== null) { out.twist = turn - (standing?.turn ?? 0); if (target?.twist) { const way = Math.sign(target.twist); out.twist = way * Math.min(way * out.twist, way * (noseOf(points, aspect) - (standing?.nose ?? 0))); } }
   if (target?.knee !== null && target?.knee !== undefined && inView(points, 11, 12, 23, 24, 27, 28)) {
     const height = (legHeight(points, 23, 27, aspect) + legHeight(points, 24, 28, aspect)) / 2 / legs;
     out.knee = 180 - bendOf(height, target.thigh, target.shin);

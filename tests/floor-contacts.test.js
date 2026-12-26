@@ -16,11 +16,11 @@ import { coach, both, FLOOR, holdsRight } from './helpers/floor-contacts.js';
 const luna = await coach(), { model, pose, floor, heights } = luna;
 test('issue 1906: in every hold what should rest on the mat does, by her skin, and nothing is through it', () => {
   assert.deepEqual(holdsRight(luna, 1.5), []);
-  const lying = heights('y1-cobra', 17.5); for (const p of [...both('hand', 'thigh', 'foot', 'ball'), 'head', 'trunk']) assert.ok(lying[p] < 1.5, `眼鏡蛇式, lying down first: ${p} ${lying[p].toFixed(1)} cm over the mat`);
+  const lying = heights('y1-cobra', 25.5); for (const p of [...both('hand', 'thigh', 'foot', 'ball'), 'head', 'trunk']) assert.ok(lying[p] < 1.5, `眼鏡蛇式, lying down first: ${p} ${lying[p].toFixed(1)} cm over the mat`);
 });
 
 test('issue 1906: 嬰兒式: knees apart, the trunk between them, and she sits on her heels: her hips\' load goes down under her feet', () => {
-  pose(30, 'y1-child', ALL_LESSONS['y1-child'].motion(30)); model.updateMatrixWorld(true);
+  pose(34, 'y1-child', ALL_LESSONS['y1-child'].motion(34)); model.updateMatrixWorld(true);
   const at = stageBones(model, model), [hips, foot] = [at('Hips'), at('LeftFoot')], r = simulate(at, { floor }), load = r.contacts.find((c) => c.bone === 'Hips');
   assert.ok(at('LeftLeg')[0] - at('RightLeg')[0] > .5, `knees ${(at('LeftLeg')[0] - at('RightLeg')[0]).toFixed(2)} m apart`);
   assert.ok(Math.abs(hips[2] - foot[2]) < .1 && hips[1] - foot[1] < .2, 'her hips are over her heels');

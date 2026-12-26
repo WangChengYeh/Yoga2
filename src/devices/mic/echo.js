@@ -9,7 +9,7 @@ const letters=text=>String(text).replace(/[^\p{L}\p{N}]/gu,'').toLowerCase();
 export function toldToSay(line){
   const from=String(line).match(/(?:可以說|說(?=「))(.*)/su)?.[1];if(!from)return [];
   const quoted=[...from.matchAll(/「([^」]+)」/gu)].map(m=>m[1]);
-  return (quoted.length?quoted:from.split(/[：:、，,。；;]|或/u)).map(letters).filter(w=>w.length>1&&w.length<=8);
+  return (quoted.length?quoted:from.split(/[：:、，,。；;]|或/u)).map(letters).filter(w=>w.length>(quoted.length?0:1)&&w.length<=8); // in quotes one letter is a word too: 「對」
 }
 /** What the microphone hears this soon after her line, or that was first heard as a finished word this long after, can still be her voice (ms). */
 export const HER_TAIL=600, FINAL_LAG=1500;

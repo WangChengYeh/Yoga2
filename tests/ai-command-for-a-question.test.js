@@ -4,12 +4,12 @@ import assert from 'node:assert/strict';
 import { harness, ask } from './helpers/voice-panel.js';
 import { aiPickFor } from '../src/coach/talk/voice-controls.js';
 
-const said = async (pairs, app = true) => {
+const said = async (pairs, app = true, time = 0) => {
   let options, picks; const went = [], asked = []; const was = globalThis.__yoga2AIControl; globalThis.__yoga2AIControl = app;
   const ai = { phase: 'off', get ready() { return this.phase === 'ready'; }, enable() { this.phase = 'ready'; options.onState({ phase: 'ready', message: 'ready' }); }, disable() {}, command: async () => picks, ask: async text => { asked.push(text); return '睡前做嬰兒式，慢慢呼吸。'; } };
   const play = { active: () => false, inLevel: () => false, levels: () => [], setMode: on => { went.push(on); return '我們出去走走。'; } };
   const h = harness(o => { options = o; return ai; }, () => null, () => null, () => {}, { play }), out = [];
-  try { h.panel.enableAI(); for (const [text, pick] of pairs) { picks = pick; ask(h, text); await new Promise(r => setTimeout(r, 20)); out.push(h.spoken.at(-1)?.text); h.spoken.at(-1)?.onend?.(); } } finally { h.close(); globalThis.__yoga2AIControl = was; }
+  h.state.time = time; try { h.panel.enableAI(); for (const [text, pick] of pairs) { picks = pick; ask(h, text); await new Promise(r => setTimeout(r, 20)); out.push(h.spoken.at(-1)?.text); h.spoken.at(-1)?.onend?.(); } } finally { h.close(); globalThis.__yoga2AIControl = was; }
   return { went, asked, out };
 };
 
@@ -28,4 +28,14 @@ test('issue 2150: the web page too answers a question the AI took for a command,
   const { went, asked, out } = await said([['晚上睡不著適合練什麼瑜伽', '離開瑜伽館'], ['初學者適合練什麼', '基本課程一']], false);
   assert.deepEqual(went, []); assert.equal(asked.length, 2); for (const reply of out) assert.match(reply, /嬰兒式/);
   assert.match((await said([['有點悶想透透氣', '離開瑜伽館']], false)).out[0], /你是要「離開瑜伽館」嗎/);
+});
+
+test('issue 2150: in the apps 「不痛了」, 「沒事了」 and 「好」 after a stop go on with the lesson at once; none of them is a question for the AI', async () => {
+  const { asked, out } = await said([['開始', null], ['我膝蓋好痛', null], ['不痛了', null], ['停', null], ['沒事了', null], ['我累了', null], ['好', null]], true, 4);
+  assert.deepEqual(asked, []); for (const i of [2, 4, 6]) assert.match(out[i], /繼續帶練/, `${i}: ${out[i]}`);
+});
+
+test('issue 2150: whom a movement may hurt is answered from the lesson, with an AI too; and the AI is told the caution for what else is asked', async () => {
+  for (const app of [true, false]) { const { asked, out } = await said([['高血壓可以做嗎', null], ['我懷孕了', '離開瑜伽館'], ['誰不能做', null]], app, 5); assert.deepEqual(asked, []); for (const reply of out) assert.match(reply, /先問醫師.*「跳過」/); assert.match(out[0], /高血壓：手放胸前/); }
+  const { localAIMessages } = await import('../src/coach/talk/local-ai.js'); assert.match(localAIMessages('要注意什麼', { time: 5, playing: true, speed: 1 }).at(-1).content, /注意事項：.*高血壓/);
 });

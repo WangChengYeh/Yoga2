@@ -1,7 +1,9 @@
 // Runs dist/loop-qa.html in headless Chrome. One case:
 //   node scripts/run-loop-qa.mjs [--coach a.glb] [--model lite|full|heavy] [--yaw 15] [--dist 1] [--camh .25] [--w 480 --h 640] [--out dir]
 // All cases: node scripts/run-loop-qa.mjs --cases tests/loop-qa/cases.json [--only name,name] [--out test-results/loop-qa]
+// --wrong: her arms are put wrong, and it must fail. A coach who does not get through her own holds ends it with an error.
 // Run after `npm run build`, `node scripts/prepare-loop-qa.mjs` and, for full/heavy, `node scripts/prepare-pose-models.mjs`.
+import { failedHolds } from './loop-judge.mjs';
 import { closeWithTool } from './close-with-tool.mjs';
 import { freePort } from './chrome.mjs';
 import { createServer } from 'node:http';
@@ -35,6 +37,7 @@ async function runCase(c, out) {
   const query = new URLSearchParams();
   if (coach) query.set('coach', './qa-coach.glb'); if (model) query.set('model', './qa-pose.task');
   for (const key of ['course', 'yaw', 'dist', 'camh', 'w', 'h', 'step', 'speed', 'fps']) if (c[key] !== undefined) query.set(key, String(c[key]));
+  if (argv.includes('--wrong')) query.set('wrong', '1');
   const debug = await freePort();
   const chrome = spawn(chromePath, ['--headless=new', '--mute-audio', '--js-flags=--stack-size=500', `--user-data-dir=${resolve(out)}/.chrome`, ...(process.env.YOGA2_GPU ? ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), `--remote-debugging-port=${debug}`, 'about:blank'], { stdio: 'ignore' });
   closeWithTool(chrome);
@@ -81,6 +84,7 @@ for (const c of cases) {
   const started = Date.now(); process.stdout.write(`${c.name} … `);
   const { result, skipped } = await runCase(c, casesFile ? join(root, c.name) : root);
   if (skipped) { console.log(`skipped (${skipped})`); lines.push(`| ${c.name} | ${c.group || ''} | skipped: ${skipped} ||||`); continue; }
+  for (const f of failedHolds(result.samples)) { console.error(`\nFAIL ${c.name} ${f}`); process.exitCode = 1; }
   const s = summarize(result), lessons = lessonsOf(result), held = lessons.map(l => `${s[l].matched}/${s[l].held}`).join(' · ');
   const hints = lessons.map(l => s[l].hints.length ? `${l}: ${s[l].hints.join(', ')}` : '').filter(Boolean).join('; ') || '—';
   console.log(`${Math.round((Date.now() - started) / 1000)} s · held matched ${held} · hints ${hints} · points ${s.pointErr}%`);

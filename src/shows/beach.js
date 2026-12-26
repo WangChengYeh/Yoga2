@@ -4,11 +4,11 @@
 // Ported from WangChengYeh/Avatar demo/beach.js @ fdd5300 (lines 50–52, 109–149, 161–177); the
 // timeline is in beach/timeline.js. Not ported: the swimsuit shader, lighting and close-up passes.
 // During the show the venue sits at its own coordinates (the controller's offset is undone here).
-import { bonesOf } from '../show-kit/bones.js?v=0.20.95';
+import { bonesOf } from '../show-kit/bones.js?v=0.20.107';
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
-import { dressTwin, TWINS } from '../show-kit/twin.js?v=0.20.95';
-import { V3, Q, rad, clamp, smooth, mix, X, Y, Z, axis, simOf, RALLY, CUT, END, POSE, blend, player, seg, es, rootAt, jumpAt, POINTS, CALL, SECONDS, CUTS, cutAt } from './beach/timeline.js?v=0.20.95';
+import { dressTwin, TWINS } from '../show-kit/twin.js?v=0.20.107';
+import { V3, Q, rad, clamp, smooth, mix, X, Y, Z, axis, simOf, RALLY, CUT, END, POSE, blend, player, seg, es, rootAt, jumpAt, POINTS, CALL, SECONDS, CUTS, cutAt } from './beach/timeline.js?v=0.20.107';
 
 const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }, std = (o) => new THREE.MeshStandardMaterial({ roughness: .9, ...o });
 
@@ -74,7 +74,8 @@ const at = (P, dx, y, dz, ly, fov, dy = 0) => ({ pos: [P.x + dx, y, P.z + dz], l
 const SHOTS = [[0, (s) => ({ pos: [-7.5 + .75 * s, 3.4 - .25 * s, 10.5 - .5 * s], look: [-2 - .3 * s, 1.9 - .1 * s, -2], fov: 48 })], [4.0, (s) => at(A, 2.2 - .06 * s, 1.35, 1.5 - .05 * s, 1.13, 40)], [6.4, (s) => at(A, 1.0 - .03 * s, 1.5, .75, 1.46, 28)], [8.0, (s) => ({ pos: [-8.0, 1.9, 1.5], look: [0, 1.75, 0], fov: 44 })], [9.7, wide], [14.1, (s) => ({ pos: [-3.2 + .1 * s, 1.35, 4.1], look: [A.x * .6 - 1.1, 1.5, 0], fov: 44 })], [15.35, () => ({ pos: [1.5, 1.1, 3.0], look: [-.9, 1.85, 0], fov: 46 })], [16.15, wide], [17.0, (s) => at(A, .3, 1.3, 3.3 - .1 * s, 1.22, 40)],
   [20.2, (s) => ({ pos: [8.0, 1.9, 1.6], look: [0, 1.75, 0], fov: 44 })], [23.0, wide], [24.6, (s) => ({ pos: [-4.0 + .3 * s, 1.1, 3.9], look: [A.x * .7 - .6, 1.5, 0], fov: 44 })], [25.9, () => ({ pos: [1.7, .95, 2.8], look: [-.9, 1.85, 0], fov: 46 })], [26.55, (s) => ({ pos: [2.2, .8, 4.2], look: [3.9, .85 + .5 * s, .4], fov: 44 })], [27.7, wide], [31.2, (s) => ({ pos: [-3.6 + .5 * s, 1.2, 3.7], look: [-1.4, 1.6, 0], fov: 44 })], [32.6, (s) => ({ pos: [2.6, 1.5, 4.2], look: [.4, 1.5, -.2], fov: 46 })], [34.3, (s) => at(A, .4, 1.3, 2.7 - .08 * s, 1.3, 36)],
   [36.4, (s) => at(A, 1.6, 1.3, 1.9 - .1 * s, 1.2, 42)], [37.6, () => ({ pos: [-8.0, 1.9, 1.5], look: [0, 1.75, 0], fov: 44 })], [39.3, wide], [42.65, (s) => ({ pos: [-2.4, .75, 4.1], look: [-4.2, .9 + .3 * s, .5], fov: 46 })], [44.0, (s) => ({ pos: [-3.5 + .5 * s, 1.1, 3.8], look: [-1.8, 1.6, 0], fov: 46 })], [45.35, (s) => { const a = -1.0 + .30 * s; return { pos: [-1.0 + 2.9 * Math.sin(a), .9 + .12 * s, 2.9 * Math.cos(a)], look: [-.95, 1.72, 0], fov: 46 }; }], [48.35, (s) => ({ pos: [7.4, .5, 2.6], look: [2.5, 1.0, .3], fov: 50 })], [49.4, (s) => at(A, .4, 1.25, 3.2 - .12 * s, 1.25, 40)],
-  [END + 2.1, (s) => ({ pos: [-2.5 + .05 * s, 1.4, 8.6 - .06 * s], look: [-2.2, 1.15, 5.2], fov: 40 })], [56.4, (s) => ({ pos: [-2.2, 1.5 + .12 * s, 9.0 + .5 * s], look: [-2.2, 1.35 + .1 * s, 5.2], fov: 42 })]];
+  // The sunset, one shot: it stands till 56.4 and then draws back (another shot there lasted .4 s of the show, and the picture hopped).
+  [END + 2.1, (s0, s = Math.max(0, s0 + END + 2.1 - 56.4)) => ({ pos: [-2.2, 1.5 + .12 * s, 9.0 + .5 * s], look: [-2.2, 1.35 + .1 * s, 5.2], fov: 42 })]];
     const camAt = (t) => { let i = 0; while (i < SHOTS.length - 1 && t >= SHOTS[i + 1][0]) i++; return SHOTS[i][1](t - SHOTS[i][0]); };
 
     function effects(t) {
@@ -99,7 +100,7 @@ const SHOTS = [[0, (s) => ({ pos: [-7.5 + .75 * s, 3.4 - .25 * s, 10.5 - .5 * s]
         // Upright: the camera slides towards her (the rally's far side may leave the picture).
         if (aspect < 1) { const d = (A.x - c.look[0]) * .5; c.look = [c.look[0] + d, c.look[1], c.look[2]]; c.pos = [c.pos[0] + d * .6, c.pos[1], c.pos[2]]; }
         if (aspect < 1) { const h = 2 * Math.atan(Math.tan(rad(fov) / 2) * 16 / 9); fov = Math.min(80, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(h / 2) * .62 / aspect))); }
-        const n = POINTS.filter((p) => t > p + .2).length, board = smooth(7.6, 8.2, t) * smooth(52.6, 52.2, t) > .5 ? `教練 ${n}　：　0 分身` : '';
+        const n = POINTS.filter((p) => t > p + .2 && CUTS.some(([a, b]) => p >= a && p < b) /* only what was played here: the second rally is cut out, and the score went from 1 to 2 by itself (issue 2656) */).length, board = smooth(7.6, 8.2, t) * smooth(52.6, 52.2, t) > .5 ? `教練 ${n}　：　0 分身` : '';
         let caption = '';
         POINTS.forEach((p, i) => { const a = t - p - .25; if (a > 0 && a < 2) caption = CALL[i]; });
         if (t > 43.1 && t < 44.6) caption = '救到了！';

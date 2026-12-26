@@ -171,7 +171,7 @@ try {
   const H = `const L=window.__yoga2Levels,T=window.__yoga2Tools,sleep=ms=>new Promise(r=>setTimeout(r,ms));
     const until=async(f,ms)=>{const end=performance.now()+ms;while(performance.now()<end){if(f())return true;await sleep(200);}return f();};
     const shown=s=>{const e=document.querySelector(s);return !!e&&!e.hidden&&getComputedStyle(e).display!=='none';};
-    const bar=()=>shown('.stage-playback')||shown('.stage-hint');
+    const bar=()=>shown('.stage-playback')||shown('.stage-hint:not([data-kind="coach"])') /* what the coach says is there on the map too (issue 2642) */;
     const top=()=>document.getElementById('play-mode')?.textContent;
     const panel=()=>[...document.querySelectorAll('#level-panel [data-level-action]')].map(b=>b.textContent);
     const me=()=>({x:T.state.x,z:T.state.z});`;
@@ -1016,8 +1016,9 @@ try {
       // As long as the lesson says it is (「站姿前彎 · 03:03」) and 90 s more (issue 388: 240 s cut a 3-minute lesson off).
       const mmss=/(\\d+):(\\d\\d)/.exec(lesson.name||''), lessonS=mmss?(+mmss[1]*60+ +mmss[2]):150;
       const done=await until(()=>L.state.phase==='result',(lessonS+90)*1000); await sleep(1500);
-      return {done,result:{top:top(),panel:panel(),bar:bar(),status:document.getElementById('level-status')?.textContent,...(done?{}:{who:(window.__yoga2CourseActions?.()||[]).slice(-10),voice:document.getElementById('voice-status')?.textContent?.slice(0,60),events:((await window.__yoga2Capture?.({images:false}))?.diagnostics?.runtime?.current?.events||[]).filter(e=>/voice|microphone|speech|course|sound/.test(e.type)).slice(-30),probe:(window.__probe||[]).slice(-120)})}};`, 720000));
+      const cam=window.__yoga2CameraSource?.(); return {done,result:{lens:cam?Math.round(2*Math.atan(1/cam.lens.projection[5])*180/Math.PI):null,top:top(),panel:panel(),bar:bar(),status:document.getElementById('level-status')?.textContent,...(done?{}:{who:(window.__yoga2CourseActions?.()||[]).slice(-10),voice:document.getElementById('voice-status')?.textContent?.slice(0,60),events:((await window.__yoga2Capture?.({images:false}))?.diagnostics?.runtime?.current?.events||[]).filter(e=>/voice|microphone|speech|course|sound/.test(e.type)).slice(-30),probe:(window.__probe||[]).slice(-120)})}};`, 720000));
     check(`${tag}: then her yoga lesson, with the course bar`, yoga.inLesson && yoga.lesson.top === '回地圖' && yoga.lesson.panel.length === 0 && yoga.lesson.barShown === yoga.lesson.fullscreen, yoga.lesson);
+    check(`${tag}: the result has the town's lens, not the lesson's long one (her head is in the picture)`, yoga.result.lens === null || yoga.result.lens > 25, { lens: yoga.result.lens });
     check(`${tag}: the lesson ends in the result (下一關 / 再一次, no course bar)`, yoga.done && yoga.result.panel.includes('再一次') && (levels[i + 1] ? yoga.result.panel.includes('下一關') : true) && !yoga.result.bar, yoga.result);
     await shot(`${level.id}-result`);
     const next = levels[i + 1];

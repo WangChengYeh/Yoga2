@@ -2,12 +2,12 @@
 // (scripts/coach/figure.mjs) and its GLB, both in public/coaches/; no file: Luna, who is always here; ready false: still
 // being made. was: the name before, under which a phone may still keep it. sha: the start of the file's SHA-256: the address carries it, so a phone downloads it once, not at every
 // version. Every GLB here was seen and agreed to by the person first (coaches/README.md).
-import { versioned } from '../../versioned.js?v=0.20.95';
-import { shared } from '../../show-kit/shared.js?v=0.20.95';
+import { versioned } from '../../versioned.js?v=0.20.107';
+import { shared } from '../../show-kit/shared.js?v=0.20.107';
 export const COACHES = Object.freeze([
   Object.freeze({ id: 'luna', name: 'Luna', picture: 'luna.webp', ready: true }),
   Object.freeze({ id: 'orange', name: '阿橘', was: '橘子', picture: 'orange.webp', ready: true, file: 'orange.glb', sha: 'ab39a7a3241a', bytes: 6187628 }),
-  Object.freeze({ id: 'man', name: '阿中', was: '男教練', picture: 'man.webp', ready: true, file: 'man.glb', sha: '6930b31b614e', bytes: 6892880 }),
+  Object.freeze({ id: 'man', name: '阿中', was: '男教練', picture: 'man.webp', ready: true, file: 'man.glb', sha: '654eceec42be', bytes: 6892880 }),
 ]);
 /** Luna's sporty outfit: the picture on her body (outfit.js), in public/coaches/ too. */
 export const SPORTY = Object.freeze({ file: 'luna-sporty.jpg', sha: '739353c90e3d', bytes: 330019 });

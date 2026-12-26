@@ -73,7 +73,7 @@ test('建議保持, 主要訓練 and 注意事項 take their turns on the second
  const document={hidden:false,getElementById(id){if(!nodes.has(id))nodes.set(id,{textContent:'',hidden:true,dataset:{},title:''});return nodes.get(id);},addEventListener(){},removeEventListener(){}};
  const panel=setupHintDisplay({document,getHint:()=>null,getFrame:()=>({lesson:tree,localTime:3,complete:false,cue:'單腳站穩。',label:'停留'}),isPlaying:()=>true,isCameraActive:()=>true,now:()=>now,setTimer:()=>1,clearTimer(){}});
  for(now=0;now<60000;now+=5000){panel.refresh();seen.add(nodes.get('stage-hint-values').textContent);}
- assert.ok(seen.has('建議保持：20 秒'),[...seen].join(' | '));assert.ok(seen.has('口令：單腳站穩，雙手往上延伸、手心相對，視線固定。'));assert.ok(seen.has('主要訓練：單腳平衡、臀中肌、核心'));
+ assert.ok(seen.has('建議保持：20 秒'),[...seen].join(' | '));assert.ok(seen.has('口令：單腳站穩，雙手放胸前；可以的話往上延伸，手心相對。'));assert.ok(seen.has('主要訓練：單腳平衡、臀中肌、核心'));
  assert.ok(seen.has('注意事項：腳掌貼大腿內側或小腿，避開膝蓋關節')&&seen.has('注意事項：站不穩先扶牆，左右各做一次。'));assert.ok([...seen].some(t=>t.startsWith('呼吸：')));
  panel.dispose();
 });
@@ -169,7 +169,9 @@ test('issue 605: a text of the second line is there for its whole turn, whatever
  try{
   const panel=setupHintDisplay({document,getHint:()=>hints[n%3],getEffort:()=>efforts[n%5%3],getFrame:()=>frame,isPlaying:()=>true,isCameraActive:()=>true,now:()=>now,setTimer:()=>1,clearTimer(){}}),turns=[];
   for(;now<60000;now+=250,n++){panel.refresh();const t=nodes.get('stage-hint-values').textContent.replace(/吻合.*|影像角度.*/,'#');if(turns.at(-1)?.t!==t)turns.push({t,at:now});}
-  for(let i=1;i<turns.length;i++)if(turns[i-1].t!=='#')assert.ok(turns[i].at-turns[i-1].at>=5000,JSON.stringify(turns.slice(i-1,i+1)));
+  // Up to the first 「現在用力」, and that one too, as long as it takes to read (issue 2631: her first hold is over at 10 s), after that 5 s each.
+  const round=turns.findIndex(x=>/^(現在用力|伸展)/.test(x.t)),reads=t=>Math.min(5000,Math.max(2500,t.replace(/^[^：]*：/,'').length*250));
+  for(let i=1;i<turns.length;i++)if(turns[i-1].t!=='#')assert.ok(turns[i].at-turns[i-1].at>=(i-1<=round?reads(turns[i-1].t):5000),JSON.stringify(turns.slice(i-1,i+1)));
   assert.ok(sentences(frame.lesson.caution).every(c=>turns.slice(0,8).some(x=>x.t===`注意事項：${c}`)),JSON.stringify(turns));panel.dispose();
  }finally{globalThis.getComputedStyle=was;}
 });
@@ -230,7 +232,7 @@ test('issue 2150: a caution in pieces: whom it is for stands together, and what 
   const panel=setupHintDisplay({document,getInterval:()=>250,getHint:()=>null,getFrame:()=>({index:0,localTime:1,lesson:ALL_LESSONS[id],cue:'站穩。',label:'a'}),isPlaying:()=>true,isCameraActive:()=>true,now:()=>now,setTimer:()=>1,clearTimer(){}}),out=[];
   for(;now<60000;now+=250){panel.refresh();const t=nodes.get('stage-hint-values').textContent;if(t.startsWith('注意事項：')&&!out.includes(t.slice(5)))out.push(t.slice(5));}panel.dispose();return out;};
  try{
-  assert.deepEqual(turns('side',286,19.5).slice(0,2),['肩頸傷、高血壓：','…手放胸前']);assert.deepEqual(turns('y1-down-dog',286,13).slice(0,2),['高血壓、青光眼或頭暈','…不要做或縮短停留。']);
+  assert.deepEqual(turns('side',286,19.5).slice(0,3),['背傷別做','肩頸傷、高血壓：','…手放胸前']);assert.deepEqual(turns('y1-down-dog',286,13).slice(0,2),['高血壓、青光眼或頭暈','…不要做或縮短停留。']);
   assert.deepEqual(turns('y1-tree',286,19.5).slice(0,2),['高血壓雙手不要高舉','…放胸前']);
   for(const id of Object.keys(ALL_LESSONS))for(const [w,px] of [[286,13],[286,19.5],[356,19.5]])for(const t of turns(id,w,px)){assert.doesNotMatch(t,/^.{1,2}、$/,`${id} ${w} ${px}`);assert.doesNotMatch(t,/^(先不要做|放胸前|不要久停)/,`${id} ${w} ${px}: ${t}`);assert.ok(t.length+5<=w/px/1.03+.01,`${id} ${w} ${px}: ${t}`);}
  }finally{globalThis.getComputedStyle=was;}
@@ -241,9 +243,9 @@ test('issue 2150: a text cut short by her answer or a pause was not read: it com
  const {ALL_LESSONS}=await import('../src/coach/lesson/course.js');let now=0,playing=true,id='reach';const nodes=new Map(),document={hidden:false,getElementById(i){if(!nodes.has(i))nodes.set(i,{textContent:'',hidden:true,dataset:{}});return nodes.get(i);},addEventListener(){},removeEventListener(){}};
  const panel=setupHintDisplay({document,getInterval:()=>250,getHint:()=>null,getFrame:()=>({index:0,localTime:1,lesson:ALL_LESSONS[id],cue:'站穩。',label:'a'}),isPlaying:()=>playing,isCameraActive:()=>true,now:()=>now,setTimer:()=>1,clearTimer(){}});
  const run=ms=>{const till=now+ms;for(;now<till;now+=250)panel.refresh();return nodes.get('stage-hint-values').textContent;};
- run(3000);id='side';assert.match(run(250),/肩頸傷、高血壓：手放胸前/);playing=false;run(1750);playing=true;
- assert.match(run(4500),/肩頸傷、高血壓：手放胸前/,'whom it may hurt first');assert.match(run(1000),/背有傷先不要做/);
- playing=false;run(1000);playing=true;assert.match(run(500),/背有傷先不要做/);run(4000);assert.match(run(1500),/^呼吸/);
+ run(3000);id='side';assert.match(run(250),/背傷別做，肩頸傷、高血壓：手放胸前/);playing=false;run(1750);playing=true;
+ assert.match(run(4500),/高血壓：手放胸前/,'whom it may hurt first');assert.match(run(1000),/有疑問先諮詢/);
+ playing=false;run(1000);playing=true;assert.match(run(500),/有疑問先諮詢/);run(4000);assert.match(run(1500),/^呼吸/);
  playing=false;run(1000);playing=true;run(4750);playing=false;run(1000);playing=true;assert.doesNotMatch(run(500),/^呼吸/,'read to its end: the next one');panel.dispose();
 });
 
@@ -277,14 +279,30 @@ test('issue 2642: on the town map the line is there while it holds what the coac
 });
 
 // 深蹲 was over before its breath had come; in 13 lessons 「現在用力」 came after the first hold.
-test('issue 2631: whom it may hurt first, then 呼吸 and 現在用力, before how the move is done well; with a hold of 15 s both have been there by its end',async()=>{
- const {ALL_LESSONS}=await import('../src/coach/lesson/course.js'),was=globalThis.getComputedStyle;globalThis.getComputedStyle=()=>({fontSize:'14px',webkitLineClamp:'2'});let long=0;
+test('issue 2631: whom it may hurt first, then 呼吸 and 現在用力, before how the move is done well; both have been there before the first hold of every lesson is over',async()=>{
+ const {ALL_LESSONS}=await import('../src/coach/lesson/course.js'),was=globalThis.getComputedStyle;globalThis.getComputedStyle=()=>({fontSize:'14px',webkitLineClamp:'2'});
  try{for(const l of Object.values(ALL_LESSONS)){let now=0;const nodes=new Map(),document={hidden:false,getElementById(i){if(!nodes.has(i))nodes.set(i,{textContent:'',hidden:true,dataset:{},clientWidth:330});return nodes.get(i);},addEventListener(){},removeEventListener(){}};
   const panel=setupHintDisplay({document,getHint:()=>null,getEffort:()=>'現在用力：股四頭肌、臀大肌',getFrame:()=>({index:0,lesson:l,localTime:now/1000,complete:false,...l.cue(now/1000)}),isPlaying:()=>true,isCameraActive:()=>true,now:()=>now,setTimer:()=>1,clearTimer(){}}),turns=[];
-  for(;now<l.duration*1000;now+=500){panel.refresh();const t=nodes.get('stage-hint-values').textContent;if(turns.at(-1)?.t!==t)turns.push({t,at:now/1000});}panel.dispose();
+  for(;now<l.duration*1000;now+=250){panel.refresh();const t=nodes.get('stage-hint-values').textContent;if(turns.at(-1)?.t!==t)turns.push({t,at:now/1000});}panel.dispose();
   const at=k=>turns.find(x=>x.t.startsWith(k))?.at??Infinity,who=cautionsOf(l.caution).find(c=>/高血壓|孕期|諮詢|傷|痛/.test(c));
   if(who)assert.ok(at('注意事項')<at('呼吸')&&at('呼吸')<at('現在用力'),l.name);
   const well=/膝蓋朝腳尖|重量在腳跟|後腳踩穩|手肘微彎/;assert.ok(!turns.some(x=>well.test(x.t)&&x.at<at('現在用力')),l.name);
-  if(l.holds[0][1]>18){long++;assert.ok(at('現在用力')<=l.holds[0][1],`${l.name}: 現在用力 at ${at('現在用力')} s, the hold ends at ${l.holds[0][1]}`);}else if(/深蹲/.test(l.name))assert.ok(at('現在用力')<=l.holds[0][1],l.name);}}finally{globalThis.getComputedStyle=was;}
- assert.ok(long>=20,`${long}`);
+  assert.ok(Math.max(at('現在用力'),at('呼吸'))<l.holds[0][1],`${l.name}: 呼吸 ${at('呼吸')} s, 現在用力 ${at('現在用力')} s, the hold ends at ${l.holds[0][1]}`);}}finally{globalThis.getComputedStyle=was;}
+});
+
+// On a computer without a camera 「這台沒有相機」 came 0.1 s after the first move's caution, which never came back in that move.
+test('issue 2150: a caution cut short by a word that comes at once is said again after it',async()=>{
+ const {ALL_LESSONS}=await import('../src/coach/lesson/course.js');let now=0,went=null;const nodes=new Map(),document={hidden:false,getElementById(i){if(!nodes.has(i))nodes.set(i,{textContent:'',hidden:true,dataset:{}});return nodes.get(i);},addEventListener(){},removeEventListener(){}};
+ const panel=setupHintDisplay({document,getInterval:()=>250,getHint:()=>null,getWent:()=>went,getFrame:()=>({index:0,localTime:1,lesson:ALL_LESSONS['y1-squat'],cue:'站穩。',label:'a'}),isPlaying:()=>true,isCameraActive:()=>false,now:()=>now,setTimer:()=>1,clearTimer(){}});
+ const run=ms=>{const till=now+ms;for(;now<till;now+=250)panel.refresh();return nodes.get('stage-hint-values').textContent;};
+ const first=run(500);assert.match(first,/^注意事項：/);went=['這台沒有相機，跟著教練做就好。'];assert.match(run(1000),/沒有相機/);went=null;assert.equal(run(2000),first);panel.dispose();
+});
+
+// Pressed from rest the line was empty before the start, and that counted as the first round: 站姿上舉's 「伸展」 came after its hold.
+test('issue 2150: begun from rest, or joined in the middle of a floor lesson, the first round is as quick as after another movement',async()=>{
+ const {ALL_LESSONS}=await import('../src/coach/lesson/course.js'),was=globalThis.getComputedStyle;globalThis.getComputedStyle=()=>({fontSize:'14px',webkitLineClamp:'2'});
+ try{for(const [id,from,width] of [['reach',0,330],['y1-cobra',18,260]]){const l=ALL_LESSONS[id];let now=0,playing=false;const nodes=new Map(),document={hidden:false,getElementById(i){if(!nodes.has(i))nodes.set(i,{textContent:'',hidden:true,dataset:{},clientWidth:width});return nodes.get(i);},addEventListener(){},removeEventListener(){}},t=()=>from+(playing?now/1000-2:0);
+  const panel=setupHintDisplay({document,getHint:()=>null,getEffort:()=>playing?'現在用力：背部':'',getFrame:()=>({index:0,lesson:l,localTime:t(),complete:false,...l.cue(t())}),isPlaying:()=>playing,isCameraActive:()=>true,now:()=>now,setTimer:()=>1,clearTimer(){}}),seen={};
+  for(;t()<l.holds[0][1];now+=250){if(now>=2000)playing=true;panel.refresh();const k=nodes.get('stage-hint-values').textContent.split('：')[0];if(playing)seen[k]??=t();}panel.dispose();
+  assert.ok(seen['呼吸']&&seen['現在用力'],`${l.name}: ${JSON.stringify(seen)}`);}}finally{globalThis.getComputedStyle=was;}
 });

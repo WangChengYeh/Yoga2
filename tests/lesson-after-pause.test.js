@@ -239,3 +239,24 @@ test('issue 2469: told to leave the yoga hall in one\'s own words she goes, also
     const at = {}, h = app(t, { play: g => (at.play = town(g)) }); h.dispatch({ type: 'play' }); h.ask(words); h.speak(); assert.equal(at.play.active(), goes, words); h.panel.silence(); t.mock.timers.reset();
   }
 });
+
+test('issue 2150: 「好」 and 「沒事了」 in the town, a show or a room do not set the hall\'s half-done lesson going there', t => {
+  const at = {}, h = app(t, { play: g => (at.play = town(g)) }); h.dispatch({ type: 'play' }); h.speak(); h.state.time = 4; at.play.setMode(true); h.speak();
+  for (const text of ['好', 'OK', '沒事了', '不痛了']) { h.ask(text); assert.match(h.element('voice-reply').textContent, /^我在這裡/, text); h.speak(); h.pass(13000); assert.deepEqual([h.state.time, h.state.playing], [4, false], text); }
+  at.play.inLevel = () => true; for (const where of ['choose', 'show']) { at.play.showing = () => where; h.ask('沒事了'); h.speak(); h.pass(13000); assert.equal(h.state.playing, false, where); }
+});
+test('issue 2150: 「我要離開一下」 in a lesson is a wait, not the way out; 「我要離開」 is', t => {
+  const at = {}, h = app(t, { play: g => (at.play = town(g)) }); h.dispatch({ type: 'play' }); h.speak(); h.state.time = 4;
+  for (const text of ['我要離開一下', '離開一下', '我離開一下']) { h.ask(text); h.speak(); h.pass(20000); assert.deepEqual([at.play.active(), h.state.playing], [false, false], text); h.ask('我回來了'); h.speak(); assert.equal(h.state.playing, true, text); }
+  h.ask('我要離開'); assert.equal(at.play.active(), true);
+});
+test('issue 2150: a Full Class or a Tour held between two parts goes on with 「好」 and 「沒事了」 as with 「繼續」', t => {
+  for (const showing of [null, 'result']) for (const text of ['好', '沒事了', '我回來了', '繼續']) {
+    let held = true; const h = app(t, { play: () => ({ setMode() {}, active: () => false, run: () => null, speech() {}, level: () => null, levels: () => [], inLevel: () => Boolean(showing), showing: () => showing, tourWait: on => { if (on || !held) return false; held = false; return true; } }) }); h.state.time = 999;
+    h.ask(text); assert.equal(h.element('voice-reply').textContent, '好，我們繼續。', `${showing} ${text}`); assert.equal(held, false); h.speak(); h.panel.silence(); t.mock.timers.reset();
+  }
+});
+test('issue 2150: 「好了」, 「我回來了」 and 「好」 to a show that stands still ask for it to go on', t => {
+  const asked = [], h = app(t, { play: () => ({ setMode() {}, active: () => true, run: () => null, speech() {}, level: s => (asked.push(s.name), s.name === 'show_back' ? '好，繼續。' : null), levels: () => [], inLevel: () => true, showing: () => 'show' }) });
+  for (const text of ['好了', '我回來了', '老師，我回來了', '好']) { asked.length = 0; h.ask(text); assert.equal(asked.at(-1), 'show_back', text); assert.equal(h.element('voice-reply').textContent, '好，繼續。'); h.speak(); }
+});

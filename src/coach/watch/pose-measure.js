@@ -2,7 +2,7 @@
 // references (the person, 2026-12-12: 「每一個動作…引用的來源…列成 reference…根據這些 reference 去
 // check 我們的知識有沒有正確」). She faces +z, her left is +x, up is +y (as the rig poses her).
 // Angles in degrees, distances in centimetres. docs/POSE_REVIEW.md lists them for every pose.
-import { bonesOf } from '../../show-kit/bones.js?v=0.20.95';
+import { bonesOf } from '../../show-kit/bones.js?v=0.20.107';
 import * as THREE from 'three';
 
 // name: [what it means (shown when a check fails), unit]
@@ -17,8 +17,8 @@ export const MEASURES = Object.freeze({
   elbowBend: ['手肘彎幾度（0 是伸直）', '度'],
   armGap: ['兩隻上臂之間幾度', '度'],
   feetWidth: ['兩腳踝距離是兩肩關節距離的幾倍', '倍'],
-  kneePastToe: ['彎的膝蓋比腳尖前面幾公分', '公分'],
-  kneeInside: ['彎的膝蓋從正面看比腳踝靠內幾公分（不內夾是 0 左右）', '公分'],
+  kneePastToe: ['彎的膝蓋順著那隻腳的方向，比腳尖前面幾公分', '公分'],
+  kneeInside: ['彎的膝蓋比腳踝往大腳趾那邊倒幾公分（不內夾是 0 左右）', '公分'],
   pelvisTurn: ['骨盆轉了幾度', '度'],
   twist: ['胸口比骨盆多轉幾度', '度'],
 });
@@ -36,7 +36,9 @@ export function measurePose(model) {
   const legs = ['Left', 'Right'].map((s, i) => {
     const out = i === 0 ? 1 : -1;
     const bend = 180 - between(P[s + 'UpLeg'].clone().sub(P[s + 'Leg']), P[s + 'Foot'].clone().sub(P[s + 'Leg']));
-    return { bend, inside: (P[s + 'Foot'].x - P[s + 'Leg'].x) * out * 100, pastToe: (P[s + 'Leg'].z - P[s + 'ToeBase'].z) * 100,
+    // Along the foot and across it, toward its big toe: in 戰士二式 and 三角式 the front foot points to the side, and front to back or left to right says nothing of the knee.
+    const foot = P[s + 'ToeBase'].clone().sub(P[s + 'Foot']).setY(0).normalize(), big = new THREE.Vector3(-foot.z * out, 0, foot.x * out);
+    return { bend, inside: P[s + 'Leg'].clone().sub(P[s + 'Foot']).dot(big) * 100, pastToe: P[s + 'Leg'].clone().sub(P[s + 'ToeBase']).dot(foot) * 100,
       hip: P[s + 'Leg'].clone().sub(P[s + 'UpLeg']) };
   });
   const trunk = P.Neck.clone().sub(P.Hips), down = new THREE.Vector3(0, -1, 0);
@@ -58,7 +60,7 @@ export function measurePose(model) {
     armRaiseLow: round(Math.min(...arms.map((a) => a.raise))),
     elbowBend: round(Math.max(...arms.map((a) => a.elbow))),
     armGap: round(between(arms[0].upper, arms[1].upper)),
-    feetWidth: round(Math.hypot(P.LeftFoot.x - P.RightFoot.x, P.LeftFoot.z - P.RightFoot.z) / Math.abs(P.LeftArm.x - P.RightArm.x), 1),
+    feetWidth: round(Math.hypot(P.LeftFoot.x - P.RightFoot.x, P.LeftFoot.z - P.RightFoot.z) / P.LeftArm.distanceTo(P.RightArm), 1),
     kneePastToe: round(bent.bend > 20 ? bent.pastToe : 0),
     kneeInside: round(Math.max(0, ...legs.filter((l) => l.bend > 20).map((l) => l.inside))),
     pelvisTurn: round(Math.abs(pelvis)),
@@ -67,12 +69,14 @@ export function measurePose(model) {
 }
 
 // A lesson's checks at each of its check times: [{ check, time, value, ok }].
+/** The checks of a lesson at this time: those of its hold, and those of every hold. */
+export const checksAt = (lesson, time) => (lesson.checks || []).filter((c) => !c.hold || lesson.holds[c.hold - 1] && time >= lesson.holds[c.hold - 1][0] && time <= lesson.holds[c.hold - 1][1]);
 export function checkLesson(lesson, pose, model) {
   const results = [];
   for (const time of lesson.checkAt || []) {
     pose(time, lesson.id);
     const m = measurePose(model);
-    for (const check of lesson.checks || []) {
+    for (const check of checksAt(lesson, time)) {
       const value = m[check.measure];
       const ok = (check.min === undefined || value >= check.min) && (check.max === undefined || value <= check.max);
       results.push({ check, time, value, ok });

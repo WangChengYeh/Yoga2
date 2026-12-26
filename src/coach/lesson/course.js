@@ -1,7 +1,7 @@
-import { mirrorAdjust } from './adjust.js?v=0.20.95';
-import { overlapped } from './overlap.js?v=0.20.95';
-import { ALL_LESSONS as BUILT_IN_LESSONS, COURSES as BUILT_IN_COURSES, PACKS as BUILT_IN_PACKS } from '../../courses/index.js?v=0.20.95';
-import { readPack, parsePack, savedPacks } from '../../courses/pack.js?v=0.20.95';
+import { mirrorAdjust } from './adjust.js?v=0.20.107';
+import { overlapped } from './overlap.js?v=0.20.107';
+import { ALL_LESSONS as BUILT_IN_LESSONS, COURSES as BUILT_IN_COURSES, PACKS as BUILT_IN_PACKS } from '../../courses/index.js?v=0.20.107';
+import { readPack, parsePack, savedPacks } from '../../courses/pack.js?v=0.20.107';
 
 // Lessons and courses live in src/courses/. A standing lesson faces the phone, so the small (lite)
 // Pose Landmarker on an old phone sees every joint; a floor lesson (lesson.side, issue 1464) puts the
@@ -66,8 +66,8 @@ export let COURSE = PAGE_COURSE;
 export let LESSONS = Object.freeze(COURSE.lessons.map((id) => ALL_LESSONS[id]));
 export let COURSE_DURATION = LESSONS.reduce((sum, lesson) => sum + lesson.duration, 0);
 // course: { id, name, lessons: [lesson id] } (not in COURSES, so not offered by voice); null: the page's course.
-/** Told on the screen when the course is over. A course that another follows (Full Class) says which comes, not that the day is done (issue 2643). */
-export const doneWords = () => COURSE.done || '今天的練習完成了，可以休息或再練一次。';
+/** Told on the screen when the course is over. A course that another follows (Full Class) says which comes, not that the day is done (issue 2643); done(): null once that is off. */
+export const doneWords = () => COURSE.done?.() || '今天的練習完成了，可以休息或再練一次。';
 export function useCourse(course = null) {
   const next = course || PAGE_COURSE;
   for (const id of next.lessons) if (!ALL_LESSONS[id]) throw new Error(`Unknown movement: ${id}`);
@@ -148,6 +148,30 @@ export function courseFrame(time) {
   }
 }
 
+// The first of a floor lesson's written steps that begins down on the mat, and the last: there she gets up (seconds of the lesson; null: not a floor lesson).
+const downs = new WeakMap(), rounded = m => JSON.stringify(m, (k, v) => typeof v === 'number' ? Math.round(v * 1000) / 1000 + 0 : v);
+function downOf(lesson) {
+  if (!lesson?.side || !lesson.stepsAt) return null;
+  if (!downs.has(lesson)) {
+    const times = lesson.stepsAt.map(([from]) => from).filter(t => lesson.motion(t).floor?.on === 1);
+    downs.set(lesson, times.length ? { first: times[0], last: times.at(-1) } : null);
+  }
+  return downs.get(lesson);
+}
+/** One floor lesson after another (issue 2630): the phone stands at the mat's side already and the person is down, so she does not stand up and have the phone put down
+ *  again. { at, to } (seconds of the course): from where she would stand up to where the next one is down too, in the same pose; null: the next one begins at its beginning,
+ *  and so does one that is asked for by itself. */
+export function stayDown(index) {
+  const [now, next] = [LESSONS[index], LESSONS[index + 1]], a = downOf(now), b = downOf(next);
+  if (!a || !b || rounded(now.motion(a.last)) !== rounded(next.motion(b.first))) return null;
+  return { at: lessonStart(index) + a.last, to: lessonStart(index + 1) + b.first };
+}
+
+/** 「跳過」, 「下一個動作」 while she is down on the mat for one floor lesson of a row: the next one begins where the person is, on the floor. null: from its beginning. */
+export function nextOnFloor(time) { const { index, lesson, localTime } = courseFrame(time), down = stayDown(index); return down && time <= down.at && localTime >= downOf(lesson).first ? down.to : null; }
+/** The second of the course she is at, so many seconds of the course from now, the way she goes: over what stayDown() leaves out. */
+export function laterAt(time, by) { const on = time + by, down = stayDown(courseFrame(time).index); return down && time <= down.at && on > down.at ? down.to + on - down.at : on; }
+
 // 1× normal, 慢 2× = half speed, 慢 4× = quarter speed (slow motion), 1.5× faster.
 export const SPEEDS = Object.freeze([0.25, 0.5, 1, 1.5]);
 export const createPlayback = () => ({ time: 0, playing: false, speed: 1 });
@@ -165,7 +189,7 @@ export function reducePlayback(state, action) {
     case 'speed': return SPEEDS.includes(action.speed) ? { ...state, speed: action.speed } : state;
     case 'tick': {
       if (!state.playing || !Number.isFinite(action.delta) || action.delta <= 0) return state;
-      const time = clamp(state.time + action.delta * state.speed, COURSE_DURATION);
+      const on = clamp(state.time + action.delta * state.speed, COURSE_DURATION), down = stayDown(courseFrame(state.time).index), time = down && state.time <= down.at && on > down.at ? down.to : on;
       return { ...state, time, playing: time < COURSE_DURATION };
     }
     default: return state;

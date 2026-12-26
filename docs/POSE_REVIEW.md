@@ -28,9 +28,13 @@ ZOOM=3 ONLY=y1-squat npm run test:pose-review   # 放大
 | trunkForward／trunkSide | 上身往前（負的是後仰）／往旁邊傾幾度 |
 | armRaise／armRaiseLow | 較高／較低的手臂從垂下抬起幾度（90 平舉） |
 | elbowBend、armGap | 手肘彎幾度；兩隻上臂夾幾度 |
-| feetWidth | 兩腳踝距離是兩肩關節距離的幾倍 |
-| kneePastToe、kneeInside | 彎的膝蓋比腳尖前面幾公分；正面看比腳踝靠內幾公分 |
+| feetWidth | 兩腳踝距離是兩肩關節距離（立體的，轉身或側彎時也一樣）的幾倍 |
+| kneePastToe、kneeInside | 彎的膝蓋順著那隻腳的方向，比腳尖前面幾公分；比腳踝往大腳趾那邊倒幾公分 |
 | pelvisTurn、twist | 骨盆轉幾度；胸口比骨盆多轉幾度 |
+
+三角式兩腳至少張開 2.5 個肩寬，是照她的示範定的（她 3.3，只張開 5 度是 2.1）；看過的教學頁都沒有寫步寬的數字。
+
+每一項檢查都配了一個故意做錯的姿勢（`tests/pose-wrong.test.js`）：做錯了還過，測試就失敗。
 
 ## 每個動作的參考和檢查
 
@@ -57,17 +61,27 @@ ZOOM=3 ONLY=y1-squat npm run test:pose-review   # 放大
 | 寬腿前彎 | 雙腳打開 3–4 呎以上、腳尖朝前，背打直從髖折，髖在腳踝上方，手到地、磚或小腿；起身膝蓋微彎、頭暈先停（[Liforme](https://liforme.com/blogs/blog/wide-legged-standing-forward-bend-prasarita-padottanasana)、[YogaUOnline](https://yogauonline.com/yoga-poses/wide-legged-standing-forward-bend-pose/)） | 兩腳約 1 公尺、背接近水平、手在小腿上段 | 初學版：背平、不低頭 |
 | 站姿扭轉、左右扭轉、進階左右扭轉 | 吸氣拉長、吐氣轉；骨盆朝前，從脊椎中段轉，頭跟著脊椎；骨質疏鬆的人不轉到底、先問醫師（[Osteoporosis Canada](https://osteoporosis.ca/?p=22995)、[Yoga International](https://yogainternational.com/article/view/yoga-and-osteoporosis-the-dos-and-donts)）（[Peloton](https://www.onepeloton.com/blog/yoga-twists)、[Art of Living](https://www.artofliving.org/yoga/yoga-poses/standing-spinal-twist)） | 骨盆不動，胸口轉約 46° | 一般 |
 | 深蹲（三課） | 腳尖微外、膝蓋順腳尖，背打直，臀往後，腳跟踩地，頭朝前；腳跟離地或背拱起就別再往下（[ACE](https://www.acefitness.org/resources/everyone/exercise-library/135/bodyweight-squat/)）；不憋氣，憋氣會讓血壓上升（[American Heart Association](https://www.heart.org/en/health-topics/high-blood-pressure/changes-you-can-make-to-manage-high-blood-pressure/getting-active-to-control-high-blood-pressure)）（[Cleveland Clinic](https://health.clevelandclinic.org/proper-squat-form)、[Sweat](https://sweat.com/blogs/fitness/squats)） | 腳尖往外約 15°、膝蓋在腳的方向，大腿接近水平，臉朝前 | 一般 |
-| 向前馬步 | 前膝在腳踝上方，後膝在髖的下方、離地一點，上身直立（[NC State](https://yoga.chass.ncsu.edu/asana/standing-poses/)、[Liforme](https://liforme.com/blogs/blog/low-crescent-lunge-pose)） | 前膝在腳踝正上方、後大腿斜後約 20°、後膝彎約 60°，後腳跟在腳趾上方 | 一般 |
+| 弓箭步 | 前膝在腳踝上方，後膝在髖的下方、離地一點，上身直立（[NC State](https://yoga.chass.ncsu.edu/asana/standing-poses/)、[Liforme](https://liforme.com/blogs/blog/low-crescent-lunge-pose)） | 前膝在腳踝正上方、後大腿斜後約 20°、後膝彎約 60°，後腳跟在腳趾上方 | 一般 |
 | 戰士一式 | 前膝在腳踝上方、大腿往水平，後腳約 45° 踩平，兩腳左右一個髖寬，骨盆盡量朝前、不硬轉（[Liforme](https://liforme.com/blogs/blog/how-to-do-warrior-one)、[Yoga International](https://yogainternational.com/article/view/five-things-you-might-not-know-about-warrior-i)） | 前大腿比水平高約 20° | 初學版：前膝彎得比 90° 淺，後腳跟才踩得住 |
 | 戰士二式 | 前膝在腳踝上方、對準第二趾，大腿接近水平，上身直立，手臂平舉，看前手（[Yoga International](https://yogainternational.com/article/view/the-five-most-common-alignment-mistakes-in-warrior-ii)、[Liforme](https://liforme.com/blogs/blog/how-to-do-warrior-two)） | 前大腿比水平高約 15°、膝在腳踝正上方 | 一般，比全深淺一點 |
 | 三角式 | 吐氣從髖往前腳倒、骨盆跟著倒，兩側腰都長、背不拱，下手輕放在小腿或磚，手臂上下一直線，吸氣起來；兩腿伸直時髖部不會完全疊起來，不要求「完全打開」（[Yoga International](https://yogainternational.com/article/view/trikonasana-tricks-7-tips-for-refining-your-triangle-pose)、[Yoga Journal](https://www.yogajournal.com/poses/extended-triangle-pose/)、[YogaUOnline](https://yogauonline.com/yoga-poses/triangle-pose/)） | 骨盆倒 42°（阿橘 31°）、手掌斜搭在小腿上（手腕彎 10° 以內、手肘 7° 以內、手臂左右偏 10° 以內），看前面 | 初學版：手在小腿、不抬頭 |
-| 樹式 | 腳掌貼站立腿大腿內側、避開膝蓋，骨盆水平朝前，抬起的膝蓋不硬往後壓（[YogaUOnline](https://yogauonline.com/yoga-poses/tree-pose/)、[Yoga Journal](https://www.yogajournal.com/poses/tree-pose-2/)、[Dr. Weil](https://www.drweil.com/health-wellness/balanced-living/exercise-fitness/tree-pose/)） | 腳掌貼住大腿，骨盆水平 | 一般 |
+| 樹式 | 腳掌貼站立腿大腿內側、避開膝蓋，骨盆水平朝前，抬起的膝蓋不硬往後壓（[YogaUOnline](https://yogauonline.com/yoga-poses/tree-pose/)、[Yoga Journal](https://www.yogajournal.com/poses/tree-pose-2/)、[Dr. Weil](https://www.drweil.com/health-wellness/balanced-living/exercise-fitness/tree-pose/)） | 腳掌貼住大腿，骨盆水平；每邊先雙手放胸前 10 秒，再往上舉 10 秒 | 一般 |
 | 貓牛式 | 手在肩下、膝在髖下；牛抬胸、貓把背拱圓、頭放鬆（[Yoga Basics 貓](https://www.yogabasics.com/asana/cat/)、[牛](https://www.yogabasics.com/asana/dog-tilt/)、[Yoga Journal](https://www.yogajournal.com/poses/cow-pose/)、[HealthLinkBC](https://www.healthlinkbc.ca/healthwise/yoga-cat-cow-pose)）；彎背會壓到脊椎，骨質疏鬆的人先諮詢（[Royal Osteoporosis Society](https://www.theros.org.uk/information-and-support/exercise/how-to-exercise-safely-for-bones/)） | 背有明顯的圓和凹，手和膝蓋從頭到尾留在原地：背拱圓時變短 11 公分，由手臂（約 11°）和大腿（約 4°）斜一點補上 | 一般 |
 | 嬰兒式 | 臀部往腳跟坐、膝蓋可打開，額頭貼地，手往前；吐氣往下、吸氣起來（[Yoga Basics](https://www.yogabasics.com/asana/child/)、[Yoga Journal](https://www.yogajournal.com/poses/child-s-pose/)、[Cleveland Clinic](https://health.clevelandclinic.org/childs-pose)）；背是圓的，骨質疏鬆、椎間盤突出的人先諮詢（來源同貓牛式） | 臀在腳跟上、額頭貼墊 | 一般 |
-| 眼鏡蛇式 | 胸口抬起、恥骨和大腿貼地、手肘彎著，脖子順著背、不仰頭，高度看自己（[Yoga Basics](https://www.yogabasics.com/asana/cobra/)、[Yoga Journal](https://www.yogajournal.com/poses/cobra-pose-2/)，課程包的 `yj-cobra`） | 手肘彎約 28°、骨盆貼近墊子、胸口高 | 高的眼鏡蛇（人選的） |
+| 眼鏡蛇式 | 胸口抬起、恥骨和大腿貼地、手肘彎著，脖子順著背、不仰頭，高度看自己（[Yoga Basics](https://www.yogabasics.com/asana/cobra/)、[Yoga Journal](https://www.yogajournal.com/poses/cobra-pose-2/)，課程包的 `yj-cobra`） | 先低的 10 秒：手肘彎約 105°、肩膀離地約身高的 19%、手只輕推（[beYogi](https://beyogi.com/learn-yoga/poses/baby-cobra-pose/)、WebMD）；再高的 10 秒：手肘彎約 30°、約 30%。兩個骨盆都貼近墊子 | 低的先教，高的是選做（人選的高度）；停在哪一個都算對 |
 | 下犬式 | 臀部最高的倒 V，背先拉長，背拱起就彎膝蓋，肩膀遠離耳朵、頭放鬆，腳跟不必落地（[Yoga Basics](https://www.yogabasics.com/asana/downward-facing-dog/)、[Yoga Journal](https://www.yogajournal.com/poses/downward-facing-dog/)、[Yoga International](https://yogainternational.com/article/view/7-common-misconceptions-about-down-dog/)） | 背和手臂一直線、腿直 | 一般 |
 
+弓箭步教哪一種（#2663）：上身直立、重心在兩腳中間的靜態弓步（前膝在腳踝上方，後膝朝地；來源同上表），不是上身往前、力量壓在前腳的那種。照這個姿勢算，兩腳各約一半（Luna 前 47%、後 53%），不改姿勢也不改數字。[一篇 2025 年的論文](https://pmc.ncbi.nlm.nih.gov/articles/PMC12408075/)引用的數字是後腳佔 25–45%，比我們的少一點；它引的原始研究打不開，不知道那時上身直不直，所以不拿來當標準。
+
+嬰兒式不畫受力圈，也不說哪條肌肉用力（#2662）：上身趴在大腿上、臀部坐在腳跟上，大腿和腳跟各分走多少沒有查到量過的數字；不算這一份，胸口會被算成 Luna 55%、阿中 22%、阿橘 0%，都不能信（`simulator.js` 的 `folded`）。伸展照樣說。
+
 三角式用到哪些肌肉（#2268）：模擬器算出最用力的是前腿臀大肌、後腿臀中肌和上面那側的腹斜肌。[一篇 2018 年的研究](https://pmc.ncbi.nlm.nih.gov/articles/PMC6134746)也說腹外斜肌和臀大、臀中肌用力，但臀大肌在後腿，而且只有一個人，除了腹外斜肌都是模擬的。腰方肌、腹橫肌、旋轉肌群、前鋸肌、斜方肌和胸鎖乳突肌，模擬器沒有分開算，不在身上標。
+
+「現在用力」的數字從哪裡來（#2632、#2633，在 `src/coach/body/mass.js` 和 `simulator.js` 的 `STRENGTH`）：
+
+- 身體每一段的重量和重心是 de Leva 1996 女性的表，加起來 1.00（大腿 14.78%、頭 6.68%）。
+- 肌力有量測來源的：股四頭肌、髖往外（[Daun 和 Kibele 2019](https://pmc.ncbi.nlm.nih.gov/articles/PMC6405087/)、[Whiler 等 2017](https://pmc.ncbi.nlm.nih.gov/articles/PMC5963550/)）、髖往內、手腕（[Decostre 等 2015](https://pmc.ncbi.nlm.nih.gov/articles/PMC4322806/)）。其他是估計。
+- 樹式站著的那條腿：關節要撐的力和量到的一樣（[Wang 等 2013](https://pmc.ncbi.nlm.nih.gov/articles/PMC3557154/)），但人的臀中肌訊號只有 11.5% 到 25%（[Lehecka 等 2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC8168988/) 推測是靠在髖的軟組織上）。訊號和力量不能直接比；軟組織分擔多少沒有人量過，程式用**估計**的 55%，所以標「中」，不標「重」。
 
 ## 三位教練一張一張看（2026-12-24）
 
@@ -94,7 +108,7 @@ ZOOM=3 ONLY=y1-squat npm run test:pose-review   # 放大
 - 站姿腿垂直：模型站好時腿往外斜的（阿中、阿橘），先擺成髖、膝、腳踝上下一直線（`STANCE_SLANT`），前膝才不會倒向一邊。
 - 三角式由骨盆帶著倒（`TILT_HIP`），腰只補剩下的；骨盆寬腿短的（阿橘）少倒一點，胯下的皮膚才不皺。
 - 眼鏡蛇式、牛式抬起的頭看前面（`LOOK`），不管教練的脖子站著時斜多少。
-- 向前馬步的後腳：腳踝最多往前摺 30°（`ANKLE_FOLD`），再低就把腳跟抬起來，腳趾平踩在墊子上。
+- 弓箭步的後腳：腳踝最多往前摺 30°（`ANKLE_FOLD`），再低就把腳跟抬起來，腳趾平踩在墊子上。
 
 ### 阿橘做不到的
 
@@ -121,8 +135,12 @@ ZOOM=3 ONLY=y1-squat npm run test:pose-review   # 放大
 
 ## 眼鏡蛇式抬多高就算對
 
-課文寫「腰有壓迫感就降低高度」，所以胸口離開墊子約 6 公分（她的五分之一）就算對，不叫人再抬；完全趴著照樣說「上半身抬高一點」。低的眼鏡蛇只離地幾英寸（[Gokhale Method](https://gokhalemethod.com/blog/70645)），下背不舒服就停在低的位置（[Healthline](https://www.healthline.com/health/fitness/backbends)、[Inside Yoga](https://insideyoga.org/blog/why-does-my-cobra-pose-cause-back-pain/)）。沒有資料給出最低要幾公分；6 公分是照「幾英寸」取的，也離趴著夠遠：相機模型會把低的胸口看高 2 到 5 度。規則在 `src/coach/watch/pose-compare.js` 的 `allowed()`，測試在 `tests/pose-comfort-low.test.js`。
+課文寫「腰有壓迫感就降低高度」，所以胸口離開墊子約 6 公分就算對，不叫人再抬；教練示範低的或高的時候都一樣，從 6 公分到高的那個都對；完全趴著照樣說「上半身抬高一點」。低的眼鏡蛇只離地幾英寸（[Gokhale Method](https://gokhalemethod.com/blog/70645)），下背不舒服就停在低的位置（[Healthline](https://www.healthline.com/health/fitness/backbends)、[Inside Yoga](https://insideyoga.org/blog/why-does-my-cobra-pose-cause-back-pain/)）。沒有資料給出最低要幾公分；6 公分是照「幾英寸」取的，也離趴著夠遠：相機模型會把低的胸口看高 2 到 5 度。規則在 `src/coach/watch/pose-compare.js` 的 `allowed()`，測試在 `tests/pose-comfort-low.test.js`。
+
+## 樹式的手放哪裡就算對
+
+先教雙手放胸前，站穩了再說「可以的話，雙手往上舉」（[YogaUOnline](https://yogauonline.com/yoga-poses/tree-pose/)：站穩後先放胸前，幾個呼吸後再試著往上舉）。教練示範哪一個都一樣：放胸前和舉高都算對、都累積停留時間。她示範放胸前時，手垂著的人聽到的是「雙手放到胸前」。高血壓的人整堂都可以留在胸前，和注意事項一致。
 
 ## 等人或瑜伽老師決定
 
-- 眼鏡蛇式要多高：現在是高的（人選的），文字教的是「用背的力量抬，手只輕推」。
+- 眼鏡蛇式高的那個要多高：現在的高度是人選的。低的那個照參考做。
