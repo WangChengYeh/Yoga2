@@ -90,7 +90,7 @@ test('issue 2604: up from a fold, her arms out after it: the camera goes back on
 });
 test('issue 2604: her pose a moment ahead is only looked at: she is as she was after it', async () => {
  const {coachMotionAt}=await import('../src/coach/lesson/course.js'),model=await loadCharacter(),pose=prepareStandingCoach(model),all=()=>{const out=[];model.updateMatrixWorld(true);model.traverse(o=>{if(o.isBone)out.push(...o.matrixWorld.elements);});return out;};
- for(const [id,t,later] of [['y1-fold',30,36],['y1-cobra',12,16],['y1-cobra',16,20],['y1-cobra',20,24],['reach',2,5]]){pose(t,id,coachMotionAt(id,t));pose.ahead(later,id,coachMotionAt(id,later),()=>0);pose(t,id,coachMotionAt(id,t));const was=all();let there;pose.ahead(later,id,coachMotionAt(id,later),()=>{there=all();});const is=all();
+ for(const [id,t,later] of [['y1-fold',30,36],['y1-cobra',12,16],['y1-cobra',20,24],['y1-cobra',24,28],['reach',2,5]]){pose(t,id,coachMotionAt(id,t));pose.ahead(later,id,coachMotionAt(id,later),()=>0);pose(t,id,coachMotionAt(id,t));const was=all();let there;pose.ahead(later,id,coachMotionAt(id,later),()=>{there=all();});const is=all();
   assert.ok(Math.max(...was.map((v,i)=>Math.abs(v-is[i])))<1e-6,`${id} ${t}`);assert.ok(Math.max(...was.map((v,i)=>Math.abs(v-there[i])))>.05,`${id}: another pose was looked at`);}
 });
 test('issue 2150: the marks under her feet are there from the glide to the mat on, as the lesson\'s camera has left room for them: she and the room hopped in the lesson\'s first frame',()=>{

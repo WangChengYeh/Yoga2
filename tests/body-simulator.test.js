@@ -117,7 +117,7 @@ test('issue 1498 B: 伸展 — the muscles a pose pulls long', () => {
   assert.ok(Object.values(st('y1-mountain', 1)).every((p) => p < 30), 'mountain, arms down: nothing pulled long');
 });
 test('issue 1498 E: holding a twist, the obliques; the thigh resting on the calf, not the knee\'s muscles', () => {
-  const tw = sim('y1-twist', 9).joints.find((j) => j.joint === '轉身');
+  const tw = sim('y1-twist', 10).joints.find((j) => j.joint === '轉身');
   assert.ok(tw && tw.muscle === '腹斜肌' && tw.percent > 15, `twist: the obliques hold it (${tw?.percent.toFixed(0)})`);
   assert.ok(!sim('y1-mountain', 1).joints.some((j) => j.joint === '轉身'), 'facing ahead: no twist');
   assert.ok(sim('y1-child', 48).joints.filter((j) => j.joint.endsWith('膝')).every((j) => j.percent < 40), 'child: knees folded, thighs on calves');
