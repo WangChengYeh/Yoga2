@@ -2,7 +2,7 @@
 //   local  手機的 AI, as ever; nothing leaves the phone
 //   mcp    an outside AI works the app (devices/platform/remote-switch.js, cloud-switch.js): each way in is opened by its own switch, after the consent
 // Going back to the phone's own shuts both ways in. What is on is read from the switches themselves, so there is no second place that could say something else.
-import { el } from '../devices/display/dom.js?v=0.20.77';
+import { el } from '../devices/display/dom.js?v=0.20.78';
 
 const OF_MCP = ['remote-control', 'cloud-control'], MODES = ['local', 'mcp'];
 
