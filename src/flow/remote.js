@@ -2,27 +2,27 @@
 // (devices/platform/remote-switch.js), the commands (remote-commands.js) and the answers (remote-http.js). Loaded only in an app that has the
 // server. The native side calls window.__yoga2Remote.handle(request); an app whose WebView cannot wait for a promise (Android) calls
 // handleFor(id, request) and gets it back by its number (remote-switch.js giveAnswer).
-import { createRemoteSpeech } from './remote-speech.js?v=0.20.113';
-import { townMap } from '../coach/roam/town-map.js?v=0.20.113';
-import { createAskPerson } from '../devices/platform/ask-person.js?v=0.20.113';
-import { createRemoteThings } from './remote-things.js?v=0.20.113';
-import { COURSE, COURSES, ALL_LESSONS, COURSE_DURATION, LESSONS, courseFrame, courseOf, courseURL } from '../coach/lesson/course.js?v=0.20.113';
-import { el } from '../devices/display/dom.js?v=0.20.113';
-import { setupRemoteSwitch, giveAnswer, takeLater, remoteNative, LEFT_ON, SHUT } from '../devices/platform/remote-switch.js?v=0.20.113';
-import { CALL_NO } from '../devices/platform/sound-session.js?v=0.20.113';
-import { setupCloudSwitch } from '../devices/platform/cloud-switch.js?v=0.20.113';
-import { createRemoteCommands } from './remote-commands.js?v=0.20.113';
-import { createPages, createRemoteDiary } from './remote-diary.js?v=0.20.113';
-import { createRemoteCoach } from './remote-coach.js?v=0.20.113';
-import { createRemoteEvents } from './remote-events.js?v=0.20.113';
-import { createRemoteHttp, onlySetsUp } from './remote-http.js?v=0.20.113';
-import { createRemoteMenu } from './remote-menu.js?v=0.20.113';
-import { barWords } from '../devices/bars/index.js?v=0.20.113';
-import { screenWords, thingsOn, whereOn } from './screen-words.js?v=0.20.113';
-import { createRemoteBody } from './remote-body.js?v=0.20.113';
-import { createRemotePacks } from './remote-packs.js?v=0.20.113';
-import { setupAIButton } from '../devices/platform/ai-button.js?v=0.20.113';
-import { setupAIMode } from './ai-mode.js?v=0.20.113';
+import { createRemoteSpeech } from './remote-speech.js?v=0.20.114';
+import { townMap } from '../coach/roam/town-map.js?v=0.20.114';
+import { createAskPerson } from '../devices/platform/ask-person.js?v=0.20.114';
+import { createRemoteThings } from './remote-things.js?v=0.20.114';
+import { COURSE, COURSES, ALL_LESSONS, COURSE_DURATION, LESSONS, courseFrame, courseOf, courseURL } from '../coach/lesson/course.js?v=0.20.114';
+import { el } from '../devices/display/dom.js?v=0.20.114';
+import { setupRemoteSwitch, giveAnswer, takeLater, remoteNative, LEFT_ON, SHUT } from '../devices/platform/remote-switch.js?v=0.20.114';
+import { CALL_NO } from '../devices/platform/sound-session.js?v=0.20.114';
+import { setupCloudSwitch } from '../devices/platform/cloud-switch.js?v=0.20.114';
+import { createRemoteCommands } from './remote-commands.js?v=0.20.114';
+import { createPages, createRemoteDiary } from './remote-diary.js?v=0.20.114';
+import { createRemoteCoach } from './remote-coach.js?v=0.20.114';
+import { createRemoteEvents } from './remote-events.js?v=0.20.114';
+import { createRemoteHttp, onlySetsUp } from './remote-http.js?v=0.20.114';
+import { createRemoteMenu } from './remote-menu.js?v=0.20.114';
+import { barWords } from '../devices/bars/index.js?v=0.20.114';
+import { screenWords, thingsOn, whereOn } from './screen-words.js?v=0.20.114';
+import { createRemoteBody } from './remote-body.js?v=0.20.114';
+import { createRemotePacks } from './remote-packs.js?v=0.20.114';
+import { setupAIButton } from '../devices/platform/ai-button.js?v=0.20.114';
+import { setupAIMode } from './ai-mode.js?v=0.20.114';
 
 const CONNECTED = 60000 /* an AI that asked something so lately is shown as here */, IDLE = 10 * 60000, LOOK = 2000, SHOWN = 6000, TOLD = 12000, STAYS = 3 * 60000, BEFORE = 'yoga2.remote.before', HERE = 'yoga2.remote.here', OLD_MODE = 'yoga2.mac.ai.agreed-2'; // an AI that asks nothing for so long is gone; between two poses kept; how long the mark stays, and the line how to stop her; how long the screen stays on after the AI last did something
 const BEHIND = '#e6efe4', // the hall's 3D has no background of its own: the page's colour behind it, not a JPEG's black
