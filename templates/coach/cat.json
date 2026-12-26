@@ -1,7 +1,0 @@
-{
-  "name": "小灰",
-  "animal": "cat",
-  "pattern": "tabby",
-  "colors": { "fur": "#a39a90", "light": "#ece6dc", "dark": "#4f4a47", "eyes": "#8f9a3c", "nose": "#c98a84" },
-  "shape": { "flat": 0.2, "lids": 0.1, "cheeks": 0.35, "plump": 0.45, "ears": 0.65, "tail": 0.7 }
-}
