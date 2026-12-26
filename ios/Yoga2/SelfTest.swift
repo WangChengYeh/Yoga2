@@ -160,6 +160,10 @@ final class SelfTest {
         record("coach's voice through the app (echo cancel)", await js("return Boolean(window.__yoga2Tts)") as? Bool == true, await js("return speechSynthesis.constructor === Object ? 'app' : 'webkit'") ?? "error")
         // The app may be saying its own line (the welcome) and cut the test's: wait until it is quiet, and try again
         // when the sentence was cut ('interrupted' / 'canceled'), at most three times.
+        // iOS's own voice program starts with the first sentence: 12 s on a simulator just booted on a busy Mac (0.20.117, voice-log.txt and the system's log), 0.05 s from
+        // then on. That start is the system's, so it is told by itself; the check after it is the app's, as strict as before.
+        let cold = await js("return await new Promise(r => { const t = performance.now(), u = new SpeechSynthesisUtterance('好'); u.lang = 'zh-TW'; const done = w => r(w + ' after ' + ((performance.now() - t) / 1000).toFixed(1) + ' s'); u.onend = () => done('ready'); u.onerror = e => done('error ' + e.error); speechSynthesis.speak(u); setTimeout(() => done('not ready'), 45000); })") as? String
+        record("the system's voice program", nil, cold ?? "error")
         var played: String? = nil
         for _ in 0..<3 {
             _ = await wait("return speechSynthesis.speaking ? null : 'quiet'", seconds: 15)
