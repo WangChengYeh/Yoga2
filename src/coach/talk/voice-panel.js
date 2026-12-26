@@ -253,7 +253,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
   /** Words that take her somewhere: out to the town, back to the hall, to a level. */
   function goes(text){const said=String(text).replace(/[\s，。！？]/g,'');return Boolean(play&&(TO_TOWN.test(said)||TO_HALL.test(said)||parseLevelPhrase(said,play.levels?.()||[])));}
   function playText(text){
-    if(!play)return null;
+    if(!play||!reportPending()&&reportsFault(text)/* 「回報問題，太快了」: a report in every place, no pause and no speed */)return null;
     const said=String(text).replace(/[\s，。！？]/g,''),shown=(what,source)=>{$('voice-transcript').textContent=`${text} → ${what}`;$('voice-transcript').dataset.source=source;};
     if(/^(?:打開|开启|開啟|打开|進入|进入|開|开)?(?:娛樂模式|娱乐模式)$|^(?:帶我|带我|我們|我们|我|要|想)*(?:離開|离开|出去|走出)(?:瑜伽館|瑜伽馆)(?:吧|了|啦)?$/.test(said)){shown('離開瑜伽館','rule');return go.setMode(true);}
     if(/^(?:關閉|关闭|關掉|关掉|離開|离开|退出)(?:娛樂模式|娱乐模式)$|^回到練習$|^回到练习$|^(?:進入|进入|回|回去|回到|進|进|去|到|走去|帶我去|带我去|帶我回|带我回)(?:瑜伽館|瑜伽馆)$/.test(said)){shown('進入瑜伽館','rule');return go.setMode(false);}
