@@ -33,12 +33,15 @@ export function effortText(result, { mirrored = false } = {}) {
 /** positions(name) → her bone's [x, y, z] in her stage (y up); floor: the stage's floor height. Worked out at most every EFFORT_MS,
  *  once for both: the words (called) and what is drawn on her (.result(), marks.js; null where it could not be worked out). */
 export function createEffort({ positions, floor, mirrored = () => false, weightKg = () => DEFAULT_WEIGHT_KG, now = () => performance.now() }) {
-  let at = -Infinity, text = '', result = null;
-  const work = () => {
-    const t = now(); if (t - at < EFFORT_MS) return; at = t;
+  let at = -Infinity, text = '', result = null, stood = null;
+  // Somewhere else at once (the slider behind the menu): what was worked out for the pose before is not hers. Drawn on her, its circles lay 70 cm from her feet for a second.
+  const spots = () => { try { const p = ['LeftFoot', 'RightFoot', 'Hips'].map((n) => positions(n)); return p.every(Array.isArray) ? p : null; } catch { return null; } };
+  const jumped = () => { const was = stood; stood = spots(); return Boolean(was && stood?.some((p, i) => Math.hypot(...p.map((v, k) => v - was[i][k])) > .2)); };
+  const work = (drawn = false) => {
+    const t = now(), far = drawn && jumped(); if (t - at < EFFORT_MS && !far) return; at = t; stood = spots();
     try { result = simulate(positions, { floor: floor(), weightKg: weightKg() }); text = effortText(result, { mirrored: mirrored() }); } catch { text = ''; result = null; }
   };
-  return Object.assign(() => { work(); return text; }, { result: () => { work(); return result; } });
+  return Object.assign(() => { work(); return text; }, { result: () => { work(true); return result; } });
 }
 /** A coach model's bones in her stage, by name ending (Luna's GLB prefixes its bone names). */
 export function stageBones(model, stage) {

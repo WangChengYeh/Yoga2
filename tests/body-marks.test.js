@@ -148,3 +148,9 @@ test('issue 2150: down to the mat and up again the circles go with her feet, kne
     assert.ok(worst < .13, `${where}: ${(worst * 100).toFixed(0)} cm from her nearest joint`); marks.dispose();
   }
 });
+test('issue 2150: put somewhere else at once (the slider behind the menu), what is drawn is worked out anew: the circles lay 70 cm from her feet for a second', () => {
+  let time = 0, now = 'y1-tree'; const l = (id, t) => { now = id; pose(t, id, ALL_LESSONS[id].motion(t)); stage.updateMatrixWorld(true); }, effort = createEffort({ positions: at, floor: () => rest, now: () => time });
+  const near = (result) => Object.entries(loadPoints(result)).every(([limb, p]) => { const b = at(limb); return Math.hypot(b[0] - p.at[0], b[2] - p.at[2]) < .15; });
+  l('y1-child', 34); assert.ok(near(effort.result())); time += 100; const held = effort.result(); time += 100; assert.equal(effort.result(), held, 'as she is: twice a second');
+  l('y1-down-dog', 34); time += 100; effort(); /* the words, first */ assert.ok(near(effort.result()), `${now}: drawn where she is`);
+});
