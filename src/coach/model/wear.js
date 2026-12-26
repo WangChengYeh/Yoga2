@@ -17,7 +17,7 @@ export function fitted(kind, g = {}) {
   return { waist: clamp(at.waist, least.waist, .45), length: clamp(at.length, least.length, .97), loose: clamp(at.loose, 0, 1) };
 }
 
-const ARM = /^(Left|Right)(Arm|ForeArm|Hand.*)$/;
+const ARM = /^(Left|Right)(Arm|ForeArm|Hand)/; // and the bones the rig puts in beside them (LeftArmSlim, LeftForeArmHalf): left out, the upper arm is taken for trunk, and a top without sleeves gets some
 /** Measures a coach (once): the attribute `wear` on each skinned mesh: height, along the arm, across (1: the shoulder's joint), facing front (1) or back (−1). */
 export function measure(model) {
   const meshes = []; model.traverse(o => { if (o.isSkinnedMesh) meshes.push(o); }); if (!meshes.length) return [];
@@ -30,7 +30,7 @@ export function measure(model) {
     const hips = at.LeftUpLeg.clone().add(at.RightUpLeg).multiplyScalar(.5), up = at.Neck.clone().sub(hips), tall = up.length(); up.normalize();
     const left = at.LeftArm.clone().sub(at.RightArm); left.addScaledVector(up, -left.dot(up)); const wide = left.length() / 2; left.normalize(); const front = new THREE.Vector3().crossVectors(left, up), leg = hips.clone().sub(at.LeftFoot).dot(up);
     const legs = ['Left', 'Right'].map(s => { const from = at[`${s}UpLeg`], way = (at[`${s}Foot`] || at.LeftFoot).clone().sub(from); return { from, way, deep: -way.dot(up) }; });
-    const arms = ['Left', 'Right'].map(s => { const from = at[`${s}Arm`], way = at[`${s}Hand`].clone().sub(from), long = way.length(); return { from, way: way.normalize(), long }; });
+    const arms = ['Left', 'Right'].map(s => { const from = at[`${s}Arm`], way = at[`${s}Hand`].clone().sub(from), long = way.length(); way.normalize(); return { from, way, long, over: up.clone().addScaledVector(way, -up.dot(way)).normalize() /* across the arm, however far it hangs in the file's pose */ }; });
     const { position, normal, skinIndex, skinWeight } = mesh.geometry.attributes, out = new Float32Array(position.count * 4), sleeve = new Float32Array(position.count), ways = new Float32Array(position.count * 3), arm = bones.map(b => ARM.test(names.get(b) || '')), head = bones.map(b => ({ Head: 1, Neck: .55 })[names.get(b)] || 0); turn.setFromMatrix4(mesh.bindMatrix);
     // Points in one place with a normal each (a seam of the file) move one way, or the cloth opens there.
     // (To a tenth of a millimetre, as whole numbers: written out as text it was half of what the clothes cost on the phone, issue 2148.)
@@ -45,7 +45,7 @@ export function measure(model) {
       const x = X.copy(v).sub(hips), high = x.dot(up), across = x.dot(left) / wide, a = arms[across > 0 ? 0 : 1], far = F.copy(v).sub(a.from).dot(a.way) / a.long;
       // The stock star sleeve runs across the arm in bind space. Surface normals
       // turn at the biceps and would stretch a single star into a column.
-      sleeve[i] = F.copy(v).sub(a.from).addScaledVector(a.way, -far * a.long).dot(up) / tall;
+      sleeve[i] = F.copy(v).sub(a.from).addScaledVector(a.way, -far * a.long).dot(a.over) / tall;
       // What goes with the head is no shoulder (a cat's short neck); what stands far out behind is a tail, and wears nothing.
       const tail = x.dot(front) < -1.08 * wide; out[i * 4] = high >= 0 ? high / tall + .5 * Math.max(0, above - .45) : high / leg; out[i * 4 + 1] = tail ? 9 : Math.max(0, far) * THREE.MathUtils.smoothstep(held, .05, .6); // Down a leg: across that leg, the left one from 0 to 1, the right one from −1 to 0.
       const l = legs[across > 0 ? 0 : 1], down = -high / l.deep, off = F.copy(v).sub(l.from).addScaledVector(l.way, -Math.max(0, down)), aside = off.dot(left), own = (across > 0 ? 1 : -1) * .5 + Math.atan2(aside, Math.abs(off.dot(front)) + 1e-6) / Math.PI; // round the leg: its side seams are the cloth's edges, whatever the leg's width
