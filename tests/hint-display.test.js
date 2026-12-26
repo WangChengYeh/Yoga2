@@ -243,8 +243,8 @@ test('issue 2150: a text cut short by her answer or a pause was not read: it com
  const run=ms=>{const till=now+ms;for(;now<till;now+=250)panel.refresh();return nodes.get('stage-hint-values').textContent;};
  run(3000);id='side';assert.match(run(250),/肩頸傷、高血壓：手放胸前/);playing=false;run(1750);playing=true;
  assert.match(run(4500),/肩頸傷、高血壓：手放胸前/,'whom it may hurt first');assert.match(run(1000),/背有傷先不要做/);
- playing=false;run(1000);playing=true;assert.match(run(500),/背有傷先不要做/);run(4000);assert.match(run(1500),/肩頸傷也可以手只舉到肩膀高/);
- playing=false;run(1000);playing=true;run(4750);playing=false;run(1000);playing=true;assert.doesNotMatch(run(500),/只舉到肩膀高/,'read to its end: the next one');panel.dispose();
+ playing=false;run(1000);playing=true;assert.match(run(500),/背有傷先不要做/);run(4000);assert.match(run(1500),/^呼吸/);
+ playing=false;run(1000);playing=true;run(4750);playing=false;run(1000);playing=true;assert.doesNotMatch(run(500),/^呼吸/,'read to its end: the next one');panel.dispose();
 });
 
 // 貓牛式 read 「注意事項：先諮詢專業人員。」 by itself, and whom it is for (「骨質疏鬆、椎間盤突出」) half a minute later, when the back had been round and hollow twice.

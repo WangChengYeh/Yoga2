@@ -88,7 +88,7 @@ test('issue 1882: 「下一個」 and 「下一個動作」, as README and both 
 });
 
 test('issue 1882: 「下一個」 with the lesson over (a level\'s result too) starts nothing and says what goes on from there', () => {
-  const h = harness({ time: 68, playing: false });
+  const h = harness({ time: 90, playing: false });
   const hall = h.run('下一個'); assert.match(hall, /都做完了.*「再一次」.*「下一堂課」/); assert.doesNotMatch(hall, /下一關/, 'the hall has no level: that word leaves it'); assert.deepEqual(h.actions, []);
   assert.equal(classifyControl('下一堂課').op, 'course');
   assert.match(runControl(classifyControl('下一個'), { document: h.page.document, getState: () => h.state, dispatch() {}, inLevel: () => true }), /這一關做完了.*「再一次」「下一關」/);

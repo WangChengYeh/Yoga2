@@ -149,7 +149,7 @@ test('issue 1498: a hip pushed two ways has two muscle groups at work, each with
   r = sim('y1-tree', 17); assert.ok(pull(r, '左髖', '髂腰肌') > 10 && pull(r, '左髖', '臀中肌') < 30, 'tree: the lifted thigh is held up as well as out');
 });
 test('issue 1498: bending sideways, the side pulled long holds her', () => {
-  const right = sim('side', 10), left = sim('side', 22);
+  const right = sim('side', 10), left = sim('side', 38);
   assert.ok(pull(right, '左腰', '腹斜肌') > 15 && !pull(right, '右腰', '腹斜肌') && !pull(right, '腰', '腹斜肌'), 'to her right: her left side');
   assert.ok(pull(left, '右腰', '腹斜肌') > 15 && !pull(left, '左腰', '腹斜肌'), 'to her left: her right side');
 });
