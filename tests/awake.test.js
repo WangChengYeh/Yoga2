@@ -32,7 +32,7 @@ test('a browser that refuses, or has no wake lock: the lesson goes on', async ()
 
 test('the app asks while a lesson or a show plays; the iPhone app listens', () => {
   const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
-  assert.match(app, /awake\.set\(screenAwake\(\{ playing: state\.playing, show: levels\?\.drivesCoach\(\), held: pause\.reasons \}\)\)/);
+  assert.match(app, /awake\.set\(screenAwake\(\{ playing: state\.playing, show: levels\?\.drivesCoach\(\), held: pause\.reasons, ai: remoteActs\(\) \}\)\)/);
   assert.ok(app.indexOf('awake.set(screenAwake(') < app.indexOf("if (pause.reasons.includes('menu')) { lastPlay = 0;"), 'asked before the open menu ends the frame: the phone may lock then');
   const swift = readFileSync(new URL('../ios/Yoga2/PracticeView.swift', import.meta.url), 'utf8');
   assert.match(swift, /controller\.add\(context\.coordinator\.awake, name: AwakeBridge\.handlerName\)/); assert.match(swift, /static let handlerName = "yoga2Awake"/); assert.match(swift, /isIdleTimerDisabled = on/);
@@ -52,4 +52,9 @@ test('issue 1663: the screen may lock while the menu is open or a show is paused
   assert.equal(screenAwake({ playing: false, show: true, held: ['hearing'] }), true, 'she is spoken to: the show goes on at once');
   for (const held of [['menu'], ['show-button'], ['hearing', 'menu']]) assert.equal(screenAwake({ playing: false, show: true, held }), false, held.join('+'));
   assert.equal(screenAwake({ playing: false, show: undefined }), false);
+});
+
+test('issue 2651: the screen stays on while an outside AI has her do things, the menu open too', () => {
+  assert.equal(screenAwake({ playing: false, show: false, ai: true }), true); assert.equal(screenAwake({ playing: false, show: true, held: ['menu'], ai: true }), true);
+  assert.equal(screenAwake({ playing: false, show: false, ai: false }), false);
 });
