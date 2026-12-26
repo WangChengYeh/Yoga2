@@ -74,7 +74,7 @@ import { createCodeFiles, isCodeLoadFailure } from './devices/code/index.js?v=0.
 import { createLessonPanel } from './coach/lesson/panel.js?v=0.20.112';
 import { APP_VERSION } from './release.js?v=0.20.112';
 import { setupMenu } from './flow/menu.js?v=0.20.112';
-import { remoteNative } from './devices/platform/remote-switch.js?v=0.20.112';
+import { remoteNative, leftOn } from './devices/platform/remote-switch.js?v=0.20.112';
 import { lifeClock } from './coach/lesson/life.js?v=0.20.112';
 import { prepareStandingCoach } from './coach/lesson/rig.js?v=0.20.112';
 import { setupPosePanel } from './coach/watch/pose-panel.js?v=0.20.112';
@@ -521,7 +521,7 @@ keepSwitches({ document, window, state, dispatch }); // the switches of this vis
 startScene();
 soundWish=soundOut.wish({document,button:$('sound-toggle'),onChange:()=>defaultMedia?.refresh?.()});
 const askPerson=createAskPerson({document,onRuntime:(type,data)=>runtimeLog.record(type,data)}); // the one card only the person answers
-defaultMedia=setupDefaultMedia({askPerson,need:()=>({camera:true,mic:micNeededNow()&&!soundSession.call}),micOff:()=>soundSession.microphoneOff(),micAsked:()=>callTold.look(true),checked:()=>callTold.look(),outside:()=>outsideIn,playing:()=>state.playing,soundWanted:()=>soundOut.heard('coach')||soundOut.heard('music'),soundLacks:()=>soundOut.lacks,document,camera:posePanel,voice:voicePanel,onError:()=>{ $('media-start-status').textContent='自動啟用未完成，請點擊啟用相機與語音。'; }});
+defaultMedia=setupDefaultMedia({askPerson,need:()=>({camera:true,mic:micNeededNow()&&!soundSession.call}),micOff:now=>soundSession.microphoneOff(now),startsShut:()=>leftOn(window),micAsked:()=>callTold.look(true),checked:()=>callTold.look(),outside:()=>outsideIn,playing:()=>state.playing,soundWanted:()=>soundOut.heard('coach')||soundOut.heard('music'),soundLacks:()=>soundOut.lacks,document,camera:posePanel,voice:voicePanel,onError:()=>{ $('media-start-status').textContent='自動啟用未完成，請點擊啟用相機與語音。'; }});
 function startScene(){
   if(document.hidden||sceneTask)return;
   sceneTask=scheduler.run('scene-load',()=>init()).catch(error=>{

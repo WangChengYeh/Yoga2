@@ -51,10 +51,10 @@ const GROUPS = [
   ['聲音、麥克風、相機和 App 自己的 AI', [
     ['set_sound', 'App 的聲音開或關，兩種分開：coach 教練說話，music 音樂和音效；all 兩種一起。關掉教練說話時，say 只寫在畫面上。App 的聲音會和別的 App 一起出來，不會切斷通話。現在開著沒，看 get_state 的 sound。連線結束會還原。', takes({ part: { type: 'string', enum: ['coach', 'music', 'all'] }, on: { type: 'boolean' } })],
     ['restart_sound', '使用者說「沒聲音」「聽不到」「音樂不見了」時，可以主動用：重新啟動音樂和教練的聲音。不動使用者的開關，不切斷通話。回答會說清楚：正在播、現在沒有要放的音樂、使用者自己關了、別的 App 在通話，或要請使用者點一下畫面。', none],
-    ['set_microphone', 'App 的麥克風。你一連上，App 的麥克風和相機就先關掉。關（on: false）馬上關；開（on: true）是請使用者打開：手機上跳出確認，使用者按了才開，你不能代按，結果用 get_answer 看。相機關著時會連相機一起問（App 要看得到嘴巴在動才會聽）。別的 App 正在通話時開不了：通話優先。連線結束不會自己打開。', takes({ on: { type: 'boolean' } })],
+    ['set_microphone', 'App 的麥克風。使用者讓你進來時，App 的麥克風和相機就關掉了。關（on: false）馬上關；開（on: true）是請使用者打開：手機上問他，他按「同意」才開，你不能代按，結果用 get_answer 看。相機關著時會先問相機，再問麥克風（App 要看得到嘴巴在動才會聽）。別的 App 正在通話時開不了：通話優先。', takes({ on: { type: 'boolean' } })],
     ['set_local_ai', 'App 自己的 AI（在手機上跑的小模型）開或關。你在當教練的助手時可以關掉，讓手機涼一點、只有你回答。連線結束會還原。', takes({ on: { type: 'boolean' } })],
     ['camera_off', '關掉相機。', none],
-    ['ask_camera_on', '請使用者打開相機（你一連上，相機就先關掉）：手機上跳出確認，使用者按了才開。你不能代按；結果用 get_answer 看。', none],
+    ['ask_camera_on', '請使用者打開相機（他讓你進來時就關掉了）：手機上問他，他按「同意」才開。你不能代按；結果用 get_answer 看。', none],
   ]],
   ['上課', [
     ['start_lesson', '回瑜伽館開始一堂課。course：課程的 id，不寫是現在這一堂；number：從第幾個動作開始，不寫是第 1 個。換到別的課程時頁面會重新載入，約 5 到 20 秒後 get_state 才有回答。', takes({ course: { type: 'string' }, number: { type: 'integer', minimum: 1, maximum: 99 } }, [])],
