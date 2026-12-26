@@ -149,7 +149,7 @@ ChengYeh（2026-12-26）：AI 要能很有效率地用。每個指令來回大�
 
 ### 同一個 Wi-Fi 怎麼接（HTTPS）
 
-iPhone 只有 HTTPS，沒有 HTTP（Android 還是 http，選單會寫沒有加密，只在自己的 Wi-Fi 開；下面的 `https://` 換成 `http://`，憑證的步驟不用做）。憑證是手機自己做的，不用網域也不用錢，所以電腦要先信任它一次。選單的「複製」把下面整段連憑證和 key 一起放進去，貼到終端機就好：
+iPhone 從 0.20.77 起、Android 從 0.20.78 起只有 HTTPS，沒有 HTTP（更舊的是 http，選單會寫沒有加密，只在自己的 Wi-Fi 開；下面的 `https://` 換成 `http://`，憑證的步驟不用做）。憑證是手機自己做的，不用網域也不用錢，所以電腦要先信任它一次。選單的「複製」把下面整段連憑證和 key 一起放進去，貼到終端機就好：
 
 1. 把憑證存成 `~/.yoga2-phone.pem`。它不是秘密，也開不了任何東西。
 2. 加這個連線：`claude mcp add --transport http yoga https://<手機的位置>:47200/mcp --header "Authorization: Bearer <key>"`
