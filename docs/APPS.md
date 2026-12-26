@@ -263,3 +263,5 @@ building downloaded.
 The name everywhere a person reads it (web title and header, README, privacy policy, stores, app windows, and under the icon on a phone's home screen):
 **Yoga 3D City** (the person, 2026-12-24: 「Yoga 3D city」), with 「一個身心靈放鬆的地方」 under it.
 "Yoga2" stays only as the code's name: the repository, the app ids, file names and the web address.
+
+發版時 App 的自我測試預設不跑，要用 `YOGA2_APPLE_TESTS=1`、`YOGA2_ANDROID_PHONE_TEST=1` 打開：[BUILD-TEST.md](BUILD-TEST.md)。

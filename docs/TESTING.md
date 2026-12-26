@@ -129,3 +129,5 @@ iPhone、Mac 的 Swift 聲音程式（`ios/Yoga2/`、`mac/Yoga2/` 的錄音、�
   換畫面前 0.1 秒內才開始的是課程第一句，不算）。2026-12-14 第一次跑就找到：看房前 4 句每句都被下一句蓋掉、夜市格鬥
   「第一回合」被「開打！」蓋掉；表演台詞改成排隊講（`sayInTurn`）後全部講完。換畫面切掉台詞的情況一次都沒有（issue 420 的修正在真機上成立）。
 - 還沒做：iPhone（要接上 USB 才能跑）。
+
+發版腳本預設不跑 App 的自我測試（`YOGA2_APPLE_TESTS=1`、`YOGA2_ANDROID_PHONE_TEST=1` 才跑）：[BUILD-TEST.md](BUILD-TEST.md)。
