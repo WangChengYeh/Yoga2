@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { lessonCamera, holdMid, ASPECT } from './helpers/lesson-camera.js';
-import { motionAt } from '../src/coach/lesson/course.js';
+import { motionAt, ALL_LESSONS } from '../src/coach/lesson/course.js';
 import { createPoseCompare, isOff, withCompare } from '../src/coach/watch/pose-compare.js';
 import { bodyNow } from '../src/coach/watch/pose-evaluation.js';
 
@@ -39,4 +39,9 @@ test('issue 2624: while a knee can get hurt, or the one thing the pose is about 
   const none = m => ({ ...m, knee: 0, shin: 0, fold: 0, twist: 0, lunge: m.lunge && { ...m.lunge, stride: 0, back: 0 } });
   for (const id of ['lunge', 'y1-warrior-1', 'y1-twist', 'y1-twist-both', 'y1-twist-deep', 'y1-squat', 'y1-squat-strength', 'y1-power-squat']) for (const change of [none, still]) { const r = full(id, { change }); assert.ok(digit(r) < 7, `${id}: ${digit(r)}`); assert.ok(digit(full(id)) >= 8, id); }
   const caving = p => { for (const [k, a] of [[25, 27], [26, 28]]) p[k] = [p[a][0] * .45, p[k][1], p[k][2]]; }, r = full('y1-squat', { move: caving }); assert.ok(r.worst.warning); assert.ok(digit(r) < 4, `red: ${digit(r)}`);
+});
+test('issue 2150: red is for a knee that she speaks of: someone who goes down into the squat and comes up right never reads a red number', () => {
+  for (const change of [undefined, 'in']) { let now = 0, low = 9, told = false; const c = createPoseCompare({ now: () => now }), l = ALL_LESSONS['y1-squat'], caving = p => { for (const [k, a] of [[25, 27], [26, 28]]) p[k] = [p[a][0] * .45, p[k][1], p[k][2]]; };
+    for (let t = 2; t < l.duration - 1; t += .3, now += 300) { const { data, frame, coach } = see('y1-squat', { t, at: now, ...(change ? { move: caving } : {}) }), hold = l.holds.some(([a, b]) => t >= a && t < b); const ev = c.update(data.landmarks[0], coach, 'y1-squat', now, ASPECT, now, false, true, bodyNow(data, frame, { aspect: ASPECT }), 1500, { now: hold, share: 1 }); if (!ev) continue; told ||= hold && Boolean(ev.worst?.warning) && digit(ev) < 4; if (!change) low = Math.min(low, digit(ev)); else if (!hold) assert.ok(digit(ev) >= 4 || told, `before it is told: ${digit(ev)} at ${t}`); }
+    if (change) assert.ok(told, 'knees in, in the hold: red'); else assert.ok(low >= 4, `right: ${low}`); }
 });

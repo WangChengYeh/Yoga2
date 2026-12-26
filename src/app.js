@@ -67,7 +67,7 @@ import { createPracticeView } from './devices/stage-camera/practice-view.js?v=0.
 import { createBars } from './devices/bars/index.js?v=0.20.103';
 import { createLoadingScreen } from './devices/display/loading-screen.js?v=0.20.103';
 import { setupFullscreen } from './devices/display/fullscreen.js?v=0.20.103';
-import { LESSONS, COURSE, COURSE_DURATION, courseFrame, createPlayback, reducePlayback, useCourse, motionAt, coachTurn, coachMotionAt, pageChoice, begunURL, matAcross } from './coach/lesson/course.js?v=0.20.103';
+import { LESSONS, COURSE, COURSE_DURATION, courseFrame, createPlayback, reducePlayback, useCourse, motionAt, coachTurn, coachMotionAt, pageChoice, begunURL, matAcross, laterAt } from './coach/lesson/course.js?v=0.20.103';
 import { headTilt, chestUpright } from './coach/model/head-tilt.js?v=0.20.103';
 import { createCodeFiles, isCodeLoadFailure } from './devices/code/index.js?v=0.20.103';
 import { createLessonPanel } from './coach/lesson/panel.js?v=0.20.103';
@@ -400,7 +400,7 @@ let soonAt = -Infinity;
 function soonPoints(now) {
   if (!state.playing || !pose?.ahead || !coachStage || !coachEnvelope || kittenLook?.crouch || levels?.turnLeft) return null;
   if (now - soonAt < 100) return []; soonAt = now;
-  const { lesson, localTime } = courseFrame(state.time + LEAD * state.speed), does = coachDoes(lesson.id, localTime), way = coachStage.rotation.y, at = coachStage.position.clone();
+  const { lesson, localTime } = courseFrame(laterAt(state.time, LEAD * state.speed)), does = coachDoes(lesson.id, localTime), way = coachStage.rotation.y, at = coachStage.position.clone();
   placeStage(coachStage, coachTurn(does), does.floor?.on || 0);
   const points = pose.ahead(localTime, lesson.id, does, () => coachEnvelope.update().points.map(p => p.clone()));
   coachStage.rotation.set(0, way, 0); coachStage.position.copy(at); coachStage.updateMatrixWorld(true); return points;
@@ -491,7 +491,7 @@ frontOf(document, window).on({ // in front or in the background (devices/display
   back() { taskLog.setActive(true); taskPanel?.start(); lastFrame = 0; startScene(); },
   gone() { taskPanel?.stop(); },
 });
-for(const id of ['coach-skeleton-toggle','body-marks-toggle'])$(id)?.addEventListener('change',()=>{shownUntil=performance.now()+1500;}); // switched in the menu, seen beside it
+for(const [id,on] of [['coach-skeleton-toggle','change'],['body-marks-toggle','change'],['seek','input'] /* the course's slider: she goes along */])$(id)?.addEventListener(on,()=>{shownUntil=performance.now()+(id==='seek'?3000:1500);}); // switched in the menu, seen beside it
 $('coach-skeleton-toggle').addEventListener('change',()=>{if(!$('coach-skeleton-toggle').checked){coachSkeleton?.dispose();coachSkeleton=null;}});
 setupPackPanel();
 const fullscreenTools=setupFullscreenTools({document});

@@ -167,6 +167,9 @@ export function stayDown(index) {
   return { at: lessonStart(index) + a.last, to: lessonStart(index + 1) + b.first };
 }
 
+/** The second of the course she is at, so many seconds of the course from now, the way she goes: over what stayDown() leaves out. */
+export function laterAt(time, by) { const on = time + by, down = stayDown(courseFrame(time).index); return down && time <= down.at && on > down.at ? down.to + on - down.at : on; }
+
 // 1× normal, 慢 2× = half speed, 慢 4× = quarter speed (slow motion), 1.5× faster.
 export const SPEEDS = Object.freeze([0.25, 0.5, 1, 1.5]);
 export const createPlayback = () => ({ time: 0, playing: false, speed: 1 });

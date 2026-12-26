@@ -297,3 +297,12 @@ test('issue 2150: a caution cut short by a word that comes at once is said again
  const run=ms=>{const till=now+ms;for(;now<till;now+=250)panel.refresh();return nodes.get('stage-hint-values').textContent;};
  const first=run(500);assert.match(first,/^注意事項：/);went=['這台沒有相機，跟著教練做就好。'];assert.match(run(1000),/沒有相機/);went=null;assert.equal(run(2000),first);panel.dispose();
 });
+
+// Pressed from rest the line was empty before the start, and that counted as the first round: 站姿上舉's 「伸展」 came after its hold.
+test('issue 2150: begun from rest, or joined in the middle of a floor lesson, the first round is as quick as after another movement',async()=>{
+ const {ALL_LESSONS}=await import('../src/coach/lesson/course.js'),was=globalThis.getComputedStyle;globalThis.getComputedStyle=()=>({fontSize:'14px',webkitLineClamp:'2'});
+ try{for(const [id,from,width] of [['reach',0,330],['y1-cobra',18,260]]){const l=ALL_LESSONS[id];let now=0,playing=false;const nodes=new Map(),document={hidden:false,getElementById(i){if(!nodes.has(i))nodes.set(i,{textContent:'',hidden:true,dataset:{},clientWidth:width});return nodes.get(i);},addEventListener(){},removeEventListener(){}},t=()=>from+(playing?now/1000-2:0);
+  const panel=setupHintDisplay({document,getHint:()=>null,getEffort:()=>playing?'現在用力：背部':'',getFrame:()=>({index:0,lesson:l,localTime:t(),complete:false,...l.cue(t())}),isPlaying:()=>playing,isCameraActive:()=>true,now:()=>now,setTimer:()=>1,clearTimer(){}}),seen={};
+  for(;t()<l.holds[0][1];now+=250){if(now>=2000)playing=true;panel.refresh();const k=nodes.get('stage-hint-values').textContent.split('：')[0];if(playing)seen[k]??=t();}panel.dispose();
+  assert.ok(seen['呼吸']&&seen['現在用力'],`${l.name}: ${JSON.stringify(seen)}`);}}finally{globalThis.getComputedStyle=was;}
+});
