@@ -30,7 +30,7 @@ the top bar while the camera is on:
 On the camera picture two skeletons are drawn (`pose-debug.js`): orange is the learner, green is the learner's own bone
 lengths in the coach's pose, so whoever does the pose right lies on it, whatever their build. A bone that points at the phone in the coach's pose (戰士一式, the front thigh) is drawn as short as it looks (`shownOf`). The joint most off (over
 16°: the pose model reads the coach's own picture up to 15° off) has a red ring. Wrists and ankles, read up to 60° off, are drawn but not judged. Each lesson's own card, from the lesson file, is shown
-in turns on the line at the bottom while the move plays, what to look out for first: then the cue, how to breathe, how long to hold, what it trains.
+in turns on the line at the bottom while the move plays: first whom it may hurt, then how to breathe and 現在用力, then how it is done well, the cue, how long to hold, what it trains.
 
 Unlike the hints, the numbers do not wait for the full-body gate, so a learner who is half
 in view sees a low first number at once. A jump of 2 or more shows at once; a change of 1 shows after two

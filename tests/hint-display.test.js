@@ -271,3 +271,16 @@ test('issue 2625: who is not to raise the arms, and who asks first, is on the li
   else if(turn!==null){turned++;assert.match(by(turn),/先諮詢/,`${l.name} ${px}: turns at ${turn.toFixed(1)} s`);}else panel.dispose();}}finally{globalThis.getComputedStyle=was;}
  assert.ok(up>=6&&turned>=3,`${up} ${turned}`);
 });
+
+// 深蹲 was over before its breath had come; in 13 lessons 「現在用力」 came after the first hold.
+test('issue 2631: whom it may hurt first, then 呼吸 and 現在用力, before how the move is done well; with a hold of 15 s both have been there by its end',async()=>{
+ const {ALL_LESSONS}=await import('../src/coach/lesson/course.js'),was=globalThis.getComputedStyle;globalThis.getComputedStyle=()=>({fontSize:'14px',webkitLineClamp:'2'});let long=0;
+ try{for(const l of Object.values(ALL_LESSONS)){let now=0;const nodes=new Map(),document={hidden:false,getElementById(i){if(!nodes.has(i))nodes.set(i,{textContent:'',hidden:true,dataset:{},clientWidth:330});return nodes.get(i);},addEventListener(){},removeEventListener(){}};
+  const panel=setupHintDisplay({document,getHint:()=>null,getEffort:()=>'現在用力：股四頭肌、臀大肌',getFrame:()=>({index:0,lesson:l,localTime:now/1000,complete:false,...l.cue(now/1000)}),isPlaying:()=>true,isCameraActive:()=>true,now:()=>now,setTimer:()=>1,clearTimer(){}}),turns=[];
+  for(;now<l.duration*1000;now+=500){panel.refresh();const t=nodes.get('stage-hint-values').textContent;if(turns.at(-1)?.t!==t)turns.push({t,at:now/1000});}panel.dispose();
+  const at=k=>turns.find(x=>x.t.startsWith(k))?.at??Infinity,who=cautionsOf(l.caution).find(c=>/高血壓|孕期|諮詢|傷|痛/.test(c));
+  if(who)assert.ok(at('注意事項')<at('呼吸')&&at('呼吸')<at('現在用力'),l.name);
+  const well=/膝蓋朝腳尖|重量在腳跟|後腳踩穩|手肘微彎/;assert.ok(!turns.some(x=>well.test(x.t)&&x.at<at('現在用力')),l.name);
+  if(l.holds[0][1]>18){long++;assert.ok(at('現在用力')<=l.holds[0][1],`${l.name}: 現在用力 at ${at('現在用力')} s, the hold ends at ${l.holds[0][1]}`);}else if(/深蹲/.test(l.name))assert.ok(at('現在用力')<=l.holds[0][1],l.name);}}finally{globalThis.getComputedStyle=was;}
+ assert.ok(long>=20,`${long}`);
+});
