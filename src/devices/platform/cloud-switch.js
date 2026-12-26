@@ -25,14 +25,15 @@ export function setupCloudSwitch({ document, win = document.defaultView, ask = r
     try { now = await ask(what, typed) || {}; } catch { now = {}; }
     if (!['cloud-look', 'cloud-now'].includes(what)) onRuntime('remote', { phase: what, code: now.problem ? 'problem' : 'ok' }); show(); onState(Boolean(now.on)); watching();
   };
-  $('cloud-toggle').addEventListener('change', async () => { asked = sure = false; if (!$('cloud-toggle').checked) return tell('cloud-off'); $('cloud-toggle').checked = false; if (!await consent(document)) return; if (await before()) await tell('cloud-on', AGREED); else { now = { ...now, problem: NOT_SHUT }; show(); } });
+  const open = async () => { if (!await consent(document)) return; if (await before()) await tell('cloud-on', AGREED); else { now = { ...now, problem: NOT_SHUT }; show(); } };
+  $('cloud-toggle').addEventListener('change', async () => { asked = sure = false; if (!$('cloud-toggle').checked) return tell('cloud-off'); $('cloud-toggle').checked = false; await open(); });
   $('cloud-pair').addEventListener('submit', event => { event.preventDefault(); const typed = $('cloud-pair-code').value.trim(); if (!typed) return; $('cloud-pair-code').value = ''; void tell('cloud-pair', typed); });
   $('cloud-url-copy').addEventListener('click', async () => { if ($('cloud-url-copy').disabled) return; $('cloud-url-note').textContent = await copy(now.url) === false ? '沒複製成，請按住網址自己複製。' : '複製好了，貼到 AI 的「新增自訂連接器」。'; });
   $('cloud-code-copy').addEventListener('click', async () => { if (!asked || !now.code) return; $('cloud-code-copied').textContent = await copy($('cloud-code-text').textContent) === false ? '沒複製成，請照著輸入。' : '複製好了，貼到 AI 打開的登入頁。'; }); // issue 2322
   $('cloud-code').addEventListener('click', () => { asked = true; $('cloud-code-copied').textContent = ''; void tell('cloud-code'); });
   $('cloud-new-key').addEventListener('click', () => { if (!sure) { sure = true; show(); return; } asked = sure = false; void tell('cloud-new-key'); });
   win?.addEventListener?.('app-cloud', () => void tell('cloud-now')); /* 'cloud-look' asks the host, whose answer is this event again: round and round, ten times a second */ void tell('cloud-look');
-  return { look: () => { asked = sure = false; return tell('cloud-look'); }, get on() { return Boolean(now.on); }, /** the owner's own version, not one from a store */ get offered() { return Boolean(now.offered); },
+  return { look: () => { asked = sure = false; return tell('cloud-look'); }, get on() { return Boolean(now.on); }, open, /** the owner's own version, not one from a store */ get offered() { return Boolean(now.offered); },
     /** Another AI mode was chosen (flow/ai-mode.js): it only ever shuts it; to open it is the person's own switch. */
     async turn(on) { asked = sure = false; if (!on && now.on) await tell('cloud-off'); },
     watch(f) { watching = f; f(); } };

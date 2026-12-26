@@ -47,12 +47,14 @@ export function setupRemoteSwitch({ document, ask = remoteNative(document.defaul
     try { now = await ask(what, typed) || { on: false }; } catch { there = false; if (what !== 'new-key') now = { on: false, problem: '打不開，請重新開啟 App 再試。' }; /* else the one before still opens it (issue 2439) */ }
     if (what !== 'look') onRuntime('remote', { phase: now.on ? 'on' : 'off', code: what }); show(); onState(Boolean(now.on)); return there && Boolean(now.key) && now.key !== key;
   };
-  $('remote-toggle').addEventListener('change', async () => { seen = false; if (!$('remote-toggle').checked) return tell('off'); $('remote-toggle').checked = false; if (!await consent(document)) return; if (await before()) await tell('on', AGREED); else { now = { ...now, problem: NOT_SHUT }; show(); } });
+  /** The consent, the camera and the microphone shut, then on: from the switch here or from the AI button (ai-button.js). */
+  const open = async () => { if (!await consent(document)) return; if (await before()) await tell('on', AGREED); else { now = { ...now, problem: NOT_SHUT }; show(); } };
+  $('remote-toggle').addEventListener('change', async () => { seen = false; if (!$('remote-toggle').checked) return tell('off'); $('remote-toggle').checked = false; await open(); });
   $('remote-key-show').addEventListener('click', () => { seen = !seen; show(); });
   $('remote-key-new').addEventListener('click', () => { seen = false; void tell('new-key').then(changed => { $('remote-status').textContent = changed ? '換了一把 key，舊的不能用了。' : 'key 沒有換成，舊的還能用。再按一次，或重新開啟 App。'; }); });
   $('remote-copy').addEventListener('click', async () => { await tell('look'); if (!now.address) return; /* the Wi-Fi went meanwhile: the line says so */ const done = await copy(introduction(now)); $('remote-status').textContent = done === false ? '沒複製成，請按「看 key」自己抄。' : '複製好了，貼給你的 AI。裡面有 key，只給你信任的。'; });
   card.hidden = false; void tell('look');
-  return { look: () => { seen = false; return tell('look'); } /* the menu opened again: the key is covered */, get on() { return Boolean(now.on); },
+  return { look: () => { seen = false; return tell('look'); } /* the menu opened again: the key is covered */, get on() { return Boolean(now.on); }, open,
     /** Another AI mode was chosen (flow/ai-mode.js): it only ever shuts it; to open it is the person's own switch. */
     async turn(on) { if (!on && now.on) await tell('off'); } };
 }
