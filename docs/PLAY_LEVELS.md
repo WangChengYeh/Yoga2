@@ -1,6 +1,6 @@
 # 娛樂模式的關卡：一關一場表演、一堂課
 
-這份只寫現在的做法；當初的規劃和一步一步的紀錄在 [archive/PLAY_LEVELS-plan.md](archive/PLAY_LEVELS-plan.md)。
+更新日期：2026-12-24（對照到 v0.20.32）。這份只寫現在的做法；當初的規劃和一步一步的紀錄在 [archive/PLAY_LEVELS-plan.md](archive/PLAY_LEVELS-plan.md)。
 
 ## 人要的
 

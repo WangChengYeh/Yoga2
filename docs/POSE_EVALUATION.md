@@ -1,5 +1,7 @@
 # Pose Evaluation
 
+更新日期：2026-12-24（對照到 v0.20.32）。
+
 The evaluation contract. Checks with real people on real devices: #11.
 
 ## The two numbers on screen
