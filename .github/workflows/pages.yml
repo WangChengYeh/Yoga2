@@ -18,9 +18,14 @@ concurrency:
 
 jobs:
   # What a pull request waits for (the person, 2026-12-16: 「要真的UT, 不能跑太久！」): unit tests, and the page builds.
-  build:
+  # The unit tests on two machines, half of the files each: on one, a slow machine took 4 min 1 s with every test passed, and was stopped.
+  units:
+    strategy:
+      matrix: { half: ['1/2', '2/2'] }
     runs-on: ubuntu-latest
     timeout-minutes: 4
+    env:
+      UNITS_PART: ${{ matrix.half }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -29,6 +34,15 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+
+  # The one name the merges wait for (scripts/merge-release.sh): passed only when both halves have.
+  build:
+    needs: units
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - run: test "${{ needs.units.result }}" = success
 
   # Beside the unit tests, not after them: on GitHub's slower machines those take over 3 of the 4 minutes (issue 2490).
   page:
