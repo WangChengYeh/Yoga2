@@ -78,6 +78,11 @@ const fullRequests = [], checks = [], fail = [], requests = [], badResponses = [
 // Each check carries when it was decided (the event chart of a run: scripts/test-timeline.py, issue 338).
 const startedAt = new Date().toISOString();
 let lastCheck = "start", away = false, wasAway = false; const aways = [];
+// The line on the lesson's panel that this is no medical advice: kept with the start button's word the first time it is really seen, nothing over it.
+const SAFETY_SEEN = `if(window===top&&!window.__safetyLook)window.__safetyLook=setInterval(()=>{const e=document.getElementById('stage-hint-message'),load=document.getElementById('loading');
+  if(!e||!load?.hidden||!/不是醫療建議/.test(e.textContent))return;const b=e.getBoundingClientRect(),top=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);
+  if(!b.height||b.top<0||b.bottom>innerHeight||!(e.contains(top)||top?.contains(e)))return;
+  window.__safetySeen={line:e.textContent,button:document.getElementById('play-label')?.textContent||''};clearInterval(window.__safetyLook);},200);`;
 const AWAY = `if(!window.__yoga2AwayTold){window.__yoga2AwayTold=true;const h=Object.getOwnPropertyDescriptor(Document.prototype,'hidden').get;let was=false;
   document.addEventListener('visibilitychange',()=>{const now=h.call(document);if(now!==was){was=now;window.__yoga2Away(now?'away':'back');}},true);}`;
 const check = (name, ok, detail) => { lastCheck = name.slice(0, 60); const gone = wasAway; wasAway = away; checks.push({ name, ok: Boolean(ok), at: new Date().toISOString(), ...(gone ? { away: true } : {}), ...(detail !== undefined ? { detail } : {}) }); if (!ok) fail.push(name); console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${gone && !ok ? ' [the page was in the background: test again]' : ''}${detail !== undefined ? ` — ${typeof detail === 'string' ? detail : JSON.stringify(detail)}` : ''}`); };
@@ -149,6 +154,8 @@ try {
   // app. Said with its time, and beside each check that failed in it. The browser's own answer: a check below plays at being away.
   await send('Runtime.addBinding', { name: '__yoga2Away' });
   await send('Page.addScriptToEvaluateOnNewDocument', { source: AWAY });
+  // Issue 1575's line, as the person has it on the screen before the first lesson begins (#2429: the check read the program's own words, never the screen).
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: SAFETY_SEEN });
   await send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__plays=[];{const p=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){const s=String(this.src),r=p.call(this),e={src:s.slice(-60),state:'asked'};window.__plays.push(e);r?.then?.(()=>e.state='playing',x=>e.state=x?.name||'refused');return r;};}` });
   // An app page reloads in place; a question sent before the new page is up is never answered (iPhone app through
   // pymobiledevice3's inspector bridge: the test sat at its first step). Wait for the new page's load first.
@@ -304,8 +311,8 @@ try {
     check('issue 1544: the window is as high as before that check', (await page(`return innerHeight`)) === shot.real, shot);
   }
   { // Issue 1575 (App Store 1.4.1): before a lesson starts the screen says it is not medical advice.
-    const cue = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), m = await import(new URL('./coach/lesson/panel.js' + v.search, v).href); return { line: m.SAFETY_LINE, shown: document.getElementById('phase-cue')?.textContent || '' };`);
-    check('issue 1575: the lesson panel has the not-medical-advice line before the lesson starts', /不是醫療建議/.test(cue.line) && cue.shown.includes(cue.line), cue);
+    const cue = await page(`return window.__safetySeen||null;`);
+    check('issue 1575: the lesson panel has the not-medical-advice line before the lesson starts', /不是醫療建議/.test(cue?.line || '') && /開始/.test(cue.button), cue);
   }
   { // #1669: the 0.19.112 review's issues (#1585–#1600, #1627–#1637) as a person meets them on the web page.
     // Issue 1597: the page starts without jsDelivr (three.js, MediaPipe and html2canvas come from vendor/).
