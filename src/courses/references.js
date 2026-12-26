@@ -11,6 +11,31 @@ export const REFERENCES = Object.freeze({
     "url": "https://github.com/WangChengYeh/Yoga2/blob/main/docs/references/exercise-analysis.pdf",
     "kind": "pdf"
   },
+  "sp-arm-abductors": {
+    "title": "StatPearls：Arm Abductor Muscles",
+    "url": "https://www.ncbi.nlm.nih.gov/books/NBK537148/",
+    "kind": "article"
+  },
+  "ey-upward-salute": {
+    "title": "Everyday Yoga：How to Do Upward Salute",
+    "url": "https://www.everydayyoga.com/blogs/guides/how-to-do-upward-salute-in-yoga",
+    "kind": "article"
+  },
+  "hh-side-bend": {
+    "title": "Hinge Health：Standing Side Bend",
+    "url": "https://www.hingehealth.com/resources/articles/side-bend",
+    "kind": "article"
+  },
+  "aaos-shoulder": {
+    "title": "AAOS：Rotator Cuff and Shoulder Conditioning Program",
+    "url": "https://www.orthoinfo.org/en/recovery/rotator-cuff-and-shoulder-conditioning-program/",
+    "kind": "article"
+  },
+  "gw-cactus": {
+    "title": "George Watts：Standing Cactus Arms",
+    "url": "https://georgewatts.org/lesson-planner/?p=65446",
+    "kind": "article"
+  },
   "yj-upward-salute": {
     "title": "Yoga Journal：Upward Salute",
     "url": "https://www.yogajournal.com/poses/upward-salute/",
@@ -155,7 +180,9 @@ const LESSONS = {
       "yuo-upward-salute",
       "cc-mountain",
       "ob-glenohumeral",
-      "uw-humeroscapular"
+      "uw-humeroscapular",
+      "sp-arm-abductors",
+      "ey-upward-salute"
     ],
     "checks": [
       {
@@ -192,7 +219,8 @@ const LESSONS = {
       "yj-upward-salute",
       "yb-side-bend",
       "ob-glenohumeral",
-      "uw-humeroscapular"
+      "uw-humeroscapular",
+      "hh-side-bend"
     ],
     "checks": [
       {
@@ -247,7 +275,9 @@ const LESSONS = {
     "references": [
       "cs-goalpost",
       "ob-glenohumeral",
-      "uw-humeroscapular"
+      "uw-humeroscapular",
+      "aaos-shoulder",
+      "gw-cactus"
     ],
     "checks": [
       {
@@ -271,7 +301,9 @@ const LESSONS = {
       "yj-upward-salute",
       "cc-mountain",
       "ob-glenohumeral",
-      "uw-humeroscapular"
+      "uw-humeroscapular",
+      "sp-arm-abductors",
+      "ey-upward-salute"
     ],
     "checks": [
       {
