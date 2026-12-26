@@ -81,7 +81,7 @@ ZOOM=3 ONLY=y1-squat npm run test:pose-review   # 放大
 
 - 身體每一段的重量和重心是 de Leva 1996 女性的表，加起來 1.00（大腿 14.78%、頭 6.68%）。
 - 肌力有量測來源的：股四頭肌、髖往外（[Daun 和 Kibele 2019](https://pmc.ncbi.nlm.nih.gov/articles/PMC6405087/)、[Whiler 等 2017](https://pmc.ncbi.nlm.nih.gov/articles/PMC5963550/)）、髖往內、手腕（[Decostre 等 2015](https://pmc.ncbi.nlm.nih.gov/articles/PMC4322806/)）。其他是估計。
-- 樹式站著的那條腿：關節要撐的力和量到的一樣（[Wang 等 2013](https://pmc.ncbi.nlm.nih.gov/articles/PMC3557154/)），但人的臀中肌訊號只有 11.5% 到 25%（[Lehecka 等 2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC8168988/) 推測是靠在髖的軟組織上）。訊號和力量不能直接比；軟組織分擔多少沒有人量過，程式用**估計**的 55%，所以標「中」，不標「重」。
+- 樹式站著的那條腿：關節要撐的力和量到的一樣（[Wang 等 2013](https://pmc.ncbi.nlm.nih.gov/articles/PMC3557154/)），但人的臀中肌訊號只有最大用力時（MVIC）的 11.5%（31 個年輕人，[Lehecka 等 2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC8168988/) 推測是靠在髖的軟組織上）。訊號和力量不能直接比；軟組織分擔多少沒有人量過，程式用**估計**的 55%，所以標「中」，不標「重」。
 
 ## 三位教練一張一張看（2026-12-24）
 
