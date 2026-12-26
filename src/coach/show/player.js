@@ -341,7 +341,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     stop() {
       // Left while the camera still glides to the mat: the glide and the mat are where they were going, now. The glide went on in
       // the town, over the town's lens, and the lens it was at then was kept as the yoga hall's.
-      if (settle) { this.endGlide(); stageCamera.shift(); stageCamera.magnify = 1; } turning = null; arriveOff(); arriving = null; if (unroll) { unroll.start = -Infinity; unrollStep(); }
+      this.dropGlide(); turning = null; arriveOff(); arriving = null; if (unroll) { unroll.start = -Infinity; unrollStep(); }
       if (!playing) return;
       const { rig, player, camera: was, audio, listening } = playing;
       aside?.cancel(); aside = null;
@@ -448,6 +448,8 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     step() { glideOn(); settleStep(); unrollStep(); },
     get turnLeft() { return turnLeft(); }, arrive, arriveOff,
     // The person touched the camera (2026-12-19: the person can always move it): the glide is done at once, theirs from there.
+    /** She is taken elsewhere on the way: to its end, and the camera's own lens and middle back, before the next place sets its own. */
+    dropGlide() { if (settle) { this.endGlide(); stageCamera.shift(); stageCamera.magnify = 1; } },
     endGlide() { if (settle) { settle.start = -Infinity; settleStep(); } },
 
     // Everything is paused (pause.js, issue 578): the show stands still where it is, its music too.
