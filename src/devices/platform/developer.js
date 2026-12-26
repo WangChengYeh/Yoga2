@@ -6,7 +6,7 @@
 import { inApp } from './index.js?v=0.20.94';
 export const DEVELOPER_KEY = 'yoga2.developer.v1';
 /** The menu's parts that are a developer's (ids, or a class with a dot). */
-export const DEVELOPER_ONLY = Object.freeze(['performance-options', 'task-performance', 'camera-debug-control', '.ai-context-label', 'ai-context-status', 'local-ai-details', 'audio-details']);
+export const DEVELOPER_ONLY = Object.freeze(['performance-options', 'task-performance', 'camera-debug-control', '.ai-context-label', 'ai-context-status', 'ai-context-about', 'camera-fps-status', 'camera-fps-about', 'local-ai-details', 'audio-details']);
 export function developerOn({ storage = globalThis.localStorage, win = globalThis.window } = {}) {
   let saved = null; try { saved = storage?.getItem(DEVELOPER_KEY); } catch { /* private mode */ }
   return saved === 'on' ? true : saved === 'off' ? false : !inApp(win);

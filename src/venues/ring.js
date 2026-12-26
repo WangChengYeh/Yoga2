@@ -27,14 +27,14 @@ const matM = new THREE.Mesh(new THREE.BoxGeometry(POST * 2 + .3, .12, POST * 2 +
 const apron = tex(1024, 160, (g) => { const k = g.createLinearGradient(0, 0, 1024, 0); k.addColorStop(0, '#5b1fb0'); k.addColorStop(.5, '#c31f7b'); k.addColorStop(1, '#5b1fb0'); g.fillStyle = k; g.fillRect(0, 0, 1024, 160); g.fillStyle = '#fff'; g.font = 'italic 900 84px "Helvetica Neue", Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText("WOMEN'S CHAMPIONSHIP", 512, 84); });
 for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, m = new THREE.Mesh(new THREE.PlaneGeometry(POST * 2 + .3, DOWN - .1), std({ map: apron })); m.position.set(Math.sin(a) * (POST + .15), -.12 - (DOWN - .1) / 2, Math.cos(a) * (POST + .15)); m.rotation.y = a; group.add(m); }
 const TOP = 1.25, HEIGHTS = [.45, .85, TOP], ROPE = [0xffffff, 0xff4f9a, 0x46b4ff], ropes = [];
-for (const [x, z] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 1.5 + DOWN, 20), std({ color: 0x20242e, metalness: .6, roughness: .35 })); p.position.set(x * POST, (1.5 - DOWN) / 2, z * POST); p.castShadow = true; group.add(p);
-  HEIGHTS.forEach((y) => { const b = new THREE.Mesh(new THREE.BoxGeometry(.2, .24, .16), std({ color: x * z > 0 ? 0xd02050 : 0x2050d0 })); b.position.set(x * (POST - .16), y, z * (POST - .16)); b.rotation.y = Math.atan2(x, z); group.add(b); }); }
+const corners = []; for (const [x, z] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const corner = new THREE.Group(); corner.userData.at = [x, z]; group.add(corner); corners.push(corner); const p = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 1.5 + DOWN, 20), std({ color: 0x20242e, metalness: .6, roughness: .35 })); p.position.set(x * POST, (1.5 - DOWN) / 2, z * POST); p.castShadow = true; corner.add(p);
+  HEIGHTS.forEach((y) => { const b = new THREE.Mesh(new THREE.BoxGeometry(.2, .24, .16), std({ color: x * z > 0 ? 0xd02050 : 0x2050d0 })); b.position.set(x * (POST - .16), y, z * (POST - .16)); b.rotation.y = Math.atan2(x, z); corner.add(b); }); }
 for (let s = 0; s < 4; s++) HEIGHTS.forEach((y, k) => { const m = new THREE.Mesh(new THREE.BufferGeometry(), std({ color: ROPE[k], roughness: .5 })); m.castShadow = true; group.add(m); ropes.push({ m, s, y, was: null }); });
 function ropeAt(push) { for (const r of ropes) { const p = r.s === 1 ? push : 0; if (r.was === p) continue; r.was = p; const e = POST - .16, pts = [-1, -.5, 0, .5, 1].map((u) => { const o = e + p * (1 - u * u) * (1 - .25 * Math.abs(r.y - 1)); return [V(u * e, r.y, o), V(o, r.y, u * e), V(u * e, r.y, -o), V(-o, r.y, u * e)][r.s]; }); r.m.geometry.dispose(); r.m.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, .021, 8); } }
-    function clearView(p) { const out = [p[2] > 1.6, p[0] > 1.6, p[2] < -1.6, p[0] < -1.6]; for (const r of ropes) r.m.visible = !out[r.s]; }
+    function clearView(p) { const out = [p[2] > 1.6, p[0] > 1.6, p[2] < -1.6, p[0] < -1.6]; for (const r of ropes) r.m.visible = !out[r.s]; for (const c of corners) { const [x, z] = c.userData.at; const out = (p[0] * x + p[2] * z) / Math.SQRT2; c.visible = !(out > .85 * Math.hypot(p[0], p[2])); /* the corner on the camera's side: p is the show's own shot, and with a smaller picture the camera stands behind the corner, its post and pads a third of the picture */ } }
     ropeAt(0);
     return {
-      group,
+      group, seeThrough: corners,
       mat: Object.freeze({ x: 0, z: 0, heading: 0 }),
       sky: 0x1c2540, fog: null,   // a dim indigo hall, not black (issue 532, the person: 「太黑了」; it was 0x05070d)
       key,
