@@ -261,3 +261,8 @@ test('issue 2150: her name, or a cry, before the words changes nothing: 「老�
   for (const t of ['老師，沒事了', '教練我好多了', 'Luna不痛了']) assert.equal(respondToUtterance(t, { state: { ready: true, playing: false, time: 5, speed: 1 } }).action?.type, 'play', t); assert.equal(howTheyAre('老師，沒事'), 'no');
   for (const t of ['教練動不了', '教練怪怪的', '老師看不到你', '老師好', '天啊']) assert.notEqual(classifyUtterance(t), 'pause', t); assert.equal(wellAgain('老師好'), false);
 });
+test('issue 2150: her name first, and then 「我回來了」, 「好」 or a worry about the own body: heard as without it', () => {
+  for (const t of ['老師，我回來了', 'Luna，好', '教練，可以', 'Luna，來吧']) assert.equal(respondToUtterance(t, { state: { ready: true, playing: false, time: 5, speed: 1 } }).action?.type, 'play', t);
+  for (const t of ['老師好', '我媽回來了']) assert.equal(respondToUtterance(t, { state: { ready: true, playing: false, time: 5, speed: 1 } }).action, null, t);
+  for (const t of ['老師，我的腳好酸', '哎呀，我膝蓋卡卡的', 'Luna，我的腰好緊']) assert.equal(alarming(t), true, t); for (const t of ['老師的手好美', '老師，我腳踩好了嗎']) assert.equal(alarming(t), false, t);
+});

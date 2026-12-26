@@ -73,3 +73,6 @@ test('issue 2150: a choice named to refuse it or to ask about it is not chosen; 
   for (const [list, said] of [[coaches, '不要換阿橘'], [coaches, '不要阿中'], [coaches, '阿橘是誰'], [pets, '不要放走寵物 1'], [pets, '別放走寵物 1'], [pets, '不要柴犬']]) assert.equal(choiceSaid(said, list), null, said);
   for (const [list, said, want] of [[coaches, '換阿橘', 2], [pets, '放走寵物 1', 0], [wallet, '我選擇還給他', 0], [wallet, '那就還給他吧', 0], [wallet, '好，還給他', 0], [wallet, '那不還', 1]]) assert.equal(choiceSaid(said, list)?.index, want, said);
 });
+test('issue 2150: a choice said with her name before it is the choice', async () => {
+  const { choiceSaid } = await import('../src/coach/talk/coach-tools.js'), options = [{ text: '阿中' }, { text: 'Luna' }, { text: '阿橘' }]; for (const [t, want] of [['教練，第一個', '阿中'], ['老師，第三個', '阿橘'], ['Luna，換阿橘', '阿橘'], ['Luna', 'Luna'], ['老師', undefined]]) assert.equal(choiceSaid(t, options)?.text, want, t);
+});

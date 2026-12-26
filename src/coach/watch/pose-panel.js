@@ -189,7 +189,7 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
       return h||((summary.kind==='setup'||late!==null&&summary.message===BUSY&&now()-late>=BUSY_SAID_MS)&&now()<over?{id:'camera-state',code:'camera-state',source:'camera',kind:'setup',message:summary.message,timestamp:summary.updatedAt,expiresAt:over,context:{scope:getKey(),generation:0}}:null);},
     /** How the move went, as she comes out of its last hold, for the bar's second line: [with its name, shorter], or null. Not at the next move's start: that one's
      *  first step lasts 3 to 5 seconds, and its words were gone before they could be read. */
-    get went(){const f=getFrame(); if(noCamera()&&f.index===0&&f.localTime>=5.2&&f.localTime<5.2+failedFor(failed.words)/1000)/* whom the first move may hurt has its turn first: 5 s (devices/bars/hint.js) */return ['這台沒有相機，跟著教練做就好。']; const done=session.phase==='active'&&doing.move===f.lesson.id&&heldAll(f)?compare.soFar:null;return done?.key===f.lesson.id?finishedShort(done,f.lesson.name):null;},
+    get went(){const f=getFrame(); if(noCamera()&&f.index===0&&f.localTime>=4.9&&f.localTime<4.9+failedFor(failed.words)/1000)/* whom the first move may hurt has its turn first: 5 s (devices/bars/hint.js) */return ['這台沒有相機，跟著教練做就好。']; const done=session.phase==='active'&&doing.move===f.lesson.id&&heldAll(f)?compare.soFar:null;return done?.key===f.lesson.id?finishedShort(done,f.lesson.name):null;},
     /** The warning to draw on her now (coach/body/warning-marks.js): { key, sides } or null. */
     get warning(){return warned.now(now());},
     get active() { return session.phase === 'active'; },
