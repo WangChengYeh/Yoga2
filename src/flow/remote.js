@@ -81,10 +81,10 @@ export function setupRemote({ document, window, version, state, dispatch, lesson
   // Yoga itself). Once each time it comes; what the person presses after that counts, also after the page of another course was loaded: when it asked last is
   // kept as long as the app is open.
   const visit = () => { try { return window.sessionStorage; } catch { return null; } }, last = Number(visit()?.getItem(HERE)) || 0;
-  let here = Date.now() - last < IDLE, fresh = Boolean(visit()) && !here; if (here) asked = last; sound?.onPerson?.(() => { for (const what of Object.values(PARTS)) borrowed.theirs(what); });
+  let here = Date.now() - last < IDLE, fresh = Boolean(visit()) && !here; if (here) asked = last; sound?.onPerson?.(() => { for (const what of Object.values(PARTS)) borrowed.theirs(what); }); const theirMic = () => media()?.onPerson?.(() => borrowed.theirs('microphone')); theirMic();
   // The app was opened anew, not a course's page loaded: no AI is there yet, so what the last one had turned off is as the person had it, at once (issue 2649).
   const newlyOpened = () => { if (!fresh) return; fresh = false; borrowed.giveBack(is); };
-  const arrives = () => { try { visit()?.setItem(HERE, String(asked)); } catch { /* storage off */ } if (here) return; newlyOpened(); here = true; if (is('microphone')) borrowed.turn('microphone', true, false); told = Date.now() + TOLD; takes(''); voice()?.notice?.(HOW_TO_STOP); };
+  const arrives = () => { try { visit()?.setItem(HERE, String(asked)); } catch { /* storage off */ } if (here) return; newlyOpened(); here = true; theirMic(); if (is('microphone')) borrowed.turn('microphone', true, false); told = Date.now() + TOLD; takes(''); voice()?.notice?.(HOW_TO_STOP); };
   const person = createAskPerson({ document, onRuntime }), things = createRemoteThings({ ...mine, ask: person, changed: () => levels()?.redraw?.() });
   const giveBack = () => { here = false; did = -Infinity; person.drop(); try { visit()?.removeItem(HERE); } catch { /* storage off */ } return borrowed.giveBack(is); };
   // The two numbers at the top left, by their names (issue 2539: an AI that saw only 「平均 50%」 took it for them).

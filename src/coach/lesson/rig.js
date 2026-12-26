@@ -1367,6 +1367,13 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     }
   };
   /** How far behind where she stands the middle of the mat lies in a floor lesson, metres (floorPose). */
+  /** look() with her in another moment's pose; then she is as she was, every bone (the arm's slim one and the half ones between two are not in `rest`). For the camera, that begins early for the room she will need (issue 2604). */
+  let everyBone = null; poseNow.ahead = (time, movement, motion, look) => {
+    if (!hips) return null; everyBone ||= (() => { const all = []; model.traverse((o) => { if (o.isBone) all.push(o); }); return all; })();
+    const was = everyBone.map((b) => [b.position.clone(), b.quaternion.clone(), b.scale.clone()]);
+    try { poseNow(time, movement, motion); return look(); }
+    finally { everyBone.forEach((b, i) => { b.position.copy(was[i][0]); b.quaternion.copy(was[i][1]); b.scale.copy(was[i][2]); }); model.updateMatrixWorld(true); }
+  };
   poseNow.matBack = () => { if (!firstHands && hips && legs.length === 2 && legs.every((l) => l.leg && l.foot)) measured(() => poseNow(0, 'reach', { floor: FLOOR_BEND })); return firstHands ? firstHands.mat - firstHands.from : 0; };
   return poseNow;
 }

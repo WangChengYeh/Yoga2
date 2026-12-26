@@ -118,3 +118,10 @@ test('issue 2651: the AI has her do something: the screen stays on for some minu
   await asks(p)('set_microphone', { on: false }); assert.equal(p.remote.acting(), true); now += 2.9 * 60000; assert.equal(p.remote.acting(), true); now += .2 * 60000; assert.equal(p.remote.acting(), false);
   await asks(p)('set_microphone', { on: false }); await off(p, native); assert.equal(p.remote.acting(), false);
 });
+
+test('issue 2626: the microphone the person turned off while an AI was there stays off when it is gone; one nobody pressed goes back on', async () => {
+  for (const [presses, after] of [[0, true], [1, true], [2, false]]) { const native = { wifi: true, cloud: false }, p = page({ kept: new Map([['yoga2.media.wish.v1', 'on']]), native }); await settle();
+    await p.window.__yoga2Remote.handle({ method: 'GET', path: '/state', headers: {}, body: '' }); assert.equal(p.media.micWish, false, 'the AI is there'); for (let i = 0; i < presses; i++) p.press('mic-toggle');
+    await off(p, native); assert.equal(p.media.micWish, after, `${presses} presses`); assert.equal(p.mic.active, after); }
+  const native = { wifi: true, cloud: false }, p = page({ kept: new Map([['yoga2.media.wish.v1', 'on']]), native }); await settle(); await p.window.__yoga2Remote.handle({ method: 'GET', path: '/state', headers: {}, body: '' }); p.media.stopListening(); await off(p, native); assert.equal(p.mic.active, false, 'said 「停止聆聽」');
+});

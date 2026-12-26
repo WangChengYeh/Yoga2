@@ -3,6 +3,7 @@ import { COURSES, COURSE, LESSONS, lessonStart, courseFrame, courseOf } from '..
 import { el, one } from '../../devices/display/dom.js?v=0.20.92';
 import { needsTap } from '../../devices/display/pick-picture.js?v=0.20.92';
 import { inApp } from '../../devices/platform/index.js?v=0.20.92';
+import { classifyUtterance, hurts, unwell } from './voice-intents.js?v=0.20.92';
 
 // Every control used while practising can be said instead of tapped. Matching
 // is on the whole utterance after polite words are removed, so a sentence that
@@ -51,9 +52,15 @@ const spokenName = name => normalize(name).replace(/\./g, '\\.');
 const whole = (text, alternatives) => new RegExp(`^(?:${alternatives})$`).test(text);
 
 // 回報問題 by voice (issue 297): 「回報問題，相機跑掉了」 sends with that line; 「回報問題」 alone asks
-// 「發生什麼事？」 and the next sentence (within 30 s) is the line.
+// 「發生什麼事？」 and the next sentence (within 30 s) is the line. She reads it back and says that everybody will be able to read it; only 「對」 sends it (issue 2620).
 const REPORT = '回報問題|回报问题|回報|回报';
-let reportAskedAt = 0;
+let reportAskedAt = 0, reportNote = '' /* the line she has read back, waiting for 「對」 */;
+const NO_REPORT = /^(?:還是|还是|那|就|先|我|喔|啊|欸|等等)*(?:(?:不用|不要|不必|不想|別|别|不)(?:再)?(?:回報|回报|送出?|傳|传|說|说|寫|写|上傳|上传|公開|公开)?|算了|取消|停止?|沒事|没事|沒有?問題|没有?问题|按錯|按错|說錯|说错)(?:回報|回报|送出?|了|啦|吧|喔|啊|謝謝|谢谢)*$/;
+/** Sending is for good and for everybody to see: 「對」 or 「送出」, not a 「嗯」 or a 「好」 that was meant for something else. */
+const SEND_IT = /^(?:對|对|是的|沒錯|没错|確定|确定|送|要送|送出)(?:對|对|啊|呀|的|啦|吧|喔|哦|送出?|沒錯|没错)*$/;
+/** The next sentence is still the report's line: not when it is a cry for help or 「停」, which count as ever; the sentence whole, dropReport() then (voice-panel.js onText). */
+export const reportWaits = (raw, now = Date.now()) => reportPending(now) && !hurts(raw) && !unwell(raw) && classifyUtterance(raw) !== 'pause' && (!reportNote || SEND_IT.test(normalize(raw)) || NO_REPORT.test(normalize(raw)) || new RegExp(`^(?:${REPORT})`).test(normalize(raw)));
+export const dropReport = () => { reportAskedAt = 0; reportNote = ''; };
 export const reportPending = (now = Date.now()) => Boolean(reportAskedAt && now - reportAskedAt < 30000);
 const reportLine = raw => String(raw || '').replace(new RegExp(`^[\\s\\S]*?(?:${REPORT})[\\s，,。：:、]*`), '').trim().slice(0, 80);
 
@@ -62,9 +69,12 @@ export function classifyControl(raw, now = Date.now(), { exact = false /* as cla
   const text = normalize(raw);
   if (reportPending(now) && text) {
     if (whole(text, REPORT)) return { op: 'report-ask' }; // said twice: still asked what happened
-    return /^(?:算了|不用了|取消|不要了)$/.test(text) ? { op: 'report-cancel' } : { op: 'report', note: String(raw).trim().slice(0, 80) };
+    // It goes on GitHub for everybody to read: any way of saying no is a no, and who calls for help or a stop is not describing a fault (voice-panel.js reportWaits).
+    if (reportNote && SEND_IT.test(text)) return { op: 'report-send', note: reportNote };
+    return NO_REPORT.test(text) ? { op: 'report-cancel' } : { op: 'report', note: String(raw).trim().slice(0, 80) };
   }
   const report = text.match(new RegExp(`^(?:${REPORT})(.*)$`));
+  if (report && report[1] && NO_REPORT.test(report[1])) return { op: 'report-cancel' };
   if (report) return report[1] && !/^(?:[喔哦啦吧]|一?[個个]?(?:問題|问题|錯誤|错误))+$/.test(report[1]) ? { op: 'report', note: reportLine(raw) } : { op: 'report-ask' };
   if (!text || text.length > 30) return null;
   // The menu's Full Class (issue 2536), the button's own press.
@@ -165,13 +175,13 @@ export function runControl(command, { document: doc, dispatch, getState, inLevel
     if (pressed(control) === command.on) return command.on ? 'Full Class 已經在上了。' : '現在沒有在上 Full Class。';
     control.click(); return command.on ? '好，開始 Full Class。' : '好，Full Class 停了。';
   }
-  if (command.op === 'report-ask') { if (!$('report-problem')) return '這個功能現在沒有出現，暫時不能用。'; reportAskedAt = Date.now(); return '發生什麼事？請說一句，我會當成回報的說明。'; }
-  if (command.op === 'report-cancel') { reportAskedAt = 0; return '好，不回報了。'; }
-  if (command.op === 'report') {
-    reportAskedAt = 0;
+  if (command.op === 'report-ask') { if (!$('report-problem')) return '這個功能現在沒有出現，暫時不能用。'; reportAskedAt = Date.now(); reportNote = ''; return '發生什麼事？請說一句，我會當成回報的說明。'; }
+  if (command.op === 'report-cancel') { dropReport(); return '好，不回報了。'; }
+  if (command.op === 'report' || command.op === 'report-send') {
     const note = $('report-note'), send = $('report-problem');
-    if (!note || !send || send.disabled) return '回報現在不能用，請稍後再試。';
-    note.value = command.note; send.click();
+    if (!note || !send || send.disabled) { dropReport(); return '回報現在不能用，請稍後再試。'; }
+    if (command.op === 'report') { reportNote = command.note; reportAskedAt = Date.now(); return `要回報：「${command.note}」。會連同日誌和這一刻的畫面公開在網路上，每個人都看得到。要送就說「對」，不要就說「不要」。`; }
+    dropReport(); note.value = command.note; send.click();
     return `好，回報：「${command.note}」。拍下這一刻的畫面送出。`;
   }
   if (command.op === 'listen-off') { listenOff(); return '好，先不聽了。相機照舊。要再用，請點麥克風。'; }

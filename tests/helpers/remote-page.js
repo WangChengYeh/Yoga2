@@ -14,5 +14,5 @@ export function page({ kept, native, call = () => false, sound = null, levels = 
   const document = { hidden: false, defaultView: window, body: { classList: { toggle() {} } }, getElementById: node, addEventListener() {} }, cam = { open: false, phase: 'idle' }, mic = { active: false, phase: 'off' };
   const media = setupDefaultMedia({ document, wishStore: mediaWishStore(() => storage, undefined, false), micStore: mediaWishStore(() => storage, MIC_KEY), setInterval: () => null, camera: { mediaStatus: cam, async start() { cam.open = true; }, stop() { cam.open = false; } }, voice: { mediaStatus: mic, enableListening() { mic.active = true; }, disableListening() { mic.active = false; } } });
   const said = [], told = [], remote = setupRemote({ document, window, version: '1', state: { ready: true, time: 0 }, dispatch() {}, lessonPanel: {}, menu: { open: false, close() {} }, levels, playMode, voice: () => ({ startAI: () => said.push('AI on'), stopAI: () => said.push('AI off'), notice: text => told.push(text) }), view() {}, draw: () => null, media: () => media, call, sound, pose });
-  return { remote, media, cam, mic, said, told, node, window, looks };
+  return { remote, media, cam, mic, said, told, node, window, looks, press: id => node(id).click() };
 }
