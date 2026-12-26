@@ -1,8 +1,8 @@
 // The apps' self-tests ask the coach's AI here (issue 2433): one check for iPhone, Mac, Windows and Android. The page asks, watches
 // the app's own AI answer, and says whether the words shown are really the AI's. Used by no person: loaded only when a test calls it.
 
-import { watchAi } from '../../devices/ai/watch.js?v=0.20.114';
-import { el } from '../../devices/display/dom.js?v=0.20.114';
+import { watchAi } from '../../devices/ai/watch.js?v=0.20.115';
+import { el } from '../../devices/display/dom.js?v=0.20.115';
 
 /** Questions no fixed rule answers (tests/ai-check.test.js holds them against the rules), so only the AI can. */
 export const AI_QUESTIONS = ['瑜伽和跑步有什麼不一樣', '貓為什麼喜歡伸懶腰'];
