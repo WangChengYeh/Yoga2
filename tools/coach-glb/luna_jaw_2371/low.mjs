@@ -7,7 +7,7 @@ import { extname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import assert from 'node:assert/strict';
 
-const [glbArg, outArg] = process.argv.slice(2); assert.ok(glbArg && outArg, 'usage: low.mjs <coach.glb> <folder> [--level]');
+const [glbArg, outArg] = process.argv.slice(2); assert.ok(glbArg && outArg, 'usage: low.mjs <coach.glb> <folder> [--level] [--speech]');
 const root = resolve('dist'), glb = resolve(glbArg), out = resolve(outArg);
 const port = 48050 + Math.floor(Math.random() * 40), debugPort = 9580 + Math.floor(Math.random() * 40);
 const chrome = findChrome();
@@ -27,7 +27,8 @@ renderer.toneMapping = THREE[STAGE_LIGHTS.toneMapping];
 renderer.toneMappingExposure = STAGE_LIGHTS.exposure;
 const app = new THREE.Scene(), shots = {};
 app.background = new THREE.Color(0xaed4ee);
-app.add(await loadCoachModel('./__coach.glb'));
+const actor = await loadCoachModel('./__coach.glb');
+app.add(actor);
 const normal = new THREE.MeshNormalMaterial({ side: THREE.DoubleSide });
 for (const [name, degrees] of [['front',0],['left',40],['right',-40],['normal',40],['lashes',0], ...(${process.argv.includes('--level')} ? [['level',0]] : [])]) {
   const lash = name === 'lashes', a = degrees * Math.PI / 180;
@@ -39,6 +40,21 @@ for (const [name, degrees] of [['front',0],['left',40],['right',-40],['normal',4
   app.overrideMaterial = name === 'normal' ? normal : null;
   renderer.render(app, cam);
   shots[name] = renderer.domElement.toDataURL('image/png');
+  if (${process.argv.includes('--speech')} && ['front', 'left', 'right'].includes(name)) {
+    // Same two syllables and pause as town-phone.mjs, seen from below.
+    const { createMouthMotion, SYLLABLES_A_SECOND } = await import('./coach/watch/mouth.js${V}');
+    const motion = createMouthMotion(actor);
+    motion.setSpeech(false, 0, '', 0);
+    for (let i = 0; i <= 46; i++) {
+      const t = i / (20 * SYLLABLES_A_SECOND);
+      motion.setSpeech(true, t, '好好，', 1 + t);
+      if (![25, 30, 46].includes(i)) continue;
+      renderer.render(app, cam);
+      const phase = i === 25 ? 'opening' : i === 30 ? 'speech' : 'pause';
+      shots[phase + '-' + name] = renderer.domElement.toDataURL('image/png');
+    }
+    motion.setSpeech(false, 0, '', 2);
+  }
 }
 window.result = { shots };
 </script>`;
