@@ -64,7 +64,7 @@ ZOOM=3 ONLY=y1-squat npm run test:pose-review   # 放大
 | 樹式 | 腳掌貼站立腿大腿內側、避開膝蓋，骨盆水平朝前，抬起的膝蓋不硬往後壓（[YogaUOnline](https://yogauonline.com/yoga-poses/tree-pose/)、[Yoga Journal](https://www.yogajournal.com/poses/tree-pose-2/)、[Dr. Weil](https://www.drweil.com/health-wellness/balanced-living/exercise-fitness/tree-pose/)） | 腳掌貼住大腿，骨盆水平 | 一般 |
 | 貓牛式 | 手在肩下、膝在髖下；牛抬胸、貓把背拱圓、頭放鬆（[Yoga Basics 貓](https://www.yogabasics.com/asana/cat/)、[牛](https://www.yogabasics.com/asana/dog-tilt/)、[Yoga Journal](https://www.yogajournal.com/poses/cow-pose/)、[HealthLinkBC](https://www.healthlinkbc.ca/healthwise/yoga-cat-cow-pose)）；彎背會壓到脊椎，骨質疏鬆的人先諮詢（[Royal Osteoporosis Society](https://www.theros.org.uk/information-and-support/exercise/how-to-exercise-safely-for-bones/)） | 背有明顯的圓和凹，手和膝蓋從頭到尾留在原地：背拱圓時變短 11 公分，由手臂（約 11°）和大腿（約 4°）斜一點補上 | 一般 |
 | 嬰兒式 | 臀部往腳跟坐、膝蓋可打開，額頭貼地，手往前；吐氣往下、吸氣起來（[Yoga Basics](https://www.yogabasics.com/asana/child/)、[Yoga Journal](https://www.yogajournal.com/poses/child-s-pose/)、[Cleveland Clinic](https://health.clevelandclinic.org/childs-pose)）；背是圓的，骨質疏鬆、椎間盤突出的人先諮詢（來源同貓牛式） | 臀在腳跟上、額頭貼墊 | 一般 |
-| 眼鏡蛇式 | 胸口抬起、恥骨和大腿貼地、手肘彎著，脖子順著背、不仰頭，高度看自己（[Yoga Basics](https://www.yogabasics.com/asana/cobra/)、[Yoga Journal](https://www.yogajournal.com/poses/cobra-pose-2/)，課程包的 `yj-cobra`） | 手肘彎約 28°、骨盆貼近墊子、胸口高 | 高的眼鏡蛇（人選的） |
+| 眼鏡蛇式 | 胸口抬起、恥骨和大腿貼地、手肘彎著，脖子順著背、不仰頭，高度看自己（[Yoga Basics](https://www.yogabasics.com/asana/cobra/)、[Yoga Journal](https://www.yogajournal.com/poses/cobra-pose-2/)，課程包的 `yj-cobra`） | 先低的 10 秒：手肘彎約 115°、肩膀離地約身高的 17%、手只輕推（[beYogi](https://beyogi.com/learn-yoga/poses/baby-cobra-pose/)、WebMD）；再高的 10 秒：手肘彎約 30°、約 28%。兩個骨盆都貼近墊子 | 低的先教，高的是選做（人選的高度）；停在哪一個都算對 |
 | 下犬式 | 臀部最高的倒 V，背先拉長，背拱起就彎膝蓋，肩膀遠離耳朵、頭放鬆，腳跟不必落地（[Yoga Basics](https://www.yogabasics.com/asana/downward-facing-dog/)、[Yoga Journal](https://www.yogajournal.com/poses/downward-facing-dog/)、[Yoga International](https://yogainternational.com/article/view/7-common-misconceptions-about-down-dog/)） | 背和手臂一直線、腿直 | 一般 |
 
 三角式用到哪些肌肉（#2268）：模擬器算出最用力的是前腿臀大肌、後腿臀中肌和上面那側的腹斜肌。[一篇 2018 年的研究](https://pmc.ncbi.nlm.nih.gov/articles/PMC6134746)也說腹外斜肌和臀大、臀中肌用力，但臀大肌在後腿，而且只有一個人，除了腹外斜肌都是模擬的。腰方肌、腹橫肌、旋轉肌群、前鋸肌、斜方肌和胸鎖乳突肌，模擬器沒有分開算，不在身上標。
@@ -121,8 +121,8 @@ ZOOM=3 ONLY=y1-squat npm run test:pose-review   # 放大
 
 ## 眼鏡蛇式抬多高就算對
 
-課文寫「腰有壓迫感就降低高度」，所以胸口離開墊子約 6 公分（她的五分之一）就算對，不叫人再抬；完全趴著照樣說「上半身抬高一點」。低的眼鏡蛇只離地幾英寸（[Gokhale Method](https://gokhalemethod.com/blog/70645)），下背不舒服就停在低的位置（[Healthline](https://www.healthline.com/health/fitness/backbends)、[Inside Yoga](https://insideyoga.org/blog/why-does-my-cobra-pose-cause-back-pain/)）。沒有資料給出最低要幾公分；6 公分是照「幾英寸」取的，也離趴著夠遠：相機模型會把低的胸口看高 2 到 5 度。規則在 `src/coach/watch/pose-compare.js` 的 `allowed()`，測試在 `tests/pose-comfort-low.test.js`。
+課文寫「腰有壓迫感就降低高度」，所以胸口離開墊子約 6 公分就算對，不叫人再抬；教練示範低的或高的時候都一樣，從 6 公分到高的那個都對；完全趴著照樣說「上半身抬高一點」。低的眼鏡蛇只離地幾英寸（[Gokhale Method](https://gokhalemethod.com/blog/70645)），下背不舒服就停在低的位置（[Healthline](https://www.healthline.com/health/fitness/backbends)、[Inside Yoga](https://insideyoga.org/blog/why-does-my-cobra-pose-cause-back-pain/)）。沒有資料給出最低要幾公分；6 公分是照「幾英寸」取的，也離趴著夠遠：相機模型會把低的胸口看高 2 到 5 度。規則在 `src/coach/watch/pose-compare.js` 的 `allowed()`，測試在 `tests/pose-comfort-low.test.js`。
 
 ## 等人或瑜伽老師決定
 
-- 眼鏡蛇式要多高：現在是高的（人選的），文字教的是「用背的力量抬，手只輕推」。
+- 眼鏡蛇式高的那個要多高：現在的高度是人選的。低的那個照參考做。

@@ -87,7 +87,7 @@ export function readPhoto(p, what) {
 
 // Sources (the person, 2026-12-12: 「每一個動作…引用的來源…都需要把它列成 reference」): the pack lists
 // them once, references: { key: { title, url, kind } }; a lesson names the ones it follows and may add
-// checks [{ measure, min, max, say, ref }] that the coach's pose is measured against.
+// checks [{ measure, min, max, say, ref, hold }] that the coach's pose is measured against (hold: only in that hold, from 1).
 const KINDS = ['article', 'video', 'pdf', 'book', 'course', 'teacher'];
 function readReferences(list) {
   if (list === undefined) return {};
@@ -115,7 +115,7 @@ function readChecks(l, refs, where) {
     for (const k of ['min', 'max']) if (c[k] !== undefined && !Number.isFinite(c[k])) fail(`${at}：${k} 要是數字。`);
     if (c.min === undefined && c.max === undefined) fail(`${at}：要有 min 或 max。`);
     if (!keys.includes(c.ref)) fail(`${at}：ref 要是這個動作 references 裡的一個。`);
-    return { measure: c.measure, ...(c.min !== undefined && { min: c.min }), ...(c.max !== undefined && { max: c.max }), say: text(c.say, 60, `${at} say`), ref: c.ref };
+    return { measure: c.measure, ...(c.min !== undefined && { min: c.min }), ...(c.max !== undefined && { max: c.max }), say: text(c.say, 60, `${at} say`), ref: c.ref, ...(c.hold !== undefined && { hold: Number.isInteger(c.hold) && c.hold >= 1 && c.hold <= 60 ? c.hold : fail(`${at}：hold 要是第幾次停留（1 開始）。`) }) };
   });
   return { references, checks };
 }

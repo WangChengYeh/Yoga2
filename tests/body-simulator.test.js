@@ -38,7 +38,7 @@ test('issue 1498: what each part carries, as bodies do', () => {
   assert.ok(r.muscles.slice(0, 2).some((m) => m.muscle === '股四頭肌' && m.joint === '右膝'), `warrior-2: the bent front knee's quadriceps and the inner thighs work most (${r.muscles.slice(0, 3).map((m) => m.joint + m.muscle)})`);
   // Issue 2060: the front foot is pressed all along the sole, not at the heel alone: no muscle has to hold it up.
   assert.ok(r.muscles.every((m) => m.muscle !== '脛前肌' || m.percent < 20) && r.contacts.find((c) => c.bone === 'RightToeBase')?.percent > 10, 'warrior-2: the shin\'s muscle rests, the ball of the foot carries');
-  r = sim('y1-cobra', 39);
+  r = sim('y1-cobra', 43);
   assert.ok(on(r, /Hand/) < 50 && on(r, /Hips/) > 25, `cobra: she lies on her pelvis, the hands help (${on(r, /Hand/).toFixed(0)} / ${on(r, /Hips/).toFixed(0)})`);
   r = sim('y1-child', 44);
   assert.ok(on(r, /Hand/) < 10 && r.joints.every((j) => j.percent < 40), 'child: resting, not held up by the arms');
@@ -158,11 +158,17 @@ test('issue 1498: the back holds a half fold and a back bend, and rests hanging 
   assert.ok(pull(sim('y1-deep-fold', 21.5), '腰', '豎脊肌') < 10, 'deep fold: the tissues carry her (flexion–relaxation)');
   // Issue 2060: fingertips beside the feet only rest there: the picture shows the back of the legs, not the forearms.
   for (const id of ['y1-fold-flex', 'y1-evening', 'y1-deep-fold']) { const r = sim(id, id === 'y1-deep-fold' ? 21.5 : 25); assert.ok(on(r, /Hand/) < 5, `${id}: the hands carry ${on(r, /Hand/).toFixed(0)} %`); assert.ok(/腿後肌群|臀大肌/.test(r.muscles[0].muscle) && r.muscles.every((m) => !/前臂/.test(m.muscle) || m.percent < 10), `${id}: ${r.muscles.slice(0, 3).map((m) => m.joint + m.muscle + m.percent.toFixed(0))}`); }
-  const cobra = sim('y1-cobra', 32); assert.equal(cobra.muscles[0].muscle, '豎脊肌', 'cobra: her back works most'); assert.ok(cobra.muscles[0].percent < 42);
+  const cobra = sim('y1-cobra', 43); assert.equal(cobra.muscles[0].muscle, '豎脊肌', 'cobra: her back works most'); assert.ok(cobra.muscles[0].percent < 42);
   const cow = sim('y1-cat-cow', 23.5); assert.ok(pull(cow, '腰', '豎脊肌') > 5 && pull(cow, '腰', '豎脊肌') < 20 && !pull(cow, '腰', '腹直肌'), 'cow: the back, lightly');
 });
 test('issue 1498: of the ways to share her weight the least one is found: warrior-1 is the same on both sides', () => {
   const list = (t, swap) => Object.fromEntries(sim('y1-warrior-1', t).muscles.filter((m) => m.percent > 6).map((m) => [swap ? m.joint.replace(/[左右]/, (c) => (c === '左' ? '右' : '左')) + m.muscle : m.joint + m.muscle, m.percent]));
   const a = list(11), b = list(29, true); assert.deepEqual(Object.keys(a).sort(), Object.keys(b).sort());
   for (const k of Object.keys(a)) assert.ok(Math.abs(a[k] - b[k]) < 3, `${k}: ${a[k].toFixed(0)} and ${b[k].toFixed(0)}`);
+});
+// The low one, first shown for beginners: her legs are the counterweight, so the hands press less than in the high one, and what holds them up is behind the hip.
+test('issue 2692: the low 眼鏡蛇式 lies on her pelvis, the hands lightly; behind the hip works, not beside it', () => {
+  const low = sim('y1-cobra', 28), side = low.muscles.find((m) => m.muscle === '臀中肌');
+  assert.ok(on(low, /Hips/) > 50 && on(low, /Hand/) < 30, `${on(low, /Hips/).toFixed(0)} / ${on(low, /Hand/).toFixed(0)}`);
+  assert.ok(!side || side.percent < 5, `臀中肌 ${side?.percent.toFixed(0)} %`); assert.ok(low.muscles.slice(0, 5).some((m) => m.muscle === '臀大肌') && low.muscles.slice(0, 3).some((m) => m.muscle === '豎脊肌'), low.muscles.slice(0, 5).map((m) => m.joint + m.muscle + m.percent.toFixed(0)).join(' '));
 });

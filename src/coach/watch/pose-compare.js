@@ -199,6 +199,8 @@ function roomFor(j, target, wider, propped = false) {
   if (target?.padded) return /hip|knee/.test(j.key) ? PAD : 0;
   return target?.tree && j.key[0] === target.tree[0] && /hip|knee/.test(j.key) ? 10 : 0;
 }
+/** 眼鏡蛇式: how far the shoulders are over the hips, seen from them: the least that counts; under CHEST_LOW she shows the low one (19°), and there up to a little over her high one (52°) is right too. */
+const CHEST_UP = 10.4 * Math.PI / 180, CHEST_LOW = 35 * Math.PI / 180, CHEST_HIGH = 58 * Math.PI / 180;
 /** The joints that rest because the person does what the lesson's own words offer instead (bodyTarget, floorBody). */
 function allowed(user, coach, target) {
   const out = new Set(), rest = (s, ...parts) => { for (const part of parts) out.add(s + part); };
@@ -227,9 +229,9 @@ function allowed(user, coach, target) {
   if (target?.padded && !seatUp(user, coach)) for (const [s, a, b, c, d] of [['l', 11, 13, 15, 23], ['r', 12, 14, 16, 24]]) {
     if (angle(user, b, a, d) > angle(coach, b, a, d)) rest(s, 'sh'); if (angle(user, a, b, c) > angle(coach, a, b, c)) rest(s, 'el');
   }
-  if (target?.lower) { // the chest up, as low as is comfortable: a fifth of hers at least, about 6 cm off the mat (docs/POSE_REVIEW.md)
+  if (target?.lower) { // the chest up, low or high as is comfortable, whichever of the two she shows: about 6 cm off the mat at least (docs/POSE_REVIEW.md)
     const lift = p => { const a = either(p, 11, 12), h = either(p, 23, 24); return a && h ? Math.atan2(h[1] - a[1], Math.abs(a[0] - h[0])) : 0; }, mine = lift(user), hers = lift(coach);
-    if (mine > hers / 5 && mine < hers) for (const s of 'lr') rest(s, 'sh', 'el', 'wr', 'hip');
+    if (mine > CHEST_UP && mine < (hers < CHEST_LOW ? CHEST_HIGH : hers)) for (const s of 'lr') rest(s, 'sh', 'el', 'wr', 'hip');
   }
   return out;
 }

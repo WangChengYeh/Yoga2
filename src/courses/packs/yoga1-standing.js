@@ -212,6 +212,19 @@ export default {
         "hand": -5
       }
     },
+    "cobra-low": {
+      "floor": {
+        "trunk": 21,
+        "arch": 15,
+        "head": 40,
+        "thigh": -174,
+        "shin": -178,
+        "foot": -180,
+        "arm": -150,
+        "forearm": -45,
+        "hand": 0
+      }
+    },
     "cobra": {
       "floor": {
         "trunk": 50,
@@ -2544,13 +2557,13 @@ export default {
       "id": "cobra",
       "name": "眼鏡蛇式",
       "english": "Cobra Pose",
-      "description": "趴在地上，雙手放胸口旁，吸氣把胸口和上背往上抬，下背和骨盆留在地上，手肘微彎。",
+      "description": "趴在地上，雙手放胸口旁，用背的力量把胸口抬離墊子一點，骨盆留在地上；腰舒服的話，再抬高一點。",
       "breath": "吸氣抬胸，吐氣放鬆肩膀",
       "hold": 20,
       "muscle": "背部伸肌、臀肌、胸口開展",
       "caution": "孕期不要趴著做；先諮詢：腹部剛動過手術、背或手腕有傷；手肘微彎不鎖死，恥骨貼地；腰有壓迫感就降低高度，下巴微收。",
-      "poseCue": "手掌在胸口旁，吸氣把胸口往前上方抬。",
-      "tip": "骨盆和腿貼地，用背的力量抬胸，手只輕輕推。；肩膀往下遠離耳朵，手肘靠身體。；腰不舒服就抬低一點。有疼痛就馬上停。",
+      "poseCue": "手掌在胸口旁，先抬低的；腰舒服，再高一點。",
+      "tip": "骨盆和腿貼地，用背的力量抬胸，手只輕輕推。；肩膀往下遠離耳朵，手肘靠身體。；低的就算做對；腰舒服才再高一點，不舒服就回到低的。有疼痛就馬上停。",
       "photo": {
         "image": "https://cdn.yogajournal.com/wp-content/uploads/2007/08/Cobra-Pose_Andrew-Clark.gif",
         "page": "https://www.yogajournal.com/poses/cobra-pose-2/",
@@ -2584,17 +2597,31 @@ export default {
         },
         {
           "state": "MOVEMENT",
-          "seconds": 4,
-          "pose": "cobra",
-          "show": "吸氣，用背的力量抬起胸口和頭，恥骨貼地。",
-          "say": "吸氣，胸口往上抬。"
+          "seconds": 5,
+          "pose": "cobra-low",
+          "show": "吸氣，用背的力量把胸口抬離墊子一點；手只輕輕推，手肘彎著、靠身體。",
+          "say": "先抬低的，胸口離地一點。"
         },
         {
           "state": "HOLD",
-          "seconds": 20,
+          "seconds": 10,
+          "pose": "cobra-low",
+          "show": "停在這裡就很好：恥骨貼地，肩膀往下放，脖子拉長不仰頭。",
+          "say": "停在這裡就很好，慢慢呼吸。"
+        },
+        {
+          "state": "MOVEMENT",
+          "seconds": 5,
           "pose": "cobra",
-          "show": "肩膀往下放，手肘微彎靠身體，脖子拉長不仰頭。",
-          "say": "肩膀往下，手肘微彎。"
+          "show": "腰舒服的話，可以再高一點；不舒服就留在低的，一樣算對。",
+          "say": "腰舒服的話，可以再高一點。"
+        },
+        {
+          "state": "HOLD",
+          "seconds": 10,
+          "pose": "cobra",
+          "show": "高的、低的都可以：恥骨貼地，肩膀往下放，手肘微彎靠身體。",
+          "say": "高的低的都好，手肘微彎。"
         },
         {
           "state": "TRANSITION",
@@ -2638,10 +2665,19 @@ export default {
         },
         {
           "measure": "elbowBend",
+          "min": 90,
+          "max": 130,
+          "say": "低的：手肘彎很多，靠身體，手只輕推。",
+          "ref": "yb-cobra",
+          "hold": 1
+        },
+        {
+          "measure": "elbowBend",
           "min": 15,
           "max": 75,
-          "say": "手肘留著彎，不要鎖死。",
-          "ref": "yj-cobra"
+          "say": "高的：手肘留著彎，不要鎖死。",
+          "ref": "yj-cobra",
+          "hold": 2
         }
       ]
     },

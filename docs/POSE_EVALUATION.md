@@ -68,7 +68,7 @@ the lesson asks nothing of legs or chest, so long legs or a phone to one side ar
 - 「不要舉過頭」 (站姿上舉伸展, 左右單手上舉, 晨光山式): an arm anywhere from about level (60° from the body) up where hers is overhead is right too (`underHead`); bent or hanging is still told.
 - In a fold the arms are not compared (they hang, or rest on the legs or the floor), and in an `anyDepth` lesson the hips go by the 3D fold, not by the flat picture (in the deep fold too, when the knees are hidden).
 - A folded or squatting person is about half as tall in the same place: the "too small" gate is 0.2 of the picture for them, 0.35 standing.
-- Floor lessons, filmed from the side, use none of these, only what their own words allow (`floorBody`): the cobra's chest a fifth as high as hers, bent knees in the downward dog, a towel in the child's pose. Whoever is not down on the mat yet is told only how to get there.
+- Floor lessons, filmed from the side, use none of these, only what their own words allow (`floorBody`): the cobra's chest anywhere from about 6 cm off the mat to her high one, whichever she shows, bent knees in the downward dog, a towel in the child's pose. Whoever is not down on the mat yet is told only how to get there.
 - While the body bends forward, turns, or the hands point at the camera, the flat-picture arm, elbow, side-bend and arm-symmetry checks rest, and the 0–9 match uses these measures instead.
 - The framing gate does not ask a bent person to face the phone because their torso looks short (`bent`), and a turned person is judged by hip width (`turned`).
 - Without 3D joints only the fold rests and the lunge goes by the feet in the picture; the squat, the twist and the warnings are read from the picture.

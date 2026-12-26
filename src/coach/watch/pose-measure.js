@@ -67,12 +67,14 @@ export function measurePose(model) {
 }
 
 // A lesson's checks at each of its check times: [{ check, time, value, ok }].
+/** The checks of a lesson at this time: those of its hold, and those of every hold. */
+export const checksAt = (lesson, time) => (lesson.checks || []).filter((c) => !c.hold || lesson.holds[c.hold - 1] && time >= lesson.holds[c.hold - 1][0] && time <= lesson.holds[c.hold - 1][1]);
 export function checkLesson(lesson, pose, model) {
   const results = [];
   for (const time of lesson.checkAt || []) {
     pose(time, lesson.id);
     const m = measurePose(model);
-    for (const check of lesson.checks || []) {
+    for (const check of checksAt(lesson, time)) {
       const value = m[check.measure];
       const ok = (check.min === undefined || value >= check.min) && (check.max === undefined || value <= check.max);
       results.push({ check, time, value, ok });
