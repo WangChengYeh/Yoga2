@@ -55,8 +55,9 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
     slots.barTitle.set(here && ['to-mat', 'lesson'].includes(phase) ? `第 ${here.number} 關` : at.course || '');
     // On the map only the town shows (the person, 2026-12-11: 「不需要上面的第一章關卡 list, 只要有地面」):
     // tap a building or say 「第 N 關」.
-    panel.hidden = phase === 'map' || (phase === 'enter' && !at.waiting); // entering: the door, then dark
-    panel.dataset.phase = phase;
+    // With a keyboard or a screen reader there is no tapping a building: there the same list comes up when a key gets to it (style.css; issue 2661).
+    panel.hidden = (phase === 'map' && !at.playMode) || (phase === 'enter' && !at.waiting); // entering: the door, then dark
+    panel.dataset.phase = phase; panel.setAttribute?.('aria-live', phase === 'map' ? 'off' : 'polite');
     // The page knows the level's step: the course bar and its hints hide on the map and in a level
     // outside its lesson (style.css).
     document.documentElement.dataset.levelPhase = phase;

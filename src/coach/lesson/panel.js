@@ -79,7 +79,7 @@ export function createLessonPanel({ document, state, dispatch, onCourseFrame = (
   function showStageCourse(open){ $('stage-course-panel').hidden = !open; $('stage-course').setAttribute('aria-expanded', String(open)); }
   $('stage-course').addEventListener('click', () => showStageCourse($('stage-course-panel').hidden));
   onDocument(document, 'pointerdown', (event) => { if (!$('stage-course-panel').hidden && !event.target.closest?.('.stage-course')) showStageCourse(false); });
-  onDocument(document, 'keydown', (event) => { if (event.key === 'Escape' && !$('stage-course-panel').hidden) showStageCourse(false); });
+  onDocument(document, 'keydown', (event) => { if (event.key === 'Escape' && !$('stage-course-panel').hidden) { showStageCourse(false); $('stage-course').focus?.(); /* it was in the list, which is gone: back at the page's top (issue 2661) */ } });
 
   function syncPlayback() {
     $('stage-play').textContent=state.playing?'暫停':state.time>=COURSE_DURATION?'再練一次':state.time>0?'繼續':'開始帶練';
