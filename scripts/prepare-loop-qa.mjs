@@ -3,6 +3,7 @@
 // production evaluatePose reads the result. Run after build;
 // open dist/loop-qa.html (?coach=<glb>) or use run-loop-qa.mjs.
 import { writeFile } from 'node:fs/promises';
+import { JUDGE } from './loop-judge.mjs';
 const html = `<!doctype html><html><head><meta charset="utf-8"><title>Yoga2 loop QA</title>
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/addons/"}}</script>
 <style>body{margin:0;font:14px sans-serif;background:#eef1ec}canvas{display:block}</style></head>
@@ -10,12 +11,13 @@ const html = `<!doctype html><html><head><meta charset="utf-8"><title>Yoga2 loop
 export const script = `import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {prepareStandingCoach} from './coach/lesson/rig.js';
-import {LESSONS} from './coach/lesson/course.js';
+import {LESSONS,motionAt} from './coach/lesson/course.js';
 import {evaluatePose,PoseEvaluationEngine} from './coach/watch/pose-evaluation.js';
 import {feedbackWindow} from './coach/watch/pose-rules.js';
 import {createAvatarCameraPointSource,AI_EDGES} from './coach/watch/skeleton.js';
-const q=new URLSearchParams(location.search),W=Number(q.get('w')||480),H=Number(q.get('h')||640),step=Number(q.get('step')||.5);
+${JUDGE}const q=new URLSearchParams(location.search),W=Number(q.get('w')||480),H=Number(q.get('h')||640),step=Number(q.get('step')||.5);
 const speed=q.get('speed')===null?null:Number(q.get('speed')),fps=Number(q.get('fps')||15),yaw=Number(q.get('yaw')||0),dist=Number(q.get('dist')||1),camHeight=q.get('camh'),poseModel=q.get('model')||'./models/pose_landmarker_lite.task';
+const wrong=q.has('wrong'),judge=createJudge();
 const coachURL=q.get('coach')||'./models/luna-v2.glb';
 const status=t=>document.getElementById('status').textContent=t;
 const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setPixelRatio(1);renderer.setSize(W,H);
@@ -24,10 +26,10 @@ const scene=new THREE.Scene();scene.background=new THREE.Color(0xd8dcd4);
 scene.add(new THREE.HemisphereLight(0xffffff,0x8a9a8f,2.2));const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(1.5,3,4);scene.add(sun);
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(6,6),new THREE.MeshLambertMaterial({color:0xb9c2b4}));floor.rotation.x=-Math.PI/2;scene.add(floor);
 const loader=new GLTFLoader(),coach=(await loader.loadAsync(coachURL)).scene;
-const pose=prepareStandingCoach(coach);scene.add(coach);
+const pose=prepareStandingCoach(coach),put=stageIn(scene,coach);
 const box=new THREE.Box3().setFromObject(coach,true),height=box.max.y-box.min.y;
 const camera=new THREE.PerspectiveCamera(45,W/H,.05,50),reach=height*1.32;
-const fit=Math.max(reach*.5+.1,(reach*.5+.1)*H/W*.75),far=(fit/Math.tan(THREE.MathUtils.degToRad(22.5))+.3)*dist,eye=camHeight===null?reach*.5:Number(camHeight)*height;
+const fit=Math.max(reach*.5+.1,(reach*.5+.1)*H/W*.75),far=(fit/Math.tan(THREE.MathUtils.degToRad(22.5))+.9)*dist,eye=camHeight===null?reach*.5:Number(camHeight)*height;
 camera.position.set(Math.sin(THREE.MathUtils.degToRad(yaw))*far,eye,Math.cos(THREE.MathUtils.degToRad(yaw))*far);camera.lookAt(0,reach*.5,0);
 const coachPoints=createAvatarCameraPointSource(coach,scene);
 const sdk='./vendor/mediapipe/',{FilesetResolver,PoseLandmarker}=await import(sdk+'vision_bundle.mjs');
@@ -46,12 +48,12 @@ else{let start=0;for(const lesson of LESSONS){const n=Math.floor(lesson.duration
 const engine=new PoseEvaluationEngine(),frameMs=speed===null?500:1000/fps,shotDone=new Set();
 for(const [lesson,t] of frames){
   {
-    pose(t,lesson.id);coach.updateMatrixWorld(true);renderer.render(scene,camera);clock+=frameMs;status(lesson.id+' '+t.toFixed(2));
+    const motion=motionAt(lesson.id,t);put(lesson,()=>pose(t,lesson.id,wrong?wrongArms(motion):motion));renderer.render(scene,camera);clock+=frameMs;status(lesson.id+' '+t.toFixed(2));
     const result=detector.detectForVideo(renderer.domElement,clock),now=clock;
     const data={landmarks:result.landmarks,worldLandmarks:result.worldLandmarks,capturedAt:now,mirrored:false};
     const frame={lesson,localTime:t,complete:false};
-    const ev=speed===null?evaluatePose(data,frame,{now,playing:true,aspect:W/H}):engine.update(data,frame,{now,playing:true,aspect:W/H});
-    const sample={lesson:lesson.id,t:round(t),phase:feedbackWindow(frame),people:result.landmarks.length,status:ev.status,code:ev.code,hints:ev.hints.map(h=>h.code),
+    const see={now,playing:true,aspect:W/H,standing:judge.standing,compared:judge.read(data,frame,W/H)},ev=speed===null?evaluatePose(data,frame,see):engine.update(data,frame,see);
+    const sample={lesson:lesson.id,t:round(t),phase:feedbackWindow(frame),people:result.landmarks.length,status:ev.status,code:ev.code,score:see.compared&&Math.round(see.compared.score),hints:ev.hints.map(h=>h.code),told:ev.hints.map(h=>[h.measured,h.target,h.error]),
       metrics:ev.metrics,target:ev.target&&{armElevation:ev.target.armElevation,torsoLean:ev.target.torsoLean}};
     const lm=result.landmarks[0],cp=coachPoints().points;
     if(lm){const err={};for(const i of new Set(AI_EDGES.flat().filter(i=>i<33))){if(!cp[i])continue;const [x,y]=project(cp[i]);err[i]=round(Math.hypot((x-lm[i].x)*W/H,y-lm[i].y)*100);}sample.pointErrPct=err;}
