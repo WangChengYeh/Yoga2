@@ -11,7 +11,7 @@ import { createRemoteCommands } from './remote-commands.js?v=0.20.77';
 import { createPages, createRemoteDiary } from './remote-diary.js?v=0.20.77';
 import { createRemoteCoach } from './remote-coach.js?v=0.20.77';
 import { createRemoteEvents } from './remote-events.js?v=0.20.77';
-import { createRemoteHttp } from './remote-http.js?v=0.20.77';
+import { createRemoteHttp, onlySetsUp } from './remote-http.js?v=0.20.77';
 import { createRemoteMenu } from './remote-menu.js?v=0.20.77';
 import { barWords } from '../devices/bars/index.js?v=0.20.77';
 import { screenWords, thingsOn, whereOn } from './screen-words.js?v=0.20.77';
@@ -141,7 +141,7 @@ export function setupRemote({ document, window, version, state, dispatch, lesson
       lesson: s.lesson && { playing: s.lesson.playing, course: s.lesson.course, number: s.lesson.number, name: s.lesson.name, seconds: s.lesson.seconds, finished: s.lesson.seconds >= Math.round(s.lesson.duration) } };
   } });
   const http = createRemoteHttp({ commands, version, events });
-  const handle = async request => { asked = Date.now(); arrives(); /* the app's server lets in only who has the key */ const answer = await http.handle(request); if (request?.headers?.['mcp-method'] !== 'events/poll') /* every few seconds: not in the log */ onRuntime('remote', { phase: 'asked', code: `${request?.method} ${String(request?.path).split('?')[0].slice(0, 40)} ${answer.status}` }); return answer; };
+  const handle = async request => { if (!onlySetsUp(request)) { asked = Date.now(); arrives(); } /* the app's server lets in only who has the key */ const answer = await http.handle(request); if (request?.headers?.['mcp-method'] !== 'events/poll') /* every few seconds: not in the log */ onRuntime('remote', { phase: 'asked', code: `${request?.method} ${String(request?.path).split('?')[0].slice(0, 40)} ${answer.status}` }); return answer; };
   window.__yoga2Remote = { handle, handleFor: (id, request) => handle(request).then(a => giveAnswer(id, a, window)), later: takeLater };
   // Nobody can come in any more: the list ends, and what was borrowed goes back. Also when an AI has asked nothing for ten minutes, and what an
   // app that was killed had not given back.
