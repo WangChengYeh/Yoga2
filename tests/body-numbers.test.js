@@ -19,7 +19,7 @@ for (const [name, file] of [['Luna'], ['阿中', 'public/coaches/man.glb']]) tes
   const held = (id, t) => { pose(t, id, ALL_LESSONS[id].motion(t)); stage.updateMatrixWorld(true); return simulate(at, { floor }); };
   assert.match(effortText(held('y1-squat', 13)), /現在用力：[^（]*股四頭肌/);
   for (const [from, to] of ALL_LESSONS['y1-tree'].holds) { const r = held('y1-tree', (from + to) / 2), hip = r.muscles[0]; assert.equal(hip.muscle, '臀中肌'); assert.equal(hip.level, '中', `${hip.joint} ${hip.percent.toFixed(0)} %`); }
-  const dog = held('y1-down-dog', 37); assert.ok(!/前臂/.test(dog.muscles[0].muscle) && dog.joints.filter((j) => j.muscle.startsWith('前臂')).every((j) => j.level === '輕'), dog.muscles.slice(0, 3).map((m) => m.muscle + m.percent.toFixed(0)).join());
+  const dog = held('y1-down-dog', 41); assert.ok(!/前臂/.test(dog.muscles[0].muscle) && dog.joints.filter((j) => j.muscle.startsWith('前臂')).every((j) => j.level === '輕'), dog.muscles.slice(0, 3).map((m) => m.muscle + m.percent.toFixed(0)).join());
 });
 test('issue 2633: the forearm\'s strength is what was measured in women (8.2 and 6.3 N·m at 64 kg)', () => {
   assert.ok(Math.abs(STRENGTH.前臂屈肌 - 8.2 / 64.4) < .01 && Math.abs(STRENGTH.前臂伸肌 - 6.3 / 64.4) < .01);

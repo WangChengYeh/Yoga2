@@ -2429,6 +2429,13 @@ export default {
           "say": "雙手雙膝跪地。"
         },
         {
+          "state": "SETUP",
+          "seconds": 4,
+          "pose": "table",
+          "show": "跪好，深呼吸一次。",
+          "say": "跪好，深呼吸一次。"
+        },
+        {
           "state": "MOVEMENT",
           "seconds": 3,
           "pose": "cow",
@@ -2621,6 +2628,13 @@ export default {
           "say": "雙手雙膝跪地。"
         },
         {
+          "state": "SETUP",
+          "seconds": 4,
+          "pose": "table",
+          "show": "跪好，深呼吸一次。",
+          "say": "跪好，深呼吸一次。"
+        },
+        {
           "state": "MOVEMENT",
           "seconds": 4,
           "pose": "child",
@@ -2706,6 +2720,13 @@ export default {
         {
           "state": "SETUP",
           "seconds": 6,
+          "pose": "table",
+          "show": "雙手雙膝跪地。",
+          "say": "雙手雙膝跪地。"
+        },
+        {
+          "state": "SETUP",
+          "seconds": 4,
           "pose": "prone",
           "show": "趴在墊子上，雙手放胸口兩旁。",
           "say": "趴在墊子上。"
@@ -2837,6 +2858,13 @@ export default {
           "pose": "table",
           "show": "雙手雙膝跪地，手指張開、中指朝前。",
           "say": "雙手雙膝跪地。"
+        },
+        {
+          "state": "SETUP",
+          "seconds": 4,
+          "pose": "table",
+          "show": "跪好，深呼吸一次。",
+          "say": "跪好，深呼吸一次。"
         },
         {
           "state": "MOVEMENT",
