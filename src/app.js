@@ -465,7 +465,7 @@ function animate(now) {
   }
   // In a lesson, from its start to its end, paused too: where her weight rests and which muscles hold her (coach/body/marks.js).
   // What can hurt (coach/body/warning-marks.js) is drawn whatever the switch says; the legs it is about do not glow meanwhile.
-  const inLesson=state.ready&&stageCamera.source==='lesson'&&state.time>0&&state.time<COURSE_DURATION,warning=inLesson?posePanel?.warning:null;
+  const inLesson=state.ready&&(stageCamera.source==='lesson'||(levels?.state.phase==='lesson'&&!levels.drivesCoach()) /* the glide to the mat: the lesson's camera leaves room for the marks under her feet, so they are there before it */)&&state.time>0&&state.time<COURSE_DURATION,warning=inLesson?posePanel?.warning:null;
   coachMarks?.update(inLesson&&marksOn()?stepBack(coachEffort?.result(),warning):null,now/1000);warningMarks?.update(warning,now/1000,inLesson);
   const fitStarted=performance.now();
   if(state.ready&&stageCamera.source==='lesson'){if(!framedLesson)autoInsets?.refresh(true); /* out of a show: the lesson's own bars at once, not the show's for a moment (issue 2198) */ framedLesson=true;if($('auto-frame')?.checked)autoFraming?.update(now);else practiceView?.step();}

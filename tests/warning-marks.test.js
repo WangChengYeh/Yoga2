@@ -83,7 +83,7 @@ test('issue 1748: the glow on the leg warned about steps back; the rest and the 
 });
 test('issue 1748: the app draws it in a lesson only, not in a show or the town, whatever the switch 「受力點和肌肉」 says', () => {
   const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
-  assert.match(app, /const inLesson=state\.ready&&stageCamera\.source==='lesson'&&state\.time>0&&state\.time<COURSE_DURATION,warning=inLesson\?posePanel\?\.warning:null;/);
+  assert.match(app, /const inLesson=state\.ready&&\(stageCamera\.source==='lesson'\|\|\(levels\?\.state\.phase==='lesson'&&!levels\.drivesCoach\(\)\)[^&]*\)&&state\.time>0&&state\.time<COURSE_DURATION,warning=inLesson\?posePanel\?\.warning:null;/);
   assert.match(app, /warningMarks\?\.update\(warning,now\/1000,inLesson\)/); assert.match(app, /warningMarks\?\.dispose\(\); warningMarks = null;[^\n]*disposeAvatar\(old\)/, 'gone before her file is freed');
 });
 test('issue 2060: the warning still there while she comes out of 戰士二式: she turns with it, not 65 degrees in one frame', () => {
