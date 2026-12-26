@@ -14,7 +14,7 @@ export default story({
     at(3.9, 'stand', { z: -.5, face: 168 }), at(4.6, 'look'), at(6.2, 'look'), at(6.8, 'wow', { face: 150 }), at(7.8, 'wow'), at(8.4, 'stand'),
     at(10.9, 'stand', { x: J, z: -.2, face: 176 }), at(11.6, 'look'), at(13, 'look'), at(13.6, 'stand', { face: 60 }), at(14.1, 'wow', { face: 25 }), at(14.9, 'wow'),
     at(15.3, 'stand'), at(19, 'stand', { x: I - .3, z: .05, face: 120 }), at(19.5, 'wadL', { face: 200 }), at(19.9, 'wadR'), at(20.3, 'wadL'), at(20.7, 'wadR'), at(21.1, 'wadL'), at(21.5, 'stand', { face: 120 }),
-    at(22.3, 'stand', { x: I + .75, z: .15, face: 95 }), at(22.8, 'clapOpen'), at(23.1, 'clap'), at(23.4, 'clapOpen'), at(23.7, 'clap'), at(24.2, 'over'), at(25.3, 'over'), at(25.7, 'cheer', { face: 45 }), at(26.1, 'cheer'),
+    at(22.3, 'stand', { x: I + .5, z: .3, face: 95 }), at(22.8, 'clapOpen'), at(23.1, 'clap'), at(23.4, 'clapOpen'), at(23.7, 'clap'), at(24.2, 'over'), at(25.3, 'over'), at(25.7, 'cheer', { face: 45 }), at(26.1, 'cheer'),
     at(26.9, 'stand', { face: -90 }), at(29.1, 'stand', { x: 0, z: 0, face: 0 }), at(29.6, 'cheer'), at(30, 'cheer'),
   ],
   poses: { wow, look, wadL: waddle(1), wadR: waddle(-1) },
