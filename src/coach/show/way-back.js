@@ -52,7 +52,7 @@ function surfaces(place, WIDE, SIDE, skip) {
  * thin: nothing thin, a rail or a rope, so many metres before the camera either. wide: metres round the place's middle it knows (beyond: open); skip: what moves (the taxi, the cats), never a wall.
  */
 export function createWayBack(place, { wide: WIDE = 40, skip = [] } = {}) {
-  const SIDE = Math.ceil(2 * WIDE / CELL), map = surfaces(place, WIDE, SIDE, skip), dir = new THREE.Vector3(), side = new THREE.Vector3(), up = new THREE.Vector3(), o = new THREE.Vector3(); let last = null;
+  const SIDE = Math.ceil(2 * WIDE / CELL), map = surfaces(place, WIDE, SIDE, skip), dir = new THREE.Vector3(), side = new THREE.Vector3(), up = new THREE.Vector3(), o = new THREE.Vector3(); let last = null, open = false;
   const full = (x, y, z) => { const i = Math.floor((x + WIDE) / CELL), j = Math.floor((y - LOW) / CELL), k = Math.floor((z + WIDE) / CELL); return i >= 0 && k >= 0 && j >= 0 && i < SIDE && k < SIDE && j < LAYERS ? map[(j * SIDE + k) * SIDE + i] : 0; };
   const wayBack = (at, toward, { from = .6, most = WIDE, thin = 0 } = {}) => {
     dir.subVectors(toward, at).normalize(); side.set(dir.z, 0, -dir.x).normalize(); up.crossVectors(dir, side);
@@ -67,7 +67,8 @@ export function createWayBack(place, { wide: WIDE = 40, skip = [] } = {}) {
       if (way < Math.max(from, whole - MOST_IN)) way = whole;
     }
     // Square by square as it turns: a small step is glided over, a corner is not.
-    return last = last == null || Math.abs(way - last) > 1 || Math.abs(way - last) < .02 ? way : last + (way - last) * .15;
+    // With nothing in the way there is nothing to glide over: the finger's own change came back smaller, and was taken for a wall.
+    const free = way >= most; last = last == null || (open && free) || Math.abs(way - last) > 1 || Math.abs(way - last) < .02 ? way : last + (way - last) * .15; open = free && last === way; return last;
   };
   /** Nothing at all, not a net post either, between a camera there and her (her feet at x, z). */
   wayBack.clear = ({ x, z }, camera) => HER.every(([w, h]) => {

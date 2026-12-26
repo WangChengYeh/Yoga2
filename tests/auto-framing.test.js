@@ -78,3 +78,7 @@ test('issue 2150: up from a fold, arms out: the camera sets off and stops softly
  for(let i=0;i<150;i++){t=i/30;h.setPoints(at(t));h.fit.update(t*1000);h.check(1.001);const d=h.fit.diagnostics.distance;if(i>1){const now=Math.log(d/was)*30;sharp=Math.max(sharp,Math.abs(now-pace));pace=now;}was=d;}
  assert.ok(sharp<.45,`${sharp.toFixed(2)} of its size a second more from one frame to the next`);assert.ok(h.fit.diagnostics.distance<h.fit.diagnostics.requiredDistance*1.12);
 });
+test('issue 2150: the marks under her feet are there from the glide to the mat on, as the lesson\'s camera has left room for them: she and the room hopped in the lesson\'s first frame',()=>{
+ const app=readFileSync(new URL('../src/app.js',import.meta.url),'utf8'),line=/const inLesson=([\s\S]*?),warning=/.exec(app)[1],at=(source,phase,shows,time=5)=>Function('state','stageCamera','levels','COURSE_DURATION',`return Boolean(${line})`)({ready:true,time},{source},phase?{state:{phase},drivesCoach:()=>shows}:null,100);
+ assert.equal(at('lesson'),true);assert.equal(at('lesson','lesson',false),true);assert.equal(at('show','lesson',false),true,'the glide');assert.equal(at('show','show',true),false);assert.equal(at('map'),false);assert.equal(at('map','town',false),false);assert.equal(at('show','lesson',false,0),false);
+});
