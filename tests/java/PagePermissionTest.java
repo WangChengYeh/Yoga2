@@ -25,6 +25,10 @@ public final class PagePermissionTest {
         Set<String> noCamera = new HashSet<>(Arrays.asList(CAM));
         check(same(PagePermission.need(new String[]{V, A}, false, false, noCamera), MIC), "a refused camera is not asked again");
 
+        // Issue 2797: after a no the person's own press asks once more; nothing else does.
+        check(!PagePermission.pressedAgain(1000, 2000, 2100), "a touch before the no is not a new press");
+        check(PagePermission.pressedAgain(9000, 2000, 9200), "a press after the no asks again");
+        check(!PagePermission.pressedAgain(3000, 2000, 60000), "a request long after a touch is the program's own");
         // The page gets what is allowed: the camera kept when the microphone is refused.
         check(same(PagePermission.grant(new String[]{V, A}, true, false), V), "the camera without the microphone");
         check(same(PagePermission.grant(new String[]{V, A}, true, true), V, A), "both");

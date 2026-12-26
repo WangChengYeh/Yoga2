@@ -42,8 +42,11 @@ public class MainActivity extends Activity {
     private RemoteBridge remote;
     /** #1658: one permission request at a time, each answered by its own code. */
     private final PermissionQueue permissions = new PermissionQueue((list, code) -> requestPermissions(list, code));
-    /** Refused in this run: not asked again (a second no in a row is 「don't ask again」); the page leads to the settings. */
+    /** Refused in this run: not asked again by itself (a second no in a row is 「don't ask again」), only for the person's own press (issue 2797). */
     private final java.util.Set<String> refused = new java.util.HashSet<>();
+    private volatile long touchedAt, refusedAt;
+    private java.util.Set<String> refused() { return PagePermission.pressedAgain(touchedAt, refusedAt, android.os.SystemClock.uptimeMillis()) ? java.util.Collections.emptySet() : refused; }
+    @Override public boolean dispatchTouchEvent(android.view.MotionEvent event) { touchedAt = android.os.SystemClock.uptimeMillis(); return super.dispatchTouchEvent(event); }
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
@@ -109,7 +112,7 @@ public class MainActivity extends Activity {
                 if (!PagePermission.fromApp(ORIGIN, request.getOrigin().getScheme(), request.getOrigin().getHost())) { request.deny(); return; }
                 // Each asked for on its own: a person who allows the camera and not the microphone keeps the camera
                 // (before, either one refused took both away). The decisions run in tests/java/PagePermissionTest.java.
-                String[] need = PagePermission.need(request.getResources(), hasCamera(), hasMicrophone(), refused);
+                String[] need = PagePermission.need(request.getResources(), hasCamera(), hasMicrophone(), refused());
                 if (need.length == 0) { answer(request); return; }
                 permissions.ask(need, () -> answer(request));
             }
@@ -177,7 +180,7 @@ public class MainActivity extends Activity {
     boolean hasCamera() { return checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED; }
     boolean hasMicrophone() { return checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED; }
     /** The microphone for listening: then runs once the person answered (at once when it is already allowed). */
-    void askMicrophone(Runnable then) { if (hasMicrophone() || refused.contains(Manifest.permission.RECORD_AUDIO)) then.run(); else permissions.ask(new String[]{Manifest.permission.RECORD_AUDIO}, then); }
+    void askMicrophone(Runnable then) { if (hasMicrophone() || refused().contains(Manifest.permission.RECORD_AUDIO)) then.run(); else permissions.ask(new String[]{Manifest.permission.RECORD_AUDIO}, then); }
 
     // The AI model picked from the phone's own files (NativeLLM.pickModel): Android's file picker,
     // then the chosen file back to NativeLLM.
@@ -212,7 +215,7 @@ public class MainActivity extends Activity {
     }
 
     @Override public void onRequestPermissionsResult(int code, String[] asked, int[] results) {
-        PagePermission.refusedIn(asked, results, refused);   // an empty answer is Android cancelling the request, not a no
+        PagePermission.refusedIn(asked, results, refused); refusedAt = android.os.SystemClock.uptimeMillis();   // an empty answer is Android cancelling the request, not a no
         permissions.answered(code);
     }
 
