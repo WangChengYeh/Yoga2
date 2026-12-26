@@ -35,14 +35,15 @@ jobs:
       - run: npm ci
       - run: npm run check
 
-  # The one name the merges wait for (scripts/merge-release.sh): passed only when both halves have.
+  # The one name the merges wait for (scripts/merge-release.sh): passed only when both halves have, and the page too (lint, the host's tests,
+  # the build): a merge that looked at the units alone put a page that failed on the website.
   build:
-    needs: units
+    needs: [units, page]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
-      - run: test "${{ needs.units.result }}" = success
+      - run: test "${{ needs.units.result }} ${{ needs.page.result }}" = "success success"
 
   # Beside the unit tests, not after them: on GitHub's slower machines those take over 3 of the 4 minutes (issue 2490).
   page:
@@ -65,7 +66,7 @@ jobs:
   # finds is put right next.
   whole-app:
     if: github.event_name != 'pull_request'
-    needs: [build, page]
+    needs: build
     runs-on: ubuntu-latest
     # Browser tests that hang stop here, not after GitHub's 6 hours; a whole run takes about 14 minutes (issue 1752).
     timeout-minutes: 30
