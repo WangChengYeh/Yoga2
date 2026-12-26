@@ -1,7 +1,7 @@
 // 聲音輸出 (docs/MODULES.md, issue 584): everything the person hears leaves through here, and nothing else
 // in src/ touches Web Audio, an <audio> player or speechSynthesis.
 //   music   the shows' soundtracks, and the tap an iPhone needs before any sound (music.js)
-//   cheer   the cheer dances' music, made on the phone (cheer.js)
+//   cheer   her dances' music, made on the phone (cheer.js), on the dances' own plan (dance-time.js)
 //   speech  the browser's (or the app's) voice: the one place that reads window.speechSynthesis
 //   floor   who has the phone's sound now, her voice or the music: one place decides (floor.js)
 //   wish    「聲音：開／關」 (wish.js)

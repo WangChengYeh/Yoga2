@@ -52,17 +52,17 @@
 |---|---|
 | `speak(text, { kind, voice, rate })` → 一句話（可等它講完、可取消） | 教練說話。一次一句，後面的排隊或取代，由 `kind` 決定。 |
 | `music.play(src, { at })` / `music.prepare(src)` → 一段音樂（`pause`、`resume`、`stop`） | 表演的配樂；`at()` 是表演現在的秒數。 |
-| `cheer.play(style)` / `cheer.stop()` | 加油舞的音樂。 |
+| `cheer.start(style, seconds)` / `cheer.stop()` | 六支舞的音樂，照 `dance-time.js` 的拍子。 |
 | `setMuted(on)`、`muted` | 「聲音：開／關」。靜音時三種聲音一起沒有。 |
 | `unlocked`、`needsTap`、`unlock()` | iPhone 要人點一下才能出聲；這件事只有這裡知道。 |
 | `pause()` / `resume()` | 給暫停模組：說到一半的話停掉、音樂停在原處。 |
 | 通知：`onSpeech(start/end/error)`、`onState` | 給「對話」知道一句話講完了，給回報包記錄。 |
 
-**在哪裡：** `src/devices/sound-out/`：`index.js`（對外的入口：`music`、`cheer`、`speech`、`setMuted`、`wish`）、`music.js`、`cheer.js`、`wish.js`。`speechSynthesis`、Web Audio、`<audio>` 播放器在 `src/` 裡只出現在這個資料夾（`tests/layers.test.js` 會檢查）。
+**在哪裡：** `src/devices/sound-out/`：`index.js`（對外的入口：`music`、`cheer`、`speech`、`setMuted`、`wish`）、`music.js`、`cheer.js`、`dance-time.js`（舞的時間表）、`wish.js`。`speechSynthesis`、Web Audio、`<audio>` 播放器在 `src/` 裡只出現在這個資料夾（`tests/layers.test.js` 會檢查）。
 
 「說一句話」在 `speaker.js`：一次一句、開始和播放的逾時、失敗後重試、iPhone 要先點一下。它是「對話」（`coach/talk/voice-session.js`）的一組方法，和對話共用同一份狀態。
 
-整頁只有一個聲音時鐘（AudioContext）：`music.js` 建立並看顧它，`cheer.js` 用同一個。暫停時加油音樂停掉自己的音符並記住位置，繼續時從那裡接著放；不去停時鐘。
+整頁只有一個聲音時鐘（AudioContext）：`music.js` 建立並看顧它，`cheer.js` 用同一個。暫停時舞的音樂停掉自己的音符並記住位置，繼續時從那裡接著放；不去停時鐘。
 
 ### 網路 `devices/net`
 
@@ -268,7 +268,7 @@
 |---|---|---|
 | 瑜伽課 `coach/lesson` | 課程的時間、動作、口令文字 | 顯示（下方控制列）、聲音輸出（口令） |
 | 表演 `coach/show` | 一場表演：姿勢、分鏡、台詞、配樂、場地 | 場景鏡頭、聲音輸出、顯示（字幕）、顯示卡（場地要多少） |
-| 走跳舞 `coach/roam` | 地圖上的位置、走路、轉身、跳舞 | 場景鏡頭（地圖導演）、聲音輸出（加油音樂） |
+| 走跳舞 `coach/roam` | 地圖上的位置、走路、轉身、跳舞 | 場景鏡頭（地圖導演）、聲音輸出（舞的音樂和時間表） |
 | 對話 `coach/talk` | 說什麼、聽到的話是什麼意思、提示、要問 AI 什麼 | 聲音輸出、麥克風、AI |
 | 姿勢觀察 `coach/watch` | 人的姿勢、分數、嘴巴在不在動 | 手機相機、顯示卡（姿勢模型）、顯示（骨架、分數） |
 
@@ -276,9 +276,9 @@
 
 | 資料夾 | 裡面有什麼 |
 |---|---|
-| `coach/lesson/` | `overlap.js`（關節錯開：各部位依序晚一點）、`life.js`（呼吸、重心、頭的微動，疊在姿勢上；身體晃，站著的腳不離開原位）、`course.js`（課程的時間和規則）、`rig.js`、`humanoid-rig.js`、`motion.js`（姿勢）、`guidance.js`（要領）、`panel.js`（課程清單、播放按鈕、時間和口令的畫面）；課程內容在 `courses/` |
+| `coach/lesson/` | `overlap.js`（關節錯開：各部位依序晚一點）、`life.js`（呼吸、重心、頭的微動，疊在姿勢上；身體晃，站著的腳不離開原位）、`course.js`（課程的時間和規則）、`rig.js`、`dance-pose.js`（把舞的一刻擺到她的骨架上，腳踩在地上不動）、`humanoid-rig.js`、`motion.js`（姿勢）、`guidance.js`（要領）、`panel.js`（課程清單、播放按鈕、時間和口令的畫面）；課程內容在 `courses/` |
 | `coach/show/` | `player.js`（播放一場表演）、`show-rig.js`（表演時接管教練的骨架）、`way-back.js`（鏡頭往後最遠到哪面牆）、`walk-aside.js`（表演中點地上，她走過去再走回來，issue 1298）；表演內容在 `shows/`，共用工具在 `show-kit/` |
-| `coach/roam/` | `play-mode.js`（地圖上的教練）、`pet-follow.js`（她的寵物跟著她走：在她左後方，她走牠走、她停牠坐下看她；issue 1220；關卡裡坐在墊子旁，先選她腳那一邊，不坐在臉旁邊；issue 2147）、`play-motion.js`（走、轉、跳、舞的姿勢）、`play-world.js`、`play-decor.js`、`level-layout.js`（小鎮的街道和建築位置）、`tree-look.js`（所有樹、樹叢、山上植物的樹葉和樹皮，issue 1188）、`town-look.js`（小鎮的樣子：草地、影子、樹叢、天空）、`town-garden.js`（櫻花樹和花瓣、彩旗燈串、路口的拼花地磚）、`road.js`（ㄇ 形馬路）、`play-car.js`（計程車）、`car-cameras.js`（九宮格：八個自駕鏡頭和看駕駛的鏡頭）、`taxi-driver.js`（車裡和駕駛）、`taxi-stops.js`（三個站牌）、`taxi-ride.js`（坐計程車：從點站牌到下車，只有它管）、`mountains.js`（山壁）、`hill.js`（鐵塔的山：路怎麼走、多高、山頂在哪）、`hill-road.js`（把那條路畫出來）、`play-kittens.js`（小鎮和瑜伽館的貓）、`kitten-look.js`（點貓，從教練的眼睛看）、`tap-box.js`（手指有沒有點到小鎮裡的東西） |
+| `coach/roam/` | `play-mode.js`（地圖上的教練）、`pet-follow.js`（她的寵物跟著她走：在她左後方，她走牠走、她停牠坐下看她；issue 1220；關卡裡坐在墊子旁，先選她腳那一邊，不坐在臉旁邊；issue 2147）、`play-motion.js`（走、轉、跳、舞的姿勢）、`dance/`（編舞，[DANCE.md](DANCE.md)：`moves.js` 舞步、`arms.js` 手臂的姿勢、`choreo.js` 這一刻每個部位在哪）、`play-world.js`、`play-decor.js`、`level-layout.js`（小鎮的街道和建築位置）、`tree-look.js`（所有樹、樹叢、山上植物的樹葉和樹皮，issue 1188）、`town-look.js`（小鎮的樣子：草地、影子、樹叢、天空）、`town-garden.js`（櫻花樹和花瓣、彩旗燈串、路口的拼花地磚）、`road.js`（ㄇ 形馬路）、`play-car.js`（計程車）、`car-cameras.js`（九宮格：八個自駕鏡頭和看駕駛的鏡頭）、`taxi-driver.js`（車裡和駕駛）、`taxi-stops.js`（三個站牌）、`taxi-ride.js`（坐計程車：從點站牌到下車，只有它管）、`mountains.js`（山壁）、`hill.js`（鐵塔的山：路怎麼走、多高、山頂在哪）、`hill-road.js`（把那條路畫出來）、`play-kittens.js`（小鎮和瑜伽館的貓）、`kitten-look.js`（點貓，從教練的眼睛看）、`tap-box.js`（手指有沒有點到小鎮裡的東西） |
 | `coach/talk/` | `voice-panel.js`、`voice-session.js`（一段對話）、`voice-controls.js`、`voice-intents.js`（聽到的話是什麼意思）、`coach-tools.js`、`local-ai.js`（要問語言模型什麼）、`coach-context.js`、`coach-background.js`、`hint-manager.js`、`hint-speech.js` |
 | `coach/watch/` | `seen.js`（一個關節什麼時候算看到：在鏡頭數字、像教練分數、取景提示、姿勢檢查用同一條，#1505）、`debug-view.js`（相機／骨架除錯畫面什麼時候開、關，選單可以強制打開，issue 1421）、`pose-*.js`（相機看到的姿勢、分數、規則，含它的 worker）、`framing-hint.js`（手機要往哪移）、`skeleton.js`、`luna-frame.js`（比對的身材：Luna 的骨架做這一課，換誰當教練都比它；資料 `luna-frame-data.js` 由 `scripts/luna-frame.mjs` 產生，她的模型換了要重跑）、`mouth.js`、`mouth-activity.js` |
 | `coach/body/` | `mass.js`（她的體重和哪些部位可以落地、每個部位的皮膚有多厚：骨架、重力檢查、受力點都用這張表，地板就是她站著時的腳底）、`simulator.js`（身體模擬器：姿勢停住時每個部位承受多少重量、哪些肌肉在用力，issue 1498；肌肉只算它轉得動的方向：膝和肘被往旁邊推、伸直的手肘由骨頭和韌帶撐，髖和腰同時往兩個方向受力就各算一組，側彎算被拉長那一側，垂到底的前彎由背的組織撐、後彎由背肌撐；算不出的：為了穩住而一起出力的肌肉、肩胛的肌肉、手腳靠在自己身上）、`effort.js`（「現在主要用到的肌肉」，給提示列，左右照人的左右寫，跟口令一樣；模擬器每 0.5 秒只算一次，字和畫都用同一份結果）、`marks.js`（受力點和用力的肌肉畫在她身上：遠遠看得到，不用讀字）、`warning-marks.js`（會受傷的提醒畫在她身上：✕ 和箭頭） |

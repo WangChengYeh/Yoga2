@@ -7,7 +7,8 @@ const step = (name, args = {}) => ({ name, arguments: args });
 test('each command picks a shot; camera commands are the person\'s (issue 206)', () => {
   assert.equal(shotForSteps([step('walk', { direction: 'north', distance_cm: 100 })]), 'street');
   assert.equal(shotForSteps([step('back_to_mat')]), 'street');
-  for (const name of ['dance', 'jump', 'turn', 'face']) assert.equal(shotForSteps([step(name)]), 'close');
+  assert.equal(shotForSteps([step('turn'), step('dance')]), 'dance');
+  for (const name of ['jump', 'turn', 'face']) assert.equal(shotForSteps([step(name)]), 'close');
   assert.equal(shotForSteps([step('turn'), step('walk')]), 'street');
   assert.equal(shotForSteps([step('camera', { action: 'closer' })]), null);
   assert.equal(shotForSteps([step('camera', { action: 'overview' }), step('dance')]), null);

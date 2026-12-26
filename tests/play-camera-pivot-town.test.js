@@ -60,3 +60,11 @@ test('issue 1331 (「鏡頭在山坡上，控制不好」): on the hill road, ev
     for (let k = 1; k < 40; k++) { const p = out.pos.map((v, i) => v + (eyes[i] - v) * k / 40); assert.ok(p[1] >= ground(p[0], p[2]) - .05, `${az}° ${el}° ${turnDeg}/${upDeg}/${zoom}: ${(k * 2.5).toFixed(0)}% of the way the slope is ${(ground(p[0], p[2]) - p[1]).toFixed(2)} m over the line`); }
   }
 });
+
+test('issue 227: a dance at a door, a house across the street: the camera stands where all of her is seen, and she dances to it', () => {
+  for (const door of gateSpots(GATES_PER_MAP).slice(0, 4)) for (const facing of [door.heading, door.heading + Math.PI]) {
+    const t = town(); t.camera.aspect = 390 / 844; t.camera.updateProjectionMatrix(); t.play.place(door.x, door.z, facing); t.play.aim('street', { now: true }); t.run(5);
+    t.play.run([{ name: 'dance', arguments: { style: 'hit', seconds: 10 } }]); t.run(160); assert.equal(t.play.state.doing, 'dance');
+    const e = t.eyes(), c = t.camera.position, turn = Math.atan2(c.x - e.x, c.z - e.z) - t.play.state.front; assert.ok(t.camera.zoom > .97, `no wall before it: ${t.camera.zoom}`); assert.ok(Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn))) < .1, `she faces it: ${turn}`);
+  }
+});

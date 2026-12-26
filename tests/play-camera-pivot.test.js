@@ -17,7 +17,7 @@ test('issue 710: swipe after swipe adds up, also while the camera glides to anot
   t.person.touching = true; t.person.add({ turnDeg: 10 }); t.play.run([walk('right')]); t.person.add({ turnDeg: 5 }); t.person.touching = false; t.run(80); assert.equal(t.play.state.adjust.turnDeg, 45); assert.equal(t.play.state.camera.horizontalDeg, 45);
 });
 test('issue 713: pinching in ends eye to eye, and pinching out again is the street view', () => {
-  for (const shot of ['street', 'close', 'row', 'ride']) {
+  for (const shot of ['street', 'close', 'dance', 'row', 'ride']) {
     const t = town(); t.stage.walls = null; /* in the open: the houses' walls are the next test */ t.play.aim(shot, { now: true }); t.run(5); const high = t.down(), far = t.away(); let last = Math.abs(high);
     for (let i = 0; i < 60 && t.away() > 1.5; i++) { t.fingers({ zoom: .9 }); assert.ok(Math.abs(t.down()) <= last + 1e-6, `${shot}: it comes level as it nears`); last = Math.abs(t.down()); }
     assert.ok(Math.abs(t.down()) < .5 && t.controls.target.distanceTo(t.eyes()) < .02, shot); const at = t.camera.position.clone(); t.run(60); assert.ok(t.camera.position.distanceTo(at) < 1e-6, `${shot}: it stays there`);

@@ -79,6 +79,7 @@ iPhone、Mac 的 Swift 聲音程式（`ios/Yoga2/`、`mac/Yoga2/` 的錄音、�
 | 小鎮、關卡、表演 | `levels`、`clothes`（換衣服、換褲子）、`play-levels-state`、`level-gates`、`level-venue`、`level-prefetch`、`level-panel`、`level-game`、`leaving-a-show`、`way-out-to-map`（回地圖按兩次、說兩次）、`show-to-mat`（離開表演、從表演到墊子）、`sent-elsewhere`（人叫她去別的地方，Tour 就結束）、`level-flow`（整個關卡流程照人的走法跑，替身在 `tests/helpers/level-flow.js`）、`shows`、`show-*`、`buildings`、`building-api`、`play-*`、`taxi-ride`、`car-cameras`、`kitten`、`kitten-look`、`overlook`、`photo`、`town-look`、`name`、`wardrobe`、`tour`、`way-out` |
 | 玩家自己的東西和主機 | `my-outfit`、`my-buildings`、`pets`、`host-custom-flows`（主機和網頁對得上：重做、關著、第一個回答不見了）；主機自己的是 `npm run test:report-server` |
 | 鏡頭、手指、畫面 | `round-eyes`、`stage-gestures`、`camera-gestures`、`taps`、`second-tap`、`sight`、`way-back`、`front`、`bars`、`picture`、`layers` |
+| 跳舞（[DANCE.md](DANCE.md)） | `dance`（拍子、重心、頭尾、音樂）、`dance-luna`、`dance-man`、`dance-orange`（真的模型：腳不滑、不穿地、手合得上） |
 | 聲音 | `sound-out`、`sound-unlock`、`sound-wish`、`cheer-music`、`lines`、`story-sound`、`story-voice`、`mic-rules` |
 | 下載與程式檔 | `net`、`net-file`、`code-files`、`file-versions`、`versioned-imports`、`killed-load`、`own-storage`（瀏覽器封鎖網站儲存） |
 | 回報與更新 | `report`、`report-panel`、`update`、`update-entry`、`fullscreen`、`fullscreen-tools` |

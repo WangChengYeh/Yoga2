@@ -1,63 +1,111 @@
-// Cheer music behind the baseball cheer dances (the person, 2026-12-11: 「全壘打舞，安打舞，還有三振舞。
-// 那個是不是要放一點音樂在背後啊？」). Made here with Web Audio, no files and no one's song: drums,
-// claps and a little brass on the dance's own beat (play-motion.js). Every note is scheduled on the
-// audio clock when the dance starts, so the music keeps time even when a frame stalls.
+// The music of her dances (the person, 2026-12-11: 「全壘打舞，安打舞，還有三振舞。那個是不是要放一點音樂在背後啊？」; 2026-12-26: the dances and
+// their music made as one). Made here with Web Audio, no files and no one's song: each dance has its own band, chords and tune, written out bar by
+// bar on the dance's own plan (dance-time.js), which her body dances too (coach/roam/dance/): a clap is heard as her hands meet, the
+// drums fill where the dance's two spare counts are, and the last chord sounds as she strikes the last pose. The notes are laid on the audio
+// clock a few seconds ahead, so the music keeps time even when a frame stalls. docs/DANCE.md.
+import { TEMPOS, danceTime, danceHits } from './dance-time.js?v=0.20.77';
 
-// The tempo and the hits of each dance, in seconds from its start (they match play-motion.js).
-export const CHEERS = Object.freeze({
-  // 全壘打: hops 1.2 a second, one full turn at 40 % of the dance: drums, brass fanfare, a crash at the turn.
-  homerun: { beat: 1 / 2.4, turnAt: .4 },
-  // 安打: a 0.83 s cycle of two claps, then fists up: claps on the claps, a bright chord on the fists.
-  hit: { beat: 1 / 2.4, cycle: 1 / 1.2 },
-  // 三振舞: thumbs-up pumps 4 a second, deadpan: low oom-pah bass and a woodblock.
-  strikeout: { beat: .5 },
-});
+/** The dances that have music: every one. turnAt(seconds): when 全壘打's trot round begins, or null. */
+export const CHEERS = Object.freeze(Object.fromEntries(Object.keys(TEMPOS).map(style => [style, { beat: 60 / TEMPOS[style].bpm, turnAt: seconds => { const time = danceTime(style, seconds), trot = time?.parts.find(p => p.name === 'trot'); return trot ? trot.at * time.beat : null; } }])));
 
 const NOTE = n => 440 * 2 ** ((n - 69) / 12); // MIDI note → Hz
 
-/** The notes of a cheer, as plain data: [{ at, kind, ... }]; at is seconds from the start. */
+// One bar (four beats) of each band. chords: a bar each, round and round (MIDI notes); drums and lines: [beat, …] from the bar's start.
+// tune: [beat, which note of the chord (3 on: the next octave), length], a phrase of bars; swing: how late the 「and」 falls.
+const BANDS = Object.freeze({
+  happy: { chords: [[60, 64, 67], [57, 60, 64], [65, 69, 72], [55, 59, 62]], kick: [0, 1, 2, 3], snare: [1, 3], hat: [.5, 1.5, 2.5, 3.5], shaker: [0, .25, .75, 1, 1.25, 1.75, 2, 2.25, 2.75, 3, 3.25, 3.75], bass: [[0, 0, .4], [.5, 12, .3], [1.5, 12, .3], [2, 0, .4], [2.5, 12, .3], [3.5, 7, .3]], comp: ['keys', [.5, 1.5, 2.75, 3.5], .22], lead: 'pluck', up: 12,
+    tune: [[[0, 2, .5], [.75, 3, .5], [1.5, 2, .5], [2.5, 1, .4], [3, 2, .8]], [[0, 3, .5], [.75, 2, .5], [1.5, 3, .5], [2, 4, .9]], [[0, 4, .5], [.75, 3, .5], [1.5, 2, .5], [2.5, 3, .4], [3, 4, .8]], [[0, 3, .5], [.5, 2, .4], [1, 1, .5], [2, 2, .4], [2.5, 3, .4], [3, 1, .7]]] },
+  arms: { chords: [[57, 60, 64], [65, 69, 72], [60, 64, 67], [55, 59, 62]], kick: [0, 2, 2.75], snare: [1, 3], hat: [0, .5, 1, 1.5, 2, 2.5, 3, 3.5], bass: [[0, 0, .9], [1.5, 0, .4], [2, 0, .7], [3, 7, .7]], comp: ['pad', [0], 3.95], lead: 'bell', up: 12, arp: [0, 1, 2, 3, 2, 1, 0, 1],
+    tune: [[[0, 4, 1.4], [1.5, 3, .5], [2, 2, 1.8]], [[.5, 2, .9], [1.5, 3, .5], [2, 4, 1.8]], [[0, 3, 1.4], [1.5, 2, .5], [2, 1, 1.8]], [[.5, 1, .9], [1.5, 2, .5], [2, 3, 1.8]]] },
+  spin: { chords: [[62, 65, 69], [67, 71, 74], [60, 64, 67], [57, 61, 64]], kick: [0, 2], cowbell: [0, 1, 2, 3], conga: [[1, 'slap'], [2.5, 'low'], [3, 'low'], [3.5, 'open'], [.5, 'open']], shaker: [0, .5, 1, 1.5, 2, 2.25, 2.5, 3, 3.5], bass: [[0, 0, .5], [1.5, 7, .5], [3, 12, .6]], comp: ['piano', [0, .5, 1.25, 2, 2.75, 3.5], .22], lead: 'brass', up: 12,
+    tune: [[[0, 2, .4], [.5, 3, .4], [2, 4, .3], [2.5, 3, .3], [3, 2, .6]], [], [[0, 3, .4], [.5, 4, .4], [2, 3, .3], [2.5, 2, .3], [3, 1, .6]], [[2, 1, .3], [2.5, 2, .3], [3, 3, .7]]] },
+  strikeout: { chords: [[55, 58, 62], [55, 58, 62], [60, 63, 67], [50, 54, 57]], kick: [0, 2], snare: [1, 3], block: [.5, 2.5, 3.5], swing: .16, tuba: [[0, 0, .45], [1, 7, .45], [2, 0, .45], [3, 7, .45]], comp: ['keys', [.5, 1.5, 2.5, 3.5], .14], lead: 'reed', up: 0,
+    tune: [[[0, 0, .35], [.5, 1, .35], [1, 2, .6], [2.5, 2, .3], [3, 1, .6]], [[0, 0, .35], [.5, 1, .35], [1, 2, .35], [1.5, 1, .35], [2, 0, 1]], [[0, 0, .35], [.5, 1, .35], [1, 2, .6], [2.5, 3, .3], [3, 2, .6]], [[0, 2, .5], [1, 1, .5], [2, 0, .9]]] },
+  hit: { chords: [[60, 64, 67], [65, 69, 72], [67, 71, 74], [60, 64, 67]], kick: [0, .5, 2, 2.5], snare: [1, 3, 3.75], hat: [.5, 1.5, 2.5, 3.5], tuba: [[0, 0, .5], [1, 7, .5], [2, 0, .5], [3, 7, .5]], comp: ['brass', [.5, 1.5], .18], lead: 'trumpet', up: 12,
+    tune: [[[0, 0, .4], [.5, 0, .4], [1, 1, .4], [2, 2, 1.2]], [[0, 2, .4], [.5, 2, .4], [1, 3, .4], [2, 1, 1.2]], [[0, 2, .4], [.5, 1, .4], [1, 2, .4], [1.5, 3, .4], [2, 2, .4], [3, 1, .7]], [[0, 0, .4], [1, 1, .4], [2, 3, 1.3]]] },
+  homerun: { chords: [[60, 64, 67], [57, 60, 64], [65, 69, 72], [67, 71, 74]], kick: [0, 1, 2, 3], snare: [1, 1.75, 3, 3.5], hat: [.5, 1.5, 2.5, 3.5], shaker: [0, .25, .5, .75, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3, 3.25, 3.5, 3.75], bass: [[0, 0, .4], [.5, 0, .3], [1.5, 7, .4], [2, 0, .4], [3, 7, .4], [3.5, 12, .3]], comp: ['brass', [0, 1.5, 2.5], .2], lead: 'trumpet', up: 12,
+    tune: [[[0, 2, .7], [1, 1, .4], [1.5, 2, .4], [2, 3, 1.6]], [[0, 4, .7], [1, 3, .4], [1.5, 2, .4], [2, 3, 1.6]], [[0, 3, .4], [.5, 4, .4], [1, 3, .4], [1.5, 2, .4], [2, 1, .7], [3, 2, .7]], [[0, 2, .4], [.5, 3, .4], [1, 4, 1], [2.5, 3, .4], [3, 4, .8]]] },
+});
+
+/** The notes of a dance's music, as plain data: [{ at, kind, ... }]; at is seconds from the start. */
 export function cheerScore(style, seconds) {
-  const cheer = CHEERS[style];
-  if (!cheer || !(seconds > 0)) return [];
-  const out = [], end = seconds - .05, push = (at, kind, extra = {}) => { if (at >= 0 && at < end) out.push({ at, kind, ...extra }); };
-  const { beat } = cheer;
-  if (style === 'homerun') {
-    push(0, 'crash');
-    // A fanfare every two bars (8 beats): G C E G – E G (C major), over kick on every beat, snare on 2 and 4.
-    const riff = [[0, 67, 1], [1, 72, 1], [2, 76, 1], [3, 79, 2], [5, 76, 1], [6, 79, 2]];
-    for (let i = 0; i * beat < end; i++) {
-      push(i * beat, 'kick');
-      if (i % 2 === 1) push(i * beat, 'snare');
-      push((i + .5) * beat, 'hat');
+  const time = danceTime(style, seconds), band = BANDS[style]; if (!time || !band) return [];
+  const out = [], end = seconds - .05, { beat } = time, late = b => (Math.abs(b % 1 - .5) < .01 ? (band.swing || 0) : 0), chordAt = bar => band.chords[bar % band.chords.length];
+  const push = (b, kind, extra = {}) => { const at = (b + late(b)) * beat; if (at >= 0 && at < end) out.push({ at, kind, ...extra }); }, note = (n, len, more = {}) => ({ note: n, length: len * beat, ...more });
+  for (const b of [0, .25, .5, .75]) push(b, 'snare', { gain: .35 + b * .6 }); // the pick-up
+  let bar = 0;
+  for (const part of time.parts) {
+    const from = part.at, chord = chordAt(bar), tone = i => chord[i % chord.length] + 12 * Math.floor(i / chord.length);
+    if (part.name === 'end') {
+      const last = band.chords[0]; for (const n of [...last, last[0] + 12]) push(from, 'stab', note(n, 1.5)); push(from, band.tuba ? 'tuba' : 'bass', note(last[0] - (band.tuba ? 12 : 24), 1.4)); push(from, 'kick'); push(from, 'snare'); if (style === 'strikeout') { push(from + 1, 'block'); push(from + 1.5, 'block'); }
+      continue;
     }
-    for (let bar = 0; bar * 8 * beat < end; bar += 1) for (const [b, n, len] of riff) push((bar * 8 + b) * beat, 'brass', { note: n, length: len * beat * .9 });
-    push(seconds * cheer.turnAt, 'crash');
-  } else if (style === 'hit') {
-    const { cycle } = cheer;
-    for (let c = 0; c * cycle < end; c++) {
-      const t0 = c * cycle;
-      push(t0, 'kick');
-      push(t0 + cycle * .125, 'clap'); push(t0 + cycle * .375, 'clap');
-      // Fists up: a bright major chord, a step higher every other cycle.
-      const root = c % 2 ? 74 : 72;
-      for (const n of [root, root + 4, root + 7]) push(t0 + cycle * .5, 'brass', { note: n, length: cycle * .4 });
-      push(t0 + cycle * .5, 'kick'); push(t0 + cycle * .5, 'snare');
-    }
-  } else if (style === 'strikeout') {
-    // Oom-pah: low note on the beat, the fifth on the off-beat, a woodblock tick in between.
-    const bass = [43, 50, 43, 50, 41, 48, 43, 50];
-    for (let i = 0; i * beat < end; i++) {
-      push(i * beat, 'tuba', { note: bass[i % bass.length], length: beat * .45 });
-      push((i + .5) * beat, 'block');
-      if (i % 4 === 3) push((i + .75) * beat, 'block');
-    }
+    const inBar = b => b < part.counts, fills = part.name === 'fill';
+    for (const kind of ['kick', 'snare', 'hat', 'shaker', 'cowbell', 'block']) for (const b of band[kind] || []) if (inBar(b)) push(from + b, kind, kind === 'cowbell' && b % 2 ? { gain: .6 } : {});
+    for (const [b, how] of band.conga || []) if (inBar(b)) push(from + b, 'conga', { how });
+    for (const [b, up, len] of band.bass || []) if (inBar(b)) push(from + b, 'bass', note(chord[0] - 24 + up, len));
+    for (const [b, up, len] of band.tuba || []) if (inBar(b)) push(from + b, 'tuba', note(chord[0] - 12 - (chord[0] > 60 ? 12 : 0) + up, len));
+    if (band.comp) for (const b of band.comp[1]) if (inBar(b)) for (const n of chord) push(from + b, band.comp[0], note(n, Math.min(band.comp[2], part.counts - b)));
+    if (band.arp) band.arp.forEach((i, k) => { if (inBar(k / 2)) push(from + k / 2, 'pluck', note(tone(i) + 12, .4, { gain: .55 })); });
+    if (fills) { for (const b of [1, 1.25, 1.5, 1.75]) push(from + b, 'snare', { gain: .4 + (b - 1) * .6 }); continue; }
+    for (const [b, i, len] of band.tune[bar % band.tune.length]) push(from + b, band.lead, note(tone(i) + band.up, len));
+    bar++;
   }
+  for (const { at, sound } of danceHits(style, seconds)) { if (at >= end) continue; if (sound === 'stab') { const part = time.parts.filter(p => p.at * beat <= at + 1e-6 && p.counts === 4).length; if (time.parts.at(-1).at * beat <= at + 1e-6) continue; for (const n of chordAt(Math.max(0, part - 1))) out.push({ at, kind: 'stab', note: n + 12, length: .3 * beat }); } else out.push({ at, kind: sound }); }
   return out.sort((a, b) => a.at - b.at);
 }
 
+// One sound, starting at t (s) on ctx's clock, into out. noise: a second of it, made once. Returns what has to be stopped.
+function sound(ctx, noise, out, n, t) {
+  const env = (g, peak, attack, decay) => { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak * (n.gain ?? 1), t + attack); g.gain.exponentialRampToValueAtTime(.001, t + attack + decay); };
+  const node = (type, freq) => { const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(freq, t); return o; }, filter = (type, freq) => { const f = ctx.createBiquadFilter(); f.type = type; f.frequency.setValueAtTime(freq, t); return f; };
+  const hiss = (filterType, freq, peak, decay, to = null, attack = .002) => {
+    const s = ctx.createBufferSource(); s.buffer = noise; const f = filter(filterType, freq); if (to) f.frequency.exponentialRampToValueAtTime(to, t + attack + decay);
+    const g = ctx.createGain(); env(g, peak, attack, decay); s.connect(f).connect(g).connect(out); s.start(t); s.stop(t + attack + decay + .05); return s;
+  };
+  const ping = (type, freq, peak, decay, to = null) => { const o = node(type, freq); if (to) o.frequency.exponentialRampToValueAtTime(to, t + Math.min(.12, decay)); const g = ctx.createGain(); env(g, peak, .002, decay); o.connect(g).connect(out); o.start(t); o.stop(t + decay + .05); return o; };
+  // A held note: how bright it opens and closes, how it starts.
+  const tone = (type, freq, peak, open, close, attack = .015, release = .06) => { const o = node(type, freq), f = filter('lowpass', open * .6), g = ctx.createGain(), long = Math.max(attack + .02, n.length), p = peak * (n.gain ?? 1); f.frequency.linearRampToValueAtTime(open, t + attack * 2); f.frequency.linearRampToValueAtTime(close, t + long);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(p, t + attack); g.gain.setValueAtTime(p * .85, t + Math.max(attack + .01, long - release)); g.gain.linearRampToValueAtTime(0, t + long); o.connect(f).connect(g).connect(out); o.start(t); o.stop(t + long + .02); return o; };
+  const f = n.note ? NOTE(n.note) : 0;
+  switch (n.kind) {
+    case 'kick': return [ping('sine', 150, .95, .24, 48), ping('triangle', 320, .18, .05, 120)];
+    case 'snare': return [hiss('highpass', 1400, .4, .13), ping('triangle', 210, .16, .08, 160)];
+    case 'clap': return [hiss('bandpass', 1500, .75, .09), hiss('bandpass', 1700, .55, .13)];
+    case 'hat': return [hiss('highpass', 7500, .15, .045)];
+    case 'shaker': return [hiss('bandpass', 6200, .09, .05, null, .012)];
+    case 'crash': return [hiss('highpass', 4200, .36, 1.3), ping('sine', 150, .8, .26, 48)];
+    case 'block': return [ping('triangle', 1100, .4, .055)];
+    case 'clave': return [ping('triangle', 2350, .3, .05), ping('sine', 2350, .2, .06)];
+    case 'cowbell': return [ping('square', 562, .07, .11), ping('square', 845, .06, .11)];
+    case 'conga': return n.how === 'slap' ? [hiss('bandpass', 1900, .3, .05), ping('sine', 330, .25, .07)] : [ping('sine', n.how === 'low' ? 205 : 290, .42, .17, n.how === 'low' ? 178 : 262)];
+    case 'snap': return [hiss('bandpass', 2600, .8, .045), ping('triangle', 1750, .14, .035)];
+    case 'pop': return [ping('sine', 420, .34, .09, 900)];
+    case 'sweep': return [hiss('bandpass', 700, .2, .55, 5200, .18)];
+    case 'whoosh': return [hiss('bandpass', 2600, .32, .22, 600, .06)];
+    case 'crack': return [hiss('highpass', 900, .9, .07), ping('triangle', 900, .5, .09, 420)];
+    case 'bass': return [tone('sawtooth', f, .26, 900, 300, .008), ping('sine', f, .35, Math.max(.08, n.length))];
+    case 'tuba': return [tone('square', f, .3, 620, 380, .02), ping('sine', f, .25, Math.max(.08, n.length))];
+    case 'keys': return [tone('triangle', f, .13, 3000, 1200, .005)];
+    case 'piano': return [ping('triangle', f, .15, .26), ping('sine', f * 2, .05, .16)];
+    case 'pad': { const a = tone('sawtooth', f, .05, 1100, 700, .22, .3), b = tone('sawtooth', f * 1.006, .05, 1100, 700, .22, .3); return [a, b]; }
+    case 'pluck': return [tone('sawtooth', f, .12, 3200, 700, .004), ping('triangle', f, .12, .2)];
+    case 'bell': return [ping('sine', f, .17, Math.min(1.4, n.length + .3)), ping('sine', f * 3, .04, .25)];
+    case 'reed': return [tone('square', f, .1, 1500, 1100, .025)];
+    case 'trumpet': return [tone('sawtooth', f, .13, 3400, 2200, .03), tone('sawtooth', f * 1.003, .06, 2600, 1800, .04)];
+    case 'brass': return [tone('sawtooth', f, .085, 2600, 1500, .02)];
+    case 'stab': return [tone('sawtooth', f, .11, 3600, 900, .008)];
+    default: return [];
+  }
+}
+const makeNoise = ctx => { const noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), data = noise.getChannelData(0); for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1; return noise; };
+/** The whole score into any audio context at once (scripts/dance-sheet.mjs makes a dance's film with it); as loud as the app plays it. */
+export function playScore(ctx, out, score, { volume = VOLUME } = {}) { const noise = makeNoise(ctx), g = ctx.createGain(), squash = ctx.createDynamicsCompressor(); g.gain.value = volume; g.connect(squash).connect(out); for (const n of score) sound(ctx, noise, g, n, n.at + .001); }
+const VOLUME = .42, AHEAD = 6 /* s of music laid on the clock */, FEED = 2000 /* ms between two looks */;
+
 /** Plays cheers; start(style, seconds) → stops what was playing first. */
 /** shared(): the page's one audio clock (devices/sound-out/music.js); without it (a test) it makes its own. */
-export function createCheerMusic({ AudioContextImpl = globalThis.AudioContext || globalThis.webkitAudioContext, volume = .32, shared = null, wake = null /* the page's one clock is started by its owner */ } = {}) {
+export function createCheerMusic({ AudioContextImpl = globalThis.AudioContext || globalThis.webkitAudioContext, volume = VOLUME, shared = null, wake = null /* the page's one clock is started by its owner */ } = {}) {
   let ctx = null, master = null, playing = null, noise = null, muted = false, held = null;
   function context() {
     if (!shared && !AudioContextImpl) return null;
@@ -68,40 +116,14 @@ export function createCheerMusic({ AudioContextImpl = globalThis.AudioContext ||
       if (!ctx) return null;
       const squash = ctx.createDynamicsCompressor(); squash.connect(ctx.destination);
       master = ctx.createGain(); master.gain.value = muted ? 0 : volume; master.connect(squash);
-      noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
-      const data = noise.getChannelData(0); for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      noise = makeNoise(ctx);
     }
     if (ctx.state === 'suspended') { if (wake) wake(); else ctx.resume().catch(() => {}); }
     return ctx;
   }
-  // One sound into `out` at time t.
-  function sound(out, n, t) {
-    const env = (g, peak, attack, decay) => { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + attack); g.gain.exponentialRampToValueAtTime(.001, t + attack + decay); };
-    const node = (type, freq) => { const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(freq, t); return o; };
-    const hiss = (filterType, freq, peak, decay) => {
-      const s = ctx.createBufferSource(); s.buffer = noise;
-      const f = ctx.createBiquadFilter(); f.type = filterType; f.frequency.value = freq;
-      const g = ctx.createGain(); env(g, peak, .002, decay);
-      s.connect(f).connect(g).connect(out); s.start(t); s.stop(t + decay + .05); return s;
-    };
-    if (n.kind === 'kick') { const o = node('sine', 150); o.frequency.exponentialRampToValueAtTime(45, t + .12); const g = ctx.createGain(); env(g, 1, .003, .25); o.connect(g).connect(out); o.start(t); o.stop(t + .3); return [o]; }
-    if (n.kind === 'snare') return [hiss('highpass', 1200, .45, .14)];
-    if (n.kind === 'clap') return [hiss('bandpass', 1500, .7, .09), hiss('bandpass', 1500, .5, .12)];
-    if (n.kind === 'hat') return [hiss('highpass', 7000, .18, .04)];
-    if (n.kind === 'crash') return [hiss('highpass', 4000, .4, 1.2)];
-    if (n.kind === 'block') { const o = node('triangle', 1100); const g = ctx.createGain(); env(g, .35, .001, .05); o.connect(g).connect(out); o.start(t); o.stop(t + .08); return [o]; }
-    if (n.kind === 'brass' || n.kind === 'tuba') {
-      const o = node(n.kind === 'tuba' ? 'square' : 'sawtooth', NOTE(n.note));
-      const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(n.kind === 'tuba' ? 500 : 900, t); f.frequency.linearRampToValueAtTime(n.kind === 'tuba' ? 400 : 2600, t + .05);
-      const g = ctx.createGain(), peak = n.kind === 'tuba' ? .35 : .22;
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + .02); g.gain.setValueAtTime(peak * .8, t + Math.max(.03, n.length - .05)); g.gain.linearRampToValueAtTime(0, t + n.length);
-      o.connect(f).connect(g).connect(out); o.start(t); o.stop(t + n.length + .02); return [o];
-    }
-    return [];
-  }
   function stop() {
     if (!playing || !ctx) { playing = null; return; }
-    const { out, sources } = playing, now = ctx.currentTime;
+    const { out, sources, timer } = playing, now = ctx.currentTime; clearInterval(timer);
     out.gain.cancelScheduledValues(now); out.gain.setValueAtTime(out.gain.value, now); out.gain.linearRampToValueAtTime(0, now + .15);
     for (const s of sources) { try { s.stop(now + .2); } catch { /* already stopped */ } }
     setTimeout(() => out.disconnect(), 400);
@@ -114,9 +136,11 @@ export function createCheerMusic({ AudioContextImpl = globalThis.AudioContext ||
     const score = cheerScore(style, seconds).filter(n => n.at >= from);
     if (!score.length || !context()) return false;
     const out = ctx.createGain(); out.connect(master);
-    const t0 = ctx.currentTime + .03 - from, sources = [];
-    for (const n of score) sources.push(...sound(out, n, t0 + n.at));
-    playing = { style, seconds, out, sources, began: ctx.currentTime - from };
+    const t0 = ctx.currentTime + .03 - from; const sources = []; let next = 0;
+    // A long dance has a thousand notes: not all at once, but always the next AHEAD seconds.
+    const feed = () => { for (; next < score.length && t0 + score[next].at < ctx.currentTime + AHEAD; next++) sources.push(...sound(ctx, noise, out, score[next], Math.max(ctx.currentTime, t0 + score[next].at))); if (next >= score.length) clearInterval(playing?.timer); };
+    feed(); playing = { style, seconds, out, sources, began: ctx.currentTime - from, timer: null };
+    if (next < score.length) { playing.timer = setInterval(feed, FEED); playing.timer?.unref?.(); }
     if (ctx.state !== 'running') wake?.(); // now that there is something to play (floor.js)
     return true;
   }

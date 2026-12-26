@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { COACH_TOOLS, LEVEL_TOOLS, checkTool, describeTool } from '../talk/coach-tools.js?v=0.20.77';
 import { createPlayCoach, crouched } from './play-motion.js?v=0.20.77';
 import { CHEERS } from '../../devices/sound-out/index.js?v=0.20.77';
+import { COACHES, coachCalled } from '../model/coaches.js?v=0.20.77';
 import { createPlayWorld } from './play-world.js?v=0.20.77';
 import { createCar, CAR_LOOP } from './play-car.js?v=0.20.77';
 const TAXIS = 3;
@@ -22,18 +23,20 @@ import { routeTo, walkLength, onWay, HOUSE_EXTENT as HOUSES } from './level-layo
 import { ROAD } from './road.js?v=0.20.77';
 // The town with its car's road, in metres: how far the map's camera goes to fill the screen with it (map-view.js townFit).
 const TOWN_SIZE = TOWN_EXTENT; // the town, its road and the tower's hill (hill.js, issue 1400)
-import { streetShot, EYE_Y, CLOSE_TURNS, nearness, PLAY_FOV, REACH, closeShot, rideShot, rowShot, shotForSteps, onShot, createStageCamera, changeTo, seen } from '../../devices/stage-camera/index.js?v=0.20.77';
+import { streetShot, EYE_Y, CLOSE_TURNS, nearness, PLAY_FOV, REACH, closeShot, danceShot, rideShot, rowShot, shotForSteps, onShot, createStageCamera, changeTo, seen } from '../../devices/stage-camera/index.js?v=0.20.77';
 import { solids, seesHer } from '../../show-kit/sight.js?v=0.20.77';
 import { el } from '../../devices/display/dom.js?v=0.20.77';
 import { reducedMotion } from '../../devices/display/motion.js?v=0.20.77';
 
+// Who dances: each coach has a way of their own (dance/choreo.js); the person's own GLB dances as Luna does.
+const dancerNow = () => COACHES.find(c => c.name === coachCalled())?.id ?? 'luna';
 const SKY = 0xcfe3ee;
 export const PLAY_TOOL = Object.freeze({ name: 'set_play_mode', description: '打開或關閉娛樂模式；只有打開時教練才會離開瑜伽墊走動。', inputSchema: { type: 'object', properties: { on: { type: 'boolean' } }, required: ['on'] } });
-// No sound-out device given (a test): the cheer dances run silent.
+// No sound-out device given (a test): the dances run silent.
 const NO_CHEER = Object.freeze({ start() {}, stop() {}, prime() {}, setMuted() {}, resume() {}, suspend() {}, state: 'none', playing: false, muted: false });
 export function setupPlayMode({ document, scene, coachStage, camera, controls, stageCamera = createStageCamera({ camera, controls }), lights, cheer = NO_CHEER, lowPower = false, carUrl = null, onChange = () => {}, onRuntime = () => {}, say = () => {}, prepare = () => {} }) {
-  const coach = createPlayCoach({ wayHome: at => (worldShown ? routeTo(at, { x: 0, z: 0 }) : null) });
-  // The baseball cheer dances have their own music (devices/sound-out/cheer.js), from her first step to her last.
+  const coach = createPlayCoach({ who: dancerNow, wayHome: at => (worldShown ? routeTo(at, { x: 0, z: 0 }) : null) });
+  // Every dance has its own music (devices/sound-out/cheer.js), from her first step to her last: both follow one plan (dance-time.js).
   let cheering = null; // `cheer`: the sound-out device's cheer music, given by app.js
   // The cheer music's clock is woken on each tap by the sound-out device (devices/sound-out/wish.js, issue 655).
   // The timeline (issue 227): what was asked, what she says, does, what the camera shows and what
@@ -48,8 +51,9 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   let dancePart = null, cheerStart = 0;
   function cheerFollows(dance) {
     const id = dance && CHEERS[dance.style] ? dance.id : null;
-    if (dance && CHEERS[dance.style] && dance.style === 'homerun') {
-      const part = dance.t >= dance.seconds * CHEERS.homerun.turnAt ? 'turn' : 'hops';
+    const turnAt = dance?.style === 'homerun' ? CHEERS.homerun.turnAt(dance.seconds) : null;
+    if (turnAt != null) {
+      const part = dance.t >= turnAt ? 'turn' : 'hops';
       if (part !== dancePart && part === 'turn') mark('homerun-turn', { sound: 'crash' });
       dancePart = part;
     } else dancePart = null;
@@ -158,8 +162,8 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     if (!away) seatAt = -1; // the next level's seat is looked for at once
     pet.group.visible = true;
     if (!inStage(hips)) hips = (() => { let h = null; coachStage.traverse(o => { if (!h && o.isBone && /hips/i.test(o.name)) h = o; }); return h; })();
-    (hips || coachStage).getWorldPosition(at); coachStage.getWorldQuaternion(turn); ahead.set(0, 0, 1).applyQuaternion(turn);
-    pet.update(clock(), { x: at.x, z: at.z, heading: Math.atan2(ahead.x, ahead.z), y: away ? 0 : ground() }, !away && (ride.inside || ride.boarding), pet.pet && away ? seatNow(show) : null);
+    (hips || coachStage).getWorldPosition(at); coachStage.getWorldQuaternion(turn); ahead.set(0, 0, 1).applyQuaternion(turn); const dancing = active && coach.state.dance ? coach.state : null;
+    pet.update(clock(), { x: dancing?.x ?? at.x, z: dancing?.z ?? at.z, heading: dancing ? dancing.front : Math.atan2(ahead.x, ahead.z), y: away ? 0 : ground() }, !away && (ride.inside || ride.boarding), pet.pet && away ? seatNow(show) : null);
   };
   // What stops the camera in the town, the same rule as in a venue (stageCamera.walls; the person, 2026-12-19: 「統一成一套規則」): the
   // town's houses, trees and slopes on a map drawn when first asked (about 0.2 s on a Mac) and again when the town has changed (a house
@@ -213,13 +217,16 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   // The close shot with nothing of the town between the camera and her (the first clear one of
   // CLOSE_TURNS); in a level the town is hidden and the venue says what is open (a net post stood before her face).
   let open = null; // what the place she has come into says is open (flow/place-behind.js)
-  function clearClose() {
-    const h = coach.state.heading, [x, , z] = feet();
-    const there = turn => { const shot = closeShot(h + turn, camera.fov); return { shot, pos: laid(shot).pos }; };
-    if (!world.visible) return (open && [0, .3, -.3, .6, -.6, 1.2, -1.2].map(there).find(({ pos }) => open({ x, z }, new THREE.Vector3(x + pos[0], pos[1], z + pos[2]))))?.shot || closeShot(h, camera.fov);
-    if (ground() > 1) return closeShot(h, camera.fov); // on the hill it is open
+  function clearClose(kind) {
+    const near = h => (kind === 'dance' ? danceShot(h, camera.fov, camera.aspect) : closeShot(h, camera.fov));
+    const h = coach.state.front, [x, , z] = feet();
+    const there = turn => { const shot = near(h + turn), { pos, cut } = laid(shot); return { shot, pos, cut }; };
+    // A dance stands farther off, and across a street is a house: the first side with room for all of it, or the one with the most (she turns to it: run()).
+    if (kind === 'dance') { const all = CLOSE_TURNS.slice(0, 7).map(there), room = all.filter(s => s.cut > .97), things = world.visible ? solids(world) : null, clear = ({ pos }) => { const from = new THREE.Vector3(x + pos[0], pos[1], z + pos[2]); return things ? ground() > 1 || seesHer(from, { x, z }, things) : !open || open({ x, z }, from); }; return (room.find(clear) || room[0] || all.reduce((a, b) => (b.cut > a.cut + .02 ? b : a))).shot; }
+    if (!world.visible) return (open && [0, .3, -.3, .6, -.6, 1.2, -1.2].map(there).find(({ pos }) => open({ x, z }, new THREE.Vector3(x + pos[0], pos[1], z + pos[2]))))?.shot || near(h);
+    if (ground() > 1) return near(h); // on the hill it is open
     const things = solids(world); // a house across the street, a cat before her legs
-    return CLOSE_TURNS.map(there).find(({ pos }) => seesHer(new THREE.Vector3(x + pos[0], pos[1], z + pos[2]), { x, z }, things))?.shot || closeShot(h, camera.fov);
+    return CLOSE_TURNS.map(there).find(({ pos }) => seesHer(new THREE.Vector3(x + pos[0], pos[1], z + pos[2]), { x, z }, things))?.shot || near(h);
   }
   let streetFacing = Math.PI;
   // Out of a building (issues 1302, 1306, 1311: 「出building 時，看所有building，16+16放進一個螢幕，還看得清楚」): the place's own
@@ -233,16 +240,16 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     return { pos: [aim[0] + r * Math.cos(el) * Math.sin(az), aim[1] + r * Math.sin(el), aim[2] + r * Math.cos(el) * Math.cos(az)], target: [...aim], aim: [...aim] };
   };
   const adjustSaid = () => { const a = person.value; return { turnDeg: Math.round(a.turnDeg) + 0, upDeg: Math.round(a.upDeg) + 0, zoom: +(1 / a.zoom).toFixed(2) }; };
-  // The two shots worked out for the screen's shape: the houses out of a building, three side by side in a room. The phone turned: worked out again (direct).
-  let laidFor = 0; const forScreen = kind => (kind === 'town' ? townShot() : kind === 'row' ? rowShot(camera.fov, camera.aspect) : null);
-  // kind: 'street' | 'town' | 'close' | 'row' | 'ride' | 'keep'; now: jump there (a new place) instead of gliding.
+  // The shots worked out for the screen's shape: the houses out of a building, three side by side in a room, a dance. The phone turned: worked out again (direct).
+  let laidFor = 0; const forScreen = kind => (kind === 'town' ? townShot() : kind === 'row' ? rowShot(camera.fov, camera.aspect) : kind === 'dance' ? clearClose(kind) : null);
+  // kind: 'street' | 'town' | 'close' | 'dance' | 'row' | 'ride' | 'keep'; now: jump there (a new place) instead of gliding.
   // facing: the way she faces as she comes onto the map (out of a door: along its street; onto a new map: the north); the street
   // view stays behind that way until she comes onto it again (issue 1282).
   function aim(kind, { now = false, open: said = null, facing = null } = {}) {
     if (!active) return false; if (now) { open = said; edits = person.edits; } // the person's adjustment: a new scene is stageCamera.scene's
     if (facing != null) streetFacing = facing;
     if (kind === 'keep' || !kind) return true;
-    base = { ...(kind === 'street' ? streetShot(streetFacing) : kind === 'ride' ? rideShot(yaw) : forScreen(kind) || clearClose()), kind }; laidFor = camera.aspect;
+    base = { ...(kind === 'street' ? streetShot(streetFacing) : kind === 'ride' ? rideShot(yaw) : forScreen(kind) || clearClose(kind)), kind }; laidFor = camera.aspect;
     if (now) { glide = null; put(laid()); } else glideOn();
     mark('camera-shot', { kind, now, adjust: adjustSaid(), ...(now ? relative() : {}) });
     return true;
@@ -340,12 +347,14 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     if (moves.length && coach.state.going) coach.run([{ name: 'stop' }]);
     // A new dance replaces the one she is dancing, at once (music too): not after it (issue 227).
     if (moves.some(step => step.name === 'dance') && coach.state.doing === 'dance') { coach.run([{ name: 'stop' }]); cheerFollows(null); }
+    // She dances to the person: round to the camera first where it could not stand before her (a house), or she was stopped in the middle of a turn.
+    if (moves[0]?.name === 'dance' && shot === 'dance' && base) { const to = Math.atan2(base.pos[0], base.pos[2]), off = to - coach.state.heading; if (Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) > .05) coach.turnTo(to); }
     if (afterSpeech && moves.some(step => step.name === 'dance')) {
       release('next-command'); held = { steps: moves, deadline: clock() + 1.5 };
       mark('wait-speech');
       const style = moves.find(step => step.name === 'dance')?.arguments?.style;
       // The answer is short, so she starts soon: 「好，全壘打舞！」
-      if (CHEERS[style]) return `好，${{ homerun: '全壘打舞', hit: '安打舞', strikeout: '三振舞' }[style]}！`;
+      const cheerName = { homerun: '全壘打舞', hit: '安打舞', strikeout: '三振舞' }[style]; if (cheerName) return `好，${cheerName}！`;
     } else { release('next-command'); coach.run(moves); }
     return `好，${steps.map(describeTool).join('，再')}。`;
   }
@@ -360,7 +369,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     if (coachStage.visible === ride.inside) coachStage.visible = !ride.inside; // in the car she is not seen
     behindTaxi(dt);
     if (held && clock() > held.deadline) release(speaking ? 'speech-too-long' : 'no-speech');
-    // A cheer dance keeps time with its music (the audio clock), not with the frames: slow frames
+    // A dance keeps time with its music (the audio clock), not with the frames: slow frames
     // (a busy phone, a hidden page) made her fall seconds behind the music.
     const d = coach.state.dance;
     if (!dt && cheering != null && d) cheerStart = clock() - d.t; // all of it paused: the music waits at its place too
