@@ -3,7 +3,7 @@
 //   handle({ method, path, headers: { lower-case name: value }, body }) → { status, type, body, base64?, headers? }
 // MCP is Streamable HTTP with plain JSON answers and no sessions: revision 2026-07-28 (every request says its version in _meta and in the
 // headers; server/discover) and the 2025 ones (initialize first), told apart by the request itself.
-import { REMOTE_GROUPS } from './remote-commands.js?v=0.20.77';
+import { REMOTE_GROUPS } from './remote-commands.js?v=0.20.78';
 
 export const MCP_NOW = '2026-07-28', MCP_BEFORE = Object.freeze(['2025-11-25', '2025-06-18', '2025-03-26']);
 const META = 'io.modelcontextprotocol/', JSON_TYPE = 'application/json; charset=utf-8';
@@ -38,6 +38,9 @@ export function agentGuide({ groups = REMOTE_GROUPS, version = '' } = {}) {
 
 ## 常用的做法
 - 剛連上：\`get_context\` 拿一次完整的，看回答裡有沒有 \`next\`；之後用 \`since\` 只拿新的，平常用短的 \`get_state\`。
+- 要連著做好幾件：用 \`do_steps\` 一次送，不用一步一步來回。
+- 使用者要的事你的工具清單裡沒有：App 可能更新過，先看 \`list_commands\`，再用 \`do_steps\` 叫它。
+- 要去小鎮的哪裡：先看 \`get_map\` 的 \`fastest\`。她走得很快，常常走路就比較快；是 taxi，或使用者想坐車，就 \`take_taxi\` 帶 \`to\`，下車後 \`go_level\`。
 - 看現在的畫面：\`describe_screen\` 是文字，\`screenshot\` 是圖。畫面下面有東西要選，就看 \`question\`，用 \`choose\`。
 - 使用者想要一堂新的課，或要改課：\`get_course_pack\` 先看怎麼寫，寫好用 \`add_course_pack\`。
 - 專家要改教練的姿勢：\`hold_pose\` → \`move_joint\`，一次動一點、問對不對 → \`save_pose\`。
@@ -94,7 +97,7 @@ export function createRemoteHttp({ commands, version = '', events = null }) {
       if (asked !== MCP_NOW) return bad(400, id, -32022, 'Unsupported protocol version', { supported: [MCP_NOW], requested: asked });
       if (headers['mcp-method'] !== what || (['tools/call', 'events/poll'].includes(what) && name !== params.name)) return bad(400, id, -32020, 'Header mismatch: Mcp-Method or Mcp-Name');
     }
-    const good = (result, keep) => json(200, { jsonrpc: '2.0', id, result: now ? { resultType: 'complete', ...result, ...(keep ? { ttlMs: 3600000, cacheScope: 'private' } : {}), _meta: { [`${META}serverInfo`]: serverInfo } } : result });
+    const good = (result, keep) => json(200, { jsonrpc: '2.0', id, result: now ? { resultType: 'complete', ...result, ...(keep ? { ttlMs: 60000 /* an app that was updated has others: an hour of the old list was an hour without the new commands */, cacheScope: 'private' } : {}), _meta: { [`${META}serverInfo`]: serverInfo } } : result });
     switch (what) {
       case 'initialize': return good({ protocolVersion: MCP_BEFORE.includes(params.protocolVersion) ? params.protocolVersion : MCP_BEFORE[0], capabilities: { tools: {} }, serverInfo, instructions: INSTRUCTIONS });
       case 'server/discover': return good({ supportedVersions: [MCP_NOW], capabilities: { tools: {}, ...(events ? { extensions: { [`${META}events`]: {} } } : {}) }, instructions: INSTRUCTIONS }, true);
@@ -103,7 +106,7 @@ export function createRemoteHttp({ commands, version = '', events = null }) {
       case 'tools/call': {
         const r = await commands.call(params.name, params.arguments ?? {});
         if (r.why === 'unknown') return bad(now ? 400 : 200, id, -32602, `Unknown tool: ${params.name}`);
-        return good({ content: [r.image ? { type: 'image', data: r.image.base64, mimeType: r.image.mime } : { type: 'text', text: r.ok ? [r.text, r.data === undefined ? '' : JSON.stringify(r.data)].filter(Boolean).join('\n') : r.error }], isError: !r.ok });
+        return good({ content: [...(r.image && r.data !== undefined ? [{ type: 'text', text: `${r.text}\n${JSON.stringify(r.data)}` }] : []) /* several steps, one of them a picture */, r.image ? { type: 'image', data: r.image.base64, mimeType: r.image.mime } : { type: 'text', text: r.ok ? [r.text, r.data === undefined ? '' : JSON.stringify(r.data)].filter(Boolean).join('\n') : r.error }], isError: !r.ok });
       }
       // The Events extension: with the 2026-07-28 revision only (SEP-3415).
       case 'events/list': if (now && events) return good(events.list(), true); return bad(now ? 404 : 200, id, -32601, `Method not found: ${what}`);

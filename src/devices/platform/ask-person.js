@@ -1,7 +1,7 @@
 // 裝置・AI 準備好，本人按 (docs/REMOTE.md, issue 2477). ChengYeh, 2026-12-26: what only the person may do (the camera on, something of theirs taken away) an
 // AI may ask for: the phone says in plain words what would happen, and it happens by the person's own finger. One question at a time; the AI is told whether it
 // was pressed, refused, or still waits, and has no command that presses.
-import { el } from '../display/dom.js?v=0.20.77';
+import { el } from '../display/dom.js?v=0.20.78';
 const SOON = 600; // ms: a finger already on its way to something else does not answer a question that has only just come
 /** → { ask({ about, title, words, yes, does }) → { ok, why }, now → { about, state: 'waiting' | 'yes' | 'no' | 'gone' | 'failed', says } or null, drop() } */
 export function createAskPerson({ document, now = () => Date.now(), onRuntime = () => {} }) {

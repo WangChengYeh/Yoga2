@@ -113,7 +113,6 @@
 "character-asset.test.js :: Luna has a mouthClosed morph; the mouth keeps it shut at rest and opens it for a line, easing",
 "clothes.test.js :: the garments are there and are the ones named; a top and trousers to choose from",
 "clothes.test.js :: a garment covers at least what the coaches came in, whatever its file says",
-"clothes.test.js :: top and trousers are changed each for itself, kept, and put on whoever comes next",
 "clothes.test.js :: the Cosplay 館: one panel, a page for tops and one for trousers, and back",
 "clothes.test.js :: every coach of the app can be measured, and a tail wears nothing",
 "clothes.test.js :: the program: how to use it, and the photo stays on the computer",
