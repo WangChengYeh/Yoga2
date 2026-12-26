@@ -28,6 +28,7 @@ const buttons = [
   { id: 'screen-shot', say: '截圖|截图|截個圖|截个图|截一張圖|截一张图|螢幕截圖|屏幕截图|螢幕照|屏幕照|拍螢幕照|拍屏幕照|拍一張螢幕照|拍一张屏幕照|擷取螢幕|撷取屏幕|擷取一張螢幕照|撷取一张屏幕照|拍下畫面|拍下画面|拍下現在的畫面|拍下现在的画面', reply: '好，擷取一張螢幕照。' },
   { id: 'app-version', say: '檢查更新|检查更新|更新版本|載入最新版本|载入最新版本', reply: '好，檢查並載入最新版本。' },
 ];
+const FULL = 'fullclass(?:es)?(?:模式)?';
 const views = { front: '正面|前面', side: '側面|侧面|旁邊|旁边', back: '背面|後面|后面|背後|背后' };
 const speeds = [
   [1, '一倍速|1倍速|正常速度|原速|正常播放|恢復速度|恢复速度', '一倍速'],
@@ -66,6 +67,9 @@ export function classifyControl(raw, now = Date.now(), { exact = false /* as cla
   const report = text.match(new RegExp(`^(?:${REPORT})(.*)$`));
   if (report) return report[1] && !/^(?:[喔哦啦吧]|一?[個个]?(?:問題|问题|錯誤|错误))+$/.test(report[1]) ? { op: 'report', note: reportLine(raw) } : { op: 'report-ask' };
   if (!text || text.length > 30) return null;
+  // The menu's Full Class (issue 2536), the button's own press.
+  if (whole(text, `(?:開始|开始|上|來|来|start|${ON})?(?:一個|一个)?${FULL}`)) return { op: 'full-class', on: true };
+  if (whole(text, `(?:停止|停|結束|结束|stop|${OFF})${FULL}|${FULL}(?:停止|結束|结束)`)) return { op: 'full-class', on: false };
   if (whole(text, '你會什麼|你会什么|可以說什麼|可以说什么|有哪些指令|語音指令|语音指令|有什麼指令|有什么指令|怎麼用語音|怎么用语音|說明|说明|幫助|帮助|help')) return { op: 'help' };
   for (const t of toggles) {
     if (whole(text, `${ON}(?:${t.names})|(?:把)?(?:${t.names})${ON}`) || (t.id === 'fullscreen-toggle' && whole(text, '全螢幕|全屏|進入全螢幕|进入全屏|放大畫面|放大画面'))) return { op: 'toggle', id: t.id, kind: t.kind, value: true, label: t.label };
@@ -113,7 +117,7 @@ export function classifyControl(raw, now = Date.now(), { exact = false /* as cla
   return null;
 }
 
-export const HELP_TEXT = '可以說：開始、暫停、繼續、再一次、從頭開始、下一個動作、上一個動作、第二個動作、基本課程二、慢兩倍、慢四倍、一倍速、快一點、看正面、看側面、看背面、打開相機、關閉相機、全螢幕、離開全螢幕、打開教練骨架、關閉受力點、停止語音、關閉聆聽、截圖、回報問題＋發生什麼事。';
+export const HELP_TEXT = '可以說：開始、暫停、繼續、再一次、從頭開始、下一個動作、上一個動作、第二個動作、基本課程二、慢兩倍、慢四倍、一倍速、快一點、看正面、看側面、看背面、打開相機、關閉相機、全螢幕、離開全螢幕、打開教練骨架、關閉受力點、停止語音、關閉聆聽、截圖、Full Class（每堂課接著上完）、回報問題＋發生什麼事。';
 
 /** Asked for a lesson's step when a level is done (its last movement, or the page after it). */
 export const LEVEL_DONE = '這一關做完了。可以說「再一次」「下一關」或「回地圖」。';
@@ -154,6 +158,12 @@ export function runControl(command, { document: doc, dispatch, getState, inLevel
     if (!control || control.disabled || control.hidden && command.id !== 'audio-retry') return '這個功能現在沒有出現，暫時不能用。';
     control.click();
     return command.reply;
+  }
+  if (command.op === 'full-class') {
+    const control = $('yoga-start'), pressed = c => c?.getAttribute('aria-pressed') === 'true'; if (!control || control.disabled) return '這個功能現在沒有出現，暫時不能用。';
+    if (command.on && pressed($('tour-start'))) return 'Tour 正在走。先說「回地圖」停下來，再說「Full Class」。';
+    if (pressed(control) === command.on) return command.on ? 'Full Class 已經在上了。' : '現在沒有在上 Full Class。';
+    control.click(); return command.on ? '好，開始 Full Class。' : '好，Full Class 停了。';
   }
   if (command.op === 'report-ask') { if (!$('report-problem')) return '這個功能現在沒有出現，暫時不能用。'; reportAskedAt = Date.now(); return '發生什麼事？請說一句，我會當成回報的說明。'; }
   if (command.op === 'report-cancel') { reportAskedAt = 0; return '好，不回報了。'; }

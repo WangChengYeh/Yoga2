@@ -11,7 +11,7 @@
  * outside, toTown(): out to the map; leaving(): she is on her way out of a level (way-out.js): Tour and Yoga wait for that; a level of a show that asks plays itself (level-game.js, on).
  */
 /**
- * Yoga (issue 1389, named so in issue 1394 「純瑜伽 -> yoga」; issue 1389: 「Tour 是這樣闖關，還有純瑜伽，就是一直都是第一關，有每堂瑜伽課」): she stays in the yoga hall (第 1 關) and
+ * Full Class (yoga() here; the name, issue 2536: Yoga is the app's own) (issue 1389, named Yoga in issue 1394 「純瑜伽 -> yoga」; issue 1389: 「Tour 是這樣闖關，還有純瑜伽，就是一直都是第一關，有每堂瑜伽課」): she stays in the yoga hall (第 1 關) and
  * teaches every course there, whole, one after the other (courses(): in the courses' order), no town between. It stops when the
  * person goes out to the town or stops it. yoga() resolves to { taught, of, stopped }; teach(course): that course from its start; still():
  * the lesson on now stands, so that which course is next is not said over its words.
@@ -98,13 +98,13 @@ export function createTour({ levels, at, go, inTown, toTown, leaving = () => fal
       if (!stopped && hall && at().phase !== 'map') { const missed = await intoHall(hall, until, enterMs); if (missed) stopped = alive() ? missed : 'stopped'; }
       for (const c of stopped ? [] : list) {
         // Which course, to its end; then the course, whose first words name its first movement.
-        still(); say(`Yoga，第 ${done + 1} 堂：${c.name}。`); await rest(sayMs, { until, alive, sleep, here: () => !playing() }); if (!alive()) { stopped = 'stopped'; break; }
+        still(); say(`Full Class，第 ${done + 1} 堂：${c.name}。`); await rest(sayMs, { until, alive, sleep, here: () => !playing() }); if (!alive()) { stopped = 'stopped'; break; }
         teach(c);
         stopped = await toItsEnd(c.id, { until, alive, sleep, limit, pauseMs }); if (stopped) break;
         done += 1;
         if (c !== list.at(-1) && inTown()) { stopped = 'left'; break; }
       }
-      if (alive()) { run++; on = false; if (!stopped) say(`Yoga 結束，${done} 堂課都上完了，辛苦了！`); }
+      if (alive()) { run++; on = false; if (!stopped) say(`Full Class 結束，${done} 堂課都上完了，辛苦了！`); }
       onRuntime('tour', { phase: stopped ? 'yoga-stopped' : 'yoga-done', code: stopped || String(done) });
       return { taught: done, of: list.length, stopped };
     },

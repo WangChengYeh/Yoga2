@@ -23,9 +23,9 @@ export function setupMenu({ document, pause, levels = () => null, say = () => {}
   // menu. A press outside closes it first. The 3D is app.js's: a tap there closes the menu and does nothing else.
   onDocument(document, 'pointerdown', e => { if (menu?.open && !e.target?.closest?.('#practice-settings, #ai-consent') /* the question the menu's own switch asks (ai-consent.js) */ && e.target?.tagName !== 'CANVAS') shut(); }, true);
   onDocument(document, 'keydown', e => { if (e.key === 'Escape') shut(); });
-  // Tour (闖關) and Yoga (issue 1389; the name, issue 1394: every course in the yoga hall, one after the other): one runs at a time; a press while
+  // Tour (闖關) and Full Class (issue 1389; its name, issue 2536: 「Yoga」 was the app's own too; every course in the yoga hall, one after the other): one runs at a time; a press while
   // either runs stops it.
-  const runs = [['tour-start', 'Tour：從第 1 關每一關走一次', '停止 Tour', flow => flow.tour()], ['yoga-start', 'Yoga：在瑜伽館一堂接一堂上完每堂課', '停止 Yoga', flow => flow.yoga()]]
+  const runs = [['tour-start', 'Tour：從第 1 關每一關走一次', '停止 Tour', flow => flow.tour()], ['yoga-start', 'Full Class：在瑜伽館一堂接一堂上完每堂課', '停止 Full Class', flow => flow.yoga()]]
     .map(([id, idle, busy, start]) => ({ button: el(document, id), idle, busy, start }));
   const label = (run, on) => { if (!run.button) return; run.button.textContent = on ? run.busy : run.idle; run.button.setAttribute('aria-pressed', String(on)); };
   let turn = 0; // the one begun last: one that was stopped ends later, and the words on the buttons are not its any more

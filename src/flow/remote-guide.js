@@ -6,11 +6,11 @@ export const LEVEL_WORDS = Object.freeze({
   'house-1': '看一棟有庭院和泳池的房子，教練逐間介紹；然後上課。', 'beach-1': '沙灘排球比賽；然後在沙灘上課。', 'stadium-1': '運動場的地板體操；然後上課。', 'gym-1': '健身房：單槓、壺鈴、跳箱、藥球；然後上課。',
   'street-1': '夜市格鬥，對手是 NOVA；然後上課。', 'ring-1': '擂台摔角，對手是 ROXY；然後上課。', robots: '看機器人學拿雞蛋；然後上課。', tower: '在小鎮南邊的山上。坐電梯到鐵塔上看整座城市，可以轉頭看四周、拍照；然後上課。',
   ocean: '海邊的水族館：鯨鯊、水母、企鵝、海獅頂球；然後上課。', philosophy: '蘇格拉底的故事，中間會停下來問問題，要選答案；然後上課。',
-  cosplay: '換人和換衣服的房間：換教練（Luna、阿橘是一隻貓、阿中），換上衣和褲子，每位教練各穿各的。不上課。', company: '用說的請主機蓋一棟自己的房子，或看別人蓋的。不上課。', pets: '選一隻貓或狗跟著走，也可以上傳自己寵物的照片做一隻。不上課。',
+  cosplay: '換人和換衣服的房間：換教練（Luna、阿橘是一隻貓、阿中），換上衣和褲子，每位教練各穿各的。不上課。', company: '新的房子跟著 App 更新一起來，現在不能自己蓋。不上課。', pets: '選一隻小鎮的貓或狗跟著走。不上課。',
 });
 /** levels: [{ number, id, name }], as the town has them. */
 /** own: this version has pets, outfits and houses of the person's own (the web page; the apps have not). */
-export function playGuide({ levels = [], own = true } = {}) {
+export function playGuide({ levels = [], own = false } = {}) {
   return `# Yoga 3D City 怎麼玩
 
 手機裡有一位 3D 教練（預設是 Luna）和一座小鎮。使用者跟著教練做瑜伽，也可以帶教練在小鎮走走、看表演、換衣服。你是使用者的手：他用說的，你用指令做。
@@ -34,7 +34,7 @@ export function playGuide({ levels = [], own = true } = {}) {
 - 海在東邊。鐵塔在南邊的山上，有路可以走上去。
 - 計程車在北站、山頂站、南站繞圈。\`get_map\` 說得出每一關在哪、走路和坐車各幾秒；她走得快，常常走路就比較快，坐車是看風景。
 - 車上有九個鏡頭：\`taxi_cameras\`。小鎮有貓：\`look_at_cat\` 蹲下來近看，瑜伽館裡也有兩隻。
-- \`start_tour\` 從第 1 關一關一關走完；\`start_yoga\` 把每堂課接著上完。
+- \`start_tour\` 從第 1 關一關一關走完；\`start_full_class\`（Full Class）在瑜伽館把每堂課接著上完。
 
 ## 每一關
 走到門口進去，看大約 30 秒的表演（\`skip_show\` 可以跳過），再上一堂課，上完就過關。沒開相機也能過關。全部的關都可以直接去：\`go_level\`。

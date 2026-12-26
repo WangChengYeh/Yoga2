@@ -96,3 +96,8 @@ test('issue 2477: each coach keeps their own clothes: 阿中\'s top is not on Lu
   await a.clothes.arrive({}, '阿中'); assert.equal(a.clothes.worn('top'), null); await a.clothes.wear('top', two.id); await a.clothes.arrive({}, 'Luna'); assert.equal(a.clothes.worn('top').id, one.id); await a.clothes.arrive({}, '阿中'); assert.equal(a.clothes.worn('top').id, two.id);
   const old = make({ storage: memory({ [CLOTHES_KEY]: JSON.stringify({ top: one.id, bottom: null }) }) }); await old.clothes.arrive({}, 'Luna'); assert.equal(old.clothes.worn('top').id, one.id); await old.clothes.arrive({}, '阿橘'); assert.equal(old.clothes.worn('top'), null); await old.clothes.arrive({}, 'Luna'); assert.equal(old.clothes.worn('top').id, one.id);
 });
+
+test('issue 2150: a 我的造型 put on puts away its own choice alone: every other coach comes back in what was chosen for them', async () => {
+  const a = make(), top = a.clothes.all('top')[0].id; await a.clothes.arrive({}, '阿中'); await a.clothes.wear('top', top); await a.clothes.arrive({}, 'Luna'); await a.clothes.wear('top', top);
+  a.clothes.forget('Luna・我的造型'); assert.equal(a.clothes.worn('top'), null, 'taken off her now'); await a.clothes.arrive({}, 'Luna'); assert.equal(a.clothes.worn('top')?.id, top); await a.clothes.arrive({}, '阿中'); assert.equal(a.clothes.worn('top')?.id, top);
+});

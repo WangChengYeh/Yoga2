@@ -41,3 +41,15 @@ test('issue 2477: the town\'s map: three stops and each door by the map\'s own d
   const far = byTaxi(me, HILL_SPOT, [{ busy: false, wayTo: () => 6000 }]); assert.ok(far.seconds > tower.taxi.seconds + 400, 'a car far off is waited for');
   assert.equal(townMap({ me: { x: 0, z: 0 }, cars, places: [{ number: 10, name: 'x', spot: HILL_SPOT }] }).levels[0].fastest, 'walk');
 });
+
+test('issue 2150: a step that loads the page again (another course) ends the row: what comes after it is said to be still undone', async () => {
+  const a = app(); a.courses = () => [{ id: 'one', name: '一', current: true, lessons: [] }, { id: 'two', name: '二', lessons: [{ number: 1, name: 'x', seconds: 9 }] }]; a.menu = { close() {} }; a.inHall = () => true; a.lesson = { open: () => a.log.push('opens') };
+  const r = await createRemoteCommands(a, { pause: async () => a.log.push('wait') }).call('do_steps', { steps: [{ name: 'start_lesson', args: { course: 'two' }, wait: 5 }, { name: 'camera_off' }] });
+  assert.equal(r.ok, true); assert.equal(r.data.done, 1); assert.equal(r.data.of, 2); assert.match(r.text, /第 1 步，頁面重新載入中。後面的還沒做/); assert.deepEqual(a.log, ['opens']);
+});
+test('issue 2536: Full Class is what an AI is told; the names of before still do it, alone and in steps', async () => {
+  const { createRemoteCommands } = await import('../src/flow/remote-commands.js'), done = []; let on = false; const flow = { get tourRunning() { return on; } }, c = createRemoteCommands({ ready: () => true, levels: () => flow, town: () => null, press: id => { done.push(id); on = !on; return true; }, menu: { open() {}, close() {} }, picture: () => null });
+  const names = c.list().map(t => t.name); assert.ok(names.includes('start_full_class') && names.includes('stop_full_class') && !names.includes('start_yoga')); assert.match(c.list().find(t => t.name === 'start_full_class').description, /^Full Class/);
+  for (const n of ['start_full_class', 'stop_yoga', 'start_yoga', 'stop_full_class']) assert.equal((await c.call(n)).ok, true, n); assert.deepEqual(done, Array(4).fill('yoga-start'));
+  assert.equal((await c.call('do_steps', { steps: [{ name: 'start_yoga' }] })).ok, true); assert.equal((await c.call('list_commands', { name: 'stop_yoga' })).data.name, 'stop_full_class');
+});

@@ -667,7 +667,7 @@ try {
       await T.call('go_level',{number:${a.number}}); await until(()=>L.state.phase==='show'&&L.state.level==='${a.id}',180000); const inLevel=L.state.phase;
       const b=document.getElementById('yoga-start'); b.click(); const left=await until(()=>L.state.phase==='map',180000); const running=b.textContent;
       b.click(); await until(()=>!/停止/.test(b.textContent),10000); return {inLevel,left,phase:L.state.phase,running};`);
-    check('issue 1473: Yoga pressed in a level leaves it for the yoga hall', i1473.inLevel === 'show' && i1473.left && i1473.running === '停止 Yoga', i1473);
+    check('issue 1473: Yoga pressed in a level leaves it for the yoga hall', i1473.inLevel === 'show' && i1473.left && i1473.running === '停止 Full Class', i1473);
   }
   // Issue 578 「選單時，表演跟yoga要暫停，處理完再繼續」: with the menu open the show stands still (its music too) and goes on from there.
   if (levels.length) {
@@ -866,7 +866,7 @@ try {
     check('issue 1382: in the yoga hall the Tour waits for the whole course', i1382.wired && i1382.waits && i1382.noHallMs, i1382);
     // Issue 1389 「…還有純瑜伽，就是一直都是第一關，有每堂瑜伽課」: the menu's 純瑜伽 button, and every course to teach.
     const i1389 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), { allCourses } = await import(new URL('./flow/level-course.js' + v.search, v).href); const b = document.getElementById('yoga-start'); return { button: b?.textContent || null, courses: allCourses().length, yoga: typeof window.__yoga2Levels?.yoga === 'function' };`);
-    check('issues 1389, 1394: the menu has Yoga, every course in the yoga hall one after the other', /^Yoga：/.test(i1389.button || '') && i1389.courses >= 8 && i1389.yoga, i1389);
+    check('issues 1389, 1394: the menu has Yoga, every course in the yoga hall one after the other', /^Full Class：/.test(i1389.button || '') && i1389.courses >= 8 && i1389.yoga, i1389);
     // Issue 2384: one knee fallen in alone, warrior 1 with the feet the other way round, arm circles a second late: a person in each pose is
     // needed, which headless Chrome has not; tests/pose-late-or-one-side.test.js does them with the coach's own model.
     // Issue 2381: a shout to stop, and words that sound unwell, stop the lesson (in a show: tests/quiet-in-a-show.test.js).
