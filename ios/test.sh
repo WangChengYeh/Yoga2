@@ -29,6 +29,8 @@ run() { # $1: report name, then launch arguments
   for i in $(seq 1 2400); do
     [ -f "$DATA/self-test.log" ] && { NOW=$(wc -l < "$DATA/self-test.log"); sed -n "$((SHOWN+1)),$((NOW))p" "$DATA/self-test.log"; SHOWN=$NOW; } # counted first: a line written between the two was never shown
     [ -f "$DATA/self-test.json" ] && break
+    # Begun with sound before midnight: at midnight it ends, it does not ring on (issue 2666).
+    if [ -z "$MUTE" ] && [ $((i % 10)) = 0 ] && [ -n "$(sh scripts/quiet.sh 1 2>/dev/null)" ]; then xcrun simctl terminate "$UDID" io.github.wangchengyeh.yoga2 2>/dev/null || true; echo "FAIL: stopped at midnight, not finished: no sound from then on (scripts/quiet.sh)"; return 1; fi
     sleep 1
   done
   [ -f "$DATA/self-test.json" ] || { echo "FAIL: no report"; return 1; }

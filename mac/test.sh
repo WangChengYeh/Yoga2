@@ -46,6 +46,8 @@ run_app() {
   OPENER=$!; SHOWN=0; CRASHED=
   while kill -0 $OPENER 2>/dev/null; do
     sleep 2
+    # Begun with sound before midnight: at midnight it ends, it does not ring on (issue 2666).
+    if [ -z "$MUTE" ] && [ -n "$(sh scripts/quiet.sh 1 2>/dev/null)" ]; then pkill -f "Yoga2.app/Contents/MacOS/Yoga2 --self-test" || true; echo "FAIL: stopped at midnight, not finished: no sound from then on (scripts/quiet.sh)"; return 1; fi
     LINES=$( [ -f "$LOG" ] && wc -l < "$LOG" || echo 0); [ "$LINES" -gt "$SHOWN" ] && { sed -n "$((SHOWN+1)),${LINES}p" "$LOG"; SHOWN=$LINES; }
     NOW=$(ls "$CRASHES" 2>/dev/null | grep -c '^com.apple.WebKit.GPU' || true)
     if [ "$NOW" -gt "$BEFORE" ]; then CRASHED=1; echo "FAIL: WebKit's GPU process crashed (report in $CRASHES)"; pkill -f "Yoga2.app/Contents/MacOS/Yoga2 --self-test" || true; break; fi

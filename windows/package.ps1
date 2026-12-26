@@ -25,12 +25,13 @@ Expand-Archive -Force $lrtZip "$lrt/c_api"
 Copy-Item "$lrt/c_api/lib/windows_x86_64/bin/litert-lm.dll" $app
 Copy-Item -Recurse windows/licenses (Join-Path $app "licenses")  # .NET and WebView2 (#2435); the rest is in web/licenses
 
+$wrong = $null
 if ($SelfTest) {
   $report = Join-Path (Resolve-Path $Out) "self-test.json"
   $p = Start-Process -FilePath (Join-Path $app "Yoga2.exe") -ArgumentList "--self-test", "`"$report`"" -PassThru
-  if (-not $p.WaitForExit(1200000)) { $p.Kill(); Write-Warning "Self-test did not finish in 20 minutes" }
-  if (Test-Path $report) { Get-Content $report } else { Write-Warning "No self-test report" }
-  if ($p.ExitCode -ne 0) { Write-Warning "Self-test failed (exit $($p.ExitCode))" }
+  if (-not $p.WaitForExit(1200000)) { $p.Kill(); $p.WaitForExit(); $wrong = "Self-test did not finish in 20 minutes" }
+  if (Test-Path $report) { Get-Content $report } else { $wrong = "No self-test report" }
+  if (-not $wrong -and $p.ExitCode -ne 0) { $wrong = "Self-test failed (exit $($p.ExitCode))" }
 }
 
 $zip = Join-Path $Out "Yoga2-$version-windows.zip"
@@ -45,3 +46,5 @@ $parts = $version.Split(".")
 $makeappx = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\makeappx.exe" | Sort-Object FullName | Select-Object -Last 1
 & $makeappx.FullName pack /d $layout /p (Join-Path $Out "Yoga2-$version-windows.msix") /o
 Get-ChildItem $Out -File | Format-Table Name, Length
+# Packed all the same, to look at; but a self-test that failed is a failed run (issue 2666: it was a yellow line in a green one).
+if ($wrong) { throw $wrong }

@@ -42,6 +42,7 @@ jobs:
           & $makeappx.FullName unpack /p "$env:RUNNER_TEMP/mac-packer.msix" /d "$env:RUNNER_TEMP/mac-packer" /o
           if ($LASTEXITCODE -ne 0) { throw "makeappx rejected the msix_pack.py package" }
       - uses: actions/upload-artifact@v4
+        if: always() # a failed self-test's report too
         with:
           name: yoga2-windows
           path: |
