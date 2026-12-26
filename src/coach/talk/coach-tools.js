@@ -25,7 +25,7 @@ export const COACH_TOOLS = Object.freeze([
     inputSchema: { type: 'object', properties: { direction: { type: 'string', enum: ['north', 'south', 'east', 'west'] } }, required: ['direction'] } },
   { name: 'jump', description: '教練原地跳幾下。',
     inputSchema: { type: 'object', properties: { times: { type: 'integer', minimum: LIMITS.times[0], maximum: LIMITS.times[1] } }, required: ['times'] } },
-  { name: 'dance', description: '教練跳舞幾秒：happy 輕快、arms 揮手臂、spin 邊轉邊跳；棒球應援舞：strikeout 三振舞、hit 安打舞、homerun 全壘打舞。',
+  { name: 'dance', description: '教練跳舞幾秒（沒說多久就 24 秒，六種舞步都跳得到；最多 30）：happy 輕快、arms 揮手臂、spin 邊轉邊跳；棒球應援舞：strikeout 三振舞、hit 安打舞、homerun 全壘打舞。',
     inputSchema: { type: 'object', properties: { style: { type: 'string', enum: DANCES }, seconds: { type: 'integer', minimum: LIMITS.seconds[0], maximum: LIMITS.seconds[1] } }, required: ['style', 'seconds'] } },
   { name: 'camera', description: '移動鏡頭：closer 拉近、farther 拉遠（每次約三成），front／side／back 從教練的正面、側面、背面看，overview 俯瞰整個小鎮（只在地圖上）。',
     inputSchema: { type: 'object', properties: { action: { type: 'string', enum: ['closer', 'farther', 'front', 'side', 'back', 'overview'] } }, required: ['action'] } },
@@ -37,7 +37,7 @@ export const COACH_TOOLS = Object.freeze([
   { name: 'leave_taxi', description: '下計程車：停在站牌就馬上下，在路上就到下一站下。', inputSchema: { type: 'object', properties: {} } },
   // The levels of 娛樂模式 (play-levels.js).
   { name: 'go_level', description: '去第幾關（娛樂模式的關卡；要已經打開的關）。', inputSchema: { type: 'object', properties: { number: { type: 'integer', minimum: 1, maximum: 999 } }, required: ['number'] } },
-  { name: 'next_level', description: '去下一關（在地圖上：還沒過的第一關）。', inputSchema: { type: 'object', properties: {} } },
+  { name: 'next_level', description: '去下一關（在地圖上：剛做完那一關的下一關，都還沒做過就是第一關）。', inputSchema: { type: 'object', properties: {} } },
   { name: 'back_to_map', description: '離開這一關，回到關卡地圖。', inputSchema: { type: 'object', properties: {} } },
 ]);
 // Tools the levels take (play-levels.js command()); the rest move the coach or the camera.
@@ -124,7 +124,7 @@ export function parseToolLines(output) {
     else if (name === 'turn') step = checkTool('turn', { direction: word, degrees: nums[0] ?? 90 });
     else if (name === 'face') step = checkTool('face', { direction: word });
     else if (name === 'jump') step = checkTool('jump', { times: nums[0] ?? 1 });
-    else if (name === 'dance') step = checkTool('dance', { style: DANCES.includes(word) ? word : 'happy', seconds: nums[0] ?? 10 });
+    else if (name === 'dance') step = checkTool('dance', { style: DANCES.includes(word) ? word : 'happy', seconds: nums[0] ?? DANCE_SECONDS });
     else if (name === 'camera') step = checkTool('camera', { action: word });
     else if (name === 'take_taxi') step = checkTool(name, { to: word in TAXI_STOPS ? word : null });
     else if (name === 'back_to_mat' || name === 'leave_taxi' || name === 'stop' || name === 'back_to_practice' || name === 'next_level' || name === 'back_to_map') step = checkTool(name, {});
@@ -234,6 +234,9 @@ function distanceCm(amount, unit) {
   if (/步/.test(unit || '')) return n * 60;
   return n * 100; // 公尺、公呎、米、m, or no unit: metres
 }
+/** How long she dances when nobody says: all six moves of every dance are in it (devices/sound-out/dance-time.js). 「三十秒」 as said, 「久一點」 as long as there is. */
+export const DANCE_SECONDS = 24;
+const danceFor = part => { const said = part.match(new RegExp(`(${NUM})(秒|分)`)), n = said && chineseNumber(said[1]); return n ? Math.max(LIMITS.seconds[0], Math.min(LIMITS.seconds[1], Math.round(n * (said[2] === '分' ? 60 : 1)))) : /久|長|长/.test(part) ? LIMITS.seconds[1] : DANCE_SECONDS; };
 // Returns checked steps, or null when the words are not a movement.
 export function parseMovement(raw) {
   const text = clean(raw);
@@ -261,9 +264,11 @@ export function parseMovement(raw) {
     else if (/^(?:轉身|转身|轉過去|转过去|轉過身|转过身|向後轉|向后转)$/.test(part)) step = checkTool('turn', { direction: 'right', degrees: 180 });
     else if ((m = part.match(new RegExp(`^跳(?:(${NUM})(?:下|次))?$`)))) step = checkTool('jump', { times: m[1] ? chineseNumber(m[1]) : 1 });
     // Baseball cheers: 「三振」「安打」「全壘打」 (with or without 舞) are the cheer dances.
-    else if (/三振|安打|全壘打|全垒打|全打/.test(part) && part.length <= 12 && !/不|別|别|停/.test(part)) step = checkTool('dance', { style: /三振/.test(part) ? 'strikeout' : /安打/.test(part) ? 'hit' : 'homerun', seconds: /三振/.test(part) ? 8 : 10 });
+    else if (/三振|安打|全壘打|全垒打|全打/.test(part) && part.length <= 12 && !/不|別|别|停/.test(part)) step = checkTool('dance', { style: /三振/.test(part) ? 'strikeout' : /安打/.test(part) ? 'hit' : 'homerun', seconds: danceFor(part) });
     // Any short sentence about dancing (「跳舞」「來段舞蹈吧」「跳支舞給我看」), unless it says not to.
-    else if (/舞/.test(part) && part.length <= 10 && !/不|別|别|停/.test(part)) step = checkTool('dance', { style: /轉|转|圈/.test(part) ? 'spin' : /手/.test(part) ? 'arms' : 'happy', seconds: 10 });
+    else if (/舞/.test(part) && part.length <= 10 && !/不|別|别|停/.test(part)) step = checkTool('dance', { style: /轉|转|圈/.test(part) ? 'spin' : /手/.test(part) ? 'arms' : 'happy', seconds: danceFor(part) });
+    // 「跳久一點」「再跳久一點」: a dance, longer than she dances by herself.
+    else if (/^(?:可以)?跳(?:得)?(?:更|再)?(?:久|長|长)(?:一點|一点|一些|點|点)?$/.test(part)) step = checkTool('dance', { style: 'happy', seconds: LIMITS.seconds[1] });
     else if (/^(?:可以)?(?:回到?|回去|走回)(?:瑜伽墊|墊子|垫子)(?:上|那邊|那边)?(?:了|吧|去)?$|^(?:回來|回来|回到原位|回原位)$/.test(part)) step = checkTool('back_to_mat', {});
     // The camera: 「靠我近一點」「再近一點」「鏡頭拉遠」「從側面看」.
     else if (/^(?:鏡頭|镜头|畫面|画面)?(?:靠我|靠)?(?:近|拉近|靠近|放大)(?:一點|一点|一些|點|点)?$|^(?:鏡頭|镜头)(?:拉近|靠近|近一點|近一点)$/.test(part)) step = checkTool('camera', { action: 'closer' });

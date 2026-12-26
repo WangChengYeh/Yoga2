@@ -31,7 +31,7 @@ test('fixed phrases: walk, turn, face, jump, dance, back, stop', () => {
     ['向左轉九十度', ['turn left 90']], ['往右轉', ['turn right 90']], ['向右轉半圈', ['turn right 180']], ['轉一圈', ['turn right 360']], ['旋轉', ['turn right 360']],
     ['向前走兩公尺', ['walk forward 200']], ['往後走五十公分', ['walk backward 50']], ['向東走三步', ['walk east 180']], ['往北走', ['walk north 100']],
     ['教練向左走30公分', ['walk left 30']], ['後退', ['walk backward 100']], ['往你的右手邊走五十公分', ['walk right 50']], ['朝我這邊走過來一點', ['walk west 100']], ['過來', ['walk west 100']], ['往東邊走三公尺', ['walk east 300']], ['面向西邊', ['face west']],
-    ['轉過去背對我', ['face east']], ['面對我', ['face west']], ['轉身', ['turn right 180']], ['靠我近一點', ['camera closer']], ['再近一點', ['camera closer']], ['鏡頭拉遠一點', ['camera farther']], ['從側面看', ['camera side']], ['跳三下', ['jump 3']], ['跳舞', ['dance happy 10']], ['來一段舞道吧', ['dance happy 10']], ['跳支轉圈的舞', ['dance spin 10']], ['回到瑜伽墊', ['back_to_mat']], ['可以迴到電子上了', ['back_to_mat']], ['從側麵看', ['camera side']], ['停下來', ['stop']],
+    ['轉過去背對我', ['face east']], ['面對我', ['face west']], ['轉身', ['turn right 180']], ['靠我近一點', ['camera closer']], ['再近一點', ['camera closer']], ['鏡頭拉遠一點', ['camera farther']], ['從側面看', ['camera side']], ['跳三下', ['jump 3']], ['跳舞', ['dance happy 24']], ['來一段舞道吧', ['dance happy 24']], ['跳支轉圈的舞', ['dance spin 24']], ['回到瑜伽墊', ['back_to_mat']], ['可以迴到電子上了', ['back_to_mat']], ['從側麵看', ['camera side']], ['停下來', ['stop']],
     ['俯瞰街景', ['camera overview']], ['鳥瞰小鎮', ['camera overview']], ['看全景', ['camera overview']], ['我要俯瞰', ['camera overview']],
     ['向前走一公尺然後向左轉九十度', ['walk forward 100', 'turn left 90']],
     ['向左轉 90度 ，然後往前走兩公呎。', ['turn left 90', 'walk forward 200']],
@@ -96,4 +96,11 @@ test('issue 2424: 「面向我」 and 「過來」 are the same way for the fixe
   assert.deepEqual(parseToolLines(shot('轉過來看著我')), parseMovement('轉過來看著我'));
   const { cases } = JSON.parse(readFileSync(new URL('./voice-ai/play-cases.json', import.meta.url), 'utf8')), wants = said => [cases.find(c => c.text === said).expect].flat();
   assert.deepEqual(wants('轉過去背對我'), [replyFor(parseMovement('背對我')).slice(2, -1)]); for (const w of wants('朝我這邊走過來一點')) assert.match(w, /^向西走/);
+});
+
+test('issue 2644: a dance is as long as was said, or longer when 「久一點」 is; when nobody says, all six moves of every dance are in it', async () => {
+  const { danceTime } = await import('../src/devices/sound-out/dance-time.js'), secs = t => parseMovement(t)?.[0]?.arguments.seconds;
+  assert.deepEqual(['跳舞三十秒', '跳舞十五秒', '全壘打舞二十秒', '跳舞一分鐘', '跳久一點', '跳舞久一點'].map(secs), [30, 15, 20, 30, 30, 30]); assert.ok(secs('跳舞') < secs('跳久一點'));
+  for (const style of ['happy', 'arms', 'spin', 'strikeout', 'hit', 'homerun']) assert.equal(new Set(danceTime(style, secs('跳舞')).parts.map(p => p.name.replace('~', '')).filter(n => !['fill', 'end'].includes(n))).size, 6, style);
+  assert.equal(parseMovement('跳三下')[0].name, 'jump');
 });

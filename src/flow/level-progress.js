@@ -23,3 +23,5 @@ export function recordDone(progress, id, { inFrame = null, match = null } = {}, 
   const round = v => (Number.isFinite(v) ? Math.round(v * 10) / 10 : null);
   return { ...progress, done: { ...progress.done, [id]: { at, inFrame: round(inFrame), match: round(match) } }, last: id };
 }
+/** 「下一關」 on the map: the level after the one just done, as its result said (issue 2646); null when the last one entered was not done, or was the last. */
+export function justDone(progress, order, after) { const last = order.find(l => l.id === progress.last); return last && progress.done[last.id] && after(last) || null; }

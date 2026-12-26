@@ -106,3 +106,10 @@ test('issue 2066: a building made again starts the page anew only between things
   assert.equal(at({}), false, 'the hall, nothing begun'); assert.equal(at({ town: true, time: 46 }), false, 'the town'); assert.equal(at({ room: true, time: 46 }), false, 'a room');
   for (const [why, now] of Object.entries({ 'a lesson that waits': { time: 46 }, 'the menu': { reasons: ['menu'] }, 'a question in the town': { reasons: ['hearing'], town: true }, 'the Tour': { tour: true, town: true } })) assert.equal(at(now), true, why);
 });
+
+test('issue 2646: 「下一關」 on the map goes where the result said: after the level just done; with none done, the first', async () => {
+  const kept = done => { const all = new Map([['yoga2.levels.v1', JSON.stringify({ version: 1, done: Object.fromEntries(done.map(id => [id, { at: '2026-12-26' }])), last: done.at(-1) ?? null })]]); return { getItem: k => all.get(k) ?? null, setItem: (k, v) => all.set(k, v) }; };
+  for (const [done, says] of [[['street-1'], /第 7 關/], [['house-1', 'street-1'], /第 7 關/], [[], /第 1 關|第 2 關/]]) {
+    const t = levelFlow({ storage: kept(done) }); try { t.play.setMode(true); assert.match(t.flow.command({ name: 'next_level', arguments: {} }), says, done.join()); } finally { t.end(); }
+  }
+});
