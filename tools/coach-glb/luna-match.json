@@ -1,5 +1,5 @@
 {
- "glb": "c4e761cb27cf9e3670861bbc58498c22871b95c5b4f790dac02b594730eccd09",
+ "glb": "639516ca843261445a63600d2d903a73c10fc5920e8a5293e231753df188273b",
  "pictures": {
   "front": {
    "file": "tools/coach-glb/luna_chin_2230/ai-front.png",
@@ -8,36 +8,36 @@
    "corner in the picture": 13.5,
    "degrees": 0,
    "larger": 0.908,
-   "turn": -1.26,
+   "turn": -1.24,
    "mirrored": true,
    "mm": {
     "top of the head": [
-     1.99,
-     5.67
+     1.97,
+     5.64
     ],
     "cheeks": [
-     1.56,
+     1.55,
      2.78
     ],
     "jaw and chin": [
-     1.69,
-     2.95
+     1.7,
+     2.97
     ],
     "eyes": [
-     2.36,
-     4.0
+     2.37,
+     4.02
     ],
     "brows": [
-     3.65,
-     4.93
+     3.67,
+     4.96
     ],
     "nose": [
-     3.76,
-     4.78
+     3.8,
+     4.79
     ],
     "mouth": [
-     4.5,
-     7.25
+     4.55,
+     7.28
     ]
    }
   },
@@ -46,16 +46,16 @@
    "sha256": "8a0b53198e40fa07c15e1f0864e67dece95c193465d92457c8b7173281c82feb",
    "degrees": 45,
    "larger": 1.09,
-   "turn": -4.81,
+   "turn": -4.82,
    "mirrored": true,
    "mm": {
     "top of the head": [
-     20.62,
+     20.63,
      37.38
     ],
     "back of the head": [
-     28.91,
-     34.96
+     28.89,
+     34.95
     ],
     "brow to cheek": [
      1.48,
@@ -63,27 +63,27 @@
     ],
     "cheek to chin": [
      0.73,
-     1.7
+     1.72
     ],
     "under the chin": [
-     1.32,
-     2.66
+     1.31,
+     2.64
     ],
     "eyes": [
-     4.12,
-     6.29
+     4.08,
+     6.2
     ],
     "brows": [
-     7.01,
-     9.37
+     6.96,
+     9.32
     ],
     "nose": [
-     3.58,
-     6.06
+     3.72,
+     6.33
     ],
     "mouth": [
-     2.92,
-     7.96
+     2.86,
+     7.94
     ]
    }
   },

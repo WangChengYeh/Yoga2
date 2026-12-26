@@ -7,7 +7,7 @@ import { COACHES } from '../src/coach/model/coaches.js';
 
 const hash = path => createHash('sha256').update(readFileSync(new URL(`../public/${path}`, import.meta.url))).digest('hex').slice(0, 16);
 // A coach's GLB and the picture taken of it: node scripts/coach-picture.mjs <id> takes it anew.
-const TAKEN = { luna: ['models/luna-v2.glb', 'c4e761cb27cf9e36', '61ef643552d29385'], man: ['coaches/man.glb', '6930b31b614e7ef7', 'ccf7a01e553dccbd'], orange: ['coaches/orange.glb', 'ab39a7a3241a771e', 'ab040c1ff98bc5b0'] };
+const TAKEN = { luna: ['models/luna-v2.glb', '639516ca84326144', '1ea8bf995b9a539a'], man: ['coaches/man.glb', '6930b31b614e7ef7', 'ccf7a01e553dccbd'], orange: ['coaches/orange.glb', 'ab39a7a3241a771e', 'ab040c1ff98bc5b0'] };
 test('issue 2050: each coach\'s picture is of the GLB the app ships: a new GLB, a new picture', () => {
   assert.deepEqual(COACHES.map(c => c.id).sort(), Object.keys(TAKEN).sort());
   for (const [id, [glb, model, picture]] of Object.entries(TAKEN)) { assert.equal(hash(glb), model, `${id}: another GLB: node scripts/coach-picture.mjs ${id}`); assert.equal(hash(`coaches/${COACHES.find(c => c.id === id).picture}`), picture, `${id}: its picture`); }
