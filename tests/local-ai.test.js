@@ -51,7 +51,7 @@ test('inference, error and timeout all release resources and settle pending ques
 test('AI receives bounded text and no invented visual observation or executable action',()=>{
  const messages=localAIMessages('a'.repeat(1000),{time:0},[],null,4096);assert.equal(messages.length,2);
  assert.match(messages[0].content,/真人、教練骨架/);assert.match(messages[1].content,/"available":false/);assert.match(messages[0].content,/不輸出程式/);
- assert.equal(messages[1].content.split('使用者問題：')[1].length,300);
+ assert.equal(messages[1].content.split('他現在說：「')[1].split('」')[0].length,300);
 });
 
 test('diagnostics distinguish absent API, null GPU adapter, thrown GPU error and worker startup',async()=>{
@@ -246,6 +246,10 @@ test('production worker loads Gemma 4 with the chosen context, returns bounded t
   assert.equal(sent.at(-1).id,8);assert.equal(sent.at(-1).text,'自然呼吸。');assert.equal(requests[0].maxTokens,160);
   fail=true;await self.onmessage({data:{type:'ask',id:9,messages:[]}});assert.equal(sent.at(-1).type,'error');
  }
+});
+test('issue 2593: an engine\'s error that repeats what the person said is told without it, as the messages are written now',async()=>{
+ const said='我的膝蓋「昨天」扭到了',{self,sent}=await litertWorker({engine:{generate:async()=>{throw Error(`token limit at: ${said}`);}}});await self.onmessage({data:{type:'load',contextWindow:4096}});
+ for(const size of [1024,4096]){await self.onmessage({data:{type:'ask',id:3,messages:localAIMessages(said,{time:0},[],null,size)}});const error=sent.at(-1);assert.equal(error.type,'error');assert.doesNotMatch(JSON.stringify(error),/膝蓋|扭到/);assert.match(error.error.message,/已省略問答文字/);}
 });
 test('worker separately diagnoses GPU availability, no 16-bit GPU, memory and download failures',async()=>{
  for(const scenario of ['no-api','null-adapter','no-f16','memory','download']){

@@ -35,11 +35,19 @@ test('4K keeps three exchanges cut to 96 characters while 16K carries six; both 
 });
 test('1K uses bounded camera and skeleton summaries while preserving unknowns and source snapshots',()=>{
  const c=context(),full=JSON.stringify(c),messages=localAIMessages('a'.repeat(300),state,Array.from({length:12},()=>({role:'user',content:'x'.repeat(500)})),c,1024);
- assert.equal(messages.length,4);assert.equal(messages[1].content.length,24);assert.equal(messages.at(-1).content.split('使用者問題：')[1].length,80);assert.match(messages.at(-1).content,/skeleton-summary/);assert.match(messages.at(-1).content,/reach-seen/);assert.doesNotMatch(messages.at(-1).content,/Hips|400,200,-100,900/);assert.equal(JSON.stringify(c),full);
+ assert.equal(messages.length,4);assert.equal(messages[1].content.length,24);assert.equal(messages.at(-1).content.split('他現在說：「')[1].split('」')[0].length,80);assert.match(messages.at(-1).content,/skeleton-summary/);assert.match(messages.at(-1).content,/reach-seen/);assert.doesNotMatch(messages.at(-1).content,/Hips|400,200,-100,900/);assert.equal(JSON.stringify(c),full);
  c.human.fresh=false;c.human.observation={code:'unavailable-or-stale',valid:false};assert.match(localAIMessages('怎麼樣',state,[],c,1024).at(-1).content,/"handsAboveHead":\[null,null\]/);
 });
 test('chat memory: 2K keeps the last round, 4K the last three, 16K six', () => {
   const history = Array.from({ length: 12 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: `第${i}句` }));
   const past = size => localAIMessages('嗨', state, history, null, size).filter(m => m.role !== 'system').length - 1;
   assert.equal(past(2048), 2); assert.equal(past(4096), 6); assert.equal(past(16384), 12);
+});
+
+test('issue 2593: what the person said stands last and by itself, to be answered first; hearing and seeing are told as facts, only when asked; her own greeting is not their words', () => {
+ const state={time:12,playing:true,speed:1},last=(text,c=null,size=4096,ours)=>localAIMessages(text,state,[],c,size,ours).at(-1).content,seen=context();seen.human.fresh=true;
+ for(const size of [1024,4096,16384]){const m=localAIMessages('台灣最高的山是哪一座',state,[],null,size),t=m.at(-1).content;
+  assert.match(t,/他現在說：「台灣最高的山是哪一座」\n直接回答這一句/);assert.ok(t.indexOf('他現在說')>t.indexOf('課程'),'after the lesson, not before');assert.doesNotMatch(m[0].content+t,/聽得到/,'said each time, every answer began with it');}
+ assert.match(last('你聽得到我說話嗎'),/事實：你聽得到他。/);assert.match(last('你看得到我嗎'),/事實：相機現在看不到他/);assert.match(last('看得到我嗎',seen),/事實：相機現在看得到他。/);
+ assert.doesNotMatch(last('請主動打招呼',null,4096,true),/他現在說|直接回答/);
 });
