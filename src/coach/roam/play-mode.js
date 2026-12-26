@@ -365,7 +365,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   // seen: the kitten the camera is at now ({ x, z }): the light whose shadow reaches 2.5 m is over it, as she is not in the picture.
   function update(dt, seen = null) {
     if (!active) return null;
-    if (worldShown) { drive(Math.min(dt, 1), ride.inside || ride.boarding ? null : { x: coach.state.x, z: coach.state.z }); ride.update(Math.min(dt, 1)); cats.update(clock()); world.userData.update(clock()); }
+    if (worldShown) { drive(Math.min(dt, 1), ride.inside || ride.boarding ? null : { x: coach.state.x, z: coach.state.z }); ride.update(Math.min(dt, 1)); cats.clear(coach.state.dance ? { from: camera.position, to: coach.state } : null); cats.update(clock()); world.userData.update(clock()); }
     if (coachStage.visible === ride.inside) coachStage.visible = !ride.inside; // in the car she is not seen
     behindTaxi(dt);
     if (held && clock() > held.deadline) release(speaking ? 'speech-too-long' : 'no-speech');

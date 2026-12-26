@@ -80,7 +80,7 @@ export function createRemoteHttp({ commands, version = '', events = null }) {
     if (method !== (tool ? 'POST' : 'GET')) return json(405, { ok: false, error: `這裡只收 ${tool ? 'POST' : 'GET'}。` }, { Allow: tool ? 'POST' : 'GET' });
     if (read) return answer(await commands.call(read, {}));
     if (path === '/tools') return json(200, { tools: commands.list() });
-    if (!tool) return { status: 200, type: 'text/markdown; charset=utf-8', body: agentGuide({ version }) };
+    if (!tool) return { status: 200, type: 'text/markdown; charset=utf-8', body: agentGuide({ version, ...(commands.groups ? { groups: commands.groups() } : {}) }) };
     let args = {}; if (body?.trim()) try { args = JSON.parse(body); } catch { return json(400, { ok: false, error: '內容不是 JSON。' }); }
     return answer(await commands.call(tool, args));
   }

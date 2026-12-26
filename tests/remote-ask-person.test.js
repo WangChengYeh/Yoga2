@@ -35,3 +35,7 @@ test('issue 2477: something of the person\'s taken away: named before, only that
 test('issue 2477: no command answers for the person', () => {
   assert.deepEqual(REMOTE_TOOLS.map(t => t.name).filter(n => /^ask_|answer|confirm|agree/.test(n)), ['ask_camera_on', 'get_answer', 'ask_remove']);
 });
+test('issue 2477: an app with nothing of the person\'s own does not offer to take any away, in the list, by name or in the guide', async () => {
+  const { createRemoteCommands } = await import('../src/flow/remote-commands.js'), app = lacks => createRemoteCommands({ ready: () => true, levels: () => null, lacks: () => lacks, things: { list: () => [] } }), bare = app(['get_my_things', 'ask_remove']), whole = app([]);
+  for (const [c, has] of [[bare, false], [whole, true]]) { const names = c.list().map(t => t.name); assert.equal(names.includes('ask_remove'), has); assert.equal((await c.call('list_commands')).data.some(t => t.name === 'get_my_things'), has); assert.equal((await c.call('get_my_things')).ok, has); assert.equal(/`ask_remove`/.test((await c.call('how_to_play')).text), has); assert.equal(c.groups().flatMap(g => g.tools).length, names.length); }
+});
