@@ -240,8 +240,8 @@ const HIP_IN = .2;
 function hipCentre(positions, s) { const mine = positions(`${s}UpLeg`), other = positions(`${s === 'Left' ? 'Right' : 'Left'}UpLeg`); return mine.map((x, i) => x + (other[i] - x) * HIP_IN / 2); }
 
 /** A hip she stands on alone rests in part on its own tissue. The turning force is that of people (Wang et al. 2013, .97 N·m/kg in 樹式), over half of what the muscles give at most; yet their
- *  臀中肌 works at 11.5 % (Lehecka et al. 2021, PMC8168988, who think their hips leant on it), 20 % standing on one leg (Krause et al. 2009) or 25 % (older people, Wang). How much the
- *  tissue takes was not measured: this share is an ESTIMATE, which brings 樹式 to 中. It comes in as the other foot gives up its load. */
+ *  臀中肌 works at 11.5 % of its most (MVIC; Lehecka et al. 2021, PMC8168988, who think their hips leant on it) and 20 % standing on one leg (Krause et al. 2009, as others cite it; the
+ *  paper itself was not read). Wang's older people: 25 % of the highest signal while walking, another measure, not to be set beside those. How much the tissue takes was not measured: this share is an ESTIMATE, which brings 樹式 to 中. It comes in as the other foot gives up its load. */
 export const HIP_RESTS = .55;
 const alone = (own, other) => { const x = Math.max(0, Math.min(1, ((own - other) / (own + other || 1) - .5) / .4)); return own + other ? x * x * (3 - 2 * x) : 0; };
 /** The way a palm faces: across the hand from its little finger to its forefinger, and along it. A model without those bones: down, as on the mat. */
