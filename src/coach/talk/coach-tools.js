@@ -239,6 +239,9 @@ export const DANCE_SECONDS = 24;
 const danceFor = part => { const said = part.match(new RegExp(`(${NUM})(秒|分)`)), n = said && chineseNumber(said[1]); return n ? Math.max(LIMITS.seconds[0], Math.min(LIMITS.seconds[1], Math.round(n * (said[2] === '分' ? 60 : 1)))) : /久|長|长/.test(part) ? LIMITS.seconds[1] : DANCE_SECONDS; };
 // Returns checked steps, or null when the words are not a movement.
 export function parseMovement(raw) {
+  // 「走兩公尺，跳三下，跳舞」: each between the commas is a step of its own, if every one of them is one: without this only the dance was done.
+  const said = String(raw ?? '').split(/[，,、；;。]/).filter(part => clean(part));
+  if (said.length > 1) { const each = said.map(parseMovement); if (each.every(Boolean) && each.flat().length <= MAX_STEPS) return each.flat(); }
   const text = clean(raw);
   if (!text || text.length > 30) return null;
   const steps = [];
@@ -246,6 +249,7 @@ export function parseMovement(raw) {
     let m, step = null;
     if ((m = part.match(new RegExp(`^(?:向|往|朝)(?:你的|妳的|你|妳)?(前面|後面|后面|左手邊|左手边|右手邊|右手边|左手|右手|左邊|左边|右邊|右边|前|後|后|左|右|東邊|东边|西邊|西边|南邊|南边|北邊|北边|東|东|西|南|北)(?:走|移動|移动|跑|退|走過去|走过去)(?:(${NUM})(公分|厘米|cm|公尺|公呎|米|m|步))?$`, 'i'))))
       step = checkTool('walk', { direction: DIR_WORD[m[1]], distance_cm: m[2] ? distanceCm(m[2], m[3]) : 100 });
+    else if ((m = part.match(new RegExp(`^走(${NUM})(公分|厘米|cm|公尺|公呎|米|m|步)$`)))) step = checkTool('walk', { direction: 'forward', distance_cm: distanceCm(m[1], m[2]) });
     // Towards the person: 「朝我這邊走過來」「過來一點」「過來我這邊」.
     else if ((m = part.match(new RegExp(`^(?:朝我|向我|往我)?(?:這邊|这边|這裡|这里)?(?:走過來|走过来|過來|过来|靠過來|靠过来)(?:(${NUM})(公分|厘米|cm|公尺|公呎|米|m|步))?(?:一點|一点|一些)?(?:到?我(?:這邊|这边|這裡|这里))?$`))))
       step = checkTool('walk', { direction: TO_PERSON, distance_cm: m[1] ? distanceCm(m[1], m[2]) : 100 });

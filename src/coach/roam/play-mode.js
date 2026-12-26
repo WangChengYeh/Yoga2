@@ -335,6 +335,8 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   // The levels' tools (go_level, next_level, back_to_map) go to play-levels.js (setLevelTool).
   // sent(): the person sends her somewhere here in the town that is no level's door (setSent: play-levels.js, the Tour is over then).
   let levelTool = null, sent = () => {};
+  // 「往前走兩公尺，然後跳舞」: the walk is seen from the street's view, and danced there she was 9% of the picture (issue 2655). The dance has its own shot from its first step.
+  let danceNext = false;
   function run(steps, { afterSpeech = false, said = null } = {}) {
     const level = steps?.find(step => LEVEL_TOOLS.includes(step.name));
     if (level) return levelTool ? levelTool(level) : null;
@@ -346,6 +348,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     if (ride.on && steps.some(step => step.name !== 'camera')) { ride.cancel('command'); coach.run([{ name: 'stop' }]); }
     const shot = shotForSteps(steps);
     if (shot) aim(shot);
+    danceNext = shot === 'street' && steps.some(step => step.name === 'dance');
     const moves = steps.filter(step => step.name !== 'camera');
     mark('command', { said, steps: steps.map(describeTool) });
     // On foot to a place, as in a taxi (above): what she is told now is instead of it. Behind the walk it was lost at the door: 「好，跳 10 秒輕快的舞」, and she went in (random walks 812810, 570194).
@@ -382,6 +385,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     for (; dt > .25; dt -= .25) coach.update(.25); // the coach takes at most 0.25 s a step
     const motion = crouched(coach.update(dt), ride.stoop), s = coach.state;
     cheerFollows(s.dance);
+    if (danceNext && s.doing === 'dance') { danceNext = false; if (base?.kind === 'street') aim('dance'); }
     const high = ground(); mountains.userData.whole = high > .5 || cars.some(c => c.state.y > .5); mountains.userData.follow?.(camera);
     coachStage.position.set(s.x, high + s.y + (ride.inside || ride.boarding ? 0 : offMat(s.x, s.z)), s.z); coachStage.rotation.set(0, s.heading, 0);
     now.set(s.x, high, s.z);
