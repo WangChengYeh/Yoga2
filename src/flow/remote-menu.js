@@ -34,7 +34,7 @@ export const PERSONS = Object.freeze({
   'ai-consent-no': LINE, 'ai-consent-yes': LINE,
   'report-problem': '會公開上傳：AI 用 fill_report 填好，人看過自己按', 'voice-reply-report': PUBLIC, 'report-dismiss': PUBLIC, 'report-download': '存檔時手機會問人放在哪裡；AI 要看的在 get_context 和 get_performance',
   'local-ai-file': '選手機上的檔案，只有人能選', 'local-ai-redownload': '會下載幾 GB，由人決定',
-  'audio-retry': HERS, 'coach-hello': HERS, 'app-version': '會離開正在上的課去更新，由人決定', 'fullscreen-toggle': 'App 本來就是全螢幕', retry: '3D 沒載好時的重新載入，那時 AI 連不進來',
+  'audio-retry': HERS, 'coach-hello': HERS, 'camera-again': '打開相機由人自己按', 'app-version': '會離開正在上的課去更新，由人決定', 'fullscreen-toggle': 'App 本來就是全螢幕', retry: '3D 沒載好時的重新載入，那時 AI 連不進來',
 });
 
 const on = c => (c.type === 'checkbox' ? Boolean(c.checked) : c.getAttribute('aria-pressed') === 'true'), choicesOf = c => (c.options ? [...c.options].filter(o => !o.hidden && !o.disabled).map(o => o.value || o.textContent.trim()) : ['on', 'off']);
