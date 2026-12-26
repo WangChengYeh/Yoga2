@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { alarming, howTheyAre, requestOf, classifyUtterance, respondToUtterance } from '../src/coach/talk/voice-intents.js';
+import { alarming, howTheyAre, wellAgain, requestOf, classifyUtterance, respondToUtterance } from '../src/coach/talk/voice-intents.js';
 import { reducePlayback } from '../src/coach/lesson/course.js';
 const state = (extra={}) => ({ready:true,time:25,playing:true,speed:1,...extra});
 const respond = (text,current=state(),extra={}) => respondToUtterance(text,{state:current,now:1000,...extra});
@@ -237,4 +237,17 @@ test('issue 2639: what is answered to 「你不舒服嗎？」', () => {
   for (const t of ['有', '對', '有點', '有一點', '很不舒服', '嗯']) assert.equal(howTheyAre(t), 'yes', t);
   for (const t of ['沒事了', '沒事', '不痛了', '我很好', '沒有', '還好']) assert.equal(howTheyAre(t), 'no', t);
   for (const t of ['繼續', '我膝蓋痛', '今天天氣很好', '有人來了']) assert.equal(howTheyAre(t), null, t);
+});
+
+test('issue 2150: a call for help, an earthquake or a fire, no air, no sight, and a goodbye stop the lesson', () => {
+  const said = t => respondToUtterance(t, { state: { ready: true, playing: true, time: 5, speed: 1 } });
+  for (const t of ['幫幫我', '誰來幫我', '我需要幫忙', '快來幫我', '我看不見了']) { assert.equal(said(t).action?.type, 'pause', t); assert.match(said(t).reply, /你不舒服嗎/, t); }
+  for (const t of ['地震了', '失火了', '有地震']) { assert.equal(said(t).action?.type, 'pause', t); assert.match(said(t).reply, /注意安全/, t); }
+  assert.match(said('我吸不到空氣').reply, /不要再練/); for (const t of ['再見', '我離開一下', '今天就到這裡']) assert.equal(classifyUtterance(t), 'pause', t);
+  for (const t of ['幫我換下一個動作', '幫我', '你可以幫我看姿勢嗎', '需要幫忙嗎', '地震的時候怎麼辦', '看不見你', '我看不清楚']) assert.notEqual(classifyUtterance(t), 'pause', t);
+});
+test('issue 2150: 「沒事了」, 「不痛了」 and 「好多了」 go on with a lesson that stands still, however long after her question; while it plays they are talk', () => {
+  const at = playing => ({ state: { ready: true, playing, time: 5, speed: 1 } });
+  for (const t of ['沒事', '沒事了', '我沒事了', '不痛了', '膝蓋不痛了', '不暈了', '好多了', '我現在好多了']) { assert.equal(wellAgain(t), true, t); assert.equal(respondToUtterance(t, at(false)).action?.type, 'play', t); assert.equal(respondToUtterance(t, at(true)).action, null, t); }
+  for (const t of ['還是很痛', '不痛', '沒事做', '好多人', '膝蓋不痛但是腰好痛']) assert.equal(wellAgain(t), false, t);
 });

@@ -240,7 +240,7 @@ test('issue 2620: what a report says goes on GitHub for everybody: after 「回�
   for (const now of ['停', '暫停', '救命', '我頭好暈', '我快要昏過去了', '我站不起來']) { ask(); assert.equal(reportWaits(now), false, now); assert.equal(classifyUtterance(now), 'pause', now); }
   for (const line of ['相機跑掉了', '不要動就卡住', '她停不下來', '膝蓋的圖錯了']) { ask(); assert.equal(reportWaits(line), true); assert.deepEqual(classifyControl(line), { op: 'report', note: line }); }
   ask(); runControl({ op: 'report', note: '相機跑掉了' }, { document: { getElementById: () => ({ click() { throw new Error('sent'); } }) }, getState: () => ({}), dispatch() {} });
-  for (const other of ['嗯', '好', '今天天氣很好', '停', '救命']) assert.equal(reportWaits(other), false, `${other}: not sent, and heard as ever`); assert.equal(reportWaits('對'), true); assert.equal(classifyControl('對').op, 'report-send');
+  for (const other of ['今天天氣很好', '停', '救命']) assert.equal(reportWaits(other), false, `${other}: not sent, and heard as ever`); assert.equal(reportWaits('對'), true); assert.equal(classifyControl('對').op, 'report-send');
   dropReport(); assert.equal(classifyControl('相機跑掉了'), null); assert.equal(classifyControl('回報問題，不要').op, 'report-cancel'); assert.equal(classifyControl('回報問題，相機跑掉了').note, '相機跑掉了');
 });
 test('issue 2619: passing out, and unable to get up or to move, stop the lesson; asked about, or said of the picture, they do not', () => {
@@ -248,4 +248,16 @@ test('issue 2619: passing out, and unable to get up or to move, stop the lesson;
   for (const t of ['這個站姿站不起來怎麼辦', '坐著站不起來的人可以練嗎', '畫面動不了', '教練動不了', '手舉不起來', '黃昏過後再練', '早上起不來怎麼辦', '這個動作會不會受傷', '氣喘的人可以練嗎', '我心情很好', 'help']) assert.notEqual(classifyUtterance(t), 'pause', t);
   for (const t of ['我膝蓋那邊好像卡卡', '我的腰有點那個']) assert.equal(alarming(t), true, `${t}: not understood, of their own body: she waits`);
   for (const t of ['我頭髮好亂', '我手舉高了', '我手要舉多高', '我腳踩好了', '我的手機']) assert.equal(alarming(t), false, t);
+});
+
+test('issue 2150: while 「發生什麼事？」 waits, what is wrong with her or the picture is the line, however unwell it sounds; the person\'s own pain and 「停」 are not', () => {
+  const page = fakePage(), run = t => runControl(classifyControl(t), { document: page.document, getState: () => ({ ready: true }), dispatch() {} });
+  for (const line of ['她的手怪怪的', '鏡頭怪怪的', '頭髮怪怪的', '畫面發抖', '我的螢幕發黑', '她的腳卡住了', '她跌倒了', '教練動不了']) { run('回報問題'); assert.equal(reportWaits(line), true, line); assert.equal(classifyControl(line).op, 'report', line); }
+  for (const cry of ['我跌倒了', '我的腳卡住了', '教練，我頭暈', '救命', '停', '頭暈', '膝蓋好痛']) { run('回報問題'); assert.equal(reportWaits(cry), false, cry); }
+  dropReport(); for (const t of ['鏡頭怪怪的', '頭髮怪怪的', '畫面發抖', '螢幕發黑']) assert.notEqual(classifyUtterance(t), 'pause', t); for (const t of ['我的頭怪怪的', '我看螢幕看到眼前發黑', '手發抖']) assert.equal(classifyUtterance(t), 'pause', t);
+});
+test('issue 2150: an answer that is neither 「對」 nor a no to 「要送就說「對」」: she says once that it is not sent and what sends it, and still waits', () => {
+  const page = fakePage(), run = t => runControl(classifyControl(t), { document: page.document, getState: () => ({ ready: true }), dispatch() {} }), sent = () => page.clicks.filter(c => c === 'report-problem').length;
+  for (const t of ['好', '嗯', '不對', '不是', '對嗎', '可以送嗎', '對？']) { run('回報問題，畫面黑了'); assert.equal(reportWaits(t), true, t); assert.match(run(t), /^還沒送。.*「對」/, t); assert.equal(sent(), 0, t); assert.equal(reportWaits('好'), false, 'said once'); assert.equal(reportWaits('對'), true); }
+  assert.match(run('對'), /畫面黑了/); assert.equal(sent(), 1); run('回報問題，畫面黑了'); run('請送出'); assert.equal(sent(), 2); run('回報問題，畫面黑了'); assert.match(run('不要'), /不回報/); assert.equal(sent(), 2);
 });
