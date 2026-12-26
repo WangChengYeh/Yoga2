@@ -17,6 +17,10 @@ public final class VoicePickTest {
         check(VoicePick.others(Arrays.asList("only"), "only").isEmpty(), "only the default: nothing else to try");
         check(VoicePick.speakError(LANGUAGE, NOT) == null && VoicePick.speakError(NOT, COUNTRY) == null && VoicePick.speakError(NOT, LANGUAGE) == null, "a Chinese voice: no error");
         check(VoicePick.NO_CHINESE.equals(VoicePick.speakError(NOT, MISSING)), "issue 1631: no Chinese voice: the page is told");
+        List<String> tags = Arrays.asList("en-US", "zh-TW", "zh-CN", "zh-TW");
+        check(VoicePick.onPhone("zh-TW", tags, Arrays.asList(false, true, false, false)) == 3, "issue 2774: the one on the phone, not the one on the network");
+        check(VoicePick.onPhone("zh-TW", tags, Arrays.asList(false, true, false, true)) == 2, "issue 2774: else another Chinese one on the phone");
+        check(VoicePick.onPhone("zh-TW", tags, Arrays.asList(false, true, true, true)) == -1, "issue 2774: only on the network: none");
         System.out.println("ok");
     }
 }

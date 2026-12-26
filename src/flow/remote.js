@@ -113,6 +113,8 @@ export function setupRemote({ document, window, version, state, dispatch, lesson
     return { words: screenWords({ place, coach: cat ? null : { name: coachName() || 'Luna', on: Boolean(p) && Math.abs(p.x) <= 1 && Math.abs(p.y) <= 1.1 && p.z < 1, x: p?.x ?? 0, turn: round?.turn ?? 0, high }, things, doing, bar: inTown() ? '' : barWords(document, here && phase() === 'show'), question: question(), menuOpen: menu.open, person: Boolean(pose()?.mediaStatus?.open) && inLesson() }),
       things: things.slice(0, 20).map(t => ({ name: t.name, where: whereOn(t.x), x: t.x, y: t.y, high: t.high, metres: t.far })) };
   }
+  // 「MCP 的時候，先關閉，等人點打開」 (ChengYeh, 2026-12-27): the AI opens neither and brings no card; the coach asks the person to press.
+  const please = (name, state) => { voice()?.notice?.(`要打開${name}，請按上面的${name}圖，再按「同意」。`); return { ok: true, text: `教練請使用者自己按${name}圖了。他按了、再按「同意」才會開，也可以不開；你不能代按。看 get_state 的 ${state}。` }; };
   const commands = createRemoteCommands({
     camera: () => { const image = pictureOf(video(), document, 768); if (image) takes('相機'); return image; }, pose: () => { if (pose()?.mediaStatus?.open) takes('姿勢'); return poseNow(); },
     talk: (since = 0) => { takes('說過的話'); return { at: Date.now(), talk: diary.since(since).talk }; },
@@ -127,7 +129,7 @@ export function setupRemote({ document, window, version, state, dispatch, lesson
       if (on && call()) return { ok: false, error: CALL_NO };
       if (!on) { media()?.setMic(false); return { ok: true, text: 'App 的麥克風關了。要再打開用 set_microphone，使用者按了才開。' }; }
       if (media()?.micWish) return { ok: true, text: 'App 的麥克風已經開著。' };
-      const r = media()?.askFor('mic') ?? { ok: false, why: '這裡不能問使用者。' }; return r.ok ? { ok: true, text: '手機上在問使用者要不要打開麥克風，等他按。相機關著時會先問相機。用 get_answer 看結果。' } : { ok: false, error: r.why };
+return please('麥克風', 'microphone_on');
     },
     sound: (part, on) => {
       if (!sound) return { ok: false, error: '這個 App 的聲音現在不能調。' };
@@ -146,7 +148,7 @@ export function setupRemote({ document, window, version, state, dispatch, lesson
     },
     localAI: on => { borrowed.turn('app-ai', is('app-ai'), on); return { ok: true, text: on ? 'App 自己的 AI 會打開（上課時）。' : 'App 自己的 AI 關了，連線結束會還原。' }; },
     cameraOff: () => { media()?.setCamera(false); return { ok: true, text: '相機關了。要再打開用 ask_camera_on，使用者按了才開。' }; },
-    askCamera: () => (pose()?.mediaStatus?.open ? { ok: true, text: '相機已經開著。' } : media()?.askFor('camera') ?? { ok: false, why: '這裡不能問使用者。' }),
+    askCamera: () => (pose()?.mediaStatus?.open ? { ok: true, text: '相機已經開著。' } : please('相機', 'camera_on')),
     things, asked: () => person.now,
     lacks: () => (mine.outfits ? [] : ['get_my_things', 'ask_remove']), talks, map: () => {
       const flow = levels(), all = flow?.state.levels ?? [], doors = new Map((flow?.doors?.() ?? []).map(d => [d.id, d.spot])), me = flow?.whereOnMap?.() ?? playMode()?.state; if (!doors.size || !me) return null;
@@ -187,7 +189,7 @@ export function setupRemote({ document, window, version, state, dispatch, lesson
   window.__yoga2Remote = { handle, handleFor: (id, request) => handle(request).then(a => giveAnswer(id, a, window)), later: takeLater };
   // Nobody can come in any more: the list ends, and what was borrowed goes back. Also when an AI has asked nothing for ten minutes, and what an
   // app that was killed had not given back.
-  const open = { wifi: null, cloud: null } /* null: has not said yet */, opened = (way, on) => { open[way] = on; const any = Boolean(open.wifi || open.cloud); if (!any && Object.values(open).includes(null)) return; /* the other one may be on: a page loaded for another course */ if (any && !diary.on) for (const m of voice()?.localAI?.talk ?? []) earlier.add(m.who + m.text); diary.turn(any); onOpen(any); newlyOpened(); try { if (any) window.localStorage?.setItem(LEFT_ON, 'on'); else { window.localStorage?.removeItem(LEFT_ON); visit()?.removeItem(SHUT); } } catch { /* storage off */ } if (!any) shutHere = false; else if (!wasShut()) shutBoth(); if (!any) giveBack(); else { if (!aiQuiet) borrowed.again('app-ai'); for (const what of Object.values(PARTS)) borrowed.again(what); } };
+  const open = { wifi: null, cloud: null } /* null: has not said yet */, opened = (way, on) => { open[way] = on; const any = Boolean(open.wifi || open.cloud); if (!any && Object.values(open).includes(null)) return; /* the other one may be on: a page loaded for another course */ if (any && !diary.on) for (const m of voice()?.localAI?.talk ?? []) earlier.add(m.who + m.text); diary.turn(any); onOpen(any); newlyOpened(); try { if (any) window.localStorage?.setItem(LEFT_ON, 'on'); else { window.localStorage?.removeItem(LEFT_ON); visit()?.removeItem(SHUT); } } catch { /* storage off */ } if (!any) { shutHere = false; media()?.letGo(); } else if (!wasShut()) shutBoth(); if (!any) giveBack(); else { if (!aiQuiet) borrowed.again('app-ai'); for (const what of Object.values(PARTS)) borrowed.again(what); } };
   window.setInterval(() => {
     if (open.wifi || open.cloud) events.look();
     if ((here || borrowed.any) && Date.now() - asked > IDLE) giveBack();

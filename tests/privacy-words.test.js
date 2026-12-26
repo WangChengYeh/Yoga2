@@ -46,11 +46,24 @@ test('issue 2395: wherever a person is told how to reach the switch, 「AI 模�
 
 test('issue 2653: the camera pictures an AI can take are declared the same everywhere, and the screen says so each time', () => {
   const manifest = read('ios/Yoga2/PrivacyInfo.xcprivacy'), types = [...manifest.matchAll(/NSPrivacyCollectedDataType<\/key>\s*<string>NSPrivacyCollectedDataType(\w+)</g)].map(m => m[1]).sort();
-  assert.deepEqual(types, ['Fitness', 'OtherDiagnosticData', 'OtherUserContent', 'PhotosorVideos']);
-  const ios = read('docs/STORE_IOS.md'); assert.match(ios, /填四項/); for (const row of ['照片或影片', '其他使用者內容', '健身', '其他診斷資料']) assert.ok(ios.includes(`| **${row}** |`), row);
+  assert.deepEqual(types, ['Fitness', 'OtherDiagnosticData', 'OtherUserContent', 'PhotosorVideos', 'ProductInteraction']);
+  const ios = read('docs/STORE_IOS.md'); assert.match(ios, /填五項/); for (const row of ['照片或影片', '其他使用者內容', '健身', '產品互動', '其他診斷資料']) assert.ok(ios.includes(`| **${row}** |`), row);
   // ChengYeh: 「在開大語言模型的時候就要說」: the question asked before either way in is opened says it too, the same dialog for both.
-  const asked = read('src/index.html').match(/<dialog id="ai-consent".*?<\/dialog>/s)[0]; for (const words of ['預設關著，不會傳給外部的 AI', '你自己打開相機後，AI 才拿得到', '螢幕都會顯示「外部 AI 正在看相機」', '打開時，相機和麥克風會先關掉；之後要開，都會先問你，你按「同意」才開']) assert.ok(asked.includes(words), words);
+  const asked = read('src/index.html').match(/<dialog id="ai-consent".*?<\/dialog>/s)[0]; for (const words of ['預設關著，不會傳給外部的 AI', '你自己打開相機後，AI 才拿得到', '螢幕都會顯示「外部 AI 正在看相機」', '打開時，相機和麥克風會先關掉；之後要開，要你自己按相機或麥克風的按鈕，再按「同意」']) assert.ok(asked.includes(words), words);
   for (const f of ['remote-switch', 'cloud-switch']) assert.match(read(`src/devices/platform/${f}.js`), /askConsent/);
   const mark = '外部 AI 正在看相機'; for (const f of ['privacy.html', 'docs/STORE_IOS.md', 'docs/STORE_ANDROID.md', 'docs/REMOTE.md']) assert.ok(read(f).includes(mark), f);
   const remote = read('src/flow/remote.js'); assert.match(remote, /camera: \(\) => \{ const image = pictureOf\([^;]*; if \(image\) takes\('相機'\)/); assert.match(remote, /`外部 AI 正在看\$\{what\}`/);
+});
+
+test('issue 2774: what the first privacy check found stays put right: each thing the app does is in the policy, in both languages', () => {
+  const both = (a, b) => { assert.ok(zh.includes(a), a); assert.ok(en.includes(b), b); };
+  both('第一次打開 App 時，由手機、電腦或瀏覽器問你', 'when you first open the app'); both('展示用螢幕照', 'saves one picture of the screen'); both('App 只用裝置上的聲音', 'the apps use only voices on your device'); both('WebView2', 'WebView2'); both('Claude、ChatGPT 或 Codex', 'Claude, ChatGPT or Codex'); both('或用說的回報', 'or report by voice'); both('放除錯資料的分支', 'holds its diagnostics'); both('留 24 小時後刪除', 'deleted after 24 hours'); both('最多一小時', 'at most an hour');
+  assert.equal(JSON.parse(read('report-server/outfit-rules.json')).keepFailedHours, 24); assert.match(read('report-server/limits.py'), /now - t < 3600/); assert.match(read('report-server/server.py'), /branch = f'debug-reports\/\{report_id\}'/);
+  assert.match(read('src/devices/sound-out/speaker.js'), /if\(inApp\(\)\)voices=voices\.filter\(voice=>voice\.localService!==false\)/); assert.match(read('windows/Yoga2/MainForm.cs'), /IsReputationCheckingRequired = false/);
+  const android = read('android/app/src/main/java/io/github/wangchengyeh/yoga2/TtsBridge.java'); assert.match(android, /equals\(voiceName\) && !v\.isNetworkConnectionRequired\(\)/); assert.match(android, /VoicePick\.onPhone\(/);
+  for (const words of [/NSMicrophoneUsageDescription = "[^"]*辨識出來的字才會給你連上的 AI/g, /NSSpeechRecognitionUsageDescription = "[^"]*這些字才會給你連上的 AI/g]) assert.equal(read('ios/Yoga2.xcodeproj/project.pbxproj').match(words)?.length, 2);
+  assert.doesNotMatch(read('src/index.html'), /相機原始畫面不顯示/); for (const f of ['docs/STORE_IOS.md', 'docs/STORE_ANDROID.md']) assert.match(read(f), /自己匯入的教練（GLB）和課程包/, f);
+});
+test('issue 2774: in an app no sentence goes to a voice on the network; on the web the device\'s own goes first', async () => {
+  const { Speaker } = await import('../src/devices/sound-out/speaker.js'), src = read('src/devices/sound-out/speaker.js'); assert.equal(typeof Speaker, 'function'); assert.ok(src.indexOf('if(inApp())voices=') < src.indexOf('utterance.voice=this.systemVoice'));
 });

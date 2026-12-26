@@ -26,6 +26,18 @@ final class VoicePick {
         return others;
     }
 
+    /** privacy.html: no sentence goes to a voice on the network. Of the voices (language tags, and whether each needs the network) the first of this very language
+     *  that is on the phone, else any Chinese one; -1: none, and the page is told how to add one. */
+    static int onPhone(String tag, List<String> tags, List<Boolean> network) {
+        int chinese = -1;
+        for (int i = 0; i < tags.size(); i++) {
+            if (network.get(i)) continue;
+            if (tags.get(i).equalsIgnoreCase(tag)) return i;
+            if (chinese < 0 && (tags.get(i).startsWith("zh") || tags.get(i).startsWith("cmn"))) chinese = i;
+        }
+        return chinese;
+    }
+
     /** A sentence's language could not be set (the asked one, then any Chinese): the page is told, not left silent. */
     static String speakError(int asked, int anyChinese) { return asked < LANG_AVAILABLE && anyChinese < LANG_AVAILABLE ? NO_CHINESE : null; }
 }

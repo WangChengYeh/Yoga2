@@ -29,7 +29,8 @@ test('what a device button shows: the person\'s wish, and a mark when the system
   const { deviceLook } = await import('../src/devices/platform/media-wish.js');
   assert.equal(deviceLook({ wish: false, open: true }), 'off');
   assert.equal(deviceLook({ wish: true, open: true }), 'on');
-  assert.equal(deviceLook({ wish: true, open: false, denied: true }), 'blocked');
+  assert.equal(deviceLook({ wish: true, open: false, refused: true }), 'off', 'refused: crossed out, it is shut');
+  assert.equal(deviceLook({ wish: true, open: false, denied: true }), 'blocked', 'the sound that needs a tap');
   assert.equal(deviceLook({ wish: true, open: false }), 'on', 'opening, or closed by the program for a while: the person sees their wish');
   assert.equal(deviceLook({ wish: true, unsupported: true }), 'blocked');
 });
