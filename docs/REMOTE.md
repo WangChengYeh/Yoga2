@@ -164,7 +164,7 @@ ChengYeh（2026-12-26）：「你应该要收到露娜讲什么话或预计讲�
 
 ### 同一個 Wi-Fi 怎麼接（HTTPS）
 
-iPhone 只有 HTTPS，沒有 HTTP（Android 還是 http，選單會寫沒有加密，只在自己的 Wi-Fi 開；下面的 `https://` 換成 `http://`，憑證的步驟不用做）。憑證是手機自己做的，不用網域也不用錢，所以電腦要先信任它一次。選單的「複製」把下面整段連憑證和 key 一起放進去，貼到終端機就好：
+iPhone 從 0.20.77 起、Android 從 0.20.79 起只有 HTTPS，沒有 HTTP（更舊的是 http，選單會寫沒有加密，只在自己的 Wi-Fi 開；下面的 `https://` 換成 `http://`，憑證的步驟不用做）。憑證是手機自己做的，不用網域也不用錢，所以電腦要先信任它一次。選單的「複製」把下面整段連憑證和 key 一起放進去，貼到終端機就好：
 
 1. 把憑證存成 `~/.yoga2-phone.pem`。它不是秘密，也開不了任何東西。
 2. 加這個連線：`claude mcp add --transport http yoga https://<手機的位置>:47200/mcp --header "Authorization: Bearer <key>"`
@@ -194,14 +194,14 @@ curl 用 `--cacert ~/.yoga2-phone.pem`；Node 的程式一樣用 `NODE_EXTRA_CA_
 | 預設關著，只有使用者能開 | iPhone `ios/Yoga2/RemoteServer.swift`；Android `RemoteBridge.java` |
 | 只收同一個 Wi-Fi：從 Wi-Fi 的位址進來、對方在同一個網段。行動網路、VPN、別的網段不收 | `RemoteGuard.onWiFi` |
 | 帶 `Origin` 的（瀏覽器裡的網頁）和 `Host` 不是這支手機位置的，403 | `RemoteGuard.refuses` |
-| 只有 HTTPS（TLS 1.2 以上），http 連不上。手機自己做一張根憑證（10 年，只做一次），再替現在的 Wi-Fi 位址簽一張；位址變了就重簽。根憑證只能替位址作保，不能替任何網域作保；兩把私鑰只在這支手機的鑰匙圈 | iPhone `PhoneCertificate.swift`、`RemoteServer.swift` 的 `RemoteCertificate` |
+| 只有 HTTPS（TLS 1.2 以上），http 連不上。手機自己做一張根憑證（10 年，只做一次），再替現在的 Wi-Fi 位址簽一張；位址變了就重簽。根憑證只能替位址作保，不能替任何網域作保；私鑰不離開這支手機：iPhone 兩把都在鑰匙圈；Android 簽章的那把在系統的 AndroidKeyStore，拿不出來，給位址用的那把只在記憶體，每次開 App 重做 | iPhone `PhoneCertificate.swift`、`RemoteServer.swift` 的 `RemoteCertificate`；Android `PhoneCertificate.java`、`RemoteBridge.java` |
 | 沒有 key 或不對，401，內容不讀 | 同上 |
 | key 在手機上產生（約 128 位元），只存在這支手機：iPhone 在鑰匙圈，Android 在 App 自己、不會備份也不會搬到新手機的資料夾（`getNoBackupFilesDir`）。不進日誌、除錯包和截圖；頁面上蓋著，按了才看得到 | `RemoteKey`、`src/devices/platform/remote-switch.js` |
 | 標頭最多 16 KB、內容 64 KB、同時 8 個、每個 30 秒 | `RemoteGuard`、`RemoteServer` |
 
 兩支手機的規則是同一套，各寫一份：`ios/Yoga2/RemoteGuard.swift` 和 `android/…/RemoteGuard.java`，改一份就要改另一份。Android 的測試真的把 server 開起來、連進去試（`tests/java/RemoteServerTest.java`）；真手機用 `scripts/android-remote-test.mjs`。Android 關掉開關或離開畫面時，正在連的也馬上切斷。
 
-**知道的限制**：電腦沒有信任憑證就連不上，不會改走沒加密的路。Android 和 0.20.76 以前的 iPhone App 是 http，沒有加密。
+**知道的限制**：電腦沒有信任憑證就連不上，不會改走沒加密的路。iPhone 0.20.76、Android 0.20.78 和更舊的 App 是 http，沒有加密。
 
 ## 原生端和頁面怎麼接
 
