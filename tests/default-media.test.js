@@ -175,6 +175,10 @@ test('issue 2796: 「不允許」 on Android, where the question hides the page 
    const n=b.asked.length;await b.tap(`${gone[0]}-toggle`);assert.ok(b.asked.slice(n).includes(gone[0]),`${no}: the first press asks`);}finally{b.done();}
  }
 });
+test('issue 2774: the Windows app asks by itself: 「不允許」 is kept however quickly it comes, nothing asks again but the button, and that asks once more',async()=>{
+ const saved=new Map(),p=phone(()=>'silent',{saved,app:'windows'});try{await p.settle();assert.deepEqual(p.look(),['off','off']);assert.equal(saved.get('w'),'off');const n=p.asked.length;for(const s of [6,20])await p.wait(s);await p.away();await p.tap(null);assert.equal(p.asked.length,n);await p.tap('camera-toggle');assert.ok(p.asked.slice(n).includes('camera'));}finally{p.done();}
+ const b=phone(()=>'yes',{saved,app:'windows'});try{await b.settle();assert.deepEqual(b.asked,[],'opened again: the answer stands');}finally{b.done();}
+});
 test('issue 2796: the refusal of the other one does not take a press away',async()=>{
  const saved=new Map([['m','on']]),p=phone(()=>'silent',{saved,app:'android'});try{await p.settle();await p.tap('camera-toggle');assert.equal(p.opened.length,1);}finally{p.done();}
 });

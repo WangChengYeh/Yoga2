@@ -21,7 +21,7 @@ h1{font-size:1.6rem}h2{font-size:1.15rem;margin-top:2rem}table{border-collapse:c
 <li><b>麥克風與語音</b>：轉成文字只用來操作這個網頁（例如「暫停」「慢一點」），我們收不到你的聲音。支援的裝置在裝置上辨識；不支援時，由瀏覽器的語音辨識服務處理（例如 Google、Apple 或 Microsoft）。</li>
 <li><b>什麼時候問相機和麥克風</b>：第一次打開網頁時，由瀏覽器問你，兩個分開。不允許的會關著，按鈕畫上斜線，之後不再問；你按那個按鈕才再問一次。按鈕是關著的樣子，那個裝置就真的關著。</li>
 <li><b>教練的聲音</b>：先用裝置上的聲音；瀏覽器沒有別的中文聲音可用時，教練要說的句子會送到提供聲音的公司（例如 Google 或 Microsoft）轉成聲音。那是教練的話；她回答你時，可能會提到你剛問的事。</li>
-<li><b>AI 對話</b>：AI 在你的裝置上執行，對話不會離開裝置（除非你按「回報這句」，或打開「讓外部 AI 操作網頁」，見下方）。你按「允許下載 AI 模型」後，才從 Hugging Face 下載 Qwen3.5 0.8B（約 0.5 GB）。</li>
+<li><b>AI 對話</b>：AI 在你的裝置上執行，對話不會離開裝置（除非你按「回報這句」，或打開「讓外部 AI 操作網頁」，見下方）。你按「允許下載 AI 模型」後，才從 Hugging Face 下載 Qwen3.5 0.8B（約 0.5 GB），執行 AI 的程式（Google 的 LiteRT-LM）從 jsDelivr 下載。這兩家會看到你的網路位址，和一般下載一樣；你說的話和對話不會送過去。</li>
 </ul>
 <p>沒有帳號、沒有廣告、不追蹤你、不販售任何資料。</p>
 
@@ -80,7 +80,7 @@ h1{font-size:1.6rem}h2{font-size:1.15rem;margin-top:2rem}table{border-collapse:c
 <li><b>Microphone and speech</b>: turned into text only to control the page; we never receive your voice. Supported devices recognise speech on the device; otherwise the browser's speech service does it (Google's, Apple's or Microsoft's, for example).</li>
 <li><b>When the camera and the microphone are asked for</b>: when you first open the page, by your browser, each on its own. What you refuse stays off, its button crossed out, and you are not asked again until you press that button. A button that looks off means the device is off.</li>
 <li><b>The coach's voice</b>: one on your device is used first; if the browser has no other Chinese voice, the sentences the coach says are sent to the company that provides the voice (Google or Microsoft, for example) to be spoken. They are the coach's words; an answer to you may mention what you asked.</li>
-<li><b>AI conversations</b>: the AI runs on your device and conversations never leave it (unless you press “Report this answer” or turn on “an outside AI works the page”, below). Only after you press “Allow AI model download” is Qwen3.5 0.8B (about 0.5 GB) downloaded from Hugging Face.</li>
+<li><b>AI conversations</b>: the AI runs on your device and conversations never leave it (unless you press “Report this answer” or turn on “an outside AI works the page”, below). Only after you press “Allow AI model download” is Qwen3.5 0.8B (about 0.5 GB) downloaded from Hugging Face, and the program that runs the AI (Google’s LiteRT-LM) from jsDelivr. Those two see your network address, as with any download; what you say and your conversations are not sent to them.</li>
 </ul>
 <p>No accounts, no ads, no tracking; nothing is sold.</p>
 

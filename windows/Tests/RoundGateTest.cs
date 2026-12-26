@@ -43,6 +43,7 @@ static class RoundGateTest
         Check(SpeechErrors.OfRound("MicrophoneUnavailable") == "audio-capture" && SpeechErrors.OfLanguage("TopicLanguageNotSupported") == "language-not-supported", "no microphone, no such language");
         Check(SpeechErrors.OfRound("TimeoutExceeded") == "no-speech" && SpeechErrors.OfRound("Success") == "no-speech", "nothing said");
         await RemoteTest.Run();
+        await MediaConsentTest.Run();
         return 0;
     }
 }

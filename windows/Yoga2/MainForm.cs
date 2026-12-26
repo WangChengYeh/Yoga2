@@ -74,11 +74,19 @@ public sealed class MainForm : Form
         core.Settings.IsGeneralAutofillEnabled = false;
         core.Settings.IsPasswordAutosaveEnabled = false;
         core.Settings.IsReputationCheckingRequired = false; // the pages are the app's own files: none is asked about at Microsoft
-        core.PermissionRequested += (_, e) =>
+        // The camera and the microphone: the person is asked (MediaConsent.cs), and only then does either open. WebView2 keeps no answer of its own: it would keep a
+        // 「不允許」 where nobody can take it back, and what an earlier version kept is put back to 「ask」.
+        var consent = new MediaConsent(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Yoga2", "consent"),
+            args.Contains("--self-test") ? _ => Task.FromResult(false) /* a self-test never asks, and opens neither */ : AskFor);
+        foreach (var kind in new[] { CoreWebView2PermissionKind.Camera, CoreWebView2PermissionKind.Microphone })
+            await core.Profile.SetPermissionStateAsync(kind, $"https://{Host}", CoreWebView2PermissionState.Default);
+        core.PermissionRequested += async (_, e) =>
         {
-            bool ours = new Uri(e.Uri).Host == Host;
-            bool media = e.PermissionKind is CoreWebView2PermissionKind.Camera or CoreWebView2PermissionKind.Microphone;
-            e.State = ours && media ? CoreWebView2PermissionState.Allow : CoreWebView2PermissionState.Deny;
+            string? what = e.PermissionKind switch { CoreWebView2PermissionKind.Camera => MediaConsent.Camera, CoreWebView2PermissionKind.Microphone => MediaConsent.Microphone, _ => null };
+            e.SavesInProfile = false; e.State = CoreWebView2PermissionState.Deny;
+            if (what == null || new Uri(e.Uri).Host != Host) return;
+            var wait = e.GetDeferral();
+            try { if (await consent.May(what)) e.State = CoreWebView2PermissionState.Allow; } finally { wait.Complete(); }
         };
         core.NewWindowRequested += (_, e) => { e.Handled = true; OpenOutside(e.Uri); };
         core.NavigationStarting += (_, e) => { if (new Uri(e.Uri).Host != Host) { e.Cancel = true; OpenOutside(e.Uri); } };
@@ -87,7 +95,7 @@ public sealed class MainForm : Form
         // Loaded again, as the iPhone app does (learn.microsoft.com, CoreWebView2ProcessFailedKind.RenderProcessExited).
         core.ProcessFailed += (_, e) => { if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited) core.Reload(); };
 
-        speech = new SpeechBridge(core, this);
+        speech = new SpeechBridge(core, this, consent);
         // The AI runs natively (LiteRT-LM, litert-lm.dll) behind window.__yoga2NativeLLM; its
         // messages start with "llm:"; those with no name before them are speech recognition's.
         llm = new NativeLLM(core, this, models);
@@ -109,6 +117,31 @@ public sealed class MainForm : Form
         int i = Array.IndexOf(args, "--self-test");
         if (i >= 0 && i + 1 < args.Length) _ = new SelfTest(core, args[i + 1], this).RunAsync();
         core.Navigate($"https://{Host}/index.html");
+    }
+
+    /// The question itself, in the app's window. Not from inside WebView2's own call: a window of ours may not wait there. Closed without an answer: a no.
+    Task<bool> AskFor(string what)
+    {
+        var said = new TaskCompletionSource<bool>();
+        BeginInvoke(() =>
+        {
+            try
+            {
+                var allow = new TaskDialogButton("允許"); var refuse = new TaskDialogButton("不允許"); bool camera = what == MediaConsent.Camera;
+                var page = new TaskDialogPage
+                {
+                    Caption = "Yoga 3D City", AllowCancel = true, Buttons = { allow, refuse }, DefaultButton = refuse,
+                    Heading = camera ? "要讓 Yoga 3D City 使用相機嗎？" : "要讓 Yoga 3D City 使用麥克風嗎？",
+                    Text = camera
+                        ? "用相機看你的姿勢、給提示；畫面在這台電腦上處理。只有你自己打開「讓 AI 操作」並同意後，才會給你連上的 AI。"
+                        : "用麥克風聽你說話，讓你站在遠處用說的操作；聲音由 Windows 的語音辨識轉成文字。只有你自己打開「讓 AI 操作」並同意後，辨識出來的字才會給你連上的 AI。",
+                    Footnote = new TaskDialogFootnote("不允許也能上課。之後要改，按畫面上方的相機或麥克風按鈕。"),
+                };
+                said.SetResult(TaskDialog.ShowDialog(this, page) == allow);
+            }
+            catch (Exception no) { said.TrySetException(no); }
+        });
+        return said.Task;
     }
 
     static string EmbeddedText(string name)
