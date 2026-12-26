@@ -520,12 +520,24 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     if (!life) return; const breath = lifeAt(life()).chest, axis = own(new THREE.Vector3(1, 0, 0)).clone();
     turn(spine[2], axis, -breath); for (const { arm } of arms) turn(arm, axis, breath);
   }
+  // On all fours her hands and knees stay where they bear her, whatever her back does (貓牛式): her rounded back is 11 cm shorter, and both slid over the mat
+  // at every breath. How far apart they are and where her hands lie with a level back, this coach's own: measured once.
+  const FOURS = Object.freeze({ on: 1, trunk: 8, arch: 0, head: 0, thigh: -90, knees: 0, shin: -180, foot: -180, arm: -90, forearm: -90, hand: 0 });
+  const onFours = (f) => (f.plant ? 0 : flatHand(f) * shinDown(f) * part01((25 - Math.abs(f.thigh + 90)) / 20) * part01((25 - Math.abs(f.arm + 90)) / 20));
+  let fours = null;
+  function foursAt(fwd) { const mean = (list) => list.reduce((m, b) => m + b.getWorldPosition(end).dot(fwd), 0) / list.length; return { hand: mean(arms.map((a) => a.hand)), knee: mean(legs.map((l) => l.leg)) }; }
+  function levelFours(fwd, stood) {
+    if (fours) return fours; const was = [...rest.keys()].map((b) => [b, b.quaternion.clone()]), at = hips.position.clone(); fours = { span: 0, hand: 0 }; // while it is measured nothing is held
+    floorPose(FOURS); const { hand, knee } = foursAt(fwd); fours = null;
+    for (const [b, q] of was) b.quaternion.copy(q); hips.position.copy(at); hips.updateWorldMatrix(true, true); return fours = { span: hand - knee, hand: hand - stood.dot(fwd) };
+  }
   function floorPose(asked) {
     const f = { ...asked };
     const swingAxis = own(new THREE.Vector3(1, 0, 0));
     // Called with her at rest, standing: the floor is under her toes as they stand now.
     const stood = hips.getWorldPosition(new THREE.Vector3()), fwd = own(new THREE.Vector3(0, 0, 1)), floorY = Math.min(...legs.flatMap((l) => [[l.foot, FLOOR_REST.ankle], [l.toe, FLOOR_REST.toe]]).filter(([b]) => b).map(([b, r]) => { const f = restAt(b, r); return origin.y - f; }));
     const low = f.trunk - (f.arch || 0) / 2, high = f.trunk + (f.arch || 0);
+    const held = asked === FOURS ? 0 : onFours(f), level = held ? levelFours(fwd, stood) : null;
     turn(hips, swingAxis, (90 - low) * Math.PI / 180);
     const chain = [...spine, neck].filter(Boolean);
     chain.slice(0, -1).forEach((bone, i) => aim(bone, chain[i + 1], sideDir(low + (high - low) * (i + 1) / (chain.length - 1))));
@@ -563,13 +575,17 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
       }
     };
     placeLegs(); placeArms(); fitBody(f, swingAxis, placeLegs, placeArms);
+    for (let i = 0; level && i < 4; i++) { // her arms lean out as much as her back is shorter, her thighs a little: they stay upright (Yoga Journal)
+      const { hand, knee } = foursAt(fwd), gap = (level.span - (hand - knee)) * held; if (Math.abs(gap) < .001) break;
+      const lean = Math.max(-12, Math.min(12, gap / .5 * 180 / Math.PI)); f.arm += .75 * lean; f.forearm += .75 * lean; f.thigh -= .25 * lean; placeLegs(); placeArms(); fitBody(f, swingAxis, placeLegs, placeArms);
+    }
     // Down to the floor: the lowest part, each joint lifted by the flesh under it, rests where her toes rest
     // standing; her length is centred where her hips stood (along the mat).
     const parts = [...arms.map((a) => [a.hand, FLOOR_REST.hand]), ...arms.map((a) => [a.hand.children.find((b) => b.isBone && b.name.endsWith('HandMiddle1')), FLOOR_REST.finger]), ...legs.flatMap((l) => [[l.leg, FLOOR_REST.knee], [l.foot, FLOOR_REST.ankle], [l.toe, FLOOR_REST.toe]]),
       [hips, FLOOR_REST.hips], [spine[2], FLOOR_REST.chest], [head, FLOOR_REST.head], ...legs.map((l) => [skinLow(l.upLeg) && l.upLeg, 0])].filter(([b]) => b);
     let lowest = Infinity, front = -Infinity, back = Infinity;
     for (const [b, r] of parts) { const f = restAt(b, r); lowest = Math.min(lowest, origin.y - f); /* by the joints: the lowest point of a foot goes from its heel to its toes in one frame */ const along = b.getWorldPosition(end).dot(fwd); front = Math.max(front, along); back = Math.min(back, along); }
-    hips.getWorldPosition(origin); origin.y -= lowest - floorY; origin.addScaledVector(fwd, -((front + back) / 2 - stood.dot(fwd)));
+    hips.getWorldPosition(origin); origin.y -= lowest - floorY; const middle = -((front + back) / 2 - stood.dot(fwd)); origin.addScaledVector(fwd, level ? middle + (level.hand - (foursAt(fwd).hand - stood.dot(fwd)) - middle) * held : middle);
     hips.position.copy(hips.parent.worldToLocal(origin)); hips.updateWorldMatrix(false, true);
     if (f.plant) { onHands(floorY); return; }
     settle(parts, floorY, fwd, swingAxis, f.shin > -150 && (f.thigh > -60 || Math.abs(f.hand) > 10)); // crouching; in 下犬式 her hands hold her too

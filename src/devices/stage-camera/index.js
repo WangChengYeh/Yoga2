@@ -28,7 +28,7 @@ export function createStageCamera({ camera, controls = null }) {
   // Whom the camera follows now: 'lesson' (the practice view and its framing), 'map' (the town's director, a door)
   // 'show' (a show's shots, the glide to the mat) or 'kitten' (a close look at one, coach/roam/kitten-look.js). One function says it (app.js gives it; before that, anyone).
   let who = null, lent = null, sceneName; const refused = {};
-  let whom = () => null, under = 0, walls = null, ground = () => 0, reach = REACH.venue, overlooks = () => null; // what the place she is in says (walls below)
+  let whom = () => null, under = 0, walls = null, ground = () => 0, reach = REACH.venue, goes = REACH.venue /* how far the shot laid last may go: the open town farther than a venue */, overlooks = () => null; // what the place she is in says (walls below)
   const base = {
     camera, controls,
     /** What the person changed, added on the program's shot; a new scene resets it (adjust.js, issue 710). */
@@ -97,6 +97,7 @@ export function createStageCamera({ camera, controls = null }) {
       return { ...out, lens: 1 / Math.max(times.min, Math.min(times.max, change.zoom)) };
     },
     laid(shot, eyes, { far = reach, setting = cameraZoom(), origin = null } = {}) {
+      goes = far;
       const at = origin || [0, 0, 0]; let near = 1;
       // Asked for (hold): that shot instead, at her eyes as they are, through no wider a lens than the town's: a show's 80° so near drew her face like a spoon.
       if (this.person.held) { const e = whom()?.eyes; if (e) eyes = [e.x - at[0], e.y - at[1], e.z - at[2]]; const fov = Math.min(camera.fov, PLAY_FOV); near = half(camera.fov) / half(fov); shot = this.person.held.shot(eyes, fov); setting = 1; }
@@ -130,7 +131,7 @@ export function createStageCamera({ camera, controls = null }) {
       if (side !== undefined) { goal.turn = side; if (goal.distance > FAR) goal.distance = farFor(WHOLE, fov); goal.up = Math.max(-10, Math.min(25, goal.up)); }
       if (name === 'closeup') { goal.up = 0; goal.distance = farFor(faceHigh(camera.aspect), fov); } if (name === 'whole') { goal.up = Math.max(0, Math.min(10, goal.up)); goal.distance = farFor(WHOLE, fov); }
       for (const [k, v] of Object.entries(asked)) if (Number.isFinite(v)) goal[k] = v;
-      goal.turn = ((goal.turn + 180) % 360 + 360) % 360 - 180; goal.up = Math.max(-80, Math.min(89, goal.up)); goal.distance = Math.max(REACH.nearest, Math.min(reach, goal.distance));
+      goal.turn = ((goal.turn + 180) % 360 + 360) % 360 - 180; goal.up = Math.max(-80, Math.min(89, goal.up)); goal.distance = Math.max(REACH.nearest, Math.min(Math.max(reach, goes), goal.distance));
       if (was === own) this.person.held.change(goal, fov);
       else this.person.hold(createHeldShot({ heading: () => whom()?.heading ?? 0, from: { az: at.turn * Math.PI / 180 + whom().heading, el: at.up * Math.PI / 180, r: at.distance }, goal, fov, still }));
       return true;

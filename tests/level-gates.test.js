@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -139,4 +140,14 @@ test('issue 2150: nothing of a house\'s front hangs in its open door: the lit ro
   for (const hole of holes) { const house = hole.parent, back = new THREE.Vector3(0, 0, -1).transformDirection(house.matrixWorld), high = hole.scale.y;
     for (const x of [-.45, -.2, 0, .2, .45]) for (const y of [.3, .5, .8, .95] /* a flower pot on the step is no wall */) { const from = house.localToWorld(new THREE.Vector3(hole.position.x + x, y * high, hole.position.z + .3)), first = new THREE.Raycaster(from, back, 0, 1).intersectObject(house, true).find(h => !leaf(h.object)); assert.equal(first?.object, hole, `${house.name || house.userData.level}: ${first?.object.name || first?.object.geometry?.type} at ${x} ${y}, ${(.3 - (first?.distance ?? 0)).toFixed(3)} m before it`); } }
   gates.dispose();
+});
+test('issue 2150: a tap on the bare paving beside a house, where only its painted shade lies, is a tap on the paving: she went into the house', async () => {
+  const { createGates } = await import('../src/flow/level-gates.js'), { gateSpots, GATES_PER_MAP } = await import('../src/coach/roam/level-layout.js'), [a] = gateSpots(GATES_PER_MAP), gates = createGates();
+  gates.show({ gates: [{ id: 'a', number: 1, name: 'A', venue: 'house', open: true, spot: a }] }); gates.group.updateMatrixWorld(true);
+  const placed = gates.group.children[0], house = new THREE.Box3().setFromObject(placed), z = (house.min.z + house.max.z) / 2, edge = house.min.x; // its back, away from the door
+  const shade = new THREE.Mesh(new THREE.PlaneGeometry(6, 9).rotateX(-Math.PI / 2)); shade.name = 'Yoga2Shade'; shade.raycast = () => {}; shade.position.set(edge, .001, z); placed.add(shade); placed.updateMatrixWorld(true); // as town-look.js lays it (no canvas here to paint it)
+  assert.match(readFileSync(new URL('../src/coach/roam/town-look.js', import.meta.url), 'utf8'), /m\.name = 'Yoga2Shade'/);
+  const camera = new THREE.PerspectiveCamera(35, 9 / 19.5, .1, 400); camera.position.set(edge - 1, 30, z); camera.lookAt(edge, 0, z); camera.updateMatrixWorld(true);
+  const paving = new THREE.Vector3(edge - 2, 0, z).project(camera), wall = new THREE.Vector3(edge + .5, .5, z).project(camera);
+  assert.equal(gates.hit(paving.x, paving.y, camera, 4000), null, 'the paving'); assert.equal(gates.hit(wall.x, wall.y, camera, 4000)?.level, 'a', 'the house'); gates.dispose();
 });

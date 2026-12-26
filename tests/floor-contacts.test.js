@@ -38,3 +38,12 @@ test('issue 1906: her feet stand on the mat: it lies across for the wide poses, 
   for (let i = 0; i < 60; i++) turnPracticeMat(stage, true, 1 / 60); assert.ok(Math.abs(mat.rotation.y - Math.PI / 2) < .01, 'it turns across');
   for (let i = 0; i < 60; i++) turnPracticeMat(stage, false, 1 / 60); assert.ok(Math.abs(mat.rotation.y) < .01, 'and back');
 });
+test('issue 2150: on all fours her hands and knees stay where they bear her while her back sinks and rounds (貓牛式): they slid 11 cm toward each other', async () => {
+  const { loadCharacter } = await import('./helpers/character.js'), { prepareStandingCoach } = await import('../src/coach/lesson/rig.js'), { motionAt } = await import('../src/coach/lesson/course.js'), three = await import('three');
+  for (const file of ['public/models/luna-v2.glb', 'public/coaches/man.glb', 'public/coaches/orange.glb']) {
+    const model = await loadCharacter(file), pose = prepareStandingCoach(model), bones = {}, range = {}; model.traverse(o => { if (o.isBone) bones[o.name.replace(/^mixamorig:?/, '')] ??= o; });
+    for (let t = 19; t <= 60; t += .25) { const m = motionAt('y1-cat-cow', t); if (!m.floor || m.floor.on < 1 || Math.abs(m.floor.thigh + 90) > 1 || m.floor.plant || Math.abs(m.floor.hand) > 1) continue; pose(t, 'y1-cat-cow', m); model.updateMatrixWorld(true);
+      for (const n of ['LeftHand', 'RightHand', 'LeftLeg', 'RightLeg']) { const z = bones[n].getWorldPosition(new three.Vector3()).z, r = range[n] ??= [z, z]; r[0] = Math.min(r[0], z); r[1] = Math.max(r[1], z); } }
+    assert.equal(Object.keys(range).length, 4); for (const [n, [a, b]] of Object.entries(range)) assert.ok(b - a < .01, `${file} ${n} slides ${((b - a) * 100).toFixed(1)} cm`);
+  }
+});
