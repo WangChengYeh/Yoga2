@@ -4,7 +4,7 @@ import { coachCalled, spaced } from '../coach/model/coaches.js?v=0.20.115';
 import { mediaActions, mediaWishStore, deviceLook, MIC_KEY, ASK_KEYS } from '../devices/platform/media-wish.js?v=0.20.115';
 import { onDocument } from '../devices/touch/index.js?v=0.20.115';
 import { el } from '../devices/display/dom.js?v=0.20.115';
-import { canOpenSettings, openSettings } from '../devices/platform/permission-help.js?v=0.20.115';
+import { canOpenSettings, openSettings, whereToAllow } from '../devices/platform/permission-help.js?v=0.20.115';
 // Camera and microphone follow the person's wish (issue 219, media-wish.js): one wish for both,
 // saved; checked now, on every return to the front, and every few seconds. The person's camera and microphone buttons turn it over.
 // ChengYeh, 2026-12-27 (issue 2774): 「第一次打開時就問同不同意，不同意就關著，顯示禁止，點禁止的時候才在問一次」. The app opened the first time asks for both, with the
@@ -58,7 +58,9 @@ export function setupDefaultMedia({need=()=>({camera:true,mic:true}) /* does the
   if(c.open&&!known.camera.value)known.camera.set(true);if(v.active&&!known.mic.value)known.mic.set(true);
   if(v.denied)micTook??=Date.now()-micTried;
   const cam=on&&!c.open&&c.phase==='error'&&REFUSED.includes(c.error)&&cameraTried>0&&answered(cameraTried,cameraTook),mic=on&&micStore.value&&!v.active&&Boolean(v.denied)&&micTried>0&&answered(micTried,micTook);
-  if((cam&&pressed==='camera'&&(cameraTook??0)<PERSON_MS||mic&&pressed==='mic'&&(micTook??0)<PERSON_MS)&&canOpenSettings()){buttonAt=null;tappedAt=-Infinity;openSettings();return false;}
+  const barred=cam&&pressed==='camera'&&(cameraTook??0)<PERSON_MS||mic&&pressed==='mic'&&(micTook??0)<PERSON_MS;
+  if(barred&&canOpenSettings()){buttonAt=null;tappedAt=-Infinity;openSettings();return false;}
+  if(barred){const name=pressed==='camera'?'相機':'麥克風';voice.notice?.(`${name}還沒有允許。${whereToAllow(name)}，再按一次。`);} // no page of the settings to open here (a browser, Mac, Windows): the button was pressed and nothing came: she says why, and where
   if(cam){wishStore.set(false);known.camera.set(true);no.camera=off=true;}if(mic){micStore.set(false);known.mic.set(true);no.mic=off=true;}
   if(cam||mic)buttonAt=null;return off;
  }

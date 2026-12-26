@@ -4,7 +4,7 @@ import { setupCameraPreviewLayout } from '../../devices/display/camera-preview-l
 import { createBars } from '../../devices/bars/index.js?v=0.20.115';
 import { COACH_CHAR_MS } from '../../devices/bars/hint.js?v=0.20.115';
 import { HintManager } from '../talk/hint-manager.js?v=0.20.115';
-import { PoseEvaluationEngine, bodyNow, readingLife, READING_GAP_MAX } from './pose-evaluation.js?v=0.20.115';
+import { PoseEvaluationEngine, bodyNow, facesSideways, readingLife, READING_GAP_MAX } from './pose-evaluation.js?v=0.20.115';
 import { createPoseCompare, createWarningHold, infoOf, withCompare, compareText, finishedText, finishedLine, finishedShort, tallyText } from './pose-compare.js?v=0.20.115';
 import { createPoseDebugOverlay } from './pose-debug.js?v=0.20.115';
 import { CAMERA_FPS, ANALYSIS_FPS, cameraPreferences } from '../../devices/stage-camera/camera-settings.js?v=0.20.115';
@@ -16,7 +16,7 @@ import { framingNow } from './framing-hint.js?v=0.20.115';
 import { poseScores, learnStanding, ScoreDisplay } from './pose-score.js?v=0.20.115';
 import { Standing } from './pose-body.js?v=0.20.115';
 import { createMouthActivity } from './mouth-activity.js?v=0.20.115';
-import { createCompany } from './seen.js?v=0.20.115';
+import { createCompany, createFacing } from './seen.js?v=0.20.115';
 import { el, one } from '../../devices/display/dom.js?v=0.20.115';
 import { createDebugView } from './debug-view.js?v=0.20.115';
 
@@ -41,7 +41,7 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
   const video = $('camera-video'), overlay = $('camera-overlay'), preview = $('camera-preview');
   const previewLayout=setupCameraPreviewLayout({preview,frame:$('camera-debug-frame'),video});
   let debugView=null;
-  const compare=createPoseCompare(),warned=createWarningHold(),company=createCompany();
+  const compare=createPoseCompare(),warned=createWarningHold(),company=createCompany(),facing=createFacing();
   const debugOverlay=createPoseDebugOverlay({canvas:overlay,enabled:()=>Boolean(debugView?.shown)});
   const lightCanvas = document.createElement('canvas'); lightCanvas.width = lightCanvas.height = 16;
   const lightContext = lightCanvas.getContext('2d', { willReadFrequently: true });
@@ -114,7 +114,7 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
       // The button itself (its look, its tap) is flow/default-media.js's alone (issue 907).
       $('camera-status').textContent = phase === 'active' ? '本機觀察中' : phase === 'requesting' ? '等待相機權限' : phase === 'loading' ? '準備辨識中' : phase === 'error' ? '暫時無法啟用' : '相機未開啟';
       preview.hidden = !showPreview;
-      if (phase !== 'active') { company.reset(); compare.lost(); latestObservation=null; clear(); resetEvaluation(); key = null; showScores(null); }
+      if (phase !== 'active') { company.reset(); facing.reset(); compare.lost(); latestObservation=null; clear(); resetEvaluation(); key = null; showScores(null); }
       if(phase==='error'){const at=now();if(message!==failed.words||at-failed.last>FAILED_AGAIN_MS){failed.at=at;failed.told=false;}failed.words=message;failed.last=at;}
       feedback(message, phase === 'error' ? 'setup' : 'info');
       onMediaState();
@@ -122,7 +122,7 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
     },
     onStale: ({frozen=false}={}) => {if(frozen)late=null;compare.lost();latestObservation=null;showScores(null);onRuntime('camera-stale',{phase:session.engine?.diagnostics?.stage||'unknown'}); clear(); resetEvaluation(); if(frozen)feedback('相機畫面未及時更新，暫停動作判斷。','setup');else busy(); },
     onResult: (given, now) => {late=null;if(looks>0)looks--;if(given.pose===false){mouth.add(given.jawOpen??null);return;} // a show: the mouth alone (issue 1965)
-      const data=company.of(given,now);mouth.add(data.jawOpen??null);
+      const data=facing.of(company.of(given,now),now,{sideways:facesSideways(given.context?.frame),aspect:video.videoWidth/video.videoHeight||1});mouth.add(data.jawOpen??null);
       if (video.videoWidth && video.videoHeight) {
         previewLayout.update();
         overlay.width = video.videoWidth; overlay.height = video.videoHeight;
@@ -196,7 +196,7 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
     /** The two numbers as the person reads them at the top (whole, 0 to 9). */
     get shownScores(){return shownScores?{...shownScores}:null;},
     get scores(){return latestScores?{...latestScores}:null;},
-    get diagnostics(){return {debugView:debugView?.diagnostics??null,ring:debugOverlay.ring,compare:compare.diagnostics,mouth:mouth.diagnostics,people:company.diagnostics,scores:latestScores,settings:preference.value,effective:effective(),processingFPSCap:Math.min(effective().camera,effective().analysis),phase:session.phase,mode:session.engine?.mode||null,pipeline:session.diagnostics,summary:{...summary},evaluation:evaluator.snapshot(now()),hints:hints.diagnostics,video:{width:video.videoWidth,height:video.videoHeight,readyState:video.readyState}};},
+    get diagnostics(){return {debugView:debugView?.diagnostics??null,ring:debugOverlay.ring,compare:compare.diagnostics,mouth:mouth.diagnostics,people:company.diagnostics,facing:facing.diagnostics,scores:latestScores,settings:preference.value,effective:effective(),processingFPSCap:Math.min(effective().camera,effective().analysis),phase:session.phase,mode:session.engine?.mode||null,pipeline:session.diagnostics,summary:{...summary},evaluation:evaluator.snapshot(now()),hints:hints.diagnostics,video:{width:video.videoWidth,height:video.videoHeight,readyState:video.readyState}};},
     /** The recogniser hears a voice in a show: is it the person's? The mouth is read at once. */
     heardVoice(){const at=now();if(!inShow()||at-lookedAt<LOOK_AGAIN)return;lookedAt=at;looks=LOOKS;session.hurry?.();},
     /** The mouth is moving now (or just was): the microphone is listened to only then. */

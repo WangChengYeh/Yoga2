@@ -27,6 +27,11 @@ test('issue 2150: what she said in a room of the town is gone when the person is
  line(0);room='pets';said='歡迎來到寵物店！';times++;assert.equal(line(1000),'教練：歡迎來到寵物店！');room=null;assert.doesNotMatch(line(2000),/^教練：/);assert.doesNotMatch(line(3000),/^教練：/);
  said='好，回地圖。';times++;assert.equal(line(4000),'教練：好，回地圖。');assert.equal(line(6000),'教練：好，回地圖。');panel.dispose();
 });
+test('issue 2150: while she thinks of an answer the lesson stands, and the line says so, over what the camera says too; 「按繼續」 is said once she is done',()=>{
+ let now=0,wait='教練正在想，請等一下。',hint=null,playing=false;const nodes=new Map(),document={hidden:false,getElementById(id){if(!nodes.has(id))nodes.set(id,{textContent:'',hidden:true,dataset:{}});return nodes.get(id);},addEventListener(){},removeEventListener(){}};
+ const panel=setupHintDisplay({document,getWait:()=>wait,getInterval:()=>250,getHint:()=>hint,getFrame:()=>courseFrame(8),isPlaying:()=>playing,isCameraActive:()=>false,now:()=>now,setTimer:()=>1,clearTimer(){}}),line=()=>{now+=1000;panel.refresh();return nodes.get('stage-hint-message').textContent;};
+ assert.equal(line(),wait);hint={id:'a',message:'主要關節已入鏡',kind:'info',context:{scope:'reach',generation:1}};assert.equal(line(),'教練正在想，請等一下。');hint=null;const said=wait;wait='';assert.match(line(),/按繼續/);playing=true;wait=said;assert.notEqual(line(),said);panel.dispose();
+});
 test('issue 2150: what she said before the course began does not stand over its first step; an answer given in the lesson has its whole time',()=>{
  let now=0,said='',times=0,time=0,playing=false;const nodes=new Map(),document={hidden:false,getElementById(id){if(!nodes.has(id))nodes.set(id,{textContent:'',hidden:true,dataset:{}});return nodes.get(id);},addEventListener(){},removeEventListener(){}};
  const panel=setupHintDisplay({document,getCoachLine:()=>said,getCoachLines:()=>times,getInterval:()=>250,getHint:()=>null,getFrame:()=>courseFrame(time),isPlaying:()=>playing,isCameraActive:()=>false,now:()=>now,setTimer:()=>1,clearTimer(){}});

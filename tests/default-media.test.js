@@ -136,16 +136,16 @@ test('issue 2648: the camera that opened and could not read (its model did not c
 // ChengYeh, 2026-12-27 (issue 2774): 「第一次打開時就問同不同意，不同意就關著，顯示禁止，點禁止的時候才在問一次」.
 /** A phone: ask(what) → 'yes' | 'no' after the person has read it (2 s), 'silent': refused at once, no question on the screen. */
 function phone(answer,{app='',saved=new Map()}={}){
- const nodes=new Map(),events={},asked=[],opened=[],was=globalThis.window;let at=1e6,c;const real=Date.now;Date.now=()=>at;
+ const nodes=new Map(),events={},asked=[],opened=[],told=[],was=globalThis.window;let at=1e6,c;const real=Date.now;Date.now=()=>at;
  globalThis.window={__yoga2App:app,...(app==='android'?{Yoga2SettingsNative:{open:()=>{opened.push(1);return true;}}}:{})};
  const node=id=>{if(!nodes.has(id))nodes.set(id,{listeners:{},attributes:{},addEventListener(type,fn){this.listeners[type]=fn;},setAttribute(k,v){this.attributes[k]=v;}});return nodes.get(id);};
  const document={hidden:false,getElementById:node,addEventListener:(type,fn)=>events[type]=fn},store=key=>mediaWishStore(()=>({getItem:k=>saved.get(k)??null,setItem:(k,v)=>saved.set(k,v)}),key);
  let cam={phase:'idle',open:false},mic={phase:'off',active:false},pending=[];
  const camera={get mediaStatus(){return cam;},start(){asked.push('camera');cam={phase:'requesting',open:false};return new Promise(done=>pending.push(['camera',a=>{cam=a==='yes'?{phase:'active',open:true}:{phase:'error',open:false,error:'NotAllowedError'};done();}]));},stop(){cam={phase:'idle',open:false};}};
- const voice={get mediaStatus(){return mic;},enableListening(){asked.push('mic');mic={phase:'starting',active:false};pending.push(['mic',a=>{mic=a==='yes'?{phase:'listening',active:true}:{phase:'error',active:false,denied:true};c?.refresh();}]);},disableListening(){mic={phase:'off',active:false};}};
+ const voice={get mediaStatus(){return mic;},enableListening(){asked.push('mic');mic={phase:'starting',active:false};pending.push(['mic',a=>{mic=a==='yes'?{phase:'listening',active:true}:{phase:'error',active:false,denied:true};c?.refresh();}]);},disableListening(){mic={phase:'off',active:false};},notice(text){told.push(text);}};
  c=setupDefaultMedia({document,camera,voice,wishStore:store('w'),micStore:store('m'),setInterval:()=>null});
  const settle=async()=>{while(pending.length){const now=pending;pending=[];for(const [what,f] of now){const a=answer(what);if(a!=='silent')at+=2000;f(a);await new Promise(r=>setImmediate(r));}}};
- return {c,asked,opened,saved,settle,node,look:()=>['camera','mic'].map(w=>node(`${w}-toggle`).dataset.look),tap:async id=>{at+=5000;events.click({target:{closest:q=>id&&q.includes('#'+id)}});if(id)node(id).listeners.click?.();await settle();},wait:async s=>{at+=s*1000;c.check();await settle();},
+ return {c,asked,opened,told,saved,settle,node,look:()=>['camera','mic'].map(w=>node(`${w}-toggle`).dataset.look),tap:async id=>{at+=5000;events.click({target:{closest:q=>id&&q.includes('#'+id)}});if(id)node(id).listeners.click?.();await settle();},wait:async s=>{at+=s*1000;c.check();await settle();},
   away:async()=>{document.hidden=true;events.visibilitychange();at+=60000;document.hidden=false;events.visibilitychange();await settle();},done(){c.dispose();Date.now=real;globalThis.window=was;}};
 }
 test('issue 2774: the app opened the first time asks for both at once; allowed, they are open, and the next time nothing is asked of the person',async()=>{
@@ -166,4 +166,8 @@ test('issues 1588, 2774: the system asks no more: in the Android app the button 
  let say='no';const p=phone(()=>say,{app:'android'});try{await p.settle();say='silent';await p.tap('camera-toggle');assert.deepEqual(p.opened,[1]);assert.equal(p.look()[0],'off');await p.tap(null);assert.deepEqual(p.opened,[1],'not at any tap');
   await p.tap('camera-toggle');assert.equal(p.opened.length,2);say='yes';await p.away();assert.equal(p.look()[0],'on');}finally{p.done();}
  say='no';const w=phone(()=>say);try{await w.settle();say='silent';await w.tap('camera-toggle');assert.deepEqual(w.look(),['off','off']);}finally{w.done();}
+});
+test('issue 2150: refused before, the button pressed again in a browser: she says that it is not allowed and where to allow it; not for the 「不允許」 itself, nor where the app opens the settings',async()=>{
+ let say='no';const w=phone(()=>say);try{await w.settle();assert.deepEqual(w.told,[]);say='silent';await w.tap('camera-toggle');assert.match(w.told.join(),/^相機還沒有允許。在瀏覽器.*，再按一次。$/);say='no';w.told.length=0;await w.tap('camera-toggle');assert.deepEqual(w.told,[],'the question was on the screen, and answered');}finally{w.done();}
+ say='no';const p=phone(()=>say,{app:'android'});try{await p.settle();say='silent';await p.tap('camera-toggle');assert.deepEqual(p.told,[]);}finally{p.done();}
 });
