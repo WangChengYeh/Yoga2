@@ -1,7 +1,8 @@
 // Does 像教練 say how far she really is from the coach? The coach's own model plays a learner who does each held pose
 // right, three quarters, half, a quarter, not at all (standing), and on the wrong side. The real MediaPipe reads the
 // picture and the real poseScores gives the number; beside it stands the true difference, measured on the model's bones.
-//   npm run build && YOGA2_GPU=1 node scripts/score-check.mjs [--only side,y1-squat] [--yaw 15 (the phone to one side)] [--camh .3 (its height, metres)] [--coach ./models/x.glb (another body)] [--out test-results/score-check]
+//   npm run build && YOGA2_GPU=1 node scripts/score-check.mjs [--only side,y1-squat] [--yaw 15 (the phone to one side)] [--camh .3 (its height, metres)] [--coach ./models/x.glb (another body)] [--wrong (her arms put wrong: it must fail)] [--out test-results/score-check]
+import { JUDGE, failedHolds } from './loop-judge.mjs';
 import { closeWithTool } from './close-with-tool.mjs';
 import { freePort } from './chrome.mjs';
 import { createServer } from 'node:http';
@@ -13,17 +14,16 @@ export const page = `import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {prepareStandingCoach} from './coach/lesson/rig.js';
 import {ALL_LESSONS,motionAt} from './coach/lesson/course.js';
-import {poseScores,learnStanding} from './coach/watch/pose-score.js';
-import {Standing} from './coach/watch/pose-body.js';
+import {poseScores} from './coach/watch/pose-score.js';
 import {evaluatePose} from './coach/watch/pose-evaluation.js';
 import {createAvatarCameraPointSource} from './coach/watch/skeleton.js';
-const q=new URLSearchParams(location.search),W=480,H=640,only=q.get('only')?.split(','),yaw=Number(q.get('yaw')||0)*Math.PI/180,eye=q.get('camh');
+${JUDGE}const q=new URLSearchParams(location.search),wrong=q.has('wrong'),W=480,H=640,only=q.get('only')?.split(','),yaw=Number(q.get('yaw')||0)*Math.PI/180,eye=q.get('camh');
 const status=t=>document.getElementById('status').textContent=t;
 const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setPixelRatio(1);renderer.setSize(W,H);document.body.appendChild(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xd8dcd4);
 scene.add(new THREE.HemisphereLight(0xffffff,0x8a9a8f,2.2));const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(1.5,3,4);scene.add(sun);
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(6,6),new THREE.MeshLambertMaterial({color:0xb9c2b4}));floor.rotation.x=-Math.PI/2;scene.add(floor);
-const coach=(await new GLTFLoader().loadAsync(q.get('coach')||'./models/luna-v2.glb')).scene,pose=prepareStandingCoach(coach);scene.add(coach);
+const coach=(await new GLTFLoader().loadAsync(q.get('coach')||'./models/luna-v2.glb')).scene,pose=prepareStandingCoach(coach),put=stageIn(scene,coach);
 const reach=1.72*1.32,camera=new THREE.PerspectiveCamera(45,W/H,.05,50);const far=(reach*.5+.1)/Math.tan(Math.PI/8)+.9;camera.position.set(Math.sin(yaw)*far,eye===null?reach*.5:Number(eye),Math.cos(yaw)*far);camera.lookAt(0,reach*.5,0);
 const at=createAvatarCameraPointSource(coach,scene);
 const {FilesetResolver,PoseLandmarker}=await import('./vendor/mediapipe/vision_bundle.mjs');
@@ -41,13 +41,13 @@ const person=new Standing(),first={lesson:ALL_LESSONS.reach,localTime:0,complete
 for(let i=0;i<9;i++){clock+=300;const r=detector.detectForVideo(renderer.domElement,clock);learnStanding(person,r.landmarks[0],first,W/H);}
 for(const lesson of Object.values(ALL_LESSONS)){if(only&&!only.includes(lesson.id))continue;
   for(const [from,to,phase] of lesson.holds){const t=(from+to)/2,target=motionAt(lesson.id,t),frame={lesson,localTime:t,complete:false};
-    pose(t,lesson.id,target);coach.updateMatrixWorld(true);const want=limbs();
-    const tries=[['copy',target],['3/4',mix(still,target,.75)],['half',mix(still,target,.5)],['1/4',mix(still,target,.25)],['standing',still],['other side',other(target)]];
-    for(const [name,motion] of tries){pose(t,lesson.id,motion);coach.updateMatrixWorld(true);const off=apart(want,limbs());renderer.render(scene,camera);
-      let r;for(let i=0;i<5;i++){clock+=300;r=detector.detectForVideo(renderer.domElement,clock);}
-      const s=poseScores(r.landmarks[0],frame,W/H,r.worldLandmarks?.[0],person),ev=evaluatePose({landmarks:r.landmarks,worldLandmarks:r.worldLandmarks,capturedAt:clock},frame,{now:clock,playing:true,aspect:W/H,standing:person});
+    put(lesson,()=>pose(t,lesson.id,target));const want=limbs();
+    const tries=[['copy',wrong?wrongArms(target):target],['3/4',mix(still,target,.75)],['half',mix(still,target,.5)],['1/4',mix(still,target,.25)],['standing',still],['other side',other(target)]];
+    for(const [name,motion] of tries){put(lesson,()=>pose(t,lesson.id,motion));const off=apart(want,limbs());renderer.render(scene,camera);
+      let r,compared;const judge=createJudge(person);for(let i=0;i<5;i++){clock+=300;r=detector.detectForVideo(renderer.domElement,clock);compared=judge.read({landmarks:r.landmarks,worldLandmarks:r.worldLandmarks,capturedAt:clock},frame,W/H);}
+      const s=judge.scores(poseScores(r.landmarks[0],frame,W/H,r.worldLandmarks?.[0],person),compared),ev=evaluatePose({landmarks:r.landmarks,worldLandmarks:r.worldLandmarks,capturedAt:clock},frame,{now:clock,playing:true,aspect:W/H,standing:person,compared});
       const values=Object.values(off),most=Object.entries(off).sort((a,b)=>b[1]-a[1])[0];
-      rows.push({lesson:lesson.id,phase,name,match:s.match,inFrame:s.inFrame,parts:s.parts,advice:s.worst?.advice||null,points:{image:r.landmarks[0]?.map(p=>[p.x,p.y,p.z,p.visibility].map(v=>+v.toFixed(4))),world:r.worldLandmarks?.[0]?.map(p=>[p.x,p.y,p.z,p.visibility].map(v=>+v.toFixed(4)))},hints:ev.hints.map(h=>h.code),status:ev.status,off,mean:Math.round(values.reduce((a,b)=>a+b)/values.length),worst:most});
+      rows.push({lesson:lesson.id,phase,name,match:s.match,inFrame:s.inFrame,parts:s.parts,advice:s.worst?.advice||null,points:{image:r.landmarks[0]?.map(p=>[p.x,p.y,p.z,p.visibility].map(v=>+v.toFixed(4))),world:r.worldLandmarks?.[0]?.map(p=>[p.x,p.y,p.z,p.visibility].map(v=>+v.toFixed(4)))},hints:ev.hints.map(h=>h.code),status:ev.status,code:ev.code,off,mean:Math.round(values.reduce((a,b)=>a+b)/values.length),worst:most});
       shots[lesson.id+'_'+phase+'_'+name.replace(/\\W/g,'')]=renderer.domElement.toDataURL('image/jpeg',.7);status(lesson.id+' '+name);}}}
 window.__score={rows,shots};status('done');`;
 
@@ -72,7 +72,7 @@ if (process.argv[1]?.endsWith('score-check.mjs')) {
     ws.onmessage = e => { const m = JSON.parse(e.data); waiting.get(m.id)?.(m); waiting.delete(m.id); if (m.method === 'Runtime.exceptionThrown') broken = m.params.exceptionDetails?.exception?.description || 'page error'; };
     const send = (method, params = {}) => new Promise(r => { waiting.set(++id, r); ws.send(JSON.stringify({ id, method, params })); });
     const value = async expression => (await send('Runtime.evaluate', { expression, returnByValue: true })).result?.result?.value;
-    await send('Runtime.enable'); await send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/score-check.html?${new URLSearchParams(['only', 'yaw', 'camh', 'coach'].flatMap(k => arg(`--${k}`) ? [[k, arg(`--${k}`)]] : []))}` });
+    await send('Runtime.enable'); await send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/score-check.html?${new URLSearchParams(['only', 'yaw', 'camh', 'coach'].flatMap(k => arg(`--${k}`) ? [[k, arg(`--${k}`)]] : []).concat(process.argv.includes('--wrong') ? [['wrong', 1]] : []))}` });
     for (let i = 0; i < 1800 && !broken && await value("document.getElementById('status')?.textContent") !== 'done'; i++) await new Promise(r => setTimeout(r, 500));
     if (broken) throw new Error(broken);
     const { rows, shots } = await value('window.__score'); ws.close();
@@ -81,5 +81,8 @@ if (process.argv[1]?.endsWith('score-check.mjs')) {
     const names = ['copy', '3/4', 'half', '1/4', 'standing', 'other side'], held = [...new Set(rows.map(r => `${r.lesson} ${r.phase}`))];
     const table = [`| held pose | ${names.join(' | ')} |`, `|---|${names.map(() => '---|').join('')}`, ...held.map(h => `| ${h} | ${names.map(n => { const r = rows.find(x => `${x.lesson} ${x.phase}` === h && x.name === n); return `**${r.match}** (${r.worst[1]}°)`; }).join(' | ')} |`)].join('\n');
     await writeFile(join(out, 'SUMMARY.md'), `像教練 0–9, and in brackets the limb that is really furthest from the coach's (degrees, from the model's bones).\n\n${table}\n`); console.log(table);
+    // She does her own pose: told anything, or nothing to compare, and the check has failed.
+    const failed = failedHolds(rows.filter(r => r.name === 'copy')); for (const f of failed) console.error(`FAIL ${f}`);
+    if (failed.length) process.exitCode = 1; else console.log(`All ${held.length} holds are right when she does them herself.`);
   } finally { chrome.kill(); server.close(); }
 }

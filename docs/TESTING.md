@@ -56,7 +56,7 @@ Windows 版可以在 Mac 上用 `windows/package.sh` 建置；在真的 Windows 
 | `npm run qa:voice-ai` | 38 句語音指令經過真的模型（網頁版是 Qwen3.5 0.8B，`.cache/models/` 的模型檔），結果寫到 [voice-ai-results.md](voice-ai-results.md)；加 `-- --models web,system` 也跑這台 Mac 的 Apple Intelligence（用 App 自己的 `SystemLLM.swift`，經 `scripts/system-llm-tool.swift`） |
 | `YOGA2_GPU=1 node scripts/release-test.mjs`（full test；一次只跑一個，不和別的測試搶機器） | 整個網頁照人的走法：瑜伽館帶練、issue 段（每個修好的 issue 一個 case：219 沒有重試聲音按鈕、說「重試聲音」有用、聲音按鈕關開；285 教練骨架肩膀；241 瑜伽館縮放與點兩下復原、小鎮拖曳以 Luna 為中心；250 回報問題的訊息在按鈕下方；227 應援舞有音樂、準時結束；251、266 在這裡做不到，看單元測試）、每一關表演和瑜伽、回瑜伽館，約 15 分鐘；`--issues` 只跑到 issue 段。所有 issue 修完最後跑一次；App 的 0.X.0 版發布前也跑（唯一的例外，見 [RULES.md](RULES.md)「工作方式」第 12 條），網頁版發版不跑 |
 | `node scripts/check-file-versions.mjs` | 發版前自動跑（`scripts/release.sh`，約半分鐘）：開網頁走過瑜伽館、小鎮和一個關卡，每個從自己網站抓的檔案都要帶這一版的版本號；沒有就擋下不發，並列出是哪支程式、哪一行要的 |
-| `node scripts/prepare-loop-qa.mjs && YOGA2_GPU=1 node scripts/run-loop-qa.mjs --cases tests/loop-qa/cases.json`（先 `npm run build`） | 教練跑完課程，畫面交給真的 MediaPipe，正式的姿勢判斷讀結果（[LOOP_QA.md](LOOP_QA.md)） |
+| `node scripts/prepare-loop-qa.mjs && YOGA2_GPU=1 node scripts/run-loop-qa.mjs --cases tests/loop-qa/cases.json`（先 `npm run build`） | 教練跑完課程，畫面交給真的 MediaPipe，正式的姿勢判斷讀結果，她自己沒過就以錯誤結束（[LOOP_QA.md](LOOP_QA.md)） |
 | `YOGA2_GPU=1 node scripts/score-check.mjs`（先 `npm run build`） | 「像教練」的分數和實際差幾度對不對得上（issue 903） |
 | `npm run test:random` | 隨機的人：走 40 步、拍照，Claude 一張一張看（[BUILD-TEST.md](BUILD-TEST.md)「隨機的人」） |
 | `npm run test:pictures` | 每個畫面的圖：瑜伽館、選單、小鎮、三間房間（Cosplay 館、建築公司、寵物店）、每一關的表演、上課和過關，直拿、橫拿、電腦各一張，Claude 一張一張看（[BUILD-TEST.md](BUILD-TEST.md)「每個畫面的圖」） |
