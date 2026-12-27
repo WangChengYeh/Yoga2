@@ -172,10 +172,14 @@ export function understand(raw, { names = [], choices = [], pending = false, wis
   if (wish && /\b(?:bigger|larger|smaller)$/.test(less)) return null;
   for (const said of ways) { const zh = command(said); if (zh) return zh === '不' ? '不是' : zh; }
   for (const said of ways) { const zh = moves(said); if (zh) return zh; }
+  if (!wish && STOPS.test(all) && !/^(?:why|when|how|what|where|should|do i|did)\b/.test(all)) return '暫停'; // 「can you stop? I have to take my pills」 (issue 2886)
   const place = less.replace(TO, '').replace(TO, ''), name = wish && !GOES.test(less) ? null : called(place, names); if (name) return less !== place && /^(?:go|take|walk|run|head|visit|to|bring|enter|into)/.test(less) ? `去${name}` : LEVELS.has(name) ? `去${name}` : name;
   const change = String(raw).match(/^\W*(?:(?:please|can you|could you|i want to|i'd like to|let's)\s+)?(?:change (?:it|that|this) to|change to|make it|turn it into)\s+(.+?)[\s.!]*$/i); if (change && !wish) return `改成${change[1]}`;
   return null;
 }
+/** A plain ask to stop, with why before or after it. */
+const FOR = '(?: please| now| here)?(?: for (?:a|1|one)(?: \\w+)?)?', WHY = "(?=$| (?:i|i'\\w+|im|ive|my|because|while|some\\w+|there\\S*|the (?:phone|door)|and) )";
+const STOPS = new RegExp(`(?:^| )(?:can|could|would) (?:you|we) (?:please |just )?(?:pause|stop|wait|hold on)${FOR}${WHY}|^(?:please )?(?:pause|stop|wait|hold on)${FOR} (?:i|i'\\w+|im|ive|my|because|some\\w+|there\\S*) |(?:^| )i(?:'ve)? (?:need|have|want|got) to (?:stop|pause)(?=$| (?:and|so|because|for|now|here))`);
 /** The words a wish for a house begins with, and those of somebody who wants to go somewhere. */
 const HOUSE = /^(?:an?|some|\d+|with|put|add|build|make|change|give|house|castle)\b/, GOES = /^(?:go|take me|bring me|walk|run|head|visit|get me|back) /;
 const LEVELS = new Set(PLACES.map(([, zh]) => zh));

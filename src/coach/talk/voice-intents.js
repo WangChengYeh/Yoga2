@@ -103,6 +103,9 @@ export function requestOf(text) {
   // Said twice in one breath (「慢一點慢一點」「繼續繼續」) or shouted (「停停停」): the one word it is, in the town and in a show too.
   return said.replace(/^(.{1,6}?)\1+$/u, '$1').replace(/^(?:luna|露娜|教練|教练|老師|老师|欸|那|請|请|麻煩|麻烦|你|幫我|帮我|可不可以|能不能|可以|能|我們|我们|我想要|我想|我要)+/, '').replace(/(?:一下|好不好|好嗎|好吗|可以嗎|可以吗|嗎|吗|吧|喔|哦|啦|囉|啰|謝謝你?|谢谢你?)+$/, '');
 }
+/** 「可以停一下嗎？我要吃藥」 (issue 2886): a plain ask to stop, and why, in another sentence, or in the same breath when it is written down without a mark. */
+const PLEASE = '(?:luna|露娜|老師|老师|教練|教练|那|先|請|请|麻煩|麻烦|你|我們|我们|可不可以|能不能|可以|可否|能|幫我|帮我)*', HALT = '(?:[暫暂]停(?:一?下下?|一[會会][兒儿]?)?|停一?下下?|停一[會会][兒儿]?|等一下下?)';
+const STOPS_FOR = new RegExp(`^${PLEASE}${HALT}(?:好[嗎吗]|好不好|可以[嗎吗]|[嗎吗吧喔哦])*$`), STOPS_THEN = new RegExp(`^${PLEASE}${HALT}(?:好[嗎吗]|可以[嗎吗]|[嗎吗吧])*(?:因[為为]|我(?:要|得|去|想|先|吃|有|的?[藥药])|有人|[電电][話话])`);
 /** exact: the whole sentence is the command, not a word of it in a sentence about something else (a room that takes a description). */
 export function classifyUtterance(text, { exact = false } = {}) {
   let normalized = plainOf(text);
@@ -127,6 +130,7 @@ export function classifyUtterance(text, { exact = false } = {}) {
   if (!exact && normalized.length <= 20 && GO_ON.test(normalized) && !/什麼時候|什么时候|幾點|几点/.test(normalized)) return LATER.test(normalized) ? 'pause' : 'resume';
   if (!exact && normalized.length <= 20) for (const [intent, pattern] of LOOSE) if (pattern.test(normalized)) return intent;
   if (!exact && ASKS_POSE.test(whole.replace(ASKING, '').replace(ASKED_SO, ''))) return 'pose';
+  if (!exact && String(text).split(/[，,。.？?！!；;、\s]+/).some((part, i, all) => STOPS_FOR.test(plainOf(part)) || i === all.length - 1 && STOPS_THEN.test(whole))) return 'pause';
   return 'unknown';
 }
 
