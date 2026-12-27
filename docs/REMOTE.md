@@ -2,7 +2,7 @@
 
 兩種連法，指令是同一份：**同一個 Wi-Fi**（下面第一部分，issue 2271）和**雲端的 AI**（[Claude、ChatGPT 和 Codex](#雲端的-aiclaudechatgpt-和-codex)，issue 2297）。
 
-App 裡有一個小 server，讓使用者自己的 AI 操作 App：上課、走小鎮、移動鏡頭、讓教練說話、看 3D 畫面。issue 2271、2783。iPhone、Android、Mac、Windows 四個 App 都有；網頁版有另外兩種連法，看[網頁版](#網頁版webmcp-和經過主機)。下面寫「手機」的，電腦也一樣；不一樣的只有[電腦上](#電腦上mac-和-windows)那一節寫的。
+App 裡有一個小 server，讓使用者自己的 AI 操作 App：上課、走小鎮、移動鏡頭、讓教練說話、看 3D 畫面。issue 2271、2783。iPhone、Android、Mac、Windows 四個 App 都有；網頁版有另外兩種連法，看[網頁版](#網頁版webmcp-和雲端-ai)。下面寫「手機」的，電腦也一樣；不一樣的只有[電腦上](#電腦上mac-和-windows)那一節寫的。
 
 
 **英文**：App 選 English 時，說明、指令、回答都是英文，在 `remote-commands.js` 的 `out()` 和 `remote-http.js` 出去前才換（`trLines`、`trAll`）；課程包和模型照人寫的原樣給。新指令的中文說明要在 `src/devices/language/en/remote.js` 有一份英文，沒有的話 `tests/english.test.js` 不會過。
@@ -73,7 +73,7 @@ ChengYeh，2026-12-27（#2774）：「MCP 開啟時，要先關閉相機跟麥�
 | 不允許 | 關 | 關 | 只關不允許的那一個，畫上斜線。記下來，重開 App 也不問；系統還在問的時候不算回答（#2796）。開始上課、回到 App、點別的地方都不再問；按那個圖才再問一次。手機系統不能再問的，iPhone 和 Android 帶到手機的設定，Windows 由 App 再問一次，其他的她說到哪裡允許 |
 | 按鈕是關著，或沒有權限的樣子 | 關 | 關 | 使用者再按那個圖。關是真的關掉，馬上還給手機，不只是不用。相機沒有權限或找不到時，麥克風也關（看不到嘴巴在動就不聽） |
 | 切到背景 | 關 | 關 | 回到前景，照使用者原來要的再開 |
-| 打開「讓 AI 操作」（同一個 Wi-Fi、雲端、WebMCP 或經過主機） | 關 | 關 | 先關好才打開這個開關；關不掉就不打開，並說明原因 |
+| 打開「讓 AI 操作」（同一個 Wi-Fi、雲端或 WebMCP） | 關 | 關 | 先關好才打開這個開關；關不掉就不打開，並說明原因 |
 | 開關開著，使用者按相機或麥克風的圖 | 問 | 問 | 出現同意畫面，按「同意」才開。相機和麥克風分開問，先相機再麥克風 |
 | 開關開著，開始上課，或 AI 來請 | 關 | 關 | 不會自己打開，也不會跳出視窗。課照上，沒有分數；AI 來請時，教練說一句請使用者自己按 |
 | 開關開著，同意過 | 開 | 開 | 換課程、AI 離開又回來，都不再問 |
@@ -120,7 +120,7 @@ issue 2783。頁面那一半（指令、同意畫面、相機和麥克風先關�
 | 切到別的視窗 | 停 | **照樣回答** | 使用者正在看的就是 AI 的視窗 |
 | 縮到最小，或整個被蓋住 | 停 | 照樣回答，也拿得到 3D 圖。但頁面算在背景：課和表演停著等，相機關著，和平常一樣。`get_state` 的 `window_hidden` 是 true，AI 就請使用者把 App 放到看得到的地方 | 頁面的背景規則只有一套 |
 | 關掉 App | 停 | 停。下次打開，開關還開著就再開，相機和麥克風從關著開始 | |
-| 雲端的 AI | iPhone 的 TestFlight、開發版 | 沒有 | 電腦本來就連得到自己 |
+| 雲端 AI | iPhone、Android 都有 | 沒有 | 電腦本來就連得到自己 |
 
 - **網路卡**：選真的 Ethernet 或 Wi-Fi，兩個都有就用電腦自己正在用的那一張；VPN、虛擬機、自己給自己的 169.254 都不算（Mac：`mac/Yoga2/RemotePlace.swift`，Windows：`windows/Yoga2/RemotePlace.cs`）。只在這兩個位址上聽，不是全部。每個位址各有一張憑證，同一張根憑證簽的，AI 那邊信任一次就好。
 - **防火牆**：第一次打開時系統可能會問要不要讓 Yoga 3D City 接受連線，同意畫面先說。AI 在同一台電腦，不允許也連得到；在另一台，要允許（Windows 選「私人網路」）。
@@ -162,7 +162,7 @@ ChengYeh（2026-12-25）：「你负责听，然后把想要做的事情交给 A
 - `get_coach_file` 分段下載現在的教練（base64，一段 30000 個位元組）；`add_coach_file` 換上一個，分段送；測試版也可以給 https 網址讓 App 自己下載，商店版不從網址下載（[RULES.md](RULES.md)「自訂內容」）。最多 30 MB。
 - 和手動匯入同一套檢查（[GLB_IMPORT.md](GLB_IMPORT.md)）：沒過說原因，教練不變；過了就地換上，表演中等演完。只存在這支手機上，和 App 自己的 Luna 無關。
 - AI 換下來的那一個留著，Luna 也算：`restore_coach` 的 `previous` 退回去，再退一次又回來；`luna` 換回 App 自己的 Luna。使用者自己換教練或按「還原預設教練 Luna」時，留著的那一個一起刪掉。
-- 經過主機時一小時最多 1200 個要求，一個 6 MB 的檔案要 200 多個；測試版的大檔案用網址比較快。
+- 經過中轉站時一小時有次數的上限，一個 6 MB 的檔案要 200 多個要求；測試版的大檔案用網址比較快。
 
 ## 畫面換了，主動告訴 AI
 
@@ -205,7 +205,7 @@ ChengYeh（2026-12-26）：AI 要能很有效率地用。每個指令來回大�
 
 - **App 收到就回答，不等動作做完**（ChengYeh 2026-12-26，#2562）：`go_level`、`take_taxi`、`look_at_cat`、`start_lesson`、`walk`、`dance` 這些回答的是「開始了」，不是「做完了」。要知道結果，用 `get_state` 看，或用 `wait_for` 等（有上限秒數）。
   - 會等的只有這幾個：`wait_for`；`do_steps` 指定了 `wait` 的那一步；`restart_sound` 等教練說完再看音樂起來沒（最多 8 秒）；拍照和換教練的檔案，要等圖或檔案好。
-  - **逾時只放在底層的連線**：主機把要求送到手機，最多等 25 秒（`report-server/cloud_remote.py` 的 `ANSWER`）；手機 75 秒沒有聲音就當作斷線（`QUIET`）。動作指令自己不設逾時。
+  - **逾時只放在底層的連線**：中轉站把要求送到手機，最多等 25 秒；手機 60 秒沒有聲音就當作斷線。動作指令自己不設逾時。
 - `do_steps`：一次送最多 10 步，照順序做，中間可以等（全部最多 15 秒）；先檢查每一步，有一步寫錯就一步都不做；做到一半沒成就停，每一步的結果都回。換課程、存姿勢、加課程包會重新載入頁面：做到那一步就停，後面的等 5 到 20 秒再送。最後一張圖會附上。
 - `list_commands`：App 現在有哪些指令。較早開的對話會一直拿著連上時的工具清單，App 更新後看不到新指令；從這一版起，清單裡有 `do_steps` 就叫得到任何一個。伺服器不開串流，不能主動說清單變了；2026-07-28 版的回答說清單可以留 1 分鐘（以前是 1 小時）。
 - `get_map`：整張小鎮的地圖，每一關和三個計程車站的位置，從教練現在的地方走路和坐車各幾秒、哪個快。路線和速度跟她真的走的、車真的開的是同一份（`src/coach/roam/town-map.js`）。
@@ -215,7 +215,7 @@ ChengYeh（2026-12-26）：AI 要能很有效率地用。每個指令來回大�
 
 ChengYeh（2026-12-26）：「这很重要啊，不然的话，新的 AI 根本不知道怎么玩啊。」「一些有的没的功能…都要放进去。」
 
-`how_to_play` 是完整的玩法（`src/flow/remote-guide.js`）：兩個地方、上課和兩個分數、相機怎麼擺、小鎮和計程車、每一關有什麼，還有使用者可能不知道可以做的事。連上時的短說明（MCP 的 `instructions`）會叫 AI 先讀它；同一個 Wi-Fi 和經過主機拿到的是同一份。**加一個關卡就要在這裡加一句，測試會擋；加一個使用者想不到的功能，也寫進「可能不知道可以做的事」。**
+`how_to_play` 是完整的玩法（`src/flow/remote-guide.js`）：兩個地方、上課和兩個分數、相機怎麼擺、小鎮和計程車、每一關有什麼，還有使用者可能不知道可以做的事。連上時的短說明（MCP 的 `instructions`）會叫 AI 先讀它；同一個 Wi-Fi 和經過中轉站拿到的是同一份。**加一個關卡就要在這裡加一句，測試會擋；加一個使用者想不到的功能，也寫進「可能不知道可以做的事」。**
 
 ### 她正要說什麼，和等事情發生
 
@@ -272,46 +272,48 @@ curl 用 `--cacert ~/.yoga2-phone.pem`；Node 的程式一樣用 `NODE_EXTRA_CA_
 
 - 頁面 → 原生：`look`、`on`、`off`、`new-key`，回 `{ on, address, network, key, certificate, problem }`（`certificate` 是根憑證，PEM；`network` 只有電腦有：給另一台電腦的位置）。iPhone 和 Mac 是 `messageHandlers.yoga2Remote`；Android 是 `Yoga2RemoteNative.ask(字, 打的字, 號碼)`，回 JSON 文字；回 `{"later":true}` 的，答案之後照號碼送到 `window.__yoga2Remote.later`。Windows 是同一個 `Yoga2RemoteNative`，用 WebView2 的訊息做的，所以每一個答案都是之後才到。
 - 原生 → 頁面：`await window.__yoga2Remote.handle({ method, path, headers, body })`，回 `{ status, type, body, base64?, headers? }`。`headers` 的名字用小寫，不含 `authorization`。不能等 promise 的 WebView 叫 `handleFor(號碼, 要求)`，回答從 `Yoga2RemoteNative.answer(號碼, JSON 文字)` 來。
-- 頁面還沒載好（包括換課程）：回 503；經過主機時，做指令的回答改成 MCP 的「正在載入，等 5 到 20 秒」（`isError`），AI 看得懂。
+- 頁面還沒載好（包括換課程）：回 503；經過中轉站時，做指令的回答改成 MCP 的「正在載入，等 5 到 20 秒」（`isError`），AI 看得懂。
 - **沒有做的事，說出原因**（#2808，iPhone 和網頁版）：太忙、過期、使用者關掉了、不收這種要求，都用 MCP 的回答說（`isError`），不是 503；只回 503，AI 會一直重試。同一件（同一個 `id`）只做一次。做到一半換了頁，回「可能已經做了，先看現在的狀態」。Android 的原生程式還沒有。
 - **一把 key 只有一支手機在線上**：另一支接上時，前一支收到 `refused: moved`，自己關掉開關，不搶回來；key 沒有用了（`refused: key`）就丟掉，要再配對。主機要換成有這個的程式才會說。
-- **問事情的間隔**：同一個 Wi-Fi 每 3 秒，經過主機每 15 秒（`flow/remote-events.js`）；原生端在要求裡寫 `relay: true`。
+- **問事情的間隔**：同一個 Wi-Fi 每 3 秒，經過中轉站每 15 秒（`flow/remote-events.js`）；原生端在要求裡寫 `relay: true`。
 
 ## 雲端的 AI（Claude、ChatGPT 和 Codex）
 
 ```
-Claude / ChatGPT / Codex ──https /mcp（OAuth）──▶ 主機（report-server）◀──WebSocket（手機主動連出）── iPhone App，或 Android 開發版
+Claude / ChatGPT / Codex ──https /mcp（OAuth）──▶ 中轉站 ◀──WebSocket（手機主動連出）── iPhone 或 Android App
 ```
 
-手機不用在 Wi-Fi，行動網路也可以。只給主機的主人自己用：要先配對，而且 App Store 和 Google Play 版看不到這個開關（TestFlight 和兩邊的開發版才有）。
+手機不用在 Wi-Fi，行動網路也可以。預設關著，打開前先同意。
 
-### 經過哪裡：雲端中轉站，或自己的主機（#2808）
+### 經過哪裡：雲端中轉站，或個人中轉站（#2808）
 
 選單「經過哪裡」選一種，換的時候會先關掉原來的。各有自己的網址、開關和 key，key 不會送到另一個網址。
 
-| | 雲端中轉站（`relay`） | 自己的主機（`host`） |
+| | 雲端中轉站（`relay`） | 個人中轉站（`own`） |
 |---|---|---|
-| 誰能用 | 每個人 | 只有主機的主人；送審版沒有 |
-| 要準備什麼 | 沒有。按同意就拿到這支手機自己的 key（`POST /api/remote/enrol`） | 配對碼，在 Mac 上產生 |
-| 資料經過 | 開發者在 Cloudflare 的中轉站 | 開發者的 Mac（ngrok） |
-| 刪掉 | 選單「刪掉這個連線」：中轉站上這支手機的東西全部刪掉 | 「全部登出、換 key」 |
+| 要準備什麼 | 沒有。按同意就拿到這支手機自己的 key（`POST /api/remote/enrol`） | 在自己的電腦上打開個人中轉站的程式，把它顯示的「網址 配對碼」貼到選單 |
+| 資料經過 | 開發者在 Cloudflare 的中轉站 | 自己的電腦（用 ngrok 的網址時也經過 ngrok），不經過開發者 |
+| 哪裡有 | iPhone、Android、網頁版 | iPhone、Android |
+
+2026-12-27 以前還有第三種，經過開發者的主機；ChengYeh 說淘汰，App 和網頁都拿掉了（#2898）。
+
+**「刪掉這個連線」**：手機跟中轉站說「忘掉」，等它說刪好了，才丟掉自己的 key。開關關著或還沒連上時，會為了這件事連過去一次。10 秒內沒有刪成，選單寫「還沒刪掉」，key 留著，可以再按。個人中轉站連不到時，手機先忘掉，並說電腦上的要在那裡刪。刪的時候 AI 不能操作。
 
 中轉站的程式在 [MCPTunnelKit](https://github.com/WangChengYeh/MCPTunnelKit)（`relay/`，協定在它的 `docs/PROTOCOL.md`）。它只存 key 和登入的雜湊值、裝置的種類（iPhone 或 Android）、登入的 AI 名稱、時間，和 App 的指令清單；不存經過的內容。90 天沒用就刪掉。
 
-**個人中轉站（`own`）**：在自己的電腦上裝 MCPTunnelKit 的程式，把它顯示的「網址 配對碼」整串貼到選單。資料不經過開發者。配對碼不會送出去：電腦先證明它知道，手機才證明自己知道（iPhone `OwnRelay.swift`、`tests/own-relay.test.js`；Android `OwnRelay.java`、`tests/android-own-relay.test.js`；都對協定的固定答案）。只收公開的 `https` 網址，不跟著轉址走，`xn--` 的多問一次；不接受外面的連結。現在只有自己用的 iPhone 版本和 Android 開發版有，跟中轉站一起開放。
+**個人中轉站（`own`）**：在自己的電腦上裝 MCPTunnelKit 的程式，把它顯示的「網址 配對碼」整串貼到選單。配對碼不會送出去：電腦先證明它知道，手機才證明自己知道（iPhone `OwnRelay.swift`、`tests/own-relay.test.js`；Android `OwnRelay.java`、`tests/android-own-relay.test.js`；都對協定的固定答案）。只收公開的 `https` 網址，不跟著轉址走，`xn--` 的多問一次；不接受外面的連結。
 
 **中轉站關著的時候**（MCPTunnelKit 的 `closed`）：自己用的版本用 `--relay-invite <邀請碼>` 啟動一次才拿得到 key，其他人打開時會看到現在不收新裝置。邀請碼只存在那支手機的鑰匙圈，不寫進任何檔案。一個網址一把 key。
 
-**網址只有一個**（`relay.yoga3dcity.workers.dev`），寫在兩個地方：iPhone 的 `CloudLink.relayAt` 和 Android 的 `CloudLink.RELAY`，`tests/android-cloud.test.js` 看兩邊一樣。商店版有中轉站和個人中轉站，沒有開發者的主機（`scripts/store-page.mjs`）。中轉站存什麼、留多久有改時，隱私權政策（中英文）、`PrivacyInfo.xcprivacy`、`docs/STORE_IOS.md`、`docs/STORE_ANDROID.md` 在同一個 PR 改（RULES 23；`tests/privacy-words.test.js`、`tests/remote-cloud-line.test.js` 會擋）。
+**網址只有一個**（`relay.yoga3dcity.workers.dev`），寫在三個地方：iPhone 的 `CloudLink.relayAt`、Android 的 `CloudLink.RELAY`、網頁的 `web-line.js`，`tests/android-cloud.test.js` 和 `tests/web-remote.test.js` 看都一樣。中轉站存什麼、留多久有改時，兩份隱私權政策（中英文）、`PrivacyInfo.xcprivacy`、`docs/STORE_IOS.md`、`docs/STORE_ANDROID.md` 在同一個 PR 改（RULES 23；`tests/privacy-words.test.js`、`tests/remote-cloud-line.test.js` 會擋）。
 
 在 Mac 上試，不用帳戶：開 MCPTunnelKit 的假 Cloudflare，模擬器的 App 加 `--self-test self-test.json --mute --relay 127.0.0.1:<port> --hold 60`。Android：`adb reverse tcp:<port> tcp:<port>`，啟動時加 `--ez selftest true --es relay 127.0.0.1:<port>`；中轉站要用同一個網址 `http://127.0.0.1:<port>`。
 
 ### 第一次設定
 
-1. 主機的 Mac：`python3 report-server/cloud_remote.py on`，再 `python3 report-server/cloud_remote.py pair`，會印出配對碼（10 分鐘內用一次）。
-2. iPhone：⋯ →「語音與 AI」→「AI 模式」選「雲端 AI」→ 同意 →「經過哪裡」選「自己的主機」→ 輸入配對碼。
-3. Codex 用下方的指令。Claude 或 ChatGPT 加一個自訂 connector：名稱填「Yoga 3D City」，網址在 App 同一區，按「複製網址」。網址是主機告訴 App 的，裡面沒有 key。有得選登入方式就選 OAuth。
-4. 登入頁會要登入碼：在 App 按「登入碼」，5 分鐘內輸入。在同一支手機上做也可以：先按登入碼、記下來，再切過去，App 到背景時碼還有效。ngrok 免費網址第一次會先出現一頁警告，按「Visit Site」。
+1. ⋯ →「語音與 AI」→「AI 模式」選「雲端 AI」→ 同意。用個人中轉站的話，再選「個人中轉站」，貼上網址和配對碼。
+2. Codex 用下方的指令。Claude 或 ChatGPT 加一個自訂 connector：名稱填「Yoga 3D City」，網址在 App 同一區，按「複製網址」。網址是中轉站告訴 App 的，裡面沒有 key。有得選登入方式就選 OAuth。
+3. 登入頁會要登入碼：在 App 按「登入碼」，5 分鐘內輸入。在同一支手機上做也可以：先按登入碼、記下來，再切過去，App 到背景時碼還有效。個人中轉站用 ngrok 免費網址時，第一次會先出現一頁警告，按「Visit Site」。
 
 | | 在哪裡加 |
 |---|---|
@@ -332,54 +334,53 @@ codex mcp add yoga2-cloud --url https://example.org/mcp --oauth-client-registrat
 
 - App 關掉開關：手機掛斷，AI 只會收到「手機現在連不到」。
 - App 按「全部登出、換 key」：所有 AI 都要重新登入，手機的密鑰也換掉。
-- 主機 `cloud_remote.py off`：這些網址全部變成 404，手機也連不進來。
+- 「刪掉這個連線」：見上面。
 
-### 怎麼保護（`report-server/cloud_remote.py`）
+### 怎麼保護（中轉站，MCPTunnelKit 的 `docs/SAFETY.md`）
 
 | 規則 | 內容 |
 |---|---|
 | 沒有密碼 | 登入要手機上的登入碼：5 分鐘、用一次、錯 5 次作廢。App 切到背景時還有效，因為在同一支手機上登入就得離開 App |
 | OAuth 2.1 | PKCE 只收 S256；存取權杖 1 小時，更新權杖 90 天、每次換新，舊的再用就整組作廢 |
-| 導回的網址 | Claude、ChatGPT 用官方公布的網址。Codex 只收 [本機回呼](https://www.rfc-editor.org/rfc/rfc8252.html#section-7.3) `http://127.0.0.1:埠號/callback`，一般登入在後面再加一段 12 字元的隨機路徑。主機核對註冊、登入和換取權杖的完整網址 |
-| 只有一個網址 | 只在 ngrok 固定網址上有，臨時的 Cloudflare 網址上是 404 |
-| 存什麼 | `~/.yoga2/cloud-remote.json`（只有自己讀得到），只有雜湊值。日誌只寫路徑，不寫後面帶的東西 |
+| 導回的網址 | Claude、ChatGPT 用官方公布的網址。Codex 只收 [本機回呼](https://www.rfc-editor.org/rfc/rfc8252.html#section-7.3) `http://127.0.0.1:埠號/callback`，一般登入在後面再加一段 12 字元的隨機路徑。中轉站核對註冊、登入和換取權杖的完整網址 |
+| 存什麼 | 只有雜湊值、名稱、時間和指令清單，90 天沒用就刪；不寫日誌 |
 | 手機 | 密鑰在鑰匙圈；只收 `POST /mcp`；開放的項目和 Wi-Fi 一樣 |
 
-主機看得到經過它的內容（指令、回答、相機畫面），不存也不記。它不懂指令：MCP 的回答都是手機的；手機不在時，AI 剛連上會問的那幾句用手機上一次的回答，做指令就說手機連不到。
+中轉站看得到經過它的內容（指令、回答、相機畫面），不存也不記。它不懂指令：MCP 的回答都是手機的；手機不在時，AI 剛連上會問的那幾句用手機上一次的回答，做指令就說手機連不到。
 
 登入的規則照官方文件：[Claude](https://claude.com/docs/connectors/building/authentication)、[ChatGPT](https://developers.openai.com/apps-sdk/build/auth)。ChatGPT 不接受固定的 key，所以兩邊都用 OAuth。
 
 ### Android 的線
 
-**Android**（2026-12-27 起，開發版和商店版是同一份程式）：和 iPhone 同一套規則。自己的主機只有開發版有：網址在 `src/debug/…/OwnHost.java`，商店版的那一份是空的。
+**Android**（2026-12-27 起，開發版和商店版是同一份程式）：和 iPhone 同一套規則。
 
-- `CloudLink.java`：三種走法各有開關和 key（放在不備份的資料夾）、斷了隔 1、2、5、10、30 秒再打、離開 App 就掛斷。`HostLine.java`：WebSocket，憑證一定要是對方的；安靜 25 秒就問一聲（中轉站用文字 `ping`），再 25 秒沒有回答就當斷了。
+- `CloudLink.java`：兩種走法各有開關和 key（放在不備份的資料夾）、斷了隔 1、2、5、10、30 秒再打、離開 App 就掛斷。`HostLine.java`：WebSocket，憑證一定要是對方的；安靜 25 秒就問一聲（文字 `ping`），再 25 秒沒有回答就當斷了。
 - 頁面 30 秒還沒做完：不回答，中轉站會告訴 AI「可能已經做了」。
 - 要等的事（配對）先回 `{"later":true}`，答案之後用號碼送給 `window.__yoga2Remote.later`：Android 的橋當場回答時，整個頁面會停住。
 - 雲端 AI 的問題用負的號碼，Wi-Fi 的用正的，回答不會送錯邊。
-- 測試時可以指到電腦上的主機：`adb reverse tcp:8791 tcp:8791`，啟動時加 `--ez selftest true --es cloudHost 127.0.0.1:8791`。這時用另一把 key，真的 key 不會送過去。
+- 測試時指到電腦上的中轉站，用的是另一把 key，真的 key 不會送過去。
 
 試過（2026-12-27，Pixel 7，開發版，中轉站是 MCPTunnelKit 的 `self/home.mjs`，開在 Mac 上）：自己拿到 key、登入碼、AI 登入、`get_state`、上課和暫停、安靜 70 秒還連著、中轉站重開後自己接回、離開畫面和關掉時 AI 聽到原因、「刪掉這個連線」後 AI 要重新登入。沒有試過：真的 Cloudflare、商店版。個人中轉站（0.20.130，Pixel 7 英文、OnePlus 中文）：每一種貼錯的說明、配對、AI 登入、關掉再打開、刪掉；選單在 Pixel 7 直的橫的都看過。沒有試過經過 ngrok 的真網址。
 
-## 網頁版：WebMCP 和經過主機
+## 網頁版：WebMCP 和雲端 AI
 
-ChengYeh，2026-12-27（#2784）：「用 WebMCP」「iPhone web 怎麼辦」「做經過你的主機轉」「WebMCP/跟主機都給選」。
+ChengYeh，2026-12-27（#2784）：「用 WebMCP」「iPhone web 怎麼辦」「做經過你的主機轉」「WebMCP/跟主機都給選」。後來主機那條改成雲端中轉站（「所以整个 UI 上面就是云端中转站跟个人中转站」，#2898）。
 
-選單「AI 模式」三選一：這台裝置上的 AI、這個瀏覽器裡的 AI（WebMCP）、雲端 AI（經過主機）。指令、同意畫面、相機和麥克風、AI 圖示、「外部 AI 正在看相機」的標示，都是 App 用的那一份。
+選單「AI 模式」三選一：這台裝置上的 AI、這個瀏覽器裡的 AI（WebMCP）、雲端 AI（經過雲端中轉站）。指令、同意畫面、相機和麥克風、AI 圖示、「外部 AI 正在看相機」的標示，都是 App 用的那一份。
 
-| | WebMCP | 經過主機 |
+| | WebMCP | 雲端 AI |
 |---|---|---|
 | 誰連得進來 | 這個瀏覽器裡的 AI；你裝的擴充功能也可能用得到 | 用登入碼放進來的 Claude、ChatGPT、Codex |
-| 資料經過誰 | 那個 AI 和它的公司 | 先經過 ngrok 和開發者的主機，再到那個 AI 和它的公司。主機只在記憶體轉，不存、不記 |
-| 哪裡能用 | 有 WebMCP 的瀏覽器：現在只有 Chrome 在試用 | 有新一點瀏覽器的都可以，iPhone 也可以；只給配對過的一個瀏覽器 |
-| 不能用時 | 開關是灰的，寫：這個瀏覽器沒有 WebMCP（iPhone 另外寫） | 開關是灰的，寫：主機還沒有開給網頁版，或現在連不到主機 |
+| 資料經過誰 | 那個 AI 和它的公司 | 先經過開發者在 Cloudflare 的中轉站，再到那個 AI 和它的公司。中轉站不存內容、不記 |
+| 哪裡能用 | 有 WebMCP 的瀏覽器：現在只有 Chrome 在試用 | 有新一點瀏覽器的都可以，iPhone 也可以；不用配對，每個瀏覽器自己拿一把 key |
+| 不能用時 | 開關是灰的，寫：這個瀏覽器沒有 WebMCP（iPhone 另外寫） | 打開後寫原因：連不到中轉站，或現在不收新的連線 |
 | 關掉 | 按開關，指令馬上從瀏覽器拿掉 | 按開關，馬上掛斷 |
 
 - **開關只到這個分頁關掉為止**（App 是一直記住）。換課程會重新載入頁面，那時自己接回去，不用再同意。關掉的分頁重新打開、複製分頁、整個瀏覽器還原，都是關著，要開就再問一次同意（`devices/platform/tab-visit.js`）。
 - **換一種**：先關掉原來的，相機和麥克風也關，再出現新的那一種的同意畫面。按「取消」就兩種都關著。
 - **AI 圖示**：第一次按，或上次用的那一種現在不能用，就打開選單讓人選；不然出現上次那一種的同意畫面。
-- **主機那一種只有網頁在畫面上時連得到**，切到別的分頁就掛斷，回來自己再連。WebMCP 不會斷，但是網頁在背景時相機關著、課停著：看 `get_state` 的 `window_hidden`。
-- 沒有選雲端 AI 的人，網頁不會去問主機。
+- **雲端 AI 只有網頁在畫面上時連得到**，切到別的分頁就掛斷，回來自己再連。WebMCP 不會斷，但是網頁在背景時相機關著、課停著：看 `get_state` 的 `window_hidden`。
+- 沒有選雲端 AI、沒有同意的人，網頁不會連中轉站。
 - 網頁版不提供「從網址下載教練」，和商店版一樣。
 
 ### WebMCP
@@ -395,38 +396,30 @@ ChengYeh，2026-12-27（#2784）：「用 WebMCP」「iPhone web 怎麼辦」「
 
 **試用已經加入**（ChengYeh 2026-12-27 登記）：網址 `https://wangchengyeh.github.io`，**2027-05-25 到期**。試用碼放在 `src/devices/platform/web-mcp-token.js`，只有這一個地方；它本來就公開在網頁裡，不是秘密。到期前要由 ChengYeh 到 [Chrome 的 origin trials](https://developer.chrome.com/origintrials) 更新（要登入 Google、同意條款），再把新的碼放進去。過期後，只有自己打開 `chrome://flags/#enable-webmcp-testing` 的 Chrome 能用。
 
-### 經過主機
+### 雲端 AI（經過中轉站）
 
 ```
-Claude / ChatGPT / Codex ──https /web/mcp（OAuth）──▶ 主機（WebRemote）◀──WebSocket /api/remote/web（網頁主動連出）── 網頁
+Claude / ChatGPT / Codex ──https /mcp（OAuth）──▶ 雲端中轉站 ◀──WebSocket /api/remote/web（網頁主動連出）── 網頁
 ```
 
-和手機那條同一套程式，但是分開的一份：自己的開關、配對、key、登入和網址。手機照舊，兩邊可以同時連著。在 Claude 或 ChatGPT 裡是另一個連接器，名稱「Yoga 3D City 網頁版」。
-
-1. 主機要是新版的 `cloud_remote.py`，並且重開過。
-2. 主機的 Mac：`python3 report-server/cloud_remote.py web-on`，再 `web-pair`，會印出配對碼（10 分鐘內用一次）。
-3. 網頁：⋯ →「語音與 AI」→「AI 模式」選「雲端 AI」→ 同意→ 輸入配對碼。
-4. 加連接器、輸入登入碼，和 [App 一樣](#第一次設定)。
-5. 不要了：`web-off`，全部切斷（連著的網頁最多半分鐘）。
+和手機那條同一個中轉站、同一個網址，但是網頁有自己的 key 和登入：登入碼是哪裡顯示的，AI 就操作哪裡。手機和網頁可以同時連著。打開的方法和 [App 一樣](#第一次設定)，不用配對。
 
 | 怎麼保護 | 內容 |
 |---|---|
-| 別的網站 | 網頁那幾個位置只收 `Origin` 是 `https://wangchengyeh.github.io` 的，別的 403。這只擋得住瀏覽器裡的網頁，擋不住自己寫的程式，所以真正的門是 key |
-| key 怎麼送 | 瀏覽器的 WebSocket 不能帶 `Authorization`，所以 key 是連上後的第一句話，不放在網址，不會進日誌。沒有對的 key：10 秒、512 個位元組，然後掛斷；一個來源最多同時 4 條 |
+| 別的網站 | 中轉站只收 `Origin` 是 `https://wangchengyeh.github.io` 的網頁，別的 403。這只擋得住瀏覽器裡的網頁，擋不住自己寫的程式，所以真正的門是 key |
+| key 怎麼送 | 瀏覽器的 WebSocket 不能帶 `Authorization`，所以 key 是連上後的第一句話。網址裡只有裝置的編號 |
 | key 放在哪 | 瀏覽器的 `localStorage`。同一個網址（`wangchengyeh.github.io`）下別的網頁也讀得到，瀏覽器沒有辦法像鑰匙圈那樣收 |
-| key 被拿走會怎樣 | 進不了手機那條，看不到別人的相機。能做的：佔走這條線（原來的網頁會關掉，寫「另一個分頁接手了」），或拿登入碼讓自己的 AI 登入，之後你的網頁連上時那個 AI 也用得到；選單會寫誰登入過。相機仍然要你自己按、再同意 |
-| key 怎麼結束 | 30 天沒用就作廢；在別的瀏覽器配對，舊的作廢；「全部登出、換 key」把 key 和登入一起換掉 |
-| 誰登入到哪裡 | 登入的要求裡寫著給哪個網址（RFC 8707），網頁的登入碼只放進網頁，手機的只放進手機 |
-| 主機存什麼 | `~/.yoga2/web-remote.json`，只有雜湊值和上次使用的時間。日誌只寫路徑 |
-| 網頁連去哪 | 主機的固定網址寫在程式裡，不從檔案讀。別的網址上的網頁不連；這台電腦上的網頁只連 `?cloud-host=127.0.0.1:<埠>` 指定的測試主機 |
+| key 被拿走會怎樣 | 佔走這條線（原來的網頁會關掉，寫「另一個分頁接手了」），或拿登入碼讓自己的 AI 登入，之後你的網頁連上時那個 AI 也用得到；選單會寫誰登入過。相機仍然要你自己按、再同意 |
+| key 怎麼結束 | 90 天沒用就作廢；「全部登出、換 key」把 key 和登入一起換掉；「刪掉這個連線」全部刪掉 |
+| 網頁連去哪 | 中轉站的網址寫在程式裡，不從檔案讀。別的網址上的網頁不連；這台電腦上的網頁只連 `?relay=127.0.0.1:<埠>` 指定的測試中轉站 |
 
-**ngrok 的免費網址不會擋**（2026-12-27 用正式網站和主機試過）：網頁的 WebSocket 連得上，從配對、OAuth 登入到 `/web/mcp` 的 `get_state` 全程通，關掉就斷；同一個登入拿去手機的 `/mcp` 是 401。一般的要求照樣要帶 `ngrok-skip-browser-warning`。真的 Claude、ChatGPT 和 iPhone 的 Safari 還沒有試過。
+主機裡還留著舊的那一段（`report-server/cloud_remote.py`、`/mcp`、`/api/remote/web`），App 和網頁都不再用它。
 
 ## 測試
 
-網頁版：`tests/web-remote.test.js`（兩種 WebMCP 的寫法、同意、換一種、線、主機沒有這條時怎麼說）、`report-server/test_cloud_remote.py`（`WebRemoteTests`）。
+網頁版：`tests/web-remote.test.js`（兩種 WebMCP 的寫法、同意、換一種、線、拿 key、刪掉、中轉站不收時怎麼說）。
 
-雲端的部分：`report-server/test_cloud_remote.py`（關著、配對、登入碼、導回網址、權杖、手機不在、換 key、日誌）、`tests/remote.test.js`、`tests/remote-native.test.js`。手機到主機那一段在模擬器跑：App 用 `--self-test self-test.json --mute --cloud-host 127.0.0.1:<埠> --cloud-pair <配對碼> --hold <秒>` 開，連這台 Mac 上只給測試用的主機。
+雲端的部分：`tests/remote.test.js`、`tests/remote-native.test.js`、`tests/remote-cloud-line.test.js`、`tests/android-relay.test.js`；中轉站自己的測試在 MCPTunnelKit。手機到中轉站那一段：App 用 `--self-test self-test.json --mute --relay 127.0.0.1:<埠> --hold <秒>` 開（模擬器），或 `--relay-trial` 走真的中轉站（自己用的版本，手機也可以）。
 
 `tests/remote.test.js`（指令、說明、REST、兩代 MCP、開關）、`tests/remote-native.test.js`（在 Mac 上把 `RemoteGuard.swift` 編起來跑）。收發本身由 iPhone App 的自我測試走一遍（`ios/test.sh`，`--remote` 只跑這一項）：關著沒有回應、打開後沒有 key 被拒絕、有 key 能做、再關掉又沒有回應。模擬器裡用 127.0.0.1 當它的 Wi-Fi（Mac 的防火牆會擋住從 Wi-Fi 位址進來的），所以真的 Wi-Fi 那一段只有手機上試得到。
 

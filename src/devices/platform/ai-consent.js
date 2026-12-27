@@ -3,7 +3,7 @@
 // so a page that did not ask cannot open it, and whoever had it on before these words starts with it off.
 import { el } from '../display/dom.js?v=0.20.132';
 export const AGREED = 'agreed-2'; // another number when the words change in meaning: then everybody is asked again
-/** way: on the web page, 'webmcp' or 'host' (issue 2784), in the apps 'relay' or 'own' (issue 2808): the words of that way are shown too. → Promise<boolean>. */
+/** way: 'relay' or 'own' (issue 2808), and on the web page 'webmcp' (issue 2784): the words of that way are shown too. → Promise<boolean>. */
 export function askConsent(document, way = '') {
   const box = el(document, 'ai-consent'), yes = el(document, 'ai-consent-yes'), no = el(document, 'ai-consent-no'); if (!box || !yes || !no) return Promise.resolve(false);
   if (box.dataset) box.dataset.way = way; // '' again for a way without words of its own

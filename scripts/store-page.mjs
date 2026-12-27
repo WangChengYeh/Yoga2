@@ -1,9 +1,9 @@
-// node scripts/store-page.mjs <index.html>: the page inside an app that goes to a store. What is only for the owner's own phone goes out of it (issue 2387): the way through
-// their host, for an AI in the cloud (docs/REMOTE.md). The way through the relay, for everybody (issue 2808), stays. The app beside it is built without that line too (ios/package.sh, android/app/src/release).
+// node scripts/store-page.mjs <index.html>: the page inside an app that goes to a store. What only the web page has goes out of it (issue 2387): WebMCP and its words
+// (docs/REMOTE.md). An AI in the cloud, through the relay or one's own (issue 2808), stays.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-export const OWN = [['label', 'cloud-way-host-row'], ['section', 'cloud-pairing'], ['p', 'cloud-note-web'], ['label', 'ai-row-webmcp'], ['section', 'webmcp-control'], ['section', 'ai-consent-web']];
+export const OWN = [['p', 'cloud-note-web'], ['label', 'ai-row-webmcp'], ['section', 'webmcp-control'], ['section', 'ai-consent-web']];
 /** Is the relay open? true together with its address in CloudLink.swift and the policies (tests/remote-cloud-line.test.js): till then its part goes out as well. */
 export const RELAY = true;
 export function storePage(html, relay = RELAY) {

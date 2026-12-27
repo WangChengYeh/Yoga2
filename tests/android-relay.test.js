@@ -4,5 +4,5 @@ import assert from 'node:assert/strict';
 import { cloudJavaTest, noAndroidJson as skip } from './helpers/java.js';
 
 test('issue 2808: Android and the relay: a key by itself, nothing done twice or too late, a reason instead of 503, taken over once and not fought for, deleted whole', { skip }, t => {
-  const said = cloudJavaTest(t, 'CloudLink', 'release', 'HostLine'); if (said !== null) assert.equal(said, 'ok');
+  const said = cloudJavaTest(t, 'CloudLink', 'HostLine'); if (said !== null) assert.equal(said, 'ok');
 });

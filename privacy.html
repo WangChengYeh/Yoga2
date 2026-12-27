@@ -46,7 +46,6 @@ h1{font-size:1.6rem}h2{font-size:1.15rem;margin-top:2rem}table{border-collapse:c
 <li><b>雲端中轉站</b>（經過我們）：資料加密送到開發者在 Cloudflare 的中轉站（relay），馬上轉給你用登入碼放進來的 AI，和做那個 AI 的公司。中轉站會存：你的裝置在中轉站的編號和種類（iPhone 或 Android）、連線 key 和登入的雜湊值、登入進來的 AI 的名稱和時間，和這個 App 的指令清單；90 天沒用就刪掉。你的網路位址只存雜湊值，用來限制次數，約兩小時刪掉。相機畫面、你說的話、姿勢和上課紀錄只是經過，不存，也不寫進紀錄。要馬上刪，按選單裡雲端 AI 下面的「刪掉這個連線」；連得到中轉站才刪得掉，沒刪成時選單會寫。刪掉之後，Cloudflare 用來還原的備份可能再留最多 30 天，我們不會拿來用。</li>
 <li><b>個人中轉站</b>（在你自己的電腦上）：資料送到你自己填的網址，不經過我們。架那個網址的人看得到這些資料，所以只填你自己電腦上看到的網址。</li>
 </ul>
-<p>測試版另外有一條經過開發者主機的路，只給開發者自己配對過的手機用；商店版沒有那一條。</p>
 <h2>裝置上的資料</h2>
 <p>練習設定（例如聲音、相機的開關）、下載的 AI 模型，以及你自己匯入的教練 GLB 和課程包，存在你的裝置上。刪除 iPhone 或 Android 的 App 就會一併刪除。Windows 移除 App 後，AI 模型的資料夾（<code>%LOCALAPPDATA%\Yoga2</code>）可能還在，要自己刪；Mac 把 App 丟到垃圾桶後，AI 模型和設定還留在 <code>~/Library/Containers/io.github.wangchengyeh.yoga2.mac</code>，要自己刪那個資料夾。注意：「回報問題」的螢幕照會拍到畫面上的教練，包括你自己匯入的。</p>
 
@@ -96,7 +95,6 @@ h1{font-size:1.6rem}h2{font-size:1.15rem;margin-top:2rem}table{border-collapse:c
 <li><b>Cloud relay</b> (through us): the information goes, encrypted, to the developer’s relay on Cloudflare, which passes it at once to the AI you let in with the sign-in code, and to the company behind that AI. The relay stores: a number for your device at the relay and its kind (iPhone or Android), hashes of the connection key and of the sign-ins, the name of each AI that signed in and when, and the app’s list of commands; all of it is deleted after 90 days without use. Your network address is stored only as a hash, to limit how often things are sent, and is deleted after about two hours. The camera image, what you say, your poses and your lesson records only pass through: they are not stored and not logged. To delete what is stored at once, press “Delete this connection” (刪掉這個連線) under Cloud AI in the menu; it needs the relay to be reachable, and the menu says so if it was not done. After that, Cloudflare’s backups for restoring may hold it for up to 30 more days; we do not use them.</li>
 <li><b>Personal relay</b> (on your own computer): the information goes to the address you typed in, not through us. Whoever runs that address can see it, so type in only an address shown on your own computer.</li>
 </ul>
-<p>The test versions also have a way through the developer's own host, for the developer's own paired phone only; the store versions do not have that one.</p>
 <h2>On your device</h2>
 <p>Settings (such as sound and camera on or off), the downloaded AI model, and the coach GLB files and course packs you imported stay on your device. On iPhone and Android they are removed with the app. On Windows the AI model's folder (<code>%LOCALAPPDATA%\Yoga2</code>) may stay after the app is removed: delete it yourself. On the Mac, after the app is put in the Trash, the AI model and settings stay in <code>~/Library/Containers/io.github.wangchengyeh.yoga2.mac</code>: delete that folder yourself. Note: the screen picture sent with “Report a problem” shows the coach on screen, including one you imported.</p>
 
