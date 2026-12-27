@@ -284,6 +284,23 @@ Claude / ChatGPT / Codex ──https /mcp（OAuth）──▶ 主機（report-se
 
 手機不用在 Wi-Fi，行動網路也可以。只給主機的主人自己用：要先配對，而且 App Store 和 Google Play 版看不到這個開關（TestFlight 和兩邊的開發版才有）。
 
+### 經過哪裡：雲端中轉站，或自己的主機（#2808）
+
+選單「經過哪裡」選一種，換的時候會先關掉原來的。各有自己的網址、開關和 key，key 不會送到另一個網址。
+
+| | 雲端中轉站（`relay`） | 自己的主機（`host`） |
+|---|---|---|
+| 誰能用 | 每個人 | 只有主機的主人；送審版沒有 |
+| 要準備什麼 | 沒有。按同意就拿到這支手機自己的 key（`POST /api/remote/enrol`） | 配對碼，在 Mac 上產生 |
+| 資料經過 | 開發者在 Cloudflare 的中轉站 | 開發者的 Mac（ngrok） |
+| 刪掉 | 選單「刪掉這個連線」：中轉站上這支手機的東西全部刪掉 | 「全部登出、換 key」 |
+
+中轉站的程式在 [MCPTunnelKit](https://github.com/WangChengYeh/MCPTunnelKit)（`relay/`，協定在它的 `docs/PROTOCOL.md`）。它只存 key 和登入的雜湊值、裝置的種類（iPhone）、登入的 AI 名稱、時間，和 App 的指令清單；不存經過的內容。90 天沒用就刪掉。
+
+**現在沒有打開**：`CloudLink.base` 裡中轉站的網址是空的，所以任何版本的選單都沒有這一種。填上網址時，隱私權政策（中英文）、`docs/STORE_IOS.md`、`docs/STORE_ANDROID.md` 的隱私答案和審查備註要在同一個 PR 改（RULES 23；`tests/remote-cloud-line.test.js` 會擋）。
+
+在 Mac 上試，不用帳戶：開 MCPTunnelKit 的假 Cloudflare，模擬器的 App 加 `--self-test self-test.json --mute --relay 127.0.0.1:<port> --hold 60`。
+
 ### 第一次設定
 
 1. 主機的 Mac：`python3 report-server/cloud_remote.py on`，再 `python3 report-server/cloud_remote.py pair`，會印出配對碼（10 分鐘內用一次）。

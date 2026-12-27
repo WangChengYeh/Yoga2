@@ -36,8 +36,8 @@ test('issue 2271: the iPhone\'s server: off until asked, the rules before the pa
 
 test('issue 2297: the iPhone\'s line to the host: encrypted, off until asked, not in an App Store install, MCP only, the key in the keychain and in no log', () => {
   const link = read('ios/Yoga2/CloudLink.swift'), server = read('ios/Yoga2/RemoteServer.swift');
-  assert.match(link, /return "s:\/\/clad-unreached-thrill\.ngrok-free\.dev"/, 'https and wss'); assert.match(link, /#if targetEnvironment\(simulator\)\s*if let at = CommandLine\.arguments\.firstIndex\(of: "--cloud-host"\)[^\n]*\n\s*#endif/, 'another host only in the simulator');
-  assert.match(link, /static let offered = takesTestArguments/); assert.match(link, /guard Self\.offered else \{ return done\(\["offered": false\]\) \}/); assert.match(link, /UserDefaults\.standard\.bool\(forKey: Self\.wish\)/);
+  assert.match(link, /return way == \.relay \? "[^"]*" : "s:\/\/clad-unreached-thrill\.ngrok-free\.dev"/, 'https and wss'); assert.match(link, /#if targetEnvironment\(simulator\)\s*if let at = CommandLine\.arguments\.firstIndex\(of: way == \.relay \? "--relay" : "--cloud-host"\)[^\n]*\n\s*#endif/, 'another host only in the simulator');
+  assert.match(link, /#if !NO_LINE\s+if takesTestArguments \{ out\.append\(\.host\) \}/); assert.match(link, /guard Self\.offered else \{ return done\(\["offered": false\]\) \}/); assert.match(link, /UserDefaults\.standard\.bool\(forKey: wish\)/);
   assert.match(link, /guard said\["path"\] as\? String == "\/mcp", said\["method"\] as\? String == "POST"/); assert.match(link, /kSecAttrAccessibleWhenUnlockedThisDeviceOnly/); assert.doesNotMatch(link, /\bprint\(|NSLog|os_log|Logger\(/);
   assert.match(server, /didEnterBackgroundNotification[^\n]*self\?\.cloud\.back\(\)/); assert.match(server, /guard message\.frameInfo\.isMainFrame[\s\S]{0,260}cloud\.ask\(what/, 'the page alone may ask');
   const host = read('src/flow/remote.js'); assert.match(host, /setupCloudSwitch\(\{ document, win: window, before, onRuntime, /);
@@ -45,5 +45,5 @@ test('issue 2297: the iPhone\'s line to the host: encrypted, off until asked, no
 
 test('issue 2297: a phone whose keychain cannot be read now is not asked to pair again: another pairing would put the old one, and the AI, out', () => {
   const link = readFileSync('ios/Yoga2/CloudLink.swift', 'utf8');
-  assert.match(link, /unread = got == errSecInteractionNotAllowed/, 'the locked phone, and no other answer'); assert.match(link, /"paired": CloudKey\.current != nil \|\| CloudKey\.unread/); assert.match(link, /if CloudKey\.unread \{ out\["problem"\] = "[^"]*不用重新配對/);
+  assert.match(link, /unread = got == errSecInteractionNotAllowed/, 'the locked phone, and no other answer'); assert.match(link, /"paired": key\.current != nil \|\| key\.unread/); assert.match(link, /if key\.unread \{ out\["problem"\] = "[^"]*不用重新配對/);
 });
