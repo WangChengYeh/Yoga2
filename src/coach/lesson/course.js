@@ -50,7 +50,7 @@ export function pageChoice(search, count = LESSONS.length) {
   return { fresh, lesson: fresh && Number.isInteger(n) && n >= 1 && n <= count ? n - 1 : null };
 }
 export function begunURL(href) { const url = new URL(href); url.searchParams.delete('lesson'); url.searchParams.set(BEGUN, '1'); return url.href; }
-/** The page anew in the other language (issue 2862): the lesson she is in is started again there, not the course from its beginning. */
+/** The page anew in the other language (issue 2865): the lesson she is in is started again there, not the course from its beginning. */
 export function lessonURL(href, index) { const url = new URL(href); url.searchParams.delete(BEGUN); url.searchParams.set('lesson', String(index + 1)); return url.href; }
 /** The address of a course chosen now, from this one; null: the first course. */
 export function courseURL(href, course = null) { const url = new URL(href); for (const k of ['course', 'lesson', BEGUN]) url.searchParams.delete(k); if (course) url.searchParams.set('course', course); return url.href; }
