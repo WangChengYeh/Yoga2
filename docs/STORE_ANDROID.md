@@ -97,39 +97,97 @@
 5. 新的個人帳號：Google 要求先做封閉測試（12 位測試者、連續 14 天）才能申請正式發布。
 6. 手機截圖：5 張（`store/android/screenshots/`，1080×1920，0.20.115 開發版，真手機 Pixel 7），教練外觀再改時用 `scripts/android-store-shots.mjs` 重截。
 
-## 四、商店頁面的文字（草稿）
+## 四、商店頁面的文字：照著貼
 
-- **名稱**（30 字內）：Yoga 3D City（人，2026-12-24：「Yoga 3D city」）
-- **手機桌面圖示下的字**：一樣是 Yoga 3D City；網頁標題、README、隱私權政策、各 App 視窗也都用這個名字
-- **副標**：一個身心靈放鬆的地方
-- **主視覺圖最後一行**：相機看姿勢，用說的就能操作
-- **簡短說明**（80 字內）：跟著 3D 教練練瑜伽；相機看姿勢，AI 教練回答問題，用說的就能操作。
+這次就送中文和英文兩種（人，2026-12-27：「兩家都送中英版」）。下面每一格都是定稿，按框框右上角的複製就能貼。長度上限在每一格的標題；`tests/store-texts.test.js` 會量，超過就不過。
+
+照這個順序做：
+
+1. 等 Agent 1 說版本定了，上傳那一版 GitHub Release 的 AAB 到封閉測試。版號：Agent 1 定版後填在這裡。
+2. 主要商店資訊：看預設語言是哪一個。是中文（繁體）就先貼「中文頁」；再在同一頁的「管理翻譯」加 **英文（美國）– en-US**，貼「英文頁」。預設是英文就反過來。
+3. 圖：兩種語言用同一個圖示；主視覺圖和五張截圖各用自己語言的（見五）。沒放英文的圖，Google 會拿預設語言的來用。
+4. 版本資訊：貼「版本說明」那一格，兩種語言在同一格裡。
+5. 表單照下面「健康應用程式聲明」和「資料安全表單」填。加英文不用改答案，收集的資料一樣。
+6. 聯絡信箱你自己填；分類是健康與健身。
+7. 看過一次，按送出審查。
+
+- **名稱**兩種語言都是 **Yoga 3D City**（人，2026-12-24：「Yoga 3D city」），30 字內。手機桌面圖示下的字、網頁標題、README、隱私權政策、各 App 視窗也都用這個名字。
 - **主圖和簡短說明不寫「都在手機上處理」**：使用者可以打開「讓 AI 操作」，相機畫面和對話就會給他連上的 AI。那兩處放不下這個例外，所以只寫 App 做什麼；完整說明有寫。
-- **完整說明**：
 
-  Yoga 3D City：一個身心靈放鬆的地方。一座在手機裡的 3D 小鎮，3D 教練帶你逛關卡、練瑜伽。
+### 中文頁（中文，繁體）
 
-  ・3D 教練示範每一個動作，可以轉視角、放大、放慢。
-  ・打開相機，App 在手機上看你的姿勢並提醒你調整。
-  ・用說的就能操作：「暫停」「慢一點」「下一個」。
-  ・手機上的 AI 回答課程問題，不需要帳號。
+**簡短說明**（80 字元內）
 
-  隱私：相機畫面和 AI 對話在你的手機上處理，不上傳、不儲存。例外有兩個：下面你自己按的回報；還有「讓 AI 操作」，預設關著，你自己打開並同意後，相機畫面、你說的話和姿勢會給你連上的 AI。語音在支援的手機上辨識，不支援時用手機系統的語音服務。沒有帳號、沒有廣告、不追蹤。只有你自己按的兩個按鈕會把資料送給開發者的主機，再公開放到 GitHub：「回報問題」送除錯資料（相機開過的話，有最近約兩分鐘的身體關節位置，不是影像）、你寫的一行說明和一張 App 畫面；「回報這句」（按兩次）只送 AI 的那一句回答，你說的話不送。App 用到的 Google ML Kit 會自己把手機型號、App 版本、識別碼和使用統計送給 Google；Google 列出的項目裡沒有相機畫面和對話。
+```text
+跟著 3D 教練練瑜伽；相機看姿勢，AI 教練回答問題，用說的就能操作。
+```
 
-  有系統內建 AI（Gemini Nano）的手機直接用；其他手機在 App 裡問過你才下載 AI 模型（依手機約 2.6 到 3.5 GB，建議用 Wi-Fi）；不下載也能練習。
+**完整說明**（4000 字元內）
 
-  需要 Android 12 以上。本 App 提供一般運動資訊，不是醫療建議，也不是醫療器材，不診斷、治療、治癒或預防任何疾病。身體不適請停止，並請教專業人員。
+```text
+Yoga 3D City：一個身心靈放鬆的地方。一座在手機裡的 3D 小鎮，3D 教練帶你逛關卡、練瑜伽。
 
-- **English short**: Practise yoga with a 3D coach. The camera checks your pose, an AI coach answers questions, and you control it by voice.
-- **分類**：健康與健身。**聯絡信箱**：帳號持有人填。
+・3D 教練示範每一個動作，可以轉視角、放大、放慢。
+・打開相機，App 在手機上看你的姿勢並提醒你調整。
+・用說的就能操作：「暫停」「慢一點」「下一個動作」。
+・手機上的 AI 回答課程問題，不需要帳號。
+・中文和 English 都可以選：在 ⋯ 選單最上面換，教練說的話、口令和 AI 一起換。
 
-### 英文版要補的（第二版才送）
+隱私：相機畫面和 AI 對話在你的手機上處理，不上傳、不儲存。例外有兩個：下面你自己按的回報；還有「讓 AI 操作」，預設關著，你自己打開並同意後，相機畫面、你說的話和姿勢會給你連上的 AI。語音在支援的手機上辨識，不支援時用手機系統的語音服務。沒有帳號、沒有廣告、不追蹤。只有你自己按的兩個按鈕會把資料送給開發者的主機，再公開放到 GitHub：「回報問題」送除錯資料（相機開過的話，有最近約兩分鐘的身體關節位置，不是影像）、你寫的一行說明和一張 App 畫面；「回報這句」（按兩次）只送 AI 的那一句回答，你說的話不送。App 用到的 Google ML Kit 會自己把手機型號、App 版本、識別碼和使用統計送給 Google；Google 列出的項目裡沒有相機畫面和對話。
 
-Play Console 的商店資訊要加「英文（美國）」，由人按：簡短說明用上面的 English short；完整說明用 [STORE_IOS.md](STORE_IOS.md) 的英文說明，再加下面兩段；主視覺圖最後一行改成「The camera checks your pose. Control it by voice.」；五張截圖用英文重拍。資料安全表單和健康聲明不用改。
+有系統內建 AI（Gemini Nano）的手機直接用；其他手機在 App 裡問過你才下載 AI 模型（依手機約 2.6 到 3.5 GB，建議用 Wi-Fi）；不下載也能練習。
 
-  Privacy: the camera picture and the AI chat are handled on your phone, not uploaded and not stored. Two exceptions: a report you send yourself, and “Let an AI operate the app”, which is off by default. Once you turn it on and agree, the AI you connect gets the camera picture, what you say and your poses. Speech is recognised on phones that support it; otherwise your phone’s own speech service is used. No account, no ads, no tracking. Only two buttons, which you tap yourself, send data to the developer’s server, and it is then public on GitHub: “Report a problem” sends the debug data (if the camera was on, about the last two minutes of joint positions, not pictures), the line you wrote and one picture of the app; “Report this” (tapped twice) sends only that one answer of the AI, never what you said. Google ML Kit, which the app uses, sends the phone model, the app version, identifiers and usage statistics to Google by itself; the camera picture and the chat are not among what Google lists.
+需要 Android 12 以上。本 App 提供一般運動資訊，不是醫療建議，也不是醫療器材，不診斷、治療、治癒或預防任何疾病。身體不適請停止，並請教專業人員。
+```
 
-  Phones with a built-in AI (Gemini Nano) use it. Others download a model only after asking you (about 2.6 to 3.5 GB, Wi-Fi recommended); you can practise without it. Android 12 or later. This app gives general exercise information. It is not medical advice and not a medical device, and it does not diagnose, treat, cure or prevent any disease. If you feel unwell, stop and ask a professional.
+### 英文頁（英文，美國）
+
+**簡短說明**（80 字元內）
+
+```text
+Yoga with a 3D coach: the camera checks your pose, and your voice runs the app.
+```
+
+**完整說明**（4000 字元內）
+
+```text
+Yoga 3D City: a place to unwind, body and mind. A 3D town on your phone, where a 3D coach walks you through the levels and teaches you yoga.
+
+• The 3D coach shows you every pose. Turn the view, zoom in, slow it down.
+• Turn on the camera, and the app looks at your pose on your phone and helps you adjust.
+• Just say it: “pause”, “slow down”, “next pose”.
+• An AI on your phone answers questions about the class. No account needed.
+• Choose English or 中文 at the top of the ⋯ menu. What the coach says, what you say and the AI all change with it.
+
+Privacy: the camera picture and your chat with the AI are handled on your phone, not uploaded and not stored. There are two exceptions: the reports below, which you send yourself; and “Let an AI operate the app”, which is off by default. Once you turn it on and agree, the camera picture, what you say and your poses go to the AI you connect. Speech is recognized on phones that support it; otherwise your phone’s own speech service is used. No account, no ads, no tracking. Only two buttons, which you tap yourself, send data to the developer’s server, which then makes it public on GitHub: “Report a problem” sends the debug data (if the camera was on, your body’s joint positions of about the last two minutes, not pictures), the line you wrote and one picture of the app; “Report this answer” (tapped twice) sends only that one answer of the AI, never what you said. Google ML Kit, which the app uses, sends the phone model, the app version, identifiers and usage statistics to Google by itself; the camera picture and the chat are not among what Google lists.
+
+Phones with a built-in AI (Gemini Nano) use it. Others download a model only after the app has asked you (about 2.6 to 3.5 GB depending on the phone, Wi-Fi recommended). You can practice without it.
+
+Android 12 or later. This app gives general exercise information. It is not medical advice and not a medical device, and it does not diagnose, treat, cure or prevent any disease. If you feel unwell, stop and ask a professional.
+```
+
+### 版本說明
+
+**第一次測試版，每種語言**（500 字元內）
+
+```text
+<zh-TW>
+第一次測試版。
+・跟著 3D 教練練瑜伽，相機在手機上看你的姿勢。
+・逛 3D 小鎮的十四關，有十關有表演。
+・用說的就能操作，手機上的 AI 回答課程問題。
+・中文和 English 都可以選：⋯ 選單最上面。
+有問題請在 ⋯ 選單按「回報問題」。
+</zh-TW>
+<en-US>
+First test version.
+• Do yoga with a 3D coach; the camera checks your pose on your phone.
+• Visit the 14 levels of a 3D town. Ten of them have a show.
+• Run it by voice, and ask the AI on your phone about the class.
+• English or 中文: top of the ⋯ menu.
+Found a problem? Tap “Report a problem” in the ⋯ menu.
+</en-US>
+```
 
 ### 健康應用程式聲明怎麼填
 
@@ -195,7 +253,9 @@ App 版沒有造型、建築、寵物的上傳（`src/flow/custom.js`，#1566）
 | 檔案 | 用途 |
 |---|---|
 | `store/android/icon-512.png` | 商店圖示 512×512（由 `icon.svg` 轉出，和 App 圖示同一片葉子） |
-| `store/android/feature-1024x500.png` | 主視覺圖 1024×500（由 `feature.svg` 轉出） |
+| `store/android/feature-1024x500.png` | 主視覺圖 1024×500，中文頁用（由 `feature.svg` 轉出） |
+| `store/android/feature-en-1024x500.png` | 主視覺圖，英文頁用（由 `feature-en.svg` 轉出） |
+| `store/android/screenshots/en/` | 英文頁的五張手機截圖：同樣的畫面，App 選 English。Agent 2 拍，先給 ChengYeh 看 |
 | `store/android/screenshots/01-lesson.png` … `05-ocean.png` | 手機截圖 5 張：瑜伽館上課（側彎）、小鎮地圖、沙灘排球（扣球得分）、健身房（引體向上）、海洋生物館（在魚群前做瑜伽）。真手機 Pixel 7，0.20.115 開發版（2026-12-27，Luna 是 #2702 那個，多了 AI 圖示 #2781），音量 0，相機、麥克風和「讓 AI 操作」都關著，`scripts/android-store-shots.mjs` 拍的，圖上沒有另外加字。每張都用原尺寸看過：臉、手、腳、衣服和字沒有被切到。頁面排成 412×732（倍率 2.625），再截手機畫面、裁成 1080×1920，沒有改手機設定（Play 規定長邊最多是短邊的 2 倍，手機自己的 1080×2400 超過） |
 
 轉圖：`"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --hide-scrollbars --force-device-scale-factor=1 --window-size=512,512 --screenshot=icon-512.png file://$PWD/icon.svg`
