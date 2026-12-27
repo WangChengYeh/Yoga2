@@ -88,8 +88,9 @@ final class TtsBridge implements TextToSpeech.OnInitListener {
             try { for (Voice v : tts.getVoices()) if (v.getName().equals(voiceName) && !v.isNetworkConnectionRequired()) chosen = v; } catch (Exception ignored) { }
             if (chosen != null) tts.setVoice(chosen);
             else {
-                int asked = tts.setLanguage(Locale.forLanguageTag(lang == null || lang.isEmpty() ? "zh-TW" : lang));
-                String error = VoicePick.speakError(asked, asked >= VoicePick.LANG_AVAILABLE ? asked : tts.setLanguage(Locale.CHINESE));
+                Locale said = Locale.forLanguageTag(lang == null || lang.isEmpty() ? "zh-TW" : lang);
+                int asked = tts.setLanguage(said);
+                String error = VoicePick.speakError(asked, asked >= VoicePick.LANG_AVAILABLE ? asked : tts.setLanguage(new Locale(said.getLanguage())));
                 if (error != null) { send(id, "error", error); return; }   // #1631: not silent
                 Voice own = tts.getVoice();
                 if (own != null && own.isNetworkConnectionRequired()) {   // the engine's own choice goes over the network: one on the phone, or none

@@ -11,6 +11,8 @@ import FoundationModels
 /// scripts/system-llm-tool.swift compiles this same file for the voice tests on the Mac.
 enum SystemLLM {
     static let name = "Apple 內建 AI"
+    /// The page is in English: then English is what the system's AI must know.
+    static var english = false
 
     /// {available, name, status, reason} for the page's probe. status: available, off (Apple Intelligence
     /// is turned off), notReady (the system is still downloading its model), noDevice, noChinese, old (system too old).
@@ -21,8 +23,8 @@ enum SystemLLM {
             let model = SystemLanguageModel.default
             switch model.availability {
             case .available:
-                if model.supportsLocale(Locale(identifier: "zh_TW")) { facts["available"] = true; facts["status"] = "available"; facts["reason"] = "" }
-                else { facts["status"] = "noChinese"; facts["reason"] = "Traditional Chinese not supported" }
+                if model.supportsLocale(Locale(identifier: english ? "en_US" : "zh_TW")) { facts["available"] = true; facts["status"] = "available"; facts["reason"] = "" }
+                else { facts["status"] = "noChinese"; facts["reason"] = english ? "English not supported" : "Traditional Chinese not supported" }
             case .unavailable(.appleIntelligenceNotEnabled): facts["status"] = "off"; facts["reason"] = "Apple Intelligence is turned off"
             case .unavailable(.modelNotReady): facts["status"] = "notReady"; facts["reason"] = "the system is still getting its model ready"
             case .unavailable(.deviceNotEligible): facts["status"] = "noDevice"; facts["reason"] = "this device has no Apple Intelligence"

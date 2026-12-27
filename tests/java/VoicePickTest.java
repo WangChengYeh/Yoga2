@@ -21,6 +21,9 @@ public final class VoicePickTest {
         check(VoicePick.onPhone("zh-TW", tags, Arrays.asList(false, true, false, false)) == 3, "issue 2774: the one on the phone, not the one on the network");
         check(VoicePick.onPhone("zh-TW", tags, Arrays.asList(false, true, false, true)) == 2, "issue 2774: else another Chinese one on the phone");
         check(VoicePick.onPhone("zh-TW", tags, Arrays.asList(false, true, true, true)) == -1, "issue 2774: only on the network: none");
+        check(VoicePick.onPhone("zh-TW", Arrays.asList("en-US", "cmn-Hans-CN"), Arrays.asList(false, false)) == 1, "Chinese by its other name");
+        check(VoicePick.onPhone("en-US", Arrays.asList("zh-TW", "en-US", "en-GB"), Arrays.asList(false, true, false)) == 2, "issue 2834: English: another English one on the phone, never a Chinese one");
+        check(VoicePick.onPhone("en-US", Arrays.asList("zh-TW"), Arrays.asList(false)) == -1, "issue 2834: no English: the page is told");
         System.out.println("ok");
     }
 }

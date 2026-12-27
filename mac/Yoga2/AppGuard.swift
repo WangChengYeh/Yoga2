@@ -41,3 +41,7 @@ enum AppGuard {
     }
     static let packed = models(Bundle.main.url(forResource: "llm-models", withExtension: "json").flatMap { try? Data(contentsOf: $0) })
 }
+
+/// The app's own words outside the page (a button, the menu bar) follow the language iOS or macOS gives this app, as its permission questions do
+/// (InfoPlist.strings); the page has its own choice, 中文 or English (docs/MODULES.md 「語言」).
+func inEnglish(_ english: String, _ chinese: String) -> String { Bundle.main.preferredLocalizations.first?.hasPrefix("en") == true ? english : chinese }

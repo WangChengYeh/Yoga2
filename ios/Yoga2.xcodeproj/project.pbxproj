@@ -29,6 +29,7 @@
 		A100000000000000000000A2 /* llm-models.json in Resources */ = {isa = PBXBuildFile; fileRef = A200000000000000000000A2 /* llm-models.json */; };
 		A10000000000000000000021 /* speech-shim.js in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000021 /* speech-shim.js */; };
 		A1000000000000000000000F /* LiteRTLM in Frameworks */ = {isa = PBXBuildFile; productRef = AA0000000000000000000002 /* LiteRTLM */; };
+		A100000000000000000000E0 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = A200000000000000000000E0 /* InfoPlist.strings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -56,6 +57,9 @@
 		A2000000000000000000000E /* llm-shim.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = "llm-shim.js"; path = "../../android/app/src/main/assets/llm-shim.js"; sourceTree = "<group>"; };
 		A200000000000000000000A2 /* llm-models.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = "llm-models.json"; path = "../../src/devices/ai/llm-models.json"; sourceTree = "<group>"; };
 		A20000000000000000000021 /* speech-shim.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = "speech-shim.js"; path = "../../android/app/src/main/assets/speech-shim.js"; sourceTree = "<group>"; };
+		A200000000000000000000E1 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		A200000000000000000000E2 /* zh-Hant */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hant"; path = "zh-Hant.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+		A200000000000000000000E3 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -104,6 +108,7 @@
 				A2000000000000000000000A /* SelfTest.swift */,
 				A2000000000000000000000C /* Assets.xcassets */,
 				A2000000000000000000001F /* PrivacyInfo.xcprivacy */,
+				A200000000000000000000E0 /* InfoPlist.strings */,
 			);
 			path = Yoga2;
 			sourceTree = "<group>";
@@ -151,11 +156,12 @@
 			};
 			buildConfigurationList = A70000000000000000000001 /* Build configuration list for PBXProject "Yoga2" */;
 			compatibilityVersion = "Xcode 14.0";
-			developmentRegion = "zh-Hant";
+			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
-				"zh-Hant",
 				en,
+				"zh-Hant",
+				"zh-Hans",
 				Base,
 			);
 			mainGroup = A40000000000000000000001;
@@ -181,6 +187,7 @@
 				A1000000000000000000000E /* llm-shim.js in Resources */,
 				A100000000000000000000A2 /* llm-models.json in Resources */,
 				A10000000000000000000021 /* speech-shim.js in Resources */,
+				A100000000000000000000E0 /* InfoPlist.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -211,6 +218,19 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXVariantGroup section */
+		A200000000000000000000E0 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				A200000000000000000000E1 /* en */,
+				A200000000000000000000E2 /* zh-Hant */,
+				A200000000000000000000E3 /* zh-Hans */,
+			);
+			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
 		A90000000000000000000001 /* Debug */ = {

@@ -12,7 +12,8 @@
   const call = (cmd, body = {}, onProgress = null, asked = null) => new Promise((resolve, reject) => {
     const id = next++; waiting.set(id, { resolve, reject, onProgress, asked });
     if (asked != null) running.set(asked, id);
-    native.post(JSON.stringify({ ...body, cmd, id }));
+    // english: the page is in English (src/devices/language): the app's own words outside the page, and which language the system's AI must know.
+    native.post(JSON.stringify({ ...body, cmd, id, ...(globalThis.document?.documentElement?.lang === 'en' ? { english: true } : {}) }));
   });
   window.__yoga2LLM = {
     receive(message) {

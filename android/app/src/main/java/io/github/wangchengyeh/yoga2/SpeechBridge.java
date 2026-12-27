@@ -134,7 +134,7 @@ final class SpeechBridge {
     private int askingId;
 
     private void start(int id, String lang) {
-        teardown();
+        teardown(); if (!lang.equals(this.lang)) onDeviceUnsupported = false;   // the page changed from Chinese to English, or back
         sessionId = id; lastText = ""; finished = false; heard = false; heldId = 0; askingId = 0; this.lang = lang;
         if (!activity.hasMicrophone()) {
             // #1658: asked in turn (after the camera, if the page asked for it); the round waits for the answer (the page sees
@@ -145,7 +145,8 @@ final class SpeechBridge {
         }
         if (call.callBusy()) { hold(id); return; }
         if (!SpeechRecognizer.isRecognitionAvailable(activity)) {
-            if (LocalSpeech.available(activity)) startLocal(id); else fail("service-not-allowed");
+            if (lang.startsWith("zh") && LocalSpeech.available(activity)) startLocal(id); else   // the app's own model knows Chinese only
+                fail("service-not-allowed");
             return;
         }
         onDevice = !onDeviceUnsupported && SpeechRecognizer.isOnDeviceRecognitionAvailable(activity);

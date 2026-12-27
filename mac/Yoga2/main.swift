@@ -100,7 +100,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
             // Offline: everything comes from inside the app.
             let server = LocalServer(root: web, models: localModelFolder); self.server = server
             server.start { [weak self] url in
-                guard let self, let url else { return self?.showError("無法啟動 App 內的網頁伺服器（127.0.0.1:47123–47126 都被占用）。") ?? () }
+                guard let self, let url else { return self?.showError(inEnglish("The app couldn’t start its own web server (127.0.0.1:47123–47126 are all in use).", "無法啟動 App 內的網頁伺服器（127.0.0.1:47123–47126 都被占用）。")) ?? () }
                 siteURL = url; self.open()
             }
         } else { open() }
@@ -186,21 +186,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         let main = NSMenu()
         let appItem = NSMenuItem(); main.addItem(appItem)
         let app = NSMenu()
-        app.addItem(withTitle: "關於 Yoga 3D City", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        app.addItem(withTitle: inEnglish("About Yoga 3D City", "關於 Yoga 3D City"), action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
         app.addItem(.separator())
-        app.addItem(withTitle: "結束 Yoga 3D City", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        app.addItem(withTitle: inEnglish("Quit Yoga 3D City", "結束 Yoga 3D City"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appItem.submenu = app
         let viewItem = NSMenuItem(); main.addItem(viewItem)
-        let view = NSMenu(title: "顯示")
-        view.addItem(withTitle: "重新載入", action: #selector(reload), keyEquivalent: "r").target = self
-        view.addItem(withTitle: "全螢幕", action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "f").keyEquivalentModifierMask = [.command, .control]
+        let view = NSMenu(title: inEnglish("View", "顯示"))
+        view.addItem(withTitle: inEnglish("Reload", "重新載入"), action: #selector(reload), keyEquivalent: "r").target = self
+        view.addItem(withTitle: inEnglish("Full Screen", "全螢幕"), action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "f").keyEquivalentModifierMask = [.command, .control]
         viewItem.submenu = view
         let editItem = NSMenuItem(); main.addItem(editItem)
-        let edit = NSMenu(title: "編輯")
-        edit.addItem(withTitle: "剪下", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
-        edit.addItem(withTitle: "拷貝", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
-        edit.addItem(withTitle: "貼上", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
-        edit.addItem(withTitle: "全選", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        let edit = NSMenu(title: inEnglish("Edit", "編輯"))
+        edit.addItem(withTitle: inEnglish("Cut", "剪下"), action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: inEnglish("Copy", "拷貝"), action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: inEnglish("Paste", "貼上"), action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: inEnglish("Select All", "全選"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
         editItem.submenu = edit
         NSApp.mainMenu = main
     }

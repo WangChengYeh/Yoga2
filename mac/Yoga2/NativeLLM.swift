@@ -112,6 +112,7 @@ final class NativeLLM: NSObject, WKScriptMessageHandler {
               let msg = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
         let id = msg["id"] as? Int ?? 0
         log.notice("page → \(msg["cmd"] as? String ?? "?", privacy: .public) \(id)")
+        SystemLLM.english = msg["english"] as? Bool == true
         switch msg["cmd"] as? String {
         case "probe": reply(id, probe())
         case "load": let mine = nextLoad(); ModelDownload.shared.leave(); enqueue { await self.load(id, msg, mine) }

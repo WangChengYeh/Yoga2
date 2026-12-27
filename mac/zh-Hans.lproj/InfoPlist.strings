@@ -1,0 +1,2 @@
+/* 中文就用 Info.plist 裡的那幾句；這個檔案只是讓系統知道 App 有中文。繁體和簡體的手機都用同一份。 */
+"CFBundleDisplayName" = "Yoga 3D City";

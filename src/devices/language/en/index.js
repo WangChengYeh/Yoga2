@@ -8,6 +8,7 @@ import lessons from './lessons.js?v=0.20.124';
 import coach from './coach.js?v=0.20.124';
 import pieces from './pieces.js?v=0.20.124';
 import talk from './talk.js?v=0.20.124';
+import shells from './shells.js?v=0.20.124';
 
-export const BOOKS = [page, devices, town, lessons, coach, pieces, talk];
+export const BOOKS = [page, devices, town, lessons, coach, pieces, talk, shells];
 learn(...BOOKS); hearWith(understand); drawInEnglish(); watchPage(globalThis.document);
