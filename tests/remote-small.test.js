@@ -64,7 +64,7 @@ test('issue 2657: asked in the middle of a lesson, the app\'s own AI reads that 
   for (const going of [true, false]) {
     const states = [], h = harness(() => ({ phase: 'ready', ready: true, disable() {}, cancelReply() {}, ask: async (text, state) => { states.push([state.playing, state.time]); return '是玉山。'; } }));
     try {
-      h.state.time = 30; if (going) h.dispatch({ type: 'play' }); ask(h, '台灣最高的山是哪一座'); for (let i = 0; i < 20; i++) await null;
+      h.state.time = 30; if (going) h.dispatch({ type: 'play' }); ask(h, '貓為什麼喜歡伸懶腰'); for (let i = 0; i < 20; i++) await null;
       assert.equal(h.state.playing, false, 'it waits while she answers'); assert.deepEqual(states, [[going, 30]]);
     } finally { h.close(); }
   }
