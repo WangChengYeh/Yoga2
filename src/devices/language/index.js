@@ -51,6 +51,8 @@ function inner(text, depth) {
       if (better(fill(p.en, said))) return before + best + after;
     }
     if (now.exact.has(`${body}。`)) return before + now.exact.get(`${body}。`).replace(/\.$/, '') + after;
+    // 「嗨，」 and 「好，不急。」 before a line of several sentences that has its English as a whole: cut at every 「。」 the line would not be found.
+    for (const m of body.matchAll(/[，。！？：]/g)) { const at = m.index + 1, rest = body.slice(at).trim(); if (rest.length > 8 && now.exact.has(rest) && better(`${inner(body.slice(0, at), depth + 1).replace(/^_/, '')} ${now.exact.get(rest).replace(/^_/, '')}`)) return before + best + after; }
     // Sentences, each with its mark, then the halves of one at its ；, then the parts between its commas: each on its own.
     const sentences = body.match(/[^。！？\n]*[。！？\n]+|[^。！？\n]+$/g) || [], halves = sentences.length > 1 ? [] : body.match(/[^；。！？\n]*[；。！？\n]+|[^；。！？\n]+$/g) || [];
     if (sentences.length > 1) { if (better(sentences.map(p => `${inner(p, depth + 1).replace(/^_/, '')} `).join('').replace(/ *\n */g, '\n').trimEnd())) return before + best + after; }

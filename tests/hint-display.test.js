@@ -157,6 +157,13 @@ test('issue 2150: in English the line under the cue has two rows on an upright p
  const care=all=>all.filter(s=>/^Take care/.test(s));assert.deepEqual(care(shown(2)),['Take care: Hurt neck or shoulder, high blood pressure: hands at chest, not overhead']);assert.ok(care(shown(0)).length>=2,'on one row');
 });
 
+test('issue 2150: a caution in English does not end on a page of a word or two (「… less」), and the doctor\'s line before a lesson is whole on a narrow phone',async t=>{
+ const {readFileSync}=await import('node:fs'),css=readFileSync(new URL('../src/style.css',import.meta.url),'utf8'),V=JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8')).version;
+ assert.match(css,/:lang\(en\) \.stage-hint:not\(\[data-kind=safety\]\)\{max-height/);
+ const L=await import(`../src/devices/language/index.js?v=${V}`),{BOOKS}=await import(`../src/devices/language/en/index.js?v=${V}`),H=await import(`../src/devices/bars/hint.js?v=${V}`),{ALL_LESSONS}=await import(`../src/coach/lesson/course.js?v=${V}`);t.after(()=>L.learn(null));L.learn(...BOOKS);
+ for(const l of Object.values(ALL_LESSONS))for(const said of H.cautionsOf(l.caution)){const pages=H.coachPages(said,60);if(pages.length<2)continue;assert.ok(pages.at(-1).split(' ').length>3,`${l.id}: ${pages.join(' / ')}`);assert.equal(pages.join(' ').replace(/… /g,''),L.tr(said));}
+});
+
 test('issue 1585, 2026-12-25 (the phone cut off an answer of 90 characters): a long answer turns its pages, each fits two lines, and nothing of it is lost',()=>{
  const long='你做得很好，肩膀可以再放鬆一點。吸氣的時候把手慢慢往上延伸，吐氣的時候讓肩膀沉下來！如果覺得手舉得很累，可以先放下來休息一下，等一下我們再繼續。你想要先休息，還是跟我再做一次呢？';
  const pages=coachPages(long);assert.ok(pages.length>=3);assert.equal(pages.join(''),long);for(const p of pages)assert.ok(p.length<=COACH_PAGE_CHARS,p);

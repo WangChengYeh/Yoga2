@@ -44,7 +44,7 @@ export default {
   '沒有第 {0} 關，現在有 {1} 關。': 'There is no level {0}. There are {1}.',
   '這是最後一關了，可以說「回地圖」。': 'This is the last level. You can say “back to map”.',
   '好，留在關卡地圖。': 'Okay, staying on the map.', '已經在關卡地圖了。': 'We’re already on the map.', '好，這一關再做一次。': 'Okay, this level once more.',
-  '可以選：{0}。': 'You can choose: {0}.', '。或是：': '. Or: ', '解鎖成就：{0}': 'New badge: {0}', '{0}不夠': 'Not enough {0}',
+  '可以選：{0}。': 'You can choose: {0}.', '或是：{0}': 'Or: {0}', '第{0}個': 'number {0}', '解鎖成就：{0}': 'New badge: {0}', '{0}不夠': 'Not enough {0}',
   '{0}。步驟寫在畫面上。': '{0}. The steps are on the screen.', '好。': 'Okay.', '準備中…': 'Getting ready…',
   '好，先停在這裡，想看再說「繼續」。': 'Okay, stopping here. Say “resume” to go on.', '好，開始。': 'Okay, here we go.', '好，繼續。': 'Okay, going on.', '好，這一關完成了。': 'Okay, this level is done.', '好，我們去上課。': 'Okay, let’s go to class.',
   '要到鐵塔上面才能拍照。': 'Photos are taken at the top of the tower.', '好，拍一張！': 'Okay, smile!',
