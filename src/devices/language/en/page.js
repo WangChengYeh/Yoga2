@@ -294,7 +294,7 @@ export default {
   '你說': 'You',
   '還沒收到指令': 'Nothing heard yet',
   '嗨，想先聊聊，還是一起伸展？': 'Hi! Shall we chat first, or stretch together?',
-  '回報這句': 'Report this',
+  '回報這句': 'Report this answer',
   '這句回答不恰當，回報給開發者': 'This answer is not okay: report it to the developer',
   '語音指令的觸控替代': 'Voice commands as buttons',
   '慢一點': 'Slower',
