@@ -141,7 +141,7 @@ function phone(answer,{app='',saved=new Map(),behind=false /* Android: the page 
  const node=id=>{if(!nodes.has(id))nodes.set(id,{listeners:{},attributes:{},addEventListener(type,fn){this.listeners[type]=fn;},setAttribute(k,v){this.attributes[k]=v;}});return nodes.get(id);};
  const document={hidden:false,getElementById:node,addEventListener:(type,fn)=>events[type]=fn},store=key=>mediaWishStore(()=>({getItem:k=>saved.get(k)??null,setItem:(k,v)=>saved.set(k,v)}),key);
  let cam={phase:'idle',open:false},mic={phase:'off',active:false},pending=[];const said={}; // what the person answered, as the system keeps it
- const camera={get mediaStatus(){return cam;},start(){if(!said.camera||!behind)asked.push('camera');cam={phase:'requesting',open:false};return new Promise(done=>pending.push(['camera',a=>{cam=a==='yes'?{phase:'active',open:true}:{phase:'error',open:false,error:'NotAllowedError'};done();}]));},stop(){cam={phase:'idle',open:false};}};
+ const camera={get mediaStatus(){return cam;},start(){if(!said.camera||!behind)asked.push('camera');cam={phase:'requesting',open:false};return new Promise(done=>pending.push(['camera',a=>{cam=a==='yes'?{phase:'active',open:true}:{phase:'error',open:false,error:a==='gone'?'NotFoundError':'NotAllowedError'};done();}]));},stop(){cam={phase:'idle',open:false};}};
  const voice={get mediaStatus(){return mic;},enableListening(){if(!said.mic||!behind)asked.push('mic');mic=behind?{phase:'listening',active:true,asking:true}:{phase:'starting',active:false};pending.push(['mic',a=>{mic=a==='yes'?{phase:'listening',active:true}:{phase:'error',active:false,denied:true};c?.refresh();}]);},disableListening(){mic={phase:'off',active:false};},notice(text){told.push(text);c.refresh();/* her line changes the voice's state */}};
  c=setupDefaultMedia({document,camera,voice,wishStore:store('w'),micStore:store('m'),setInterval:()=>null});
  const settle=async()=>{while(pending.length){const now=pending;pending=[];
@@ -198,4 +198,8 @@ test('issue 2150: the reason is said once; the camera alone refused, the microph
  let say=w=>w==='camera'?'no':'yes';const w=phone(x=>say(x));try{await w.settle();say=x=>x==='camera'?'silent':'yes';await w.tap('camera-toggle');assert.equal(w.told.length,1,w.told.join());w.told.length=0;
   await w.tap('mic-toggle');assert.equal(w.told.length,1);assert.match(w.told[0],/^麥克風要開著相機才會聽。相機還沒有允許。/);}finally{w.done();}
  say=x=>x==='camera'?'no':'yes';const p=phone(x=>say(x),{app:'android'});try{await p.settle();say=x=>x==='camera'?'silent':'yes';await p.tap('mic-toggle');assert.deepEqual(p.opened,[1]);assert.deepEqual(p.told,[]);}finally{p.done();}
+});
+test('issue 2150: a computer with no camera: each press of the microphone\'s button says why, once; back from the settings with nothing allowed, the next press opens them again',async()=>{
+ const w=phone(x=>x==='camera'?'gone':'yes');try{await w.settle();for(let i=1;i<=3;i++){w.told.length=0;await w.tap('mic-toggle');assert.equal(w.told.length,1,`press ${i}`);assert.match(w.told[0],/^麥克風要開著相機才會聽。這台裝置找不到相機。/);assert.notEqual(w.look()[1],'on');}}finally{w.done();}
+ let say=x=>x==='camera'?'no':'yes';const p=phone(x=>say(x),{app:'android'});try{await p.settle();say=x=>x==='camera'?'silent':'yes';for(const n of [1,2,3]){await p.tap('mic-toggle');assert.equal(p.opened.length,n);await p.away();}}finally{p.done();}
 });

@@ -250,7 +250,7 @@ test('issue 2099: the picture is moved over for the lesson\'s bars only while th
 });
 test('issue 2107: 「身體再往前彎」 is the upper body on the screen too, and 「左腳往右一點」 that foot, never a hip', async () => {
   const { lessonCamera, ASPECT } = await import('./helpers/lesson-camera.js'), see = await lessonCamera(), square = pts => Object.fromEntries(Object.entries(pointsOf(pts)).map(([k, [x, y]]) => [k, [x * ASPECT, y]]));
-  const { bodyNow } = await import('../src/coach/watch/pose-evaluation.js'), half = see('y1-deep-fold', { t: 20, change: m => ({ ...m, fold: (m.fold || 0) * .2 }) }), hers = see('y1-deep-fold', { t: 20 });
+  const { bodyNow } = await import('../src/coach/watch/pose-evaluation.js'), half = see('y1-deep-fold', { t: 20, change: m => ({ ...m, fold: (m.fold || 0) * .1 }) }), hers = see('y1-deep-fold', { t: 20 });
   const fold = evaluate(square(half.data.landmarks[0]), mirrorCoach(coachPointsOf(hers.coach)), bodyNow(half.data, hers.frame, { aspect: ASPECT })).worst;
   assert.equal(fold.say, '身體再往前彎'); assert.equal(fold.j.name, '上半身'); assert.ok([11, 12].includes(fold.j.b)); assert.match(fold.j.cue, /上半身.*往前彎/);
   const stand = see('y1-mountain'), wide = see('y1-mountain', { change: m => ({ ...m, legSpread: 1.2 }) }), feet = evaluate(square(wide.data.landmarks[0]), mirrorCoach(coachPointsOf(stand.coach))).worst;

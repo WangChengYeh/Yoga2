@@ -32,9 +32,9 @@ export function workingMuscles(result, lit = () => false) {
     if (m.percent < MUSCLE_GONE || !REGIONS[m.muscle]) continue;
     for (const side of m.joint.startsWith('左') ? ['Left'] : m.joint.startsWith('右') ? ['Right'] : ['Left', 'Right']) { const k = `${side} ${m.muscle}`; if (m.percent >= (m.muscle === '脛前肌' ? 24 : MUSCLE_AT) || lit(k)) out[k] = Math.max(out[k] || 0, Math.min(100, m.percent)); }
   }
-  // Both sides do the same and one of them only glows on from before (a step out of the show had loaded that leg): it goes out with the other.
+  // Both sides do the same and one alone would glow: from before (a step out of the show had loaded that leg) it goes out, and one that reaches MUSCLE_AT lights the other with it.
   const now = k => (result?.muscles || []).reduce((most, m) => (k.endsWith(` ${m.muscle}`) && (k.startsWith('Left') ? !m.joint.startsWith('右') : !m.joint.startsWith('左')) ? Math.max(most, m.percent) : most), 0);
-  for (const k of Object.keys(out)) { const other = k.startsWith('Left') ? k.replace('Left', 'Right') : k.replace('Right', 'Left'); if (out[k] < MUSCLE_AT && !(other in out) && out[k] - now(other) < SAME_SIDES) delete out[k]; }
+  for (const k of Object.keys(out)) { const other = k.startsWith('Left') ? k.replace('Left', 'Right') : k.replace('Right', 'Left'); if (other in out || out[k] - now(other) >= SAME_SIDES) continue; if (out[k] < MUSCLE_AT) delete out[k]; else if (now(other) >= MUSCLE_GONE) out[other] = Math.min(100, now(other)); }
   return out;
 }
 

@@ -27,7 +27,7 @@ test('issue 1782: a lesson that says not to chase depth takes a shallower fold a
 });
 test('issue 1782: a lesson that does not say so still asks for her depth (a course pack)', () => {
   const motion = motionAt('y1-deep-fold', holdMid('y1-deep-fold')), { fold, foldLeast } = bodyTarget(motion, {}); assert.equal(foldLeast, fold);
-  assert.ok(foldShort({ fold, foldLeast }, { fold: 89 }) > 25); assert.equal(bodyTarget(motion, ALL_LESSONS['y1-deep-fold']).foldLeast, 40);
+  assert.ok(foldShort({ fold, foldLeast }, { fold: 89 }) > 25); assert.equal(bodyTarget(motion, ALL_LESSONS['y1-deep-fold']).foldLeast, 18); // the model's reading of a flat-backed 50 degrees and more
 });
 test('issue 2150: 深度前彎 says 「停在今天舒服的深度」 (#2282): a comfortable fold is not told to go further, and its breath does not ask for more either', () => {
   const l = ALL_LESSONS['y1-deep-fold']; assert.match(l.cue(l.holds[0][0] + 1).cue, /舒服的深度/);

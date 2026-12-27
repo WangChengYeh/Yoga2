@@ -134,3 +134,7 @@ test('issue 2150: both sides do the same and one glows on from before: it goes o
   const at = (l, r) => ({ muscles: [{ joint: '左髖', muscle: '腿後肌群', percent: l }, { joint: '右髖', muscle: '腿後肌群', percent: r }] }), lit = k => k === 'Left 腿後肌群';
   assert.deepEqual(workingMuscles(at(9, 10), lit), {}); assert.deepEqual(workingMuscles(at(9, 3), lit), { 'Left 腿後肌群': 9 }); assert.deepEqual(workingMuscles(at(9, 8), () => true), { 'Left 腿後肌群': 9, 'Right 腿後肌群': 8 });
 });
+test('issue 2150: both sides do the same around the least that glows (前臂外轉, the back of the thighs): they come on together and stay, none goes on and off alone', () => {
+  let lit = {}; const at = (l, r) => (lit = workingMuscles({ muscles: [{ joint: '左髖', muscle: '腿後肌群', percent: l }, { joint: '右髖', muscle: '腿後肌群', percent: r }] }, k => k in lit)), on = () => Object.keys(lit).length;
+  at(10, 10.6); assert.equal(on(), 0); at(10.4, 11.1); assert.equal(on(), 2); for (const [l, r] of [[10.2, 10.8], [10.8, 10.1], [9, 9.4], [11.2, 10.5]]) { at(l, r); assert.equal(on(), 2, `${l} ${r}`); } at(4, 4.5); assert.equal(on(), 0);
+});

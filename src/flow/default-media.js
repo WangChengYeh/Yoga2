@@ -68,6 +68,7 @@ export function setupDefaultMedia({need=()=>({camera:true,mic:true}) /* does the
   if(barred&&canOpenSettings()){buttonAt=null;tappedAt=-Infinity;pressAgain();openSettings();return false;} // the wish waits for the way back
   // The press is answered before she speaks: her line changes the voice's state, and this is read again.
   if(barred){const name=noCam?'相機':'麥克風',why=noCam&&pressed==='mic'?'麥克風要開著相機才會聽。':'';buttonAt=null;voice.notice?.(`${why}${name}還沒有允許。${whereToAllow(name)}，再按一次。`);} // no page of the settings to open here (a browser, Mac, Windows): the button was pressed and nothing came: she says why, and where
+  if(pressed&&on&&!c.open&&c.phase==='error'&&MISSING.includes(c.error)&&cameraTried>=tappedAt){buttonAt=null;voice.notice?.(`${pressed==='mic'?'麥克風要開著相機才會聽。':''}這台裝置找不到相機。接上相機後再按一次。`);}
   if(cam){wishStore.set(false);known.camera.set(true);no.camera=off=true;}if(mic){micStore.set(false);known.mic.set(true);no.mic=off=true;}
   if(cam&&pressed==='camera'||mic&&pressed==='mic')buttonAt=null;return off; // the other one's refusal does not take the press away (issue 2796)
  }
@@ -149,7 +150,7 @@ export function setupDefaultMedia({need=()=>({camera:true,mic:true}) /* does the
   if(on&&!may('mic',()=>setMic(true)))return;
   micStore.set(on);
   if(on&&!wishStore.value)return set(true);
-  if(on){pressAgain();refused=false;tappedAt=Date.now();micTried=0;retryNext=true;}
+  if(on){pressAgain();refused=false;tappedAt=Date.now();cameraTried=micTried=0;retryNext=true;}
   check();if(!on)micOff(true);
  }
  // A refused one looks shut: a press of it is always 「打開」.
@@ -157,7 +158,7 @@ export function setupDefaultMedia({need=()=>({camera:true,mic:true}) /* does the
  el(document,'camera-toggle')?.addEventListener('click',()=>{const on=!wishStore.value||refusedNow('camera');if(on)buttonAt='camera';set(on);});
  // Said (「打開相機」「關閉相機」): the wish itself, on or off, not a press that turns it over.
  const setCamera=on=>{if(on)buttonAt='camera';set(on);};
- for(const id of ['mic-toggle','voice-toggle'])el(document,id)?.addEventListener('click',()=>{const on=!(wishStore.value&&micWanted())||refusedNow('mic');if(on)buttonAt='mic';setMic(on);if(on)micAsked();});
+ for(const id of ['mic-toggle','voice-toggle'])el(document,id)?.addEventListener('click',()=>{const on=!(wishStore.value&&micWanted())||refusedNow('mic')||unseen();if(on)buttonAt='mic';setMic(on);if(on)micAsked();});
  onDocument(document,'click',event=>{prime(event);retryInTap(event);},{capture:true});
  // Any tap: what the wish wants but is closed is started inside the tap, where iPhone allows it (a
  // start outside a tap was refused, or the system closed it). A refusal here is the person's own.
