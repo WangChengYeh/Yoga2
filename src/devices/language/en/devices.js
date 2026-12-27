@@ -135,7 +135,7 @@ export default {
   '這個連線不能檢查簽章': '_this connection can’t check signatures', '沒有簽章': '_no signature', '讀不懂': '_unreadable', '是另一棟的': '_belongs to another building', '簽章不對': '_wrong signature',
   '這個網址沒有主機可以連。': 'There is no server at this address.',
   '主機連不到，會自己再試。': 'Can’t reach the server. It will try again by itself.',
-  '{0}聽不懂英文，請用按鈕或打字。要用說的，可以在 ⋯ 選單最上面選中文。': '{0} can’t understand English speech. Use the buttons or type. To speak, choose Chinese at the top of the ⋯ menu.', '{0}聽不懂中文，請用按鈕或打字。': '{0} can’t understand Chinese speech. Use the buttons or type.', '這個瀏覽器': 'This browser', '這台電腦': 'This computer', '（聽不懂這個語言）': ' (can’t understand this language)',
+  '{0}聽不懂英文，請用按鈕或打字。要用說的，可以在 ⋯ 選單最上面選中文。': '{0} can’t understand English speech. Use the buttons or type. To speak, choose Chinese at the top of the ⋯ menu.', '{0}聽不懂中文，請用按鈕或打字。': '{0} can’t understand Chinese speech. Use the buttons or type.', '這個瀏覽器': 'This browser', '這台電腦': 'This computer', '聽不懂這個語言': 'can’t understand this language',
   '正在連中轉站…': 'Connecting to the relay…', '還沒連上電腦。': 'Not connected to your computer yet.',
   '這個網頁不收這樣的要求。': 'This page doesn’t take such a request.', '這件事到得太晚，沒有做。需要的話再說一次。': 'This came too late and wasn’t done. Ask again if it’s still wanted.', '網頁正在忙別的要求，這件還沒有做。等幾秒再試。': 'The page is busy with other requests, so this one wasn’t done. Try again in a few seconds.',
   '另一個分頁接手了，這裡關掉了。': 'Another tab took over, so this one was turned off.',

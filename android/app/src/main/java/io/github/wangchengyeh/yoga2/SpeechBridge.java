@@ -157,7 +157,7 @@ final class SpeechBridge {
         recognizer = onDevice ? SpeechRecognizer.createOnDeviceSpeechRecognizer(activity) : SpeechRecognizer.createSpeechRecognizer(activity);
         recognizer.setRecognitionListener(new RecognitionListener() {
             public void onReadyForSpeech(Bundle params) {
-                note("ready, microphone " + mode + ", on-device " + onDevice); ready = true; begun(id, true);
+                note("ready, microphone " + mode + ", on-device " + onDevice); ready = true; ownMicRetry.ready(); begun(id, true);
                 // #1627: a service that took the app's sound but does not read it heard nothing, every round. The pipe fills
                 // and the pump stops (about 2 s of sound); after 4 s with under 2.5 s taken, listen the old way from then on.
                 if (ownMic) main.postDelayed(() -> {
@@ -174,6 +174,10 @@ final class SpeechBridge {
                 note("recognizer error " + error + ", microphone " + mode + ", ready " + ready + ", on-device " + onDevice);
                 if (onDevice && !heard && lastText.isEmpty() && (error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED || error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE)) {
                     onDeviceUnsupported = true; main.post(() -> { if (!finished && sessionId == id) start(id, lang); }); return;
+                }
+                // #2893: destroyed and made again at once, Google's service is at times not there yet (11) or still busy (8).
+                if (ownMic && !ready && !heard && (error == SpeechRecognizer.ERROR_SERVER_DISCONNECTED || error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) && ownMicRetry.onceMore()) {
+                    teardown(); main.postDelayed(() -> { if (!finished && sessionId == id) start(id, lang); }, ownMicRetry.pause()); return;
                 }
                 // The recognizer would not read the app's sound: once, listen again the old way.
                 if (ownMic && !ready && !heard && error != SpeechRecognizer.ERROR_NO_MATCH && error != SpeechRecognizer.ERROR_SPEECH_TIMEOUT && error != SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {

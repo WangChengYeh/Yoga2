@@ -140,3 +140,7 @@ test('issue 2832: her own voice, heard back in English, is hers by its words; th
   echo.remember('It’s your turn. Say “back to map” or “next level”.'); assert.ok(echo.is('next level', { final: true }), 'she has just told the person to say it'); assert.ok(!echo.is('next level', { final: true }), 'said again, it is the person');
   for (const hum of ['um', 'uh uh', 'Hmm.', 'ha ha ha', '…', 'mm-hmm']) assert.ok(isNoise(hum), hum); for (const word of ['ow', 'stop', 'no', 'help', 'go']) assert.ok(!isNoise(word), word);
 });
+
+test('issue 2871: the name of the microphone button has no Chinese left in it when the phone does not understand English', t => {
+  english(t); assert.match(clean('麥克風（聽不懂這個語言）'), /^Microphone \(can’t understand this language\)/);
+});
