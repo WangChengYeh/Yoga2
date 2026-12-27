@@ -41,6 +41,9 @@ final class LocalServer {
     })();
     """
 
+    /// In a self-test's page: Chinese, whatever language the Mac or the simulator is set to (index.html: a first visit follows the device). Its checks read and speak Chinese.
+    static let testInChinese = "try{localStorage.getItem('yoga2.language')||localStorage.setItem('yoga2.language','zh')}catch(e){};"
+
     static func localModelsScript(in folder: URL?) -> String {
         let data = (try? JSONSerialization.data(withJSONObject: localModels(in: folder))) ?? Data("[]".utf8)
         return "window.__yoga2LocalModels=" + String(decoding: data, as: UTF8.self) + ";"

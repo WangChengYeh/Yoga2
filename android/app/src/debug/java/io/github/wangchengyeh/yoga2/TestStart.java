@@ -17,8 +17,8 @@ final class TestStart {
     static boolean inspect(Intent i) { return i.getBooleanExtra("selftest", false); }
     /** --ez noSystemAI true: Gemma 4 even on a phone with Gemini Nano (the self-test's second pass). */
     static boolean skipSystemAI(Intent i) { return i.getBooleanExtra("noSystemAI", false); }
-    /** --es query '?…': added to the page's address. */
-    static String query(Intent i) { String q = i.getStringExtra("query"); return q == null ? "" : q; }
+    /** --es query '?…': added to the page's address. With selftest the page is in Chinese, whatever language the phone is in: the tests read and speak Chinese. */
+    static String query(Intent i) { String q = i.getStringExtra("query"); if (q == null) q = ""; return !inspect(i) || q.contains("lang=") ? q : q + (q.isEmpty() ? "?" : "&") + "lang=zh"; }
     /** --es cloudHost 127.0.0.1:<port> (with selftest): a host on this Mac, over adb reverse, in place of the owner's (CloudLink). Only this phone's own address. */
     static String cloudHost(Intent i) { String at = i.getStringExtra("cloudHost"); return at != null && inspect(i) && at.matches("127\\.0\\.0\\.1:[0-9]{2,5}") ? at : ""; }
     /** window.Yoga2TestTurn.turn('landscape' | 'landscape-back' | 'portrait' | ''): the app asks for its own screen that way round, and the phone turns it
