@@ -9,6 +9,7 @@ const SRC = new URL('../src/', import.meta.url), HAN = /[\u3400-\u9fff]/;
 
 /** Not for a person to read, so without English: what the app listens for, letters it looks up, code for the graphics card. A whole file, or the texts that match. */
 export const NOT_SHOWN = {
+  'coach/talk/no-cure.js': /^[^。]*$/ /* illnesses and medicines listened for; the answer has a 。 */,
   'flow/company.js': /^[对對][馆館]樓?/, 'flow/my-buildings.js': /^零一二三/, 'coach/lesson/panel.js': /^一二三四/, 'flow/report-panel.js': /^yoga2-/, 'coach/body/marks.js': /^uniform /, 'show-kit/twin.js': /^#include /, 'logs/task-performance-panel.js': /^<svg/,
   'devices/platform/index.js': /./ /* the Chinese for a computer instead of a phone; English says “device” */, 'devices/bars/hint.js': /^有傷，/, 'courses/lessons/lunge.js': /^向前[馬马]步$/, 'courses/references.js': /./ /* what a pose was compared with */, 'coach/talk/voice-controls.js': /^[^。]*$/, 'coach/talk/coach-tools.js': /^[^。]*$/ /* the same, and examples for the Chinese AI; what is shown of them: tests/english-ai.test.js */, 'coach/talk/voice-intents.js': /^[^。，]*$|\(\?/ /* words listened for; her answers have a 。 */,
 };

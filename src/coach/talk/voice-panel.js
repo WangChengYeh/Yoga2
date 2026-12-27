@@ -12,6 +12,7 @@ import { holdLeft } from '../watch/pose-rules.js?v=0.20.129';
 import { VoiceSession } from './voice-session.js?v=0.20.129';
 import { createLines } from './lines.js?v=0.20.129';
 import { respondToUtterance, classifyUtterance, requestOf, hurts, alarming, carefulSays, wellAgain, backAgain, RESTED, HURT_SAYS, UNWELL_SAYS, DANGER_SAYS, UNWELL_YES, UNWELL_NO, howTheyAre, asWritten } from './voice-intents.js?v=0.20.129';
+import { asksForCure, NO_CURE } from './no-cure.js?v=0.20.129';
 import { classifyControl, runControl, isYes, reportPending, reportWaits, reportsFault, dropReport, phraseOfCommand, aiPickFor, LEVEL_DONE } from './voice-controls.js?v=0.20.129';
 import { parseMovement, parseLevelPhrase, parseShowPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.20.129';
 import { createMouthMotion } from '../watch/mouth.js?v=0.20.129';
@@ -161,6 +162,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
       try{
         const how=performance.now()<unwellUntil?howTheyAre(text):null;if(how||classifyUtterance(text)!=='unknown')unwellUntil=0; // the answer to 「你不舒服嗎？」
         if(how==='yes')return UNWELL_YES;if(how==='no'){const shows=play?.showing?.()==='show'?go.level({name:'show_resume',arguments:{}}):null;if(shows!=null)return UNWELL_NO+shows;const waits=!getState().playing&&!hereSays()&&!play?.showing?.()&&getState().time>0;return waits?UNWELL_NO+runRules('繼續').reply:UNWELL_NO;}
+        if(!hurts(text)&&asksForCure(words))return NO_CURE; // fixed, never the small model's words (issue 2872)
         // 娛樂模式 first: entering or leaving it, and moving the coach (fixed phrases, then the AI's tools).
         const played=playText(text);
         return played??handleText(text);
