@@ -49,9 +49,8 @@ public final class CloudLinkTest {
             public void later(int n, String answer) { }
         };
         // Offered nowhere without an address.
-        is(new CloudLink(folder, false, "", page).ask("cloud-on", "not agreed", 1).contains("\"ways\":[\"relay\",\"own\"]"), "the store's version: the relay and one's own, no host");
-        is(!look(new CloudLink(folder, false, "", page)).getBoolean("test") && look(new CloudLink(folder, true, "", page)).getBoolean("test"), "a test version only where the app says so");
-        CloudLink link = new CloudLink(folder, false, at, page); link.front();
+        is(new CloudLink(folder, "", page).ask("cloud-on", "not agreed", 1).contains("\"ways\":[\"relay\",\"own\"]"), "the store's version: the relay and one's own, no host");
+        CloudLink link = new CloudLink(folder, at, page); link.front();
         JSONObject now = look(link); is(now.getString("way").equals("relay") && now.getJSONArray("ways").toString().equals("[\"relay\",\"own\"]") && !now.getBoolean("on"), now);
         link.ask("cloud-look", null, 1); link.ask("cloud-on", "agreed-1", 1); none(calls, 100, "called before the person agreed");
         // The key: refused with the reason and off; one for another address is not taken; then a real one, and the line with it.
