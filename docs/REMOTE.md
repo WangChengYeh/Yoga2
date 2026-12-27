@@ -392,7 +392,7 @@ Claude / ChatGPT / Codex ──https /web/mcp（OAuth）──▶ 主機（WebRe
 | 主機存什麼 | `~/.yoga2/web-remote.json`，只有雜湊值和上次使用的時間。日誌只寫路徑 |
 | 網頁連去哪 | 主機的固定網址寫在程式裡，不從檔案讀。別的網址上的網頁不連；這台電腦上的網頁只連 `?cloud-host=127.0.0.1:<埠>` 指定的測試主機 |
 
-**還沒確認的**：ngrok 免費網址會對瀏覽器的 GET 先給一頁警告，要帶 `ngrok-skip-browser-warning` 才跳過（[說明](https://ngrok.com/docs/pricing-limits/free-plan-limits)）。瀏覽器的 WebSocket 帶不了這個標頭，說明沒有寫 WebSocket 會不會被擋。主機更新後第一件事就是試這個；被擋的話，選單會停在「主機連不到，會自己再試」。
+**ngrok 的免費網址不會擋**（2026-12-27 用正式網站和主機試過）：網頁的 WebSocket 連得上，從配對、OAuth 登入到 `/web/mcp` 的 `get_state` 全程通，關掉就斷；同一個登入拿去手機的 `/mcp` 是 401。一般的要求照樣要帶 `ngrok-skip-browser-warning`。真的 Claude、ChatGPT 和 iPhone 的 Safari 還沒有試過。
 
 ## 測試
 

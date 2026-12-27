@@ -53,17 +53,19 @@ npm run test:report-server
 
 **主機的啟動、公開網址、保持開著由 Claude 負責**（人 2026-12-19，#1033：「ChatGPT 只負責照片到GLB」）。ChatGPT 只改照片做成 GLB 的那一段（`outfits.py`、`outfit-rules.json`、`scripts/outfit-job.mjs` 等）。
 
-現在的做法是在 Mac 上手動開（主機要用的那個 checkout，`~/Documents/Claude/yoga2-release2`，先 `git pull`）：
+現在由 LaunchAgent（`tw.yoga2.report-host`，`host.py install` 裝的）開著，Mac 登入後自己開，停了會自己再開。紀錄在 `~/Library/Logs/yoga2-host.log`。它用的 checkout 是 `~/Documents/Claude/yoga2-release2`。
+
+**換程式並重開**（先問 ChengYeh；重開時回報、Cosplay、建築和雲端的 AI 會斷十幾秒，正在做的造型要重送）：
 
 ```sh
-pkill -f report-server/tunnel.py; pkill -f "ngrok http 8790"; pkill -f "cloudflared tunnel --no-autoupdate"
-nohup python3 report-server/tunnel.py >> ~/Documents/Claude/runs/report-tunnel.log 2>&1 &
+cd ~/Documents/Claude/yoga2-release2 && git fetch --tags && git checkout --detach vX.Y.Z
+launchctl kill SIGTERM gui/$(id -u)/tw.yoga2.report-host; sleep 3; launchctl kickstart gui/$(id -u)/tw.yoga2.report-host
 curl -H "ngrok-skip-browser-warning: 1" https://clad-unreached-thrill.ngrok-free.dev/api/status
 ```
 
-主機程式改了（`server.py`、`outfit_*.py`、`buildings.py`）發版後就照上面重開一次。Mac 重開機後也要再開一次。事前要有：gh 登入、cloudflared、ngrok（見下）、Node、Blender、Python 的 NumPy/SciPy/Pillow（`python3 -c "import numpy, scipy, PIL"`）和 Google Drive 的 yoga2 資料夾。
+看到 `"ready": true`、`urls` 有兩個網址才算好（通道回來要一兩分鐘）。不好就 checkout 原來的版本再重開。重開後，雲端的 AI 要等手機打開 App 一次才連得到。
 
-**開機自動啟動目前不用**（2026-12-19 試過）：從背景啟動的 python3.12（LaunchAgent、登入時開的終端機、登入 App 三種都試了）打開 Google Drive 資料夾就卡住（`Interrupted system call`），macOS 也不會跳出詢問；完整磁碟取用權限不包括它。`host.py install`（LaunchAgent，紀錄在 `~/Library/Logs/yoga2-host.log`）留著，等背景讀得到 Drive 再用；用之前先 `launchctl submit` 跑一個讀 Drive 的小程式確認。
+主機程式改了（`server.py`、`outfit_*.py`、`buildings.py`）發版後就照上面換一次。事前要有：gh 登入、cloudflared、ngrok（見下）、Node、Blender、Python 的 NumPy/SciPy/Pillow（`python3 -c "import numpy, scipy, PIL"`）和 Google Drive 的 yoga2 資料夾。
 
 另外兩種做法：Tailscale（`tailscale serve 8790`，只有自己的裝置連得到，Mac 和 iPhone 都要裝 App），或自簽憑證（iPhone 要信任憑證）。
 
