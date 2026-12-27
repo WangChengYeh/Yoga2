@@ -31,11 +31,11 @@ export function isNoise(text) {
   return false;
 }
 
-import { FINAL_LAG } from './echo.js?v=0.20.133';
-import { english, isChinese } from '../language/index.js?v=0.20.133';
-import { mayHear } from './rules.js?v=0.20.133';
-import { whereToAllow, whereToAllowSpeech } from '../platform/permission-help.js?v=0.20.133';
-import { appOf, onComputer } from '../platform/index.js?v=0.20.133';
+import { FINAL_LAG } from './echo.js?v=0.20.134';
+import { english, isChinese } from '../language/index.js?v=0.20.134';
+import { mayHear } from './rules.js?v=0.20.134';
+import { whereToAllow, whereToAllowSpeech } from '../platform/permission-help.js?v=0.20.134';
+import { appOf, onComputer } from '../platform/index.js?v=0.20.134';
 
 /** The recogniser is asked again this long after it ended. One that ends within QUICK of its start with nothing heard, several times in a row
  *  (a phone whose browser ends it at once: 71 starts in 10 s, for ever, issue 1972), is asked less and less often, up to SLOWEST. listen()
