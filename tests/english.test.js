@@ -72,7 +72,7 @@ test('issue 2830, issue 2844, issue 2856: the page settles the language before a
   assert.ok(html.indexOf('language/en/index.js') < html.indexOf('src="./app.js') && html.indexOf('id="language"') < html.indexOf('type="importmap"')); assert.match(readFileSync('index.html', 'utf8'), /src="\.\/src\/devices\/language\/en\/index\.js/);
 });
 
-test('issue 2865: whatever muscles are at work, on whichever side, the line that names them is English', async t => {
+test('issue 2866: whatever muscles are at work, on whichever side, the line that names them is English', async t => {
   learn(...await books()); t.after(() => learn(null));
   const { effortText } = await import('../src/coach/body/effort.js'), { STRETCH, STRENGTH } = await import('../src/coach/body/simulator.js');
   const at = { 踝: ['脛前肌', '小腿後側'], 膝: ['股四頭肌', '腿後肌群'], 髖: ['臀中肌', '內收肌', '髂腰肌', '臀大肌'], 腕: ['前臂屈肌', '前臂伸肌'], 肘: ['肱三頭肌', '肱二頭肌'], 肩: ['三角肌前束', '背闊肌', '三角肌中束', '胸大肌'], 腰: ['腹直肌', '豎脊肌', '腹斜肌'], 頸: ['頸前肌群', '頸後肌群'], 轉身: ['腹斜肌'] };
@@ -84,7 +84,7 @@ test('issue 2865: whatever muscles are at work, on whichever side, the line that
   assert.equal(tr('現在用力：左腰腹斜肌（中）').trim(), 'Working: left obliques (medium)');
 });
 
-test('issue 2865: an English line cut in pages ends where the sense does, not on 「the」 or 「and」, and loses no word', async t => {
+test('issue 2866: an English line cut in pages ends where the sense does, not on 「the」 or 「and」, and loses no word', async t => {
   learn(...await books()); t.after(() => learn(null)); const { coachPages } = await import('../src/devices/bars/hint.js');
   assert.deepEqual(coachPages('Follow the coach like a mirror: raise your own left arm and keep the right at your side.', 34), ['Follow the coach like a mirror: raise your own left arm', 'and keep the right at your side.']);
   const long = (await books()).flatMap(b => Object.values(b)).filter(text => text.length > 45 && !/\{/.test(text)); assert.ok(long.length > 500);
@@ -94,7 +94,7 @@ test('issue 2865: an English line cut in pages ends where the sense does, not on
   }
 });
 
-test('issue 2865: the language changed in the middle of a class starts the same movement again, not the class from its beginning', async () => {
+test('issue 2866: the language changed in the middle of a class starts the same movement again, not the class from its beginning', async () => {
   const { choose } = await import('../src/devices/language/index.js'), { lessonURL, pageChoice } = await import('../src/coach/lesson/course.js');
   const to = (href, keep) => { let went = ''; choose('en', { URL, localStorage: { setItem() {} }, location: { href, replace: url => { went = url; } } }, keep); return new URL(went); };
   const home = 'https://x.test/?lang=zh&course=basic2&begun=1'; assert.equal(to(home).search, '?lang=en&course=basic2&begun=1', 'nothing begun: as it was');
