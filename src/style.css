@@ -454,3 +454,7 @@ html[data-level-phase="map"] .level-panel[data-phase="map"]:not(:focus-within){c
 .language-choice{order:-5;flex:1 0 100%;display:flex;gap:8px}.language-choice[hidden]{display:none}.language-choice label{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border:1px solid #c8d4c5;border-radius:22px;background:#ffffffd9;font-size:0.9375rem;font-weight:600}.language-choice label:has(input:checked){background:#1d5145;border-color:#1d5145;color:#fff}.language-choice input{width:18px;height:18px;accent-color:#8fd0a8}
 /* English words are longer: four buttons do not stand side by side, and the lesson's English name is its name already. */
 html[lang=en] .voice-commands{display:flex}html[lang=en] .english-name{display:none}
+/* 「About and licenses」 leaves the version no room beside it: a row of its own, from the left (issue 2852). */
+:lang(en) .practice-settings-content>.version-tools{flex:0 0 100%;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:flex-start}:lang(en) .practice-settings-content>.version-tools>span{text-align:left}
+/* On a computer the menu ends above the bar at the bottom, not on its edge (issue 2852). */
+@media(min-width:761px){.practice-settings-content{max-height:calc(100dvh - 152px - var(--keyboard,0px))}}

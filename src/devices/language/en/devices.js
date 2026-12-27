@@ -31,7 +31,7 @@ export default {
   '這台裝置無法開啟相機，仍可使用一般帶練。': 'This device can’t open a camera. Classes still work without it.',
   '這個瀏覽器無法開啟相機，請改用 Safari 或 Chrome。': 'This browser can’t open the camera. Please use Safari or Chrome.',
   '姿勢觀察無法啟動或已中斷，請重試；一般帶練仍可使用。': 'Pose tracking couldn’t start or stopped. Please try again; classes still work.',
-  '請允許使用相機；不需要麥克風。': 'Please allow the camera. The microphone isn’t needed.',
+  '請允許使用相機；不需要麥克風。': 'Please allow the camera. It works without the microphone too.',
   '相機連線已中斷，請重新開啟。': 'The camera was disconnected. Turn it on again.',
   '相機已開啟，正在下載並準備本機辨識模型。': 'Camera on. Downloading and preparing pose tracking on your device.',
   '相機已開啟，請讓頭、雙手與雙腳完整入鏡。': 'Camera on. Bring your head, both hands and both feet into view.',
@@ -294,7 +294,7 @@ export default {
   '此瀏覽器不支援語音辨識，仍可使用按鈕或輸入問題。': 'This browser has no speech recognition. You can use the buttons or type.',
   // the bars
   '問教練 ': 'Ask the coach ',
-  '教練與畫面': 'Coach and picture',
+  '教練與畫面': 'Coach and view',
   '語音與 AI': 'Voice and AI',
   '效能': 'Performance',
   '螢幕照與回報': 'Screenshots and reports',
