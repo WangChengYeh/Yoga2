@@ -92,7 +92,7 @@
 3. `android/package.sh --keystore ~/Documents/Claude/keys/yoga2-upload.jks` → 上傳 `.aab`。密碼可以只輸入一次：`android/remember-key.sh ~/Documents/Claude/keys/yoga2-upload.jks`，macOS 收進鑰匙圈，之後打包不再問。
 4. Console 上的表單：資料安全（見四）、**健康應用程式聲明**（見四）、內容分級問卷、目標年齡、廣告（無）。
 5. 新的個人帳號：Google 要求先做封閉測試（12 位測試者、連續 14 天）才能申請正式發布。
-6. 手機截圖：5 張（`store/android/screenshots/`，1080×1920，0.20.76 開發版，真手機 Pixel 7），教練外觀再改時重截。
+6. 手機截圖：5 張（`store/android/screenshots/`，1080×1920，0.20.115 開發版，真手機 Pixel 7），教練外觀再改時用 `scripts/android-store-shots.mjs` 重截。
 
 ## 四、商店頁面的文字（草稿）
 
@@ -185,6 +185,6 @@ App 版沒有造型、建築、寵物的上傳（`src/flow/custom.js`，#1566）
 |---|---|
 | `store/android/icon-512.png` | 商店圖示 512×512（由 `icon.svg` 轉出，和 App 圖示同一片葉子） |
 | `store/android/feature-1024x500.png` | 主視覺圖 1024×500（由 `feature.svg` 轉出） |
-| `store/android/screenshots/01-lesson.png` … `05-ocean.png` | 手機截圖 5 張，和 iPhone 同樣的場景：瑜伽館上課、小鎮地圖、沙灘排球、健身房、海洋生物館。真手機 Pixel 7，0.20.76 開發版（2026-12-26，新的 Luna #2484、新的阿橘 #2489），相機和麥克風關著。頁面排成 412×732（倍率 2.625），再截手機畫面、裁成 1080×1920，沒有改手機設定（Play 規定長邊最多是短邊的 2 倍，手機自己的 1080×2400 超過） |
+| `store/android/screenshots/01-lesson.png` … `05-ocean.png` | 手機截圖 5 張：瑜伽館上課（側彎）、小鎮地圖、沙灘排球（扣球得分）、健身房（引體向上）、海洋生物館（在魚群前做瑜伽）。真手機 Pixel 7，0.20.115 開發版（2026-12-27，Luna 是 #2702 那個，多了 AI 圖示 #2781），音量 0，相機、麥克風和「讓 AI 操作」都關著，`scripts/android-store-shots.mjs` 拍的，圖上沒有另外加字。每張都用原尺寸看過：臉、手、腳、衣服和字沒有被切到。頁面排成 412×732（倍率 2.625），再截手機畫面、裁成 1080×1920，沒有改手機設定（Play 規定長邊最多是短邊的 2 倍，手機自己的 1080×2400 超過） |
 
 轉圖：`"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --hide-scrollbars --force-device-scale-factor=1 --window-size=512,512 --screenshot=icon-512.png file://$PWD/icon.svg`
