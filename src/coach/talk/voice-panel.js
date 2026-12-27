@@ -121,13 +121,13 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
   }
   /** The lesson as the app's own AI is told of it: standing still only while she listens and answers, it is going on, not 「暫停中」 (issue 2657). */
   const lessonNow=()=>conversation?.resume?{...getState(),playing:true}:getState();
+  let goesOnInFront=null; // what waits for the page to be in front again
   function finishConversation(){
     const resume=conversation?.resume;conversation=null;hearing.ended();clearTimeout(stuckTimer);stuckTimer=null;clearResume();owed=false;
     if(!resume||!getState().ready||getState().playing)return;
     if(!document.hidden)return conversationDispatch({type:'play',by:'voice-ended'});
     // She finished while the page was behind another (issue 2852: 「start」, 「Okay, from the first pose again.」, and it never began): it goes on as the person is back, unless something was done meanwhile.
-    const was=acted,back=()=>{if(document.hidden)return;document.removeEventListener('visibilitychange',back);if(acted===was&&!conversation&&getState().ready&&!getState().playing)conversationDispatch({type:'play',by:'voice-ended'});};
-    document.addEventListener('visibilitychange',back);
+    const was=acted;goesOnInFront=()=>{goesOnInFront=null;if(acted===was&&!conversation&&getState().ready&&!getState().playing)conversationDispatch({type:'play',by:'voice-ended'});};
   }
   function cancelConversation(){
     const resume=conversation?.resume;conversation=null;hearing.ended();clearResume();owed=Boolean(resume);if(!owed){clearTimeout(stuckTimer);stuckTimer=null;}
@@ -440,7 +440,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
   const quiet=()=>{cancelWelcome();narrator.suspend();session.stop();hintSpeech.stop();};
   frontOf(document,window).on({
     away(){linesHeld=lines.hold();/* before she is cut: the line is said again on the way back */listenOnReturn=Boolean(inApp()&&session.wanted);quiet();/* Downloading or loading goes on in the background (issue 213); a ready model is released. */if(ai.phase!=='loading')ai.disable();else ai.left?.();},
-    back(){if(linesHeld)lines.go();linesHeld=false;hintSpeech.start();ai.back?.();startAI();if(listenOnReturn&&!session.wanted)session.enable();listenOnReturn=false;},
+    back(){goesOnInFront?.();if(linesHeld)lines.go();linesHeld=false;hintSpeech.start();ai.back?.();startAI();if(listenOnReturn&&!session.wanted)session.enable();listenOnReturn=false;},
     gone(){quiet();ai.disable();},
   });
   return {
