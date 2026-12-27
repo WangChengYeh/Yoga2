@@ -61,29 +61,29 @@ test('issue 2898: 「刪掉這個連線」: the phone keeps its key till the rel
   state = { ...state, leaving: false, problem: '還沒刪掉：連不到中轉站。' }; heard(); await turn(); assert.match(node('cloud-status').textContent, /還沒刪掉/); assert.equal(node('cloud-forget').disabled, false);
 });
 
-test('one scan (MCPTunnelKit docs/PROTOCOL.md 4-6): a QR code read by the app\'s own camera, Claude\'s own link to add it, and the sign-in asked on this phone by the number on the page', async () => {
+test('issue 2808: one scan (MCPTunnelKit docs/PROTOCOL.md 4-6): a QR code read by the app\'s own camera, Claude\'s own link to add it, and the sign-in asked on this phone by the number on the page', async () => {
   const { claudeLink } = await import('../src/devices/platform/cloud-switch.js');
   assert.equal(claudeLink('Yoga 3D City', 'https://quick-fox.ngrok-free.app/mcp'), 'https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Yoga%203D%20City&connectorUrl=https%3A%2F%2Fquick-fox.ngrok-free.app%2Fmcp', 'the example of section 6');
   const els = {}, asked = [], timers = [], node = id => (els[id] ??= { hidden: true, open: false, textContent: '', value: '', disabled: false, href: '', on: {}, addEventListener(t, f) { this.on[t] = f; }, showModal() { this.open = true; }, close() { this.open = false; }, removeAttribute() {} }), turn = () => new Promise(r => setTimeout(r));
   const id = 'AAAAAAAAAAAAAAAAAAAAAA'; let state = { offered: true, way: 'own', ways: ['relay', 'own'], on: true, paired: false, up: false, ais: [], url: '', scan: true };
   setupCloudSwitch({ document: { getElementById: node, body: { classList: { toggle() {}, contains: () => false } } }, win: { addEventListener() {} }, setTimer: (f, ms) => (timers.push([f, ms]), timers.length), clearTimer() {},
     ask: async (what, typed) => { asked.push([what, typed]); if (what === 'cloud-scan') state = { ...state, scan: false, paired: true, up: true, url: 'https://quick-fox.ngrok-free.app/mcp' }; if (['cloud-allow', 'cloud-refuse'].includes(what)) state = { ...state, ask: undefined }; if (what === 'cloud-seen') state = { ...state, asked: undefined }; return state; } });
-  await turn(); assert.equal(node('cloud-own-scan').hidden, false, 'shown where the app can read it'); assert.equal(node('cloud-ask').open, false);
+  await turn(); assert.equal(node('cloud-own-scan').hidden, false, 'shown where the app can read it'); assert.equal(node('signin-ask').open, false);
   node('cloud-own-scan').on.click(); await turn(); assert.deepEqual(asked.at(-1), ['cloud-scan', undefined]); assert.equal(node('cloud-own').hidden, true, 'paired by the scan, nothing more to press');
   assert.equal(node('cloud-claude').hidden, false); assert.match(node('cloud-claude').href, /connectorName=Yoga%203D%20City&connectorUrl=https%3A%2F%2Fquick-fox\.ngrok-free\.app%2Fmcp$/); assert.equal(node('cloud-url-copy').disabled, false, 'the address to copy beside it');
   state = { ...state, ask: { id, ai: 'Claude', local: false, back: 'claude.ai', numbers: [27, 64, 81], lasts: 300 } }; node('cloud-code').on.click(); await turn();
-  assert.equal(node('cloud-ask').open, true); assert.equal(node('cloud-ask-title').textContent, '允許 Claude 操作？'); assert.equal(node('cloud-ask-back').textContent, 'claude.ai'); assert.equal(node('cloud-ask-local').hidden, true);
-  assert.deepEqual([0, 1, 2].map(i => node(`cloud-ask-n${i}`).textContent), ['27', '64', '81'], 'in the order the relay sent them'); assert.equal(timers.at(-1)[1], 300500, 'closed by itself when its time is up');
-  node('cloud-ask-n1').on.click(); await turn(); assert.deepEqual(asked.at(-1), ['cloud-allow', `${id} 64`]); assert.equal(node('cloud-ask').open, false, 'answered: gone');
-  state = { ...state, asked: '好了，回到登入頁就行。' }; node('cloud-code').on.click(); await turn(); assert.equal(node('cloud-ask').open, true); assert.equal(node('cloud-ask-body').hidden, true); assert.equal(node('cloud-ask-ok').hidden, false);
-  node('cloud-ask-ok').on.click(); await turn(); assert.deepEqual(asked.at(-1), ['cloud-seen', undefined]); assert.equal(node('cloud-ask').open, false);
-  state = { ...state, ask: { id, ai: 'Codex', local: true, back: 'localhost', numbers: [11, 22, 33], lasts: 60 } }; node('cloud-code').on.click(); await turn(); assert.equal(node('cloud-ask-local').hidden, false, 'a name a program gave itself');
-  node('cloud-ask-n0').textContent = '99'; node('cloud-ask-n0').on.click(); await turn(); assert.notEqual(asked.at(-1)[0], 'cloud-allow', 'only a number that was shown');
-  node('cloud-ask-no').on.click(); await turn(); assert.deepEqual(asked.at(-1), ['cloud-refuse', id]);
-  const html = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8'), box = html.slice(html.indexOf('<dialog id="cloud-ask"'), html.indexOf('</dialog>', html.indexOf('<dialog id="cloud-ask"')));
+  assert.equal(node('signin-ask').open, true); assert.equal(node('signin-ask-title').textContent, '允許 Claude 操作？'); assert.equal(node('signin-ask-back').textContent, 'claude.ai'); assert.equal(node('signin-ask-local').hidden, true);
+  assert.deepEqual([0, 1, 2].map(i => node(`signin-ask-n${i}`).textContent), ['27', '64', '81'], 'in the order the relay sent them'); assert.equal(timers.at(-1)[1], 300500, 'closed by itself when its time is up');
+  node('signin-ask-n1').on.click(); await turn(); assert.deepEqual(asked.at(-1), ['cloud-allow', `${id} 64`]); assert.equal(node('signin-ask').open, false, 'answered: gone');
+  state = { ...state, asked: '好了，回到登入頁就行。' }; node('cloud-code').on.click(); await turn(); assert.equal(node('signin-ask').open, true); assert.equal(node('signin-ask-body').hidden, true); assert.equal(node('signin-ask-ok').hidden, false);
+  node('signin-ask-ok').on.click(); await turn(); assert.deepEqual(asked.at(-1), ['cloud-seen', undefined]); assert.equal(node('signin-ask').open, false);
+  state = { ...state, ask: { id, ai: 'Codex', local: true, back: 'localhost', numbers: [11, 22, 33], lasts: 60 } }; node('cloud-code').on.click(); await turn(); assert.equal(node('signin-ask-local').hidden, false, 'a name a program gave itself');
+  node('signin-ask-n0').textContent = '99'; node('signin-ask-n0').on.click(); await turn(); assert.notEqual(asked.at(-1)[0], 'cloud-allow', 'only a number that was shown');
+  node('signin-ask-no').on.click(); await turn(); assert.deepEqual(asked.at(-1), ['cloud-refuse', id]);
+  const html = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8'), box = html.slice(html.indexOf('<dialog id="signin-ask"'), html.indexOf('</dialog>', html.indexOf('<dialog id="signin-ask"')));
   assert.equal((box.match(/<button /g) || []).length, 5, 'three numbers, 不是我 and 好: no yes without a number');
 });
-test('one scan: the iPhone holds what the relay asks only while the line is up, says asks on each line, and sends no number it did not show', () => {
+test('issue 2808: one scan: the iPhone holds what the relay asks only while the line is up, says asks on each line, and sends no number it did not show', () => {
   const link = readFileSync(new URL('../ios/Yoga2/CloudLink.swift', import.meta.url), 'utf8');
   assert.match(link, /\(state\["asks"\] as\? Bool\) == true, !saidAsks \{ saidAsks = true; send\(\["do": "asks"\], on: line\) \}/);
   assert.match(link, /private func drop\(\) \{[^\n]*asks = \[\]; saidAsks = false;/, 'the line broke: the screen closes, and asks is said again on the next');

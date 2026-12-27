@@ -458,4 +458,4 @@ html[lang=en] .voice-commands{display:flex}html[lang=en] .english-name{display:n
 :lang(en) .practice-settings-content>.version-tools{flex:0 0 100%;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:flex-start}:lang(en) .practice-settings-content>.version-tools>span{text-align:left}
 /* On a computer the menu ends above the bar at the bottom, not on its edge (issue 2852). */
 @media(min-width:761px){.practice-settings-content{max-height:calc(100dvh - 152px - var(--keyboard,0px))}}
-.cloud-ask-numbers{display:flex;gap:12px;justify-content:center;margin:12px 0}.cloud-ask-numbers button{min-width:72px;min-height:64px;font-size:28px;font-weight:700;border-radius:14px}.cloud-ask[hidden]{display:none}
+.signin-ask-numbers{display:flex;gap:12px;justify-content:center;margin:12px 0}.signin-ask-numbers button{min-width:72px;min-height:64px;font-size:28px;font-weight:700;border-radius:14px}.signin-ask[hidden]{display:none}

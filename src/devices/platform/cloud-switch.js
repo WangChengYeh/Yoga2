@@ -32,11 +32,11 @@ export function setupCloudSwitch({ document, win = document.defaultView, ask = r
   // 「允許 Claude 操作？」: the sign-in page shows a number, the phone three; the same one is a yes. No yes without a number, nothing remembered; one at a time, the line's order.
   let shown = null, ends = null;
   const asking = () => {
-    const box = $('cloud-ask'); if (!box) return; const one = now.ask?.id && now.ask, told = !one && now.asked;
+    const box = $('signin-ask'); if (!box) return; const one = now.ask?.id && now.ask, told = !one && now.asked;
     clearTimer(ends); ends = one ? setTimer(() => void tell('cloud-now'), (Number(one.lasts) || 300) * 1000 + 500) : null;
     if (!one && !told) { shown = null; if (box.open) box.close?.(); box.removeAttribute?.('open'); box.hidden = true; return; }
-    $('cloud-ask-title').textContent = one ? `允許 ${one.ai} 操作？` : told; hide('cloud-ask-body', !one); hide('cloud-ask-ok', Boolean(one));
-    if (one) { $('cloud-ask-back').textContent = one.back; hide('cloud-ask-local', !one.local); (one.numbers || []).slice(0, 3).forEach((n, i) => { const b = $(`cloud-ask-n${i}`); if (b) { b.textContent = String(n); b.disabled = false; } }); }
+    $('signin-ask-title').textContent = one ? `允許 ${one.ai} 操作？` : told; hide('signin-ask-body', !one); hide('signin-ask-ok', Boolean(one));
+    if (one) { $('signin-ask-back').textContent = one.back; hide('signin-ask-local', !one.local); (one.numbers || []).slice(0, 3).forEach((n, i) => { const b = $(`signin-ask-n${i}`); if (b) { b.textContent = String(n); b.disabled = false; } }); }
     shown = one ? one.id : null; box.hidden = false; if (!box.open) { if (box.showModal) box.showModal(); else box.setAttribute?.('open', ''); }
   };
   const tell = async (what, typed) => {
@@ -49,9 +49,9 @@ export function setupCloudSwitch({ document, win = document.defaultView, ask = r
   $('cloud-forget').addEventListener('click', () => { if (!going) { going = true; sure = false; show(); return; } asked = going = false; void tell('cloud-forget'); });
   $('cloud-own-form')?.addEventListener('submit', event => { event.preventDefault(); const typed = $('cloud-own-words').value.trim(); if (typed) void tell('cloud-pair', typed).then(() => { if (now.paired) $('cloud-own-words').value = ''; }); });
   $('cloud-own-scan')?.addEventListener('click', () => void tell('cloud-scan'));
-  for (let i = 0; i < 3; i++) $(`cloud-ask-n${i}`)?.addEventListener('click', () => { const n = Number($(`cloud-ask-n${i}`).textContent); if (!shown || !now.ask?.numbers?.includes(n)) return; for (let j = 0; j < 3; j++) { const b = $(`cloud-ask-n${j}`); if (b) b.disabled = true; } void tell('cloud-allow', `${shown} ${n}`); });
-  $('cloud-ask-no')?.addEventListener('click', () => { if (shown) void tell('cloud-refuse', shown); });
-  $('cloud-ask-ok')?.addEventListener('click', () => void tell('cloud-seen'));
+  for (let i = 0; i < 3; i++) $(`signin-ask-n${i}`)?.addEventListener('click', () => { const n = Number($(`signin-ask-n${i}`).textContent); if (!shown || !now.ask?.numbers?.includes(n)) return; for (let j = 0; j < 3; j++) { const b = $(`signin-ask-n${j}`); if (b) b.disabled = true; } void tell('cloud-allow', `${shown} ${n}`); });
+  $('signin-ask-no')?.addEventListener('click', () => { if (shown) void tell('cloud-refuse', shown); });
+  $('signin-ask-ok')?.addEventListener('click', () => void tell('cloud-seen'));
   $('cloud-url-copy').addEventListener('click', async () => { if ($('cloud-url-copy').disabled) return; $('cloud-url-note').textContent = await copy(now.url) === false ? '沒複製成，請按住網址自己複製。' : '複製好了，貼到 AI 的「新增自訂連接器」。'; });
   $('cloud-code-copy').addEventListener('click', async () => { if (!asked || !now.code) return; $('cloud-code-copied').textContent = await copy($('cloud-code-text').textContent) === false ? '沒複製成，請照著輸入。' : '複製好了，貼到 AI 打開的登入頁。'; }); // issue 2322
   $('cloud-code').addEventListener('click', () => { asked = true; $('cloud-code-copied').textContent = ''; void tell('cloud-code'); });
