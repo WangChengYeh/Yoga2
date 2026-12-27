@@ -19,6 +19,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BiConsumer;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -30,7 +31,12 @@ import org.json.JSONObject;
  *    own    a relay the person installed on a computer of their own, whose address and pairing code they paste (OwnRelay) */
 final class CloudLink {
     /** Android's page: a question of an AI's with a number below 0 (RemoteBridge's own are above), 「something changed」, and an answer that was waited for. */
-    interface Page { void ask(int number, String request); void changed(); void later(int number, String answer); }
+    interface Page {
+        void ask(int number, String request); void changed(); void later(int number, String answer);
+        /** Can this phone read a QR code? Then scan does, by the app's own camera: the words; or null and why; or null and null, when the person went back. */
+        default boolean scans() { return false; }
+        default void scan(BiConsumer<String, String> then) { then.accept(null, null); }
+    }
     /** The relay's address: empty until it is open to everybody, and then no version offers it. */
     private static final String RELAY = "https://relay.yoga3dcity.workers.dev";
     private static final int TOGETHER = 8, REMEMBERED = 200;
@@ -103,7 +109,8 @@ final class CloudLink {
             case "cloud-way": choose("relay".equals(typed) ? relay : "own".equals(typed) ? own : way); break;
             case "cloud-forget": forget(); break;
             case "cloud-off": way.off(); if (!leaving) hangUp(); problem = code = null; break;
-            case "cloud-pair": if (!way.own || !pairOwn(typed == null ? "" : typed, number)) break; return "{\"later\":true}";
+            case "cloud-pair": if (!way.own || !pairOwn(typed == null ? "" : typed, false, number)) break; return "{\"later\":true}";
+            case "cloud-scan": if (!canScan()) break; page.scan((text, why) -> scanned(text, why, number)); return "{\"later\":true}"; // read by the app's own camera, and paired at once
             case "cloud-code": code = null; send(say("do", "code")); break;
             case "cloud-new-key": code = null; if (up) send(say("do", "new-key")); else problem = "連上中轉站才能換 key。"; break;
             case "cloud-allow": { // the number the person chose; one that was not shown is not sent
@@ -123,6 +130,7 @@ final class CloudLink {
         JSONObject now = say("offered", true, "way", way.name, "ways", ways, "on", way.on(), "paired", way.key != null, "up", up, "ais", ais, "url", url, "problem", undeleted ? "還沒刪掉：連不到中轉站。連上網路，再按一次「刪掉這個連線」。" : problem, "leaving", leaving);
         asks.removeIf(one -> one.until() <= passed()); Ask first = asks.isEmpty() ? null : asks.get(0);
         if (first != null) put(now, "ask", say("id", first.id(), "ai", first.ai(), "local", first.local(), "back", first.back(), "numbers", new JSONArray(first.numbers()), "lasts", Math.max(1, (first.until() - passed()) / second))); else put(now, "asked", told);
+        if (canScan()) put(now, "scan", true);
         long left = codeUntil - System.currentTimeMillis();
         return (code != null && left > 0 ? put(now, "code", code, "lasts", left / 1000) : now).toString();
     }
@@ -165,11 +173,16 @@ final class CloudLink {
         } catch (IOException | JSONException gone) { /* the one who asked says it */ }
         return new Said(status, words);
     }
+    private boolean canScan() { return way.own && way.on() && way.key == null && page.scans(); }
+    private synchronized void scanned(String text, String why, int number) {
+        problem = why; // went back: what was said before is over too, as on the iPhone
+        if (text == null || !canScan() || !pairOwn(text, true, number)) page.later(number, state());
+    }
     /** The address and the twelve letters, as the computer shows them. → false: not even tried, and the menu says why. */
-    private boolean pairOwn(String typed, int number) {
+    private boolean pairOwn(String typed, boolean scanned, int number) {
         OwnRelay.Place place;
         try { place = OwnRelay.read(typed, test); } catch (OwnRelay.NotTaken not) {
-            problem = switch (not.why) { case HTTPS -> "網址要是 https 開頭的。"; case PUBLIC -> "這是家裡的網址，雲端的 AI 連不到。請貼電腦上顯示的那一個。"; case CODE -> "配對碼是 12 個字，接在網址後面。請把電腦上顯示的整串貼上。"; case ADDRESS -> "看不懂這個網址，請把電腦上顯示的整串貼上。"; };
+            problem = switch (not.why) { case HTTPS -> "網址要是 https 開頭的。"; case PUBLIC -> "這是家裡的網址，雲端的 AI 連不到。請貼電腦上顯示的那一個。"; case CODE -> typed.trim().split("\\s+").length < 2 ? scanned ? "這個 QR 沒有配對碼，在電腦上按「顯示配對碼」。" : "還少 12 個字的配對碼。請在電腦上按「顯示配對碼」，把網址和配對碼整串貼上，或按「掃 QR code」。" : "配對碼是 12 個字，接在網址後面。請把電腦上顯示的整串貼上。"; case ADDRESS -> "看不懂這個網址，請把電腦上顯示的整串貼上。"; };
             return false;
         }
         if (place.odd() && !place.origin().equals(odd)) { odd = place.origin(); problem = "網址裡有看起來像別的字的字：{0}。確定是你電腦上顯示的，就再按一次「連上」。".replace("{0}", place.host()); return false; }
