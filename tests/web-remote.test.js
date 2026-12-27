@@ -21,7 +21,7 @@ function page({ modelContext = chrome(), web = true, visit = memory(), keys = me
   const sockets = [], asked = [], events = [], back = {};
   class Socket { constructor(url) { this.url = url; this.readyState = 1; this.sent = []; sockets.push(this); } send(text) { this.sent.push(JSON.parse(text)); } close() { this.readyState = 3; this.closed = true; } says(value) { this.onmessage({ data: JSON.stringify(value) }); } }
   const window = { location: { origin: 'http://localhost:8080', hostname: 'localhost', search: '?cloud-host=127.0.0.1:8791', href: 'http://localhost:8080/' }, navigator: { userAgent: 'Chrome' }, localStorage: keys, sessionStorage: visit, WebSocket: Socket, addEventListener() {}, setInterval() {}, setTimeout: (f, ms) => { const t = setTimeout(f, ms); t.unref(); return t; }, clearTimeout };
-  const classes = new Set(), document = { hidden: false, defaultView: window, modelContext, head: { append() {} }, body: { classList: { toggle: (c, on) => classes[on ? 'add' : 'delete'](c) } }, getElementById: node, addEventListener(t, f) { back[t] = f; } }; window.document = document;
+  const classes = new Set(), document = { hidden: false, defaultView: window, modelContext, createElement: () => ({}), head: { append() {} }, body: { classList: { toggle: (c, on) => classes[on ? 'add' : 'delete'](c) } }, getElementById: node, addEventListener(t, f) { back[t] = f; } }; window.document = document;
   const was = globalThis.fetch; globalThis.fetch = async (url, o = {}) => { asked.push(url); const pair = url.endsWith('/pair'); return { status: web ? 200 : 404, json: async () => (web ? pair ? { key: 'KEY1' } : { web: true } : { error: 'not found' }), o }; };
   const media = { open: true, shut: false, shutOut() { events.push('shut'); if (shutSoon) this.shut = true; }, letGo() { events.push('let go'); }, wish: null };
   const remote = setupRemote({ document, window, web: true, version: '1', state: { ready: true, time: 0 }, dispatch() {}, lessonPanel: {}, menu: { open: false, close() {} }, levels: () => null, playMode: () => null, voice: () => ({ startAI() {}, stopAI() {}, notice() {} }), draw: () => null, media: () => media });
@@ -85,7 +85,12 @@ test('issue 2784: both shapes of WebMCP are known, the newer first; missing or f
   const newer = webMcpOf({ toolManager: api, document: { modelContext: chrome() } }); assert.equal(newer.api, api); const set = await registerAll({ found: newer, tools: [a, b], call: async (name, input) => ({ name, input }) }); assert.deepEqual(api.tools.get('a').naturalLanguageProperties.annotations.effectHint, 'none'); assert.equal(api.tools.get('b').naturalLanguageProperties.annotations.effectHint, 'modifies'); assert.deepEqual(await api.tools.get('b').execute({ x: 1 }), { name: 'b', input: { x: 1 } }); set.close(); assert.equal(api.tools.size, 0);
   const half = chrome({ refuses: 'b' }); await assert.rejects(registerAll({ found: webMcpOf({ document: { modelContext: half } }), tools: [a, b], call: async () => ({}) })); assert.equal(half.tools.size, 0);
 });
-test('issue 2784: the trial\'s token has one place, empty until the owner signs up; with one it is put into the page', () => {
+test('issue 2784: the trial\'s token is for this site and for WebMCP, and the notes say when it ends', () => {
+  const raw = Buffer.from(WEB_MCP_TOKEN, 'base64'), said = JSON.parse(raw.subarray(69, 69 + raw.readUInt32BE(65))), ends = new Date(said.expiry * 1000).toISOString().slice(0, 10);
+  assert.equal(raw.length, 69 + raw.readUInt32BE(65)); assert.deepEqual([said.origin, said.feature], ['https://wangchengyeh.github.io:443', 'WebMCP']);
+  for (const f of ['src/devices/platform/web-mcp-token.js', 'docs/REMOTE.md']) assert.ok(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').includes(ends), `${f}: ${ends}`);
+});
+test('issue 2784: the trial\'s token has one place; with one it is put into the page', () => {
   assert.equal(typeof WEB_MCP_TOKEN, 'string'); const put = [], doc = { createElement: () => ({}), head: { append: m => put.push(m) } }; assert.equal(startTrial(doc, ''), false); assert.equal(put.length, 0); assert.equal(startTrial(doc, 'T'), true); assert.deepEqual(put, [{ httpEquiv: 'origin-trial', content: 'T' }]);
 });
 test('issue 2784: the icon on the web: no way yet, or one that cannot be used now: the menu, for the person to choose; else the consent of the last one', async () => {
