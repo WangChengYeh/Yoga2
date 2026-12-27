@@ -113,6 +113,9 @@ export default {
   '網址': 'URL',
   
   '複製網址': 'Copy URL',
+  '掃 QR code': 'Scan the QR code', '加到 Claude': 'Add to Claude', '登入後回到 ': 'After signing in it goes back to ', '名字是那個程式自己說的，確認是你剛剛開始的登入。': 'The name is what that program says it is. Make sure it is the sign-in you just started.',
+  '允許後，這個 AI 拿得到這個 App 的所有資訊：相機畫面（你自己打開相機後才有）、你說的話、你的姿勢和上課紀錄、設定，也可以操作 App。': 'If you allow it, this AI gets everything in this app: the camera picture (only after you turn the camera on yourself), what you say, your poses and class history, and the settings, and it can operate the app.',
+  '選登入頁上的數字': 'Choose the number on the sign-in page', '不是我': 'This wasn’t me', '好': 'OK',
   'AI 打開登入頁時，按「登入碼」。': 'When the AI opens its sign-in page, tap “Sign-in code”.',
   '輸入到 AI 打開的登入頁，5 分鐘內用一次。不要給別人。': 'Type it on the sign-in page the AI opened. It works once, for 5 minutes. Don’t give it to anyone.',
   '複製登入碼': 'Copy sign-in code',
