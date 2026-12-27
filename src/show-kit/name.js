@@ -4,6 +4,7 @@
 // The app does it with everything that a show tells: captions, her lines, questions, choices, endings, place.js's signs.
 // A picture that a show or a place draws itself asks: g.fillText(named('LUNA'), x, y).
 import { COACHES, coachCalled } from '../coach/model/coaches.js?v=0.20.124';
+import { english, tr } from '../devices/language/index.js?v=0.20.124';
 
 const WROTE = COACHES[0].name, CJK = '[\\u3000-\\u30ff\\u3400-\\u9fff\\uff00-\\uffef]';
 const HERS = new RegExp(`(?<![A-Za-z])(?:(?<=${CJK}) )?(?:${WROTE}|${WROTE.toUpperCase()})(?: (?=${CJK}))?(?![A-Za-z])`, 'g');
@@ -16,6 +17,7 @@ export const coachName = () => coachCalled();
 /** A text, or a list or an object with texts in it, with the coach's name of now where 「Luna」 is written. */
 export function named(what) {
   const name = coachName(); if (name === WROTE) return what;
+  if (typeof what === 'string' && english()) { const own = what.replace(WOMENS, ''); return new RegExp(HERS.source).test(own) ? tr(own).replace(HERS, () => tr(name)) : own; } // the English is written with Luna's name too
   if (typeof what === 'string') return what.replace(HERS, () => name).replace(WOMENS, '');
   if (Array.isArray(what)) return what.map(named);
   return what && Object.getPrototypeOf(what) === Object.prototype ? Object.fromEntries(Object.entries(what).map(([k, v]) => [k, named(v)])) : what;

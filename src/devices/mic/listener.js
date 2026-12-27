@@ -13,7 +13,10 @@ export function recognitionMessage(code) {
 // that mean something: stop, wait, pain, and an answer (對對對, 好好好).
 const CRY = /[停痛疼暈晕昏喘救傷伤累]|不要|不行/, MEANT = /[停等痛疼暈晕昏喘救累悶闷麻對对好是要]/;
 const FILLER = /^[嗯恩啊阿呃額喔哦噢欸誒唉哎哈呵嘿哼嘛呀耶吼齁咦嗚唔ㄜ]+$/u;
+/** The same in English: hums, laughs, and a sound with no word in it. A cry (「ow」) is none. */
+const HUMS = /^(?:(?:u+m+|u+h+|h+m+|m+h*m*|a+h+|o+h+|e+r+m*|e+h+|huh|(?:ha|he)+h?|mhm|uh ?huh|la|na|da|ooh|aah|phew|psst|tsk)\s*)+$/;
 export function isNoise(text) {
+  if (english()) { const said = String(text || '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').trim(); if (!/[\p{L}\p{N}]/u.test(said) || HUMS.test(said)) return true; if (!isChinese(said)) return false; }
   const t = String(text || '').normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{S}]/gu, '');
   if (!t || !/[\p{L}\p{N}]/u.test(t)) return true;
   if (FILLER.test(t)) return true;
@@ -27,6 +30,7 @@ export function isNoise(text) {
 }
 
 import { FINAL_LAG } from './echo.js?v=0.20.124';
+import { english, isChinese } from '../language/index.js?v=0.20.124';
 import { mayHear } from './rules.js?v=0.20.124';
 import { whereToAllow, whereToAllowSpeech } from '../platform/permission-help.js?v=0.20.124';
 
@@ -104,7 +108,7 @@ export class Listener {
     try{recognition=new this.p.Recognition();}catch{this.failListening('recognition-create-error','瀏覽器無法建立語音辨識；教練仍可發聲，可使用文字問答。');return;}
     const began=this.p.now();let heard=false;
     this.recognition=recognition;this.inputObserved={audioActive:null,soundActive:null,speechActive:null};this.inputCapabilities=Object.fromEntries(['onaudiostart','onaudioend','onsoundstart','onsoundend','onspeechstart','onspeechend','onnomatch','onresult'].map(key=>[key,key in recognition]));
-    recognition.lang='zh-TW';recognition.continuous=true;recognition.interimResults=true;recognition.maxAlternatives=1;
+    recognition.lang=english()?'en-US':'zh-TW';recognition.continuous=true;recognition.interimResults=true;recognition.maxAlternatives=1;
     const current=()=>token===this.p.epoch&&this.recognition===recognition&&this.wanted;
     const empty=(ended=true)=>{
       if(!current())return;
@@ -147,7 +151,7 @@ export class Listener {
         // The coach's own voice, a cough, a dog: not the person. It does not cut the coach off, and
         // if a half-heard word already did, the practice goes on and the cut sentence is said again.
         // A cry of a few letters is never hers, though she says the same words just now (「頭暈就先停一下」, issue 2641): a lesson stopped for nothing goes on again.
-        const echo=this.p.echo.is(text,{since:since.get(index),final:Boolean(result.isFinal)})&&!(result.isFinal&&text.length<=5&&this.p.cries(text)),noise=!echo&&isNoise(text);
+        const echo=this.p.echo.is(text,{since:since.get(index),final:Boolean(result.isFinal)})&&!(result.isFinal&&text.length<=(english()?24:5)&&this.p.cries(text)),noise=!echo&&isNoise(text);
         if(echo||noise){
           this.inputEvent(echo?'echo-result':'noise-result',{native:true,final:Boolean(result.isFinal)});
           if(result.isFinal){finals.add(index);this.p.resumeAfterNothing();}

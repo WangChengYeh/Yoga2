@@ -10,10 +10,10 @@ const SRC = new URL('../src/', import.meta.url), HAN = /[\u3400-\u9fff]/;
 /** Not for a person to read, so without English: what the app listens for, letters it looks up, code for the graphics card. A whole file, or the texts that match. */
 export const NOT_SHOWN = {
   'flow/company.js': /^[对對][馆館]樓?/, 'flow/my-buildings.js': /^零一二三/, 'coach/lesson/panel.js': /^一二三四/, 'flow/report-panel.js': /^yoga2-/, 'coach/body/marks.js': /^uniform /, 'show-kit/twin.js': /^#include /, 'logs/task-performance-panel.js': /^<svg/,
-  'devices/platform/index.js': /./ /* the Chinese for a computer instead of a phone; English says “device” */, 'devices/bars/hint.js': /^有傷，/, 'courses/lessons/lunge.js': /^向前[馬马]步$/, 'courses/references.js': /./ /* what a pose was compared with */,
+  'devices/platform/index.js': /./ /* the Chinese for a computer instead of a phone; English says “device” */, 'devices/bars/hint.js': /^有傷，/, 'courses/lessons/lunge.js': /^向前[馬马]步$/, 'courses/references.js': /./ /* what a pose was compared with */, 'courses/packs/yoga1-standing.js': /./ /* its shown texts: tests/english-voice.test.js */, 'coach/talk/voice-intents.js': /^[^。，]*$|\(\?/ /* words listened for; her answers have a 。 */,
 };
 /** Not in English yet, a part at a time (the person, 2026-12-27: 「立刻做中英版讓使用者選」). Take a file off when its English is there; add none. */
-export const STILL = ['app.js', 'coach/body/simulator.js', 'coach/lesson/pose-places.js', 'coach/roam/play-mode.js', 'coach/roam/town-map.js', 'coach/talk/coach-background.js', 'coach/talk/coach-context.js', 'coach/talk/coach-tools.js', 'coach/talk/local-ai.js', 'coach/talk/voice-controls.js', 'coach/talk/voice-intents.js', 'coach/watch/pose-measure.js', 'coach/watch/pose-compare.js', 'courses/packs/yoga1-standing.js', 'devices/platform/remote-switch.js',
+export const STILL = ['app.js', 'coach/body/simulator.js', 'coach/lesson/pose-places.js', 'coach/talk/coach-background.js', 'coach/talk/coach-context.js', 'coach/talk/coach-tools.js', 'coach/talk/local-ai.js', 'coach/talk/voice-controls.js', 'devices/platform/remote-switch.js',
   'flow/remote-body.js', 'flow/remote-coach.js', 'flow/remote-commands.js', 'flow/remote-events.js', 'flow/remote-guide.js', 'flow/remote-http.js', 'flow/remote-menu.js', 'flow/remote-packs.js', 'flow/remote-speech.js', 'flow/remote-things.js', 'flow/remote.js', 'flow/screen-words.js'];
 
 const parts = n => n.type === 'Literal' && typeof n.value === 'string' ? [n.value]
@@ -41,7 +41,7 @@ export function pageTexts(html) {
   for (const m of bare.matchAll(/(?:aria-label|title|placeholder|alt)="([^"]*)"/g)) if (HAN.test(m[1])) out.add(m[1]);
   return [...out].filter(t => t !== '中文' && t !== '中文／English').map(t => t.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'));
 }
-export async function books() { return Promise.all(readdirSync(new URL('devices/language/en/', SRC)).filter(f => f !== 'index.js').map(async f => (await import(new URL(`devices/language/en/${f}`, SRC))).default)); }
+export async function books() { return Promise.all(readdirSync(new URL('devices/language/en/', SRC)).filter(f => f !== 'index.js' && f !== 'hear.js').map(async f => (await import(new URL(`devices/language/en/${f}`, SRC))).default)); }
 /** → [{ file, line, text }] without English; all: also the files that are STILL to come. */
 export async function missing({ all = false } = {}) {
   learn(...await books()); const out = [], seen = new Set();

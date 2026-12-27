@@ -164,7 +164,7 @@ test('issue 297: 回報問題 by voice: the line said with it, or asked for and 
 
 test('issue 380: 回報問題 and the line after it are commands, never sentences for the AI', async () => {
   const src = (await import('node:fs')).readFileSync(new URL('../src/coach/talk/voice-panel.js', import.meta.url), 'utf8');
-  const ai = src.indexOf('return ai.command(text)'), guard = src.indexOf("if(reportPending()||/^(?:report|report-ask|report-send|report-cancel)$/");
+  const ai = src.indexOf('return ai.command('), guard = src.indexOf("if(reportPending()||/^(?:report|report-ask|report-send|report-cancel)$/");
   assert.ok(guard > 0 && guard < ai, 'the report guard runs before the AI command');
   const { classifyControl } = await import('../src/coach/talk/voice-controls.js');
   assert.equal(classifyControl('回報問題').op, 'report-ask');

@@ -4,13 +4,20 @@
 // A switch turned the other way (issue 2547): 「停止 Full Class」 right after her 「好，開始 Full Class」 is nearly all her own words, but the word that
 // matters she has not said.
 const TURNS=/^(停止|結束|结束|關閉|关闭|關掉|关掉|取消|不要|打開|打开|開啟|开启|開始|开始)(?=.{2})/;
+import { english, heard, tr } from '../language/index.js?v=0.20.124';
 const letters=text=>String(text).replace(/[^\p{L}\p{N}]/gu,'').toLowerCase();
 /** The words a line of hers tells the person to say: 「可以說「去健身房」，或「回瑜伽館」」, 「準備好可以說開始」. */
 export function toldToSay(line){
+  if(english())return [...(String(line).match(/\bsay\b([\s\S]*)/i)?.[1]||'').matchAll(/“([^”]+)”/gu)].map(m=>letters(m[1])).filter(w=>w&&w.length<=30);
   const from=String(line).match(/(?:可以說|說(?=「))(.*)/su)?.[1];if(!from)return [];
   const quoted=[...from.matchAll(/「([^」]+)」/gu)].map(m=>m[1]);
   return (quoted.length?quoted:from.split(/[：:、，,。；;]|或/u)).map(letters).filter(w=>w.length>(quoted.length?0:1)&&w.length<=8); // in quotes one letter is a word too: 「對」
 }
+/** English: words, not letters (any two sentences have the same letters). */
+const wordsOf=text=>String(text).toLowerCase().replace(/[’‘]/g,"'").match(/[\p{L}\p{N}']+/gu)||[];
+const shared=(value,spoken)=>{const own=new Set(spoken);return value.filter(w=>own.has(w)).length/value.length;};
+/** Commands she may just have named herself: only her very words, as she says them, are hers. */
+const ORDER=/^(?:停|暫停|繼續|開始|再一次|慢一點|快一點|下一關|回地圖|跳過|下一個動作|上一個動作|好|對|不是)$/;
 /** What the microphone hears this soon after her line, or that was first heard as a finished word this long after, can still be her voice (ms). */
 export const HER_TAIL=600, FINAL_LAG=1500;
 /** A line of hers is forgotten this long after it ended (ms): the recogniser's final words come 1–2 s after the sound (the full test, 2026-12-14: it was 1.2 s and a
@@ -22,7 +29,9 @@ export class Echo {
   /** line: the one she says now ({ endedAt }); owed: the words to say that have not come back yet, each with the line that said it. */
   forget() { this.lines = []; this.told = []; this.owed = new Map(); }
   /** Her last 80 letters, of the lines that could still come back at that time. */
-  still(at) { return this.lines.filter(l => at < l.endedAt + KEPT).map(l => l.letters).join('').slice(-80); }
+  still(at) { return this.lines.filter(l => at < l.endedAt + KEPT).map(l => l.letters).join('').slice(english() ? -300 : -80); }
+  /** The same lines as words, for English. */
+  words(at) { return this.lines.filter(l => at < l.endedAt + KEPT).flatMap(l => l.words).slice(-60); }
   get text() { return this.still(this.now()); }
   clear() { if (this.timerId) this.cancelTimer(this.timerId); this.timerId = null; this.forget(); }
   remember(text){
@@ -31,8 +40,8 @@ export class Echo {
     // straight on (「膝蓋伸長，到舒服就好」 then 「停在這裡」) and the first line's echo came after the second began.
     const line=letters(text);
     if(!this.text)this.forget();
-    this.told=[...this.told,...toldToSay(text)].slice(-24);if(this.line)this.line.endedAt=Math.min(this.line.endedAt,this.now());this.line={endedAt:Infinity,letters:line};this.lines=[...this.lines.filter(l=>this.now()<l.endedAt+2*KEPT),this.line];
-    for(const word of new Set([...this.told,...this.offered().map(letters)]))if(word&&line.includes(word))this.owed.set(word,this.line);
+    this.told=[...this.told,...toldToSay(text)].slice(-24);if(this.line)this.line.endedAt=Math.min(this.line.endedAt,this.now());this.line={endedAt:Infinity,letters:line,words:english()?wordsOf(text):[]};this.lines=[...this.lines.filter(l=>this.now()<l.endedAt+2*KEPT),this.line];
+    for(const word of new Set([...this.told,...this.offered().map(o=>letters(tr(o)))]))if(word&&line.includes(word))this.owed.set(word,this.line);
     this.timerId=null;
   }
   expire(){
@@ -44,6 +53,7 @@ export class Echo {
   likely(text){
     const value=letters(text),spoken=this.text;
     if(!value||!spoken)return false;
+    if(english()){const w=wordsOf(text);return w.length>0&&shared(w,this.words(this.now()))>=.5;}
     const own=new Set(spoken);let same=0;for(const ch of value)if(own.has(ch))same++;
     return same/value.length>=.5;
   }
@@ -55,11 +65,16 @@ export class Echo {
     // Text-only echo filtering is conservative: do not discard a distinct short command.
     if(!value||!spoken)return false;
     if(since>=(this.line?.endedAt??Infinity)+HER_TAIL)return false; // begun when she had finished: the person's, though the words are hers (「我選先做瑜伽暖身」)
-    const stop=/^(暫停|停|停止|等一下)$/.test(value),choice=!stop&&(this.told.includes(value)||this.offered().some(o=>letters(o)===value));
+    const order=english()?heard(text):null,stop=/^(暫停|停|停止|等一下)$/.test(order??value),choice=!stop&&(this.told.includes(value)||this.offered().some(o=>letters(tr(o))===value));
     if(choice){
       const hers=since<(this.owed.get(value)?.endedAt??-Infinity)+HER_TAIL;
       if(hers&&final)this.owed.delete(value);
       return hers;
+    }
+    if(english()){ // a phrase of hers, or most of its words; an order of the person's is one, even where she has said it, unless she named it to be said (above)
+      const w=wordsOf(text),own=this.words(since),line=` ${own.join(' ')} `;if(!w.length||ORDER.test(order))return false;
+      const turn=/^(?:stop|start|end|turn|open|close|no|don't)$/.test(w[0])&&w.length>1;if(turn&&!own.includes(w[0]))return false;
+      return w.length>1&&line.includes(` ${w.join(' ')} `)||w.length>=3&&shared(w,own)>=(w.length>=5?.7:.8);
     }
     const turn=value.match(TURNS)?.[1];if(turn&&!spoken.includes(turn))return false;
     const command=stop||/^(繼續|再一次|慢一點|下一關|回地圖)$/.test(value);
