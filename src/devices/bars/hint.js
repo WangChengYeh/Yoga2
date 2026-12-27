@@ -42,8 +42,15 @@ const listed=(text,room)=>{const out=[],words=text.split(/(?<=[、：])|(?<!請|
 const whose=(pieces,room)=>pieces.map((p,i)=>{if(!(i>0&&/有傷，$/.test(pieces[i-1]))||HURTS.test(p))return p;const words=p.replace(/[，。]$/,'');return words.length+3<=room?`有傷，${words}`:words.length<room?`…${words}`:p;});
 // …and what is left of such a sentence shows that it goes on: 「先不要做」 and 「放胸前」 alone are said to everybody.
 const goesOn=(pieces,room)=>pieces.map((p,i)=>i>0&&!HURTS.test(p)&&!/^[…或]/.test(p)&&p.length<room&&pieces.slice(0,i).some(q=>HURTS.test(q))?`…${p}`:p);
+/** Where a full English line is cut: at a comma or before an 「and」, if one is near the end (「… your chest」 alone says little); else at the last word, and a small one goes
+ *  along to the next page: 「… raise your own left arm and keep the」 stood there alone. */
+const SMALL=/ (?:an?|the|your|you|and|or|of|to|in|on|at|as|by|for|from|with|into|is|are|not|don’t|don't|keep|then|so|if|it)$/i;
+const breakAt=cur=>{
+ const near=Math.max(...[...cur.matchAll(/[,;](?= )/g)].map(m=>m.index+1),...[...cur.matchAll(/ (?=(?:and|or|while|until|so|then) )/g)].map(m=>m.index));if(near>cur.length*.6)return near;
+ let head=cur;while(SMALL.test(head))head=head.replace(SMALL,'');return head.length>cur.length*.5?head.length:cur.length;
+};
 /** English in pages of at most room characters' width: whole sentences, else whole words; a page that goes on shows it. */
-const wordPages=(text,room,on='')=>{const out=[];for(const piece of String(text).trim().split(/(?<=[.!?;]”?) /)){if(out.length&&wide(`${out.at(-1)} ${piece}`)<=room){out[out.length-1]+=` ${piece}`;continue;}let cur='';for(const w of piece.split(/ +/)){if(cur&&wide(`${cur} ${w}`)>room){const at=Math.max(...[', ',': ','; '].map(m=>cur.lastIndexOf(m))),rest=at>cur.length*.6?cur.slice(at+2):'' /* at a comma, if one is near: 「… your chest」 alone says little */;out.push(rest?cur.slice(0,at+1):cur);cur=`${on}${rest?`${rest} `:''}${w}`;}else cur=cur?`${cur} ${w}`:w;}if(cur)out.push(cur);}return out;};
+const wordPages=(text,room,on='')=>{const out=[];for(const piece of String(text).trim().split(/(?<=[.!?;]”?) /)){if(out.length&&wide(`${out.at(-1)} ${piece}`)<=room){out[out.length-1]+=` ${piece}`;continue;}let cur='';for(const w of piece.split(/ +/)){if(cur&&wide(`${cur} ${w}`)>room){const at=breakAt(cur),rest=cur.slice(at).trim();out.push(cur.slice(0,at));cur=`${on}${rest?`${rest} `:''}${w}`;}else cur=cur?`${cur} ${w}`:w;}if(cur)out.push(cur);}return out;};
 const cut=(text,room)=>english()?wordPages(text,Math.max(room,14),'… '):goesOn(whose(text.split(/(?<=，)/),room).flatMap(p=>p.replace(/，$/,'').length<=room?[p.replace(/，$/,'')]:listed(p,room)),room).flatMap(p=>{const c=[...p.replace(/，$/,'')],each=Math.ceil(c.length/Math.ceil(c.length/room));return Array.from({length:Math.ceil(c.length/each)},(_,i)=>c.slice(i*each,(i+1)*each).join(''));});
 // How many of them a line of this box holds; a line that is longer is cut.
 const roomOf=(el,style=globalThis.getComputedStyle,width=el.clientWidth)=>{try{const across=width/parseFloat(style(el).fontSize);return across>0?across:Infinity;}catch{return Infinity;}};

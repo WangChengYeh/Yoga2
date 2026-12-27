@@ -86,7 +86,7 @@ App Store 會自己列出支援的語言：英文、繁體中文、簡體中文�
 **宣傳文字**（170 字元內）
 
 ```text
-一座手機裡的 3D 小鎮。跟著 3D 教練練瑜伽，逛沙灘、健身房和夜市，有十關還有一段表演。中文和 English 都可以選。
+一座手機裡的 3D 小鎮。跟著 3D 教練練瑜伽，逛沙灘、健身房和夜市。小鎮有十四關，其中十關有表演。中文和 English 都可以選。
 ```
 
 **關鍵字**（100 位元組內）
@@ -123,7 +123,7 @@ Unwind, body and mind
 **宣傳文字**（170 字元內）
 
 ```text
-A 3D town on your phone. Do yoga with a 3D coach and visit the beach, the gym and the night market. Ten of the levels have a show. In English or Chinese.
+A 3D town on your phone. Do yoga with a 3D coach and visit the beach, the gym and the night market. Ten of the 14 levels have a show. In English or Chinese.
 ```
 
 **關鍵字**（100 位元組內）

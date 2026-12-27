@@ -68,7 +68,7 @@ import { createPracticeView } from './devices/stage-camera/practice-view.js?v=0.
 import { createBars } from './devices/bars/index.js?v=0.20.129';
 import { createLoadingScreen } from './devices/display/loading-screen.js?v=0.20.129';
 import { setupFullscreen } from './devices/display/fullscreen.js?v=0.20.129';
-import { LESSONS, COURSE, COURSE_DURATION, courseFrame, createPlayback, reducePlayback, useCourse, motionAt, coachTurn, coachMotionAt, pageChoice, begunURL, matAcross, laterAt } from './coach/lesson/course.js?v=0.20.129';
+import { LESSONS, COURSE, COURSE_DURATION, courseFrame, createPlayback, reducePlayback, useCourse, motionAt, coachTurn, coachMotionAt, pageChoice, begunURL, lessonURL, matAcross, laterAt } from './coach/lesson/course.js?v=0.20.129';
 import { headTilt, chestUpright } from './coach/model/head-tilt.js?v=0.20.129';
 import { createCodeFiles, isCodeLoadFailure } from './devices/code/index.js?v=0.20.129';
 import { createLessonPanel } from './coach/lesson/panel.js?v=0.20.129';
@@ -540,7 +540,7 @@ function startScene(){
 taskPanel=setupTaskPerformancePanel({log:taskLog,getSettings:()=>({preferences:performancePreference.value,scheduler:renderProfile(),budget:adaptive.diagnostics,currentTask:scheduler.diagnostics.active,camera:posePanel?.diagnostics?.settings,effectiveCamera:posePanel?.diagnostics?.pipeline?.fps,gpuCompletion:gpuCompletionState()})});
 
 // The ⋯ menu (menu.js): open, it holds the one pause; its Tour button.
-const menu = setupMenu({ document, pause, letGo: () => kittenLook?.giveBack(), levels: () => levels, say: text => voicePanel?.say(text), onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) });
+const menu = setupMenu({ document, pause, letGo: () => kittenLook?.giveBack(), keep: href => { const at = courseFrame(state.time); return state.time > 0 && !at.complete && !playMode?.active() ? lessonURL(href, at.index) : href; }, levels: () => levels, say: text => voicePanel?.say(text), onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) });
 document.body.classList.remove('starting'); // from here everything has its place; before, only 正在準備小鎮 was seen (index.html)
 // 讓 AI 操作 (issue 2271, docs/REMOTE.md): in an app whose native side has the server, and on the web page.
 const drawStage = () => { if (!renderer || !scene || !camera) return null; picture.draw(scene, camera); carCameras?.draw(); return picture.canvas; };
