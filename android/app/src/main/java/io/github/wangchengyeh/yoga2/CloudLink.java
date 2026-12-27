@@ -23,10 +23,9 @@ import org.json.JSONObject;
 
 /** 「讓雲端的 AI 操作」 (issues 2297, 2808, docs/REMOTE.md), the same as the iPhone's CloudLink.swift: the phone calls out and stays on the line, so an AI in the cloud can
  *  work the app through it. Off until the person turns it on. This side has the switch, the key and the line; what a question means is the page's. Only while the app is in
- *  front. No log. Through one of three places, one at a time, each with a switch and a key of its own, and the key goes to no other address:
+ *  front. No log. Through one of two places, one at a time, each with a switch and a key of its own, and the key goes to no other address:
  *    relay  the developer's relay on Cloudflare (the repository MCPTunnelKit): for everybody; this copy of the app gets its key there by itself
- *    own    a relay the person installed on a computer of their own, whose address and pairing code they paste (OwnRelay)
- *    host   the owner's own host: of no use without a pairing code made on the host's Mac. Only in the dev version (OwnHost) */
+ *    own    a relay the person installed on a computer of their own, whose address and pairing code they paste (OwnRelay) */
 final class CloudLink {
     /** Android's page: a question of an AI's with a number below 0 (RemoteBridge's own are above), 「something changed」, and an answer that was waited for. */
     interface Page { void ask(int number, String request); void changed(); void later(int number, String answer); }
@@ -38,18 +37,18 @@ final class CloudLink {
     /** Milliseconds; shorter in a test only. */
     static int second = 1000;
 
-    /** One of the three places: its address, its switch and its key. relay: the relay's rules hold there, the developer's or one's own. offered: this version has it. */
+    /** One of the two places: its address, its switch and its key. relay: the relay's rules hold there, the developer's or one's own. offered: this version has it. */
     private static final class Way {
-        final String name; final boolean own, relay, offered; final File wish, keyFile; String base, key;
+        final String name; final boolean own, offered; final File wish, keyFile; String base, key;
         // A test's place on this phone's own 127.0.0.1 (adb reverse) has a switch and a key of its own: the real key never goes to it.
         Way(File folder, String name, String real, String test) {
-            this.name = name; own = false; relay = "relay".equals(name); base = test.isEmpty() ? real : "http://" + test; offered = !base.isEmpty();
-            String file = (relay ? "relay" : "cloud") + (test.isEmpty() ? "" : "-test"); wish = new File(folder, file + ".on." + RemoteGuard.AGREED); keyFile = new File(folder, file + ".key");
+            this.name = name; own = false; base = test.isEmpty() ? real : "http://" + test; offered = !base.isEmpty();
+            String file = name + (test.isEmpty() ? "" : "-test"); wish = new File(folder, file + ".on." + RemoteGuard.AGREED); keyFile = new File(folder, file + ".key");
             String had = read(keyFile); if (isKey(had)) key = had;
         }
         /** One's own relay: its address is what the person gave, and stands in one file with the key that is for it alone. */
         Way(File folder, boolean offered, boolean test) {
-            name = "own"; own = relay = true; this.offered = offered; base = "";
+            name = "own"; own = true; this.offered = offered; base = "";
             String file = "own" + (test ? "-test" : ""); wish = new File(folder, file + ".on." + RemoteGuard.AGREED); keyFile = new File(folder, file + ".key");
             String[] had = read(keyFile).split(" "); if (had.length == 2 && isKey(had[1])) { base = had[0]; key = had[1]; }
         }
@@ -59,12 +58,12 @@ final class CloudLink {
         boolean keep(String given) { if (!write(keyFile, own ? base + " " + given : given)) return false; key = given; return true; }
         void forget() { keyFile.delete(); key = null; if (own) base = ""; }
         String mcp() { return base + "/mcp"; }
-        String lost() { return own ? "這個連線不能用了，要再貼一次電腦上顯示的網址和配對碼。" : relay ? "這個連線不能用了。再打開一次，會給一把新的 key，AI 要重新登入。" : "這支手機的配對取消了，要再配對一次。"; }
+        String lost() { return own ? "這個連線不能用了，要再貼一次電腦上顯示的網址和配對碼。" : "這個連線不能用了。再打開一次，會給一把新的 key，AI 要重新登入。"; }
     }
     /** An AI's question while the page has it: the relay's name for it and its words. */
     private record Question(String id, String body) { }
 
-    private final Way relay, own, host; private final File picked; private final boolean test; private final Page page;
+    private final Way relay, own; private final File picked; private final boolean test; private final Page page;
     private final ScheduledExecutorService clock = Executors.newSingleThreadScheduledExecutor(work -> { Thread t = new Thread(work, "yoga2-cloud"); t.setDaemon(true); return t; });
     // All under this object's lock.
     private Way way; private HostLine line; private boolean front, up, enrolling; private int tries, numbers; private ScheduledFuture<?> again;
@@ -75,12 +74,10 @@ final class CloudLink {
     /** What was asked by its name at the relay, the last of them: the same one is never done twice. The relay's clock when it said it, and this phone's then (which nobody sets). */
     private final Set<String> had = new LinkedHashSet<>(); private long theirs = -1, theirsAt;
 
-    CloudLink(File folder, String testHost, String testRelay, Page page) {
-        this.page = page; relay = new Way(folder, "relay", RELAY, testRelay); host = new Way(folder, "host", OwnHost.AT, testHost);
-        test = !testHost.isEmpty() || !testRelay.isEmpty(); own = new Way(folder, !RELAY.isEmpty() || !OwnHost.AT.isEmpty(), test); /* to everybody together with the developer's */ picked = new File(folder, "cloud.way");
-        String kept = read(picked);
-        // A test means the one it names. Whoever used the host before there was a choice stays with it.
-        way = !testRelay.isEmpty() ? relay : !testHost.isEmpty() ? host : relay.offered && relay.name.equals(kept) ? relay : own.offered && own.name.equals(kept) ? own : host.offered && (host.name.equals(kept) || host.key != null || !relay.offered) ? host : relay;
+    CloudLink(File folder, String testRelay, Page page) {
+        this.page = page; test = !testRelay.isEmpty(); relay = new Way(folder, "relay", RELAY, testRelay); own = new Way(folder, !RELAY.isEmpty(), test); /* to everybody together with the developer's */ picked = new File(folder, "cloud.way");
+        for (String old : new String[] {"cloud.key", "cloud.on." + RemoteGuard.AGREED}) new File(folder, old).delete(); // the developer's own host was a third way till 2026-12-27
+        way = !test && own.offered && own.name.equals(read(picked)) ? own : relay; // a test means the relay it names
     }
     private static boolean isKey(String text) { return text != null && text.matches("[!-~]{16,200}"); }
 
@@ -89,19 +86,19 @@ final class CloudLink {
         if (!way.offered) return "{\"offered\":false}";
         switch (what) {
             case "cloud-on": if (RemoteGuard.AGREED.equals(typed) && write(way.wish, "")) { problem = null; undeleted = false; tries = 0; open(); } break;
-            case "cloud-way": choose("relay".equals(typed) ? relay : "own".equals(typed) ? own : "host".equals(typed) ? host : way); break;
+            case "cloud-way": choose("relay".equals(typed) ? relay : "own".equals(typed) ? own : way); break;
             case "cloud-forget": forget(); break;
             case "cloud-off": way.off(); if (!leaving) hangUp(); problem = code = null; break;
-            case "cloud-pair": if (way.own) { if (!pairOwn(typed == null ? "" : typed, number)) break; return "{\"later\":true}"; } if (way.relay) break; pair(typed == null ? "" : typed, number); return "{\"later\":true}";
+            case "cloud-pair": if (!way.own || !pairOwn(typed == null ? "" : typed, number)) break; return "{\"later\":true}";
             case "cloud-code": code = null; send(say("do", "code")); break;
-            case "cloud-new-key": code = null; if (up) send(say("do", "new-key")); else problem = "連上主機才能換 key。"; break;
+            case "cloud-new-key": code = null; if (up) send(say("do", "new-key")); else problem = "連上中轉站才能換 key。"; break;
             case "cloud-now": break; // after `changed`: asking the host here would change it again, without an end
             default: if (up) send(say("do", "state")); else if (line == null) open(); // the menu opened: tried now, not at its next turn
         }
         return state();
     }
     private String state() {
-        JSONArray ways = new JSONArray(); for (Way one : new Way[] {relay, own, host}) if (one.offered) ways.put(one.name);
+        JSONArray ways = new JSONArray(); for (Way one : new Way[] {relay, own}) if (one.offered) ways.put(one.name);
         JSONObject now = say("offered", true, "way", way.name, "ways", ways, "on", way.on(), "paired", way.key != null, "up", up, "ais", ais, "url", url, "problem", undeleted ? "還沒刪掉：連不到中轉站。連上網路，再按一次「刪掉這個連線」。" : problem, "leaving", leaving);
         long left = codeUntil - System.currentTimeMillis();
         return (code != null && left > 0 ? put(now, "code", code, "lasts", left / 1000) : now).toString();
@@ -137,22 +134,13 @@ final class CloudLink {
         try {
             HttpURLConnection call = (HttpURLConnection) new URL(to.base + path).openConnection();
             call.setConnectTimeout(20_000); call.setReadTimeout(20_000); call.setInstanceFollowRedirects(false); call.setUseCaches(false); call.setRequestMethod("POST"); call.setDoOutput(true);
-            call.setRequestProperty("Content-Type", "application/json"); if (!to.relay) call.setRequestProperty("ngrok-skip-browser-warning", "1");
+            call.setRequestProperty("Content-Type", "application/json");
             call.getOutputStream().write(what.toString().getBytes(StandardCharsets.UTF_8));
             status = call.getResponseCode();
             if (status == 200) try (InputStream in = call.getInputStream()) { words = new JSONObject(AppHead.text(in)); }
             call.disconnect();
         } catch (IOException | JSONException gone) { /* the one who asked says it */ }
         return new Said(status, words);
-    }
-    private void pair(String typed, int number) {
-        new Thread(() -> paired(post(host, "/api/remote/pair", say("code", typed.substring(0, Math.min(16, typed.length())))), number), "yoga2-cloud-pair").start();
-    }
-    private synchronized void paired(Said said, int number) {
-        String given = said.words().optString("key"); int status = said.status();
-        if (status == 200 && isKey(given)) { if (!host.keep(given)) host.key = given; if (way == host) { problem = null; tries = 0; hangUp(); call(); } }
-        else problem = status == 403 ? "配對碼不對，或過期了。配對碼是 Mac 產生的，不是登入碼；請在 Mac 上再產生一個。" : status == 429 ? "試太多次了，一小時後再試。" : status == 404 ? "主機沒有開這個功能。" : "連不到主機。";
-        page.later(number, state());
     }
     /** The address and the twelve letters, as the computer shows them. → false: not even tried, and the menu says why. */
     private boolean pairOwn(String typed, int number) {
@@ -193,7 +181,7 @@ final class CloudLink {
         if (!way.on() && !leaving || !front || way.key == null) return;
         if (again != null) again.cancel(false);
         drop();
-        HostLine mine = line = new HostLine(way.base, HostLine.QUIET, way.relay); String with = way.key;
+        HostLine mine = line = new HostLine(way.base, HostLine.QUIET, true); String with = way.key;
         new Thread(() -> gone(mine.run("/api/remote/phone", with, text -> heard(text, mine)), mine), "yoga2-cloud-line").start();
     }
     private synchronized void heard(String text, HostLine from) {
@@ -209,7 +197,7 @@ final class CloudLink {
         if (now != null) {
             if (now.has("now")) { theirs = now.optLong("now"); theirsAt = passed(); }
             ais = now.optJSONArray("ais"); if (ais == null) ais = new JSONArray(); url = now.optString("url");
-            if (way.relay && !url.equals(way.mcp())) { way.off(); hangUp(); clear(); problem = "中轉站的網址不對，已經關掉。"; }
+            if (!url.equals(way.mcp())) { way.off(); hangUp(); clear(); problem = "中轉站的網址不對，已經關掉。"; }
         }
         page.changed();
     }
@@ -217,16 +205,16 @@ final class CloudLink {
     private void refused(JSONObject said) {
         boolean asked = leaving; forgotten(); hangUp(); clear();
         if ("moved".equals(said.optString("refused"))) { way.off(); problem = "另一支手機接手了，這裡關掉了。"; }
-        else { way.forget(); problem = said.has("forgotten") || asked ? null : way.lost(); if (way.relay) way.off(); }
+        else { way.forget(); problem = said.has("forgotten") || asked ? null : way.lost(); way.off(); }
         page.changed();
     }
     /** The line broke: called again, each time a little later; not when the host says the key is no good. */
     private synchronized void gone(int status, HostLine from) {
         if (line != from) return;
         drop();
-        if (status == 401) { boolean asked = leaving; forgotten(); way.forget(); problem = asked ? null : way.lost(); /* unknown there: nothing of it is left */ if (way.relay) way.off(); page.changed(); return; }
+        if (status == 401) { boolean asked = leaving; forgotten(); way.forget(); problem = asked ? null : way.lost(); /* unknown there: nothing of it is left */ way.off(); page.changed(); return; }
         if (!way.on() && !leaving) { page.changed(); return; }
-        toldToForget = false; problem = way.relay ? "中轉站連不到，會自己再試。" : status == 404 ? "主機沒有開這個功能。" : "主機連不到，會自己再試。"; page.changed();
+        toldToForget = false; problem = "中轉站連不到，會自己再試。"; page.changed();
         if (front) again = clock.schedule(this::callAgain, (long) AGAIN[Math.min(tries++, AGAIN.length - 1)] * second, TimeUnit.MILLISECONDS);
     }
     private synchronized void callAgain() { if (line == null) call(); }

@@ -19,19 +19,19 @@ test('issue 2808: the iPhone\'s line: another phone took over, off and not calle
   assert.match(link, /"do": "has-key"/); assert.match(link, /"relay": true/); assert.match(link, /guard !had\.contains\(id\)/);
 });
 
-test('issue 2808: through the relay or the owner\'s host: chosen in the menu, the consent says which, nothing to pair at the relay, and it can be deleted', async () => {
+test('issue 2808: through the developer\'s relay or one\'s own: chosen in the menu, the consent says which, nothing to pair at the relay, and it can be deleted', async () => {
   const els = {}, asked = [], node = id => (els[id] ??= { hidden: true, textContent: '', checked: false, dataset: {}, on: {}, addEventListener(t, f) { this.on[t] = f; } }), turn = () => new Promise(r => setTimeout(r)), ways = [];
-  let state = { offered: true, way: 'relay', ways: ['relay', 'host'], on: false, paired: false, up: false, ais: [], url: '' };
+  let state = { offered: true, way: 'relay', ways: ['relay', 'own'], on: false, paired: false, up: false, ais: [], url: '' };
   const cloud = setupCloudSwitch({ document: { getElementById: node, body: { classList: { toggle() {} } } }, win: { addEventListener() {} }, consent: async (_, way) => { ways.push(way); return true; }, ask: async (what, typed) => { asked.push([what, typed]); if (what === 'cloud-on') state = { ...state, on: true }; if (what === 'cloud-way') state = { ...state, way: typed, on: false }; return state; } });
-  await turn(); assert.equal(node('cloud-ways').hidden, false); assert.equal(node('cloud-way-relay').checked, true); assert.equal(node('cloud-pairing').hidden, true); assert.equal(node('cloud-forget').hidden, false);
+  await turn(); assert.equal(node('cloud-ways').hidden, false); assert.equal(node('cloud-way-relay').checked, true); assert.equal(node('cloud-own').hidden, true); assert.equal(node('cloud-forget').hidden, false);
   await cloud.open(); assert.deepEqual(ways, ['relay']); assert.match(node('cloud-status').textContent, /中轉站/);
   node('cloud-forget').on.click(); await turn(); assert.equal(asked.some(a => a[0] === 'cloud-forget'), false, 'asked once more first'); node('cloud-forget').on.click(); await turn(); assert.ok(asked.some(a => a[0] === 'cloud-forget'));
-  node('cloud-way-host').on.change(); await turn(); await turn(); const last = asked.map(a => a[0]); assert.deepEqual(asked.filter(a => a[0] === 'cloud-way'), [['cloud-way', 'host']]); assert.ok(last.indexOf('cloud-way') < last.lastIndexOf('cloud-on'), 'off first, then this one is opened'); assert.deepEqual(ways, ['relay', ''], 'and its own consent was asked'); assert.equal(node('cloud-pairing').hidden, false); assert.equal(node('cloud-forget').hidden, true);
+  node('cloud-way-own').on.change(); await turn(); await turn(); const last = asked.map(a => a[0]); assert.deepEqual(asked.filter(a => a[0] === 'cloud-way'), [['cloud-way', 'own']]); assert.ok(last.indexOf('cloud-way') < last.lastIndexOf('cloud-on'), 'off first, then this one is opened'); assert.deepEqual(ways, ['relay', 'own'], 'and its own consent was asked'); assert.equal(node('cloud-own').hidden, false); assert.equal(node('cloud-forget').hidden, true);
 });
 test('issue 2808: the relay is in no app before its address is, and with it the privacy policy says so in the same change (RULES 23)', async () => {
   const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), link = read('ios/Yoga2/CloudLink.swift'), base = link.slice(link.indexOf('fileprivate static func base('), link.indexOf('static let ways'));
   const open = Boolean(link.match(/private static let relayAt = "([^"]*)"/)[1]), policy = read('privacy.html');
-  assert.equal((await import('../scripts/store-page.mjs')).RELAY, open, 'the page of an app from a store'); assert.match(base, /#if NO_LINE\s+return way == \.relay \? relayAt : ""\s+#else\s+return way == \.relay \? relayAt : "[^"]*ngrok/, 'the relay in both kinds of build; the host in no app for review');
+  assert.equal((await import('../scripts/store-page.mjs')).RELAY, open, 'the page of an app from a store'); assert.match(base, /return relayAt\n/, 'the one address, in every kind of build');
   assert.equal(/中轉站/.test(policy) && /relay/.test(policy), open, 'the policy'); if (open) assert.doesNotMatch(policy, /商店版沒有這一項|The store versions do not have it/);
 });
 test('issue 2808: the invitation to a closed relay is only for an own build that was given it, and is in no file here', () => {
@@ -43,7 +43,7 @@ test('issue 2808: a relay of one\'s own in the menu: the address and code typed 
   const els = {}, asked = [], ways = [], node = id => (els[id] ??= { hidden: true, textContent: '', value: '', dataset: {}, on: {}, addEventListener(t, f) { this.on[t] = f; } }), turn = () => new Promise(r => setTimeout(r));
   let state = { offered: true, way: 'own', ways: ['own', 'host'], on: true, paired: false, up: false, ais: [], url: '' };
   const cloud = setupCloudSwitch({ document: { getElementById: node, body: { classList: { toggle() {} } } }, win: { addEventListener() {} }, consent: async (_, way) => { ways.push(way); return true; }, ask: async (what, typed) => { asked.push([what, typed]); if (what === 'cloud-pair') state = typed.startsWith('https://a.app') ? { ...state, paired: true, up: true } : { ...state, problem: '看不懂' }; return state; } });
-  await turn(); assert.deepEqual([node('cloud-own').hidden, node('cloud-pairing').hidden, node('cloud-forget').hidden], [false, true, true]); assert.match(node('cloud-status').textContent, /還沒連上電腦/);
+  await turn(); assert.deepEqual([node('cloud-own').hidden, node('cloud-forget').hidden], [false, true]); assert.match(node('cloud-status').textContent, /還沒連上電腦/);
   node('cloud-own-words').value = 'x'; node('cloud-own-form').on.submit({ preventDefault() {} }); await turn(); assert.equal(node('cloud-own-words').value, 'x', 'kept to be mended');
   node('cloud-own-words').value = 'https://a.app ABCD-EFGH-JKMN'; node('cloud-own-form').on.submit({ preventDefault() {} }); await turn(); assert.deepEqual(asked.at(-1), ['cloud-pair', 'https://a.app ABCD-EFGH-JKMN']); assert.deepEqual([node('cloud-own').hidden, node('cloud-own-words').value, node('cloud-forget').hidden], [true, '', false]);
   await cloud.open(); assert.deepEqual(ways, ['own']);

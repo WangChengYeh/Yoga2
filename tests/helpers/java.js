@@ -22,8 +22,8 @@ export function javaTest(t, name, { source = `${ANDROID_JAVA}${name}.java`, args
 }
 
 const sources = join(process.env.ANDROID_HOME || join(homedir(), 'Library/Android/sdk'), 'sources'), json = existsSync(sources) ? readdirSync(sources).map(v => join(sources, v, 'org/json')).filter(existsSync).at(-1) : null;
-/** The line of an AI in the cloud (CloudLink.java) and what it needs, with the Android SDK's own org.json, compiled with OwnHost of 'debug' or 'release' and run by tests/java/<name>Test.java. */
-export const cloudJavaTest = (t, name, own, ...tests) => javaTest(t, name, { source: [...['CloudLink', 'HostLine', 'OwnRelay', 'AppHead', 'RemoteGuard'].map(n => `${ANDROID_JAVA}${n}.java`), `${ANDROID_JAVA.replace('/main/', `/${own}/`)}OwnHost.java`, ...tests.map(n => `tests/java/${n}Test.java`), ...['JSON', 'JSONArray', 'JSONException', 'JSONObject', 'JSONStringer', 'JSONTokener'].map(n => join(json, `${n}.java`))],
+/** The line of an AI in the cloud (CloudLink.java) and what it needs, with the Android SDK's own org.json, compiled and run by tests/java/<name>Test.java. */
+export const cloudJavaTest = (t, name, ...tests) => javaTest(t, name, { source: [...['CloudLink', 'HostLine', 'OwnRelay', 'AppHead', 'RemoteGuard'].map(n => `${ANDROID_JAVA}${n}.java`), ...tests.map(n => `tests/java/${n}Test.java`), ...['JSON', 'JSONArray', 'JSONException', 'JSONObject', 'JSONStringer', 'JSONTokener'].map(n => join(json, `${n}.java`))],
   stubs: { 'android.compat.annotation.UnsupportedAppUsage': 'public @interface UnsupportedAppUsage { }', 'android.annotation.SystemApi': 'public @interface SystemApi { enum Client { MODULE_LIBRARIES } Client client(); }',
     ...Object.fromEntries(['NonNull', 'Nullable'].map(n => [`libcore.util.${n}`, `@java.lang.annotation.Target({java.lang.annotation.ElementType.TYPE_USE, java.lang.annotation.ElementType.METHOD, java.lang.annotation.ElementType.PARAMETER}) public @interface ${n} { }`])) } });
 export const noAndroidJson = json ? false : 'no Android SDK sources (org.json)';
