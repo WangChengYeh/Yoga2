@@ -202,6 +202,12 @@ AI 可以選的指令是 `voice-controls.js` 的 `AI_COMMANDS`（32 個，含十
 | 最上面 | 關於與授權 | 素材的作者和授權、隱私權政策、使用說明與支援 | 一樣（連結用瀏覽器打開） | README.md、STORE_IOS.md | `credits` |
 | 最上面 | 版號 | 點了檢查並載入最新版 | App 只顯示版號，更新在商店 | DEBUGGING.md、README.md | `update`、`update-entry`（比對文字）；完整「the page is the release version」 |
 | 最上面 | 全螢幕／退出全螢幕 | 藏瀏覽器的列 | App、iPhone Safari 沒有 | README.md | `fullscreen` |
+| 語音與 AI | 帶練語音 | 口令要不要說 | 一樣 | README.md | `voice-guidance-panel` |
+| 語音與 AI | 姿勢語音間隔、AI 補充間隔 | 多久說一次 | 一樣 | HINT_STATE.md | `hint-speech` |
+| 語音與 AI | AI 狀態、允許下載、重試、從本機檔案載入 | 見第 8 節 | 上下文和失敗診斷要開「開發者選項」 | APPS.md | `ai-context-settings`、`local-ai` |
+| 語音與 AI | AI 模式：手機的 AI、讓 Claude 或 ChatGPT 操作（MCP），二選一 | 預設是手機的 AI（電腦上寫「電腦的 AI」）；選回它就把開關關掉 | 四個 App | REMOTE.md | `ai-mode` |
+| 語音與 AI | 讓 AI 操作（同一個 Wi-Fi） | 打開後，有 key 的 AI 用 REST 或 MCP 操作 App；預設關著。電腦上，同一台電腦的 AI 也連得到（127.0.0.1） | 四個 App | REMOTE.md | `remote`、`remote-native`、`android-remote`、`desktop-remote` |
+| 語音與 AI | 讓雲端的 AI 操作（Claude、ChatGPT） | 配對過的手機主動連到主機，Claude 和 ChatGPT 登入後可以操作 App；預設關著 | 只有 iPhone 的 TestFlight、開發版和 Android 的開發版 | REMOTE.md | `remote`、`remote-native`、`android-cloud` |
 | 問教練 | 你說／教練、四顆按鈕、輸入框、教練語音回覆、停止語音、回報這句 | 見第 7、8 節 | 一樣 | README.md、VOICE.md | `fullscreen-tools`、`voice-guidance-panel` |
 | 教練與畫面 | 正面、側面、背面、重設視角 | 換鏡頭 | 一樣 | README.md | `touch-size-1599`（比對文字） |
 | 教練與畫面 | 教練骨架 | 顯示她的骨架線 | 一樣 | README.md | `skeleton`、`coach-skeleton-neck`；完整 285 |
@@ -212,12 +218,6 @@ AI 可以選的指令是 `voice-controls.js` 的 `AI_COMMANDS`（32 個，含十
 | 相機 | 啟用相機與語音 | 兩個一起開 | 一樣 | README.md | `default-media` |
 | 相機 | 相機輸入 FPS、辨識 FPS 上限 | 看得多快 | 一樣 | LATENCY.md | `camera-settings` |
 | 相機 | 3D 相機遠近（0.25 到 4 倍） | 看教練的遠近 | 一樣 | README.md | `camera-settings` |
-| 語音與 AI | 帶練語音 | 口令要不要說 | 一樣 | README.md | `voice-guidance-panel` |
-| 語音與 AI | 姿勢語音間隔、AI 補充間隔 | 多久說一次 | 一樣 | HINT_STATE.md | `hint-speech` |
-| 語音與 AI | AI 狀態、允許下載、重試、從本機檔案載入 | 見第 8 節 | 上下文和失敗診斷要開「開發者選項」 | APPS.md | `ai-context-settings`、`local-ai` |
-| 語音與 AI | AI 模式：手機的 AI、讓 Claude 或 ChatGPT 操作（MCP），二選一 | 預設是手機的 AI（電腦上寫「電腦的 AI」）；選回它就把開關關掉 | 四個 App | REMOTE.md | `ai-mode` |
-| 語音與 AI | 讓 AI 操作（同一個 Wi-Fi） | 打開後，有 key 的 AI 用 REST 或 MCP 操作 App；預設關著。電腦上，同一台電腦的 AI 也連得到（127.0.0.1） | 四個 App | REMOTE.md | `remote`、`remote-native`、`android-remote`、`desktop-remote` |
-| 語音與 AI | 讓雲端的 AI 操作（Claude、ChatGPT） | 配對過的手機主動連到主機，Claude 和 ChatGPT 登入後可以操作 App；預設關著 | 只有 iPhone 的 TestFlight、開發版和 Android 的開發版 | REMOTE.md | `remote`、`remote-native`、`android-cloud` |
 | 效能 | 省電模式 | 畫面和場景簡單一點 | 一樣 | PERFORMANCE.md、PLAY_LEVELS.md | `shadow-quality`、`workload-budget` |
 | 效能 | 3D FPS、CPU／GPU 降載、自動降規、AI 等待上限、效能監測 | 開發者用 | App 預設看不到 | PERFORMANCE.md、TASK_PERFORMANCE.md | `performance-policy`、`task-performance`、`task-performance-panel` |
 | 螢幕照與回報 | 回報問題 | 寫一行，把日誌和螢幕照公開到 GitHub；沒送出時同一行字重送同一份，換一行字就是新的一份 | 一樣 | README.md、`privacy.html` | `report-panel`、`report`；完整 250、297、348 |
