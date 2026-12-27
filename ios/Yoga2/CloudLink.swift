@@ -89,6 +89,9 @@ final class CloudLink: NSObject {
     private var state: [String: Any] {
         var out: [String: Any] = ["offered": true, "way": way.rawValue, "ways": Self.ways.map(\.rawValue), "on": on, "paired": key.current != nil || key.unread, "up": up, "ais": ais, "url": url, "leaving": leaving]
         if key.unread { out["problem"] = "現在讀不到這支手機存的配對，不用重新配對。解鎖手機，再打開選單。" } else if undeleted { out["problem"] = "還沒刪掉：連不到中轉站。連上網路，再按一次「刪掉這個連線」。" } else if let problem { out["problem"] = problem }
+        #if !NO_LINE
+        if takesTestArguments { out["test"] = true } // the page may download a coach by its address; not in an app for the store, also while Apple reviews it (NO_LINE)
+        #endif
         if let code, code.until > Date() { out["code"] = code.text; out["lasts"] = Int(code.until.timeIntervalSinceNow) }
         return out
     }

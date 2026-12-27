@@ -46,7 +46,7 @@ public final class OwnRelayTest {
         ServerSocket door = new ServerSocket(0, 9, InetAddress.getByName("127.0.0.1")); at = "127.0.0.1:" + door.getLocalPort(); url = "http://" + at + "/mcp"; Thread serving = new Thread(() -> serve(door)); serving.setDaemon(true); serving.start();
         File folder = Files.createTempDirectory("own").toFile();
         CloudLink.Page page = new CloudLink.Page() { public void ask(int n, String request) { } public void changed() { } public void later(int n, String answer) { later.add(answer); } };
-        CloudLink link = new CloudLink(folder, "127.0.0.1:1", page); link.front(); String typed = "http://" + at + " ABCD-EFGH-JKMN";
+        CloudLink link = new CloudLink(folder, false, "127.0.0.1:1", page); link.front(); String typed = "http://" + at + " ABCD-EFGH-JKMN";
         JSONObject now = new JSONObject(link.ask("cloud-way", "own", 1)); is(now.getString("way").equals("own") && now.getJSONArray("ways").toString().equals("[\"relay\",\"own\"]") && !now.getBoolean("on") && !now.getBoolean("paired"), now);
         now = new JSONObject(link.ask("cloud-on", RemoteGuard.AGREED, 1)); is(now.getBoolean("on"), now);
         // Not sent anywhere: a wrong word, and an address with letters that look like others, which is asked once more.
@@ -58,7 +58,7 @@ public final class OwnRelayTest {
         // Paired: on the line with its key, which stands with its address in one file and is there again the next time.
         link.ask("cloud-pair", typed, 2); now = new JSONObject(next(later, "paired")); is(now.getBoolean("paired") && !now.has("problem"), now); next(got, "hello"); next(got, "pair"); is(next(got, "the line").equals("line " + KEY), "its key"); CloudLinkTest.until(link, "url", url);
         Path kept = folder.toPath().resolve("own-test.key"); is(Files.readString(kept).equals("http://" + at + " " + KEY), Files.readString(kept)); is(!new File(folder, "cloud.way").exists(), "a test's choice is not kept"); link.back();
-        CloudLink again = new CloudLink(folder, "127.0.0.1:1", page); again.front(); again.ask("cloud-way", "own", 1); is(CloudLinkTest.look(again).getBoolean("paired"), "the next time"); again.ask("cloud-on", RemoteGuard.AGREED, 1); is(next(got, "again").equals("line " + KEY), "again"); CloudLinkTest.until(again, "up", true);
+        CloudLink again = new CloudLink(folder, false, "127.0.0.1:1", page); again.front(); again.ask("cloud-way", "own", 1); is(CloudLinkTest.look(again).getBoolean("paired"), "the next time"); again.ask("cloud-on", RemoteGuard.AGREED, 1); is(next(got, "again").equals("line " + KEY), "again"); CloudLinkTest.until(again, "up", true);
         // Deleted: the address and the key.
         CloudLink.second = 100; again.ask("cloud-forget", null, 1); now = CloudLinkTest.until(again, "paired", false); is(now.getString("problem").startsWith("這支手機忘掉了") && !kept.toFile().exists(), now); /* this computer does not answer: the phone lets go and says where the rest is (#2898) */ again.ask("cloud-on", RemoteGuard.AGREED, 1); Thread.sleep(150); is(got.isEmpty(), "called without a key: " + got);
         System.out.println("ok"); System.exit(0);
