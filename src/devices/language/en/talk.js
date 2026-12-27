@@ -4,7 +4,7 @@ export default {
   '先停下來，注意安全。準備好再叫我繼續。': 'Stop, and keep safe. Say “resume” when you’re ready.',
   '先停一下。你不舒服嗎？不舒服就不要再練，找人幫忙；沒事的話，說「沒事」。': 'Let’s stop for a moment. Are you unwell? If so, don’t go on, and get someone to help. If you’re fine, say “I’m fine”.',
   '那就不要再練了。先坐下來休息，找人陪你；還是不舒服就看醫生，很不舒服馬上打 119。': 'Then no more practice. Sit down, rest, and have someone stay with you. See a doctor if it doesn’t pass. If you feel very unwell, call emergency services at once.',
- '這個無法回答，要請教專業醫生。': 'I can’t answer that. Please ask a doctor.', '這個我不回答，我只聊瑜伽。可以問我動作怎麼做。': 'I can’t help with that. I only talk about yoga: ask me how to do a pose.',
+ '這個無法回答，要請教專業醫生。': 'I can’t answer that. Please ask a doctor.', '這個我不回答，我只聊瑜伽。可以問我動作怎麼做。': 'I can’t help with that. I only talk about yoga: ask me how to do a pose.', '好，照自己的步調來。要休息，就說「暫停」。': 'Okay, go at your own pace. If you need a break, say “pause”.',
   '沒事就好。': 'Good to hear.', '先停下來。還是不舒服就不要再練，找人幫忙或看醫生。': 'Stop there. If it still feels wrong, don’t go on. Get help or see a doctor.',
   '要小心：{0}。': 'Take care: {0}.', '這堂課的動作都做完了，先休息一下。': 'That’s every pose in this class. Rest for a moment.',
   '3D 教練沒有載入成功，請{0}。': 'The 3D coach didn’t load. Please {0}.', '教練還沒載入完成，請稍候；也可以{0}。': 'The coach is still loading. Please wait, or {0}.', '關掉 App 再重新打開': '_close the app and open it again', '重新整理頁面': '_reload the page',

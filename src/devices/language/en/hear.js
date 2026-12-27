@@ -170,9 +170,11 @@ export function understand(raw, { names = [], choices = [], pending = false, wis
   for (const said of ways) { const one = nth(said); if (one) return one; }
   if (wish && /^(?:start|begin) (?:over|again)$/.test(less)) return '重新說';
   if (wish && /\b(?:bigger|larger|smaller)$/.test(less)) return null;
+  if (!wish && SOON.test(all) && AWAY.test(all)) return '暫停'; // 「I have to leave for a minute」 is not 「leave」
   for (const said of ways) { const zh = command(said); if (zh) return zh === '不' ? '不是' : zh; }
   for (const said of ways) { const zh = moves(said); if (zh) return zh; }
   if (!wish && STOPS.test(all) && !/^(?:why|when|how|what|where|should|do i|did)\b/.test(all)) return '暫停'; // 「can you stop? I have to take my pills」 (issue 2886)
+  if (!wish && AWAY.test(all) && !/\b(?:why|when|how|what|where|which|should|before|after yoga|during)\b/.test(all)) return '暫停';
   const place = less.replace(TO, '').replace(TO, ''), name = wish && !GOES.test(less) ? null : called(place, names); if (name) return less !== place && /^(?:go|take|walk|run|head|visit|to|bring|enter|into)/.test(less) ? `去${name}` : LEVELS.has(name) ? `去${name}` : name;
   const change = String(raw).match(/^\W*(?:(?:please|can you|could you|i want to|i'd like to|let's)\s+)?(?:change (?:it|that|this) to|change to|make it|turn it into)\s+(.+?)[\s.!]*$/i); if (change && !wish) return `改成${change[1]}`;
   return null;
@@ -180,6 +182,10 @@ export function understand(raw, { names = [], choices = [], pending = false, wis
 /** A plain ask to stop, with why before or after it. */
 const FOR = '(?: please| now| here)?(?: for (?:a|1|one)(?: \\w+)?)?', WHY = "(?=$| (?:i|i'\\w+|im|ive|my|because|while|some\\w+|there\\S*|the (?:phone|door)|and) )";
 const STOPS = new RegExp(`(?:^| )(?:can|could|would) (?:you|we) (?:please |just )?(?:pause|stop|wait|hold on)${FOR}${WHY}|^(?:please )?(?:pause|stop|wait|hold on)${FOR} (?:i|i'\\w+|im|ive|my|because|some\\w+|there\\S*) |(?:^| )i(?:'ve)? (?:need|have|want|got) to (?:stop|pause)(?=$| (?:and|so|because|for|now|here))`);
+/** Off for a moment for something of their own: 「may I drink some water」, 「I'll go grab a towel」, 「let me wipe my face」, 「I'm stepping out for a second」. The person, an errand, and at most how long or that they are back. */
+const LEAVE = "(?:(?:can|could|may|let) (?:i|me|we)|i'll|i'd like to|i'm|i|we|gotta|^just|^(?:just )?going to)(?: (?:just|quickly|really|please|have to|need to|need|want to|want|must|should|gotta|got to|going to|go|going|about to|will|run|and|to|first))*", THINGS = '(?:water|drink|tea|coffee|juice|snack|something to (?:drink|eat)|towel|tissue|jacket|sweater|socks?|glasses|charger|phone|door|package|delivery|call)', SMALL_WORDS = '(?: (?:a|an|some|my|the|more|another|quick|little|bit|of|drink|glass|sip|cup|bottle|cold|clean|cool|for))*';
+const SOON = new RegExp(`for${SOME}(?= |$)|\\b(?:be|come) (?:right )?back\\b`);
+const AWAY = new RegExp(`(?:^| )${LEAVE} (?:(?:drink|sip|have|get|getting|grab|grabbing|fetch|take|bring|find|refill|answer|answering|open|pick up|put on|drinking)${SMALL_WORDS} ${THINGS}|(?:a |some )(?:(?:drink|glass|sip|cup|bottle|of) )*(?:water|drink|towel|tissue|break)|(?:take|have|get|taking)(?: (?:a|quick|short|little|water|bathroom|toilet))* break|(?:wipe|wiping|dry|drying|wash|washing|clean(?= (?:my|up|off))|towel)(?: (?:off|up|down|away))?(?: (?:my|the|this|all|some))*(?: (?:sweat|face|hands?|forehead|brow|neck|body|arms?|glasses|self|myself))*|(?:step|stepping|walk|walking|pop|run|running)(?: (?:out|away|off|outside)){1,2}(?: of the room)?|(?:leave|leaving)(?: the room)?(?= for${SOME})|(?:use )?(?:the )?(?:bathroom|toilet|restroom|loo|washroom)|(?:be )?(?:right )?back)(?: (?:off|now|first|please|quickly|quick|real|okay|ok|coach|luna|here|from my|off my|face|of|away|for${SOME}|to drink|and (?:come|be|i'll).*|then.*|(?:i'll )?be (?:right )?back.*|(?:because|since|i'm) .*))*$`);
 /** The words a wish for a house begins with, and those of somebody who wants to go somewhere. */
 const HOUSE = /^(?:an?|some|\d+|with|put|add|build|make|change|give|house|castle)\b/, GOES = /^(?:go|take me|bring me|walk|run|head|visit|get me|back) /;
 const LEVELS = new Set(PLACES.map(([, zh]) => zh));
