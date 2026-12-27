@@ -1,20 +1,23 @@
-// issue 2338: the Android app's line to the owner's host (docs/REMOTE.md), for 「讓雲端的 AI 操作」: only in the dev version. The line itself is run
-// here against a host of the test's own; CloudLink.java against the real host's code (report-server) on a Mac with the Android SDK's sources.
+// issues 2338, 2808: the Android app's line for 「讓雲端的 AI 操作」 (docs/REMOTE.md): through the relay in every version, once it is open, and through the owner's host
+// in the dev version only. The line is run here against a host of the test's own; CloudLink.java against a relay in android-relay.test.js.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { javaTest } from './helpers/java.js';
+import { ANDROID_JAVA as MAIN, javaTest } from './helpers/java.js';
 import { remoteNative, takeLater } from '../src/devices/platform/remote-switch.js';
 
-const DEBUG = 'android/app/src/debug/java/io/github/wangchengyeh/yoga2/', RELEASE = DEBUG.replace('/debug/', '/release/');
+const DEBUG = MAIN.replace('/main/', '/debug/'), RELEASE = MAIN.replace('/main/', '/release/'), read = f => readFileSync(f, 'utf8');
 test('issue 2338: the phone\'s end of the line: whole messages both ways, masked; not let in, a stranger, a broken rule or silence end it (Android)', t => {
-  const said = javaTest(t, 'HostLine', { source: `${DEBUG}HostLine.java` }); if (said !== null) assert.equal(said, 'ok');
+  const said = javaTest(t, 'HostLine'); if (said !== null) assert.equal(said, 'ok');
 });
-test('issue 2338: the store\'s Android app has no line at all; the dev version\'s has a switch of its own, keeps the key out of backups and logs, and gives it to no test\'s host', () => {
-  const store = readFileSync(`${RELEASE}CloudLink.java`, 'utf8'), dev = readFileSync(`${DEBUG}CloudLink.java`, 'utf8'), line = readFileSync(`${DEBUG}HostLine.java`, 'utf8'), bridge = readFileSync('android/app/src/main/java/io/github/wangchengyeh/yoga2/RemoteBridge.java', 'utf8');
-  assert.match(store, /String ask\([^)]*\) \{ return "\{\\"offered\\":false\}"; \}/); assert.doesNotMatch(store, /https?:|java\.net|Socket|Thread/); for (const [text, name] of [[dev, 'CloudLink'], [line, 'HostLine']]) assert.doesNotMatch(text, /\bLog\.|System\.(out|err)|printStackTrace/, name);
-  assert.match(line, /setEndpointIdentificationAlgorithm\("HTTPS"\)/, 'the certificate is the host\'s'); assert.match(dev, /RemoteGuard\.AGREED\.equals\(typed\)/); assert.match(dev, /test\.isEmpty\(\) \? "cloud" : "cloud-test"/); assert.match(bridge, /new CloudLink\(context\.getNoBackupFilesDir\(\)/);
-  assert.match(bridge, /if \(number < 0\) \{ cloud\.answer\(number, text\); return; \}/); assert.match(bridge, /void back\(\) \{ front = false; server\.stop\(\); cloud\.back\(\); \}/); assert.match(readFileSync(`${DEBUG}TestStart.java`, 'utf8'), /inspect\(i\) && at\.matches\("127\\\\\.0\\\\\.0\\\\\.1:/);
+test('issues 2338, 2808: the owner\'s host is in the dev version only, the relay\'s address is the same as the iPhone\'s; a switch and a key for each way, the key out of backups and logs and never given to a test\'s host', () => {
+  const link = read(`${MAIN}CloudLink.java`), line = read(`${MAIN}HostLine.java`), bridge = read(`${MAIN}RemoteBridge.java`), iphone = read('ios/Yoga2/CloudLink.swift');
+  assert.match(read(`${RELEASE}OwnHost.java`), /AT = "";/); assert.doesNotMatch(link, /https:|ngrok-free/); assert.ok(iphone.includes(read(`${DEBUG}OwnHost.java`).match(/AT = "http(s:[^"]+)"/)[1]));
+  const relay = link.match(/String RELAY = "([^"]*)"/)[1], theirs = iphone.match(/return way == \.relay \? "([^"]*)"/)[1]; assert.equal(relay, theirs && `http${theirs}`); // open in both or in neither: the policy and the store's page go with it (tests/remote-cloud-line.test.js)
+  for (const [text, name] of [[link, 'CloudLink'], [line, 'HostLine']]) assert.doesNotMatch(text, /\bLog\.|System\.(out|err)|printStackTrace/, name);
+  assert.match(line, /setEndpointIdentificationAlgorithm\("HTTPS"\)/, 'the certificate is the host\'s'); assert.match(link, /RemoteGuard\.AGREED\.equals\(typed\)/); assert.match(link, /test\.isEmpty\(\) \? "" : "-test"/); assert.match(bridge, /new CloudLink\(context\.getNoBackupFilesDir\(\)/);
+  assert.match(bridge, /if \(number < 0\) \{ cloud\.answer\(number, text\); return; \}/); assert.match(bridge, /void back\(\) \{ front = false; server\.stop\(\); cloud\.back\(\); \}/);
+  assert.match(read(`${DEBUG}TestStart.java`), /inspect\(i\) && at\.matches\("127\\\\\.0\\\\\.0\\\\\.1:/); assert.match(read(`${RELEASE}TestStart.java`), /String cloudHost\(Intent i\) \{ return ""; \}\s+static String relay\(Intent i\) \{ return ""; \}/);
 });
 test('issue 2338: what takes seconds on Android comes later, by its number, once; what is known now comes now', async () => {
   const asked = [], ask = remoteNative({ Yoga2RemoteNative: { ask(...a) { asked.push(a); return a[0] === 'cloud-ask' ? '{"later":true}' : '{"offered":true}'; } } });

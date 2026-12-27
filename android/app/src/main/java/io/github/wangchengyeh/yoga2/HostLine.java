@@ -18,19 +18,21 @@ import javax.net.ssl.SSLParameters;
 import javax.net.ssl.SSLSocket;
 import javax.net.ssl.SSLSocketFactory;
 
-/** The line to the owner's host: one WebSocket, the phone's end (RFC 6455; the host's is report-server/cloud_remote.py Socket). Whole text messages only.
+/** The line to the relay or the owner's host: one WebSocket, the phone's end (RFC 6455; the host's is report-server/cloud_remote.py Socket). Whole text messages only.
  *  Android has none of its own. Plain Java, run by tests/java/HostLineTest.java. Nothing here writes a log. */
 final class HostLine {
     interface Ears { void heard(String text); }
     static final int MOST = 4 << 20, QUIET = 25_000, START = 20_000;
     private static final String GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
     private static final SecureRandom RANDOM = new SecureRandom();
-    private final String host; private final int port, quiet; private final boolean safe;
+    private final String host; private final int port, quiet; private final boolean safe, relay;
     private volatile Socket socket; private volatile boolean closed;
     private OutputStream out; private DataInputStream in;
 
-    /** base: https://name, or http://127.0.0.1:port for a test on this machine. quiet: ms without a word before it asks 「still there?」; twice as long, and it is gone. */
-    HostLine(String base, int quiet) {
+    /** base: https://name, or http://127.0.0.1:port for a test on this machine. quiet: ms without a word before it asks 「still there?」; twice as long, and it is gone.
+     *  relay: it asks with the word 「ping」, which the relay answers without waking up; the owner's host with a WebSocket's own ping. */
+    HostLine(String base, int quiet, boolean relay) {
+        this.relay = relay;
         safe = base.startsWith("https://"); String at = base.substring(base.indexOf("://") + 3); int colon = at.indexOf(':');
         if (!safe && !base.startsWith("http://127.0.0.1:")) throw new IllegalArgumentException("only over TLS");
         host = colon < 0 ? at : at.substring(0, colon); port = colon < 0 ? 443 : Integer.parseInt(at.substring(colon + 1)); this.quiet = quiet;
@@ -59,7 +61,7 @@ final class HostLine {
         byte[] sixteen = new byte[16]; RANDOM.nextBytes(sixteen); String mine = Base64.getEncoder().encodeToString(sixteen);
         OutputStream to = socket.getOutputStream(); in = new DataInputStream(new BufferedInputStream(socket.getInputStream()));
         to.write(("GET " + path + " HTTP/1.1\r\nHost: " + host + (safe ? "" : ":" + port) + "\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: " + mine
-            + "\r\nngrok-skip-browser-warning: 1\r\nAuthorization: Bearer " + key + "\r\n\r\n").getBytes(StandardCharsets.UTF_8)); to.flush();
+            + (relay ? "" : "\r\nngrok-skip-browser-warning: 1") + "\r\nAuthorization: Bearer " + key + "\r\n\r\n").getBytes(StandardCharsets.UTF_8)); to.flush();
         String[] lines = head().split("\r\n"), first = lines[0].split(" ");
         int status = first.length > 1 && first[0].startsWith("HTTP/1.") && first[1].matches("[0-9]{3}") ? Integer.parseInt(first[1]) : 0;
         if (status != 101) return status;
@@ -80,7 +82,7 @@ final class HostLine {
         while (true) {
             int first;
             try { first = in.readUnsignedByte(); asked = false; }
-            catch (SocketTimeoutException silent) { if (asked) throw silent; asked = true; send(9, new byte[0]); continue; }
+            catch (SocketTimeoutException silent) { if (asked) throw silent; asked = true; if (relay) send("ping"); else send(9, new byte[0]); continue; }
             socket.setSoTimeout(START); // in the middle of a message: that is another silence
             int second = in.readUnsignedByte(), kind = first & 15; long size = second & 127;
             if (size == 126) size = in.readUnsignedShort(); else if (size == 127) size = in.readLong();

@@ -7,7 +7,7 @@ import java.security.MessageDigest;
 import java.util.*;
 import java.util.concurrent.*;
 
-/** issue 2338: the phone's end of the line to the host (src/debug HostLine.java), against a host that does what one may do to it. */
+/** issue 2338: the phone's end of the line to the host (HostLine.java), against a host that does what one may do to it. */
 public final class HostLineTest {
     interface Host { void with(DataInputStream in, OutputStream out, String head) throws Exception; }
     static String accept(String head) throws Exception {
@@ -31,7 +31,8 @@ public final class HostLineTest {
     static boolean left(InputStream in) throws IOException { try { return in.read() < 0; } catch (SocketTimeoutException still) { throw still; } catch (SocketException reset) { return true; } }
     static void is(boolean right, String what) { if (!right) throw new AssertionError(what); }
 
-    static int run(Host host, int quiet, List<String> said, Consumer2 meanwhile) throws Exception {
+    static int run(Host host, int quiet, List<String> said, Consumer2 meanwhile) throws Exception { return run(host, quiet, said, meanwhile, false); }
+    static int run(Host host, int quiet, List<String> said, Consumer2 meanwhile, boolean relay) throws Exception {
         try (ServerSocket at = new ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))) {
             FutureTask<Void> other = new FutureTask<>(() -> {
                 try (Socket s = at.accept()) {
@@ -42,7 +43,7 @@ public final class HostLineTest {
                 return null;
             });
             new Thread(other).start();
-            HostLine line = new HostLine("http://127.0.0.1:" + at.getLocalPort(), quiet);
+            HostLine line = new HostLine("http://127.0.0.1:" + at.getLocalPort(), quiet, relay);
             if (meanwhile != null) meanwhile.with(line);
             int status = line.run("/api/remote/phone", "a-key-of-sixteen", said::add); other.get(30, TimeUnit.SECONDS); return status;
         }
@@ -76,9 +77,12 @@ public final class HostLineTest {
         long began = System.nanoTime(); int[] pings = {0};
         run((in, out, head) -> { yes(out, accept(head)); for (int i = 0; i < 2; i++) { is((int) heard(in)[0] == 0x89, "asks whether it is there"); pings[0]++; if (i == 0) say(out, 0x8a, new byte[0]); } is(left(in), "the phone hung up"); }, 200, said, null);
         long took = (System.nanoTime() - began) / 1_000_000; is(pings[0] == 2 && took >= 550, pings[0] + " pings, " + took + " ms");
+        // The relay (issue 2808) is asked with a word, which it answers without waking up, and hears nothing of the owner's host.
+        run((in, out, head) -> { is(!head.contains("ngrok"), head); yes(out, accept(head)); for (int i = 0; i < 2; i++) { Object[] got = heard(in); is((int) got[0] == 0x81 && got[1].equals("ping"), "the word ping"); if (i == 0) say(out, 0x81, "pong".getBytes()); } is(left(in), "the phone hung up"); }, 200, said, null, true);
+        is(said.get(said.size() - 1).equals("pong"), "" + said.size());
         // Hung up from this side, before and during.
         is(run((in, out, head) -> { yes(out, accept(head)); int had = said.size(); say(out, 0x81, "on".getBytes()); while (said.size() == had) Thread.sleep(5); /* it listens by now: hung up before, the call itself had failed */ mine[0].close(); is(left(in), "closed"); }, 5000, said, line -> mine[0] = line) == 101, "closed by us");
-        for (String base : new String[]{"http://example.com", "http://127.0.0.1.example.com:80", "ftp://127.0.0.1:1"}) try { new HostLine(base, 1); is(false, base); } catch (IllegalArgumentException right) { /* only over TLS */ }
+        for (String base : new String[]{"http://example.com", "http://127.0.0.1.example.com:80", "ftp://127.0.0.1:1"}) try { new HostLine(base, 1, false); is(false, base); } catch (IllegalArgumentException right) { /* only over TLS */ }
         System.out.println("ok");
     }
 }

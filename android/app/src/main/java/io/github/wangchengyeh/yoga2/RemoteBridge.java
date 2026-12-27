@@ -41,7 +41,7 @@ final class RemoteBridge {
      *  the words agreed to, so whoever had it on before them starts with it off. */
     private final File wish, keyFile, signerFile;
     private final RemoteServer server = new RemoteServer(RemoteBridge::wifi, this::shown, this::key, this::askPage, LONGEST);
-    /** The line to the owner's host, for an AI in the cloud: only the dev version has one (src/debug; the store's is empty). */
+    /** The line to the relay, or in the dev version to the owner's host, for an AI in the cloud. */
     private final CloudLink cloud;
     private boolean front, released;
     private String kept, problem;
@@ -52,12 +52,12 @@ final class RemoteBridge {
     private String shownAt;
     private long shownUntil;
 
-    RemoteBridge(Context context, WebView webView, String cloudHost) {
+    RemoteBridge(Context context, WebView webView, String cloudHost, String relay) {
         this.webView = webView;
         wish = new File(context.getNoBackupFilesDir(), "remote.on." + RemoteGuard.AGREED);
         keyFile = new File(context.getNoBackupFilesDir(), "remote.key");
         signerFile = new File(context.getNoBackupFilesDir(), "remote.ca");
-        cloud = new CloudLink(context.getNoBackupFilesDir(), cloudHost, new CloudLink.Page() {
+        cloud = new CloudLink(context.getNoBackupFilesDir(), cloudHost, relay, new CloudLink.Page() {
             public void ask(int number, String request) { toPage(number, request); }
             public void changed() { run("window.dispatchEvent(new Event('app-cloud'))"); }
             public void later(int number, String answer) { run("window.__yoga2Remote?.later?.(" + number + "," + answer + ")"); }
