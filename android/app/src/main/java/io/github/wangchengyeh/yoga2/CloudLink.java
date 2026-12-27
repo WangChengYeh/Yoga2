@@ -23,8 +23,9 @@ import org.json.JSONObject;
 
 /** 「讓雲端的 AI 操作」 (issues 2297, 2808, docs/REMOTE.md), the same as the iPhone's CloudLink.swift: the phone calls out and stays on the line, so an AI in the cloud can
  *  work the app through it. Off until the person turns it on. This side has the switch, the key and the line; what a question means is the page's. Only while the app is in
- *  front. No log. Through one of two places, one at a time, each with a switch and a key of its own, and the key goes to no other address:
+ *  front. No log. Through one of three places, one at a time, each with a switch and a key of its own, and the key goes to no other address:
  *    relay  the developer's relay on Cloudflare (the repository MCPTunnelKit): for everybody; this copy of the app gets its key there by itself
+ *    own    a relay the person installed on a computer of their own, whose address and pairing code they paste (OwnRelay)
  *    host   the owner's own host: of no use without a pairing code made on the host's Mac. Only in the dev version (OwnHost) */
 final class CloudLink {
     /** Android's page: a question of an AI's with a number below 0 (RemoteBridge's own are above), 「something changed」, and an answer that was waited for. */
@@ -37,54 +38,59 @@ final class CloudLink {
     /** Milliseconds; shorter in a test only. */
     static int second = 1000;
 
-    /** One of the two places: its address (「」: this version has it not), its switch and its key. */
+    /** One of the three places: its address, its switch and its key. relay: the relay's rules hold there, the developer's or one's own. offered: this version has it. */
     private static final class Way {
-        final String name, base; final boolean relay; final File wish, keyFile; String key;
+        final String name; final boolean own, relay, offered; final File wish, keyFile; String base, key;
         // A test's place on this phone's own 127.0.0.1 (adb reverse) has a switch and a key of its own: the real key never goes to it.
         Way(File folder, String name, String real, String test) {
-            this.name = name; relay = "relay".equals(name); base = test.isEmpty() ? real : "http://" + test;
+            this.name = name; own = false; relay = "relay".equals(name); base = test.isEmpty() ? real : "http://" + test; offered = !base.isEmpty();
             String file = (relay ? "relay" : "cloud") + (test.isEmpty() ? "" : "-test"); wish = new File(folder, file + ".on." + RemoteGuard.AGREED); keyFile = new File(folder, file + ".key");
             String had = read(keyFile); if (isKey(had)) key = had;
+        }
+        /** One's own relay: its address is what the person gave, and stands in one file with the key that is for it alone. */
+        Way(File folder, boolean offered, boolean test) {
+            name = "own"; own = relay = true; this.offered = offered; base = "";
+            String file = "own" + (test ? "-test" : ""); wish = new File(folder, file + ".on." + RemoteGuard.AGREED); keyFile = new File(folder, file + ".key");
+            String[] had = read(keyFile).split(" "); if (had.length == 2 && isKey(had[1])) { base = had[0]; key = had[1]; }
         }
         boolean on() { return wish.exists(); }
         void off() { wish.delete(); }
         /** false: it could not be written, and the one before stays. */
-        boolean keep(String given) { if (!write(keyFile, given)) return false; key = given; return true; }
-        void forget() { keyFile.delete(); key = null; }
+        boolean keep(String given) { if (!write(keyFile, own ? base + " " + given : given)) return false; key = given; return true; }
+        void forget() { keyFile.delete(); key = null; if (own) base = ""; }
         String mcp() { return base + "/mcp"; }
-        String lost() { return relay ? "這個連線不能用了。再打開一次，會給一把新的 key，AI 要重新登入。" : "這支手機的配對取消了，要再配對一次。"; }
+        String lost() { return own ? "這個連線不能用了，要再貼一次電腦上顯示的網址和配對碼。" : relay ? "這個連線不能用了。再打開一次，會給一把新的 key，AI 要重新登入。" : "這支手機的配對取消了，要再配對一次。"; }
     }
     /** An AI's question while the page has it: the relay's name for it and its words. */
     private record Question(String id, String body) { }
 
-    private final Way relay, host; private final File picked; private final boolean test; private final Page page;
+    private final Way relay, own, host; private final File picked; private final boolean test; private final Page page;
     private final ScheduledExecutorService clock = Executors.newSingleThreadScheduledExecutor(work -> { Thread t = new Thread(work, "yoga2-cloud"); t.setDaemon(true); return t; });
     // All under this object's lock.
     private Way way; private HostLine line; private boolean front, up, enrolling; private int tries, numbers; private ScheduledFuture<?> again;
-    private String problem, code, url = ""; private long codeUntil; private JSONArray ais = new JSONArray();
+    private String problem, code, odd, url = ""; private long codeUntil; private JSONArray ais = new JSONArray();
     private final Map<Integer, Question> questions = new HashMap<>();
     /** What was asked by its name at the relay, the last of them: the same one is never done twice. The relay's clock when it said it, and this phone's then (which nobody sets). */
     private final Set<String> had = new LinkedHashSet<>(); private long theirs = -1, theirsAt;
 
     CloudLink(File folder, String testHost, String testRelay, Page page) {
         this.page = page; relay = new Way(folder, "relay", RELAY, testRelay); host = new Way(folder, "host", OwnHost.AT, testHost);
-        test = !testHost.isEmpty() || !testRelay.isEmpty(); picked = new File(folder, "cloud.way");
+        test = !testHost.isEmpty() || !testRelay.isEmpty(); own = new Way(folder, !RELAY.isEmpty() || !OwnHost.AT.isEmpty(), test); /* to everybody together with the developer's */ picked = new File(folder, "cloud.way");
         String kept = read(picked);
         // A test means the one it names. Whoever used the host before there was a choice stays with it.
-        way = !testRelay.isEmpty() ? relay : !testHost.isEmpty() ? host : has(relay) && relay.name.equals(kept) ? relay : has(host) && (host.name.equals(kept) || host.key != null || !has(relay)) ? host : relay;
+        way = !testRelay.isEmpty() ? relay : !testHost.isEmpty() ? host : relay.offered && relay.name.equals(kept) ? relay : own.offered && own.name.equals(kept) ? own : host.offered && (host.name.equals(kept) || host.key != null || !relay.offered) ? host : relay;
     }
-    private static boolean has(Way one) { return !one.base.isEmpty(); }
     private static boolean isKey(String text) { return text != null && text.matches("[!-~]{16,200}"); }
 
     /** What the menu asks: → the state as JSON; {"later":true} when the answer comes by page.later(number, …). */
     synchronized String ask(String what, String typed, int number) {
-        if (!has(way)) return "{\"offered\":false}";
+        if (!way.offered) return "{\"offered\":false}";
         switch (what) {
             case "cloud-on": if (RemoteGuard.AGREED.equals(typed) && write(way.wish, "")) { problem = null; tries = 0; open(); } break;
-            case "cloud-way": choose("relay".equals(typed) ? relay : "host".equals(typed) ? host : way); break;
+            case "cloud-way": choose("relay".equals(typed) ? relay : "own".equals(typed) ? own : "host".equals(typed) ? host : way); break;
             case "cloud-forget": forget(); break;
             case "cloud-off": way.off(); hangUp(); problem = code = null; break;
-            case "cloud-pair": if (way.relay) break; pair(typed == null ? "" : typed, number); return "{\"later\":true}";
+            case "cloud-pair": if (way.own) { if (!pairOwn(typed == null ? "" : typed, number)) break; return "{\"later\":true}"; } if (way.relay) break; pair(typed == null ? "" : typed, number); return "{\"later\":true}";
             case "cloud-code": code = null; send(say("do", "code")); break;
             case "cloud-new-key": code = null; if (up) send(say("do", "new-key")); else problem = "連上主機才能換 key。"; break;
             case "cloud-now": break; // after `changed`: asking the host here would change it again, without an end
@@ -93,14 +99,14 @@ final class CloudLink {
         return state();
     }
     private String state() {
-        JSONArray ways = new JSONArray(); for (Way one : new Way[] {relay, host}) if (has(one)) ways.put(one.name);
+        JSONArray ways = new JSONArray(); for (Way one : new Way[] {relay, own, host}) if (one.offered) ways.put(one.name);
         JSONObject now = say("offered", true, "way", way.name, "ways", ways, "on", way.on(), "paired", way.key != null, "up", up, "ais", ais, "url", url, "problem", problem);
         long left = codeUntil - System.currentTimeMillis();
         return (code != null && left > 0 ? put(now, "code", code, "lasts", left / 1000) : now).toString();
     }
     /** The one before is off first; to open the other is the person's own press. */
     private void choose(Way to) {
-        if (to == way || !has(to)) return;
+        if (to == way || !to.offered) return;
         way.off(); hangUp(); clear(); problem = null; way = to; if (!test) write(picked, to.name);
     }
     /** The relay forgets this phone whole, and the phone its key. The word needs a moment to go out before the line ends. */
@@ -134,6 +140,24 @@ final class CloudLink {
         else problem = status == 403 ? "配對碼不對，或過期了。配對碼是 Mac 產生的，不是登入碼；請在 Mac 上再產生一個。" : status == 429 ? "試太多次了，一小時後再試。" : status == 404 ? "主機沒有開這個功能。" : "連不到主機。";
         page.later(number, state());
     }
+    /** The address and the twelve letters, as the computer shows them. → false: not even tried, and the menu says why. */
+    private boolean pairOwn(String typed, int number) {
+        OwnRelay.Place place;
+        try { place = OwnRelay.read(typed, test); } catch (OwnRelay.NotTaken not) {
+            problem = switch (not.why) { case HTTPS -> "網址要是 https 開頭的。"; case PUBLIC -> "這是家裡的網址，雲端的 AI 連不到。請貼電腦上顯示的那一個。"; case CODE -> "配對碼是 12 個字，接在網址後面。請把電腦上顯示的整串貼上。"; case ADDRESS -> "看不懂這個網址，請把電腦上顯示的整串貼上。"; };
+            return false;
+        }
+        if (place.odd() && !place.origin().equals(odd)) { odd = place.origin(); problem = "網址裡有看起來像別的字的字：" + place.host() + "。確定是你電腦上顯示的，就再按一次「連上」。"; return false; }
+        new Thread(() -> pairedOwn(place, OwnRelay.pair(place, "Android"), number), "yoga2-cloud-pair").start();
+        return true;
+    }
+    private synchronized void pairedOwn(OwnRelay.Place place, OwnRelay.Paired said, int number) {
+        if (way == own) {
+            if (said.key() == null) problem = said.why();
+            else { hangUp(); clear(); own.base = place.origin(); if (!own.keep(said.key())) own.key = said.key(); odd = problem = null; tries = 0; call(); }
+        }
+        page.later(number, state());
+    }
     /** The relay gives this copy of the app a key of its own: nothing to type, no account. */
     private void enrol() {
         if (enrolling || relay.key != null) return; enrolling = true;
@@ -150,7 +174,7 @@ final class CloudLink {
 
     // ---- the line
 
-    private void open() { if (!way.on()) return; if (way.key != null) call(); else if (way.relay) enrol(); }
+    private void open() { if (!way.on()) return; if (way.key != null) call(); else if (way == relay) enrol(); }
     private void call() {
         if (!way.on() || !front || way.key == null) return;
         if (again != null) again.cancel(false);

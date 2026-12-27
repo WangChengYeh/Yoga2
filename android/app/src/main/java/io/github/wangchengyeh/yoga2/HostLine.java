@@ -25,6 +25,8 @@ final class HostLine {
     static final int MOST = 4 << 20, QUIET = 25_000, START = 20_000;
     private static final String GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
     private static final SecureRandom RANDOM = new SecureRandom();
+    /** ngrok's free addresses show a page of their own before the first answer, without a header that says not to. */
+    static boolean ngrok(String host) { return host.matches(".*\\.ngrok(-free)?\\.(app|dev)"); }
     private final String host; private final int port, quiet; private final boolean safe, relay;
     private volatile Socket socket; private volatile boolean closed;
     private OutputStream out; private DataInputStream in;
@@ -61,7 +63,7 @@ final class HostLine {
         byte[] sixteen = new byte[16]; RANDOM.nextBytes(sixteen); String mine = Base64.getEncoder().encodeToString(sixteen);
         OutputStream to = socket.getOutputStream(); in = new DataInputStream(new BufferedInputStream(socket.getInputStream()));
         to.write(("GET " + path + " HTTP/1.1\r\nHost: " + host + (safe ? "" : ":" + port) + "\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: " + mine
-            + (relay ? "" : "\r\nngrok-skip-browser-warning: 1") + "\r\nAuthorization: Bearer " + key + "\r\n\r\n").getBytes(StandardCharsets.UTF_8)); to.flush();
+            + (relay && !ngrok(host) ? "" : "\r\nngrok-skip-browser-warning: 1") + "\r\nAuthorization: Bearer " + key + "\r\n\r\n").getBytes(StandardCharsets.UTF_8)); to.flush();
         String[] lines = head().split("\r\n"), first = lines[0].split(" ");
         int status = first.length > 1 && first[0].startsWith("HTTP/1.") && first[1].matches("[0-9]{3}") ? Integer.parseInt(first[1]) : 0;
         if (status != 101) return status;
