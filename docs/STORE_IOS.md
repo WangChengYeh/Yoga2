@@ -84,6 +84,30 @@ ios/package.sh --store --own --team TEAMID    # 自己用的 TestFlight：多了
   "讓 AI 操作" (Let an AI operate the app) is off by default. To see it: ⋯ menu → 語音與 AI → AI 模式 (AI mode) → choose "讓 Claude 或 ChatGPT 操作（MCP）"; the switch then appears below. The "AI" icon at the top right of the screen (crossed out while this is off) turns it on too, with the same consent screen first; while it is on, one tap on that icon turns it off at once. Each time it is turned on, either way, the app first says that all of its information, the camera image included, goes to the outside AI the person connects, and opens nothing until they agree. It then answers HTTPS requests from the same Wi-Fi only (with a certificate the phone makes itself), and only with the key shown there (GET /agent.md lists every command). It can take down and replace the coach model and the course packs that the person imported into this app, as the consent screen says; it reaches no other file on the phone. Turning the switch on shuts both the camera and the microphone first. After that each opens only when the person taps its own button and then agrees on a screen that says what the AI will receive; the AI cannot open either or bring up that screen, and each camera picture it takes is marked on the screen. It stops when the app leaves the screen. Nothing of it goes to our server.
   Voice control uses iOS speech recognition (Traditional Chinese), on the device where the phone supports it; otherwise Apple's own speech service handles it, and we never receive the sound. The on-device AI uses Apple Intelligence where available; otherwise "Allow AI model download" under 語音與 AI (the ⋯ menu) downloads an open model (about 2.6 GB of data, no code); the app works without it.
 
+### 英文版要補的（第二版才送，審查中的 0.20.117 不動）
+
+打包後 App Store 會自己列出 English、繁體中文、簡體中文（看 App 裡的 `lproj` 資料夾）。App Store Connect 要多一個英文（美國）的語言頁，由人按：
+
+- **副標**：Slow down and stretch
+- **宣傳文字**：A 3D town on your phone. Practise yoga with a 3D coach and visit the beach, the gym and the night market. Every level has a show.
+- **關鍵字**：yoga,stretch,coach,3D,pose,relax,home,workout,mindful,voice,beginner,posture
+- **說明**：
+
+  Yoga 3D City: a place to unwind, body and mind. A 3D town on your phone, where a 3D coach walks you through the levels and teaches you yoga.
+
+  ・The 3D coach shows every pose. Turn the view, zoom in, slow it down.
+  ・Turn the camera on, and the app looks at your pose on the phone and helps you adjust.
+  ・Just say it: “pause”, “slow down”, “next pose”.
+  ・An AI on your phone answers questions about the class. No account needed.
+  ・No ads, no tracking.
+
+  Some phones use the system’s built-in AI. Others first download a model of about 2.6 GB, only when you tap “Allow AI model download” under “Voice and AI”. You can practise without the AI.
+  This app gives general exercise information, not medical advice. If you feel unwell, stop and ask a professional.
+
+- **截圖**：五張要用英文重拍（同一個腳本，App 先在選單選 English）。
+- **給審查人員的備註**：語音那句改成「in English or Traditional Chinese, whichever the person chose in the ⋯ menu」；App 是英文時，備註裡的中文按鈕名改寫英文名（Voice and AI、AI mode、Let Claude or ChatGPT control it (MCP)）。
+- **隱私表單**：不用改，收集的資料一樣。隱私權政策和支援頁本來就有英文。
+
 ## 五、截圖
 
 App Store 的 iPhone 欄要 1206×2622（或 1179×2556），PNG；JPG 會被說「副檔名無效」。5 張，在 `store/ios/screenshots/`（這裡放 JPG，上傳時轉 PNG）：瑜伽館上課、小鎮地圖、沙灘排球、健身房、海洋生物館。

@@ -33,7 +33,7 @@ export function learn(...books) {
 
 const MARKS = { '，': ', ', '、': ', ', '；': '; ', '：': ': ', '。': '. ', '！': '! ', '？': '? ', '（': ' (', '）': ') ', '「': ' “', '」': '” ', '『': ' ‘', '』': '’ ', '～': '–', '／': ' / ', '・': ' · ', '｜': ' | ', '　': ' ', '㎡': ' m²' };
 const tidy = s => s.replace(/[㎡\uff01-\uff5e\u3000-\u303f・]/g, c => MARKS[c] ?? (c >= '！' && c <= '～' ? String.fromCharCode(c.charCodeAt(0) - 0xfee0) : c))
-  .replace(/ {2,}/g, ' ').replace(/ +([,.;:!?)”’])/g, '$1').replace(/([(“‘]) +/g, '$1').replace(/([,.;:!?])(?:[,;:] ?)+(?= |$)/g, '$1');
+  .replace(/ {2,}/g, ' ').replace(/ +([,;:!?)”’]|\.(?!\w))/g, '$1').replace(/([(“‘]) +/g, '$1').replace(/([,.;:!?])(?:[,;:] ?)+(?= |$)/g, '$1');
 const left = s => (s.match(/[\u3400-\u9fff]/g) || []).length;
 const fill = (en, said) => en.replace(/\{(\d+)(?::([^|}]*)\|([^}]*))?\}/g, (_, i, one, more) => (one === undefined ? said[i] ?? '' : Number(said[i]) === 1 ? one : more));
 
@@ -76,7 +76,7 @@ export function tr(text) {
   const had = now.cache.get(text); if (had !== undefined) return had;
   let said = inner(text, 0);
   if (WORDS.test(said)) { if (now.missing.size < 500) now.missing.add(text); if (now.cache.size > 3000) now.cache.clear(); now.cache.set(text, said = said.replace(/^_/, '')); return said; } // a person's own words in it, or no English yet
-  if (said.startsWith('_')) said = tidy(said.slice(1));
+  if (/^\s*_/.test(said)) said = tidy(said.replace('_', ''));
   else { // put together: a sentence begins with a capital, but the name of a command or of what it takes stays as it is (`name:`, `set_pose`)
     said = tidy(said).replace(/^(\s*[“‘(]?)([a-z])/, (_, a, b) => a + b.toUpperCase());
     if (!now.exact.has(text)) said = said.replace(/([.!?]”? +|\n)([a-z])(?!\w*(?:_|:))/g, (_, a, b) => a + b.toUpperCase());

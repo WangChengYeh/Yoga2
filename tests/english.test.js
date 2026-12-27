@@ -45,10 +45,15 @@ test('issue 2830: signs: a word is drawn in English, a letter by itself (the nig
   drawInEnglish({ CanvasRenderingContext2D }); const g = new CanvasRenderingContext2D(); g.fillText('計程車', 1, 2, 3); g.fillText('茶', 0, 0); assert.deepEqual(drawn, [['Taxi', 1, 2, 3], ['茶', 0, 0]]); assert.equal(g.measureText('計程車').width, 4);
 });
 
-test('issue 2830: the page settles the language before anything is drawn, and asks for the English only then', () => {
+test('issue 2830, issue 2844: the page settles the language before anything is drawn, and asks for the English only then', () => {
   const html = readFileSync('src/index.html', 'utf8'), script = html.match(/<script id="language">([\s\S]*?)<\/script>/)[1];
-  const page = (search, kept = null) => { const store = { 'yoga2.language': kept }, document = { documentElement: { lang: 'zh-Hant' } }, window = {}; new Function('location', 'localStorage', 'document', 'window', script)({ search }, { getItem: k => store[k], setItem: (k, v) => { store[k] = v; } }, document, window); return { lang: document.documentElement.lang, kept: store['yoga2.language'], words: window.yogaWords }; };
+  const page = (search, kept = null, navigator = { languages: ['zh-TW'], userAgent: 'Safari' }, store = kept ? { 'yoga2.language': kept } : {}) => { const document = { documentElement: { lang: 'zh-Hant' } }, window = {}; new Function('location', 'localStorage', 'document', 'window', 'navigator', script)({ search }, { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; }, key: i => Object.keys(store)[i], get length() { return Object.keys(store).length; } }, document, window, navigator); return { lang: document.documentElement.lang, kept: store['yoga2.language'] ?? null, words: window.yogaWords }; };
+  // The first visit follows the device; whoever was here before stays in Chinese; a tool's browser is Chinese unless told.
+  const device = (languages, more = {}) => ({ languages, language: languages[0], userAgent: 'Safari', ...more }), first = (languages, more, store) => page('', null, device(languages, more), store);
+  assert.deepEqual([first(['en-US']).lang, first(['en-US']).kept, first(['ja', 'en']).lang], ['en', 'en', 'en']); for (const l of [['zh-TW'], ['en-US', 'zh-Hant-TW'], ['zh-CN', 'en']]) assert.equal(first(l).lang, 'zh-Hant', l.join());
+  assert.equal(first(['en-US'], {}, { 'yoga2.memory.v1': '1' }).lang, 'zh-Hant'); assert.equal(first(['en-US'], {}, { another: '1' }).lang, 'en'); assert.equal(first(['en-US'], { webdriver: true }).lang, 'zh-Hant'); assert.equal(first(['en-US'], { userAgent: 'HeadlessChrome/140' }).lang, 'zh-Hant');
   assert.deepEqual(page(''), { lang: 'zh-Hant', kept: null, words: undefined }); assert.equal(page('', 'en').lang, 'en'); assert.equal(page('?lang=en').kept, 'en'); assert.equal(page('?lang=zh', 'en').lang, 'zh-Hant');
+  assert.ok(!/id="language-choice"[^>]*hidden/.test(html), 'the choice is in the menu for everybody');
   const boot = html.match(/<script id="boot-watch">([\s\S]*?)<\/script>/)[1], words = page('?lang=en').words;
   for (const { text } of textsOf(boot).filter(({ text }) => !/provide/.test(text))) assert.ok(words[text], `the page's first words have no English: ${text}`);
   assert.ok(html.indexOf('language/en/index.js') < html.indexOf('src="./app.js') && html.indexOf('id="language"') < html.indexOf('type="importmap"')); assert.match(readFileSync('index.html', 'utf8'), /src="\.\/src\/devices\/language\/en\/index\.js/);
