@@ -167,6 +167,7 @@ test('issue 2055: what is still to come is a wait: 「我去上廁所，回來�
 test('issue 2066: rested, in any plain words, she goes on: 「我休息好了，開始吧」「我不累了，繼續」「我準備好了，開始」; what is still to come is a wait', () => {
   for (const t of ['我休息好了，開始吧', '休息完了，開始', '我不累了，繼續', '我不累了', '不用休息了，繼續', '不喘了，繼續', '我準備好了，開始吧', '準備好了，我們開始', '沒事了，開始吧', '回來了，開始', '暫停好了，繼續', '墊子鋪好了，開始']) assert.equal(classifyUtterance(t), 'resume', t);
   for (const t of ['好累喔，陪我聊聊天', '好累，我們聊聊天吧', '我累了，想說說話']) assert.equal(classifyUtterance(t), 'unknown', `${t}: talk, not a stop`); assert.equal(classifyUtterance('太累了，先停一下再聊'), 'pause');
+  for (const t of ['今天不想做了', '我今天不想做了', '現在不想做了', '真的不想做了', '今天先這樣', '今天不練了', '今天不做了']) assert.equal(classifyUtterance(t), 'pause', t); assert.notEqual(classifyUtterance('今天不想做這個'), 'pause'); assert.notEqual(classifyUtterance('今天的天氣好嗎'), 'pause');
   for (const t of ['我累了', '累了，休息好了再繼續', '休息完再繼續', '等我好了再開始', '等我回來再繼續']) assert.equal(classifyUtterance(t), 'pause', t); assert.equal(classifyUtterance('什麼時候好了可以開始'), 'unknown');
 });
 test('issue 2074: 「…再開始」 waits as 「…再繼續」 does; 「我休息好了，再繼續吧」 goes on', () => {

@@ -84,3 +84,7 @@ test('issue 2150: 手臂旋轉 with the arms hanging has no score, anywhere on h
   const down = full('arm-circles', { change: hang }); assert.match(down.worst.say, /抬高一點/); assert.equal(down.wrong, true); assert.equal(full('arm-circles').wrong, false);
   let now = 0, ev; const id = 'y1-warrior-2', c = createPoseCompare({ now: () => now }); for (; now <= 2500; now += 500) { const { data, frame, coach } = see(id, { t: holdMid(id, 0), change: still, at: now }); ev = c.update(data.landmarks[0], coach, id, now, ASPECT, now, false, true, bodyNow({ ...data, mended: true }, frame, { aspect: ASPECT })); } assert.equal(ev.wrong, false); assert.equal(ev.held, 0);
 });
+test('issue 2150: resting on a chair is no 弓箭步: with both feet found side by side the bent knees are no step; a right step, and one half behind the other leg, count', () => {
+  const sit = m => ({ ...m, lunge: undefined, knee: 1.45, shin: .05, legSpread: .1 }), told = full('lunge', { change: sit }); assert.match(told.worst.say, /前腳再往前跨/); assert.equal(told.held, 0);
+  for (const id of ['lunge', 'y1-warrior-1']) assert.ok(full(id).held > 0, id);
+});

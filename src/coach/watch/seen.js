@@ -7,6 +7,8 @@ export const usableJoint = (p) => !!p && Number.isFinite(p.x) && Number.isFinite
 
 /** A joint that her own pose hides (pose-body.js hiddenIn): in the picture, and the model finds it at all. */
 export const seenHidden = p => usableJoint(p && { ...p, visibility: p.visibility >= HIDDEN ? 1 : p.visibility });
+/** Bent forward with a wide shirt or loose hair the legs are read at .08: that the model places them in the picture is enough. */
+export const inPicture = p => usableJoint(p && { ...p, visibility: 1 });
 const HIDDEN = .2; // 樹式, the lifted foot against the thigh: .27 to .29 on the coaches' own pictures, and the whole hold had no score
 
 // Who is in the picture (issue 1797: one person close to the phone was 「畫面中請只留一位練習者」): the model looks for two people

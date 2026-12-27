@@ -117,6 +117,8 @@ export function classifyUtterance(text, { exact = false } = {}) {
   if (!/^(?:好|可以|開始|开始)了[嗎吗]$/.test(normalized)) normalized = normalized.replace(/(?:一下|好嗎|好吗|可以嗎|可以吗|嗎|吗)$/, '');
   for (const [intent, values] of Object.entries(phrases)) if (values.includes(normalized)) return intent;
   const bare = exact ? '' : whole.replace(BEFORE, '').replace(AFTER, ''), plain = bare && bare !== whole && PLAIN.find(intent => phrases[intent].includes(bare)); if (plain) return plain;
+  // 「今天不想做了」「我今天先這樣」: today's lesson, not this movement.
+  const today = exact ? '' : whole.replace(/^[那我]*(?:今天|現在|现在|真的)[我就]*/, '').replace(AFTER, ''); if (today && today !== whole && phrases.pause.includes(today)) return 'pause';
   // Everyday ways of saying the same thing, anywhere in a short sentence.
   if (normalized.length <= 20 && hurts(text) && (!exact || new RegExp(`${PAIN}了?$`).test(normalized))) return 'pause';
   if (!exact && carefulSays(text)) return 'pause'; // in a long sentence too
