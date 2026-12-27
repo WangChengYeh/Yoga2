@@ -36,6 +36,12 @@ test('issue 2832: the voice: Chinese as before; in English an English one, never
   assert.equal(voiceFor('紅色燈塔', all).lang, 'zh-TW', 'a person\'s own Chinese words'); assert.ok(speechMs('Breathe in, arms up') < 2000 && speechMs('Breathe in, arms up') > 1200);
 });
 
+test('issue 2878: a voice of the device\'s own before one that sends her words away; only without any, that one', t => {
+  english(t); const v = (name, lang, localService, more = {}) => ({ name, lang, localService, ...more }), far = [v('Google US English', 'en-US', false), v('Microsoft Aria Online (Natural)', 'en-US', false)], pick = all => voiceFor('Breathe in', all).voice?.name;
+  assert.equal(pick([...far, v('Microsoft Hazel', 'en-GB', true)]), 'Microsoft Hazel'); assert.equal(pick([...far, v('Karen', 'en-AU', true)]), 'Karen'); assert.equal(pick([...far, v('Microsoft Zira', 'en-US', true), v('Microsoft Hazel', 'en-GB', true)]), 'Microsoft Zira');
+  assert.equal(pick([...far, v('Albert', 'en-US', true)]), undefined, 'the system picks, on the device'); assert.equal(pick(far), 'Google US English');
+});
+
 const SAID = {
   pause: ['pause', 'stop', 'Wait a minute', 'hold on', 'Can we take a break?', "I'm tired", 'I need some water', "that's enough for today", 'Give me a second, please', 'I have to go', "I don't want to do this anymore"], resume: ['resume', 'start', "Let's go on", "I'm ready", 'keep going please', "don't stop", 'OK, start', "I'm back"],
   slow: ['slow down', 'Slower, please', 'could you go a bit slower', "that's too fast", "I can't keep up"], normal: ['normal speed', 'back to normal'], repeat: ['again', 'One more time', 'do that again', 'show me again'],

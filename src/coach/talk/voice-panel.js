@@ -133,6 +133,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
   let person=null;const seen=text=>(english()&&person!=null?person:text);
   const hear=words=>asWritten(heardIn(words,{names:[...(play?.levels?.()||[]).map(l=>l.name).filter(Boolean),...COURSES.map(c=>c.name),...LESSONS.map(l=>l.name)],choices:play?.offered?.()||[],wish:Boolean(play?.wish?.()),pending:reportPending()}));
   let unwellUntil=0 /* she has asked 「你不舒服嗎？」: what is said till then is the answer */;let statusSaid='',unseen=false,on=false;const showStatus=()=>{const lent=!on&&micLent(),words=lent?CALL_WAITS:unseen&&on&&['listening','waiting','speaking'].includes(voicePhase)?'相機沒開，聽不到你說話；可以按按鈕或打字。':statusSaid;if(words&&$('voice-status').textContent!==words)$('voice-status').textContent=words;$('voice-toggle').textContent=on||lent?'關閉聆聽':'開啟聆聽';$('voice-toggle').setAttribute('aria-pressed',on||lent) /* a press turns the wish over: 「開啟聆聽」 in a call turned it off for good */;}; // heard only while the camera sees the mouth (devices/mic/rules.js)
+  let deafTo=''; /* why the app's language is not heard here (issue 2871): it is not tried again on this page */
   let micDenied=false; // set by onState below, which may run while the session is made
   const session=new VoiceSession({
     onFailure:(module,code,data)=>failureLog?.record(module,code,data),
@@ -175,6 +176,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
     onState:({phase,message,active,inputCode})=>{
       // Refused microphone (issue 219: the wish turns off); a new start clears it.
       if(inputCode==='not-allowed'||inputCode==='service-not-allowed')micDenied=true;else if(phase==='starting'||phase==='listening')micDenied=false;
+      if(inputCode==='language-not-supported'&&!deafTo){deafTo=message;queueMicrotask(()=>{$('voice-reply').textContent=message;answers++;lines.say(message,{keep:30000});});} // once: before, the button led to the phone's settings, where nothing was wrong
       if(phase!==voicePhase||inputCode)onRuntime('voice',{phase,code:inputCode||'none'});voicePhase=phase;
       if(inputCode){$('voice-input-error').hidden=false;$('voice-input-error').textContent=`語音輸入暫停 [${inputCode}]：${message}`;}else if(phase==='listening')$('voice-input-error').hidden=true;
       statusSaid=message;on=Boolean(active);showStatus();
@@ -463,7 +465,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
     disableListening(){if(session.wanted)session.disableListening();},
     /** Whether the camera cannot be had (flow/default-media.js): then nothing said is heard, and the words say so. */
     cameraGone(gone){unseen=Boolean(gone);if(statusSaid||micLent())showStatus();},
-    get mediaStatus(){return {phase:voicePhase,active:session.wanted&&voicePhase!=='starting',asking:session.wanted&&!session.micOpened /* on its way, or the system's question is on the screen: nothing was heard through it yet */,wanted:session.wanted,denied:micDenied,outputBlocked:audioBlocked,needsGesture:Boolean(session.audioNeedsGesture),activationWelcome:session.failedSpeech?.kind==='welcome',welcomePending:welcomeEligible()&&Boolean(ai.ready||welcomePreparing||welcomeTextReady),welcoming:session.speechKind==='welcome'&&speaking,welcomePreparing,audioRetry:Boolean(session.failedSpeech)&&session.audioEnabled(session.failedSpeech.kind)&&(!session.inputActive||session.audioNeedsGesture)};},
+    get mediaStatus(){return {phase:deafTo?'unsupported':voicePhase,deafTo,active:session.wanted&&voicePhase!=='starting',asking:session.wanted&&!session.micOpened /* on its way, or the system's question is on the screen: nothing was heard through it yet */,wanted:session.wanted,denied:micDenied,outputBlocked:audioBlocked,needsGesture:Boolean(session.audioNeedsGesture),activationWelcome:session.failedSpeech?.kind==='welcome',welcomePending:welcomeEligible()&&Boolean(ai.ready||welcomePreparing||welcomeTextReady),welcoming:session.speechKind==='welcome'&&speaking,welcomePreparing,audioRetry:Boolean(session.failedSpeech)&&session.audioEnabled(session.failedSpeech.kind)&&(!session.inputActive||session.audioNeedsGesture)};},
     playbackChanged(action){
       // Out to the town: the lesson is left, also when a conversation had stopped it and it was to go on after the answer
       // (it came back in the town). What she is saying about it goes on.

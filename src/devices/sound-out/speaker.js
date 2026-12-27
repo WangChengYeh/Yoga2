@@ -20,12 +20,15 @@ export const speechMs=(text,rate=SPEECH_RATE)=>Math.round(String(text??'').lengt
 /** English voices that sound like a teacher, best first. Apple lists its joke voices (Albert, Bells, Zarvox) as en-US too: one that is neither here nor the
  *  system's own choice is never picked, the system picks by the language. */
 const TEACHERS=/^(?:Ava|Zoe|Samantha|Allison|Joelle|Susan|Google US English|Microsoft (?:Aria|Jenny|Ava|Emma|Zira))/;
+const JOKES=/^(?:Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Fred|Junior|Kathy|Ralph|Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley)\b/;
 /** The voice for a line: Chinese for Chinese; in the English app an English one. → { lang, voice } */
 export function voiceFor(text,voices=[]){
   const of=(lang,list=voices)=>list.find(v=>v.lang===lang&&v.localService)||list.find(v=>v.lang?.startsWith(lang.slice(0,2))&&v.localService)||list.find(v=>v.lang===lang)||list.find(v=>v.lang?.startsWith(lang.slice(0,2)))||null;
   const said=String(text),han=(said.match(/[\u3400-\u9fff]/g)||[]).length;
   if(!english()||han*4>said.length)return {lang:'zh-TW',voice:of('zh-TW')};
-  return {lang:'en-US',voice:of('en-US',voices.filter(v=>TEACHERS.test(v.name||'')))||voices.find(v=>v.default&&v.lang?.startsWith('en'))||null};
+  // The device's own first: one that is not sends her words to the browser's company (issue 2878, as privacy-web.html says). Only Apple's joke voices here: none, and the system picks by the language.
+  const speaks=voices.filter(v=>v.lang?.startsWith('en')),own=speaks.filter(v=>v.localService),good=list=>of('en-US',list.filter(v=>TEACHERS.test(v.name||'')))||list.find(v=>v.default)||null;
+  return {lang:'en-US',voice:own.length?good(own)||of('en-US',own.filter(v=>!JOKES.test(v.name||''))):good(speaks)};
 }
 /** Lines that wait for each other instead of cutting: the course's own words. A reply to the person still cuts in, and a warning (over) cuts a
  *  correction. One line waits: the newest cue, never replaced by a correction, and only as long as it is still true (within). */

@@ -150,7 +150,7 @@ final class SpeechBridge {
         if (call.callBusy()) { hold(id); return; }
         if (!SpeechRecognizer.isRecognitionAvailable(activity)) {
             if (lang.startsWith("zh") && LocalSpeech.available(activity)) startLocal(id); else   // the app's own model knows Chinese only
-                fail("service-not-allowed");
+                fail(lang.startsWith("zh") ? "service-not-allowed" : "language-not-supported");   // #2871: the page says that this phone does not understand English, not that a permission is missing
             return;
         }
         onDevice = !onDeviceUnsupported && SpeechRecognizer.isOnDeviceRecognitionAvailable(activity);
