@@ -98,3 +98,54 @@ V2 用 best.npy 的 13 組 xy 位移、固定外圈與平滑徑向基底函數�
 選用 `python "$V/refine.py" "$run/search" --steps 1` 從現有參數估計局部導數，嘗試降低左眼、鼻部誤差並限制右眼、唇部退步。每次重新載入 GLB，速度較慢。輸出 best.glb 與 best.png，trial.glb 為最後嘗試。用 analyze.py 再驗證 best.png。此搜尋沒有保證達到 99%。
 
 延伸閱讀包括[臉部分段](https://cosmoderma.org/canons-of-ideal-facial-dimensions-and-facial-beauty/)、[Loomis](https://www.proko.com/course-lesson/how-to-draw-the-head-front-view)及 [Reilly](https://finearttutorials.com/guide/the-reilly-abstraction/)。轉角、取樣區、姿態閾值和 IoU 是本工具的工程定義。
+
+## Luna V3 到 V6 候選模型
+
+從上面的 V2 產物繼續。在專案根目錄執行，原始 public/models/luna-v2.glb 的 SHA-256 為 4c93d3719ba8ad28f5e79324b094a9349a158e11b7487233cc0a26ecd6dd3096。
+
+```sh
+export PYTHONPATH=tools/coach-glb
+V=tools/coach-glb/face-lab/strict/glb/ai-fit/v2
+J=$V/v3/v4/v5/v6
+python "$V/v3/build_v3.py" &&
+python "$V/v3/v4/build_v4.py" &&
+python "$J/../build_v5.py" &&
+python "$J/build.py" &&
+python "$J/release-check/finish.py"
+node scripts/glb-ok.mjs "$J/release-check/candidate.glb"
+node scripts/coach-outline.mjs "$J/release-check/candidate.glb"
+```
+
+V3 調鼻樑和鼻側，V4、V5 修眼窩剖面，V6 調下巴弧線。影片使用 Luna-arc-v6.glb。候選檔 candidate.glb 另保留原始舌頭、修正閉嘴時唇齒頂點間距並平滑法線。候選檔供審查，不取代正式站模型。需複核側光、下顎輪廓及以含髮髻總高計算的身材比例。依 docs/GLB_CHANGE.md 完成獨立檢查後再上線。
+
+重做影片請先使用含 PR #2921 的嘴形程式，在有 Meijia 語音、ffmpeg 和 Chrome 的 macOS 執行以下命令。語音時間軸會依系統語音版本重新產生。
+
+```sh
+python "$J/speech/voice.py"
+bash "$J/speech/make.sh"
+```
+
+## 校正流程與回歸驗證
+
+使用上方「重跑」的 Python 環境、Chrome 和 npm run build。請在獨立的乾淨工作目錄執行，圖表與 jaw.json 等歷史輸出會在原位置重建。完整流程已在 macOS 測試，髮際線報表使用系統 Helvetica 字型。影片需另跑上方語音步驟。
+
+```sh
+bash tools/coach-glb/face-lab/replay.sh
+```
+
+[基準資料](baseline/)保存這一次的數值。verify_replay.py 驗證 V6 與候選檔的 SHA-256、CSV 取樣是否齊全、兩版誤差與嘴巴開合順序。它只驗證本次實驗能重現。換模型、拓撲、鏡頭或設計圖後，須重新選定解剖位置與人工點。確認視覺效果後再另存新基準。
+
+| 步驟 | 量法及用途 | 程式與結果 |
+|---|---|---|
+| 髮際線與眉頭 | 同相機保留和隱藏髮片。中央採樣帶寬為左右外眼角距離的 10%，以亮度過渡的 25%、50%、75% 測敏感度。眉位採 107、336、55、285 平均。遮擋時仍有不確定性 | audit/render.py、audit/check.py、[分界敏感度](baseline/audit.json) |
+| 五眼與眼尾 | V11 自動標記對照手工內外眼角，水平眼寬排除眼線。眼尾斜率取高度差與水平距離的 atan2。耳廓和臉頰兩種外界分列 | guides-v11.cjs、guides-canthus.cjs、fifths-demo.cjs、luna-match.cjs、[人工端點](baseline/v11-canthus.json) |
+| 鼻側、鼻尖 | V2 到 V3 在 1480 mm 高度量橫向 30 到 50 mm 的深度差，12.33 降到 10.64 mm。1470 mm 高度中央鼻尖相對兩側 30 mm 處的突出量從 20.80 增到 24.43 mm | v3/build_v3.py、report.py、[分區深度](baseline/depth-mm.json) |
+| 眼窩 | V4、V5 左右各距中線 25、30、35 mm，沿 1495 到 1515 mm 每 0.5 mm 一點，扣除每條兩端連線。正值向前。V5 對參考殘差平滑後以雙變量樣條調整深度。246 點整體 RMSE 從 1.152 降至 0.415 mm。圖上單一位置另取左右平均 | build_v4.py、build_v5.py、check.py、report.py、[原始曲線](baseline/sections-mm.csv)、[誤差](baseline/errors-mm.json) |
+| 眼球遮擋 | 以 0.2 mm 網格看皮膚、眼球、角膜中最靠前的表面。V4 至 V5 有 385 格由眼球或角膜轉為皮膚，總可見格數從 5488 到 5481。須看眼瞼邊界，總數相近也可能位置移動 | v5/occlusion.py、detail.py |
+| 下巴弧線 | 從側面外輪廓取極座標，以控制點及三次樣條調整弧線。固定正交鏡頭疊 V5 和 V6，檢查正面、45°、90° 的下唇到頸部過渡 | v6/outline.py、build.py、head.cjs、report.py、chin-comparison.png |
+| 說話 | mouthOpen 權重平常峰值 0.45、驚嘆號前末音節 0.60。V6 靜態測試以內唇 13、14 垂直間距除以嘴角 61、291 水平寬，約 13.44%、14.42%。權重與影像比例單位不同 | v6/mouth.cjs、measure_mouth.py、[六種開合](baseline/mouth.json)、[正式程式](../../../src/coach/watch/mouth.js) |
+| 網格完整性 | 檢查舌頭、閉嘴時唇齒近重合點、法線與三角形朝向。inspect_mesh.py 只列部分網格的診斷，正式驗收仍須跑 same_but.py 與專案檢查 | release-check/finish.py、inspect_mesh.py、[驗收流程](../../../docs/GLB_CHANGE.md) |
+
+舊版逐次搜尋用的暫存渲染器與試算腳本由 refine.py、analyze.py 和 render.cjs 統一處理。V11、V14 的固定標註僅對應各自圖片。真人照片、個人資料和第三方套件安裝目錄不進工具包。
+
+[AI 生圖歷程、三視圖基準與各版量測](ai-history/README.md)　可在本目錄執行 `shasum -a 256 -c ai-history/SHA256SUMS` 核對圖片。
