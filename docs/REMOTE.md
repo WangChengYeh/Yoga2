@@ -272,6 +272,9 @@ curl 用 `--cacert ~/.yoga2-phone.pem`；Node 的程式一樣用 `NODE_EXTRA_CA_
 - 頁面 → 原生：`look`、`on`、`off`、`new-key`，回 `{ on, address, network, key, certificate, problem }`（`certificate` 是根憑證，PEM；`network` 只有電腦有：給另一台電腦的位置）。iPhone 和 Mac 是 `messageHandlers.yoga2Remote`；Android 是 `Yoga2RemoteNative.ask(字, 打的字, 號碼)`，回 JSON 文字；回 `{"later":true}` 的，答案之後照號碼送到 `window.__yoga2Remote.later`。Windows 是同一個 `Yoga2RemoteNative`，用 WebView2 的訊息做的，所以每一個答案都是之後才到。
 - 原生 → 頁面：`await window.__yoga2Remote.handle({ method, path, headers, body })`，回 `{ status, type, body, base64?, headers? }`。`headers` 的名字用小寫，不含 `authorization`。不能等 promise 的 WebView 叫 `handleFor(號碼, 要求)`，回答從 `Yoga2RemoteNative.answer(號碼, JSON 文字)` 來。
 - 頁面還沒載好（包括換課程）：回 503；經過主機時，做指令的回答改成 MCP 的「正在載入，等 5 到 20 秒」（`isError`），AI 看得懂。
+- **沒有做的事，說出原因**（#2808，iPhone 和網頁版）：太忙、過期、使用者關掉了、不收這種要求，都用 MCP 的回答說（`isError`），不是 503；只回 503，AI 會一直重試。同一件（同一個 `id`）只做一次。做到一半換了頁，回「可能已經做了，先看現在的狀態」。Android 的原生程式還沒有。
+- **一把 key 只有一支手機在線上**：另一支接上時，前一支收到 `refused: moved`，自己關掉開關，不搶回來；key 沒有用了（`refused: key`）就丟掉，要再配對。主機要換成有這個的程式才會說。
+- **問事情的間隔**：同一個 Wi-Fi 每 3 秒，經過主機每 15 秒（`flow/remote-events.js`）；原生端在要求裡寫 `relay: true`。
 
 ## 雲端的 AI（Claude、ChatGPT 和 Codex）
 

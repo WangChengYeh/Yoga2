@@ -283,6 +283,10 @@ class CloudRemote:
         with self.lock:
             before, self.phone = self.phone, socket
         if before:
+            try:
+                before.send({'refused': 'moved'})  # else two phones with one key, or two tabs of one browser, would take the line from each other for ever
+            except OSError:
+                pass
             before.close()
 
     def phone_out(self, socket):
@@ -757,16 +761,6 @@ class WebRemote(CloudRemote):
             return socket.close()
         socket.most = FRAME
         return self.stay(http, socket)
-
-    def phone_in(self, socket):
-        with self.lock:
-            before = self.phone
-        if before:
-            try:
-                before.send({'refused': 'moved'})  # else two tabs of one browser would take the line from each other for ever
-            except OSError:
-                pass
-        super().phone_in(socket)
 
 
 def public_address(path=os.path.expanduser('~/Documents/yoga2/ngrok.json')):

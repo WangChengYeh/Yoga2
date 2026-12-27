@@ -22,7 +22,7 @@ const phrases = {
 export const RESTED = /^我?(?:好了|可以了|不累了|休息(?:好|夠|够|完)了?)$/;
 /** Pain, dizziness, a fall, now: the course stops, whichever words say it (each lesson: 「有疼痛就馬上停」). 「沒有很痛」 and 「現在好了」 are none.
  *  A question about one (「肩膀痛可以練什麼」「拉筋會痛嗎」) is for the coach; one on stopping or going on with it (「頭暈可以繼續嗎」) is of now. */
-const PAIN = '(?:痛|疼|暈|晕|不舒服|不[太大]舒服|(?<!是)不是[很太]舒服|想吐(?![氣气])|抽筋|腿[軟软]|抽到|拉傷|拉伤|扭到|閃到|闪到|拉到筋|撞到|扭傷|扭伤|受傷|受伤|[跌摔滑絆绊]倒|[手腳脚腿].{0,2}麻(?![煩烦])|天旋地[轉转]|胸悶|胸闷|喘不[過过上][氣气來来]?|(?:不能|[沒没][有辦办]*法?|[無无]法|不太能)(?:呼吸|喘[氣气])|[氣气]喘(?:[發发]作|犯|來了|来了)|[喘換换]不[過过上][氣气]|[跌摔滑](?:了|一|了一)[跤交]|[筋骨].{0,4}[斷断]|[脫脱]臼|(?:膝蓋|膝盖|腰|背|脖子|肩膀|[手腳脚腿髖髋]).{0,2}卡住|ithurts|dizzy|helpme|can.?tbreathe|呼吸(?:困難|困难|不[過过到][來来]?)|吸不到(?:空)?[氣气]|(?<![黃黄])昏[倒了眩昏過过厥迷]|[頭头].{0,2}昏|胸口?.{0,2}[悶闷緊紧]|[難难]受(?!力)|救命|救我)';
+const PAIN = '(?:痛|疼|暈|晕|不舒服|不[太大]舒服|(?<!是)不是[很太]舒服|想吐(?![氣气])|抽筋|腿[軟软]|抽到|拉傷|拉伤|扭到|閃到|闪到|拉到筋|撞到|扭傷|扭伤|受傷|受伤|[跌摔滑絆绊]倒|[手腳脚腿].{0,2}麻(?![煩烦])|天旋地[轉转]|胸悶|胸闷|喘不[過过上][氣气來来]?|(?:不能|[沒没][有辦办]*法?|[無无]法|不太能)(?:呼吸|喘[氣气])|[氣气]喘(?:[發发]作|犯|來了|来了)|[喘換换]不[過过上][氣气]|[跌摔滑](?:了|一|了一)[跤交]|[筋骨].{0,4}[斷断]|[脫脱]臼|(?:膝蓋|膝盖|腰|背|脖子|肩膀|[手腳脚腿髖髋]).{0,2}卡住|ithurts|dizzy|helpme(?!(?:to)?(?:choose|pick|find|decide|stretch|relax|understand|learn|practi|build|make|start|getstarted|sleep|warm|with))|can.?tbreathe|呼吸(?:困難|困难|不[過过到][來来]?)|吸不到(?:空)?[氣气]|(?<![黃黄])昏[倒了眩昏過过厥迷]|[頭头].{0,2}昏|胸口?.{0,2}[悶闷緊紧]|[難难]受(?!力)|救命|救我)';
 const NONE = new RegExp(`(?:不[会會是太算怕再很]?|不怎[麼么]|不那[麼么]|[沒没]有?|[沒没][那什][麼么])(?:很|再|有|會|会|受|那麼|那么|特別|特别|覺得|觉得|感覺|感觉|感到|[頭头腰背腿腳脚手肩頸颈]|膝蓋|膝盖|哪[裡里])*${PAIN}|${PAIN}.{0,2}(?:好了|好多了|好很多|好一點|好一点|不見了|不见了|消失|過了|过了)|痛快|疼[愛爱]|[暈晕][車车]|可能`, 'g');
 const HURT = new RegExp(PAIN), BETTER = /(?:現在|现在|已經|已经).{0,2}(?:好了|好多了|[沒没]事|不[痛疼暈晕])/;
 const NOW = /停|等一?下|等我|休息|慢|[沒没][辦办]法|不能|不行|不想|不要|[練练做]到|怎[麼么][辦办]|繼續|继续|重[來来]|跳過|跳过|[換换]|[還还](?:可以|能)|(?:這樣|这样|這裡|这里).{0,3}[痛疼暈晕]/;
@@ -155,10 +155,14 @@ function tipOf(lesson, care = '') {
   for (const s of all) { if (out && out.length + s.length > most) break; out += s; }
   return care + out + end;
 }
+/** What she says where the 3D could not be loaded. */
+export const notLoaded = () => `3D 教練沒有載入成功，請${inApp() ? '關掉 App 再重新打開' : '重新整理頁面'}。`;
 const ALL_DONE = '這堂課的動作都做完了，先休息一下。';
 export function respondToUtterance(text, { state, pose = null, now = 0 }) {
   const heard = classifyUtterance(text), frame = courseFrame(state.time), asked = (heard === 'unknown' || heard === 'tips') && !frame.complete && CONDITION.test(plainOf(text)) && !/跳過|跳过|不想做|停(?![留多])|休息|(?:沒有?|没有?)(?:懷孕|怀孕|高血|青光|骨|椎)/.test(plainOf(text)) && !/[練练做](?:[什哪]|瑜)/.test(plainOf(text)) ? 'caution' : heard, intent = asked === 'unknown' && !state.playing && state.time > 0 && !frame.complete && backAgain(text) ? 'resume' : asked;
   const reply = (message, action = null) => ({ intent, reply: message, action });
+  // It did not load: 「請稍候」 has no end then, and what she knew of a movement was of another one than the person chose.
+  if (state.failed && ['slow','normal','repeat','pause','resume','breath','how','tips','current','next','remaining','count','pose'].includes(intent)) return reply(notLoaded());
   if (['slow','normal','repeat','pause','resume'].includes(intent) && !state.ready) return reply(`教練還沒載入完成，請稍候；也可以${inApp() ? '關掉 App 再重新打開' : '重新整理頁面'}。`);
   if (intent === 'hello') return reply('嗨，我在這裡。今天想輕鬆伸展，還是先聊聊怎麼練？準備好可以說開始。');
   // One step slower each time: 1.5× → 1× → 慢 2× (0.5) → 慢 4× (0.25).

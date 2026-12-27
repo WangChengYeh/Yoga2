@@ -8,5 +8,5 @@ export default {
   '手機沒有連上 Wi-Fi，AI 連不進來。連上和 AI 同一個 Wi-Fi，再打開選單，就會有位置。': 'Your phone isn’t on Wi-Fi, so an AI can’t get in. Join the same Wi-Fi as the AI, then open the menu again: the address will be there.',
   '還沒開好，等一下再看。': 'Not ready yet. Look again in a moment.',
   '現在讀不到這支手機存的配對，不用重新配對。解鎖手機，再打開選單。': 'The pairing saved on this phone can’t be read right now. No need to pair again: unlock the phone and open the menu again.',
-  '主機沒有開這個功能。': 'The server doesn’t have this turned on.', '這支手機的配對取消了，要再配對一次。': 'This phone’s pairing was canceled. Pair it again.',
+  '主機沒有開這個功能。': 'The server doesn’t have this turned on.', '另一支手機接手了，這裡關掉了。': 'Another phone took over, so this one was turned off.', '這支手機的配對取消了，要再配對一次。': 'This phone’s pairing was canceled. Pair it again.',
 };

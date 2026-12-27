@@ -39,7 +39,7 @@ export function createLevelGame({ stage, say: tellHer = () => {}, more = () => {
   // The question is read out, and what can be chosen (the person, 2026-12-23: 「唸出來」): by the words on the buttons, which are what one says to choose.
   function readOut() {
     read = state; const { ask, options } = game.view, words = options.filter(o => !o.lacks).map(o => sayable(o.text));
-    voice(ask); if (words.length) voice(`可以選：${words.join('。或是：')}。`); // no choice stands alone in it: heard back, it is not an answer (devices/mic/echo.js)
+    voice(ask); if (words.length) voice(english() ? `You can choose: ${words.map(tr).join('. Or: ')}.` : `可以選：${words.join('。或是：')}。`); // no choice stands alone in it: heard back, it is not an answer (devices/mic/echo.js)
   }
   function tale(choice, landed) {
     const first = landed.filter(l => !l.act), acts = []; mood = choice.mood || ''; told = Boolean(choice.tells);

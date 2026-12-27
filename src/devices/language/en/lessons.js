@@ -28,7 +28,7 @@ export default {
   // Chest Opener
   '雙臂向兩側展開、掌心朝前，胸口微微抬起、手臂往後舒展，再放回身側。': 'Open your arms wide with palms forward, lift the chest a little and reach back, then bring your arms down.', '緩緩展臂': 'Open your arms', '吸氣，雙臂向兩側打開到肩膀高度，肩胛往後往下收。': 'Breathe in and open your arms to shoulder height. Draw your shoulder blades back and down.', '展胸停留': 'Open and hold', '掌心朝前，胸口微微抬起，雙臂往後，下背不要拱。': 'Palms forward, chest lifted a little, arms reaching back. Don’t arch your lower back.', '慢慢收回': 'Come back slowly', '將雙臂放回身側，完成這段練習。': 'Bring your arms back to your sides to finish.',
   '影像平面的展臂接近課程目標；無法確認向後開胸。': 'Your arms are nicely open. I can’t see how far back they go.', '目前觀察到雙臂展開，雙手接近肩膀高度；鏡頭無法確認向後開胸。': 'Your arms are open, hands near shoulder height. The camera can’t see how far back they go.', '請觀察雙臂是否展開、雙手是否接近肩膀高度。': 'Check that your arms are open and your hands are near shoulder height.',
-  '胸口和肩膀前側伸展': 'Stretches the chest and front of the shoulders', '吸氣打開手臂和胸口，吐氣放鬆': 'Breathe in to open, breathe out to soften',
+  '胸口和肩膀前側伸展': 'Chest and front of the shoulders, stretching', '吸氣打開手臂和胸口，吐氣放鬆': 'Breathe in to open, breathe out to soften',
   '雙臂向兩側打開，肩膀放鬆。胸口輕輕舒展，不要聳肩或勉強向後拉。肩膀有傷或剛動過手術，先諮詢專業人員。有疼痛就馬上停。': 'Open your arms to the sides with soft shoulders. Let the chest open gently; don’t shrug or force your arms back. With a shoulder injury or recent surgery, ask a professional first. Stop right away if it hurts.',
   '展臂開胸，向兩側打開。': 'Chest opener. Open your arms wide.', '肩膀放鬆，胸口輕輕打開。': 'Shoulders soft, chest gently open.', '自然呼吸，不要聳肩。': 'Easy breath. No shrugging.', '慢慢收手，回到身側。': 'Slowly bring your arms down.',
   // Cactus Arms

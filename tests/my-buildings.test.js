@@ -69,6 +69,11 @@ test('建築公司 said: a choice\'s name chooses it even while it listens; anyt
   said('show_choose', { said: '送出' }); await wait(); assert.equal(sent[0]?.text, '一棟有照片牆的綠色小屋', '「送出」 sends, it is not a house called 送出');
 });
 
+test('issue 2150: said in English, \"add a garden\" and \"make it bigger\" join the wish that is kept, another house is asked about; the room says that what is said is a wish, and not where a string is asked for', async () => {
+  const mine = { list: [], room: 16, ask: async () => ({ ok: true }), watch() {} }, c = createCompany({ mine }); c.enter(); assert.equal(c.view.wish, true);
+  c.heard('a red lighthouse'); assert.equal(c.view.wish, true); assert.match(c.heard('add a garden'), /加上了/); assert.match(c.heard('make it bigger'), /加上了/); assert.match(c.heard('a pet shop'), /要改成/); assert.match(c.view.options[0].side, /lighthouse；add a g/);
+  await c.choose(3); assert.equal(c.view.wish, undefined, 'my block'); await c.choose(c.view.options.findIndex(o => o.text === '看別人的房子')); assert.equal(c.view.wish, undefined, 'a string');
+});
 test('issue 1056: while it listens the panel has a box to type in; what is typed is said, by the same one rule', async () => {
   const { createBars } = await import('../src/devices/bars/index.js'), mine = { list: [], room: 16, ask: async () => ({ ok: true }), watch() {} };
   const c = createCompany({ mine }); c.enter(); assert.match(c.view.write, /例如/, 'she asks as they come in'); c.heard('一棟'); assert.equal(c.view.write, undefined);

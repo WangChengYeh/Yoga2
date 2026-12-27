@@ -130,7 +130,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
   }
   // In English what somebody says is put in the app's own words, by where she is (devices/language); `person` is what they really said: shown, and told to the AI.
   let person=null;const seen=text=>(english()&&person!=null?person:text);
-  const hear=words=>asWritten(heardIn(words,{names:[...(play?.levels?.()||[]).map(l=>l.name).filter(Boolean),...COURSES.map(c=>c.name),...LESSONS.map(l=>l.name)],choices:play?.offered?.()||[],pending:reportPending()}));
+  const hear=words=>asWritten(heardIn(words,{names:[...(play?.levels?.()||[]).map(l=>l.name).filter(Boolean),...COURSES.map(c=>c.name),...LESSONS.map(l=>l.name)],choices:play?.offered?.()||[],wish:Boolean(play?.wish?.()),pending:reportPending()}));
   let unwellUntil=0 /* she has asked 「你不舒服嗎？」: what is said till then is the answer */;let statusSaid='',unseen=false,on=false;const showStatus=()=>{const lent=!on&&micLent(),words=lent?CALL_WAITS:unseen&&on&&['listening','waiting','speaking'].includes(voicePhase)?'相機沒開，聽不到你說話；可以按按鈕或打字。':statusSaid;if(words&&$('voice-status').textContent!==words)$('voice-status').textContent=words;$('voice-toggle').textContent=on||lent?'關閉聆聽':'開啟聆聽';$('voice-toggle').setAttribute('aria-pressed',on||lent) /* a press turns the wish over: 「開啟聆聽」 in a call turned it off for good */;}; // heard only while the camera sees the mouth (devices/mic/rules.js)
   let micDenied=false; // set by onState below, which may run while the session is made
   const session=new VoiceSession({

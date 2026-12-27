@@ -367,7 +367,11 @@ export default {
       "arms": 166.2
     },
     "squat-ready": {
-      "legs": 10
+      "legs": 10,
+      "feet": {
+        "left": 16,
+        "right": 16
+      }
     }
   },
   "references": {

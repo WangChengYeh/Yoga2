@@ -157,6 +157,13 @@ test('issue 2150: in English the line under the cue has two rows on an upright p
  const care=all=>all.filter(s=>/^Take care/.test(s));assert.deepEqual(care(shown(2)),['Take care: Hurt neck or shoulder, high blood pressure: hands at chest, not overhead']);assert.ok(care(shown(0)).length>=2,'on one row');
 });
 
+test('issue 2150: a caution in English does not end on a page of a word or two (「… less」), and the doctor\'s line before a lesson is whole on a narrow phone',async t=>{
+ const {readFileSync}=await import('node:fs'),css=readFileSync(new URL('../src/style.css',import.meta.url),'utf8'),V=JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8')).version;
+ assert.match(css,/:lang\(en\) \.stage-hint:not\(\[data-kind=safety\]\)\{max-height/);
+ const L=await import(`../src/devices/language/index.js?v=${V}`),{BOOKS}=await import(`../src/devices/language/en/index.js?v=${V}`),H=await import(`../src/devices/bars/hint.js?v=${V}`),{ALL_LESSONS}=await import(`../src/coach/lesson/course.js?v=${V}`);t.after(()=>L.learn(null));L.learn(...BOOKS);
+ for(const l of Object.values(ALL_LESSONS))for(const said of H.cautionsOf(l.caution)){const pages=H.coachPages(said,60);if(pages.length<2)continue;assert.ok(pages.at(-1).split(' ').length>3,`${l.id}: ${pages.join(' / ')}`);assert.equal(pages.join(' ').replace(/… /g,''),L.tr(said));}
+});
+
 test('issue 1585, 2026-12-25 (the phone cut off an answer of 90 characters): a long answer turns its pages, each fits two lines, and nothing of it is lost',()=>{
  const long='你做得很好，肩膀可以再放鬆一點。吸氣的時候把手慢慢往上延伸，吐氣的時候讓肩膀沉下來！如果覺得手舉得很累，可以先放下來休息一下，等一下我們再繼續。你想要先休息，還是跟我再做一次呢？';
  const pages=coachPages(long);assert.ok(pages.length>=3);assert.equal(pages.join(''),long);for(const p of pages)assert.ok(p.length<=COACH_PAGE_CHARS,p);
@@ -334,4 +341,13 @@ test('issue 2150: 「像照鏡子」 stands on the line from the front only; fro
  const panel=setupHintDisplay({document,fromBehind:()=>behind,getInterval:()=>250,getHint:()=>hint,getFrame:()=>frame,isPlaying:()=>true,isCameraActive:()=>false,now:()=>0,setTimer:()=>1,clearTimer(){}}),line=()=>{panel.refresh();return nodes.get('stage-hint-message').textContent;};
  assert.equal(line(),frame.cue);behind=true;assert.equal(line(),'從背面看，左右相反：舉你自己的左手，右手放在身側。');behind=false;assert.equal(line(),frame.cue);panel.dispose();
  assert.equal(behindSays('請舉起你自己的左手：像照鏡子，和教練在畫面的同一邊。'),'請舉起你自己的左手。');assert.equal(behindSays('像照鏡子一樣跟著教練：向你的右側側彎（和教練在畫面的同一邊）。'),'從背面看，左右相反：向你的右側側彎。');assert.equal(behindSays('肩膀放鬆。'),'肩膀放鬆。');
+});
+
+test('issue 2868: the first words of a lesson are measured as the line they stand on, not as the safety line before them, which has seven rows',()=>{
+ const was=globalThis.getComputedStyle,nodes=new Map(),document={hidden:false,getElementById(id){if(!nodes.has(id))nodes.set(id,{textContent:'',hidden:true,dataset:{},clientWidth:330});return nodes.get(id);},addEventListener(){},removeEventListener(){}};
+ let box=null,playing=false,t=0;globalThis.getComputedStyle=()=>({fontSize:'16px',webkitLineClamp:box?.dataset.kind==='safety'?'7':'2'});
+ try{const cue='吸氣，雙臂從身體兩側慢慢往上舉到頭頂，肩膀放鬆，不要聳起來，手指往天花板伸長，再慢慢把手放回身體兩側。';
+  const panel=setupHintDisplay({document,getHint:()=>null,getFrame:()=>({...courseFrame(0),index:0,localTime:playing?1:0,cue}),isPlaying:()=>playing,isCameraActive:()=>false,now:()=>t,setTimer:()=>1,clearTimer(){}});
+  box=[...nodes.values()].find(n=>n.dataset.kind);assert.equal(box.dataset.kind,'safety');playing=true;t=1000;panel.refresh();const line=nodes.get('stage-hint-message').textContent;
+  assert.equal(box.dataset.kind,'info');assert.ok(line.length<cue.length&&cue.includes(line.slice(0,8)),line);panel.dispose();}finally{globalThis.getComputedStyle=was;}
 });

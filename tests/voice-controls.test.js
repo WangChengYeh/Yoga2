@@ -277,3 +277,10 @@ test('issue 2150: 「關閉相機」 closes the microphone too, and she says so 
   const run = () => runControl(classifyControl('關閉相機'), { document: page.document, getState: () => ({}), dispatch() {}, camera: on => set.push(on) });
   assert.match(run(), /麥克風也一起關了.*按「相機」/); page.elements['mic-toggle'] = { getAttribute: () => 'false' }; assert.equal(run(), '好，關閉相機。'); assert.deepEqual(set, [false, false]);
 });
+
+test('issue 2868: where the 3D could not be loaded she says so, whatever is asked of the lesson, and does not ask to wait', async () => {
+  const { respondToUtterance } = await import('../src/coach/talk/voice-intents.js'), failed = { ...createPlayback(), ready: false, failed: true }, loading = { ...createPlayback(), ready: false };
+  for (const said of ['開始', '暫停', '慢一點', '怎麼呼吸', '下一個動作是什麼']) assert.match(respondToUtterance(said, { state: failed }).reply, /^3D 教練沒有載入成功，請重新整理頁面。$/, said);
+  assert.match(respondToUtterance('開始', { state: loading }).reply, /請稍候/); const { document } = fakePage();
+  assert.match(runControl(classifyControl('快一點'), { document, getState: () => failed, dispatch() {} }), /沒有載入成功/); assert.match(runControl(classifyControl('快一點'), { document, getState: () => loading, dispatch() {} }), /請稍候/);
+});

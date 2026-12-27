@@ -81,7 +81,7 @@ test('issue 2866: whatever muscles are at work, on whichever side, the line that
     const zh = effortText({ muscles: [{ joint: side + joint, muscle, percent: 50, level }, { joint: '左肩', muscle: '三角肌中束', percent: 30, level: '中' }], stretch: Object.keys(STRETCH).map(m => ({ muscle: m, percent: 80 })) }), en = tr(zh);
     assert.ok(!/[\u3000-\u9fff\uff01-\uff5e]/.test(en), `${zh} → ${en}`);
   }
-  assert.equal(tr('現在用力：左腰腹斜肌（中）').trim(), 'Working: left obliques (medium)');
+  assert.equal(tr('現在用力：左腰腹斜肌（中）').trim(), 'Working: left obliques (medium)'); assert.equal(tr('現在用力：右踝小腿後側（中）').trim(), 'Working: right calf (medium)'); assert.equal(tr('現在用力：左右踝小腿後側（中）').trim(), 'Working: both calves (medium)');
 });
 
 test('issue 2866: an English line cut in pages ends where the sense does, not on 「the」 or 「and」, and loses no word', async t => {

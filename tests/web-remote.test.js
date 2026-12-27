@@ -53,7 +53,10 @@ test('issue 2784: through the host: paired once, the key is the first thing said
   p.node('cloud-pair-code').value = 'ABCD-EFGH'; p.node('cloud-pair').on.submit({ preventDefault() {} }); await settle(); const [line] = p.sockets; assert.equal(line.url, 'ws://127.0.0.1:8791/api/remote/web'); line.onopen(); assert.deepEqual(line.sent, [{ key: 'KEY1' }]);
   line.says({ state: { url: 'http://127.0.0.1:8791/web/mcp', ais: ['Claude'] } }); await settle(); assert.match(p.node('cloud-status').textContent, /Claude 登入過/); assert.equal(p.node('cloud-url-copy').disabled, false);
   const ask = (id, more = {}) => line.says({ id, method: 'POST', path: '/mcp', headers: {}, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'get_state', arguments: {} } }), ...more }); ask('q1'); await settle(); const a = line.sent.at(-1); assert.deepEqual([a.id, a.status], ['q1', 200]); assert.match(a.body, /camera_on\\":false/);
-  ask('q2', { path: '/state' }); await settle(); assert.equal(line.sent.at(-1).status, 503, 'only MCP'); ask('q3', { body: 'x'.repeat(65537) }); await settle(); assert.equal(line.sent.at(-1).status, 503);
+  ask('q2', { path: '/state' }); await settle(); const no = () => JSON.parse(line.sent.at(-1).body); assert.match(no().result.content[0].text, /不收這樣的要求/, 'only MCP, with its reason (#2808)'); assert.equal(no().result.isError, true); ask('q3', { body: 'x'.repeat(65537) }); await settle(); assert.equal(no().error.code, -32000);
+  // The same one twice is done once; one that comes too late by the relay's clock is not done, and says so.
+  const sent = line.sent.length; ask('q1'); await settle(); assert.equal(line.sent.length, sent, 'done once'); line.says({ state: { now: 1e6, url: 'u', ais: [] } }); ask('q4', { expiresAt: 1e6 - 1 }); await settle(); assert.match(no().result.content[0].text, /到得太晚/); ask('q5', { expiresAt: 1e6 + 6e4 }); await settle(); assert.match(line.sent.at(-1).body, /camera_on/);
+  line.says({ key: 'KEY2', state: { url: 'u', ais: [] } }); await settle(); assert.deepEqual(line.sent.at(-1), { do: 'has-key' });
   await p.turn('cloud-toggle', false); assert.equal(line.closed, true); assert.equal(line.onmessage, null); assert.equal(p.sockets.length, 1);
 });
 test('issue 2784: a host that does not know this yet, and a browser without WebMCP: both are listed, neither can be turned on, each says why', async t => {
@@ -111,4 +114,10 @@ test('issue 2784: the consent and the web\'s own policy say for each way who get
   const html = readFileSync('src/index.html', 'utf8'), asks = html.match(/<section id="ai-consent-web".*?<\/section>/s)[0], [webmcp, host] = [/class="of-webmcp">(.*?)<\/p>/, /class="of-host">(.*?)<\/p>/].map(r => r.exec(asks)[1]); for (const w of ['這個瀏覽器裡的 AI', '那個 AI 的公司', '擴充功能', '不經過我們的主機']) assert.ok(webmcp.includes(w), w); for (const w of ['開發者的主機', 'ngrok', '登入碼', '那個 AI 的公司', '主機不存，也不記']) assert.ok(host.includes(w), w);
   const [zh, en] = readFileSync('privacy-web.html', 'utf8').split('<div class="en">'); for (const w of ['讓外部 AI 操作網頁', 'WebMCP', '經過主機', '外部 AI 正在看相機', '30 天', '例外有兩個']) assert.ok(zh.includes(w), w); for (const w of ['an outside AI works the page', 'WebMCP', 'Through the host', 'An outside AI is looking at the camera', '30 days', 'two exceptions']) assert.ok(en.includes(w), w); assert.doesNotMatch(readFileSync('privacy.html', 'utf8'), /WebMCP/);
   const { storePage } = await import('../scripts/store-page.mjs'), store = storePage(html); assert.doesNotMatch(store, /WebMCP|webmcp|開發者的主機（連線/);
+});
+test('issue 2808: why a thing was not done, as an MCP answer: a tool\'s own, an error for the rest, nothing for what waits for no answer', async () => {
+  const { refusal } = await import('../src/devices/net/web-line.js'), said = (ask, r = refusal(JSON.stringify(ask), '忙')) => [r.status, r.body && JSON.parse(r.body)];
+  assert.deepEqual(said({ jsonrpc: '2.0', id: 7, method: 'tools/call', params: {} }), [200, { jsonrpc: '2.0', id: 7, result: { content: [{ type: 'text', text: '忙' }], isError: true } }]);
+  assert.equal(said({ jsonrpc: '2.0', id: 7, method: 'tools/call', params: { _meta: { 'io.modelcontextprotocol/protocolVersion': '2026-07-28' } } })[1].result.resultType, 'complete');
+  assert.deepEqual(said({ jsonrpc: '2.0', id: 8, method: 'tools/list' }), [200, { jsonrpc: '2.0', id: 8, error: { code: -32000, message: '忙' } }]); assert.deepEqual(said({ jsonrpc: '2.0', method: 'notifications/initialized' }), [202, '']); assert.equal(JSON.parse(refusal('no json', '忙').body).id, null);
 });
