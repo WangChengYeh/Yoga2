@@ -2,7 +2,7 @@
 // microphone and the sound and drawn as they are. It reads the switches themselves (remote-switch.js, cloud-switch.js) and keeps nothing of its own but which way was on last.
 //   off   crossed out; pressed: the consent, then the way that was on last opens (the same Wi-Fi the first time)
 //   on    an AI may come in, none is here; live: one is. Pressed: every way in is shut at once
-import { el } from '../display/dom.js?v=0.20.120';
+import { el } from '../display/dom.js?v=0.20.121';
 const LAST = 'yoga2.remote.last-way';
 const WORDS = { off: '外部 AI（關著）', on: '外部 AI（開著，還沒有 AI 連進來）', live: '外部 AI（開著，正連著）' };
 /** wifi, cloud: the switches, or null; here(): is an AI working the app now? opened(): the person has just turned it on here. → { show, get look } or null */

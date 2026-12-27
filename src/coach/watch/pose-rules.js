@@ -1,6 +1,6 @@
-import { ALL_LESSONS, motionAt } from '../lesson/course.js?v=0.20.120';
-import { framingHint, edgeHint, atEdge } from './framing-hint.js?v=0.20.120';
-import { usableJoint, seenHidden, inPicture } from './seen.js?v=0.20.120';
+import { ALL_LESSONS, motionAt } from '../lesson/course.js?v=0.20.121';
+import { framingHint, edgeHint, atEdge } from './framing-hint.js?v=0.20.121';
+import { usableJoint, seenHidden, inPicture } from './seen.js?v=0.20.121';
 // Conservative, image-space observations only. These are prototype thresholds,
 // not a clinical assessment or a verdict that a yoga pose is safe/correct.
 export const REQUIRED_POINTS = [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28, 31, 32];

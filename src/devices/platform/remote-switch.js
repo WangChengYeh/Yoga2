@@ -4,10 +4,10 @@
 //   Android, Windows Yoga2RemoteNative.ask('look' | …, typed, number) → the same as JSON text; {"later":true}: it comes to window.__yoga2Remote.later(number, answer)
 // address: where the AI finds the app. On a computer that is the computer itself (127.0.0.1), and network is where another computer finds it, when there is a network.
 // An app without it, and the web page, show nothing. The key is covered until the person asks to see it, and never goes to a log or a report.
-import { el } from '../display/dom.js?v=0.20.120';
-import { askConsent, AGREED } from './ai-consent.js?v=0.20.120';
-import { copyText } from '../display/copy-text.js?v=0.20.120';
-import { appOf, ofDevice, onComputer } from './index.js?v=0.20.120';
+import { el } from '../display/dom.js?v=0.20.121';
+import { askConsent, AGREED } from './ai-consent.js?v=0.20.121';
+import { copyText } from '../display/copy-text.js?v=0.20.121';
+import { appOf, ofDevice, onComputer } from './index.js?v=0.20.121';
 
 export function remoteNative(win = globalThis.window) {
   const ios = win?.webkit?.messageHandlers?.yoga2Remote, android = win?.Yoga2RemoteNative;
