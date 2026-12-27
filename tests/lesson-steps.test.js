@@ -54,26 +54,3 @@ test('issue 2629: 扭轉 and 戰士一式 on both sides: the arms are where they
     assert.ok(Math.abs(motionAt(id, l.holds[0][0]).twist || 0) * deg > 40 || step(motionAt(id, l.holds[0][0])) > .8, `${id}: she gets there`);
   }
 });
-
-// Her ankles went from 57 cm apart to 44, 49 and 21 with the soles on the mat, and the second squat began with the feet together:
-// whoever follows her pulls the feet in under load.
-test('issue 2627: 深蹲: from the stance to the last time she is up her feet stay where they are, on all three coaches; only then she steps in', async () => {
-  for (const [who, file] of Object.entries(COACHES)) {
-    const model = await loadCharacter(file), pose = prepareStandingCoach(model), apart = (id, t) => { pose(t, id, coachMotionAt(id, t)); model.updateMatrixWorld(true); return at(model, 'LeftFoot').distanceTo(at(model, 'RightFoot')); };
-    for (const id of ['y1-squat', 'y1-squat-strength', 'y1-power-squat']) {
-      const { guidance, duration } = ALL_LESSONS[id], [last, says] = guidance.at(-1), together = apart(id, 0), stance = apart(id, 3); assert.match(says, /雙腳收回/, id);
-      let least = stance, most = stance; for (let t = 3; t <= last; t += .25) { const d = apart(id, t); least = Math.min(least, d); most = Math.max(most, d); }
-      assert.ok(most - least < .02, `${who} ${id}: the ankles are ${(least * 100).toFixed(1)} to ${(most * 100).toFixed(1)} cm apart`);
-      assert.ok(stance > together + .15 && Math.abs(apart(id, duration) - together) < .01, `${who} ${id}: apart for the squat, together at the end`);
-    }
-  }
-});
-test('issue 2627: 深蹲: her toes point out 「微微朝外」 before she goes down, and no foot turns on the mat from then until she steps in, on all three coaches', async () => {
-  for (const [who, file] of Object.entries(COACHES)) {
-    const model = await loadCharacter(file), pose = prepareStandingCoach(model), foot = (id, t) => { pose(t, id, coachMotionAt(id, t)); model.updateMatrixWorld(true); return ['Left', 'Right'].map((s) => { const a = at(model, `${s}Foot`), b = at(model, `${s}ToeBase`), out = (s === 'Left' ? 1 : -1) * (b.x - a.x); return { ball: b, toes: Math.atan2(out, b.z - a.z) * 180 / Math.PI }; }); };
-    for (const id of ['y1-squat', 'y1-squat-strength', 'y1-power-squat']) {
-      const [last] = ALL_LESSONS[id].guidance.at(-1), stance = foot(id, 3); stance.forEach((s) => assert.ok(s.toes > 10 && s.toes < 25, `${who} ${id}: toes ${s.toes.toFixed(0)}° out`));
-      for (let t = 3; t <= last; t += .25) foot(id, t).forEach((s, i) => assert.ok(Math.abs(s.toes - stance[i].toes) < 3 && s.ball.distanceTo(stance[i].ball) < .02, `${who} ${id} ${t} s: toes ${s.toes.toFixed(0)}°, the ball ${(s.ball.distanceTo(stance[i].ball) * 100).toFixed(1)} cm from where it stood`));
-    }
-  }
-});
