@@ -1,14 +1,14 @@
 // English is on: src/index.html asks for this file before app.js, and only then. Every book of words is learned, then the page is watched.
-import { drawInEnglish, hearWith, learn, watchPage } from '../index.js?v=0.20.125';
-import { understand } from './hear.js?v=0.20.125';
-import page from './page.js?v=0.20.125';
-import devices from './devices.js?v=0.20.125';
-import town from './town.js?v=0.20.125';
-import lessons from './lessons.js?v=0.20.125';
-import coach from './coach.js?v=0.20.125';
-import pieces from './pieces.js?v=0.20.125';
-import talk from './talk.js?v=0.20.125';
-import shells from './shells.js?v=0.20.125';
+import { drawInEnglish, hearWith, learn, watchPage } from '../index.js?v=0.20.126';
+import { understand } from './hear.js?v=0.20.126';
+import page from './page.js?v=0.20.126';
+import devices from './devices.js?v=0.20.126';
+import town from './town.js?v=0.20.126';
+import lessons from './lessons.js?v=0.20.126';
+import coach from './coach.js?v=0.20.126';
+import pieces from './pieces.js?v=0.20.126';
+import talk from './talk.js?v=0.20.126';
+import shells from './shells.js?v=0.20.126';
 
 export const BOOKS = [page, devices, town, lessons, coach, pieces, talk, shells];
 learn(...BOOKS); hearWith(understand); drawInEnglish(); watchPage(globalThis.document);
