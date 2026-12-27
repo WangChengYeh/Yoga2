@@ -133,7 +133,7 @@ Yoga 3D City：一個身心靈放鬆的地方。一座在手機裡的 3D 小鎮�
 ・手機上的 AI 回答課程問題，不需要帳號。
 ・中文和 English 都可以選：在 ⋯ 選單最上面換，教練說的話、口令和 AI 一起換。
 
-隱私：相機畫面和 AI 對話在你的手機上處理，不上傳。例外有兩個：下面你自己按的回報；還有「讓 AI 操作」，預設關著，你自己打開並同意後，相機畫面、你說的話和姿勢會給你連上的 AI。語音在支援的手機上辨識，不支援時用手機系統的語音服務。沒有帳號、沒有廣告、不追蹤。只有你自己按的兩個按鈕會把資料送給開發者的主機，再公開放到 GitHub：「回報問題」送除錯資料（相機開過的話，有最近約兩分鐘的身體關節位置，不是影像）、你寫的一行說明和一張 App 畫面；「回報這句」（按兩次）只送 AI 的那一句回答，你說的話不送。App 用到的 Google ML Kit 會自己把手機型號、App 版本、識別碼和使用統計送給 Google；Google 列出的項目裡沒有相機畫面和對話。
+隱私：相機畫面和 AI 對話在你的手機上處理，不上傳。例外有兩個：下面你自己按的回報；還有「讓 AI 操作」，預設關著，你自己打開並同意後，相機畫面、你說的話和姿勢會給你連上的 AI（選「雲端 AI」時會經過開發者的中轉站，不存）。語音在支援的手機上辨識，不支援時用手機系統的語音服務。沒有帳號、沒有廣告、不追蹤。只有你自己按的兩個按鈕會把資料送給開發者的主機，再公開放到 GitHub：「回報問題」送除錯資料（相機開過的話，有最近約兩分鐘的身體關節位置，不是影像）、你寫的一行說明和一張 App 畫面；「回報這句」（按兩次）只送 AI 的那一句回答，你說的話不送。App 用到的 Google ML Kit 會自己把手機型號、App 版本、識別碼和使用統計送給 Google；Google 列出的項目裡沒有相機畫面和對話。
 
 有系統內建 AI（Gemini Nano）的手機直接用；其他手機在 App 裡問過你才下載 AI 模型（依手機約 2.6 到 3.5 GB，建議用 Wi-Fi）；不下載也能練習。
 
@@ -159,7 +159,7 @@ Yoga 3D City: a place to unwind, body and mind. A 3D town on your phone, where a
 • An AI on your phone answers questions about the class. No account needed.
 • Choose English or 中文 at the top of the ⋯ menu. What the coach says, what you say and the AI all change with it.
 
-Privacy: the camera picture and your chat with the AI are handled on your phone and not uploaded. There are two exceptions: the reports below, which you send yourself; and “Let an AI operate the app”, which is off by default. Once you turn it on and agree, the camera picture, what you say and your poses go to the AI you connect. Speech is recognized on phones that support it; otherwise your phone’s own speech service is used. No account, no ads, no tracking. Only two buttons, which you tap yourself, send data to the developer’s server, which then makes it public on GitHub: “Report a problem” sends the debug data (if the camera was on, your body’s joint positions of about the last two minutes, not pictures), the line you wrote and one picture of the app; “Report this answer” (tapped twice) sends only that one answer of the AI, never what you said. Google ML Kit, which the app uses, sends the phone model, the app version, identifiers and usage statistics to Google by itself; the camera picture and the chat are not among what Google lists.
+Privacy: the camera picture and your chat with the AI are handled on your phone and not uploaded. There are two exceptions: the reports below, which you send yourself; and “Let an AI operate the app”, which is off by default. Once you turn it on and agree, the camera picture, what you say and your poses go to the AI you connect (with “Cloud AI” they pass through the developer’s relay, which does not store them). Speech is recognized on phones that support it; otherwise your phone’s own speech service is used. No account, no ads, no tracking. Only two buttons, which you tap yourself, send data to the developer’s server, which then makes it public on GitHub: “Report a problem” sends the debug data (if the camera was on, your body’s joint positions of about the last two minutes, not pictures), the line you wrote and one picture of the app; “Report this answer” (tapped twice) sends only that one answer of the AI, never what you said. Google ML Kit, which the app uses, sends the phone model, the app version, identifiers and usage statistics to Google by itself; the camera picture and the chat are not among what Google lists.
 
 Phones with a built-in AI (Gemini Nano) use it. Others download a model only after the app has asked you (about 2.6 to 3.5 GB depending on the phone, Wi-Fi recommended). You can practice without it.
 
@@ -223,7 +223,7 @@ App 版沒有造型、建築、寵物的上傳（`src/flow/custom.js`，#1566）
 
 1. 「回報問題」（日誌裡有最近約兩分鐘的身體關節位置，每秒一次，不是影像，#2404）和「回報這句」（只送 AI 的那一句回答，不送人說的話，#1659）。
 2. Google 的 ML Kit（App 用 `genai-prompt` 問手機有沒有 Gemini Nano）會自己把診斷和使用統計送給 Google：手機型號和系統版本、App 名稱和版本、「使用者、裝置或其他識別碼」、每次安裝的識別碼、快慢、設定的語言、錯誤代碼。這一頁沒有寫能不能關掉。Google 說這些用 HTTPS 送、不給第三方（[ML Kit 的說明](https://developers.google.com/ml-kit/android-data-disclosure)，2026-12-26 讀）。程式庫送的也要填進表單（[Play 的說明](https://support.google.com/googleplay/android-developer/answer/10787469)）。我們沒有在手機上量過它實際送了什麼。
-3. 「讓 AI 操作」（預設關著）：同一個 Wi-Fi 這條路從 0.20.79 起是 HTTPS，憑證由手機自己做（`docs/REMOTE.md`）；0.20.78 和更舊的是 http，沒有加密。
+3. 「讓 AI 操作」（預設關著）：同一個 Wi-Fi 這條路從 0.20.79 起是 HTTPS，憑證由手機自己做（`docs/REMOTE.md`）；0.20.78 和更舊的是 http，沒有加密。「雲端 AI」走 HTTPS，經過開發者在 Cloudflare 的中轉站，內容不存（#2880）。
 4. 手機不能自己辨識語音時，聲音由系統的語音服務處理。
 
 [Play 的說明](https://support.google.com/googleplay/android-developer/answer/10787469)把「收集」定義成資料離開手機，不管送給誰；沒有講到送給同一個 Wi-Fi 裡自己的電腦算不算。下面照比較嚴的讀法填：算。那一頁很長，後半讀的是摘要，**送審前由帳號持有人對一次原文再送出**。
@@ -233,12 +233,12 @@ App 版沒有造型、建築、寵物的上傳（`src/flow/custom.js`，#1566）
 | App 會收集或分享使用者資料嗎 | 會：上面四個地方 | `privacy.html`、`src/flow/report-panel.js`、`NativeLLM.kt`、`docs/REMOTE.md` |
 | 收集的類型：App 活動（App 互動） | **有**：「回報問題」的日誌有按過的按鈕、上課到哪裡，由使用者送；「讓 AI 操作」同意後，連上的 AI 拿得到上課紀錄。用途：App 功能；非必要 | `src/logs/activity-log.js`、`docs/REMOTE.md` |
 | 收集的類型：App 活動（其他使用者產生的內容） | **有**：使用者寫的一行說明、一張 App 畫面的螢幕照（不含相機畫面）；「回報這句」送 AI 的那一句回答；「讓 AI 操作」同意後，連上的 AI 可以拿到、也可以更換使用者自己匯入的教練（GLB）和課程包。用途：App 功能；非必要 | `src/flow/report-panel.js`、`docs/REMOTE.md` |
-| 收集的類型：裝置或其他 ID | **有**（ML Kit，自動送；用途：分析、診斷；必要，因為不能關） | [ML Kit 的說明](https://developers.google.com/ml-kit/android-data-disclosure) |
+| 收集的類型：裝置或其他 ID | **有**，兩個地方：ML Kit，自動送（用途：分析、診斷；必要，因為不能關）；選「雲端 AI」並同意後，中轉站給這支手機的編號（用途：App 功能；非必要；在選單可以刪，90 天沒用也會刪，#2880） | [ML Kit 的說明](https://developers.google.com/ml-kit/android-data-disclosure) |
 | 收集的類型：App 資訊和效能（當機紀錄） | **有**，收集和分享；選填；用途：App 功能。「回報問題」的日誌有程式出錯的位置，由使用者送，會公開 | `src/flow/report-panel.js` |
 | 收集的類型：App 資訊和效能（診斷） | **有**：ML Kit 自動送；「回報問題」的版本、裝置類型和效能，由使用者送 | [ML Kit 的說明](https://developers.google.com/ml-kit/android-data-disclosure)、`src/flow/report-panel.js` |
 | 收集的類型：音訊（語音或錄音） | **有**，收集；只暫時處理、不保存；選填；用途：App 功能。手機不能自己辨識時，聲音由系統的語音服務（例如 Google）轉成字；我們收不到。能在手機上辨識的，或用 App 自己的辨識（`LocalSpeech`）的，聲音不離開手機 | `SpeechBridge.java`、`privacy.html` |
-| 收集的類型：健身資訊（姿勢、上課紀錄） | **有**，兩個地方：「回報問題」的日誌有最近約兩分鐘的身體關節位置和上課進度，由使用者送，會公開（用途：App 功能；非必要）；「讓 AI 操作」同意後給使用者自己連上的 AI，開發者收不到 | `src/logs/activity-log.js`、`docs/REMOTE.md` |
-| 收集的類型：相片（相機畫面）、使用者說過的話（文字） | 有，但只在使用者自己打開「讓 AI 操作」並同意後；打開時，相機和麥克風先關掉，之後要他自己按、再按「同意」才開；AI 每拿一張，螢幕顯示「外部 AI 正在看相機」；用途：App 功能；非必要；開發者收不到 | `docs/REMOTE.md` |
+| 收集的類型：健身資訊（姿勢、上課紀錄） | **有**，兩個地方：「回報問題」的日誌有最近約兩分鐘的身體關節位置和上課進度，由使用者送，會公開（用途：App 功能；非必要）；「讓 AI 操作」同意後給使用者自己連上的 AI；選「雲端 AI」時會經過開發者的中轉站，不存 | `src/logs/activity-log.js`、`docs/REMOTE.md` |
+| 收集的類型：相片（相機畫面）、使用者說過的話（文字） | 有，但只在使用者自己打開「讓 AI 操作」並同意後；打開時，相機和麥克風先關掉，之後要他自己按、再按「同意」才開；AI 每拿一張，螢幕顯示「外部 AI 正在看相機」；用途：App 功能；非必要；選「雲端 AI」時會經過開發者的中轉站，不存 | `docs/REMOTE.md` |
 | 收集的類型：位置、聯絡資料 | 無 | |
 | 分享給第三方 | 是（只有回報；ML Kit 的說明寫 Google 不把它收的資料給第三方）：回報會公開放到 GitHub（專案的公開 Issue），由開發者的主機送出 | `report-server/server.py` |
 | 用途 | App 功能（修正問題） | |

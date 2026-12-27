@@ -31,7 +31,7 @@ final class CloudLink {
     /** Android's page: a question of an AI's with a number below 0 (RemoteBridge's own are above), 「something changed」, and an answer that was waited for. */
     interface Page { void ask(int number, String request); void changed(); void later(int number, String answer); }
     /** The relay's address: empty until it is open to everybody, and then no version offers it. */
-    private static final String RELAY = "";
+    private static final String RELAY = "https://relay.yoga3dcity.workers.dev";
     private static final int TOGETHER = 8, REMEMBERED = 200;
     private static final long QUESTION = 30; // seconds
     private static final int[] AGAIN = {1, 2, 5, 10, 30}; // seconds

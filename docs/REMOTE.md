@@ -300,9 +300,9 @@ Claude / ChatGPT / Codex ──https /mcp（OAuth）──▶ 主機（report-se
 
 **自己裝的中轉站（`own`）**：在自己的電腦上裝 MCPTunnelKit 的程式，把它顯示的「網址 配對碼」整串貼到選單。資料不經過開發者。配對碼不會送出去：電腦先證明它知道，手機才證明自己知道（iPhone `OwnRelay.swift`、`tests/own-relay.test.js`；Android `OwnRelay.java`、`tests/android-own-relay.test.js`；都對協定的固定答案）。只收公開的 `https` 網址，不跟著轉址走，`xn--` 的多問一次；不接受外面的連結。現在只有自己用的 iPhone 版本和 Android 開發版有，跟中轉站一起開放。
 
-**測試中的中轉站**（`relay.yoga3dcity.workers.dev`）是關著的：自己用的版本用 `--relay-invite <邀請碼>` 啟動一次，選單才有。邀請碼只存在那支手機的鑰匙圈，不寫進任何檔案。一個網址一把 key。
+**中轉站關著的時候**（MCPTunnelKit 的 `closed`）：自己用的版本用 `--relay-invite <邀請碼>` 啟動一次才拿得到 key，其他人打開時會看到現在不收新裝置。邀請碼只存在那支手機的鑰匙圈，不寫進任何檔案。一個網址一把 key。
 
-**現在沒有打開**：iPhone 的 `CloudLink.base` 和 Android 的 `CloudLink.RELAY` 裡，中轉站的網址都是空的，所以任何版本的選單都沒有這一種。填上網址時，隱私權政策（中英文）、`docs/STORE_IOS.md`、`docs/STORE_ANDROID.md` 的隱私答案和審查備註要在同一個 PR 改（RULES 23；`tests/remote-cloud-line.test.js` 會擋；兩邊的網址不一樣，`tests/android-cloud.test.js` 會擋）。
+**網址只有一個**（`relay.yoga3dcity.workers.dev`），寫在兩個地方：iPhone 的 `CloudLink.relayAt` 和 Android 的 `CloudLink.RELAY`，`tests/android-cloud.test.js` 看兩邊一樣。商店版有中轉站和自己裝的中轉站，沒有開發者的主機（`scripts/store-page.mjs`）。中轉站存什麼、留多久有改時，隱私權政策（中英文）、`PrivacyInfo.xcprivacy`、`docs/STORE_IOS.md`、`docs/STORE_ANDROID.md` 在同一個 PR 改（RULES 23；`tests/privacy-words.test.js`、`tests/remote-cloud-line.test.js` 會擋）。
 
 在 Mac 上試，不用帳戶：開 MCPTunnelKit 的假 Cloudflare，模擬器的 App 加 `--self-test self-test.json --mute --relay 127.0.0.1:<port> --hold 60`。Android：`adb reverse tcp:<port> tcp:<port>`，啟動時加 `--ez selftest true --es relay 127.0.0.1:<port>`；中轉站要用同一個網址 `http://127.0.0.1:<port>`。
 
@@ -359,7 +359,7 @@ codex mcp add yoga2-cloud --url https://example.org/mcp --oauth-client-registrat
 - 雲端 AI 的問題用負的號碼，Wi-Fi 的用正的，回答不會送錯邊。
 - 測試時可以指到電腦上的主機：`adb reverse tcp:8791 tcp:8791`，啟動時加 `--ez selftest true --es cloudHost 127.0.0.1:8791`。這時用另一把 key，真的 key 不會送過去。
 
-試過（2026-12-27，Pixel 7，開發版，中轉站是 MCPTunnelKit 的 `self/home.mjs`，開在 Mac 上）：自己拿到 key、登入碼、AI 登入、`get_state`、上課和暫停、安靜 70 秒還連著、中轉站重開後自己接回、離開畫面和關掉時 AI 聽到原因、「刪掉這個連線」後 AI 要重新登入。沒有試過：真的 Cloudflare、商店版（網址還沒有）。自己裝的中轉站（0.20.130，Pixel 7 英文、OnePlus 中文）：每一種貼錯的說明、配對、AI 登入、關掉再打開、刪掉；選單在 Pixel 7 直的橫的都看過。沒有試過經過 ngrok 的真網址。
+試過（2026-12-27，Pixel 7，開發版，中轉站是 MCPTunnelKit 的 `self/home.mjs`，開在 Mac 上）：自己拿到 key、登入碼、AI 登入、`get_state`、上課和暫停、安靜 70 秒還連著、中轉站重開後自己接回、離開畫面和關掉時 AI 聽到原因、「刪掉這個連線」後 AI 要重新登入。沒有試過：真的 Cloudflare、商店版。自己裝的中轉站（0.20.130，Pixel 7 英文、OnePlus 中文）：每一種貼錯的說明、配對、AI 登入、關掉再打開、刪掉；選單在 Pixel 7 直的橫的都看過。沒有試過經過 ngrok 的真網址。
 
 ## 網頁版：WebMCP 和經過主機
 
