@@ -2,7 +2,7 @@
 // asks (view), and choose(i) downloads that coach (devices/net), keeps it (coach-glb.js, the one that changes the coach)
 // and starts the page again; she comes back at this building's door (devices/code keepPlace).
 import { failedAloud } from './rooms.js?v=0.20.125';
-import { COACHES, coachFile, coachNow, coachUnder } from '../coach/model/coaches.js?v=0.20.125';
+import { COACHES, coachFile, coachNow, coachUnder, spaced } from '../coach/model/coaches.js?v=0.20.125';
 import { net as theNet } from '../devices/net/index.js?v=0.20.125';
 import { createCoachSwitch } from '../coach/model/coach-glb.js?v=0.20.125';
 
@@ -47,7 +47,7 @@ export function createWardrobe({ clothes = null /* coach/model/clothes.js */, mi
         tell(`換成${c.name}，馬上就好…`);
         gone = !(await change.use(data, c.name, { checked: true, waits: tell })); // the page stays (issue 1107); gone: it starts again
       }
-      onRuntime('coach-change', { phase: 'done', code: c.id }); tell(`換好了，現在是${c.name}。`); return true;
+      onRuntime('coach-change', { phase: 'done', code: c.id }); tell(`換好了，現在是${spaced(c.name).trimEnd()}。`); return true;
     } catch (error) {
       onFailure('levels', 'COACH_CHANGE_FAILED', { stage: c.id, error }); onRuntime('coach-change', { phase: 'failed', code: c.id });
       tell(`${c.name}沒有換成，網路好一點再點一次。`); return false;
