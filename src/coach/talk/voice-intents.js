@@ -155,10 +155,14 @@ function tipOf(lesson, care = '') {
   for (const s of all) { if (out && out.length + s.length > most) break; out += s; }
   return care + out + end;
 }
+/** What she says where the 3D could not be loaded. */
+export const notLoaded = () => `3D 教練沒有載入成功，請${inApp() ? '關掉 App 再重新打開' : '重新整理頁面'}。`;
 const ALL_DONE = '這堂課的動作都做完了，先休息一下。';
 export function respondToUtterance(text, { state, pose = null, now = 0 }) {
   const heard = classifyUtterance(text), frame = courseFrame(state.time), asked = (heard === 'unknown' || heard === 'tips') && !frame.complete && CONDITION.test(plainOf(text)) && !/跳過|跳过|不想做|停(?![留多])|休息|(?:沒有?|没有?)(?:懷孕|怀孕|高血|青光|骨|椎)/.test(plainOf(text)) && !/[練练做](?:[什哪]|瑜)/.test(plainOf(text)) ? 'caution' : heard, intent = asked === 'unknown' && !state.playing && state.time > 0 && !frame.complete && backAgain(text) ? 'resume' : asked;
   const reply = (message, action = null) => ({ intent, reply: message, action });
+  // It did not load: 「請稍候」 has no end then, and what she knew of a movement was of another one than the person chose.
+  if (state.failed && ['slow','normal','repeat','pause','resume','breath','how','tips','current','next','remaining','count','pose'].includes(intent)) return reply(notLoaded());
   if (['slow','normal','repeat','pause','resume'].includes(intent) && !state.ready) return reply(`教練還沒載入完成，請稍候；也可以${inApp() ? '關掉 App 再重新打開' : '重新整理頁面'}。`);
   if (intent === 'hello') return reply('嗨，我在這裡。今天想輕鬆伸展，還是先聊聊怎麼練？準備好可以說開始。');
   // One step slower each time: 1.5× → 1× → 慢 2× (0.5) → 慢 4× (0.25).
