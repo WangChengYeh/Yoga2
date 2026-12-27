@@ -152,7 +152,7 @@ public class MainActivity extends Activity {
         heat = new HeatBridge(this, webView);
         webView.addJavascriptInterface(heat, "Yoga2HeatNative");
         // #2271: 「讓 AI 操作」, a small server on the phone's Wi-Fi; off until the person turns it on in the menu (docs/REMOTE.md).
-        remote = new RemoteBridge(this, webView, TestStart.relay(getIntent()));
+        remote = new RemoteBridge(this, webView, TestStart.relay(getIntent()), this::scan);
         webView.addJavascriptInterface(remote, "Yoga2RemoteNative");
         // __yoga2LLMPicks: this app has a picker for a model file on the phone (NativeLLM.kt "pick"; llm-shim.js offers it only then).
         String flags = "window.__yoga2AIControl=true;window.__yoga2App='android';window.__yoga2LLMPicks=true;";
@@ -184,6 +184,18 @@ public class MainActivity extends Activity {
     boolean hasMicrophone() { return checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED; }
     /** The microphone for listening: then runs once the person answered (at once when it is already allowed). */
     void askMicrophone(Runnable then) { if (hasMicrophone() || refused().contains(Manifest.permission.RECORD_AUDIO)) then.run(); else permissions.ask(new String[]{Manifest.permission.RECORD_AUDIO}, then); }
+
+    /** 「掃 QR code」 (issue 2808): the camera screen over the page, one at a time; the camera is asked for at this press if it was not. */
+    private QrScanner scanner;
+    private void scan(boolean english, java.util.function.BiConsumer<String, String> then) {
+        if (hasCamera() || refused().contains(Manifest.permission.CAMERA)) scanAllowed(english, then); else permissions.ask(new String[]{Manifest.permission.CAMERA}, () -> scanAllowed(english, then));
+    }
+    private void scanAllowed(boolean english, java.util.function.BiConsumer<String, String> then) {
+        if (!hasCamera()) { then.accept(null, "相機沒有允許，掃不了 QR code。可以到設定打開，或把網址和配對碼整串貼上。"); return; }
+        if (scanner != null || !started) { then.accept(null, null); return; }
+        scanner = new QrScanner(this, english, (text, why) -> { scanner = null; then.accept(text, why); }); scanner.show();
+    }
+    private boolean started;
 
     // The AI model picked from the phone's own files (NativeLLM.pickModel): Android's file picker,
     // then the chosen file back to NativeLLM.
@@ -241,7 +253,7 @@ public class MainActivity extends Activity {
     }
     @Override protected void onPause() { super.onPause(); speech.pause(); webView.onPause(); }
     @Override protected void onResume() { super.onResume(); webView.onResume(); speech.resume(); }
-    @Override protected void onStart() { super.onStart(); llm.back(); remote.front(); }
-    @Override protected void onStop() { super.onStop(); llm.leaving(); remote.back(); }
+    @Override protected void onStart() { super.onStart(); llm.back(); remote.front(); started = true; }
+    @Override protected void onStop() { super.onStop(); llm.leaving(); remote.back(); started = false; if (scanner != null) scanner.cancel(); }
     @Override protected void onDestroy() { permissions.clear(); speech.release(); tts.release(); llm.release(); remote.release(); heat.release(); webView.destroy(); super.onDestroy(); }
 }

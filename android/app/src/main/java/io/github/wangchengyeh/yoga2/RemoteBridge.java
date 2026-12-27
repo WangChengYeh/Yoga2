@@ -28,6 +28,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
+import java.util.function.BiConsumer;
 import javax.net.ssl.SSLContext;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -52,7 +53,8 @@ final class RemoteBridge {
     private String shownAt;
     private long shownUntil;
 
-    RemoteBridge(Context context, WebView webView, String relay) {
+    /** scan: the app's camera screen (MainActivity), in English or not; on the main thread. */
+    RemoteBridge(Context context, WebView webView, String relay, BiConsumer<Boolean, BiConsumer<String, String>> scan) {
         this.webView = webView;
         wish = new File(context.getNoBackupFilesDir(), "remote.on." + RemoteGuard.AGREED);
         keyFile = new File(context.getNoBackupFilesDir(), "remote.key");
@@ -61,6 +63,8 @@ final class RemoteBridge {
             public void ask(int number, String request) { toPage(number, request); }
             public void changed() { run("window.dispatchEvent(new Event('app-cloud'))"); }
             public void later(int number, String answer) { run("window.__yoga2Remote?.later?.(" + number + "," + answer + ")"); }
+            public boolean scans() { return QrScanner.can(context); }
+            public void scan(BiConsumer<String, String> then) { run("document.documentElement.lang", lang -> scan.accept(lang != null && lang.startsWith("\"en"), then)); } // the screen's few words are in the page's language
         });
     }
 
