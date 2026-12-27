@@ -46,6 +46,8 @@ export function isFixedPhrase(text){
 // 「下一個」, 「開始」 and 「繼續」 are short and often said: in the town and in a room there is no lesson to step through or go on with, and she said 「好，…」 and nothing moved.
 const GO_ON='好，我們繼續。',SHOW_SAYS='現在是表演時間，可以說「暫停」「繼續」或「跳過」。',PICK_SAYS='輪到你選。可以說畫面上的選項，或說「跳過」。',NO_LESSON='現在沒有在上課。可以說「去健身房」，或「回瑜伽館」。',ofLesson=text=>!reportPending()&&(['lesson','restart'].includes(classifyControl(text)?.op)||['next','resume','repeat','current','remaining','count','breath','how'].includes(classifyUtterance(text)));
 const ofSpeed=text=>!reportPending()&&(classifyControl(text)?.op==='speed'||['slow','normal'].includes(classifyUtterance(text)));
+/** Too much said for one command; an English sentence takes more letters. */
+const tooLong=(text,most)=>String(text).length>(english()?most*2.5:most);
 export const AI_TOO_SLOW='我想得太久，沒來得及回答，請再說一次。';
 export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as heard, hers as she begins them (issue 2297, flow/remote-diary.js) */, onVoiceUnseen=()=>{} /* a voice, and no mouth seen moving */, micLent=()=>false /* the person wants to be heard and a call has the microphone (devices/platform/sound-session.js) */, onListenOff=()=>{} /* said 「停止聆聽」: the person's wish is turned off where the buttons turn it (flow/default-media.js) */, onCamera=null /* 「打開相機」: the person's wish, on or off (flow/default-media.js) */, onMove=()=>{} /* told to move or to go on: the menu, which stops everything, closes (issue 861) */, aiMayLoad=()=>true /* is there room for the browser's model? (app.js asks the graphics card's ledger) */, aiWanted=()=>true /* is it yoga time? (flow/ai-for-yoga.js, issue 1189) */, hearing={started(){},ended(){}} /* rule 3 (devices/mic/rules.js): input stops output */, mic={Recognition:null,supported:false} /* the microphone device (app.js gives it); none given, she cannot hear */, speech={synthesis:null,Utterance:null,supported:false} /* her voice: the sound-out device's (app.js gives it); none given, she is silent */, soundWanted=()=>true, getState, dispatch, getPose, getHint=()=>null,getBudget=()=>({optionalLLM:true,cooldownScale:1}),publishHint=()=>false, getContext=()=>null, scheduler=null, onGPUCompletion=()=>{}, responseDeadlineMs=30000, conversationResumeMs=12000, conversationStuckMs=90000, mouthOpen=()=>true, mouthUnseen=()=>false, onMemoryEvent=()=>{}, failureLog=null, createAI=options=>new LocalCoachAI(options), onMediaState=()=>{},onRuntime=()=>{}, play=null }) {
   const $=(id)=>el(document, id);
@@ -229,7 +231,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
           return ruled.reply;
         }
         const ask=()=>ai.ask(seen(text),lessonNow(),currentContext(),currentContext).then(reply=>reply||ruled.reply);
-        if(ruled.intent!=='unknown'||typeof ai.command!=='function'||String(text).length>40||isYes(text))return ask();
+        if(ruled.intent!=='unknown'||typeof ai.command!=='function'||tooLong(text,40)||isYes(text))return ask();
         // The AI may map free speech to one app command. The phone-sized model is
         // often wrong, so it asks first; a yes runs the command through the same rules.
         const mine=question();
@@ -292,7 +294,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
     }
     const steps=parseMovement(text);
     if(steps){shown(steps.map(describeTool).join('；'),'rule');onRuntime('voice-play',{phase:'rule',code:steps.map(s=>s.name).join('+')});return go.run(steps,text);}
-    const chats=ai.ready&&typeof ai.tools==='function'&&ai.phase!=='error'&&String(text).length<=60,talk=RESTED.test(said); // 「好了」 with no lesson waiting is talk
+    const chats=ai.ready&&typeof ai.tools==='function'&&ai.phase!=='error'&&!tooLong(text,60),talk=RESTED.test(said); // 「好了」 with no lesson waiting is talk
     if(talk&&!chats)return hereSays();
     if(!talk&&(ofLesson(text)||ofSpeed(text)))return NO_LESSON; // a speed too: nothing changed there, and the next lesson ran at 1.5 times
     // Slow down / pause / go on / a view are fixed phrases on the map too (Android web test, issue 406: with the AI

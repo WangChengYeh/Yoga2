@@ -1,6 +1,7 @@
 // The apps' self-tests ask the coach's AI here (issue 2433): one check for iPhone, Mac, Windows and Android. The page asks, watches
 // the app's own AI answer, and says whether the words shown are really the AI's. Used by no person: loaded only when a test calls it.
 
+import { sourceText, tr } from '../../devices/language/index.js?v=0.20.124';
 import { watchAi } from '../../devices/ai/watch.js?v=0.20.124';
 import { el } from '../../devices/display/dom.js?v=0.20.124';
 
@@ -20,13 +21,13 @@ export function aiAnswered({ asked = [], reply = '', source = '' } = {}) {
 /** Types each question as a person does and waits for the answer: [{ question, ok, reply, asked, seconds }]. */
 export async function askTheAi({ win = window, limit = 90000, step = 500, now = () => performance.now(), wait = (ms) => new Promise((done) => setTimeout(done, ms)) } = {}) {
   const $ = (id) => el(win.document, id), asked = watchAi(win), found = [];
-  for (const question of AI_QUESTIONS) {
+  for (const question of AI_QUESTIONS.map(tr)) {
     if (asked) asked.length = 0;
     $('voice-reply').textContent = ''; $('voice-transcript').dataset.source = '';
     $('voice-input').value = question; $('voice-form').requestSubmit();
     const began = now(); let reply = '', ok = false;
     do { await wait(step); reply = $('voice-reply').textContent; ok = aiAnswered({ asked: asked ?? [], reply, source: $('voice-transcript').dataset.source }); }
-    while (!ok && !/想得太久/.test(reply) && now() - began < limit);
+    while (!ok && !/想得太久/.test(sourceText($('voice-reply'))) && now() - began < limit);
     found.push({ question, ok, reply, asked: (asked ?? []).map((a) => ({ ...a })), seconds: Math.round((now() - began) / 100) / 10 });
     await wait(1500);
   }

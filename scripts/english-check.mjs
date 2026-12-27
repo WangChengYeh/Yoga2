@@ -10,20 +10,24 @@ const SRC = new URL('../src/', import.meta.url), HAN = /[\u3400-\u9fff]/;
 /** Not for a person to read, so without English: what the app listens for, letters it looks up, code for the graphics card. A whole file, or the texts that match. */
 export const NOT_SHOWN = {
   'flow/company.js': /^[对對][馆館]樓?/, 'flow/my-buildings.js': /^零一二三/, 'coach/lesson/panel.js': /^一二三四/, 'flow/report-panel.js': /^yoga2-/, 'coach/body/marks.js': /^uniform /, 'show-kit/twin.js': /^#include /, 'logs/task-performance-panel.js': /^<svg/,
-  'devices/platform/index.js': /./ /* the Chinese for a computer instead of a phone; English says “device” */, 'devices/bars/hint.js': /^有傷，/, 'courses/lessons/lunge.js': /^向前[馬马]步$/, 'courses/references.js': /./ /* what a pose was compared with */, 'courses/packs/yoga1-standing.js': /./ /* its shown texts: tests/english-voice.test.js */, 'coach/talk/voice-intents.js': /^[^。，]*$|\(\?/ /* words listened for; her answers have a 。 */,
+  'devices/platform/index.js': /./ /* the Chinese for a computer instead of a phone; English says “device” */, 'devices/bars/hint.js': /^有傷，/, 'courses/lessons/lunge.js': /^向前[馬马]步$/, 'courses/references.js': /./ /* what a pose was compared with */, 'courses/packs/yoga1-standing.js': /./ /* its shown texts: tests/english-voice.test.js */, 'coach/talk/voice-controls.js': /^[^。]*$/, 'coach/talk/coach-tools.js': /^[^。]*$/ /* the same, and examples for the Chinese AI; what is shown of them: tests/english-ai.test.js */, 'coach/talk/voice-intents.js': /^[^。，]*$|\(\?/ /* words listened for; her answers have a 。 */,
 };
 /** Not in English yet, a part at a time (the person, 2026-12-27: 「立刻做中英版讓使用者選」). Take a file off when its English is there; add none. */
-export const STILL = ['app.js', 'coach/body/simulator.js', 'coach/lesson/pose-places.js', 'coach/talk/coach-background.js', 'coach/talk/coach-context.js', 'coach/talk/coach-tools.js', 'coach/talk/local-ai.js', 'coach/talk/voice-controls.js', 'devices/platform/remote-switch.js',
+export const STILL = ['app.js', 'coach/lesson/pose-places.js', 'devices/platform/remote-switch.js',
   'flow/remote-body.js', 'flow/remote-coach.js', 'flow/remote-commands.js', 'flow/remote-events.js', 'flow/remote-guide.js', 'flow/remote-http.js', 'flow/remote-menu.js', 'flow/remote-packs.js', 'flow/remote-speech.js', 'flow/remote-things.js', 'flow/remote.js', 'flow/screen-words.js'];
 
 const parts = n => n.type === 'Literal' && typeof n.value === 'string' ? [n.value]
   : n.type === 'TemplateLiteral' ? n.quasis.flatMap((q, i) => i < n.expressions.length ? [q.value.cooked, null] : [q.value.cooked])
     : n.type === 'BinaryExpression' && n.operator === '+' ? [...parts(n.left), ...parts(n.right)] : [null];
+const asksEnglish = n => n.type === 'CallExpression' && n.callee.name === 'english', returns = n => n.type === 'ReturnStatement' || n.type === 'BlockStatement' && returns(n.body.at(-1));
 /** Every Chinese text written in this code: [{ line, text }]. */
 export function textsOf(code) {
   const out = [];
   const visit = n => {
     if (!n || typeof n.type !== 'string') return;
+    // Written for Chinese alone, with its English beside it: `english() ? … : 中文`, and what stands after `if (english()) return …`.
+    if (n.type === 'ConditionalExpression' && asksEnglish(n.test)) { visit(n.consequent); return; }
+    if (n.type === 'BlockStatement') { for (const step of n.body) { visit(step); if (step.type === 'IfStatement' && asksEnglish(step.test) && returns(step.consequent)) return; } return; }
     const p = parts(n);
     if (p.some(x => x !== null)) {
       let i = 0, text = '', hole = false; for (const x of p) { if (x === null) { if (!hole) text += `{${i++}}`; hole = true; } else { if (x) hole = false; text += x; } }

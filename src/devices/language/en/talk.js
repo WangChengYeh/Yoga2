@@ -68,4 +68,8 @@ export default {
   '舉得較高的手臂從垂下抬起幾度（90 平舉、180 正上方）': 'The higher arm, in degrees from hanging down (90 level, 180 straight up)', '舉得較低的手臂從垂下抬起幾度': 'The lower arm, in degrees from hanging down', '手肘彎幾度（0 是伸直）': 'The bend of the elbow, in degrees (0 is straight)', '兩隻上臂之間幾度': 'The angle between the upper arms, in degrees',
   '兩腳踝距離是兩肩關節距離的幾倍': 'How many times the shoulders’ width the ankles are apart', '倍': '×', '彎的膝蓋順著那隻腳的方向，比腳尖前面幾公分': 'How far the bent knee is past the toes, along that foot, in cm', '公分': 'cm', '彎的膝蓋比腳踝往大腳趾那邊倒幾公分（不內夾是 0 左右）': 'How far the bent knee falls to the inside of the ankle, in cm (about 0 when it doesn’t)',
   '骨盆轉了幾度': 'The turn of the hips, in degrees', '胸口比骨盆多轉幾度': 'How much further than the hips the chest is turned, in degrees',
+  // What the AI took the words for, shown after the arrow and asked about: 「你是要「看正面」嗎？」
+  '從頭開始': 'Start from the beginning', '跳到下一個': 'Next pose', '上一個動作': 'Previous pose', '打開相機': 'Turn on camera', '離開全螢幕': 'Leave full screen',
+  '看正面': 'Front view', '看側面': 'Side view', '看背面': 'Back view', '打開教練骨架': 'Show the coach’s skeleton', '關閉教練骨架': 'Hide the coach’s skeleton',
+  '截圖': 'Screenshot', '你會什麼': 'What can I say?',
 };

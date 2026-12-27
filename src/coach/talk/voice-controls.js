@@ -1,3 +1,4 @@
+import { english, tr } from '../../devices/language/index.js?v=0.20.124';
 import { coachBackground } from './coach-background.js?v=0.20.124';
 import { COURSES, COURSE, LESSONS, lessonStart, courseFrame, courseOf, nextOnFloor } from '../lesson/course.js?v=0.20.124';
 import { el, one } from '../../devices/display/dom.js?v=0.20.124';
@@ -258,6 +259,9 @@ export const AI_COMMANDS = Object.freeze([
   ...COURSES.map((course, index) => [`course_${index + 1}`, course.name, `換到${course.name}`]),
   ['help', '你會什麼', '問可以說哪些指令'],
 ]);
+/** The same for an AI that is spoken to in English: it answers with the code. */
+const MEANS = { slower: 'slow down (too fast, can’t keep up, take it easy)', faster: 'speed up (too slow)', normal: 'back to normal speed', pause: 'pause (rest, wait, tired, a drink of water)', resume: 'go on, or start the class (ready, okay now)', repeat: 'do this pose once more (didn’t see it)', restart: 'the whole class from the beginning', next: 'go to the next pose (skip this one)', previous: 'back to the pose before',
+  camera_on: 'turn on the camera (watch me, check my form)', camera_off: 'turn off the camera', fullscreen: 'full screen, bigger picture', exit_fullscreen: 'leave full screen', view_front: 'see the coach from the front', view_side: 'see the coach from the side', view_back: 'see the coach from behind', coach_skeleton_on: 'show the lines of the coach’s skeleton', coach_skeleton_off: 'hide the coach’s skeleton', screenshot: 'take a screenshot', quiet: 'the coach stops talking, be quiet', play_on: 'leave the yoga studio for the town outside (a break, some fun, go out)', help: 'ask which commands there are' };
 const AI_PHRASE = Object.fromEntries(AI_COMMANDS.map(([code, phrase]) => [code, phrase]));
 /**
  * The same plain phrase the AI would have picked, for a command the rules ran, so 「這個動作我不想做 → 跳到下一個」
@@ -283,6 +287,12 @@ const TALKS = /聊|陪(?:我|伴)|[說说講讲]{1,2}[話话]|[談谈][心天]|�
 export function aiPickFor(text, phrase) {
   if (!ENDS_LESSON.has(phrase)) return 'run';
   const said = String(text);
+  if (english()) {
+    const low = said.toLowerCase();
+    if (/\b(?:talk|chat|tell you|tired|lonely|sad|stress(?:ed)?|anxious|worried|upset|cry|mood)\b/.test(low) && !/\b(?:outside|go out|town|walk|leave|fun|change|switch|start over|beginning)\b/.test(low)) return 'answer';
+    if (/^(?:what|which|why|how|who|where|when|is|are|does|do)\b/.test(low)) return 'answer';
+    return /^(?:can|could|shall|may|would)\b|\?$/.test(low) ? 'ask' : 'run';
+  }
   if (TALKS.test(said) && !GOES.test(said)) return 'answer';
   if (/[什怎][麼么]|為何|为何|[哪誰谁]|多[久少長长]|[適适]合|有[沒没]有|[會会是]不[會会是]|差[別别]|幾|几/.test(said)) return 'answer';
   return /[嗎吗呢？?]|可不可以|能不能|好不好|要不要/.test(said) ? 'ask' : 'run';
@@ -291,6 +301,11 @@ const SHOTS = [['太快了', '慢一點'], ['我想喝水', '暫停'], ['再做�
 // A small model maps some free sentences wrong (docs/VOICE.md), so the app asks
 // before doing what the AI picked.
 export function aiCommandMessages(text) {
+  if (english()) return [
+    { role: 'system', content: `${coachBackground()}\nDecide whether the person wants to work the yoga app. If so, answer with one code from the list, exactly; if not (small talk, a question, how their body feels), answer “none”. Output only the code or “none”.\nList:\n${AI_COMMANDS.map(([code, phrase]) => `${code}: ${MEANS[code] || `change to the class “${tr(phrase)}”`}`).join('\n')}` },
+    ...[['that’s too fast', 'slower'], ['I want some water', 'pause'], ['do it once more', 'repeat'], ['this one is too hard, I don’t want to', 'next'], ['how are you', 'none'], ['how high should my arms go', 'none'], ['can you hear me', 'none'], ['can you see me', 'none']].flatMap(([said, answer]) => [{ role: 'user', content: said }, { role: 'assistant', content: answer }]),
+    { role: 'user', content: String(text).slice(0, 160) },
+  ];
   return [
     { role: 'system', content: `${coachBackground()}\n判斷使用者是不是要操作瑜伽 app。是的話，從清單選一個指令原文輸出；不是（聊天、提問、說身體感受）就輸出「無」。只輸出指令原文或「無」。\n清單：\n${AI_COMMANDS.map(([, phrase, meaning]) => `${phrase}：${meaning}`).join('\n')}` },
     ...SHOTS.flatMap(([said, answer]) => [{ role: 'user', content: said }, { role: 'assistant', content: answer }]),
@@ -299,8 +314,8 @@ export function aiCommandMessages(text) {
 }
 // The model's answer → the phrase to run, or null for 無 or anything unclear.
 export function aiCommandPhrase(output) {
-  const answer = String(output || '').trim().replace(/^[「"']|[」"'。.！!]$/g, '');
-  const code = answer.toLowerCase().match(/^[a-z_0-9]+$/)?.[0];
+  const answer = String(output || '').trim().replace(/^[「“"']|[」”"'。.！!]$/g, '');
+  const code = answer.toLowerCase().match(english() ? /^[a-z_0-9]+(?=$|[\s:;,.])/ : /^[a-z_0-9]+$/)?.[0]; // in English also 「slower: slow down」
   if (code) return AI_PHRASE[code] || null;
   const hits = AI_COMMANDS.map(([, phrase]) => phrase).filter((phrase) => answer.startsWith(phrase));
   return hits.sort((a, b) => b.length - a.length)[0] || null;
