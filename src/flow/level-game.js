@@ -1,14 +1,18 @@
 // 流程層・關卡 (docs/MODULES.md): a show that asks (show-kit/play.js), played on the screen: the question, the person's
 // choice, the act, the yoga lesson in the middle and back, the ending. It owns where the game is; the rules are
 // show-kit/play-rules.js, the acting is the show's, the drawing is level-panel.js's and devices/bars'.
-import { named } from '../show-kit/name.js?v=0.20.128';
-import { begin, choose, choicesOf, scoreOf, badgesOf, restOf, warningOf } from '../show-kit/play-rules.js?v=0.20.128';
+import { english, isChinese, tr } from '../devices/language/index.js?v=0.20.129';
+import { named } from '../show-kit/name.js?v=0.20.129';
+import { begin, choose, choicesOf, scoreOf, badgesOf, restOf, warningOf } from '../show-kit/play-rules.js?v=0.20.129';
 
 // { level id: [endings seen] } and { level id: [badges won] }, on this device.
 const KEY = 'yoga2.endings.v1', BADGES = 'yoga2.badges.v1';
 
 /** A choice as it is said: no pictures, arrows, numbers in a ring (③送出) or what stands in brackets. */
 export const sayable = text => String(text).replace(/（[^）]*）|\([^)]*\)/g, '').replace(/\p{Extended_Pictographic}|\uFE0F|\u200D|[\u2190-\u21FF\u2460-\u2473]/gu, '').replace(/[。！？!?…\s]+$/, '').trim() || String(text);
+
+/** What is told, a sentence at a time. In English the whole is made English first and then cut: a story has its English as a whole, half of one has none (level 14's captions stayed Chinese). */
+export const sentencesOf = text => { const said = tr(String(text || '')); return said.split(english() && !isChinese(said) ? /(?<=[.!?…][”’]?)\s+(?=[“‘A-Z0-9])/ : /(?<=[。！？…])(?![。！？…」])/).map(x => x.trim()).filter(Boolean); };
 
 /**
  * stage() → the show on screen ({ act, finish, know, acting }) or null; say(text) → its state (voice-panel.js sayInTurn): in turn, after what she is saying;
@@ -28,8 +32,8 @@ export function createLevelGame({ stage, say: tellHer = () => {}, more = () => {
   // What was won by this step is kept, and told at the end of her act.
   function won() { const had = mine(BADGES, badges()), now = badgesOf(play, state).filter(n => !had.includes(n)); if (now.length) { keep(BADGES, badges(), now); fresh.push(...now); } }
   // Her act with what it tells, in the bar's one line: what earlier choices led to, this one, what she says, what was won.
-  const sentences = (text, who) => String(text || '').split(/(?<=[。！？…])(?![。！？…」])/).map(x => x.trim()).filter(Boolean).map(text => ({ text, who }));
-  const story = (choice, landed) => [...landed.map(l => l.tells), choice.tells].filter(Boolean).join(' ');
+  const sentences = (text, who) => sentencesOf(text).map(text => ({ text, who }));
+  const story = (choice, landed) => [...landed.map(l => l.tells), choice.tells].filter(Boolean).map(tr).join(' ');
   // A line on the screen is said as it is written, one by one (issue 778, 「語音與文字對不起來」): one list, one order.
   const voice = text => say(text, { keep: 60000 });
   // The question is read out, and what can be chosen (the person, 2026-12-23: 「唸出來」): by the words on the buttons, which are what one says to choose.

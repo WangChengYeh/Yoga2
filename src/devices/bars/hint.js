@@ -1,8 +1,8 @@
 // The bottom bar's hint place (bars.hint, index.js; issue 656: it was a display file of its own that looked its
 // elements up itself). 4 Hz display state, independent of rendering, pose inference and speech.
-import { english, tr } from '../language/index.js?v=0.20.128';
-import { frontOf } from '../display/front.js?v=0.20.128';
-import { createBars } from './index.js?v=0.20.128';
+import { english, tr } from '../language/index.js?v=0.20.129';
+import { frontOf } from '../display/front.js?v=0.20.129';
+import { createBars } from './index.js?v=0.20.129';
 /** How long the coach's answer stays on the hint line (#1585: in full screen nothing else showed it). */
 export const COACH_LINE_MS = 8000;
 /** #1575 (App Store 1.4.1): on the screen before a lesson starts, with who should ask first. The bottom line is what the app's full screen shows,
@@ -43,7 +43,7 @@ const whose=(pieces,room)=>pieces.map((p,i)=>{if(!(i>0&&/有傷，$/.test(pieces
 // …and what is left of such a sentence shows that it goes on: 「先不要做」 and 「放胸前」 alone are said to everybody.
 const goesOn=(pieces,room)=>pieces.map((p,i)=>i>0&&!HURTS.test(p)&&!/^[…或]/.test(p)&&p.length<room&&pieces.slice(0,i).some(q=>HURTS.test(q))?`…${p}`:p);
 /** English in pages of at most room characters' width: whole sentences, else whole words; a page that goes on shows it. */
-const wordPages=(text,room,on='')=>{const out=[];for(const piece of String(text).trim().split(/(?<=[.!?;]”?) /)){if(out.length&&wide(`${out.at(-1)} ${piece}`)<=room){out[out.length-1]+=` ${piece}`;continue;}let cur='';for(const w of piece.split(/ +/)){if(cur&&wide(`${cur} ${w}`)>room){const at=Math.max(...[', ',': ','; '].map(m=>cur.lastIndexOf(m))),rest=at>cur.length*.4?cur.slice(at+2):'' /* at a comma, if one is near: 「… your chest」 alone says little */;out.push(rest?cur.slice(0,at+1):cur);cur=`${on}${rest?`${rest} `:''}${w}`;}else cur=cur?`${cur} ${w}`:w;}if(cur)out.push(cur);}return out;};
+const wordPages=(text,room,on='')=>{const out=[];for(const piece of String(text).trim().split(/(?<=[.!?;]”?) /)){if(out.length&&wide(`${out.at(-1)} ${piece}`)<=room){out[out.length-1]+=` ${piece}`;continue;}let cur='';for(const w of piece.split(/ +/)){if(cur&&wide(`${cur} ${w}`)>room){const at=Math.max(...[', ',': ','; '].map(m=>cur.lastIndexOf(m))),rest=at>cur.length*.6?cur.slice(at+2):'' /* at a comma, if one is near: 「… your chest」 alone says little */;out.push(rest?cur.slice(0,at+1):cur);cur=`${on}${rest?`${rest} `:''}${w}`;}else cur=cur?`${cur} ${w}`:w;}if(cur)out.push(cur);}return out;};
 const cut=(text,room)=>english()?wordPages(text,Math.max(room,14),'… '):goesOn(whose(text.split(/(?<=，)/),room).flatMap(p=>p.replace(/，$/,'').length<=room?[p.replace(/，$/,'')]:listed(p,room)),room).flatMap(p=>{const c=[...p.replace(/，$/,'')],each=Math.ceil(c.length/Math.ceil(c.length/room));return Array.from({length:Math.ceil(c.length/each)},(_,i)=>c.slice(i*each,(i+1)*each).join(''));});
 // How many of them a line of this box holds; a line that is longer is cut.
 const roomOf=(el,style=globalThis.getComputedStyle,width=el.clientWidth)=>{try{const across=width/parseFloat(style(el).fontSize);return across>0?across:Infinity;}catch{return Infinity;}};
@@ -101,7 +101,8 @@ export function setupHintDisplay({getWait=()=>'' /* the lesson stands still beca
   // 「口令，呼吸，都寫在下方文字」: the step's cue (when the first line is a hint, not the cue itself) and the lesson's breath.
   // One line is narrow on a phone, so they take turns, LESSON_TURN_MS each: first what was not there yet, then what was there longest ago.
   // 「補建議保持、主要訓練、注意事項」「確保她提供的資訊都進來」: a lesson's card (its whole-pose 口令 too) (the eight poses of the original page) takes its turns too, 注意事項 a sentence at a time.
-  const across=roomOf(values,undefined,values.clientWidth||text.clientWidth /* empty, it is not there: as wide as the message over it */)/1.03 /* a browser may draw a character up to 3 % wider at some sizes: the last one was cut off */,fits=t=>wide(tr(t))<=across;
+  const rows=english()&&parseInt(globalThis.getComputedStyle?.(values)?.webkitLineClamp,10)||1; // in English this line has two rows on an upright phone (style.css): a caution in five pieces came when the arms were up
+  const across=roomOf(values,undefined,values.clientWidth||text.clientWidth /* empty, it is not there: as wide as the message over it */)/1.03 /* a browser may draw a character up to 3 % wider at some sizes: the last one was cut off */*rows-(rows-1)*2 /* a word that goes to the next row */,fits=t=>wide(tr(t))<=across;
   const l=frame.lesson,named=(name,words)=>!words?[]:fits(`${name}：${words}`)?[`${name}：${words}`]:sentences(words).flatMap(w=>fits(`${name}：${w}`)?[w]:cut(w,Math.max(4,Math.floor(across)-(english()?wide(tr(name))+1:name.length+1)))).map(w=>`${name}：${w}`);
   const effort=String(getEffort()||''),{who,how:well}=parted(l.caution),efforts=(fits(effort)?[effort]:effort.split('　').flatMap(e=>{const [name,words]=e.split('：');return !words||fits(e)?[e]:words.split('、').flatMap(w=>named(name,w));})),
    /* 深蹲 was over before its breath had come, and in 13 lessons 「現在用力」 came after the first hold: they come right behind whom it may hurt, how it is done well after them */

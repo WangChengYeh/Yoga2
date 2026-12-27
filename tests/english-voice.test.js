@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const V = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version, at = f => import(`../src/${f}?v=${V}`); // the very modules the app has: the language is their state
 const L = await at('devices/language/index.js'), { BOOKS } = await at('devices/language/en/index.js'), { voiceFor, speechMs, SPEECH_CHAR_MS, SPEECH_PAD_MS } = await at('devices/sound-out/speaker.js');
-const { ALL_LESSONS, COURSES } = await at('courses/index.js'), { LESSONS, lessonStart } = await at('coach/lesson/course.js'), { GUIDANCE_TIPS } = await at('coach/lesson/guidance.js'), { Echo, isNoise } = await at('devices/mic/index.js');
+const { ALL_LESSONS, COURSES } = await at('courses/index.js'), { LESSONS, lessonStart, doneWords } = await at('coach/lesson/course.js'), { GUIDANCE_TIPS } = await at('coach/lesson/guidance.js'), { Echo, isNoise } = await at('devices/mic/index.js');
 const I = await at('coach/talk/voice-intents.js'), C = await at('coach/talk/voice-controls.js'), T = await at('coach/talk/coach-tools.js');
 const HAN = /[\u3400-\u9fff]/, english = t => { L.learn(...BOOKS); t.after(() => L.learn(null)); }, clean = text => { const said = L.tr(text); assert.ok(!HAN.test(said) && !/(?:^|\s)_/.test(said), `${text} → ${said}`); return said; };
 const LEVELS = ['瑜伽館', '健身房', '沙灘排球', '看房', '運動場', '夜市格鬥', '擂台摔角', 'Cosplay 館', '建築公司', '寵物店', '哲學課堂', '機器人訓練館', '瞭望鐵塔', '海洋生物館'].map((name, i) => ({ name, number: i + 1 }));
@@ -65,6 +65,14 @@ test('issue 2832: pain, feeling ill and danger stop her in English as well; a qu
   assert.match(clean(about('can I do tree pose with high blood pressure').reply), /^Tree Pose: with high blood pressure/); assert.equal(about('I have a bad knee, slow down').action?.type, 'speed');
 });
 
+test('issue 2150: what an English person says in a lesson without the AI: \"my back is killing me\" is pain, \"back\" alone the pose before, \"finish\" and \"done\" stop; the end of the class is in English in the menu', t => {
+  english(t);
+  for (const said of ['my back is killing me', 'This is killing me']) assert.equal(I.carefulSays(hear(said)), I.HURT_SAYS, said);
+  for (const said of ['back', 'go back']) assert.equal(C.classifyControl(hear(said))?.step, -1, `${said} → ${hear(said)}`); for (const said of ["I'm back", 'rested']) assert.equal(I.classifyUtterance(hear(said)), 'resume', said);
+  for (const said of ['end', 'finish', 'finished', 'quit', 'done', "I'm done"]) assert.equal(I.classifyUtterance(hear(said)), 'pause', `${said} → ${hear(said)}`);
+  assert.equal(hear('done', { choices: ['好了', '再一次'] }), '好了', 'a choice on the screen comes first'); clean(doneWords().split('，')[0]);
+});
+
 test('issue 2832: what is no command is left as it was said, for the AI, a report or a house to build', t => {
   english(t);
   for (const said of ["what's the weather today", 'why do cats love to stretch', 'how high should my arms go', 'tell me a joke', 'how long should I hold it', 'I want to talk about my day', 'a red lighthouse by the sea with a dolphin show inside', 'should my back be straight']) assert.equal(hear(said), said);
@@ -92,7 +100,7 @@ test('issue 2832: her answers to the commands are in English', t => {
   const button = { getAttribute: () => 'false', dataset: {}, click() {}, dispatchEvent() {}, checked: false }, doc = { getElementById: () => button, querySelector: () => button };
   for (const op of ['打開相機', '關閉相機', '全螢幕', '打開教練骨架', '關閉受力點', '截圖', '看正面', '看側面', '看背面', '快一點', '慢兩倍', '慢四倍', '從頭開始', '下一個', '上一個', '下一堂課', '停止聆聽', '安靜', '開始 Full Class', '大聲一點', '你會什麼', '回報問題']) { const c = C.classifyControl(op); if (c.op === 'toggle') { clean(`好，${c.value ? '開啟' : '關閉'}${c.label}。`); clean(`${c.label}已經是${c.value ? '開啟' : '關閉'}的。`); continue; } clean(C.runControl(c, { document: doc, dispatch() {}, getState: () => ({ ready: true, time: lessonStart(1) + 1, speed: 1 }), navigate() {} })); } C.dropReport();
   const step = (name, args) => ({ name, arguments: args }), all = [...['forward', 'backward', 'left', 'right', 'north', 'south', 'east', 'west'].flatMap(direction => [step('walk', { direction, distance_cm: 100 }), step('walk', { direction, distance_cm: 180 })]), step('turn', { direction: 'left', degrees: 90 }), step('face', { direction: 'west' }), step('jump', { times: 1 }), ...T.DANCES.map(style => step('dance', { style, seconds: 24 })), ...['closer', 'farther', 'front', 'side', 'back', 'overview'].map(action => step('camera', { action })), ...['back_to_mat', 'leave_taxi', 'stop', 'back_to_practice', 'next_level', 'back_to_map', 'again_level', 'show_pause', 'show_resume', 'show_skip', 'show_photo', 'show_end', 'photo_save', 'photo_close', 'show_faster'].map(n => step(n, {})), step('take_taxi', { to: 'hill' }), step('take_taxi', {}), step('go_level', { number: 3 })];
-  for (const s of all) { clean(T.describeTool(s)); clean(T.replyFor([s])); clean(T.replyFor([s, all[16], s])); } assert.equal(L.tr(T.replyFor([all[0], all[16]])), 'Okay, walk forward 1 metre, then turn left 90 degrees.');
+  for (const s of all) { clean(T.describeTool(s)); clean(T.replyFor([s])); clean(T.replyFor([s, all[16], s])); } assert.equal(L.tr(T.replyFor([all[0], all[16]])), 'Okay, walk forward 1 meter, then turn left 90 degrees.');
 });
 
 test('issue 2832: her own voice, heard back in English, is hers by its words; the person\'s short orders are the person\'s', t => {

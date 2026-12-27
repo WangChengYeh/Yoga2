@@ -156,3 +156,10 @@ test('issue 2150: in the Tour each question is asked and stands, muted too, befo
   const long = play({ id: 'q', venue: 'q', name: '問', rounds: [{ ask: '長'.repeat(40), choices: [{ text: '好', act: 'a' }, { text: '不好', act: 'a' }] }], acts: { a: act }, endings: [{ title: '完', text: '好', act: 'a' }] });
   for (const [heard, until] of [[false, 10000], [true, 2500]]) { t.game.stop?.(); t.now = 0; t.acting = false; t.game.start(long, 'q-1', { tour: () => true }); t.talking = false; t.game.step(); t.talking = heard; t.game.step(); t.talking = false; t.now = until - 100; t.game.step(); assert.equal(t.game.view.acting, false, `${heard}`); t.now = until + 100; t.game.step(); assert.equal(t.game.view.acting, true); }
 });
+
+test('issue 2844: a told story is made English first and then cut into sentences: every caption of 哲學課堂 is English, and short enough for the bar of a phone', async t => {
+  const { learn } = await import('../src/devices/language/index.js'), { books } = await import('../scripts/english-check.mjs'), { sentencesOf } = await import('../src/flow/level-game.js'), { default: philosophy } = await import('../src/shows/philosophy.js');
+  assert.deepEqual(sentencesOf('他不信。「不懂。」他說！'), ['他不信。', '「不懂。」他說！'], 'in Chinese as before');
+  learn(Object.assign({}, ...await books())); t.after(() => learn(null)); const { opening, rounds } = philosophy.play, told = [opening, ...rounds.flatMap(r => r.choices)].flatMap(c => [c, c.back, c.later]).filter(Boolean).flatMap(c => [c.tells, c.say]).filter(Boolean);
+  assert.ok(told.length > 30); for (const line of told.flatMap(sentencesOf)) { assert.doesNotMatch(line, /[\u3000-\u303f\u3400-\u9fff]/, line); assert.ok(line.length <= 100, `${line.length}: ${line}`); }
+});

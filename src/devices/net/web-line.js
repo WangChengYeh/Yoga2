@@ -4,8 +4,9 @@
 //   → { offered, on, can, cannot, paired, up, url, ais, problem, code, lasts }     can: true | false | null (not asked yet); cannot: why, in plain words
 // The host is asked nothing until the person looks at this choice ('cloud-look'). On: only as long as this tab is open, and only while it is in front. The key is in
 // this browser's storage, where another page of the same address could read it: it opens this line and nothing else, ends after 30 days unused, and 「全部登出、換 key」 ends it at once.
-import { hostHeaders } from './host.js?v=0.20.128';
-import { frontOf } from '../display/front.js?v=0.20.128';
+import { hostHeaders } from './host.js?v=0.20.129';
+import { frontOf } from '../display/front.js?v=0.20.129';
+import { tabSwitch } from '../platform/tab-visit.js?v=0.20.129';
 
 const SITE = 'https://wangchengyeh.github.io', HOST = 'https://clad-unreached-thrill.ngrok-free.dev'; // as in CloudLink.swift: the key goes to no address read from a file
 const KEY = 'yoga2.web-line.key', ON = 'yoga2.web-line.on', MOST = 64 << 10, TOGETHER = 8, STILL = 25000, SILENT = 60000, WAITS = [1, 2, 5, 10, 30], ANSWER = 12000;
@@ -19,11 +20,12 @@ const busy = JSON.stringify({ error: 'the page is loading; ask again in a few se
 /** handle(request): the page's answers (flow/remote-http.js); agreed: the consent's mark, without which nothing opens; changed(): the menu shows something else now. */
 export function createWebLine({ win, handle, agreed, changed = () => {}, host = hostOf(win.location), fetch = (...a) => globalThis.fetch(...a), Socket = win.WebSocket, front = frontOf(win.document, win), keys = () => win.localStorage, visit = () => win.sessionStorage, now = () => Date.now(), setTimer = (f, ms) => setTimeout(f, ms), clearTimer = id => clearTimeout(id) }) {
   const read = (at, name) => { try { return at().getItem(name); } catch { return null; } }, write = (at, name, value) => { try { if (value) at().setItem(name, value); else at().removeItem(name); } catch { /* storage off: for this page only */ } };
-  let key = read(keys, KEY), on = read(visit, ON) === 'yes', can = null, cannot = '', problem = '', line = null, up = false, tries = 0, again = null, pinging = null, heardAt = 0, answering = 0, code = null, ais = [], url = '';
+  const kept = tabSwitch(win, ON, visit);
+  let key = read(keys, KEY), on = kept.on, can = null, cannot = '', problem = '', line = null, up = false, tries = 0, again = null, pinging = null, heardAt = 0, answering = 0, code = null, ais = [], url = '';
   const state = () => ({ offered: true, on, can: host ? Boolean(key) || can : false, cannot: !host ? '這個網址沒有主機可以連。' : key || can ? '' : cannot, paired: Boolean(key), up, ais, url, problem, ...(code && code.until > now() ? { code: code.text, lasts: Math.round((code.until - now()) / 1000) } : {}) });
   const drop = () => { clearTimer(pinging); const was = line; line = null; up = false; if (was) { was.onopen = was.onmessage = was.onclose = null; try { was.close(); } catch { /* never opened */ } } };
   const hangUp = () => { clearTimer(again); again = null; drop(); };
-  const turn = is => { on = is; write(visit, ON, is ? 'yes' : ''); };
+  const turn = is => { on = is; kept.set(is); };
   const keep = k => { key = k; write(keys, KEY, k); };
   const send = (value, to = line) => { if (to && to === line && to.readyState === 1) to.send(JSON.stringify(value)); };
   /** The line broke: called again, each time a little later. */
@@ -73,6 +75,6 @@ export function createWebLine({ win, handle, agreed, changed = () => {}, host = 
     }
     return state();
   }
-  front.on({ away: hangUp, back() { tries = 0; call(); } }); call(); // on already: this is the page of another course, in the same tab
+  front.on({ away: hangUp, back() { if (on && kept.gone()) { turn(false); problem = ''; code = null; changed(); } tries = 0; call(); } }); call(); // on already: this is the page of another course, in the same tab
   return { ask, get on() { return on; } };
 }

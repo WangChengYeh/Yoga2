@@ -25,11 +25,11 @@
 //     talks   'tell': the act (stand, a gesture held, stand) that goes round while she still tells her lines and stands: a long story had her a statue
 //     badges  [{ icon, name, hint, when?, unless?, ending? }] kept over all plays   rests  [{ act, when? }] while it is asked
 //   props   ({ THREE, group, hand, where }) => ({ update(second, { act, at, has, meter }) {} })
-import { fillKeys, at } from './story.js?v=0.20.128';
-import { performer } from './perform.js?v=0.20.128';
-import { POSES } from './poses.js?v=0.20.128';
-import { linesOf, teller } from './teller.js?v=0.20.128';
-import { english, isChinese, tr } from '../devices/language/index.js?v=0.20.128';
+import { fillKeys, at } from './story.js?v=0.20.129';
+import { performer } from './perform.js?v=0.20.129';
+import { POSES } from './poses.js?v=0.20.129';
+import { linesOf, teller } from './teller.js?v=0.20.129';
+import { english, isChinese, tr } from '../devices/language/index.js?v=0.20.129';
 
 export { at };
 const SAY = .24, SAY_LETTER = .07, BREATH = .4; // one character said by a phone's voice, a letter of an English line, and after it

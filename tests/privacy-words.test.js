@@ -79,7 +79,7 @@ test('issue 2653: what the second privacy check found stays put right: the AI ic
   assert.ok(speech.indexOf('consent.May(MediaConsent.Microphone)') > 0 && speech.indexOf('consent.May(MediaConsent.Microphone)') < speech.indexOf('RecognizeAsync()'));
 });
 test('issue 2782: the web version has a policy of its own: each names only what it has, both languages, and leads to the other; the app leads to the apps\', the page to its own', async () => {
-  const only = { app: ['WebView2', 'ML Kit', '讓 AI 操作', 'Let an AI', 'Gemma', '%LOCALAPPDATA%'], web: ['我的造型', '建築公司', '寵物店', '玩家字串', 'My outfit', 'Player string', 'Qwen3.5'] };
+  const only = { app: ['WebView2', 'ML Kit', '讓 AI 操作', 'Let an AI', 'Gemma', '%LOCALAPPDATA%'], web: ['我的造型', '建築公司', '寵物店', '玩家字串', 'My looks', 'player string', 'Qwen3.5'] };
   for (const word of only.app) { assert.ok(privacy.includes(word), word); assert.ok(!web.includes(word), `web: ${word}`); } for (const word of only.web) { assert.ok(web.includes(word), word); assert.ok(!privacy.includes(word), `app: ${word}`); }
   const link = f => `<a href="https://wangchengyeh.github.io/Yoga2/${f}">`; for (const half of [zh, en]) assert.ok(half.includes(link('privacy-web.html'))); for (const half of [webZh, webEn]) assert.ok(half.includes(link('privacy.html')));
   for (const half of [zh, webZh]) assert.match(half, /生效日期：2026 年 12 月 27 日/); for (const f of ['docs/STORE_IOS.md', 'docs/STORE_ANDROID.md']) assert.doesNotMatch(read(f), /privacy-web/);

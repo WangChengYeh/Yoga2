@@ -15,12 +15,12 @@ const memory = (kept = new Map()) => ({ kept, getItem: k => kept.get(k) ?? null,
 const chrome = ({ refuses = '' } = {}) => { const tools = new Map(); return { tools, async registerTool(tool, { signal } = {}) { if (tool.name === refuses) throw new Error('no'); if (tools.has(tool.name)) throw new Error('twice'); tools.set(tool.name, tool); signal?.addEventListener('abort', () => tools.delete(tool.name)); } }; };
 
 /** The web page with flow/remote.js in it, a host that answers `web`, and sockets the test holds. */
-function page({ modelContext = chrome(), web = true, visit = memory(), keys = memory(), shutSoon = true } = {}) {
+function page({ modelContext = chrome(), web = true, visit = memory(), keys = memory(), shutSoon = true, more = {} } = {}) {
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: keys });
   const nodes = new Map(), node = id => { if (!nodes.has(id)) nodes.set(id, { hidden: true, textContent: '', dataset: {}, on: {}, setAttribute() {}, removeAttribute() {}, getAttribute() {}, closest: () => null, addEventListener(t, f) { this.on[t] = f; } }); return nodes.get(id); };
   const sockets = [], asked = [], events = [], back = {};
   class Socket { constructor(url) { this.url = url; this.readyState = 1; this.sent = []; sockets.push(this); } send(text) { this.sent.push(JSON.parse(text)); } close() { this.readyState = 3; this.closed = true; } says(value) { this.onmessage({ data: JSON.stringify(value) }); } }
-  const window = { location: { origin: 'http://localhost:8080', hostname: 'localhost', search: '?cloud-host=127.0.0.1:8791', href: 'http://localhost:8080/' }, navigator: { userAgent: 'Chrome' }, localStorage: keys, sessionStorage: visit, WebSocket: Socket, addEventListener() {}, setInterval() {}, setTimeout: (f, ms) => { const t = setTimeout(f, ms); t.unref(); return t; }, clearTimeout };
+  const window = { location: { origin: 'http://localhost:8080', hostname: 'localhost', search: '?cloud-host=127.0.0.1:8791', href: 'http://localhost:8080/' }, navigator: { userAgent: 'Chrome' }, localStorage: keys, sessionStorage: visit, WebSocket: Socket, addEventListener() {}, setInterval() {}, setTimeout: (f, ms) => { const t = setTimeout(f, ms); t.unref(); return t; }, clearTimeout, ...more };
   const classes = new Set(), document = { hidden: false, defaultView: window, modelContext, createElement: () => ({}), head: { append() {} }, body: { classList: { toggle: (c, on) => classes[on ? 'add' : 'delete'](c) } }, getElementById: node, addEventListener(t, f) { back[t] = f; } }; window.document = document;
   const was = globalThis.fetch; globalThis.fetch = async (url, o = {}) => { asked.push(url); const pair = url.endsWith('/pair'); return { status: web ? 200 : 404, json: async () => (web ? pair ? { key: 'KEY1' } : { web: true } : { error: 'not found' }), o }; };
   const media = { open: true, shut: false, shutOut() { events.push('shut'); if (shutSoon) this.shut = true; }, letGo() { events.push('let go'); }, wish: null };
@@ -65,6 +65,16 @@ test('issue 2784: another course loads the page anew in the same tab: it goes on
   let p = page(); t.after(p.end); await settle(); const turning = p.turn('webmcp-toggle'); await settle(); await p.consent(true); await turning; const { visit, keys } = p; p = page({ visit, keys }); await settle(); assert.equal(p.remote.control.on, true); assert.ok(p.tools.size > 50); assert.equal(p.events.includes('shut'), false, 'what the person agreed to since stays');
   p = page({ keys }); await settle(); assert.deepEqual([p.remote.control.on, p.tools.size], [false, 0]);
 });
+test('issue 2784: a closed tab opened again, a copied tab, the whole browser restored: both off, and to open them the person agrees again; Back in the same tab goes on, unless it was turned off in between', async t => {
+  const came = (type, from) => ({ performance: { getEntriesByType: () => [{ type }] }, navigation: { activation: { from } } });
+  for (const [type, from, on] of [['back_forward', null, false], ['back_forward', { url: 'http://localhost:8080/?course=training' }, true], ['reload', { url: 'http://localhost:8080/' }, true], ['navigate', null, true]]) {
+    const visit = memory(new Map([['yoga2.web-mcp.on', 'yes']])), p = page({ visit, more: came(type, from) }); t.after(p.end); await settle(); assert.deepEqual([p.remote.control.on, p.tools.size > 50], [on, on], `${type} ${from?.url}`); assert.equal(visit.kept.has('yoga2.web-mcp.on'), on);
+    const hosts = memory(new Map([['yoga2.web-line.on', 'yes']])), q = page({ visit: hosts, keys: memory(new Map([['yoga2.web-line.key', 'k']])), more: came(type, from) }); t.after(q.end); await settle(); assert.deepEqual([q.remote.cloud.on, q.sockets.length], [on, on ? 1 : 0], `the host's line, ${type}`); await q.turn('cloud-toggle', false);
+  }
+  // Kept whole by the browser and shown again, after the switch was turned off on the page in between.
+  const visit = memory(new Map([['yoga2.web-mcp.on', 'yes']])), p = page({ visit }); t.after(p.end); await settle(); p.hide(true); p.hide(false); assert.equal(p.remote.control.on, true, 'behind another tab for a moment');
+  p.hide(true); visit.kept.clear(); p.hide(false); assert.deepEqual([p.remote.control.on, p.tools.size], [false, 0]);
+});
 
 const lineOf = (more = {}) => { const sockets = [], timers = []; class Socket { constructor() { this.readyState = 1; this.sent = []; sockets.push(this); } send(x) { this.sent.push(JSON.parse(x)); } close() { this.closed = true; } } const parts = [], front = { away: false, on: part => parts.push(part) }, keys = memory(new Map([['yoga2.web-line.key', 'K']])), visit = memory(); let ms = 0;
   const line = createWebLine({ win: {}, handle: async () => ({ status: 200, body: '{}' }), agreed: AGREED, host: 'https://h.example', Socket, front, keys: () => keys, visit: () => visit, now: () => ms, setTimer: (f, wait) => { const x = { f, wait }; timers.push(x); return x; }, clearTimer: x => { const i = timers.indexOf(x); if (i >= 0) timers.splice(i, 1); }, ...more }); return { line, sockets, timers, front, keys, visit, tick: n => { ms += n; }, go: what => { front.away = what === 'away'; parts.forEach(x => x[what]()); }, says: v => sockets.at(-1).onmessage({ data: JSON.stringify(v) }) }; };
@@ -99,6 +109,6 @@ test('issue 2784: the icon on the web: no way yet, or one that cannot be used no
 });
 test('issue 2784: the consent and the web\'s own policy say for each way who gets what; an app sent to a store has none of it', async () => {
   const html = readFileSync('src/index.html', 'utf8'), asks = html.match(/<section id="ai-consent-web".*?<\/section>/s)[0], [webmcp, host] = [/class="of-webmcp">(.*?)<\/p>/, /class="of-host">(.*?)<\/p>/].map(r => r.exec(asks)[1]); for (const w of ['這個瀏覽器裡的 AI', '那個 AI 的公司', '擴充功能', '不經過我們的主機']) assert.ok(webmcp.includes(w), w); for (const w of ['開發者的主機', 'ngrok', '登入碼', '那個 AI 的公司', '主機不存，也不記']) assert.ok(host.includes(w), w);
-  const [zh, en] = readFileSync('privacy-web.html', 'utf8').split('<div class="en">'); for (const w of ['讓外部 AI 操作網頁', 'WebMCP', '經過主機', '外部 AI 正在看相機', '30 天', '例外有兩個']) assert.ok(zh.includes(w), w); for (const w of ['an outside AI works the page', 'WebMCP', 'Through the host', '外部 AI 正在看相機', '30 days', 'two exceptions']) assert.ok(en.includes(w), w); assert.doesNotMatch(readFileSync('privacy.html', 'utf8'), /WebMCP/);
+  const [zh, en] = readFileSync('privacy-web.html', 'utf8').split('<div class="en">'); for (const w of ['讓外部 AI 操作網頁', 'WebMCP', '經過主機', '外部 AI 正在看相機', '30 天', '例外有兩個']) assert.ok(zh.includes(w), w); for (const w of ['an outside AI works the page', 'WebMCP', 'Through the host', 'An outside AI is looking at the camera', '30 days', 'two exceptions']) assert.ok(en.includes(w), w); assert.doesNotMatch(readFileSync('privacy.html', 'utf8'), /WebMCP/);
   const { storePage } = await import('../scripts/store-page.mjs'), store = storePage(html); assert.doesNotMatch(store, /WebMCP|webmcp|開發者的主機（連線/);
 });

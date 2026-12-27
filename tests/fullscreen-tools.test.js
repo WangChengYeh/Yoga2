@@ -17,7 +17,8 @@ test('fullscreen: 退出全螢幕 heads the ⋯ menu, the controls sit in groups
  const h=harness();h.nodes.bones.value='user-settings';h.tools.setActive(true);
  const groups=h.panel.childNodes.filter(n=>n.className==='menu-group');
  assert.equal(h.panel.childNodes[0],h.nodes['fullscreen-toggle']);
- assert.deepEqual(groups.map(g=>g.childNodes[0].textContent),['教練與畫面','課程','相機','語音與 AI','效能','螢幕照與回報']); // 問教練 (#1585) has no parts in this page: no group
+ assert.deepEqual(groups.map(g=>g.childNodes[0].textContent),['語音與 AI','教練與畫面','課程','相機','效能','螢幕照與回報']); // 問教練 (#1585) has no parts in this page: no group
+ assert.deepEqual(GROUPS.map(g=>g[0]),['語音與 AI','問教練','教練與畫面','課程','相機','效能','螢幕照與回報']); // ChengYeh, 2026-12-27
  assert.ok(groups.every(g=>g.open===false));
  const inGroup=id=>groups.find(g=>g.childNodes[1].childNodes.includes(h.nodes[id]))?.childNodes[0].textContent;
  assert.deepEqual(['views','bones','coach-card','pack-card','media-startup','camera-options','guidance-control','local-ai-options','quality','performance-options','task-performance','report-problem','report-local-controls'].map(inGroup),

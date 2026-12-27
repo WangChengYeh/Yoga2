@@ -26,3 +26,16 @@ test('issue 2150: the boards over the houses keep their words in the town as it 
   const gates = createGates(), signs = []; gates.show(chapterMap(levelOrder(LEVELS, CHAPTERS), CHAPTERS[0].id, {}, { all: true })); gates.group.traverse(o => { if (o.name === 'Yoga2RoofBoard') signs.push(o.userData.sign); });
   assert.ok(signs.length > 5); for (const s of signs) assert.match(s ?? '', /\S/); assert.ok(signs.some(s => /第 1 關 瑜伽館/.test(s)), signs.join('、'));
 });
+
+test('issue 2844: the picture in words is English altogether when the app is: the signs of the levels, and how large she stands', async t => {
+  const { learn, trLines } = await import('../src/devices/language/index.js'), { books } = await import('../scripts/english-check.mjs');
+  learn(Object.assign({}, ...Object.values(await books()))); t.after(() => learn(null));
+  const names = ['瑜伽館', '沙灘排球', 'Cosplay 館', '建築公司', '寵物店', '哲學課堂', '機器人訓練館', '海洋生物館'], things = names.map((n, i) => ({ name: `牌子「第 ${i + 1} 關 ${n}」`, x: [-.6, 0, .6][i % 3], high: .1 }));
+  for (const [high, turn] of [[.05, 0], [.4, 40], [1.2, 90], [2, 180]]) { const said = trLines(screenWords({ place: '外面的小鎮。', coach: { name: 'Luna', on: true, x: 0, turn, high }, things })); assert.doesNotMatch(said, /[\u3400-\u9fff]/, said); }
+});
+
+test('issue 2844: what is asked below, and what can be chosen, in English', async t => {
+  const { learn, trLines } = await import('../src/devices/language/index.js'), { books } = await import('../scripts/english-check.mjs'); learn(Object.assign({}, ...await books())); t.after(() => learn(null));
+  const said = trLines(screenWords({ place: '哲學課堂。', question: { ask: '第二站：老人克法洛斯說，正義就是說實話、欠的要還。朋友借你一把刀，後來他發瘋了來要回去，你還嗎？', options: [{ number: 1, text: '還給他，欠的要還' }, { number: 2, text: 'Luna', why_not: '現在的教練' }] } }));
+  assert.doesNotMatch(said, /[\u3000-\u303f\u3400-\u9fff\uff00-\uffef]/, said); assert.match(said, /Options: 1 Return it/);
+});

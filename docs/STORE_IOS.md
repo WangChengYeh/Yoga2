@@ -57,58 +57,115 @@ ios/package.sh --store --own --team TEAMID    # 自己用的 TestFlight：多了
 - **支援網址**：<https://wangchengyeh.github.io/Yoga2/support.html>（聯絡信箱和常見問題，不需要 GitHub 帳號；#1574）
 - **行銷網址**：<https://wangchengyeh.github.io/Yoga2/>
 
-## 四、商店頁面的文字（草稿）
+## 四、商店頁面的文字：照著貼
 
-- **名稱**（30 字元內）：Yoga 3D City（人，2026-12-24：「Yoga 3D city」）
-- **副標**（30 字元內）：一個身心靈放鬆的地方
-- **宣傳文字**（170 字元內）：一座手機裡的 3D 小鎮。跟著 3D 教練練瑜伽，逛沙灘、健身房和夜市，每一關都有一段表演。
-- **關鍵字**（100 字元內，逗號分開）：瑜伽,伸展,教練,放鬆,姿勢,運動,居家,3D,健身,冥想,語音,yoga,stretch
-- **說明**：
+這次就送中文和英文兩種（人，2026-12-27：「兩家都送中英版」）。下面每一格都是定稿，按框框右上角的複製就能貼。App Store Connect 的長度上限在每一格的標題；`tests/store-texts.test.js` 會量，超過就不過。
 
-  Yoga 3D City：一個身心靈放鬆的地方。一座在手機裡的 3D 小鎮，3D 教練帶你逛關卡、練瑜伽。
+照這個順序做：
 
-  ・3D 教練示範每一個動作，可以轉視角、放大、放慢。
-  ・打開相機，App 在手機上看你的姿勢並提醒你調整。
-  ・用說的就能操作：「暫停」「慢一點」「下一個」。
-  ・手機上的 AI 回答課程問題，不需要帳號。
-  ・沒有廣告、沒有追蹤。
+1. 等 Agent 1 說版本定了，在 App Store Connect 選那一版的建置號碼（打包時印「for review」的那個，見二）。版號：Agent 1 定版後填在這裡。
+2. 主要語言是繁體中文：版本頁貼「中文頁」的宣傳文字、關鍵字、說明，放中文截圖；副標在左邊「App 資訊」。
+3. 右上角按語言名稱 → 「未在地化」裡的 **英文（美國）** 旁邊按 ＋。截圖會先帶中文的過來，要換成英文的五張；說明和關鍵字是空的，貼「英文頁」的宣傳文字、關鍵字、說明。
+4. 左邊「App 資訊」，右上角一樣切到英文（美國）：名稱、英文頁的副標、隱私權政策網址（<https://wangchengyeh.github.io/Yoga2/privacy.html>，同一頁有中英文）。
+5. 支援網址、行銷網址兩種語言填一樣的（見三）。
+6. 「App 審查資訊」的備註只有一份，貼「給審查人員的備註」。不用帳號，「需要登入」不要勾。
+7. 第一次上架沒有「此版本的新增內容」這一格；第二版起才要填。
+8. 看過一次，按「送交審查」。
 
-  有些手機用系統內建的 AI；其他手機要先下載約 2.6 GB 的模型：在「語音與 AI」按「允許下載 AI 模型」才下載。不用 AI 也能練習。
-  本 App 提供一般運動資訊，不是醫療建議。身體不適請停止並諮詢專業人員。
+名稱兩種語言都是 **Yoga 3D City**（人，2026-12-24：「Yoga 3D city」），30 字元內。
+App Store 會自己列出支援的語言：英文、繁體中文、簡體中文。簡體中文這一項是為了讓簡體中文的手機跳出來的權限詢問也是中文；App 裡的中文都是繁體字。
 
-- **給審查人員的備註**（英文）：
+### 中文頁（繁體中文）
 
-  No account is needed. The 3D town, the lessons, the shows, the camera's pose estimate and the AI all run on the device; the app downloads no code. Only two things are ever sent to us, each only when the person presses it: "Report a problem" (the diagnostics, which hold the body's joint positions of about the last two minutes when the camera was on, as numbers and never as images; a line the person writes and one screen picture of the app, never the camera) and "Report this answer" (one AI answer only, never what the person said; the first tap says it will be public, a second tap sends). Both go to the developer's server, which posts them as a public GitHub issue.
-  The person can import their own coach model (GLB) and course pack (JSON) from the device and export them; they stay on the device, are never sent to a server, and a course pack is data only (no code is run from it).
-  Tap the map button at the top right, then a building, to enter a level. The app asks for the camera and the microphone, with the system's own prompts, when it is first opened: comparing the person's pose with the coach's, and hands-free voice control from two metres away, are what the lessons are built on. Either can be refused; it then stays off with its button crossed out, the app does not ask again until the person taps that button, and every lesson still works. The camera is optional: it estimates the person's pose on the device, and no picture leaves it unless the person turns on "Let an AI operate the app" and agrees (below).
-  "讓 AI 操作" (Let an AI operate the app) is off by default. To see it: ⋯ menu → 語音與 AI → AI 模式 (AI mode) → choose "讓 Claude 或 ChatGPT 操作（MCP）"; the switch then appears below. The "AI" icon at the top right of the screen (crossed out while this is off) turns it on too, with the same consent screen first; while it is on, one tap on that icon turns it off at once. Each time it is turned on, either way, the app first says that all of its information, the camera image included, goes to the outside AI the person connects, and opens nothing until they agree. It then answers HTTPS requests from the same Wi-Fi only (with a certificate the phone makes itself), and only with the key shown there (GET /agent.md lists every command). It can take down and replace the coach model and the course packs that the person imported into this app, as the consent screen says; it reaches no other file on the phone. Turning the switch on shuts both the camera and the microphone first. After that each opens only when the person taps its own button and then agrees on a screen that says what the AI will receive; the AI cannot open either or bring up that screen, and each camera picture it takes is marked on the screen. It stops when the app leaves the screen. Nothing of it goes to our server.
-  Voice control uses iOS speech recognition (Traditional Chinese), on the device where the phone supports it; otherwise Apple's own speech service handles it, and we never receive the sound. The on-device AI uses Apple Intelligence where available; otherwise "Allow AI model download" under 語音與 AI (the ⋯ menu) downloads an open model (about 2.6 GB of data, no code); the app works without it.
+**副標**（30 字元內）
 
-### 英文版要補的（第二版才送，審查中的 0.20.117 不動）
+```text
+一個身心靈放鬆的地方
+```
 
-打包後 App Store 會自己列出 English、繁體中文、簡體中文（看 App 裡的 `lproj` 資料夾）。App Store Connect 要多一個英文（美國）的語言頁，由人按：
+**宣傳文字**（170 字元內）
 
-- **副標**：Slow down and stretch
-- **宣傳文字**：A 3D town on your phone. Practise yoga with a 3D coach and visit the beach, the gym and the night market. Every level has a show.
-- **關鍵字**：yoga,stretch,coach,3D,pose,relax,home,workout,mindful,voice,beginner,posture
-- **說明**：
+```text
+一座手機裡的 3D 小鎮。跟著 3D 教練練瑜伽，逛沙灘、健身房和夜市，有十關還有一段表演。中文和 English 都可以選。
+```
 
-  Yoga 3D City: a place to unwind, body and mind. A 3D town on your phone, where a 3D coach walks you through the levels and teaches you yoga.
+**關鍵字**（100 位元組內）
 
-  ・The 3D coach shows every pose. Turn the view, zoom in, slow it down.
-  ・Turn the camera on, and the app looks at your pose on the phone and helps you adjust.
-  ・Just say it: “pause”, “slow down”, “next pose”.
-  ・An AI on your phone answers questions about the class. No account needed.
-  ・No ads, no tracking.
+```text
+瑜伽,伸展,教練,放鬆,姿勢,運動,居家,健身,冥想,語音,yoga,stretch
+```
 
-  Some phones use the system’s built-in AI. Others first download a model of about 2.6 GB, only when you tap “Allow AI model download” under “Voice and AI”. You can practise without the AI.
-  This app gives general exercise information, not medical advice. If you feel unwell, stop and ask a professional.
+**說明**（4000 字元內）
 
-- **截圖**：五張要用英文重拍（同一個腳本，App 先在選單選 English）。
-- **給審查人員的備註**：語音那句改成「in English or Traditional Chinese, whichever the person chose in the ⋯ menu」；App 是英文時，備註裡的中文按鈕名改寫英文名（Voice and AI、AI mode、Let Claude or ChatGPT operate it (MCP)）。
-- **隱私表單**：不用改，收集的資料一樣。隱私權政策和支援頁本來就有英文。
+```text
+Yoga 3D City：一個身心靈放鬆的地方。一座在手機裡的 3D 小鎮，3D 教練帶你逛關卡、練瑜伽。
+
+・3D 教練示範每一個動作，可以轉視角、放大、放慢。
+・打開相機，App 在手機上看你的姿勢並提醒你調整。
+・用說的就能操作：「暫停」「慢一點」「下一個動作」。
+・手機上的 AI 回答課程問題，不需要帳號。
+・中文和 English 都可以選：在 ⋯ 選單最上面換，教練說的話、口令和 AI 一起換。
+・沒有廣告、沒有追蹤。
+
+有些手機用系統內建的 AI；其他手機要先下載約 2.6 GB 的模型：在「語音與 AI」按「允許下載 AI 模型」才下載。不用 AI 也能練習。
+相機畫面和 AI 對話在你的手機上處理，不上傳。例外都要你自己做：「讓 AI 操作」預設關著，打開並同意後，相機畫面、你說的話和姿勢會給你連上的 AI；按「回報這句」，只送出 AI 的那一句回答。
+本 App 提供一般運動資訊，不是醫療建議。身體不適請停止並諮詢專業人員。
+```
+
+### 英文頁（英文，美國）
+
+**副標**（30 字元內）
+
+```text
+Unwind, body and mind
+```
+
+**宣傳文字**（170 字元內）
+
+```text
+A 3D town on your phone. Do yoga with a 3D coach and visit the beach, the gym and the night market. Ten of the levels have a show. In English or Chinese.
+```
+
+**關鍵字**（100 位元組內）
+
+```text
+stretch,coach,pose,relax,home,workout,mindful,voice,beginner,posture,fitness,balance,flexibility
+```
+
+**說明**（4000 字元內）
+
+```text
+Yoga 3D City: a place to unwind, body and mind. A 3D town on your phone, where a 3D coach walks you through the levels and teaches you yoga.
+
+• The 3D coach shows you every pose. Turn the view, zoom in, slow it down.
+• Turn on the camera, and the app looks at your pose on your phone and helps you adjust.
+• Just say it: “pause”, “slow down”, “next pose”.
+• An AI on your phone answers questions about the class. No account needed.
+• Choose English or 中文 at the top of the ⋯ menu. What the coach says, what you say and the AI all change with it.
+• No ads, no tracking.
+
+Some phones use the AI built into the system. Others first download a model of about 2.6 GB, and only after you tap “Allow AI model download” under “Voice and AI”. You can practice without the AI.
+The camera picture and your chat with the AI are handled on your phone and not uploaded. The exceptions are your own doing: “Let an AI operate the app” is off by default, and once you turn it on and agree, the camera picture, what you say and your poses go to the AI you connect; and “Report this answer” sends only that one answer of the AI.
+This app gives general exercise information, not medical advice. If you feel unwell, stop and ask a professional.
+```
+
+### 給審查人員的備註
+
+App 是英文時，按鈕的名字就是下面寫的這些。
+
+**備註**（4000 位元組內）
+
+```text
+The app is in English and Traditional Chinese. On a phone set to English it starts in English; "中文 / English" at the top of the ⋯ menu changes everything: the screen, the coach's voice, the voice commands and the AI's answers.
+No account is needed. The 3D town, the lessons, the shows, the camera's pose estimate and the AI all run on the device; the app downloads no code. Only two things are ever sent to us, each only when the person presses it: "Report a problem" (the diagnostics, which hold the body's joint positions of about the last two minutes when the camera was on, as numbers and never as images; a line the person writes and one screen picture of the app, never the camera) and "Report this answer" (one AI answer only, never what the person said; the first tap says it will be public, a second tap sends). Both go to the developer's server, which posts them as a public GitHub issue.
+The person can import their own coach model (GLB) and course pack (JSON) from the device and export them; they stay on the device, are never sent to a server, and a course pack is data only (no code is run from it).
+Tap the map button at the top right, then a building, to enter a level. The app asks for the camera and the microphone, with the system's own prompts, when it is first opened: comparing the person's pose with the coach's, and hands-free voice control from two meters away, are what the lessons are built on. Either can be refused; it then stays off with its button crossed out, the app does not ask again until the person taps that button, and every lesson still works. No camera picture leaves the device unless the person turns on "Let an AI operate the app" and agrees (below).
+"Let an AI operate the app" is off by default. To see it: ⋯ menu → Voice and AI → AI mode → "Let Claude or ChatGPT operate it (MCP)"; the switch then appears below. The "AI" icon at the top right of the screen (crossed out while this is off) turns it on too, with the same consent screen first; while it is on, one tap on that icon turns it off. Each time, the app first says that all of its information, the camera image included, goes to the outside AI the person connects, and opens nothing until they agree. It then answers HTTPS requests from the same Wi-Fi only, and only with the key shown there. It can take down and replace the coach model and the course packs that the person imported into this app; it reaches no other file on the phone. Turning it on shuts the camera and the microphone. After that each opens only when the person taps its own button and agrees on a screen that says what the AI will receive; the AI cannot open either, and each camera picture it takes is marked on the screen. It stops when the app leaves the screen. Nothing of it goes to our server.
+Voice control uses iOS speech recognition, in English or Traditional Chinese as chosen, on the device where the phone supports it; otherwise Apple's own speech service handles it, and we never receive the sound. The on-device AI uses Apple Intelligence where available; otherwise "Allow AI model download" under Voice and AI downloads an open model (about 2.6 GB of data, no code); the app works without it.
+```
 
 ## 五、截圖
 
 App Store 的 iPhone 欄要 1206×2622（或 1179×2556），PNG；JPG 會被說「副檔名無效」。5 張，在 `store/ios/screenshots/`（這裡放 JPG，上傳時轉 PNG）：瑜伽館上課、小鎮地圖、沙灘排球、健身房、海洋生物館。
 0.20.116 的 iPhone App（iPhone 15 Pro 模擬器，1179×2556，2026-12-27）拍的，送審用的 Luna 8abc614f（#2739）；全新安裝，用手指點著走，麥克風和相機關著，按鈕上沒有驚嘆號，「AI」圖示畫斜線（外部 AI 關著），狀態列 9:41（#1573）。教練外觀或介面改了要重拍。
+英文頁另外要五張英文的（App 先在選單選 English，同樣的畫面、同樣的規格）：Agent 1 拍，放 `store/ios/screenshots/en/`，先給 ChengYeh 看。
