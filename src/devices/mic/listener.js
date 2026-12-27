@@ -3,8 +3,10 @@
 // counters; issue 657). What is heard is tested here for noise, for the coach's own echo (ports.echo) and for a
 // still mouth, and only then given to the conversation through its ports: interruptForInput, acceptText,
 // resumeAfterNothing, speak (「我沒有聽清楚」), emit; what the coach is saying it reads from ports too.
+/** This phone, computer or browser cannot hear the app's language (issue 2871): no permission would help. In English the Chinese may still be heard. */
+export function noLanguage(win=globalThis.window){const here=!appOf(win)?'這個瀏覽器':onComputer(win)?'這台電腦':'這支手機';return english()?`${here}聽不懂英文，請用按鈕或打字。要用說的，可以在 ⋯ 選單最上面選中文。`:`${here}聽不懂中文，請用按鈕或打字。`;}
 export function recognitionMessage(code) {
-  return ({ 'not-allowed':`未取得麥克風權限。${whereToAllow('麥克風')}，或用 ⋯ 選單裡「問教練」的按鈕和打字。`, 'service-not-allowed':whereToAllowSpeech()?`語音辨識沒有打開。${whereToAllowSpeech()}，或用 ⋯ 選單裡「問教練」的按鈕和打字。`:'語音服務沒有被允許，請用 ⋯ 選單裡「問教練」的按鈕。', network:'語音服務連線失敗，請重試或用 ⋯ 選單裡「問教練」的按鈕。', 'audio-capture':'找不到可用麥克風，請確認其他 App 沒有占用。', 'language-not-supported':'這個瀏覽器暫不支援中文辨識，請用 ⋯ 選單裡「問教練」的按鈕。' })[code] || '語音聆聽已停止，請再按一次開啟，或用 ⋯ 選單裡「問教練」的按鈕。';
+  return ({ 'not-allowed':`未取得麥克風權限。${whereToAllow('麥克風')}，或用 ⋯ 選單裡「問教練」的按鈕和打字。`, 'service-not-allowed':whereToAllowSpeech()?`語音辨識沒有打開。${whereToAllowSpeech()}，或用 ⋯ 選單裡「問教練」的按鈕和打字。`:'語音服務沒有被允許，請用 ⋯ 選單裡「問教練」的按鈕。', network:'語音服務連線失敗，請重試或用 ⋯ 選單裡「問教練」的按鈕。', 'audio-capture':'找不到可用麥克風，請確認其他 App 沒有占用。', 'language-not-supported':noLanguage() })[code] || '語音聆聽已停止，請再按一次開啟，或用 ⋯ 選單裡「問教練」的按鈕。';
 }
 
 // Recognised "speech" that is only noise: hums and fillers (嗯嗯啊啊), one sound repeated
@@ -33,6 +35,7 @@ import { FINAL_LAG } from './echo.js?v=0.20.129';
 import { english, isChinese } from '../language/index.js?v=0.20.129';
 import { mayHear } from './rules.js?v=0.20.129';
 import { whereToAllow, whereToAllowSpeech } from '../platform/permission-help.js?v=0.20.129';
+import { appOf, onComputer } from '../platform/index.js?v=0.20.129';
 
 /** The recogniser is asked again this long after it ended. One that ends within QUICK of its start with nothing heard, several times in a row
  *  (a phone whose browser ends it at once: 71 starts in 10 s, for ever, issue 1972), is asked less and less often, up to SLOWEST. listen()
