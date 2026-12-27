@@ -36,7 +36,7 @@ test('issue 2846: 「讓 AI 操作」 has one English name, on the screen, in wh
   for (const f of said) { const text = read(f); assert.match(text, /Let an AI operate the app/, f); assert.doesNotMatch(text, /AI (?:in the cloud |in this browser )?controls? (?:the|this) (?:app|page)|can control the (?:app|page)/, f); }
 });
 
-test('issue 2854: every app tells the page its device\'s languages before the page\'s first script; on iPhone and Mac the one its permission questions are in', () => {
+test('issue 2856: every app tells the page its device\'s languages before the page\'s first script; on iPhone and Mac the one its permission questions are in', () => {
   assert.match(read('mac/Yoga2/AppGuard.swift'), /var languagesScript: String \{ "window\.__yoga2Languages=\['\\\(inEnglish\("en", "zh"\)\)'\];" \}/);
   for (const f of ['ios/Yoga2/PracticeView.swift', 'mac/Yoga2/main.swift']) { assert.match(read(f), /let flags = .*languagesScript/, f); assert.match(read(f), /WKUserScript\(source: flags [^)]*\)?.*injectionTime: \.atDocumentStart/, f); }
   assert.match(read('windows/Yoga2/MainForm.cs'), /window\.__yoga2Languages=\{JsonSerializer\.Serialize\(global::Windows\.System\.UserProfile\.GlobalizationPreferences\.Languages\)\}/);
