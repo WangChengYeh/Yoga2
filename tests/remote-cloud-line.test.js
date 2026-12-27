@@ -98,3 +98,8 @@ test('issue 2808: one scan: Android holds what the relay asks by the same rules 
   assert.equal(link.split('"allow"').length, 2, 'one place alone says yes'); assert.match(link, /one\.numbers\(\)\.contains\(Integer\.valueOf\(parts\[1\]\)\)\) \{ asks\.remove\(one\); send\(say\("do", "allow"/, 'and only with a number that was shown');
   for (const words of ['好了，回到登入頁就行。', '數字不對，在登入頁再按一次。']) for (const app of [link, iphone]) assert.ok(app.includes(words), words);
 });
+test('issue 2808: the sign-in question: the numbers and 「不是我」 stay in sight without scrolling, upright and sideways, and the row of a hidden button covers nothing', () => {
+  const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
+  assert.match(css, /\.signin-ask>\.ai-consent-actions:has\(>\[hidden\]\)\{display:none\}/); assert.match(css, /@media not all and \(orientation:landscape\) and \(max-height:480px\)\{\.signin-ask-numbers\{position:sticky;/);
+  assert.match(css, /@media \(orientation:landscape\) and \(max-height:480px\)\{\.signin-ask\{[^@]*display:grid[^@]*>:is\(p:last-of-type,div\)\{grid-area:1\/2\/5\/3;position:sticky[^@]*>div\.signin-ask-numbers\{top:3rem;margin-top:3rem\}[^@]*>div\.ai-consent-actions\{top:7\.75rem;margin-top:7\.75rem/);
+});
