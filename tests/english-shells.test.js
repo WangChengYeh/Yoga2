@@ -10,7 +10,7 @@ test('issue 2835: everything iOS and macOS ask with has its English, and an app 
   const project = read('ios/Yoga2.xcodeproj/project.pbxproj'), asked = { ios: Object.fromEntries([...project.matchAll(/INFOPLIST_KEY_(NS\w+UsageDescription) = "([^"]+)";/g)].map(m => [m[1], m[2]])), mac: Object.fromEntries([...read('mac/Info.plist').matchAll(/<key>(NS\w+UsageDescription)<\/key><string>([^<]+)</g)].map(m => [m[1], m[2]])) };
   for (const [app, folder] of [['ios', 'ios/Yoga2'], ['mac', 'mac']]) {
     const en = strings(`${folder}/en.lproj/InfoPlist.strings`); assert.ok(Object.keys(asked[app]).length >= 4, app); assert.deepEqual(Object.keys(en).sort(), Object.keys(asked[app]).sort(), app);
-    for (const [key, zh] of Object.entries(asked[app])) { assert.ok(!HAN.test(en[key]), en[key]); if (/同意後/.test(zh)) assert.match(en[key], /only after you turn on “Let an AI control the app” yourself and agree/, `${app} ${key}`); if (/手機上處理|Mac 上處理/.test(zh)) assert.match(en[key], /processed on (?:your phone|this Mac)/); }
+    for (const [key, zh] of Object.entries(asked[app])) { assert.ok(!HAN.test(en[key]), en[key]); if (/同意後/.test(zh)) assert.match(en[key], /only after you turn on “Let an AI operate the app” yourself and agree/, `${app} ${key}`); if (/手機上處理|Mac 上處理/.test(zh)) assert.match(en[key], /processed on (?:your phone|this Mac)/); }
     for (const zh of ['zh-Hant', 'zh-Hans']) assert.deepEqual(Object.keys(strings(`${folder}/${zh}.lproj/InfoPlist.strings`)), ['CFBundleDisplayName'], 'the Chinese is the one in Info.plist, written once');
   }
   assert.match(project, /developmentRegion = en;/); for (const l of ['en', '"zh-Hant"', '"zh-Hans"']) assert.match(project, new RegExp(`knownRegions = \\([^)]*\\n\\s*${l},`)); assert.equal(project.match(/InfoPlist\.strings in Resources \*\//g).length, 2);
@@ -29,4 +29,9 @@ test('issue 2835: the apps speak and listen in the page\'s language: no Chinese 
   const tts = read('android/app/src/main/java/io/github/wangchengyeh/yoga2/TtsBridge.java'), speech = read('android/app/src/main/java/io/github/wangchengyeh/yoga2/SpeechBridge.java');
   assert.match(tts, /setLanguage\(new Locale\(said\.getLanguage\(\)\)\)/); assert.match(speech, /lang\.startsWith\("zh"\) && LocalSpeech\.available/); assert.match(speech, /!lang\.equals\(this\.lang\)\) onDeviceUnsupported = false/);
   assert.match(read('android/app/src/main/assets/llm-shim.js'), /lang === 'en' \? \{ english: true \}/); assert.match(read('mac/Yoga2/SystemLLM.swift'), /english \? "en_US" : "zh_TW"/); assert.match(read('mac/Yoga2/NativeLLM.swift'), /SystemLLM\.english = msg\["english"\] as\? Bool == true/);
+});
+
+test('issue 2846: 「讓 AI 操作」 has one English name, on the screen, in what the phone asks and in the privacy policy (RULES 23)', () => {
+  const said = ['src/devices/language/en/page.js', 'src/devices/language/en/devices.js', 'src/devices/language/en/remote.js', 'ios/Yoga2/en.lproj/InfoPlist.strings', 'mac/en.lproj/InfoPlist.strings', 'windows/Yoga2/MainForm.cs', 'privacy.html', 'support.html', 'docs/STORE_IOS.md', 'docs/STORE_ANDROID.md'];
+  for (const f of said) { const text = read(f); assert.match(text, /Let an AI operate the app/, f); assert.doesNotMatch(text, /AI (?:in the cloud |in this browser )?controls? (?:the|this) (?:app|page)/, f); }
 });

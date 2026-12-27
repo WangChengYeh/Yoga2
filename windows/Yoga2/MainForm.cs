@@ -136,8 +136,8 @@ public sealed class MainForm : Form
                     Caption = "Yoga 3D City", AllowCancel = true, Buttons = { allow, refuse }, DefaultButton = refuse,
                     Heading = camera ? Say("Let Yoga 3D City use the camera?", "要讓 Yoga 3D City 使用相機嗎？") : Say("Let Yoga 3D City use the microphone?", "要讓 Yoga 3D City 使用麥克風嗎？"),
                     Text = camera
-                        ? Say("It watches your pose with the camera and gives you hints. The picture is processed on this computer. It goes to an AI you connect only after you turn on “Let an AI control the app” yourself and agree.", "用相機看你的姿勢、給提示；畫面在這台電腦上處理。只有你自己打開「讓 AI 操作」並同意後，才會給你連上的 AI。")
-                        : Say("It listens with the microphone, so you can control it by voice from across the room. Windows speech recognition turns the sound into text. The recognized words go to an AI you connect only after you turn on “Let an AI control the app” yourself and agree.", "用麥克風聽你說話，讓你站在遠處用說的操作；聲音由 Windows 的語音辨識轉成文字。只有你自己打開「讓 AI 操作」並同意後，辨識出來的字才會給你連上的 AI。"),
+                        ? Say("It watches your pose with the camera and gives you hints. The picture is processed on this computer. It goes to an AI you connect only after you turn on “Let an AI operate the app” yourself and agree.", "用相機看你的姿勢、給提示；畫面在這台電腦上處理。只有你自己打開「讓 AI 操作」並同意後，才會給你連上的 AI。")
+                        : Say("It listens with the microphone, so you can control it by voice from across the room. Windows speech recognition turns the sound into text. The recognized words go to an AI you connect only after you turn on “Let an AI operate the app” yourself and agree.", "用麥克風聽你說話，讓你站在遠處用說的操作；聲音由 Windows 的語音辨識轉成文字。只有你自己打開「讓 AI 操作」並同意後，辨識出來的字才會給你連上的 AI。"),
                     Footnote = new TaskDialogFootnote(Say("You can take classes without it. To change this later, press the camera or microphone button at the top of the screen.", "不允許也能上課。之後要改，按畫面上方的相機或麥克風按鈕。")),
                 };
                 said.SetResult(TaskDialog.ShowDialog(this, page) == allow);
