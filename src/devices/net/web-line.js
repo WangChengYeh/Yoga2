@@ -4,9 +4,9 @@
 //   → { offered, way, ways, on, can, cannot, paired, up, url, ais, problem, leaving, code, lasts }     can: false where no relay takes this page; cannot: why, in plain words
 // The relay hears nothing before the person agreed. On: only as long as this tab is open, and only while it is in front. The key is in this browser's storage, where another
 // page of the same address could read it: it opens this line and nothing else, ends after 90 days unused, and 「全部登出、換 key」 or 「刪掉這個連線」 ends it at once.
-import { frontOf } from '../display/front.js?v=0.20.132';
-import { tr } from '../language/index.js?v=0.20.132';
-import { tabSwitch } from '../platform/tab-visit.js?v=0.20.132';
+import { frontOf } from '../display/front.js?v=0.20.133';
+import { tr } from '../language/index.js?v=0.20.133';
+import { tabSwitch } from '../platform/tab-visit.js?v=0.20.133';
 
 const SITE = 'https://wangchengyeh.github.io', RELAY = 'https://relay.yoga3dcity.workers.dev'; // as in CloudLink.swift: the key goes to no address read from a file
 const KEY = 'yoga2.web-relay.key', OLD = 'yoga2.web-line.key' /* the developer's own host's, till 2026-12-27 */, ON = 'yoga2.web-line.on', MOST = 64 << 10, TOGETHER = 8, STILL = 25000, SILENT = 60000, PATIENCE = 10000, WAITS = [1, 2, 5, 10, 30], ANSWER = 12000;

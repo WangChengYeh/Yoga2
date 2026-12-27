@@ -2,31 +2,31 @@
 // (devices/platform/remote-switch.js), the commands (remote-commands.js) and the answers (remote-http.js). Loaded only in an app that has the
 // server. The native side calls window.__yoga2Remote.handle(request); an app whose WebView cannot wait for a promise (Android, Windows) calls
 // handleFor(id, request) and gets it back by its number (remote-switch.js giveAnswer).
-import { createRemoteSpeech } from './remote-speech.js?v=0.20.132';
-import { townMap } from '../coach/roam/town-map.js?v=0.20.132';
-import { createAskPerson } from '../devices/platform/ask-person.js?v=0.20.132';
-import { createRemoteThings } from './remote-things.js?v=0.20.132';
-import { COURSE, COURSES, ALL_LESSONS, COURSE_DURATION, LESSONS, courseFrame, courseOf, courseURL } from '../coach/lesson/course.js?v=0.20.132';
-import { el } from '../devices/display/dom.js?v=0.20.132';
-import { ofDevice, ofWeb, onComputer } from '../devices/platform/index.js?v=0.20.132';
-import { setupRemoteSwitch, giveAnswer, takeLater, remoteNative, LEFT_ON, SHUT } from '../devices/platform/remote-switch.js?v=0.20.132';
-import { CALL_NO } from '../devices/platform/sound-session.js?v=0.20.132';
-import { setupCloudSwitch } from '../devices/platform/cloud-switch.js?v=0.20.132';
-import { createWebLine } from '../devices/net/web-line.js?v=0.20.132';
-import { setupWebMcpSwitch } from '../devices/platform/web-mcp.js?v=0.20.132';
-import { askConsent, AGREED } from '../devices/platform/ai-consent.js?v=0.20.132';
-import { createRemoteCommands } from './remote-commands.js?v=0.20.132';
-import { createPages, createRemoteDiary } from './remote-diary.js?v=0.20.132';
-import { createRemoteCoach } from './remote-coach.js?v=0.20.132';
-import { createRemoteEvents } from './remote-events.js?v=0.20.132';
-import { createRemoteHttp, onlySetsUp } from './remote-http.js?v=0.20.132';
-import { createRemoteMenu } from './remote-menu.js?v=0.20.132';
-import { barWords } from '../devices/bars/index.js?v=0.20.132';
-import { screenWords, thingsOn, whereOn } from './screen-words.js?v=0.20.132';
-import { createRemoteBody } from './remote-body.js?v=0.20.132';
-import { createRemotePacks } from './remote-packs.js?v=0.20.132';
-import { setupAIButton } from '../devices/platform/ai-button.js?v=0.20.132';
-import { setupAIMode } from './ai-mode.js?v=0.20.132';
+import { createRemoteSpeech } from './remote-speech.js?v=0.20.133';
+import { townMap } from '../coach/roam/town-map.js?v=0.20.133';
+import { createAskPerson } from '../devices/platform/ask-person.js?v=0.20.133';
+import { createRemoteThings } from './remote-things.js?v=0.20.133';
+import { COURSE, COURSES, ALL_LESSONS, COURSE_DURATION, LESSONS, courseFrame, courseOf, courseURL } from '../coach/lesson/course.js?v=0.20.133';
+import { el } from '../devices/display/dom.js?v=0.20.133';
+import { ofDevice, ofWeb, onComputer } from '../devices/platform/index.js?v=0.20.133';
+import { setupRemoteSwitch, giveAnswer, takeLater, remoteNative, LEFT_ON, SHUT } from '../devices/platform/remote-switch.js?v=0.20.133';
+import { CALL_NO } from '../devices/platform/sound-session.js?v=0.20.133';
+import { setupCloudSwitch } from '../devices/platform/cloud-switch.js?v=0.20.133';
+import { createWebLine } from '../devices/net/web-line.js?v=0.20.133';
+import { setupWebMcpSwitch } from '../devices/platform/web-mcp.js?v=0.20.133';
+import { askConsent, AGREED } from '../devices/platform/ai-consent.js?v=0.20.133';
+import { createRemoteCommands } from './remote-commands.js?v=0.20.133';
+import { createPages, createRemoteDiary } from './remote-diary.js?v=0.20.133';
+import { createRemoteCoach } from './remote-coach.js?v=0.20.133';
+import { createRemoteEvents } from './remote-events.js?v=0.20.133';
+import { createRemoteHttp, onlySetsUp } from './remote-http.js?v=0.20.133';
+import { createRemoteMenu } from './remote-menu.js?v=0.20.133';
+import { barWords } from '../devices/bars/index.js?v=0.20.133';
+import { screenWords, thingsOn, whereOn } from './screen-words.js?v=0.20.133';
+import { createRemoteBody } from './remote-body.js?v=0.20.133';
+import { createRemotePacks } from './remote-packs.js?v=0.20.133';
+import { setupAIButton } from '../devices/platform/ai-button.js?v=0.20.133';
+import { setupAIMode } from './ai-mode.js?v=0.20.133';
 
 const CONNECTED = 60000 /* an AI that asked something so lately is shown as here */, IDLE = 10 * 60000, LOOK = 2000, SHOWN = 6000, TOLD = 12000, STAYS = 3 * 60000, BEFORE = 'yoga2.remote.before', HERE = 'yoga2.remote.here', OLD_MODE = 'yoga2.mac.ai.agreed-2'; // an AI that asks nothing for so long is gone; between two poses kept; how long the mark stays, and the line how to stop her; how long the screen stays on after the AI last did something
 const BEHIND = '#e6efe4', // the hall's 3D has no background of its own: the page's colour behind it, not a JPEG's black
