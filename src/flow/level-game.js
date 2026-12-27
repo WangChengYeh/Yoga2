@@ -1,9 +1,9 @@
 // 流程層・關卡 (docs/MODULES.md): a show that asks (show-kit/play.js), played on the screen: the question, the person's
 // choice, the act, the yoga lesson in the middle and back, the ending. It owns where the game is; the rules are
 // show-kit/play-rules.js, the acting is the show's, the drawing is level-panel.js's and devices/bars'.
-import { english, isChinese, tr } from '../devices/language/index.js?v=0.20.132';
-import { named } from '../show-kit/name.js?v=0.20.132';
-import { begin, choose, choicesOf, scoreOf, badgesOf, restOf, warningOf } from '../show-kit/play-rules.js?v=0.20.132';
+import { english, isChinese, tr } from '../devices/language/index.js?v=0.20.133';
+import { named } from '../show-kit/name.js?v=0.20.133';
+import { begin, choose, choicesOf, scoreOf, badgesOf, restOf, warningOf } from '../show-kit/play-rules.js?v=0.20.133';
 
 // { level id: [endings seen] } and { level id: [badges won] }, on this device.
 const KEY = 'yoga2.endings.v1', BADGES = 'yoga2.badges.v1';
