@@ -51,3 +51,13 @@ test('issue 2808: a relay of one\'s own in the menu: the address and code typed 
 test('issue 2808: the Mac app is built from the same file and has none of it: no UIKit before the other half begins', () => {
   const link = readFileSync(new URL('../ios/Yoga2/CloudLink.swift', import.meta.url), 'utf8'), [mac, phone] = link.split('\n#else\nimport UIKit'); assert.match(mac, /^#if os\(macOS\)\nimport WebKit\n/); assert.doesNotMatch(mac, /UIKit|ngrok|workers\.dev|URLSession/); assert.ok(phone.endsWith('\n#endif\n')); assert.match(readFileSync(new URL('../mac/build.sh', import.meta.url), 'utf8'), /CloudLink\.swift/);
 });
+test('issue 2898: 「刪掉這個連線」: the phone keeps its key till the relay says that all is gone, off or not; the menu says that it is under way, and when it was not done', async () => {
+  const link = readFileSync(new URL('../ios/Yoga2/CloudLink.swift', import.meta.url), 'utf8'), forget = link.slice(link.indexOf('    private func forget() {'), link.indexOf('    private func dropKey()'));
+  assert.doesNotMatch(forget.slice(0, forget.indexOf('private func notForgotten')).replace(/guard key\.current != nil else \{[^\n]*/, ''), /key\.forget|dropKey/, 'not on the press'); assert.match(forget, /if up \{ tellToForget\(\) \} else \{[^}]*call\(\) \}/); assert.match(link, /guard on \|\| leaving, let key = key\.current/);
+  assert.match(link, /if leaving, !toldToForget \{ tellToForget\(\) \}/); assert.match(link, /let asked = leaving; forgotten\(\); hangUp\(\)/); assert.match(link, /guard !leaving else \{ return no\(/, 'an AI does nothing more meanwhile');
+  const els = {}, node = id => (els[id] ??= { hidden: true, textContent: '', dataset: {}, on: {}, addEventListener(t, f) { this.on[t] = f; } }), turn = () => new Promise(r => setTimeout(r)); let heard, state = { offered: true, way: 'relay', ways: ['relay', 'own'], on: true, paired: true, up: false, ais: [], url: '' };
+  setupCloudSwitch({ document: { getElementById: node, body: { classList: { toggle() {} } } }, win: { addEventListener() {} }, heard: f => { heard = f; }, ask: async what => (what === 'cloud-forget' ? state = { ...state, leaving: true } : state) });
+  await turn(); node('cloud-forget').on.click(); node('cloud-forget').on.click(); await turn(); assert.equal(node('cloud-status').textContent, '正在刪掉…'); assert.equal(node('cloud-forget').disabled, true);
+  state = { ...state, leaving: false, problem: '還沒刪掉：連不到中轉站。' }; heard(); await turn(); assert.match(node('cloud-status').textContent, /還沒刪掉/); assert.equal(node('cloud-forget').disabled, false);
+});
+

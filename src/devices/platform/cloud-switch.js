@@ -12,11 +12,11 @@ const WAYS = ['relay', 'own', 'host'];
 export function setupCloudSwitch({ document, win = document.defaultView, ask = remoteNative(win), consent = askConsent, before = async () => true, copy = copyText, begin = 'cloud-look', heard = f => win?.addEventListener?.('app-cloud', f), onState = () => {}, onRuntime = () => {}, setTimer = (f, ms) => setTimeout(f, ms), clearTimer = id => clearTimeout(id) }) {
   const card = el(document, 'cloud-control'); if (!card || !ask) return null;
   const $ = id => el(document, id); let now = {}, asked = false, sure = false, going = false, timer = null, watching = () => {};
-  const words = () => (!now.on && now.cannot) || now.problem || (!now.on ? now.can === null ? '關著。正在問主機能不能用…' : '關著。' : !now.paired ? relay() ? '正在連中轉站…' : own() ? '還沒連上電腦。' : '還沒配對。' : !now.up ? relays() ? '正在連中轉站…' : '正在連主機…' : now.ais?.length ? `連著。${now.ais.join('、')} 登入過，可以操作 App。` : '連著。還沒有 AI 登入。');
+  const words = () => (now.leaving && '正在刪掉…') || (!now.on && now.cannot) || now.problem || (!now.on ? now.can === null ? '關著。正在問主機能不能用…' : '關著。' : !now.paired ? relay() ? '正在連中轉站…' : own() ? '還沒連上電腦。' : '還沒配對。' : !now.up ? relays() ? '正在連中轉站…' : '正在連主機…' : now.ais?.length ? `連著。${now.ais.join('、')} 登入過，可以操作 App。` : '連著。還沒有 AI 登入。');
   const relay = () => now.way === 'relay', own = () => now.way === 'own', relays = () => relay() || own(), hide = (id, is) => { const e = $(id); if (e) e.hidden = is; }; // an app from a store has no part of the owner's host (scripts/store-page.mjs)
   const show = () => {
     const ways = now.ways || []; hide('cloud-ways', ways.length < 2); for (const w of WAYS) { const r = $(`cloud-way-${w}`); if (r) r.checked = now.way === w; }
-    $('cloud-forget').hidden = !relays() || own() && !now.paired; hide('cloud-own', !own() || Boolean(now.paired)); $('cloud-forget').textContent = going ? '確定？再按一次' : '刪掉這個連線';
+    $('cloud-forget').hidden = !relays() || own() && !now.paired; hide('cloud-own', !own() || Boolean(now.paired)); $('cloud-forget').disabled = Boolean(now.leaving); $('cloud-forget').textContent = going ? '確定？再按一次' : '刪掉這個連線';
     card.hidden = !now.offered; $('cloud-details').hidden = !now.on;
     $('cloud-status').textContent = words(); hide('cloud-pairing', Boolean(now.paired) || relays()); $('cloud-paired').hidden = !now.paired; $('cloud-code').disabled = !now.up;
     // A whole address or none: never an empty one to copy (「這個沒辦法連」, 2026-12-25).

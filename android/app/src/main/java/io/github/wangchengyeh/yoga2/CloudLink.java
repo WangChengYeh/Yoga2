@@ -68,6 +68,8 @@ final class CloudLink {
     private final ScheduledExecutorService clock = Executors.newSingleThreadScheduledExecutor(work -> { Thread t = new Thread(work, "yoga2-cloud"); t.setDaemon(true); return t; });
     // All under this object's lock.
     private Way way; private HostLine line; private boolean front, up, enrolling; private int tries, numbers; private ScheduledFuture<?> again;
+    /** 「刪掉這個連線」 is under way: this phone keeps its key till the relay says that all is gone (#2898). undeleted: it did not say so. */
+    private boolean leaving, toldToForget, undeleted; private ScheduledFuture<?> patience;
     private String problem, code, odd, url = ""; private long codeUntil; private JSONArray ais = new JSONArray();
     private final Map<Integer, Question> questions = new HashMap<>();
     /** What was asked by its name at the relay, the last of them: the same one is never done twice. The relay's clock when it said it, and this phone's then (which nobody sets). */
@@ -86,10 +88,10 @@ final class CloudLink {
     synchronized String ask(String what, String typed, int number) {
         if (!way.offered) return "{\"offered\":false}";
         switch (what) {
-            case "cloud-on": if (RemoteGuard.AGREED.equals(typed) && write(way.wish, "")) { problem = null; tries = 0; open(); } break;
+            case "cloud-on": if (RemoteGuard.AGREED.equals(typed) && write(way.wish, "")) { problem = null; undeleted = false; tries = 0; open(); } break;
             case "cloud-way": choose("relay".equals(typed) ? relay : "own".equals(typed) ? own : "host".equals(typed) ? host : way); break;
             case "cloud-forget": forget(); break;
-            case "cloud-off": way.off(); hangUp(); problem = code = null; break;
+            case "cloud-off": way.off(); if (!leaving) hangUp(); problem = code = null; break;
             case "cloud-pair": if (way.own) { if (!pairOwn(typed == null ? "" : typed, number)) break; return "{\"later\":true}"; } if (way.relay) break; pair(typed == null ? "" : typed, number); return "{\"later\":true}";
             case "cloud-code": code = null; send(say("do", "code")); break;
             case "cloud-new-key": code = null; if (up) send(say("do", "new-key")); else problem = "連上主機才能換 key。"; break;
@@ -100,19 +102,31 @@ final class CloudLink {
     }
     private String state() {
         JSONArray ways = new JSONArray(); for (Way one : new Way[] {relay, own, host}) if (one.offered) ways.put(one.name);
-        JSONObject now = say("offered", true, "way", way.name, "ways", ways, "on", way.on(), "paired", way.key != null, "up", up, "ais", ais, "url", url, "problem", problem);
+        JSONObject now = say("offered", true, "way", way.name, "ways", ways, "on", way.on(), "paired", way.key != null, "up", up, "ais", ais, "url", url, "problem", undeleted ? "還沒刪掉：連不到中轉站。連上網路，再按一次「刪掉這個連線」。" : problem, "leaving", leaving);
         long left = codeUntil - System.currentTimeMillis();
         return (code != null && left > 0 ? put(now, "code", code, "lasts", left / 1000) : now).toString();
     }
     /** The one before is off first; to open the other is the person's own press. */
     private void choose(Way to) {
-        if (to == way || !to.offered) return;
-        way.off(); hangUp(); clear(); problem = null; way = to; if (!test) write(picked, to.name);
+        if (to == way || !to.offered || leaving) return;
+        way.off(); hangUp(); clear(); problem = null; undeleted = false; way = to; if (!test) write(picked, to.name);
     }
-    /** The relay forgets this phone whole, and the phone its key. The word needs a moment to go out before the line ends. */
+    /** The relay forgets this phone whole; it says so, and only then the phone drops its key (refused): without the key nobody could ask for it again. Off or away from the line it calls for this alone. */
     private void forget() {
-        HostLine was = line; send(say("do", "forget")); way.off(); way.forget(); clear(); problem = null; up = false;
-        clock.schedule(() -> { synchronized (this) { if (line == was) hangUp(); } }, 1, TimeUnit.SECONDS);
+        if (leaving) return;
+        undeleted = false; problem = code = null;
+        if (way.key == null) { way.off(); hangUp(); way.forget(); clear(); return; } // it never had anything there
+        leaving = true; toldToForget = false; patience = clock.schedule(this::notForgotten, 10L * second, TimeUnit.MILLISECONDS);
+        if (up) tellToForget(); else { if (again != null) again.cancel(false); tries = 0; call(); }
+    }
+    private void tellToForget() { toldToForget = true; send(say("do", "forget")); }
+    private void forgotten() { leaving = false; if (patience != null) patience.cancel(false); patience = null; }
+    private synchronized void notForgotten() {
+        if (!leaving) return;
+        forgotten(); clear();
+        // One's own relay may be gone with its computer: this phone lets go of it, and says where the rest is.
+        if (way.own) { hangUp(); way.forget(); problem = "這支手機忘掉了，但連不到你的電腦。電腦上的要在那裡的頁面刪掉。"; } else { undeleted = true; if (!way.on()) hangUp(); }
+        page.changed();
     }
     private void clear() { code = null; ais = new JSONArray(); url = ""; }
 
@@ -176,7 +190,7 @@ final class CloudLink {
 
     private void open() { if (!way.on()) return; if (way.key != null) call(); else if (way == relay) enrol(); }
     private void call() {
-        if (!way.on() || !front || way.key == null) return;
+        if (!way.on() && !leaving || !front || way.key == null) return;
         if (again != null) again.cancel(false);
         drop();
         HostLine mine = line = new HostLine(way.base, HostLine.QUIET, way.relay); String with = way.key;
@@ -187,7 +201,7 @@ final class CloudLink {
         JSONObject said;
         try { said = new JSONObject(text); } catch (JSONException not) { return; }
         if (said.has("refused")) { refused(said); return; }
-        up = true; tries = 0; problem = null;
+        up = true; tries = 0; problem = null; if (leaving && !toldToForget) tellToForget();
         if (said.has("id")) { question(said); return; }
         if (isKey(said.optString("key")) && way.keep(said.optString("key"))) send(say("do", "has-key")); // kept, and only then the old one may end
         if (said.has("code")) { code = said.optString("code"); codeUntil = System.currentTimeMillis() + said.optLong("lasts", 300) * 1000; }
@@ -201,18 +215,18 @@ final class CloudLink {
     }
     /** Not called again: two phones with one key took the line from each other for ever (#2808). */
     private void refused(JSONObject said) {
-        hangUp(); clear();
+        boolean asked = leaving; forgotten(); hangUp(); clear();
         if ("moved".equals(said.optString("refused"))) { way.off(); problem = "另一支手機接手了，這裡關掉了。"; }
-        else { way.forget(); problem = said.has("forgotten") ? null : way.lost(); if (way.relay) way.off(); }
+        else { way.forget(); problem = said.has("forgotten") || asked ? null : way.lost(); if (way.relay) way.off(); }
         page.changed();
     }
     /** The line broke: called again, each time a little later; not when the host says the key is no good. */
     private synchronized void gone(int status, HostLine from) {
         if (line != from) return;
         drop();
-        if (status == 401) { way.forget(); problem = way.lost(); if (way.relay) way.off(); page.changed(); return; }
-        if (!way.on()) { page.changed(); return; }
-        problem = way.relay ? "中轉站連不到，會自己再試。" : status == 404 ? "主機沒有開這個功能。" : "主機連不到，會自己再試。"; page.changed();
+        if (status == 401) { boolean asked = leaving; forgotten(); way.forget(); problem = asked ? null : way.lost(); /* unknown there: nothing of it is left */ if (way.relay) way.off(); page.changed(); return; }
+        if (!way.on() && !leaving) { page.changed(); return; }
+        toldToForget = false; problem = way.relay ? "中轉站連不到，會自己再試。" : status == 404 ? "主機沒有開這個功能。" : "主機連不到，會自己再試。"; page.changed();
         if (front) again = clock.schedule(this::callAgain, (long) AGAIN[Math.min(tries++, AGAIN.length - 1)] * second, TimeUnit.MILLISECONDS);
     }
     private synchronized void callAgain() { if (line == null) call(); }
@@ -237,6 +251,7 @@ final class CloudLink {
         if (!had.add(id)) return;
         if (had.size() > REMEMBERED) { Iterator<String> oldest = had.iterator(); oldest.next(); oldest.remove(); }
         if (!"/mcp".equals(said.optString("path")) || !"POST".equals(said.optString("method")) || body.getBytes(StandardCharsets.UTF_8).length > RemoteGuard.BODY_MOST) { no(id, body, "This app does not take such a request."); return; }
+        if (leaving) { no(id, body, "The person is deleting this connection."); return; }
         if (theirs >= 0 && said.has("expiresAt") && theirs + passed() - theirsAt > said.optLong("expiresAt")) { no(id, body, "This came too late and was not done. Ask again if it is still wanted."); return; }
         if (!way.on()) { no(id, body, "The person has turned off “Let an AI in the cloud operate the app”."); return; }
         if (questions.size() >= TOGETHER) { no(id, body, "The app is busy with other requests; this one was not done. Try again in a few seconds."); return; }
