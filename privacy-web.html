@@ -39,9 +39,9 @@ h1{font-size:1.6rem}h2{font-size:1.15rem;margin-top:2rem}table{border-collapse:c
 <li><b>會給什麼</b>：這個網頁的所有資訊，包括相機畫面（你本人）、你說的話（辨識出來的字，不是錄音）、姿勢、分數和上課紀錄、設定、3D 畫面，和你自己匯入的教練、課程包。</li>
 <li><b>相機和麥克風</b>：打開時兩個都先關掉。你自己按那個按鈕、再按「同意」，才會打開；AI 不能打開。AI 每拿一次相機畫面，螢幕都會顯示「外部 AI 正在看相機」。</li>
 <li><b>WebMCP</b>：資料給這個瀏覽器裡的 AI，和做那個 AI 的公司；你裝的瀏覽器擴充功能也可能拿得到。不經過我們的主機。</li>
-<li><b>經過主機</b>：只給配對過的裝置用。資料經過 ngrok 的通道到開發者的主機，馬上轉給你用登入碼放進來的 AI，和做那個 AI 的公司。主機只在記憶體裡轉，不存檔，日誌裡也沒有內容。主機只存配對和登入的雜湊值，和上次使用的時間；你的瀏覽器裡存著配對的 key，30 天沒用就作廢。選了這一類 AI 但還沒配對時，網頁會問主機有沒有這個功能，只是一般的網路請求，不帶你的資料。</li>
+<li><b>經過主機</b>：只給配對過的裝置用。資料經過 ngrok 的通道到開發者的主機，馬上轉給你用登入碼放進來的 AI，和做那個 AI 的公司。主機只在記憶體裡轉，不存檔，日誌裡也沒有內容。主機只存配對和登入的雜湊值、登入進來的 AI 的名稱（例如 Claude）和登入的到期時間，還有上次使用的時間；你的瀏覽器裡存著配對的 key，30 天沒用就作廢。選了這一類 AI 但還沒配對時，網頁會問主機有沒有這個功能，只是一般的網路請求，不帶你的資料。</li>
 </ul>
-<p>那家 AI 公司怎麼處理拿到的資料，照它自己的規定。你隨時可以按「AI」圖示或選單裡的開關關掉；已經給出去的，我們收不回來。</p>
+<p>那家 AI 公司怎麼處理拿到的資料，照它自己的規定。「AI」圖示和選單裡的開關都可以打開它，打開前一樣先說明、等你同意；也都可以隨時關掉。已經給出去的，我們收不回來。</p>
 
 <h2>你自己選擇使用時才送到主機的資料</h2>
 <ul>
@@ -97,9 +97,9 @@ h1{font-size:1.6rem}h2{font-size:1.15rem;margin-top:2rem}table{border-collapse:c
 <li><b>What is given</b>: all of this page's information, including the camera image (you), what you said (the recognised words, not a recording), your pose, scores and lesson history, the settings, the 3D picture, and the coaches and course packs you imported.</li>
 <li><b>Camera and microphone</b>: both are shut first. Each opens only when you press its button yourself and then agree; the AI cannot open them. Every time the AI takes a camera picture the screen shows “外部 AI 正在看相機” (an outside AI is looking at the camera).</li>
 <li><b>WebMCP</b>: the data go to the AI in this browser and the company that makes it; browser extensions you installed may be able to get them too. Nothing goes through our host.</li>
-<li><b>Through the host</b>: for a paired device only. The data travel through ngrok's tunnel to the developer's host, which passes them at once to the AI you let in with a login code, and to the company that makes it. The host passes them on in memory only: no file holds them, and its log has none of the content. The host keeps only hashes of the pairing and the logins and when they were last used; your browser keeps the pairing key, which ends after 30 days unused. If you choose this kind of AI and are not paired, the page asks the host whether it has this function: a plain request that carries none of your data.</li>
+<li><b>Through the host</b>: for a paired device only. The data travel through ngrok's tunnel to the developer's host, which passes them at once to the AI you let in with a login code, and to the company that makes it. The host passes them on in memory only: no file holds them, and its log has none of the content. The host keeps only hashes of the pairing and the logins, the name of each AI that logged in (for example Claude) and when its login ends, and when the pairing was last used; your browser keeps the pairing key, which ends after 30 days unused. If you choose this kind of AI and are not paired, the page asks the host whether it has this function: a plain request that carries none of your data.</li>
 </ul>
-<p>What the AI company does with what it gets follows its own terms. You can turn it off at any time with the “AI” icon or the switch in the menu; what was already given we cannot take back.</p>
+<p>What the AI company does with what it gets follows its own terms. The “AI” icon and the switch in the menu can both turn it on, always after the same explanation and your consent, and both can turn it off at any time; what was already given we cannot take back.</p>
 
 <h2>Sent to our host only when you choose to use it</h2>
 <ul>

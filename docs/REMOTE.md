@@ -363,7 +363,7 @@ ChengYeh，2026-12-27（#2784）：「用 WebMCP」「iPhone web 怎麼辦」「
 
 兩種寫法都認得（`src/devices/platform/web-mcp.js`），先看新的，沒有再看 Chrome 現在的；都沒有就是不能用，不會出錯。指令全部登記成功才算開，少一個就全部拿掉。回答是 MCP 的格式（`content`、`isError`）；瀏覽器裡的 AI 會不會把裡面的圖當成圖看，標準沒有寫。Chrome 建議每次回答不超過 1500 字，`get_context` 這類會超過。
 
-**加入試用（要 ChengYeh 做，要登入 Google、同意條款）**：到 [Chrome 的 origin trials](https://developer.chrome.com/origintrials) 找 WebMCP，網址填 `https://wangchengyeh.github.io`，把拿到的試用碼放進 `src/devices/platform/web-mcp-token.js`，只有這一個地方。試用碼會到期，到期就換新的。沒有試用碼時，只有自己打開 `chrome://flags/#enable-webmcp-testing` 的 Chrome 能用。
+**試用已經加入**（ChengYeh 2026-12-27 登記）：網址 `https://wangchengyeh.github.io`，**2027-05-25 到期**。試用碼放在 `src/devices/platform/web-mcp-token.js`，只有這一個地方；它本來就公開在網頁裡，不是秘密。到期前要由 ChengYeh 到 [Chrome 的 origin trials](https://developer.chrome.com/origintrials) 更新（要登入 Google、同意條款），再把新的碼放進去。過期後，只有自己打開 `chrome://flags/#enable-webmcp-testing` 的 Chrome 能用。
 
 ### 經過主機
 
