@@ -2,6 +2,7 @@
 // the phone is told of the picture. Worked out of what really stands in the 3D picture now: the coach, whoever and whatever has a name there (a sign's words, a kitten,
 // a taxi, a double), each by its place on the screen. Left and right are those of who looks at the screen. What stands behind something else may be named too.
 import * as THREE from 'three';
+import { tr } from '../devices/language/index.js?v=0.20.128';
 
 /** Things known by the name their maker gave them. */
 const NAMES = Object.freeze({ Yoga2ShowDouble: '教練的分身', Yoga2ShowFoe: '對手', Yoga2Pet: '教練的寵物', Yoga2Car: '計程車', Yoga2Kettlebell: '壺鈴', Yoga2Penguin: '企鵝', Yoga2SeaLion: '海獅', Yoga2WhaleShark: '鯨鯊', Yoga2Turtle: '海龜', Yoga2Telescope: '望遠鏡' });
@@ -27,7 +28,7 @@ export function screenWords({ place, coach, things = [], doing = '', bar = '', q
   const lines = [place]; if (menuOpen) lines.push('⋯ 選單開著，蓋住 3D 畫面。');
   if (coach) lines.push(coach.on ? `教練${coach.name}在${whereOn(coach.x)}，${facingWords(coach.turn)}${coach.high >= 1.6 ? '，是臉部特寫' : coach.high >= 1.05 ? '，只看得到一部分身體' : coach.high < .12 ? '，很小' : ''}。` : `教練${coach.name}不在畫面裡。`);
   if (doing) lines.push(doing); const told = things.slice(0, MOST);
-  for (const where of ['左邊', '中間', '右邊']) { const count = new Map(); for (const t of told) if (whereOn(t.x) === where) count.set(t.name, (count.get(t.name) || 0) + 1); if (count.size) lines.push(`${where}：${[...count].map(([name, n]) => (n > 1 ? `${name}（${n} 個）` : name)).join('、')}。`); }
+  for (const where of ['左邊', '中間', '右邊']) { const count = new Map(); for (const t of told) if (whereOn(t.x) === where) count.set(tr(t.name), (count.get(tr(t.name)) || 0) + 1); if (count.size) lines.push(`${where}：${[...count].map(([name, n]) => (n > 1 ? `${name}（${n} 個）` : name)).join('、')}。`); }
   if (person) lines.push('畫面上也有使用者的相機畫面和骨架。');
   if (question && (question.ask || question.options.length)) lines.push(`下面在問：${question.ask || '（教練正在演）'}${question.options.length ? ` 選項：${question.options.map(o => `${o.number} ${o.text}${o.why_not ? `（${o.why_not}）` : ''}`).join('，')}。` : ''}`); else if (bar) lines.push(`下面寫著：${bar}`);
   return lines.join('\n');
