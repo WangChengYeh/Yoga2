@@ -9,6 +9,8 @@ import coach from './coach.js?v=0.20.126';
 import pieces from './pieces.js?v=0.20.126';
 import talk from './talk.js?v=0.20.126';
 import shells from './shells.js?v=0.20.126';
+import remote from './remote.js?v=0.20.126';
+import packs from './packs.js?v=0.20.126';
 
-export const BOOKS = [page, devices, town, lessons, coach, pieces, talk, shells];
+export const BOOKS = [page, devices, town, lessons, coach, pieces, talk, shells, remote, packs];
 learn(...BOOKS); hearWith(understand); drawInEnglish(); watchPage(globalThis.document);

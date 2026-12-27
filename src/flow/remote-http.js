@@ -3,6 +3,7 @@
 //   handle({ method, path, headers: { lower-case name: value }, body }) → { status, type, body, base64?, headers? }
 // MCP is Streamable HTTP with plain JSON answers and no sessions: revision 2026-07-28 (every request says its version in _meta and in the
 // headers; server/discover) and the 2025 ones (initialize first), told apart by the request itself.
+import { tr, trAll, trLines } from '../devices/language/index.js?v=0.20.126';
 import { REMOTE_GROUPS } from './remote-commands.js?v=0.20.126';
 
 export const MCP_NOW = '2026-07-28', MCP_BEFORE = Object.freeze(['2025-11-25', '2025-06-18', '2025-03-26']);
@@ -12,7 +13,7 @@ const INSTRUCTIONS = '這是 Yoga 3D City，手機上的 3D 瑜伽教練，和�
 
 /** The guide an AI reads first: made from the list, so it cannot say something else than the app does. */
 export function agentGuide({ groups = REMOTE_GROUPS, version = '', computer = false /* the Mac or the Windows app */ } = {}) {
-  const args = s => { const all = Object.entries(s.properties); return all.length ? all.map(([name, p]) => `\`${name}\`${(s.required || []).includes(name) ? '' : '（可不寫）'}：${p.enum ? p.enum.join('、') : p.minimum !== undefined ? `${p.minimum} 到 ${p.maximum}` : p.type === 'boolean' ? 'true 或 false' : '文字'}`).join('；') : '—'; };
+  const args = s => { const all = Object.entries(s.properties); return all.length ? all.map(([name, p]) => `\`${name}\`${(s.required || []).includes(name) ? '' : tr('（可不寫）')}：${p.enum ? p.enum.join('、') : p.minimum !== undefined ? tr(`${p.minimum} 到 ${p.maximum}`) : p.type === 'boolean' ? tr('true 或 false') : tr('文字')}`).join('；') : '—'; };
   const table = g => `### ${g.name}\n\n| 指令 | 做什麼 | 參數 |\n|---|---|---|\n${g.tools.map(t => `| \`${t.name}\` | ${t.description} | ${args(t.inputSchema)} |`).join('\n')}\n`;
   return `# Yoga 3D City：給 AI 的操作說明${version ? `（${version}）` : ''}
 
@@ -77,12 +78,12 @@ export function createRemoteHttp({ commands, version = '', events = null, words 
 
   async function rest(method, path, body) {
     const read = Object.hasOwn(READS, path) ? READS[path] : null, tool = path.match(/^\/tools\/([\w-]+)$/)?.[1], known = read || tool || ['/', '/agent.md', '/tools'].includes(path);
-    if (!known) return json(404, { ok: false, error: '沒有這個位置。先讀 GET /agent.md。' });
-    if (method !== (tool ? 'POST' : 'GET')) return json(405, { ok: false, error: `這裡只收 ${tool ? 'POST' : 'GET'}。` }, { Allow: tool ? 'POST' : 'GET' });
+    if (!known) return json(404, { ok: false, error: tr('沒有這個位置。先讀 GET /agent.md。') });
+    if (method !== (tool ? 'POST' : 'GET')) return json(405, { ok: false, error: tr(`這裡只收 ${tool ? 'POST' : 'GET'}。`) }, { Allow: tool ? 'POST' : 'GET' });
     if (read) return answer(await commands.call(read, {}));
     if (path === '/tools') return json(200, { tools: commands.list() });
-    if (!tool) return { status: 200, type: 'text/markdown; charset=utf-8', body: words(agentGuide({ version, computer, ...(commands.groups ? { groups: commands.groups() } : {}) })) };
-    let args = {}; if (body?.trim()) try { args = JSON.parse(body); } catch { return json(400, { ok: false, error: '內容不是 JSON。' }); }
+    if (!tool) return { status: 200, type: 'text/markdown; charset=utf-8', body: words(trLines(agentGuide({ version, computer, ...(commands.groups ? { groups: commands.groups() } : {}) }))) };
+    let args = {}; if (body?.trim()) try { args = JSON.parse(body); } catch { return json(400, { ok: false, error: tr('內容不是 JSON。') }); }
     return answer(await commands.call(tool, args));
   }
 
@@ -104,8 +105,8 @@ export function createRemoteHttp({ commands, version = '', events = null, words 
     }
     const good = (result, keep) => json(200, { jsonrpc: '2.0', id, result: now ? { resultType: 'complete', ...result, ...(keep ? { ttlMs: 60000 /* an app that was updated has others: an hour of the old list was an hour without the new commands */, cacheScope: 'private' } : {}), _meta: { [`${META}serverInfo`]: serverInfo } } : result });
     switch (what) {
-      case 'initialize': return good({ protocolVersion: MCP_BEFORE.includes(params.protocolVersion) ? params.protocolVersion : MCP_BEFORE[0], capabilities: { tools: {} }, serverInfo, instructions: words(INSTRUCTIONS) });
-      case 'server/discover': return good({ supportedVersions: [MCP_NOW], capabilities: { tools: {}, ...(events ? { extensions: { [`${META}events`]: {} } } : {}) }, instructions: words(INSTRUCTIONS) }, true);
+      case 'initialize': return good({ protocolVersion: MCP_BEFORE.includes(params.protocolVersion) ? params.protocolVersion : MCP_BEFORE[0], capabilities: { tools: {} }, serverInfo, instructions: words(tr(INSTRUCTIONS)) });
+      case 'server/discover': return good({ supportedVersions: [MCP_NOW], capabilities: { tools: {}, ...(events ? { extensions: { [`${META}events`]: {} } } : {}) }, instructions: words(tr(INSTRUCTIONS)) }, true);
       case 'ping': return good({});
       case 'tools/list': return good({ tools: commands.list() }, true);
       case 'tools/call': {
@@ -114,8 +115,8 @@ export function createRemoteHttp({ commands, version = '', events = null, words 
         return good({ content: [...(r.image && r.data !== undefined ? [{ type: 'text', text: `${r.text}\n${JSON.stringify(r.data)}` }] : []) /* several steps, one of them a picture */, r.image ? { type: 'image', data: r.image.base64, mimeType: r.image.mime } : { type: 'text', text: r.ok ? [r.text, r.data === undefined ? '' : JSON.stringify(r.data)].filter(Boolean).join('\n') : r.error }], isError: !r.ok });
       }
       // The Events extension: with the 2026-07-28 revision only (SEP-3415).
-      case 'events/list': if (now && events) return good(events.list(), true); return bad(now ? 404 : 200, id, -32601, `Method not found: ${what}`);
-      case 'events/poll': if (now && events) { const r = events.poll(params); return r.error ? bad(200, id, r.error.code, r.error.message, r.error.data) : good(r.result); } return bad(now ? 404 : 200, id, -32601, `Method not found: ${what}`);
+      case 'events/list': if (now && events) return good(trAll(events.list()), true); return bad(now ? 404 : 200, id, -32601, `Method not found: ${what}`);
+      case 'events/poll': if (now && events) { const r = events.poll(params); return r.error ? bad(200, id, r.error.code, r.error.message, r.error.data) : good(trAll(r.result)); } return bad(now ? 404 : 200, id, -32601, `Method not found: ${what}`);
       default: return bad(now ? 404 : 200, id, -32601, `Method not found: ${what}`);
     }
   }

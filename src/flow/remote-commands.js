@@ -3,6 +3,7 @@
 // The person agreed that everything goes to the AI that is connected, the camera's picture too (devices/platform/ai-consent.js). Not here, on purpose:
 // turning the camera on and taking away what is theirs (asked for; the person's own press does it: remote-things.js), the press on 回報問題 (it uploads publicly; fill_report writes its line), anything that deletes or uploads the person's things, keys and
 // passwords, the server's own switch.
+import { tr, trAll, trLines } from '../devices/language/index.js?v=0.20.126';
 import { playGuide } from './remote-guide.js?v=0.20.126';
 import { HAPPENS } from './remote-speech.js?v=0.20.126';
 import { THING_KINDS } from './remote-things.js?v=0.20.126';
@@ -153,6 +154,8 @@ export function wrongArguments({ inputSchema: s }, args) {
 export function createRemoteCommands(app, { pause = ms => new Promise(done => setTimeout(done, ms)) } = {}) {
   const words = app.words ?? (text => text); // as this device is called: written for a phone (devices/platform ofDevice)
   const no = error => ({ ok: false, why: 'now', error: words(String(error)) }), did = (text, data) => ({ ok: true, text: words(String(text ?? '')), ...(data === undefined ? {} : { data }) });
+  // In English the answer is put into English here, on its way out, and nowhere before: all but a pack or a model as it is written (changed and sent back).
+  const AS_WRITTEN = new Set(['get_course_pack', 'get_coach_file']), out = (r, name, args = {}) => ({ ...r, ...(r.text ? { text: trLines(r.text) } : {}), ...(r.error ? { error: trLines(r.error) } : {}), ...(r.data === undefined || AS_WRITTEN.has(name) && (name !== 'get_course_pack' || args?.pack !== undefined) ? {} : { data: trAll(r.data) }) });
   const asked = r => (r.ok ? did(r.text || '手機上在問使用者了，等他按。用 get_answer 看結果。') : no(r.why)); // what only the person's own press does
   const said = r => (r.ok ? did(r.text) : no(r.error));
   const NO_LESSON = '現在沒有在上課。先用 start_lesson。';
@@ -261,10 +264,11 @@ export function createRemoteCommands(app, { pause = ms => new Promise(done => se
     skip_show() { const said = show(parseShowPhrase('跳過').name); if (said) app.menu.close(); return said ? did(said) : no('現在沒有表演。'); },
   };
   const there = t => !(app.lacks?.() ?? []).includes(t.name); // what this app has no use for is not offered
-  const here = t => { const one = app.coachFile?.byAddress ? byAddressToo(t) : t; return app.words ? { ...one, description: words(one.description) } : one; };
+  const here = t => { const one = app.coachFile?.byAddress ? byAddressToo(t) : t, said = tr(one.description); return app.words || said !== one.description ? { ...one, description: words(said) } : one; };
   const commands = {
-    list: () => REMOTE_TOOLS.filter(there).map(here), groups: () => REMOTE_GROUPS.map(g => ({ ...g, tools: g.tools.filter(there).map(here) })).filter(g => g.tools.length),
-    async call(name, args = {}) {
+    list: () => REMOTE_TOOLS.filter(there).map(here), groups: () => REMOTE_GROUPS.map(g => ({ ...g, name: tr(g.name), tools: g.tools.filter(there).map(here) })).filter(g => g.tools.length),
+    async call(name, args = {}) { return out(await commands.run(name, args), now(name), args); },
+    async run(name, args = {}) {
       const tool = TOOL.get(name = now(name)); if (!tool || !there(tool)) return { ok: false, why: 'unknown', error: `沒有「${name}」這個指令。用 list_commands 看現在有哪些。` };
       const wrong = wrongArguments(here(tool), args); if (wrong) return { ok: false, why: 'arguments', error: wrong };
       if (!app.ready() && !['get_state', 'is_speaking', 'list_lessons', 'how_to_play', 'list_commands', 'do_steps', 'get_talk', 'camera_off', 'set_sound', 'restart_sound', 'set_microphone'].includes(name)) return no('教練還在準備，等一下再試。');

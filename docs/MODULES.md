@@ -75,9 +75,10 @@ App 用中文寫。選 English 時，字在**離開 App 的地方**才換成英�
 | `drawInEnglish()` | 畫在畫布上的字（招牌、看板、照片下的一行）。一個字一個字畫的（夜市的直招牌）是布景，不換。 |
 | `sourceText(element)` | 畫面上那一格原本的中文：拿畫面的字來比對時用它，不要用 `textContent`。 |
 | `heard(text, { names, choices, pending })` | 人用英文說的一句，換成 App 自己聽得懂的中文說法（「slow down」→「慢一點」）；不是口令的原句還你。見 [VOICE.md](VOICE.md) 的「英文」。 |
+| `trLines(text)`、`trAll(value)` | 給外面的 AI 的回答和給人複製的一大段：一行一行換，沒有中文的行（要貼上的指令）一個字母都不動；`trAll` 把整份回答裡的字都換好。 |
 | `english()`、`choose('zh' 或 'en')` | 現在是不是英文；換語言（存起來，重新開頁）。 |
 
-英文在 `en/*.js`，一本一類：`page`（頁面和選單）、`devices`（相機、麥克風、AI、權限、回報）、`town`（小鎮、表演、商店）、`lessons`（課程）、`coach`（提示、糾正、分數、她自己說的話）、`pieces`（每一課的要領和注意事項，一句一句的）、`talk`（她回答口令的話、小鎮的動作）；`hear` 是聽英文的規則。`src/index.html` 的第一段程式決定語言（`?lang=en`、`?lang=zh`，或上次選的），英文時才在 `app.js` 前面載入。怎麼寫見 [RULES.md](RULES.md) 的「中英文」。
+英文在 `en/*.js`，一本一類：`page`（頁面和選單）、`devices`（相機、麥克風、AI、權限、回報）、`town`（小鎮、表演、商店）、`lessons`（課程）、`coach`（提示、糾正、分數、她自己說的話）、`pieces`（每一課的要領和注意事項，一句一句的）、`talk`（她回答口令的話、小鎮的動作）、`shells`（外殼交來的句子）、`remote`（外面的 AI 看的說明和回答）、`packs`（課程包裡參考的說法）；`hear` 是聽英文的規則。`src/index.html` 的第一段程式決定語言（`?lang=en`、`?lang=zh`，或上次選的），英文時才在 `app.js` 前面載入。怎麼寫見 [RULES.md](RULES.md) 的「中英文」。
 
 **頁面外的字**（App 的外殼）：外殼交給頁面顯示的句子（下載進度、連不上的原因）照寫中文，英文在 `en/shells.js`；系統自己問的權限在 `ios/Yoga2/en.lproj`、`mac/en.lproj` 的 `InfoPlist.strings`，跟著手機或 Mac 的語言（中文只寫在 Info.plist 一處）；外殼自己的按鈕和選單用 `inEnglish("英文", "中文")`（Swift）或 `Say("英文", "中文")`（Windows，跟著頁面選的語言）。測試：`tests/english-shells.test.js`。
 

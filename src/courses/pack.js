@@ -12,7 +12,7 @@ export const PACK_MAX_BYTES = 200 * 1024;
 const STATES = ['SETUP', 'MOVEMENT', 'HOLD', 'TRANSITION'];
 export class PackError extends Error {}
 const fail = (message) => { throw new PackError(message); };
-const text = (value, max, what) => { if (typeof value !== 'string' || !value.trim()) fail(`${what}：要有文字。`); if (value.length > max) fail(`${what}：最多 ${max} 個字。`); return value.trim(); };
+const text = (value, max, what) => { if (typeof value !== 'string' || !value.trim()) fail(`${what}：要有文字。`); const most = /[\u3400-\u9fff]/.test(value) ? max : max * (/name$|名稱$/.test(what) ? 2 : 5) /* letters: an English sentence has about four for each Chinese character */; if (value.length > most) fail(`${what}：最多 ${most} 個字。`); return value.trim(); };
 const id = (value, what) => { if (typeof value !== 'string' || !/^[a-z0-9][a-z0-9-]{0,39}$/.test(value)) fail(`${what}：id 只能用小寫英文、數字和 -（例如 warrior-1）。`); return value; };
 const deg = Math.PI / 180;
 // Degrees in, radians out, inside the range the coach can show.

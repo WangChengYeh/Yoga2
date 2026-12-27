@@ -1,6 +1,7 @@
 // Usual places for her arms, legs, waist and head, one word each (issue 2544; 「想讓教練把右手放下來」 took nine turns of single joints, and the palm faced
 // out). A place is written in the fields a lesson's pose has (courses/kit.js stand), not in joint turns: so the shoulder, the elbow and the palm come with
 // the arm, and the rig keeps her soles on the mat and her weight over them, as in every lesson. Pure. left and right are her own.
+import { english, tr } from '../../devices/language/index.js?v=0.20.126';
 import { mixless } from './adjust.js?v=0.20.126';
 
 const D = Math.PI / 180, both = v => ({ left: { ...v }, right: { ...v } });
@@ -33,7 +34,7 @@ export const PLACED_PARTS = Object.freeze(['left_arm', 'right_arm', 'both_arms',
 export const ALL_PLACES = Object.freeze([...new Set(Object.values(PLACES).flatMap(Object.keys))]);
 const split = part => { const m = /^(left|right|both)_(arm|leg)s?$/.exec(part); return m ? { kind: m[2], side: m[1] === 'both' ? null : m[1] } : { kind: part, side: null }; };
 /** In words, her own left and right. */
-export const sayPlace = ({ part, to }) => { const { kind, side } = split(part), who = { left: '左', right: '右' }[side] ?? '雙'; return `${{ arm: `${who}手`, leg: `${who}腳`, waist: '腰', head: '頭' }[kind]}${kind === 'head' && /頭/.test(PLACES.head[to]) ? `：${PLACES.head[to]}` : PLACES[kind][to]}`; };
+export const sayPlace = ({ part, to }) => { const { kind, side } = split(part); if (english()) return `${{ arm: side ? `${side} arm` : 'arms', leg: side ? `${side} leg` : 'legs', waist: 'upper body', head: 'head' }[kind]} ${tr(PLACES[kind][to])}`; const who = { left: '左', right: '右' }[side] ?? '雙'; return `${{ arm: `${who}手`, leg: `${who}腳`, waist: '腰', head: '頭' }[kind]}${kind === 'head' && /頭/.test(PLACES.head[to]) ? `：${PLACES.head[to]}` : PLACES[kind][to]}`; };
 /** What is wrong with it, in words, or null. */
 export function wrongPlace({ part, to } = {}) {
   if (!PLACED_PARTS.includes(part)) return `part 要是 ${PLACED_PARTS.join('、')} 其中一個。`; const { kind, side } = split(part), has = PLACES[kind];

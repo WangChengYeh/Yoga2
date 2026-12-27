@@ -3,12 +3,13 @@
 import { COURSES, ALL_LESSONS, PACK_LIST, PACK_ERRORS, checkPack, courseURL } from '../coach/lesson/course.js?v=0.20.126';
 import { BUILT_IN_PACKS } from '../courses/index.js?v=0.20.126';
 import { keepPack, canGoBack, goBack, PACK_FORMAT, PACK_MAX_BYTES } from '../courses/pack.js?v=0.20.126';
+import { trAll } from '../devices/language/index.js?v=0.20.126';
 import { packText as kept } from './pack-panel.js?v=0.20.126';
 import { writeCourse } from '../courses/pack-write.js?v=0.20.126';
 
 export const PAGE = 20000 /* characters of a pack in one answer */, PART = 30000 /* …and in one question: with its quotes escaped it fits what the phone takes at once */;
 /** A pack's text: the person's own first; a course written in code as a pack made of it. null: there is none. */
-export const packText = id => kept(id) ?? (c => (c && !c.pack ? `${JSON.stringify(writeCourse(c, ALL_LESSONS), null, 1)}\n` : null))(COURSES.find(c => c.id === id));
+export const packText = id => kept(id) ?? (c => (c && !c.pack ? `${JSON.stringify(trAll(writeCourse(c, ALL_LESSONS)), null, 1)}\n` : null))(COURSES.find(c => c.id === id));
 const TOLD = 'yoga2.remote.added', guide = () => BUILT_IN_PACKS[0]['說明'];
 /** A small whole one to begin from: two steps up, held, and down. */
 export const EXAMPLE = Object.freeze({ format: PACK_FORMAT, id: 'my-pack', name: '我的課程包', poses: { up: { arms: 166 }, squat: { knee: 60, shin: 25, forward: 2.5, arms: 90 } },

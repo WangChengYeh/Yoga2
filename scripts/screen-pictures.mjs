@@ -7,8 +7,9 @@
 //
 //   npm run test:pictures                       (--levels 4,7  --sizes upright,side,desktop  --coach orange  --url https://…
 //                                               --pet black: a cat goes with her (orange, black, grey, shiba)  --moments 8: of each show, 3 unless said
-//                                               --shows: the shows alone, no lesson and no result)
-// Writes test-results/pictures/<coach>/: <place>-<size>.jpg, result.json. No sound; no report is sent and no AI is downloaded.
+//                                               --shows: the shows alone, no lesson and no result  --lang en: the app in English, and every word still Chinese is told
+//                                               --quick: of each lesson its first moment, not a look every 3 s)
+// Writes test-results/pictures/<coach>/ (with -en): <place>-<size>.jpg, result.json. No sound; no report is sent and no AI is downloaded.
 import { closeWithTool } from './close-with-tool.mjs';
 import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';
@@ -30,9 +31,9 @@ const SIZES = { upright: [390, 844, true], side: [926, 428, true], desktop: [128
 const sizes = arg('sizes', 'upright,side,desktop').split(','), only = arg('levels', '').split(',').filter(Boolean).map(Number);
 const coach = COACHES.find(c => c.id === arg('coach', 'luna'));
 if (!coach || sizes.some(s => !SIZES[s])) { console.error(`--coach ${COACHES.map(c => c.id).join('|')}, --sizes ${Object.keys(SIZES).join(',')}`); process.exit(2); }
-const pet = arg('pet'), moments = Number(arg('moments', '3')), showsOnly = process.argv.includes('--shows');
+const pet = arg('pet'), moments = Number(arg('moments', '3')), showsOnly = process.argv.includes('--shows'), quick = process.argv.includes('--quick'), inEnglish = arg('lang') === 'en';
 if ((pet && !TOWN_PETS.some(t => t.id === `town:${pet}`)) || !(moments >= 1)) { console.error(`--pet ${TOWN_PETS.map(t => t.id.slice(5)).join('|')}, --moments 1 or more`); process.exit(2); }
-const out = resolve('test-results/pictures', pet ? `${coach.id}-${pet}` : coach.id); await rm(out, { recursive: true, force: true }); await mkdir(out, { recursive: true });
+const out = resolve('test-results/pictures', `${pet ? `${coach.id}-${pet}` : coach.id}${inEnglish ? '-en' : ''}`); await rm(out, { recursive: true, force: true }); await mkdir(out, { recursive: true });
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.wasm': 'application/wasm', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.mp3': 'audio/mpeg' };
 const server = arg('url') ? null : createServer(async (q, r) => { let path = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (path.endsWith('/')) path += 'index.html'; if (path.includes('..')) { r.writeHead(400); return r.end(); }
   try { const d = await readFile(join(process.cwd(), path)); r.writeHead(200, { 'content-type': types[extname(path)] || 'application/octet-stream' }); r.end(d); } catch { r.writeHead(404); r.end(); } });
@@ -56,12 +57,20 @@ try {
   for (const d of ['Page', 'Runtime', 'Network']) await send(`${d}.enable`);
   await send('Network.setBlockedURLs', { urls: ['*api.github.com*', '*trycloudflare*', '*ngrok*', '*huggingface*', '*.litertlm*'] });
   await send('Page.addScriptToEvaluateOnNewDocument', { source: SILENT_PAGE }); for (const f of ['./random-person/in-page.js', './screen-pictures/in-page.js']) await send('Page.addScriptToEvaluateOnNewDocument', { source: await readFile(new URL(f, import.meta.url), 'utf8') });
+  if (inEnglish) await send('Page.addScriptToEvaluateOnNewDocument', { source: `localStorage.setItem('yoga2.language', 'en');` });
   if (pet) await send('Page.addScriptToEvaluateOnNewDocument', { source: `localStorage.setItem(${JSON.stringify(MY_PETS_KEY)}, ${JSON.stringify(JSON.stringify({ list: [], with: `town:${pet}` }))})` });
   await turnTo(sizes[0]); await send('Page.navigate', { url });
   for (let i = 0; ; i++) { if (i > 300) throw new Error('the page did not get ready in 90 s'); try { if (await page(`return Boolean(L && document.getElementById('loading')?.hidden)`)) break; } catch { /* loading */ } await sleep(300); }
   if (coach.file) await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), from = p => new URL(p + v.search, v).href, { coachFile } = await import(from('./coach/model/coaches.js')), glb = await (await fetch(coachFile(${JSON.stringify(coach.file)}))).blob(), files = new DataTransfer(); files.items.add(new File([glb], ${JSON.stringify(coach.name)} + '.glb'));
     const e = document.getElementById('coach-glb'); e.files = files.files; e.dispatchEvent(new Event('change', { bubbles: true })); if (!await until(() => document.getElementById('coach-glb-status').textContent.includes(${JSON.stringify(coach.name)}), 90000)) throw new Error('the coach was not changed');`);
   await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: 195, y: 300, button: 'left', clickCount: 1 }); await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 195, y: 300, button: 'left', clickCount: 1 }); await sleep(1500);
+
+  /** In English: what has been shown or said since the last look and has no English (devices/language), and what stands on the page in Chinese now. Each once. */
+  const told = new Set(), stillChinese = async () => {
+    const now = await page(`const known = globalThis[Symbol.for('yoga2.shared')]?.language?.missing ?? [], seen = []; const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      for (let n; (n = walk.nextNode());) if (/[\\u3400-\\u9fff]/.test(n.data) && n.parentElement.checkVisibility() && !n.parentElement.closest('[translate="no"],script,style,#language-zh')) seen.push(n.data.trim()); return [...new Set([...known, ...seen])];`);
+    return now.filter(l => !told.has(l) && told.add(l));
+  };
 
   /** The same moment in every size. lesson: she and the mat must be seen. */
   const take = async (place, { lesson = false } = {}) => {
@@ -72,6 +81,7 @@ try {
       if (!data) { bad(where, 'no picture'); continue; }
       await writeFile(join(out, `${where}.jpg`), Buffer.from(data, 'base64'));
       pictures.push({ where, ...look }); console.log(`     ${where}`);
+      if (inEnglish) for (const l of await stillChinese()) bad(where, `still Chinese: ${l}`);
       if (look.wide) bad(where, 'the page is wider than the screen');
       for (const l of new Set(look.layout)) bad(where, l);
       if (lesson) for (const l of [...inFront(look), ...outside(look)]) bad(where, l);
@@ -118,7 +128,7 @@ try {
       // Without the camera too: her picture is then the whole screen, seen from farther back (第 4 關's railing stood before that one only).
       await page(`const b = document.getElementById('camera-toggle'); if (b.getAttribute('aria-pressed') === 'true') b.click(); if (!await until(() => b.getAttribute('aria-pressed') === 'false', 10000)) throw new Error('the camera stayed on'); await sleep(8000);`);
       await take(`${n}-lesson-2-no-camera`, { lesson: true });
-      await wholeLesson(`${n}-lesson`);
+      if (!quick) await wholeLesson(`${n}-lesson`);
       await page(`L.dispatch({ type: 'lesson-done', by: 'pictures' }); if (!await until(() => L.state.phase === 'result', 8000)) throw new Error('no result: ' + L.state.phase); await sleep(1500);`);
       await take(`${n}-result`);
     } catch (error) { bad(n, error.message.split('\n')[0]); }

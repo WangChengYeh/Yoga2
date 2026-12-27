@@ -5,6 +5,7 @@
 // address: where the AI finds the app. On a computer that is the computer itself (127.0.0.1), and network is where another computer finds it, when there is a network.
 // An app without it, and the web page, show nothing. The key is covered until the person asks to see it, and never goes to a log or a report.
 import { el } from '../display/dom.js?v=0.20.126';
+import { trLines } from '../language/index.js?v=0.20.126';
 import { askConsent, AGREED } from './ai-consent.js?v=0.20.126';
 import { copyText } from '../display/copy-text.js?v=0.20.126';
 import { appOf, ofDevice, onComputer } from './index.js?v=0.20.126';
@@ -22,7 +23,7 @@ export const takeLater = (number, answer) => { const done = waited.get(number); 
 /** An answer given back by number, to an app whose WebView cannot wait for a promise (Android, Windows). */
 export const giveAnswer = (id, answer, win = globalThis.window) => win?.Yoga2RemoteNative?.answer?.(id, JSON.stringify(answer));
 /** What the person gives the AI: all it needs to begin. Only with an address: without one (no Wi-Fi) it is no use to anybody. */
-export const introduction = ({ address, network, key, certificate }, win = globalThis.window) => `你可以操作我${ofDevice('手機', win)}上的 Yoga 3D City。\n位置：${address}${onComputer(win) ? `（這台電腦上的 AI 用）${network ? `\n另一台電腦上的 AI 用：${network}（下面的網址都換成它）` : ''}` : ''}\nkey：${key}\n每個要求都帶 Authorization: Bearer <key>。先讀 GET ${address}/agent.md。\nMCP（Streamable HTTP）：${address}/mcp${certificate ? `\n\n${(appOf(win) === 'windows' ? trustingOnWindows : trusting)({ address, key, certificate, ...(onComputer(win) ? COMPUTER : PHONE) })}` : ''}`;
+export const introduction = ({ address, network, key, certificate }, win = globalThis.window) => trLines(`你可以操作我${ofDevice('手機', win)}上的 Yoga 3D City。\n位置：${address}${onComputer(win) ? `（這台電腦上的 AI 用）${network ? `\n另一台電腦上的 AI 用：${network}（下面的網址都換成它）` : ''}` : ''}\nkey：${key}\n每個要求都帶 Authorization: Bearer <key>。先讀 GET ${address}/agent.md。\nMCP（Streamable HTTP）：${address}/mcp${certificate ? `\n\n${(appOf(win) === 'windows' ? trustingOnWindows : trusting)({ address, key, certificate, ...(onComputer(win) ? COMPUTER : PHONE) })}` : ''}`);
 // The phone makes its certificate itself (issue 2477): the computer is told to trust it for this connection, by a file given to the program; it is put into no system.
 // The Mac and the Windows app do the same (issue 2783), under names of their own: a phone and a computer can both be known to one AI.
 const PHONE = { file: '.yoga2-phone.pem', name: 'yoga', maker: '手機' }, COMPUTER = { file: '.yoga2-computer.pem', name: 'yoga-computer', maker: '這個 App ' };
