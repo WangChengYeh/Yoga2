@@ -79,7 +79,7 @@ App 有系統內建 AI 時先用它：同一組句子做錯的比較少。
 
 | 平台 | 麥克風 | 教練的聲音 | 回音消除 |
 |---|---|---|---|
-| Android，有 Google 語音辨識 | App 用通話模式錄、開 `AcousticEchoCanceler`，再經 `EXTRA_AUDIO_SOURCE`（Android 13+）交給辨識服務（服務自己開麥克風就沒有回音消除）；服務不接受就讓它自己開，4 輪後再試 App 的聲音（連續不接受就 8、16… 最多 64 輪；App 離開前景或有一輪成功就重來，`OwnMicRetry.java`，#1670）| Android TextToSpeech（`TtsBridge.java`） | Pixel 7（Android 17）試過：App 自己錄的聲音，辨識服務聽得到、字也對（2026-12-27）。這樣給聲音時它**不會自己說一句話說完了**，所以字停住 1.2 秒，App 就結束聲音，它才給整句；再 1.5 秒沒回，就用已經聽到的字（`SentenceEnd.java`，#2860） |
+| Android，有 Google 語音辨識 | App 用通話模式錄、開 `AcousticEchoCanceler`，再經 `EXTRA_AUDIO_SOURCE`（Android 13+）交給辨識服務（服務自己開麥克風就沒有回音消除）；服務不接受就讓它自己開，4 輪後再試 App 的聲音（連續不接受就 8、16… 最多 64 輪；App 離開前景或有一輪成功就重來，`OwnMicRetry.java`，#1670）；服務斷線或正忙不算不接受，隔 0.15、0.3、0.45 秒再試 App 的聲音，連續 3 次才算（#2893）| Android TextToSpeech（`TtsBridge.java`） | Pixel 7（Android 17）試過：App 自己錄的聲音，辨識服務聽得到、字也對（2026-12-27）。這樣給聲音時它**不會自己說一句話說完了**，所以字停住 1.2 秒，App 就結束聲音，它才給整句；再 1.5 秒沒回，就用已經聽到的字（`SentenceEnd.java`，#2860） |
 | Android，沒有 Google 語音辨識（中國版 ROM，如 OnePlus ColorOS） | App 內建的辨識（`LocalSpeech.java`，sherpa-onnx）自己錄音：通話麥克風 + `AcousticEchoCanceler`，聆聽時手機進通話狀態（`CallAudio.java`）；錄音機在連續幾輪之間不關（`MicKeeper.java`），新的一輪先聽上一輪結束後錄到的聲音（最多 1 秒，`PcmRing.java`），最後一輪 3 秒後或 App 到背景時放開麥克風（#1632）。一輪 8 秒沒人說話就換下一輪，下一輪會把上一輪最後 1.2 秒再聽一次（`PcmRing.afterQuiet`），剛好在換輪時開口的字才不會少掉開頭 | 聆聽時當成通話聲音播放 | OnePlus 實測教練 0 句漏進來（見下面「為什麼用通話聲音」） |
 | iPhone | `SpeechBridge.swift` 的 `AVAudioEngine` | `tts-shim.js` → `AVSpeechSynthesizer.write` → 同一個 `AVAudioEngine` 播放，輸入端開 voice processing（WebKit 的 speechSynthesis 不在 App 的音訊引擎裡，iOS 只會把它調小、不會扣掉） | iPhone 13 實測：教練連說 20 秒，沒有一句被聽成指令。模擬器沒有回音消除 |
 | 網頁（瀏覽器） | 瀏覽器的 `webkitSpeechRecognition` | 瀏覽器的 speechSynthesis | 網頁沒辦法設定，只有文字過濾 |

@@ -11,6 +11,7 @@ test('issue 1670 (4): one refusal of the app sound lasts a few rounds, then the 
   assert.match(sb, /SDK_INT >= 33 && ownMicRetry\.tryOwn\(\) && openMicrophone\(\)/);
   assert.match(sb, /void pause\(\) \{[^}]*ownMicRetry\.reset\(\)/);
   assert.match(sb, /if \(ownMic && !lastText\.isEmpty\(\)\) ownMicRetry\.worked\(\)/);
+  assert.match(sb, /ERROR_SERVER_DISCONNECTED \|\| error == SpeechRecognizer\.ERROR_RECOGNIZER_BUSY\) && ownMicRetry\.onceMore\(\)\) \{\s+teardown\(\); main\.postDelayed[^\n]*start\(id, lang\)[^\n]*return;[\s\S]*would not read the app's sound: once/, 'issue 2893: a service that is gone or busy refused nothing'); assert.match(sb, /ownMicRetry\.ready\(\); begun/);
   const said = javaTest(t, 'OwnMicRetry'); if (said == null) return; // tests/helpers/java.js (#1787)
   assert.equal(said, 'ok');
 });

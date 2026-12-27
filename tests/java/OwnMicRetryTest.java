@@ -18,6 +18,10 @@ public final class OwnMicRetryTest {
         r.refused(); r.refused(); r.reset();
         check(!r.waiting() && r.tryOwn(), "leaving the app: the app's sound is tried on the next round");
         r.refused(); check(oldRounds(r) == OwnMicRetry.FIRST, "and the rounds start over");
+        // #2893: the service was only not there yet.
+        for (int i = 1; i <= OwnMicRetry.STUMBLES; i++) check(r.onceMore() && r.tryOwn() && r.pause() == 150 * i, "a service that is gone or busy refused nothing: the app's sound once more");
+        check(!r.onceMore(), "but not without end"); check(r.onceMore(), "and counted anew"); r.onceMore(); r.ready();
+        for (int i = 0; i < OwnMicRetry.STUMBLES; i++) check(r.onceMore(), "a round that listened starts the count over");
         System.out.println("ok");
     }
 }
