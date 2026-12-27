@@ -6,7 +6,7 @@ import { SHELLS, shellTexts } from '../scripts/english-check.mjs';
 const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'), HAN = /[\u3400-\u9fff]/;
 const strings = f => Object.fromEntries([...read(f).replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/^"(\w+)" = "([^"]*)";$/gm)].map(m => [m[1], m[2]]));
 
-test('issue 2834: everything iOS and macOS ask with has its English, and an app that promises less in English than in Chinese does not ship', () => {
+test('issue 2835: everything iOS and macOS ask with has its English, and an app that promises less in English than in Chinese does not ship', () => {
   const project = read('ios/Yoga2.xcodeproj/project.pbxproj'), asked = { ios: Object.fromEntries([...project.matchAll(/INFOPLIST_KEY_(NS\w+UsageDescription) = "([^"]+)";/g)].map(m => [m[1], m[2]])), mac: Object.fromEntries([...read('mac/Info.plist').matchAll(/<key>(NS\w+UsageDescription)<\/key><string>([^<]+)</g)].map(m => [m[1], m[2]])) };
   for (const [app, folder] of [['ios', 'ios/Yoga2'], ['mac', 'mac']]) {
     const en = strings(`${folder}/en.lproj/InfoPlist.strings`); assert.ok(Object.keys(asked[app]).length >= 4, app); assert.deepEqual(Object.keys(en).sort(), Object.keys(asked[app]).sort(), app);
@@ -17,7 +17,7 @@ test('issue 2834: everything iOS and macOS ask with has its English, and an app 
   assert.match(read('mac/Info.plist'), /CFBundleDevelopmentRegion<\/key><string>en</); assert.match(read('mac/build.sh'), /cp -R en\.lproj zh-Hant\.lproj zh-Hans\.lproj/);
 });
 
-test('issue 2834: in the apps\' own windows every Chinese word has its English beside it', () => {
+test('issue 2835: in the apps\' own windows every Chinese word has its English beside it', () => {
   for (const f of ['ios/Yoga2/PracticeView.swift', 'mac/Yoga2/main.swift', 'windows/Yoga2/MainForm.cs']) {
     const bare = read(f).split('\n').filter(l => !/^\s*\/\//.test(l)).join('\n').replace(/(?:inEnglish|Say)\("(?:[^"\\]|\\.)*", "(?:[^"\\]|\\.)*"\)/g, m => { assert.ok(!HAN.test(m.split('", "')[0]), m); return ''; });
     assert.deepEqual(shellTexts(bare).map(t => t.text), [], f);
@@ -25,7 +25,7 @@ test('issue 2834: in the apps\' own windows every Chinese word has its English b
   assert.match(read('windows/Yoga2/MainForm.cs'), /ExecuteScriptAsync\("document\.documentElement\.lang"\)/); assert.ok(SHELLS.some(f => /NativeLLM\.kt/.test(f)) && SHELLS.some(f => /RemoteBridge\.cs/.test(f)), 'the rest goes to the page: tests/english.test.js');
 });
 
-test('issue 2834: the apps speak and listen in the page\'s language: no Chinese voice or model for English', () => {
+test('issue 2835: the apps speak and listen in the page\'s language: no Chinese voice or model for English', () => {
   const tts = read('android/app/src/main/java/io/github/wangchengyeh/yoga2/TtsBridge.java'), speech = read('android/app/src/main/java/io/github/wangchengyeh/yoga2/SpeechBridge.java');
   assert.match(tts, /setLanguage\(new Locale\(said\.getLanguage\(\)\)\)/); assert.match(speech, /lang\.startsWith\("zh"\) && LocalSpeech\.available/); assert.match(speech, /!lang\.equals\(this\.lang\)\) onDeviceUnsupported = false/);
   assert.match(read('android/app/src/main/assets/llm-shim.js'), /lang === 'en' \? \{ english: true \}/); assert.match(read('mac/Yoga2/SystemLLM.swift'), /english \? "en_US" : "zh_TW"/); assert.match(read('mac/Yoga2/NativeLLM.swift'), /SystemLLM\.english = msg\["english"\] as\? Bool == true/);
