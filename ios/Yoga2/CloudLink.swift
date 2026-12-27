@@ -1,44 +1,54 @@
-#if NO_LINE
-import WebKit
-
-/// The app that is sent in for review has no line to a host (issue 2387, ios/package.sh --store): the one below is for the owner's own phone.
-final class CloudLink: NSObject {
-    weak var webView: WKWebView?
-    var changed: () -> Void = {}
-    func front() {}
-    func back() {}
-    func ask(_ what: String, _ typed: String?, _ done: @escaping ([String: Any]) -> Void) { done(["offered": false]) }
-}
-#else
-import Foundation
 import UIKit
 import WebKit
 
-/// 「讓雲端的 AI 操作」 (issue 2297, docs/REMOTE.md): the phone calls the owner's host and stays on the line (a WebSocket), so an AI in the cloud can work
-/// the app through it, on any network. Off until the owner turns it on, and of no use without a pairing code made on the host's Mac. This side has the
-/// switch, the key and the line; what a question means is the page's (src/flow/remote-http.js), the same as over the Wi-Fi. Only while the app is in front.
-/// Not in an App Store install: it is for the owner's own phone.
+/// 「讓雲端的 AI 操作」 (issues 2297, 2808, docs/REMOTE.md): the phone calls out and stays on the line (a WebSocket), so an AI in the cloud can work the app through it, on
+/// any network. Off until the person turns it on. This side has the switch, the key and the line; what a question means is the page's (src/flow/remote-http.js), the same as
+/// over the Wi-Fi. Only while the app is in front. Through one of two places, one at a time, each with a key of its own that goes to no other address:
+///   relay  the developer's relay on Cloudflare (the repository MCPTunnelKit): for everybody; this copy of the app gets its key there by itself
+///   host   the owner's own host: of no use without a pairing code made on the host's Mac. Not in an app sent to the App Store (NO_LINE)
 final class CloudLink: NSObject {
-    /// The host's one address that never changes (report-server/README.md). In the simulator a test may name a host on this Mac: --cloud-host 127.0.0.1:<port>.
-    static let base: String = {
+    enum Way: String { case relay, host }
+    /// Where each is: the relay's address is empty until it is open to everybody. In the simulator a test names one on this Mac: --relay or --cloud-host 127.0.0.1:<port>.
+    private static func base(_ way: Way) -> String {
         #if targetEnvironment(simulator)
-        if let at = CommandLine.arguments.firstIndex(of: "--cloud-host"), at + 1 < CommandLine.arguments.count { return "://" + CommandLine.arguments[at + 1] }
+        if let at = CommandLine.arguments.firstIndex(of: way == .relay ? "--relay" : "--cloud-host"), at + 1 < CommandLine.arguments.count { return "://" + CommandLine.arguments[at + 1] }
         #endif
-        return "s://clad-unreached-thrill.ngrok-free.dev"
+        #if NO_LINE
+        return ""
+        #else
+        return way == .relay ? "" : "s://clad-unreached-thrill.ngrok-free.dev"
+        #endif
+    }
+    static let ways: [Way] = {
+        var out: [Way] = base(.relay).isEmpty ? [] : [.relay]
+        #if !NO_LINE
+        if takesTestArguments { out.append(.host) } // not in an App Store install
+        #endif
+        return out
     }()
-    static let offered = takesTestArguments
-    private static let wish = "remote.cloud.on.agreed-2", most = 4 << 20, together = 8
+    static var offered: Bool { !ways.isEmpty }
+    private static let picked = "remote.cloud.way", most = 4 << 20, together = 8
+    /// Whoever used the host before there was a choice stays with it.
+    private lazy var way: Way = {
+        #if targetEnvironment(simulator)
+        for (name, way) in [("--relay", Way.relay), ("--cloud-host", .host)] where CommandLine.arguments.contains(name) && Self.ways.contains(way) { return way } // a test means the one it names: the keychain keeps the keys of the tests before
+        #endif
+        if let kept = UserDefaults.standard.string(forKey: Self.picked).flatMap(Way.init), Self.ways.contains(kept) { return kept }
+        return Self.ways.contains(.host) && CloudKey.host.current != nil ? .host : Self.ways.first ?? .relay
+    }()
+    private var key: CloudKey { way == .relay ? .relay : .host }
+    private var wish: String { way == .relay ? "remote.relay.on.agreed-2" : "remote.cloud.on.agreed-2" }
     weak var webView: WKWebView?
     /// Something changed that the menu shows.
     var changed: () -> Void = {}
     // Not waitsForConnectivity: a call to a host that was just being started again was then held for good; `gone` calls again itself.
     private let session: URLSession = { let c = URLSessionConfiguration.ephemeral; c.httpCookieStorage = nil; c.urlCache = nil; return URLSession(configuration: c, delegate: nil, delegateQueue: .main) }()
     // All on the main queue.
-    private var line: URLSessionWebSocketTask?, up = false, tries = 0, answering = 0, again: DispatchWorkItem?, pinging: Timer?
+    private var line: URLSessionWebSocketTask?, up = false, tries = 0, answering = 0, enrolling = false, heardAt: TimeInterval = 0, again: DispatchWorkItem?, pinging: Timer?
     /// What the AI asked by its name at the relay, the last of them: the same one is never done twice. The relay's clock when it said it, and this phone's time since it was started then.
     private var had: [String] = [], theirs: (now: Double, at: TimeInterval)?
     private var problem: String?, code: (text: String, until: Date)?, ais: [String] = [], url = "" // for the AI, as the host says it
-    private var on: Bool { get { UserDefaults.standard.bool(forKey: Self.wish) } set { UserDefaults.standard.set(newValue, forKey: Self.wish) } }
+    private var on: Bool { get { UserDefaults.standard.bool(forKey: wish) } set { UserDefaults.standard.set(newValue, forKey: wish) } }
 
     func front() { if Self.offered, on, line == nil { call() } }
     func back() { hangUp() }
@@ -47,52 +57,77 @@ final class CloudLink: NSObject {
     func ask(_ what: String, _ typed: String?, _ done: @escaping ([String: Any]) -> Void) {
         guard Self.offered else { return done(["offered": false]) }
         switch what {
-        case "cloud-on": guard typed == RemoteGuard.agreed else { return done(state) }; on = true; problem = nil; tries = 0; if CloudKey.current != nil { call() }; done(state)
+        case "cloud-on": guard typed == RemoteGuard.agreed else { return done(state) }; on = true; problem = nil; tries = 0; if key.current != nil { call() } else if way == .relay { enrol() }; done(state)
+        case "cloud-way": if let to = Way(rawValue: typed ?? ""), Self.ways.contains(to), to != way { on = false; hangUp(); problem = nil; code = nil; ais = []; url = ""; way = to; UserDefaults.standard.set(to.rawValue, forKey: Self.picked) }; done(state) // the one before is off first; to open the other is the person's own press
+        case "cloud-forget": send(["do": "forget"]); let was = line; on = false; key.forget(); code = nil; ais = []; url = ""; problem = nil; DispatchQueue.main.asyncAfter(deadline: .now() + 1) { if self.line === was { self.hangUp() } }; up = false; done(state) // the relay forgets this device whole
         case "cloud-off": on = false; hangUp(); problem = nil; code = nil; done(state)
-        case "cloud-pair": pair(typed ?? "") { done(self.state) }
+        case "cloud-pair": guard way == .host else { return done(state) }; pair(typed ?? "") { done(self.state) }
         case "cloud-code": code = nil; send(["do": "code"]); done(state)
         case "cloud-new-key": code = nil; if up { send(["do": "new-key"]) } else { problem = "連上主機才能換 key。" }; done(state)
         case "cloud-now": done(state) // after `changed`: asking the host here would change it again, without an end
-        default: if up { send(["do": "state"]) } else if on, line == nil, CloudKey.current != nil { call() }; done(state) // the menu opened: tried now, not at its next turn
+        default: if up { send(["do": "state"]) } else if on, line == nil { if key.current != nil { call() } else if way == .relay { enrol() } }; done(state) // the menu opened: tried now, not at its next turn
         }
     }
     private var state: [String: Any] {
-        var out: [String: Any] = ["offered": true, "on": on, "paired": CloudKey.current != nil || CloudKey.unread, "up": up, "ais": ais, "url": url]
-        if CloudKey.unread { out["problem"] = "現在讀不到這支手機存的配對，不用重新配對。解鎖手機，再打開選單。" } else if let problem { out["problem"] = problem }
+        var out: [String: Any] = ["offered": true, "way": way.rawValue, "ways": Self.ways.map(\.rawValue), "on": on, "paired": key.current != nil || key.unread, "up": up, "ais": ais, "url": url]
+        if key.unread { out["problem"] = "現在讀不到這支手機存的配對，不用重新配對。解鎖手機，再打開選單。" } else if let problem { out["problem"] = problem }
         if let code, code.until > Date() { out["code"] = code.text; out["lasts"] = Int(code.until.timeIntervalSinceNow) }
         return out
     }
 
     private func request(_ path: String, _ scheme: String = "http") -> URLRequest {
-        var request = URLRequest(url: URL(string: scheme + Self.base + path)!); request.timeoutInterval = 20
-        request.setValue("1", forHTTPHeaderField: "ngrok-skip-browser-warning"); return request
+        var request = URLRequest(url: URL(string: scheme + Self.base(way) + path)!); request.timeoutInterval = 20
+        if way == .host { request.setValue("1", forHTTPHeaderField: "ngrok-skip-browser-warning") }; return request
     }
     private func pair(_ typed: String, _ done: @escaping () -> Void) {
         var asked = request("/api/remote/pair"); asked.httpMethod = "POST"; asked.setValue("application/json", forHTTPHeaderField: "Content-Type")
         asked.httpBody = try? JSONSerialization.data(withJSONObject: ["code": String(typed.prefix(16))])
         session.dataTask(with: asked) { data, response, _ in
             let status = (response as? HTTPURLResponse)?.statusCode, key = data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }?["key"] as? String
-            if status == 200, let key { CloudKey.keep(key); self.problem = nil; self.tries = 0; self.hangUp(); self.call() }
+            if status == 200, let key { CloudKey.host.keep(key); self.problem = nil; self.tries = 0; self.hangUp(); self.call() }
             else { self.problem = status == 403 ? "配對碼不對，或過期了。配對碼是 Mac 產生的，不是登入碼；請在 Mac 上再產生一個。" : status == 429 ? "試太多次了，一小時後再試。" : status == 404 ? "主機沒有開這個功能。" : "連不到主機。" }
             done()
         }.resume()
     }
 
+    /// The relay gives this copy of the app a key of its own: nothing to type, no account.
+    private func enrol() {
+        guard !enrolling, key.current == nil, !key.unread else { return }; enrolling = true
+        var asked = request("/api/remote/enrol"); asked.httpMethod = "POST"; asked.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        asked.httpBody = try? JSONSerialization.data(withJSONObject: ["name": UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone"])
+        session.dataTask(with: asked) { data, response, _ in
+            self.enrolling = false; guard self.way == .relay, self.on else { return }
+            let status = (response as? HTTPURLResponse)?.statusCode, said = data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+            if status == 200, let given = said?["key"] as? String, given.range(of: #"^[\w-]{22}\.[\w-]{43}$"#, options: .regularExpression) != nil, said?["url"] as? String == self.mcp { self.key.keep(given); self.problem = nil; self.tries = 0; self.call() }
+            else { self.problem = status == 403 ? "現在不收新的連線，晚一點再試。" : status == 429 ? "試太多次了，一小時後再試。" : "連不到中轉站，請看網路，再打開一次。"; self.on = false }
+            self.changed()
+        }.resume()
+    }
+    /// The address for the AI. The relay says it too; another one is not taken.
+    private var mcp: String { "http" + Self.base(way) + "/mcp" }
+
     // MARK: the line
 
     private func call() {
-        guard on, let key = CloudKey.current, UIApplication.shared.applicationState != .background else { return }
+        guard on, let key = key.current, UIApplication.shared.applicationState != .background else { return }
         again?.cancel(); drop()
         var asked = request("/api/remote/phone", "ws"); asked.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
         let line = session.webSocketTask(with: asked); line.maximumMessageSize = Self.most; self.line = line
         line.resume(); listen(line)
-        pinging = Timer.scheduledTimer(withTimeInterval: 25, repeats: true) { [weak self, weak line] _ in line?.sendPing { error in DispatchQueue.main.async { if error != nil, let self, let line, self.line === line { self.gone(line) } } } }
+        heardAt = ProcessInfo.processInfo.systemUptime; let relay = way == .relay
+        pinging = Timer.scheduledTimer(withTimeInterval: 25, repeats: true) { [weak self, weak line] _ in
+            guard let self, let line, self.line === line else { return }
+            if relay { // the relay answers the word 「ping」 without waking up; a minute without a word: the line is dead
+                if ProcessInfo.processInfo.systemUptime - self.heardAt > 60 { return self.gone(line) }
+                line.send(.string("ping")) { error in DispatchQueue.main.async { if error != nil, self.line === line { self.gone(line) } } }
+            } else { line.sendPing { error in DispatchQueue.main.async { if error != nil, self.line === line { self.gone(line) } } } }
+        }
     }
     private func listen(_ line: URLSessionWebSocketTask) {
         line.receive { [weak self] result in DispatchQueue.main.async {
             guard let self, self.line === line else { return }
             guard case .success(let message) = result else { return self.gone(line) }
-            var data = Data(); switch message { case .string(let text): data = Data(text.utf8); case .data(let bytes): data = bytes; @unknown default: break }
+            self.heardAt = ProcessInfo.processInfo.systemUptime; var data = Data(); switch message { case .string(let text): data = Data(text.utf8); case .data(let bytes): data = bytes; @unknown default: break }
             if let said = try? JSONSerialization.jsonObject(with: data) as? [String: Any] { self.heard(said, line) }
             self.listen(line)
         } }
@@ -100,14 +135,14 @@ final class CloudLink: NSObject {
     private func heard(_ said: [String: Any], _ line: URLSessionWebSocketTask) {
         if let why = said["refused"] as? String { // not called again: two phones with one key took the line from each other for ever (#2808)
             hangUp(); code = nil; ais = []
-            if why == "moved" { on = false; problem = "另一支手機接手了，這裡關掉了。" } else { CloudKey.forget(); problem = "這支手機的配對取消了，要再配對一次。" }
+            if why == "moved" { on = false; problem = "另一支手機接手了，這裡關掉了。" } else { key.forget(); problem = said["forgotten"] != nil ? nil : lost; if way == .relay { on = false } }
             return changed()
         }
         up = true; tries = 0; problem = nil
         if let id = said["id"] as? String { return answer(id, said, line) }
-        if let key = said["key"] as? String { CloudKey.keep(key); if CloudKey.current == key { send(["do": "has-key"], on: line) } } // kept, and only then the old one may end
+        if let key = said["key"] as? String { self.key.keep(key); if self.key.current == key { send(["do": "has-key"], on: line) } } // kept, and only then the old one may end
         if let text = said["code"] as? String { code = (text, Date().addingTimeInterval((said["lasts"] as? NSNumber)?.doubleValue ?? 300)) }
-        if let state = said["state"] as? [String: Any] { if let now = (state["now"] as? NSNumber)?.doubleValue { theirs = (now, ProcessInfo.processInfo.systemUptime) }; ais = state["ais"] as? [String] ?? []; url = state["url"] as? String ?? "" }
+        if let state = said["state"] as? [String: Any] { if let now = (state["now"] as? NSNumber)?.doubleValue { theirs = (now, ProcessInfo.processInfo.systemUptime) }; ais = state["ais"] as? [String] ?? []; url = state["url"] as? String ?? ""; if way == .relay, url != mcp { on = false; hangUp(); url = ""; problem = "中轉站的網址不對，已經關掉。"; return changed() } }
         changed()
     }
     /// A question of an AI's, to the page. Only MCP comes this way. What is not done is said with its reason, as an MCP answer: 503 alone tells the AI to ask again and again.
@@ -149,33 +184,34 @@ final class CloudLink: NSObject {
     /// The line broke: called again, each time a little later; not when the host says the key is no good.
     private func gone(_ line: URLSessionWebSocketTask) {
         let status = (line.response as? HTTPURLResponse)?.statusCode; drop()
-        if status == 401 { CloudKey.forget(); problem = "這支手機的配對取消了，要再配對一次。"; return changed() }
-        problem = status == 404 ? "主機沒有開這個功能。" : "主機連不到，會自己再試。"; changed()
+        if status == 401 { key.forget(); problem = lost; if way == .relay { on = false }; return changed() }
+        problem = way == .relay ? "中轉站連不到，會自己再試。" : status == 404 ? "主機沒有開這個功能。" : "主機連不到，會自己再試。"; changed()
         guard on, UIApplication.shared.applicationState != .background else { return }
         let next = DispatchWorkItem { [weak self] in self?.call() }; again = next
         DispatchQueue.main.asyncAfter(deadline: .now() + [1, 2, 5, 10, 30][min(tries, 4)], execute: next); tries += 1
     }
+    private var lost: String { way == .relay ? "這個連線不能用了。再打開一次，會給一把新的 key，AI 要重新登入。" : "這支手機的配對取消了，要再配對一次。" }
     private func drop() { pinging?.invalidate(); pinging = nil; let was = line; line = nil; up = false; was?.cancel(with: .goingAway, reason: nil) }
     private func hangUp() { again?.cancel(); again = nil; drop() }
 }
 
-/// The phone's key for the host, in this phone's keychain only (as RemoteKey).
-enum CloudKey {
-    private static let item: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "yoga2.cloud", kSecAttrAccount as String: "key"]
-    private static var kept: String?
+/// The phone's key for one address, in this phone's keychain only (as RemoteKey).
+final class CloudKey {
+    static let host = CloudKey("key"), relay = CloudKey("relay")
+    private let item: [String: Any]; private var kept: String?
+    private init(_ account: String) { item = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "yoga2.cloud", kSecAttrAccount as String: account] }
     /// There may be a key, but the keychain does not give it now (the phone is locked): not the same as never paired, and asked to pair again the phone would be a new one.
-    private(set) static var unread = false
-    static var current: String? {
+    private(set) var unread = false
+    var current: String? {
         if let kept { unread = false; return kept }
         var found: CFTypeRef?
         let got = SecItemCopyMatching(item.merging([kSecReturnData as String: true]) { $1 } as CFDictionary, &found); unread = got == errSecInteractionNotAllowed // only this: any other answer was taken for a locked phone too, and one never paired was told not to pair
         if got == errSecSuccess, let data = found as? Data, !data.isEmpty { kept = String(decoding: data, as: UTF8.self) }
         return kept
     }
-    static func keep(_ key: String) {
+    func keep(_ key: String) {
         SecItemDelete(item as CFDictionary); kept = key
         SecItemAdd(item.merging([kSecValueData as String: Data(key.utf8), kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly]) { $1 } as CFDictionary, nil)
     }
-    static func forget() { SecItemDelete(item as CFDictionary); kept = nil }
+    func forget() { SecItemDelete(item as CFDictionary); kept = nil }
 }
-#endif

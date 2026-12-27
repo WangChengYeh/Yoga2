@@ -15,6 +15,22 @@ test('issue 2150: a word of the host\'s is shown and not asked for again: nothin
 
 test('issue 2808: the iPhone\'s line: another phone took over, off and not called again; a key that is no good is forgotten; the page is told that it came through a relay', () => {
   const link = readFileSync(new URL('../ios/Yoga2/CloudLink.swift', import.meta.url), 'utf8'), heard = link.slice(link.indexOf('private func heard('), link.indexOf("/// A question of an AI's"));
-  assert.match(heard, /said\["refused"\][\s\S]*hangUp\(\)[\s\S]*"moved" \{ on = false;[\s\S]*CloudKey\.forget\(\)[\s\S]*return changed\(\)/); assert.ok(heard.indexOf('refused') < heard.indexOf('up = true'), 'before it counts as on the line');
+  assert.match(heard, /said\["refused"\][\s\S]*hangUp\(\)[\s\S]*"moved" \{ on = false;[\s\S]*key\.forget\(\)[\s\S]*return changed\(\)/); assert.ok(heard.indexOf('refused') < heard.indexOf('up = true'), 'before it counts as on the line');
   assert.match(link, /"do": "has-key"/); assert.match(link, /"relay": true/); assert.match(link, /guard !had\.contains\(id\)/);
+});
+
+test('issue 2808: through the relay or the owner\'s host: chosen in the menu, the consent says which, nothing to pair at the relay, and it can be deleted', async () => {
+  const els = {}, asked = [], node = id => (els[id] ??= { hidden: true, textContent: '', checked: false, dataset: {}, on: {}, addEventListener(t, f) { this.on[t] = f; } }), turn = () => new Promise(r => setTimeout(r)), ways = [];
+  let state = { offered: true, way: 'relay', ways: ['relay', 'host'], on: false, paired: false, up: false, ais: [], url: '' };
+  const cloud = setupCloudSwitch({ document: { getElementById: node, body: { classList: { toggle() {} } } }, win: { addEventListener() {} }, consent: async (_, way) => { ways.push(way); return true; }, ask: async (what, typed) => { asked.push([what, typed]); if (what === 'cloud-on') state = { ...state, on: true }; if (what === 'cloud-way') state = { ...state, way: typed, on: false }; return state; } });
+  await turn(); assert.equal(node('cloud-ways').hidden, false); assert.equal(node('cloud-way-relay').checked, true); assert.equal(node('cloud-pairing').hidden, true); assert.equal(node('cloud-forget').hidden, false);
+  await cloud.open(); assert.deepEqual(ways, ['relay']); assert.match(node('cloud-status').textContent, /中轉站/);
+  node('cloud-forget').on.click(); await turn(); assert.equal(asked.some(a => a[0] === 'cloud-forget'), false, 'asked once more first'); node('cloud-forget').on.click(); await turn(); assert.ok(asked.some(a => a[0] === 'cloud-forget'));
+  node('cloud-way-host').on.change(); await turn(); assert.deepEqual(asked.at(-1), ['cloud-way', 'host']); assert.equal(node('cloud-pairing').hidden, false); assert.equal(node('cloud-forget').hidden, true); await cloud.open(); assert.deepEqual(ways, ['relay', '']);
+});
+test('issue 2808: the relay is in no app before its address is, and with it the privacy policy says so in the same change (RULES 23)', () => {
+  const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), link = read('ios/Yoga2/CloudLink.swift'), base = link.slice(link.indexOf('private static func base('), link.indexOf('static let ways'));
+  const relays = [...base.matchAll(/return way == \.relay \? "([^"]*)"/g)].map(m => m[1]).concat([...base.matchAll(/#if NO_LINE\s+return "([^"]*)"/g)].map(m => m[1])), open = relays.some(Boolean), policy = read('privacy.html');
+  assert.equal(relays.length, 2); assert.ok(relays.every(r => Boolean(r) === open), 'in both kinds of build, or in none'); assert.match(base, /#if NO_LINE\s+return "[^"]*"\s+#else[\s\S]*ngrok/, 'the host is in no app for review');
+  assert.equal(/中轉站/.test(policy) && /relay/.test(policy), open, 'the policy'); if (open) assert.doesNotMatch(policy, /商店版沒有這一項|The store versions do not have it/);
 });

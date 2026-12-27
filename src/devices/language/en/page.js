@@ -102,6 +102,8 @@ export default {
   '用 WebMCP 讓 AI 操作': 'Let an AI operate the page with WebMCP',
   'WebMCP：讓這個瀏覽器裡的 AI 操作': 'WebMCP: let the AI in this browser operate the page',
   'AI 要在這個瀏覽器裡，不經過主機。你裝的擴充功能也可能用得到。關掉這個分頁就關掉了。': 'The AI has to be in this browser; nothing goes through our server. Browser extensions you installed may be able to use it too. Closing this tab turns it off.',
+  '經過哪裡': 'Through where', '經過哪裡（換的時候會先關掉）：': 'Through where (changing it turns it off first):', '雲端中轉站：不用電腦，打開就能用': 'Cloud relay: no computer needed, just turn it on', '自己的主機：要配對': 'Your own server: needs pairing', '連上後才有': 'Shown once connected', '刪掉這個連線': 'Delete this connection',
+  '這次經過雲端中轉站。': 'This goes through the cloud relay.', '資料先到開發者在 Cloudflare 的中轉站，馬上轉給你用登入碼放進來的 AI，和做那個 AI 的公司。中轉站不存內容，也不記。': 'Your information goes first to the developer’s relay at Cloudflare, and straight on to the AI you let in with the sign-in code and the company that makes it. The relay doesn’t store or log what passes through.',
   '讓雲端的 AI 操作': 'Let an AI in the cloud operate the app',
   '讓雲端的 AI 操作（Claude、ChatGPT）': 'Let an AI in the cloud operate the app (Claude, ChatGPT)',
   '經過主機：讓雲端的 AI 操作（Claude、ChatGPT）': 'Through our server: let an AI in the cloud operate the app (Claude, ChatGPT)',
