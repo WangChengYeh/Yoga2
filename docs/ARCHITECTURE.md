@@ -36,7 +36,7 @@
 | AI 下載前怎麼問 | 網頁的「允許下載 AI 模型」按一次，記住 | 一樣由網頁的按鈕問，App 不跳自己的對話框（#1661） | `src/devices/ai/native.js`、`runner.js` |
 | 開發者選項 | 預設開 | 預設關（效能、強制開骨架、AI 原始診斷都藏起來，#1577） | `src/devices/platform/developer.js` |
 | 文字和提示 | 「重新整理頁面」 | 「關掉 App 再重新打開」 | `inApp()`，`src/devices/platform/index.js` |
-| 權限被拒之後 | 告訴人去瀏覽器設定 | 直接打開 App 在系統設定的頁面（#1588） | `src/devices/platform/permission-help.js` |
+| 權限被拒之後 | 告訴人去瀏覽器設定 | iPhone、Android 直接打開 App 在系統設定的頁面；Windows 由 App 再問一次；Mac 說到哪裡打開（#1588） | `src/devices/platform/permission-help.js` |
 | 測試參數（--self-test、--report-to） | 無 | 開發版和 TestFlight 收，App Store 版不收 | `ios/Yoga2/PracticeView.swift`（`takesTestArguments`） |
 
 ## 現況：每個平台的每一樣是誰做的

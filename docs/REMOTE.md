@@ -88,7 +88,7 @@ ChengYeh，2026-12-27（#2774）：「MCP 開啟時，要先關閉相機跟麥�
 
 ## AI 模式
 
-⋯ →「語音與 AI」→「AI 模式」，兩種選一種（`src/flow/ai-mode.js`）：
+⋯ →「語音與 AI」→「AI 模式」，三種選一種（`src/flow/ai-mode.js`）：
 
 | 模式 | 誰想 | 誰操作 App |
 |---|---|---|
@@ -169,7 +169,7 @@ ChengYeh（2026-12-25）：「你负责听，然后把想要做的事情交给 A
 照 MCP 的 Events 擴充（`io.modelcontextprotocol/events`，[SEP-3415](https://modelcontextprotocol.io/seps/3415-events-extension)），`src/flow/remote-events.js`。只有 2026-07-28 版的連線有；舊版的連線不變。
 
 - 三種事件：`screen.changed`（換地方、換關卡、換教練、下面的問題或選項變了，附畫面的文字說明）、`lesson.changed`（開始、停下、換動作、上完）、`coach.speech`（她開始說一句，附接下來要說的）。
-- 送法是 `poll`：AI 的程式每 3 秒用 `events/poll` 來問，只拿得到上次之後發生的事。最後 100 件留在記憶體；換課程會重新載入頁面，那時從頭算，回答會說 `truncated`。
+- 送法是 `poll`：AI 的程式用 `events/poll` 來問（同一個 Wi-Fi 每 3 秒，經過中轉站每 15 秒），只拿得到上次之後發生的事。最後 100 件留在記憶體；換課程會重新載入頁面，那時從頭算，回答會說 `truncated`。
 - **還沒有的**：一直開著的連線（`push`）和 `webhook`，要改兩支手機的 server 和主機。
 - 誰收得到要看那個 AI 的程式支不支援；不支援的，照樣用 `get_state` 和 `describe_screen` 自己看。
 

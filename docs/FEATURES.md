@@ -23,11 +23,11 @@
 | 開啟：先下載教練，顯示「正在載入 Luna：幾 MB」；失敗有「重新載入」。瀏覽器封鎖網站儲存也開得起來，只是重開就忘記 | `src/flow/early.js`、`src/devices/display/loading-screen.js`、`src/index.html`（`boot-watch`） | App：教練在 App 裡，不下載；失敗的話說「關掉 App 再重新打開」 | MODULES.md（網路）、RULES.md | `net`、`net-file`、`boot-watch`、`own-storage`；完整 761；自測「3D scene ready」 |
 | 3D 被系統收走又還回來：說「3D 畫面正在恢復」，回來後卡片回到原本的樣子（第一次載入時就是下載到哪裡）；在前面等 10 秒沒回來才請人重新載入，在背景不算 | `src/devices/gpu/index.js`（`onContext`）、`src/devices/gpu/drawn.js` | 一樣 | RULES.md、MODULES.md（顯示卡） | `context-lost`、`boot-watch`（卡片）、`drawn-pictures`、`coach-textures-refresh`；完整 372、1339 |
 | 全螢幕：畫面一直填滿 | `src/devices/display/fullscreen.js` | 網頁：第一次點畫面時連瀏覽器的列也藏起來（iPhone Safari 不行）。App 沒有這顆按鈕。Mac 開啟就全螢幕（Control+Command+F 切換），Windows 按 F11 | MAC_APP.md、APPS.md、README.md | `fullscreen`、`fullscreen-tools`；完整「first tap goes full screen」；自測（Android）「opens full screen」 |
-| 上面一條：兩個分數、麥克風、相機、聲音、離開／進入瑜伽館（關卡裡是「回地圖」）、⋯ | `src/index.html`、`src/flow/level-panel.js`、`src/devices/bars/` | 一樣 | MODULES.md（畫面的原則） | `bars`、`level-panel`、`touch-size-1599`（比對文字）；完整 1599 |
+| 上面一條：兩個分數、麥克風、相機、聲音、外部 AI（開或關）、離開／進入瑜伽館（關卡裡是「回地圖」）、⋯ | `src/index.html`、`src/flow/level-panel.js`、`src/devices/bars/` | 一樣 | MODULES.md（畫面的原則） | `bars`、`level-panel`、`touch-size-1599`（比對文字）；完整 1599 |
 | 下面一條：課程名稱、開始帶練／暫停／繼續；上一行是提示或字幕 | `src/coach/lesson/panel.js`、`src/devices/bars/hint.js` | 一樣 | MODULES.md | `hint-display`、`controls-at-bottom`；完整 583 |
 | 轉、縮放鏡頭：一指轉、兩指或滾輪縮放、點兩下還原；暫停時也可以 | `src/devices/touch/camera-gestures.js`、`src/devices/stage-camera/round-eyes.js` | 一樣 | RULES.md（鏡頭） | `camera-gestures`、`round-eyes`、`scene-reset`、`stage-gestures`；完整 241、305、579 |
 | 自動取景：上課時把她整個人框在畫面裡，起身、張開手時鏡頭提早 3 秒開始，一次慢慢退完（`LEAD`）；鏡頭前 2 公尺內有欄杆或繩子，就站到它前面 | `src/devices/stage-camera/framing.js`、`src/coach/show/way-back.js` | 一樣 | PLAY_LEVELS.md、MODULES.md | `auto-framing`、`steady-insets`、`way-back`、`place-behind`；完整 457 |
-| 中文或 English：選單最上面選，選好重新開頁，記得上次的；整個 App 用那個語言，教練說英文，也聽得懂英文口令。第一次來的人跟著裝置的語言：中文和英文哪個排在前面就用哪個，兩個都沒有用 English；以前來過的人維持中文，要換自己選 | `src/devices/language/`、`src/flow/menu.js`（`setupLanguage`） | 網頁先做，四個 App 跟著下一版 | MODULES.md、RULES.md、VOICE.md | `english`、`english-voice` |
+| 中文或 English：選單最上面選，選好重新開頁，記得上次的；整個 App 用那個語言，教練說英文，也聽得懂英文口令。第一次來的人跟著裝置的語言：中文和英文哪個排在前面就用哪個，兩個都沒有用 English；以前來過的人維持中文，要換自己選 | `src/devices/language/`、`src/flow/menu.js`（`setupLanguage`） | 一樣；沒有語音辨識服務的 Android，選 English 時不能用說的 | MODULES.md、RULES.md、VOICE.md | `english`、`english-voice` |
 | 螢幕不要睡：上課、看表演時不暗下來；選單開著或表演暫停時照手機的設定 | `src/devices/display/awake.js` | 網頁和 Windows 用 Wake Lock；iPhone、Mac、Android 由 App 做 | RULES.md | `awake`、`awake-platforms` |
 | 暫停：選單開著、她在回答、看小貓、切到背景時，課、表演、音樂、她的話一起停；從背景回來，課要按「繼續」，表演自己接著演 | `src/flow/pause.js`、`src/flow/pause-parts.js`、`src/devices/display/front.js` | App：聆聽本來開著，回來會再開 | RULES.md、MODULES.md（暫停模組） | `pause`、`lesson-after-pause`、`front`、`default-media` |
 | 重新開頁面：記得在小鎮哪裡（每個地方都記）、街景朝哪邊、鏡頭轉到哪 | `src/devices/code/index.js` | 一樣 | RULES.md | `code-files`、`wardrobe` |
@@ -103,7 +103,7 @@
 
 | 功能 | 程式 | 平台差異 | 文件 | 測試 |
 |---|---|---|---|---|
-| 相機按鈕：記得你要不要開；第一次打開就問；被拒絕就關著、畫斜線，按它才再問；找不到相機時有驚嘆號 | `src/flow/default-media.js`、`src/devices/platform/media-wish.js` | 被拒絕後再按：iPhone、Android 打開系統設定頁；Mac、Windows、網頁只說到哪裡打開 | RULES.md、ARCHITECTURE.md | `default-media`、`media-wish`、`permission-help`、`mac-camera-on-use`；完整「the person turns the camera on」 |
+| 相機按鈕：記得你要不要開；第一次打開就問；被拒絕就關著、畫斜線，按它才再問；找不到相機時有驚嘆號 | `src/flow/default-media.js`、`src/devices/platform/media-wish.js` | 被拒絕後再按：iPhone、Android 打開系統設定頁；Windows 由 App 再問一次；Mac、網頁說到哪裡打開 | RULES.md、ARCHITECTURE.md | `default-media`、`media-wish`、`permission-help`、`mac-camera-on-use`；完整「the person turns the camera on」 |
 | 相機看你的姿勢，畫面不離開裝置 | `src/devices/body-camera/session.js`、`src/coach/watch/pose-worker.js` | 一樣 | POSE_EVALUATION.md | `camera-session`、`pose-worker`、`one-person-twice`；自測「camera pose engine」 |
 | 上課時顯示你的相機畫面和骨架，像鏡子：直的畫面在教練下面，橫的在右邊 | `src/coach/watch/debug-view.js`、`pose-debug.js` | 一樣 | README.md | `camera-debug-default`、`frame-still`、`pose-debug`；完整 1427、1434；CI `test:mirror` |
 | 相機畫面上兩副骨架：橘色是你，綠色是「你的身材做她的姿勢」；差最多的關節用紅圈圈起來 | `src/coach/watch/pose-compare.js` | 一樣 | README.md、POSE_EVALUATION.md | `pose-compare`；完整 1445、「ideal skeleton」 |
@@ -172,7 +172,7 @@ AI 可以選的指令是 `voice-controls.js` 的 `AI_COMMANDS`（32 個，含十
 | 表演的配樂；她說話時音樂讓開 | `src/devices/sound-out/music.js`、`floor.js` | iPhone 要先點過畫面才有聲音 | MODULES.md、SHOW_CHECKLIST.md | `sound-unlock`、`story-sound`；完整「its sound plays」；`scripts/check-shows.mjs` |
 | 來電或別的 App 通話時不聽，音量放回去；告訴網頁；不要音訊焦點 | `PhoneCall.java`、`CallAudio.java`、`SoundBridge.java` | 只有 Android App | VOICE.md | `phone-call`、`call-release` |
 | 通話後音樂自己接著播，不用點畫面；播放器回不來就換新的，從原來的地方接 | `src/devices/sound-out/floor.js`、`music.js`、`cheer.js` | 一樣；真的電話還沒試過 | VOICE.md | `sound-with-calls` |
-| 連上的 AI 能做的事（MCP）：人在選單和畫面上做得到的都可以，還有鏡頭角度、擺教練的姿勢、改課程、換教練 GLB、重新啟動聲音；開相機、送出回報、拿掉自己的東西只能準備好，由人按 | `src/flow/remote.js`、`remote-commands.js` | iPhone 和 Android 的 App | REMOTE.md | `remote`、`remote-ask-person` |
+| 連上的 AI 能做的事（MCP）：人在選單和畫面上做得到的都可以，還有鏡頭角度、擺教練的姿勢、改課程、換教練 GLB、重新啟動聲音；開相機、送出回報、拿掉自己的東西只能準備好，由人按 | `src/flow/remote.js`、`remote-commands.js` | 四個 App 和網頁版（連法不一樣，見第 10 節） | REMOTE.md | `remote`、`remote-ask-person` |
 
 ## 9. 造型、樓、寵物、照片、匯入
 
@@ -197,6 +197,7 @@ AI 可以選的指令是 `voice-controls.js` 的 `AI_COMMANDS`（32 個，含十
 
 | 組 | 項目 | 說明 | 平台差異 | 文件 | 測試 |
 |---|---|---|---|---|---|
+| 最上面 | 中文／English | 見第 1 節 | 一樣 | MODULES.md | `english` |
 | 最上面 | Tour | 從第 1 關開始，有課的關各走一次；再按停 | 一樣 | PLAY_LEVELS.md、TERMS.md | `tour`、`sent-elsewhere`；自測（iPhone `--rounds`） |
 | 最上面 | Full Class | 在瑜伽館一堂接一堂上完十套課程；再按停；也能用說的開始和停止 | 一樣 | TERMS.md | `tour`；完整 1389、1473 |
 | 最上面 | 關於與授權 | 素材的作者和授權、隱私權政策、使用說明與支援 | 一樣（連結用瀏覽器打開） | README.md、STORE_IOS.md | `credits` |
@@ -207,7 +208,7 @@ AI 可以選的指令是 `voice-controls.js` 的 `AI_COMMANDS`（32 個，含十
 | 語音與 AI | AI 狀態、允許下載、重試、從本機檔案載入 | 見第 8 節 | 上下文和失敗診斷要開「開發者選項」 | APPS.md | `ai-context-settings`、`local-ai` |
 | 語音與 AI | AI 模式：手機上的 AI、Wi-Fi AI、雲端 AI，三選一 | 預設是手機上的 AI（電腦上寫「電腦上的 AI」）。選另外兩種就是打開，先問同不同意，不同意就留在原來的；換一種，前一種真的關掉。網頁版沒有 Wi-Fi AI，那一格是「這個瀏覽器裡的 AI（WebMCP）」；這個版本沒有的不列 | 一樣 | REMOTE.md | `ai-mode` |
 | 語音與 AI | Wi-Fi AI | 選了並同意後，有 key 的 AI 用 REST 或 MCP 操作 App；預設關著。電腦上，同一台電腦的 AI 也連得到（127.0.0.1） | 四個 App | REMOTE.md | `remote`、`remote-native`、`android-remote`、`desktop-remote` |
-| 語音與 AI | 雲端 AI（Claude、ChatGPT） | 配對過的手機主動連到主機，Claude 和 ChatGPT 登入後可以操作 App；預設關著 | 只有 iPhone 的 TestFlight、開發版和 Android 的開發版 | REMOTE.md | `remote`、`remote-native`、`android-cloud` |
+| 語音與 AI | 雲端 AI（Claude、ChatGPT） | 手機主動連到雲端中轉站（打開就能用）或個人中轉站（在自己的電腦上，要貼網址和配對碼），Claude 和 ChatGPT 登入後可以操作 App；預設關著 | iPhone 和 Android 的 App，商店版也有；網頁版只有雲端中轉站；Mac、Windows 沒有 | REMOTE.md | `remote`、`remote-native`、`android-cloud` |
 | 問教練 | 你說／教練、四顆按鈕、輸入框、教練語音回覆、停止語音、回報這句 | 見第 7、8 節 | 一樣 | README.md、VOICE.md | `fullscreen-tools`、`voice-guidance-panel` |
 | 教練與畫面 | 正面、側面、背面、重設視角 | 換鏡頭 | 一樣 | README.md | `touch-size-1599`（比對文字） |
 | 教練與畫面 | 教練骨架 | 顯示她的骨架線 | 一樣 | README.md | `skeleton`、`coach-skeleton-neck`；完整 285 |

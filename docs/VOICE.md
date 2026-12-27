@@ -115,7 +115,7 @@ Android 的回音消除掛在「通話」這條路上：規格要求 `VOICE_COMM
 
 - 其他 App 的音樂會被當成通話處理（變小、音質變差）；藍牙耳機會切到通話音質。
 - 各家 ROM 不同：小米、vivo、華為要各自實測；`Yoga2SpeechNative.microphone()`、`audioMode()` 和自測的「手機聽不到自己的喇叭」就是用來驗這個。
-- 有 Google 辨識的手機走同一套（App 錄音再交給辨識服務），還沒有在手機上試過。
+- 有 Google 辨識的手機走同一套（App 錄音再交給辨識服務），Pixel 7 試過（見上面的表）。
 
 iPhone 和 Mac 辨識停掉時，App 告訴網頁原因（`SpeechBridge.swift` 的 `pageCode`）：系統關掉了 Siri 和聽寫是 `service-not-allowed`，沒有網路是 `network`，其他才是 `no-speech`（網頁會再聽一次）。Mac 沒有麥克風時是 `audio-capture`，不會當掉。
 

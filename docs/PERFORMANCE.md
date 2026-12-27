@@ -4,8 +4,8 @@
 
 | 任務 | 基準 | Factor 與退讓方式 |
 | --- | --- | --- |
-| 3D 提交／自動取景 | 使用者 3D 上限，預設 30 FPS | 乘 min(CPU, GPU)，最低 5 FPS；每次只處理當前課程，不補跑漏幀 |
-| 3D 畫素密度 | min(裝置 DPR, 1.75)，省電上限 1 | 再乘 sqrt(GPU factor)，以降低 framebuffer 畫素需求 |
+| 3D 提交／自動取景 | 使用者 3D 上限，預設 30 FPS | 乘 min(CPU, GPU)，最低 15 FPS（使用者自己選更低就照他的）；每次只處理當前課程，不補跑漏幀 |
+| 3D 畫素密度 | min(裝置 DPR, 1.75；iPhone 1.25)，省電上限 1 | 再乘 sqrt(GPU factor)，以降低 framebuffer 畫素需求 |
 | 相機 | 使用者上限，預設 20 FPS | 乘 CPU factor，再向下選可協商的 5／10／15／20／24／30／60 FPS，最低 5 |
 | Pose／Evaluation | 使用者辨識上限，預設 3 FPS | 乘 CPU factor，最低 2 FPS（`MIN_ANALYSIS_FPS`：要三個還沒過期的結果一致才說得出提示，再慢就整堂課只有「正在確認動作」）；逐幀以最新有效結果評估，不重播舊結果 |
 | 辨識輸入長邊 | 512 px | CPU 低於 1 時 384，25% 時 256；不宣稱模型內部 tensor 會同比縮小 |

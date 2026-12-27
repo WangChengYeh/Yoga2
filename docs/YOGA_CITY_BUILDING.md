@@ -166,7 +166,7 @@ export default {
 |---|---|
 | 上下文大小 | App 4096；網頁 2048；iPhone 網頁 1024；人可選 1024／2048／4096／16384（`context-settings.js`） |
 | 一次回答最多 | 指令 12、工具 32、提示 64、對話 160 token（`native.js` 的 `generationOptions`） |
-| 模型 | App：Gemma 4 E2B；網頁：Qwen3.5 0.8B（`llm-models.json`） |
+| 模型 | App：先用系統內建的（Apple Intelligence、Gemini Nano），沒有就用 Gemma 4 E2B；網頁：Qwen3.5 0.8B（`llm-models.json`） |
 
 ## 7. 要檢查什麼
 

@@ -111,7 +111,7 @@ iPhone、Mac 的 Swift 聲音程式（`ios/Yoga2/`、`mac/Yoga2/` 的錄音、�
   超過 0.3 秒，就失敗，並列出缺的秒數。
 - 自我檢查：`--break=10` 在每支表演第 10 秒把「聲音」關 3 秒，結果必須報出那幾秒缺聲（2026-12-14 在 OnePlus 上：
   報出第 10.5–12.5 秒）。
-- 正式版（X.Y.0）的 `scripts/release.sh X.Y.0 --publish` 在 Android 手機自我測試之後自動跑，結果放進 Release。
+- 正式版（X.Y.0）的 `scripts/release.sh X.Y.0 --publish` 設了 `YOGA2_ANDROID_PHONE_TEST=1`，才會在 Android 手機自我測試之後跑；平常由 Agent 2 跑，把結果補進 Release。
 - 這個比對第一次就找到真的問題：表演開始時音樂才下載解碼，解碼好時表演已經走了 0.1–1.2 秒，音樂就從那裡播，
   開頭沒有聲音（夜市格鬥少 1.2 秒）。現在表演等音樂解碼好才開始（`devices/sound-out/music.js` 的 `prepare()`），剩下 0–0.22 秒，
   是手機喇叭剛開始出聲的延遲。
