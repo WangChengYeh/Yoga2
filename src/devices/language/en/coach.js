@@ -11,7 +11,7 @@ export default {
   // the line under the picture
   '孕期、高血壓、青光眼、最近受傷或手術，請先問醫生。不適就停；本 App 不是醫療建議。': 'Pregnant, high blood pressure, glaucoma, recent injury or surgery? Ask your doctor first. Stop if you feel unwell. This app is not medical advice.',
   '從背面看，左右相反：': 'From behind, left and right are swapped: ',
-  '準備好時按繼續，跟著教練練習。': 'Tap Resume when you’re ready, and follow the coach.', '今天的練習完成了，可以休息或再練一次。': 'That’s today’s practice. Rest, or go again.', '教練：{0}': 'Coach: {0}', '影像角度 {0}° · 參考 {1}°': 'Your angle {0}° · Coach {1}°',
+  '準備好時按繼續，跟著教練練習。': 'Tap Resume when you’re ready, and follow the coach.', '今天的練習完成了，可以休息或再練一次。': 'That’s today’s practice. Rest, or go again.', '今天的練習完成了': 'That’s today’s practice', '教練：{0}': 'Coach: {0}', '影像角度 {0}° · 參考 {1}°': 'Your angle {0}° · Coach {1}°',
   '注意事項': 'Take care', '呼吸': 'Breath', '口令': 'Cue', '建議保持：{0} 秒': 'Hold for: {0} s', '主要訓練': 'Works', '開啟相機後可觀察你的動作': 'Turn on the camera for pose tips', '開啟相機可觀察動作': 'Camera on for pose tips',
   '完成了，放鬆肩膀，休息一下。': 'All done. Relax your shoulders and rest.',
   // the class card

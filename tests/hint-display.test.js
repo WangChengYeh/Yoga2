@@ -147,6 +147,16 @@ test('issue 605: on an upright phone every cue fits its two lines, and no text o
  for(const cue of cues)assert.ok(cue.length<=room,`${cue.length} > ${room}: ${cue}`);
 });
 
+test('issue 2150: in English the line under the cue has two rows on an upright phone: whom 站姿上舉 may hurt is there whole at the start, not in pieces till the arms are up',async t=>{
+ const {readFileSync}=await import('node:fs'),css=readFileSync(new URL('../src/style.css',import.meta.url),'utf8'),V=JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8')).version;
+ assert.match(css,/orientation:portrait\)\{:lang\(en\) #stage-hint-values\{[^}]*-webkit-line-clamp:2/);assert.ok(Number(css.match(/html:lang\(en\) body\.practice-fullscreen \.studio\{--bar-line:max\((\d+)px/)[1])>=2*17*1.3+2*13*1.3+7,'the bar has the height for it');
+ const L=await import(`../src/devices/language/index.js?v=${V}`),{BOOKS}=await import(`../src/devices/language/en/index.js?v=${V}`),H=await import(`../src/devices/bars/hint.js?v=${V}`),before=globalThis.getComputedStyle;
+ t.after(()=>{L.learn(null);if(before)globalThis.getComputedStyle=before;else delete globalThis.getComputedStyle;});L.learn(...BOOKS);
+ const shown=rows=>{globalThis.getComputedStyle=()=>({fontSize:'13px',webkitLineClamp:rows?String(rows):'none'});let now=0;const nodes=new Map(),document={hidden:false,getElementById(id){if(!nodes.has(id))nodes.set(id,{textContent:'',hidden:true,dataset:{},clientWidth:306});return nodes.get(id);},addEventListener(){},removeEventListener(){}},all=[];
+  const panel=H.setupHintDisplay({document,getHint:()=>null,getFrame:()=>courseFrame(now/1000),isPlaying:()=>true,isCameraActive:()=>true,now:()=>now,setTimer:()=>1,clearTimer(){}});for(;now<9000;now+=250){panel.refresh();const text=L.tr(nodes.get('stage-hint-values').textContent);if(text&&text!==all.at(-1))all.push(text);}panel.dispose();return all;};
+ const care=all=>all.filter(s=>/^Take care/.test(s));assert.deepEqual(care(shown(2)),['Take care: Hurt neck or shoulder, high blood pressure: hands at chest, not overhead']);assert.ok(care(shown(0)).length>=2,'on one row');
+});
+
 test('issue 1585, 2026-12-25 (the phone cut off an answer of 90 characters): a long answer turns its pages, each fits two lines, and nothing of it is lost',()=>{
  const long='你做得很好，肩膀可以再放鬆一點。吸氣的時候把手慢慢往上延伸，吐氣的時候讓肩膀沉下來！如果覺得手舉得很累，可以先放下來休息一下，等一下我們再繼續。你想要先休息，還是跟我再做一次呢？';
  const pages=coachPages(long);assert.ok(pages.length>=3);assert.equal(pages.join(''),long);for(const p of pages)assert.ok(p.length<=COACH_PAGE_CHARS,p);

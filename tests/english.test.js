@@ -40,6 +40,14 @@ test('issue 2830: the page is watched: what is written later is English too, and
   const later = word('停止'); told([{ type: 'childList', addedNodes: [later] }]); assert.equal(later.data, 'Stop'); later.data = 'x'; assert.equal(sourceText(later), 'x');
 });
 
+test('issue 2150: the label of a box to write in is English; what stands in it is the person\'s', t => {
+  t.after(() => learn(null)); learn({ '開始': 'Start', '停止': 'Stop' });
+  const attrs = { 'aria-label': '停止' }, box = { nodeType: 1, nodeName: 'TEXTAREA', closest: s => (/textarea/.test(s) ? box : null), getAttribute: n => attrs[n] ?? null, setAttribute: (n, v) => { attrs[n] = v; } }, mine = { nodeType: 3, data: '開始', parentElement: box }; box.childNodes = [mine];
+  let told; class MutationObserver { constructor(f) { told = f; } observe() {} }
+  watchPage({ body: { nodeType: 1, closest: () => null, childNodes: [box], getAttribute: () => null, setAttribute() {} }, title: '', defaultView: { MutationObserver } });
+  assert.equal(attrs['aria-label'], 'Stop'); assert.equal(mine.data, '開始'); attrs['aria-label'] = '開始'; told([{ type: 'attributes', target: box, attributeName: 'aria-label' }]); assert.equal(attrs['aria-label'], 'Start');
+});
+
 test('issue 2830: signs: a word is drawn in English, a letter by itself (the night market) as it is', t => {
   t.after(() => learn(null)); learn({ '計程車': 'Taxi' }); const drawn = []; class CanvasRenderingContext2D { fillText(...a) { drawn.push(a); } strokeText() {} measureText(s) { return { width: s.length }; } }
   drawInEnglish({ CanvasRenderingContext2D }); const g = new CanvasRenderingContext2D(); g.fillText('計程車', 1, 2, 3); g.fillText('茶', 0, 0); assert.deepEqual(drawn, [['Taxi', 1, 2, 3], ['茶', 0, 0]]); assert.equal(g.measureText('計程車').width, 4);
