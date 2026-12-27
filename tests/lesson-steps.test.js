@@ -68,3 +68,12 @@ test('issue 2627: 深蹲: from the stance to the last time she is up her feet st
     }
   }
 });
+test('issue 2627: 深蹲: her toes point out 「微微朝外」 before she goes down, and no foot turns on the mat from then until she steps in, on all three coaches', async () => {
+  for (const [who, file] of Object.entries(COACHES)) {
+    const model = await loadCharacter(file), pose = prepareStandingCoach(model), foot = (id, t) => { pose(t, id, coachMotionAt(id, t)); model.updateMatrixWorld(true); return ['Left', 'Right'].map((s) => { const a = at(model, `${s}Foot`), b = at(model, `${s}ToeBase`), out = (s === 'Left' ? 1 : -1) * (b.x - a.x); return { ball: b, toes: Math.atan2(out, b.z - a.z) * 180 / Math.PI }; }); };
+    for (const id of ['y1-squat', 'y1-squat-strength', 'y1-power-squat']) {
+      const [last] = ALL_LESSONS[id].guidance.at(-1), stance = foot(id, 3); stance.forEach((s) => assert.ok(s.toes > 10 && s.toes < 25, `${who} ${id}: toes ${s.toes.toFixed(0)}° out`));
+      for (let t = 3; t <= last; t += .25) foot(id, t).forEach((s, i) => assert.ok(Math.abs(s.toes - stance[i].toes) < 3 && s.ball.distanceTo(stance[i].ball) < .02, `${who} ${id} ${t} s: toes ${s.toes.toFixed(0)}°, the ball ${(s.ball.distanceTo(stance[i].ball) * 100).toFixed(1)} cm from where it stood`));
+    }
+  }
+});
