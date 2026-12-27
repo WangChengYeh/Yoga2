@@ -81,7 +81,14 @@ test('issue 2653: what the second privacy check found stays put right: the AI ic
 test('issue 2782: the web version has a policy of its own: each names only what it has, both languages, and leads to the other; the app leads to the apps\', the page to its own', async () => {
   const only = { app: ['WebView2', 'ML Kit', '讓 AI 操作', 'Let an AI', 'Gemma', '%LOCALAPPDATA%'], web: ['我的造型', '建築公司', '寵物店', '玩家字串', 'My looks', 'player string', 'Qwen3.5'] };
   for (const word of only.app) { assert.ok(privacy.includes(word), word); assert.ok(!web.includes(word), `web: ${word}`); } for (const word of only.web) { assert.ok(web.includes(word), word); assert.ok(!privacy.includes(word), `app: ${word}`); }
-  const link = f => `<a href="https://wangchengyeh.github.io/Yoga2/${f}">`; for (const half of [zh, en]) assert.ok(half.includes(link('privacy-web.html'))); for (const half of [webZh, webEn]) assert.ok(half.includes(link('privacy.html')));
+  const link = f => `<a href="https://wangchengyeh.github.io/Yoga2/${f}">`; assert.ok(zh.includes(link('privacy-web.html')) && en.includes(link('privacy-web.html#en'))); assert.ok(webZh.includes(link('privacy.html')) && webEn.includes(link('privacy.html#en')));
   for (const half of [zh, webZh]) assert.match(half, /生效日期：2026 年 12 月 27 日/); for (const f of ['docs/STORE_IOS.md', 'docs/STORE_ANDROID.md']) assert.doesNotMatch(read(f), /privacy-web/);
   const { ownPolicy } = await import('../src/flow/menu.js'), a = { href: 'https://wangchengyeh.github.io/Yoga2/privacy.html' }, doc = { querySelector: q => (q.includes('privacy.html') ? a : null) }; ownPolicy(doc, true); assert.match(a.href, /\/privacy\.html$/); ownPolicy(doc, false); assert.match(a.href, /\/privacy-web\.html$/);
+});
+test('issue 2861: whoever uses the app in English gets the English half of the policy and the support page, and the support page answers the same questions in both', async () => {
+  const { ownPolicy } = await import('../src/flow/menu.js'), at = 'https://wangchengyeh.github.io/Yoga2/';
+  const open = (app, inEnglish) => { const links = [{ href: `${at}privacy.html` }, { href: `${at}support.html` }]; ownPolicy({ querySelector: () => links[0], querySelectorAll: () => links }, app, inEnglish); return links.map(l => l.href.replace(at, '')); };
+  assert.deepEqual(open(true, true), ['privacy.html#en', 'support.html#en']); assert.deepEqual(open(false, true), ['privacy-web.html#en', 'support.html#en']); assert.deepEqual(open(false, false), ['privacy-web.html', 'support.html']);
+  for (const f of ['privacy.html', 'privacy-web.html', 'support.html']) { const [first, second] = read(f).split('<div class="en">'); assert.match(second, /^\s*<h1 id="en">/, f); assert.match(first, /<\/h1>\n<p><a href="#en" lang="en">English<\/a><\/p>/, f); }
+  const [zhHelp, enHelp] = read('support.html').split('<div class="en">').map(half => (half.match(/<li><b>/g) ?? []).length); assert.equal(zhHelp, enHelp);
 });
