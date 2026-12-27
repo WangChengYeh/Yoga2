@@ -3,7 +3,7 @@
 //   mcp    an outside AI works the app (devices/platform/remote-switch.js, cloud-switch.js): each way in is opened by its own switch, after the consent
 // On the web page (issue 2784) the ways are WebMCP (devices/platform/web-mcp.js, in wifi's place) and the host, one on at a time.
 // Going back to the phone's own shuts both ways in. What is on is read from the switches themselves, so there is no second place that could say something else.
-import { el } from '../devices/display/dom.js?v=0.20.119';
+import { el } from '../devices/display/dom.js?v=0.20.120';
 
 const OF_MCP = ['remote-control', 'webmcp-control', 'cloud-control'], MODES = ['local', 'mcp'];
 
