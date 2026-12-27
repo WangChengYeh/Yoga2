@@ -29,9 +29,11 @@ import { fillKeys, at } from './story.js?v=0.20.124';
 import { performer } from './perform.js?v=0.20.124';
 import { POSES } from './poses.js?v=0.20.124';
 import { linesOf, teller } from './teller.js?v=0.20.124';
+import { english, isChinese, tr } from '../devices/language/index.js?v=0.20.124';
 
 export { at };
-const SAY = .24, BREATH = .4; // one character said by a phone's voice, and after it
+const SAY = .24, SAY_LETTER = .07, BREATH = .4; // one character said by a phone's voice, a letter of an English line, and after it
+const saying = words => { const said = tr(words); return [...said].length * (english() && !isChinese(said) ? SAY_LETTER : SAY); };
 // While it is asked, in a play with `rests`: she comes to the pose once and stays in it; only what is between goes round.
 const idle = ({ keys }, e) => { const a = keys[1].t, b = keys.at(-2).t; return e < b || b <= a ? Math.min(e, b) : a + (e - a) % (b - a); };
 // The act of `talks` at p seconds of going round, and, once her last line is said (over seconds ago, it was at p then), the shortest way back to standing.
@@ -59,7 +61,7 @@ export function play({ id, venue, name, meters = {}, rounds, acts, endings, pose
         /** The app: do this act now; caption and say take the place of the act's own. Nothing else is done until it ends. */
         act(n, { caption, say, lines, voice } = {}) {
           if (lines?.length) { const a = ACTS[n] || ACTS.rest, L = linesOf(lines); next = { n: ACTS[n] ? n : 'rest', caption: '', tell: teller(L, voice), hold: a.keys.at(-2).t, lasts: Math.max(a.seconds, L.reduce((s, l) => s + l.lasts, .45)) }; return ''; }
-          const a = ACTS[n] || ACTS.rest, words = say ?? a.say ?? ''; next = { n: ACTS[n] ? n : 'rest', caption: caption ?? a.caption ?? '', say: words, lasts: Math.max(a.seconds, words ? [...words].length * SAY + BREATH : 0) };
+          const a = ACTS[n] || ACTS.rest, words = say ?? a.say ?? ''; next = { n: ACTS[n] ? n : 'rest', caption: caption ?? a.caption ?? '', say: words, lasts: Math.max(a.seconds, words ? saying(words) + BREATH : 0) };
           return words;
         },
         get acting() { return Boolean(next || now); },

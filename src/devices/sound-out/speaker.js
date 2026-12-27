@@ -5,15 +5,28 @@
 // cancelTimer, emit, finishInput, cancelInput, listen / scheduleListen (to hear again after a sentence),
 // echo.remember / echo.expire, and whether the microphone is on.
 import { inApp } from '../platform/index.js?v=0.20.124';
+import { english, isChinese, tr } from '../language/index.js?v=0.20.124';
 /** After the speech is stopped, the next sentence waits this long; a sentence that ended unsaid is asked for again after it, UNSAID_TRIES times (#1482). */
 export const SPEECH_SETTLE_MS=300,UNSAID_TRIES=1;
-/** The longest a sentence may take: about twice a slow voice (four characters a second). */
-export const sentenceMs=text=>Math.min(60000,4000+String(text).length*350);
+/** The longest a sentence may take: about twice a slow voice (four characters a second; in English about ten letters). */
+export const sentenceMs=text=>Math.min(60000,4000+String(text).length*(isChinese(text)||!english()?350:130));
 /** How long a sentence takes to say, known before it is said (the person, 2026-12-21: 「語音一句多長應該事先就知道，就應該講完，
  *  不應該有講不完，被下一句打斷」; 「動作跟說話要一致」): SPEECH_CHAR_MS a character at rate 1, and SPEECH_PAD_MS. A lesson's step
  *  lasts at least this long for its words (courses/kit.js), and a line waits for the one being said (below). */
 export const SPEECH_CHAR_MS=230,SPEECH_PAD_MS=300,SPEECH_RATE=.95;
-export const speechMs=(text,rate=SPEECH_RATE)=>Math.round(String(text??'').length*SPEECH_CHAR_MS/rate+SPEECH_PAD_MS);
+/** A letter of an English line, spaces and marks counted: about 15 a second, 170 words a minute. */
+export const SPEECH_LETTER_MS=65;
+export const speechMs=(text,rate=SPEECH_RATE)=>Math.round(String(text??'').length*(english()&&!isChinese(text)?SPEECH_LETTER_MS:SPEECH_CHAR_MS)/rate+SPEECH_PAD_MS);
+/** English voices that sound like a teacher, best first. Apple lists its joke voices (Albert, Bells, Zarvox) as en-US too: one that is neither here nor the
+ *  system's own choice is never picked, the system picks by the language. */
+const TEACHERS=/^(?:Ava|Zoe|Samantha|Allison|Joelle|Susan|Google US English|Microsoft (?:Aria|Jenny|Ava|Emma|Zira))/;
+/** The voice for a line: Chinese for Chinese; in the English app an English one. → { lang, voice } */
+export function voiceFor(text,voices=[]){
+  const of=(lang,list=voices)=>list.find(v=>v.lang===lang&&v.localService)||list.find(v=>v.lang?.startsWith(lang.slice(0,2))&&v.localService)||list.find(v=>v.lang===lang)||list.find(v=>v.lang?.startsWith(lang.slice(0,2)))||null;
+  const said=String(text),han=(said.match(/[\u3400-\u9fff]/g)||[]).length;
+  if(!english()||han*4>said.length)return {lang:'zh-TW',voice:of('zh-TW')};
+  return {lang:'en-US',voice:of('en-US',voices.filter(v=>TEACHERS.test(v.name||'')))||voices.find(v=>v.default&&v.lang?.startsWith('en'))||null};
+}
 /** Lines that wait for each other instead of cutting: the course's own words. A reply to the person still cuts in, and a warning (over) cuts a
  *  correction. One line waits: the newest cue, never replaced by a correction, and only as long as it is still true (within). */
 const WAITS=['guidance','correction'];
@@ -141,12 +154,12 @@ export class Speaker {
       const message=kind==='welcome'?'教練已準備好，點「打招呼」就能開始說話。':'點「開啟聲音」就能播放教練的回覆。';
       this.p.onAudioState({blocked:true,needsGesture:true,code:'activation-required',message});this.p.emit('awaiting-gesture',message);return;
     }
-    const token=this.p.epoch,utterance=new this.p.Utterance(String(text));this.utterance=utterance;this.startedAt=null;const said=this.token=sentence||{};this.p.echo.remember(text);
-    utterance.lang='zh-TW';utterance.rate=Math.max(.8,Math.min(1.25,rate));
+    const token=this.p.epoch,words=tr(String(text)) /* in English: said and heard back in English, kept as written for everything else */,utterance=new this.p.Utterance(words);this.utterance=utterance;this.startedAt=null;const said=this.token=sentence||{};this.p.echo.remember(words);
+    utterance.rate=Math.max(.8,Math.min(1.25,rate));
     let voices=[];try{voices=this.p.synthesis.getVoices?.()||[];}catch{/* Let the browser choose its default voice. */}
     if(inApp())voices=voices.filter(voice=>voice.localService!==false); // privacy.html: in the apps no sentence goes to a voice on the network
     utterance.volume=1;utterance.pitch=1;
-    utterance.voice=this.systemVoice?null:voices.find((voice)=>voice.lang==='zh-TW'&&voice.localService)||voices.find((voice)=>voice.lang?.startsWith('zh')&&voice.localService)||voices.find((voice)=>voice.lang==='zh-TW')||voices.find((voice)=>voice.lang?.startsWith('zh'))||null;
+    const how=voiceFor(words,voices);utterance.lang=how.lang;utterance.voice=this.systemVoice?null:how.voice;
     const current=()=>token===this.p.epoch&&this.utterance===utterance;
     const fail=code=>{
       if(!current())return;const failedKind=this.speechKind;
@@ -166,7 +179,7 @@ export class Speaker {
       // it is over. Not a failure to say again: the lines after it are waiting, and they used to be dropped.
       watchdog=this.p.timer(()=>{if(!current())return;const over=utterance.onend;utterance.onend=utterance.onerror=null;
         const audio=this.audioSnapshot('end-lost',utterance);try{this.p.onFailure('speech','end-lost',{stage:'speak',context:{audio,rate}});}catch{/* diagnostics only */}
-        try{this.stop();}catch{/* already stopped */}over();},sentenceMs(text));this.speechTimer=watchdog;
+        try{this.stop();}catch{/* already stopped */}over();},sentenceMs(words));this.speechTimer=watchdog;
       started=true;this.startedAt=Date.now();this.failedSpeech=null;this.audioBlocked=false;this.audioPrimed=true;this.p.onAudioState({blocked:false,message:'語音播放已準備好。'});
       this.audioSnapshot('started',utterance);this.speaking=true;this.p.onSpeaking(true);this.p.emit('speaking',this.p.wanted?'教練回話中，仍在聆聽，可直接說話打斷。':'教練回話中；語音輸入未啟用，可用文字互動。');
     };

@@ -74,9 +74,10 @@ App 用中文寫。選 English 時，字在**離開 App 的地方**才換成英�
 | `watchPage(document)` | 看著整頁：誰寫了中文，畫出來之前就換好（文字，和 `aria-label`、`title`、`placeholder`、`alt`）。人自己打的字放在 `translate="no"` 裡。 |
 | `drawInEnglish()` | 畫在畫布上的字（招牌、看板、照片下的一行）。一個字一個字畫的（夜市的直招牌）是布景，不換。 |
 | `sourceText(element)` | 畫面上那一格原本的中文：拿畫面的字來比對時用它，不要用 `textContent`。 |
+| `heard(text, { names, choices, pending })` | 人用英文說的一句，換成 App 自己聽得懂的中文說法（「slow down」→「慢一點」）；不是口令的原句還你。見 [VOICE.md](VOICE.md) 的「英文」。 |
 | `english()`、`choose('zh' 或 'en')` | 現在是不是英文；換語言（存起來，重新開頁）。 |
 
-英文在 `en/*.js`，一本一類：`page`（頁面和選單）、`devices`（相機、麥克風、AI、權限、回報）、`town`（小鎮、表演、商店）、`lessons`（課程）、`coach`（提示、糾正、分數、她自己說的話）。`src/index.html` 的第一段程式決定語言（`?lang=en`、`?lang=zh`，或上次選的），英文時才在 `app.js` 前面載入。怎麼寫見 [RULES.md](RULES.md) 的「中英文」。
+英文在 `en/*.js`，一本一類：`page`（頁面和選單）、`devices`（相機、麥克風、AI、權限、回報）、`town`（小鎮、表演、商店）、`lessons`（課程）、`coach`（提示、糾正、分數、她自己說的話）、`pieces`（每一課的要領和注意事項，一句一句的）、`talk`（她回答口令的話、小鎮的動作）；`hear` 是聽英文的規則。`src/index.html` 的第一段程式決定語言（`?lang=en`、`?lang=zh`，或上次選的），英文時才在 `app.js` 前面載入。怎麼寫見 [RULES.md](RULES.md) 的「中英文」。
 
 ### 網路 `devices/net`
 

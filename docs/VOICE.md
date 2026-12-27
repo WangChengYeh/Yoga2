@@ -180,3 +180,16 @@ iPhone 和 Mac 辨識停掉時，App 告訴網頁原因（`SpeechBridge.swift` �
 
 - `node scripts/run-voice-ai-qa.mjs --play --models system,web`：句子在 `tests/voice-ai/play-cases.json`，看 AI 換成的指令對不對。
 - `node scripts/run-e2e-video.mjs`：從聲音到動作一次跑完並錄成 mp4（`test-results/e2e/yoga2-e2e.mp4`）。Mac 用 `say` 唸出句子，Mac 的語音辨識（SpeechAnalyzer，免授權、在本機）聽成文字，再交給 App 的語音框；AI 是 Apple 內建 AI。先做完整節瑜伽（中間說兩句調速度），再到小鎮說走路、轉身、鏡頭、跳舞、回墊子、離開。每一步檢查教練最後的位置、朝向、鏡頭距離，結果在 `result.json`、`SUMMARY.md`。**這支現在過不了，要用之前先改**：它等課程結束後自己進小鎮（現在不會，issue 1423），方向也要照現在的（海是東）。
+
+## 英文
+
+選 English 時，說和聽都是英文，規則還是同一套（中文時這裡的程式都不載入）：
+
+- **說**：`devices/sound-out/speaker.js` 開口前才換成英文，排隊、重說、比對用的都還是原句。聲音選 `en-US`，只挑像老師的那幾個；蘋果的搞笑聲音（Albert、Bells…）也標 `en-US`，不在名單上又不是系統預設的就不選，讓系統自己挑。
+- **說多久**：英文一個字母 65 毫秒（一分鐘約 170 個字）。每一步的秒數照中文算，兩種語言的課一樣長；英文太長，測試會擋下來，寫短一點。
+- **聽**：辨識用 `en-US`。聽到的一句由 `devices/language/en/hear.js` 換成 App 的中文說法，再走上面的規則，所以沒有第二套口令。順序是：痛、頭暈、不舒服、地震（整句裡找，問問題不算）→ 畫面上的選項 → 第幾個 → 口令（整句，前後的客氣話不算）→ 走路、轉身、跳舞 → 關卡、課程和動作的名字。都不是，就原句給 AI。
+- **回報問題**之後只認「yes」「no」「stop」和喊痛，其他都是要回報的那一行，照原句。
+- **回音**：英文比字詞，不比字母（任何兩句英文的字母都差不多）；人說的短口令算人的，除非是她剛剛教人說的。
+- **畫面**上「你說」寫人真的說的英文，AI 收到的也是。
+
+加一種說法：寫在 `hear.js` 的 `COMMANDS`（或 `MOVES`、`PLACES`、`POSES`），並在 `tests/english-voice.test.js` 加一句。英文裡教人說的每一句（「Say “back to map”」），測試會真的拿去聽。

@@ -4,6 +4,7 @@
 // off changes from one reading to the next, and one reading in which a wrist or a foot is not seen says nothing about
 // the pose. It stops when the pose is right, the hold is over, the lesson pauses, the person walks out of the picture or speaks, and for a warning (what can hurt, coach/watch/pose-body.js), which goes before it.
 import { speechMs, SPEECH_SETTLE_MS } from '../../devices/sound-out/speaker.js?v=0.20.124';
+import { tr } from '../../devices/language/index.js?v=0.20.124';
 export function hintSpeechPreferences(getStorage=()=>window.localStorage){
  // 7 s: 骨架對齊比對's own pace, the default (issue 1445, the person: 「7秒就7秒，不能擴充嗎？」); the others stay to choose.
  let storage,value={intervalMs:7000,cooldownMs:20000};
@@ -61,7 +62,7 @@ export class HintSpeechRouter{
   if(allowed&&(warning||now-this.lastSpeech>=policy.intervalMs)&&this.canSpeak(over)){
    const pending=this.pendingSpeech?.key===k?this.pendingSpeech:null;
    const message=pending?.text||h.say||h.message;
-   if((pending||!a.localSpoken||a.same>=3) /* the same joint, another sentence: once it holds */&&(warning||this.timeLeft()>=speechMs(message)+SPEECH_SETTLE_MS)){
+   if((pending||!a.localSpoken||a.same>=3) /* the same joint, another sentence: once it holds */&&(warning||this.timeLeft()>=speechMs(tr(message))+SPEECH_SETTLE_MS)){
     this.cut(); // still here though she is free: its end never came
     this.output={code,scope:h.context?.scope,warning,before:said?{...said}:null,started:false};
     if(this.speak(message,{over})!==false){this.lastSpeech=now;this.said.set(code,{count:(said?.count||0)+1,last:now,seen:now,scope:h.context?.scope,move});this.counts.ttsSubmitted++;this.counts.lastSpeechLatencyMs=Math.max(0,now-h.timestamp);a.localSpoken=true;this.pendingSpeech=null;}

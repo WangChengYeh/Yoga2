@@ -83,7 +83,7 @@ test('issue 406: on the map the fixed phrases run before the AI movement tools',
   const { readFileSync } = await import('node:fs');
   const src = readFileSync(new URL('../src/coach/talk/voice-panel.js', import.meta.url), 'utf8');
   const play = src.slice(src.indexOf('function playText('), src.indexOf('function runPhrase('));
-  assert.ok(play.indexOf('isFixedPhrase(text)') > 0 && play.indexOf('isFixedPhrase(text)') < play.indexOf('ai.tools(text)'));
+  assert.ok(play.indexOf('isFixedPhrase(text)') > 0 && play.indexOf('isFixedPhrase(text)') < play.indexOf('ai.tools('));
 });
 
 test('the voice AI test (2026-12-14): sentences the rules know are never left to the AI', async () => {
