@@ -6,7 +6,7 @@ export default {
   '那就不要再練了。先坐下來休息，找人陪你；還是不舒服就看醫生，很不舒服馬上打 119。': 'Then no more practice. Sit down, rest, and have someone stay with you. See a doctor if it doesn’t pass. If you feel very unwell, call emergency services at once.',
   '沒事就好。': 'Good to hear.', '先停下來。還是不舒服就不要再練，找人幫忙或看醫生。': 'Stop there. If it still feels wrong, don’t go on. Get help or see a doctor.',
   '要小心：{0}。': 'Take care: {0}.', '這堂課的動作都做完了，先休息一下。': 'That’s every pose in this class. Rest for a moment.',
-  '教練還沒載入完成，請稍候；也可以{0}。': 'The coach is still loading. Please wait, or {0}.', '關掉 App 再重新打開': '_close the app and open it again', '重新整理頁面': '_reload the page',
+  '3D 教練沒有載入成功，請{0}。': 'The 3D coach didn’t load. Please {0}.', '教練還沒載入完成，請稍候；也可以{0}。': 'The coach is still loading. Please wait, or {0}.', '關掉 App 再重新打開': '_close the app and open it again', '重新整理頁面': '_reload the page',
   '嗨，我在這裡。今天想輕鬆伸展，還是先聊聊怎麼練？準備好可以說開始。': 'Hi, I’m here. A gentle stretch today, or shall we talk about it first? Say “start” when you’re ready.',
   '慢動作兩倍，零點五倍速': '_half speed', '慢動作四倍，零點二五倍速': '_quarter speed', '目前已是最慢的慢動作四倍。': 'This is already the slowest: quarter speed.',
   '好，已調整為{0}。': 'Okay, {0}.', '現在就是正常速度。': 'This is normal speed.', '好，恢復一倍速。': 'Okay, back to normal speed.',

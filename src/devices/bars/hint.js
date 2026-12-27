@@ -104,6 +104,9 @@ export function setupHintDisplay({getWait=()=>'' /* the lesson stands still beca
   const page=said&&Number.isFinite(saidAt)&&!past?coachPage(said,saidAt):null,coach=page?`教練：${page.text}`:'',wait=!playing&&!frame.complete&&getWait()||'';
   const message=coach||wait||hint?.message&&seen(hint.message)||fallback,kind=coach?'coach':wait?'info':hint?.kind||(message===SAFETY_LINE?'safety':'info') /* whole, also in large text (style.css) */,id=coach?`coach:${saidAt}:${page.n}`:wait?`wait:${wait}`:hint?`${hint.context?.scope}:${hint.context?.generation}:${hint.id}:${kind}`:`course:${frame.lesson.id}:${frame.label}:${playing}:${fromBehind()}`;
   if(id===identity&&now()-lastPaint<getInterval())return;
+  // What stands there is measured below: as the line it is now, not as the safety line before it, which has seven rows (the first cue came whole for a moment, its end cut off).
+  if(kind!==lastKind){box.dataset.kind=kind;lastKind=kind;}
+  box.hidden=false;
   const numeric=hint?.values,metric=numeric&&Number.isFinite(numeric.measured)?`影像角度 ${Math.round(numeric.measured)}° · 參考 ${Math.round(numeric.target)}°`:'';
   // 「口令，呼吸，都寫在下方文字」: the step's cue (when the first line is a hint, not the cue itself) and the lesson's breath.
   // One line is narrow on a phone, so they take turns, LESSON_TURN_MS each: first what was not there yet, then what was there longest ago.
@@ -137,9 +140,8 @@ export function setupHintDisplay({getWait=()=>'' /* the lesson stands still beca
   const shown=coach||kind==='safety'?message:pageOf(message,at-messageAt,kind==='setup');
   if(shown!==lastShown){text.textContent=shown;lastShown=shown;}
   if(detail!==lastValues){values.textContent=detail;values.title=detail;lastValues=detail;counts.valueUpdates++;}
-  if(kind!==lastKind){box.dataset.kind=kind;lastKind=kind;}
   if(identity&&identity!==id&&!hint)counts.expired++;
-  box.hidden=false;identity=id;lastPaint=now();counts.updates++;
+  identity=id;lastPaint=now();counts.updates++;
   const latency=hint?Math.max(0,now()-hint.timestamp):null;counts.lastCameraLatencyMs=Number.isFinite(hint?.capturedAt)?Math.max(0,now()-hint.capturedAt):null;counts.lastLatencyMs=latency;if(latency!==null)counts.maxLatencyMs=Math.max(counts.maxLatencyMs,latency);
  }
  function schedule(){if(stopped||document.hidden||timer!==null)return;timer=setTimer(()=>{timer=null;refresh();schedule();},getInterval());timer?.unref?.();}
