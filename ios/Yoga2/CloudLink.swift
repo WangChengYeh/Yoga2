@@ -1,3 +1,15 @@
+#if os(macOS)
+import WebKit
+
+/// The Mac app has no way for an AI in the cloud: one on the computer or in the same network comes in over the network (RemoteServer.swift).
+final class CloudLink: NSObject {
+    weak var webView: WKWebView?
+    var changed: () -> Void = {}
+    func front() {}
+    func back() {}
+    func ask(_ what: String, _ typed: String?, _ done: @escaping ([String: Any]) -> Void) { done(["offered": false]) }
+}
+#else
 import UIKit
 import WebKit
 
@@ -253,3 +265,4 @@ final class CloudKey {
     }
     func forget() { SecItemDelete(item as CFDictionary); kept = nil }
 }
+#endif

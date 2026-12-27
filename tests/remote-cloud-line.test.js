@@ -49,3 +49,6 @@ test('issue 2808: a relay of one\'s own in the menu: the address and code typed 
   node('cloud-own-words').value = 'https://a.app ABCD-EFGH-JKMN'; node('cloud-own-form').on.submit({ preventDefault() {} }); await turn(); assert.deepEqual(asked.at(-1), ['cloud-pair', 'https://a.app ABCD-EFGH-JKMN']); assert.deepEqual([node('cloud-own').hidden, node('cloud-own-words').value, node('cloud-forget').hidden], [true, '', false]);
   await cloud.open(); assert.deepEqual(ways, ['own']);
 });
+test('issue 2808: the Mac app is built from the same file and has none of it: no UIKit before the other half begins', () => {
+  const link = readFileSync(new URL('../ios/Yoga2/CloudLink.swift', import.meta.url), 'utf8'), [mac, phone] = link.split('\n#else\nimport UIKit'); assert.match(mac, /^#if os\(macOS\)\nimport WebKit\n/); assert.doesNotMatch(mac, /UIKit|ngrok|workers\.dev|URLSession/); assert.ok(phone.endsWith('\n#endif\n')); assert.match(readFileSync(new URL('../mac/build.sh', import.meta.url), 'utf8'), /CloudLink\.swift/);
+});
