@@ -99,6 +99,13 @@ test('issue 2150: 戰士一式 with the phone 12 to 15 degrees aside and at tabl
   const at = from => judged(readings.find(r => r.from === from)); for (const from of ['hidden leg copy', 'hidden leg copy other side']) { const j = at(from); assert.equal(j.status, 'matched', `${from}: ${j.said ?? j.message}`); assert.ok(j.score >= HOLD_AT); }
   assert.match(at('hidden leg quarter').said ?? '', /前腳再往前跨/);
 });
+test('issue 2867: 戰士一式 with the legs on one another and neither foot ahead by the depth: hips as low as a whole step are one, unless the face is on the other side', () => {
+  const at = (from, change = r => r) => judged(change(readings.find(r => r.from === from)));
+  for (const from of ['2867 depth unsure', '2867 depth unsure, further aside']) {
+    const j = at(from); assert.equal(j.status, 'matched', `${from}: ${j.said ?? j.message}`); assert.ok(j.score >= HOLD_AT);
+    const away = at(from, r => ({ ...r, image: { ...r.image, 0: [r.image[11][0] + r.image[12][0] - r.image[0][0], ...r.image[0].slice(1)] } })); assert.match(away.said ?? '', /前腳再往前跨/, from);
+  }
+});
 // Two readings of Luna in 戰士二式, the phone straight ahead at 1 m: on the way in, and with the head turned to the front hand, which the model takes for a back.
 test('issue 2150: 戰士二式 with the face to the side: read as somebody seen from behind, it is still the person who faced the phone; a back seen from the start is told', () => {
   const [before, read] = JSON.parse(readFileSync(new URL('./fixtures/warrior-2-seen-from-behind.json', import.meta.url), 'utf8')), aspect = 480 / 640, lesson = 'y1-warrior-2';
