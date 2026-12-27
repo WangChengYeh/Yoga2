@@ -9,13 +9,25 @@ import WebKit
 final class CloudLink: NSObject {
     enum Way: String { case relay, host }
     /// Where each is: the relay's address is empty until it is open to everybody. In the simulator a test names one on this Mac: --relay or --cloud-host 127.0.0.1:<port>.
-    private static func base(_ way: Way) -> String {
+    /// The relay on trial (#2808) is closed: only a phone that brings the invitation gets a key there. A test gives it once, --relay-invite <words>, to the owner's own build; it
+    /// stays in this phone's keychain and stands in no file of ours. With it the way through the relay is in the menu, at the trial's address.
+    private static let invite: String? = {
+        #if NO_LINE
+        return nil
+        #else
+        guard takesTestArguments else { return nil }
+        if let at = CommandLine.arguments.firstIndex(of: "--relay-invite"), at + 1 < CommandLine.arguments.count { let given = CommandLine.arguments[at + 1]; if given == "none" { CloudKey.invite.forget() } else { CloudKey.invite.keep(given) } }
+        return CloudKey.invite.current
+        #endif
+    }()
+    fileprivate static func base(_ way: Way) -> String {
         #if targetEnvironment(simulator)
         if let at = CommandLine.arguments.firstIndex(of: way == .relay ? "--relay" : "--cloud-host"), at + 1 < CommandLine.arguments.count { return "://" + CommandLine.arguments[at + 1] }
         #endif
         #if NO_LINE
         return ""
         #else
+        if way == .relay, invite != nil { return "s://relay.yoga3dcity.workers.dev" } // on trial, by invitation
         return way == .relay ? "" : "s://clad-unreached-thrill.ngrok-free.dev"
         #endif
     }
@@ -31,7 +43,7 @@ final class CloudLink: NSObject {
     /// Whoever used the host before there was a choice stays with it.
     private lazy var way: Way = {
         #if targetEnvironment(simulator)
-        for (name, way) in [("--relay", Way.relay), ("--cloud-host", .host)] where CommandLine.arguments.contains(name) && Self.ways.contains(way) { return way } // a test means the one it names: the keychain keeps the keys of the tests before
+        for (name, way) in [("--relay", Way.relay), ("--relay-trial", .relay), ("--cloud-host", .host)] where CommandLine.arguments.contains(name) && Self.ways.contains(way) { return way } // a test means the one it names: the keychain keeps the keys of the tests before
         #endif
         if let kept = UserDefaults.standard.string(forKey: Self.picked).flatMap(Way.init), Self.ways.contains(kept) { return kept }
         return Self.ways.contains(.host) && CloudKey.host.current != nil ? .host : Self.ways.first ?? .relay
@@ -94,7 +106,7 @@ final class CloudLink: NSObject {
     private func enrol() {
         guard !enrolling, key.current == nil, !key.unread else { return }; enrolling = true
         var asked = request("/api/remote/enrol"); asked.httpMethod = "POST"; asked.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        asked.httpBody = try? JSONSerialization.data(withJSONObject: ["name": UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone"])
+        asked.httpBody = try? JSONSerialization.data(withJSONObject: ["name": UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone"].merging(Self.invite.map { ["invite": $0] } ?? [:]) { $1 })
         session.dataTask(with: asked) { data, response, _ in
             self.enrolling = false; guard self.way == .relay, self.on else { return }
             let status = (response as? HTTPURLResponse)?.statusCode, said = data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
@@ -197,7 +209,7 @@ final class CloudLink: NSObject {
 
 /// The phone's key for one address, in this phone's keychain only (as RemoteKey).
 final class CloudKey {
-    static let host = CloudKey("key"), relay = CloudKey("relay")
+    static let host = CloudKey("key"), relay = CloudKey("relay at " + CloudLink.base(.relay)) /* a key goes to the address that gave it and to no other */, invite = CloudKey("relay-invite")
     private let item: [String: Any]; private var kept: String?
     private init(_ account: String) { item = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "yoga2.cloud", kSecAttrAccount as String: account] }
     /// There may be a key, but the keychain does not give it now (the phone is locked): not the same as never paired, and asked to pair again the phone would be a new one.
