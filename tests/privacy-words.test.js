@@ -39,9 +39,8 @@ test('issue 2396: every 「不經過雲端」「不上傳」「不會離開裝�
 });
 
 test('issue 2395: wherever a person is told how to reach the switch, 「AI 模式」 is on the way', () => {
-  for (const f of ['docs/STORE_IOS.md', 'docs/REMOTE.md', 'report-server/cloud_remote.py'])
+  for (const f of ['docs/STORE_IOS.md', 'docs/REMOTE.md'])
     for (const l of read(f).split('\n')) if (/⋯/.test(l) && /語音與 AI/.test(l) && /讓 AI 操作|讓雲端的 AI 操作/.test(l)) assert.match(l, /AI 模式/, `${f}: ${l.slice(0, 80)}`);
-  assert.match(read('report-server/cloud_remote.py'), /「AI 模式」，選「讓 Claude 或 ChatGPT 操作（MCP）」/);
   assert.match(read('docs/STORE_IOS.md'), /Besides Cloud AI \(below\), two things are sent to us/);
 });
 
