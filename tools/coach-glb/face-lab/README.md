@@ -147,3 +147,5 @@ bash tools/coach-glb/face-lab/replay.sh
 | 網格完整性 | 檢查舌頭、閉嘴時唇齒近重合點、法線與三角形朝向。inspect_mesh.py 只列部分網格的診斷，正式驗收仍須跑 same_but.py 與專案檢查 | release-check/finish.py、inspect_mesh.py、[驗收流程](../../../docs/GLB_CHANGE.md) |
 
 舊版逐次搜尋用的暫存渲染器與試算腳本由 refine.py、analyze.py 和 render.cjs 統一處理。V11、V14 的固定標註僅對應各自圖片。真人照片、個人資料和第三方套件安裝目錄不進工具包。
+
+[AI 生圖歷程、三視圖基準與各版量測](ai-history/README.md)　可在本目錄執行 `shasum -a 256 -c ai-history/SHA256SUMS` 核對圖片。
