@@ -298,6 +298,10 @@ Claude / ChatGPT / Codex ──https /mcp（OAuth）──▶ 主機（report-se
 
 中轉站的程式在 [MCPTunnelKit](https://github.com/WangChengYeh/MCPTunnelKit)（`relay/`，協定在它的 `docs/PROTOCOL.md`）。它只存 key 和登入的雜湊值、裝置的種類（iPhone）、登入的 AI 名稱、時間，和 App 的指令清單；不存經過的內容。90 天沒用就刪掉。
 
+**自己裝的中轉站（`own`）**：在自己的電腦上裝 MCPTunnelKit 的程式，把它顯示的「網址 配對碼」整串貼到選單。資料不經過開發者。配對碼不會送出去：電腦先證明它知道，手機才證明自己知道（`ios/Yoga2/OwnRelay.swift`，`tests/own-relay.test.js` 對協定的固定答案）。只收公開的 `https` 網址，不跟著轉址走，`xn--` 的多問一次；不接受外面的連結。現在只有自己用的版本有，跟中轉站一起開放。
+
+**測試中的中轉站**（`relay.yoga3dcity.workers.dev`）是關著的：自己用的版本用 `--relay-invite <邀請碼>` 啟動一次，選單才有。邀請碼只存在那支手機的鑰匙圈，不寫進任何檔案。一個網址一把 key。
+
 **現在沒有打開**：`CloudLink.base` 裡中轉站的網址是空的，所以任何版本的選單都沒有這一種。填上網址時，隱私權政策（中英文）、`docs/STORE_IOS.md`、`docs/STORE_ANDROID.md` 的隱私答案和審查備註要在同一個 PR 改（RULES 23；`tests/remote-cloud-line.test.js` 會擋）。
 
 在 Mac 上試，不用帳戶：開 MCPTunnelKit 的假 Cloudflare，模擬器的 App 加 `--self-test self-test.json --mute --relay 127.0.0.1:<port> --hold 60`。

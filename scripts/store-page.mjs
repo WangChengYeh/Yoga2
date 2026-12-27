@@ -7,7 +7,7 @@ export const OWN = [['section', 'cloud-ways'], ['section', 'cloud-pairing'], ['p
 /** Is the relay open? true together with its address in CloudLink.swift and the policies (tests/remote-cloud-line.test.js): till then its part goes out as well. */
 export const RELAY = false;
 export function storePage(html, relay = RELAY) {
-  for (const [tag, id] of [...OWN, ...(relay ? [] : [['label', 'ai-row-cloud'], ['section', 'cloud-control'], ['section', 'ai-consent-relay']])]) {
+  for (const [tag, id] of [...OWN, ...(relay ? [] : [['label', 'ai-row-cloud'], ['section', 'cloud-own'], ['section', 'cloud-control'], ['section', 'ai-consent-relay'], ['section', 'ai-consent-own']])]) {
     const at = html.indexOf(`<${tag} id="${id}"`); if (at < 0) throw new Error(`no ${id} in the page`);
     const end = html.indexOf(`</${tag}>`, at) + tag.length + 3, part = html.slice(at, end); if (part.split(`<${tag}`).length !== 2) throw new Error(`${id} holds another <${tag}>`);
     html = html.slice(0, at) + html.slice(end);

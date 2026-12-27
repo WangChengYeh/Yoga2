@@ -40,3 +40,15 @@ test('issue 2808: the relay on trial is only for an own build that was given the
   const at = link.indexOf('relay.yoga3dcity'); assert.match(link.slice(0, at), /#if NO_LINE\s+return "[^"]*"\s+#else(?:(?!#endif)[\s\S])*$/, 'not in the app sent in'); assert.doesNotMatch(link, /invite[^\n]*"[0-9a-f]{40,}"/);
   assert.match(link, /relay = CloudKey\("relay at " \+ CloudLink\.base\(\.relay\)\)/, 'a key for each address');
 });
+test('issue 2808: a relay of one\'s own in the menu: the address and code typed there, its own consent, deleted there', async () => {
+  const els = {}, asked = [], ways = [], node = id => (els[id] ??= { hidden: true, textContent: '', value: '', dataset: {}, on: {}, addEventListener(t, f) { this.on[t] = f; } }), turn = () => new Promise(r => setTimeout(r));
+  let state = { offered: true, way: 'own', ways: ['own', 'host'], on: true, paired: false, up: false, ais: [], url: '' };
+  const cloud = setupCloudSwitch({ document: { getElementById: node, body: { classList: { toggle() {} } } }, win: { addEventListener() {} }, consent: async (_, way) => { ways.push(way); return true; }, ask: async (what, typed) => { asked.push([what, typed]); if (what === 'cloud-pair') state = typed.startsWith('https://a.app') ? { ...state, paired: true, up: true } : { ...state, problem: '看不懂' }; return state; } });
+  await turn(); assert.deepEqual([node('cloud-own').hidden, node('cloud-pairing').hidden, node('cloud-forget').hidden], [false, true, true]); assert.match(node('cloud-status').textContent, /還沒連上電腦/);
+  node('cloud-own-words').value = 'x'; node('cloud-own-form').on.submit({ preventDefault() {} }); await turn(); assert.equal(node('cloud-own-words').value, 'x', 'kept to be mended');
+  node('cloud-own-words').value = 'https://a.app ABCD-EFGH-JKMN'; node('cloud-own-form').on.submit({ preventDefault() {} }); await turn(); assert.deepEqual(asked.at(-1), ['cloud-pair', 'https://a.app ABCD-EFGH-JKMN']); assert.deepEqual([node('cloud-own').hidden, node('cloud-own-words').value, node('cloud-forget').hidden], [true, '', false]);
+  await cloud.open(); assert.deepEqual(ways, ['own']);
+});
+test('issue 2808: the Mac app is built from the same file and has none of it: no UIKit before the other half begins', () => {
+  const link = readFileSync(new URL('../ios/Yoga2/CloudLink.swift', import.meta.url), 'utf8'), [mac, phone] = link.split('\n#else\nimport UIKit'); assert.match(mac, /^#if os\(macOS\)\nimport WebKit\n/); assert.doesNotMatch(mac, /UIKit|ngrok|workers\.dev|URLSession/); assert.ok(phone.endsWith('\n#endif\n')); assert.match(readFileSync(new URL('../mac/build.sh', import.meta.url), 'utf8'), /CloudLink\.swift/);
+});
