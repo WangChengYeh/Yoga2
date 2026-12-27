@@ -6,6 +6,7 @@
 import { all } from '../display/dom.js?v=0.20.119';
 
 export const DOUBLE = Object.freeze({ ms: 400, px: 40 });
+const NEAR = 20;
 const PRESSED = 'button,summary,a,label,input,select,textarea,[role="button"]';
 const name = e => `${e.tagName} ${String(e.textContent || '').trim()}`; // the same button drawn anew is still that button
 // The first tap on no button (the 3D picture, a panel's blank part) that brought one under the finger: the second is not for it (issue 1912).
@@ -26,7 +27,7 @@ export function dropSecondTaps(document, { ms = DOUBLE.ms, px = DOUBLE.px } = {}
   const block = event => { event.stopPropagation(); if (event.cancelable && event.type !== 'touchend') event.preventDefault(); }; // a touchend prevented takes its click with it, and that is where this press ends
   const down = event => {
     dropped = false; const on = event.target?.closest?.(PRESSED) || event.target, { clientX: x, clientY: y, timeStamp: t } = event;
-    if (event.isPrimary === false || !on?.getBoundingClientRect || !under(on.getBoundingClientRect(), x, y) /* no finger: made by a check */) { first = null; return; }
+    if (event.isPrimary === false || !on?.getBoundingClientRect || !under(on.getBoundingClientRect(), x, y, NEAR) /* no finger: made by a check. In the gap between two buttons the browser gives a finger to the nearest one */) { first = null; return; }
     if (first && t - first.t < ms && Math.hypot(x - first.x, y - first.y) < px && !wasThere(on, x, y)) { dropped = true; first.t = t; block(event); return; } // first stays what it was: a third tap is no other
     first = { on, name: name(on), near: buttons(x, y), x, y, t };
   };

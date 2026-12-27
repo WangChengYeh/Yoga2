@@ -18,8 +18,9 @@ const lungeThigh = (stride, back = 0) => Math.acos(Math.max(-1, Math.min(1, Math
 export const KNEES_IN_MIN_FEET = 0.5;
 /** Standing with the feet as wide as in a squat the knees are this much closer than the ankles, and less the further down: half a squat with the knees over the feet is right. */
 const KNEES_STRAIGHT = .26;
-/** The least fold (degrees) that counts as a forward fold, in a lesson where any comfortable depth will do (lesson.anyDepth). */
-export const FOLD_ENOUGH = 40;
+/** The least fold (degrees) that counts as a forward fold, in a lesson where any comfortable depth will do (lesson.anyDepth), as the pose model reads it: a flat-backed bend
+ *  of 50 degrees is read at 17 to 33, one of 39 at under 10. */
+export const FOLD_ENOUGH = 18;
 /** The measured fold's own error (degrees): this far short of a whole fold is not told. */
 export const FOLD_ROOM = 25;
 // A forearm turned toward the camera: how the hand is bent does not show in the picture. A lesson that turns them there and back (前臂外轉): in

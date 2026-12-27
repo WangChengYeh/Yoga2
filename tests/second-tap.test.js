@@ -11,7 +11,7 @@ function page() {
     querySelectorAll: () => shown.filter(b => b.tagName === 'BUTTON'), elementFromPoint: (x, y) => at(x, y) || null };
   let floor = null; const at = (x, y) => shown.find(b => x >= b.x && x <= b.x + 60 && y >= b.y && y <= b.y + 44) || floor;
   const button = (text, x, y, does = () => {}) => ({ tagName: 'BUTTON', textContent: text, x, y, does, get isConnected() { return shown.includes(this); }, closest(s) { return s.includes('button') ? this : null; }, contains(e) { return e === this; }, checkVisibility: () => true, getBoundingClientRect() { return { left: this.x, right: this.x + 60, top: this.y, bottom: this.y + 44 }; } });
-  const tap = (x, y) => { for (const type of ['pointerdown', 'pointerup', 'touchend', 'click']) { const target = at(x, y); if (!target) continue; let stopped = false; const e = { type, target, clientX: x, clientY: y, timeStamp: now, cancelable: true, preventDefault() {}, stopPropagation() { stopped = true; } }; for (const f of on[type]) f(e); if (type === 'touchend' && !stopped) heard.push(target.textContent); if (type === 'click' && !stopped) { pressed.push(target.textContent); target.does(); } } };
+  const tap = (x, y) => { for (const type of ['pointerdown', 'pointerup', 'touchend', 'click']) { const target = at(x, y) || shown.find(b => x >= b.x - 8 && x <= b.x + 68 && y >= b.y - 8 && y <= b.y + 52) /* in a gap: the nearest one */; if (!target) continue; let stopped = false; const e = { type, target, clientX: x, clientY: y, timeStamp: now, cancelable: true, preventDefault() {}, stopPropagation() { stopped = true; } }; for (const f of on[type]) f(e); if (type === 'touchend' && !stopped) heard.push(target.textContent); if (type === 'click' && !stopped) { pressed.push(target.textContent); target.does(); } } };
   const off = dropSecondTaps(document);
   const key = () => { const b = shown[0]; let stopped = false; const e = { type: 'click', target: b, clientX: 0, clientY: 0, timeStamp: now, cancelable: true, preventDefault() {}, stopPropagation() { stopped = true; } }; for (const f of on.click) f(e); if (!stopped) pressed.push(`${b.textContent} (keyboard)`); };
   return { anywhere: (what, does = () => {}) => { floor = Object.assign(what, { does }); }, shown, pressed, heard /* the touchends the page heard */, button, tap, key, off, pass: ms => { now += ms; } };
@@ -23,6 +23,10 @@ test('issue 1876: 「跳過」 tapped twice: the lesson\'s 暫停 that came unde
   p.key(); assert.deepEqual(p.pressed, ['跳過', '暫停 (keyboard)']); p.pass(500); p.tap(130, 720); assert.equal(p.pressed.at(-1), '暫停');
 });
 
+test('issue 2150: the second tap falls in the gap between two buttons that came, and the browser gives it to the nearer one: it is dropped too', () => {
+  const p = page(), upper = p.button('換衣服', 100, 640), lower = p.button('換褲子', 100, 692), back = p.button('回上一頁', 100, 666, () => p.shown.splice(0, 9, upper, lower)); p.shown.push(back);
+  p.tap(130, 688); p.pass(150); p.tap(130, 688); assert.deepEqual(p.pressed, ['回上一頁']); p.pass(900); p.tap(130, 700); assert.equal(p.pressed.at(-1), '換褲子');
+});
 test('issue 1876: one button with other words after the first tap (離開瑜伽館 → 進入瑜伽館, 暫停 → 繼續) is pressed once; the same words, or another place, as often as tapped', () => {
   const p = page(), way = p.button('離開瑜伽館', 300, 20, () => { way.textContent = way.textContent === '離開瑜伽館' ? '進入瑜伽館' : '離開瑜伽館'; }), quick = p.button('快一點', 20, 700, () => { p.shown[1] = p.button('快一點', 20, 700); }), next = p.button('去上課', 100, 700);
   p.shown.push(way, quick, next);
