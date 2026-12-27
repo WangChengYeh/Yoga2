@@ -80,7 +80,7 @@ App 用中文寫。選 English 時，字在**離開 App 的地方**才換成英�
 
 英文在 `en/*.js`，一本一類：`page`（頁面和選單）、`devices`（相機、麥克風、AI、權限、回報）、`town`（小鎮、表演、商店）、`lessons`（課程）、`coach`（提示、糾正、分數、她自己說的話）、`pieces`（每一課的要領和注意事項，一句一句的）、`talk`（她回答口令的話、小鎮的動作）、`shells`（外殼交來的句子）、`remote`（外面的 AI 看的說明和回答）、`packs`（課程包裡參考的說法）；`hear` 是聽英文的規則。`src/index.html` 的第一段程式決定語言（`?lang=en`、`?lang=zh`，或上次選的），英文時才在 `app.js` 前面載入。怎麼寫見 [RULES.md](RULES.md) 的「中英文」。
 
-**一開始是哪個語言**：`src/index.html` 的第一段程式決定，畫面出來之前就定了。選過的照選的；第一次來（`localStorage` 沒有 `yoga` 開頭的東西）看裝置的語言，有中文就是中文，沒有就是 English；以前來過又沒選過的是中文。測試用的瀏覽器（無畫面、由程式操作）和四個 App 的自測固定是中文，要測英文就在網址加 `?lang=en`。
+**一開始是哪個語言**：`src/index.html` 的第一段程式決定，畫面出來之前就定了。選過的照選的；第一次來（`localStorage` 沒有 `yoga` 開頭的東西）照裝置的語言清單，中文和英文哪個先出現就用哪個，兩個都沒有用 English（清單是日文、中文、英文的人看到中文）；以前來過又沒選過的是中文。測試用的瀏覽器（無畫面、由程式操作）和四個 App 的自測固定是中文，要測英文就在網址加 `?lang=en`。App 自己把裝置的語言清單交給頁面（`window.__yoga2Languages`）：iPhone 和 Mac 給的是系統替這個 App 選的那一種，所以畫面和權限詢問是同一種語言；Android 和 Windows 給整份清單。
 
 **頁面外的字**（App 的外殼）：外殼交給頁面顯示的句子（下載進度、連不上的原因）照寫中文，英文在 `en/shells.js`；系統自己問的權限在 `ios/Yoga2/en.lproj`、`mac/en.lproj` 的 `InfoPlist.strings`，跟著手機或 Mac 的語言（中文只寫在 Info.plist 一處）；外殼自己的按鈕和選單用 `inEnglish("英文", "中文")`（Swift）或 `Say("英文", "中文")`（Windows，跟著頁面選的語言）。測試：`tests/english-shells.test.js`。
 

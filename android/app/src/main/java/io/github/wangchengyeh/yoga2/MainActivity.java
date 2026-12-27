@@ -156,6 +156,8 @@ public class MainActivity extends Activity {
         webView.addJavascriptInterface(remote, "Yoga2RemoteNative");
         // __yoga2LLMPicks: this app has a picker for a model file on the phone (NativeLLM.kt "pick"; llm-shim.js offers it only then).
         String flags = "window.__yoga2AIControl=true;window.__yoga2App='android';window.__yoga2LLMPicks=true;";
+        // The phone's own languages in the person's order, for the page's first visit (src/index.html, id="language"). The app's list is put in another order when the app has no words in one of them.
+        flags += "window.__yoga2Languages='" + android.content.res.Resources.getSystem().getConfiguration().getLocales().toLanguageTags() + "'.split(',');";
         // #1657: one way on every WebView: the page's first script (AppHead), so the page knows it is the app before any of
         // its code runs. Before, a WebView without document-start scripts (#1637) got them as the page started, sometimes
         // after src/app.js, and the app then offered the web version's host features.

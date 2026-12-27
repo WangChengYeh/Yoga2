@@ -45,3 +45,6 @@ enum AppGuard {
 /// The app's own words outside the page (a button, the menu bar) follow the language iOS or macOS gives this app, as its permission questions do
 /// (InfoPlist.strings); the page has its own choice, 中文 or English (docs/MODULES.md 「語言」).
 func inEnglish(_ english: String, _ chinese: String) -> String { Bundle.main.preferredLocalizations.first?.hasPrefix("en") == true ? english : chinese }
+/// For the page's first visit (src/index.html, id="language"): the language this app is given here, so the page and the permission questions are in the same one. WebKit tells
+/// a page only the first of the person's languages, and iOS 17.4 not the one chosen for this app in Settings.
+var languagesScript: String { "window.__yoga2Languages=['\(inEnglish("en", "zh"))'];" }

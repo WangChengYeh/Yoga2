@@ -23,9 +23,11 @@
   <!-- Chinese or English (src/devices/language): settled here, before anything is drawn. ?lang=en or ?lang=zh chooses and is kept, as the menu does. The few words that may be
        needed before the English is there are here as well (boot-watch). -->
   <script id="language">(function(){var way=null;
-    // The first visit: a device whose languages have no Chinese starts in English, and that is kept. Whoever was here before stays in Chinese until they choose; so does a tool's own browser.
+    // The first visit: of Chinese and English, the one that comes first in the device's own list of languages; neither is there: English. English is kept. Whoever was here before
+    // stays in Chinese until they choose; so does a tool's own browser. An app says its device's list itself (__yoga2Languages): iOS and macOS tell a page only one language.
     function first(){for(var i=0;i<localStorage.length;i++)if(/^yoga/.test(localStorage.key(i)))return null;
-      if(navigator.webdriver||/Headless/.test(navigator.userAgent)||/\bzh/i.test((navigator.languages||[]).concat(navigator.language||'zh').join()))return null;
+      if(navigator.webdriver||/Headless/.test(navigator.userAgent))return null;
+      var list=(window.__yoga2Languages||navigator.languages||[]).concat(navigator.language||'zh'),one=list.filter(function(l){return/^(zh|yue|cmn|en)\b/i.test(l);})[0];if(one&&!/^en/i.test(one))return null;
       localStorage.setItem('yoga2.language','en');return'en';}
     try{way=(/[?&]lang=(zh|en)\b/.exec(location.search)||[])[1]||null;if(way)localStorage.setItem('yoga2.language',way);else way=localStorage.getItem('yoga2.language')||first();}catch(e){/* Chinese */}
     if(way!=='en')return;document.documentElement.lang='en';
