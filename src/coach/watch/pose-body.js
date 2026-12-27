@@ -21,8 +21,9 @@ const KNEES_STRAIGHT = .26;
 /** The least fold (degrees) that counts as a forward fold, in a lesson where any comfortable depth will do (lesson.anyDepth), as the pose model reads it: a flat-backed bend
  *  of 50 degrees is read at 17 to 33, one of 39 at under 10. */
 export const FOLD_ENOUGH = 18;
-/** 弓箭步, 戰士一式: degrees of the front knee that the feet's own distance must give at least; a right step gives 25 or more, sitting on a chair -2 to 0. */
-const NO_STEP = 8;
+/** 弓箭步, 戰士一式: degrees of the front knee that the feet's own distance must give at least, by the depth or by the picture. A right step gives 25 or more by one of them, but in 戰士一式
+ *  with the phone 20 to 30 cm up, where both feet are as low in the picture, 7 by the depth; the wrong foot in front with the phone 12 degrees aside 3 and 5; sitting on a chair -2 to 0. */
+const NO_STEP = { depth: 5, picture: 8 };
 /** The measured fold's own error (degrees): this far short of a whole fold is not told. */
 export const FOLD_ROOM = 25;
 // A forearm turned toward the camera: how the hand is bent does not show in the picture. A lesson that turns them there and back (前臂外轉): in
@@ -183,7 +184,7 @@ export function bodyMetrics(world, { points = null, aspect = 1, standing = null,
       if (!bends.length && inView(points, other) && points[ankle].y < 1) bends.push(0);
     }
     // Both feet found and neither the depth nor the picture has the front one ahead: no step, however far the knee bends (sitting on a chair, a squat).
-    if (!target.frontKnee.wide && inView(points, 11, 12) && [ankle, other].every(i => world?.[i] && seenHidden(points?.[i])) && Math.max((p(other).z - p(ankle).z) * 120, (points[ankle].y - points[other].y) / spread(points, aspect) / legs * 120) < NO_STEP) bends.splice(0, bends.length, 0);
+    if (!target.frontKnee.wide && inView(points, 11, 12) && [ankle, other].every(i => world?.[i] && seenHidden(points?.[i])) && (p(other).z - p(ankle).z) * 120 < NO_STEP.depth && (points[ankle].y - points[other].y) / spread(points, aspect) / legs * 120 < NO_STEP.picture) bends.splice(0, bends.length, 0);
     if (bends.length) out[`${target.frontKnee.side}Knee`] = 180 - Math.max(0, Math.min(110, Math.max(...bends, target.frontKnee.wide || bends.length < 3 ? 0 : bends.reduce((a, b) => a + b, 0) / 1.7 /* the phone a little to one side: each of the three reads a full step as half of it, all of them together */)));
   }
   // Knees caving in (the pose review, 2026-12-21: not caught in squats and the warriors). From the front: a squat's knees
