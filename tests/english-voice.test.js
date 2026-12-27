@@ -6,6 +6,7 @@ const V = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), '
 const L = await at('devices/language/index.js'), { BOOKS } = await at('devices/language/en/index.js'), { voiceFor, speechMs, SPEECH_CHAR_MS, SPEECH_PAD_MS } = await at('devices/sound-out/speaker.js');
 const { ALL_LESSONS, COURSES } = await at('courses/index.js'), { LESSONS, lessonStart, doneWords } = await at('coach/lesson/course.js'), { GUIDANCE_TIPS } = await at('coach/lesson/guidance.js'), { Echo, isNoise } = await at('devices/mic/index.js');
 const I = await at('coach/talk/voice-intents.js'), C = await at('coach/talk/voice-controls.js'), T = await at('coach/talk/coach-tools.js');
+const { finishedLine, finishedShort, finishedText } = await at('coach/watch/pose-compare.js'), { effortText } = await at('coach/body/effort.js');
 const HAN = /[\u3400-\u9fff]/, english = t => { L.learn(...BOOKS); t.after(() => L.learn(null)); }, clean = text => { const said = L.tr(text); assert.ok(!HAN.test(said) && !/(?:^|\s)_/.test(said), `${text} → ${said}`); return said; };
 const LEVELS = ['瑜伽館', '健身房', '沙灘排球', '看房', '運動場', '夜市格鬥', '擂台摔角', 'Cosplay 館', '建築公司', '寵物店', '哲學課堂', '機器人訓練館', '瞭望鐵塔', '海洋生物館'].map((name, i) => ({ name, number: i + 1 }));
 const names = [...LEVELS.map(l => l.name), ...COURSES.map(c => c.name), ...Object.values(ALL_LESSONS).map(l => l.name)], hear = (text, more) => L.heard(text, { names, ...more });
@@ -71,6 +72,28 @@ test('issue 2150: what an English person says in a lesson without the AI: \"my b
   for (const said of ['back', 'go back']) assert.equal(C.classifyControl(hear(said))?.step, -1, `${said} → ${hear(said)}`); for (const said of ["I'm back", 'rested']) assert.equal(I.classifyUtterance(hear(said)), 'resume', said);
   for (const said of ['end', 'finish', 'finished', 'quit', 'done', "I'm done"]) assert.equal(I.classifyUtterance(hear(said)), 'pause', `${said} → ${hear(said)}`);
   assert.equal(hear('done', { choices: ['好了', '再一次'] }), '好了', 'a choice on the screen comes first'); clean(doneWords().split('，')[0]);
+});
+
+test('issue 2150: while she waits for a house, what is said is of the house; going somewhere, pain and \"stop\" stay what they are', t => {
+  english(t); const wish = said => hear(said, { wish: true });
+  for (const said of ['a pet shop', 'I want a tower', 'a robot', 'a castle with a broken window', 'I want a house on fire', 'make it bigger', 'make it smaller', 'add a garden', 'make it pink']) assert.equal(wish(said), said);
+  assert.equal(wish('start over'), '重新說'); assert.equal(wish('go to the pet shop'), '去寵物店'); assert.equal(wish('back to the map'), '回地圖'); assert.equal(wish('stop'), '停'); assert.equal(wish('send it'), '送出');
+  for (const said of ['my knee hurts', 'ouch', 'I want a break, my back hurts', 'the room is spinning']) assert.equal(I.carefulSays(wish(said)), I.HURT_SAYS, said);
+  assert.equal(hear('a pet shop'), '去寵物店', 'anywhere else it is the place'); assert.equal(C.classifyControl(hear('start over'))?.op, 'restart');
+});
+
+test('issue 2150: \"the first one\" is the first choice, though another has \"first\" in its words; \"help me choose\" is no cry for help', t => {
+  english(t); const choices = ['最有智慧的人', '先做瑜伽暖身'], pick = said => hear(said, { choices });
+  assert.equal(pick('the first one'), '第1個'); assert.equal(pick('first'), '第1個'); assert.equal(pick('the second one'), '第2個'); assert.equal(pick('warm up'), choices[1]); assert.equal(pick('the wisest man'), choices[0]);
+  for (const said of ['help me choose', 'help me with this pose', 'can you help me find a class']) assert.equal(I.carefulSays(hear(said)), null, said);
+  for (const said of ['help me', 'help me please', 'help me up', 'please help me', 'help me with my knee, it hurts']) assert.ok(I.carefulSays(hear(said)), said);
+});
+
+test('issue 2150: what is put together from two lines, or from numbers, is all English: a greeting before what can be said, the choices read out, a course\'s result, the angles, the muscles at work', t => {
+  english(t); for (const text of ['嗨，我在這裡。可以說「去健身房」到別的地方，叫我「轉身」「跳舞」，或說「回瑜伽館」。', '好，不急。我在這裡。可以說畫面上的選項，或說「回地圖」。', '可以選：最有智慧的人。或是：先做瑜伽暖身。', '選「第1個」', '吻合 83%・保持 3.1 秒 · 影像角度 120° · 參考 179°']) clean(text);
+  assert.match(clean('嗨，我在這裡。可以說畫面上的選項，或說「回地圖」。'), /^Hi, I’m here\. /); assert.match(clean('可以選：最有智慧的人。或是：先做瑜伽暖身。'), /\. Or: /);
+  const done = { average: 91, best: 97, held: 50.1, curve: '▅▇█' }; for (const l of Object.values(ALL_LESSONS)) { clean(finishedLine(done, l.name)); clean(finishedText(done, l.name)); for (const s of finishedShort(done, l.name)) clean(s); }
+  const work = (joint, muscle, level = '中') => ({ joint, muscle, percent: 50, level }); for (const joint of ['左腰', '右腰', '轉身']) clean(effortText({ muscles: [work(joint, '腹斜肌'), work('左髖', '臀中肌', '重')], stretch: [{ muscle: '背闊肌', percent: 80 }] }));
 });
 
 test('issue 2832: what is no command is left as it was said, for the AI, a report or a house to build', t => {

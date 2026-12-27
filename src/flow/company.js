@@ -6,7 +6,7 @@ import { stringOf } from './my-buildings.js?v=0.20.129';
 import { LEVELS } from '../levels/index.js?v=0.20.129';
 import { copyText } from '../devices/display/copy-text.js?v=0.20.129';
 
-const shown = s => (/^[0-9a-f]{16}$/.test(s) ? `#${s.slice(0, 8)}` : s), LONG = 18, PAGE = 12 /* houses, or strings, on one page */, cut = t => (t.length > LONG ? `${t.slice(0, LONG)}…` : t);
+const shown = s => (/^[0-9a-f]{16}$/.test(s) ? `#${s.slice(0, 8)}` : s), LONG = t => (/[\u3400-\u9fff]/.test(t) ? 18 : 32 /* English letters are narrower */), PAGE = 12 /* houses, or strings, on one page */, cut = t => (t.length > LONG(t) ? `${t.slice(0, LONG(t))}…` : t);
 const STATE = { sent: '排隊中', building: '蓋房子中', kept: '在你的街區', failed: '沒蓋成' };
 // Some recognisers write Simplified: what was said is understood in one writing, and kept as it was written.
 const SIMPLE = '对馆楼场园厅桥庄栋间宫庙厂盖个这么没还说开帮请张传选别错现来谢钱为时几门里颜让确问题随离见换条单动块独欢样决议荐难当乐', FULL = '對館樓場園廳橋莊棟間宮廟廠蓋個這麼沒還說開幫請張傳選別錯現來謝錢為時幾門裡顏讓確問題隨離見換條單動塊獨歡樣決議薦難當樂', understood = t => t.replace(/./g, c => FULL[SIMPLE.indexOf(c)] ?? c);
@@ -31,7 +31,7 @@ export function createCompany({ mine, pick = pickPicture, copy = copyText, say =
   const CHAT = /^(?:你|妳)?(?:早|早安|午安|晚安|哈囉|哈+|嗨|hi|hello|好?棒|太棒了?|好厲害|好(?:漂亮|可愛|酷|美|玩))[啊的了]?$|^(?:你|妳)(?:好|是誰|叫什麼.*|幾歲)[啊呀]?$|^我?(?:聽|看)?不[懂到]了?$|^什麼意思$|^再說一[次遍]$|^我?(?:有點|好|很|肚子|口)*(?:累|餓|渴|冷|熱|無聊|睏)(?:死?了)?$|^(?:不會?|沒有?)痛了?$|^(?:轉身|跳舞|唱歌|講笑話)$/i;
   const note = t => { text = t.slice(0, 500); listening = false; tell(''); return `好，我記下來了：「${cut(text)}」。要送出就說「送出」，要改就說「改成…」。`; };
   let offer = ''; // another house said while one is kept: hers to ask, the person's to say 「對」
-  const YES = /^(?:對|好|是|我?要|可以|ok|yes|嗯|就這樣|改|沒錯|當然|正確|就是這個)+[啊的呀吧]*$/i, ADDS = /^(?:改|換|再|還要|還有|加|不要|不想要|不用|把|我想|我要|想要|想蓋|幫我蓋|蓋|要|裡面|外面|旁邊|門口|屋頂|顏色)/, kept = () => `想蓋的是「${cut(text)}」。要送出就說「送出」，要改就說「改成…」，想蓋別的就說「重新說」。`;
+  const YES = /^(?:對|好|是|我?要|可以|ok|yes|嗯|就這樣|改|沒錯|當然|正確|就是這個)+[啊的呀吧]*$/i, ADDS = /^(?:改|換|再|還要|還有|加|不要|不想要|不用|把|我想|我要|想要|想蓋|幫我蓋|蓋|要|裡面|外面|旁邊|門口|屋頂|顏色)/, MORE = /^\W*(?:please |i want to |can you )?(?:add|also|and|with|change|make|put|give|more|no|without|remove|paint|turn)\b/i /* in English */, kept = () => `想蓋的是「${cut(text)}」。要送出就說「送出」，要改就說「改成…」，想蓋別的就說「重新說」。`;
   const turn = to => { page = to; line = ''; listening = false; changed(); return true; };
   // Long lists by the page, newest first: only the last 12 stood there, under 「14 棟」 and 「看到你所有的房子」, and the older ones nowhere.
   const paged = (all, at, unit, show, back) => { const left = all.length - at - PAGE, to = n => { line = ''; show(n); changed(); return true; };
@@ -99,7 +99,7 @@ export function createCompany({ mine, pick = pickPicture, copy = copyText, say =
     if (done.ok) { text = ''; photo = null; onRuntime('company', { phase: 'sent' }); tell('收到了！蓋好會出現在「我的街區」，關掉 App 也沒關係。'); } else failed(done.why, aloud); return done.ok;
   }
   return {
-    get view() { return { doing: mine.closed ? '建築公司' : '蓋一棟自己的房子', ask: mine.closed ? mine.closed : page === 'strings' ? `公開的字串：按一個看他的房子${nth(peopleAt)}` : page === 'browse' ? found.title + nth(found.at) : page === 'ids' ? '複製哪一棟的 ID？' : page === 'remove' ? '要移走哪一棟？' : page === 'redo' ? '要重做哪一棟？' : page !== 'mine' ? '想蓋什麼樣的房子？' : mine.list.length ? '我的街區' : '我的街區還沒有房子：回上一頁說說想要的房子，或看看別人的房子', note: mine.closed ? '' : `還可以蓋 ${Math.max(0, mine.room)} 棟`, warning: line, meters: [], ...(hears() ? { write: listening === 'id' ? '例如：637502eb60b8d988' : listening === 'pair' ? '例如：482913' : '例如：海邊的紅色燈塔' } : {}), options: options().map(({ does, ...o }, index) => ({ index, ...o })) }; },
+    get view() { return { doing: mine.closed ? '建築公司' : '蓋一棟自己的房子', ask: mine.closed ? mine.closed : page === 'strings' ? `公開的字串：按一個看他的房子${nth(peopleAt)}` : page === 'browse' ? found.title + nth(found.at) : page === 'ids' ? '複製哪一棟的 ID？' : page === 'remove' ? '要移走哪一棟？' : page === 'redo' ? '要重做哪一棟？' : page !== 'mine' ? '想蓋什麼樣的房子？' : mine.list.length ? '我的街區' : '我的街區還沒有房子：回上一頁說說想要的房子，或看看別人的房子', note: mine.closed ? '' : `還可以蓋 ${Math.max(0, mine.room)} 棟`, warning: line, meters: [], ...(!mine.closed && (hears() ? !['id', 'pair'].includes(listening) : page === 'main') ? { wish: true } : {}) /* what is said now is of the house (devices/language/en/hear.js) */, ...(hears() ? { write: listening === 'id' ? '例如：637502eb60b8d988' : listening === 'pair' ? '例如：482913' : '例如：海邊的紅色燈塔' } : {}), options: options().map(({ does, ...o }, index) => ({ index, ...o })) }; },
     async choose(i) { return (await options()[i]?.does()) || false; },
     chooseById: async () => false,
     /** What was said in the room: the description, while it is listened for. → the answer, or null when it was not for this. */
@@ -119,7 +119,7 @@ export function createCompany({ mine, pick = pickPicture, copy = copyText, say =
         if (PHOTO.test(plain)) { if (redo) return '重做不用照片，請說要怎麼改。'; const tap = needsTap('加一張照片'); if (!tap) void options()[1].does(); return tap || '好。'; }
         if (THINKING.test(plain) || CANCEL.test(plain)) return text && !redo ? kept() : '好，不急，想好了再說。';
         if (CHAT.test(plain)) return redo ? '請先說要怎麼改。' : text ? kept() : '想蓋什麼樣的房子？先說說看。';
-        if (on === 'kept') { if (!ADDS.test(plain)) { if (plain.length < 3 || /送出|不.{0,2}蓋/.test(plain)) return kept(); offer = words.slice(0, 500); return `要改成「${cut(words)}」嗎？要就說「對」。`; } text = `${text}；${words}`.slice(0, 500); tell(''); return `好，加上了：「${cut(words)}」。要送出就說「送出」。`; }
+        if (on === 'kept') { if (!ADDS.test(plain) && !MORE.test(words)) { if (plain.length < 3 || /送出|不.{0,2}蓋/.test(plain)) return kept(); offer = words.slice(0, 500); return `要改成「${cut(words)}」嗎？要就說「對」。`; } text = `${text}；${words}`.slice(0, 500); tell(''); return `好，加上了：「${cut(words)}」。要送出就說「送出」。`; }
       }
       if (listening === 'id') { listening = false; void browse(said, 'mine', true); return '好，我去主機找。'; }
       if (listening === 'redo') { const one = redoing; listening = false; redoing = null; tell('送出中…');

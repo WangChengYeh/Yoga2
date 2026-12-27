@@ -23,7 +23,7 @@ const ASKED = /^(?:is|are|does|do|did|should|will|would|can|could|what|why|how|w
 const AILS = /\b(?:hurt|hurts|hurting|killing me|pain|pains|painful|ache|aches|aching|headache|migraine|ouch|ow|oww+|dizzy|dizziness|light ?headed|woozy|faint|fainted|fainting|passed out|passing out|black(?:ed|ing) out|cramp|cramps|cramping|cramped|pulled (?:a|my)|strained|sprained|twisted my|popped|injured|i fell|i've fallen|fell (?:down|over)|i slipped|i tripped|numb|tingling|(?:can't|hard to|trouble|difficulty|struggling to|unable to) (?:breathe|breathing|catch my breath)|short of breath|out of breath|breathless|tight chest|chest (?:is |feels )?(?:so |very )?tight|(?:head|room|everything)(?:'s| is) spinning|broke my|broken|dislocated|heart attack|stroke|seizure|(?:knee|neck|back|shoulder|wrist|hip|ankle|elbow|hamstring)s?(?: is| are|'s)? (?:\w+ )?(?:sore|stuck|locked))\b/;
 const PARTS = [[/\bknees?\b/, '膝蓋'], [/\b(?:lower back|waist)\b/, '腰'], [/\b(?:back|spine)\b/, '背'], [/\bneck\b/, '脖子'], [/\bshoulders?\b/, '肩膀'], [/\bwrists?\b/, '手腕'], [/\bankles?\b/, '腳踝'], [/\bhips?\b/, '髖'], [/\b(?:legs?|thighs?|hamstrings?|cal(?:f|ves))\b/, '腿'], [/\b(?:foot|feet|toes?)\b/, '腳'], [/\b(?:arms?|elbows?|hands?)\b/, '手'], [/\b(?:chest|ribs?)\b/, '胸口'], [/\b(?:head|headache|migraine)\b/, '頭'], [/\b(?:stomach|belly)\b/, '肚子']];
 const DIZZY = /\b(?:dizz|light ?headed|woozy|faint|pass(?:ed|ing) out|black(?:ed|ing) out|spinning)/, BREATH = /\bbreath|chest (?:is |feels )?(?:so |very )?tight|tight chest/, CRAMP = /\bcramp/, FELL = /\b(?:fell|fallen|slipped|tripped)\b/;
-const ILL = /\b(?:can't (?:do (?:this|it) any ?more|take (?:it|this)|hold (?:it |on |this )?(?:any ?more|any longer|much longer)|go on|keep going|stand(?: up)?|get up|move|see(?: anything)?$|feel my)|(?:feel|feeling|feels) (?:\w+ )?(?:weird|funny|strange|odd|off|wrong|unwell|ill|sick|terrible|awful|bad|weak|shaky|unsteady|nauseous)|(?:not feeling|don't feel|didn't feel) (?:\w+ )?(?:well|good|great|right|myself)|i'm (?:\w+ )?(?:unwell|not well|not ok|not okay)|something(?:'s| is) wrong with me|(?:my )?heart(?:'s| is) (?:racing|pounding)|nauseous|nauseated|throw(?:ing)? up|vomit(?:ing)?|be sick|i'm (?:sick|dying|shaking|trembling|bleeding)|bleeding|collapse|help me|somebody help|someone help|(?:call|get|need) (?:me )?(?:a |an |the )?(?:911|999|112|ambulance|doctor|emergency|help))\b|^(?:help )+$|^help$/;
+const ILL = /\b(?:can't (?:do (?:this|it) any ?more|take (?:it|this)|hold (?:it |on |this )?(?:any ?more|any longer|much longer)|go on|keep going|stand(?: up)?|get up|move|see(?: anything)?$|feel my)|(?:feel|feeling|feels) (?:\w+ )?(?:weird|funny|strange|odd|off|wrong|unwell|ill|sick|terrible|awful|bad|weak|shaky|unsteady|nauseous)|(?:not feeling|don't feel|didn't feel) (?:\w+ )?(?:well|good|great|right|myself)|i'm (?:\w+ )?(?:unwell|not well|not ok|not okay)|something(?:'s| is) wrong with me|(?:my )?heart(?:'s| is) (?:racing|pounding)|nauseous|nauseated|throw(?:ing)? up|vomit(?:ing)?|be sick|i'm (?:sick|dying|shaking|trembling|bleeding)|bleeding|collapse|help me(?! (?:to )?(?:choose|pick|find|decide|stretch|relax|understand|learn|practi[cs]e|build|make|start|get started|sleep|warm|with)\b)|somebody help|someone help|(?:call|get|need) (?:me )?(?:a |an |the )?(?:911|999|112|ambulance|doctor|emergency|help))\b|^(?:help )+$|^help$/;
 const HERS = /\b(?:she|her|hers|he|his|him|the coach|coach's|luna's|screen|picture|image|camera|app|phone|video|avatar|model)\b/, MINE = /\b(?:i|i'm|i've|i'll|my|me|we|we're)\b/;
 const NOW = /\b(?:stop|continue|go on|keep going|carry on|rest|(?:should|can|do) i do|is (?:it|that|this) (?:normal|ok|okay|bad))\b/, ABOUT = /\b(?:good for|best for|help(?:s|ful)?|yoga for|(?:pose|poses|exercise|exercises|stretch|stretches|something|class|classes) for|prevent|relieve|reduce|ease|avoid|avoiding|treat|cause|causes)\b/;
 const DANGER = [[/\bearthquake\b/, '地震了'], [/^(?:there's a |there is a )?fire$|\bon fire\b|\bfire alarm\b|\bsmells? (?:like )?(?:smoke|gas)\b/, '失火了']];
@@ -61,7 +61,7 @@ function chosen(said, choices) {
   const all = choices.map(zh => ({ zh, en: plain(english(zh)) })), less = said.replace(/^(?:i(?:'ll| will)? (?:choose|pick|take|go with|want)|choose|pick|take|let's go with|the one with|i think|i'd say) /, '').replace(/^(?:the|a) /, '');
   const whole = all.filter(c => c.en === said || c.en === less || c.en.replace(/^(?:the|a) /, '') === less); if (whole.length) return whole[0].zh;
   const first = all.filter(c => plain(String(english(c.zh)).split(/[.,:;(]/)[0]) === less); if (first.length === 1) return first[0].zh;
-  if (less.length < 4 || less.split(' ').length > 12) return null;
+  if (less.length < 4 || less.split(' ').length > 12 || nth(said)) return null; // 「the first one」 is the first, though another has 「first」 in it
   const has = all.filter(c => ` ${c.en} `.includes(` ${less} `)); if (has.length === 1) return has[0].zh;
   const words = less.split(' ').filter(w => w.length > 2 && !SMALL.has(w)); if (!words.length) return null;
   const near = all.map(c => ({ ...c, n: words.filter(w => c.en.split(' ').includes(w)).length })).filter(c => c.n * 3 >= words.length * 2 && c.n >= Math.min(2, words.length)); return near.length === 1 && !/\b(?:not|don't|no)\b/.test(less) ? near[0].zh : null;
@@ -155,23 +155,29 @@ function moves(said) {
 // ——— The sentence ———
 const PRE = /^(?:(?:hey|hi|ok|okay|so|well|um+|uh+|er+|erm|oh|please|luna|aju|ajhong|coach|teacher|alright|now|just|and|but|actually|maybe|hmm+|then|first|excuse me|sorry) )+(?=.)/, ASK = /^(?:(?:can|could|would|will) (?:you|we|i)(?: please| just)?|may i|(?:i|we) (?:want|would like|need|have|wish)(?: you)?(?: to)?|i'd (?:like|love|rather)(?: you)?(?: to)?|i'm going to|i think i(?:'ll| will| need to| should| want to)?|i'll|let's|let us|let me|(?:we|you|i) should|shall we|should we|why don't we|how about|what about|tell her to|make her|do you mind if we) (?=.)/, POST = /(?: (?:please|now|for me|thanks|thank you|coach|luna|teacher|ok|okay|a (?:bit|little|moment|while)|for(?: just)? (?:a|1) (?:second|sec|minute|moment|bit|while)|if you can|would you|will you|right now|again please|then|today))+$/;
 const REPORT = /^\W*(?:(?:hey|please|luna|coach|i(?: want| need|'d like| would like) to|can (?:i|you|we)|let me|let's)\W+)*report(?:\s+(?:an?|the|this))?(?:\s+(?:problem|bug|issue|error|fault))?(?:\s*(?:that|because|with|about))?\b[\s,.:;–-]*/i, TO = /^(?:go(?: back)? to|take me to|bring me to|walk to|run to|to|head to|visit|play|open|enter|let's (?:go|do)|do|start|switch to|change to|change it to|try|practi[cs]e|show me|begin|i want|choose|pick|select|see|go see|into|go into|go in) /;
-/** → the app's own words for it, or null: it is no command. names: the levels, classes and poses there are, and choices: what is asked on the screen, both in Chinese; pending: she is
+/** → the app's own words for it, or null: it is no command. names: the levels, classes and poses there are, and choices: what is asked on the screen, both in Chinese; wish: she waits for the house somebody wants; pending: she is
  *  waiting for the line of a report, or a yes to it. tr: Chinese → English (language/index.js). */
-export function understand(raw, { names = [], choices = [], pending = false, tr } = {}) {
+export function understand(raw, { names = [], choices = [], pending = false, wish = false, tr } = {}) {
   english = tr; const all = plain(raw); if (!all || all.length > 160) return null;
   const line = REPORT.exec(String(raw)); if (line) { const rest = String(raw).slice(line[0].length).trim(), hurts = body(plain(rest), names); return !rest ? '回報問題' : hurts && !HERS.test(plain(rest)) ? hurts : `回報問題，${rest}`; }
   const less = strip(all), ways = less === all ? [all] : [all, less], command = said => COMMANDS.find(([test]) => test.test(said))?.[1];
   if (pending) { const found = ways.map(command).find(zh => YES_NO.has(zh)); return found ? (found === '不' ? '不要' : found) : body(all, names); }
-  const wrong = body(all, names); if (wrong && wrong !== '沒事') return wrong;
+  // While she waits for the house somebody wants (flow/company.js), 「a castle with a broken window」, 「a pet shop」 and 「make it bigger」 are of the house.
+  const own = !wish || MINE.test(less) || !HOUSE.test(less);
+  const wrong = body(own ? all : all.replace(/\b(?:broken|on fire|cramped|locked|stuck)\b/g, ' ').replace(/ +/g, ' ').trim(), names); if (wrong && wrong !== '沒事') return wrong;
   for (const said of ways) { const choice = chosen(said, choices); if (choice) return choice; }
   if (wrong && !ways.some(command)) return wrong;
   for (const said of ways) { const one = nth(said); if (one) return one; }
+  if (wish && /^(?:start|begin) (?:over|again)$/.test(less)) return '重新說';
+  if (wish && /\b(?:bigger|larger|smaller)$/.test(less)) return null;
   for (const said of ways) { const zh = command(said); if (zh) return zh === '不' ? '不是' : zh; }
   for (const said of ways) { const zh = moves(said); if (zh) return zh; }
-  const place = less.replace(TO, '').replace(TO, ''), name = called(place, names); if (name) return less !== place && /^(?:go|take|walk|run|head|visit|to|bring|enter|into)/.test(less) ? `去${name}` : LEVELS.has(name) ? `去${name}` : name;
-  const change = String(raw).match(/^\W*(?:(?:please|can you|could you|i want to|i'd like to|let's)\s+)?(?:change (?:it|that|this) to|change to|make it|turn it into)\s+(.+?)[\s.!]*$/i); if (change) return `改成${change[1]}`;
+  const place = less.replace(TO, '').replace(TO, ''), name = wish && !GOES.test(less) ? null : called(place, names); if (name) return less !== place && /^(?:go|take|walk|run|head|visit|to|bring|enter|into)/.test(less) ? `去${name}` : LEVELS.has(name) ? `去${name}` : name;
+  const change = String(raw).match(/^\W*(?:(?:please|can you|could you|i want to|i'd like to|let's)\s+)?(?:change (?:it|that|this) to|change to|make it|turn it into)\s+(.+?)[\s.!]*$/i); if (change && !wish) return `改成${change[1]}`;
   return null;
 }
+/** The words a wish for a house begins with, and those of somebody who wants to go somewhere. */
+const HOUSE = /^(?:an?|some|\d+|with|put|add|build|make|change|give|house|castle)\b/, GOES = /^(?:go|take me|bring me|walk|run|head|visit|get me|back) /;
 const LEVELS = new Set(PLACES.map(([, zh]) => zh));
 function strip(all) { let said = all; for (let i = 0; i < 4; i++) { const was = said; said = said.replace(PRE, '').replace(ASK, '').replace(POST, ''); if (said === was) break; } return said.replace(/^(.{2,20}?)(?: \1)+$/, '$1'); }
 /** 「the second one」, 「number two」, 「level three」, 「the second pose」, 「basics 2」. */
