@@ -147,7 +147,7 @@ final class CloudLink {
             problem = switch (not.why) { case HTTPS -> "網址要是 https 開頭的。"; case PUBLIC -> "這是家裡的網址，雲端的 AI 連不到。請貼電腦上顯示的那一個。"; case CODE -> "配對碼是 12 個字，接在網址後面。請把電腦上顯示的整串貼上。"; case ADDRESS -> "看不懂這個網址，請把電腦上顯示的整串貼上。"; };
             return false;
         }
-        if (place.odd() && !place.origin().equals(odd)) { odd = place.origin(); problem = "網址裡有看起來像別的字的字：" + place.host() + "。確定是你電腦上顯示的，就再按一次「連上」。"; return false; }
+        if (place.odd() && !place.origin().equals(odd)) { odd = place.origin(); problem = "網址裡有看起來像別的字的字：{0}。確定是你電腦上顯示的，就再按一次「連上」。".replace("{0}", place.host()); return false; }
         new Thread(() -> pairedOwn(place, OwnRelay.pair(place, "Android"), number), "yoga2-cloud-pair").start();
         return true;
     }
