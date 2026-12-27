@@ -181,6 +181,10 @@ iPhone 和 Mac 辨識停掉時，App 告訴網頁原因（`SpeechBridge.swift` �
 - `node scripts/run-voice-ai-qa.mjs --play --models system,web`：句子在 `tests/voice-ai/play-cases.json`，看 AI 換成的指令對不對。
 - `node scripts/run-e2e-video.mjs`：從聲音到動作一次跑完並錄成 mp4（`test-results/e2e/yoga2-e2e.mp4`）。Mac 用 `say` 唸出句子，Mac 的語音辨識（SpeechAnalyzer，免授權、在本機）聽成文字，再交給 App 的語音框；AI 是 Apple 內建 AI。先做完整節瑜伽（中間說兩句調速度），再到小鎮說走路、轉身、鏡頭、跳舞、回墊子、離開。每一步檢查教練最後的位置、朝向、鏡頭距離，結果在 `result.json`、`SUMMARY.md`。**這支現在過不了，要用之前先改**：它等課程結束後自己進小鎮（現在不會，issue 1423），方向也要照現在的（海是東）。
 
+## 治病和吃藥：固定的一句（#2872）
+
+問或說「瑜伽能治好某個病」「能代替藥或治療」「可以停藥嗎」，中英文都回同一句：不能，不要自己停藥，問醫生。不交給 AI：手機上的小模型不一定會說不能，而商店的說明寫著這個 App 不治療任何疾病。規則在 `coach/talk/no-cure.js`。痠痛、注意事項（「腰痛可以練什麼」「我有高血壓要注意什麼」）照舊。
+
 ## 英文
 
 選 English 時，說和聽都是英文，規則還是同一套（中文時這裡的程式都不載入）：
