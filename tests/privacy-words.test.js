@@ -93,8 +93,13 @@ test('issue 2861: whoever uses the app in English gets the English half of the p
   const [zhHelp, enHelp] = read('support.html').split('<div class="en">').map(half => (half.match(/<li><b>/g) ?? []).length); assert.equal(zhHelp, enHelp);
 });
 test('issue 2880: what the relay stores and for how long is said the same in both languages, in the store texts and in the forms', () => {
-  for (const words of ['90 天沒用就刪掉', '約兩小時刪掉', '不存，也不寫進紀錄', '刪掉這個連線', '經過你自己裝的中轉站']) assert.ok(zh.includes(words), words);
-  for (const words of ['after 90 days without use', 'after about two hours', 'not stored and not logged', 'Delete this connection', 'a relay you installed yourself']) assert.ok(en.includes(words), words);
+  for (const words of ['90 天沒用就刪掉', '約兩小時刪掉', '不存，也不寫進紀錄', '刪掉這個連線', '<b>雲端中轉站</b>', '<b>個人中轉站</b>']) assert.ok(zh.includes(words), words);
+  for (const words of ['after 90 days without use', 'after about two hours', 'not stored and not logged', 'Delete this connection', '<b>Cloud relay</b>', '<b>Personal relay</b>']) assert.ok(en.includes(words), words);
   assert.match(read('src/index.html'), /id="cloud-forget"[^>]*>刪掉這個連線</);
   for (const f of ['docs/STORE_IOS.md', 'docs/STORE_ANDROID.md']) { const t = read(f); assert.match(t, /選「雲端 AI」時會經過開發者的中轉站，不存/, f); assert.match(t, /with “Cloud AI” they pass through the developer’s relay, which does not store them/, f); assert.match(t, /90 天沒用也會刪/, f); }
+});
+test('issue 2808: the two ways have one name each, in the menu, the consent and the policy: 雲端中轉站 and 個人中轉站', () => {
+  const html = read('src/index.html'), menu = html.match(/<section id="cloud-ways".*?<\/section>/s)[0]; assert.match(menu, />雲端中轉站：/); assert.match(menu, />個人中轉站：/);
+  for (const words of ['這次經過雲端中轉站。', '這次經過個人中轉站。']) assert.ok(html.includes(words), words); assert.doesNotMatch(html + zh + read('docs/REMOTE.md'), /自己裝的中轉站/);
+  assert.match(html, /<p id="cloud-own-get" hidden><\/p>/, 'where the download will be linked, once it is public');
 });
