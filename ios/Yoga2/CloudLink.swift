@@ -11,6 +11,7 @@ final class CloudLink: NSObject {
 }
 #else
 import UIKit
+import AVFoundation
 import WebKit
 
 /// 「讓雲端的 AI 操作」 (issues 2297, 2808, docs/REMOTE.md): the phone calls out and stays on the line (a WebSocket), so an AI in the cloud can work the app through it, on
@@ -66,6 +67,18 @@ final class CloudLink: NSObject {
     /// 「刪掉這個連線」 is under way: this phone keeps its key till the relay says that all is gone (#2898). undeleted: it did not say so.
     private var leaving = false, toldToForget = false, undeleted = false, patience: DispatchWorkItem?
     private var problem: String?, code: (text: String, until: Date)?, ais: [String] = [], url = "" // for the AI, as the host says it
+    /// 「允許 Claude 操作？」 (MCPTunnelKit docs/PROTOCOL.md 4): what the relay asks this phone, first come first asked; gone with the line, the relay sends again those still waiting.
+    private struct Ask {
+        let id: String, ai: String, local: Bool, back: String, numbers: [Int], until: Date
+        init?(_ said: [String: Any]) {
+            guard let id = said["id"] as? String, id.range(of: "^[A-Za-z0-9_-]{22}$", options: .regularExpression) != nil, let ai = said["ai"] as? String, !ai.isEmpty, ai.count <= 40,
+                  let back = said["back"] as? String, back.range(of: "^[A-Za-z0-9.-]{1,253}$", options: .regularExpression) != nil, let numbers = (said["numbers"] as? [NSNumber])?.map(\.intValue),
+                  numbers.count == 3, Set(numbers).count == 3, numbers.allSatisfy({ (10...99).contains($0) }) else { return nil }
+            let lasts = min(max((said["lasts"] as? NSNumber)?.doubleValue ?? 300, 1), 600)
+            self.id = id; self.ai = ai; self.local = (said["local"] as? Bool) ?? false; self.back = back; self.numbers = numbers; until = Date().addingTimeInterval(lasts)
+        }
+    }
+    private var asks: [Ask] = [], askNote: String?, saidAsks = false
     private var on: Bool { get { UserDefaults.standard.bool(forKey: wish) } set { UserDefaults.standard.set(newValue, forKey: wish) } }
 
     func front() { if Self.offered, on, line == nil { call() } }
@@ -80,6 +93,12 @@ final class CloudLink: NSObject {
         case "cloud-forget": forget(); done(state)
         case "cloud-off": on = false; if !leaving { hangUp() }; problem = nil; code = nil; done(state)
         case "cloud-pair": guard way == .own else { return done(state) }; pairOwn(typed ?? "") { done(self.state) }
+        case "cloud-scan": guard way == .own, on else { return done(state) } // read by the app's own camera, and paired at once: nothing more to press (MCPTunnelKit docs/PROTOCOL.md 5)
+            Scanner.read { text, why in guard let text else { self.problem = why; return done(self.state) }; self.pairOwn(text, scanned: true) { done(self.state) } }
+        case "cloud-allow": let parts = (typed ?? "").split(separator: " ").map(String.init) // the number the person chose; one that was not shown is not sent
+            if parts.count == 2, let n = Int(parts[1]), let one = asks.first(where: { $0.id == parts[0] }), one.numbers.contains(n) { asks.removeAll { $0.id == one.id }; send(["do": "allow", "id": one.id, "number": n]) }; done(state)
+        case "cloud-refuse": if let one = asks.first(where: { $0.id == typed }) { asks.removeAll { $0.id == one.id }; send(["do": "refuse", "id": one.id]) }; done(state)
+        case "cloud-seen": askNote = nil; done(state)
         case "cloud-code": code = nil; send(["do": "code"]); done(state)
         case "cloud-new-key": code = nil; if up { send(["do": "new-key"]) } else { problem = "連上中轉站才能換 key。" }; done(state)
         case "cloud-now": done(state) // after `changed`: asking the host here would change it again, without an end
@@ -90,6 +109,9 @@ final class CloudLink: NSObject {
         var out: [String: Any] = ["offered": true, "way": way.rawValue, "ways": Self.ways.map(\.rawValue), "on": on, "paired": key.current != nil || key.unread, "up": up, "ais": ais, "url": url, "leaving": leaving]
         if key.unread { out["problem"] = "現在讀不到這支手機存的配對，不用重新配對。解鎖手機，再打開選單。" } else if undeleted { out["problem"] = "還沒刪掉：連不到中轉站。連上網路，再按一次「刪掉這個連線」。" } else if let problem { out["problem"] = problem }
         if let code, code.until > Date() { out["code"] = code.text; out["lasts"] = Int(code.until.timeIntervalSinceNow) }
+        if way == .own, on, key.current == nil { out["scan"] = true }
+        asks.removeAll { $0.until <= Date() }
+        if let one = asks.first { out["ask"] = ["id": one.id, "ai": one.ai, "local": one.local, "back": one.back, "numbers": one.numbers, "lasts": max(1, Int(one.until.timeIntervalSinceNow))] as [String: Any] } else if let askNote { out["asked"] = askNote }
         return out
     }
 
@@ -118,14 +140,14 @@ final class CloudLink: NSObject {
         if way != .relay { request.setValue("1", forHTTPHeaderField: "ngrok-skip-browser-warning") }; return request
     }
     /// 「https://… ABCD-EFGH-JKLM」, as the computer shows it.
-    private func pairOwn(_ typed: String, _ done: @escaping () -> Void) {
+    private func pairOwn(_ typed: String, scanned: Bool = false, _ done: @escaping () -> Void) {
         var tests = false
         #if targetEnvironment(simulator)
         tests = true
         #endif
         let read: (place: OwnRelay.Place, code: String)
         do { read = try OwnRelay.read(typed, tests: tests) } catch {
-            switch error as? OwnRelay.Wrong { case .https?: problem = "網址要是 https 開頭的。"; case .public?: problem = "這是家裡的網址，雲端的 AI 連不到。請貼電腦上顯示的那一個。"; case .code?: problem = "配對碼是 12 個字，接在網址後面。請把電腦上顯示的整串貼上。"; default: problem = "看不懂這個網址，請把電腦上顯示的整串貼上。" }
+            switch error as? OwnRelay.Wrong { case .https?: problem = "網址要是 https 開頭的。"; case .public?: problem = "這是家裡的網址，雲端的 AI 連不到。請貼電腦上顯示的那一個。"; case .code?: problem = typed.split(whereSeparator: \.isWhitespace).count < 2 ? (scanned ? "這個 QR 沒有配對碼，在電腦上按「顯示配對碼」。" : "還少 12 個字的配對碼。請在電腦上按「顯示配對碼」，把網址和配對碼整串貼上，或按「掃 QR code」。") : "配對碼是 12 個字，接在網址後面。請把電腦上顯示的整串貼上。"; default: problem = "看不懂這個網址，請把電腦上顯示的整串貼上。" }
             return done()
         }
         if read.place.odd, odd != read.place.origin { odd = read.place.origin; problem = "網址裡有看起來像別的字的字：\(read.place.host)。確定是你電腦上顯示的，就再按一次「連上」。"; return done() }
@@ -186,7 +208,10 @@ final class CloudLink: NSObject {
         if let id = said["id"] as? String { return answer(id, said, line) }
         if let key = said["key"] as? String { self.key.keep(key); if self.key.current == key { send(["do": "has-key"], on: line) } } // kept, and only then the old one may end
         if let text = said["code"] as? String { code = (text, Date().addingTimeInterval((said["lasts"] as? NSNumber)?.doubleValue ?? 300)) }
-        if let state = said["state"] as? [String: Any] { if let now = (state["now"] as? NSNumber)?.doubleValue { theirs = (now, ProcessInfo.processInfo.systemUptime) }; ais = state["ais"] as? [String] ?? []; url = state["url"] as? String ?? ""; if url != mcp { on = false; hangUp(); url = ""; problem = "中轉站的網址不對，已經關掉。"; return changed() } }
+        if let state = said["state"] as? [String: Any] { if let now = (state["now"] as? NSNumber)?.doubleValue { theirs = (now, ProcessInfo.processInfo.systemUptime) }; ais = state["ais"] as? [String] ?? []; url = state["url"] as? String ?? ""; if url != mcp { on = false; hangUp(); url = ""; problem = "中轉站的網址不對，已經關掉。"; return changed() }
+            if (state["asks"] as? Bool) == true, !saidAsks { saidAsks = true; send(["do": "asks"], on: line) } } // a relay that can ask this phone (one's own): said again on every line, those waiting come
+        if let given = said["ask"] as? [String: Any], let one = Ask(given) { asks.removeAll { $0.id == one.id }; asks.append(one); askNote = nil }
+        if let asked = said["asked"] as? [String: Any], let id = asked["id"] as? String { asks.removeAll { $0.id == id }; switch asked["said"] as? String { case "yes": askNote = "好了，回到登入頁就行。"; case "wrong": askNote = "數字不對，在登入頁再按一次。"; default: break } }
         changed()
     }
     /// A question of an AI's, to the page. Only MCP comes this way. What is not done is said with its reason, as an MCP answer: 503 alone tells the AI to ask again and again.
@@ -236,7 +261,7 @@ final class CloudLink: NSObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + [1, 2, 5, 10, 30][min(tries, 4)], execute: next); tries += 1
     }
     private var lost: String { way == .own ? "這個連線不能用了，要再貼一次電腦上顯示的網址和配對碼。" : "這個連線不能用了。再打開一次，會給一把新的 key，AI 要重新登入。" }
-    private func drop() { pinging?.invalidate(); pinging = nil; let was = line; line = nil; up = false; was?.cancel(with: .goingAway, reason: nil) }
+    private func drop() { pinging?.invalidate(); pinging = nil; let was = line; line = nil; up = false; asks = []; saidAsks = false; was?.cancel(with: .goingAway, reason: nil) }
     private func hangUp() { again?.cancel(); again = nil; drop() }
 }
 
@@ -262,5 +287,44 @@ final class CloudKey {
         SecItemAdd(item.merging([kSecValueData as String: Data(key.utf8), kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly]) { $1 } as CFDictionary, nil)
     }
     func forget() { SecItemDelete(item as CFDictionary); kept = nil }
+}
+/// The app's own camera reads the QR code on the computer's page: 「https://… ABCD-EFGH-JKMN」 (MCPTunnelKit docs/PROTOCOL.md 5). What it sees stays on this phone: read, not kept, not sent.
+/// Only what this screen reads is taken, never a link from outside the app.
+private final class Scanner: UIViewController, AVCaptureMetadataOutputObjectsDelegate {
+    private let session = AVCaptureSession(), queue = DispatchQueue(label: "qr"); private var done: ((String?, String?) -> Void)?, ready = false
+    static func read(_ done: @escaping (String?, String?) -> Void) {
+        let denied = "相機沒有允許，掃不了 QR code。可以到設定打開，或把網址和配對碼整串貼上。"
+        func show() {
+            guard let top = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).flatMap(\.windows).first(where: \.isKeyWindow)?.rootViewController else { return done(nil, nil) }
+            var front = top; while let next = front.presentedViewController { front = next }
+            let me = Scanner(); me.done = done; me.modalPresentationStyle = .fullScreen; front.present(me, animated: true)
+        }
+        switch AVCaptureDevice.authorizationStatus(for: .video) {
+        case .authorized: show()
+        case .notDetermined: AVCaptureDevice.requestAccess(for: .video) { yes in DispatchQueue.main.async { yes ? show() : done(nil, denied) } }
+        default: done(nil, denied)
+        }
+    }
+    override func viewDidLoad() {
+        super.viewDidLoad(); view.backgroundColor = .black
+        if let camera = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back) ?? AVCaptureDevice.default(for: .video), let input = try? AVCaptureDeviceInput(device: camera), session.canAddInput(input) {
+            session.addInput(input); let out = AVCaptureMetadataOutput()
+            if session.canAddOutput(out) { session.addOutput(out); out.setMetadataObjectsDelegate(self, queue: .main); out.metadataObjectTypes = [.qr]; ready = true }
+        }
+        let picture = AVCaptureVideoPreviewLayer(session: session); picture.videoGravity = .resizeAspectFill; picture.frame = view.bounds; view.layer.addSublayer(picture)
+        let words = UILabel(); words.text = Self.english ? "Point at the QR code on your computer" : "對準電腦上的 QR code"; words.textColor = .white; words.font = .preferredFont(forTextStyle: .headline); words.textAlignment = .center
+        let stop = UIButton(type: .system); stop.setTitle(Self.english ? "Cancel" : "取消", for: .normal); stop.titleLabel?.font = .preferredFont(forTextStyle: .title3); stop.tintColor = .white
+        stop.addAction(UIAction { [weak self] _ in self?.finish(nil) }, for: .touchUpInside)
+        for v in [words, stop] as [UIView] { v.translatesAutoresizingMaskIntoConstraints = false; view.addSubview(v) }
+        NSLayoutConstraint.activate([words.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 20), words.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -20), words.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 24),
+                                     stop.centerXAnchor.constraint(equalTo: view.centerXAnchor), stop.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -24)])
+    }
+    override func viewDidLayoutSubviews() { super.viewDidLayoutSubviews(); view.layer.sublayers?.first(where: { $0 is AVCaptureVideoPreviewLayer })?.frame = view.bounds }
+    override func viewDidAppear(_ animated: Bool) { super.viewDidAppear(animated); guard ready else { return finish(nil) }; queue.async { [session] in session.startRunning() } }
+    func metadataOutput(_ output: AVCaptureMetadataOutput, didOutput objects: [AVMetadataObject], from connection: AVCaptureConnection) {
+        guard let text = (objects.first as? AVMetadataMachineReadableCodeObject)?.stringValue, text.count <= 300 else { return }; finish(text)
+    }
+    private func finish(_ text: String?) { guard let done else { return }; self.done = nil; queue.async { [session] in session.stopRunning() }; dismiss(animated: true) { done(text, nil) } }
+    private static var english: Bool { Locale.preferredLanguages.first?.hasPrefix("en") ?? false }
 }
 #endif

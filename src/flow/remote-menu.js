@@ -1,7 +1,7 @@
 // 流程層・選單裡的每一項，AI 也做得到 (docs/REMOTE.md, issue 2477; ChengYeh, 2026-12-26: 「所有 menu 上说的动作都要可以 MCP」): every control of the ⋯ menu and
 // of the two bars has a place here, by its id: a setting that is read and turned (get_settings, set_setting), a command that does the same, or a reason
 // why it stays the person's. tests/remote-menu.test.js looks at the page itself: a new control with no place here does not pass.
-import { el } from '../devices/display/dom.js?v=0.20.134';
+import { el } from '../devices/display/dom.js?v=0.20.135';
 
 /** Settings: name → [the control's id, what it is]. Turned as the person turns them: the control's own listeners do the rest, and it is remembered as theirs, where theirs is (FORGOTTEN). */
 export const SETTINGS = Object.freeze({
@@ -30,8 +30,8 @@ const LINE = '這條連線自己的開關、key、登入碼和網址：只有人
 export const PERSONS = Object.freeze({
   'language-zh': '換語言會重新開頁，連線會斷，由人決定', 'language-en': '換語言會重新開頁，連線會斷，由人決定',
   'camera-toggle': '打開相機只有人能按：AI 用 ask_camera_on 請人按；關掉用 camera_off', 'media-start': '會打開相機，只有人能按；AI 用 ask_camera_on',
-  'ai-mode-local': LINE, 'remote-toggle': LINE, 'remote-copy': LINE, 'remote-key-show': LINE, 'remote-key-new': LINE, 'cloud-toggle': LINE, 'cloud-url-copy': LINE, 'cloud-code-copy': LINE, 'cloud-code': LINE, 'cloud-new-key': LINE, 'cloud-way-relay': LINE, 'cloud-way-host': LINE, 'cloud-way-own': LINE, 'cloud-own-words': LINE, 'cloud-forget': LINE,
-  'ask-person-no': '這是問本人的，只有本人能按', 'ask-person-yes': '這是問本人的，只有本人能按',
+  'ai-mode-local': LINE, 'remote-toggle': LINE, 'remote-copy': LINE, 'remote-key-show': LINE, 'remote-key-new': LINE, 'cloud-toggle': LINE, 'cloud-url-copy': LINE, 'cloud-code-copy': LINE, 'cloud-code': LINE, 'cloud-new-key': LINE, 'cloud-way-relay': LINE, 'cloud-way-host': LINE, 'cloud-way-own': LINE, 'cloud-own-words': LINE, 'cloud-forget': LINE, 'cloud-own-scan': LINE, 'cloud-claude': LINE,
+  'ask-person-no': '這是問本人的，只有本人能按', 'ask-person-yes': '這是問本人的，只有本人能按', 'signin-ask-n0': '這是問本人的，只有本人能按', 'signin-ask-n1': '這是問本人的，只有本人能按', 'signin-ask-n2': '這是問本人的，只有本人能按', 'signin-ask-no': '這是問本人的，只有本人能按', 'signin-ask-ok': '這是問本人的，只有本人能按',
   'ai-toggle': LINE, 'webmcp-toggle': LINE, 'ai-consent-no': LINE, 'ai-consent-yes': LINE,
   'report-problem': '會公開上傳：AI 用 fill_report 填好，人看過自己按', 'voice-reply-report': PUBLIC, 'report-dismiss': PUBLIC, 'report-download': '存檔時手機會問人放在哪裡；AI 要看的在 get_context 和 get_performance',
   'local-ai-file': '選手機上的檔案，只有人能選', 'local-ai-redownload': '會下載幾 GB，由人決定',
