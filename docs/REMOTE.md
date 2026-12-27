@@ -301,7 +301,7 @@ Claude / ChatGPT / Codex ──https /mcp（OAuth）──▶ 中轉站 ◀─�
 
 中轉站的程式在 [MCPTunnelKit](https://github.com/WangChengYeh/MCPTunnelKit)（`relay/`，協定在它的 `docs/PROTOCOL.md`）。它只存 key 和登入的雜湊值、裝置的種類（iPhone 或 Android）、登入的 AI 名稱、時間，和 App 的指令清單；不存經過的內容。90 天沒用就刪掉。
 
-**個人中轉站（`own`）**：在自己的電腦上裝 MCPTunnelKit 的程式，把它顯示的「網址 配對碼」整串貼到選單。配對碼不會送出去：電腦先證明它知道，手機才證明自己知道（iPhone `OwnRelay.swift`、`tests/own-relay.test.js`；Android `OwnRelay.java`、`tests/android-own-relay.test.js`；都對協定的固定答案）。只收公開的 `https` 網址，不跟著轉址走，`xn--` 的多問一次；不接受外面的連結。
+**個人中轉站（`own`）**：在自己的電腦上裝 MCPTunnelKit 的程式，把它顯示的「網址 配對碼」整串貼到選單。選單裡有下載頁的連結（MCPTunnelKit 的 GitHub Releases 最新的穩定版 `releases/latest`，Mac、Windows 和 Linux 都有）。配對碼不會送出去：電腦先證明它知道，手機才證明自己知道（iPhone `OwnRelay.swift`、`tests/own-relay.test.js`；Android `OwnRelay.java`、`tests/android-own-relay.test.js`；都對協定的固定答案）。只收公開的 `https` 網址，不跟著轉址走，`xn--` 的多問一次；不接受外面的連結。
 
 **掃一次就從頭到尾**（MCPTunnelKit `docs/PROTOCOL.md` 第 4 到 6 節）：
 - 選單有「掃 QR code」（iPhone 用 App 自己的相機畫面 `CloudLink.swift` 的 `Scanner`；Android 由 Agent 2 接上，state 有 `scan: true` 才顯示）。掃到「網址 空白 配對碼」就照上面檢查、配對、接線，中間不用再按。掃的畫面只在手機上讀，不存、不傳；只收 App 自己掃到的或使用者貼上的。只填網址時說「還少 12 個字的配對碼」，掃到沒有配對碼的 QR 說「這個 QR 沒有配對碼」。
