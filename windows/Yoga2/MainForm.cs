@@ -111,6 +111,7 @@ public sealed class MainForm : Form
             if (message.StartsWith("llm:")) llm.Receive(message[4..]); else if (message.StartsWith(RemoteBridge.Prefix)) remote.Receive(message[RemoteBridge.Prefix.Length..], e.Source); else speech.Receive(message);
         };
         string flags = "window.__yoga2AIControl=true;window.__yoga2App='windows';" +
+                       $"window.__yoga2Languages={JsonSerializer.Serialize(global::Windows.System.UserProfile.GlobalizationPreferences.Languages)};" /* the person's languages in Windows, in their order: for the page's first visit */ +
                        (args.Contains("--self-test") ? "try{localStorage.getItem('yoga2.language')||localStorage.setItem('yoga2.language','zh')}catch(e){};" /* its checks read and speak Chinese, whatever language Windows is in */ : "") +
                        "window.Yoga2SpeechNative={post:s=>window.chrome.webview.postMessage(s)};";
         await core.AddScriptToExecuteOnDocumentCreatedAsync(flags + $"window.__yoga2LocalModels={localModels};" + EmbeddedText("speech-shim.js") + RemoteBridge.PageScript + NativeLLM.PageScript(EmbeddedText("llm-shim.js")));
