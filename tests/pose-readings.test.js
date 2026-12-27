@@ -80,6 +80,10 @@ test('issue 2776: 弓箭步 before a phone 1.2 m high: the back foot half hidden
   assert.ok(right.image[27][3] < .5, 'the back foot is half hidden'); assert.equal(judged(right).status, 'matched');
   assert.match(judged(at('high phone quarter')).said ?? '', /前腳再往前跨/);
 });
+test('issue 2822: 戰士一式 before a phone 20 cm up is a step, though both feet are as low in the picture; the wrong foot in front, seen from 12 degrees aside, is none', () => {
+  const at = from => judged(readings.find(r => r.from === from));
+  assert.equal(at('low phone copy').status, 'matched'); assert.match(at('aside phone other foot').said ?? '', /前腳再往前跨/);
+});
 // Two readings of Luna in 戰士二式, the phone straight ahead at 1 m: on the way in, and with the head turned to the front hand, which the model takes for a back.
 test('issue 2150: 戰士二式 with the face to the side: read as somebody seen from behind, it is still the person who faced the phone; a back seen from the start is told', () => {
   const [before, read] = JSON.parse(readFileSync(new URL('./fixtures/warrior-2-seen-from-behind.json', import.meta.url), 'utf8')), aspect = 480 / 640, lesson = 'y1-warrior-2';
