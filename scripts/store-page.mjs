@@ -4,8 +4,10 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 export const OWN = [['section', 'cloud-ways'], ['section', 'cloud-pairing'], ['p', 'cloud-note-web'], ['section', 'webmcp-control'], ['section', 'ai-consent-web']];
-export function storePage(html) {
-  for (const [tag, id] of OWN) {
+/** Is the relay open? true together with its address in CloudLink.swift and the policies (tests/remote-cloud-line.test.js): till then its part goes out as well. */
+export const RELAY = false;
+export function storePage(html, relay = RELAY) {
+  for (const [tag, id] of [...OWN, ...(relay ? [] : [['section', 'cloud-control'], ['section', 'ai-consent-relay']])]) {
     const at = html.indexOf(`<${tag} id="${id}"`); if (at < 0) throw new Error(`no ${id} in the page`);
     const end = html.indexOf(`</${tag}>`, at) + tag.length + 3, part = html.slice(at, end); if (part.split(`<${tag}`).length !== 2) throw new Error(`${id} holds another <${tag}>`);
     html = html.slice(0, at) + html.slice(end);

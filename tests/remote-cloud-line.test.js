@@ -28,9 +28,9 @@ test('issue 2808: through the relay or the owner\'s host: chosen in the menu, th
   node('cloud-forget').on.click(); await turn(); assert.equal(asked.some(a => a[0] === 'cloud-forget'), false, 'asked once more first'); node('cloud-forget').on.click(); await turn(); assert.ok(asked.some(a => a[0] === 'cloud-forget'));
   node('cloud-way-host').on.change(); await turn(); assert.deepEqual(asked.at(-1), ['cloud-way', 'host']); assert.equal(node('cloud-pairing').hidden, false); assert.equal(node('cloud-forget').hidden, true); await cloud.open(); assert.deepEqual(ways, ['relay', '']);
 });
-test('issue 2808: the relay is in no app before its address is, and with it the privacy policy says so in the same change (RULES 23)', () => {
+test('issue 2808: the relay is in no app before its address is, and with it the privacy policy says so in the same change (RULES 23)', async () => {
   const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), link = read('ios/Yoga2/CloudLink.swift'), base = link.slice(link.indexOf('private static func base('), link.indexOf('static let ways'));
   const relays = [...base.matchAll(/return way == \.relay \? "([^"]*)"/g)].map(m => m[1]).concat([...base.matchAll(/#if NO_LINE\s+return "([^"]*)"/g)].map(m => m[1])), open = relays.some(Boolean), policy = read('privacy.html');
-  assert.equal(relays.length, 2); assert.ok(relays.every(r => Boolean(r) === open), 'in both kinds of build, or in none'); assert.match(base, /#if NO_LINE\s+return "[^"]*"\s+#else[\s\S]*ngrok/, 'the host is in no app for review');
+  assert.equal((await import('../scripts/store-page.mjs')).RELAY, open, 'the page of an app from a store'); assert.equal(relays.length, 2); assert.ok(relays.every(r => Boolean(r) === open), 'in both kinds of build, or in none'); assert.match(base, /#if NO_LINE\s+return "[^"]*"\s+#else[\s\S]*ngrok/, 'the host is in no app for review');
   assert.equal(/中轉站/.test(policy) && /relay/.test(policy), open, 'the policy'); if (open) assert.doesNotMatch(policy, /商店版沒有這一項|The store versions do not have it/);
 });
