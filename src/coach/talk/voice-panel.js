@@ -1,4 +1,4 @@
-import { english, heard as heardIn, sourceText } from '../../devices/language/index.js?v=0.20.133';
+import { english, heard as heardIn, sourceText, tr } from '../../devices/language/index.js?v=0.20.133';
 import { frontOf } from '../../devices/display/front.js?v=0.20.133';
 import { CALL_WAITS } from '../../devices/platform/sound-session.js?v=0.20.133';
 import { coachIs } from '../model/coaches.js?v=0.20.133';
@@ -12,7 +12,7 @@ import { holdLeft } from '../watch/pose-rules.js?v=0.20.133';
 import { VoiceSession } from './voice-session.js?v=0.20.133';
 import { createLines } from './lines.js?v=0.20.133';
 import { respondToUtterance, classifyUtterance, requestOf, hurts, alarming, carefulSays, wellAgain, backAgain, RESTED, HURT_SAYS, UNWELL_SAYS, DANGER_SAYS, UNWELL_YES, UNWELL_NO, howTheyAre, asWritten } from './voice-intents.js?v=0.20.133';
-import { asksForCure, NO_CURE } from './no-cure.js?v=0.20.133';
+import { medical, leavesMedicine, ours, ASK_A_DOCTOR, ONLY_YOGA } from './only-yoga.js?v=0.20.133';
 import { classifyControl, runControl, isYes, reportPending, reportWaits, reportsFault, dropReport, phraseOfCommand, aiPickFor, LEVEL_DONE } from './voice-controls.js?v=0.20.133';
 import { parseMovement, parseLevelPhrase, parseShowPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.20.133';
 import { createMouthMotion } from '../watch/mouth.js?v=0.20.133';
@@ -167,7 +167,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
       try{
         const how=performance.now()<unwellUntil?howTheyAre(text):null;if(how||classifyUtterance(text)!=='unknown')unwellUntil=0; // the answer to 「你不舒服嗎？」
         if(how==='yes')return UNWELL_YES;if(how==='no'){const shows=play?.showing?.()==='show'?go.level({name:'show_resume',arguments:{}}):null;if(shows!=null)return UNWELL_NO+shows;const waits=!getState().playing&&!hereSays()&&!play?.showing?.()&&getState().time>0;return waits?UNWELL_NO+runRules('繼續').reply:UNWELL_NO;}
-        if(!hurts(text)&&asksForCure(words))return NO_CURE; // fixed, never the small model's words (issue 2872)
+        if(!reportPending()&&!play?.wish?.()/* 「蓋一間醫院」 */&&!hurts(text)&&(leavesMedicine(words)||medical(words)&&!acts(text)&&!partly(words)))return ASK_A_DOCTOR; // fixed, never the small model's words (issue 2872)
         // 娛樂模式 first: entering or leaving it, and moving the coach (fixed phrases, then the AI's tools).
         const played=playText(text);
         return played??handleText(text);
@@ -197,6 +197,13 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
   }
   speech.spokenBy?.(()=>{if(session.utterance)session.cancelSpeech();}); // 「聲音：關」 in the middle of a sentence (issue 835)
   function suggest(text,phrase){aiSuggestion={phrase,until:performance.now()+15000};$('voice-transcript').textContent=`${seen(text)} → ${phrase}？`;return `你是要「${phrase}」嗎？說「對」就照做。`;}
+  /** Something she is told to do, whatever reason is given with it: 「可以停一下嗎？我要吃藥」 (issue 2886). */
+  function acts(text){return goes(text)||isCommand(text)||isFixedPhrase(text)||alarming(text)||Boolean(classifyControl(text))||['pause','resume','slow','normal','repeat'].includes(classifyUtterance(text))||Boolean(play?.showing?.()&&parseShowPhrase(text));}
+  /** One part of what was said is to stop, or slower: the rest is only why. Not 「可以繼續嗎」 after what they have: that is a doctor's. */
+  const partly=words=>{const parts=String(words).split(/[，。！？,.!?；;]/).filter(x=>x.trim());return parts.length>1&&parts.some(x=>['pause','slow'].includes(classifyUtterance(asked(x))));};
+  /** The one door to the AI's own words: only for what is hers to talk of (only-yoga.js). Rules, since the small model does not keep to it. */
+  const fits=text=>classifyUtterance(text)!=='unknown'||ours(seen(text),[...(play?.levels?.()||[]).map(l=>l.name),...COURSES.map(c=>c.name),...LESSONS.map(l=>l.name)].flatMap(n=>english()?[n,tr(n)]:[n]));
+  const askHer=text=>fits(text)?ai.ask(seen(text),lessonNow(),currentContext(),currentContext):Promise.resolve(ONLY_YOGA);
   function handleText(text){
         // A yes to the AI's "你是要「…」嗎？" within 15 s runs that command.
         const suggested=aiSuggestion&&performance.now()<aiSuggestion.until?aiSuggestion.phrase:null;aiSuggestion=null;
@@ -229,16 +236,16 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
             if(how==='ask')return suggest(text,phrase);
             const run=how==='run'?runPhrase(phrase):null;
             if(run?.done){$('voice-transcript').textContent=`${seen(text)} → ${phrase}`;$('voice-transcript').dataset.source='ai';onRuntime('voice-ai-command',{phase:'run',code:phrase});return run.reply;}
-            return ai.ask(seen(text),lessonNow(),currentContext(),currentContext).then(reply=>reply||run?.reply||AI_TOO_SLOW);
+            return askHer(text).then(reply=>reply||run?.reply||AI_TOO_SLOW);
           });
         }
         const ruled=runRules(text);
         if(ruled.done){ruleShown(text,ruled);return ruled.reply;} // the web page too shows 「→ 慢一點」 (issue 376)
         if(!ai.ready||typeof ai.ask!=='function'){
-          if(ruled.intent==='unknown')return hereSays()||(['off','error'].includes(ai.phase)?'我在這裡。可以說「開始」「暫停」，或「去健身房」到別的地方，也可以問我動作要領；完整對話暫時還沒準備好。':'我還在準備，先慢慢來。你可以先問「現在做什麼」或「動作要領」，準備好時再說「開始」。');
+          if(ruled.intent==='unknown')return !fits(text)?ONLY_YOGA:hereSays()||(['off','error'].includes(ai.phase)?'我在這裡。可以說「開始」「暫停」，或「去健身房」到別的地方，也可以問我動作要領；完整對話暫時還沒準備好。':'我還在準備，先慢慢來。你可以先問「現在做什麼」或「動作要領」，準備好時再說「開始」。');
           return ruled.reply;
         }
-        const ask=()=>ai.ask(seen(text),lessonNow(),currentContext(),currentContext).then(reply=>reply||ruled.reply);
+        const ask=()=>askHer(text).then(reply=>reply||ruled.reply);
         if(ruled.intent!=='unknown'||typeof ai.command!=='function'||tooLong(text,40)||isYes(text))return ask();
         // The AI may map free speech to one app command. The phone-sized model is
         // often wrong, so it asks first; a yes runs the command through the same rules.
@@ -316,7 +323,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
       const mine=question();return ai.tools(seen(text)).then(found=>{
         if(!mine.stands())return mine.drop();
         // Not a movement: in 娛樂模式 the coach only chats (a course command here would surprise).
-        if(!found?.length)return ai.ask(seen(text),lessonNow(),currentContext(),currentContext).then(reply=>reply||'我在這裡。可以叫我走路、轉身、跳舞，或說「回瑜伽館」。');
+        if(!found?.length)return askHer(text).then(reply=>reply||'我在這裡。可以叫我走路、轉身、跳舞，或說「回瑜伽館」。');
         if(found.some(s=>s.name==='back_to_practice')){shown('進入瑜伽館','ai');return go.setMode(false);}
         const lv=found.find(s=>LEVEL_TOOLS.includes(s.name));
         if(lv&&play.level){const done=go.level(lv);if(done!=null){shown(describeTool(lv),'ai');return done;}}
