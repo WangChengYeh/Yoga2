@@ -8,9 +8,11 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Executors;
@@ -62,6 +64,16 @@ final class CloudLink {
     }
     /** An AI's question while the page has it: the relay's name for it and its words. */
     private record Question(String id, String body) { }
+    /** 「允許 Claude 操作？」 (MCPTunnelKit docs/PROTOCOL.md 4): a sign-in page waits for this phone, and shows one of the three numbers. until: by this phone's own time. */
+    private record Ask(String id, String ai, boolean local, String back, List<Integer> numbers, long until) {
+        /** null: not as it should be, and never shown. */
+        static Ask read(JSONObject said) {
+            String id = said.optString("id"), ai = said.optString("ai"), back = said.optString("back"); JSONArray given = said.optJSONArray("numbers"); List<Integer> numbers = new ArrayList<>();
+            for (int i = 0; given != null && i < given.length() && i < 4; i++) if (given.opt(i) instanceof Integer n && n >= 10 && n <= 99 && !numbers.contains(n)) numbers.add(n);
+            if (!id.matches("[A-Za-z0-9_-]{22}") || ai.isEmpty() || ai.codePointCount(0, ai.length()) > 40 || !back.matches("[A-Za-z0-9.-]{1,253}") || given == null || given.length() != 3 || numbers.size() != 3) return null;
+            return new Ask(id, ai, said.optBoolean("local"), back, numbers, passed() + Math.min(Math.max(said.optLong("lasts", 300), 1), 600) * second);
+        }
+    }
 
     private final Way relay, own; private final File picked; private final boolean test; private final Page page;
     private final ScheduledExecutorService clock = Executors.newSingleThreadScheduledExecutor(work -> { Thread t = new Thread(work, "yoga2-cloud"); t.setDaemon(true); return t; });
@@ -71,6 +83,8 @@ final class CloudLink {
     private boolean leaving, toldToForget, undeleted; private ScheduledFuture<?> patience;
     private String problem, code, odd, url = ""; private long codeUntil; private JSONArray ais = new JSONArray();
     private final Map<Integer, Question> questions = new HashMap<>();
+    /** First come, first asked; gone with the line: the relay sends those still waiting again. told: what the last answer came to, in words. */
+    private final List<Ask> asks = new ArrayList<>(); private boolean saidAsks; private String told;
     /** What was asked by its name at the relay, the last of them: the same one is never done twice. The relay's clock when it said it, and this phone's then (which nobody sets). */
     private final Set<String> had = new LinkedHashSet<>(); private long theirs = -1, theirsAt;
 
@@ -92,14 +106,23 @@ final class CloudLink {
             case "cloud-pair": if (!way.own || !pairOwn(typed == null ? "" : typed, number)) break; return "{\"later\":true}";
             case "cloud-code": code = null; send(say("do", "code")); break;
             case "cloud-new-key": code = null; if (up) send(say("do", "new-key")); else problem = "連上中轉站才能換 key。"; break;
+            case "cloud-allow": { // the number the person chose; one that was not shown is not sent
+                String[] parts = (typed == null ? "" : typed).split(" "); Ask one = parts.length == 2 && parts[1].matches("[1-9][0-9]") ? asked(parts[0]) : null;
+                if (one != null && one.numbers().contains(Integer.valueOf(parts[1]))) { asks.remove(one); send(say("do", "allow", "id", one.id(), "number", Integer.valueOf(parts[1]))); } break; }
+            case "cloud-refuse": { Ask one = asked(typed); if (one != null) { asks.remove(one); send(say("do", "refuse", "id", one.id())); } break; }
+            case "cloud-seen": told = null; break;
             case "cloud-now": break; // after `changed`: asking the host here would change it again, without an end
             default: if (up) send(say("do", "state")); else if (line == null) open(); // the menu opened: tried now, not at its next turn
         }
         return state();
     }
+    /** The one of that name that still waits; null: none, or its time is over. */
+    private Ask asked(String id) { asks.removeIf(one -> one.until() <= passed()); for (Ask one : asks) if (one.id().equals(id)) return one; return null; }
     private String state() {
         JSONArray ways = new JSONArray(); for (Way one : new Way[] {relay, own}) if (one.offered) ways.put(one.name);
         JSONObject now = say("offered", true, "way", way.name, "ways", ways, "on", way.on(), "paired", way.key != null, "up", up, "ais", ais, "url", url, "problem", undeleted ? "還沒刪掉：連不到中轉站。連上網路，再按一次「刪掉這個連線」。" : problem, "leaving", leaving);
+        asks.removeIf(one -> one.until() <= passed()); Ask first = asks.isEmpty() ? null : asks.get(0);
+        if (first != null) put(now, "ask", say("id", first.id(), "ai", first.ai(), "local", first.local(), "back", first.back(), "numbers", new JSONArray(first.numbers()), "lasts", Math.max(1, (first.until() - passed()) / second))); else put(now, "asked", told);
         long left = codeUntil - System.currentTimeMillis();
         return (code != null && left > 0 ? put(now, "code", code, "lasts", left / 1000) : now).toString();
     }
@@ -198,6 +221,13 @@ final class CloudLink {
             if (now.has("now")) { theirs = now.optLong("now"); theirsAt = passed(); }
             ais = now.optJSONArray("ais"); if (ais == null) ais = new JSONArray(); url = now.optString("url");
             if (!url.equals(way.mcp())) { way.off(); hangUp(); clear(); problem = "中轉站的網址不對，已經關掉。"; }
+            else if (Boolean.TRUE.equals(now.opt("asks")) && !saidAsks) { saidAsks = true; send(say("do", "asks")); } // a relay that can ask this phone (one's own): said on every line, and those waiting come
+        }
+        Ask one = said.optJSONObject("ask") == null ? null : Ask.read(said.optJSONObject("ask")); if (one != null) { asks.removeIf(had -> had.id().equals(one.id())); asks.add(one); told = null; }
+        JSONObject over = said.optJSONObject("asked");
+        if (over != null) {
+            asks.removeIf(had -> had.id().equals(over.optString("id")));
+            switch (over.optString("said")) { case "yes" -> told = "好了，回到登入頁就行。"; case "wrong" -> told = "數字不對，在登入頁再按一次。"; default -> { } }
         }
         page.changed();
     }
@@ -221,7 +251,7 @@ final class CloudLink {
     private void drop() {
         HostLine was = line; line = null; up = false;
         if (was != null) new Thread(was::close, "yoga2-cloud-close").start();
-        questions.clear();
+        questions.clear(); asks.clear(); saidAsks = false;
     }
     private void hangUp() { if (again != null) again.cancel(false); again = null; drop(); }
     private void send(JSONObject what) {
