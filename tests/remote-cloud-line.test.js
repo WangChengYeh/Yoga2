@@ -29,8 +29,14 @@ test('issue 2808: through the relay or the owner\'s host: chosen in the menu, th
   node('cloud-way-host').on.change(); await turn(); await turn(); const last = asked.map(a => a[0]); assert.deepEqual(asked.filter(a => a[0] === 'cloud-way'), [['cloud-way', 'host']]); assert.ok(last.indexOf('cloud-way') < last.lastIndexOf('cloud-on'), 'off first, then this one is opened'); assert.deepEqual(ways, ['relay', ''], 'and its own consent was asked'); assert.equal(node('cloud-pairing').hidden, false); assert.equal(node('cloud-forget').hidden, true);
 });
 test('issue 2808: the relay is in no app before its address is, and with it the privacy policy says so in the same change (RULES 23)', async () => {
-  const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), link = read('ios/Yoga2/CloudLink.swift'), base = link.slice(link.indexOf('private static func base('), link.indexOf('static let ways'));
+  const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), link = read('ios/Yoga2/CloudLink.swift'), base = link.slice(link.indexOf('fileprivate static func base('), link.indexOf('static let ways'));
   const relays = [...base.matchAll(/return way == \.relay \? "([^"]*)"/g)].map(m => m[1]).concat([...base.matchAll(/#if NO_LINE\s+return "([^"]*)"/g)].map(m => m[1])), open = relays.some(Boolean), policy = read('privacy.html');
   assert.equal((await import('../scripts/store-page.mjs')).RELAY, open, 'the page of an app from a store'); assert.equal(relays.length, 2); assert.ok(relays.every(r => Boolean(r) === open), 'in both kinds of build, or in none'); assert.match(base, /#if NO_LINE\s+return "[^"]*"\s+#else[\s\S]*ngrok/, 'the host is in no app for review');
   assert.equal(/中轉站/.test(policy) && /relay/.test(policy), open, 'the policy'); if (open) assert.doesNotMatch(policy, /商店版沒有這一項|The store versions do not have it/);
+});
+test('issue 2808: the relay on trial is only for an own build that was given the invitation, which is in no file here', () => {
+  const link = readFileSync(new URL('../ios/Yoga2/CloudLink.swift', import.meta.url), 'utf8'), gate = link.slice(link.indexOf('private static let invite'), link.indexOf('fileprivate static func base('));
+  assert.match(gate, /#if NO_LINE\s+return nil\s+#else\s+guard takesTestArguments else \{ return nil \}/); assert.match(link, /if way == \.relay, invite != nil \{ return "s:\/\/relay\.yoga3dcity\.workers\.dev" \}/);
+  const at = link.indexOf('relay.yoga3dcity'); assert.match(link.slice(0, at), /#if NO_LINE\s+return "[^"]*"\s+#else(?:(?!#endif)[\s\S])*$/, 'not in the app sent in'); assert.doesNotMatch(link, /invite[^\n]*"[0-9a-f]{40,}"/);
+  assert.match(link, /relay = CloudKey\("relay at " \+ CloudLink\.base\(\.relay\)\)/, 'a key for each address');
 });
