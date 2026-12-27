@@ -58,3 +58,9 @@ test('issue 2830, issue 2844: the page settles the language before anything is d
   for (const { text } of textsOf(boot).filter(({ text }) => !/provide/.test(text))) assert.ok(words[text], `the page's first words have no English: ${text}`);
   assert.ok(html.indexOf('language/en/index.js') < html.indexOf('src="./app.js') && html.indexOf('id="language"') < html.indexOf('type="importmap"')); assert.match(readFileSync('index.html', 'utf8'), /src="\.\/src\/devices\/language\/en\/index\.js/);
 });
+
+test('issue 2844: an AI "operates" the app, in the app and in the permissions as in the privacy policy and the store notes', () => {
+  const files = ['src/devices/language/en/page.js', 'src/devices/language/en/devices.js', 'src/devices/language/en/remote.js', 'ios/Yoga2/en.lproj/InfoPlist.strings', 'mac/en.lproj/InfoPlist.strings', 'windows/Yoga2/MainForm.cs', 'privacy.html', 'docs/STORE_IOS.md', 'docs/STORE_ANDROID.md'];
+  for (const file of files) assert.doesNotMatch(readFileSync(new URL('../' + file, import.meta.url), 'utf8'), /\b(AI|ChatGPT)( in the cloud| in this browser| of your own)?( can)?( also)? controls? (the|it|this|your)\b/, file);
+  assert.match(readFileSync(new URL('../privacy.html', import.meta.url), 'utf8'), /Let an AI operate the app/);
+});

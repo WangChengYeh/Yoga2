@@ -1,5 +1,5 @@
 /* What iOS and macOS ask with, in English. The Chinese is in the app's Info.plist; 中文 phones find nothing here and are asked with that. */
-"NSCameraUsageDescription" = "Yoga 3D City watches your pose with the camera and gives you hints. The picture is processed on this Mac. It goes to an AI you connect only after you turn on “Let an AI control the app” yourself and agree.";
-"NSLocalNetworkUsageDescription" = "After you turn on “Let an AI control the app”, only an AI on the same network that has the key can control this app.";
-"NSMicrophoneUsageDescription" = "Yoga 3D City listens with the microphone, so you can control it by voice from across the room. The recognized words go to an AI you connect only after you turn on “Let an AI control the app” yourself and agree.";
-"NSSpeechRecognitionUsageDescription" = "Yoga 3D City turns what you say into text for the AI coach, on this Mac when it can. The recognized words go to an AI you connect only after you turn on “Let an AI control the app” yourself and agree.";
+"NSCameraUsageDescription" = "Yoga 3D City watches your pose with the camera and gives you hints. The picture is processed on this Mac. It goes to an AI you connect only after you turn on “Let an AI operate the app” yourself and agree.";
+"NSLocalNetworkUsageDescription" = "After you turn on “Let an AI operate the app”, only an AI on the same network that has the key can operate this app.";
+"NSMicrophoneUsageDescription" = "Yoga 3D City listens with the microphone, so you can control it by voice from across the room. The recognized words go to an AI you connect only after you turn on “Let an AI operate the app” yourself and agree.";
+"NSSpeechRecognitionUsageDescription" = "Yoga 3D City turns what you say into text for the AI coach, on this Mac when it can. The recognized words go to an AI you connect only after you turn on “Let an AI operate the app” yourself and agree.";
