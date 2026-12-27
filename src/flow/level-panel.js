@@ -1,7 +1,8 @@
 // 流程層・關卡 (docs/MODULES.md): what a level shows in the two bars: the bottom bar's title, status and buttons,
 // and the way-out button at the top. It only draws: look() says where the level is, act does what a button means.
-import { el } from '../devices/display/dom.js?v=0.20.122';
-import { createSlots } from '../devices/bars/index.js?v=0.20.122';
+import { sourceText } from '../devices/language/index.js?v=0.20.123';
+import { el } from '../devices/display/dom.js?v=0.20.123';
+import { createSlots } from '../devices/bars/index.js?v=0.20.123';
 
 /**
  * look() → { phase, here: the level or null, inLevel, playMode: on?, waiting: at the door for files, loadingText,
@@ -19,7 +20,7 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
     if (!topButton) return;
     const { inLevel, playMode } = look();
     const text = inLevel ? '回地圖' : playMode ? '進入瑜伽館' : '離開瑜伽館';
-    if (topButton.textContent !== text) topButton.textContent = text;
+    if (sourceText(topButton) !== text) topButton.textContent = text;
     // In the lesson play mode is off and the button would look greyed; inside a level it is the way out.
     const pressed = String(inLevel || playMode);
     if (topButton.getAttribute('aria-pressed') !== pressed) topButton.setAttribute('aria-pressed', pressed);
@@ -102,7 +103,7 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
       if (++frames % 20 === 0) place();
       topLabel();
       const at = look(); if (panel && at.phase === 'map' && panel.hidden === Boolean(at.playMode)) panel.hidden = !at.playMode; // into the hall or out of it: nothing else is drawn anew, and by keyboard the list lay over the lesson
-      if (at.waiting && at.phase === 'enter') { const st = $('level-status'), text = at.loadingText; if (st && st.textContent !== text) st.textContent = text; }
+      if (at.waiting && at.phase === 'enter') { const st = $('level-status'), text = at.loadingText; if (st && sourceText(st) !== text) st.textContent = text; }
     },
   };
 }

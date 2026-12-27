@@ -58,7 +58,7 @@ test('layers: the graphics card\'s business is in devices/gpu (step 6a)', () => 
 });
 
 test('layers: the language model is run only in devices/ai (step 6b)', () => {
-  assert.deepEqual(outside(/\bnavigator\??\.gpu\b|\b__yoga2NativeLLM\b|llm-models\.json/, 'devices/ai/'), [], 'WebGPU, the apps\' AI bridge, the model list');
+  assert.deepEqual(outside(/\bnavigator\??\.gpu\b|\b__yoga2NativeLLM\b|llm-models\.json/, 'devices/ai/').filter(f => !f.startsWith('devices/language/en/') /* names it in a message */), [], 'WebGPU, the apps\' AI bridge, the model list');
 });
 
 // Issue 656: hint-display.js, fullscreen.js and fullscreen-tools.js still went to the page themselves.

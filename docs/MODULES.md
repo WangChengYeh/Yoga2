@@ -64,6 +64,20 @@
 
 整頁只有一個聲音時鐘（AudioContext）：`music.js` 建立並看顧它，`cheer.js` 用同一個。暫停時舞的音樂停掉自己的音符並記住位置，繼續時從那裡接著放；不去停時鐘。
 
+### 語言 `devices/language`
+
+App 用中文寫。選 English 時，字在**離開 App 的地方**才換成英文，別的地方都不動；選中文時什麼都不載入、什麼都不換。
+
+| 介面 | 用途 |
+|---|---|
+| `tr(text)` | 一句中文的英文；中文時原句還你，還沒有英文的也是原句。 |
+| `watchPage(document)` | 看著整頁：誰寫了中文，畫出來之前就換好（文字，和 `aria-label`、`title`、`placeholder`、`alt`）。人自己打的字放在 `translate="no"` 裡。 |
+| `drawInEnglish()` | 畫在畫布上的字（招牌、看板、照片下的一行）。一個字一個字畫的（夜市的直招牌）是布景，不換。 |
+| `sourceText(element)` | 畫面上那一格原本的中文：拿畫面的字來比對時用它，不要用 `textContent`。 |
+| `english()`、`choose('zh' 或 'en')` | 現在是不是英文；換語言（存起來，重新開頁）。 |
+
+英文在 `en/*.js`，一本一類：`page`（頁面和選單）、`devices`（相機、麥克風、AI、權限、回報）、`town`（小鎮、表演、商店）、`lessons`（課程）、`coach`（提示、糾正、分數、她自己說的話）。`src/index.html` 的第一段程式決定語言（`?lang=en`、`?lang=zh`，或上次選的），英文時才在 `app.js` 前面載入。怎麼寫見 [RULES.md](RULES.md) 的「中英文」。
+
 ### 網路 `devices/net`
 
 所有從網路下載的檔案都從這裡進來（人 2026-12-16，issue 761、762 之後：「網路需要有一個獨立的模組，負責 download。太大、fail 了要重傳，都由這個模組負責。要事先把 request 丟出來，不要最後的時候才要」）。
@@ -363,7 +377,7 @@
 src/app.js        第 4 層  接線、開機順序、主迴圈、唯一的 dispatch
 src/flow/ logs/   第 3 層  流程、紀錄
 src/coach/        第 2 層  lesson · show · roam · talk · watch · model（內容：courses/ shows/ show-kit/）
-src/devices/      第 1 層  sound-out · mic · bars · display · touch · stage-camera · body-camera · gpu · ai · net · code · platform
+src/devices/      第 1 層  sound-out · mic · bars · display · touch · stage-camera · body-camera · gpu · ai · net · code · language · platform
 ```
 
 - 第 0 層的東西（Web Audio、`speechSynthesis`、`SpeechRecognition`、`getUserMedia`、指標事件、`camera` 的寫入、`renderer`、找元素、`webglcontextlost`、`navigator.gpu`、原生 AI 的橋）都只出現在它的裝置資料夾裡，各有一條測試。

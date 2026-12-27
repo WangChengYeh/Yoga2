@@ -1,22 +1,23 @@
-import { frontOf } from '../../devices/display/front.js?v=0.20.122';
-import { CALL_WAITS } from '../../devices/platform/sound-session.js?v=0.20.122';
-import { coachIs } from '../model/coaches.js?v=0.20.122';
-import { contextPreference, contextLabel, DEFAULT_CONTEXT_WINDOW } from '../../devices/ai/context-settings.js?v=0.20.122';
-import { APP_VERSION } from '../../release.js?v=0.20.122';
-import { HintSpeechRouter, hintSpeechPreferences } from './hint-speech.js?v=0.20.122';
-import { LocalCoachAI, clearWebFailures } from './local-ai.js?v=0.20.122';
-import { CourseNarrator, freeUntil } from '../lesson/guidance.js?v=0.20.122';
-import { courseFrame } from '../lesson/course.js?v=0.20.122';
-import { holdLeft } from '../watch/pose-rules.js?v=0.20.122';
-import { VoiceSession } from './voice-session.js?v=0.20.122';
-import { createLines } from './lines.js?v=0.20.122';
-import { respondToUtterance, classifyUtterance, requestOf, hurts, alarming, carefulSays, wellAgain, backAgain, RESTED, HURT_SAYS, UNWELL_SAYS, DANGER_SAYS, UNWELL_YES, UNWELL_NO, howTheyAre, asWritten } from './voice-intents.js?v=0.20.122';
-import { classifyControl, runControl, isYes, reportPending, reportWaits, reportsFault, dropReport, phraseOfCommand, aiPickFor, LEVEL_DONE } from './voice-controls.js?v=0.20.122';
-import { parseMovement, parseLevelPhrase, parseShowPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.20.122';
-import { createMouthMotion } from '../watch/mouth.js?v=0.20.122';
-import { el, all } from '../../devices/display/dom.js?v=0.20.122';
-import { copyText } from '../../devices/display/copy-text.js?v=0.20.122';
-import { inApp } from '../../devices/platform/index.js?v=0.20.122';
+import { sourceText } from '../../devices/language/index.js?v=0.20.123';
+import { frontOf } from '../../devices/display/front.js?v=0.20.123';
+import { CALL_WAITS } from '../../devices/platform/sound-session.js?v=0.20.123';
+import { coachIs } from '../model/coaches.js?v=0.20.123';
+import { contextPreference, contextLabel, DEFAULT_CONTEXT_WINDOW } from '../../devices/ai/context-settings.js?v=0.20.123';
+import { APP_VERSION } from '../../release.js?v=0.20.123';
+import { HintSpeechRouter, hintSpeechPreferences } from './hint-speech.js?v=0.20.123';
+import { LocalCoachAI, clearWebFailures } from './local-ai.js?v=0.20.123';
+import { CourseNarrator, freeUntil } from '../lesson/guidance.js?v=0.20.123';
+import { courseFrame } from '../lesson/course.js?v=0.20.123';
+import { holdLeft } from '../watch/pose-rules.js?v=0.20.123';
+import { VoiceSession } from './voice-session.js?v=0.20.123';
+import { createLines } from './lines.js?v=0.20.123';
+import { respondToUtterance, classifyUtterance, requestOf, hurts, alarming, carefulSays, wellAgain, backAgain, RESTED, HURT_SAYS, UNWELL_SAYS, DANGER_SAYS, UNWELL_YES, UNWELL_NO, howTheyAre, asWritten } from './voice-intents.js?v=0.20.123';
+import { classifyControl, runControl, isYes, reportPending, reportWaits, reportsFault, dropReport, phraseOfCommand, aiPickFor, LEVEL_DONE } from './voice-controls.js?v=0.20.123';
+import { parseMovement, parseLevelPhrase, parseShowPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.20.123';
+import { createMouthMotion } from '../watch/mouth.js?v=0.20.123';
+import { el, all } from '../../devices/display/dom.js?v=0.20.123';
+import { copyText } from '../../devices/display/copy-text.js?v=0.20.123';
+import { inApp } from '../../devices/platform/index.js?v=0.20.123';
 /** Answered by the lesson's own words, with an AI too: going on after a stop, and whom it may hurt (「要注意什麼」, issue 2779; its 「動作要領」 are the AI's to tell). */
 const ownWords = (intent, text) => intent === 'resume' || intent === 'caution' || (intent === 'tips' && /注意/.test(text));
 // The model's own size, as the download it asks for says (#1571: it said 約 2 GB; the files are 0.5, 2.6, 3.2 and 3.5 GB).
@@ -443,7 +444,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
      *  休息一下」 with 「這一節做完了…」 said in the same moment (the sound check on the phone, 2026-12-14). */
     sayAfter(text){lines.say(text,{keep:12000});},
     /** Something the person should know now (the phone is too hot): on the line under her at once, also with her voice off; said when it is its turn. → drop() */
-    notice(text){if(!text)return;$('voice-reply').textContent=text;answers++;const line=lines.say(text,{keep:30000});return {/** No longer true: not said any more, and not shown. */drop(){line.drop();if($('voice-reply').textContent===text)$('voice-reply').textContent='';}};},
+    notice(text){if(!text)return;$('voice-reply').textContent=text;answers++;const line=lines.say(text,{keep:30000});return {/** No longer true: not said any more, and not shown. */drop(){line.drop();if(sourceText($('voice-reply'))===text)$('voice-reply').textContent='';}};},
     refreshHints(){hintSpeech.tick();},
     setResponseDeadline:ms=>ai.setResponseDeadline?.(ms),
     // Any tap: a line that could not play (iPhone drops speech outside a tap) plays now, inside the tap.
@@ -482,7 +483,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
     holdLines(){lines.hold();},
     goLines(){lines.go();},
     /** Whom her lines were for is gone (a show left, skipped or over): nothing of them is said any more, nor stays on the hint line. An answer goes on. */
-    linesOver(){showQuiet=false;lines.clear({stop:true});if(lineSaid&&$('voice-reply').textContent===lineSaid)$('voice-reply').textContent='';lineSaid='';},
+    linesOver(){showQuiet=false;lines.clear({stop:true});if(lineSaid&&sourceText($('voice-reply'))===lineSaid)$('voice-reply').textContent='';lineSaid='';},
     get hushed(){return hushed;},
     // A show begins: her lesson talk (cues, hints, a greeting) stops; she keeps listening (rule 1) and can still be told things.
     quiet(){showQuiet=false;lines.clear();cancelWelcome();narrator.suspend();hintSpeech?.stop();session.cancelSpeech();},

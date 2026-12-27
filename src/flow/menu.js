@@ -2,14 +2,22 @@
 // and starts it again, issue 578; issue 343: 「選項在scrolling動，後面的教練也在動」); it says nothing else to
 // anybody. Its Tour button walks every level once from 第 1 關 (the person, 2026-12-14; 「把demo 改成tour」 2026-12-15), its Yoga
 // button teaches every course in the yoga hall (issue 1389); a press stops either.
-import { el } from '../devices/display/dom.js?v=0.20.122';
-import { onDocument } from '../devices/touch/index.js?v=0.20.122';
+import { el } from '../devices/display/dom.js?v=0.20.123';
+import { choose, english, KEY } from '../devices/language/index.js?v=0.20.123';
+import { onDocument } from '../devices/touch/index.js?v=0.20.123';
 
 /** levels(): the levels' flow once the 3D is ready (null before). say(text): the coach says it. letGo(): the look at a kitten ends (it holds the lesson still). */
 /** 「隱私權政策」 (issue 2782): the page's own on the web; in an app the apps', as the page is written. */
 export const ownPolicy = (document, app) => { const link = document.querySelector?.('#credits a[href$="/privacy.html"]'); if (link && !app) link.href = link.href.replace('/privacy.html', '/privacy-web.html'); };
+/** 中文 or English: the page starts again in the other one. */
+export function setupLanguage(document, win = document.defaultView) {
+  const box = el(document, 'language-choice'); if (!box?.querySelectorAll) return;
+  // Not everything speaks English yet: until then only who came in by ?lang= sees the choice (tests/english.test.js).
+  let asked = null; try { asked = win.localStorage.getItem(KEY); } catch { /* nothing kept */ } box.hidden = !asked;
+  for (const way of box.querySelectorAll('input')) { way.checked = way.value === (english() ? 'en' : 'zh'); way.addEventListener('change', () => { if (way.checked) choose(way.value, win); }); }
+}
 export function setupMenu({ document, pause, levels = () => null, say = () => {}, letGo = () => {}, onRuntime = () => {}, onFailure = () => {} }) {
-  const menu = el(document, 'practice-settings'); let isOpen = false;
+  const menu = el(document, 'practice-settings'); let isOpen = false; setupLanguage(document);
   const told = () => {
     if (Boolean(menu.open) === isOpen) return; // toggle events can come late, after it changed back
     isOpen = Boolean(menu.open);
