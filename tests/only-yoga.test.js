@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { medical, ours, leavesMedicine, ASK_A_DOCTOR, ONLY_YOGA } from '../src/coach/talk/only-yoga.js';
+import { medical, ours, leavesMedicine, remark, ASK_A_DOCTOR, ONLY_YOGA, NOTED } from '../src/coach/talk/only-yoga.js';
 import { hurts, classifyUtterance } from '../src/coach/talk/voice-intents.js';
 import { harness, ask } from './helpers/voice-panel.js';
 
@@ -21,7 +21,7 @@ test('issue 2872: anything else she does not answer; a class or a level by its n
 test('issue 2886: medicine stopped is known before the commands; to pause for a pill is none of it', () => { for (const s of LEFT) assert.ok(leavesMedicine(s), s); for (const s of PAUSE) assert.equal(leavesMedicine(s), false, s); });
 test('issue 2872: both answers are given before the AI is asked, after what hurts now and what she is told to do; and every way to the AI\'s own words goes by the one door', () => {
   assert.equal(hurts('瑜伽可以治好癌症嗎'), false); const panel = readFileSync(new URL('../src/coach/talk/voice-panel.js', import.meta.url), 'utf8'), at = panel.indexOf('return ASK_A_DOCTOR'); assert.ok(at > 0 && at < panel.indexOf('return played??handleText(text)'));
-  assert.match(panel, /!play\?\.wish\?\.\(\)[^\n]*&&!hurts\(text\)&&\(leavesMedicine\(words\)\|\|medical\(words\)&&!acts\(text\)&&!partly\(words\)\)\)return ASK_A_DOCTOR/); assert.equal(panel.match(/ai\.ask\(/g).length, 1); assert.match(panel, /askHer=text=>fits\(text\)\?ai\.ask\([^\n]*Promise\.resolve\(ONLY_YOGA\)/);
+  assert.match(panel, /!play\?\.wish\?\.\(\)[^\n]*&&!hurts\(text\)&&\(leavesMedicine\(words\)\|\|medical\(words\)&&!acts\(text\)&&!partly\(words\)\)\)return ASK_A_DOCTOR/); assert.equal(panel.match(/ai\.ask\(/g).length, 1); assert.match(panel, /askHer=text=>fits\(text\)\?ai\.ask\([^\n]*Promise\.resolve\(beside\(text\)\)/); assert.match(panel, /const beside=text=>remark\(seen\(text\)\)&&!backAgain\(text\)\?NOTED:ONLY_YOGA;/);
   const told = readFileSync(new URL('../src/coach/talk/local-ai.js', import.meta.url), 'utf8'); for (const words of ['只談瑜伽', '請他問專業醫生', 'Talk only of yoga', 'ask a doctor']) assert.ok(told.includes(words), words);
 });
 test('issue 2886: to stop, and why, in one breath or two: the lesson stops; what only has the word in it does not', async t => {
@@ -44,3 +44,16 @@ test('issue 2872: said to her, in a lesson, with an AI that would answer anythin
   assert.deepEqual((await said(['美國總統是誰'], { ready: false, app: false })).out, [ONLY_YOGA]);
 });
 
+test('issue 2913: off for a moment for something of their own pauses the lesson, Chinese and English; what is asked about it, or what somebody else does, does not', async t => {
+  for (const s of ['我去喝個水', '我要喝個水', '先喝點水', '讓我喝杯水', '我可以去喝個水嗎', '老師我去喝個水', '好渴我去喝個水', '喝個水再繼續', '我去喝個水馬上回來', '讓我擦擦汗', '我去擦個汗', '我去拿毛巾', '我去開門', '我去上個廁所', '出去一下馬上回來', '我去看一下小孩', '我去拿個東西']) assert.equal(classifyUtterance(s), 'pause', s);
+  for (const s of ['練完要喝多少水', '練之前可以喝咖啡嗎', '我喝完水了', '我去換教練', '我去看海獅', '我想去健身房', '我去打開相機', '怎麼擦汗', '為什麼會流汗']) assert.notEqual(classifyUtterance(s), 'pause', s);
+  const { learn, heard, hearWith } = await import('../src/devices/language/index.js'), { books } = await import('../scripts/english-check.mjs'), { understand } = await import('../src/devices/language/en/hear.js');
+  learn(Object.assign({}, ...await books())); hearWith(understand); t.after(() => { learn(null); hearWith(null); }); const said = s => classifyUtterance(heard(s, { names: ['健身房'], choices: [] }));
+  for (const s of ['May I drink some water?', "I'm going to get some water", 'I need a drink of water', 'let me grab some water', 'can I have a sip of water', "I'll go get a towel", 'let me wipe my face', 'I need to wipe off the sweat', "I'll be right back", 'I have to leave for a minute', 'I need to use the bathroom', 'I need to answer the door', 'let me get the door']) assert.equal(said(s), 'pause', s);
+  for (const s of ['how much water should I drink after yoga', 'can I drink water during yoga', 'should I drink water before class', 'I want to leave', 'take me to the gym']) assert.notEqual(said(s), 'pause', s);
+});
+test('issue 2913: how the person or the room is, told and not asked, gets a word instead of a no; a question or an answer is no such thing', () => {
+  for (const s of ['我流汗了', '我滿頭大汗', '房間好冷', '好熱', '我好渴', "I'm sweating", "it's cold in here", 'I am so hot']) assert.equal(remark(s), true, s);
+  for (const s of ['為什麼會流汗', '房間會冷嗎', '美國總統是誰', '選舉好煩', 'is it cold in Paris', 'will stocks go up']) assert.equal(remark(s), false, s);
+  assert.match(NOTED, /暫停/);
+});

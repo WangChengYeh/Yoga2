@@ -106,6 +106,15 @@ export function requestOf(text) {
 /** 「可以停一下嗎？我要吃藥」 (issue 2886): a plain ask to stop, and why, in another sentence, or in the same breath when it is written down without a mark. */
 const PLEASE = '(?:luna|露娜|老師|老师|教練|教练|那|先|請|请|麻煩|麻烦|你|我們|我们|可不可以|能不能|可以|可否|能|幫我|帮我)*', HALT = '(?:[暫暂]停(?:一?下下?|一[會会][兒儿]?)?|停一?下下?|停一[會会][兒儿]?|等一下下?)';
 const STOPS_FOR = new RegExp(`^${PLEASE}${HALT}(?:好[嗎吗]|好不好|可以[嗎吗]|[嗎吗吧喔哦])*$`), STOPS_THEN = new RegExp(`^${PLEASE}${HALT}(?:好[嗎吗]|可以[嗎吗]|[嗎吗吧])*(?:因[為为]|我(?:要|得|去|想|先|吃|有|的?[藥药])|有人|[電电][話话])`);
+/** Off for a moment for something of their own (ChengYeh, 2026-12-27): 「我去喝個水」「讓我擦擦汗」「我去開門」「出去一下馬上回來」. By how it is made, not sentence by sentence: the person, wish or leave asked, an errand, and at most
+ *  when they are back. What is asked about it (「練完要喝多少水」) has other words there and is none; nor is what somebody else does, or what is the app's (「我去換教練」). */
+const BIT = '(?:[一幾几两兩]?(?:[個个口點点杯些把趟條条]|下|會兒|会儿)){0,2}', TAIL = '(?:一下下?|了|[喔哦啊啦吧囉啰耶呀嗎吗]|好[嗎吗]|好不好|可以[嗎吗]|可不可以|行[嗎吗]|先|[謝谢][謝谢]你?|老[師师]|教[練练]|(?:你|[請请])?(?:等|停|[暫暂]停|休息).{0,6}|(?:[馬马]上|等等|等下|等一下|很快|待[會会]|一下|就|再|然[後后]|之?[後后])*(?:回[來来]?|[繼继][續续]|[開开]始|[練练做]).{0,6})*';
+const OWN = '(?:[我先想要得讓让去來来能那]|我[們们]|需要|必[須须]|可以|可不可以|能不能|可否|不好意思|抱歉|[趕赶]快|[馬马]上|[現现]在|突然|[起出回上下][去來来]|跑|走|快速|[順顺]便|中途|口?渴了?|好渴|等等|等一下)*';
+const CARE = `喝${BIT}(?:[溫温冰熱热冷開开]?水|茶|咖啡|[飲饮]料|果汁|牛奶|[湯汤]|[東东]西)|[補补]充?${BIT}水分?|[裝装倒]${BIT}水|[擦抹拭]{1,2}${BIT}(?:[我身臉脸頭头]上?的?)?(?:汗水?|[臉脸手腳脚]|身[體体]|[額额][頭头]|脖子|眼[鏡镜])|洗${BIT}(?:手|[臉脸]|[澡])|(?:上|用|跑|借)${BIT}(?:[廁厕]所|洗手[間间])|(?:小便|大便|方便)一下|(?:[離离][開开走]?|走[開开]|出去|失陪)(?:一?下下?|一[會会][兒儿]?|[幾几\\d一二三五]+(?:分[鐘钟]?|秒))`;
+const GOES_TO = `去(?:(?:[拿取接倒裝装洗擦穿脱脫搬收抱哄餵喂丟丢吃喝尿]|[開开][門门窗燈灯冷電电]|[關关][門门窗燈灯火瓦冷電电]|[換换](?=.{0,3}(?:[衣褲裤襪袜]|尿布))|[顧顾看](?=.{0,2}(?:小孩|孩子|[寶宝][寶宝]|火|爐|炉)))[^，]{0,5}?|[^，看玩逛練练做學学跳試试找上]{1,3}(?:[個个]|一下|一趟)[^，]{0,4}?)`;
+const OFF_FOR = new RegExp(`^(?:[^你妳您他她它牠不昨]{0,8}我)?${OWN}(?:${CARE}|${GOES_TO})${TAIL}$`), BACK_SOON = /^(?:[^你妳您他她它牠昨]{0,10})(?:[馬马]上|很快|等等|等下|待[會会]|一下下?|分[鐘钟]?|秒[鐘钟]?)(?:[後后])?(?:就|再)?回[來来](?:喔|哦|啦|啊|吧|[繼继][續续])?$/;
+const NOT_OFF = /什[麼么]|怎[麼么]|哪|[誰谁]|多[少久]|[幾几]點|几点|[為为]何|[該该]不|要不要|[剛刚昨完過过]|的[時时]候|[課课]|教[練练].|[動动]作|瑜伽|相[機机]|[鏡镜][頭头]|音[樂乐]|[聲声]音|字幕|地[圖图]|[貓猫狗]|[寵宠]物|[館馆]|小[鎮镇]|第.{1,3}[關关個个]/;
+export const offFor = (text) => String(text ?? '').normalize('NFKC').split(/[，,。.！!？?；;、\s]+/).concat(String(text ?? '')).some(part => { const said = plainOf(asWritten(part)).replace(CALLED, ''); return said.length > 1 && said.length <= 30 && !NOT_OFF.test(said) && (OFF_FOR.test(said) || BACK_SOON.test(said)); });
 /** exact: the whole sentence is the command, not a word of it in a sentence about something else (a room that takes a description). */
 export function classifyUtterance(text, { exact = false } = {}) {
   let normalized = plainOf(text);
@@ -126,6 +135,7 @@ export function classifyUtterance(text, { exact = false } = {}) {
   if (normalized.length <= 20 && hurts(text) && (!exact || new RegExp(`${PAIN}了?$`).test(normalized))) return 'pause';
   if (!exact && carefulSays(text)) return 'pause'; // in a long sentence too
   if (!exact && STOP.test(whole)) return 'pause';
+  if (!exact && offFor(text)) return 'pause';
   if (!exact && NO_REST.test(whole)) return 'resume';
   if (!exact && normalized.length <= 20 && GO_ON.test(normalized) && !/什麼時候|什么时候|幾點|几点/.test(normalized)) return LATER.test(normalized) ? 'pause' : 'resume';
   if (!exact && normalized.length <= 20) for (const [intent, pattern] of LOOSE) if (pattern.test(normalized)) return intent;
