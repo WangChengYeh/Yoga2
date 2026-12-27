@@ -34,10 +34,9 @@ test('issue 2271: the iPhone\'s server: off until asked, the rules before the pa
   assert.equal(read('ios/Yoga2.xcodeproj/project.pbxproj').match(/NSLocalNetworkUsageDescription/g).length, 2);
 });
 
-test('issue 2297: the iPhone\'s line to the host: encrypted, off until asked, not in an App Store install, MCP only, the key in the keychain and in no log', () => {
+test('issue 2297: the iPhone\'s line to the relay: encrypted, off until asked, MCP only, the key in the keychain and in no log', () => {
   const link = read('ios/Yoga2/CloudLink.swift'), server = read('ios/Yoga2/RemoteServer.swift');
-  assert.match(link, /return way == \.relay \? relayAt : "s:\/\/clad-unreached-thrill\.ngrok-free\.dev"/, 'https and wss'); assert.match(link, /#if targetEnvironment\(simulator\)\s*if let at = CommandLine\.arguments\.firstIndex\(of: way == \.relay \? "--relay" : "--cloud-host"\)[^\n]*\n\s*#endif/, 'another host only in the simulator');
-  assert.match(link, /#if !NO_LINE\s+if takesTestArguments \{ out\.append\(\.host\) \}/); assert.match(link, /guard Self\.offered else \{ return done\(\["offered": false\]\) \}/); assert.match(link, /UserDefaults\.standard\.bool\(forKey: wish\)/);
+  assert.match(link, /relayAt = "s:\/\//, 'https and wss'); assert.match(link, /#if targetEnvironment\(simulator\)\s*if let at = CommandLine\.arguments\.firstIndex\(of: "--relay"\)[^\n]*\n\s*#endif/, 'another relay only in the simulator'); assert.match(link, /guard Self\.offered else \{ return done\(\["offered": false\]\) \}/); assert.match(link, /UserDefaults\.standard\.bool\(forKey: wish\)/);
   assert.match(link, /guard said\["path"\] as\? String == "\/mcp", said\["method"\] as\? String == "POST"/); assert.match(link, /kSecAttrAccessibleWhenUnlockedThisDeviceOnly/); assert.doesNotMatch(link, /\bprint\(|NSLog|os_log|Logger\(/);
   assert.match(server, /didEnterBackgroundNotification[^\n]*self\?\.cloud\.back\(\)/); assert.match(server, /guard message\.frameInfo\.isMainFrame[\s\S]{0,260}cloud\.ask\(what/, 'the page alone may ask');
   const host = read('src/flow/remote.js'); assert.match(host, /setupCloudSwitch\(\{ document, win: window, before, onRuntime, /);

@@ -52,12 +52,12 @@ final class RemoteBridge {
     private String shownAt;
     private long shownUntil;
 
-    RemoteBridge(Context context, WebView webView, String cloudHost, String relay) {
+    RemoteBridge(Context context, WebView webView, String relay) {
         this.webView = webView;
         wish = new File(context.getNoBackupFilesDir(), "remote.on." + RemoteGuard.AGREED);
         keyFile = new File(context.getNoBackupFilesDir(), "remote.key");
         signerFile = new File(context.getNoBackupFilesDir(), "remote.ca");
-        cloud = new CloudLink(context.getNoBackupFilesDir(), cloudHost, relay, new CloudLink.Page() {
+        cloud = new CloudLink(context.getNoBackupFilesDir(), relay, new CloudLink.Page() {
             public void ask(int number, String request) { toPage(number, request); }
             public void changed() { run("window.dispatchEvent(new Event('app-cloud'))"); }
             public void later(int number, String answer) { run("window.__yoga2Remote?.later?.(" + number + "," + answer + ")"); }

@@ -135,7 +135,7 @@ final class SelfTest {
         record("camera pose engine (MediaPipe)", pose?.contains("\"phase\":\"active\"") == true ? true : pose?.contains("\"phase\":\"idle\"") == true ? nil : false, pose ?? "timeout")
         if CommandLine.arguments.contains("--camera-people") { await cameraPeople(); await finish(); return }
         #if targetEnvironment(simulator)
-        if CommandLine.arguments.contains("--cloud-host") || CommandLine.arguments.contains("--relay") || CommandLine.arguments.contains("--relay-trial") { await cloud(); await finish(); return }
+        if CommandLine.arguments.contains("--relay") || CommandLine.arguments.contains("--relay-trial") { await cloud(); await finish(); return }
         #endif
         if CommandLine.arguments.contains("--remote") { await remote(); await finish(); return }
         // The skeleton must sit above the video: WebKit on iPhone once drew the playing video over it.
@@ -248,7 +248,7 @@ final class SelfTest {
     }
 
     #if targetEnvironment(simulator)
-    /// 「讓雲端的 AI 操作」 (issue 2297) against a host on this Mac (--cloud-host 127.0.0.1:<port> --cloud-pair <code> --hold <seconds>): the menu's own controls, as a
+    /// 「讓雲端的 AI 操作」 (issue 2297) through a relay on this Mac (--relay 127.0.0.1:<port> --hold <seconds>) or the real one (--relay-trial): the menu's own controls, as a
     /// person uses them: paired, on the line, a login code (Documents/test-cloud.txt, for the client that logs in meanwhile), hung up. scripts: docs/REMOTE.md.
     @MainActor private func cloud() async {
         func argument(_ name: String) -> String { CommandLine.arguments.firstIndex(of: name).flatMap { $0 + 1 < CommandLine.arguments.count ? CommandLine.arguments[$0 + 1] : nil } ?? "" }
@@ -256,12 +256,7 @@ final class SelfTest {
         guard await wait("return document.getElementById('cloud-control')?.hidden === false ? true : null", seconds: 20) != nil else { record("the switch for the cloud is in the menu (#2297)", false); return }
         record("the switch for the cloud is off at first (#2297)", await js("return document.getElementById('cloud-toggle').checked") as? Bool == false)
         _ = await js("document.getElementById('cloud-toggle').click(); await new Promise(r => setTimeout(r, 500)); document.getElementById('ai-consent-yes').click(); return true")
-        if !CommandLine.arguments.contains("--relay"), !CommandLine.arguments.contains("--relay-trial") { // through the relay there is nothing to type
-        _ = await wait("return document.getElementById('cloud-pairing').hidden ? null : true", seconds: 5)
-        func pair(_ code: String) async { _ = await js("document.getElementById('cloud-pair-code').value = '\(code)'; document.getElementById('cloud-pair').requestSubmit(); return true"); try? await Task.sleep(nanoseconds: 2_500_000_000) }
-        await pair("WRONGCOD"); record("a wrong pairing code is refused (#2297)", await js("return document.getElementById('cloud-pairing').hidden") as? Bool == false, await js(text) ?? "")
-        await pair(argument("--cloud-pair"))
-        } else { record("the consent says that it goes through the relay (#2808)", await js("return document.getElementById('ai-consent').dataset.way") as? String == "relay") }
+        record("the consent says that it goes through the relay (#2808)", await js("return document.getElementById('ai-consent').dataset.way") as? String == "relay")
         guard await wait("return document.getElementById('cloud-code').disabled ? null : true", seconds: 15) != nil else { record("paired and on the line (#2297)", false, await js(text) ?? ""); return }
         record("paired and on the line (#2297)", true, await js(text) ?? "")
         _ = await js("document.getElementById('cloud-code').click(); return true")
