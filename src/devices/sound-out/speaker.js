@@ -4,8 +4,8 @@
 // failedSpeech, the audio fields; issue 657). What it needs from the conversation comes as ports: timer /
 // cancelTimer, emit, finishInput, cancelInput, listen / scheduleListen (to hear again after a sentence),
 // echo.remember / echo.expire, and whether the microphone is on.
-import { inApp } from '../platform/index.js?v=0.20.124';
-import { english, isChinese, tr } from '../language/index.js?v=0.20.124';
+import { inApp } from '../platform/index.js?v=0.20.125';
+import { english, isChinese, tr } from '../language/index.js?v=0.20.125';
 /** After the speech is stopped, the next sentence waits this long; a sentence that ended unsaid is asked for again after it, UNSAID_TRIES times (#1482). */
 export const SPEECH_SETTLE_MS=300,UNSAID_TRIES=1;
 /** The longest a sentence may take: about twice a slow voice (four characters a second; in English about ten letters). */
