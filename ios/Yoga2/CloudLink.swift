@@ -77,6 +77,8 @@ final class CloudLink: NSObject {
     private var line: URLSessionWebSocketTask?, up = false, tries = 0, answering = 0, enrolling = false, heardAt: TimeInterval = 0, again: DispatchWorkItem?, pinging: Timer?
     /// What the AI asked by its name at the relay, the last of them: the same one is never done twice. The relay's clock when it said it, and this phone's time since it was started then.
     private var had: [String] = [], theirs: (now: Double, at: TimeInterval)?
+    /// 「刪掉這個連線」 is under way: this phone keeps its key till the relay says that all is gone (#2898). undeleted: it did not say so.
+    private var leaving = false, toldToForget = false, undeleted = false, patience: DispatchWorkItem?
     private var problem: String?, code: (text: String, until: Date)?, ais: [String] = [], url = "" // for the AI, as the host says it
     private var on: Bool { get { UserDefaults.standard.bool(forKey: wish) } set { UserDefaults.standard.set(newValue, forKey: wish) } }
 
@@ -87,10 +89,10 @@ final class CloudLink: NSObject {
     func ask(_ what: String, _ typed: String?, _ done: @escaping ([String: Any]) -> Void) {
         guard Self.offered else { return done(["offered": false]) }
         switch what {
-        case "cloud-on": guard typed == RemoteGuard.agreed else { return done(state) }; on = true; problem = nil; tries = 0; if key.current != nil { call() } else if way == .relay { enrol() }; done(state)
-        case "cloud-way": if let to = Way(rawValue: typed ?? ""), Self.ways.contains(to), to != way { on = false; hangUp(); problem = nil; code = nil; ais = []; url = ""; way = to; UserDefaults.standard.set(to.rawValue, forKey: Self.picked) }; done(state) // the one before is off first; to open the other is the person's own press
-        case "cloud-forget": send(["do": "forget"]); let was = line; on = false; key.forget(); if way == .own { UserDefaults.standard.removeObject(forKey: Self.ownAt) }; code = nil; ais = []; url = ""; problem = nil; DispatchQueue.main.asyncAfter(deadline: .now() + 1) { if self.line === was { self.hangUp() } }; up = false; done(state) // the relay forgets this device whole
-        case "cloud-off": on = false; hangUp(); problem = nil; code = nil; done(state)
+        case "cloud-on": guard typed == RemoteGuard.agreed else { return done(state) }; on = true; problem = nil; undeleted = false; tries = 0; if key.current != nil { call() } else if way == .relay { enrol() }; done(state)
+        case "cloud-way": if let to = Way(rawValue: typed ?? ""), Self.ways.contains(to), to != way, !leaving { on = false; hangUp(); problem = nil; undeleted = false; code = nil; ais = []; url = ""; way = to; UserDefaults.standard.set(to.rawValue, forKey: Self.picked) }; done(state) // the one before is off first; to open the other is the person's own press
+        case "cloud-forget": forget(); done(state)
+        case "cloud-off": on = false; if !leaving { hangUp() }; problem = nil; code = nil; done(state)
         case "cloud-pair": if way == .own { return pairOwn(typed ?? "") { done(self.state) } }; guard way == .host else { return done(state) }; pair(typed ?? "") { done(self.state) }
         case "cloud-code": code = nil; send(["do": "code"]); done(state)
         case "cloud-new-key": code = nil; if up { send(["do": "new-key"]) } else { problem = "連上主機才能換 key。" }; done(state)
@@ -99,11 +101,31 @@ final class CloudLink: NSObject {
         }
     }
     private var state: [String: Any] {
-        var out: [String: Any] = ["offered": true, "way": way.rawValue, "ways": Self.ways.map(\.rawValue), "on": on, "paired": key.current != nil || key.unread, "up": up, "ais": ais, "url": url]
-        if key.unread { out["problem"] = "現在讀不到這支手機存的配對，不用重新配對。解鎖手機，再打開選單。" } else if let problem { out["problem"] = problem }
+        var out: [String: Any] = ["offered": true, "way": way.rawValue, "ways": Self.ways.map(\.rawValue), "on": on, "paired": key.current != nil || key.unread, "up": up, "ais": ais, "url": url, "leaving": leaving]
+        if key.unread { out["problem"] = "現在讀不到這支手機存的配對，不用重新配對。解鎖手機，再打開選單。" } else if undeleted { out["problem"] = "還沒刪掉：連不到中轉站。連上網路，再按一次「刪掉這個連線」。" } else if let problem { out["problem"] = problem }
         if let code, code.until > Date() { out["code"] = code.text; out["lasts"] = Int(code.until.timeIntervalSinceNow) }
         return out
     }
+
+    /// The relay forgets this phone whole; it says so, and only then the phone drops its key (heard): without the key nobody could ask for it again. Off or away from the line it calls for this alone.
+    private func forget() {
+        guard !leaving else { return }
+        undeleted = false; problem = nil; code = nil
+        guard key.current != nil else { if key.unread { return }; on = false; hangUp(); dropKey(); ais = []; url = ""; return } // it never had anything there
+        leaving = true; toldToForget = false
+        let late = DispatchWorkItem { [weak self] in self?.notForgotten() }; patience = late; DispatchQueue.main.asyncAfter(deadline: .now() + 10, execute: late)
+        if up { tellToForget() } else { again?.cancel(); tries = 0; call() }
+    }
+    private func tellToForget() { toldToForget = true; send(["do": "forget"]) }
+    private func forgotten() { leaving = false; patience?.cancel(); patience = nil }
+    private func notForgotten() {
+        guard leaving else { return }
+        forgotten(); code = nil; ais = []; url = ""
+        // One's own relay may be gone with its computer: this phone lets go of it, and says where the rest is.
+        if way == .own { hangUp(); dropKey(); problem = "這支手機忘掉了，但連不到你的電腦。電腦上的要在那裡的頁面刪掉。" } else { undeleted = true; if !on { hangUp() } }
+        changed()
+    }
+    private func dropKey() { key.forget(); if way == .own { UserDefaults.standard.removeObject(forKey: Self.ownAt) } }
 
     private func request(_ path: String, _ scheme: String = "http") -> URLRequest {
         var request = URLRequest(url: URL(string: scheme + Self.base(way) + path)!); request.timeoutInterval = 20
@@ -157,7 +179,7 @@ final class CloudLink: NSObject {
     // MARK: the line
 
     private func call() {
-        guard on, let key = key.current, UIApplication.shared.applicationState != .background else { return }
+        guard on || leaving, let key = key.current, UIApplication.shared.applicationState != .background else { return }
         again?.cancel(); drop()
         var asked = request("/api/remote/phone", "ws"); asked.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
         let line = session.webSocketTask(with: asked); line.maximumMessageSize = Self.most; self.line = line
@@ -182,11 +204,11 @@ final class CloudLink: NSObject {
     }
     private func heard(_ said: [String: Any], _ line: URLSessionWebSocketTask) {
         if let why = said["refused"] as? String { // not called again: two phones with one key took the line from each other for ever (#2808)
-            hangUp(); code = nil; ais = []
-            if why == "moved" { on = false; problem = "另一支手機接手了，這裡關掉了。" } else { key.forget(); problem = said["forgotten"] != nil ? nil : lost; if relays { on = false } }
+            let asked = leaving; forgotten(); hangUp(); code = nil; ais = []
+            if why == "moved" { on = false; problem = "另一支手機接手了，這裡關掉了。" } else { if asked { url = ""; dropKey() } else { key.forget() }; problem = said["forgotten"] != nil || asked ? nil : lost; if relays { on = false } }
             return changed()
         }
-        up = true; tries = 0; problem = nil
+        up = true; tries = 0; problem = nil; if leaving, !toldToForget { tellToForget() }
         if let id = said["id"] as? String { return answer(id, said, line) }
         if let key = said["key"] as? String { self.key.keep(key); if self.key.current == key { send(["do": "has-key"], on: line) } } // kept, and only then the old one may end
         if let text = said["code"] as? String { code = (text, Date().addingTimeInterval((said["lasts"] as? NSNumber)?.doubleValue ?? 300)) }
@@ -201,6 +223,7 @@ final class CloudLink: NSObject {
         let no = { (why: String) in self.send(["id": id, "type": "application/json"].merging(Self.refusal(body, why)) { $1 }, on: line) }
         guard said["path"] as? String == "/mcp", said["method"] as? String == "POST", body.utf8.count <= RemoteGuard.bodyMost else { return no("This app does not take such a request.") }
         if let until = (said["expiresAt"] as? NSNumber)?.doubleValue, let theirs, theirs.now + (ProcessInfo.processInfo.systemUptime - theirs.at) * 1000 > until { return no("This came too late and was not done. Ask again if it is still wanted.") }
+        guard !leaving else { return no("The person is deleting this connection.") }
         guard on else { return no("The person has turned off “Let an AI in the cloud operate the app”.") }
         guard answering < Self.together else { return no("The app is busy with other requests; this one was not done. Try again in a few seconds.") }
         guard let page = webView else { return loading() }
@@ -232,9 +255,9 @@ final class CloudLink: NSObject {
     /// The line broke: called again, each time a little later; not when the host says the key is no good.
     private func gone(_ line: URLSessionWebSocketTask) {
         let status = (line.response as? HTTPURLResponse)?.statusCode; drop()
-        if status == 401 { key.forget(); problem = lost; if relays { on = false }; return changed() }
-        problem = relays ? "中轉站連不到，會自己再試。" : status == 404 ? "主機沒有開這個功能。" : "主機連不到，會自己再試。"; changed()
-        guard on, UIApplication.shared.applicationState != .background else { return }
+        if status == 401 { let asked = leaving; forgotten(); if asked { dropKey() } else { key.forget() }; problem = asked ? nil : lost; /* unknown there: nothing of it is left */ if relays { on = false }; return changed() }
+        toldToForget = false; problem = relays ? "中轉站連不到，會自己再試。" : status == 404 ? "主機沒有開這個功能。" : "主機連不到，會自己再試。"; changed()
+        guard on || leaving, UIApplication.shared.applicationState != .background else { return }
         let next = DispatchWorkItem { [weak self] in self?.call() }; again = next
         DispatchQueue.main.asyncAfter(deadline: .now() + [1, 2, 5, 10, 30][min(tries, 4)], execute: next); tries += 1
     }
