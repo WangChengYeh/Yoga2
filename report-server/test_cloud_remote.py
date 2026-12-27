@@ -108,6 +108,13 @@ class CloudRemoteTests(unittest.TestCase):
         self.assertEqual(p.receive(), {'state': {'url': BASE + '/mcp', 'ais': []}}, 'the address for the AI comes from the host')
         return p, key
 
+    def test_issue_2808_a_second_phone_with_the_same_key_ends_the_firsts_line_and_says_so(self):
+        first, key = self.phone()
+        second = Phone(self.port, key)
+        self.addCleanup(second.close)
+        self.assertEqual(first.hears('refused'), 'moved', 'else they take it from each other for ever')
+        self.assertIn('state', second.receive())
+
     def test_issue_2408_somebody_elses_wrong_codes_do_not_shut_the_owner_out(self):
         code = self.store.pair_code(self.time)
         for n in range(30):

@@ -1,6 +1,6 @@
 // 流程層・讓 AI 操作 (docs/REMOTE.md, issue 2271): what the app's server answers, REST and MCP over the one list of commands
 // (remote-commands.js). The app's native side has already checked the switch, the key and the Wi-Fi; it hands the request over as text:
-//   handle({ method, path, headers: { lower-case name: value }, body }) → { status, type, body, base64?, headers? }
+//   handle({ method, path, headers: { lower-case name: value }, body, relay: true when it came through a relay }) → { status, type, body, base64?, headers? }
 // MCP is Streamable HTTP with plain JSON answers and no sessions: revision 2026-07-28 (every request says its version in _meta and in the
 // headers; server/discover) and the 2025 ones (initialize first), told apart by the request itself.
 import { tr, trAll, trLines } from '../devices/language/index.js?v=0.20.129';
@@ -87,7 +87,7 @@ export function createRemoteHttp({ commands, version = '', events = null, words 
     return answer(await commands.call(tool, args));
   }
 
-  async function mcp(method, headers, body) {
+  async function mcp(method, headers, body, relay) {
     if (method !== 'POST') return json(405, { jsonrpc: '2.0', error: { code: -32600, message: 'POST only' } }, { Allow: 'POST' });
     const bad = (status, id, code, message, data) => json(status, { jsonrpc: '2.0', id: id ?? null, error: { code, message, ...(data ? { data } : {}) } });
     let ask; try { ask = JSON.parse(body); } catch { return bad(400, null, -32700, 'Parse error'); }
@@ -116,15 +116,15 @@ export function createRemoteHttp({ commands, version = '', events = null, words 
       }
       // The Events extension: with the 2026-07-28 revision only (SEP-3415).
       case 'events/list': if (now && events) return good(trAll(events.list()), true); return bad(now ? 404 : 200, id, -32601, `Method not found: ${what}`);
-      case 'events/poll': if (now && events) { const r = events.poll(params); return r.error ? bad(200, id, r.error.code, r.error.message, r.error.data) : good(trAll(r.result)); } return bad(now ? 404 : 200, id, -32601, `Method not found: ${what}`);
+      case 'events/poll': if (now && events) { const r = events.poll(params, { relay }); return r.error ? bad(200, id, r.error.code, r.error.message, r.error.data) : good(trAll(r.result)); } return bad(now ? 404 : 200, id, -32601, `Method not found: ${what}`);
       default: return bad(now ? 404 : 200, id, -32601, `Method not found: ${what}`);
     }
   }
 
   return {
-    async handle({ method = 'GET', path = '/', headers = {}, body = '' } = {}) {
+    async handle({ method = 'GET', path = '/', headers = {}, body = '', relay = false } = {}) {
       const at = String(path).split(/[?#]/)[0].replace(/(.)\/+$/, '$1');
-      try { return at === '/mcp' ? await mcp(method, headers, body) : await rest(method, at, body); }
+      try { return at === '/mcp' ? await mcp(method, headers, body, relay === true) : await rest(method, at, body); }
       catch (error) { return json(500, { ok: false, error: String(error?.message || error).slice(0, 160) }); }
     },
   };

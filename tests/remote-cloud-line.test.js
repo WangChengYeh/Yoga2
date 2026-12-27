@@ -12,3 +12,9 @@ test('issue 2150: a word of the host\'s is shown and not asked for again: nothin
   await turn(); heard([]); for (let i = 0; i < 20; i++) await turn(); assert.equal(toHost, 0, 'the host spoke first: shown'); assert.match(els['cloud-status'].textContent, /還沒有 AI 登入/);
   await cloud.look(); for (let i = 0; i < 20; i++) await turn(); assert.equal(toHost, 1, 'the menu opened: asked once'); assert.match(els['cloud-status'].textContent, /Claude/);
 });
+
+test('issue 2808: the iPhone\'s line: another phone took over, off and not called again; a key that is no good is forgotten; the page is told that it came through a relay', () => {
+  const link = readFileSync(new URL('../ios/Yoga2/CloudLink.swift', import.meta.url), 'utf8'), heard = link.slice(link.indexOf('private func heard('), link.indexOf("/// A question of an AI's"));
+  assert.match(heard, /said\["refused"\][\s\S]*hangUp\(\)[\s\S]*"moved" \{ on = false;[\s\S]*CloudKey\.forget\(\)[\s\S]*return changed\(\)/); assert.ok(heard.indexOf('refused') < heard.indexOf('up = true'), 'before it counts as on the line');
+  assert.match(link, /"do": "has-key"/); assert.match(link, /"relay": true/); assert.match(link, /guard !had\.contains\(id\)/);
+});

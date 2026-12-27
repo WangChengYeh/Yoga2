@@ -31,3 +31,7 @@ test('issue 2477: what was missed is said, and what is asked wrongly is refused 
   const r = (await poll({ name: 'screen.changed', cursor: from })).result; assert.equal(r.truncated, true); assert.ok(r.events.length > 0 && r.hasMore); assert.equal((await poll({ name: 'screen.changed', cursor: 'other.5' })).result.truncated, true, 'the page was loaded again');
   assert.equal((await poll({ name: 'nothing' })).error.code, -32023); assert.equal((await poll({ name: 'screen.changed', arguments: { a: 1 } })).error.code, -32602); const wrong = await ask('events/poll', { name: 'screen.changed' }, { 'mcp-name': 'lesson.changed' }); assert.equal(wrong.status, 400); assert.equal(wrong.error.code, -32020);
 });
+test('issue 2808: through a relay the AI is told to ask less often: every 15 s, not 3', async () => {
+  const { createRemoteEvents } = await import('../src/flow/remote-events.js'), events = createRemoteEvents({ now: () => ({ screen: { place: '', phase: '', coach: '', question: '', options: [], screen: '' }, lesson: { playing: false, course: '', number: 1, name: '', seconds: 0, finished: false } }) });
+  const first = events.poll({ name: 'lesson.changed' }, { relay: true }).result; assert.equal(first.nextPollMs, 15000); assert.equal(events.poll({ name: 'lesson.changed', cursor: first.cursor }, { relay: true }).result.nextPollMs, 15000); assert.equal(events.poll({ name: 'lesson.changed' }).result.nextPollMs, 3000);
+});
