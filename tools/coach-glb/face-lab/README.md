@@ -98,3 +98,29 @@ V2 用 best.npy 的 13 組 xy 位移、固定外圈與平滑徑向基底函數�
 選用 `python "$V/refine.py" "$run/search" --steps 1` 從現有參數估計局部導數，嘗試降低左眼、鼻部誤差並限制右眼、唇部退步。每次重新載入 GLB，速度較慢。輸出 best.glb 與 best.png，trial.glb 為最後嘗試。用 analyze.py 再驗證 best.png。此搜尋沒有保證達到 99%。
 
 延伸閱讀包括[臉部分段](https://cosmoderma.org/canons-of-ideal-facial-dimensions-and-facial-beauty/)、[Loomis](https://www.proko.com/course-lesson/how-to-draw-the-head-front-view)及 [Reilly](https://finearttutorials.com/guide/the-reilly-abstraction/)。轉角、取樣區、姿態閾值和 IoU 是本工具的工程定義。
+
+## Luna V3 到 V6 候選模型
+
+從上面的 V2 產物繼續。在專案根目錄執行，原始 public/models/luna-v2.glb 的 SHA-256 為 4c93d3719ba8ad28f5e79324b094a9349a158e11b7487233cc0a26ecd6dd3096。
+
+```sh
+export PYTHONPATH=tools/coach-glb
+V=tools/coach-glb/face-lab/strict/glb/ai-fit/v2
+J=$V/v3/v4/v5/v6
+python "$V/v3/build_v3.py" &&
+python "$V/v3/v4/build_v4.py" &&
+python "$J/../build_v5.py" &&
+python "$J/build.py" &&
+python "$J/release-check/finish.py"
+node scripts/glb-ok.mjs "$J/release-check/candidate.glb"
+node scripts/coach-outline.mjs "$J/release-check/candidate.glb"
+```
+
+V3 調鼻樑和鼻側，V4、V5 修眼窩剖面，V6 調下巴弧線。影片使用 Luna-arc-v6.glb。候選檔 candidate.glb 另保留原始舌頭、修正閉嘴時唇齒頂點間距並平滑法線。候選檔供審查，不取代正式站模型。需複核側光、下顎輪廓及以含髮髻總高計算的身材比例。依 docs/GLB_CHANGE.md 完成獨立檢查後再上線。
+
+重做影片請先使用含 PR #2921 的嘴形程式，在有 Meijia 語音、ffmpeg 和 Chrome 的 macOS 執行以下命令。語音時間軸會依系統語音版本重新產生。
+
+```sh
+python "$J/speech/voice.py"
+bash "$J/speech/make.sh"
+```
