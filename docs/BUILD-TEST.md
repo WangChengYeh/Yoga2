@@ -169,7 +169,7 @@ App 一定要用那個 Release 自己的 commit 建。`main` 上已經有更新�
 
 App 的自我測試**預設不跑**，`scripts/release.sh` 只在 Release 上寫由誰跑（#1780）。自己是那台裝置的使用者時才打開：`YOGA2_APPLE_TESTS=1` 跑 Mac 和 iPhone 的，`YOGA2_ANDROID_PHONE_TEST=1` 跑接在電腦上的 Android 手機。`--android-files` 的檔案要是這次發版的 commit 打的（`android/package.sh` 會寫一個 `.commit`），版號一樣、程式不同會停下來。語音 AI 的結果留在 `release/vX.Y.Z/voice-ai/SUMMARY.md`，要放進 `docs/voice-ai-results.md` 就跟下一個 PR 一起。`--sound` 的測試過了 0:00 會停，算沒做完。
 
-不加 `--web` 時，`--publish` 會先跑單元測試、建網頁版，接著打標籤、建 GitHub Release，然後依序建好每個 App 並上傳。上傳後再跑較慢的檢查（Mac 自我測試、Android 手機或模擬器、語音 AI 的 38 句），結果寫進發布說明。每次寫之前先讀 GitHub 上現在的說明，只動這一項自己的那一行（`scripts/release-note.mjs`），別人這段時間補的結果留著；沒寫進去的，最後會列出來，要人補上。語音 AI 有一個模型沒跑起來就算失敗，不會拿上一次的結果來填。Windows 版也在 Mac 上建置並上傳，GitHub 不參與發布。
+不加 `--web` 時，`--publish` 會先跑單元測試、建網頁版，接著打標籤、建 GitHub Release，然後依序建好每個 App 並上傳。上傳後再跑語音 AI 的 38 句，結果寫進發布說明；App 的自我測試預設不跑（見上一段）。每次寫之前先讀 GitHub 上現在的說明，只動這一項自己的那一行（`scripts/release-note.mjs`），別人這段時間補的結果留著；沒寫進去的，最後會列出來，要人補上。語音 AI 有一個模型沒跑起來就算失敗，不會拿上一次的結果來填。Windows 版也在 Mac 上建置並上傳，GitHub 不參與發布。
 
 Android 檔案只有用上傳金鑰簽名的才會上傳，而且只傳這一次建好的；建置失敗就在發布說明寫「建置失敗，稍後補上」。
 

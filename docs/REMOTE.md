@@ -88,7 +88,7 @@ ChengYeh，2026-12-27（#2774）：「MCP 開啟時，要先關閉相機跟麥�
 
 ## AI 模式
 
-⋯ →「語音與 AI」→「AI 模式」，兩種選一種（`src/flow/ai-mode.js`）：
+⋯ →「語音與 AI」→「AI 模式」，三種選一種（`src/flow/ai-mode.js`）：
 
 | 模式 | 誰想 | 誰操作 App |
 |---|---|---|
@@ -120,7 +120,7 @@ issue 2783。頁面那一半（指令、同意畫面、相機和麥克風先關�
 | 切到別的視窗 | 停 | **照樣回答** | 使用者正在看的就是 AI 的視窗 |
 | 縮到最小，或整個被蓋住 | 停 | 照樣回答，也拿得到 3D 圖。但頁面算在背景：課和表演停著等，相機關著，和平常一樣。`get_state` 的 `window_hidden` 是 true，AI 就請使用者把 App 放到看得到的地方 | 頁面的背景規則只有一套 |
 | 關掉 App | 停 | 停。下次打開，開關還開著就再開，相機和麥克風從關著開始 | |
-| 雲端的 AI | iPhone 的 TestFlight、開發版 | 沒有 | 電腦本來就連得到自己 |
+| 雲端的 AI | iPhone 和 Android，商店版也有 | 沒有 | 電腦本來就連得到自己 |
 
 - **網路卡**：選真的 Ethernet 或 Wi-Fi，兩個都有就用電腦自己正在用的那一張；VPN、虛擬機、自己給自己的 169.254 都不算（Mac：`mac/Yoga2/RemotePlace.swift`，Windows：`windows/Yoga2/RemotePlace.cs`）。只在這兩個位址上聽，不是全部。每個位址各有一張憑證，同一張根憑證簽的，AI 那邊信任一次就好。
 - **防火牆**：第一次打開時系統可能會問要不要讓 Yoga 3D City 接受連線，同意畫面先說。AI 在同一台電腦，不允許也連得到；在另一台，要允許（Windows 選「私人網路」）。
@@ -169,7 +169,7 @@ ChengYeh（2026-12-25）：「你负责听，然后把想要做的事情交给 A
 照 MCP 的 Events 擴充（`io.modelcontextprotocol/events`，[SEP-3415](https://modelcontextprotocol.io/seps/3415-events-extension)），`src/flow/remote-events.js`。只有 2026-07-28 版的連線有；舊版的連線不變。
 
 - 三種事件：`screen.changed`（換地方、換關卡、換教練、下面的問題或選項變了，附畫面的文字說明）、`lesson.changed`（開始、停下、換動作、上完）、`coach.speech`（她開始說一句，附接下來要說的）。
-- 送法是 `poll`：AI 的程式每 3 秒用 `events/poll` 來問，只拿得到上次之後發生的事。最後 100 件留在記憶體；換課程會重新載入頁面，那時從頭算，回答會說 `truncated`。
+- 送法是 `poll`：AI 的程式用 `events/poll` 來問（同一個 Wi-Fi 每 3 秒，經過中轉站每 15 秒），只拿得到上次之後發生的事。最後 100 件留在記憶體；換課程會重新載入頁面，那時從頭算，回答會說 `truncated`。
 - **還沒有的**：一直開著的連線（`push`）和 `webhook`，要改兩支手機的 server 和主機。
 - 誰收得到要看那個 AI 的程式支不支援；不支援的，照樣用 `get_state` 和 `describe_screen` 自己看。
 

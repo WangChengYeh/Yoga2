@@ -9,8 +9,8 @@ It then runs offline.
 ## What it does
 
 - Opens in full screen; the page opens in its fullscreen view.
-- Camera and voice are asked for when the first lesson starts, or by their buttons
-  (macOS then asks once for camera, microphone and speech recognition).
+- Camera and voice are asked for when the app is first opened, each on its own; one that is refused stays off and is
+  asked for again only by its button (macOS asks for camera, microphone and speech recognition).
 - Speech recognition comes from macOS (`SpeechBridge.swift`), on the Mac when
   the language allows.
 - What is said goes the same way as in the other apps: fixed phrases first, the rest to the AI

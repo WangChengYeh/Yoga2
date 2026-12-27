@@ -113,7 +113,7 @@ All four apps behave the same:
 - The page's process ended (no memory, a crash): the page is shown again (iPhone, Windows: loaded again; Android: the
   screen is made again, but not twice within 10 s; the Mac's WebKit does it by itself).
 - Minimised on Windows is the background: the page is told, so the lesson waits and the camera closes (`MainForm.cs`).
-- 「讓 AI 操作」 is in all four apps ([REMOTE.md](REMOTE.md)): an outside AI works the app over HTTPS, off until the person agrees. On the Mac and on Windows an AI on the
+- 「讓 AI 操作」 is in all four apps ([REMOTE.md](REMOTE.md)): an outside AI works the app over HTTPS, off until the person agrees. On the iPhone and Android an AI in the cloud (Claude, ChatGPT) can come in too, through 雲端中轉站 or 個人中轉站; the Mac and Windows apps have no such way. On the Mac and on Windows an AI on the
   same computer comes in at 127.0.0.1, and is answered while another window is in front. The system's firewall may ask once whether the app may take connections;
   that matters only for an AI on another computer.
 - Speech recognition comes from the system (macOS, Android, Windows). A small
