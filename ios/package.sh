@@ -4,8 +4,8 @@
 #   ios/package.sh [--device [--team TEAMID] [--no-install]] | --store [--own] --team TEAMID
 # --store: the file for App Store Connect (ios/build/store/Yoga2.ipa; docs/STORE_IOS.md). Needs a team in the paid Apple
 # Developer Program, signed in to Xcode; a free Personal Team cannot make it. Nothing is uploaded here.
-# --own: the owner's own TestFlight build, with the line to their host (docs/REMOTE.md). Without it that line is neither in the app nor in its page:
-# this is the one to send in for review (issue 2387; scripts/store-page.mjs, CloudLink.swift NO_LINE).
+# --own: the owner's own TestFlight build, which takes a test's arguments for the line to the relay (docs/REMOTE.md). Without it (NO_LINE) it takes none:
+# this is the one to send in for review (issue 2387).
 # Simulator build by default; --device builds for a real iPhone, signed with the Xcode team
 # (TEAMID, e.g. a free Personal Team), and installs it on the iPhone plugged in by USB.
 # Output: ios/build/Build/Products/<config>-iphone*/Yoga2.app; with --device also
@@ -26,7 +26,7 @@ if [ -n "$STORE" ]; then
   WEB=$ARCHIVE/Products/Applications/Yoga2.app/web; mkdir -p "$WEB"; cp -RL dist/. "$WEB/"; cp android/app/src/main/assets/tts-shim.js "$WEB/tts-shim.js"
   rm -rf "$WEB/vendor/litert-lm/wasm"   # the web's AI (123 MB): the app's AI is native (LiteRT-LM), the page never loads this here (devices/ai/runner.js)
   [ -n "$OWN" ] || node scripts/store-page.mjs "$WEB/index.html"
-  echo "$([ -n "$OWN" ] && echo 'for the owner: do not send this one in for review' || echo 'for review: without the line to the host')"
+  echo "$([ -n "$OWN" ] && echo 'for the owner: do not send this one in for review' || echo 'for review: takes no test arguments')"
   echo "archive $(du -sh "$ARCHIVE/Products/Applications/Yoga2.app" | cut -f1)  $ARCHIVE"
   sed "s/TEAMID/$TEAM/" ios/ExportOptions.plist > ios/build/ExportOptions.plist
   xcodebuild -exportArchive -archivePath "$ARCHIVE" -exportOptionsPlist ios/build/ExportOptions.plist -exportPath ios/build/store -allowProvisioningUpdates
