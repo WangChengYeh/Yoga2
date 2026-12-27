@@ -1,6 +1,6 @@
 // Runs the pose model on one camera frame. Frames never leave the browser.
-import { jawOpenOf } from './mouth-activity.js?v=0.20.124';
-import { people } from './seen.js?v=0.20.124';
+import { jawOpenOf } from './mouth-activity.js?v=0.20.125';
+import { people } from './seen.js?v=0.20.125';
 export function createFrameProcessor({ detector, face=null, onStage=()=>{}, now=()=>performance.now() }) {
   let closed=false,stage='idle';
   const enter=value=>{stage=value;try{onStage(value);}catch{/* diagnostics cannot stop processing */}};
