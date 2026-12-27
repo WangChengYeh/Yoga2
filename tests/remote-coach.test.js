@@ -27,7 +27,7 @@ test('issue 2477: a file comes in by parts, is checked and put on; it is taken d
 test('issue 2477: one that is no good changes nothing and says why', async () => {
   const { coach, store, worn } = make(); let r = await coach.add({ data: b64(new Uint8Array([1, 2, 3])) }); assert.equal(r.ok, false); assert.match(r.error, /這不是 GLB。.*教練沒有換/); assert.equal(await store.load(), null); assert.deepEqual(worn, []);
   assert.match((await coach.add({ data: '***' })).error, /base64/); assert.match((await coach.add({ data: 'AA==', part: 3, of: 4 })).error, /第 1 份/); assert.match((await coach.add({})).error, /data/); assert.match((await coach.restore('previous')).error, /沒有上一個/);
-  r = await coach.add({ data: b64(glb(9)), name: 'b.glb' }); assert.equal(r.ok, true); assert.deepEqual(worn, ['b.glb']); assert.equal((await coach.get()).data, b64(new Uint8Array([0x67, 9])));
+  r = await coach.add({ data: b64(glb(9)), name: 'b.glb' }); assert.equal(r.ok, true); assert.deepEqual(worn, ['b.glb']); assert.equal((await coach.get()).data, b64(glb(9)));
 });
 
 test('issue 2150: the coach before an AI changed her can come back, Luna too; what the person changed or took away with their own hand is not kept', async () => {
