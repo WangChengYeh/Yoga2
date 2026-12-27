@@ -4,7 +4,7 @@ import { COURSES, COURSE, LESSONS, lessonStart, courseFrame, courseOf, nextOnFlo
 import { el, one } from '../../devices/display/dom.js?v=0.20.129';
 import { needsTap } from '../../devices/display/pick-picture.js?v=0.20.129';
 import { inApp } from '../../devices/platform/index.js?v=0.20.129';
-import { classifyUtterance, hurts, unwell } from './voice-intents.js?v=0.20.129';
+import { classifyUtterance, hurts, notLoaded, unwell } from './voice-intents.js?v=0.20.129';
 
 // Every control used while practising can be said instead of tapped. Matching
 // is on the whole utterance after polite words are removed, so a sentence that
@@ -204,7 +204,7 @@ export function runControl(command, { document: doc, dispatch, getState, inLevel
     control.click();
     return `好，從${{ front: '正面', side: '側面', back: '背面' }[command.view]}看。`;
   }
-  if (!state.ready && ['speed', 'restart', 'lesson'].includes(command.op)) return '教練還沒載入完成，請稍候。';
+  if (!state.ready && ['speed', 'restart', 'lesson'].includes(command.op)) return state.failed ? notLoaded() : '教練還沒載入完成，請稍候。';
   if (command.op === 'speed' && command.up) {
     if (state.speed >= 1.5) return '現在已經是最快的一點五倍速。';
     const speed = stepUp(state.speed); dispatch({ type: 'speed', speed }); return `好，改成${{ .5: '慢動作兩倍', 1: '一倍速', 1.5: '一點五倍速' }[speed]}。`;

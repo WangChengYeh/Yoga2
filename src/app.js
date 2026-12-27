@@ -196,7 +196,7 @@ function showError(title, detail, code='not-ready') {
   voicePanel?.silence();
   coachSkeleton?.dispose();coachSkeleton=null;
   state.playing = false;
-  state.ready = false;
+  state.ready = false; state.failed = true;
   loadingScreen.failed(title, detail);
   $('playback-status').textContent = '尚未就緒';
   for (const id of ['play', 'restart', 'seek', 'stage-play']) $(id).disabled = true;
@@ -363,7 +363,7 @@ async function init() {
       if(!$('auto-frame')?.checked){stage.shift();unframed.step();}else{framing.reset();if(!framing.update(performance.now()))return null;}
       const v=own.view?.enabled?own.view:null;return {pos:own.position.clone(),target:aim.target.clone(),fov:own.fov,zoom:own.zoom,shift:v?{x:v.offsetX,y:v.offsetY,width:v.fullWidth,height:v.fullHeight}:null};};
     drawn.look(scene,{all:true});scenePhase='ready';runtimeLog.record('scene-ready');
-    state.ready = true;
+    state.ready = true; state.failed = false;
     loadingScreen.hide();
     levels.stockNext();
     for (const id of ['play', 'restart', 'seek', 'stage-play']) $(id).disabled = false;
