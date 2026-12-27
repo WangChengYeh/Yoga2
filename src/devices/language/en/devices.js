@@ -53,7 +53,7 @@ export default {
   '打開{0}？': 'Turn on {0}?',
   '相機畫面（你本人）會給連上的 AI；每拿一次，螢幕都會顯示「外部 AI 正在看相機」。': 'The camera picture (of you) goes to the connected AI. Each time it takes one, the screen says “An outside AI is looking at the camera”.',
   'App 會聽你說話；辨識出來的字會給連上的 AI，不是錄音。': 'The app listens to you. The recognised words go to the connected AI, not a recording.',
-  '打開「讓 AI 操作」時，{0}關掉了。{1}打開後，{2}': 'Turning on “Let an AI control the app” turned the {0} off. Once the {1} is on: {2}',
+  '打開「讓 AI 操作」時，{0}關掉了。{1}打開後，{2}': 'Turning on “Let an AI operate the app” turned the {0} off. Once the {1} is on: {2}',
   'App 要看得到你的嘴巴在動才會聽，所以先開相機，再問麥克風。': 'The app listens only when it sees your mouth move, so the camera comes first and then the microphone.',
   '麥克風要開著相機才會聽。': 'The microphone listens only while the camera is on.',
   '{0}還沒有允許。{1}，再按一次。': '{0} isn’t allowed yet. {1}, then tap again.',

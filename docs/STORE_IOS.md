@@ -105,7 +105,7 @@ ios/package.sh --store --own --team TEAMID    # 自己用的 TestFlight：多了
   This app gives general exercise information, not medical advice. If you feel unwell, stop and ask a professional.
 
 - **截圖**：五張要用英文重拍（同一個腳本，App 先在選單選 English）。
-- **給審查人員的備註**：語音那句改成「in English or Traditional Chinese, whichever the person chose in the ⋯ menu」；App 是英文時，備註裡的中文按鈕名改寫英文名（Voice and AI、AI mode、Let Claude or ChatGPT control it (MCP)）。
+- **給審查人員的備註**：語音那句改成「in English or Traditional Chinese, whichever the person chose in the ⋯ menu」；App 是英文時，備註裡的中文按鈕名改寫英文名（Voice and AI、AI mode、Let Claude or ChatGPT operate it (MCP)）。
 - **隱私表單**：不用改，收集的資料一樣。隱私權政策和支援頁本來就有英文。
 
 ## 五、截圖
