@@ -78,8 +78,8 @@
    0.8516,
    0.9473
   ],
-  "bytes": 37661,
-  "glb": "8abc614f3b18257a216c24c7ddac777d1cc455131574b4266e52d84fc48b77b7"
+  "bytes": 37664,
+  "glb": "4c93d3719ba8ad28f5e79324b094a9349a158e11b7487233cc0a26ecd6dd3096"
  },
  "orange": {
   "joints": {
@@ -242,7 +242,7 @@
    0.8477,
    0.9512
   ],
-  "bytes": 41422,
-  "glb": "654eceec42be3a40f56cf3d4ea95b27451cb19b385722849ce00eab8de6f3253"
+  "bytes": 41423,
+  "glb": "e7784fe1129f778e3556a93d0fa784e17984c3b4a2b4f294f24443c805bbc83e"
  }
 }
