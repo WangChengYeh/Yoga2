@@ -35,6 +35,8 @@ final class CloudLink: NSObject {
     private let session: URLSession = { let c = URLSessionConfiguration.ephemeral; c.httpCookieStorage = nil; c.urlCache = nil; return URLSession(configuration: c, delegate: nil, delegateQueue: .main) }()
     // All on the main queue.
     private var line: URLSessionWebSocketTask?, up = false, tries = 0, answering = 0, again: DispatchWorkItem?, pinging: Timer?
+    /// What the AI asked by its name at the relay, the last of them: the same one is never done twice. The relay's clock when it said it, and this phone's time since it was started then.
+    private var had: [String] = [], theirs: (now: Double, at: TimeInterval)?
     private var problem: String?, code: (text: String, until: Date)?, ais: [String] = [], url = "" // for the AI, as the host says it
     private var on: Bool { get { UserDefaults.standard.bool(forKey: Self.wish) } set { UserDefaults.standard.set(newValue, forKey: Self.wish) } }
 
@@ -96,24 +98,49 @@ final class CloudLink: NSObject {
         } }
     }
     private func heard(_ said: [String: Any], _ line: URLSessionWebSocketTask) {
+        if let why = said["refused"] as? String { // not called again: two phones with one key took the line from each other for ever (#2808)
+            hangUp(); code = nil; ais = []
+            if why == "moved" { on = false; problem = "另一支手機接手了，這裡關掉了。" } else { CloudKey.forget(); problem = "這支手機的配對取消了，要再配對一次。" }
+            return changed()
+        }
         up = true; tries = 0; problem = nil
         if let id = said["id"] as? String { return answer(id, said, line) }
-        if let key = said["key"] as? String { CloudKey.keep(key) }
+        if let key = said["key"] as? String { CloudKey.keep(key); if CloudKey.current == key { send(["do": "has-key"], on: line) } } // kept, and only then the old one may end
         if let text = said["code"] as? String { code = (text, Date().addingTimeInterval((said["lasts"] as? NSNumber)?.doubleValue ?? 300)) }
-        if let state = said["state"] as? [String: Any] { ais = state["ais"] as? [String] ?? []; url = state["url"] as? String ?? "" }
+        if let state = said["state"] as? [String: Any] { if let now = (state["now"] as? NSNumber)?.doubleValue { theirs = (now, ProcessInfo.processInfo.systemUptime) }; ais = state["ais"] as? [String] ?? []; url = state["url"] as? String ?? "" }
         changed()
     }
-    /// A question of an AI's, to the page. Only MCP comes this way.
+    /// A question of an AI's, to the page. Only MCP comes this way. What is not done is said with its reason, as an MCP answer: 503 alone tells the AI to ask again and again.
     private func answer(_ id: String, _ said: [String: Any], _ line: URLSessionWebSocketTask) {
-        let busy = { self.send(["id": id, "status": 503, "type": "application/json", "body": #"{"error":"the app is loading; ask again in a few seconds"}"#], on: line) }
-        guard said["path"] as? String == "/mcp", said["method"] as? String == "POST", let body = said["body"] as? String, body.utf8.count <= RemoteGuard.bodyMost, answering < Self.together, let page = webView else { return busy() }
+        guard !had.contains(id) else { return }
+        had.append(id); if had.count > 200 { had.removeFirst(100) }
+        let body = said["body"] as? String ?? "", loading = { self.send(["id": id, "status": 503, "type": "application/json", "body": #"{"error":"the app is loading; ask again in a few seconds"}"#], on: line) }
+        let no = { (why: String) in self.send(["id": id, "type": "application/json"].merging(Self.refusal(body, why)) { $1 }, on: line) }
+        guard said["path"] as? String == "/mcp", said["method"] as? String == "POST", body.utf8.count <= RemoteGuard.bodyMost else { return no("This app does not take such a request.") }
+        if let until = (said["expiresAt"] as? NSNumber)?.doubleValue, let theirs, theirs.now + (ProcessInfo.processInfo.systemUptime - theirs.at) * 1000 > until { return no("This came too late and was not done. Ask again if it is still wanted.") }
+        guard on else { return no("The person has turned off “Let an AI in the cloud operate the app”.") }
+        guard answering < Self.together else { return no("The app is busy with other requests; this one was not done. Try again in a few seconds.") }
+        guard let page = webView else { return loading() }
         answering += 1
-        let asked: [String: Any] = ["method": "POST", "path": "/mcp", "headers": said["headers"] as? [String: String] ?? [:], "body": body]
+        let asked: [String: Any] = ["method": "POST", "path": "/mcp", "headers": said["headers"] as? [String: String] ?? [:], "body": body, "relay": true]
         page.callAsyncJavaScript("return window.__yoga2Remote ? await window.__yoga2Remote.handle(request) : null", arguments: ["request": asked], in: nil, in: .page) { [weak self] result in
             self?.answering -= 1
-            guard case .success(let value) = result, let answer = value as? [String: Any], let status = answer["status"] as? NSNumber, let text = answer["body"] as? String else { return busy() }
+            guard case .success(let value) = result else { return no("The app went to another page; this may have been done already. Look with get_state first.") } // it had begun: asked again, it would be done twice
+            guard let answer = value as? [String: Any], let status = answer["status"] as? NSNumber, let text = answer["body"] as? String else { return loading() }
             self?.send(["id": id, "status": status, "type": answer["type"] as? String ?? "application/json", "body": text], on: line)
         }
+    }
+    /// A reason as MCP has it: a tool's own answer, marked as an error, which the AI reads to its person; an error for anything else; nothing for what waits for no answer.
+    static func refusal(_ body: String, _ why: String) -> [String: Any] {
+        let asked = (try? JSONSerialization.jsonObject(with: Data(body.utf8))) as? [String: Any]
+        guard asked == nil || asked?["id"] != nil else { return ["status": 202, "body": ""] }
+        var said: [String: Any] = ["jsonrpc": "2.0", "id": asked?["id"] ?? NSNull()]
+        if asked?["method"] as? String == "tools/call" {
+            var result: [String: Any] = ["content": [["type": "text", "text": why]], "isError": true]
+            if ((asked?["params"] as? [String: Any])?["_meta"] as? [String: Any])?["io.modelcontextprotocol/protocolVersion"] != nil { result["resultType"] = "complete" }
+            said["result"] = result
+        } else { said["error"] = ["code": -32000, "message": why] as [String: Any] }
+        return ["status": 200, "body": (try? JSONSerialization.data(withJSONObject: said)).map { String(decoding: $0, as: UTF8.self) } ?? "{}"]
     }
     private func send(_ value: [String: Any], on: URLSessionWebSocketTask? = nil) {
         guard let line = on ?? line, line === self.line, let data = try? JSONSerialization.data(withJSONObject: value) else { return }
