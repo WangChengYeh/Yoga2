@@ -18,7 +18,7 @@ import javax.net.ssl.SSLParameters;
 import javax.net.ssl.SSLSocket;
 import javax.net.ssl.SSLSocketFactory;
 
-/** The line to the relay or the owner's host: one WebSocket, the phone's end (RFC 6455; the host's is report-server/cloud_remote.py Socket). Whole text messages only.
+/** The line to the relay: one WebSocket, the phone's end (RFC 6455). Whole text messages only.
  *  Android has none of its own. Plain Java, run by tests/java/HostLineTest.java. Nothing here writes a log. */
 final class HostLine {
     interface Ears { void heard(String text); }

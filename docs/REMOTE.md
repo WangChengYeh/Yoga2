@@ -412,8 +412,6 @@ Claude / ChatGPT / Codex ──https /mcp（OAuth）──▶ 雲端中轉站 �
 | key 怎麼結束 | 90 天沒用就作廢；「全部登出、換 key」把 key 和登入一起換掉；「刪掉這個連線」全部刪掉 |
 | 網頁連去哪 | 中轉站的網址寫在程式裡，不從檔案讀。別的網址上的網頁不連；這台電腦上的網頁只連 `?relay=127.0.0.1:<埠>` 指定的測試中轉站 |
 
-主機裡還留著舊的那一段（`report-server/cloud_remote.py`、`/mcp`、`/api/remote/web`），App 和網頁都不再用它。
-
 ## 測試
 
 網頁版：`tests/web-remote.test.js`（兩種 WebMCP 的寫法、同意、換一種、線、拿 key、刪掉、中轉站不收時怎麼說）。
