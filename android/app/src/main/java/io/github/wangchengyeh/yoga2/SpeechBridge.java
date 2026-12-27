@@ -9,6 +9,7 @@ import android.os.Bundle;
 import android.os.ParcelFileDescriptor;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.speech.RecognitionListener;
 import android.util.Log;
 import android.speech.RecognizerIntent;
@@ -53,6 +54,9 @@ final class SpeechBridge {
     /** The recognizer would not take the app's sound: it opens the microphone itself for a few rounds, then the app tries again (#1670). */
     private final OwnMicRetry ownMicRetry = new OwnMicRetry();
     private boolean ownMic, ready;
+    /** #2860: given the app's own sound, Google's recognizer writes the words and never says that the sentence is over: the app does. */
+    private final SentenceEnd sentence = new SentenceEnd();
+    private final Runnable sentenceLook = this::lookAtSentence;
     /** Headphones were on when this round started (#1630): the coach's voice cannot reach the microphone. */
     private boolean headphones;
 
@@ -176,11 +180,11 @@ final class SpeechBridge {
                     ownMicRetry.refused(); mode = "recognizer"; main.post(() -> { if (!finished && sessionId == id) start(id, lang); }); return;
                 }
                 boolean silent = error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT;
-                if (silent && !lastText.isEmpty()) finish(true, null);
+                if ((silent || sentence.told()) && !lastText.isEmpty()) finish(true, null);   // #2860: whatever it says to the end of its sound, the words stand
                 else finish(false, silent ? "no-speech" : error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ? "not-allowed" : error == SpeechRecognizer.ERROR_AUDIO ? "audio-capture" : error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED || error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE ? "language-not-supported" : "network");
             }
             public void onResults(Bundle results) { String text = best(results); if (text != null) lastText = text; if (ownMic && !lastText.isEmpty()) ownMicRetry.worked(); finish(true, null); }
-            public void onPartialResults(Bundle partial) { String text = best(partial); if (text != null && !text.equals(lastText)) { lastText = text; result(text, false); } }
+            public void onPartialResults(Bundle partial) { String text = best(partial); if (text != null && !text.equals(lastText)) { lastText = text; result(text, false); if (ownMic) { sentence.words(SystemClock.uptimeMillis()); lookAtSentence(); } } }
             public void onEvent(int type, Bundle params) { }
         });
         Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
@@ -275,9 +279,22 @@ final class SpeechBridge {
         });
     }
 
+    /** #2860: the words stand still: the recognizer is told so by the end of its sound (it answers with onResults); no answer, and the words it wrote are taken. */
+    private void lookAtSentence() {
+        main.removeCallbacks(sentenceLook); if (finished || !ownMic || recognizer == null) return;
+        long now = SystemClock.uptimeMillis();
+        switch (sentence.next(now)) {
+            case TELL: note("the words stand still: the sentence is over"); pumping = false; break;   // the pipe is closed: no more sound. Not stopListening(): it answers with an error at once, and the words are gone
+            case TAKE: note("no answer to the end of the sentence: its words are taken"); finish(true, null); return;
+            default: break;
+        }
+        main.postDelayed(sentenceLook, sentence.until(now));
+    }
+
     private static String best(Bundle bundle) {
         ArrayList<String> list = bundle == null ? null : bundle.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-        return list == null || list.isEmpty() || list.get(0).isEmpty() ? null : list.get(0);
+        String text = list == null || list.isEmpty() || list.get(0) == null ? "" : list.get(0).trim();   // the same words again with a space before them are no new words
+        return text.isEmpty() ? null : text;
     }
 
     private void finish(boolean deliver, String error) {
@@ -295,6 +312,7 @@ final class SpeechBridge {
     private void fail(String code) { finished = true; heldId = 0; call.leaveSoon(); teardown(); emit("error", code); emit("end", null); }
 
     private void teardown() {
+        main.removeCallbacks(sentenceLook); sentence.reset();
         if (recognizer != null) { recognizer.destroy(); recognizer = null; }
         CallAudio.serviceRecords = false;
         closeMicrophone(); ownMic = false;
