@@ -1,3 +1,4 @@
+import { sourceText } from '../../devices/language/index.js?v=0.20.123';
 import { frontOf } from '../../devices/display/front.js?v=0.20.123';
 import { poseFiles } from './pose-files.js?v=0.20.123';
 import { setupCameraPreviewLayout } from '../../devices/display/camera-preview-layout.js?v=0.20.123';
@@ -76,7 +77,7 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
   const failed={words:'',at:-Infinity,last:-Infinity,told:false};
   function feedback(message, kind = 'info') {
     summary = { kind,valid: kind === 'observed' || kind === 'hint', message, updatedAt: now() };
-    if($('camera-feedback').textContent!==message)$('camera-feedback').textContent = message;
+    if(sourceText($('camera-feedback'))!==message)$('camera-feedback').textContent = message;
     $('camera-feedback').dataset.kind = kind;onHintChange();
   }
   const config = document.documentElement.dataset;

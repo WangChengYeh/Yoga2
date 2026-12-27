@@ -28,6 +28,7 @@ export const BY_COMMAND = Object.freeze({
 const LINE = '這條連線自己的開關、key、登入碼和網址：只有人能動', PUBLIC = '會公開上傳，留給人', HERS = '手機要人自己碰一下才放聲音';
 /** The person's own, and why. */
 export const PERSONS = Object.freeze({
+  'language-zh': '換語言會重新開頁，連線會斷，由人決定', 'language-en': '換語言會重新開頁，連線會斷，由人決定',
   'camera-toggle': '打開相機只有人能按：AI 用 ask_camera_on 請人按；關掉用 camera_off', 'media-start': '會打開相機，只有人能按；AI 用 ask_camera_on',
   'ai-mode-local': LINE, 'ai-mode-mcp': LINE, 'remote-toggle': LINE, 'remote-copy': LINE, 'remote-key-show': LINE, 'remote-key-new': LINE, 'cloud-toggle': LINE, 'cloud-pair-code': LINE, 'cloud-url-copy': LINE, 'cloud-code-copy': LINE, 'cloud-code': LINE, 'cloud-new-key': LINE,
   'ask-person-no': '這是問本人的，只有本人能按', 'ask-person-yes': '這是問本人的，只有本人能按',

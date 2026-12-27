@@ -21,5 +21,6 @@
 | 允許下載 AI 模型 | 下載模型的按鈕；大小由模型清單決定，寫在按鈕上 | 寫死的大小（2 GB 等） |
 | 回報問題、回報這句 | 送到主機、公開成 GitHub issue 的兩個按鈕 | 送出意見 |
 
-英文只用在 App 名稱（Yoga 3D City）和人自己取的 Tour、Full Class；畫面上的小標都用中文。
+中文的畫面上，英文只用在 App 名稱（Yoga 3D City）和人自己取的 Tour、Full Class；小標都用中文。
+選 English 時的叫法：小鎮 town、瑜伽館 yoga studio、關卡 level、教練 coach、課程 class、動作 pose、停留 hold、課程包 course pack、AI 模式 AI mode、選單 menu、回報問題 Report a problem、建築公司 Builders、我的街區 My Block、我的造型 My looks、阿橘 Aju、阿中 Ajhong。每一句在 `src/devices/language/en/`。
 App 版的教練 Luna 是內建的，畫面不說「下載 Luna」。
