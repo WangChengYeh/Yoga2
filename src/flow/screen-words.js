@@ -30,6 +30,6 @@ export function screenWords({ place, coach, things = [], doing = '', bar = '', q
   if (doing) lines.push(doing); const told = things.slice(0, MOST);
   for (const where of ['左邊', '中間', '右邊']) { const count = new Map(); for (const t of told) if (whereOn(t.x) === where) count.set(tr(t.name), (count.get(tr(t.name)) || 0) + 1); if (count.size) lines.push(`${where}：${[...count].map(([name, n]) => (n > 1 ? `${name}（${n} 個）` : name)).join('、')}。`); }
   if (person) lines.push('畫面上也有使用者的相機畫面和骨架。');
-  if (question && (question.ask || question.options.length)) lines.push(`下面在問：${question.ask || '（教練正在演）'}${question.options.length ? ` 選項：${question.options.map(o => `${o.number} ${o.text}${o.why_not ? `（${o.why_not}）` : ''}`).join('，')}。` : ''}`); else if (bar) lines.push(`下面寫著：${bar}`);
+  if (question && (question.ask || question.options.length)) lines.push(`下面在問：${tr(question.ask || '（教練正在演）')}${question.options.length ? ` 選項：${question.options.map(o => `${o.number} ${tr(o.text)}${o.why_not ? `（${tr(o.why_not)}）` : ''}`).join('，')}。` : ''}`); else if (bar) lines.push(`下面寫著：${bar}`);
   return lines.join('\n');
 }
