@@ -7,10 +7,11 @@ import { BUILT_IN_PACKS } from '../courses/index.js?v=0.20.126';
 import { saveFile, savedMessage } from '../devices/platform/save-file.js?v=0.20.126';
 import { savedPacks, keepPack, dropPack, canGoBack, goBack, PACK_MAX_BYTES } from '../courses/pack.js?v=0.20.126';
 import { el } from '../devices/display/dom.js?v=0.20.126';
+import { trAll } from '../devices/language/index.js?v=0.20.126';
 import { copyText } from '../devices/display/copy-text.js?v=0.20.126';
 
 export const packText = (id) => savedPacks().find((t) => { try { return JSON.parse(t).id === id; } catch { return false; } })
-  ?? (BUILT_IN_PACKS.find((p) => p.id === id) ? `${JSON.stringify(BUILT_IN_PACKS.find((p) => p.id === id), null, 2)}\n` : null);
+  ?? (BUILT_IN_PACKS.find((p) => p.id === id) ? `${JSON.stringify(trAll(BUILT_IN_PACKS.find((p) => p.id === id)), null, 2)}\n` : null); // the app's own in the language that is on, its guide too; the person's as they wrote it
 
 export function setupPackPanel({ doc = document, win = window, reload = (course) => { win.location.href = courseURL(win.location.href, course); } } = {}) {
   const $ = (id) => el(doc, id), status = $('pack-status');

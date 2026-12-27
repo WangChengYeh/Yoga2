@@ -21,7 +21,7 @@ export default {
   // the media buttons
   '第一次打開時會請你允許相機與麥克風；不允許的會關著，按那個按鈕才再問。': 'The first time, you are asked to allow the camera and the microphone. What you don’t allow stays off; tap its button to be asked again.',
   '啟用相機與語音': 'Turn on camera and voice',
-  '瑜伽館': 'Yoga studio',
+  '瑜伽館': 'Yoga Studio',
   '在鏡頭': 'In view',
   '像教練': 'Match',
   '在鏡頭與像教練的分數，0 到 9': 'Scores for being in view and matching the coach, 0 to 9',

@@ -3,18 +3,17 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as espree from 'espree';
-import { learn, tr } from '../src/devices/language/index.js';
+import { learn, tr, trLines } from '../src/devices/language/index.js';
 
 const SRC = new URL('../src/', import.meta.url), HAN = /[\u3400-\u9fff]/;
 
 /** Not for a person to read, so without English: what the app listens for, letters it looks up, code for the graphics card. A whole file, or the texts that match. */
 export const NOT_SHOWN = {
   'flow/company.js': /^[对對][馆館]樓?/, 'flow/my-buildings.js': /^零一二三/, 'coach/lesson/panel.js': /^一二三四/, 'flow/report-panel.js': /^yoga2-/, 'coach/body/marks.js': /^uniform /, 'show-kit/twin.js': /^#include /, 'logs/task-performance-panel.js': /^<svg/,
-  'devices/platform/index.js': /./ /* the Chinese for a computer instead of a phone; English says “device” */, 'devices/bars/hint.js': /^有傷，/, 'courses/lessons/lunge.js': /^向前[馬马]步$/, 'courses/references.js': /./ /* what a pose was compared with */, 'courses/packs/yoga1-standing.js': /./ /* its shown texts: tests/english-voice.test.js */, 'coach/talk/voice-controls.js': /^[^。]*$/, 'coach/talk/coach-tools.js': /^[^。]*$/ /* the same, and examples for the Chinese AI; what is shown of them: tests/english-ai.test.js */, 'coach/talk/voice-intents.js': /^[^。，]*$|\(\?/ /* words listened for; her answers have a 。 */,
+  'devices/platform/index.js': /./ /* the Chinese for a computer instead of a phone; English says “device” */, 'devices/bars/hint.js': /^有傷，/, 'courses/lessons/lunge.js': /^向前[馬马]步$/, 'courses/references.js': /./ /* what a pose was compared with */, 'coach/talk/voice-controls.js': /^[^。]*$/, 'coach/talk/coach-tools.js': /^[^。]*$/ /* the same, and examples for the Chinese AI; what is shown of them: tests/english-ai.test.js */, 'coach/talk/voice-intents.js': /^[^。，]*$|\(\?/ /* words listened for; her answers have a 。 */,
 };
-/** Not in English yet, a part at a time (the person, 2026-12-27: 「立刻做中英版讓使用者選」). Take a file off when its English is there; add none. */
-export const STILL = ['app.js', 'coach/lesson/pose-places.js', 'devices/platform/remote-switch.js',
-  'flow/remote-body.js', 'flow/remote-coach.js', 'flow/remote-commands.js', 'flow/remote-events.js', 'flow/remote-guide.js', 'flow/remote-http.js', 'flow/remote-menu.js', 'flow/remote-packs.js', 'flow/remote-speech.js', 'flow/remote-things.js', 'flow/remote.js', 'flow/screen-words.js'];
+/** Not in English yet, a part at a time: empty since every text has its English. Add none. */
+export const STILL = [];
 
 const parts = n => n.type === 'Literal' && typeof n.value === 'string' ? [n.value]
   : n.type === 'TemplateLiteral' ? n.quasis.flatMap((q, i) => i < n.expressions.length ? [q.value.cooked, null] : [q.value.cooked])
@@ -53,7 +52,7 @@ export const shellTexts = code => code.split('\n').flatMap((l, i) => (/^\s*(?:\/
 /** → [{ file, line, text }] without English; all: also the files that are STILL to come. */
 export async function missing({ all = false } = {}) {
   learn(...await books()); const out = [], seen = new Set();
-  const look = (file, line, text) => { if (seen.has(text) || !HAN.test(tr(text))) return; seen.add(text); out.push({ file, line, text }); };
+  const look = (file, line, text) => { if (seen.has(text) || !HAN.test(tr(text)) || !HAN.test(trLines(text))) return; seen.add(text); out.push({ file, line, text }); };
   try {
     for (const t of pageTexts(readFileSync(new URL('index.html', SRC), 'utf8'))) look('index.html', 0, t);
     for (const file of readdirSync(SRC, { recursive: true }).map(f => String(f).replaceAll('\\', '/')).filter(f => f.endsWith('.js') && !f.startsWith('devices/language/')).sort()) {

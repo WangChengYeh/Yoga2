@@ -31,8 +31,8 @@ export function learn(...books) {
   now.patterns.sort((a, b) => b.weight - a.weight);
 }
 
-const MARKS = { '，': ', ', '、': ', ', '；': '; ', '：': ': ', '。': '. ', '！': '! ', '？': '? ', '（': ' (', '）': ') ', '「': ' “', '」': '” ', '『': ' ‘', '』': '’ ', '～': '–', '／': ' / ', '・': ' · ', '｜': ' | ', '　': ' ' };
-const tidy = s => s.replace(/[\uff01-\uff5e\u3000-\u303f・]/g, c => MARKS[c] ?? (c >= '！' && c <= '～' ? String.fromCharCode(c.charCodeAt(0) - 0xfee0) : c))
+const MARKS = { '，': ', ', '、': ', ', '；': '; ', '：': ': ', '。': '. ', '！': '! ', '？': '? ', '（': ' (', '）': ') ', '「': ' “', '」': '” ', '『': ' ‘', '』': '’ ', '～': '–', '／': ' / ', '・': ' · ', '｜': ' | ', '　': ' ', '㎡': ' m²' };
+const tidy = s => s.replace(/[㎡\uff01-\uff5e\u3000-\u303f・]/g, c => MARKS[c] ?? (c >= '！' && c <= '～' ? String.fromCharCode(c.charCodeAt(0) - 0xfee0) : c))
   .replace(/ {2,}/g, ' ').replace(/ +([,.;:!?)”’])/g, '$1').replace(/([(“‘]) +/g, '$1').replace(/([,.;:!?])(?:[,;:] ?)+(?= |$)/g, '$1');
 const left = s => (s.match(/[\u3400-\u9fff]/g) || []).length;
 const fill = (en, said) => en.replace(/\{(\d+)(?::([^|}]*)\|([^}]*))?\}/g, (_, i, one, more) => (one === undefined ? said[i] ?? '' : Number(said[i]) === 1 ? one : more));
@@ -42,6 +42,7 @@ function inner(text, depth) {
   if (now.exact.has(text)) return now.exact.get(text);
   const [, before, body, after] = text.match(/^(\s*)([\s\S]*?)(\s*)$/);
   if (now.exact.has(body)) return before + now.exact.get(body) + after;
+  if (/[^｜]｜[^｜]/.test(body)) return before + body.split('｜').map(p => inner(p.trim(), depth + 1).replace(/^_/, '')).join(' | ') + after; // two lines side by side (a show's score and its caption): each on its own
   let best = null; const better = s => { if (best === null || left(s) < left(best)) best = s; return left(s) === 0; };
   if (depth < 5) {
     for (const p of now.patterns) {
@@ -65,6 +66,10 @@ function inner(text, depth) {
   return before + (best ?? body) + after;
 }
 
+/** The same for a text of many lines, a guide or what is copied out: each line by itself, and a line with no Chinese (a command to paste) stays letter for letter. */
+export const trLines = text => (now.exact && typeof text === 'string' ? text.split('\n').map(line => line.replace(/^( *)(.*)$/s, (_, space, words) => space + tr(words))).join('\n') : text);
+/** The same for everything written in an answer (docs/REMOTE.md): { name: '基本課程一', tips: ['…'] }. */
+export const trAll = value => (!now.exact ? value : typeof value === 'string' ? trLines(value) : Array.isArray(value) ? value.map(trAll) : value && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype ? Object.fromEntries(Object.entries(value).map(([k, v]) => [tr(k), trAll(v)])) : value);
 /** The English of a text of the app; in Chinese, and for a text that has no English, the text itself. */
 export function tr(text) {
   if (!now.exact || typeof text !== 'string' || !HAN.test(text)) return text;
@@ -72,7 +77,10 @@ export function tr(text) {
   let said = inner(text, 0);
   if (WORDS.test(said)) { if (now.missing.size < 500) now.missing.add(text); if (now.cache.size > 3000) now.cache.clear(); now.cache.set(text, said = said.replace(/^_/, '')); return said; } // a person's own words in it, or no English yet
   if (said.startsWith('_')) said = tidy(said.slice(1));
-  else said = tidy(said).replace(/^(\s*[“‘(]?)([a-z])/, (_, a, b) => a + b.toUpperCase()).replace(/([.!?]”? +|\n)([a-z])/g, (_, a, b) => a + b.toUpperCase());
+  else { // put together: a sentence begins with a capital, but the name of a command or of what it takes stays as it is (`name:`, `set_pose`)
+    said = tidy(said).replace(/^(\s*[“‘(]?)([a-z])/, (_, a, b) => a + b.toUpperCase());
+    if (!now.exact.has(text)) said = said.replace(/([.!?]”? +|\n)([a-z])(?!\w*(?:_|:))/g, (_, a, b) => a + b.toUpperCase());
+  }
   if (now.cache.size > 3000) now.cache.clear(); now.cache.set(text, said); return said;
 }
 

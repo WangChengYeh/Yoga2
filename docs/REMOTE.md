@@ -4,6 +4,8 @@
 
 App 裡有一個小 server，讓使用者自己的 AI 操作 App：上課、走小鎮、移動鏡頭、讓教練說話、看 3D 畫面。issue 2271、2783。iPhone、Android、Mac、Windows 四個 App 都有；網頁版有另外兩種連法，看[網頁版](#網頁版webmcp-和經過主機)。下面寫「手機」的，電腦也一樣；不一樣的只有[電腦上](#電腦上mac-和-windows)那一節寫的。
 
+
+**英文**：App 選 English 時，說明、指令、回答都是英文，在 `remote-commands.js` 的 `out()` 和 `remote-http.js` 出去前才換（`trLines`、`trAll`）；課程包和模型照人寫的原樣給。新指令的中文說明要在 `src/devices/language/en/remote.js` 有一份英文，沒有的話 `tests/english.test.js` 不會過。
 ## 打開之前，先講明所有資訊都會給外部的 AI
 
 ChengYeh（2026-12-25）：「開啟時必須講明，所有資訊都給外部LLM」「可以把所有的資料都給AI, 包含相機畫面」。
