@@ -99,21 +99,23 @@ export function sourceText(node) {
   let all = ''; for (const c of node.childNodes || []) all += c.nodeType === 3 || c.nodeType === 1 ? sourceText(c) : ''; return node.childNodes ? all : node.textContent;
 }
 const own = node => { const e = node.nodeType === 1 ? node : node.parentElement; return Boolean(e?.closest?.('[translate="no"], script, style, textarea, pre')); };
+/** What stands in a box to write in is the person's; its label is the app's. */
+const box = node => node.nodeName === 'TEXTAREA' && !node.closest('[translate="no"]');
 function change(node) {
   if (node.nodeType === 3) {
     const text = node.data; if (!HAN.test(text) || sources.get(node)?.shown === text || own(node)) return;
     const shown = tr(text); if (shown === text) return; sources.set(node, { text, shown }); node.data = shown; return;
   }
-  if (node.nodeType !== 1 || own(node)) return;
+  if (node.nodeType !== 1 || own(node) && !box(node)) return;
   for (const name of ATTRIBUTES) { const text = node.getAttribute(name); if (text && HAN.test(text)) { const said = tr(text); if (said !== text) node.setAttribute(name, said); } }
-  for (const child of [...node.childNodes]) change(child);
+  if (!box(node)) for (const child of [...node.childNodes]) change(child);
 }
 /** From now on every text of the page is in English. */
 export function watchPage(document) {
   if (!now.exact || !document?.body) return null;
   change(document.body); document.title = tr(document.title);
   const watcher = new document.defaultView.MutationObserver(changes => {
-    for (const c of changes) { if (c.type === 'childList') c.addedNodes.forEach(change); else if (c.type === 'characterData') change(c.target); else { const text = c.target.getAttribute(c.attributeName); if (text && HAN.test(text) && !own(c.target)) { const said = tr(text); if (said !== text) c.target.setAttribute(c.attributeName, said); } } }
+    for (const c of changes) { if (c.type === 'childList') c.addedNodes.forEach(change); else if (c.type === 'characterData') change(c.target); else { const text = c.target.getAttribute(c.attributeName); if (text && HAN.test(text) && (!own(c.target) || box(c.target))) { const said = tr(text); if (said !== text) c.target.setAttribute(c.attributeName, said); } } }
   });
   watcher.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRIBUTES }); return watcher;
 }
