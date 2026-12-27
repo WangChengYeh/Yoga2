@@ -7,17 +7,18 @@ import { readFileSync } from 'node:fs';
 import { lessonCamera } from './helpers/lesson-camera.js';
 import { ALL_LESSONS } from '../src/coach/lesson/course.js';
 import { bodyMetrics, Standing } from '../src/coach/watch/pose-body.js';
-import { awayOf, coachPointsOf, evaluate, faceLike, HOLD_AT, mirrorCoach, pointsOf } from '../src/coach/watch/pose-compare.js';
+import { awayOf, coachPointsOf, evaluate, faceLike, FAINT, HOLD_AT, mirrorCoach, pointsOf } from '../src/coach/watch/pose-compare.js';
 import { bodyNow, evaluatePose, facesSideways } from '../src/coach/watch/pose-evaluation.js';
 import { createFacing } from '../src/coach/watch/seen.js';
 
 const see = await lessonCamera(), readings = JSON.parse(readFileSync(new URL('./fixtures/pose-readings.json', import.meta.url), 'utf8'));
-function judged({ lesson, t, image, world }) {
-  const side = Boolean(ALL_LESSONS[lesson].side), aspect = side ? 960 / 640 : 480 / 640, { frame, coach } = see(lesson, { t });
+function judged({ lesson, t, image, world, aspect: upright = null }) { // aspect: a floor lesson with the phone upright
+  const side = Boolean(ALL_LESSONS[lesson].side), aspect = upright ?? (side ? 960 / 640 : 480 / 640), { frame, coach } = see(lesson, { t });
   const points = Array.from({ length: 33 }, (_, i) => (image[i] ? { x: image[i][0], y: image[i][1], z: image[i][2], visibility: image[i][3], presence: .99 } : { x: .5, y: .5, z: 0, visibility: 0 }));
   const data = { landmarks: [points], worldLandmarks: [points.map((p, i) => ({ x: world[i]?.[0] ?? 0, y: world[i]?.[1] ?? 0, z: world[i]?.[2] ?? 0, visibility: p.visibility, presence: .99 }))], brightness: 100, capturedAt: 1000 };
   const person = Object.fromEntries(Object.entries(pointsOf(points)).map(([k, [x, y]]) => [k, [x * aspect, y]])), hers = side ? faceLike(coachPointsOf(coach, true), person) : mirrorCoach(coachPointsOf(coach));
-  const compared = evaluate(person, hers, bodyNow(data, frame, { aspect }), null, side, awayOf(coach, side)), e = evaluatePose(data, frame, { now: 1001, playing: true, aspect, compared });
+  const faint = side ? Object.fromEntries(Object.entries(pointsOf(points, FAINT)).map(([k, [x, y]]) => [k, [x * aspect, y]])) : null;
+  const compared = evaluate(person, hers, bodyNow(data, frame, { aspect }), null, side, awayOf(coach, side), false, null, {}, faint), e = evaluatePose(data, frame, { now: 1001, playing: true, aspect, compared });
   return { said: e.hints[0]?.say ?? null, status: e.status, score: compared.score, message: e.message };
 }
 // name → what she says; every other one is right.
@@ -25,6 +26,7 @@ const MISTAKES = { star: { 'feet 0': /雙腳再打開一點/ }, 'reach-behind': 
   'y1-morning-sun': { 'bent 45': /手肘伸直一點/, 'bent 70': /手肘伸直一點/ },
   lunge: { 'other foot': /換[左右]腳在前/, '1/4': /前腳再往前跨/ }, 'y1-warrior-1': { 'other foot': /換[左右]腳在前/, 'no step': /前腳再往前跨/ },
   'y1-warrior-2': { 'other foot': /換[左右]膝彎/ }, 'y1-tree': { 'other foot': /換[左右]腳抬起來/, 'foot down': /^[左右]腳抬起來/ },
+  'y1-cat-cow': { 'bent arms': /手肘伸直一點/ },
   'y1-child': { 'hips 35': /臀部往後坐一點/, 'hips 45': /臀部往後坐一點/, 'hips 60': /臀部往後坐一點/ } };
 // Never held: the pose is not there.
 const NOT_HELD = new Set(['feet 0', 'other foot', 'no step', 'foot down', 'hips 45', 'hips 60']);
@@ -41,10 +43,11 @@ test('issue 2737: 樹式 with the lifted foot hidden against the thigh has a sco
   for (const r of mine) { const j = judged(r); assert.equal(j.status, 'matched', `${r.from} ${r.lesson}: ${j.said ?? j.message}`); }
   const hidden = mine.filter(r => r.lesson === 'y1-tree' && Math.min(r.image[27][3], r.image[28][3]) < .3); assert.ok(hidden.length >= 2);
   for (const r of hidden) { const foot = r.image[27][3] < r.image[28][3] ? 27 : 28, out = { ...r, image: { ...r.image, [foot]: [r.image[foot][0], 1.02, 0, r.image[foot][3]] } }; assert.notEqual(judged(out).status, 'matched', r.from); }
-  for (const r of mine.filter(x => x.lesson === 'y1-cat-cow')) { // the elbow pushed out: 20 degrees more bent than she reads
-    const [s, e, w] = [12, 14, 16].map(i => [r.image[i][0] * 1.5, r.image[i][1]]), at = p => { const a = [s[0] - p[0], s[1] - p[1]], b = [w[0] - p[0], w[1] - p[1]]; return Math.acos((a[0] * b[0] + a[1] * b[1]) / Math.hypot(...a) / Math.hypot(...b)) * 180 / Math.PI; };
-    const mid = [(s[0] + w[0]) / 2, (s[1] + w[1]) / 2], from = at(e); let k = 1, p = e; while (at(p) > from - 20) { k += .02; p = [mid[0] + (e[0] - mid[0]) * k, mid[1] + (e[1] - mid[1]) * k]; }
-    const j = judged({ ...r, image: { ...r.image, 14: [p[0] / 1.5, p[1], r.image[14][2], r.image[14][3]] } }); assert.match(j.said ?? '', /手肘伸直/, `${r.from}: ${at(p)}`);
+  for (const r of mine.filter(x => x.lesson === 'y1-cat-cow')) { // both elbows pushed out, 20 degrees more bent than the near one reads: one alone is how a straight arm is misread (issue 2798)
+    const arm = [12, 14, 16], place = i => [r.image[i][0] * 1.5, r.image[i][1]], bend = (s, p, w) => { const a = [s[0] - p[0], s[1] - p[1]], b = [w[0] - p[0], w[1] - p[1]]; return Math.acos((a[0] * b[0] + a[1] * b[1]) / Math.hypot(...a) / Math.hypot(...b)) * 180 / Math.PI; };
+    const to = bend(...arm.map(place)) - 20, out = {};
+    for (const [a, b, c] of [arm, [11, 13, 15]]) { const [s, e, w] = [a, b, c].map(place), mid = [(s[0] + w[0]) / 2, (s[1] + w[1]) / 2]; let k = 1, p = e; while (bend(s, p, w) > to) { k += .02; p = [mid[0] + (e[0] - mid[0]) * k, mid[1] + (e[1] - mid[1]) * k]; } out[b] = [p[0] / 1.5, p[1], r.image[b][2], r.image[b][3]]; }
+    const j = judged({ ...r, image: { ...r.image, ...out } }); assert.match(j.said ?? '', /手肘伸直/, `${r.from}: ${to}`);
   }
 });
 test('issue 2737: 扭轉 from a phone a little to the side: an elbow half hidden by her turned trunk is no reason for no score, no arm is compared there; a knee not seen is', () => {
@@ -63,6 +66,10 @@ test('issue 2150: in a twist the chest turned with both hands round to that side
   const at = (nose, tilt, hands) => { const p = Array.from({ length: 33 }, () => ({ x: .5, y: .5, z: 0, visibility: .99 })); p[0] = { ...p[0], x: .5 + nose, y: .2 }; p[11] = { ...p[11], x: .6, y: .3, z: tilt }; p[12] = { ...p[12], x: .4, y: .3, z: -tilt }; [15, 16].forEach((i, k) => { p[i] = { ...p[i], x: .5 + hands[k], y: .3 }; }); return p; };
   const twist = (way, ...a) => bodyMetrics(null, { points: at(...a), target: { twist: way, knee: null, fold: null } }).twist;
   for (const way of [1, -1]) { assert.ok(way * twist(46 * way, 0, .07 * way, [.35 * way, .1 * way]) > 23, 'hands round'); assert.ok(way * twist(46 * way, 0, .07 * way, [.15, -.15]) < 1, 'a hand on each side'); assert.ok(way * twist(46 * way, 0, 0, [.3 * way, .3 * way]) < 1, 'hands alone are no turn'); }
+});
+test('issue 2798: 貓式 with straight arms is right with the head to either side, though the near shoulder is read at the chin; both elbows bent are told', () => {
+  const mine = readings.filter(r => r.from.startsWith('2798')); assert.equal(mine.length, 5);
+  for (const r of mine) { const j = judged(r); if (r.name === 'copy') assert.equal(j.status, 'matched', `${r.from}: ${j.said ?? j.message}`); else assert.match(j.said ?? '', /手肘伸直一點/, r.from); }
 });
 // 阿中's build, read by the pose model: broader shoulders, and longer legs, than Luna's.
 test('issue 2150: a broad person is right too: 戰士一式 with the phone 12 degrees aside, level arms from a low phone, 戰士二式 from where standing was near enough', () => {
