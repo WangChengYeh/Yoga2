@@ -60,7 +60,7 @@ public final class OwnRelayTest {
         Path kept = folder.toPath().resolve("own-test.key"); is(Files.readString(kept).equals("http://" + at + " " + KEY), Files.readString(kept)); is(!new File(folder, "cloud.way").exists(), "a test's choice is not kept"); link.back();
         CloudLink again = new CloudLink(folder, "", "127.0.0.1:1", page); again.front(); again.ask("cloud-way", "own", 1); is(CloudLinkTest.look(again).getBoolean("paired"), "the next time"); again.ask("cloud-on", RemoteGuard.AGREED, 1); is(next(got, "again").equals("line " + KEY), "again"); CloudLinkTest.until(again, "up", true);
         // Deleted: the address and the key.
-        again.ask("cloud-forget", null, 1); now = CloudLinkTest.look(again); is(!now.getBoolean("on") && !now.getBoolean("paired") && !kept.toFile().exists(), now); again.ask("cloud-on", RemoteGuard.AGREED, 1); Thread.sleep(150); is(got.isEmpty(), "called without a key: " + got);
+        CloudLink.second = 100; again.ask("cloud-forget", null, 1); now = CloudLinkTest.until(again, "paired", false); is(now.getString("problem").startsWith("這支手機忘掉了") && !kept.toFile().exists(), now); /* this computer does not answer: the phone lets go and says where the rest is (#2898) */ again.ask("cloud-on", RemoteGuard.AGREED, 1); Thread.sleep(150); is(got.isEmpty(), "called without a key: " + got);
         System.out.println("ok"); System.exit(0);
     }
 }
