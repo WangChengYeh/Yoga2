@@ -84,6 +84,10 @@ test('issue 2822: 戰士一式 before a phone 20 cm up is a step, though both fe
   const at = from => judged(readings.find(r => r.from === from));
   assert.equal(at('low phone copy').status, 'matched'); assert.match(at('aside phone other foot').said ?? '', /前腳再往前跨/);
 });
+test('issue 2150: with the phone on the floor a right 戰士一式 is a step and sitting on a chair is none; a forward bend with the feet cut off is asked to step back, not to bend more, and is not held', () => {
+  const at = from => judged(readings.find(r => r.from === from)); assert.equal(at('floor phone copy').status, 'matched'); assert.ok(at('floor phone copy').score >= HOLD_AT); assert.ok(at('floor phone sitting').score < HOLD_AT);
+  for (const r of JSON.parse(readFileSync(new URL('./fixtures/fold-feet-cut-off.json', import.meta.url), 'utf8'))) { const j = judged(r); assert.equal(j.status, 'unknown', `${r.lesson} ${j.said}`); assert.match(j.message, /看不到.*雙腳：往後退一步/); }
+});
 // Two readings of Luna in 戰士二式, the phone straight ahead at 1 m: on the way in, and with the head turned to the front hand, which the model takes for a back.
 test('issue 2150: 戰士二式 with the face to the side: read as somebody seen from behind, it is still the person who faced the phone; a back seen from the start is told', () => {
   const [before, read] = JSON.parse(readFileSync(new URL('./fixtures/warrior-2-seen-from-behind.json', import.meta.url), 'utf8')), aspect = 480 / 640, lesson = 'y1-warrior-2';

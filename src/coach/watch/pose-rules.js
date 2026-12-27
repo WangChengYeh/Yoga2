@@ -1,6 +1,6 @@
 import { ALL_LESSONS, motionAt } from '../lesson/course.js?v=0.20.122';
 import { framingHint, edgeHint, atEdge } from './framing-hint.js?v=0.20.122';
-import { usableJoint, seenHidden, inPicture } from './seen.js?v=0.20.122';
+import { usableJoint, seenHidden, inPicture, cutOff } from './seen.js?v=0.20.122';
 // Conservative, image-space observations only. These are prototype thresholds,
 // not a clinical assessment or a verdict that a yoga pose is safe/correct.
 export const REQUIRED_POINTS = [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28, 31, 32];
@@ -69,7 +69,7 @@ export function observePose(poses, frame, { playing = false, practising = playin
   if (!required.every((index) => visible(points?.[index]))) {
     // A joint the model places outside the picture is not seen (seen.js); the body is cut off there, so 'cropped'.
     const outside = required.some((index) => { const p = points?.[index]; return p && !visible(p) && Number.isFinite(p.visibility) && p.visibility >= .65 && (p.x < 0 || p.x > 1 || p.y < 0 || p.y > 1); });
-    const hint = framingHint(points, required, visible, side);
+    const hint = framingHint(folded ? points.map(p => (back.has(p) && p && cutOff(p) ? { ...p, y: 1 } : p)) : points, required, visible, side);
     // Going down into a forward bend, or up from it, her own arms hide the legs for a moment: no word about the light over 「慢慢起身」. In the hold it is said.
     if (!side && practising && !frame.complete && hint.step === 'light' && feedbackWindow(frame).endsWith('transition') && required.every(index => index >= 25 || visible(points?.[index]))) return result('transition', '目前是動作銜接，先跟著教練，停留時再觀察。');
     return { ...result(outside ? 'cropped' : 'uncertain', hint.message, 'setup'), step: hint.step, parts: hint.parts };
