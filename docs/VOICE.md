@@ -191,5 +191,6 @@ iPhone 和 Mac 辨識停掉時，App 告訴網頁原因（`SpeechBridge.swift` �
 - **回報問題**之後只認「yes」「no」「stop」和喊痛，其他都是要回報的那一行，照原句。
 - **回音**：英文比字詞，不比字母（任何兩句英文的字母都差不多）；人說的短口令算人的，除非是她剛剛教人說的。
 - **畫面**上「你說」寫人真的說的英文，AI 收到的也是。
+- **AI 用英文回答**：選 English 時，給 AI 的話整段是英文（背景、感知資料、課程、範例），不是「請用英文回答」加在中文後面，小模型才不會中英混著說。口令和動作請它回英文代號（`slower`、`walk forward 120`、`none`），app 再換成自己的句子。中文版的提示一個字都沒改。新寫給 AI 的中文，旁邊要有 `english() ?` 的那一份；測試 `tests/english-ai.test.js` 看每一個動作、四種大小的模型，裡面不能有中文。
 
 加一種說法：寫在 `hear.js` 的 `COMMANDS`（或 `MOVES`、`PLACES`、`POSES`），並在 `tests/english-voice.test.js` 加一句。英文裡教人說的每一句（「Say “back to map”」），測試會真的拿去聽。

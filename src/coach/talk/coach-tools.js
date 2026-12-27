@@ -6,6 +6,7 @@
 // Directions: forward / backward / left / right are the coach's own (the coach faces the camera
 // at first, so the coach's left is the screen's right); north / south / east / west are the map's
 // (east, the sea, is into the screen at first; signs show them).
+import { english } from '../../devices/language/index.js?v=0.20.124';
 import { coachBackground } from './coach-background.js?v=0.20.124';
 
 export const LIMITS = Object.freeze({ distanceCm: [10, 2000], degrees: [5, 1080], times: [1, 10], seconds: [2, 30] });
@@ -105,7 +106,15 @@ const TOOL_SHOTS = [
   ['轉一圈然後跳三下', 'turn right 360; jump 3'], ['跳一段舞給我看', 'dance happy 10'], ['回來墊子這邊', 'back_to_mat'], ['好了我們繼續上課吧', 'back_to_practice'], ['三振！', 'dance strikeout 8'], ['全壘打了', 'dance homerun 10'],
   ['轉過來看著我', `face ${TO_PERSON}`], ['靠我近一點', 'camera closer'], ['鏡頭退後一些', 'camera farther'], ['俯瞰街景', 'camera overview'], ['我想玩第二關', 'go_level 2'], ['帶我去下一關', 'next_level'], ['不玩這關了回地圖', 'back_to_map'], ['你今天好嗎', '無'], ['手要舉多高', '無'],
 ];
+const HELP_EN = ['walk direction centimetres: direction is forward backward left right north south east west', 'turn left|right degrees: turn on the spot (half a turn 180, a full turn 360)', 'face north|south|east|west: turn to face that way', 'jump times', 'dance happy|arms|spin|strikeout|hit|homerun seconds (strikeout, hit, homerun: baseball cheer dances)', 'camera closer|farther|front|side|back|overview: nearer, further, the coach from the front, side or back, or the whole town from above',
+  'back_to_mat: back to the yoga mat', 'back_to_practice: rested enough, back to yoga, back to the studio', 'take_taxi west|hill|east: ride the taxi (west North stop, hill Hilltop stop, east South stop; leave it out if no stop was named); leave_taxi: get out of the taxi', 'stop: stop and stand', 'go_level number: go to that level; next_level: the next level; back_to_map: back to the level map'];
+const SHOTS_EN = [['take two steps forward', 'walk forward 120'], ['turn left ninety degrees', 'turn left 90'], ['go three metres to the east', 'walk east 300'], ['spin around and then jump three times', 'turn right 360; jump 3'], ['show me a dance', 'dance happy 10'], ['come back to the mat', 'back_to_mat'], ['okay, let’s get back to class', 'back_to_practice'], ['strikeout!', 'dance strikeout 8'], ['it’s a home run', 'dance homerun 10'],
+  ['turn round and look at me', `face ${TO_PERSON}`], ['come a bit closer to me', 'camera closer'], ['move the camera back a little', 'camera farther'], ['show me the town from above', 'camera overview'], ['I want to play level two', 'go_level 2'], ['take me to the next level', 'next_level'], ['I’m done with this level, back to the map', 'back_to_map'], ['how are you today', 'none'], ['how high should my arms go', 'none']];
 export function toolMessages(text) {
+  if (english()) return [
+    { role: 'system', content: `${coachBackground()}\nIt is break time, for some fun. You move the 3D coach about on a map. Turn what the person says into commands, one step a line, at most ${MAX_STEPS} steps, separated by semicolons; a step is about 60 cm, a metre 100 cm. The person watches the coach from the ${TO_PERSON}: look at me, face me = face ${TO_PERSON}; turn your back to me = face ${FROM_PERSON}; come to me = walk ${TO_PERSON}; go away from me = walk ${FROM_PERSON}. The coach's left hand side = left, right hand side = right (not east or west). If the coach is not asked to move or do something, output “none”. Output only commands or “none”.\nCommands:\n${HELP_EN.join('\n')}` },
+    ...SHOTS_EN.flatMap(([said, answer]) => [{ role: 'user', content: said }, { role: 'assistant', content: answer }]), { role: 'user', content: String(text).slice(0, 200) },
+  ];
   return [
     { role: 'system', content: `${coachBackground()}\n現在是中場休息時間，給個娛樂。你控制 3D 教練在地圖上走動。把使用者的話換成指令，每行一個步驟，最多 ${MAX_STEPS} 步，用分號隔開；一步約 60 公分，一公尺 100 公分。使用者在${SAY_DIR[TO_PERSON].slice(1)}邊看著教練：面對我、看我這邊＝face ${TO_PERSON}，背對我＝face ${FROM_PERSON}，朝我走過來、過來我這邊＝walk ${TO_PERSON}，離我遠一點＝walk ${FROM_PERSON}。教練的左手邊＝left，右手邊＝right（不是東西）。不是要教練移動或做動作就輸出「無」。只輸出指令或「無」。\n指令：\n${LINE_HELP.join('\n')}` },
     ...TOOL_SHOTS.flatMap(([said, answer]) => [{ role: 'user', content: said }, { role: 'assistant', content: answer }]),
@@ -115,7 +124,7 @@ export function toolMessages(text) {
 // The model's answer → checked steps ([] for 無 or anything unclear).
 export function parseToolLines(output) {
   const steps = [];
-  for (const part of String(output || '').replace(/[`「」"]/g, '').split(/[;；\n]/)) {
+  for (const part of String(output || '').replace(/[`「」“”"]/g, '').split(/[;；\n]/)) {
     const words = part.trim().toLowerCase().split(/[\s,，:：]+/).filter(Boolean);
     if (!words.length) continue;
     const [name, ...rest] = words, nums = rest.filter(w => /^-?\d+(\.\d+)?$/.test(w)).map(Number), word = rest.find(w => !/^-?\d/.test(w));

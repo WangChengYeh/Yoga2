@@ -4,7 +4,7 @@
 // off changes from one reading to the next, and one reading in which a wrist or a foot is not seen says nothing about
 // the pose. It stops when the pose is right, the hold is over, the lesson pauses, the person walks out of the picture or speaks, and for a warning (what can hurt, coach/watch/pose-body.js), which goes before it.
 import { speechMs, SPEECH_SETTLE_MS } from '../../devices/sound-out/speaker.js?v=0.20.124';
-import { tr } from '../../devices/language/index.js?v=0.20.124';
+import { english, tr } from '../../devices/language/index.js?v=0.20.124';
 export function hintSpeechPreferences(getStorage=()=>window.localStorage){
  // 7 s: 骨架對齊比對's own pace, the default (issue 1445, the person: 「7秒就7秒，不能擴充嗎？」); the others stay to choose.
  let storage,value={intervalMs:7000,cooldownMs:20000};
@@ -14,6 +14,7 @@ export function hintSpeechPreferences(getStorage=()=>window.localStorage){
 }
 export function validHintExplanation(text){
  const s=String(text||'').trim();
+ if(english())return s.length<8||s.length>150||/[\n{}<>`0-9]|\b(?:diagnos|treat|pain|hurt|injur|perfect|correct pose|well done|squat|kneel|jump|lie down|twist|hold your breath|left|right|raise|lift|lower your|switch|step back|lean back)/i.test(s)?null:s;
  if(s.length<4||s.length>64||/[\n{}<>`0-9]|診斷|治療|疼痛|姿勢正確|你做得|下蹲|跪下|跳躍|後仰|躺下|扭轉|屏息|憋住|換邊|左|右|上舉|放下|往後|向後/.test(s))return null;
  return s;
 }
