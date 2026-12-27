@@ -1,0 +1,100 @@
+# Luna 臉部分析與 GLB 校正
+
+以 [AI 正面照](strict/glb/Luna-AI.png) 作為這次造型的目標。原始 Luna → 三庭五眼與 1.618 實驗版 → AI 對照版 V1 → 畫面左眼及鼻部微調 V2。這條實驗流程不替換 App 內的模型，正式換模另依 [GLB_CHANGE](../../../docs/GLB_CHANGE.md) 驗收。
+
+[五官疊圖](strict/glb/ai-fit/v2/Luna-v2-features.png) · [深度圖](strict/glb/ai-fit/v2/depth-map.png) · [剖面曲線](strict/glb/ai-fit/v2/depth-cuts.png) · [五官數據與點號](strict/glb/ai-fit/v2/features.json) · [深度與轉角](strict/glb/ai-fit/v2/asaro.json)
+
+## 先看結果
+
+| 與同一張 AI 照比 | V1 IoU | V2 IoU | V2 平均邊界距離，臉寬 400 px |
+|---|---:|---:|---:|
+| 畫面左眼 | 94.85% | 98.50% | 0.131 px |
+| 畫面右眼 | 97.14% | 97.37% | 0.241 px |
+| 鼻部 | 94.73% | 97.95% | 0.370 px |
+| 外唇 | 96.89% | 98.56% | 0.286 px |
+
+左眼、鼻部都未達這次指定的 99%。只在同一張調參照片上量測，不能外推到其他角度或表情。重新渲染和偵測會導致微小差異，尤其眼睛面積小。口唇等其他部位的分數也會隨全臉定位改變。
+
+![正面五官重疊率](strict/glb/ai-fit/v2/Luna-v2-features.png)
+
+## 深度怎麼看
+
+[face_depth.py](../face_depth.py) 用閉嘴表情，移除頭髮干擾，以 Z-buffer 每 0.5 mm 取最近表面，每 5 mm 畫等深線。眼、鼻底、上唇、嘴巴沿用原始 Luna 的固定世界高度，改模後要檢查切線是否仍通過目標部位。曲線在離中線左右 30 mm 處取平均歸零，便於看形狀。
+
+| 固定切面 | 量法，左右平均 | MediaPipe 網格 | V1 | V2 | V2 減網格 |
+|---|---|---:|---:|---:|---:|
+| 1502 mm | 眼頭相對眼球前方的凹深 | 1.2 | 0.6 | 0.6 | −0.6 |
+| 1465 mm | 鼻底高度，臉頰由 30 到 50 mm 後退量 | 9.4 | 11.8 | 11.8 | +2.4 |
+| 1450 mm | 上唇高度，同上 | 12.3 | 11.9 | 11.9 | −0.4 |
+| 1433 mm | 嘴巴高度，同上 | 14.4 | 11.8 | 11.8 | −2.6 |
+
+單位 mm。[原始輸出](strict/glb/ai-fit/v2/depth.json) 中的「一般人臉」是依眼距縮放的 468 點 canonical_face_model.obj。它沒有提供族群常模或及格區間。專案第 5 步第 9 項要求看圖和記錄數值，沒有規定達標數字。鼻底列量的是臉頰，不能用它推算鼻尖要移幾毫米。
+
+![四條深度曲線](strict/glb/ai-fit/v2/depth-cuts.png)
+
+兩版橘綠曲線大致重合，表格四捨五入至 0.1 mm 後相同。另用 depth_compare.py 在未歸零的同一網格比較，左眼區與鼻區平均絕對深度差分別為 0.069、0.207 mm。V2 只移 xy，固定位置取樣時碰到的表面仍可改變。這是兩版差值，單張 AI 照無法給出深度真值。
+
+**建議** 保留眼頭與鼻尖。先確認切面高度，在相同鏡頭、嘴形與側光下檢查兩邊 45° 和側面。若視覺上也認為鼻底高度臉頰過陡、嘴角旁過平，再分區試調並重跑正面疊圖。不能把兩個差值直接套給頂點。
+
+## 方法與標準
+
+| 方法 | 觀察內容和基準 | 實作 |
+|---|---|---|
+| 三庭 | 髮際、眉部平均、鼻底 2、下巴 152 垂直分段，各約 1/3。髮際為估計，缺值時不算 | extract.py、measure.py |
+| 五眼 | 眼瞼交會處，不計眼線。兩眼寬取平均，五段各約一眼。人工圖用耳廓估位，自動版用 234、454 臉頰點及 33、133、362、263 眼角，兩套外段不可混比 | trio.cjs、measure.py |
+| 黃金比例 | 髮際到下巴除以臉頰寬。實驗版 1.618，AI 約 1.553，後續以 AI 優先 | trio.cjs、front.json、Luna-AI.json |
+| Loomis | 頭球、側切面、中軸與眉鼻頦定位。正面構圖近似，靠人工檢視 | loomis.cjs |
+| Asaro | 每條剖面左右各取距中線 20、35、50 mm 的深度 a、b、c，算 atan2(b−c,15) 減 atan2(a−b,15)。比較同側轉折角，沒有規定角度 | depth_compare.py、measure.py |
+| Reilly | 顴頰、眼眶、口鼻與下顎節奏線看連續性。另以 21 點顎線插值至 101 點看弧長與轉角 P90，無統一分數 | reilly.cjs、measure.py |
+| 嘴巴與表面 | 嘴寬相對臉寬及鼻寬、唇縫在下庭的位置、上下唇厚比。固定閉嘴狀態再比 AI | mouth.py、mouth.cjs |
+| 下顎 | 眼線下 50 標準像素起比較封閉區域。1.618 版 96.00%，V1 99.72%，只涵蓋下臉 | overlap.py、overlap.cjs、contour.cjs |
+| 五官 | 左右各 16 點眼裂、30 點鼻部代理區、20 點外唇。綠實線為模型，紅虛線為 AI，無法量虹膜與鼻尖前突 | analyze.py、v2/features.py、v2/features.cjs |
+
+各圖獨立以臉頰中點 x、四眼角平均 y 對齊，臉頰寬等比縮至 400 px。五官不另移動。IoU = 100 × 交集面積 / 聯集面積。雙眼合計採交集總和除以聯集總和。沿兩邊輪廓各等距取 3000 點，量到對方邊界的最短距離，合併算均值與 P95。僅限正面，未做透視還原。
+
+## 重跑
+
+在 Yoga2 根目錄使用 Python 3.14、uv、Node 22 及 Chrome。模型來源 SHA-256 以 glb.json 為準。若正式版已更新，請使用本文件加入時的 Git 版本在獨立工作區執行。不要略過來源檢查。
+
+```sh
+set -e
+L=tools/coach-glb/face-lab
+G=$L/strict/glb
+F=$G/ai-fit
+V=$F/v2
+export PYTHONPATH=tools/coach-glb
+uv venv --python 3.14 .venv-face
+. .venv-face/bin/activate
+uv pip install -r "$L/requirements.txt"
+npm ci
+npm run build
+run=$(mktemp -d)
+python "$L/analyze.py" --out "$run/overlay"
+python "$L/extract.py"
+python "$L/measure.py" --hairline 530
+python "$L/compare_face.py" --ai-hairline 229 --glb-hairline 530
+python "$G/build.py"
+python "$F/build.py"
+python "$V/build.py"
+node "$L/render.cjs" "$V/Luna-AI-match-v2.glb" "$run/views"
+python "$L/analyze.py" --fit "$run/views/front.png" --out "$run/fresh"
+python tools/coach-glb/face_depth.py "$V/Luna-AI-match-v2.glb" --before "$F/Luna-AI-match.glb" --out "$run/depth"
+python "$L/depth_compare.py"
+echo "$run"
+```
+
+- 開啟 fresh/Luna-v2-features.html 可切換底圖與輪廓。換資料用 --ref、--before、--fit 指定三張單人正面 PNG，--out 必須是新目錄。inputs.json 記錄姿態與影像雜湊。
+- 五視圖是早期測試，與最終 AI 基準照分開。comparison.json 僅正面通過，兩斜面需複核，側面未檢出。compare_face.py 檢查左右方向、歪頭、俯仰與偏航差。不可將提示詞的角度當實測。
+- 以下使用保存的點位與人工標記重畫歷史比較。第一組為原始、1.618、AI，第二組為 1.618、V1、AI。各階段的 before 與 fit 意義不同。
+
+```sh
+(cd "$G" && node trio.cjs && node loomis.cjs)
+(cd "$F" && python features.py && python mouth.py && python overlap.py && node features.cjs && node compare.cjs && node reilly.cjs && node contour.cjs && node mouth.cjs && node overlap.cjs)
+(cd "$V" && python features.py && node features.cjs)
+```
+
+V2 用 best.npy 的 13 組 xy 位移、固定外圈與平滑徑向基底函數調整局部，更新法線與表情位移。檢查骨架、材質、UV、權重、索引及 z。重建結果 SHA-256 為 6bd819f0ae3d976b9e45cfaad4af602fac1f11c2b3d2197164a33638a898656a。三份衍生 GLB 均由程式產生，不進正式資產目錄。
+
+選用 `python "$V/refine.py" "$run/search" --steps 1` 從現有參數估計局部導數，嘗試降低左眼、鼻部誤差並限制右眼、唇部退步。每次重新載入 GLB，速度較慢。輸出 best.glb 與 best.png，trial.glb 為最後嘗試。用 analyze.py 再驗證 best.png。此搜尋沒有保證達到 99%。
+
+延伸閱讀包括[臉部分段](https://cosmoderma.org/canons-of-ideal-facial-dimensions-and-facial-beauty/)、[Loomis](https://www.proko.com/course-lesson/how-to-draw-the-head-front-view)及 [Reilly](https://finearttutorials.com/guide/the-reilly-abstraction/)。轉角、取樣區、姿態閾值和 IoU 是本工具的工程定義。

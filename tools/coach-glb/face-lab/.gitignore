@@ -1,0 +1,6 @@
+*.glb
+*.svg
+*.html
+*.npz
+__pycache__/
+guides.png
