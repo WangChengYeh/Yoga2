@@ -120,8 +120,6 @@ const GROUPS = [
 const LOOKS = new Set(['how_to_play', 'get_state', 'is_speaking', 'get_speech', 'wait_for', 'list_lessons', 'list_levels', 'get_map', 'list_commands', 'screenshot', 'camera_picture', 'get_pose', 'get_talk', 'get_context', 'get_settings', 'get_performance', 'get_report', 'get_answer', 'get_my_things', 'get_course_pack', 'get_skeleton', 'describe_screen', 'get_coach_file']);
 const hints = name => Object.freeze({ readOnlyHint: LOOKS.has(name), destructiveHint: false, openWorldHint: false });
 export const REMOTE_GROUPS = Object.freeze(GROUPS.map(([name, tools]) => Object.freeze({ name, tools: Object.freeze(tools.map(([n, description, inputSchema]) => Object.freeze({ name: n, description, inputSchema, annotations: hints(n) }))) })));
-/** add_coach_file as the owner's own version has it: from an address too. A store app takes nothing from an address, and its list says nothing of it (issue 2654). */
-export const byAddressToo = tool => (tool.name !== 'add_coach_file' ? tool : { ...tool, description: `${tool.description}也可以改給 url：https 的檔案網址，App 自己去下載（那個網站要准許）。`, inputSchema: { ...tool.inputSchema, properties: { url: { type: 'string', maxLength: 2000 }, ...tool.inputSchema.properties } } });
 export const REMOTE_TOOLS = Object.freeze(REMOTE_GROUPS.flatMap(g => g.tools));
 const BEFORE = Object.freeze({ start_yoga: 'start_full_class', stop_yoga: 'stop_full_class' }) /* what one was called before (issue 2536): done as ever, not listed */, now = name => (Object.hasOwn(BEFORE, name) ? BEFORE[name] : name), TOOL = new Map(REMOTE_TOOLS.map(t => [t.name, t])), COACH = new Set([...COACH_TOOLS.map(t => t.name).filter(n => n !== 'camera'), 'again_level']), OF_LEVELS = new Set(LEVEL_TOOLS);
 
@@ -264,7 +262,7 @@ export function createRemoteCommands(app, { pause = ms => new Promise(done => se
     skip_show() { const said = show(parseShowPhrase('跳過').name); if (said) app.menu.close(); return said ? did(said) : no('現在沒有表演。'); },
   };
   const there = t => !(app.lacks?.() ?? []).includes(t.name); // what this app has no use for is not offered
-  const here = t => { const one = app.coachFile?.byAddress ? byAddressToo(t) : t, said = tr(one.description); return app.words || said !== one.description ? { ...one, description: words(said) } : one; };
+  const here = t => { const said = tr(t.description); return app.words || said !== t.description ? { ...t, description: words(said) } : t; };
   const commands = {
     list: () => REMOTE_TOOLS.filter(there).map(here), groups: () => REMOTE_GROUPS.map(g => ({ ...g, name: tr(g.name), tools: g.tools.filter(there).map(here) })).filter(g => g.tools.length),
     async call(name, args = {}) { return out(await commands.run(name, args), now(name), args); },

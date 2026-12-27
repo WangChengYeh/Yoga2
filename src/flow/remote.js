@@ -167,7 +167,7 @@ return please('麥克風', 'microphone_on');
     lesson: { dispatch, start: number => lessonPanel.start(number - 1, 'remote'), open: (course, number) => window.setTimeout(() => { window.location.href = `${courseURL(window.location.href, course)}&lesson=${number}`; }, SOON) },
     report: { fill: note => { if (!report) return { ok: false, why: '這裡沒有回報的欄位。' }; el(document, 'practice-settings').open = true; return report.fill(note); }, now: () => report?.written ?? null },
     menu: { open: () => { el(document, 'practice-settings').open = true; }, close: () => menu.close() },
-    screen, settings: createRemoteMenu(document), performance: measured, body, coachFile: createRemoteCoach({ byAddress: () => !web && Boolean(cloud?.test) /* only a test version downloads by address: a store's takes the file in parts (RULES 「自訂內容」) */ }), quiet: () => { voice()?.quiet(); voice()?.unquiet(); }, packs,
+    screen, settings: createRemoteMenu(document), performance: measured, body, coachFile: createRemoteCoach(), quiet: () => { voice()?.quiet(); voice()?.unquiet(); }, packs,
     cats: { list: () => kittens()?.list ?? [], go: number => Boolean(kittens()?.go(number, window.performance.now() / 1000)), leave: () => Boolean(kittens()?.leave(window.performance.now() / 1000)) },
     question, answer: number => { const q = levels()?.asks(); return q?.options[number - 1] ? levels().answer(q.options[number - 1].index) : false; },
     acted: () => { did = Date.now(); },
