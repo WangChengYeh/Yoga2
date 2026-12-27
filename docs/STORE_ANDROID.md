@@ -133,7 +133,7 @@ Yoga 3D City：一個身心靈放鬆的地方。一座在手機裡的 3D 小鎮�
 ・手機上的 AI 回答課程問題，不需要帳號。
 ・中文和 English 都可以選：在 ⋯ 選單最上面換，教練說的話、口令和 AI 一起換。
 
-隱私：相機畫面和 AI 對話在你的手機上處理，不上傳、不儲存。例外有兩個：下面你自己按的回報；還有「讓 AI 操作」，預設關著，你自己打開並同意後，相機畫面、你說的話和姿勢會給你連上的 AI。語音在支援的手機上辨識，不支援時用手機系統的語音服務。沒有帳號、沒有廣告、不追蹤。只有你自己按的兩個按鈕會把資料送給開發者的主機，再公開放到 GitHub：「回報問題」送除錯資料（相機開過的話，有最近約兩分鐘的身體關節位置，不是影像）、你寫的一行說明和一張 App 畫面；「回報這句」（按兩次）只送 AI 的那一句回答，你說的話不送。App 用到的 Google ML Kit 會自己把手機型號、App 版本、識別碼和使用統計送給 Google；Google 列出的項目裡沒有相機畫面和對話。
+隱私：相機畫面和 AI 對話在你的手機上處理，不上傳。例外有兩個：下面你自己按的回報；還有「讓 AI 操作」，預設關著，你自己打開並同意後，相機畫面、你說的話和姿勢會給你連上的 AI。語音在支援的手機上辨識，不支援時用手機系統的語音服務。沒有帳號、沒有廣告、不追蹤。只有你自己按的兩個按鈕會把資料送給開發者的主機，再公開放到 GitHub：「回報問題」送除錯資料（相機開過的話，有最近約兩分鐘的身體關節位置，不是影像）、你寫的一行說明和一張 App 畫面；「回報這句」（按兩次）只送 AI 的那一句回答，你說的話不送。App 用到的 Google ML Kit 會自己把手機型號、App 版本、識別碼和使用統計送給 Google；Google 列出的項目裡沒有相機畫面和對話。
 
 有系統內建 AI（Gemini Nano）的手機直接用；其他手機在 App 裡問過你才下載 AI 模型（依手機約 2.6 到 3.5 GB，建議用 Wi-Fi）；不下載也能練習。
 
@@ -159,7 +159,7 @@ Yoga 3D City: a place to unwind, body and mind. A 3D town on your phone, where a
 • An AI on your phone answers questions about the class. No account needed.
 • Choose English or 中文 at the top of the ⋯ menu. What the coach says, what you say and the AI all change with it.
 
-Privacy: the camera picture and your chat with the AI are handled on your phone, not uploaded and not stored. There are two exceptions: the reports below, which you send yourself; and “Let an AI operate the app”, which is off by default. Once you turn it on and agree, the camera picture, what you say and your poses go to the AI you connect. Speech is recognized on phones that support it; otherwise your phone’s own speech service is used. No account, no ads, no tracking. Only two buttons, which you tap yourself, send data to the developer’s server, which then makes it public on GitHub: “Report a problem” sends the debug data (if the camera was on, your body’s joint positions of about the last two minutes, not pictures), the line you wrote and one picture of the app; “Report this answer” (tapped twice) sends only that one answer of the AI, never what you said. Google ML Kit, which the app uses, sends the phone model, the app version, identifiers and usage statistics to Google by itself; the camera picture and the chat are not among what Google lists.
+Privacy: the camera picture and your chat with the AI are handled on your phone and not uploaded. There are two exceptions: the reports below, which you send yourself; and “Let an AI operate the app”, which is off by default. Once you turn it on and agree, the camera picture, what you say and your poses go to the AI you connect. Speech is recognized on phones that support it; otherwise your phone’s own speech service is used. No account, no ads, no tracking. Only two buttons, which you tap yourself, send data to the developer’s server, which then makes it public on GitHub: “Report a problem” sends the debug data (if the camera was on, your body’s joint positions of about the last two minutes, not pictures), the line you wrote and one picture of the app; “Report this answer” (tapped twice) sends only that one answer of the AI, never what you said. Google ML Kit, which the app uses, sends the phone model, the app version, identifiers and usage statistics to Google by itself; the camera picture and the chat are not among what Google lists.
 
 Phones with a built-in AI (Gemini Nano) use it. Others download a model only after the app has asked you (about 2.6 to 3.5 GB depending on the phone, Wi-Fi recommended). You can practice without it.
 
