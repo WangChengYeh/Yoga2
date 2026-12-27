@@ -174,7 +174,7 @@ Android 12 or later. This app gives general exercise information. It is not medi
 <zh-TW>
 第一次測試版。
 ・跟著 3D 教練練瑜伽，相機在手機上看你的姿勢。
-・逛 3D 小鎮的十四關，有十關有表演。
+・逛 3D 小鎮的十四關，其中十關有表演。
 ・用說的就能操作，手機上的 AI 回答課程問題。
 ・中文和 English 都可以選：⋯ 選單最上面。
 有問題請在 ⋯ 選單按「回報問題」。

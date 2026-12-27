@@ -130,7 +130,8 @@ export function drawInEnglish(win = globalThis.window) {
 
 // ——— The choice ———
 /** 'zh' or 'en': the page starts again in it (every word, the voice and the signs in the 3D town at once). */
-export function choose(language, win = globalThis.window) {
+/** The page starts again in that language; keep(address) → the address that takes the person back to where they are. */
+export function choose(language, win = globalThis.window, keep = href => href) {
   try { win.localStorage.setItem(KEY, language); } catch { /* a browser that keeps nothing: this visit only */ }
-  const url = new win.URL(win.location.href); url.searchParams.set('lang', language); win.location.replace(url.href);
+  const url = new win.URL(keep(win.location.href)); url.searchParams.set('lang', language); win.location.replace(url.href);
 }

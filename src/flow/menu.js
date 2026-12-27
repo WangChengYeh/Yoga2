@@ -10,12 +10,12 @@ import { onDocument } from '../devices/touch/index.js?v=0.20.129';
 /** 「隱私權政策」 (issue 2782): the page's own on the web; in an app the apps', as the page is written. */
 export const ownPolicy = (document, app) => { const link = document.querySelector?.('#credits a[href$="/privacy.html"]'); if (link && !app) link.href = link.href.replace('/privacy.html', '/privacy-web.html'); };
 /** 中文 or English: the page starts again in the other one. */
-export function setupLanguage(document, win = document.defaultView) {
+export function setupLanguage(document, win = document.defaultView, keep) {
   const box = el(document, 'language-choice'); if (!box?.querySelectorAll) return;
-  for (const way of box.querySelectorAll('input')) { way.checked = way.value === (english() ? 'en' : 'zh'); way.addEventListener('change', () => { if (way.checked) choose(way.value, win); }); }
+  for (const way of box.querySelectorAll('input')) { way.checked = way.value === (english() ? 'en' : 'zh'); way.addEventListener('change', () => { if (way.checked) choose(way.value, win, keep); }); }
 }
-export function setupMenu({ document, pause, levels = () => null, say = () => {}, letGo = () => {}, onRuntime = () => {}, onFailure = () => {} }) {
-  const menu = el(document, 'practice-settings'); let isOpen = false; setupLanguage(document);
+export function setupMenu({ document, pause, levels = () => null, say = () => {}, letGo = () => {}, onRuntime = () => {}, onFailure = () => {}, keep /* the address of the lesson she is in, for the page in the other language */ }) {
+  const menu = el(document, 'practice-settings'); let isOpen = false; setupLanguage(document, undefined, keep);
   const told = () => {
     if (Boolean(menu.open) === isOpen) return; // toggle events can come late, after it changed back
     isOpen = Boolean(menu.open);
