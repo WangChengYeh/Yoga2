@@ -1,3 +1,4 @@
+import { sourceText } from '../../devices/language/index.js?v=0.20.123';
 import { frontOf } from '../../devices/display/front.js?v=0.20.123';
 import { CALL_WAITS } from '../../devices/platform/sound-session.js?v=0.20.123';
 import { coachIs } from '../model/coaches.js?v=0.20.123';
@@ -443,7 +444,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
      *  休息一下」 with 「這一節做完了…」 said in the same moment (the sound check on the phone, 2026-12-14). */
     sayAfter(text){lines.say(text,{keep:12000});},
     /** Something the person should know now (the phone is too hot): on the line under her at once, also with her voice off; said when it is its turn. → drop() */
-    notice(text){if(!text)return;$('voice-reply').textContent=text;answers++;const line=lines.say(text,{keep:30000});return {/** No longer true: not said any more, and not shown. */drop(){line.drop();if($('voice-reply').textContent===text)$('voice-reply').textContent='';}};},
+    notice(text){if(!text)return;$('voice-reply').textContent=text;answers++;const line=lines.say(text,{keep:30000});return {/** No longer true: not said any more, and not shown. */drop(){line.drop();if(sourceText($('voice-reply'))===text)$('voice-reply').textContent='';}};},
     refreshHints(){hintSpeech.tick();},
     setResponseDeadline:ms=>ai.setResponseDeadline?.(ms),
     // Any tap: a line that could not play (iPhone drops speech outside a tap) plays now, inside the tap.
@@ -482,7 +483,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
     holdLines(){lines.hold();},
     goLines(){lines.go();},
     /** Whom her lines were for is gone (a show left, skipped or over): nothing of them is said any more, nor stays on the hint line. An answer goes on. */
-    linesOver(){showQuiet=false;lines.clear({stop:true});if(lineSaid&&$('voice-reply').textContent===lineSaid)$('voice-reply').textContent='';lineSaid='';},
+    linesOver(){showQuiet=false;lines.clear({stop:true});if(lineSaid&&sourceText($('voice-reply'))===lineSaid)$('voice-reply').textContent='';lineSaid='';},
     get hushed(){return hushed;},
     // A show begins: her lesson talk (cues, hints, a greeting) stops; she keeps listening (rule 1) and can still be told things.
     quiet(){showQuiet=false;lines.clear();cancelWelcome();narrator.suspend();hintSpeech?.stop();session.cancelSpeech();},

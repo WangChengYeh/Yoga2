@@ -10,13 +10,14 @@
 //               choices  what is asked in a show that asks, how full the meters are, and the choices as buttons. It opens
 //                        upwards out of the bar while a choice is waited for, and is gone while she acts
 //               hint     the lesson's hint line and its numbers (hint.js draws it 4 times a second)
+import { sourceText } from '../language/index.js?v=0.20.123';
 import { el } from '../display/dom.js?v=0.20.123';
 
 const text = (document, id) => {
   const node = () => el(document, id);
   return {
     /** Shows the text; writes only when it changed. */
-    set(value) { const n = node(); if (!n) return; const t = String(value || ''); if (n.textContent !== t) n.textContent = t; return t; },
+    set(value) { const n = node(); if (!n) return; const t = String(value || ''); if (sourceText(n) !== t) n.textContent = t; return t; },
     get value() { return node()?.textContent || ''; },
     node,
   };
@@ -40,7 +41,7 @@ export function createBars(document) {
     for (const [id, v] of [['pose-digit-frame', last.inFrame], ['pose-digit-match', last.match]]) {
       const n = el(document, id); if (!n) continue;
       const t = last.wrong ? 'X' : v === null || v === undefined ? '–' : String(v);
-      if (n.textContent !== t) n.textContent = t;
+      if (sourceText(n) !== t) n.textContent = t;
       n.dataset.level = last.wrong ? 'wrong' : LEVEL(v);
     }
     const says = last.wrong ? '姿勢不對，沒有分數' : '在鏡頭與像教練的分數，0 到 9'; if (box.getAttribute?.('aria-label') !== says) box.setAttribute?.('aria-label', says);

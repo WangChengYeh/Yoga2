@@ -2,6 +2,7 @@
 // list, the 課程 button of the bottom bar with every course, play / pause / restart / seek / speed, and the time and
 // cue of the moment. It draws and passes presses on as actions; the playback itself is course.js (rules) and app.js
 // (the one dispatch).
+import { sourceText } from '../../devices/language/index.js?v=0.20.123';
 import { COURSES, LESSONS, COURSE, ALL_LESSONS, courseOf, menuCourses, COURSE_DURATION, courseFrame, lessonStart, formatTime } from './course.js?v=0.20.123';
 import { el, all, spans } from '../../devices/display/dom.js?v=0.20.123';
 import { onDocument } from '../../devices/touch/index.js?v=0.20.123';
@@ -91,7 +92,7 @@ export function createLessonPanel({ document, state, dispatch, onCourseFrame = (
     const frame = courseFrame(state.time);
     onCourseFrame(frame);
     const stageText=`${frame.lesson.name} · ${formatTime(COURSE_DURATION-state.time)}`;
-    if($('stage-lesson').textContent!==stageText)$('stage-lesson').textContent=stageText;
+    if(sourceText($('stage-lesson'))!==stageText)$('stage-lesson').textContent=stageText;
     $('seek').value = state.time;
     $('elapsed').textContent = formatTime(Math.floor(state.time));
     $('course-remaining').textContent = formatTime(COURSE_DURATION - state.time);

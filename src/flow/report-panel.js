@@ -1,3 +1,4 @@
+import { sourceText } from '../devices/language/index.js?v=0.20.123';
 import { APP_VERSION } from '../release.js?v=0.20.123';
 import { pairedFrame, viewportDiagnostics, reportFiles, reportIsLocal } from './report-core.js?v=0.20.123';
 import { nativeSaver, saveFile, savedMessage } from '../devices/platform/save-file.js?v=0.20.123';
@@ -209,7 +210,7 @@ export function setupReportPanel({capture,endpoint,addressFile=REPORT_URL_FILE,w
   // #1659: like 回報問題, it says first that the report is public; only a second tap within ANSWER_CONFIRM_MS sends it.
   let confirmUntil=0,confirmed=''; // the answer that was there at the first tap: she may have said something else since (issue 2394)
   const onAnswer=async()=>{
-    if(now()>confirmUntil){confirmUntil=now()+ANSWER_CONFIRM_MS;answerButton.textContent=ANSWER_CONFIRM;confirmed=el(doc,'voice-reply')?.textContent;later(()=>{if(now()>=confirmUntil&&answerButton.textContent===ANSWER_CONFIRM)answerButton.textContent='回報這句';},ANSWER_CONFIRM_MS);return;}
+    if(now()>confirmUntil){confirmUntil=now()+ANSWER_CONFIRM_MS;answerButton.textContent=ANSWER_CONFIRM;confirmed=el(doc,'voice-reply')?.textContent;later(()=>{if(now()>=confirmUntil&&sourceText(answerButton)===ANSWER_CONFIRM)answerButton.textContent='回報這句';},ANSWER_CONFIRM_MS);return;}
     confirmUntil=0;answerButton.disabled=true;const got=await reportAnswer({answer:confirmed});if(disposed)return;answerButton.textContent=got.ok?'已回報，謝謝':got.why;later(()=>{answerButton.disabled=false;answerButton.textContent='回報這句';},4000);};
   answerButton?.addEventListener('click',onAnswer); // #1753: taken off in dispose(), and nothing changed once disposed
   /** The line filled in by an AI the person let in (ChengYeh, 2026-12-26: 「公开回报应该是都帮我填好，然后我最后确认」), shown where it stands: nothing is
