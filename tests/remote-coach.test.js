@@ -2,6 +2,7 @@
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { createRemoteCoach, PIECE } from '../src/flow/remote-coach.js';
 import { createCoachSwitch, createCoachStore, setCoachWearer, AFTER_SHOW } from '../src/coach/model/coach-glb.js';
 
@@ -50,7 +51,7 @@ test('issue 2150: a store app takes no coach from an address (issue 1656), only 
   const store = memory(), change = createCoachSwitch({ store, load: async () => {}, wear: () => async () => {} }); let own = false, asked = 0; const coach = createRemoteCoach({ store, change, byAddress: () => own, fetchFile: async () => { asked++; return glb(9).buffer; } });
   const no = await coach.add({ url: 'https://a.example/b.glb' }); assert.equal(no.ok, false); assert.match(no.error, /不從網址下載.*data/); assert.equal(asked, 0, 'nothing is fetched'); assert.equal((await coach.add({ data: b64(glb(9)) })).ok, true);
   own = true; assert.equal((await coach.add({ url: 'https://a.example/b.glb' })).ok, true); assert.equal(asked, 1);
-  assert.match(readFileSync('src/flow/remote.js', 'utf8'), /createRemoteCoach\(\{ byAddress: \(\) => !web && Boolean\(cloud\?\.offered\) \}\)/);
+  assert.match(readFileSync('src/flow/remote.js', 'utf8'), /createRemoteCoach\(\{ byAddress: \(\) => !web && Boolean\(cloud\?\.test\)/);
 });
 test('issue 2654: a store app\'s list says nothing of a test version or an address, and takes none; the owner\'s own version does; the review notes say the coach and the packs can be taken and replaced', async () => {
   const { createRemoteCommands } = await import('../src/flow/remote-commands.js'), { agentGuide } = await import('../src/flow/remote-http.js');
@@ -59,3 +60,10 @@ test('issue 2654: a store app\'s list says nothing of a test version or an addre
   assert.match(t(own).description, /https 的檔案網址/); assert.equal((await own.call('add_coach_file', { url: 'https://a.example/b.glb' })).ok, true); assert.ok((await own.call('list_commands', { name: 'add_coach_file' })).data.args !== undefined);
   assert.match(readFileSync('docs/STORE_IOS.md', 'utf8'), /take down and replace the coach model and the course packs/); assert.doesNotMatch(readFileSync('docs/STORE_IOS.md', 'utf8'), /reads no files/); assert.match(readFileSync('src/index.html', 'utf8'), /換掉你匯入的教練和課程包/);
 });
+test('a store\'s app downloads no coach by address, though 雲端 AI is in it: only the native side of a test version says 「test」, and what says nothing is none', async () => {
+  const { setupCloudSwitch } = await import('../src/devices/platform/cloud-switch.js'), node = () => ({ addEventListener() {} }), make = async state => { const nodes = {}, c = setupCloudSwitch({ document: { getElementById: id => (nodes[id] ??= node()), body: { classList: { toggle() {} } } }, win: { addEventListener() {} }, ask: async () => state }); await c.look(); return c; };
+  const base = { offered: true, way: 'relay', ways: ['relay', 'own'], on: true, paired: true, up: true, ais: [], url: '' }; for (const [state, test] of [[base, false], [{ ...base, test: false }, false], [{ ...base, test: 'yes' }, false], [{ offered: false }, false], [{ ...base, test: true }, true]]) assert.equal((await make(state)).test, test);
+  const read = f => readFileSync(f, 'utf8'), swift = read('ios/Yoga2/CloudLink.swift'); assert.match(swift, /#if !NO_LINE\n\s+if takesTestArguments \{ out\["test"\] = true \}[^\n]*\n\s+#endif/); assert.equal(swift.split('out["test"]').length, 2); assert.match(read('ios/package.sh'), /echo ' NO_LINE'/, 'the one for the store is built so');
+  assert.match(read('android/app/src/main/java/io/github/wangchengyeh/yoga2/RemoteBridge.java'), /FLAG_DEBUGGABLE\) != 0, relay,/); assert.doesNotMatch(read('android/app/build.gradle'), /debuggable\s*=?\s*true/); for (const f of ['mac/Yoga2', 'windows/Yoga2']) assert.equal(spawnSync('git', ['grep', '-n', '"test"', '--', f]).stdout.toString(), '', `${f}: has no such version`);
+});
+

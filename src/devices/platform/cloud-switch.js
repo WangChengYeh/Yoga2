@@ -39,7 +39,7 @@ export function setupCloudSwitch({ document, win = document.defaultView, ask = r
   $('cloud-code').addEventListener('click', () => { asked = true; $('cloud-code-copied').textContent = ''; void tell('cloud-code'); });
   $('cloud-new-key').addEventListener('click', () => { if (!sure) { sure = true; show(); return; } asked = sure = false; void tell('cloud-new-key'); });
   heard(() => void tell('cloud-now')); /* 'cloud-look' asks the host, whose answer is this event again: round and round, ten times a second */ void tell(begin);
-  return { look: () => { asked = sure = going = false; return tell('cloud-look'); }, get on() { return Boolean(now.on); }, open, /** the owner's own version, not one from a store */ get offered() { return Boolean(now.offered); }, /** may it be turned on here? */ get can() { return !('can' in now) || Boolean(now.can); },
+  return { look: () => { asked = sure = going = false; return tell('cloud-look'); }, get on() { return Boolean(now.on); }, open, get offered() { return Boolean(now.offered); }, /** a test version, as its native side says; one for a store, or one that says nothing, is none */ get test() { return now.test === true; }, /** may it be turned on here? */ get can() { return !('can' in now) || Boolean(now.can); },
     /** Another AI mode was chosen (flow/ai-mode.js): it only ever shuts it; to open it is the person's own switch. */
     async turn(on) { asked = sure = false; if (!on && now.on) await tell('cloud-off'); },
     watch(f) { watching = f; f(); } };

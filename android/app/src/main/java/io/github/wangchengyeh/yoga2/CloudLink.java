@@ -63,7 +63,7 @@ final class CloudLink {
     /** An AI's question while the page has it: the relay's name for it and its words. */
     private record Question(String id, String body) { }
 
-    private final Way relay, own; private final File picked; private final boolean test; private final Page page;
+    private final Way relay, own; private final File picked; private final boolean test, dev; private final Page page;
     private final ScheduledExecutorService clock = Executors.newSingleThreadScheduledExecutor(work -> { Thread t = new Thread(work, "yoga2-cloud"); t.setDaemon(true); return t; });
     // All under this object's lock.
     private Way way; private HostLine line; private boolean front, up, enrolling; private int tries, numbers; private ScheduledFuture<?> again;
@@ -74,8 +74,9 @@ final class CloudLink {
     /** What was asked by its name at the relay, the last of them: the same one is never done twice. The relay's clock when it said it, and this phone's then (which nobody sets). */
     private final Set<String> had = new LinkedHashSet<>(); private long theirs = -1, theirsAt;
 
-    CloudLink(File folder, String testRelay, Page page) {
-        this.page = page; test = !testRelay.isEmpty(); relay = new Way(folder, "relay", RELAY, testRelay); own = new Way(folder, !RELAY.isEmpty(), test); /* to everybody together with the developer's */ picked = new File(folder, "cloud.way");
+    /** dev: the version on the developer's own phone, not the one for the store: the page may download a coach by its address. */
+    CloudLink(File folder, boolean dev, String testRelay, Page page) {
+        this.page = page; this.dev = dev; test = !testRelay.isEmpty(); relay = new Way(folder, "relay", RELAY, testRelay); own = new Way(folder, !RELAY.isEmpty(), test); /* to everybody together with the developer's */ picked = new File(folder, "cloud.way");
         for (String old : new String[] {"cloud.key", "cloud.on." + RemoteGuard.AGREED}) new File(folder, old).delete(); // the developer's own host was a third way till 2026-12-27
         way = !test && own.offered && own.name.equals(read(picked)) ? own : relay; // a test means the relay it names
     }
@@ -99,7 +100,7 @@ final class CloudLink {
     }
     private String state() {
         JSONArray ways = new JSONArray(); for (Way one : new Way[] {relay, own}) if (one.offered) ways.put(one.name);
-        JSONObject now = say("offered", true, "way", way.name, "ways", ways, "on", way.on(), "paired", way.key != null, "up", up, "ais", ais, "url", url, "problem", undeleted ? "還沒刪掉：連不到中轉站。連上網路，再按一次「刪掉這個連線」。" : problem, "leaving", leaving);
+        JSONObject now = say("offered", true, "way", way.name, "ways", ways, "on", way.on(), "paired", way.key != null, "up", up, "ais", ais, "url", url, "problem", undeleted ? "還沒刪掉：連不到中轉站。連上網路，再按一次「刪掉這個連線」。" : problem, "leaving", leaving, "test", dev);
         long left = codeUntil - System.currentTimeMillis();
         return (code != null && left > 0 ? put(now, "code", code, "lasts", left / 1000) : now).toString();
     }
