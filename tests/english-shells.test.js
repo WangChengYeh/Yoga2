@@ -33,5 +33,5 @@ test('issue 2835: the apps speak and listen in the page\'s language: no Chinese 
 
 test('issue 2846: 「讓 AI 操作」 has one English name, on the screen, in what the phone asks and in the privacy policy (RULES 23)', () => {
   const said = ['src/devices/language/en/page.js', 'src/devices/language/en/devices.js', 'src/devices/language/en/remote.js', 'ios/Yoga2/en.lproj/InfoPlist.strings', 'mac/en.lproj/InfoPlist.strings', 'windows/Yoga2/MainForm.cs', 'privacy.html', 'support.html', 'docs/STORE_IOS.md', 'docs/STORE_ANDROID.md'];
-  for (const f of said) { const text = read(f); assert.match(text, /Let an AI operate the app/, f); assert.doesNotMatch(text, /AI (?:in the cloud |in this browser )?controls? (?:the|this) (?:app|page)/, f); }
+  for (const f of said) { const text = read(f); assert.match(text, /Let an AI operate the app/, f); assert.doesNotMatch(text, /AI (?:in the cloud |in this browser )?controls? (?:the|this) (?:app|page)|can control the (?:app|page)/, f); }
 });
