@@ -92,3 +92,9 @@ test('issue 2808: one scan: the iPhone holds what the relay asks only while the 
   assert.match(link, /case "cloud-scan": guard way == \.own, on else[\s\S]{0,300}self\.pairOwn\(text, scanned: true\)/, 'paired at once'); assert.match(link, /out\.metadataObjectTypes = \[\.qr\]/);
   assert.match(link, /這個 QR 沒有配對碼，在電腦上按「顯示配對碼」。/); assert.match(link, /還少 12 個字的配對碼/);
 });
+test('issue 2808: one scan: Android holds what the relay asks by the same rules as the iPhone (run in tests/java/SignInTest.java), in the same words', () => {
+  const link = readFileSync(new URL('../android/app/src/main/java/io/github/wangchengyeh/yoga2/CloudLink.java', import.meta.url), 'utf8'), iphone = readFileSync(new URL('../ios/Yoga2/CloudLink.swift', import.meta.url), 'utf8');
+  assert.match(link, /Boolean\.TRUE\.equals\(now\.opt\("asks"\)\) && !saidAsks\) \{ saidAsks = true; send\(say\("do", "asks"\)\); \}/); assert.match(link, /asks\.clear\(\); saidAsks = false;\n {4}\}\n {4}private void hangUp/, 'the line broke');
+  assert.equal(link.split('"allow"').length, 2, 'one place alone says yes'); assert.match(link, /one\.numbers\(\)\.contains\(Integer\.valueOf\(parts\[1\]\)\)\) \{ asks\.remove\(one\); send\(say\("do", "allow"/, 'and only with a number that was shown');
+  for (const words of ['好了，回到登入頁就行。', '數字不對，在登入頁再按一次。']) for (const app of [link, iphone]) assert.ok(app.includes(words), words);
+});

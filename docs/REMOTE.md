@@ -305,7 +305,7 @@ Claude / ChatGPT / Codex ──https /mcp（OAuth）──▶ 中轉站 ◀─�
 
 **掃一次就從頭到尾**（MCPTunnelKit `docs/PROTOCOL.md` 第 4 到 6 節）：
 - 選單有「掃 QR code」（iPhone 用 App 自己的相機畫面 `CloudLink.swift` 的 `Scanner`；Android 由 Agent 2 接上，state 有 `scan: true` 才顯示）。掃到「網址 空白 配對碼」就照上面檢查、配對、接線，中間不用再按。掃的畫面只在手機上讀，不存、不傳；只收 App 自己掃到的或使用者貼上的。只填網址時說「還少 12 個字的配對碼」，掃到沒有配對碼的 QR 說「這個 QR 沒有配對碼」。
-- 接上後 relay 的 `state` 有 `"asks": true`，手機才送 `{"do":"asks"}`，每條線都送一次。relay 送 `ask`（哪個 AI、回到哪裡、三個數字、幾秒），App 跳出「允許 Claude 操作？」（`#signin-ask`，網頁那一半在 `cloud-switch.js`，兩支手機共用）：三顆數字和「不是我」，沒有不用看數字的同意鈕，不記按過什麼。按了送 `allow`（只送顯示過的數字）或 `refuse`；收到 `asked` 就拿掉，`yes` 說「好了，回到登入頁就行」，`wrong` 說「數字不對，在登入頁再按一次」。線斷了就關掉、丟掉手上的 `ask`。沒有 `asks` 的（舊的 relay、雲端中轉站）照舊用登入碼。
+- 接上後 relay 的 `state` 有 `"asks": true`，手機才送 `{"do":"asks"}`，每條線都送一次。relay 送 `ask`（哪個 AI、回到哪裡、三個數字、幾秒），App 跳出「允許 Claude 操作？」（`#signin-ask`，網頁那一半在 `cloud-switch.js`，兩支手機共用）：三顆數字和「不是我」，沒有不用看數字的同意鈕，不記按過什麼。按了送 `allow`（只送顯示過的數字）或 `refuse`（iPhone `CloudLink.swift`、Android `CloudLink.java`，同樣的規則）；收到 `asked` 就拿掉，`yes` 說「好了，回到登入頁就行」，`wrong` 說「數字不對，在登入頁再按一次」。線斷了就關掉、丟掉手上的 `ask`。沒有 `asks` 的（舊的 relay、雲端中轉站）照舊用登入碼。
 - 連上後有「加到 Claude」：打開 Claude 官方的預填連結（`claudeLink`），名稱和 `/mcp` 網址都填好，人自己按新增；旁邊照樣有「複製網址」。
 
 **中轉站關著的時候**（MCPTunnelKit 的 `closed`）：自己用的版本用 `--relay-invite <邀請碼>` 啟動一次才拿得到 key，其他人打開時會看到現在不收新裝置。邀請碼只存在那支手機的鑰匙圈，不寫進任何檔案。一個網址一把 key。
