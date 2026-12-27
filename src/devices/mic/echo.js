@@ -4,7 +4,7 @@
 // A switch turned the other way (issue 2547): 「停止 Full Class」 right after her 「好，開始 Full Class」 is nearly all her own words, but the word that
 // matters she has not said.
 const TURNS=/^(停止|結束|结束|關閉|关闭|關掉|关掉|取消|不要|打開|打开|開啟|开启|開始|开始)(?=.{2})/;
-import { english, heard, tr } from '../language/index.js?v=0.20.133';
+import { english, heard, tr } from '../language/index.js?v=0.20.134';
 const letters=text=>String(text).replace(/[^\p{L}\p{N}]/gu,'').toLowerCase();
 /** The words a line of hers tells the person to say: 「可以說「去健身房」，或「回瑜伽館」」, 「準備好可以說開始」. */
 export function toldToSay(line){
