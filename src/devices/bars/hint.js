@@ -42,10 +42,17 @@ const listed=(text,room)=>{const out=[],words=text.split(/(?<=[、：])|(?<!請|
 const whose=(pieces,room)=>pieces.map((p,i)=>{if(!(i>0&&/有傷，$/.test(pieces[i-1]))||HURTS.test(p))return p;const words=p.replace(/[，。]$/,'');return words.length+3<=room?`有傷，${words}`:words.length<room?`…${words}`:p;});
 // …and what is left of such a sentence shows that it goes on: 「先不要做」 and 「放胸前」 alone are said to everybody.
 const goesOn=(pieces,room)=>pieces.map((p,i)=>i>0&&!HURTS.test(p)&&!/^[…或]/.test(p)&&p.length<room&&pieces.slice(0,i).some(q=>HURTS.test(q))?`…${p}`:p);
+/** Where a full English line is cut: at a comma or before an 「and」, if one is near the end (「… your chest」 alone says little); else at the last word, and a small one goes
+ *  along to the next page: 「… raise your own left arm and keep the」 stood there alone. */
+const SMALL=/ (?:an?|the|your|you|and|or|of|to|in|on|at|as|by|for|from|with|into|is|are|not|don’t|don't|keep|then|so|if|it)$/i;
+const breakAt=cur=>{
+ const near=Math.max(...[...cur.matchAll(/[,;](?= )/g)].map(m=>m.index+1),...[...cur.matchAll(/ (?=(?:and|or|while|until|so|then) )/g)].map(m=>m.index));if(near>cur.length*.6)return near;
+ let head=cur;while(SMALL.test(head))head=head.replace(SMALL,'');return head.length>cur.length*.5?head.length:cur.length;
+};
 /** The last page would be a word or two (「… less」): it and the one before it are cut in the middle, at a comma or before an 「or」 if one is near. */
-const evenly=(last,before,on)=>{const all=`${before} ${last.slice(on.length)}`,middle=all.length/2,cuts=[...all.matchAll(/ /g)].map(m=>m.index),far=i=>Math.abs(i-middle)-(/[,:;]/.test(all[i-1])||/^ (?:or|and) /.test(all.slice(i))?all.length*.15:0),at=cuts.reduce((a,b)=>far(b)<far(a)?b:a);return [all.slice(0,at),`${on}${all.slice(at+1)}`];};
+const evenly=(last,before,on)=>{const all=`${before} ${last.slice(on.length)}`,middle=all.length/2,cuts=[...all.matchAll(/ /g)].map(m=>m.index),far=i=>Math.abs(i-middle)-(/[,:;]/.test(all[i-1])||/^ (?:or|and) /.test(all.slice(i))?all.length*.15:0)+(SMALL.test(all.slice(0,i))?all.length*.15:0),at=cuts.reduce((a,b)=>far(b)<far(a)?b:a);return [all.slice(0,at),`${on}${all.slice(at+1)}`];};
 /** English in pages of at most room characters' width: whole sentences, else whole words; a page that goes on shows it. */
-const wordPages=(text,room,on='')=>{const out=[];for(const piece of String(text).trim().split(/(?<=[.!?;]”?) /)){if(out.length&&wide(`${out.at(-1)} ${piece}`)<=room){out[out.length-1]+=` ${piece}`;continue;}let cur='';const from=out.length;for(const w of piece.split(/ +/)){if(cur&&wide(`${cur} ${w}`)>room){const at=Math.max(...[', ',': ','; '].map(m=>cur.lastIndexOf(m))),rest=at>cur.length*.6?cur.slice(at+2):'' /* at a comma, if one is near: 「… your chest」 alone says little */;out.push(rest?cur.slice(0,at+1):cur);cur=`${on}${rest?`${rest} `:''}${w}`;}else cur=cur?`${cur} ${w}`:w;}if(cur)out.push(cur);if(out.length>from+1&&wide(out.at(-1))<room*.4)out.push(...evenly(out.pop(),out.pop(),on));}return out;};
+const wordPages=(text,room,on='')=>{const out=[];for(const piece of String(text).trim().split(/(?<=[.!?;]”?) /)){if(out.length&&wide(`${out.at(-1)} ${piece}`)<=room){out[out.length-1]+=` ${piece}`;continue;}let cur='';const from=out.length;for(const w of piece.split(/ +/)){if(cur&&wide(`${cur} ${w}`)>room){const at=breakAt(cur),rest=cur.slice(at).trim();out.push(cur.slice(0,at));cur=`${on}${rest?`${rest} `:''}${w}`;}else cur=cur?`${cur} ${w}`:w;}if(cur)out.push(cur);if(out.length>from+1&&wide(out.at(-1))<room*.4)out.push(...evenly(out.pop(),out.pop(),on));}return out;};
 const cut=(text,room)=>english()?wordPages(text,Math.max(room,14),'… '):goesOn(whose(text.split(/(?<=，)/),room).flatMap(p=>p.replace(/，$/,'').length<=room?[p.replace(/，$/,'')]:listed(p,room)),room).flatMap(p=>{const c=[...p.replace(/，$/,'')],each=Math.ceil(c.length/Math.ceil(c.length/room));return Array.from({length:Math.ceil(c.length/each)},(_,i)=>c.slice(i*each,(i+1)*each).join(''));});
 // How many of them a line of this box holds; a line that is longer is cut.
 const roomOf=(el,style=globalThis.getComputedStyle,width=el.clientWidth)=>{try{const across=width/parseFloat(style(el).fontSize);return across>0?across:Infinity;}catch{return Infinity;}};
@@ -99,6 +106,9 @@ export function setupHintDisplay({getWait=()=>'' /* the lesson stands still beca
   const page=said&&Number.isFinite(saidAt)&&!past?coachPage(said,saidAt):null,coach=page?`教練：${page.text}`:'',wait=!playing&&!frame.complete&&getWait()||'';
   const message=coach||wait||hint?.message&&seen(hint.message)||fallback,kind=coach?'coach':wait?'info':hint?.kind||(message===SAFETY_LINE?'safety':'info') /* whole, also in large text (style.css) */,id=coach?`coach:${saidAt}:${page.n}`:wait?`wait:${wait}`:hint?`${hint.context?.scope}:${hint.context?.generation}:${hint.id}:${kind}`:`course:${frame.lesson.id}:${frame.label}:${playing}:${fromBehind()}`;
   if(id===identity&&now()-lastPaint<getInterval())return;
+  // What stands there is measured below: as the line it is now, not as the safety line before it, which has seven rows (the first cue came whole for a moment, its end cut off).
+  if(kind!==lastKind){box.dataset.kind=kind;lastKind=kind;}
+  box.hidden=false;
   const numeric=hint?.values,metric=numeric&&Number.isFinite(numeric.measured)?`影像角度 ${Math.round(numeric.measured)}° · 參考 ${Math.round(numeric.target)}°`:'';
   // 「口令，呼吸，都寫在下方文字」: the step's cue (when the first line is a hint, not the cue itself) and the lesson's breath.
   // One line is narrow on a phone, so they take turns, LESSON_TURN_MS each: first what was not there yet, then what was there longest ago.
@@ -132,9 +142,8 @@ export function setupHintDisplay({getWait=()=>'' /* the lesson stands still beca
   const shown=coach||kind==='safety'?message:pageOf(message,at-messageAt,kind==='setup');
   if(shown!==lastShown){text.textContent=shown;lastShown=shown;}
   if(detail!==lastValues){values.textContent=detail;values.title=detail;lastValues=detail;counts.valueUpdates++;}
-  if(kind!==lastKind){box.dataset.kind=kind;lastKind=kind;}
   if(identity&&identity!==id&&!hint)counts.expired++;
-  box.hidden=false;identity=id;lastPaint=now();counts.updates++;
+  identity=id;lastPaint=now();counts.updates++;
   const latency=hint?Math.max(0,now()-hint.timestamp):null;counts.lastCameraLatencyMs=Number.isFinite(hint?.capturedAt)?Math.max(0,now()-hint.capturedAt):null;counts.lastLatencyMs=latency;if(latency!==null)counts.maxLatencyMs=Math.max(counts.maxLatencyMs,latency);
  }
  function schedule(){if(stopped||document.hidden||timer!==null)return;timer=setTimer(()=>{timer=null;refresh();schedule();},getInterval());timer?.unref?.();}

@@ -76,7 +76,7 @@ App 用中文寫。選 English 時，字在**離開 App 的地方**才換成英�
 | `sourceText(element)` | 畫面上那一格原本的中文：拿畫面的字來比對時用它，不要用 `textContent`。 |
 | `heard(text, { names, choices, pending })` | 人用英文說的一句，換成 App 自己聽得懂的中文說法（「slow down」→「慢一點」）；不是口令的原句還你。見 [VOICE.md](VOICE.md) 的「英文」。 |
 | `trLines(text)`、`trAll(value)` | 給外面的 AI 的回答和給人複製的一大段：一行一行換，沒有中文的行（要貼上的指令）一個字母都不動；`trAll` 把整份回答裡的字都換好。 |
-| `english()`、`choose('zh' 或 'en')` | 現在是不是英文；換語言（存起來，重新開頁）。 |
+| `english()`、`choose('zh' 或 'en')` | 現在是不是英文；換語言（存起來，重新開頁；上課中換，從正在做的那個動作開頭接著上，`lessonURL`）。 |
 
 英文在 `en/*.js`，一本一類：`page`（頁面和選單）、`devices`（相機、麥克風、AI、權限、回報）、`town`（小鎮、表演、商店）、`lessons`（課程）、`coach`（提示、糾正、分數、她自己說的話）、`pieces`（每一課的要領和注意事項，一句一句的）、`talk`（她回答口令的話、小鎮的動作）、`shells`（外殼交來的句子）、`remote`（外面的 AI 看的說明和回答）、`packs`（課程包裡參考的說法）；`hear` 是聽英文的規則。`src/index.html` 的第一段程式決定語言（`?lang=en`、`?lang=zh`，或上次選的），英文時才在 `app.js` 前面載入。怎麼寫見 [RULES.md](RULES.md) 的「中英文」。
 

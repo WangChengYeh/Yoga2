@@ -71,3 +71,33 @@ test('issue 2830, issue 2844, issue 2856: the page settles the language before a
   for (const { text } of textsOf(boot).filter(({ text }) => !/provide/.test(text))) assert.ok(words[text], `the page's first words have no English: ${text}`);
   assert.ok(html.indexOf('language/en/index.js') < html.indexOf('src="./app.js') && html.indexOf('id="language"') < html.indexOf('type="importmap"')); assert.match(readFileSync('index.html', 'utf8'), /src="\.\/src\/devices\/language\/en\/index\.js/);
 });
+
+test('issue 2866: whatever muscles are at work, on whichever side, the line that names them is English', async t => {
+  learn(...await books()); t.after(() => learn(null));
+  const { effortText } = await import('../src/coach/body/effort.js'), { STRETCH, STRENGTH } = await import('../src/coach/body/simulator.js');
+  const at = { 踝: ['脛前肌', '小腿後側'], 膝: ['股四頭肌', '腿後肌群'], 髖: ['臀中肌', '內收肌', '髂腰肌', '臀大肌'], 腕: ['前臂屈肌', '前臂伸肌'], 肘: ['肱三頭肌', '肱二頭肌'], 肩: ['三角肌前束', '背闊肌', '三角肌中束', '胸大肌'], 腰: ['腹直肌', '豎脊肌', '腹斜肌'], 頸: ['頸前肌群', '頸後肌群'], 轉身: ['腹斜肌'] };
+  assert.deepEqual([...new Set(Object.values(at).flat())].sort(), Object.keys(STRENGTH).sort(), 'every muscle the simulator knows');
+  for (const [joint, muscles] of Object.entries(at)) for (const muscle of muscles) for (const side of /頸|轉身/.test(joint) ? [''] : joint === '腰' ? ['', '左', '右', '左右'] : ['左', '右', '左右']) for (const level of ['輕', '中', '重']) {
+    const zh = effortText({ muscles: [{ joint: side + joint, muscle, percent: 50, level }, { joint: '左肩', muscle: '三角肌中束', percent: 30, level: '中' }], stretch: Object.keys(STRETCH).map(m => ({ muscle: m, percent: 80 })) }), en = tr(zh);
+    assert.ok(!/[\u3000-\u9fff\uff01-\uff5e]/.test(en), `${zh} → ${en}`);
+  }
+  assert.equal(tr('現在用力：左腰腹斜肌（中）').trim(), 'Working: left obliques (medium)'); assert.equal(tr('現在用力：右踝小腿後側（中）').trim(), 'Working: right calf (medium)'); assert.equal(tr('現在用力：左右踝小腿後側（中）').trim(), 'Working: both calves (medium)');
+});
+
+test('issue 2866: an English line cut in pages ends where the sense does, not on 「the」 or 「and」, and loses no word', async t => {
+  learn(...await books()); t.after(() => learn(null)); const { coachPages } = await import('../src/devices/bars/hint.js');
+  assert.deepEqual(coachPages('Follow the coach like a mirror: raise your own left arm and keep the right at your side.', 34), ['Follow the coach like a mirror: raise your own left arm', 'and keep the right at your side.']);
+  const long = (await books()).flatMap(b => Object.values(b)).filter(text => text.length > 45 && !/\{/.test(text)); assert.ok(long.length > 500);
+  for (const room of [24, 34]) for (const text of long) {
+    const pages = coachPages(text, room); assert.equal(pages.join(' ').replace(/ +/g, ' '), text.trim().replace(/ +/g, ' '));
+    for (const page of pages.slice(0, -1)) assert.doesNotMatch(page, / (?:the|an?|your|or|of|to|with|keep)$/i, page);
+  }
+});
+
+test('issue 2866: the language changed in the middle of a class starts the same movement again, not the class from its beginning', async () => {
+  const { choose } = await import('../src/devices/language/index.js'), { lessonURL, pageChoice } = await import('../src/coach/lesson/course.js');
+  const to = (href, keep) => { let went = ''; choose('en', { URL, localStorage: { setItem() {} }, location: { href, replace: url => { went = url; } } }, keep); return new URL(went); };
+  const home = 'https://x.test/?lang=zh&course=basic2&begun=1'; assert.equal(to(home).search, '?lang=en&course=basic2&begun=1', 'nothing begun: as it was');
+  const kept = to(home, href => lessonURL(href, 1)); assert.equal(kept.searchParams.get('lang'), 'en'); assert.equal(kept.searchParams.get('course'), 'basic2'); assert.deepEqual(pageChoice(kept.search, 3), { fresh: true, lesson: 1 });
+  assert.match(readFileSync('src/app.js', 'utf8'), /setupMenu\(\{ document, pause, .*keep: href => .*state\.time > 0 && !at\.complete && !playMode\?\.active\(\) \? lessonURL\(href, at\.index\) : href/);
+});

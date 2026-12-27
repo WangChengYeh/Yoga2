@@ -342,3 +342,12 @@ test('issue 2150: 「像照鏡子」 stands on the line from the front only; fro
  assert.equal(line(),frame.cue);behind=true;assert.equal(line(),'從背面看，左右相反：舉你自己的左手，右手放在身側。');behind=false;assert.equal(line(),frame.cue);panel.dispose();
  assert.equal(behindSays('請舉起你自己的左手：像照鏡子，和教練在畫面的同一邊。'),'請舉起你自己的左手。');assert.equal(behindSays('像照鏡子一樣跟著教練：向你的右側側彎（和教練在畫面的同一邊）。'),'從背面看，左右相反：向你的右側側彎。');assert.equal(behindSays('肩膀放鬆。'),'肩膀放鬆。');
 });
+
+test('issue 2868: the first words of a lesson are measured as the line they stand on, not as the safety line before them, which has seven rows',()=>{
+ const was=globalThis.getComputedStyle,nodes=new Map(),document={hidden:false,getElementById(id){if(!nodes.has(id))nodes.set(id,{textContent:'',hidden:true,dataset:{},clientWidth:330});return nodes.get(id);},addEventListener(){},removeEventListener(){}};
+ let box=null,playing=false,t=0;globalThis.getComputedStyle=()=>({fontSize:'16px',webkitLineClamp:box?.dataset.kind==='safety'?'7':'2'});
+ try{const cue='吸氣，雙臂從身體兩側慢慢往上舉到頭頂，肩膀放鬆，不要聳起來，手指往天花板伸長，再慢慢把手放回身體兩側。';
+  const panel=setupHintDisplay({document,getHint:()=>null,getFrame:()=>({...courseFrame(0),index:0,localTime:playing?1:0,cue}),isPlaying:()=>playing,isCameraActive:()=>false,now:()=>t,setTimer:()=>1,clearTimer(){}});
+  box=[...nodes.values()].find(n=>n.dataset.kind);assert.equal(box.dataset.kind,'safety');playing=true;t=1000;panel.refresh();const line=nodes.get('stage-hint-message').textContent;
+  assert.equal(box.dataset.kind,'info');assert.ok(line.length<cue.length&&cue.includes(line.slice(0,8)),line);panel.dispose();}finally{globalThis.getComputedStyle=was;}
+});

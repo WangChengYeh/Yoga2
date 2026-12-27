@@ -22,5 +22,5 @@ test('issue 2851: the stores name the buttons as the app does, and count its lev
   const said = ['“pause”', '“slow down”', '“next pose”'];
   for (const { text } of [ios[7], ios[8], android[3], android[4]]) for (const [quoted, words] of text.matchAll(/[“"]([^“”"]+)[”"]/g)) if (!said.includes(quoted) && !['AI', '中文 / English'].includes(words)) assert.ok(shown.has(words) || words === 'Let an AI operate the app', `no such button: ${words}`);
   for (const f of ['privacy.html', 'privacy-web.html', 'support.html']) for (const [, words] of read(f).split('<div class="en">')[1].matchAll(/“([A-Z][^”]+)”/g)) assert.ok(shown.has(words) || ['Let an AI operate the app', 'Let an AI in the cloud operate the app', 'MCP', 'AI', 'An outside AI is looking at the camera'].includes(words), `${f}: no such button: ${words}`);
-  assert.equal(app.get('回報這句'), 'Report this answer'); assert.equal(LEVELS.length, 14); assert.equal(LEVELS.filter(l => l.show).length, 10); assert.match(ios[1].text, /有十關/); assert.match(ios[5].text, /Ten of the levels/);
+  assert.equal(app.get('回報這句'), 'Report this answer'); assert.equal(LEVELS.length, 14); assert.equal(LEVELS.filter(l => l.show).length, 10); assert.match(ios[1].text, /十四關，其中十關有表演/); assert.match(ios[5].text, /Ten of the 14 levels have a show/);
 });
