@@ -92,14 +92,15 @@ ChengYeh，2026-12-27（#2774）：「MCP 開啟時，要先關閉相機跟麥�
 
 | 模式 | 誰想 | 誰操作 App |
 |---|---|---|
-| 手機的 AI（預設） | 手機上的小模型 | App 自己的規則和小模型 |
-| 讓 Claude 或 ChatGPT 操作（MCP） | Claude 或 ChatGPT，在它們自己的 App 裡說 | 它們，經過同一個 Wi-Fi 或雲端；各有自己的開關 |
+| 手機上的 AI（預設） | 手機上的小模型 | App 自己的規則和小模型 |
+| Wi-Fi AI | Claude、ChatGPT 或別的 AI，在同一個 Wi-Fi 的電腦上 | 它，經過 Wi-Fi |
+| 雲端 AI | Claude 或 ChatGPT，在它們自己的 App 裡說 | 它們，經過雲端 |
 
-選回「手機的 AI」，兩個開關馬上關掉，AI 借用的聲音和本機 AI 還原。選 MCP 不會自己打開，要按開關、看過同意才開。
+三選一（ChengYeh 2026-12-27：「全部就3個AI, 手機上的AI, WiFi AI, 雲端AI, 三選一」）。選 Wi-Fi AI 或雲端 AI 就是打開：先看同意畫面，不同意就留在原來選的。換一種，前一種真的關掉；選回「手機上的 AI」，兩種都關，AI 借用的聲音和本機 AI 還原。以前兩種都開著的人，留雲端的；key 和配對不變。這個版本沒有的不列出來。
 
 ## 使用者怎麼開
 
-1. ⋯ →「語音與 AI」→「AI 模式」選「讓 Claude 或 ChatGPT 操作（MCP）」，下面才會出現「讓 AI 操作（同一個 Wi-Fi）」，把它打開。預設關著；打開後會記住，⋯ 上有一個綠點。
+1. ⋯ →「語音與 AI」→「AI 模式」選「Wi-Fi AI」。預設關著；打開後會記住，⋯ 上有一個綠點。
 2. 按「複製連線資料」，貼給自己的 AI。裡面有位置、key 和「先讀 `/agent.md`」。
 3. 不用了就關掉；key 給錯人就按「換一把 key」，舊的馬上不能用。
 
@@ -304,7 +305,7 @@ Claude / ChatGPT / Codex ──https /mcp（OAuth）──▶ 主機（report-se
 ### 第一次設定
 
 1. 主機的 Mac：`python3 report-server/cloud_remote.py on`，再 `python3 report-server/cloud_remote.py pair`，會印出配對碼（10 分鐘內用一次）。
-2. iPhone：⋯ →「語音與 AI」→「AI 模式」選「讓 Claude 或 ChatGPT 操作（MCP）」→ 打開「讓雲端的 AI 操作」→ 輸入配對碼。
+2. iPhone：⋯ →「語音與 AI」→「AI 模式」選「雲端 AI」→ 同意 →「經過哪裡」選「自己的主機」→ 輸入配對碼。
 3. Codex 用下方的指令。Claude 或 ChatGPT 加一個自訂 connector：名稱填「Yoga 3D City」，網址在 App 同一區，按「複製網址」。網址是主機告訴 App 的，裡面沒有 key。有得選登入方式就選 OAuth。
 4. 登入頁會要登入碼：在 App 按「登入碼」，5 分鐘內輸入。在同一支手機上做也可以：先按登入碼、記下來，再切過去，App 到背景時碼還有效。ngrok 免費網址第一次會先出現一頁警告，按「Visit Site」。
 
@@ -315,7 +316,7 @@ Claude / ChatGPT / Codex ──https /mcp（OAuth）──▶ 主機（report-se
 
 ### 在電腦上用 Codex 登入
 
-把以下網址換成手機「讓雲端的 AI 操作」裡複製的完整網址（結尾是 `/mcp`）。`yoga2-cloud` 和同一個 Wi-Fi 用的 `yoga2` 可以並存。
+把以下網址換成手機「雲端 AI」裡複製的完整網址（結尾是 `/mcp`）。`yoga2-cloud` 和同一個 Wi-Fi 用的 `yoga2` 可以並存。
 
 ```sh
 codex mcp add yoga2-cloud --url https://example.org/mcp --oauth-client-registration dcr
@@ -357,7 +358,7 @@ codex mcp add yoga2-cloud --url https://example.org/mcp --oauth-client-registrat
 
 ChengYeh，2026-12-27（#2784）：「用 WebMCP」「iPhone web 怎麼辦」「做經過你的主機轉」「WebMCP/跟主機都給選」。
 
-選單「AI 模式」→「讓 Claude 或 ChatGPT 操作（MCP）」下面有兩個開關，都預設關著，一次開一種。指令、同意畫面、相機和麥克風、AI 圖示、「外部 AI 正在看相機」的標示，都是 App 用的那一份。
+選單「AI 模式」三選一：這台裝置上的 AI、這個瀏覽器裡的 AI（WebMCP）、雲端 AI（經過主機）。指令、同意畫面、相機和麥克風、AI 圖示、「外部 AI 正在看相機」的標示，都是 App 用的那一份。
 
 | | WebMCP | 經過主機 |
 |---|---|---|
@@ -371,7 +372,7 @@ ChengYeh，2026-12-27（#2784）：「用 WebMCP」「iPhone web 怎麼辦」「
 - **換一種**：先關掉原來的，相機和麥克風也關，再出現新的那一種的同意畫面。按「取消」就兩種都關著。
 - **AI 圖示**：第一次按，或上次用的那一種現在不能用，就打開選單讓人選；不然出現上次那一種的同意畫面。
 - **主機那一種只有網頁在畫面上時連得到**，切到別的分頁就掛斷，回來自己再連。WebMCP 不會斷，但是網頁在背景時相機關著、課停著：看 `get_state` 的 `window_hidden`。
-- 沒有選 MCP 的人，網頁不會去問主機。
+- 沒有選雲端 AI 的人，網頁不會去問主機。
 - 網頁版不提供「從網址下載教練」，和商店版一樣。
 
 ### WebMCP
@@ -397,7 +398,7 @@ Claude / ChatGPT / Codex ──https /web/mcp（OAuth）──▶ 主機（WebRe
 
 1. 主機要是新版的 `cloud_remote.py`，並且重開過。
 2. 主機的 Mac：`python3 report-server/cloud_remote.py web-on`，再 `web-pair`，會印出配對碼（10 分鐘內用一次）。
-3. 網頁：⋯ →「語音與 AI」→「AI 模式」選「讓 Claude 或 ChatGPT 操作（MCP）」→ 打開「經過主機」→ 輸入配對碼。
+3. 網頁：⋯ →「語音與 AI」→「AI 模式」選「雲端 AI」→ 同意→ 輸入配對碼。
 4. 加連接器、輸入登入碼，和 [App 一樣](#第一次設定)。
 5. 不要了：`web-off`，全部切斷（連著的網頁最多半分鐘）。
 

@@ -40,7 +40,7 @@ export function setupRemoteSwitch({ document, ask = remoteNative(document.defaul
   const card = el(document, 'remote-control'); if (!card || !ask) return null;
   const $ = id => el(document, id), win = document.defaultView, computer = onComputer(win), words = text => ofDevice(text, win); let now = { on: false }, seen = false;
   const show = () => {
-    $('remote-toggle').checked = Boolean(now.on); $('remote-details').hidden = !now.on;
+    $('remote-details').hidden = !now.on;
     const place = Boolean(now.address); // none: the phone is on no Wi-Fi, or the server is not up yet
     $('remote-address').textContent = place ? now.address : '還沒有'; $('remote-copy').disabled = !place; $('remote-key').textContent = now.key ? (seen ? now.key : '••••••••') : '';
     if (computer) { $('remote-network').textContent = now.network || ''; $('remote-network-row').hidden = !now.network; }
@@ -54,9 +54,8 @@ export function setupRemoteSwitch({ document, ask = remoteNative(document.defaul
     try { now = await ask(what, typed) || { on: false }; } catch { there = false; if (what !== 'new-key') now = { on: false, problem: '打不開，請重新開啟 App 再試。' }; /* else the one before still opens it (issue 2439) */ }
     if (what !== 'look') onRuntime('remote', { phase: now.on ? 'on' : 'off', code: what }); show(); onState(Boolean(now.on)); return there && Boolean(now.key) && now.key !== key;
   };
-  /** The consent, the camera and the microphone shut, then on: from the switch here or from the AI button (ai-button.js). */
-  const open = async () => { if (!await consent(document)) return; if (await before()) await tell('on', AGREED); else { now = { ...now, problem: NOT_SHUT }; show(); } };
-  $('remote-toggle').addEventListener('change', async () => { seen = false; if (!$('remote-toggle').checked) return tell('off'); $('remote-toggle').checked = false; await open(); });
+  /** The consent, the camera and the microphone shut, then on: chosen in the menu (flow/ai-mode.js) or from the AI button (ai-button.js). → false: the person did not agree. */
+  const open = async () => { seen = false; if (!await consent(document)) return false; if (await before()) await tell('on', AGREED); else { now = { ...now, problem: NOT_SHUT }; show(); } return true; };
   $('remote-key-show').addEventListener('click', () => { seen = !seen; show(); });
   $('remote-key-new').addEventListener('click', () => { seen = false; void tell('new-key').then(changed => { $('remote-status').textContent = changed ? '換了一把 key，舊的不能用了。' : 'key 沒有換成，舊的還能用。再按一次，或重新開啟 App。'; }); });
   $('remote-copy').addEventListener('click', async () => { await tell('look'); if (!now.address) return; /* the Wi-Fi went meanwhile: the line says so */ const done = await copy(introduction(now, win)); $('remote-status').textContent = done === false ? '沒複製成，請按「看 key」自己抄。' : '複製好了，貼給你的 AI。裡面有 key，只給你信任的。'; });

@@ -205,9 +205,9 @@ AI 可以選的指令是 `voice-controls.js` 的 `AI_COMMANDS`（32 個，含十
 | 語音與 AI | 帶練語音 | 口令要不要說 | 一樣 | README.md | `voice-guidance-panel` |
 | 語音與 AI | 姿勢語音間隔、AI 補充間隔 | 多久說一次 | 一樣 | HINT_STATE.md | `hint-speech` |
 | 語音與 AI | AI 狀態、允許下載、重試、從本機檔案載入 | 見第 8 節 | 上下文和失敗診斷要開「開發者選項」 | APPS.md | `ai-context-settings`、`local-ai` |
-| 語音與 AI | AI 模式：手機的 AI、讓 Claude 或 ChatGPT 操作（MCP），二選一 | 預設是手機的 AI（電腦上寫「電腦的 AI」）；選回它就把開關關掉 | 四個 App | REMOTE.md | `ai-mode` |
-| 語音與 AI | 讓 AI 操作（同一個 Wi-Fi） | 打開後，有 key 的 AI 用 REST 或 MCP 操作 App；預設關著。電腦上，同一台電腦的 AI 也連得到（127.0.0.1） | 四個 App | REMOTE.md | `remote`、`remote-native`、`android-remote`、`desktop-remote` |
-| 語音與 AI | 讓雲端的 AI 操作（Claude、ChatGPT） | 配對過的手機主動連到主機，Claude 和 ChatGPT 登入後可以操作 App；預設關著 | 只有 iPhone 的 TestFlight、開發版和 Android 的開發版 | REMOTE.md | `remote`、`remote-native`、`android-cloud` |
+| 語音與 AI | AI 模式：手機上的 AI、Wi-Fi AI、雲端 AI，三選一 | 預設是手機上的 AI（電腦上寫「電腦上的 AI」）。選另外兩種就是打開，先問同不同意，不同意就留在原來的；換一種，前一種真的關掉。網頁版沒有 Wi-Fi AI，那一格是「這個瀏覽器裡的 AI（WebMCP）」；這個版本沒有的不列 | 一樣 | REMOTE.md | `ai-mode` |
+| 語音與 AI | Wi-Fi AI | 選了並同意後，有 key 的 AI 用 REST 或 MCP 操作 App；預設關著。電腦上，同一台電腦的 AI 也連得到（127.0.0.1） | 四個 App | REMOTE.md | `remote`、`remote-native`、`android-remote`、`desktop-remote` |
+| 語音與 AI | 雲端 AI（Claude、ChatGPT） | 配對過的手機主動連到主機，Claude 和 ChatGPT 登入後可以操作 App；預設關著 | 只有 iPhone 的 TestFlight、開發版和 Android 的開發版 | REMOTE.md | `remote`、`remote-native`、`android-cloud` |
 | 問教練 | 你說／教練、四顆按鈕、輸入框、教練語音回覆、停止語音、回報這句 | 見第 7、8 節 | 一樣 | README.md、VOICE.md | `fullscreen-tools`、`voice-guidance-panel` |
 | 教練與畫面 | 正面、側面、背面、重設視角 | 換鏡頭 | 一樣 | README.md | `touch-size-1599`（比對文字） |
 | 教練與畫面 | 教練骨架 | 顯示她的骨架線 | 一樣 | README.md | `skeleton`、`coach-skeleton-neck`；完整 285 |

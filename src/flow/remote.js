@@ -204,20 +204,20 @@ return please('麥克風', 'microphone_on');
     if (diary.on && state.playing && pose()?.scores) diary.pose({ lesson: courseFrame(state.time).lesson.id, second: Math.round(state.time), ...pose().scores, says: pose().summary?.message });
   }, LOOK);
   let shown = () => {}; { const words = packs.news(); if (words) voice()?.notice(words); } // a course the AI put in, said where the page begins again
-  // The web page has two others, one on at a time (ChengYeh, 2026-12-27: 「WebMCP/跟主機都給選」): WebMCP in the Wi-Fi's place, and the same cloud switch over a line of the page's own.
-  // From one to the other: the one before is shut, the camera and the microphone with it, and then this one's consent is asked.
-  const asks = other => async (doc, way) => { if (other()?.on) { await other().turn(false); await before(); } const yes = await askConsent(doc, way); if (!yes && !open.wifi && !open.cloud) letGo(); return yes; };
+  // One on at a time (ChengYeh, 2026-12-27: 「三選一」). The web page has WebMCP in the Wi-Fi's place, and the same cloud switch over a line of the page's own.
+  // From one to the other: this one's consent is asked, and when it is given the one before is shut, the camera and the microphone with it; who says no keeps the one before.
+  const asks = other => async (doc, way) => { const yes = await askConsent(doc, way); if (yes && other()?.on) { await other().turn(false); await before(); } if (!yes && !open.wifi && !open.cloud) letGo(); return yes; };
   let lineSays = () => {}; const line = web ? createWebLine({ win: window, handle, agreed: AGREED, changed: () => lineSays() }) : null;
   const callOne = async (name, input) => { const { body } = await handle({ method: 'POST', path: '/mcp', headers: {}, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: input } }) }), said = JSON.parse(body); if (said.error) throw new Error(said.error.message); return said.result; };
   const wifiState = on => { opened('wifi', on); shown(); };
-  const control = web ? setupWebMcpSwitch({ document, win: window, tools: commands.list, call: callOne, consent: asks(() => cloud), before, onRuntime, onState: wifiState }) : setupRemoteSwitch({ document, before, onRuntime, onState: wifiState });
-  const cloud = setupCloudSwitch({ document, win: window, before, onRuntime, onState: on => opened('cloud', on), ...(web ? { ask: line.ask, begin: 'cloud-now', heard: f => { lineSays = f; }, consent: asks(() => control) } : {}) });
-  const mode = setupAIMode({ document, wifi: control, cloud, onRuntime, stays: web, chosen: () => { if (web) void cloud?.look(); } });
-  const choose = () => { const card = el(document, 'ai-mode'); el(document, 'practice-settings').open = true; for (let at = card?.closest('details'); at; at = at.parentElement?.closest('details')) at.open = true; void mode.pick('mcp').then(() => card?.scrollIntoView?.({ block: 'start' })); }; const icon = setupAIButton({ document, wifi: control, cloud, ...(web ? { choose } : {}), here: () => here && Date.now() - asked < CONNECTED, onRuntime, opened: () => { if (web) voice()?.notice?.('外部 AI 可以連進來了。'); else if (control?.on) voice()?.notice?.('外部 AI 可以連進來了。位置和 key 在右上角的選單裡。'); } });
+  const control = web ? setupWebMcpSwitch({ document, win: window, tools: commands.list, call: callOne, consent: asks(() => cloud), before, onRuntime, onState: wifiState }) : setupRemoteSwitch({ document, consent: asks(() => cloud), before, onRuntime, onState: wifiState });
+  const cloud = setupCloudSwitch({ document, win: window, before, onRuntime, consent: asks(() => control), onState: on => opened('cloud', on), ...(web ? { ask: line.ask, begin: 'cloud-now', heard: f => { lineSays = f; } } : {}) });
+  const mode = setupAIMode({ document, wifi: control, cloud, onRuntime, web });
+  const choose = () => { const card = el(document, 'ai-mode'); el(document, 'practice-settings').open = true; for (let at = card?.closest('details'); at; at = at.parentElement?.closest('details')) at.open = true; card?.scrollIntoView?.({ block: 'start' }); }; const icon = setupAIButton({ document, wifi: control, cloud, ...(web ? { choose } : {}), here: () => here && Date.now() - asked < CONNECTED, onRuntime, opened: () => { if (web) voice()?.notice?.('外部 AI 可以連進來了。'); else if (control?.on) voice()?.notice?.('外部 AI 可以連進來了。位置和 key 在右上角的選單裡。'); } });
   shown = () => { mode?.show(); icon?.show(); }; cloud?.watch(shown); window.setInterval(() => icon?.show(), LOOK);
   // The mode 「我的 LLM」 is gone (issue 2477). It used the host's line and kept the outside AI out: a phone that had it chosen does not find that AI let in instead.
   try { if (cloud && window.localStorage?.getItem(OLD_MODE) === 'on') void cloud.look().then(() => cloud.turn(false)).then(() => window.localStorage.removeItem(OLD_MODE)); } catch { /* storage off */ }
   if (!control) open.wifi = false; if (!cloud) open.cloud = false;
-  el(document, 'practice-settings')?.addEventListener('toggle', () => { if (menu.open) { void control?.look(); if (!web || mode?.mode === 'mcp') void cloud?.look(); /* the host is asked only by who looks at that choice */ } }); // another Wi-Fi since: the address as it is now
+  el(document, 'practice-settings')?.addEventListener('toggle', () => { if (menu.open) { void control?.look(); if (!web || mode?.mode === 'cloud') void cloud?.look(); /* the host is asked only by who looks at that choice */ } }); // another Wi-Fi since: the address as it is now
   return { http, commands, control, cloud, said: diary.said, /** The AI has her do things: nobody touches the phone, and a phone that locks ends the line (issue 2651). */ acting: () => Date.now() - did < STAYS };
 }

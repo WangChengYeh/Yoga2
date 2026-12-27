@@ -15,14 +15,14 @@ extension SelfTest {
         let toggle = "document.getElementById('remote-toggle')"
         guard await wait("return document.getElementById('remote-control')?.hidden === false ? true : null", seconds: 20) != nil else { record("an AI works the app (#2271)", false, "no switch in the menu"); return }
         let was = await js("return \(toggle).checked") as? Bool ?? false
-        if was { _ = await js("\(toggle).click(); return true"); try? await Task.sleep(nanoseconds: 1_500_000_000) }
+        if was { _ = await js("document.getElementById('ai-mode-local').click(); return true"); try? await Task.sleep(nanoseconds: 1_500_000_000) }
         var silent = true; for port in UInt16(47200)...47203 where await http(net.text, port, "GET /state HTTP/1.1\r\nHost: \(net.text):\(port)\r\n\r\n", trusting: nil) != nil { silent = false }
         record("off, nothing answers on the Wi-Fi (#2271)", silent, silent ? "" : "something answered")
         #if os(macOS)
         let filmed = await drawnCamera()
         #endif
         _ = await js("\(toggle).click(); return true"); try? await Task.sleep(nanoseconds: 1_000_000_000)
-        let asks = await js("return document.getElementById('ai-consent').open && document.getElementById('ai-consent').offsetHeight > 200 && !\(toggle).checked && document.getElementById('remote-details').hidden") as? Bool == true, early = await http(net.text, 47200, "GET /state HTTP/1.1\r\nHost: \(net.text):47200\r\n\r\n", trusting: nil) == nil
+        let asks = await js("return document.getElementById('ai-consent').open && document.getElementById('ai-consent').offsetHeight > 200 && document.getElementById('remote-details').hidden") as? Bool == true, early = await http(net.text, 47200, "GET /state HTTP/1.1\r\nHost: \(net.text):47200\r\n\r\n", trusting: nil) == nil
         record("before the person agrees that everything goes to an outside AI, nothing is open (#2297)", asks && early); await snapshot("self-test-consent")
         _ = await js("document.getElementById('ai-consent-yes').click(); return true")
         guard let address = await wait("const at = document.getElementById('remote-address').textContent; return at.startsWith('http') ? at : null", seconds: 15) as? String, let url = URL(string: address), let port = url.port.map({ UInt16($0) }) else { record("an AI works the app (#2271)", false, await js("return document.getElementById('remote-status').textContent") ?? "no address"); return }
@@ -65,7 +65,7 @@ extension SelfTest {
         #if os(macOS)
         window?.deminiaturize(nil); window?.level = .floating; try? await Task.sleep(nanoseconds: 1_000_000_000)
         #endif
-        _ = await js("\(toggle).click(); return true"); try? await Task.sleep(nanoseconds: 1_500_000_000)
+        _ = await js("document.getElementById('ai-mode-local').click(); return true"); try? await Task.sleep(nanoseconds: 1_500_000_000)
         record("turned off, it answers no more (#2271)", await http(net.text, port, "GET /state HTTP/1.1\r\nHost: \(host)\r\n\(good)\r\n", trusting: pem) == nil)
         if was { _ = await js("\(toggle).click(); document.getElementById('ai-consent-yes').click(); return true") }
     }

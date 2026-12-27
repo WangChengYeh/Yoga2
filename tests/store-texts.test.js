@@ -7,7 +7,7 @@ import { LEVELS } from '../src/levels/index.js';
 import { learn } from '../src/devices/language/index.js';
 
 learn(null); // en/index.js turns English on as it is read
-const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'), app = new Map(BOOKS.flatMap(b => Object.entries(b))), shown = new Set(app.values());
+const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'), app = new Map(BOOKS.flatMap(b => Object.entries(b))), shown = new Set([...app.values(), ...(read('src/index.html').includes('>Wi-Fi AI</label>') ? ['Wi-Fi AI'] : []) /* the same in both languages, so in no book */]);
 const boxes = f => [...read(f).matchAll(/^\*\*([^*]+)\*\*（(\d+) (字元|位元組)內）\n\n```text\n([\s\S]*?)\n```/gm)].map(([, name, limit, unit, text]) => ({ name, limit: Number(limit), long: unit === '位元組' ? Buffer.byteLength(text) : [...text].length, text }));
 const HAN = /[\u3400-\u9fff]/, ios = boxes('docs/STORE_IOS.md'), android = boxes('docs/STORE_ANDROID.md');
 

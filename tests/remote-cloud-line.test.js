@@ -26,7 +26,7 @@ test('issue 2808: through the relay or the owner\'s host: chosen in the menu, th
   await turn(); assert.equal(node('cloud-ways').hidden, false); assert.equal(node('cloud-way-relay').checked, true); assert.equal(node('cloud-pairing').hidden, true); assert.equal(node('cloud-forget').hidden, false);
   await cloud.open(); assert.deepEqual(ways, ['relay']); assert.match(node('cloud-status').textContent, /中轉站/);
   node('cloud-forget').on.click(); await turn(); assert.equal(asked.some(a => a[0] === 'cloud-forget'), false, 'asked once more first'); node('cloud-forget').on.click(); await turn(); assert.ok(asked.some(a => a[0] === 'cloud-forget'));
-  node('cloud-way-host').on.change(); await turn(); assert.deepEqual(asked.at(-1), ['cloud-way', 'host']); assert.equal(node('cloud-pairing').hidden, false); assert.equal(node('cloud-forget').hidden, true); await cloud.open(); assert.deepEqual(ways, ['relay', '']);
+  node('cloud-way-host').on.change(); await turn(); await turn(); const last = asked.map(a => a[0]); assert.deepEqual(asked.filter(a => a[0] === 'cloud-way'), [['cloud-way', 'host']]); assert.ok(last.indexOf('cloud-way') < last.lastIndexOf('cloud-on'), 'off first, then this one is opened'); assert.deepEqual(ways, ['relay', ''], 'and its own consent was asked'); assert.equal(node('cloud-pairing').hidden, false); assert.equal(node('cloud-forget').hidden, true);
 });
 test('issue 2808: the relay is in no app before its address is, and with it the privacy policy says so in the same change (RULES 23)', async () => {
   const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), link = read('ios/Yoga2/CloudLink.swift'), base = link.slice(link.indexOf('private static func base('), link.indexOf('static let ways'));

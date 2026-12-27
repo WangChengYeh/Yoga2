@@ -16,7 +16,7 @@ export function setupCloudSwitch({ document, win = document.defaultView, ask = r
   const show = () => {
     const ways = now.ways || []; hide('cloud-ways', ways.length < 2); for (const w of ['relay', 'host']) { const r = $(`cloud-way-${w}`); if (r) r.checked = now.way === w; }
     $('cloud-forget').hidden = !relay(); $('cloud-forget').textContent = going ? '確定？再按一次' : '刪掉這個連線';
-    card.hidden = !now.offered; $('cloud-toggle').checked = Boolean(now.on); $('cloud-toggle').disabled = 'can' in now && !now.can && !now.on; $('cloud-details').hidden = !now.on;
+    card.hidden = !now.offered; $('cloud-details').hidden = !now.on;
     $('cloud-status').textContent = words(); hide('cloud-pairing', Boolean(now.paired) || relay()); $('cloud-paired').hidden = !now.paired; $('cloud-code').disabled = !now.up;
     // A whole address or none: never an empty one to copy (「這個沒辦法連」, 2026-12-25).
     const whole = now.up && /^https?:\/\/[^/]+(\/web)?\/mcp$/.test(now.url || ''); $('cloud-url').textContent = whole ? now.url : '連上後才有'; $('cloud-url-copy').disabled = !whole; if (!whole) $('cloud-url-note').textContent = '';
@@ -28,9 +28,9 @@ export function setupCloudSwitch({ document, win = document.defaultView, ask = r
     try { now = await ask(what, typed) || {}; } catch { now = {}; }
     if (!['cloud-look', 'cloud-now'].includes(what)) onRuntime('remote', { phase: what, code: now.problem ? 'problem' : 'ok' }); show(); onState(Boolean(now.on)); watching();
   };
-  const open = async () => { if (!await consent(document, 'can' in now ? 'host' : relay() ? 'relay' : '')) return show(); if (await before()) await tell('cloud-on', AGREED); else { now = { ...now, problem: NOT_SHUT }; show(); } };
-  $('cloud-toggle').addEventListener('change', async () => { asked = sure = false; if (!$('cloud-toggle').checked) return tell('cloud-off'); $('cloud-toggle').checked = false; await open(); });
-  for (const w of ['relay', 'host']) $(`cloud-way-${w}`)?.addEventListener('change', () => { asked = sure = going = false; void tell('cloud-way', w); }); // off first: the other is opened by the person's own press, after its consent
+  /** → false: the person did not agree. */
+  const open = async () => { asked = sure = going = false; if ('can' in now && !now.can) { show(); return true; } if (!await consent(document, 'can' in now ? 'host' : relay() ? 'relay' : '')) { show(); return false; } if (await before()) await tell('cloud-on', AGREED); else { now = { ...now, problem: NOT_SHUT }; show(); } return true; };
+  for (const w of ['relay', 'host']) $(`cloud-way-${w}`)?.addEventListener('change', () => { asked = sure = going = false; void tell('cloud-way', w).then(open); }); // off first, and the consent of the other: it says who gets what
   $('cloud-forget').addEventListener('click', () => { if (!going) { going = true; sure = false; show(); return; } asked = going = false; void tell('cloud-forget'); });
   $('cloud-pair')?.addEventListener('submit', event => { event.preventDefault(); const typed = $('cloud-pair-code').value.trim(); if (!typed) return; $('cloud-pair-code').value = ''; void tell('cloud-pair', typed); });
   $('cloud-url-copy').addEventListener('click', async () => { if ($('cloud-url-copy').disabled) return; $('cloud-url-note').textContent = await copy(now.url) === false ? '沒複製成，請按住網址自己複製。' : '複製好了，貼到 AI 的「新增自訂連接器」。'; });
