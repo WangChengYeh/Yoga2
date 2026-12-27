@@ -267,6 +267,22 @@ final class SelfTest {
         let said = await js(text) as? String ?? ""; record("the menu says who is logged in (#2297)", said.contains("Claude"), said); await snapshot("self-test-cloud")
         _ = await js("document.getElementById('ai-mode-local').click(); return true"); try? await Task.sleep(nanoseconds: 1_000_000_000)
         record("turned off (#2297)", (await js(text) as? String) == "關著。")
+        if CommandLine.arguments.contains("--relay-delete") { await deletes(text) }
+    }
+    /// --relay-delete, with a relay on this Mac that the script stops and starts as Documents/test-relay.txt asks (issue 2898): 「刪掉這個連線」 with the relay away keeps the
+    /// key and says so; with it back everything is gone, there and here.
+    @MainActor private func deletes(_ text: String) async {
+        let wish = output.deletingLastPathComponent().appendingPathComponent("test-relay.txt")
+        func relay(_ what: String) async { try? what.write(to: wish, atomically: true, encoding: .utf8); try? await Task.sleep(nanoseconds: 9_000_000_000) }
+        func press() async { for _ in 0..<2 { _ = await js("document.getElementById('cloud-forget').click(); return true"); try? await Task.sleep(nanoseconds: 300_000_000) } }
+        _ = await js("document.getElementById('cloud-toggle').click(); await new Promise(r => setTimeout(r, 500)); document.getElementById('ai-consent-yes').click(); return true")
+        guard await wait("return document.getElementById('cloud-code').disabled ? null : true", seconds: 15) != nil else { record("on the line again (#2898)", false, await js(text) ?? ""); return }
+        await relay("away"); await press(); record("deleting is said (#2898)", (await js(text) as? String) == "正在刪掉…", await js(text) ?? "")
+        try? await Task.sleep(nanoseconds: 11_000_000_000); let kept = await js(text) as? String ?? ""
+        let still = await js("return !document.getElementById('cloud-paired').hidden") as? Bool ?? false
+        record("not reached: it says so, and the key is kept (#2898)", kept.hasPrefix("還沒刪掉") && still, kept)
+        await relay("back"); await press(); _ = await wait("return document.getElementById('cloud-paired').hidden ? true : null", seconds: 12)
+        record("deleted, off, the key gone (#2898)", (await js(text) as? String) == "關著。" && CloudKey.relay.current == nil, await js(text) ?? "")
     }
     #endif
     /// --camera-people (issue 1797: one person close to the phone was told 「畫面中請只留一位練習者」): drawn people (Documents/test-camera,
