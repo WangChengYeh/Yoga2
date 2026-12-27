@@ -33,22 +33,23 @@ final class CloudLink: NSObject {
         return CloudKey.invite.current
         #endif
     }()
+    /// The relay for everybody, in every kind of build. Empty: not open yet. It, scripts/store-page.mjs (RELAY), CloudLink.java and the policies change together (issue 2880).
+    private static let relayAt = "s://relay.yoga3dcity.workers.dev"
     fileprivate static func base(_ way: Way) -> String {
         if way == .own { let at = UserDefaults.standard.string(forKey: ownAt) ?? ""; return at.hasPrefix("http") ? String(at.dropFirst(4)) : "" } // what the person gave, kept only after it was paired
         #if targetEnvironment(simulator)
         if let at = CommandLine.arguments.firstIndex(of: way == .relay ? "--relay" : "--cloud-host"), at + 1 < CommandLine.arguments.count { return "://" + CommandLine.arguments[at + 1] }
         #endif
         #if NO_LINE
-        return ""
+        return way == .relay ? relayAt : ""
         #else
-        if way == .relay, invite != nil { return "s://relay.yoga3dcity.workers.dev" } // on trial, by invitation
-        return way == .relay ? "" : "s://clad-unreached-thrill.ngrok-free.dev"
+        return way == .relay ? relayAt : "s://clad-unreached-thrill.ngrok-free.dev"
         #endif
     }
     static let ways: [Way] = {
-        var out: [Way] = base(.relay).isEmpty ? [] : [.relay]
+        var out: [Way] = relayAt.isEmpty ? [] : [.relay, .own] // the developer's relay, and one's own beside it (#2880)
         #if !NO_LINE
-        if takesTestArguments { out += [.own, .host] } // not in an App Store install; one's own relay comes to everybody together with the developer's (#2880)
+        if takesTestArguments { out.append(.host) } // not in an App Store install
         #endif
         return out
     }()

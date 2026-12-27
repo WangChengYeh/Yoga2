@@ -12,8 +12,8 @@ test('issue 2338: the phone\'s end of the line: whole messages both ways, masked
 });
 test('issues 2338, 2808: the owner\'s host is in the dev version only, the relay\'s address is the same as the iPhone\'s; a switch and a key for each way, the key out of backups and logs and never given to a test\'s host', () => {
   const link = read(`${MAIN}CloudLink.java`), line = read(`${MAIN}HostLine.java`), bridge = read(`${MAIN}RemoteBridge.java`), iphone = read('ios/Yoga2/CloudLink.swift');
-  assert.match(read(`${RELEASE}OwnHost.java`), /AT = "";/); assert.doesNotMatch(link, /https:|ngrok-free/); assert.ok(iphone.includes(read(`${DEBUG}OwnHost.java`).match(/AT = "http(s:[^"]+)"/)[1]));
-  const relay = link.match(/String RELAY = "([^"]*)"/)[1], theirs = iphone.match(/return way == \.relay \? "([^"]*)"/)[1]; assert.equal(relay, theirs && `http${theirs}`); // open in both or in neither: the policy and the store's page go with it (tests/remote-cloud-line.test.js)
+  assert.match(read(`${RELEASE}OwnHost.java`), /AT = "";/); assert.doesNotMatch(link.replace(/String RELAY = "[^"]*";/, ''), /https:|ngrok-free/); assert.ok(iphone.includes(read(`${DEBUG}OwnHost.java`).match(/AT = "http(s:[^"]+)"/)[1]));
+  const relay = link.match(/String RELAY = "([^"]*)"/)[1], theirs = iphone.match(/let relayAt = "([^"]*)"/)[1]; assert.equal(relay, theirs && `http${theirs}`); // open in both or in neither: the policy and the store's page go with it (tests/remote-cloud-line.test.js)
   for (const [text, name] of [[link, 'CloudLink'], [line, 'HostLine']]) assert.doesNotMatch(text, /\bLog\.|System\.(out|err)|printStackTrace/, name);
   assert.match(line, /setEndpointIdentificationAlgorithm\("HTTPS"\)/, 'the certificate is the host\'s'); assert.match(link, /RemoteGuard\.AGREED\.equals\(typed\)/); assert.match(link, /test\.isEmpty\(\) \? "" : "-test"/); assert.match(bridge, /new CloudLink\(context\.getNoBackupFilesDir\(\)/);
   assert.match(bridge, /if \(number < 0\) \{ cloud\.answer\(number, text\); return; \}/); assert.match(bridge, /void back\(\) \{ front = false; server\.stop\(\); cloud\.back\(\); \}/);

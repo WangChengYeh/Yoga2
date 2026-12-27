@@ -39,7 +39,7 @@ ios/package.sh --store --own --team TEAMID    # 自己用的 TestFlight：多了
 ## 三、App Store Connect 的表單
 
 - **隱私權政策**：要填在 App Store Connect，App 裡面也要容易找到（[審查準則](https://developer.apple.com/app-store/review/guidelines/) 5.1.1(i)，2026-12-23 查）。App 裡在 ⋯ →「關於與授權」。
-- **App 隱私權**：填五項，每一項都是「App 功能」、不與身分連結、不用於追蹤（ChengYeh 2026-12-27：「照實多填」，#2653）。和 `ios/Yoga2/PrivacyInfo.xcprivacy` 一致。預設什麼都不會傳出去，只有使用者自己開始的兩件事會：
+- **App 隱私權**：填六項，每一項都是「App 功能」、不與身分連結、不用於追蹤（ChengYeh 2026-12-27：「照實多填」，#2653）。和 `ios/Yoga2/PrivacyInfo.xcprivacy` 一致。預設什麼都不會傳出去，只有使用者自己開始的兩件事會：
 
   | 蘋果的項目 | 「回報問題」「回報這句」 | 「讓 AI 操作」（預設關著，同意後才開） |
   |---|---|---|
@@ -47,9 +47,10 @@ ios/package.sh --store --own --team TEAMID    # 自己用的 TestFlight：多了
   | **其他使用者內容** | 人寫的一行說明、一張 App 畫面的螢幕照（不含相機畫面）；「回報這句」只送 AI 的那一句回答，不送人說的話（#1659） | 說過的話（辨識出來的字，不是錄音）；使用者自己匯入的教練（GLB）和課程包，連上的 AI 可以拿到、也可以更換 |
   | **健身** | 紀錄裡最近約兩分鐘的身體關節位置（每秒一次，不是影像）和上課進度（#2404） | 姿勢和上課紀錄 |
   | **產品互動** | 紀錄裡按過的按鈕、上課到哪裡 | 上課紀錄 |
+  | **裝置 ID** | 不送 | 只有選「雲端 AI」時：中轉站給這支手機的編號，用來找到它；在選單可以刪，90 天沒用也會刪（#2880） |
   | **其他診斷資料** | 執行紀錄、版本、裝置類型、效能紀錄 | App 的設定和狀態 |
 
-  回報送到開發者的主機，再公開放到 GitHub 的 Issue，按第一次先說會公開。「讓 AI 操作」直接給使用者自己連上的 AI，開發者收不到；蘋果沒有寫明這種要不要填，所以照嚴的填。App 版沒有造型、建築、寵物的上傳（`src/flow/custom.js`）。
+  回報送到開發者的主機，再公開放到 GitHub 的 Issue，按第一次先說會公開。「讓 AI 操作」選「Wi-Fi AI」時直接給使用者自己連上的 AI，開發者收不到；選「雲端 AI」時會經過開發者在 Cloudflare 的中轉站，內容只是經過、不存；蘋果沒有寫明這種要不要填，所以照嚴的填。App 版沒有造型、建築、寵物的上傳（`src/flow/custom.js`）。
 - **年齡分級**：照實填。關卡表演有擂台摔角和街頭格鬥，「卡通或幻想暴力」填「偶爾／輕微」。
 - **健康**：不是醫療 App，不給診斷，也不量血壓、心率這類數值；「在鏡頭」「像教練」只說鏡頭裡的姿勢有多像。審查準則 1.4.1 是寫給醫療 App 的，其中「提醒使用者先請教醫生」我們也照做：開始上課前的一句（`src/devices/bars/hint.js` 的 `SAFETY_LINE`）和下面說明的最後一段。
 - **類別**：健康健美；次要：娛樂。價格：免費。
@@ -108,7 +109,7 @@ Yoga 3D City：一個身心靈放鬆的地方。一座在手機裡的 3D 小鎮�
 ・沒有廣告、沒有追蹤。
 
 有些手機用系統內建的 AI；其他手機要先下載約 2.6 GB 的模型：在「語音與 AI」按「允許下載 AI 模型」才下載。不用 AI 也能練習。
-相機畫面和 AI 對話在你的手機上處理，不上傳。例外都要你自己做：「讓 AI 操作」預設關著，打開並同意後，相機畫面、你說的話和姿勢會給你連上的 AI；按「回報這句」，只送出 AI 的那一句回答。
+相機畫面和 AI 對話在你的手機上處理，不上傳。例外都要你自己做：「讓 AI 操作」預設關著，打開並同意後，相機畫面、你說的話和姿勢會給你連上的 AI（選「雲端 AI」時會經過開發者的中轉站，不存）；按「回報這句」，只送出 AI 的那一句回答。
 本 App 提供一般運動資訊，不是醫療建議。身體不適請停止並諮詢專業人員。
 ```
 
@@ -145,7 +146,7 @@ Yoga 3D City: a place to unwind, body and mind. A 3D town on your phone, where a
 • No ads, no tracking.
 
 Some phones use the AI built into the system. Others first download a model of about 2.6 GB, and only after you tap “Allow AI model download” under “Voice and AI”. You can practice without the AI.
-The camera picture and your chat with the AI are handled on your phone and not uploaded. The exceptions are your own doing: “Let an AI operate the app” is off by default, and once you turn it on and agree, the camera picture, what you say and your poses go to the AI you connect; and “Report this answer” sends only that one answer of the AI.
+The camera picture and your chat with the AI are handled on your phone and not uploaded. The exceptions are your own doing: “Let an AI operate the app” is off by default, and once you turn it on and agree, the camera picture, what you say and your poses go to the AI you connect (with “Cloud AI” they pass through the developer’s relay, which does not store them); and “Report this answer” sends only that one answer of the AI.
 This app gives general exercise information, not medical advice. If you feel unwell, stop and ask a professional.
 ```
 
@@ -160,7 +161,8 @@ The app is in English and Traditional Chinese. On a phone set to English it star
 No account is needed. The 3D town, the lessons, the shows, the camera's pose estimate and the AI all run on the device; the app downloads no code. Only two things are ever sent to us, each only when the person presses it: "Report a problem" (the diagnostics, which hold the body's joint positions of about the last two minutes when the camera was on, as numbers and never as images; a line the person writes and one screen picture of the app, never the camera) and "Report this answer" (one AI answer only, never what the person said; the first tap says it will be public, a second tap sends). Both go to the developer's server, which posts them as a public GitHub issue.
 The person can import their own coach model (GLB) and course pack (JSON) from the device and export them; they stay on the device, are never sent to a server, and a course pack is data only (no code is run from it).
 Tap the map button at the top right, then a building, to enter a level. The app asks for the camera and the microphone, with the system's own prompts, when it is first opened: comparing the person's pose with the coach's, and hands-free voice control from two meters away, are what the lessons are built on. Either can be refused; it then stays off with its button crossed out, the app does not ask again until the person taps that button, and every lesson still works. No camera picture leaves the device unless the person turns on "Let an AI operate the app" and agrees (below).
-"Let an AI operate the app" is off by default. To see it: ⋯ menu → Voice and AI → AI mode → choose "Wi-Fi AI" (the consent screen comes first). The "AI" icon at the top right of the screen (crossed out while this is off) turns it on too, with the same consent screen first; while it is on, one tap on that icon turns it off. Each time, the app first says that all of its information, the camera image included, goes to the outside AI the person connects, and opens nothing until they agree. It then answers HTTPS requests from the same Wi-Fi only, and only with the key shown there. It can take down and replace the coach model and the course packs that the person imported into this app; it reaches no other file on the phone. Turning it on shuts the camera and the microphone. After that each opens only when the person taps its own button and agrees on a screen that says what the AI will receive; the AI cannot open either, and each camera picture it takes is marked on the screen. It stops when the app leaves the screen. Nothing of it goes to our server.
+"Let an AI operate the app" is off by default. To see it: ⋯ menu → Voice and AI → AI mode → choose "Wi-Fi AI" (the consent screen comes first). The "AI" icon at the top right of the screen (crossed out while this is off) turns it on too, with the same consent screen first; while it is on, one tap on that icon turns it off. Each time, the app first says that all of its information, the camera image included, goes to the outside AI the person connects, and opens nothing until they agree. With "Wi-Fi AI" it then answers HTTPS requests from the same Wi-Fi only, and only with the key shown there, and nothing of it goes to our server. It can take down and replace the coach model and the course packs that the person imported into this app; it reaches no other file on the phone. Turning it on shuts the camera and the microphone. After that each opens only when the person taps its own button and agrees on a screen that says what the AI will receive; the AI cannot open either, and each camera picture it takes is marked on the screen. It stops when the app leaves the screen.
+"Cloud AI", the third choice in the same menu, lets an AI in the cloud (Claude or ChatGPT) do the same, after its own consent screen. The information passes through our relay on Cloudflare, which does not store or log the camera picture, the words or the poses; it stores a number for the device, hashes of the keys, the name of the AI that signed in and the app's list of commands, deleted from the menu or after 90 days without use. To try it: choose "Cloud AI" and agree; the menu shows an address and a sign-in code; in Claude (Settings → Connectors → Add custom connector) or ChatGPT add that address, and type the code on the page that opens. The person can instead type in the address of a relay on their own computer; then nothing passes through us.
 Voice control uses iOS speech recognition, in English or Traditional Chinese as chosen, on the device where the phone supports it; otherwise Apple's own speech service handles it, and we never receive the sound. The on-device AI uses Apple Intelligence where available; otherwise "Allow AI model download" under Voice and AI downloads an open model (about 2.6 GB of data, no code); the app works without it.
 ```
 

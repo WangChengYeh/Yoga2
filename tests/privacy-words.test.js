@@ -47,8 +47,8 @@ test('issue 2395: wherever a person is told how to reach the switch, 「AI 模�
 
 test('issue 2653: the camera pictures an AI can take are declared the same everywhere, and the screen says so each time', () => {
   const manifest = read('ios/Yoga2/PrivacyInfo.xcprivacy'), types = [...manifest.matchAll(/NSPrivacyCollectedDataType<\/key>\s*<string>NSPrivacyCollectedDataType(\w+)</g)].map(m => m[1]).sort();
-  assert.deepEqual(types, ['Fitness', 'OtherDiagnosticData', 'OtherUserContent', 'PhotosorVideos', 'ProductInteraction']);
-  const ios = read('docs/STORE_IOS.md'); assert.match(ios, /填五項/); for (const row of ['照片或影片', '其他使用者內容', '健身', '產品互動', '其他診斷資料']) assert.ok(ios.includes(`| **${row}** |`), row);
+  assert.deepEqual(types, ['DeviceID', 'Fitness', 'OtherDiagnosticData', 'OtherUserContent', 'PhotosorVideos', 'ProductInteraction']);
+  const ios = read('docs/STORE_IOS.md'); assert.match(ios, /填六項/); for (const row of ['裝置 ID', '照片或影片', '其他使用者內容', '健身', '產品互動', '其他診斷資料']) assert.ok(ios.includes(`| **${row}** |`), row);
   // ChengYeh: 「在開大語言模型的時候就要說」: the question asked before either way in is opened says it too, the same dialog for both.
   const asked = read('src/index.html').match(/<dialog id="ai-consent".*?<\/dialog>/s)[0]; for (const words of ['預設關著，不會傳給外部的 AI', '你自己打開相機後，AI 才拿得到', '螢幕都會顯示「外部 AI 正在看相機」', '打開時，相機和麥克風會先關掉；之後要開，要你自己按相機或麥克風的按鈕，再按「同意」']) assert.ok(asked.includes(words), words);
   for (const f of ['remote-switch', 'cloud-switch']) assert.match(read(`src/devices/platform/${f}.js`), /askConsent/);
@@ -58,7 +58,7 @@ test('issue 2653: the camera pictures an AI can take are declared the same every
 
 test('issue 2774: what the first privacy check found stays put right: each thing the app does is in the policy, in both languages', () => {
   const both = (a, b) => { assert.ok(zh.includes(a), a); assert.ok(en.includes(b), b); };
-  both('第一次打開 App 時就問你', 'when you first open the app'); both('展示用螢幕照', 'saves one picture of the screen'); both('只用裝置上的聲音，不用要連網的', 'the apps use only voices on your device'); assert.match(webZh, /句子會送到提供聲音的公司/); assert.match(webEn, /sent to the company that provides the voice/); both('WebView2', 'WebView2'); both('Claude、ChatGPT 或 Codex', 'Claude, ChatGPT or Codex'); both('或用說的回報', 'or report by voice'); assert.match(webZh, /第一次打開網頁時，由瀏覽器問你/); both('放除錯資料的分支', 'holds its diagnostics'); both('最多一小時', 'at most an hour'); assert.ok(webZh.includes('留 24 小時後刪除') && webEn.includes('deleted after 24 hours') && webZh.includes('最多一小時') && webEn.includes('at most an hour'));
+  both('第一次打開 App 時就問你', 'when you first open the app'); both('展示用螢幕照', 'saves one picture of the screen'); both('只用裝置上的聲音，不用要連網的', 'the apps use only voices on your device'); assert.match(webZh, /句子會送到提供聲音的公司/); assert.match(webEn, /sent to the company that provides the voice/); both('WebView2', 'WebView2'); both('讓 Claude、ChatGPT 這類在雲端的 AI 操作 App', 'such as Claude or ChatGPT'); both('或用說的回報', 'or report by voice'); assert.match(webZh, /第一次打開網頁時，由瀏覽器問你/); both('放除錯資料的分支', 'holds its diagnostics'); both('最多一小時', 'at most an hour'); assert.ok(webZh.includes('留 24 小時後刪除') && webEn.includes('deleted after 24 hours') && webZh.includes('最多一小時') && webEn.includes('at most an hour'));
   assert.equal(JSON.parse(read('report-server/outfit-rules.json')).keepFailedHours, 24); assert.match(read('report-server/limits.py'), /now - t < 3600/); assert.match(read('report-server/server.py'), /branch = f'debug-reports\/\{report_id\}'/);
   assert.match(read('src/devices/sound-out/speaker.js'), /if\(inApp\(\)\)voices=voices\.filter\(voice=>voice\.localService!==false\)/); assert.match(read('windows/Yoga2/MainForm.cs'), /IsReputationCheckingRequired = false/);
   const android = read('android/app/src/main/java/io/github/wangchengyeh/yoga2/TtsBridge.java'); assert.match(android, /equals\(voiceName\) && !v\.isNetworkConnectionRequired\(\)/); assert.match(android, /VoicePick\.onPhone\(/);
@@ -91,4 +91,10 @@ test('issue 2861: whoever uses the app in English gets the English half of the p
   assert.deepEqual(open(true, true), ['privacy.html#en', 'support.html#en']); assert.deepEqual(open(false, true), ['privacy-web.html#en', 'support.html#en']); assert.deepEqual(open(false, false), ['privacy-web.html', 'support.html']);
   for (const f of ['privacy.html', 'privacy-web.html', 'support.html']) { const [first, second] = read(f).split('<div class="en">'); assert.match(second, /^\s*<h1 id="en">/, f); assert.match(first, /<\/h1>\n<p><a href="#en" lang="en">English<\/a><\/p>/, f); }
   const [zhHelp, enHelp] = read('support.html').split('<div class="en">').map(half => (half.match(/<li><b>/g) ?? []).length); assert.equal(zhHelp, enHelp);
+});
+test('issue 2880: what the relay stores and for how long is said the same in both languages, in the store texts and in the forms', () => {
+  for (const words of ['90 天沒用就刪掉', '約兩小時刪掉', '不存，也不寫進紀錄', '刪掉這個連線', '經過你自己裝的中轉站']) assert.ok(zh.includes(words), words);
+  for (const words of ['after 90 days without use', 'after about two hours', 'not stored and not logged', 'Delete this connection', 'a relay you installed yourself']) assert.ok(en.includes(words), words);
+  assert.match(read('src/index.html'), /id="cloud-forget"[^>]*>刪掉這個連線</);
+  for (const f of ['docs/STORE_IOS.md', 'docs/STORE_ANDROID.md']) { const t = read(f); assert.match(t, /選「雲端 AI」時會經過開發者的中轉站，不存/, f); assert.match(t, /with “Cloud AI” they pass through the developer’s relay, which does not store them/, f); assert.match(t, /90 天沒用也會刪/, f); }
 });

@@ -4,7 +4,7 @@
      and the AI stay on the phone. Data leaves it in two ways, both started by the person, not linked to them and not used for tracking:
      1. 回報問題: logs, with the joint positions of about the last two minutes, and one screen picture, never the camera image.
      2. 「讓 AI 操作」 (off by default): once the person agrees, the AI they connected gets their words, pose and lesson records, and, with the camera
-        turned on by the person, camera pictures; the screen says 「外部 AI 正在看相機」 each time one is taken. Never to us.
+        turned on by the person, camera pictures; the screen says 「外部 AI 正在看相機」 each time one is taken. 「Wi-Fi AI」: never to us. 「雲端 AI」: through the developer's relay on Cloudflare, which stores none of that, only a number for the device (Device ID, below), issue 2880.
      ChengYeh, 2026-12-27 (#2653): declared as it is, photos too. -->
 <plist version="1.0">
 <dict>
@@ -14,6 +14,19 @@
 	<array/>
 	<key>NSPrivacyCollectedDataTypes</key>
 	<array>
+		<dict>
+			<!-- 「雲端 AI」 (off by default): the number the relay gives this device, to find it again; deleted from the menu, or after 90 days without use (#2880). -->
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeDeviceID</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
 		<dict>
 			<key>NSPrivacyCollectedDataType</key>
 			<string>NSPrivacyCollectedDataTypeOtherDiagnosticData</string>
