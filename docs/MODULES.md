@@ -79,6 +79,8 @@ App 用中文寫。選 English 時，字在**離開 App 的地方**才換成英�
 
 英文在 `en/*.js`，一本一類：`page`（頁面和選單）、`devices`（相機、麥克風、AI、權限、回報）、`town`（小鎮、表演、商店）、`lessons`（課程）、`coach`（提示、糾正、分數、她自己說的話）、`pieces`（每一課的要領和注意事項，一句一句的）、`talk`（她回答口令的話、小鎮的動作）；`hear` 是聽英文的規則。`src/index.html` 的第一段程式決定語言（`?lang=en`、`?lang=zh`，或上次選的），英文時才在 `app.js` 前面載入。怎麼寫見 [RULES.md](RULES.md) 的「中英文」。
 
+**頁面外的字**（App 的外殼）：外殼交給頁面顯示的句子（下載進度、連不上的原因）照寫中文，英文在 `en/shells.js`；系統自己問的權限在 `ios/Yoga2/en.lproj`、`mac/en.lproj` 的 `InfoPlist.strings`，跟著手機或 Mac 的語言（中文只寫在 Info.plist 一處）；外殼自己的按鈕和選單用 `inEnglish("英文", "中文")`（Swift）或 `Say("英文", "中文")`（Windows，跟著頁面選的語言）。測試：`tests/english-shells.test.js`。
+
 ### 網路 `devices/net`
 
 所有從網路下載的檔案都從這裡進來（人 2026-12-16，issue 761、762 之後：「網路需要有一個獨立的模組，負責 download。太大、fail 了要重傳，都由這個模組負責。要事先把 request 丟出來，不要最後的時候才要」）。

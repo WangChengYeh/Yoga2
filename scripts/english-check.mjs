@@ -46,6 +46,10 @@ export function pageTexts(html) {
   return [...out].filter(t => t !== '中文' && t !== '中文／English').map(t => t.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'));
 }
 export async function books() { return Promise.all(readdirSync(new URL('devices/language/en/', SRC)).filter(f => f !== 'index.js' && f !== 'hear.js').map(async f => (await import(new URL(`devices/language/en/${f}`, SRC))).default)); }
+/** What the phone and computer apps hand to the page to show (their own windows have the English beside the Chinese: inEnglish). */
+export const SHELLS = ['android/app/src/main/java', 'android/app/src/debug/java', 'ios/Yoga2', 'mac/Yoga2', 'windows/Yoga2'].flatMap(d => readdirSync(new URL(`../${d}/`, import.meta.url), { recursive: true }).map(f => `${d}/${String(f).replaceAll('\\', '/')}`))
+  .filter(f => /\.(?:java|kt|swift|cs)$/.test(f) && !/(?:SelfTest|RemoteCheck|TestSound|PracticeView|MainForm)\.|mac\/Yoga2\/main\.swift/.test(f));
+export const shellTexts = code => code.split('\n').flatMap((l, i) => (/^\s*(?:\/\/|\*|\/\*)/.test(l) ? [] : [...l.replace(/\s\/\/ .*$/, '').replace(/\\\((?:[^()]|\([^()]*\))*\)|\$\{[^{}]*\}|\$\w+/g, '7').replace(/\{[^{}"]*\}/g, m => (HAN.test(m) ? m : '7')).matchAll(/"((?:[^"\\]|\\.)*)"/g)].map(m => ({ line: i + 1, text: m[1] })).filter(t => HAN.test(t.text))));
 /** → [{ file, line, text }] without English; all: also the files that are STILL to come. */
 export async function missing({ all = false } = {}) {
   learn(...await books()); const out = [], seen = new Set();
@@ -56,6 +60,7 @@ export async function missing({ all = false } = {}) {
       if (!all && STILL.includes(file)) continue; const code = readFileSync(new URL(file, SRC), 'utf8'); if (!HAN.test(code)) continue;
       for (const { line, text } of textsOf(code)) if (!NOT_SHOWN[file]?.test(text)) look(file, line, text);
     }
+    for (const file of SHELLS) for (const { line, text } of shellTexts(readFileSync(new URL(`../${file}`, import.meta.url), 'utf8'))) look(file, line, text);
   } finally { learn(null); }
   return out;
 }

@@ -30,6 +30,7 @@ swiftc -O -target "$TARGET" -o "$APP/Contents/MacOS/Yoga2" -I "$MOD" -I "$LIB/He
   ../ios/Yoga2/CloudLink.swift ../ios/Yoga2/RemoteCheck.swift -D NO_LINE ${REMOTE_CHECK:+-D REMOTE_CHECK}
 cp ../android/app/src/main/assets/llm-shim.js ../android/app/src/main/assets/speech-shim.js ../src/devices/ai/llm-models.json "$APP/Contents/Resources/"
 sed "s/VERSION/$VERSION/" Info.plist > "$APP/Contents/Info.plist"
+cp -R en.lproj zh-Hant.lproj zh-Hans.lproj "$APP/Contents/Resources/"   # what macOS asks with, in English too; the menu bar follows (inEnglish)
 cp icon/Yoga2.icns "$APP/Contents/Resources/Yoga2.icns"
 codesign --force --sign - --entitlements Yoga2.entitlements "$APP"
 [ -d "$APP/Contents/Resources/web" ] && echo "$APP ($VERSION, offline: web files and AI inside)" || echo "$APP ($VERSION, opens the site: run mac/package.sh for the offline app)"

@@ -77,6 +77,7 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
   private var cachedPrefix: String? = null
   private var cachedBase: Session? = null
   @Volatile private var activeId = -1
+  private var english = false // the page is in English: the download's own notification too
   @Volatile private var activeSession: Session? = null
   private val cancelled = HashSet<Int>()
   // Counts the page's loads and lettings-go. A load whose number is no longer the last one was left by its page (「回小鎮」
@@ -186,7 +187,7 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
     // #1661: the page asks before any download (its 「允許下載 AI 模型」 button, the same on every platform); the app shows no
     // question of its own. Without the OK only what is here is tried; a model that must be downloaded ends the load as
     // MODEL_NEEDS_OK with its size, the button's code.
-    val allowDownload = msg.optBoolean("allowDownload", false)
+    val allowDownload = msg.optBoolean("allowDownload", false); english = msg.optBoolean("english", false)
     var needsOK = -1L
     val errors = ArrayList<String>()
     for (i in 0 until candidates.length()) {
@@ -330,7 +331,7 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
       if (!allowDownload) return Download.NEEDS_OK
       part.delete()
       val request = DownloadManager.Request(Uri.parse(url))
-        .setTitle("Yoga 3D City：下載 AI 模型")
+        .setTitle(if (english) "Yoga 3D City: downloading the AI model" else "Yoga 3D City：下載 AI 模型")
         .setDescription(label)
         .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
         .setDestinationInExternalFilesDir(activity, null, "models/${part.name}")

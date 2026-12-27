@@ -105,7 +105,7 @@ struct PracticeView: UIViewRepresentable {
                 if UIApplication.shared.applicationState == .active { server?.check() }
             }
             server.start { url in
-                guard let url else { _ = webView.loadHTMLString("<meta charset=utf-8><body style='font:17px -apple-system;padding:40px'>無法啟動 App 內的網頁伺服器。</body>", baseURL: nil); return }
+                guard let url else { _ = webView.loadHTMLString("<meta charset=utf-8><body style='font:17px -apple-system;padding:40px'>\(inEnglish("The app couldn’t start. Close it and open it again.", "無法啟動 App 內的網頁伺服器。"))</body>", baseURL: nil); return }
                 practiceURL = url; coordinator.open(webView)
             }
         } else { coordinator.open(webView) }
@@ -164,15 +164,15 @@ struct PracticeView: UIViewRepresentable {
         func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String,
                      initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping () -> Void) {
             let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
-            alert.addAction(UIAlertAction(title: "好", style: .default) { _ in completionHandler() })
+            alert.addAction(UIAlertAction(title: inEnglish("OK", "好"), style: .default) { _ in completionHandler() })
             webView.window?.rootViewController?.present(alert, animated: true)
         }
 
         func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String,
                      initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
             let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
-            alert.addAction(UIAlertAction(title: "取消", style: .cancel) { _ in completionHandler(false) })
-            alert.addAction(UIAlertAction(title: "好", style: .default) { _ in completionHandler(true) })
+            alert.addAction(UIAlertAction(title: inEnglish("Cancel", "取消"), style: .cancel) { _ in completionHandler(false) })
+            alert.addAction(UIAlertAction(title: inEnglish("OK", "好"), style: .default) { _ in completionHandler(true) })
             webView.window?.rootViewController?.present(alert, animated: true)
         }
 
