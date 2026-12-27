@@ -1,6 +1,6 @@
 import { ALL_LESSONS, motionAt } from '../lesson/course.js?v=0.20.120';
 import { framingHint, edgeHint, atEdge } from './framing-hint.js?v=0.20.120';
-import { usableJoint, seenHidden } from './seen.js?v=0.20.120';
+import { usableJoint, seenHidden, inPicture } from './seen.js?v=0.20.120';
 // Conservative, image-space observations only. These are prototype thresholds,
 // not a clinical assessment or a verdict that a yoga pose is safe/correct.
 export const REQUIRED_POINTS = [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28, 31, 32];
@@ -56,7 +56,7 @@ const UPRIGHT = .15;
 // bent: the pose bends forward (fold, squat): from the front the torso looks short, so only the
 // width says whether the person faces the phone. turned (twist): the shoulders look narrow, so the
 // hips' width is used. hidden: the joints her own pose hides (pose-body.js hiddenIn).
-export function observePose(poses, frame, { playing = false, practising = playing /* the lesson runs, also where the caller has no use for the hold's own words */, aspect = 1, brightness = null, bent = false, wide = false /* the feet far apart, or a lunge */, turned = false, hidden = null } = {}) {
+export function observePose(poses, frame, { playing = false, practising = playing /* the lesson runs, also where the caller has no use for the hold's own words */, aspect = 1, brightness = null, bent = false, folded = false /* bent forward: what hangs before the legs, a shirt or hair, hides them */, wide = false /* the feet far apart, or a lunge */, turned = false, hidden = null } = {}) {
   if (Number.isFinite(brightness) && brightness < 32) return result('dark', '畫面偏暗，請增加光線，暫停動作判斷。', 'setup');
   if (!poses?.length) return result('missing', '還沒看清楚你，請讓頭、雙手與雙腳完整入鏡。', 'setup');
   if (poses.length !== 1) return result('multiple', '畫面中請只留一位練習者，暫停動作判斷。', 'setup');
@@ -64,7 +64,7 @@ export function observePose(poses, frame, { playing = false, practising = playin
   // A floor lesson is filmed from the side (issue 1464): the far arm and leg are hidden behind the body, so
   // the head and the near side are what must be seen, she need not face the phone, and lying down her
   // length is across the picture.
-  const side = Boolean(frame?.lesson?.side), required = side ? sidePoints(points) : REQUIRED_POINTS, back = new Set([...(hidden || [])].map(i => points?.[i])), visible = p => (back.has(p) ? seenHidden : usableJoint)(p);
+  const side = Boolean(frame?.lesson?.side), required = side ? sidePoints(points) : REQUIRED_POINTS, back = new Set([...(hidden || [])].map(i => points?.[i])), visible = p => (back.has(p) ? (folded ? inPicture : seenHidden) : usableJoint)(p);
   // Which part the camera misses and where to step (framing-hint.js, report 695).
   if (!required.every((index) => visible(points?.[index]))) {
     // A joint the model places outside the picture is not seen (seen.js); the body is cut off there, so 'cropped'.
