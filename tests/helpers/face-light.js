@@ -47,3 +47,38 @@ export function faceNormalRoughness(model) {
   }
   return +worst.toFixed(2);
 }
+
+export const CHIN_TURN = 10;   // degrees a millimetre: past it a side light shows a ragged patch
+
+// Under the chin the skin is the Body's, not the Head's. How many edges there turn by more than CHIN_TURN degrees a millimetre,
+// in the worst mouth; null for a coach with no lip sheet to find the chin by.
+export function chinPatches(model) {
+  const meshes = [];
+  model.traverse(o => { if (o.isSkinnedMesh) meshes.push(o); });
+  const lips = meshes.find(o => o.material.name === 'LipPatch'), body = meshes.find(o => o.material.name === 'Body');
+  if (!lips || !body) return null;
+  const lip = lips.geometry.boundingBox.min.y, front = lips.geometry.boundingBox.max.z;
+  const { position, normal } = body.geometry.attributes, indices = body.geometry.index.array, names = body.morphTargetDictionary || {};
+  const jaw = body.geometry.morphAttributes.position?.[names.mouthOpen], shut = body.geometry.morphAttributes.position?.[names.mouthClosed];
+  if (!jaw || !shut) throw new Error('Missing mouth morphs on the body');
+  const p = new THREE.Vector3(), q = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3();
+  let worst = 0;
+  for (const [open, closed] of [[0, 1], [.4, .7], [.8, .6]]) {
+    const at = (v, i) => v.fromBufferAttribute(position, i).addScaledVector(d.fromBufferAttribute(jaw, i), open).addScaledVector(d.fromBufferAttribute(shut, i), closed);
+    const chin = v => Math.abs(v.x) < .04 && v.y < lip && v.y > lip - .034 && v.z > front - .07;
+    const seen = new Set(), n = position.count;
+    let count = 0;
+    for (let t = 0; t < indices.length; t++) {
+      const i = indices[t], j = indices[t % 3 === 2 ? t - 2 : t + 1];
+      if (!chin(at(p, i)) || !chin(at(q, j))) continue;
+      const edge = Math.min(i, j) * n + Math.max(i, j);
+      if (seen.has(edge)) continue;
+      seen.add(edge);
+      const angle = a.fromBufferAttribute(normal, i).angleTo(b.fromBufferAttribute(normal, j)) * 180 / Math.PI;
+      if (angle / Math.max(1, p.distanceTo(q) * 1000) > CHIN_TURN) count++;
+    }
+    if (!seen.size) throw new Error('No skin under the chin');
+    worst = Math.max(worst, count);
+  }
+  return worst;
+}

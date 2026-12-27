@@ -4,7 +4,7 @@ import { bellyDepth } from './belly.js';
 import { slimness } from './slim.js';
 import { earSpread } from './ears.js';
 import { armBumps, elbowBlend, jointBlend, armSection, armCorners } from './arms.js';
-import { faceNormalRoughness } from './face-light.js';
+import { CHIN_TURN, chinPatches, faceNormalRoughness } from './face-light.js';
 
 // #2116: keep download size and the mesh processed every frame at or below the
 // shipped, reduced Luna. These are production checks, not limits on personal imports.
@@ -28,6 +28,8 @@ export function coachOk(model, file) {
   const belly = bellyDepth(model), ear = earSpread(model);
   const k4 = armCorners(model), face = faceNormalRoughness(model);
   add('face-light', 'lower face: mean angle between neighbouring normals, degrees (no creases under a side light)', face, '< 3', face < 3);
+  const chin = chinPatches(model);
+  if (chin !== null) add('chin-light', `under the chin: edges whose normals turn more than ${CHIN_TURN} degrees a millimetre (no ragged patch under a side light)`, chin, '0', chin === 0);
   for (const k of ['Left', 'Right']) add(`wrist-${k}`, `${k} wrist: deepest notch in the outline, mm`, w[k].mm, '< 4', w[k].mm < 4);
   add('bust', 'bust: height of its most forward point, share of her height (lifted, not drooping)', s.bust, '> 0.697', s.bust > 0.697);
   add('belly', 'belly: front to back at the waist, share of her height', belly, '< 0.115', belly < 0.115);

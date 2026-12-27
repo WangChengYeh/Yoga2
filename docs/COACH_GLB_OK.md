@@ -19,6 +19,7 @@ node scripts/glb-ok.mjs public/models/luna-v2.glb
 
 - 規則只有一份，在 `tests/helpers/coach-ok.js`。
 - 單元測試 `tests/coach-ok.test.js` 和 release test 用同一份。
+- 存在 `tools/coach-glb/**/baseline/` 的樣本不在 App 裡，由 `tests/coach-samples.test.js` 用同一份規則量；沒過的規則要寫在樣本旁邊的 `README.md`。
 - 上衣的兩條畫在貼圖上，要解 JPEG：release test 在 Chrome 裡量；本機要裝 `jpeg-js` 才量。
 
 ## 規則
@@ -68,6 +69,7 @@ node scripts/glb-ok.mjs public/models/luna-v2.glb
 | 規則 | 怎麼量 | 合格 | 來源 |
 |---|---|---|---|
 | 臉在側光下沒有暗痕 | 下半臉正面，相鄰兩點法線的夾角平均 | < 3 度 | 有暗痕時是 4.3 度，原始模型 2.1 度 |
+| 下巴底下沒有破痕（`chin-light`） | 下巴底下的皮屬於身體（`Body`），上一條量不到。閉嘴和兩種說話的嘴形，每毫米法線轉超過 10 度的邊有幾條 | 0 條 | Luna V6 是 38 條，側光下看得到鋸齒（#2924） |
 | 耳朵不外張 | 耳朵那一段高度，耳朵處的寬度 ÷ 前面臉的寬度 | < 1.13 | 「正面的耳朵不夠漂亮」。改之前 1.15 |
 
 ### 衣服（畫在貼圖上）
