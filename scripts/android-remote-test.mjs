@@ -53,7 +53,7 @@ let ca; const ask = (at, path, { key, method = 'GET', body, headers = {}, trusts
 
 sh(`am force-stop ${PKG}`); adb('logcat', '-c'); sh('input keyevent KEYCODE_WAKEUP'); open(); await connect(); if (!await ready()) stop('the page is not ready after 2 minutes');
 await native('off'); await send('Page.reload'); await sleep(2000); await ready();
-ok('off: the menu shows the switch, off, and no key', await js(`return !$('remote-control').hidden&&!$('remote-toggle').checked&&$('remote-details').hidden`));
+ok('off: the menu shows the switch, off, and no key', await js(`return !$('ai-row-wifi').hidden&&!$('remote-toggle').checked&&$('remote-details').hidden`));
 ok('on is refused without the words agreed to', (await native('on')).on === false && (await native('on', 'agreed-1')).on === false);
 await js(`$('remote-toggle').click()`); await sleep(500); ok('the words come first', await js(`return $('ai-consent').open`)); await js(`$('ai-consent-no').click()`); await sleep(500); ok('取消: still off', (await native('look')).on === false);
 await js(`$('remote-toggle').click()`); await sleep(500); await js(`$('ai-consent-yes').click()`); await sleep(1000);
@@ -105,6 +105,6 @@ if (process.argv.includes('--wifi')) {
   sh('svc wifi disable'); await sleep(4000); const none = await native('look'); ok('no Wi-Fi: no address, and the menu says why', !none.address && Boolean(none.problem), none.problem);
   sh('svc wifi enable'); const back = await until(async () => { const l = await native('look'); return l.address ? l : null; }, 60); ok('the Wi-Fi again: the same certificate', back?.certificate === ca, Boolean(back)); await status('and it answers', 200, back?.address ?? at, '/state', { key: now.key });
 }
-await js(`$('remote-toggle').click()`); await sleep(800); ok('switched off in the menu', (await native('look')).on === false); ok('and the green dot is gone', await js(`return !document.body.matches('.remote-on,.cloud-on')`)); await status('nobody comes in', 0, again.address, '/state', { key: now.key });
+await js(`$('ai-mode-local').click()`); await sleep(800); ok('switched off in the menu', (await native('look')).on === false); ok('and the green dot is gone', await js(`return !document.body.matches('.remote-on,.cloud-on')`)); await status('nobody comes in', 0, again.address, '/state', { key: now.key });
 await native('new-key'); const log = adb('logcat', '-d'); ok('neither key in the phone’s log', !log.includes(key) && !log.includes(now.key)); ok('no crash', !new RegExp(`FATAL EXCEPTION[\\s\\S]{0,300}${PKG}`).test(log));
 console.log(`${good} ok, ${bad} failed`); process.exit(bad ? 1 : 0);

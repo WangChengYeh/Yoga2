@@ -24,8 +24,8 @@ test('issue 2774: the switch goes on, over the Wi-Fi or the cloud: both are shut
 });
 test('issue 2774: a camera or a microphone that does not shut: the switch stays off and says why', async () => {
   const nodes = new Map(), node = id => { if (!nodes.has(id)) nodes.set(id, { textContent: '', on: {}, addEventListener(t, f) { this.on[t] = f; } }); return nodes.get(id); }, told = [], document = { getElementById: node, body: { classList: { toggle() {} } } };
-  setupRemoteSwitch({ document, ask: async what => { told.push(what); return { on: what === 'on' }; }, consent: async () => true, before: async () => false }); await settle(); node('remote-toggle').checked = true; await node('remote-toggle').on.change();
-  assert.deepEqual(told, ['look']); assert.equal(node('remote-toggle').checked, false); assert.equal(node('remote-status').textContent, NOT_SHUT);
+  const wifi = setupRemoteSwitch({ document, ask: async what => { told.push(what); return { on: what === 'on' }; }, consent: async () => true, before: async () => false }); await settle(); assert.equal(await wifi.open(), true);
+  assert.deepEqual(told, ['look']); assert.equal(wifi.on, false); assert.equal(node('remote-status').textContent, NOT_SHUT);
 });
 test('issue 2774: shut, nothing opens them by itself: not the seconds that go by, not coming back to the front, not a lesson the AI began, not the first picture it asks for', async t => {
   const { p } = await turnedOn(), start = Date.now(); let now = start; t.mock.method(Date, 'now', () => now);

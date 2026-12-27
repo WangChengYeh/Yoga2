@@ -270,7 +270,7 @@ final class SelfTest {
         try? await Task.sleep(nanoseconds: UInt64((Double(argument("--hold")) ?? 60) * 1e9)); try? FileManager.default.removeItem(at: file)
         _ = await js("document.getElementById('practice-settings').open = true; return true"); try? await Task.sleep(nanoseconds: 2_000_000_000)
         let said = await js(text) as? String ?? ""; record("the menu says who is logged in (#2297)", said.contains("Claude"), said); await snapshot("self-test-cloud")
-        _ = await js("document.getElementById('cloud-toggle').click(); return true"); try? await Task.sleep(nanoseconds: 1_000_000_000)
+        _ = await js("document.getElementById('ai-mode-local').click(); return true"); try? await Task.sleep(nanoseconds: 1_000_000_000)
         record("turned off (#2297)", (await js(text) as? String) == "關著。")
     }
     #endif

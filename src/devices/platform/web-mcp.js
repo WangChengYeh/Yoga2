@@ -38,10 +38,10 @@ export async function registerAll({ found, tools, call, stop = new AbortControll
 /** tools(): the commands (flow/remote-commands.js list()); call(name, input) → MCP's result. */
 export function setupWebMcpSwitch({ document, win = document.defaultView, tools, call, consent = askConsent, before = async () => true, token = WEB_MCP_TOKEN, visit = () => win.sessionStorage, onState = () => {}, onRuntime = () => {} }) {
   const card = el(document, 'webmcp-control'); if (!card) return null;
-  const toggle = el(document, 'webmcp-toggle'), status = el(document, 'webmcp-status'), details = el(document, 'webmcp-details'); let held = null, problem = '', turning = 0; startTrial(document, token);
+  const status = el(document, 'webmcp-status'), details = el(document, 'webmcp-details'); let held = null, problem = '', turning = 0; startTrial(document, token);
   const kept = tabSwitch(win, ON, visit), wish = is => kept.set(is), wished = () => kept.on;
   const can = () => Boolean(webMcpOf(win)), why = () => (isIOS(win) ? '這裡不能用：iPhone 和 iPad 的瀏覽器沒有 WebMCP。' : `這裡不能用：這個瀏覽器沒有 WebMCP，現在只有 Chrome 在試用${token ? '，請更新到最新版' : '，這個網站也還沒有加入'}。`);
-  const show = () => { const may = can(); card.hidden = false; toggle.checked = Boolean(held); toggle.disabled = !may && !held; details.hidden = !held; status.textContent = held ? '開著。這個瀏覽器裡的 AI 可以操作這個網頁。' : problem || (may ? '關著。' : why()); document.body.classList.toggle('webmcp-on', Boolean(held)); };
+  const show = () => { const may = can(); card.hidden = false; details.hidden = !held; status.textContent = held ? '開著。這個瀏覽器裡的 AI 可以操作這個網頁。' : problem || (may ? '關著。' : why()); document.body.classList.toggle('webmcp-on', Boolean(held)); };
   async function on(what) {
     const mine = ++turning, found = webMcpOf(win); problem = ''; let got = null;
     try { if (found) got = await registerAll({ found, tools: tools(), call }); } catch { problem = '瀏覽器沒有收下，請重新載入網頁再試。'; }
@@ -49,8 +49,7 @@ export function setupWebMcpSwitch({ document, win = document.defaultView, tools,
     held = got; wish(Boolean(got)); onRuntime('webmcp', { phase: got ? 'on' : 'failed', code: what }); show(); onState(Boolean(held));
   }
   const off = () => { turning++; held?.close(); held = null; problem = ''; wish(false); onRuntime('webmcp', { phase: 'off' }); show(); onState(false); };
-  const open = async () => { if (!can()) return show(); if (!await consent(document, 'webmcp')) return show(); if (await before()) await on('on'); else { problem = NOT_SHUT; show(); } };
-  toggle.addEventListener('change', async () => { if (!toggle.checked) return off(); toggle.checked = false; await open(); });
+  const open = async () => { if (!can()) { show(); return true; } if (!await consent(document, 'webmcp')) return false; if (await before()) await on('on'); else { problem = NOT_SHUT; show(); } return true; }; // false: the person did not agree
   show(); if (wished() && can()) void on('again'); else { wish(false); onState(false); }
   frontOf(document, win).on({ back() { if (held && kept.gone()) off(); } });
   return { open, look: async () => show(), get on() { return Boolean(held); }, get can() { return can(); }, async turn(is) { if (!is && (held || wished())) off(); } };
