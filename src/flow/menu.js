@@ -7,8 +7,11 @@ import { choose, english } from '../devices/language/index.js?v=0.20.129';
 import { onDocument } from '../devices/touch/index.js?v=0.20.129';
 
 /** levels(): the levels' flow once the 3D is ready (null before). say(text): the coach says it. letGo(): the look at a kitten ends (it holds the lesson still). */
-/** 「隱私權政策」 (issue 2782): the page's own on the web; in an app the apps', as the page is written. */
-export const ownPolicy = (document, app) => { const link = document.querySelector?.('#credits a[href$="/privacy.html"]'); if (link && !app) link.href = link.href.replace('/privacy.html', '/privacy-web.html'); };
+/** 「隱私權政策」 (issue 2782): the page's own on the web; in an app the apps', as the page is written. In English it and the support page open at their English half (#en). */
+export const ownPolicy = (document, app, inEnglish = english()) => {
+  const link = document.querySelector?.('#credits a[href$="/privacy.html"]'); if (link && !app) link.href = link.href.replace('/privacy.html', '/privacy-web.html');
+  if (inEnglish) for (const page of document.querySelectorAll?.('#credits a[href*="/privacy"], #credits a[href$="/support.html"]') ?? []) page.href = page.href.replace(/\.html$/, '.html#en');
+};
 /** 中文 or English: the page starts again in the other one. */
 export function setupLanguage(document, win = document.defaultView, keep) {
   const box = el(document, 'language-choice'); if (!box?.querySelectorAll) return;

@@ -84,7 +84,7 @@ export const ON_THE_WAY = 40;
 const STAYS = 8;
 /** The whole body's part (how far down, turned), once told, is right when this much closer than what is told at first (degrees): at the edge the words do not come and go. */
 const LEAVES = 4;
-export const HOLD_AT = 85, CLOSE = 16 /* degrees. What the pose model reads of the coach's own picture is up to 15 off at a shoulder, an elbow, a hip or a knee: less is not told */, CLOSE_WHOLE = 8, HISTORY = 360, SMOOTH = .38, VOICE_EVERY_MS = 7000, VISIBLE = .35;
+export const HOLD_AT = 85, CLOSE = 16 /* degrees. What the pose model reads of the coach's own picture is up to 15 off at a shoulder, an elbow, a hip or a knee: less is not told */, CLOSE_WHOLE = 8, HISTORY = 360, SMOOTH = .38, VOICE_EVERY_MS = 7000, VISIBLE = .35, FAINT = .3 /* the arm behind the body, filmed from the side: under this its elbow is a guess */;
 /** A move seen done for less than this (seconds) was only passed by: no result. */
 const SHORTEST = 1.5;
 
@@ -213,10 +213,13 @@ function roomFor(j, target, wider, propped = false, onFours = false) {
   if (target?.padded) return /hip|knee/.test(j.key) ? PAD : 0;
   return target?.tree && j.key[0] === target.tree[0] && /hip|knee/.test(j.key) ? KNEES.has(j.key) ? 14 /* its foot is hidden: up to 28 off */ : 10 : 0;
 }
-/** From the side both hips do the same, and both knees: the far one is behind the body and at times read on the arm (30 where it is 99). The one read nearer to hers counts. */
-function worseRead(user, coach, okay) {
-  const off = key => { const j = JOINTS.find(q => q.key === key), mine = angle(user, j.a, j.b, j.c), hers = angle(coach, j.a, j.b, j.c); return mine == null || hers == null || okay.has(key) ? null : Math.abs(mine - hers); };
-  return ['hip', 'knee'].flatMap(part => { const [l, r] = [off(`l${part}`), off(`r${part}`)]; return l == null || r == null ? [] : [l > r ? `l${part}` : `r${part}`]; });
+/** From the side both hips do the same, and both knees: the far one is behind the body and at times read on the arm (30 where it is 99). The one read nearer to hers counts.
+ *  貓式 (her head hangs, hands and knees on the mat): both elbows too. The near shoulder is put at the chin and that straight arm looks bent, 116 to 143, where the far
+ *  one reads 153 or more. faint: the person's points with that arm's too (FAINT). In 下犬式 the far arm is a guess, straight where it is bent: there each elbow counts. */
+function worseRead(user, coach, okay, faint, onFours) {
+  const off = key => { const j = JOINTS.find(q => q.key === key), mine = angle(key[1] === 'e' && faint || user, j.a, j.b, j.c), hers = angle(coach, j.a, j.b, j.c); return mine == null || hers == null || okay.has(key) ? null : Math.abs(mine - hers); };
+  const hangs = onFours && coach[0]?.[1] > coach[11]?.[1];
+  return [...(hangs ? ['el'] : []), 'hip', 'knee'].flatMap(part => { const [l, r] = [off(`l${part}`), off(`r${part}`)]; return l == null || r == null ? [] : [l > r ? `l${part}` : `r${part}`]; });
 }
 /** 眼鏡蛇式: how far the shoulders are over the hips, seen from them: the least that counts, and more than the pose model reads a right person at her high one (55 for Luna, 58 for 阿中; her low one is 19). */
 const CHEST_UP = 10.4 * Math.PI / 180, CHEST_HIGH = 64 * Math.PI / 180;
@@ -299,10 +302,10 @@ function armShown(user, j, lengths) { const t = torso(user), sh = j.b, el = j.a,
 /** body: { target, metrics } (pose-evaluation.js bodyNow): what the pose asks of the whole body and what the camera measures of it, or null.
  *  Bending forward or turned, the trunk points at the phone or away: the flat picture's arm angles mean nothing and rest (a hand turned to the camera: its wrist), and where any comfortable depth
  *  will do (lesson.anyDepth), or the knees are hidden behind her arms, the hips go by the measured fold. What can hurt (warningOf) is the one to fix, whatever else is off; holding: what the last reading told (a warning, a joint); said: it has been told long enough to be on the screen. side: filmed from the side. worst.say: what she says of it (spoken-cue.js). away: the joints
- *  whose own bones point at the phone in her pose (awayOf). shown: the coach on the stage where that is not Luna (asShown). */
-export function evaluate(user, coach, body = null, holding = null, side = false, away = null, said = false, shown = null, lengths = {}) {
+ *  whose own bones point at the phone in her pose (awayOf). shown: the coach on the stage where that is not Luna (asShown). faint: worseRead. */
+export function evaluate(user, coach, body = null, holding = null, side = false, away = null, said = false, shown = null, lengths = {}, faint = null) {
   const rows = []; let sum = 0, n = 0, worst = null;
-  const okay = allowed(user, coach, body?.target); if (side) for (const key of worseRead(user, coach, okay)) okay.add(key);
+  const okay = allowed(user, coach, body?.target); if (side) for (const key of worseRead(user, coach, okay, faint, !body?.target)) okay.add(key);
   const chest = Boolean(!side && body?.target?.handsAtChest && handsAtChest(coach)); // she shows both hands there: where to, not which elbow
   const folding = body?.target?.fold != null, comfortable = folding && body.target.foldLeast < body.target.fold, short = folding ? foldShort(body.target, body.metrics) : null;
   // How far a knee is bent where hers is straight: that leg's hip and ankle follow it.
@@ -380,9 +383,9 @@ export function hintOf(ev) {
   return { close: true, text: '很接近教練示範', cue: '保持呼吸與穩定，繼續累積保持秒數。' };
 }
 /** MediaPipe landmarks → { index: [x, y] }, the ones seen well enough. */
-export function pointsOf(landmarks) {
+export function pointsOf(landmarks, least = VISIBLE) {
   const o = {};
-  (landmarks || []).forEach((lm, i) => { if (lm && Number.isFinite(lm.x) && Number.isFinite(lm.y) && !(lm.visibility !== undefined && lm.visibility < VISIBLE)) o[i] = [lm.x, lm.y]; });
+  (landmarks || []).forEach((lm, i) => { if (lm && Number.isFinite(lm.x) && Number.isFinite(lm.y) && !(lm.visibility !== undefined && lm.visibility < least)) o[i] = [lm.x, lm.y]; });
   return o;
 }
 /** The coach's bones (skeleton.js: [x, y, z] in her stage, y up, facing the camera) → picture points, y down.
@@ -512,7 +515,7 @@ export function createPoseCompare({ now = () => performance.now() } = {}) {
       const seen = square(user, aspect); if (body?.target?.fold == null && body?.target?.knee == null && !(Math.max(body?.metrics?.fold ?? 0, was?.fold ?? 0) > 10) /* on the way up she is ahead of the person */) learnLengths(lengths, seen);
       const facing = (points) => (side ? faceLike(points, seen) : points), target = facing(front), shown = coach?.shown ? facing(side ? coachPointsOf(coach.shown, true) : mirrorCoach(coachPointsOf(coach.shown))) : null;
       if (body?.metrics) { const m = { ...body.metrics }; for (const k of ['knee', 'leftKnee', 'rightKnee', 'twist', 'fold']) if (Number.isFinite(m[k]) && Number.isFinite(was?.[k])) m[k] = was[k] + (m[k] - was[k]) * share; was = m; body = { ...body, metrics: m }; } else was = null;
-      const ev = evaluate(seen, target, body && { ...body, holds: hold.now }, latest?.worst?.j.key ?? null, side, awayOf(coach, side), run >= 3, shown, lengths), dt = last == null ? 0 : Math.min(life, (time - last) * hold.share) / 1000, last0 = last; last = time; if (ev && !hold.now) ev.score = Math.max(ev.score, ON_THE_WAY);
+      const ev = evaluate(seen, target, body && { ...body, holds: hold.now }, latest?.worst?.j.key ?? null, side, awayOf(coach, side), run >= 3, shown, lengths, side ? square(pointsOf(landmarks, FAINT), aspect) : null), dt = last == null ? 0 : Math.min(life, (time - last) * hold.share) / 1000, last0 = last; last = time; if (ev && !hold.now) ev.score = Math.max(ev.score, ON_THE_WAY);
       run = isOff(ev.worst) ? (latest?.worst?.j.key === ev.worst.j.key ? run + 1 : 1) : 0;
       still = run && hold.now ? (run === 1 ? 1 : still + 1) : 0;
       const bad = doing && hold.now && isWrong(ev, body?.mended), wrong = bad ? still >= WRONG_RUN || Boolean(latest?.wrong) : doing && hold.now && Boolean(latest?.wrong) && !missed; missed = !bad; if (wrong) ev.score = 0; // one reading that misses it does not bring a number back for a moment
