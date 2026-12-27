@@ -25,5 +25,5 @@ test('issue 585: a building that comes from a newer release than the page reads 
   b.register(small, 'blob:one'); a.forget([small]); assert.equal(a.fromPack(small), 'blob:one'); b.forget([small]); assert.equal(a.fromPack(small), small);
   b.loading.total = 12; assert.equal(a.loading.total, 12, 'what the door says');
   a.callCoach('阿橘'); assert.equal(b.named('Luna 說'), '阿橘說'); a.callCoach(null); assert.equal(b.named('Luna 說'), 'Luna 說');
-  a.learn({ '北站': 'North stop', 'Luna 贏了': 'Luna wins', '阿橘': 'Aju' }); assert.equal(b.tr('北站'), 'North stop', 'the language, issue 2833'); a.callCoach('阿橘'); assert.equal(b.named('Luna 贏了'), 'Aju wins'); a.callCoach(null); a.learn(null);
+  a.learn({ '北站': 'North stop', 'Luna 贏了': 'Luna wins', '阿橘': 'Aju' }); assert.equal(b.tr('北站'), 'North stop', 'the language, issue 2832'); a.callCoach('阿橘'); assert.equal(b.named('Luna 贏了'), 'Aju wins'); a.callCoach(null); a.learn(null);
 });

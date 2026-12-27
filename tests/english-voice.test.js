@@ -11,7 +11,7 @@ const LEVELS = ['瑜伽館', '健身房', '沙灘排球', '看房', '運動場',
 const names = [...LEVELS.map(l => l.name), ...COURSES.map(c => c.name), ...Object.values(ALL_LESSONS).map(l => l.name)], hear = (text, more) => L.heard(text, { names, ...more });
 L.learn(null);
 
-test('issue 2833: every word of a lesson that is shown or said has its English, a sentence at a time too', t => {
+test('issue 2832: every word of a lesson that is shown or said has its English, a sentence at a time too', t => {
   english(t);
   for (const l of Object.values(ALL_LESSONS)) {
     for (const k of ['name', 'description', 'breath', 'hold', 'muscle', 'caution', 'poseCue', 'tip']) if (typeof l[k] === 'string') clean(l[k]);
@@ -21,13 +21,13 @@ test('issue 2833: every word of a lesson that is shown or said has its English, 
   for (const c of COURSES) clean(c.name);
 });
 
-test('issue 2833: an English line is said before the next one is due, as the Chinese is', t => {
+test('issue 2832: an English line is said before the next one is due, as the Chinese is', t => {
   english(t); const late = [];
   for (const l of Object.values(ALL_LESSONS)) l.guidance.forEach(([from, said], i) => { if (!said) return; const left = ((l.guidance[i + 1]?.[0] ?? l.duration) - from) * 1000, en = L.tr(said); if (speechMs(en) > left) late.push(`${l.id} ${from}s: ${en} (${speechMs(en)} of ${left} ms)`); });
   assert.deepEqual(late, [], 'say it shorter');
 });
 
-test('issue 2833: the voice: Chinese as before; in English an English one, never one of Apple\'s joke voices', t => {
+test('issue 2832: the voice: Chinese as before; in English an English one, never one of Apple\'s joke voices', t => {
   const v = (name, lang, localService = true, more = {}) => ({ name, lang, localService, ...more }), all = [v('Albert', 'en-US'), v('Bells', 'en-US'), v('Mei-Jia', 'zh-TW'), v('Samantha', 'en-US'), v('Tingting', 'zh-CN')];
   assert.equal(voiceFor('吸氣', all).lang, 'zh-TW'); assert.equal(voiceFor('Breathe in', all).voice.name, 'Mei-Jia', 'the app in Chinese says everything with the Chinese voice'); assert.equal(speechMs('吸氣'), Math.round(2 * SPEECH_CHAR_MS / .95 + SPEECH_PAD_MS));
   english(t);
@@ -40,7 +40,7 @@ const SAID = {
   slow: ['slow down', 'Slower, please', 'could you go a bit slower', "that's too fast", "I can't keep up"], normal: ['normal speed', 'back to normal'], repeat: ['again', 'One more time', 'do that again', 'show me again'],
   hello: ['hello', 'Hi Luna'], current: ['what are we doing', "what's this pose called", 'what do I do now'], next: ["what's next"], remaining: ['how much longer', 'how long is left', 'are we done yet'], count: ['how many poses are left'], how: ['how do I do this', 'teach me'], tips: ['key points', 'any tips?'], breath: ['how do I breathe', 'breathe in or out'], pose: ['Am I doing this right?', "how's my form", 'can you see me'],
 };
-test('issue 2833: spoken English becomes the app\'s own commands', t => {
+test('issue 2832: spoken English becomes the app\'s own commands', t => {
   english(t);
   for (const [intent, all] of Object.entries(SAID)) for (const said of all) assert.equal(I.classifyUtterance(hear(said)), intent, `${said} → ${hear(said)}`);
   const control = { 'faster': c => c.up, 'half speed': c => c.speed === .5, 'quarter speed': c => c.speed === .25, 'start over': c => c.op === 'restart', 'start from the beginning': c => c.op === 'restart', 'next pose': c => c.step === 1, 'skip this one': c => c.step === 1, 'previous pose': c => c.step === -1, 'the second pose': c => c.index === 1, 'basics two': c => c.id === 'basic2', 'go to the squat class': c => c.id === 'y1-squat',
@@ -54,7 +54,7 @@ test('issue 2833: spoken English becomes the app\'s own commands', t => {
   assert.equal(T.parseShowPhrase(hear('skip')).name, 'show_skip'); assert.equal(T.parseShowPhrase(hear('take a photo')).name, 'show_photo'); assert.ok(C.isYes(hear('yes'))); assert.ok(!C.isYes(hear('no'))); assert.equal(I.howTheyAre(hear('no')), 'no'); assert.equal(I.howTheyAre(hear("I'm fine")), 'no'); assert.equal(I.howTheyAre(hear('yes')), 'yes');
 });
 
-test('issue 2833: pain, feeling ill and danger stop her in English as well; a question about them does not', t => {
+test('issue 2832: pain, feeling ill and danger stop her in English as well; a question about them does not', t => {
   english(t);
   for (const said of ['my knee hurts', 'Ow, my back!', 'I feel dizzy', "I can't breathe", 'I got a cramp', 'I fell down', 'my chest feels tight', 'should I stop if my knee hurts?', 'I pulled a muscle']) assert.equal(I.carefulSays(hear(said)), I.HURT_SAYS, `${said} → ${hear(said)}`);
   for (const said of ['help', 'help me', "I don't feel well", "I can't take it any more", 'something is wrong with me', 'my heart is racing', 'I feel weird']) assert.equal(I.carefulSays(hear(said)), I.UNWELL_SAYS, `${said} → ${hear(said)}`);
@@ -65,7 +65,7 @@ test('issue 2833: pain, feeling ill and danger stop her in English as well; a qu
   assert.match(clean(about('can I do tree pose with high blood pressure').reply), /^Tree Pose: with high blood pressure/); assert.equal(about('I have a bad knee, slow down').action?.type, 'speed');
 });
 
-test('issue 2833: what is no command is left as it was said, for the AI, a report or a house to build', t => {
+test('issue 2832: what is no command is left as it was said, for the AI, a report or a house to build', t => {
   english(t);
   for (const said of ["what's the weather today", 'why do cats love to stretch', 'how high should my arms go', 'tell me a joke', 'how long should I hold it', 'I want to talk about my day', 'a red lighthouse by the sea with a dolphin show inside', 'should my back be straight']) assert.equal(hear(said), said);
   const pending = said => hear(said, { pending: true }); assert.equal(pending('the camera went black'), 'the camera went black'); assert.equal(pending('no'), '不要'); assert.equal(pending('yes'), '對'); assert.equal(pending('Yes, send it'), '對'); assert.equal(pending('stop'), '停'); assert.equal(pending('next'), 'next'); assert.equal(pending('my knee hurts'), '我膝蓋好痛');
@@ -73,7 +73,7 @@ test('issue 2833: what is no command is left as it was said, for the AI, a repor
   L.learn(null); assert.equal(hear('slow down'), 'slow down', 'in Chinese nothing is changed'); L.learn(...BOOKS);
 });
 
-test('issue 2833: what the English texts tell people to say is understood', t => {
+test('issue 2832: what the English texts tell people to say is understood', t => {
   english(t); const wrong = [], kind = zh => [I.classifyUtterance(zh), C.classifyControl(zh)?.op, C.classifyControl(zh)?.id, C.classifyControl(zh)?.value, T.parseLevelPhrase(zh, LEVELS)?.name, T.parseLevelPhrase(zh, LEVELS)?.arguments.number, JSON.stringify(T.parseMovement(zh)), C.isYes(zh)].join();
   for (const book of BOOKS) for (const [zh, en] of Object.entries(book)) {
     const told = [...zh.matchAll(/「([^」]+)」/g)].map(m => m[1]), says = [...en.matchAll(/“([^”]+)”/g)].map(m => m[1]); if (!/說/.test(zh) || told.length !== says.length) continue;
@@ -83,7 +83,7 @@ test('issue 2833: what the English texts tell people to say is understood', t =>
   for (const said of L.tr(C.HELP_TEXT).replace(/^You can say: /, '').replace(/\([^)]*\)|, or report.*$/g, '').split(',')) assert.notEqual(kind(hear(said.trim())), kind('甲乙丙'), said);
 });
 
-test('issue 2833: her answers to the commands are in English', t => {
+test('issue 2832: her answers to the commands are in English', t => {
   english(t); C.dropReport();
   for (const w of ['慢一點', '正常速度', '再一次', '暫停', '繼續', '你好', '這是什麼動作', '接下來做什麼', '還要多久', '還剩幾個動作', '這動作怎麼做', '注意什麼', '怎麼呼吸', '我的姿勢如何', '高血壓可以做嗎', '我膝蓋不好可以做嗎', '我頭暈', '聽不懂的話'])
     for (const speed of [1, .5, .25]) LESSONS.forEach((_, i) => clean(I.respondToUtterance(w, { state: { time: lessonStart(i) + 3, playing: true, ready: true, speed } }).reply));
@@ -95,7 +95,7 @@ test('issue 2833: her answers to the commands are in English', t => {
   for (const s of all) { clean(T.describeTool(s)); clean(T.replyFor([s])); clean(T.replyFor([s, all[16], s])); } assert.equal(L.tr(T.replyFor([all[0], all[16]])), 'Okay, walk forward 1 metre, then turn left 90 degrees.');
 });
 
-test('issue 2833: her own voice, heard back in English, is hers by its words; the person\'s short orders are the person\'s', t => {
+test('issue 2832: her own voice, heard back in English, is hers by its words; the person\'s short orders are the person\'s', t => {
   english(t); let now = 1000; const echo = new Echo({ timer: () => 1, cancelTimer() {}, now: () => now });
   echo.remember('Knees soft, and let your shoulders drop away from your ears.');
   for (const said of ['let your shoulders drop', 'knees soft and let your shoulder drop', 'shoulders drop away from your ears']) assert.ok(echo.is(said), said);
