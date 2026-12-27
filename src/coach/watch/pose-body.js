@@ -24,7 +24,7 @@ export const FOLD_ENOUGH = 18;
 /** 弓箭步, 戰士一式: degrees of the front knee that the feet's own distance must give at least, by the depth or by the picture. A right step gives 25 or more by one of them, but in 戰士一式
  *  with the phone 20 to 30 cm up, where both feet are as low in the picture, 7 by the depth; the wrong foot in front with the phone 12 degrees aside 3 and 5; sitting on a chair -2 to 0. With the phone
  *  on the floor (8 to 15 cm up) a right step gives no more than that, but both thighs point to and from the phone and are short in the picture: together THIGHS of a shin or less (.4 to .65; sitting 1.2 or more). The wrong foot in front makes them short too: then the asked one is higher in the picture (OTHER_FOOT). */
-const NO_STEP = { depth: 5, picture: 8 }, THIGHS = .75, HIDDEN_LEG = { depth: 10, apart: .2 };
+const NO_STEP = { depth: 5, picture: 8 }, THIGHS = .75, HIDDEN_LEG = { depth: 10, apart: .2, unsure: 5, knees: .35, low: .8 };
 /** The measured fold's own error (degrees): this far short of a whole fold is not told. */
 export const FOLD_ROOM = 25;
 // A forearm turned toward the camera: how the hand is bent does not show in the picture. A lesson that turns them there and back (前臂外轉): in
@@ -193,8 +193,13 @@ export function bodyMetrics(world, { points = null, aspect = 1, standing = null,
       && !((points[ankle].y - points[other].y) / spread(points, aspect) / legs * 120 >= -OTHER_FOOT && thighOf(points, 23, 25, 27) + thighOf(points, 24, 26, 28) <= THIGHS)) bends.splice(0, bends.length, 0);
     // The phone 10 to 15 degrees aside: the front leg hides the back one, both knees and both ankles are read on one another, and every reading says half a step. Only a whole step hides it so
     // (a quarter one stands .4 of the shoulders' width beside it); standing with the feet together the depth puts neither foot ahead (under 7).
-    if (!target.frontKnee.wide && !out.otherFoot && inView(points, 11, 12, 25, 26, 27, 28) && has(27, 28) && (p(other).z - p(ankle).z) * 120 >= HIDDEN_LEG.depth
-      && [[25, 26], [27, 28]].every(([a, b]) => Math.abs(points[a].x - points[b].x) * aspect < HIDDEN_LEG.apart * spread(points, aspect))) bends.splice(0, bends.length, 180 - target.frontKnee.angle);
+    // With the depth unsure (neither foot ahead) it is a whole step too when the hips are as low as only a whole one takes them (3/4 of one: over .82 of the legs' height) and the face is on the front leg's side:
+    // the front leg hides the other only on a body turned that way. The face says it by a few hundredths of the shoulders' width, so it only ever makes a step right, never a wrong foot.
+    if (!target.frontKnee.wide && !out.otherFoot && inView(points, 0, 11, 12, 23, 24, 25, 26, 27, 28) && has(27, 28)) {
+      const depth = (p(other).z - p(ankle).z) * 120, gap = (a, b) => Math.abs(points[a].x - points[b].x) * aspect / spread(points, aspect), low = (legHeight(points, 23, 27, aspect) + legHeight(points, 24, 28, aspect)) / 2 / legs;
+      const sure = depth >= HIDDEN_LEG.depth && gap(25, 26) < HIDDEN_LEG.apart, turned = depth > -HIDDEN_LEG.unsure && gap(25, 26) < HIDDEN_LEG.knees && low < HIDDEN_LEG.low && noseOf(points, aspect) * (left ? -1 : 1) > 0;
+      if (gap(27, 28) < HIDDEN_LEG.apart && (sure || turned)) bends.splice(0, bends.length, 180 - target.frontKnee.angle);
+    }
     if (bends.length) out[`${target.frontKnee.side}Knee`] = 180 - Math.max(0, Math.min(110, Math.max(...bends, target.frontKnee.wide || bends.length < 3 ? 0 : bends.reduce((a, b) => a + b, 0) / 1.7 /* the phone a little to one side: each of the three reads a full step as half of it, all of them together */)));
   }
   // Knees caving in (the pose review, 2026-12-21: not caught in squats and the warriors). From the front: a squat's knees
