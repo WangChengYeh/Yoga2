@@ -418,7 +418,7 @@ Claude / ChatGPT / Codex ──https /mcp（OAuth）──▶ 雲端中轉站 �
 
 網頁版：`tests/web-remote.test.js`（兩種 WebMCP 的寫法、同意、換一種、線、拿 key、刪掉、中轉站不收時怎麼說）。
 
-雲端的部分：`tests/remote.test.js`、`tests/remote-native.test.js`、`tests/remote-cloud-line.test.js`、`tests/android-relay.test.js`；中轉站自己的測試在 MCPTunnelKit。手機到中轉站那一段：App 用 `--self-test self-test.json --mute --relay 127.0.0.1:<埠> --hold <秒>` 開（模擬器），或 `--relay-trial` 走真的中轉站（自己用的版本，手機也可以）。
+雲端的部分：`tests/remote.test.js`、`tests/remote-native.test.js`、`tests/remote-cloud-line.test.js`、`tests/android-relay.test.js`；中轉站自己的測試在 MCPTunnelKit。手機到中轉站那一段：App 用 `--self-test self-test.json --mute --relay 127.0.0.1:<埠> --hold <秒>` 開（模擬器），加 `--relay-delete` 會再試「刪掉這個連線」（中轉站不在、回來；看 `Documents/test-relay.txt` 關開中轉站的是跑測試的腳本），或 `--relay-trial` 走真的中轉站（自己用的版本，手機也可以）。
 
 `tests/remote.test.js`（指令、說明、REST、兩代 MCP、開關）、`tests/remote-native.test.js`（在 Mac 上把 `RemoteGuard.swift` 編起來跑）。收發本身由 iPhone App 的自我測試走一遍（`ios/test.sh`，`--remote` 只跑這一項）：關著沒有回應、打開後沒有 key 被拒絕、有 key 能做、再關掉又沒有回應。模擬器裡用 127.0.0.1 當它的 Wi-Fi（Mac 的防火牆會擋住從 Wi-Fi 位址進來的），所以真的 Wi-Fi 那一段只有手機上試得到。
 
