@@ -151,7 +151,7 @@ test('issue 2488: 阿橘: nothing covers its round eyes from the front, and the 
   for (const side of [1, -1]) { const corner = line.reduce((a, p) => (p.x * side > a.x * side ? p : a)); assert.ok(corner.y > lowest + .008, `corner ${1000 * (corner.y - lowest)} mm above the lowest point`); }
 });
 
-test('Luna speech peaks at .45 normally and .60 on the syllable before an exclamation', async () => {
+test('issue 2230: Luna speech peaks at .45 normally and .60 on the syllable before an exclamation', async () => {
   const model = await loadCharacter();
   const mouth = createMouthMotion(model);
   const peak = i => (i + .5) / SYLLABLES_A_SECOND;
