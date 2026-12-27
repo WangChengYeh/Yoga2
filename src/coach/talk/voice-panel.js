@@ -123,7 +123,11 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
   const lessonNow=()=>conversation?.resume?{...getState(),playing:true}:getState();
   function finishConversation(){
     const resume=conversation?.resume;conversation=null;hearing.ended();clearTimeout(stuckTimer);stuckTimer=null;clearResume();owed=false;
-    if(resume&&!document.hidden&&getState().ready&&!getState().playing)conversationDispatch({type:'play',by:'voice-ended'});
+    if(!resume||!getState().ready||getState().playing)return;
+    if(!document.hidden)return conversationDispatch({type:'play',by:'voice-ended'});
+    // She finished while the page was behind another (issue 2852: 「start」, 「Okay, from the first pose again.」, and it never began): it goes on as the person is back, unless something was done meanwhile.
+    const was=acted,back=()=>{if(document.hidden)return;document.removeEventListener('visibilitychange',back);if(acted===was&&!conversation&&getState().ready&&!getState().playing)conversationDispatch({type:'play',by:'voice-ended'});};
+    document.addEventListener('visibilitychange',back);
   }
   function cancelConversation(){
     const resume=conversation?.resume;conversation=null;hearing.ended();clearResume();owed=Boolean(resume);if(!owed){clearTimeout(stuckTimer);stuckTimer=null;}
@@ -178,7 +182,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
       if(inputCode==='not-allowed'||inputCode==='service-not-allowed')micDenied=true;else if(phase==='starting'||phase==='listening')micDenied=false;
       if(inputCode==='language-not-supported'&&!deafTo){deafTo=message;queueMicrotask(()=>{$('voice-reply').textContent=message;answers++;lines.say(message,{keep:30000});});} // once: before, the button led to the phone's settings, where nothing was wrong
       if(phase!==voicePhase||inputCode)onRuntime('voice',{phase,code:inputCode||'none'});voicePhase=phase;
-      if(inputCode){$('voice-input-error').hidden=false;$('voice-input-error').textContent=`語音輸入暫停 [${inputCode}]：${message}`;}else if(phase==='listening')$('voice-input-error').hidden=true;
+      if(inputCode){$('voice-input-error').hidden=false;$('voice-input-error').textContent=`語音輸入暫停 [${inputCode}]`; /* why stands in the line under it: it was there twice (issue 2852) */}else if(phase==='listening')$('voice-input-error').hidden=true;
       statusSaid=message;on=Boolean(active);showStatus();
       $('voice-card').dataset.phase=phase;onMediaState();
     },
