@@ -3,10 +3,10 @@
 //     → { scan (it can read a QR code), ask: { id, ai, local, back, numbers, lasts } (a sign-in page waits for this phone, MCPTunnelKit docs/PROTOCOL.md 4), asked (what the last answer came to, in words), offered, way ('relay': the developer's, on Cloudflare; 'own': the person's, on a computer of their own, which has to be paired), ways, on, paired, up, url (what the AI's connector is given, from the host), ais: [who is logged in], problem, code, lasts (seconds) }
 // and the app sends the event 'app-cloud' when something changed by itself (the relay answered, the line broke).
 // On the web page the same is answered by devices/net/web-line.js (issue 2784), which also says whether it can be used here (can, cannot). The codes stand here only while the person looks, and go to no log and no report.
-import { el } from '../display/dom.js?v=0.20.138';
-import { askConsent, AGREED } from './ai-consent.js?v=0.20.138';
-import { copyText } from '../display/copy-text.js?v=0.20.138';
-import { remoteNative, NOT_SHUT } from './remote-switch.js?v=0.20.138';
+import { el } from '../display/dom.js?v=0.20.139';
+import { askConsent, AGREED } from './ai-consent.js?v=0.20.139';
+import { copyText } from '../display/copy-text.js?v=0.20.139';
+import { remoteNative, NOT_SHUT } from './remote-switch.js?v=0.20.139';
 
 const WAYS = ['relay', 'own'];
 /** The documented link that opens Claude's 「Add custom connector」 with both filled in (claude.com/docs/connectors/building/directory-vs-custom): the person still presses Add. */
@@ -17,7 +17,7 @@ export function setupCloudSwitch({ document, win = document.defaultView, ask = r
   const words = () => (now.leaving && '正在刪掉…') || (!now.on && now.cannot) || now.problem || (!now.on ? '關著。' : !now.paired ? relay() ? '正在連中轉站…' : '還沒連上電腦。' : !now.up ? '正在連中轉站…' : now.ais?.length ? `連著。${now.ais.join('、')} 登入過，可以操作 App。` : '連著。還沒有 AI 登入。');
   const relay = () => now.way === 'relay', own = () => now.way === 'own', hide = (id, is) => { const e = $(id); if (e) e.hidden = is; };
   const show = () => {
-    const ways = now.ways || []; hide('cloud-ways', ways.length < 2); for (const w of WAYS) { const r = $(`cloud-way-${w}`); if (r) r.checked = now.way === w; }
+    const ways = now.ways || []; hide('cloud-ways', ways.length < 2); hide('cloud-own-install', !own()) /* #2930: with 個人中轉站 chosen, on or off, paired or not (ChengYeh 2026-12-28) */; for (const w of WAYS) { const r = $(`cloud-way-${w}`); if (r) r.checked = now.way === w; }
     $('cloud-forget').hidden = own() && !now.paired; hide('cloud-own', !own() || Boolean(now.paired)); $('cloud-forget').disabled = Boolean(now.leaving); $('cloud-forget').textContent = going ? '確定？再按一次' : '刪掉這個連線';
     card.hidden = !now.offered; $('cloud-details').hidden = !now.on;
     $('cloud-status').textContent = words(); $('cloud-paired').hidden = !now.paired; $('cloud-code').disabled = !now.up;
@@ -52,6 +52,8 @@ export function setupCloudSwitch({ document, win = document.defaultView, ask = r
   for (let i = 0; i < 3; i++) $(`signin-ask-n${i}`)?.addEventListener('click', () => { const n = Number($(`signin-ask-n${i}`).textContent); if (!shown || !now.ask?.numbers?.includes(n)) return; for (let j = 0; j < 3; j++) { const b = $(`signin-ask-n${j}`); if (b) b.disabled = true; } void tell('cloud-allow', `${shown} ${n}`); });
   $('signin-ask-no')?.addEventListener('click', () => { if (shown) void tell('cloud-refuse', shown); });
   $('signin-ask-ok')?.addEventListener('click', () => void tell('cloud-seen'));
+  // The personal relay's download page, shown whatever the switch is and whether paired (#2930): opened here, or its address copied to the computer it goes on.
+  $('cloud-own-link-copy')?.addEventListener('click', async () => { const note = $('cloud-own-link-note'); if (note) note.textContent = await copy($('cloud-own-download').href) === false ? '沒複製成，請按住「下載個人中轉站」自己複製。' : '複製好了，傳到要裝的電腦上打開。'; });
   $('cloud-url-copy').addEventListener('click', async () => { if ($('cloud-url-copy').disabled) return; $('cloud-url-note').textContent = await copy(now.url) === false ? '沒複製成，請按住網址自己複製。' : '複製好了，貼到 AI 的「新增自訂連接器」。'; });
   $('cloud-code-copy').addEventListener('click', async () => { if (!asked || !now.code) return; $('cloud-code-copied').textContent = await copy($('cloud-code-text').textContent) === false ? '沒複製成，請照著輸入。' : '複製好了，貼到 AI 打開的登入頁。'; }); // issue 2322
   $('cloud-code').addEventListener('click', () => { asked = true; $('cloud-code-copied').textContent = ''; void tell('cloud-code'); });

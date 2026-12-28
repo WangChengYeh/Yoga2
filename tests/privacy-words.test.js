@@ -100,5 +100,5 @@ test('issue 2880: what the relay stores and for how long is said the same in bot
 test('issue 2808: the two ways have one name each, in the menu, the consent and the policy: 雲端中轉站 and 個人中轉站', () => {
   const html = read('src/index.html'), menu = html.match(/<section id="cloud-ways".*?<\/section>/s)[0]; assert.match(menu, />雲端中轉站：/); assert.match(menu, />個人中轉站：/);
   for (const words of ['這次經過雲端中轉站。', '這次經過個人中轉站。']) assert.ok(html.includes(words), words); assert.doesNotMatch(html + zh + read('docs/REMOTE.md'), /自己裝的中轉站/);
-  assert.match(html, /<p id="cloud-own-get">[^<]*<a href="https:\/\/github\.com\/WangChengYeh\/MCPTunnelKit\/releases\/tag\/relay-v0\.4\.0" target="_blank" rel="noopener">/, 'where the program is');
+  assert.match(html, /<a id="cloud-own-download" class="text-button" href="https:\/\/github\.com\/WangChengYeh\/MCPTunnelKit\/releases\/tag\/relay-v0\.4\.0" target="_blank" rel="noopener">下載個人中轉站<\/a>/, 'where the program is');
 });

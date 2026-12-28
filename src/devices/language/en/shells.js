@@ -13,4 +13,6 @@ export default {
   '這個瀏覽器忘掉了，但連不到你的電腦。電腦上的要在那裡的頁面刪掉。': 'This browser has forgotten it, but your computer can’t be reached. Delete it there, on the computer’s page.',
   '還少 12 個字的配對碼。請在電腦上按「顯示配對碼」，把網址和配對碼整串貼上。': 'The 12-letter pairing code is missing. On the computer, press “Show pairing code” and paste the address and the code together.',
   '網頁版不一定連得上：免費 ngrok 的網址很可能被 ngrok 的警告頁擋住，網頁過不去。Cloudflare Tunnel、自己的網域或 ngrok 付費版比較有機會；連不上就用手機 App。': 'The web page may not connect: a free ngrok address is most likely blocked by ngrok’s warning page, which a web page can’t get past. A Cloudflare Tunnel, your own domain or paid ngrok has a better chance; if it doesn’t connect, use the phone app.',
+  '個人中轉站裝在自己的電腦上，Mac、Windows 和 Linux 都有：': 'The personal relay goes on your own computer; there is one for Mac, Windows and Linux:', '下載個人中轉站': 'Download the personal relay', '個人中轉站': 'Personal relay',
+  '沒複製成，請按住「下載個人中轉站」自己複製。': 'It wasn’t copied. Press and hold “Download the personal relay” to copy it yourself.', '複製好了，傳到要裝的電腦上打開。': 'Copied. Send it to the computer it goes on, and open it there.',
 };
