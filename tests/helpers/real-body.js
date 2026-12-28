@@ -62,12 +62,12 @@ export const WAITING = Object.freeze({
   'shoulder-front': { right: 17.4, left: 25, fix: '#2941' },
   'shoulder-skin': { right: 29, left: 42, fix: '#2941' },
   'shoulder-depth': { right: 169, left: 174, fix: '#2941' },
-  'arm-hang': { right: 37, left: 29, fix: 'App 的站姿' },
-  'calf-girth': { right: 387, left: 387, fix: '還沒排' },
-  'calf-depth': { right: 132, left: 132, fix: '還沒排' },
-  'knee-depth': { right: 131, left: 131, fix: '還沒排' },
-  heel: { right: -9.3, left: -8.5, fix: '還沒排' },
-  foot: { right: 209, left: 209, fix: '還沒排' },
+  'arm-hang': { right: 37, left: 29, fix: 'App 的站姿，#2943' },
+  'calf-girth': { right: 387, left: 387, fix: '#2945' },
+  'calf-depth': { right: 132, left: 132, fix: '#2945' },
+  'knee-depth': { right: 131, left: 131, fix: '#2945' },
+  heel: { right: -9.3, left: -8.5, fix: '#2945' },
+  foot: { right: 209, left: 209, fix: '#2945' },
 });
 
 /** The numbers are of women: 阿中 (a man) and 阿橘 (a cat) are measured by none of them. */
