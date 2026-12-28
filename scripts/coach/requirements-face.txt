@@ -1,4 +1,0 @@
-# Tested legacy Solutions backend for Python 3.12; installs OpenCV as dependency.
-mediapipe==0.10.21
-numpy<2
-opencv-contrib-python<4.12

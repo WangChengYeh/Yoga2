@@ -1,5 +1,0 @@
-# The same line ends on every computer: the tests read the source, and Git on Windows would change them.
-* text=auto eol=lf
-*.bat text eol=crlf
-# The libraries are kept byte for byte as npm ships them (html2canvas has CRLF): the Pages build check compares them (issue 1597).
-vendor/** -text
