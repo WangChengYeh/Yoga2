@@ -24,7 +24,7 @@ node scripts/glb-ok.mjs "$w/a.glb"
 | 檔案 | 位元組 | SHA-256 |
 |---|---:|---|
 | 輸入 | 12,338,952 | `1a2aed0e35843acc9b782d20350db73a1d049fee0c5ca34184f75d1a361df560` |
-| 輸出 | 12,338,212 | `60defe2bbbc8db619b4f147b9e98f2a53b9fa88ab4a72f5f5fe9ca5ee9ee36fe` |
+| 輸出 | 12,338,092 | `ea26e3fe3707034e9ae28d7962efea03ab096acc796b7a1e62bd627debbfadea` |
 
 ## 修改範圍
 
@@ -35,7 +35,20 @@ node scripts/glb-ok.mjs "$w/a.glb"
 - 第 10 個 primitive 的前 162 點屬於後腦，保留原樣。接下來 42 根上睫毛沿原來的七個三角截面重排。從正面取上眼瞼表面最前方的交點，根部中心沿 Z 埋入 0.16 毫米。沿新曲線轉動截面和法線，讓內側短、外側稍長，從 Head 原貼圖取兩種深棕色。平均根部半徑 0.222 → 0.087，末端 0.094 → 0.027。
 - 再跑原本的焊接，要求下巴已經密合。最後放回原 LipPatch。輸出前逐一核對未編輯的 buffer view 和兩個 primitive 內保留區的頂點資料。沒有重畫整張貼圖或重製嘴形。
 
-## 比對
+## 相對於 #2929 初版的修正
+
+初版為提交 `a01465af`，GLB 的 SHA-256 開頭為 `60defe2b`。重建時仍從表中的原始輸入一次生成。
+
+- 舊的上睫毛筆觸周圍留下直向亮邊。沿各眼褶線建立座標，在筆觸周圍取同側、同高度的乾淨皮膚估計明暗，從稍上方的眼皮取回毛孔細節。遮罩向外淡出，略過碰到褶線的 JPEG 區塊。比對解碼後的貼圖，褶線上下 0.23 毫米內取樣的色差為零。
+- 側視時將靠得太近的睫毛尖端在高度與深度上錯開。固定起始切線，在其餘五段平均分配轉角。保持原來的半徑、根部和取色座標。兩眼各自的最小側視尖端間距從 0.114、0.140 毫米增為約 0.560 毫米。
+- 初版與本版只有 Head 貼圖及第 10 個 primitive 的位置和法線三個 buffer view 有差異。完成下節的 MediaPipe 設定後，可用以下指令比對初版，不用放寬任何項目。
+
+```sh
+git show a01465af771137143a6dd8fd67bdd2b3dfc6b625:public/models/luna-v2.glb > "$w/first.glb"
+python tools/coach-glb/same_but.py "$w/first.glb" "$w/a.glb"
+```
+
+## 比對原始輸入
 
 `same_but.py` 需要 MediaPipe。使用 Tasks 時讓 `scripts/coach/data/face_landmarker.task` 指向專案的 `public/models/face_landmarker.task`，這份本機模型不用提交。
 

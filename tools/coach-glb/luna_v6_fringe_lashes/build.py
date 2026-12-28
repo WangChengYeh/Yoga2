@@ -20,7 +20,7 @@ from weld_seam import Glb, read, weld, write_dense
 SOURCE = "1a2aed0e35843acc9b782d20350db73a1d049fee0c5ca34184f75d1a361df560"
 
 
-def soften_ink(samples, atlas, delta):
+def creases():
     # Follow each existing crease in skin coordinates. Soften the dark upright
     # strokes where they cross it, leaving the eyeliner, fold and lower lid.
     # Traced in the 1680 x 450 front view. Sample every 2 mm outwards.
@@ -71,6 +71,11 @@ def soften_ink(samples, atlas, delta):
         ),
     ]:
         curve = CubicSpline(knots, 1507 + (225 - np.array(profile)) / 15.0)
+        yield side, curve
+
+
+def soften_ink(samples, atlas, delta):
+    for side, curve in creases():
         a = samples[
             (side * samples[:, 2] > 19)
             & (side * samples[:, 2] < 55)
@@ -99,6 +104,63 @@ def soften_ink(samples, atlas, delta):
         # these strokes. Do not erase the softer shadow at their base.
         delta[v, u] = w * residual * (0.64 + 0.34 * ease(-0.3, 1.0, h[use]))
     print("Upper lash texels", np.count_nonzero(delta))
+
+
+def restore_lids(samples, atlas, delta):
+    """Heal only the former lash strokes on the upper side of each fold."""
+    # Parameterise each lid by lateral distance and height above its crease.
+    # Use the existing correction as a map of where the drawn hairs were.
+    repair = np.zeros_like(delta)
+    fade = np.zeros_like(delta)
+    floor = np.full_like(delta, 100)
+    for side, curve in creases():
+        u, v, x, y, _ = samples[
+            (side * samples[:, 2] > 20)
+            & (side * samples[:, 2] < 54)
+            & (samples[:, 3] < 1523)
+        ].T
+        u, v = u.astype(int), v.astype(int)
+        x = side * x
+        h = y - curve(x)
+        floor[v, u] = h
+        raw, stroke = atlas[v, u], delta[v, u]
+        region = (h > 0.38) & (h < 5.85) & (x > 23) & (x < 49.5)
+        # Extend just past the ink to include JPEG ringing and the faint
+        # edges of each stroke. Do not use those edges as skin donors.
+        dist = cKDTree(np.c_[x, h][(stroke > 9) & region]).query(np.c_[x, h])[0]
+        w = (
+            ease(0.38, 1.08, h)
+            * ease(5.70, 4.85, h)
+            * ease(23, 25, x)
+            * ease(49.5, 46, x)
+        )
+        w *= ease(0.58, 0.142, dist)
+        pick = w > 0
+        # Fit a local plane for illumination. Keep the height window narrow
+        # enough to follow the horizontal fine folds on the lid.
+        X, H = x[pick, None], h[pick, None]
+        keep = (dist > 0.235) & (stroke < 4) & (h > 0.35) & (h < 6.5)
+        tree = cKDTree(np.c_[x[keep], h[keep] * 5])
+        _, near = tree.query(np.c_[X, H * 5], k=50)
+        j = np.flatnonzero(keep)[near]
+        dx, dh = x[j] - X, h[j] - H
+        weight = np.exp(-0.5 * ((dx / 0.85) ** 2 + (dh / 0.145) ** 2))
+        weight /= weight.sum(1, keepdims=True)
+        a = np.stack((np.ones_like(dx), dx, dh), axis=2)
+        atw = (a * weight[:, :, None]).transpose(0, 2, 1)
+        rhs = atw @ raw[j][..., None]
+        fit = np.linalg.solve(atw @ a + np.diag([1.0e-7, 0.10, 0.001]), rhs)[:, 0, 0]
+        # Texture detail from nearby unpainted upper lid, high-pass only.
+        # Same side, no mirroring or tiling across the lid.
+        skin_tree = cKDTree(np.c_[x, h])
+        offset = skin_tree.query(np.c_[X + 0.42, H + 4.7])[1]
+        b = raw[offset]
+        _, neighbors = skin_tree.query(np.c_[x[offset], h[offset]], k=13)
+        grain = np.clip(b - raw[neighbors].mean(1), -7, 7)
+        target = fit + 0.88 * grain - 0.4
+        fade[v[pick], u[pick]] = w[pick]
+        repair[v[pick], u[pick]] = w[pick] * (target - raw[pick] - stroke[pick])
+    return repair, fade, floor
 
 
 def clean_skin(g, head):
@@ -190,6 +252,7 @@ def clean_skin(g, head):
     tint = cv2.resize(
         np.maximum(delta - 16, 0), (2048, 2048), interpolation=cv2.INTER_AREA
     )
+    heal, strength, height = restore_lids(samples, atlas, delta)
     delta[v, u] += blend[i, j] * (fill[i, j] - atlas[v, u])
 
     # Edit quantised residuals locally. No second JPEG pass over the face.
@@ -207,6 +270,22 @@ def clean_skin(g, head):
         freq = dctn(blocks[used].astype(float), axes=(1, 2), norm="ortho")
         for plane, coefficient in [(jpg.Cb, 0.065), (jpg.Cr, -0.076)]:
             plane[used] += np.rint(coefficient * freq / jpg.qt[1]).astype("int16")
+
+        # Quantise on top of the last revision. Keep blocks that contain
+        # the dark crease or eyeliner byte-identical.
+        def adjust(plane, diff, size, table, clearance):
+            w = 4096 // size
+            low = height.reshape(w, size, w, size).min((1, 3))
+            blocks = diff.reshape(w, 8, w, 8).transpose(0, 2, 1, 3)
+            selected = (low > clearance) & np.any(blocks, axis=(2, 3))
+            freq = dctn(blocks[selected].astype(float), axes=(1, 2), norm="ortho")
+            plane[selected] += np.rint(freq / jpg.qt[table]).astype("int16")
+
+        adjust(jpg.Y, heal, 8, 0, 0.24)
+        # Restore the slight warm cast of the adjacent lid at 4:2:0 resolution.
+        chroma = cv2.resize(strength * 1.38, (2048, 2048), interpolation=cv2.INTER_AREA)
+        adjust(jpg.Cb, -chroma, 16, 1, 0.32)
+        adjust(jpg.Cr, chroma, 16, 1, 0.32)
         jpg.write_dct(str(dst), flags=["+OPTIMIZE_CODING"])
         g.views[view] = dst.read_bytes()
     print("Total texels", np.count_nonzero(delta), "of", atlas.size)
@@ -279,6 +358,31 @@ def unit(x):
     return x / np.linalg.norm(x, axis=-1, keepdims=True)
 
 
+def smooth_curl(line):
+    """Separate tips in the side view, keeping the first segment and X fan fixed."""
+    tip = line[:, -1, 1:].copy().reshape(2, 21, 2)
+    for _ in range(18):
+        diff = tip[:, :, None] - tip[:, None, :]
+        gap = np.linalg.norm(diff, axis=3, keepdims=True)
+        # Resolve overlaps mostly in depth so the front view keeps its lengths.
+        repulsion = np.maximum(0.56 - gap, 0) * diff / np.maximum(gap, 1.0e-6)
+        tip += repulsion.sum(axis=2) * [0.30, 0.44]
+    arc = line[:, :, 1:]
+    start = arc[:, 1]
+    aim = tip.reshape(-1, 2) - start
+
+    def angle(v):
+        return np.arctan2(v[:, 0], v[:, 1])
+
+    initial = angle(start - arc[:, 0])
+    # Equal turns 1 through 5 give a chord in the direction of turn 3.
+    step = (angle(aim) - initial) / 3
+    turns = initial[:, None] + step[:, None] * np.arange(1, 6)
+    direction = np.stack([np.sin(turns), np.cos(turns)], axis=2)
+    scale = np.linalg.norm(aim, axis=1) / np.linalg.norm(direction.sum(axis=1), axis=1)
+    arc[:, 2:] = start[:, None, :] + scale[:, None, None] * direction.cumsum(axis=1)
+
+
 def lashes(g, attr, head, faces):
     # Three 54-vertex locks on the back of the head precede the 42 lashes.
     p = read(g, attr["POSITION"]).astype(float) * 1000
@@ -326,6 +430,7 @@ def lashes(g, attr, head, faces):
     )
     dz = col(length * (5.01 + 0.26 * np.sin(phase * 1.72))) * (1.49 * t - 0.49 * t * t)
     line = root[:, None, :] + np.stack((dx, dy, dz), axis=-1)
+    smooth_curl(line)
     before = unit(np.gradient(old, axis=1))[:, :, None, :]
     after = unit(np.gradient(line, axis=1))[:, :, None, :]
     axis = np.cross(before, after)
