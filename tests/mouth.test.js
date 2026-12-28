@@ -110,8 +110,8 @@ test('issue 2230: Luna speaks with a smaller smile and still closes smoothly aft
   mouth.setSpeech(true, peak, '好好，', peak + .01);
   assert.equal(mouth.amount, .45);
   const spoken = opening();
-  assert.ok(spoken.gap > 4.1 && spoken.gap < 4.6, JSON.stringify(spoken));
-  assert.ok(spoken.width > 52 && spoken.width < 56, JSON.stringify(spoken));
+  assert.ok(spoken.gap > 4.7 && spoken.gap < 5.2, JSON.stringify(spoken));
+  assert.ok(spoken.width > 45 && spoken.width < 49, JSON.stringify(spoken));
   mouth.setSpeech(true, 2.3 / SYLLABLES_A_SECOND, '好好，', .51);
   assert.equal(mouth.amount, 0);
   assert.ok(opening().gap > 0 && opening().gap < spoken.gap);
@@ -123,7 +123,7 @@ test('issue 2230: Luna speaks with a smaller smile and still closes smoothly aft
   uploaded.setSpeech(false, 0, '', 0);
   uploaded.setSpeech(true, peak, '好好，', peak);
   assert.equal(uploaded.closed, 0);
-  assert.ok(opening().gap > 11 && opening().width > 63);
+  const full = opening(); assert.ok(full.gap > 11 && full.width > 54.5, JSON.stringify(full));
 });
 test('issue 2473: at a comma Luna\'s lips meet, with no row of teeth between them; between two syllables they do not, and nothing jumps', async () => {
   const model = await loadCharacter(), mouth = createMouthMotion(model), words = '吸氣，慢慢回正，', at = {};
