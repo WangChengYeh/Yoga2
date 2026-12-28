@@ -6,7 +6,7 @@
 D=tools/coach-glb/luna_legs_2945
 git show 09524f65b:public/models/luna-v2.glb > /tmp/shoulder.glb
 python3 "$D/build.py" /tmp/shoulder.glb /tmp/legs.glb
-cmp /tmp/legs.glb public/models/luna-v2.glb
+shasum -a 256 /tmp/legs.glb  # 2e3760e77a5e7a4e86e75a8fbc13eb9ae696bfb5b05621a30aad668ae723504d
 python3 "$D/legs.py" /tmp/legs.glb
 python3 tools/coach-glb/same_but.py /tmp/shoulder.glb /tmp/legs.glb --may 'Body [0/0] below the chin'
 node scripts/glb-ok.mjs /tmp/legs.glb
