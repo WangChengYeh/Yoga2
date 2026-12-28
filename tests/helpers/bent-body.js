@@ -12,11 +12,12 @@ export const BENDS = Object.freeze([
   { id: 'knee-step', part: '膝蓋前面', what: '站著，膝蓋骨下緣那一階：高 20 毫米之內往前多少', unit: '毫米', mean: 8, hi: 12, real: [10, 10, 7, 7, 5], photo: 'stand-side-1', from: '5 個膝蓋的側面照；最大的 10 再加 2 毫米判讀誤差' },
   { id: 'knee-corner', part: '膝蓋前面', what: '彎著（45 到 120 度），輪廓最尖的地方：8 毫米之內轉幾度', unit: '度', mean: 18, hi: 24, real: [21, 20, 18, 17, 15], photo: 'squat-side-1', from: '4 個人、5 個彎著的膝蓋的側面照；最大的 21 再加 3 度判讀誤差' },
   { id: 'hip-corner', part: '臀部', what: '髖彎著（60 度以上），從側面看輪廓最尖的地方：8 毫米之內轉幾度', unit: '度', mean: 11, hi: 20, real: [17, 10, 9, 7], one: true, photo: 'down-dog-side-1', from: '4 張側面照（嬰兒式、站姿前彎、深蹲、下犬式）；最大的 17 再加 3 度判讀誤差' },
+  { id: 'crotch-lump', part: '大腿根', what: '兩腿往旁邊打開，從正面看大腿內側比胯下到膝蓋的直線凸出多少', unit: '毫米', mean: 3, hi: 12, real: [8, 3, 2, 0], photo: 'triangle-front-1', from: '2 張正面照、4 條腿（三角式、戰士二式）；最大的 8 再加 4 毫米判讀誤差' },
   { id: 'elbow-corner', part: '手肘', what: '彎著（60 到 110 度），輪廓最尖的地方：8 毫米之內轉幾度', unit: '度', mean: 36, hi: 40, real: [36], photo: 'elbow-side-1', listed: '真人照片只有 1 張', from: '1 張側面照' },
 ]);
 export const BENT_WAITING = Object.freeze({
-  'calf-bulge': { right: 33.5, left: 33.5, fix: '#2945' }, 'knee-step': { right: 12.3, left: 12, fix: '#2945' }, 'knee-corner': { right: 28.1, left: 27, fix: '#2945' },
-  'hip-corner': { right: 34.7, left: 34.7, fix: '#2945' },
+  'calf-bulge': { right: 33.5, left: 33.5, fix: '#2945' }, 'knee-step': { right: 12.3, left: 12, fix: '#2945' }, 'knee-corner': { right: 28.3, left: 27, fix: '#2945' },
+  'hip-corner': { right: 34.5, left: 34.5, fix: 'issue 還沒開' }, 'crotch-lump': { right: 25.9, left: 22.9, fix: 'issue 還沒開' },
 });
 
 const SIDES = [['right', 'Right'], ['left', 'Left']], plain = (b) => b.name.replace(/^mixamorig:?/, ''), DEG = 180 / Math.PI;
@@ -31,8 +32,9 @@ export function outline(triangles, size = 200) {
     const lo = (k) => Math.max(-size, Math.ceil(Math.min(a[k], b[k], c[k]))), hi = (k) => Math.min(size, Math.floor(Math.max(a[k], b[k], c[k])));
     for (let y = lo(1); y <= hi(1); y++) for (let x = lo(0); x <= hi(0); x++) { const p = ((b[0] - x) * (c[1] - y) - (c[0] - x) * (b[1] - y)) / d, q = ((c[0] - x) * (a[1] - y) - (a[0] - x) * (c[1] - y)) / d; if (p >= -1e-6 && q >= -1e-6 && p + q <= 1 + 1e-6) m[(y + size) * n + x + size] = 1; }
   }
-  const row = (get, set) => { for (let i = 0; i < n; i++) smooth(Array.from({ length: n }, (_, k) => get(i, k)), 1).forEach((v, k) => set(i, k, v)); };
-  row((i, k) => m[i * n + k], (i, k, v) => { m[i * n + k] = v; }); row((i, k) => m[k * n + i], (i, k, v) => { m[k * n + i] = v; });
+  // the same as smooth(…, 1) along the rows and then the columns, only where there is something to smooth
+  const k = [0, 1, 2, 3, 4].map((d) => Math.exp(-d * d / 2)), all = k[0] + 2 * (k[1] + k[2] + k[3] + k[4]);
+  for (const step of [1, n]) { const from = m.slice(); for (let i = 4 * step; i < m.length - 4 * step; i++) { const e = from[i], o = from[i - 4 * step], q = from[i + 4 * step]; if (o === q && e === o && from[i - step] === e && from[i + step] === e && from[i - 2 * step] === e && from[i + 2 * step] === e && from[i - 3 * step] === e && from[i + 3 * step] === e) continue; let s = e * k[0]; for (let d = 1; d < 5; d++) s += (from[i - d * step] + from[i + d * step]) * k[d]; m[i] = s / all; } }
   for (let i = 0; i < n; i++) m[i] = m[(n - 1) * n + i] = m[i * n] = m[i * n + n - 1] = 0;
   // the line where the picture is half full, square by square, joined end to end
   const next = new Map(), key = (p) => p[2], cross = (i, j) => { const a = m[i], b = m[j], f = (.5 - a) / (b - a), P = (q) => [q % n - size, Math.floor(q / n) - size]; const A = P(i), B = P(j); return [A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f, i < j ? i * n * n + j : j * n * n + i]; };
@@ -96,6 +98,22 @@ function seat(coach) {
   return { bend, u: w, ring: outline(tris.map((t) => t.map((i) => Q.get(i))), 330) };
 }
 
+/** Her thighs from the front, the legs open to the sides: how far the inside of each reaches into the gap past the straight line from the top of the gap to the inside of the knee. */
+function gap(coach) {
+  const hips = coach.joint('LeftUpLeg').add(coach.joint('RightUpLeg')).multiplyScalar(.5), knees = ['Right', 'Left'].map((s) => coach.joint(s + 'Leg')), thighs = knees.map((k, i) => k.clone().sub(coach.joint(['Right', 'Left'][i] + 'UpLeg')).normalize());
+  if (thighs[0].angleTo(thighs[1]) * DEG < 50 || thighs.some((d) => Math.abs(d.z) > .6)) return null;
+  const tris = coach.part(['Hips', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg']), P = coach.skin(tris), Q = new Map([...P].map(([i, p]) => [i, [p.x - hips.x, p.y - hips.y]])), ring = outline(tris.map((t) => t.map((i) => Q.get(i))), 460), n = ring.length;
+  const K = knees.map((k) => [k.x - hips.x, k.y - hips.y]), near = (list, q) => { let j = 0; list.forEach((p, i) => { if (Math.hypot(p[0] - q[0], p[1] - q[1]) < Math.hypot(list[j][0] - q[0], list[j][1] - q[1])) j = i; }); return j; };
+  // the top of the gap: from between the knees straight up to the hips, the first point of her
+  const from = [(K[0][0] + K[1][0]) / 2, (K[0][1] + K[1][1]) / 2 - 60], inside = ([x, y]) => { let c = false; for (let i = 0, j = n - 1; i < n; j = i++) { const a = ring[i], b = ring[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+  let f = 0; while (f < 1 && !inside([from[0] * (1 - f), from[1] * (1 - f)])) f += 1 / 400; const top = near(ring, [from[0] * (1 - f), from[1] * (1 - f)]);
+  return K.map((knee) => {
+    const ways = [1, -1].map((w) => { const line = Array.from({ length: 520 }, (_, i) => ring[(top + w * i + 2 * n) % n]), j = near(line, knee); return { line: line.slice(0, j + 1), far: Math.hypot(line[j][0] - knee[0], line[j][1] - knee[1]) }; }), { line } = ways[0].far < ways[1].far ? ways[0] : ways[1];
+    const a = line[0], b = line.at(-1), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; let q = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; if ((from[0] - a[0]) * q[0] + (from[1] - a[1]) * q[1] < 0) q = [-q[0], -q[1]];
+    return Math.max(...line.map((p) => (p[0] - a[0]) * q[0] + (p[1] - a[1]) * q[1]));
+  });
+}
+
 const LUNA_KNEE = 493;    // the height of her knee joint standing in the App, mm: the heights above follow it on another coach
 /** Every line of BENDS for this coach. bent: false measures her standing only. */
 export function bentBody(model, { waiting = BENT_WAITING, bent = true } = {}) {
@@ -103,6 +121,7 @@ export function bentBody(model, { waiting = BENT_WAITING, bent = true } = {}) {
   coach.stand(); for (const [s, S] of SIDES) { const e = legEdges(coach, S), k = coach.joint(S + 'Leg').y / LUNA_KNEE; set('calf-bulge', s, calfBulge(e, k).mm, '站姿'); set('knee-step', s, kneeStep(e, k).mm, '站姿'); }
   if (bent) for (const { id, t } of holds()) { coach.hold(id, t); for (const [s, S] of SIDES) { const h = hinge(coach, [S + 'UpLeg', S + 'Leg', S + 'Foot', S + 'Toe'], S + 'UpLeg', S + 'Leg', S + 'Foot', [45, 120]); if (h.ring) set('knee-corner', s, corner(h.ring).deg, `${id} ${t} 秒，彎 ${Math.round(h.bend)} 度`);
       const e = hinge(coach, [S + 'Arm', S + 'ForeArm'], S + 'Arm', S + 'ForeArm', S + 'Hand', [60, 110]); if (e.ring) set('elbow-corner', s, corner(e.ring, 60).deg, `${id} ${t} 秒，彎 ${Math.round(e.bend)} 度`); }
+    const g = gap(coach); if (g) SIDES.forEach(([s], i) => set('crotch-lump', s, g[i], `${id} ${t} 秒`));
     const h = seat(coach); if (h) for (const [s] of SIDES) set('hip-corner', s, corner(h.ring, 130, h.u).deg, `${id} ${t} 秒，彎 ${Math.round(h.bend)} 度`); }
   return BENDS.map((b) => { const g = got[b.id] || {}, w = waiting[b.id], one = (v, side) => (v === undefined ? 'none' : v <= b.hi ? 'ok' : w && v <= w[side] + 1 ? 'wait' : 'FAIL'), states = [one(g.right, 'right'), one(g.left, 'left')];
     const state = b.listed ? 'list' : ['FAIL', 'wait', 'none', 'ok'].find((q) => states.includes(q)); return { ...b, ...g, state, fix: state === 'wait' ? w.fix : undefined, done: state === 'ok' && !!w }; });

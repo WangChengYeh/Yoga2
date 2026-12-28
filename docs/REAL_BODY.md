@@ -66,8 +66,9 @@ node scripts/bent-body.mjs public/models/luna-v2.glb
 | --- | --- | --- | --- | --- | --- | --- |
 | 小腿肚 | 站著，比膝蓋後面到腳踝後面的連線凸出多少 | 32.6／32.9 毫米 | 23（4 張站姿側面照：26、24、24、17） | 30 | 不在範圍，已知，等修（#2945） | [照片](https://drive.google.com/file/d/1V-vMtEtmrEpD8vI4Nj0kIPorQtkNgJFY/view)，[來源](https://www.pexels.com/photo/womans-legs-on-white-surface-9486662/) |
 | 膝蓋前面 | 站著，膝蓋骨下緣那一階：高 20 毫米之內往前多少 | 12.3／11.7 毫米 | 8（5 個膝蓋的側面照：10、10、7、7、5） | 12 | 不在範圍，已知，等修（#2945） | [照片](https://drive.google.com/file/d/1V-vMtEtmrEpD8vI4Nj0kIPorQtkNgJFY/view)，[來源](https://www.pexels.com/photo/womans-legs-on-white-surface-9486662/) |
-| 膝蓋前面 | 彎著（45 到 120 度），輪廓最尖的地方：8 毫米之內轉幾度 | 28.1／26.9 度 | 18（4 個人、5 個彎著的膝蓋的側面照：21、20、18、17、15） | 24 | 不在範圍，已知，等修（#2945） | [照片](https://drive.google.com/file/d/1iSL_fZC9S_rYiojUcM8ODzQncBA5IliQ/view)，[來源](https://www.pexels.com/photo/women-working-out-in-the-room-6516212/) |
-| 臀部 | 髖彎著（60 度以上），從側面看輪廓最尖的地方：8 毫米之內轉幾度 | 34.7 度 | 11（4 張側面照（嬰兒式、站姿前彎、深蹲、下犬式）：17、10、9、7） | 20 | 不在範圍，已知，等修（#2945） | [照片](https://drive.google.com/file/d/1f10uJTahV1c8oYrBplyxOnAzsbngyZLa/view)，[來源](https://www.pexels.com/photo/woman-in-a-downward-dog-yoga-pose-17440643/) |
+| 膝蓋前面 | 彎著（45 到 120 度），輪廓最尖的地方：8 毫米之內轉幾度 | 28.3／27.0 度 | 18（4 個人、5 個彎著的膝蓋的側面照：21、20、18、17、15） | 24 | 不在範圍，已知，等修（#2945） | [照片](https://drive.google.com/file/d/1iSL_fZC9S_rYiojUcM8ODzQncBA5IliQ/view)，[來源](https://www.pexels.com/photo/women-working-out-in-the-room-6516212/) |
+| 臀部 | 髖彎著（60 度以上），從側面看輪廓最尖的地方：8 毫米之內轉幾度 | 34.5 度 | 11（4 張側面照（嬰兒式、站姿前彎、深蹲、下犬式）：17、10、9、7） | 20 | 不在範圍，已知，等修（issue 還沒開） | [照片](https://drive.google.com/file/d/1f10uJTahV1c8oYrBplyxOnAzsbngyZLa/view)，[來源](https://www.pexels.com/photo/woman-in-a-downward-dog-yoga-pose-17440643/) |
+| 大腿根 | 兩腿往旁邊打開，從正面看大腿內側比胯下到膝蓋的直線凸出多少 | 25.9／22.9 毫米 | 3（2 張正面照、4 條腿（三角式、戰士二式）：8、3、2、0） | 12 | 不在範圍，已知，等修（issue 還沒開） | [照片](https://drive.google.com/file/d/1a608pA-aWfp2JNl3CjUA28S3eJR7-Ogl/view)，[來源](https://www.pexels.com/photo/woman-doing-yoga-in-triangle-pose-6454064/) |
 | 手肘 | 彎著（60 到 110 度），輪廓最尖的地方：8 毫米之內轉幾度 | 30.9／31.8 度 | 36（1 張側面照：36） | — | 只列出：真人照片只有 1 張 | [照片](https://drive.google.com/file/d/1sXl59wXEJiTD1wueF4nvKvDwsHVb9wSR/view)，[來源](https://www.pexels.com/photo/woman-lifting-violet-dumbbell-5714267/) |
 <!-- /bent-body -->
 
@@ -75,6 +76,7 @@ node scripts/bent-body.mjs public/models/luna-v2.glb
 - **膝蓋骨下緣那一階**：真人也有一階，站著的時候 5 到 10 毫米，所以不是要做成平的。
 - **膝蓋最尖的地方**：真人彎著的膝蓋是一條順的弧線；模型的點太少，外形就變成一段一段的直線，角全擠在點上。只看 45 到 120 度，再彎的真人照片還沒有。
 - **臀部**：髖彎起來的時候，真人的臀部是一條很順的弧線（穿緊身褲量的），Luna 的角一樣擠在點上。跟膝蓋是同一個原因。
+- **大腿根**：腿往旁邊打開（戰士二式、三角式、樹式），大腿內側靠近胯下會鼓出一包；真人是一條順的線。原因還在找。
 - **手肘**：真人的手肘彎起來本來就尖，Luna 差不多，所以不用修；真人照片只有 1 張，只列出來。
 - 肩膀、手腕、腳踝彎起來的外形還沒有比：還沒有夠清楚的真人照片。
 - 要改的是模型的形狀和點的疏密。在膝蓋前面、小腿肚後面和臀部補點，總三角形還是不能超過 [GLB_CHANGE.md](GLB_CHANGE.md) 的上限。
