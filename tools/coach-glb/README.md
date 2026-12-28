@@ -55,7 +55,8 @@ App 裡的 Luna 是從上往下一步一步做出來的，最後一列就是現�
 | 歷史 | `luna_soft_smile.py` | 嘴角放鬆、牙齒暖色、髮際線 | #2702 | `d49a4ddd` | `8abc614f` |
 | 歷史 | `luna_sideburns_2739.py` | 兩邊鬢角的髮流、左耳上方的接縫（只改貼圖） | #2739 | `8abc614f` | `4c93d371` |
 | 歷史 | `luna_2924` | V6 下巴接縫與髮髻高度（候選檔 fb29930e） | #2924 | `4c93d371` | `1a2aed0e` |
-| **現在** | `luna_v6_fringe_lashes` | 眉心瀏海離開皮膚、上睫毛變細並貼合眼瞼 | #2929 | `1a2aed0e` | `ea26e3fe` |
+| 歷史 | `luna_v6_fringe_lashes` | 眉心瀏海離開皮膚、上睫毛變細並貼合眼瞼 | #2929 | `1a2aed0e` | `ea26e3fe` |
+| **現在** | `luna_shoulder_2941` | 收順前肩與肩後，保留背中線 | #2941 | `ea26e3fe` | `c6d6ec2e` |
 
 指紋是 SHA-256 的前 8 碼，全部的在 `public/models/luna-source.json`。`speaking_2223` 是阿中和阿橘的，不是 Luna 的。
 
