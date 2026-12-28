@@ -1,7 +1,7 @@
 // Draws coaches standing as the app stands them, their arms hanging a little back (ARM_HANG in src/coach/lesson/rig.js): the one tool for a
 // standing picture, for ChatGPT's candidates and for ours (docs/GLB_CHANGE.md), so two pictures differ only by the GLB. It turns no bone itself.
 //   node scripts/coach/stand.mjs <file.glb> [<another.glb> ...] <folder> [--plain]     (needs npm ci, not a build; CHROMIUM_BIN to pick Chrome)
-// front.png, angle.png (45 degrees), side.png, back.png: 900 x 1860, 1000 pixels a metre, no perspective, one folder a file when there are
+// front.png, angle.png (45 degrees), side.png (her right), left.png, back.png: 900 x 1860, 1000 pixels a metre, no perspective, one folder a file when there are
 // several; sheet.png: all of them, a row a file, named with the start of its SHA-256.
 // Every side view carries the lines she is checked by (--plain: without them): red, straight up from the ankles; blue, the edge of her back from
 // the armpit to the waist; and beside them how far she leans forward (the line from the ankles to the shoulders) and how far each arm's rear edge
@@ -26,7 +26,7 @@ try {
   const W = 900, H = 1860, names = ${JSON.stringify(names)}, renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H);
   renderer.toneMapping = THREE[STAGE_LIGHTS.toneMapping]; renderer.toneMappingExposure = STAGE_LIGHTS.exposure;
   const camera = new THREE.OrthographicCamera(-.45, .45, .93, -.93, .1, 20), LIMITS = ${JSON.stringify(LIMITS)}, within = (v, [a, b]) => v >= a && v <= b, sheet = document.createElement('canvas'), g = sheet.getContext('2d'), all = [], measured = [];
-  sheet.width = W * 2; sheet.height = (H / 2 + 40) * names.length; g.fillStyle = '#fff'; g.fillRect(0, 0, sheet.width, sheet.height);
+  sheet.width = W * 2.5; sheet.height = (H / 2 + 40) * names.length; g.fillStyle = '#fff'; g.fillRect(0, 0, sheet.width, sheet.height);
   for (let i = 0; i < names.length; i++) {
     const scene = new THREE.Scene(), model = await loadCoachModel('/__' + i + '.glb'), shots = {}; scene.background = new THREE.Color(0xe3e4e2); scene.add(model);
     prepareStandingCoach(model)(0, 'reach', ALL_LESSONS.reach.motion(0)); scene.updateMatrixWorld(true);
@@ -41,13 +41,13 @@ try {
         for (let r = Math.max(0, Math.ceil((top - hi) / .005)); r < rows.length && rows[r] >= lo; r++) for (const [a, b] of [[0, 1], [1, 2], [2, 0]]) { const A = P[q[a]], B = P[q[b]]; if ((A[1] < rows[r]) !== (B[1] < rows[r])) rear[part][r] = Math.min(rear[part][r], A[2] + (B[2] - A[2]) * (rows[r] - A[1]) / (B[1] - A[1])); } } });
     const ankle = mid('Foot'), shoulder = mid('Arm'), lean = Math.atan2(shoulder.z - ankle.z, shoulder.y - ankle.y) * 180 / Math.PI, arm = ['Right', 'Left'].map(s => (rear[s][elbowRow] - rear.trunk[elbowRow]) * 1000);
     const wrong = [...within(lean, LIMITS.lean) ? [] : ['lean'], ...!${JSON.stringify(judged)}[i] || arm.every(a => within(a, LIMITS.arm)) ? [] : ['arm']]; measured.push({ lean, arm, wrong });
-    const checks = cx => { const x = z => 450 + z * 1000, y = h => (.88 + .93 - h) * 1000, line = (pts, colour, width) => { cx.strokeStyle = colour; cx.lineWidth = width; cx.beginPath(); pts.forEach(([z, h], i) => cx[i ? 'lineTo' : 'moveTo'](x(z), y(h))); cx.stroke(); };
+    const checks = (cx, way /* 1: her right side, she looks to the right; -1: her left */) => { const x = z => 450 + way * z * 1000, y = h => (.88 + .93 - h) * 1000, line = (pts, colour, width) => { cx.strokeStyle = colour; cx.lineWidth = width; cx.beginPath(); pts.forEach(([z, h], i) => cx[i ? 'lineTo' : 'moveTo'](x(z), y(h))); cx.stroke(); };
       line([[ankle.z, 0], [ankle.z, 1.72]], '#c82828', 2); line(rows.map((h, r) => [rear.trunk[r], h]).filter(([z]) => Number.isFinite(z)), '#146edc', 3);
-      const cm = a => (a / 10).toFixed(1); cx.font = '600 30px sans-serif'; [['前傾 ' + lean.toFixed(1) + '°', 'lean', '#c82828', .62], ['手臂離後背', 'arm', '#146edc', 1.22], ['右 ' + cm(arm[0]) + '　左 ' + cm(arm[1]) + ' 公分', 'arm', '#146edc', 1.18]].forEach(([text, k, colour, h]) => { cx.fillStyle = colour; cx.fillText(text + (wrong.includes(k) && !text.startsWith('手') ? '　超出' : ''), 610, y(h)); }); };
+      const cm = a => (a / 10).toFixed(1); cx.font = '600 30px sans-serif'; cx.textAlign = way > 0 ? 'left' : 'right'; [['前傾 ' + lean.toFixed(1) + '°', 'lean', '#c82828', .62], ['手臂離後背', 'arm', '#146edc', 1.22], ['右 ' + cm(arm[0]) + '　左 ' + cm(arm[1]) + ' 公分', 'arm', '#146edc', 1.18]].forEach(([text, k, colour, h]) => { cx.fillStyle = colour; cx.fillText(text + (wrong.includes(k) && !text.startsWith('手') ? '　超出' : ''), 450 + way * 160, y(h)); }); };
     g.fillStyle = '#123'; g.font = '600 26px sans-serif'; g.fillText(names[i], 12, i * (H / 2 + 40) + 29);
-    for (const [k, [name, deg]] of Object.entries({ front: 0, angle: 45, side: 90, back: 180 }).entries()) {
+    for (const [k, [name, deg]] of Object.entries({ front: 0, angle: 45, side: 90, left: 270, back: 180 }).entries()) {
       const a = deg * Math.PI / 180; camera.position.set(-5 * Math.sin(a), .88, 5 * Math.cos(a)); camera.lookAt(0, .88, 0); renderer.render(scene, camera);
-      const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const cx = cv.getContext('2d'); cx.drawImage(renderer.domElement, 0, 0); if (name === 'side' && !${plain}) checks(cx);
+      const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const cx = cv.getContext('2d'); cx.drawImage(renderer.domElement, 0, 0); if (deg % 180 === 90 && !${plain}) checks(cx, deg === 90 ? 1 : -1);
       shots[name] = cv.toDataURL('image/png'); g.drawImage(cv, k * W / 2, i * (H / 2 + 40) + 40, W / 2, H / 2);
     }
     all.push(shots);

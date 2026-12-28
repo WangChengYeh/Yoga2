@@ -108,7 +108,7 @@ python3 tools/coach-glb/same_but.py before.glb public/models/luna-v2.glb --may '
 **站姿的圖只用這一支畫，ChatGPT 和 Claude 都一樣**，兩張圖才只差在 GLB：
 
 ```bash
-node scripts/coach/stand.mjs before.glb public/models/luna-v2.glb stand      # 正面、45°、側面、背面；stand/sheet.png 是並排的對照圖；加 --plain 不畫檢查線
+node scripts/coach/stand.mjs before.glb public/models/luna-v2.glb stand      # 正面、45°、右側、左側、背面；stand/sheet.png 是並排的對照圖；加 --plain 不畫檢查線
 ```
 
 它用 App 自己的站姿（`src/coach/lesson/rig.js`）：人站直，手臂垂下時沿著後背（`ARM_HANG`），改前和改後都一樣。不要在 GLB 或別的程式裡自己轉手臂。

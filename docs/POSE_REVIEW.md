@@ -126,7 +126,8 @@ ZOOM=3 ONLY=y1-squat npm run test:pose-review   # 放大
 站著的動作，人站直，重心落在腳踝前面一點，不在腳跟（人 2026-12-29 看三種站法的側面圖選的）。規則只有一份：`src/coach/lesson/rig.js` 的 `balance()`，每一課、每位教練都用它，樹式也是。
 
 - **站多直**：從腳踝到肩膀的線，三位教練都往前約 2 度。真人女性是 2.5 ± 1.3 度，男性 2.6 ± 1.1 度（[Postural Evaluation in Young Healthy Adults](https://pmc.ncbi.nlm.nih.gov/articles/PMC9680464/) 表 2 的 body alignment，100 人；文中沒寫量的是哪兩點）。`scripts/coach/stand.mjs` 的側面圖會畫線、寫出度數。
-- **落在哪裡**：腳踝到腳尖的 13%（`MID_NEAR`）起，到腳掌長度的一半（`MID_FAR`，從腳跟算起）為止，用每位教練自己的腳量。近的一端從腳踝算，所以腳跟長短不影響站多直；Luna 約在腳踝前面 2.4 公分、腳掌的 29%。安靜站著的人，重心也在腳踝前面幾公分，靠小腿後側一直出力（[Le Mouel、Brette 2017](https://pmc.ncbi.nlm.nih.gov/articles/PMC5529402)）；量到的壓力中心在腳長的 31–58%（[Fujiwara 等 2010](https://www.jstage.jst.go.jp/article/jpa2/29/6/29_6_197/_article/-char/en)，只看得到摘要）。
+- **落在哪裡**：站直時，腳踝到腳尖的 13%（`MID_NEAR`）起，到腳掌長度的一半（`MID_FAR`，從腳跟算起）為止，用每位教練自己的腳量。近的一端從腳踝算，所以腳跟長短不影響站多直；Luna 約在腳踝前面 2.4 公分、腳掌的 29%。安靜站著的人，重心也在腳踝前面幾公分，靠小腿後側一直出力（[Le Mouel、Brette 2017](https://pmc.ncbi.nlm.nih.gov/articles/PMC5529402)）；量到的壓力中心在腳長的 31–58%（[Fujiwara 等 2010](https://www.jstage.jst.go.jp/article/jpa2/29/6/29_6_197/_article/-char/en)，只看得到摘要）。
+- **蹲下、兩腳大開時**：髖離腳踝的高度不到腿長的 82%（深蹲、三角式、戰士），重心從腳掌的 40% 起（`MID_BENT`），82% 到 88% 之間慢慢過去（`UPRIGHT`）。站直的規則不動這些動作。
 - **怎麼過去**：腿從腳踝傾，把骨盆帶過去；骨盆、上身和手的角度不變，腳底平放、不滑。
 - **用力的地方**：重心在腳踝後面時，是小腿前側（脛前肌）拉住她；在前面時，是小腿後側。
 - **樹式**：一隻腳站的時候，重心從腳掌的 28% 起就算到位（`MID_ONE`，從腳跟算起），抬腳時慢慢過去。一條腿撐全身，再往前的話，站著那條腿的腿後肌群會用到四分之一以上的力氣。

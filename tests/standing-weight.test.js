@@ -26,7 +26,7 @@ for (const [name, path] of [['Luna', undefined], ['阿中', 'public/coaches/man.
   let seen = 0;
   for (const l of Object.values(ALL_LESSONS)) for (const t of [0, ...l.holds.map(([a, b]) => (a + b) / 2)]) { const motion = coachMotionAt(l.id, t); if (motion.floor?.on) continue;
     pose(t, l.id, motion); const [a, b] = ['LeftFoot', 'RightFoot'].map((n) => position(model, n)); if (Math.abs(a.z - b.z) > .03 || Math.abs(a.y - b.y) > .02 || motion.feet?.left || motion.feet?.right) continue; // both feet side by side, looking ahead
-    seen++; const share = (gravity(model, floor).com.z - (a.z + b.z) / 2 + heel) / (heel + tip); if (share < .25 || share > .6) off.push(`${l.id} ${t} s: ${(share * 100).toFixed(0)} %`); }
+    seen++; const share = (gravity(model, floor).com.z - (a.z + b.z) / 2 + heel) / (heel + tip); const least = /squat/.test(l.id) && t ? .35 : .25; if (share < least || share > .6) off.push(`${l.id} ${t} s: ${(share * 100).toFixed(0)} %`); }
   assert.ok(seen > 30, `${seen} poses`); assert.deepEqual(off, []);
   for (const id of ['reach', 'y1-mountain', 'open', 'reach-behind']) { const l = ALL_LESSONS[id], t = (l.holds[0][0] + l.holds[0][1]) / 2; for (const time of [0, t]) { pose(time, id, coachMotionAt(id, time)); const mid = (n) => position(model, `Left${n}`).add(position(model, `Right${n}`)).multiplyScalar(.5), foot = mid('Foot'), top = mid('Arm'), lean = Math.atan2(top.z - foot.z, top.y - foot.y) * 180 / Math.PI; assert.ok(lean > 1 && lean < 3, `${id} ${time} s: leans ${lean.toFixed(1)} degrees`); } }
   // So the calves hold her, as in people, not the front of the shins; and she stands upright, from the pelvis up.
