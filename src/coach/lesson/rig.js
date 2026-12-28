@@ -88,6 +88,11 @@ function keepBellyOnPelvis(model, hips, upLegs) {
   });
 }
 
+// 手臂垂下的位置 (the person, #2941 「手臂下垂的時候，偏後面」): on people seen from the side the hanging upper arm goes straight down or a
+// little back, along the back of the trunk, and the forearm comes a little forward (side photos measured for #2941). So an arm at rest
+// (the lessons' own depth, at), her trunk upright, hangs back by ARM_HANG.back, its forearm forward by ARM_HANG.forearm. Only at rest:
+// raised out, sent forward or back by the pose, folded, or swinging as she walks, it goes as the pose says.
+export const ARM_HANG = Object.freeze({ back: .11, forearm: .04, at: .06 });
 // 手臂粗細 (the person, 2026-12-21 #1544 「手臂粗細怪怪的」, 晨光山式 on the iPhone): with the arms raised the half of the
 // upper arm next to the shoulder stood out fat, with a step halfway to the elbow: the shoulder's cap and the armpit's
 // skin keep their arms-down bulk, 1.44 times the width at the elbow (tests/helpers/arm-raised.js). A raised arm draws
@@ -1323,13 +1328,15 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     let shinHand = null; // laid on the leg once the leg stands where it will
     for (const { arm, forearm, hand, sign, key, collar } of arms) {
       const side = motion[key] || { arm: motion.armAngle, forearm: motion.armAngle };
-      const reach = side.depth ?? depth;
+      const given = side.depth ?? depth, ss = THREE.MathUtils.smoothstep;
+      const atRest = motion.legSwing || motion.bounce ? 0 : (1 - ss(Math.max(Math.abs(side.arm), Math.abs(side.forearm)), .25, .8)) * (1 - ss(Math.max(Math.abs(given - ARM_HANG.at), Math.abs((side.forearmDepth ?? given) - ARM_HANG.at)), .02, .2)) * (1 - ss(Math.max(fold, Math.abs(tilt), knee), 0, .3));
+      const reach = given - ARM_HANG.back * atRest;
       // Arms above the shoulder lift the shoulder's outer end (issue 426, the person: 「肩膀的形狀不對，
       // 應該外側向上」): the collarbone turns up with the arm, from none at shoulder height to
       // SHOULDER_LIFT with the arm straight up, as a body does. The arm is aimed after it, so it points the same.
       turn(collar, bend, sign * lift * Math.max(0, Math.min(1, (side.arm - Math.PI / 2) / (Math.PI / 2))));
       target.set(sign * Math.sin(side.arm), -Math.cos(side.arm), reach).normalize().applyAxisAngle(bendAxis, lean + tilt).applyAxisAngle(upAxis, twist);
-      own(target); const lower = own(new THREE.Vector3(sign * Math.sin(side.forearm), -Math.cos(side.forearm), side.forearmDepth ?? reach).normalize().applyAxisAngle(bendAxis, lean + tilt).applyAxisAngle(upAxis, twist));
+      own(target); const lower = own(new THREE.Vector3(sign * Math.sin(side.forearm), -Math.cos(side.forearm), (side.forearmDepth ?? given) + ARM_HANG.forearm * atRest).normalize().applyAxisAngle(bendAxis, lean + tilt).applyAxisAngle(upAxis, twist));
       // Up beside the head: out to the side as far as it takes. Down along the front leg (三角式): forward, the hand resting on it. Hanging, with her bent to that side or her feet apart: out, down the outside of the thigh.
       let rests = null; if (bulk) {
         const raised = besideHead(target, lower), leg = legs.find((l) => l.sign === sign), down = tilt && sign === -Math.sign(tilt), hang = leg && !tilt ? 1 - THREE.MathUtils.smoothstep(Math.max(Math.abs(side.arm), Math.abs(side.forearm)), .4, .8) : 0;
