@@ -81,7 +81,7 @@ test('issue 2782: the web version has a policy of its own: each names only what 
   const only = { app: ['WebView2', 'ML Kit', '讓 AI 操作', 'Let an AI', 'Gemma', '%LOCALAPPDATA%'], web: ['我的造型', '建築公司', '寵物店', '玩家字串', 'My looks', 'player string', 'Qwen3.5'] };
   for (const word of only.app) { assert.ok(privacy.includes(word), word); assert.ok(!web.includes(word), `web: ${word}`); } for (const word of only.web) { assert.ok(web.includes(word), word); assert.ok(!privacy.includes(word), `app: ${word}`); }
   const link = f => `<a href="https://wangchengyeh.github.io/Yoga2/${f}">`; assert.ok(zh.includes(link('privacy-web.html')) && en.includes(link('privacy-web.html#en'))); assert.ok(webZh.includes(link('privacy.html')) && webEn.includes(link('privacy.html#en')));
-  for (const half of [zh, webZh]) assert.match(half, /生效日期：2026 年 12 月 27 日/); for (const f of ['docs/STORE_IOS.md', 'docs/STORE_ANDROID.md']) assert.doesNotMatch(read(f), /privacy-web/);
+  for (const half of [zh, webZh]) assert.match(half, /生效日期：2026 年 12 月 28 日/); for (const f of ['docs/STORE_IOS.md', 'docs/STORE_ANDROID.md']) assert.doesNotMatch(read(f), /privacy-web/);
   const { ownPolicy } = await import('../src/flow/menu.js'), a = { href: 'https://wangchengyeh.github.io/Yoga2/privacy.html' }, doc = { querySelector: q => (q.includes('privacy.html') ? a : null) }; ownPolicy(doc, true); assert.match(a.href, /\/privacy\.html$/); ownPolicy(doc, false); assert.match(a.href, /\/privacy-web\.html$/);
 });
 test('issue 2861: whoever uses the app in English gets the English half of the policy and the support page, and the support page answers the same questions in both', async () => {
@@ -100,5 +100,5 @@ test('issue 2880: what the relay stores and for how long is said the same in bot
 test('issue 2808: the two ways have one name each, in the menu, the consent and the policy: 雲端中轉站 and 個人中轉站', () => {
   const html = read('src/index.html'), menu = html.match(/<section id="cloud-ways".*?<\/section>/s)[0]; assert.match(menu, />雲端中轉站：/); assert.match(menu, />個人中轉站：/);
   for (const words of ['這次經過雲端中轉站。', '這次經過個人中轉站。']) assert.ok(html.includes(words), words); assert.doesNotMatch(html + zh + read('docs/REMOTE.md'), /自己裝的中轉站/);
-  assert.match(html, /<p id="cloud-own-get">[^<]*<a href="https:\/\/github\.com\/WangChengYeh\/MCPTunnelKit\/releases\/latest" target="_blank" rel="noopener">/, 'where the program is');
+  assert.match(html, /<p id="cloud-own-get">[^<]*<a href="https:\/\/github\.com\/WangChengYeh\/MCPTunnelKit\/releases\/tag\/relay-v0\.4\.0" target="_blank" rel="noopener">/, 'where the program is');
 });

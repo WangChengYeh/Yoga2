@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-export const OWN = [['p', 'cloud-note-web'], ['label', 'ai-row-webmcp'], ['section', 'webmcp-control'], ['section', 'ai-consent-web']];
+export const OWN = [['p', 'cloud-note-web'], ['p', 'cloud-own-web'], ['label', 'ai-row-webmcp'], ['section', 'webmcp-control'], ['section', 'ai-consent-web']];
 /** Is the relay open? true together with its address in CloudLink.swift and the policies (tests/remote-cloud-line.test.js): till then its part goes out as well. */
 export const RELAY = true;
 export function storePage(html, relay = RELAY) {
