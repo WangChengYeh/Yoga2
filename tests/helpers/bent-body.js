@@ -16,7 +16,7 @@ export const BENDS = Object.freeze([
 ]);
 export const BENT_WAITING = Object.freeze({
   'calf-bulge': { right: 33.5, left: 33.5, fix: '#2945' }, 'knee-step': { right: 12.3, left: 12, fix: '#2945' }, 'knee-corner': { right: 28.1, left: 27, fix: '#2945' },
-  'hip-corner': { right: 31.3, left: 31.3, fix: '#2945' },
+  'hip-corner': { right: 34.7, left: 34.7, fix: '#2945' },
 });
 
 const SIDES = [['right', 'Right'], ['left', 'Left']], plain = (b) => b.name.replace(/^mixamorig:?/, ''), DEG = 180 / Math.PI;
@@ -91,7 +91,7 @@ export function corner(ring, reach = 90, u = [1, 0]) { const r = turns(front(rin
 /** Her seat from the side: the outline of the whole body without hands and feet, and the way out from the hip (between back and thigh, turned round). */
 function seat(coach) {
   const hips = coach.joint('LeftUpLeg').add(coach.joint('RightUpLeg')).multiplyScalar(.5), across = coach.joint('LeftUpLeg').sub(coach.joint('RightUpLeg')).normalize(), to = (n) => (Array.isArray(n) ? coach.joint(n[0]).add(coach.joint(n[1])).multiplyScalar(.5) : coach.joint(n)).sub(hips).normalize();
-  const back = to('Neck'), legs = ['Left', 'Right'].map((s) => coach.joint(s + 'Leg').sub(coach.joint(s + 'UpLeg')).normalize()), bend = 180 - Math.max(...legs.map((l) => l.angleTo(back))) * DEG; if (bend < 60 || legs[0].angleTo(legs[1]) * DEG > 25) return null;
+  const back = to('Neck'), legs = ['Left', 'Right'].map((s) => coach.joint(s + 'Leg').sub(coach.joint(s + 'UpLeg')).normalize()), bend = 180 - Math.max(...legs.map((l) => l.angleTo(back))) * DEG; if (bend < 60 || legs[0].angleTo(legs[1]) * DEG > 70) return null;
   const thigh = to(['LeftLeg', 'RightLeg']), u = across.clone().cross(new THREE.Vector3(0, 1, 0)).normalize(), v = u.clone().cross(across).normalize(), tris = coach.part(['Hips', 'Spine', 'LeftUpLeg', 'RightUpLeg']), P = coach.skin(tris), flat = (p) => [p.dot(u), p.dot(v)], Q = new Map([...P].map(([i, p]) => [i, flat(p.clone().sub(hips))])), w = flat(back.add(thigh).negate().normalize());
   return { bend, u: w, ring: outline(tris.map((t) => t.map((i) => Q.get(i))), 330) };
 }
