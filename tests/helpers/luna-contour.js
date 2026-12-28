@@ -96,7 +96,7 @@ export function turningPoints(edge, prominence = 0.4) {
 }
 
 export function profile(contour, angle, closed) {
-  const top = -55, bottom = angle === 0 ? 110 : 126, step = .5;
+  const top = -55, bottom = angle === 0 ? 110 : 140, step = .5;
   const { eyeX, eyeY, edge: scan } = contour({ angle, closed, top, bottom, step });
   // On oblique views the silhouette jumps to the neck below the chin.
   // Cut at that occlusion, never draw a straight stroke across the gap.

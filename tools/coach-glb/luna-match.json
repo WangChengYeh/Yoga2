@@ -1,89 +1,89 @@
 {
- "glb": "4c93d3719ba8ad28f5e79324b094a9349a158e11b7487233cc0a26ecd6dd3096",
+ "glb": "1a2aed0e35843acc9b782d20350db73a1d049fee0c5ca34184f75d1a361df560",
  "pictures": {
   "front": {
    "file": "tools/coach-glb/luna_chin_2230/ai-front.png",
    "sha256": "b47e281586c515f220acc8542892551625df4ac51cf7ff5d00f336b7b57761d8",
-   "corner": 15.7,
-   "corner in the picture": 13.4,
+   "corner": 16.9,
+   "corner in the picture": 14.6,
    "degrees": 0,
-   "larger": 0.909,
-   "turn": -1.24,
+   "larger": 0.829,
+   "turn": -1.38,
    "mirrored": true,
    "mm": {
     "top of the head": [
-     2.2,
-     5.36
+     4.78,
+     8.31
     ],
     "cheeks": [
-     1.65,
-     2.94
+     2.09,
+     3.67
     ],
     "jaw and chin": [
-     1.36,
-     2.23
+     7.92,
+     9.85
     ],
     "eyes": [
-     2.61,
-     4.46
+     5.47,
+     8.02
     ],
     "brows": [
-     3.75,
-     5.62
+     7.86,
+     9.86
     ],
     "nose": [
-     3.21,
-     4.52
+     3.08,
+     6.02
     ],
     "mouth": [
-     1.34,
-     2.18
+     6.72,
+     11.28
     ]
    }
   },
   "45": {
    "file": "tools/coach-glb/luna_chin_2230/ai-45.png",
    "sha256": "8a0b53198e40fa07c15e1f0864e67dece95c193465d92457c8b7173281c82feb",
-   "degrees": 45,
-   "larger": 1.094,
-   "turn": -4.85,
+   "degrees": 39,
+   "larger": 1.177,
+   "turn": -4.97,
    "mirrored": true,
    "mm": {
     "top of the head": [
-     19.9,
-     37.99
+     4.15,
+     8.24
     ],
     "back of the head": [
-     28.19,
-     34.34
+     7.35,
+     17.32
     ],
     "brow to cheek": [
-     1.49,
-     2.68
+     2.67,
+     6.05
     ],
     "cheek to chin": [
-     0.78,
-     1.76
+     1.52,
+     2.32
     ],
     "under the chin": [
-     1.57,
-     3.02
+     1.39,
+     2.3
     ],
     "eyes": [
-     4.27,
-     6.32
+     3.17,
+     4.12
     ],
     "brows": [
-     7.15,
-     9.34
+     5.07,
+     6.42
     ],
     "nose": [
-     4.16,
-     5.98
+     4.13,
+     5.65
     ],
     "mouth": [
-     4.42,
-     5.46
+     7.14,
+     9.34
     ]
    }
   },
@@ -91,34 +91,41 @@
    "file": "tools/coach-glb/luna_chin_2230/ai-side.png",
    "sha256": "4aec4217f84942c9b09ccbeec42d880161415818305f4b927de25db22f1049d7",
    "degrees": 83,
-   "larger": 0.939,
-   "turn": -1.59,
+   "larger": 1.02,
+   "turn": -0.87,
    "mirrored": true,
    "mm": {
     "top of the head": [
-     1.99,
-     3.44
+     18.57,
+     25.39
     ],
     "back of the head": [
-     2.51,
-     5.13
+     16.26,
+     19.14
     ],
     "brow to nose": [
-     1.31,
-     2.64
+     1.19,
+     2.51
     ],
     "mouth to chin": [
-     0.9,
-     1.9
+     1.68,
+     3.93
     ],
     "under the chin": [
-     1.02,
-     2.05
+     2.34,
+     3.16
     ]
    }
   }
  },
  "over": [
-  "45 under the chin: 1.57 mm, at most 3.02 mm (limits 1.8 and 3.0)"
+  "front top of the head: 4.78 mm, at most 8.31 mm (limits 3.5 and 6.0)",
+  "front cheeks: 2.09 mm, at most 3.67 mm (limits 2.0 and 3.5)",
+  "front jaw and chin: 7.92 mm, at most 9.85 mm (limits 2.0 and 3.5)",
+  "45 cheek to chin: 1.52 mm, at most 2.32 mm (limits 1.0 and 2.0)",
+  "side top of the head: 18.57 mm, at most 25.39 mm (limits 3.5 and 6.0)",
+  "side back of the head: 16.26 mm, at most 19.14 mm (limits 3.5 and 6.0)",
+  "side mouth to chin: 1.68 mm, at most 3.93 mm (limits 1.0 and 2.0)",
+  "side under the chin: 2.34 mm, at most 3.16 mm (limits 1.8 and 3.0)"
  ]
 }
