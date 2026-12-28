@@ -293,7 +293,7 @@ Claude / ChatGPT / Codex ──https /mcp（OAuth）──▶ 中轉站 ◀─�
 |---|---|---|
 | 要準備什麼 | 沒有。按同意就拿到這支手機自己的 key（`POST /api/remote/enrol`） | 在自己的電腦上打開個人中轉站的程式，把它顯示的「網址 配對碼」貼到選單 |
 | 資料經過 | 開發者在 Cloudflare 的中轉站 | 自己的電腦（用 ngrok 的網址時也經過 ngrok），不經過開發者 |
-| 哪裡有 | iPhone、Android、網頁版 | iPhone、Android |
+| 哪裡有 | iPhone、Android、網頁版 | iPhone、Android、網頁版（網頁版看下面「網頁版的個人中轉站」） |
 
 2026-12-27 以前還有第三種，經過開發者的主機；ChengYeh 說淘汰，App 和網頁都拿掉了（#2898）。
 
@@ -386,6 +386,15 @@ ChengYeh，2026-12-27（#2784）：「用 WebMCP」「iPhone web 怎麼辦」「
 - **AI 圖示**：第一次按，或上次用的那一種現在不能用，就打開選單讓人選；不然出現上次那一種的同意畫面。
 - **雲端 AI 只有網頁在畫面上時連得到**，切到別的分頁就掛斷，回來自己再連。WebMCP 不會斷，但是網頁在背景時相機關著、課停著：看 `get_state` 的 `window_hidden`。
 - 沒有選雲端 AI、沒有同意的人，網頁不會連中轉站。
+
+### 網頁版的個人中轉站（#2808）
+
+ChengYeh 2026-12-28（經工頭）：網頁版的選單也要看得到個人中轉站的安裝，跟 App 一樣；頁面上要老實寫，不要讓人以為網頁一定連得上。
+
+- 選單和 App 一樣：「經過哪裡」選個人中轉站，下載連結（固定 relay-v0.4.0），貼「網址 配對碼」，按「連上」；連上之後一樣有加到 Claude、登入碼、「允許」選數字（`asks`）和刪掉這個連線。網頁沒有相機掃 QR code 的按鈕。
+- 配對照 MCPTunnelKit docs/PROTOCOL.md 1（`src/devices/net/own-relay.js`，和 `ios/Yoga2/OwnRelay.swift` 同一套檢查和證明）；配對碼不送出去。key 存在這個瀏覽器，連同配對的網址，只送到那個網址。
+- 個人中轉站 0.4.0 認得 `https://wangchengyeh.github.io` 這個來源（`webOrigins`），配對的預檢也收 `ngrok-skip-browser-warning`，所以中轉站這邊不用改。
+- **免費 ngrok 的網址很可能連不上**：對瀏覽器的要求，ngrok 免費版先回它自己的警告頁。配對的 `fetch` 可以加跳過的標頭；瀏覽器的 WebSocket 不能加標頭，所以接上之後的那條線很可能過不去。2026-12-28 只用 curl 試過（帶瀏覽器 User-Agent 的 GET 和 WebSocket 升級都回 `200 text/html`），還沒有在網頁上真的連過。選單裡寫在「個人中轉站」下面（`#cloud-own-web`）；用 ngrok 免費網址、從來沒連上過時，狀態列也這樣說。Cloudflare Tunnel、自己的網域、ngrok 付費版沒有這一頁。App 不受影響（原生程式可以加標頭）。
 
 ### WebMCP
 
