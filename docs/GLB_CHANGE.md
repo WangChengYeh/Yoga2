@@ -105,6 +105,14 @@ python3 tools/coach-glb/same_but.py before.glb public/models/luna-v2.glb --may '
 
 沒寫出來的改變就不過。皮膚有沒有翻面、脖子的接縫有沒有變大，在九種嘴形都看（靜止、閉嘴、說話）。骨架、權重、三角面、翻面和脖子的接縫不能用 `--may` 放行。寫了卻沒有改到，也不過。各資料夾裡的 `verify_*.py` 是那一步當時用的，綁著當時的 Luna。
 
+**站姿的圖只用這一支畫，ChatGPT 和 Claude 都一樣**，兩張圖才只差在 GLB：
+
+```bash
+node scripts/coach/stand.mjs before.glb public/models/luna-v2.glb stand      # 正面、45°、側面、背面；stand/sheet.png 是並排的對照圖
+```
+
+它用 App 自己的站姿（`src/coach/lesson/rig.js`），手臂垂下時略往後（`ARM_HANG`），改前和改後都一樣。不要在 GLB 或別的程式裡自己轉手臂。
+
 用 `refit.py` 收唇片時，把這一步前後的兩個檔案交給同目錄的 `verify_refit.py`。改檢查程式後跑 `node --test tests/face-light.test.js` 和 `npm run test:luna-tools`，會用暫存副本故意破壞各部位，確認能擋下來。
 
 第 7 項會把量到的輪廓寫進 `tools/coach-glb/luna-outline.json`，和模型放在同一個 PR。`npm run check` 會重新量 PR 裡的模型：沒有紀錄、紀錄是別的檔案、量到的不一樣、凹點不在眼睛、有折角，或臉改了卻沒附參考圖，就不過。
