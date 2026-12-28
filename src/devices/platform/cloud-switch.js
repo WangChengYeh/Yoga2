@@ -3,10 +3,10 @@
 //     → { scan (it can read a QR code), ask: { id, ai, local, back, numbers, lasts } (a sign-in page waits for this phone, MCPTunnelKit docs/PROTOCOL.md 4), asked (what the last answer came to, in words), offered, way ('relay': the developer's, on Cloudflare; 'own': the person's, on a computer of their own, which has to be paired), ways, on, paired, up, url (what the AI's connector is given, from the host), ais: [who is logged in], problem, code, lasts (seconds) }
 // and the app sends the event 'app-cloud' when something changed by itself (the relay answered, the line broke).
 // On the web page the same is answered by devices/net/web-line.js (issue 2784), which also says whether it can be used here (can, cannot). The codes stand here only while the person looks, and go to no log and no report.
-import { el } from '../display/dom.js?v=0.20.139';
-import { askConsent, AGREED } from './ai-consent.js?v=0.20.139';
-import { copyText } from '../display/copy-text.js?v=0.20.139';
-import { remoteNative, NOT_SHUT } from './remote-switch.js?v=0.20.139';
+import { el } from '../display/dom.js?v=0.20.138';
+import { askConsent, AGREED } from './ai-consent.js?v=0.20.138';
+import { copyText } from '../display/copy-text.js?v=0.20.138';
+import { remoteNative, NOT_SHUT } from './remote-switch.js?v=0.20.138';
 
 const WAYS = ['relay', 'own'];
 /** The documented link that opens Claude's 「Add custom connector」 with both filled in (claude.com/docs/connectors/building/directory-vs-custom): the person still presses Add. */
