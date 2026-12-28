@@ -8,9 +8,9 @@ import { existsSync, readFileSync } from 'node:fs';
 
 const at = path => new URL(`../${path}`, import.meta.url), sha = path => createHash('sha256').update(readFileSync(at(path))).digest('hex');
 const record = JSON.parse(readFileSync(at('tools/coach-glb/luna-match.json'), 'utf8')), limits = JSON.parse(readFileSync(at('tools/coach-glb/match-limits.json'), 'utf8')).mm, CORNER = JSON.parse(readFileSync(at('tools/coach-glb/match-limits.json'), 'utf8')).corner;
-// The one Luna who is in the app though she does not pass: better than the one before her, with what is wrong written in luna-looked.json and issue 2924
+// The one Luna who is in the app though she does not pass: better than the one before her, with what is wrong written in luna-looked.json, issue 2924 and #2929
 // (ChengYeh, 2026-12-26: 「新的GLB有變好, 就要merge」, and no need to ask for the next one that is better and not broken). The limits stay, her record says that she fails, and the next Luna is measured like any other.
-const BEFORE = '1a2aed0e35843acc9b782d20350db73a1d049fee0c5ca34184f75d1a361df560'; // #2924, V6: ChengYeh chose her and ChatGPT settled her looks. The three pictures are of the face before her, so eight measures are over
+const BEFORE = 'ea26e3fe3707034e9ae28d7962efea03ab096acc796b7a1e62bd627debbfadea'; // #2929, V6 with finer lashes and a clear brow: ChengYeh said to ship her. The outline of her face is V6's (moved 0 mm), and the three pictures are of the face before V6, so nine measures are over
 const WHOLE = ['top of the head', 'back of the head'], JUDGED = { front: ['cheeks', 'jaw and chin', 'top of the head'], 45: ['cheek to chin', 'under the chin'], side: ['mouth to chin', 'under the chin', ...WHOLE] };
 const over = r => Object.entries(JUDGED).flatMap(([view, names]) => names.filter(n => { const got = r.pictures[view]?.mm?.[n]; return !got || !(got[0] <= limits[n][0] && got[1] <= limits[n][1]); }).map(n => `${view} ${n}`)).concat(r.pictures.front?.corner <= CORNER ? [] : ['front corner of the chin']);
 
