@@ -88,13 +88,18 @@ test('issue 2808: both policies and the consent say the same about the personal 
   assert.match(read('src/devices/language/en/page.js'), /With an ngrok address, your information also passes through ngrok, which is able to see it\./);
 });
 
-test('issue 2930: in every app and on the web, 雲端 AI always shows the personal relay\'s download page and a button that copies its address, switch on or off, paired or not', async () => {
+test('issue 2930: in every app and on the web, with 個人中轉站 chosen under 雲端 AI, its download page and a button that copies the address: switch on or off, paired or not; with the other way, not', async () => {
   const html = read('src/index.html'), control = html.match(/<section id="cloud-control".*?<div id="cloud-details"/s)[0], install = html.match(/<section id="cloud-own-install".*?<\/section>/s)[0];
-  assert.ok(!control.includes('cloud-own-install') && html.indexOf('id="cloud-own-install"') > html.indexOf('id="ai-row-cloud"'), 'under the choice of AI mode, not in 雲端 AI\'s own part, which shows only while it is chosen'); assert.doesNotMatch(install.slice(0, 120), /of-app|of-web/);
+  assert.ok(control.includes('<section id="cloud-own-install" hidden>'), 'in 雲端 AI, outside cloud-details, which shows only when on'); assert.doesNotMatch(install.slice(0, 60), /of-app|of-web/);
   assert.match(install, /href="https:\/\/github\.com\/WangChengYeh\/MCPTunnelKit\/releases\/tag\/relay-v0\.4\.0"/); assert.match(install, /id="cloud-own-link-copy"/);
   const { storePage } = await import('../scripts/store-page.mjs'); assert.match(storePage(html), /id="cloud-own-download"/, 'in the apps too'); assert.doesNotMatch(storePage(html, false), /cloud-own-install/, 'with the relay shut, nothing of it');
-  const nodes = new Map(), node = id => { if (!nodes.has(id)) nodes.set(id, { hidden: false, disabled: false, textContent: '', value: '', checked: false, href: id === 'cloud-own-download' ? 'https://github.com/WangChengYeh/MCPTunnelKit/releases/tag/relay-v0.4.0' : '', dataset: {}, on: {}, classList: { toggle() {} }, setAttribute() {}, removeAttribute() {}, addEventListener(t, f) { this.on[t] = f; } }); return nodes.get(id); };
-  const { setupCloudSwitch } = await import('../src/devices/platform/cloud-switch.js'), copied = [];
-  setupCloudSwitch({ document: { getElementById: node, body: { classList: { contains: () => false, toggle() {} } } }, win: { addEventListener() {} }, ask: async () => ({ offered: true, way: 'relay', ways: ['relay', 'own'], on: false }), copy: async text => { copied.push(text); return true; } });
-  await new Promise(r => setTimeout(r, 10)); assert.equal(node('cloud-own-install').hidden, false, 'shown with the switch off'); await node('cloud-own-link-copy').on.click(); assert.deepEqual(copied, ['https://github.com/WangChengYeh/MCPTunnelKit/releases/tag/relay-v0.4.0']); assert.match(node('cloud-own-link-note').textContent, /複製好了/);
+  const nodes = new Map(), node = id => { if (!nodes.has(id)) nodes.set(id, { hidden: true, disabled: false, textContent: '', value: '', checked: false, href: id === 'cloud-own-download' ? 'https://github.com/WangChengYeh/MCPTunnelKit/releases/tag/relay-v0.4.0' : '', dataset: {}, on: {}, classList: { toggle() {} }, setAttribute() {}, removeAttribute() {}, addEventListener(t, f) { this.on[t] = f; } }); return nodes.get(id); };
+  const { setupCloudSwitch } = await import('../src/devices/platform/cloud-switch.js'), copied = [], turn = () => new Promise(r => setTimeout(r, 10));
+  let state = { offered: true, way: 'relay', ways: ['relay', 'own'], on: false, paired: false }, changed = () => {};
+  setupCloudSwitch({ document: { getElementById: node, body: { classList: { contains: () => false, toggle() {} } } }, win: { addEventListener() {} }, heard: f => { changed = f; }, ask: async (what, typed) => { if (what === 'cloud-way') state = { ...state, way: typed }; return state; }, copy: async text => { copied.push(text); return true; } });
+  await turn(); assert.equal(node('cloud-own-install').hidden, true, 'not with 雲端中轉站');
+  node('cloud-way-own').checked = true; await node('cloud-way-own').on.change?.(); await turn(); assert.equal(node('cloud-own-install').hidden, false, 'with 個人中轉站, the switch off');
+  state = { ...state, on: true, paired: true, up: true, url: 'https://relay.example.org/mcp' }; changed(); await turn(); assert.equal(node('cloud-own-install').hidden, false, 'paired, still there');
+  await node('cloud-own-link-copy').on.click(); assert.deepEqual(copied, ['https://github.com/WangChengYeh/MCPTunnelKit/releases/tag/relay-v0.4.0']); assert.match(node('cloud-own-link-note').textContent, /複製好了/);
+  assert.doesNotMatch(read('src/devices/display/fullscreen-tools.js'), /cloud-own-install/, 'it goes with 雲端 AI, not on its own');
 });

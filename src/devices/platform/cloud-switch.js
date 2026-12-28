@@ -17,7 +17,7 @@ export function setupCloudSwitch({ document, win = document.defaultView, ask = r
   const words = () => (now.leaving && '正在刪掉…') || (!now.on && now.cannot) || now.problem || (!now.on ? '關著。' : !now.paired ? relay() ? '正在連中轉站…' : '還沒連上電腦。' : !now.up ? '正在連中轉站…' : now.ais?.length ? `連著。${now.ais.join('、')} 登入過，可以操作 App。` : '連著。還沒有 AI 登入。');
   const relay = () => now.way === 'relay', own = () => now.way === 'own', hide = (id, is) => { const e = $(id); if (e) e.hidden = is; };
   const show = () => {
-    const ways = now.ways || []; hide('cloud-ways', ways.length < 2); hide('cloud-own-install', !now.offered || !ways.includes('own')) /* #2930: wherever there is a personal relay, switch on or off, paired or not */; for (const w of WAYS) { const r = $(`cloud-way-${w}`); if (r) r.checked = now.way === w; }
+    const ways = now.ways || []; hide('cloud-ways', ways.length < 2); hide('cloud-own-install', !own()) /* #2930: with 個人中轉站 chosen, on or off, paired or not (ChengYeh 2026-12-28) */; for (const w of WAYS) { const r = $(`cloud-way-${w}`); if (r) r.checked = now.way === w; }
     $('cloud-forget').hidden = own() && !now.paired; hide('cloud-own', !own() || Boolean(now.paired)); $('cloud-forget').disabled = Boolean(now.leaving); $('cloud-forget').textContent = going ? '確定？再按一次' : '刪掉這個連線';
     card.hidden = !now.offered; $('cloud-details').hidden = !now.on;
     $('cloud-status').textContent = words(); $('cloud-paired').hidden = !now.paired; $('cloud-code').disabled = !now.up;
