@@ -11,9 +11,12 @@ export const BENDS = Object.freeze([
   { id: 'calf-bulge', part: '小腿肚', what: '站著，比膝蓋後面到腳踝後面的連線凸出多少', unit: '毫米', mean: 23, hi: 30, real: [26, 24, 24, 17], photo: 'stand-side-1', from: '4 張站姿側面照；最大的 26 再加 4 毫米判讀誤差' },
   { id: 'knee-step', part: '膝蓋前面', what: '站著，膝蓋骨下緣那一階：高 20 毫米之內往前多少', unit: '毫米', mean: 8, hi: 12, real: [10, 10, 7, 7, 5], photo: 'stand-side-1', from: '5 個膝蓋的側面照；最大的 10 再加 2 毫米判讀誤差' },
   { id: 'knee-corner', part: '膝蓋前面', what: '彎著（45 到 120 度），輪廓最尖的地方：8 毫米之內轉幾度', unit: '度', mean: 18, hi: 24, real: [21, 20, 18, 17, 15], photo: 'squat-side-1', from: '4 個人、5 個彎著的膝蓋的側面照；最大的 21 再加 3 度判讀誤差' },
+  { id: 'hip-corner', part: '臀部', what: '髖彎著（60 度以上），從側面看輪廓最尖的地方：8 毫米之內轉幾度', unit: '度', mean: 11, hi: 20, real: [17, 10, 9, 7], one: true, photo: 'down-dog-side-1', from: '4 張側面照（嬰兒式、站姿前彎、深蹲、下犬式）；最大的 17 再加 3 度判讀誤差' },
+  { id: 'elbow-corner', part: '手肘', what: '彎著（60 到 110 度），輪廓最尖的地方：8 毫米之內轉幾度', unit: '度', mean: 36, hi: 40, real: [36], photo: 'elbow-side-1', listed: '真人照片只有 1 張', from: '1 張側面照' },
 ]);
 export const BENT_WAITING = Object.freeze({
   'calf-bulge': { right: 33.5, left: 33.5, fix: '#2945' }, 'knee-step': { right: 12.3, left: 12, fix: '#2945' }, 'knee-corner': { right: 28.1, left: 27, fix: '#2945' },
+  'hip-corner': { right: 31.3, left: 31.3, fix: '#2945' },
 });
 
 const SIDES = [['right', 'Right'], ['left', 'Left']], plain = (b) => b.name.replace(/^mixamorig:?/, ''), DEG = 180 / Math.PI;
@@ -44,7 +47,7 @@ export function outline(triangles, size = 200) {
   return out;
 }
 /** The stretch of a closed outline within reach (mm along it) of its furthest point towards u. */
-export function front(ring, reach = 90) { let k = 0; ring.forEach((p, i) => { if (p[0] > ring[k][0]) k = i; }); return Array.from({ length: reach * 2 + 1 }, (_, i) => ring[(k - reach + i + ring.length * 2) % ring.length]); }
+export function front(ring, reach = 90, u = [1, 0]) { const far = (p) => p[0] * u[0] + p[1] * u[1]; let k = 0; ring.forEach((p, i) => { if (far(p) > far(ring[k])) k = i; }); return Array.from({ length: reach * 2 + 1 }, (_, i) => ring[(k - reach + i + ring.length * 2) % ring.length]); }
 /** How sharply an outline turns: degrees within every `within` millimetres of it, the ends left out. Outwards is +. */
 export function turns(line, within = 8, sigma = 2.5) {
   const x = smooth(line.map((p) => p[0]), sigma), y = smooth(line.map((p) => p[1]), sigma), a = []; let last = 0;
@@ -66,9 +69,9 @@ export function bentCoach(model) {
 export function holds() { const seen = new Set(), out = []; for (const l of Object.values(ALL_LESSONS)) for (const [a, b] of l.holds || []) { const t = (a + b) / 2, k = JSON.stringify(coachMotionAt(l.id, t)); if (!seen.has(k)) { seen.add(k); out.push({ id: l.id, t }); } } return out; }
 
 /** A hinge seen from its side, bent: its outline with the joint in the middle and the front of the joint towards +u, and how far it is bent. */
-export function hinge(coach, starts, upper, middle, lower) {
+export function hinge(coach, starts, upper, middle, lower, within = [15, 180]) {
   const m = coach.joint(middle), a = coach.joint(upper).sub(m).normalize(), b = coach.joint(lower).sub(m).normalize(), bend = 180 - a.angleTo(b) * DEG, across = a.clone().cross(b).normalize(), u = a.clone().add(b).normalize().negate(), v = across.clone().cross(u);
-  if (bend < 15) return { bend }; const tris = coach.part(starts), P = coach.skin(tris), Q = new Map([...P].map(([i, p]) => { const d = p.clone().sub(m); return [i, [d.dot(u), d.dot(v)]]; }));
+  if (bend < within[0] || bend > within[1]) return { bend }; const tris = coach.part(starts), P = coach.skin(tris), Q = new Map([...P].map(([i, p]) => { const d = p.clone().sub(m); return [i, [d.dot(u), d.dot(v)]]; }));
   return { bend, ring: outline(tris.map((t) => t.map((i) => Q.get(i)))) };
 }
 
@@ -83,19 +86,29 @@ export function calfBulge({ ys, back }, k = 1) {
   let most = { mm: 0 }; for (let y = 200 * k; y < 480 * k; y += 2) { const mm = za + (zk - za) * (y - ankle) / (knee - ankle) - at(ys, back, y); if (mm > most.mm) most = { mm, y }; } return { ...most, knee, ankle };
 }
 export function kneeStep({ ys, front }, k = 1) { let most = { mm: 0 }; for (let y = 400 * k; y <= 600 * k; y += 2) { const mm = at(ys, front, y + 10) - at(ys, front, y - 10); if (mm > most.mm) most = { mm, y }; } return most; }
-export function corner(ring) { const r = turns(front(ring)).slice(16, -16), deg = Math.max(...r); return { deg, i: r.indexOf(deg) }; }
+export function corner(ring, reach = 90, u = [1, 0]) { const r = turns(front(ring, reach, u)).slice(16, -16), deg = Math.max(...r); return { deg, i: r.indexOf(deg) }; }
+
+/** Her seat from the side: the outline of the whole body without hands and feet, and the way out from the hip (between back and thigh, turned round). */
+function seat(coach) {
+  const hips = coach.joint('LeftUpLeg').add(coach.joint('RightUpLeg')).multiplyScalar(.5), across = coach.joint('LeftUpLeg').sub(coach.joint('RightUpLeg')).normalize(), to = (n) => (Array.isArray(n) ? coach.joint(n[0]).add(coach.joint(n[1])).multiplyScalar(.5) : coach.joint(n)).sub(hips).normalize();
+  const back = to('Neck'), legs = ['Left', 'Right'].map((s) => coach.joint(s + 'Leg').sub(coach.joint(s + 'UpLeg')).normalize()), bend = 180 - Math.max(...legs.map((l) => l.angleTo(back))) * DEG; if (bend < 60 || legs[0].angleTo(legs[1]) * DEG > 25) return null;
+  const thigh = to(['LeftLeg', 'RightLeg']), u = across.clone().cross(new THREE.Vector3(0, 1, 0)).normalize(), v = u.clone().cross(across).normalize(), tris = coach.part(['Hips', 'Spine', 'LeftUpLeg', 'RightUpLeg']), P = coach.skin(tris), flat = (p) => [p.dot(u), p.dot(v)], Q = new Map([...P].map(([i, p]) => [i, flat(p.clone().sub(hips))])), w = flat(back.add(thigh).negate().normalize());
+  return { bend, u: w, ring: outline(tris.map((t) => t.map((i) => Q.get(i))), 330) };
+}
 
 const LUNA_KNEE = 493;    // the height of her knee joint standing in the App, mm: the heights above follow it on another coach
 /** Every line of BENDS for this coach. bent: false measures her standing only. */
 export function bentBody(model, { waiting = BENT_WAITING, bent = true } = {}) {
   const coach = bentCoach(model), got = {}, set = (id, side, value, where) => { const g = (got[id] ||= {}); if (g[side] === undefined || value > g[side]) { g[side] = value; (g.where ||= {})[side] = where; } };
   coach.stand(); for (const [s, S] of SIDES) { const e = legEdges(coach, S), k = coach.joint(S + 'Leg').y / LUNA_KNEE; set('calf-bulge', s, calfBulge(e, k).mm, '站姿'); set('knee-step', s, kneeStep(e, k).mm, '站姿'); }
-  if (bent) for (const { id, t } of holds()) { coach.hold(id, t); for (const [s, S] of SIDES) { const h = hinge(coach, [S + 'UpLeg', S + 'Leg', S + 'Foot', S + 'Toe'], S + 'UpLeg', S + 'Leg', S + 'Foot'); if (h.bend >= 45 && h.bend <= 120) set('knee-corner', s, corner(h.ring).deg, `${id} ${t} 秒，彎 ${Math.round(h.bend)} 度`); } }
+  if (bent) for (const { id, t } of holds()) { coach.hold(id, t); for (const [s, S] of SIDES) { const h = hinge(coach, [S + 'UpLeg', S + 'Leg', S + 'Foot', S + 'Toe'], S + 'UpLeg', S + 'Leg', S + 'Foot', [45, 120]); if (h.ring) set('knee-corner', s, corner(h.ring).deg, `${id} ${t} 秒，彎 ${Math.round(h.bend)} 度`);
+      const e = hinge(coach, [S + 'Arm', S + 'ForeArm'], S + 'Arm', S + 'ForeArm', S + 'Hand', [60, 110]); if (e.ring) set('elbow-corner', s, corner(e.ring, 60).deg, `${id} ${t} 秒，彎 ${Math.round(e.bend)} 度`); }
+    const h = seat(coach); if (h) for (const [s] of SIDES) set('hip-corner', s, corner(h.ring, 130, h.u).deg, `${id} ${t} 秒，彎 ${Math.round(h.bend)} 度`); }
   return BENDS.map((b) => { const g = got[b.id] || {}, w = waiting[b.id], one = (v, side) => (v === undefined ? 'none' : v <= b.hi ? 'ok' : w && v <= w[side] + 1 ? 'wait' : 'FAIL'), states = [one(g.right, 'right'), one(g.left, 'left')];
-    const state = ['FAIL', 'wait', 'none', 'ok'].find((q) => states.includes(q)); return { ...b, ...g, state, fix: state === 'wait' ? w.fix : undefined, done: state === 'ok' && !!w }; });
+    const state = b.listed ? 'list' : ['FAIL', 'wait', 'none', 'ok'].find((q) => states.includes(q)); return { ...b, ...g, state, fix: state === 'wait' ? w.fix : undefined, done: state === 'ok' && !!w }; });
 }
 
 export const BENT_HEAD = Object.freeze(['部位', '量什麼', '量到（右／左）', '真人（平均）', '最多放行', '判斷', '真人照片']);
-const two = (r) => (r.right === undefined ? '沒量到' : `${r.right.toFixed(1)}／${r.left.toFixed(1)} ${r.unit}`);
-export const bentCells = (r) => [r.part, r.what, two(r), `${r.mean}（${r.from.split('；')[0]}：${r.real.join('、')}）`, String(r.hi), { ok: '在範圍內', wait: `不在範圍，已知，等修（${r.fix}）`, FAIL: '沒過', none: '沒量到' }[r.state], `[照片](${PHOTOS[r.photo].drive})，[來源](${PHOTOS[r.photo].page})`];
+const two = (r) => (r.right === undefined ? '沒量到' : r.one ? `${r.right.toFixed(1)} ${r.unit}` : `${r.right.toFixed(1)}／${r.left.toFixed(1)} ${r.unit}`);
+export const bentCells = (r) => [r.part, r.what, two(r), `${r.mean}（${r.from.split('；')[0]}：${r.real.join('、')}）`, r.listed ? '—' : String(r.hi), { ok: '在範圍內', wait: `不在範圍，已知，等修（${r.fix}）`, FAIL: '沒過', none: '沒量到', list: `只列出：${r.listed}` }[r.state], `[照片](${PHOTOS[r.photo].drive})，[來源](${PHOTOS[r.photo].page})`];
 export const bentMarkdown = (rows) => [BENT_HEAD, BENT_HEAD.map(() => '---'), ...rows.map(bentCells)].map((c) => `| ${c.join(' | ')} |`).join('\n');
