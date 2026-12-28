@@ -1,4 +1,4 @@
-"""Rebuild the front of Luna's shoulders from the 0.20.140 GLB.
+"""Rebuild Luna's shoulders from the 0.20.140 GLB.
 
 python3 tools/coach-glb/luna_shoulder_2941/build.py <ea26e3fe.glb> <out.glb>
 Input: public/models/luna-v2.glb at 3239802c3a761124782cc50994ca74f788c6c54f.
@@ -48,6 +48,19 @@ def setback(points):
     return arm + collar * np.maximum(0., 10.1 - .70 * reach) + 3.15 * crest
 
 
+def rear_inset(points):
+    """Bring the rear deltoid into the line of the upper back."""
+    signed, y, z = points.T
+    x = abs(signed)
+    width = ramp(68, 120, x) * ramp(256, 174, x)
+    height = ramp(1168, 1212, y) * ramp(1316, 1277, y)
+    # Smooth positive part of the depth beyond the shoulder blade.
+    # Keep some of the original curvature even over the highest point.
+    excess = -z - 90
+    inset = 2 + .34 * (excess + np.hypot(excess, 6))
+    return inset * width * height * ramp(-50, -86, z)
+
+
 # Bind-space control points along the two armholes. Fitted to the smooth
 # arc through the existing shirt edge in the two standing 45 degree views.
 # Each correction also applies to every UV copy at the same location.
@@ -69,9 +82,13 @@ def sculpt(position, normal, triangles):
     offset = setback(p)
     for i, mm in SLEEVE.items():
         offset[index[i]] += mm
-    q = p.copy()
-    q[:, 2] -= offset
-    moved = offset[index] > 0
+    front = p.copy()
+    front[:, 2] -= offset
+    rear = rear_inset(p)
+    assert not np.any((offset > 0) & (rear > 0))
+    q = front.copy()
+    q[:, 2] += rear
+    moved = (offset + rear)[index] > 0
 
     def field(xyz):
         a, b, c = xyz[faces].transpose(1, 0, 2)
@@ -83,7 +100,10 @@ def sculpt(position, normal, triangles):
 
     # Rotate the original shading normals through the exact change of the
     # area-weighted surface normal. Keep the previous smoothing at UV splits.
-    u, v = field(p), field(q)
+    # Retain the approved front pass even on triangles spanning both masks.
+    anterior = offset[index[moved]] > 0
+    u = field(p)
+    v = np.where(anterior[:, None], field(front), field(q))
     axis = np.cross(u, v)
     cosine = (u * v).sum(axis=1, keepdims=True)
     assert np.all(cosine > 0)
