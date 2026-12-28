@@ -168,6 +168,5 @@ Voice control uses iOS speech recognition, in English or Traditional Chinese as 
 
 ## 五、截圖
 
-App Store 的 iPhone 欄要 1206×2622（或 1179×2556），PNG；JPG 會被說「副檔名無效」。5 張，在 `store/ios/screenshots/`（這裡放 JPG，上傳時轉 PNG）：瑜伽館上課、小鎮地圖、沙灘排球、健身房、海洋生物館。
-0.20.116 的 iPhone App（iPhone 15 Pro 模擬器，1179×2556，2026-12-27）拍的，送審用的 Luna 8abc614f（#2739）；全新安裝，用手指點著走，麥克風和相機關著，按鈕上沒有驚嘆號，「AI」圖示畫斜線（外部 AI 關著），狀態列 9:41（#1573）。教練外觀或介面改了要重拍。
-英文頁另外要五張英文的（App 先在選單選 English，同樣的畫面、同樣的規格）：Agent 1 拍，放 `store/ios/screenshots/en/`，先給 ChengYeh 看。
+App Store 的 iPhone 欄要 1206×2622（或 1179×2556），PNG。5 張，在 `store/ios/screenshots/`：瑜伽館上課、小鎮地圖、沙灘排球、健身房、海洋生物館；英文的五張在 `store/ios/screenshots/en/`，同樣的畫面。`overview-0.20.140.jpg` 是十張的總覽。
+0.20.140 的送審版（TestFlight 建置 202612282102，Luna 的瀏海和睫毛 #2929），2026-12-28 在 ChengYeh 的真 iPhone 13 Pro Max 上用 USB 截的（`xcrun devicectl device capture screenshot`，1284×2778），縮到高 2556、左右各裁 1 點成 1179×2556，沒有修圖。真機的狀態列不能改：時間是實際的，左上角有通話或錄影的橘色膠囊，右上角「AI」的綠點（外部 AI 開著）照 ChengYeh 的意思保留。教練外觀或介面改了要重拍。
