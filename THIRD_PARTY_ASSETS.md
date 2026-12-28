@@ -77,6 +77,7 @@ Before 2026-12-13 the coach was made from Grab3D's [Woman Base Mesh](https://gra
 ## Other libraries in the Android app
 
 - ML Kit GenAI Prompt (`com.google.mlkit:genai-prompt` 1.0.0): asks whether the phone has Gemini Nano. Under [Google's ML Kit terms](https://developers.google.com/ml-kit/terms), not an open license.
+- ZXing core 3.5.3 (Apache-2.0, https://github.com/zxing/zxing), reads the QR code on the computer's page (`QrText.java`). From Maven Central, checked by SHA-256 at each build (`android/app/build.gradle`); not in Git.
 - AndroidX (`androidx.webkit` 1.18.0 and what it brings) and the Kotlin libraries: Apache-2.0.
 
 ## In the Windows app

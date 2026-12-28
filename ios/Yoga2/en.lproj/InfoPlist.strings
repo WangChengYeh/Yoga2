@@ -1,5 +1,5 @@
 /* What iOS and macOS ask with, in English. The Chinese is in the app's Info.plist; 中文 phones find nothing here and are asked with that. */
-"NSCameraUsageDescription" = "While you practice, the camera watches your pose. The picture is processed on your phone. It goes to an AI you connect only after you turn on “Let an AI operate the app” yourself and agree.";
+"NSCameraUsageDescription" = "While you practice, the camera watches your pose; to connect a personal relay, it scans the QR code on your computer. The picture is processed on your phone. It goes to an AI you connect only after you turn on “Let an AI operate the app” yourself and agree.";
 "NSLocalNetworkUsageDescription" = "After you turn on “Let an AI operate the app”, only an AI on the same Wi-Fi that has the key can control this app.";
 "NSMicrophoneUsageDescription" = "You control your practice by voice, for example “pause” or “slow down”. The recognized words go to an AI you connect only after you turn on “Let an AI operate the app” yourself and agree.";
 "NSPhotoLibraryAddUsageDescription" = "Saves the photos you take in the city to your photo library. It doesn’t read your other photos.";

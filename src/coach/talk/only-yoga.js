@@ -1,11 +1,13 @@
 // 教練層・對話 (docs/VOICE.md 「只聊瑜伽，醫療的不答」, issues 2872, 2886). ChengYeh, 2026-12-27: 「医疗的不回答，然后跟他说这个是问专业的医生去」「除了瑜伽跟相关的这些知识之外，其他的都不要」
 // 「顶多只是说旁边有只猫」「不要…高血压什么什么的…一直加，那加不完的」. The small model on a phone does not keep to such words, so rules here decide, before it is asked:
 //   medical(words)   about an illness, a medicine, a treatment or the person's own condition → ASK_A_DOCTOR, whatever yoga is in it
+//   remark(words)    how the person or the room is, told and not asked (「我流汗了」「房間好冷」) → NOTED, and the lesson goes on; yoga, the body in a pose and how they feel inside stay the AI's
 //   ours(words)      about yoga, the body in a pose, the class, the app or what is to be seen in the town, or talk that names nothing → she may answer; anything else → ONLY_YOGA
 // No list of illnesses: what such words are made of (病 症 藥 醫 療 痛…; -itis, -osis), and the way people tell what they have (「我有…，可以練嗎」). The second is a list of what is hers, not of what is not.
 // What she is told to do is never held up: voice-panel.js asks only about what is no command.
 export const ASK_A_DOCTOR = '這個無法回答，要請教專業醫生。';
 export const ONLY_YOGA = '這個我不回答，我只聊瑜伽。可以問我動作怎麼做。';
+export const NOTED = '好，照自己的步調來。要休息，就說「暫停」。';
 
 const plain = words => String(words ?? '').normalize('NFKC').replace(/瑜珈/g, '瑜伽').replace(/[’‘]/g, "'").toLowerCase().slice(0, 300), chinese = said => /[\u3400-\u9fff]/.test(said);
 const DRUG = '(?:[藥药](?![局房妝妆])|化療|化疗|放療|放疗|電療|手[術术]|[開开]刀|治療|治疗|胰[島岛]素)', SEES = '(?:看[醫医](?:生|[師师])|回[診诊]|去[醫医]院)';
@@ -63,4 +65,16 @@ export function ours(raw, names = []) {
   const said = plain(raw), zh = chinese(said), short = said.replace(/\s/g, ''); if (!short) return true;
   if ((zh ? HERS : hers).some(r => r.test(zh ? short : said)) || names.some(n => n && String(n).length > 1 && (zh ? short : said).includes(plain(n).replace(zh ? /\s/g : /$^/, '')))) return true;
   return zh ? short.replace(/[。！？、,.!?：:；;]/g, '').replace(NOTHING, '').length <= 1 : !said.replace(nothing, '');
+}
+
+// How they are, or how it is round them (ChengYeh, 2026-12-27). No list of what one may feel: told by who or what it is of, how much, and one short word for it, with nothing after. What it is of is a short list: themselves and the room.
+const PLACE = '(?:[這这那][裡里邊边]|[這这]|房[間间]|[裡里外]面|家[裡里]|室[內内]|客[廳厅]|地板|地上|天[氣气]|空[氣气]|今天|[現现]在|冷[氣气]|[電电]扇|[燈灯]光?|[窗門门]外?|[衣褲裤][服子]?|毛巾)', ME = '(?:我|我們|我们|自己|全身|[渾浑]身|[滿满]身|身上|肚子|口|嘴巴?|皮[膚肤]|[額额][頭头])';
+const MUCH = '(?:[好很太超真]|有一?[點点]|有夠|有够|非常|特[別别]|越[來来]越|[這这那][麼么]|不[夠够太]?|[開开]始|一直|快要?|都|已[經经]|[還还]是|比[較较])', SOFT = '(?:了|[喔哦啊啦耶呀呢欸]|[死極极]了?|的)*', WORD = '(?![棒讚赞帥帅美痛疼暈晕累想愛爱恨怕像會会能要懂信是])[^，嗎吗什怎哪誰谁幾几何買买投]';
+const TOLD = [`^(?:${ME}|的|${PLACE})*${MUCH}+${WORD}{1,2}${SOFT}$`, `^(?:${ME}|的|${PLACE})+${WORD}{1,2}(?:了|死了)[喔哦啊啦耶呀]*$`, `^${WORD}死了?[喔哦啊啦耶呀了]*$`, `^(?:${PLACE})+有[^，]{0,2}[蚊蟲虫風风味煙烟水灰光]子?${SOFT}$`, `^(?:${ME}|${PLACE}|的|${MUCH}|[滿满][頭头臉脸身]|[流出冒是大滿满][著着了]?)*汗(?:水|流[浹浃]背|如雨下|${MUCH}|流|出|滴|下[來来]|不停|[個个]不停)*${SOFT}$`].map(r => new RegExp(r));
+const much = "(?:so|very|really|too|a (?:bit|little|lot)|pretty|quite|all|just|still|already|kind of|kinda|getting|feeling|starting to (?:feel|get)|not)", soon = "(?: (?:in here|here|out here|outside|in (?:my|the|this) (?:room|house)|today|now|right now|at the moment|tonight|a (?:lot|bit)|like crazy|all over))*";
+const told = [`^(?:i'm|i am|i feel|we're|it's|it is|it feels|this is|(?:my|the|this) (?:room|house|place|floor|air|light|shirt|t-shirt|clothes|towel|skin|body|stomach|mouth|weather|window)(?:'s| is| are| feels)) (?:${much} )*(?!(?:is|it|this|good|fine|great|okay|ok|that|from|for|in|at|about)\\b)[a-z]+${soon}$`, `^i(?:'m)? (?:${much} )*sweat(?:ing|ed|y)?${soon}$`, `^(?:there's|there is|there are|i(?:'ve got| have)) (?:sweat|water|a mosquito|mosquitoes|noise)\\b[a-z ]{0,24}$`, `^(?:${much} )+[a-z]+${soon}$`].map(r => new RegExp(r));
+/** 「我流汗了」「房間好冷」, 「it's freezing in here」: told, nothing asked. */
+export function remark(raw) {
+  const said = plain(raw), other = said.replace(/[滿满][頭头]|sweat\w*|\bfloor\b/g, ''); if (/[?？]/.test(said) || HERS.some(r => r.test(other)) || hers.some(r => r.test(other))) return false;
+  return chinese(said) ? said.split(/[。！、,.!:;，]/).map(part => part.replace(/\s/g, '')).filter(Boolean).every(part => TOLD.some(r => r.test(part))) : told.some(r => r.test(said.replace(/[^a-z' -]/g, ' ').replace(/\s+/g, ' ').replace(/^(?:(?:oh|hey|wow|man|gosh|luna|coach|teacher) )+| (?:luna|coach|teacher)$/g, '').trim()));
 }

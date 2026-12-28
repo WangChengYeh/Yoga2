@@ -15,7 +15,7 @@ function positions(b, j, bin, name) {
 test("issue 1534: the ring under Luna's jaw is one edge: each Body vertex there is on a Head vertex, none a hair off", () => {
   const b = readFileSync(new URL('../public/models/luna-v2.glb', import.meta.url)), n = b.readUInt32LE(12), j = JSON.parse(b.subarray(20, 20 + n).toString());
   const bin = b.subarray(28 + n), H = positions(b, j, bin, 'Head'), B = positions(b, j, bin, 'Body');
-  const band = P => { const out = []; for (let i = 0; i < P.length; i += 3) if (P[i + 1] > 1.39 && P[i + 1] < 1.41) out.push([P[i], P[i + 1], P[i + 2]]); return out; };
+  const band = P => { const out = []; for (let i = 0; i < P.length; i += 3) if (P[i + 1] > 1.38 && P[i + 1] < 1.41) out.push([P[i], P[i + 1], P[i + 2]]); return out; };
   const head = band(H); let on = 0, near = 0;
   for (const p of band(B)) {
     let best = Infinity; for (const q of head) best = Math.min(best, Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]));

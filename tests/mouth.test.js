@@ -108,10 +108,10 @@ test('issue 2230: Luna speaks with a smaller smile and still closes smoothly aft
   mouth.setSpeech(true, 0, '好好，', .01);
   assert.ok(mouth.closed > .9);
   mouth.setSpeech(true, peak, '好好，', peak + .01);
-  assert.equal(mouth.amount, mouthAmount(true, peak, '好好，'));
+  assert.equal(mouth.amount, .45);
   const spoken = opening();
-  assert.ok(spoken.gap > 6 && spoken.gap < 6.6, JSON.stringify(spoken));
-  assert.ok(spoken.width > 52 && spoken.width < 56, JSON.stringify(spoken));
+  assert.ok(spoken.gap > 4.7 && spoken.gap < 5.2, JSON.stringify(spoken));
+  assert.ok(spoken.width > 45 && spoken.width < 49, JSON.stringify(spoken));
   mouth.setSpeech(true, 2.3 / SYLLABLES_A_SECOND, '好好，', .51);
   assert.equal(mouth.amount, 0);
   assert.ok(opening().gap > 0 && opening().gap < spoken.gap);
@@ -123,7 +123,7 @@ test('issue 2230: Luna speaks with a smaller smile and still closes smoothly aft
   uploaded.setSpeech(false, 0, '', 0);
   uploaded.setSpeech(true, peak, '好好，', peak);
   assert.equal(uploaded.closed, 0);
-  assert.ok(opening().gap > 11 && opening().width > 63);
+  const full = opening(); assert.ok(full.gap > 11 && full.width > 54.5, JSON.stringify(full));
 });
 test('issue 2473: at a comma Luna\'s lips meet, with no row of teeth between them; between two syllables they do not, and nothing jumps', async () => {
   const model = await loadCharacter(), mouth = createMouthMotion(model), words = '吸氣，慢慢回正，', at = {};
@@ -149,4 +149,31 @@ test('issue 2488: 阿橘: nothing covers its round eyes from the front, and the 
   }
   const lowest = Math.min(...line.map(p => p.y));
   for (const side of [1, -1]) { const corner = line.reduce((a, p) => (p.x * side > a.x * side ? p : a)); assert.ok(corner.y > lowest + .008, `corner ${1000 * (corner.y - lowest)} mm above the lowest point`); }
+});
+
+test('issue 2230: Luna speech peaks at .45 normally and .60 on the syllable before an exclamation', async () => {
+  const model = await loadCharacter();
+  const mouth = createMouthMotion(model);
+  const peak = i => (i + .5) / SYLLABLES_A_SECOND;
+  for (const text of ['很好！', '很好!']) {
+    mouth.setSpeech(true, peak(0), text, 0);
+    assert.equal(mouth.amount, .45);
+    mouth.setSpeech(true, peak(1), text, .3);
+    assert.equal(mouth.amount, .6);
+    mouth.setSpeech(true, peak(2), text, .6);
+    assert.equal(mouth.amount, 0);
+  }
+  for (let i = 0; i < 180; i++) {
+    mouth.setSpeech(true, i / 60, '跟我一起，慢慢吸氣！', 1 + i / 60);
+    assert.ok(mouth.amount >= 0 && mouth.amount <= .6);
+  }
+  mouth.setSpeech(true, peak(0), '', 5);
+  assert.equal(mouth.amount, .45);
+  mouth.setSpeech(false, 0, '', 6);
+  assert.equal(mouth.amount, 0);
+  assert.equal(mouth.closed, 1);
+  model.userData.asset = 'uploaded-glb';
+  const uploaded = createMouthMotion(model);
+  uploaded.setSpeech(true, peak(1), '很好！', 0);
+  assert.equal(uploaded.amount, mouthAmount(true, peak(1), '很好！'));
 });

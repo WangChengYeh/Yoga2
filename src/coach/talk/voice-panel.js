@@ -1,24 +1,24 @@
-import { english, heard as heardIn, sourceText, tr } from '../../devices/language/index.js?v=0.20.134';
-import { frontOf } from '../../devices/display/front.js?v=0.20.134';
-import { CALL_WAITS } from '../../devices/platform/sound-session.js?v=0.20.134';
-import { coachIs } from '../model/coaches.js?v=0.20.134';
-import { contextPreference, contextLabel, DEFAULT_CONTEXT_WINDOW } from '../../devices/ai/context-settings.js?v=0.20.134';
-import { APP_VERSION } from '../../release.js?v=0.20.134';
-import { HintSpeechRouter, hintSpeechPreferences } from './hint-speech.js?v=0.20.134';
-import { LocalCoachAI, clearWebFailures } from './local-ai.js?v=0.20.134';
-import { CourseNarrator, freeUntil } from '../lesson/guidance.js?v=0.20.134';
-import { courseFrame, COURSES, LESSONS } from '../lesson/course.js?v=0.20.134';
-import { holdLeft } from '../watch/pose-rules.js?v=0.20.134';
-import { VoiceSession } from './voice-session.js?v=0.20.134';
-import { createLines } from './lines.js?v=0.20.134';
-import { respondToUtterance, classifyUtterance, requestOf, hurts, alarming, carefulSays, wellAgain, backAgain, RESTED, HURT_SAYS, UNWELL_SAYS, DANGER_SAYS, UNWELL_YES, UNWELL_NO, howTheyAre, asWritten } from './voice-intents.js?v=0.20.134';
-import { medical, leavesMedicine, ours, ASK_A_DOCTOR, ONLY_YOGA } from './only-yoga.js?v=0.20.134';
-import { classifyControl, runControl, isYes, reportPending, reportWaits, reportsFault, dropReport, phraseOfCommand, aiPickFor, LEVEL_DONE } from './voice-controls.js?v=0.20.134';
-import { parseMovement, parseLevelPhrase, parseShowPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.20.134';
-import { createMouthMotion } from '../watch/mouth.js?v=0.20.134';
-import { el, all } from '../../devices/display/dom.js?v=0.20.134';
-import { copyText } from '../../devices/display/copy-text.js?v=0.20.134';
-import { inApp } from '../../devices/platform/index.js?v=0.20.134';
+import { english, heard as heardIn, sourceText, tr } from '../../devices/language/index.js?v=0.20.137';
+import { frontOf } from '../../devices/display/front.js?v=0.20.137';
+import { CALL_WAITS } from '../../devices/platform/sound-session.js?v=0.20.137';
+import { coachIs } from '../model/coaches.js?v=0.20.137';
+import { contextPreference, contextLabel, DEFAULT_CONTEXT_WINDOW } from '../../devices/ai/context-settings.js?v=0.20.137';
+import { APP_VERSION } from '../../release.js?v=0.20.137';
+import { HintSpeechRouter, hintSpeechPreferences } from './hint-speech.js?v=0.20.137';
+import { LocalCoachAI, clearWebFailures } from './local-ai.js?v=0.20.137';
+import { CourseNarrator, freeUntil } from '../lesson/guidance.js?v=0.20.137';
+import { courseFrame, COURSES, LESSONS } from '../lesson/course.js?v=0.20.137';
+import { holdLeft } from '../watch/pose-rules.js?v=0.20.137';
+import { VoiceSession } from './voice-session.js?v=0.20.137';
+import { createLines } from './lines.js?v=0.20.137';
+import { respondToUtterance, classifyUtterance, requestOf, hurts, alarming, carefulSays, wellAgain, backAgain, RESTED, HURT_SAYS, UNWELL_SAYS, DANGER_SAYS, UNWELL_YES, UNWELL_NO, howTheyAre, asWritten } from './voice-intents.js?v=0.20.137';
+import { medical, leavesMedicine, ours, remark, ASK_A_DOCTOR, ONLY_YOGA, NOTED } from './only-yoga.js?v=0.20.137';
+import { classifyControl, runControl, isYes, reportPending, reportWaits, reportsFault, dropReport, phraseOfCommand, aiPickFor, LEVEL_DONE } from './voice-controls.js?v=0.20.137';
+import { parseMovement, parseLevelPhrase, parseShowPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.20.137';
+import { createMouthMotion } from '../watch/mouth.js?v=0.20.137';
+import { el, all } from '../../devices/display/dom.js?v=0.20.137';
+import { copyText } from '../../devices/display/copy-text.js?v=0.20.137';
+import { inApp } from '../../devices/platform/index.js?v=0.20.137';
 /** Answered by the lesson's own words, with an AI too: going on after a stop, and whom it may hurt (「要注意什麼」, issue 2779; its 「動作要領」 are the AI's to tell). */
 const ownWords = (intent, text) => intent === 'resume' || intent === 'caution' || (intent === 'tips' && /注意/.test(text));
 // The model's own size, as the download it asks for says (#1571: it said 約 2 GB; the files are 0.5, 2.6, 3.2 and 3.5 GB).
@@ -203,7 +203,9 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
   const partly=words=>{const parts=String(words).split(/[，。！？,.!?；;]/).filter(x=>x.trim());return parts.length>1&&parts.some(x=>['pause','slow'].includes(classifyUtterance(asked(x))));};
   /** The one door to the AI's own words: only for what is hers to talk of (only-yoga.js). Rules, since the small model does not keep to it. */
   const fits=text=>classifyUtterance(text)!=='unknown'||ours(seen(text),[...(play?.levels?.()||[]).map(l=>l.name),...COURSES.map(c=>c.name),...LESSONS.map(l=>l.name)].flatMap(n=>english()?[n,tr(n)]:[n]));
-  const askHer=text=>fits(text)?ai.ask(seen(text),lessonNow(),currentContext(),currentContext):Promise.resolve(ONLY_YOGA);
+  const askHer=text=>fits(text)?ai.ask(seen(text),lessonNow(),currentContext(),currentContext):Promise.resolve(beside(text));
+  /** What is not hers: how the person or the room is (「房間好冷」) gets a word, anything else none. */
+  const beside=text=>remark(seen(text))&&!backAgain(text)?NOTED:ONLY_YOGA;
   function handleText(text){
         // A yes to the AI's "你是要「…」嗎？" within 15 s runs that command.
         const suggested=aiSuggestion&&performance.now()<aiSuggestion.until?aiSuggestion.phrase:null;aiSuggestion=null;
@@ -242,7 +244,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
         const ruled=runRules(text);
         if(ruled.done){ruleShown(text,ruled);return ruled.reply;} // the web page too shows 「→ 慢一點」 (issue 376)
         if(!ai.ready||typeof ai.ask!=='function'){
-          if(ruled.intent==='unknown')return !fits(text)?ONLY_YOGA:hereSays()||(['off','error'].includes(ai.phase)?'我在這裡。可以說「開始」「暫停」，或「去健身房」到別的地方，也可以問我動作要領；完整對話暫時還沒準備好。':'我還在準備，先慢慢來。你可以先問「現在做什麼」或「動作要領」，準備好時再說「開始」。');
+          if(ruled.intent==='unknown')return !fits(text)?beside(text):hereSays()||(['off','error'].includes(ai.phase)?'我在這裡。可以說「開始」「暫停」，或「去健身房」到別的地方，也可以問我動作要領；完整對話暫時還沒準備好。':'我還在準備，先慢慢來。你可以先問「現在做什麼」或「動作要領」，準備好時再說「開始」。');
           return ruled.reply;
         }
         const ask=()=>askHer(text).then(reply=>reply||ruled.reply);

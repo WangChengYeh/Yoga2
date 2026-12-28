@@ -156,6 +156,7 @@ export default {
   '關著。正在問主機能不能用…': 'Off. Asking the server whether it can be used…',
   '還沒配對。': 'Not paired yet.',
   '正在連主機…': 'Connecting to the server…',
+  '對準電腦上的 QR code': 'Point at the QR code on your computer', '相機打不開，掃不了 QR code。關掉別的在用相機的 App 再試，或把網址和配對碼整串貼上。': 'The camera did not open, so the QR code cannot be scanned. Close other apps that use the camera and try again, or paste the address and the code together.', '允許 {0} 操作？': 'Let {0} operate this app?', '好了，回到登入頁就行。': 'Done. Go back to the sign-in page.', '數字不對，在登入頁再按一次。': 'That number was wrong. Start again on the sign-in page.', '這個 QR 沒有配對碼，在電腦上按「顯示配對碼」。': 'This QR code has no pairing code. Press “Show pairing code” on the computer.', '還少 12 個字的配對碼。請在電腦上按「顯示配對碼」，把網址和配對碼整串貼上，或按「掃 QR code」。': 'The 12-letter pairing code is missing. Press “Show pairing code” on the computer, and paste the address and the code together, or press “Scan the QR code”.', '相機沒有允許，掃不了 QR code。可以到設定打開，或把網址和配對碼整串貼上。': 'The camera is not allowed, so the QR code cannot be scanned. Turn it on in Settings, or paste the address and the code together.',
   '連著。{0} 登入過，可以操作 App。': 'Connected. {0} has signed in and can operate the app.',
   '連著。還沒有 AI 登入。': 'Connected. No AI has signed in yet.',
   '確定？再按一次': 'Sure? Tap again',

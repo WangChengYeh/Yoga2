@@ -38,7 +38,11 @@ android {
   buildFeatures { resValues true }   // app_label per build type (Yoga 3D City / Yoga 3D City Dev): the store's name
   compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
+// The QR code reader for 「掃 QR code」 (issue 2808): the file that ChengYeh agreed to, or no build. Maven Central's SHA-1 of it is ca1349214a356cd7958651b2d5a0e1f3811a9c4b.
+def zxing = configurations.detachedConfiguration(dependencies.create('com.google.zxing:core:3.5.3@jar')).singleFile
+if (java.security.MessageDigest.getInstance('SHA-256').digest(zxing.bytes).encodeHex().toString() != '8d8064c1636fdaef7189dd9055c7d59950a8940a12f2293956446ec3c109fd82') throw new GradleException("$zxing is not the ZXing that was checked")
 dependencies {
+  implementation files(zxing)
   implementation 'androidx.webkit:webkit:1.18.0'
   implementation 'com.google.ai.edge.litertlm:litertlm-android:0.20.1'  // the local AI (NativeLLM.kt)
   implementation 'com.google.mlkit:genai-prompt:1.0.0'  // the phone's own AI, Gemini Nano (NativeLLM.kt)

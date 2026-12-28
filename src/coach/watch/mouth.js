@@ -4,31 +4,41 @@
 // three letters of a word), closed at punctuation, at the pace the voice speaks. Teeth: the model's own (teeth.py in
 // public/models/luna-source.json's build, #1527) show between the lips.
 export const SYLLABLES_A_SECOND = 4.6;   // Mandarin TTS at rate 1: about 4.5 to 5 characters a second
+const LUNA_NORMAL = .45, LUNA_EMPHASIS = .60;
 const OPEN_MOST = .8;                    // the jaw at 1 shows the painted teeth too tall
 /** How long the lips take to open for a line, or to close after it. */
 export const CLOSE_SECONDS = .18;
 const PAUSE = /[，。、！？；：,.!?;:…\s「」『』（）()]/;
 
 /** The line as syllables: [{ open, length }] in syllables; a pause closes the mouth for about half a syllable or more. */
-export function syllables(text = '') {
+export function syllables(text = '', luna = false) {
   const out = [];
   for (const part of String(text).match(/[A-Za-z']+|\d+|[^\sA-Za-z'\d]/gu) || []) {
-    if (PAUSE.test(part)) { out.push({ open: 0, length: /[，、,\s]/.test(part) ? .6 : 1.2 }); continue; }
+    if (PAUSE.test(part)) {
+      // Accent only the last voiced syllable before an exclamation mark.
+      if (luna && /[!！]/.test(part) && out.at(-1)?.open) out.at(-1).open = LUNA_EMPHASIS;
+      out.push({ open: 0, length: /[，、,\s]/.test(part) ? .6 : 1.2 });
+      continue;
+    }
     const count = /^[A-Za-z']+$/.test(part) ? Math.max(1, Math.round(part.length / 3)) : /^\d+$/.test(part) ? part.length : 1;
-    for (let i = 0; i < count; i++) { const code = part.codePointAt(Math.min(i, part.length - 1)) + i * 7; out.push({ open: .55 + .45 * ((code * 2654435761 >>> 0) % 1000) / 1000, length: 1 }); }
+    for (let i = 0; i < count; i++) {
+      const code = part.codePointAt(Math.min(i, part.length - 1)) + i * 7;
+      const open = luna ? LUNA_NORMAL : .55 + .45 * ((code * 2654435761 >>> 0) % 1000) / 1000;
+      out.push({ open, length: 1 });
+    }
   }
   return out;
 }
 
 /** How far the mouth is open, 0..1, `seconds` into a line being spoken; 0 when she is not speaking. */
-export function mouthAmount(speaking, seconds, text = '') {
+export function mouthAmount(speaking, seconds, text = '', luna = false) {
   if (!speaking || !(seconds >= 0)) return 0;
-  const list = syllables(text);
-  if (!list.length) return OPEN_MOST * (.35 + .35 * Math.abs(Math.sin(seconds * Math.PI * SYLLABLES_A_SECOND)));   // words unknown
+  const list = syllables(text, luna);
+  if (!list.length) return (luna ? LUNA_NORMAL : OPEN_MOST * .70) * (.5 + .5 * Math.abs(Math.sin(seconds * Math.PI * SYLLABLES_A_SECOND)));   // words unknown
   const total = list.reduce((sum, s) => sum + s.length, 0);
   let at = (seconds * SYLLABLES_A_SECOND) % total;   // a voice slower than the pace goes on round the line, never stops dead
   for (const s of list) {
-    if (at < s.length) return s.open ? OPEN_MOST * s.open * Math.sin(Math.PI * at / s.length) : 0;
+    if (at < s.length) return s.open ? (luna ? s.open : OPEN_MOST * s.open) * Math.sin(Math.PI * at / s.length) : 0;
     at -= s.length;
   }
   return 0;
@@ -72,7 +82,7 @@ export function createMouthMotion(model) {
     },
     /** While a line is said. At a comma or a full stop Luna's lips meet: a little apart, they show a thin row of teeth (issue 2473). The others go from a whole smile to none: theirs would flash. */
     setSpeech(speaking, seconds, text, now) {
-      const value = mouthAmount(speaking, seconds, text);
+      const value = mouthAmount(speaking, seconds, text, luna);
       const lipClosure = !luna ? 0 : value ? .80 - .20 * value / OPEN_MOST : 1;
       move(value, speaking ? lipClosure : 1, now);
     },
