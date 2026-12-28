@@ -74,7 +74,7 @@ test('issue 2808: a personal relay that says another address is shut; a free ngr
   h = lineOf('https://my-mac.ngrok-free.app'); await h.line.ask('cloud-way', 'own'); await h.line.ask('cloud-on', AGREED); await h.line.ask('cloud-pair', `https://my-mac.ngrok-free.app ${CODE}`);
   h.sockets.at(-1).onclose(); s = await h.line.ask('cloud-now'); assert.match(s.problem, /免費 ngrok 的網址很可能被 ngrok 的警告頁擋住/); assert.match(s.problem, /Cloudflare Tunnel/);
   const html = read('src/index.html'), own = html.match(/<section id="cloud-own".*?<\/section>/s)[0]; assert.doesNotMatch(html.match(/<section id="cloud-ways"[^>]*>/)[0], /of-app/); assert.doesNotMatch(own.slice(0, 40), /of-app/);
-  assert.match(own, /<p id="cloud-own-web" class="remote-note of-web">網頁版不一定連得上：免費 ngrok 的網址很可能被 ngrok 的警告頁擋住/);
+  assert.match(html.match(/<section id="cloud-own-install".*?<\/section>/s)[0], /<p id="cloud-own-web" class="remote-note of-web">網頁版不一定連得上：免費 ngrok 的網址很可能被 ngrok 的警告頁擋住/);
   const { storePage } = await import('../scripts/store-page.mjs'); assert.doesNotMatch(storePage(html), /cloud-own-web|網頁版不一定連得上/, 'not in the apps');
 });
 
@@ -86,4 +86,15 @@ test('issue 2808: both policies and the consent say the same about the personal 
   const [web, webEn] = read('privacy-web.html').split('<div class="en">'); assert.ok(web.includes('<b>雲端 AI，經過雲端中轉站</b>') && web.includes('<b>雲端 AI，經過個人中轉站</b>') && web.includes('你的瀏覽器裡存著那個網址和連線的 key。')); assert.ok(webEn.includes('Your browser keeps that address and the connection key.'));
   const consent = read('src/index.html').match(/<section id="ai-consent-own".*?<\/section>/s)[0]; assert.match(consent, /用 ngrok 的網址時，資料也會經過 ngrok，它有能力看到內容。/); assert.match(consent, /<span class="of-app">[^<]*這個 App[^<]*<\/span><span class="of-web">[^<]*這個網頁[^<]*<\/span>/);
   assert.match(read('src/devices/language/en/page.js'), /With an ngrok address, your information also passes through ngrok, which is able to see it\./);
+});
+
+test('issue 2930: in every app and on the web, 雲端 AI always shows the personal relay\'s download page and a button that copies its address, switch on or off, paired or not', async () => {
+  const html = read('src/index.html'), control = html.match(/<section id="cloud-control".*?<div id="cloud-details"/s)[0], install = html.match(/<section id="cloud-own-install".*?<\/section>/s)[0];
+  assert.ok(!control.includes('cloud-own-install') && html.indexOf('id="cloud-own-install"') > html.indexOf('id="ai-row-cloud"'), 'under the choice of AI mode, not in 雲端 AI\'s own part, which shows only while it is chosen'); assert.doesNotMatch(install.slice(0, 120), /of-app|of-web/);
+  assert.match(install, /href="https:\/\/github\.com\/WangChengYeh\/MCPTunnelKit\/releases\/tag\/relay-v0\.4\.0"/); assert.match(install, /id="cloud-own-link-copy"/);
+  const { storePage } = await import('../scripts/store-page.mjs'); assert.match(storePage(html), /id="cloud-own-download"/, 'in the apps too'); assert.doesNotMatch(storePage(html, false), /cloud-own-install/, 'with the relay shut, nothing of it');
+  const nodes = new Map(), node = id => { if (!nodes.has(id)) nodes.set(id, { hidden: false, disabled: false, textContent: '', value: '', checked: false, href: id === 'cloud-own-download' ? 'https://github.com/WangChengYeh/MCPTunnelKit/releases/tag/relay-v0.4.0' : '', dataset: {}, on: {}, classList: { toggle() {} }, setAttribute() {}, removeAttribute() {}, addEventListener(t, f) { this.on[t] = f; } }); return nodes.get(id); };
+  const { setupCloudSwitch } = await import('../src/devices/platform/cloud-switch.js'), copied = [];
+  setupCloudSwitch({ document: { getElementById: node, body: { classList: { contains: () => false, toggle() {} } } }, win: { addEventListener() {} }, ask: async () => ({ offered: true, way: 'relay', ways: ['relay', 'own'], on: false }), copy: async text => { copied.push(text); return true; } });
+  await new Promise(r => setTimeout(r, 10)); assert.equal(node('cloud-own-install').hidden, false, 'shown with the switch off'); await node('cloud-own-link-copy').on.click(); assert.deepEqual(copied, ['https://github.com/WangChengYeh/MCPTunnelKit/releases/tag/relay-v0.4.0']); assert.match(node('cloud-own-link-note').textContent, /複製好了/);
 });
