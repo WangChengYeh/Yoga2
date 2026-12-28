@@ -51,6 +51,41 @@ node scripts/real-body.mjs public/models/luna-v2.glb
 | 腳 | 腳長 | 209／209 | 235 | 220 到 250 | −26／−26 | 不在範圍，已知，等修（#2945） |
 <!-- /real-body -->
 
+## 膝蓋和小腿：站著和彎著的外形
+
+量的是從側面看的外形，站著一次，再加上全部課程的每一個停留姿勢（ChengYeh 2026-12-29：「姿勢都會有一段凸起」）。
+
+```bash
+node scripts/bent-body.mjs public/models/luna-v2.glb
+```
+
+<!-- bent-body -->
+量的檔案：`public/models/luna-v2.glb`，SHA-256 `ea26e3fe3707…`。
+
+| 部位 | 量什麼 | 量到（右／左） | 真人（平均） | 最多放行 | 判斷 | 真人照片 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 小腿肚 | 站著，比膝蓋後面到腳踝後面的連線凸出多少 | 32.6／32.9 毫米 | 23（4 張站姿側面照：26、24、24、17） | 30 | 不在範圍，已知，等修（#2945） | [照片](https://drive.google.com/file/d/1V-vMtEtmrEpD8vI4Nj0kIPorQtkNgJFY/view)，[來源](https://www.pexels.com/photo/womans-legs-on-white-surface-9486662/) |
+| 膝蓋前面 | 站著，膝蓋骨下緣那一階：高 20 毫米之內往前多少 | 12.3／11.7 毫米 | 8（5 個膝蓋的側面照：10、10、7、7、5） | 12 | 不在範圍，已知，等修（#2945） | [照片](https://drive.google.com/file/d/1V-vMtEtmrEpD8vI4Nj0kIPorQtkNgJFY/view)，[來源](https://www.pexels.com/photo/womans-legs-on-white-surface-9486662/) |
+| 膝蓋前面 | 彎著（45 到 120 度），輪廓最尖的地方：8 毫米之內轉幾度 | 28.1／26.9 度 | 18（4 個人、5 個彎著的膝蓋的側面照：21、20、18、17、15） | 24 | 不在範圍，已知，等修（#2945） | [照片](https://drive.google.com/file/d/1iSL_fZC9S_rYiojUcM8ODzQncBA5IliQ/view)，[來源](https://www.pexels.com/photo/women-working-out-in-the-room-6516212/) |
+<!-- /bent-body -->
+
+- **小腿肚**：從膝關節高度的腿後緣，到腳踝後面最凹的地方連一條線，小腿肚最多超出這條線多少。
+- **膝蓋骨下緣那一階**：真人也有一階，站著的時候 5 到 10 毫米，所以不是要做成平的。
+- **膝蓋最尖的地方**：真人彎著的膝蓋是一條順的弧線；模型的點太少，外形就變成一段一段的直線，角全擠在點上。只看 45 到 120 度，再彎的真人照片還沒有。
+- 要改的是模型的形狀和點的疏密。在膝蓋前面和小腿肚後面補點，總三角形還是不能超過 [GLB_CHANGE.md](GLB_CHANGE.md) 的上限。
+
+## 真人參考照片
+
+照片不放在這個 repo，放在 ChengYeh 自己的 Google Drive，只有他打得開。別人請看來源頁面。清單和程式讀的是同一份：`tests/helpers/real-photos.js`。
+
+| 動作 | 側別 | 照片 | 來源 | 攝影 | 授權 | 適合比什麼 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 站姿 | 側面 | [站姿-側面-1.jpg](https://drive.google.com/file/d/1V-vMtEtmrEpD8vI4Nj0kIPorQtkNgJFY/view) | [Pexels](https://www.pexels.com/photo/womans-legs-on-white-surface-9486662/) | ROCKETMANN TEAM | [Pexels](https://www.pexels.com/license/) | 小腿肚、膝蓋骨下緣、腳踝 |
+| 深蹲 | 側面 | [深蹲-側面-1.jpg](https://drive.google.com/file/d/1iSL_fZC9S_rYiojUcM8ODzQncBA5IliQ/view) | [Pexels](https://www.pexels.com/photo/women-working-out-in-the-room-6516212/) | Polina Tankilevitch | [Pexels](https://www.pexels.com/license/) | 膝蓋彎起來的外形、背和小腿的角度 |
+| 貓牛 | 側面 | [貓牛-側面-1.jpg](https://drive.google.com/file/d/1XK94L9LZef57o4zFcQcXNYDARKRFgqLW/view) | [Pexels](https://www.pexels.com/photo/woman-practising-yoga-in-yellow-outfit-17572172/) | Vi Nguyen | [Pexels](https://www.pexels.com/license/) | 拱背的弧度、手臂和大腿的角度 |
+
+膝蓋和小腿的數字另外還用了幾張圖庫的側面照，那幾張沒有授權存下來，只留量到的數字。
+
 ## 判斷
 
 | 判斷 | 意思 |
@@ -91,4 +126,4 @@ node scripts/real-body.mjs public/models/luna-v2.glb
 - 調查的人都是東亞女性，身高約 160 公分，跟 Luna 的設定一樣。教練高很多或矮很多，要先換數字。
 - 都是女性的數字，所以男教練阿中不比；阿橘是貓，也不比。要比阿中，得另外找男性的數字。
 - 背沒有找到同樣量法的真人數字。脖子的資料沒有寫量在哪個高度，所以只列出。
-- 只量站著和手張開的樣子。彎起來有沒有塌，由 [COACH_GLB_OK.md](COACH_GLB_OK.md) 的皮膚檢查和看圖負責。
+- 上面那張大表只量站著和手張開的樣子；彎起來先有膝蓋，其他關節還沒有。有沒有塌，由 [COACH_GLB_OK.md](COACH_GLB_OK.md) 的皮膚檢查和看圖負責。

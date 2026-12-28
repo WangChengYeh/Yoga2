@@ -64,7 +64,7 @@ node scripts/coach/reference.mjs      # Cosplay 館「存參考圖」的那張�
 
 ## 5. 跑檢查（全部要過）
 
-**誰做哪一步**：第 0 到 4 節做模型的程式和 GLB 是 ChatGPT。這一節第 1 到 7、9、10 項，ChatGPT 送 PR 前先跑一次，Agent 3 在 PR 上再跑一次；第 8 項、`luna-match.json`、`luna-outline.json`、`luna-looked.json` 是 Agent 3。來源紀錄、指紋、縮圖、Cosplay 參考圖、頁面快取版本和合併是 Agent 1。參考圖都是我們的 agent 做，不是 ChatGPT（[RULES.md](RULES.md)「工作方式」20、21）。
+**誰做哪一步**：第 0 到 4 節做模型的程式和 GLB 是 ChatGPT。這一節第 1 到 7、9 到 11 項，ChatGPT 送 PR 前先跑一次，Agent 3 在 PR 上再跑一次；第 8 項、`luna-match.json`、`luna-outline.json`、`luna-looked.json` 是 Agent 3。來源紀錄、指紋、縮圖、Cosplay 參考圖、頁面快取版本和合併是 Agent 1。參考圖都是我們的 agent 做，不是 ChatGPT（[RULES.md](RULES.md)「工作方式」20、21）。
 
 **過兩關才能合併**：改模型的人（或 ChatGPT）送 PR 前自己先跑完這一節，全部過了才送；PR 送上來後，GitHub 和 Agent 3 用同一套再跑一次。兩邊都過才合併；第 8 項沒過、但比線上好的，照下面「比線上好就合併」。
 
@@ -80,6 +80,7 @@ node scripts/coach/reference.mjs      # Cosplay 館「存參考圖」的那張�
 | 8 | `node tools/coach-glb/render_views.mjs public/models/luna-v2.glb views --smile`，再跑 `python3 tools/coach-glb/compare_views.py views --pic-front <正面.png> --pic45 <45°.png> --pic90 <側面.png> --record`（圖裡沒有笑就不加 `--smile`） | **跟三張 AI 參考圖比整個頭，每一次都做，沒有例外**：下巴、頭頂和髮髻、後腦、正面的臉頰和下顎，差幾毫米。**由 Agent 3 在 Mac 上跑** | 沒有 `FAIL`；看過 `compare-front.png`、`compare-45.png`、`compare-side.png`（紅線是參考圖，藍線是模型）；**用眼睛看過整個頭**，寫進 `luna-looked.json` |
 | 9 | `python3 tools/coach-glb/face_depth.py public/models/luna-v2.glb --before <上一版.glb> --out face-depth`（目前只有 Luna） | **臉的深度，每次換模型都量**：正面的深度圖，和眼睛、鼻子底下、上嘴唇、嘴巴四個高度從頭頂往下看的曲線；一般人臉、上一版、這一版放在一起 | 沒有及格的數字；看過 `face-depth-map.png` 和 `face-depth-cuts.png`，把印出來的表和看到的寫進 PR |
 | 10 | `node scripts/real-body.mjs public/models/luna-v2.glb --write` | **每個部位跟真人比**（[REAL_BODY.md](REAL_BODY.md)）：脖子、肩膀、手臂、背、手肘、手腕、手、腰、臀、大腿、膝蓋、小腿、腳踝、腳跟、腳長，各列量到的、真人建議值和差多少 | 「沒過 0」。程式說哪一項修好了，就把 `WAITING` 的那一行拿掉；`docs/REAL_BODY.md` 的新表格放進同一個 PR。第 1、2 項也會擋沒過的 |
+| 11 | `node scripts/bent-body.mjs public/models/luna-v2.glb --write` | **膝蓋和小腿的外形跟真人比**，站著和每個動作停留的時候（[REAL_BODY.md](REAL_BODY.md)）：小腿肚凸多少、膝蓋骨下緣那一階、彎起來最尖的地方幾度 | 「沒過 0」。修好的把 `BENT_WAITING` 的那一行拿掉；新表格放進同一個 PR |
 
 第 9 項看的是輪廓看不到的地方（ChengYeh 2026-12-25：「我觉得这个分析很好，把它做成标准的方法」）：三個角度的輪廓都對，臉頰還是可能太平，到兩側才突然折過去，像方盒子。
 
