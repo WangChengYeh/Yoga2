@@ -1,9 +1,9 @@
 // The five pictures of the app for Google Play (store/android/screenshots, docs/STORE_ANDROID.md), taken by the phone itself (screencap), 1080×1920: the
-// page is laid out 412×732 for it, for the phone's own 1080×2400 is longer than Play takes. No phone setting is changed.
+// page is laid out 412×732 for it, for a phone's own (1080×2400, 1440×3168) is longer than Play takes. No phone setting is changed.
 //   ANDROID_SERIAL=… node scripts/android-store-shots.mjs [--only 01-lesson,03-beach] [--at 0.93,0.95,0.97] [--lang en] [--out test-results/android-store-shots]
 // --at: other moments, from 0 to 1 of the show or the lesson, each a picture of its own, to choose from; not given: the moment chosen (SHOTS).
 // --lang en: the app in English, for this run only (store/android/screenshots/en); the language chosen on the phone stays.
-// Needs the dev version, a phone 1080 px wide, awake and unlocked. No sound: media volume 0 for the run and put back after. The camera and the microphone
+// Needs the dev version, a phone 1080 px wide or more, awake and unlocked. No sound: media volume 0 for the run and put back after. The camera and the microphone
 // are off in the pictures; what the person chose for them stays as it is on the phone (the page only reads 「off」). It takes pictures only: whether they may go to the store, a person says.
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -20,7 +20,8 @@ mkdirSync(OUT, { recursive: true }); const volume = holdVolume(sh, 0); let close
 onEveryEnd(process, () => { if (closed) return; closed = true; sh(`am force-stop ${PKG}`); run(['forward', '--remove', `tcp:${PORT}`]); volume.putBack(); });
 const stop = why => { console.error(`FAIL ${why}`); process.exit(1); };
 if (mediaVolume(sh('cmd media_session volume --stream 3 --get'))?.now !== 0) stop('the media volume is not 0: nothing was started');
-if (!sh('wm size').includes(`${WIDE}x`)) stop(`the phone is not ${WIDE} px wide`);
+const [across, down] = [...sh('wm size').matchAll(/(\d+)x(\d+)/g)].at(-1)?.slice(1).map(Number) ?? [0, 0], tall = 2 * Math.round(across * HIGH / WIDE / 2); // the last one said is the size in use
+if (across < WIDE || down < tall) stop(`the phone's screen, ${across}x${down}, is too small for a picture of ${WIDE}x${HIGH}`);
 
 sh(`am force-stop ${PKG}`); sh('input keyevent KEYCODE_WAKEUP'); sh(`am start -n ${PKG}/io.github.wangchengyeh.yoga2.MainActivity --ez selftest true --es query '?lang=${LANG}'`);
 let target = null; for (let i = 0; i < 30 && !target; i++) {
@@ -37,11 +38,11 @@ const need = async (body, seconds, what) => (await until(body, seconds)) || stop
 // No camera at all while it runs (never the room), its and the microphone's switch off without a word written, and the page laid out as the picture is.
 const OFF = `{const lang='yoga2.language',keys=['yoga2.media.wish.v1','yoga2.mic.wish.v1'],get=Storage.prototype.getItem,set=Storage.prototype.setItem;Storage.prototype.getItem=function(k){return k===lang?'${LANG}':keys.includes(k)?'off':get.call(this,k);};Storage.prototype.setItem=function(k,v){if(k!==lang&&!keys.includes(k))set.call(this,k,v);};navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException('pictures','NotFoundError');};}`;
 await send('Page.enable'); await send('Page.addScriptToEvaluateOnNewDocument', { source: `${OFF}(()=>{${GUARD}})()` });
-await send('Emulation.setDeviceMetricsOverride', { ...PAGE, deviceScaleFactor: WIDE / PAGE.width, mobile: true }); await send('Page.reload'); await sleep(3000);
+await send('Emulation.setDeviceMetricsOverride', { ...PAGE, deviceScaleFactor: across / PAGE.width, mobile: true }); await send('Page.reload'); await sleep(3000);
 await need(`return L&&$('loading').hidden`, 120, 'still loading after 2 minutes'); await sleep(3000);
 const version = await js(`return $('app-version')?.textContent||''`); console.log(version.trim());
-/** The phone's own picture, its top 1080×1920. */
-const snap = name => { const raw = run(['exec-out', 'screencap', '-p']), file = join(OUT, `${name}.png`); writeFileSync(file, raw); const cut = spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', '-', '-vf', `crop=${WIDE}:${HIGH}:0:0`, '-pix_fmt', 'rgb24', file], { input: raw }); if (cut.status) stop(`ffmpeg: ${cut.stderr}`); console.log(name); };
+/** The top of the phone's own picture, as wide as the screen; made smaller to 1080×1920 on a phone with more points. */
+const snap = name => { const raw = run(['exec-out', 'screencap', '-p']), file = join(OUT, `${name}.png`); writeFileSync(file, raw); const cut = spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', '-', '-vf', `crop=${across}:${tall}:0:0,scale=${WIDE}:${HIGH}:flags=lanczos`, '-pix_fmt', 'rgb24', file], { input: raw }); if (cut.status) stop(`ffmpeg: ${cut.stderr}`); console.log(name); };
 const named = (name, at) => (times.length ? `${name}-${at}` : name);
 for (const name of only) {
   const shot = SHOTS[name];
