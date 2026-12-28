@@ -4,7 +4,7 @@
 // --at: other moments, from 0 to 1 of the show or the lesson, each a picture of its own, to choose from; not given: the moment chosen (SHOTS).
 // --lang en: the app in English, for this run only (store/android/screenshots/en); the language chosen on the phone stays.
 // Needs the dev version, a phone 1080 px wide or more, awake and unlocked. No sound: media volume 0 for the run and put back after. The camera and the microphone
-// are off in the pictures; what the person chose for them stays as it is on the phone (the page only reads 「off」). It takes pictures only: whether they may go to the store, a person says.
+// are off in the pictures; what the person keeps on the phone is neither read nor written. It takes pictures only: whether they may go to the store, a person says.
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -21,6 +21,7 @@ onEveryEnd(process, () => { if (closed) return; closed = true; sh(`am force-stop
 const stop = why => { console.error(`FAIL ${why}`); process.exit(1); };
 if (mediaVolume(sh('cmd media_session volume --stream 3 --get'))?.now !== 0) stop('the media volume is not 0: nothing was started');
 const [across, down] = [...sh('wm size').matchAll(/(\d+)x(\d+)/g)].at(-1)?.slice(1).map(Number) ?? [0, 0], tall = 2 * Math.round(across * HIGH / WIDE / 2); // the last one said is the size in use
+const dots = Number([...sh('wm density').matchAll(/density: (\d+)/g)].at(-1)?.[1] ?? 420) / 160; // the phone draws a page's point with so many of its own: a page wider than its own is made smaller by it
 if (across < WIDE || down < tall) stop(`the phone's screen, ${across}x${down}, is too small for a picture of ${WIDE}x${HIGH}`);
 
 sh(`am force-stop ${PKG}`); sh('input keyevent KEYCODE_WAKEUP'); sh(`am start -n ${PKG}/io.github.wangchengyeh.yoga2.MainActivity --ez selftest true --es query '?lang=${LANG}'`);
@@ -35,10 +36,11 @@ const send = (method, params = {}) => new Promise(ok => { const n = ++id; waitin
 const js = async body => { const m = await send('Runtime.evaluate', { expression: `(async()=>{const L=window.__yoga2Levels,$=i=>document.getElementById(i);${body}})()`, awaitPromise: true, returnByValue: true, userGesture: true }); if (m.result?.exceptionDetails) throw new Error(m.result.exceptionDetails.exception?.description || 'page error'); return m.result?.result?.value; };
 const until = async (body, seconds) => { for (const t = Date.now(); Date.now() - t < seconds * 1000; await sleep(400)) { const v = await js(body).catch(() => null); if (v) return v; } return null; };
 const need = async (body, seconds, what) => (await until(body, seconds)) || stop(what);
-// No camera at all while it runs (never the room), its and the microphone's switch off without a word written, and the page laid out as the picture is.
-const OFF = `{const lang='yoga2.language',keys=['yoga2.media.wish.v1','yoga2.mic.wish.v1'],get=Storage.prototype.getItem,set=Storage.prototype.setItem;Storage.prototype.getItem=function(k){return k===lang?'${LANG}':keys.includes(k)?'off':get.call(this,k);};Storage.prototype.setItem=function(k,v){if(k!==lang&&!keys.includes(k))set.call(this,k,v);};navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException('pictures','NotFoundError');};}`;
+// No camera at all while it runs (never the room), its and the microphone's switch off, and the page laid out as the picture is. What the person keeps on the phone
+// (clothes, pets, levels passed) is not read and nothing is written: the page keeps its own in memory, gone at its end, so every phone's picture is the app as it comes.
+const OFF = `{const s=new Map(),of=t=>s.get(t)??s.set(t,new Map([['yoga2.language','${LANG}'],['yoga2.media.wish.v1','off'],['yoga2.mic.wish.v1','off']])).get(t),P=Storage.prototype;P.getItem=function(k){return of(this).get(String(k))??null;};P.setItem=function(k,v){of(this).set(String(k),String(v));};P.removeItem=function(k){of(this).delete(String(k));};P.clear=function(){of(this).clear();};P.key=function(i){return [...of(this).keys()][i]??null;};Object.defineProperty(P,'length',{configurable:true,get(){return of(this).size;}});navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException('pictures','NotFoundError');};}`;
 await send('Page.enable'); await send('Page.addScriptToEvaluateOnNewDocument', { source: `${OFF}(()=>{${GUARD}})()` });
-await send('Emulation.setDeviceMetricsOverride', { ...PAGE, deviceScaleFactor: across / PAGE.width, mobile: true }); await send('Page.reload'); await sleep(3000);
+await send('Emulation.setDeviceMetricsOverride', { ...PAGE, deviceScaleFactor: across / PAGE.width, mobile: true, scale: across / PAGE.width / dots }); await send('Page.reload'); await sleep(3000);
 await need(`return L&&$('loading').hidden`, 120, 'still loading after 2 minutes'); await sleep(3000);
 const version = await js(`return $('app-version')?.textContent||''`); console.log(version.trim());
 /** The top of the phone's own picture, as wide as the screen; made smaller to 1080×1920 on a phone with more points. */

@@ -98,7 +98,7 @@
 3. `android/package.sh --keystore ~/Documents/Claude/keys/yoga2-upload.jks` → 上傳 `.aab`。密碼可以只輸入一次：`android/remember-key.sh ~/Documents/Claude/keys/yoga2-upload.jks`，macOS 收進鑰匙圈，之後打包不再問。
 4. Console 上的表單：資料安全（見四）、**健康應用程式聲明**（見四）、內容分級問卷、目標年齡、廣告（無）。
 5. 新的個人帳號：Google 要求先做封閉測試（12 位測試者、連續 14 天）才能申請正式發布。
-6. 手機截圖：中文 5 張（`store/android/screenshots/`）、英文 5 張（`store/android/screenshots/en/`），1080×1920，0.20.140 開發版，Android 16 模擬器，教練外觀再改時用 `scripts/android-store-shots.mjs` 重截。
+6. 手機截圖：中文 5 張（`store/android/screenshots/`）、英文 5 張（`store/android/screenshots/en/`），1080×1920，0.20.140 開發版，真手機 OnePlus（Android 15），教練外觀再改時用 `scripts/android-store-shots.mjs` 重截。
 
 ## 四、商店頁面的文字：照著貼
 
@@ -260,6 +260,6 @@ App 版沒有造型、建築、寵物的上傳（`src/flow/custom.js`，#1566）
 | `store/android/feature-1024x500.png` | 主視覺圖 1024×500，中文頁用（由 `feature.svg` 轉出） |
 | `store/android/feature-en-1024x500.png` | 主視覺圖，英文頁用（由 `feature-en.svg` 轉出） |
 | `store/android/screenshots/en/` | 英文頁的五張手機截圖：同樣的畫面、同一版、同一天拍，App 用 English（`--lang en`） |
-| `store/android/screenshots/01-lesson.png` … `05-ocean.png` | 手機截圖 5 張：瑜伽館上課（側彎）、小鎮地圖、沙灘排球（扣球得分）、健身房（引體向上）、海洋生物館（在魚群前做瑜伽）。Android 16 模擬器，不是真手機，0.20.140 開發版（2026-12-28，Luna V6，新的瀏海和睫毛 #2932），沒有聲音，相機、麥克風和「讓 AI 操作」都關著，`scripts/android-store-shots.mjs` 拍的，圖上沒有另外加字。中英文都看過：臉、手、腳、衣服和字沒有被切到；把臉放大近 4 倍，額頭和臉頰有幾個小黑點，下巴下緣略白。頁面排成 412×732（倍率 2.625），再截手機畫面、裁成 1080×1920，沒有改手機設定（Play 規定長邊最多是短邊的 2 倍，手機自己的 1080×2400 超過） |
+| `store/android/screenshots/01-lesson.png` … `05-ocean.png` | 手機截圖 5 張：瑜伽館上課（側彎）、小鎮地圖、沙灘排球（扣球得分）、健身房（引體向上）、海洋生物館（在魚群前做瑜伽）。真手機 OnePlus（Android 15），0.20.140 開發版（2026-12-28，Luna V6，新的瀏海和睫毛 #2932），音量 0，相機、麥克風和「讓 AI 操作」都關著，手機上的 AI 開著，`scripts/android-store-shots.mjs` 拍的，圖上沒有另外加字。中英文都看過：臉、手、腳、衣服和字沒有被切到。手機裡存的衣服、寵物和過關紀錄不會拍進去，也不會改到。頁面排成 412×732（照手機自己的密度縮放），再截手機畫面、裁成 1080×1920，沒有改手機設定（Play 規定長邊最多是短邊的 2 倍，手機自己的 1080×2400 超過） |
 
 轉圖：`"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --hide-scrollbars --force-device-scale-factor=1 --window-size=512,512 --screenshot=icon-512.png file://$PWD/icon.svg`
