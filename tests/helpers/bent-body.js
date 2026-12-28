@@ -12,12 +12,12 @@ export const BENDS = Object.freeze([
   { id: 'knee-step', part: '膝蓋前面', what: '站著，膝蓋骨下緣那一階：高 20 毫米之內往前多少', unit: '毫米', mean: 8, hi: 12, real: [10, 10, 7, 7, 5], photo: 'stand-side-1', from: '5 個膝蓋的側面照；最大的 10 再加 2 毫米判讀誤差' },
   { id: 'knee-corner', part: '膝蓋前面', what: '彎著（45 到 120 度），輪廓最尖的地方：8 毫米之內轉幾度', unit: '度', mean: 18, hi: 24, real: [21, 20, 18, 17, 15], photo: 'squat-side-1', from: '4 個人、5 個彎著的膝蓋的側面照；最大的 21 再加 3 度判讀誤差' },
   { id: 'hip-corner', part: '臀部', what: '髖彎著（60 度以上），從側面看輪廓最尖的地方：8 毫米之內轉幾度', unit: '度', mean: 11, hi: 20, real: [17, 10, 9, 7], one: true, photo: 'down-dog-side-1', from: '4 張側面照（嬰兒式、站姿前彎、深蹲、下犬式）；最大的 17 再加 3 度判讀誤差' },
-  { id: 'crotch-lump', part: '大腿根', what: '兩腿往旁邊打開，從正面看大腿內側比胯下到膝蓋的直線凸出多少', unit: '毫米', mean: 3, hi: 12, real: [8, 3, 2, 0], photo: 'triangle-front-1', from: '2 張正面照、4 條腿（三角式、戰士二式）；最大的 8 再加 4 毫米判讀誤差' },
+  { id: 'crotch-lump', part: '大腿根', what: '兩腿往旁邊打開，從正面看大腿內側比胯下最高點到膝蓋內側的直線凸出多少', unit: '毫米', mean: 3, hi: 12, real: [8, 3, 2, 0], photo: 'triangle-front-1', from: '2 張正面照、4 條腿（三角式、戰士二式）；最大的 8 再加 4 毫米判讀誤差' },
   { id: 'elbow-corner', part: '手肘', what: '彎著（60 到 110 度），輪廓最尖的地方：8 毫米之內轉幾度', unit: '度', mean: 36, hi: 40, real: [36], photo: 'elbow-side-1', listed: '真人照片只有 1 張', from: '1 張側面照' },
 ]);
 export const BENT_WAITING = Object.freeze({
   'calf-bulge': { right: 33.5, left: 33.5, fix: '#2945' }, 'knee-step': { right: 12.3, left: 12, fix: '#2945' }, 'knee-corner': { right: 28.3, left: 27, fix: '#2945' },
-  'hip-corner': { right: 34.5, left: 34.5, fix: 'issue 還沒開' }, 'crotch-lump': { right: 25.9, left: 22.9, fix: 'issue 還沒開' },
+  'hip-corner': { right: 34.5, left: 34.5, fix: 'issue 還沒開' }, 'crotch-lump': { right: 52.5, left: 51.8, fix: 'issue 還沒開' },
 });
 
 const SIDES = [['right', 'Right'], ['left', 'Left']], plain = (b) => b.name.replace(/^mixamorig:?/, ''), DEG = 180 / Math.PI;
@@ -98,18 +98,24 @@ function seat(coach) {
   return { bend, u: w, ring: outline(tris.map((t) => t.map((i) => Q.get(i))), 330) };
 }
 
-/** Her thighs from the front, the legs open to the sides: how far the inside of each reaches into the gap past the straight line from the top of the gap to the inside of the knee. */
+/** Her thighs from the front, the legs open to the sides: how far the inside of each reaches into the gap past the straight line from the highest point of the gap to the inside of the knee. Not with a foot up on the other thigh (樹式): there the gap is not between two thighs. */
 function gap(coach) {
-  const hips = coach.joint('LeftUpLeg').add(coach.joint('RightUpLeg')).multiplyScalar(.5), knees = ['Right', 'Left'].map((s) => coach.joint(s + 'Leg')), thighs = knees.map((k, i) => k.clone().sub(coach.joint(['Right', 'Left'][i] + 'UpLeg')).normalize());
-  if (thighs[0].angleTo(thighs[1]) * DEG < 50 || thighs.some((d) => Math.abs(d.z) > .6)) return null;
-  const tris = coach.part(['Hips', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg']), P = coach.skin(tris), Q = new Map([...P].map(([i, p]) => [i, [p.x - hips.x, p.y - hips.y]])), ring = outline(tris.map((t) => t.map((i) => Q.get(i))), 460), n = ring.length;
-  const K = knees.map((k) => [k.x - hips.x, k.y - hips.y]), near = (list, q) => { let j = 0; list.forEach((p, i) => { if (Math.hypot(p[0] - q[0], p[1] - q[1]) < Math.hypot(list[j][0] - q[0], list[j][1] - q[1])) j = i; }); return j; };
-  // the top of the gap: from between the knees straight up to the hips, the first point of her
-  const from = [(K[0][0] + K[1][0]) / 2, (K[0][1] + K[1][1]) / 2 - 60], inside = ([x, y]) => { let c = false; for (let i = 0, j = n - 1; i < n; j = i++) { const a = ring[i], b = ring[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
-  let f = 0; while (f < 1 && !inside([from[0] * (1 - f), from[1] * (1 - f)])) f += 1 / 400; const top = near(ring, [from[0] * (1 - f), from[1] * (1 - f)]);
-  return K.map((knee) => {
-    const ways = [1, -1].map((w) => { const line = Array.from({ length: 520 }, (_, i) => ring[(top + w * i + 2 * n) % n]), j = near(line, knee); return { line: line.slice(0, j + 1), far: Math.hypot(line[j][0] - knee[0], line[j][1] - knee[1]) }; }), { line } = ways[0].far < ways[1].far ? ways[0] : ways[1];
-    const a = line[0], b = line.at(-1), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; let q = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; if ((from[0] - a[0]) * q[0] + (from[1] - a[1]) * q[1] < 0) q = [-q[0], -q[1]];
+  const hips = coach.joint('LeftUpLeg').add(coach.joint('RightUpLeg')).multiplyScalar(.5), knees = ['Right', 'Left'].map((s) => coach.joint(s + 'Leg')), thighs = knees.map((k, i) => k.clone().sub(coach.joint(['Right', 'Left'][i] + 'UpLeg')).normalize()), shins = knees.map((k, i) => coach.joint(['Right', 'Left'][i] + 'Foot').sub(k).normalize());
+  if (thighs[0].angleTo(thighs[1]) * DEG < 50 || thighs.some((d, i) => Math.abs(d.z) > .6 || d.angleTo(shins[i]) * DEG > 110)) return null;
+  const tris = coach.part(['Hips', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg']), P = coach.skin(tris), Q = new Map([...P].map(([i, p]) => [i, [p.x - hips.x, p.y - hips.y]])), ring = outline(tris.map((t) => t.map((i) => Q.get(i))), 600);
+  return inThigh(ring, knees.map((k) => [k.x - hips.x, k.y - hips.y]));
+}
+/** The same of any outline (points in millimetres, up is more): the way from knee to knee through the gap, its highest point, and what stands past the straight line down each thigh. */
+export function inThigh(ring, knees) {
+  const n = ring.length, mid = [(knees[0][0] + knees[1][0]) / 2, (knees[0][1] + knees[1][1]) / 2 - 60], near = (q) => { let j = 0, d = Infinity; ring.forEach((p, i) => { const e = Math.hypot(p[0] - q[0], p[1] - q[1]); if (e < d) { d = e; j = i; } }); return j; };
+  // the inside of a knee: from the joint toward the middle of the gap, where the outline is
+  const ends = knees.map((k) => { const l = Math.hypot(mid[0] - k[0], mid[1] - k[1]); let best = 0, d = Infinity; ring.forEach((p, i) => { const along = ((p[0] - k[0]) * (mid[0] - k[0]) + (p[1] - k[1]) * (mid[1] - k[1])) / l, off = Math.abs((p[0] - k[0]) * (mid[1] - k[1]) - (p[1] - k[1]) * (mid[0] - k[0])) / l; if (along > 0 && off < 4 && along < d) { d = along; best = i; } }); return best; });
+  // of the two ways round, the one nearer the middle of the gap: the other goes over the hips
+  const way = (from, step) => { const out = []; for (let i = from; i !== ends[1]; i = (i + step + n) % n) out.push(ring[i]); return [...out, ring[ends[1]]]; }, ways = [way(ends[0], 1), way(ends[0], -1)], far = (line) => line.reduce((s, p) => s + Math.hypot(p[0] - mid[0], p[1] - mid[1]), 0) / line.length, path = far(ways[0]) < far(ways[1]) ? ways[0] : ways[1];
+
+  let top = 0; path.forEach((p, i) => { if (p[1] > path[top][1]) top = i; });
+  return [path.slice(0, top + 1).reverse(), path.slice(top)].map((line) => {
+    const a = line[0], b = line.at(-1), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; let q = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; if ((mid[0] - a[0]) * q[0] + (mid[1] - a[1]) * q[1] < 0) q = [-q[0], -q[1]];
     return Math.max(...line.map((p) => (p[0] - a[0]) * q[0] + (p[1] - a[1]) * q[1]));
   });
 }

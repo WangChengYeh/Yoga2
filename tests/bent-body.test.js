@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { loadCharacter } from './helpers/character.js';
-import { BENDS, bentBody, corner } from './helpers/bent-body.js';
+import { BENDS, bentBody, corner, inThigh } from './helpers/bent-body.js';
 import { PHOTOS } from './helpers/real-photos.js';
 
 const by = (rows) => Object.fromEntries(rows.map((r) => [r.id, r]));
@@ -24,4 +24,10 @@ test('issue 2945: a round bent knee is within the range, the same knee made of a
 test('issue 2945: docs/REAL_BODY.md has every line with its numbers, and the photograph of each with where it came from', () => {
   const doc = readFileSync('docs/REAL_BODY.md', 'utf8'); for (const b of BENDS) { assert.ok(b.hi >= Math.max(...b.real), b.id); assert.ok(PHOTOS[b.photo], b.id); assert.ok(doc.includes(b.what) && doc.includes(b.real.join('、')), `${b.id}: run node scripts/bent-body.mjs --write`); }
   for (const p of Object.values(PHOTOS)) { assert.match(p.drive, /^https:\/\/drive\.google\.com\/file\/d\/[\w-]+\/view$/); assert.ok(doc.includes(p.drive) && doc.includes(p.page), `${p.file} is not in docs/REAL_BODY.md`); }
+});
+
+test('issue 2945: thighs open to the sides: a smooth inside passes, the same with a bag of flesh at the top of one fails', () => {
+  const hi = BENDS.find((b) => b.id === 'crotch-lump').hi, along = (a, b, out = () => 0) => Array.from({ length: 300 }, (_, i) => { const f = i / 300, l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [a[0] + (b[0] - a[0]) * f - out(f) * Math.abs(b[1] - a[1]) / l, a[1] + (b[1] - a[1]) * f - out(f) * Math.abs(b[0] - a[0]) / l]; });
+  const legs = (bag) => { const lump = (f) => bag * Math.exp(-(((f - .3) / .1) ** 2)); return [...along([-300, -400], [0, -60]), ...along([0, -60], [300, -400], lump), ...along([300, -400], [420, -400]), ...along([420, -400], [150, 100]), ...along([150, 100], [-150, 100]), ...along([-150, 100], [-420, -400]), ...along([-420, -400], [-300, -400])]; }, knees = [[-330, -340], [330, -340]];
+  assert.ok(Math.max(...inThigh(legs(3), knees)) < hi); const [flat, bag] = inThigh(legs(50), knees); assert.ok(flat < hi && bag > hi, `${flat} ${bag}`);
 });
