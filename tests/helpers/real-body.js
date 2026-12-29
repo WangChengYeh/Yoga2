@@ -58,17 +58,7 @@ const LUNA_KNEE = 453.7;
 // Not yet fixed on the Luna in the app: { right, left } as she measures now. A GLB that is outside the range there and no further from it than this
 // waits for the fix and is let through; one that is further out fails. Take a line out, or bring it closer, in the PR that fixes it: scripts/real-body.mjs
 // says when a line is no longer needed.
-export const WAITING = Object.freeze({
-  'shoulder-front': { right: 17.4, left: 25, fix: '#2941' },
-  'shoulder-skin': { right: 29, left: 42, fix: '#2941' },
-  'shoulder-depth': { right: 169, left: 174, fix: '#2941' },
-  'arm-hang': { right: 37, left: 29, fix: 'App 的站姿，#2943' },
-  'calf-girth': { right: 387, left: 387, fix: '#2945' },
-  'calf-depth': { right: 132, left: 132, fix: '#2945' },
-  'knee-depth': { right: 131, left: 131, fix: '#2945' },
-  heel: { right: -9.3, left: -8.5, fix: '#2945' },
-  foot: { right: 209, left: 209, fix: '#2945' },
-});
+export const WAITING = Object.freeze({});
 
 /** The numbers are of women: 阿中 (a man) and 阿橘 (a cat) are measured by none of them. */
 export const comparable = (path) => !/(^|[\\/])coaches[\\/](man|orange)\.glb$/.test(path);
