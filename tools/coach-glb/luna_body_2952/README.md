@@ -1,0 +1,18 @@
+# Luna 肩寬與胸圍（#2952）
+
+接續 [#2949 的臉部與髖部](../luna_face_2949/README.md)。[同一站姿四視圖](results/body.png)上排是 28fb7ccc，下排是本版。[肩寬比例](results/proportions.csv)和[各截面](results/sections.csv)取自 Body Lab。
+
+在 Yoga2 根目錄，先完成臉部 README 的重建，再用該步驟的 after.glb 執行下列命令。
+
+```sh
+python3 tools/coach-glb/luna_body_2952/build2952.py "$r/after.glb" "$r/out.glb"
+python3 tools/coach-glb/body-lab/measure.py "$r/out.glb" "$r/measure"
+cmp "$r/out.glb" public/models/luna-v2.glb
+node scripts/glb-ok.mjs "$r/out.glb"
+```
+
+- 兩側肩關節和整條手臂各往內平移 3.451 mm，更新肩部局部座標和手臂鏈的逆綁定矩陣。骨骼階層、手臂長度、蒙皮權重和口型位移不變。肩關節間距 316.67 → 309.77 mm，頭部皮膚寬 166.54 mm，比例 1.901 → 1.860。此處量的是關節間距，不能直接和臀部外輪廓相比。
+- 在胸點高度 1158 mm 以截面凸包周長為胸圍。以二分區間內的求根法求出橫向內收量，93.06 → 90.00 cm。保留胸點間距 131.31 mm、前後厚度 213.86 mm、胸下圍 74.56 cm，以及腰、臀和腿的截面。胸部前凸量 25.64 mm。頭部網格與身高不因這一步改變。
+- 這是本角色的設計目標。若換來源檔，需重新量測胸點、肩關節與頭寬。臉部修正另看[放大圖](../luna_face_2949/results/detail.png)。
+
+站姿雙手避開髖部。綁定姿勢從前臂往手腕逐漸上移至 2.4 mm，放下手臂後左手和髖部間隙 1.44 mm，右手 2.50 mm。肩寬與胸圍維持原值。

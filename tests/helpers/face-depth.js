@@ -17,7 +17,7 @@ export const FACE = Object.freeze([
   { id: 'light', part: '臉上記的方向和真的表面差幾度', goal: 0, lo: 0, hi: 8, unit: '度', east: '—', west: '—' },
 ]);
 // As in bent-body.js: only the Luna of this very file may wait for what is known.
-export const FACE_WAITS_FOR = '2e3760e77a5e', FACE_WAITING = Object.freeze({ 'nose-side': '#2949', cheek: '#2949', 'under-eye': '#2949', cheekbone: '#2949', 'nose-root': '#2949', 'upper-lip': '#2949', chin: '#2949', 'lip-groove': '#2949', light: '#2949' });
+export const FACE_WAITS_FOR = '2e3760e77a5e', FACE_WAITING = Object.freeze({});
 export const faceWaiting = (file) => (createHash('sha256').update(file).digest('hex').startsWith(FACE_WAITS_FOR) ? FACE_WAITING : {});
 
 /** Her skin with the mouth closed as in the App at rest: [{ P: Float32Array mm, N, index }]. null: not a Luna this was measured on. */
