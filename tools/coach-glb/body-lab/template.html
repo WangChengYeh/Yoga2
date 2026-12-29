@@ -284,6 +284,12 @@
       <h2>大腿中段圍</h2>
       <p>這份港姐研究未提供大腿圍。49–54 cm 僅為 Luna 造型試作區間，無法據此判斷與選美佳麗的差距。</p>
       <div class="card table" id="thigh"></div>
+      <h2>台灣個別資料</h2>
+      <p><a href="https://style.udn.com/style/story/8065/970170">劉琦報導</a>與<a href="https://www.showgirl.com.tw/card/S0002452">個人模特兒資料</a>按英吋換算，非賽事平均或下表照片本人的三圍。</p>
+      <div class="card table" id="taiwan"></div>
+      <h2>全身照與 Luna E3 站姿</h2>
+      <p>固定歷史樣本，左為真人，右為 E3，與本頁輸入模型分開。各自大腿中段投影寬為 100。遮擋處用 — 表示。服裝、透視及站姿都會影響數值。<a href="https://drive.google.com/file/d/1csUa7hjAAnBBBI0ej9r4-9BKtH0oV0_L/view?usp=drivesdk">台灣小姐</a> · <a href="https://drive.google.com/file/d/13Ptm2faRqkl99YZNygj7Qw99UAWJIAyO/view?usp=drivesdk">亞洲舞台與時裝照</a></p>
+      <div class="card table" id="legs"></div>
     </section>
     <section>
       <h2>03　軀幹厚度與輪廓</h2>
@@ -380,7 +386,7 @@
           )
           .join("") +
         "</table>");
-    for (const id of ["pageant", "thigh"]) {
+    for (const id of ["pageant", "thigh", "taiwan", "legs"]) {
       const [head, ...rows] = d.references[id];
       table(id, head, rows);
     }

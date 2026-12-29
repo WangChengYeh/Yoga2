@@ -1,5 +1,7 @@
 # Luna Body Lab · Pageant + Fitness
 
+[台灣小姐、亞洲全身照與 02 號站姿試作](data/tw-asia/README.md)
+
 [90／61／90 髖部試作 · 前後量測、影像參考與引用來源](data/luna-906190/README.md)
 
 [本次量測表](baseline.csv) · [截面與三視圖摘要](summary.png) · [深度圖](depth.png)

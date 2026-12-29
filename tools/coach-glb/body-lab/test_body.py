@@ -55,6 +55,9 @@ class Sections(unittest.TestCase):
         self.assertEqual(refs["pageant"][2][1:], ["85.6", "59.2", "87.4", "0.677"])
         self.assertEqual(refs["pageant"][3][1:], ["85.1", "59.7", "88.4", "0.675"])
         self.assertEqual(refs["thigh"][1][1:], ["48.8", "48.9", "未提供"])
+        self.assertEqual(refs["taiwan"][1][1:4], ["86.4", "63.5", "91.4"])
+        self.assertEqual(refs["legs"][2][1], "87.01 / 89.92")
+        self.assertTrue(refs["legs"][4][1].startswith("— / "))
 
     def test_luna(self):
         d = analyze(
