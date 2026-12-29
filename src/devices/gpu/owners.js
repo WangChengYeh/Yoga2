@@ -34,7 +34,9 @@ export function createOwners({ card, renderer, scene }) {
     for (const e of list.entries) { const who = e.owner || 'other'; out[who] = (out[who] || 0) + e.bytes; total += e.bytes; }
     return { ...out, total };
   }
-  return { read };
+  /** How many pictures are whose, as read() last found them: small ones that stay show here, not in MB. */
+  function pictureCount() { const out = {}; for (const e of card()?.pictures || []) { const who = e.owner || 'other'; out[who] = (out[who] || 0) + 1; } return out; }
+  return { read, pictureCount };
 }
 const MB = b => Math.round(b / 1e6);
 /** One short line for the run log (letters, digits and : . - only): 「town:0.venue:70.luna:58」, the largest first, under 1 MB left out. */

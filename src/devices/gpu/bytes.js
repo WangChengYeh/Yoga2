@@ -38,6 +38,13 @@ export function trackWebGL(gl, { now = () => Date.now(), keep = 6 } = {}) {
     for (let l = 0, x = w, y = h; l < levels; l++, x = Math.max(1, x >> 1), y = Math.max(1, y >> 1)) e.levels.set(l, x * y * sizedBytes(internal));
     e.w = w; e.h = h; e.bytes = [...e.levels.values()].reduce((a, b) => a + b, 0); grew();
   });
+  // Pictures in layers: what her face can do (three.js keeps the morphs of a shape so), 4 MB of Luna.
+  wrap('texStorage3D', (target, levels, internal, w, h, d) => {
+    const e = texture(); if (!e) return; e.levels.clear(); e.kind = 'layers';
+    for (let l = 0, x = w, y = h; l < levels; l++, x = Math.max(1, x >> 1), y = Math.max(1, y >> 1)) e.levels.set(l, x * y * d * sizedBytes(internal));
+    e.w = w; e.h = h; e.bytes = [...e.levels.values()].reduce((a, b) => a + b, 0); grew();
+  });
+  wrap('texImage3D', (target, l, internal, w, h, d, border, format, type) => { const e = texture(); if (e) { e.kind = 'layers'; level(e, l, w, h, w * h * d * pixelBytes(format, type)); } });
   wrap('compressedTexImage2D', (target, l, internal, w, h, border, data) => { const e = texture(); if (e) { e.kind = 'compressed'; level(e, l, w, h, data?.byteLength || 0); } });
   // three.js makes the smaller levels of a picture with generateMipmap: a third more.
   wrap('generateMipmap', () => { const e = texture(); if (e && e.levels.size === 1) { e.levels.set(1, Math.round((e.levels.get(0) || 0) / 3)); e.bytes = [...e.levels.values()].reduce((a, b) => a + b, 0); grew(); } });
@@ -64,6 +71,8 @@ export function trackWebGL(gl, { now = () => Date.now(), keep = 6 } = {}) {
     get bytes() { return total(); },
     /** As it was when the system last took it: { bytes, peak (since it was last asked), by owner, textures }, or null. */
     get lost() { return lost; },
+    /** The pictures alone. */
+    get pictures() { return [...textures.values()]; },
     get entries() { return [...textures.values(), ...buffers.values(), ...renderbuffers.values()]; },
     /** The most there was since it was last asked. */
     takePeak() { const was = since; since = total(); return was; },

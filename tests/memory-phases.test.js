@@ -119,15 +119,17 @@ test('issue 2940: each step writes one line of whose the memory is, read when it
 });
 
 // A town and levels of numbers: what stays on the card is what the test says.
-function city({ hallKeepsTown = false, leaks = {} } = {}) {
-  let place = 'hall', level = null, left = 0; const luna = { hall: 50e6 }, been = [];
+function city({ hallKeepsTown = false, leaks = {}, small = {} } = {}) {
+  let place = 'hall', level = null, left = 0, bits = 0; const luna = { hall: 50e6 }, been = [];
   const read = () => { const by = { luna: luna.hall, ...(left ? { venue: left } : {}) }; if (level) by.venue = (by.venue || 0) + 60e6; else if (place === 'town') by.town = 29e6; if (hallKeepsTown && place === 'hall' && been.includes('town')) by.town = 29e6; by.total = Object.values(by).reduce((a, b) => a + b, 0); return by; };
-  const levels = { inLevel: () => level != null, get state() { return { phase: level ? 'show' : 'map' }; }, dispatch: ({ type, id }) => { if (type === 'go') { level = id; been.push(id); } else { left += leaks[level] || 0; level = null; } } };
-  return { been, run: ids => checkMemory({ read, levels, ids, playMode: { active: () => place === 'town', setMode: on => { place = on ? 'town' : 'hall'; been.push(place); } }, wait: async () => {} }) };
+  const levels = { inLevel: () => level != null, get state() { return { phase: level ? 'show' : 'map' }; }, dispatch: ({ type, id }) => { if (type === 'go') { level = id; been.push(id); } else { left += leaks[level] || 0; bits += small[level] || 0; level = null; } } };
+  return { been, run: ids => checkMemory({ read, count: () => ({ luna: 9, light: 2, show: bits }), levels, ids, playMode: { active: () => place === 'town', setMode: on => { place = on ? 'town' : 'hall'; been.push(place); } }, wait: async () => {} }) };
 }
 
 test('issue 2940: the full test\'s check: clean passes; a town left in the hall stops it before any level; a leaking level is named', async () => {
   const clean = await city().run(null); assert.equal(clean.ok, true, JSON.stringify(clean.steps.filter(s => !s.ok))); assert.equal(clean.table.filter(t => t.at.startsWith('in ')).length, 2 * LEVELS.filter(l => l.kind !== 'hall').length);
   const dirty = city({ hallKeepsTown: true }), said = await dirty.run(null); assert.equal(said.ok, false); assert.ok(!dirty.been.includes('beach-1'));
   const leaky = await city({ leaks: { 'gym-1': 5e6 } }).run(['beach-1', 'gym-1']); assert.deepEqual(leaky.steps.filter(s => !s.ok).map(s => s.name.split(':')[0]), ['gym-1', 'gym-1']);
+  const bones = await city({ small: { 'beach-1': 21 } }).run(['beach-1', 'gym-1']); assert.deepEqual(bones.steps.filter(s => !s.ok).map(s => s.name), ['beach-1: the same as the visit before'], '21 pictures of 16 × 16 a visit: too small for MB');
+  assert.ok(said.steps.some(s => !s.ok && s.name === 'hall: nothing of the town is on the card'));
 });
