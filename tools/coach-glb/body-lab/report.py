@@ -1,6 +1,7 @@
 """Assemble an offline report from the measured mesh and native Three.js renders."""
 
-import base64, json, sys
+import argparse, base64, json
+from arcs import load_arcs
 from pathlib import Path
 import numpy as np
 from PIL import Image
@@ -35,11 +36,12 @@ def reference(path, levels, side):
     return widths
 
 
-def build(out):
+def build(out, arc_images=None):
     data = json.loads((out / "body.json").read_text())
     if data["sha256"] != json.loads((out / "glb.json").read_text())["sha256"]:
         raise ValueError("Renders do not match this GLB")
     html = (ROOT / "template.html").read_text()
+    data["arcs"] = load_arcs(arc_images)
     ai = {}
     for name in ["front", "side", "back"]:
         path = ROOT.parent / "luna_legs_2232" / ("ai-" + name + ".png")
@@ -57,4 +59,10 @@ def build(out):
 
 
 if __name__ == "__main__":
-    build(Path(sys.argv[1]))
+    parser = argparse.ArgumentParser()
+    parser.add_argument("out", type=Path)
+    parser.add_argument(
+        "--arc-images", type=Path, help="Local TW02 photo and render directory"
+    )
+    args = parser.parse_args()
+    build(args.out, args.arc_images)

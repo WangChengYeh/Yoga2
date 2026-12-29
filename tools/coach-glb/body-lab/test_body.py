@@ -2,6 +2,7 @@
 
 import unittest
 from pageant_reference import reference_tables
+from arcs import load_arcs
 from pathlib import Path
 import numpy as np
 from measure import section, stats, analyze, Model
@@ -44,6 +45,19 @@ class Sections(unittest.TestCase):
         self.assertAlmostEqual(s["girth"], 16)
         self.assertAlmostEqual(s["area"], 12)
         self.assertGreater(s["skin"], s["girth"])
+
+    def test_fixed_arcs(self):
+        comparison = load_arcs()
+        self.assertEqual(comparison["images"], [])
+        self.assertEqual(len(comparison["sections"]), 5)
+        for lines in comparison["sections"].values():
+            self.assertEqual(len(lines), 3)
+            for line in lines:
+                self.assertEqual(len(line), 101)
+                self.assertEqual(line[0][2], 0)
+                self.assertEqual(line[-1][2], 0)
+        hip = comparison["sections"]["髖外側到膝"]
+        self.assertEqual([round(max(p[2] for p in line), 1) for line in hip], [6.0, 1.5, 2.7])
 
     def test_pageant_references(self):
         data = {"cuts": {k: {"girth": v} for k, v in zip(
