@@ -22,6 +22,8 @@ node scripts/glb-ok.mjs public/models/luna-v2.glb
 - 存在 `tools/coach-glb/**/baseline/` 的樣本不在 App 裡，由 `tests/coach-samples.test.js` 用同一份規則量；沒過的規則要寫在樣本旁邊的 `README.md`。
 - 上衣的兩條畫在貼圖上，要解 JPEG：release test 在 Chrome 裡量；本機要裝 `jpeg-js` 才量。
 
+**跟真人比**：同一個指令最後會列出每個部位量到的數字、真人建議值和差多少（[REAL_BODY.md](REAL_BODY.md)，程式在 `tests/helpers/real-body.js`）。超出範圍、又不是現在的 Luna 已知的，也算沒過；已知等修的寫 `wait`，不擋。阿中和阿橘不比。
+
 ## 規則
 
 「占身高」＝除以她的身高，換模型或換身高也能比。「改之前」＝人說不好的時候量到的數字，合格的門檻就是照它定的。

@@ -5,6 +5,7 @@ import { loadCharacter } from '../tests/helpers/character.js';
 import { coachOk } from '../tests/helpers/coach-ok.js';
 import { skinCheck, skinBad } from '../tests/helpers/skin-check.js';
 import { backFlaps } from '../tests/helpers/back-top.js';
+import { cells, comparable, HEAD, realBody } from '../tests/helpers/real-body.js';
 
 const path = process.argv[2] || 'public/models/luna-v2.glb';
 const file = readFileSync(path);
@@ -23,6 +24,12 @@ if (jpeg) {
 const pad = (s, n) => String(s).padEnd(n);
 console.log(path);
 for (const r of rows) console.log(`${r.ok ? ' ok ' : 'FAIL'}  ${pad(r.id, 18)} ${pad(r.value, 14)} ${pad(r.limit, 38)} ${r.what}`);
-const bad = rows.filter(r => !r.ok).length;
+// every part beside real women (docs/REAL_BODY.md): outside the range and not one already known on Luna is a rule not met
+const real = comparable(path) ? realBody(await loadCharacter(path), file, jpeg && (d => jpeg.decode(d, { maxMemoryUsageInMB: 1024 }))) : [];
+console.log(real.length ? `\n和真人比，毫米：${HEAD.join(' ｜ ')}` : '\n和真人比：不比，真人數字都是女性的');
+for (const r of real) console.log(`${{ ok: ' ok ', FAIL: 'FAIL', wait: 'wait' }[r.state] || ' -- '}  ${pad(r.id, 18)} ${cells(r).join(' ｜ ').replaceAll('**', '')}`);
+const waits = real.filter(r => r.state === 'wait').length;
+if (waits) console.log(`${waits} part(s) known to be outside the range, waiting for the fix`);
+const bad = rows.filter(r => !r.ok).length + real.filter(r => r.state === 'FAIL').length;
 console.log(bad ? `${bad} rule(s) not met` : 'the coach\'s GLB is OK');
 process.exit(bad ? 1 : 0);
