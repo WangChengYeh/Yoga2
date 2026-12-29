@@ -28,3 +28,10 @@ test('issue 2949: the skin put right at a bent hip: nothing standing, in full wi
 test('issue 2949: 阿中, whose shirt, shorts and legs are three skins, and 阿橘 are left as they are', async () => {
   for (const path of ['public/coaches/man.glb', 'public/coaches/orange.glb']) { const model = await loadCharacter(path); prepareStandingCoach(model); model.traverse((o) => assert.ok(!o.geometry?.userData.eased, path)); }
 });
+
+test('issue 2949: what the test processes keep between them is what is worked out anew', async () => {
+  const stand = async (kept) => { const model = await loadCharacter(LUNA); if (!kept) delete model.userData.easeShelf; prepareStandingCoach(model); assert.equal(model.userData.easeShelf, undefined); return body(model).geometry.morphAttributes; };
+  const anew = await stand(false), first = await stand(true), again = await stand(true);
+  for (const kind of ['position', 'normal']) for (const other of [first, again]) { assert.equal(other[kind].length, anew[kind].length); other[kind].forEach((a, i) => assert.deepEqual(a.array, anew[kind][i].array)); }
+  assert.ok(anew.position.at(-1).array.some((v) => Math.abs(v) > 1e-3));
+});

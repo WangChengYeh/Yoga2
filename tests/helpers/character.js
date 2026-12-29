@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { prepareStandingCoach } from '../../src/coach/lesson/rig.js';
 import { inspectHumanoidRig } from '../../src/coach/lesson/humanoid-rig.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { easeShelf } from './ease-shelf.js';
 
 export async function loadCharacter(path = 'public/models/luna-v2.glb') {
   const original = readFileSync(path);
@@ -26,6 +27,7 @@ export async function loadCharacter(path = 'public/models/luna-v2.glb') {
   // A coach one changes to comes into the app through glb-avatar.js, which gives her joints their plain names, and only
   // those. Tested without it, 阿中's fingers were found here and not in the app (issue 910).
   if (path.includes('/coaches/')) for (const [name, bone] of inspectHumanoidRig(gltf.scene).bones) bone.name = name;
+  gltf.scene.userData.easeShelf = easeShelf();
   return gltf.scene;
 }
 export function position(model, suffix) {

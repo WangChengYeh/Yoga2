@@ -102,8 +102,9 @@ export function easeHips(model, hips, legs, halfway) {
     if (g.morphAttributes.position?.length && !g.morphTargetsRelative) continue;
     const { skinIndex, skinWeight, position } = g.attributes;
     const rest = new Float64Array(position.count * 3); for (let i = 0; i < position.count; i++) mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld).toArray(rest, i * 3);
-    const targets = [], leans = [];
-    for (const l of joints) {
+    // the unit tests stand the same coach up in many processes and keep this between them (tests/helpers/ease-shelf.js); the App works it out
+    const kept = model.userData.easeShelf?.get(mesh, legs), targets = kept?.targets ?? [], leans = kept?.leans ?? [];
+    if (!kept) for (const l of joints) {
       const height = (i) => (rest[i * 3 + 1] - l.at.y) / long, inward = (i) => -rest[i * 3] * l.sign / long;
       const n = net(mesh, rest, (i) => height(i) < UP[1] + .06 && height(i) > -DOWN[1] - .06 && Math.abs(rest[i * 3] - joints[0].at.x / 2 - joints[1].at.x / 2) < .2 * long * 1.6);
       const outer = Float64Array.from(n.first, (i) => { const x = -inward(i) - l.at.x * l.sign / long, z = (rest[i * 3 + 2] - l.at.z) / long; return step(x / Math.max(1e-6, Math.hypot(x, z)), z > 0 ? FRONT : ASIDE, .9); });
@@ -138,9 +139,10 @@ export function easeHips(model, hips, legs, halfway) {
       }
       l.upLeg.quaternion.copy(l.rest); halfway(); model.updateMatrixWorld(true);
     }
+    if (!kept) model.userData.easeShelf?.put(mesh, legs, { targets, leans }); delete model.userData.easeShelf;
     const had = g.morphAttributes.position ?? [];
     g.morphTargetsRelative = true; const flatNormals = () => new THREE.BufferAttribute(new Float32Array(position.count * 3), 3); g.morphAttributes.position = [...had, ...targets]; g.morphAttributes.normal = [...(g.morphAttributes.normal ?? had.map(flatNormals)), ...leans]; g.userData.eased = { from: had.length };
-    const kept = mesh.morphTargetInfluences ?? []; mesh.morphTargetInfluences = [...had.map((_, i) => kept[i] ?? 0), ...targets.map(() => 0)]; mesh.morphTargetDictionary ??= {};
+    const now = mesh.morphTargetInfluences ?? []; mesh.morphTargetInfluences = [...had.map((_, i) => now[i] ?? 0), ...targets.map(() => 0)]; mesh.morphTargetDictionary ??= {};
   }
   model.userData.ease = { hips: hips.name, joints: joints.map((l) => ({ bone: l.upLeg.name, sign: l.sign, rest: l.rest.toArray(), frame: l.frame.toArray() })) };
 }
