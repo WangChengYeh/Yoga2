@@ -41,12 +41,13 @@ export function setupFailureLog({getStorage=()=>globalThis.localStorage,getSessi
   if(stored?.schema===1&&Array.isArray(stored.failures)){const seen=new Set(failures.map(key));failures=failures.concat(stored.failures.filter(f=>f&&!seen.has(key(f))).map(f=>clean(f))).sort((a,b)=>String(a.at).localeCompare(String(b.at))).slice(-LIMIT);}
   const others=Object.fromEntries(Object.entries(stored?.inflight||{}).filter(([m])=>!touched.has(m)));
   storage.setItem(KEY,JSON.stringify({schema:1,failures,inflight:{...others,...inflight}}));persistence=true;}}catch{persistence=false;}}
- function record(module,code,{stage=null,error=null,...rest}={}){
+ // each: the same one again keeps what it knew of its own moment too (the last three), not only that it came again.
+ function record(module,code,{stage=null,error=null,each=false,...rest}={}){
   const entry={at:now(),version:APP_VERSION,module:token(module,'unknown'),code:token(code,'UNKNOWN'),stage:stage==null?null:token(String(stage),'unknown'),error:error==null?null:failureDetail(error),context:context(rest.context)};
   // The same failure again (same module, code, stage and message) is counted on the one already kept, not added: issue 627's
   // camera failed every 3 s and pushed the first failure (the cause) out of the twelve.
   const last=failures[failures.length-1];
-  if(last&&last.module===entry.module&&last.code===entry.code&&last.stage===entry.stage&&(last.error?.message||'')===(entry.error?.message||'')){last.repeats=(last.repeats||1)+1;last.lastAt=entry.at;persist();return last;}
+  if(last&&last.module===entry.module&&last.code===entry.code&&last.stage===entry.stage&&(last.error?.message||'')===(entry.error?.message||'')){last.repeats=(last.repeats||1)+1;last.lastAt=entry.at;if(each)last.recent=[...(last.recent||[]),{at:entry.at,...entry.context}].slice(-3);persist();return last;}
   failures=failures.concat(entry).slice(-LIMIT);persist();return entry;
  }
  // A load the page may be killed in the middle of (iOS closes the tab without an error):
@@ -60,7 +61,9 @@ export function setupFailureLog({getStorage=()=>globalThis.localStorage,getSessi
   record('js',event?.type==='unhandledrejection'?'UNHANDLED_REJECTION':'JS_ERROR',{error:value instanceof Error?value:{name:value?.name||'Error',message:String(value?.message||event?.message||value||'no message'),stack:value?.stack,location:event?.filename?`${event.filename}:${event.lineno||0}:${event.colno||0}`:undefined}});
  }
  if(win){win.addEventListener('error',onError);win.addEventListener('unhandledrejection',onError);}
- return {record,checkpoint,done,
+ /** Something more is known of a failure just recorded (how long until the picture was back). */
+ function add(module,code,more){const f=failures.findLast(f=>f.module===module&&f.code===code),to=f?.recent?.at(-1)||f?.context;if(!to)return;Object.assign(to,clean(more));persist();}
+ return {record,add,checkpoint,done,
   last(module,code){for(let i=failures.length-1;i>=0;i--)if(failures[i].module===module&&(!code||failures[i].code===code))return failures[i];return null;},
   get diagnostics(){return {schema:1,persistence,limit:LIMIT,failures:failures.map(f=>({...f})),inflight:{...inflight},note:'Full failures (message, stack, stage, context) kept across reloads, newest last. URL queries and tokens are removed; speech and answers are never recorded. INTERRUPTED: the page closed during a load with no error.'};},
   dispose(){if(beating!=null)stop(beating);beating=null;if(win){win.removeEventListener('error',onError);win.removeEventListener('unhandledrejection',onError);}}};

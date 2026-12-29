@@ -1,6 +1,8 @@
 // The English of the devices' own words: the camera, the microphone, the voice, the AI, the network, files and permissions ({ Chinese: English }, devices/language/index.js).
 export default {
   // app.js: starting, and the 3D
+  '現在用的是雲端 AI，手機上的 AI 不載入，記憶體留給 3D。': 'The cloud AI is in use, so the AI on the phone is not loaded and the 3D has the memory.',
+  '現在用的是雲端 AI，手機上的 AI 不載入。使用者在選單改選「手機上的 AI」才會打開。': 'The cloud AI is in use, so the AI on the phone is not loaded. It opens only when the person picks “AI on this device” in the menu.',
   'AI 只在練瑜伽時開，省下記憶體給 3D；基本指令仍可使用。': 'The AI is on only during yoga, to leave memory for the 3D. The basic commands still work.',
   '尚未就緒': 'Not ready yet',
   '3D 畫面已暫停': '3D paused',

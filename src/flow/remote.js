@@ -9,7 +9,7 @@ import { createRemoteThings } from './remote-things.js?v=0.20.140';
 import { COURSE, COURSES, ALL_LESSONS, COURSE_DURATION, LESSONS, courseFrame, courseOf, courseURL } from '../coach/lesson/course.js?v=0.20.140';
 import { el } from '../devices/display/dom.js?v=0.20.140';
 import { ofDevice, ofWeb, onComputer } from '../devices/platform/index.js?v=0.20.140';
-import { setupRemoteSwitch, giveAnswer, takeLater, remoteNative, LEFT_ON, SHUT } from '../devices/platform/remote-switch.js?v=0.20.140';
+import { setupRemoteSwitch, giveAnswer, takeLater, remoteNative, LEFT_ON, SHUT, cloudChosen, keepCloudChosen } from '../devices/platform/remote-switch.js?v=0.20.140';
 import { CALL_NO } from '../devices/platform/sound-session.js?v=0.20.140';
 import { setupCloudSwitch } from '../devices/platform/cloud-switch.js?v=0.20.140';
 import { createWebLine } from '../devices/net/web-line.js?v=0.20.140';
@@ -61,10 +61,13 @@ export const onHerWay = s => Boolean(s && (s.going || s.ride || s.waiting || (s.
 /** An AI has come: how to stop her, and what it can have, said and shown once (issues 2650, 2774). */
 export const HOW_TO_STOP = '外部 AI 連上了，相機和麥克風先關掉了。要停請按「暫停」；要打開，按相機或麥克風，再按同意。', ARRIVED = '外部 AI 連上了。要停請按「暫停」。'; // the second: the person has agreed to one already
 
+/** Said where the phone's own AI is shown, and to an AI that asks for it (docs/REMOTE.md 「兩個 AI」). */
+export const CLOUD_HAS_IT = '現在用的是雲端 AI，手機上的 AI 不載入，記憶體留給 3D。', NOT_WITH_CLOUD = '現在用的是雲端 AI，手機上的 AI 不載入。使用者在選單改選「手機上的 AI」才會打開。';
+
 /** state: the playback; levels(), playMode(), voice(): read when asked (they load late); draw() → the stage's canvas just drawn, or null. */
 const COACH_SOUND = { ready: '教練的聲音可以出來。', off: '教練的聲音是使用者自己關的，要他說好再打開。', off_by_ai: '教練的聲音是你用 set_sound 關的，可以再打開。', needs_tap: '教練的聲音要請使用者點一下畫面才出得來。' };
 const MUSIC_SOUND = { playing: '音樂重新開始播了。', waiting: '教練還在說話，說完音樂就會接著播。', none: '現在這裡沒有要放的音樂，表演和跳舞時才有。', off: '音樂是使用者自己關的，要他說好再打開。', off_by_ai: '音樂是你用 set_sound 關的，可以再打開。', call: '別的 App 正在通話，手機還不讓音樂出來；通話結束後會自己接著播。', needs_tap: '音樂還沒起來，請使用者點一下畫面。' };
-export function setupRemote({ document, window, web = false /* the web page: WebMCP and the host's line, not an app's server (issue 2784) */, version, state, dispatch, lessonPanel, menu, person = createAskPerson({ document }) /* the card the person answers on, the same one the camera's and the microphone's buttons use */, report = null /* flow/report-panel.js: { fill(note), written } */, mine = {} /* the person's own { pets, outfits, buildings } */, levels, playMode, carCameras = () => null /* coach/roam/car-cameras.js */, voice, stage = () => null /* { scene, camera, eyes: hers in the world } */, figure = null /* { draft, read(), draw() }: her joints (coach/lesson/adjust.js createPoseDraft, coach/watch/skeleton-now.js) */, kittens = () => null /* coach/roam/kitten-look.js */, performance: measured = null /* { now(), mark(action) } */, look = null /* the camera on her: { hold(what), reset(), now(), kitten() } */, draw, coachName = () => null, onRuntime = () => {}, pose = () => null /* the pose panel */, media = () => null /* flow/default-media.js */, sensors = () => null /* human and coach, as the app's own AI has them */, effort = () => '', call = () => false /* another app has a call (devices/platform/sound-session.js) */, sound = null /* { heard(part), turn(part, on) } (devices/sound-out) */, quietAI = () => {} /* the app's own AI is not wanted now */, onOpen = () => {} /* an AI may come in now, or not any more */, device = () => ({}) }) {
+export function setupRemote({ document, window, web = false /* the web page: WebMCP and the host's line, not an app's server (issue 2784) */, version, state, dispatch, lessonPanel, menu, person = createAskPerson({ document }) /* the card the person answers on, the same one the camera's and the microphone's buttons use */, report = null /* flow/report-panel.js: { fill(note), written } */, mine = {} /* the person's own { pets, outfits, buildings } */, levels, playMode, carCameras = () => null /* coach/roam/car-cameras.js */, voice, stage = () => null /* { scene, camera, eyes: hers in the world } */, figure = null /* { draft, read(), draw() }: her joints (coach/lesson/adjust.js createPoseDraft, coach/watch/skeleton-now.js) */, kittens = () => null /* coach/roam/kitten-look.js */, performance: measured = null /* { now(), mark(action) } */, look = null /* the camera on her: { hold(what), reset(), now(), kitten() } */, draw, coachName = () => null, onRuntime = () => {}, pose = () => null /* the pose panel */, media = () => null /* flow/default-media.js */, sensors = () => null /* human and coach, as the app's own AI has them */, effort = () => '', call = () => false /* another app has a call (devices/platform/sound-session.js) */, sound = null /* { heard(part), turn(part, on) } (devices/sound-out) */, quietAI = () => {} /* the app's own AI is not wanted now */, usesCloud = () => {} /* the AI in the cloud is the one chosen */, onOpen = () => {} /* an AI may come in now, or not any more */, device = () => ({}) }) {
   const inTown = () => Boolean(playMode()?.active()) && !levels()?.inLevel(), inHall = () => !playMode()?.active() && !levels()?.inLevel() && !levels()?.tourRunning;
   const phase = () => levels()?.state.phase ?? 'map', inLesson = () => state.ready && (levels()?.inLevel() ? phase() === 'lesson' : !inTown());
   const press = id => el(document, id)?.click();
@@ -94,6 +97,8 @@ export function setupRemote({ document, window, web = false /* the web page: Web
   const letGo = () => { shutHere = false; try { visit()?.removeItem(SHUT); } catch { /* storage off */ } media()?.letGo(); };
   const before = async () => { shutBoth(); for (let i = 0; i < 30 && media()?.shut === false; i++) await new Promise(done => window.setTimeout(done, 100)); return media()?.shut !== false; };
   const arrives = () => { try { visit()?.setItem(HERE, String(asked)); } catch { /* storage off */ } if (here) return; newlyOpened(); here = true; if (!wasShut()) shutBoth(); telling = pose()?.mediaStatus?.open || media()?.wish ? ARRIVED : HOW_TO_STOP; told = Date.now() + TOLD; takes(''); voice()?.notice?.(telling); };
+  // The AI in the cloud is chosen: the phone's own is not loaded, and lets go of what it has; another choice, and it comes back where there is yoga.
+  let theCloud = null; const cloudAI = on => { if (on === theCloud) return; const was = theCloud ?? cloudChosen(window); theCloud = on; keepCloudChosen(on, window); usesCloud(on); if (on) voice()?.stopAI?.(CLOUD_HAS_IT); else if (was) voice()?.startAI?.(); };
   const things = createRemoteThings({ ...mine, ask: person, changed: () => levels()?.redraw?.() });
   const giveBack = () => { here = false; did = -Infinity; person.drop(); try { visit()?.removeItem(HERE); } catch { /* storage off */ } return borrowed.giveBack(is); };
   // The two numbers at the top left, by their names (issue 2539: an AI that saw only 「平均 50%」 took it for them).
@@ -153,7 +158,7 @@ return please('麥克風', 'microphone_on');
       if (!coach) coach = v?.mediaStatus?.needsGesture ? 'needs_tap' : 'ready';
       return { ok: true, data: { coach, music }, text: `${COACH_SOUND[coach]}${MUSIC_SOUND[music]}${coach === 'ready' && ['playing', 'none'].includes(music) ? '還是聽不到的話，請他看手機的音量和靜音開關。' : ''}` };
     },
-    localAI: on => { borrowed.turn('app-ai', is('app-ai'), on); return { ok: true, text: on ? 'App 自己的 AI 會打開（上課時）。' : 'App 自己的 AI 關了，連線結束會還原。' }; },
+    localAI: on => { if (on && theCloud) return { ok: false, error: NOT_WITH_CLOUD }; borrowed.turn('app-ai', is('app-ai'), on); return { ok: true, text: on ? 'App 自己的 AI 會打開（上課時）。' : 'App 自己的 AI 關了，連線結束會還原。' }; },
     cameraOff: () => { media()?.setCamera(false); return { ok: true, text: '相機關了。要再打開用 ask_camera_on，使用者按了才開。' }; },
     askCamera: () => (pose()?.mediaStatus?.open ? { ok: true, text: '相機已經開著。' } : please('相機', 'camera_on')),
     things, asked: () => person.now,
@@ -212,12 +217,12 @@ return please('麥克風', 'microphone_on');
   const wifiState = on => { opened('wifi', on); shown(); };
   const control = web ? setupWebMcpSwitch({ document, win: window, tools: commands.list, call: callOne, consent: asks(() => cloud), before, onRuntime, onState: wifiState }) : setupRemoteSwitch({ document, consent: asks(() => cloud), before, onRuntime, onState: wifiState });
   const cloud = setupCloudSwitch({ document, win: window, before, onRuntime, consent: asks(() => control), onState: on => opened('cloud', on), ...(web ? { ask: line.ask, begin: 'cloud-now', heard: f => { lineSays = f; } } : {}) });
-  const mode = setupAIMode({ document, wifi: control, cloud, onRuntime, web });
+  const mode = setupAIMode({ document, wifi: control, cloud, onRuntime, web, picked: () => shown() });
   const choose = () => { const card = el(document, 'ai-mode'); el(document, 'practice-settings').open = true; for (let at = card?.closest('details'); at; at = at.parentElement?.closest('details')) at.open = true; card?.scrollIntoView?.({ block: 'start' }); }; const icon = setupAIButton({ document, wifi: control, cloud, ...(web ? { choose } : {}), here: () => here && Date.now() - asked < CONNECTED, onRuntime, opened: () => { if (web) voice()?.notice?.('外部 AI 可以連進來了。'); else if (control?.on) voice()?.notice?.('外部 AI 可以連進來了。位置和 key 在右上角的選單裡。'); } });
-  shown = () => { mode?.show(); icon?.show(); }; cloud?.watch(shown); window.setInterval(() => icon?.show(), LOOK);
+  shown = () => { mode?.show(); icon?.show(); if (open.cloud !== null || mode?.mode === 'cloud') cloudAI(mode?.mode === 'cloud'); }; cloud?.watch(shown); window.setInterval(() => icon?.show(), LOOK);
   // The mode 「我的 LLM」 is gone (issue 2477). It used the host's line and kept the outside AI out: a phone that had it chosen does not find that AI let in instead.
   try { if (cloud && window.localStorage?.getItem(OLD_MODE) === 'on') void cloud.look().then(() => cloud.turn(false)).then(() => window.localStorage.removeItem(OLD_MODE)); } catch { /* storage off */ }
-  if (!control) open.wifi = false; if (!cloud) open.cloud = false;
+  if (!control) open.wifi = false; if (!cloud) open.cloud = false; shown();
   el(document, 'practice-settings')?.addEventListener('toggle', () => { if (menu.open) { void control?.look(); if (!web || mode?.mode === 'cloud') void cloud?.look(); /* the host is asked only by who looks at that choice */ } }); // another Wi-Fi since: the address as it is now
   return { http, commands, control, cloud, said: diary.said, /** The AI has her do things: nobody touches the phone, and a phone that locks ends the line (issue 2651). */ acting: () => Date.now() - did < STAYS };
 }

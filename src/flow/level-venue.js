@@ -8,7 +8,7 @@ const untilOnline = ms => new Promise(done => { const w = globalThis.window, go 
 
 /**
  * prefetch: the level's files (level-prefetch.js). mark(name): a step reached, for the door's timing.
- * take(level, { warm }) → Promise<{ venue, show }>; entering: the job at the door now (which code has arrived).
+ * take(level, { warm, room }) → Promise<{ venue, show }>; room: a promise, the graphics card has room for it (what it does not need beside it is let go); entering: the job at the door now (which code has arrived).
  */
 export function createVenueLoader({ people, pause = untilOnline, scene, camera, renderer = null, picture = null, quality = () => 'normal', prefetch, mark = () => {}, code = { load: (name, fn) => fn() } /* devices/code: why a load failed */ }) {
   let prepared = null, entering = null;
@@ -27,6 +27,7 @@ export function createVenueLoader({ people, pause = untilOnline, scene, camera, 
     job.promise = Promise.all([code.load(`venue:${here.venue}`, () => VENUES[here.venue]()).then(m => { job.code.venue = true; mark('venue-code'); return m; }), here.show ? code.load(`show:${here.show}`, () => SHOWS[here.show]()).then(m => { job.code.show = true; mark('show-code'); return m; }) : null])
       .then(async ([venueModule, showModule]) => {
         const came = await files; if (came?.failed) throw Object.assign(new Error(`files: ${came.failed.message || came.failed}`, { cause: came.failed }), { why: 'download' }); mark('files');
+        await job.room;
         const venue = await venueModule.default.build({ THREE, renderer, quality: quality(), people });
         // A frame between building and warming: two short pauses in the walk, not one long one.
         await new Promise(done => requestAnimationFrame(() => done()));
@@ -80,13 +81,13 @@ export function createVenueLoader({ people, pause = untilOnline, scene, camera, 
    * 「網路來不及下載的關卡會進不去」). slow(n): the n-th time it did not come. What came is kept (devices/net).
    */
   const NETWORK = ['download', 'server-down'];
-  async function arrive(here, { warm = false, still = () => true, slow = () => {} } = {}) {
+  async function arrive(here, { warm = false, room = null, still = () => true, slow = () => {} } = {}) {
     for (let n = 1; ; n++) {
-      try { return await take(here, { warm }); }
+      try { return await take(here, { warm, room }); }
       catch (error) { if (!NETWORK.includes(error?.why) || !still()) throw error; slow(n); await pause(Math.min(2000 * n, 10000)); if (!still()) throw error; }
     }
   }
-  function take(here, { warm = false } = {}) { const job = prepare(here); job.warm = warm; prepared = null; job.taken = true; return job.promise; }
+  function take(here, { warm = false, room = null } = {}) { const job = prepare(here); job.warm = warm; job.room = room; prepared = null; job.taken = true; return job.promise; }
   return {
     arrive, take,
     get entering() { return entering; },

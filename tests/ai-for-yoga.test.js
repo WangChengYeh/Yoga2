@@ -68,7 +68,7 @@ test('issue 2199: the app\'s own way from a level\'s show into its lesson does n
   const change = app.match(/\n\s*onChange: (on => \{.*playModeChanged.*\}) \}\);\n/)[1], still = app.match(/createYogaAI\(\{still:(\(\)=>.*?>=HOLD_LEFT\))/)[1];
   let now = 0, timer = null, state = { time: 40, playing: false }, inLevel = false; const seen = [];
   const scope = { HOLD_LEFT, createYogaAI, levels: { inLevel: () => inLevel, playModeChanged: on => { if (inLevel && !on && !driving) inLevel = false; return !driving; } }, autoFraming: null,
-    useCourse() {}, renderCourse() {}, setView() {}, holdLeft: t => (t >= 7 ? 5 : 0), courseFrame: t => t, get state() { return state; },
+    useCourse() {}, renderCourse() {}, setView() {}, memoryPhases: { at() {} }, holdLeft: t => (t >= 7 ? 5 : 0), courseFrame: t => t, get state() { return state; },
     dispatch: a => { state = a.type === 'pause' ? { ...state, playing: false } : a.type === 'seek' ? { time: a.time, playing: false } : { time: 0, playing: true }; },
     onChange: on => seen.push([on, now]), later: (fn, ms) => (timer = { fn, at: now + ms }), clear: () => { timer = null; } };
   let driving = false;

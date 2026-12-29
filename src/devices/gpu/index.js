@@ -7,6 +7,9 @@
 //   scheduler.js, budget.js, policy.js   who goes first, and how much of the card each may use
 //   drawn.js       the pictures the program draws itself, put back after the system took the 3D away
 //   ledger         who has asked for how much, against what this device can give (reserve / release)
+//   rest.js, owners.js   what is not needed now is let go; whose is what on the card
+export { rest } from './rest.js?v=0.20.140';
+export { createOwners, ownersLine } from './owners.js?v=0.20.140';
 export { createDrawnPictures } from './drawn.js?v=0.20.140';
 export { TEXTURE_LIMITS, textureLimit, texturesMax, fittedSize, textureBytes, fitModelTextures, groupTextureBytes } from './textures.js?v=0.20.140';
 

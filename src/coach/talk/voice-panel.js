@@ -218,7 +218,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
           if(!ai.ready||typeof ai.command!=='function'){
             // Until the AI is ready (or while it recovers), the fixed phrases still work.
             const ruled=runRules(text);if(ruled.done){ruleShown(text,ruled);return ruled.reply;}
-            startAI();return ruled.intent&&ruled.intent!=='unknown'?ruled.reply:hereSays()||'AI 還在準備，好了就可以用說的操作。'; // the rules' own answer (「怎麼呼吸」); in the town, a show or a room no AI is coming (flow/ai-for-yoga.js): what can be said there
+            startAI();return ruled.intent&&ruled.intent!=='unknown'?ruled.reply:hereSays()||(aiWanted()?'AI 還在準備，好了就可以用說的操作。':'我在這裡。可以說「開始」「暫停」，或「去健身房」到別的地方，也可以問我動作要領；完整對話暫時還沒準備好。' /* an AI outside is chosen: this one is not coming */); // the rules' own answer (「怎麼呼吸」); in the town, a show or a room no AI is coming (flow/ai-for-yoga.js): what can be said there
           }
           // A device where the AI answers slower than the reply limit (Pixel 4: 25–38 s) hears the fixed phrases
           // first, at once; the AI then takes only the sentences they do not know.

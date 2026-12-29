@@ -127,7 +127,7 @@ export function dressTwin(THREE, model, { top = 0x2e8bd8, legs = 0x1f3f8f, hair 
     m.customProgramCacheKey = () => `twin-cloth7-${head}-${strands}-${top}-${legs}-${hair}-${skin.join(',')}`;
     // A copy of Luna is shaded as she is (coach-look.js), on top of the recolouring.
     if (m.userData.coachLook) { m.userData.coachLook = false; applyCoachLook(m, m.userData.coachLookUsed); }
-    o.geometry = g; o.material = m; made.push(g, m);
+    o.geometry = g; o.material = m; made.push(g, m, o.skeleton); // and what its bones are kept in on the graphics card: 21 small pictures stayed after every visit
   });
-  return () => made.forEach(x => x.dispose());
+  return () => made.forEach(x => x?.dispose());
 }

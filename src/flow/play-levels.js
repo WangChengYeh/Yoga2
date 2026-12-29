@@ -29,7 +29,7 @@ import { createTour } from './tour.js?v=0.20.140';
 import { createWardrobe } from './wardrobe.js?v=0.20.140'; import { createCompany } from './company.js?v=0.20.140'; import { createPetShop } from './pet-shop.js?v=0.20.140'; import { createRooms, createClearPicture } from './rooms.js?v=0.20.140';
 import { createLevelGame, sayable } from './level-game.js?v=0.20.140';
 import { named } from '../show-kit/name.js?v=0.20.140';
-import { createOverlook } from './overlook.js?v=0.20.140';
+import { createOverlook } from './overlook.js?v=0.20.140'; import { createLevelRoom } from './level-room.js?v=0.20.140';
 import { createShowSaid, SHOW_PAUSE } from './show-said.js?v=0.20.140'; import { parseLevelPhrase } from '../coach/talk/coach-tools.js?v=0.20.140';
 import { createPhoto } from './photo.js?v=0.20.140';
 import { createLiveGame } from './live-game.js?v=0.20.140';
@@ -70,7 +70,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
   // The rooms (rooms.js): the Cosplay 館 (wardrobe.js), who can be the coach and what they wear; the 建築公司 (company.js), a building of one's own.
   const clearPicture = createClearPicture({ stageCamera, picture, bars: createBars(document), leaping: () => { const { doing, busy } = playMode.state || {}; return doing === 'jump' || Boolean(busy && !doing); } /* or is just about to: asked in the very frame she is told to */ }), wardrobe = createRooms({ kind: () => level()?.kind, say: text => say(text), wardrobe: createWardrobe({ clothes, mine, current: coachName, say: text => say(text), here: () => level()?.kind === 'wardrobe', changed: () => render(), onRuntime, onFailure }), company: createCompany({ mine: buildings, say: text => say(text), here: () => level()?.kind === 'company', changed: () => render(), onRuntime, go: id => { const at = order.find(l => l.id === id); return at ? flow.command({ name: 'go_level', arguments: { number: at.number } }, 'company') : null; } }) , pets: pets && createPetShop({ pets, say: text => say(text), changed: () => render(), onRuntime }) });
   // The door of the building she goes in by (level-door.js).
-  const doorway = createDoor({ camera, controls, stageCamera: stageCamera.as('map') });
+  const room = createLevelRoom({ playMode, picture }), doorway = createDoor({ camera, controls, stageCamera: stageCamera.as('map') });
   const level = () => order.find(l => l.id === state.level) || null;
   // The level after this one (the Cosplay 館 is no level to do).
   const after = here => order.slice(order.indexOf(here) + 1).find(isLesson);
@@ -175,7 +175,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
 
   function leaveVenue() {
     player.stop(); player.until = 0; game.stop(); live.stop(); doorway.cancel(); // left while the door opened: the camera is the town's again
-    if (venue) { scene.remove(venue.group); venue.dispose?.(); ledger?.release('venue'); }
+    if (venue) { scene.remove(venue.group); venue.dispose?.(); ledger?.release('venue'); room.left(); }
     behind.leave(); photo.leave(); overlook.leave(); venue = null; show = null;
   }
 
@@ -227,11 +227,11 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       // From the map: the building's door opens while the venue loads, builds and warms up
       // (the screen shows the town and the door the whole time); then a short fade.
       const hinge = before.phase === 'map' && playMode.active() ? gates.door(here.id) : null;
-      const ready = loader.arrive(here, { warm: Boolean(hinge), still: () => my === token, slow: n => { if (my !== token) return; slow = n; waiting = true; render(); onRuntime('level', { phase: 'waiting-network', code: here.id }); } });
+      // The camera anew, with nothing of how the person had turned it in the town (issue 847: 「進門時就要重設相機」).
+      if (hinge) playMode.aim?.('street', { now: true });
+      const door = hinge && doorway.open(hinge, standAt(town?.gates.find(g => g.id === here.id)));
+      const ready = loader.arrive(here, { warm: Boolean(hinge), room: room.atDoor(door, here, () => my === token), still: () => my === token, slow: n => { if (my !== token) return; slow = n; waiting = true; render(); onRuntime('level', { phase: 'waiting-network', code: here.id }); } });
       const drop = () => { ready.then(got => got.venue.dispose?.(), () => {}); }; /* she left before it was here: freed when it comes */ if (hinge) {
-        // The camera anew, with nothing of how the person had turned it in the town (issue 847: 「進門時就要重設相機」).
-        playMode.aim?.('street', { now: true });
-        const door = doorway.open(hinge, standAt(town?.gates.find(g => g.id === here.id)));
         const settled = ready.then(() => {}, () => {});
         // The door is open and the files are still coming (a slow phone network): say so, with how
         // many have come and 回地圖, instead of a still picture (the person: 「到这里就卡住了」).
@@ -271,7 +271,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       // The venue's lesson spot (mat) is the world's origin, where the course and the practice camera are.
       const spot = venue.mat || { x: 0, z: 0 }; venue.group.position.set(-spot.x, 0, -spot.z);
       // The coach starts at the venue's centre: play mode again, without the open map.
-      mode(false); mode(true); playMode.setWorld(false); behind.show();
+      room.inside(venue); mode(false); mode(true); behind.show(); // the town goes first (level-room.js)
       // A new place, a new camera (issue 206: 「離開一個場域，相機位置要重設」): close in front of
       // her at the venue's centre, not where the door left it in the town. A show takes it from here;
       // after the show the glide to the mat ends here too.

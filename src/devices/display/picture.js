@@ -1,4 +1,4 @@
-import { Vector4 } from 'three';
+import { Vector4, HalfFloatType } from 'three';
 // 顯示／3D 畫面 (docs/MODULES.md, issue 584): the picture the 3D is drawn on. Drawing a frame, its size and its
 // sharpness, and the part of it a second view is drawn into go through here; `canvas` is the element itself
 // (for touch and for a screenshot). `renderer` is kept for the graphics-card group's bookkeeping only.
@@ -10,6 +10,10 @@ export function createPicture(renderer) {
   // size or the system taking the graphics memory: then it is empty until one is drawn (issue 834).
   let owed = 0;
   const wiped = (frames = 1) => { owed = Math.max(owed, frames); };
+  // What is seen through glass (看房's windows): three.js draws the scene once more into a picture of its own, as large as the screen and four times
+  // over, and keeps it for good: 35 MB on an iPhone 13 Pro Max after one visit. Known by what it is, as three.js shows it to nobody.
+  const glass = new Set(), into = renderer.setRenderTarget;
+  if (into) renderer.setRenderTarget = (target, ...a) => { const t = target?.texture; if (t?.generateMipmaps && t.type === HalfFloatType && target.samples > 0) glass.add(target); return into.call(renderer, target, ...a); };
   // Shaders made in the background, waited for here, not by three.js's compileAsync: a material thrown away while its shader was
   // being made (a level left at once) has no program any more, and three.js read .isReady of nothing every time, in a timer, an
   // error on the page that nothing could catch, and its wait never ended (the full test, 2026-12-20). One gone counts as ready.
@@ -63,6 +67,8 @@ export function createPicture(renderer) {
       const before = renderer.toneMapping, cast = renderer.shadowMap?.autoUpdate; if (toneMapping != null) renderer.toneMapping = toneMapping; if (!shadows) renderer.shadowMap.autoUpdate = false;
       try { renderer.setRenderTarget(target); renderer.render(scene, camera); } finally { renderer.setRenderTarget(null); renderer.toneMapping = before; if (!shadows) renderer.shadowMap.autoUpdate = cast; }
     },
+    /** The place with the glass is left: its picture goes (made again by itself when there is glass). */
+    glassGone() { for (const target of glass) target.dispose(); glass.clear(); },
     /** Something flat over the frame just drawn. */
     drawOver(scene, camera) { const before = renderer.autoClear; renderer.autoClear = false; try { renderer.render(scene, camera); } finally { renderer.autoClear = before; } },
   };

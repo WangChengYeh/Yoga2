@@ -244,6 +244,22 @@ final class SelfTest {
             await snapshot("self-test-round-\(round)"); writeReport()
         }
 
+        // Whether the graphics memory comes back (docs/BUILD-TEST.md 「記憶體有沒有放掉」): --memory alone, or after the rounds. The page's own check, the same on every app.
+        if rounds > 0 || CommandLine.arguments.contains("--memory") {
+            let memory = await undisturbed {
+                let begun = events.front, freeBefore = os_proc_available_memory() / 1_048_576
+                _ = await js("window.__yoga2MemoryCheck = null; window.__yoga2Memory.check().then(r => { window.__yoga2MemoryCheck = r; }, e => { window.__yoga2MemoryCheck = { ok: false, error: String(e) }; }); return true")
+                var result: [String: Any]? = nil, lowest = freeBefore
+                while result == nil && events.front - begun < 3600 {
+                    try? await Task.sleep(nanoseconds: 5_000_000_000)
+                    lowest = min(lowest, os_proc_available_memory() / 1_048_576)
+                    result = await js("return window.__yoga2MemoryCheck") as? [String: Any]
+                }
+                return (result?["ok"] as? Bool ?? false, ["freeMBBefore": freeBefore, "freeMBLowest": lowest, "check": result ?? "no answer in an hour"] as [String: Any])
+            }
+            record("the graphics memory comes back: hall, town, every level twice", memory.ok, memory.detail); writeReport()
+        }
+
         await finish()
     }
 

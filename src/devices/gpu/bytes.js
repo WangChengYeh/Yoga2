@@ -18,10 +18,11 @@ const size = s => ({ w: s?.videoWidth || s?.naturalWidth || s?.displayWidth || s
 export function trackWebGL(gl, { now = () => Date.now(), keep = 6 } = {}) {
   if (!gl || typeof gl.bindTexture !== 'function') return { available: false, snapshot: () => ({ available: false }) };
   const textures = new Map(), buffers = new Map(), renderbuffers = new Map(), bound = { texture: null, buffer: {}, renderbuffer: null };
-  let peak = 0, peakAt = null;
+  const arrays = new WeakMap(); // the page's own array → the buffer it was sent to (owners.js asks by it)
+  let peak = 0, peakAt = null, since = 0, lost = null;
   const sum = m => { let t = 0; for (const v of m.values()) t += v.bytes; return t; };
   const total = () => sum(textures) + sum(buffers) + sum(renderbuffers);
-  const grew = () => { const t = total(); if (t > peak) { peak = t; peakAt = new Date(now()).toISOString(); } };
+  const grew = () => { const t = total(); if (t > since) since = t; if (t > peak) { peak = t; peakAt = new Date(now()).toISOString(); } };
   const wrap = (name, before) => { const f = gl[name]; if (typeof f !== 'function') return; gl[name] = function (...a) { try { before(...a); } catch { /* counting must never break drawing */ } return f.apply(gl, a); }; };
   const texture = () => { const t = bound.texture; if (!t) return null; let e = textures.get(t); if (!e) textures.set(t, e = { kind: 'texture', w: 0, h: 0, levels: new Map(), bytes: 0 }); return e; };
   const level = (e, l, w, h, bytes) => { e.levels.set(l, bytes); if (l === 0) { e.w = w; e.h = h; } e.bytes = [...e.levels.values()].reduce((a, b) => a + b, 0); grew(); };
@@ -43,7 +44,7 @@ export function trackWebGL(gl, { now = () => Date.now(), keep = 6 } = {}) {
   wrap('deleteTexture', t => { textures.delete(t); if (bound.texture === t) bound.texture = null; });
 
   wrap('bindBuffer', (target, b) => { bound.buffer[target] = b; });
-  wrap('bufferData', (target, data) => { const b = bound.buffer[target]; if (b) { buffers.set(b, { kind: 'buffer', bytes: typeof data === 'number' ? data : (data?.byteLength || 0) }); grew(); } });
+  wrap('bufferData', (target, data) => { const b = bound.buffer[target]; if (b) { const e = { kind: 'buffer', bytes: typeof data === 'number' ? data : (data?.byteLength || 0) }; buffers.set(b, e); if (data && typeof data === 'object') arrays.set(data, b); grew(); } });
   wrap('deleteBuffer', b => { buffers.delete(b); });
 
   wrap('bindRenderbuffer', (target, r) => { bound.renderbuffer = r; });
@@ -52,9 +53,20 @@ export function trackWebGL(gl, { now = () => Date.now(), keep = 6 } = {}) {
   wrap('renderbufferStorageMultisample', (target, samples, internal, w, h) => storage(samples, internal, w, h));
   wrap('deleteRenderbuffer', r => { renderbuffers.delete(r); });
 
+  // The system took the 3D's memory: all of it is gone, and nothing says so thing by thing. What there was is kept for the report (flow/memory-trace.js).
+  gl.canvas?.addEventListener?.('webglcontextlost', () => { const by = {}; for (const m of [textures, buffers, renderbuffers]) for (const e of m.values()) by[e.owner || 'other'] = (by[e.owner || 'other'] || 0) + e.bytes; lost = { bytes: total(), peak: since, by, textures: textures.size }; textures.clear(); buffers.clear(); renderbuffers.clear(); since = 0; });
+
   const mb = b => Math.round(b / 1e5) / 10;
   return {
     available: true,
+    /** What is on the card for a texture, a renderbuffer or an array of the page's: its entry ({ bytes, owner }), or null. owner: owners.js writes it. */
+    of: thing => (thing && (textures.get(thing) || renderbuffers.get(thing) || buffers.get(arrays.get(thing)))) || null,
+    get bytes() { return total(); },
+    /** As it was when the system last took it: { bytes, peak (since it was last asked), by owner, textures }, or null. */
+    get lost() { return lost; },
+    get entries() { return [...textures.values(), ...buffers.values(), ...renderbuffers.values()]; },
+    /** The most there was since it was last asked. */
+    takePeak() { const was = since; since = total(); return was; },
     snapshot() {
       const items = [...textures.values(), ...renderbuffers.values()].sort((a, b) => b.bytes - a.bytes).slice(0, keep);
       return {
