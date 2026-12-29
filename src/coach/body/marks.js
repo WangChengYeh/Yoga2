@@ -77,7 +77,7 @@ export function musclesUnder(mesh, names) {
     const face = new THREE.Vector3(), { front: f = 0, back = 0, out: o = 0, in: inner = 0, palm = 0 } = p.face; face.addScaledVector(front, f - back).addScaledVector(out, o - inner);
     if (palm) { const H = J[`${p.side}Hand`], i = J[`${p.side}HandIndex1`], q = J[`${p.side}HandPinky1`]; face.copy(i && q ? i.clone().sub(H).cross(q.clone().sub(H)).multiplyScalar(k) : front).multiplyScalar(palm); }
     face.addScaledVector(way, -face.dot(way)).normalize();
-    return { ...p, index, A, way, long, face, k, bones: new Set(bones.flatMap((b, i) => { const n = names.get(b)?.replace(/Slim$|Half$/, ''); return n && p.on.some((x) => n === p.side + x || n === x) ? [i] : []; })) };
+    return { ...p, index, A, way, long, face, k, bones: new Set(bones.flatMap((b, i) => { const n = names.get(b)?.replace(/Slim$|Half$|Inner$/, ''); return n && p.on.some((x) => n === p.side + x || n === x) ? [i] : []; })) };
   }).filter(Boolean);
   const { position, normal, skinIndex, skinWeight } = mesh.geometry.attributes, index = new Float32Array(position.count * 4), share = new Float32Array(position.count * 4);
   const v = new THREE.Vector3(), x = new THREE.Vector3(), n = new THREE.Vector3(), turn = new THREE.Matrix3().setFromMatrix4(mesh.bindMatrix); let any = false;

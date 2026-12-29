@@ -221,22 +221,28 @@ function roundKnees(model, legs) {
 // The front of the hip has none: there the skin folds, and held round it left a slit beside the shorts in a squat (CREASE: where, by the way
 // out from the joint). In 樹式 the thigh turns out about its own length by as much as it lifts, and the groin does not turn with it: there the
 // half joint takes the lift and TREE_TURNS of its half of the turn (the shorts crumpled and a corner stood out in front).
+// With the legs open to the side (三角式, 戰士二式, issue 2949) the skin on the inside of the thigh, at half of the lift and half of the thigh's turn about
+// its own length, hung as a bag into the gap: 52 mm past a straight line, a real woman 0 to 8. So it has a bone of its own (LeftUpLegInner) that takes
+// the whole lift and none of the turn: 22 mm. INNER: which skin, in metres from the hip joint (toward the middle; up, where it ends under the waistband;
+// down the thigh, and how much of the thigh's own share). LITTLE: a bone's share that may go to make a place for it. OUT_WIDE: when, by the thigh's way out to the side less its way to the front or back, in the
+// pelvis: a squat, a fold and 嬰兒式 stay as they were, and there this bone goes with the half joint.
 // Once per model, at rest, before any pose; the returned function each pose, with how far the foot is up in 樹式.
-const CREASE = [.35, .9], TREE_TURNS = .3;
+const CREASE = [.35, .9], TREE_TURNS = .3, OUT_WIDE = [.3, .7], INNER = { in: [-.03, .03], up: [-.08, .02], down: [.02, .2], thigh: .7 }, LITTLE = .06;
 function halfJoints(model, pairs) {
   model.updateMatrixWorld(true);
   const halves = pairs.map(({ from, to }) => { const half = new THREE.Bone(); half.name = to.name + 'Half'; half.userData.half = { of: to.name, rest: to.quaternion.toArray(), share: .5 }; half.userData.between = [from.name, to.name] /* names, not the bones: three copies userData as JSON when a show makes her double (beach, fighter, wrestle; issue 2090) */; half.position.copy(to.position); half.quaternion.copy(to.quaternion); half.scale.copy(to.scale); to.parent.add(half); half.updateMatrixWorld(true); return { half, from, to, rest: to.quaternion.clone(), at: to.getWorldPosition(new THREE.Vector3()), along: /UpLeg$/.test(to.name) ? to.children.find((c) => c.isBone && c !== half).position.clone().normalize() : null }; }), rebuilt = new Map(), v = new THREE.Vector3();
+  for (const h of halves) if (h.along) { const { half, to } = h; h.inner = new THREE.Bone(); h.inner.name = to.name + 'Inner'; h.inner.position.copy(half.position); h.inner.quaternion.copy(half.quaternion); h.inner.scale.copy(half.scale); h.inner.userData.half = { ...half.userData.half }; to.parent.add(h.inner); h.inner.updateMatrixWorld(true); }
   model.traverse((mesh) => {
     if (!mesh.isSkinnedMesh || mesh.geometry.userData.halfJoints) return;
     let skeleton = rebuilt.get(mesh.skeleton);
     if (!skeleton) {
       const bones = [...mesh.skeleton.bones], inverses = mesh.skeleton.boneInverses.map((m) => m.clone());
-      for (const h of halves) { const at = bones.indexOf(h.to); if (at < 0) continue; bones.push(h.half); inverses.push(inverses[at].clone()); }
+      for (const h of halves) { const at = bones.indexOf(h.to); if (at < 0) continue; for (const b of [h.half, h.inner]) if (b) { bones.push(b); inverses.push(inverses[at].clone()); } }
       skeleton = new THREE.Skeleton(bones, inverses); rebuilt.set(mesh.skeleton, skeleton);
     }
     mesh.bind(skeleton, mesh.bindMatrix);
     const { skinIndex, skinWeight } = mesh.geometry.attributes;
-    const at = new Map(halves.map((h) => [skeleton.bones.indexOf(h.to), { from: skeleton.bones.indexOf(h.from), mid: skeleton.bones.indexOf(h.half), at: h.along ? h.at : null }]).filter(([to, h]) => to >= 0 && h.from >= 0));
+    const at = new Map(halves.map((h) => [skeleton.bones.indexOf(h.to), { from: skeleton.bones.indexOf(h.from), mid: skeleton.bones.indexOf(h.half), inner: skeleton.bones.indexOf(h.inner), at: h.along ? h.at : null }]).filter(([to, h]) => to >= 0 && h.from >= 0));
     for (let i = 0; i < skinIndex.count; i++) for (let b = 0; b < 4; b++) {
       const h = at.get(skinIndex.getComponent(i, b)), wb = h ? skinWeight.getComponent(i, b) : 0; if (!wb) continue;
       for (let a = 0; a < 4; a++) {
@@ -249,6 +255,19 @@ function halfJoints(model, pairs) {
         if (part) { skinWeight.setComponent(i, a, wa - min * share + lost / 2); skinWeight.setComponent(i, b, wb - min * share + lost / 2); skinIndex.setComponent(i, free, h.mid); skinWeight.setComponent(i, free, 2 * min * share); break; }
         const least = wa < wb ? a : b, most = wa < wb ? b : a; skinWeight.setComponent(i, most, Math.abs(wa - wb)); skinIndex.setComponent(i, least, h.mid); skinWeight.setComponent(i, least, 2 * min); break;
       }
+    }
+    // Then the inside of each thigh: that much of the half joint's share, and of the thigh's own, to the inner bone.
+    for (const [to, h] of at) if (h.at) for (let i = 0; i < skinIndex.count; i++) for (let a = 0; a < 4; a++) {
+      const j = skinIndex.getComponent(i, a), w = skinWeight.getComponent(i, a); if (!w || (j !== h.mid && j !== to)) continue;
+      mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld).sub(h.at);
+      const k = THREE.MathUtils.smoothstep(-v.x * Math.sign(h.at.x), ...INNER.in) * (1 - THREE.MathUtils.smoothstep(v.y, ...INNER.up)) * (j === to ? INNER.thigh * (1 - THREE.MathUtils.smoothstep(-v.y, ...INNER.down)) : 1); if (k < .02) continue;
+      let place = [0, 1, 2, 3].find((c) => c !== a && skinIndex.getComponent(i, c) === h.inner), rest = w;
+      if (place === undefined) { // the place of the bone with the least, its little share to this one; with four that count, all or nothing
+        place = [0, 1, 2, 3].filter((c) => c !== a).sort((x, y) => skinWeight.getComponent(i, x) - skinWeight.getComponent(i, y))[0];
+        if (skinWeight.getComponent(i, place) > LITTLE) { if (j === h.mid && k > .5) skinIndex.setComponent(i, a, h.inner); continue; }
+        rest += skinWeight.getComponent(i, place); skinIndex.setComponent(i, place, h.inner); skinWeight.setComponent(i, place, 0);
+      }
+      skinWeight.setComponent(i, place, skinWeight.getComponent(i, place) + rest * k); skinWeight.setComponent(i, a, rest * (1 - k));
     }
     skinIndex.needsUpdate = skinWeight.needsUpdate = true; mesh.geometry.userData.halfJoints = true;
   });
@@ -264,7 +283,11 @@ function halfJoints(model, pairs) {
       swing.copy(h.rest).invert().multiply(h.to.quaternion); const d = h.along.dot(swing); shorter(twist.set(h.along.x * d, h.along.y * d, h.along.z * d, swing.w).normalize()); shorter(swing.multiply(back.copy(twist).invert()));
       h.half.quaternion.copy(h.rest).multiply(swing.slerp(none, .5)).multiply(twist.slerp(none, 1 - .5 * THREE.MathUtils.lerp(1, TREE_TURNS, tree)));
     } else h.half.quaternion.copy(h.rest).slerp(h.to.quaternion, .5);
-    h.half.position.copy(h.to.position); h.half.updateMatrixWorld(true); } };
+    h.half.position.copy(h.to.position); h.half.updateMatrixWorld(true);
+    if (!h.inner) continue;
+    h.inner.quaternion.copy(h.half.quaternion); const way = v.copy(h.along).applyQuaternion(h.to.quaternion), out = tree ? 0 : THREE.MathUtils.smoothstep(Math.abs(way.x) - Math.abs(way.z), ...OUT_WIDE);
+    if (out) { swing.copy(h.rest).invert().multiply(h.to.quaternion); const d = h.along.dot(swing); shorter(twist.set(h.along.x * d, h.along.y * d, h.along.z * d, swing.w).normalize()); shorter(swing.multiply(back.copy(twist).invert())); h.inner.quaternion.slerp(back.copy(h.rest).multiply(swing), out); }
+    h.inner.position.copy(h.to.position); h.inner.updateMatrixWorld(true); } };
 }
 
 /** A stance wider than this (across, over the legs' height) at rest is straightened. */

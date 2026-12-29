@@ -16,7 +16,7 @@ export const BENDS = Object.freeze([
   { id: 'elbow-corner', part: '手肘', what: '彎著（60 到 110 度），輪廓最尖的地方：8 毫米之內轉幾度', unit: '度', mean: 36, hi: 40, real: [36], photo: 'elbow-side-1', listed: '真人照片只有 1 張', from: '1 張側面照' },
 ]);
 export const BENT_WAITING = Object.freeze({
-  'hip-corner': { right: 34.5, left: 34.5, fix: '#2949' }, 'crotch-lump': { right: 52.5, left: 52, fix: '#2949' },
+  'hip-corner': { right: 31, left: 31, fix: '#2949' }, 'crotch-lump': { right: 22.5, left: 20, fix: '#2949' },
 });
 
 const SIDES = [['right', 'Right'], ['left', 'Left']], plain = (b) => b.name.replace(/^mixamorig:?/, ''), DEG = 180 / Math.PI;
