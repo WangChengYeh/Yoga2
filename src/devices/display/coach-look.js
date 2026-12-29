@@ -98,11 +98,16 @@ const sameImage = (a, b) => Boolean(a && b && (a === b || (a.source && a.source 
 export const isLitSplit = m => Boolean(m?.map && m.color && isGreyFactor(m.color) && sameImage(m.emissiveMap, m.map) && m.emissive
   && Math.abs(m.color.r + m.emissive.r - 1) < .02);
 
+/** Texels of the own colour round every island of the Body texture (about 15 in Luna's), less than half of it for what the filter takes from beside. */
+export const ATLAS_MARGIN = 6;
+
 /** Shades a material (once) as Workbench Studio; composes with a shader hook already on it (the show twins'). */
 export function applyCoachLook(material, look = STUDIO_LOOK) {
   if (!material || material.userData.coachLook) return material;
   // Keep slanted head UV islands distinct when viewed from across the room.
   if (look.baked && material.name === 'Head' && material.map) material.map.anisotropy = Math.max(material.map.anisotropy || 1, 12);
+  // Her body too: a thigh seen aslant had a ragged hem and light dots by the crotch (issue 2949).
+  if (look.baked && material.name === 'Body' && material.map) material.map.anisotropy = Math.max(material.map.anisotropy || 1, 8);
   material.userData.coachLook = true; material.userData.coachLookUsed = look;
   material.normalMap = null; material.roughnessMap = null;   // Workbench uses neither
   material.fog = false;   // the same in every scene (issue 454): 夜市's fog starts 4.2 m away and darkened her
@@ -124,6 +129,13 @@ export function applyCoachLook(material, look = STUDIO_LOOK) {
           shader[key] = shader[key].replace('#include <' + chunk + '>', ShaderChunk[chunk].replace('varying vec2 vMapUv;', 'centroid varying vec2 vMapUv;'));
         }
       }
+      // A thin triangle folded at the crotch or an armpit asks for a copy of the texture so small that the skin painted beside the
+      // shorts is in it: light dots on them (樹式, issue 2949). Never smaller than the islands' own margin of ATLAS_MARGIN texels.
+      if (material.map && material.name === 'Body') shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `#ifdef USE_MAP
+        vec2 dx = dFdx(vMapUv), dy = dFdy(vMapUv), texels = vec2(textureSize(map, 0));
+        float most = max(length(dx * texels), length(dy * texels)), keep = min(1.0, ${ATLAS_MARGIN.toFixed(1)} / max(most, 1e-6));
+        diffuseColor *= textureGrad(map, vMapUv, dx * keep, dy * keep);
+      #endif`);
       // The texture's own colours, a gentle shade, and no tone mapping (the scene's would darken it again).
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <opaque_fragment>', `{
@@ -148,7 +160,7 @@ export function applyCoachLook(material, look = STUDIO_LOOK) {
         gl_FragColor.rgb = AgXToneMapping(gl_FragColor.rgb / max(toneMappingExposure, 1e-3));
       #endif`);
   };
-  const program = look.portrait === SOFT_LOOK.portrait ? SOFT_LOOK.portrait : look.baked ? 'baked-2' : 'studio-1';
+  const program = (look.portrait === SOFT_LOOK.portrait ? SOFT_LOOK.portrait : look.baked ? 'baked-2' : 'studio-1') + (look.baked && material.name === 'Body' ? '-body' : '');
   material.customProgramCacheKey = () => `${key ? key.call(material) : ''}|coach-${program}`;
   material.needsUpdate = true;
   return material;

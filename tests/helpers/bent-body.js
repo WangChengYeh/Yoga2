@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import * as THREE from 'three';
 import { prepareStandingCoach } from '../../src/coach/lesson/rig.js';
 import { ALL_LESSONS, coachMotionAt } from '../../src/coach/lesson/course.js';
-import { drop, sides, thinnest } from './leg-sides.js';
+import { drop, hump, sides, thinnest } from './leg-sides.js';
 import { PHOTOS } from './real-photos.js';
 
 // mean, and the most that is let through, as she stands in the App (1.72 m with her bun). real: what each photograph measured.
@@ -16,6 +16,7 @@ export const BENDS = Object.freeze([
   { id: 'hip-corner', part: '臀部', what: '髖彎著（60 度以上），從側面看輪廓最尖的地方：8 毫米之內轉幾度', unit: '度', mean: 11, hi: 20, real: [17, 10, 9, 7], one: true, photo: 'down-dog-side-1', from: '4 張側面照（嬰兒式、站姿前彎、深蹲、下犬式）；最大的 17 再加 3 度判讀誤差' },
   { id: 'crotch-lump', part: '大腿根', what: '兩腿往旁邊打開，從正面看大腿內側比胯下最高點到膝蓋內側的直線凸出多少', unit: '毫米', mean: 3, hi: 12, real: [8, 3, 2, 0], photo: 'triangle-front-1', from: '2 張正面照、4 條腿（三角式、戰士二式）；最大的 8 再加 4 毫米判讀誤差' },
   { id: 'hip-dent', part: '大腿根外側', what: '從正面看，大腿外側在髖旁邊最細的地方，比大腿中段細幾成', unit: '%', mean: 5, hi: 20, real: [15, 8, 3, 0, 0], photo: 'warrior-2-front-1', from: '3 張正面照、5 條腿（三角式、戰士二式、樹式）；最大的 15 再加 5 判讀誤差' },
+  { id: 'hip-hump', part: '大腿根外側', what: '從正面看，髖的外側往大腿，每 63 毫米最多縮進去多少（鼓一塊再凹下去）', unit: '毫米', mean: 13, hi: 32, real: [26, 13, 13, 10, 4], photo: 'warrior-2-front-1', from: '3 張正面照、5 條腿（三角式、戰士二式、樹式）' },
   { id: 'knee-inside', part: '膝蓋內側', what: '腿伸直、從正面看，大腿內側到小腿之間每 63 毫米最多縮進去多少', unit: '毫米', mean: 13, hi: 25, real: [21, 14, 3], photo: 'triangle-front-1', from: '2 張正面照、3 條伸直的腿；最大的 21 再加 4 毫米判讀誤差' },
   { id: 'elbow-corner', part: '手肘', what: '彎著（60 到 110 度），輪廓最尖的地方：8 毫米之內轉幾度', unit: '度', mean: 36, hi: 40, real: [36], photo: 'elbow-side-1', listed: '真人照片只有 1 張', from: '1 張側面照' },
 ]);
@@ -127,7 +128,7 @@ export function legLines(ring, legs) {
   const bends = legs.map(([hip, knee, ankle]) => { const a = Math.atan2(knee[1] - hip[1], knee[0] - hip[0]), b = Math.atan2(ankle[1] - knee[1], ankle[0] - knee[0]); return Math.abs(((a - b) * DEG + 540) % 360 - 180); });
   return legs.map(([hip, knee, ankle], i) => { const thigh = sides(ring, hip, knee, mid), shin = sides(ring, knee, ankle, mid);
     // a foot up on this leg (樹式) hides its inside
-    return { dent: thinnest(thigh.out), inside: bends[i] < 30 && bends[1 - i] < 110 ? drop([...thigh.in.slice(12), ...shin.in.slice(0, 4)]).mm : undefined }; });
+    return { dent: thinnest(thigh.out), hump: hump(thigh.out), inside: bends[i] < 30 && bends[1 - i] < 110 ? drop([...thigh.in.slice(12), ...shin.in.slice(0, 4)]).mm : undefined }; });
 }
 /** The same of any outline (points in millimetres, up is more): the way from knee to knee through the gap, its highest point, and what stands past the straight line down each thigh. */
 export function inThigh(ring, knees) {
@@ -152,7 +153,7 @@ export function bentBody(model, { waiting = {}, bent = true, easeSkin = true } =
   if (bent) for (const { id, t } of holds()) { coach.hold(id, t); for (const [s, S] of SIDES) { const h = hinge(coach, [S + 'UpLeg', S + 'Leg', S + 'Foot', S + 'Toe'], S + 'UpLeg', S + 'Leg', S + 'Foot', [45, 120]); if (h.ring) set('knee-corner', s, corner(h.ring).deg, `${id} ${t} 秒，彎 ${Math.round(h.bend)} 度`);
       const e = hinge(coach, [S + 'Arm', S + 'ForeArm'], S + 'Arm', S + 'ForeArm', S + 'Hand', [60, 110]); if (e.ring) set('elbow-corner', s, corner(e.ring, 60).deg, `${id} ${t} 秒，彎 ${Math.round(e.bend)} 度`); }
     const g = gap(coach); if (g) SIDES.forEach(([s], i) => set('crotch-lump', s, g[i], `${id} ${t} 秒`));
-    const l = thighs(coach); if (l) SIDES.forEach(([s], i) => { if (l[i].dent !== undefined) set('hip-dent', s, l[i].dent, `${id} ${t} 秒`); if (l[i].inside !== undefined) set('knee-inside', s, l[i].inside, `${id} ${t} 秒`); });
+    const l = thighs(coach); if (l) SIDES.forEach(([s], i) => { if (l[i].dent !== undefined) set('hip-dent', s, l[i].dent, `${id} ${t} 秒`); if (l[i].hump !== undefined) set('hip-hump', s, l[i].hump, `${id} ${t} 秒`); if (l[i].inside !== undefined) set('knee-inside', s, l[i].inside, `${id} ${t} 秒`); });
     const h = seat(coach); if (h) for (const [s] of SIDES) set('hip-corner', s, corner(h.ring, 130, h.u).deg, `${id} ${t} 秒，彎 ${Math.round(h.bend)} 度`); }
   return BENDS.map((b) => { const g = got[b.id] || {}, w = waiting[b.id], one = (v, side) => (v === undefined ? 'none' : v <= b.hi ? 'ok' : w && v <= w[side] + 1 ? 'wait' : 'FAIL'), states = [one(g.right, 'right'), one(g.left, 'left')];
     const state = b.listed ? 'list' : ['FAIL', 'wait', 'none', 'ok'].find((q) => states.includes(q)); return { ...b, ...g, state, fix: state === 'wait' ? w.fix : undefined, done: state === 'ok' && !!w }; });

@@ -16,3 +16,5 @@ const WIDE = 130;
 export function thinnest(out) { const top = out.slice(0, 6), half = out.slice(7, 11); return Math.max(...half) > WIDE ? undefined : Math.max(0, 100 * (1 - Math.min(...top) / Math.max(...half))); }
 /** The steepest step inwards of a side, over this many places. */
 export function drop(line, over = 3) { let most = { mm: 0 }; for (let i = over; i < line.length; i++) { const mm = line[i - over] - line[i]; if (mm > most.mm) most = { mm, i }; } return most; }
+/** The steepest step in, mm over 63 mm, down the outer hip and the upper half of the thigh: a hump over a crease. Nothing where the belly or an arm is in front. */
+export const hump = (out) => (Math.max(...out.slice(0, 11)) > WIDE ? undefined : drop(out.slice(0, 10)).mm);

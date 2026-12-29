@@ -7,13 +7,15 @@ import * as THREE from 'three';
 // Bent anywhere between, the targets round it share the work. Nothing is worked out while she moves but the shares.
 const DEG = Math.PI / 180, LIFTS = [60, 90], NONE = 120, WAYS = [45, 90]; // degrees up from hanging; 45 between forward and out, 90 straight out
 // Past level it fades, to nothing at NONE: there the thigh folds onto the belly (嬰兒式), and evened over that fold the seat fell in and stuck out at the sides.
-const ROUNDS = 100, OUTSIDE = 135, CALM = 20, HALF = .5, DIAGONAL = .58; // smoothing rounds: the skin, the skin outside the hip (more, or a hump stayed there), its own height; how much of it counts between forward and out
+const ROUNDS = 100, CALM = 20, HALF = .5, DIAGONAL = .58; // smoothing rounds: the skin, its own height; how much of it counts between forward and out
 /** Where, over the length of the leg, from the joint: full within the first, none past the second. Across the middle both hips' shares make one. */
 const DOWN = [.14, .32], UP = [.06, .25], ACROSS = [-.04, .04];
 /** The skin inside the thigh, which the half joint holds back (the lump): turned with the thigh for this much of it. */
 const INSIDE = [-.035, .035], INSIDE_UP = [-.09, .02], WITH_THIGH = .7;
 /** Its own height is given back a little more than at rest: what the bend takes inside the thigh, outside the hip and at the seat. */
-const FULLER_IN = .2, FULLER_OUT = .22, FULLER_BACK = .3, FULLER_LOW = [-.3, -.2];
+const FULLER_IN = .2, FULLER_OUT = .26, FULLER_BACK = .3, FULLER_LOW = [-.3, -.2];
+/** The outer hip, from this far below the joint to this far above, is filled with the least bent skin there is; and how much rounder, most of it at ROUND[1]. */
+const OVER = [-.32, .15], ROUND = [.022, -.09, .08];
 const step = THREE.MathUtils.smoothstep;
 
 /** The mesh as a net: points at the same place are one. takes: which of the mesh's points take part. */
@@ -42,9 +44,30 @@ function evened(n, at, rounds) {
   }
   return a;
 }
-/** Smoothed ROUNDS and OUTSIDE times: the second goes on from the first. */
-const twice = (n, at) => { const a = evened(n, at, ROUNDS); return [a, evened(n, a, OUTSIDE - ROUNDS)]; };
 const normals = (n, at) => { const o = new Float64Array(at.length); for (let f = 0; f < n.faces.length; f += 3) { const [a, b, c] = [n.faces[f] * 3, n.faces[f + 1] * 3, n.faces[f + 2] * 3], ux = at[b] - at[a], uy = at[b + 1] - at[a + 1], uz = at[b + 2] - at[a + 2], vx = at[c] - at[a], vy = at[c + 1] - at[a + 1], vz = at[c + 2] - at[a + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; for (const k of [a, b, c]) { o[k] += x; o[k + 1] += y; o[k + 2] += z; } } for (let i = 0; i < o.length; i += 3) { const l = Math.hypot(o[i], o[i + 1], o[i + 2]) || 1; o[i] /= l; o[i + 1] /= l; o[i + 2] /= l; } return o; };
+/** The net's edges with the share each has in a point's way of leaning (cotangents of the net at rest: points slide nowhere along the skin), and each point's area. */
+function stiff(n, at) {
+  const w = new Float64Array(n.to.length), area = new Float64Array(n.first.length), add = (i, j, c) => { for (let k = n.from[i]; k < n.from[i + 1]; k++) if (n.to[k] === j) { w[k] += c; return; } };
+  for (let f = 0; f < n.faces.length; f += 3) for (let c = 0; c < 3; c++) {
+    const [a, b, o] = [n.faces[f + c], n.faces[f + (c + 1) % 3], n.faces[f + (c + 2) % 3]], u = [0, 1, 2].map((q) => at[a * 3 + q] - at[o * 3 + q]), v = [0, 1, 2].map((q) => at[b * 3 + q] - at[o * 3 + q]), cr = Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) || 1e-12, cot = Math.max(.02, Math.min(8, (u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / cr)) / 2;
+    add(a, b, cot); add(b, a, cot); area[o] += cr / 6;
+  }
+  return { w, area };
+}
+/** The points in free moved to the smoothest skin there is between the others (least bending), which stay. */
+function faired(n, { w, area }, at, free, rounds = 200) {
+  const size = n.first.length, L = (x, y) => { for (let i = 0; i < size; i++) { let s = 0; if (!n.edge[i]) for (let k = n.from[i]; k < n.from[i + 1]; k++) s += w[k] * (x[n.to[k]] - x[i]); y[i] = s; } return y; };
+  const near = new Uint8Array(size); for (let i = 0; i < size; i++) if (free[i]) { near[i] = 1; for (let k = n.from[i]; k < n.from[i + 1]; k++) near[n.to[k]] = 1; }
+  const t = new Float64Array(size), A = (x, y) => { L(x, t); for (let i = 0; i < size; i++) t[i] = near[i] ? t[i] / Math.max(area[i], 1e-9) : 0; L(t, y); for (let i = 0; i < size; i++) if (!free[i]) y[i] = 0; return y; };
+  const diag = new Float64Array(size); for (let i = 0; i < size; i++) if (free[i]) { let own = 0; for (let k = n.from[i]; k < n.from[i + 1]; k++) { own += w[k]; diag[i] += w[k] ** 2 / Math.max(area[n.to[k]], 1e-9); } diag[i] += own ** 2 / Math.max(area[i], 1e-9); }
+  const out = Float64Array.from(at), x = new Float64Array(size), r = new Float64Array(size), p = new Float64Array(size), q = new Float64Array(size), z = new Float64Array(size), dot = (a, b) => { let s = 0; for (let i = 0; i < size; i++) s += a[i] * b[i]; return s; };
+  for (let c = 0; c < 3; c++) {
+    for (let i = 0; i < size; i++) x[i] = at[i * 3 + c]; A(x, r); for (let i = 0; i < size; i++) { r[i] = -r[i]; z[i] = free[i] ? r[i] / diag[i] : 0; } p.set(z); let rz = dot(r, z); const start = rz;
+    for (let k = 0; k < rounds && rz > start * 1e-10; k++) { A(p, q); const a = rz / dot(p, q); for (let i = 0; i < size; i++) { x[i] += a * p[i]; r[i] -= a * q[i]; z[i] = free[i] ? r[i] / diag[i] : 0; } const n2 = dot(r, z), b = n2 / rz; rz = n2; for (let i = 0; i < size; i++) p[i] = z[i] + b * p[i]; }
+    for (let i = 0; i < size; i++) out[i * 3 + c] = x[i];
+  }
+  return out;
+}
 /** Each point's own three directions on the evened net: along the skin, across, out. */
 function frame(n, at, out, i, m) {
   const k = n.to[n.from[i]] * 3, j = i * 3, N = [out[j], out[j + 1], out[j + 2]], T = [at[k] - at[j], at[k + 1] - at[j + 1], at[k + 2] - at[j + 2]], d = T[0] * N[0] + T[1] * N[1] + T[2] * N[2];
@@ -73,13 +96,15 @@ export function easeHips(model, hips, legs, halfway) {
     for (const l of joints) {
       const height = (i) => (rest[i * 3 + 1] - l.at.y) / long, inward = (i) => -rest[i * 3] * l.sign / long;
       const n = net(mesh, rest, (i) => height(i) < UP[1] + .06 && height(i) > -DOWN[1] - .06 && Math.abs(rest[i * 3] - joints[0].at.x / 2 - joints[1].at.x / 2) < .2 * long * 1.6);
+      const outer = Float64Array.from(n.first, (i) => { const x = -inward(i) - l.at.x * l.sign / long, z = (rest[i * 3 + 2] - l.at.z) / long; return step(x / Math.max(1e-6, Math.hypot(x, z)), .5, .9); });
       const much = Float64Array.from(n.first, (i) => (1 - step(height(i), ...UP)) * (1 - step(-height(i), ...DOWN)) * (1 - step(inward(i), ...ACROSS)));
       const inner = Float64Array.from(n.first, (i) => step(inward(i) + l.at.x * l.sign / long, ...INSIDE) * (1 - step(height(i), ...INSIDE_UP)));
       const fuller = Float64Array.from(n.first, (i) => (FULLER_IN * step(inward(i) + l.at.x * l.sign / long, 0, .06) + FULLER_OUT * step(-inward(i) - l.at.x * l.sign / long, 0, .05) + FULLER_BACK * step((l.at.z - rest[i * 3 + 2]) / long, 0, .05) * (1 - step(inward(i) + l.at.x * l.sign / long, -.02, .05))) * step(height(i), ...FULLER_LOW));
-      const outer = Float64Array.from(n.first, (i) => { const x = -inward(i) - l.at.x * l.sign / long, z = (rest[i * 3 + 2] - l.at.z) / long; return step(x / Math.max(1e-6, Math.hypot(x, z)), .5, .9); });
       const at = Float64Array.from({ length: n.first.length * 3 }, (_, k) => rest[n.first[k / 3 | 0] * 3 + k % 3]), f = new Float64Array(9);
+      const side = Uint8Array.from(n.first, (i, k) => { const x = -inward(i) - l.at.x * l.sign / long, z = (rest[i * 3 + 2] - l.at.z) / long; return !n.edge[k] && x / Math.max(1e-6, Math.hypot(x, z)) > .5 && height(i) > OVER[0] && height(i) < OVER[1] ? 1 : 0; }), bends = stiff(n, at);
       // each point's own height over the evened net, as at rest
-      const own = twice(n, at).map((flat) => { const out = normals(n, flat), over = new Float64Array(at.length); for (let i = 0; i < n.first.length; i++) { frame(n, flat, out, i, f); const d = [0, 1, 2].map((c) => at[i * 3 + c] - flat[i * 3 + c]); for (let r = 0; r < 3; r++) over[i * 3 + r] = f[r * 3] * d[0] + f[r * 3 + 1] * d[1] + f[r * 3 + 2] * d[2]; } return { over, calm: evened(n, over, CALM).filter((_, k) => k % 3 === 2) }; });
+      const flat = evened(n, at, ROUNDS), own = normals(n, flat), over = new Float64Array(at.length); for (let i = 0; i < n.first.length; i++) { frame(n, flat, own, i, f); const d = [0, 1, 2].map((c) => at[i * 3 + c] - flat[i * 3 + c]); for (let r = 0; r < 3; r++) over[i * 3 + r] = f[r * 3] * d[0] + f[r * 3 + 1] * d[1] + f[r * 3 + 2] * d[2]; }
+      const calm = evened(n, over, CALM).filter((_, k) => k % 3 === 2);
       for (const way of WAYS) for (const lift of LIFTS) {
         // the leg hangs: lifted by turning about the level line square to the way it goes (0 forward, 90 out to its own side)
         q.setFromAxisAngle(v.set(-Math.cos(way * DEG), 0, l.sign * Math.sin(way * DEG)), lift * DEG); l.upLeg.parent.getWorldQuaternion(p); l.upLeg.quaternion.copy(l.rest).premultiply(p.clone().invert().multiply(q).multiply(p)); halfway(); model.updateMatrixWorld(true);
@@ -89,11 +114,16 @@ export function easeHips(model, hips, legs, halfway) {
           const a = n.first[i]; bent(a, 0); m.copy(mesh.matrixWorld).multiply(mesh.bindMatrixInverse).multiply(whole).multiply(mesh.bindMatrix); v.fromBufferAttribute(position, a).applyMatrix4(m).toArray(was, i * 3); linear.push(back.setFromMatrix4(m).invert().toArray()); kept.push(linear[i]); bent(a, way / 90 * inner[i]);
           m.copy(mesh.matrixWorld).multiply(mesh.bindMatrixInverse).multiply(whole).multiply(mesh.bindMatrix); v.fromBufferAttribute(position, a).applyMatrix4(m).toArray(now, i * 3);
         }
-        const open = Math.sin(way * DEG) * Math.min(1, lift / 60), sum = new Float64Array(at.length);
-        twice(n, now).forEach((flat, k) => { const { over, calm } = own[k], out = normals(n, flat); for (let i = 0; i < n.first.length; i++) { const w = k ? outer[i] : 1 - outer[i]; if (!much[i] || !w) continue; frame(n, flat, out, i, f); const o = [over[i * 3], over[i * 3 + 1], (over[i * 3 + 2] + open * (calm[i] - over[i * 3 + 2])) * (1 + open * fuller[i])]; for (let c = 0; c < 3; c++) sum[i * 3 + c] += w * (flat[i * 3 + c] + f[c] * o[0] + f[3 + c] * o[1] + f[6 + c] * o[2]); } });
-        for (let i = 0; i < n.first.length; i++) { if (!much[i]) continue; v.set(...[0, 1, 2].map((c) => (sum[i * 3 + c] - was[i * 3 + c]) * much[i] * (way < 90 ? DIAGONAL : 1))); for (let c = 0; c < 3; c++) goal[i * 3 + c] = was[i * 3 + c] + v.getComponent(c); v.applyMatrix3(back.fromArray(linear[i])); linear[i] = v.toArray(); }
-        const thenAt = was.slice(); for (let i = 0; i < n.first.length; i++) if (much[i]) for (let c = 0; c < 3; c++) thenAt[i * 3 + c] = goal[i * 3 + c]; const before = normals(n, was), after = normals(n, thenAt), lean = new Float32Array(position.count * 3), turned = n.first.map((_, i) => (much[i] ? v.set(...[0, 1, 2].map((c) => after[i * 3 + c] - before[i * 3 + c])).applyMatrix3(back.fromArray(kept[i])).toArray() : null));
-        for (let i = 0; i < n.of.length; i++) if (n.of[i] >= 0 && much[n.of[i]]) { delta.set(linear[n.of[i]], i * 3); lean.set(turned[n.of[i]], i * 3); }
+        const open = Math.sin(way * DEG) * Math.min(1, lift / 60), sum = new Float64Array(at.length), even = evened(n, now, ROUNDS), out = normals(n, even);
+        for (let i = 0; i < n.first.length; i++) { if (!much[i]) continue; frame(n, even, out, i, f); const o = [over[i * 3], over[i * 3 + 1], (over[i * 3 + 2] + open * (calm[i] - over[i * 3 + 2])) * (1 + open * fuller[i])]; for (let c = 0; c < 3; c++) sum[i * 3 + c] = even[i * 3 + c] + f[c] * o[0] + f[3 + c] * o[1] + f[6 + c] * o[2]; }
+        for (let i = 0; i < n.first.length; i++) { if (!much[i]) continue; v.set(...[0, 1, 2].map((c) => (sum[i * 3 + c] - was[i * 3 + c]) * much[i] * (way < 90 ? DIAGONAL : 1))); for (let c = 0; c < 3; c++) goal[i * 3 + c] = was[i * 3 + c] + v.getComponent(c); }
+        for (let i = 0; i < n.first.length; i++) if (!much[i]) for (let c = 0; c < 3; c++) goal[i * 3 + c] = was[i * 3 + c];
+        // over the outer hip: the smoothest skin between the waist and the thigh, and a little rounder than that where it would sink in
+        const smooth = faired(n, bends, goal, side), d = way < 90 ? DIAGONAL : 1; for (let i = 0; i < goal.length; i++) goal[i] += (smooth[i] - goal[i]) * d;
+        const round = normals(n, goal); for (let i = 0; i < n.first.length; i++) if (side[i]) { const h = height(n.first[i]), w = step(h, OVER[0], ROUND[1]) * (1 - step(h, ROUND[1], ROUND[2])) * outer[i] * ROUND[0] * long * open * d; for (let c = 0; c < 3; c++) goal[i * 3 + c] += round[i * 3 + c] * w; }
+        for (let i = 0; i < n.first.length; i++) linear[i] = much[i] || side[i] ? v.set(...[0, 1, 2].map((c) => goal[i * 3 + c] - was[i * 3 + c])).applyMatrix3(back.fromArray(linear[i])).toArray() : [0, 0, 0];
+        const before = normals(n, was), after = normals(n, goal), lean = new Float32Array(position.count * 3), turned = n.first.map((_, i) => (much[i] || side[i] ? v.set(...[0, 1, 2].map((c) => after[i * 3 + c] - before[i * 3 + c])).applyMatrix3(back.fromArray(kept[i])).toArray() : null));
+        for (let i = 0; i < n.of.length; i++) if (n.of[i] >= 0 && (much[n.of[i]] || side[n.of[i]])) { delta.set(linear[n.of[i]], i * 3); lean.set(turned[n.of[i]], i * 3); }
         targets.push(new THREE.BufferAttribute(delta, 3)); leans.push(new THREE.BufferAttribute(lean, 3));
       }
       l.upLeg.quaternion.copy(l.rest); halfway(); model.updateMatrixWorld(true);
