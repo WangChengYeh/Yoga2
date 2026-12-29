@@ -12,32 +12,32 @@
     1
    ],
    "left_shoulder_1_joint": [
-    0.5858,
+    0.584,
     0.2544,
     1
    ],
    "right_shoulder_1_joint": [
-    0.4147,
+    0.4166,
     0.2544,
     1
    ],
    "left_forearm_joint": [
-    0.6876,
+    0.6857,
     0.3293,
     1
    ],
    "right_forearm_joint": [
-    0.3144,
+    0.3163,
     0.3302,
     1
    ],
    "left_hand_joint": [
-    0.7841,
+    0.7822,
     0.3936,
     1
    ],
    "right_hand_joint": [
-    0.2181,
+    0.22,
     0.3934,
     1
    ],
@@ -73,13 +73,13 @@
    ]
   },
   "box": [
-   0.1484,
+   0.1504,
    0.0566,
-   0.8516,
+   0.8496,
    0.9473
   ],
-  "bytes": 37104,
-  "glb": "6d981cece5e9491c3a9b546abb669a016d3298b36d6a561dca05efb69746003b"
+  "bytes": 37097,
+  "glb": "399497e252f7f7f7a926b3d6ceac1f76daf68522cc2cd9e9f2ef2ca04dbcd342"
  },
  "orange": {
   "joints": {

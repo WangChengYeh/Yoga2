@@ -104,6 +104,7 @@ def displacement(z):
     )
     dz += 0.82 * sides * (blur(z, 4.2) - z)
     dz += 0.40 * cheek * (blur(z, 2.5) - z)
+    dz *= 1 - ramp(4, 12, a) * ramp(1448, 1434, y) * 1
     # Protect alar base and lids. Blend the oblique nose silhouette by 0.21 mm.
     nose = ramp(19.8, 30, a) + ramp(1465, 1476, y) + ramp(1454, 1444, y)
     nose = np.minimum(nose, 1) * np.maximum(
@@ -112,9 +113,11 @@ def displacement(z):
     lids = 1 - ramp(1492, 1499, y) * ramp(1519, 1512, y) * ramp(11, 17, a) * ramp(
         50, 47, a
     )
-    return edge * gaussian_filter(dz, 1.8) * nose * lids - 0.21 * np.exp(
-        -(((x + 4) / 6) ** 2) - ((y - 1471) / 6) ** 2
-    )
+    blended = gaussian_filter(dz, 5.0)
+    mask = ramp(1436, 1460, y) * ramp(1506, 1494, y) * ramp(8, 19, a) * ramp(49, 36, a)
+    return edge * (
+        gaussian_filter(dz, 1.8) * (1 - mask) + blended * mask
+    ) * nose * lids - 0.21 * np.exp(-(((x + 4) / 6) ** 2) - ((y - 1471) / 6) ** 2)
 
 
 def safe_deltas(g, part, d):
@@ -161,7 +164,7 @@ def build(src, dst):
     z = surface(src)
     d = displacement(z)
     new = np.where(z > 0, z + d, 0)
-    dy, dx = np.gradient(blur(new, 4.18), 0.5)
+    dy, dx = np.gradient(blur(new, 4.25), 0.5)
     for i, (name, q) in enumerate(parts(g)):
         if i not in (0, 1, 15, 20, 16):
             continue
@@ -187,6 +190,16 @@ def build(src, dst):
             )
         # Round the displacement itself. Coincident lip edges stay together at float32 precision.
         p[:, 2] += np.rint(shift * 2**26) / 2**26
+        if i in (0, 1):
+            p[:, 1] += (
+                ramp(1374, 1385, y)
+                * ramp(20, 55, h)
+                * 1.6
+                / 1000
+                * np.exp(-(((y - 1397) / 9) ** 2))
+                * ramp(42, 25, abs(x - mid))
+                * ramp(1, 9, abs(x - mid))
+            )
         if i == 20:
             # Apply the same offset to every folded vertex.
             p[:, 2] = read(g, pos)[:, 2] - 1.9 / 1000
