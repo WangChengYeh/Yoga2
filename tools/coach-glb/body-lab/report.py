@@ -4,6 +4,7 @@ import base64, json, sys
 from pathlib import Path
 import numpy as np
 from PIL import Image
+from population import reference_tables
 from scipy.ndimage import binary_closing
 
 ROOT = Path(__file__).resolve().parent
@@ -48,6 +49,7 @@ def build(out):
         )
     (out / "projected.json").write_text(json.dumps(ai, ensure_ascii=False, indent=2))
     data["ai"] = ai
+    data["references"] = reference_tables(data)
     html = html.replace("@depth@", embed(out / "depth.png")).replace(
         '"__LUNA_DATA__"', json.dumps(data, ensure_ascii=False)
     )

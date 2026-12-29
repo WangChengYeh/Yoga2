@@ -4,6 +4,7 @@ from pathlib import Path
 import sys, json, hashlib, csv
 import numpy as np
 from scipy.spatial import ConvexHull
+from population import write_references
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from weld_seam import Glb, read
@@ -288,4 +289,5 @@ if __name__ == "__main__":
         w.writerow(["頭寬的高度 mm", p["head_level"]])
         w.writerow(["肩寬 ÷ 頭寬", round(p["shoulder_head"], 3)])
         w.writerow(["軀幹最寬 ÷ 頭寬", round(p["widest_torso_head"], 3)])
+    write_references(data, args.out)
     depth(m, args.out)

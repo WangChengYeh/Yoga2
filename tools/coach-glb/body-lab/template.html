@@ -250,7 +250,7 @@
     </header>
     <h1>Pageant + Fitness</h1>
     <p>
-      以選美風格觀察胸、腰、臀的比例，以運動造型觀察肢體收放、截面與左右差異。所有數字均取自模型外表面。
+      以選美風格觀察胸、腰、臀的比例，以運動造型觀察肢體收放、截面與左右差異。Luna 的數字取自模型外表面，歷史及調查資料另列來源。
     </p>
     <div class="grid" id="metrics"></div>
     <section>
@@ -275,6 +275,16 @@
         0。圍度差不可直接當作頂點位移。
       </p>
       <div class="card table" id="ranges"></div>
+    </section>
+    <section id="references">
+      <h2>香港小姐歷史資料</h2>
+      <p>1987–2000 年間有 10 屆共 192 名準決賽選手的三圍紀錄。下表列出兩個得獎組別的平均值，腰臀比以各組平均腰圍除以平均臀圍。這些資料僅供比較，不影響試作區間。</p>
+      <div class="card table" id="pageant"></div>
+      <p><a id="hkSource">Leung、Lam、Sze（2001）表 2 與研究結果</a>　英吋換算為公分，未依身高調整。</p>
+      <h2>大腿中段圍參考</h2>
+      <p>港姐研究未列大腿圍。以下另列美國女性調查的平均值與百分位數，P25 到 P75 涵蓋中間一半的樣本。</p>
+      <div class="card table" id="thigh"></div>
+      <p><a id="cdcSource">NHANES 2003–2006 表 40</a>　667 名女性。調查以站姿用皮尺量大腿中段，Luna 取髖至膝關節連線中點的垂直截面凸包。定位方式不同，無法據此判定模型的精確百分位。</p>
     </section>
     <section>
       <h2>03　軀幹厚度與輪廓</h2>
@@ -371,6 +381,12 @@
           )
           .join("") +
         "</table>");
+    for (const id of ["pageant", "thigh"]) {
+      const [head, ...rows] = d.references[id];
+      table(id, head, rows);
+    }
+    get("hkSource").href = d.references.hk_url;
+    get("cdcSource").href = d.references.cdc_url;
     get("metrics").innerHTML = [
       ["胸圍", cm(c.胸點.girth)],
       ["腰圍", cm(c.腰.girth)],

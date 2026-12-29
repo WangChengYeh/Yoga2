@@ -1,6 +1,7 @@
 """Check analytic cross sections and Luna V6's archived geometry."""
 
 import unittest
+from population import reference_tables
 from pathlib import Path
 import numpy as np
 from measure import section, stats, analyze, Model
@@ -43,6 +44,17 @@ class Sections(unittest.TestCase):
         self.assertAlmostEqual(s["girth"], 16)
         self.assertAlmostEqual(s["area"], 12)
         self.assertGreater(s["skin"], s["girth"])
+
+    def test_population_references(self):
+        data = {"cuts": {k: {"girth": v} for k, v in zip(
+            ["胸點", "腰", "臀峰", "左大腿", "右大腿"],
+            [900, 637.62, 900, 488, 489],
+        )}}
+        refs = reference_tables(data)
+        self.assertEqual(refs["pageant"][1], ["Luna", "90.0", "63.8", "90.0", "0.708"])
+        self.assertEqual(refs["pageant"][2][1:], ["85.6", "59.2", "87.4", "0.677"])
+        self.assertEqual(refs["pageant"][3][1:], ["85.1", "59.7", "88.4", "0.675"])
+        self.assertEqual(refs["thigh"][1][1:], ["48.8", "48.9", "52.9", "47.3", "51.5", "57.0"])
 
     def test_luna(self):
         d = analyze(
