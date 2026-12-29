@@ -5,6 +5,7 @@ import { loadCharacter } from '../tests/helpers/character.js';
 import { coachOk } from '../tests/helpers/coach-ok.js';
 import { skinCheck, skinBad } from '../tests/helpers/skin-check.js';
 import { backFlaps } from '../tests/helpers/back-top.js';
+import { BENT_HEAD, bentBody, bentCells } from '../tests/helpers/bent-body.js';
 import { cells, comparable, HEAD, realBody } from '../tests/helpers/real-body.js';
 
 const path = process.argv[2] || 'public/models/luna-v2.glb';
@@ -28,8 +29,12 @@ for (const r of rows) console.log(`${r.ok ? ' ok ' : 'FAIL'}  ${pad(r.id, 18)} $
 const real = comparable(path) ? realBody(await loadCharacter(path), file, jpeg && (d => jpeg.decode(d, { maxMemoryUsageInMB: 1024 }))) : [];
 console.log(real.length ? `\n和真人比，毫米：${HEAD.join(' ｜ ')}` : '\n和真人比：不比，真人數字都是女性的');
 for (const r of real) console.log(`${{ ok: ' ok ', FAIL: 'FAIL', wait: 'wait' }[r.state] || ' -- '}  ${pad(r.id, 18)} ${cells(r).join(' ｜ ').replaceAll('**', '')}`);
-const waits = real.filter(r => r.state === 'wait').length;
+// the outline of the knees, calves and seat, standing and at every hold
+const bent = comparable(path) ? bentBody(await loadCharacter(path)) : [];
+if (bent.length) console.log(`\n站著、彎著的外形：${BENT_HEAD.slice(0, 6).join(' ｜ ')}`);
+for (const r of bent) console.log(`${{ ok: ' ok ', FAIL: 'FAIL', wait: 'wait' }[r.state] || ' -- '}  ${pad(r.id, 18)} ${bentCells(r).slice(0, 6).join(' ｜ ')}`);
+const waits = [...real, ...bent].filter(r => r.state === 'wait').length;
 if (waits) console.log(`${waits} part(s) known to be outside the range, waiting for the fix`);
-const bad = rows.filter(r => !r.ok).length + real.filter(r => r.state === 'FAIL').length;
+const bad = rows.filter(r => !r.ok).length + [...real, ...bent].filter(r => r.state === 'FAIL').length;
 console.log(bad ? `${bad} rule(s) not met` : 'the coach\'s GLB is OK');
 process.exit(bad ? 1 : 0);

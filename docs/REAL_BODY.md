@@ -51,6 +51,62 @@ node scripts/real-body.mjs public/models/luna-v2.glb
 | 腳 | 腳長 | 223／223 | 235 | 220 到 250 | −12／−12 | 在範圍內 |
 <!-- /real-body -->
 
+## 膝蓋、小腿、臀部、手肘：站著和彎著的外形
+
+量的是從側面看的外形，站著一次，再加上全部課程的每一個停留姿勢（ChengYeh 2026-12-29：「姿勢都會有一段凸起」）。
+
+```bash
+node scripts/bent-body.mjs public/models/luna-v2.glb
+```
+
+<!-- bent-body -->
+量的檔案：`public/models/luna-v2.glb`，SHA-256 `2e3760e77a5e…`。
+
+| 部位 | 量什麼 | 量到（右／左） | 真人（平均） | 最多放行 | 判斷 | 真人照片 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 小腿肚 | 站著，比膝蓋後面到腳踝後面的連線凸出多少 | 25.3／25.6 毫米 | 23（4 張站姿側面照：26、24、24、17） | 30 | 在範圍內 | [照片](https://drive.google.com/file/d/1V-vMtEtmrEpD8vI4Nj0kIPorQtkNgJFY/view)，[來源](https://www.pexels.com/photo/womans-legs-on-white-surface-9486662/) |
+| 膝蓋前面 | 站著，膝蓋骨下緣那一階：高 20 毫米之內往前多少 | 9.3／8.9 毫米 | 8（5 個膝蓋的側面照：10、10、7、7、5） | 12 | 在範圍內 | [照片](https://drive.google.com/file/d/1V-vMtEtmrEpD8vI4Nj0kIPorQtkNgJFY/view)，[來源](https://www.pexels.com/photo/womans-legs-on-white-surface-9486662/) |
+| 膝蓋前面 | 彎著（45 到 120 度），輪廓最尖的地方：8 毫米之內轉幾度 | 22.4／22.3 度 | 18（4 個人、5 個彎著的膝蓋的側面照：21、20、18、17、15） | 24 | 在範圍內 | [照片](https://drive.google.com/file/d/1iSL_fZC9S_rYiojUcM8ODzQncBA5IliQ/view)，[來源](https://www.pexels.com/photo/women-working-out-in-the-room-6516212/) |
+| 臀部 | 髖彎著（60 度以上），從側面看輪廓最尖的地方：8 毫米之內轉幾度 | 32.8 度 | 11（4 張側面照（嬰兒式、站姿前彎、深蹲、下犬式）：17、10、9、7） | 20 | 不在範圍，已知，等修（#2949） | [照片](https://drive.google.com/file/d/1f10uJTahV1c8oYrBplyxOnAzsbngyZLa/view)，[來源](https://www.pexels.com/photo/woman-in-a-downward-dog-yoga-pose-17440643/) |
+| 大腿根 | 兩腿往旁邊打開，從正面看大腿內側比胯下最高點到膝蓋內側的直線凸出多少 | 52.1／51.9 毫米 | 3（2 張正面照、4 條腿（三角式、戰士二式）：8、3、2、0） | 12 | 不在範圍，已知，等修（#2949） | [照片](https://drive.google.com/file/d/1a608pA-aWfp2JNl3CjUA28S3eJR7-Ogl/view)，[來源](https://www.pexels.com/photo/woman-doing-yoga-in-triangle-pose-6454064/) |
+| 手肘 | 彎著（60 到 110 度），輪廓最尖的地方：8 毫米之內轉幾度 | 31.4／30.7 度 | 36（1 張側面照：36） | — | 只列出：真人照片只有 1 張 | [照片](https://drive.google.com/file/d/1sXl59wXEJiTD1wueF4nvKvDwsHVb9wSR/view)，[來源](https://www.pexels.com/photo/woman-lifting-violet-dumbbell-5714267/) |
+<!-- /bent-body -->
+
+- **小腿肚**：從膝關節高度的腿後緣，到腳踝後面最凹的地方連一條線，小腿肚最多超出這條線多少。
+- **膝蓋骨下緣那一階**：真人也有一階，站著的時候 5 到 10 毫米，所以不是要做成平的。
+- **膝蓋最尖的地方**：真人彎著的膝蓋是一條順的弧線；模型的點太少，外形就變成一段一段的直線，角全擠在點上。只看 45 到 120 度，再彎的真人照片還沒有。
+- **臀部**：髖彎起來的時候，真人的臀部是一條很順的弧線（穿緊身褲量的），Luna 的角一樣擠在點上。跟膝蓋是同一個原因。
+- **大腿根**：腿往旁邊打開（戰士二式、三角式、樹式），大腿內側靠近胯下會鼓出一包；真人是一條順的線。試過的原因：我們 `src/coach/lesson/rig.js` 的髖半關節多出約 12 毫米，髖關節往內移 30 毫米少約 10 毫米，只把蒙皮權重抹順最多少 5 毫米；剩下的還沒找到。樹式的腳貼在另一腿上，不量。
+- **手肘**：真人的手肘彎起來本來就尖，Luna 差不多，所以不用修；真人照片只有 1 張，只列出來。
+- 肩膀、手腕、腳踝彎起來的外形還沒有比：還沒有夠清楚的真人照片。
+- 要改的是模型的形狀和點的疏密。在膝蓋前面、小腿肚後面和臀部補點，總三角形還是不能超過 [GLB_CHANGE.md](GLB_CHANGE.md) 的上限。
+
+## 真人參考照片
+
+照片不放在這個 repo，放在 ChengYeh 自己的 Google Drive，只有他打得開。別人請看來源頁面。清單和程式讀的是同一份：`tests/helpers/real-photos.js`。
+
+| 動作 | 側別 | 照片 | 來源 | 攝影 | 授權 | 適合比什麼 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 站姿 | 側面 | [站姿-側面-1.jpg](https://drive.google.com/file/d/1V-vMtEtmrEpD8vI4Nj0kIPorQtkNgJFY/view) | [Pexels](https://www.pexels.com/photo/womans-legs-on-white-surface-9486662/) | ROCKETMANN TEAM | [Pexels](https://www.pexels.com/license/) | 小腿肚、膝蓋骨下緣、腳踝 |
+| 深蹲 | 側面 | [深蹲-側面-1.jpg](https://drive.google.com/file/d/1iSL_fZC9S_rYiojUcM8ODzQncBA5IliQ/view) | [Pexels](https://www.pexels.com/photo/women-working-out-in-the-room-6516212/) | Polina Tankilevitch | [Pexels](https://www.pexels.com/license/) | 膝蓋彎起來的外形、背和小腿的角度 |
+| 貓牛 | 側面 | [貓牛-側面-1.jpg](https://drive.google.com/file/d/1XK94L9LZef57o4zFcQcXNYDARKRFgqLW/view) | [Pexels](https://www.pexels.com/photo/woman-practising-yoga-in-yellow-outfit-17572172/) | Vi Nguyen | [Pexels](https://www.pexels.com/license/) | 拱背的弧度、手臂和大腿的角度 |
+| 下犬 | 側面 | [下犬-側面-1.jpg](https://drive.google.com/file/d/1f10uJTahV1c8oYrBplyxOnAzsbngyZLa/view) | [Pexels](https://www.pexels.com/photo/woman-in-a-downward-dog-yoga-pose-17440643/) | Vi Nguyen | [Pexels](https://www.pexels.com/license/) | 臀部輪廓、倒 V 的角度 |
+| 嬰兒 | 側面 | [嬰兒-側面-1.jpg](https://drive.google.com/file/d/12ZxBjFaMchdv2oyE8yf-Eksjg4bFtE-8/view) | [Pexels](https://www.pexels.com/photo/a-woman-doing-yoga-on-a-white-background-17572175/) | Vi Nguyen | [Pexels](https://www.pexels.com/license/) | 臀部輪廓、坐到腳跟 |
+| 站姿前彎 | 側面 | [站姿前彎-側面-1.jpg](https://drive.google.com/file/d/19Ti34MuSbkrAdYX9F-W-ba_SgRqWOapR/view) | [Pexels](https://www.pexels.com/photo/woman-practising-yoga-17440584/) | Vi Nguyen | [Pexels](https://www.pexels.com/license/) | 臀部輪廓、腿直不直 |
+| 手肘 | 側面 | [手肘-側面-1.jpg](https://drive.google.com/file/d/1sXl59wXEJiTD1wueF4nvKvDwsHVb9wSR/view) | [Pexels](https://www.pexels.com/photo/woman-lifting-violet-dumbbell-5714267/) | kaboompics | [Pexels](https://www.pexels.com/license/) | 手肘彎起來的外形 |
+| 弓箭步 | 側面 | [弓箭步-側面-1.jpg](https://drive.google.com/file/d/1wM_UDCrv6ej3j5ENlmjPSjgWWFlo2Y3c/view) | [Pexels](https://www.pexels.com/photo/woman-exercising-in-leggings-17440739/) | Vi Nguyen | [Pexels](https://www.pexels.com/license/) | 前膝和上身；後腿是伸直的高弓步 |
+| 戰士二 | 正面 | [戰士二-正面-1.jpg](https://drive.google.com/file/d/1b4AcMQis5nwGSPUZRqbiYj9ouHqinvYW/view) | [Pexels](https://www.pexels.com/photo/woman-exercising-in-a-red-outfit-17440740/) | Vi Nguyen | [Pexels](https://www.pexels.com/license/) | 手臂平舉；前膝彎得比較淺 |
+| 樹式 | 正面 | [樹式-正面-1.jpg](https://drive.google.com/file/d/14JrfXT314NfzztUXwBJYICiEP2k4rTYA/view) | [Pexels](https://www.pexels.com/photo/sportive-woman-doing-vrksasana-posture-with-raised-arms-6454197/) | Marta Wave | [Pexels](https://www.pexels.com/license/) | 抬起的膝蓋、手臂上舉 |
+| 眼鏡蛇 | 側面 | [眼鏡蛇-側面-1.jpg](https://drive.google.com/file/d/1GrrWIrAevbIahY3H_USzc7eSsk5nJBXM/view) | [Pexels](https://www.pexels.com/photo/woman-exercising-in-leggings-17440608/) | Vi Nguyen | [Pexels](https://www.pexels.com/license/) | 胸口抬起；鏡頭偏 10 到 15 度 |
+| 三角 | 正面 | [三角-正面-1.jpg](https://drive.google.com/file/d/1a608pA-aWfp2JNl3CjUA28S3eJR7-Ogl/view) | [Pexels](https://www.pexels.com/photo/woman-doing-yoga-in-triangle-pose-6454064/) | Marta Wave | [Pexels](https://www.pexels.com/license/) | 側彎、兩手一直線 |
+| 寬腿前彎 | 正面 | [寬腿前彎-正面-1.jpg](https://drive.google.com/file/d/1mr5yT92YQT0BaXn4gzRhrTxx1097s_lQ/view) | [Pexels](https://www.pexels.com/photo/slim-woman-doing-yoga-in-wide-legged-forward-bend-pose-6454068/) | Marta Wave | [Pexels](https://www.pexels.com/license/) | 腿打開的寬度；鏡頭很近 |
+| 雙手上舉 | 側面 | [雙手上舉-側面-1.jpg](https://drive.google.com/file/d/1Sv-FVsgSHyiO5tN7TjjWbqOkoyxhDDZY/view) | [Pexels](https://www.pexels.com/photo/a-woman-doing-yoga-exercise-6739050/) | Polina Tankilevitch | [Pexels](https://www.pexels.com/license/) | 手臂和身體的線；有點後仰 |
+| 站姿 | 側面 | [站姿-側面-2.jpg](https://drive.google.com/file/d/1Snq05J277_C3IgicLCd8GqneTAvindF8/view) | [Pexels](https://www.pexels.com/photo/slim-woman-in-sportswear-measuring-weight-on-scales-6975460/) | SHVETS production | [Pexels](https://www.pexels.com/license/) | 臀、大腿、膝蓋、小腿；不比脖子和手臂 |
+| 戰士一 | 側面 | [戰士一-側面-1.jpg](https://drive.google.com/file/d/1SwoeUnYjfq_olTQC9sarSd8GjS1O5S_A/view) | [Pexels](https://www.pexels.com/photo/dynamic-yoga-pose-by-female-yogi-in-studio-31427102/) | Anil Sharma | [Pexels](https://www.pexels.com/license/) | 腿的位置；上身後仰，要換更好的 |
+| 貓牛 | 側面 | [貓牛-側面-2.jpg](https://drive.google.com/file/d/1tOkb2OXhSRuzgi4OsQPwy02khoSkTEI-/view) | [Pexels](https://www.pexels.com/photo/a-woman-doing-yoga-on-the-sand-8534495/) | KoolShooters | [Pexels](https://www.pexels.com/license/) | 牛式的背；頭沒抬高，要換更好的 |
+
+數字另外還用了幾張圖庫的側面照，那幾張沒有授權存下來，只留量到的數字。
+
 ## 判斷
 
 | 判斷 | 意思 |
@@ -91,4 +147,4 @@ node scripts/real-body.mjs public/models/luna-v2.glb
 - 調查的人都是東亞女性，身高約 160 公分，跟 Luna 的設定一樣。教練高很多或矮很多，要先換數字。
 - 都是女性的數字，所以男教練阿中不比；阿橘是貓，也不比。要比阿中，得另外找男性的數字。
 - 背沒有找到同樣量法的真人數字。脖子的資料沒有寫量在哪個高度，所以只列出。
-- 只量站著和手張開的樣子。彎起來有沒有塌，由 [COACH_GLB_OK.md](COACH_GLB_OK.md) 的皮膚檢查和看圖負責。
+- 上面那張大表只量站著和手張開的樣子；彎起來看下面那張小表。有沒有塌，由 [COACH_GLB_OK.md](COACH_GLB_OK.md) 的皮膚檢查和看圖負責。
