@@ -38,3 +38,11 @@ diff "$a/motion.csv" /tmp/luna-motion.csv
 python3 "$d/measure.py" 01-Luna-before.glb /tmp/luna-before
 python3 "$d/measure.py" 02-Luna-motion.glb /tmp/luna-after
 ```
+
+## 戰士二式膝窩前輪廓試作
+
+[兩次停留量測](knee.csv) · [19.5 秒](https://drive.google.com/file/d/1cCiMaiJtqWXdpe-D68oRXPbzA3RkUQ-x/view?usp=drivesdk) · [54.5 秒](https://drive.google.com/file/d/10_s3s5Y_tyA2xf6vO4d-Zx51NrWgs3UQ/view?usp=drivesdk) · [試作 GLB](https://drive.google.com/file/d/1SlQFARMI5xXFcciSAFjxwqXSjVblYeHE/view?usp=drivesdk) · [原圖、重跑腳本與檢查紀錄](https://drive.google.com/file/d/1jv_P5EB17NzyBAT2tHCwc3ornQE5NbXF/view?usp=drivesdk)
+
+以前述髖部調整後模型為起點。新模型 SHA-256 `21415e5db85cb7838bd302c30ab52a19ea2ce21b01764566ea00398f84aecf44`。胸腰臀仍為 90／61／90 cm，肩頭寬比 1.90。
+
+Yoga2 644d0a169 的 knee-corner 看彎膝前緣，knee-inside 僅量彎曲小於 30° 的腿。另用正交鏡位量彎腿下緣。原圖 1080 × 840，54.5 秒先水平翻轉。從 y=300 向下找第一個與右下角背景 RGB 各通道差均不超過 24 的像素。取 x=420–574 的最大 y 減去 x=590–664 的最小 y，除以 2.08 px/mm，得到畫面投影落差。試作檢查以上述新版各自加 2 px 作回歸上限，僅適用相同鏡位和時點，沒有真人標準或全動畫驗證。未變更正式 CI。
