@@ -6,8 +6,8 @@
   "source_page": "https://github.com/WangChengYeh/Avatar",
   "source_url": "chatgpt_avatar_001_release_1.7_rigged_lit.glb",
   "source_sha256": "99a1069162c8bfc212b820872cf48fceb5d2e346cf358e57b04bcc0dd761fa42",
-  "output_sha256": "810ff4207518d878b3d3b085cedfe7fcd5af08ac90b463c81b77f7f20f135788",
-  "output_bytes": 12343620,
+  "output_sha256": "6d981cece5e9491c3a9b546abb669a016d3298b36d6a561dca05efb69746003b",
+  "output_bytes": 12343624,
   "triangles": 190259,
   "base_texture_max_size": 4096,
   "other_texture_max_size": 4096,
@@ -45,7 +45,8 @@
     "2026-12-29 #2941「我一直覺得這裡突一塊？」「肩膀這邊太厚」。用 tools/coach-glb/luna_shoulder_2941/build.py 收順前肩和肩後，保留背中線與上臂中段。App 站姿右／左肩全輪廓厚度由 168／174 mm 降到 149／144 mm（取整）。",
     "2026-12-29 #2941「肩的部分」「我一直覺得這裡突一塊？」。用 luna_shoulder_2941/build.py 從 ea26e3fe 重建，依上臂後傾 7.5° 的站姿修順兩側前肩摺線及袖口。相較 e3e8838d 保留後肩、上臂中段、骨架和權重。",
     "2026-12-29 #2945「膝蓋收進去、看得到膝蓋骨」。luna_legs_2945/build.py 調整腳跟與腿部曲面。腳長從 209 到 223 mm、小腿圍從 387 到 335 mm、膝蓋厚度從 131／130 到 112／111 mm。",
-    "2026-12-29 #2949 從 #2948 的腿部模型調整髖、膝內側、踝部與腳趾，補褲腰 UV 邊緣。重分配三角面，站姿臀寬與骨架不變。"
+    "2026-12-29 #2949 從 #2948 的腿部模型調整髖、膝內側、踝部與腳趾，補褲腰 UV 邊緣。重分配三角面，站姿臀寬與骨架不變。",
+    "2026-12-29 #2949 修順戰士二式直腿髖外側，調整臉部深度與法線，保持正面五官位置。"
   ],
   "build": "xargs -0 python tools/coach-glb/glb_edit.py avatar_001_rigged_lit.glb luna.glb --lock model_lock.json < avatar_001.args && python tools/coach-glb/mouth_open.py luna.glb luna.glb && python tools/coach-glb/teeth.py luna.glb luna.glb && python tools/coach-glb/mouth_closed.py luna.glb luna.glb && python tools/coach-glb/recolour.py luna.glb luna.glb --top '#c7b6e8' --shorts '#3a3a48' --hair '#3b2a22' && python tools/coach-glb/one_sided.py luna.glb luna.glb && python tools/coach-glb/luna_studio/edit.py luna.glb luna.glb && python tools/coach-glb/seam_paint.py luna.glb luna.glb && python tools/coach-glb/weld_seam.py luna.glb luna.glb && python tools/coach-glb/lip_patch.py luna.glb luna.glb",
   "origin": "The author's own avatar, made in the Avatar project (avatar_001) on a MakeHuman body (CC0), AI-assisted. Parts by others: top by punkduck (CC BY 3.0), hair by Rehman Polanski (CC0). Not the Grab3D model the coach was made from before 2026-12-13.",
@@ -266,5 +267,11 @@
     "input_sha256": "2e3760e77a5e7a4e86e75a8fbc13eb9ae696bfb5b05621a30aad668ae723504d",
     "command": "python3 tools/coach-glb/luna_hip_2949/build.py In.glb Luna.glb",
     "scope": "Body geometry, weights and waistband UV padding. Hip spacing preview excluded."
+  },
+  "luna_face_2949_finish": {
+    "after": "luna_hip_2949_finish",
+    "input_sha256": "7a0f53979d18cf6390374e31cdaaab8178127e27f48664048f8b2dc01fce2a41",
+    "command": "python3 tools/coach-glb/luna_face_2949/build.py In.glb Luna.glb",
+    "scope": "Face and chin depth, adjoining seam, shading and mouth layers. Original rig and speech deltas."
   }
 }

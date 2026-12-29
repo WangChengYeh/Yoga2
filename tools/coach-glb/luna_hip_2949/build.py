@@ -102,6 +102,27 @@ def reshape(p, W):
         * np.exp(-(((y - 705) / 45) ** 2) - ((X - 56) / 38) ** 2)
         * smooth(-54, -86, z)
     )
+    # The extra edge loops alter the app's hip smoothing. Keep more of the
+    # outer thigh on the pelvis through the transition to the straight leg.
+    outer = (
+        (0.115 - 0.028 * (x > 0) * np.exp(-(((y - 815) / 30) ** 2)))
+        * smooth(110, 154, X)
+        * np.exp(-(((y - 871) / 78) ** 2))
+        * smooth(665, 740, y)
+        * smooth(959, 910, y)
+    )
+    outer += (
+        0.066
+        * smooth(120, 157, X)
+        * np.exp(-(((y - 761) / 32) ** 2))
+        * smooth(-35, 18, z)
+        * smooth(682, 725, y)
+        * smooth(853, 821, y)
+    )
+    for bone, side in [(1, x > 0), (5, x < 0)]:
+        share = np.minimum(outer, W[:, bone].clip(0)) * side * (W[:, 0] > 0)
+        W[:, bone] -= share
+        W[:, 0] += share
     return p, W
 
 
@@ -164,6 +185,32 @@ def build(src, dst):
     P, U = reshape(p.copy(), W.copy())
     fixed = p[:, 1] > 960
     P[fixed], U[fixed] = p[fixed], W[fixed]
+    # Keep the inside fold attached to the near thigh during abduction.
+    x, y, z = P.T
+    X = abs(x)
+
+    def bump(a, b, c, dx, dy, dz):
+        return np.exp(
+            -(((X - a) / dx) ** 2) - ((y - b) / dy) ** 2 - ((z - c) / dz) ** 2
+        )
+
+    sh = 0.026 * bump(16, 797, -117, 15, 18, 22) * np.sign(x) * smooth(0, 8, X)
+    move = np.where(
+        (U[:, 1] > 0) & (U[:, 5] > 0) & (abs(sh) > 1e-7),
+        np.clip(sh, -U[:, 1], U[:, 5]),
+        0,
+    )
+    U[:, 1] += move
+    U[:, 5] -= move
+    # Round the outside transition on the bent leg without widening the hip.
+    k = 0.03 * bump(170, 790, 13, 24, 27, 23) + 0.093 * bump(7, 810, -119, 12, 13, 16)
+    for s, b in [(-1, 5), (1, 1)]:
+        mask = (x * s > 0) & (U[:, b] > 0) & (U[:, 0] > 0) & (abs(k) > 1e-7)
+        delta = np.where(mask, np.clip(k, -U[:, b], U[:, 0]), 0)
+        U[:, b] += delta
+        U[:, 0] -= delta
+    v = 5.6 * bump(170, 791, 13, 24, 27, 23)
+    P[:, 2] += np.where(v > 1e-6, v, 0)
     transport(p, P, F, A["NORMAL"])
     ids = np.union1d(I, np.where((W != U).any(1))[0])
     best = np.argsort(-U[ids], axis=1, kind="stable")[:, :4]
