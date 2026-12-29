@@ -46,3 +46,20 @@ python3 "$d/measure.py" 02-Luna-motion.glb /tmp/luna-after
 以前述髖部調整後模型為起點。新模型 SHA-256 `21415e5db85cb7838bd302c30ab52a19ea2ce21b01764566ea00398f84aecf44`。胸腰臀仍為 90／61／90 cm，肩頭寬比 1.90。
 
 Yoga2 644d0a169 的 knee-corner 看彎膝前緣，knee-inside 僅量彎曲小於 30° 的腿。另用正交鏡位量彎腿下緣。原圖 1080 × 840，54.5 秒先水平翻轉。從 y=300 向下找第一個與右下角背景 RGB 各通道差均不超過 24 的像素。取 x=420–574 的最大 y 減去 x=590–664 的最小 y，除以 2.08 px/mm，得到畫面投影落差。試作檢查以上述新版各自加 2 px 作回歸上限，僅適用相同鏡位和時點，沒有真人標準或全動畫驗證。未變更正式 CI。
+
+## 高彎曲檢查
+
+沿用上節兩個 GLB 與 Yoga2 的教學骨架。以下在倉庫根目錄執行，BEFORE 和 TRIAL 分別指定兩個模型路徑。
+
+```sh
+lab=tools/coach-glb/body-lab
+node "$lab/flexion.mjs" "$TRIAL" --check
+node "$lab/whole-motion.mjs" "$BEFORE" > before-motion.csv
+node "$lab/whole-motion.mjs" "$TRIAL" > trial-motion.csv
+python3 "$lab/review-motion.py" before-motion.csv trial-motion.csv
+```
+
+- [膝窩原版](flexion-before.csv) 和 [膝窩試作](flexion-trial.csv) 採用去重停留點，從 30° 起無上限。以髖、膝、踝所在平面投影，沿股骨從距膝 170 到 15 mm 每 1 mm 量大腿朝小腿側的厚度，取最大累積回落。越過角平分線或輪廓中斷即停止，少於 90 點須複核，少於 40 點不報落差。此值與固定鏡位的垂直落差定義不同。--check 比同側同時間試作基準，角度差超過 1° 或遮擋列為待複核，落差增加超過 2 mm 或漏項回傳 1，只有待複核回傳 2。
+- [全身原版](motion-before.csv) 和 [全身試作](motion-trial.csv) 用全部課程停留中點，加上每 0.5 秒取樣中各關節相對站姿偏移至少 5° 的最大值時刻，取[兩版聯集](peak-times.json)。所有選中時點均測 Body 網格，不依關節角度排除。角度單位為度，取骨段夾角推算，含側向抬舉，非臨床屈曲角度。
+- 三角面按第一頂點的最大權重骨骼分組。fold_deg 為共邊面的最大法向夾角。站姿面積至少 1 mm² 才算折角與面積變化。compressed 和 stretched 各為面積低於站姿 35% 和超過 200% 的面數。cross_pairs 以三角面邊穿過另一面計數，略過共享頂點、共面及距平面 0.05 mm 內的擦邊。跨區各記一次，不能跨區加總。standing_pairs 為站姿對照。
+- [需複核清單](review.csv) 按課程、秒數及區域比對。折角增加 10°、壓縮或拉伸多 5 面、相交多 10 對、缺測皆回傳 2。這些是試作警示值，不能排除兩版共有的瑕疵。相交數不等於肉眼可見的穿模數，仍須看圖。只涵蓋 Body 網格與取樣時點，未接入正式 CI。
