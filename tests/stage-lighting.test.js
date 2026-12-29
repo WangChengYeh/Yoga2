@@ -197,3 +197,18 @@ test('issue 2949: her body\'s texture is never read smaller than the margin roun
   assert.match(body.code, /textureGrad\( ?map, vMapUv, dx \* keep, dy \* keep\)/); assert.ok(body.code.includes(`min(1.0, ${ATLAS_MARGIN.toFixed(1)} /`)); assert.ok(ATLAS_MARGIN >= 2 && ATLAS_MARGIN <= 8); assert.ok(body.m.map.anisotropy >= 8);
   for (const other of [shoe, old]) { assert.ok(other.code.includes('#include <map_fragment>')); assert.equal(other.m.map.anisotropy, 1); assert.notEqual(other.m.customProgramCacheKey(), body.m.customProgramCacheKey()); }
 });
+
+test('issue 2949: the clothes she wears and a twin\'s colours still go into her body\'s shader, after her texture is read, whichever is put on first', async () => {
+  const { applyCoachLook, BAKED_LOOK } = await import('../src/devices/display/coach-look.js'), { createWear } = await import('../src/coach/model/wear.js'), { dressTwin, TWINS } = await import('../src/show-kit/twin.js');
+  const { loadCharacter } = await import('./helpers/character.js'), three = await import('three');
+  const code = (m) => { const shader = { uniforms: {}, vertexShader: three.ShaderLib.standard.vertexShader, fragmentShader: three.ShaderLib.standard.fragmentShader }; m.onBeforeCompile(shader, {}); return shader.fragmentShader; };
+  const bodies = (model) => { const found = []; model.traverse(o => { if (o.isMesh && o.material.name === 'Body') found.push(o.material); }); assert.ok(found.length); return found; };
+  const after = (text, colour) => { const read = text.indexOf('textureGrad('), own = text.indexOf('#include <map_fragment>'), at = text.indexOf(colour); assert.ok(read > 0 && read < own && own < at, `${colour}: ${read}, ${own}, ${at}`); assert.ok(text.lastIndexOf('#undef USE_MAP', own) > read && text.indexOf('#define USE_MAP', own) > own); };
+  for (const lookFirst of [true, false]) {
+    const model = await loadCharacter('public/models/luna-v2.glb'), look = () => { for (const m of bodies(model)) { m.map ??= new three.Texture(); applyCoachLook(m, BAKED_LOOK); } };
+    if (lookFirst) look(); createWear(model); if (!lookFirst) look();
+    for (const m of bodies(model)) after(code(m), 'onBottom(vWear)');
+  }
+  const model = await loadCharacter('public/models/luna-v2.glb'); for (const m of bodies(model)) { m.map ??= new three.Texture(); applyCoachLook(m, BAKED_LOOK); }
+  dressTwin(three, model, TWINS.beach); for (const m of bodies(model)) after(code(m), 'clothTop * clamp');
+});

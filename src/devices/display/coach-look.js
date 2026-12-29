@@ -131,10 +131,17 @@ export function applyCoachLook(material, look = STUDIO_LOOK) {
       }
       // A thin triangle folded at the crotch or an armpit asks for a copy of the texture so small that the skin painted beside the
       // shorts is in it: light dots on them (樹式, issue 2949). Never smaller than the islands' own margin of ATLAS_MARGIN texels.
+      // three's own lines stay, switched off: the clothes she wears (coach/model/wear.js) and a show's twin put their colours in after them.
       if (material.map && material.name === 'Body') shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `#ifdef USE_MAP
         vec2 dx = dFdx(vMapUv), dy = dFdy(vMapUv), texels = vec2(textureSize(map, 0));
         float most = max(length(dx * texels), length(dy * texels)), keep = min(1.0, ${ATLAS_MARGIN.toFixed(1)} / max(most, 1e-6));
         diffuseColor *= textureGrad(map, vMapUv, dx * keep, dy * keep);
+        #define OWN_MAP_READ
+        #undef USE_MAP
+      #endif
+      #include <map_fragment>
+      #ifdef OWN_MAP_READ
+        #define USE_MAP
       #endif`);
       // The texture's own colours, a gentle shade, and no tone mapping (the scene's would darken it again).
       shader.fragmentShader = shader.fragmentShader
@@ -160,7 +167,7 @@ export function applyCoachLook(material, look = STUDIO_LOOK) {
         gl_FragColor.rgb = AgXToneMapping(gl_FragColor.rgb / max(toneMappingExposure, 1e-3));
       #endif`);
   };
-  const program = (look.portrait === SOFT_LOOK.portrait ? SOFT_LOOK.portrait : look.baked ? 'baked-2' : 'studio-1') + (look.baked && material.name === 'Body' ? '-body' : '');
+  const program = (look.portrait === SOFT_LOOK.portrait ? SOFT_LOOK.portrait : look.baked ? 'baked-2' : 'studio-1') + (look.baked && material.name === 'Body' ? '-body-2' : '');
   material.customProgramCacheKey = () => `${key ? key.call(material) : ''}|coach-${program}`;
   material.needsUpdate = true;
   return material;
