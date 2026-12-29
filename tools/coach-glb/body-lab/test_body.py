@@ -1,0 +1,65 @@
+"""Check analytic cross sections and Luna V6's archived geometry."""
+
+import unittest
+from pathlib import Path
+import numpy as np
+from measure import section, stats, analyze, Model
+
+
+def box():
+    p = np.array(
+        [[x, y, z] for y in (-1, 1) for x, z in [(-3, -2), (3, -2), (3, 2), (-3, 2)]]
+    )
+    return p[
+        np.array(
+            [
+                t
+                for a in range(4)
+                for b in [(a + 1) % 4]
+                for t in [(a, b, b + 4), (a, b + 4, a + 4)]
+            ]
+        )
+    ]
+
+
+def cut(tri):
+    return section(tri, [0, 0, 0], [0, 1, 0], [1, 0, 0], [0, 0, 1])
+
+
+class Sections(unittest.TestCase):
+    def test_rectangle_with_unrelated_loop(self):
+        tri = box()
+        s = stats(cut(np.vstack([tri, tri + [9, 0, 0]])))
+        self.assertEqual((s["width"], s["depth"], s["area"]), (6, 4, 24))
+        self.assertAlmostEqual(s["girth"], 20)
+        self.assertAlmostEqual(s["skin"], 20)
+
+    def test_open(self):
+        with self.assertRaises(ValueError):
+            cut(box()[1:])
+
+    def test_concavity(self):
+        s = stats(np.array([[0.0, 0], [4, 0], [4, 4], [2, 2], [0, 4]]))
+        self.assertAlmostEqual(s["girth"], 16)
+        self.assertAlmostEqual(s["area"], 12)
+        self.assertGreater(s["skin"], s["girth"])
+
+    def test_luna(self):
+        d = analyze(
+            Model(
+                Path(__file__).resolve().parents[1]
+                / "face-lab/baseline/v6/Luna-2924.glb"
+            )
+        )
+        self.assertEqual(len(d["torso"]), 201)
+        self.assertEqual(len(d["cuts"]), 13)
+        self.assertAlmostEqual(d["waist_hip"], 0.681035, places=5)
+        for k, g in [("胸點", 930.60), ("左上臂", 257.84), ("右上臂", 260.17)]:
+            self.assertAlmostEqual(d["cuts"][k]["girth"], g, places=2)
+        for s in d["cuts"].values():
+            self.assertGreaterEqual(s["skin"] + 1e-6, s["girth"])
+            self.assertTrue(0 < s["circularity"] <= 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

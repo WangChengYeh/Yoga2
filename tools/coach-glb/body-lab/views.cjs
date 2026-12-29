@@ -1,0 +1,23 @@
+// Render the same scene, lights and texture handling as render_views.mjs.
+const fs = require('node:fs');
+const process = require('node:process');
+const { execFileSync } = require('node:child_process');
+const s = fs.readFileSync('tools/coach-glb/render_views.mjs', 'utf8');
+const start = s.indexOf('for (const [n, d] of Object.entries({ ...angles');
+const end = s.indexOf('window.result = { shots };');
+if (start < 0 || end < start) throw Error('Review render_views.mjs entry points');
+const tmp = 'tools/coach-glb/.body-'+process.pid+'.mjs';
+fs.writeFileSync(tmp, s.slice(0,start)+`
+renderer.setSize(1300,1400);
+Object.assign(cam, {left:-.8125,right:.8125,top:.875,bottom:-.875});
+cam.updateProjectionMatrix();
+for (const [name, degrees] of Object.entries({front:0,side:90,back:180,angle:45})) {
+ const t=degrees*Math.PI/180;
+ cam.position.set(-5*Math.sin(t),.83,5*Math.cos(t));
+ cam.lookAt(0,.83,0);
+ renderer.render(app,cam);
+ shots[name]=renderer.domElement.toDataURL('image/png');
+}
+`+s.slice(end),{flag:'wx'});
+try { execFileSync(process.execPath,[tmp,...process.argv.slice(2)],{stdio:'inherit'}); }
+finally {fs.unlinkSync(tmp);}
