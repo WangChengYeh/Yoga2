@@ -24,6 +24,8 @@ node scripts/glb-ok.mjs public/models/luna-v2.glb
 
 **跟真人比**：同一個指令最後會列出每個部位量到的數字、真人建議值和差多少（[REAL_BODY.md](REAL_BODY.md)，程式在 `tests/helpers/real-body.js`）。超出範圍、又不是現在的 Luna 已知的，也算沒過；已知等修的寫 `wait`，不擋。阿中和阿橘不比。膝蓋、小腿、臀部站著、彎著的外形也一起比（`tests/helpers/bent-body.js`）。 站著和彎著的外形（`tests/helpers/bent-body.js`）比較嚴：新的 GLB 每一項都要在範圍內，不能用現在 Luna 的「等修」。
 
+**跟現在的 Luna 比、臉的深度**：同一個指令再列兩樣（[REAL_BODY.md](REAL_BODY.md)）。每個動作、每個地方都跟現在的 Luna 比，明顯變差就算沒過，還在真人的範圍裡也一樣。臉上 8 個地方的深度和光影，超出範圍也算沒過；現在的 Luna 已知的寫 `wait`。
+
 ## 規則
 
 「占身高」＝除以她的身高，換模型或換身高也能比。「改之前」＝人說不好的時候量到的數字，合格的門檻就是照它定的。

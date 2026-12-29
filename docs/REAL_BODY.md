@@ -71,9 +71,18 @@ node scripts/bent-body.mjs public/models/luna-v2.glb
 | 大腿根 | 兩腿往旁邊打開，從正面看大腿內側比胯下最高點到膝蓋內側的直線凸出多少 | 11.2／11.9 毫米 | 3（2 張正面照、4 條腿（三角式、戰士二式）：8、3、2、0） | 12 | 在範圍內 | [照片](https://drive.google.com/file/d/1a608pA-aWfp2JNl3CjUA28S3eJR7-Ogl/view)，[來源](https://www.pexels.com/photo/woman-doing-yoga-in-triangle-pose-6454064/) |
 | 大腿根外側 | 從正面看，大腿外側在髖旁邊最細的地方，比大腿中段細幾成 | 18.5／18.9 % | 5（3 張正面照、5 條腿（三角式、戰士二式、樹式）：15、8、3、0、0） | 20 | 在範圍內 | [照片](https://drive.google.com/file/d/1b4AcMQis5nwGSPUZRqbiYj9ouHqinvYW/view)，[來源](https://www.pexels.com/photo/woman-exercising-in-a-red-outfit-17440740/) |
 | 大腿根外側 | 從正面看，髖的外側往大腿，每 63 毫米最多縮進去多少（鼓一塊再凹下去） | 29.3／29.3 毫米 | 13（3 張正面照、5 條腿（三角式、戰士二式、樹式）：26、13、13、10、4） | 32 | 在範圍內 | [照片](https://drive.google.com/file/d/1b4AcMQis5nwGSPUZRqbiYj9ouHqinvYW/view)，[來源](https://www.pexels.com/photo/woman-exercising-in-a-red-outfit-17440740/) |
+| 大腿根外側 | 從正面看，髖關節上面 60 毫米到大腿中間，比前後各 44 毫米的連線鼓出多少 | 22.6／23.1 毫米 | 10（3 張正面照、6 條腿（三角式、戰士二式、樹式）：31、8、7、7、5、5） | — | 只列出：真人側彎時腰和髖之間也鼓，只跟現在的 Luna 比 | [照片](https://drive.google.com/file/d/1a608pA-aWfp2JNl3CjUA28S3eJR7-Ogl/view)，[來源](https://www.pexels.com/photo/woman-doing-yoga-in-triangle-pose-6454064/) |
 | 膝蓋內側 | 腿伸直、從正面看，大腿內側到小腿之間每 63 毫米最多縮進去多少 | 31.7／36.3 毫米 | 13（2 張正面照、3 條伸直的腿：21、14、3） | 25 | 不在範圍，已知，等修（#2949） | [照片](https://drive.google.com/file/d/1a608pA-aWfp2JNl3CjUA28S3eJR7-Ogl/view)，[來源](https://www.pexels.com/photo/woman-doing-yoga-in-triangle-pose-6454064/) |
 | 手肘 | 彎著（60 到 110 度），輪廓最尖的地方：8 毫米之內轉幾度 | 31.4／30.7 度 | 36（1 張側面照：36） | — | 只列出：真人照片只有 1 張 | [照片](https://drive.google.com/file/d/1sXl59wXEJiTD1wueF4nvKvDwsHVb9wSR/view)，[來源](https://www.pexels.com/photo/woman-lifting-violet-dumbbell-5714267/) |
 <!-- /bent-body -->
+
+### 不能比現在的 Luna 明顯變差
+
+真人的範圍只說「像不像真的人」，不說「有沒有比換掉的那個差」。2026-12-29 交的一版（`4955395`）每一項都在範圍裡，戰士二式的大腿外側卻多了一個角（ChengYeh：「why check do not work?」）。所以每個停留姿勢、每一邊都再跟現在的 Luna 比一次，數字在 `tests/helpers/luna-now.json`：
+
+- 差多少才算，寫在 `tests/helpers/bent-body.js` 的 `WORSE`（2 到 4 毫米、3 到 4 度、3%），而且要比真人的平均更遠。
+- 變差的每一處都印出來，指令以失敗結束。那一版會印出 6 處。
+- 髖關節上面 60 毫米到大腿中間的角（`hip-knob`）只跟現在的 Luna 比。真人側彎時，腰和髖之間也會鼓，所以沒有範圍。
 
 - **小腿肚**：從膝關節高度的腿後緣，到腳踝後面最凹的地方連一條線，小腿肚最多超出這條線多少。
 - **膝蓋骨下緣那一階**：真人也有一階，站著的時候 5 到 10 毫米，所以不是要做成平的。
@@ -157,3 +166,31 @@ node scripts/bent-body.mjs public/models/luna-v2.glb
 - 都是女性的數字，所以男教練阿中不比；阿橘是貓，也不比。要比阿中，得另外找男性的數字。
 - 背沒有找到同樣量法的真人數字。脖子的資料沒有寫量在哪個高度，所以只列出。
 - 上面那張大表只量站著和手張開的樣子；彎起來看下面那張小表。有沒有塌，由 [COACH_GLB_OK.md](COACH_GLB_OK.md) 的皮膚檢查和看圖負責。
+
+## 臉的深度
+
+`node scripts/glb-ok.mjs` 會列出臉上 8 個地方比鼻尖後面幾毫米，嘴巴閉著量，程式在 `tests/helpers/face-depth.js`（目前只有 Luna）。現在的 Luna 全部在範圍外，等 #2949。
+
+| 地方 | 東亞成年女性 | 西方（白人）成年女性 | 目標 | 放行 |
+| --- | --- | --- | --- | --- |
+| 鼻子旁邊（離中線 20） | 約 21（換算，1） | 28.9（2） | 25 | 22 到 29 |
+| 臉頰，瞳孔下方（離中線 30） | 約 28（換算，3、4、5） | 30.8（2） | 28 | 26 到 31 |
+| 眼睛下面（離中線 30） | 沒找到 | 34.7（2） | 29 | 27.5 到 35 |
+| 顴骨（離中線 47） | 沒找到 | 36.6（2） | 35 | 33.5 到 38 |
+| 鼻根 | 約 24（換算，3、6） | 沒找到 | 24 | 22.5 到 27 |
+| 上唇 | 10.4（6） | 12.3（2） | 15 | 9 到 16 |
+| 下巴 | 19.4（6） | 18.6（2） | 23 | 16 到 24.5 |
+| 唇下凹，比下巴更凹 | 1.7（6） | 2.7（2） | 2 | 0.5 到 5 |
+
+- 目標照東亞女性，再往現在的 Luna 靠一點，讓她還是同一個人。鼻子旁邊取兩邊的中間，是 ChengYeh 選的。眼睛下面和顴骨沒有東亞成年人的數字，目標是我們挑的。
+- 換算的是把幾篇論文的平均加起來，可能差 3 毫米左右。
+- **臉上記的方向**：模型每一點記著自己朝哪邊，光只看它。它跟真的表面差太多，光就照不出鼻子和臉頰。中間那一點最多差 8 度，現在的 Luna 差 13.5 度。
+
+來源：
+
+1. 香港女性 52 人，3D 掃描：<https://repository.hku.hk/bitstream/10722/196268/1/Content.pdf>
+2. 美國白人女性 26 人（模特兒），側面 X 光：<https://moroortodontia.com.br/leitura/arnett1999.pdf>
+3. 韓國女性 41 人，側面 X 光：<https://ecommons.luc.edu/cgi/viewcontent.cgi?article=4383&context=luc_theses>
+4. 台灣女性 30 人：<https://www.mdpi.com/2077-0383/8/12/2106>
+5. 日本 73 人，男女合併，躺著做 CT：<https://academic.oup.com/asjopenforum/article/doi/10.1093/asjof/ojaf122/8265401>
+6. 中國北方女性 59 人：<https://html.rhhz.net/JLDXXBYXB/html/20160122.htm>
