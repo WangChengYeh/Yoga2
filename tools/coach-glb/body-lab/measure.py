@@ -85,6 +85,8 @@ class Model:
         self.sha = hashlib.sha256(Path(path).read_bytes()).hexdigest()
         p = next(p for n, p in parts(g) if n == "Body")
         self.q = points(g, p) * 1000
+        # The skin of the head is the largest primitive named Head; the others are hair and the mouth.
+        self.head = max((points(g, h) * 1000 for n, h in parts(g) if n == "Head"), key=len)
         self.tri = self.q[read(g, p["indices"]).reshape(-1, 3)]
         skin = g.j["skins"][0]
         self.joints = {
@@ -150,6 +152,22 @@ def analyze(m):
     def slim(s):
         return {k: v for k, v in s.items() if k != "curve"}
 
+    # Shoulder width between the two shoulder joints (LeftArm, RightArm); in the T pose
+    # the arms hide the outer shoulder, so the joints stand in for the acromion points.
+    # Head width is the widest horizontal 4 mm band of the head skin, ears included.
+    shoulder = abs(m.joints["LeftArm"][0] - m.joints["RightArm"][0])
+    h = m.head
+    bands = range(int(h[:, 1].min()) + 2, int(h[:, 1].max()) - 1)
+    head_level = max(bands, key=lambda y: np.ptp(h[abs(h[:, 1] - y) <= 2][:, 0]))
+    head = float(np.ptp(h[abs(h[:, 1] - head_level) <= 2][:, 0]))
+    widest = max(apex["width"], hip["width"])
+    proportions = dict(
+        shoulder_width=float(shoulder),
+        head_width=head,
+        head_level=head_level,
+        shoulder_head=float(shoulder / head),
+        widest_torso_head=float(widest / head),
+    )
     rear = pick(1160, 1210, "rear", min)
     p = np.array(apex["curve"])
     tips = [v[v[:, 1].argmax()] for v in (p[p[:, 0] < -25], p[p[:, 0] > 25])]
@@ -161,6 +179,7 @@ def analyze(m):
         projection=apex["front"] - cuts["胸下取樣"]["front"],
         back_offset=waist["rear"] - rear["rear"],
         rear_level=rear["level"],
+        proportions=proportions,
         cuts=cuts,
         torso=list(map(slim, torso)),
         limbs=limbs,
@@ -260,4 +279,13 @@ if __name__ == "__main__":
                     *[round(s[k], 4) for k in keys],
                 ]
             )
+    with (args.out / "proportions.csv").open("w", encoding="utf-8-sig", newline="") as f:
+        w = csv.writer(f)
+        p = data["proportions"]
+        w.writerow(["項目", "數值"])
+        w.writerow(["肩寬 mm（兩個肩關節）", round(p["shoulder_width"], 2)])
+        w.writerow(["頭寬 mm", round(p["head_width"], 2)])
+        w.writerow(["頭寬的高度 mm", p["head_level"]])
+        w.writerow(["肩寬 ÷ 頭寬", round(p["shoulder_head"], 3)])
+        w.writerow(["軀幹最寬 ÷ 頭寬", round(p["widest_torso_head"], 3)])
     depth(m, args.out)
