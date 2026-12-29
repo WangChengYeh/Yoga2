@@ -1,8 +1,0 @@
-facial-geometry-math==1.0.1
-matplotlib==3.11.2
-mediapipe==1.5.0
-numpy==2.5.5
-opencv-contrib-python==5.1.0.95
-pillow==13.0.0
-scipy==1.18.1
-shapely==2.2.0
