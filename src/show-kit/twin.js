@@ -56,7 +56,7 @@ export function twinRegions(mesh) {
   const detail = /^(Globe[LR]|Cornea[LR]|Lashes|Teeth(Photo)?|Gums|Tongue|Lip(Photo|Patch))$/.test(material);
   for (let i = 0; i < index.count; i++) {
     let best = 0; for (let k = 1; k < 4; k++) if (weight.getComponent(i, k) > weight.getComponent(i, best)) best = k;
-    const name = (bones[index.getComponent(i, best)]?.name || '').replace(/(?:Half|Slim|Inner)$/, ''); // the rig's half joints (coach/lesson/rig.js) are of the bone they are named for
+    const name = (bones[index.getComponent(i, best)]?.name || '').replace(/(?:Half|Slim)$/, ''); // the rig's half joints (coach/lesson/rig.js) are of the bone they are named for
     // The centre of Luna's face on Head includes dark details such as the nostrils.
     // Use the rest mesh so the boundary follows her when she turns or speaks.
     const face = material === 'Head' && pos.getZ(i) > .035 && Math.abs(pos.getX(i)) < .062 && pos.getY(i) < 1.535;
