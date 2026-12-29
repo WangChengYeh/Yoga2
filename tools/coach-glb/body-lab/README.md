@@ -1,5 +1,7 @@
 # Luna Body Lab · Pageant + Fitness
 
+[90／61／90 髖部試作 · 前後量測、影像參考與引用來源](data/luna-906190/README.md)
+
 [本次量測表](baseline.csv) · [截面與三視圖摘要](summary.png) · [深度圖](depth.png)
 
 適用 Yoga2 Luna V6 的公尺制 T 姿勢。僅分析外表面，沒有量肌肉量、體脂或衣服下面的身體。用 [ISO 7250-1](https://www.iso.org/standard/65246.html) 和 [ISO 8559-1](https://www.iso.org/standard/61686.html) 對照名詞。姿勢、替代點與量法列在下方，未做 ISO 一致性驗證。試作區間是角色設計偏好，沒有設定官方選美門檻或綜合美感分數。
