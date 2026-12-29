@@ -15,7 +15,7 @@ from measure import Model
 from scipy.optimize import brentq
 
 
-def shoulder(src, dst):
+def shoulder(src, dst, ratio, wrist_mm):
     g = Glb(src)
     skin = g.j["skins"][0]
     view = g.j["accessors"][skin["inverseBindMatrices"]]["bufferView"]
@@ -27,7 +27,7 @@ def shoulder(src, dst):
     )
     world = np.linalg.inv(inv)
     head = 0.16654233634471893
-    offset = (world[13, 0, 3] - world[34, 0, 3] - 1.86 * head) / 2
+    offset = (world[13, 0, 3] - world[34, 0, 3] - ratio * head) / 2
     print("inward mm", offset * 1000)
     for side, i in [(1, 13), (-1, 34)]:
         node = g.j["nodes"][skin["joints"][i]]
@@ -56,7 +56,7 @@ def shoulder(src, dst):
     r = p.copy()
     r[:, 0] -= np.sign(x) * offset * 1000 * t
     # Keep the resting hand clear of the hip. Bind Y points outwards after lowering the arm.
-    r[:, 1] += 2.4 * smooth(435, 602, a)
+    r[:, 1] += wrist_mm * smooth(435, 602, a)
     assert np.all(r[(y <= 1190) & (a < 175)] == p[(y <= 1190) & (a < 175)])
     assert np.all(r[(z >= 65) & (a < 175)] == p[(z >= 65) & (a < 175)])
     n = read(g, nor).copy()
@@ -118,5 +118,8 @@ if __name__ == "__main__":
     )
     with TemporaryDirectory() as tmp:
         mid = Path(tmp) / "shoulder.glb"
-        shoulder(src, mid)
-        bust(mid, dst)
+        # Reproduce the shoulder trial from the approved 1.86 base.
+        base186 = Path(tmp) / "b90.glb"
+        shoulder(src, mid, 1.86, 2.4)
+        bust(mid, base186)
+        shoulder(base186, dst, 1.90, 0.0)
