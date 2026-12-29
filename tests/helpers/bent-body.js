@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import * as THREE from 'three';
 import { prepareStandingCoach } from '../../src/coach/lesson/rig.js';
 import { ALL_LESSONS, coachMotionAt } from '../../src/coach/lesson/course.js';
-import { drop, hump, sides, thinnest } from './leg-sides.js';
+import { drop, hump, knob, sides, thinnest } from './leg-sides.js';
 import { PHOTOS } from './real-photos.js';
 
 // mean, and the most that is let through, as she stands in the App (1.72 m with her bun). real: what each photograph measured.
@@ -17,6 +17,7 @@ export const BENDS = Object.freeze([
   { id: 'crotch-lump', part: '大腿根', what: '兩腿往旁邊打開，從正面看大腿內側比胯下最高點到膝蓋內側的直線凸出多少', unit: '毫米', mean: 3, hi: 12, real: [8, 3, 2, 0], photo: 'triangle-front-1', from: '2 張正面照、4 條腿（三角式、戰士二式）；最大的 8 再加 4 毫米判讀誤差' },
   { id: 'hip-dent', part: '大腿根外側', what: '從正面看，大腿外側在髖旁邊最細的地方，比大腿中段細幾成', unit: '%', mean: 5, hi: 20, real: [15, 8, 3, 0, 0], photo: 'warrior-2-front-1', from: '3 張正面照、5 條腿（三角式、戰士二式、樹式）；最大的 15 再加 5 判讀誤差' },
   { id: 'hip-hump', part: '大腿根外側', what: '從正面看，髖的外側往大腿，每 63 毫米最多縮進去多少（鼓一塊再凹下去）', unit: '毫米', mean: 13, hi: 32, real: [26, 13, 13, 10, 4], photo: 'warrior-2-front-1', from: '3 張正面照、5 條腿（三角式、戰士二式、樹式）' },
+  { id: 'hip-knob', part: '大腿根外側', what: '從正面看，髖關節上面 60 毫米到大腿中間，比前後各 44 毫米的連線鼓出多少', unit: '毫米', mean: 10, hi: 35, real: [31, 8, 7, 7, 5, 5], photo: 'triangle-front-1', listed: '真人側彎時腰和髖之間也鼓，只跟現在的 Luna 比', from: '3 張正面照、6 條腿（三角式、戰士二式、樹式）' },
   { id: 'knee-inside', part: '膝蓋內側', what: '腿伸直、從正面看，大腿內側到小腿之間每 63 毫米最多縮進去多少', unit: '毫米', mean: 13, hi: 25, real: [21, 14, 3], photo: 'triangle-front-1', from: '2 張正面照、3 條伸直的腿；最大的 21 再加 4 毫米判讀誤差' },
   { id: 'elbow-corner', part: '手肘', what: '彎著（60 到 110 度），輪廓最尖的地方：8 毫米之內轉幾度', unit: '度', mean: 36, hi: 40, real: [36], photo: 'elbow-side-1', listed: '真人照片只有 1 張', from: '1 張側面照' },
 ]);
@@ -127,7 +128,7 @@ export function legLines(ring, legs) {
   const bends = legs.map(([hip, knee, ankle]) => { const a = Math.atan2(knee[1] - hip[1], knee[0] - hip[0]), b = Math.atan2(ankle[1] - knee[1], ankle[0] - knee[0]); return Math.abs(((a - b) * DEG + 540) % 360 - 180); });
   return legs.map(([hip, knee, ankle], i) => { const thigh = sides(ring, hip, knee, mid), shin = sides(ring, knee, ankle, mid);
     // a foot up on this leg (樹式) hides its inside
-    return { dent: thinnest(thigh.out), hump: hump(thigh.out), inside: bends[i] < 30 && bends[1 - i] < 110 ? drop([...thigh.in.slice(12), ...shin.in.slice(0, 4)]).mm : undefined }; });
+    return { dent: thinnest(thigh.out), hump: hump(thigh.out), knob: knob(ring, hip, knee, mid), inside: bends[i] < 30 && bends[1 - i] < 110 ? drop([...thigh.in.slice(12), ...shin.in.slice(0, 4)]).mm : undefined }; });
 }
 /** The same of any outline (points in millimetres, up is more): the way from knee to knee through the gap, its highest point, and what stands past the straight line down each thigh. */
 export function inThigh(ring, knees) {
@@ -146,13 +147,13 @@ export function inThigh(ring, knees) {
 
 const LUNA_KNEE = 493;    // the height of her knee joint standing in the App, mm: the heights above follow it on another coach
 /** Every line of BENDS for this coach. bent: false measures her standing only. */
-export function bentBody(model, { waiting = {}, bent = true, easeSkin = true } = {}) {
-  const coach = bentCoach(model, { easeSkin }), got = {}, set = (id, side, value, where) => { const g = (got[id] ||= {}); if (g[side] === undefined || value > g[side]) { g[side] = value; (g.where ||= {})[side] = where; } };
+export function bentBody(model, { waiting = {}, bent = true, easeSkin = true, places = {} } = {}) {
+  const coach = bentCoach(model, { easeSkin }), got = {}, set = (id, side, value, where) => { places[`${id}｜${side}｜${where.split('，')[0]}`] = +value.toFixed(1); const g = (got[id] ||= {}); if (g[side] === undefined || value > g[side]) { g[side] = value; (g.where ||= {})[side] = where; } };
   coach.stand(); for (const [s, S] of SIDES) { const e = legEdges(coach, S), k = coach.joint(S + 'Leg').y / LUNA_KNEE; set('calf-bulge', s, calfBulge(e, k).mm, '站姿'); set('knee-step', s, kneeStep(e, k).mm, '站姿'); }
   if (bent) for (const { id, t } of holds()) { coach.hold(id, t); for (const [s, S] of SIDES) { const h = hinge(coach, [S + 'UpLeg', S + 'Leg', S + 'Foot', S + 'Toe'], S + 'UpLeg', S + 'Leg', S + 'Foot', [45, 120]); if (h.ring) set('knee-corner', s, corner(h.ring).deg, `${id} ${t} 秒，彎 ${Math.round(h.bend)} 度`);
       const e = hinge(coach, [S + 'Arm', S + 'ForeArm'], S + 'Arm', S + 'ForeArm', S + 'Hand', [60, 110]); if (e.ring) set('elbow-corner', s, corner(e.ring, 60).deg, `${id} ${t} 秒，彎 ${Math.round(e.bend)} 度`); }
     const g = gap(coach); if (g) SIDES.forEach(([s], i) => set('crotch-lump', s, g[i], `${id} ${t} 秒`));
-    const l = thighs(coach); if (l) SIDES.forEach(([s], i) => { if (l[i].dent !== undefined) set('hip-dent', s, l[i].dent, `${id} ${t} 秒`); if (l[i].hump !== undefined) set('hip-hump', s, l[i].hump, `${id} ${t} 秒`); if (l[i].inside !== undefined) set('knee-inside', s, l[i].inside, `${id} ${t} 秒`); });
+    const l = thighs(coach); if (l) SIDES.forEach(([s], i) => { if (l[i].dent !== undefined) set('hip-dent', s, l[i].dent, `${id} ${t} 秒`); if (l[i].hump !== undefined) set('hip-hump', s, l[i].hump, `${id} ${t} 秒`); set('hip-knob', s, l[i].knob, `${id} ${t} 秒`); if (l[i].inside !== undefined) set('knee-inside', s, l[i].inside, `${id} ${t} 秒`); });
     const h = seat(coach); if (h) for (const [s] of SIDES) set('hip-corner', s, corner(h.ring, 130, h.u).deg, `${id} ${t} 秒，彎 ${Math.round(h.bend)} 度`); }
   return BENDS.map((b) => { const g = got[b.id] || {}, w = waiting[b.id], one = (v, side) => (v === undefined ? 'none' : v <= b.hi ? 'ok' : w && v <= w[side] + 1 ? 'wait' : 'FAIL'), states = [one(g.right, 'right'), one(g.left, 'left')];
     const state = b.listed ? 'list' : ['FAIL', 'wait', 'none', 'ok'].find((q) => states.includes(q)); return { ...b, ...g, state, fix: state === 'wait' ? w.fix : undefined, done: state === 'ok' && !!w }; });
@@ -166,3 +167,14 @@ export const BENT_HEAD = Object.freeze(['部位', '量什麼', '量到（右／�
 const two = (r) => (r.right === undefined ? '沒量到' : r.one ? `${r.right.toFixed(1)} ${r.unit}` : `${r.right.toFixed(1)}／${r.left.toFixed(1)} ${r.unit}`);
 export const bentCells = (r) => [r.part, r.what, two(r), `${r.mean}（${r.from.split('；')[0]}：${r.real.join('、')}）`, r.listed ? '—' : String(r.hi), { ok: '在範圍內', wait: `不在範圍，已知，等修（${r.fix}）`, FAIL: '沒過', none: '沒量到', list: `只列出：${r.listed}` }[r.state], `[照片](${PHOTOS[r.photo].drive})，[來源](${PHOTOS[r.photo].page})`];
 export const bentMarkdown = (rows) => [BENT_HEAD, BENT_HEAD.map(() => '---'), ...rows.map(bentCells)].map((c) => `| ${c.join(' | ')} |`).join('\n');
+
+// The range of real women says whether a place could be a person's; it does not say that a new GLB is no worse than the one it replaces (ChengYeh, 2026-12-29: 「why check do not work?」:
+// one with a new corner on her hip was within every range). So every place at every hold is also held against the Luna of today, tests/helpers/luna-now.json:
+// marked where it is WORSE by this much (in the line's own unit) and further out than the mean of real women (a line with no range of its own: wherever it is). Under it is what the measuring itself moves.
+export const WORSE = Object.freeze({ 'calf-bulge': 3, 'knee-step': 2, 'knee-corner': 4, 'hip-corner': 4, 'crotch-lump': 3, 'hip-dent': 3, 'hip-hump': 4, 'hip-knob': 2, 'knee-inside': 4 });
+/** What got clearly worse from one Luna's places to another's, the worst first: { id, side, where, was, is, unit, part, what }. */
+export function worse(was, is) {
+  const out = []; for (const [key, v] of Object.entries(is)) { const [id, side, where] = key.split('｜'), b = BENDS.find((q) => q.id === id), old = was[key]; if (old === undefined || !WORSE[id] || v - old < WORSE[id] || (!b.listed && v <= b.mean)) continue; out.push({ id, side, where, was: old, is: v, unit: b.unit, part: b.part, what: b.what, times: (v - old) / WORSE[id] }); }
+  return out.sort((a, b) => b.times - a.times);
+}
+export const worseText = (w) => `${w.part}（${w.id}）${w.side === 'right' ? '右' : '左'}，${w.where}：${w.was} → ${w.is} ${w.unit}`;
