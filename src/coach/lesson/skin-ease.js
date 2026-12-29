@@ -14,8 +14,9 @@ const DOWN = [.14, .32], UP = [.06, .25], ACROSS = [-.04, .04];
 const INSIDE = [-.035, .035], INSIDE_UP = [-.09, .02], WITH_THIGH = .7;
 /** Its own height is given back a little more than at rest: what the bend takes inside the thigh, outside the hip and at the seat. */
 const FULLER_IN = .2, FULLER_OUT = .26, FULLER_BACK = .3, FULLER_LOW = [-.3, -.2];
-/** The outer hip, from this far below the joint to this far above, is filled with the least bent skin there is; and how much rounder, most of it at ROUND[1]. */
-const OVER = [-.36, .15], ROUND = [.03, -.07, .08], ASIDE = .5, FRONT = -.4; // round the leg: 1 is straight out, 0 straight ahead or back; further round in front, which is the outline once the leg is turned out
+/** The outer hip, from this far below the joint to this far above, is filled with the least bent skin there is; and, for each lift, how much rounder at the side and in front, most of it at MOST_AT.
+ *  Lifted less, the outline is the side of the thigh and wants none (the straight leg of 戰士二式); lifted more the leg is turned out and the outline is its front. */
+const OVER = [-.36, .15], ROUND = { 60: [.005, .05], 90: [.03, .02] }, MOST_AT = -.07, NONE_AT = .08, ASIDE = .5, FRONT = -.4; // round the leg: 1 is straight out, 0 straight ahead or back; further round in front, which is the outline once the leg is turned out
 const CLOSE = 1e-7; // the filling is good enough: a tenth of a millimetre from the end
 const step = THREE.MathUtils.smoothstep;
 
@@ -113,6 +114,7 @@ export function easeHips(model, hips, legs, halfway) {
       const fuller = Float64Array.from(n.first, (i) => (FULLER_IN * step(inward(i) + l.at.x * l.sign / long, 0, .06) + FULLER_OUT * step(-inward(i) - l.at.x * l.sign / long, 0, .05) + FULLER_BACK * step((l.at.z - rest[i * 3 + 2]) / long, 0, .05) * (1 - step(inward(i) + l.at.x * l.sign / long, -.02, .05))) * step(height(i), ...FULLER_LOW));
       const at = Float64Array.from({ length: n.first.length * 3 }, (_, k) => rest[n.first[k / 3 | 0] * 3 + k % 3]), f = new Float64Array(9);
       const side = Uint8Array.from(n.first, (i, k) => { const x = -inward(i) - l.at.x * l.sign / long, z = (rest[i * 3 + 2] - l.at.z) / long; return !n.edge[k] && x / Math.max(1e-6, Math.hypot(x, z)) > (z > 0 ? FRONT : ASIDE) && height(i) > OVER[0] && height(i) < OVER[1] ? 1 : 0; }), bends = around(n, stiff(n, at), side);
+      const ahead = Float64Array.from(n.first, (i) => { const x = -inward(i) - l.at.x * l.sign / long, z = (rest[i * 3 + 2] - l.at.z) / long; return z > 0 ? step(z / Math.max(1e-6, Math.hypot(x, z)), .3, .8) : 0; });
       // each point's own height over the evened net, as at rest
       const flat = evened(n, at, ROUNDS), own = normals(n, flat), over = new Float64Array(at.length); for (let i = 0; i < n.first.length; i++) { frame(n, flat, own, i, f); const d = [0, 1, 2].map((c) => at[i * 3 + c] - flat[i * 3 + c]); for (let r = 0; r < 3; r++) over[i * 3 + r] = f[r * 3] * d[0] + f[r * 3 + 1] * d[1] + f[r * 3 + 2] * d[2]; }
       const calm = evened(n, over, CALM).filter((_, k) => k % 3 === 2);
@@ -131,7 +133,7 @@ export function easeHips(model, hips, legs, halfway) {
         for (let i = 0; i < n.first.length; i++) if (!much[i]) for (let c = 0; c < 3; c++) goal[i * 3 + c] = was[i * 3 + c];
         // over the outer hip: the smoothest skin between the waist and the thigh, and a little rounder than that where it would sink in
         const smooth = faired(bends, goal), d = way < 90 ? DIAGONAL : 1; for (let i = 0; i < goal.length; i++) goal[i] += (smooth[i] - goal[i]) * d;
-        const round = normals(n, goal); for (let i = 0; i < n.first.length; i++) if (side[i]) { const h = height(n.first[i]), w = step(h, OVER[0], ROUND[1]) * (1 - step(h, ROUND[1], ROUND[2])) * outer[i] * ROUND[0] * long * open * d; for (let c = 0; c < 3; c++) goal[i * 3 + c] += round[i * 3 + c] * w; }
+        const round = normals(n, goal); for (let i = 0; i < n.first.length; i++) if (side[i]) { const h = height(n.first[i]), w = step(h, OVER[0], MOST_AT) * (1 - step(h, MOST_AT, NONE_AT)) * outer[i] * THREE.MathUtils.lerp(...ROUND[lift], ahead[i]) * long * open * d; for (let c = 0; c < 3; c++) goal[i * 3 + c] += round[i * 3 + c] * w; }
         const before = normals(n, was), after = normals(n, goal), lean = new Float32Array(position.count * 3), moved = new Float32Array(at.length), turned = new Float32Array(at.length);
         for (let i = 0; i < n.first.length; i++) { if (!much[i] && !side[i]) continue; const j = i * 3; back.fromArray(undo, i * 9); v.set(goal[j] - was[j], goal[j + 1] - was[j + 1], goal[j + 2] - was[j + 2]).applyMatrix3(back).toArray(moved, j); v.set(after[j] - before[j], after[j + 1] - before[j + 1], after[j + 2] - before[j + 2]).applyMatrix3(back).toArray(turned, j); }
         for (let i = 0; i < n.of.length; i++) { const j = n.of[i] * 3; if (j >= 0) for (let c = 0; c < 3; c++) { delta[i * 3 + c] = moved[j + c]; lean[i * 3 + c] = turned[j + c]; } }
