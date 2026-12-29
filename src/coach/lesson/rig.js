@@ -88,6 +88,11 @@ function keepBellyOnPelvis(model, hips, upLegs) {
   });
 }
 
+// 手臂垂下的位置 (the person, #2941 「手臂下垂的時候，偏後面」): seen from the side the hanging arm lies along her back: at the elbow its rear edge is
+// flush with the back's, and the forearm hangs down from there, the hand never in front of the shoulder. So an arm at rest (the lessons' own
+// depth, at), her trunk upright, goes back by ARM_HANG.back and its forearm by ARM_HANG.forearm, less: the elbow hangs loose, not bent backwards.
+// Only at rest: raised out, sent forward or back by the pose, folded, or swinging as she walks, it goes as the pose says.
+export const ARM_HANG = Object.freeze({ back: .19, forearm: .09, at: .06 });
 // 手臂粗細 (the person, 2026-12-21 #1544 「手臂粗細怪怪的」, 晨光山式 on the iPhone): with the arms raised the half of the
 // upper arm next to the shoulder stood out fat, with a step halfway to the elbow: the shoulder's cap and the armpit's
 // skin keep their arms-down bulk, 1.44 times the width at the elbow (tests/helpers/arm-raised.js). A raised arm draws
@@ -745,12 +750,12 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
   // of them, not the heels: a body standing keeps it there, a few centimetres before the ankles, and the calves hold it (docs/POSE_REVIEW.md
   // 「站姿的重心」). It comes there as a body brings it: the legs lean from the ankles and carry the pelvis over; the pelvis and the trunk keep
   // their turn (issue 2060: she leaned whole, 6 to 10° to the standing side, her arms with her), and the soles stay flat as they were.
-  const MID_FOOT = [.4, .5] /* from the heel's end (0) to the toes' (1), by each coach's own foot */, MID_WIDE = .02; // m to each side
-  const MID_ONE = .28; // on one foot (樹式) it starts here: further forward the straight standing knee, with all of her on it, takes over a quarter of its hamstrings' strength
+  const MID_NEAR = .13 /* of the way from the ankle to the toes' end: a heel longer or shorter does not lean her */, MID_BENT = .4, MID_FAR = .5 /* from the heel's end (0) to the toes' (1); each by the coach's own foot */, MID_WIDE = .02; // m to each side
+  const UPRIGHT = [.82, .88]; // her hips this high over her ankles, in lengths of her leg: knees bent or feet far apart (深蹲, 三角式, 戰士) her weight begins at MID_BENT as it did, straight she is upright (MID_NEAR)
+  const MID_ONE = .28; // on one foot (樹式) it starts here, from the heel's end: further forward the straight standing knee, with all of her on it, takes over a quarter of its hamstrings' strength
   // The corners of the middle of each foot that stands, its ankle, and how much it stands: a foot leaving the floor gives its share up as it rises, so
   // her weight goes over the other one with it (樹式, #1906). Its heel lifted, what stands of it is the ball.
-  function middles(feet, one = 0 /* how far one foot is lifted */) {
-    const mid0 = [THREE.MathUtils.lerp(MID_FOOT[0], MID_ONE, one), MID_FOOT[1]];
+  function middles(feet, one = 0 /* how far one foot is lifted */, up = 1 /* how upright she stands */) {
     const all = feet.map((l) => {
       const ankle = l.foot.getWorldPosition(new THREE.Vector3()), toe = l.toe?.getWorldPosition(new THREE.Vector3()) ?? ankle.clone(), skin = treeSkin.get(l);
       return { l, ankle, toe, heelY: ankle.y - .06, toeY: toe.y - .02, skin, size: skin ? l.upLeg.getWorldPosition(end).distanceTo(l.leg.getWorldPosition(origin)) / skin.long : 1 };
@@ -759,7 +764,8 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
       const heel = stands(f.heelY), ball = stands(f.toeY), share = Math.max(heel, ball); if (!share) return [];
       const way = f.toe.clone().sub(f.ankle).setY(0), reach = way.length(); if (reach) way.divideScalar(reach);
       const side = new THREE.Vector3(way.z, 0, -way.x);
-      return mid0.flatMap((t) => { const at = f.skin && reach ? (t * (f.skin.heel + f.skin.tip) - f.skin.heel) * f.size : 0;
+      const { heel: behind = 0, tip = 0 } = f.skin && reach ? f.skin : {}, along = (t) => t * (behind + tip) - behind;
+      return [THREE.MathUtils.lerp(THREE.MathUtils.lerp(along(MID_BENT), MID_NEAR * tip, up), along(MID_ONE), one), along(MID_FAR)].flatMap((ahead) => { const at = ahead * f.size;
         return [-MID_WIDE, MID_WIDE].map((x) => ({ ankle: f.ankle, p: f.ankle.clone().addScaledVector(way, THREE.MathUtils.lerp(reach, at, heel / share)).addScaledVector(side, x).setY(low), share })); });
     });
     const sum = on.reduce((t, c) => t + c.share, 0), mid = on.reduce((m, c) => m.addScaledVector(c.p, c.share / sum), new THREE.Vector3());
@@ -772,9 +778,11 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     if (legs.length !== 2 || !hips?.parent) return;
     const own1 = (l) => (l === tree?.lift ? 1 - tree.k : 1), on = tree ? [tree.stand] : legs, mean = (part) => on.reduce((m, l) => m.add(l[part].getWorldPosition(origin)), new THREE.Vector3()).divideScalar(on.length);
     const lay = () => { const { lift, stand, k, before } = tree; [lift.upLeg, lift.leg, lift.foot].forEach((b, i) => b.quaternion.copy(before[i])); lift.upLeg.updateWorldMatrix(true, true); if (!tree.free) treeFoot(lift, stand, k); };
+    const high = legs.reduce((sum, l) => { const [hip, knee, ankle] = [l.upLeg, l.leg, l.foot].map((b) => b.getWorldPosition(new THREE.Vector3())); return sum + (hip.y - ankle.y) / (hip.distanceTo(knee) + knee.distanceTo(ankle)); }, 0) / legs.length;
+    const up = THREE.MathUtils.smoothstep(high, ...UPRIGHT); // taken once: leaning her changes it by a thousandth
     for (let round = 0; round < 6; round++) {
       if (tree) lay();
-      const w = massCentre().clone(), { ankles, at } = middles(legs, tree?.k), near = nearestOnFeet(w, at);
+      const w = massCentre().clone(), { ankles, at } = middles(legs, tree?.k, up), near = nearestOnFeet(w, at);
       flat.set(w.x - near.x, 0, w.z - near.z); const over = flat.length(); if (over < 3e-4) return; // only as far as it takes
       const joints = mean('upLeg'), feet = mean('foot');
       const axis = new THREE.Vector3(-flat.z, 0, flat.x).normalize(); lean2.setFromAxisAngle(axis, Math.atan2(over, Math.max(.2, joints.y - ankles.y)));
@@ -1323,13 +1331,15 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     let shinHand = null; // laid on the leg once the leg stands where it will
     for (const { arm, forearm, hand, sign, key, collar } of arms) {
       const side = motion[key] || { arm: motion.armAngle, forearm: motion.armAngle };
-      const reach = side.depth ?? depth;
+      const given = side.depth ?? depth, ss = THREE.MathUtils.smoothstep;
+      const atRest = motion.legSwing || motion.bounce ? 0 : (1 - ss(Math.max(Math.abs(side.arm), Math.abs(side.forearm)), .25, .8)) * (1 - ss(Math.max(Math.abs(given - ARM_HANG.at), Math.abs((side.forearmDepth ?? given) - ARM_HANG.at)), .02, .2)) * (1 - ss(Math.max(fold, Math.abs(tilt), knee), 0, .3));
+      const reach = given - ARM_HANG.back * atRest;
       // Arms above the shoulder lift the shoulder's outer end (issue 426, the person: 「肩膀的形狀不對，
       // 應該外側向上」): the collarbone turns up with the arm, from none at shoulder height to
       // SHOULDER_LIFT with the arm straight up, as a body does. The arm is aimed after it, so it points the same.
       turn(collar, bend, sign * lift * Math.max(0, Math.min(1, (side.arm - Math.PI / 2) / (Math.PI / 2))));
       target.set(sign * Math.sin(side.arm), -Math.cos(side.arm), reach).normalize().applyAxisAngle(bendAxis, lean + tilt).applyAxisAngle(upAxis, twist);
-      own(target); const lower = own(new THREE.Vector3(sign * Math.sin(side.forearm), -Math.cos(side.forearm), side.forearmDepth ?? reach).normalize().applyAxisAngle(bendAxis, lean + tilt).applyAxisAngle(upAxis, twist));
+      own(target); const lower = own(new THREE.Vector3(sign * Math.sin(side.forearm), -Math.cos(side.forearm), (side.forearmDepth ?? given) - ARM_HANG.forearm * atRest).normalize().applyAxisAngle(bendAxis, lean + tilt).applyAxisAngle(upAxis, twist));
       // Up beside the head: out to the side as far as it takes. Down along the front leg (三角式): forward, the hand resting on it. Hanging, with her bent to that side or her feet apart: out, down the outside of the thigh.
       let rests = null; if (bulk) {
         const raised = besideHead(target, lower), leg = legs.find((l) => l.sign === sign), down = tilt && sign === -Math.sign(tilt), hang = leg && !tilt ? 1 - THREE.MathUtils.smoothstep(Math.max(Math.abs(side.arm), Math.abs(side.forearm)), .4, .8) : 0;
