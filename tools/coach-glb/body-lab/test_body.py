@@ -80,6 +80,12 @@ class Sections(unittest.TestCase):
                 / "face-lab/baseline/v6/Luna-2924.glb"
             )
         )
+        for rows in d["thigh_scan"].values():
+            self.assertTrue(0 < rows[0]["pct"] < 50)
+            self.assertEqual(rows[-1]["pct"], 100)
+            self.assertEqual(max(r["index"] for r in rows), 100)
+            self.assertLess(next(r["index"] for r in rows if r["pct"] == 50), 100)
+            self.assertLess(max(r["girth"] for r in rows), d["cuts"]["臀峰"]["girth"])
         self.assertEqual(len(d["torso"]), 201)
         self.assertEqual(len(d["cuts"]), 13)
         self.assertAlmostEqual(d["waist_hip"], 0.681035, places=5)

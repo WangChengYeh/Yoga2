@@ -87,7 +87,9 @@ class Model:
         p = next(p for n, p in parts(g) if n == "Body")
         self.q = points(g, p) * 1000
         # The skin of the head is the largest primitive named Head; the others are hair and the mouth.
-        self.head = max((points(g, h) * 1000 for n, h in parts(g) if n == "Head"), key=len)
+        self.head = max(
+            (points(g, h) * 1000 for n, h in parts(g) if n == "Head"), key=len
+        )
         self.tri = self.q[read(g, p["indices"]).reshape(-1, 3)]
         skin = g.j["skins"][0]
         self.joints = {
@@ -116,6 +118,44 @@ class Model:
         if v[2] < 0:
             v = -v
         return dict(fraction=t, **stats(section(self.tri, a + t * (b - a), n, u, v)))
+
+
+def thigh_scan(model, side):
+    """Independent thigh loops only. Reject contours enclosing both femur axes."""
+    opposite = "Right" if side == "Left" else "Left"
+    a, b = (model.joints[side + s] for s in ("UpLeg", "Leg"))
+    c, d = (model.joints[opposite + s] for s in ("UpLeg", "Leg"))
+    n = unit(b - a)
+    u = unit([1, 0, 0] - n * n[0])
+    v = np.cross(n, u)
+    if v[2] < 0:
+        v = -v
+    rows = []
+    for pct in range(101):
+        origin = a + (b - a) * (pct / 100)
+        other = c + (d - c) * (((origin - c) @ n) / ((d - c) @ n))
+        ring = section(model.tri, origin, n, u, v)
+        x, y = (ring - (other - origin) @ np.array([u, v]).T).T
+        xx, yy = np.roll([x, y], -1, axis=1)
+        cross = (y > 0) != (yy > 0)
+        if (
+            np.count_nonzero(
+                (x[cross] * yy[cross] - xx[cross] * y[cross]) / (yy[cross] - y[cross])
+                > 0
+            )
+            % 2
+        ):
+            continue
+        q = stats(ring)
+        rows.append(
+            dict(pct=pct, **{k: float(q[k]) for k in ("girth", "width", "depth")})
+        )
+    if not rows:
+        raise ValueError(f"No independent thigh section on {side}")
+    peak = max(r["girth"] for r in rows)
+    for r in rows:
+        r["index"] = 100 * r["girth"] / peak
+    return rows
 
 
 def analyze(m):
@@ -184,6 +224,7 @@ def analyze(m):
         cuts=cuts,
         torso=list(map(slim, torso)),
         limbs=limbs,
+        thigh_scan={s: thigh_scan(m, s) for s in ("Left", "Right")},
     )
 
 
@@ -280,7 +321,9 @@ if __name__ == "__main__":
                     *[round(s[k], 4) for k in keys],
                 ]
             )
-    with (args.out / "proportions.csv").open("w", encoding="utf-8-sig", newline="") as f:
+    with (args.out / "proportions.csv").open(
+        "w", encoding="utf-8-sig", newline=""
+    ) as f:
         w = csv.writer(f)
         p = data["proportions"]
         w.writerow(["項目", "數值"])
@@ -290,4 +333,28 @@ if __name__ == "__main__":
         w.writerow(["肩寬 ÷ 頭寬", round(p["shoulder_head"], 3)])
         w.writerow(["軀幹最寬 ÷ 頭寬", round(p["widest_torso_head"], 3)])
     write_references(data, args.out)
+    with (args.out / "thigh-scan.csv").open("w", encoding="utf-8-sig", newline="") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(
+            [
+                "side",
+                "hip_to_knee_pct",
+                "girth_mm",
+                "width_mm",
+                "depth_mm",
+                "peak_girth_100",
+            ]
+        )
+        for side, rows in data["thigh_scan"].items():
+            for row in rows:
+                w.writerow(
+                    [
+                        side,
+                        row["pct"],
+                        *[
+                            round(row[k], 4)
+                            for k in ("girth", "width", "depth", "index")
+                        ],
+                    ]
+                )
     depth(m, args.out)

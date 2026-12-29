@@ -265,7 +265,7 @@
       以選美風格觀察胸、腰、臀的比例，以運動造型觀察肢體收放、截面與左右差異。Luna 的數字取自模型外表面，選美資料另列來源。
     </p>
     <div class="grid" id="metrics"></div>
-    <a href="#arcs">查看身體弧線比較 ↓</a>
+    <a href="#peak">查看大腿峰值 ↓</a>　<a href="#arcs">查看身體弧線比較 ↓</a>
     <section>
       <div class="row">
         <h2>01　正交三視圖</h2>
@@ -288,6 +288,21 @@
         0。圍度差不可直接當作頂點位移。
       </p>
       <div class="card table" id="ranges"></div>
+    </section>
+    <section id="peak">
+      <h2>大腿最粗處與漸縮曲線</h2>
+      <p>髖關節為 0%，膝關節為 100%。每 1% 取一個垂直股骨軸的截面，排除同時包住兩側股骨軸的截面。各腿最大圍度設為 100，50% 只標示中段。最上端可能受到臀下緣影響。</p>
+      <div id="peakTable" class="card table"></div>
+      <div class="pair">
+        <div class="card"><b>圍度指數　／　各腿峰值為 100</b><div id="peakPlot"></div></div>
+        <div class="card"><b>骨段位置　／　髖 → 膝</b>
+          <p><b class="teal">左腿</b>　<b class="amber">右腿</b>　灰線為目前位置</p>
+          <label for="peakRange">取樣位置　<output id="peakPct"></output></label>
+          <input id="peakRange" type="range" style="width:100%" min="0" max="100" value="50"/>
+          <div id="peakAt" aria-live="polite"></div>
+          <p class="muted">圍度為截面凸包周長。照片只能量投影寬度，兩者分開比較。</p>
+        </div>
+      </div>
     </section>
     <section id="arcs">
       <div class="row">
@@ -482,7 +497,7 @@
           delta = x - Math.max(a, Math.min(b, x)),
           u = r ? "" : " cm";
         return [
-          name + (i >= 3 && i <= 5 ? "（左右平均）" : ""),
+          (name === "大腿" ? "大腿中段" : name) + (i >= 3 && i <= 5 ? "（左右平均）" : ""),
           fmt(x, k) + u,
           a + " – " + b + u,
           (delta > 0 ? "+" : "") + fmt(delta, k) + u,
@@ -538,6 +553,27 @@
       }
       nav.firstChild.click();
     }
+    if (d.thigh_scan) {
+      const legs = [d.thigh_scan.Left, d.thigh_scan.Right];
+      const labels = ["左腿","右腿"];
+      const maxAt = (rows,key) => rows.reduce((a,b)=>a[key]>=b[key]?a:b);
+      table("peakTable", ["部位","最大圍度","最大圍度位置","最大寬度","最大寬度位置","50% 圍度"], legs.map((rows,i)=>{
+        const g=maxAt(rows,"girth"), w=maxAt(rows,"width"), mid=rows.find(p=>p.pct===50);
+        return [labels[i],fmt(g.girth/10,2)+" cm",g.pct+"%",fmt(w.width/10,2)+" cm",w.pct+"%",mid?fmt(mid.girth/10,2)+" cm":"—"];
+      }));
+      const range=get("peakRange");
+      range.oninput=()=>{
+        const x=Number(range.value);
+        get("peakPct").textContent=x+"%";
+        const low=Math.floor(Math.min(...legs.flat().map(p=>p.index))/10)*10;
+        graph("peakPlot", [...legs.map((rows,i)=>[rows.map(p=>[p.pct,p.index]),[teal,coral][i]]), [[[x,low],[x,100]],"#9daaaa"]],0,100,low,100);
+        get("peakAt").innerHTML=legs.map((rows,i)=>{
+          const r=rows.find(p=>p.pct===x);
+          return "<p>"+labels[i]+"　"+(r?fmt(r.girth/10,2)+" cm　指數 "+fmt(r.index):"未形成獨立截面")+"</p>";
+        }).join("");
+      };
+      range.oninput();
+    } else get("peak").hidden=true;
     tabs("cuts", Object.keys(d.levels), (n) => {
       let a = c[n];
       get("cutInfo").textContent =
