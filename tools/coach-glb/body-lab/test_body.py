@@ -56,6 +56,11 @@ class Sections(unittest.TestCase):
         self.assertAlmostEqual(d["waist_hip"], 0.681035, places=5)
         for k, g in [("胸點", 930.60), ("左上臂", 257.84), ("右上臂", 260.17)]:
             self.assertAlmostEqual(d["cuts"][k]["girth"], g, places=2)
+        p = d["proportions"]
+        self.assertAlmostEqual(p["shoulder_width"], 316.67, places=2)
+        self.assertAlmostEqual(p["head_width"], 166.54, places=2)
+        self.assertAlmostEqual(p["shoulder_head"], 1.901, places=3)
+        self.assertGreater(p["widest_torso_head"], p["shoulder_head"])
         for s in d["cuts"].values():
             self.assertGreaterEqual(s["skin"] + 1e-6, s["girth"])
             self.assertTrue(0 < s["circularity"] <= 1)
