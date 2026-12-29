@@ -6,7 +6,7 @@
   "source_page": "https://github.com/WangChengYeh/Avatar",
   "source_url": "chatgpt_avatar_001_release_1.7_rigged_lit.glb",
   "source_sha256": "99a1069162c8bfc212b820872cf48fceb5d2e346cf358e57b04bcc0dd761fa42",
-  "output_sha256": "ea26e3fe3707034e9ae28d7962efea03ab096acc796b7a1e62bd627debbfadea",
+  "output_sha256": "2e3760e77a5e7a4e86e75a8fbc13eb9ae696bfb5b05621a30aad668ae723504d",
   "output_bytes": 12338092,
   "triangles": 190259,
   "base_texture_max_size": 4096,
@@ -41,7 +41,10 @@
     "2026-12-26 #2702 露齒笑時嘴角太尖、牙齒偏冷白，頭頂像一整片。從 #2678 的 d49a4ddd 接續，用 luna_soft_smile.py 放鬆嘴角（相較唇中央的高度 10.36 → 5.92 毫米），微笑時下巴尖兩側各加寬最多 1.2 毫米，前排牙齒改成暖色，中央髮際線下移約 5.3 毫米（ChatGPT 量）。閉嘴的下巴、眼睛、眉毛、鼻子不變。",
     "2026-12-27 #2739 兩邊鬢角的貼圖有一圈圈的弧線，左耳上方有一條橘色短線。從 #2702 的 8abc614f 接續，用 luna_sideburns_2739.py 只改頭的顏色貼圖（texture_1）：鬢角的頭髮往耳朵上方梳、靠近皮膚漸漸變淡，接縫兩邊補成頭髮的顏色。形狀、骨架、表情和其他貼圖都不變。",
     "2026-12-28 #2924 「下巴底下有破痕，頭高了 23 毫米，修好就換上 App」。V6 candidate chin-light 38 → 0, face-light 3.19° → 2.29°, height 1672.18 → 1648.62 mm. tools/coach-glb/luna_2924/build.py.",
-    "2026-12-28 #2929 「Luna 小修就上」。從 #2924 的 1a2aed0e 接續，用 luna_v6_fringe_lashes/build.py 清掉眉心和左額貼圖上的髮線，三條額前髮片離開皮膚，42 根上睫毛變細（根部平均半徑 0.222 → 0.087 毫米）並貼合眼瞼，褶線上方補回皮膚紋理（ChatGPT 量）。臉皮、眼瞼、眼睛和嘴的形狀、骨架、表情都不變。"
+    "2026-12-28 #2929 「Luna 小修就上」。從 #2924 的 1a2aed0e 接續，用 luna_v6_fringe_lashes/build.py 清掉眉心和左額貼圖上的髮線，三條額前髮片離開皮膚，42 根上睫毛變細（根部平均半徑 0.222 → 0.087 毫米）並貼合眼瞼，褶線上方補回皮膚紋理（ChatGPT 量）。臉皮、眼瞼、眼睛和嘴的形狀、骨架、表情都不變。",
+    "2026-12-29 #2941「我一直覺得這裡突一塊？」「肩膀這邊太厚」。用 tools/coach-glb/luna_shoulder_2941/build.py 收順前肩和肩後，保留背中線與上臂中段。App 站姿右／左肩全輪廓厚度由 168／174 mm 降到 149／144 mm（取整）。",
+    "2026-12-29 #2941「肩的部分」「我一直覺得這裡突一塊？」。用 luna_shoulder_2941/build.py 從 ea26e3fe 重建，依上臂後傾 7.5° 的站姿修順兩側前肩摺線及袖口。相較 e3e8838d 保留後肩、上臂中段、骨架和權重。",
+    "2026-12-29 #2945「膝蓋收進去、看得到膝蓋骨」。luna_legs_2945/build.py 調整腳跟與腿部曲面。腳長從 209 到 223 mm、小腿圍從 387 到 335 mm、膝蓋厚度從 131／130 到 112／111 mm。"
   ],
   "build": "xargs -0 python tools/coach-glb/glb_edit.py avatar_001_rigged_lit.glb luna.glb --lock model_lock.json < avatar_001.args && python tools/coach-glb/mouth_open.py luna.glb luna.glb && python tools/coach-glb/teeth.py luna.glb luna.glb && python tools/coach-glb/mouth_closed.py luna.glb luna.glb && python tools/coach-glb/recolour.py luna.glb luna.glb --top '#c7b6e8' --shorts '#3a3a48' --hair '#3b2a22' && python tools/coach-glb/one_sided.py luna.glb luna.glb && python tools/coach-glb/luna_studio/edit.py luna.glb luna.glb && python tools/coach-glb/seam_paint.py luna.glb luna.glb && python tools/coach-glb/weld_seam.py luna.glb luna.glb && python tools/coach-glb/lip_patch.py luna.glb luna.glb",
   "origin": "The author's own avatar, made in the Avatar project (avatar_001) on a MakeHuman body (CC0), AI-assisted. Parts by others: top by punkduck (CC BY 3.0), hair by Rehman Polanski (CC0). Not the Grab3D model the coach was made from before 2026-12-13.",
@@ -244,5 +247,17 @@
     "command": "python3 tools/coach-glb/luna_v6_fringe_lashes/build.py In.glb Luna.glb",
     "instructions": "tools/coach-glb/luna_v6_fringe_lashes/README.md",
     "scope": "The colour picture of the head between the brows, on the left of the forehead and above the lid creases; three strands of the fringe (primitive 17); the 42 upper lashes (primitive 10). No skin, eye, mouth, bone, weight or expression changed. LipPatch put back last."
+  },
+  "luna_shoulder_2941_finish": {
+    "after": "luna_v6_fringe_lashes_finish",
+    "input_sha256": "ea26e3fe3707034e9ae28d7962efea03ab096acc796b7a1e62bd627debbfadea",
+    "command": "python3 tools/coach-glb/luna_shoulder_2941/build.py In.glb Luna.glb",
+    "scope": "Body shoulder positions and normals only. Retain the spine, upper-arm midsection, rig, textures and face."
+  },
+  "luna_legs_2945_finish": {
+    "after": "luna_shoulder_2941_finish",
+    "input_sha256": "c6d6ec2e2d543df1bcb4d7dced0f0c8b82898694e800770f4fe4d69d1ef5f511",
+    "command": "python3 tools/coach-glb/luna_legs_2945/build.py In.glb Luna.glb",
+    "scope": "Body positions and normals below 600 mm. Original topology, weights and materials."
   }
 }
