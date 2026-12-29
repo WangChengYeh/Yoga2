@@ -68,7 +68,10 @@ node scripts/bent-body.mjs public/models/luna-v2.glb
 | 膝蓋前面 | 站著，膝蓋骨下緣那一階：高 20 毫米之內往前多少 | 9.3／8.9 毫米 | 8（5 個膝蓋的側面照：10、10、7、7、5） | 12 | 在範圍內 | [照片](https://drive.google.com/file/d/1V-vMtEtmrEpD8vI4Nj0kIPorQtkNgJFY/view)，[來源](https://www.pexels.com/photo/womans-legs-on-white-surface-9486662/) |
 | 膝蓋前面 | 彎著（45 到 120 度），輪廓最尖的地方：8 毫米之內轉幾度 | 22.4／22.3 度 | 18（4 個人、5 個彎著的膝蓋的側面照：21、20、18、17、15） | 24 | 在範圍內 | [照片](https://drive.google.com/file/d/1iSL_fZC9S_rYiojUcM8ODzQncBA5IliQ/view)，[來源](https://www.pexels.com/photo/women-working-out-in-the-room-6516212/) |
 | 臀部 | 髖彎著（60 度以上），從側面看輪廓最尖的地方：8 毫米之內轉幾度 | 32.8 度 | 11（4 張側面照（嬰兒式、站姿前彎、深蹲、下犬式）：17、10、9、7） | 20 | 不在範圍，已知，等修（#2949） | [照片](https://drive.google.com/file/d/1f10uJTahV1c8oYrBplyxOnAzsbngyZLa/view)，[來源](https://www.pexels.com/photo/woman-in-a-downward-dog-yoga-pose-17440643/) |
-| 大腿根 | 兩腿往旁邊打開，從正面看大腿內側比胯下最高點到膝蓋內側的直線凸出多少 | 52.1／51.9 毫米 | 3（2 張正面照、4 條腿（三角式、戰士二式）：8、3、2、0） | 12 | 不在範圍，已知，等修（#2949） | [照片](https://drive.google.com/file/d/1a608pA-aWfp2JNl3CjUA28S3eJR7-Ogl/view)，[來源](https://www.pexels.com/photo/woman-doing-yoga-in-triangle-pose-6454064/) |
+| 大腿根 | 兩腿往旁邊打開，從正面看大腿內側比胯下最高點到膝蓋內側的直線凸出多少 | 11.2／11.9 毫米 | 3（2 張正面照、4 條腿（三角式、戰士二式）：8、3、2、0） | 12 | 在範圍內 | [照片](https://drive.google.com/file/d/1a608pA-aWfp2JNl3CjUA28S3eJR7-Ogl/view)，[來源](https://www.pexels.com/photo/woman-doing-yoga-in-triangle-pose-6454064/) |
+| 大腿根外側 | 從正面看，大腿外側在髖旁邊最細的地方，比大腿中段細幾成 | 18.5／18.9 % | 5（3 張正面照、5 條腿（三角式、戰士二式、樹式）：15、8、3、0、0） | 20 | 在範圍內 | [照片](https://drive.google.com/file/d/1b4AcMQis5nwGSPUZRqbiYj9ouHqinvYW/view)，[來源](https://www.pexels.com/photo/woman-exercising-in-a-red-outfit-17440740/) |
+| 大腿根外側 | 從正面看，髖的外側往大腿，每 63 毫米最多縮進去多少（鼓一塊再凹下去） | 29.3／29.3 毫米 | 13（3 張正面照、5 條腿（三角式、戰士二式、樹式）：26、13、13、10、4） | 32 | 在範圍內 | [照片](https://drive.google.com/file/d/1b4AcMQis5nwGSPUZRqbiYj9ouHqinvYW/view)，[來源](https://www.pexels.com/photo/woman-exercising-in-a-red-outfit-17440740/) |
+| 膝蓋內側 | 腿伸直、從正面看，大腿內側到小腿之間每 63 毫米最多縮進去多少 | 31.7／36.3 毫米 | 13（2 張正面照、3 條伸直的腿：21、14、3） | 25 | 不在範圍，已知，等修（#2949） | [照片](https://drive.google.com/file/d/1a608pA-aWfp2JNl3CjUA28S3eJR7-Ogl/view)，[來源](https://www.pexels.com/photo/woman-doing-yoga-in-triangle-pose-6454064/) |
 | 手肘 | 彎著（60 到 110 度），輪廓最尖的地方：8 毫米之內轉幾度 | 31.4／30.7 度 | 36（1 張側面照：36） | — | 只列出：真人照片只有 1 張 | [照片](https://drive.google.com/file/d/1sXl59wXEJiTD1wueF4nvKvDwsHVb9wSR/view)，[來源](https://www.pexels.com/photo/woman-lifting-violet-dumbbell-5714267/) |
 <!-- /bent-body -->
 
@@ -76,7 +79,13 @@ node scripts/bent-body.mjs public/models/luna-v2.glb
 - **膝蓋骨下緣那一階**：真人也有一階，站著的時候 5 到 10 毫米，所以不是要做成平的。
 - **膝蓋最尖的地方**：真人彎著的膝蓋是一條順的弧線；模型的點太少，外形就變成一段一段的直線，角全擠在點上。只看 45 到 120 度，再彎的真人照片還沒有。
 - **臀部**：髖彎起來的時候，真人的臀部是一條很順的弧線（穿緊身褲量的），Luna 的角一樣擠在點上。跟膝蓋是同一個原因。
-- **大腿根**：腿往旁邊打開（戰士二式、三角式、樹式），大腿內側靠近胯下會鼓出一包；真人是一條順的線。試過的原因：我們 `src/coach/lesson/rig.js` 的髖半關節多出約 12 毫米，髖關節往內移 30 毫米少約 10 毫米，只把蒙皮權重抹順最多少 5 毫米；剩下的還沒找到。樹式的腳貼在另一腿上，不量。
+- **大腿根**：腿往旁邊打開（戰士二式、三角式、樹式），一般的蒙皮會在胯下旁邊鼓出一包、在髖的外側凹進去，真人是順的線。App 在載入時把髖彎到幾個角度，把那一圈皮膚撫平，存成 morph target，動作時照大腿的方向混合（`src/coach/lesson/skin-ease.js`，#2949）。鼓從 52 毫米降到 12，外側從腰到大腿中段，用彎得最少的面接起來，三角式和戰士二式就是一條順的線；凹從 47% 降到 19%。大腿折到肚子上時不做。樹式的腳貼在另一腿上，內側不量。
+- **大腿根外側、膝蓋內側**：從正面把大腿每 5% 切一刀，量骨頭到兩邊皮膚多遠（`tests/helpers/leg-sides.js`），所以是整條輪廓一起看，不是一個點。量兩個數字：髖旁邊比大腿中段細幾成（凹進去），和往下 63 毫米之內縮進去多少（鼓一塊再凹下去）。只量前一個的時候，把髖那裡撐鼓也會過，2026-12-29 早上的版本就是這樣：凹只有 19%，鼓卻有 43 毫米。前面有手或肚子擋住的那一邊不量。
+- **褲子上的小白點、褲口的毛邊**：不是外形，是貼圖縮小時把旁邊的膚色也算進來。`src/devices/display/coach-look.js` 讓身體的貼圖用斜看也清楚的取樣（anisotropy 8），也不縮到比留白（15 個像素）還小。新的 GLB，每一塊貼圖外面至少要留 8 個像素同色的邊。
+- **真人不能被標紅**：照片裡真人的外形也存成數字（`tests/helpers/real-outlines.js`），用同一支程式量，有一個人超出範圍，`tests/leg-sides.test.js` 就不過。現在 3 個人、6 條腿，標錯 0 個。人還太少，體型也都偏瘦，之後要再加。
+- **誰造成的**：超出範圍的，程式會用模型自己的皮膚再彎一次（關掉我們的修正）。還是超出，就是模型的形狀或關節；只有在 App 裡才超出，就是我們的程式。
+- **褲口**：褲口是畫在皮膚上的一圈線，跟著皮膚走。每個動作它都要是一圈順的線，最多比站著多 1.5 毫米。
+- **胯下的寬度**：戰士二式把 Luna 擺成照片那個人的角度，胯下最高點往下 30 毫米的地方，真人寬 92 毫米，Luna 約 150。差的大多是髖關節離太遠：兩邊相距 233 毫米，照片裡的人是 159 到 176。這要改骨架。
 - **手肘**：真人的手肘彎起來本來就尖，Luna 差不多，所以不用修；真人照片只有 1 張，只列出來。
 - 肩膀、手腕、腳踝彎起來的外形還沒有比：還沒有夠清楚的真人照片。
 - 要改的是模型的形狀和點的疏密。在膝蓋前面、小腿肚後面和臀部補點，總三角形還是不能超過 [GLB_CHANGE.md](GLB_CHANGE.md) 的上限。
@@ -112,11 +121,11 @@ node scripts/bent-body.mjs public/models/luna-v2.glb
 | 判斷 | 意思 |
 | --- | --- |
 | 在範圍內 | 在放行範圍裡。跟建議值差一點沒關係，真人本來就不一樣 |
-| 已知，等修 | 現在的 Luna 就超出範圍，記在 `WAITING`。新的 GLB 不比現在差就放行；差更多就算沒過 |
+| 已知，等修 | 現在這一個 Luna 檔案就超出範圍，記在 `WAITING` 或 `BENT_WAITING`。外形的部分（`BENT_WAITING`）只有這個檔案可以等：換一個新的 GLB，每一項都要在範圍內才放行（ChengYeh 2026-12-29：「你要修，不是就這樣放過」） |
 | 沒過 | 超出範圍，而且不是已知的。照 [GLB_CHANGE.md](GLB_CHANGE.md) 第 6 節處理，不能改範圍讓它過 |
 | 只列出 | 只印數字，不判斷，原因寫在後面 |
 
-- **修好一項**：程式會說「請把 `WAITING` 的那一行拿掉」，在修好它的同一個 PR 拿掉，之後就不能再退回去。
+- **修好一項**：程式會說「請把 `WAITING`（或 `BENT_WAITING`）的那一行拿掉」，在修好它的同一個 PR 拿掉，之後就不能再退回去。
 - **放行範圍**：調查資料用平均 ± 2 個標準差，20 個人裡大約 19 個在裡面。照片用最小到最大，兩邊各多留 4 毫米的判讀誤差。
 - 修模型時請對著**建議值**做，不是對著範圍的邊邊。各 issue 自己寫的驗收數字比較嚴，照 issue。
 

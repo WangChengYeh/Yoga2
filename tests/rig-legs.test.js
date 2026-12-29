@@ -69,6 +69,8 @@ test('issue 1819: 三角式 — a straight leg turned out takes half the turn at
 
 // #1819 measured on her skin: in 三角式 the front thigh's inner side keeps its round by the groin (tests/helpers/groin-fold.js).
 // All the turn at the hip sank it to 0.67 of its thickness at rest on Luna and 0.63 on 阿橘; shared with the shin, 0.86 and 0.80.
+// Luna's is held against real women's since #2949, not against her own at rest, which is 102 mm there, her hip joints being 3 cm too far out: theirs is 71 to 84 mm
+// from the bone in 三角式 and 戰士二式 (real-outlines.js, 4 legs), and 5 mm are allowed for reading a photograph.
 test('issue 1819, issue 1826: 三角式 and 戰士二式 — the front thigh\'s inner side by the groin does not sink in (Luna and 阿橘)', async () => {
   const { groinRest, groinDent } = await import('./helpers/groin-fold.js'), { ALL_LESSONS } = await import('../src/courses/index.js');
   for (const path of ['public/models/luna-v2.glb', 'public/coaches/orange.glb']) {
@@ -77,6 +79,7 @@ test('issue 1819, issue 1826: 三角式 and 戰士二式 — the front thigh\'s 
     assert.ok(rest.Left.length > 20 && rest.Right.length > 20, `${path}: the inner thighs are found`);
     for (const l of [ALL_LESSONS['y1-triangle'], ALL_LESSONS['y1-warrior-2']]) for (const [a, b] of l.holds) {
       const t = (a + b) / 2, m = l.motion(t), front = (m.lunge?.front ?? (m.feet.right ? 'right' : 'left')) === 'right' ? 'Right' : 'Left'; pose(t, l.id, m);
+      if (/luna/.test(path)) { const mm = groinDent(model, rest, 'mm')[front]; assert.ok(mm > 66, `${t}s: the front inner thigh is ${mm.toFixed(0)} mm from the bone by the groin`); continue; }
       const share = groinDent(model, rest)[front];
       assert.ok(share > .75, `${path} ${t}s: the front inner thigh keeps ${share.toFixed(2)} of its thickness by the groin`);
     }

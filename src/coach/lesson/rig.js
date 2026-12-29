@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { motionAt } from './course.js?v=0.20.140';
 import { FLOOR_BEND } from '../../courses/kit.js?v=0.20.140';
 import { createDancePose } from './dance-pose.js?v=0.20.140';
+import { easeHips, setEase } from './skin-ease.js?v=0.20.140';
 
 // Normalize the actual asset's forward direction before framing it. A camera
 // on +Z must see the face even when an imported GLB uses another forward axis.
@@ -18,7 +19,8 @@ export const FOLD_FLAT = THREE.MathUtils.degToRad(100);
 // Her weight (地心引力, #1496): one table, src/coach/body/mass.js.
 export { BODY_MASS } from '../body/mass.js?v=0.20.140';
 import { BODY_MASS, SKIN, SKIN_MARK, skinLow, LIMB_SKIN } from '../body/mass.js?v=0.20.140';
-export function prepareStandingCoach(model, {boneMap={},life=null}={}) {
+/** easeSkin false: the GLB's own skin at the hips, knees and elbows, as any program would bend it (scripts/bent-body.mjs, to tell what the model does from what this file does). */
+export function prepareStandingCoach(model, {boneMap={},life=null,easeSkin=true}={}) {
   const bones = [];
   model.traverse((object) => {
     if (object.isBone) bones.push(object);
@@ -41,7 +43,7 @@ export function prepareStandingCoach(model, {boneMap={},life=null}={}) {
   forward.y = 0;
   if (forward.lengthSq() > 1e-8) model.rotation.y -= Math.atan2(forward.x, forward.z);
   model.updateMatrixWorld(true);
-  const pose = makeStretchPose(model,{boneMap,life});
+  const pose = makeStretchPose(model,{boneMap,life,easeSkin});
   pose(0); // Standing, hands resting beside the body; no autoplay.
   const box = new THREE.Box3().setFromObject(model, true);
   model.scale.multiplyScalar(1.72 / box.getSize(new THREE.Vector3()).y);
@@ -276,11 +278,12 @@ export function followHalves(model) {
   if (!list) { const bones = {}; model.traverse((o) => { if (o.isBone) bones[o.name] = o; });
     list = Object.values(bones).filter((b) => bones[b.userData.half?.of]).map((half) => { const { of, rest, share } = half.userData.half; return { half, bone: bones[of], rest: new THREE.Quaternion().fromArray(rest), share }; }); halvesOf.set(model, list); }
   for (const { half, bone, rest, share } of list) { half.quaternion.copy(rest).slerp(bone.quaternion, share); half.position.copy(bone.position); }
+  setEase(model);
 }
 
 // Set bone world directions using bind-pose orientations so twisting is preserved.
 // The GLB's embedded SambaDance clip is deliberately not used.
-export function makeStretchPose(model, {boneMap={}, life=null}={}) {
+export function makeStretchPose(model, {boneMap={}, life=null, easeSkin=true}={}) {
   const bones = [];
   model.traverse((o) => { if (o.isBone) bones.push(o); });
   const rest = new Map(bones.map((b) => [b, b.quaternion.clone()]));
@@ -312,9 +315,10 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
   // Hips wide for the legs' length (阿橘): the groin's skin has less to give, so a sideways bend takes less of it there.
   const tiltHip = legs.length === 2 && legs.every((l) => l.foot) && Math.abs(legs[0].upLeg.getWorldPosition(origin).x - legs[1].upLeg.getWorldPosition(end).x) / (origin.y - legs[0].foot.getWorldPosition(end).y) > .31 ? TILT_HIP_STUBBY : TILT_HIP;
   if (hips && legs.length === 2) keepBellyOnPelvis(model, hips, legs.map((l) => l.upLeg));
-  const kneeHalf = legs.length && legs.every((l) => l.upLeg && l.leg) ? roundKnees(model, legs) : () => {};
-  const bendHalves = hips && legs.length === 2 && legs.every((l) => l.leg) ? halfJoints(model, [...legs.map((l) => ({ from: hips, to: l.upLeg })), ...arms.map((a) => ({ from: a.arm, to: a.forearm }))]) : () => {};
-  const halfway = (tree) => { kneeHalf(); bendHalves(tree); };
+  const kneeHalf = easeSkin && legs.length && legs.every((l) => l.upLeg && l.leg) ? roundKnees(model, legs) : () => {};
+  const bendHalves = easeSkin && hips && legs.length === 2 && legs.every((l) => l.leg) ? halfJoints(model, [...legs.map((l) => ({ from: hips, to: l.upLeg })), ...arms.map((a) => ({ from: a.arm, to: a.forearm }))]) : () => {};
+  if (easeSkin && hips && legs.length === 2 && legs.every((l) => l.leg)) easeHips(model, hips, legs, () => { kneeHalf(); bendHalves(); });
+  const halfway = (tree) => { kneeHalf(); bendHalves(tree); setEase(model); };
   const slimArm = slimRaisedArms(model, arms);
   function aim(bone, child, target) {
     bone.getWorldPosition(origin); child.getWorldPosition(end);
