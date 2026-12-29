@@ -33,20 +33,23 @@ const at = (xs, ys, x) => { let i = 1; while (i < xs.length - 1 && xs[i] < x) i+
 
 /** The edge of a shape given as triangles [[u, v] x 3] in millimetres, seen from one side: closed, a point every millimetre. size: half the picture's side. */
 export function outline(triangles, size = 200) {
-  const n = size * 2 + 1, m = new Float32Array(n * n);
+  const n = size * 2 + 1, m = new Float32Array(n * n), box = [n, n, 0, 0]; // box: the squares with anything in them, all that is looked at below
   for (const t of triangles) {
     const [a, b, c] = t, d = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]); if (Math.abs(d) < 1e-9) continue;
     const lo = (k) => Math.max(-size, Math.ceil(Math.min(a[k], b[k], c[k]))), hi = (k) => Math.min(size, Math.floor(Math.max(a[k], b[k], c[k])));
-    for (let y = lo(1); y <= hi(1); y++) for (let x = lo(0); x <= hi(0); x++) { const p = ((b[0] - x) * (c[1] - y) - (c[0] - x) * (b[1] - y)) / d, q = ((c[0] - x) * (a[1] - y) - (a[0] - x) * (c[1] - y)) / d; if (p >= -1e-6 && q >= -1e-6 && p + q <= 1 + 1e-6) m[(y + size) * n + x + size] = 1; }
+    const [x0, x1, y0, y1] = [lo(0), hi(0), lo(1), hi(1)]; if (x1 < x0 || y1 < y0) continue; box[0] = Math.min(box[0], x0 + size); box[1] = Math.min(box[1], y0 + size); box[2] = Math.max(box[2], x1 + size); box[3] = Math.max(box[3], y1 + size);
+    const [[ax, ay], [bx, by], [cx, cy]] = t;
+    for (let y = y0; y <= y1; y++) for (let x = x0, o = (y + size) * n + x + size; x <= x1; x++, o++) { if (m[o]) continue; const p = ((bx - x) * (cy - y) - (cx - x) * (by - y)) / d; if (p < -1e-6) continue; const q = ((cx - x) * (ay - y) - (ax - x) * (cy - y)) / d; if (q >= -1e-6 && p + q <= 1 + 1e-6) m[o] = 1; }
   }
   // the same as smooth(…, 1) along the rows and then the columns, only where there is something to smooth
   const k = [0, 1, 2, 3, 4].map((d) => Math.exp(-d * d / 2)), all = k[0] + 2 * (k[1] + k[2] + k[3] + k[4]);
-  for (const step of [1, n]) { const from = m.slice(); for (let i = 4 * step; i < m.length - 4 * step; i++) { const e = from[i], o = from[i - 4 * step], q = from[i + 4 * step]; if (o === q && e === o && from[i - step] === e && from[i + step] === e && from[i - 2 * step] === e && from[i + 2 * step] === e && from[i - 3 * step] === e && from[i + 3 * step] === e) continue; let s = e * k[0]; for (let d = 1; d < 5; d++) s += (from[i - d * step] + from[i + d * step]) * k[d]; m[i] = s / all; } }
+  for (const step of [1, n]) { const from = m.slice(); for (let y = Math.max(0, box[1] - 5); y <= Math.min(n - 1, box[3] + 5); y++) for (let i = Math.max(4 * step, y * n + Math.max(0, box[0] - 5)); i <= Math.min(m.length - 4 * step - 1, y * n + Math.min(n - 1, box[2] + 5)); i++) { const e = from[i], o = from[i - 4 * step], q = from[i + 4 * step]; if (o === q && e === o && from[i - step] === e && from[i + step] === e && from[i - 2 * step] === e && from[i + 2 * step] === e && from[i - 3 * step] === e && from[i + 3 * step] === e) continue; let s = e * k[0]; for (let d = 1; d < 5; d++) s += (from[i - d * step] + from[i + d * step]) * k[d]; m[i] = s / all; } }
   for (let i = 0; i < n; i++) m[i] = m[(n - 1) * n + i] = m[i * n] = m[i * n + n - 1] = 0;
   // the line where the picture is half full, square by square, joined end to end
   const next = new Map(), key = (p) => p[2], cross = (i, j) => { const a = m[i], b = m[j], f = (.5 - a) / (b - a), P = (q) => [q % n - size, Math.floor(q / n) - size]; const A = P(i), B = P(j); return [A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f, i < j ? i * n * n + j : j * n * n + i]; };
-  for (let y = 0; y < n - 1; y++) for (let x = 0; x < n - 1; x++) {
-    const q = [y * n + x, y * n + x + 1, (y + 1) * n + x + 1, (y + 1) * n + x], inside = q.map((i) => m[i] > .5); if (inside.every(Boolean) || !inside.some(Boolean)) continue;
+  for (let y = Math.max(0, box[1] - 6); y < Math.min(n - 1, box[3] + 6); y++) for (let x = Math.max(0, box[0] - 6); x < Math.min(n - 1, box[2] + 6); x++) {
+    const o = y * n + x, sum = (m[o] > .5) + (m[o + 1] > .5) + (m[o + n] > .5) + (m[o + n + 1] > .5); if (!sum || sum === 4) continue;
+    const q = [y * n + x, y * n + x + 1, (y + 1) * n + x + 1, (y + 1) * n + x], inside = q.map((i) => m[i] > .5);
     const into = [], out = []; for (let k = 0; k < 4; k++) { const l = (k + 1) % 4; if (inside[k] && !inside[l]) out.push(cross(q[k], q[l])); if (!inside[k] && inside[l]) into.push(cross(q[k], q[l])); }
     for (let k = 0; k < out.length; k++) next.set(key(out[k]), { from: out[k], to: into[k] });
   }
