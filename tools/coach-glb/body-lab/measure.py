@@ -4,7 +4,7 @@ from pathlib import Path
 import sys, json, hashlib, csv
 import numpy as np
 from scipy.spatial import ConvexHull
-from population import write_references
+from pageant_reference import write_references
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from weld_seam import Glb, read

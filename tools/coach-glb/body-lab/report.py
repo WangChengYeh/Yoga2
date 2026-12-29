@@ -4,7 +4,7 @@ import base64, json, sys
 from pathlib import Path
 import numpy as np
 from PIL import Image
-from population import reference_tables
+from pageant_reference import reference_tables
 from scipy.ndimage import binary_closing
 
 ROOT = Path(__file__).resolve().parent
