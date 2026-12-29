@@ -55,6 +55,8 @@ def shoulder(src, dst):
     t *= 1 - smooth(42, 64, z) * smooth(212, 175, a)
     r = p.copy()
     r[:, 0] -= np.sign(x) * offset * 1000 * t
+    # Keep the resting hand clear of the hip. Bind Y points outwards after lowering the arm.
+    r[:, 1] += 2.4 * smooth(435, 602, a)
     assert np.all(r[(y <= 1190) & (a < 175)] == p[(y <= 1190) & (a < 175)])
     assert np.all(r[(z >= 65) & (a < 175)] == p[(z >= 65) & (a < 175)])
     n = read(g, nor).copy()
