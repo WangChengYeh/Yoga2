@@ -34,6 +34,21 @@ export function frameOf(model) {
     const weight = s => s.by.reduce((sum, [i, w]) => sum + (i === at.get(b) ? w : 0), 0), mine = skin.filter(s => weight(s) >= .5), turn = b.getWorldQuaternion(new THREE.Quaternion()), joint = b.getWorldPosition(new THREE.Vector3());
     outermost(mine, new THREE.Quaternion()); outermost(mine, turn);
     if (/Leg$/.test(b.name)) outermost(mine.filter(s => joint.distanceTo(v.fromArray(s.p)) < .12), turn); // the knee (rig.js: what a shin rests on)
+    // Tree places the sole along the inner thigh. Global extrema alone miss
+    // the contact surface and rig.js falls back to an older foot length.
+    if (/UpLeg$/.test(b.name)) {
+      const knee = b.children.find(child => /Leg$/.test(child.name)).getWorldPosition(new THREE.Vector3());
+      const up = joint.clone().sub(knee), length = up.length();
+      up.normalize();
+      const inward = new THREE.Vector3(-Math.sign(joint.x), 0, 0).projectOnPlane(up).normalize();
+      const bins = new Array(20); // TREE_BINS in rig.js
+      for (const s of mine) {
+        v.fromArray(s.p).sub(knee);
+        const i = Math.floor(v.dot(up) / length * bins.length), d = v.dot(inward);
+        if (i >= 0 && i < bins.length && Math.abs(v.z) < length * .09 && d > (bins[i]?.d ?? 0)) bins[i] = { s, d };
+      }
+      bins.forEach(({ s }) => kept.add(s));
+    }
   }
   return { nodes, skin: [...kept].map(s => [...s.p.map(round), ...s.by.flatMap(([i, w]) => [i, Math.round(w * 1e3) / 1e3])]) };
 }
