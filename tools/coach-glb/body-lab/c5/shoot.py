@@ -17,7 +17,8 @@ if hashlib.sha256(Path(sys.argv[1]).read_bytes()).hexdigest() == '16155caaf272b8
     if adapter.count(header)!=1 or photo.count('prepareC5(model,prepareStandingCoach)')!=1:
         raise SystemExit('Standing adapter changed, check the preview bundle')
     modules+=adapter.replace(header,'')+'\nconst originalC5='+(base/'body.json').read_text()+';\n'
-    photo=photo.replace('prepareC5(model,prepareStandingCoach)','prepareStandingC5(model,prepareStandingCoach,originalC5)')
+    modules+='const treeSweep='+(base/'tree-sweep.json').read_text()+';\n'
+    photo=photo.replace('prepareC5(model,prepareStandingCoach)','prepareStandingC5(model,prepareStandingCoach,originalC5,treeSweep)')
 modules+=photo.removeprefix(header)
 modules=modules.replace('export ','')
 s=s[:s.index('async function standing()')]+(base/'trace.js').read_text()+modules+"""

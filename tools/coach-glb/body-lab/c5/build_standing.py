@@ -116,6 +116,7 @@ def export(folder):
         loader = ('--no-warnings', '--loader', (HERE/'preview-loader.mjs').as_uri())
         run('bends.json', *loader, HERE/'verify.mjs', new, old, work/'flex-targets.json', adapter=True)
         run('preview-check.txt', *loader, 'scripts/glb-ok.mjs', new, adapter=True)
+        run('transitions.json', *loader, HERE/'sweep-contacts.mjs', new, adapter=True)
         run('stand.txt', 'scripts/coach/stand.mjs', LIVE, old, new, work/'views', '--plain')
         log = work/'stand.txt'
         log.write_text(log.read_text().replace(str(work), '.'))

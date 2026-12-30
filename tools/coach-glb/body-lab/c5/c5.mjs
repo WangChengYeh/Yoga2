@@ -55,7 +55,7 @@ export function flexTargets(model) {
 // The renderer bakes hip deltas and knee weights ONCE during preparation. Calibrate
 // that pass on the released joint surfaces. Restore the exact C5 rest vertices even
 // on a failed prepare. No change to the GLB, authored weights or standing shape.
-export function prepareC5(model, prepare) {
+export function prepareC5(model, prepare, treeSweep) {
   const body = bodyOf(model);
   if (body.geometry.userData.halfJoints) throw Error('Use a fresh C5 instance');
   const { position: p, normal: n } = body.geometry.attributes;
@@ -82,9 +82,12 @@ export function prepareC5(model, prepare) {
   // lessons must never add yesterday's contact displacement a second time.
   const active = fields.filter(f => f.seat || f.cap || f.spread);
   const saved = [];
+  const transitions = [];
   let dirty = false;
   function reset() {
     if (!dirty) return;
+    for(const [i,x,y,z] of transitions.reverse()) p.setXYZ(i,x,y,z);
+    transitions.length=0;
     for (const [i, x, y, z] of saved) p.setXYZ(i, x, y, z);
     for (const f of active) {
       p.setXYZ(f.i, f.u, f.v, f.w);
@@ -133,6 +136,22 @@ export function prepareC5(model, prepare) {
           const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
           saved.push([i, x, y, z]);
           p.setXYZ(i, x+gain*dx, y+gain*dy, z+gain*dz);
+        }
+      }
+    }
+    // Sparse residual targets are relative to the existing contact correction.
+    // Reverse their writes on reset: adjacent angle keys may share vertices.
+    if (treeSweep && lesson==='y1-tree') {
+      for (const [j,leg] of legs.entries()) {
+        const poses=treeSweep[sides[j]], angle=Math.min(leg.bend,poses.at(-1)[0]);
+        const k=poses.findIndex(([a])=>a>=angle);
+        if(k<0 || angle<=70) continue;
+        const [lo,a]=poses[k-1]||[70,[]], [hi,b]=poses[k];
+        const t=(angle-lo)/(hi-lo);
+        for(const [lines,gain] of [[a,1-t],[b,t]])for (const [i,dx,dy,dz] of lines){
+          const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+          transitions.push([i,x,y,z]);
+          p.setXYZ(i,x+dx*gain*.001,y+dy*gain*.001,z+dz*gain*.001);
         }
       }
     }

@@ -28,9 +28,19 @@ const original = signature(), pose = prepareStandingCoach(model);
 assert.equal(typeof pose.reset, 'function', 'use --loader ./tools/coach-glb/body-lab/c5/preview-loader.mjs');
 function play(id, t) {
   pose(t, id, coachMotionAt(id, t));
-  return signature();
+  if (!standing || id==='y1-mountain') return signature();
+  // Corrections to arm rotation do not necessarily change bind positions.
+  const bones = ['LeftArm','RightArm','LeftForeArm','RightForeArm'].flatMap(
+    name => model.getObjectByName(name).quaternion.toArray().map(v=>v.toFixed(10)));
+  return signature()+bones.join(',');
+
 }
 const cases = [['y1-tree',12],['y1-child',48.5],['y1-squat',13],['y1-warrior-2',54.5],['y1-triangle',52]];
+if (standing) {
+  const binds = cases.map(([id,t])=>{play(id,t);return signature();});
+  assert.equal(new Set([original,...binds]).size, cases.length+1);
+}
+if (standing) cases.push(['y1-tree',31.5],['y1-tree',63],['y1-fold',11],['y1-cobra',24],['y1-triangle',38]);
 const seen = cases.map(([id,t]) => play(id,t));
 assert.equal(new Set([original,...seen]).size, cases.length+1);
 assert.equal(play('y1-mountain',0), original);
@@ -49,5 +59,7 @@ if (standing && process.argv[3]) {
   for (const rows of Object.values(controls.targets)) {
     assert.ok(rows.length && rows.every(row=>row.every(Number.isFinite)));
   }
+  controls.treeResidual = JSON.parse(readFileSync(new URL('./tree-sweep.json',import.meta.url)));
+  controls.treeResidualUnits = 'linear between knee degrees starting from zero at 70, additive mm after tree contact. Clamp at last key.';
   writeFileSync(process.argv[4], JSON.stringify(controls));
 }
