@@ -22,8 +22,11 @@ test('issue 2490: the unit tests have their 4 minutes to themselves; the other c
   const yml = readFileSync(new URL('../.github/workflows/pages.yml', import.meta.url), 'utf8');
   const job = name => yml.split(new RegExp(`\\n  ${name}:\\n`))[1].split(/\n  [\w-]+:\n/)[0], runs = name => [...job(name).matchAll(/run: (npm [^#\n]*)/g)].map(m => m[1].trim());
   assert.deepEqual(runs('units'), ['npm ci', 'npm run check']);
-  // Two machines, half of the files each; the merges wait for build, which passes only when both halves and the page have.
-  assert.match(job('units'), /half: \['1\/2', '2\/2'\]/); assert.match(job('units'), /UNITS_PART: \$\{\{ matrix\.half \}\}/); assert.match(job('build'), /needs: \[units, page\]\n\s+if: always\(\)/); assert.match(job('build'), /test "\$\{\{ needs\.units\.result \}\} \$\{\{ needs\.page\.result \}\}" = "success success"/);
+  // Every residue occurs exactly once, and a failure in one shard leaves the others running.
+  const parts = job('units').match(/part: \[([^\]]+)\]/)[1].split(',').map(x => x.trim());
+  assert.deepEqual(parts, Array.from({ length: 6 }, (_, i) => `'${i + 1}/6'`));
+  assert.match(job('units'), /fail-fast: false/);
+  assert.match(job('units'), /UNITS_PART: \$\{\{ matrix\.part \}\}/); assert.match(job('build'), /needs: \[units, page\]\n\s+if: always\(\)/); assert.match(job('build'), /test "\$\{\{ needs\.units\.result \}\} \$\{\{ needs\.page\.result \}\}" = "success success"/);
   assert.deepEqual(runs('page'), ['npm ci', 'npm run lint', 'npm run test:report-server', 'npm run build']);
   for (const name of ['units', 'build', 'page']) assert.match(job(name), /timeout-minutes: 4\n/, name);
   assert.match(job('whole-app'), /needs: build\n/);

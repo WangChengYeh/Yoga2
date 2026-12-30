@@ -26,7 +26,6 @@ export const BENDS = Object.freeze([
 export const WAITS_FOR = '2e3760e77a5e';
 export const waitingFor = (file) => (createHash('sha256').update(file).digest('hex').startsWith(WAITS_FOR) ? BENT_WAITING : {});
 export const BENT_WAITING = Object.freeze({
-  'hip-corner': { right: 33, left: 33, fix: '#2949' }, 'knee-inside': { right: 32, left: 36.5, fix: '#2949' },
 });
 
 const SIDES = [['right', 'Right'], ['left', 'Left']], plain = (b) => b.name.replace(/^mixamorig:?/, ''), DEG = 180 / Math.PI;
