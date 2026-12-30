@@ -297,9 +297,10 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       // starts with its music from 0. It used to start the music when it was decoded, at the show's time by then, and
       // the first 0.1–1.2 s of every show's music were never heard (the sound check on the phone, 2026-12-14).
       const base = document.documentElement.dataset.showsUrl || './shows/';
+      const assetUrl = file => { const url = `${base}${theShow.id}/${file}`, held = fromPack(url); return held === url ? versioned(url) : held; };
       const musicSrc = theShow.assets?.audio ? soundFile(base, theShow.id) : null;
       const musicReady = musicSrc && sound?.prepare ? sound.prepare(musicSrc) : null;
-      try { player = await theShow.build({ THREE, rig, venue: hall, dance: coach.pose || null, who: coach.who || (() => 'luna'), cheer }); }
+      try { player = await theShow.build({ THREE, rig, venue: hall, dance: coach.pose || null, who: coach.who || (() => 'luna'), cheer, sound, assetUrl }); }
       catch (error) { rig.end(); gone(); onRuntime('level-error', { code: `show: ${String(error?.message || error).slice(0, 100)}` }); return false; }
       // Who the show brings (a foe, a double) stands in her place with arms spread until its first frame: unseen until then.
       const brought = (stage?.children || []).filter(o => !there.has(o) && o.visible); for (const o of brought) o.visible = false;

@@ -1,71 +1,111 @@
+// 夜總會: 6 original vocal hits + 12 synthetic dances in a 10-minute nonstop DJ dance party.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import nightclub from '../../src/shows/nightclub.js';
-import { TRACK_SECONDS } from '../../src/show-kit/dance-party.js';
 import { createShowRig, captureRest } from '../../src/coach/show/show-rig.js';
 import { loadCharacter } from '../helpers/character.js';
+import { prepareStandingCoach } from '../../src/coach/lesson/rig.js';
+import show from '../../src/shows/nightclub.js';
 
-test('夜總會: 10-minute nonstop DJ dance party cycles 25 x 24s tracks with bounded streaming audio and live DJ controls', async () => {
-  assert.equal(nightclub.seconds, 600);
-  assert.equal(nightclub.interactive, true);
-  assert.ok(nightclub.live);
-  assert.equal(nightclub.music, false);
+test('夜總會: plays 6 vocal hits via sound.play with karaoke captions, switches to synthetic cheer setlists, and finishes 10-min run cleanly', async () => {
+  assert.equal(show.id, 'nightclub');
+  assert.equal(show.venue, 'nightclub');
+  assert.equal(show.seconds, 600);
+  assert.ok(show.interactive && show.live?.create, 'uses live DJ mode');
 
-  const model = await loadCharacter(), world = new THREE.Group(), stage = new THREE.Group();
-  stage.add(model); world.add(stage);
-  const rig = createShowRig({ model, stage, rest: captureRest(model) }); rig.begin();
+  const model = await loadCharacter();
+  const stage = new THREE.Group();
+  const world = new THREE.Group();
+  stage.add(model);
+  world.add(stage);
+  world.updateMatrixWorld(true);
 
-  const starts = [];
-  let stopped = 0, suspended = 0, resumed = 0, playingStyle = null;
-  const cheer = {
-    get playing() { return playingStyle; },
-    prime() { return true; },
-    start(style, seconds, opts) { starts.push({ style, seconds, from: opts?.from ?? 0 }); playingStyle = style; return true; },
-    stop() { stopped++; playingStyle = null; },
-    suspend() { suspended++; },
-    resume() { resumed++; },
+  const rig = createShowRig({ model, stage, rest: captureRest(model) });
+  rig.begin();
+  const dance = prepareStandingCoach(model);
+
+  const soundCalls = [];
+  const prepared = [];
+  const sound = {
+    prepare(src) { prepared.push(src); return Promise.resolve(null); },
+    play(src, opts) {
+      const handle = { src, opts, paused: false, disposed: false, pause() { this.paused = true; }, play() { this.paused = false; }, removeAttribute() { this.disposed = true; }, load() {} };
+      soundCalls.push(handle);
+      return handle;
+    },
   };
-  let lessonCalls = 0;
-  const game = nightclub.live.create({ seed: 1, tour: false, lesson: () => { lessonCalls++; } });
-  const danced = [];
-  const player = await nightclub.build({ THREE, rig, cheer, dance: (_t, _m, motion) => danced.push(motion.dance) });
+  const cheerCalls = [];
+  const cheer = {
+    playing: null,
+    prime() {},
+    start(style, seconds, opts) { this.playing = style; cheerCalls.push({ style, seconds, from: opts?.from || 0 }); },
+    stop() { this.playing = null; },
+    suspend() {},
+    resume() {},
+  };
 
-  // Simulate 10 full minutes (600 s) in 0.2 s steps: every track uses bounded 24 s streaming audio (never a 600 s buffer).
-  for (let s = 0; s <= 601; s += .2) {
-    const f = player.frame(s, 428 / 800);
-    assert.ok(f.camera.pos.every(Number.isFinite));
-    assert.ok(f.caption.includes('BPM'));
+  let lessonAsked = 0;
+  const game = show.live.create({ seed: 1, tour: false, lesson: () => { lessonAsked++; } });
+  const player = await show.build({ THREE, rig, dance, who: () => 'luna', cheer, sound, assetUrl: f => `./shows/nightclub/${f}` });
+  assert.equal(prepared[0], './shows/nightclub/neon-heartbeat.mp3', 'pre-warms first vocal track on build');
+
+  // Walk through first vocal hit (霓虹心跳) into chorus karaoke lyric and freeze beat
+  const f0 = player.frame(0, 9 / 19);
+  assert.ok(f0.camera.pos.every(Number.isFinite));
+  assert.equal(soundCalls.length, 1);
+  assert.equal(soundCalls[0].src, './shows/nightclub/neon-heartbeat.mp3');
+  for (let s = .25; s <= 35; s += .25) game.step(s, false);
+  const fChorus = player.frame(35.2, 9 / 19);
+  assert.match(fChorus.caption, /霓虹心跳 · 左一步右一步心跳碰碰碰/);
+  assert.match(game.view().ask, /神曲六連發 · 霓虹心跳/);
+
+  // Advance across all 6 vocal hits via "下一首舞" (option 0)
+  const seenFiles = new Set([soundCalls[0].src]);
+  let clock = 35.4;
+  for (let k = 0; k < 5; k++) {
+    assert.equal(game.choose(0), true);
+    clock += .2;
+    player.frame(clock, 9 / 19);
+    seenFiles.add(soundCalls.at(-1).src);
   }
-  assert.equal(game.ended, true);
-  assert.ok(starts.length >= 25, `expected >= 25 track switches, got ${starts.length}`);
-  assert.ok(starts.every(x => x.seconds === TRACK_SECONDS), 'every cheer track is strictly capped at 24 s for flat memory');
-  assert.ok(danced.length > 2000 && danced.every(d => d && d.feet?.left && d.arms?.left), 'real danceAt() frames driven throughout');
+  assert.equal(seenFiles.size, 6, 'all 6 vocal MP3s played');
+  assert.ok(seenFiles.has('./shows/nightclub/sugar-wink.mp3'));
+  assert.ok(seenFiles.has('./shows/nightclub/moonlight-blossom.mp3'));
+  assert.ok(seenFiles.has('./shows/nightclub/street-crown.mp3'));
+  assert.ok(seenFiles.has('./shows/nightclub/disco-flash.mp3'));
+  assert.ok(seenFiles.has('./shows/nightclub/tropic-sway.mp3'));
 
-  // Pause/resume hooks cheer cleanly.
-  player.pause(); assert.equal(suspended, 1);
-  player.resume(); assert.equal(resumed, 1);
+  // Switch setlist (option 1) -> synthetic 天后六舞 via cheer.js (stops vocal handle cleanly)
+  const lastVocal = soundCalls.at(-1);
+  assert.equal(game.choose(1), true);
+  clock += .2;
+  player.frame(clock, 9 / 19);
+  assert.equal(lastVocal.disposed, true, 'old vocal audio handle disposed when switching to synthetic setlist');
+  assert.ok(cheerCalls.length >= 1 && cheerCalls.every(c => c.seconds === 24), 'synthetic tracks bounded to 24 s');
 
-  // Interactive DJ controls: next track, switch setlist, yoga lesson & back, end party.
-  const g2 = nightclub.live.create({ seed: 2, tour: false, lesson: () => { lessonCalls++; } });
-  const v0 = g2.view(); assert.equal(v0.options.length, 4);
-  const firstStyle = g2.style;
-  assert.equal(g2.choose(0), true); assert.notEqual(g2.style, firstStyle);
-  assert.equal(g2.choose(1), true); assert.match(g2.view().ask, /全部 12 舞/);
-  assert.equal(g2.choose(2), true); assert.equal(lessonCalls, 1);
-  g2.backFromLesson(); assert.equal(g2.taught, true);
-  g2.drag(100, 400); assert.notEqual(g2.orbit, 0);
-  g2.hurry(); assert.equal(g2.fast, true);
-  assert.equal(g2.choose(3), true); assert.equal(g2.ended, true);
+  // Switch to yoga lesson (option 2) and return
+  assert.equal(game.choose(2), true);
+  assert.equal(lessonAsked, 1);
+  game.backFromLesson();
+  assert.equal(game.phase, 'play');
 
-  // Tour mode wraps cleanly after ~10 s so automated Tours never stall for 10 minutes.
-  const gTour = nightclub.live.create({ seed: 3, tour: true });
-  for (let s = 0; s <= 12; s += .2) player.frame(s, 428 / 800);
-  assert.equal(gTour.ended, true);
+  // Run out full 10-minute session
+  for (let step = 0; step < 3000 && !game.ended; step++) {
+    clock += .25;
+    game.step(clock, false);
+  }
+  player.frame(clock + .2, 9 / 19);
+  assert.equal(game.ended, true, 'reaches end cleanly after 10 minutes');
+  assert.equal(game.view().ended, true);
 
-  // Dispose stops music and removes all added scene props cleanly.
-  const before = world.children.length;
-  player.dispose(); rig.end();
-  assert.ok(stopped >= 1);
-  assert.equal(world.children.length, before - 1);
+  // Tour mode caps cleanly at 10 s
+  const tourGame = show.live.create({ seed: 1, tour: true });
+  for (let s = 0; s <= 11; s += .25) tourGame.step(s, false);
+  player.frame(11.2, 9 / 19);
+  assert.equal(tourGame.ended, true, 'tour mode auto-ends cleanly after 10 s');
+
+  player.dispose();
+  rig.end();
+  assert.equal(cheer.playing, null);
+  assert.equal(world.children.length, 1, 'no stray show objects left on stage');
 });
