@@ -51,6 +51,7 @@ python3 -m pip install numpy scipy Pillow opencv-python matplotlib jpeglib
 ```bash
 node scripts/sync-pages.mjs     # 網頁用檔案指紋載入 Luna；不跑，手機會留著舊的 Luna（#761）
 node scripts/luna-frame.mjs     # 重新取得構圖用的外框頂點
+node scripts/luna-bend.mjs      # 彎腿的形狀（#2949）。臀和腿的頂點改了，src/coach/lesson/luna-bend.js 的 PRINT 也要換，不然彎腿的形狀不會套上
 npm run build && node scripts/coach-picture.mjs luna
 node scripts/coach/reference.mjs      # Cosplay 館「存參考圖」的那張（#2436）；不跑，玩家拿到舊的 Luna，tests/my-outfit.test.js 也不會過
 ```
