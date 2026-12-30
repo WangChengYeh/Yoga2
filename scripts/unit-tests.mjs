@@ -20,13 +20,13 @@ const failed = [...said.matchAll(/^not ok \d+ - (.*)\n[\s\S]*?failureType: '(\w+
 // minute's load per core, at most four times, as on GitHub); an idle Mac keeps the 5 s.
 // On GitHub the machine runs nothing else, so alone there keeps the 8 s (issue 1752).
 const busy = process.env.GITHUB_ACTIONS ? 1 : Math.min(4, Math.max(1, 2 * loadavg()[0] / Math.max(1, cpus().length))), alone = Math.round(limit * busy);
-// A file-level timeout is not in TAP's '# fail' count (node 22), so '# fail 0' means only timeouts failed. At most three
-// files are retried, each once (3 × 8 s), to stay inside the job's 4 minutes (.github/workflows/pages.yml).
+// A file-level timeout is not in TAP's '# fail' count (node 22), so '# fail 0' means only timeouts failed. Every late file
+// is retried once: a cap of three failed a run whose four late files each passed alone (#2959's own CI).
 if (status && late.length) {
-  const onlyTimeouts = late.length === failed.length && !/^# fail [1-9]/m.test(said), retry = late.slice(0, 3);
-  console.log(`# over ${limit / 1000} s, once more alone (${(alone / 1000).toFixed(1)} s, the Mac ${busy.toFixed(1)}× busy): ${retry.join(' ')}${late.length > retry.length ? ` (not retried: ${late.slice(3).join(' ')})` : ''}`);
-  let passed = late.length === retry.length;
-  for (const f of retry) if (runIn(alone, [f], '--test-concurrency=1') !== 0) passed = false;
+  const onlyTimeouts = late.length === failed.length && !/^# fail [1-9]/m.test(said);
+  console.log(`# over ${limit / 1000} s, once more alone (${(alone / 1000).toFixed(1)} s, the Mac ${busy.toFixed(1)}× busy): ${late.join(' ')}`);
+  let passed = true;
+  for (const f of late) if (runIn(alone, [f], '--test-concurrency=1') !== 0) passed = false;
   if (passed && onlyTimeouts) status = 0;
   console.log(passed ? (onlyTimeouts ? '# all right alone' : '# the late files are all right alone; other failures remain') : '# still too slow, or failed');
 }
