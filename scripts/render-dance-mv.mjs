@@ -117,42 +117,65 @@ const dropLight = new THREE.PointLight(0xffffff, 0, 12);
 dropLight.position.set(0, 3.2, 2.2);
 scene.add(dropLight);
 
-// Map any song beat directly onto a canonical 52-beat dance schedule (1 pick-up + 48 body beats + 3 ending).
+// Map song beats onto a long 100-beat canonical schedule (1 pick-up + 96 body beats + 3 ending) so no section wraps mid-phrase.
 function sampleStyle(style, beatInBody) {
   const bpm = TEMPOS[style].bpm;
-  const canonicalSeconds = 52 * (60 / bpm);
-  const b = ((beatInBody % 48) + 48) % 48;
+  const canonicalSeconds = 100 * (60 / bpm);
+  const b = Math.max(0, Math.min(95.95, beatInBody));
   return danceAt(style, canonicalSeconds, (1 + b) * (60 / bpm), 'luna');
 }
 
 function sampleEnding(style, endingProgress01) {
   const bpm = TEMPOS[style].bpm;
-  const canonicalSeconds = 52 * (60 / bpm);
-  const b = 49.0 + Math.min(1.6, endingProgress01 * 1.6);
+  const canonicalSeconds = 100 * (60 / bpm);
+  const b = 97.0 + Math.min(1.8, Math.max(0, endingProgress01) * 1.8);
   return danceAt(style, canonicalSeconds, b * (60 / bpm), 'luna');
 }
 
 const lerpVal = (a, b, k) => a + (b - a) * k;
-const lerpVec3 = (a, b, k) => (!a || !b) ? (a || b) : [lerpVal(a[0], b[0], k), lerpVal(a[1], b[1], k), lerpVal(a[2], b[2], k)];
-const lerpArm = (a, b, k) => (!a || !b) ? (k < 0.5 ? a : b) : { upper: lerpVec3(a.upper, b.upper, k), fore: lerpVec3(a.fore, b.fore, k), hand: k < 0.5 ? a.hand : b.hand };
-function lerpDance(a, b, k) {
+const TAU = Math.PI * 2;
+const wrapTurn = (from, to) => Math.round((from - to) / TAU) * TAU;
+const smoother = k => k * k * k * (k * (k * 6 - 15) + 10);
+const lerpObj = (a, b, s) => {
+  const out = {};
+  for (const key of Object.keys(b)) out[key] = typeof a?.[key] === 'number' && typeof b[key] === 'number' ? lerpVal(a[key], b[key], s) : b[key];
+  return out;
+};
+const lerpFoot = (a, b, s, wrap) => {
+  const stepLift = Math.min(0.06, Math.hypot(b.x - a.x, b.z - a.z) * 0.25) * Math.sin(Math.PI * s);
+  return {
+    x: lerpVal(a.x, b.x, s), z: lerpVal(a.z, b.z, s), y: lerpVal(a.y, b.y, s) + stepLift,
+    face: lerpVal(a.face, b.face + wrap.face, s), yaw: lerpVal(a.yaw, b.yaw + wrap.yaw, s), pitch: lerpVal(a.pitch, b.pitch, s),
+  };
+};
+
+function lerpDance(a, b, k, refA = a, refB = b) {
   if (k <= 0) return a;
   if (k >= 1) return b;
-  const s = k * k * (3 - 2 * k), out = { ...b };
-  for (const key of ['on', 'x', 'z', 'hop', 'yaw', 'hipX', 'hipY', 'hipZ', 'hips', 'chest', 'chestTilt', 'chestLean', 'head', 'headTilt', 'headNod', 'shL', 'shR', 'knees', 'kick', 'kickSide']) {
-    if (typeof a[key] === 'number' && typeof b[key] === 'number') out[key] = lerpVal(a[key], b[key], s);
-  }
-  if (a.armL && b.armL) out.armL = lerpArm(a.armL, b.armL, s);
-  if (a.armR && b.armR) out.armR = lerpArm(a.armR, b.armR, s);
-  if (a.footL && b.footL) out.footL = lerpVec3(a.footL, b.footL, s);
-  if (a.footR && b.footR) out.footR = lerpVec3(a.footR, b.footR, s);
-  return out;
+  const s = smoother(k);
+  const yawWrap = wrapTurn(refA.yaw, refB.yaw);
+  const footWrap = side => ({ face: wrapTurn(refA.feet[side].face, refB.feet[side].face), yaw: wrapTurn(refA.feet[side].yaw, refB.feet[side].yaw) });
+  return {
+    on: lerpVal(a.on, b.on, s), hop: lerpVal(a.hop, b.hop, s), yaw: lerpVal(a.yaw, b.yaw + yawWrap, s),
+    x: lerpVal(a.x, b.x, s), z: lerpVal(a.z, b.z, s), y: lerpVal(a.y, b.y, s),
+    pelvis: lerpObj(a.pelvis, b.pelvis, s), chest: lerpObj(a.chest, b.chest, s),
+    head: lerpObj(a.head, b.head, s), shrug: lerpObj(a.shrug, b.shrug, s),
+    feet: { left: lerpFoot(a.feet.left, b.feet.left, s, footWrap('left')), right: lerpFoot(a.feet.right, b.feet.right, s, footWrap('right')) },
+    arms: { left: { from: a.arms.left, to: b.arms.left, mix: s }, right: { from: a.arms.right, to: b.arms.right, mix: s } },
+  };
 }
 
-function evalSection(sec, t, songBeat) {
-  if (sec.ending) return sampleEnding(sec.style, Math.max(0, (t - sec.start) / 1.5));
-  if (sec.freezeBeat != null) return sampleStyle(sec.style, sec.freezeBeat);
-  return sampleStyle(sec.style, Math.max(0, songBeat) + (sec.beatOff || 0));
+function aliveFreeze(d, t) {
+  const breath = Math.sin(t * 7.5);
+  return { ...d, y: d.y + 0.007 * breath, chest: { ...d.chest, fwd: d.chest.fwd + 0.018 * breath } };
+}
+
+function evalSection(sec, atT) {
+  const bps = BPM / 60;
+  if (sec.ending) return sampleEnding(sec.style, Math.max(0, (atT - sec.start) / 1.5));
+  if (sec.freezeBeat != null) return aliveFreeze(sampleStyle(sec.style, sec.freezeBeat), atT);
+  const startOff = ((sec.beatOff || 0) % 48 + 48) % 48;
+  return sampleStyle(sec.style, startOff + Math.max(0, (atT - sec.start) * bps));
 }
 
 function getPoseAt(t) {
@@ -160,9 +183,10 @@ function getPoseAt(t) {
   let idx = SECTIONS.findIndex(s => t >= s.start && t < s.end);
   if (idx < 0) idx = SECTIONS.length - 1;
   const sec = SECTIONS[idx];
-  let d = evalSection(sec, t, songBeat);
-  const blendWindow = sec.freezeBeat != null ? 0.10 : 0.24;
-  if (idx > 0 && t - sec.start < blendWindow) d = lerpDance(evalSection(SECTIONS[idx - 1], t, songBeat), d, (t - sec.start) / blendWindow);
+  let d = evalSection(sec, t);
+  const prev = idx > 0 ? SECTIONS[idx - 1] : null;
+  const blendWindow = (sec.freezeBeat != null || prev?.freezeBeat != null) ? 0.32 : 0.50;
+  if (prev && t - sec.start < blendWindow) d = lerpDance(evalSection(prev, t), d, (t - sec.start) / blendWindow, evalSection(prev, sec.start), evalSection(sec, sec.start));
   return { d, sec, songBeat };
 }
 

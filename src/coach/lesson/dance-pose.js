@@ -69,6 +69,23 @@ export function createDancePose({ hips, spine, neck, head, arms, legs, aim, turn
 
   // One arm: the ways of its two bones and its palm, in the world, from the poses it is between (each over the one before by k).
   function armWays(a, list, frame) {
+    if (list && !Array.isArray(list) && list.from && list.to) {
+      const A = armWays(a, list.from, frame), B = armWays(a, list.to, frame), k = clamp(list.mix ?? 0, 0, 1);
+      const slerpVec = (v, w) => {
+        const angle = v.angleTo(w);
+        if (angle < 1e-4) return w.clone();
+        const s = Math.sin(angle);
+        if (s < 1e-2) {
+          // Near-180° opposite vectors: swing smoothly outward along chest-side axis instead of flipping.
+          const out = V(a.sign, 0.2, 0.3).applyQuaternion(frame.chest).normalize();
+          const axis = v.clone().cross(out);
+          if (axis.lengthSq() < 1e-4) axis.set(0, 1, 0);
+          return v.clone().applyAxisAngle(axis.normalize(), angle * k).normalize();
+        }
+        return v.clone().multiplyScalar(Math.sin((1 - k) * angle) / s).addScaledVector(w, Math.sin(k * angle) / s).normalize();
+      };
+      return { U: slerpVec(A.U, B.U), F: slerpVec(A.F, B.F), P: slerpVec(A.P, B.P), H: slerpVec(A.H, B.H), curl: A.curl.map((v, i) => lerp(v, B.curl[i], k)), one: A.one, two: A.two };
+    }
     const { arm, forearm, hand, sign } = a, from = at(arm), one = from.distanceTo(at(forearm)), two = at(forearm).distanceTo(at(hand)), long = one + two;
     const inChest = ([o, u, f]) => V(sign * o, u, f).applyQuaternion(frame.chest); let U = null, F = null, P = null, H = null, curl = null;
     for (const [pose, k] of list) {

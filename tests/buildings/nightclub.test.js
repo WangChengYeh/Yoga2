@@ -104,6 +104,24 @@ test('夜總會: plays 6 vocal hits via sound.play with karaoke captions, switch
   player.frame(11.2, 9 / 19);
   assert.equal(tourGame.ended, true, 'tour mode auto-ends cleanly after 10 s');
 
+  // Smoothness check across section transitions & beat-drop freezes on real Luna skeleton (30 fps)
+  const watch = ['LeftHand', 'RightHand', 'LeftFoot', 'RightFoot', 'Head', 'Hips'];
+  const prevPos = {};
+  for (const [from, to] of [[7.9, 8.9], [29.8, 32.1], [53.0, 54.0], [63.1, 64.9], [81.9, 83.2]]) {
+    let first = true;
+    for (let s = from; s <= to; s += 1 / 30) {
+      player.hold(s);
+      player.frame(s, 9 / 19);
+      for (const bone of watch) {
+        const p = rig.where(bone, new THREE.Vector3());
+        if (!first) assert.ok(p.distanceTo(prevPos[bone]) < .45, `${bone} jumped ${(p.distanceTo(prevPos[bone]) * 100).toFixed(1)} cm at ${s.toFixed(2)}s`);
+        prevPos[bone] = p;
+      }
+      first = false;
+    }
+  }
+  player.hold(null);
+
   player.dispose();
   rig.end();
   assert.equal(cheer.playing, null);
