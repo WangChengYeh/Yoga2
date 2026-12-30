@@ -1,10 +1,12 @@
 # 新的 Luna 要過哪些檢查（給 ChatGPT）
 
+先讀 [GLB Release Flow](GLB_RELEASE_FLOW.md)，對照上一次發布的測試紀錄，再驗證本次修改。
+
 ChengYeh 2026-12-31：「把test 標準都寫清楚, 交給ChatGPT, ChatGPT 過了就merge」。
 
 ChengYeh 同日：「Checker 你寫，ChatGPT 跑過就merge」。
 
-**ChatGPT 自己跑檢查程式，全部過了，就合併。Claude 不再重跑一次。** GitHub 的必要檢查照樣要過，不能跳過。
+**ChatGPT 自己跑檢查程式，全部過了，就合併。不送 Claude 複核，也不等待人工批准。** GitHub 的必要檢查照樣要過，不能跳過。
 怎麼做模型、怎麼寫紀錄，看 [GLB_CHANGE.md](GLB_CHANGE.md)。這一頁只寫要過什麼、數字是多少。
 
 ## 一定要守的
@@ -147,6 +149,7 @@ node scripts/luna-check.mjs --again <第二次做的.glb> --may '<打算改的>'
 
 1. 從最新的 `main` 開 PR，附 `result.md` 的表、六張確認照、改前改後的站姿圖，和看到了什麼。
 2. 按自動合併：`gh pr merge <號碼> -R WangChengYeh/Yoga2 --auto --squash --delete-branch`。GitHub 的必要檢查過了，它就自己進 `main`，網頁馬上換成新的。不能用 `--admin`。
-3. 不能按的話，把 issue 第一行改成「球在：Claude（請合併 PR #…，全部過）」。Claude 直接按，不重跑。
+3. 僅限權限不足而且檢查已全過時，把 issue 第一行改成「球在：Claude（請合併 PR #…，全部過）」。只請有權限者代按，不再審查。
 4. GitHub 的檢查沒過，就是還沒過：看哪一項，修好再推。
-5. 不發版、不改版號。手機 App 跟著下一次發版換。
+5. 用 `gh pr view <號碼> --json state,mergeCommit` 確認已合併並記錄提交碼。自動合併排隊中不可回報已上線。
+6. 不發版、不改版號。手機 App 跟著下一次發版換。

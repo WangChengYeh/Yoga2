@@ -1,5 +1,7 @@
 # 改 GLB 的流程（改完照這份跑完，全部過才進 Yoga2）
 
+先讀 [GLB Release Flow](GLB_RELEASE_FLOW.md)，對照上一次發布的測試紀錄，再驗證本次修改。
+
 給改教練模型的人或 AI（例如 ChatGPT）照著做。改的是 `public/models/luna-v2.glb`（Luna），也適用 `public/coaches/` 裡的其他教練。
 怎樣算合格的規則在 [COACH_GLB_OK.md](COACH_GLB_OK.md)；這份只寫**步驟**。每一步都要做，順序不能換。
 
@@ -67,7 +69,7 @@ node scripts/coach/reference.mjs      # Cosplay 館「存參考圖」的那張�
 
 **Luna 照 [GLB_TESTS.md](GLB_TESTS.md) 跑一個指令就好**：`node scripts/luna-check.mjs`。它會跑下面第 1 到 4 項、第 7、8、10、11 項，出第 5、6 項的圖，再加嘴唇、牙齒、站姿和改前改後的比對，標準都寫在那一頁。
 
-**ChatGPT 跑過就合併**（ChengYeh 2026-12-31：「Checker 你寫，ChatGPT 跑過就merge」）：模型、紀錄、檢查和看圖都由 ChatGPT 做，全部過了就按自動合併，Claude 不再重跑。環境跑不了的那一項，由 Agent 3 補跑。GitHub 的必要檢查照樣要過。第 8 項沒過、但比線上好的，照下面「比線上好就合併」。
+**ChatGPT 自行驗證並直接合併，無須 Claude 複核**（ChengYeh 2026-12-31：「Checker 你寫，ChatGPT 跑過就merge」）：即使只換貼圖也要跑完整模型檢查。模型、紀錄、檢查和看圖都由 ChatGPT 做，全部過了就按自動合併，Claude 不再重跑。環境跑不了的那一項，由 Agent 3 補跑。GitHub 的必要檢查照樣要過。第 8 項沒過、但比線上好的，照下面「比線上好就合併」。
 
 下表說明每一項在查什麼。阿中和阿橘沒有這支程式，照表一項一項跑。
 
