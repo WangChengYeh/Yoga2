@@ -6,7 +6,9 @@ if any(i not in allowed for i in sys.argv[3:]): raise SystemExit("Unknown pose")
 src=Path('tools/coach-glb/luna_legs_2232/legs.mjs')
 base=Path(__file__).resolve().parent
 s=src.read_text().replace('import { ALL_LESSONS }','import { ALL_LESSONS, coachMotionAt }')
-s=s[:s.index('async function standing()')]+(base/'trace.js').read_text()+(base/'photo.mjs').read_text().replace('export ','')+"""
+modules=(base/'c5.mjs').read_text()+'\n'+(base/'photo.mjs').read_text().removeprefix("import { kneeShape } from './c5.mjs';\n")
+modules=modules.replace('export ','')
+s=s[:s.index('async function standing()')]+(base/'trace.js').read_text()+modules+"""
 async function standing(){
  legs.push(...["Right","Left"].flatMap(s=>["Arm","ForeArm","Hand"].map(n=>s+n)));const studio=createPhotoStudio(model,{THREE,prepareStandingCoach,coachMotionAt});
  const ids=JSON.parse(POSE_LIST);

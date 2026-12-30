@@ -1,3 +1,4 @@
+import { kneeShape } from './c5.mjs';
 // Use an isolated C5 instance loaded with Yoga2 loadCoachModel, before rig preparation.
 export const DEFAULT_PHOTO='P01';
 export const POSES=Object.freeze([
@@ -14,10 +15,11 @@ export function createPhotoStudio(model,{THREE,prepareStandingCoach,coachMotionA
  if(!p||p.count!==18606||Math.abs(p.getY(1544)-.775886774)>1e-6||mesh.geometry.userData.halfJoints)throw Error('Load an unprepared Luna C5');
  prepared.add(model);
  const at=n=>model.getObjectByName(n).getWorldPosition(new THREE.Vector3());
- const pose=prepareStandingCoach(model);
+ const pose=prepareStandingCoach(model),knees=kneeShape(model);
  const orig=p.array.slice(),rest=[];
  model.traverse(o=>rest.push([o,o.position.clone(),o.quaternion.clone(),o.scale.clone(),o.morphTargetInfluences?.slice()]));
  function reset(){
+   knees.reset();
    p.array.set(orig);p.needsUpdate=true;
    for(const [o,v,q,s,m] of rest){o.position.copy(v);o.quaternion.copy(q);o.scale.copy(s);if(m)m.forEach((f,i)=>o.morphTargetInfluences[i]=f)}
    model.updateMatrixWorld(true);
@@ -136,7 +138,10 @@ function brace(side,[w,target]){
    const entry=POSES.find(o=>o.id===id);
    if(!entry)throw RangeError('Unknown Luna photo pose '+id);
    reset();
-   if(entry.lesson)pose(entry.time,entry.lesson,coachMotionAt(entry.lesson,entry.time));else stand(id,locked);
+   if(entry.lesson){
+     pose(entry.time,entry.lesson,coachMotionAt(entry.lesson,entry.time));
+     knees.apply(entry.lesson);
+   }else stand(id,locked);
    model.updateMatrixWorld(true);
    const box=new THREE.Box3().setFromObject(model,true),size=box.getSize(new THREE.Vector3());
    const center=box.getCenter(new THREE.Vector3());
