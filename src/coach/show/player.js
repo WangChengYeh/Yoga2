@@ -74,7 +74,7 @@ const wrapAngle = a => Math.atan2(Math.sin(a), Math.cos(a));
 // The music came with the level's pack (devices/net): never asked for a second time at the start of the show.
 const soundFile = (base, id) => { const url = `${base}${id}/audio.mp3`, held = fromPack(url); return held === url ? versioned(url) : held; };
 
-export function createShowPlayer({ document, scene, camera, controls, practiceView = null /* () => the lesson's front view (devices/stage-camera/practice-view.js) */, lessonView = null /* () => where the lesson's own framing would stand the camera now; null: the front view */, wayBack = null /* how far back the camera may go (flow/place-behind.js) */, onStage = () => true /* still the show's own bar on the screen (not the lesson's, laid out just before the show is left) */, stageCamera: stage, picture = null, slots = createSlots(document), sound = null, voice = { pause: () => false, resume() {} }, getCoach = () => null, coachReady = () => null, onFailure = () => {}, show, venue, onRuntime = () => {}, sayInTurn = () => {}, changed = () => {}, begun = () => {} /* the tap a show waited for has come */ }) {
+export function createShowPlayer({ document, scene, camera, controls, practiceView = null /* () => the lesson's front view (devices/stage-camera/practice-view.js) */, lessonView = null /* () => where the lesson's own framing would stand the camera now; null: the front view */, wayBack = null /* how far back the camera may go (flow/place-behind.js) */, onStage = () => true /* still the show's own bar on the screen (not the lesson's, laid out just before the show is left) */, stageCamera: stage, picture = null, slots = createSlots(document), sound = null, cheer = null, voice = { pause: () => false, resume() {} }, getCoach = () => null, coachReady = () => null, onFailure = () => {}, show, venue, onRuntime = () => {}, sayInTurn = () => {}, changed = () => {}, begun = () => {} /* the tap a show waited for has come */ }) {
   let fromEyes = false; // the picture is from her own eyes now (camera.eyes)
   let aside = null; // she walks aside while the show stands still (walk-aside.js, issue 1298)
   // The camera as the show's (devices/stage-camera): its shots go in only while the camera follows the show.
@@ -299,7 +299,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       const base = document.documentElement.dataset.showsUrl || './shows/';
       const musicSrc = theShow.assets?.audio ? soundFile(base, theShow.id) : null;
       const musicReady = musicSrc && sound?.prepare ? sound.prepare(musicSrc) : null;
-      try { player = await theShow.build({ THREE, rig, venue: hall }); }
+      try { player = await theShow.build({ THREE, rig, venue: hall, dance: coach.pose || null, who: coach.who || (() => 'luna'), cheer }); }
       catch (error) { rig.end(); gone(); onRuntime('level-error', { code: `show: ${String(error?.message || error).slice(0, 100)}` }); return false; }
       // Who the show brings (a foe, a double) stands in her place with arms spread until its first frame: unseen until then.
       const brought = (stage?.children || []).filter(o => !there.has(o) && o.visible); for (const o of brought) o.visible = false;
@@ -458,6 +458,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       const t = (now() - playing.started) / 1000;
       playing.pausedAt = t; playing.held = t; until = Infinity;
       try { playing.audio?.pause(); } catch {}
+      playing.player.pause?.();
       onRuntime('show', { phase: 'pause', code: show().id });
       return true;
     },
@@ -466,11 +467,12 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       const t = playing.pausedAt; playing.pausedAt = null; playing.held = null;
       runFrom(now() - t * 1000);
       if (playing.audio) { try { playing.audio.currentTime = t; } catch {} try { playing.audio.play()?.catch?.(() => {}); } catch {} }
+      playing.player.resume?.();
       onRuntime('show', { phase: 'resume', code: show().id });
       return true;
     },
     // Tests and checks: hold the show at s seconds (null lets it run on).
-    hold(s) { if (!playing) return false; playing.held = s; if (playing.audio) { if (s == null) playing.audio.play().catch(() => {}); else { playing.audio.pause(); playing.audio.currentTime = s; } } if (s == null) runFrom(now()); else until = Infinity; return true; },
+    hold(s) { if (!playing) return false; playing.held = s; playing.player.hold?.(s); if (playing.audio) { if (s == null) playing.audio.play().catch(() => {}); else { playing.audio.pause(); playing.audio.currentTime = s; } } if (s == null) runFrom(now()); else until = Infinity; return true; },
     // Checks: where the coach's head and feet are on the screen now (-1…1 is inside), during a show.
     probe() {
       if (!playing) return null;
