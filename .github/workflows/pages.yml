@@ -18,14 +18,15 @@ concurrency:
 
 jobs:
   # What a pull request waits for (the person, 2026-12-16: 「要真的UT, 不能跑太久！」): unit tests, and the page builds.
-  # The unit tests on two machines, half of the files each: on one, a slow machine took 4 min 1 s with every test passed, and was stopped.
+  # The unit tests run one file at a time per runner. Spread them across six runners to keep the 4 min job and 8 s file limits.
   units:
     strategy:
-      matrix: { half: ['1/2', '2/2'] }
+      fail-fast: false
+      matrix: { part: ['1/6', '2/6', '3/6', '4/6', '5/6', '6/6'] }
     runs-on: ubuntu-latest
     timeout-minutes: 4
     env:
-      UNITS_PART: ${{ matrix.half }}
+      UNITS_PART: ${{ matrix.part }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -35,7 +36,7 @@ jobs:
       - run: npm ci
       - run: npm run check
 
-  # The one name the merges wait for (scripts/merge-release.sh): passed only when both halves have, and the page too (lint, the host's tests,
+  # The one name the merges wait for (scripts/merge-release.sh): passed only when all six parts have, and the page too (lint, the host's tests,
   # the build): a merge that looked at the units alone put a page that failed on the website.
   build:
     needs: [units, page]
