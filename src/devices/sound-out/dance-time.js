@@ -14,6 +14,12 @@ export const TEMPOS = Object.freeze({
   strikeout: { bpm: 100, moves: ['stroll', 'miss', 'out', 'call', 'folded', 'robot', 'stroll~', 'out~', 'miss', 'call~', 'folded~', 'robot~'] },
   hit: { bpm: 128, moves: ['rally', 'swing', 'punch', 'kicks', 'safe', 'rolls', 'rally~', 'punch~', 'swing', 'rolls~', 'kicks~', 'safe'] },
   homerun: { bpm: 138, moves: ['shake', 'blast', 'trot', 'stars', 'kicks', 'stand', 'shake~', 'trot~', 'blast', 'stars', 'kicks~', 'stand'] },
+  diva: { bpm: 124, moves: ['catwalk', 'vogue', 'hippop', 'whipTurn', 'chestPop', 'strut', 'catwalk~', 'vogue~', 'hippop~', 'whipTurn~', 'chestPop~', 'strut~'] },
+  sweet: { bpm: 118, moves: ['halo', 'cheek', 'wiggle', 'finger', 'skip', 'twirl', 'halo~', 'cheek~', 'wiggle~', 'finger~', 'skip~', 'twirl~'] },
+  kpop: { bpm: 112, moves: ['bloom', 'diagSnap', 'petalWave', 'crownFrame', 'dropPop', 'sweepTurn', 'bloom~', 'diagSnap~', 'petalWave~', 'crownFrame~', 'dropPop~', 'sweepTurn~'] },
+  hiphop: { bpm: 98, moves: ['tutFrame', 'bounce', 'powerDrop', 'heelSwagger', 'isoPop', 'pivotHit', 'tutFrame~', 'bounce~', 'powerDrop~', 'heelSwagger~', 'isoPop~', 'pivotHit~'] },
+  waack: { bpm: 126, moves: ['discoSlash', 'waackRoll', 'sideLunge', 'funkShimmy', 'soulClap', 'retroSpin', 'discoSlash~', 'waackRoll~', 'sideLunge~', 'funkShimmy~', 'soulClap~', 'retroSpin~'] },
+  latin: { bpm: 106, moves: ['bossaSway', 'cubanEight', 'sambaLean', 'dembowStep', 'ribbonFrame', 'latinTurn', 'bossaSway~', 'cubanEight~', 'sambaLean~', 'dembowStep~', 'ribbonFrame~', 'latinTurn~'] },
 });
 
 /** What is heard with a move besides the beat, on its counts: these are the counts her body has to be there on (tests/dance.test.js). */
@@ -24,6 +30,12 @@ export const HITS = Object.freeze({
   strikeout: { stroll: [[2, 'block'], [4, 'block']], miss: [[1, 'whoosh'], [4, 'block']], out: [[1, 'stab'], [4, 'stab']], call: [[1, 'block'], [2, 'block'], [3, 'block'], [4, 'block']], folded: [[1, 'pop'], [2, 'pop'], [3, 'pop'], [4, 'pop']], robot: [[1, 'block'], [2, 'block'], [3, 'block'], [4, 'block']], fill: [[1, 'block'], [2, 'block']], end: [[1, 'stab']] },
   hit: { rally: [[1, 'clap'], [2, 'clap'], [3, 'clap'], [3.5, 'clap'], [4, 'clap']], swing: [[1, 'whoosh'], [2, 'crack']], punch: [[1, 'stab'], [2, 'stab'], [3, 'stab']], kicks: [[1, 'pop'], [3, 'pop']], safe: [[1, 'whoosh'], [2, 'stab'], [3, 'whoosh'], [4, 'stab']], rolls: [[4, 'stab']], fill: [[1, 'clap'], [2, 'clap']], end: [[1, 'crash']] },
   homerun: { shake: [[1, 'stab'], [2, 'stab'], [3, 'stab'], [4, 'stab']], blast: [[1, 'whoosh'], [2, 'crack'], [4, 'stab']], trot: [[1, 'crash']], stars: [[1, 'stab'], [3, 'stab']], kicks: [[2, 'pop'], [4, 'pop']], stand: [[3, 'sweep'], [4, 'crash']], fill: [[1, 'stab'], [2, 'stab']], end: [[1, 'crash']] },
+  diva: { catwalk: [[2, 'snap'], [4, 'stab']], vogue: [[1, 'snap'], [2, 'snap'], [3, 'snap'], [4, 'stab']], hippop: [[1, 'stab'], [3, 'snap'], [4, 'stab']], whipTurn: [[1, 'whoosh'], [4, 'stab']], chestPop: [[1, 'stab'], [2, 'stab'], [3, 'snap'], [4, 'snap']], strut: [[1, 'snap'], [3, 'snap'], [4, 'clap']], fill: [[1, 'snap'], [2, 'stab']], end: [[1, 'crash']] },
+  sweet: { halo: [[2, 'pop'], [4, 'pop']], cheek: [[2, 'snap'], [4, 'snap']], wiggle: [[1, 'pop'], [3, 'pop']], finger: [[1, 'snap'], [2, 'snap'], [3, 'pop'], [4, 'pop']], skip: [[1, 'pop'], [3, 'clap'], [4, 'clap']], twirl: [[2, 'pop'], [4, 'snap']], fill: [[1, 'clap'], [2, 'clap']], end: [[1, 'crash']] },
+  kpop: { bloom: [[1, 'sweep'], [2, 'snap'], [4, 'pop']], diagSnap: [[1, 'snap'], [2, 'pop'], [3, 'snap'], [4, 'pop']], petalWave: [[1, 'sweep'], [3, 'sweep']], crownFrame: [[2, 'snap'], [4, 'stab']], dropPop: [[1, 'stab'], [3, 'snap'], [4, 'snap']], sweepTurn: [[1, 'sweep'], [4, 'snap']], fill: [[1, 'snap'], [2, 'pop']], end: [[1, 'crash']] },
+  hiphop: { tutFrame: [[1, 'snap'], [2, 'snap'], [3, 'snap'], [4, 'stab']], bounce: [[1, 'pop'], [2, 'crack'], [3, 'pop'], [4, 'snap']], powerDrop: [[1, 'stab'], [3, 'crack'], [4, 'snap']], heelSwagger: [[1, 'pop'], [3, 'pop'], [4, 'stab']], isoPop: [[1, 'snap'], [2, 'stab'], [3, 'snap'], [4, 'snap']], pivotHit: [[1, 'pop'], [4, 'crack']], fill: [[1, 'snap'], [2, 'stab']], end: [[1, 'crash']] },
+  waack: { discoSlash: [[1, 'snap'], [2, 'snap'], [3, 'snap'], [4, 'snap']], waackRoll: [[1, 'whoosh'], [2, 'snap'], [3, 'whoosh'], [4, 'stab']], sideLunge: [[1, 'stab'], [3, 'stab']], funkShimmy: [[1, 'snap'], [2, 'snap'], [3, 'snap'], [4, 'stab']], soulClap: [[3, 'clap'], [4, 'clap']], retroSpin: [[1, 'whoosh'], [4, 'stab']], fill: [[1, 'clap'], [2, 'clap']], end: [[1, 'crash']] },
+  latin: { bossaSway: [[1, 'sweep'], [3, 'sweep']], cubanEight: [[1, 'pop'], [3, 'pop']], sambaLean: [[1, 'sweep'], [2, 'snap'], [3, 'sweep'], [4, 'snap']], dembowStep: [[1, 'stab'], [2, 'pop'], [3, 'stab'], [4, 'pop']], ribbonFrame: [[1, 'sweep'], [4, 'snap']], latinTurn: [[1, 'sweep'], [4, 'stab']], fill: [[1, 'pop'], [2, 'snap']], end: [[1, 'crash']] },
 });
 
 export const PICK_UP = 1, MOVE = 4, FILL = 2, ENDING = 3;

@@ -25,6 +25,24 @@ const BANDS = Object.freeze({
     tune: [[[0, 0, .4], [.5, 0, .4], [1, 1, .4], [2, 2, 1.2]], [[0, 2, .4], [.5, 2, .4], [1, 3, .4], [2, 1, 1.2]], [[0, 2, .4], [.5, 1, .4], [1, 2, .4], [1.5, 3, .4], [2, 2, .4], [3, 1, .7]], [[0, 0, .4], [1, 1, .4], [2, 3, 1.3]]] },
   homerun: { chords: [[60, 64, 67], [57, 60, 64], [65, 69, 72], [67, 71, 74]], kick: [0, 1, 2, 3], snare: [1, 1.75, 3, 3.5], hat: [.5, 1.5, 2.5, 3.5], shaker: [0, .25, .5, .75, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3, 3.25, 3.5, 3.75], bass: [[0, 0, .4], [.5, 0, .3], [1.5, 7, .4], [2, 0, .4], [3, 7, .4], [3.5, 12, .3]], comp: ['brass', [0, 1.5, 2.5], .2], lead: 'trumpet', up: 12,
     tune: [[[0, 2, .7], [1, 1, .4], [1.5, 2, .4], [2, 3, 1.6]], [[0, 4, .7], [1, 3, .4], [1.5, 2, .4], [2, 3, 1.6]], [[0, 3, .4], [.5, 4, .4], [1, 3, .4], [1.5, 2, .4], [2, 1, .7], [3, 2, .7]], [[0, 2, .4], [.5, 3, .4], [1, 4, 1], [2.5, 3, .4], [3, 4, .8]]] },
+  // 天后勁舞 (diva): fierce minor-key electro-house runway groove (Am–F–Dm–E), four-on-the-floor kick, syncopated conga, synth pad & brass hook.
+  diva: { chords: [[57, 60, 64], [53, 57, 60], [50, 53, 57], [52, 56, 59]], kick: [0, 1, 2, 3], snare: [1, 3], hat: [.5, 1.5, 2.5, 3.5], conga: [[.75, 'open'], [2.25, 'slap'], [3.25, 'low']], bass: [[0, 0, .45], [.75, 0, .35], [1.5, 12, .35], [2, 0, .45], [2.75, 7, .35], [3.5, 12, .35]], comp: ['pad', [0, 2], 1.8], lead: 'brass', up: 12,
+    tune: [[[0, 2, .45], [.75, 3, .45], [1.5, 2, .4], [2, 1, .75], [3, 2, .6]], [[0, 3, .45], [.75, 2, .45], [1.5, 1, .4], [2, 2, .85]], [[0, 2, .45], [.5, 3, .4], [1.5, 4, .5], [2.5, 3, .45], [3, 2, .7]], [[0, 1, .5], [1, 2, .5], [2, 3, .45], [2.75, 2, .4], [3.25, 1, .6]]] },
+  // 甜心舞 (sweet): bright sunny C-pop bounce (C–G–Am–F), sparkling piano comping, shaker groove, cheerful bell hook.
+  sweet: { chords: [[60, 64, 67], [55, 59, 62], [57, 60, 64], [53, 57, 60]], kick: [0, 1.5, 2, 3.5], snare: [1, 3], shaker: [0, .5, 1, 1.5, 2, 2.5, 3, 3.5], bass: [[0, 0, .45], [1, 7, .4], [2, 0, .45], [3, 12, .4]], comp: ['piano', [0, .5, 1.5, 2, 3], .22], lead: 'bell', up: 12,
+    tune: [[[0, 2, .4], [.5, 3, .4], [1, 4, .5], [2, 3, .4], [2.5, 2, .4], [3, 1, .7]], [[0, 2, .4], [.5, 1, .4], [1, 2, .5], [2, 3, .8], [3, 2, .6]], [[0, 3, .4], [.5, 4, .4], [1, 3, .4], [1.5, 2, .4], [2, 1, .7], [3, 2, .6]], [[0, 2, .4], [.5, 3, .4], [1, 2, .4], [2, 4, .9], [3, 3, .7]]] },
+  // 韓系花漾舞 (kpop): chic minor trap-pop groove (Em–C–G–B), crisp clave clicks, deep bass, airy pad & syncopated pluck melody.
+  kpop: { chords: [[64, 67, 71], [60, 64, 67], [55, 59, 62], [59, 63, 66]], kick: [0, 1.5, 2.75], snare: [1, 3], hat: [0, .25, .5, 1, 1.5, 2, 2.25, 2.5, 3, 3.5], clave: [.5, 2, 3.5], bass: [[0, 0, .9], [1.5, 0, .6], [2.75, 7, .7]], comp: ['pad', [0], 3.8], lead: 'pluck', up: 12,
+    tune: [[[0, 3, .4], [.75, 2, .4], [1.5, 1, .5], [2.5, 2, .4], [3, 3, .7]], [[0, 2, .4], [.75, 3, .4], [1.5, 4, .6], [3, 3, .7]], [[0, 3, .4], [.5, 2, .4], [1.5, 1, .5], [2.5, 0, .4], [3, 1, .7]], [[0, 2, .5], [1, 1, .5], [2, 3, .45], [2.75, 2, .8]]] },
+  // 酷帥街舞 (hiphop): heavy girl-crush trap-hop swagger (Dm–Bb–Gm–A), boom-bap kick, crisp woodblock & 16th hats, dark Rhodes & gritty synth-reed hook.
+  hiphop: { chords: [[62, 65, 69], [58, 62, 65], [55, 58, 62], [57, 61, 64]], kick: [0, 1.75, 2.5], snare: [1, 3], hat: [0, .5, 1, 1.25, 1.5, 2, 2.5, 3, 3.25, 3.5, 3.75], block: [.5, 2.25, 3.5], bass: [[0, 0, 1.4], [1.75, 0, .6], [2.5, 7, 1.1]], comp: ['keys', [0, 2.5], .35], lead: 'reed', up: 0,
+    tune: [[[0, 2, .45], [.75, 2, .35], [1.5, 1, .45], [2.5, 0, .7], [3.5, 1, .4]], [[0, 2, .45], [1, 1, .45], [1.75, 0, .65], [3, 2, .7]], [[0, 3, .45], [.75, 2, .35], [1.5, 1, .45], [2.5, 2, .7]], [[0, 1, .5], [1, 0, .45], [2, 2, .45], [3, 1, .8]]] },
+  // 復古放克舞 (waack): sparkling retro disco-funk (F–Dm–Bb–C), four-on-the-floor kick, cowbell groove, offbeat keys & bright disco horn hook.
+  waack: { chords: [[65, 69, 72], [62, 65, 69], [58, 62, 65], [60, 64, 67]], kick: [0, 1, 2, 3], snare: [1, 3], hat: [.5, 1.5, 2.5, 3.5], cowbell: [0, 1, 2, 3], bass: [[0, 0, .4], [.5, 12, .35], [1, 0, .4], [1.5, 7, .35], [2, 0, .4], [2.5, 12, .35], [3, 7, .4], [3.5, 12, .35]], comp: ['keys', [.5, 1.5, 2.5, 3.5], .16], lead: 'trumpet', up: 12,
+    tune: [[[0, 2, .4], [.5, 3, .4], [1.5, 4, .45], [2.5, 3, .4], [3, 2, .65]], [[0, 3, .4], [.5, 2, .4], [1.5, 1, .5], [2.5, 2, .4], [3, 3, .65]], [[0, 2, .4], [.5, 3, .4], [1, 4, .45], [2, 3, .4], [3, 2, .7]], [[0, 1, .4], [.5, 2, .4], [1.5, 3, .45], [2.5, 4, .45], [3, 3, .7]]] },
+  // 拉丁天后舞 (latin): warm Bossa-Reggaeton pop (Am–Dm–G–C), dembow snare, lush conga + 3-2 clave + shaker, syncopated piano & nylon-like pluck melody.
+  latin: { chords: [[57, 60, 64], [62, 65, 69], [55, 59, 62], [60, 64, 67]], kick: [0, 1, 2, 3], snare: [.75, 1.5, 2.75, 3.5], shaker: [0, .5, 1, 1.5, 2, 2.5, 3, 3.5], clave: [0, 1.5, 3], conga: [[0, 'open'], [1.5, 'slap'], [2.5, 'low'], [3.5, 'open']], bass: [[0, 0, .6], [1.5, 7, .5], [2.5, 0, .4], [3, 12, .5]], comp: ['piano', [0, 1.5, 2.5, 3.5], .26], lead: 'pluck', up: 12,
+    tune: [[[0, 2, .45], [.75, 3, .45], [1.5, 2, .5], [2.5, 1, .45], [3, 0, .7]], [[0, 1, .45], [.75, 2, .45], [1.5, 3, .6], [3, 2, .7]], [[0, 2, .45], [.75, 1, .45], [1.5, 2, .5], [2.5, 3, .45], [3, 2, .7]], [[0, 3, .45], [1, 2, .45], [1.75, 1, .55], [3, 2, .75]]] },
 });
 
 /** The notes of a dance's music, as plain data: [{ at, kind, ... }]; at is seconds from the start. */
@@ -41,7 +59,7 @@ export function cheerScore(style, seconds) {
       continue;
     }
     const inBar = b => b < part.counts, fills = part.name === 'fill';
-    for (const kind of ['kick', 'snare', 'hat', 'shaker', 'cowbell', 'block']) for (const b of band[kind] || []) if (inBar(b)) push(from + b, kind, kind === 'cowbell' && b % 2 ? { gain: .6 } : {});
+    for (const kind of ['kick', 'snare', 'hat', 'shaker', 'cowbell', 'block', 'clave']) for (const b of band[kind] || []) if (inBar(b)) push(from + b, kind, kind === 'cowbell' && b % 2 ? { gain: .6 } : {});
     for (const [b, how] of band.conga || []) if (inBar(b)) push(from + b, 'conga', { how });
     for (const [b, up, len] of band.bass || []) if (inBar(b)) push(from + b, 'bass', note(chord[0] - 24 + up, len));
     for (const [b, up, len] of band.tuba || []) if (inBar(b)) push(from + b, 'tuba', note(chord[0] - 12 - (chord[0] > 60 ? 12 : 0) + up, len));
