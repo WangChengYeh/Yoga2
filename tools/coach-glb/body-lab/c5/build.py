@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent))
+sys.path.insert(0, str(HERE.parents[1]))
 from weld_seam import Glb, prim
 from luna_willow.compact import save_compact
 
