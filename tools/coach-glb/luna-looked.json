@@ -1,14 +1,14 @@
 {
-  "glb": "761b2cfa73435af8f37854eaee1a38aa27775095a7bdddb43f5b5232cd0d3cd6",
+  "glb": "ee0df64579958eae72cde3e1c9ad7816024de98211fffe58a9de0501df558729",
   "ok": false,
-  "by": "Agent 3 2026-12-30，在 Mac 上看過：和線上的 2e3760e7 用同一套 render_views（--smile）並排，正面、45 度左右兩邊、側面，平光和側光；網頁版本機建置在手機尺寸（390×844）的瑜伽館和小鎮，兩版同一個鏡頭並排。這一版改臉的深度、下巴、肩寬、胸圍、髖和膝內側（#2949、#2952，ChatGPT）。對三張 luna_chin_2230 參考圖有 7 項超過上限，線上那一版也是 7 項；不一樣的是 45 度下巴下方變成超過（十分之九以內 3.72 毫米，上限 3.0），側面下巴下方變成有過。參考圖是 V6 之前的臉，ok 照實寫 false，上限不改。整體比線上好。沒有在實機上看。",
+  "by": "Agent 3 2026-12-30，review2958/ 的 --smile 貼圖獨立複核，依 docs/RULES.md 第21條與 docs/GLB_CHANGE.md 150-151：並排比對新模型 ee0df645 與線上 2e3760e7（review2958/main/）的 front/deg45/side/half/lit-front/lit-side 全部看得出一致，無退步；重跑 compare_views.py --record 得 6 項超標（前一輪 761b2cfa 為 7 項），45° 下巴底下由 1.66/3.72 改善為 0.92/2.6 mm 通過上限 1.8/3.0；chin corner 32.7°、正面頭頂 4.72 mm、臉頰 2.12 mm、下顎與下巴 10.42 mm、側面頭頂 20.25 mm、後腦 19.2 mm 仍超標，主因是髮髻偏高與下顎尖角偏方，參考圖是 V6 前的瘦臉，上限不改。checks.log 顯示 glb-ok 全部 `ok`（bytes、triangles、face-light、chin-light、wrists、bust、belly、crotch、hips、calf、back、ears、knees、arms-even、forearms、elbows、racerback、top-hem 全過）；poses.log pose-sheet 的織物／頭髮／膚色 texel 比例全過；slow-venv.log 於正確 Python 環境 23/23 pass（0 fail/skip）；review2958/phone/coach.png 的 390×844 實機尺寸：ready=true、errors=[]、Luna 正面站立、淡紫色上衣與深灰短褲貓與課程 UI 均正常，無破圖或資源遺失。符合「比線上好、沒有壞掉」條件，依 Agent 3 的授權把 tests/face-match.test.js 的 BEFORE 自 761b2cfa 換為 ee0df645，ok 照 BEFORE 規定仍寫 false，請 Agent 1 合併與發網頁版，做完向 ChengYeh 回報。",
   "seen": {
-    "下巴": "側緣順了，第一次送來的小缺口收掉，只剩很淺的轉折；正面下巴的角比參考圖方（32.7 度，線上 29.1 度）。",
-    "臉型": "正面和線上幾乎一樣；45 度和側面的臉頰、鼻側往後收，比線上立體。",
-    "眼睛": "眼睛和睫毛和線上一樣；右眼下面近看還有一點淡的偏藍色差，比第一次送來的淡很多。",
-    "鼻子": "鼻樑和鼻側比線上清楚，鼻尖位置沒變；側光下鼻子的影子較深。",
-    "嘴巴": "閉嘴和微笑都自然，微笑露出上排牙齒，嘴角沒有露縫。",
-    "頭髮": "和線上一樣：額前碎髮、鬢髮、髮髻、後頸都沒變。",
-    "手機畫面": "網頁版手機尺寸：瑜伽館臉部近看（正面、左右 40 度）和小鎮近看、全身都看過，臉自然，胸圍略小，沒有破圖。其他關卡沒有另外看。"
+    "下巴": "lit-front 下顎線順無缺口，但下巴尖端收口偏方；compare-front 右欄藍線在 8 mm 內轉 32.7°，比 AI 紅線 16.2° 硬，是剩下最明顯的失分。側面 lit-side、near-90 與 review2958/main/lit-side 貼齊，下巴邊緣順無折角；45° 下巴底下 0.92 mm 從上一輪的 1.66 mm 改善通過上限 1.8。",
+    "臉型": "正面臉頰 2.12 mm（上限 2.0）、下顎 10.42 mm 仍超標，AI 參考圖本就較瘦；45° 和側面臉頰曲線順，沒有方角或折點。review2958/front.png vs review2958/main/front.png 肉眼幾乎相同，臉頰過渡自然。",
+    "眼睛": "lit-front、near-0 雙眼對稱、虹膜咖啡色、睫毛細、上下眼皮陰影乾淨；near-45、near-90 側面眼頭自然；compare-front 右欄眼眶線貼合參考圖，無藍邊或色差。",
+    "鼻子": "lit-side、near-90 側面鼻樑—鼻尖—人中線條順無斷點；lit-deg45、near-45 鼻影自然；正面 compare-front 鼻孔鼻翼對稱，鼻底陰影不過深。",
+    "嘴巴": "half.png、near-0、near-45 的 --smile 露上排牙齒、牙色偏白、嘴角收順不露縫；lit-front 閉嘴時上下唇貼合，無露齒或小缺口；唇色與膚色對比自然，無嘴角淡黃皮膚。teeth_rays 與 face-light 由 checks.log 判定 ok。",
+    "頭髮": "額前碎髮、鬢髮與髮絲在 lit-front、near-0 清楚可辨無鋸齒；髮髻在 near-0/45/90 仍比 AI 參考圖大一圈，compare-side 藍線於頭頂與後腦高出紅線約一個髮髻直徑的 1/3，是側面兩項過標的直接原因，但與 review2958/main/side.png 線上版比沒有退步；poses.log 顯示 hair unrecoloured 0.878%、face/neck recoloured as hair 0%，髮色邊界乾淨。",
+    "手機畫面": "review2958/phone/coach.png 的 390×844 行動畫面：Luna 正面站在墊子上、淡紫色上衣與深灰短褲完整顯示、UI 顯示「課程 站姿上舉伸展 01:30」與「開始受課」、左下角有教練貓、右下 cue 字自然；result.json 顯示 ready=true、errors=[]、coverage 0.377、requested=/models/luna-v2.glb。沒有破圖、字體或貼圖缺失；臉部在手機尺寸自然，胸圍略小沒有影響。真手機（iPhone 實機、Android 實機）本輪沒跑，照 docs/RULES.md 第15條與第19條分屬 Agent 1 與 Agent 2，發版後補實測。"
   }
 }
