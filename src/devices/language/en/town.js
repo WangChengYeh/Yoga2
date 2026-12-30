@@ -71,7 +71,10 @@ export default {
   '離開瑜伽館，到外面的小鎮玩。可以說「向左轉九十度」「往前走一公尺」「跳三下」「跳舞」「去第一關」「回瑜伽館」。': 'Out to the town! Say “turn left ninety degrees”, “walk forward one meter”, “jump three times”, “dance”, “go to level one” or “back to the studio”.',
   '回到瑜伽館，繼續練習。': 'Back in the studio. Let’s practice.',
   '全壘打舞': 'Home Run Dance', '安打舞': 'Base Hit Dance', '三振舞': 'Strikeout Dance', '天后勁舞': 'Diva Dance', '甜心舞': 'Sweet Pop Dance', '韓系花漾舞': 'K-Pop Bloom Dance', '酷帥街舞': 'Hip-Hop Swagger Dance', '復古放克舞': 'Retro Funk Dance', '拉丁天后舞': 'Latin Pop Dance',
-  '下一首舞': 'Next Dance', '換組曲：天后六舞': 'Playlist: 6 Diva Dances', '換組曲：全部 12 舞': 'Playlist: All 12 Dances', '換組曲：經典應援': 'Playlist: Classic & Cheer', '去上瑜伽課': 'Take Yoga Class', '結束派對': 'End Party', '派對圓滿落幕': 'Party Complete', '分鐘': 'Min', '首數': 'Track',
+  '輕快流行舞': 'Pop Beat Dance', '揮手臂的舞': 'Arm Wave Dance', '拉丁轉圈舞': 'Spin Dance', '三振應援舞': 'Strikeout Cheer Dance', '安打應援舞': 'Base Hit Cheer Dance',
+  '天后六舞': 'Six Diva Dances', '全部 12 舞': 'All 12 Dances', '經典應援': 'Classic & Cheer', '時間': 'Time', '換組曲：{0}': 'Playlist: {0}',
+  '剛才一起嗨了 {0}，跳了 {1} 首舞！接著做瑜伽放鬆吧。': 'We danced for {0} across {1} tracks! Now let’s unwind with yoga.',
+  '下一首舞': 'Next Dance', '換組曲：天后六舞': 'Playlist: Six Diva Dances', '換組曲：全部 12 舞': 'Playlist: All 12 Dances', '換組曲：經典應援': 'Playlist: Classic & Cheer', '去上瑜伽課': 'Take Yoga Class', '結束派對': 'End Party', '派對圓滿落幕': 'Party Complete', '分鐘': 'Min', '首數': 'Track',
   '好，{0}！': 'Okay, {0}!', '好，{0}。': 'Okay, {0}.', '，再': ', then ',
   // the photo
   '瞭望鐵塔　{0}.{1}.{2}': 'Lookout Tower  {0}.{1}.{2}', '從瞭望鐵塔拍的整個城市': 'The whole city from the Lookout Tower', '拍好了': 'Got it', '照片': 'Photo', '照片在「下載」裡': 'The photo is in Downloads',
