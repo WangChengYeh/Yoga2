@@ -1,16 +1,21 @@
 // Run in a separate process from the unmodified online model.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { loadCharacter } from '../../../../tests/helpers/character.js';
 import { bentBody, worse } from '../../../../tests/helpers/bent-body.js';
 import { coachMotionAt } from '../../../../src/coach/lesson/course.js';
 import { prepareStandingCoach } from '../../../../src/coach/lesson/rig.js';
 import { recorded } from '../../../../tests/helpers/luna-now.js';
 
+import { flexTargets } from './c5.mjs';
+
 const input = process.argv[2];
 const hash = path => createHash('sha256').update(readFileSync(path)).digest('hex');
-assert.equal(hash(input), 'd9e5c17d8e2558b121abe41c66cca31fec7398f626524230958f20cc1ec93476');
+const standing = process.env.LUNA_STANDING === '1';
+assert.equal(hash(input), standing
+  ? '16155caaf272b826663866f5d4a918439bfcd228174a084e3642f093463ce75f'
+  : 'd9e5c17d8e2558b121abe41c66cca31fec7398f626524230958f20cc1ec93476');
 const baseline = recorded();
 assert.equal(baseline.sha256, hash('public/models/luna-v2.glb'), 'mismatched release record');
 assert.equal(baseline.sha256, 'ee0df64579958eae72cde3e1c9ad7816024de98211fffe58a9de0501df558729');
@@ -39,3 +44,10 @@ console.log(JSON.stringify({baseline:baseline.sha256, model:hash(input), places,
 assert.deepEqual(rows.filter(r => !['ok','list'].includes(r.state)), []);
 assert.deepEqual(regressions, []);
 for (const key of Object.keys(baseline.places)) assert.ok(Number.isFinite(places[key]),key);
+if (standing && process.argv[3]) {
+  const controls = flexTargets(await loadCharacter(process.argv[3]));
+  for (const rows of Object.values(controls.targets)) {
+    assert.ok(rows.length && rows.every(row=>row.every(Number.isFinite)));
+  }
+  writeFileSync(process.argv[4], JSON.stringify(controls));
+}

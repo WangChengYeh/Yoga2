@@ -1,0 +1,61 @@
+{
+  "commit": "60fcb027c9a80902eb153a3509b60660c38cb303",
+  "source": "tools/coach-glb/body-lab/data/luna-906190/taper/{pageant,sources}.csv",
+  "stationPct": [
+    50,
+    60,
+    70,
+    80,
+    90
+  ],
+  "samples": {
+    "MU01": {
+      "id": "MU01",
+      "credit": "Telemundo Entretenimiento / YouTube via PhilSTAR Life",
+      "page": "https://philstarlife.com/news-and-views/782308-gallery-miss-universe-2024-candidates-preliminaries-swimsuit-competition",
+      "drive_ref": "https://drive.google.com/file/d/1u5SXjVxeFZkaaR5JUXNbBrA3d20J-pTa/view?usp=drivesdk",
+      "status": "used",
+      "leg": "Right",
+      "projectedBendDeg": 6.5,
+      "mid100": [
+        100.0,
+        93.1,
+        86.3,
+        80.2,
+        73.6
+      ]
+    },
+    "MU31": {
+      "id": "MU31",
+      "credit": "Telemundo Entretenimiento / YouTube via PhilSTAR Life",
+      "page": "https://philstarlife.com/news-and-views/782308-gallery-miss-universe-2024-candidates-preliminaries-swimsuit-competition",
+      "drive_ref": "https://drive.google.com/file/d/1ggM7UO85CcEBpWZstK6Xpk-rhSj9rklu/view?usp=drivesdk",
+      "status": "used",
+      "leg": "Left",
+      "projectedBendDeg": 2.4,
+      "mid100": [
+        100.0,
+        94.2,
+        90.3,
+        85.8,
+        80.2
+      ]
+    },
+    "MU91": {
+      "id": "MU91",
+      "credit": "Telemundo Entretenimiento / YouTube via PhilSTAR Life",
+      "page": "https://philstarlife.com/news-and-views/782308-gallery-miss-universe-2024-candidates-preliminaries-swimsuit-competition",
+      "drive_ref": "https://drive.google.com/file/d/1l7dwab_b6qgYxEl0LASX9yV8K5VcvHGs/view?usp=drivesdk",
+      "status": "used",
+      "leg": "Right",
+      "projectedBendDeg": 4.5,
+      "mid100": [
+        100.0,
+        95.6,
+        89.4,
+        81.9,
+        73.5
+      ]
+    }
+  }
+}

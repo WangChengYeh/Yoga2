@@ -17,14 +17,9 @@ function bodyOf(model) {
   return body;
 }
 
-// The renderer bakes hip deltas and knee weights ONCE during preparation. Calibrate
-// that pass on the released joint surfaces. Restore the exact C5 rest vertices even
-// on a failed prepare. No change to the GLB, authored weights or standing shape.
-export function prepareC5(model, prepare) {
-  const body = bodyOf(model);
-  if (body.geometry.userData.halfJoints) throw Error('Use a fresh C5 instance');
-  const { position: p, normal: n } = body.geometry.attributes;
-  const fields = reference.map(([i, x, y, z, nx, ny, nz]) => {
+function jointFields(body) {
+  const {position:p, normal:n} = body.geometry.attributes;
+  return reference.map(([i, x, y, z, nx, ny, nz]) => {
     const outer = smooth((Math.abs(x)-.04)/.05) * smooth((y-.54)/.12) * smooth((.945-y)/.09);
     const inner = smooth((y-.395)/.06) * smooth((.816-y)/.1) * smooth((.085-Math.abs(x))/.05);
     return {
@@ -35,6 +30,36 @@ export function prepareC5(model, prepare) {
       spread: Math.max(outer, inner), width: smooth((y-.48)/.1)
     };
   });
+}
+
+// Deltas relative to the original C5 at full control weight. In overlapping
+// masks the driver takes the maximum influence at each vertex, never the sum.
+export function flexTargets(model) {
+  const targets = {seat:[], LeftKnee:[], RightKnee:[], spread:[]};
+  for (const f of jointFields(bodyOf(model))) {
+    for (const [key, weight] of [['seat',f.seat],[sides[f.side]+'Knee',f.cap],['spread',f.spread]]) {
+      if (!weight) continue;
+      const delta = [f.width*(f.x-f.u), f.y-f.v, f.z-f.w, f.nx-f.a, f.ny-f.b, f.nz-f.c];
+      targets[key].push([f.i, weight, ...delta.map(v=>weight*v)]);
+    }
+  }
+  return {
+    columns:['vertex','mask','dx_m','dy_m','dz_m','dnx','dny','dnz'],
+    composition:'Add standing-to-flex.csv times (1-stance), then maximum masked control per vertex, then contact.',
+    controlsDegrees:{seat:[20,82], kneeRise:[25,59], kneeFall:[89,108], spread:[45,61],
+      stanceFall:[16,48],contactRamp:40, squat:110, child:159, tree:163},
+    targets, contactColumns:['vertex','dx_mm','dy_mm','dz_mm'], contact:kneeTargets,
+  };
+}
+
+// The renderer bakes hip deltas and knee weights ONCE during preparation. Calibrate
+// that pass on the released joint surfaces. Restore the exact C5 rest vertices even
+// on a failed prepare. No change to the GLB, authored weights or standing shape.
+export function prepareC5(model, prepare) {
+  const body = bodyOf(model);
+  if (body.geometry.userData.halfJoints) throw Error('Use a fresh C5 instance');
+  const { position: p, normal: n } = body.geometry.attributes;
+  const fields = jointFields(body);
   let pose;
   try {
     for (const f of fields) if (f.y < .97) p.setXYZ(f.i, f.x, f.y, f.z);
@@ -85,6 +110,8 @@ export function prepareC5(model, prepare) {
     }
     const seat = smooth((lift-20)/62);
     const open = smooth((legs[0].axis.angleTo(legs[1].axis)*degrees-45)/16);
+    // One pelvis, one continuous standing blend even during asymmetric holds.
+    drive.stance = (1-open)*(1-smooth((Math.max(legs[0].bend, legs[1].bend, lift)-16)/32));
     const contact = kneeTargets[squat.has(lesson) ? 'y1-squat' : lesson];
     if (!seat && !open && !legs.some(l => l.cap) && !contact) return result;
     dirty = true;
@@ -112,6 +139,7 @@ export function prepareC5(model, prepare) {
     p.needsUpdate = n.needsUpdate = true;
     return result;
   }
+  drive.stance = 1;
   drive.reset = reset;
   return drive;
 }
