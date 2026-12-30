@@ -5,12 +5,12 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node
 import { cpus, loadavg, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-// UNITS_PART=1/2: every second file, for one of GitHub's two machines (.github/workflows/pages.yml); without it, all of them.
+// UNITS_PART=1/6: every sixth file, for one of GitHub's six machines (.github/workflows/pages.yml); without it, all of them.
 function inPart(part) { const [one, of] = (part || '1/1').split('/').map(Number); if (!(one >= 1 && one <= of)) throw new Error(`UNITS_PART=${part}`); return (_, i) => i % of === one - 1; }
 const limit = process.env.GITHUB_ACTIONS ? 8000 : 5000, files = ['tests', 'tests/buildings'].filter(dir => existsSync(dir)).flatMap(dir => readdirSync(dir).filter(f => f.endsWith('.test.js')).sort().map(f => `${dir}/${f}`)).filter(inPart(process.env.UNITS_PART)) /* tests/buildings/<id>.test.js: a building's own */;
 const tap = join(mkdtempSync(join(tmpdir(), 'yoga2-units-')), 'tap.txt');
 const run = (these, ...more) => runIn(limit, these, ...more), runIn = (ms, these, ...more) => spawnSync(process.execPath, ['--test', `--test-timeout=${ms}`, ...more, ...process.argv.slice(2), ...these], { stdio: 'inherit' }).status ?? 1;
-let status = run(files, '--test-reporter=tap', '--test-reporter-destination=stdout', '--test-reporter=tap', `--test-reporter-destination=${tap}`);
+let status = run(files, ...(process.env.GITHUB_ACTIONS && process.env.UNITS_PART ? ['--test-concurrency=1'] : []), '--test-reporter=tap', '--test-reporter-destination=stdout', '--test-reporter=tap', `--test-reporter-destination=${tap}`);
 // On a busy computer a file can take over its time without being slow itself: those once more, one by one. Only when
 // nothing else failed can that make the run pass; with another failure the retry still says whether the time was the load.
 const said = readFileSync(tap, 'utf8'); rmSync(dirname(tap), { recursive: true, force: true });
