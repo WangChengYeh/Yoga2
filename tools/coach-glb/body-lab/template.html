@@ -243,6 +243,18 @@
         -webkit-print-color-adjust: exact;
       }
     }
+    #arcs.expanded {width:96vw; margin-left:calc(50% - 48vw)}
+    #arcViews {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center;margin:14px 0}
+    #arcViews>div {background:white;padding:8px 0;border-radius:10px}
+    #arcViews svg {max-height:none;background:#edf0f0;margin:6px 0}
+    #arcTabs,#arcNumbers {display:flex;gap:12px;justify-content:flex-start;flex-wrap:wrap}
+    #arcPlot {min-width:550px;max-height:none}
+    #arcs.expanded #arcViews {grid-template-columns:repeat(3,minmax(390px,1fr));overflow:auto}
+    @media(max-width:760px){
+      #arcViews {font-size:12px}
+      #arcTabs button {padding:6px 10px}
+      #arcs.expanded #arcViews {grid-template-columns:repeat(3,80vw)}
+    }
   </style>
   <main>
     <header>
@@ -250,9 +262,10 @@
     </header>
     <h1>Pageant + Fitness</h1>
     <p>
-      以選美風格觀察胸、腰、臀的比例，以運動造型觀察肢體收放、截面與左右差異。所有數字均取自模型外表面。
+      以選美風格觀察胸、腰、臀的比例，以運動造型觀察肢體收放、截面與左右差異。Luna 的數字取自模型外表面，選美資料另列來源。
     </p>
     <div class="grid" id="metrics"></div>
+    <a href="#peak">查看大腿峰值 ↓</a>　<a href="#arcs">查看身體弧線比較 ↓</a>
     <section>
       <div class="row">
         <h2>01　正交三視圖</h2>
@@ -275,6 +288,53 @@
         0。圍度差不可直接當作頂點位移。
       </p>
       <div class="card table" id="ranges"></div>
+    </section>
+    <section id="peak">
+      <h2>大腿最粗處與漸縮曲線</h2>
+      <p>髖關節為 0%，膝關節為 100%。每 1% 取一個垂直股骨軸的截面，排除同時包住兩側股骨軸的截面。各腿最大圍度設為 100，50% 只標示中段。最上端可能受到臀下緣影響。</p>
+      <div id="peakTable" class="card table"></div>
+      <div class="pair">
+        <div class="card"><b>圍度指數　／　各腿峰值為 100</b><div id="peakPlot"></div></div>
+        <div class="card"><b>骨段位置　／　髖 → 膝</b>
+          <p><b class="teal">左腿</b>　<b class="amber">右腿</b>　灰線為目前位置</p>
+          <label for="peakRange">取樣位置　<output id="peakPct"></output></label>
+          <input id="peakRange" type="range" style="width:100%" min="0" max="100" value="50"/>
+          <div id="peakAt" aria-live="polite"></div>
+          <p class="muted">圍度為截面凸包周長。照片只能量投影寬度，兩者分開比較。</p>
+        </div>
+      </div>
+    </section>
+    <section id="arcs">
+      <div class="row">
+        <h2>身體弧線比較</h2>
+        <button id="arcExpand" aria-pressed="false">放大比較</button>
+      </div>
+      <p>固定比較 <a href="https://newtalk.tw/news/view/2025-05-18/971630">台灣小姐 02 號</a>、上架版與 C1。這組曲線不隨報告輸入模型改變。</p>
+      <nav id="arcTabs" aria-label="選擇比較部位"></nav>
+      <div id="arcViews"></div>
+      <div class="card">
+        <div class="row"><b id="arcTitle"></b><label><input type="checkbox" id="arcShow" checked /> 顯示輪廓線</label></div>
+        <div style="overflow:auto"><svg id="arcPlot" role="img" aria-label="三版水平偏移量疊圖" viewBox="0 0 940 246"></svg></div>
+        <label for="arcPos">由上往下取樣　<output id="arcAt"></output></label>
+        <input style="width:100%;accent-color:#007c70" id="arcPos" type="range" min="0" max="100" value="50" />
+        <div id="arcNumbers" aria-live="polite"></div>
+      </div>
+      <p class="muted">虛線直線連接區段兩端。外凸量為輪廓離這條線的水平距離除以區段高度，向外為正。圖表虛線為上架版。照片由 Newtalk 孫家銘拍攝，採人工取點。姿勢、服裝和透視會影響投影，腰腹遮擋處未量測。02 號同時用於 C1 調整，僅供造型比較。</p>
+    </section>
+    <section id="references">
+      <h2>香港小姐歷史資料</h2>
+      <p>1987–2000 年間有 10 屆共 192 名準決賽選手的三圍紀錄。下表列出兩個得獎組別的平均值，腰臀比以各組平均腰圍除以平均臀圍。這些資料僅供比較，不影響試作區間。</p>
+      <div class="card table" id="pageant"></div>
+      <p><a id="hkSource">Leung、Lam、Sze（2001）表 2 與研究結果</a>　英吋換算為公分，未依身高調整。</p>
+      <h2>大腿中段圍</h2>
+      <p>這份港姐研究未提供大腿圍。49–54 cm 僅為 Luna 造型試作區間，無法據此判斷與選美佳麗的差距。</p>
+      <div class="card table" id="thigh"></div>
+      <h2>台灣個別資料</h2>
+      <p><a href="https://style.udn.com/style/story/8065/970170">劉琦報導</a>與<a href="https://www.showgirl.com.tw/card/S0002452">個人模特兒資料</a>按英吋換算，非賽事平均或下表照片本人的三圍。</p>
+      <div class="card table" id="taiwan"></div>
+      <h2>全身照與 Luna E3 站姿</h2>
+      <p>固定歷史樣本，左為真人，右為 E3，與本頁輸入模型分開。各自大腿中段投影寬為 100。遮擋處用 — 表示。服裝、透視及站姿都會影響數值。<a href="https://drive.google.com/file/d/1csUa7hjAAnBBBI0ej9r4-9BKtH0oV0_L/view?usp=drivesdk">台灣小姐</a> · <a href="https://drive.google.com/file/d/13Ptm2faRqkl99YZNygj7Qw99UAWJIAyO/view?usp=drivesdk">亞洲舞台與時裝照</a></p>
+      <div class="card table" id="legs"></div>
     </section>
     <section>
       <h2>03　軀幹厚度與輪廓</h2>
@@ -371,6 +431,11 @@
           )
           .join("") +
         "</table>");
+    for (const id of ["pageant", "thigh", "taiwan", "legs"]) {
+      const [head, ...rows] = d.references[id];
+      table(id, head, rows);
+    }
+    get("hkSource").href = d.references.hk_url;
     get("metrics").innerHTML = [
       ["胸圍", cm(c.胸點.girth)],
       ["腰圍", cm(c.腰.girth)],
@@ -432,7 +497,7 @@
           delta = x - Math.max(a, Math.min(b, x)),
           u = r ? "" : " cm";
         return [
-          name + (i >= 3 && i <= 5 ? "（左右平均）" : ""),
+          (name === "大腿" ? "大腿中段" : name) + (i >= 3 && i <= 5 ? "（左右平均）" : ""),
           fmt(x, k) + u,
           a + " – " + b + u,
           (delta > 0 ? "+" : "") + fmt(delta, k) + u,
@@ -488,6 +553,27 @@
       }
       nav.firstChild.click();
     }
+    if (d.thigh_scan) {
+      const legs = [d.thigh_scan.Left, d.thigh_scan.Right];
+      const labels = ["左腿","右腿"];
+      const maxAt = (rows,key) => rows.reduce((a,b)=>a[key]>=b[key]?a:b);
+      table("peakTable", ["部位","最大圍度","最大圍度位置","最大寬度","最大寬度位置","50% 圍度"], legs.map((rows,i)=>{
+        const g=maxAt(rows,"girth"), w=maxAt(rows,"width"), mid=rows.find(p=>p.pct===50);
+        return [labels[i],fmt(g.girth/10,2)+" cm",g.pct+"%",fmt(w.width/10,2)+" cm",w.pct+"%",mid?fmt(mid.girth/10,2)+" cm":"—"];
+      }));
+      const range=get("peakRange");
+      range.oninput=()=>{
+        const x=Number(range.value);
+        get("peakPct").textContent=x+"%";
+        const low=Math.floor(Math.min(...legs.flat().map(p=>p.index))/10)*10;
+        graph("peakPlot", [...legs.map((rows,i)=>[rows.map(p=>[p.pct,p.index]),[teal,coral][i]]), [[[x,low],[x,100]],"#9daaaa"]],0,100,low,100);
+        get("peakAt").innerHTML=legs.map((rows,i)=>{
+          const r=rows.find(p=>p.pct===x);
+          return "<p>"+labels[i]+"　"+(r?fmt(r.girth/10,2)+" cm　指數 "+fmt(r.index):"未形成獨立截面")+"</p>";
+        }).join("");
+      };
+      range.oninput();
+    } else get("peak").hidden=true;
     tabs("cuts", Object.keys(d.levels), (n) => {
       let a = c[n];
       get("cutInfo").textContent =
@@ -619,5 +705,69 @@
       "GLB　SHA-256　" +
       d.sha256 +
       "　｜　設計試作區間僅用於角色美術，未經 ISO 一致性驗證。";
+    {
+      const { images, sections } = d.arcs;
+      const colors = ["#ab551c", "#656997", "#00766c"];
+      const names = ["真人 02 號", "上架 v0.20.140", "試作 C1"];
+      const index = get("arcPos");
+      const plot = get("arcPlot");
+      const panel = get("arcs");
+      let active = "髖外側到膝";
+
+      function drawArcs() {
+        const lines = sections[active];
+        const j = Number(index.value);
+        const show = get("arcShow").checked || !images.length;
+        get("arcAt").textContent = j + "%";
+        get("arcTitle").textContent = active + "　／　外凸量";
+        const views = get("arcViews");
+        if (views.dataset.active === active && views.dataset.show === String(show)) {
+          views.querySelectorAll("circle").forEach((node,i) => {
+            node.setAttribute("cx", lines[i][j][0]);
+            node.setAttribute("cy", lines[i][j][1]);
+          });
+        } else {
+          views.dataset.active = active;
+          views.dataset.show = show;
+          views.innerHTML = lines.map((line, i) => {
+          const [x0, y0] = line[0], [x1, y1] = line[100];
+          const h = y1 - y0, w = h * 1.22;
+          const left = (x0 + x1 - w) / 2;
+          const size = i === 0 ? "width='1200' height='735'" : "width='1100' height='1760'";
+          const points = line.map(([x,y]) => x + "," + y).join(" ");
+          const peak = Math.max(...line.map(p => p[2]));
+          const overlay = show ? `
+            <path d="M${x0} ${y0} L${x1} ${y1}" stroke="#59666c" stroke-width="1.8" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/>
+            <polyline points="${points}" fill="none" stroke="white" stroke-width="5" vector-effect="non-scaling-stroke"/>
+            <polyline points="${points}" fill="none" stroke="${colors[i]}" stroke-width="3" vector-effect="non-scaling-stroke"/>
+            <circle cx="${line[j][0]}" cy="${line[j][1]}" r="${h*.018}" fill="${colors[i]}" stroke="white" stroke-width="2" vector-effect="non-scaling-stroke"/>` : "";
+          return `<div><b style="color:${colors[i]}">${names[i]}</b>
+            <svg viewBox="${left} ${y0-h*.11} ${w} ${w}" role="img" aria-label="${names[i]} ${active}">
+            ${images.length ? `<image href="${images[i]}" ${size}/>` : ""}${overlay}</svg>
+            最大外凸 ${fmt(peak)}%</div>`;
+        }).join("");
+        }
+        const vals = lines.flat().map(p => p[2]);
+        const hi = Math.ceil(Math.max(...vals)/2)*2, lo = Math.floor(Math.min(...vals)/2)*2;
+        const x = n => 62 + 8.45*n, y = v => 202 - (v-lo)*178/(hi-lo);
+        const ticks = [...new Set([lo,0,hi/2,hi])];
+        plot.innerHTML = ticks.map(v => `<path d="M62 ${y(v)}h845" stroke="${v===0?"#849b95":"#d8e2df"}"/><text x="8" y="${y(v)+5}">${v}%</text>`).join("") +
+          [0,25,50,75,100].map(n=>`<text x="${x(n)}" y="234" text-anchor="middle">${n}%</text>`).join("") +
+          `<path stroke="#49655c" d="M${x(j)} 15V207"/>` +
+          lines.map((line,i)=>`<polyline stroke="${colors[i]}" fill="none" stroke-width="3" stroke-dasharray="${i===1?"8 5":"none"}" points="${line.map((p,n)=>x(n)+","+y(p[2])).join(" ")}"/><circle cx="${x(j)}" cy="${y(line[j][2])}" r="5" fill="${colors[i]}"/>`).join("");
+        const delta = lines[2][j][2]-lines[0][j][2];
+        get("arcNumbers").innerHTML = lines.map((l,i)=>`<b style="color:${colors[i]}">${names[i]}　${fmt(l[j][2])}%</b>`).join("") +
+          `<span>C1 與真人相差 ${fmt(Math.abs(delta))} 個百分點</span>`;
+      }
+      get("arcShow").parentElement.hidden = !images.length;
+      index.oninput = get("arcShow").onchange = drawArcs;
+      get("arcExpand").onclick = () => {
+        const big = panel.classList.toggle("expanded");
+        get("arcExpand").textContent = big ? "縮回原尺寸" : "放大比較";
+        get("arcExpand").setAttribute("aria-pressed", String(big));
+        panel.scrollIntoView();
+      };
+      tabs("arcTabs",[active,...Object.keys(sections).filter(k=>k!==active)],n=>{active=n;drawArcs()});
+    }
   </script>
 </html>

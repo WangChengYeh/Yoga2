@@ -1,6 +1,8 @@
 """Check analytic cross sections and Luna V6's archived geometry."""
 
 import unittest
+from pageant_reference import reference_tables
+from arcs import load_arcs
 from pathlib import Path
 import numpy as np
 from measure import section, stats, analyze, Model
@@ -44,6 +46,33 @@ class Sections(unittest.TestCase):
         self.assertAlmostEqual(s["area"], 12)
         self.assertGreater(s["skin"], s["girth"])
 
+    def test_fixed_arcs(self):
+        comparison = load_arcs()
+        self.assertEqual(comparison["images"], [])
+        self.assertEqual(len(comparison["sections"]), 5)
+        for lines in comparison["sections"].values():
+            self.assertEqual(len(lines), 3)
+            for line in lines:
+                self.assertEqual(len(line), 101)
+                self.assertEqual(line[0][2], 0)
+                self.assertEqual(line[-1][2], 0)
+        hip = comparison["sections"]["髖外側到膝"]
+        self.assertEqual([round(max(p[2] for p in line), 1) for line in hip], [6.0, 1.5, 2.7])
+
+    def test_pageant_references(self):
+        data = {"cuts": {k: {"girth": v} for k, v in zip(
+            ["胸點", "腰", "臀峰", "左大腿", "右大腿"],
+            [900, 637.62, 900, 488, 489],
+        )}}
+        refs = reference_tables(data)
+        self.assertEqual(refs["pageant"][1], ["Luna", "90.0", "63.8", "90.0", "0.708"])
+        self.assertEqual(refs["pageant"][2][1:], ["85.6", "59.2", "87.4", "0.677"])
+        self.assertEqual(refs["pageant"][3][1:], ["85.1", "59.7", "88.4", "0.675"])
+        self.assertEqual(refs["thigh"][1][1:], ["48.8", "48.9", "未提供"])
+        self.assertEqual(refs["taiwan"][1][1:4], ["86.4", "63.5", "91.4"])
+        self.assertEqual(refs["legs"][2][1], "87.01 / 89.92")
+        self.assertTrue(refs["legs"][4][1].startswith("— / "))
+
     def test_luna(self):
         d = analyze(
             Model(
@@ -51,6 +80,12 @@ class Sections(unittest.TestCase):
                 / "face-lab/baseline/v6/Luna-2924.glb"
             )
         )
+        for rows in d["thigh_scan"].values():
+            self.assertTrue(0 < rows[0]["pct"] < 50)
+            self.assertEqual(rows[-1]["pct"], 100)
+            self.assertEqual(max(r["index"] for r in rows), 100)
+            self.assertLess(next(r["index"] for r in rows if r["pct"] == 50), 100)
+            self.assertLess(max(r["girth"] for r in rows), d["cuts"]["臀峰"]["girth"])
         self.assertEqual(len(d["torso"]), 201)
         self.assertEqual(len(d["cuts"]), 13)
         self.assertAlmostEqual(d["waist_hip"], 0.681035, places=5)
