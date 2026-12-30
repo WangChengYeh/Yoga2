@@ -104,10 +104,10 @@ test('夜總會: plays 6 vocal hits via sound.play with karaoke captions, switch
   player.frame(11.2, 9 / 19);
   assert.equal(tourGame.ended, true, 'tour mode auto-ends cleanly after 10 s');
 
-  // Smoothness check across section transitions & beat-drop freezes on real Luna skeleton (30 fps)
+  // Smoothness check across section transitions, beat-drop freezes & song-to-song swap on real Luna skeleton (30 fps)
   const watch = ['LeftHand', 'RightHand', 'LeftFoot', 'RightFoot', 'Head', 'Hips'];
   const prevPos = {};
-  for (const [from, to] of [[7.9, 8.9], [29.8, 32.1], [53.0, 54.0], [63.1, 64.9], [81.9, 83.2]]) {
+  for (const [from, to] of [[7.9, 8.9], [29.8, 32.1], [53.0, 54.0], [63.1, 64.9], [81.9, 85.1]]) {
     let first = true;
     for (let s = from; s <= to; s += 1 / 30) {
       player.hold(s);

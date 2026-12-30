@@ -99,6 +99,7 @@ export function danceParty({ id, venue, name, minutes = 10, sets = DEFAULT_SETS,
     const activeSet = () => allSets[setIndex % allSets.length];
     const isVocalSet = () => Boolean(activeSet().songs?.length);
     const currentSong = () => (isVocalSet() ? activeSet().songs[((songIdx % activeSet().songs.length) + activeSet().songs.length) % activeSet().songs.length] : null);
+    const prevSong = () => (isVocalSet() && songIdx > 0 ? activeSet().songs[(((songIdx - 1) % activeSet().songs.length) + activeSet().songs.length) % activeSet().songs.length] : null);
     const nextSong = () => (isVocalSet() ? activeSet().songs[(((songIdx + 1) % activeSet().songs.length) + activeSet().songs.length) % activeSet().songs.length] : null);
     const synthIndex = () => Math.min(synthTracks - 1, Math.floor(elapsed / TRACK_SECONDS));
     const styleAt = (idx = synthIndex()) => {
@@ -117,6 +118,7 @@ export function danceParty({ id, venue, name, minutes = 10, sets = DEFAULT_SETS,
       get track() { return isVocalSet() ? songIdx : synthIndex(); },
       get trackTime() { return isVocalSet() ? songTime : synthTime(); },
       get song() { return currentSong(); },
+      get prevSong() { return prevSong(); },
       get nextSong() { return nextSong(); },
       get style() { return styleAt(); },
       get styleIndex() { return isVocalSet() ? songIdx % activeSet().songs.length : activeSet().styles.indexOf(styleAt()); },
@@ -242,7 +244,7 @@ export function danceParty({ id, venue, name, minutes = 10, sets = DEFAULT_SETS,
         return Math.max(.5, hip.distanceTo(ankle));
       };
       const leg = legLength();
-      let heldAt = null, playingKey = '', activeAudio = null, prewarmed = '';
+      let heldAt = null, playingKey = '', activeAudio = null, prewarmed = '', lastPose = null, swap = null;
 
       const stopAudio = () => {
         if (activeAudio) {
@@ -276,7 +278,7 @@ export function danceParty({ id, venue, name, minutes = 10, sets = DEFAULT_SETS,
         live: true,
         pause() { current?.setPaused(true); cheer?.suspend?.(); activeAudio?.pause?.(); },
         resume() { current?.setPaused(false); cheer?.resume?.(); activeAudio?.play?.(); },
-        hold(s) { heldAt = s; if (s != null) { cheer?.stop?.(); stopAudio(); } else playingKey = ''; },
+        hold(s) { heldAt = s; swap = null; lastPose = null; if (s != null) { cheer?.stop?.(); stopAudio(); } else playingKey = ''; },
         frame(second, aspect) {
           const game = current || live.create({});
           const { song, style, trackT, switched } = game.step(second, heldAt != null);
@@ -285,6 +287,11 @@ export function danceParty({ id, venue, name, minutes = 10, sets = DEFAULT_SETS,
           if (song) {
             const res = songDanceAt(song, trackT, dancer);
             d = res.d; activeStyle = res.sec.style || style; songBeat = res.songBeat;
+            if (heldAt != null && game.prevSong && trackT < .6) {
+              const from = songDanceAt(game.prevSong, game.prevSong.duration, dancer).d;
+              const refTo = songDanceAt(song, 0, dancer).d;
+              d = lerpDance(from, d, trackT / .6, from, refTo);
+            }
             const upcoming = game.nextSong;
             if (upcoming && song.duration - trackT < 6 && prewarmed !== upcoming.file && sound?.prepare) {
               prewarmed = upcoming.file;
@@ -292,6 +299,16 @@ export function danceParty({ id, venue, name, minutes = 10, sets = DEFAULT_SETS,
             }
           } else {
             d = danceAt(style, TRACK_SECONDS, trackT, dancer);
+          }
+          if (heldAt == null) {
+            if (switched && lastPose) swap = { from: lastPose, refTo: d, at: second, dur: .6 };
+            if (swap) {
+              const k = (second - swap.at) / swap.dur;
+              if (k > 0 && k < 1) d = lerpDance(swap.from, d, k, swap.from, swap.refTo);
+              else if (k <= 0) d = swap.from;
+              else swap = null;
+            }
+            lastPose = d;
           }
           if (dance) {
             rig.stage.position.set(-off.x, d.hop, -off.z);
