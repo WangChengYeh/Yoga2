@@ -16,8 +16,8 @@ const EASE = { hit: u => { const v = 1 - u; return 1 - v * v * v * (1 + 3 * u); 
 export const HOME = .12, OVER = .74 /* how far her pelvis goes over the foot she stands on, from between the two */, STEP = .5, SETTLE = .07;
 // How much of the time between two counts she is on her way: little, and she strikes and holds (三振, 安打); much, and one move runs into the next.
 // The bounce under a move that has none of its own.
-const PULSE = Object.freeze({ happy: .04, arms: .02, spin: .015, strikeout: .03, hit: .04, homerun: .035 });
-const FLOW = Object.freeze({ happy: 1.3, arms: 1.1, spin: 1.35, strikeout: 1, hit: 1.1, homerun: 1.15 });
+const PULSE = Object.freeze({ happy: .04, arms: .02, spin: .015, strikeout: .03, hit: .04, homerun: .035, diva: .03, sweet: .045, kpop: .025, hiphop: .05, waack: .035, latin: .02 });
+const FLOW = Object.freeze({ happy: 1.3, arms: 1.1, spin: 1.35, strikeout: 1, hit: 1.1, homerun: 1.15, diva: 1.05, sweet: 1.25, kpop: 1.15, hiphop: .98, waack: 1.3, latin: 1.3 });
 // Every number a move can set, and the part of a beat it comes after the count: the pelvis first, the head last.
 const PARTS = { hips: { x: 0, z: 0, turn: 0, side: 0, tuck: 0 }, chest: { turn: .05, side: .05, fwd: .05, x: .04, z: .04 }, head: { turn: .1, side: .1, nod: .08 }, shrug: { left: .02, right: .02 }, groove: { down: 0, up: 0, twice: 0 }, level: { y: 0 }, face: { deg: 0 } };
 const SIDEWAYS = new Set(['hips.x', 'hips.turn', 'hips.side', 'chest.turn', 'chest.side', 'chest.x', 'head.turn', 'head.side', 'face.deg']); // the other way round in a mirrored move

@@ -70,7 +70,7 @@ export default {
   '我們就在瑜伽館，說「開始」就上課。': 'We’re in the studio. Say “start” for a class.',
   '離開瑜伽館，到外面的小鎮玩。可以說「向左轉九十度」「往前走一公尺」「跳三下」「跳舞」「去第一關」「回瑜伽館」。': 'Out to the town! Say “turn left ninety degrees”, “walk forward one meter”, “jump three times”, “dance”, “go to level one” or “back to the studio”.',
   '回到瑜伽館，繼續練習。': 'Back in the studio. Let’s practice.',
-  '全壘打舞': 'Home Run Dance', '安打舞': 'Base Hit Dance', '三振舞': 'Strikeout Dance',
+  '全壘打舞': 'Home Run Dance', '安打舞': 'Base Hit Dance', '三振舞': 'Strikeout Dance', '天后勁舞': 'Diva Dance', '甜心舞': 'Sweet Pop Dance', '韓系花漾舞': 'K-Pop Bloom Dance', '酷帥街舞': 'Hip-Hop Swagger Dance', '復古放克舞': 'Retro Funk Dance', '拉丁天后舞': 'Latin Pop Dance',
   '好，{0}！': 'Okay, {0}!', '好，{0}。': 'Okay, {0}.', '，再': ', then ',
   // the photo
   '瞭望鐵塔　{0}.{1}.{2}': 'Lookout Tower  {0}.{1}.{2}', '從瞭望鐵塔拍的整個城市': 'The whole city from the Lookout Tower', '拍好了': 'Got it', '照片': 'Photo', '照片在「下載」裡': 'The photo is in Downloads',
