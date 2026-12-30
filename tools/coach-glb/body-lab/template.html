@@ -265,7 +265,41 @@
       以選美風格觀察胸、腰、臀的比例，以運動造型觀察肢體收放、截面與左右差異。Luna 的數字取自模型外表面，選美資料另列來源。
     </p>
     <div class="grid" id="metrics"></div>
-    <a href="#peak">查看大腿峰值 ↓</a>　<a href="#arcs">查看身體弧線比較 ↓</a>
+    <a hidden id="texLink" href="#texture">貼圖連續性 ↓</a>　<a id="profileLink" hidden href="#profiles">連續截面分析 ↓</a>　<a href="#peak">查看大腿峰值 ↓</a>　<a href="#arcs">查看身體弧線比較 ↓</a>
+    <section hidden id="texture">
+      <h2>貼圖連續性</h2>
+      <p id="texInfo"></p>
+      <p class="muted">UV 接縫取兩側對應的 9 點平均，頸部交界取共用頂點。面內從三角形中心沿三個方向取最大色差，間距最多 2 mm。數字為通道平均絕對差，滿刻度 255。透明貼圖含預乘色彩及透明度。</p>
+      <p>超過 6 的樣本列入複核。衣物邊緣、眉眼和髮絲也會產生對比，筆數不能直接當作缺陷數。詳細座標見 texture.csv。</p>
+      <div id="texTable"></div>
+    </section>
+    <section id="profiles" hidden>
+      <h2>連續截面分析</h2>
+      <div id="profileTabs" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+      <p id="profileInfo" class="muted"></p>
+      <div class="card">
+        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+          <strong id="station"></strong>
+          <input type="range" id="stationRange" style="flex:1;min-width:110px;accent-color:#007a73" aria-label="切面位置"/>
+          <button id="zero">回到關節</button>
+        </div>
+        <div class="pair">
+          <div>
+            <p><b>沿軸變化</b>　
+              <select id="quantity" aria-label="量測項目" style="font:inherit;color:inherit;padding:4px"></select> <output class="teal" id="profileValue"></output>
+            </p>
+            <div id="profileTrend"></div>
+          </div>
+          <div>
+            <p><b>等比例截面</b>　<small id="directions"></small></p>
+            <div id="profileRing"></div>
+          </div>
+        </div>
+        <div id="profileLegend" class="legend"></div>
+        <div id="scanTable" class="table"></div>
+      </div>
+      <p class="muted">T 姿勢的模型外表面，每 2 mm 切一刀。凸包圍跨過凹陷，貼面周長沿實際輪廓。這裡不含動作變形、膚色和光影。面積單位為 mm²，其餘長度單位為 mm。</p>
+    </section>
     <section>
       <div class="row">
         <h2>01　正交三視圖</h2>
@@ -528,7 +562,7 @@
           Math.round(x) +
           "</text>";
       }
-      for (let [p, color, closed] of lines)
+      for (let [p, color, closed, dashed] of lines)
         svg +=
           '<path d="M' +
           p.map(([x, y]) => X(x) + "," + Y(y)).join("L") +
@@ -537,6 +571,7 @@
           color +
           '" stroke-width="2.3" stroke-linejoin="round" fill="' +
           (closed ? color + "16" : "none") +
+          (dashed ? '" stroke-dasharray="6 5' : "") +
           '"/>';
       get(id).innerHTML = svg + "</svg>";
     }
@@ -552,6 +587,74 @@
         };
       }
       nav.firstChild.click();
+    }
+    if (d.texture) {
+      get("texLink").hidden = get("texture").hidden = false;
+      const t = d.texture, b = d.texture_before;
+      get("texInfo").textContent = "全身 " + t.total + " 個網格分區中，掃描 " + t.textured +
+        " 個有基色貼圖的分區。其餘無基色貼圖。" + (b ? "原版 " + b.sha256.slice(0,8) + " → 新版 " + t.sha256.slice(0,8) : "");
+      const rows = [];
+      for (const [zone, metrics] of Object.entries(t.regions)) {
+        for (const [kind, m] of Object.entries(metrics)) {
+          const old = b?.regions[zone]?.[kind];
+          const both = key => (old ? old[key] + " → " : "") + m[key];
+          rows.push([zone.replaceAll("&","&amp;").replaceAll("<","&lt;"),kind==="uv"?"UV 接縫":"面內",both("n"),both("over"),both("peak")]);
+        }
+      }
+      table("texTable",["部位","量法","樣本數","超過 6","最高色差"],rows);
+    }
+    if (d.profiles) {
+      get("profileLink").hidden = get("profiles").hidden = false;
+      const { current, before, before_sha } = d.profiles;
+      const picker = get("quantity"), slider = get("stationRange");
+      const measures = {depth:"厚度",width:"寬度",girth:"凸包圍",skin:"貼面周長",area:"面積",circularity:"圓度"};
+      for (const [key, title] of entries(measures)) picker.add(new Option(title, key));
+      tabs("profileTabs", Object.keys(current), name => {
+        const trunk = name === "軀幹", arm = name.endsWith("臂");
+        const opposite = (name[0] === "左" ? "右" : "左") + name.slice(1);
+        const sets = [[name+" · 本版",current[name],teal]];
+        if (before) sets.push([name+" · 前版",before[name],coral]);
+        if (!trunk) sets.push([opposite+" · 本版",current[opposite],"#73619b"]);
+        const rows = current[name], mid = Math.floor(rows.length/2);
+        slider.max = rows.length - 1;
+        slider.value = mid;
+        get("zero").textContent = trunk ? "回到中段" : "回到關節";
+        get("profileInfo").textContent = (trunk ? "由下往上，橫軸為模型高度。" :
+          arm ? "平行切面垂直肩腕連線。肘為 0，往肩為負，往腕為正。" :
+          "平行切面垂直髖踝連線。膝為 0，往髖為負，往踝為正。") +
+          " 共 "+rows.length+" 刀 · 本版 "+d.sha256.slice(0,8)+(before?" ／ 前版 "+before_sha.slice(0,8):"");
+        get("directions").textContent = "上方朝前，右方朝"+(arm?"頭頂":trunk?"模型左側":"腿外側");
+        get("profileLegend").innerHTML = sets.map(([title,,color],j) =>
+          '<b style="color:'+color+'">'+(j===1 && before?"┄ ":"━ ")+title+"</b>").join("　　 ");
+        function draw() {
+          const k=+slider.value, at=rows[k].mm, field=picker.value;
+          const unit = field==="area"?"mm²":field==="circularity"?"":"mm";
+          const pos = trunk?"高度 "+at:at===0?(arm?"肘中心 0":"膝中心 0"):
+            (arm?(at<0?"上臂":"前臂"):(at<0?"大腿":"小腿"))+" "+(at>0?"+":"")+at;
+          get("station").textContent=pos+" mm";
+          slider.setAttribute("aria-valuetext",pos+" mm");
+          const values=sets.flatMap(([,series])=>series.map(r=>r[field]));
+          const lo=Math.min(...values), hi=Math.max(...values), pad=Math.max((hi-lo)*.1,.01);
+          const lines=sets.map(([,series,color],j)=>[series.map(r=>[r.mm,r[field]]),color,false,before && j===1]);
+          lines.push([[[at,lo-pad],[at,hi+pad]],"#81978d"]);
+          graph("profileTrend",lines,rows[0].mm,rows.at(-1).mm,lo-pad,hi+pad);
+          if (field==="circularity") {
+            const labels=get("profileTrend").querySelectorAll("text");
+            for(let j=0;j<5;j++) labels[j*2].textContent=fmt(lo-pad+(hi-lo+2*pad)*j/4,3);
+          }
+          const rings=sets.map(([,series,color],j)=>[series[k].curve,color,true,before && j===1]);
+          const span=Math.ceil(Math.max(...rings.flatMap(([curve])=>curve.flat().map(Math.abs)))/5)*5+5;
+          graph("profileRing",rings,-span*378/238,span*378/238,-span,span);
+          const cols=Object.keys(measures);
+          const cells = sets.map(([title,series])=>[title,...cols.map(f=>fmt(series[k][f],f==="circularity"?4:2))]);
+          if (before) cells.push(["本版 − 前版",...cols.map(f=>fmt(rows[k][f]-before[name][k][f],f==="circularity"?4:2))]);
+          table("scanTable",["截面",...Object.values(measures)],cells);
+          get("profileValue").textContent=fmt(rows[k][field],field==="circularity"?4:2)+" "+unit;
+        }
+        slider.oninput=picker.onchange=draw;
+        get("zero").onclick=()=>{slider.value=mid;draw()};
+        draw();
+      });
     }
     if (d.thigh_scan) {
       const legs = [d.thigh_scan.Left, d.thigh_scan.Right];
