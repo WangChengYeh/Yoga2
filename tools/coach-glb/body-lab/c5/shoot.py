@@ -5,8 +5,13 @@ allowed=[f"P{i:02}" for i in range(1,11)]+["Y01","Y02","Y03","Y04","LOCKED"]
 if any(i not in allowed for i in sys.argv[3:]): raise SystemExit("Unknown pose")
 src=Path('tools/coach-glb/luna_legs_2232/legs.mjs')
 base=Path(__file__).resolve().parent
-s=src.read_text().replace('import { ALL_LESSONS }','import { ALL_LESSONS, coachMotionAt }')
-modules=(base/'c5.mjs').read_text()+'\n'+(base/'photo.mjs').read_text().removeprefix("import { kneeShape } from './c5.mjs';\n")
+s=src.read_text()
+photo=(base/'photo.mjs').read_text()
+header="import { prepareC5 } from './c5.mjs';\n"
+if s.count('import { ALL_LESSONS }') != 1 or not photo.startswith(header):
+    raise SystemExit('Studio imports changed, check the preview bundle')
+s=s.replace('import { ALL_LESSONS }','import { ALL_LESSONS, coachMotionAt }')
+modules=(base/'c5.mjs').read_text()+'\n'+photo.removeprefix(header)
 modules=modules.replace('export ','')
 s=s[:s.index('async function standing()')]+(base/'trace.js').read_text()+modules+"""
 async function standing(){
