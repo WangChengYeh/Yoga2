@@ -1,6 +1,7 @@
 // node scripts/luna-frame.mjs: writes src/coach/watch/luna-frame-data.js from public/models/luna-v2.glb: her joints at rest and the outermost points
 // of her skin on each (what lesson/rig.js measures her by), without the picture. Run it again when her model changes (tests/luna-frame.test.js says so).
 import { readFileSync, writeFileSync } from 'node:fs';
+import { calibrationPosition } from '../src/coach/lesson/luna-bend.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
@@ -24,7 +25,11 @@ export function frameOf(model) {
   // Of the skin: the outermost points of every bone's part, 26 ways, in its own frame and in the room's.
   const skin = [], v = new THREE.Vector3();
   model.traverse(o => { if (!o.isSkinnedMesh) return; const { skinIndex, skinWeight, position } = o.geometry.attributes;
-    for (let i = 0; i < position.count; i++) { o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld); const by = [];
+    const calibrated = calibrationPosition(o.geometry);
+    for (let i = 0; i < position.count; i++) {
+      if (calibrated === position) o.getVertexPosition(i, v);
+      else o.applyBoneTransform(i, v.fromBufferAttribute(calibrated, i));
+      v.applyMatrix4(o.matrixWorld); const by = [];
       for (let c = 0; c < 4; c++) { const w = skinWeight.getComponent(i, c); if (w > .001) by.push([at.get(o.skeleton.bones[skinIndex.getComponent(i, c)]), w]); }
       skin.push({ p: v.toArray(), by }); } });
   const kept = new Set(), ways = []; for (const x of [-1, 0, 1]) for (const y of [-1, 0, 1]) for (const z of [-1, 0, 1]) if (x || y || z) ways.push(new THREE.Vector3(x, y, z).normalize());
