@@ -162,6 +162,7 @@ const LEVEL_WORDS = {
   機器人訓練館: ['機器人', '机器人', '機器人訓練'],
   瞭望鐵塔: ['鐵塔', '铁塔', '山上', '山頂', '山顶', '塔頂', '塔', '瞭望台', '高塔', '風景'],
   海洋生物館: ['海洋', '海洋生物', '水族', '海生', '海洋世界', '企鵝', '企鹅', '水母', '海獅', '海狮', '鯨魚', '鯨鯊', '鲸鱼', '海龜', '魚'],
+  夜總會: ['夜總會', '夜总会', '舞廳', '舞厅', '舞池', '夜店', 'club', 'nightclub'],
 };
 const plainName = text => text.replace(/\s/g, '').toLowerCase().replace(/(?:館|馆)$/, '');
 /** The level somebody means by these words: its name, or one of its short ones (館 or not, a verb before it or not: 看企鵝, 打排球). */

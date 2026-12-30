@@ -4,7 +4,7 @@ import { parse } from 'espree';
 import { analyze } from 'eslint-scope';
 const WORDS = new Set(['Math', 'Set', 'Map', 'WeakMap', 'Array', 'Object', 'Number', 'String', 'Boolean', 'JSON', 'Symbol', 'Infinity', 'NaN', 'undefined', 'isFinite', 'isNaN', 'parseInt', 'parseFloat',
   'Float32Array', 'Float64Array', 'Uint8Array', 'Uint8ClampedArray', 'Uint16Array', 'Uint32Array', 'Int8Array', 'Int16Array', 'Int32Array']);
-const FROM = /^(?:three|three\/addons\/(?!loaders\/|libs\/|webxr\/)[\w/.-]+|\.\/kit\.js|\.\.\/show-kit\/(?:story|play|poses|place|dispose|name)\.js)(?:\?v=[\w.]+)?$/;
+const FROM = /^(?:three|three\/addons\/(?!loaders\/|libs\/|webxr\/)[\w/.-]+|\.\/kit\.js|\.\.\/show-kit\/(?:story|play|dance-party|poses|place|dispose|name)\.js)(?:\?v=[\w.]+)?$/;
 /** → what it reaches for that is not for a building, each in words; [] is well. */
 export function reachesFor(text) {
   const tree = parse(text, { ecmaVersion: 'latest', sourceType: 'module', range: true }), wrong = [], no = (n, what) => wrong.push(what);

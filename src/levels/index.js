@@ -42,6 +42,13 @@ export const LEVELS = Object.freeze([
     "show": "house"
   },
   {
+    "id": "nightclub",
+    "name": "夜總會",
+    "api": 1,
+    "venue": "nightclub",
+    "show": "nightclub"
+  },
+  {
     "id": "ocean",
     "name": "海洋生物館",
     "seafront": true,
@@ -100,6 +107,7 @@ export const VENUES = Object.freeze({
   "cosplay": () => import('../venues/cosplay.js?v=0.20.140'),
   "gym": () => import('../venues/gym.js?v=0.20.140'),
   "house": () => import('../venues/house.js?v=0.20.140'),
+  "nightclub": () => import('../venues/nightclub.js?v=0.20.140'),
   "ocean": () => import('../venues/ocean.js?v=0.20.140'),
   "pets": () => import('../venues/pets.js?v=0.20.140'),
   "philosophy": () => import('../venues/philosophy.js?v=0.20.140'),
@@ -114,6 +122,7 @@ export const SHOWS = Object.freeze({
   "beach": () => import('../shows/beach.js?v=0.20.140'),
   "fighter": () => import('../shows/fighter.js?v=0.20.140'),
   "house": () => import('../shows/house.js?v=0.20.140'),
+  "nightclub": () => import('../shows/nightclub.js?v=0.20.140'),
   "ocean": () => import('../shows/ocean.js?v=0.20.140'),
   "philosophy": () => import('../shows/philosophy.js?v=0.20.140'),
   "robots": () => import('../shows/robots.js?v=0.20.140'),
