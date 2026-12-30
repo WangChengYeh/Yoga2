@@ -265,7 +265,14 @@
       以選美風格觀察胸、腰、臀的比例，以運動造型觀察肢體收放、截面與左右差異。Luna 的數字取自模型外表面，選美資料另列來源。
     </p>
     <div class="grid" id="metrics"></div>
-    <a id="profileLink" hidden href="#profiles">連續截面分析 ↓</a>　<a href="#peak">查看大腿峰值 ↓</a>　<a href="#arcs">查看身體弧線比較 ↓</a>
+    <a hidden id="texLink" href="#texture">貼圖連續性 ↓</a>　<a id="profileLink" hidden href="#profiles">連續截面分析 ↓</a>　<a href="#peak">查看大腿峰值 ↓</a>　<a href="#arcs">查看身體弧線比較 ↓</a>
+    <section hidden id="texture">
+      <h2>貼圖連續性</h2>
+      <p id="texInfo"></p>
+      <p class="muted">UV 接縫取兩側對應的 9 點平均，頸部交界取共用頂點。面內從三角形中心沿三個方向取最大色差，間距最多 2 mm。數字為通道平均絕對差，滿刻度 255。透明貼圖含預乘色彩及透明度。</p>
+      <p>超過 6 的樣本列入複核。衣物邊緣、眉眼和髮絲也會產生對比，筆數不能直接當作缺陷數。詳細座標見 texture.csv。</p>
+      <div id="texTable"></div>
+    </section>
     <section id="profiles" hidden>
       <h2>連續截面分析</h2>
       <div id="profileTabs" style="display:flex;gap:6px;flex-wrap:wrap"></div>
@@ -580,6 +587,21 @@
         };
       }
       nav.firstChild.click();
+    }
+    if (d.texture) {
+      get("texLink").hidden = get("texture").hidden = false;
+      const t = d.texture, b = d.texture_before;
+      get("texInfo").textContent = "全身 " + t.total + " 個網格分區中，掃描 " + t.textured +
+        " 個有基色貼圖的分區。其餘無基色貼圖。" + (b ? "原版 " + b.sha256.slice(0,8) + " → 新版 " + t.sha256.slice(0,8) : "");
+      const rows = [];
+      for (const [zone, metrics] of Object.entries(t.regions)) {
+        for (const [kind, m] of Object.entries(metrics)) {
+          const old = b?.regions[zone]?.[kind];
+          const both = key => (old ? old[key] + " → " : "") + m[key];
+          rows.push([zone.replaceAll("&","&amp;").replaceAll("<","&lt;"),kind==="uv"?"UV 接縫":"面內",both("n"),both("over"),both("peak")]);
+        }
+      }
+      table("texTable",["部位","量法","樣本數","超過 6","最高色差"],rows);
     }
     if (d.profiles) {
       get("profileLink").hidden = get("profiles").hidden = false;

@@ -18,11 +18,11 @@ from seam_paint import islands
 from weld_seam import prim, read
 
 
-def samples(positions, uv, faces):
+def samples(positions, uv, faces, *, full=False):
     # Map each texel centre back to the arm, including both sides of UV cuts.
     for face in faces:
         tri = positions[face]
-        if abs(tri[:, 0]).min() < 218 or abs(tri[:, 0]).max() > 600:
+        if not full and (abs(tri[:, 0]).min() < 218 or abs(tri[:, 0]).max() > 600):
             continue
         t = uv[face]
         matrix = (t[1:] - t[0]).T
@@ -70,6 +70,10 @@ def finish(g):
         result, gain = blend(xyz[side], rgb[y, x])
         out[y, x] = result.round().astype(np.uint8)
         mask[y, x] = gain > 0
+    pack_body(g, body, src, rgb, out, mask)
+
+
+def pack_body(g, body, src, rgb, out, mask):
     # Mipmaps on mobile also sample just outside each chart.
     covered = islands(g, [body], *src.size) | mask
     for start in range(0, len(rgb), 256):

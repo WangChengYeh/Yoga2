@@ -339,6 +339,10 @@ if __name__ == "__main__":
     m = Model(args.model)
     data = analyze(m)
     data["profiles"] = export_profiles(m, Model(args.compare) if args.compare else None, args.out)
+    from texture import audit
+    data["texture"] = audit(args.model, args.out / "texture.csv")
+    if args.compare:
+        data["texture_before"] = audit(args.compare, args.out / "texture-before.csv")
     (args.out / "body.json").write_text(
         json.dumps(data, ensure_ascii=False, indent=1, allow_nan=False)
     )
