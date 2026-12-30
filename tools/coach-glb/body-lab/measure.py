@@ -158,6 +158,51 @@ def thigh_scan(model, side):
     return rows
 
 
+def profiles(model):
+    """Parallel planes through each joint, negative towards the shoulder or hip."""
+    result = {}
+    for label, bones, radius, ref in [
+        ("手臂", ("Arm", "ForeArm", "Hand"), 160, np.array([0., 1., 0.])),
+        ("腿部", ("UpLeg", "Leg", "Foot"), 280, np.array([1., 0., 0.])),
+    ]:
+        for side, prefix in (("Right", "右"), ("Left", "左")):
+            a, center, b = [model.joints[side + k] for k in bones]
+            axis = unit(b - a)
+            u = unit(ref - axis * (ref @ axis))
+            if label == "腿部" and side == "Right":
+                u = -u  # mirror so the lateral side is always positive
+            v = np.cross(axis, u)
+            if v[2] < 0:
+                v = -v
+            distance = (model.tri - center) @ axis
+            lo, hi = distance.min(1), distance.max(1)
+            rows = []
+            for offset in range(-radius, radius + 1, 2):
+                near = model.tri[(lo < offset) & (hi >= offset)]
+                ring = section(near, center + offset * axis, axis, u, v)
+                rows.append(dict(mm=offset, **stats(ring)))
+            result[prefix + label] = rows
+    result["軀幹"] = [dict(mm=y, **model.torso(y)) for y in range(810, 1211, 2)]
+    return result
+
+
+def export_profiles(model, previous, out):
+    scans = {"current": profiles(model)}
+    if previous:
+        scans["before"] = profiles(previous)
+    keys = ["width", "depth", "girth", "skin", "area", "circularity"]
+    with (out / "profiles.csv").open("w", encoding="utf-8-sig", newline="") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(["sha256", "版本", "部位", "切面位置 mm", "寬 mm", "厚 mm",
+                         "凸包圍 mm", "表面周長 mm", "面積 mm²", "圓度"])
+        for version, groups in scans.items():
+            digest = (model if version == "current" else previous).sha
+            for name, rows in groups.items():
+                for r in rows:
+                    writer.writerow([digest, version, name, r["mm"], *[round(r[k], 5) for k in keys]])
+    return dict(before_sha=previous.sha if previous else None, **scans)
+
+
 def analyze(m):
     torso = [m.torso(y) for y in range(810, 1211, 2)]
 
@@ -288,10 +333,12 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("model", type=Path)
     ap.add_argument("out", type=Path)
+    ap.add_argument("--compare", type=Path, help="Earlier Luna GLB for matched cross sections")
     args = ap.parse_args()
     args.out.mkdir(exist_ok=True, parents=True)
     m = Model(args.model)
     data = analyze(m)
+    data["profiles"] = export_profiles(m, Model(args.compare) if args.compare else None, args.out)
     (args.out / "body.json").write_text(
         json.dumps(data, ensure_ascii=False, indent=1, allow_nan=False)
     )
