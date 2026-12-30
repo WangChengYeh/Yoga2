@@ -38,7 +38,8 @@
 | [Luna 正面照與教練的樣子](LUNA_FRONT_RENDER.md) | Blender Workbench Studio 算圖的程式、App 怎麼跟它一樣、比對指令 |
 | [共用提示狀態](HINT_STATE.md) | 優先級、TTL、去重與語音分流 |
 | [表演的聲音清單](SHOW_CHECKLIST.md) | 每場表演的音樂和口白要檢查的事（issue 218、227） |
-| [跳舞](DANCE.md) | 六支舞：照什麼道理編、舞步、音樂、程式、怎麼檢查、怎麼加 |
+| [跳舞](DANCE.md) | 十二支舞：照什麼道理編、舞步、音樂、程式、怎麼檢查、怎麼加 |
+| [原創舞曲與 3D MV 製作流程](DANCE_MV.md) | 用 Gemini API（Lyria 4）創作原創人聲舞曲、量 BPM 與字幕對時、算圖 1080×1920 3D 夜總會 MV 與《霓虹心跳》成品紀錄 |
 | [延遲規格](LATENCY.md) | 從人動到數字更新要多快（issue 220） |
 | [測試與驗收](TESTING.md) | 每次推送跑什麼、只能本機跑什麼、測試檔對照 |
 | [閉環檢查](LOOP_QA.md) | 不用真人與相機：教練畫面交給 MediaPipe 判斷 |
