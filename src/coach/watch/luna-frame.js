@@ -3,6 +3,7 @@
 // points of her skin (luna-frame-data.js), moved by the same lesson/rig.js, with nothing to draw.
 import * as THREE from 'three';
 import { prepareStandingCoach } from '../lesson/rig.js?v=0.20.140';
+import { lunaArms } from '../lesson/luna-bend.js?v=0.20.140';
 import { coachMotionAt } from '../lesson/course.js?v=0.20.140';
 import { createAvatarCameraPointSource } from './skeleton.js?v=0.20.140';
 import { NODES, SKIN } from './luna-frame-data.js?v=0.20.140';
@@ -23,6 +24,6 @@ function build() {
 /** → points(lesson id, seconds): what skeleton.js gives of her at that moment, her fingers among them. */
 export function createLunaFrame() {
   const stage = new THREE.Group(), root = build(); stage.add(root);
-  const pose = prepareStandingCoach(root), source = createAvatarCameraPointSource(root, stage);
-  return (id, time) => { pose(time, id, coachMotionAt(id, time)); stage.updateMatrixWorld(true); const at = source(); for (const [i, p] of Object.entries(source.fingers())) at.points[i] = p; return at; };
+  const pose = prepareStandingCoach(root), arms = lunaArms(root), source = createAvatarCameraPointSource(root, stage);
+  return (id, time) => { const motion = coachMotionAt(id, time); pose(time, id, motion); arms(id, motion); stage.updateMatrixWorld(true); const at = source(); for (const [i, p] of Object.entries(source.fingers())) at.points[i] = p; return at; };
 }

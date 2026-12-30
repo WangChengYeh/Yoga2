@@ -10,15 +10,15 @@
 |---|---|---|
 | Agent 1（Avatar agent） | iPhone、四個 App 共用的程式（瑜伽動作以外的 `src/`）、網頁版專屬的部分（網頁版才有的自訂、上傳、下載、網路 AI、社群）、測試、CI、文件；GitHub 的合併設定；**只有它發版**（網頁版也是） | iPhone、iPhone／iPad 模擬器、Mac 版 App、這台 Mac 的瀏覽器（Chrome、Safari／WebKit，含手機大小）、GitHub 的雲端機器、Windows 的兩種測法 |
 | Agent 2 | Android 原生（`android/`）；兩支 Android 手機上的測試，網頁和 App 都是 | 兩支 Android 手機（OnePlus、Pixel 7，只有它用）、Android 模擬器 |
-| Agent 3 | **內容的正確**（人 2026-12-25：「Agent 3 就是負責內容的正確」）：人看到、聽到、跟著做的東西對不對。瑜伽動作：找可靠的教學資料，一個一個核對每個動作的進入、停留、離開、呼吸、口令、注意事項和三位教練的姿勢，修到對（`src/courses/`、`course-packs/`、姿勢的程式、[POSE_REVIEW.md](POSE_REVIEW.md)）。教練的模型（人 2026-12-25：「Agent 1 就是太忙，agent 3 幫忙GLB 的事」）：把要改的寫進 issue，新版照 [GLB_CHANGE.md](GLB_CHANGE.md) 檢查；**模型由 ChatGPT 改，Agent 3 不改；合併和發版是 Agent 1** | 這台 Mac 的瀏覽器，只用來看動作（`npm run test:pose-review`、`npm run test:pictures`）；不碰手機 |
-| ChatGPT | **只做 3D GLB，和產生 GLB 的程式**（人 2026-12-26：「ChatGPT 只出 3D GLB 以及出3DGLB 的script」）：Luna 等教練的模型、做模型的程式（`tools/coach-glb/`）、Cosplay 館把玩家照片做成 GLB 的那段（範圍見 `AGENTS.md`）。說明文件、測試、檢查、參考圖和 App 都是我們的 agent 做。工作從標題有 `[ChatGPT]` 的 issue 來（第 20 條），自己檢查過才送 PR；**不合併、不發版** | 不碰手機，也不碰主機的啟動、網址和重開（那是 Claude 的） |
+| Agent 3 | **內容的正確**（人 2026-12-25：「Agent 3 就是負責內容的正確」）：人看到、聽到、跟著做的東西對不對。瑜伽動作：找可靠的教學資料，一個一個核對每個動作的進入、停留、離開、呼吸、口令、注意事項和三位教練的姿勢，修到對（`src/courses/`、`course-packs/`、姿勢的程式、[POSE_REVIEW.md](POSE_REVIEW.md)）。教練的模型（人 2026-12-25：「Agent 1 就是太忙，agent 3 幫忙GLB 的事」）：把要改的寫進 issue，維護檢查程式和標準（[GLB_TESTS.md](GLB_TESTS.md)）；**模型由 ChatGPT 改和檢查，Agent 3 不改；發版是 Agent 1** | 這台 Mac 的瀏覽器，只用來看動作（`npm run test:pose-review`、`npm run test:pictures`）；不碰手機 |
+| ChatGPT | **只做 3D GLB，和產生 GLB 的程式**（人 2026-12-26：「ChatGPT 只出 3D GLB 以及出3DGLB 的script」）：Luna 等教練的模型、做模型的程式（`tools/coach-glb/`）、Cosplay 館把玩家照片做成 GLB 的那段（範圍見 `AGENTS.md`）。說明文件、測試、檢查、參考圖和 App 都是我們的 agent 做。工作從標題有 `[ChatGPT]` 的 issue 來（第 20 條），自己檢查過才送 PR；**Luna 的模型跑過檢查就按自動合併（第 21 條），其他的不合併；都不發版** | 不碰手機，也不碰主機的啟動、網址和重開（那是 Claude 的） |
 | 主頻道的 Claude（統籌） | 找問題、分工、把要求寫清楚、品質最後把關；**不合併、不發版、不改 Luna 的模型** | 不碰手機 |
 
 怎麼合作（人 2026-12-25：「你怎么跟底下的 Cloud Code 的 agent 合作，你怎么跟 Chat GPT 合作，哦，没有合作就没有生产力呀」「主要在分工里怎么分工，没写哦」；語音辨識，Cloud Code 就是 Claude Code）：
 
 - **交給 Claude 的 agent**：統籌的 Claude 開 issue 或直接傳訊息，寫明誰做、做完長什麼樣子；做的人開 PR，自己按自動合併（第 3 條）。
 - **每則 issue 都標清楚由誰修**（人 2026-12-26：「谁应该修哪一个…在 GitHub 上就把它 assign 给某个人」）：agent 沒有自己的 GitHub 帳號，不能用 assign，所以用標籤 `Agent 1`、`Agent 2`、`Agent 3`、`ChatGPT`、`Gemini`，一則一個。新開的也一樣，開的人當場標好；改由別人做就換標籤。每個 agent 看自己的標籤就知道要做哪些。
-- **交給 ChatGPT**：開標題有 `[ChatGPT]` 的 issue，要求寫在內文；人叫它「去看 GitHub」，它就去做；PR 上再檢查一次才合併（教練的模型是 Agent 3 檢查，主機程式是 Agent 1；合併都是 Agent 1）。
+- **交給 ChatGPT**：開標題有 `[ChatGPT]` 的 issue，要求寫在內文；人叫它「去看 GitHub」，它就去做；Luna 的模型它跑過檢查就合併（第 21 條）；主機程式由 Agent 1 在 PR 上再檢查一次才合併。
 - **誰發現問題誰寫下來**，交給負責的人，不自己改別人的部分。
 
 **每台設備歸誰、測什麼**（人 2026-12-25：「看一下设备有没有少」「还有一个 Windows 模拟器啊」「你要写清楚啊」）。別人的設備不自己用，要測就請負責的 agent；指令在 [BUILD-TEST.md](BUILD-TEST.md)。
@@ -41,7 +41,7 @@
 1. **先用網頁版修和驗證**：所有 issue 先在網頁版修、在瀏覽器確認，不等手機。
 2. **CI 只跑網頁版**：不在 CI 編譯 iPhone、Mac、Android App；App 在發版時在 Mac 上建置。
 3. **CI 過就自動合併**（人 2026-12-26：「把 GitHub 上的 PR 改成 auto merge」）：開 PR 的 agent 自己按 `gh pr merge <PR> --auto --squash --delete-branch`，`build` 過了 GitHub 就合進去，不用等誰。`build` 是 `main` 的必過檢查，單元測試、語法、主機測試和打包都過才算過（`.github/workflows/pages.yml`）；沒過就合不進去，不用 `--admin` 跳過。
-   - **不按自動合併的**：外人的 PR（第 10 條）；換教練模型的，要 ChatGPT 和 Agent 3 都檢查過才按（第 21 條）；商店截圖和別的要給人看過才定的；發版的版號 PR（第 4 條的腳本自己合）。
+   - **不按自動合併的**：外人的 PR（第 10 條）；換 Luna 模型的，要 ChatGPT 跑過 `scripts/luna-check.mjs` 才按（第 21 條）；商店截圖和別的要給人看過才定的；發版的版號 PR（第 4 條的腳本自己合）。
    - PR 不等完整測試（full test），也不等手機實測。手機實測在合併、發版之後，有問題再開新的 PR。整個 App 的檢查（whole-app）在合併後的 `main` 上跑，失敗就修。
 4. **排隊的 PR 先全部合完，再一次發版**（人：「先合完再發版」），不是合一個發一次。發版只有一種做法（#1780）：Agent 1 把版號放在最後一個 PR 上（`scripts/merge-release.sh <分支> X.Y.Z`，版號和程式一次合併，#1666），CI 過就合，接著發網頁版；沒有改動可帶時才用 `scripts/release.sh X.Y.Z --bump` 另開版號 PR。版號 PR 一樣是 CI 過由 Agent 1 合，不等人。
 5. **網頁版發版不等完整測試**：`scripts/release.sh X.Y.Z --publish --web` 只跑單元測試。
@@ -74,7 +74,7 @@
     - **ChatGPT 有問題**寫在 issue 留言，由 Claude 改內文來回答；只有要做成什麼樣子才問人。人說的「可以」「重做」只有人自己能說，誰都不能替他登記。
     - **Agent 1 每 10 分鐘巡一次**：看球在 Claude 手上的 `[ChatGPT]` issue 和 ChatGPT 新開的 PR，看到就開始檢查，不等人通知。
     - 只有真的要 ChatGPT 做的才加，也就是 GLB 和產生 GLB 的程式；文件、測試、參考圖、App 不掛 `[ChatGPT]`（人 2026-12-26：「Cosplay 的參考圖不是ChatGPT 要修」）。一則裡兩種都有就拆開。改成別人做，標題就拿掉。
-21. **換教練的模型，兩邊都檢查過才合併**（人 2026-12-25：「从 ChatGPT 就应该要 check，然后 check 过了才可以上来。上来之后，你这边主端还是要再 check 一下，然后两边都过了就可以再进去」）：ChatGPT 送 PR 前自己先跑，結果附在 PR；PR 上 Agent 3 再跑一次；兩邊都過就由 Agent 1 按自動合併，不等人點頭（沒全過，但比線上好、沒有壞掉的，也一樣：Agent 3 換好准許的那一格就請 Agent 1 合併發網頁版，做完說一聲，人 2026-12-26，做法在 [GLB_CHANGE.md](GLB_CHANGE.md)），合併後把前後對照圖給人看（人 2026-12-25：「之前说好要我点了，后来不是有改正吗？」）。ChatGPT 不自己合併；合併到 `main`，網頁就會換成新的。（主機程式的 PR 不在此限，照第 11 條。）跑哪些見 [GLB_CHANGE.md](GLB_CHANGE.md)。
+21. **換 Luna 的模型，ChatGPT 跑過就合併**（人 2026-12-31：「把test 標準都寫清楚, 交給ChatGPT, ChatGPT 過了就merge」、「Checker 你寫，ChatGPT 跑過就merge」；取代 2026-12-25 的「兩邊都過」）：ChatGPT 跑 `scripts/luna-check.mjs`，全部過了就按自動合併，Claude 不再重跑；GitHub 的必要檢查照樣要過，不能跳過。標準和做法只寫在 [GLB_TESTS.md](GLB_TESTS.md)。它的環境跑不了的那一項由 Agent 3 補跑；它不能按合併時，Claude 看到「全部過」就按。頭跟參考圖比沒全過，但比線上好、沒有壞掉的，也一樣合併，做完說一聲（人 2026-12-26）。上限和檢查程式只有 Claude 改。合併到 `main`，網頁就會換成新的；合併後把前後對照圖給人看。（主機程式的 PR 不在此限，照第 11 條。）
 22. **重的工作，每個 agent 同時最多跑一個**（人 2026-12-25：「一个 agent 不能同时丢两个 make job」「两个 agent 各跑一个 job」）：自己的前一個跑完才開始下一個；不同的 agent 可以各跑一個。重的工作是：編譯或打包 App、開模擬器跑測試、完整測試（`scripts/release-test.mjs`）、姿勢圖和每個畫面的拍照。這台 Mac 只有 8 核、16 GB 記憶體，幾個重的疊在一起，負載曾到 54（2026-12-25 04:06）。
 23. **隱私權要專門檢查，每個地方說法一致**（人 2026-12-27：「隱私權的部分，要立一個task 專門檢查」「寫進規則內」）：
     - 改到相機、麥克風，或任何會送出去的資料，同一個 PR 就一起改：隱私權政策（中英文）、打開外部 AI 的同意畫面、`ios/Yoga2/PrivacyInfo.xcprivacy`、兩家商店的文件，和 `docs/REMOTE.md`「相機和麥克風」那張表。

@@ -14,7 +14,7 @@ export async function load(url, context, next) {
   const body = new URL('./body.json', import.meta.url).href;
   return { format: 'module', shortCircuit: true, source: `
     export * from "${rig}";
-    import {prepareStandingCoach as original} from "${rig}";
+    import {preparePose as original} from "${rig}";
     import {${standing?'prepareStandingC5':'prepareC5'} as previewPose} from "${driver}";
     import {readFileSync} from 'node:fs';
     const rest = ${standing} ? JSON.parse(readFileSync(new URL("${body}"))) : null;

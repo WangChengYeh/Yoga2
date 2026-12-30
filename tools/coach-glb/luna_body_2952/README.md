@@ -7,7 +7,7 @@
 ```sh
 python3 tools/coach-glb/luna_body_2952/build2952.py "$r/after.glb" "$r/out.glb"
 python3 tools/coach-glb/body-lab/measure.py "$r/out.glb" "$r/measure"
-cmp "$r/out.glb" public/models/luna-v2.glb
+shasum -a 256 "$r/out.glb"   # ee0df64579958eae72cde3e1c9ad7816024de98211fffe58a9de0501df558729
 node scripts/glb-ok.mjs "$r/out.glb"
 ```
 

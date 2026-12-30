@@ -31,6 +31,7 @@
 | [Luna 眼球和角膜原型](LUNA_OPAL.md) | 眼瞼取樣、分區反光與三視角檢查 |
 | [真人照片 → GLB（實驗性）](PHOTO_COACH.md) | 本機從一張照片做教練 GLB |
 | [改 GLB 的流程](GLB_CHANGE.md) | 改教練模型的步驟、檢查、誰合併 |
+| [新的 Luna 要過哪些檢查](GLB_TESTS.md) | 給 ChatGPT：跑哪個指令、每一項的及格數字、過了怎麼合併 |
 | [換教練 GLB](GLB_IMPORT.md) | 自備教練模型的交件與匯入規格 |
 | [姿勢評估](POSE_EVALUATION.md) | 角度／課程目標與信心限制 |
 | [教練姿勢檢查](POSE_REVIEW.md) | 每個姿勢五方向拍照、量角度、對照網路參考 |
