@@ -1,5 +1,24 @@
 # Luna Body Lab · Pageant + Fitness
 
+先讀 [GLB Release Flow](../../../docs/GLB_RELEASE_FLOW.md)，對照上一次發布的測試紀錄，再驗證本次修改。
+
+## 貼圖檢查、修補與合併
+
+ChatGPT 維護 Body Lab，跑完相關檢查後直接開 PR、啟用自動合併並追蹤必要 CI，無須 Claude 複核。只改工具時，確認範例可重跑、報告與 CSV 一致。包含 GLB 時，即使只改貼圖，也依 [模型發布檢查](../../../docs/GLB_TESTS.md) 完整驗證。若檢查失敗，由 ChatGPT 修正並重跑。工具合併與模型上線分開回報。
+
+以下從專案根目錄執行。Check 掃描全身基色貼圖，面內及 UV 接縫的平均通道差超過 6 時輸出座標。這是人工檢視的提示值，衣物邊緣和眉眼也會觸發。Patch 限原始 C5S，依已確認的部位修補，輸出需用新檔名。需要 NumPy、SciPy、Pillow、C++ 和 libjpeg，並排圖需要 Chrome 與專案的 Node 相依套件。
+
+```sh
+lab=tools/coach-glb/body-lab
+python3 "$lab/texture.py" check C5S.glb before
+python3 "$lab/texture.py" patch C5S.glb B1.glb
+python3 "$lab/texture.py" check B1.glb after
+node "$lab/texture-views.mjs" C5S.glb B1.glb comparison
+```
+
+比對 before 和 after 裡的 texture.csv、texture.json，再檢視 comparison/arm.png 與 comparison/sheet.png。使用 measure.py 的 `--compare C5S.glb` 可在報告並排查看連續截面與貼圖數據。
+
+
 [台灣小姐、亞洲全身照與 02 號站姿試作](data/tw-asia/README.md)
 
 [90／61／90 髖部試作 · 前後量測、影像參考與引用來源](data/luna-906190/README.md)
