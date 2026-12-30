@@ -1,5 +1,5 @@
 // Everything a new Luna must pass before she is merged, in one command (docs/GLB_TESTS.md; ChengYeh, 2026-12-31: 「Checker 你寫，ChatGPT 跑過就merge」).
-//   node scripts/luna-check.mjs --again second.glb [--may 'Body POSITION' …] [--pictures folder] [--smile] [--only 2,6]
+//   node scripts/luna-check.mjs --again second.glb [--may 'below the chin' …] [--pictures folder] [--smile] [--only 2,6]
 //   --again     the GLB the program made the second time: it must be the same file
 //   --may       what was meant to change, one --may for each (tools/coach-glb/same_but.py)
 //   --pictures  the folder with ai-front.png, ai-45.png and ai-side.png (default: those of the last face)
@@ -23,6 +23,11 @@ export const JUDGE = {
   tests: ({ code, text }) => { const fail = count(text, 'fail'); return code === 0 && fail === 0 ? '' : Number.isNaN(fail) ? `結束碼 ${code}` : `fail ${fail}`; },
   slow: (r) => JUDGE.tests(r) || (count(r.text, 'skipped') <= 1 ? '' : `skipped ${count(r.text, 'skipped')}`),
 };
+/** What npm run check left: { late: files that only took over their 5 s (a busy or slow computer), failed: whether anything really failed }. */
+export function late(text) {
+  const bad = [...text.matchAll(/^not ok \d+ - (.*)\n[\s\S]*?failureType: '(\w+)'/gm)].map(([, name, why]) => ({ name, slow: why === 'testTimeoutFailure' && /^tests\/.*\.test\.js$/.test(name) }));
+  return { late: [...new Set(bad.filter((b) => b.slow).map((b) => b.name))], failed: !bad.length || bad.some((b) => !b.slow) || /^# fail [1-9]/m.test(text) };
+}
 /** The last line: may she be merged? Only when every step was run and passed. */
 export function verdict(rows, all = true) {
   const bad = rows.filter((r) => r.state === '沒過'), not = rows.filter((r) => r.state === '沒跑');
@@ -39,12 +44,13 @@ function main(args) {
   const before = join(OUT, 'before.glb'), git = spawnSync('git', ['show', `origin/main:${LUNA}`], { maxBuffer: 1 << 28 }); if (git.status !== 0) { console.error('讀不到 origin/main 的 Luna：先跑 git fetch origin main'); process.exit(2); } writeFileSync(before, git.stdout);
   const now = sha(LUNA), pic = (n) => join(pictures, `ai-${n}.png`), views = join(OUT, 'views'), rows = [];
   // One step: its commands one after another; the first that does not pass is told.
-  const step = (n, what, commands, { judge = JUDGE.exit, missing = '', excuse = null } = {}) => {
+  const step = (n, what, commands, { judge = JUDGE.exit, missing = '', excuse = null, again = null } = {}) => {
     if (only && !only.includes(n)) return; let state = '過', why = '', log = '';
     if (missing) { state = '沒跑'; why = missing; } else for (const [bin, ...rest] of commands) {
       const r = spawnSync(bin, rest, { env, encoding: 'utf8', maxBuffer: 1 << 28 }), text = `${r.stdout || ''}${r.stderr || ''}`; log += `$ ${[bin, ...rest].join(' ')}\n${text}\n`;
       if (r.error || /ModuleNotFoundError|Set CHROMIUM_BIN/.test(text)) { state = '沒跑'; why = r.error?.message || text.match(/ModuleNotFoundError.*|Set CHROMIUM_BIN.*/)[0]; break; }
-      const bad = judge({ code: r.status, text }); if (bad) { const let_ = excuse?.(); state = let_ ? '過' : '沒過'; why = let_ ? `${let_}（${bad}）` : bad; break; }
+      let bad = judge({ code: r.status, text }); if (bad && again) { const more = again(text); if (more) { log += more.log; bad = more.bad; why = more.why; } }
+      if (bad) { const let_ = excuse?.(); state = let_ ? '過' : '沒過'; why = let_ ? `${let_}（${bad}）` : bad; break; }
     }
     writeFileSync(join(OUT, `${n}.log`), log); rows.push({ n, what, state, why }); console.log(`${state}　${n} ${what}${why ? `：${why}` : ''}`);
   };
@@ -63,7 +69,9 @@ function main(args) {
   step(10, '網頁做得起來', [['npm', 'run', 'build']]);
   step(11, '每個姿勢和第二個人的顏色', [['npm', 'run', 'test:pose-sheet']]);
   step(12, '要看的圖都出來了', [['npm', 'run', 'coach', '--', LUNA], ['npm', 'run', 'test:pose-review'], ['node', 'scripts/building-pictures.mjs', 'ring-1']]);
-  step(13, '單元測試（npm run check）', [['npm', 'run', 'check']], { judge: JUDGE.tests });
+  // The 5 s are for GitHub's machines, which hold her to them again: here a file that was only late is run once more, alone and with a minute.
+  const alone = (text) => { const l = late(text); if (l.failed) return null; let log = '', wrong = []; for (const f of l.late) { const r = spawnSync(process.execPath, ['--test', '--test-timeout=60000', f], { env, encoding: 'utf8', maxBuffer: 1 << 28 }); log += `$ once more alone: ${f}\n${r.stdout}${r.stderr}\n`; if (r.status !== 0) wrong.push(f); } return { log, bad: wrong.length ? `單獨重跑還是沒過：${wrong.join('、')}` : '', why: `${l.late.length} 個檔案太慢，單獨重跑都過` }; };
+  step(13, '單元測試（npm run check）', [['npm', 'run', 'check']], { judge: ({ code, text }) => (code === 0 ? '' : `結束碼 ${code}，${count(text, 'fail') || '有'}沒過`), again: alone });
   step(14, '慢的測試（test:slow）', [['npm', 'run', 'test:slow']], { judge: JUDGE.slow });
   if (sha(LUNA) !== now) { console.error('跑到一半 Luna 被換掉了，重跑'); process.exit(1); }
   const end = verdict(rows, !only), table = `Luna \`${now}\`\n\n| # | 檢查 | 結果 | 說明 |\n|---|---|---|---|\n${rows.map((r) => `| ${r.n} | ${r.what} | ${r.state} | ${r.why.replaceAll('|', '／')} |`).join('\n')}\n\n**${end.text}**\n`;

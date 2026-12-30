@@ -2,15 +2,13 @@
 // tests/rig-3.test.js (the gravity check), each under the 5 s limit.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { loadCharacter, position } from './helpers/character.js';
+import { C5S } from './helpers/luna-c5s.js';
 import { prepareStandingCoach } from '../src/coach/lesson/rig.js';
 
-// The one Luna who is in the app though her bent knees do not pass here (ChengYeh, 2026-12-31: 「Luna GLB 直接過，ChatGPT 要負責」; issue 2949): how much of
-// the knee each hold keeps, as measured. The limits stay, she may get no worse than this, and the next GLB is measured like any other.
-const KNEES = createHash('sha256').update(readFileSync('public/models/luna-v2.glb')).digest('hex').startsWith('16155caaf272') ? { 'y1-down-dog 18': .77, 'y1-child 28': .16, 'y1-squat 10': .66, 'y1-warrior-2 15': .88 } : {};
+// How much of the knee each hold keeps on the Luna of today (helpers/luna-c5s.js), as measured.
+const KNEES = C5S ? { 'y1-down-dog 18': .77, 'y1-child 28': .16, 'y1-squat 10': .66, 'y1-warrior-2 15': .88 } : {};
 
 // Issue 1822 (the person: 下犬式 on hands and knees, the back of the knee caved in, the calf as if sunk into the thigh): 7 cm
 // from a bent knee the calf and the thigh keep their backs (it had been 0.64–0.79 of the reach at rest: a V toward the bone).
