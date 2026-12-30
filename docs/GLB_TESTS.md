@@ -9,9 +9,23 @@ ChengYeh 同日：「Checker 你寫，ChatGPT 跑過就merge」。
 **ChatGPT 自己跑檢查程式，全部過了，就合併。不送 Claude 複核，也不等待人工批准。** GitHub 的必要檢查照樣要過，不能跳過。
 怎麼做模型、怎麼寫紀錄，看 [GLB_CHANGE.md](GLB_CHANGE.md)。這一頁只寫要過什麼、數字是多少。
 
+## 檢查程式歸誰
+
+ChengYeh 2026-12-31：「所有的GLB check 程式都ChatGPT 處理」。
+
+**檢查 GLB 的程式和上限，都由 ChatGPT 寫、改、跑、決定，不用問 Claude。** 包括 `scripts/luna-check.mjs`、`tools/coach-glb/` 裡的檢查、第三節的測試裡量模型的部分，還有這一頁。
+第三節的測試裡，姿勢本身對不對（手放哪裡、出力的肌肉、停留幾秒）仍由 Agent 3 負責；要改那一部分，在 issue 告訴 Agent 3。
+
+改檢查的時候：
+
+- **自己開一個 PR，先合併，再送要用它的 GLB。** 不和 GLB 放在同一個 PR。
+- PR 寫理由、改前改後的數字，還有線上的 Luna 在新的檢查下量到多少。
+- **只有量得不對才改，不能為了讓某一個 GLB 過而放寬。**
+- 這一頁的數字同一個 PR 改好，`tests/glb-tests-doc.test.js` 會核對。
+
 ## 一定要守的
 
-- **不能改上限、不能改檢查、不能跳過。** 覺得某一項量得不對，在 issue 留言寫理由，球改成「球在：Claude（回答問題）」。
+- **不能跳過，不能關掉檢查。**
 - **沒跑就寫「沒跑」，沒過就寫「沒過」和數字。** 不能寫成過了。
 - **環境跑不了的那一項**（例如沒有 Chrome 或讀臉的套件），在 PR 寫「沒跑：哪一項、為什麼」，球改成「球在：Claude（補跑）」。Agent 3 只補那一項。補完過了就合併。
 - 骨架、`mouthOpen`、`mouthClosed`、材質數量不能動。
@@ -27,7 +41,7 @@ node scripts/luna-check.mjs --again <第二次做的.glb> --may '<打算改的>'
 
 - 臉有改：加 `--pictures <資料夾>`，裡面放 `ai-front.png`、`ai-45.png`、`ai-side.png`；圖裡有笑再加 `--smile`。沒改臉就不用加，會用上一次的三張。
 - `--may` 寫那一項 `FAIL` 行裡的字，可以寫好幾個。只改下巴以下的形狀是 `--may 'below the chin'`。不確定就先不加，跑 `--only 3`，看 `test-results/luna-check/3.log` 的 `FAIL`。
-- 骨架、蒙皮權重、三角面不能用 `--may` 放行。真的要改權重，先在 issue 留言寫改哪裡、為什麼，球改成「球在：Claude（回答問題）」。
+- 骨架、蒙皮權重、三角面不能用 `--may` 放行。真的要改權重，由 ChatGPT 決定：先照「檢查程式歸誰」改第 3 項，讓它只放行說好的那一塊，再送 GLB。
 - 修的時候可以只跑幾項：`--only 2,7`。這樣不算過，最後要全部再跑一次。
 
 **最後一行是「全部過了，可以合併」（結束碼 0）才算過。** 表格在 `test-results/luna-check/result.md`，整份貼進 PR；每一項的輸出在同一個資料夾。
@@ -115,7 +129,7 @@ node scripts/luna-check.mjs --again <第二次做的.glb> --may '<打算改的>'
 | `luna-frame`、`luna-now`、`luna-history`、`coach-picture`、`my-outfit`、`character-asset` | 紀錄、指紋、縮圖、參考圖都是這一個檔案的 | 全過 | |
 | `coach-outline`、`face-match` | 第 8、9 項的紀錄是這一個檔案的 | 全過；例外見第四節 | |
 
-這些檔案的數字是跟著模型走的紀錄，**可以改**，其他測試不能改：
+這些檔案的數字是跟著模型走的紀錄，**跟 GLB 同一個 PR 改**。其他測試要改，照「檢查程式歸誰」：
 
 - `tests/coach-picture.test.js`：Luna 的兩個指紋。
 - `src/coach/lesson/luna-bend.js` 的 `PRINT`：臀和腿的頂點改了才換，不換的話彎腿的形狀不會套上。`node scripts/luna-bend.mjs` 重新產生資料。
@@ -130,7 +144,7 @@ node scripts/luna-check.mjs --again <第二次做的.glb> --may '<打算改的>'
 1. 別的項目全部過。
 2. 並排看，比線上那一版好，沒有壞掉的地方。這次沒有改頭也可以，用第 3 項證明頭沒變。
 3. `luna-looked.json` 的 `ok` 寫 `false`，PR 列出沒過的項目和數字。
-4. 把 `BEFORE` 換成這個檔案的 SHA-256，檢查程式就會放行第 9 項。上限不改。
+4. 把 `BEFORE` 換成這個檔案的 SHA-256，檢查程式就會放行第 9 項。
 
 `tests/helpers/luna-c5s.js` 只放行 `16155caa` 這一個檔案（ChengYeh 2026-12-31：「Luna GLB 直接過，ChatGPT 要負責」）。**下一版不能用，也不能加新的檔案**，要量到標準以上：
 
