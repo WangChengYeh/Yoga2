@@ -62,7 +62,8 @@ App 裡的 Luna 是從上往下一步一步做出來的，最後一列就是現�
 | 歷史 | `luna_hip_2949` | 髖、膝內側、腳踝與腳趾、褲腰 | #2949 | `2e3760e7` | `7a0f5397` |
 | 歷史 | `luna_face_2949` | 鼻側、臉頰、眼下、鼻根、上下唇周圍和下巴 | #2949 | `7a0f5397` | `37b327db` |
 | 歷史 | `luna_body_2952` | 肩寬與胸圍 | #2952 | `37b327db` | `ee0df645` |
-| **現在** | `body-lab/c5` | 站姿的臀腿側面（C5S）；彎腿的形狀由 App 套上（`scripts/luna-bend.mjs`） | #2949 | `ee0df645` | `16155caa` |
+| 歷史 | `body-lab/c5` | 站姿的臀腿側面（C5S）；彎腿的形狀由 App 套上（`scripts/luna-bend.mjs`） | #2949 | `ee0df645` | `16155caa` |
+| **現在** | `body-lab/texture.py` | C5S 身體貼圖 B1，手臂與腳踝明暗、短褲邊緣 | #2949 | `16155caa` | `03c24e52` |
 
 指紋是 SHA-256 的前 8 碼，全部的在 `public/models/luna-source.json`。`speaking_2223` 是阿中和阿橘的，不是 Luna 的。
 
