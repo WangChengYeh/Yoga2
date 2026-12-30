@@ -5,6 +5,7 @@ These are the tools that make it and look at it. What "OK" means for the result 
 
 | File | What it is |
 |---|---|
+| [Body Lab C5](body-lab/c5/README.md) | Candidate derived from #2958 for pose and silhouette review, outside the active model lineage. |
 | `glb_edit.py` | Changes a released avatar GLB: bust, eyes, clothes, wrists, face, belly, limbs, back, arms, elbows. Every option is one change; `public/models/luna-source.json` records the options the current coach was built with (`build`) and why each change was made (`modifications`). |
 | `render_views.mjs` | Draws any coach GLB from the front, 45 degrees and the side, as the app draws her and under a hard light from the side, and with her head down, up and turned. |
 | `fit_outlines.py` | Fits one smooth change of the chin and jaw to a 45-degree and a side picture at once; `glb_edit.py --shape-field` applies it. For a face more than about 1 mm off ([docs/COACH_FACE.md](../../docs/COACH_FACE.md)). `face-outlines-20.json` is the fit of 2026-12-16. |
