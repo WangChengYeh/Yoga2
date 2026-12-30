@@ -1,3 +1,4 @@
+import { releaseLegs } from '../tools/coach-glb/leg-release/gate.mjs';
 // Is this coach GLB OK?  node scripts/glb-ok.mjs [path/to.glb]   (default: public/models/luna-v2.glb)
 // Prints every rule of docs/COACH_GLB_OK.md with what was measured; exits 1 if any rule is not met.
 import { createHash } from 'node:crypto';
@@ -47,6 +48,9 @@ if (face.length) console.log(`\n${FACE_HEAD.join(' ｜ ')}`);
 for (const r of face) console.log(`${{ ok: ' ok ', FAIL: 'FAIL', wait: 'wait' }[r.state]}  ${pad(r.id, 18)} ${faceCells(r).join(' ｜ ')}`);
 const waits = [...real, ...bent, ...face].filter(r => r.state === 'wait').length;
 if (waits) console.log(`${waits} part(s) known to be outside the range, waiting for the fix`);
-const bad = rows.filter(r => !r.ok).length + [...real, ...bent, ...face].filter(r => r.state === 'FAIL').length + worse.length;
+// Release checks use the shipping pose code, never the Body Lab preview.
+const legs = await releaseLegs(path, 'test-results/leg-release');
+console.log('Leg profile', legs.status, legs.frames, 'frames,', legs.meshChecks, 'mesh records,', legs.issues.length, 'review items. See test-results/leg-release/leg-release.json');
+const bad = Number(legs.status !== 'PASS') + rows.filter(r => !r.ok).length + [...real, ...bent, ...face].filter(r => r.state === 'FAIL').length + worse.length;
 console.log(bad ? `${bad} rule(s) not met` : 'the coach\'s GLB is OK');
 process.exit(bad ? 1 : 0);

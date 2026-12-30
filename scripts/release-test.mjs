@@ -42,6 +42,7 @@ import { bellyDepth } from '../tests/helpers/belly.js';
 import { slimness } from '../tests/helpers/slim.js';
 import { earSpread } from '../tests/helpers/ears.js';
 import { armBumps, elbowBlend, armSection } from '../tests/helpers/arms.js';
+import { releaseLegs } from '../tools/coach-glb/leg-release/gate.mjs';
 import { coachOk } from '../tests/helpers/coach-ok.js';
 import { looseFiles } from '../tests/helpers/file-versions.js';
 import { backFlaps } from '../tests/helpers/back-top.js';
@@ -420,6 +421,8 @@ try {
   // The person, 2026-12-14: 「腹部那邊要瘦一點」, then the goal 「把她變成20歲」 (「教練有點老、身材也不好」): the belly's depth,
   // the hips' and a calf's width, as shares of her height, on the model the page serves.
   const coachPath = join(root, 'public/models/luna-v2.glb');
+  const legsReport = await releaseLegs(coachPath, out);
+  check('Luna release leg profiles and high flexion', legsReport.status === 'PASS', { status: legsReport.status, frames: legsReport.frames, issues: legsReport.issues.length, fingerprint: legsReport.fingerprint });
   const shape = await loadCharacter(coachPath); const slim = { belly: bellyDepth(shape), ...slimness(shape) };
   check('the coach is slim: belly under 11.5 %, hips under 21.5 %, calf under 5.3 % of her height', slim.belly < .115 && slim.hips < .215 && slim.calf < .053, slim);
   check('「背部太厚」: the upper back under 1.5 % of her height behind the small of the back', slim.back < .015, slim.back);

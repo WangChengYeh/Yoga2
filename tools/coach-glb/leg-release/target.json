@@ -1,0 +1,1147 @@
+{
+  "trial": "C5, provisional",
+  "totals": {
+    "reach/Left/thigh": {
+      "count": 33,
+      "bow": 2.5,
+      "rise": 0,
+      "depth": 185.63,
+      "width": 158.84,
+      "bend": 1.19,
+      "taper": 70.43
+    },
+    "reach/Left/calf": {
+      "count": 33,
+      "bow": 1.57,
+      "rise": 0,
+      "depth": 104.21,
+      "width": 101.75,
+      "bend": 1.19,
+      "taper": 84.88
+    },
+    "reach/Right/thigh": {
+      "count": 33,
+      "bow": 2.4,
+      "rise": 0,
+      "depth": 185.91,
+      "width": 158.6,
+      "bend": 1.06,
+      "taper": 69.98
+    },
+    "reach/Right/calf": {
+      "count": 33,
+      "bow": 1.56,
+      "rise": 0,
+      "depth": 104.37,
+      "width": 102.2,
+      "bend": 1.06,
+      "taper": 84.64
+    },
+    "side/Left/thigh": {
+      "count": 109,
+      "bow": 2.5,
+      "rise": 0,
+      "depth": 185.62,
+      "width": 158.85,
+      "bend": 1.19,
+      "taper": 70.43
+    },
+    "side/Left/calf": {
+      "count": 109,
+      "bow": 1.57,
+      "rise": 0,
+      "depth": 104.21,
+      "width": 101.75,
+      "bend": 1.19,
+      "taper": 84.88
+    },
+    "side/Right/thigh": {
+      "count": 109,
+      "bow": 2.4,
+      "rise": 0,
+      "depth": 185.91,
+      "width": 158.6,
+      "bend": 1.06,
+      "taper": 69.98
+    },
+    "side/Right/calf": {
+      "count": 109,
+      "bow": 1.56,
+      "rise": 0,
+      "depth": 104.37,
+      "width": 102.2,
+      "bend": 1.06,
+      "taper": 84.64
+    },
+    "open/Left/thigh": {
+      "count": 41,
+      "bow": 2.5,
+      "rise": 0,
+      "depth": 185.61,
+      "width": 158.84,
+      "bend": 1.19,
+      "taper": 70.44
+    },
+    "open/Left/calf": {
+      "count": 41,
+      "bow": 1.57,
+      "rise": 0,
+      "depth": 104.21,
+      "width": 101.75,
+      "bend": 1.19,
+      "taper": 84.88
+    },
+    "open/Right/thigh": {
+      "count": 41,
+      "bow": 2.4,
+      "rise": 0,
+      "depth": 185.9,
+      "width": 158.6,
+      "bend": 1.06,
+      "taper": 69.99
+    },
+    "open/Right/calf": {
+      "count": 41,
+      "bow": 1.56,
+      "rise": 0,
+      "depth": 104.37,
+      "width": 102.2,
+      "bend": 1.06,
+      "taper": 84.64
+    },
+    "cactus/Left/thigh": {
+      "count": 37,
+      "bow": 2.5,
+      "rise": 0,
+      "depth": 185.62,
+      "width": 158.84,
+      "bend": 1.19,
+      "taper": 70.43
+    },
+    "cactus/Left/calf": {
+      "count": 37,
+      "bow": 1.57,
+      "rise": 0,
+      "depth": 104.21,
+      "width": 101.75,
+      "bend": 1.19,
+      "taper": 84.88
+    },
+    "cactus/Right/thigh": {
+      "count": 37,
+      "bow": 2.4,
+      "rise": 0,
+      "depth": 185.91,
+      "width": 158.6,
+      "bend": 1.06,
+      "taper": 69.98
+    },
+    "cactus/Right/calf": {
+      "count": 37,
+      "bow": 1.56,
+      "rise": 0,
+      "depth": 104.37,
+      "width": 102.2,
+      "bend": 1.06,
+      "taper": 84.64
+    },
+    "alternate/Left/thigh": {
+      "count": 53,
+      "bow": 2.5,
+      "rise": 0,
+      "depth": 185.62,
+      "width": 158.84,
+      "bend": 1.19,
+      "taper": 70.43
+    },
+    "alternate/Left/calf": {
+      "count": 53,
+      "bow": 1.57,
+      "rise": 0,
+      "depth": 104.21,
+      "width": 101.75,
+      "bend": 1.19,
+      "taper": 84.88
+    },
+    "alternate/Right/thigh": {
+      "count": 53,
+      "bow": 2.4,
+      "rise": 0,
+      "depth": 185.9,
+      "width": 158.6,
+      "bend": 1.06,
+      "taper": 69.98
+    },
+    "alternate/Right/calf": {
+      "count": 53,
+      "bow": 1.56,
+      "rise": 0,
+      "depth": 104.37,
+      "width": 102.2,
+      "bend": 1.06,
+      "taper": 84.64
+    },
+    "star/Left/thigh": {
+      "count": 41,
+      "bow": 2.5,
+      "rise": 0,
+      "depth": 185.61,
+      "width": 158.86,
+      "bend": 1.2,
+      "taper": 73.43
+    },
+    "star/Left/calf": {
+      "count": 41,
+      "bow": 1.57,
+      "rise": 0,
+      "depth": 104.21,
+      "width": 101.75,
+      "bend": 1.2,
+      "taper": 84.88
+    },
+    "star/Right/thigh": {
+      "count": 41,
+      "bow": 2.4,
+      "rise": 0,
+      "depth": 185.9,
+      "width": 158.61,
+      "bend": 1.13,
+      "taper": 72.99
+    },
+    "star/Right/calf": {
+      "count": 41,
+      "bow": 1.56,
+      "rise": 0,
+      "depth": 104.37,
+      "width": 102.2,
+      "bend": 1.13,
+      "taper": 84.64
+    },
+    "arm-circles/Left/thigh": {
+      "count": 89,
+      "bow": 2.5,
+      "rise": 0,
+      "depth": 185.64,
+      "width": 158.84,
+      "bend": 1.19,
+      "taper": 70.43
+    },
+    "arm-circles/Left/calf": {
+      "count": 89,
+      "bow": 1.57,
+      "rise": 0,
+      "depth": 104.21,
+      "width": 101.75,
+      "bend": 1.19,
+      "taper": 84.88
+    },
+    "arm-circles/Right/thigh": {
+      "count": 89,
+      "bow": 2.4,
+      "rise": 0,
+      "depth": 185.92,
+      "width": 158.6,
+      "bend": 1.06,
+      "taper": 69.98
+    },
+    "arm-circles/Right/calf": {
+      "count": 89,
+      "bow": 1.56,
+      "rise": 0,
+      "depth": 104.37,
+      "width": 102.2,
+      "bend": 1.06,
+      "taper": 84.64
+    },
+    "forearm-turn/Left/thigh": {
+      "count": 77,
+      "bow": 2.5,
+      "rise": 0,
+      "depth": 185.64,
+      "width": 158.84,
+      "bend": 1.19,
+      "taper": 70.43
+    },
+    "forearm-turn/Left/calf": {
+      "count": 77,
+      "bow": 1.57,
+      "rise": 0,
+      "depth": 104.21,
+      "width": 101.75,
+      "bend": 1.19,
+      "taper": 84.88
+    },
+    "forearm-turn/Right/thigh": {
+      "count": 77,
+      "bow": 2.41,
+      "rise": 0,
+      "depth": 185.92,
+      "width": 158.6,
+      "bend": 1.06,
+      "taper": 69.98
+    },
+    "forearm-turn/Right/calf": {
+      "count": 77,
+      "bow": 1.56,
+      "rise": 0,
+      "depth": 104.37,
+      "width": 102.2,
+      "bend": 1.06,
+      "taper": 84.64
+    },
+    "lunge/Left/thigh": {
+      "count": 121,
+      "bow": 3.03,
+      "rise": 0,
+      "depth": 186.16,
+      "width": 158.93,
+      "bend": 70.21,
+      "taper": 70.93
+    },
+    "lunge/Left/calf": {
+      "count": 121,
+      "bow": 2.02,
+      "rise": 0,
+      "depth": 104.21,
+      "width": 101.75,
+      "bend": 70.21,
+      "taper": 84.88
+    },
+    "lunge/Right/thigh": {
+      "count": 121,
+      "bow": 3.32,
+      "rise": 0,
+      "depth": 186.24,
+      "width": 158.64,
+      "bend": 70.22,
+      "taper": 70.43
+    },
+    "lunge/Right/calf": {
+      "count": 121,
+      "bow": 1.9,
+      "rise": 0,
+      "depth": 104.37,
+      "width": 102.2,
+      "bend": 70.22,
+      "taper": 84.64
+    },
+    "reach-behind/Left/thigh": {
+      "count": 97,
+      "bow": 2.5,
+      "rise": 0,
+      "depth": 185.61,
+      "width": 158.84,
+      "bend": 1.19,
+      "taper": 70.43
+    },
+    "reach-behind/Left/calf": {
+      "count": 97,
+      "bow": 1.57,
+      "rise": 0,
+      "depth": 104.21,
+      "width": 101.75,
+      "bend": 1.19,
+      "taper": 84.88
+    },
+    "reach-behind/Right/thigh": {
+      "count": 97,
+      "bow": 2.4,
+      "rise": 0,
+      "depth": 185.9,
+      "width": 158.6,
+      "bend": 1.06,
+      "taper": 69.98
+    },
+    "reach-behind/Right/calf": {
+      "count": 97,
+      "bow": 1.56,
+      "rise": 0,
+      "depth": 104.37,
+      "width": 102.2,
+      "bend": 1.06,
+      "taper": 84.64
+    },
+    "wide-fold/Left/thigh": {
+      "count": 77,
+      "bow": 2.5,
+      "rise": 0,
+      "depth": 185.61,
+      "width": 158.86,
+      "bend": 10.95,
+      "taper": 74.21
+    },
+    "wide-fold/Left/calf": {
+      "count": 77,
+      "bow": 1.57,
+      "rise": 0,
+      "depth": 104.21,
+      "width": 101.75,
+      "bend": 10.95,
+      "taper": 84.88
+    },
+    "wide-fold/Right/thigh": {
+      "count": 77,
+      "bow": 2.62,
+      "rise": 0,
+      "depth": 185.9,
+      "width": 158.62,
+      "bend": 10.74,
+      "taper": 73.51
+    },
+    "wide-fold/Right/calf": {
+      "count": 77,
+      "bow": 1.56,
+      "rise": 0,
+      "depth": 104.37,
+      "width": 102.2,
+      "bend": 10.74,
+      "taper": 84.64
+    },
+    "y1-mountain/Left/thigh": {
+      "count": 81,
+      "bow": 2.5,
+      "rise": 0,
+      "depth": 185.62,
+      "width": 158.84,
+      "bend": 1.19,
+      "taper": 70.43
+    },
+    "y1-mountain/Left/calf": {
+      "count": 81,
+      "bow": 1.57,
+      "rise": 0,
+      "depth": 104.21,
+      "width": 101.75,
+      "bend": 1.19,
+      "taper": 84.88
+    },
+    "y1-mountain/Right/thigh": {
+      "count": 81,
+      "bow": 2.4,
+      "rise": 0,
+      "depth": 185.91,
+      "width": 158.6,
+      "bend": 1.06,
+      "taper": 69.98
+    },
+    "y1-mountain/Right/calf": {
+      "count": 81,
+      "bow": 1.56,
+      "rise": 0,
+      "depth": 104.37,
+      "width": 102.2,
+      "bend": 1.06,
+      "taper": 84.64
+    },
+    "y1-morning-sun/Left/thigh": {
+      "count": 92,
+      "bow": 2.5,
+      "rise": 0,
+      "depth": 185.62,
+      "width": 158.84,
+      "bend": 1.19,
+      "taper": 70.43
+    },
+    "y1-morning-sun/Left/calf": {
+      "count": 92,
+      "bow": 1.57,
+      "rise": 0,
+      "depth": 104.21,
+      "width": 101.75,
+      "bend": 1.19,
+      "taper": 84.88
+    },
+    "y1-morning-sun/Right/thigh": {
+      "count": 92,
+      "bow": 2.4,
+      "rise": 0,
+      "depth": 185.91,
+      "width": 158.6,
+      "bend": 1.06,
+      "taper": 69.98
+    },
+    "y1-morning-sun/Right/calf": {
+      "count": 92,
+      "bow": 1.56,
+      "rise": 0,
+      "depth": 104.37,
+      "width": 102.2,
+      "bend": 1.06,
+      "taper": 84.64
+    },
+    "y1-fold/Left/thigh": {
+      "count": 85,
+      "bow": 3.08,
+      "rise": 0,
+      "depth": 186.3,
+      "width": 158.86,
+      "bend": 10.95,
+      "taper": 72.45
+    },
+    "y1-fold/Left/calf": {
+      "count": 85,
+      "bow": 1.57,
+      "rise": 0,
+      "depth": 104.21,
+      "width": 101.75,
+      "bend": 10.95,
+      "taper": 84.88
+    },
+    "y1-fold/Right/thigh": {
+      "count": 85,
+      "bow": 3.12,
+      "rise": 0,
+      "depth": 186.32,
+      "width": 158.6,
+      "bend": 10.74,
+      "taper": 72.08
+    },
+    "y1-fold/Right/calf": {
+      "count": 85,
+      "bow": 1.56,
+      "rise": 0,
+      "depth": 104.37,
+      "width": 102.2,
+      "bend": 10.74,
+      "taper": 84.64
+    },
+    "y1-fold-flex/Left/thigh": {
+      "count": 99,
+      "bow": 3.09,
+      "rise": 0,
+      "depth": 186.3,
+      "width": 158.85,
+      "bend": 10.95,
+      "taper": 72.46
+    },
+    "y1-fold-flex/Left/calf": {
+      "count": 99,
+      "bow": 1.57,
+      "rise": 0,
+      "depth": 104.21,
+      "width": 101.75,
+      "bend": 10.95,
+      "taper": 84.88
+    },
+    "y1-fold-flex/Right/thigh": {
+      "count": 99,
+      "bow": 3.12,
+      "rise": 0,
+      "depth": 186.32,
+      "width": 158.6,
+      "bend": 10.74,
+      "taper": 72.09
+    },
+    "y1-fold-flex/Right/calf": {
+      "count": 99,
+      "bow": 1.56,
+      "rise": 0,
+      "depth": 104.37,
+      "width": 102.2,
+      "bend": 10.74,
+      "taper": 84.64
+    },
+    "y1-evening/Left/thigh": {
+      "count": 117,
+      "bow": 3.09,
+      "rise": 0,
+      "depth": 186.31,
+      "width": 158.85,
+      "bend": 10.95,
+      "taper": 72.46
+    },
+    "y1-evening/Left/calf": {
+      "count": 117,
+      "bow": 1.57,
+      "rise": 0,
+      "depth": 104.21,
+      "width": 101.75,
+      "bend": 10.95,
+      "taper": 84.88
+    },
+    "y1-evening/Right/thigh": {
+      "count": 117,
+      "bow": 3.13,
+      "rise": 0,
+      "depth": 186.32,
+      "width": 158.6,
+      "bend": 10.74,
+      "taper": 72.09
+    },
+    "y1-evening/Right/calf": {
+      "count": 117,
+      "bow": 1.56,
+      "rise": 0,
+      "depth": 104.37,
+      "width": 102.2,
+      "bend": 10.74,
+      "taper": 84.64
+    },
+    "y1-deep-fold/Left/thigh": {
+      "count": 77,
+      "bow": 3.09,
+      "rise": 0,
+      "depth": 186.31,
+      "width": 158.86,
+      "bend": 10.95,
+      "taper": 71.98
+    },
+    "y1-deep-fold/Left/calf": {
+      "count": 77,
+      "bow": 1.57,
+      "rise": 0,
+      "depth": 104.21,
+      "width": 101.75,
+      "bend": 10.95,
+      "taper": 84.88
+    },
+    "y1-deep-fold/Right/thigh": {
+      "count": 77,
+      "bow": 3.12,
+      "rise": 0,
+      "depth": 186.32,
+      "width": 158.6,
+      "bend": 10.74,
+      "taper": 71.62
+    },
+    "y1-deep-fold/Right/calf": {
+      "count": 77,
+      "bow": 1.56,
+      "rise": 0,
+      "depth": 104.37,
+      "width": 102.2,
+      "bend": 10.74,
+      "taper": 84.64
+    },
+    "y1-twist/Left/thigh": {
+      "count": 89,
+      "bow": 2.5,
+      "rise": 0,
+      "depth": 185.69,
+      "width": 158.85,
+      "bend": 1.19,
+      "taper": 70.43
+    },
+    "y1-twist/Left/calf": {
+      "count": 89,
+      "bow": 1.57,
+      "rise": 0,
+      "depth": 104.21,
+      "width": 101.75,
+      "bend": 1.19,
+      "taper": 84.88
+    },
+    "y1-twist/Right/thigh": {
+      "count": 89,
+      "bow": 2.41,
+      "rise": 0,
+      "depth": 185.96,
+      "width": 158.6,
+      "bend": 1.06,
+      "taper": 69.98
+    },
+    "y1-twist/Right/calf": {
+      "count": 89,
+      "bow": 1.56,
+      "rise": 0,
+      "depth": 104.37,
+      "width": 102.2,
+      "bend": 1.06,
+      "taper": 84.64
+    },
+    "y1-twist-both/Left/thigh": {
+      "count": 89,
+      "bow": 2.5,
+      "rise": 0,
+      "depth": 185.69,
+      "width": 158.85,
+      "bend": 1.19,
+      "taper": 70.43
+    },
+    "y1-twist-both/Left/calf": {
+      "count": 89,
+      "bow": 1.57,
+      "rise": 0,
+      "depth": 104.21,
+      "width": 101.75,
+      "bend": 1.19,
+      "taper": 84.88
+    },
+    "y1-twist-both/Right/thigh": {
+      "count": 89,
+      "bow": 2.41,
+      "rise": 0,
+      "depth": 185.96,
+      "width": 158.6,
+      "bend": 1.06,
+      "taper": 69.98
+    },
+    "y1-twist-both/Right/calf": {
+      "count": 89,
+      "bow": 1.56,
+      "rise": 0,
+      "depth": 104.37,
+      "width": 102.2,
+      "bend": 1.06,
+      "taper": 84.64
+    },
+    "y1-twist-deep/Left/thigh": {
+      "count": 96,
+      "bow": 2.5,
+      "rise": 0,
+      "depth": 185.69,
+      "width": 158.85,
+      "bend": 1.19,
+      "taper": 70.43
+    },
+    "y1-twist-deep/Left/calf": {
+      "count": 96,
+      "bow": 1.57,
+      "rise": 0,
+      "depth": 104.21,
+      "width": 101.75,
+      "bend": 1.19,
+      "taper": 84.88
+    },
+    "y1-twist-deep/Right/thigh": {
+      "count": 96,
+      "bow": 2.41,
+      "rise": 0,
+      "depth": 185.96,
+      "width": 158.6,
+      "bend": 1.06,
+      "taper": 69.98
+    },
+    "y1-twist-deep/Right/calf": {
+      "count": 96,
+      "bow": 1.56,
+      "rise": 0,
+      "depth": 104.37,
+      "width": 102.2,
+      "bend": 1.06,
+      "taper": 84.64
+    },
+    "y1-squat/Left/thigh": {
+      "count": 49,
+      "bow": 2.71,
+      "rise": 0,
+      "depth": 185.61,
+      "width": 158.87,
+      "bend": 110.45,
+      "taper": 72.62
+    },
+    "y1-squat/Left/calf": {
+      "count": 49,
+      "bow": 2.43,
+      "rise": 0,
+      "depth": 104.21,
+      "width": 101.75,
+      "bend": 110.45,
+      "taper": 84.88
+    },
+    "y1-squat/Right/thigh": {
+      "count": 49,
+      "bow": 2.52,
+      "rise": 0,
+      "depth": 185.9,
+      "width": 158.63,
+      "bend": 110.25,
+      "taper": 72.47
+    },
+    "y1-squat/Right/calf": {
+      "count": 49,
+      "bow": 2.27,
+      "rise": 0,
+      "depth": 104.37,
+      "width": 102.2,
+      "bend": 110.25,
+      "taper": 84.64
+    },
+    "y1-squat-strength/Left/thigh": {
+      "count": 115,
+      "bow": 2.71,
+      "rise": 0,
+      "depth": 185.61,
+      "width": 158.87,
+      "bend": 110.45,
+      "taper": 72.62
+    },
+    "y1-squat-strength/Left/calf": {
+      "count": 115,
+      "bow": 2.43,
+      "rise": 0,
+      "depth": 104.21,
+      "width": 101.75,
+      "bend": 110.45,
+      "taper": 84.88
+    },
+    "y1-squat-strength/Right/thigh": {
+      "count": 115,
+      "bow": 2.52,
+      "rise": 0,
+      "depth": 185.9,
+      "width": 158.63,
+      "bend": 110.25,
+      "taper": 72.47
+    },
+    "y1-squat-strength/Right/calf": {
+      "count": 115,
+      "bow": 2.27,
+      "rise": 0,
+      "depth": 104.37,
+      "width": 102.2,
+      "bend": 110.25,
+      "taper": 84.64
+    },
+    "y1-power-squat/Left/thigh": {
+      "count": 65,
+      "bow": 2.72,
+      "rise": 0,
+      "depth": 185.61,
+      "width": 158.87,
+      "bend": 110.45,
+      "taper": 72.08
+    },
+    "y1-power-squat/Left/calf": {
+      "count": 65,
+      "bow": 2.43,
+      "rise": 0,
+      "depth": 104.21,
+      "width": 101.75,
+      "bend": 110.45,
+      "taper": 84.88
+    },
+    "y1-power-squat/Right/thigh": {
+      "count": 65,
+      "bow": 2.52,
+      "rise": 0,
+      "depth": 185.9,
+      "width": 158.63,
+      "bend": 110.25,
+      "taper": 72.06
+    },
+    "y1-power-squat/Right/calf": {
+      "count": 65,
+      "bow": 2.27,
+      "rise": 0,
+      "depth": 104.37,
+      "width": 102.2,
+      "bend": 110.25,
+      "taper": 84.64
+    },
+    "y1-warrior-1/Left/thigh": {
+      "count": 82,
+      "bow": 3.09,
+      "rise": 0,
+      "depth": 186.15,
+      "width": 158.95,
+      "bend": 67.13,
+      "taper": 73.21
+    },
+    "y1-warrior-1/Left/calf": {
+      "count": 82,
+      "bow": 1.97,
+      "rise": 0,
+      "depth": 104.21,
+      "width": 101.75,
+      "bend": 67.13,
+      "taper": 84.88
+    },
+    "y1-warrior-1/Right/thigh": {
+      "count": 82,
+      "bow": 3.44,
+      "rise": 0,
+      "depth": 186.24,
+      "width": 158.66,
+      "bend": 67.05,
+      "taper": 71.1
+    },
+    "y1-warrior-1/Right/calf": {
+      "count": 82,
+      "bow": 1.86,
+      "rise": 0,
+      "depth": 104.37,
+      "width": 102.2,
+      "bend": 67.05,
+      "taper": 84.64
+    },
+    "y1-warrior-2/Left/thigh": {
+      "count": 141,
+      "bow": 2.83,
+      "rise": 0,
+      "depth": 185.6,
+      "width": 158.84,
+      "bend": 73.89,
+      "taper": 77.71
+    },
+    "y1-warrior-2/Left/calf": {
+      "count": 141,
+      "bow": 2.09,
+      "rise": 0,
+      "depth": 104.21,
+      "width": 101.75,
+      "bend": 73.89,
+      "taper": 84.88
+    },
+    "y1-warrior-2/Right/thigh": {
+      "count": 141,
+      "bow": 2.76,
+      "rise": 0,
+      "depth": 185.9,
+      "width": 158.6,
+      "bend": 73.78,
+      "taper": 77.07
+    },
+    "y1-warrior-2/Right/calf": {
+      "count": 141,
+      "bow": 1.95,
+      "rise": 0,
+      "depth": 104.37,
+      "width": 102.2,
+      "bend": 73.78,
+      "taper": 84.64
+    },
+    "y1-tree/Left/thigh": {
+      "count": 131,
+      "bow": 4.81,
+      "rise": 0,
+      "depth": 185.68,
+      "width": 159.07,
+      "bend": 163.29,
+      "taper": 72.79
+    },
+    "y1-tree/Left/calf": {
+      "count": 131,
+      "bow": 1.96,
+      "rise": 0,
+      "depth": 104.21,
+      "width": 101.75,
+      "bend": 163.29,
+      "taper": 92.73
+    },
+    "y1-tree/Right/thigh": {
+      "count": 131,
+      "bow": 5.07,
+      "rise": 0,
+      "depth": 185.97,
+      "width": 158.63,
+      "bend": 163.28,
+      "taper": 71.87
+    },
+    "y1-tree/Right/calf": {
+      "count": 131,
+      "bow": 1.9,
+      "rise": 0,
+      "depth": 104.37,
+      "width": 102.2,
+      "bend": 163.28,
+      "taper": 93.21
+    },
+    "y1-triangle/Left/thigh": {
+      "count": 136,
+      "bow": 3.21,
+      "rise": 0,
+      "depth": 185.73,
+      "width": 159.16,
+      "bend": 1.36,
+      "taper": 77.13
+    },
+    "y1-triangle/Left/calf": {
+      "count": 136,
+      "bow": 1.59,
+      "rise": 0,
+      "depth": 104.21,
+      "width": 101.75,
+      "bend": 1.36,
+      "taper": 84.88
+    },
+    "y1-triangle/Right/thigh": {
+      "count": 136,
+      "bow": 3.08,
+      "rise": 0,
+      "depth": 186.02,
+      "width": 158.75,
+      "bend": 1.43,
+      "taper": 76.34
+    },
+    "y1-triangle/Right/calf": {
+      "count": 136,
+      "bow": 1.56,
+      "rise": 0,
+      "depth": 104.37,
+      "width": 102.2,
+      "bend": 1.43,
+      "taper": 84.64
+    },
+    "y1-cat-cow/Left/thigh": {
+      "count": 184,
+      "bow": 3.08,
+      "rise": 0,
+      "depth": 186.15,
+      "width": 158.87,
+      "bend": 133.82,
+      "taper": 70.87
+    },
+    "y1-cat-cow/Left/calf": {
+      "count": 184,
+      "bow": 2.92,
+      "rise": 0,
+      "depth": 104.21,
+      "width": 101.75,
+      "bend": 133.82,
+      "taper": 84.88
+    },
+    "y1-cat-cow/Right/thigh": {
+      "count": 184,
+      "bow": 3.1,
+      "rise": 0,
+      "depth": 186.39,
+      "width": 158.61,
+      "bend": 133.75,
+      "taper": 70.46
+    },
+    "y1-cat-cow/Right/calf": {
+      "count": 184,
+      "bow": 2.74,
+      "rise": 0,
+      "depth": 104.37,
+      "width": 102.2,
+      "bend": 133.75,
+      "taper": 84.64
+    },
+    "y1-child/Left/thigh": {
+      "count": 157,
+      "bow": 3.08,
+      "rise": 0,
+      "depth": 186.15,
+      "width": 158.87,
+      "bend": 159.73,
+      "taper": 70.87
+    },
+    "y1-child/Left/calf": {
+      "count": 157,
+      "bow": 2.77,
+      "rise": 0,
+      "depth": 104.21,
+      "width": 101.75,
+      "bend": 159.73,
+      "taper": 96.24
+    },
+    "y1-child/Right/thigh": {
+      "count": 157,
+      "bow": 3.1,
+      "rise": 0,
+      "depth": 186.39,
+      "width": 158.61,
+      "bend": 159.67,
+      "taper": 70.46
+    },
+    "y1-child/Right/calf": {
+      "count": 157,
+      "bow": 2.59,
+      "rise": 0,
+      "depth": 104.37,
+      "width": 102.2,
+      "bend": 159.67,
+      "taper": 95.28
+    },
+    "y1-cobra/Left/thigh": {
+      "count": 133,
+      "bow": 3.08,
+      "rise": 0,
+      "depth": 186.15,
+      "width": 158.87,
+      "bend": 133.82,
+      "taper": 70.88
+    },
+    "y1-cobra/Left/calf": {
+      "count": 133,
+      "bow": 2.92,
+      "rise": 0,
+      "depth": 104.21,
+      "width": 101.75,
+      "bend": 133.82,
+      "taper": 84.88
+    },
+    "y1-cobra/Right/thigh": {
+      "count": 133,
+      "bow": 3.1,
+      "rise": 0,
+      "depth": 186.39,
+      "width": 158.63,
+      "bend": 133.75,
+      "taper": 70.46
+    },
+    "y1-cobra/Right/calf": {
+      "count": 133,
+      "bow": 2.74,
+      "rise": 0,
+      "depth": 104.37,
+      "width": 102.2,
+      "bend": 133.75,
+      "taper": 84.64
+    },
+    "y1-down-dog/Left/thigh": {
+      "count": 127,
+      "bow": 3.08,
+      "rise": 0,
+      "depth": 186.15,
+      "width": 158.87,
+      "bend": 133.82,
+      "taper": 71.01
+    },
+    "y1-down-dog/Left/calf": {
+      "count": 127,
+      "bow": 2.92,
+      "rise": 0,
+      "depth": 104.21,
+      "width": 101.75,
+      "bend": 133.82,
+      "taper": 84.88
+    },
+    "y1-down-dog/Right/thigh": {
+      "count": 127,
+      "bow": 3.11,
+      "rise": 0,
+      "depth": 186.39,
+      "width": 158.61,
+      "bend": 133.75,
+      "taper": 70.69
+    },
+    "y1-down-dog/Right/calf": {
+      "count": 127,
+      "bow": 2.74,
+      "rise": 0,
+      "depth": 104.37,
+      "width": 102.2,
+      "bend": 133.75,
+      "taper": 84.64
+    }
+  },
+  "knees": [
+    {
+      "fold": 52.5
+    },
+    {
+      "fold": 52
+    },
+    {
+      "fold": 49.2
+    },
+    {
+      "fold": 49.2
+    },
+    {
+      "fold": 48.8
+    },
+    {
+      "fold": 48.8
+    },
+    {
+      "fold": 66.6
+    },
+    {
+      "fold": 67.1
+    }
+  ]
+}
