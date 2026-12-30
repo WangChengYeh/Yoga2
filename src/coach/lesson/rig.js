@@ -4,6 +4,7 @@ import { motionAt } from './course.js?v=0.20.140';
 import { FLOOR_BEND } from '../../courses/kit.js?v=0.20.140';
 import { createDancePose } from './dance-pose.js?v=0.20.140';
 import { easeHips, setEase } from './skin-ease.js?v=0.20.140';
+import { bendSkin, withLunaBend } from './luna-bend.js?v=0.20.140';
 
 // Normalize the actual asset's forward direction before framing it. A camera
 // on +Z must see the face even when an imported GLB uses another forward axis.
@@ -19,8 +20,10 @@ export const FOLD_FLAT = THREE.MathUtils.degToRad(100);
 // Her weight (地心引力, #1496): one table, src/coach/body/mass.js.
 export { BODY_MASS } from '../body/mass.js?v=0.20.140';
 import { BODY_MASS, SKIN, SKIN_MARK, skinLow, LIMB_SKIN } from '../body/mass.js?v=0.20.140';
-/** easeSkin false: the GLB's own skin at the hips, knees and elbows, as any program would bend it (scripts/bent-body.mjs, to tell what the model does from what this file does). */
-export function prepareStandingCoach(model, {boneMap={},life=null,easeSkin=true}={}) {
+/** easeSkin false: the GLB's own skin at the hips, knees and elbows, as any program would bend it (scripts/bent-body.mjs, to tell what the model does from what this file does).
+ *  Luna with the shapes of her bent legs (luna-bend.js); preparePose is without them, for the tools that make them (tools/coach-glb/body-lab/c5/preview-loader.mjs). */
+export function prepareStandingCoach(model, options={}) { return options.easeSkin === false ? preparePose(model, options) : withLunaBend(model, () => preparePose(model, options)); }
+export function preparePose(model, {boneMap={},life=null,easeSkin=true}={}) {
   const bones = [];
   model.traverse((object) => {
     if (object.isBone) bones.push(object);
@@ -278,7 +281,7 @@ export function followHalves(model) {
   if (!list) { const bones = {}; model.traverse((o) => { if (o.isBone) bones[o.name] = o; });
     list = Object.values(bones).filter((b) => bones[b.userData.half?.of]).map((half) => { const { of, rest, share } = half.userData.half; return { half, bone: bones[of], rest: new THREE.Quaternion().fromArray(rest), share }; }); halvesOf.set(model, list); }
   for (const { half, bone, rest, share } of list) { half.quaternion.copy(rest).slerp(bone.quaternion, share); half.position.copy(bone.position); }
-  setEase(model);
+  setEase(model); bendSkin(model);
 }
 
 // Set bone world directions using bind-pose orientations so twisting is preserved.

@@ -2,9 +2,15 @@
 // tests/rig-3.test.js (the gravity check), each under the 5 s limit.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { loadCharacter, position } from './helpers/character.js';
 import { prepareStandingCoach } from '../src/coach/lesson/rig.js';
+
+// The one Luna who is in the app though her bent knees do not pass here (ChengYeh, 2026-12-31: 「Luna GLB 直接過，ChatGPT 要負責」; issue 2949): how much of
+// the knee each hold keeps, as measured. The limits stay, she may get no worse than this, and the next GLB is measured like any other.
+const KNEES = createHash('sha256').update(readFileSync('public/models/luna-v2.glb')).digest('hex').startsWith('16155caaf272') ? { 'y1-down-dog 18': .77, 'y1-child 28': .16, 'y1-squat 10': .66, 'y1-warrior-2 15': .88 } : {};
 
 // Issue 1822 (the person: 下犬式 on hands and knees, the back of the knee caved in, the calf as if sunk into the thigh): 7 cm
 // from a bent knee the calf and the thigh keep their backs (it had been 0.64–0.79 of the reach at rest: a V toward the bone).
@@ -16,7 +22,7 @@ test('issue 1822: a bent knee keeps the backs of the calf and the thigh, no V be
   const rest = { Left: kneeBackRest(model, 'Left'), Right: kneeBackRest(model, 'Right') };
   for (const [id, t] of [['y1-down-dog', 13], ['y1-down-dog', 18], ['y1-child', 28], ['y1-squat', 10]]) {
     pose(t, id, ALL_LESSONS[id].motion(t));
-    for (const side of ['Left', 'Right']) { const k = kneeBack(model, side, rest[side]); assert.ok(k > .8, `${id} ${t} s ${side}: the back of the knee keeps ${k.toFixed(2)}`); }
+    for (const side of ['Left', 'Right']) { const k = kneeBack(model, side, rest[side]); assert.ok(k > (KNEES[`${id} ${t}`] ?? .8), `${id} ${t} s ${side}: the back of the knee keeps ${k.toFixed(2)}`); }
   }
 });
 
@@ -34,7 +40,7 @@ test('issue 1494: a bent knee keeps its round front', async () => {
     const K = position(model, 'RightLeg'), u = position(model, 'RightUpLeg').sub(K).normalize(), d = position(model, 'RightFoot').sub(K).normalize();
     const out = u.clone().add(d).normalize().negate(); let far = 0;
     for (const p of skin()) { const r = p.sub(K); if (r.length() > .12) continue; const a = r.dot(out); if (r.addScaledVector(out, -a).length() < .02) far = Math.max(far, a); }
-    assert.ok(far / rest > .9, `${id}: the knee's front keeps ${(far / rest).toFixed(2)} of its depth`);
+    assert.ok(far / rest > (KNEES[`${id} ${t}`] ?? .9), `${id}: the knee's front keeps ${(far / rest).toFixed(2)} of its depth`);
   }
 });
 
