@@ -33,6 +33,7 @@ assert.ok(chrome, 'Set CHROMIUM_BIN to an installed Chromium/Chrome executable.'
 const V = (await readFile(join(root, 'coach/lesson/rig.js'), 'utf8')).match(/course\.js(\?v=[^'"]*)/)?.[1] || '';
 
 const inset = process.argv.includes('--inset') ? (await readFile(new URL('./face-lab/jaw/inset.mjs', import.meta.url), 'utf8')).replace('export function', 'function') : '';
+const trim = process.argv.includes('--trim') ? (await readFile(new URL('./luna_edges_3009/trim.mjs', import.meta.url),'utf8')).replace('export async function','async function') : '';
 const PAGE = `<!doctype html><meta charset="utf-8"><body style="margin:0">
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/addons/"}}</script>
 <script type="module">
@@ -48,6 +49,13 @@ const shoot = (name, scene, deg) => { const a = deg * Math.PI / 180; cam.positio
 const angles = { front: 0, deg45: 45, side: 89.8 };
 const app = new THREE.Scene(); app.background = new THREE.Color(0xe3e4e2); const coach = await loadCoachModel('./__coach.glb'); app.add(coach);
 renderer.toneMapping = THREE[STAGE_LIGHTS.toneMapping]; renderer.toneMappingExposure = STAGE_LIGHTS.exposure;
+if (${Boolean(trim)}) {
+  ${trim}
+  const {prepareStandingCoach} = await import('./coach/lesson/rig.js${V}');
+  const {coachMotionAt} = await import('./coach/lesson/course.js${V}');
+  const {createClothes} = await import('./coach/model/clothes.js${V}');
+  await detail({coach,app,cam,renderer,shots,prepareStandingCoach,coachMotionAt,createClothes});
+} else {
 for (const [n, d] of Object.entries({ ...angles, deg315: -45 })) shoot(n, app, d);
 app.traverse(o => { const i = o.morphTargetDictionary?.mouthClosed; if (i !== undefined && ${process.argv.includes('--smile')}) o.morphTargetInfluences[i] = 0; });
 const speech = ${JSON.stringify(speech)};
@@ -83,6 +91,7 @@ m.traverse(o => { if (o.material?.emissive) { o.material.emissiveIntensity = 0; 
 for (const [n, d] of Object.entries(angles)) shoot('lit-' + n, lit, d);
 const head = m.getObjectByName('Head'), q = head.quaternion.clone();
 for (const [n, axis, by] of [['down', [1, 0, 0], .35], ['up', [1, 0, 0], -.35], ['turn', [0, 1, 0], .6]]) { head.quaternion.copy(q); head.rotateOnAxis(new THREE.Vector3(...axis), by); m.updateMatrixWorld(true); shoot('lit-' + n, lit, 30); }
+}
 window.result = { shots };
 </script>`;
 
@@ -115,5 +124,5 @@ assert.deepEqual(errors, [], 'the page threw');
 assert.ok(result, 'nothing was drawn');
 await mkdir(out, { recursive: true });
 for (const [name, png] of Object.entries(result.shots)) await writeFile(join(out, name + '.png'), Buffer.from(png.split(',')[1], 'base64'));
-await writeFile(join(out, 'glb.json'), JSON.stringify({ expression: speech || (process.argv.includes('--smile') ? 'smile' : 'rest'), sha256: createHash('sha256').update(await readFile(glb)).digest('hex') }) + '\n'); // compare_views.py asks which GLB these are
+await writeFile(join(out, 'glb.json'), JSON.stringify({ expression: trim ? 'trim' : speech || (process.argv.includes('--smile') ? 'smile' : 'rest'), sha256: createHash('sha256').update(await readFile(glb)).digest('hex') }) + '\n'); // compare_views.py asks which GLB these are
 console.log(`${Object.keys(result.shots).length} pictures in ${out}`);
