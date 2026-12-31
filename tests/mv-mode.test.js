@@ -44,11 +44,23 @@ test('issue 1389: the songs go round and round with no end; 下一首 and 上一
   const game = party(), seen = new Set(); let at = 0; game.step(0);
   for (; at < 1300; at += .25) { game.step(at); seen.add(game.song.id); assert.equal(game.ended, false); }
   assert.equal(seen.size, 6); assert.ok(game.track > 12, 'more than twice round, over the party\'s ten minutes');
-  const [first, second] = songs(), g = party(); assert.deepEqual(g.view().options.map(o => o.text), ['下一首', '上一首']); assert.equal(g.view().mv, true); assert.equal(g.view().ask, first.title);
+  const [first, second] = songs(), g = party(); assert.deepEqual(g.view().options.map(o => o.text), ['下一首', '上一首']); assert.equal(g.view().mv, 'title'); assert.equal(g.view().ask, first.title);
   assert.equal(g.choose(0), true); assert.equal(g.song, second); assert.equal(g.choose(1), true); assert.equal(g.song, first); g.choose(1); assert.equal(g.song, songs()[5], 'before the first is the last');
   g.key(1); assert.equal(g.song, first); g.key(0); assert.equal(g.song, first, 'no other set of songs'); for (const i of [2, 3, 4]) assert.equal(g.choose(i), false);
   g.drag(40, 400); assert.notEqual(g.orbit, 0); g.forward(); assert.equal(g.orbit, 0);
   const usual = nightclub.live.create({}); assert.equal(usual.mv, false); assert.ok(usual.view().options.length >= 4, 'the party in the level is as it was');
+});
+
+test('issue 1389: from one song to the next: it goes dark, and the next one comes out of the dark with its name; skipped, the next has its name too; the party has none of it', () => {
+  const game = party(), seen = []; game.step(0); for (let t = 0; t < songs()[0].duration + 5; t += .05) { game.step(t); const now = `${game.song.id} ${game.scene}`; if (seen.at(-1) !== now) seen.push(now); }
+  const [a, b] = songs(); assert.deepEqual(seen, [`${a.id} title`, `${a.id} on`, `${a.id} out`, `${b.id} title`, `${b.id} on`]);
+  game.choose(0); assert.equal(game.scene, 'title'); assert.equal(nightclub.live.create({}).scene, null);
+});
+
+test('issue 1389: the first song\'s words are the ones sung, line after line, about as many a second as are sung; none is so long that it reaches the sides', () => {
+  const said = readFileSync('docs/examples/neon-heartbeat/lyrics.srt', 'utf8').replace(/[^\u4e00-\u9fff]/g, ''), [first, ...rest] = songs(), of = s => s.lyrics.map(l => l[2]).join('').replace(/[^\u4e00-\u9fff]/g, '');
+  assert.equal(of(first), said); for (const s of [first, ...rest]) s.lyrics.forEach(([from, to], i) => assert.ok(from < to && from >= (s.lyrics[i - 1]?.[1] ?? 0), `${s.title} ${from}`));
+  for (const s of [first, ...rest]) for (const [, , line] of s.lyrics) for (const part of line.split(/(?<=[，。！？ ])/)) assert.ok([...part].length * 6 <= 88, `${part}: wider than the screen at 6vw a letter`);
 });
 
 test('issue 1389: a picture that stood for a moment comes after the sound: her mouth and her steps are not late till the song\'s end', () => {
@@ -87,9 +99,10 @@ test('issue 1389: MV pressed at the party begins it where she stands; sent to an
 test('issue 1389: the bars: nothing asked, no name and no buttons, the way out says 離開 MV; held it can go on; out of it everything is as before', () => {
   const els = new Map(), make = id => ({ id, textContent: '', hidden: false, style: {}, dataset: {}, attrs: {}, children: [], listeners: {}, setAttribute(k, v) { this.attrs[k] = v; }, getAttribute(k) { return this.attrs[k] ?? null; }, addEventListener(k, f) { this.listeners[k] = f; }, replaceChildren(...c) { this.children = c; }, getClientRects: () => [] });
   const document = { documentElement: { dataset: {} }, getElementById: id => els.get(id) || (els.set(id, make(id)), els.get(id)), querySelector: () => null, querySelectorAll: () => [], createElement: () => make('') }; globalThis.document = document;
-  let asked = 'unset'; const none = { set() {}, hide() {}, when() {}, refresh() {} }, at = { phase: 'show', here: { number: 15, name: '夜總會' }, inLevel: true, playMode: true, canPause: true, mv: true, game: party().view() };
+  let asked = 'unset'; const none = { set() {}, hide() {}, when() {}, refresh() {} }, at = { phase: 'show', here: { number: 15, name: '夜總會' }, inLevel: true, playMode: true, canPause: true, mv: true, game: { ...party().view(), mv: 'on' } };
   const ui = createLevelPanel({ document, look: () => at, act: {}, slots: { choices: { set: v => { asked = v; } }, barTitle: none, caption: none, scores: none } }), $ = id => document.getElementById(id), buttons = () => $('level-buttons').children.map(b => b.textContent);
   ui.render(); assert.equal(asked, null); assert.equal($('level-panel').hidden, true); assert.deepEqual([$('level-title').textContent, ...buttons()], ['']); assert.equal($('play-mode').textContent, '離開 MV'); assert.equal(document.documentElement.dataset.mv, 'on');
+  for (const [mv, name] of [['title', songs()[0].title], ['out', ''], ['on', '']]) { at.game.mv = mv; ui.render(); assert.deepEqual([$('level-panel').hidden, $('level-title').textContent, document.documentElement.dataset.mv, ...buttons()], [!name, name, mv]); }
   at.showPaused = true; ui.render(); assert.deepEqual([$('level-panel').hidden, ...buttons()], [false, '繼續']); at.showPaused = false;
   Object.assign(at, { phase: 'enter', waiting: true, loadingText: '下載場地中…' }); ui.render(); assert.deepEqual([$('level-panel').hidden, $('level-title').textContent, $('level-status').textContent], [false, 'MV', '下載場地中…']);
   Object.assign(at, { phase: 'show', mv: false, game: nightclub.live.create({}).view() }); ui.render(); assert.equal('mv' in document.documentElement.dataset, false); assert.ok(asked.options.length >= 4); assert.equal($('play-mode').textContent, '回地圖'); delete globalThis.document;
@@ -105,4 +118,12 @@ test('issue 1389: said: MV on and off by the menu\'s own button, one of the thre
   assert.match(run({ op: 'mv', on: true }), /開始放 MV/); run({ op: 'mv', on: true }); assert.equal(clicks, 1, 'on already'); run({ op: 'mv', on: false }); assert.equal(clicks, 2); pressed['yoga-start'] = 'true'; assert.match(run({ op: 'mv', on: true }), /回地圖/); assert.equal(clicks, 2);
   const chosen = [], sent = [], said = mv => createShowSaid({ phase: () => 'show', player: {}, photo: { view: {} }, game: () => ({ view: { mv, options: [{ index: 0, text: '下一首' }, { index: 1, text: '上一首' }] }, choose: i => chosen.push(i) }), pause: null, dispatch: e => sent.push(e.type), render() {} });
   assert.equal(said(true)('show_skip'), '好，下一首。'); said(true)('show_choose', { said: '上一首' }); assert.deepEqual([chosen, sent], [[0, 1], []]); said(false)('show_skip'); assert.deepEqual(sent, ['skip']);
+});
+
+test('issue 1389: the coloured beams of the hall stay behind her in the MV, where its camera comes close; at the party they are where they were', async () => {
+  const g = new Proxy({}, { get: (_, k) => (k === 'measureText' ? () => ({ width: 10 }) : /create.*Gradient/.test(String(k)) ? () => ({ addColorStop() {} }) : () => {}), set: () => true });
+  globalThis.document = { createElement: () => ({ width: 1, height: 1, getContext: () => g }) };
+  const THREE = await import('three'), hall = await (await import('../src/venues/nightclub.js')).default.build({ THREE, quality: { ratio: 1, width: 1280, shadows: false } }), cones = []; hall.group.traverse(m => { if (m.geometry?.type === 'ConeGeometry' && m.material.transparent) cones.push(m); }); assert.equal(cones.length, 4);
+  const front = mv => { let z = -9; for (let t = 0; t < 40; t += .5) { hall.update({ t, mv, has: () => false, meter: () => 0 }); hall.group.updateMatrixWorld(true); for (const c of cones) z = Math.max(z, new THREE.Box3().setFromObject(c, true).max.z); } return z; };
+  const near = front(true), usual = front(false); assert.ok(near < -.6, `the nearest of them: ${near}`); assert.ok(usual > near + 1); hall.dispose(); delete globalThis.document;
 });

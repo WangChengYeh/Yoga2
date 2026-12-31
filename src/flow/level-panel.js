@@ -49,7 +49,7 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
     const badges = game?.acting ? [] : game?.badges || [], count = `${badges.filter(b => b.won).length} / ${badges.length}`; won &&= badges.length > 0;
     // The MV mode (flow/tour.js): the picture and the song's words, and the way out at the top; no question, no name, no buttons (the person, 2026-12-31:
     // 「下面的歌曲那边也整个都压掉」). style.css hides the rest of the two bars by this mark.
-    if (at.mv) document.documentElement.dataset.mv = 'on'; else delete document.documentElement.dataset.mv;
+    if (at.mv) document.documentElement.dataset.mv = game?.mv || 'on'; else delete document.documentElement.dataset.mv;
     slots.choices?.set(at.mv ? null : at.wardrobe ? at.wardrobe : !game || game.acting ? null : won ? { ask: `成就 ${count}`, meters: [], options: [], list: badges }
       : game.ended ? { ask: `${game.title}：${game.ask}`, note: `${game.points == null ? '' : `${game.points} 分 · `}看過 ${Math.max(1, game.seen) /* the one on the screen too: a lost 數字門 said 0 */} / ${game.of} 種結局`, meters: game.meters, options: [] }
         : { ask: game.ask, warning: game.warning, ...(game.write ? { write: game.write } : {}), note: `${game.step} / ${game.steps}`, meters: game.meters, options: game.options }, i => act.choose(i), text => act.write?.(text));
@@ -66,9 +66,10 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
     // outside its lesson (style.css).
     document.documentElement.dataset.levelPhase = phase;
     place();
-    if (at.mv && phase === 'show') { // held (「暫停」 said) or silent: the one button for it; else no bar at all
+    if (at.mv && phase === 'show') { // held (「暫停」 said) or silent: the one button for it; the song's name as it begins; else no bar at all
       const one = at.showPaused ? button('繼續', 'show-pause', () => act.showPause()) : at.soundBlocked ? button('開啟聲音', 'sound', () => act.sound()) : null;
-      title.textContent = status.textContent = ''; buttons.replaceChildren(...(one ? [one] : [])); panel.hidden = !one; return;
+      const name = !one && game?.mv === 'title' ? game.ask : '';
+      title.textContent = name; status.textContent = ''; buttons.replaceChildren(...(one ? [one] : [])); panel.hidden = !one && !name; return;
     }
     // Waiting at the door the line counts the seconds: a screen reader says the level's name once, and not the line each second.
     status.setAttribute('aria-live', phase === 'enter' && at.waiting ? 'off' : 'polite');

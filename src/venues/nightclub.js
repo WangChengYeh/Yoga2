@@ -130,7 +130,7 @@ export default {
     return p.done({
       sky: 0x120a28,
       fog: [12, 34],
-      update(t) {
+      update(t, { mv = false } = {}) {
         discoGroup.rotation.y = t * .65;
         dotsGroup.rotation.y = -t * .32;
         for (const v of platters) v.rotation.y = t * 3.5;
@@ -141,6 +141,7 @@ export default {
         beams.forEach(({ pivot, base }, i) => {
           pivot.rotation.z = base + Math.sin(t * 1.15 + i * 1.4) * .36;
           pivot.rotation.x = .22 + Math.cos(t * .85 + i) * .16;
+          pivot.position.z = mv ? -2.1 : -.6; // the MV's camera comes close: the beams stay behind her, or they lay on her face like panes of glass
         });
         pinkLamp.intensity = 2.4 + Math.sin(t * 6.2) * .45;
         cyanLamp.intensity = 2.4 + Math.cos(t * 6.2) * .45;

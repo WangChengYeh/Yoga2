@@ -20,6 +20,7 @@ const DEFAULT_SETS = Object.freeze([
   { name: '經典應援', styles: ['happy', 'arms', 'spin', 'strikeout', 'hit', 'homerun'] },
 ]);
 const CUSTOM_STYLES = Object.freeze(['diva', 'sweet', 'kpop', 'hiphop', 'waack', 'latin']);
+const TITLE = 2.6, OUT = .5; // the MV mode: seconds a song's name stands as it begins; seconds the picture goes dark before the next
 const cut = t => (t.length > 14 ? `${t.slice(0, 14)}…` : t);
 
 const pad2 = n => String(Math.max(0, Math.floor(n))).padStart(2, '0');
@@ -122,6 +123,8 @@ export function danceParty({ id, venue, name, minutes = 10, sets = DEFAULT_SETS,
       get fast() { return fast; },
       get orbit() { return orbit; },
       get mv() { return mvOn; },
+      /** Where a song of the MV mode is: 'title' as it begins (out of the dark, with its name), 'out' as it ends (into the dark), else 'on'. */
+      get scene() { return !mvOn ? null : songTime < TITLE ? 'title' : songTime > (currentSong().duration || 80) - OUT ? 'out' : 'on'; },
       /** The person's own turn of the camera lasts as long as the shot it was made in. */
       forward() { orbit = 0; },
       /** The song goes by its sound: a picture that stood for a moment comes after it, or her mouth and her steps were late till the song's end. */
@@ -136,6 +139,7 @@ export function danceParty({ id, venue, name, minutes = 10, sets = DEFAULT_SETS,
       get styleIndex() { return isVocalSet() ? songIdx % activeSet().songs.length : activeSet().styles.indexOf(styleAt()); },
       get paused() { return paused; },
       setPaused(on) { paused = Boolean(on); },
+      redraw: () => changed(),
       /** Called by frame(second) to advance or scrub cleanly; returns current track state. */
       step(second, held = false) {
         const now = Number.isFinite(second) ? second : 0;
@@ -191,7 +195,7 @@ export function danceParty({ id, venue, name, minutes = 10, sets = DEFAULT_SETS,
           };
         }
         const song = currentSong();
-        if (mvOn) return { acting: false, ended: false, mv: true, step: songIdx % songs.length, steps: songs.length, meters: [], badges: [], ask: song.title, options: [{ index: 0, text: '下一首' }, { index: 1, text: '上一首' }] }; // said, or by the arrow keys: not drawn (level-panel.js)
+        if (mvOn) return { acting: false, ended: false, mv: game.scene, step: songIdx % songs.length, steps: songs.length, meters: [], badges: [], ask: song.title, options: [{ index: 0, text: '下一首' }, { index: 1, text: '上一首' }] }; // said, or by the arrow keys: not drawn (level-panel.js)
         const nextSet = allSets[(setIndex + 1) % allSets.length];
         const style = styleAt(), bpm = Math.round(song?.bpm || TEMPOS[style]?.bpm || 120);
         const label = song ? song.title : (STYLE_LABELS[style] || style);
@@ -366,7 +370,7 @@ export function danceParty({ id, venue, name, minutes = 10, sets = DEFAULT_SETS,
       };
       const leg = legLength();
       const singMouth = createSingingMouth(rig.stage);
-      let heldAt = null, playingKey = '', activeAudio = null, prewarmed = '', lastPose = null, swap = null, playedFor = null, shotNow = '';
+      let sceneNow = '', heldAt = null, playingKey = '', activeAudio = null, prewarmed = '', lastPose = null, swap = null, playedFor = null, shotNow = '';
       const mvWhere = new THREE.Vector3();
 
       const stopAudio = () => {
@@ -456,10 +460,11 @@ export function danceParty({ id, venue, name, minutes = 10, sets = DEFAULT_SETS,
           const smileBeat = .34 + .12 * Math.pow(Math.max(0, Math.cos(Math.PI * (songBeat % 1))), 2);
           singMouth.update({ t: trackT, speaking: singing, text: lyric, lineStart: lyricEntry?.[0] || 0, lineEnd: lyricEntry?.[1] || 0, smile: game.paused ? 0 : smileBeat });
           const label = song ? song.title : (STYLE_LABELS[style] || style);
-          if (game.mv) { // the words alone, and between them which song it is
+          if (game.mv) { // the words alone; the song's name is the panel's (level-panel.js), as it begins
+            if (sceneNow !== `${game.track}${game.scene}`) { sceneNow = `${game.track}${game.scene}`; game.redraw(); }
             const at = `${game.track}:`, shot = mvCamera(song, trackT, { aspect, round: n => (shotNow === at + n ? game.orbit : 0), still: reducedMotion(), facing: s => songDanceAt(song, s, dancer).d.yaw, where: bone => inShow(rig.where(bone, mvWhere)) });
             if (shotNow !== at + shot.shot) { shotNow = at + shot.shot; game.forward(); }
-            return { camera: shot.camera, caption: lyric || `♪ ${label}`, banner: '', venue: { t: trackT, has: () => false, meter: () => 0, mood: 'joy', part: trackT / song.duration } };
+            return { camera: shot.camera, caption: lyric || (game.scene === 'title' ? '' : `♪ ${label}`), banner: '', venue: { t: trackT, mv: true, has: () => false, meter: () => 0, mood: 'joy', part: trackT / song.duration } };
           }
           const bpm = Math.round(song?.bpm || TEMPOS[style]?.bpm || 120);
           return {
