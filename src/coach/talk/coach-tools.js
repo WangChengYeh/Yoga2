@@ -291,8 +291,8 @@ export function parseMovement(raw) {
     else if ((m = part.match(new RegExp(`^跳(?:(${NUM})(?:下|次))?$`)))) step = checkTool('jump', { times: m[1] ? chineseNumber(m[1]) : 1 });
     // Baseball cheers: 「三振」「安打」「全壘打」 (with or without 舞) are the cheer dances.
     else if (/三振|安打|全壘打|全垒打|全打/.test(part) && part.length <= 12 && !/不|別|别|停/.test(part)) step = checkTool('dance', { style: /三振/.test(part) ? 'strikeout' : /安打/.test(part) ? 'hit' : 'homerun', seconds: danceFor(part) });
-    // Asian pop diva styles: 「天后勁舞」「甜心舞」「韓系花漾舞」「酷帥街舞」「復古放克舞」「拉丁天后舞」.
-    else if (/天后|勁舞|劲舞|vogue|甜心|可愛舞|可爱舞|花漾|開花|开花|韓舞|韩舞|韓系|韩系|k-?pop|街舞|酷帥|酷帅|hip-?hop|放克|復古|复古|迪斯可|disco|waack|拉丁|森巴|桑巴|latin|bossa/i.test(part) && part.length <= 12 && !/不|別|别|停/.test(part)) step = checkTool('dance', { style: /拉丁|森巴|桑巴|latin|bossa/i.test(part) ? 'latin' : /街舞|酷帥|酷帅|hip-?hop/i.test(part) ? 'hiphop' : /放克|復古|复古|迪斯可|disco|waack/i.test(part) ? 'waack' : /甜心|可愛|可爱/.test(part) ? 'sweet' : /花漾|開花|开花|韓|韩|k-?pop/i.test(part) ? 'kpop' : 'diva', seconds: danceFor(part) });
+    // Asian pop diva styles: 「天后勁舞」「甜心舞」「韓系花漾舞」「酷帥街舞」「復古放克舞」「拉丁天后舞」. Only with 跳 or 舞 in it (every full name has 舞): 「花開花了」「我想學拉丁文」 are talk.
+    else if (/跳|舞|dance/i.test(part) && /天后|勁舞|劲舞|vogue|甜心|可愛舞|可爱舞|花漾|開花|开花|韓舞|韩舞|韓系|韩系|k-?pop|街舞|酷帥|酷帅|hip-?hop|放克|復古|复古|迪斯可|disco|waack|拉丁|森巴|桑巴|latin|bossa/i.test(part) && part.length <= 12 && !/不|別|别|停/.test(part)) step = checkTool('dance', { style: /拉丁|森巴|桑巴|latin|bossa/i.test(part) ? 'latin' : /街舞|酷帥|酷帅|hip-?hop/i.test(part) ? 'hiphop' : /放克|復古|复古|迪斯可|disco|waack/i.test(part) ? 'waack' : /甜心|可愛|可爱/.test(part) ? 'sweet' : /花漾|開花|开花|韓|韩|k-?pop/i.test(part) ? 'kpop' : 'diva', seconds: danceFor(part) });
     // Any short sentence about dancing (「跳舞」「來段舞蹈吧」「跳支舞給我看」), unless it says not to.
     else if (/舞/.test(part) && part.length <= 10 && !/不|別|别|停/.test(part)) step = checkTool('dance', { style: /轉|转|圈/.test(part) ? 'spin' : /手/.test(part) ? 'arms' : 'happy', seconds: danceFor(part) });
     // 「跳久一點」「再跳久一點」: a dance, longer than she dances by herself.
