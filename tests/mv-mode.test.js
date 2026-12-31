@@ -1,3 +1,4 @@
+// Issue 1389 put the second mode beside the Tour (Full Class); the MV mode is the third, asked for by ChengYeh 2026-12-31, with no issue of its own.
 // The MV mode (the person, 2026-12-31: 「甚至我要一个完全 MV 的」, 「下面的歌曲那边也整个都压掉」): beside the Tour and the Full Class, one song after another
 // with its dance, a camera that moves and the words, and nothing else. Run in the levels' real flow (tests/helpers/level-flow.js).
 import test from 'node:test';
@@ -14,7 +15,7 @@ const party = options => nightclub.live.create({ mv: true, ...options });
 /** The songs as the show has them. */
 const songs = () => { const g = party(), out = []; do { out.push(g.song); g.choose(0); } while (g.song !== out[0]); return out; };
 
-test('every song has its shots from its first second to its last, each begun on a part or eight beats on; held still she is gone in to, and the chorus after it goes out', () => {
+test('issue 1389: every song has its shots from its first second to its last, each begun on a part or eight beats on; held still she is gone in to, and the chorus after it goes out', () => {
   assert.equal(songs().length, 6);
   for (const song of songs()) {
     const shots = shotsOf(song), beat = 60 / song.bpm; let at = 0;
@@ -26,7 +27,7 @@ test('every song has its shots from its first second to its last, each begun on 
   }
 });
 
-test('the camera: near enough to see her, no farther than the hall\'s drifting lights, never low under her; her face only while she sings and is not turned away; less motion asked for, it stands', () => {
+test('issue 1389: the camera: near enough to see her, no farther than the hall\'s drifting lights, never low under her; her face only while she sings and is not turned away; less motion asked for, it stands', () => {
   const where = bone => ({ x: .2, y: bone === 'Head' ? 1.5 : .95, z: .1 });
   for (const song of songs()) for (let t = 0; t < song.duration; t += .25) {
     const { camera: { pos, look, fov } } = mvCamera(song, t, { aspect: .46, where }), off = Math.hypot(pos[0] - look[0], pos[2] - look[2]);
@@ -39,7 +40,7 @@ test('the camera: near enough to see her, no farther than the hall\'s drifting l
   const turned = mvCamera(song, 1, { where, round: () => 1 }).camera, own = mvCamera(song, 1, { where }).camera; assert.notDeepEqual(turned.pos, own.pos); assert.deepEqual(turned.look, own.look);
 });
 
-test('the songs go round and round with no end; 下一首 and 上一首 change them; nothing else can be chosen; a drag lasts as long as its shot', () => {
+test('issue 1389: the songs go round and round with no end; 下一首 and 上一首 change them; nothing else can be chosen; a drag lasts as long as its shot', () => {
   const game = party(), seen = new Set(); let at = 0; game.step(0);
   for (; at < 1300; at += .25) { game.step(at); seen.add(game.song.id); assert.equal(game.ended, false); }
   assert.equal(seen.size, 6); assert.ok(game.track > 12, 'more than twice round, over the party\'s ten minutes');
@@ -50,7 +51,7 @@ test('the songs go round and round with no end; 下一首 and 上一首 change t
   const usual = nightclub.live.create({}); assert.equal(usual.mv, false); assert.ok(usual.view().options.length >= 4, 'the party in the level is as it was');
 });
 
-test('a picture that stood for a moment comes after the sound: her mouth and her steps are not late till the song\'s end', () => {
+test('issue 1389: a picture that stood for a moment comes after the sound: her mouth and her steps are not late till the song\'s end', () => {
   const game = party(); game.step(0); for (let t = 0; t < 5; t += .05) game.step(t);
   game.follow(game.trackTime + .05); const near = game.trackTime; assert.ok(Math.abs(near - 5) < .1, 'so little is left alone');
   game.follow(6.2); assert.equal(game.trackTime, 6.2); game.follow(0); assert.equal(game.trackTime, 6.2, 'a sound that has not begun says nothing'); game.setPaused(true); game.follow(9); assert.equal(game.trackTime, 6.2);
@@ -59,7 +60,7 @@ test('a picture that stood for a moment comes after the sound: her mouth and her
 /** The flow with a show whose game only keeps how it was begun. */
 const stage = (options = {}) => { const begun = [], coach = her(), t = levelFlow({ getCoach: () => coach, show: id => { const m = standing({ interactive: true, live: { create: o => { begun.push(o); return { view: () => ({ mv: o.mv, options: [] }), choose: () => true, drag() {}, key() {}, hurry() {}, ended: false }; } } })(id); const build = m.default.build; m.default.build = async a => ({ ...await build(a), live: true, pause() {}, resume() {} }); return m; }, ...options }); return { t, begun, over: async run => { let is; void run.then(r => { is = r; }); await t.until(() => is, 5000); return is; } }; };
 
-test('MV goes straight in from the town, from the yoga hall and from another level, and is over when she leaves; stopped, she is out in the town', async () => {
+test('issue 1389: MV goes straight in from the town, from the yoga hall and from another level, and is over when she leaves; stopped, she is out in the town', async () => {
   for (const from of ['town', 'hall', 'level']) {
     const { t, begun, over } = stage(); try {
       if (from !== 'hall') t.play.setMode(true);
@@ -74,7 +75,7 @@ test('MV goes straight in from the town, from the yoga hall and from another lev
   }
 });
 
-test('MV pressed at the party begins it where she stands; sent to another level she leaves and it is over; stopped while the screen darkens in the hall, nothing is gone into', async () => {
+test('issue 1389: MV pressed at the party begins it where she stands; sent to another level she leaves and it is over; stopped while the screen darkens in the hall, nothing is gone into', async () => {
   const { t, begun } = stage(); try {
     t.play.setMode(true); t.flow.dispatch({ type: 'go', id: 'nightclub' }); assert.ok(await t.until(() => begun.length === 1, 20000));
     void t.flow.mv(); assert.ok(await t.until(() => begun.length === 2)); assert.equal(begun[1].mv, true); assert.equal(t.flow.state.phase, 'show');
@@ -83,7 +84,7 @@ test('MV pressed at the party begins it where she stands; sent to another level 
   const quick = stage(); try { const done = quick.t.flow.mv(); assert.equal(quick.t.flow.stopTour(), true); await quick.t.until(() => false, 1500); assert.equal((await quick.over(done)).stopped, 'stopped'); assert.equal(quick.t.flow.state.phase, 'map'); assert.equal(quick.t.play.active(), false, 'she is in the hall still'); assert.equal(quick.begun.length, 0); } finally { quick.t.end(); }
 });
 
-test('the bars: nothing asked, no name and no buttons, the way out says 離開 MV; held it can go on; out of it everything is as before', () => {
+test('issue 1389: the bars: nothing asked, no name and no buttons, the way out says 離開 MV; held it can go on; out of it everything is as before', () => {
   const els = new Map(), make = id => ({ id, textContent: '', hidden: false, style: {}, dataset: {}, attrs: {}, children: [], listeners: {}, setAttribute(k, v) { this.attrs[k] = v; }, getAttribute(k) { return this.attrs[k] ?? null; }, addEventListener(k, f) { this.listeners[k] = f; }, replaceChildren(...c) { this.children = c; }, getClientRects: () => [] });
   const document = { documentElement: { dataset: {} }, getElementById: id => els.get(id) || (els.set(id, make(id)), els.get(id)), querySelector: () => null, querySelectorAll: () => [], createElement: () => make('') }; globalThis.document = document;
   let asked = 'unset'; const none = { set() {}, hide() {}, when() {}, refresh() {} }, at = { phase: 'show', here: { number: 15, name: '夜總會' }, inLevel: true, playMode: true, canPause: true, mv: true, game: party().view() };
@@ -95,7 +96,7 @@ test('the bars: nothing asked, no name and no buttons, the way out says 離開 M
   const css = readFileSync('src/style.css', 'utf8'); assert.match(css, /html\[data-mv\] \.studio-top [^{]*:not\(#play-mode,#ai-toggle\[aria-pressed="true"\]\)[^{]*\{display:none!important\}/, 'an AI let in from outside is still shown');
 });
 
-test('said: MV on and off by the menu\'s own button, one of the three at a time; 跳過 is the next song, not a lesson', async () => {
+test('issue 1389: said: MV on and off by the menu\'s own button, one of the three at a time; 跳過 is the next song, not a lesson', async () => {
   for (const s of ['MV', '我要看 MV', '播放MV', '開始 MV 模式', '放音樂影片']) assert.deepEqual(classifyControl(s), { op: 'mv', on: true }, s);
   for (const s of ['停止 MV', '不看 MV 了', 'MV 結束', '離開MV']) assert.deepEqual(classifyControl(s), { op: 'mv', on: false }, s);
   assert.equal(classifyControl('MV 是什麼'), null);
