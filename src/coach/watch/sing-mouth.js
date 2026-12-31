@@ -1,9 +1,9 @@
 // Singing lip-sync for Nightclub vocals (issue #2980, ChatGPT Luna J3b contract):
 // - Works on current C9 GLB (mouthOpen + mouthClosed via mouth.js setSpeech).
 // - When a model also carries J3b morph targets (viseme_ee, viseme_oh, viseme_ou, mouthSmile, mouthNarrow),
-//   drives ONE single vowel viseme per syllable within ChatGPT's verified bounds and calls drawInCorners(coach)
-//   once per frame to set mouthNarrow without ever accumulating weights or mixing unverified vowel combinations.
-import { createMouthMotion, SYLLABLES_A_SECOND, CLOSE_SECONDS } from './mouth.js?v=0.21.5';
+//   drives ONE single vowel viseme per syllable within ChatGPT's verified bounds, never mixing unverified vowel combinations,
+//   and ends each frame with mouth.js keepLipLoop(): the same rule as talking, the lips' loop keeps its length.
+import { createMouthMotion, SYLLABLES_A_SECOND, CLOSE_SECONDS } from './mouth.js?v=0.21.6';
 
 const PAUSE = /[，。、！？；：,.!?;:…\s「」『』（）()·—\-♪★]/;
 const EXTRA = ['viseme_ee', 'viseme_oh', 'viseme_ou', 'mouthSmile'];
@@ -20,18 +20,6 @@ const smoothstep = (e0, e1, x) => {
   const u = clamp((x - e0) / Math.max(1e-6, e1 - e0));
   return u * u * (3 - 2 * u);
 };
-
-/** Exact J3b corner contraction from tools/coach-glb/face-lab/jaw/inset.mjs. Apply once per frame after setSpeech & visemes. */
-export function drawInCorners(coach) {
-  coach?.traverse?.(mesh => {
-    const d = mesh.morphTargetDictionary, weights = mesh.morphTargetInfluences;
-    if (!weights || !Number.isInteger(d?.mouthNarrow)) return;
-    const open = weights[d.mouthOpen] || 0, smile = 1 - (weights[d.mouthClosed] || 0);
-    const rounded = Math.min(1, (weights[d.viseme_oh] || 0) + (weights[d.viseme_ou] || 0));
-    // Rounded vowels supply their own contraction. Ee can still widen relative to aa.
-    weights[d.mouthNarrow] = (1 - rounded) * Math.min(.96, Math.max(1.82 * open, .95 * smile));
-  });
-}
 
 /** Classifies a Mandarin character or English syllable/word into one of J3b's four vowel shapes: aa | ee | oh | ou. */
 export function vowelOf(token = '') {
@@ -86,7 +74,7 @@ function findCoachRoot(root) {
 /**
  * Creates a singing lip-sync controller for a coach model (or stage group containing it).
  * Works cleanly on both production C9 GLB (mouthOpen + mouthClosed) and Luna J3b GLB
- * (+ viseme_ee, viseme_oh, viseme_ou, mouthSmile, mouthNarrow via drawInCorners).
+ * (+ viseme_ee, viseme_oh, viseme_ou, mouthSmile, mouthNarrow).
  */
 export function createSingingMouth(root) {
   const coach = findCoachRoot(root);
@@ -211,8 +199,8 @@ export function createSingingMouth(root) {
         }
       }
 
-      // 3. Apply ChatGPT's J3b corner contraction once per frame after setSpeech & single-vowel weights.
-      drawInCorners(coach);
+      // 3. The corners last, for the mouth as it now is: the lips' loop keeps its length.
+      mouth.keepLipLoop();
     },
     reset() {
       clearExtras();
@@ -222,7 +210,7 @@ export function createSingingMouth(root) {
         if (map.mouthOpen != null) weights[map.mouthOpen] = 0;
         if (map.mouthClosed != null) weights[map.mouthClosed] = 1;
       }
-      drawInCorners(coach);
+      mouth.keepLipLoop();
     },
   };
 }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSingingMouth, drawInCorners, vowelOf, singSyllables } from '../src/coach/watch/sing-mouth.js';
+import { createSingingMouth, vowelOf, singSyllables } from '../src/coach/watch/sing-mouth.js';
 import nightclubShow from '../src/shows/nightclub.js';
 
 function makeJ3bCoach() {
@@ -13,25 +13,6 @@ function makeJ3bCoach() {
   };
   return { coach, mesh, w: () => mesh.morphTargetInfluences };
 }
-
-test('issue 2980: drawInCorners matches ChatGPT J3b inset.mjs contract exactly and never accumulates', () => {
-  const { coach, mesh } = makeJ3bCoach();
-  for (const [o, c, oh, ou, expected] of [
-    [0, 1, 0, 0, 0],
-    [.45, .6875, 0, 0, .819],
-    [.6, .65, 0, 0, .96],
-    [0, 0, 0, 0, .95],
-    [.6, .65, 1, 0, 0],
-    [.6, .65, 0, 1, 0],
-    [0, 1, 0, 0, 0],
-  ]) {
-    mesh.morphTargetInfluences = [o, c, 0, oh, ou, 0, 1];
-    drawInCorners(coach);
-    drawInCorners(coach);
-    assert.deepEqual([mesh.morphTargetInfluences[0], mesh.morphTargetInfluences[1], mesh.morphTargetInfluences[3], mesh.morphTargetInfluences[4]], [o, c, oh, ou]);
-    assert.ok(Math.abs(mesh.morphTargetInfluences[6] - expected) < 1e-6, `expected ${expected}, got ${mesh.morphTargetInfluences[6]}`);
-  }
-});
 
 test('issue 2980: vowelOf maps Mandarin and English singing tokens across all 4 viseme families', () => {
   assert.equal(vowelOf('啊'), 'aa');

@@ -111,7 +111,7 @@ test('issue 2230: Luna speaks with a smaller smile and still closes smoothly aft
   assert.equal(mouth.amount, .45);
   const spoken = opening();
   assert.ok(spoken.gap > 4.7 && spoken.gap < 5.2, JSON.stringify(spoken));
-  assert.ok(spoken.width > 45 && spoken.width < 49, JSON.stringify(spoken));
+  assert.ok(spoken.width > 38.5 && spoken.width < 41.5, JSON.stringify(spoken));   // narrower as it opens (tests/lip-loop.test.js)
   mouth.setSpeech(true, 2.3 / SYLLABLES_A_SECOND, '好好，', .51);
   assert.equal(mouth.amount, 0);
   assert.ok(opening().gap > 0 && opening().gap < spoken.gap);

@@ -8,10 +8,10 @@
 //   drawn.js       the pictures the program draws itself, put back after the system took the 3D away
 //   ledger         who has asked for how much, against what this device can give (reserve / release)
 //   rest.js, owners.js   what is not needed now is let go; whose is what on the card
-export { rest } from './rest.js?v=0.21.5';
-export { createOwners, ownersLine } from './owners.js?v=0.21.5';
-export { createDrawnPictures } from './drawn.js?v=0.21.5';
-export { TEXTURE_LIMITS, textureLimit, texturesMax, fittedSize, textureBytes, fitModelTextures, groupTextureBytes } from './textures.js?v=0.21.5';
+export { rest } from './rest.js?v=0.21.6';
+export { createOwners, ownersLine } from './owners.js?v=0.21.6';
+export { createDrawnPictures } from './drawn.js?v=0.21.6';
+export { TEXTURE_LIMITS, textureLimit, texturesMax, fittedSize, textureBytes, fitModelTextures, groupTextureBytes } from './textures.js?v=0.21.6';
 
 /**
  * The system took the 3D away (lost) or gave it back (restored). gaveUp: it did not come back within waitMs with the app in
