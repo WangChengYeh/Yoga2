@@ -249,7 +249,7 @@
   "joints": {
    "neck_1_joint": [
     0.5,
-    0.4156,
+    0.4157,
     1
    ],
    "head_joint": [
@@ -259,12 +259,12 @@
    ],
    "left_shoulder_1_joint": [
     0.6061,
-    0.4421,
+    0.4422,
     1
    ],
    "right_shoulder_1_joint": [
     0.3939,
-    0.4421,
+    0.4422,
     1
    ],
    "left_forearm_joint": [
@@ -320,11 +320,11 @@
   },
   "box": [
    0.1816,
-   0.0508,
+   0.0469,
    0.8184,
    0.9512
   ],
-  "bytes": 100104,
-  "glb": "8b92fd7c4e10edd440e56a5b28ec7963bcaa19db6a0161401393a529de5d4664"
+  "bytes": 99536,
+  "glb": "1107318e924ecceae7815d95ecaada99790f6c12941a35e645e6bcd6aa0075e6"
  }
 }
