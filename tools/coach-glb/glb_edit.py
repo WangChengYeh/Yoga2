@@ -1038,7 +1038,8 @@ def jaw_surfaces(g):
     mesh = g.j['meshes'][0]
     names = mesh.get('extras', {}).get('targetNames', [])
     surfaces = [head, body]
-    if names == ['mouthOpen', 'mouthClosed']:
+    from luna_mouth import MOUTH_LAYOUTS
+    if names in MOUTH_LAYOUTS:
         from weld_seam import read
         for p in mesh['primitives']:
             # Lashes and hair can share Head's material, but never open with the jaw.
