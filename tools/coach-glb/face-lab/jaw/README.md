@@ -4,11 +4,22 @@
 
 ![四種表情對照](C9-J3b.png)
 
-## 播放順序
+## 正式版播放順序（#2980）
 
-1. 用 Three.js 載入public/models/luna-v2.glb。沿用 mouth.js 的 setSpeech 寫入 mouthOpen、mouthClosed。一般說話峰值 0.45，重音 0.60。啊直接沿用 mouthOpen。
-2. 每幀先清除前一幀的附加表情，再給 viseme_ee、viseme_oh、viseme_ou 或 mouthSmile 權重。試接建議咿與微笑先用 0–0.6，喔與嗚單獨用 0–1，避免多個母音同時打滿。尚未驗證任意混合。沒有眨眼通道。
-3. 渲染前呼叫 [drawInCorners(coach)](inset.mjs)。這會更新 mouthNarrow，閉嘴回到零，喔與嗚會減少額外內收。只有 GLB 不會自動驅動嘴形。微笑圖使用原始露齒表情加內收，沒有另外疊加 mouthSmile。
+#2996 上線的 J3b（SHA-256 前綴 `49339a924f25`）與 v0.21.9 網頁實際下載的模型相同。與 C9 相比，21 個網格的 `mouthOpen`、`mouthClosed` 共 42 組 POSITION 位移逐值相同。
+
+1. 透過 [createSingingMouth](../../../../src/coach/watch/sing-mouth.js) 驅動。啊沿用 `mouthOpen`，一般 0.45、重音上限 0.60。`mouthClosed` 靜止為 1，其餘通道歸零。
+2. 每幀只啟用一個母音。咿 `viseme_ee` 上限 0.55，喔 `viseme_oh`、嗚 `viseme_ou` 各 0.85。非母音時可用 `mouthSmile`，上限 0.48。
+3. 引擎在最後呼叫 [keepLipLoop](../../../../src/coach/watch/mouth.js) 自動調整 `mouthNarrow`（上限 0.96）與閉合量。請勿再疊加試作版 inset.mjs。結束時呼叫 reset()。
+
+J3b 沒有選配的 eyeBlinkLeft、eyeBlinkRight。圓唇、重音與嘴角的後續調整由 #3001 追蹤。單通道幾何抽測到 1，不代表播放時可同時將所有通道設為 1。
+
+在專案根目錄重跑，前者含 300 幀播放與重置，後者抽測 23 組幾何。v0.21.9 實測 18 項測試通過，23 組未發現翻面或超限唇片。
+
+```sh
+node --test tools/coach-glb/face-lab/jaw/runtime.test.mjs tests/mouth.test.js tests/lip-loop.test.js tests/sing-mouth.test.js
+PYTHONPATH=tools/coach-glb python3 tools/coach-glb/face-lab/jaw/check.py public/models/luna-v2.glb
+```
 
 ## 比對方式
 

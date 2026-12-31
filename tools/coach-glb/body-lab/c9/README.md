@@ -1,6 +1,30 @@
 # C9 左腿彎曲實驗 · #2949
 
-此處只提供可重建的候選模型、測試和比對圖。正式版仍以 public/models/luna-v2.glb 為準。
+C9 由 #2981 合併。以下用 v0.21.9 的正式 J3b（`49339a924f25`）和 App 動作程式複測，未使用 C5S 特例。
+
+| 項目 | 正式版實測 | 驗收 |
+|---|---|---|
+| 下犬式 18 秒膝後，左／右 | 0.848／0.848 | > 0.80 |
+| 嬰兒式 28 秒膝後，左／右 | 0.895／0.930 | > 0.80，另驗接觸與穿透 |
+| 深蹲 10 秒膝後，左／右 | 0.816／0.824 | > 0.80 |
+| 戰士二式 15 秒右膝前 | 0.923 | > 0.90 |
+| 樹式／嬰兒式褲口相對站姿最大增量 | 1.377／1.396 mm | ≤ 1.5 mm |
+| 眼鏡蛇式 25.5 秒左手／右手／頭離墊 | 0.34／0.63／1.30 cm | < 1.5 cm |
+| 眼鏡蛇式 32 秒豎脊肌排名 | 第 3 | 前 3 |
+| 髖部最大轉角 | 17.7° | ≤ 20° |
+| 大腿根內側凸出，右／左 | 11.4／10.5 mm | ≤ 12 mm |
+
+[膝後量法](../../../../tests/helpers/knee-back.js) 在大腿與小腿夾角低於 40° 時以站姿厚度和可用接觸空間的較小值為分母，要求間距 ≤ 3 mm 且交叉數為零。不可將嬰兒式數值和原先以站姿厚度為分母的 0.17 直接相比。三角式用 [App 的 TRIANGLE](../../../../src/coach/lesson/luna-bend.js) 0.06。
+
+在 Body 網格依模型座標 y = 220 mm 水平切三角面，取各腿交線最外與最內的 x 差。C5S 左／右 91.36／91.37 mm，C9 與 J3b 均為 74.19／74.20 mm。此為固定高度截面寬度，與照片投影或圍度分開記錄。
+
+在根目錄重跑。12 個檔案合計 61 項通過，bent-body 八項達標、兩項僅列數據。
+
+```sh
+node --test tests/{rig-legs,hip-crease,hip-corner,knee-contact,skin-ease,luna-bend,body-through,pose-knowledge,floor-contacts,floor-skin,body-simulator,rig-2}.test.js
+node scripts/bent-body.mjs public/models/luna-v2.glb
+node scripts/glb-ok.mjs public/models/luna-v2.glb
+```
 
 ![膝蓋放大](zoom.png)
 ![同斜度疊圖與 116 個截面](left.png)
