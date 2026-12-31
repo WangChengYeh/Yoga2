@@ -42,6 +42,13 @@ export const LEVELS = Object.freeze([
     "show": "house"
   },
   {
+    "id": "nightclub",
+    "name": "夜總會",
+    "api": 1,
+    "venue": "nightclub",
+    "show": "nightclub"
+  },
+  {
     "id": "ocean",
     "name": "海洋生物館",
     "seafront": true,
@@ -95,32 +102,34 @@ export const LEVELS = Object.freeze([
   }
 ].map(level => Object.freeze(level)));
 export const VENUES = Object.freeze({
-  "arena": () => import('../venues/arena.js?v=0.20.140'),
-  "company": () => import('../venues/company.js?v=0.20.140'),
-  "cosplay": () => import('../venues/cosplay.js?v=0.20.140'),
-  "gym": () => import('../venues/gym.js?v=0.20.140'),
-  "house": () => import('../venues/house.js?v=0.20.140'),
-  "ocean": () => import('../venues/ocean.js?v=0.20.140'),
-  "pets": () => import('../venues/pets.js?v=0.20.140'),
-  "philosophy": () => import('../venues/philosophy.js?v=0.20.140'),
-  "ring": () => import('../venues/ring.js?v=0.20.140'),
-  "robots": () => import('../venues/robots.js?v=0.20.140'),
-  "shore": () => import('../venues/shore.js?v=0.20.140'),
-  "street": () => import('../venues/street.js?v=0.20.140'),
-  "tower": () => import('../venues/tower.js?v=0.20.140'),
+  "arena": () => import('../venues/arena.js?v=0.21.2'),
+  "company": () => import('../venues/company.js?v=0.21.2'),
+  "cosplay": () => import('../venues/cosplay.js?v=0.21.2'),
+  "gym": () => import('../venues/gym.js?v=0.21.2'),
+  "house": () => import('../venues/house.js?v=0.21.2'),
+  "nightclub": () => import('../venues/nightclub.js?v=0.21.2'),
+  "ocean": () => import('../venues/ocean.js?v=0.21.2'),
+  "pets": () => import('../venues/pets.js?v=0.21.2'),
+  "philosophy": () => import('../venues/philosophy.js?v=0.21.2'),
+  "ring": () => import('../venues/ring.js?v=0.21.2'),
+  "robots": () => import('../venues/robots.js?v=0.21.2'),
+  "shore": () => import('../venues/shore.js?v=0.21.2'),
+  "street": () => import('../venues/street.js?v=0.21.2'),
+  "tower": () => import('../venues/tower.js?v=0.21.2'),
 });
 export const SHOWS = Object.freeze({
-  "athlete": () => import('../shows/athlete.js?v=0.20.140'),
-  "beach": () => import('../shows/beach.js?v=0.20.140'),
-  "fighter": () => import('../shows/fighter.js?v=0.20.140'),
-  "house": () => import('../shows/house.js?v=0.20.140'),
-  "ocean": () => import('../shows/ocean.js?v=0.20.140'),
-  "philosophy": () => import('../shows/philosophy.js?v=0.20.140'),
-  "robots": () => import('../shows/robots.js?v=0.20.140'),
-  "tower": () => import('../shows/tower.js?v=0.20.140'),
-  "workout": () => import('../shows/workout.js?v=0.20.140'),
-  "wrestle": () => import('../shows/wrestle.js?v=0.20.140'),
-  "yoga": () => import('../shows/yoga.js?v=0.20.140'),
+  "athlete": () => import('../shows/athlete.js?v=0.21.2'),
+  "beach": () => import('../shows/beach.js?v=0.21.2'),
+  "fighter": () => import('../shows/fighter.js?v=0.21.2'),
+  "house": () => import('../shows/house.js?v=0.21.2'),
+  "nightclub": () => import('../shows/nightclub.js?v=0.21.2'),
+  "ocean": () => import('../shows/ocean.js?v=0.21.2'),
+  "philosophy": () => import('../shows/philosophy.js?v=0.21.2'),
+  "robots": () => import('../shows/robots.js?v=0.21.2'),
+  "tower": () => import('../shows/tower.js?v=0.21.2'),
+  "workout": () => import('../shows/workout.js?v=0.21.2'),
+  "wrestle": () => import('../shows/wrestle.js?v=0.21.2'),
+  "yoga": () => import('../shows/yoga.js?v=0.21.2'),
 });
 // Those with files of their own (public/shows/<id>/manifest.json); the others are drawn by code and ask for nothing.
-export const WITH_FILES = Object.freeze(["arena","athlete","beach","fighter","gym","house","ocean","philosophy","ring","robots","shore","street","tower","workout","wrestle","yoga"]);
+export const WITH_FILES = Object.freeze(["arena","athlete","beach","fighter","gym","house","nightclub","ocean","philosophy","ring","robots","shore","street","tower","workout","wrestle","yoga"]);

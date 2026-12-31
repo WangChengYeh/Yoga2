@@ -3,9 +3,9 @@
 // end or error, and Audio.play() rejects with NotAllowedError). On the first tap, key or click anywhere:
 // one empty utterance (after it, the coach's voice speaks at any time) and one silent play of the one
 // music player the shows reuse (an element once played in a tap may play later with a new src).
-import { createFloor } from './floor.js?v=0.20.140';
-import { net } from '../net/index.js?v=0.20.140';
-import { onDocument } from '../touch/index.js?v=0.20.140';
+import { createFloor } from './floor.js?v=0.21.2';
+import { net } from '../net/index.js?v=0.21.2';
+import { onDocument } from '../touch/index.js?v=0.21.2';
 const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
 // Only the events that give the page a user activation on iPhone: touchend, click, keydown. pointerdown
 // comes at the start of a touch, before the activation: unlocking there did nothing and used up the try.
@@ -130,6 +130,8 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
     prepare(src) { if (!ctx || ctx.state === 'closed' || typeof w?.fetch !== 'function') return Promise.resolve(null); soonUntil = clockNow() + SOON; revive(); return Promise.all([decode(src).catch(() => null), ran && running(READY)]).then(([buffer]) => buffer); },
     // The show ended: nothing waits for a tap any more.
     stop() { soonUntil = 0; blocked = null; inUse = false; plays++; waiting.clear(); },
+    /** She has left the level: its decoded music goes too (a song of the 夜總會 is about 30 MB decoded, and two were kept for good). */
+    forget() { decoded.clear(); },
     // The last soundtrack: { name, via, state, time } (checks, the debug bundle).
     get last() { return last; },
     // running: the shows' music plays with no tap (Web Audio); otherwise the music player, which a phone may refuse.
@@ -148,7 +150,7 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
     // The person has tapped, clicked or pressed a key since the page loaded (navigator.userActivation where the browser has it).
     get tapped() { const a = w?.navigator?.userActivation; return a ? Boolean(a.hasBeenActive) : tapped; },
   };
-  // Decoded soundtracks, the last two (a show's music is about 10 MB decoded): prepare() fills it ahead, so the music
+  // Decoded soundtracks, the last two (a show's music is about 10 MB decoded), until she leaves the level (forget): prepare() fills it ahead, so the music
   // can start from 0 the moment the show does.
   function decode(src) {
     if (!decoded.has(src)) {
@@ -183,7 +185,7 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
       get currentTime() { return node ? ctx.currentTime - began : offset; },
       set currentTime(t) { const was = Boolean(node); halt(); offset = Number(t) || 0; if (was) start(); },
       set muted(on) { gain.gain.value = on ? 0 : 1; },
-      removeAttribute() { ended = true; renewed.delete(over); following.delete(follow); waiting.delete(later); halt(); try { gain.disconnect(); } catch {} gains.delete(gain); },
+      removeAttribute() { ended = true; buffer = null; /* `last` still knows this one */ renewed.delete(over); following.delete(follow); waiting.delete(later); halt(); try { gain.disconnect(); } catch {} gains.delete(gain); },
       load() {},
     };
     const fetchIt = tries => decode(src)

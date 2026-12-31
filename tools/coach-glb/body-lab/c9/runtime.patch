@@ -1,0 +1,57 @@
+diff --git a/src/coach/lesson/luna-bend.js b/src/coach/lesson/luna-bend.js
+index 5f23054c0..f2d76c990 100644
+--- a/src/coach/lesson/luna-bend.js
++++ b/src/coach/lesson/luna-bend.js
+@@ -27,5 +27,5 @@ function bodyOf(model) {
+   let body = null; model.traverse((o) => { if (!body && o.isSkinnedMesh && [o.material].flat()[0]?.name === 'Body') body = o; });
+   const p = body?.geometry.attributes.position; if (!p || p.count !== POINTS || p.itemSize !== 3 || p.isInterleavedBufferAttribute || !(p.array instanceof Float32Array)) return null;
+-  return body.geometry.userData.lunaBend || print(p) === PRINT ? body : null;
++  return body.geometry.userData.lunaBend || [PRINT, "f97d2f33"].includes(print(p)) ? body : null;
+ }
+
+@@ -39,5 +39,8 @@ function measured(geometry) {
+   const less = (a, b) => a.map((v, i) => v - b[i]), stands = { position: less(own(position.at, P), position.to), normal: less(own(normal.at, N), normal.to) };
+   const every = (lists) => Uint16Array.from(new Set(lists.flatMap((l) => [...l]))).sort(), at = every([position.at, bent.at, ...Object.values(contact).flat().map((c) => c.at), ...tree.map((t) => t.at)]), turned = every([normal.at, bent.at]);
+-  const base = { position: { at, to: own(at, p) }, normal: { at: turned, to: own(turned, n) } };
++  // C8 corrections are offsets from the unmodified C7 standing shape.
++  const c8 = geometry.userData.lunaC8 || [];
++  const extra = c8.map(row => row[0]);
++  const base = { position: { at: every([at,extra]), to: own(every([at,extra]), p) }, normal: { at: every([turned,extra]), to: own(every([turned,extra]), n) } };
+   const size = bent.at.length, seat = new Float32Array(size), cap = new Float32Array(size), open = new Float32Array(size), side = new Uint8Array(size), move = new Float32Array(size * 6);
+   for (let k = 0; k < size; k++) {
+@@ -48,5 +51,5 @@ function measured(geometry) {
+     side[k] = x < 0 ? 1 : 0; for (let c = 0; c < 3; c++) { move[k * 6 + c] = (bent.to[k * 6 + c] - p[i + c]) * (c ? 1 : width); move[k * 6 + 3 + c] = bent.to[k * 6 + 3 + c] - n[i + c]; }
+   }
+-  return geometry.userData.lunaBend = { base, stands, seat, cap, open, side, move };
++  return geometry.userData.lunaBend = { c7: print(geometry.attributes.position) === 'f97d2f33', base, stands, seat, cap, open, side, move };
+ }
+
+@@ -73,7 +76,8 @@ export function bendSkin(model, lesson = '', bare = false) {
+     lift = Math.max(lift, l.way.angleTo(down) * DEG); l.bend = l.way.angleTo(l.low) * DEG; l.cap = smooth((l.bend - 25) / 34) * (1 - smooth((l.bend - 89) / 19));
+   }
+-  const sits = smooth((lift - 20) / 62), wide = smooth((legs[0].way.angleTo(legs[1].way) * DEG - 45) / 16), stood = (1 - wide) * (1 - smooth((Math.max(legs[0].bend, legs[1].bend, lift) - 16) / 32));
++  const c7 = measured(body.geometry).c7; const sits = smooth((lift - 20) / 62), wide = smooth((legs[0].way.angleTo(legs[1].way) * DEG - 45) / 16), stood = (1 - wide) * (1 - smooth((Math.max(legs[0].bend, legs[1].bend, lift) - (c7 ? 33 : 16)) / (c7 ? 27 : 32)));
+   const id = SQUAT.has(lesson) ? 'y1-squat' : lesson, meets = legs.map((l) => (contact[id] ? smooth((l.bend - MEETS[id] + BEFORE) / BEFORE) : 0)), folds = legs.map((l) => (id === 'y1-tree' && l.bend > TREE_FROM ? l.bend : 0));
+-  const now = [sits, wide, stood, legs[0].cap, legs[1].cap, contact[id] ? id : '', ...meets, ...folds].join(), same = now === parts.last; if (same && !bare) return; parts.last = now;
++  const gain = legs.map(l => smooth((l.bend - 15) / 7) * (1 - smooth((l.bend - 25) / 20)));
++  const now = [...gain, sits, wide, stood, legs[0].cap, legs[1].cap, contact[id] ? id : '', ...meets, ...folds].join(), same = now === parts.last; if (same && !bare) return; parts.last = now;
+   const P = body.geometry.attributes.position, N = body.geometry.attributes.normal, p = P.array, n = N.array;
+   put(p, base.position.at, base.position.to); put(n, base.normal.at, base.normal.to);
+@@ -87,4 +91,17 @@ export function bendSkin(model, lesson = '', bare = false) {
+   });
+   add(p, position.at, stands.position, stood); add(n, normal.at, stands.normal, stood);
++  if (body.geometry.userData.lunaC8) {
++    for (const row of body.geometry.userData.lunaC8) {
++      const weight = gain[row[1]];
++      if (!weight) continue;
++      const i = row[0] * 3;
++      for (let a=0; a<3; a++) {
++        p[i+a] += row[a+2]*weight;
++        n[i+a] += row[a+5]*weight;
++      }
++      const len = Math.hypot(n[i],n[i+1],n[i+2]) || 1;
++      for (let a=0; a<3; a++) n[i+a] /= len;
++    }
++  }
+   if (!same) P.needsUpdate = N.needsUpdate = true; // she holds still: nothing goes to the graphics card
+ }

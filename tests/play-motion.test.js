@@ -39,9 +39,11 @@ test('issue 227: a dance is one pose after another from the choreography, and sh
   let turned = 0, high = 0; for (let t = 0; t < 9.6; t += 1 / 30) { const m = coach.update(1 / 30); if (coach.state.doing === 'dance') assert.ok(m.dance.arms.left.length && m.dance.feet.left); high = Math.max(high, coach.state.y); if (Math.abs(Math.cos(coach.state.heading - Math.PI / 2) + 1) < .2) turned++; }
   assert.ok(high > .1 && turned > 0, 'hops, and turns all the way round'); close(coach.state.heading, Math.PI / 2); close(coach.state.x, 0); assert.equal(coach.state.y, 0); assert.equal(coach.state.busy, false);
 });
-test('issue 227: the six dances by the words they always had', () => {
-  for (const [words, style] of [['跳舞', 'happy'], ['揮手的舞', 'arms'], ['轉圈的舞', 'spin'], ['三振', 'strikeout'], ['安打舞', 'hit'], ['全壘打了', 'homerun']]) assert.deepEqual(parseMovement(words).map(s => s.arguments.style), [style], words);
+test('issue 227: the dances by the words they always had', () => {
+  for (const [words, style] of [['跳舞', 'happy'], ['揮手的舞', 'arms'], ['轉圈的舞', 'spin'], ['三振', 'strikeout'], ['安打舞', 'hit'], ['全壘打了', 'homerun'], ['天后勁舞', 'diva'], ['甜心舞', 'sweet'], ['韓系花漾舞', 'kpop'], ['酷帥街舞', 'hiphop'], ['復古放克舞', 'waack'], ['拉丁天后舞', 'latin']]) assert.deepEqual(parseMovement(words).map(s => s.arguments.style), [style], words);
   assert.equal(parseMovement('不要三振'), null);
+  assert.equal(parseMovement('不要甜心舞'), null);
+  assert.equal(parseMovement('不要拉丁舞'), null);
 });
 test('issue 227: told to stop in the middle of a dance: out of it in a third of a second, not in one frame; the feet come down with it', () => {
   const coach = createPlayCoach(); coach.run([checkTool('dance', { style: 'arms', seconds: 10 })]); run(coach, 3); coach.run([checkTool('stop', {})]);

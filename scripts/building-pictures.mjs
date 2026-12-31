@@ -24,7 +24,7 @@ if (!level) { console.error(`No level shows ${id}`); process.exit(1); }
 const show = level.show ? (await SHOWS[level.show]()).default : {}, // show: null: straight to the lesson
    out = resolve('test-results/building', id); await rm(out, { recursive: true, force: true }); await mkdir(out, { recursive: true });
 const parts = show.story?.parts || [], keys = show.story?.keys || [];
-const times = !level.show || show.interactive ? [] : asked.length ? asked : [...new Set([...(parts.length ? parts.map((p, i) => +(((parts[i + 1]?.from ?? 30) - p.from) * .45 + p.from).toFixed(1)) : [2, 7, 12, 17, 22, 27]), ...keys.flatMap((k, i) => k.jump ? [+((keys[i - 1].t + k.t) / 2).toFixed(2)] : []).slice(0, 2)])].sort((a, b) => a - b);
+const times = !level.show || show.play ? [] : asked.length ? asked : show.previewTimes?.length ? [...show.previewTimes] : show.interactive ? [] : [...new Set([...(parts.length ? parts.map((p, i) => +(((parts[i + 1]?.from ?? 30) - p.from) * .45 + p.from).toFixed(1)) : [2, 7, 12, 17, 22, 27]), ...keys.flatMap((k, i) => k.jump ? [+((keys[i - 1].t + k.t) / 2).toFixed(2)] : []).slice(0, 2)])].sort((a, b) => a - b);
 let sheet = '';
 const BUILDING = `<!doctype html><meta charset="utf-8"><body style="margin:0"><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script><script type="module">
 import * as THREE from 'three'; import { buildingFor } from '/src/flow/level-buildings.js';

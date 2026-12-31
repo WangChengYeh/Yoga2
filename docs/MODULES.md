@@ -308,7 +308,7 @@ App 用中文寫。選 English 時，字在**離開 App 的地方**才換成英�
 
 | 檔案 | 做什麼 |
 |---|---|
-| `story.js`、`play.js`、`play-rules.js`、`teller.js`、`perform.js` | 寫成清單的表演、互動的表演、它的規則、故事一句一句出字、照清單動身體 |
+| `story.js`、`play.js`、`play-rules.js`、`teller.js`、`perform.js`、`dance-party.js` | 寫成清單的表演、互動的表演、它的規則、故事一句一句出字、照清單動身體、即時 DJ 舞會（`show.live` 接 `choreo.js` 與串流 24 秒 `cheer.js`） |
 | `poses.js`、`hands.js`、`bones.js`、`head-up.js`、`twin.js` | 現成姿勢、手指和抓東西（兩手捧圓的東西也在這裡：`holder().both`，故事裡用 `grip`）、骨頭的名字、抬頭看前面、第二位演員 |
 | `place.js`、`place-looks.js`（天空、水面、紋路、水花、圓角、彎管：介面 1.9）、`gym-spots.js`、`tower-spots.js`、`ocean-spots.js`、`shapes.js`（圓的形狀拼動物）、`kitten.js`、`sea-life.js`（海洋動物）、`name.js` | 用簡單形狀蓋場地、東西的位置、小貓、教練的名字 |
 | `noise.js` | 天空、海、水的雜訊（GLSL），全部 shader 共用一份；用整數算，手機的 GPU 才不會在格子邊斷開（#2125） |
@@ -324,7 +324,7 @@ App 用中文寫。選 English 時，字在**離開 App 的地方**才換成英�
 |---|---|
 | `flow/level-game.js` | 互動表演（`show-kit/play.js`，例如 gkmike 的破屋翻修，現在在建築公司）：現在第幾題、演完接什麼、中間上課再回來、看過的結局。規則在 `show-kit/play-rules.js`，畫面是 `devices/bars` 的 `choices`。 |
 | `flow/live-game.js` | 即時遊戲（例如 gkmike 的數字門大作戰、IC設計龍頭，現在在建築公司）：show 給 `show.live.create({ lesson, seed, tour })` 回傳控制器（`view/choose/drag/key/hurry/backFromLesson`），show 自己的 `frame()` 推進模擬；這裡管手指（`devices/touch` 的 `onLiveInput`）、中間上課再回來、面板重畫、Tour 結束後往下走。面板形狀和 `level-game.js` 的 view 相同。 |
-| `flow/level-room.js` | 進關卡前先騰出位子：鏡頭停在門前時放掉看不見的小鎮，場地才開始蓋；進去後放掉整個小鎮（鐵塔除外）；離開時放掉玻璃的那張圖。規則和數字在 [MEMORY.md](MEMORY.md)。 |
+| `flow/level-room.js` | 進關卡前先騰出位子：鏡頭停在門前時放掉看不見的小鎮，場地才開始蓋；進去後放掉整個小鎮（鐵塔除外）；離開時放掉玻璃的那張圖和這一關的音樂。規則和數字在 [MEMORY.md](MEMORY.md)。 |
 | `flow/memory-phases.js`、`memory-trace.js`、`memory-check.js` | 每一段的顯示記憶體：換一步就記一行誰佔多少；3D 被系統收走的那一刻留下全部數字（[DEBUGGING.md](DEBUGGING.md)「3D 被收走時」）；完整測試檢查出來有沒有放乾淨（[BUILD-TEST.md](BUILD-TEST.md)「記憶體有沒有放掉」）。 |
 | `flow/tour.js` | 選單的 Tour：一關一關走過去；Full Class：一堂接一堂。人叫她去別的地方就結束（`play-levels.js` 的 `sent()`；小鎮裡的地面、貓、計程車由 `play-mode.js` 的 `setSent` 告訴它）。等的時間只算有在走的（`pace()`、`lasts()`）。 |
 | `flow/play-levels.js`、`play-levels-state.js` | 關卡流程：地圖 → 進場 → 表演 → 上墊 → 上課 → 結果。只決定順序和每一步要叫誰；規則是純函式。 |
@@ -335,6 +335,9 @@ App 用中文寫。選 English 時，字在**離開 App 的地方**才換成英�
 | `devices/code/signed.js` | 玩家的房子是誰做的（issue 2080）：打包時簽章（`scripts/building-pack.mjs`、`building-key.mjs`，私鑰只在打包的 Mac 上），網頁內建公鑰，從主機拿到的和裝置上存著的都先驗；沒簽、簽錯、被改過、是另一棟的，都不載入並說明原因 |
 | `devices/platform/sound-session.js` | 和別的 App 一起出聲（[REMOTE.md](REMOTE.md)）：頁面的音樂用可以混音的那一種；App 說別的 App 在通話時（`app-call`），麥克風就讓出去，結束再恢復。原生的那一半：iPhone 是 `ios/Yoga2/SoundSession.swift`，只有它設定手機的聲音。 |
 | `devices/platform/heat.js` | 手機多熱（issue 2262）：App 問系統，把級別（normal、fair、serious、critical）交給頁面；網頁讀不到，就是不知道。`devices/gpu/budget.js` 在 serious 馬上把 3D 和動作分析降到一半以下、critical 降到四分之一，不等變慢；涼了一級一級回來。critical 時教練說一次。使用者關掉自動調整時不動。原生：`mac/Yoga2/HeatBridge.swift`（iPhone、Mac）、`HeatBridge.java`（Android） |
+| `coach/lesson/skin-ease.js` | 髖往旁邊打開時的皮膚：一般蒙皮會在胯下旁邊鼓一包、在髖外側凹進去。載入時把每邊的髖彎到幾個角度，把那一圈撫平，存成 morph target；動作時 `rig.js` 的 `setEase()` 照大腿的方向混合。只做衣服和皮膚是同一張網的 Luna（#2949、[REAL_BODY.md](REAL_BODY.md)） |
+| `coach/lesson/luna-bend.js` | Luna 彎腿時的形狀（#2949）：模型本身是站直的形狀，腿一彎或打開，臀部、膝蓋、大腿內側就照角度換成 ChatGPT 做的形狀；樹式、深蹲、嬰兒式皮膚碰皮膚的地方，和前彎、三角式、眼鏡蛇式的手臂，再多修一點。`rig.js` 每擺一個姿勢就套一次，表演和分身也有；靠指紋認出這個 Luna，別的教練不動。直接改那幾千個點，不用 morph target（樹式就要 22 個，手機記憶體不夠，#2940） |
+| `coach/lesson/luna-bend-data.js` | 上面那些形狀的數字，由 `scripts/luna-bend.mjs` 從 `tools/coach-glb/body-lab/c5` 產生，不要手改 |
 | `coach/lesson/hop.js` | 上課中跳到別的時間（「下一個」「再一次」、點清單裡的動作），她的身體怎麼過去：站著的動作用 `coach/show/arrive.js` 在 0.8 秒內轉過去；從墊子上起來或下去，用 `flow/dissolve.js` 讓前一個畫面淡出。拖時間軸、選單開著、換了教練時不做。 |
 | `coach/show/arrive.js` | 表演接到上課，她的身體（issue 2253）：表演最後的每個關節記下來，0.8 秒內轉到上課的姿勢，和鏡頭一起動，腳一直在地上。`app.js` 每一格先拿掉、擺好上課的姿勢、再疊上去；要求減少動態效果的人直接切 |
 | `devices/net/player.js` | 玩家字串和這台裝置的金鑰。字串給人看，只能列；改東西（重做、移除、認領、綁定碼）要金鑰，金鑰只有 `devices/net/host.js` 送給主機，不顯示、不進回報（issue 2088）。字串（issue 1084）：這台裝置一個 16 位十六進位的字串，做一次就記住。字串也可以是名字（例如 `gkmike`，人說「gkmike 就是string」）：只有 Claude 打包別人的房子時在主機的 `owner.json` 寫上，裝置不能用名字送出或認領；查的時候兩種一樣（`player.js` 的 `stringOf`，房子和造型都用它）。換手機或多一支手機用「綁定碼」（人：「做「綁定碼」功能」）：舊的那支在我的街區按「綁定新手機」，主機給一個 6 位數、10 分鐘內有效、只能用一次的碼（`buildings.py` `pair_code`，只放在記憶體）；新的那支按「輸入綁定碼」，就改用同一個字串（`player.js` `usePlayer`），那個字串的房子也搬進來，然後重新開始。碼錯太多次（每個位址一小時 8 次）就擋下。裝置的字串也可以取一個名字（人說「My string is cywang」）：主機 Drive 上的 `buildings/names.json`（名字 → 一串或好幾串 16 位字串，Claude 手動寫），用名字或原字串查到的一樣，公開清單和「我的字串」顯示名字。每一棟在街區裡有自己固定的一塊地（人：「新房子就是選一個空地蓋」，選「自動挑空地，已蓋好的不動」）：`my-buildings.js` 給新的一棟第一塊空地，移走一棟就留下空地，沒蓋成的不占地；`level-layout.js` `lotsOf` 是地的固定順序，`gateSpots` 依 `{ lot }` 放。在別人的清單上按一棟（issue 1104「改成：第一次加進來，第二次才走過去」）：第一次加進來，人留在原地；下載好之後再按同一棟，才走過去。新的一棟下載好就直接加進小鎮（`my-buildings.js` `bring` → `town-registry.js` `addOwn` → `play-levels.js` `grown()` 重排關卡、重畫地圖），不重新開始；只有已經在小鎮裡的那一棟換新版本，才等空檔重新開始。打包時 `owner.json` 也可以寫 `core`：這一棟是小鎮裡哪一關的複本（gkmike 的三棟，人說「這三棟先在core 內」）；還在小鎮裡時，清單上按它是走過去，不另加一棟。`host.js` 送主機的每個請求都帶 `X-Player-Id`，主機靠它知道房子、教練是誰的；給朋友後，朋友能列出來挑。只能列，不能刪或改。 |

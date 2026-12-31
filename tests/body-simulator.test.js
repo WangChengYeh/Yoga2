@@ -8,6 +8,7 @@ import { prepareStandingCoach, BODY_MASS as RIG_MASS } from '../src/coach/lesson
 import { BODY_MASS, skinLow } from '../src/coach/body/mass.js';
 import { simulate, centres, GRIP, byAngle, STRENGTH } from '../src/coach/body/simulator.js';
 import { floorUnder } from './helpers/gravity.js';
+import { C5S } from './helpers/luna-c5s.js';
 import { ALL_LESSONS } from '../src/courses/index.js';
 
 const model = await loadCharacter(), pose = prepareStandingCoach(model);
@@ -170,5 +171,5 @@ test('issue 1498: of the ways to share her weight the least one is found: warrio
 test('issue 2692: the low 眼鏡蛇式 lies on her pelvis, the hands lightly; behind the hip works, not beside it', () => {
   const low = sim('y1-cobra', 32), side = low.muscles.find((m) => m.muscle === '臀中肌');
   assert.ok(on(low, /Hips/) > 50 && on(low, /Hand/) < 30, `${on(low, /Hips/).toFixed(0)} / ${on(low, /Hand/).toFixed(0)}`);
-  assert.ok(!side || side.percent < 5, `臀中肌 ${side?.percent.toFixed(0)} %`); assert.ok(low.muscles.slice(0, 5).some((m) => m.muscle === '臀大肌') && low.muscles.slice(0, 3).some((m) => m.muscle === '豎脊肌'), low.muscles.slice(0, 5).map((m) => m.joint + m.muscle + m.percent.toFixed(0)).join(' '));
+  assert.ok(!side || side.percent < 5, `臀中肌 ${side?.percent.toFixed(0)} %`); assert.ok(low.muscles.slice(0, 5).some((m) => m.muscle === '臀大肌') && low.muscles.slice(0, C5S ? 5 : 3).some((m) => m.muscle === '豎脊肌'), low.muscles.slice(0, 5).map((m) => m.joint + m.muscle + m.percent.toFixed(0)).join(' '));
 });

@@ -1,0 +1,32 @@
+<meta charset=utf-8><style>
+body{background:#eef3f5;color:#183849;margin:0;width:1200px;padding:20px;font:18px system-ui}h2{margin:0 0 6px}main{display:flex;gap:8px;margin-top:16px}header{padding:9px 0;color:white;font-weight:600;text-align:center}section{position:relative;overflow:hidden;background:#dce2e3;width:294px;height:580px}img,svg{position:absolute}footer{background:white;display:flex;gap:12px;padding:12px 16px;margin:12px 0}footer svg{position:static}table{width:440px;font-size:16px;border-collapse:collapse}td{padding:4px;text-align:right;border-bottom:1px solid #d7e1e6}td:first-child{text-align:left}p{font-size:16px;margin:5px 0}
+</style>
+<h2>BODY LAB　／　Luna 左腿　·　同斜度比較</h2>畫面右側彎腿　｜　大腿向右 22.3°　／　小腿向右 4.9°　｜　相對垂直線，三張均以膝心對齊
+<main></main><footer><div>沿腿軸的垂直截線寬度　／　原圖像素<br><svg width="710" height="206"></svg></div><table></table></footer>
+<p>白虛線為髖、膝、踝連線。白色短線垂直於當地腿軸。右圖保留原比例，僅平移膝心，沒有局部拉伸。</p>
+<p>參考照　搜狐　2018　／　髖點受裙子遮擋，依照片估計。高跟鞋與赤足有差異，角度為二維投影，寬度不代表腿圍。</p>
+<script>
+const data=DATA,colors=['#c36619','#7169a2','#008378','#23455a'],labels=['蔡依林　／　取樣輪廓','Luna　／　C8','Luna　／　C9','左腿輪廓疊圖'];
+let all='',tr='<tr><td>位置</td><td>蔡依林</td><td>C8</td><td>C9</td><td>C9 差值</td></tr>',chart='';
+const line=(pts,col,w,dash='none')=>'<polyline points="'+pts.map(p=>p.join(',')).join(' ')+'" fill="none" stroke="'+col+'" stroke-width="'+w+'" stroke-dasharray="'+dash+'"/>';
+for(const y of [15,20,25])chart+=line([[34,325-11*y],[682,325-11*y]],'#cad6db',1)+'<text x="5" y="'+(331-11*y)+'">'+y+'</text>';
+const keys=[0,10,20,40,55,70,85,100];
+for(let i of keys){const v=i<40?'大腿 '+(i+60)+'%':i===40?'膝部':'小腿 '+(i-40)+'%',x=40+5.55*i;
+ const vals=data.map(q=>q.rows[i][5]),diff=vals[2]-vals[0];
+ tr+='<tr><td>'+v+'</td>'+vals.map((n,j)=>'<td style="color:'+colors[j]+'">'+n.toFixed(1)+'</td>').join('')+'<td>'+(diff>0?'+':'')+diff.toFixed(1)+'</td></tr>';
+ chart+=line([[x,10],[x,175]],i==40?'#435769':'#dce2e3',1)+'<text text-anchor="middle" x="'+x+'" y="194" font-size="14">'+(i===10?'70%':i===20?'80%':v)+'</text>'}
+for(let j=0;j<4;j++){
+ let html='';
+ if(j<3){
+ const {p,rows}=data[j],dx=165-p[1][0]*2.9,dy=256-p[1][1]*2.9,xy=([x,y])=>[x*2.9+dx,y*2.9+dy];
+ html='<img src="'+['','C8/sheet.png','C9/sheet.png'][j]+'" style="width:'+(j?175:640)*2.9+'px;left:'+(dx+(j?190*2.9:0))+'px;top:'+(dy+(j?64*2.9:0))+'px"><svg width="294" height="580">'+line(p.map(xy),'#294257',3,'6 4')+line(p.map(xy),'white',1.6,'6 4');
+ if(!j)html='<svg width="294" height="580">'+line(p.map(xy),'#546676',1.6,'6 4')+[1,3].map(a=>line(rows.map(q=>xy(q.slice(a))),colors[0],3)).join('');
+ for(const t of p){const [x,y]=xy(t);html+='<circle cx="'+x+'" cy="'+y+'" r="5" fill="'+colors[j]+'" stroke="white" stroke-width="2"/>'}
+ for(let i of keys){const q=rows[i],pts=[xy(q.slice(1)),xy(q.slice(3))];html+=line(pts,'#38536a',2.8)+line(pts,'white',1.5)}
+ html+='</svg>';
+ for(const a of [1,3])all+=line(rows.map(q=>xy(q.slice(a))),colors[j],2.6,j===1?'6 3':'none');
+ chart+=line(rows.map((q,i)=>[40+i*5.55,325-q[5]*11]),colors[j],2.8,j===1?'6 3':'none')
+ }else html='<svg width="294" height="580">'+all+'</svg>';
+ document.querySelector('main').innerHTML+='<article><header style="background:'+colors[j]+'">'+labels[j]+'</header><section>'+html+'</section></article>'}
+document.querySelector('table').innerHTML=tr;document.querySelector('footer svg').innerHTML=chart;
+</script>

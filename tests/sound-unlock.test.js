@@ -161,6 +161,9 @@ test('the sound check, 2026-12-14: a soundtrack prepared ahead starts from 0 the
   await new Promise(r => setTimeout(r, 0));
   assert.ok(started.length > blip && started.at(-1) < .02, `from the start (${started.at(-1)} s)`);
   assert.equal(fetched.filter(f => /fighter/.test(f)).length, 1, 'fetched once');
+  // docs/MEMORY.md: played again in the level it is still there; once she has left (flow/level-room.js) it is not kept.
+  sound.stop(); await sound.prepare('./shows/fighter/audio.mp3'); assert.equal(fetched.filter(f => /fighter/.test(f)).length, 1, 'again in the same level');
+  sound.forget(); await sound.prepare('./shows/fighter/audio.mp3'); assert.equal(fetched.filter(f => /fighter/.test(f)).length, 2, 'let go with the level');
 });
 
 // 2026-12-16, trying a show that asks (its music goes round): the second tap put the silent sound on the player that was

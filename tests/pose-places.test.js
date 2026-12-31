@@ -50,7 +50,7 @@ test('issue 2544: one undo takes the whole of it back, single joints go on top; 
   const d = createPoseDraft({ placed }), m = { ...stand, ...arms(2.9, 0) }; d.add('a', 5, { part: 'right_arm', to: 'down' }); d.add('a', 5, { joint: 'right_elbow', toward: 'forward', degrees: 12 });
   const both = d.on(m, 'a', 5); assert.equal(both.adjust.length, 1); assert.equal(both.right.arm, .12); assert.equal(d.undo(), 1); assert.equal(d.on(m, 'a', 5).adjust, undefined); assert.equal(d.undo(), 1); assert.deepEqual(d.on(m, 'a', 5), m);
   for (const [part, to] of every) { const pack = structuredClone(EXAMPLE), id = pack.lessons[0].id, n = pack.lessons[0].steps.findIndex(s => s.state === 'HOLD'), now = put({ ...stand, ...arms(2.9, 0) }, [part, to]);
-    assert.ok(movePose(pack, id, n, [], writePose(now)) >= 1); const l = readPack(pack).lessons[0], kept = l.motion(l.checkAt[0]); same(at(now), at(kept), 1, `${part} ${to} kept`); }
+    assert.ok(movePose(pack, id, n, [], writePose(now)) >= 1); const l = readPack(pack).lessons[0], kept = l.motion(l.checkAt[0]); same(at(now), at(kept), .6, `${part} ${to} kept`); }
 });
 test('issue 2544: a leg comes up and goes down by degrees from one pose to the next', () => {
   const up = put(stand, ['left_leg', 'lift']), l = flowLesson({ id: 'x', name: 'x', english: '', description: 'x', tip: 'x', steps: [['MOVEMENT', 4, up, '抬', '抬'], ['HOLD', 3, up, '停', '停'], ['TRANSITION', 4, stand, '放', '放']] }); let was = null;

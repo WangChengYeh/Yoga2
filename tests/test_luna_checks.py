@@ -16,6 +16,8 @@ sys.path.insert(0, str(TOOLS))
 from weld_seam import Glb, read, write_dense, write_sparse
 from luna_willow.compact import save_compact
 from face_depth import SKIN, luna
+from luna_chin_2230.lip_cover import projected_depth
+from luna_mouth import parts, points
 
 
 class LunaChecks(unittest.TestCase):
@@ -54,10 +56,30 @@ class LunaChecks(unittest.TestCase):
         self.run_tool(COVER, self.save(), failure='FAIL: LipPatch protrudes')
 
     def test_submillimetre_step_at_the_lip_line(self):
-        delta = read(self.g, self.close)
-        delta[:, 2] += .0003
-        write_dense(self.g, self.close, delta)
-        self.run_tool(COVER, self.save(), failure='FAIL: LipPatch protrudes')
+        # A fixed translation includes the existing setback. Calibrate against
+        # the closed face so the damaged copy actually crosses the 0.3 mm limit.
+        skin = []
+        for name, part in parts(self.g):
+            if name not in ('Body', 'Head', 'LipPatch'):
+                continue
+            triangles = read(self.g, part['indices']).reshape(-1, 3)
+            depth = projected_depth(1000 * points(self.g, part), triangles)
+            if name == 'LipPatch':
+                patch = depth
+            else:
+                skin.append(depth)
+        on = np.isfinite(patch)
+        offset = np.max(patch[on] - np.maximum.reduce(skin)[on])
+        self.assertTrue(np.isfinite(offset))
+        original = read(self.g, self.close).copy()
+        for step in (.29, .31):
+            delta = original.copy()
+            delta[:, 2] += (step - offset) / 1000
+            write_dense(self.g, self.close, delta)
+            failure = 'FAIL: LipPatch protrudes' if step > .3 else None
+            output = self.run_tool(COVER, self.save(), failure=failure)
+            if failure:
+                self.assertRegex(output, r'\(0\.0, 1\.0\): [1-9]')
 
     def test_speech_only_protrusion(self):
         key = self.patch['targets'][0]['POSITION']

@@ -19,16 +19,17 @@ export function groinRest(model) {
       mesh.getVertexPosition(i, p).applyMatrix4(mesh.matrixWorld);
       const d = p.clone().sub(ax.hip), along = d.dot(ax.axis); if (along < .03 || along > .12) continue;
       const rad = d.addScaledVector(ax.axis, -along); if (rad.length() > .12 || rad.normalize().dot(inward) < .7) continue;
-      out[side].push({ i, r: radius(p, ax) });
+      out[side].push({ i, r: radius(p, ax) }); // metres
     }
   }
   return out;
 }
-export function groinDent(model, rest) {
+/** share: of its thickness at rest; mm: how far the skin there is from the thigh's axis. */
+export function groinDent(model, rest, how = 'share') {
   model.updateMatrixWorld(true);
   const mesh = body(model), p = new THREE.Vector3(), res = {};
   for (const side of ['Left', 'Right']) {
-    const ax = axisOf(mesh, side), share = rest[side].map(({ i, r }) => radius(mesh.getVertexPosition(i, p).applyMatrix4(mesh.matrixWorld), ax) / r).sort((a, b) => a - b);
+    const ax = axisOf(mesh, side), share = rest[side].map(({ i, r }) => radius(mesh.getVertexPosition(i, p).applyMatrix4(mesh.matrixWorld), ax) / (how === 'mm' ? .001 : r)).sort((a, b) => a - b);
     res[side] = share.length ? share[Math.min(4, share.length - 1)] : 1;
   }
   return res;

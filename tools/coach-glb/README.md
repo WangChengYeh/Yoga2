@@ -5,6 +5,7 @@ These are the tools that make it and look at it. What "OK" means for the result 
 
 | File | What it is |
 |---|---|
+| [Body Lab C5](body-lab/c5/README.md) | Candidate derived from #2958 for pose and silhouette review, outside the active model lineage. |
 | `glb_edit.py` | Changes a released avatar GLB: bust, eyes, clothes, wrists, face, belly, limbs, back, arms, elbows. Every option is one change; `public/models/luna-source.json` records the options the current coach was built with (`build`) and why each change was made (`modifications`). |
 | `render_views.mjs` | Draws any coach GLB from the front, 45 degrees and the side, as the app draws her and under a hard light from the side, and with her head down, up and turned. |
 | `fit_outlines.py` | Fits one smooth change of the chin and jaw to a 45-degree and a side picture at once; `glb_edit.py --shape-field` applies it. For a face more than about 1 mm off ([docs/COACH_FACE.md](../../docs/COACH_FACE.md)). `face-outlines-20.json` is the fit of 2026-12-16. |
@@ -57,7 +58,11 @@ App 裡的 Luna 是從上往下一步一步做出來的，最後一列就是現�
 | 歷史 | `luna_2924` | V6 下巴接縫與髮髻高度（候選檔 fb29930e） | #2924 | `4c93d371` | `1a2aed0e` |
 | 歷史 | `luna_v6_fringe_lashes` | 眉心瀏海離開皮膚、上睫毛變細並貼合眼瞼 | #2929 | `1a2aed0e` | `ea26e3fe` |
 | 歷史 | `luna_shoulder_2941` | 收順前肩與肩後，保留背中線 | #2941 | `ea26e3fe` | `c6d6ec2e` |
-| **現在** | `luna_legs_2945` | 腳跟、腳踝、小腿、膝蓋 | #2945 | `c6d6ec2e` | `2e3760e7` |
+| 歷史 | `luna_legs_2945` | 腳跟、腳踝、小腿、膝蓋 | #2945 | `c6d6ec2e` | `2e3760e7` |
+| 歷史 | `luna_hip_2949` | 髖、膝內側、腳踝與腳趾、褲腰 | #2949 | `2e3760e7` | `7a0f5397` |
+| 歷史 | `luna_face_2949` | 鼻側、臉頰、眼下、鼻根、上下唇周圍和下巴 | #2949 | `7a0f5397` | `37b327db` |
+| 歷史 | `luna_body_2952` | 肩寬與胸圍 | #2952 | `37b327db` | `ee0df645` |
+| **現在** | `body-lab/c5` | 站姿的臀腿側面（C5S）；彎腿的形狀由 App 套上（`scripts/luna-bend.mjs`） | #2949 | `ee0df645` | `16155caa` |
 
 指紋是 SHA-256 的前 8 碼，全部的在 `public/models/luna-source.json`。`speaking_2223` 是阿中和阿橘的，不是 Luna 的。
 

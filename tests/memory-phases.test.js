@@ -82,10 +82,10 @@ test('issue 2940: the picture three.js makes for glass goes as the place with th
 });
 
 test('issue 2940: at the door the unseen town goes once the camera stands, and only then is there room; not for a place that looks down on the town, not for who has left', async () => {
-  const did = []; const room = createLevelRoom({ playMode: { restUnseen: () => did.push('unseen'), setWorld: (on, { over }) => did.push(`world ${on} ${over}`) }, picture: { glassGone: () => did.push('glass') } });
+  const did = []; const room = createLevelRoom({ playMode: { restUnseen: () => did.push('unseen'), setWorld: (on, { over }) => did.push(`world ${on} ${over}`) }, picture: { glassGone: () => did.push('glass') }, sound: { forget: () => did.push('music') } });
   let stands; const door = { stands: new Promise(r => { stands = r; }) }, ready = room.atDoor(door, { venue: 'shore' }).then(() => did.push('room')); await Promise.resolve(); assert.deepEqual(did, []);
   stands(); await ready; await room.atDoor(door, { venue: 'tower' }); await room.atDoor(door, { venue: 'shore' }, () => false); assert.equal(room.atDoor(null, { venue: 'shore' }), null);
-  room.inside({}); room.inside({ overTown: {} }); room.left(); assert.deepEqual(did, ['unseen', 'room', 'world false false', 'world false true', 'glass']);
+  room.inside({}); room.inside({ overTown: {} }); room.left(); assert.deepEqual(did, ['unseen', 'room', 'world false false', 'world false true', 'glass', 'music']);
 });
 
 test('issue 2940: the door says when the camera stands before it, also when she leaves first', async () => {

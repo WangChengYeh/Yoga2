@@ -1,16 +1,16 @@
 // 教練層・對話 (docs/MODULES.md): what the coach asks the language model and what she does with the answer: a
 // greeting, a reply in the conversation, a spoken sentence as a command or as tool calls, a hint put in words.
 // Loading and running the model is the AI device's (devices/ai/runner.js).
-import { english, tr } from '../../devices/language/index.js?v=0.20.140';
-import { coachIs } from '../model/coaches.js?v=0.20.140';
-import { coachBackground } from './coach-background.js?v=0.20.140';
-import { sensorText, sensorContext, modelSensorContext } from './coach-context.js?v=0.20.140';
-import { courseFrame } from '../lesson/course.js?v=0.20.140';
-import { GUIDANCE_TIPS } from '../lesson/guidance.js?v=0.20.140';
-import { aiCommandMessages, aiCommandPhrase } from './voice-controls.js?v=0.20.140';
-import { toolMessages, parseToolLines } from './coach-tools.js?v=0.20.140';
-import { DEFAULT_CONTEXT_WINDOW } from '../../devices/ai/context-settings.js?v=0.20.140';
-import { LocalAIRunner, webFailures, clearWebFailures, transientFailure, rememberKilledLoad, firstWebFailure } from '../../devices/ai/runner.js?v=0.20.140';
+import { english, tr } from '../../devices/language/index.js?v=0.21.2';
+import { coachIs } from '../model/coaches.js?v=0.21.2';
+import { coachBackground } from './coach-background.js?v=0.21.2';
+import { sensorText, sensorContext, modelSensorContext } from './coach-context.js?v=0.21.2';
+import { courseFrame } from '../lesson/course.js?v=0.21.2';
+import { GUIDANCE_TIPS } from '../lesson/guidance.js?v=0.21.2';
+import { aiCommandMessages, aiCommandPhrase } from './voice-controls.js?v=0.21.2';
+import { toolMessages, parseToolLines } from './coach-tools.js?v=0.21.2';
+import { DEFAULT_CONTEXT_WINDOW } from '../../devices/ai/context-settings.js?v=0.21.2';
+import { LocalAIRunner, webFailures, clearWebFailures, transientFailure, rememberKilledLoad, firstWebFailure } from '../../devices/ai/runner.js?v=0.21.2';
 
 export { webFailures, clearWebFailures, transientFailure, rememberKilledLoad, firstWebFailure };
 /**

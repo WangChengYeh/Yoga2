@@ -7,7 +7,7 @@
 **單元測試**：`npm run check`，本機約 30 秒，每個測試檔不超過 5 秒。GitHub 上分到兩台機器，各跑一半的檔案（`UNITS_PART`），兩半都過 `build` 才算過。每個 PR 只等這個，和同時跑的另一個工作（lint、`test:report-server`、build）；兩個各自最多 4 分鐘。
 
 - 只測一個模組，別的東西用替身；一條規則跨好幾個模組時，真的模組照 `app.js` 接起來跑（[RULES.md](RULES.md)「工作方式」第 17 條）。不開瀏覽器、不複製整個 App、不真的等時間：時間用 `t.mock.timers` 或把等待的函式傳進去。
-- 一個檔超過 5 秒就失敗（`scripts/unit-tests.mjs`；GitHub 的機器比較慢，那裡是 8 秒（issue 1752））。電腦正忙時超過的檔，會自動單獨再跑一次，還是太慢才算失敗。慢的改寫，或搬到 `tests/slow/`。
+- 一個檔超過 5 秒就失敗（`scripts/unit-tests.mjs`；GitHub 的機器比較慢，那裡是 8 秒（issue 1752））。電腦正忙時超過的檔，會自動單獨再跑一次，還是太慢才算失敗。教練髖部撫平的皮膚（`skin-ease.js`）算一次約 0.3 秒，每個測試檔都用同一份：算好的放在暫存資料夾，檔名由模型和程式的內容算出來（`tests/helpers/ease-shelf.js`）。慢的改寫，或搬到 `tests/slow/`。
 - 要等時間的測試用 `tests/own-time.js` 的假時鐘，不要真的等。
 - 沿著一堂課的時間一路量她姿勢的測試，用 `coachMotionAt(id, t)`（`src/coach/lesson/course.js`）擺姿勢，不用 `lesson.motion(t)`：頁面播的就是它，手臂和身體比課程慢一點跟上，左右也對調。只量停住的那一刻，兩個都可以。
 
@@ -38,7 +38,7 @@ whole-app 也用 .NET 編譯、執行 Windows App 不需要 Windows 的那段（
 - `tests/pose-knowledge.test.js`（#2060「知识 pose」）：三位教練的停留照瑜伽教學頁說的做：前彎的手扶在小腿或墊子、站多寬、前大腿多低、膝蓋在腳踝上方、後腳踝折多少、手後背的手在脊椎上而手腕不折、三角式的骨盆和手、深蹲的腳尖。`tests/pose-references.test.js` 的參考檢查三位教練都跑，阿橘做不到的有他自己的數字。
 - `tests/pose-jumps-*.test.js`（#2060）：動起來不跳。三位教練的每堂課，進出停留時每秒 30 格，每根骨頭和前一格比：站著的動作一格不超過 6 公分、22 度；躺下和起身很快，13 公分（阿橘 15.5）、30 度。停著的圖看不出手在一格裡翻半圈。
 - 要教練擺姿勢的測試，用 `tests/helpers/character.js` 的 `readyCoach(path)`：一個檔裡每位教練只準備一次，大家共用，跟 App 一樣。準備一次 Luna 在 Mac 上要 0.5 到 1.4 秒（#2148），每項測試各準備一次就會超過時間。會轉動、移動或改模型的測試才自己 `loadCharacter`。
-- `tests/tree-pose.test.js`（#2060「樹式的姿勢很差」）：三位教練的樹式，整個腳掌離大腿多遠、骨盆和身體有沒有歪、兩手對不對稱、抬腳的路上有沒有穿過腿。`tests/hip-corner.test.js`：抬起的腿外側，從骨盆到大腿是一條順的線，沒有折進去的角。
+- `tests/tree-pose.test.js`（#2060「樹式的姿勢很差」）：三位教練的樹式，整個腳掌離大腿多遠、骨盆和身體有沒有歪、兩手對不對稱。`tests/tree-pose-way.test.js`：抬腳的路上有沒有穿過腿，雙手在胸前合掌（#2634）；從前一個檔案拆出來，各自留在 GitHub 的 8 秒裡。`tests/hip-corner.test.js`：抬起的腿外側，從骨盆到大腿是一條順的線，沒有折進去的角。
 - `tests/hip-crease.test.js`：放大才看得到的三種毛病，Luna 和阿中都量：樹式胯下皺成一團、抬起的髖前突出一個小角、深蹲時短褲和大腿之間透光。把身體畫成影子再量，量法在 `tests/helpers/skin-outline.js`。
 - `tests/body-through.test.js`：三位教練、每個停留，手臂有沒有穿過頭、三角式的手有沒有陷進小腿，抬起的頭（眼鏡蛇式、牛式）有沒有看前面。量法在 `tests/helpers/body-through.js`。
 - 看圖要放大看髖部、手肘、腳踝，不是只看全身：這三種在全身圖上看不到。
