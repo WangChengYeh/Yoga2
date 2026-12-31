@@ -888,6 +888,77 @@ class PlayerKeyTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             player_keys.PlayerKeys(self.keep).check(self.ME, self.THIEF)
 
+class NightclubTest(unittest.TestCase):
+    """夜總會客製舞曲接單生產 (nightclub.py): POST /api/nightclub -> worker -> GET state, song.json, song.mp3, claim, remove, player list."""
+
+    def test_order_lifecycle_ownership_and_remove(self):
+        import nightclub
+        keep = _temp_dir(self)
+        def fake_work(req_path, _work_dir, out_mp3, out_song):
+            with open(req_path, encoding='utf-8') as f:
+                req = json.load(f)
+            asked_langs.append(req.get('lang'))
+            with open(out_mp3, 'wb') as f:
+                f.write(b'ID3\x03mock-mp3-audio')
+            with open(out_song, 'w', encoding='utf-8') as f:
+                json.dump({'id': req['id'], 'title': req.get('title') or '生日霓虹派對', 'style': req['style'], 'bpm': 124, 'phase': 0.04, 'duration': 80, 'sections': [], 'lyrics': []}, f, ensure_ascii=False)
+            return None
+        asked_langs = []
+        nc = nightclub.Nightclub(keep, work=fake_work, limits=nightclub.NightclubLimits())
+        httpd = ThreadingHTTPServer(('127.0.0.1', 0), server.handler(None, nightclub=nc))
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        base = f'http://127.0.0.1:{httpd.server_address[1]}'
+        me, key, other, other_key = 'a' * 16, '1' * 64, 'b' * 16, '2' * 64
+        song_id = '1122334455667788'
+        try:
+            def post(path, headers, body=b''):
+                return urllib.request.urlopen(urllib.request.Request(base + path, data=body, method='POST', headers=headers))
+            # Bad style rejected with 400
+            with self.assertRaises(urllib.error.HTTPError) as bad:
+                post('/api/nightclub', {'Content-Type': 'application/json', 'X-Nightclub-Id': song_id, 'X-Player-Id': me, 'X-Player-Key': key}, json.dumps({'prompt': '海邊派對', 'style': 'invalid'}).encode())
+            self.assertEqual(bad.exception.code, 400)
+            # Valid order accepted with 202
+            res = post('/api/nightclub', {'Content-Type': 'application/json', 'X-Nightclub-Id': song_id, 'X-Player-Id': me, 'X-Player-Key': key}, json.dumps({'prompt': '生日快樂電音舞曲', 'style': 'sweet', 'lang': 'en'}).encode())
+            self.assertEqual(res.status, 202)
+            # Duplicate ID rejected with 409
+            with self.assertRaises(urllib.error.HTTPError) as dup:
+                post('/api/nightclub', {'Content-Type': 'application/json', 'X-Nightclub-Id': song_id, 'X-Player-Id': me, 'X-Player-Key': key}, json.dumps({'prompt': '重複點歌', 'style': 'diva'}).encode())
+            self.assertEqual(dup.exception.code, 409)
+            # Wait for background worker
+            for _ in range(50):
+                st = json.load(urllib.request.urlopen(f'{base}/api/nightclub/{song_id}'))
+                if st.get('state') == 'done':
+                    break
+                time.sleep(0.05)
+            self.assertEqual(st['state'], 'done')
+            self.assertEqual(st['style'], 'sweet')
+            self.assertEqual(asked_langs, ['en'], "the app's language reaches the song maker (「要注意語言選擇」)")
+            self.assertEqual(st['bpm'], 124)
+            # Fetch song.json and song.mp3
+            song_meta = json.load(urllib.request.urlopen(f'{base}/api/nightclub/{song_id}/song.json'))
+            self.assertEqual(song_meta['title'], '生日霓虹派對')
+            mp3_resp = urllib.request.urlopen(f'{base}/api/nightclub/{song_id}/song.mp3')
+            self.assertEqual(mp3_resp.headers['Content-Type'], 'audio/mpeg')
+            self.assertEqual(mp3_resp.read(), b'ID3\x03mock-mp3-audio')
+            # Listed under player's nightclub tracks
+            mine = json.load(urllib.request.urlopen(f'{base}/api/player/{me}/nightclub'))
+            self.assertEqual(len(mine), 1)
+            self.assertEqual(mine[0]['id'], song_id)
+            # Another player cannot claim or remove
+            with self.assertRaises(urllib.error.HTTPError) as stolen:
+                post(f'/api/nightclub/{song_id}/claim', {'X-Player-Id': other, 'X-Player-Key': other_key})
+            self.assertEqual(stolen.exception.code, 409)
+            with self.assertRaises(urllib.error.HTTPError) as bad_rm:
+                post(f'/api/nightclub/{song_id}/remove', {'X-Player-Id': other, 'X-Player-Key': other_key})
+            self.assertEqual(bad_rm.exception.code, 409)
+            # Owner removes cleanly -> disappears from player's list while files stay on Drive
+            self.assertEqual(json.load(post(f'/api/nightclub/{song_id}/remove', {'X-Player-Id': me, 'X-Player-Key': key})), {'removed': True})
+            self.assertEqual(json.load(urllib.request.urlopen(f'{base}/api/player/{me}/nightclub')), [])
+            self.assertTrue(os.path.isfile(nc.path(song_id, 'mp3')))
+        finally:
+            httpd.shutdown()
+
+
 if __name__ == '__main__':
     unittest.main()
 
@@ -964,14 +1035,14 @@ class PartsTest(unittest.TestCase):
         here = os.path.dirname(__file__)
         for f in ('server.py', 'tunnel.py'):
             self.assertIn('handler(*parts(', open(os.path.join(here, f), encoding='utf-8').read(), f)
-        saved = (server.outfit_maker, server.building_maker, server.pet_maker)
+        saved = (server.outfit_maker, server.building_maker, server.pet_maker, server.nightclub_maker)
         try:
-            server.outfit_maker, server.building_maker, server.pet_maker = (lambda: 'o'), (lambda g: 'b'), (lambda: 'p')
+            server.outfit_maker, server.building_maker, server.pet_maker, server.nightclub_maker = (lambda: 'o'), (lambda g: 'b'), (lambda: 'p'), (lambda: 'n')
             got = server.parts(FakeGitHub())
-            self.assertEqual(got[1:4], ('o', 'b', 'p')); self.assertIsInstance(got[4], server.SelfTests)
+            self.assertEqual(got[1:4], ('o', 'b', 'p')); self.assertIsInstance(got[4], server.SelfTests); self.assertEqual(got[5], 'n')
             self.assertEqual(len(got), len(__import__('inspect').signature(server.handler).parameters), 'a part for each of the handler\'s')
         finally:
-            server.outfit_maker, server.building_maker, server.pet_maker = saved
+            server.outfit_maker, server.building_maker, server.pet_maker, server.nightclub_maker = saved
 
 
 class PartOffTest(unittest.TestCase):
@@ -986,9 +1057,9 @@ class PartOffTest(unittest.TestCase):
             except urllib.error.HTTPError as error:
                 return error.code
         for path in (f'/api/building/{one}', f'/api/building/{one}/building.zip', '/api/buildings/public', '/api/players/public', f'/api/player/{one}/buildings',
-                     f'/api/player/{one}/name', f'/api/player/{one}/outfits', f'/api/outfit/{one}', f'/api/outfit/{one}/coach.glb', f'/api/pet/{one}'):
+                     f'/api/player/{one}/name', f'/api/player/{one}/outfits', f'/api/player/{one}/nightclub', f'/api/outfit/{one}', f'/api/outfit/{one}/coach.glb', f'/api/nightclub/{one}', f'/api/nightclub/{one}/song.mp3', f'/api/pet/{one}'):
             self.assertEqual(status(path), 503, path)
-        for path in ('/api/building', '/api/player/pair', '/api/player/pair/123456', '/api/outfit', '/api/pet'):
+        for path in ('/api/building', '/api/player/pair', '/api/player/pair/123456', '/api/outfit', '/api/nightclub', '/api/pet'):
             self.assertEqual(status(path, b'x'), 503, path)
         for path in ('/api/nothing', '/favicon.ico', '/api/buildingsite'):
             self.assertEqual(status(path), 404, path)

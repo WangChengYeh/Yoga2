@@ -70,6 +70,7 @@ export function createDancePose({ hips, spine, neck, head, arms, legs, aim, turn
   // One arm: the ways of its two bones and its palm, in the world, from the poses it is between (each over the one before by k).
   function armWays(a, list, frame) {
     const out = V(a.sign, .2, .3).applyQuaternion(frame.chest).normalize();
+    const arcBias = V(a.sign * .85, .15, .5).applyQuaternion(frame.chest).normalize();
     const rotAxis = (v, w, prefer = out) => {
       const angle = v.angleTo(w);
       if (angle < 1e-4) return { axis: V(0, 1, 0), angle: 0 };
@@ -85,25 +86,37 @@ export function createDancePose({ hips, spine, neck, head, arms, legs, aim, turn
       const { axis, angle } = rotAxis(v, w, prefer);
       return angle < 1e-4 ? w.clone() : v.clone().applyAxisAngle(axis, angle * k).normalize();
     };
-    const blendArm = (u0, f0, p0, h0, u1, f1, p1, h1, k) => {
+    const blendArm = (u0, f0, p0, h0, u1, f1, p1, h1, kU, kF = kU, kH = kF, arc = true) => {
       const { axis, angle } = rotAxis(u0, u1, out);
-      const U = angle < 1e-4 ? u1.clone() : u0.clone().applyAxisAngle(axis, angle * k).normalize();
-      // Parallel-transport forearm/palm/fingers along upper-arm swing so elbow bend interpolates monotonically instead of folding through the bicep.
-      const carry = (v0, v1, prefer) => {
+      const U = angle < 1e-4 ? u1.clone() : u0.clone().applyAxisAngle(axis, angle * kU).normalize();
+      // 3D sculptural arc bow on wide free-space sweeps (zero at endpoints k=0 and k=1, skipped for exact contact poses like claps).
+      if (arc && angle > .35 && kU > 0 && kU < 1) {
+        const bow = Math.sin(Math.PI * kU) * Math.min(.15, angle * .08);
+        const side = arcBias.clone().addScaledVector(U, -arcBias.dot(U));
+        if (side.lengthSq() > 1e-4) U.addScaledVector(side.normalize(), bow).normalize();
+      }
+      // Parallel-transport forearm/palm/fingers along upper-arm swing with staggered overlapping weights (upper -> forearm -> wrist).
+      const carry = (v0, v1, k, prefer) => {
         if (angle < 1e-4) return slerpDir(v0, v1, k, prefer);
         const v0At1 = v0.clone().applyAxisAngle(axis, angle).normalize();
-        return slerpDir(v0At1, v1, k, prefer).applyAxisAngle(axis, angle * (k - 1)).normalize();
+        return slerpDir(v0At1, v1, k, prefer).applyAxisAngle(axis, angle * (kU - 1)).normalize();
       };
-      return { U, F: carry(f0, f1, u1), P: carry(p0, p1, out), H: carry(h0, h1, u1) };
+      const F = carry(f0, f1, kF, u1), P = carry(p0, p1, kH, out), H = carry(h0, h1, kH, u1);
+      // Subtle wrist travel drag during mid-swing so hands flow organically into each pose.
+      if (arc && kF > 0 && kF < 1) {
+        const drag = Math.sin(Math.PI * kF) * .16;
+        H.lerp(f0, drag * Math.min(1, f0.angleTo(f1) / 1.4)).normalize();
+      }
+      return { U, F, P, H };
     };
     if (list && !Array.isArray(list) && list.from && list.to) {
       const A = armWays(a, list.from, frame), B = armWays(a, list.to, frame), k = clamp(list.mix ?? 0, 0, 1);
-      const m = blendArm(A.U, A.F, A.P, A.H, B.U, B.F, B.P, B.H, k);
+      const m = blendArm(A.U, A.F, A.P, A.H, B.U, B.F, B.P, B.H, k, k, k, true);
       return { ...m, curl: A.curl.map((v, i) => lerp(v, B.curl[i], k)), one: A.one, two: A.two };
     }
     const { arm, forearm, hand, sign } = a, from = at(arm), one = from.distanceTo(at(forearm)), two = at(forearm).distanceTo(at(hand)), long = one + two;
     const inChest = ([o, u, f]) => V(sign * o, u, f).applyQuaternion(frame.chest); let U = null, F = null, P = null, H = null, curl = null;
-    for (const [pose, k] of list) {
+    for (const [pose, kU, kF = kU, kH = kF] of list) {
       let u, f; const base = pose.from === 'hip' ? frame.hip : pose.from === 'head' ? frame.head : frame.chest;
       if (pose.at) {
         const to = frame.points[pose.from || 'chest'].clone().add(V(sign * (pose.at[0] * long + (pose.from === 'hip' ? frame.waist : frame.palm)), pose.at[1] * long, pose.at[2] * long + (pose.from ? 0 : frame.front)).applyQuaternion(base));
@@ -112,8 +125,8 @@ export function createDancePose({ hips, spine, neck, head, arms, legs, aim, turn
       } else { u = inChest(pose.u).normalize(); f = inChest(pose.f).normalize(); }
       const p = inChest(pose.p || [-1, 0, 0]).normalize(), h = pose.d ? inChest(pose.d).normalize() : f.clone(), c = CURL[pose.hand || 'loose'];
       if (!U) { U = u; F = f; P = p; H = h; curl = [...c]; continue; }
-      ({ U, F, P, H } = blendArm(U, F, P, H, u, f, p, h, k));
-      curl = curl.map((v, i) => lerp(v, c[i], k));
+      ({ U, F, P, H } = blendArm(U, F, P, H, u, f, p, h, kU, kF, kH, !pose.at));
+      curl = curl.map((v, i) => lerp(v, c[i], clamp(kH, 0, 1)));
     }
     return { U, F, P, H, curl, one, two };
   }

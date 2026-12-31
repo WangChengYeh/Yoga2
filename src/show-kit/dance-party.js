@@ -1,10 +1,11 @@
 // 10-minute nonstop live DJ dance party (show.live + real danceAt() + vocal MP3 tracks or streaming 24 s cheer.js tracks).
 // Memory-flat by design: vocal tracks stream one decoded song at a time via devices/sound-out/music.js (which caps
 // decoded buffers to 2), and synthetic tracks reuse choreo.js's cached 24 s scores (< 200 KB) + cheer.js's rolling lookahead.
-import { danceAt, moveAt } from '../coach/roam/dance/choreo.js?v=0.21.2';
-import { TEMPOS } from '../devices/sound-out/dance-time.js?v=0.21.2';
-import { POSES } from './poses.js?v=0.21.2';
-import { disposeTree } from './dispose.js?v=0.21.2';
+import { danceAt, moveAt } from '../coach/roam/dance/choreo.js?v=0.21.3';
+import { createSingingMouth } from '../coach/watch/sing-mouth.js?v=0.21.3';
+import { TEMPOS } from '../devices/sound-out/dance-time.js?v=0.21.3';
+import { POSES } from './poses.js?v=0.21.3';
+import { disposeTree } from './dispose.js?v=0.21.3';
 
 export const TRACK_SECONDS = 24;
 const STYLE_LABELS = Object.freeze({
@@ -16,6 +17,8 @@ const DEFAULT_SETS = Object.freeze([
   { name: '全部 12 舞', styles: ['diva', 'sweet', 'kpop', 'hiphop', 'waack', 'latin', 'happy', 'arms', 'spin', 'strikeout', 'hit', 'homerun'] },
   { name: '經典應援', styles: ['happy', 'arms', 'spin', 'strikeout', 'hit', 'homerun'] },
 ]);
+const CUSTOM_STYLES = Object.freeze(['diva', 'sweet', 'kpop', 'hiphop', 'waack', 'latin']);
+const cut = t => (t.length > 14 ? `${t.slice(0, 14)}…` : t);
 
 const pad2 = n => String(Math.max(0, Math.floor(n))).padStart(2, '0');
 const clockText = s => `${pad2(s / 60)}:${pad2(s % 60)}`;
@@ -92,15 +95,16 @@ export function danceParty({ id, venue, name, minutes = 10, sets = DEFAULT_SETS,
   const synthTracks = Math.max(1, Math.round(totalSeconds / TRACK_SECONDS));
   let current = null;
 
-  function createGame({ seed = 1, tour = false, lesson = () => {}, storage = null } = {}) {
+  function createGame({ seed = 1, tour = false, lesson = () => {}, storage = null, custom = null, changed = () => {} } = {}) {
     let setIndex = 0, songIdx = 0, songTime = 0, trackOffset = 0, elapsed = 0, lastClock = null, orbit = 0, fast = false;
-    let endedAt = null, lastKey = '', paused = false, tracksPlayed = 1;
+    let endedAt = null, lastKey = '', paused = false, tracksPlayed = 1, customSong = null;
+    let menu = 'party', removing = false, listening = false, draftPrompt = '', styleIdx = 0, note = '', theirs = { who: '', list: [] }, loadingCustom = false;
     const best = Number(storage?.getItem(`${id}.minutes`) || 0);
     const activeSet = () => allSets[setIndex % allSets.length];
-    const isVocalSet = () => Boolean(activeSet().songs?.length);
-    const currentSong = () => (isVocalSet() ? activeSet().songs[((songIdx % activeSet().songs.length) + activeSet().songs.length) % activeSet().songs.length] : null);
-    const prevSong = () => (isVocalSet() && songIdx > 0 ? activeSet().songs[(((songIdx - 1) % activeSet().songs.length) + activeSet().songs.length) % activeSet().songs.length] : null);
-    const nextSong = () => (isVocalSet() ? activeSet().songs[(((songIdx + 1) % activeSet().songs.length) + activeSet().songs.length) % activeSet().songs.length] : null);
+    const isVocalSet = () => Boolean(customSong || activeSet().songs?.length);
+    const currentSong = () => (customSong || (activeSet().songs?.length ? activeSet().songs[((songIdx % activeSet().songs.length) + activeSet().songs.length) % activeSet().songs.length] : null));
+    const prevSong = () => (!customSong && activeSet().songs?.length && songIdx > 0 ? activeSet().songs[(((songIdx - 1) % activeSet().songs.length) + activeSet().songs.length) % activeSet().songs.length] : null);
+    const nextSong = () => (activeSet().songs?.length ? activeSet().songs[(((songIdx + 1) % activeSet().songs.length) + activeSet().songs.length) % activeSet().songs.length] : null);
     const synthIndex = () => Math.min(synthTracks - 1, Math.floor(elapsed / TRACK_SECONDS));
     const styleAt = (idx = synthIndex()) => {
       if (isVocalSet()) return currentSong().style || 'diva';
@@ -143,7 +147,7 @@ export function danceParty({ id, venue, name, minutes = 10, sets = DEFAULT_SETS,
           if (isVocalSet()) {
             songTime += dt;
             const dur = currentSong().duration || 80;
-            if (songTime >= dur) { songTime -= dur; songIdx++; tracksPlayed++; }
+            if (songTime >= dur) { songTime -= dur; if (customSong) { customSong = null; } songIdx++; tracksPlayed++; }
           } else {
             tracksPlayed = Math.max(tracksPlayed, synthIndex() + 1);
           }
@@ -157,10 +161,16 @@ export function danceParty({ id, venue, name, minutes = 10, sets = DEFAULT_SETS,
         }
         if (game.ended && endedAt != null) game.endedFor = Math.max(0, now - endedAt);
         const song = currentSong();
-        const key = song ? `song:${song.id}:${songIdx}` : `synth:${styleAt()}:${synthIndex()}`;
+        const key = song ? `song:${song.custom ? 'c:' : ''}${song.id}:${songIdx}` : `synth:${styleAt()}:${synthIndex()}`;
         const switched = key !== lastKey;
         lastKey = key;
         return { song, style: styleAt(), track: game.track, trackT: game.trackTime, switched };
+      },
+      playCustom(song) {
+        if (!song?.audioUrl) return false;
+        customSong = song; songTime = 0; lastKey = ''; tracksPlayed++; menu = 'party'; listening = false; removing = false; note = '';
+        changed();
+        return true;
       },
       view() {
         const mins = Math.min(minutes, +(elapsed / 60).toFixed(1));
@@ -176,39 +186,139 @@ export function danceParty({ id, venue, name, minutes = 10, sets = DEFAULT_SETS,
         const song = currentSong();
         const style = styleAt(), bpm = Math.round(song?.bpm || TEMPOS[style]?.bpm || 120);
         const label = song ? song.title : (STYLE_LABELS[style] || style);
-        const steps = isVocalSet() ? activeSet().songs.length : synthTracks;
-        const stepNum = isVocalSet() ? (songIdx % steps) + 1 : synthIndex() + 1;
+        const steps = activeSet().songs?.length ? activeSet().songs.length : synthTracks;
+        const stepNum = activeSet().songs?.length ? (songIdx % steps) + 1 : synthIndex() + 1;
+        const meters = [
+          { id: 'time', name: '分鐘', value: mins, max: minutes, min: 0 },
+          { id: 'track', name: '首數', value: stepNum, max: steps, min: 0 },
+        ];
+        if (custom && menu === 'custom') {
+          const made = custom.made || [];
+          const list = removing
+            ? [...made.map(o => ({ text: o.title, side: '按一下拿掉' })), { text: '好了', side: '不再移除' }]
+            : [
+              ...made.map(o => ({ text: o.title, ...(customSong?.id === o.id ? { lacks: '播放中' } : { side: o.styleName || STYLE_LABELS[o.style] || o.style }) })),
+              ...(made.length ? [{ text: '移除舞曲', side: '不滿意的拿掉' }] : []),
+              { text: '① 說說想做的歌', side: draftPrompt ? cut(draftPrompt) : '還沒說' },
+              { text: `② 舞風：${STYLE_LABELS[CUSTOM_STYLES[styleIdx]]}`, side: '點一下換舞風' },
+              { text: '③ 送出接單', ...(custom.view.state === 'sent' ? { lacks: '製作中' } : !draftPrompt ? { lacks: '先說想做的歌' } : {}) },
+              { text: '看別人的舞曲', side: '輸入字串' },
+              { text: '回派對' },
+            ];
+          return {
+            acting: false, ended: false, step: stepNum - 1, steps, meters, badges: [],
+            ask: removing ? '要拿掉哪一首客製舞曲？' : '客製舞曲：說主題 → 選舞風 → 送出接單（約 1 分鐘）',
+            warning: note || custom.view.line || '',
+            ...(listening ? { write: listening === 'friend' ? '例如：637502eb60b8d988' : '例如：生日快樂電音舞曲' } : {}),
+            options: list.map((o, index) => ({ index, ...o })),
+          };
+        }
+        if (custom && menu === 'theirs') {
+          const list = [
+            ...theirs.list.map(o => ({ text: o.title, ...(customSong?.id === o.id ? { lacks: '播放中' } : { side: o.styleName || STYLE_LABELS[o.style] || o.style }) })),
+            { text: '回上一頁' },
+          ];
+          return {
+            acting: false, ended: false, step: stepNum - 1, steps, meters, badges: [],
+            ask: `${theirs.who} 的客製舞曲：按一下開跳`,
+            warning: note || custom.view.line || '',
+            options: list.map((o, index) => ({ index, ...o })),
+          };
+        }
         const lyric = song?.lyrics?.find(([a, b]) => songTime >= a && songTime < b)?.[2] || '';
+        const options = [
+          { index: 0, text: '下一首舞' },
+          { index: 1, text: `換組曲：${nextSet.name}` },
+          { index: 2, text: '去上瑜伽課', lesson: true },
+          { index: 3, text: '結束派對' },
+          ...(custom ? [{ index: 4, text: '客製舞曲', side: custom.view.state === 'sent' ? '製作中' : custom.made.length ? `${custom.made.length} 首` : '點歌接單' }] : []),
+        ];
         return {
-          acting: false, ended: false, step: stepNum - 1, steps,
-          meters: [
-            { id: 'time', name: '分鐘', value: mins, max: minutes, min: 0 },
-            { id: 'track', name: '首數', value: stepNum, max: steps, min: 0 },
-          ],
-          badges: [],
-          ask: lyric ? `${activeSet().name} · ${label} · ${lyric}` : `${activeSet().name} · ${label}（${bpm} BPM · ${clockText(elapsed)} / ${clockText(totalSeconds)}）`,
-          options: [
-            { index: 0, text: '下一首舞' },
-            { index: 1, text: `換組曲：${nextSet.name}` },
-            { index: 2, text: '去上瑜伽課', lesson: true },
-            { index: 3, text: '結束派對' },
-          ],
+          acting: false, ended: false, step: stepNum - 1, steps, meters, badges: [],
+          ask: lyric ? `${customSong ? '客製舞曲' : activeSet().name} · ${label} · ${lyric}` : `${customSong ? '客製舞曲' : activeSet().name} · ${label}（${bpm} BPM · ${clockText(elapsed)} / ${clockText(totalSeconds)}）`,
+          ...(custom?.view.state === 'sent' ? { warning: custom.view.line } : {}),
+          options,
         };
+      },
+      heard(said) {
+        if (!custom || !listening || !String(said || '').trim()) return null;
+        const text = String(said).trim();
+        if (listening === 'prompt') {
+          draftPrompt = text.slice(0, 240); listening = false;
+          note = `記下來了：「${cut(draftPrompt)}」。按「③ 送出接單」開始寫詞作曲！`;
+          changed();
+          return '好，我記下來了，按送出接單就會開始作歌！';
+        }
+        if (listening === 'friend') {
+          listening = false; note = '找這個字串的客製舞曲…'; changed();
+          void custom.browse(text).then(got => {
+            if (!got.ok) { note = got.why; changed(); return; }
+            theirs = { who: text, list: got.list.slice(-40) }; menu = 'theirs'; note = ''; changed();
+          });
+          return '好，我去主機找朋友的舞曲。';
+        }
+        return null;
       },
       choose(i) {
         if (game.ended) return false;
+        const playById = (songId, opts = {}) => {
+          if (loadingCustom) return false;
+          loadingCustom = true; note = '下載舞曲中…'; changed();
+          void custom.loadSong(songId, opts).then(got => {
+            loadingCustom = false;
+            if (got.ok) game.playCustom(got.song);
+            else { note = got.why || '舞曲下載失敗。'; changed(); }
+          });
+          return true;
+        };
+        if (custom && menu === 'theirs') {
+          if (i === theirs.list.length) { menu = 'custom'; note = ''; changed(); return true; }
+          const picked = theirs.list[i];
+          return picked ? playById(picked.id, { other: true }) : false;
+        }
+        if (custom && menu === 'custom') {
+          const made = custom.made || [];
+          if (removing) {
+            if (i === made.length) { removing = false; note = ''; changed(); return true; }
+            const target = made[i];
+            if (!target) return false;
+            void custom.remove(target.id).then(() => { if (customSong?.id === target.id) customSong = null; if (!custom.made.length) removing = false; changed(); });
+            return true;
+          }
+          if (i < made.length) return playById(made[i].id);
+          let at = made.length;
+          if (made.length) {
+            if (i === at) { removing = true; note = '按一下要拿掉的舞曲；只從你的清單拿掉。'; changed(); return true; }
+            at++;
+          }
+          if (i === at) { listening = 'prompt'; note = '請直接說或打想做的主題，例如：「生日快樂電音舞曲」'; changed(); return true; }
+          if (i === at + 1) { styleIdx = (styleIdx + 1) % CUSTOM_STYLES.length; note = `已選舞風：${STYLE_LABELS[CUSTOM_STYLES[styleIdx]]}`; changed(); return true; }
+          if (i === at + 2) {
+            if (!draftPrompt || custom.view.state === 'sent') return false;
+            const prompt = draftPrompt, style = CUSTOM_STYLES[styleIdx];
+            draftPrompt = ''; listening = false; note = '送出點歌中…'; changed();
+            void custom.order({ prompt, style }).then(res => { note = res.ok ? '' : (res.why || '點歌失敗。'); changed(); });
+            return true;
+          }
+          if (i === at + 3) { listening = 'friend'; note = '請說或打朋友給你的字串（16 個英文字母和數字，或一個名字）'; changed(); return true; }
+          if (i === at + 4) { menu = 'party'; listening = false; removing = false; note = ''; changed(); return true; }
+          return false;
+        }
         if (i === 0) {
-          if (isVocalSet()) { songIdx++; songTime = 0; tracksPlayed++; }
+          customSong = null;
+          if (activeSet().songs?.length) { songIdx++; songTime = 0; tracksPlayed++; }
           else { trackOffset++; elapsed = synthIndex() * TRACK_SECONDS; }
           lastKey = ''; return true;
         }
         if (i === 1) {
+          customSong = null;
           setIndex = (setIndex + 1) % allSets.length; songIdx = 0; songTime = 0; trackOffset = 0;
-          if (!isVocalSet()) elapsed = synthIndex() * TRACK_SECONDS;
+          if (!activeSet().songs?.length) elapsed = synthIndex() * TRACK_SECONDS;
           lastKey = ''; return true;
         }
         if (i === 2) { game.phase = 'lesson'; paused = true; lesson(); return true; }
         if (i === 3) { game.ended = true; game.phase = 'ended'; endedAt = lastClock ?? 0; game.endedFor = 0; return true; }
+        if (i === 4 && custom) { menu = 'custom'; listening = false; removing = false; note = ''; custom.watch(); changed(); return true; }
         return false;
       },
       drag(dx, width) { orbit = Math.max(-1.15, Math.min(1.15, orbit - (dx / Math.max(1, width)) * 2.4)); },
@@ -244,6 +354,7 @@ export function danceParty({ id, venue, name, minutes = 10, sets = DEFAULT_SETS,
         return Math.max(.5, hip.distanceTo(ankle));
       };
       const leg = legLength();
+      const singMouth = createSingingMouth(rig.stage);
       let heldAt = null, playingKey = '', activeAudio = null, prewarmed = '', lastPose = null, swap = null;
 
       const stopAudio = () => {
@@ -261,7 +372,7 @@ export function danceParty({ id, venue, name, minutes = 10, sets = DEFAULT_SETS,
         if (song && sound?.play) {
           cheer?.stop?.();
           stopAudio();
-          activeAudio = sound.play(resolveUrl(song.file), { at: () => game.trackTime, loop: false, name: `${id}:${song.id}` });
+          activeAudio = sound.play(song.audioUrl || resolveUrl(song.file), { at: () => game.trackTime, loop: false, name: `${id}:${song.id}` });
           prewarmed = '';
         } else {
           stopAudio();
@@ -325,7 +436,11 @@ export function danceParty({ id, venue, name, minutes = 10, sets = DEFAULT_SETS,
           const dist = aspect < 1 ? (camera?.tallDist ?? 4.75) : (camera?.dist ?? 3.9);
           const camY = camera?.y ?? 1.38;
           things.update?.(second, { style: activeStyle, track: game.track, trackT, styleIndex: game.styleIndex, move: mv.name, songBeat });
-          const lyric = song?.lyrics?.find(([a, b]) => trackT >= a && trackT < b)?.[2] || '';
+          const lyricEntry = song?.lyrics?.find(([a, b]) => trackT >= a && trackT < b) || null;
+          const lyric = lyricEntry?.[2] || '';
+          const singing = Boolean(lyricEntry && !game.paused && !game.ended);
+          const smileBeat = .34 + .12 * Math.pow(Math.max(0, Math.cos(Math.PI * (songBeat % 1))), 2);
+          singMouth.update({ t: trackT, speaking: singing, text: lyric, lineStart: lyricEntry?.[0] || 0, lineEnd: lyricEntry?.[1] || 0, smile: game.paused ? 0 : smileBeat });
           const label = song ? song.title : (STYLE_LABELS[style] || style);
           const bpm = Math.round(song?.bpm || TEMPOS[style]?.bpm || 120);
           return {
@@ -337,6 +452,7 @@ export function danceParty({ id, venue, name, minutes = 10, sets = DEFAULT_SETS,
         },
         dispose() {
           playingKey = '';
+          singMouth.reset();
           stopAudio();
           cheer?.stop?.();
           things.dispose?.();

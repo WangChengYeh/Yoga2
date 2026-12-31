@@ -3,36 +3,36 @@
 // level's lessons) → result → map. The steps are a pure reducer (play-levels-state.js); this
 // file does what each step needs. Venues and shows are loaded only on entering a level.
 import * as THREE from 'three';
-import { LEVELS, VENUES, SHOWS, WITH_FILES, CHAPTERS } from './town-registry.js?v=0.21.2';
-import { levelOrder, isLesson, isOpen, currentChapter, chapterMap, mapOf, TOWN, doorFront } from '../coach/roam/level-layout.js?v=0.21.2';
-import { loadProgress, saveProgress, recordDone, justDone } from './level-progress.js?v=0.21.2';
-import { initialLevelState, reduceLevel } from './play-levels-state.js?v=0.21.2';
-import { createGates } from './level-gates.js?v=0.21.2';
-import { loading } from '../show-kit/loading.js?v=0.21.2';
-import { small, isPhone } from '../show-kit/small.js?v=0.21.2';
-import { register, forget } from '../show-kit/packed.js?v=0.21.2';
-import { levelPrefetch } from './level-prefetch.js?v=0.21.2';
-import { levelCourse, allCourses } from './level-course.js?v=0.21.2';
-import { createDissolve } from './dissolve.js?v=0.21.2';
-import { createStageCamera } from '../devices/stage-camera/index.js?v=0.21.2';
-import { el } from '../devices/display/dom.js?v=0.21.2';
-import { createPicture } from '../devices/display/picture.js?v=0.21.2';
-import { createMapView } from '../devices/stage-camera/map-view.js?v=0.21.2';
-import { createShowPlayer, saidOut, showNeedsTap, SHOW_END, showEndHold } from '../coach/show/player.js?v=0.21.2';
-import { createCurtain } from './curtain.js?v=0.21.2';
-import { createPlaceBehind } from './place-behind.js?v=0.21.2';
-import { createVenueLoader } from './level-venue.js?v=0.21.2';
-import { createDoor } from './level-door.js?v=0.21.2';
-import { createBars } from '../devices/bars/index.js?v=0.21.2'; import { createLevelPanel } from './level-panel.js?v=0.21.2';
-import { createWayOut } from './way-out.js?v=0.21.2';
-import { createTour } from './tour.js?v=0.21.2';
-import { createWardrobe } from './wardrobe.js?v=0.21.2'; import { createCompany } from './company.js?v=0.21.2'; import { createPetShop } from './pet-shop.js?v=0.21.2'; import { createRooms, createClearPicture } from './rooms.js?v=0.21.2';
-import { createLevelGame, sayable } from './level-game.js?v=0.21.2';
-import { named } from '../show-kit/name.js?v=0.21.2';
-import { createOverlook } from './overlook.js?v=0.21.2'; import { createLevelRoom } from './level-room.js?v=0.21.2';
-import { createShowSaid, SHOW_PAUSE } from './show-said.js?v=0.21.2'; import { parseLevelPhrase } from '../coach/talk/coach-tools.js?v=0.21.2';
-import { createPhoto } from './photo.js?v=0.21.2';
-import { createLiveGame } from './live-game.js?v=0.21.2';
+import { LEVELS, VENUES, SHOWS, WITH_FILES, CHAPTERS } from './town-registry.js?v=0.21.3';
+import { levelOrder, isLesson, isOpen, currentChapter, chapterMap, mapOf, TOWN, doorFront } from '../coach/roam/level-layout.js?v=0.21.3';
+import { loadProgress, saveProgress, recordDone, justDone } from './level-progress.js?v=0.21.3';
+import { initialLevelState, reduceLevel } from './play-levels-state.js?v=0.21.3';
+import { createGates } from './level-gates.js?v=0.21.3';
+import { loading } from '../show-kit/loading.js?v=0.21.3';
+import { small, isPhone } from '../show-kit/small.js?v=0.21.3';
+import { register, forget } from '../show-kit/packed.js?v=0.21.3';
+import { levelPrefetch } from './level-prefetch.js?v=0.21.3';
+import { levelCourse, allCourses } from './level-course.js?v=0.21.3';
+import { createDissolve } from './dissolve.js?v=0.21.3';
+import { createStageCamera } from '../devices/stage-camera/index.js?v=0.21.3';
+import { el } from '../devices/display/dom.js?v=0.21.3';
+import { createPicture } from '../devices/display/picture.js?v=0.21.3';
+import { createMapView } from '../devices/stage-camera/map-view.js?v=0.21.3';
+import { createShowPlayer, saidOut, showNeedsTap, SHOW_END, showEndHold } from '../coach/show/player.js?v=0.21.3';
+import { createCurtain } from './curtain.js?v=0.21.3';
+import { createPlaceBehind } from './place-behind.js?v=0.21.3';
+import { createVenueLoader } from './level-venue.js?v=0.21.3';
+import { createDoor } from './level-door.js?v=0.21.3';
+import { createBars } from '../devices/bars/index.js?v=0.21.3'; import { createLevelPanel } from './level-panel.js?v=0.21.3';
+import { createWayOut } from './way-out.js?v=0.21.3';
+import { createTour } from './tour.js?v=0.21.3';
+import { createWardrobe } from './wardrobe.js?v=0.21.3'; import { createCompany } from './company.js?v=0.21.3'; import { createPetShop } from './pet-shop.js?v=0.21.3'; import { createRooms, createClearPicture } from './rooms.js?v=0.21.3';
+import { createLevelGame, sayable } from './level-game.js?v=0.21.3';
+import { named } from '../show-kit/name.js?v=0.21.3';
+import { createOverlook } from './overlook.js?v=0.21.3'; import { createLevelRoom } from './level-room.js?v=0.21.3';
+import { createShowSaid, SHOW_PAUSE } from './show-said.js?v=0.21.3'; import { parseLevelPhrase } from '../coach/talk/coach-tools.js?v=0.21.3';
+import { createPhoto } from './photo.js?v=0.21.3';
+import { createLiveGame } from './live-game.js?v=0.21.3';
 // The show's own rules live with its player; the tests and app.js read them from here as before.
 export { showNeedsTap, SHOW_END, showEndHold };
 
@@ -40,7 +40,7 @@ export { showNeedsTap, SHOW_END, showEndHold };
 // Beta (the person, 2026-12-11: 「Beta 版本，每個gate 都可以直接去，不卡gate dependency」): all open.
 export const ALL_OPEN = true;
 
-export function setupLevels({ pause = null /* flow/pause.js: the one pause; the show's 暫停 button holds it (report 699) */, document, scene, clothes = null /* coach/model/clothes.js */, buildings = null /* flow/my-buildings.js */, pets = null /* flow/my-pets.js */, mine = null /* flow/my-outfit.js */, coachName = () => null /* the name her GLB is kept under; null: Luna */, practiceView = null, lessonView = null, code = null /* devices/code: the app's code files (issue 627) */, onFailure = () => {}, selfProbe = null /* the self-test's look at the devices during a show (app.js) */, ledger = null, venueBytes = () => 0, renderer = null, picture = renderer ? createPicture(renderer) : null, sound = null, cheer = null, voice = { pause: () => false, resume() {}, over() {} /* a show is over: its lines too */ }, quality = () => 'normal', camera, controls, stageCamera = createStageCamera({ camera, controls }), getCoach = () => null, coachReady = () => null /* a coach being put on just now (coach-glb.js) */, playMode, course, getScores = () => null, storage = globalThis.localStorage, onRuntime = () => {}, onPhase = () => {}, say = () => {}, sayInTurn = say, sayMore = () => {} /* a story is told: more lines are coming (sound-out speech.expect) */, speaking = () => false }) {
+export function setupLevels({ pause = null /* flow/pause.js: the one pause; the show's 暫停 button holds it (report 699) */, document, scene, clothes = null /* coach/model/clothes.js */, buildings = null /* flow/my-buildings.js */, pets = null /* flow/my-pets.js */, mine = null /* flow/my-outfit.js */, songs = null /* flow/my-songs.js */, coachName = () => null /* the name her GLB is kept under; null: Luna */, practiceView = null, lessonView = null, code = null /* devices/code: the app's code files (issue 627) */, onFailure = () => {}, selfProbe = null /* the self-test's look at the devices during a show (app.js) */, ledger = null, venueBytes = () => 0, renderer = null, picture = renderer ? createPicture(renderer) : null, sound = null, cheer = null, voice = { pause: () => false, resume() {}, over() {} /* a show is over: its lines too */ }, quality = () => 'normal', camera, controls, stageCamera = createStageCamera({ camera, controls }), getCoach = () => null, coachReady = () => null /* a coach being put on just now (coach-glb.js) */, playMode, course, getScores = () => null, storage = globalThis.localStorage, onRuntime = () => {}, onPhase = () => {}, say = () => {}, sayInTurn = say, sayMore = () => {} /* a story is told: more lines are coming (sound-out speech.expect) */, speaking = () => false }) {
   let order = levelOrder(LEVELS, CHAPTERS); // a new one when one of her own comes in (grown)
   let progress = loadProgress(storage), state = initialLevelState(), chapter = currentChapter(order, progress.done);
   let showQuiet = null, doneLine = null; const lastWords = saidOut(); // doneLine: 「第 N 關完成了」, in turn after the lesson's last words: the Tour hears it before it goes on
@@ -65,7 +65,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
   const player = createShowPlayer({ document, scene, camera, controls, practiceView, lessonView, wayBack: behind.wayBack, onStage: () => state.phase === 'show', stageCamera, picture, sound, cheer, voice, getCoach, coachReady, onFailure: (...a) => onFailure(...a), show: () => show, venue: () => venue, onRuntime, sayInTurn: t => { if (state.phase === 'show') sayInTurn(t); } /* left, it plays on till the screen is dark */, changed: () => render(), begun: () => { pause?.release(SHOW_PAUSE); if (pausedAt != null) pausedShow = player.pause(); } /* 「暫停」 said before its first tap; the menu open over it, or her answer: it stands with the rest */ });
   // A show that asks (level-game.js): it answers for the question, the choice and the ending.
   const game = createLevelGame({ stage: () => player.stage, say: sayInTurn, speaking: () => Boolean(speaking()), more: () => sayMore(), hush: () => voice?.pause?.(), changed: () => render(), lesson: () => dispatch({ type: 'game-lesson', by: 'game' }), ended: () => dispatch({ type: 'show-done', by: 'game' }), storage, onRuntime });
-  const live /* a live show (real-time game, live-game.js); cur() is whichever game is on */ = createLiveGame({ document, storage, changed: () => render(), lesson: () => dispatch({ type: 'game-lesson', by: 'live' }), ended: () => dispatch({ type: 'show-done', by: 'live' }), onRuntime });
+  const live /* a live show (real-time game, live-game.js); cur() is whichever game is on */ = createLiveGame({ document, storage, custom: songs, changed: () => render(), lesson: () => dispatch({ type: 'game-lesson', by: 'live' }), ended: () => dispatch({ type: 'show-done', by: 'live' }), onRuntime });
   const cur = () => live.on ? live : game, startGame = (here, opts) => (show.live ? live : game).start(show, here.id, opts);
   // The rooms (rooms.js): the Cosplay 館 (wardrobe.js), who can be the coach and what they wear; the 建築公司 (company.js), a building of one's own.
   const clearPicture = createClearPicture({ stageCamera, picture, bars: createBars(document), leaping: () => { const { doing, busy } = playMode.state || {}; return doing === 'jump' || Boolean(busy && !doing); } /* or is just about to: asked in the very frame she is told to */ }), wardrobe = createRooms({ kind: () => level()?.kind, say: text => say(text), wardrobe: createWardrobe({ clothes, mine, current: coachName, say: text => say(text), here: () => level()?.kind === 'wardrobe', changed: () => render(), onRuntime, onFailure }), company: createCompany({ mine: buildings, say: text => say(text), here: () => level()?.kind === 'company', changed: () => render(), onRuntime, go: id => { const at = order.find(l => l.id === id); return at ? flow.command({ name: 'go_level', arguments: { number: at.number } }, 'company') : null; } }) , pets: pets && createPetShop({ pets, say: text => say(text), changed: () => render(), onRuntime }) });
@@ -392,7 +392,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       hasNext: Boolean(after(level())), waitsForTap: player.waitsForTap, soundBlocked: Boolean(sound?.blocked), canPause: Boolean(pause), showPaused: Boolean(pause?.reasons.includes(SHOW_PAUSE)),
       game: named(cur().view) /* both kinds of game (show-kit/name.js) */, wardrobe: state.phase === 'choose' ? wardrobe.view : null, taught: Boolean(state.taught) || cur().taught, canReplay: Boolean(show?.interactive), ...(opening ? { game: null } : {}) /* the last question of the time before stood there meanwhile */, photo: photo.view, course: tour.now,
     }),
-    act: { write: text => wardrobe.typed(text, said => showSaid('show_choose', { said }), said => { const way = parseLevelPhrase(said, order); return way && flow.command(way); }), photo: what => void photo.press(what), showPause: () => { if (state.phase !== 'show' || !pause) return; if (pause.reasons.includes(SHOW_PAUSE)) pause.release(SHOW_PAUSE); else pause.hold(SHOW_PAUSE); render(); }, top: () => { if (!toMap('top-button')) { playMode.setMode(!playMode.active()); playMode.tellOut?.(); } }, choose: i => { if (state.phase === 'choose') { void wardrobe.choose(i); return; } pause?.release(SHOW_PAUSE); cur().choose(i); }, hurry: () => { pause?.release(SHOW_PAUSE); cur().hurry(); }, dispatch: event => { if (['next', 'again', 'replay'].includes(event.type)) sent(); dispatch(event); }, walk: id => { sent(); outOfHall(); walkTo(id); }, begin: () => player.begin(), sound: () => { sound.resume(); render(); } },
+    act: { write: text => (state.phase === 'show' && cur().heard ? cur().heard(text) : wardrobe.typed(text, said => showSaid('show_choose', { said }), said => { const way = parseLevelPhrase(said, order); return way && flow.command(way); })), photo: what => void photo.press(what), showPause: () => { if (state.phase !== 'show' || !pause) return; if (pause.reasons.includes(SHOW_PAUSE)) pause.release(SHOW_PAUSE); else pause.hold(SHOW_PAUSE); render(); }, top: () => { if (!toMap('top-button')) { playMode.setMode(!playMode.active()); playMode.tellOut?.(); } }, choose: i => { if (state.phase === 'choose') { void wardrobe.choose(i); return; } pause?.release(SHOW_PAUSE); cur().choose(i); }, hurry: () => { pause?.release(SHOW_PAUSE); cur().hurry(); }, dispatch: event => { if (['next', 'again', 'replay'].includes(event.type)) sent(); dispatch(event); }, walk: id => { sent(); outOfHall(); walkTo(id); }, begin: () => player.begin(), sound: () => { sound.resume(); render(); } },
   });
   let kept = null; function render(scores) { kept = state.phase === 'result' ? scores || kept : null; ui.render(kept || scores); } // drawn again (the photo's button), the result keeps its numbers
 
@@ -543,7 +543,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
     },
     comingLines: () => (state.phase === 'show' ? player.coming : []), doors: () => (town?.gates || []).map(({ id, spot }) => ({ id, spot })), inLevel: () => state.phase !== 'map', leaving: () => way.out, stockNext,
     /** In the Cosplay 館, where one changes: the coach, and Luna her clothes (issue 811). */
-    changing: () => state.phase === 'choose', redraw: () => render(), grown: () => { order = levelOrder(LEVELS, CHAPTERS); if (state.phase === 'map') drawMap(); render(); }, tellChanging: text => wardrobe.tell(text), // grown: one of her own came in (issue 1104)
+    changing: () => state.phase === 'choose', redraw: () => { live.redraw?.(); render(); }, grown: () => { order = levelOrder(LEVELS, CHAPTERS); if (state.phase === 'map') drawMap(); render(); }, tellChanging: text => wardrobe.tell(text), // grown: one of her own came in (issue 1104)
     /** Where she is on the map (in a level: in the street before its door), or null in the yoga room; and putting her there (issue 787). */
     whereOnMap() {
       const gate = state.phase !== 'map' && town?.gates.find(g => g.id === state.level); if (gate && gate.kind !== 'hall') return { ...doorFront(gate.spot), heading: gate.spot.heading, facing: gate.spot.heading }; // the street's middle, as when she walks out: at a door that faces north the house hides her

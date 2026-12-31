@@ -1,7 +1,7 @@
 // 網路・我們的主機 (docs/MODULES.md): the one way the app talks to the host on the person's Mac (report-server/): where it is now, sending it
 // something, asking it something, taking a file from it. Its address changes whenever its tunnel starts again (issue 251), so it is read from the
 // file on the branch report-url (HOST_FILE) each time it is older than a few minutes; `fixed` is an address set by hand (?report=, the page's data-report-url).
-import { playerId, playerKey } from './player.js?v=0.21.2';
+import { playerId, playerKey } from './player.js?v=0.21.3';
 
 // Where the address is read: a plain JSON file ({ url, urls, at }; report-server/tunnel.py writes it) alone on the branch report-url, as GitHub
 // gives out raw files: no limit of 60 an hour as api.github.com has without a token (people behind one network, an App Store reviewer among
@@ -83,7 +83,7 @@ export function createHost({ fixed = '', file = HOST_FILE, backup = file === HOS
     async live() { try { await reach('/api/status', { cache: 'no-store' }); return answered; } catch { return ''; } },
     /** → { status, data } (data: what it answered, {} when that was no JSON). Every request says whose it is (X-Player-Id, issue 1084); what makes or
      *  changes a player's things carries this device's key too (X-Player-Key, issue 2088). */
-    async send(path, body, headers = {}) { const me = player(), mine = me && /^\/api\/(building|outfit|player)(\/|$)/.test(path) ? key() : ''; const r = await reach(path, { method: 'POST', body, headers: { ...(me ? { 'X-Player-Id': me } : {}), ...(mine ? { 'X-Player-Key': mine } : {}), ...headers } }); return { status: r.status, data: await saidBy(r) }; },
+    async send(path, body, headers = {}) { const me = player(), mine = me && /^\/api\/(building|outfit|player|nightclub)(\/|$)/.test(path) ? key() : ''; const r = await reach(path, { method: 'POST', body, headers: { ...(me ? { 'X-Player-Id': me } : {}), ...(mine ? { 'X-Player-Key': mine } : {}), ...headers } }); return { status: r.status, data: await saidBy(r) }; },
     async ask(path) { const r = await reach(path, { cache: 'no-store' }); return { status: r.status, data: await saidBy(r) }; },
     /** A file of the host's, whole; onProgress({ got, total }). */
     async take(path, { onProgress = () => {} } = {}) {

@@ -94,13 +94,13 @@ test('issue 2150: what is typed in the room\'s box is answered: said, and writte
   type('我不知道'); assert.equal(rooms.view.warning, '好，不急，想好了再說。', 'the next answer takes the place of the one before');
   type('海邊的紅色燈塔'); assert.match(rooms.view.warning, /^好，我記下來了：「海邊的紅色燈塔」/); assert.equal(aloud.length, 3);
   await company.choose(3); await company.choose(company.view.options.findIndex(o => o.text === '看別人的房子')); type('637502eb60b8d988'); assert.equal(aloud.at(-1), '好，我去主機找。'); assert.equal(rooms.view.warning, '找這個字串的房子…');
-  assert.match(readFileSync(new URL('../src/flow/play-levels.js', import.meta.url), 'utf8'), /write: text => wardrobe\.typed\(text, said => showSaid\('show_choose', \{ said \}\)/);
+  assert.match(readFileSync(new URL('../src/flow/play-levels.js', import.meta.url), 'utf8'), /write: text => \(state\.phase === 'show' && cur\(\)\.heard \? cur\(\)\.heard\(text\) : wardrobe\.typed\(text, said => showSaid\('show_choose', \{ said \}\)/);
 });
 test('issue 2150: 「回地圖」 typed in the room\'s box leaves it, as when it is said: she tells who typed 「回家」 to say it, and it became the house to build', async () => {
   const { createShowSaid } = await import('../src/flow/show-said.js'), { parseLevelPhrase } = await import('../src/coach/talk/coach-tools.js'), aloud = [], asked = [], mine = { list: [], room: 16, ask: async a => { asked.push(a); return { ok: true }; }, watch() {} };
   const company = createCompany({ mine }), rooms = createRooms({ kind: () => 'company', wardrobe: { view: {} }, company, say: t => aloud.push(t) }); company.enter();
   const act = readFileSync(new URL('../src/flow/play-levels.js', import.meta.url), 'utf8').match(/act: \{ write: (text => .+?), photo: what/)[1], left = [], flow = { command: step => { left.push(step.name); return '好，回到關卡地圖。'; } };
-  const showSaid = createShowSaid({ phase: () => 'choose', player: {}, photo: {}, game: () => ({}), pause: { reasons: [] }, dispatch() {}, render() {}, wardrobe: rooms }), type = new Function('wardrobe', 'showSaid', 'parseLevelPhrase', 'flow', 'order', `return ${act};`)(rooms, showSaid, parseLevelPhrase, flow, [{ number: 2, name: '看房' }]);
+  const showSaid = createShowSaid({ phase: () => 'choose', player: {}, photo: {}, game: () => ({}), pause: { reasons: [] }, dispatch() {}, render() {}, wardrobe: rooms }), type = new Function('wardrobe', 'showSaid', 'parseLevelPhrase', 'flow', 'order', 'state', 'cur', `return ${act};`)(rooms, showSaid, parseLevelPhrase, flow, [{ number: 2, name: '看房' }], { phase: 'choose' }, () => ({}));
   type('回家'); assert.equal(aloud.at(-1), '要離開就說「回地圖」。'); assert.deepEqual(left, []);
   for (const words of ['回地圖', '離開', '我要回地圖', '下一關', '去看房']) { type(words); assert.equal(aloud.at(-1), '好，回到關卡地圖。', words); assert.equal(company.view.options[0].side, '還沒說', 'no house'); }
   assert.deepEqual(left, ['back_to_map', 'back_to_map', 'back_to_map', 'next_level', 'go_level']); type('屋頂有地圖的房子'); assert.equal(company.view.options[0].side, '屋頂有地圖的房子'); assert.equal(left.length, 5);

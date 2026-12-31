@@ -7,22 +7,22 @@
 // - the groove: a knee bend on every beat under everything (bounce);
 // - one part after another: the pelvis is first, the chest a little after, the head last, and an arm goes a little past its place and comes back (SETTLE);
 // - parts on their own: pelvis, ribs, shoulders and head each have their keys, from her own front.
-import { danceTime } from '../../../devices/sound-out/dance-time.js?v=0.21.2';
-import { MOVES } from './moves.js?v=0.21.2';
-import { ARMS } from './arms.js?v=0.21.2';
+import { danceTime } from '../../../devices/sound-out/dance-time.js?v=0.21.3';
+import { MOVES } from './moves.js?v=0.21.3';
+import { ARMS } from './arms.js?v=0.21.3';
 
-const DEG = Math.PI / 180, clamp01 = v => Math.max(0, Math.min(1, v)), smooth = u => u * u * (3 - 2 * u);
+const DEG = Math.PI / 180, clamp01 = v => Math.max(0, Math.min(1, v)), cubic = u => u * u * (3 - 2 * u), smooth = u => u * u * u * (u * (u * 6 - 15) + 10);
 const EASE = { hit: u => { const v = 1 - u; return 1 - v * v * v * (1 + 3 * u); }, flow: smooth, even: u => u };
-export const HOME = .12, OVER = .74 /* how far her pelvis goes over the foot she stands on, from between the two */, STEP = .5, SETTLE = .07;
+export const HOME = .12, OVER = .74 /* how far her pelvis goes over the foot she stands on, from between the two */, STEP = .5, SETTLE = .08;
 // How much of the time between two counts she is on her way: little, and she strikes and holds (三振, 安打); much, and one move runs into the next.
 // The bounce under a move that has none of its own.
 const PULSE = Object.freeze({ happy: .04, arms: .02, spin: .015, strikeout: .03, hit: .04, homerun: .035, diva: .03, sweet: .045, kpop: .025, hiphop: .05, waack: .035, latin: .02 });
 const FLOW = Object.freeze({ happy: 1.3, arms: 1.1, spin: 1.35, strikeout: 1, hit: 1.1, homerun: 1.15, diva: 1.05, sweet: 1.25, kpop: 1.15, hiphop: .98, waack: 1.3, latin: 1.3 });
-// Every number a move can set, and the part of a beat it comes after the count: the pelvis first, the head last.
-const PARTS = { hips: { x: 0, z: 0, turn: 0, side: 0, tuck: 0 }, chest: { turn: .05, side: .05, fwd: .05, x: .04, z: .04 }, head: { turn: .1, side: .1, nod: .08 }, shrug: { left: .02, right: .02 }, groove: { down: 0, up: 0, twice: 0 }, level: { y: 0 }, face: { deg: 0 } };
+// Every number a move can set, and the part of a beat it comes after the count: pelvis -> shoulders -> chest -> head (mocap power-chain overlapping action).
+const PARTS = { hips: { x: 0, z: 0, turn: 0, side: 0, tuck: 0 }, chest: { turn: .07, side: .07, fwd: .07, x: .06, z: .06 }, head: { turn: .12, side: .12, nod: .1 }, shrug: { left: .04, right: .04 }, groove: { down: 0, up: 0, twice: 0 }, level: { y: 0 }, face: { deg: 0 } };
 const SIDEWAYS = new Set(['hips.x', 'hips.turn', 'hips.side', 'chest.turn', 'chest.side', 'chest.x', 'head.turn', 'head.side', 'face.deg']); // the other way round in a mirrored move
 const TURNS = new Set(['hips.turn', 'hips.side', 'hips.tuck', 'chest.turn', 'chest.side', 'chest.fwd', 'head.turn', 'head.side', 'head.nod', 'shrug.left', 'shrug.right', 'face.deg']); // written in degrees
-const ARM_LAG = .02, other = s => (s === 'left' ? 'right' : 'left'), round = (x, z, deg) => { const a = deg * DEG; return [x * Math.cos(a) + z * Math.sin(a), z * Math.cos(a) - x * Math.sin(a)]; };
+const ARM_LEAD = -.02, ARM_LAG = .02, ARM_WRIST = .045, other = s => (s === 'left' ? 'right' : 'left'), round = (x, z, deg) => { const a = deg * DEG; return [x * Math.cos(a) + z * Math.sin(a), z * Math.cos(a) - x * Math.sin(a)]; };
 
 // How each coach dances (the person, 2026-12-26: 阿橘 is 「搞笑的可愛風」): how much the hips, the ribs, the shoulders and the bounce do, and the moves of their own.
 export const MANNERS = Object.freeze({
@@ -70,6 +70,14 @@ const unknown = name => { throw new Error(`no arm pose ${name}`); };
 const way = (k, b, late = 0) => clamp01((b - (k.at + late - k.dur)) / k.dur);
 function valueAt(list, b, late, start = 0) { let v = start; for (const k of list) { const u = way(k, b, late); if (u <= 0) continue; v += (k.v - v) * EASE[k.ease](u); } return v; }
 
+// How far (rad) the head is turned back to the front when the body is `far` from it: with it up to the neck's limit, then back to nothing at half a turn.
+// The corner at the limit is rounded off below it (SPOT_ROUND to each side), so the turn has no jerk and the neck never goes past NECK.
+export const NECK = 1.15; const SPOT_ROUND = .45, SPOT_BACK = NECK / (Math.PI - NECK);
+export function spotOf(far) {
+  const u = far - (NECK - SPOT_ROUND);
+  return u <= 0 ? far : u < 2 * SPOT_ROUND ? far - (1 + SPOT_BACK) * u * u / (4 * SPOT_ROUND) : SPOT_BACK * (Math.PI - far);
+}
+
 const SCORES = new Map();
 function scoreOf(style, seconds, own) { const key = `${style} ${seconds} ${own}`; let s = SCORES.get(key); if (!s) { const time = danceTime(style, seconds); if (SCORES.size > 12) SCORES.clear(); SCORES.set(key, s = { time, ...write(style, time, own) }); } return s; }
 
@@ -79,25 +87,45 @@ export function danceAt(style, seconds, t, coach = 'luna') {
   // Feet: each goes where its step says and is there on the count.
   const feet = {}; for (const side of ['left', 'right']) {
     const f = { x: side === 'left' ? HOME : -HOME, z: 0, y: 0, face: 0, yaw: 0, pitch: 0 }; let swing = 0;
-    for (const s of steps) { if (s.foot !== side) continue; const u = way(s, b); if (u <= 0) continue; const e = smooth(u);
+    for (const s of steps) { if (s.foot !== side) continue; const u = way(s, b); if (u <= 0) continue; const e = cubic(u);
       if (!s.swivel) { f.x += (s.x - f.x) * e; f.z += (s.z - f.z) * e; f.face += (s.face - f.face) * e; }
       f.yaw += (s.yaw - f.yaw) * e; f.y += (s.air - f.y) * e; f.pitch += (s.pitch - f.pitch) * e;
       if (u < 1) { if (s.swivel) f.pitch += 14 * DEG * Math.sin(Math.PI * u); else { swing = s.lift * Math.sin(Math.PI * u); f.pitch += (s.air ? .2 : .42) * Math.sin(Math.PI * Math.min(1, u * 1.25)) * (u < .8 ? 1 : 0) * (1 - u); } } }
     f.y += swing; feet[side] = f; }
   // The body over them.
   let x = 0, z = 0, on = 0; for (const k of body) { const u = way(k, b); if (u <= 0) continue; const e = smooth(u); x += (k.x - x) * e; z += (k.z - z) * e; on += (k.on - on) * e; }
-  const phase = b % 1, dip = .5 + .5 * Math.cos(2 * Math.PI * phase), low = dip ** 1.5, bounce = manner.bounce * (of('groove.down') * low + of('groove.up') * (1 - dip) + of('groove.twice') * (.5 + .5 * Math.cos(4 * Math.PI * phase)));
+  const phase = b % 1, dip = .5 + .5 * Math.cos(2 * Math.PI * phase), low = dip ** 1.65, bounce = manner.bounce * (of('groove.down') * low + of('groove.up') * (1 - dip) + of('groove.twice') * (.5 + .5 * Math.cos(4 * Math.PI * phase)));
   let hop = 0, spring = 0; for (const [a, c, high] of hops) { if (b > a && b < c) { const u = (b - a) / (c - a); hop = high * 4 * u * (1 - u); } for (const [at, wide] of [[a - .16, .2], [c + .14, .22]]) spring = Math.max(spring, Math.exp(-(((b - at) / wide) ** 2))); }
-  const yaw = of('face.deg'), m = manner, side = of('hips.side') * m.hips + on * 4 * DEG * m.hips, sway = of('hips.x') * m.hips, cos = Math.cos(yaw), sin = Math.sin(yaw), hz = of('hips.z');
-  const nod = of('head.nod') + 60 * DEG * low * of('groove.down'), waddle = -(m.waddle || 0) * DEG * on; // leaning over the foot he stands on
+  const end = time.beats, edge = Math.min(clamp01(b / .7), clamp01((end - b) / .6)), alive = smooth(edge);
+  // Mocap moving-hold & breathing layer: keeps subtle continuous organic life on every hold (zero at t=0 and t=seconds via `alive`).
+  const breath = Math.sin(t * 3.1) * alive, drift = Math.sin(t * 1.9 + .7) * alive;
+  const yaw = of('face.deg'), m = manner, side = of('hips.side') * m.hips + on * 5.2 * DEG * m.hips, sway = of('hips.x') * m.hips, cos = Math.cos(yaw), sin = Math.sin(yaw), hz = of('hips.z');
+  const nod = of('head.nod') + 56 * DEG * low * of('groove.down') + .9 * DEG * breath * m.head, waddle = -(m.waddle || 0) * DEG * on; // leaning over the foot he stands on
+  // Contra-body S-curve balance: shoulders counter-tilt gently against single-leg weight shift so the torso never leans rigidly.
+  const contraChest = -on * 3.8 * DEG * m.chest * alive, contraHead = on * 2.1 * DEG * m.head * alive;
   // In a turn the head stays to the front as long as the neck lets it and is there first again (spotting).
-  const off = Math.atan2(Math.sin(-yaw), Math.cos(-yaw)), far = Math.abs(off), spot = Math.sign(off) * (far < 1.15 ? far : 1.15 * (Math.PI - far) / (Math.PI - 1.15)) * .9;
-  const armAt = s => { const list = [[ARMS.rest, 1]]; for (const k of arms[s]) { const u = way(k, b, ARM_LAG); if (u <= 0) continue; const past = b - k.at - ARM_LAG, over = past > 0 && past < 1 ? SETTLE * (past * 4) ** 2 * Math.exp(2 - 2 * past * 4) * (k.ease === 'hit' ? 1 : .4) : 0; const e = EASE[k.ease](u); if (u >= 1 && !over && list.length) list.length = 0; list.push([k.pose, e + over]); } return list; };
-  const end = time.beats, edge = Math.min(clamp01(b / .7), clamp01((end - b) / .6));
+  const off = Math.atan2(Math.sin(-yaw), Math.cos(-yaw)), spot = Math.sign(off) * spotOf(Math.abs(off)) * .9;
+  const overOf = (k, lag, scale = 1) => { const past = b - k.at - lag; return past > 0 && past < 1 ? SETTLE * scale * (past * 4) ** 2 * Math.exp(2 - 2 * past * 4) * (k.ease === 'hit' ? 1 : .45) : 0; };
+  // Overlapping arm chain: upper arm leads slightly (ARM_LEAD), forearm lands on beat (ARM_LAG), wrist/hand trails (ARM_WRIST) with follow-through.
+  const armAt = s => {
+    const list = [[ARMS.rest, 1, 1, 1]];
+    for (const k of arms[s]) {
+      const exact = Boolean(k.pose?.at);
+      const uU = way(k, b, exact ? ARM_LAG : ARM_LEAD), uF = way(k, b, ARM_LAG), uH = way(k, b, exact ? ARM_LAG : ARM_WRIST);
+      if (uU <= 0 && uF <= 0 && uH <= 0) continue;
+      const oU = overOf(k, exact ? ARM_LAG : ARM_LEAD, exact ? .85 : .75), oF = overOf(k, ARM_LAG, 1), oH = overOf(k, exact ? ARM_LAG : ARM_WRIST, exact ? 1 : 1.15);
+      const eU = EASE[k.ease](uU), eF = EASE[k.ease](uF), eH = EASE[k.ease](uH);
+      if (uU >= 1 && uF >= 1 && uH >= 1 && !oU && !oF && !oH && list.length) list.length = 0;
+      list.push([k.pose, eU + oU, eF + oF, eH + oH]);
+    }
+    return list;
+  };
   return {
-    on: smooth(edge), hop: Math.max(0, hop), yaw, x: x + sway * cos + hz * sin, z: z - sway * sin + hz * cos, y: -(of('level.y') + bounce + .07 * spring + .012),
-    pelvis: { turn: of('hips.turn') * m.hips, side, tuck: of('hips.tuck') * m.hips }, chest: { turn: of('chest.turn') * m.chest, side: of('chest.side') * m.chest + waddle, fwd: of('chest.fwd'), x: of('chest.x') * m.chest, z: of('chest.z') * m.chest },
-    head: { turn: of('head.turn') * m.head + spot, side: of('head.side') * m.head - waddle * .6, nod }, shrug: { left: of('shrug.left') * m.shrug, right: of('shrug.right') * m.shrug },
+    on: alive, hop: Math.max(0, hop), yaw, x: x + sway * cos + hz * sin, z: z - sway * sin + hz * cos, y: -(of('level.y') + bounce + .07 * spring + .012 + .004 * breath),
+    pelvis: { turn: of('hips.turn') * m.hips + 1.2 * DEG * drift * m.hips, side, tuck: of('hips.tuck') * m.hips },
+    chest: { turn: of('chest.turn') * m.chest - 1.1 * DEG * drift * m.chest, side: of('chest.side') * m.chest + waddle + contraChest + .9 * DEG * drift * m.chest, fwd: of('chest.fwd') + 1.3 * DEG * breath, x: of('chest.x') * m.chest, z: of('chest.z') * m.chest },
+    head: { turn: of('head.turn') * m.head + spot, side: of('head.side') * m.head - waddle * .6 + contraHead + 1.1 * DEG * drift * m.head, nod },
+    shrug: { left: of('shrug.left') * m.shrug + .8 * DEG * breath * m.shrug, right: of('shrug.right') * m.shrug + .8 * DEG * breath * m.shrug },
     feet, arms: { left: armAt('left'), right: armAt('right') },
   };
 }

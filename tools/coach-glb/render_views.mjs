@@ -23,6 +23,9 @@ import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 
 const [glbArg, outArg] = process.argv.slice(2), spin = process.argv.includes('--spin') ? Number(process.argv[process.argv.indexOf('--spin') + 1]) || 120 : 0; assert.ok(glbArg && outArg, 'usage: render_views.mjs <coach.glb> <folder>');
+// --speech normal|emphasis uses the live mouth rig at the syllable peak instead of the raw GLB smile.
+const speech = process.argv.includes('--speech') ? process.argv[process.argv.indexOf('--speech') + 1] : null;
+assert.ok(speech === null || (['normal', 'emphasis'].includes(speech) && !process.argv.includes('--smile')), 'use --speech normal|emphasis or --smile');
 const root = resolve('dist'), glb = resolve(glbArg), out = resolve(outArg);
 const port = 48050 + Math.floor(Math.random() * 40), debugPort = 9580 + Math.floor(Math.random() * 40);
 const chrome = findChrome();
@@ -36,15 +39,24 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { loadCoachModel } from './devices/display/scene.js${V}';
 import { STAGE_LIGHTS } from './devices/display/lighting.js${V}';
+import { createMouthMotion, SYLLABLES_A_SECOND } from './coach/watch/mouth.js${V}';
 const W = 900, H = 1200, renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(1); renderer.setSize(W, H); renderer.outputColorSpace = THREE.SRGBColorSpace;
 const cam = new THREE.OrthographicCamera(-.15, .15, .2, -.2, .1, 20), shots = {};
 const shoot = (name, scene, deg) => { const a = deg * Math.PI / 180; cam.position.set(-5 * Math.sin(a), 1.55, 5 * Math.cos(a)); cam.lookAt(0, 1.55, 0); renderer.render(scene, cam); shots[name] = renderer.domElement.toDataURL('image/png'); };
 const angles = { front: 0, deg45: 45, side: 89.8 };
-const app = new THREE.Scene(); app.background = new THREE.Color(0xe3e4e2); app.add(await loadCoachModel('./__coach.glb'));
+const app = new THREE.Scene(); app.background = new THREE.Color(0xe3e4e2); const coach = await loadCoachModel('./__coach.glb'); app.add(coach);
 renderer.toneMapping = THREE[STAGE_LIGHTS.toneMapping]; renderer.toneMappingExposure = STAGE_LIGHTS.exposure;
 for (const [n, d] of Object.entries({ ...angles, deg315: -45 })) shoot(n, app, d);
 app.traverse(o => { const i = o.morphTargetDictionary?.mouthClosed; if (i !== undefined && ${process.argv.includes('--smile')}) o.morphTargetInfluences[i] = 0; });
+const speech = ${JSON.stringify(speech)};
+if (speech) {
+  if (coach.userData.yoga2CoachLook !== 'luna-soft-v1' || coach.userData.asset === 'uploaded-glb') throw Error('expected the Luna speech rig');
+  const mouth = createMouthMotion(coach), line = speech === 'normal' ? '好' : '好！';
+  // Settle the closure channel before sampling the peak, as in a continuous sentence.
+  mouth.setSpeech(false, 0, '', 0);
+  mouth.setSpeech(true, .5 / SYLLABLES_A_SECOND, line, .25);
+}
 // The whole head with her bun and neck, 3 pixels a millimetre as the others: the 900 x 1200 of the others lies at (300, 300) in it.
 renderer.setSize(1500, 1650); Object.assign(cam, { left: -.25, right: .25, top: .3, bottom: -.25 }); cam.updateProjectionMatrix();
 for (const d of [-9, -6, -3, 0, 3, 6, 9, 33, 36, 39, 42, 45, 48, 51, 54, 57, 83, 86, 90, 93, 96]) shoot('near-' + d, app, d);
@@ -100,5 +112,5 @@ assert.deepEqual(errors, [], 'the page threw');
 assert.ok(result, 'nothing was drawn');
 await mkdir(out, { recursive: true });
 for (const [name, png] of Object.entries(result.shots)) await writeFile(join(out, name + '.png'), Buffer.from(png.split(',')[1], 'base64'));
-await writeFile(join(out, 'glb.json'), JSON.stringify({ sha256: createHash('sha256').update(await readFile(glb)).digest('hex') }) + '\n'); // compare_views.py asks which GLB these are
+await writeFile(join(out, 'glb.json'), JSON.stringify({ expression: speech || (process.argv.includes('--smile') ? 'smile' : 'rest'), sha256: createHash('sha256').update(await readFile(glb)).digest('hex') }) + '\n'); // compare_views.py asks which GLB these are
 console.log(`${Object.keys(result.shots).length} pictures in ${out}`);

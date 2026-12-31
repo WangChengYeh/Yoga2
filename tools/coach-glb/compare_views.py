@@ -114,11 +114,36 @@ def chin(depth):
     assert len(q) > 100, 'no chin in the depth picture'; return np.array(q, float) - OFF
 
 
-def corner(q):
+def corner_at(q):
     """the sharpest turn of a chin's edge, degrees over 8 mm: a round chin (ai-front.png of luna_chin_2230) 13, a square one 22 and more"""
     s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))] / MM; t = np.arange(0, s[-1], .5); k = 16
     p = gaussian_filter1d(np.c_[np.interp(t, s, q[:, 0]), np.interp(t, s, q[:, 1])], 3, axis=0, mode='nearest'); a, b = p[k:-k] - p[:-2 * k], p[2 * k:] - p[k:-k]
-    turn = np.degrees(np.abs(np.arctan2(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0], (a * b).sum(1)))); return round(float(turn[np.abs(p[k:-k, 0] - 450) < 132].max()), 1)
+    turn = np.degrees(np.abs(np.arctan2(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0], (a * b).sum(1)))); mid = p[k:-k]
+    i = np.where(np.abs(mid[:, 0] - 450) < 132, turn, -1).argmax()
+    if abs(mid[i, 0] - 450) >= 132: raise Unfit('no central chin arc')
+    return round(float(turn[i]), 1), mid[i]
+
+
+def corner(q):
+    return corner_at(q)[0]
+
+
+def landmark_jaw(points):
+    """Use the same contour interpolation on both photographs, after alignment."""
+    jaw = points[JAW]
+    jaw = jaw[np.argsort(jaw[:, 0])]
+    x = np.arange(jaw[0, 0], jaw[-1, 0], 2)
+    return np.c_[x, CubicSpline(jaw[:, 0], jaw[:, 1])(x)]
+
+
+def jaw_control(model, picture):
+    """Diagnostic only. The smooth landmarks cannot replace the mesh corner check."""
+    a, b = landmark_jaw(model), landmark_jaw(picture)
+    distances = [cKDTree(p).query(q)[0] / MM for p, q in ((a, b), (b, a))]
+    return dict(mean_mm=round(max(float(d.mean()) for d in distances), 2),
+                p90_mm=round(max(float(np.percentile(d, 90)) for d in distances), 2),
+                model_deg=corner(a), picture_deg=corner(b),
+                chin_drop_mm=round(float(model[152, 1] - picture[152, 1]) / MM, 2))
 
 
 def against(view, pic, views, depths=None):
@@ -138,7 +163,7 @@ def against(view, pic, views, depths=None):
         each = [t.query(inside(q))[0] / MM for t, q in ((tree, whole), (ahead, b)) if len(inside(q))]
         mm[name] = [round(max(float(d.mean()) for d in each), 2), round(max(float(np.percentile(d, 90)) for d in each), 2)] if len(each) == 2 else [99.0, 99.0]
     if view == 'front':                     # both ways too: a square chin's corners stand out from a round one, and no point of the round one is far from them
-        edge = chin(depths[deg]); jaw = LB[JAW][np.argsort(LB[JAW][:, 0])]; x = np.arange(jaw[0, 0], jaw[-1, 0], 2); round_one = np.c_[x, CubicSpline(jaw[:, 0], jaw[:, 1])(x)]
+        edge = chin(depths[deg]); round_one = landmark_jaw(LB); x = round_one[:, 0]
         each = [cKDTree(p).query(q)[0] / MM for p, q in ((edge, round_one), (round_one, edge[(edge[:, 0] > x[0]) & (edge[:, 0] < x[-1])]))]
         mm['jaw and chin'] = [round(max(float(d.mean()) for d in each), 2), round(max(float(np.percentile(d, 90)) for d in each), 2)]
     for name, (y0, y1, x0) in ZONES.get(view, {}).items():
@@ -147,6 +172,9 @@ def against(view, pic, views, depths=None):
         for name, ids in FEATURES.items(): d = np.linalg.norm(LA[ids] - LB[ids], axis=1) / MM; mm[name] = [round(float(d.mean()), 2), round(float(d.max()), 2)]
     M = M + np.array([[0, 0, OFF], [0, 0, OFF]]); laid = cv2.warpAffine(im, M, (1500, 1650), flags=cv2.INTER_AREA if k < 1 else cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
     more = {'corner': corner(edge), 'corner in the picture': corner(round_one)} if view == 'front' else {}
+    if view == 'front':
+        more['landmark_control'] = jaw_control(LA, LB)
+        more['depth_corner_xy_px'] = (corner_at(edge)[1] + OFF).round(1).tolist()
     return {**more, 'degrees': deg, 'larger': round(k, 3), 'turn': round(turn, 2), 'mirrored': flip, 'mm': mm}, laid, whole + OFF, b + OFF
 
 
@@ -159,10 +187,10 @@ def over(view, got):
     """the limits this picture's numbers do not keep"""
     bad = [f'{view}: her head is {got["turn"]}° over in the picture (limit {LIMITS["turn"]}°)'] if abs(got['turn']) > LIMITS['turn'] else []
     if abs(got['degrees'] - {'front': 0, '45': 45, 'side': 90}[view]) > LIMITS['degrees']: bad.append(f'{view}: the picture is seen from {got["degrees"]} degrees (limit {LIMITS["degrees"]} either side)')
-    if view == 'front' and not got['corner'] <= LIMITS['corner']: bad.append(f'front: her chin is square, a corner of {got["corner"]}° over 8 mm (limit {LIMITS["corner"]}°, the picture {got["corner in the picture"]}°)')
+    if view == 'front' and not got['corner'] <= LIMITS['corner']: bad.append(f'front: depth edge turns {got["corner"]}° over 8 mm (limit {LIMITS["corner"]}°, picture landmarks {got["corner in the picture"]}°)')
     for name, (mean, most) in got['mm'].items():
         lim = judged(view, name)
-        if lim and not (mean <= lim[0] and most <= lim[1]): bad.append(f'{view} {name}: {mean} mm, at most {most} mm (limits {lim[0]} and {lim[1]})')
+        if lim and not (mean <= lim[0] and most <= lim[1]): bad.append(f'{view} {name}: mean {mean} mm, P90 {most} mm (limits {lim[0]} and {lim[1]})')
     return bad
 
 
@@ -197,10 +225,14 @@ if __name__ == '__main__':
         rows = [('picture', laid), ('this build', ours), ('both outlines', both)] + ([('before', read(f'{O.before}/{VIEWS[view][got["degrees"]]}.png'))] if O.before else [])
         for name, im in rows: cv2.putText(im, name, (20, 40), cv2.FONT_HERSHEY_SIMPLEX, .9, (255, 255, 255), 6, cv2.LINE_AA); cv2.putText(im, name, (20, 40), cv2.FONT_HERSHEY_SIMPLEX, .9, (0, 0, 0), 2, cv2.LINE_AA)
         cv2.imwrite(f'{O.out}-{view}.png', np.hstack([im for _, im in rows]))
+        if view == 'front':
+            print('Front jaw control (same MediaPipe method, positive drop = model lower):', got['landmark_control'])
+            print('Depth turn at (x,y) px in near view:', got['depth_corner_xy_px'])
+        print('Top/back measure the external silhouette including hair and bun, not skull depth.')
         wrong = over(view, got); bad += wrong; now['pictures'][view] = {'file': os.path.relpath(path, ROOT), 'sha256': sha(path), **got}
         print(f'\n{view}: {path}  (seen from {got["degrees"]} degrees, {got["larger"]} times larger, turned {got["turn"]}°{", mirrored" if got["mirrored"] else ""})')
         for name, (mean, most) in got['mm'].items(): print(f'{"FAIL" if any(w.startswith(f"{view} {name}:") for w in wrong) else " ok " if judged(view, name) else "  - "}  {name:16} {mean:5.2f} mm   {"at most" if name in FEATURES else "9 in 10 under"} {most:.2f} mm')
-    if 'front' in now['pictures']: print(f'\nfront: the sharpest corner of her chin {now["pictures"]["front"]["corner"]}°, in the picture {now["pictures"]["front"]["corner in the picture"]}° (limit {LIMITS["corner"]}°)')
+    if 'front' in now['pictures']: print(f'\nfront: depth edge turn {now["pictures"]["front"]["corner"]}°, picture landmarks {now["pictures"]["front"]["corner in the picture"]}° (limit {LIMITS["corner"]}°)')
     if O.pic_front:
         L, F = face(read(f'{O.views}/near-0.png')), face(read(O.pic_front))
         print('\nfront: ' + ('no face found' if L is None or F is None else "the face's width against the picture, eyes to chin: " + ' '.join(f'{100 * x:+.1f}%' for x in widths(L) / widths(F) - 1)))
