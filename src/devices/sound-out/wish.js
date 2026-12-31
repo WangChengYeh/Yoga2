@@ -1,14 +1,16 @@
-import { frontOf } from '../display/front.js?v=0.21.7';
-import { soundActions, mediaWishStore, SOUND_KEY } from '../platform/media-wish.js?v=0.21.7';
-import { onDocument } from '../touch/index.js?v=0.21.7';
+import { frontOf } from '../display/front.js?v=0.21.8';
+import { soundActions, mediaWishStore, SOUND_KEY } from '../platform/media-wish.js?v=0.21.8';
+import { onDocument } from '../touch/index.js?v=0.21.8';
 // The sound output wish (issue 219, media-wish.js soundActions): the 「聲音」 button in the top bar,
 // saved. Checked now, on each return to the front, each tap (iPhone resumes sound only in one) and
 // every few seconds. Each tap also wakes the cheer music's clock (iPhone runs it only from inside one;
-// issue 655: play-mode.js listened for that itself). outputs: { silence(on), cheerState(), cheerResume(), cheerPrime() }.
+// issue 655: play-mode.js listened for that itself). outputs: { silence(on), cheerState(), cheerResume(), cheerPrime(),
+// look(front): is the clock that says it runs really going on (music.js) }.
 export function setupSoundWish({ document, button, outputs, store = mediaWishStore(undefined, SOUND_KEY), everyMs = 3000, setInterval = globalThis.setInterval, onRuntime = () => {}, onChange = () => {}, onPress = () => {}, isOn = () => store.value /* what the button shows: the AI may have it otherwise than the wish */, lacks = () => null /* 'coach' or 'music': only the other one is heard */ }) {
   let applied = null, last = null, checks = 0;
   function check() {
     checks++;
+    if (store.value) outputs.look?.(!document.hidden);
     const cheer = outputs.cheerState?.() || 'none';
     for (const action of soundActions({ wish: store.value, visible: !document.hidden, applied, cheer })) {
       try {

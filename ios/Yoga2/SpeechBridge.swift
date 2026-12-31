@@ -1,5 +1,6 @@
 import AVFoundation
 import Speech
+import UIKit
 import WebKit
 
 /// Supplies `webkitSpeechRecognition` to the page from iOS speech recognition.
@@ -36,7 +37,7 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
 
     // The coach's voice.
     private var player = AVAudioPlayerNode()
-    private let synthesizer = AVSpeechSynthesizer()
+    private var synthesizer = AVSpeechSynthesizer()
     private var playerFormat: AVAudioFormat?
     private var playerAttached = false
     /// iOS voice processing (echo cancel) is on for the input node.
@@ -218,7 +219,7 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
 
     /// The microphone's category, if there is no call. She may be speaking over an engine that has none: it is stopped for the change and goes on after.
     private func listenNow() -> Bool {
-        if SoundSession.shared.use == .record { return true }
+        if SoundSession.shared.use == .record && SoundSession.shared.active { return true }
         if engine.isRunning { engine.stop() }
         return SoundSession.shared.take(.record)
     }
@@ -313,8 +314,8 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
         }
     }
 
-    /// When an interruption ends, or the system's audio service was started anew: the session and the engine are
-    /// taken back when the coach is talking or the app is listening; else nothing is touched.
+    /// When an interruption ends, everything is begun anew (comeBack). iOS does not always tell of the end (the app was away, in the
+    /// background, when it was over): then coming to the front counts as the end, and so does a sentence the phone gives the sound for (speakNext).
     private lazy var audioObservers: Void = {
         let center = NotificationCenter.default
         let back: (Notification) -> Void = { [weak self] notification in
@@ -324,16 +325,14 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
                 return
             }
             DispatchQueue.main.async {
-                guard let self else { return }
-                self.interrupted = false
-                self.note("audio came back (\(notification.name.rawValue))")
-                guard self.listening || self.speakingID != nil else { return }
-                guard SoundSession.shared.take(self.listening ? .record : .play) else { return self.microphoneOff() }
-                if !self.engine.isRunning { self.engine.prepare(); try? self.engine.start() }
+                guard let self, self.interrupted || !self.engine.isRunning else { return } // begun anew already, and running
+                self.comeBack(notification.name.rawValue)
             }
         }
         center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: nil, using: back)
-        center.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: nil, using: back)
+        center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: nil) { [weak self] notification in
+            DispatchQueue.main.async { if let self, self.interrupted { self.comeBack(notification.name.rawValue) } }
+        }
         // Headphones connected or taken off: iOS stops the engine and the microphone gives no more sound while the page still
         // shows it is listening. The round ends (words already heard are given) and the page starts the next one; a sentence
         // being said goes on. Half a second later, so the new device is ready; not during an interruption (back, above).
@@ -349,6 +348,34 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
     }()
     /// The system has the sound (a call, Siri, an alarm).
     private var interrupted = false
+    /// The sound is ours again. The engine from before is not trusted: it can say that it runs and play nothing, and a sentence it had is never over (her voice was
+    /// gone, and every sentence after it waited). A new one; a round of listening ends (words already heard are given) and the page starts the next; the sentence
+    /// she was in is said again.
+    private func comeBack(_ why: String) {
+        interrupted = false
+        note("audio came back (\(why)), listening \(listening), coach talking \(speakingID != nil)")
+        if listening { finish(final: true) }
+        let cut = speakingID == nil ? nil : saying
+        speakGeneration += 1; synthesizer.stopSpeaking(at: .immediate); speakingID = nil; buffersPlaying = 0
+        renewEngine()
+        if let cut { queue.insert((cut.id, Self.again(cut.utterance), cut.volume), at: 0); saying = nil }
+        speakNext()
+        if speakingID == nil { stopWhenIdle() }
+    }
+    /// The phone's sound service began anew (SoundSession.onReset): the voice is dead too, not only the engine.
+    func soundReset() { synthesizer = AVSpeechSynthesizer(); comeBack("sound service reset") }
+    /// Her first sound was given to the player: does it play? An engine that lost the phone's sound without a word says that it runs, and its player's clock stands
+    /// still. Then once more on a new one; a second time the sentence has failed, and the page is told (it tries again by itself).
+    private func soundCheck(_ id: String, _ generation: Int) {
+        let before = player.lastRenderTime?.sampleTime
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+            guard let self, generation == self.speakGeneration, self.speakingID == id, self.buffersPlaying > 0, !self.interrupted, self.player.lastRenderTime?.sampleTime == before else { return }
+            self.note("no sound from the engine though it says \(self.engine.isRunning ? "running" : "stopped")")
+            if self.silentID == id { self.renewEngine(); return self.speechFailed(id) }
+            self.silentID = id; self.comeBack("no sound")
+        }
+    }
+    private var silentID: String?
 
     private func connectPlayer(_ format: AVAudioFormat) {
         guard playerFormat != format else { return }
@@ -420,7 +447,11 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
         guard speakingID == nil, !queue.isEmpty else { return }
         let (id, utterance, volume) = queue.removeFirst()
         speakingID = id; saying = (id, utterance, volume); buffersPlaying = 0; synthesisDone = false
-        if SoundSession.shared.use == .none { SoundSession.shared.take(.play) }
+        // `use` alone does not say that the sound is ours: an interruption takes it away and leaves `use` as it was.
+        let turn = speakGeneration
+        if SoundSession.shared.use == .none || !SoundSession.shared.active { SoundSession.shared.take(SoundSession.shared.use == .record ? .record : .play) }
+        guard turn == speakGeneration else { return } // a call was found on the way: the microphone was given back, and this sentence begun again there
+        if interrupted && !listening && SoundSession.shared.active { interrupted = false; renewEngine() } // given to us again, with no word of the end
         let session = AVAudioSession.sharedInstance()
         note("speak \(id) \(utterance.speechString.count) chars, engine running \(engine.isRunning), listening \(listening), vp \(voiceProcessing), route \(session.currentRoute.outputs.map { $0.portType.rawValue }), volume \(session.outputVolume)")
         let generation = speakGeneration
@@ -447,7 +478,7 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
                 }
                 if let unplayed { self.playerFormat = nil; self.note("not scheduled: \(unplayed)"); return self.speechFailed(id) }
                 if !self.player.isPlaying, !self.playIfReady() { return self.speechFailed(id) }
-                if !started { started = true; self.note("first sound \(id)"); self.sendSpeech(id, "start") }
+                if !started { started = true; self.note("first sound \(id)"); self.sendSpeech(id, "start"); self.soundCheck(id, generation) }
             }
         }
     }

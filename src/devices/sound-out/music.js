@@ -3,12 +3,13 @@
 // end or error, and Audio.play() rejects with NotAllowedError). On the first tap, key or click anywhere:
 // one empty utterance (after it, the coach's voice speaks at any time) and one silent play of the one
 // music player the shows reuse (an element once played in a tap may play later with a new src).
-import { createFloor } from './floor.js?v=0.21.7';
-import { net } from '../net/index.js?v=0.21.7';
-import { onDocument } from '../touch/index.js?v=0.21.7';
+import { createFloor } from './floor.js?v=0.21.8';
+import { net } from '../net/index.js?v=0.21.8';
+import { onDocument } from '../touch/index.js?v=0.21.8';
 const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
 // Only the events that give the page a user activation on iPhone: touchend, click, keydown. pointerdown
 // comes at the start of a touch, before the activation: unlocking there did nothing and used up the try.
+const STILL = 900, LONG = 10000; // ms: between two looks a clock that runs has moved on; looks further apart than LONG say nothing (the app was away)
 const SOON = 20000, READY = 2000; // ms: a show that is being built wants its music this long; it waits this long for the clock
 const EVENTS = ['touchend', 'click', 'keydown'];
 
@@ -34,12 +35,30 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
   const renewed = new Set();     // soundtracks that have to come over to a new clock
   const clocks = new Set();      // told when the clock runs again or is another one (the dances' music)
   const following = new Set();   // soundtracks playing: after a stop they go on at the show's time
-  floor.clock({ state: () => ctx?.state || 'closed', start: () => { try { ctx.resume?.()?.catch?.(() => {}); } catch {} }, ...(free ? { renew() { const old = ctx; ctx = null; if (!context()) { ctx = old; return; } onRuntime('sound', { phase: 'renewed', code: ctx.state }); try { old?.close?.()?.catch?.(() => {}); } catch {} for (const f of [...renewed]) f(); if (ctx.state === 'running') for (const f of [...waiting]) f(); for (const f of clocks) f(); } } : {}) });
+  // A clock can say 'running' and give no sound (the person's iPhone, 2026-12-31: silent after going between apps, and silent from then on). iPhone keeps the page's
+  // sound and its 3D in one process of its own; taken away and begun anew, it may not start the sound again, and WebKit leaves the clock's state as it was. So the
+  // state alone is not believed: a clock that stands still (look), or one from before such a loss (doubt), counts as stopped, and floor.js brings the music back.
+  let deaf = null /* why the clock is not believed */, seen = null;
+  const works = () => ctx?.state === 'running' && !deaf, believe = () => { deaf = null; seen = null; };
+  const renew = () => { const old = ctx; ctx = null; if (!context()) { ctx = old; return; } believe(); onRuntime('sound', { phase: 'renewed', code: ctx.state }); try { old?.close?.()?.catch?.(() => {}); } catch {} for (const f of [...renewed]) f(); if (ctx.state === 'running') for (const f of [...waiting]) f(); for (const f of clocks) f(); };
+  // In a browser a new clock takes a tap: there the same one is stopped and started, which opens the phone's sound anew.
+  const start = () => { try { if (deaf) { if (free) renew(); else { believe(); ctx.suspend?.()?.catch?.(() => {}); } } ctx.resume?.()?.catch?.(() => {}); } catch {} };
+  floor.clock({ state: () => (ctx?.state === 'running' && deaf ? 'deaf' : ctx?.state || 'closed'), start, ...(free ? { renew } : {}) });
+  /** The clock is not to be believed any more: it stood still, or the phone took its sound away ('3d', 'reset'). Brought back at once if music is wanted, else before the next. */
+  function doubt(why) { if (!ran || !ctx || ctx.state === 'closed') return; if (!deaf) { deaf = why; onRuntime('sound', { phase: 'deaf', code: why }); } floor.wake(); }
+  /** Asked every few seconds while the app is in front (wish.js): does the clock go on? */
+  function look(front = true) {
+    if (!front || ctx?.state !== 'running') { seen = null; return; }
+    if (deaf) { floor.wake(); return; }
+    const at = clockNow(), t = ctx.currentTime;
+    if (!seen || seen.of !== ctx || at - seen.at > LONG) { seen = { of: ctx, t, at }; setTimeout(() => look(!doc?.hidden), STILL + 100)?.unref?.(); return; }
+    if (t > seen.t) seen = { of: ctx, t, at }; else if (at - seen.at >= STILL) doubt('still');
+  }
   // A show is being built and will want its music: the clock runs before it begins. Asked for only at the first second, it
   // waits for her on a phone that has paused it, and a show where she talks from the start (看房) could be long over.
   let soonUntil = 0; const clockNow = () => (w?.performance || globalThis.performance).now();
   floor.wants(() => waiting.size > 0 || following.size > 0 || clockNow() < soonUntil);
-  const running = ms => new Promise(ok => { const end = clockNow() + ms, look = () => (ctx.state === 'running' || clockNow() > end ? ok() : setTimeout(look, 50)); look(); });
+  const running = ms => new Promise(ok => { const end = clockNow() + ms, look = () => (works() || clockNow() > end ? ok() : setTimeout(look, 50)); look(); });
   const revive = () => { if (ran) floor.wake(); };
   const context = () => {
     const C = w?.AudioContext || w?.webkitAudioContext;
@@ -48,7 +67,7 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
       if (ctx) {
         const mine = ctx, changed = () => {
           if (ctx !== mine) return; // one that was left
-          if (ctx.state === 'running') { ran = true; for (const f of [...waiting]) f(); for (const f of following) f(); for (const f of clocks) f(); }
+          seen = null; if (ctx.state === 'running') { ran = true; for (const f of [...waiting]) f(); for (const f of following) f(); for (const f of clocks) f(); }
           else if (ran) { onRuntime('sound', { phase: 'context', code: ctx.state }); revive(); }
         };
         if (ctx.addEventListener) ctx.addEventListener('statechange', changed); else ctx.onstatechange = changed;
@@ -145,6 +164,9 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
     wake() { if (ran) revive(); else if (ctx && !floor.hers) ctx.resume?.()?.catch?.(() => {}); },
     // The AudioContext ran once since the page loaded: a pause of it is started again, no tap needed to ask.
     get ran() { return ran; },
+    look, doubt,
+    /** Why the clock is not believed though it says that it runs, or null (the debug bundle). */
+    get deaf() { return deaf; },
     // Pause the AudioContext the way iPhone does when the microphone takes over (the full test).
     pauseLikePhone() { return ctx?.suspend?.(); },
     // The person has tapped, clicked or pressed a key since the page loaded (navigator.userActivation where the browser has it).
@@ -170,7 +192,7 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
     const later = () => { waiting.delete(later); offset = Math.max(0, at()); start(); };
     const start = () => {
       if (!buffer || node || ended || !want) return;
-      if (ctx.state !== 'running') { waiting.add(later); revive(); return; }
+      if (!works()) { waiting.add(later); revive(); return; }
       waiting.delete(later);
       const o = loop ? Math.max(0, offset) % buffer.duration : Math.min(Math.max(0, offset), buffer.duration);
       node = ctx.createBufferSource(); node.buffer = buffer; node.loop = loop; node.connect(gain); node.start(0, o); began = ctx.currentTime - o;
@@ -189,7 +211,7 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
       load() {},
     };
     const fetchIt = tries => decode(src)
-      .then(decoded => { if (ended || mine !== plays) return; buffer = decoded; offset = Math.max(0, at()); start(); last = { name, via: 'webaudio', get state() { return node && ctx.state === 'running' ? 'playing' : ended ? 'over' : 'waiting'; }, get time() { return handle.currentTime; } }; onRuntime('sound', { phase: 'webaudio' }); })
+      .then(decoded => { if (ended || mine !== plays) return; buffer = decoded; offset = Math.max(0, at()); start(); last = { name, via: 'webaudio', get state() { return node && works() ? 'playing' : ended ? 'over' : 'waiting'; }, get time() { return handle.currentTime; } }; onRuntime('sound', { phase: 'webaudio' }); })
       .catch(error => {
         onRuntime('sound', { phase: 'blocked', code: `webaudio: ${String(error?.message || error).slice(0, 60)}` });
         // It did not come: the whole show was silent, and nobody said so (issue 2442). Asked for again while the show goes on, and it joins in at its time.

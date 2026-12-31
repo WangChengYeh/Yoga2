@@ -20,6 +20,11 @@ final class SoundSession {
     private var watch: Timer?
     private var tokens: [NSObjectProtocol] = []
     private var taken = false // by the system: an interruption that has not ended
+    /// Active, as far as we know. An interruption ends that whatever `use` still says: what is wanted has to be taken again before anything is heard.
+    private(set) var active = false
+    private var clear = 0 // looks in a row, in front, at which nobody else seems to have the sound
+    /// The phone's sound service was started anew: every engine and voice made before is dead (SpeechBridge).
+    var onReset: () -> Void = {}
     /// For a self-test only: `--call` begins with a call elsewhere.
     static var mayPretend = false
 
@@ -33,13 +38,14 @@ final class SoundSession {
         case .play: try? session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
         case .record: try? session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothA2DP, .mixWithOthers])
         }
-        try? session.setActive(true); use = want
+        do { try session.setActive(true); active = true } catch { active = false } // not now (a call is ringing): asked again with the next sentence
+        use = want
         return true
     }
     /// Nothing is said and nobody is listened to (the engine has been stopped).
     func letGo() {
         guard use != .none else { return }
-        use = .none
+        use = .none; active = false
         let session = AVAudioSession.sharedInstance()
         try? session.setActive(false, options: .notifyOthersOnDeactivation)
         try? session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
@@ -54,14 +60,28 @@ final class SoundSession {
             tokens.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in self?.look() })
         }
         tokens.append(center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] n in
-            self?.taken = (n.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt) == AVAudioSession.InterruptionType.began.rawValue; self?.look()
+            guard let self else { return }
+            self.taken = (n.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt) == AVAudioSession.InterruptionType.began.rawValue; self.clear = 0
+            if self.taken { self.active = false }
+            self.look()
+        })
+        // Everything about the sound is as if never set (Apple): the category that mixes again, and the page and the engine are told that theirs is gone.
+        tokens.append(center.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: .main) { [weak self] _ in
+            guard let self else { return }
+            self.taken = false; self.active = false; self.use = .none
+            try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [.mixWithOthers])
+            self.onReset(); self.webView?.evaluateJavaScript("window.dispatchEvent(new CustomEvent('app-sound-reset'));", completionHandler: nil); self.look()
         })
         // The notification comes only to an app whose session is active; ours mostly is not.
-        watch = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in if UIApplication.shared.applicationState == .active { self?.look() } }
+        watch = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in if UIApplication.shared.applicationState == .active { self?.look(ticked: true) } }
         look()
     }
-    private func look() {
-        if UIApplication.shared.applicationState == .active && !AVAudioSession.sharedInstance().secondaryAudioShouldBeSilencedHint && use == .none { taken = false } // an interruption whose end was never told
+    private func look(ticked: Bool = false) {
+        // An interruption whose end is never told (the app was away when it was over): in front, and nobody else has the sound at two looks in a row. It used to
+        // wait for `use == .none` too: she was asked for a sentence every few seconds, so it never came, and the microphone stayed the call's for good.
+        if UIApplication.shared.applicationState != .active || AVAudioSession.sharedInstance().secondaryAudioShouldBeSilencedHint { clear = 0 }
+        else if use == .none { taken = false }
+        else if ticked && taken { clear += 1; if clear >= 2 { taken = false; clear = 0 } }
         let now = taken || AVAudioSession.sharedInstance().secondaryAudioShouldBeSilencedHint || (Self.mayPretend && CommandLine.arguments.contains("--call"))
         guard now != call else { return }
         call = now; onCall(now); tell()
