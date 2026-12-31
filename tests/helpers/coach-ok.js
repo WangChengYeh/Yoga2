@@ -6,9 +6,8 @@ import { earSpread } from './ears.js';
 import { armBumps, elbowBlend, jointBlend, armSection, armCorners } from './arms.js';
 import { CHIN_TURN, chinPatches, faceNormalRoughness } from './face-light.js';
 
-// #2116: keep download size and the mesh processed every frame at or below the
-// shipped, reduced Luna. These are production checks, not limits on personal imports.
-export const COACH_LIMITS = Object.freeze({ bytes: 12471000, triangles: 190259 });
+// #2116: 15 decimal MB for singing morphs. The per-frame triangle ceiling is unchanged. These are production checks, not limits on personal imports.
+export const COACH_LIMITS = Object.freeze({ bytes: 15000000, triangles: 190259 });
 
 export function coachBudget(bytes, triangles) {
   return [

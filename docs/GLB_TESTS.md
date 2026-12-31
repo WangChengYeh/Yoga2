@@ -30,6 +30,8 @@ ChengYeh 2026-12-31：「所有的GLB check 程式都ChatGPT 處理」。
 - **環境跑不了的那一項**（例如沒有 Chrome 或讀臉的套件），在 PR 寫「沒跑：哪一項、為什麼」，球改成「球在：Claude（補跑）」。Agent 3 只補那一項。補完過了就合併。
 - 骨架、`mouthOpen`、`mouthClosed`、材質數量不能動。
 
+#2980 發行容量上限為 15 MB（15,000,000 bytes，含貼圖），三角面上限仍為 190,259。保留原有兩個嘴型及其順序。新增唱歌通道時只接受依序加入 viseme_ee、viseme_oh、viseme_ou、mouthSmile、mouthNarrow，初始權重全為零。另跑 Face Lab jaw/check.py 檢查各通道與混合嘴形的翻面、穿透及牙齒。
+
 ## 一、跑這一個指令
 
 先照 GLB_CHANGE.md 第 3 節更新紀錄，看過圖、寫好 `luna-looked.json`，再跑：
