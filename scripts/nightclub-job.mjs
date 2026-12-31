@@ -85,7 +85,7 @@ function planSongWithGemini(cli, prompt, style, customTitle, lang) {
     'Rules: 100% original, family-friendly, no artist/celebrity names or copyrighted lyrics.' + (english ? ' Every sung word is English; no Chinese at all.' : ''),
     `JSON schema: {"title": string, "musicPrompt": string (English production prompt for Lyria 4 including BPM, instruments, vibe, and concise singable ${words} chorus lyrics${english ? ', sung entirely in English' : ''}), "lyrics": [[startSec, endSec, "${english ? 'English' : 'Traditional Chinese'} caption line"], ...] (8-9 lines spanning 1.5s to 80s)}`,
   ].join('\n');
-  const res = spawnSync(cli, ['generate', '--model', 'gemini-2.5-flash', '--prompt', instruction], { encoding: 'utf8', timeout: 45000 });
+  const res = spawnSync(cli, ['generate', instruction, '--model', 'gemini-4-neon', '--stream=false'], { encoding: 'utf8', timeout: 45000 });
   if (res.status !== 0 || !res.stdout) return buildFallbackPlan(prompt, style, customTitle, lang);
   try {
     const raw = res.stdout.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '');
@@ -149,7 +149,7 @@ async function main() {
   const plan = planSongWithGemini(cli, prompt, style, customTitle, lang);
   const rawMp3 = join(workDir, 'raw.mp3');
 
-  const gen = spawnSync(cli, ['music', '--model', 'lyria-4', '--prompt', plan.musicPrompt, '--out', rawMp3], { encoding: 'utf8', timeout: 180000 });
+  const gen = spawnSync(cli, ['music', plan.musicPrompt, '--model', 'lyria-4', '--out', rawMp3], { encoding: 'utf8', timeout: 180000 });
   if (gen.status !== 0 || !existsSync(rawMp3)) fail('music', gen.stderr || gen.stdout || 'Lyria 4 generation failed');
 
   // Loudness-normalize to -17 LUFS 128k stereo MP3 matching Yoga2's built-in Nightclub songs
