@@ -1,30 +1,50 @@
-# 原創舞曲創作與 3D 夜總會 MV 製作流程
+# 原創舞曲創作、唱歌對嘴與 3D 夜總會 MV 製作流程
 
-更新日期：2026-12-31。這份文件記錄怎麼從零創作**原創帶人聲演唱的抖音風舞曲**、量出精準 BPM 與歌詞時間軸、把 Yoga2 既有的 12 支 3D 舞步精準鎖拍串成段落編舞，並輸出成 **1080×1920 直式 Full HD 有聲 MV（MP4）**。
+更新日期：2027-01-01。這份文件記錄怎麼從零創作**原創帶人聲演唱的華語／英文舞曲**、量測精準 BPM 與真唱歌詞時間軸、把 Yoga2 既有的 12 支 3D 舞步精準鎖拍串成段落編舞、驅動 **Luna / 大肥魚（或任何自訂 GLB）唱歌對嘴**、打包進 App 內建夜總會歌單，並輸出 **1080×1920 直式 Full HD 有聲 MV（MP4）** 上架 Google Drive 與 YouTube Shorts。
 
 > 所有詞曲均為 100% 原創、透過 Gemini API Paid Tier（`lyria-4`）一次性生成，不含任何他人歌曲或未授權歌聲模型；API 金鑰保存在本機作業系統鑰匙圈，不進 repo。
 
 ---
 
-## 首支成品成果：《霓虹心跳 (Neon Heartbeat)》
+## 現有內建歌單與成品總覽（共 8 首原創舞曲）
 
-![《霓虹心跳》1080×1920 3D 夜總會 MV 靜幀預覽：開場 Hook 與副歌卡點](images/neon-heartbeat-mv.jpg)
+![大肥魚 V4.2 對嘴版《City Flow》1080×1920 3D 夜總會 MV 八格抽幀驗收](images/da-fei-yu-english-mv.jpg)
 
-| 項目 | 實測結果 |
-|---|---|
-| 曲名與風格 | **《霓虹心跳 (Neon Heartbeat)》** — 華語＋英文 Hook 抖音風電音舞曲（A 小調） |
-| 音樂生成模型 | Gemini API `lyria-4`（48 kHz 立體聲，女聲流行唱腔＋和聲） |
-| 單首 API 成本 | 約 **$0.08 USD／首**（官方 Lyria 完整歌曲定價，一次性開發製作成本，使用者播放不扣費） |
-| 音檔時長與大小 | **84.29 秒**；原檔 192 kbps MP3 約 **2.03 MB**（壓成 App 標準 112 kbps MP3 僅約 **1.18 MB**） |
-| 實測節拍（BPM／相位） | 目標 `124.00 BPM` → 實測 **`123.99 BPM`**，第一拍相位 **`0.040 s`**（與 `diva` 124 BPM 誤差 0.01 BPM） |
-| 3D MV 規格 | **`1080×1920`**（9:16 手機滿版）、**`30 fps`**、**`9.2 Mbps` H.264 High（CRF 16）** ＋ **48 kHz 196 kbps 立體聲 AAC**（`+faststart`，95 MB） |
-| 算圖耗時（Apple Silicon Mac） | 2,529 幀全 3D 算圖＋2× Retina 歌詞合成＋ffmpeg 編碼：**約 2 分 20 秒** |
-| 範例原始設定 | [prompt.txt](examples/neon-heartbeat/prompt.txt) · [lyrics.srt](examples/neon-heartbeat/lyrics.srt) · [choreo.json](examples/neon-heartbeat/choreo.json) |
-| 1080p MP4 成品預覽 | [Google Drive — `neon_heartbeat_luna_mv_1080p.mp4`](https://drive.google.com/file/d/1Zfiv1hHkMW-X9_J7NqZk_cAwAOSqFw22/view?usp=drivesdk)（建議下載原檔觀看 1080p 畫質） |
+![Luna《霓虹心跳》1080×1920 3D 夜總會 MV 靜幀預覽](images/neon-heartbeat-mv.jpg)
+
+### 1. 內建歌單規格（`packs/nightclub.bin`，合計 `9.6 MB`）
+
+中文介面預設播放 **《神曲六連發》**（按「換組曲」可切換 **《英文熱舞》**）；英文介面在夜總會與 MV 模式自動預設優先播放 **`English Hits`（《City Flow》＋《Neon Groove》）**。全部 8 首皆含人工聽審轉錄之逐句真唱歌詞、`lyrics.srt` 與英譯。
+
+| 語言組曲 | 曲目 | 實測 BPM／相位 | 時長 | 範例資料夾 |
+|---|---|---:|---:|---|
+| 神曲六連發 | 1. **霓虹心跳 (Neon Heartbeat)** | `123.99` / `0.040 s` | `84.3 s` | [examples/neon-heartbeat](examples/neon-heartbeat) |
+| 神曲六連發 | 2. **甜心眨眼 (Sweet Wink)** | `126.00` / `0.020 s` | `80.8 s` | [examples/sugar-wink](examples/sugar-wink) |
+| 神曲六連發 | 3. **花影霓裳 (Moonlight Blossom)** | `120.00` / `0.030 s` | `82.6 s` | [examples/moonlight-blossom](examples/moonlight-blossom) |
+| 神曲六連發 | 4. **街頭女王 (Street Crown)** | `122.00` / `0.020 s` | `82.8 s` | [examples/street-crown](examples/street-crown) |
+| 神曲六連發 | 5. **霓虹迪斯可 (Disco Flash)** | `124.00` / `0.030 s` | `82.0 s` | [examples/disco-flash](examples/disco-flash) |
+| 神曲六連發 | 6. **熱帶搖擺 (Tropic Sway)** | `124.00` / `0.020 s` | `83.8 s` | [examples/tropic-sway](examples/tropic-sway) |
+| English Hits | 7. **City Flow (Yoga in the City)** | `120.20` / `0.030 s` | `80.2 s` | [examples/city-flow](examples/city-flow) |
+| English Hits | 8. **Neon Groove (Disco Funk)** | `124.00` / `0.057 s` | `88.4 s` | [examples/neon-groove](examples/neon-groove) |
+
+### 2. 已發布 YouTube Shorts 與 Google Drive 1080p MV 索引
+
+| 曲目 | Luna（YouTube Shorts / Drive） | 大肥魚（YouTube Shorts / Drive） |
+|---|---|---|
+| 1. 霓虹心跳 Neon Heartbeat | [Shorts](https://youtube.com/shorts/EATzTXypzJw) · [v4 對嘴 Drive](https://drive.google.com/file/d/1o0B3GtfjQYzCrBznlQVSKI2UQ66IwjO7/view) | [Shorts](https://youtube.com/shorts/0xj1I9dcfmk) · [Drive](https://drive.google.com/file/d/1OlW9MFJzJc1QlqHp_dvKw6lK0LjqTfZi/view) |
+| 2. 甜心眨眼 Sweet Wink | [Shorts](https://youtube.com/shorts/pj8WKdMwUqM) | [Shorts](https://youtube.com/shorts/7ke7olqQM_U) · [Drive](https://drive.google.com/file/d/11Bjr_ew1AnIlBjXjW1onolBVa1bSgxy2/view) |
+| 3. 花影霓裳 Moonlight Blossom | [Shorts](https://youtube.com/shorts/W9kfhDwCji0) | [Shorts](https://youtube.com/shorts/NMvDkUIzda8) · [Drive](https://drive.google.com/file/d/1IJUrmIvzcsviFdS_e6jHiSjr1OOlnRYy/view) |
+| 4. 街頭女王 Street Crown | [Shorts](https://youtube.com/shorts/V2H_jXdpZ74) | [Shorts](https://youtube.com/shorts/zCuiCv7qE0Q) · [Drive](https://drive.google.com/file/d/16wn8bsnmLMuAswds7lQH-4truygJiB8X/view) |
+| 5. 霓虹迪斯可 Disco Flash | [Shorts](https://youtube.com/shorts/miMb25UBBsM) | [Shorts](https://youtube.com/shorts/kLDTAWHn0Pg) · [Drive](https://drive.google.com/file/d/1ECz-9qkIjVdJmJP7jdLusUvvR8xL_RX4/view) |
+| 6. 熱帶搖擺 Tropic Sway | [Shorts](https://youtube.com/shorts/ZUwNTs72n-Y) | [Shorts](https://youtube.com/shorts/8dvYPu8rdQc) · [Drive](https://drive.google.com/file/d/1A8DdZE60nrOHFkBRBJ5AgRe43O0kEf6i/view) |
+| 7. City Flow（全英文） | [Luna 對嘴 Drive](https://drive.google.com/file/d/11Qo8lEzaMjEHt7M_uk1zphldxlRunRkR/view) | [大肥魚 V4.2 對嘴 Drive](https://drive.google.com/file/d/1ZvlrZisCAN-GCnRIbIkUvkLMpSWIKig6/view) |
+| 8. Neon Groove（全英文） | [Luna 對嘴 Drive](https://drive.google.com/file/d/105drGG2qNJb33D7D_Xg0ghdSxlDaLNwY/view) | [大肥魚 V4.2 對嘴 Drive](https://drive.google.com/file/d/1L3cxhL6BGJ9YYiXK77cgeS9N-aiI-WuK/view) |
+
+> 單首生成 API 成本約 **$0.08 USD／首**（官方 Lyria 完整歌曲定價，一次性製作成本，使用者播放不扣費）。大肥魚 8 支成品總資料夾：[Google Drive](https://drive.google.com/drive/folders/11oDI_eX3XbqtQ5EWTg73U9ENjuCnaf0B)。
 
 ---
 
-## 完整五步製作流程
+## 完整六步製作與上線流程
 
 ### 前置準備
 
@@ -35,22 +55,22 @@
    gemini-api configure --api-key "<YOUR_PAID_GEMINI_API_KEY>"
    gemini-api whoami
    ```
-3. **先建置 `dist/`**（讓算圖頁讀到最新 Luna GLB、12 支舞步與 `venues/nightclub.js`）：
+3. **先建置 `dist/`**（讓算圖頁讀到最新 Luna / 大肥魚 GLB、動捕流暢度升級後的 12 支舞步、`sing-mouth.js` 與 `venues/nightclub.js`）：
    ```bash
    npm run build
    ```
 
 ---
 
-### 步驟一：撰寫原創抖音風詞曲與段落 Prompt
+### 步驟一：撰寫原創詞曲與段落 Prompt
 
-抖音／短影音神曲的結構重點：
-- **前 3 秒就進 Hook**：省去冗長純前奏，開場立刻下鼓點與記憶句。
-- **明確卡點停頓（Beat Drop）**：導歌尾聲設計半拍靜音倒數（如 `3, 2, 1— Let's go!`），下一拍炸進副歌。
-- **疊字＋動作對應詞**：副歌與 Dance Break 直接寫進舞步意象（`左一步 右一步`、`甩個手 轉個圈`、`雙手畫個圈 卡點停一秒`、`Boom! Boom! Boom! 全場跳起來`），讓 3D 動作與歌詞一眼對應。
-- **固定 BPM 與時間段落**：在 Prompt 明寫 `exactly 124 BPM` 與 `[0:00 - 0:08] Intro Hook` … `[1:08 - 1:24] Final Chorus & Outro`，並把歌詞放在 `Lyrics:` 底下以 `[Intro]`、`[Verse 1]`、`[Chorus]`、`[Dance Break]` 標記，括號 `(碰碰碰)` 標記合音。
+短影音／夜總會舞曲的結構重點：
+- **前 3 秒進 Hook**：省去冗長純前奏，開場立刻下鼓點與記憶句。
+- **明確卡點停頓（Beat Drop）**：導歌尾聲設計倒數停頓（如 `3, 2, 1— Let's go!`），下一拍炸進副歌。
+- **動作對應詞**：副歌與 Dance Break 寫進舞步意象（`左一步 右一步`、`Spin around`、`Step into the Neon Groove`），讓 3D 動作與歌詞一眼對應。
+- **固定 BPM 與時間段落**：在 Prompt 明寫目標 BPM 與 `[0:00 - 0:08] Intro` … `[Outro]`，歌詞分段標記清楚。
 
-完整範例見 [docs/examples/neon-heartbeat/prompt.txt](examples/neon-heartbeat/prompt.txt)。
+範例：[examples/neon-heartbeat/prompt.txt](examples/neon-heartbeat/prompt.txt) · [examples/city-flow/prompt.txt](examples/city-flow/prompt.txt) · [examples/neon-groove/prompt.txt](examples/neon-groove/prompt.txt)。
 
 ---
 
@@ -58,55 +78,109 @@
 
 ```bash
 gemini-api music \
-  -f docs/examples/neon-heartbeat/prompt.txt \
+  -f docs/examples/neon-groove/prompt.txt \
   -m lyria-4 \
-  --out test-results/mv/neon_heartbeat.mp3 \
+  --out docs/examples/neon-groove/neon-groove.mp3 \
   -o json
 ```
 
-實測約 30 秒完成，直接輸出 48 kHz 立體聲 MP3。
+實測約 30 秒完成，直接輸出 48 kHz 立體聲 MP3。若要收進 App 內建夜總會資源包，先用 `ffmpeg -b:a 112k` 壓成標準大小放進 `public/shows/nightclub/<id>.mp3`。
 
 ---
 
-### 步驟三：量測精準 BPM／第一拍相位 ＋ 產出逐句字幕 SRT
+### 步驟三：量測精準 BPM／相位 ＋ 人工聽審逐句真唱時間軸
 
-1. **量測實際 BPM 與第一拍相位**（`scripts/measure-song-beat.py`，透過 `ffmpeg` 轉單聲道 PCM、計算低頻能量包絡自相關＋細網格相位搜尋）：
+1. **量測實際 BPM 與第一拍相位**（`scripts/measure-song-beat.py`，低頻能量包絡自相關＋細網格相位搜尋）：
    ```bash
-   python3 scripts/measure-song-beat.py test-results/mv/neon_heartbeat.mp3 --json
+   python3 scripts/measure-song-beat.py docs/examples/neon-groove/neon-groove.mp3 --json
    ```
-   實測輸出：`{"bpm": 123.99, "phase": 0.04, "beatSeconds": 0.48391, "duration": 84.288}`。
-
-2. **自動對齊人聲歌詞時間軸**（`gemini-transcribe-1`）：
+2. **自動轉錄＋聽審校正真唱詞**：
    ```bash
    gemini-api transcribe \
-     -i test-results/mv/neon_heartbeat.mp3 \
+     -i docs/examples/neon-groove/neon-groove.mp3 \
      --format srt --no-speakers \
-     --out test-results/mv/neon_heartbeat.srt
+     --out docs/examples/neon-groove/lyrics.srt
    ```
-   對照原創歌詞微調個別同音字後，寫進編舞設定檔 `choreo.json` 的 `lyrics` 陣列。
+   - 務必以**實際唱出的詞**為準（Lyria 偶爾會改唱或略過幾字），對照音檔確認時間起迄、保留前奏／間奏靜音段、避免把兩句黏成過長字幕。
+   - **手機直屏斷行規範**：寫進 `src/shows/nightclub.js` 的歌詞每段標點／空白切分塊需符合 `tests/mv-mode.test.js` 的 `<= 14` 字寬上限，確保直式螢幕兩行內完整呈現。
 
 ---
 
-### 步驟四：撰寫段落編舞設定並算圖 1080×1920 3D MV
+### 步驟四：唱歌對嘴引擎與多角色 GLB 規格
 
-`scripts/render-dance-mv.mjs` 會啟動 Headless Chrome 載入 `dist/` 的真實 Luna 模型與 [src/venues/nightclub.js](../src/venues/nightclub.js) 夜總會舞台，照 `choreo.json` 逐格算圖並以 `ffmpeg` 混音輸出 MP4：
+[src/coach/watch/sing-mouth.js](../src/coach/watch/sing-mouth.js) 同時驅動 **App 內建夜總會** 與 **離線 1080p MV 算圖**：
+
+1. **中英文母音分類＋音訊能量閘門**：逐字／逐音節對應四類母音（`aa`、`ee`、`oh`、`ou`），搭配音檔 `300–3400 Hz` 人聲頻段 RMS 能量包絡；每幀嚴格保持**單母音互斥**（不疊加未驗證的混合母音），休止段平滑閉嘴並帶出自然微笑（`mouthSmile`）。
+2. **內建角色嘴型契約**：
+   - **Luna（官方 J3b，7 通道，`#2996` / `#3012`）**：`mouthOpen`、`mouthClosed`、`viseme_ee`、`viseme_oh`、`viseme_ou`、`mouthSmile`、`mouthNarrow`（`mouth.js` 每幀尾端以 `keepLipLoop()` 收束嘴角弧長）。
+   - **大肥魚（官方 V4.2，6 通道，`#3020`）**：`mouthOpen`（上限 `0.80`）、`mouthClosed`、`viseme_ee`（`0.55`）、`viseme_oh`（`0.85`）、`viseme_ou`（`0.85`）、`mouthSmile`（`0.48`）；**不含** Luna 專用的 `mouthNarrow`，且含鼻樑立體化（`#3015`）與屈膝裙襬輔助關節（`Skirt.L` / `Skirt.R`，`#3020`）。
+   - **一般／自訂 GLB**：若只有 `mouthOpen`＋`mouthClosed` 亦自動降級相容；若無嘴型通道則安全跳過不報錯。
+
+---
+
+### 步驟五：算圖 1080×1920 3D MV（支援 Luna／大肥魚／任意 GLB）
+
+`scripts/render-dance-mv.mjs` 啟動 Headless Chrome 載入 `dist/` 的舞台、舞步引擎（含 `#2988` 7 大動捕流暢原則：100 拍長段排程、無手臂翻轉平滑弧線、呼吸微動態定格、零跳格轉身）與 `createSingingMouth`，逐格算圖並以 `ffmpeg` 輸出 1080p MP4：
 
 ```bash
+# 預設 Luna（官方 J3b 對嘴）
 node scripts/render-dance-mv.mjs \
-  --audio test-results/mv/neon_heartbeat.mp3 \
-  --config docs/examples/neon-heartbeat/choreo.json \
-  --out test-results/mv/neon_heartbeat_luna_mv_1080p.mp4 \
+  --audio public/shows/nightclub/neon-groove.mp3 \
+  --config docs/examples/neon-groove/choreo.json \
+  --out /tmp/Neon_Groove_Luna_1080p.mp4 \
   --width 1080 --height 1920 --fps 30 --crf 16
+
+# 指定大肥魚 V4.2 對嘴版（或任意自訂 .glb）
+node scripts/render-dance-mv.mjs \
+  --audio public/shows/nightclub/city-flow.mp3 \
+  --config docs/examples/city-flow/choreo.json \
+  --model public/coaches/da-fei-yu.glb \
+  --out /tmp/DaFeiYu_City_Flow_LipSync_1080p.mp4
+
+# 臉部特寫模式（快速抽檢嘴型與母音同步）
+node scripts/render-dance-mv.mjs \
+  --audio public/shows/nightclub/city-flow.mp3 \
+  --config docs/examples/city-flow/choreo.json \
+  --model public/coaches/da-fei-yu.glb \
+  --closeup --out /tmp/DaFeiYu_CloseUp.mp4
 ```
 
-**關鍵對拍與畫面技術：**
-1. **任意舞風鎖死歌曲 BPM**：對每一支舞取標準 52 拍週期（`1 拍預備 + 48 拍 12 組完整四拍舞步 + 3 拍結尾`，無 2 拍過門），直接將歌曲節拍 `(t - phase) * (bpm / 60)` 映射進舞步時間軸，所以 `sweet`、`diva`、`waack`、`hiphop`、`spin`、`arms`、`homerun`、`kpop` 全部 100% 咬死 `123.99 BPM`。
-2. **零跳格平滑跨段與精準卡點定格**：段落切換時對所有關節、手臂向量、腳步位置做 `0.24 s` smoothstep 過渡；遇到 `freezeBeat`（如 `3·2·1 DROP!` 與 `卡點停一秒`）時 0.10 s 俐落煞停定格，下一拍搭配 `drops` 閃光燈與彩帶炸開。
-3. **還原夜總會深紫霓虹對比**：`createPracticeScene()` 預設會加上白色瑜伽棚燈（`key: 5`、`rim: 3`），在夜總會裡會把深紫霓虹沖白；算圖時關閉白棚燈（`hemisphere`/`fill`/`rim` 關閉、`key.intensity = 1.05`），只保留補臉柔光與場地本身的洋紅／青藍／金霓虹燈，對比度與鏡球金屬反光大幅提升。
-4. **2× Retina 卡拉 OK 字幕疊層**：在 `1080×1920` 畫布以 2× 縮放繪製頂部拍點律動歌名膠囊、段落標籤、底部霓虹進度條與同步歌詞，不遮擋 Luna 頭腳。
-5. **高速幀傳輸**：瀏覽器每算完一幀直接 `POST /frame/<n>` 傳送 JPEG（0.96 品質）給本機 Node HTTP 伺服器，避免 CDP base64 瓶頸；30 fps × 84.3 秒（2,529 幀）約 2 分 20 秒完成。
+**關鍵算圖設定：**
+- **關閉白棚燈還原霓虹對比**：關閉 `createPracticeScene()` 的 `hemisphere`/`fill`/`rim`，僅保留 `key.intensity = 1.05` 與夜總會洋紅／青藍／金霓虹燈。
+- **2× Retina 字幕疊層**：頂部拍點律動歌名膠囊、段落標籤、底部進度條與同步歌詞，不遮擋角色頭腳。
+- **必做八格抽幀目視驗收**：算完立刻用 `ffmpeg` 抽 8 張關鍵幀拚圖，檢查嘴型張合、45° 側臉鼻樑、屈膝裙襬、腳底落地與字幕不裁切：
+  ```bash
+  ffmpeg -y -loglevel error -i output.mp4 \
+    -vf "select='eq(n,90)+eq(n,315)+eq(n,540)+eq(n,780)+eq(n,1110)+eq(n,1440)+eq(n,1770)+eq(n,2100)',scale=270:480,tile=4x2" \
+    -frames:v 1 preview_grid.jpg
+  ```
 
-#### 《霓虹心跳》13 段對拍編舞對照表
+---
+
+### 步驟六：寫進 App 內建夜總會、驗證並合併進 `main`
+
+新增歌曲進 App 內建夜總會時，照以下清單一次到位：
+
+1. **放進歌曲與範例檔**：
+   - `public/shows/nightclub/<id>.mp3`（112 kbps）並更新 `public/shows/nightclub/manifest.json`（含精確位元組數與 SHA-256）。
+   - `docs/examples/<id>/{<id>.mp3,song.json,choreo.json,lyrics.srt,prompt.txt}`。
+2. **串接歌單與雙語**：
+   - 更新 [src/shows/nightclub.js](../src/shows/nightclub.js)（中文進 `SONGS`、英文進 `EN_SONGS`）。
+   - 更新 [src/devices/language/en/town.js](../src/devices/language/en/town.js) 補齊所有新增中文顯示字串的英譯（否則 `tests/english.test.js` 會擋下）。
+3. **重打包資源並同步文件大小**：
+   - 依現有打包腳本重產 `packs/nightclub.bin` 與 `packs/nightclub.s.bin`（確認總包體低於 `69 MB` 上限）。
+   - **同步更新 [docs/PLAY_LEVELS.md](PLAY_LEVELS.md) 的夜總會資源包大小**（否則 `tests/level-docs.test.js` 會失敗）。
+4. **補測試並發 PR 自動合併**：
+   - 新測試名稱必須以 `issue <編號>: ...` 開頭（`tests/test-names.test.js` 檢查）。
+   - 跑完本地驗證：
+     ```bash
+     node --test tests/sing-mouth.test.js tests/buildings/nightclub.test.js tests/mv-mode.test.js tests/shows.test.js tests/english.test.js tests/level-docs.test.js tests/test-names.test.js
+     ```
+   - 開 PR 後直接啟用自動合併（`gh pr merge --auto --squash --delete-branch`），GitHub CI 8/8 綠燈即自動合進 `main`。
+
+---
+
+## 參考範例：《霓虹心跳》13 段對拍編舞對照表
 
 | 時間 | 歌曲段落 | 歌詞重點 | 舞風 | 鏡頭與舞台特效 |
 |---|---|---|---|---|
@@ -123,12 +197,3 @@ node scripts/render-dance-mv.mjs \
 | `1:08.25 – 1:16.8` | FINAL CHORUS | 終極副歌回歸 | `diva` | 踩拍動感推拉＋68.30 s 閃光 |
 | `1:16.8 – 1:22.3` | CLIMAX | 跟著節拍一起嗨到失控 | `kpop` | 寬幅高潮掃鏡 |
 | `1:22.3 – 1:24.3` | FINALE | 霓虹心跳 嗨到最高峰 | `diva`（結尾） | 正面回中定格 Ending Pose |
-
----
-
-### 步驟五：品質抽檢與常見踩坑
-
-- **必做靜幀抽檢**：用 `ffmpeg -ss 6` / `-ss 33` 抽出 1080p 靜幀目視檢查 Luna 臉部銳利度、腳底不穿地、歌詞不擋腳。
-- **540×960 vs 1080×1920**：初版 `540×960`（CRF 20）在現代手機會被放大 2 倍以上而偏糊；改用 `1080×1920`（CRF 16，High 4.2）後畫質明顯銳利。
-- **白棚燈過曝**：若沿用 `createPracticeScene()` 預設燈光而不關 `hemisphere`/`fill`/`rim`，夜總會背景會顯灰白；務必比照 `scripts/render-dance-mv.mjs` 關閉白棚燈。
-- **Google Drive 剛上傳的預覽畫質**：剛上傳完前幾分鐘 Drive 線上播放器會先給 360p 轉碼版，直接點「下載」即可在手機原生播放器看到完整 1080p。
