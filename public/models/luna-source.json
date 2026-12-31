@@ -6,8 +6,8 @@
   "source_page": "https://github.com/WangChengYeh/Avatar",
   "source_url": "chatgpt_avatar_001_release_1.7_rigged_lit.glb",
   "source_sha256": "99a1069162c8bfc212b820872cf48fceb5d2e346cf358e57b04bcc0dd761fa42",
-  "output_sha256": "9039e9c601471effcdd63e89fc55fca29616bd72aaa4ea357df955377981592d",
-  "output_bytes": 12439560,
+  "output_sha256": "49339a924f25195a9009ca4efb9385a44ccd572d62a3157d1c2b0bc31426a489",
+  "output_bytes": 13049744,
   "triangles": 190259,
   "base_texture_max_size": 4096,
   "other_texture_max_size": 4096,
@@ -50,7 +50,8 @@
     "2026-12-29 #2949 #2952 修順嘴下斜側輪廓與眼下光影，兩側肩關節和手臂各內移 3.45 mm，肩頭寬比 1.86，胸圍 90 cm，保留胸下與頭身。",
     "2026-12-30 #2952 由 1.86 改用指定的 1.90 試作版，肩關節各向外 3.331 mm，胸圍維持 90 cm，頭部及身高不變。",
     "2026-12-31 #2949 人說「Luna GLB 直接過，ChatGPT 要負責」。C5S：收順站姿的臀腿側面（ChatGPT 做，工具在 #2961、#2963、#2964），頭和臉沒有動。彎腿時的形狀在 App 裡由 src/coach/lesson/luna-bend.js 套上，不能只換 GLB。已知：小腿下半段比上一版寬，離地 22 到 24 公分處最多約 15 mm。",
-    "2026-12-31 ChatGPT「平滑程度有問題！」C9 保留 C7 站姿，左腿投影內外側最大轉角從 C8 的 14.55/13.88 降至 8.33/6.46 度。body-lab/c9/build.sh"
+    "2026-12-31 ChatGPT「平滑程度有問題！」C9 保留 C7 站姿，左腿投影內外側最大轉角從 C8 的 14.55/13.88 降至 8.33/6.46 度。body-lab/c9/build.sh",
+    "2026-12-31 #2980「保留 J3b 完整嘴型」。face-lab/jaw/build.py、sing.py、round_jaw.py 修順下巴並將兩個嘴型擴為七個。C9 到 J3b 由 12,439,560 增為 13,049,744 bytes，保留既有唇片與基礎嘴型。"
   ],
   "build": "xargs -0 python tools/coach-glb/glb_edit.py avatar_001_rigged_lit.glb luna.glb --lock model_lock.json < avatar_001.args && python tools/coach-glb/mouth_open.py luna.glb luna.glb && python tools/coach-glb/teeth.py luna.glb luna.glb && python tools/coach-glb/mouth_closed.py luna.glb luna.glb && python tools/coach-glb/recolour.py luna.glb luna.glb --top '#c7b6e8' --shorts '#3a3a48' --hair '#3b2a22' && python tools/coach-glb/one_sided.py luna.glb luna.glb && python tools/coach-glb/luna_studio/edit.py luna.glb luna.glb && python tools/coach-glb/seam_paint.py luna.glb luna.glb && python tools/coach-glb/weld_seam.py luna.glb luna.glb && python tools/coach-glb/lip_patch.py luna.glb luna.glb",
   "origin": "The author's own avatar, made in the Avatar project (avatar_001) on a MakeHuman body (CC0), AI-assisted. Parts by others: top by punkduck (CC BY 3.0), hair by Rehman Polanski (CC0). Not the Grab3D model the coach was made from before 2026-12-13.",
@@ -296,5 +297,11 @@
     "input_sha256": "16155caaf272b826663866f5d4a918439bfcd228174a084e3642f093463ce75f",
     "command": "bash tools/coach-glb/body-lab/c9/build.sh C5S.glb C9.glb",
     "runtime": "src/coach/lesson/luna-bend.js"
+  },
+  "luna_j3b_finish": {
+    "after": "luna_c9_finish",
+    "input_sha256": "9039e9c601471effcdd63e89fc55fca29616bd72aaa4ea357df955377981592d",
+    "command": "bash tools/coach-glb/face-lab/jaw/build.sh C9.glb J3b.glb",
+    "runtime": "src/coach/watch/sing-mouth.js"
   }
 }
