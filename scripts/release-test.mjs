@@ -61,7 +61,7 @@ const chrome = findChrome();
 if (!chrome && !attach) { console.error('Set CHROMIUM_BIN to an installed Chrome/Chromium.'); process.exit(2); }
 
 const order = levelOrder(LEVELS, CHAPTERS), only = process.argv.find(a => a.startsWith('--level='))?.slice(8), levels = order.filter(l => isLesson(l) && (!only || l.id === only)), hall = order.find(l => l.kind === 'hall');
-const music = new Set(), asks = new Set(); for (const l of levels) if (l.show) { const show = (await SHOWS[l.show]()).default; if (show.assets?.audio) music.add(l.show); if (show.interactive) asks.add(l.show); }
+const music = new Set(), asks = new Set(); for (const l of levels) if (l.show) { const show = (await SHOWS[l.show]()).default; if (show.assets?.audio || show.music) music.add(l.show); if (show.interactive) asks.add(l.show); }
 const spots = new Map(chapterMap(order, order[0].chapter, {}, { all: true }).gates.map(g => [g.id, g.spot]));
 const version = JSON.parse(await readFile(join(root, 'version.json'), 'utf8')).version;
 
@@ -980,7 +980,7 @@ try {
       const ok=await until(()=>{const p=L.state.phase+':'+(L.state.level||''); if(seen.at(-1)!==p)seen.push(p); return L.state.phase==='show'&&L.state.level==='${level.id}';},180000);
       await sleep(4000);
       // By the show's name, not the address: from a place's pack the address is a blob (2026-12-17: every level failed here while its music played).
-      const w0=performance.now(); await until(()=>{const s=window.__yoga2Sound?.(); return s?.name==='${level.show}'&&s.state!=='over'; /* not the one a check before this played (--level=) */},${music.has(level.show) ? 15000 : 1000}); const waited=Math.round(performance.now()-w0), wa=window.__yoga2Sound?.(), FD=()=>window.__yoga2FramesDrawn?.()??0; /* a stalled page (run 3: 2 frames in 4.7 s while her twin was built) is not a stuck sound, and waiting for frames let the show end (run 4): 400 ms at a time, up to 10 tries, until it moves */ let t1=wa?.time, t2=t1, s1=L.showTime, f1=FD(), tries=0; for(;tries<10;tries++){ t1=wa?.time; await sleep(400); t2=wa?.time; if(t2>t1) break; } const plays=wa?{name:wa.name,via:wa.via,state:wa.state,moves:t2>t1,t1:+(t1??-1).toFixed(2),t2:+(t2??-1).toFixed(2),waited,tries,show:[s1,L.showTime],frames:FD()-f1,waitsTap:L.showWaitsForTap??null}:null; /* numbers to tell a stuck clock from a slow page (0.19.0 test) */
+      const w0=performance.now(); await until(()=>{const s=window.__yoga2Sound?.(); return (s?.name==='${level.show}'||s?.name?.startsWith('${level.show}:'))&&s.state!=='over'; /* not the one a check before this played (--level=) */},${music.has(level.show) ? 15000 : 1000}); const waited=Math.round(performance.now()-w0), wa=window.__yoga2Sound?.(), FD=()=>window.__yoga2FramesDrawn?.()??0; /* a stalled page (run 3: 2 frames in 4.7 s while her twin was built) is not a stuck sound, and waiting for frames let the show end (run 4): 400 ms at a time, up to 10 tries, until it moves */ let t1=wa?.time, t2=t1, s1=L.showTime, f1=FD(), tries=0; for(;tries<10;tries++){ t1=wa?.time; await sleep(400); t2=wa?.time; if(t2>t1) break; } const plays=wa?{name:wa.name,via:wa.via,state:wa.state,moves:t2>t1,t1:+(t1??-1).toFixed(2),t2:+(t2??-1).toFixed(2),waited,tries,show:[s1,L.showTime],frames:FD()-f1,waitsTap:L.showWaitsForTap??null}:null; /* numbers to tell a stuck clock from a slow page (0.19.0 test) */
       /* why a show ended early (12-22: 夜市格鬥 over at 16 of its 30 s on a loaded Mac): its runtime events, walks aside, the pause */ const diag={phase:L.state.phase,showTime:L.showTime??null,paused:L.paused??null,events:(JSON.parse(localStorage.getItem('yoga2.runtime.v1')||'{}').events||[]).filter(e=>e.type==='show').slice(-12).map(e=>[e.phase,e.code,String(e.at||e.t||'').slice(11,19)].filter(Boolean).join(':'))}; return {ok,said:r.text,seen,secs:Math.round((performance.now()-t0)/100)/10,top:top(),bar:bar(),panel:panel(),driven:L.drivesCoach(),plays,diag};`);
     check(`${tag}: walk in, the show starts (${byNext ? '下一關 from the last level' : 'from the map'})`, go.ok, `${go.secs} s, ${go.seen.join(' > ')}`);
     if (!go.ok) { await shot(`${level.id}-stuck`); break; }
@@ -988,7 +988,7 @@ try {
     check(`${tag}: top 回地圖, no course bar, 跳過 in the panel`, go.top === '回地圖' && !go.bar && (go.panel.includes('跳過') || (asks.has(level.show) && go.panel.includes('快一點'))) /* while she acts a choice it is 快一點 */, { top: go.top, bar: go.bar, panel: go.panel, ...(go.bar || !go.driven ? { diag: go.diag } : {}) });
     check(`${tag}: the show drives the coach`, go.driven);
     // A show may have no music (破屋翻修, its author's choice: the story is told and spoken): then no other show's goes on.
-    if (level.show && music.has(level.show)) check(`${tag}: its sound plays`, go.plays?.name === level.show && go.plays.state === 'playing' && go.plays.moves, go.plays);
+    if (level.show && music.has(level.show)) check(`${tag}: its sound plays`, (go.plays?.name === level.show || go.plays?.name?.startsWith(`${level.show}:`)) && go.plays.state === 'playing' && go.plays.moves, go.plays);
     else if (level.show) check(`${tag}: no music of its own, and none left from the level before`, !go.plays?.moves, go.plays);
     await shot(`${level.id}-show`);
     // The whole show, then her yoga lesson to its end.
@@ -999,8 +999,8 @@ try {
       const played = await page(`${H} const t0=performance.now(), asked=[], act=n=>document.querySelector('#level-panel [data-level-action="'+n+'"]');
         const ok=await until(()=>{ if(act('replay')) return true; const open=[...document.querySelectorAll('#show-choices:not([hidden]) .choice:not(:disabled):not([data-lesson])')];
           if(open.length){ const ask=document.querySelector('.choice-ask')?.firstChild?.textContent; if(asked.at(-1)!==ask){ asked.push(ask); open[asked.length%open.length].click(); } } else if(asked.length>1) act('hurry')?.click(); return false; },300000);
-        const ending=document.querySelector('.choice-ask')?.textContent; await sleep(500); return {ok,asked:asked.length,ending,secs:Math.round((performance.now()-t0)/1000)};`, 320000);
-      check(`${tag}: its questions are answered one after another, to an ending`, played.ok && played.asked > 2, played); await shot(`${level.id}-ending`);
+        const ending=document.querySelector('.choice-ask')?.textContent, note=document.querySelector('.choice-note')?.textContent||''; await sleep(500); return {ok,asked:asked.length,ending,note,secs:Math.round((performance.now()-t0)/1000)};`, 320000);
+      check(`${tag}: its questions are answered one after another, to an ending`, played.ok && (played.asked > 2 || (level.show === 'nightclub' && played.asked >= 2)) && !/undefined|NaN/.test(`${played.ending || ''} ${played.note || ''}`), played); await shot(`${level.id}-ending`);
       await page(`document.querySelector('#level-panel [data-level-action="show-done"]')?.click(); return 1;`);
     }
     // Who ended it (play-levels.js writes end-<type>:<show s>s:<by>): its clock or its own game, never a skip nobody asked for.

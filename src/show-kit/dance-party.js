@@ -177,7 +177,7 @@ export function danceParty({ id, venue, name, minutes = 10, sets = DEFAULT_SETS,
         if (game.ended) {
           return {
             acting: false, ended: true, title: '派對圓滿落幕',
-            text: `剛才一起嗨了 ${clockText(elapsed)}，跳了 ${Math.max(1, tracksPlayed)} 首舞！接著做瑜伽放鬆吧。`,
+            ask: `剛才一起嗨了 ${clockText(elapsed)}，跳了 ${Math.max(1, tracksPlayed)} 首舞！接著做瑜伽放鬆吧。`,
             meters: [{ id: 'time', name: '時間', value: mins, max: minutes, min: 0 }],
             badges: [],
           };
@@ -341,7 +341,7 @@ export function danceParty({ id, venue, name, minutes = 10, sets = DEFAULT_SETS,
 
   return {
     id, venue, name, interactive: true, live, seconds: totalSeconds,
-    assets: Object.freeze({}), music: false, says: Object.freeze([]),
+    assets: Object.freeze({}), music: Boolean(songs?.length), says: Object.freeze([]),
     previewTimes: Object.freeze(previewTimes),
     async build({ THREE, rig, dance = null, who = () => 'luna', cheer = null, sound = null, assetUrl = null }) {
       const Q = rig.compile(POSES), group = new THREE.Group(), world = rig.stage?.parent, off = rig.offset();

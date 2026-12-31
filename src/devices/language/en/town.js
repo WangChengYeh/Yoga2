@@ -13,7 +13,7 @@ export default {
   '回地圖': 'Back to map',
   '成就 {0}': 'Badge: {0}',
   '{0}看過 {1} / {2} 種結局': '{0}{1} of {2} endings seen',
-  '{0} 分 · ': '{0} points · ', '{0} 分 · {1}': '{0} points · {1}', '最後到的：{0}': 'Last to arrive: {0}',
+  '{0} 分': '{0} points', '{0} 分 · ': '{0} points · ', '{0} 分 · {1}': '{0} points · {1}', '最後到的：{0}': 'Last to arrive: {0}',
   '點一棟樓，教練走到門口就進去。': 'Tap a building and the coach walks in.',
   '進場中…': 'Going in…', '教練表演中': 'The coach is on', '走到瑜伽墊…': 'Walking to the mat…', '上課中：跟著教練做': 'In class: follow the coach', '過關！': 'Level complete!',
   '{0} 在鏡頭 {1} · 像教練 {2}': '{0} In view {1} · Match {2}',

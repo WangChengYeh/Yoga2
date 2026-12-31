@@ -56,3 +56,22 @@ test('issue 2150: into the hall and out of it, the town\'s list goes and comes w
   const ui = createLevelPanel({ document, look: () => at, act: {}, slots: { barTitle: none, caption: none, scores: none } }), panel = document.getElementById('level-panel'); ui.update(); assert.equal(Boolean(panel.hidden), false);
   at = { ...at, playMode: false }; ui.update(); assert.equal(panel.hidden, true); at = { ...at, playMode: true }; ui.update(); assert.equal(panel.hidden, false);
 });
+test('issue 2998: Nightclub ending shows its summary without undefined or NaN in both Chinese and English, and omits the endings counter', async t => {
+  const { learn, tr } = await import('../src/devices/language/index.js'), { books } = await import('../scripts/english-check.mjs'), nightclub = (await import('../src/shows/nightclub.js')).default;
+  const g = nightclub.live.create({ seed: 1, tour: false });
+  g.step(65, true); g.choose(3); // 結束派對
+  const endView = g.view();
+  assert.equal(endView.ended, true);
+  assert.match(endView.ask, /剛才一起嗨了 01:05，跳了 1 首舞！接著做瑜伽放鬆吧。/);
+  let shown = null; const none = { set() {}, hide() {}, when() {}, refresh() {} };
+  const panel = createLevelPanel({ document: { ...fakeDocument(), documentElement: { dataset: {} } }, act: {}, slots: { choices: { set: v => { shown = v; } }, barTitle: none, caption: none, scores: none }, look: () => ({ phase: 'show', inLevel: true, playMode: true, here: { number: 15, name: '夜總會' }, game: endView }) });
+  panel.render();
+  assert.equal(shown.ask, '派對圓滿落幕：剛才一起嗨了 01:05，跳了 1 首舞！接著做瑜伽放鬆吧。');
+  assert.equal(shown.note, '');
+  assert.doesNotMatch(`${shown.ask} ${shown.note}`, /undefined|NaN|結局/);
+  learn(...await books()); t.after(() => learn(null));
+  const enAsk = tr(shown.ask);
+  assert.match(enAsk, /Party Complete/);
+  assert.match(enAsk, /01:05/);
+  assert.doesNotMatch(enAsk, /undefined|NaN|[\u3400-\u9fff]/);
+});
