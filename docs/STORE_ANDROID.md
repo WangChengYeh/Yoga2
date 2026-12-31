@@ -11,6 +11,7 @@
 | 64 位元 | AAB 裡的 `lib/` 資料夾 | 只有 arm64-v8a、x86_64；minSdk 31 |
 | 原生程式庫對齊 16 KB 分頁 | `llvm-objdump -p` 每個 arm64 `.so` 的 LOAD 對齊 | 5 個都是 2**14 |
 | 下載大小不超過 200 MB | `bundletool get-size total` | v0.20.3：arm64 99.6 MB、x86_64 90.9 MB（v0.19.159 是 98.8 MB，v0.17.45 是 86 MB） |
+| 程式碼最佳化（Google 從 2027-02-15 起看；程式碼超過 10 MB 的 App，縮減、最佳化、混淆各至少 25%） | `android/package.sh` 包完就讀 AAB 裡的 `r8.json`（`android/r8-scores.mjs`），低於 30% 就停。Google 看的是同一個檔 | 0.20.140：混淆 4%，沒過（沒開 R8）。0.21.9：程式碼 16.0 MB，也沒開。**R8 打開了，還沒包過，數字還不知道** |
 | 用上傳金鑰簽名 | `android/package.sh` 印出簽名者 | v0.20.3 用上傳金鑰簽名（CN=CY Wang；密碼在 macOS 鑰匙圈，`android/remember-key.sh`），versionCode 20003 |
 | 隱私權政策網址 | 網址回 200；App 裡在 ⋯ →「關於與授權」，旁邊是支援頁，都用瀏覽器打開 | <https://wangchengyeh.github.io/Yoga2/privacy.html> |
 | 權限只要用得到的 | 合併後的 manifest（`bundletool dump manifest`） | App 自己要的：相機、麥克風、網路、調整音訊。程式庫帶進來的：AICore（Gemini Nano）、WAKE_LOCK、網路狀態。LiteRT 帶進來、App 用不到的前景服務（dataSync）和開機啟動，這一版起拿掉（#1650）：留著的話 Play 要填前景服務聲明和影片 |
@@ -18,6 +19,8 @@
 | 別的 App 不能打開測試功能（#2084） | `tests/android-test-start.test.js`；正式版用 `src/release` 的 `TestStart.java` | 程式檢查通過：正式版不讀啟動參數，只有開發版讀，手機測試都用開發版。模擬器（Android 16，v0.20.33 加上這個修正，2026-12-24）：帶測試參數啟動，正式版照常開首頁；舊的 v0.17.51 照參數開了 `?voice=ai`。模擬器的系統本來就讓每個 App 的頁面可以檢查，所以「不能從外面檢查」只看過程式，還沒在一般手機上試正式版 |
 | AI 模型只從內建清單下載（#2083） | `ModelMemoryTest.java`；真手機 OnePlus，v0.20.32 加上這個修正的開發版（2026-12-24） | 檔名帶路徑、清單上沒有的檔案、網址不對：都拒絕，沒有留下檔案。正確的模型照常在 GPU 上載入；要下載的先問人 |
 | 自適應圖示（含單色） | `mipmap-anydpi-v26/ic_launcher.xml` | 有 |
+
+規定原文：[Google Play 產品規定](https://support.google.com/googleplay/android-developer/answer/18852573)、[怎麼算](https://developer.android.com/topic/performance/vitals/code-optimization)。R8 會刪掉、改名它看不到有人用的程式；靠名字找的都要寫進 `android/app/proguard-rules.pro`（網頁叫 App 的橋、語音辨識、手機上的 AI、WorkManager 的資料庫）。開發版用同一份設定打包，所以手機測試測的就是 R8 改過的程式。**換程式庫或升級之後，兩支手機都要重測語音、AI 和打開 App。**
 
 ## 二、執行品質
 

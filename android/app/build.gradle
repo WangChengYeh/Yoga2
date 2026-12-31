@@ -26,10 +26,13 @@ android {
   }
   buildTypes {
     // #1580: no upload key, the debug key (direct install only); android/package.sh then keeps no AAB, so none goes to Google Play.
-    release { minifyEnabled false; signingConfig System.getenv('YOGA2_KEYSTORE') ? signingConfigs.release : signingConfigs.debug; resValue 'string', 'app_label', 'Yoga 3D City' }
+    // R8 (Google Play asks for it from 2027-02-15: at least 25 % shrunk, optimized and renamed); what it must leave alone: proguard-rules.pro.
+    release { minifyEnabled true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'; signingConfig System.getenv('YOGA2_KEYSTORE') ? signingConfigs.release : signingConfigs.debug; resValue 'string', 'app_label', 'Yoga 3D City' }
     // The dev version (the person, 2026-12-14: 「Android dev version」): its own app id and name, so it installs beside
     // the signed one (which keeps its AI model and settings) and needs no upload key. android/package.sh --dev.
-    debug { applicationIdSuffix '.dev'; versionNameSuffix '-dev'; resValue 'string', 'app_label', 'Yoga 3D City Dev' }
+    // Made with R8 too, and not debuggable (R8 would then leave out half of its work): the phone tests run on this one, so what R8
+    // breaks shows there and not first in the store's version. The tests open its page themselves (TestStart.inspect).
+    debug { minifyEnabled true; debuggable false; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'; applicationIdSuffix '.dev'; versionNameSuffix '-dev'; resValue 'string', 'app_label', 'Yoga 3D City Dev' }
   }
   // Model shards, programs and 3D files are stored uncompressed and streamed as they are.
   androidResources { noCompress += ['bin', 'wasm', 'glb', 'task', 'tflite', 'json', 'js', 'mjs', 'onnx'] }
