@@ -118,6 +118,8 @@ Android 的回音消除掛在「通話」這條路上：規格要求 `VOICE_COMM
 - 各家 ROM 不同：小米、vivo、華為要各自實測；`Yoga2SpeechNative.microphone()`、`audioMode()` 和自測的「手機聽不到自己的喇叭」就是用來驗這個。
 - 有 Google 辨識的手機走同一套（App 錄音再交給辨識服務），Pixel 7 試過（見上面的表）。
 
+iPhone 的聲音被別人拿走過（通話、Siri、鬧鐘、別的 App），或手機的聲音服務重新開始之後，`SpeechBridge.swift` 不再用原來的播放引擎：它可能說自己還在跑、其實沒有聲音，正在說的那一句就永遠不會結束。`comeBack()` 換一個新的，這一輪的聆聽結束（聽到的字照給，網頁自己開下一輪），正在說的那一句從頭再說。每一句開始 1.5 秒後也看一次播放的時鐘有沒有走（`soundCheck()`）：沒有就換新引擎再說一次，還是沒有就告訴網頁這一句失敗。
+
 iPhone 和 Mac 辨識停掉時，App 告訴網頁原因（`SpeechBridge.swift` 的 `pageCode`）：系統關掉了 Siri 和聽寫是 `service-not-allowed`，沒有網路是 `network`，其他才是 `no-speech`（網頁會再聽一次）。Mac 沒有麥克風時是 `audio-capture`，不會當掉。
 
 回音消除不夠的手機，再加**教練說話時不聽**：只接「暫停」「停」這種短指令，其他話不交給 AI。

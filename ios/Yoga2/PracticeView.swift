@@ -85,6 +85,7 @@ struct PracticeView: UIViewRepresentable {
         context.coordinator.llm.webView = webView
         context.coordinator.files.webView = webView
         SoundSession.shared.onCall = { [weak speech = context.coordinator.speech] on in if on { speech?.microphoneOff() } } // the call goes first
+        SoundSession.shared.onReset = { [weak speech = context.coordinator.speech] in speech?.soundReset() }
         SoundSession.shared.begin(webView)
         let coordinator = context.coordinator
         if let web = packedWeb {

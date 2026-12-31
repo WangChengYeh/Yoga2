@@ -4,22 +4,25 @@
 // The page's own music: 'ambient' plays together with other apps' sounds. Left to itself WebKit takes the sound for a player alone, and the other
 // app stops. Only in an app, where the microphone is the app's: in a browser that word would keep the page from listening.
 const native = w => { const ios = w?.webkit?.messageHandlers?.yoga2Speech, android = w?.Yoga2SoundNative; return ios ? (cmd, now) => ios.postMessage({ cmd: now ? `${cmd}-now` : cmd }) : android?.ask ? cmd => android.ask(cmd) : null; };
-/** → { call, on(listener) → stop, microphoneOff(), diagnostics } */
+/** → { call, on(listener) → stop, onReset(listener) → stop, microphoneOff(), diagnostics } */
 export function createSoundSession({ window: w = globalThis, onRuntime = () => {} } = {}) {
-  let call = Boolean(w.__yoga2Call); const listeners = new Set(), ask = native(w);
+  let call = Boolean(w.__yoga2Call); const listeners = new Set(), resets = new Set(), ask = native(w);
   if (ask) { try { if (w.navigator?.audioSession) w.navigator.audioSession.type = 'ambient'; } catch { /* an older WebKit */ } }
   const heard = event => { const now = Boolean(event?.detail?.on); if (now === call) return; call = now; onRuntime('app-call', { phase: call ? 'on' : 'off' }); for (const f of listeners) f(call); };
-  w.addEventListener?.('app-call', heard);
+  const reset = () => { onRuntime('app-sound', { phase: 'reset' }); for (const f of resets) f(); };
+  w.addEventListener?.('app-call', heard); w.addEventListener?.('app-sound-reset', reset);
   try { ask?.('look'); } catch { /* an older app */ }
   return {
     /** Another app has a call: its microphone is not ours to take. */
     get call() { return call; },
     on(listener) { listeners.add(listener); return () => listeners.delete(listener); },
+    /** The phone's sound service began anew (iPhone): what the page had open there is gone, though it may still say that it runs. */
+    onReset(listener) { resets.add(listener); return () => resets.delete(listener); },
     /** Nobody listens any more: the app gives the microphone back, not after some quiet seconds. now: the button says off, so not even after her sentence (iPhone;
      *  Android has let go of it at once anyway). */
     microphoneOff(now = false) { try { ask?.('off', now); } catch { /* an older app */ } },
     get diagnostics() { return { app: Boolean(ask), call, mixes: w.navigator?.audioSession?.type ?? null }; },
-    dispose() { w.removeEventListener?.('app-call', heard); listeners.clear(); },
+    dispose() { w.removeEventListener?.('app-call', heard); w.removeEventListener?.('app-sound-reset', reset); listeners.clear(); resets.clear(); },
   };
 }
 /** Said while the person wants to be heard and a call has the microphone: why she does not listen, and that it comes back by itself. */

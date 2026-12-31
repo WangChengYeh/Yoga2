@@ -172,6 +172,7 @@ AI 可以選的指令是 `voice-controls.js` 的 `AI_COMMANDS`（32 個，含十
 | 表演的配樂；她說話時音樂讓開 | `src/devices/sound-out/music.js`、`floor.js` | iPhone 要先點過畫面才有聲音 | MODULES.md、SHOW_CHECKLIST.md | `sound-unlock`、`story-sound`；完整「its sound plays」；`scripts/check-shows.mjs` |
 | 來電或別的 App 通話時不聽，音量放回去；告訴網頁；不要音訊焦點 | `PhoneCall.java`、`CallAudio.java`、`SoundBridge.java` | 只有 Android App | VOICE.md | `phone-call`、`call-release` |
 | 通話後音樂自己接著播，不用點畫面；播放器回不來就換新的，從原來的地方接 | `src/devices/sound-out/floor.js`、`music.js`、`cheer.js` | 一樣；真的電話還沒試過 | VOICE.md | `sound-with-calls` |
+| 切到別的 App 再回來，音樂和教練的聲音自己回來；播放器說正在播、其實沒聲音，也會發現並換新的 | `src/devices/sound-out/music.js`（`look`、`doubt`）、`ios/Yoga2/SpeechBridge.swift`（`comeBack`） | 音樂四個 App 和網頁都有；教練的聲音那一半只有 iPhone。真的 iPhone 還沒確認 | MODULES.md、VOICE.md | `sound-comes-back` |
 | 連上的 AI 能做的事（MCP）：人在選單和畫面上做得到的都可以，還有鏡頭角度、擺教練的姿勢、改課程、換教練 GLB、重新啟動聲音；開相機、送出回報、拿掉自己的東西只能準備好，由人按 | `src/flow/remote.js`、`remote-commands.js` | 四個 App 和網頁版（連法不一樣，見第 10 節） | REMOTE.md | `remote`、`remote-ask-person` |
 
 ## 9. 造型、樓、寵物、照片、匯入

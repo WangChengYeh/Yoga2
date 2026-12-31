@@ -163,6 +163,17 @@ App 預設 4K，網頁 2K，iPhone 網頁 1K（AI 和 3D 共用約 1.5 GB，issu
 
 操作時間線及持久化 runtime 的 ai／ai-context 事件包含當時 selected／loading／active；webgl-context-lost 額外帶當時上下文值，方便確認掉圖發生在何種模式。前一工作階段可保留這些值；這些不是 RAM 用量量測，WebGL context 遺失只能提示資源壓力，不能單憑此確認 OOM。
 
+### 沒有聲音時，回報包看什麼
+
+| 看哪裡 | 是什麼 |
+|---|---|
+| 執行紀錄 `sound`，`phase` 是 `deaf` | 播放器說正在播、其實沒有聲音。`code`：`still` 時鐘停著不走、`3d` 手機收走了 3D、`reset` 手機的聲音服務重新開始 |
+| 接著的 `resume`、`renewed` | 重新開始、換了新的播放器。只有 `deaf` 沒有這兩個：當時沒有音樂要放，或教練一直在說話 |
+| `app-call` `on`／`off` | 別的 App 開始、結束用聲音 |
+| 教練的聲音（只有 iPhone） | App 的紀錄裡 `audio came back (原因)` 是換了新的引擎；`no sound from the engine` 是引擎說在跑、其實沒有聲音 |
+
+音樂沒有、教練說話有：先看 iPhone 的靜音開關，它只會關掉音樂（[SHOW_CHECKLIST.md](SHOW_CHECKLIST.md)）。
+
 ### 3D 被收走時
 
 系統收走 3D 的那一刻（`webgl CONTEXT_LOST`），失敗紀錄留下當時的數字，重開 App 還在（`src/flow/memory-trace.js`）。原因：每 5 秒一筆的記憶體紀錄只留 5 分鐘，半小時後才送的回報已經沒有那一刻（#2940）。

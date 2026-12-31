@@ -3,7 +3,7 @@
 // bar on the dance's own plan (dance-time.js), which her body dances too (coach/roam/dance/): a clap is heard as her hands meet, the
 // drums fill where the dance's two spare counts are, and the last chord sounds as she strikes the last pose. The notes are laid on the audio
 // clock a few seconds ahead, so the music keeps time even when a frame stalls. docs/DANCE.md.
-import { TEMPOS, danceTime, danceHits } from './dance-time.js?v=0.21.7';
+import { TEMPOS, danceTime, danceHits } from './dance-time.js?v=0.21.8';
 
 /** The dances that have music: every one. turnAt(seconds): when 全壘打's trot round begins, or null. */
 export const CHEERS = Object.freeze(Object.fromEntries(Object.keys(TEMPOS).map(style => [style, { beat: 60 / TEMPOS[style].bpm, turnAt: seconds => { const time = danceTime(style, seconds), trot = time?.parts.find(p => p.name === 'trot'); return trot ? trot.at * time.beat : null; } }])));
@@ -159,7 +159,7 @@ export function createCheerMusic({ AudioContextImpl = globalThis.AudioContext ||
     const feed = () => { for (; next < score.length && t0 + score[next].at < ctx.currentTime + AHEAD; next++) sources.push(...sound(ctx, noise, out, score[next], Math.max(ctx.currentTime, t0 + score[next].at))); if (next >= score.length) clearInterval(playing?.timer); };
     feed(); playing = { style, seconds, out, sources, began: ctx.currentTime - from, since: performance.now() - from * 1000, timer: null };
     if (next < score.length) { playing.timer = setInterval(feed, FEED); playing.timer?.unref?.(); }
-    if (ctx.state !== 'running') wake?.(); // now that there is something to play (floor.js)
+    wake?.(); // now that there is something to play (floor.js: a clock that runs is left alone)
     return true;
   }
   // A tap: make and wake the audio clock inside it (issue 227). iPhone starts an AudioContext only in a
