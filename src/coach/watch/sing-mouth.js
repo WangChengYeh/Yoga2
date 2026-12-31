@@ -3,7 +3,7 @@
 // - When a model also carries J3b morph targets (viseme_ee, viseme_oh, viseme_ou, mouthSmile, mouthNarrow),
 //   drives ONE single vowel viseme per syllable within ChatGPT's verified bounds and calls drawInCorners(coach)
 //   once per frame to set mouthNarrow without ever accumulating weights or mixing unverified vowel combinations.
-import { createMouthMotion, SYLLABLES_A_SECOND, CLOSE_SECONDS } from './mouth.js?v=0.21.3';
+import { createMouthMotion, SYLLABLES_A_SECOND, CLOSE_SECONDS } from './mouth.js?v=0.21.4';
 
 const PAUSE = /[，。、！？；：,.!?;:…\s「」『』（）()·—\-♪★]/;
 const EXTRA = ['viseme_ee', 'viseme_oh', 'viseme_ou', 'mouthSmile'];

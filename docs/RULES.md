@@ -11,11 +11,13 @@
 | Agent 1（Avatar agent） | iPhone、四個 App 共用的程式（瑜伽動作以外的 `src/`）、網頁版專屬的部分（網頁版才有的自訂、上傳、下載、網路 AI、社群）、測試、CI、文件；GitHub 的合併設定；**只有它發版**（網頁版也是） | iPhone、iPhone／iPad 模擬器、Mac 版 App、這台 Mac 的瀏覽器（Chrome、Safari／WebKit，含手機大小）、GitHub 的雲端機器、Windows 的兩種測法 |
 | Agent 2 | Android 原生（`android/`）；兩支 Android 手機上的測試，網頁和 App 都是 | 兩支 Android 手機（OnePlus、Pixel 7，只有它用）、Android 模擬器 |
 | Agent 3 | **內容的正確**（人 2026-12-25：「Agent 3 就是負責內容的正確」）：人看到、聽到、跟著做的東西對不對。瑜伽動作：找可靠的教學資料，一個一個核對每個動作的進入、停留、離開、呼吸、口令、注意事項和三位教練的姿勢，修到對（`src/courses/`、`course-packs/`、姿勢的程式、[POSE_REVIEW.md](POSE_REVIEW.md)）。教練的模型（人 2026-12-25：「Agent 1 就是太忙，agent 3 幫忙GLB 的事」）：把看到的毛病寫進 issue；**模型、檢查程式和標準（[GLB_TESTS.md](GLB_TESTS.md)）都由 ChatGPT 處理，Agent 3 不改；發版是 Agent 1** | 這台 Mac 的瀏覽器，只用來看動作（`npm run test:pose-review`、`npm run test:pictures`）；不碰手機 |
-| ChatGPT | **只做 3D GLB，和產生 GLB 的程式**（人 2026-12-26：「ChatGPT 只出 3D GLB 以及出3DGLB 的script」）：Luna 等教練的模型、做模型的程式（`tools/coach-glb/`）、Cosplay 館把玩家照片做成 GLB 的那段（範圍見 `AGENTS.md`）。Body Lab 量測與修補工具、相關流程文件也由 ChatGPT 維護。其餘說明文件、正式測試、發布檢查、參考圖和 App 由我們的 agent 做。工作從標題有 `[ChatGPT]` 的 issue 來（第 20 條），自己檢查過才送 PR；**Luna 的模型跑過檢查就按自動合併（第 21 條），其他的不合併；都不發版** | 不碰手機，也不碰主機的啟動、網址和重開（那是 Claude 的） |
+| ChatGPT | **管 GLB，從開發、測試到交出來**（人 2026-12-31）。**只做 3D GLB，和產生 GLB 的程式**（人 2026-12-26：「ChatGPT 只出 3D GLB 以及出3DGLB 的script」）：Luna 等教練的模型、做模型的程式（`tools/coach-glb/`）、Cosplay 館把玩家照片做成 GLB 的那段（範圍見 `AGENTS.md`）。Body Lab 量測與修補工具、相關流程文件也由 ChatGPT 維護。其餘說明文件、正式測試、發布檢查、參考圖和 App 由我們的 agent 做。工作從標題有 `[ChatGPT]` 的 issue 來（第 20 條），自己檢查過才送 PR；**Luna 的模型跑過檢查就按自動合併（第 21 條），其他的不合併；都不發版** | 不碰手機，也不碰主機的啟動、網址和重開（那是 Claude 的） |
+| Gemini | **夜總會和 MV，到 YouTube 上線**（人 2026-12-31）：夜總會的歌、舞和對嘴（`src/show-kit/dance-party.js`、`scripts/nightclub-job.mjs`），MV（[DANCE_MV.md](DANCE_MV.md)）和上傳 YouTube。App 不由它發版；教練的模型要改，開 `[ChatGPT]` 的 issue | 不碰手機，也不碰主機的啟動、網址和重開 |
 | 主頻道的 Claude（統籌） | 找問題、分工、把要求寫清楚、品質最後把關；**不合併、不發版、不改 Luna 的模型** | 不碰手機 |
 
 怎麼合作（人 2026-12-25：「你怎么跟底下的 Cloud Code 的 agent 合作，你怎么跟 Chat GPT 合作，哦，没有合作就没有生产力呀」「主要在分工里怎么分工，没写哦」；語音辨識，Cloud Code 就是 Claude Code）：
 
+- **三家怎麼分**（人 2026-12-31）：ChatGPT 管 GLB，從開發、測試到交出來；Gemini 管夜總會和 MV、YouTube 上線；Claude Code 負責整個組起來（把兩家交出來的接進 App、合併、測試、發版；誰做哪一段照上表）。
 - **交給 Claude 的 agent**：統籌的 Claude 開 issue 或直接傳訊息，寫明誰做、做完長什麼樣子；做的人開 PR，自己按自動合併（第 3 條）。
 - **每則 issue 都標清楚由誰修**（人 2026-12-26：「谁应该修哪一个…在 GitHub 上就把它 assign 给某个人」）：agent 沒有自己的 GitHub 帳號，不能用 assign，所以用標籤 `Agent 1`、`Agent 2`、`Agent 3`、`ChatGPT`、`Gemini`，一則一個。新開的也一樣，開的人當場標好；改由別人做就換標籤。每個 agent 看自己的標籤就知道要做哪些。
 - **交給 ChatGPT**：開標題有 `[ChatGPT]` 的 issue，要求寫在內文；人叫它「去看 GitHub」，它就去做；Luna 模型、Body Lab 工具與相關流程文件由 ChatGPT 驗證後直接合併（第 21 條）；主機程式由 Agent 1 在 PR 上再檢查一次才合併。
