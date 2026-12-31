@@ -1,10 +1,11 @@
 // 10-minute nonstop live DJ dance party (show.live + real danceAt() + vocal MP3 tracks or streaming 24 s cheer.js tracks).
 // Memory-flat by design: vocal tracks stream one decoded song at a time via devices/sound-out/music.js (which caps
 // decoded buffers to 2), and synthetic tracks reuse choreo.js's cached 24 s scores (< 200 KB) + cheer.js's rolling lookahead.
-import { danceAt, moveAt } from '../coach/roam/dance/choreo.js?v=0.21.3';
-import { TEMPOS } from '../devices/sound-out/dance-time.js?v=0.21.3';
-import { POSES } from './poses.js?v=0.21.3';
-import { disposeTree } from './dispose.js?v=0.21.3';
+import { danceAt, moveAt } from '../coach/roam/dance/choreo.js?v=0.21.4';
+import { createSingingMouth } from '../coach/watch/sing-mouth.js?v=0.21.4';
+import { TEMPOS } from '../devices/sound-out/dance-time.js?v=0.21.4';
+import { POSES } from './poses.js?v=0.21.4';
+import { disposeTree } from './dispose.js?v=0.21.4';
 
 export const TRACK_SECONDS = 24;
 const STYLE_LABELS = Object.freeze({
@@ -353,6 +354,7 @@ export function danceParty({ id, venue, name, minutes = 10, sets = DEFAULT_SETS,
         return Math.max(.5, hip.distanceTo(ankle));
       };
       const leg = legLength();
+      const singMouth = createSingingMouth(rig.stage);
       let heldAt = null, playingKey = '', activeAudio = null, prewarmed = '', lastPose = null, swap = null;
 
       const stopAudio = () => {
@@ -434,7 +436,11 @@ export function danceParty({ id, venue, name, minutes = 10, sets = DEFAULT_SETS,
           const dist = aspect < 1 ? (camera?.tallDist ?? 4.75) : (camera?.dist ?? 3.9);
           const camY = camera?.y ?? 1.38;
           things.update?.(second, { style: activeStyle, track: game.track, trackT, styleIndex: game.styleIndex, move: mv.name, songBeat });
-          const lyric = song?.lyrics?.find(([a, b]) => trackT >= a && trackT < b)?.[2] || '';
+          const lyricEntry = song?.lyrics?.find(([a, b]) => trackT >= a && trackT < b) || null;
+          const lyric = lyricEntry?.[2] || '';
+          const singing = Boolean(lyricEntry && !game.paused && !game.ended);
+          const smileBeat = .34 + .12 * Math.pow(Math.max(0, Math.cos(Math.PI * (songBeat % 1))), 2);
+          singMouth.update({ t: trackT, speaking: singing, text: lyric, lineStart: lyricEntry?.[0] || 0, lineEnd: lyricEntry?.[1] || 0, smile: game.paused ? 0 : smileBeat });
           const label = song ? song.title : (STYLE_LABELS[style] || style);
           const bpm = Math.round(song?.bpm || TEMPOS[style]?.bpm || 120);
           return {
@@ -446,6 +452,7 @@ export function danceParty({ id, venue, name, minutes = 10, sets = DEFAULT_SETS,
         },
         dispose() {
           playingKey = '';
+          singMouth.reset();
           stopAudio();
           cheer?.stop?.();
           things.dispose?.();

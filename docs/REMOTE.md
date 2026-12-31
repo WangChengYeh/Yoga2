@@ -294,7 +294,7 @@ Claude / ChatGPT / Codex ──https /mcp（OAuth）──▶ 中轉站 ◀─�
 | | 雲端中轉站（`relay`） | 個人中轉站（`own`） |
 |---|---|---|
 | 要準備什麼 | 沒有。按同意就拿到這支手機自己的 key（`POST /api/remote/enrol`） | 在自己的電腦上打開個人中轉站的程式，把它顯示的「網址 配對碼」貼到選單 |
-| 資料經過 | 開發者在 Cloudflare 的中轉站 | 自己的電腦（用 ngrok 的網址時也經過 ngrok），不經過開發者 |
+| 資料經過 | 開發者在 Cloudflare 的中轉站 | 自己的電腦（用 ngrok 或 Cloudflare Tunnel 這類服務的網址時，也經過那家公司），不經過開發者 |
 | 哪裡有 | iPhone、Android、網頁版 | iPhone、Android、網頁版（網頁版看下面「網頁版的個人中轉站」） |
 
 2026-12-27 以前還有第三種，經過開發者的主機；ChengYeh 說淘汰，App 和網頁都拿掉了（#2898）。
