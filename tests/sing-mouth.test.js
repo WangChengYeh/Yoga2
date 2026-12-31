@@ -14,7 +14,7 @@ function makeJ3bCoach() {
   return { coach, mesh, w: () => mesh.morphTargetInfluences };
 }
 
-test('drawInCorners matches ChatGPT J3b inset.mjs contract exactly and never accumulates', () => {
+test('issue 2980: drawInCorners matches ChatGPT J3b inset.mjs contract exactly and never accumulates', () => {
   const { coach, mesh } = makeJ3bCoach();
   for (const [o, c, oh, ou, expected] of [
     [0, 1, 0, 0, 0],
@@ -33,7 +33,7 @@ test('drawInCorners matches ChatGPT J3b inset.mjs contract exactly and never acc
   }
 });
 
-test('vowelOf maps Mandarin and English singing tokens across all 4 viseme families', () => {
+test('issue 2980: vowelOf maps Mandarin and English singing tokens across all 4 viseme families', () => {
   assert.equal(vowelOf('啊'), 'aa');
   assert.equal(vowelOf('霓'), 'ee');
   assert.equal(vowelOf('我'), 'oh');
@@ -45,7 +45,7 @@ test('vowelOf maps Mandarin and English singing tokens across all 4 viseme famil
   assert.ok(singSyllables('左一步 右一步 心跳碰碰碰！').some(c => c.emphasis));
 });
 
-test('createSingingMouth keeps single-vowel exclusivity, J3b safe bounds, and clean reset across Nightclub lyrics', () => {
+test('issue 2980: createSingingMouth keeps single-vowel exclusivity, J3b safe bounds, and clean reset across Nightclub lyrics', () => {
   const { coach, w } = makeJ3bCoach();
   const sing = createSingingMouth(coach);
   assert.equal(sing.supported, true);
@@ -86,7 +86,7 @@ test('createSingingMouth keeps single-vowel exclusivity, J3b safe bounds, and cl
   assert.deepEqual(w(), [0, 1, 0, 0, 0, 0, 0]);
 });
 
-test('createSingingMouth degrades cleanly on current C9 GLB (no visemes or mouthNarrow)', () => {
+test('issue 2980: createSingingMouth degrades cleanly on current C9 GLB (no visemes or mouthNarrow)', () => {
   const mesh = { morphTargetDictionary: { mouthOpen: 0, mouthClosed: 1 }, morphTargetInfluences: [0, 1] };
   const stage = {
     children: [{ userData: { yoga2CoachLook: 'luna-soft-v1' }, traverse(fn) { fn(this); fn(mesh); } }],
