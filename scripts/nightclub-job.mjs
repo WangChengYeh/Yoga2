@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Nightclub made-to-order worker (mirroring scripts/outfit-job.mjs):
-// Takes a player's custom song request JSON -> generates original Mandarin+English lyrics & Lyria 4 vocal MP3
+// Takes a player's custom song request JSON -> generates original Mandarin+English lyrics (all English when the theme has no
+// Chinese in it: the person, 2026-12-31 「做一首英文的歌」) & Lyria 4 vocal MP3
 // via `gemini-api` CLI -> loudness-normalizes with ffmpeg -> measures exact BPM/phase with measure-song-beat.py ->
 // writes beat-locked choreography + karaoke song.json & song.mp3.
 //
@@ -24,6 +25,10 @@ const STYLE_PROFILES = {
   latin:  { bpm: 105, label: '拉丁天后舞', genre: 'Bossa-reggaeton tropical Latin pop dance hit, dembow percussion, nylon acoustic guitar, warm sultry female vocal', sub: ['latin', 'spin', 'diva', 'latin', 'latin'] },
 };
 
+// A theme with no Chinese character in it gets an all-English song; the style's genre loses its Mandarin words then.
+export const englishOnly = prompt => !/[\u3400-\u9fff\uf900-\ufaff]/.test(String(prompt));
+const genreOf = (prof, english) => english ? prof.genre.replace(/Mandopop /g, '').replace(/C-pop/g, 'pop').replace(/Mandarin\+English /g, '') : prof.genre;
+
 function findGeminiCli() {
   if (process.env.GEMINI_API_BIN && existsSync(process.env.GEMINI_API_BIN)) return process.env.GEMINI_API_BIN;
   const local = join(homedir(), '.local', 'bin', 'gemini-api');
@@ -37,9 +42,20 @@ function fail(code, detail = '') {
   process.exit(1);
 }
 
-function buildFallbackPlan(prompt, style, customTitle) {
-  const prof = STYLE_PROFILES[style] || STYLE_PROFILES.diva;
-  const shortTopic = prompt.replace(/[\r\n]+/g, ' ').trim().slice(0, 12);
+export function buildFallbackPlan(prompt, style, customTitle) {
+  const prof = STYLE_PROFILES[style] || STYLE_PROFILES.diva, english = englishOnly(prompt);
+  const shortTopic = prompt.replace(/[\r\n]+/g, ' ').trim().slice(0, english ? 32 : 12);
+  if (english) {
+    const title = (customTitle || shortTopic || 'Neon Night').slice(0, 24);
+    const lyrics = [
+      [1.5, 8.2, `Tonight it's ${shortTopic}, feel the beat!`], [8.2, 16.0, 'Neon lights are on, come and move with me'],
+      [16.0, 23.8, 'Hands up high, shine with every drum'], [23.8, 31.2, 'Faster now, get ready, hold that beat!'],
+      [31.2, 42.5, 'Step to the left, step to the right, all the way up'], [42.5, 53.5, 'Spin around, wave your hands, this stage is ours'],
+      [53.5, 63.5, 'Draw a circle, freeze, and look at me'], [63.5, 68.0, 'Everybody jump!'], [68.0, 81.0, `${title}, the dance floor never stops!`],
+    ];
+    const musicPrompt = `${genreOf(prof, true)}, ${prof.bpm} BPM, energetic catchy English pop hook about "${prompt}", sung entirely in English, crystal clear studio mix, 80 seconds structure with intro, verse, pre-chorus build, 1-second beat-drop pause, explosive catchy chorus, bridge, and crisp finale.`;
+    return { title, musicPrompt, lyrics };
+  }
   const title = (customTitle || shortTopic || prof.label).slice(0, 24);
   const lyrics = [
     [1.5, 8.2, `今晚的主題：${shortTopic}，節拍準備好！`],
@@ -57,14 +73,15 @@ function buildFallbackPlan(prompt, style, customTitle) {
 }
 
 function planSongWithGemini(cli, prompt, style, customTitle) {
-  const prof = STYLE_PROFILES[style] || STYLE_PROFILES.diva;
+  const prof = STYLE_PROFILES[style] || STYLE_PROFILES.diva, english = englishOnly(prompt);
+  const words = english ? 'English' : 'Mandarin+English';
   const instruction = [
-    'Return ONLY valid JSON (no markdown fences) for an original ~80-second Mandarin+English dance pop song.',
+    `Return ONLY valid JSON (no markdown fences) for an original ~80-second ${english ? 'all-English' : 'Mandarin+English'} dance pop song.`,
     `User theme: ${JSON.stringify(prompt)}`,
-    `Dance style: ${style} (${prof.label}, target ${prof.bpm} BPM, genre: ${prof.genre})`,
-    customTitle ? `Preferred title: ${JSON.stringify(customTitle)}` : 'Invent a catchy 4-10 char Traditional Chinese title.',
-    'Rules: 100% original, family-friendly, no artist/celebrity names or copyrighted lyrics.',
-    'JSON schema: {"title": string, "musicPrompt": string (English production prompt for Lyria 4 including BPM, instruments, vibe, and concise singable Mandarin+English chorus lyrics), "lyrics": [[startSec, endSec, "Traditional Chinese caption line"], ...] (8-9 lines spanning 1.5s to 80s)}',
+    `Dance style: ${style} (${prof.label}, target ${prof.bpm} BPM, genre: ${genreOf(prof, english)})`,
+    customTitle ? `Preferred title: ${JSON.stringify(customTitle)}` : english ? 'Invent a catchy English title of 2-5 words.' : 'Invent a catchy 4-10 char Traditional Chinese title.',
+    'Rules: 100% original, family-friendly, no artist/celebrity names or copyrighted lyrics.' + (english ? ' Every sung word is English; no Chinese at all.' : ''),
+    `JSON schema: {"title": string, "musicPrompt": string (English production prompt for Lyria 4 including BPM, instruments, vibe, and concise singable ${words} chorus lyrics${english ? ', sung entirely in English' : ''}), "lyrics": [[startSec, endSec, "${english ? 'English' : 'Traditional Chinese'} caption line"], ...] (8-9 lines spanning 1.5s to 80s)}`,
   ].join('\n');
   const res = spawnSync(cli, ['generate', '--model', 'gemini-2.5-flash', '--prompt', instruction], { encoding: 'utf8', timeout: 45000 });
   if (res.status !== 0 || !res.stdout) return buildFallbackPlan(prompt, style, customTitle);
