@@ -127,3 +127,30 @@ test('夜總會: plays 6 vocal hits via sound.play with karaoke captions, switch
   assert.equal(cheer.playing, null);
   assert.equal(world.children.length, 1, 'no stray show objects left on stage');
 });
+
+test('issue 2983: English mode starts Nightclub and MV mode with both original English hits (City Flow and Neon Groove)', async t => {
+  const { learn } = await import('../../src/devices/language/index.js');
+  const { shotsOf } = await import('../../src/show-kit/mv-camera.js');
+  learn({ '夜總會': 'Nightclub' });
+  t.after(() => learn(null));
+
+  const g = show.live.create({ mv: true });
+  assert.equal(g.song.id, 'city-flow');
+  assert.equal(g.song.title, 'City Flow');
+  const first = g.song;
+  assert.equal(g.choose(0), true);
+  assert.equal(g.song.id, 'neon-groove');
+  assert.equal(g.song.title, 'Neon Groove');
+  const second = g.song;
+  assert.equal(g.choose(0), true);
+  assert.equal(g.song.id, 'city-flow', 'loops cleanly across English hits in MV mode');
+
+  for (const s of [first, second]) {
+    const shots = shotsOf(s);
+    assert.equal(shots.at(-1).to, s.duration, `${s.id} shots cover full duration`);
+    for (const [a, b, line] of s.lyrics) {
+      assert.ok(a < b && b <= s.duration, `${s.id} lyric bounds ${a}..${b}`);
+      assert.doesNotMatch(line, /[\u3400-\u9fff]/, `${s.id} is 100% English`);
+    }
+  }
+});

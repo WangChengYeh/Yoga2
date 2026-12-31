@@ -2,8 +2,8 @@
   "id": "nightclub",
   "kind": "show",
   "bundled": true,
-  "bytes": 6923214,
-  "smallBytes": 6923214,
+  "bytes": 9623317,
+  "smallBytes": 9623317,
   "files": [
     {
       "file": "nightclub/neon-heartbeat.mp3",
@@ -40,16 +40,28 @@
       "bytes": 1171341,
       "sha256": "ce143bddd83606a5df547bd9314b3b2a5970287dd93c120e98c157013b1ec9cb",
       "source": "Original composition generated via Gemini API Lyria 4"
+    },
+    {
+      "file": "nightclub/city-flow.mp3",
+      "bytes": 1284850,
+      "sha256": "966a6450c9dd90d1e13d50d872966783b90a1446e2154714b890a7309191bdc0",
+      "source": "Original composition generated via Gemini API Lyria 4"
+    },
+    {
+      "file": "nightclub/neon-groove.mp3",
+      "bytes": 1415253,
+      "sha256": "57f89913e660736a9bd0745b5552ae291fa04e162ec12ac51619d1af432a5cd9",
+      "source": "Original composition generated via Gemini API Lyria 4"
     }
   ],
   "pack": {
     "file": "nightclub.bin",
-    "bytes": 6923776,
-    "sha256": "08283945d063082c81e675e0f5cf93d3fcc6f8134177cb9362e0eefaebd4c644"
+    "bytes": 9624057,
+    "sha256": "6b2d25c624343715f482ee4e9fdb844190d745b2765ea5cb0164958c66486e14"
   },
   "packSmall": {
     "file": "nightclub.s.bin",
-    "bytes": 6923776,
-    "sha256": "08283945d063082c81e675e0f5cf93d3fcc6f8134177cb9362e0eefaebd4c644"
+    "bytes": 9624057,
+    "sha256": "6b2d25c624343715f482ee4e9fdb844190d745b2765ea5cb0164958c66486e14"
   }
 }
