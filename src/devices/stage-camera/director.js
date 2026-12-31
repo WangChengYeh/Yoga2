@@ -33,13 +33,6 @@ export function nearness(distance, own) {
   const far = Math.min(4.5, own), near = Math.min(2.2, own / 2);
   const k = Math.max(0, Math.min(1, (far - distance) / Math.max(1e-6, far - near))); return k * k * (3 - 2 * k);
 }
-// How much of what a shot looks at beside her is still looked at, 1 (as far as the shot stands) to 0 (at her alone): all of it goes by the time the
-// camera is as near as the street's view, or at half the shot's distance. From high over the town the shot looks at the town's middle; kept in
-// proportion on the way in, that had her off the side of an upright phone's picture (issue 3005: 「相機focus 完全偏掉」).
-export function beside(distance, own) {
-  const near = Math.min(Math.hypot(STREET.pos[1] - EYE_Y, STREET.pos[2]), own / 2);
-  return Math.max(0, Math.min(1, Math.log(Math.max(1e-6, distance) / near) / Math.log(own / near)));
-}
 
 // The close shot for her heading (0 faces the first camera, +z) and the camera's vertical field (deg).
 // The town's lens. The yoga room uses a longer one (devices/display/scene.js ORBIT.fov, issue 457).
