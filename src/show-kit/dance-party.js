@@ -8,6 +8,7 @@ import { POSES } from './poses.js?v=0.21.9';
 import { disposeTree } from './dispose.js?v=0.21.9';
 import { mvCamera } from './mv-camera.js?v=0.21.9';
 import { reducedMotion } from '../devices/display/motion.js?v=0.21.9';
+import { english } from '../devices/language/index.js?v=0.21.9';
 
 export const TRACK_SECONDS = 24;
 const STYLE_LABELS = Object.freeze({
@@ -92,19 +93,24 @@ function songDanceAt(song, t, dancer) {
   return { d, sec, songBeat };
 }
 
-export function danceParty({ id, venue, name, minutes = 10, sets = DEFAULT_SETS, songs = null, props = null, camera = null } = {}) {
-  const allSets = songs?.length ? [{ name: '神曲六連發', songs }, ...sets] : sets;
+export function danceParty({ id, venue, name, minutes = 10, sets = DEFAULT_SETS, songs = null, enSongs = null, props = null, camera = null } = {}) {
+  const orderedSets = () => {
+    const zh = songs?.length ? [{ name: '神曲六連發', songs }] : [];
+    const en = enSongs?.length ? [{ name: '英文熱舞', songs: enSongs }] : [];
+    return english() ? [...en, ...zh, ...sets] : [...zh, ...sets, ...en];
+  };
   const totalSeconds = Math.max(TRACK_SECONDS, Math.round(minutes * 60));
   const synthTracks = Math.max(1, Math.round(totalSeconds / TRACK_SECONDS));
   let current = null;
 
   function createGame({ seed = 1, tour = false, mv = false /* the MV mode (flow/tour.js): the songs one after another, nothing asked, no end */, lesson = () => {}, storage = null, custom = null, changed = () => {} } = {}) {
+    const allSets = orderedSets();
     let setIndex = 0, songIdx = 0, songTime = 0, trackOffset = 0, elapsed = 0, lastClock = null, orbit = 0, fast = false;
     let endedAt = null, lastKey = '', paused = false, tracksPlayed = 1, customSong = null;
     let menu = 'party', removing = false, listening = false, draftPrompt = '', styleIdx = 0, note = '', theirs = { who: '', list: [] }, loadingCustom = false;
     const best = Number(storage?.getItem(`${id}.minutes`) || 0);
     const activeSet = () => allSets[setIndex % allSets.length];
-    const mvOn = Boolean(mv && songs?.length);
+    const mvOn = Boolean(mv && activeSet().songs?.length);
     const isVocalSet = () => Boolean(customSong || activeSet().songs?.length);
     const currentSong = () => (customSong || (activeSet().songs?.length ? activeSet().songs[((songIdx % activeSet().songs.length) + activeSet().songs.length) % activeSet().songs.length] : null));
     const prevSong = () => (!customSong && activeSet().songs?.length && songIdx > 0 ? activeSet().songs[(((songIdx - 1) % activeSet().songs.length) + activeSet().songs.length) % activeSet().songs.length] : null);
@@ -399,7 +405,8 @@ export function danceParty({ id, venue, name, minutes = 10, sets = DEFAULT_SETS,
       };
 
       // Pre-warm the first vocal track as the stage builds so it starts cleanly on frame 0.
-      if (songs?.[0] && sound?.prepare) sound.prepare(resolveUrl(songs[0].file)).catch(() => {});
+      const firstVocal = orderedSets()[0]?.songs?.[0];
+      if (firstVocal && sound?.prepare) sound.prepare(resolveUrl(firstVocal.file)).catch(() => {});
 
       return {
         live: true,
