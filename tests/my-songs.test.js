@@ -9,7 +9,7 @@ const memStorage = () => {
   return { getItem: k => map.get(k) ?? null, setItem: (k, v) => map.set(k, String(v)), removeItem: k => map.delete(k) };
 };
 
-test('my-songs: orders a custom track, polls queued -> working -> done, loads song.json + mp3 blob, removes, and browses friends', async () => {
+test('issue 2983: my-songs: orders a custom track, polls queued -> working -> done, loads song.json + mp3 blob, removes, and browses friends', async () => {
   const storage = memStorage();
   const calls = [];
   let pollStep = 0;
@@ -100,7 +100,7 @@ test('my-songs: orders a custom track, polls queued -> working -> done, loads so
   songs.dispose();
 });
 
-test('nightclub UI: web mode exposes 客製舞曲 order flow and plays custom song; store-app mode (custom=null) hides it', async () => {
+test('issue 2983: nightclub UI: web mode exposes 客製舞曲 order flow and plays custom song; store-app mode (custom=null) hides it', async () => {
   // Store App mode: custom=null -> only 4 built-in party options
   const appGame = nightclubShow.live.create({ custom: null });
   assert.equal(appGame.view().options.length, 4);
