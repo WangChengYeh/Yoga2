@@ -199,6 +199,6 @@ node scripts/coach/stand.mjs before.glb public/models/luna-v2.glb stand      # �
 
 - **不要**放人或貓的真實照片。
 
-第 5 節全部過了就按自動合併，不用等人點頭（做法在 [GLB_TESTS.md](GLB_TESTS.md) 第五節）；合併後把前後對照圖給人看。合併到 `main`，網頁馬上就換成新的；App 跟著下一次發版換。之後由 Agent 1 在 iPhone 模擬器、Agent 2 在 Android 手機上看肩膀、腋下和舉手（分工見 [RULES.md](RULES.md)）。
+第 5 節全部過了就按自動合併，不用等人點頭（做法在 [GLB_TESTS.md](GLB_TESTS.md) 第五節）；合併後把前後對照圖給人看。合併到 `main`，網頁馬上就換成新的；App 跟著下一次發版換。iPhone 和 Android 上的樣子（肩膀、腋下、舉手）在發版後的完整測試一起看，不另外再審一次（[RULES.md](RULES.md) 第 19 條）。
 
 工作怎麼交接（內文第一行「球在：…」、有問題問誰）見 [RULES.md](RULES.md) 第 20 條。
