@@ -173,23 +173,25 @@ Android 12 or later. This app gives general exercise information. It is not medi
 
 ### 版本說明
 
-**第一次測試版，每種語言**（500 字元內）
+**0.21.4，每種語言**（500 字元內）
 
 ```text
 <zh-TW>
-第一次測試版。
-・跟著 3D 教練練瑜伽，相機在手機上看你的姿勢。
-・逛 3D 小鎮的十四關，其中十關有表演。
-・用說的就能操作，手機上的 AI 回答課程問題。
-・中文和 English 都可以選：⋯ 選單最上面。
+這一版更新：
+・新的第 15 關「夜總會」：Luna 跟著六首有人聲的歌跳舞，跳完可以接著上瑜伽課。
+・六支新的流行舞，在小鎮說「天后勁舞」就會跳。
+・Luna 換了新的身形和臉部光影，肩膀和腿更像真人。
+・教練站得更直，手臂自然垂在身體旁邊。
+・換上長袖、長褲，衣服顏色正常了。
 有問題請在 ⋯ 選單按「回報問題」。
 </zh-TW>
 <en-US>
-First test version.
-• Do yoga with a 3D coach; the camera checks your pose on your phone.
-• Visit the 14 levels of a 3D town. Ten of them have a show.
-• Run it by voice, and ask the AI on your phone about the class.
-• English or 中文: top of the ⋯ menu.
+In this version:
+• New level 15, Nightclub: Luna dances to six songs with vocals (sung in Mandarin), then you can go on to a yoga class.
+• Six new pop dances. In the town, say “Diva Dance”.
+• Luna has a new figure and softer light on her face; her shoulders and legs look more real.
+• Coaches stand straighter, arms hanging naturally.
+• Long sleeves and long pants show their colors again.
 Found a problem? Tap “Report a problem” in the ⋯ menu.
 </en-US>
 ```
