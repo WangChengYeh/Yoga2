@@ -14,13 +14,14 @@ export { createDrawnPictures } from './drawn.js?v=0.21.9';
 export { TEXTURE_LIMITS, textureLimit, texturesMax, fittedSize, textureBytes, fitModelTextures, groupTextureBytes } from './textures.js?v=0.21.9';
 
 /**
- * The system took the 3D away (lost) or gave it back (restored). gaveUp: it did not come back within waitMs with the app in
- * front (`front`: devices/display/front.js). In the background nothing is counted: a browser gives the 3D back only to a page that
- * is seen, and the app came back to 「3D 畫面已暫停」 for good. Returns the removal of the listeners.
+ * The system took the 3D away (lost) or gave it back (restored). late: it did not come back within waitMs with the app in
+ * front (`front`: devices/display/front.js); said once, and it is still waited for: whenever it comes, restored is told (report 2999: it came 19 s after
+ * it was given up, and the app stayed shut behind 「重新載入」). In the background nothing is counted: a browser gives the 3D back only to a page that
+ * is seen. Returns the removal of the listeners.
  */
-export function onContext(canvas, { lost = () => {}, restored = () => {}, gaveUp = () => {}, front = null, waitMs = 45000 /* a hot iPhone gave it back after 37 s (report 2999); at 10 s it was given up, and what came back was not used */, setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = id => clearTimeout(id) } = {}) {
-  let away = false, timer = null; // away: the 3D is with the system
-  const rest = () => { clearTimer(timer); timer = null; }, count = () => { rest(); if (away && !front?.away) timer = setTimer(() => { away = false; gaveUp(); }, waitMs); };
+export function onContext(canvas, { lost = () => {}, restored = () => {}, late = () => {}, front = null, waitMs = 45000 /* a hot iPhone gave it back after 37 s (report 2999) */, setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = id => clearTimeout(id) } = {}) {
+  let away = false, timer = null; // away: the 3D is with the system, and nobody was told yet that it is late
+  const rest = () => { clearTimer(timer); timer = null; }, count = () => { rest(); if (away && !front?.away) timer = setTimer(() => { away = false; late(); }, waitMs); };
   const unwatch = front?.on({ away: rest, back: count });
   const gone = event => { event.preventDefault?.(); lost(event); away = true; count(); }, back = event => { away = false; rest(); restored(event); };
   canvas.addEventListener('webglcontextlost', gone); canvas.addEventListener('webglcontextrestored', back);
