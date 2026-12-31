@@ -159,7 +159,7 @@ export function createCheerMusic({ AudioContextImpl = globalThis.AudioContext ||
     const feed = () => { for (; next < score.length && t0 + score[next].at < ctx.currentTime + AHEAD; next++) sources.push(...sound(ctx, noise, out, score[next], Math.max(ctx.currentTime, t0 + score[next].at))); if (next >= score.length) clearInterval(playing?.timer); };
     feed(); playing = { style, seconds, out, sources, began: ctx.currentTime - from, since: performance.now() - from * 1000, timer: null };
     if (next < score.length) { playing.timer = setInterval(feed, FEED); playing.timer?.unref?.(); }
-    if (ctx.state !== 'running') wake?.(); // now that there is something to play (floor.js)
+    wake?.(); // now that there is something to play (floor.js: a clock that runs is left alone)
     return true;
   }
   // A tap: make and wake the audio clock inside it (issue 227). iPhone starts an AudioContext only in a
