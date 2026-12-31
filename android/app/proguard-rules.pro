@@ -21,6 +21,11 @@
 # library's own rule keeps the class but not the constructor, and the app ends at once when it opens.
 -keep class * extends androidx.room.RoomDatabase { <init>(); }
 
+# The phone's own AI (Gemini Nano, ML Kit): ML Kit finds its parts by the class names in the manifest and makes them by
+# reflection. The library's own rule keeps the class but not the constructor, and asking for Gemini Nano then ends in a
+# NullPointerException (seen on the Pixel 7, 2027-01-01).
+-keep class * implements com.google.firebase.components.ComponentRegistrar { <init>(); }
+
 # Optional parts of ML Kit GenAI and Room that are not in the app (they were not there before R8 either).
 -dontwarn androidx.appfunctions.**
 -dontwarn androidx.paging.**

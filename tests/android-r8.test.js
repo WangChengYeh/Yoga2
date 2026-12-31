@@ -20,6 +20,7 @@ test('issue 3019: R8 leaves alone what is looked up by name: the page\'s bridges
   assert.match(rules, /-keepattributes RuntimeVisibleAnnotations/); assert.match(rules, /-keepclassmembers class \* \{ @android\.webkit\.JavascriptInterface <methods>; \}/);
   assert.match(rules, /-keep class com\.k2fsa\.sherpa\.onnx\.\*\* \{ \*; \}/); assert.match(rules, /-keep class com\.google\.ai\.edge\.litertlm\.\*\* \{ \*; \}/);
   assert.match(rules, /-keep class \* extends androidx\.room\.RoomDatabase \{ <init>\(\); \}/);
+  assert.match(rules, /-keep class \* implements com\.google\.firebase\.components\.ComponentRegistrar \{ <init>\(\); \}/, 'ML Kit: Gemini Nano');
   assert.doesNotMatch(rules, /-dont(obfuscate|optimize|shrink)|-keep class \*\* |-keep class com\.google\.\*\*/, 'nothing that switches R8 off for everything');
 });
 test('issue 3019: every bridge method that the app\'s own page scripts call carries the annotation that the rule keeps', () => {
