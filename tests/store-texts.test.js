@@ -13,8 +13,9 @@ const HAN = /[\u3400-\u9fff]/, ios = boxes('docs/STORE_IOS.md'), android = boxes
 
 test('issue 2851: every text for the stores fits its box, in Chinese and in English', () => {
   assert.deepEqual(ios.map(b => b.name), ['副標', '宣傳文字', '關鍵字', '說明', '副標', '宣傳文字', '關鍵字', '說明', '備註']); assert.deepEqual(android.map(b => b.name), ['簡短說明', '完整說明', '簡短說明', '完整說明', '版本說明，每種語言']);
-  for (const b of [...ios, ...android]) assert.ok(b.long <= b.limit, `${b.name}: ${b.long} of ${b.limit}: ${b.text.slice(0, 40)}`);
+  for (const b of [...ios, ...android.slice(0, 4)] /* the release notes hold both languages in one box, 500 for each: measured apart below */) assert.ok(b.long <= b.limit, `${b.name}: ${b.long} of ${b.limit}: ${b.text.slice(0, 40)}`);
   for (const b of [...ios.slice(4), ...android.slice(2, 4)]) assert.ok(!HAN.test(b.text.replaceAll('中文', '')), `Chinese in the English: ${b.text.match(HAN)}`);
+  assert.equal([...android[4].text.matchAll(/<(zh-TW|en-US)>\n[\s\S]*?\n<\/\1>/g)].length, 2);
   for (const [, half] of android[4].text.matchAll(/<(?:zh-TW|en-US)>\n([\s\S]*?)\n<\//g)) assert.ok([...half].length <= 500);
 });
 
