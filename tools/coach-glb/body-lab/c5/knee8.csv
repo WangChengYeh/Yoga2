@@ -1,9 +1,0 @@
-pose,time_s,side,bend_deg,before_fold_deg,after_fold_deg,before_pairs_150mm,after_pairs_150mm
-y1-squat,13,Left,110.4,69.4,52.5,0,0
-y1-squat,13,Right,110.3,69.1,52.0,0,0
-y1-tree,12,Right,163.3,142.7,49.2,86,0
-y1-tree,26,Right,163.3,142.6,49.2,86,0
-y1-tree,43,Left,163.3,146.2,48.8,84,0
-y1-tree,57,Left,163.3,146.2,48.8,84,0
-y1-child,48.5,Left,159.7,129.2,66.6,80,0
-y1-child,48.5,Right,159.7,130.0,67.1,74,0

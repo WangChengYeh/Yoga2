@@ -1,9 +1,0 @@
-lesson,seconds,side,release_pairs,before_pairs,after_pairs,release_fold,before_fold,after_fold
-y1-squat,13,Left,18,0,0,71.8,52.5,52.5
-y1-squat,13,Right,16,0,0,72.2,52,52
-y1-tree,12,Right,97,0,0,163,49.2,54.2
-y1-tree,26,Right,97,0,0,162.9,49.2,54.2
-y1-tree,43,Left,94,0,0,166.2,48.8,56.2
-y1-tree,57,Left,96,0,0,166.2,48.8,56.2
-y1-child,48.5,Left,82,0,0,123.6,66.6,66.5
-y1-child,48.5,Right,85,0,0,125.3,67.1,67
