@@ -206,7 +206,6 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     const at = seen(camNow(), eyesAt()), to = { az: at.az, el: at.el, r: at.r, ...(at.r > FAR ? COME : {}), ...all }, side = { front: 0, side: Math.PI / 2, back: Math.PI }[action];
     if (action === 'farther' && at.r > FAR) { person.add({ zoom: 1 / STEP }); glide = null; put(laid()); return; } // from high over the town farther is farther still
     if (side != null) to.az = coach.state.heading + side;
-    if (at.r > FAR && action !== 'overview' && base?.kind === 'town') base = { ...streetShot(streetFacing), kind: 'street' }; // the whole town's shot looks at the town's middle: near her it had her at the picture's edge
     if (side != null || at.r > FAR || action === 'overview') person.set(changeTo(base, EYES, to, { fov: camera.fov }));
     if (action === 'closer' || action === 'farther') person.add({ zoom: action === 'closer' ? STEP : 1 / STEP });
     glide = null; put(laid());

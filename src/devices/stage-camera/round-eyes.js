@@ -6,10 +6,10 @@
 //   left / right, up / down   the camera goes round her eyes, as far from them as it was
 //   nearer / farther          the camera goes along the line to her eyes; nearer, it looks at them more and more and comes
 //                             level with them (issue 713: 「相機對準眼睛，zoom in 眼對眼才是對的」)
-// What the place's shot looks at (her middle, so that all of her is in the picture) stays what it looks at until then.
+// What the place's shot looks at (her middle, so that all of her is in the picture; the town's middle, from high over it) gives way to her on the way in (beside, below).
 // Nothing changed by the person: the place's shot exactly as it is. Nothing here remembers anything, so the picture under the
 // fingers and the picture after they lift are the same one (issue 902).
-import { nearness, PLAY_FOV } from './director.js?v=0.21.9';
+import { nearness, EYE_Y, STREET, PLAY_FOV } from './director.js?v=0.21.9';
 
 export const FLOOR = .12, HIGHEST = 89, BODY = .3, STEP = 2; // only what the world has (the person, 2026-12-19: 「物理世界沒有的限制通通拿掉」): the camera is not under the ground (m over it), nor inside her (BODY: her body's radius, as play-car.js; below her eyes); 89°: straight above has no up
 const RAD = Math.PI / 180, clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -29,6 +29,13 @@ const stand = ({ az, el, r, aim }, eyes) => ({ pos: [eyes[0] + r * Math.cos(el) 
 // from 76° above, stood on the ground looking up at her. angleOf(own, k, angleBack(own, k, el)) is el.
 const angleOf = (own, k, up) => { const back = own * up < 0 ? Math.sign(up) * Math.min(Math.abs(up), Math.abs(own)) : 0; return (own + back) * (1 - k) + up - back; };
 const angleBack = (own, k, el) => { const s = Math.sign(own) || 1, level = Math.abs(own) * (1 - k), e = el * s; return s * (e >= level ? e - level : e >= 0 ? e / (1 - k) - Math.abs(own) : e - Math.abs(own)); };
+// How much of what a shot looks at beside her is still looked at, 1 (as far as the shot stands) to 0 (at her alone): all of it goes by the time the
+// camera is as near as the street's view, or at half the shot's distance. From high over the town the shot looks at the town's middle; kept in
+// proportion on the way in, that had her off the side of an upright phone's picture (issue 3005: 「相機focus 完全偏掉」).
+function beside(distance, own) {
+  const near = Math.min(Math.hypot(STREET.pos[1] - EYE_Y, STREET.pos[2]), own / 2);
+  return Math.max(0, Math.min(1, Math.log(Math.max(1e-6, distance) / near) / Math.log(own / near)));
+}
 
 /**
  * The place's shot with the person's change on it: { pos, target, r: how far from her eyes, upDeg: what of the change up or
@@ -41,7 +48,7 @@ const angleBack = (own, k, el) => { const s = Math.sign(own) || 1, level = Math.
 // far it looks down over her at the whole of it (the person, 2026-12-20: 「這個塔的目的就是要可以鳥看整個城市」); near, as the shot.
 export function roundEyes(shot, eyes, { turnDeg = 0, upDeg = 0, zoom = 1 } = {}, { fov = PLAY_FOV, ground = () => 0, over = null } = {}) {
   const s = seen(shot, eyes);
-  const r = s.r * zoom, lens = Math.tan(fov * RAD / 2) / Math.tan(PLAY_FOV * RAD / 2), k = zoom < 1 ? nearness(r * lens, s.r * lens) : 0, keep = zoom < 1 ? zoom * (1 - k) : 1;
+  const r = s.r * zoom, lens = Math.tan(fov * RAD / 2) / Math.tan(PLAY_FOV * RAD / 2), k = zoom < 1 ? nearness(r * lens, s.r * lens) : 0, keep = zoom < 1 ? zoom * Math.min(1 - k, beside(r * lens, s.r * lens)) : 1;
   const down = over && zoom > 1 ? Math.atan2(eyes[1] - over[1], Math.hypot(eyes[0] - over[0], eyes[2] - over[2])) : null;
   const own = down != null && down > s.el ? s.el + (down - s.el) * (1 - 1 / zoom) : s.el, az = s.az + turnDeg * RAD, wanted = angleOf(own, k, upDeg * RAD);
   // As low as the ground lets it: under the camera and all the way from it to her eyes, nothing of the ground between (issue 1331:
