@@ -464,7 +464,7 @@ export function danceParty({ id, venue, name, minutes = 10, sets = DEFAULT_SETS,
             if (sceneNow !== `${game.track}${game.scene}`) { sceneNow = `${game.track}${game.scene}`; game.redraw(); }
             const at = `${game.track}:`, shot = mvCamera(song, trackT, { aspect, round: n => (shotNow === at + n ? game.orbit : 0), still: reducedMotion(), facing: s => songDanceAt(song, s, dancer).d.yaw, where: bone => inShow(rig.where(bone, mvWhere)) });
             if (shotNow !== at + shot.shot) { shotNow = at + shot.shot; game.forward(); }
-            return { camera: shot.camera, caption: lyric || (game.scene === 'title' ? '' : `♪ ${label}`), banner: '', venue: { t: trackT, mv: true, has: () => false, meter: () => 0, mood: 'joy', part: trackT / song.duration } };
+            return { camera: shot.camera, caption: lyric || (game.scene === 'on' ? `♪ ${label}` : ''), banner: '', venue: { t: trackT, mv: true, has: () => false, meter: () => 0, mood: 'joy', part: trackT / song.duration } };
           }
           const bpm = Math.round(song?.bpm || TEMPOS[style]?.bpm || 120);
           return {

@@ -800,6 +800,7 @@ class ClosedDoorTests(unittest.TestCase):
             c.close()
         until(lambda: not host.open, 'they are let go')
         self.assertEqual(status(), b'200', 'and then there is room')
+        until(lambda: not host.open, 'that one is gone too')  # still there, it was counted as one of the four below
         slow = [call() for _ in range(4)]  # what one visitor sends never ends
         for c in slow:
             c.sendall(b'POST /api/report HTTP/1.1\r\nHost: x\r\nContent-Length: 100\r\n\r\n')
