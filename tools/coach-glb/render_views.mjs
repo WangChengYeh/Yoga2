@@ -32,6 +32,7 @@ const chrome = findChrome();
 assert.ok(chrome, 'Set CHROMIUM_BIN to an installed Chromium/Chrome executable.');
 const V = (await readFile(join(root, 'coach/lesson/rig.js'), 'utf8')).match(/course\.js(\?v=[^'"]*)/)?.[1] || '';
 
+const inset = process.argv.includes('--inset') ? (await readFile(new URL('./face-lab/jaw/inset.mjs', import.meta.url), 'utf8')).replace('export function', 'function') : '';
 const PAGE = `<!doctype html><meta charset="utf-8"><body style="margin:0">
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/addons/"}}</script>
 <script type="module">
@@ -57,6 +58,8 @@ if (speech) {
   mouth.setSpeech(false, 0, '', 0);
   mouth.setSpeech(true, .5 / SYLLABLES_A_SECOND, line, .25);
 }
+${inset}
+${inset ? 'drawInCorners(coach);' : ''}
 // The whole head with her bun and neck, 3 pixels a millimetre as the others: the 900 x 1200 of the others lies at (300, 300) in it.
 renderer.setSize(1500, 1650); Object.assign(cam, { left: -.25, right: .25, top: .3, bottom: -.25 }); cam.updateProjectionMatrix();
 for (const d of [-9, -6, -3, 0, 3, 6, 9, 33, 36, 39, 42, 45, 48, 51, 54, 57, 83, 86, 90, 93, 96]) shoot('near-' + d, app, d);
