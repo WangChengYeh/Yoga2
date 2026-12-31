@@ -897,11 +897,13 @@ class NightclubTest(unittest.TestCase):
         def fake_work(req_path, _work_dir, out_mp3, out_song):
             with open(req_path, encoding='utf-8') as f:
                 req = json.load(f)
+            asked_langs.append(req.get('lang'))
             with open(out_mp3, 'wb') as f:
                 f.write(b'ID3\x03mock-mp3-audio')
             with open(out_song, 'w', encoding='utf-8') as f:
                 json.dump({'id': req['id'], 'title': req.get('title') or '生日霓虹派對', 'style': req['style'], 'bpm': 124, 'phase': 0.04, 'duration': 80, 'sections': [], 'lyrics': []}, f, ensure_ascii=False)
             return None
+        asked_langs = []
         nc = nightclub.Nightclub(keep, work=fake_work, limits=nightclub.NightclubLimits())
         httpd = ThreadingHTTPServer(('127.0.0.1', 0), server.handler(None, nightclub=nc))
         threading.Thread(target=httpd.serve_forever, daemon=True).start()
@@ -916,7 +918,7 @@ class NightclubTest(unittest.TestCase):
                 post('/api/nightclub', {'Content-Type': 'application/json', 'X-Nightclub-Id': song_id, 'X-Player-Id': me, 'X-Player-Key': key}, json.dumps({'prompt': '海邊派對', 'style': 'invalid'}).encode())
             self.assertEqual(bad.exception.code, 400)
             # Valid order accepted with 202
-            res = post('/api/nightclub', {'Content-Type': 'application/json', 'X-Nightclub-Id': song_id, 'X-Player-Id': me, 'X-Player-Key': key}, json.dumps({'prompt': '生日快樂電音舞曲', 'style': 'sweet'}).encode())
+            res = post('/api/nightclub', {'Content-Type': 'application/json', 'X-Nightclub-Id': song_id, 'X-Player-Id': me, 'X-Player-Key': key}, json.dumps({'prompt': '生日快樂電音舞曲', 'style': 'sweet', 'lang': 'en'}).encode())
             self.assertEqual(res.status, 202)
             # Duplicate ID rejected with 409
             with self.assertRaises(urllib.error.HTTPError) as dup:
@@ -930,6 +932,7 @@ class NightclubTest(unittest.TestCase):
                 time.sleep(0.05)
             self.assertEqual(st['state'], 'done')
             self.assertEqual(st['style'], 'sweet')
+            self.assertEqual(asked_langs, ['en'], "the app's language reaches the song maker (「要注意語言選擇」)")
             self.assertEqual(st['bpm'], 124)
             # Fetch song.json and song.mp3
             song_meta = json.load(urllib.request.urlopen(f'{base}/api/nightclub/{song_id}/song.json'))
