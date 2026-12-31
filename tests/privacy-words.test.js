@@ -102,7 +102,7 @@ test('issue 2808: the two ways have one name each, in the menu, the consent and 
   for (const words of ['這次經過雲端中轉站。', '這次經過個人中轉站。']) assert.ok(html.includes(words), words); assert.doesNotMatch(html + zh + read('docs/REMOTE.md'), /自己裝的中轉站/);
   assert.match(html, /<a id="cloud-own-download" class="text-button" href="https:\/\/github\.com\/WangChengYeh\/MCPTunnelKit\/releases\/tag\/relay-v0\.4\.0" target="_blank" rel="noopener">下載個人中轉站<\/a>/, 'where the program is');
 });
-test('the Nightclub\'s custom songs (web only): what is sent, to which AI, who can play them, how they go, in both languages and as the host does it', () => {
+test('issue 2983: the Nightclub\'s custom songs (web only): what is sent, to which AI, who can play them, how they go, in both languages and as the host does it', () => {
   for (const words of ['你說或寫的主題、選的舞風和語言', 'Google 的 AI：Gemini 寫歌名和歌詞，Lyria 作曲和唱', '主題原本的文字，主機做完就刪掉，做不成也一樣', '知道你的玩家字串或名字的人，可以看到並播放你的歌', '<li><b>舞曲</b>：玩家字串和歌名。', '你的造型、房子和舞曲列在它底下', '正在做的那一首的主題（做好就不留）']) assert.ok(webZh.includes(words), words);
   for (const words of ['the theme you say or write, the dance style and the language', "Google's AI: Gemini writes the title and the lyrics, Lyria makes the music and sings", 'deletes the text of your theme as soon as the song is made, or could not be made', 'Anyone who knows your player string or name can see and play your songs', '<li><b>A song</b>: your player string', 'your outfits, buildings and songs list under it', 'the theme of the one being made (not once it is done)']) assert.ok(webEn.includes(words), words);
   const page = read('src/flow/my-songs.js'), host = read('report-server/nightclub.py'), job = read('scripts/nightclub-job.mjs');
