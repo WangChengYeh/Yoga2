@@ -996,6 +996,7 @@ try {
     check(`${tag}: the show drives the coach`, go.driven);
     // A show may have no music (破屋翻修, its author's choice: the story is told and spoken): then no other show's goes on.
     if (level.show && music.has(level.show)) check(`${tag}: its sound plays`, go.plays?.name === level.show && go.plays.state === 'playing' && go.plays.moves, go.plays);
+    else if (level.mv) check(`${tag}: one of its own songs plays`, go.plays?.name?.startsWith(`${level.show}:`) && go.plays.state === 'playing' && go.plays.moves, go.plays); // the party's songs are its game's, not the show's one file (issue 2998)
     else if (level.show) check(`${tag}: no music of its own, and none left from the level before`, !go.plays?.moves, go.plays);
     await shot(`${level.id}-show`);
     // The whole show, then her yoga lesson to its end.
@@ -1007,7 +1008,7 @@ try {
         const ok=await until(()=>{ if(act('replay')) return true; const open=[...document.querySelectorAll('#show-choices:not([hidden]) .choice:not(:disabled):not([data-lesson])')];
           if(open.length){ const ask=document.querySelector('.choice-ask')?.firstChild?.textContent; if(asked.at(-1)!==ask){ asked.push(ask); open[asked.length%open.length].click(); } } else if(asked.length>1) act('hurry')?.click(); return false; },300000);
         const ending=document.querySelector('.choice-ask')?.textContent; await sleep(500); return {ok,asked:asked.length,ending,secs:Math.round((performance.now()-t0)/1000)};`, 320000);
-      check(`${tag}: its questions are answered one after another, to an ending`, played.ok && played.asked > 2, played); await shot(`${level.id}-ending`);
+      check(`${tag}: its questions are answered one after another, to an ending`, played.ok && played.asked >= (level.mv ? 2 : 3) /* the party can be ended at its second question */ && !/undefined|NaN/.test(played.ending || 'undefined'), played); await shot(`${level.id}-ending`);
       await page(`document.querySelector('#level-panel [data-level-action="show-done"]')?.click(); return 1;`);
     }
     // Who ended it (play-levels.js writes end-<type>:<show s>s:<by>): its clock or its own game, never a skip nobody asked for.
