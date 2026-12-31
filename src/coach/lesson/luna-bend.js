@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { LUNA_BEND } from './luna-bend-data.js?v=0.21.4';
+import { LUNA_BEND } from './luna-bend-data.js?v=0.21.5';
 
 // Luna's legs as they bend (issue 2949). Her model is the shape she stands in; bent, her seat, her knees and the inside of her thighs have shapes of
 // their own, made by ChatGPT (tools/coach-glb/body-lab/c5: standing.mjs and c5.mjs, packed by scripts/luna-bend.mjs). This is the same working as

@@ -22,7 +22,11 @@ test("issue 1534: Luna's closed lips are a sheet (LipPatch) brought out by mouth
   const mi = j.materials.findIndex(m => m.name === 'LipPatch'), head = j.materials.find(m => m.name === 'Head');
   assert.ok(mi >= 0, 'the sheet is there'); const m = j.materials[mi], q = mesh.primitives.find(p => p.material === mi);
   assert.equal(mesh.primitives.filter(p => p.material === mi).length, 1, 'one sheet (built again, written over)');
-  assert.deepEqual(names, ['mouthOpen', 'mouthClosed']); assert.equal(q.targets.length, 2);
+  const base = ['mouthOpen', 'mouthClosed'];
+  const singing = ['viseme_ee', 'viseme_oh', 'viseme_ou', 'mouthSmile', 'mouthNarrow'];
+  assert.deepEqual(names, names.length === 2 ? base : [...base, ...singing]);
+  assert.deepEqual(mesh.weights, [0, 1, ...names.slice(2).map(() => 0)]);
+  for (const part of mesh.primitives) assert.equal(part.targets.length, names.length);
   // shaded as her face is: Head's material with its own picture
   assert.equal(m.doubleSided, head.doubleSided); assert.equal(m.alphaMode, head.alphaMode);
   assert.deepEqual(m.pbrMetallicRoughness.baseColorFactor, head.pbrMetallicRoughness.baseColorFactor);

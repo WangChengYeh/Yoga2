@@ -45,6 +45,6 @@ test('issue 2941: docs/REAL_BODY.md has every part, with the suggested value and
   for (const s of Object.values(SOURCES)) assert.ok(doc.includes(s), `docs/REAL_BODY.md: the source is missing: ${s}`);
 });
 
-test('issue 2941: the man and the cat are not held to the numbers of women', () => {
-  assert.deepEqual(['public/coaches/man.glb', 'public/coaches/orange.glb', LUNA, 'public/coaches/new.glb'].map(comparable), [false, false, true, true]);
+test('issue 2941: the man and the two mascots are not held to the numbers of women', () => {
+  assert.deepEqual(['public/coaches/man.glb', 'public/coaches/orange.glb', 'public/coaches/da-fei-yu.glb', LUNA, 'public/coaches/new.glb'].map(comparable), [false, false, false, true, true]);
 });
