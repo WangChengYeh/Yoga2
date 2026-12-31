@@ -84,8 +84,8 @@ test('issue 2808: both policies and the consent say the same about the personal 
   for (const f of ['privacy.html', 'privacy-web.html']) { const [cn, eng] = read(f).split('<div class="en">'); for (const w of zh) assert.ok(cn.includes(w), `${f}: ${w}`); for (const w of en) assert.ok(eng.includes(w), `${f}: ${w}`); }
   const [app, appEn] = read('privacy.html').split('<div class="en">'); assert.match(app, /掃 QR code/); assert.match(app, /允許 Claude 操作？/); assert.match(appEn, /Scan the QR code/);
   const [web, webEn] = read('privacy-web.html').split('<div class="en">'); assert.ok(web.includes('<b>雲端 AI，經過雲端中轉站</b>') && web.includes('<b>雲端 AI，經過個人中轉站</b>') && web.includes('你的瀏覽器裡存著那個網址和連線的 key。')); assert.ok(webEn.includes('Your browser keeps that address and the connection key.'));
-  const consent = read('src/index.html').match(/<section id="ai-consent-own".*?<\/section>/s)[0]; assert.match(consent, /用 ngrok 的網址時，資料也會經過 ngrok，它有能力看到內容。/); assert.match(consent, /<span class="of-app">[^<]*這個 App[^<]*<\/span><span class="of-web">[^<]*這個網頁[^<]*<\/span>/);
-  assert.match(read('src/devices/language/en/page.js'), /With an ngrok address, your information also passes through ngrok, which is able to see it\./);
+  const consent = read('src/index.html').match(/<section id="ai-consent-own".*?<\/section>/s)[0]; assert.match(consent, /用 ngrok 或 Cloudflare Tunnel 這類服務的網址時，資料也會經過那家公司，它有能力看到內容。/); assert.match(consent, /<span class="of-app">[^<]*這個 App[^<]*<\/span><span class="of-web">[^<]*這個網頁[^<]*<\/span>/);
+  assert.match(read('src/devices/language/en/page.js'), /With an address from a service such as ngrok or Cloudflare Tunnel, your information also passes through that company, which is able to see it\./);
 });
 
 test('issue 2930: in every app and on the web, with 個人中轉站 chosen under 雲端 AI, its download page and a button that copies the address: switch on or off, paired or not; with the other way, not', async () => {
