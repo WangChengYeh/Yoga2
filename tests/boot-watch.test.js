@@ -52,7 +52,8 @@ test('issue 372: the 3D lost and given back in the first load: the card is as it
   c.screen.detail('9 MB'); assert.match(c.says(), /\|馬上\|/); c.screen.back(); assert.equal(c.says(), `${STARTING.title}|9 MB|turning|`);
   c.screen.away('3D 畫面正在恢復', '馬上'); c.screen.hide(); assert.match(c.says(), /^3D/, 'ready, but there is no 3D to show yet'); c.screen.back(); assert.match(c.says(), /^gone/);
   c.screen.away('3D 畫面正在恢復', '馬上'); c.screen.back(); assert.match(c.says(), /^gone/, 'later, over nothing');
-  c.screen.away('3D 畫面正在恢復', '馬上'); c.screen.failed('3D 畫面已暫停', '請重新載入'); c.screen.back(); assert.equal(c.says(), '3D 畫面已暫停|請重新載入|still|reload');
+  c.screen.away('3D 畫面正在恢復', '馬上'); c.screen.failed('下載失敗', '請重新載入'); c.screen.back(); assert.equal(c.says(), '下載失敗|請重新載入|still|reload');
+  c.screen.away('3D 畫面正在恢復', '馬上'); assert.equal(c.says(), '3D 畫面正在恢復|馬上|turning|'); c.screen.back(); assert.equal(c.says(), '下載失敗|請重新載入|still|reload', 'what had failed still has its button');
 });
 
 test('issue 2398: an old file beside a new one, just after a change went out: every code file is asked for anew, then the page starts again, once', async t => {

@@ -181,7 +181,7 @@ const owners=createOwners({card:()=>gpuBytes,renderer:()=>renderer,scene:()=>sce
 function aiOnLedger(){aiOnLedgerOf(gpuLedger,voicePanel?.memoryStatus);} // flow/app-records.js (issue 1189)
 const coachTextureLimit=()=>textureLimit(Math.max(window.innerWidth||0,window.innerHeight||0)*pacing.maxPixelRatio(),{max:texturesMax()});
 // Kept with the failure when the system takes the 3D away (docs/DEBUGGING.md 「3D 被收走時」).
-const stepNow=()=>levels?.inLevel()?`${levels.state.phase}:${levels.state.level}`:!renderer?'start':playMode?.active()?'town':'hall';let lostAt=null;
+const stepNow=()=>levels?.inLevel()?`${levels.state.phase}:${levels.state.level}`:!renderer?'start':playMode?.active()?'town':'hall';let lostAt=null,aiMadeRoom=false;
 const memoryTrace=createMemoryTrace({card:()=>gpuBytes,step:stepNow,media:()=>({camera:Boolean(posePanel?.mediaStatus?.open),microphone:Boolean(voicePanel?.mediaStatus?.active)}),ai:()=>{const m=voicePanel?.memoryStatus;return m?{phase:m.phase,bytes:m.modelBytes||m.downloadedShardBytes}:null;},free:freeMemory,counts:()=>renderer?.info.memory,hidden:()=>document.hidden});frontOf(document,window).on(memoryTrace.front);
 const memoryLog=setupMemoryDiagnostics({free:freeMemory,collect:()=>(memoryTrace.sample(),{taskPerformance:{...taskLog.memoryStatus,gpuCompletion:gpuCompletionState()},scheduler:{...scheduler.diagnostics,preferences:performancePreference.value,adaptive:adaptive.diagnostics,frames:pacing.frames},ai:voicePanel?.memoryStatus||null,webgl:webglMemory(renderer,scene),gpuBytes:gpuBytes?.snapshot(),camera:posePanel?.memoryStatus||null}),requestWorker:()=>voicePanel?.requestMemory()});
 function gpuCompletionState(){return {render:renderCompletion?.diagnostics||{status:'initializing'},llm:voicePanel?.memoryStatus?.gpuCompletion||{status:'initializing'}};}
@@ -281,7 +281,9 @@ async function init() {
     onReset: () => { if (stageOwner.is('lesson')) { setView('front'); autoFraming?.reset(); } runtimeLog.record('camera-reset', { place: stageCamera.source, reason: 'double-tap' }); } });
   // 顯示卡 (devices/gpu): the system took the 3D away, and gave it back.
   onContext(picture.canvas, { front: frontOf(document, window),
-    gaveUp: () => showError('3D 畫面已暫停', '裝置暫時無法繼續顯示 3D。請重新載入後再試。'),
+    // Not over (issue 2940): the phone may give it back later still, and all goes on from there. The card has 重新載入 for who does not want to wait, and
+    // the phone's own AI (2.6 GB on the same card) makes room till the 3D is back.
+    late: () => { runtimeLog.record('webgl-late'); if (['loading', 'ready', 'busy'].includes(voicePanel?.memoryStatus?.phase)) { aiMadeRoom = true; voicePanel.stopAI('AI 先停下來，把記憶體讓給 3D；畫面回來就會再開。'); aiOnLedger(); } loadingScreen.late('3D 畫面還沒回來', '手機還沒把 3D 還回來，一回來就會自己繼續。不想等的話，請按「重新載入」。'); },
     lost: () => {
     lostAt=Date.now();    runtimeLog.record('webgl-context-lost',voicePanel?.contextState);failureLog.record('webgl','CONTEXT_LOST',{stage:scenePhase,each:true,context:{ai:voicePanel?.contextState||null,playing:state.playing,...memoryTrace.lost()}});memoryLog.mark('error',{module:'webgl',code:'context-lost'});
     // iPhone takes the 3D's memory back for a moment while the AI runs (issue 372: three losses in 45 s, each
@@ -294,7 +296,7 @@ async function init() {
     runtimeLog.record('webgl-context-restored');if(lostAt!=null){failureLog.add('webgl','CONTEXT_LOST',{backAfterSeconds:Math.round((Date.now()-lostAt)/100)/10});lostAt=null;}
     runtimeLog.record('webgl-drawn',{count:drawn.restore()}); // the street, the signs: before the next frame uploads them (issue 796)
     // Its shaders in the background first, the card still there; then it is seen and all goes on.
-    void picture.again(scene,camera).then(here=>{if(!here)return;runtimeLog.record('webgl-again');pause.release('3d');loadingScreen.back();resize(true);picture.wiped(2);});
+    void picture.again(scene,camera).then(here=>{if(!here)return;runtimeLog.record('webgl-again');pause.release('3d');loadingScreen.back();resize(true);picture.wiped(2);if(aiMadeRoom){aiMadeRoom=false;voicePanel?.startAI();}});
     // Her pictures again (issue 533: on the iPhone she came back black).
     if(coachModel)refreshCoachTextures(coachModel,coachSource,{textureLimit:coachTextureLimit()}).then(count=>{runtimeLog.record('webgl-coach-textures',{count});picture.wiped();return outfit?.refreshed();}).catch(error=>{runtimeLog.record('webgl-coach-textures',{error:String(error?.message||error)});failureLog.record('webgl','COACH_TEXTURES',{stage:scenePhase,error});});
     },
@@ -325,7 +327,7 @@ async function init() {
         onDownloaded: () => { loadingScreen.detail('Luna 已載入，正在準備材質與骨架。'); scenePhase = 'model-decode'; } });
     } else fitCoachModel(model, coachFit);
     // iOS 27 compiles her shader about ten times slower than iOS 17 (16-19 s on the simulator).
-    // Compiled in one blocking call, Safari gives up and drops the 3D ("3D 畫面已暫停"); the
+    // Compiled in one blocking call, Safari gives up and drops the 3D (「3D 畫面還沒回來」); the
     // iPhone sat on the loading title (then 「正在準備你的練習空間」). Compile it in the background first
     // (KHR_parallel_shader_compile), with the stage's lights, and only then add her.
     coachName = name; callCoach(name); const garments = clothes.arrive(model, name); await stepAside(); // her clothes, her pose and her marks each in a turn of its own (issue 2148)

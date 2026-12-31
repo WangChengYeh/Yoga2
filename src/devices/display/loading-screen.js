@@ -1,5 +1,5 @@
 // 顯示・載入畫面 (docs/MODULES.md): the card over the stage while the 3D is not there: getting ready, coming back
-// after the system took it, or failed (with 重新載入).
+// after the system took it (late: with 重新載入 beside the waiting), or failed (with 重新載入).
 import { el, one } from './dom.js?v=0.21.9';
 
 /** What the card says while the town is getting ready: as in index.html, which shows it before any code is here. */
@@ -15,9 +15,11 @@ export function createLoadingScreen({ document, reload = () => document.defaultV
   return {
     hide() { if (under) under.hidden = true; else $('loading').hidden = true; },
     // The 3D is with the system, still working (the spinner turns).
-    away(title, detail) { under ||= { hidden: $('loading').hidden, title: $('loading-title').textContent, detail: $('loading-detail').textContent, working: !spinner().hidden }; show(title, detail, true); },
+    away(title, detail) { under ||= { hidden: $('loading').hidden, title: $('loading-title').textContent, detail: $('loading-detail').textContent, working: !spinner().hidden, retry: !$('retry').hidden }; $('retry').hidden = true; show(title, detail, true); },
+    // It takes long: still waited for, and who does not want to may load the page anew. back() is as ever.
+    late(title, detail) { if (!under) return; show(title, detail, true); $('retry').hidden = false; },
     // The 3D is here again: the card as it was, gone when nothing was being waited for.
-    back() { if (!under) return; const { hidden, title, detail, working } = under; under = null; show(title, detail, working); $('loading').hidden = hidden; },
+    back() { if (!under) return; const { hidden, title, detail, working, retry } = under; under = null; show(title, detail, working); $('loading').hidden = hidden; $('retry').hidden = !retry; },
     // Only the line under the title (how far the download is).
     detail(text) { if (under) under.detail = text; else $('loading-detail').textContent = text; },
     // It failed: the reason and the reload button.

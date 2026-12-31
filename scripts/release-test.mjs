@@ -611,6 +611,11 @@ try {
     away(true); x.loseContext(); await wait(10500); const title=document.getElementById('loading-title').textContent; away(false); x.restoreContext(); await wait(1500);
     return {title,hidden:document.getElementById('loading').hidden,play:!document.getElementById('stage-play').disabled};`);
   check('logic round 1: a 3D lost in the background comes back with the app', lostAway.skip || (lostAway.title === '3D 畫面正在恢復' && lostAway.hidden && lostAway.play), lostAway);
+  // Issue 2940: not back within the 45 s: the card offers 重新載入 and still waits; back later than that, all goes on.
+  const lateBack = await page(`const c=document.querySelector('#viewport canvas'), gl=c.getContext('webgl2')||c.getContext('webgl'), x=gl.getExtension('WEBGL_lose_context'); if(!x) return {skip:true};
+    const $=id=>document.getElementById(id), wait=ms=>new Promise(r=>setTimeout(r,ms)), says=()=>({title:$('loading').hidden?null:$('loading-title').textContent,reload:!$('retry').hidden,play:!$('stage-play').disabled});
+    x.loseContext(); await wait(46000); const late=says(); x.restoreContext(); await wait(3000); return {late,back:says()};`);
+  check('issue 2940: a 3D that comes back after the 45 s goes on by itself', lateBack.skip || (lateBack.late.title === '3D 畫面還沒回來' && lateBack.late.reload && !lateBack.back.title && !lateBack.back.reload && lateBack.back.play), lateBack);
   // Of the same round, by unit test only: a browser that blocks the site's storage (a setting of the browser's, own-storage.test.js); the
   // AI's download beside the camera, a slow line, a model the phone took back, two tabs (local-ai, litert-web, native-llm, failure-log:
   // headless Chrome has no shader-f16 for the AI); the screen lock with the menu open (awake.test.js: a headless screen never locks).

@@ -21,7 +21,7 @@
 | 功能 | 程式 | 平台差異 | 文件 | 測試 |
 |---|---|---|---|---|
 | 開啟：先下載教練，顯示「正在載入 Luna：幾 MB」；失敗有「重新載入」。瀏覽器封鎖網站儲存也開得起來，只是重開就忘記 | `src/flow/early.js`、`src/devices/display/loading-screen.js`、`src/index.html`（`boot-watch`） | App：教練在 App 裡，不下載；失敗的話說「關掉 App 再重新打開」 | MODULES.md（網路）、RULES.md | `net`、`net-file`、`boot-watch`、`own-storage`；完整 761；自測「3D scene ready」 |
-| 3D 被系統收走又還回來：說「3D 畫面正在恢復」，回來後卡片回到原本的樣子（第一次載入時就是下載到哪裡）；在前面等 10 秒沒回來才請人重新載入，在背景不算 | `src/devices/gpu/index.js`（`onContext`）、`src/devices/gpu/drawn.js` | 一樣 | RULES.md、MODULES.md（顯示卡） | `context-lost`、`boot-watch`（卡片）、`drawn-pictures`、`coach-textures-refresh`；完整 372、1339 |
+| 3D 被系統收走又還回來：說「3D 畫面正在恢復」，回來後卡片回到原本的樣子（第一次載入時就是下載到哪裡）；在前面等 45 秒沒回來，多一個「重新載入」，還是繼續等，晚回來也自己接著走；在背景不算 | `src/devices/gpu/index.js`（`onContext`）、`src/devices/gpu/drawn.js` | 一樣 | RULES.md、MODULES.md（顯示卡） | `context-lost`、`boot-watch`（卡片）、`drawn-pictures`、`coach-textures-refresh`；完整 372、1339 |
 | 全螢幕：畫面一直填滿 | `src/devices/display/fullscreen.js` | 網頁：第一次點畫面時連瀏覽器的列也藏起來（iPhone Safari 不行）。App 沒有這顆按鈕。Mac 開啟就全螢幕（Control+Command+F 切換），Windows 按 F11 | MAC_APP.md、APPS.md、README.md | `fullscreen`、`fullscreen-tools`；完整「first tap goes full screen」；自測（Android）「opens full screen」 |
 | 上面一條：兩個分數、麥克風、相機、聲音、外部 AI（開或關）、離開／進入瑜伽館（關卡裡是「回地圖」）、⋯ | `src/index.html`、`src/flow/level-panel.js`、`src/devices/bars/` | 一樣 | MODULES.md（畫面的原則） | `bars`、`level-panel`、`touch-size-1599`（比對文字）；完整 1599 |
 | 下面一條：課程名稱、開始帶練／暫停／繼續；上一行是提示或字幕 | `src/coach/lesson/panel.js`、`src/devices/bars/hint.js` | 一樣 | MODULES.md | `hint-display`、`controls-at-bottom`；完整 583 |

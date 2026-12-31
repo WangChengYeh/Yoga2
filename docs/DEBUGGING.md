@@ -188,7 +188,7 @@ App 預設 4K，網頁 2K，iPhone 網頁 1K（AI 和 3D 共用約 1.5 GB，issu
 | `away`、`turned`、`turnedSecondsAgo` | 當時在不在背景；上一次切出去或回來是幾秒前 |
 | `phoneFreeMB` | 手機還給多少：iPhone 是 iOS 還讓這個 App 用的，Android 是整支手機空著的；網頁不知道，寫 `null` |
 | `before` | 之前最後 6 筆，每 5 秒一筆 |
-| `backAfterSeconds` | 幾秒後畫面回來；沒有就是沒回來 |
+| `backAfterSeconds` | 幾秒後畫面回來；沒有就是沒回來。超過 45 秒時，執行紀錄還有一行 `webgl-late` |
 
 連著被收走幾次時，`recent` 留最後三次各自的數字。只有數字和狀態，沒有名字、說過的話或圖片。隱私權文字不用改：這些屬於已經寫明的「效能紀錄」和「錯誤紀錄」。
 
