@@ -6,10 +6,10 @@
 //   left / right, up / down   the camera goes round her eyes, as far from them as it was
 //   nearer / farther          the camera goes along the line to her eyes; nearer, it looks at them more and more and comes
 //                             level with them (issue 713: 「相機對準眼睛，zoom in 眼對眼才是對的」)
-// What the place's shot looks at (her middle, so that all of her is in the picture) stays what it looks at until then.
+// What the place's shot looks at (her middle, so that all of her is in the picture; the town's middle, from high over it) gives way to her on the way in (director.js beside).
 // Nothing changed by the person: the place's shot exactly as it is. Nothing here remembers anything, so the picture under the
 // fingers and the picture after they lift are the same one (issue 902).
-import { nearness, PLAY_FOV } from './director.js?v=0.21.9';
+import { nearness, beside, PLAY_FOV } from './director.js?v=0.21.9';
 
 export const FLOOR = .12, HIGHEST = 89, BODY = .3, STEP = 2; // only what the world has (the person, 2026-12-19: 「物理世界沒有的限制通通拿掉」): the camera is not under the ground (m over it), nor inside her (BODY: her body's radius, as play-car.js; below her eyes); 89°: straight above has no up
 const RAD = Math.PI / 180, clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -41,7 +41,7 @@ const angleBack = (own, k, el) => { const s = Math.sign(own) || 1, level = Math.
 // far it looks down over her at the whole of it (the person, 2026-12-20: 「這個塔的目的就是要可以鳥看整個城市」); near, as the shot.
 export function roundEyes(shot, eyes, { turnDeg = 0, upDeg = 0, zoom = 1 } = {}, { fov = PLAY_FOV, ground = () => 0, over = null } = {}) {
   const s = seen(shot, eyes);
-  const r = s.r * zoom, lens = Math.tan(fov * RAD / 2) / Math.tan(PLAY_FOV * RAD / 2), k = zoom < 1 ? nearness(r * lens, s.r * lens) : 0, keep = zoom < 1 ? zoom * (1 - k) : 1;
+  const r = s.r * zoom, lens = Math.tan(fov * RAD / 2) / Math.tan(PLAY_FOV * RAD / 2), k = zoom < 1 ? nearness(r * lens, s.r * lens) : 0, keep = zoom < 1 ? zoom * Math.min(1 - k, beside(r * lens, s.r * lens)) : 1;
   const down = over && zoom > 1 ? Math.atan2(eyes[1] - over[1], Math.hypot(eyes[0] - over[0], eyes[2] - over[2])) : null;
   const own = down != null && down > s.el ? s.el + (down - s.el) * (1 - 1 / zoom) : s.el, az = s.az + turnDeg * RAD, wanted = angleOf(own, k, upDeg * RAD);
   // As low as the ground lets it: under the camera and all the way from it to her eyes, nothing of the ground between (issue 1331:

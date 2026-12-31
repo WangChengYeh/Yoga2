@@ -82,3 +82,14 @@ test('issue 2150: 「遠一點」 from high over the town is farther still: it c
   const far = t.away(); assert.ok(far > 60, `${far}`); t.play.run([tool('camera', { action: 'farther' })]); t.run(20); assert.ok(t.away() > far + 1, `${far} then ${t.away()}`);
   t.stage.subject = () => ({ eyes: t.eyes(), heading: 0 }); assert.equal(t.stage.hold({ distance: 90 }, { still: true }), true); t.run(20); assert.ok(Math.abs(t.away() - 90) < 1, `asked for 90 m: ${t.away()}`);
 });
+test('issue 3005 「相機focus 完全偏掉」: out of a building, pinched in from high over the town, however far and turned as that person had it, she comes to the middle of the picture and is there once the camera is as near as the street\'s view', () => {
+  // The bundle: out of 看房 at (24.6, 6.2), pinched from 118 m to 4.8 m: the picture kept its look past her, in proportion, and she stood off its right edge.
+  for (const [x, z, facing] of [[24.6, 6.2, Math.PI / 2], [-9, -12.4, -Math.PI / 2]]) for (const [turnDeg, upDeg] of [[0, 0], [-108, -102], [49, -40]]) {
+    const t = town(); t.stage.walls = null; t.camera.aspect = 428 / 879; t.camera.updateProjectionMatrix(); t.play.place(x, z, facing); t.play.aim('town', { now: true, facing }); t.run(3); t.fingers({ turnDeg, upDeg });
+    let was = Infinity; for (let i = 0; i < 40; i++) {
+      t.fingers({ zoom: .92 }); t.run(1); t.camera.updateMatrixWorld(true); const her = t.eyes().project(t.camera), now = Math.hypot(her.x, her.y), at = `${turnDeg}/${upDeg}, ${t.away().toFixed(1)} m: her eyes at ${her.x.toFixed(2)} ${her.y.toFixed(2)}`;
+      assert.ok(now <= was + 1e-3, `never farther off: ${at}`); if (t.away() < 75) assert.ok(Math.abs(her.x) < 1 && Math.abs(her.y) < 1, `in the picture: ${at}`); if (t.away() < 30) assert.ok(now < .02, `in its middle: ${at}`); was = now;
+    }
+    assert.ok(t.away() < 6, `${t.away()}`);
+  }
+});
