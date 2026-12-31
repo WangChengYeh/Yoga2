@@ -83,7 +83,7 @@ export function createHost({ fixed = '', file = HOST_FILE, backup = file === HOS
     async live() { try { await reach('/api/status', { cache: 'no-store' }); return answered; } catch { return ''; } },
     /** → { status, data } (data: what it answered, {} when that was no JSON). Every request says whose it is (X-Player-Id, issue 1084); what makes or
      *  changes a player's things carries this device's key too (X-Player-Key, issue 2088). */
-    async send(path, body, headers = {}) { const me = player(), mine = me && /^\/api\/(building|outfit|player)(\/|$)/.test(path) ? key() : ''; const r = await reach(path, { method: 'POST', body, headers: { ...(me ? { 'X-Player-Id': me } : {}), ...(mine ? { 'X-Player-Key': mine } : {}), ...headers } }); return { status: r.status, data: await saidBy(r) }; },
+    async send(path, body, headers = {}) { const me = player(), mine = me && /^\/api\/(building|outfit|player|nightclub)(\/|$)/.test(path) ? key() : ''; const r = await reach(path, { method: 'POST', body, headers: { ...(me ? { 'X-Player-Id': me } : {}), ...(mine ? { 'X-Player-Key': mine } : {}), ...headers } }); return { status: r.status, data: await saidBy(r) }; },
     async ask(path) { const r = await reach(path, { cache: 'no-store' }); return { status: r.status, data: await saidBy(r) }; },
     /** A file of the host's, whole; onProgress({ got, total }). */
     async take(path, { onProgress = () => {} } = {}) {

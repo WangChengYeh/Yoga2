@@ -10,7 +10,7 @@ import { onLiveInput } from '../devices/touch/index.js?v=0.21.2';
  * document: the page (for the fingers); changed(): draw the bars again; lesson(): to the mat now,
  * start() follows when she is back; ended(): the Tour is at the ending and goes on. start(…, { tour }): tour() says whether the Tour is on (the show itself is told once, at its start).
  */
-export function createLiveGame({ document, changed = () => {}, lesson = () => {}, ended = () => {}, onRuntime = () => {}, storage = null, seed = () => Math.floor(Math.random() * 1e9) }) {
+export function createLiveGame({ document, changed = () => {}, lesson = () => {}, ended = () => {}, onRuntime = () => {}, storage = null, custom = null, seed = () => Math.floor(Math.random() * 1e9) }) {
   let game = null, id = null, tour = () => false, waiting = false, off = null, lastKey = '', lastDraw = 0;
   const draw = force => {
     if (!game) return;
@@ -31,7 +31,7 @@ export function createLiveGame({ document, changed = () => {}, lesson = () => {}
       if (!show?.live) { this.stop(); return; }
       if (waiting && game) { waiting = false; game.backFromLesson(); listen(); draw(true); return; }
       tour = walking; id = levelId;
-      game = show.live.create({ seed: seed(), tour: tour(), storage, lesson: () => { waiting = true; off?.(); off = null; changed(); lesson(); } });
+      game = show.live.create({ seed: seed(), tour: tour(), storage, custom, changed: () => draw(true), lesson: () => { waiting = true; off?.(); off = null; changed(); lesson(); } });
       onRuntime('game', { phase: 'live-start', code: id });
       listen(); draw(true);
     },
@@ -47,6 +47,13 @@ export function createLiveGame({ document, changed = () => {}, lesson = () => {}
       if (ok) { onRuntime('game', { phase: 'live-choice', code: `${id}:${index}` }); draw(true); }
       return ok;
     },
+    heard(said) {
+      if (!game?.heard || waiting) return null;
+      const reply = game.heard(said);
+      if (reply != null) draw(true);
+      return reply;
+    },
+    redraw() { draw(true); },
     /** 快一點: the run goes at double speed (and back). */
     hurry() { if (!game) return false; game.hurry(); draw(true); return true; },
     again() { return false; }, // 再玩一次 goes through the flow's replay, which starts it fresh
