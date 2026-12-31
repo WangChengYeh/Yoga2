@@ -1,11 +1,11 @@
 // 10-minute nonstop live DJ dance party (show.live + real danceAt() + vocal MP3 tracks or streaming 24 s cheer.js tracks).
 // Memory-flat by design: vocal tracks stream one decoded song at a time via devices/sound-out/music.js (which caps
 // decoded buffers to 2), and synthetic tracks reuse choreo.js's cached 24 s scores (< 200 KB) + cheer.js's rolling lookahead.
-import { danceAt, moveAt } from '../coach/roam/dance/choreo.js?v=0.21.5';
-import { createSingingMouth } from '../coach/watch/sing-mouth.js?v=0.21.5';
-import { TEMPOS } from '../devices/sound-out/dance-time.js?v=0.21.5';
-import { POSES } from './poses.js?v=0.21.5';
-import { disposeTree } from './dispose.js?v=0.21.5';
+import { danceAt, moveAt } from '../coach/roam/dance/choreo.js?v=0.21.6';
+import { createSingingMouth } from '../coach/watch/sing-mouth.js?v=0.21.6';
+import { TEMPOS } from '../devices/sound-out/dance-time.js?v=0.21.6';
+import { POSES } from './poses.js?v=0.21.6';
+import { disposeTree } from './dispose.js?v=0.21.6';
 
 export const TRACK_SECONDS = 24;
 const STYLE_LABELS = Object.freeze({
