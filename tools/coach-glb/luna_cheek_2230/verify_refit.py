@@ -7,6 +7,7 @@ import numpy as np
 
 from refit import closed, MID, refit
 from finish import Glb
+from luna_mouth import MOUTH_LAYOUTS
 from luna_chin_2230.lip_cover import check_covers
 
 
@@ -14,7 +15,7 @@ def check(before, after):
     mesh = before.j['meshes'][0]
     patch = mesh['primitives'][-1]
     if (before.j['materials'][patch['material']]['name'] != 'LipPatch' or
-            mesh['extras']['targetNames'] != ['mouthOpen', 'mouthClosed']):
+            mesh['extras']['targetNames'] not in MOUTH_LAYOUTS):
         raise ValueError('expected the closing LipPatch')
     p = closed(before, patch)
     q = closed(after, patch)
