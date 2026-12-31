@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { Vector3 } from 'three';
 import { contact, face } from './helpers/knee-contact.js';
 
-test('folded knee distinguishes contact, separation and a crossing without shared vertices', () => {
+test('issue 2949: folded knee distinguishes contact, separation and a crossing without shared vertices', () => {
   const check = (z, tip) => {
     const pts = [[0,0,0],[30,0,0],[0,30,0],[5,5,z],[20,5,z],[5,20,tip]]
       .map(p => new Vector3(...p).multiplyScalar(.001));
