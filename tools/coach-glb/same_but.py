@@ -19,6 +19,7 @@ from scipy.spatial import cKDTree
 
 import glb_edit as E
 from weld_seam import read
+from luna_mouth import BASE, SINGING
 
 
 NEVER = re.compile(r'^(nodes|skins|animations|materials|textures|samplers|scenes|skeleton|mesh |--may|seam)|turned over|(JOINTS|WEIGHTS)_0|\] triangles$|\]$|count')
@@ -29,7 +30,7 @@ REST = (0, 0)
 
 def shapes(targets):
     """The mouths to look at, as (mouthOpen, mouthClosed): at rest, shut, between, and open as in speech."""
-    if targets == ['mouthOpen', 'mouthClosed']:
+    if targets in (BASE, BASE + SINGING):
         return [REST, (0, 1), (0, .5), (0, .21), (.4, .5), (.4, 0), (.8, .6), (.8, 0), (1, 0)]
     return [REST, (.4, 0), (.8, 0), (1, 0)] if targets == ['mouthOpen'] else [REST]
 
@@ -138,10 +139,15 @@ def compare(a, b, say):
         if len(ps) != len(qs):
             say(False, f'mesh {mi} primitive count', f'{len(ps)} -> {len(qs)}')
             return
-        if mesh.get('extras') != other.get('extras') or mesh.get('weights') != other.get('weights'):
+        targets = mesh.get('extras', {}).get('targetNames', [])
+        adding = (targets == BASE and other.get('extras') == dict(mesh['extras'], targetNames=BASE + SINGING)
+                  and other.get('weights') == mesh.get('weights', []) + [0] * len(SINGING))
+        if not adding and (mesh.get('extras') != other.get('extras') or mesh.get('weights') != other.get('weights')):
             say(False, f'mesh {mi} target names or weights', 'changed')
             return
-        targets = mesh.get('extras', {}).get('targetNames', [])
+        if adding:
+            heads = [q for q in qs if names[q['material']] == 'Head']
+            main_head = max(heads, key=lambda q: b.j['accessors'][q['attributes']['POSITION']]['count'])
         states = shapes(targets)
         for i, (p, q) in enumerate(zip(ps, qs)):
             name = names[p['material']]
@@ -162,6 +168,18 @@ def compare(a, b, say):
                 if key != 'POSITION' and not (key == 'NORMAL' and name in SKIN):
                     locked(pa[key], qa[key], key)
             pt, qt = p.get('targets', []), q.get('targets', [])
+            if adding:
+                extra = qt[len(BASE):]
+                if len(pt) != len(BASE) or len(extra) != len(SINGING):
+                    say(False, label, 'incomplete singing targets')
+                    return
+                for channel, move in zip(SINGING, extra):
+                    delta = read(b, move['POSITION'])
+                    if (set(move) != {'POSITION'} or delta.shape != read(b, qa['POSITION']).shape
+                            or not np.isfinite(delta).all() or (q is main_head and not delta.any())):
+                        say(False, label, f'invalid {channel}')
+                        return
+                qt = qt[:len(BASE)]
             if len(pt) != len(qt):
                 say(False, label, 'target count changed')
                 return

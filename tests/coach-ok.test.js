@@ -18,6 +18,7 @@ test('the coach\'s GLB is OK: every rule of docs/COACH_GLB_OK.md that the mesh c
 
 test('issue 2116: download size and triangles are independent inclusive limits', () => {
   const { bytes, triangles } = COACH_LIMITS;
+  assert.equal(bytes, 15_000_000);
   const failures = (n, t) => coachBudget(n, t).filter(r => !r.ok).map(r => r.id);
   assert.deepEqual(failures(bytes, triangles), []);
   assert.deepEqual(failures(bytes + 1, triangles), ['bytes']);
