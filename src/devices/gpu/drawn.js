@@ -21,7 +21,7 @@ export function createDrawnPictures({ renderer = () => null, now = () => globalT
   const isCanvas = image => typeof image?.getContext === 'function';
   // A decoded picture: an ImageBitmap (it can be closed) or an <img>.
   const isFile = image => Boolean(image) && !isCanvas(image) && (typeof image.close === 'function' || image.tagName === 'IMG');
-  const forget = event => { const k = kept.get(event.target); if (k) { bytes -= k.data?.data.length || 0; kept.delete(event.target); } };
+  const forget = event => { if (event.target.userData?.resting) return; /* only off the card for now (rest.js) */ const k = kept.get(event.target); if (k) { bytes -= k.data?.data.length || 0; kept.delete(event.target); } };
   // → false while it is part read (the rest on the next looks).
   function save(texture, deadline = Infinity) {
     const { image } = texture, had = kept.get(texture);

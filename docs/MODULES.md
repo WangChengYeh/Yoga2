@@ -147,7 +147,7 @@ App 用中文寫。選 English 時，字在**離開 App 的地方**才換成英�
 | `copyText(text)`（`copy-text.js`）：放到剪貼簿，成功回 true | 唯一碰剪貼簿的地方（issue 1083）：先用瀏覽器的剪貼簿，不准時用隱藏的文字框。複製不了時由呼叫的人顯示文字讓人長按。 |
 | 通知：`onResize`、`onHidden` | |
 
-**在哪裡：** `src/devices/display/`：`scene.js`（建立 renderer、鏡頭、燈光、教練模型）、`picture.js`（`createPicture()`：畫一格、畫面大小和解析度、局部視窗、離屏畫一張圖、`canvas`）、`dom.js`（`el` / `one` / `all`：查找畫面元素唯一的入口）、`lighting.js`、`stage.js`、`coach-look.js`、`practice-layout.js`、`fullscreen.js`、`fullscreen-tools.js`、`keyboard-room.js`、`loading-screen.js`、`front.js`（在前面還是在背景）、`camera-preview-layout.js`。別處不能再直接向 `document` 查元素、不能直接叫 renderer 畫圖或改大小、不能自己建立 renderer 和 OrbitControls（`tests/layers.test.js`）。
+**在哪裡：** `src/devices/display/`：`scene.js`（建立 renderer、鏡頭、燈光、教練模型）、`picture.js`（`createPicture()`：畫一格、畫面大小和解析度、局部視窗、離屏畫一張圖、`canvas`；3D 被收走時不畫，回來先重做著色程式）、`shaders.js`（把看得到的東西的著色程式在背景分批做好，一次 6 種）、`dom.js`（`el` / `one` / `all`：查找畫面元素唯一的入口）、`lighting.js`、`stage.js`、`coach-look.js`、`practice-layout.js`、`fullscreen.js`、`fullscreen-tools.js`、`keyboard-room.js`、`loading-screen.js`、`front.js`（在前面還是在背景）、`camera-preview-layout.js`。別處不能再直接向 `document` 查元素、不能直接叫 renderer 畫圖或改大小、不能自己建立 renderer 和 OrbitControls（`tests/layers.test.js`）。
 
 例外：`update.js`（更新程式必須在其他東西都載入失敗時還能動，所以不依賴任何模組；它的入口 `update-entry.js` 只多問「在哪個 App」，那個檔自己也不依賴別的）。App 裡版號按鈕只顯示版號，不檢查更新：App 由商店更新。
 
@@ -226,7 +226,7 @@ App 用中文寫。選 English 時，字在**離開 App 的地方**才換成英�
 | 通知：`onLost`、`onRestored` | 3D 被系統收走和回來。顯示層重新上傳畫面、教練層重載圖片，都聽這個。 |
 | `pause()` / `resume()` | |
 
-**在哪裡：** `src/devices/gpu/`：`index.js`（`onContext()`：3D 被收走和回來；`createLedger()`：誰佔了多少、放不放得下）、`textures.js`、`bytes.js`、`memory.js`、`tracker.js`（用量）、`completion.js`（做完了沒）、`scheduler.js`、`budget.js`、`policy.js`（誰先做、各用多少）。`webglcontextlost` / `restored` 只出現在這個資料夾。
+**在哪裡：** `src/devices/gpu/`：`index.js`（`onContext()`：3D 被收走和回來；`createLedger()`：誰佔了多少、放不放得下）、`textures.js`、`bytes.js`、`memory.js`、`tracker.js`（用量）、`owners.js`（每一塊是誰的）、`rest.js`（先從顯示卡放掉，東西還在，要畫時 three.js 自己再傳上去）、`completion.js`（做完了沒）、`scheduler.js`、`budget.js`、`policy.js`（誰先做、各用多少）。`webglcontextlost` / `restored` 只出現在這個資料夾。
 
 記帳會把關：`ledgerLimit()` 給出這台裝置的上限（數字見 [RULES.md](RULES.md)「顯示卡記憶體一本帳」）。教練貼圖、場地的圖片（進場時量 `groupTextureBytes`，離開時放掉）、瀏覽器裡的 AI 模型都登記。場地放進去超過上限時，之後的場地改用手機尺寸的圖片（事件 `gpu-gate`）；已經蓋好的場地不會被拿掉。瀏覽器裡的 AI 模型載入前先問（`runner.js` 的 `mayLoad()`，放不下就是 `GPU_NO_ROOM`）。App 的自我測試會記下這台裝置上帳的實際數字。`logs/memory-diagnostics.js` 是紀錄服務，留在上層。
 
@@ -324,6 +324,8 @@ App 用中文寫。選 English 時，字在**離開 App 的地方**才換成英�
 |---|---|
 | `flow/level-game.js` | 互動表演（`show-kit/play.js`，例如 gkmike 的破屋翻修，現在在建築公司）：現在第幾題、演完接什麼、中間上課再回來、看過的結局。規則在 `show-kit/play-rules.js`，畫面是 `devices/bars` 的 `choices`。 |
 | `flow/live-game.js` | 即時遊戲（例如 gkmike 的數字門大作戰、IC設計龍頭，現在在建築公司）：show 給 `show.live.create({ lesson, seed, tour })` 回傳控制器（`view/choose/drag/key/hurry/backFromLesson`），show 自己的 `frame()` 推進模擬；這裡管手指（`devices/touch` 的 `onLiveInput`）、中間上課再回來、面板重畫、Tour 結束後往下走。面板形狀和 `level-game.js` 的 view 相同。 |
+| `flow/level-room.js` | 進關卡前先騰出位子：鏡頭停在門前時放掉看不見的小鎮，場地才開始蓋；進去後放掉整個小鎮（鐵塔除外）；離開時放掉玻璃的那張圖和這一關的音樂。規則和數字在 [MEMORY.md](MEMORY.md)。 |
+| `flow/memory-phases.js`、`memory-trace.js`、`memory-check.js` | 每一段的顯示記憶體：換一步就記一行誰佔多少；3D 被系統收走的那一刻留下全部數字（[DEBUGGING.md](DEBUGGING.md)「3D 被收走時」）；完整測試檢查出來有沒有放乾淨（[BUILD-TEST.md](BUILD-TEST.md)「記憶體有沒有放掉」）。 |
 | `flow/tour.js` | 選單的 Tour：一關一關走過去；Full Class：一堂接一堂。人叫她去別的地方就結束（`play-levels.js` 的 `sent()`；小鎮裡的地面、貓、計程車由 `play-mode.js` 的 `setSent` 告訴它）。等的時間只算有在走的（`pace()`、`lasts()`）。 |
 | `flow/play-levels.js`、`play-levels-state.js` | 關卡流程：地圖 → 進場 → 表演 → 上墊 → 上課 → 結果。只決定順序和每一步要叫誰；規則是純函式。 |
 | `flow/level-venue.js`、`place-behind.js`（她身後的天空、霧、光，鏡頭最遠退到哪）、`curtain.js`（換場的黑幕）、`level-door.js`、`level-panel.js`、`level-gates.js`、`level-buildings.js`（樓本身一棟一個檔，在 `src/buildings/`）、`level-prefetch.js`、`level-progress.js`、`level-course.js` | 關卡用到的零件：場地載入和預熱、開門、上下兩條裡關卡的字和按鈕（只畫不決定）、地圖上的建築、預先下載、進度、這一關教哪一課。關卡內容在 `levels/`、場地在 `venues/`。 |

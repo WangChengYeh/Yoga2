@@ -1,4 +1,5 @@
-import { Vector4 } from 'three';
+import { Vector4, HalfFloatType } from 'three';
+import { createShaders, beside } from './shaders.js?v=0.21.7';
 // 顯示／3D 畫面 (docs/MODULES.md, issue 584): the picture the 3D is drawn on. Drawing a frame, its size and its
 // sharpness, and the part of it a second view is drawn into go through here; `canvas` is the element itself
 // (for touch and for a screenshot). `renderer` is kept for the graphics-card group's bookkeeping only.
@@ -10,21 +11,26 @@ export function createPicture(renderer) {
   // size or the system taking the graphics memory: then it is empty until one is drawn (issue 834).
   let owed = 0;
   const wiped = (frames = 1) => { owed = Math.max(owed, frames); };
-  // Shaders made in the background, waited for here, not by three.js's compileAsync: a material thrown away while its shader was
-  // being made (a level left at once) has no program any more, and three.js read .isReady of nothing every time, in a timer, an
-  // error on the page that nothing could catch, and its wait never ended (the full test, 2026-12-20). One gone counts as ready.
-  const made = materials => new Promise(resolve => {
-    const left = new Set(materials || []);
-    const look = () => { for (const m of left) { let ready = true; try { ready = renderer.properties.get(m)?.currentProgram?.isReady?.() ?? true; } catch { /* gone */ } if (ready) left.delete(m); } if (left.size) setTimeout(look, 10); else resolve(); };
-    look();
-  });
+  // What is seen through glass (看房's windows): three.js draws the scene once more into a picture of its own, as large as the screen and four times
+  // over, and keeps it for good: 35 MB on an iPhone 13 Pro Max after one visit. Known by what it is, as three.js shows it to nobody.
+  const glass = new Set(), into = renderer.setRenderTarget;
+  if (into) renderer.setRenderTarget = (target, ...a) => { const t = target?.texture; if (t?.generateMipmaps && t.type === HalfFloatType && target.samples > 0) glass.add(target); return into.call(renderer, target, ...a); };
+  const shaders = createShaders(renderer), made = shaders.made;
+  // The system has the 3D, or gave it back and its shaders are being made again: nothing is drawn till all of it is there (one frame made them all, 49 s on a hot iPhone, report 2999).
+  let away = false, turn = 0;
   const compileAsync = (...what) => { try { return made(renderer.compile(...what)); } catch (error) { return Promise.reject(error); } };
   return {
     /** The last frame is gone from the screen: so many must be drawn, even while everything stands still. */
     wiped, get owes() { return owed > 0; },
-    renderer,
+    renderer, get away() { return away; },
+    /** The system took the 3D. */
+    gone() { away = true; turn++; },
+    /** It is back: the shaders of what is to be seen again, in the background, then it is drawn. → true: it is all here (false: taken once more meanwhile). */
+    async again(scene, camera) { const mine = ++turn; try { await shaders.make([scene], camera, scene, { still: () => mine === turn }); } catch { /* the frames make them */ } if (mine !== turn) return false; away = false; wiped(2); return true; },
+    /** The shaders of these groups in the background, a few at a time (shaders.js). */
+    makeShaders: shaders.make,
     get canvas() { return renderer.domElement; },
-    draw(scene, camera) { if (owed) owed--; renderer.render(scene, camera); },
+    draw(scene, camera) { if (away) return; if (owed) owed--; renderer.render(scene, camera); },
     compile(...what) { return renderer.compile(...what); },
     compileAsync,
     /**
@@ -34,7 +40,7 @@ export function createPicture(renderer) {
      * the town (coach/roam/play-mode.js, when it is shown) use this one way. Only what is visible counts, as when drawn.
      */
     prepare(group, camera, scene) {
-      const done = compileAsync(group, camera, scene).catch(() => {});
+      if (away) return Promise.resolve(); const done = compileAsync(beside(group, scene), camera, scene).catch(() => {});
       group.traverseVisible(o => { for (const m of [o.material].flat()) if (m) for (const k of TEXTURES) if (m[k]?.isTexture) renderer.initTexture(m[k]); });
       return done;
     },
@@ -44,6 +50,7 @@ export function createPicture(renderer) {
      * 2–5 linked them again on its first frames, 3 s, issue 1903). `whole`: these are drawn even outside the camera's view.
      */
     drawOnePixel(scene, camera, whole = []) {
+      if (away) return;
       const culled = []; for (const g of whole) g.traverse(o => { if (o.frustumCulled) { culled.push(o); o.frustumCulled = false; } });
       const v = renderer.getViewport(new Vector4()), sc = renderer.getScissor(new Vector4()), on = renderer.getScissorTest();
       try { renderer.setViewport(0, 0, 1, 1); renderer.setScissor(0, 0, 1, 1); renderer.setScissorTest(true); renderer.render(scene, camera); }
@@ -60,10 +67,13 @@ export function createPicture(renderer) {
     getRenderTarget() { return renderer.getRenderTarget(); },
     /** A view drawn into a texture (the street behind a window, the taxi's cameras), not onto the screen. shadows false: those of the last frame are used again. */
     drawInto(target, scene, camera, { toneMapping = null, shadows = true } = {}) {
+      if (away) return;
       const before = renderer.toneMapping, cast = renderer.shadowMap?.autoUpdate; if (toneMapping != null) renderer.toneMapping = toneMapping; if (!shadows) renderer.shadowMap.autoUpdate = false;
       try { renderer.setRenderTarget(target); renderer.render(scene, camera); } finally { renderer.setRenderTarget(null); renderer.toneMapping = before; if (!shadows) renderer.shadowMap.autoUpdate = cast; }
     },
+    /** The place with the glass is left: its picture goes (made again by itself when there is glass). */
+    glassGone() { for (const target of glass) target.dispose(); glass.clear(); },
     /** Something flat over the frame just drawn. */
-    drawOver(scene, camera) { const before = renderer.autoClear; renderer.autoClear = false; try { renderer.render(scene, camera); } finally { renderer.autoClear = before; } },
+    drawOver(scene, camera) { if (away) return; const before = renderer.autoClear; renderer.autoClear = false; try { renderer.render(scene, camera); } finally { renderer.autoClear = before; } },
   };
 }

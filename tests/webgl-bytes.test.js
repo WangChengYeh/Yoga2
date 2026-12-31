@@ -39,6 +39,12 @@ test('half-float and float pictures count their real size', () => {
   assert.equal(pixelBytes(0x1907, 0x1401), 3);
 });
 
+test('issue 2940: pictures in layers count too (her face\'s morphs), and go as they are deleted', () => {
+  const { gl } = fakeGL(); gl.texStorage3D = gl.texImage3D = () => {}; const t = trackWebGL(gl), a = {}, b = {};
+  gl.bindTexture(0x8C1A, a); gl.texStorage3D(0x8C1A, 1, 0x8814, 256, 64, 10); gl.bindTexture(0x8C1A, b); gl.texImage3D(0x8C1A, 0, 0x8814, 10, 10, 2, 0, 0x1908, 0x1406, null);
+  assert.equal(t.bytes, 256 * 64 * 10 * 16 + 10 * 10 * 2 * 16); assert.equal(t.pictures.length, 2); gl.deleteTexture(a); assert.equal(t.bytes, 3200);
+});
+
 test('a missing context is reported, not thrown', () => {
   assert.deepEqual(trackWebGL(null).snapshot(), { available: false });
 });

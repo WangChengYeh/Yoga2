@@ -4,9 +4,9 @@
 //   cloud  an AI in the cloud does (cloud-switch.js), through the relay or the owner's host
 // To choose one is to turn it on, after its consent; who does not agree stays with what was chosen before. The one before is really off before another is on (remote.js, asks).
 // What is on is read from the ways themselves, so there is no second place that could say something else. A way this app does not have is not listed.
-import { el } from '../devices/display/dom.js?v=0.21.6';
+import { el } from '../devices/display/dom.js?v=0.21.7';
 
-export function setupAIMode({ document, wifi = null, cloud = null, web = false, onRuntime = () => {} }) {
+export function setupAIMode({ document, wifi = null, cloud = null, web = false, onRuntime = () => {}, picked = () => {} /* another one was chosen, or tried */ }) {
   const card = el(document, 'ai-mode'); if (!card || !(wifi || cloud)) return null;
   const NEAR = web ? 'webmcp' : 'remote', ways = { wifi: { way: wifi, box: `${NEAR}-toggle`, row: `ai-row-${web ? 'webmcp' : 'wifi'}`, card: `${NEAR}-control` }, cloud: { way: cloud, box: 'cloud-toggle', row: 'ai-row-cloud', card: 'cloud-control' } };
   let tried = null /* chosen, and it could not be turned on: it says why */, changing = false;
@@ -27,7 +27,7 @@ export function setupAIMode({ document, wifi = null, cloud = null, web = false, 
       if (mode === 'local') { tried = null; await cloud?.turn(false); await wifi?.turn(false); }
       else { const { way } = ways[mode]; if (web) await way.look(); /* the host is asked whether it can be used, only by who chooses it */ if (await way.open() !== false && !way.on) { tried = mode; for (const m of ['wifi', 'cloud']) if (m !== mode) await ways[m].way?.turn(false); } }
       onRuntime('ai-mode', { phase: now() });
-    } finally { changing = false; show(); }
+    } finally { changing = false; show(); picked(); }
   }
   el(document, 'ai-mode-local').addEventListener('change', () => pick('local')); for (const [m, { box, way }] of Object.entries(ways)) if (way) el(document, box)?.addEventListener('change', () => pick(m));
   show();

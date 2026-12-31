@@ -13,7 +13,7 @@ test('issue 2150: another course loads the page again: what the AI turned off st
   for (const way of ['wifi', 'cloud']) {
     const kept = new Map([['yoga2.media.wish.v1', 'on']]), native = { wifi: way === 'wifi', cloud: way === 'cloud' }; let p = page({ kept, native }); await settle();
     await tell(p, 'set_local_ai', false);
-    p = page({ kept, native }); await settle(); assert.deepEqual(p.said, ['AI off'], way);
+    p = page({ kept, native }); await settle(); assert.deepEqual([...new Set(p.said)], ['AI off'], way); /* the cloud's says it for its own reason too (tests/cloud-ai-memory.test.js) */
     await off(p, native); assert.equal(p.said.at(-1), 'AI on', way);
   }
 });

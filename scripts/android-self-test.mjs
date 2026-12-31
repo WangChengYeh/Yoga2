@@ -156,6 +156,9 @@ else {
 // 娛樂模式的關卡: level 1 from the map to its lesson and back (the page's own check, the same on every app).
 { const r = await js(`return window.__yoga2Levels ? await window.__yoga2Levels.selfTest() : null`);
   record('level 1: show, lesson, back to the map', r ? r.ok : false, r ? `${r.steps.map(s => `${s.name} ${s.ok ? 'ok' : 'NO'}`).join('; ')}; ${r.ms} ms` : 'no levels'); }
+// Whether the graphics memory comes back: the hall and the town first, then every level twice (docs/BUILD-TEST.md 「記憶體有沒有放掉」).
+{ const r = await js(`return window.__yoga2Memory ? await window.__yoga2Memory.check() : null`);
+  record('the graphics memory comes back: hall, town, every level twice', r ? r.ok : false, r ? JSON.stringify({ failed: r.steps.filter(s => !s.ok), table: r.table }) : 'no check'); }
 // The stores' rule (#1650, flow/custom.js): nothing made for one player here, and the host never asked for it.
 { const c = await js(`return window.__yoga2Custom ? window.__yoga2Custom() : null`);
   record('no player-made outfits, pets or buildings in the app (#1650)', c ? c.ok && c.app === 'android' : false, c ? JSON.stringify(c) : 'no report'); }

@@ -3,8 +3,8 @@
 // work is done the door finishes within DOOR_FINISH_MS. The stage camera is set anew at the door (issue 847, the person:
 // 「進門時就要重設相機」): from wherever the person had turned it, the way there went through the houses. It starts over
 // the street in front of the door, RISE up, and comes straight down to it in CAM_MS.
-import { TOWN } from '../coach/roam/level-layout.js?v=0.21.6';
-import { reducedMotion } from '../devices/display/motion.js?v=0.21.6';
+import { TOWN } from '../coach/roam/level-layout.js?v=0.21.7';
+import { reducedMotion } from '../devices/display/motion.js?v=0.21.7';
 
 const DOOR_MS = 5000, DOOR_FINISH_MS = 600, CAM_MS = 900, RISE = 3;   // the leaves and how far they turn: level-gates.js
 // Where the camera stands: on the far sidewalk of the street before the door (issue 1311: the walkways are narrower, a fixed
@@ -15,9 +15,9 @@ export function createDoor({ camera, controls, stageCamera }) {
   let opening = null;
   return {
     get opening() { return opening; },
-    // → { done: Promise (the door is open), workDone(): the level is ready, finish the swing }
+    // → { done: Promise (the door is open), stands: Promise (the camera has come to its place before the door), workDone(): the level is ready, finish the swing }
     open(door, spot) {
-      let resolve; const done = new Promise(r => { resolve = r; });
+      let resolve, there; const done = new Promise(r => { resolve = r; }), stands = new Promise(r => { there = r; });
       let cam = null;
       if (spot && camera && controls) {
         const fx = Math.sin(spot.heading), fz = Math.cos(spot.heading);
@@ -25,11 +25,11 @@ export function createDoor({ camera, controls, stageCamera }) {
         const V = camera.position.constructor, y = spot.y || 0, look = new V((spot.x + spot.cx) / 2, y + 1.3, (spot.z + spot.cz) / 2);
         cam = { p0: new V(toX, y + 3.2 + RISE, toZ), t0: look, p1: new V(toX, y + 3.2, toZ), t1: look };
       }
-      opening = { door, cam, start: performance.now(), workDone: null, at: 0, resolve };
-      return { done, workDone: () => { if (opening) { opening.workDone = performance.now(); opening.from = opening.at; } } };
+      opening = { door, cam, start: performance.now(), workDone: null, at: 0, resolve, there };
+      return { done, stands, workDone: () => { if (opening) { opening.workDone = performance.now(); opening.from = opening.at; } } };
     },
     /** She leaves while it opens: over at once. The camera is the town's again, and who waits for the door goes on (and sees she has left). */
-    cancel() { const o = opening; opening = null; o?.resolve(); },
+    cancel() { const o = opening; opening = null; o?.there(); o?.resolve(); },
     // Each frame.
     step() {
       if (!opening) return;
@@ -40,8 +40,9 @@ export function createDoor({ camera, controls, stageCamera }) {
       if (o.cam) {
         const c = reducedMotion() ? 1 : Math.min(1, (now - o.start) / CAM_MS), e = c * c * (3 - 2 * c);
         stageCamera.lerpPosition(o.cam.p0, o.cam.p1, e); stageCamera.lerpTarget(o.cam.t0, o.cam.t1, e); stageCamera.update();
-      }
-      if (p >= 1) { opening = null; o.resolve(); }
+        if (c >= 1) o.there();
+      } else o.there();
+      if (p >= 1) { opening = null; o.there(); o.resolve(); }
     },
   };
 }

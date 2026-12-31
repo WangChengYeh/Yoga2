@@ -7,15 +7,18 @@
 //   scheduler.js, budget.js, policy.js   who goes first, and how much of the card each may use
 //   drawn.js       the pictures the program draws itself, put back after the system took the 3D away
 //   ledger         who has asked for how much, against what this device can give (reserve / release)
-export { createDrawnPictures } from './drawn.js?v=0.21.6';
-export { TEXTURE_LIMITS, textureLimit, texturesMax, fittedSize, textureBytes, fitModelTextures, groupTextureBytes } from './textures.js?v=0.21.6';
+//   rest.js, owners.js   what is not needed now is let go; whose is what on the card
+export { rest } from './rest.js?v=0.21.7';
+export { createOwners, ownersLine } from './owners.js?v=0.21.7';
+export { createDrawnPictures } from './drawn.js?v=0.21.7';
+export { TEXTURE_LIMITS, textureLimit, texturesMax, fittedSize, textureBytes, fitModelTextures, groupTextureBytes } from './textures.js?v=0.21.7';
 
 /**
  * The system took the 3D away (lost) or gave it back (restored). gaveUp: it did not come back within waitMs with the app in
  * front (`front`: devices/display/front.js). In the background nothing is counted: a browser gives the 3D back only to a page that
  * is seen, and the app came back to 「3D 畫面已暫停」 for good. Returns the removal of the listeners.
  */
-export function onContext(canvas, { lost = () => {}, restored = () => {}, gaveUp = () => {}, front = null, waitMs = 10000, setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = id => clearTimeout(id) } = {}) {
+export function onContext(canvas, { lost = () => {}, restored = () => {}, gaveUp = () => {}, front = null, waitMs = 45000 /* a hot iPhone gave it back after 37 s (report 2999); at 10 s it was given up, and what came back was not used */, setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = id => clearTimeout(id) } = {}) {
   let away = false, timer = null; // away: the 3D is with the system
   const rest = () => { clearTimer(timer); timer = null; }, count = () => { rest(); if (away && !front?.away) timer = setTimer(() => { away = false; gaveUp(); }, waitMs); };
   const unwatch = front?.on({ away: rest, back: count });

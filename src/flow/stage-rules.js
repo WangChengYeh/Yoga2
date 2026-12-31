@@ -14,3 +14,9 @@ export const sceneName = ({ town, level, course }) => `${town ? 'town' : 'hall'}
 // (`hearing`) the show is about to go on. `ai`: an outside AI had her do something in the last minutes (flow/remote.js): nobody touches
 // the phone then, and one that locks ends the AI's line (issue 2651).
 export const screenAwake = ({ playing, show, held = [], ai = false }) => Boolean(playing || ai || (show && held.every(reason => reason === 'hearing')));
+
+// Has the program a use for the camera now? (docs/RULES.md 「每一段什麼要在顯示卡上」; ChengYeh, 2026-12-29: 「那個門進去的時候，它不需要，要把相機先關掉」, 「靜音的時候它也不需要 camera」.)
+// At a level's door nobody looks at it: it is shut while the level's place loads. In a show only the mouth is read, for the microphone: with the microphone off it stays shut.
+// Everywhere else (the hall, a lesson, the town) the person's wish decides, as ever. opensAlone: this device opens it again without a tap (an iPhone's Safari does not:
+// there it would stay shut in the lesson, so it is left on).
+export const cameraNeeded = ({ phase = 'map', hears = false, opensAlone = true } = {}) => !opensAlone || !(phase === 'enter' || (phase === 'show' && !hears));

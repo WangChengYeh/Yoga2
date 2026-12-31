@@ -3,30 +3,31 @@
 // The course pauses; the practice AI is unchanged. The same tools are on the page as
 // window.__yoga2Tools (list / call), in the MCP tool shape, for any AI that drives the page.
 import * as THREE from 'three';
-import { COACH_TOOLS, LEVEL_TOOLS, checkTool, describeTool } from '../talk/coach-tools.js?v=0.21.6';
-import { createPlayCoach, crouched } from './play-motion.js?v=0.21.6';
-import { CHEERS } from '../../devices/sound-out/index.js?v=0.21.6';
-import { COACHES, coachCalled } from '../model/coaches.js?v=0.21.6';
-import { createPlayWorld } from './play-world.js?v=0.21.6';
-import { createCar, CAR_LOOP } from './play-car.js?v=0.21.6';
+import { COACH_TOOLS, LEVEL_TOOLS, checkTool, describeTool } from '../talk/coach-tools.js?v=0.21.7';
+import { createPlayCoach, crouched } from './play-motion.js?v=0.21.7';
+import { CHEERS } from '../../devices/sound-out/index.js?v=0.21.7';
+import { COACHES, coachCalled } from '../model/coaches.js?v=0.21.7';
+import { createPlayWorld } from './play-world.js?v=0.21.7';
+import { createCar, CAR_LOOP } from './play-car.js?v=0.21.7';
 const TAXIS = 3;
-import { STOPS, ROUND, createTaxiStops } from './taxi-stops.js?v=0.21.6';
-import { onHill, groundAt, offMat, TOWN_EXTENT } from './hill.js?v=0.21.6';
-import { townView, EXIT } from '../../devices/stage-camera/map-view.js?v=0.21.6';
-import { groundOut, inCity, sideOf } from './mountains.js?v=0.21.6';
-import { createWayBack } from '../show/way-back.js?v=0.21.6';
+import { STOPS, ROUND, createTaxiStops } from './taxi-stops.js?v=0.21.7';
+import { onHill, groundAt, offMat, TOWN_EXTENT } from './hill.js?v=0.21.7';
+import { townView, EXIT } from '../../devices/stage-camera/map-view.js?v=0.21.7';
+import { groundOut, inCity, sideOf } from './mountains.js?v=0.21.7';
+import { createWayBack } from '../show/way-back.js?v=0.21.7';
 const TOWN_WIDE = 90; // m round the town's middle the camera's walls are known: the town, the west block and the slopes (beyond: open)
-import { createTaxiRide, RIDE } from './taxi-ride.js?v=0.21.6';
-import { createTownKittens, besideKitten } from './play-kittens.js?v=0.21.6';
-import { createPetFollow, findSeat, SEATS, SHOW_SEATS } from './pet-follow.js?v=0.21.6';
-import { routeTo, walkLength, onWay, HOUSE_EXTENT as HOUSES } from './level-layout.js?v=0.21.6';
-import { ROAD } from './road.js?v=0.21.6';
+import { createTaxiRide, RIDE } from './taxi-ride.js?v=0.21.7';
+import { createTownKittens, besideKitten } from './play-kittens.js?v=0.21.7';
+import { createPetFollow, findSeat, SEATS, SHOW_SEATS } from './pet-follow.js?v=0.21.7';
+import { routeTo, walkLength, onWay, HOUSE_EXTENT as HOUSES } from './level-layout.js?v=0.21.7';
+import { ROAD } from './road.js?v=0.21.7';
 // The town with its car's road, in metres: how far the map's camera goes to fill the screen with it (map-view.js townFit).
 const TOWN_SIZE = TOWN_EXTENT; // the town, its road and the tower's hill (hill.js, issue 1400)
-import { streetShot, EYE_Y, CLOSE_TURNS, nearness, PLAY_FOV, REACH, closeShot, danceShot, rideShot, rowShot, shotForSteps, onShot, createStageCamera, changeTo, seen } from '../../devices/stage-camera/index.js?v=0.21.6';
-import { solids, seesHer } from '../../show-kit/sight.js?v=0.21.6';
-import { el } from '../../devices/display/dom.js?v=0.21.6';
-import { reducedMotion } from '../../devices/display/motion.js?v=0.21.6';
+import { streetShot, EYE_Y, CLOSE_TURNS, nearness, PLAY_FOV, REACH, closeShot, danceShot, rideShot, rowShot, shotForSteps, onShot, createStageCamera, changeTo, seen } from '../../devices/stage-camera/index.js?v=0.21.7';
+import { solids, seesHer } from '../../show-kit/sight.js?v=0.21.7';
+import { rest } from '../../devices/gpu/rest.js?v=0.21.7';
+import { el } from '../../devices/display/dom.js?v=0.21.7';
+import { reducedMotion } from '../../devices/display/motion.js?v=0.21.7';
 
 // Who dances: each coach has a way of their own (dance/choreo.js); the person's own GLB dances as Luna does.
 const dancerNow = () => COACHES.find(c => c.name === coachCalled())?.id ?? 'luna';
@@ -85,7 +86,16 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   // The taxis on the road (play-car.js): they move with the frames while the town is shown and give way to her.
   // The town shown, or something new in it (the level buildings, the taxi's model, her pet): everything in it made ready to
   // draw now, not in the frame a camera cut first shows it (issue 1255, 「Camera 會卡頓」; devices/display/picture.js prepare).
-  const again = () => { if (world.visible) prepare(world); };
+  // Not shown (the yoga hall, a level), it is off the graphics card (docs/RULES.md 「每一段什麼要在顯示卡上」): 29 MB on an iPhone. It is all still here,
+  // so shown again it is there at once.
+  const again = () => { if (world.visible) prepare(world); else if (!overlooked) rest(world); };
+  let overlooked = false; // seen from high over it in a level (flow/overlook.js): it stays
+  /** At a level's door, the camera standing still before it: what of the town is not in the picture is let go, before the level's place comes. */
+  const restUnseen = () => {
+    if (!world.visible) return; camera.updateMatrixWorld(); world.updateMatrixWorld(true);
+    const view = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)), seen = new Set();
+    world.traverseVisible(o => { if (o.geometry && (!o.frustumCulled || view.intersectsObject(o))) seen.add(o); }); rest(world, { keep: o => seen.has(o) });
+  };
   // Three taxis, a third of the way round the road apart (issue 1301: 「一台計程車太少，改成有三台」); each gives way to her and to the one before it.
   const cars = [0, 1, 2].map(i => createCar({ lowPower, url: carUrl, start: i * CAR_LOOP / TAXIS, onRuntime, onModel: () => again() })); cars.forEach(c => world.add(c.object));
   const carObjects = cars.map(c => c.object), mountains = world.getObjectByName('Yoga2Mountains');
@@ -436,7 +446,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     cameraView: () => ({ camera: camera.position.toArray().map(v => +v.toFixed(2)), target: controls.target.toArray().map(v => +v.toFixed(2)) }),
   };
   // The open map shown or hidden while playing; shown again, its sky comes back too.
-  const setWorld = shown => { if (!shown) ride.cancel('level', { place: false }); coachStage.visible = true; worldShown = Boolean(shown); world.visible = active && worldShown; again(); if (active && worldShown) scene.background = new THREE.Color(SKY); };
+  const setWorld = (shown, { over = false } = {}) => { overlooked = Boolean(over); if (!shown) ride.cancel('level', { place: false }); coachStage.visible = true; worldShown = Boolean(shown); world.visible = active && worldShown; again(); if (active && worldShown) scene.background = new THREE.Color(SKY); };
   // Walks her along the points (the town's roads) at once, instead of what she was doing.
   const go = points => { if (active) { ride.cancel('walk'); coach.go(points); aim('street'); } return active; };
   // Stands her at x, z at once (the camera is set by whoever calls this).
@@ -452,7 +462,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   const alive = () => { const t = clock(), dt = Math.min(.25, Math.max(0, t - aliveAt)); aliveAt = t; drive(dt, null); cats.update(t); world.userData.update(t); };
   // What stands on a slope goes with it when that side is not drawn (issue 1159): the tower's house on the hill.
   const slope = { put: (object, x, z) => mountains.userData.alongSide(object, sideOf(x, z)), drop: object => mountains.userData.forget(object) };
-  return { follow, tapStreet, prepare: () => again(), setPet: next => { pet.set(next); again(); } /* her pet in the town: { kind, look } or null (flow/my-pets.js says which) */, get pet() { return pet.spot; }, get view() { return { facing: streetFacing, wide: base?.kind === 'town' }; } /* the way the street's view looks, or the whole town's: kept over a reload (issue 1185) */, slope, taxiStops, alive, setMode, tellOut, run, speech, cheer, get timeline() { return timeline.map(e => ({ ...e })); }, go, goTo, place, update, setWorld, world, setLevelTool: fn => { levelTool = fn; }, setLeave: fn => { leave = fn; }, setSent: fn => { sent = fn; }, active: () => active,
+  return { follow, tapStreet, restUnseen, prepare: () => again(), setPet: next => { pet.set(next); again(); } /* her pet in the town: { kind, look } or null (flow/my-pets.js says which) */, get pet() { return pet.spot; }, get view() { return { facing: streetFacing, wide: base?.kind === 'town' }; } /* the way the street's view looks, or the whole town's: kept over a reload (issue 1185) */, slope, taxiStops, alive, setMode, tellOut, run, speech, cheer, get timeline() { return timeline.map(e => ({ ...e })); }, go, goTo, place, update, setWorld, world, setLevelTool: fn => { levelTool = fn; }, setLeave: fn => { leave = fn; }, setSent: fn => { sent = fn; }, active: () => active,
     // The camera (issue 206): aim at a shot; hold the director while something else moves the camera
     // (a door opening); the bird's-eye view (「俯瞰街景」) and how far and how low it may go are the map's.
     // 相機遠近 changed (issue 222): it glides to the new distance.

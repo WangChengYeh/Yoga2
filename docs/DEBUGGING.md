@@ -163,6 +163,26 @@ App 預設 4K，網頁 2K，iPhone 網頁 1K（AI 和 3D 共用約 1.5 GB，issu
 
 操作時間線及持久化 runtime 的 ai／ai-context 事件包含當時 selected／loading／active；webgl-context-lost 額外帶當時上下文值，方便確認掉圖發生在何種模式。前一工作階段可保留這些值；這些不是 RAM 用量量測，WebGL context 遺失只能提示資源壓力，不能單憑此確認 OOM。
 
+### 3D 被收走時
+
+系統收走 3D 的那一刻（`webgl CONTEXT_LOST`），失敗紀錄留下當時的數字，重開 App 還在（`src/flow/memory-trace.js`）。原因：每 5 秒一筆的記憶體紀錄只留 5 分鐘，半小時後才送的回報已經沒有那一刻（#2940）。
+
+| 欄位 | 是什麼 |
+|---|---|
+| `step` | 在哪、哪一步：`hall`、`town`、`enter:beach-1`（開門和載入）、`show:…`、`lesson:…` |
+| `cardMB`、`peakMB`、`byOwnerMB` | 顯示卡上有多少、進這一步以來最多多少、誰佔的（town 小鎮、venue 場地、luna 教練、light 燈和影子、show 表演的東西） |
+| `textures`、`geometries` | 圖和形狀的數量 |
+| `phoneAI`、`phoneAIMB` | 手機自己的 AI 在什麼狀態、模型多大；沒載入就是 0 |
+| `camera`、`microphone` | 開著還是關著 |
+| `away`、`turned`、`turnedSecondsAgo` | 當時在不在背景；上一次切出去或回來是幾秒前 |
+| `phoneFreeMB` | 手機還給多少：iPhone 是 iOS 還讓這個 App 用的，Android 是整支手機空著的；網頁不知道，寫 `null` |
+| `before` | 之前最後 6 筆，每 5 秒一筆 |
+| `backAfterSeconds` | 幾秒後畫面回來；沒有就是沒回來 |
+
+連著被收走幾次時，`recent` 留最後三次各自的數字。只有數字和狀態，沒有名字、說過的話或圖片。隱私權文字不用改：這些屬於已經寫明的「效能紀錄」和「錯誤紀錄」。
+
+平常每換一步，執行紀錄也記一行 `gpu-phase`，例如 `148.venue:70.luna:55.light:18`；`get_performance` 的 `memory.by_owner_mb` 是現在的，`graphics_mb` 是顯示卡上全部加起來（0.20.140 以前沒算小鎮）。
+
 ## 每個檔案都要是同一版
 
 人（2026-12-14）：「按版號更新的時候，結果沒有真的更新到所有檔案，有些檔案是舊的、有些是新的」。GitHub Pages 讓瀏覽器快取 10 分鐘（`max-age=600`），所以每個從自己網站拿的檔案，網址都要帶這一版的 `?v=`。

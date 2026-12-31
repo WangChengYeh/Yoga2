@@ -2,13 +2,15 @@
 // streets (overTown, venues/tower.js), the town itself stands under her: the same houses, signs, taxi and cats, nothing made twice.
 // It is turned so that the street by the sea lies behind her, as the lesson's camera looks: the sea is her background. One place moves the town and puts it back.
 import * as THREE from 'three';
-import { TOWN, SHORE_Z, HOUSE_EXTENT } from '../coach/roam/level-layout.js?v=0.21.6';
-import { HILL_SPOT } from '../coach/roam/hill.js?v=0.21.6';
+import { TOWN, SHORE_Z, HOUSE_EXTENT } from '../coach/roam/level-layout.js?v=0.21.7';
+import { HILL_SPOT } from '../coach/roam/hill.js?v=0.21.7';
 
 export const AHEAD = Object.freeze({ x: -20, z: -5 }); // over the mat to the town's far side: the sea to the right (issue 1285: the town round the mat)
 // The photo of the city: from where she stands on the tower, over the whole town to the mountains, the sea on the right; the tower is not in it
 // (the person, 2026-12-17: 「為什麼在鐵塔上拍照會看到鐵塔」). In the town's own metres.
 export const CITY = Object.freeze({ pos: [HILL_SPOT.cx + 1.1, 39.5, HILL_SPOT.cz + .1], look: [12, 0, HILL_SPOT.cz - 3], fov: 58 }); // just behind her on the deck, over the whole town round the mat (issue 1285)
+/** The venues that look down on the whole town (their own `overTown`): at their door it stays on the graphics card. Said here too, as it is asked before their code has come. */
+export const OVERLOOKS = Object.freeze(['tower']);
 /** Where the town goes: { x, y, z, turn }, for her standing `up` metres over that house's lot. */
 export function under(spot, up) {
   const turn = Math.PI - Math.atan2(AHEAD.x - spot.cx, AHEAD.z - spot.cz), c = Math.cos(turn), s = Math.sin(turn);

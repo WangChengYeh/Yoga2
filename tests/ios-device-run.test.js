@@ -7,7 +7,7 @@ test('issue 1797: the app itself: its time limits count only the time in front, 
   const s = readFileSync('ios/Yoga2/SelfTest.swift', 'utf8');
   for (const name of ['didEnterBackground', 'willEnterForeground', 'protectedDataWillBecomeUnavailable']) assert.ok(s.includes(`UIApplication.${name}Notification`), name);
   assert.match(s, /AVAudioSession\.interruptionNotification/); assert.match(s, /let end = self\.events\.front \+ seconds/); assert.match(s, /"events": events\.list/);
-  assert.equal((s.match(/= await undisturbed \{/g) || []).length, 3, 'the drawn people, level 1 and every round');
+  assert.equal((s.match(/= await undisturbed \{/g) || []).length, 4, 'the drawn people, level 1, every round and the memory check');
   assert.match(s, /textContent\.trim\(\) === '繼續課程'; if \(paused && !b\.disabled\) b\.click\(\)/, 'the lesson paused by being put away goes on'); assert.ok(readFileSync('src/coach/lesson/panel.js', 'utf8').includes("'繼續課程'"), 'the word on the button');
 });
 test('issue 1797: the drawn people: some of one person, some of two; one is never called two, and both scripts put them where the app looks', () => {

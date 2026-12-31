@@ -20,6 +20,7 @@
 //   node scripts/release-test.mjs --issues     only up to the issue checks (a few minutes), for a new issue case
 //   node scripts/release-test.mjs --attach=9333 the installed app's own page instead (Android: adb forward
 //                                              tcp:9333 to the app's WebView, see scripts/android-release-test.sh)
+//   node scripts/release-test.mjs --memory     only whether the memory comes back (docs/BUILD-TEST.md 「記憶體有沒有放掉」)
 //   --level=<id>: of the levels only this one (after the rest of the checks).
 //   CHROMIUM_BIN=… to pick Chrome. Writes test-results/release/<device>/ (result.json, one picture
 //   per step) and exits 1 on any failure.
@@ -47,7 +48,7 @@ import { looseFiles } from '../tests/helpers/file-versions.js';
 import { backFlaps } from '../tests/helpers/back-top.js';
 
 const attach = Number(process.argv.find(a => a.startsWith('--attach='))?.slice(9)) || 0;
-const issuesOnly = process.argv.includes('--issues');
+const issuesOnly = process.argv.includes('--issues'), memoryOnly = process.argv.includes('--memory');
 // --no-download: the web page asks before it downloads the AI's model; the test does not say yes, and leaves the AI out.
 // ATTACH_TAB: text in the address of the tab to test, in a browser where someone's own tabs are open too.
 // --stand-in-media: a picture and a deaf microphone in place of the phone's own; the report says so.
@@ -801,6 +802,7 @@ try {
     check('「離開」 in a level\'s lesson: out by that level\'s door', Math.hypot(left.said.me.x - door.x, left.said.me.z - door.z) < 1.5 && left.said.lens === 35, left);
   }
   walk: {
+  if (memoryOnly) break walk;
   // Issue 1189 「Crash」 (iPhone app: Gemma on the graphics card with the town's 3D): the AI is wanted only during yoga
   // (flow/ai-for-yoga.js): in the hall or a level's lesson; anywhere else it is let go.
   {
@@ -1045,6 +1047,8 @@ try {
   check('the levels self-test', self?.ok, self?.steps?.map(s => `${s.ok ? '✓' : '✗'} ${s.name}${s.ok ? '' : ` (${(typeof s.detail === 'object' ? JSON.stringify(s.detail) : String(s.detail ?? '')).slice(0, 240)})`}`).join(', '));
 
   }
+  // Whether the graphics memory comes back: the hall and the town first, then every level, in and out twice (src/flow/memory-check.js).
+  if (!issuesOnly) { const memory = await page(`return await window.__yoga2Memory.check();`, 1500000); check('the graphics memory comes back: hall, town, every level twice', memory?.ok, { failed: memory?.steps?.filter(s => !s.ok), table: memory?.table }); }
   // 6. Files: nothing failed, each place came in one pack, no loose pool files.
   const packs = requests.filter(p => p.startsWith('packs/')), pool = requests.filter(p => p.includes('/pool/'));
   check('no failed request', badResponses.length === 0, badResponses.slice(0, 8));

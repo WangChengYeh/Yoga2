@@ -4,11 +4,11 @@
 //   Android, Windows Yoga2RemoteNative.ask('look' | …, typed, number) → the same as JSON text; {"later":true}: it comes to window.__yoga2Remote.later(number, answer)
 // address: where the AI finds the app. On a computer that is the computer itself (127.0.0.1), and network is where another computer finds it, when there is a network.
 // An app without it, and the web page, show nothing. The key is covered until the person asks to see it, and never goes to a log or a report.
-import { el } from '../display/dom.js?v=0.21.6';
-import { trLines } from '../language/index.js?v=0.21.6';
-import { askConsent, AGREED } from './ai-consent.js?v=0.21.6';
-import { copyText } from '../display/copy-text.js?v=0.21.6';
-import { appOf, ofDevice, onComputer } from './index.js?v=0.21.6';
+import { el } from '../display/dom.js?v=0.21.7';
+import { trLines } from '../language/index.js?v=0.21.7';
+import { askConsent, AGREED } from './ai-consent.js?v=0.21.7';
+import { copyText } from '../display/copy-text.js?v=0.21.7';
+import { appOf, ofDevice, onComputer } from './index.js?v=0.21.7';
 
 export function remoteNative(win = globalThis.window) {
   const ios = win?.webkit?.messageHandlers?.yoga2Remote, android = win?.Yoga2RemoteNative;
@@ -34,6 +34,11 @@ const trustingOnWindows = ({ address, key, certificate, file, name, maker }) => 
 /** 「讓 AI 操作」 was on as the app was closed, and this is not the page of another course: the camera and the microphone begin shut, before anything asks for them (issue 2774). */
 export const LEFT_ON = 'yoga2.remote.left-on', SHUT = 'yoga2.remote.shut';
 export const leftOn = (win = globalThis.window) => { try { return Boolean(remoteNative(win)) && win.localStorage.getItem(LEFT_ON) === 'on' && win.sessionStorage.getItem(SHUT) !== 'yes'; } catch { return false; } };
+/** The AI in the cloud is the one chosen (flow/ai-mode.js), kept for the next opening: the phone's own AI (2.6 GB on an iPhone) is then not loaded at all, not even
+ *  tried before the switch has answered. ChengYeh, 2026-12-29: 「可是我在跟你對話！使用雲端模型！」. */
+const CLOUD_AI = 'yoga2.ai.cloud';
+export const cloudChosen = (win = globalThis.window) => { try { return win.localStorage.getItem(CLOUD_AI) === 'on'; } catch { return false; } };
+export const keepCloudChosen = (on, win = globalThis.window) => { try { if (on) win.localStorage.setItem(CLOUD_AI, 'on'); else win.localStorage.removeItem(CLOUD_AI); } catch { /* storage off */ } };
 export const NOT_SHUT = '相機或麥克風關不掉，所以先不打開。請重新開啟 App 再試。';
 const NO_PLACE = '手機沒有連上 Wi-Fi，AI 連不進來。連上後再打開選單，就會有位置。';
 export function setupRemoteSwitch({ document, ask = remoteNative(document.defaultView), copy = copyText, consent = askConsent, before = async () => true /* the camera and the microphone are shut first: was it done? */, onState = () => {}, onRuntime = () => {} }) {
