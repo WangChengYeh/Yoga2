@@ -46,7 +46,8 @@ export const LEVELS = Object.freeze([
     "name": "夜總會",
     "api": 1,
     "venue": "nightclub",
-    "show": "nightclub"
+    "show": "nightclub",
+    "mv": true
   },
   {
     "id": "ocean",

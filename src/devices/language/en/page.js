@@ -78,6 +78,7 @@ export default {
   '停止 Tour': 'Stop tour',
   'Full Class：在瑜伽館一堂接一堂上完每堂課': 'Full Class: every class in the studio, one after another',
   '停止 Full Class': 'Stop Full Class',
+  'MV：一首接一首，只有歌、舞和歌詞': 'MV: one song after another, only music, dance and lyrics', '停止 MV': 'Stop MV', '離開 MV': 'Leave MV',
   '3D 還在準備，好了再試一次。': 'The 3D is still loading. Try again in a moment.',
   '除錯包和回報內容一樣：日誌和按下那一刻的螢幕照，不含相機畫面；相機開過的話，日誌裡有最近約兩分鐘的身體關節位置（每秒一次，不是影像）；畫面上的教練（包括你自己匯入的）會被拍進去。下載只存本機；回報問題會公開上傳至 GitHub。': 'The debug file and a report hold the same things: the log and a screenshot of that moment, without the camera picture. If the camera has been on, the log has about the last two minutes of your joint positions (once a second, no video). The coach on the screen, including one you imported, is in the screenshot. A download stays on your device. A report is uploaded to GitHub, where anyone can read it.',
   'AI 模式': 'AI mode',

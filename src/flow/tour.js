@@ -16,8 +16,13 @@
  * person goes out to the town or stops it. yoga() resolves to { taught, of, stopped }; teach(course): that course from its start; still():
  * the lesson on now stands, so that which course is next is not said over its words.
  */
-export function createTour({ levels, at, go, inTown, toTown, leaving = () => false, taught = () => true, courses = () => [], teach = () => {}, still = () => {}, playing = () => false, pace = () => 1, lasts = () => 0, dispatch, say, speaking, onRuntime, changed = () => {} }) {
-  let on = false, run = 0, resting = false, held = false, now = null /* Full Class: which course of how many */;
+/**
+ * MV (playMv(); the person, 2026-12-31: 「甚至我要一个完全 MV 的」, beside the Tour and the Full Class): straight into the place whose show has the songs
+ * (stage(): the level with mv: true), no walk and no door, and one song after another, round and round; nothing is taught and nothing is asked. goIn(id, still):
+ * into it from wherever she is. It has no end of its own: it is over when she leaves (回地圖, 「去第 N 關」) or it is stopped. → { walked, of, stopped }.
+ */
+export function createTour({ levels, at, go, inTown, toTown, leaving = () => false, taught = () => true, courses = () => [], teach = () => {}, still = () => {}, playing = () => false, pace = () => 1, lasts = () => 0, stage = () => null, goIn = () => {}, dispatch, say, speaking, onRuntime, changed = () => {} }) {
+  let on = false, kind = 'tour' /* or 'yoga', 'mv': which of the three is on */, run = 0, resting = false, held = false, now = null /* Full Class: which course of how many */;
   const at1 = (n, of) => { now = n ? `第 ${n}／${of} 堂` : null; changed(); };
   // How long something may take is counted in time that runs. pace(): how fast it does now: 0 while everything is paused, a lesson
   // stands still or the phone is away; a lesson's own speed in one, so that a course at 慢 4 倍 has the same limit (lasts(): how
@@ -60,7 +65,7 @@ export function createTour({ levels, at, go, inTown, toTown, leaving = () => fal
     async walk({ enterMs = 120000, levelMs = 15 * 60000, pauseMs = 1500, sleep = ms => new Promise(r => setTimeout(r, ms)) } = {}) {
       const my = ++run, alive = () => my === run, list = levels(), limit = () => levelMs + lasts();
       const until = waiter(alive, sleep);
-      on = true; onRuntime('tour', { phase: 'start', code: String(list.length) });
+      on = true; kind = 'tour'; onRuntime('tour', { phase: 'start', code: String(list.length) });
       let walked = 0, stopped = null; await until(() => !leaving(), enterMs); if (!alive()) stopped = 'stopped';
       for (const l of stopped ? [] : list) {
         if (l.kind === 'hall') {
@@ -92,7 +97,7 @@ export function createTour({ levels, at, go, inTown, toTown, leaving = () => fal
     async yoga({ enterMs = 120000, levelMs = 15 * 60000, pauseMs = 1500, sayMs = 800 /* a phone's voice has begun by then */, sleep = ms => new Promise(r => setTimeout(r, ms)) } = {}) {
       const my = ++run, alive = () => my === run, list = courses(), limit = () => levelMs + lasts();
       const until = waiter(alive, sleep);
-      on = true; onRuntime('tour', { phase: 'yoga-start', code: String(list.length) });
+      on = true; kind = 'yoga'; onRuntime('tour', { phase: 'yoga-start', code: String(list.length) });
       let done = 0, stopped = null, whole = false; await until(() => !leaving(), enterMs); if (!alive()) stopped = 'stopped';
       // In a level (a show, the Cosplay 館…): to the hall first; in the town or the hall she goes in at once (teach).
       const hall = levels().find(l => l.kind === 'hall');
@@ -109,11 +114,26 @@ export function createTour({ levels, at, go, inTown, toTown, leaving = () => fal
       if (my === run || !on) at1(0); onRuntime('tour', { phase: stopped ? 'yoga-stopped' : 'yoga-done', code: stopped || String(done) });
       return { taught: done, of: list.length, stopped };
     },
+    async playMv({ enterMs = 120000, sleep = ms => new Promise(r => setTimeout(r, ms)) } = {}) {
+      const my = ++run, alive = () => my === run, until = waiter(alive, sleep), place = stage(), there = () => at().level === place?.id && at().phase === 'show';
+      on = true; kind = 'mv'; onRuntime('tour', { phase: 'mv-start', code: place?.id || 'none' });
+      let stopped = place ? null : 'none', began = false; await until(() => !leaving(), enterMs);
+      if (alive() && place && there()) dispatch({ type: 'replay', by: 'tour' }); // at the party already: the MV begins where she stands
+      else if (alive() && place) {
+        if (at().phase !== 'map') { dispatch({ type: 'map', by: 'tour' }); await until(() => at().phase === 'map' && !leaving(), enterMs); }
+        if (alive()) await goIn(place.id, alive);
+      }
+      if (alive() && place) { began = await until(there, enterMs); if (alive() && !began) stopped = 'timeout mv'; }
+      if (began) await until(() => !there(), Infinity);
+      if (alive()) { run++; on = false; stopped ||= 'left'; } else stopped = 'stopped';
+      onRuntime('tour', { phase: 'mv-stopped', code: stopped });
+      return { walked: Number(began), of: 1, stopped };
+    },
     /** At once: the run that was on finds out when it wakes, and does nothing further. */
     stop() { if (!on) return false; run++; on = false; return true; },
     /** 「暫停」 between two courses or levels: she waits there. → false: nothing to wait between now. 「繼續」: goOn(). */
     wait() { if (!on || !resting) return false; held = true; return true; },
     goOn() { const was = on && (held || resting); held = false; /* resting: the next course is coming by itself, 「開始」 is a yes to it */ return was; },
-    get on() { return on; }, /** 「第 3／10 堂」 while a Full Class is on; else null. */ get now() { return on ? now : null; },
+    get on() { return on; }, /** The MV mode is on. */ get mv() { return on && kind === 'mv'; }, /** 「第 3／10 堂」 while a Full Class is on; else null. */ get now() { return on ? now : null; },
   };
 }

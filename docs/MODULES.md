@@ -308,7 +308,7 @@ App 用中文寫。選 English 時，字在**離開 App 的地方**才換成英�
 
 | 檔案 | 做什麼 |
 |---|---|
-| `story.js`、`play.js`、`play-rules.js`、`teller.js`、`perform.js`、`dance-party.js` | 寫成清單的表演、互動的表演、它的規則、故事一句一句出字、照清單動身體、即時 DJ 舞會（`show.live` 接 `choreo.js` 與串流 24 秒 `cheer.js`） |
+| `story.js`、`play.js`、`play-rules.js`、`teller.js`、`perform.js`、`dance-party.js`、`mv-camera.js` | 寫成清單的表演、互動的表演、它的規則、故事一句一句出字、照清單動身體、即時 DJ 舞會（`show.live` 接 `choreo.js` 與串流 24 秒 `cheer.js`）、MV 模式的運鏡（一首歌的哪一秒是哪個鏡位） |
 | `poses.js`、`hands.js`、`bones.js`、`head-up.js`、`twin.js` | 現成姿勢、手指和抓東西（兩手捧圓的東西也在這裡：`holder().both`，故事裡用 `grip`）、骨頭的名字、抬頭看前面、第二位演員 |
 | `place.js`、`place-looks.js`（天空、水面、紋路、水花、圓角、彎管：介面 1.9）、`gym-spots.js`、`tower-spots.js`、`ocean-spots.js`、`shapes.js`（圓的形狀拼動物）、`kitten.js`、`sea-life.js`（海洋動物）、`name.js` | 用簡單形狀蓋場地、東西的位置、小貓、教練的名字 |
 | `noise.js` | 天空、海、水的雜訊（GLSL），全部 shader 共用一份；用整數算，手機的 GPU 才不會在格子邊斷開（#2125） |
@@ -324,9 +324,9 @@ App 用中文寫。選 English 時，字在**離開 App 的地方**才換成英�
 |---|---|
 | `flow/level-game.js` | 互動表演（`show-kit/play.js`，例如 gkmike 的破屋翻修，現在在建築公司）：現在第幾題、演完接什麼、中間上課再回來、看過的結局。規則在 `show-kit/play-rules.js`，畫面是 `devices/bars` 的 `choices`。 |
 | `flow/live-game.js` | 即時遊戲（例如 gkmike 的數字門大作戰、IC設計龍頭，現在在建築公司）：show 給 `show.live.create({ lesson, seed, tour })` 回傳控制器（`view/choose/drag/key/hurry/backFromLesson`），show 自己的 `frame()` 推進模擬；這裡管手指（`devices/touch` 的 `onLiveInput`）、中間上課再回來、面板重畫、Tour 結束後往下走。面板形狀和 `level-game.js` 的 view 相同。 |
-| `flow/level-room.js` | 進關卡前先騰出位子：鏡頭停在門前時放掉看不見的小鎮，場地才開始蓋；進去後放掉整個小鎮（鐵塔除外）；離開時放掉玻璃的那張圖和這一關的音樂。規則和數字在 [MEMORY.md](MEMORY.md)。 |
+| `flow/level-room.js` | 進關卡前先騰出位子：鏡頭停在門前時放掉看不見的小鎮，場地才開始蓋；進去後放掉整個小鎮（鐵塔除外）；MV 模式不走門：畫面一黑就放掉整個小鎮（`inTheDark`）；離開時放掉玻璃的那張圖和這一關的音樂。規則和數字在 [MEMORY.md](MEMORY.md)。 |
 | `flow/memory-phases.js`、`memory-trace.js`、`memory-check.js` | 每一段的顯示記憶體：換一步就記一行誰佔多少；3D 被系統收走的那一刻留下全部數字（[DEBUGGING.md](DEBUGGING.md)「3D 被收走時」）；完整測試檢查出來有沒有放乾淨（[BUILD-TEST.md](BUILD-TEST.md)「記憶體有沒有放掉」）。 |
-| `flow/tour.js` | 選單的 Tour：一關一關走過去；Full Class：一堂接一堂。人叫她去別的地方就結束（`play-levels.js` 的 `sent()`；小鎮裡的地面、貓、計程車由 `play-mode.js` 的 `setSent` 告訴它）。等的時間只算有在走的（`pace()`、`lasts()`）。 |
+| `flow/tour.js` | 選單的 Tour：一關一關走過去；Full Class：一堂接一堂；MV（`playMv`）：直接進有歌的那一關（關卡資料的 `mv: true`），一首接一首，沒有結尾。三個同時只有一個。人叫她去別的地方就結束（`play-levels.js` 的 `sent()`；小鎮裡的地面、貓、計程車由 `play-mode.js` 的 `setSent` 告訴它）。等的時間只算有在走的（`pace()`、`lasts()`）。 |
 | `flow/play-levels.js`、`play-levels-state.js` | 關卡流程：地圖 → 進場 → 表演 → 上墊 → 上課 → 結果。只決定順序和每一步要叫誰；規則是純函式。 |
 | `flow/level-venue.js`、`place-behind.js`（她身後的天空、霧、光，鏡頭最遠退到哪）、`curtain.js`（換場的黑幕）、`level-door.js`、`level-panel.js`、`level-gates.js`、`level-buildings.js`（樓本身一棟一個檔，在 `src/buildings/`）、`level-prefetch.js`、`level-progress.js`、`level-course.js` | 關卡用到的零件：場地載入和預熱、開門、上下兩條裡關卡的字和按鈕（只畫不決定）、地圖上的建築、預先下載、進度、這一關教哪一課。關卡內容在 `levels/`、場地在 `venues/`。 |
 | `flow/wardrobe.js` | Cosplay 館：可以當教練的有誰（名單在 `coach/model/coaches.js`），點了就下載（`devices/net`），在原地換上，不重新開始（issue 1107「換GLB 不需要退出，可能要久一點」）。Cosplay 館會場（`venues/cosplay.js`）的人和名牌，在教練換成別人時重畫（衣櫥的 `people().whenChanged`，issue 1126）。換教練這件事只有 `coach/model/coach-glb.js` 的 `createCoachSwitch` 做，「換教練」卡片和「我的造型」也用它；放上舞台只有一個做法：`app.js` 的 `wearCoach`，開始時和每次換教練都用它（先拿掉、釋放舊的那個，一支手機只放一個教練，再放上存著的 GLB 或 Luna），由 `setCoachWearer` 交給 `coach-glb.js`。「換衣服」「換褲子」是同一條面板的另外兩頁，穿脫都交給 `coach/model/clothes.js`；「我的造型」那一頁交給 `flow/my-outfit.js`，這支手機做過的每一套都列在那一頁（issue 1118「我有做GLB怎麼沒得選」：`yoga2.my-outfits.v1`，最多 40 套，最新的在前），點一下就從主機用 ID 拿回來、在原地換上；主機沒有了就從清單拿掉。 |
@@ -364,7 +364,7 @@ App 用中文寫。選 English 時，字在**離開 App 的地方**才換成英�
 | `flow/overlook.js`、`photo.js` | 瞭望鐵塔：把真的小鎮搬到腳下；拍整個城市的照片、顯示、存檔。 |
 | `flow/way-out.js` | 離開關卡回到地圖：變暗、收場地、教練站回那棟樓門口。還沒走完時（`out`），Tour、Full Class、要去的下一關都等她出來；這時的「回地圖」（按的、說的都走 `play-levels.js` 的 `toMap()`）把要去的下一關取消。 |
 | `flow/early.js` | 網頁第一個跑的程式：App 還在下載時就先要教練的模型。 |
-| `flow/menu.js` | ⋯ 選單：打開時按住暫停；Tour 按鈕（從第 1 關瑜伽館開始，有課的關各走一次）、Full Class 按鈕（瑜伽館每堂課一堂接一堂，issue 1389）。 |
+| `flow/menu.js` | ⋯ 選單：打開時按住暫停；Tour 按鈕（從第 1 關瑜伽館開始，有課的關各走一次）、Full Class 按鈕（瑜伽館每堂課一堂接一堂，issue 1389）、MV 按鈕（夜總會的歌一首接一首）。 |
 | `flow/remote.js`、`remote-commands.js`、`remote-http.js`、`remote-diary.js`、`remote-things.js`、`remote-speech.js`（她正要說什麼、等事情發生）、`remote-guide.js`（給第一次連上的 AI 的玩法）；`devices/platform/ai-consent.js`、`ask-person.js`（AI 請本人按的確認）、`remote-switch.js`、`cloud-switch.js`、`tab-visit.js`（只到這個分頁關掉為止的開關）、`ai-button.js`（AI 圖示） | 讓 AI 操作（issue 2271、2297，[REMOTE.md](REMOTE.md)）：打開前的說明和同意、給 AI 的紀錄和分頁、AI 借用的聲音和本機 AI 用完還原，相機和麥克風一來就關、本人同意才開；接起來、唯一的一份指令、REST 和 MCP 的回答；選單裡的開關和 key。收發在 App 的原生端：iPhone 和 Mac 共用 `ios/Yoga2/RemoteServer.swift`、`RemoteGuard.swift`、`PhoneCertificate.swift`，Mac 自己的位址和 key 在 `mac/Yoga2/RemotePlace.swift`、`RemoteKeys.swift`；Android 是 `RemoteBridge.java`、`RemoteServer.java`；Windows 是 `windows/Yoga2/RemoteBridge.cs`、`RemoteServer.cs`、`RemoteStore.cs`、`RemotePlace.cs`、`RemoteCertificate.cs`。電腦上的字：`devices/platform/index.js` 的 `ofDevice`，和 `index.html` 的 `of-phone`、`of-computer`。 |
 | `flow/remote-body.js`；`coach/lesson/adjust.js`、`coach/lesson/pose-places.js`（手、腳、腰、頭的常用位置）、`coach/watch/skeleton-now.js`、`courses/pack-write.js` | AI 動教練的關節（[REMOTE.md](REMOTE.md)「專家用說的改姿勢」）：一步一步疊在姿勢上的寫法、讀整副骨架、把課程和姿勢寫回課程包。 |
 | `flow/remote-coach.js` | AI 下載、換上、退回教練的 GLB（[REMOTE.md](REMOTE.md)）。 |

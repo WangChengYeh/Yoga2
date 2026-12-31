@@ -200,6 +200,7 @@ AI 可以選的指令是 `voice-controls.js` 的 `AI_COMMANDS`（32 個，含十
 | 最上面 | 中文／English | 見第 1 節 | 一樣 | MODULES.md | `english` |
 | 最上面 | Tour | 從第 1 關開始，有課的關各走一次；再按停 | 一樣 | PLAY_LEVELS.md、TERMS.md | `tour`、`sent-elsewhere`；自測（iPhone `--rounds`） |
 | 最上面 | Full Class | 在瑜伽館一堂接一堂上完十套課程；再按停；也能用說的開始和停止 | 一樣 | TERMS.md | `tour`；完整 1389、1473 |
+| 最上面 | MV | 夜總會的歌一首接一首，只有歌、舞、運鏡和歌詞；再按停；也能用說的開始、停止、換歌 | 一樣（歌是內建的） | PLAY_LEVELS.md「MV 模式」、TERMS.md | `mv-mode`；完整「MV 模式」 |
 | 最上面 | 關於與授權 | 素材的作者和授權、隱私權政策、使用說明與支援 | 一樣（連結用瀏覽器打開） | README.md、STORE_IOS.md | `credits` |
 | 最上面 | 版號 | 點了檢查並載入最新版 | App 只顯示版號，更新在商店 | DEBUGGING.md、README.md | `update`、`update-entry`（比對文字）；完整「the page is the release version」 |
 | 最上面 | 全螢幕／退出全螢幕 | 藏瀏覽器的列 | App、iPhone Safari 沒有 | README.md | `fullscreen` |

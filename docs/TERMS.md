@@ -12,6 +12,7 @@
 | 課程包 | 人匯入的課程檔 | course pack |
 | Tour | 從第 1 關開始，有課的關各走一次（人取的名字，issue 1389） | 闖關一輪 |
 | Full Class | 在瑜伽館一堂接一堂上完每堂課（#2536） | Yoga、純瑜伽 |
+| MV | 夜總會的歌一首接一首，只有歌、舞、運鏡和歌詞，不上課（人 2026-12-31 取的名字） | 音樂影片、派對模式 |
 | AI 教練 | 回答人說的話的那個教練；平常是在裝置上執行的語言模型 | 聊天機器人、LLM |
 | AI 模式 | ⋯ 選單裡選誰當 AI 的地方，三選一：下面三個 | AI 設定、模式 |
 | 手機上的 AI（Mac、Windows：電腦上的 AI；網頁版：這台裝置上的 AI） | 第一種 AI 模式：在裝置上執行，不經過雲端 | 本機模型、離線 AI、手機的 AI |
@@ -24,6 +25,6 @@
 | 允許下載 AI 模型 | 下載模型的按鈕；大小由模型清單決定，寫在按鈕上 | 寫死的大小（2 GB 等） |
 | 回報問題、回報這句 | 送到主機、公開成 GitHub issue 的兩個按鈕 | 送出意見 |
 
-中文的畫面上，英文只用在 App 名稱（Yoga 3D City）和人自己取的 Tour、Full Class；小標都用中文。
+中文的畫面上，英文只用在 App 名稱（Yoga 3D City）和人自己取的 Tour、Full Class、MV；小標都用中文。
 選 English 時的叫法：小鎮 town、瑜伽館 yoga studio、關卡 level、教練 coach、課程 class、動作 pose、停留 hold、課程包 course pack、AI 模式 AI mode、選單 menu、回報問題 Report a problem、建築公司 Builders、我的街區 My Block、我的造型 My looks、阿橘 Aju、阿中 Ajhong。拼法用美式（center、color、practice）。隱私權政策、支援頁和兩家商店的英文，寫到按鈕時用 App 英文畫面上的名字（`tests/store-texts.test.js`）。每一句在 `src/devices/language/en/`。
 App 版的教練 Luna 是內建的，畫面不說「下載 Luna」。

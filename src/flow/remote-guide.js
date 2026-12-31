@@ -35,7 +35,7 @@ export function playGuide({ levels = [], own = false } = {}) {
 - 海在東邊。鐵塔在南邊的山上，有路可以走上去。
 - 計程車在北站、山頂站、南站繞圈。\`get_map\` 說得出每一關在哪、走路和坐車各幾秒；她走得快，常常走路就比較快，坐車是看風景。
 - 車上有九個鏡頭：\`taxi_cameras\`。小鎮有貓：\`look_at_cat\` 蹲下來近看，瑜伽館裡也有兩隻。
-- \`start_tour\` 從第 1 關一關一關走完；\`start_full_class\`（Full Class）在瑜伽館把每堂課接著上完。
+- \`start_tour\` 從第 1 關一關一關走完；\`start_full_class\`（Full Class）在瑜伽館把每堂課接著上完；\`start_mv\`（MV）一首接一首放歌和舞，不上課。
 
 ## 每一關
 走到門口進去，看大約 30 秒的表演（\`skip_show\` 可以跳過），再上一堂課，上完就過關。沒開相機也能過關。全部的關都可以直接去：\`go_level\`。

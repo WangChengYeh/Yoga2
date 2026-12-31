@@ -876,6 +876,13 @@ try {
     // Issue 1389 「…還有純瑜伽，就是一直都是第一關，有每堂瑜伽課」: the menu's 純瑜伽 button, and every course to teach.
     const i1389 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), { allCourses } = await import(new URL('./flow/level-course.js' + v.search, v).href); const b = document.getElementById('yoga-start'); return { button: b?.textContent || null, courses: allCourses().length, yoga: typeof window.__yoga2Levels?.yoga === 'function' };`);
     check('issues 1389, 1394: the menu has Yoga, every course in the yoga hall one after the other', /^Full Class：/.test(i1389.button || '') && i1389.courses >= 8 && i1389.yoga, i1389);
+    // ChengYeh, 2026-12-31 「甚至我要一个完全 MV 的」, 「下面的歌曲那边也整个都压掉」: MV mode in the running app: no panel, the words and the way out are there, the next song is another one, and the same button ends it.
+    const mv = await page(`${H} const b=document.getElementById('mv-start'), seen=e=>Boolean(e&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden');
+      if(L.state.phase!=='map'){ await T.call('back_to_map',{}); await until(()=>L.state.phase==='map'&&!T.state.doing&&!T.state.busy,60000); }
+      const label=b.textContent; b.click(); const inside=await until(()=>L.state.phase==='show'&&document.documentElement.hasAttribute('data-mv'),180000); await new Promise(r=>setTimeout(r,3000));
+      const panel=seen(document.getElementById('level-panel')), caption=seen(document.getElementById('show-caption')), out=document.getElementById('play-mode'), way=seen(out)&&out.textContent.trim(), running=b.textContent;
+      b.click(); const left=await until(()=>L.state.phase==='map'&&!document.documentElement.hasAttribute('data-mv'),180000); return {label,inside,panel,caption,way,running,left};`);
+    check('MV mode: songs only, nothing below but the words, one way out', /^MV：/.test(mv.label) && mv.inside && !mv.panel && mv.caption && /離開 MV/.test(mv.way || '') && /停止/.test(mv.running) && mv.left, mv);
     // Issue 2384: one knee fallen in alone, warrior 1 with the feet the other way round, arm circles a second late: a person in each pose is
     // needed, which headless Chrome has not; tests/pose-late-or-one-side.test.js does them with the coach's own model.
     // Issue 2381: a shout to stop, and words that sound unwell, stop the lesson (in a show: tests/quiet-in-a-show.test.js).

@@ -8,7 +8,7 @@ import { onLiveInput } from '../devices/touch/index.js?v=0.21.7';
 
 /**
  * document: the page (for the fingers); changed(): draw the bars again; lesson(): to the mat now,
- * start() follows when she is back; ended(): the Tour is at the ending and goes on. start(…, { tour }): tour() says whether the Tour is on (the show itself is told once, at its start).
+ * start() follows when she is back; ended(): the Tour is at the ending and goes on. start(…, { tour, mv }): tour() says whether the Tour is on (the show itself is told once, at its start), mv: whether it is the MV mode's.
  */
 export function createLiveGame({ document, changed = () => {}, lesson = () => {}, ended = () => {}, onRuntime = () => {}, storage = null, custom = null, seed = () => Math.floor(Math.random() * 1e9) }) {
   let game = null, id = null, tour = () => false, waiting = false, off = null, lastKey = '', lastDraw = 0;
@@ -27,11 +27,11 @@ export function createLiveGame({ document, changed = () => {}, lesson = () => {}
   };
   return {
     /** The show of this level begins: fresh, or back from the lesson it asked for. */
-    start(show, levelId, { tour: walking = () => false } = {}) {
+    start(show, levelId, { tour: walking = () => false, mv = false } = {}) {
       if (!show?.live) { this.stop(); return; }
       if (waiting && game) { waiting = false; game.backFromLesson(); listen(); draw(true); return; }
       tour = walking; id = levelId;
-      game = show.live.create({ seed: seed(), tour: tour(), storage, custom, changed: () => draw(true), lesson: () => { waiting = true; off?.(); off = null; changed(); lesson(); } });
+      game = show.live.create({ seed: seed(), tour: tour(), mv, storage, custom, changed: () => draw(true), lesson: () => { waiting = true; off?.(); off = null; changed(); lesson(); } });
       onRuntime('game', { phase: 'live-start', code: id });
       listen(); draw(true);
     },

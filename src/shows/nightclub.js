@@ -192,7 +192,7 @@ export default danceParty({
     const starMat = new THREE.MeshStandardMaterial({ color: 0x1ce8ff, emissive: 0x1ce8ff, emissiveIntensity: 1.6 });
     const stars = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.OctahedronGeometry(.075, 0), starMat); group.add(m); return m; });
     return {
-      update(second, { styleIndex = 0, songBeat = second * 2 } = {}) {
+      update(second, { styleIndex = 0, songBeat = second * 2, mv = false } = {}) {
         const hips = where('Hips');
         const c = colors[((styleIndex % colors.length) + colors.length) % colors.length];
         const pulse = Math.pow(Math.max(0, 1 - (songBeat - Math.floor(songBeat)) * 2.5), 2);
@@ -202,6 +202,7 @@ export default danceParty({
         ringMat.emissive.setHex(c);
         ringMat.emissiveIntensity = 1.2 + pulse * .75;
         stars.forEach((s, i) => {
+          s.visible = !mv; // the MV's camera comes close: they flew between it and her face
           const a = second * 2.6 + i * Math.PI;
           s.position.set(hips.x + Math.cos(a) * .96, 1.52 + Math.sin(second * 3.4 + i) * .35, hips.z + Math.sin(a) * .65);
           s.rotation.y = second * 4;

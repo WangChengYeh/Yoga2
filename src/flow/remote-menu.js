@@ -19,7 +19,7 @@ export const FORGOTTEN = Object.freeze(['power_saving', 'skeleton', 'auto_framin
 
 /** Done by a command of its own. */
 export const BY_COMMAND = Object.freeze({
-  'tour-start': 'start_tour', 'yoga-start': 'start_full_class', 'sound-toggle': 'set_sound', 'mic-toggle': 'set_microphone', 'voice-toggle': 'set_microphone', 'play-mode': 'go_to_town', 'reset-view': 'camera',
+  'tour-start': 'start_tour', 'yoga-start': 'start_full_class', 'mv-start': 'start_mv', 'sound-toggle': 'set_sound', 'mic-toggle': 'set_microphone', 'voice-toggle': 'set_microphone', 'play-mode': 'go_to_town', 'reset-view': 'camera',
   seek: 'seek', play: 'play', 'stage-play': 'play', restart: 'restart', 'stage-course': 'start_lesson', 'voice-stop': 'be_quiet', 'voice-input': 'say', 'local-ai-retry': 'set_local_ai',
   'task-baseline': 'performance_mark', 'task-reset': 'performance_mark', 'pack-template': 'get_course_pack', 'pack-copy': 'get_course_pack', 'pack-file': 'add_course_pack', 'pack-text': 'add_course_pack', 'pack-apply': 'add_course_pack',
   'screen-shot': 'screenshot', 'local-ai-copy': 'get_context', 'audio-copy': 'get_performance', 'level-choices': 'choose', 'coach-glb': 'add_coach_file', 'coach-reset': 'restore_coach', 'report-note': 'fill_report',
