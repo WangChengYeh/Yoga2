@@ -7,9 +7,13 @@ IDLE = (0., 1.)
 STATES = (IDLE, (0., .8), (.2, .75), (.4, .7), (.6, .65), (.8, .6))
 
 
+BASE = ['mouthOpen', 'mouthClosed']
+SINGING = ['viseme_ee', 'viseme_oh', 'viseme_ou', 'mouthSmile', 'mouthNarrow']
+
+
 def parts(g):
     mesh = g.j['meshes'][0]
-    if mesh.get('extras', {}).get('targetNames') != ['mouthOpen', 'mouthClosed']:
+    if mesh.get('extras', {}).get('targetNames') not in (BASE, BASE + SINGING):
         raise ValueError('expected mouthOpen and mouthClosed')
     for part in mesh['primitives']:
         yield g.j['materials'][part['material']]['name'], part
@@ -18,7 +22,7 @@ def parts(g):
 def points(g, part, state=IDLE):
     """Positions in metres. The main Head has sparse deltas, the lip surface dense ones."""
     pos = read(g, part['attributes']['POSITION']).astype(float)
-    if len(part.get('targets', [])) != 2:
+    if len(part.get('targets', [])) != len(g.j['meshes'][0]['extras']['targetNames']):
         raise ValueError('missing mouth targets')
     for weight, target in zip(state, part['targets']):
         if weight:
