@@ -21,7 +21,7 @@ const make = (opts = {}) => {
 };
 test('a tap on 阿橘 downloads it (how far it is shows), keeps it and starts again; on Luna, back to her', async () => {
   const a = make(); a.w.enter();
-  assert.deepEqual(a.w.view.options.map(o => [o.text, o.lacks || null]), [['Luna', '現在的教練'], ['阿橘', null], ['阿中', null]]);
+  assert.deepEqual(a.w.view.options.map(o => [o.text, o.lacks || null]), [['Luna', '現在的教練'], ['阿橘', null], ['阿中', null], ['大肥魚', null]]);
   assert.equal(await a.w.chooseById('orange'), true);
   assert.deepEqual(a.did, [`coaches/orange.glb?v=h-${COACHES[1].sha}`, 'save 阿橘', 'reload']);
   assert.ok(a.lines.some(l => /下載阿橘… 3\.0 \/ 6\.2 MB/.test(l)), a.lines.join('|'));
@@ -29,6 +29,18 @@ test('a tap on 阿橘 downloads it (how far it is shows), keeps it and starts ag
   // A second tap while the page is starting again writes nothing (issue 926).
   assert.equal(await a.w.chooseById('orange'), false); assert.equal(await a.w.chooseById('luna'), false); assert.equal(a.did.length, 3);
   const b = make({ name: '阿橘' }); assert.equal(await b.w.chooseById('luna'), true); assert.deepEqual(b.did.slice(-2), ['remove', 'reload']);
+});
+test('issue 1126: 大肥魚 can be selected in the Cosplay 館 and is recognised on the next visit', async () => {
+  const a = make(); a.w.enter();
+  const index = a.w.view.options.findIndex(o => o.text === '大肥魚');
+  assert.equal(a.w.view.options[index].picture, coachFile('da-fei-yu.webp'));
+  assert.equal(await a.w.choose(index), true);
+  const coach = coachNow('大肥魚');
+  assert.equal(coach.id, 'da-fei-yu');
+  assert.deepEqual(a.did, [`coaches/da-fei-yu.glb?v=h-${coach.sha}`, 'save 大肥魚', 'reload']);
+  const b = make({ name: coach.name }); b.w.enter();
+  assert.equal(b.w.view.options[index].lacks, '現在的教練');
+  assert.equal(await b.w.chooseById('luna'), true);
 });
 test('one still being made, the coach already here, and no network: she stays, and the bar says why', async () => {
   const a = make({ coaches: [...COACHES, { id: 'next', name: '下一位', picture: 'next.webp', ready: false }] }); assert.equal(await a.w.chooseById('next'), false); assert.match(a.w.view.warning, /還在準備/);

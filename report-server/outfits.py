@@ -2,7 +2,7 @@
 dressed anew by an AI of their own, under an ID only they know (64 random bits); this makes the coach's GLB with those clothes
 (scripts/outfit-job.mjs), keeps it in the Google Drive folder yoga2 (Drive for desktop syncs it), and gives it to whoever knows the ID.
 
-    POST /api/outfit            body: the picture (JPEG, PNG or WebP, at most 6 MB); X-Outfit-Id: 16 hex digits; X-Outfit-Coach: luna | orange | man
+    POST /api/outfit            body: the picture (JPEG, PNG or WebP, at most 6 MB); X-Outfit-Id: 16 hex digits; X-Outfit-Coach: luna | orange | man | da-fei-yu
     GET  /api/outfit/<id>       {"state": "queued" | "working" | "done" | "failed", "why": …}
     GET  /api/outfit/<id>/coach.glb
 
@@ -13,7 +13,7 @@ is deleted too. Nothing of a picture goes to GitHub or to the Drive. Standard li
 import glob, json, os, re, shutil, subprocess, tempfile, threading, time
 
 ID_RE = re.compile(r'^[0-9a-f]{16}$')
-COACHES = ('luna', 'orange', 'man')
+COACHES = ('luna', 'orange', 'man', 'da-fei-yu')
 KINDS = ((b'\xff\xd8\xff', 'jpg'), (b'\x89PNG\r\n\x1a\n', 'png'), (b'RIFF', 'webp'))
 RULES = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'outfit-rules.json')
 
