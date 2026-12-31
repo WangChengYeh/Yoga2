@@ -1,4 +1,4 @@
-// Release test: the whole web app, end to end: once at the end when every issue is fixed, and before a 0.X.0 store release
+// Release test: the whole web app, end to end
 // (docs/RULES.md 「工作方式」 6 and 12; the person, 2026-12-12:
 // 「create a stable release test, add test to cover full」). The repo root served the way GitHub
 // Pages serves it (packs, public/shows, the stamped index.html), in a fresh headless Chrome sized
@@ -12,8 +12,8 @@
 //   by 回地圖 at the top (out of its door) or by 下一關 (through the map) → 回瑜伽館 walks into the
 //   hall → the levels' own self-test. All along: no exception, no failed request, one pack per
 //   place and no loose pool files, the page's version is the release's.
-// Only for 0.X.0 releases (the person: 「0.16.0 這種0.X.0 版本才需要stable release test」);
-// scripts/release.sh --bump runs it then. About 15 minutes.
+// Runs after a release, behind the work; a version sent to a store needs its result (docs/RULES.md 「工作方式」 6 and 12);
+// no release waits for it. About 15 minutes.
 //
 //   node scripts/release-test.mjs              phone (390 × 844, touch)
 //   node scripts/release-test.mjs --desktop    desktop window (full-size pictures, .bin packs)

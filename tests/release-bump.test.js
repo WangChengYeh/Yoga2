@@ -1,7 +1,7 @@
 // docs/RULES.md 「工作方式」 16: a version PR of its own (release.sh X.Y.Z --bump) that stopped at GitHub goes on with the same command.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chmodSync, existsSync, renameSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { repo } from './helpers/release-repo.js';
 
@@ -10,6 +10,10 @@ const failsOnce = (r, tool, first) => {
   const bin = join(r.work, '../bin'); if (existsSync(join(bin, tool))) renameSync(join(bin, tool), join(bin, `${tool}-real`));
   writeFileSync(join(bin, tool), `#!/bin/sh\nif [ "$1 $2" = "${first}" ] && [ ! -f "$FAKE_GH/once" ]; then touch "$FAKE_GH/once"; echo "network error" >&2; exit 1; fi\n[ -x "$0-real" ] && exec "$0-real" "$@"\nPATH=\${PATH#*:}; exec ${tool} "$@"\n`); chmodSync(join(bin, tool), 0o755);
 };
+
+test('issue 1749: no version, X.Y.0 neither, waits for the full test: it runs behind, after the release (docs/RULES.md 「工作方式」 5)', () => {
+  assert.doesNotMatch(readFileSync(new URL('../scripts/release.sh', import.meta.url), 'utf8').replace(/^\s*#.*$/gm, ''), /release-test\.mjs/);
+});
 
 for (const [what, tool, first] of [['the push', 'git', 'push -qu'], ['the pull request', 'gh', 'pr create']]) test(`issue 1891: ${what} of a version PR did not reach GitHub: back on main, and the same command again makes it`, () => {
   const r = repo({ at: '9.9.8', change: true }); failsOnce(r, tool, first);
