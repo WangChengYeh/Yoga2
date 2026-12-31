@@ -62,7 +62,7 @@ npm run build     # 做出 dist/
 ```sh
 android/package.sh                                   # 用除錯金鑰簽名：可以直接安裝，Google Play 不收
 android/package.sh --keystore path/to/yoga2-upload.jks   # 用上傳金鑰簽名，給 Google Play
-android/package.sh --dev                             # 開發版「Yoga2 Dev」（App ID 多 .dev）：跟正式版並存，不用金鑰
+android/package.sh --dev                             # 開發版「Yoga2 Dev」（App ID 多 .dev）：跟正式版並存，不用金鑰；也經過 R8，和正式版一樣（`android/app/proguard-rules.pro`）
 android/test.sh                                      # 安裝這一版的開發版 APK（沒有就停，不拿舊版來測，#2429），跑自我測試（#2084：正式版不收測試用的啟動參數，手機測試都用開發版）
 ```
 
