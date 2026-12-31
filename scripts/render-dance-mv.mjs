@@ -7,7 +7,7 @@
 //     --config docs/examples/neon-heartbeat/choreo.json \
 //     --out test-results/mv/neon-heartbeat-1080p.mp4
 //
-// Optional flags: --width 1080 --height 1920 --fps 30 --crf 16 --root dist
+// Optional flags: --width 1080 --height 1920 --fps 30 --crf 16 --root dist --model path/to/Luna-J3b.glb --closeup
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { spawn, spawnSync } from 'node:child_process';
@@ -18,19 +18,42 @@ import { closeWithTool } from './close-with-tool.mjs';
 import { drawWith, findChrome, freePort } from './chrome.mjs';
 
 function parseArgs(argv) {
-  const out = { width: 1080, height: 1920, fps: 30, crf: 16, root: 'dist', audio: '', config: '', out: '' };
+  const out = { width: 1080, height: 1920, fps: 30, crf: 16, root: 'dist', audio: '', config: '', out: '', model: '', closeup: false };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i], v = argv[i + 1];
     if (k === '--audio' && v) { out.audio = v; i++; }
     else if (k === '--config' && v) { out.config = v; i++; }
     else if (k === '--out' && v) { out.out = v; i++; }
     else if (k === '--root' && v) { out.root = v; i++; }
+    else if (k === '--model' && v) { out.model = v; i++; }
+    else if (k === '--closeup') { out.closeup = true; }
     else if (k === '--width' && v) { out.width = Number(v); i++; }
     else if (k === '--height' && v) { out.height = Number(v); i++; }
     else if (k === '--fps' && v) { out.fps = Number(v); i++; }
     else if (k === '--crf' && v) { out.crf = Number(v); i++; }
   }
   return out;
+}
+
+/** Extracts a normalized 0..1 per-frame vocal-band (300-3400 Hz) RMS energy envelope from the song audio. */
+function extractVocalEnergy(audioPath, fps, frames) {
+  const sr = 8000;
+  const r = spawnSync('ffmpeg', ['-v', 'error', '-i', audioPath, '-vn', '-af', 'highpass=f=300,lowpass=f=3400', '-ac', '1', '-ar', String(sr), '-f', 'f32le', '-'], { maxBuffer: 64 * 1024 * 1024 });
+  if (r.status !== 0 || !r.stdout?.length) return new Array(frames).fill(1);
+  const samples = new Float32Array(r.stdout.buffer, r.stdout.byteOffset, Math.floor(r.stdout.byteLength / 4));
+  const raw = new Array(frames).fill(0);
+  const win = Math.max(1, Math.round(sr / fps));
+  for (let i = 0; i < frames; i++) {
+    const start = Math.floor((i * sr) / fps), end = Math.min(samples.length, start + win);
+    let sum = 0;
+    for (let j = start; j < end; j++) sum += samples[j] * samples[j];
+    raw[i] = end > start ? Math.sqrt(sum / (end - start)) : 0;
+  }
+  const sorted = [...raw].sort((a, b) => a - b);
+  const p92 = Math.max(1e-4, sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.92))] || 1);
+  const norm = raw.map(v => Math.min(1, Math.max(0, v / p92)));
+  // Smooth with 3-frame moving average to avoid single-frame flutter while keeping crisp vocal attacks.
+  return norm.map((v, i) => +(((norm[Math.max(0, i - 1)] * 0.25) + v * 0.5 + (norm[Math.min(frames - 1, i + 1)] * 0.25)).toFixed(3)));
 }
 
 function probeDuration(audioPath) {
@@ -49,10 +72,13 @@ assert.ok(args.out, 'Pass --out <path/to/output.mp4>');
 const ROOT = resolve(args.root);
 const AUDIO = resolve(args.audio);
 const OUT_MP4 = resolve(args.out);
+const CUSTOM_MODEL = args.model ? resolve(args.model) : '';
+const CLOSEUP = Boolean(args.closeup);
 const CONFIG = JSON.parse(await readFile(resolve(args.config), 'utf8'));
 const W = args.width, H = args.height, FPS = args.fps, CRF = args.crf;
 const DURATION = Number(CONFIG.duration) || probeDuration(AUDIO);
 const FRAMES = Math.ceil(DURATION * FPS);
+const ENERGY = extractVocalEnergy(AUDIO, FPS, FRAMES);
 
 const chrome = findChrome();
 assert.ok(chrome, 'Set CHROMIUM_BIN to an installed Chromium/Chrome executable.');
@@ -66,11 +92,13 @@ import * as THREE from 'three';
 import { createPracticeScene, loadCoachModel } from './devices/display/scene.js${V}';
 import { prepareStandingCoach } from './coach/lesson/rig.js${V}';
 import { danceAt } from './coach/roam/dance/choreo.js${V}';
+import { createSingingMouth } from './coach/watch/sing-mouth.js${V}';
 import { TEMPOS } from './devices/sound-out/dance-time.js${V}';
 import nightclubVenue from './venues/nightclub.js${V}';
 
-const W = ${W}, H = ${H}, FPS = ${FPS}, FRAMES = ${FRAMES}, DURATION = ${DURATION};
+const W = ${W}, H = ${H}, FPS = ${FPS}, FRAMES = ${FRAMES}, DURATION = ${DURATION}, CLOSEUP = ${CLOSEUP};
 const CONFIG = ${JSON.stringify(CONFIG)};
+const ENERGY = ${JSON.stringify(ENERGY)};
 const BPM = CONFIG.bpm || 124, BEAT_SEC = 60 / BPM, PHASE = CONFIG.phase || 0;
 const LYRICS = CONFIG.lyrics || [];
 const SECTIONS = CONFIG.sections || [{ start: 0, end: DURATION + 1, style: 'diva', beatOff: 0, colorIdx: 0, tag: 'LIVE', camMode: 'orbit' }];
@@ -99,9 +127,13 @@ scene.add(venue.group);
 scene.background = new THREE.Color(venue.sky ?? 0x120a28);
 if (venue.fog) scene.fog = new THREE.Fog(venue.sky ?? 0x120a28, venue.fog[0], venue.fog[1]);
 
-const model = await loadCoachModel('./models/luna-v2.glb');
+const model = await loadCoachModel('${CUSTOM_MODEL ? './__custom-model.glb' : './models/luna-v2.glb'}');
 coachStage.add(model);
 const pose = prepareStandingCoach(model);
+const singMouth = createSingingMouth(model);
+let headBone = null;
+model.traverse(o => { if (o.isBone && /(^|[:_])Head$/i.test(o.name)) headBone = o; });
+const headPos = new THREE.Vector3();
 
 const HALO_COLORS = [0xff3ba7, 0xff85c0, 0xb85cff, 0x1ce8ff, 0xffcf5c, 0xff6b6b];
 const ringMat = new THREE.MeshStandardMaterial({ color: 0xff3ba7, emissive: 0xff3ba7, emissiveIntensity: 1.45, roughness: 0.2 });
@@ -281,8 +313,15 @@ function updateCamera(t, songBeat, sec, first) {
   else if (sec.camMode === 'tightArms') { dist = 3.95; y = 1.36; angle = Math.sin(t * 0.5) * 0.22; }
   else if (sec.camMode === 'jumpWide') { dist = 4.95 - beatPulse * 0.22; y = 1.42; angle = Math.sin(t * 0.9) * 0.3; }
   else if (sec.camMode === 'finale') { dist = 4.25; y = 1.35; angle = 0; }
-  targetPos.set(Math.sin(angle) * dist, y, Math.cos(angle) * dist);
-  targetLook.set(0, lookY, 0);
+  if (CLOSEUP) {
+    if (headBone) headBone.getWorldPosition(headPos); else headPos.set(0, 1.48, 0);
+    dist = 1.55; fov = 34; angle = Math.sin(t * 0.35) * 0.14;
+    targetPos.set(headPos.x + Math.sin(angle) * dist, headPos.y + 0.02, headPos.z + Math.cos(angle) * dist);
+    targetLook.set(headPos.x, headPos.y - 0.03, headPos.z);
+  } else {
+    targetPos.set(Math.sin(angle) * dist, y, Math.cos(angle) * dist);
+    targetLook.set(0, lookY, 0);
+  }
   if (first) { camPos.copy(targetPos); camLook.copy(targetLook); }
   else { camPos.lerp(targetPos, 0.16); camLook.lerp(targetLook, 0.18); }
   camera.fov += (fov - camera.fov) * 0.2;
@@ -302,6 +341,9 @@ for (let i = 0; i < FRAMES; i++) {
   coachStage.rotation.set(0, d.yaw || 0, 0);
   scene.updateMatrixWorld(true);
   pose(0, 'reach', { armAngle: 0.14, lean: 0, depth: 0, dance: d });
+  const activeLyric = LYRICS.find(([a, b]) => t >= a && t < b) || null;
+  const smileBeat = 0.34 + 0.12 * Math.pow(Math.max(0, Math.cos(Math.PI * (songBeat % 1))), 2);
+  singMouth.update({ t, speaking: Boolean(activeLyric), text: activeLyric?.[2] || '', lineStart: activeLyric?.[0] || 0, lineEnd: activeLyric?.[1] || 0, energy: ENERGY[i] ?? 1, smile: smileBeat });
   scene.updateMatrixWorld(true);
 
   venue.update?.({ t, idle: false, mood: 'joy', part: (t % 25) / 25 });
@@ -330,6 +372,11 @@ const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/ja
 const server = createServer(async (req, res) => {
   const urlPath = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   if (urlPath === '/__mv.html') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); return res.end(PAGE); }
+  if (CUSTOM_MODEL && urlPath === '/__custom-model.glb') {
+    const data = await readFile(CUSTOM_MODEL);
+    res.writeHead(200, { 'content-type': 'model/gltf-binary' });
+    return res.end(data);
+  }
   if (req.method === 'POST' && urlPath.startsWith('/frame/')) {
     const idx = urlPath.slice('/frame/'.length);
     const chunks = [];
