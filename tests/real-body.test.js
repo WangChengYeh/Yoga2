@@ -7,14 +7,22 @@ import { cells, comparable, judge, PARTS, realBody, SOURCES, WAITING } from './h
 
 const LUNA = 'public/models/luna-v2.glb';
 
-test('issue 2941: a leg made a quarter thicker fails, the leg as it is since #2945, as thick as a real one, passes', async () => {
+test('issue 2941: a leg enlarged beyond the measured limits fails, the leg as it is since #2945, as thick as a real one, passes', async () => {
   const legs = async (scale) => {
     const model = await loadCharacter(LUNA); let body; model.traverse((o) => { if (o.isSkinnedMesh && o.material.name === 'Body') body = o; });
     // about the middle of each leg, from the ankle up to the thigh (the mesh's own points are in metres, y up)
     const p = body.geometry.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > .2 && p.getY(i) < .5) { const c = p.getX(i) > 0 ? .1 : -.1; p.setX(i, c + (p.getX(i) - c) * scale); p.setZ(i, -.04 + (p.getZ(i) + .04) * scale); }
     return Object.fromEntries(realBody(model, null, null, { standing: false, waiting: { 'calf-girth': { right: 387, left: 387, fix: 'a test' } } }).map((r) => [r.id, r]));
   };
-  const thick = await legs(1.25), real = await legs(1); // #2945 made her calves real (335 mm round): a tenth thicker is still in range, a quarter is not
+  const real = await legs(1);
+  // Derive the negative control from each model's actual size. A 25%
+  // enlargement of a 300 mm calf is still inside the 380 mm limit.
+  const scale = Math.max(...['calf-girth', 'knee-girth'].map(id => {
+    const { hi, right, left } = real[id];
+    return (hi + 15) / Math.min(left,right);
+  }));
+  const thick = await legs(scale);
+  for (const id of ['calf-girth','knee-girth']) assert.ok(Math.min(thick[id].left, thick[id].right) > real[id].hi);
   assert.equal(thick['calf-girth'].state, 'FAIL'); assert.equal(thick['knee-girth'].state, 'FAIL'); assert.equal(thick.elbow.state, 'ok');
   assert.equal(real['calf-girth'].state, 'ok'); assert.equal(real['calf-depth'].state, 'ok'); assert.equal(real['knee-depth'].state, 'ok');
 });

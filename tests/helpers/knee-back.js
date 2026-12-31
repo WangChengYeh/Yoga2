@@ -1,3 +1,4 @@
+import { foldedContact } from './knee-contact.js';
 import * as THREE from 'three';
 import { position } from './character.js';
 // Behind a bent knee (#1822, the person: on hands and knees the calf looked sunk into the thigh, a V behind the knee). The
@@ -22,9 +23,21 @@ function reach(pts, ids, K, bone, back) {
 export function kneeBackRest(model, side) {
   const f = frame(model, side), pts = points(model), shin = [], thigh = [];
   pts.forEach((p, i) => { const r = p.clone().sub(f.K); for (const [bone, list] of [[f.down, shin], [f.up, thigh]]) { const a = r.dot(bone); if (a > .01 && a < .12 && r.clone().addScaledVector(bone, -a).length() < .09) list.push(i); } });
-  return { shin, thigh, shinAt: reach(pts, shin, f.K, f.down, f.shinBack), thighAt: reach(pts, thigh, f.K, f.up, f.thighBack) };
+  const patch = (list,bone) => new Set(list.filter(i => pts[i].clone().sub(f.K).dot(bone) > .04));
+  return { shinPatch: patch(shin,f.down), thighPatch: patch(thigh,f.up), shin, thigh, shinAt: reach(pts, shin, f.K, f.down, f.shinBack), thighAt: reach(pts, thigh, f.K, f.up, f.thighBack) };
 }
 export function kneeBack(model, side, rest) {
   const f = frame(model, side), pts = points(model);
+  // At deep flexion each surface reaches the bisector before it can
+  // recover its standing thickness. Keep the original 80% requirement
+  // against the available space, and verify actual opposing surfaces.
+  const angle = f.up.angleTo(f.down);
+  if (angle < 40 * Math.PI / 180) {
+    const space = AT * Math.tan(angle / 2);
+    const { gap, crossings } = foldedContact(model,pts,f.K,rest);
+    if (crossings || !(gap <= .003) || space <= 0) throw Error(side + ' folded knee: gap ' + gap * 1000 + ' mm, crossings ' + crossings);
+    return Math.min(reach(pts,rest.shin,f.K,f.down,f.shinBack) / Math.min(space,rest.shinAt),
+      reach(pts,rest.thigh,f.K,f.up,f.thighBack) / Math.min(space,rest.thighAt));
+  }
   return Math.min(reach(pts, rest.shin, f.K, f.down, f.shinBack) / rest.shinAt, reach(pts, rest.thigh, f.K, f.up, f.thighBack) / rest.thighAt);
 }
