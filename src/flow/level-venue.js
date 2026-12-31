@@ -10,7 +10,7 @@ const untilOnline = ms => new Promise(done => { const w = globalThis.window, go 
  * prefetch: the level's files (level-prefetch.js). mark(name): a step reached, for the door's timing.
  * take(level, { warm, room }) → Promise<{ venue, show }>; room: a promise, the graphics card has room for it (what it does not need beside it is let go); entering: the job at the door now (which code has arrived).
  */
-export function createVenueLoader({ people, pause = untilOnline, scene, camera, renderer = null, picture = null, quality = () => 'normal', prefetch, mark = () => {}, code = { load: (name, fn) => fn() } /* devices/code: why a load failed */ }) {
+export function createVenueLoader({ people, pause = untilOnline, scene, camera, renderer = null, picture = null, quality = () => 'normal', prefetch, unseen = () => null /* what of the scene is not seen in this venue */, mark = () => {}, code = { load: (name, fn) => fn() } /* devices/code: why a load failed */ }) {
   let prepared = null, entering = null;
   function prepare(here) {
     // The walk's download goes on (the same list is not started twice); the venue is built only
@@ -45,34 +45,22 @@ export function createVenueLoader({ people, pause = untilOnline, scene, camera, 
   // the coach under its lights took Safari past its limit and the 3D was dropped. The links start
   // here and run in the background (KHR_parallel_shader_compile); the venue leaves the scene while
   // they finish, and the one-pixel draw below comes after.
+  // Only what is seen in the level: the town round her is not (unseen), and with the venue's lights it had some 25 shaders of its own made for nothing.
   async function warm(venue) {
     if (!renderer?.compile) return;
-    const before = { fog: scene.fog, environment: scene.environment };
-    const stage = () => { scene.add(venue.group); if (venue.fog) scene.fog = venue.fog; if (venue.environment?.texture) scene.environment = venue.environment.texture; };
-    const unstage = () => { scene.remove(venue.group); scene.fog = before.fog; scene.environment = before.environment; };
-    if (renderer.properties) {
-      let materials = null;
-      try { stage(); materials = picture.compile(scene, camera); } catch {} finally { unstage(); }
-      await linked(materials);
-    }
-    try {
-      stage();
+    const before = { fog: scene.fog, environment: scene.environment }, aside = unseen(venue);
+    const staged = f => {
+      const was = aside?.visible; scene.add(venue.group); if (aside) aside.visible = false; if (venue.fog) scene.fog = venue.fog; if (venue.environment?.texture) scene.environment = venue.environment.texture;
+      try { return f(); } catch { return null; } finally { scene.remove(venue.group); if (aside) aside.visible = was; scene.fog = before.fog; scene.environment = before.environment; }
+    };
+    if (renderer.properties) await picture.makeShaders([venue.group, ...scene.children.filter(o => o.visible && o !== aside)], camera, scene, { around: staged });
+    staged(() => {
       if (!renderer.properties) picture.compile(scene, camera);
       // One real draw into a single pixel of the screen (the next frame covers it): shadow maps,
       // reflections and the environment's conversion are only made on a draw. Same target as the
       // real frames, so the same shaders (a hidden render target would need a second set).
       picture.drawOnePixel(scene, camera);
       picture.prepare(venue.group, camera, scene); // its pictures on the GPU (the same way as the town, issue 1255)
-    } catch {} finally { unstage(); }
-  }
-  function linked(materials, limit = 60000) {
-    const waiting = new Set(materials || []), started = performance.now();
-    return new Promise(done => {
-      const check = () => {
-        for (const m of waiting) { let ready = true; try { ready = renderer.properties.get(m)?.currentProgram?.isReady?.() ?? true; } catch {} if (ready) waiting.delete(m); }
-        if (!waiting.size || performance.now() - started > limit) done(); else setTimeout(check, 30);
-      };
-      check();
     });
   }
   /**

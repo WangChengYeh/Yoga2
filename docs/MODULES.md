@@ -147,7 +147,7 @@ App 用中文寫。選 English 時，字在**離開 App 的地方**才換成英�
 | `copyText(text)`（`copy-text.js`）：放到剪貼簿，成功回 true | 唯一碰剪貼簿的地方（issue 1083）：先用瀏覽器的剪貼簿，不准時用隱藏的文字框。複製不了時由呼叫的人顯示文字讓人長按。 |
 | 通知：`onResize`、`onHidden` | |
 
-**在哪裡：** `src/devices/display/`：`scene.js`（建立 renderer、鏡頭、燈光、教練模型）、`picture.js`（`createPicture()`：畫一格、畫面大小和解析度、局部視窗、離屏畫一張圖、`canvas`）、`dom.js`（`el` / `one` / `all`：查找畫面元素唯一的入口）、`lighting.js`、`stage.js`、`coach-look.js`、`practice-layout.js`、`fullscreen.js`、`fullscreen-tools.js`、`keyboard-room.js`、`loading-screen.js`、`front.js`（在前面還是在背景）、`camera-preview-layout.js`。別處不能再直接向 `document` 查元素、不能直接叫 renderer 畫圖或改大小、不能自己建立 renderer 和 OrbitControls（`tests/layers.test.js`）。
+**在哪裡：** `src/devices/display/`：`scene.js`（建立 renderer、鏡頭、燈光、教練模型）、`picture.js`（`createPicture()`：畫一格、畫面大小和解析度、局部視窗、離屏畫一張圖、`canvas`；3D 被收走時不畫，回來先重做著色程式）、`shaders.js`（把看得到的東西的著色程式在背景分批做好，一次 6 種）、`dom.js`（`el` / `one` / `all`：查找畫面元素唯一的入口）、`lighting.js`、`stage.js`、`coach-look.js`、`practice-layout.js`、`fullscreen.js`、`fullscreen-tools.js`、`keyboard-room.js`、`loading-screen.js`、`front.js`（在前面還是在背景）、`camera-preview-layout.js`。別處不能再直接向 `document` 查元素、不能直接叫 renderer 畫圖或改大小、不能自己建立 renderer 和 OrbitControls（`tests/layers.test.js`）。
 
 例外：`update.js`（更新程式必須在其他東西都載入失敗時還能動，所以不依賴任何模組；它的入口 `update-entry.js` 只多問「在哪個 App」，那個檔自己也不依賴別的）。App 裡版號按鈕只顯示版號，不檢查更新：App 由商店更新。
 

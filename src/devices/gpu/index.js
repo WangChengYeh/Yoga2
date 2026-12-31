@@ -18,7 +18,7 @@ export { TEXTURE_LIMITS, textureLimit, texturesMax, fittedSize, textureBytes, fi
  * front (`front`: devices/display/front.js). In the background nothing is counted: a browser gives the 3D back only to a page that
  * is seen, and the app came back to 「3D 畫面已暫停」 for good. Returns the removal of the listeners.
  */
-export function onContext(canvas, { lost = () => {}, restored = () => {}, gaveUp = () => {}, front = null, waitMs = 10000, setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = id => clearTimeout(id) } = {}) {
+export function onContext(canvas, { lost = () => {}, restored = () => {}, gaveUp = () => {}, front = null, waitMs = 45000 /* a hot iPhone gave it back after 37 s (report 2999); at 10 s it was given up, and what came back was not used */, setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = id => clearTimeout(id) } = {}) {
   let away = false, timer = null; // away: the 3D is with the system
   const rest = () => { clearTimer(timer); timer = null; }, count = () => { rest(); if (away && !front?.away) timer = setTimer(() => { away = false; gaveUp(); }, waitMs); };
   const unwatch = front?.on({ away: rest, back: count });

@@ -13,7 +13,7 @@ test('issue 834: a frame that is gone from the screen is owed until it is drawn'
 test('issue 834: everything paused, the frame loop still draws an owed frame, and no other', async () => {
   const { readFile } = await import('node:fs/promises'), app = await readFile('src/app.js', 'utf8');
   assert.match(app, /if \(pause\.reasons\.includes\('menu'\)\) \{ lastPlay = 0; whoMoves\(\);[^\n]*if \(picture\.owes \|\| camera\.matrixWorld\.elements\.some\([^\n]*picture\.draw\(scene, camera\); \} return; \}/ /* and a frame where the person moved the camera (「暫停也可以動鏡頭」) */);
-  assert.match(app, /restored: \(\) => \{[\s\S]{0,400}picture\.wiped\(2\)/);
+  assert.match(app, /restored: \(\) => \{[\s\S]{0,900}picture\.wiped\(2\)/);
 });
 test('the full test, 2026-12-20 (「Cannot read properties of undefined (reading \'isReady\')」): a material thrown away while its shader is made does not stop the wait, nor throw', async () => {
   const gone = {}, slow = {}, programs = new Map([[slow, { n: 0, isReady() { return ++this.n > 2; } }]]);

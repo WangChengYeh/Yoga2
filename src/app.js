@@ -287,12 +287,14 @@ async function init() {
     // iPhone takes the 3D's memory back for a moment while the AI runs (issue 372: three losses in 45 s, each
     // one stopped the AI and asked for a reload). The browser usually gives it back: wait for that with
     // the AI still on; only a 3D that stays lost asks for a reload.
+    picture.gone();pause.hold('3d'); // whatever she is doing stands still till she can be seen again (a show began, and ran on, behind the card: report 2999)
     loadingScreen.away('3D 畫面正在恢復','手機暫時收回顯示記憶體，馬上恢復。');
     },
     restored: () => {
     runtimeLog.record('webgl-context-restored');if(lostAt!=null){failureLog.add('webgl','CONTEXT_LOST',{backAfterSeconds:Math.round((Date.now()-lostAt)/100)/10});lostAt=null;}
     runtimeLog.record('webgl-drawn',{count:drawn.restore()}); // the street, the signs: before the next frame uploads them (issue 796)
-    loadingScreen.back();resize(true);picture.wiped(2);
+    // Its shaders in the background first, the card still there; then it is seen and all goes on.
+    void picture.again(scene,camera).then(here=>{if(!here)return;runtimeLog.record('webgl-again');pause.release('3d');loadingScreen.back();resize(true);picture.wiped(2);});
     // Her pictures again (issue 533: on the iPhone she came back black).
     if(coachModel)refreshCoachTextures(coachModel,coachSource,{textureLimit:coachTextureLimit()}).then(count=>{runtimeLog.record('webgl-coach-textures',{count});picture.wiped();return outfit?.refreshed();}).catch(error=>{runtimeLog.record('webgl-coach-textures',{error:String(error?.message||error)});failureLog.record('webgl','COACH_TEXTURES',{stage:scenePhase,error});});
     },
@@ -449,7 +451,7 @@ function animate(now) {
   // moment it stands, with the person's turn and zoom, only when they changed, and a frame is drawn only when the camera moved.
   { const was = voicePanel?.mouth?.amount ?? 0; voicePanel?.update(now); if ((voicePanel?.mouth?.amount ?? 0) !== was) picture.wiped(); } // her mouth goes with her voice, paused or not, the menu open or not; a held picture owes the frame it moved in (issue 1347)
   awake.set(screenAwake({ playing: state.playing, show: levels?.drivesCoach(), held: pause.reasons, ai: remoteActs() })); // the screen stays on while something plays (flow/stage-rules.js), asked with the menu open too
-  if (now < shownUntil && !levels?.drivesCoach()) { /* the frame as always, beside the open menu too */ } else if (pause.reasons.includes('menu')) { lastPlay = 0; whoMoves(); const was = camera.matrixWorld.clone(), adj = JSON.stringify(stageCamera.person.value); pausedAdjust ??= adj; /* as it was when the menu opened */ if (levels?.drivesCoach() && (adj !== pausedAdjust || picture.owes)) levels.frame(); pausedAdjust = adj; if (!kittenLook?.on) stageCamera.update(); camera.updateMatrixWorld(); if (picture.owes || camera.matrixWorld.elements.some((v, i) => Math.abs(v - was.elements[i]) > 1e-6)) { framesDrawn++; drawn.look(scene); picture.draw(scene, camera); } return; }
+  if (now < shownUntil && !levels?.drivesCoach()) { /* the frame as always, beside the open menu too */ } else if (pause.reasons.includes('menu')) { lastPlay = 0; whoMoves(); const was = camera.matrixWorld.clone(), adj = JSON.stringify(stageCamera.person.value); pausedAdjust ??= adj; /* as it was when the menu opened */ if (levels?.drivesCoach() && (adj !== pausedAdjust || picture.owes)) levels.frame(); pausedAdjust = adj; if (!kittenLook?.on) stageCamera.update(); camera.updateMatrixWorld(); if (picture.owes || camera.matrixWorld.elements.some((v, i) => Math.abs(v - was.elements[i]) > 1e-6)) { framesDrawn++; if(!picture.away)drawn.look(scene); picture.draw(scene, camera); } return; }
   pausedAdjust = null; // the menu is shut: the next time it opens starts from what is there then (one frame was drawn at the opening, release test 618)
   const cpuStarted=performance.now();
   if (levels?.drivesCoach()) {
@@ -489,7 +491,7 @@ function animate(now) {
   if(!framedLesson&&!levels?.drivesCoach())levels?.clearPicture(); // a level's end: between its own bars from its very first frame, not the second (for one she stood 1.4 times as large, on every screen)
   taskLog.record('framing.cpu',fitStarted,performance.now());
   const submitAt=performance.now();
-  framesDrawn++;drawn.look(scene);try{picture.draw(scene,camera);carCameras?.draw();}finally{const ended=performance.now();taskLog.record('render.cpu',cpuStarted,sceneStart);taskLog.record('render.submit',submitAt,ended);adaptive.recordCPU(ended-cpuStarted);}
+  framesDrawn++;if(!picture.away)drawn.look(scene);try{picture.draw(scene,camera);carCameras?.draw();}finally{const ended=performance.now();taskLog.record('render.cpu',cpuStarted,sceneStart);taskLog.record('render.submit',submitAt,ended);adaptive.recordCPU(ended-cpuStarted);}
   renderCompletion?.capture(submitAt,performance.now());taskLog.point('render.frame');
 }
 frontOf(document, window).on({ // in front or in the background (devices/display/front.js)

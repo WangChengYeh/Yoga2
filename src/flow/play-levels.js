@@ -142,7 +142,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
     return true;
   }
   // The venue and show of a level, loaded and built ahead while she walks to its door (level-venue.js).
-  const loader = createVenueLoader({ people: THREE => wardrobe.people(THREE), scene, camera, renderer, picture, quality, prefetch, mark: name => mark(name), ...(code ? { code } : {}) });
+  const loader = createVenueLoader({ people: THREE => wardrobe.people(THREE), scene, camera, renderer, picture, quality, prefetch, unseen: venue => (venue.overTown == null ? playMode.world : null), mark: name => mark(name), ...(code ? { code } : {}) });
   // At the door, open, and the files are still coming.
   let waiting = false, slow = 0;   // slow: how many times the files did not come
   const nearDoor = () => { /* the door she stands at, or null */ const me = playMode.state; return [...town.gates, ...(town.door ? [town.door] : [])].find(p => Math.hypot(me.x - standAt(p).x, me.z - standAt(p).z) < TOWN.reach) || null; };
