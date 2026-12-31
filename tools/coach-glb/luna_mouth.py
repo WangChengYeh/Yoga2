@@ -9,11 +9,13 @@ STATES = (IDLE, (0., .8), (.2, .75), (.4, .7), (.6, .65), (.8, .6))
 
 BASE = ['mouthOpen', 'mouthClosed']
 SINGING = ['viseme_ee', 'viseme_oh', 'viseme_ou', 'mouthSmile', 'mouthNarrow']
+# Both rigs put mouthOpen and mouthClosed first. Reject unknown or reordered channels.
+MOUTH_LAYOUTS = (BASE, BASE + SINGING)
 
 
 def parts(g):
     mesh = g.j['meshes'][0]
-    if mesh.get('extras', {}).get('targetNames') not in (BASE, BASE + SINGING):
+    if mesh.get('extras', {}).get('targetNames') not in MOUTH_LAYOUTS:
         raise ValueError('expected mouthOpen and mouthClosed')
     for part in mesh['primitives']:
         yield g.j['materials'][part['material']]['name'], part
