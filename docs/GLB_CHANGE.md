@@ -69,9 +69,9 @@ node scripts/coach/reference.mjs      # Cosplay 館「存參考圖」的那張�
 
 **Luna 照 [GLB_TESTS.md](GLB_TESTS.md) 跑一個指令就好**：`node scripts/luna-check.mjs`。它會跑下面第 1 到 4 項、第 7、8、10、11 項，出第 5、6 項的圖，再加嘴唇、牙齒、站姿和改前改後的比對，標準都寫在那一頁。
 
-**ChatGPT 自行驗證並直接合併，無須 Claude 複核**（ChengYeh 2026-12-31：「Checker 你寫，ChatGPT 跑過就merge」）：即使只換貼圖也要跑完整模型檢查。模型、紀錄、檢查和看圖都由 ChatGPT 做，全部過了就按自動合併，Claude 不再重跑。環境跑不了的那一項，由 Agent 3 補跑。GitHub 的必要檢查照樣要過。第 8 項沒過、但比線上好的，照下面「比線上好就合併」。
+**所有內建教練的 GLB 都由 ChatGPT 自行驗證並直接合併，無須 Claude 或人工審查**（ChengYeh 2026-12-31：「Checker 你寫，ChatGPT 跑過就merge」）：即使只換貼圖也要跑完整模型檢查。模型、紀錄、檢查和看圖都由 ChatGPT 做，全部過了就按自動合併，Claude 不再重跑。環境跑不了的那一項，由 Agent 3 補跑。GitHub 的必要檢查照樣要過。第 8 項沒過、但比線上好的，照下面「比線上好就合併」。
 
-下表說明每一項在查什麼。阿中和阿橘沒有這支程式，照表一項一項跑。
+下表說明每一項在查什麼。大肥魚、阿中、阿橘等其他教練照表逐項跑適用的檢查，並完成 issue 指定的驗收。使用該教練的 GLB、參考圖和量測程式，列明 Luna 專用項目及不適用原因。
 
 | # | 指令 | 查什麼 | 過的條件 |
 |---|---|---|---|
@@ -181,7 +181,7 @@ node scripts/coach/stand.mjs before.glb public/models/luna-v2.glb stand      # �
 - 提交後、開 PR 前再跑 `git fetch origin main`，用 `git merge-base --is-ancestor origin/main HEAD` 確認含最新的 main。若落後就更新分支，確認來源模型指紋，依新版重做受影響的輸出和檢查。從本次新分支另開 PR 到 `main`，不要沿用舊 PR；舊的還開著就關掉，同一題只留一個。
 - 把 `public/models/luna-v2.glb`、`public/models/luna-source.json`、`index.html`、`public/coaches/luna.webp` 四個檔案直接放在**同一個 PR**，不可用 `.patch` 代替或另送。一起提交有變化的構圖資料、重建程式、相關文件和測試。
 - PR 內附上 `confirm.jpg` 六張照片和下列紀錄。
-- PR 內容照這個寫：
+- 以下範本以 Luna 為例，其他教練填寫各自的檔案和驗收數據。模型 PR 通過後依 [GLB Release Flow](GLB_RELEASE_FLOW.md) 直接合併。
 
 ```
 新檔 SHA-256：… （跑兩次相同）
