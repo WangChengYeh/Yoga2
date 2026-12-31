@@ -174,14 +174,14 @@ WINEPREFIX=$PWD/prefix WINEDEBUG=-all PATH="$W:$PATH" wine <Yoga2 資料夾>/Yog
 
 發布流程見 [APPS.md](APPS.md) 的 Release 一節。
 
-1. 平常由 Agent 1 用 `scripts/merge-release.sh` 把版號放在最後一個 PR 上一次合併；沒有改動可帶時，`scripts/release.sh X.Y.Z --bump` 開一個改版本號的 PR（做法只寫在 [RULES.md](RULES.md)「工作方式」第 4 條）。X.Y.0（新的小版本，例如 0.16.0）會先跑**穩定版發布測試**（見下面），沒過就不開 PR；X.Y.Z（Z > 0）不跑（人，2026-12-12：「0.16.0 這種0.X.0 版本才需要stable release test」）。這是「完整測試放最後」唯一的例外（[RULES.md](RULES.md)「工作方式」第 12 條）。
+1. 平常由 Agent 1 用 `scripts/merge-release.sh` 把版號放在最後一個 PR 上一次合併；沒有改動可帶時，`scripts/release.sh X.Y.Z --bump` 開一個改版本號的 PR（做法只寫在 [RULES.md](RULES.md)「工作方式」第 4 條）。哪個版號都不等完整測試，它在發版之後跑（[RULES.md](RULES.md)「工作方式」第 5、6 條）。
 2. CI 過由 Agent 1（Avatar agent）合併（[RULES.md](RULES.md)「工作方式」）。`scripts/merge-release.sh` 只在剛推上去的那個 commit 的 `build` 檢查成功時才合併；還沒有檢查、還在跑、連不到 GitHub 會再問，最多 20 分鐘；失敗、取消、逾時都印 `REL_FAIL checks`，不合併。
 3. 在 main 上跑：
    ```sh
    scripts/release.sh X.Y.Z --publish [--android-files DIR] [--team TEAMID]
    ```
 
-平常只發網頁版：加 `--web`（人，2026-12-13：「feature 先過 web 版，最多一天一次 app 版跟上就可」），只更新網頁和 Release，不建 App。App 每天最多跟上一次：在最新的網頁版上再跑一次 `scripts/release.sh X.Y.Z --publish`，Release 已經存在就只補上 App 檔案。
+平常只發網頁版：加 `--web`，只更新網頁和 Release，不建 App。App 版（什麼時候做見 [RULES.md](RULES.md)「工作方式」第 5 條）：在最新的網頁版上再跑一次 `scripts/release.sh X.Y.Z --publish`，Release 已經存在就只補上 App 檔案。
 
 App 一定要用那個 Release 自己的 commit 建。`main` 上已經有更新的 commit 時（版號常常還一樣），程式會停下來，說兩個做法：
 
@@ -263,11 +263,13 @@ node scripts/random-person.mjs --size 880x412         # 手機橫放；平板 82
   `node scripts/random-person.mjs --issue test-results/random/<seed> --step N --title "…" --say "…"`（標題是「[隨機測試]」，附照片和走法）。修的時候照一般 issue：補單元測試，修好關閉。
 - 和真的手機不同：用的是電腦的 Chrome，沒有本機 AI；聲音是模仿 iPhone 的假聲音。
 
-## 穩定版發布測試（0.X.0）
+## 完整測試
+
+平常就在背後跑，拿最新發出去的一版，不擋合併和發版；送商店審查的那一版要有它的結果（[RULES.md](RULES.md)「工作方式」第 6、12 條）。
 
 `npm run test:release`（`scripts/release-test.mjs`，約 15 分鐘；`--desktop` 用電腦視窗）。照人用的方式走一遍整個網頁（人，2026-12-12：「Web 進去，做動作，離開，進到地圖，每一關都要表演、後面的瑜伽、離開」）：
 
-1. 打開網頁（照 GitHub Pages 的樣子：打包檔、`public/shows`），像手機的大小和觸控，版本要是要發的那一版。
+1. 打開網頁（照 GitHub Pages 的樣子：打包檔、`public/shows`），像手機的大小和觸控，版本要是要測的那一版。
 2. 只在 App 裡（`--attach`，見 `scripts/android-release-test.sh`）：等手機上的 AI 模型載入（從 App 資料夾裡的模型檔，不下載），說五句話給它，檢查做的事（「太快了我跟不上」→ 慢一點、「我累了想休息一下」→ 暫停、「好了我們繼續吧」→ 繼續、「我想從旁邊看教練」→ 看側面、「今天天氣真好」→ 只回話）；之後每一關都在模型載入的狀態下走。電腦 Chrome 用 CPU 畫圖、沒有 WebGPU，網頁的 AI 由 `node scripts/run-voice-ai-qa.mjs`（38 句，讀 `.cache/models/` 的模型檔）測。
 2. 在瑜伽館按「開始帶練」，課程在跑（時間在走），再暫停。
 3. 「離開瑜伽館」：從瑜伽館門口出來到地圖，上方是「進入瑜伽館」，沒有帶練條。
