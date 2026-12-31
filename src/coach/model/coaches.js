@@ -8,7 +8,7 @@ export const COACHES = Object.freeze([
   Object.freeze({ id: 'luna', name: 'Luna', picture: 'luna.webp', ready: true }),
   Object.freeze({ id: 'orange', name: '阿橘', was: '橘子', picture: 'orange.webp', ready: true, file: 'orange.glb', sha: 'ab39a7a3241a', bytes: 6187628 }),
   Object.freeze({ id: 'man', name: '阿中', was: '男教練', picture: 'man.webp', ready: true, file: 'man.glb', sha: 'e7784fe1129f', bytes: 6892884 }),
-  Object.freeze({ id: 'da-fei-yu', name: '大肥魚', picture: 'da-fei-yu.webp', ready: true, file: 'da-fei-yu.glb', sha: 'fe7f7dcbacac', bytes: 5997032 }),
+  Object.freeze({ id: 'da-fei-yu', name: '大肥魚', picture: 'da-fei-yu.webp', ready: true, file: 'da-fei-yu.glb', sha: '4dbb6304560a', bytes: 5997032 }),
 ]);
 /** Luna's sporty outfit: the picture on her body (outfit.js), in public/coaches/ too. */
 export const SPORTY = Object.freeze({ file: 'luna-sporty.jpg', sha: '739353c90e3d', bytes: 330019 });
