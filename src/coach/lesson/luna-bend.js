@@ -143,9 +143,11 @@ function bendArms(model, bones, lesson, motion) {
     model.getWorldQuaternion(all); o.parent.getWorldQuaternion(own).invert().multiply(all); o.quaternion.premultiply(all.setFromAxisAngle(axis.set(x, y, z).applyQuaternion(own), by)); o.updateMatrixWorld(true); };
   // In low cobra the palms settle first, then the chest rises and the elbows open.
   const cobra = lesson === 'y1-cobra';
+  const handZ = () => (at(bones.LeftHand).z + at(bones.RightHand).z) / 2;
+  const anchor = cobra ? handZ() : 0;
   const low = cobra ? ease((.245 - at(bones.LeftArm).y) / .05) : 0;
-  const lift = cobra ? ease((at(bones.LeftArm).y - .235) / .088) * ease((.27 - at(bones.Hips).y) / .085) : 0;
-  if (low) about(bones.Spine, 1, 0, 0, .004 * low);
+  const lift = cobra ? ease((.44 - at(bones.LeftArm).y) / .133) * ease((at(bones.LeftArm).y - .205) / .077) : 0;
+  if (low || lift) about(bones.Spine, 1, 0, 0, .004 * low - .18 * lift);
   for (const side of ['Right', 'Left']) {
     const upper = bones[`${side}Arm`], lower = bones[`${side}ForeArm`], wrist = bones[`${side}Hand`], shoulder = at(upper), elbow = at(lower), hand = at(wrist), hip = at(bones[`${side}UpLeg`]);
     if (lesson === 'y1-fold') about(lower, 1, 0, 0, -.156 * (ease((hip.y + .15 - hand.y) / .19) * ease((hand.y - hip.y + .59) / .16) + .38 * ease((hip.y - hand.y - .46) / .12)));
@@ -153,9 +155,18 @@ function bendArms(model, bones, lesson, motion) {
     else {
       const across = elbow.clone().sub(shoulder).normalize().cross(new THREE.Vector3(side === 'Left' ? 1 : -1, 0, 0)).normalize(); about(upper, across.x, across.y, across.z, .28 * ease((.33 - shoulder.y) / .105));
       const now = at(lower), before = at(wrist).sub(now).normalize(), to = hand.sub(now).normalize(), round = before.clone().cross(to); if (round.lengthSq() > 1e-10) { round.normalize(); about(lower, round.x, round.y, round.z, before.angleTo(to) * .72); }
-      if (lift) about(upper, 1, 0, 0, .26 * lift);
-      if (low || lift) about(lower, 1, 0, 0, .058 * low - .032 * lift);
+      if (lift) about(upper, 1, 0, 0, .067 * lift);
+      if (low || lift) about(lower, 1, 0, 0, .058 * low * ease((.174 - shoulder.y) / .017) + .245 * lift);
+      if (lift) about(wrist, 1, 0, 0, -.13 * lift);
     }
+  }
+  // floorPose plants both hands before the elbow correction. Restore that
+  // support point along the mat while the palms carry the body.
+  if (cobra && motion?.floor?.on) {
+    const hip = bones.Hips, shift = (anchor - handZ()) * ease(motion.floor.on);
+    const target = at(hip); target.z += shift;
+    hip.position.copy(hip.parent.worldToLocal(model.localToWorld(target)));
+    hip.updateMatrixWorld(true);
   }
 }
 

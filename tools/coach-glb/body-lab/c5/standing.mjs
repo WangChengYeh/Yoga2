@@ -1,3 +1,4 @@
+import { applyC9 } from '../c9/pose.mjs';
 // Offline adapter. Reuse the reviewed C5 rig, including paired contact targets.
 // The new standing surface fades out across both legs before deep contact.
 import { prepareC5 } from './c5.mjs';
@@ -8,6 +9,8 @@ export function prepareStandingC5(model, prepare, original, treeSweep) {
     if (o.isSkinnedMesh && o.material.name === 'Body') mesh = o;
   });
   const { position: p, normal: n } = mesh.geometry.attributes;
+  const rows = mesh.geometry.userData.lunaC8;
+  const base = rows && p.array.slice(), normals = rows && n.array.slice();
   const rest = (rows, attr) =>
     rows.flatMap(([i, ...xyz]) => {
       const target = xyz.map(Math.fround);
@@ -46,12 +49,19 @@ export function prepareStandingC5(model, prepare, original, treeSweep) {
     o.quaternion.premultiply(q.setFromAxisAngle(u, radians));
     o.updateMatrixWorld(true);
   }
-  function arms(lesson) {
+  function arms(lesson, motion) {
     if (!['y1-fold', 'y1-triangle', 'y1-cobra'].includes(lesson)) return;
     const ease = (x) => {
       const t = Math.min(1, Math.max(0, x));
       return t * t * (3 - 2 * t);
     };
+    const cobra = rows && lesson === 'y1-cobra';
+    const handZ = () => (point(bone('LeftHand')).z + point(bone('RightHand')).z)/2;
+    const anchor = cobra ? handZ() : 0;
+    const y = point(bone('LeftArm')).y;
+    const prone = cobra ? ease((.245-y)/.05) : 0;
+    const lift = cobra ? ease((.44-y)/.133)*ease((y-.205)/.077) : 0;
+    if (prone || lift) turn(bone("Spine"),[1,0,0],.004*prone-.18*lift);
     for (const side of ['Right', 'Left']) {
       const sign = side === 'Left' ? 1 : -1;
       const upper = bone(side + 'Arm'),
@@ -67,7 +77,7 @@ export function prepareStandingC5(model, prepare, original, treeSweep) {
         turn(lower, [1, 0, 0], -0.156 * clearance);
       } else if (lesson === 'y1-triangle') {
         const gain = ease((hip.y + 0.11 - hand.y) / 0.16) * ease((hand.y - hip.y + 0.33) / 0.16);
-        turn(upper, [1, 0, 0], -0.09 * gain);
+        turn(upper, [1, 0, 0], -(rows ? .06 : .09) * gain);
       } else {
         const low = ease((0.33 - shoulder.y) / 0.105);
         const across = elbow
@@ -82,20 +92,31 @@ export function prepareStandingC5(model, prepare, original, treeSweep) {
         const dir = hand.clone().sub(now).normalize();
         const axis = before.clone().cross(dir);
         if (axis.lengthSq() > 1e-10) turn(lower, axis.normalize().toArray(), before.angleTo(dir) * 0.72);
+        if (lift) turn(upper,[1,0,0],.067*lift);
+        if (prone || lift) turn(lower,[1,0,0],.058*prone*ease((.174-shoulder.y)/.017)+.245*lift);
+        if (lift) turn(wrist,[1,0,0],-.13*lift);
       }
+    }
+    if (cobra && motion?.floor?.on) {
+      const hip=bone('Hips'), target=point(hip);
+      target.z += (anchor-handZ()) * ease(motion.floor.on);
+      hip.position.copy(hip.parent.worldToLocal(model.localToWorld(target)));
+      hip.updateMatrixWorld(true);
     }
   }
   function drive(...args) {
+    if (rows) { p.array.set(base); n.array.set(normals); }
     write('target');
     restoreArms();
     const result = pose(...args);
-    arms(args[1]);
+    arms(args[1],args[2]);
     const w = pose.stance;
-    if (!w) return result;
+
     for (const f of fields) {
       const { attr, i, start, target } = f;
       for (let j = 0; j < 3; j++) attr.setComponent(i, j, attr.getComponent(i, j) + w * (start[j] - target[j]));
     }
+    applyC9({ p,n,base,rows,bends:pose.bends,lesson:args[1],smooth:x=>{const t=Math.min(1,Math.max(0,x));return t*t*(3-2*t);} });
     return result;
   }
   drive.reset = () => {
