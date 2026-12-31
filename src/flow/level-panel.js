@@ -1,8 +1,8 @@
 // 流程層・關卡 (docs/MODULES.md): what a level shows in the two bars: the bottom bar's title, status and buttons,
 // and the way-out button at the top. It only draws: look() says where the level is, act does what a button means.
-import { sourceText } from '../devices/language/index.js?v=0.21.8';
-import { el } from '../devices/display/dom.js?v=0.21.8';
-import { createSlots } from '../devices/bars/index.js?v=0.21.8';
+import { sourceText } from '../devices/language/index.js?v=0.21.9';
+import { el } from '../devices/display/dom.js?v=0.21.9';
+import { createSlots } from '../devices/bars/index.js?v=0.21.9';
 
 /**
  * look() → { phase, here: the level or null, inLevel, playMode: on?, waiting: at the door for files, loadingText,
@@ -18,8 +18,8 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
   // 2026-12-12: 「進到每一關，上方還是寫進入瑜伽館，應該是回地圖」). Its picture follows the page's state (style.css).
   function topLabel() {
     if (!topButton) return;
-    const { inLevel, playMode } = look();
-    const text = inLevel ? '回地圖' : playMode ? '進入瑜伽館' : '離開瑜伽館';
+    const { inLevel, playMode, mv } = look();
+    const text = mv ? '離開 MV' : inLevel ? '回地圖' : playMode ? '進入瑜伽館' : '離開瑜伽館';
     if (sourceText(topButton) !== text) topButton.textContent = text;
     // In the lesson play mode is off and the button would look greyed; inside a level it is the way out.
     const pressed = String(inLevel || playMode);
@@ -47,8 +47,11 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
     if (!panel) return;
     const at = look(), game = at.phase === 'show' && !at.waitsForTap ? at.game : null; // before the tap nothing is asked
     const badges = game?.acting ? [] : game?.badges || [], count = `${badges.filter(b => b.won).length} / ${badges.length}`; won &&= badges.length > 0;
-    slots.choices?.set(at.wardrobe ? at.wardrobe : !game || game.acting ? null : won ? { ask: `成就 ${count}`, meters: [], options: [], list: badges }
-      : game.ended ? { ask: `${game.title}：${game.ask}`, note: `${game.points == null ? '' : `${game.points} 分 · `}看過 ${Math.max(1, game.seen) /* the one on the screen too: a lost 數字門 said 0 */} / ${game.of} 種結局`, meters: game.meters, options: [] }
+    // The MV mode (flow/tour.js): the picture and the song's words, and the way out at the top; no question, no name, no buttons (the person, 2026-12-31:
+    // 「下面的歌曲那边也整个都压掉」). style.css hides the rest of the two bars by this mark.
+    if (at.mv) document.documentElement.dataset.mv = game?.mv || 'on'; else delete document.documentElement.dataset.mv;
+    slots.choices?.set(at.mv ? null : at.wardrobe ? at.wardrobe : !game || game.acting ? null : won ? { ask: `成就 ${count}`, meters: [], options: [], list: badges }
+      : game.ended ? { ask: `${game.title}：${game.ask}`, note: [game.points == null ? '' : `${game.points} 分`, game.of ? `看過 ${Math.max(1, game.seen || 0) /* the one on the screen too: a lost 數字門 said 0 */} / ${game.of} 種結局` : '' /* a party has one end (issue 2998) */].filter(Boolean).join(' · '), meters: game.meters, options: [] }
         : { ask: game.ask, warning: game.warning, ...(game.write ? { write: game.write } : {}), note: `${game.step} / ${game.steps}`, meters: game.meters, options: game.options }, i => act.choose(i), text => act.write?.(text));
     const { phase, here } = at, title = $('level-title'), status = $('level-status'), buttons = $('level-buttons');
     // The bottom bar's title: in a level's lesson it is the level, not a card of its own over the stage (the person,
@@ -63,6 +66,11 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
     // outside its lesson (style.css).
     document.documentElement.dataset.levelPhase = phase;
     place();
+    if (at.mv && phase === 'show') { // held (「暫停」 said) or silent: the one button for it; the song's name as it begins; else no bar at all
+      const one = at.showPaused ? button('繼續', 'show-pause', () => act.showPause()) : at.soundBlocked ? button('開啟聲音', 'sound', () => act.sound()) : null;
+      const name = !one && game?.mv === 'title' ? game.ask : '';
+      title.textContent = name; status.textContent = ''; buttons.replaceChildren(...(one ? [one] : [])); panel.hidden = !one && !name; return;
+    }
     // Waiting at the door the line counts the seconds: a screen reader says the level's name once, and not the line each second.
     status.setAttribute('aria-live', phase === 'enter' && at.waiting ? 'off' : 'polite');
     if (phase === 'map') {
@@ -71,7 +79,7 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
       buttons.replaceChildren(...at.gates.map(g => { const b = button(`${g.number} ${g.name}${g.done ? ' ✓' : ''}`, 'walk', () => act.walk(g.id), { level: g.id }); b.disabled = !g.open; return b; }));
       return;
     }
-    title.textContent = `第 ${here.number} 關 · ${here.name}`;
+    title.textContent = at.mv ? 'MV' : `第 ${here.number} 關 · ${here.name}`;
     const text = { enter: '進場中…', show: '教練表演中', 'to-mat': '走到瑜伽墊…', lesson: '上課中：跟著教練做', result: '過關！', choose: at.wardrobe?.doing === here.name ? '' : at.wardrobe?.doing || '' }[phase]; // a room says what one does in it (flow/rooms.js)
     const fmt = v => (v == null ? '–' : v.toFixed(1));
     if (phase === 'enter' && at.waiting) { status.textContent = at.loadingText; buttons.replaceChildren(); return; }

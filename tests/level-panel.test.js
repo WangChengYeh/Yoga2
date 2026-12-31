@@ -51,6 +51,13 @@ test('at an ending the one on the screen counts as seen, also when a live game s
   const panel = createLevelPanel({ document: { ...fakeDocument(), documentElement: { dataset: {} } }, act: {}, slots: { choices: { set: v => { shown = v; } }, barTitle: none, caption: none, scores: none }, look: () => ({ phase: 'show', inLevel: true, playMode: true, here: { number: 9, name: '數字門' }, game }) });
   panel.render(); assert.equal(shown.note, '5 分 · 看過 1 / 2 種結局'); game.seen = 2; panel.render(); assert.equal(shown.note, '5 分 · 看過 2 / 2 種結局');
 });
+test('issue 2998: the party\'s ending says how long and how many dances, in both languages, with no count of endings and no undefined or NaN', async () => {
+  const { default: nightclub } = await import('../src/shows/nightclub.js'), { learn, tr, isChinese } = await import('../src/devices/language/index.js'), { default: town } = await import('../src/devices/language/en/town.js');
+  let shown = null; const party = nightclub.live.create({}), none = { set() {}, hide() {}, when() {}, refresh() {} }; party.step(0); party.choose(0); assert.equal(party.choose(3), true);
+  createLevelPanel({ document: { ...fakeDocument(), documentElement: { dataset: {} } }, act: {}, slots: { choices: { set: v => { shown = v; } }, barTitle: none, caption: none, scores: none }, look: () => ({ phase: 'show', inLevel: true, playMode: true, here: { number: 15, name: '夜總會' }, game: party.view() }) }).render();
+  assert.match(shown.ask, /^派對圓滿落幕：剛才一起嗨了 .+，跳了 2 首舞！接著做瑜伽放鬆吧。$/); assert.equal(shown.note, ''); assert.doesNotMatch(JSON.stringify(shown), /undefined|NaN/);
+  try { learn(town); assert.match(tr(shown.ask), /^Party Complete: We danced for .+ across 2 tracks!/); for (const m of shown.meters) assert.equal(isChinese(tr(m.name)), false); } finally { learn(null); }
+});
 test('issue 2150: into the hall and out of it, the town\'s list goes and comes with no other drawing (by keyboard it lay over the lesson)', () => {
   const none = { set() {}, hide() {}, when() {}, refresh() {} }, document = fakeDocument(); let at = { phase: 'map', inLevel: false, playMode: true };
   const ui = createLevelPanel({ document, look: () => at, act: {}, slots: { barTitle: none, caption: none, scores: none } }), panel = document.getElementById('level-panel'); ui.update(); assert.equal(Boolean(panel.hidden), false);

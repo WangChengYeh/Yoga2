@@ -56,7 +56,7 @@ test('夜總會: plays 6 vocal hits via sound.play with karaoke captions, switch
   assert.equal(soundCalls[0].src, './shows/nightclub/neon-heartbeat.mp3');
   for (let s = .25; s <= 35; s += .25) game.step(s, false);
   const fChorus = player.frame(35.2, 9 / 19);
-  assert.match(fChorus.caption, /霓虹心跳 · 左一步右一步心跳碰碰碰/);
+  assert.match(fChorus.caption, /霓虹心跳 · 左一步，右一步，心跳碰碰碰/);
   assert.match(game.view().ask, /神曲六連發 · 霓虹心跳/);
 
   // Advance across all 6 vocal hits via "下一首舞" (option 0)

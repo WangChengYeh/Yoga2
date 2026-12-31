@@ -3,18 +3,18 @@
 // The person agreed that everything goes to the AI that is connected, the camera's picture too (devices/platform/ai-consent.js). Not here, on purpose:
 // turning the camera on and taking away what is theirs (asked for; the person's own press does it: remote-things.js), the press on 回報問題 (it uploads publicly; fill_report writes its line), anything that deletes or uploads the person's things, keys and
 // passwords, the server's own switch.
-import { tr, trAll, trLines } from '../devices/language/index.js?v=0.21.8';
-import { playGuide } from './remote-guide.js?v=0.21.8';
-import { HAPPENS } from './remote-speech.js?v=0.21.8';
-import { THING_KINDS } from './remote-things.js?v=0.21.8';
-import { COACH_TOOLS, LEVEL_TOOLS, describeTool, parseShowPhrase } from '../coach/talk/coach-tools.js?v=0.21.8';
-import { FORGOTTEN, SETTINGS } from './remote-menu.js?v=0.21.8';
-import { PACK_MAX_BYTES } from '../courses/pack.js?v=0.21.8';
-import { PART } from './remote-packs.js?v=0.21.8';
-import { PIECE, PARTS } from './remote-coach.js?v=0.21.8';
-import { ALL_PLACES, PLACED_PARTS } from '../coach/lesson/pose-places.js?v=0.21.8';
-import { JOINTS, TOWARD } from '../coach/lesson/adjust.js?v=0.21.8';
-import { SPEEDS } from '../coach/lesson/course.js?v=0.21.8';
+import { tr, trAll, trLines } from '../devices/language/index.js?v=0.21.9';
+import { playGuide } from './remote-guide.js?v=0.21.9';
+import { HAPPENS } from './remote-speech.js?v=0.21.9';
+import { THING_KINDS } from './remote-things.js?v=0.21.9';
+import { COACH_TOOLS, LEVEL_TOOLS, describeTool, parseShowPhrase } from '../coach/talk/coach-tools.js?v=0.21.9';
+import { FORGOTTEN, SETTINGS } from './remote-menu.js?v=0.21.9';
+import { PACK_MAX_BYTES } from '../courses/pack.js?v=0.21.9';
+import { PART } from './remote-packs.js?v=0.21.9';
+import { PIECE, PARTS } from './remote-coach.js?v=0.21.9';
+import { ALL_PLACES, PLACED_PARTS } from '../coach/lesson/pose-places.js?v=0.21.9';
+import { JOINTS, TOWARD } from '../coach/lesson/adjust.js?v=0.21.9';
+import { SPEEDS } from '../coach/lesson/course.js?v=0.21.9';
 
 const none = { type: 'object', properties: {}, additionalProperties: false };
 const takes = (properties, required = Object.keys(properties)) => ({ type: 'object', properties, required, additionalProperties: false });
@@ -68,6 +68,7 @@ const GROUPS = [
     ['open_menu', '打開選單（教練會停下來等）。', none], ['close_menu', '關上選單。', none],
     ['start_tour', 'Tour：從第 1 關開始，有課的關各走一次（Cosplay 館這種沒有課的不去）。', none], ['stop_tour', '停止 Tour。', none],
     ['start_full_class', 'Full Class：在瑜伽館一堂接一堂上完每堂課（選單裡的同一個名字；以前叫 Yoga）。', none], ['stop_full_class', '停止 Full Class。', none],
+    ['start_mv', 'MV：夜總會的歌一首接一首，只有歌、舞、運鏡和歌詞，不上課（選單裡的同一個名字）。換歌用 choose：1 下一首，2 上一首。', none], ['stop_mv', '停止 MV，回到小鎮。', none],
     ['get_settings', '選單裡全部的設定：名稱、現在的值、可以選哪些、是什麼。', none],
     ['set_setting', '改一個設定，跟使用者自己改一樣；會不會記住，看 get_settings 的 remembered（false：換課程或重新打開 App 就回到原來的）。name 和 value 用 get_settings 裡的；開關是 on、off。', takes({ name: { type: 'string', enum: Object.keys(SETTINGS) }, value: { type: 'string', minLength: 1, maxLength: 20 } })],
     ['get_performance', '效能：3D、相機、辨識姿勢每秒幾次，App 用掉的 CPU 和 GPU 時間（估算），顯示卡記憶體，手機多熱，錯誤紀錄。拿不到的會寫 null 和原因，不會猜。', none],
@@ -161,7 +162,7 @@ export function createRemoteCommands(app, { pause = ms => new Promise(done => se
   const lesson = (action, text) => { if (!app.inLesson()) return no(NO_LESSON); app.menu.close(); app.lesson.dispatch({ ...action, by: 'remote' }); return did(text); };
   const run = (which, start) => {
     const flow = app.levels(); if (!flow) return no('小鎮還在準備，等一下再試。');
-    if (Boolean(flow.tourRunning) === start) return no(start ? 'Tour 或 Full Class 正在走，先停下來。' : '現在沒有在走。');
+    if (Boolean(flow.tourRunning) === start) return no(start ? 'Tour、Full Class 或 MV 正在走，先停下來。' : '現在沒有在走。');
     app.press(which); return did(start ? '開始了。' : app.inLesson?.() ? '不會再接下一堂了；這一堂課還在上，要停下來用 pause。' : '停下來了。');
   };
   const held = what => { app.menu.close(); return app.look.hold(what) ? did('好，鏡頭過去了。', app.look.now()) : no('教練還沒出來，等一下再試。'); };
@@ -220,7 +221,7 @@ export function createRemoteCommands(app, { pause = ms => new Promise(done => se
     open_menu() { app.menu.open(); return did('選單打開了。'); },
     close_menu() { app.menu.close(); return did('選單關上了。'); },
     start_tour: () => run('tour-start', true), stop_tour: () => run('tour-start', false),
-    start_full_class: () => run('yoga-start', true), stop_full_class: () => run('yoga-start', false),
+    start_full_class: () => run('yoga-start', true), stop_full_class: () => run('yoga-start', false), start_mv: () => run('mv-start', true), stop_mv: () => run('mv-start', false),
     fill_report({ note }) { const r = app.report.fill(note); return r.ok ? did('填好了，還沒送出。請使用者看過，自己按「回報問題」才會公開送出。', app.report.now()) : no(r.why); },
     get_report: () => did('', app.report.now()),
     get_settings: () => did('', app.settings.all()),

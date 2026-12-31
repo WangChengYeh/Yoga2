@@ -1,6 +1,6 @@
 // 夜總會: 6 original Lyria 4 Mandarin vocal dance hits (beat-locked section choreography + live karaoke lyrics)
 // plus 12 streaming Web Audio dances in a 10-minute nonstop DJ party.
-import { danceParty } from '../show-kit/dance-party.js?v=0.21.8';
+import { danceParty } from '../show-kit/dance-party.js?v=0.21.9';
 
 const SONGS = Object.freeze([
   {
@@ -21,16 +21,30 @@ const SONGS = Object.freeze([
       { start: 76.8, end: 82.3, style: 'kpop', beatOff: 16 },
       { start: 82.3, end: 85, style: 'diva', ending: true },
     ],
-    lyrics: [
-      [1.6, 8.2, '心跳加速，準備好了嗎？'],
-      [8.3, 15.8, '夜色剛降落，霓虹開始閃爍'],
-      [15.9, 23.5, '鏡球在轉動，跟著鼓點一起擺動'],
-      [23.5, 31.5, '把雙手舉高，燈光全部打開！'],
-      [31.5, 41.3, '左一步右一步心跳碰碰碰，甩個手轉個圈全場看我衝'],
-      [41.3, 53.3, '左一步右一步節奏動次動，點個頭扭個腰煩惱全清空'],
-      [53.3, 64.3, '雙手畫個圈，卡點停一秒！'],
-      [64.4, 68.2, '全場跳起來！'],
-      [68.2, 83.8, '閃耀的霓虹點亮整片夜空，霓虹心跳嗨到最高峰！'],
+    lyrics: [ // every line that is sung, at its own time (docs/examples/neon-heartbeat/lyrics.srt)
+      [1.96, 5.48, 'Yeah! Nightclub lights on!'],
+      [5.48, 8.28, '心跳加速，準備好了嗎？'],
+      [8.28, 12.1, '夜色剛降落，霓虹開始閃爍'],
+      [12.1, 15.2, '高跟鞋踩碎，所有的煩惱和沉默'],
+      [15.95, 19.85, '鏡球在轉動，舞台正對著我'],
+      [19.85, 23.5, '不要再發呆，跟著鼓點一起擺動'],
+      [23.5, 27.5, '把雙手舉高，節奏越跳越快，整個小鎮都跟著節拍搖擺'],
+      [27.6, 30.03, '屏住呼吸，燈光全部打開'],
+      [30.03, 31.48, '3, 2, 1！Let’s go!'],
+      [31.48, 35.8, '左一步，右一步，心跳碰碰碰，甩個手，轉個圈，全場看我衝'],
+      [35.8, 39.2, '閃耀的霓虹，點亮整片夜空'],
+      [39.2, 41.28, 'Hey! 跟著節拍一起嗨到失控'],
+      [41.28, 46.76, '左一步，右一步，節奏動次動，點個頭，扭個腰，煩惱全清空'],
+      [46.76, 50.8, '今晚的舞台，誰都無法擋住我'],
+      [50.95, 53.32, 'Dance all night! 一起嗨到最高峰！'],
+      [53.32, 60.5, 'Hey! Left, right, spin around!'],
+      [60.55, 64.3, '雙手畫個圈，卡點停一秒！'],
+      [64.4, 68.2, 'Boom! Boom! Boom! 全場跳起來！'],
+      [68.24, 72.88, '左一步，右一步，心跳碰碰碰，甩個手，轉個圈，全場看我衝'],
+      [72.88, 76.8, '閃耀的霓虹，點亮整片夜空'],
+      [76.8, 79.2, 'Hey! 跟著節拍一起嗨到失控'],
+      [79.3, 80.9, 'Dance all night! Yeah!'],
+      [81.0, 83.8, '霓虹心跳，嗨到最高峰！'],
     ],
   },
   {
@@ -192,7 +206,7 @@ export default danceParty({
     const starMat = new THREE.MeshStandardMaterial({ color: 0x1ce8ff, emissive: 0x1ce8ff, emissiveIntensity: 1.6 });
     const stars = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.OctahedronGeometry(.075, 0), starMat); group.add(m); return m; });
     return {
-      update(second, { styleIndex = 0, songBeat = second * 2 } = {}) {
+      update(second, { styleIndex = 0, songBeat = second * 2, mv = false } = {}) {
         const hips = where('Hips');
         const c = colors[((styleIndex % colors.length) + colors.length) % colors.length];
         const pulse = Math.pow(Math.max(0, 1 - (songBeat - Math.floor(songBeat)) * 2.5), 2);
@@ -202,6 +216,7 @@ export default danceParty({
         ringMat.emissive.setHex(c);
         ringMat.emissiveIntensity = 1.2 + pulse * .75;
         stars.forEach((s, i) => {
+          s.visible = !mv; // the MV's camera comes close: they flew between it and her face
           const a = second * 2.6 + i * Math.PI;
           s.position.set(hips.x + Math.cos(a) * .96, 1.52 + Math.sin(second * 3.4 + i) * .35, hips.z + Math.sin(a) * .65);
           s.rotation.y = second * 4;
