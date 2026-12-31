@@ -8,7 +8,7 @@ import { customReport } from '../src/flow/custom.js';
 test('issue 1650: customReport: an app with none of it passes; any of it, or the host asked for it, fails; the web page has all and passes', () => {
   assert.deepEqual(customReport({ app: 'ios', outfit: false, pets: false, buildings: false, asked: ['/api/report', '/api/status'] }), { app: 'ios', ok: true, found: [] });
   assert.deepEqual(customReport({ app: 'android', outfit: true, pets: false, buildings: false }).found, ['我的造型']);
-  assert.deepEqual(customReport({ app: 'mac', outfit: false, pets: false, buildings: false, asked: ['/api/building/abc', '/api/building/abc', '/api/pet'] }).found, ['主機 /api/building/abc', '主機 /api/pet']);
+  assert.deepEqual(customReport({ app: 'mac', outfit: false, pets: false, buildings: false, asked: ['/api/building/abc', '/api/building/abc', '/api/pet', '/api/nightclub'] }).found, ['主機 /api/building/abc', '主機 /api/pet', '主機 /api/nightclub']);
   assert.equal(customReport({ app: 'windows', outfit: false, pets: true, buildings: false }).ok, false);
   assert.equal(customReport({ app: undefined, outfit: true, pets: true, buildings: true }).ok, true, 'the web page');
 });

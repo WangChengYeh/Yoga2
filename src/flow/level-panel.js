@@ -49,7 +49,7 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
     const badges = game?.acting ? [] : game?.badges || [], count = `${badges.filter(b => b.won).length} / ${badges.length}`; won &&= badges.length > 0;
     slots.choices?.set(at.wardrobe ? at.wardrobe : !game || game.acting ? null : won ? { ask: `成就 ${count}`, meters: [], options: [], list: badges }
       : game.ended ? { ask: `${game.title}：${game.ask}`, note: `${game.points == null ? '' : `${game.points} 分 · `}看過 ${Math.max(1, game.seen) /* the one on the screen too: a lost 數字門 said 0 */} / ${game.of} 種結局`, meters: game.meters, options: [] }
-        : { ask: game.ask, warning: game.warning, note: `${game.step} / ${game.steps}`, meters: game.meters, options: game.options }, i => act.choose(i), text => act.write?.(text));
+        : { ask: game.ask, warning: game.warning, ...(game.write ? { write: game.write } : {}), note: `${game.step} / ${game.steps}`, meters: game.meters, options: game.options }, i => act.choose(i), text => act.write?.(text));
     const { phase, here } = at, title = $('level-title'), status = $('level-status'), buttons = $('level-buttons');
     // The bottom bar's title: in a level's lesson it is the level, not a card of its own over the stage (the person,
     // 2026-12-15: 「上面一條，下面一條，不要一直長出新介面」).

@@ -261,6 +261,7 @@ AI 可以選的指令是 `voice-controls.js` 的 `AI_COMMANDS`（32 個，含十
 |---|---|---|---|
 | 收回報問題和回報這句，開 GitHub issue；同一份不開兩次，有次數上限 | `server.py`、`limits.py` | `POST /api/report` | 有 |
 | 我的造型：做 GLB、小圖、認領、移除 | `outfits.py`、`outfit_owners.py`、`outfit_thumbs.py` | `/api/outfit`… | 有 |
+| 夜總會的客製舞曲：寫詞、作曲、量節拍 | `nightclub.py`、`scripts/nightclub-job.mjs` | `/api/nightclub`… | 有 |
 | 建築公司：收請求、開只有 ID 的 issue、給做好的檔案、重做 | `buildings.py` | `/api/building`…、`/api/buildings/public` | 有 |
 | 寵物：看照片是貓還是狗、毛色，讀完就刪照片 | `pets.py` | `/api/pet`… | 有 |
 | 字串、名字、綁定碼 | `buildings.py` | `/api/player`…、`/api/players/public` | 有 |
