@@ -141,17 +141,20 @@ export function createMySongs({
   async function claim() {
     if (claiming) return;
     claiming = true;
+    try { await fetchMine(); } finally { claiming = false; } // done or failed: the next time the list is wanted it is fetched again
+  }
+  async function fetchMine() {
     for (const o of made.filter(m => !m.claimed)) {
       try {
         const { status } = await host.send(`/api/nightclub/${o.id}/claim`, '', {});
         if (status === 200 || status === 409 || status === 404) keepMade(made.map(m => (m.id === o.id ? { ...m, claimed: status === 200 || 'other' } : m)));
-      } catch { claiming = false; return; }
+      } catch { return; }
     }
     try {
       const me = player();
       if (!ID.test(me || '')) return;
       const { status, data } = await host.ask(`/api/player/${me}/nightclub`);
-      if (status !== 200 || !Array.isArray(data)) { claiming = false; return; }
+      if (status !== 200 || !Array.isArray(data)) return;
       const more = data.filter(o => ID.test(o?.id || '') && !removed.has(o.id) && !made.some(m => m.id === o.id)).reverse().map(o => ({
         id: o.id,
         title: String(o.title || `客製舞曲 ${o.id.slice(0, 4)}`),
@@ -161,7 +164,7 @@ export function createMySongs({
         claimed: true,
       }));
       if (more.length) { keepMade([...made, ...more]); changed(); }
-    } catch { claiming = false; }
+    } catch { /* the next time it is wanted */ }
   }
 
   function watch(list = true) {

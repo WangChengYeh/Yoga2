@@ -70,6 +70,14 @@ const unknown = name => { throw new Error(`no arm pose ${name}`); };
 const way = (k, b, late = 0) => clamp01((b - (k.at + late - k.dur)) / k.dur);
 function valueAt(list, b, late, start = 0) { let v = start; for (const k of list) { const u = way(k, b, late); if (u <= 0) continue; v += (k.v - v) * EASE[k.ease](u); } return v; }
 
+// How far (rad) the head is turned back to the front when the body is `far` from it: with it up to the neck's limit, then back to nothing at half a turn.
+// The corner at the limit is rounded off below it (SPOT_ROUND to each side), so the turn has no jerk and the neck never goes past NECK.
+export const NECK = 1.15; const SPOT_ROUND = .45, SPOT_BACK = NECK / (Math.PI - NECK);
+export function spotOf(far) {
+  const u = far - (NECK - SPOT_ROUND);
+  return u <= 0 ? far : u < 2 * SPOT_ROUND ? far - (1 + SPOT_BACK) * u * u / (4 * SPOT_ROUND) : SPOT_BACK * (Math.PI - far);
+}
+
 const SCORES = new Map();
 function scoreOf(style, seconds, own) { const key = `${style} ${seconds} ${own}`; let s = SCORES.get(key); if (!s) { const time = danceTime(style, seconds); if (SCORES.size > 12) SCORES.clear(); SCORES.set(key, s = { time, ...write(style, time, own) }); } return s; }
 
@@ -95,9 +103,8 @@ export function danceAt(style, seconds, t, coach = 'luna') {
   const nod = of('head.nod') + 56 * DEG * low * of('groove.down') + .9 * DEG * breath * m.head, waddle = -(m.waddle || 0) * DEG * on; // leaning over the foot he stands on
   // Contra-body S-curve balance: shoulders counter-tilt gently against single-leg weight shift so the torso never leans rigidly.
   const contraChest = -on * 3.8 * DEG * m.chest * alive, contraHead = on * 2.1 * DEG * m.head * alive;
-  // In a turn the head spots the front as long as the neck allows, then whips smoothly round (C1-smooth curve with no corner kink at 1.15 rad).
-  const off = Math.atan2(Math.sin(-yaw), Math.cos(-yaw)), far = Math.abs(off), whip = smooth(clamp01((far - .95) / (Math.PI - .95)));
-  const spot = Math.sign(off) * (far * (1 - whip)) * .92;
+  // In a turn the head stays to the front as long as the neck lets it and is there first again (spotting).
+  const off = Math.atan2(Math.sin(-yaw), Math.cos(-yaw)), spot = Math.sign(off) * spotOf(Math.abs(off)) * .9;
   const overOf = (k, lag, scale = 1) => { const past = b - k.at - lag; return past > 0 && past < 1 ? SETTLE * scale * (past * 4) ** 2 * Math.exp(2 - 2 * past * 4) * (k.ease === 'hit' ? 1 : .45) : 0; };
   // Overlapping arm chain: upper arm leads slightly (ARM_LEAD), forearm lands on beat (ARM_LAG), wrist/hand trails (ARM_WRIST) with follow-through.
   const armAt = s => {

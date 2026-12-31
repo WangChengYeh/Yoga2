@@ -45,6 +45,10 @@ test('issue 227: the dances by the words they always had', () => {
   assert.equal(parseMovement('不要甜心舞'), null);
   assert.equal(parseMovement('不要拉丁舞'), null);
 });
+test('issue 227: small talk with a word from a dance\'s name in it is not an order to dance: it goes to the AI', () => {
+  for (const said of ['花開花了', '花开花了', '我喜歡天后', '這間店很復古', '我想學拉丁文', 'I study Latin', '他好酷帥', '我愛吃甜心餅乾', '這首是 K-pop']) assert.equal(parseMovement(said), null, said);
+  for (const [said, style] of [['跳天后', 'diva'], ['跳個拉丁', 'latin'], ['來跳復古放克', 'waack'], ['跳 K-pop', 'kpop'], ['我想看街舞', 'hiphop'], ['韓舞', 'kpop'], ['disco dance', 'waack'], ['可愛舞', 'sweet']]) assert.deepEqual(parseMovement(said)?.map(s => s.arguments.style), [style], said);
+});
 test('issue 227: told to stop in the middle of a dance: out of it in a third of a second, not in one frame; the feet come down with it', () => {
   const coach = createPlayCoach(); coach.run([checkTool('dance', { style: 'arms', seconds: 10 })]); run(coach, 3); coach.run([checkTool('stop', {})]);
   const on = Array.from({ length: 14 }, () => coach.update(1 / 30).dance?.on ?? 0); assert.ok(on[0] > .8 && on[5] > 0 && on[5] < .7 && on[13] === 0, on.map(v => v.toFixed(2)).join()); assert.equal(coach.state.y, 0); assert.equal(coach.state.dance, null);

@@ -100,6 +100,26 @@ test('issue 2983: my-songs: orders a custom track, polls queued -> working -> do
   songs.dispose();
 });
 
+test('issue 2983: the list of songs is fetched each time it is wanted, not once a visit: one made on another phone meanwhile is there the next time, also after a time the host did not answer', async () => {
+  const mine = [], asked = [], song = (id, title) => ({ id, title, style: 'diva', bpm: 124, duration: 80 }); let down = false;
+  const songs = createMySongs({
+    host: {
+      async send() { return { status: 200, data: {} }; },
+      async ask(path) { asked.push(path); if (down) throw new Error('offline'); return { status: 200, data: [...mine] }; },
+      async take() { return new Uint8Array(); },
+    },
+    storage: memStorage(), player: () => 'abcdef0123456789', later: () => 0,
+  });
+  const open = async () => { songs.watch(); await new Promise(done => setImmediate(done)); return songs.made.map(m => m.title); };
+  mine.push(song('1111222233334444', '第一首')); assert.deepEqual(await open(), ['第一首']);
+  mine.push(song('5555666677778888', '第二首')); assert.deepEqual((await open()).sort(), ['第一首', '第二首'].sort());
+  down = true; mine.push(song('9999aaaabbbbcccc', '第三首')); assert.equal((await open()).length, 2);
+  down = false; assert.equal((await open()).length, 3); assert.equal(asked.length, 4);
+  // Wanted twice at once: one fetch.
+  songs.watch(); songs.watch(); await new Promise(done => setImmediate(done)); assert.equal(asked.length, 5);
+  songs.dispose();
+});
+
 test('issue 2983: nightclub UI: web mode exposes 客製舞曲 order flow and plays custom song; store-app mode (custom=null) hides it', async () => {
   // Store App mode: custom=null -> only 4 built-in party options
   const appGame = nightclubShow.live.create({ custom: null });

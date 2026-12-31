@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TEMPOS, HITS, danceTime, danceHits } from '../src/devices/sound-out/dance-time.js';
 import { CHEERS, cheerScore } from '../src/devices/sound-out/cheer.js';
-import { danceAt, moveAt, MANNERS } from '../src/coach/roam/dance/choreo.js';
+import { danceAt, moveAt, MANNERS, NECK, spotOf } from '../src/coach/roam/dance/choreo.js';
 import { MOVES } from '../src/coach/roam/dance/moves.js';
 import { DANCES, LIMITS } from '../src/coach/talk/coach-tools.js';
 
@@ -37,6 +37,19 @@ test('issue 227: nothing jumps: from one frame to the next no part goes farther 
   for (const style of STYLES) for (const who of WHO) { let was = null; const dt = 1 / 60;
     for (let t = 0; t <= 30; t += dt) { const d = danceAt(style, 30, t, who), now = { place: [d.x, d.y, d.z, d.hop, ...['left', 'right'].flatMap(s => [d.feet[s].x, d.feet[s].y, d.feet[s].z])], turn: [d.yaw, ...Object.values(d.pelvis), ...Object.values(d.chest), ...Object.values(d.head), ...['left', 'right'].flatMap(s => [d.feet[s].yaw, d.feet[s].pitch])].map(v => v * DEG) };
       if (was) for (const k of ['place', 'turn']) now[k].forEach((v, i) => { if (Math.abs(v - was[k][i]) / dt < FAST[k]) return; /* the words only when it is wrong: half this test's time went into them */ assert.fail(`${style} ${who} ${k} ${i} at ${t.toFixed(2)} s (${JSON.stringify(moveAt(style, 30, t))}): ${(Math.abs(v - was[k][i]) / dt).toFixed(1)} a second`); }); was = now; } }
+});
+
+test('issue 227: in a turn the neck keeps to its limit, and the head goes round with no jerk', () => {
+  // The curve itself: never past NECK, no step and no corner, nothing left at half a turn, where the front changes sides.
+  const at = i => spotOf(i * .001), n = Math.floor(Math.PI / .001); let top = 0;
+  for (let i = 1; i < n; i++) { top = Math.max(top, at(i)); assert.ok(Math.abs(at(i + 1) - 2 * at(i) + at(i - 1)) < 1e-5, `a corner at ${i / 1000} rad`); }
+  assert.ok(top < NECK && top > .8, `${top}`); assert.ok(spotOf(0) === 0 && Math.abs(spotOf(Math.PI)) < 1e-9);
+  // Between the head and the chest, in every dance of every coach. The three baseball cheers wind the chest up against the head by themselves, without a turn.
+  for (const coach of WHO) for (const style of STYLES) {
+    const limit = ['strikeout', 'hit', 'homerun'].includes(style) ? 88 : 75; let most = 0, when = 0;
+    for (const seconds of [10, 24, 30]) for (let t = 0; t <= seconds; t += 1 / 30) { const d = danceAt(style, seconds, t, coach), a = Math.abs(d.head.turn - d.chest.turn) * DEG; if (a > most) { most = a; when = t; } }
+    assert.ok(most < limit, `${coach} ${style}: ${most.toFixed(0)} degrees between head and chest at ${when.toFixed(1)} s`);
+  }
 });
 
 test('issue 227: weight: a foot moves only when her weight is off it, and her pelvis goes over the foot she stands on', () => {
