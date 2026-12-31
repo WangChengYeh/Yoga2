@@ -125,6 +125,7 @@ node scripts/luna-check.mjs --again <第二次做的.glb> --may '<打算改的>'
 | `arm-raised` | 手舉高，手臂沒有一階 | 少於 15 毫米 | `step < 15` |
 | `luna-jaw-weld` | 下巴底下，頭和身體接在一起 | 共用的點 200 個以上，差一點點的點 0 個 | `on >= 200` |
 | `mouth` | 張嘴時下巴動多少 | 5 到 12 毫米 | `most > .005 && most < .012` |
+| `lip-loop` | 講話、唱歌時嘴唇內緣一圈和閉嘴時一樣長（107.1 毫米）。模型的嘴型改了，`src/coach/watch/mouth.js` 的 `LIP_LOOP` 要重新量 | 差 1.07 毫米內 | `< 1.07` |
 | `luna-lip-patch`、`luna-seams`、`luna-one-sided` | 嘴唇片是最後一步；接縫在上色之後補；皮膚只畫正面 | 全過 | |
 | `twin-colours` | 表演裡第二個人的上衣、短褲、頭髮會換色，皮膚不變 | 全過 | |
 | `luna-bend` | App 彎腿的形狀和 `tools/coach-glb/body-lab/c5` 一樣 | 皮膚差 0.02 毫米內 | `< 2e-5` |
