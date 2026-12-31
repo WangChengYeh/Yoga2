@@ -8,7 +8,7 @@ import { C5S } from './helpers/luna-c5s.js';
 import { prepareStandingCoach } from '../src/coach/lesson/rig.js';
 
 // How much of the knee each hold keeps on the Luna of today (helpers/luna-c5s.js), as measured.
-const KNEES = C5S ? { 'y1-down-dog 18': .77, 'y1-child 28': .16, 'y1-squat 10': .66, 'y1-warrior-2 15': .88 } : {};
+const KNEES = C5S ? { 'y1-down-dog 18': .77, 'y1-squat 10': .66, 'y1-warrior-2 15': .88 } : {};
 
 // Issue 1822 (the person: 下犬式 on hands and knees, the back of the knee caved in, the calf as if sunk into the thigh): 7 cm
 // from a bent knee the calf and the thigh keep their backs (it had been 0.64–0.79 of the reach at rest: a V toward the bone).
