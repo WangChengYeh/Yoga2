@@ -60,8 +60,8 @@ const LUNA_KNEE = 453.7;
 // says when a line is no longer needed.
 export const WAITING = Object.freeze({});
 
-/** The numbers are of women: 阿中 (a man) and 阿橘 (a cat) are measured by none of them. */
-export const comparable = (path) => !/(^|[\\/])coaches[\\/](man|orange)\.glb$/.test(path);
+/** The numbers are of women: 阿中 (a man), 阿橘 (a cat) and 大肥魚 (a chibi whale mascot) are measured by none of them. */
+export const comparable = (path) => !/(^|[\\/])coaches[\\/](man|orange|da-fei-yu)\.glb$/.test(path);
 
 const SIDES = [['right', 'Right', -1], ['left', 'Left', 1]];
 const span = (a) => { let lo = Infinity, hi = -Infinity; for (const v of a) { if (v < lo) lo = v; if (v > hi) hi = v; } return [lo, hi]; };
