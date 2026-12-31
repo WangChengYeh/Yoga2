@@ -21,6 +21,10 @@ Before 2026-12-13 the coach was made from Grab3D's [Woman Base Mesh](https://gra
 
 - 阿橘 (`public/coaches/orange.glb`): a MakeHuman body (core assets, CC0) reshaped by the author's program (`scripts/coach/`); the fur is drawn by the program.
 - 阿中 (`public/coaches/man.glb`): nobody real. A MakeHuman body, skin and hair (`young_asian_male`, `short02`: core and system assets, CC0); the face and the strands of the hair come from pictures of an invented man made with ChatGPT for this project (issue 805); the tank top and shorts are cut from the body by the author's program.
+- 大肥魚 (`public/coaches/da-fei-yu.glb`, `da-fei-yu.webp`, `da-fei-yu-ref.jpg`): a fan character, not an official DeepSeek one. License of these three files: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) — not the project's MIT license; no commercial use. Changed: made into a 3D coach model for this project.
+  - The original character 溟月: by 上善无形, who wrote that it is under CC BY-NC-SA 4.0 ([post of 2026-08-02](https://www.bilibili.com/opus/1231977657712771073), read 2026-12-31; license: https://creativecommons.org/licenses/by-nc-sa/4.0/).
+  - The maid outfit and the whale parts: by ZipZipPipe, who wrote that 大肥鱼 is under CC BY-NC-SA 4.0 and may not be made commercial in any form ([post edited 2026-09-20](https://www.bilibili.com/opus/1247156596114456581), read 2026-12-31; license: https://creativecommons.org/licenses/by-nc-sa/4.0/).
+  - The chibi look: by 这个刀子真甜, as a [fan site](https://aigengtu.com/whale-chan) says (read 2026-12-31). No post by the artist and no license of its own for this look was found.
 
 ## Scans in the venues
 

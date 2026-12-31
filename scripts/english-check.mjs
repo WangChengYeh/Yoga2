@@ -40,7 +40,7 @@ export function textsOf(code) {
 }
 /** Every Chinese text on the page itself. */
 export function pageTexts(html) {
-  const bare = html.replace(/<!--[\s\S]*?-->|<script[\s\S]*?<\/script>/g, ''), out = new Set();
+  const bare = html.replace(/<!--[\s\S]*?-->|<script[\s\S]*?<\/script>/g, '').replace(/(<(\w+)[^>]*\btranslate="no"[^>]*>)[^<]*(?=<\/\2>)/g, '$1'), out = new Set();
   for (const m of bare.matchAll(/>([^<]+)</g)) if (HAN.test(m[1])) out.add(m[1].trim());
   for (const m of bare.matchAll(/(?:aria-label|title|placeholder|alt)="([^"]*)"/g)) if (HAN.test(m[1])) out.add(m[1]);
   return [...out].filter(t => t !== '中文' && t !== '中文／English').map(t => t.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'));
