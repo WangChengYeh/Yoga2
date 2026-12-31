@@ -180,6 +180,7 @@ class Nightclub:
         if style not in rule['styles']:
             raise NightclubError(400, rule['why']['badStyle'])
         title = str(body.get('title') or '').strip()[:36]
+        lang = 'en' if body.get('lang') == 'en' else 'zh'  # the app's language: English chosen, an all-English song
         with self.lock:
             if any(q[0] == song_id for q in self.queue) or any(os.path.exists(self.path(song_id, kind)) for kind in ('json', 'mp3', 'song.json')):
                 raise NightclubError(409, rule['why']['again'])
@@ -190,7 +191,7 @@ class Nightclub:
             folder = tempfile.mkdtemp(prefix='yoga2-nightclub-')
             req_path = os.path.join(folder, 'request.json')
             with open(req_path, 'w', encoding='utf-8') as f:
-                json.dump({'id': song_id, 'prompt': prompt, 'style': style, 'title': title}, f, ensure_ascii=False)
+                json.dump({'id': song_id, 'prompt': prompt, 'style': style, 'title': title, 'lang': lang}, f, ensure_ascii=False)
             self.queue.append((song_id, style, title, folder, req_path))
             self.write(song_id, state='queued', style=style, **({'title': title} if title else {}))
             if ID_RE.match(player or ''):

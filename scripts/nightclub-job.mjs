@@ -25,8 +25,9 @@ const STYLE_PROFILES = {
   latin:  { bpm: 105, label: '拉丁天后舞', genre: 'Bossa-reggaeton tropical Latin pop dance hit, dembow percussion, nylon acoustic guitar, warm sultry female vocal', sub: ['latin', 'spin', 'diva', 'latin', 'latin'] },
 };
 
-// A theme with no Chinese character in it gets an all-English song; the style's genre loses its Mandarin words then.
-export const englishOnly = prompt => !/[\u3400-\u9fff\uf900-\ufaff]/.test(String(prompt));
+// An all-English song when the app is in English (request lang 'en': the person, 2026-12-31 「要注意語言選擇」) or the theme has
+// no Chinese character in it; the style's genre loses its Mandarin words then.
+export const englishOnly = (prompt, lang) => lang === 'en' || !/[\u3400-\u9fff\uf900-\ufaff]/.test(String(prompt));
 const genreOf = (prof, english) => english ? prof.genre.replace(/Mandopop /g, '').replace(/C-pop/g, 'pop').replace(/Mandarin\+English /g, '') : prof.genre;
 
 function findGeminiCli() {
@@ -42,13 +43,14 @@ function fail(code, detail = '') {
   process.exit(1);
 }
 
-export function buildFallbackPlan(prompt, style, customTitle) {
-  const prof = STYLE_PROFILES[style] || STYLE_PROFILES.diva, english = englishOnly(prompt);
+export function buildFallbackPlan(prompt, style, customTitle, lang) {
+  const prof = STYLE_PROFILES[style] || STYLE_PROFILES.diva, english = englishOnly(prompt, lang);
   const shortTopic = prompt.replace(/[\r\n]+/g, ' ').trim().slice(0, english ? 32 : 12);
   if (english) {
-    const title = (customTitle || shortTopic || 'Neon Night').slice(0, 24);
+    const topic = /[\u3400-\u9fff\uf900-\ufaff]/.test(shortTopic) ? '' : shortTopic; // a Chinese theme is not sung in an English song
+    const title = (customTitle || topic || 'Neon Night').slice(0, 24);
     const lyrics = [
-      [1.5, 8.2, `Tonight it's ${shortTopic}, feel the beat!`], [8.2, 16.0, 'Neon lights are on, come and move with me'],
+      [1.5, 8.2, topic ? `Tonight it's ${topic}, feel the beat!` : 'Tonight is the night, feel the beat!'], [8.2, 16.0, 'Neon lights are on, come and move with me'],
       [16.0, 23.8, 'Hands up high, shine with every drum'], [23.8, 31.2, 'Faster now, get ready, hold that beat!'],
       [31.2, 42.5, 'Step to the left, step to the right, all the way up'], [42.5, 53.5, 'Spin around, wave your hands, this stage is ours'],
       [53.5, 63.5, 'Draw a circle, freeze, and look at me'], [63.5, 68.0, 'Everybody jump!'], [68.0, 81.0, `${title}, the dance floor never stops!`],
@@ -72,8 +74,8 @@ export function buildFallbackPlan(prompt, style, customTitle) {
   return { title, musicPrompt, lyrics };
 }
 
-function planSongWithGemini(cli, prompt, style, customTitle) {
-  const prof = STYLE_PROFILES[style] || STYLE_PROFILES.diva, english = englishOnly(prompt);
+function planSongWithGemini(cli, prompt, style, customTitle, lang) {
+  const prof = STYLE_PROFILES[style] || STYLE_PROFILES.diva, english = englishOnly(prompt, lang);
   const words = english ? 'English' : 'Mandarin+English';
   const instruction = [
     `Return ONLY valid JSON (no markdown fences) for an original ~80-second ${english ? 'all-English' : 'Mandarin+English'} dance pop song.`,
@@ -84,22 +86,22 @@ function planSongWithGemini(cli, prompt, style, customTitle) {
     `JSON schema: {"title": string, "musicPrompt": string (English production prompt for Lyria 4 including BPM, instruments, vibe, and concise singable ${words} chorus lyrics${english ? ', sung entirely in English' : ''}), "lyrics": [[startSec, endSec, "${english ? 'English' : 'Traditional Chinese'} caption line"], ...] (8-9 lines spanning 1.5s to 80s)}`,
   ].join('\n');
   const res = spawnSync(cli, ['generate', '--model', 'gemini-2.5-flash', '--prompt', instruction], { encoding: 'utf8', timeout: 45000 });
-  if (res.status !== 0 || !res.stdout) return buildFallbackPlan(prompt, style, customTitle);
+  if (res.status !== 0 || !res.stdout) return buildFallbackPlan(prompt, style, customTitle, lang);
   try {
     const raw = res.stdout.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '');
     const start = raw.indexOf('{'), end = raw.lastIndexOf('}');
     const parsed = JSON.parse(start >= 0 && end > start ? raw.slice(start, end + 1) : raw);
-    const title = String(customTitle || parsed.title || '').trim().slice(0, 24) || buildFallbackPlan(prompt, style, customTitle).title;
+    const title = String(customTitle || parsed.title || '').trim().slice(0, 24) || buildFallbackPlan(prompt, style, customTitle, lang).title;
     const musicPrompt = String(parsed.musicPrompt || '').trim();
     const lyrics = Array.isArray(parsed.lyrics)
       ? parsed.lyrics
         .filter(x => Array.isArray(x) && x.length >= 3 && Number.isFinite(Number(x[0])) && Number.isFinite(Number(x[1])) && String(x[2]).trim())
         .map(([a, b, text]) => [+Number(a).toFixed(2), +Number(b).toFixed(2), String(text).trim().slice(0, 48)])
       : [];
-    if (!musicPrompt || lyrics.length < 4) return buildFallbackPlan(prompt, style, customTitle);
+    if (!musicPrompt || lyrics.length < 4) return buildFallbackPlan(prompt, style, customTitle, lang);
     return { title, musicPrompt, lyrics };
   } catch {
-    return buildFallbackPlan(prompt, style, customTitle);
+    return buildFallbackPlan(prompt, style, customTitle, lang);
   }
 }
 
@@ -139,12 +141,12 @@ async function main() {
   const id = String(req.id || '');
   const prompt = String(req.prompt || '').trim();
   const style = STYLE_PROFILES[req.style] ? req.style : 'diva';
-  const customTitle = String(req.title || '').trim();
+  const customTitle = String(req.title || '').trim(), lang = req.lang === 'en' ? 'en' : 'zh';
   if (!id || !prompt) fail('badJson', 'Invalid request payload');
 
   await mkdir(workDir, { recursive: true });
   const cli = findGeminiCli();
-  const plan = planSongWithGemini(cli, prompt, style, customTitle);
+  const plan = planSongWithGemini(cli, prompt, style, customTitle, lang);
   const rawMp3 = join(workDir, 'raw.mp3');
 
   const gen = spawnSync(cli, ['music', '--model', 'lyria-4', '--prompt', plan.musicPrompt, '--out', rawMp3], { encoding: 'utf8', timeout: 180000 });
