@@ -13,9 +13,9 @@
 export const noCustom = app => Boolean(app); // appOf(): 'ios', 'android', 'mac', 'windows'; the web page has none
 
 // #1650: the stores' checks, in each app as it runs (iPhone, Android, Mac and Windows call it from their self-test): no 我的造型,
-// no pet from a photo, no player's building, and the host never asked for any of them (its /api/outfit, /api/pet,
-// /api/building, /api/player paths). The web page has all of it, so there it reports and passes.
-export const CUSTOM_PATHS = /^\/api\/(outfit|pet|building|player)/;
+// no pet from a photo, no player's building, no custom Nightclub song, and the host never asked for any of them (/api/outfit, /api/pet,
+// /api/building, /api/player, /api/nightclub). The web page has all of it, so there it reports and passes.
+export const CUSTOM_PATHS = /^\/api\/(outfit|pet|building|player|nightclub)/;
 /** { app, ok, found: what of players' own things this app has or asked the host for }. */
 export function customReport({ app, outfit, pets, buildings, asked = [] }) {
   const found = [...(outfit ? ['我的造型'] : []), ...(pets ? ['寵物照片'] : []), ...(buildings ? ['玩家建築'] : []),

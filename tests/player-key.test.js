@@ -16,9 +16,9 @@ test('issue 2088: one key for a device, kept, and still its own when the device 
 test('issue 2088: the key goes to the host with what makes or changes a player\'s things, and with nothing else', async () => {
   const sent = [], fetch = async (url, o = {}) => { sent.push([new URL(url).pathname, o.headers || {}]); return new Response('{}', { status: 200 }); };
   const host = createHost({ fixed: 'http://127.0.0.1:9', fetch, player: () => 'a'.repeat(16), key: () => 'k' });
-  for (const path of ['/api/building', '/api/building/x/redo', '/api/outfit/x/remove', '/api/player/pair', '/api/pet', '/api/other']) await host.send(path, '');
+  for (const path of ['/api/building', '/api/building/x/redo', '/api/outfit/x/remove', '/api/nightclub', '/api/nightclub/x/remove', '/api/player/pair', '/api/pet', '/api/other']) await host.send(path, '');
   await host.ask('/api/player/x/buildings'); await host.take('/api/building/x/building.zip');
-  assert.deepEqual(sent.filter(([, h]) => h['X-Player-Key']).map(([p]) => p), ['/api/building', '/api/building/x/redo', '/api/outfit/x/remove', '/api/player/pair']);
+  assert.deepEqual(sent.filter(([, h]) => h['X-Player-Key']).map(([p]) => p), ['/api/building', '/api/building/x/redo', '/api/outfit/x/remove', '/api/nightclub', '/api/nightclub/x/remove', '/api/player/pair']);
 });
 test('issue 2150: a device the host refuses is told the steps by their names on the screen, with the code when there is one; another answer comes in the host\'s words', async () => {
   let data = { why: 'old', code: '123456', error: '主機的話' }; const host = { send: async () => ({ status: 403, data }), ask: async () => ({ status: 404, data: {} }) }, storage = store(), a = 'a'.repeat(16);
@@ -48,7 +48,7 @@ test('issue 2150: a binding code said out loud is taken as the ears write it', a
 });
 test('issue 2088: nothing but player.js and host.js knows the key, so no report, log or list can carry it', () => {
   const source = readFileSync(new URL('../src/devices/net/player.js', import.meta.url), 'utf8'); assert.ok(source.includes(PLAYER_SECRET));
-  for (const file of ['../src/flow/report-core.js', '../src/flow/report-panel.js', '../src/logs/runtime-log.js', '../src/logs/failure-log.js', '../src/logs/memory-diagnostics.js', '../src/flow/my-buildings.js', '../src/flow/my-outfit.js'])
+  for (const file of ['../src/flow/report-core.js', '../src/flow/report-panel.js', '../src/logs/runtime-log.js', '../src/logs/failure-log.js', '../src/logs/memory-diagnostics.js', '../src/flow/my-buildings.js', '../src/flow/my-outfit.js', '../src/flow/my-songs.js'])
     assert.doesNotMatch(readFileSync(new URL(file, import.meta.url), 'utf8'), /playerKey|PLAYER_SECRET|X-Player-Key/, file);
 });
 

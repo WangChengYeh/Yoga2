@@ -26,7 +26,7 @@ export function createShowSaid({ phase, taught = () => false /* the lesson was i
     // One rule: words that name a choice on the screen choose it; anything else said in a room may be for the room itself (the 建築公司's
     // description), unless it is a command of the app's (known: 「安靜」「關閉相機」「回報問題」). Choices first, so 「照片」「送出」 said while it listens are the choices, not a house called 「照片」.
     const one = choiceSaid(said, at.options || []);
-    if (!one) return room && !known ? wardrobe?.heard?.(said) || null : null; if (one.lacks) return `${one.text}：${one.lacks}。`; const tap = one.tap && needsTap(sayable(one.text)); if (tap) return tap;
+    if (!one) return !known ? (room ? wardrobe?.heard?.(said) : game()?.heard?.(said)) || null : null; if (one.lacks) return `${one.text}：${one.lacks}。`; const tap = one.tap && needsTap(sayable(one.text)); if (tap) return tap;
     if (room) void wardrobe.choose(one.index, true); else { pause?.release(SHOW_PAUSE); game().choose(one.index); }
     return '好。';
   };

@@ -21,6 +21,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from outfits import MAX_PICTURE, OutfitError, Outfits, drive_folder  # noqa: E402
 from buildings import BuildingError, Buildings  # noqa: E402
 from pets import PetError, Pets  # noqa: E402
+from nightclub import MAX_REQUEST as MAX_NIGHTCLUB, Nightclub, NightclubError, NightclubLimits  # noqa: E402
 from outfit_owners import OutfitOwners  # noqa: E402
 from player_keys import KeyRefused, PlayerKeys  # noqa: E402
 from outfit_thumbs import OutfitThumbs  # noqa: E402
@@ -344,12 +345,14 @@ class Host(ThreadingHTTPServer):
                 pass
 
 
-def handler(reports, outfits=None, buildings=None, pets=None, selftests=None):
+def handler(reports, outfits=None, buildings=None, pets=None, selftests=None, nightclub=None):
     owners = OutfitOwners(outfits, buildings.names if buildings else dict) if outfits else None  # whose each 造型 is (issue 1087)
+    if nightclub and buildings:
+        nightclub.names = buildings.names
     # Who may change a player's things (issue 2088): the string alone is shown to everyone.
-    keys = PlayerKeys(outfits.keep if outfits else os.path.dirname(buildings.root), lambda player: bool(buildings and buildings.has_any(player)) or bool(owners and player in owners.read().values())) if outfits or buildings else None
+    keys = PlayerKeys(outfits.keep if outfits else os.path.dirname(buildings.root) if buildings else os.path.dirname(nightclub.keep), lambda player: bool(buildings and buildings.has_any(player)) or bool(owners and player in owners.read().values()) or bool(nightclub and nightclub.has_any(player))) if outfits or buildings or nightclub else None
     thumbs = OutfitThumbs(outfits) if outfits else None  # each 造型's small picture (issue 1147)
-    parts = (outfits, buildings, pets)
+    parts = (outfits, buildings, pets, nightclub)
 
     class Handler(BaseHTTPRequestHandler):
         timeout = 60  # seconds without a byte
@@ -365,7 +368,7 @@ def handler(reports, outfits=None, buildings=None, pets=None, selftests=None):
         def cors(self):
             self.send_header('Access-Control-Allow-Origin', '*')
             self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
-            self.send_header('Access-Control-Allow-Headers', 'Content-Type, X-Report-Id, X-Report-Note, X-Outfit-Id, X-Outfit-Coach, X-Building-Id, X-Pet-Id, X-Player-Id, X-Player-Key, ngrok-skip-browser-warning')
+            self.send_header('Access-Control-Allow-Headers', 'Content-Type, X-Report-Id, X-Report-Note, X-Outfit-Id, X-Outfit-Coach, X-Building-Id, X-Pet-Id, X-Nightclub-Id, X-Player-Id, X-Player-Key, ngrok-skip-browser-warning')
             self.send_header('Access-Control-Max-Age', '600')
             # Chrome asks before a public https page reaches this computer (Private Network Access).
             self.send_header('Access-Control-Allow-Private-Network', 'true')
@@ -382,13 +385,14 @@ def handler(reports, outfits=None, buildings=None, pets=None, selftests=None):
         def player(self):
             return self.headers.get('X-Player-Id', ''), self.headers.get('X-Player-Key', '')
 
-        def nothing_there(self, outfits, buildings, pets):
+        def nothing_there(self, outfits, buildings, pets, nightclub=None):
             """No route took it. A part that is off here (its Drive folder is not there now) is 503, which the app reads as
             「the host is not there now」 and asks again later; 404 says there is no such one, and the app then gives it up."""
             path = self.path.split('?')[0]
             off = [part for part, on, routes in (('outfits', outfits, r'/api/(outfit(/|$)|player/[^/]+/outfits$)'),
                                                  ('buildings', buildings, r'/api/(buildings?(/|$)|players/|player/([^/]+/(buildings|name)$|pair(/|$)))'),
-                                                 ('pets', pets, r'/api/pet(/|$)')) if not on and re.match(routes, path)]
+                                                 ('pets', pets, r'/api/pet(/|$)'),
+                                                 ('nightclub', nightclub, r'/api/(nightclub(/|$)|player/[^/]+/nightclub$)')) if not on and re.match(routes, path)]
             return self.reply(503, {'error': f'{off[0]} are off here now'}) if off else self.reply(404, {'error': 'not found'})
 
         def send_file(self, path, kind):
@@ -409,10 +413,10 @@ def handler(reports, outfits=None, buildings=None, pets=None, selftests=None):
 
         def do_GET(self):  # noqa: N802
             if self.path.split('?')[0] in ('/api/status', '/'):
-                return self.reply(200, {'ready': True, 'repo': REPO, **{name: bool(there(part)) for name, part in zip(('outfits', 'buildings', 'pets'), parts)},
+                return self.reply(200, {'ready': True, 'repo': REPO, **{name: bool(there(part)) for name, part in zip(('outfits', 'buildings', 'pets', 'nightclub'), parts)},
                                         **({'address': dict(ADDRESS)} if ADDRESS else {})})
             on = [there(part) for part in parts]
-            outfits, buildings, pets = on
+            outfits, buildings, pets, nightclub = on
             # 建築公司 (buildings.py): how far one is, and its zip, for whoever knows its ID.
             # A player's and the public list (issues 1084, 1075): names and IDs only.
             named = re.match(r'^/api/player/([0-9a-f]{16})/name$', self.path.split('?')[0])
@@ -483,6 +487,23 @@ def handler(reports, outfits=None, buildings=None, pets=None, selftests=None):
                     return None
                 except OutfitError as error:
                     return self.reply(error.status, {'error': str(error)})
+            # 夜總會客製舞曲 (nightclub.py): a player's made songs, song status, choreography JSON, and MP3.
+            danced = re.match(r'^/api/player/([0-9a-f]{16}|[a-z][a-z0-9_-]{2,31})/nightclub$', self.path.split('?')[0])
+            if danced and nightclub:
+                try:
+                    return self.reply(200, nightclub.made(danced.group(1)))
+                except NightclubError as error:
+                    return self.reply(error.status, {'error': str(error)})
+            track = re.match(r'^/api/nightclub/([0-9a-f]{16})(/song\.mp3|/song\.json)?$', self.path.split('?')[0])
+            if track and nightclub:
+                try:
+                    if not track.group(2):
+                        return self.reply(200, nightclub.state(track.group(1)))
+                    if track.group(2) == '/song.json':
+                        return self.send_file(nightclub.song_json(track.group(1)), 'application/json; charset=utf-8')
+                    return self.send_file(nightclub.mp3(track.group(1)), 'audio/mpeg')
+                except NightclubError as error:
+                    return self.reply(error.status, {'error': str(error)})
             self.nothing_there(*on)
 
         def do_POST(self):  # noqa: N802
@@ -493,7 +514,7 @@ def handler(reports, outfits=None, buildings=None, pets=None, selftests=None):
 
         def post(self):
             on = [there(part) for part in parts]
-            outfits, buildings, pets = on
+            outfits, buildings, pets, nightclub = on
             paired = re.match(r'^/api/player/pair(?:/([0-9]{6}))?$', self.path.split('?')[0])
             if paired and buildings:
                 try:
@@ -572,6 +593,28 @@ def handler(reports, outfits=None, buildings=None, pets=None, selftests=None):
                 except Exception as error:  # noqa: BLE001
                     print('outfit failed:', repr(error), file=sys.stderr)
                     return self.reply(500, {'error': 'server error'})
+            song_act = re.match(r'^/api/nightclub/([0-9a-f]{16})/(claim|remove)$', self.path.split('?')[0])
+            if song_act and nightclub:
+                try:
+                    if re.match(r'^[0-9a-f]{16}$', self.player()[0]):
+                        keys.check(*self.player(), ask=song_act.group(2) == 'remove', ip=client_ip(self.headers, self.client_address[0]))
+                    return self.reply(200, getattr(nightclub, song_act.group(2))(song_act.group(1), self.player()[0]))
+                except NightclubError as error:
+                    return self.reply(error.status, {'error': str(error)})
+            if self.path.split('?')[0] == '/api/nightclub' and nightclub:
+                try:
+                    length = int(self.headers.get('Content-Length') or 0)
+                    if length <= 0 or length > MAX_NIGHTCLUB:
+                        raise NightclubError(413 if length else 411, 'too large' if length else 'length required')
+                    maker = keys.maker(*self.player(), ip=client_ip(self.headers, self.client_address[0]))
+                    return self.reply(202, nightclub.take(self.headers.get('X-Nightclub-Id', ''), self.rfile.read(length), client_ip(self.headers, self.client_address[0]), maker))
+                except KeyRefused:
+                    raise
+                except NightclubError as error:
+                    return self.reply(error.status, {'error': str(error)})
+                except Exception as error:  # noqa: BLE001
+                    print('nightclub failed:', repr(error), file=sys.stderr)
+                    return self.reply(500, {'error': 'server error'})
             tested = re.match(r'^/api/self-test/([a-z0-9-]{1,40})/([a-z0-9.-]{1,80})$', self.path.split('?')[0])
             if tested and selftests:  # the iPhone self-test's files (selftests.py)
                 length = int(self.headers.get('Content-Length') or 0)
@@ -612,10 +655,20 @@ def building_maker(github):
     return Buildings(keep, lambda title, body: github.create_issue(title, body, labels=('building-request',)).get('html_url'))
 
 
+def nightclub_maker():
+    """夜總會客製舞曲, when the Drive folder yoga2 is on this Mac; its small notes go to ~/Documents/yoga2."""
+    keep = drive_folder()
+    if not keep:
+        print('No Google Drive folder yoga2 here: 夜總會客製舞曲 is off', flush=True)
+        return None
+    print(f'夜總會客製舞曲: songs go to {keep}/nightclub', flush=True)
+    return Nightclub(keep, limits=NightclubLimits(), notes=os.path.expanduser('~/Documents/yoga2'))
+
+
 def parts(github):
-    """Every part of the host, made once, for every way the host is started (server.py, tunnel.py): reports, 客製化, 建築公司, 寵物店.
+    """Every part of the host, made once, for every way the host is started (server.py, tunnel.py): reports, 客製化, 建築公司, 寵物店, 夜總會.
     One list, so a new part cannot be left out of one of them (the 寵物店 was, at first, in tunnel.py)."""
-    return Reports(github), outfit_maker(), building_maker(github), pet_maker(), SelfTests()
+    return Reports(github), outfit_maker(), building_maker(github), pet_maker(), SelfTests(), nightclub_maker()
 
 
 def pet_maker():

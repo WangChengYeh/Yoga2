@@ -22,6 +22,7 @@ import { createHop } from './coach/lesson/hop.js?v=0.21.2';
 import { createDissolve } from './flow/dissolve.js?v=0.21.2';
 import { createClothes } from './coach/model/clothes.js?v=0.21.2';
 import { createMyOutfit } from './flow/my-outfit.js?v=0.21.2';
+import { createMySongs } from './flow/my-songs.js?v=0.21.2';
 import { createMyBuildings, closedOn } from './flow/my-buildings.js?v=0.21.2';
 import { wireCustom } from './flow/custom.js?v=0.21.2';
 import { createAwake } from './devices/display/awake.js?v=0.21.2';
@@ -146,6 +147,7 @@ const custom = wired.custom; // the apps take nothing made for one player
 window.__yoga2Custom = wired.report;
 const myPets = createMyPets({ custom, host, along: pet => playMode?.setPet(pet), changed: () => levels?.redraw?.(), onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) }); // 寵物店 (issue 1220): the one that walks with her
 const myOutfit = createMyOutfit({ clothes, free: () => freeNow() && !pause.reasons.length /* a question or the menu in the middle of a lesson is no free moment */, base: () => (coachNow(coachName) || coachUnder(coachName))?.id || 'luna', host, changed: () => levels?.redraw?.(), onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) });
+const mySongs = createMySongs({ host, changed: () => levels?.redraw?.(), onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) });
 let lights, playMode, levels, coachRest, coachModel, wearCoach, coachSource = null, lastPlay = 0, turn = 0, onFloor = 0, matTurned = 0; // coachSource: her GLB's url or saved Blob (issue 652)
 let framedLesson = false, lunaFrame = null, coachName = null; // the name the person's coach GLB is kept under (coach-glb.js); null: Luna
 let soundWish=null;
@@ -247,7 +249,7 @@ async function init() {
   if (!soundOut.heard('music')) playMode.cheer.setMuted(true); // the sound wish is off (issue 219)
   // 娛樂模式的關卡: a level teaches its own lessons through the same course engine.
   await myBuildings.restore().catch(() => 0); // the player's own buildings, in the town before it is laid out
-  levels = setupLevels({ pause, document, scene, clothes, mine: custom ? myOutfit : null, buildings: myBuildings, pets: myPets, coachName: () => coachName, practiceView: () => practiceView?.front(ORBIT.fov), lessonView: () => lessonAhead?.() ?? null, code: codeFiles, onFailure: (module, code, data) => failureLog.record(module, code, data), selfProbe: showSoundProbe, ledger: gpuLedger, venueBytes: groupTextureBytes, renderer, picture, sound, cheer: soundOut.cheer, stageCamera, voice: { /* rule 1 (devices/mic/rules.js): the microphone stays on through a show; only her lesson talk stops for it */ pause: () => { voicePanel?.quiet(); return true; }, resume: () => { voicePanel?.unquiet(); }, over: () => voicePanel?.linesOver(), hears: () => defaultMedia?.hears !== false && !soundSession.call }, quality: () => (state.powerSaving ? 'low' : 'normal'), camera, controls, getCoach: () => (coachModel ? { model: coachModel, stage: coachStage, rest: coachRest, pose, who: () => (coachNow(coachName) || coachUnder(coachName))?.id || 'luna' } : null), coachReady, playMode, getScores: () => posePanel?.latestScores, onRuntime: (type, data) => runtimeLog.record(type, data), say: text => voicePanel?.say(text), sayInTurn: (text, how) => voicePanel?.sayInTurn(text, how), sayMore: () => soundOut.speech.expect(), speaking: () => Boolean(voicePanel?.speaking),
+  levels = setupLevels({ pause, document, scene, clothes, mine: custom ? myOutfit : null, songs: custom ? mySongs : null, buildings: myBuildings, pets: myPets, coachName: () => coachName, practiceView: () => practiceView?.front(ORBIT.fov), lessonView: () => lessonAhead?.() ?? null, code: codeFiles, onFailure: (module, code, data) => failureLog.record(module, code, data), selfProbe: showSoundProbe, ledger: gpuLedger, venueBytes: groupTextureBytes, renderer, picture, sound, cheer: soundOut.cheer, stageCamera, voice: { /* rule 1 (devices/mic/rules.js): the microphone stays on through a show; only her lesson talk stops for it */ pause: () => { voicePanel?.quiet(); return true; }, resume: () => { voicePanel?.unquiet(); }, over: () => voicePanel?.linesOver(), hears: () => defaultMedia?.hears !== false && !soundSession.call }, quality: () => (state.powerSaving ? 'low' : 'normal'), camera, controls, getCoach: () => (coachModel ? { model: coachModel, stage: coachStage, rest: coachRest, pose, who: () => (coachNow(coachName) || coachUnder(coachName))?.id || 'luna' } : null), coachReady, playMode, getScores: () => posePanel?.latestScores, onRuntime: (type, data) => runtimeLog.record(type, data), say: text => voicePanel?.say(text), sayInTurn: (text, how) => voicePanel?.sayInTurn(text, how), sayMore: () => soundOut.speech.expect(), speaking: () => Boolean(voicePanel?.speaking),
     course: {
       use: c => { dispatch({ type: 'pause', by: 'level-course' }); useCourse(c); renderCourse(); dispatch({ type: 'seek', time: 0, pause: true, by: 'level-course' }); yogaAI.lesson(Boolean(levels?.inLevel())); /* the hall's own course (its door, Tour, Yoga) is the hall's; after the seek: still() must not read the paused course she comes from (issue 2199) */ setView('front'); /* a new scene: sceneNow (COURSE.id) */ },
       leave: () => { yogaAI.lesson(false); dispatch({ type: 'pause', by: 'level-leave' }); useCourse(null); renderCourse(); dispatch({ type: 'seek', time: 0, pause: true, by: 'level-leave' }); },
@@ -258,7 +260,7 @@ async function init() {
     } });
   window.__yoga2Levels = levels;
   window.__yoga2AiCheck = () => import('./coach/talk/ai-check.js?v=0.21.2').then(check => check.askTheAi()); // the apps' self-tests (issue 2433)
-  if (custom) myOutfit.watch(false); myBuildings.watch(); myPets.watch(); playMode?.setPet(myPets.pet); // one sent before and made while the app was closed: looked for now, worn at the first free moment (the person: 「10 mins 回來就有新的GLB」)
+  if (custom) myOutfit.watch(false); myBuildings.watch(); myPets.watch(); if (custom) mySongs.watch(false); playMode?.setPet(myPets.pet); // one sent before and made while the app was closed: looked for now, worn at the first free moment (the person: 「10 mins 回來就有新的GLB」)
   playMode.setLevelTool(step => levels.command(step, 'tool'));
   $('viewport').appendChild(picture.canvas);
   // The fingers on the stage (devices/touch): a move only past MOVE, a tap otherwise; every gesture to the run log.
