@@ -17,8 +17,10 @@ export function createWardrobe({ clothes = null /* coach/model/clothes.js */, mi
   // The pages on the one panel: who is the coach; which top; which trousers.
   const PAGES = { top: { ask: '想穿哪件衣服？', own: '原本的衣服' }, bottom: { ask: '想穿哪條褲子？', own: '原本的褲子' } };
   const turn = to => { page = to; line = ''; listening = false; removing = false; changed(); say(to === 'coach' ? '想讓誰當教練？' : to === 'mine' ? '做一套自己的造型。' : to === 'theirs' ? '按一下就穿上。' : PAGES[to].ask); if (to === 'mine') mine.watch(); return true; };
+  // Two stands beside the coach. Show anyone without a stand on their choice button instead.
+  const beside = me => coaches.filter(c => c !== me).slice(0, 2);
   const options = () => {
-    if (page === 'coach') { const me = now(); return [...coaches.map(c => ({ text: c.name, does: () => coach(c), ...(c === me ? { lacks: '現在的教練' } : c.ready ? { side: c.file ? `${MB(c.bytes)} MB` : '' } : { lacks: '準備中' }) })),
+    if (page === 'coach') { const me = now(), stands = beside(me); return [...coaches.map(c => ({ text: c.name, ...(c !== me && !stands.includes(c) && c.picture ? { picture: coachFile(c.picture) } : {}), does: () => coach(c), ...(c === me ? { lacks: '現在的教練' } : c.ready ? { side: c.file ? `${MB(c.bytes)} MB` : '' } : { lacks: '準備中' }) })),
       ...(mine ? [{ text: '我的造型', side: { sent: '製作中', failed: '沒做成' }[mine.view.state] || '', does: () => turn('mine') }] : []),
       ...(clothes ? [{ text: '換衣服', side: clothes.worn('top')?.name || '', does: () => turn('top') }, { text: '換褲子', side: clothes.worn('bottom')?.name || '', does: () => turn('bottom') }] : [])]; }
     // 移除造型 (issue 1146): a tap then takes one off, until 好了.
@@ -62,7 +64,7 @@ export function createWardrobe({ clothes = null /* coach/model/clothes.js */, mi
   }
   return {
     /** Who stands in the room (venues/cosplay.js): the coach's name, and the two beside her with their pictures. */
-    async people(THREE) { const me = now(); drawnFor = current(); return { whenChanged: fn => { redraw = fn; }, me: me?.name || under()?.name || '你的教練', others: await Promise.all(coaches.filter(c => c !== me).slice(0, 2).map(async c => ({ id: c.id, name: c.name, ready: c.ready, map: await picture(c, THREE) }))) }; },
+    async people(THREE) { const me = now(); drawnFor = current(); return { whenChanged: fn => { redraw = fn; }, me: me?.name || under()?.name || '你的教練', others: await Promise.all(beside(me).map(async c => ({ id: c.id, name: c.name, ready: c.ready, map: await picture(c, THREE) }))) }; },
     /** A line of the room's own on the bar (Luna's clothes, coach/model/outfit.js); '' takes it away. */
     tell: text => { if (!busy) tell(text); },
     choose, chooseById: id => coach(coaches.find(c => c.id === id)),

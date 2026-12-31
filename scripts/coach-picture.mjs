@@ -27,7 +27,8 @@ renderer.setPixelRatio(2); renderer.setSize(W, H); renderer.setClearColor(0, 0);
 renderer.toneMapping = THREE[STAGE_LIGHTS.toneMapping]; renderer.toneMappingExposure = STAGE_LIGHTS.exposure;
 const scene = new THREE.Scene(), model = await loadCoachModel('${glb}'); scene.add(model); prepareStandingCoach(model)(0, 'reach', ALL_LESSONS.reach.motion(0)); scene.updateMatrixWorld(true);
 const box = new THREE.Box3(), at = new THREE.Vector3(); model.traverse(o => { if (o.isSkinnedMesh) for (let i = 0; i < o.geometry.attributes.position.count; i++) box.expandByPoint(o.getVertexPosition(i, at).applyMatrix4(o.matrixWorld)); });
-const tall = (box.max.y - box.min.y) * H / (H - 88 - 32), low = box.min.y - tall * 32 / H, half = tall * W / H / 2, x = (box.min.x + box.max.x) / 2;
+// Keep broad silhouettes (大肥魚’s tail) inside the portrait too.
+const tall = Math.max((box.max.y - box.min.y) * H / (H - 88 - 32), (box.max.x - box.min.x) * H / (W - 12)), low = box.min.y - tall * 32 / H, half = tall * W / H / 2, x = (box.min.x + box.max.x) / 2;
 const camera = new THREE.OrthographicCamera(x - half, x + half, low + tall, low, .1, 20); camera.position.set(0, 0, 5); renderer.render(scene, camera);
 const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(renderer.domElement, 0, 0, W, H);
 window.result = { picture: cv.toDataURL('image/webp', .8) };
