@@ -26,7 +26,7 @@ export function print(position) { let h = 0x811c9dc5; const words = new Uint32Ar
 function bodyOf(model) {
   let body = null; model.traverse((o) => { if (!body && o.isSkinnedMesh && [o.material].flat()[0]?.name === 'Body') body = o; });
   const p = body?.geometry.attributes.position; if (!p || p.count !== POINTS || p.itemSize !== 3 || p.isInterleavedBufferAttribute || !(p.array instanceof Float32Array)) return null;
-  return body.geometry.userData.lunaBend || print(p) === PRINT ? body : null;
+  return body.geometry.userData.lunaBend || [PRINT, "f97d2f33"].includes(print(p)) ? body : null;
 }
 
 /** What is needed of the mesh as loaded, once; a copy of her geometry (show-kit/twin.js) carries it along. */
@@ -38,7 +38,27 @@ function measured(geometry) {
   const p = P.slice(), n = N.slice(); put(p, position.at, position.to); put(n, normal.at, normal.to);
   const less = (a, b) => a.map((v, i) => v - b[i]), stands = { position: less(own(position.at, P), position.to), normal: less(own(normal.at, N), normal.to) };
   const every = (lists) => Uint16Array.from(new Set(lists.flatMap((l) => [...l]))).sort(), at = every([position.at, bent.at, ...Object.values(contact).flat().map((c) => c.at), ...tree.map((t) => t.at)]), turned = every([normal.at, bent.at]);
-  const base = { position: { at, to: own(at, p) }, normal: { at: turned, to: own(turned, n) } };
+  // C8 corrections are offsets from the unmodified C7 standing shape.
+  const c8 = geometry.userData.lunaC8 || [];
+  // Smooth the back of each raised shorts hem in bind space. Blend into
+  // neighbouring vertices on both sides of the painted boundary.
+  const hem = [[], []];
+  if (c8.length) for (let i = 0; i < P.length; i += 3) {
+    const x = P[i] * 1000, y = P[i+1] * 1000, z = P[i+2] * 1000;
+    if (y < 600 || y > 754 || z > 0) continue;
+    const right = x < 0;
+    const d = Math.hypot((x - (right ? -48 : 36)) / 10, (y - 674) / 34, (z + (right ? 75 : 64)) / 10);
+    const w = Math.exp(-.5*d*d);
+    if (w > .01) hem[+right].push([i/3,w,...(right ? [-.38,-.72,.12] : [-.07,.75,.33])]);
+  }
+  const thighPad = [[], []];
+  if (c8.length) for (let i = 0; i < P.length; i += 3) {
+    const x = P[i] * 1000, y = P[i+1] * 1000, z = P[i+2] * 1000;
+    const w = Math.exp(-.5 * (((Math.abs(x)-104)/25)**2 + ((y-525)/18)**2 + ((z+88)/20)**2));
+    if (w > .01) thighPad[+(x<0)].push([i/3, w]);
+  }
+  const extra = [...c8, ...hem.flat(), ...thighPad.flat()].map(row => row[0]);
+  const base = { position: { at: every([at,extra]), to: own(every([at,extra]), p) }, normal: { at: every([turned,extra]), to: own(every([turned,extra]), n) } };
   const size = bent.at.length, seat = new Float32Array(size), cap = new Float32Array(size), open = new Float32Array(size), side = new Uint8Array(size), move = new Float32Array(size * 6);
   for (let k = 0; k < size; k++) {
     const i = bent.at[k] * 3, [x, y, z] = bent.to.subarray(k * 6, k * 6 + 3), width = smooth((y - .48) / .1);
@@ -47,7 +67,7 @@ function measured(geometry) {
     open[k] = Math.max(smooth((Math.abs(x) - .04) / .05) * smooth((y - .54) / .12) * smooth((.945 - y) / .09), smooth((y - .395) / .06) * smooth((.816 - y) / .1) * smooth((.085 - Math.abs(x)) / .05));
     side[k] = x < 0 ? 1 : 0; for (let c = 0; c < 3; c++) { move[k * 6 + c] = (bent.to[k * 6 + c] - p[i + c]) * (c ? 1 : width); move[k * 6 + 3 + c] = bent.to[k * 6 + 3 + c] - n[i + c]; }
   }
-  return geometry.userData.lunaBend = { base, stands, seat, cap, open, side, move };
+  return geometry.userData.lunaBend = { thighPad, hem, c7: print(geometry.attributes.position) === 'f97d2f33', base, stands, seat, cap, open, side, move };
 }
 
 function put(array, at, values) { for (let k = 0, j = 0; k < at.length; k++) { const i = at[k] * 3; array[i] = values[j++]; array[i + 1] = values[j++]; array[i + 2] = values[j++]; } }
@@ -72,9 +92,10 @@ export function bendSkin(model, lesson = '', bare = false) {
     l.way.copy(l.shin.position).applyQuaternion(l.thigh.quaternion); l.low.copy(l.foot.position).applyQuaternion(turned.copy(l.thigh.quaternion).multiply(l.shin.quaternion));
     lift = Math.max(lift, l.way.angleTo(down) * DEG); l.bend = l.way.angleTo(l.low) * DEG; l.cap = smooth((l.bend - 25) / 34) * (1 - smooth((l.bend - 89) / 19));
   }
-  const sits = smooth((lift - 20) / 62), wide = smooth((legs[0].way.angleTo(legs[1].way) * DEG - 45) / 16), stood = (1 - wide) * (1 - smooth((Math.max(legs[0].bend, legs[1].bend, lift) - 16) / 32));
+  const c7 = measured(body.geometry).c7; const sits = smooth((lift - 20) / 62), wide = smooth((legs[0].way.angleTo(legs[1].way) * DEG - 45) / 16), stood = (1 - wide) * (1 - smooth((Math.max(legs[0].bend, legs[1].bend, lift) - (c7 ? 33 : 16)) / (c7 ? 27 : 32)));
   const id = SQUAT.has(lesson) ? 'y1-squat' : lesson, meets = legs.map((l) => (contact[id] ? smooth((l.bend - MEETS[id] + BEFORE) / BEFORE) : 0)), folds = legs.map((l) => (id === 'y1-tree' && l.bend > TREE_FROM ? l.bend : 0));
-  const now = [sits, wide, stood, legs[0].cap, legs[1].cap, contact[id] ? id : '', ...meets, ...folds].join(), same = now === parts.last; if (same && !bare) return; parts.last = now;
+  const gain = legs.map(l => smooth((l.bend - 15) / 7) * (1 - smooth((l.bend - 25) / 20)));
+  const now = [...gain, sits, wide, stood, legs[0].cap, legs[1].cap, contact[id] ? id : '', ...meets, ...folds].join(), same = now === parts.last; if (same && !bare) return; parts.last = now;
   const P = body.geometry.attributes.position, N = body.geometry.attributes.normal, p = P.array, n = N.array;
   put(p, base.position.at, base.position.to); put(n, base.normal.at, base.normal.to);
   if (sits || wide || legs[0].cap || legs[1].cap) for (let k = 0; k < bent.at.length; k++) {
@@ -83,9 +104,32 @@ export function bendSkin(model, lesson = '', bare = false) {
   }
   legs.forEach((l, s) => {
     if (meets[s]) add(p, contact[id][s].at, contact[id][s].by, meets[s]);
+    // Separate the two medial calf faces as the left knee closes.
+    if (id === "y1-child" && s === 0 && body.geometry.userData.lunaC8) p[11904 * 3 + 2] -= .0007 * meets[s];
+    if (id === 'y1-squat' && meets[s]) for (const [i,w] of measured(body.geometry).thighPad[s]) {
+      const f = w * meets[s] * (1 - smooth((l.bend - 111)/8));
+      p[3*i+2] -= f * .0055;
+    }
+    if (folds[s]) for (const [i,w,x,y,z] of measured(body.geometry).hem[s]) {
+      const f = .0016 * w * smooth((l.bend - 90) / 65);
+      p[i*3] += f*x; p[i*3+1] += f*y; p[i*3+2] += f*z;
+    }
     if (folds[s]) { const t = tree[s], angle = Math.min(l.bend, t.degrees.at(-1)), k = t.degrees.findIndex((d) => d >= angle), low = k ? t.degrees[k - 1] : TREE_FROM, share = (angle - low) / (t.degrees[k] - low); if (k) add(p, t.at, t.by[k - 1], 1 - share); add(p, t.at, t.by[k], share); }
   });
   add(p, position.at, stands.position, stood); add(n, normal.at, stands.normal, stood);
+  if (body.geometry.userData.lunaC8) {
+    for (const row of body.geometry.userData.lunaC8) {
+      const weight = gain[row[1]];
+      if (!weight) continue;
+      const i = row[0] * 3;
+      for (let a=0; a<3; a++) {
+        p[i+a] += row[a+2]*weight;
+        n[i+a] += row[a+5]*weight;
+      }
+      const len = Math.hypot(n[i],n[i+1],n[i+2]) || 1;
+      for (let a=0; a<3; a++) n[i+a] /= len;
+    }
+  }
   if (!same) P.needsUpdate = N.needsUpdate = true; // she holds still: nothing goes to the graphics card
 }
 
@@ -97,6 +141,13 @@ function bendArms(model, bones, lesson, motion) {
   if (!ARMS.has(lesson) || motion?.dance) return;
   const at = (o) => model.worldToLocal(o.getWorldPosition(new THREE.Vector3())), about = (o, x, y, z, by) => {
     model.getWorldQuaternion(all); o.parent.getWorldQuaternion(own).invert().multiply(all); o.quaternion.premultiply(all.setFromAxisAngle(axis.set(x, y, z).applyQuaternion(own), by)); o.updateMatrixWorld(true); };
+  // In low cobra the palms settle first, then the chest rises and the elbows open.
+  const cobra = lesson === 'y1-cobra';
+  const handZ = () => (at(bones.LeftHand).z + at(bones.RightHand).z) / 2;
+  const anchor = cobra ? handZ() : 0;
+  const low = cobra ? ease((.245 - at(bones.LeftArm).y) / .05) : 0;
+  const lift = cobra ? ease((.44 - at(bones.LeftArm).y) / .133) * ease((at(bones.LeftArm).y - .205) / .077) : 0;
+  if (low || lift) about(bones.Spine, 1, 0, 0, .004 * low - .18 * lift);
   for (const side of ['Right', 'Left']) {
     const upper = bones[`${side}Arm`], lower = bones[`${side}ForeArm`], wrist = bones[`${side}Hand`], shoulder = at(upper), elbow = at(lower), hand = at(wrist), hip = at(bones[`${side}UpLeg`]);
     if (lesson === 'y1-fold') about(lower, 1, 0, 0, -.156 * (ease((hip.y + .15 - hand.y) / .19) * ease((hand.y - hip.y + .59) / .16) + .38 * ease((hip.y - hand.y - .46) / .12)));
@@ -104,7 +155,18 @@ function bendArms(model, bones, lesson, motion) {
     else {
       const across = elbow.clone().sub(shoulder).normalize().cross(new THREE.Vector3(side === 'Left' ? 1 : -1, 0, 0)).normalize(); about(upper, across.x, across.y, across.z, .28 * ease((.33 - shoulder.y) / .105));
       const now = at(lower), before = at(wrist).sub(now).normalize(), to = hand.sub(now).normalize(), round = before.clone().cross(to); if (round.lengthSq() > 1e-10) { round.normalize(); about(lower, round.x, round.y, round.z, before.angleTo(to) * .72); }
+      if (lift) about(upper, 1, 0, 0, .067 * lift);
+      if (low || lift) about(lower, 1, 0, 0, .058 * low * ease((.174 - shoulder.y) / .017) + .245 * lift);
+      if (lift) about(wrist, 1, 0, 0, -.13 * lift);
     }
+  }
+  // floorPose plants both hands before the elbow correction. Restore that
+  // support point along the mat while the palms carry the body.
+  if (cobra && motion?.floor?.on) {
+    const hip = bones.Hips, shift = (anchor - handZ()) * ease(motion.floor.on);
+    const target = at(hip); target.z += shift;
+    hip.position.copy(hip.parent.worldToLocal(model.localToWorld(target)));
+    hip.updateMatrixWorld(true);
   }
 }
 
@@ -115,7 +177,7 @@ export function withLunaBend(model, prepare) {
   const plain = () => { put(p, base.position.at, base.position.to); put(n, base.normal.at, base.normal.to); };
   for (const a of [g.attributes.position, g.attributes.normal]) a.setUsage(THREE.DynamicDrawUsage);
   // what rig.js works out once (the skin at the hips, the knees' weights, her size) was measured by ChatGPT on the bent surface
-  plain(); for (let k = 0; k < bent.at.length; k++) if (bent.to[k * 6 + 1] < .97) p.set(bent.to.subarray(k * 6, k * 6 + 3), bent.at[k] * 3);
+  plain(); prepareSkin(p);
   let pose; try { pose = prepare(); } finally { plain(); parts.last = ''; bendSkin(model); }
   const bending = (time, lesson = 'reach', motion = null) => {
     plain(); // rig.js reads her skin as it poses her: without the shapes of the frame before
@@ -125,3 +187,19 @@ export function withLunaBend(model, prepare) {
 }
 /** The same arms for her frame (watch/luna-frame.js), which has her bones and not her skin. */
 export function lunaArms(root) { const bones = {}; root.traverse((o) => { if (o.isBone) bones[o.name] ??= o; }); return (lesson, motion) => { root.updateMatrixWorld(true); bendArms(root, bones, lesson, motion); }; }
+
+// Use the same calibration surface when constructing the compact comparison rig.
+function prepareSkin(p) {
+  const { bent } = data();
+  for (let k = 0; k < bent.at.length; k++) {
+    if (bent.to[k * 6 + 1] < .97) p.set(bent.to.subarray(k * 6, k * 6 + 3), bent.at[k] * 3);
+  }
+}
+export function calibrationPosition(geometry) {
+  const p = geometry.attributes.position;
+  if (!geometry.userData.lunaC8 || p.count !== POINTS || print(p) !== 'f97d2f33') return p;
+  const copy = p.clone(), { position } = data();
+  put(copy.array, position.at, position.to);
+  prepareSkin(copy.array);
+  return copy;
+}
