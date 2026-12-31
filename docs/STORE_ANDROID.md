@@ -173,7 +173,7 @@ Android 12 or later. This app gives general exercise information. It is not medi
 
 ### 版本說明
 
-**0.21.4，每種語言**（500 字元內）
+**版本說明，每種語言**（500 字元內）
 
 ```text
 <zh-TW>
