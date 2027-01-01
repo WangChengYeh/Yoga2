@@ -37,7 +37,7 @@ Yoga2 用站立時的外框對齊整個模型和骨架。單純平移 GLB 會被
 ```sh
 git show 08961e5ac:public/coaches/da-fei-yu.glb > /tmp/dfy-bow.glb
 python3 tools/coach-glb/da-fei-yu-3038/hair.py /tmp/dfy-bow.glb /tmp/dfy-flow.glb
-cmp /tmp/dfy-flow.glb public/coaches/da-fei-yu.glb
+git show ba4adaafd:public/coaches/da-fei-yu.glb | cmp /tmp/dfy-flow.glb -
 npm run coach -- /tmp/dfy-flow.glb
 ```
 
@@ -46,3 +46,29 @@ npm run coach -- /tmp/dfy-flow.glb
 - 《霓虹心跳》64.4 至 68.2 秒，每秒 30 個姿勢，首尾合計 115 幀。比較頸後正中及左右各三條經線，對應原網格的第 0 至 4 圈與新網格的第 0 至 20 圈。相鄰線段最大折角由 36.63° 降至 7.46°。這是網格平滑度，與螢幕更新率無關。
 
 [修前](nape-before.webp) · [修後](nape-after.webp) · [側面](profile.webp) · [同一時間踢腿](kick.jpg) · [六視角](flow.jpg)
+
+## 依藍色女僕三視圖重塑後髮和鯨尾
+
+```sh
+t=tools/coach-glb/da-fei-yu-3038
+f=public/coaches/da-fei-yu.glb
+git show ba4adaafd:$f > /tmp/dfy-flow.glb
+python3 $t/proportions.py /tmp/dfy-flow.glb /tmp/dfy-fit.glb
+cmp /tmp/dfy-fit.glb $f
+node $t/measure-fit.mjs /tmp/dfy-flow.glb $f
+node $t/measure-nape.mjs /tmp/dfy-flow.glb $f
+```
+
+[側面](side-fit.jpg) · [背面](back-fit.jpg) · [正面](front-fit.jpg)
+
+從呆毛頂端到鞋底等比例縮放，側面原圖高 538 px，背面 554 px。原圖的側面軸線取腳踝與腰帶中心附近 x=606，模型用骨盆的垂直軸。插畫輪廓取近似值。站姿下量蒙皮頂點，單位為身高百分比。
+
+| 部位 | 原圖 | #3059 | 重塑後 |
+|---|---:|---:|---:|
+| 背面髮寬 | 70.9 | 58.7 | 70.7 |
+| 背面髮尾距頂 | 73.8 | 58.9 | 74.0 |
+| 側面髮束向後伸 | 41.3 | 20.1 | 40.7 |
+| 側面尾鰭向後伸 | 43.5 | 20.4 | 44.6 |
+| 側面尾巴最低點距頂 | 90.1 | 82.5 | 90.1 |
+
+正面畫的尾鰭比背面更往外伸，單一靜態模型優先對齊側面及背面。保留原有裙長、頭部與關節。長尾影響站姿的外框中心，因此僅這個版本在 Hips 設定 centerOnHips，縮放後重新取站姿骨盆的位置。頸後 115 幀折角第 95 百分位由 5.86° 降至 4.33°，最大由 7.46° 降至 6.92°。
