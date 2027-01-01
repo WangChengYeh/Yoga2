@@ -27,6 +27,18 @@ def over(bg, fg, alpha):
     return bg + (fg - bg) * alpha[:, None]
 
 
+def lift(x, y, z):
+    # Raise the complete contour, releasing smoothly below the neck and into
+    # the straight abdomen. Fix the shoulder, axilla, back and waist.
+    return (
+        12
+        * smooth((y - 1010) / 82)
+        * smooth((1305 - y) / 93)
+        * smooth((158 - abs(x)) / 45)
+        * smooth((z - 25) / 47)
+    )
+
+
 def shape(g):
     p = prim(g, "Body")
     a = p["attributes"]
@@ -79,7 +91,7 @@ def shape(g):
     # Round the outline at the transition onto the chest wall.
     Q[:, 2] -= 0.005 * blend * np.exp(-(((y - 1213) / 27) ** 2))
     Q[:, 2] += 0.001 * blend * np.exp(-(((y - 1147) / 22) ** 2))
-    # Keep the vertices shared with the thigh and seat corrections in place.
+    # End the upper shaping above the abdominal transition.
     Q = P + (Q - P) * smooth((y - 1117) / 23)[:, None]
     # A smooth crown without a pointed peak in profile.
     # Stagger the rings on the very sparse front. Preserve UV seam twins.
@@ -95,19 +107,46 @@ def shape(g):
         0.004 * stay * np.exp(-(((abs(px) - 63) / 11) ** 2) - ((py - 1153) / 11) ** 2)
     )
     px, py, pz = Q.T * 1000
-    center = abs(px) - 55
+    center = abs(px) - 60
     crown = PchipInterpolator(
         [1116, 1121, 1128, 1136, 1146, 1157, 1167, 1178, 1195, 1212, 1228, 1255],
-        [108, 121, 132, 139, 143, 144.3, 143, 139, 127, 110, 99, 75],
+        [108, 119, 128, 134, 139.0, 140, 138.3, 130.0, 117, 106, 96, 75],
     )(py)
     Q[:, 2] += (
-        (crown - 0.0078 * center**2 - pz)
+        (crown - 0.0071 * center**2 - pz)
         * 0.001
         * smooth((py - 1117) / 8)
         * smooth((1255 - py) / 27)
-        * smooth((74 - abs(center)) / 36)
+        * smooth((76 - abs(center)) / 37)
         * smooth((pz - 68) / 35)
     )
+    # Reduce fullness above the peak. Keep a gradual slope across the upper chest.
+    px, py, pz = Q.T * 1000
+    Q[:, 2] -= (
+        0.001
+        * np.maximum(pz - crown, 0)
+        * smooth((py - 1156) / 15)
+        * smooth((1250 - py) / 20)
+    )
+    # Straighten the upper abdomen in profile, maintaining the waist contour
+    # across the body and blending into the lower arc at the ribs.
+    px, py, pz = Q.astype(float).T * 1000
+    depth = PchipInterpolator(
+        [965, 990, 1010, 1040, 1080, 1098, 1105, 1112, 1120, 1135],
+        [77, 81, 84, 84, 84.2, 85.8, 91, 100, 115, 130],
+    )(py)
+    rim = smooth((py - 1085) / 30)
+    wall = depth - (0.00165 * px**2 + 0.000000066 * px**4) * (1 - 0.55 * rim)
+    wall += rim * (
+        5 * np.exp(-(((abs(px) - 56) / 27) ** 2)) - 7 * np.exp(-((px / 24) ** 2))
+    )
+    mask = smooth((py - 965) / 45) * smooth((1133 - py) / 19)
+    mask *= smooth((pz - 24) / 43) * smooth((124 - abs(px)) / 36)
+    shift = mask * (wall - pz)
+    # Keep the two lips of the old garment seam separated.
+    near = cKDTree(Q * 1000).query_ball_point(Q[mask > 0] * 1000, 2.0)
+    Q[mask > 0, 2] += 0.001 * np.array([shift[ids].mean() for ids in near])
+    Q[:, 1] += 0.001 * lift(*(Q.astype(float).T * 1000))
     Q = Q.astype(P.dtype)
     hit = np.any(P != Q, axis=1)
     new = geo_normals(Q, I)
@@ -141,6 +180,10 @@ def paint(q, rgb):
     weight = smooth((y - 1035) / 24) * smooth((1350 - y) / 12) * smooth((193 - x) / 33)
     tone = np.interp(y, [1050, 1150, 1230, 1315], [218, 216, 215, 221])
     front = smooth((z - 28) / 45)
+    # Invert the height shift for the contour shading and petal centre.
+    height = y
+    for _ in range(6):
+        y = height - lift(x, y, z)
     t = y - 1165 - 0.055 * (x - 65)
     u = x - 65
     r = np.hypot(u / 70, t / 55)
@@ -158,8 +201,8 @@ def paint(q, rgb):
     skin = tone[:, None] - [0, 41, 64]
     result = over(rgb, skin, weight)
     # A circle on the curved surface about a slightly outward-facing centre.
-    u = x - 62 + 0.24 * (144 - z) * smooth((x - 62) / 28)
-    v = y - 1158 - 0.56 * np.maximum(139 - z, 0) * smooth((1148 - y) / 18)
+    u = x - 62 + 0.24 * (140 - z) * smooth((x - 62) / 28)
+    v = y - 1154 - 0.56 * np.maximum(135 - z, 0) * smooth((1148 - y) / 18)
     r = np.hypot(u, v)
     d = 37 + 1.05 * np.cos(8 * np.arctan2(v, u)) - r
     shade = (14 * np.exp(-abs(d) / 1.6) + 4 * np.exp(-abs(d) / 4)) * front

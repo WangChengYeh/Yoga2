@@ -48,7 +48,7 @@ async function setup(storage = memory()) {
   return { wardrobe, clothes, outfit, pick, model, state, pose, stand, shape, normals, before, beforeNormals, storage, mesh, plain, picture };
 }
 
-test('issue 3092: shipped texture and mesh rows are versioned together, only the front of the upper torso moves', () => {
+test('issue 3092: shipped texture and mesh rows are versioned together, only the front of the chest and abdomen moves', () => {
   for (const g of [PETAL, PETAL.shape]) {
     const data = asset(g);
     assert.equal(data.length, g.bytes);
@@ -57,7 +57,7 @@ test('issue 3092: shipped texture and mesh rows are versioned together, only the
   assert.equal(new Set(rows.map(r => r[0])).size, rows.length);
   assert.ok(rows.length > 0);
   for (const [, x, y, z, nx, ny, nz] of rows) {
-    assert.ok(Math.abs(x) < .16 && y > 1.11 && y < 1.27 && z > .02);
+    assert.ok(Math.abs(x) < .16 && y > .965 && y < 1.305 && z > .02);
     assert.ok(Math.abs(Math.hypot(nx, ny, nz) - 1) < 1e-5);
   }
 });
