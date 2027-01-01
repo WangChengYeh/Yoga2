@@ -31,7 +31,7 @@ export default {
   '全螢幕 3D 教練互動畫面': 'Full-screen 3D coach',
   '3D 教練互動畫面': '3D coach',
   '3D 教練；在畫面拖曳可旋轉，雙指可縮放': '3D coach. Drag to turn, pinch to zoom',
-  '麥克風': 'Microphone',
+  '麥克風': 'Microphone', '請說': 'Speak now',
   '相機': 'Camera',
   '開啟相機': 'Turn on camera',
   '關閉相機': 'Turn off camera',

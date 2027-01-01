@@ -6,7 +6,7 @@
 //      page's music. There, while a show's music plays, the program has no use for the microphone until the camera
 //      sees the mouth move (micNeeded below): the person's wish and the button stay on, the microphone opens at
 //      the first movement of the mouth, and rule 3 then stops the music for what is said. With no mouth in sight
-//      it stays shut while that music plays: open, the song would be silent.
+//      it stays shut while that music plays: open, the song would be silent. A tap on it stops the song and listens (tap.js).
 //   2. Two cases (ChengYeh, 2027-01-01: 「有兩種：看不到嘴巴，就只靠mic, echo cancel, 看到嘴巴的才是根據嘴巴決定要不要用聲音」):
 //      A. The camera sees the person's mouth: the mouth decides. Still, what was heard is dropped unread; moving, it is looked at.
 //      B. No mouth is to be seen (the camera off or refused, no face in the picture, turned away, lying down, the face model not there): the microphone
@@ -43,7 +43,7 @@ export function createHearing({ hold = () => {}, release = () => {}, onChange = 
  * Does the program have a use for the microphone now? (devices/platform/media-wish.js: the wish, the system and the need are
  * three things.) silencesMusic: this phone plays no music while its microphone is open (an iPhone).
  */
-export const micNeeded = ({ silencesMusic = false, musicPlaying = false, mouthMoving = false } = {}) => !(silencesMusic && musicPlaying) || Boolean(mouthMoving);
+export const micNeeded = ({ silencesMusic = false, musicPlaying = false, mouthMoving = false, asked = false /* the person tapped it: tap.js */ } = {}) => !(silencesMusic && musicPlaying) || Boolean(mouthMoving || asked);
 
 /**
  * Is the mouth to be read from the camera? While the microphone listens (#1592), and while the person wants it but the program

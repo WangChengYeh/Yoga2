@@ -62,7 +62,7 @@ test('sound rule 3: the conversation tells the rule when it starts and at every 
   // The parts the pause stops are in flow/pause-parts.js (#1785); tests/app-wiring.test.js runs them: voice is left out of 'hearing'.
   const parts = read('flow/pause-parts.js');
   assert.match(parts, /pause\.register\('voice',[^\n]*\{ except: \['hearing', HER_LINE\] \}\)/); assert.match(parts, /pause\.register\('sound',/); assert.match(app, /registerPauseParts\(pause,/);
-  assert.match(app, /createHearing\(\{hold:r=>pause\.hold\(r\),release:r=>pause\.release\(r\)\}\)/);
+  assert.match(app, /createHearing\(\{hold:r=>pause\.hold\(r\),release:r=>pause\.release\(r\),onChange:on=>tapToListen\.heard\(on\)\}\)/);
 });
 
 // Issue 609 (「表演沒有音樂」, iPhone, v0.17.65): an open microphone silences the page's music on an iPhone. The wish
@@ -82,6 +82,6 @@ test('issue 609: the need reaches the microphone without touching the wish, and 
   assert.deepEqual(mediaActions({ wish: true, need: { camera: true, mic: false }, camera: open, mic: open }), ['mic-stop']);
   assert.deepEqual(mediaActions({ wish: true, need: { camera: true, mic: true }, camera: open, mic: shut }), ['mic-start']);
   const app = read('app.js');
-  assert.match(app, /setupDefaultMedia\(\{askPerson,need:\(\)=>\(\{camera:cameraNeeded\(\{.*\}\),mic:micNeededNow\(\)&&!soundSession\.call\}\)/);
+  assert.match(app, /setupDefaultMedia\(\{tapToListen,askPerson,need:\(\)=>\(\{camera:cameraNeeded\(\{.*\}\),mic:micNeededNow\(\)&&!soundSession\.call\}\)/);
   assert.match(app, /if \(need !== micNeed\) \{ micNeed = need;.*defaultMedia\?\.check\(\);/);
 });
