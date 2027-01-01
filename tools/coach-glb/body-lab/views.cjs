@@ -20,12 +20,12 @@ for (const [name, degrees] of Object.entries({front:0,side:90,back:180,angle:45}
 }
 // Same orthographic camera, body height and lighting on both builds.
 renderer.setSize(720,600);
-Object.assign(cam, {left:-.216,right:.216,top:.18,bottom:-.18});
+Object.assign(cam, {left:-.27,right:.27,top:.225,bottom:-.225});
 cam.updateProjectionMatrix();
 for (const degrees of [0,45,90]) {
  const t=degrees*Math.PI/180;
- cam.position.set(5*Math.sin(t),1.19,.035+5*Math.cos(t));
- cam.lookAt(0,1.19,.035);
+ cam.position.set(5*Math.sin(t),1.155,.035+5*Math.cos(t));
+ cam.lookAt(0,1.155,.035);
  renderer.render(app,cam);
  shots['bust-'+degrees]=renderer.domElement.toDataURL('image/png');
 }

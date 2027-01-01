@@ -52,6 +52,22 @@ class Sections(unittest.TestCase):
         self.assertAlmostEqual(c["sides"]["右"]["upper_bow"], 0)
 
 
+    def test_upper_abdomen(self):
+        from bust import scan, X, Y
+
+        x, y = np.meshgrid(X, Y)
+        z = 145.0 - ((abs(x) - 60) / 10)**2 - abs(y - 1160)
+        mask = y <= 1080
+        z[mask] = 84 + (y[mask] - 1010) / 5
+        a = scan(z, np.zeros_like(z))["sides"]["右"]
+        self.assertAlmostEqual(a["abdomen_offset"], 14)
+        self.assertAlmostEqual(a["abdomen_angle"], np.degrees(np.arctan(0.2)))
+        z[mask] = 84
+        z[y == 1050] = 87
+        b = scan(z, np.zeros_like(z))["sides"]["左"]
+        self.assertEqual(b["abdomen_angle"], 0)
+        self.assertEqual(b["abdomen_span"], 3)
+
     def test_rectangle_with_unrelated_loop(self):
         tri = box()
         s = stats(cut(np.vstack([tri, tri + [9, 0, 0]])))
