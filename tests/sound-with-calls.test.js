@@ -29,10 +29,10 @@ const firstTap = async (p, mixes) => {
   const on = new Map(), w = { navigator: p.navigator, addEventListener() {}, Audio: class { setAttribute() {} pause() {} play() { p.plays(); return Promise.resolve(); } }, SpeechSynthesisUtterance: class {}, speechSynthesis: { speak() {} }, document: { addEventListener: (e, f) => on.set(e, f), removeEventListener() {} } };
   if (mixes) createSoundSession({ window: w }); setupSoundUnlock({ window: w }); on.get('touchend')(); await settle(); return p.other;
 };
-test('the web page on an iPhone: the first tap, which plays an empty sound, does not stop the voice of another app', async () => {
+test('issue 3031: the web page on an iPhone: the first tap, which plays an empty sound, does not stop the voice of another app', async () => {
   assert.equal(await firstTap(iPhone(), false), false, 'what it was: the page left to itself stops it'); assert.equal(await firstTap(iPhone(), true), true);
 });
-test('the web page on an iPhone, an AI let in and its own microphone off: it only plays, mixed; not as the switch goes on, not in a lesson, not back in front, not loaded anew', async () => {
+test('issue 3031: the web page on an iPhone, an AI let in and its own microphone off: it only plays, mixed; not as the switch goes on, not in a lesson, not back in front, not loaded anew', async () => {
   const kept = new Map([['yoga2.media.wish.v1', 'on'], [MIC_KEY, 'on']]), native = { wifi: false, cloud: false }, here = new Map(), visit = { getItem: k => here.get(k) ?? null, setItem: (k, v) => here.set(k, String(v)), removeItem: k => here.delete(k) };
   const phone = iPhone(), p = page({ kept, native, visit, navigator: phone.navigator }), type = () => phone.navigator.audioSession.type; await settle();
   assert.deepEqual([p.mic.active, p.mic.openedAs, type()], [true, 'auto', 'auto'], 'the person\'s own microphone: it can open');
@@ -45,7 +45,7 @@ test('the web page on an iPhone, an AI let in and its own microphone off: it onl
   // Only the person's own press and 「同意」 open it, and its button gives the sound back.
   q.press('camera-toggle'); q.press('mic-toggle'); mixes(q, 'the card is up', again); assert.match(q.node('ask-person-words').textContent, /別的 App 的語音（例如 Claude）會停下來/, 'said before it opens'); q.answer(true); assert.deepEqual([q.mic.active, q.mic.openedAs], [true, 'auto']); q.press('mic-toggle'); assert.deepEqual([q.mic.active, again.navigator.audioSession.type], [false, 'ambient']);
 });
-test('the web page on an iPhone: refused, or with no camera to see the mouth, the microphone never opens and the page mixes; held back for a show\'s music it is still the person\'s', async () => {
+test('issue 3031: the web page on an iPhone: refused, or with no camera to see the mouth, the microphone never opens and the page mixes; held back for a show\'s music it is still the person\'s', async () => {
   const phone = iPhone(), type = () => phone.navigator.audioSession.type, p = page({ kept: new Map([['yoga2.media.wish.v1', 'on'], [MIC_KEY, 'on']]), native: { wifi: false, cloud: false }, visit: null, navigator: phone.navigator }); await settle();
   p.media.holdMic(true); p.mic.active = false; p.media.check(); assert.equal(type(), 'auto'); p.media.holdMic(false); assert.equal(p.mic.active, true);
   Object.assign(p.cam, { open: false, phase: 'error', error: 'NotFoundError' }); p.media.check(); assert.deepEqual([p.mic.active, type()], [false, 'ambient']);
