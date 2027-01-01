@@ -2,9 +2,9 @@
 // (prompt + dance style) under a 64-bit random ID made here; the Mac host (report-server/nightclub.py + scripts/nightclub-job.mjs)
 // generates the vocal MP3 + beat-locked choreography JSON in Google Drive yoga2/nightclub, and this polls every 15 s, fetches the
 // finished song + MP3 blob URL, remembers up to 40 custom tracks, and lets players remove tracks or play friends' tracks by string.
-import { createHost } from '../devices/net/host.js?v=0.21.28';
-import { stringOf, playerId, refused } from '../devices/net/player.js?v=0.21.28';
-import { english } from '../devices/language/index.js?v=0.21.28';
+import { createHost } from '../devices/net/host.js?v=0.21.29';
+import { stringOf, playerId, refused } from '../devices/net/player.js?v=0.21.29';
+import { english } from '../devices/language/index.js?v=0.21.29';
 
 export const MY_SONG_KEY = 'yoga2.my-nightclub.v1';
 export const MADE_SONGS_KEY = 'yoga2.my-nightclub-songs.v1';
