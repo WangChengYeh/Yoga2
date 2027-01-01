@@ -45,10 +45,10 @@ test('issue 3031: the web page on an iPhone, an AI let in and its own microphone
   // Only the person's own press and 「同意」 open it, and its button gives the sound back.
   q.press('camera-toggle'); q.press('mic-toggle'); mixes(q, 'the card is up', again); assert.match(q.node('ask-person-words').textContent, /別的 App 的語音（例如 Claude）會停下來/, 'said before it opens'); q.answer(true); assert.deepEqual([q.mic.active, q.mic.openedAs], [true, 'auto']); q.press('mic-toggle'); assert.deepEqual([q.mic.active, again.navigator.audioSession.type], [false, 'ambient']);
 });
-test('issue 3031: the web page on an iPhone: refused, or with no camera to see the mouth, the microphone never opens and the page mixes; held back for a show\'s music it is still the person\'s', async () => {
+test('issue 3031: the web page on an iPhone: refused, the microphone never opens and the page mixes; with no camera it listens; held back for a show\'s music it is still the person\'s', async () => {
   const phone = iPhone(), type = () => phone.navigator.audioSession.type, p = page({ kept: new Map([['yoga2.media.wish.v1', 'on'], [MIC_KEY, 'on']]), native: { wifi: false, cloud: false }, visit: null, navigator: phone.navigator }); await settle();
   p.media.holdMic(true); p.mic.active = false; p.media.check(); assert.equal(type(), 'auto'); p.media.holdMic(false); assert.equal(p.mic.active, true);
-  Object.assign(p.cam, { open: false, phase: 'error', error: 'NotFoundError' }); p.media.check(); assert.deepEqual([p.mic.active, type()], [false, 'ambient']);
+  Object.assign(p.cam, { open: false, phase: 'error', error: 'NotFoundError' }); p.media.check(); assert.deepEqual([p.mic.active, type()], [true, 'auto']);
   Object.assign(p.cam, { open: true, phase: 'active', error: null }); p.media.check(); assert.deepEqual([p.mic.active, type()], [true, 'auto']); Object.assign(p.mic, { active: false, phase: 'error', denied: true }); p.media.refresh(); assert.equal(type(), 'ambient');
   assert.match(readFileSync('src/app.js', 'utf8'), /micOn:on=>soundSession\.listens\(on\)/);
 });

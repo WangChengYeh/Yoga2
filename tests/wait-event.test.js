@@ -109,5 +109,5 @@ test('issue 2477: while an AI listens, a sound alone stops nothing: the first wo
 
 test('issue 2477: a song that sings is not the person; the guide teaches the talk, and where its words are', () => {
   assert.equal(isSung('甜心對我眨眼', '甜心 對我眨眼 一起跳'), true); assert.equal(isSung('這首歌叫什麼', '甜心 對我眨眼 一起跳'), false); assert.equal(isSung('暫停', '甜心 對我眨眼'), false); assert.equal(isSung('什麼', ''), false);
-  const guide = playGuide({ levels: [] }); for (const said of [/再叫一次 `wait_event`/, /各按「同意」/, /不聊了/, /一句就好/]) assert.match(guide, said); assert.match(clockOf(new Date(2027, 0, 1, 9, 5, 7).getTime()), /^09:05:07$/);
+  const guide = playGuide({ levels: [] }); for (const said of [/再叫一次 `wait_event`/, /再按「同意」/, /不聊了/, /一句就好/]) assert.match(guide, said); assert.match(clockOf(new Date(2027, 0, 1, 9, 5, 7).getTime()), /^09:05:07$/);
 });

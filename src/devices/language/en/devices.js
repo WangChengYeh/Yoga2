@@ -58,8 +58,7 @@ export default {
   'App 會聽你說話；辨識出來的字會給連上的 AI，不是錄音。': 'The app listens to you. The recognized words go to the connected AI, not a recording.',
   '在 iPhone 的網頁上，別的 App 的語音（例如 Claude）會停下來。': 'On this web page, an iPhone then stops the voice of other apps, such as Claude.',
   '打開「讓 AI 操作」時，{0}關掉了。{1}打開後，{2}': 'Turning on “Let an AI operate the app” turned the {0} off. Once the {1} is on: {2}',
-  'App 要看得到你的嘴巴在動才會聽，所以先開相機，再問麥克風。': 'The app listens only when it sees your mouth move, so the camera comes first and then the microphone.',
-  '麥克風要開著相機才會聽。': 'The microphone listens only while the camera is on.',
+
   '{0}還沒有允許。{1}，再按一次。': '{0} isn’t allowed yet. {1}, then tap again.',
   '{0}這台裝置找不到相機。接上相機後再按一次。': '{0} No camera found on this device. Connect one and tap again.',
   // the microphone and what is heard
