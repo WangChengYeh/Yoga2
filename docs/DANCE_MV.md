@@ -199,9 +199,9 @@ node scripts/render-dance-mv.mjs \
 
 新增歌曲進 App 內建夜總會時，照以下清單一次到位：
 
-1. **放進歌曲與範例檔**：
+1. **放進歌曲與範例檔（全部進 Git 版控）**：
    - `public/shows/nightclub/<id>.mp3`（112 kbps）並更新 `public/shows/nightclub/manifest.json`（含精確位元組數與 SHA-256）。
-   - `docs/examples/<id>/{<id>.mp3,song.json,choreo.json,lyrics.srt,prompt.txt}`。
+   - `docs/examples/<id>/` 完整版控 `prompt.txt`（送給 Gemini API `lyria-4` 的原始輸入）、`lyrics.srt`（真唱逐句時間軸）與 `choreo.json`（段落編舞與鏡頭設定）；英文主打另附 `song.json`。
 2. **串接歌單與雙語**：
    - 更新 [src/shows/nightclub.js](../src/shows/nightclub.js)（中文進 `SONGS`、英文進 `EN_SONGS`）。
    - 每首歌寫自己的定點 `keyPoses`（見上面「每首歌訂自己的定點」）。
@@ -216,6 +216,16 @@ node scripts/render-dance-mv.mjs \
      node --test tests/sing-mouth.test.js tests/buildings/nightclub.test.js tests/mv-mode.test.js tests/shows.test.js tests/english.test.js tests/level-docs.test.js tests/test-names.test.js
      ```
    - 開 PR 後直接啟用自動合併（`gh pr merge --auto --squash --delete-branch`），GitHub CI 8/8 綠燈即自動合進 `main`。
+
+---
+
+## 客製點歌自動產歌流程（網頁版接單）
+
+夜總會網頁版支援使用者輸入主題點歌，後端比照「隔壁 Cosplay 接單模式」串接 Gemini API 自動產出原創舞曲：
+
+- **主機端排程與 API**：`report-server/nightclub.py`（`/api/nightclub` 接收主題、建立單號、排隊執行、回傳進度與音檔）。
+- **自動化寫詞＋作曲＋量拍腳本**：[scripts/nightclub-job.mjs](../scripts/nightclub-job.mjs)，由系統自動將使用者主題組成安全原創 Prompt → 呼叫 `gemini-api` 生成詞曲與 `lyria-4` MP3 → 以 `scripts/measure-song-beat.py` 量測精準 BPM／相位並輸出 `song.json` 供夜總會直接播放與對嘴。
+- **隱私與政策揭露**：送出點歌前介面會明確告知主題將送交 Google AI 生成，詳見 [privacy-web.html](../privacy-web.html)。
 
 ---
 
