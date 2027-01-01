@@ -105,7 +105,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
   let resumeTimer=null,stuckTimer=null,owed=false,lineSaid=''; // lineSaid: the last of her own lines
   // What she says on her own, one line after the other (lines.js).
   let answers=0; // how many answers she has given: the same words twice are two
-  const lines=createLines({speak:text=>{lineSaid=text;$('voice-reply').textContent=text;session.speak(text,{kind:'reply'});},busy:()=>session.speaking?'speaking':Boolean(session.utterance||session.speechKind||session.retrying),current:()=>session.sentence,cut:()=>session.cutSentence,stop:()=>session.cancelSpeech('reply'),hidden:()=>document.hidden});
+  const lines=createLines({comes:()=>play?.lineComes?.(),speak:text=>{lineSaid=text;$('voice-reply').textContent=text;session.speak(text,{kind:'reply'});},busy:()=>session.speaking?'speaking':Boolean(session.utterance||session.speechKind||session.retrying),current:()=>session.sentence,cut:()=>session.cutSentence,stop:()=>session.cancelSpeech('reply'),hidden:()=>document.hidden});
   const clearResume=()=>{clearTimeout(resumeTimer);resumeTimer=null;};
   function resumeLesson(by){owed=false;clearTimeout(stuckTimer);stuckTimer=null;if(!conversation&&!document.hidden&&getState().ready&&!getState().playing)conversationDispatch({type:'play',by});}
   function beginConversation(){
@@ -466,7 +466,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
      *  休息一下」 with 「這一節做完了…」 said in the same moment (the sound check on the phone, 2026-12-14). */
     sayAfter(text){lines.say(text,{keep:12000});},
     /** Something the person should know now (the phone is too hot): on the line under her at once, also with her voice off; said when it is its turn. → drop() */
-    notice(text){if(!text)return;$('voice-reply').textContent=text;answers++;const line=lines.say(text,{keep:30000});return {/** No longer true: not said any more, and not shown. */drop(){line.drop();if(sourceText($('voice-reply'))===text)$('voice-reply').textContent='';}};},
+    notice(text,{stands=false /* an AI's: what goes on stands for it */}={}){if(!text)return;$('voice-reply').textContent=text;answers++;const line=lines.say(text,{keep:30000,stands});return {/** No longer true: not said any more, and not shown. */drop(){line.drop();if(sourceText($('voice-reply'))===text)$('voice-reply').textContent='';}};},
     refreshHints(){hintSpeech.tick();},
     setResponseDeadline:ms=>ai.setResponseDeadline?.(ms),
     // Any tap: a line that could not play (iPhone drops speech outside a tap) plays now, inside the tap.
@@ -505,10 +505,11 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
     holdLines(){lines.hold();},
     goLines(){lines.go();},
     /** Whom her lines were for is gone (a show left, skipped or over): nothing of them is said any more, nor stays on the hint line. An answer goes on. */
-    linesOver(){showQuiet=false;lines.clear({stop:true});if(lineSaid&&sourceText($('voice-reply'))===lineSaid)$('voice-reply').textContent='';lineSaid='';},
+    linesOver(){showQuiet=false;lines.clear({stop:true,others:true});if(lines.standing!=='said'&&lineSaid&&sourceText($('voice-reply'))===lineSaid)$('voice-reply').textContent='';lineSaid='';},
     get hushed(){return hushed;},
     // A show begins: her lesson talk (cues, hints, a greeting) stops; she keeps listening (rule 1) and can still be told things.
-    quiet(){showQuiet=false;lines.clear();cancelWelcome();narrator.suspend();hintSpeech?.stop();session.cancelSpeech();},
+    // others: an AI's line is not of what is over or begins; it goes on, and the show stands for it (flow/her-line.js).
+    quiet({others=false}={}){showQuiet=false;lines.clear({others});cancelWelcome();narrator.suspend();hintSpeech?.stop();if(!others||lines.standing!=='said')session.cancelSpeech();},
     unquiet(){hintSpeech?.start();},
     silence(){lines.clear();conversation=null;hearing.ended();cancelWelcome();narrator.suspend();hintSpeech.stop();session.stop(false);clearResume();clearTimeout(stuckTimer);stuckTimer=null;owed=false;onMediaState();},
     requestMemory:()=>ai.requestMemory?.(),
@@ -526,6 +527,8 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
     /** Lines of hers that wait to be said; and whether what she says is heard at all (issue 2271: another AI asks before it speaks). */
     /** The same as words, for an AI that is let in: the sentence she is on, those that wait, and whether the lesson's cues are said (flow/remote-speech.js). */
     get speech(){return {saying:speaking?session.utterance?.text??session.sentence??lineSaid??'':null,waiting:[session.queuedText,...lines.texts].filter(Boolean),guiding:Boolean(guidanceToggle.checked)};},
+    /** An AI's line waits its turn, is asked for (no sound yet) or being said: what goes on stands for it (flow/her-line.js). */
+    get lineFor(){return lines.standing;},
     get linesWaiting(){return lines.waiting>0||Boolean(session.queuedKind);},get audible(){return Boolean($('voice-output').checked)&&soundWanted();},
     update(now){mouth?.setSpeech(speaking,now/1000-speechStart,session.utterance?.text,now/1000);}, // speaking: her lips open for the line (#1549)
     get mouth(){return mouth?{supported:mouth.supported,amount:mouth.amount}:null;},

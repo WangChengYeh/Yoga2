@@ -394,7 +394,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     if (cheering != null && d?.id === cheering) dt = Math.max(dt, Math.min(d.seconds - d.t, clock() - cheerStart - d.t));
     for (; dt > .25; dt -= .25) coach.update(.25); // the coach takes at most 0.25 s a step
     const motion = crouched(coach.update(dt), ride.stoop), s = coach.state;
-    cheerFollows(s.dance);
+    if (dt > 0 || !s.dance) cheerFollows(s.dance); // paused: a dance asked for now begins, its music too, when all goes on
     if (danceNext && s.doing === 'dance') { danceNext = false; if (base?.kind === 'street') aim('dance'); }
     const high = ground(); mountains.userData.whole = high > .5 || cars.some(c => c.state.y > .5); mountains.userData.follow?.(camera);
     coachStage.position.set(s.x, high + s.y + (ride.inside || ride.boarding ? 0 : offMat(s.x, s.z)), s.z); coachStage.rotation.set(0, s.heading, 0);

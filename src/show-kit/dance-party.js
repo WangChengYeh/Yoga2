@@ -401,9 +401,10 @@ export function danceParty({ id, venue, name, minutes = 10, sets = DEFAULT_SETS,
       };
       const resolveUrl = file => (assetUrl ? assetUrl(file) : `./shows/${id}/${file}`);
       const syncAudio = (song, style, trackT, game) => {
-        if (heldAt != null || game.ended || game.paused) return;
+        if (heldAt != null || game.ended) return;
         const key = song ? `song:${song.id}:${game.track}` : `synth:${style}:${game.track}`;
         if (playingKey === key && (song ? Boolean(activeAudio) : cheer?.playing === style)) return;
+        if (game.paused) { if (playingKey !== key) { cheer?.stop?.(); stopAudio(); playingKey = ''; } return; } // another song chosen while all stands: the one before is over, the new one begins when it goes on
         playingKey = key;
         if (song && sound?.play) {
           cheer?.stop?.();
@@ -424,7 +425,7 @@ export function danceParty({ id, venue, name, minutes = 10, sets = DEFAULT_SETS,
 
       return {
         live: true,
-        pause() { current?.setPaused(true); cheer?.suspend?.(); activeAudio?.pause?.(); },
+        pause() { current?.setPaused(true); cheer?.suspend?.(); activeAudio?.pause?.(); singMouth.reset(); }, // her lips shut, and are her voice's (coach/watch/mouth.js) till the song goes on
         resume() { current?.setPaused(false); cheer?.resume?.(); activeAudio?.play?.(); },
         hold(s) { heldAt = s; swap = null; lastPose = null; if (s != null) { cheer?.stop?.(); stopAudio(); } else playingKey = ''; },
         frame(second, aspect) {
@@ -474,9 +475,9 @@ export function danceParty({ id, venue, name, minutes = 10, sets = DEFAULT_SETS,
           things.update?.(second, { style: activeStyle, track: game.track, trackT, styleIndex: game.styleIndex, move: mv.name, songBeat, mv: true });
           const lyricEntry = song?.lyrics?.find(([a, b]) => trackT >= a && trackT < b) || null;
           const lyric = lyricEntry?.[2] || '';
-          const singing = Boolean(lyricEntry && !game.paused && !game.ended);
+          const singing = Boolean(lyricEntry && !game.ended);
           const smileBeat = .34 + .12 * Math.pow(Math.max(0, Math.cos(Math.PI * (songBeat % 1))), 2);
-          singMouth.update({ t: trackT, speaking: singing, text: lyric, lineStart: lyricEntry?.[0] || 0, lineEnd: lyricEntry?.[1] || 0, smile: game.paused ? 0 : smileBeat });
+          if (!game.paused) singMouth.update({ t: trackT, speaking: singing, text: lyric, lineStart: lyricEntry?.[0] || 0, lineEnd: lyricEntry?.[1] || 0, smile: smileBeat });
           const label = song ? song.title : (STYLE_LABELS[style] || style);
           // One camera for Party, MV mode, and rendered YouTube MVs (issue #3040): mvCamera driven by the song's or synthetic dance's own beats and sections.
           const camSong = song || synthSongOf(style);

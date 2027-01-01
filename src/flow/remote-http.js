@@ -9,7 +9,7 @@ import { REMOTE_GROUPS } from './remote-commands.js?v=0.21.14';
 export const MCP_NOW = '2026-07-28', MCP_BEFORE = Object.freeze(['2025-11-25', '2025-06-18', '2025-03-26']);
 const META = 'io.modelcontextprotocol/', JSON_TYPE = 'application/json; charset=utf-8';
 const NAME = 'yoga-3d-city';
-const INSTRUCTIONS = '這是 Yoga 3D City，手機上的 3D 瑜伽教練，和一座有十幾關的小鎮。第一次連上，先用 how_to_play 讀怎麼玩（只要一次），再用 get_state 看現在在哪。可以上課、看姿勢、帶教練逛小鎮、換教練和衣服；專家可以用說的改教練的姿勢，也可以用說的加一堂課。要連著做好幾件用 do_steps，要去哪裡先看 get_map。你負責聽使用者要什麼、變成指令；要對使用者說的話用 say 交給教練說，不要自己出聲。使用者說痛、暈或不舒服，先 pause，請使用者休息。使用者同意過把 App 的資料給你，包含相機畫面：只在幫忙時拿，不要存。';
+const INSTRUCTIONS = '這是 Yoga 3D City，手機上的 3D 瑜伽教練，和一座有十幾關的小鎮。第一次連上，先用 how_to_play 讀怎麼玩（只要一次），再用 get_state 看現在在哪。可以上課、看姿勢、帶教練逛小鎮、換教練和衣服；專家可以用說的改教練的姿勢，也可以用說的加一堂課。要連著做好幾件用 do_steps，要去哪裡先看 get_map。你負責聽使用者要什麼、變成指令；你自己不要出聲，要對使用者說的話一律寫成文字，用 say 交給教練說。說話時 App 會自己停住正在進行的事（上課、表演、MV、跳舞、走路），教練說完再從原處接著；不要用 set_sound 關音樂，也不要自己 pause。使用者說痛、暈或不舒服，先 pause，請使用者休息。使用者同意過把 App 的資料給你，包含相機畫面：只在幫忙時拿，不要存。';
 
 /** The guide an AI reads first: made from the list, so it cannot say something else than the app does. */
 export function agentGuide({ groups = REMOTE_GROUPS, version = '', computer = false /* the Mac or the Windows app */ } = {}) {
@@ -23,7 +23,7 @@ export function agentGuide({ groups = REMOTE_GROUPS, version = '', computer = fa
 \`how_to_play\` 有完整的玩法：每一關有什麼、分數怎麼算、相機怎麼擺、使用者可能不知道可以做的事。第一次連上先讀一次。
 
 ## 先知道
-- **只有一個聲音。** 你負責聽使用者說話，把要做的事變成指令。你要說的話用 \`say\` 交給教練說，不要自己出聲。
+- **只有一個聲音。** 你負責聽使用者說話，把要做的事變成指令。你自己不要出聲：要對使用者說的話一律寫成文字，用 \`say\` 交給教練說。說話時 App 會自己停住正在進行的事，教練說完再從原處接著，不用關音樂，也不用先暫停。
 - **只有一個在聽。** 使用者讓你進來時，App 的相機和麥克風就關掉了，他同意才會再開：要看他的姿勢用 \`ask_camera_on\`，要 App 聽他說話用 \`set_microphone\`，教練會請他自己按，不會跳出視窗。也可以用 \`set_local_ai\` 關掉 App 自己的 AI，不然兩邊都會回答。
 - **使用者同意過把資料給你**：相機看到的、姿勢、說過的話、課程。相機畫面是真的人，只在要看動作時拿，不要存、不要傳給別人。App 會讓使用者看到你在拿。
 - 不確定現在在哪，先用 \`get_state\`。做完一件事也用它確認。
