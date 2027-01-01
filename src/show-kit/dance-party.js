@@ -69,7 +69,11 @@ function sampleEnding(style, progress01, dancer) {
   const bpm = TEMPOS[style]?.bpm || 120, canon = 100 * (60 / bpm);
   return danceAt(style, canon, (97 + Math.min(1.8, Math.max(0, progress01) * 1.8)) * (60 / bpm), dancer);
 }
-function aliveFreeze(d, t) {
+function aliveFreeze(d, t, style) {
+  if (style === 'dunhuang') { // rock-solid mural statue stillness while silk ribbons billow gently
+    const breath = Math.sin(t * 2.1);
+    return { ...d, y: d.y + .001 * breath, chest: { ...d.chest, fwd: d.chest.fwd + .003 * breath } };
+  }
   const breath = Math.sin(t * 7.5);
   return { ...d, y: d.y + .007 * breath, chest: { ...d.chest, fwd: d.chest.fwd + .018 * breath } };
 }
@@ -82,7 +86,7 @@ export function songDanceAt(song, t, dancer) {
   const evalSec = (sec, atT) => {
     const localBeat = Math.max(0, (atT - sec.start) * bps);
     if (sec.ending) return sampleEnding(sec.style, Math.max(0, (atT - sec.start) / 1.5), dancer);
-    if (sec.freezeBeat != null) return aliveFreeze(sampleCanonical(sec.style, sec.freezeBeat, dancer), atT);
+    if (sec.freezeBeat != null) return aliveFreeze(sampleCanonical(sec.style, sec.freezeBeat, dancer), atT, sec.style);
     const startOff = ((sec.beatOff || 0) % 48 + 48) % 48;
     return sampleCanonical(sec.style, startOff + localBeat, dancer);
   };
@@ -492,7 +496,7 @@ export function danceParty({ id, venue, name, minutes = 10, sets = DEFAULT_SETS,
           });
           if (shotNow !== at + shot.shot) { shotNow = at + shot.shot; game.forward(); }
           const view = { ...shot.camera, shot: shotNow, song: at }; // what the person turned lasts as long as the shot, how near they went as long as the song (coach/show/player.js)
-          const venueState = { t: trackT, mv: true, has: () => false, meter: () => 0, mood: 'joy', part: song ? trackT / song.duration : (game.elapsed % TRACK_SECONDS) / TRACK_SECONDS };
+          const venueState = { t: trackT, mv: true, style: activeStyle, has: () => false, meter: () => 0, mood: 'joy', part: song ? trackT / song.duration : (game.elapsed % TRACK_SECONDS) / TRACK_SECONDS };
           if (game.mv) { // the words alone; the song's name is the panel's (level-panel.js), as it begins
             if (sceneNow !== `${game.track}${game.scene}`) { sceneNow = `${game.track}${game.scene}`; game.redraw(); }
             return { camera: view, caption: lyric || (game.scene === 'on' ? `♪ ${label}` : ''), banner: '', venue: venueState };

@@ -140,21 +140,30 @@ export default {
     const hall = p.done({
       sky: 0x120a28,
       fog: [12, 34],
-      update(t) {
-        discoGroup.rotation.y = t * .65;
-        dotsGroup.rotation.y = -t * .32;
-        for (const v of platters) v.rotation.y = t * 3.5;
-        for (const { bar, phase } of eqBars) {
-          const h = .45 + 1.15 * (.5 + .5 * Math.sin(t * 6.5 + phase) * Math.cos(t * 2.1 - phase * .5));
+      update(t, state) {
+        const dh = state?.style === 'dunhuang';
+        discoGroup.rotation.y = t * (dh ? .22 : .65);
+        dotsGroup.rotation.y = -t * (dh ? .14 : .32);
+        for (const v of platters) v.rotation.y = t * (dh ? 1.2 : 3.5);
+        eqBars.forEach(({ bar, phase }, i) => {
+          const h = dh
+            ? .28 + .42 * (.5 + .5 * Math.sin(t * 2.8 + phase))
+            : .45 + 1.15 * (.5 + .5 * Math.sin(t * 6.5 + phase) * Math.cos(t * 2.1 - phase * .5));
           bar.scale.y = h; bar.position.y = 1.45 + h * .5;
-        }
-        beams.forEach(({ pivot, base }, i) => {
-          pivot.rotation.z = base + Math.sin(t * 1.15 + i * 1.4) * .36;
-          pivot.rotation.x = .22 + Math.cos(t * .85 + i) * .16;
-          pivot.position.z = -2.1; // Party, MV mode, and rendered MVs all use the same close mvCamera: beams always stay behind her
+          const want = dh ? (i % 2 === 0 ? 0xffa83d : 0xd94e2a) : (i % 3 === 0 ? 0xff3ba7 : i % 3 === 1 ? 0x1ce8ff : 0xffd059);
+          bar.material.color.setHex(want); bar.material.emissive.setHex(want);
+          bar.material.emissiveIntensity = dh ? .65 : 1.15;
         });
-        pinkLamp.intensity = 2.4 + Math.sin(t * 6.2) * .45;
-        cyanLamp.intensity = 2.4 + Math.cos(t * 6.2) * .45;
+        beams.forEach(({ pivot, cone, base }, i) => {
+          pivot.rotation.z = base + Math.sin(t * (dh ? .55 : 1.15) + i * 1.4) * (dh ? .2 : .36);
+          pivot.rotation.x = .22 + Math.cos(t * (dh ? .45 : .85) + i) * .16;
+          pivot.position.z = -2.1; // Party, MV mode, and rendered MVs all use the same close mvCamera: beams always stay behind her
+          cone.material.color.setHex(dh ? (i % 2 === 0 ? 0xffb84d : 0xe86434) : [0xff3ba7, 0x1ce8ff, 0xffcf5c, 0x9b51ff][i]);
+        });
+        pinkLamp.color.setHex(dh ? 0xff7a2f : 0xff3ba7);
+        cyanLamp.color.setHex(dh ? 0xffc857 : 0x1ce8ff);
+        pinkLamp.intensity = dh ? 2.5 + Math.sin(t * 2.6) * .25 : 2.4 + Math.sin(t * 6.2) * .45;
+        cyanLamp.intensity = dh ? 2.3 + Math.cos(t * 2.6) * .25 : 2.4 + Math.cos(t * 6.2) * .45;
       },
     });
     return { ...hall, seen };
