@@ -27,18 +27,6 @@ def over(bg, fg, alpha):
     return bg + (fg - bg) * alpha[:, None]
 
 
-def lift(x, y, z):
-    # Raise the complete contour, releasing smoothly below the neck and into
-    # the straight abdomen. Fix the shoulder, axilla, back and waist.
-    return (
-        12
-        * smooth((y - 1010) / 82)
-        * smooth((1305 - y) / 93)
-        * smooth((158 - abs(x)) / 45)
-        * smooth((z - 25) / 47)
-    )
-
-
 def shape(g):
     p = prim(g, "Body")
     a = p["attributes"]
@@ -146,7 +134,53 @@ def shape(g):
     # Keep the two lips of the old garment seam separated.
     near = cKDTree(Q * 1000).query_ball_point(Q[mask > 0] * 1000, 2.0)
     Q[mask > 0, 2] += 0.001 * np.array([shift[ids].mean() for ids in near])
-    Q[:, 1] += 0.001 * lift(*(Q.astype(float).T * 1000))
+    # Sweep a rounder lower arc into the chest wall, with the fullest point
+    # above the middle of the profile. Leave the centre line recessed.
+    px, py, pz = Q.astype(float).T * 1000
+    arc = PchipInterpolator(
+        [1040, 1075, 1086, 1092, 1097, 1110, 1130, 1155, 1170, 1190],
+        [84, 84, 85, 97, 116, 130, 137, 140, 137, 122],
+    )(py)
+    edge = abs(px) - 65
+    surface = arc - 0.0095 * edge**2
+    weight = (
+        smooth((py - 1065) / 25) * smooth((1160 - py) / 23) * smooth((pz - 37) / 39)
+    )
+    weight *= 0.92 * smooth((80 - abs(edge)) / 38) * smooth((117 - abs(px)) / 38)
+    Q[:, 2] += 0.001 * (surface - pz) * weight
+    # Pull the area below the peak into the curve and soften the return.
+    px, py, pz = Q.astype(float).T * 1000
+    Q[:, 1] -= (
+        0.001
+        * (4 + 5 * np.exp(-(((py - 1115) / 18) ** 2)))
+        * smooth((py - 1000) / 83)
+        * smooth((1300 - py) / 85)
+        * smooth((pz - 34) / 48)
+        * smooth((150 - abs(px)) / 40)
+    )
+    # Preserve a vertical abdominal wall under the inner edge of the arc.
+    inner = (
+        smooth((47 - abs(px)) / 28)
+        * smooth((1100 - py) / 20)
+        * smooth((py - 1040) / 24)
+        * smooth((pz - 35) / 33)
+    )
+    Q[:, 2] += 0.001 * inner * (84 - 0.00165 * px**2 - pz)
+    # Smooth the junction above the abdomen on this sparse ring of vertices.
+    px, py, pz = Q.astype(float).T * 1000
+    edge = smooth((pz - 45) / 34) * smooth((110 - abs(px)) / 25)
+    Q[:, 1] += 0.007 * edge * np.exp(-(((py - 1080) / 11) ** 2))
+    Q[:, 2] -= 0.0026 * edge * np.exp(-(((py - 1099) / 6) ** 2))
+    Q[:, 2] += 0.0014 * edge * np.exp(-(((py - 1116) / 10) ** 2))
+    # Recess the inner edge as it meets the straight abdominal wall.
+    Q[:, 2] -= (
+        0.010 * np.exp(-(((abs(px) - 26) / 11) ** 2) - ((py - 1090) / 8) ** 2) * edge
+    )
+    # On the left the same arc crosses two rings much closer together.
+    # Ease the sudden change of tangent without moving the paired seam.
+    px, py, pz = Q.astype(float).T * 1000
+    Q[:, 2] += 0.007 * np.exp(-(((px - 66) / 6) ** 2) - ((py - 1092) / 3) ** 2) * edge
+    Q[:, 2] -= 0.0024 * np.exp(-(((px - 71) / 5) ** 2) - ((py - 1097) / 3) ** 2) * edge
     Q = Q.astype(P.dtype)
     hit = np.any(P != Q, axis=1)
     new = geo_normals(Q, I)
@@ -180,21 +214,17 @@ def paint(q, rgb):
     weight = smooth((y - 1035) / 24) * smooth((1350 - y) / 12) * smooth((193 - x) / 33)
     tone = np.interp(y, [1050, 1150, 1230, 1315], [218, 216, 215, 221])
     front = smooth((z - 28) / 45)
-    # Invert the height shift for the contour shading and petal centre.
-    height = y
-    for _ in range(6):
-        y = height - lift(x, y, z)
-    t = y - 1165 - 0.055 * (x - 65)
-    u = x - 65
-    r = np.hypot(u / 70, t / 55)
+    t = y - 1141 - 0.06 * (x - 57)
+    u = x - 56
+    r = np.hypot(u / np.where(u < 0, 61, 75), t / 75)
     low = smooth(-t / 52)
     tone += front * (
         6 * np.exp(-((u / 54) ** 2 + ((t - 21) / 51) ** 2))
         - 13 * np.exp(-((x / 20) ** 2) - (t / 49) ** 2)
         - low
         * (
-            12 * np.exp(-(((r - 0.94) / 0.116) ** 2)) * np.exp(-(((u - 8) / 45) ** 2))
-            + 7 * np.exp(-(((r - 0.88) / 0.31) ** 2))
+            27 * np.exp(-(((r - 0.94) / 0.100) ** 2)) * np.exp(-(((u - 1) / 58) ** 2))
+            + 11 * np.exp(-(((r - 0.88) / 0.31) ** 2))
         )
         - 6 * np.exp(-(((x - 124) / 22) ** 2) - (t / 55) ** 2)
     )
@@ -202,7 +232,7 @@ def paint(q, rgb):
     result = over(rgb, skin, weight)
     # A circle on the curved surface about a slightly outward-facing centre.
     u = x - 62 + 0.24 * (140 - z) * smooth((x - 62) / 28)
-    v = y - 1154 - 0.56 * np.maximum(135 - z, 0) * smooth((1148 - y) / 18)
+    v = y - 1140 - 0.56 * np.maximum(135 - z, 0) * smooth((1134 - y) / 18)
     r = np.hypot(u, v)
     d = 37 + 1.05 * np.cos(8 * np.arctan2(v, u)) - r
     shade = (14 * np.exp(-abs(d) / 1.6) + 4 * np.exp(-abs(d) / 4)) * front
@@ -215,6 +245,28 @@ def paint(q, rgb):
     glow += 26 * np.exp(-(((u - 5) / 7) ** 2) - ((v - 8) / 10) ** 2)
     colour = [225, 152, 137] + rim[:, None] * [6, 29, 25] + glow[:, None]
     return over(result, colour, smooth(d + 0.5) * front)
+
+
+def waistband(q, rgb):
+    """Lower only 01's original shorts. Keep a slightly higher back in bends."""
+    x, y, z = q.T
+    front = smooth((z + 5) / 68)
+    rise = 934 - 22 * front * np.exp(-((x / 108) ** 2))
+    h = y - rise
+    band = (
+        rgb + (4 * smooth((h + 36) / 2) - 3 * np.exp(-(((h + 34) / 1.4) ** 2)))[:, None]
+    )
+    # Continue the abdominal shading through the former waistband.
+    d = np.hypot(x / 6, (y - 963) / 9)
+    shade = front * (
+        3 * np.exp(-(((abs(x) - 44) / 22) ** 2))
+        - 3 * np.exp(-((x / 18) ** 2))
+        - 29 * np.exp(-(d**2))
+        + 6 * np.exp(-((x / 6) ** 2) - (((y - 956) / 4) ** 2))
+    ) - 6 * np.exp(-((h / 2.5) ** 2))
+    skin = [221, 178, 154] + shade[:, None]
+    plain = over(band, skin, smooth(h + 0.5))
+    return over(plain, rgb, smooth((y - 986) / 23))
 
 
 def build(dst):
@@ -230,17 +282,19 @@ def build(dst):
     mapped = np.zeros(im.shape[:2], bool)
     mapped.flat[ids] = True
     torso = (abs(xyz[:, 0]) < 0.195) & (xyz[:, 1] > 1.025) & (xyz[:, 1] < 1.350)
-    ids = ids[torso]
+    waist = (abs(xyz[:, 0]) < 0.190) & (xyz[:, 1] > 0.87) & (xyz[:, 1] < 1.01)
     flat = im.reshape(-1, 3)
-    original = flat[ids]
-    flat[ids] = np.clip(
-        np.rint(paint(xyz[torso] * 1000, original.astype(float))), 0, 255
-    ).astype(np.uint8)
+    changed = np.zeros(len(flat), bool)
+    for mask, draw in [(torso, paint), (waist, waistband)]:
+        tex = ids[mask]
+        original = flat[tex]
+        flat[tex] = np.clip(
+            np.rint(draw(xyz[mask] * 1000, original.astype(float))), 0, 255
+        ).astype(np.uint8)
+        changed[tex] = np.any(flat[tex] != original, axis=1)
     dist, nearest = distance_transform_edt(~mapped, return_indices=True)
     pad = (dist <= 24) & ~mapped
     source = np.ravel_multi_index(nearest[:, pad], mapped.shape)
-    changed = np.zeros(len(flat), bool)
-    changed[ids] = np.any(flat[ids] != original, axis=1)
     gaps = changed[source]
     flat[np.flatnonzero(pad)[gaps]] = flat[source[gaps]]
     rewrite(g, im, 0)

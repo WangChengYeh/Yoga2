@@ -55,7 +55,15 @@ test('issue 3092: shipped texture and mesh rows are versioned together, only the
     assert.ok(createHash('sha256').update(data).digest('hex').startsWith(g.sha));
   }
   assert.equal(new Set(rows.map(r => r[0])).size, rows.length);
-  assert.ok(rows.length > 0);
+  for (const side of [-1, 1]) {
+    const half = rows.filter(([, x]) => Math.sign(x) === side);
+    const peak = half.reduce((a, b) => a[3] > b[3] ? a : b);
+    assert.ok(peak[2] > 1.15 && peak[2] < 1.155);
+    const abdomen = half.filter(([, x, y]) => Math.abs(x) < .016 && y >= 1.01 && y <= 1.08);
+    assert.ok(new Set(abdomen.map(r => r[2])).size >= 2);
+    const depths = abdomen.map(r => r[3]);
+    assert.ok(Math.max(...depths) - Math.min(...depths) < .001);
+  }
   for (const [, x, y, z, nx, ny, nz] of rows) {
     assert.ok(Math.abs(x) < .16 && y > .965 && y < 1.305 && z > .02);
     assert.ok(Math.abs(Math.hypot(nx, ny, nz) - 1) < 1e-5);
