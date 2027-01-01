@@ -543,7 +543,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
     },
     comingLines: () => (state.phase === 'show' ? player.coming : []), doors: () => (town?.gates || []).map(({ id, spot }) => ({ id, spot })), inLevel: () => state.phase !== 'map', leaving: () => way.out, stockNext,
     /** In the Cosplay 館, where one changes: the coach, and Luna her clothes (issue 811). */
-    changing: () => state.phase === 'choose', redraw: () => { live.redraw?.(); render(); }, grown: () => { order = levelOrder(LEVELS, CHAPTERS); if (state.phase === 'map') drawMap(); render(); }, tellChanging: text => wardrobe.tell(text), // grown: one of her own came in (issue 1104)
+    changing: kind => state.phase === 'choose' && (!kind || level()?.kind === kind), redraw: () => { live.redraw?.(); render(); }, grown: () => { order = levelOrder(LEVELS, CHAPTERS); if (state.phase === 'map') drawMap(); render(); }, tellChanging: text => wardrobe.tell(text), // grown: one of her own came in (issue 1104)
     /** Where she is on the map (in a level: in the street before its door), or null in the yoga room; and putting her there (issue 787). */
     whereOnMap() {
       const gate = state.phase !== 'map' && town?.gates.find(g => g.id === state.level); if (gate && gate.kind !== 'hall') return { ...doorFront(gate.spot), heading: gate.spot.heading, facing: gate.spot.heading }; // the street's middle, as when she walks out: at a door that faces north the house hides her
