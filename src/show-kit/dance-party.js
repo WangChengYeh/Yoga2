@@ -160,7 +160,9 @@ export function danceParty({ id, venue, name, minutes = 10, sets = DEFAULT_SETS,
       step(second, held = false) {
         const now = Number.isFinite(second) ? second : 0;
         if (held) {
-          elapsed = Math.max(0, Math.min(totalSeconds - 1e-3, now));
+          const vocalTotal = isVocalSet() && activeSet().songs?.length ? activeSet().songs.reduce((s, x) => s + (x.duration || 80), 0) : 0;
+          const maxHeld = mvOn ? Infinity : Math.max(totalSeconds, vocalTotal) - 1e-3;
+          elapsed = Math.max(0, Math.min(maxHeld, now));
           if (isVocalSet()) {
             const list = activeSet().songs; let rem = elapsed, i = 0;
             while (rem >= list[i % list.length].duration && i < 64) { rem -= list[i % list.length].duration; i++; }
@@ -368,7 +370,8 @@ export function danceParty({ id, venue, name, minutes = 10, sets = DEFAULT_SETS,
     return game;
   }
 
-  const live = { create(options) { current = createGame(options); return current; } };
+  // Nightclub (Party + MV mode) does not steer a character with finger drag: keep full standard camera controls (turn/tilt/zoom/double-tap reset).
+  const live = { steers: false, create(options) { current = createGame(options); return current; } };
   const previewTimes = songs?.length ? [6, 33, 64, 92, 174, 258] : [3, 27, 51, 75, 99, 123];
 
   return {

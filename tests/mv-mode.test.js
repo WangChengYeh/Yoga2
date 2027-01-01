@@ -70,19 +70,21 @@ test('issue 1389: a picture that stood for a moment comes after the sound: her m
 });
 
 /** The flow with a show whose game only keeps how it was begun. */
-const stage = (options = {}) => { const begun = [], coach = her(), t = levelFlow({ getCoach: () => coach, show: id => { const m = standing({ interactive: true, live: { create: o => { begun.push(o); return { view: () => ({ mv: o.mv, options: [] }), choose: () => true, drag() {}, key() {}, hurry() {}, ended: false }; } } })(id); const build = m.default.build; m.default.build = async a => ({ ...await build(a), live: true, pause() {}, resume() {} }); return m; }, ...options }); return { t, begun, over: async run => { let is; void run.then(r => { is = r; }); await t.until(() => is, 5000); return is; } }; };
+const stage = (options = {}) => { const begun = [], coach = her(), t = levelFlow({ getCoach: () => coach, show: id => { const m = standing({ interactive: true, live: { ...(id === 'nightclub' ? { steers: false } : {}), create: o => { begun.push(o); return { view: () => ({ mv: o.mv, options: [] }), choose: () => true, drag() {}, key() {}, hurry() {}, ended: false }; } } })(id); const build = m.default.build; m.default.build = async a => ({ ...await build(a), live: true, pause() {}, resume() {} }); return m; }, ...options }); return { t, begun, over: async run => { let is; void run.then(r => { is = r; }); await t.until(() => is, 5000); return is; } }; };
 
 test('issue 1389: MV goes straight in from the town, from the yoga hall and from another level, and is over when she leaves; stopped, she is out in the town', async () => {
   for (const from of ['town', 'hall', 'level']) {
     const { t, begun, over } = stage(); try {
       if (from !== 'hall') t.play.setMode(true);
-      if (from === 'level') { t.flow.dispatch({ type: 'go', id: 'robots' }); assert.ok(await t.until(() => t.flow.drivesCoach())); begun.length = 0; }
+      if (from === 'level') { t.flow.dispatch({ type: 'go', id: 'robots' }); assert.ok(await t.until(() => t.flow.drivesCoach())); assert.equal(t.flow.fingersForGame(), true, 'steering live game keeps finger drag'); begun.length = 0; }
       const done = t.flow.mv(); assert.equal(t.flow.tourRunning, true);
       assert.ok(await t.until(() => t.flow.state.level === 'nightclub' && t.flow.drivesCoach(), 20000), from); assert.deepEqual([begun.length, begun[0].mv, begun[0].tour], [1, true, false], from);
+      assert.equal(t.flow.fingersForGame(), false, 'MV mode leaves fingers for camera gestures');
       await t.until(() => false, 2000); assert.equal(t.flow.tourRunning, true, 'it stays');
       if (from === 'hall') { assert.equal(t.flow.stopTour(), true); assert.equal((await over(done)).stopped, 'stopped'); } else { t.flow.command({ name: 'back_to_map', arguments: {} }); assert.equal((await over(done)).walked, 1); }
       assert.equal(t.flow.tourRunning, false); assert.ok(await t.until(() => t.flow.state.phase === 'map' && !t.flow.leaving())); assert.equal(t.play.active(), true);
       t.flow.dispatch({ type: 'go', id: 'nightclub' }); assert.ok(await t.until(() => begun.length === 2, 20000)); assert.equal(begun[1].mv, false, 'by its own door it is the party again');
+      assert.equal(t.flow.fingersForGame(), false, 'Nightclub Party also leaves fingers for camera gestures');
     } finally { t.flow.stopTour(); t.end(); }
   }
 });
