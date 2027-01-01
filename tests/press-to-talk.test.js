@@ -31,7 +31,7 @@ function room({ outside = null, moving = false } = {}) {
   const hearing = { on: false, started() { if (this.on) return; this.on = true; pause(true); press.heard(true); }, ended() { if (!this.on) return; this.on = false; if (!press.listening) pause(false); press.heard(false); } };
   const h = harness(null, () => null, () => null, () => {}, { press, hearing, outside: () => outside, mouthOpen: () => face.moving, mouthSeen: () => true });
   const open = () => h.panel.enableListening(), shut = () => h.panel.disableListening(), rec = () => h.recognitions.at(-1), all = [];
-  return { h, log, press, face, later(ms) { t += ms; press.tick({ open: true }); }, open, shut, says(text, final = true, confidence = .9) { if (this.rec !== rec()) { all.length = 0; this.rec = rec(); } const r = Object.assign([{ transcript: text, confidence }], { isFinal: final }); if (all.length && !all.at(-1).isFinal) all.pop(); all.push(r); rec().onresult({ resultIndex: all.length - 1, results: all }); }, over() { const u = h.spoken.at(-1); u?.onstart?.(); u?.onend?.(); } };
+  return { h, log, at, press, face, later(ms) { t += ms; press.tick({ open: true }); }, open, shut, says(text, final = true, confidence = .9) { if (this.rec !== rec()) { all.length = 0; this.rec = rec(); } const r = Object.assign([{ transcript: text, confidence }], { isFinal: final }); if (all.length && !all.at(-1).isFinal) all.pop(); all.push(r); rec().onresult({ resultIndex: all.length - 1, results: all }); }, over() { const u = h.spoken.at(-1); u?.onstart?.(); u?.onend?.(); } };
 }
 test('issue 2477: on, everything stands still at once; the sentence over, it is on still; off and the answer said, all goes on', () => {
   const r = room(); try { assert.equal(r.press.press(), true); r.open(); assert.deepEqual(r.log, ['stops']); r.says('大樹式怎麼', false); assert.equal(r.press.listening, true); r.says('大樹式怎麼做', true, .2);
@@ -84,4 +84,30 @@ test('issue 2477: the button stands over the card that is open, lower with none;
   cards.get('show-choices').getBoundingClientRect = () => rect(12, 520, 351, 130); assert.deepEqual([look()[1], button.style.left], ['147px', ''], 'a low one: over it, in the middle');
   cards.get('show-choices').getBoundingClientRect = () => rect(190, 140, 180, 500); assert.deepEqual([look()[1], button.style.left], ['', '160px'], 'beside it, on a phone on its side'); press.state = 'on'; look(); assert.match(button.set['aria-label'], /再點一下結束/); assert.equal(button.set['aria-pressed'], 'true'); assert.doesNotMatch(button.set['aria-label'], /\n/); Object.assign(press, { state: '', place: false }); assert.deepEqual(look(), [true, '', undefined]);
   const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8'); assert.match(css, /html\[data-talk=press\] \.studio #mic-toggle\{display:none!important\}/); assert.match(css, /html\[data-mv\] body\.practice-fullscreen \.studio \.show-caption\{[^}]*bottom:calc\(var\(--talk-low\) \+ var\(--talk\) \+ 14px\)/); assert.match(css, /:root\{--talk:80px/); assert.match(css, /max-height:480px\)\{:root\{--talk:64px/);
+});
+
+/** The real switches of the microphone, the real button and the real conversation. */
+function whole() {
+  let c = null, now = 0; const r = room(), nodes = new Map(), node = id => { if (!nodes.has(id)) nodes.set(id, { dataset: {}, on: {}, setAttribute() {}, addEventListener(type, fn) { this.on[type] = fn; } }); return nodes.get(id); }, store = value => ({ value, decided: true, set(v) { this.value = v; } });
+  const wish = store(false), asks = { camera: store(false), mic: store(false) }, known = { camera: store(true), mic: store(true) }, timers = []; let card = null;
+  c = setupDefaultMedia({ document: { hidden: false, getElementById: node, addEventListener() {} }, camera: { mediaStatus: { phase: 'idle', open: false } }, press: r.press, asks, known, askPerson: { ask: q => { card = q; } }, need: () => ({ camera: false, mic: micNeeded({ lesson: !r.at.place, pressed: r.press.listening }) }), wishStore: store(false), micStore: wish, micOwn: store(true), setInterval: f => { timers.push(f); return null; }, voice: r.h.panel });
+  return { ...r, c, wish, asks, click: id => node(id).on.click({}), agree: () => card.does(), get open() { return r.h.panel.mediaStatus.active; }, /** The seconds that go by. */ wait() { now += 60000; for (const f of timers) f(); r.later(now); for (const f of timers) f(); }, close: () => { c.dispose(); r.h.close(); } };
+}
+const OFF = { 'the button at the top or in the panel': x => x.click('voice-toggle'), 'the top button': x => x.click('mic-toggle'), '「停止聆聽」, or an AI that turns it off': x => x.c.stopListening(), set_microphone: x => x.c.setMic(false), '「停止語音」': x => x.h.element('voice-stop').listeners.click(), 'an AI is let in': x => x.c.shutOut(), 'a lesson begins': x => { x.at.place = false; x.c.check(); }, 'the page is left, or a call': x => { x.press.drop(); x.c.check(); } };
+test('issue 2477: every way to turn the microphone off turns the button off with it, at once, whatever was going on; nothing but a press has it on again', async () => {
+  for (const [name, off] of Object.entries(OFF)) for (const half of ['', '大樹式怎麼', '大樹式怎麼做']) {
+    const x = whole(); try {
+      x.c.pressTalk(); assert.deepEqual([x.open, x.press.state, x.log.join()], [true, 'on', 'stops'], name); if (half) x.says(half, half.endsWith('做'));
+      off(x); assert.deepEqual([x.open, x.press.listening, x.c.micWish, x.wish.value], [false, false, false, false], `${name} ${half}`); x.wait(); x.c.letGo(); x.c.start(); x.wait(); assert.deepEqual([x.open, x.press.listening], [false, false], `${name}: it stays off`);
+      x.over(); await soon(); assert.equal(x.log.at(-1), 'goes on', `${name} ${half}: it does not stand for ever`); x.at.place = true; x.c.check(); x.wait(); assert.equal(x.open, false); x.c.pressTalk(); assert.deepEqual([x.open, x.press.state], [true, 'on'], `${name}: a press`);
+    } finally { x.close(); }
+  }
+});
+test('issue 2477: with an AI let in the button asks first, and is off again with the next; where nothing can listen it does not stay on', () => {
+  const x = whole(); try { x.c.shutOut(); x.c.pressTalk(); assert.equal(x.open, false); x.agree(); assert.deepEqual([x.open, x.press.state], [true, 'on']); x.c.shutOut(); assert.deepEqual([x.open, x.press.listening], [false, false]); x.c.letGo(); x.c.check(); x.wait(); assert.equal(x.open, false, 'the AI is gone: it stays shut'); } finally { x.close(); }
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'); assert.match(app, /soundSession\.on\(call=>\{if\(call\)press\.drop\(\);/); assert.match(app, /refused: Boolean\(v\?\.denied \|\| v\?\.phase === 'unsupported'\)/);
+});
+test('issue 2477: in an app the button is not pressed again by coming back: left with it on, the microphone stays shut', () => {
+  for (const place of [true, false]) { const r = room(); try { globalThis.window.__yoga2App = 'ios'; r.at.place = place; if (place) r.press.press(); r.open(); assert.equal(r.h.panel.mediaStatus.active, true); const turn = hidden => { globalThis.document.hidden = hidden; r.h.events.visibilitychange(); };
+    turn(true); r.press.drop(); assert.equal(r.h.panel.mediaStatus.active, false); turn(false); assert.equal(r.h.panel.mediaStatus.active, !place, place ? 'the button' : 'a lesson: it listens again'); } finally { r.h.close(); } }
 });

@@ -2,9 +2,9 @@
 // and starts it again, issue 578; issue 343: 「選項在scrolling動，後面的教練也在動」); it says nothing else to
 // anybody. Its Tour button walks every level once from 第 1 關 (the person, 2026-12-14; 「把demo 改成tour」 2026-12-15), its Yoga
 // button teaches every course in the yoga hall (issue 1389); its MV button plays the songs (flow/tour.js playMv()); a press stops the one that runs.
-import { el } from '../devices/display/dom.js?v=0.21.26';
-import { choose, english } from '../devices/language/index.js?v=0.21.26';
-import { onDocument } from '../devices/touch/index.js?v=0.21.26';
+import { el } from '../devices/display/dom.js?v=0.21.27';
+import { choose, english } from '../devices/language/index.js?v=0.21.27';
+import { onDocument } from '../devices/touch/index.js?v=0.21.27';
 
 /** levels(): the levels' flow once the 3D is ready (null before). say(text): the coach says it. letGo(): the look at a kitten ends (it holds the lesson still). */
 /** 「隱私權政策」 (issue 2782): the page's own on the web; in an app the apps', as the page is written. In English it and the support page open at their English half (#en). */

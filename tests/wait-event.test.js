@@ -2,6 +2,7 @@
 // 「減少call llm 次數，但是event 資訊不能省，幾點幾分幾秒發生什麼事都要知道」, 「Wait event 可以拿到上次call 到這次call 中間的event」). Of #2477; no issue of its own.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createRemoteEvents, LINES as KEPT_LINES } from '../src/flow/remote-events.js';
 import { createRemoteTalk, clockOf, ENDS, MOST_SECONDS, LISTENS, LINES, LETTERS } from '../src/flow/remote-talk.js';
 import { createRemoteLog } from '../src/flow/remote-log.js';
@@ -17,7 +18,8 @@ function make({ reloaded = false, away = () => false } = {}) {
   const clock = () => t, events = createRemoteEvents({ now: () => ({ screen: {}, lesson: null }), clock, epoch: 'abc' }), talk = createRemoteTalk({ events, talks: { is: { speech_end: () => is.speech_end, arrived: () => is.arrived } }, reloaded, away, clock, after: (f, ms) => jobs.push({ f, at: t + ms }) });
   const pass = async ms => { for (const end = t + ms; t < end;) { t += 100; for (const j of jobs.splice(0)) (j.at <= t ? j.f() : jobs.push(j)); await settle(); } };
   const wait = (args, who) => { const w = { got: null }; talk.wait(args, who).then(r => { w.got = r; }); return w; };
-  return { events, talk, is, pass, wait, clock };
+  /** The page does nothing for so long: it builds a 3D place, or sleeps. */ const still = ms => { t += ms; };
+  return { events, talk, is, pass, wait, clock, still };
 }
 
 test('issue 2477: it waits with no argument, and what the person says ends it at once, with everything since the last call, each with its second', async () => {
@@ -65,6 +67,17 @@ test('issue 2477: what simply is so is told once, by the old name too: an AI tha
 test('issue 2477: the person looks at another app: what was answered meanwhile reached nobody, and is given again', async () => {
   let gone = false; const { events, talk, pass, wait } = make({ away: () => gone }); let w = wait({ seconds: 1 }); await pass(1100); w = wait(); await pass(1000); gone = true; events.note('state', 'App 到背景了'); await pass(21000); assert.equal(w.got.events.length, 1); gone = false;
   let said = 1; void talk.hears('我回來了').then(x => { said = x; }); w = wait(); await settle(); assert.deepEqual([w.got.ask, w.got.events.length], [['我回來了'], 2]); assert.equal(said, 1); w = wait({ seconds: 1 }); await pass(1100); assert.deepEqual(w.got.events, []);
+});
+
+test('issue 2477: a page that was only busy for some seconds has its line: a question is given once, and answered once', async () => {
+  for (const ms of [6000, 12000]) { const { talk, pass, wait, still } = make(); let w = wait({ seconds: 1 }); await pass(1100); w = wait(); await pass(3000); void talk.hears('這是哪裡？'); still(ms); await pass(200); assert.deepEqual(w.got.ask, ['這是哪裡？']); assert.equal(talk.says('這是海邊。'), true); w = wait({ seconds: 1 }); await pass(1100); assert.deepEqual([w.got.ask, w.got.events], [undefined, []], `${ms}`); }
+  const late = make(); let w = late.wait({ seconds: 1 }); await late.pass(1100); w = late.wait(); await late.pass(15000); void late.talk.hears('這是哪裡？'); late.still(11000); await late.pass(200); assert.deepEqual(w.got.ask, ['這是哪裡？']); const next = () => { w = late.wait({ seconds: 1 }); return late.pass(1100); };
+  await next(); assert.deepEqual(w.got.ask, ['這是哪裡？'], '26 s: the relay had stopped waiting'); void late.talk.hears('那裡呢？'); w = late.wait(); await late.pass(300); assert.deepEqual(w.got.ask, ['那裡呢？']); late.talk.says('海邊。'); w = late.wait(); await late.pass(15000); void late.talk.hears('好玩嗎？'); late.still(11000); await late.pass(200); late.talk.says('好玩。'); await next(); assert.equal(w.got.ask, undefined, 'it answered: it had arrived');
+});
+test('issue 2477: a page the phone put to sleep loses nothing, also when it is in front again before it looks', async () => {
+  const { talk, pass, wait, still } = make(); let w = wait({ seconds: 1 }); await pass(1100); w = wait(); await pass(3000); void talk.hears('這是哪裡？'); talk.left(); still(8000); await pass(200); assert.deepEqual(w.got.ask, ['這是哪裡？'], 'to nobody'); w = wait(); await pass(200); assert.deepEqual(w.got.ask, ['這是哪裡？']); talk.says('海邊。'); w = wait({ seconds: 1 }); await pass(1100); assert.equal(w.got.ask, undefined);
+  w = wait(); await pass(3000); still(70000); void talk.hears('還在嗎？'); await pass(200); assert.deepEqual(w.got.ask, ['還在嗎？']); w = wait(); await pass(200); assert.deepEqual(w.got.ask, ['還在嗎？'], 'asleep with no word of it, a computer that was shut');
+  assert.match(readFileSync(new URL('../src/flow/remote.js', import.meta.url), 'utf8'), /if \(!computer\) frontOf\(document, window\)\.on\(\{ away: talk\.left \}\)/);
 });
 
 test('issue 2477: what happens is told a line each: songs, places, the lesson, who stopped it and that it went on', () => {

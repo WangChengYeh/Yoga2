@@ -1,24 +1,24 @@
-import { english, heard as heardIn, sourceText, tr } from '../../devices/language/index.js?v=0.21.26';
-import { frontOf } from '../../devices/display/front.js?v=0.21.26';
-import { CALL_WAITS } from '../../devices/platform/sound-session.js?v=0.21.26';
-import { coachIs } from '../model/coaches.js?v=0.21.26';
-import { contextPreference, contextLabel, DEFAULT_CONTEXT_WINDOW } from '../../devices/ai/context-settings.js?v=0.21.26';
-import { APP_VERSION } from '../../release.js?v=0.21.26';
-import { HintSpeechRouter, hintSpeechPreferences } from './hint-speech.js?v=0.21.26';
-import { LocalCoachAI, clearWebFailures } from './local-ai.js?v=0.21.26';
-import { CourseNarrator, freeUntil } from '../lesson/guidance.js?v=0.21.26';
-import { courseFrame, COURSES, LESSONS } from '../lesson/course.js?v=0.21.26';
-import { holdLeft } from '../watch/pose-rules.js?v=0.21.26';
-import { VoiceSession } from './voice-session.js?v=0.21.26';
-import { createLines } from './lines.js?v=0.21.26';
-import { respondToUtterance, classifyUtterance, requestOf, hurts, alarming, carefulSays, wellAgain, backAgain, RESTED, HURT_SAYS, UNWELL_SAYS, DANGER_SAYS, UNWELL_YES, UNWELL_NO, howTheyAre, asWritten } from './voice-intents.js?v=0.21.26';
-import { medical, leavesMedicine, ours, remark, ASK_A_DOCTOR, ONLY_YOGA, NOTED } from './only-yoga.js?v=0.21.26';
-import { classifyControl, runControl, isYes, reportPending, reportWaits, reportsFault, dropReport, phraseOfCommand, aiPickFor, LEVEL_DONE } from './voice-controls.js?v=0.21.26';
-import { parseMovement, parseLevelPhrase, parseShowPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.21.26';
-import { createMouthMotion } from '../watch/mouth.js?v=0.21.26';
-import { el, all } from '../../devices/display/dom.js?v=0.21.26';
-import { copyText } from '../../devices/display/copy-text.js?v=0.21.26';
-import { inApp } from '../../devices/platform/index.js?v=0.21.26';
+import { english, heard as heardIn, sourceText, tr } from '../../devices/language/index.js?v=0.21.27';
+import { frontOf } from '../../devices/display/front.js?v=0.21.27';
+import { CALL_WAITS } from '../../devices/platform/sound-session.js?v=0.21.27';
+import { coachIs } from '../model/coaches.js?v=0.21.27';
+import { contextPreference, contextLabel, DEFAULT_CONTEXT_WINDOW } from '../../devices/ai/context-settings.js?v=0.21.27';
+import { APP_VERSION } from '../../release.js?v=0.21.27';
+import { HintSpeechRouter, hintSpeechPreferences } from './hint-speech.js?v=0.21.27';
+import { LocalCoachAI, clearWebFailures } from './local-ai.js?v=0.21.27';
+import { CourseNarrator, freeUntil } from '../lesson/guidance.js?v=0.21.27';
+import { courseFrame, COURSES, LESSONS } from '../lesson/course.js?v=0.21.27';
+import { holdLeft } from '../watch/pose-rules.js?v=0.21.27';
+import { VoiceSession } from './voice-session.js?v=0.21.27';
+import { createLines } from './lines.js?v=0.21.27';
+import { respondToUtterance, classifyUtterance, requestOf, hurts, alarming, carefulSays, wellAgain, backAgain, RESTED, HURT_SAYS, UNWELL_SAYS, DANGER_SAYS, UNWELL_YES, UNWELL_NO, howTheyAre, asWritten } from './voice-intents.js?v=0.21.27';
+import { medical, leavesMedicine, ours, remark, ASK_A_DOCTOR, ONLY_YOGA, NOTED } from './only-yoga.js?v=0.21.27';
+import { classifyControl, runControl, isYes, reportPending, reportWaits, reportsFault, dropReport, phraseOfCommand, aiPickFor, LEVEL_DONE } from './voice-controls.js?v=0.21.27';
+import { parseMovement, parseLevelPhrase, parseShowPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.21.27';
+import { createMouthMotion } from '../watch/mouth.js?v=0.21.27';
+import { el, all } from '../../devices/display/dom.js?v=0.21.27';
+import { copyText } from '../../devices/display/copy-text.js?v=0.21.27';
+import { inApp } from '../../devices/platform/index.js?v=0.21.27';
 /** Answered by the lesson's own words, with an AI too: going on after a stop, and whom it may hurt (「要注意什麼」, issue 2779; its 「動作要領」 are the AI's to tell). */
 const ownWords = (intent, text) => intent === 'resume' || intent === 'caution' || (intent === 'tips' && /注意/.test(text));
 // The model's own size, as the download it asks for says (#1571: it said 約 2 GB; the files are 0.5, 2.6, 3.2 and 3.5 GB).
@@ -454,7 +454,7 @@ export function setupVoicePanel({ press=null /* devices/mic/tap.js: where the pe
   function activateAudio(){if(session.retryAudio())return;if(!welcome({gesture:true}))session.primeAudio();}
   guidanceToggle.addEventListener('change',()=>{if(guidanceToggle.checked)showQuiet=false;/* 「安靜」 in a show, taken back: the rest of the show is told again */hintSpeech.invalidate();narrator.setEnabled(guidanceToggle.checked,getState());if(!guidanceToggle.checked)guidanceStatus.textContent='帶練語音已關閉。';});
   if(!Recognition){$('voice-toggle').disabled=true;$('voice-status').textContent='此瀏覽器不支援語音辨識，仍可使用按鈕或輸入問題。';}
-  $('voice-stop').addEventListener('click',()=>{guidanceToggle.checked=false;narrator.setEnabled(false);hintSpeech.invalidate();lines.clear({stop:true});showQuiet=play?.showing?.()==='show';session.stop();guidanceStatus.textContent='帶練語音已關閉。';welcomeEngaged=true;ai.cancelReply?.();});
+  $('voice-stop').addEventListener('click',()=>{guidanceToggle.checked=false;narrator.setEnabled(false);hintSpeech.invalidate();lines.clear({stop:true});showQuiet=play?.showing?.()==='show';press?.drop?.();session.stop();guidanceStatus.textContent='帶練語音已關閉。';welcomeEngaged=true;ai.cancelReply?.();});
   $('voice-output').addEventListener('change',()=>{if(!$('voice-output').checked){session.cancelSpeech('reply');session.cancelSpeech('welcome');}else{showQuiet=false;activateAudio();}onMediaState();});
   for(const button of all(document, '[data-voice-text]'))button.addEventListener('click',()=>session.acceptText(button.dataset.voiceText));
   $('voice-form').addEventListener('submit',(event)=>{event.preventDefault();const text=$('voice-input').value.trim();if(text&&session.acceptText(text)!==false)$('voice-input').value='';/* not taken while the AI thinks: it stays to be sent again */});
@@ -462,7 +462,7 @@ export function setupVoicePanel({ press=null /* devices/mic/tap.js: where the pe
   let listenOnReturn=false,linesHeld=false;
   const quiet=()=>{cancelWelcome();narrator.suspend();session.stop();hintSpeech.stop();};
   frontOf(document,window).on({
-    away(){linesHeld=lines.hold();/* before she is cut: the line is said again on the way back */listenOnReturn=Boolean(inApp()&&session.wanted);quiet();/* Downloading or loading goes on in the background (issue 213); a ready model is released. */if(ai.phase!=='loading')ai.disable();else ai.left?.();},
+    away(){linesHeld=lines.hold();/* before she is cut: the line is said again on the way back */listenOnReturn=Boolean(inApp()&&session.wanted&&!press?.place/* there it is the button, or the mouth in sight (flow/default-media.js) */);quiet();/* Downloading or loading goes on in the background (issue 213); a ready model is released. */if(ai.phase!=='loading')ai.disable();else ai.left?.();},
     back(){goesOnInFront?.();if(linesHeld)lines.go();linesHeld=false;hintSpeech.start();ai.back?.();startAI();if(listenOnReturn&&!session.wanted)session.enable();listenOnReturn=false;},
     gone(){quiet();ai.disable();},
   });
@@ -527,7 +527,7 @@ export function setupVoicePanel({ press=null /* devices/mic/tap.js: where the pe
     // others: an AI's line is not of what is over or begins; it goes on, and the show stands for it (flow/her-line.js).
     quiet({others=false}={}){showQuiet=false;lines.clear({others});cancelWelcome();narrator.suspend();hintSpeech?.stop();if(!others||lines.standing!=='said')session.cancelSpeech();},
     unquiet(){hintSpeech?.start();},
-    silence(){lines.clear();conversation=null;hearing.ended();cancelWelcome();narrator.suspend();hintSpeech.stop();session.stop(false);clearResume();clearTimeout(stuckTimer);stuckTimer=null;owed=false;onMediaState();},
+    silence(){press?.drop?.();lines.clear();conversation=null;hearing.ended();cancelWelcome();narrator.suspend();hintSpeech.stop();session.stop(false);clearResume();clearTimeout(stuckTimer);stuckTimer=null;owed=false;onMediaState();},
     requestMemory:()=>ai.requestMemory?.(),
     stopAI(message){cancelWelcome();hintSpeech?.invalidate();ai.disable(message);},
     startAI(){startAI();},
