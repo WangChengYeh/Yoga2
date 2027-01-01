@@ -1,11 +1,11 @@
-import { askTheSystem } from '../devices/body-camera/ask.js?v=0.21.26';
-import { frontOf } from '../devices/display/front.js?v=0.21.26';
-import { coachCalled, spaced } from '../coach/model/coaches.js?v=0.21.26';
-import { mediaActions, mediaWishStore, deviceLook, MIC_KEY, MIC_OWN_KEY, ASK_KEYS } from '../devices/platform/media-wish.js?v=0.21.26';
-import { onDocument } from '../devices/touch/index.js?v=0.21.26';
-import { el } from '../devices/display/dom.js?v=0.21.26';
-import { appOf, inApp, isIOS } from '../devices/platform/index.js?v=0.21.26';
-import { canOpenSettings, openSettings, whereToAllow } from '../devices/platform/permission-help.js?v=0.21.26';
+import { askTheSystem } from '../devices/body-camera/ask.js?v=0.21.27';
+import { frontOf } from '../devices/display/front.js?v=0.21.27';
+import { coachCalled, spaced } from '../coach/model/coaches.js?v=0.21.27';
+import { mediaActions, mediaWishStore, deviceLook, MIC_KEY, MIC_OWN_KEY, ASK_KEYS } from '../devices/platform/media-wish.js?v=0.21.27';
+import { onDocument } from '../devices/touch/index.js?v=0.21.27';
+import { el } from '../devices/display/dom.js?v=0.21.27';
+import { appOf, inApp, isIOS } from '../devices/platform/index.js?v=0.21.27';
+import { canOpenSettings, openSettings, whereToAllow } from '../devices/platform/permission-help.js?v=0.21.27';
 // Camera and microphone follow the person's wishes (issue 219, media-wish.js), one for each,
 // saved; checked now, on every return to the front, and every few seconds. The person's camera and microphone buttons turn it over.
 // ChengYeh, 2026-12-27 (issue 2774): 「第一次打開時就問同不同意，不同意就關著，顯示禁止，點禁止的時候才在問一次」. The app opened the first time asks for both, with the
@@ -44,7 +44,9 @@ export function setupDefaultMedia({press=null /* devices/mic/tap.js: everywhere 
  /** Both, one card after the other: the camera opens on its own yes, whatever is said to the microphone. */
  const both=()=>{if(!may('camera',both))return;set(true);may('mic',()=>setMic(true));};
  let askingMic=false /* the system's own question for it is on the screen */;const no={camera:false,mic:false}; // the person said 「不允許」 to it
- const forget=()=>{for(const w in asks)asks[w].set(true);wishStore.set(false);micStore.set(false);refused=false;cameraFailed=0;retryNext=false;};
+ /** Off is off: the button to talk with too, at once, whichever way it was said. Only a press has it on again. */
+ const unpress=()=>{if(press?.listening)press.drop?.();};
+ const forget=()=>{unpress();for(const w in asks)asks[w].set(true);wishStore.set(false);micStore.set(false);refused=false;cameraFailed=0;retryNext=false;};
  /** Is the page's microphone open, on its way, or to be opened again by itself (a show holds it back)? Not one that is off or refused. */
  const listens=()=>{const v=voice.mediaStatus;return Boolean(askingMic||v.active||v.phase==='starting'||micWanted()&&!v.denied&&v.phase!=='unsupported');};
  const gaveUp=()=>{const c=camera.mediaStatus;return cameraFailed>=GIVE_UP&&!c.open&&c.phase==='error';};
@@ -108,6 +110,7 @@ export function setupDefaultMedia({press=null /* devices/mic/tap.js: everywhere 
  // one) for browsers that need it; the camera's models are not awaited before the microphone.
  function check(){
   if(disposed)return;
+  if(press?.listening&&!press.place)unpress(); // a lesson begins: what listens there is the person's wish for it
   answers();
   const retry=retryNext;retryNext=false;
   { const c=camera.mediaStatus,v=voice.mediaStatus; if(!retry&&afterTap()&&((cameraTried>=tappedAt&&REFUSED.includes(c.error))||(micTried>=tappedAt&&v.denied)))refused=true; }
@@ -148,7 +151,7 @@ export function setupDefaultMedia({press=null /* devices/mic/tap.js: everywhere 
  function setMic(on){
   if(disposed)return;
   if(on&&!may('mic',()=>setMic(true)))return;
-  micStore.set(on);
+  if(!on)unpress();micStore.set(on);
   if(on)openInTap();
   check();if(!on)micOff(true); // also one that a show had let go only after her sentence
  }
