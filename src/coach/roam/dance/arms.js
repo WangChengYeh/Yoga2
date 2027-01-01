@@ -71,7 +71,7 @@ export const ARMS = Object.freeze({
   // 甜心舞 (sweet): overhead half-circle halo, cute cheek pose, playful upward finger bounce, wide pop sway.
   haloUp: pose({ u: [.48, .86, .18], f: [-.36, .92, .16], p: DOWN, hand: 'loose' }),
   haloSide: pose({ u: [.78, -.42, .36], f: [.84, .15, .48], p: FRONT, hand: 'jazz' }),
-  cheekPose: pose({ from: 'head', at: [.25, -.04, .30], pole: [.95, -.45, .18], p: IN, d: [-.1, .92, .35], hand: 'flat' }),
+  cheekPose: pose({ from: 'head', at: [.23, .01, .28], pole: [.95, -.45, .18], p: IN, d: [-.1, .92, .35], hand: 'flat' }),
   fingerUp: pose({ u: [.44, -.45, .74], f: [.05, .94, .32], p: FRONT, hand: 'point' }),
   fingerAlt: pose({ u: [.28, -.68, .66], f: [-.35, .72, .58], p: FRONT, hand: 'point' }),
   sweetLow: pose({ u: [.76, -.58, .24], f: [.82, -.45, .34], p: FRONT, hand: 'jazz' }),
