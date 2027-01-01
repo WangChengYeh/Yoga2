@@ -40,9 +40,12 @@ test('issue 2110: a command said alone counts more; in a sentence, or anything e
   }
   assert.equal(cost(graph, said('今天天气很好')), 0); assert.equal(cost(graph, [0, 0, 0]), 0, 'quiet is no command');
 });
-test('issue 2110: a word that only sounds like a command counts as much as it, and is none itself', () => {
-  for (const [word, command] of Object.entries(ALIKE)) { assert.ok(COMMANDS.includes(command), command); assert.ok(!COMMANDS.includes(word), word); assert.equal(SENTENCES.get(word), SENTENCES.get(command), word); }
+test('issue 2110: a word that only sounds like a command counts at least as much as it, and is none itself', () => {
+  for (const [word, command] of Object.entries(ALIKE)) { assert.ok(COMMANDS.includes(command), command); assert.ok(!COMMANDS.includes(word), word); assert.ok(SENTENCES.get(word) >= SENTENCES.get(command), word); }
   assert.equal(ALIKE['太慢了'], '太快了', 'said to go faster, it was heard as its opposite');
+});
+test('issue 3041: 「上一次」 and 「下一次」 count more than the commands that were heard in their place', () => {
+  for (const [word, command] of [['上一次', '上一个'], ['下一次', '下一个']]) assert.ok(SENTENCES.get(word) > SENTENCES.get(command), word);
 });
 test('issue 2110: each of them does something when said', () => {
   for (const c of COMMANDS) assert.ok(classifyUtterance(c) !== 'unknown' || classifyControl(c) || parseLevelPhrase(c) || parseShowPhrase(c), c);

@@ -653,6 +653,9 @@ test('issue 2150: while another app has a call the menu says why she does not li
   const {readFileSync}=await import('node:fs');assert.match(readFileSync(new URL('../src/app.js',import.meta.url),'utf8'),/hears: \(\) => defaultMedia\?\.hears !== false && !soundSession\.call/);
  }finally{h.close();}
 });
+test('issue 3041: 「暫停」 written down as the name 「鄭婷」 stops the lesson; a sentence about somebody of that name does not', () => {
+ for(const [says,plays] of [['鄭婷',false],['郑婷。',false],['鄭婷昨天去看電影',true],['我的朋友鄭婷',true]]){const h=harness();try{h.dispatch({type:'play'});h.state.time=5;ask(h,says);h.spoken.at(-1)?.onstart?.();h.spoken.at(-1)?.onend?.();assert.equal(h.state.playing,plays,says);}finally{h.close();}}
+});
 test('issue 2639: she asks 「你不舒服嗎？」: 「有」 is told to rest and get help, the lesson waits; 「沒事」 goes on with it; half a minute later neither is an answer; issue 2637: 瑜珈 is 瑜伽', t => {
  for(const [says,want,plays] of [['有一點',/坐下來休息.*找人陪/,false],['沒事了',/沒事就好.*繼續/,true],['我很好',/沒事就好/,true]]){
   const h=harness();try{h.dispatch({type:'play'});h.state.time=5;ask(h,'我好像怪怪的');assert.equal(h.state.playing,false);assert.match(h.spoken.at(-1).text,/你不舒服嗎？.*說「沒事」/);
