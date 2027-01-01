@@ -56,6 +56,9 @@ export function preparePose(model, {boneMap={},life=null,easeSkin=true}={}) {
   model.updateMatrixWorld(true);
   box.setFromObject(model, true);
   const center = box.getCenter(new THREE.Vector3());
+  // A swept whale tail extends far behind the feet. Keep its wearer on her mark.
+  const anchor = find('Hips');
+  if (anchor?.userData.centerOnHips) { pose(0); anchor.getWorldPosition(center); }
   model.position.add(new THREE.Vector3(-center.x, .02 - box.min.y, -center.z));
   if (stage) { stage.position.copy(was.position); stage.quaternion.copy(was.quaternion); stage.updateMatrixWorld(true); }
   pose(0);
