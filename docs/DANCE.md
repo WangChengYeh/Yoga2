@@ -96,7 +96,7 @@ python3 scripts/extract-dance-pose.py --video dance.mp4 --start 10 --end 45 --ou
 
 ## 原創人聲舞曲與 3D MV 製作
 
-要替舞步創作原創帶人聲演唱的抖音風歌曲、量測精準 BPM／字幕對時並輸出 1080×1920 3D 夜總會 MV（含首支成品《霓虹心跳》與完整參數），見 [DANCE_MV.md](DANCE_MV.md)（工具：`scripts/measure-song-beat.py`、`scripts/render-dance-mv.mjs`）。
+要替舞步創作原創帶人聲演唱的中英文舞曲、量測精準 BPM／字幕對時、驅動 Luna／大肥魚唱歌對嘴、接單客製舞曲並輸出 1080×1920 3D 夜總會 MV（含 8 首成品索引與完整參數），見 [DANCE_MV.md](DANCE_MV.md)（工具：`scripts/measure-song-beat.py`、`scripts/render-dance-mv.mjs`、`scripts/nightclub-job.mjs`）。
 
 ## 加一種舞步
 
