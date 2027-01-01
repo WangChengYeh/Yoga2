@@ -26,6 +26,7 @@ for (const [name, path, id] of COACHES) {
   });
 }
 test('issue 3016: the same check finds the fault in a skirt that the thighs hold', async () => {
-  const skirt = await skirtOf('public/coaches/da-fei-yu.glb', { own: true }), r = skirt.look(danced(danceAt('diva', 24, 18.5, 'da-fei-yu')));
+  const skirt = await skirtOf('public/coaches/da-fei-yu.glb', { own: true }), d = danceAt('diva', 24, 18.5, 'da-fei-yu'), { left, right } = d.feet;
+  const r = skirt.look(danced({ ...d, feet: { left: { ...left, yaw: left.yaw + 2 }, right: { ...right, yaw: right.yaw + 2 } } })); // her feet left behind in a turn, as they were (dance-hips.test.js)
   assert.ok(r.round > 90 && r.fold < .3 && r.inLeg > 50, JSON.stringify(r));
 });
