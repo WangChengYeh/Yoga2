@@ -383,7 +383,7 @@ export const MOVES = Object.freeze({
       chest: [[1, { x: -.13, side: -9, turn: -22, fwd: -4 }, .54, 'flow'], [2, { x: 0, side: 0, turn: 0, fwd: -6 }, .52, 'flow'], [3, { x: .12, side: 8, turn: 14, fwd: 5 }, .46, 'flow']],
       level: [[1, { y: .15 }, .52, 'flow'], [2, { y: .1 }, .52, 'flow'], [3, { y: .18 }, .46, 'flow']],
       head: [[1, { side: 7, turn: 24, nod: -10 }, .52, 'flow'], [2, { side: 0, turn: 0, nod: 4 }, .52, 'flow'], [3, { side: -7, turn: 16, nod: 10 }, .46, 'flow']] },
-    frescoPose: { steps: [[1, L, .34, 0, { out: 28 }], [2, R, -.3, .22, { heel: true, pitch: -12, out: 28 }], [3, R, -.12, .34, { air: .2, pitch: -8, out: 26 }], [4, R, -.32, .22, { heel: true, pitch: -12, out: 28 }]],
+    frescoPose: { steps: [[1, L, .34, 0, { out: 28 }], [2, R, -.3, .22, { heel: true, pitch: -12, out: 28 }], [3, R, -.12, .34, { air: .2, pitch: -8, out: 26 }], [4, R, -.27, .18, { heel: true, pitch: -12, out: 26 }]],
       arms: [[1, 'dhOfferHi', 'dhWaistFold', .54, 'flow'], [2.5, 'dhCloudArc', 'dhCrossLow', .42, 'flow'], [3, 'dhCrossChest', 'dhPressLow', .44, 'flow'], [4, 'dhPressLow', 'dhCheekLotus', .46, 'flow']],
       hips: [[1, { x: .15, side: 13, turn: 22 }, .54, 'flow'], [3, { x: -.11, side: -9, turn: -16 }, .44, 'flow'], [4, { x: -.15, side: -13, turn: -16 }, .46, 'flow']],
       chest: [[1, { x: -.14, side: -9, turn: -22, fwd: -6 }, .54, 'flow'], [3, { x: .1, side: 7, turn: 14, fwd: 8 }, .44, 'flow'], [4, { x: .14, side: 9, turn: 0, fwd: 6 }, .46, 'flow']],

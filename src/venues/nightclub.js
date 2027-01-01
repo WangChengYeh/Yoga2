@@ -141,7 +141,7 @@ export default {
       sky: 0x120a28,
       fog: [12, 34],
       update(t, state) {
-        const dh = state?.style === 'dunhuang';
+        const dh = state?.dance === 'dunhuang';
         discoGroup.rotation.y = t * (dh ? .22 : .65);
         dotsGroup.rotation.y = -t * (dh ? .14 : .32);
         for (const v of platters) v.rotation.y = t * (dh ? 1.2 : 3.5);
