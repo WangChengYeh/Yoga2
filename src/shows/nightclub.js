@@ -512,23 +512,98 @@ export default danceParty({
   minutes: 10,
   songs: SONGS,
   camera: { room: { side: 3.05, front: 3.95 } }, // room: inside the tables (venues/nightclub.js: their tops begin 3.3 m out)
-  // Glowing stage halo ring under her feet shifting color with each song/dance style (no floating stars that fly in front of her face).
+  // Glowing stage halo ring under her feet shifting color with each song/dance style, plus Dunhuang-only 3D flowing Apsara silk ribbons & golden lotus mandala backdrop.
   props({ THREE, group, where }) {
     const colors = [0xff3ba7, 0xff85c0, 0xb85cff, 0x1ce8ff, 0xffcf5c, 0xff6b6b, 0x5cf2ff, 0xffb84d];
     const ringMat = new THREE.MeshStandardMaterial({ color: colors[0], emissive: colors[0], emissiveIntensity: 1.35, roughness: .2 });
     const ring = new THREE.Mesh(new THREE.TorusGeometry(.82, .034, 10, 36), ringMat);
     ring.rotation.x = Math.PI / 2;
     group.add(ring);
+
+    // Dunhuang Apsara stage props (visible strictly during `dunhuang` style): twin 3D flowing silk ribbons + rotating golden lotus mandala nimbus + outer cinnabar floor lotus ring.
+    const dhGroup = new THREE.Group(); dhGroup.visible = false; group.add(dhGroup);
+    const outerLotus = new THREE.Mesh(new THREE.TorusGeometry(1.06, .022, 8, 48), new THREE.MeshStandardMaterial({ color: 0xff7a2f, emissive: 0xe85a24, emissiveIntensity: 1.15, roughness: .25 }));
+    outerLotus.rotation.x = Math.PI / 2; dhGroup.add(outerLotus);
+
+    // Rotating Golden Mogao Mandala Halo behind her (z = -1.72, strictly behind dancer so camera views are always 100% clear).
+    const mandala = new THREE.Group(); mandala.position.set(0, 1.18, -1.72); dhGroup.add(mandala);
+    const goldHaloMat = new THREE.MeshStandardMaterial({ color: 0xffd269, emissive: 0xffa834, emissiveIntensity: 1.15, roughness: .25, transparent: true, opacity: .88 });
+    const cinnabarMat = new THREE.MeshStandardMaterial({ color: 0xff7a2f, emissive: 0xd94b20, emissiveIntensity: 1.05, roughness: .3, transparent: true, opacity: .82 });
+    const glowDisk = new THREE.Mesh(new THREE.CircleGeometry(.98, 40), new THREE.MeshBasicMaterial({ color: 0xff9e3d, transparent: true, opacity: .16, side: THREE.DoubleSide, depthWrite: false }));
+    mandala.add(glowDisk);
+    mandala.add(new THREE.Mesh(new THREE.TorusGeometry(.98, .022, 8, 48), goldHaloMat));
+    mandala.add(new THREE.Mesh(new THREE.TorusGeometry(.66, .016, 8, 40), cinnabarMat));
+    const petalShape = new THREE.Shape();
+    petalShape.moveTo(0, -.16);
+    petalShape.quadraticCurveTo(.11, -.02, 0, .2);
+    petalShape.quadraticCurveTo(-.11, -.02, 0, -.16);
+    const petalGeo = new THREE.ShapeGeometry(petalShape, 8);
+    const petalMat = new THREE.MeshStandardMaterial({ color: 0xffd573, emissive: 0xff9b2f, emissiveIntensity: 1.0, transparent: true, opacity: .82, side: THREE.DoubleSide, depthWrite: false });
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      const petal = new THREE.Mesh(petalGeo, petalMat);
+      petal.position.set(Math.cos(a) * .82, Math.sin(a) * .82, .01);
+      petal.rotation.z = a - Math.PI / 2;
+      mandala.add(petal);
+    }
+
+    // Twin 3D Flowing Apsara Silk Ribbons anchored to her Left & Right hands, trailing gracefully outward & behind in continuous S-waves.
+    const SEG = 26;
+    const makeRibbon = (color, emissive) => {
+      const geo = new THREE.BufferGeometry();
+      const pos = new Float32Array((SEG + 1) * 2 * 3);
+      const idx = [];
+      for (let i = 0; i < SEG; i++) { const a = i * 2, b = a + 1, c = a + 2, d = a + 3; idx.push(a, b, c, b, d, c); }
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geo.setIndex(idx);
+      const mat = new THREE.MeshStandardMaterial({ color, emissive, emissiveIntensity: .68, roughness: .32, metalness: .12, transparent: true, opacity: .88, side: THREE.DoubleSide, depthWrite: false });
+      const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false;
+      dhGroup.add(mesh);
+      return { geo, pos };
+    };
+    const leftRibbon = makeRibbon(0xff8433, 0xffa83d);
+    const rightRibbon = makeRibbon(0xffd05c, 0xffa834);
+    const updateRibbon = (rib, hand, hips, sign, t, phase) => {
+      const arr = rib.pos;
+      for (let i = 0; i <= SEG; i++) {
+        const s = i / SEG;
+        const wave = Math.sin(s * 5.2 - t * 4.4 + phase);
+        const wave2 = Math.cos(s * 3.1 - t * 2.9 + phase * .7);
+        const cx = hand.x + sign * (.02 + 1.08 * Math.pow(s, .85)) + wave2 * .16 * s;
+        const cy = Math.max(.08, hand.y + .34 * Math.sin(s * Math.PI * 1.15) - .26 * Math.pow(s, 1.65) + wave * .15 * Math.pow(s, .65));
+        const cz = Math.min(hips.z - .08 * s, hand.z - .28 * s - .65 * Math.pow(s, 1.25)) + wave2 * .1 * s;
+        const w = (.032 + .095 * Math.sin(Math.pow(s, .72) * Math.PI)) * (1 - .15 * s);
+        const twist = s * 2.4 - t * 2.2 + phase;
+        const dy = Math.cos(twist) * w, dz = Math.sin(twist) * w * .7;
+        const k = i * 6;
+        arr[k] = cx; arr[k + 1] = cy + dy; arr[k + 2] = cz + dz;
+        arr[k + 3] = cx; arr[k + 4] = cy - dy; arr[k + 5] = cz - dz;
+      }
+      rib.geo.attributes.position.needsUpdate = true;
+      rib.geo.computeVertexNormals();
+    };
+
     return {
-      update(second, { styleIndex = 0, songBeat = second * 2 } = {}) {
+      update(second, { style = '', styleIndex = 0, songBeat = second * 2 } = {}) {
         const hips = where('Hips');
-        const c = colors[((styleIndex % colors.length) + colors.length) % colors.length];
+        const dh = style === 'dunhuang';
+        const c = dh ? 0xffb84d : colors[((styleIndex % colors.length) + colors.length) % colors.length];
         const pulse = Math.pow(Math.max(0, 1 - (songBeat - Math.floor(songBeat)) * 2.5), 2);
         ring.position.set(hips.x, .026, hips.z);
-        ring.scale.setScalar(1 + .08 * pulse);
+        ring.scale.setScalar(1 + (dh ? .035 : .08) * pulse);
         ringMat.color.setHex(c);
         ringMat.emissive.setHex(c);
         ringMat.emissiveIntensity = 1.2 + pulse * .75;
+        dhGroup.visible = dh;
+        if (dh) {
+          outerLotus.position.set(hips.x, .022, hips.z);
+          outerLotus.scale.setScalar(1 + .025 * Math.sin(second * 2.4));
+          mandala.position.set(hips.x, 1.18, hips.z - 1.72);
+          mandala.rotation.z = second * .18;
+          glowDisk.material.opacity = .14 + .05 * Math.sin(second * 2.2);
+          updateRibbon(leftRibbon, where('LeftHand'), hips, 1, second, 0);
+          updateRibbon(rightRibbon, where('RightHand'), hips, -1, second, 1.7);
+        }
       },
     };
   },

@@ -114,11 +114,11 @@ export function createDancePose({ hips, spine, neck, head, arms, legs, aim, turn
     if (list && !Array.isArray(list) && list.from && list.to) {
       const A = armWays(a, list.from, frame), B = armWays(a, list.to, frame), k = clamp(list.mix ?? 0, 0, 1);
       const m = blendArm(A.U, A.F, A.P, A.H, B.U, B.F, B.P, B.H, k, k, k, true);
-      return { ...m, curl: A.curl.map((v, i) => lerp(v, B.curl[i], k)), one: A.one, two: A.two, face: lerp(A.face, B.face, k) };
+      return { ...m, curl: A.curl.map((v, i) => lerp(v, B.curl[i], k)), one: A.one, two: A.two, face: lerp(A.face, B.face, k), wrist: lerp(A.wrist || .95, B.wrist || .95, k) };
     }
     const { arm, forearm, hand, sign } = a, from = at(arm), one = from.distanceTo(at(forearm)), two = at(forearm).distanceTo(at(hand)), long = one + two;
     const inChest = ([o, u, f]) => V(sign * o, u, f).applyQuaternion(frame.chest); let U = null, F = null, P = null, H = null, curl = null;
-    let face = 0; for (const [pose, kU, kF = kU, kH = kF] of list) {
+    let face = 0, wrist = .95; for (const [pose, kU, kF = kU, kH = kF] of list) {
       let u, f; const base = pose.from === 'hip' ? frame.hip : pose.from === 'head' ? frame.head : frame.chest;
       if (pose.at) {
         const grown = pose.from === 'head' && size.head ? HEAD.map((x, i) => Math.max(1, size.head[['wide', 'tall', 'ahead'][i]] / long / x)) : ONE; // beside her own head, however big it is for her arms
@@ -127,12 +127,12 @@ export function createDancePose({ hips, spine, neck, head, arms, legs, aim, turn
         const x = (one * one - two * two + far * far) / (2 * far), h = Math.sqrt(Math.max(0, one * one - x * x)); u = way.clone().multiplyScalar(x).addScaledVector(pole, h).normalize(); f = way.multiplyScalar(far).addScaledVector(u, -one).normalize();
       } else { u = inChest(pose.u).normalize(); f = inChest(pose.f).normalize(); }
       const p = inChest(pose.p || [-1, 0, 0]).normalize(), h = pose.d ? inChest(pose.d).normalize() : f.clone(), c = CURL[pose.hand || 'loose'];
-      const there = pose.from === 'head' ? 1 : 0; face = U ? lerp(face, there, clamp(kF, 0, 1)) : there;
+      const there = pose.from === 'head' ? 1 : 0, wMax = pose.wrist || .95; face = U ? lerp(face, there, clamp(kF, 0, 1)) : there; wrist = U ? lerp(wrist, wMax, clamp(kH, 0, 1)) : wMax;
       if (!U) { U = u; F = f; P = p; H = h; curl = [...c]; continue; }
       ({ U, F, P, H } = blendArm(U, F, P, H, u, f, p, h, kU, kF, kH, !pose.at));
       curl = curl.map((v, i) => lerp(v, c[i], clamp(kH, 0, 1)));
     }
-    return { U, F, P, H, curl, one, two, face };
+    return { U, F, P, H, curl, one, two, face, wrist };
   }
   // Beside her head, not through it (round-head.js). And a hand that is up beside her head is not before her eyes, but for a pose that takes it there (from: 'head').
   function clearHead(a, w, out, chest) {
@@ -142,7 +142,7 @@ export function createDancePose({ hips, spine, neck, head, arms, legs, aim, turn
   }
   function placeHand(a, w) {
     const { forearm, hand } = a, frame = handFrames.get(hand); if (!frame) return;
-    const along = w.F, bend = w.H.clone(), most = .95, angle = bend.angleTo(along); if (angle > most) bend.lerpVectors(along, bend, most / angle).normalize();
+    const along = w.F, bend = w.H.clone(), most = w.wrist || .95, angle = bend.angleTo(along); if (angle > most) bend.lerpVectors(along, bend, most / angle).normalize();
     // The palm's turn: the forearm takes the most of it, as a body's does, the wrist the rest.
     const lay = (part) => {
       const q = quat(hand), fingers = frame.length.clone().applyQuaternion(q), straight = new THREE.Quaternion().setFromUnitVectors(fingers, along), palm = frame.palm.clone().applyQuaternion(q).applyQuaternion(straight);
