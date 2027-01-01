@@ -484,7 +484,7 @@ html[data-mv] .talk-button i{background:#0d0824a6;border-color:#ffffffb3}
 html .talk-button:is([data-state=hears],[data-state=on]) i{background:#c8402f;border-color:#fff;box-shadow:0 0 0 6px #c8402f66,0 2px 10px #0005;animation:talk-on 1.2s ease-in-out infinite alternate}@keyframes talk-on{to{box-shadow:0 0 0 14px #c8402f33,0 2px 10px #0005}}
 @media(prefers-reduced-motion:reduce){html .talk-button i{animation:none}}
 .talk-button:is([data-state=camera],[data-state=hears],[data-state=on]) i::after{content:attr(data-say);position:absolute;left:calc(100% + 14px);top:50%;transform:translateY(-50%);padding:3px 10px;border-radius:10px;background:#0d0824b3;color:#fff;font:700 normal 15px/1.4 system-ui,sans-serif;white-space:nowrap}
-.talk-button[data-state=on] i::after{white-space:normal;width:5.3em;text-align:center}
+.talk-button[data-state=on] i::after{white-space:pre;text-align:center}@media(max-width:350px){.talk-button[data-state=on] i::after{left:calc(100% + 10px);font-size:min(.8125rem,13px)}}
 .talk-button[data-side=right]:is([data-state=camera],[data-state=hears],[data-state=on]) i::after{left:auto;right:calc(100% + 14px)}
 html[data-mv] .studio #play-mode{width:44px;height:44px;border-color:#ffffff66;background:#0d082480;--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4l5.6 5.6L5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6z'/%3E%3C/svg%3E")}
 html[data-mv] .studio #play-mode::before{inset:9px;background:#fff}

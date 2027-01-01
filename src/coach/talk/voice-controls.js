@@ -1,10 +1,10 @@
-import { english, tr } from '../../devices/language/index.js?v=0.21.24';
-import { coachBackground } from './coach-background.js?v=0.21.24';
-import { COURSES, COURSE, LESSONS, lessonStart, courseFrame, courseOf, nextOnFloor } from '../lesson/course.js?v=0.21.24';
-import { el, one } from '../../devices/display/dom.js?v=0.21.24';
-import { needsTap } from '../../devices/display/pick-picture.js?v=0.21.24';
-import { inApp } from '../../devices/platform/index.js?v=0.21.24';
-import { classifyUtterance, hurts, notLoaded, unwell } from './voice-intents.js?v=0.21.24';
+import { english, tr } from '../../devices/language/index.js?v=0.21.25';
+import { coachBackground } from './coach-background.js?v=0.21.25';
+import { COURSES, COURSE, LESSONS, lessonStart, courseFrame, courseOf, nextOnFloor } from '../lesson/course.js?v=0.21.25';
+import { el, one } from '../../devices/display/dom.js?v=0.21.25';
+import { needsTap } from '../../devices/display/pick-picture.js?v=0.21.25';
+import { inApp } from '../../devices/platform/index.js?v=0.21.25';
+import { classifyUtterance, hurts, notLoaded, unwell } from './voice-intents.js?v=0.21.25';
 
 // Every control used while practising can be said instead of tapped. Matching
 // is on the whole utterance after polite words are removed, so a sentence that
