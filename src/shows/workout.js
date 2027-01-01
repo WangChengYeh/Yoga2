@@ -116,6 +116,7 @@ export default {
     const handle = new THREE.Mesh(new THREE.TorusGeometry(HOLD, HANDLE, 10, 24, Math.PI), iron); handle.position.y = .09; bell.add(handle);
     const ball = new THREE.Mesh(new THREE.SphereGeometry(BALL, 28, 20), new THREE.MeshStandardMaterial({ color: 0xc8352e, roughness: .8 }));
     const seam = new THREE.Mesh(new THREE.TorusGeometry(.161, .006, 8, 40), new THREE.MeshStandardMaterial({ color: 0x222222 })); ball.add(seam);
+    ball.name = 'Yoga2HeldBall';
     for (const o of [bell, ball]) { o.traverse(m => { m.castShadow = true; }); o.visible = false; world?.add(o); }
     // The height for one key's pose standing on its floor (take-offs and landings of the jumps).
     const at = K => rig.stand(PQ, K.pose, K.pose, 0, K.x, K.z, K.yaw) + (K.on === 'bar' ? 0 : K.on);
@@ -189,7 +190,7 @@ export default {
           // before her hands; she squats down to it and lifts it in both hands. It never moves by itself.
           const next = KEYS[KEYS.indexOf(key) + 1] || key, u = clamp((t - key.t) / Math.max(1e-6, next.t - key.t));
           const land = v.set(SLAM[0] - rig.offset().x, BALL, SLAM[1] + LAND - rig.offset().z).clone();
-          grip(a); let k = 0;
+          grip(a); a.copy(hands.clearOfHead(a, BALL)); let k = 0;
           if (key.t >= 27.3 || key.pose === 'slam' && next.pose !== 'scoop') a.copy(land);
           else if (key.pose === 'slam') { a.copy(land); k = ease(u); }                                  // down to it
           else if (key.pose === 'scoop') { a.addScaledVector(down, 1 - ease(u)); k = 1; }              // lifted as she stands up

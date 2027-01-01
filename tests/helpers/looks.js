@@ -31,3 +31,9 @@ export async function looksOf(path) {
     },
   };
 }
+/** Where a thing that a show's coach holds is (the object of that name), and the coach's head, at each of the times. */
+export async function heldIn(path, show, name, times) {
+  const model = await loadCharacter(path), stage = new THREE.Group(), world = new THREE.Group(); stage.add(model); world.add(stage); world.updateMatrixWorld(true);
+  const rest = captureRest(model); prepareStandingCoach(model); const had = globalThis.document; globalThis.document ??= page(); const rig = createShowRig({ model, stage, rest }); rig.begin();
+  try { const player = await show.build({ THREE, rig }), thing = world.getObjectByName(name), out = times.map((t) => { player.frame(t, .5); world.updateMatrixWorld(true); return { thing: thing.getWorldPosition(new THREE.Vector3()), head: rig.where('Head', new THREE.Vector3()) }; }); player.dispose(); return out; } finally { rig.end(); if (!had) delete globalThis.document; }
+}
