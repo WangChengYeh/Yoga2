@@ -1,6 +1,6 @@
 // 夜總會: 8 original Lyria 4 vocal dance hits (6 Mandarin + 2 English, beat-locked section choreography, keyPoses & live karaoke lyrics)
 // plus 12 streaming Web Audio dances in a 10-minute nonstop DJ party.
-import { danceParty } from '../show-kit/dance-party.js?v=0.21.14';
+import { danceParty } from '../show-kit/dance-party.js?v=0.21.15';
 
 const SONGS = Object.freeze([
   {
