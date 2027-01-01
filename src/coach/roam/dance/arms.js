@@ -112,11 +112,15 @@ export const ARMS = Object.freeze({
   djPoint: pose({ u: [.48, -.22, .84], f: [.16, .32, .94], p: IN, hand: 'point' }),
   djFlare: pose({ u: [.96, .18, .22], f: [-.52, .22, .82], p: DOWN, hand: 'fist' }),
   djRaise: pose({ u: [.44, .88, .22], f: [.16, .96, .22], p: FRONT, hand: 'flat' }),
-  // 敦煌飛天舞 (dunhuang): sculptural bent-wrist fresco lines, overhead lotus arch, chest Buddha palm, sweeping cloud-hand curve.
-  dhLotusUp: pose({ u: [.62, .78, .22], f: [.12, .96, .22], p: UP, d: [.82, .48, .3], hand: 'jazz' }),
-  dhReverse: pose({ u: [.96, .12, .24], f: [.94, -.12, .32], p: FRONT, d: [.15, .96, .22], hand: 'jazz' }),
-  dhMudra: pose({ u: [.68, -.46, .56], f: [.12, .22, .96], p: FRONT, d: [0, .96, .26], hand: 'flat' }),
-  dhFrescoHi: pose({ u: [.9, .42, .22], f: [.28, .94, .18], p: FRONT, d: [.88, .38, .28], hand: 'jazz' }),
-  dhFrescoLo: pose({ u: [.76, -.54, .36], f: [.84, -.44, .32], p: FRONT, d: [.22, .94, .26], hand: 'jazz' }),
-  dhCloud: pose({ u: [.72, -.08, .68], f: [.08, .32, .94], p: UP, d: [.72, .56, .4], hand: 'loose' }),
+  // 敦煌飛天舞 (dunhuang): iconic Dunhuang mural silhouettes — sky vertical reach, high-elbow cheek gooseneck lotus, 90° horizontal & low-diagonal press-wrists, overhead diamond halo, cross-chest offset prayer, symmetrical temple-elbow frame, waist fold & diagonal offering.
+  dhSkyReach: pose({ u: [.36, .92, .14], f: [.18, .97, .14], p: FRONT, d: [.28, .94, -.16], hand: 'orchid' }),
+  dhCheekLotus: pose({ u: [.92, .3, .22], f: [-.58, .58, .58], p: DOWN, d: [.12, -.96, .24], hand: 'orchid' }),
+  dhPressSide: pose({ u: [.98, .04, .14], f: [.98, .02, .14], p: FRONT, d: [.2, .96, .18], hand: 'orchid' }),
+  dhPressLow: pose({ u: [.82, -.56, .16], f: [.82, -.56, .16], p: DOWN, d: [.56, .82, .16], hand: 'orchid' }),
+  dhHaloCrown: pose({ u: [.7, .7, .14], f: [-.32, .92, .22], p: DOWN, d: [-.96, .16, .22], hand: 'orchid' }),
+  dhCrossChest: pose({ u: [.38, -.62, .68], f: [-.84, .34, .42], p: FRONT, d: [-.16, .96, .22], hand: 'orchid' }),
+  dhChestLotus: pose({ u: [.34, -.64, .68], f: [-.48, .72, .5], p: IN, d: [-.1, .98, .18], hand: 'flat' }),
+  dhTempleFold: pose({ u: [.96, .16, .14], f: [-.72, .32, .62], p: DOWN, d: [-.22, -.95, .2], hand: 'orchid' }),
+  dhWaistFold: pose({ u: [.74, -.52, .44], f: [-.88, .06, .46], p: DOWN, d: [-.42, -.84, .34], hand: 'orchid' }),
+  dhOfferHi: pose({ u: [.68, .72, .18], f: [.68, .72, .18], p: UP, d: [-.22, .94, .26], hand: 'orchid' }),
 });

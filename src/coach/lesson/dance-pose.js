@@ -19,7 +19,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = THREE.Mat
 const TWIST = 1.6; // how far a palm turns from where the bent elbow has it
 const REACH = .992; // of a leg's length: the knee is never locked straight
 const BIG = .4, HEAD = [.22, .64, .34], ONE = [1, 1, 1]; // Luna's head, in her arm's lengths: how far to a side, how tall, how far to the front
-const CURL = { flat: [0, 0, 0, 0, 0], loose: [.15, .3, .35, .4, .45], fist: [.7, 1, 1, 1, 1], thumb: [-.35, 1, 1, 1, 1], point: [.7, .05, 1, 1, 1], jazz: [-.35, -.08, -.05, -.05, -.08], pom: [.7, .85, .85, .85, .85] };
+const CURL = { flat: [0, 0, 0, 0, 0], loose: [.15, .3, .35, .4, .45], fist: [.7, 1, 1, 1, 1], thumb: [-.35, 1, 1, 1, 1], point: [.7, .05, 1, 1, 1], jazz: [-.35, -.08, -.05, -.05, -.08], pom: [.7, .85, .85, .85, .85], orchid: [.48, .04, .68, .52, .08] };
 const FINGERS = ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'];
 
 /** tools: rig.js's own (aim, turn, roll, hinge, own…) and her measured skin; made once per model, at rest. Returns pose(d), called with her bones at rest. */
