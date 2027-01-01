@@ -11,7 +11,7 @@ import { danceTime, TEMPOS } from '../src/devices/sound-out/dance-time.js';
 // ChengYeh, 2027-01-01: 「舞的姿勢…定點的重要點的那個最後的那一個位置」. At the beat where an arm's pose is to be there, the hand is where the pose means it to be, for every
 // coach, however short the arms and big the head: 大肥魚's hand on her hip stood straight out to a side, one hand of a clap too, and a hand by the cheek was inside her hair.
 const COACHES = { luna: 'public/models/luna-v2.glb', man: 'public/coaches/man.glb', orange: 'public/coaches/orange.glb', 'da-fei-yu': 'public/coaches/da-fei-yu.glb' };
-const V = () => new THREE.Vector3(), name = (pose) => Object.keys(ARMS).find((k) => ARMS[k] === pose);
+const V = () => new THREE.Vector3(), NAMES = new Map(Object.entries(ARMS).map(([k, pose]) => [JSON.stringify(pose), k])), name = (pose) => NAMES.get(JSON.stringify(pose));
 /** The pose an arm is in at a key, or null while it is still on its way. */
 const settled = (list) => { const [pose, k] = list.at(-1); return k > .97 ? name(pose) : null; };
 
