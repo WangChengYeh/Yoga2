@@ -199,7 +199,7 @@ function elbowPatch(body, bones, side) {
   return dancing => {
     const angle = dancing ? fore.position.angleTo(v.copy(hand.position).applyQuaternion(fore.quaternion)) * DEG : 0;
     // Leave straight arms and the contact fold of a deeply bent elbow alone.
-    const gain = smooth((angle - 10) / 35) * (1 - smooth((angle - 60) / 40));
+    const gain = smooth((angle - 10) / 35) * (1 - smooth((angle - 45) / 24));
     if (gain === last) return false;
     last = gain;
     for (const { i, z, n, depth, gradient } of rows) {
