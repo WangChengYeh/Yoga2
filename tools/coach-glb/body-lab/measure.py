@@ -82,6 +82,7 @@ def stats(q):
 
 class Model:
     def __init__(self, path):
+        self.path = path
         g = Glb(path)
         self.sha = hashlib.sha256(Path(path).read_bytes()).hexdigest()
         p = next(p for n, p in parts(g) if n == "Body")
@@ -338,7 +339,10 @@ if __name__ == "__main__":
     args.out.mkdir(exist_ok=True, parents=True)
     m = Model(args.model)
     data = analyze(m)
-    data["profiles"] = export_profiles(m, Model(args.compare) if args.compare else None, args.out)
+    from bust import export_bust
+    previous = Model(args.compare) if args.compare else None
+    data["bust"] = export_bust(m, previous, args.out)
+    data["profiles"] = export_profiles(m, previous, args.out)
     from texture import audit
     data["texture"] = audit(args.model, args.out / "texture.csv")
     if args.compare:

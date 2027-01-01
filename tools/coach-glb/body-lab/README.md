@@ -107,3 +107,22 @@ measure.py 另輸出 thigh-scan.csv。以髖到膝為 0–100%，每隔 1% 取�
 [02 號、C2 與 C3 站姿比較](data/tw-asia/peak-widths.csv) 僅以髖膝 30–100% 共同可見範圍內各自最大水平投影寬度為 100。真人以人工取樣點比較，髖膝 30% 和 40% 端點分別為 (751,813,426.1) 與 (752,811,438.8)，依序為內緣 x、外緣 x、y。兩版模型每 1% 掃描。三者均在此範圍起點（30%）最寬。大腿根被遮住，無法從此照片確認整段峰值。不可與 GLB 圍度指數相除。
 
 [C9 左腿彎曲、內外輪廓回歸測試與同斜度放大圖](c9/README.md)
+
+## 前胸弧線與影像（#3096）
+
+用同一個輸出目錄重跑兩份 Luna。報告提供正面、45° 和 90° 並排圖，以及左右兩側的等比例曲線。比較前先核對兩份渲染的 SHA-256。只量一份時，省略 `--compare` 和第二次渲染。
+
+```sh
+d=tools/coach-glb/body-lab
+out=$(mktemp -d)
+model=coaches/Luna-Petal.glb
+before=public/models/luna-v2.glb
+python "$d/measure.py" "$model" "$out" --compare "$before"
+node "$d/views.cjs" "$model" "$out"
+node "$d/views.cjs" "$before" "$out/before"
+python "$d/report.py" "$out"
+```
+
+- `bust.csv` 與 `body.json` 的 `bust` 欄位取自同一次掃描。每 1 mm 向 Body 投射平行線，在身體中線左右各 160 mm 內取最前面表面。兩側分別在 1120 至 1200 mm 高度找峰點。舊的 `bust_spacing` 取同一個 2 mm 水平截面，與兩側獨立找峰點的結果可能不同。
+- 在各側峰高，從峰點往外找到前緣退後 20 mm 處，記下它離身體中線的距離。找不到交點就留空。上緣取峰點到往上 70 mm 處的弦，量與垂直線的夾角和最大水平偏移。下緣在峰點以下 65 mm 內，沿輪廓每 0.5 mm 量前後各 4 mm 的轉角，記下最大值和高度。
+- 基色明暗差只讀取貼圖。從峰點往下 40 至 75 mm，每列取 9 mm 寬區域的亮度中位數，記錄比兩端連線暗最多的差值。圖案、衣物與陰影都會影響它。貼圖不影響幾何定位。以上只供外表面造型比較，沒有美感合格線。

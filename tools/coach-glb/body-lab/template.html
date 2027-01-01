@@ -265,13 +265,30 @@
       以選美風格觀察胸、腰、臀的比例，以運動造型觀察肢體收放、截面與左右差異。Luna 的數字取自模型外表面，選美資料另列來源。
     </p>
     <div class="grid" id="metrics"></div>
-    <a hidden id="texLink" href="#texture">貼圖連續性 ↓</a>　<a id="profileLink" hidden href="#profiles">連續截面分析 ↓</a>　<a href="#peak">查看大腿峰值 ↓</a>　<a href="#arcs">查看身體弧線比較 ↓</a>
+    <a hidden href="#bust" id="bustLink">前胸弧線與影像 ↓</a>　<a hidden id="texLink" href="#texture">貼圖連續性 ↓</a>　<a id="profileLink" hidden href="#profiles">連續截面分析 ↓</a>　<a href="#peak">查看大腿峰值 ↓</a>　<a href="#arcs">查看身體弧線比較 ↓</a>
+    <section id="bust" hidden>
+      <h2>前胸弧線與影像</h2>
+      <p id="bustNote"></p>
+      <div class="card">
+        <div id="bustAngles" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+        <div class="pair" id="bustImages"></div>
+        <p class="muted">同光源、同相機的 T 姿勢。側面手臂可能遮住上胸。曲線只取軀幹中線左右 160 mm 內的表面。</p>
+        <div id="bustTabs" style="display:flex;gap:8px"></div>
+        <div class="pair">
+          <div><p>側面前緣　向右為前方</p><div id="bustSide"></div></div>
+          <div><p>峰高橫切面　向右為外側</p><div id="bustCross"></div></div>
+        </div>
+        <div id="bustNumbers" class="table"></div>
+        <p class="muted">上緣比較胸峰往上 70 mm 的弦與垂直線夾角，以及表面偏離弦的最大水平距離。下緣量胸峰往下 65 mm 內，沿弧長 8 mm 的最大轉角。外側位置由峰高橫切面向外退後 20 mm 定位。</p>
+        <p class="muted">基色明暗差只看貼圖。取胸峰正下方 40 至 75 mm 區段，比較實際亮度與端點連線。衣物和印花也會影響亮度。幾何量測與貼圖分開，數值供造型比較。</p>
+      </div>
+    </section>
     <section hidden id="texture">
       <h2>貼圖連續性</h2>
       <p id="texInfo"></p>
       <p class="muted">UV 接縫取兩側對應的 9 點平均，頸部交界取共用頂點。面內從三角形中心沿三個方向取最大色差，間距最多 2 mm。數字為通道平均絕對差，滿刻度 255。透明貼圖含預乘色彩及透明度。</p>
       <p>超過 6 的樣本列入複核。衣物邊緣、眉眼和髮絲也會產生對比，筆數不能直接當作缺陷數。詳細座標見 texture.csv。</p>
-      <div id="texTable"></div>
+      <div id="texTable" class="table"></div>
     </section>
     <section id="profiles" hidden>
       <h2>連續截面分析</h2>
@@ -541,16 +558,17 @@
     const teal = "#007a73",
       coral = "#c06c3a";
     function graph(id, lines, x0, x1, y0, y1) {
-      let X = (x) => 50 + (378 * (x - x0)) / (x1 - x0),
+      const equalScale = id === "bustSide" || id === "bustCross";
+      let X = (x) => 50 + ((equalScale ? 238 : 378) * (x - x0)) / (x1 - x0),
         Y = (y) => 265 - (238 * (y - y0)) / (y1 - y0),
-        svg = '<svg viewBox="0 0 450 300">';
+        svg = equalScale ? '<svg viewBox="0 0 310 300">' : '<svg viewBox="0 0 450 300">';
       for (let i = 0; i <= 4; i++) {
         let x = x0 + ((x1 - x0) * i) / 4,
           y = y0 + ((y1 - y0) * i) / 4;
         svg +=
           '<path d="M50 ' +
           Y(y) +
-          "H428 M" +
+          "H" + X(x1) + " M" +
           X(x) +
           ' 27V265" stroke="#e0e9e4"/><text x="42" y="' +
           (Y(y) + 4) +
@@ -587,6 +605,30 @@
         };
       }
       nav.firstChild.click();
+    }
+    if (d.bust) {
+      get("bust").hidden = get("bustLink").hidden = false;
+      const versions = [["目前", d.bust.current, teal]];
+      if (d.bust.before) versions.unshift(["先前", d.bust.before, coral]);
+      get("bustNote").innerHTML = versions.map(([title, v, color]) =>
+        `<b style="color:${color}">${title}　${v.sha256.slice(0,8)}　左右峰距 ${v.spacing} mm</b>`).join("　→　");
+      const photos = versions.filter(([,v]) => v.views);
+      if (photos.length) {
+        const angles = ["正面", "斜前方 45°", "側面 90°"];
+        tabs("bustAngles", angles, name => {
+          get("bustImages").innerHTML = photos.map(([title,v]) =>
+            `<div><p>${title} · ${name}</p><img style="width:100%" alt="${title}${name}" src="${v.views[angles.indexOf(name)]}"></div>`).join("");
+        });
+      }
+      tabs("bustTabs", ["右側", "左側"], name => {
+        const series = versions.map(([title,v,color]) => [title,v.sides[name[0]],color]);
+        const lines = fn => series.map(([,r,color]) => [fn(r),color,false,color === coral]);
+        graph("bustSide",lines(r => r.side.map((z,i) => [z,1040+i]).filter(([,y])=>y>=1080 && y<=1260)),0,180,1080,1260);
+        graph("bustCross",lines(r => r.across.map((z,i) => [i,z]).filter(([,z])=>z!==null && z>=0)),0,160,0,160);
+        const fields = [["峰點距中線 mm","x"],["峰點高度 mm","y"],["峰點前緣 Z mm","z"],["外側距中線 mm","outer"],["上緣斜角 °","upper_angle"],["上緣離弦 mm","upper_bow"],["下緣最大轉角 °","lower_turn"],["轉角高度 mm","lower_y"],["基色明暗差 / 255","contrast"]];
+        table("bustNumbers",[name,...series.map(([title])=>title)],fields.map(([field,key])=>
+          [field,...series.map(([,r])=>r[key] == null ? "—" : fmt(r[key]))]));
+      });
     }
     if (d.texture) {
       get("texLink").hidden = get("texture").hidden = false;
@@ -711,7 +753,7 @@
       );
     });
     get("trunk").textContent =
-      "左右胸前峰點相距約 " +
+      "同一水平切面的左右胸前峰點相距約 " +
       fmt(d.bust_spacing) +
       " mm。胸點較下方 70 mm 的截面向前多出 " +
       fmt(d.projection) +
