@@ -17,6 +17,7 @@ export const FOOT_HOME = .12;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = THREE.MathUtils.clamp, smooth = THREE.MathUtils.smoothstep, lerp = THREE.MathUtils.lerp;
 const TWIST = 1.6; // how far a palm turns from where the bent elbow has it
 const REACH = .992; // of a leg's length: the knee is never locked straight
+const BIG = .4, HEAD = [.22, .64, .34], ONE = [1, 1, 1]; // Luna's head, in her arm's lengths: how far to a side, how tall, how far to the front
 const CURL = { flat: [0, 0, 0, 0, 0], loose: [.15, .3, .35, .4, .45], fist: [.7, 1, 1, 1, 1], thumb: [-.35, 1, 1, 1, 1], point: [.7, .05, 1, 1, 1], jazz: [-.35, -.08, -.05, -.05, -.08], pom: [.7, .85, .85, .85, .85] };
 const FINGERS = ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'];
 
@@ -112,31 +113,37 @@ export function createDancePose({ hips, spine, neck, head, arms, legs, aim, turn
     if (list && !Array.isArray(list) && list.from && list.to) {
       const A = armWays(a, list.from, frame), B = armWays(a, list.to, frame), k = clamp(list.mix ?? 0, 0, 1);
       const m = blendArm(A.U, A.F, A.P, A.H, B.U, B.F, B.P, B.H, k, k, k, true);
-      return { ...m, curl: A.curl.map((v, i) => lerp(v, B.curl[i], k)), one: A.one, two: A.two };
+      return { ...m, curl: A.curl.map((v, i) => lerp(v, B.curl[i], k)), one: A.one, two: A.two, face: lerp(A.face, B.face, k) };
     }
     const { arm, forearm, hand, sign } = a, from = at(arm), one = from.distanceTo(at(forearm)), two = at(forearm).distanceTo(at(hand)), long = one + two;
     const inChest = ([o, u, f]) => V(sign * o, u, f).applyQuaternion(frame.chest); let U = null, F = null, P = null, H = null, curl = null;
-    for (const [pose, kU, kF = kU, kH = kF] of list) {
+    let face = 0; for (const [pose, kU, kF = kU, kH = kF] of list) {
       let u, f; const base = pose.from === 'hip' ? frame.hip : pose.from === 'head' ? frame.head : frame.chest;
       if (pose.at) {
-        const to = frame.points[pose.from || 'chest'].clone().add(V(sign * (pose.at[0] * long + (pose.from === 'hip' ? frame.waist : frame.palm)), pose.at[1] * long, pose.at[2] * long + (pose.from ? 0 : frame.front)).applyQuaternion(base));
+        const grown = pose.from === 'head' && size.head ? HEAD.map((x, i) => Math.max(1, size.head[['wide', 'tall', 'ahead'][i]] / long / x)) : ONE; // beside her own head, however big it is for her arms
+        const to = frame.points[pose.from || 'chest'].clone().add(V(sign * (pose.at[0] * long * grown[0] + (pose.from === 'hip' ? frame.waist : frame.palm)), pose.at[1] * long * grown[1], pose.at[2] * long * grown[2] + (pose.from ? 0 : frame.front)).applyQuaternion(base));
         const way = to.sub(from), far = clamp(way.length(), Math.abs(one - two) + .02, long * .995); way.normalize(); const pole = inChest(pose.pole || [.6, -.8, -.2]); pole.addScaledVector(way, -pole.dot(way)).normalize();
         const x = (one * one - two * two + far * far) / (2 * far), h = Math.sqrt(Math.max(0, one * one - x * x)); u = way.clone().multiplyScalar(x).addScaledVector(pole, h).normalize(); f = way.multiplyScalar(far).addScaledVector(u, -one).normalize();
       } else { u = inChest(pose.u).normalize(); f = inChest(pose.f).normalize(); }
       const p = inChest(pose.p || [-1, 0, 0]).normalize(), h = pose.d ? inChest(pose.d).normalize() : f.clone(), c = CURL[pose.hand || 'loose'];
+      const there = pose.from === 'head' ? 1 : 0; face = U ? lerp(face, there, clamp(kF, 0, 1)) : there;
       if (!U) { U = u; F = f; P = p; H = h; curl = [...c]; continue; }
       ({ U, F, P, H } = blendArm(U, F, P, H, u, f, p, h, kU, kF, kH, !pose.at));
       curl = curl.map((v, i) => lerp(v, c[i], clamp(kH, 0, 1)));
     }
-    return { U, F, P, H, curl, one, two };
+    return { U, F, P, H, curl, one, two, face };
   }
-  // Beside her head, not through it: as far out as it takes.
-  function clearHead(a, w, out) {
-    if (!intoHead) return; const from = at(a.arm), thick = [thickOf(a.arm), thickOf(a.forearm)];
-    const deep = (u, f) => { let most = -1; const elbow = from.clone().addScaledVector(u, w.one); for (let i = 2; i < 6; i++) most = Math.max(most, intoHead(from.clone().addScaledVector(u, w.one * (i + .5) / 6), thick[0][i])); for (let i = 0; i < 8; i++) most = Math.max(most, intoHead(elbow.clone().addScaledVector(f, w.two * 1.35 * (i + .5) / 8), thick[1][Math.min(5, i)])); return most; };
+  // Beside her head, not through it: as far out as it takes, the upper arm first and then the forearm from where the elbow is, so that round a wide head the
+  // elbow goes out and the hand still goes up. And a hand that is up beside her head is not before her eyes, but for a pose that takes it there (from: 'head').
+  function clearHead(a, w, out, chest) {
+    if (!intoHead) return; const from = at(a.arm), thick = [thickOf(a.arm), thickOf(a.forearm)], big = size.head.wide / (w.one + w.two) > BIG, most = 1.1;
     const swung = (v, by) => { const angle = v.angleTo(out); return angle < 1e-3 ? v.clone() : v.clone().multiplyScalar(Math.sin(Math.max(0, angle - by)) / Math.sin(angle)).addScaledVector(out, Math.sin(Math.min(angle, by)) / Math.sin(angle)).normalize(); };
-    if (deep(w.U, w.F) <= .015) return; let low = 0, high = 1.1; if (deep(swung(w.U, high), swung(w.F, high)) > .015) low = high; else for (let i = 0; i < 8; i++) { const m = (low + high) / 2; if (deep(swung(w.U, m), swung(w.F, m)) > .015) low = m; else high = m; }
-    w.F = swung(w.F, high); w.H = swung(w.H, high); w.U = swung(w.U, high);
+    const upper = (u) => { let deep = -1; for (let i = 2; i < 6; i++) deep = Math.max(deep, intoHead(from.clone().addScaledVector(u, w.one * (i + .5) / 6), thick[0][i])); return deep; };
+    const lower = (elbow, f) => { let deep = -1; for (let i = 0; i < 8; i++) { const p = elbow.clone().addScaledVector(f, w.two * 1.35 * (i + .5) / 8); deep = Math.max(deep, intoHead(p, thick[1][Math.min(5, i)])); if (big && i > 3) deep = Math.max(deep, intoHead(p, .04, true) * (1 - w.face)); } return deep; };
+    // An arm that goes down from her shoulder is under her head: when she leans that way, her cheek or her hair lies on the shoulder, and the hand stays on her hip.
+    const up = V(0, 1, 0).applyQuaternion(chest), give = .015 + .3 * smooth(-Math.max(w.U.dot(up), (w.U.dot(up) * w.one + w.F.dot(up) * w.two) / (w.one + w.two)), 0, .4);
+    const least = (deep, give) => { if (deep(0) <= give) return 0; let low = 0, high = most; if (deep(high) > give) return high; for (let i = 0; i < 8; i++) { const m = (low + high) / 2; if (deep(m) > give) low = m; else high = m; } return high; };
+    const first = least((by) => upper(swung(w.U, by)), give); w.U = swung(w.U, first); const elbow = from.clone().addScaledVector(w.U, w.one), then = least((by) => lower(elbow, swung(w.F, by)), Math.max(give, intoHead(elbow, thick[1][0]) + .02 /* no way of the forearm takes the elbow out */)); w.F = swung(w.F, then); w.H = swung(w.H, then);
   }
   function placeHand(a, w) {
     const { forearm, hand } = a, frame = handFrames.get(hand); if (!frame) return;
@@ -174,7 +181,7 @@ export function createDancePose({ hips, spine, neck, head, arms, legs, aim, turn
     arms.forEach((a, i) => {
       const list = d.arms[a.key]; let w = armWays(a, list, frame);
       const up = w.U.clone().applyQuaternion(chest.clone().invert()).y, raise = Math.asin(clamp(up, 0, 1)) / (Math.PI / 2); turn(a.collar, ahead, a.sign * (SHOULDER_LIFT * raise + d.shrug[a.key])); w = armWays(a, list, frame);
-      clearHead(a, w, out(a)); aim(a.arm, a.forearm, w.U); const aimed = a.arm.quaternion.clone(); hinge(a.arm, a.forearm, w.F); aim(a.forearm, a.hand, w.F); placeHand(a, w);
+      clearHead(a, w, out(a), chest); aim(a.arm, a.forearm, w.U); const aimed = a.arm.quaternion.clone(); hinge(a.arm, a.forearm, w.F); aim(a.forearm, a.hand, w.F); placeHand(a, w);
       aimed.invert().multiply(a.arm.quaternion); slimArm(i, raise, aimed);
     });
   };
