@@ -170,6 +170,48 @@ function bendArms(model, bones, lesson, motion) {
   }
 }
 
+// Street Crown, 80.4 s. The front of the biceps stood out where the elbow's
+// half-joint stops. Taper that ridge in the bind frame, in metres, on both arms.
+// Keep the normal in step with z' = z - gain * depth (inverse transpose).
+function elbowPatch(body, bones, side) {
+  const fore = bones[side + 'ForeArm'], hand = bones[side + 'Hand'], arm = bones[side + 'Arm'];
+  const bind = bone => body.skeleton.boneInverses[body.skeleton.bones.indexOf(bone)]?.clone().invert();
+  const a = bind(arm), f = bind(fore);
+  if (!a || !f || !hand) return () => false;
+  const joint = new THREE.Vector3().setFromMatrixPosition(f);
+  const axis = new THREE.Vector3().setFromMatrixPosition(a).sub(joint).normalize();
+  const { position, normal } = body.geometry.attributes, v = new THREE.Vector3(), rows = [];
+  for (let i = 0; i < position.count; i++) {
+    v.fromBufferAttribute(position, i).sub(joint);
+    const t = v.dot(axis), front = v.z - t * axis.z;
+    if (v.lengthSq() > .012 || front <= .008) continue;
+    const u = Math.min(1, (front - .008) / .036);
+    const sigma = t < .038 ? .0105 : .020;
+    const bell = .0085 * Math.exp(-.5 * ((t - .038) / sigma) ** 2);
+    const depth = bell * smooth(u);
+    if (depth < .00001) continue;
+    const dz = bell * 6 * u * (1 - u) / .036;
+    const slope = -depth * (t - .038) / (sigma * sigma) - dz * axis.z;
+    rows.push({ i, z: position.getZ(i), n: new THREE.Vector3().fromBufferAttribute(normal, i), depth,
+      gradient: axis.clone().multiplyScalar(slope).addScaledVector(new THREE.Vector3(0, 0, 1), dz) });
+  }
+  let last = 0;
+  return dancing => {
+    const angle = dancing ? fore.position.angleTo(v.copy(hand.position).applyQuaternion(fore.quaternion)) * DEG : 0;
+    // Leave straight arms and the contact fold of a deeply bent elbow alone.
+    const gain = smooth((angle - 10) / 35) * (1 - smooth((angle - 60) / 40));
+    if (gain === last) return false;
+    last = gain;
+    for (const { i, z, n, depth, gradient } of rows) {
+      position.setZ(i, z - gain * depth);
+      v.copy(n);
+      if (gain) v.addScaledVector(gradient, gain * n.z / (1 - gain * gradient.z)).normalize();
+      normal.setXYZ(i, v.x, v.y, v.z);
+    }
+    return true;
+  };
+}
+
 /** prepare() makes her pose function (rig.js). Hers with these shapes; any other coach's as it is. */
 export function withLunaBend(model, prepare) {
   const parts = partsOf(model); if (!parts) return prepare();
@@ -179,9 +221,11 @@ export function withLunaBend(model, prepare) {
   // what rig.js works out once (the skin at the hips, the knees' weights, her size) was measured by ChatGPT on the bent surface
   plain(); prepareSkin(p);
   let pose; try { pose = prepare(); } finally { plain(); parts.last = ''; bendSkin(model); }
+  const elbows = SIDES.map(side => elbowPatch(parts.body, parts.bones, side));
   const bending = (time, lesson = 'reach', motion = null) => {
     plain(); // rig.js reads her skin as it poses her: without the shapes of the frame before
     pose(time, lesson, motion); model.updateMatrixWorld(true); bendSkin(model, lesson, true); bendArms(model, parts.bones, lesson, motion);
+    for (const patch of elbows) if (patch(motion?.dance)) g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true;
   };
   return Object.assign(bending, pose);
 }
