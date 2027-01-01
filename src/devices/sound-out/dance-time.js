@@ -20,6 +20,8 @@ export const TEMPOS = Object.freeze({
   hiphop: { bpm: 98, moves: ['tutFrame', 'bounce', 'powerDrop', 'heelSwagger', 'isoPop', 'pivotHit', 'tutFrame~', 'bounce~', 'powerDrop~', 'heelSwagger~', 'isoPop~', 'pivotHit~'] },
   waack: { bpm: 126, moves: ['discoSlash', 'waackRoll', 'sideLunge', 'funkShimmy', 'soulClap', 'retroSpin', 'discoSlash~', 'waackRoll~', 'sideLunge~', 'funkShimmy~', 'soulClap~', 'retroSpin~'] },
   latin: { bpm: 106, moves: ['bossaSway', 'cubanEight', 'sambaLean', 'dembowStep', 'ribbonFrame', 'latinTurn', 'bossaSway~', 'cubanEight~', 'sambaLean~', 'dembowStep~', 'ribbonFrame~', 'latinTurn~'] },
+  club: { bpm: 128, moves: ['djBounce', 'armChop', 'saluteHit', 'shoulderPop', 'whipSnap', 'crowdRaise', 'djBounce~', 'armChop~', 'saluteHit~', 'shoulderPop~', 'whipSnap~', 'crowdRaise~'] },
+  dunhuang: { bpm: 88, moves: ['lotusRise', 'threeCurve', 'cloudSweep', 'buddhaPalm', 'frescoPose', 'apsaraTurn', 'lotusRise~', 'threeCurve~', 'cloudSweep~', 'buddhaPalm~', 'frescoPose~', 'apsaraTurn~'] },
 });
 
 /** What is heard with a move besides the beat, on its counts: these are the counts her body has to be there on (tests/dance.test.js). */
@@ -36,6 +38,8 @@ export const HITS = Object.freeze({
   hiphop: { tutFrame: [[1, 'snap'], [2, 'snap'], [3, 'snap'], [4, 'stab']], bounce: [[1, 'pop'], [2, 'crack'], [3, 'pop'], [4, 'snap']], powerDrop: [[1, 'stab'], [3, 'crack'], [4, 'snap']], heelSwagger: [[1, 'pop'], [3, 'pop'], [4, 'stab']], isoPop: [[1, 'snap'], [2, 'stab'], [3, 'snap'], [4, 'snap']], pivotHit: [[1, 'pop'], [4, 'crack']], fill: [[1, 'snap'], [2, 'stab']], end: [[1, 'crash']] },
   waack: { discoSlash: [[1, 'snap'], [2, 'snap'], [3, 'snap'], [4, 'snap']], waackRoll: [[1, 'whoosh'], [2, 'snap'], [3, 'whoosh'], [4, 'stab']], sideLunge: [[1, 'stab'], [3, 'stab']], funkShimmy: [[1, 'snap'], [2, 'snap'], [3, 'snap'], [4, 'stab']], soulClap: [[3, 'clap'], [4, 'clap']], retroSpin: [[1, 'whoosh'], [4, 'stab']], fill: [[1, 'clap'], [2, 'clap']], end: [[1, 'crash']] },
   latin: { bossaSway: [[1, 'sweep'], [3, 'sweep']], cubanEight: [[1, 'pop'], [3, 'pop']], sambaLean: [[1, 'sweep'], [2, 'snap'], [3, 'sweep'], [4, 'snap']], dembowStep: [[1, 'stab'], [2, 'pop'], [3, 'stab'], [4, 'pop']], ribbonFrame: [[1, 'sweep'], [4, 'snap']], latinTurn: [[1, 'sweep'], [4, 'stab']], fill: [[1, 'pop'], [2, 'snap']], end: [[1, 'crash']] },
+  club: { djBounce: [[1, 'crack'], [2, 'snap'], [3, 'crack'], [4, 'stab']], armChop: [[1, 'crack'], [2, 'crack'], [3, 'crack'], [4, 'stab']], saluteHit: [[1, 'snap'], [2, 'stab'], [3, 'snap'], [4, 'crack']], shoulderPop: [[1, 'snap'], [2, 'snap'], [3, 'crack'], [4, 'stab']], whipSnap: [[1, 'whoosh'], [4, 'crack']], crowdRaise: [[1, 'stab'], [3, 'snap'], [4, 'stab']], fill: [[1, 'crack'], [2, 'stab']], end: [[1, 'crash']] },
+  dunhuang: { lotusRise: [[1, 'sweep'], [4, 'pop']], threeCurve: [[1, 'sweep'], [3, 'pop']], cloudSweep: [[1, 'sweep'], [3, 'sweep']], buddhaPalm: [[1, 'pop'], [3, 'stab']], frescoPose: [[1, 'sweep'], [2, 'pop'], [4, 'stab']], apsaraTurn: [[1, 'sweep'], [4, 'stab']], fill: [[1, 'sweep'], [2, 'pop']], end: [[1, 'crash']] },
 });
 
 export const PICK_UP = 1, MOVE = 4, FILL = 2, ENDING = 3;

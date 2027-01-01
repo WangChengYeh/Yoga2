@@ -12,15 +12,15 @@ import { english } from '../devices/language/index.js?v=0.21.27';
 
 export const TRACK_SECONDS = 24;
 const STYLE_LABELS = Object.freeze({
-  diva: '天后勁舞', sweet: '甜心舞', kpop: '韓系花漾舞', hiphop: '酷帥街舞', waack: '復古放克舞', latin: '拉丁天后舞',
+  diva: '天后勁舞', sweet: '甜心舞', kpop: '韓系花漾舞', hiphop: '酷帥街舞', waack: '復古放克舞', latin: '拉丁天后舞', club: '冷酷 DJ 卡點舞', dunhuang: '敦煌飛天舞',
   happy: '輕快流行舞', arms: '揮手臂的舞', spin: '拉丁轉圈舞', strikeout: '三振應援舞', hit: '安打應援舞', homerun: '全壘打舞',
 });
 const DEFAULT_SETS = Object.freeze([
-  { name: '天后六舞', styles: ['diva', 'sweet', 'kpop', 'hiphop', 'waack', 'latin'] },
-  { name: '全部 12 舞', styles: ['diva', 'sweet', 'kpop', 'hiphop', 'waack', 'latin', 'happy', 'arms', 'spin', 'strikeout', 'hit', 'homerun'] },
+  { name: '人氣八舞', styles: ['diva', 'sweet', 'kpop', 'hiphop', 'waack', 'latin', 'club', 'dunhuang'] },
+  { name: '全部 14 舞', styles: ['diva', 'sweet', 'kpop', 'hiphop', 'waack', 'latin', 'club', 'dunhuang', 'happy', 'arms', 'spin', 'strikeout', 'hit', 'homerun'] },
   { name: '經典應援', styles: ['happy', 'arms', 'spin', 'strikeout', 'hit', 'homerun'] },
 ]);
-const CUSTOM_STYLES = Object.freeze(['diva', 'sweet', 'kpop', 'hiphop', 'waack', 'latin']);
+const CUSTOM_STYLES = Object.freeze(['diva', 'sweet', 'kpop', 'hiphop', 'waack', 'latin', 'club', 'dunhuang']);
 const TITLE = 2.6, OUT = .5; // the MV mode: seconds a song's name stands as it begins; seconds the picture goes dark before the next
 const cut = t => (t.length > 14 ? `${t.slice(0, 14)}…` : t);
 

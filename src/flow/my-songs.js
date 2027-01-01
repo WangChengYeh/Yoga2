@@ -17,6 +17,8 @@ export const NIGHTCLUB_STYLES = Object.freeze([
   { id: 'hiphop', name: '酷帥街舞' },
   { id: 'waack', name: '復古放克舞' },
   { id: 'latin', name: '拉丁天后舞' },
+  { id: 'club', name: '冷酷 DJ 卡點舞' },
+  { id: 'dunhuang', name: '敦煌飛天舞' },
 ]);
 
 const ID = /^[0-9a-f]{16}$/;

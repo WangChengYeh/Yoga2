@@ -44,15 +44,15 @@ node scripts/mv-shots.mjs --coach luna --zoom 1,2 --turn 0,1.15,-1.15 --step .1 
 
 ---
 
-## 現有內建歌單與成品總覽（共 8 首原創舞曲）
+## 現有內建歌單與成品總覽（共 10 首原創舞曲）
 
 ![大肥魚 V4.2 對嘴版《City Flow》1080×1920 3D 夜總會 MV 八格抽幀驗收](images/da-fei-yu-english-mv.jpg)
 
 ![Luna《霓虹心跳》1080×1920 3D 夜總會 MV 靜幀預覽](images/neon-heartbeat-mv.jpg)
 
-### 1. 內建歌單規格（`packs/nightclub.bin`，合計 `9.6 MB`）
+### 1. 內建歌單規格（`packs/nightclub.bin`，共 10 首）
 
-中文與英文介面共用同一份 **8 首原創舞曲（`原創舞曲`）** 歌單：中文介面從 6 首華語主打開始輪播，英文介面從 2 首英文主打（《City Flow》＋《Neon Groove》）開始輪播；派對模式、App MV 模式與 YouTube 1080p MV 全部共用同一份歌單資料（[src/shows/nightclub.js](../src/shows/nightclub.js)）、同一套舞步、同一支對嘴與同一個無遮擋鏡頭（[src/show-kit/mv-camera.js](../src/show-kit/mv-camera.js)）。全部 8 首皆含人工聽審轉錄之逐句真唱歌詞、`lyrics.srt`、原始 Gemini API 輸入 `prompt.txt` 與外型定點 `keyPoses`。
+中文與英文介面共用同一份 **10 首原創舞曲（`原創舞曲`）** 歌單：中文介面從 8 首華語主打開始輪播，英文介面從 2 首英文主打（《City Flow》＋《Neon Groove》）開始輪播；派對模式、App MV 模式與 YouTube 1080p MV 全部共用同一份歌單資料（[src/shows/nightclub.js](../src/shows/nightclub.js)）、同一套舞步、同一支對嘴與同一個無遮擋鏡頭（[src/show-kit/mv-camera.js](../src/show-kit/mv-camera.js)）。全部 10 首皆含逐句真唱歌詞、`lyrics.srt`、原始 Gemini API 輸入 `prompt.txt` 與外型定點 `keyPoses`。
 
 | 語言順序 | 曲目 | 實測 BPM／相位 | 時長 | Gemini Prompt 與 SRT |
 |---|---|---:|---:|---|
@@ -64,6 +64,8 @@ node scripts/mv-shots.mjs --coach luna --zoom 1,2 --turn 0,1.15,-1.15 --step .1 
 | 華語主打 | 6. **熱帶搖擺 (Tropic Sway)** | `105.00` / `0.071 s` | `83.62 s` | [examples/tropic-sway](examples/tropic-sway) |
 | 英文主打 | 7. **City Flow (Yoga in the City)** | `120.20` / `0.175 s` | `80.23 s` | [examples/city-flow](examples/city-flow) |
 | 英文主打 | 8. **Neon Groove (Disco Funk)** | `124.00` / `0.057 s` | `88.39 s` | [examples/neon-groove](examples/neon-groove) |
+| 華語主打 | 9. **冰點控場 (Ice Drop · 冷酷 DJ 卡點舞)** | `128.00` / `0.430 s` | `82.61 s` | [examples/ice-drop](examples/ice-drop) |
+| 華語主打 | 10. **敦煌飛天 (Dunhuang Lotus · 敦煌飛天舞)** | `85.00` / `0.250 s` | `82.13 s` | [examples/dunhuang-lotus](examples/dunhuang-lotus) |
 
 ### 2. 已發布 YouTube Shorts 與 Google Drive 1080p MV 索引
 

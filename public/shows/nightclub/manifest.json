@@ -2,8 +2,8 @@
   "id": "nightclub",
   "kind": "show",
   "bundled": true,
-  "bytes": 9623317,
-  "smallBytes": 9623317,
+  "bytes": 11931428,
+  "smallBytes": 11931428,
   "files": [
     {
       "file": "nightclub/neon-heartbeat.mp3",
@@ -52,16 +52,28 @@
       "bytes": 1415253,
       "sha256": "57f89913e660736a9bd0745b5552ae291fa04e162ec12ac51619d1af432a5cd9",
       "source": "Original composition generated via Gemini API Lyria 4"
+    },
+    {
+      "file": "nightclub/ice-drop.mp3",
+      "bytes": 1157530,
+      "sha256": "02c65a0971a17c9c725cebe8e7f3673c6f3c581d80aca3b701cd9e0a2eb5c3ce",
+      "source": "Original composition generated via Gemini API Lyria 4"
+    },
+    {
+      "file": "nightclub/dunhuang-lotus.mp3",
+      "bytes": 1150581,
+      "sha256": "eaa57ca1f87c41c62229690a44e699ef257678dd9a88ab6b9c4cb43eb8a135a9",
+      "source": "Original composition generated via Gemini API Lyria 4"
     }
   ],
   "pack": {
     "file": "nightclub.bin",
-    "bytes": 9624057,
-    "sha256": "6b2d25c624343715f482ee4e9fdb844190d745b2765ea5cb0164958c66486e14"
+    "bytes": 11932349,
+    "sha256": "4c1bfb538ab1a22a548ddab36b6c0e159384e590527d525a9eaaaaaac6d7e712"
   },
   "packSmall": {
     "file": "nightclub.s.bin",
-    "bytes": 9624057,
-    "sha256": "6b2d25c624343715f482ee4e9fdb844190d745b2765ea5cb0164958c66486e14"
+    "bytes": 11932349,
+    "sha256": "4c1bfb538ab1a22a548ddab36b6c0e159384e590527d525a9eaaaaaac6d7e712"
   }
 }
