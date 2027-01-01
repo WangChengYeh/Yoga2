@@ -252,3 +252,18 @@ test('issue 3113: 05 is a separate Luna fit, survives a lesson and reload, and s
   await b.clothes.arrive(b.model, '阿中');
   assert.equal(await b.clothes.wear('top', CURVE.id), false);
 });
+
+test('issue 3116: Luna 05 keeps the raised seat and shallower centre on both sides', () => {
+  // Bind-space millimetres. Compare both crowns to the central seam at the
+  // same height and the fixed posterior waist datum from the Body Lab scan.
+  const back = JSON.parse(asset(CURVE.shape)).filter(([, x, y, z]) =>
+    Math.abs(x) < .13 && y > .755 && y < .92 && z < -.08);
+  const centre = back.filter(([, x, y]) => Math.abs(x) < .003 && Math.abs(y - .834) < .006);
+  assert.ok(centre.length > 0);
+  for (const side of [-1, 1]) {
+    const peak = back.filter(([, x]) => x * side > 0).reduce((a, b) => a[3] < b[3] ? a : b);
+    assert.ok(Math.abs(peak[2] * 1000 - 834) < 2);
+    assert.ok(Math.abs(-peak[3] * 1000 - 78.8 - 80.4) < 1);
+    for (const point of centre) assert.ok(Math.abs((point[3] - peak[3]) * 1000 - 16.9) < 2);
+  }
+});
