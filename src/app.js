@@ -532,7 +532,7 @@ keepSwitches({ document, window, state, dispatch }); // the switches of this vis
 startScene();
 soundWish=soundOut.wish({document,button:$('sound-toggle'),onChange:()=>defaultMedia?.refresh?.()});
 const askPerson=createAskPerson({document,onRuntime:(type,data)=>runtimeLog.record(type,data)}); // the one card only the person answers
-defaultMedia=setupDefaultMedia({askPerson,need:()=>({camera:cameraNeeded({phase:levels?.state.phase,hears:defaultMedia?.hears!==false,opensAlone:inApp()||!IOS}),mic:micNeededNow()&&!soundSession.call}),micOff:now=>soundSession.microphoneOff(now),startsShut:()=>leftOn(window),micAsked:()=>callTold.look(true),checked:()=>callTold.look(),soundWanted:()=>soundOut.heard('coach')||soundOut.heard('music'),soundLacks:()=>soundOut.lacks,document,camera:posePanel,voice:voicePanel,onError:()=>{ $('media-start-status').textContent='自動啟用未完成，請點擊啟用相機與語音。'; }});
+defaultMedia=setupDefaultMedia({askPerson,need:()=>({camera:cameraNeeded({phase:levels?.state.phase,hears:defaultMedia?.hears!==false,opensAlone:inApp()||!IOS}),mic:micNeededNow()&&!soundSession.call}),micOn:on=>soundSession.listens(on),micOff:now=>soundSession.microphoneOff(now),startsShut:()=>leftOn(window),micAsked:()=>callTold.look(true),checked:()=>callTold.look(),soundWanted:()=>soundOut.heard('coach')||soundOut.heard('music'),soundLacks:()=>soundOut.lacks,document,camera:posePanel,voice:voicePanel,onError:()=>{ $('media-start-status').textContent='自動啟用未完成，請點擊啟用相機與語音。'; }});
 function startScene(){
   if(document.hidden||sceneTask)return;
   sceneTask=scheduler.run('scene-load',()=>init()).catch(error=>{
