@@ -73,6 +73,8 @@ function main(args) {
   const alone = (text) => { const l = late(text); if (l.failed) return null; let log = '', wrong = []; for (const f of l.late) { const r = spawnSync(process.execPath, ['--test', '--test-timeout=60000', f], { env, encoding: 'utf8', maxBuffer: 1 << 28 }); log += `$ once more alone: ${f}\n${r.stdout}${r.stderr}\n`; if (r.status !== 0) wrong.push(f); } return { log, bad: wrong.length ? `單獨重跑還是沒過：${wrong.join('、')}` : '', why: `${l.late.length} 個檔案太慢，單獨重跑都過` }; };
   step(13, '單元測試（npm run check）', [['npm', 'run', 'check']], { judge: ({ code, text }) => (code === 0 ? '' : `結束碼 ${code}，${count(text, 'fail') || '有'}沒過`), again: alone });
   step(14, '慢的測試（test:slow）', [['npm', 'run', 'test:slow']], { judge: JUDGE.slow });
+  step(15, '全身關節、瑜伽與舞蹈（Lean 4）', [['node', 'tools/coach-glb/body-lab/joints/release.mjs']],
+    { judge: ({ code, text }) => code === 0 && text.includes('LUNA_JOINTS_VERIFIED ' + now) ? '' : '完整報告或 Lean 4 驗證未通過' });
   if (sha(LUNA) !== now) { console.error('跑到一半 Luna 被換掉了，重跑'); process.exit(1); }
   const end = verdict(rows, !only), table = `Luna \`${now}\`\n\n| # | 檢查 | 結果 | 說明 |\n|---|---|---|---|\n${rows.map((r) => `| ${r.n} | ${r.what} | ${r.state} | ${r.why.replaceAll('|', '／')} |`).join('\n')}\n\n**${end.text}**\n`;
   writeFileSync(join(OUT, 'result.md'), table); console.log(`\n${table}\n每一項說了什麼：${resolve(OUT)}`); process.exit(end.code);

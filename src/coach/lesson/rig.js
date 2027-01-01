@@ -4,7 +4,7 @@ import { motionAt } from './course.js?v=0.21.25';
 import { FLOOR_BEND } from '../../courses/kit.js?v=0.21.25';
 import { createDancePose } from './dance-pose.js?v=0.21.25';
 import { easeHips, setEase } from './skin-ease.js?v=0.21.25';
-import { bendSkin, withLunaBend } from './luna-bend.js?v=0.21.25';
+import { bendSkin, withLunaBend, joinSeams } from './luna-bend.js?v=0.21.25';
 import { bonesOf } from '../../show-kit/bones.js?v=0.21.25';
 import { armsRoundHead, intoHead as intoItsHead } from './round-head.js?v=0.21.25';
 import { hangSkirt, makeSkirt } from './skirt.js?v=0.21.25';
@@ -261,6 +261,7 @@ function halfJoints(model, pairs) {
         const least = wa < wb ? a : b, most = wa < wb ? b : a; skinWeight.setComponent(i, most, Math.abs(wa - wb)); skinIndex.setComponent(i, least, h.mid); skinWeight.setComponent(i, least, 2 * min); break;
       }
     }
+    joinSeams(mesh);
     skinIndex.needsUpdate = skinWeight.needsUpdate = true; mesh.geometry.userData.halfJoints = true;
   });
   const swing = new THREE.Quaternion(), twist = new THREE.Quaternion(), none = new THREE.Quaternion(), back = new THREE.Quaternion(), shorter = (q) => (q.w < 0 ? q.set(-q.x, -q.y, -q.z, -q.w) : q);
