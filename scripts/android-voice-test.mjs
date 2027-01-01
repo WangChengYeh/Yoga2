@@ -84,8 +84,10 @@ for (const voice of VOICES) {
 }
 { const r = await say('慢一點', 'Meijia', false); check('「慢一點」 with the mouth shut changes nothing (what the room says is not the person)', r.speed === 1, `recognizer 「${r.heard}」, speed ${r.speed}`); await reset(); }
 { const r = await say('今天天氣很好', 'Meijia'); check('「今天天氣很好」, another sentence, does not slow her', Boolean(r.heard) && r.speed === 1, `heard 「${r.heard}」, speed ${r.speed}`); await reset(); }
-// A round of listening ends after 8 s of nothing: a word begun just then belongs to the next one, whole. (The voice starts half a second into the recording.)
-if (await js(`return window.Yoga2SpeechNative.microphone()==='recording'`)) for (const from of [7400, 7600, 7800]) {
+// A round of the app's own recognizer ends after 8 s of nothing: a word begun just then belongs to the next one, whole. (The voice starts half a second into the recording.)
+// Google's, which notes each round it is ready for, ends none while nobody speaks (SentenceEnd.java: 17 s, and still no end), so there is no such moment to speak at.
+const google = await js(`return /ready, microphone/.test(window.Yoga2SpeechNative.microphoneNote())`); if (google) console.log('     (the end of a silent round: not looked at, the phone listens with Google\'s recognizer)');
+if (!google && await js(`return window.Yoga2SpeechNative.microphone()==='recording'`)) for (const from of [7400, 7600, 7800]) {
   await silent('before a round ends'); await js(`const r=window.__yoga2Speech;if(!window.__rounds){window.__rounds=[];const f=r.receive.bind(r);r.receive=m=>{window.__rounds.push([performance.now(),m.type,m.transcript||'']);return f(m)};}window.__clip=${JSON.stringify(recorded('慢一點', 'Meijia').toString('base64'))};return 1`);
   const heard = await js(`const n=window.__rounds.length;let st;for(const t=performance.now();!(st=window.__rounds.slice(n).find(e=>e[1]==='start'));){if(performance.now()-t>25000)return null;await new Promise(r=>setTimeout(r,5));}
     await new Promise(r=>setTimeout(r,${from - 500}-(performance.now()-st[0])));window.Yoga2TestSound.say(window.__clip);await new Promise(r=>setTimeout(r,6500));return window.__rounds.slice(n).filter(e=>e[0]>st[0]&&e[1]==='result').pop()?.[2]||''`);

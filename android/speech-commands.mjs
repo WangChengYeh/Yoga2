@@ -18,9 +18,12 @@ const MORE = { 慢一点: 10 };
  *  「太慢了」 was heard as 「太快了」 and she went slower still.
  *  「听」 and 「听一下」 are not here: with them 「停」 was missed by 6 voices of 9, and to stop matters more. */
 export const ALIKE = { 晚一点: '慢一点', 忙一点: '慢一点', 很慢: '放慢', 有一个: '下一个', 开会: '开始', 在一起: '再一次', 急需: '继续', 太慢了: '太快了', 上一次: '上一个', 下一次: '下一个', 再说一次: '再一次', 上一关: '下一关', 不要开始: '开始', 不要继续: '继续' };
+/** And this much more than that, where the sound alone still chose the command: 「上一次」 was taken for 「上一個」. Measured with 58 computer voices, in quiet and
+ *  in noise (116 times each): 「上一次」 taken for a command 16 times, with it 9; 「下一次」 21 and 2; 「上一個」 heard right 80 and 75, 「下一個」 102 and 101. More than this costs the commands. */
+const SURER = { 上一次: 2, 下一次: 2 };
 export const moreOf = command => MORE[command] ?? BONUS[Math.min([...command].length, BONUS.length) - 1];
 /** Every sentence of the graph and how much more it counts. */
-export const SENTENCES = new Map([...COMMANDS.map(c => [c, moreOf(c)]), ...Object.entries(ALIKE).map(([word, command]) => [word, moreOf(command)])]);
+export const SENTENCES = new Map([...COMMANDS.map(c => [c, moreOf(c)]), ...Object.entries(ALIKE).map(([word, command]) => [word, moreOf(command) + (SURER[word] ?? 0)])]);
 
 // The model's pieces are written as bytes shown as letters (icefall's byte BPE): the printable ASCII as it is, the others from Ā on, without those NFKC changes.
 const LETTER = []; { let c = 256; for (const b of [...Array(32).keys(), ...Array.from({ length: 129 }, (_, i) => i + 127)]) { while (String.fromCharCode(c).normalize('NFKC') !== String.fromCharCode(c)) c++; LETTER[b] = String.fromCharCode(c++); } for (let b = 32; b < 127; b++) LETTER[b] = String.fromCharCode(b); }
