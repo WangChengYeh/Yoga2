@@ -12,9 +12,9 @@ import { isSung } from '../src/devices/mic/echo.js';
 import { harness, ask } from './helpers/voice-panel.js';
 
 const settle = async () => { for (let i = 0; i < 12; i++) await null; };
-function make({ reloaded = false } = {}) {
+function make({ reloaded = false, away = () => false } = {}) {
   let t = new Date(2027, 0, 1, 12, 27, 4).getTime(); const jobs = [], is = { speech_end: false, arrived: false };
-  const clock = () => t, events = createRemoteEvents({ now: () => ({ screen: {}, lesson: null }), clock, epoch: 'abc' }), talk = createRemoteTalk({ events, talks: { is: { speech_end: () => is.speech_end, arrived: () => is.arrived } }, reloaded, clock, after: (f, ms) => jobs.push({ f, at: t + ms }) });
+  const clock = () => t, events = createRemoteEvents({ now: () => ({ screen: {}, lesson: null }), clock, epoch: 'abc' }), talk = createRemoteTalk({ events, talks: { is: { speech_end: () => is.speech_end, arrived: () => is.arrived } }, reloaded, away, clock, after: (f, ms) => jobs.push({ f, at: t + ms }) });
   const pass = async ms => { for (const end = t + ms; t < end;) { t += 100; for (const j of jobs.splice(0)) (j.at <= t ? j.f() : jobs.push(j)); await settle(); } };
   const wait = (args, who) => { const w = { got: null }; talk.wait(args, who).then(r => { w.got = r; }); return w; };
   return { events, talk, is, pass, wait, clock };
@@ -56,6 +56,15 @@ test('issue 2477: other things end it only when they are asked for; the one of b
   assert.equal((await commands.call('wait_event')).ok, true); assert.equal((await commands.call('wait_event', { kinds: ['song'] })).why, 'arguments'); assert.ok(REMOTE_TOOLS.some(t => t.name === 'wait_event') && !REMOTE_TOOLS.some(t => t.name === 'wait_for')); assert.equal(REMOTE_TOOLS.find(t => t.name === 'wait_event').inputSchema.required.length, 0);
   assert.equal((await commands.call('do_steps', { steps: [{ name: 'wait_for', args: { what: 'arrived', seconds: 5 } }] })).ok, true); assert.equal((await commands.call('do_steps', { steps: [{ name: 'wait_event' }] })).why, 'arguments', 'longer than all steps may wait');
   const http = createRemoteHttp({ commands }), call = (params, headers) => http.handle({ method: 'POST', path: '/mcp', headers, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'wait_event', ...params } }) }); taken.length = 0; await call({}, { 'user-agent': 'Claude-User' }); await call({ _meta: { 'io.modelcontextprotocol/clientInfo': { name: 'ChatGPT' } } }, {}); assert.deepEqual(taken.map(x => x[1]), ['Claude-User', 'ChatGPT']);
+});
+
+test('issue 2477: what simply is so is told once, by the old name too: an AI that asks again and again waits', async () => {
+  const { is, pass, wait } = make(); is.arrived = true; let w = wait({ kinds: ['arrived'] }); await settle(); assert.equal(w.got.happened, 'arrived', 'she stands already'); w = wait({ kinds: ['arrived'] }); await pass(MOST_SECONDS * 1000 - 200); assert.equal(w.got, null, 'not once more'); await pass(400); assert.equal(w.got.happened, undefined);
+  w = wait({ kinds: ['arrived'] }); await pass(300); is.arrived = false; await pass(2000); assert.equal(w.got, null); is.arrived = true; await pass(200); assert.equal(w.got.happened, 'arrived', 'she went, and came'); const other = wait({ kinds: ['arrived'] }, 'b'); await settle(); assert.equal(other.got.happened, 'arrived');
+});
+test('issue 2477: the person looks at another app: what was answered meanwhile reached nobody, and is given again', async () => {
+  let gone = false; const { events, talk, pass, wait } = make({ away: () => gone }); let w = wait({ seconds: 1 }); await pass(1100); w = wait(); await pass(1000); gone = true; events.note('state', 'App 到背景了'); await pass(21000); assert.equal(w.got.events.length, 1); gone = false;
+  let said = 1; void talk.hears('我回來了').then(x => { said = x; }); w = wait(); await settle(); assert.deepEqual([w.got.ask, w.got.events.length], [['我回來了'], 2]); assert.equal(said, 1); w = wait({ seconds: 1 }); await pass(1100); assert.deepEqual(w.got.events, []);
 });
 
 test('issue 2477: what happens is told a line each: songs, places, the lesson, who stopped it and that it went on', () => {

@@ -4,7 +4,7 @@
 // The person's words are a sentence of the app's own conversation (coach/talk/voice-panel.js): everything stands still from their first word, the AI outside is
 // in the place of the app's own AI, its `say` is the answer, and when she has said it all goes on. An AI that says nothing holds nobody up: everything goes
 // on when it waits again without an answer, or after a while.
-import { tr } from '../devices/language/index.js?v=0.21.16';
+import { tr } from '../devices/language/index.js?v=0.21.17';
 export const MOST_SECONDS = 20 /* the relay waits 25 s for the phone, the app's own server 30 s */, LISTENS = 60000 /* ms: an AI that waited so lately is at its answer, and comes back */,
   GIVEN = 30000 /* ms it has for its answer once it has the words */, NOT_GIVEN = 25000 /* ms the words wait to be fetched */, OLD = 60000 /* ms: what was asked before that is told, and no longer waited for */,
   LINES = 120, LETTERS = 6000 /* at most in one answer; the rest with the next */;
@@ -19,13 +19,18 @@ export const clockOf = at => { const d = new Date(at); return `${two(d.getHours(
 const BYE = /^(?:好了?|那|嗯|我們|我)*(?:不聊了?|先?不用聊了?|先?不要聊了?|停止聊天|結束聊天|聊到這裡?|先聊到這裡?|下次再聊|掰掰|拜拜|再見)[吧了啦喔哦囉]*$|^(?:stop|end) (?:talking|chatting|the chat)$|^(?:good)?bye(?: bye)?$/i;
 
 /** events: remote-events.js; talks: remote-speech.js. reloaded: an AI was here on the page before this one (another course was opened). */
-export function createRemoteTalk({ events, talks, reloaded = false, clock = () => Date.now(), after = (f, ms) => setTimeout(f, ms), every = 100 }) {
+export function createRemoteTalk({ events, talks, reloaded = false, away = () => false /* the page is not in front: its line is down, and an answer reaches nobody */, clock = () => Date.now(), after = (f, ms) => setTimeout(f, ms), every = 100 }) {
   const gaveTo = new Map(); // how far each AI that is connected has been given
+  const stood = new Map(); // what is so and has been told to that AI: told again only after it was otherwise (an AI that asks for it again and again would never wait)
+  const SLEPT = 5000; // ms between two looks: the phone had put the page to sleep
   let waiting = 0, last = -Infinity, over = false, question = null, mine = []; // question: { n, at, given, waits(), done(words or null), bye }
   const settle = words => { const q = question; question = null; if (q?.bye) over = true; q?.done(words); };
   const watch = () => { if (!question) return; if (!question.waits()) question = null; else if (clock() - (question.given ?? question.at) > (question.given ? GIVEN : NOT_GIVEN)) settle(null); else after(watch, 500); };
   const asked = n => events.after(n).list.filter(e => e.asks && clock() - e.at < OLD);
+  const look = () => { for (const k of Object.keys(talks.is)) if (!talks.is[k]()) for (const told of stood.values()) told.delete(k); };
   const talk = {
+    /** Twice a second: what has ended since it was told. */
+    look,
     /** An AI waits for the person's words, or did a moment ago. */
     get listens() { return waiting > 0 || (!over && clock() - last < LISTENS); },
     /** What the person said is the AI's to answer. waits(): is it still waited for. → Promise: the words to say, or null (nothing came: everything goes on). */
@@ -44,21 +49,22 @@ export function createRemoteTalk({ events, talks, reloaded = false, clock = () =
       const began = clock(), known = gaveTo.has(who), from = cursor !== undefined ? events.at(cursor) : known ? { n: gaveTo.get(who), lost: false } : reloaded ? { n: 0, lost: true } : { n: Math.min(events.count, (asked(0)[0]?.n ?? Infinity) - 1), lost: false };
       // It had the words and waits again without an answer: there is none. (With an older cursor the answer with the words was lost on its way: they are given again.)
       if (question?.given && from.n >= question.n) settle(null);
-      waiting++; over = false;
-      const happened = () => { const k = kinds.find(k => (talks.is[k] ? talks.is[k]() : events.after(from.n).list.some(e => e.kind === k))); return k ?? null; };
+      waiting++; over = false; if (!stood.has(who)) stood.set(who, new Set()); const told = stood.get(who); let lost = false, seen = clock();
+      const happened = () => { const k = kinds.find(k => (talks.is[k] ? !told.has(k) && talks.is[k]() : events.after(from.n).list.some(e => e.kind === k))); return k ?? null; };
       try {
         for (;;) {
+          look(); if (away() || clock() - seen > SLEPT) lost = true; seen = clock();
           const ask = asked(from.n), did = ask.length ? null : happened(), all = events.after(from.n);
           if (!ask.length && !did && clock() - began < seconds * 1000) { await new Promise(done => after(done, every)); continue; }
           let letters = 0; const some = []; for (const e of all.list) { const line = `${clockOf(e.at)} ${tr(e.line)}`; if (some.length && (some.length >= LINES || (letters += line.length) > LETTERS)) break; some.push([e.n, line]); }
-          const n = some.length < all.list.length ? some.at(-1)[0] : events.count; gaveTo.set(who, n); if (question && ask.some(e => e.n === question.n)) question.given ??= clock();
+          const n = some.length < all.list.length ? some.at(-1)[0] : events.count; if (!lost) { gaveTo.set(who, n); if (did) told.add(did); } else if (!known) gaveTo.set(who, from.n); /* the line broke meanwhile: the next call is given it again */ if (!lost && question && ask.some(e => e.n === question.n)) question.given ??= clock();
           return { ...(ask.length ? { ask: ask.map(e => e.asks) } : {}), ...(did ? { happened: did } : {}), events: some.map(([, line]) => line), ...(some.length < all.list.length ? { more: all.list.length - some.length } : {}),
             ...(from.lost ? { lost: '頁面重新載入過，那之前還沒拿的事沒有了。' } : all.lost ? { lost: '太久沒拿，最早的幾件已經不在了。' } : {}), cursor: events.cursor(n) };
         }
       } finally { waiting--; last = clock(); }
     },
     /** The AI is gone, or the switch is off. */
-    end() { settle(null); gaveTo.clear(); last = -Infinity; over = false; mine = []; },
+    end() { settle(null); gaveTo.clear(); stood.clear(); last = -Infinity; over = false; mine = []; },
   };
   return talk;
 }
