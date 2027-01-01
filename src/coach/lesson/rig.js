@@ -295,6 +295,8 @@ export function followHalves(model) {
 // Set bone world directions using bind-pose orientations so twisting is preserved.
 // The GLB's embedded SambaDance clip is deliberately not used.
 export function makeStretchPose(model, {boneMap={}, life=null, easeSkin=true}={}) {
+  let sport01 = false;
+  model.traverse(o => { if (o.geometry?.userData?.sport01) sport01 = true; });
   const bones = [];
   model.traverse((o) => { if (o.isBone) bones.push(o); });
   const rest = new Map(bones.map((b) => [b, b.quaternion.clone()]));
@@ -574,7 +576,10 @@ export function makeStretchPose(model, {boneMap={}, life=null, easeSkin=true}={}
     const swingAxis = own(new THREE.Vector3(1, 0, 0));
     // Called with her at rest, standing: the floor is under her toes as they stand now.
     const stood = hips.getWorldPosition(new THREE.Vector3()), fwd = own(new THREE.Vector3(0, 0, 1)), floorY = Math.min(...legs.flatMap((l) => [[l.foot, FLOOR_REST.ankle], [l.toe, FLOOR_REST.toe]]).filter(([b]) => b).map(([b, r]) => { const f = restAt(b, r); return origin.y - f; }));
-    const low = f.trunk - (f.arch || 0) / 2, high = f.trunk + (f.arch || 0);
+    // Before lifting into cobra, the chest can meet the mat first. Close the
+    // remaining gaps by the skin; taper out as she raises her head and trunk.
+    const prone = sport01 ? flatHand(f) * THREE.MathUtils.smoothstep(-f.thigh, 155, 168) * THREE.MathUtils.smoothstep(-f.head, 30, 47) : 0;
+    const low = f.trunk - (f.arch || 0) / 2 + 3 * prone, high = f.trunk + (f.arch || 0) - 3 * prone;
     const held = asked === FOURS ? 0 : onFours(f), level = held ? levelFours(fwd) : null;
     turn(hips, swingAxis, (90 - low) * Math.PI / 180);
     const chain = [...spine, neck].filter(Boolean);

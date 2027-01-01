@@ -1,4 +1,4 @@
-import { SPORT_BIND } from './sport01-bind.js';
+import { SPORT_BIND } from './sport01-bind.js?v=0.21.31';
 import * as THREE from 'three';
 import { LUNA_BEND } from './luna-bend-data.js?v=0.21.31';
 
@@ -22,7 +22,7 @@ function data() {
 }
 
 /** The mesh these shapes were made for, by the points they move: any other coach, an older Luna or a changed body has none. */
-const isC9 = hash => hash === 'f97d2f33' || hash === '573227e4';
+const isC9 = hash => hash === 'f97d2f33' || hash === 'a9a4c40f';
 const POINTS = 18606, PRINT = '69967b9a';
 export function print(position) { let h = 0x811c9dc5; const words = new Uint32Array(position.array.buffer, position.array.byteOffset, position.array.length); for (const i of data().position.at) for (let c = 0; c < 3; c++) h = Math.imul(h ^ words[i * 3 + c], 0x01000193); return (h >>> 0).toString(16); }
 function bodyOf(model) {
@@ -40,7 +40,8 @@ function measured(geometry) {
   const p = P.slice(), n = N.slice(); put(p, position.at, position.to); put(n, normal.at, normal.to);
   const less = (a, b) => a.map((v, i) => v - b[i]), stands = { position: less(own(position.at, P), position.to), normal: less(own(normal.at, N), normal.to) };
   // Keep the outfit changes active even when the standing correction fades.
-  if (print(geometry.attributes.position) === '573227e4') {
+  geometry.userData.sport01 = print(geometry.attributes.position) === 'a9a4c40f';
+  if (geometry.userData.sport01) {
     for (const [key, ref, live, neutral] of [['position',position,P,p],['normal',normal,N,n]]) {
       for (const [vertex,...old] of SPORT_BIND[key]) {
         const k = ref.at.indexOf(vertex);

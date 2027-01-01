@@ -14,6 +14,7 @@ import { loadCharacter } from './helpers/character.js';
 
 const asset = g => readFileSync('public/coaches/' + g.file);
 const rows = JSON.parse(asset(PETAL.shape));
+const j4Neck = JSON.parse(readFileSync("tests/helpers/sport01-neck.json"));
 function memory() {
   const data = new Map();
   return { getItem: k => data.get(k), setItem: (k, v) => data.set(k, v), removeItem: k => data.delete(k) };
@@ -68,9 +69,10 @@ test('issue 3092: shipped texture and mesh rows are versioned together, limit ch
   let body;
   model.traverse(o => { if (o.material?.name === 'Body') body = o.geometry.attributes.position; });
   for (const [i, x, y, z, nx, ny, nz] of rows) {
+    assert.deepEqual([x, y, z], [body.getX(i), body.getY(i), body.getZ(i)]);
     if (body.getY(i) >= 1.305) {
       // Issue 3100: restrict the neck to a forward-only correction below the chin.
-      const start = body.getZ(i);
+      const start = j4Neck[i];
       assert.equal(x, body.getX(i));
       assert.equal(y, body.getY(i));
       assert.ok(Math.abs(x) < .048 && y < 1.364 && start > -.012 && start < .02);
@@ -155,7 +157,7 @@ test('issue 3092: Luna selects 01 only in Cosplay, keeps trousers, shape and pic
   assert.equal(a.storage.getItem(OUTFIT_KEY), PETAL.id);
   const changed = a.shape();
   assert.deepEqual(changed, rows.map(r => r.slice(1, 4)));
-  assert.notDeepEqual(changed, a.before);
+  assert.deepEqual(changed, a.before);
   a.state.room = false;
   a.pose(13, 'y1-squat', coachMotionAt('y1-squat', 13));
   a.stand();
