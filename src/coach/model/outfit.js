@@ -1,9 +1,9 @@
 // Luna's Cosplay outfits. Seven quick taps toggle the sporty picture (issue 811).
-// The 01 choice in the wardrobe also changes the surface under the garment (issue 3092).
+// The 01 or 05 choice in the wardrobe also changes the surface under the garment (issue 3092).
 // Keep her own skeleton and pose, and remember the choice on this device.
 import * as THREE from 'three';
 import { net as theNet } from '../../devices/net/index.js?v=0.21.31';
-import { PETAL, SPORTY, coachFile } from './coaches.js?v=0.21.31';
+import { LUNA_LOOKS, PETAL, SPORTY, coachFile } from './coaches.js?v=0.21.31';
 import { fitModelTextures } from '../../devices/gpu/textures.js?v=0.21.31';
 
 export const TAPS = 7, GAP = 1500, OUTFIT_KEY = 'yoga2.outfit.v1'; // how many, how soon after each other (ms)
@@ -15,36 +15,44 @@ const decodePicture = data => createImageBitmap(new Blob([data], { type: 'image/
 // Move that copy by the same amount and save just the affected rows for undo.
 function fitPetal(geometry, rows) {
   const { position, normal } = geometry.attributes;
-  if (!rows.length || rows.some(row => {
+  if (!Array.isArray(rows) || !rows.length || rows.some(row => {
     const [i, x, y, z] = row;
     return row.length !== 7 || !row.every(Number.isFinite) || !Number.isInteger(i) || i < 0 || i >= position.count ||
       Math.hypot(position.getX(i) - x, position.getY(i) - y, position.getZ(i) - z) > .035;
   })) throw new Error('Outfit does not fit this Luna');
   const undo = [];
   for (const [name, attribute, start] of [['position', position, 1], ['normal', normal, 4]]) {
-    const base = geometry.userData.lunaBend?.base[name];
+    const bend = geometry.userData.lunaBend, base = bend?.base[name];
+    const standing = new Map(Array.from(bend?.standAt?.[name] || [], (i, k) => [i, k * 3]));
     const slots = new Map(base ? Array.from(base.at, (i, k) => [i, k * 3]) : []);
     for (const row of rows) {
       const i = row[0], at = i * 3, k = slots.get(i);
       const old = attribute.array.slice(at, at + 3), saved = k === undefined ? null : base.to.slice(k, k + 3);
+      // The seat is a standing shape. Follow the rig's transition into a
+      // folded / spread hip, tapering the correction to zero at the waist.
+      const j = standing.get(i), stands = bend?.stands[name];
+      const t = Math.max(0, Math.min(1, (.94 - row[2]) / .035));
+      const weight = j === undefined ? 0 : t * t * (3 - 2 * t);
+      const rest = weight ? stands.slice(j, j + 3) : null;
       for (let c = 0; c < 3; c++) {
         const value = row[start + c];
-        if (saved) base.to[k + c] += value - old[c];
+        if (saved) base.to[k + c] += (1 - weight) * (value - old[c]);
+        if (rest) stands[j + c] += weight * (value - old[c]);
         attribute.array[at + c] = value;
       }
-      undo.push(() => { attribute.array.set(old, at); if (saved) base.to.set(saved, k); });
+      undo.push(() => { attribute.array.set(old, at); if (saved) base.to.set(saved, k); if (rest) stands.set(rest, j); });
     }
     attribute.needsUpdate = true;
   }
-  return () => { for (const restore of undo) restore(); position.needsUpdate = normal.needsUpdate = true; };
+  return { rows, restore() { for (const restore of undo) restore(); position.needsUpdate = normal.needsUpdate = true; } };
 }
 
 /** coach() → Luna's model, or null. room(): where she changes. limit(): the longest side a picture may have here. tell(text): a line for the person, '' takes it away. */
 export function createOutfit({ camera, coach, room = () => true, height = () => globalThis.innerHeight || 800, limit = () => Infinity, tell = () => {}, storage = globalThis.localStorage, net = theNet, decode = decodePicture,
   now = () => performance.now(), later = setTimeout, onRuntime = () => {}, onFailure = () => {} }) {
-  let count = 0, last = -Infinity, plain = null, undoShape = null, worn = null, busy = null, line = 0;
+  let count = 0, last = -Infinity, plain = null, shape = null, worn = null, busy = null, line = 0;
   const say = (text, ms = 2500) => { const mine = ++line; tell(text); if (text) later(() => { if (mine === line) tell(''); }, ms); };
-  const read = () => { try { const id = storage?.getItem(OUTFIT_KEY); return [SPORTY, PETAL].find(g => g.id === id); } catch { return null; } };
+  const read = () => { try { const id = storage?.getItem(OUTFIT_KEY); return [SPORTY, ...LUNA_LOOKS].find(g => g.id === id); } catch { return null; } };
   const keep = () => { try { if (worn) storage?.setItem(OUTFIT_KEY, worn.id); else storage?.removeItem(OUTFIT_KEY); } catch { /* blocked: until the page closes */ } };
   const body = () => { let found = null; coach()?.traverse(o => { for (const m of [o.material].flat()) if (m?.name === 'Body') found = o; }); return found; };
   // A picture of another size needs a texture of its own: the card keeps the size of the first one.
@@ -64,11 +72,22 @@ export function createOutfit({ camera, coach, room = () => true, height = () => 
         const rows = next.shape ? JSON.parse(new TextDecoder().decode(await get(next.shape))) : null;
         const image = await decode(await get(next));
         if (busy !== request || mesh !== body() || (!restoring && !room())) { image.close?.(); return false; }
-        if (rows && !undoShape) undoShape = fitPetal(mesh.geometry, rows);
+        if (next.shape) {
+          // Undo the previous fit first, including vertices unique to it.
+          // Invalid data must leave both the old mesh and the old picture on.
+          const previous = shape;
+          previous?.restore();
+          try { shape = fitPetal(mesh.geometry, rows); }
+          catch (error) {
+            if (previous) shape = fitPetal(mesh.geometry, previous.rows);
+            image.close?.();
+            throw error;
+          }
+        }
         if (!worn) plain = material.map.image;
         paint(material, image); fitModelTextures({ traverse: f => f({ material }) }, limit());
       } else if (worn && plain) { paint(material, plain); plain = null; }
-      if (!next?.shape) { undoShape?.(); undoShape = null; }
+      if (!next?.shape) { shape?.restore(); shape = null; }
       worn = next;
       if (!restoring) keep();
       return true;
@@ -90,6 +109,8 @@ export function createOutfit({ camera, coach, room = () => true, height = () => 
   }
   return {
     get sporty() { return worn === SPORTY; },
+    get look() { return worn?.shape && coach() ? worn : null; },
+    setLook(look) { return look === null || LUNA_LOOKS.includes(look) ? change(look) : false; },
     get petal() { return worn === PETAL && Boolean(coach()); },
     get canChoose() { return Boolean(room() && coach()); },
     setPetal(on) { return change(on ? PETAL : null); },
@@ -103,13 +124,13 @@ export function createOutfit({ camera, coach, room = () => true, height = () => 
     },
     /** She has just come: in what she wore last time. */
     async arrive() {
-      undoShape?.(); undoShape = null; busy = null; count = 0; worn = null; plain = null;
+      shape?.restore(); shape = null; busy = null; count = 0; worn = null; plain = null;
       const saved = read(); return saved ? change(saved, true) : false;
     }, // a new model is in its own picture (issue 1107: changed where she is)
     /** Her pictures were read again after a lost 3D (scene.js refreshCoachTextures): those are the plain ones. */
     async refreshed() {
       const saved = worn || read();
-      undoShape?.(); undoShape = null; worn = null; plain = null;
+      shape?.restore(); shape = null; worn = null; plain = null;
       return saved ? change(saved, true) : false;
     },
   };
