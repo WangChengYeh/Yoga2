@@ -31,20 +31,20 @@ export function isNoise(text) {
   return false;
 }
 
-import { FINAL_LAG, isSung } from './echo.js?v=0.21.23';
-import { english, isChinese } from '../language/index.js?v=0.21.23';
-import { mayHear } from './rules.js?v=0.21.23';
-import { whereToAllow, whereToAllowSpeech } from '../platform/permission-help.js?v=0.21.23';
-import { appOf, onComputer } from '../platform/index.js?v=0.21.23';
+import { FINAL_LAG, isSung } from './echo.js?v=0.21.24';
+import { english, isChinese } from '../language/index.js?v=0.21.24';
+import { mayHear } from './rules.js?v=0.21.24';
+import { whereToAllow, whereToAllowSpeech } from '../platform/permission-help.js?v=0.21.24';
+import { appOf, onComputer } from '../platform/index.js?v=0.21.24';
 
 /** The recogniser is asked again this long after it ended. One that ends within QUICK of its start with nothing heard, several times in a row
  *  (a phone whose browser ends it at once: 71 starts in 10 s, for ever, issue 1972), is asked less and less often, up to SLOWEST. listen()
  *  itself keeps to it (notBefore): each sentence of hers asks for it too, and in a lesson that had it back at every 150 ms. */
 export const AGAIN = 150, QUICK = 1000, SLOWEST = 3000, againAfter = quick => Math.min(SLOWEST, AGAIN * 2 ** Math.max(0, quick - 2));
 
-/** After a press: this long with no new word, and the sentence is over. */
+/** Everywhere but in a lesson: this long with no new word, and the sentence is over. */
 export const SETTLE_MS = 1500;
-/** The button was let go in the middle of one: this long after that. */
+/** The button was turned off in the middle of one: this long after that. */
 export const HURRY_MS = 700;
 
 export class Listener {
@@ -58,7 +58,7 @@ export class Listener {
   /** Rule 2 (rules.js), asked at the first sound and at every result. */
   /** No mouth is to be seen: the microphone alone decides (rules.js, rule 2 B). */
   get alone(){return !this.pressed&&!this.p.mouthOpen()&&this.p.mouthSeen?.()===false;}
-  /** The person pressed the button to say this (rules.js, 1b). */
+  /** The person has the button on (rules.js, 1b). */
   get pressed(){return Boolean(this.settles||this.p.pressed?.());}
   mayHear(text=''){return this.pressed||mayHear({mouthMoving:this.p.mouthOpen(),seen:!this.alone,thinking:this.p.thinking,unseen:this.p.mouthUnseen(),stops:Boolean(text)&&this.p.stops(text)});}
   inputEvent(type,{native=false,code,final}={}){
@@ -126,7 +126,7 @@ export class Listener {
     const current=()=>token===this.p.epoch&&this.recognition===recognition&&this.wanted;
     // One sentence at a time, everywhere but in a lesson: some recognisers end it seconds after the last word, or never. SETTLE_MS with no new word and it is over.
     let half=null,settling=null;const settle=()=>{if(settling)this.p.cancelTimer(settling);settling=null;const h=half;half=null;if(!h||!current())return false;const results=h.results.slice();results[h.at]=Object.assign([{transcript:h.text,confidence:0}],{isFinal:true});for(let i=h.at+1;i<results.length;i++)finals.add(i);this.settles=true;try{recognition.onresult({resultIndex:h.at,results});}finally{this.settles=false;}
-      if(this.recognition===recognition&&this.p.pressed?.()){this.detachRecognition();this.listen();} // held: the next sentence is not to be the rest of this one
+      if(this.recognition===recognition&&this.p.pressed?.()){this.detachRecognition();this.listen();} // it stays open: the next sentence is not to be the rest of this one
       return true;};
     this.hurry=()=>{if(current()&&half?.text){if(settling)this.p.cancelTimer(settling);settling=this.p.timer(settle,HURRY_MS);}};
     const empty=(ended=true)=>{
@@ -171,7 +171,7 @@ export class Listener {
         // The coach's own voice, a cough, a dog: not the person. It does not cut the coach off, and
         // if a half-heard word already did, the practice goes on and the cut sentence is said again.
         // A cry of a few letters is never hers, though she says the same words just now (「頭暈就先停一下」, issue 2641): a lesson stopped for nothing goes on again.
-        const alone=this.alone,echo=(this.p.echo.is(text,{since:since.get(index),final:Boolean(result.isFinal)})&&!(result.isFinal&&text.length<=(english()?24:5)&&this.p.cries(text)))||(alone||this.p.held?.())&&!this.p.stops(text)&&this.p.echo.hers(text),noise=!echo&&(isNoise(text)||isSung(text,this.p.sung?.(),alone));
+        const alone=this.alone,echo=(this.p.echo.is(text,{since:since.get(index),final:Boolean(result.isFinal)})&&!(result.isFinal&&text.length<=(english()?24:5)&&this.p.cries(text)))||(alone||this.pressed)&&!this.p.stops(text)&&this.p.echo.hers(text),noise=!echo&&(isNoise(text)||isSung(text,this.p.sung?.(),alone));
         if(echo||noise){
           this.inputEvent(echo?'echo-result':'noise-result',{native:true,final:Boolean(result.isFinal)});
           if(result.isFinal){finals.add(index);if(!this.pressed)this.p.resumeAfterNothing();} // pressed: a cough is not what it was pressed for, it goes on listening

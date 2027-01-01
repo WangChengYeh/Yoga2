@@ -1,11 +1,11 @@
-import { askTheSystem } from '../devices/body-camera/ask.js?v=0.21.23';
-import { frontOf } from '../devices/display/front.js?v=0.21.23';
-import { coachCalled, spaced } from '../coach/model/coaches.js?v=0.21.23';
-import { mediaActions, mediaWishStore, deviceLook, MIC_KEY, MIC_OWN_KEY, ASK_KEYS } from '../devices/platform/media-wish.js?v=0.21.23';
-import { onDocument } from '../devices/touch/index.js?v=0.21.23';
-import { el } from '../devices/display/dom.js?v=0.21.23';
-import { appOf, inApp, isIOS } from '../devices/platform/index.js?v=0.21.23';
-import { canOpenSettings, openSettings, whereToAllow } from '../devices/platform/permission-help.js?v=0.21.23';
+import { askTheSystem } from '../devices/body-camera/ask.js?v=0.21.24';
+import { frontOf } from '../devices/display/front.js?v=0.21.24';
+import { coachCalled, spaced } from '../coach/model/coaches.js?v=0.21.24';
+import { mediaActions, mediaWishStore, deviceLook, MIC_KEY, MIC_OWN_KEY, ASK_KEYS } from '../devices/platform/media-wish.js?v=0.21.24';
+import { onDocument } from '../devices/touch/index.js?v=0.21.24';
+import { el } from '../devices/display/dom.js?v=0.21.24';
+import { appOf, inApp, isIOS } from '../devices/platform/index.js?v=0.21.24';
+import { canOpenSettings, openSettings, whereToAllow } from '../devices/platform/permission-help.js?v=0.21.24';
 // Camera and microphone follow the person's wishes (issue 219, media-wish.js), one for each,
 // saved; checked now, on every return to the front, and every few seconds. The person's camera and microphone buttons turn it over.
 // ChengYeh, 2026-12-27 (issue 2774): 「第一次打開時就問同不同意，不同意就關著，顯示禁止，點禁止的時候才在問一次」. The app opened the first time asks for both, with the
@@ -26,7 +26,7 @@ export function setupDefaultMedia({press=null /* devices/mic/tap.js: everywhere 
  // on its own card (ask-person.js): 「MCP 的時候，先關閉，等人點打開」. No AI and no lesson brings that card. Agreed once, it holds until the switch goes on again or the app is opened anew with it on.
  // Until 2027-01-01 the microphone went with the camera: with the camera off it was shut, whatever its own wish said. It stays shut then, till the person presses it.
  if(!micOwn.value){if(wishStore.decided&&!wishStore.value)micStore.set(false);micOwn.set(true);}
- const micWanted=()=>(micStore.value||Boolean(press?.listening) /* this once */)&&!asks.mic.value;
+ const micWanted=()=>(micStore.value||Boolean(press?.listening))&&!asks.mic.value;
  const CARD={camera:['相機','camera','相機畫面（你本人）會給連上的 AI；每拿一次，螢幕都會顯示「外部 AI 正在看相機」。'],mic:['麥克風','microphone','App 會聽你說話；辨識出來的字會給連上的 AI，不是錄音。']};
  function question(what,then){
   const [name,about,gives]=CARD[what];
@@ -158,17 +158,13 @@ export function setupDefaultMedia({press=null /* devices/mic/tap.js: everywhere 
  // Said (「打開相機」「關閉相機」): the wish itself, on or off, not a press that turns it over.
  const setCamera=on=>{if(on)buttonAt='camera';set(on);};
  for(const id of ['mic-toggle','voice-toggle'])el(document,id)?.addEventListener('click',()=>{const deaf=voice.mediaStatus.deafTo;if(deaf){voice.notice?.(deaf);return;} /* no permission would help (issue 2871) */const on=!micWanted()||refusedNow('mic');if(on)buttonAt='mic';setMic(on);if(on)micAsked();});
- /** The button to talk with. With the microphone off it listens this once and is off again; one that was never agreed to is asked for first. */
+ /** The button to talk with: on, or off. The wish for the lessons stays as it is; a microphone that was never agreed to is asked for first. */
  function pressTalk(){
   if(disposed||!press)return;const deaf=voice.mediaStatus.deafTo;if(deaf){voice.notice?.(deaf);return;}
   if(!press.listening&&!may('mic',()=>{micStore.set(true);pressTalk();}))return;
   if(press.press()){buttonAt='mic';openInTap();micAsked();}
   check();
  }
- /** It may be opened at once, with no question to the person: as the finger comes down, not only as it goes up. */
- const talkReady=()=>!asks.mic.value&&Boolean(known.mic.value)&&!voice.mediaStatus.denied&&!voice.mediaStatus.deafTo;
- /** The finger stays on the button: a whole conversation (devices/mic/tap.js). */
- function holdTalk(){const was=press?.listening;if(disposed||!press?.hold())return;if(!was){buttonAt='mic';openInTap();micAsked();}check();}
  onDocument(document,'click',event=>{prime(event);retryInTap(event);},{capture:true});
  // Any tap: what the wish wants but is closed is started inside the tap, where iPhone allows it (a
  // start outside a tap was refused, or the system closed it). A refusal here is the person's own.
@@ -197,7 +193,7 @@ export function setupDefaultMedia({press=null /* devices/mic/tap.js: everywhere 
  const timer=setInterval?.(()=>{if(!document.hidden)check();},everyMs);timer?.unref?.(); // (Node tests: do not keep the process alive)
  if(startsShut())forget();
  refresh();start();
- return {refresh,start,check,set,setMic,setCamera,pressTalk,holdTalk,get talkReady(){return talkReady();},
+ return {refresh,start,check,set,setMic,setCamera,pressTalk,
   /** 「停止聆聽」: said, as good as the button. */ stopListening(){setMic(false);},
   /** 「讓 AI 操作」 is being turned on: both shut, as when the app was first opened. */
   shutOut(){if(disposed)return;forget();check();micOff(true);},
