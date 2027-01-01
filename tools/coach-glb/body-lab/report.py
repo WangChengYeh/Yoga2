@@ -41,6 +41,14 @@ def build(out, arc_images=None):
     if data["sha256"] != json.loads((out / "glb.json").read_text())["sha256"]:
         raise ValueError("Renders do not match this GLB")
     html = (ROOT / "template.html").read_text()
+    if "bust" in data:
+        for key, values in data["bust"].items():
+            folder = out if key == "current" else out / "before"
+            if not (folder / "bust-0.png").exists():
+                continue
+            if values["sha256"] != json.loads((folder / "glb.json").read_text())["sha256"]:
+                raise ValueError("Chest renders do not match " + key)
+            values["views"] = [embed(folder / f"bust-{a}.png") for a in (0,45,90)]
     data["arcs"] = load_arcs(arc_images)
     ai = {}
     for name in ["front", "side", "back"]:

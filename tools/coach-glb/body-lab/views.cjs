@@ -3,9 +3,9 @@ const fs = require('node:fs');
 const process = require('node:process');
 const { execFileSync } = require('node:child_process');
 const s = fs.readFileSync('tools/coach-glb/render_views.mjs', 'utf8');
-const start = s.indexOf('for (const [n, d] of Object.entries({ ...angles');
+const start = s.indexOf('const poses = ${JSON.stringify(lipPoses)};');
 const end = s.indexOf('window.result = { shots };');
-if (start < 0 || end < start) throw Error('Review render_views.mjs entry points');
+if (start < 0 || end <= start) throw Error('Review render_views.mjs entry points');
 const tmp = 'tools/coach-glb/.body-'+process.pid+'.mjs';
 fs.writeFileSync(tmp, s.slice(0,start)+`
 renderer.setSize(1300,1400);
@@ -17,6 +17,17 @@ for (const [name, degrees] of Object.entries({front:0,side:90,back:180,angle:45}
  cam.lookAt(0,.83,0);
  renderer.render(app,cam);
  shots[name]=renderer.domElement.toDataURL('image/png');
+}
+// Same orthographic camera, body height and lighting on both builds.
+renderer.setSize(720,600);
+Object.assign(cam, {left:-.216,right:.216,top:.18,bottom:-.18});
+cam.updateProjectionMatrix();
+for (const degrees of [0,45,90]) {
+ const t=degrees*Math.PI/180;
+ cam.position.set(5*Math.sin(t),1.19,.035+5*Math.cos(t));
+ cam.lookAt(0,1.19,.035);
+ renderer.render(app,cam);
+ shots['bust-'+degrees]=renderer.domElement.toDataURL('image/png');
 }
 `+s.slice(end),{flag:'wx'});
 try { execFileSync(process.execPath,[tmp,...process.argv.slice(2)],{stdio:'inherit'}); }
