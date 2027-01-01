@@ -247,26 +247,41 @@ def paint(q, rgb):
     return over(result, colour, smooth(d + 0.5) * front)
 
 
-def waistband(q, rgb):
-    """Lower only 01's original shorts. Keep a slightly higher back in bends."""
+def briefs(q, rgb):
+    """Low V waist, narrow sides and a continuous, opaque seat and gusset."""
     x, y, z = q.T
-    front = smooth((z + 5) / 68)
-    rise = 934 - 22 * front * np.exp(-((x / 108) ** 2))
-    h = y - rise
-    band = (
-        rgb + (4 * smooth((h + 36) / 2) - 3 * np.exp(-(((h + 34) / 1.4) ** 2)))[:, None]
-    )
+    w = abs(x)
+    front = smooth((z + 48) / 96)
+    rear = smooth((-z - 34) / 60)
+    top = 922 - 36 * front * (1 - smooth(w / 148)) + 7 * rear
+    # Shape both leg openings by position on the skinned surface. The back
+    # panel reaches below the seat, and the sides join the waistband.
+    opening = PchipInterpolator(
+        [0, 15, 32, 55, 80, 108, 138, 170],
+        [784, 793, 808, 844, 875, 896, 907, 910],
+    )(w)
+    seat = PchipInterpolator(
+        [0, 32, 64, 85, 112, 138, 168],
+        [773, 766, 771, 782, 810, 875, 907],
+    )(w)
+    bottom = np.minimum(top - 15, opening + rear * (seat - opening))
+    inside = np.minimum(top - y, y - bottom)
     # Continue the abdominal shading through the former waistband.
     d = np.hypot(x / 6, (y - 963) / 9)
     shade = front * (
-        3 * np.exp(-(((abs(x) - 44) / 22) ** 2))
+        3 * np.exp(-(((w - 44) / 22) ** 2))
         - 3 * np.exp(-((x / 18) ** 2))
         - 29 * np.exp(-(d**2))
         + 6 * np.exp(-((x / 6) ** 2) - (((y - 956) / 4) ** 2))
-    ) - 6 * np.exp(-((h / 2.5) ** 2))
-    skin = [221, 178, 154] + shade[:, None]
-    plain = over(band, skin, smooth(h + 0.5))
-    return over(plain, rgb, smooth((y - 986) / 23))
+    ) * smooth((y - 867) / 50) - 6 * np.exp(-((inside / 2.5) ** 2))
+    skin = (
+        [218, 177, 155] + smooth((y - 820) / 80)[:, None] * [3, 1, -1] + shade[:, None]
+    )
+    seam = 5 * smooth((15 - (top - y)) / 2) - 7 * np.exp(-(((top - y - 15) / 1.3) ** 2))
+    seam += 4 * np.exp(-(((inside - 2) / 1.4) ** 2))
+    cloth = [58, 57, 71] + seam[:, None]
+    result = over(skin, cloth, smooth(inside + 0.5))
+    return over(rgb, result, smooth((y - 656) / 23) * smooth((1009 - y) / 23))
 
 
 def build(dst):
@@ -282,10 +297,10 @@ def build(dst):
     mapped = np.zeros(im.shape[:2], bool)
     mapped.flat[ids] = True
     torso = (abs(xyz[:, 0]) < 0.195) & (xyz[:, 1] > 1.025) & (xyz[:, 1] < 1.350)
-    waist = (abs(xyz[:, 0]) < 0.190) & (xyz[:, 1] > 0.87) & (xyz[:, 1] < 1.01)
+    waist = (abs(xyz[:, 0]) < 0.190) & (xyz[:, 1] > 0.65) & (xyz[:, 1] < 1.01)
     flat = im.reshape(-1, 3)
     changed = np.zeros(len(flat), bool)
-    for mask, draw in [(torso, paint), (waist, waistband)]:
+    for mask, draw in [(torso, paint), (waist, briefs)]:
         tex = ids[mask]
         original = flat[tex]
         flat[tex] = np.clip(
