@@ -24,7 +24,9 @@ Before 2026-12-13 the coach was made from Grab3D's [Woman Base Mesh](https://gra
 - 大肥魚 (`public/coaches/da-fei-yu.glb`, `da-fei-yu.webp`, `da-fei-yu-ref.jpg`): a fan character, not an official DeepSeek one. License of these three files: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) — not the project's MIT license; no commercial use. Changed: made into a 3D coach model for this project.
   - The original character 溟月: by 上善无形, who wrote that it is under CC BY-NC-SA 4.0 ([post of 2026-08-02](https://www.bilibili.com/opus/1231977657712771073), read 2026-12-31; license: https://creativecommons.org/licenses/by-nc-sa/4.0/).
   - The maid outfit and the whale parts: by ZipZipPipe, who wrote that 大肥鱼 is under CC BY-NC-SA 4.0 and may not be made commercial in any form ([post edited 2026-09-20](https://www.bilibili.com/opus/1247156596114456581), read 2026-12-31; license: https://creativecommons.org/licenses/by-nc-sa/4.0/).
-  - The chibi look: by 这个刀子真甜, as a [fan site](https://aigengtu.com/whale-chan) says (read 2026-12-31). No post by the artist and no license of its own for this look was found.
+  - The chibi look: by 这个刀子真甜, as a [fan site](https://aigengtu.com/whale-chan) says (read 2026-12-31). No post by the artist and no license of its own for this look was found. It is adapted from the two works above, so we treat it as under the same license, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). That is our reading, not the artist's word (ChengYeh, 2027-01-01: 「把它想成是继承原来的要求」).
+  - The three terms and how we follow them (ChengYeh, 2027-01-01: 「完全遵守这几个要求」): **credit** — the authors are named here and in the app (⋯ menu, 關於與授權); **non-commercial** — the app is free, with no ads and no purchases; **share alike** — the three files above have the same license.
+  - **Take her out first** before the app costs money, sells anything or shows ads, and before a video with her in it is monetized: the license does not allow it.
 
 ## Scans in the venues
 

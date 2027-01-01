@@ -137,7 +137,7 @@ export default {
   '，不可商業使用。Q 版造型：作者': '_, no commercial use. Chibi look by ',
   '，出處是': '_, according to a ',
   '愛好者網站': 'fan site',
-  '，沒有找到這個造型自己的授權。有修改：做成 3D 教練模型。大肥魚的模型和圖照同一個授權，不在 MIT 裡；她不是 DeepSeek 官方角色。': '_; no license of its own was found for this look. Changed: made into a 3D coach model. The model and pictures of Da Fei Yu have the same license, not MIT. This is not an official DeepSeek character.',
+  '，沒有找到這個造型自己的授權；它是從前面兩位的作品改的，所以我們當作同一個授權（這是我們的理解，不是作者說的）。三個要求我們都照做：標作者、不營利（App 免費、沒有廣告）、改作用同一個授權。有修改：做成 3D 教練模型。大肥魚的模型和圖照同一個授權，不在 MIT 裡；她不是 DeepSeek 官方角色。': '_; no license of its own was found for this look. It is adapted from the two works above, so we treat it as under the same license (our reading, not the artist’s word). We follow all three terms: the authors are credited, nothing is earned from it (the app is free, with no ads), and what is made from it has the same license. Changed: made into a 3D coach model. The model and pictures of Da Fei Yu have the same license, not MIT. This is not an official DeepSeek character.',
   '用到的程式：Three.js、html2canvas（MIT），Google MediaPipe、LiteRT-LM，sherpa-onnx（Apache 2.0），Google ML Kit（Android），.NET 和 WebView2（Windows）。授權全文跟著 App 一起。': 'Software used: Three.js, html2canvas (MIT), Google MediaPipe, LiteRT-LM, sherpa-onnx (Apache 2.0), Google ML Kit (Android), .NET and WebView2 (Windows). The full licenses come with the app. ',
   '完整的清單': 'Full list',
   '專案與製作資訊': 'About the project',
