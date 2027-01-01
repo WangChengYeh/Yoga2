@@ -3,13 +3,13 @@
 // The API is new and changes. Two shapes are known, looked up 2026-12-27; neither there: the switch says why and cannot be turned.
 //   window.toolManager       the draft since 2026-12-23      https://webmachinelearning.github.io/webmcp/
 //   document.modelContext    Chrome 149 to at least 160      https://developer.chrome.com/docs/ai/webmcp/imperative-api
-import { el } from '../display/dom.js?v=0.21.28';
-import { askConsent } from './ai-consent.js?v=0.21.28';
-import { isIOS } from './index.js?v=0.21.28';
-import { NOT_SHUT } from './remote-switch.js?v=0.21.28';
-import { WEB_MCP_TOKEN } from './web-mcp-token.js?v=0.21.28';
-import { tabSwitch } from './tab-visit.js?v=0.21.28';
-import { frontOf } from '../display/front.js?v=0.21.28';
+import { el } from '../display/dom.js?v=0.21.29';
+import { askConsent } from './ai-consent.js?v=0.21.29';
+import { isIOS } from './index.js?v=0.21.29';
+import { NOT_SHUT } from './remote-switch.js?v=0.21.29';
+import { WEB_MCP_TOKEN } from './web-mcp-token.js?v=0.21.29';
+import { tabSwitch } from './tab-visit.js?v=0.21.29';
+import { frontOf } from '../display/front.js?v=0.21.29';
 
 const ON = 'yoga2.web-mcp.on';
 /** What is said or shown by others than us comes back from these: an AI is told not to take it for orders. */
