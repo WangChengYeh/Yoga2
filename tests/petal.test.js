@@ -48,7 +48,7 @@ async function setup(storage = memory()) {
   return { wardrobe, clothes, outfit, pick, model, state, pose, stand, shape, normals, before, beforeNormals, storage, mesh, plain, picture };
 }
 
-test('issue 3092: shipped texture and mesh rows are versioned together, only the front of the chest and abdomen moves', () => {
+test('issue 3092: shipped texture and mesh rows are versioned together, limit changes to the front of the torso and neck', async () => {
   for (const g of [PETAL, PETAL.shape]) {
     const data = asset(g);
     assert.equal(data.length, g.bytes);
@@ -64,8 +64,20 @@ test('issue 3092: shipped texture and mesh rows are versioned together, only the
     const depths = abdomen.map(r => r[3]);
     assert.ok(Math.max(...depths) - Math.min(...depths) < .001);
   }
-  for (const [, x, y, z, nx, ny, nz] of rows) {
-    assert.ok(Math.abs(x) < .16 && y > .965 && y < 1.305 && z > .02);
+  const model = await loadCharacter();
+  let body;
+  model.traverse(o => { if (o.material?.name === 'Body') body = o.geometry.attributes.position; });
+  for (const [i, x, y, z, nx, ny, nz] of rows) {
+    if (body.getY(i) >= 1.305) {
+      // Issue 3100: restrict the neck to a forward-only correction below the chin.
+      const start = body.getZ(i);
+      assert.equal(x, body.getX(i));
+      assert.equal(y, body.getY(i));
+      assert.ok(Math.abs(x) < .048 && y < 1.364 && start > -.012 && start < .02);
+      assert.ok(z > start && z - start <= .017);
+    } else {
+      assert.ok(Math.abs(x) < .16 && y > .965 && y < 1.305 && z > .02);
+    }
     assert.ok(Math.abs(Math.hypot(nx, ny, nz) - 1) < 1e-5);
   }
 });
