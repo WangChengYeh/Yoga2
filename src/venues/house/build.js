@@ -6,8 +6,8 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { NOISE } from '../../show-kit/noise.js?v=0.21.21';
-import { load, mat as scan, boxUV, scatter, growTree, plant as plantTrees, leafMat, grass, fbm, rnd } from '../../show-kit/scan.js?v=0.21.21';
+import { NOISE } from '../../show-kit/noise.js?v=0.21.22';
+import { load, mat as scan, boxUV, scatter, growTree, plant as plantTrees, leafMat, grass, fbm, rnd } from '../../show-kit/scan.js?v=0.21.22';
 
 // What the packer (scripts/pack-shows.mjs) puts in the pool for this house.
 export const TEX = Object.freeze(['oak_veneer_01', 'herringbone_parquet', 'wood_floor', 'marble_01', 'wool_boucle', 'rough_linen', 'white_plaster_02', 'wood_floor_deck', 'leafy_grass', 'granite_tile', 'brushed_concrete', 'bark_brown_02', 'brown_leather']);
@@ -65,7 +65,7 @@ const rug = tex(512, 512, (g) => { g.fillStyle = '#e4dccd'; g.fillRect(0, 0, 512
 scatter(house, 'modern_coffee_table_02', [[-4.4, .03, -2.6]]); scatter(house, 'tea_set_01', [[-4.55, .40, -2.5, 1, .6]]); for (const [i, c] of [[0, mCush], [1, mCush2], [2, mBed]]) box(.3 - .02 * i, .025, .22, c, -4.15, .415 + .026 * i, -2.85, house, { ry: .3 + .2 * i }); scatter(house, 'ceramic_vase_01', [[-4.3, .40, -2.25, .55, 0]]);
 scatter(house, 'potted_plant_01', [[.35, .02, -.5, 1.05, 1], [1.85, .02, -8.45, 1.1, 2], [-6.3, .02, -.7, 1.15, 3], [6.45, .02, -.6, 1.05, 4]]); for (const [x, z] of [[-6.3, -.7], [6.45, -.6], [.35, -.5], [1.85, -8.45]]) ground(.9, .9, x, z, .45);
 scatter(house, 'wall_clock', [[2.49, 2.0, -3.7, 1.3, -Math.PI / 2]]); for (const [a, b, z] of [[-6.9, 2.5, -8.9]]) box(b - a, .09, .02, mWhite, (a + b) / 2, .05, z); for (const x of [-6.92, 2.52, 2.68, 6.92]) box(.02, .09, 8.9, mWhite, x, .05, -4.5, house, { cast: false }).visible = x !== 2.52 && x !== 2.68;
-cyl(.16, .18, .03, mDark, -1.25, .02, -.75); cyl(.012, .012, 1.6, mGold, -1.25, .8, -.75); cyl(.14, .22, .28, M(0xfff3dc, { emissive: 0x7a5a30 }), -1.25, 1.65, -.75);
+cyl(.16, .18, .03, mDark, -1.25, .02, -.42); cyl(.012, .012, 1.6, mGold, -1.25, .8, -.42); cyl(.14, .22, .28, M(0xfff3dc, { emissive: 0x7a5a30 }), -1.25, 1.65, -.42);
 function picture(w, h, x, y, z, ry, seed) { const t = tex(256, 256, (g) => { g.fillStyle = '#f2ece0'; g.fillRect(0, 0, 256, 256); const c = ['#d58f52', '#3f6b66', '#e8c9a0', '#8a4b3a', '#20353a']; for (let i = 0; i < 6; i++) { g.fillStyle = c[(i + seed) % 5]; g.globalAlpha = .85; g.beginPath(); g.ellipse(40 + 180 * hash(i + seed), 60 + 160 * hash(i + seed + 5), 30 + 60 * hash(i + 2 + seed), 25 + 50 * hash(i + 8 + seed), hash(i) * 3, 0, 7); g.fill(); } }); const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; house.add(g); box(w + .06, h + .06, .03, mDark, 0, 0, 0, g); box(w, h, .034, M(0xffffff, { map: t }), 0, 0, .002, g); } picture(.9, 1.2, 2.515, 1.65, -4.4, -Math.PI / 2, 1); picture(.7, .7, 2.515, 1.65, -5.4, -Math.PI / 2, 4);
 // 廚房
 box(6.0, .88, .62, mWhite, -3.6, .44, -8.62); box(6.04, .04, .66, mMarble, -3.6, .9, -8.6); box(5.9, .06, .56, mDark, -3.6, .04, -8.6); box(6.0, .34, .02, mMarble, -3.6, 1.08, -8.92); for (let i = 0; i < 9; i++) { box(.006, .8, .63, mDark, -6.3 + i * .66, .46, -8.618); box(.22, .012, .03, mGold, -5.97 + i * .66, .8, -8.29); } for (const [x, w] of [[-5.85, 1.4], [-1.1, 1.2]]) box(w, .8, .36, mSlat, x, 2.45, -8.75); box(.85, 2.2, .7, M(0xb9bdc0, { metalness: .5, roughness: .35 }), -.1 + .35, 1.1, -8.6); box(.006, 2.1, .71, mDark, .25, 1.1, -8.598); box(.9, .012, .5, M(0x101114, { roughness: .12 }), -2.0, .925, -8.6); box(.7, .02, .42, mChrome, -3.6, .915, -8.6); cyl(.014, .014, .32, mChrome, -3.6, 1.08, -8.8); cyl(.012, .012, .2, mChrome, -3.6, 1.24, -8.71, house, { rx: Math.PI / 2 });

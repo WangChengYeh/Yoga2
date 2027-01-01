@@ -214,7 +214,7 @@ test('issue 1338: the medicine ball: held with both palms on its sides, thrown t
   for (const path of ['public/models/luna-v2.glb', 'public/coaches/man.glb', 'public/coaches/orange.glb']) {
     const model = await loadCharacter(path), stage = new THREE.Group(), world = new THREE.Group(); stage.add(model); world.add(stage); world.updateMatrixWorld(true);
     const rig = createShowRig({ model, stage, rest: captureRest(model) }); rig.begin(); const player = await W.default.build({ THREE, rig });
-    const ball = world.children.find(o => o.geometry?.parameters?.radius === W.BALL), w = n => rig.where(n, new THREE.Vector3());
+    const ball = world.getObjectByName('Yoga2HeldBall'), w = n => rig.where(n, new THREE.Vector3());
     let lying = null;
     for (let t = 22.5; t < 27.3; t += .05) {
       player.frame(t, .5); const at = `${path} ${t.toFixed(2)} s`, key = W.KEYS.filter(K => K.t <= t).pop(), next = W.KEYS[W.KEYS.indexOf(key) + 1];
