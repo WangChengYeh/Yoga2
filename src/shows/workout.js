@@ -8,6 +8,7 @@ const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1];
 // The bar and the box are the gym's own (show-kit/gym-spots.js): never a copy of their numbers here (issue 906).
 import { fingers, holder } from '../show-kit/hands.js?v=0.21.10';
 import { BAR, BOX } from '../show-kit/gym-spots.js?v=0.21.10';
+import { keyPosesOf } from '../show-kit/key-poses.js?v=0.21.10';
 export { BAR, BOX };
 const FRONT = [Math.sin(BOX.turn), Math.cos(BOX.turn)], FROM = [BOX.x + FRONT[0] * 1.05, BOX.z + FRONT[1] * 1.05];
 const BOX_YAW = Math.atan2(-FRONT[0], -FRONT[1]) * 180 / Math.PI, OUT = BOX_YAW + 180, BACK = BOX_YAW + 360; // facing the box, away from it, and the box again
@@ -97,6 +98,7 @@ const clamp = u => Math.min(1, Math.max(0, u));
 
 export default {
   id: 'workout', venue: 'gym', name: '健身房器材', seconds: SECONDS,
+  get keyPoses() { return keyPosesOf(KEYS, SECONDS); },
   // The soundtrack (issue 218: every show has sound): scripts/show-audio-workout.py, a workout beat, a
   // whistle at each exercise, the bar, the kettlebell, the box and the ball at their KEYS.
   assets: Object.freeze({ audio: 'workout' }),

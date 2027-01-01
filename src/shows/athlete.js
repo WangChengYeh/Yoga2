@@ -3,9 +3,11 @@
 // { frame(s, aspect) → { camera, caption, banner }, dispose }.
 import { POSE, KEYS, CAPS, routine, makeShots, cutAt, SECONDS, CUTS, MEET, EVENT, SCORE, TIMES } from './athlete/timeline.js?v=0.21.10';
 import { eyesAhead } from '../show-kit/head-up.js?v=0.21.10';
+import { keyPosesOf } from '../show-kit/key-poses.js?v=0.21.10';
 
 export default {
   id: 'athlete', venue: 'arena', name: '地板動作', seconds: SECONDS, cuts: CUTS,
+  get keyPoses() { return keyPosesOf(KEYS, SECONDS, cutAt); },
   // Music and effects of the Avatar demo (public/shows/athlete/audio.mp3, scripts/pack-shows.mjs).
   assets: Object.freeze({ audio: 'athlete' }),
   // The announcer, spoken on the device at these routine seconds (the demo's recorded lines, in Chinese).

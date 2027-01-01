@@ -9,11 +9,13 @@ import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { dressTwin, TWINS } from '../show-kit/twin.js?v=0.21.10';
 import { V3, Q, rad, clamp, smooth, mix, X, Y, Z, axis, simOf, RALLY, CUT, END, POSE, blend, player, seg, es, rootAt, jumpAt, POINTS, CALL, SECONDS, CUTS, cutAt } from './beach/timeline.js?v=0.21.10';
+import { keyPosesOf } from '../show-kit/key-poses.js?v=0.21.10';
 
 const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }, std = (o) => new THREE.MeshStandardMaterial({ roughness: .9, ...o });
 
 export default {
   id: 'beach', venue: 'shore', name: '沙灘排球', seconds: SECONDS, cuts: CUTS,
+  get keyPoses() { return keyPosesOf(player('A').K, SECONDS, s => simOf(cutAt(s))); },
   assets: Object.freeze({ audio: 'beach' }),
   says: Object.freeze([]),
   async build({ rig, venue }) {

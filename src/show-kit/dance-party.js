@@ -363,7 +363,7 @@ export function danceParty({ id, venue, name, minutes = 10, sets = DEFAULT_SETS,
   const previewTimes = songs?.length ? [6, 33, 64, 92, 174, 258] : [3, 27, 51, 75, 99, 123];
 
   return {
-    id, venue, name, interactive: true, live, seconds: totalSeconds,
+    id, venue, name, interactive: true, live, seconds: totalSeconds, songs: Object.freeze([...(songs || []), ...(enSongs || [])]), // each says in `keyPoses` where the looks are checked (tests/looks.test.js)
     assets: Object.freeze({}), music: false, says: Object.freeze([]),
     previewTimes: Object.freeze(previewTimes),
     async build({ THREE, rig, dance = null, who = () => 'luna', cheer = null, sound = null, assetUrl = null }) {
