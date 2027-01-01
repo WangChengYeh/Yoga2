@@ -11,9 +11,10 @@ public final class CallOtherTest {
     static void check(boolean ok, String what) { if (!ok) throw new AssertionError(what + " (told: " + told + ")"); }
     static CallAudio on(Context phone) { told = ""; CallAudio c = new CallAudio(phone); c.onCall(taken -> told += taken ? "taken " : "back "); return c; }
     /** Past the moment the phone is given to change its mode. */
-    static void later(CallAudio c) throws Exception { Thread.sleep(1250); c.look(); Looper.run(); }
+    static void later(CallAudio c) throws Exception { Thread.sleep(CallAudio.letGoMs + 50); c.look(); Looper.run(); }
 
     public static void main(String[] args) throws Exception {
+        CallAudio.letGoMs = 150;
         // Listening in our own call mode with our own recorder: no call.
         Context phone = new Context(); CallAudio c = on(phone); c.enter(); CallAudio.OURS.add(11); phone.audio.records(CALL, 11, true); Looper.run(); later(c);
         check(told.isEmpty() && !c.callBusy() && c.active(), "our own microphone is not a call");

@@ -83,6 +83,8 @@ final class CallAudio {
     void lookSoon() { main.removeCallbacks(lookLater); main.postDelayed(lookLater, serviceEndsMs + 50); }
 
     private final Runnable lookAgain = this::look;
+    /** So long the phone may take to leave our own call mode; a test makes it shorter. */
+    static long letGoMs = 1200;
     private long letGoAt = System.nanoTime() - 10_000_000_000L;
     /** The phone's calls as they are now, not only as they change: a page asks, the app is back in front, a recorder came or went. */
     void look() {
@@ -97,7 +99,7 @@ final class CallAudio {
             // We asked for call mode and the phone is not in it: some (Pixel 7) go into it only once our recorder is on. Nobody's call, and still our request.
             if (mode == AudioManager.MODE_NORMAL && call.held() && !call.busy()) return;
             // Just let go: the phone takes a moment to leave it, and until then our own would read as another app's.
-            if (mode == AudioManager.MODE_IN_COMMUNICATION && !call.held() && System.nanoTime() - letGoAt < 1_200_000_000L) { main.postDelayed(lookAgain, 1250); return; }
+            if (mode == AudioManager.MODE_IN_COMMUNICATION && !call.held() && System.nanoTime() - letGoAt < letGoMs * 1_000_000L) { main.postDelayed(lookAgain, letGoMs + 50); return; }
             // #1744: ours is our request, held through a call, not only while listening. #1785: the steps and their order are
             // PhoneCall.apply's, tested alone.
             call.apply(call.modeChanged(mode), steps);
