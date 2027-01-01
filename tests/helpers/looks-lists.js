@@ -6,9 +6,9 @@ import { ALL_LESSONS } from '../../src/courses/index.js';
 // The lists of every mode, and one coach looked at in all of them (tests/looks.test.js and, for the time a file may take, tests/looks-big-head.test.js).
 export const SHOWS = Object.fromEntries(await Promise.all(readdirSync('src/shows').filter((f) => f.endsWith('.js')).map(async (f) => [f.slice(0, -3), (await import(`../../src/shows/${f}`)).default])));
 export const SONGS = SHOWS.nightclub.songs, LESSONS = Object.values(ALL_LESSONS);
-// head: the most (cm) an arm may lie in the head, in lessons and songs, and in shows. What is over 4 is a fault that is known and waits for its fix: in a show the arms do not go
-// round a head wider than the shoulders yet. These numbers only get smaller.
-const COACHES = { luna: ['public/models/luna-v2.glb', 4, 4], man: ['public/coaches/man.glb', 4, 5], orange: ['public/coaches/orange.glb', 16, 33], 'da-fei-yu': ['public/coaches/da-fei-yu.glb', 22, 27] };
+// head: the most (cm) an arm may lie in the head, in lessons and songs, and in shows. 阿橘's is fur. 大肥魚's is her long hair and her ears, which count as her head here: a hand that
+// waves behind them is hidden. These numbers only get smaller.
+const COACHES = { luna: ['public/models/luna-v2.glb', 4, 4], man: ['public/coaches/man.glb', 4, 5], orange: ['public/coaches/orange.glb', 16, 15], 'da-fei-yu': ['public/coaches/da-fei-yu.glb', 22, 27] };
 const SKIRT = { hemInLeg: 6, open: 22, long: 2.2 };
 export async function looksRight(who) {
   const [path, lesson, show] = COACHES[who];
