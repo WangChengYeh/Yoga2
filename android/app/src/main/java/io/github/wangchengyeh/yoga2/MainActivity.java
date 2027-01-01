@@ -177,6 +177,7 @@ public class MainActivity extends Activity {
     /** The page gets what the person allowed: the camera, the microphone, both, or neither. */
     private void answer(PermissionRequest request) {
         String[] ok = PagePermission.grant(request.getResources(), hasCamera(), hasMicrophone());
+        if (java.util.Arrays.asList(ok).contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) CallAudio.pageOpens();   // its recorder is ours, not another app's
         try { if (ok.length == 0) request.deny(); else request.grant(ok); } catch (RuntimeException gone) { /* the page left meanwhile */ }
     }
 

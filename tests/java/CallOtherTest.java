@@ -64,6 +64,11 @@ public final class CallOtherTest {
         // It is known to read the sound we record: then the recorder is another app's at once.
         phone = new Context(); c = on(phone); CallAudio.service(OtherRecorders.UNSURE); phone.audio.records(RECOGNITION, 33, true); Looper.run(); check(told.isEmpty(), "not known yet"); CallAudio.serviceReadsOurs(); c.look(); Looper.run(); check(told.equals("taken "), "not the service's"); c.release();
 
+        // The page itself opens the microphone (the phone's own question, the self-test's measuring): ours, though its session is not told. Another app's from before, or the next one, is still theirs.
+        phone = new Context(); c = on(phone); CallAudio.pageOpens(); phone.audio.records(MIC, 41, true); Looper.run(); check(told.isEmpty() && !c.callBusy(), "the page's own");
+        phone.audio.records(MIC, 42, true); Looper.run(); check(told.equals("taken "), "one more is another app's"); c.release();
+        phone = new Context(); phone.audio.records(MIC, 43, true); c = on(phone); CallAudio.pageOpens(); phone.audio.records(MIC, 44, true); Looper.run(); check(c.callBusy(), "one from before is not the page's"); c.release();
+
         check(PhoneCall.page(true).equals("window.__yoga2Call=true;window.dispatchEvent(new CustomEvent('app-call',{detail:{on:true}}))"), "what the page gets");
         System.out.println("ok");
     }
