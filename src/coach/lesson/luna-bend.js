@@ -170,6 +170,173 @@ function bendArms(model, bones, lesson, motion) {
   }
 }
 
+// A vertex shared by both legs used to give the first thigh in its skin
+// slots the pelvis's share first. A switch of slot order across the seam
+// pulled two neighbours 29 mm apart in tree. Average the four influences
+// in bind space so UV duplicates receive the same answer.
+export function joinSeams(mesh) {
+  if (!mesh.geometry.userData.lunaBend) return;
+  const {position:p, skinWeight:w, skinIndex:k} = mesh.geometry.attributes;
+  const collect = (inside, radius) => {
+    const points = [];
+    for (let i=0;i<p.count;i++) {
+      const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+      if (inside(x,y,z,radius*3)) points.push({i,x,y,z});
+    }
+    const updates=[];
+    for (const {i,x,y,z} of points) {
+      const mix=inside(x,y,z,0);
+      if (!mix) continue;
+      const weights=new Map();
+      for (const q of points) {
+        const dist=((q.x-x)**2+(q.y-y)**2+(q.z-z)**2)/(radius*radius);
+        if (dist>9) continue;
+        const f=Math.exp(-.5*dist);
+        for (let l=0;l<4;l++) {
+          const bone=k.getComponent(q.i,l);
+          weights.set(bone,(weights.get(bone)||0)+f*w.getComponent(q.i,l));
+        }
+      }
+      const sum=[...weights.values()].reduce((a,b)=>a+b);
+      for (const [bone,value] of weights) weights.set(bone,mix*value/sum);
+      for (let l=0;l<4;l++) {
+        const bone=k.getComponent(i,l);
+        weights.set(bone,weights.get(bone)+(1-mix)*w.getComponent(i,l));
+      }
+      const top=[...weights].sort((a,b)=>b[1]-a[1]).slice(0,4);
+      updates.push([i,top]);
+    }
+    for (const [i,top] of updates) {
+      const sum=top.reduce((s,t)=>s+t[1],0);
+      for (let l=0;l<4;l++){
+        k.setComponent(i,l,top[l]?.[0]??0);
+        w.setComponent(i,l,(top[l]?.[1]??0)/sum);
+      }
+    }
+  };
+  const taper=(d,r)=>1-smooth(d/r);
+  // Front of the neck and folds at the armpits, away from the head seam.
+  collect((x,y,z,m)=>taper(Math.hypot(Math.abs(x)-.010,y-1.386,z-.016)-.003-m,.010),.004);
+  collect((x,y,z,m)=>taper(Math.hypot(Math.abs(x)-.152,y-1.207,z-.023)-.010-m,.025),.006);
+  // Shorts inseam, then the band below the chest.
+  collect((x,y,z,m)=>taper(Math.abs(x)-.010-m,.037)*taper(Math.abs(y-.808)-.013-m,.026)*taper(Math.abs(z+.029)-.115-m,.029)*taper(-z-.125-m-.010*taper(Math.abs(x)-.018,.008),.035),.010);
+  collect((x,y,z,m)=>taper(Math.abs(Math.abs(x)-.079)-.006-m,.033)*taper(Math.abs(y-1.11)-.005-m,.020)*taper(Math.abs(z-.096)-.006-m,.018),.003);
+}
+
+// Taper the rear deltoid into the triceps when the arm folds (City Flow).
+// The envelope starts beyond the elbow's own 110 mm correction.
+function upperArm(body, joint, axis) {
+  const {position, normal} = body.geometry.attributes, rows = [], v = new THREE.Vector3();
+  function amount(offset) {
+    const t = offset.dot(axis), r = offset.clone().addScaledVector(axis, -t);
+    return .25 * Math.exp(-.5 * ((t - .178) / .032) ** 2) * smooth((.010 - r.z) / .044)
+      * smooth((.100 - r.length()) / .026) * smooth((t - .110) / .025) * smooth((.244 - t) / .036);
+  }
+  for (let i = 0; i < position.count; i++) {
+    const at = new THREE.Vector3().fromBufferAttribute(position, i);
+    v.copy(at).sub(joint);
+    const t = v.dot(axis);
+    if (t <= .110 || t >= .244) continue;
+    const scale = amount(v);
+    if (scale < .0001) continue;
+    const radial = v.clone().addScaledVector(axis, -t), gradient = new THREE.Vector3();
+    for (const c of ['x','y','z']) {
+      const a = v.clone(), b = v.clone();
+      a[c] += .00001; b[c] -= .00001;
+      gradient[c] = (amount(a) - amount(b)) / .00002;
+    }
+    rows.push({ i, at, radial, scale, gradient, n:new THREE.Vector3().fromBufferAttribute(normal, i) });
+  }
+  let last = 0;
+  return angle => {
+    const gain = smooth((angle - 55) / 78);
+    if (gain === last) return false;
+    last = gain;
+    for (const { i, at, radial, scale, gradient, n } of rows) {
+      const k = gain * scale;
+      v.copy(at).addScaledVector(radial, -k);
+      position.setXYZ(i, v.x, v.y, v.z);
+      // Inverse transpose for x' = x - k(x) radial(x).
+      v.copy(n);
+      if (gain) {
+        v.addScaledVector(gradient, gain * n.dot(radial) / (1 - k - gain * gradient.dot(radial)));
+        v.addScaledVector(axis, -k * v.dot(axis)).normalize();
+      }
+      normal.setXYZ(i, v.x, v.y, v.z);
+    }
+    return true;
+  };
+}
+
+// Forearm flare and the hollow just above it, in the transverse direction.
+// Keep this strip off the inner contact fold and the biceps correction.
+function elbowSides(body, joint, axis) {
+  const { position, normal } = body.geometry.attributes, v = new THREE.Vector3(), rows = [];
+  const bell = (x, width) => Math.exp(-.5 * (x / width) ** 2);
+  function amount(offset) {
+    const t = offset.dot(axis), y = offset.y - axis.y*t, z = offset.z - axis.z*t;
+    const strip = smooth((.008-z)/.014) * smooth((t+.098)/.044) * smooth((.109-t)/.025);
+    return strip * (smooth((y-.007)/.022) * (.0035*bell(t-.054,.022) - .004*bell(t+.004,.024))
+      + smooth((-y-.016)/.023) * .003*bell(t-.087,.027));
+  }
+  for (let i = 0; i < position.count; i++) {
+    v.fromBufferAttribute(position,i).sub(joint);
+    if (v.lengthSq() > .016) continue;
+    const by = amount(v);
+    if (Math.abs(by)<.00001) continue;
+    const gradient=new THREE.Vector3();
+    for (const c of ['x','y','z']) {
+      const a = v.clone(), b = v.clone();
+      a[c] += .00001; b[c] -= .00001;
+      gradient[c] = (amount(a) - amount(b)) / .00002;
+    }
+    rows.push({i,by,y:position.getY(i),gradient,n:new THREE.Vector3().fromBufferAttribute(normal,i)});
+  }
+  let last=0;
+  return angle=>{
+    const gain=smooth((angle-14)/33)*(1-smooth((angle-54)/15));
+    if(gain===last)return false;
+    last=gain;
+    for(const {i,by,y,gradient,n} of rows){
+      position.setY(i,y+gain*by);
+      v.copy(n);
+      if (gain) v.addScaledVector(gradient,-gain*n.y/(1+gain*gradient.y)).normalize();
+      normal.setXYZ(i,v.x,v.y,v.z);
+    }
+    return true;
+  };
+}
+
+// Ease the corner where the back of the neck meets the trapezius during
+// overhead reaches. Fade to zero before the hairline and the head seam.
+function nape(body, bones) {
+  const {position:p, normal:n}=body.geometry.attributes, rows=[];
+  const depth=(x,y,z)=>.0033 * Math.exp(-.5*((x/.029)**2+((y-1.346)/.022)**2))
+    * smooth((-z-.038)/.029)*smooth((1.389-y)/.021);
+  const h=.00001, v=new THREE.Vector3();
+  for(let i=0;i<p.count;i++){
+    const x=p.getX(i), y=p.getY(i), z=p.getZ(i), d=depth(x,y,z);
+    if(d<.000005)continue;
+    const gradient=new THREE.Vector3(depth(x+h,y,z)-depth(x-h,y,z),
+      depth(x,y+h,z)-depth(x,y-h,z),depth(x,y,z+h)-depth(x,y,z-h)).divideScalar(2*h);
+    rows.push({i,z,d,gradient,normal:new THREE.Vector3().fromBufferAttribute(n,i)});
+  }
+  let last=0;
+  const height=side=>bones[side+'ForeArm'].matrixWorld.elements[13]-bones[side+'Arm'].matrixWorld.elements[13];
+  return dancing=>{
+    const gain=dancing?smooth((Math.max(height('Left'),height('Right'))-.045)/.14):0;
+    if(last===gain)return false;
+    last=gain;
+    for(const {i,z,d,gradient,normal} of rows){
+      p.setZ(i,z-gain*d);
+      v.copy(normal);
+      if(gain)v.addScaledVector(gradient,gain*normal.z/(1-gain*gradient.z)).normalize();
+      n.setXYZ(i,v.x,v.y,v.z);
+    }
+    return true;
+  };
+}
+
 // Street Crown, 80.4 s. The front of the biceps stood out where the elbow's
 // half-joint stops. Taper that ridge in the bind frame, in metres, on both arms.
 // Keep the normal in step with z' = z - gain * depth (inverse transpose).
@@ -180,6 +347,7 @@ function elbowPatch(body, bones, side) {
   if (!a || !f || !hand) return () => false;
   const joint = new THREE.Vector3().setFromMatrixPosition(f);
   const axis = new THREE.Vector3().setFromMatrixPosition(a).sub(joint).normalize();
+  const upper = upperArm(body,joint,axis), sides=elbowSides(body,joint,axis);
   const { position, normal } = body.geometry.attributes, v = new THREE.Vector3(), rows = [];
   for (let i = 0; i < position.count; i++) {
     v.fromBufferAttribute(position, i).sub(joint);
@@ -200,7 +368,8 @@ function elbowPatch(body, bones, side) {
     const angle = dancing ? fore.position.angleTo(v.copy(hand.position).applyQuaternion(fore.quaternion)) * DEG : 0;
     // Leave straight arms and the contact fold of a deeply bent elbow alone.
     const gain = smooth((angle - 10) / 35) * (1 - smooth((angle - 45) / 24));
-    if (gain === last) return false;
+    const changed=upper(angle), rounded=sides(angle);
+    if (gain === last) return changed || rounded;
     last = gain;
     for (const { i, z, n, depth, gradient } of rows) {
       position.setZ(i, z - gain * depth);
@@ -221,11 +390,11 @@ export function withLunaBend(model, prepare) {
   // what rig.js works out once (the skin at the hips, the knees' weights, her size) was measured by ChatGPT on the bent surface
   plain(); prepareSkin(p);
   let pose; try { pose = prepare(); } finally { plain(); parts.last = ''; bendSkin(model); }
-  const elbows = SIDES.map(side => elbowPatch(parts.body, parts.bones, side));
+  const patches = [...SIDES.map(side => elbowPatch(parts.body, parts.bones, side)), nape(parts.body, parts.bones)];
   const bending = (time, lesson = 'reach', motion = null) => {
     plain(); // rig.js reads her skin as it poses her: without the shapes of the frame before
     pose(time, lesson, motion); model.updateMatrixWorld(true); bendSkin(model, lesson, true); bendArms(model, parts.bones, lesson, motion);
-    for (const patch of elbows) if (patch(motion?.dance)) g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true;
+    for (const patch of patches) if (patch(motion?.dance)) g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true;
   };
   return Object.assign(bending, pose);
 }

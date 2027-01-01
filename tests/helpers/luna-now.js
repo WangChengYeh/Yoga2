@@ -8,5 +8,5 @@ export const NOW = 'tests/helpers/luna-now.json';
 export const recorded = () => JSON.parse(readFileSync(NOW, 'utf8'));
 /** The Luna a new one takes the place of: main's, as git has it (while a new one is worked on, the file here is already hers), else the file here. */
 export function before() { try { return JSON.parse(execFileSync('git', ['show', `origin/main:${NOW}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })); } catch { return recorded(); } }
-/** What is clearly worse than today's Luna, in a GLB of this SHA-256 with these places. Nothing to say of her own file. */
-export const worseThanNow = (sha, places, was = before()) => (was.sha256 === sha ? [] : worse(was.places, places));
+/** Runtime skinning can regress even with identical GLB bytes. */
+export const worseThanNow = (_sha, places, was = before()) => worse(was.places, places);
