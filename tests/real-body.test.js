@@ -12,7 +12,7 @@ test('issue 2941: a leg enlarged beyond the measured limits fails, the leg as it
     const model = await loadCharacter(LUNA); let body; model.traverse((o) => { if (o.isSkinnedMesh && o.material.name === 'Body') body = o; });
     // about the middle of each leg, from the ankle up to the thigh (the mesh's own points are in metres, y up)
     const p = body.geometry.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > .2 && p.getY(i) < .5) { const c = p.getX(i) > 0 ? .1 : -.1; p.setX(i, c + (p.getX(i) - c) * scale); p.setZ(i, -.04 + (p.getZ(i) + .04) * scale); }
-    return Object.fromEntries(realBody(model, null, null, { standing: false, waiting: { 'calf-girth': { right: 387, left: 387, fix: 'a test' } } }).map((r) => [r.id, r]));
+    return Object.fromEntries(realBody(model, { standing: false, waiting: { 'calf-girth': { right: 387, left: 387, fix: 'a test' } } }).map((r) => [r.id, r]));
   };
   const real = await legs(1);
   // Derive the negative control from each model's actual size. A 25%
@@ -47,4 +47,24 @@ test('issue 2941: docs/REAL_BODY.md has every part, with the suggested value and
 
 test('issue 2941: the man and the two mascots are not held to the numbers of women', () => {
   assert.deepEqual(['public/coaches/man.glb', 'public/coaches/orange.glb', 'public/coaches/da-fei-yu.glb', LUNA, 'public/coaches/new.glb'].map(comparable), [false, false, false, true, true]);
+});
+
+test('issue 3093: shoulder and back measurements work without UVs and still reject a distorted shoulder', async () => {
+  const measure = async (stretch) => {
+    const model = await loadCharacter(LUNA);
+    model.traverse(o => {
+      if (!o.isSkinnedMesh || o.material.name !== 'Body' || !stretch) return;
+      o.geometry.deleteAttribute('uv');
+      const p = o.geometry.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const x = Math.abs(p.getX(i));
+        if (x > .115 && x < .225 && p.getY(i) > 1.16) p.setZ(i, p.getZ(i) * stretch);
+      }
+    });
+    return realBody(model).filter(r => r.id.startsWith('shoulder-') || ['back', 'arm-hang'].includes(r.id));
+  };
+  const original = await measure();
+  assert.ok(original.every(r => Number.isFinite(r.left) && Number.isFinite(r.right)));
+  assert.deepEqual(await measure(1), original);
+  assert.equal((await measure(1.6)).find(r => r.id === 'shoulder-depth').state, 'FAIL');
 });

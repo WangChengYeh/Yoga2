@@ -131,49 +131,43 @@ function measureAtRest(model) {
   return out;
 }
 
-/** The picture painted on the body, or null when nothing here can decode it. decode(jpeg bytes) -> { width, height, data: RGBA }. */
-function painted(file, decode) {
-  if (!file || !decode) return null;
-  const n = file.readUInt32LE(12), j = JSON.parse(file.subarray(20, 20 + n).toString()), bin = file.subarray(28 + n), m = j.materials.find((q) => q.name === 'Body'), t = m?.pbrMetallicRoughness?.baseColorTexture;
-  if (!t) return null; const v = j.bufferViews[j.images[j.textures[t.index].source].bufferView];
-  return decode(bin.subarray(v.byteOffset || 0, (v.byteOffset || 0) + v.byteLength));
-}
-
 /** The shoulder and the hanging arm, in the App's standing pose, seen from the side (the way of issue 2941's ab.py). */
-function measureStanding(model, rest, picture) {
+function measureStanding(model, rest) {
   prepareStandingCoach(model)(0, 'y1-mountain', coachMotionAt('y1-mountain', 0));
-  const mesh = bodyOf(model), P = skin(model, mesh), { skinIndex, skinWeight, uv } = mesh.geometry.attributes, index = mesh.geometry.index.array, out = {};
+  const mesh = bodyOf(model), P = skin(model, mesh), { skinIndex, skinWeight } = mesh.geometry.attributes, index = mesh.geometry.index.array, out = {};
   const armBone = mesh.skeleton.bones.map((b) => { const m = /^(?:mixamorig:?)?(Left|Right)(?:Arm|Fore|Hand)/.exec(b.name); return m ? m[1] : null; }), share = { Left: new Float32Array(P.length / 3), Right: new Float32Array(P.length / 3) };
   for (let i = 0; i < P.length / 3; i++) for (let c = 0; c < 4; c++) { const side = armBone[skinIndex.getComponent(i, c)]; if (side) share[side][i] += skinWeight.getComponent(i, c); }
-  // the crossing of one triangle with a height: its two ends, each [x, z, u, v]
-  const ends = (t, y) => { const r = []; for (let k = 0; k < 3; k++) { const a = index[t + k], b = index[t + (k + 1) % 3], da = P[a * 3 + 1] - y, db = P[b * 3 + 1] - y; if ((da < 0) === (db < 0)) continue; const f = da / (da - db), at = (x, w) => x + (w - x) * f; r.push([at(P[a * 3], P[b * 3]), at(P[a * 3 + 2], P[b * 3 + 2]), at(uv.getX(a), uv.getX(b)), at(uv.getY(a), uv.getY(b))]); } return r; };
+  // Use the same arm/trunk boundary on the visible surface as on the back.
+  // Interpolate the bone weights along each cut edge, then across the triangle.
+  const trunkLimit = .3, influence = i => share.Left[i] + share.Right[i];
+  const ends = (t, y) => { const r = []; for (let k = 0; k < 3; k++) { const a = index[t + k], b = index[t + (k + 1) % 3], da = P[a * 3 + 1] - y, db = P[b * 3 + 1] - y; if ((da < 0) === (db < 0)) continue; const f = da / (da - db), at = (x, w) => x + (w - x) * f; r.push([at(P[a * 3], P[b * 3]), at(P[a * 3 + 2], P[b * 3 + 2]), at(influence(a), influence(b))]); } return r; };
   const depth = (tris, y) => span(tris.flatMap((t) => ends(t, y)).map((q) => q[1]));
   const line = (xs, ys) => { const n = xs.length, mx = xs.reduce((a, b) => a + b) / n, my = ys.reduce((a, b) => a + b) / n, m = xs.reduce((a, x, i) => a + (x - mx) * (ys[i] - my), 0) / xs.reduce((a, x) => a + (x - mx) ** 2, 0); return (x) => my + m * (x - mx); };
   for (const [side, bone, s] of SIDES) {
     const set = (id, v) => { (out[id] ||= {})[side] = v; }, a = jointAt(model, bone + 'Arm'), arm = [], trunk = [];
     for (let t = 0; t < index.length; t += 3) {
-      const q = [index[t], index[t + 1], index[t + 2]], mine = q.map((i) => share[bone][i]), any = q.map((i) => share.Left[i] + share.Right[i]);
+      const q = [index[t], index[t + 1], index[t + 2]], mine = q.map((i) => share[bone][i]), any = q.map(influence);
       if ((mine[0] + mine[1] + mine[2]) / 3 > .45 && q.every((i) => rest[i * 3] * s > 100)) arm.push(t);
-      if (Math.max(...any) < .3) trunk.push(t);
+      if (Math.max(...any) < trunkLimit) trunk.push(t);
     }
     const mid = [-150, -155, -160, -165, -170, -175, -180, -185, -190, -195, -200, -205], edge = line(mid, mid.map((o) => depth(arm, a.y + o)[1]));   // the front of the upper arm, carried on upwards
     set('arm-hang', depth(arm, a.y - 150)[0] - depth(trunk, a.y - 150)[0]);
     const step = .5, wide = 500, from = a.z - 125, front = [], own = []; let first = -Infinity, last = Infinity;
     for (let o = 5; o >= -60; o -= 5) {
-      const y = a.y + o, far = new Float32Array(wide).fill(-Infinity), ink = new Array(wide);      // what the side view shows at this height, every half millimetre
+      const y = a.y + o, far = new Float32Array(wide).fill(-Infinity), weight = new Float32Array(wide);      // what the side view shows at this height, every half millimetre
       for (let t = 0; t < index.length; t += 3) {
         const r = ends(t, y); if (r.length < 2 || Math.max(r[0][0] * s, r[1][0] * s) <= 0) continue; const [p, q] = r[0][1] < r[1][1] ? r : [r[1], r[0]];
-        for (let i = Math.max(0, Math.ceil((p[1] - from) / step)); i < wide && from + i * step <= q[1]; i++) { const f = q[1] === p[1] ? 0 : (from + i * step - p[1]) / (q[1] - p[1]), x = (p[0] + (q[0] - p[0]) * f) * s; if (x > far[i]) { far[i] = x; ink[i] = [p[2] + (q[2] - p[2]) * f, p[3] + (q[3] - p[3]) * f]; } }
+        for (let i = Math.max(0, Math.ceil((p[1] - from) / step)); i < wide && from + i * step <= q[1]; i++) { const f = q[1] === p[1] ? 0 : (from + i * step - p[1]) / (q[1] - p[1]), x = (p[0] + (q[0] - p[0]) * f) * s; if (x > far[i]) { far[i] = x; weight[i] = p[2] + (q[2] - p[2]) * f; } }
       }
       const seen = (i) => i < wide && far[i] > -Infinity, start = Math.round((a.z - from) / step);
-      const cloth = (i) => { if (!picture) return false; const { width: w, height: h, data } = picture, wrap = (x) => x - Math.floor(x), k = 4 * (Math.min(h - 1, Math.floor(wrap(ink[i][1]) * h)) * w + Math.min(w - 1, Math.floor(wrap(ink[i][0]) * w))); return data[k + 2] - data[k] > -8; };
-      let bare = start; while (seen(bare) && !cloth(bare)) bare++;                                 // forward to the top's edge, or to where the body ends
+      if (!seen(start) || weight[start] < trunkLimit) throw new Error('Missing shoulder section: ' + bone + ' at ' + y);
+      let shoulder = start; while (seen(shoulder) && weight[shoulder] >= trunkLimit) shoulder++;
       let round = start; while (seen(round + 1) && Math.abs(far[round + 1] - far[round]) < 5) round++;   // forward as long as it is still the arm's own surface
-      let rear = 0; while (!seen(rear)) rear++;
-      const skinAt = from + bare * step, armAt = from + Math.min(round, bare) * step; front.push(skinAt - edge(o)); if (o <= -20 && o >= -40) own.push(armAt - edge(o)); first = Math.max(first, skinAt); last = Math.min(last, from + rear * step);
+      const rear = far.findIndex(seenAt => seenAt > -Infinity);
+      const skinAt = from + shoulder * step, armAt = from + Math.min(round, shoulder) * step; front.push(skinAt - edge(o)); if (o <= -20 && o >= -40) own.push(armAt - edge(o)); first = Math.max(first, skinAt); last = Math.min(last, from + rear * step);
     }
     set('shoulder-front', own.reduce((x, y) => x + y) / own.length);
-    if (picture) { set('shoulder-skin', Math.max(...front)); set('shoulder-depth', first - last); }
+    set('shoulder-skin', Math.max(...front)); set('shoulder-depth', first - last);
   }
   return out;
 }
@@ -188,9 +182,9 @@ export function judge(part, side, value, waiting = WAITING) {
 }
 
 /** Every part, measured: [{ ...part, right, left, diff, state: 'ok' | 'wait' | 'FAIL' | 'list' | 'none', fix }]. A part with one value for the whole
- *  body has it in both. The model is stood up here (standing: false leaves the shoulder and the hanging arm out): load another to go on with. file and decode: for the three that need the painted top's edge. */
-export function realBody(model, file = null, decode = null, { waiting = WAITING, standing = true } = {}) {
-  const mesh = bodyOf(model), rest = skin(model, mesh), got = measureAtRest(model); if (standing) Object.assign(got, measureStanding(model, rest, painted(file, decode)));
+ *  body has it in both. The model is stood up here (standing: false leaves the shoulder and the hanging arm out): load another to go on with. */
+export function realBody(model, { waiting = WAITING, standing = true } = {}) {
+  const mesh = bodyOf(model), rest = skin(model, mesh), got = measureAtRest(model); if (standing) Object.assign(got, measureStanding(model, rest));
   return PARTS.map((part) => {
     const g = got[part.id], one = typeof g === 'number', right = one ? g : g?.right, left = one ? g : g?.left, states = [judge(part, 'right', right, waiting), judge(part, 'left', left, waiting)];
     const state = ['FAIL', 'wait', 'none', 'list', 'ok'].find((q) => states.includes(q)), off = (v) => (v === undefined || part.mean === undefined ? undefined : v - part.mean);
