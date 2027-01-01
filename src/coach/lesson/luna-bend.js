@@ -1,3 +1,4 @@
+import { SPORT_BIND } from './sport01-bind.js';
 import * as THREE from 'three';
 import { LUNA_BEND } from './luna-bend-data.js?v=0.21.31';
 
@@ -21,12 +22,13 @@ function data() {
 }
 
 /** The mesh these shapes were made for, by the points they move: any other coach, an older Luna or a changed body has none. */
+const isC9 = hash => hash === 'f97d2f33' || hash === '573227e4';
 const POINTS = 18606, PRINT = '69967b9a';
 export function print(position) { let h = 0x811c9dc5; const words = new Uint32Array(position.array.buffer, position.array.byteOffset, position.array.length); for (const i of data().position.at) for (let c = 0; c < 3; c++) h = Math.imul(h ^ words[i * 3 + c], 0x01000193); return (h >>> 0).toString(16); }
 function bodyOf(model) {
   let body = null; model.traverse((o) => { if (!body && o.isSkinnedMesh && [o.material].flat()[0]?.name === 'Body') body = o; });
   const p = body?.geometry.attributes.position; if (!p || p.count !== POINTS || p.itemSize !== 3 || p.isInterleavedBufferAttribute || !(p.array instanceof Float32Array)) return null;
-  return body.geometry.userData.lunaBend || [PRINT, "f97d2f33"].includes(print(p)) ? body : null;
+  return body.geometry.userData.lunaBend || (print(p) === PRINT || isC9(print(p))) ? body : null;
 }
 
 /** What is needed of the mesh as loaded, once; a copy of her geometry (show-kit/twin.js) carries it along. */
@@ -37,6 +39,19 @@ function measured(geometry) {
   // base: her points before any of the shapes, which were made on it; stands: from there to the shape she stands in, her model's own
   const p = P.slice(), n = N.slice(); put(p, position.at, position.to); put(n, normal.at, normal.to);
   const less = (a, b) => a.map((v, i) => v - b[i]), stands = { position: less(own(position.at, P), position.to), normal: less(own(normal.at, N), normal.to) };
+  // Keep the outfit changes active even when the standing correction fades.
+  if (print(geometry.attributes.position) === '573227e4') {
+    for (const [key, ref, live, neutral] of [['position',position,P,p],['normal',normal,N,n]]) {
+      for (const [vertex,...old] of SPORT_BIND[key]) {
+        const k = ref.at.indexOf(vertex);
+        for (let c = 0; c < 3; c++) {
+          const j = 3*vertex+c;
+          stands[key][3*k+c] = old[c] - ref.to[3*k+c];
+          neutral[j] += live[j] - old[c];
+        }
+      }
+    }
+  }
   const every = (lists) => Uint16Array.from(new Set(lists.flatMap((l) => [...l]))).sort(), at = every([position.at, bent.at, ...Object.values(contact).flat().map((c) => c.at), ...tree.map((t) => t.at)]), turned = every([normal.at, bent.at]);
   // C8 corrections are offsets from the unmodified C7 standing shape.
   const c8 = geometry.userData.lunaC8 || [];
@@ -67,7 +82,7 @@ function measured(geometry) {
     open[k] = Math.max(smooth((Math.abs(x) - .04) / .05) * smooth((y - .54) / .12) * smooth((.945 - y) / .09), smooth((y - .395) / .06) * smooth((.816 - y) / .1) * smooth((.085 - Math.abs(x)) / .05));
     side[k] = x < 0 ? 1 : 0; for (let c = 0; c < 3; c++) { move[k * 6 + c] = (bent.to[k * 6 + c] - p[i + c]) * (c ? 1 : width); move[k * 6 + 3 + c] = bent.to[k * 6 + 3 + c] - n[i + c]; }
   }
-  return geometry.userData.lunaBend = { thighPad, hem, c7: print(geometry.attributes.position) === 'f97d2f33', base, stands, seat, cap, open, side, move };
+  return geometry.userData.lunaBend = { thighPad, hem, c7: isC9(print(geometry.attributes.position)), base, stands, seat, cap, open, side, move };
 }
 
 function put(array, at, values) { for (let k = 0, j = 0; k < at.length; k++) { const i = at[k] * 3; array[i] = values[j++]; array[i + 1] = values[j++]; array[i + 2] = values[j++]; } }
@@ -410,7 +425,7 @@ function prepareSkin(p) {
 }
 export function calibrationPosition(geometry) {
   const p = geometry.attributes.position;
-  if (!geometry.userData.lunaC8 || p.count !== POINTS || print(p) !== 'f97d2f33') return p;
+  if (!geometry.userData.lunaC8 || p.count !== POINTS || !isC9(print(p))) return p;
   const copy = p.clone(), { position } = data();
   put(copy.array, position.at, position.to);
   prepareSkin(copy.array);
