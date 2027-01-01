@@ -3,18 +3,18 @@
 // The person agreed that everything goes to the AI that is connected, the camera's picture too (devices/platform/ai-consent.js). Not here, on purpose:
 // turning the camera on and taking away what is theirs (asked for; the person's own press does it: remote-things.js), the press on 回報問題 (it uploads publicly; fill_report writes its line), anything that deletes or uploads the person's things, keys and
 // passwords, the server's own switch.
-import { tr, trAll, trLines } from '../devices/language/index.js?v=0.21.15';
-import { playGuide } from './remote-guide.js?v=0.21.15';
-import { HAPPENS } from './remote-speech.js?v=0.21.15';
-import { THING_KINDS } from './remote-things.js?v=0.21.15';
-import { COACH_TOOLS, LEVEL_TOOLS, describeTool, parseShowPhrase } from '../coach/talk/coach-tools.js?v=0.21.15';
-import { FORGOTTEN, SETTINGS } from './remote-menu.js?v=0.21.15';
-import { PACK_MAX_BYTES } from '../courses/pack.js?v=0.21.15';
-import { PART } from './remote-packs.js?v=0.21.15';
-import { PIECE, PARTS } from './remote-coach.js?v=0.21.15';
-import { ALL_PLACES, PLACED_PARTS } from '../coach/lesson/pose-places.js?v=0.21.15';
-import { JOINTS, TOWARD } from '../coach/lesson/adjust.js?v=0.21.15';
-import { SPEEDS } from '../coach/lesson/course.js?v=0.21.15';
+import { tr, trAll, trLines } from '../devices/language/index.js?v=0.21.16';
+import { playGuide } from './remote-guide.js?v=0.21.16';
+import { ENDS, MOST_SECONDS } from './remote-talk.js?v=0.21.16';
+import { THING_KINDS } from './remote-things.js?v=0.21.16';
+import { COACH_TOOLS, LEVEL_TOOLS, describeTool, parseShowPhrase } from '../coach/talk/coach-tools.js?v=0.21.16';
+import { FORGOTTEN, SETTINGS } from './remote-menu.js?v=0.21.16';
+import { PACK_MAX_BYTES } from '../courses/pack.js?v=0.21.16';
+import { PART } from './remote-packs.js?v=0.21.16';
+import { PIECE, PARTS } from './remote-coach.js?v=0.21.16';
+import { ALL_PLACES, PLACED_PARTS } from '../coach/lesson/pose-places.js?v=0.21.16';
+import { JOINTS, TOWARD } from '../coach/lesson/adjust.js?v=0.21.16';
+import { SPEEDS } from '../coach/lesson/course.js?v=0.21.16';
 
 const none = { type: 'object', properties: {}, additionalProperties: false };
 const takes = (properties, required = Object.keys(properties)) => ({ type: 'object', properties, required, additionalProperties: false });
@@ -34,7 +34,7 @@ const GROUPS = [
     ['get_state', '現在在哪裡、上課進度、速度、選單開著沒、教練有沒有在講話，還有左上角的兩個分數（scores：在鏡頭、像教練，都是 0 到 9；沒有就是現在沒有在量）。', none],
     ['is_speaking', '教練現在有沒有在講話（speaking），或有話排著要講（waiting）。要接在她說完之後做事，可以先問。', none],
     ['get_speech', '教練正在說的那一句、排著等說的、接下來一分鐘預計要說的（課程的口令、表演的台詞、計程車到站），各還有幾秒，和剛說過的幾句。要先準備下一步、或要避開她說話，看這個。aloud 是 false 就是沒出聲，字還是會在畫面上。', none],
-    ['wait_for', `等一件事發生，一發生就回答，不用一直來問：${Object.entries(HAPPENS).map(([k, v]) => `${k} ${v}`).join('、')}。seconds：最多等幾秒；到時間還沒發生，happened 是 false。回答裡有 get_speech 的內容。`, takes({ what: { type: 'string', enum: Object.keys(HAPPENS) }, seconds: { type: 'number', minimum: 1, maximum: 20 } })],
+    ['wait_event', `停著等使用者對你說話。他一開口，App 就把正在進行的事全部停住；說完，這裡馬上回答，你用 say 簡短回答，教練說完就從停住的地方接著，你再叫一次 wait_event。不用帶任何參數。回答：ask 是等你回答的話；events 是上次叫到這次之間發生的每一件事，一件一行，前面是幾點幾分幾秒（換歌、換畫面、換動作、教練說的話、App 自己做掉的口令）；more 是還剩幾件，再叫一次就接著給；lost 是有東西不在了。沒有 ask，就是等了 ${MOST_SECONDS} 秒沒有人對你說話：馬上再叫一次。kinds：還想等別的事才寫，可以寫好幾個：${Object.entries(ENDS).map(([k, v]) => `${k} ${v}`).join('、')}；發生了回答裡有 happened。cursor：上一次的回答沒有收到時，帶更早那次回答的 cursor，就從那裡重新給。seconds：最多等幾秒，不寫就是 ${MOST_SECONDS}。`, takes({ kinds: { type: 'array', minItems: 1, maxItems: Object.keys(ENDS).length, items: { type: 'string', enum: Object.keys(ENDS) } }, cursor: { type: 'string', minLength: 1, maxLength: 40 }, seconds: { type: 'number', minimum: 1, maximum: MOST_SECONDS } }, [])],
     ['list_lessons', '全部課程和每個動作（start_lesson 用的 course 和 number）。', none],
     ['list_levels', '小鎮的關卡：號碼、名稱、過了沒（go_level 用的 number）。要去遠的地方，先用 get_map 看怎麼去最快。', none],
     ['get_map', '整張小鎮的地圖：每一關和計程車北站、南站、山頂站在哪裡，從教練現在的地方走路和坐計程車各要幾秒、哪個快。使用者說要去哪裡時先看這個。', none],
@@ -118,11 +118,11 @@ const GROUPS = [
 ];
 // What an AI's own app asks before it lets it (MCP's tool annotations; ChatGPT asks the person each time where nothing is said): looking changes
 // nothing, and nothing here deletes anything or reaches beyond the app.
-const LOOKS = new Set(['how_to_play', 'get_state', 'is_speaking', 'get_speech', 'wait_for', 'list_lessons', 'list_levels', 'get_map', 'list_commands', 'screenshot', 'camera_picture', 'get_pose', 'get_talk', 'get_context', 'get_settings', 'get_performance', 'get_report', 'get_answer', 'get_my_things', 'get_course_pack', 'get_skeleton', 'describe_screen', 'get_coach_file']);
+const LOOKS = new Set(['how_to_play', 'get_state', 'is_speaking', 'get_speech', 'wait_event', 'list_lessons', 'list_levels', 'get_map', 'list_commands', 'screenshot', 'camera_picture', 'get_pose', 'get_talk', 'get_context', 'get_settings', 'get_performance', 'get_report', 'get_answer', 'get_my_things', 'get_course_pack', 'get_skeleton', 'describe_screen', 'get_coach_file']);
 const hints = name => Object.freeze({ readOnlyHint: LOOKS.has(name), destructiveHint: false, openWorldHint: false });
 export const REMOTE_GROUPS = Object.freeze(GROUPS.map(([name, tools]) => Object.freeze({ name, tools: Object.freeze(tools.map(([n, description, inputSchema]) => Object.freeze({ name: n, description, inputSchema, annotations: hints(n) }))) })));
 export const REMOTE_TOOLS = Object.freeze(REMOTE_GROUPS.flatMap(g => g.tools));
-const BEFORE = Object.freeze({ start_yoga: 'start_full_class', stop_yoga: 'stop_full_class' }) /* what one was called before (issue 2536): done as ever, not listed */, now = name => (Object.hasOwn(BEFORE, name) ? BEFORE[name] : name), TOOL = new Map(REMOTE_TOOLS.map(t => [t.name, t])), COACH = new Set([...COACH_TOOLS.map(t => t.name).filter(n => n !== 'camera'), 'again_level']), OF_LEVELS = new Set(LEVEL_TOOLS);
+const BEFORE = Object.freeze({ start_yoga: 'start_full_class', stop_yoga: 'stop_full_class', wait_for: 'wait_event' }) /* what one was called before (issue 2536): done as ever, not listed */, TAKEN = { wait_for: ({ what, ...rest }) => ({ ...rest, ...(what === undefined ? {} : { kinds: [what] }) }) } /* and what it took then */, args_ = (name, args) => (Object.hasOwn(TAKEN, name) && args && typeof args === 'object' ? TAKEN[name](args) : args), now = name => (Object.hasOwn(BEFORE, name) ? BEFORE[name] : name), TOOL = new Map(REMOTE_TOOLS.map(t => [t.name, t])), COACH = new Set([...COACH_TOOLS.map(t => t.name).filter(n => n !== 'camera'), 'again_level']), OF_LEVELS = new Set(LEVEL_TOOLS);
 
 /** What is wrong with the arguments, in words, or null. */
 export function wrongArguments({ inputSchema: s }, args) {
@@ -131,7 +131,7 @@ export function wrongArguments({ inputSchema: s }, args) {
   for (const key of s.required || []) if (args[key] === undefined) return `少了參數「${key}」。`;
   for (const [key, value] of Object.entries(args)) {
     const want = s.properties[key];
-    if (want.type === 'array') { if (!Array.isArray(value) || value.length < (want.minItems || 0) || value.length > want.maxItems) return `「${key}」要是 ${want.minItems || 0} 到 ${want.maxItems} 項的陣列。`; continue; }
+    if (want.type === 'array') { if (!Array.isArray(value) || value.length < (want.minItems || 0) || value.length > want.maxItems) return `「${key}」要是 ${want.minItems || 0} 到 ${want.maxItems} 項的陣列。`; const only = want.items?.enum, odd = only && value.find(v => !only.includes(v)); if (odd !== undefined && only) return `「${key}」只能是 ${only.join('、')}。`; continue; }
     const right = want.type === 'integer' ? Number.isInteger(value) : want.type === 'number' ? Number.isFinite(value) : typeof value === want.type;
     if (!right) return `「${key}」要是 ${want.type}。`;
     if (want.enum && !want.enum.includes(value)) return `「${key}」只能是 ${want.enum.join('、')}。`;
@@ -172,13 +172,13 @@ export function createRemoteCommands(app, { pause = ms => new Promise(done => se
     list_lessons: () => did('', app.courses()),
     list_levels: () => { const s = app.levels()?.state; return s ? did('', s.levels.map(l => ({ number: l.number, name: l.name, done: s.done.includes(l.id) }))) : no('小鎮還在準備，等一下再試。'); },
     how_to_play: () => did(playGuide({ levels: app.levels()?.state.levels ?? [], own: there({ name: 'ask_remove' }) })), get_speech: () => did('', app.talks.now()),
-    async wait_for({ what, seconds }) { const r = await app.talks.wait(what, seconds); return did(r.happened ? `${HAPPENS[what]}。` : `等了 ${seconds} 秒，還沒發生。`, r); },
+    async wait_event(args, who) { return did('', await app.wait(args, who)); },
     list_commands: ({ name }) => (name === undefined ? did('', commands.list().map(t => ({ name: t.name, about: t.description, args: Object.keys(t.inputSchema.properties) }))) : TOOL.has(now(name)) ? did('', { name: now(name), about: here(TOOL.get(now(name))).description, args: here(TOOL.get(now(name))).inputSchema }) : no(`沒有「${name}」這個指令。`)),
-    async do_steps({ steps }) {
+    async do_steps({ steps }, who) {
       // All of it looked at first: nothing is half done because of a word in the last step.
       let waits = 0; for (const [i, s] of steps.entries()) {
-        const tool = s && typeof s === 'object' && !Array.isArray(s) ? TOOL.get(now(s.name)) : null, bad = !tool || s.name === 'do_steps' ? `沒有「${s?.name ?? ''}」這個指令。` : Object.keys(s).some(k => !['name', 'args', 'wait'].includes(k)) ? '一步只有 name、args、wait。' : wrongArguments(tool, s.args ?? {}) || (s.wait !== undefined && !(Number.isFinite(s.wait) && s.wait >= 0) ? '「wait」要是秒數。' : null);
-        if (bad) return { ok: false, why: 'arguments', error: `第 ${i + 1} 步：${bad} 一步都還沒做。` }; waits += (s.wait || 0) + (s.name === 'wait_for' ? s.args.seconds : 0);
+        const tool = s && typeof s === 'object' && !Array.isArray(s) ? TOOL.get(now(s.name)) : null, bad = !tool || s.name === 'do_steps' ? `沒有「${s?.name ?? ''}」這個指令。` : Object.keys(s).some(k => !['name', 'args', 'wait'].includes(k)) ? '一步只有 name、args、wait。' : wrongArguments(tool, args_(s.name, s.args ?? {})) || (s.wait !== undefined && !(Number.isFinite(s.wait) && s.wait >= 0) ? '「wait」要是秒數。' : null);
+        if (bad) return { ok: false, why: 'arguments', error: `第 ${i + 1} 步：${bad} 一步都還沒做。` }; waits += (s.wait || 0) + (now(s.name) === 'wait_event' ? s.args?.seconds ?? MOST_SECONDS : 0);
       }
       if (waits > MOST_WAIT) return { ok: false, why: 'arguments', error: `等的時間加起來最多 ${MOST_WAIT} 秒。一步都還沒做。` };
       const results = []; let image = null;
@@ -266,14 +266,16 @@ export function createRemoteCommands(app, { pause = ms => new Promise(done => se
   const here = t => { const said = tr(t.description); return app.words || said !== t.description ? { ...t, description: words(said) } : t; };
   const commands = {
     list: () => REMOTE_TOOLS.filter(there).map(here), groups: () => REMOTE_GROUPS.map(g => ({ ...g, name: tr(g.name), tools: g.tools.filter(there).map(here) })).filter(g => g.tools.length),
-    async call(name, args = {}) { return out(await commands.run(name, args), now(name), args); },
-    async run(name, args = {}) {
+    /** who: which AI asks, as far as it can be told: wait_event remembers how far each has been given. */
+    async call(name, args = {}, who = '') { return out(await commands.run(name, args, who), now(name), args); },
+    async run(name, args = {}, who = '') {
+      args = args_(name, args);
       const tool = TOOL.get(name = now(name)); if (!tool || !there(tool)) return { ok: false, why: 'unknown', error: `沒有「${name}」這個指令。用 list_commands 看現在有哪些。` };
       const wrong = wrongArguments(here(tool), args); if (wrong) return { ok: false, why: 'arguments', error: wrong };
       if (!app.ready() && !['get_state', 'is_speaking', 'list_lessons', 'how_to_play', 'list_commands', 'do_steps', 'get_talk', 'camera_off', 'set_sound', 'restart_sound', 'set_microphone'].includes(name)) return no('教練還在準備，等一下再試。');
       if (!LOOKS.has(name) && name !== 'do_steps' /* its steps say it themselves */) app.acted?.();
       try {
-        if (!COACH.has(name)) return await does[name](args);
+        if (!COACH.has(name)) return await does[name](args, who);
         const town = app.town(); if (!town) return no('小鎮還在準備，等一下再試。');
         if (!OF_LEVELS.has(name) && app.levels()?.inLevel()) return no('現在在一關裡面，這個指令是在小鎮用的。先用 back_to_map。');
         if (!OF_LEVELS.has(name) && !town.active()) return name === 'back_to_practice' ? did('已經在瑜伽館了。') : no('現在在瑜伽館，這個指令是在小鎮用的。先用 go_to_town。');
