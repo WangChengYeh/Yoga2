@@ -86,6 +86,39 @@ def refine_profile(Q):
     Q[:, 2] += 0.001 * rise * center
 
 
+def round_lower_arc(Q):
+    """Round the lower ring in oblique views and straighten the upper abdomen."""
+    x, y, z = Q.astype(float).T * 1000
+    r = abs(x)
+    u = r - 64
+    front = smooth((z - 72) / 32) * smooth((y - 1081) / 12)
+    front *= smooth((r - 6) / 20) * smooth((135 - r) / 25)
+    # Let the lower ring descend towards its centre and rise towards the
+    # edges. Apply one displacement to each seam position in rest space.
+    lower = np.exp(-(((y - 1104) / 29) ** 2))
+    rim = smooth((abs(u) - 6) / 49)
+    drop = (10 - 14 * rim) * lower
+    Q[:, 1] -= 0.001 * front * drop
+    # Widen the tangent at the crown and roll the outer flank into the ribs.
+    h = y - front * drop
+    dz = PchipInterpolator(
+        [1081, 1092, 1100, 1110, 1123, 1136, 1152, 1168, 1184, 1200],
+        [0, 1.8, 5.8, 2.9, -0.65, -1.3, -0.35, 1.35, 0.05, 0],
+    )(np.clip(h, 1081, 1200))
+    Q[:, 2] += (
+        0.001
+        * front
+        * (
+            (dz - 1.15 * drop * smooth((1140 - y) / 38)) * (1 - rim)
+            - 4.6 * rim * np.exp(-(((y - 1120) / 35) ** 2))
+        )
+    )
+    # Keep the centre meridian straight across the full 70 mm gauge.
+    mid = smooth((10 - r) / 7) * smooth((z - 77) / 5)
+    mid *= smooth((y - 995) / 9) * smooth((1095 - y) / 8)
+    Q[:, 2] += 0.001 * mid * (84 - z)
+
+
 def shape(g):
     p = prim(g, "Body")
     a = p["attributes"]
@@ -241,6 +274,7 @@ def shape(g):
     Q[:, 2] += 0.007 * np.exp(-(((px - 66) / 6) ** 2) - ((py - 1092) / 3) ** 2) * edge
     Q[:, 2] -= 0.0024 * np.exp(-(((px - 71) / 5) ** 2) - ((py - 1097) / 3) ** 2) * edge
     refine_profile(Q)
+    round_lower_arc(Q)
     Q = Q.astype(P.dtype)
     hit = np.any(P != Q, axis=1)
     new = geo_normals(Q, I)
@@ -256,6 +290,28 @@ def shape(g):
     avg = np.sum(new[hit][first[near]] * w[:, :, None], axis=1) / w.sum(1)[:, None]
     blended = over(new[ids], avg, 0.85 * band[ids])
     new[ids] = blended / np.linalg.norm(blended, axis=1, keepdims=True)
+    # The lower fan has long triangles and a dense UV seam on the flank.
+    # Blend towards the normal of a fitted elliptical cap across both.
+    u = abs(x) - 64
+    cap = np.column_stack((np.sign(x) * u / 56, (y - 1152) / 70, (z - 77) / 55))
+    cap /= np.maximum(np.linalg.norm(cap, axis=1, keepdims=True), 1e-8)
+    weight = smooth((z - 76) / 32) * smooth((y - 1078) / 14)
+    weight *= smooth((1210 - y) / 51) * smooth((abs(x) - 6) / 26)
+    weight *= smooth((135 - abs(x)) / 24) * hit
+
+    def blend_normals(target, amount):
+        mask = amount > 0
+        mixed = over(new[mask], target[mask], amount[mask])
+        new[mask] = mixed / np.linalg.norm(mixed, axis=1, keepdims=True)
+
+    blend_normals(cap, 0.90 * weight)
+    # At the return onto the ribs, avoid a dark polyline along the short
+    # UV seam. Match the ends of the adjacent long triangles gradually.
+    roll = smooth((1130 - y) / 44) * smooth((y - 1058) / 22)
+    roll *= smooth((z - 48) / 28) * smooth((132 - abs(x)) / 32) * hit
+    wall_normal = np.column_stack((x / 230, np.zeros_like(x), np.ones_like(x)))
+    wall_normal /= np.linalg.norm(wall_normal, axis=1, keepdims=True)
+    blend_normals(wall_normal, 0.64 * roll)
     normal = N.copy()
     normal[hit] = new[hit]
     g.set_acc(a["POSITION"], Q)
@@ -286,25 +342,25 @@ def paint(q, rgb):
     weight = smooth((y - 1035) / 24) * smooth((1350 - y) / 12) * smooth((193 - x) / 33)
     tone = np.interp(y, [1050, 1150, 1230, 1315], [218, 216, 215, 221])
     front = smooth((z - 28) / 45)
-    t = y - 1141 - 0.06 * (x - 57)
-    u = x - 56
-    r = np.hypot(u / np.where(u < 0, 61, 75), t / 58)
+    t = y - 1151 - 0.04 * (x - 62)
+    u = x - 62
+    r = np.hypot(u / np.where(u < 0, 54, 61), t / 71)
     low = smooth(-t / 52)
     tone += front * (
         6 * np.exp(-((u / 54) ** 2 + ((t - 21) / 51) ** 2))
         - 13 * np.exp(-((x / 20) ** 2) - (t / 49) ** 2)
         - low
         * (
-            5 * np.exp(-(((r - 0.94) / 0.22) ** 2)) * np.exp(-(((u - 1) / 58) ** 2))
-            + 10 * np.exp(-(((r - 0.88) / 0.39) ** 2))
+            22 * np.exp(-(((r - 0.99) / 0.129) ** 2)) * np.exp(-(((u - 1) / 58) ** 2))
+            + 9 * np.exp(-(((r - 0.96) / 0.32) ** 2))
         )
         - 6 * np.exp(-(((x - 124) / 22) ** 2) - (t / 55) ** 2)
     )
     skin = tone[:, None] - [0, 41, 64]
     result = over(rgb, skin, weight)
-    # A circle on the curved surface about a slightly outward-facing centre.
+    # Keep the original petal radius and spacing, centred at the crown.
     u = x - 62 + 0.24 * (140 - z) * smooth((x - 62) / 28)
-    v = y - 1140 - 0.56 * np.maximum(135 - z, 0) * smooth((1134 - y) / 18)
+    v = y - 1151 - 0.56 * np.maximum(135 - z, 0) * smooth((1145 - y) / 18)
     r = np.hypot(u, v)
     d = 37 + 1.05 * np.cos(8 * np.arctan2(v, u)) - r
     shade = (14 * np.exp(-abs(d) / 1.6) + 4 * np.exp(-abs(d) / 4)) * front
