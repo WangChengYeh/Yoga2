@@ -339,6 +339,7 @@ App 用中文寫。選 English 時，字在**離開 App 的地方**才換成英�
 | `devices/platform/sound-session.js` | 和別的 App 一起出聲（[REMOTE.md](REMOTE.md)）：頁面的聲音用可以混音的那一種，網頁版只在自己的麥克風要用時（`listens`，由 `flow/default-media.js` 說）放開；App 說別的 App 在通話時（`app-call`），麥克風就讓出去，結束再恢復。原生的那一半：iPhone 是 `ios/Yoga2/SoundSession.swift`，只有它設定手機的聲音。 |
 | `devices/platform/heat.js` | 手機多熱（issue 2262）：App 問系統，把級別（normal、fair、serious、critical）交給頁面；網頁讀不到，就是不知道。`devices/gpu/budget.js` 在 serious 馬上把 3D 和動作分析降到一半以下、critical 降到四分之一，不等變慢；涼了一級一級回來。critical 時教練說一次。使用者關掉自動調整時不動。原生：`mac/Yoga2/HeatBridge.swift`（iPhone、Mac）、`HeatBridge.java`（Android） |
 | `coach/lesson/skin-ease.js` | 髖往旁邊打開時的皮膚：一般蒙皮會在胯下旁邊鼓一包、在髖外側凹進去。載入時把每邊的髖彎到幾個角度，把那一圈撫平，存成 morph target；動作時 `rig.js` 的 `setEase()` 照大腿的方向混合。只做衣服和皮膚是同一張網的 Luna（#2949、[REAL_BODY.md](REAL_BODY.md)） |
+| `coach/lesson/round-head.js` | 手臂繞過頭：頭比肩膀寬的教練（阿橘、大肥魚），跳舞和表演時手臂從頭旁邊過，不穿進去；頭多寬照每位教練自己的皮膚量 |
 | `coach/lesson/skirt.js` | 裙子（#3033，[DANCE.md](DANCE.md)「裙子」）：整圈掛在腰上，分 24 片，每片上下兩段，只往外擺、不繞圈；腿在下面推多少就讓多少，彎腰時整圈往下垂，不穿過腿和地板。裙布、圍裙、蕾絲在同一個位置就跟同一片，所以一起動。模型裡有 `Skirt…` 骨頭的教練才有；`rig.js` 每擺一個姿勢就算一次，表演和分身也有 |
 | `coach/lesson/luna-bend.js` | Luna 彎腿時的形狀（#2949）：模型本身是站直的形狀，腿一彎或打開，臀部、膝蓋、大腿內側就照角度換成 ChatGPT 做的形狀；樹式、深蹲、嬰兒式皮膚碰皮膚的地方，和前彎、三角式、眼鏡蛇式的手臂，再多修一點。`rig.js` 每擺一個姿勢就套一次，表演和分身也有；靠指紋認出這個 Luna，別的教練不動。直接改那幾千個點，不用 morph target（樹式就要 22 個，手機記憶體不夠，#2940） |
 | `coach/lesson/luna-bend-data.js` | 上面那些形狀的數字，由 `scripts/luna-bend.mjs` 從 `tools/coach-glb/body-lab/c5` 產生，不要手改 |

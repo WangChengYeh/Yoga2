@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { roundHead, swung } from './round-head.js?v=0.21.10';
 // 跳舞的身體 (docs/DANCE.md): puts her bones where a dance (coach/roam/dance/) has them at this moment. The lesson's poses turn each joint by
 // an angle; a dance says where each foot stands, where her pelvis is over them and which way each part of the trunk looks, and the legs
 // come from that: hip, knee and ankle are worked out from the pelvis to the foot. So a foot that stands stays where it stands, whatever
@@ -133,17 +134,11 @@ export function createDancePose({ hips, spine, neck, head, arms, legs, aim, turn
     }
     return { U, F, P, H, curl, one, two, face };
   }
-  // Beside her head, not through it: as far out as it takes, the upper arm first and then the forearm from where the elbow is, so that round a wide head the
-  // elbow goes out and the hand still goes up. And a hand that is up beside her head is not before her eyes, but for a pose that takes it there (from: 'head').
+  // Beside her head, not through it (round-head.js). And a hand that is up beside her head is not before her eyes, but for a pose that takes it there (from: 'head').
   function clearHead(a, w, out, chest) {
-    if (!intoHead) return; const from = at(a.arm), thick = [thickOf(a.arm), thickOf(a.forearm)], big = size.head.wide / (w.one + w.two) > BIG, most = 1.1;
-    const swung = (v, by) => { const angle = v.angleTo(out); return angle < 1e-3 ? v.clone() : v.clone().multiplyScalar(Math.sin(Math.max(0, angle - by)) / Math.sin(angle)).addScaledVector(out, Math.sin(Math.min(angle, by)) / Math.sin(angle)).normalize(); };
-    const upper = (u) => { let deep = -1; for (let i = 2; i < 6; i++) deep = Math.max(deep, intoHead(from.clone().addScaledVector(u, w.one * (i + .5) / 6), thick[0][i])); return deep; };
-    const lower = (elbow, f) => { let deep = -1; for (let i = 0; i < 8; i++) { const p = elbow.clone().addScaledVector(f, w.two * 1.35 * (i + .5) / 8); deep = Math.max(deep, intoHead(p, thick[1][Math.min(5, i)])); if (big && i > 3) deep = Math.max(deep, intoHead(p, .04, true) * (1 - w.face)); } return deep; };
-    // An arm that goes down from her shoulder is under her head: when she leans that way, her cheek or her hair lies on the shoulder, and the hand stays on her hip.
-    const up = V(0, 1, 0).applyQuaternion(chest), give = .015 + .3 * smooth(-Math.max(w.U.dot(up), (w.U.dot(up) * w.one + w.F.dot(up) * w.two) / (w.one + w.two)), 0, .4);
-    const least = (deep, give) => { if (deep(0) <= give) return 0; let low = 0, high = most; if (deep(high) > give) return high; for (let i = 0; i < 8; i++) { const m = (low + high) / 2; if (deep(m) > give) low = m; else high = m; } return high; };
-    const first = least((by) => upper(swung(w.U, by)), give); w.U = swung(w.U, first); const elbow = from.clone().addScaledVector(w.U, w.one), then = least((by) => lower(elbow, swung(w.F, by)), Math.max(give, intoHead(elbow, thick[1][0]) + .02 /* no way of the forearm takes the elbow out */)); w.F = swung(w.F, then); w.H = swung(w.H, then);
+    if (!intoHead) return; const big = size.head.wide / (w.one + w.two) > BIG;
+    const [first, then] = roundHead({ from: at(a.arm), U: w.U, F: w.F, one: w.one, two: w.two, thick: [thickOf(a.arm), thickOf(a.forearm)], out, up: V(0, 1, 0).applyQuaternion(chest), into: intoHead, veil: big ? 1 - w.face : 0 });
+    w.U = swung(w.U, out, first); w.F = swung(w.F, out, then); w.H = swung(w.H, out, then);
   }
   function placeHand(a, w) {
     const { forearm, hand } = a, frame = handFrames.get(hand); if (!frame) return;
