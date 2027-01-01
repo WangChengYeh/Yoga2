@@ -1,15 +1,15 @@
 // 聲音的規則 (the person, 2026-12-15: 「聲音的rule 很簡單：麥克風一直開、看到人開口、才看麥克風輸入、麥克風輸入會停止
 // 聲音輸出（避免兩邊同時）」). Three rules between the microphone and the sound-out device, and this is where
 // they are written:
-//   1. The microphone is always on. Nothing switches it off for a show, music or the coach's own voice.
-//      One exception, the phone's own (issue 609, 「表演沒有音樂」): on an iPhone an open microphone silences the
-//      page's music. There, while a show's music plays, the program has no use for the microphone until the camera
-//      sees the mouth move (micNeeded below): the person's wish and the button stay on, the microphone opens at
-//      the first movement of the mouth, and rule 3 then stops the music for what is said. With no mouth in sight
-//      it stays shut while that music plays: open, the song would be silent. A tap on it stops the song and listens (tap.js).
+//   1. Two ways of listening (ChengYeh, 2027-01-01: 「是瑜伽課不能手觸控，不是就用這套」). The wish and the consent are the person's in both.
+//      a. In a yoga lesson (the hall, a level's lesson, Full Class) nobody reaches the phone: the microphone is open all the time, rule 2 says what counts.
+//      b. Everywhere else (the town, the taxi, the Tour between lessons, shows, the party, the MV, a level's questions and its end): 「開攝影機&看得到嘴巴 ->
+//         攝影機偵測，沒開攝影機| 看不到嘴巴 -> 按麥克風按鈕」. The mouth in sight, the microphone listens by itself and rule 2 A says what counts. With none it is
+//         shut, and one press of the button at the bottom has it open for one sentence (tap.js); what is said then counts, whatever the camera sees.
+//         An iPhone plays no music of a page while its microphone is open (issue 609): in a show it opens as the mouth moves, and rule 3 stops the music.
 //   2. Two cases (ChengYeh, 2027-01-01: 「有兩種：看不到嘴巴，就只靠mic, echo cancel, 看到嘴巴的才是根據嘴巴決定要不要用聲音」):
 //      A. The camera sees the person's mouth: the mouth decides. Still, what was heard is dropped unread; moving, it is looked at.
-//      B. No mouth is to be seen (the camera off or refused, no face in the picture, turned away, lying down, the face model not there): the microphone
+//      B. In a lesson, no mouth is to be seen (the camera off or refused, no face in the picture, turned away, lying down, the face model not there): the microphone
 //         alone. Only words count, no sound before them; what is hers or a song's is told by its words, more strictly than in A (listener.js, echo.js),
 //         and by the phone's echo cancellation where it has one (docs/VOICE.md).
 //      When it is which: coach/watch/mouth-activity.js seen(), 3 s without a face to B, 1.5 s with one back to A.
@@ -40,13 +40,10 @@ export function createHearing({ hold = () => {}, release = () => {}, onChange = 
 }
 
 /**
- * Does the program have a use for the microphone now? (devices/platform/media-wish.js: the wish, the system and the need are
- * three things.) silencesMusic: this phone plays no music while its microphone is open (an iPhone).
+ * Does the program have a use for the microphone now? (devices/platform/media-wish.js: the wish, the system and the need are three things.) Rule 1.
+ * pressed: for the button's one sentence. seen, moving: the mouth. silent: this phone's music is on, and stops as the microphone opens. half: a sentence is not over.
  */
-export const micNeeded = ({ silencesMusic = false, musicPlaying = false, mouthMoving = false, asked = false /* the person tapped it: tap.js */ } = {}) => !(silencesMusic && musicPlaying) || Boolean(mouthMoving || asked);
+export const micNeeded = ({ lesson = true, pressed = false, seen = false, moving = false, silent = false, half = false } = {}) => Boolean(lesson || pressed || half || (seen && (moving || !silent)));
 
-/**
- * Is the mouth to be read from the camera? While the microphone listens (#1592), and while the person wants it but the program
- * holds it back for a show's music (rule 1's exception): the mouth is what opens it again, so it cannot wait for the microphone.
- */
-export const mouthWanted = ({ listening = false, wished = false, needed = true } = {}) => Boolean(listening || (wished && !needed));
+/** Is the mouth to be read from the camera? In a lesson while the microphone listens (#1592); elsewhere all the time the person wants to be heard: it is what opens the microphone. */
+export const mouthWanted = ({ listening = false, lesson = true, wished = false } = {}) => Boolean(lesson ? listening : wished);

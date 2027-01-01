@@ -1,10 +1,10 @@
 // 流程層・Cosplay 館 (docs/MODULES.md): who one can have as the coach, and changing to them. It says what the bottom bar
 // asks (view), and choose(i) downloads that coach (devices/net), keeps it (coach-glb.js, the one that changes the coach)
 // and starts the page again; she comes back at this building's door (devices/code keepPlace).
-import { failedAloud } from './rooms.js?v=0.21.19';
-import { COACHES, coachFile, coachNow, coachUnder, spaced } from '../coach/model/coaches.js?v=0.21.19';
-import { net as theNet } from '../devices/net/index.js?v=0.21.19';
-import { createCoachSwitch } from '../coach/model/coach-glb.js?v=0.21.19';
+import { failedAloud } from './rooms.js?v=0.21.20';
+import { COACHES, coachFile, coachNow, coachUnder, spaced } from '../coach/model/coaches.js?v=0.21.20';
+import { net as theNet } from '../devices/net/index.js?v=0.21.20';
+import { createCoachSwitch } from '../coach/model/coach-glb.js?v=0.21.20';
 
 const MB = n => (n / 1e6).toFixed(1);
 /** current(): the name the coach's GLB is kept under, or null for Luna. changed(): draw the bar again. */
@@ -26,7 +26,7 @@ export function createWardrobe({ clothes = null /* coach/model/clothes.js */, mi
     // 移除造型 (issue 1146): a tap then takes one off, until 好了.
     if (page === 'mine' && removing) return [...(mine.made || []).map(o => ({ text: `造型 ${o.number}`, picture: o.picture, side: '按一下拿掉', does: () => mine.remove(o.id) })), { text: '好了', side: '不再移除', does: () => { removing = false; line = ''; changed(); return true; } }];
     if (page === 'mine') return [...(mine.made || []).map(o => ({ text: `造型 ${o.number}`, picture: o.picture, does: () => mine.again(o.id), ...(o.worn && under() ? { lacks: '穿著' } : { side: o.coach }) })), ...(mine.made?.length ? [{ text: '移除造型', side: '不滿意的拿掉', does: () => { removing = true; tell('按一下要拿掉的造型；只從你的清單拿掉。'); return true; } }] : []), { text: '① 存參考圖', side: mine.view.coach, does: () => mine.reference() }, { text: '② 上傳新造型', tap: true, ...(mine.view.state === 'sent' ? { lacks: '製作中' } : {}), does: () => mine.upload() },
-      { text: '看別人的造型', side: '輸入字串', does: () => { listening = true; tell('請說或打朋友給你的字串（16 個英文字母和數字，或一個名字）'); return true; } }, { text: '回上一頁', does: () => turn('coach') }];
+      { text: '看別人的造型', side: '輸入字串', does: () => { listening = true; tell('請按麥克風說，或打朋友給你的字串（16 個英文字母和數字，或一個名字）'); return true; } }, { text: '回上一頁', does: () => turn('coach') }];
     // Another string's (issue 1087: 「輸入別人的 string 就可以拿他的東西」): a tap puts it on, and it joins 我的造型.
     if (page === 'theirs') { const on = mine.made.find(o => o.worn && under()); return [...theirs.list.map((o, i) => ({ text: `造型 ${i + 1}`, picture: mine.picture?.(o.id), does: () => mine.again(o.id, o.coachId), ...(on?.id === o.id ? { lacks: '穿著' } : { side: o.coach }) })), { text: '回上一頁', does: () => turn('mine') }]; }
     const on = clothes.worn(page); return [...clothes.all(page).map(g => ({ text: g.name, does: () => garment(g), ...(g === on ? { lacks: '穿著' } : {}) })), { text: PAGES[page].own, does: () => garment(null), ...(on ? {} : { lacks: '穿著' }) }, { text: '回上一頁', does: () => turn('coach') }];

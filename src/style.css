@@ -220,7 +220,7 @@ html[data-play-mode="on"] .pose-digits{display:none}
 html[data-play-mode="on"][data-level-phase="map"] :is(.stage-playback,.stage-hint:not([data-kind="coach"]),#stage-hint-values),
 html:is([data-level-phase="enter"],[data-level-phase="show"],[data-level-phase="result"],[data-level-phase="choose"]) .stage-playback,html:is([data-level-phase="enter"],[data-level-phase="show"],[data-level-phase="result"],[data-level-phase="choose"]):not([data-ai-line]) .stage-hint,html:is([data-level-phase="enter"],[data-level-phase="show"],[data-level-phase="result"],[data-level-phase="choose"]) .stage-hint:not([data-kind="coach"]){display:none!important}
 /* What a connected AI has her say is written in a show and an MV too, where the show's own line is (flow/remote.js). */
-html[data-ai-line] body.practice-fullscreen .studio:has(.stage-hint[data-kind="coach"]:not([hidden])) .show-caption{visibility:hidden}html[data-ai-line] body.practice-fullscreen .studio .stage-hint[data-kind="coach"]{visibility:visible}html[data-mv][data-ai-line] body.practice-fullscreen .studio .stage-hint[data-kind="coach"]{bottom:max(5dvh,16px);border-bottom:1px solid #d2dfcd;border-radius:15px}
+html[data-ai-line] body.practice-fullscreen .studio:has(.stage-hint[data-kind="coach"]:not([hidden])) .show-caption{visibility:hidden}html[data-ai-line] body.practice-fullscreen .studio .stage-hint[data-kind="coach"]{visibility:visible}html[data-mv][data-ai-line] body.practice-fullscreen .studio .stage-hint[data-kind="coach"]{bottom:calc(var(--talk-low) + var(--talk) + 14px);border-bottom:1px solid #d2dfcd;border-radius:15px}
 html[data-play-mode="on"][data-level-phase="map"] .studio,
 html:is([data-level-phase="enter"],[data-level-phase="show"],[data-level-phase="result"],[data-level-phase="choose"]) .studio{--stage-footer:0px!important}
 
@@ -292,9 +292,6 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select{f
    (data-look, set by default-media.js). Their words stay for screen readers. */
 #mic-toggle,#camera-toggle,#sound-toggle{position:relative;flex:none;width:40px;height:40px;padding:0;border:1px solid #91ad91;border-radius:50%;background:#edf5e9;font-size:0;color:transparent;overflow:visible}
 #mic-toggle::before,#camera-toggle::before,#sound-toggle::before{content:"";position:absolute;inset:9px;background:#244f40;-webkit-mask:var(--icon) center/contain no-repeat;mask:var(--icon) center/contain no-repeat}
-/* tapped while a song plays on an iPhone: the song waits, and it listens (devices/mic/tap.js) */
-#mic-toggle[data-tap=listening]{background:#c8402f!important;border-color:#fff!important;box-shadow:0 0 0 4px #c8402f66}#mic-toggle[data-tap=listening]::before{background:#fff!important}
-#mic-toggle[data-tap=listening]::after{content:attr(data-say)!important;position:absolute;inset:calc(100% + 6px) auto auto 50%;width:auto;height:auto;transform:translateX(-50%);padding:3px 9px;border-radius:9px;background:#c8402f;color:#fff;font:700 15px/1.4 system-ui,sans-serif;white-space:nowrap}
 #mic-toggle{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11z'/%3E%3C/svg%3E")}
 #camera-toggle{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M17 10.5V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 4v-11l-4 4z'/%3E%3C/svg%3E")}
 #sound-toggle{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 9v6h4l5 5V4L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z'/%3E%3C/svg%3E")}
@@ -469,16 +466,30 @@ html[lang=en] .voice-commands{display:flex}html[lang=en] .english-name{display:n
 @media (orientation:landscape) and (max-height:480px){.signin-ask{width:min(94vw,46rem);max-height:94dvh}#signin-ask-body:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) 15rem;column-gap:20px;align-items:start}#signin-ask-body>p{grid-column:1;font-size:.9375rem;line-height:1.5}#signin-ask-body>:is(p:last-of-type,div){grid-area:1/2/5/3;position:sticky;top:0;margin:0;padding:0}#signin-ask-body>div.signin-ask-numbers{top:3rem;margin-top:3rem}#signin-ask-body>div.ai-consent-actions{top:7.75rem;margin-top:7.75rem;bottom:auto}}
 
 /* The MV mode (flow/tour.js playMv(); the person, 2026-12-31: 「甚至我要一个完全 MV 的」, 「下面的歌曲那边也整个都压掉」): the picture is the whole screen. Of the two
-   bars only the way out is left at the top, small and quiet (and the sign that an AI outside is let in, while one is; on an iPhone the microphone too: a tap stops the song and listens, devices/mic/tap.js), and at the bottom the words of the song, large enough to read from across a room, with no card
+   bars only the way out is left at the top, small and quiet (and the sign that an AI outside is let in, while one is), and at the bottom the words of the song, large enough to read from across a room, with no card
    under them, broken only at a comma (keep-all). While its place loads the line that says how far it is lies on the dark. */
-html[data-mv] .studio-top :is(.pill,.pose-digits,.studio-actions>:not(#play-mode,#mic-toggle:is([data-tap=can],[data-tap=listening]),#ai-toggle[aria-pressed="true"])){display:none!important}
-html[data-mv] .studio #mic-toggle:not([data-tap=listening]){border-color:#ffffff66;background:#0d082480}html[data-mv] .studio #mic-toggle:not([data-tap=listening])::before{background:#fff}
+html[data-mv] .studio-top :is(.pill,.pose-digits,.studio-actions>:not(#play-mode,#ai-toggle[aria-pressed="true"])){display:none!important}
+/* The one button to talk with, everywhere but in a yoga lesson (devices/bars/talk-button.js): at the bottom in the middle, over the card that is open there. The top bar's
+   microphone is the lesson's, and is not there then. */
+html[data-talk=press] .studio #mic-toggle{display:none!important}
+:root{--talk:80px;--talk-low:max(16px,calc(env(safe-area-inset-bottom) + 8px))}@media(orientation:landscape) and (max-height:480px){:root{--talk:64px;--talk-low:max(12px,env(safe-area-inset-bottom))}}
+/* the picture of it is --talk wide; 10 px around it count as a press too */
+.talk-button{position:absolute;z-index:13;left:50%;bottom:calc(var(--talk-low) - 10px);margin-left:calc(var(--talk)/-2 - 10px);padding:10px;border:0;border-radius:50%;background:none;touch-action:manipulation}.talk-button[hidden]{display:none}
+.talk-button i{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11z'/%3E%3C/svg%3E");position:relative;display:block;width:var(--talk);height:var(--talk);box-sizing:border-box;border:3px solid #fff;border-radius:50%;background:#1d5145d9;box-shadow:0 2px 10px #0005}
+.talk-button i::before{content:"";position:absolute;inset:22%;background:#fff;-webkit-mask:var(--icon) center/contain no-repeat;mask:var(--icon) center/contain no-repeat}
+.talk-button:focus-visible{outline:none}.talk-button:focus-visible i{outline:3px solid #ffd166;outline-offset:3px}
+html[data-mv] .talk-button i{background:#0d0824a6;border-color:#ffffffb3}
+.talk-button[data-state=busy] i{opacity:.55}
+.talk-button[data-state=camera] i{border-color:#7fdc9f;box-shadow:0 0 0 4px #7fdc9f80,0 2px 10px #0005}
+html .talk-button[data-state=listening] i{background:#c8402f;border-color:#fff;box-shadow:0 0 0 6px #c8402f66,0 2px 10px #0005;animation:talk-on 1.2s ease-in-out infinite alternate}@keyframes talk-on{to{box-shadow:0 0 0 14px #c8402f33,0 2px 10px #0005}}
+@media(prefers-reduced-motion:reduce){html .talk-button i{animation:none}}
+.talk-button:is([data-state=camera],[data-state=listening]) i::after{content:attr(data-say);position:absolute;left:calc(100% + 14px);top:50%;transform:translateY(-50%);padding:3px 10px;border-radius:10px;background:#0d0824b3;color:#fff;font:700 normal 15px/1.4 system-ui,sans-serif;white-space:nowrap}
 html[data-mv] .studio #play-mode{width:44px;height:44px;border-color:#ffffff66;background:#0d082480;--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4l5.6 5.6L5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6z'/%3E%3C/svg%3E")}
 html[data-mv] .studio #play-mode::before{inset:9px;background:#fff}
 html[data-mv]:not([data-ai-line]) body.practice-fullscreen .studio .stage-hint,html[data-mv] body.practice-fullscreen .studio :is(.stage-hint:not([data-kind="coach"]),.coach-hello,.gesture-hint,.coach-tag,.studio-watermark){display:none!important}
-html[data-mv] body.practice-fullscreen .studio .show-caption{left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));bottom:max(6dvh,calc(env(safe-area-inset-bottom) + 12px));width:auto;height:auto;max-width:none;transform:none;display:block;padding:0;border:0;border-radius:0;background:none;color:#fff;font-size:clamp(1.125rem,min(6vw,7dvh),3.25rem);font-weight:800;line-height:1.3;text-align:center;text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere;white-space:normal;overflow:visible;text-shadow:0 0 14px #ff3ba7,0 2px 3px #0d0824,0 0 3px #0d0824;z-index:12}
+html[data-mv] body.practice-fullscreen .studio .show-caption{left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));bottom:calc(var(--talk-low) + var(--talk) + 14px);width:auto;height:auto;max-width:none;transform:none;display:block;padding:0;border:0;border-radius:0;background:none;color:#fff;font-size:clamp(1.125rem,min(6vw,7dvh),3.25rem);font-weight:800;line-height:1.3;text-align:center;text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere;white-space:normal;overflow:visible;text-shadow:0 0 14px #ff3ba7,0 2px 3px #0d0824,0 0 3px #0d0824;z-index:12}
 html[data-mv] body.practice-fullscreen .studio .show-caption[hidden]{display:none}
-html[data-mv] body.practice-fullscreen .studio .level-panel[data-phase="show"]{left:50%;right:auto;bottom:max(20dvh,110px);width:auto;height:auto;transform:translateX(-50%);padding:0;border:0;background:none;box-shadow:none}
+html[data-mv] body.practice-fullscreen .studio .level-panel[data-phase="show"]{left:50%;right:auto;bottom:max(34dvh,calc(var(--talk) + 130px));width:auto;height:auto;transform:translateX(-50%);padding:0;border:0;background:none;box-shadow:none}
 html[data-mv] body.practice-fullscreen .studio .level-panel[data-phase="show"]::before{display:none}
 /* from one song to the next: into the dark, and out of it with the song's name over her */
 html[data-mv="out"] .level-fade{opacity:1;transition:opacity .4s ease}html[data-mv] .level-fade:not(.dark)::after{display:none}

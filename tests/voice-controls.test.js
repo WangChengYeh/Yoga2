@@ -275,7 +275,7 @@ test('issue 2150: 「回報問題，她的手怪怪的」 in one breath is a rep
 test('issue 2150: 「關閉相機」 closes the microphone too, and she says so and how to come back', () => {
   const page = fakePage(), camera = page.elements['camera-toggle'], set = []; camera.dataset = { look: 'on' }; page.elements['mic-toggle'] = { getAttribute: () => 'true' };
   const run = () => runControl(classifyControl('關閉相機'), { document: page.document, getState: () => ({}), dispatch() {}, camera: on => set.push(on) });
-  assert.match(run(), /麥克風也一起關了.*按「相機」/); page.elements['mic-toggle'] = { getAttribute: () => 'false' }; assert.equal(run(), '好，關閉相機。'); assert.deepEqual(set, [false, false]);
+  assert.equal(run(), '好，關閉相機。'); assert.deepEqual(set, [false]);
 });
 
 test('issue 2868: where the 3D could not be loaded she says so, whatever is asked of the lesson, and does not ask to wait', async () => {
