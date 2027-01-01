@@ -12,7 +12,7 @@ src, dst = map(Path, sys.argv[1:])
 if (
     src.resolve() == dst.resolve()
     or hashlib.sha256(src.read_bytes()).hexdigest()
-    != "ec0b3d017cebc9580f2c30ad4b943d6b50e56c7f6522f83e8f0ceef76777197a"
+    != "97a02606ba531a24cb519d06bf8fdde113dc62c5e2de3bd847b5d563cdfe5234"
 ):
     raise ValueError("Supply the J4 intermediate and a separate destination")
 g = Glb(src)

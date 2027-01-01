@@ -1,6 +1,6 @@
 """Lay out matching Three.js renders and measurements at identical scale."""
 
-import csv, json, sys, base64
+import csv, json, sys, hashlib, base64
 from pathlib import Path
 from measure import Glb, surface, measure
 

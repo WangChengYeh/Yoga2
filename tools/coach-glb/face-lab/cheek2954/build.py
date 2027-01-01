@@ -74,6 +74,9 @@ shift *= np.where(
     ramp(1412, 1425, raw[idx, 1, None]),
     0.75 * ramp(1410, 1414, raw[idx, 1, None]),
 )
+shift *= np.where(
+    x[idx, None] > 0, ramp(1431, 1423, y[idx, None]), ramp(1438, 1430, y[idx, None])
+)
 n[idx] = unit(ns + (0.7 * jaw[idx] + 0.48 * eye[idx])[:, None] * (mean - ns))
 dp = np.zeros_like(p)
 dp[idx] = shift

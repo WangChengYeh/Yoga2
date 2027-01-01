@@ -67,7 +67,7 @@ pars = {
 def build(src, dst):
     if (
         hashlib.sha256(src.read_bytes()).hexdigest()
-        != "d21533fc0b9654e6f1883d04ad8429e5deb7a5cebb4828e50bf26eae97ee43ac"
+        != "ba30d30dc93d6bb144579f726c211cd67176949bf09d080becfefa8fe550d0d4"
     ):
         raise ValueError("Expected #2954 cheek correction")
     if src.resolve() == dst.resolve():

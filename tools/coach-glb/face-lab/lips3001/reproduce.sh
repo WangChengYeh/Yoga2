@@ -17,7 +17,7 @@ echo '{"type":"module"}' >"$A/live/package.json"
 python3 "$J/build.py" "$A/base.glb" "$A/k.glb"
 python3 "$P/build.py" "$A/k.glb" "$A/lips.glb"
 python3 "$P/light.py" "$A/lips.glb" "$A/test.glb"
-echo "d7a2d2b479d24764f5e2b17d08c4336b2a7b87b95ccbe101a30e365bb7474d61  $A/test.glb" | shasum -a 256 -c
+echo "7b394136313f0ca6d356ad434a863bfd94f04ca2c14d2db8413b1bb539557553  $A/test.glb" | shasum -a 256 -c
 python3 "$P/fit.py" "$A/test.glb" >"$A/fit.json"
 cmp "$P/coefficients.json" "$A/fit.json"
 node "$P/poses.mjs" "$A/base.glb" "$A/live" >"$A/w.json"
