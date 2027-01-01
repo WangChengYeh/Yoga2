@@ -124,6 +124,19 @@ test('issue 3040: Party mode, MV mode, and render-dance-mv.mjs share one camera 
   assert.equal(partyFrame.camera.reach, REACH);
   assert.equal(partyFrame.venue.mv, true);
 
+  // Scrubbing/holding past 600 s reaches the 8th song (neon-groove, > 600 s cumulative) without clamping at 10 min
+  const lastSong = nightclub.songs.at(-1);
+  const lastOffset = nightclub.songs.slice(0, -1).reduce((s, x) => s + x.duration, 0);
+  const mvLast = nightclub.live.create({ mv: true });
+  player.hold(lastOffset + 50);
+  const fLastA = player.frame(lastOffset + 50, .46);
+  assert.equal(mvLast.song.id, lastSong.id);
+  assert.ok(Math.abs(mvLast.trackTime - 50) < .05, `held past 600 s reached ${mvLast.trackTime}s`);
+  player.hold(lastOffset + 70);
+  const fLastB = player.frame(lastOffset + 70, .46);
+  assert.ok(Math.abs(mvLast.trackTime - 70) < .05, `held past 600 s advanced to ${mvLast.trackTime}s`);
+  assert.notDeepEqual(fLastA.camera.pos, fLastB.camera.pos, 'last song camera advances past 600 s');
+
   // Rendered YouTube MV script must call shows/nightclub.js + hall.seen, with no duplicated updateCamera/lerpDance
   const script = readFileSync('scripts/render-dance-mv.mjs', 'utf8');
   assert.match(script, /shows\/nightclub\.js/);
@@ -133,4 +146,22 @@ test('issue 3040: Party mode, MV mode, and render-dance-mv.mjs share one camera 
   player.hold(null);
   player.dispose();
   rig.end();
+});
+
+test('issue 3040: Nightclub Party and MV mode leave camera gestures enabled (steers: false) and let stageCamera.laid turn/tilt/zoom freely within clear reach', () => {
+  assert.equal(nightclub.live.steers, false, 'Nightclub live show does not hijack finger drags from camera gestures');
+  const cam = new THREE.PerspectiveCamera(45, .46, .05, 60);
+  const stageCamera = createStageCamera({ camera: cam, controls: { target: new THREE.Vector3(), update() {} } });
+  const where = bone => ({ x: 0, y: bone === 'Head' ? 1.52 : .95, z: 0 });
+  const eyes = [0, 1.58, 0];
+  const shot = mvCamera(nightclub.songs[0], 32, { aspect: .46, where, room: ROOM }).camera;
+
+  const base = stageCamera.laid({ pos: shot.pos, target: shot.look, placed: true }, eyes, { far: shot.reach, setting: 1 });
+  stageCamera.person.add({ turnDeg: 65, upDeg: 18, zoom: .65 });
+  const moved = stageCamera.laid({ pos: shot.pos, target: shot.look, placed: true }, eyes, { far: shot.reach, setting: 1 });
+  assert.ok(Math.hypot(moved.pos[0] - base.pos[0], moved.pos[1] - base.pos[1], moved.pos[2] - base.pos[2]) > .8, 'user turn/tilt/zoom moves the MV camera');
+  assert.ok(moved.r <= REACH + 1e-6 && moved.r >= .5, `user zoom stays inside safe reach (${moved.r})`);
+  stageCamera.person.reset();
+  const reset = stageCamera.laid({ pos: shot.pos, target: shot.look, placed: true }, eyes, { far: shot.reach, setting: 1 });
+  assert.deepEqual(reset.pos, base.pos, 'double-tap reset restores the MV shot');
 });

@@ -11,7 +11,7 @@ import { onLiveInput } from '../devices/touch/index.js?v=0.21.13';
  * start() follows when she is back; ended(): the Tour is at the ending and goes on. start(…, { tour, mv }): tour() says whether the Tour is on (the show itself is told once, at its start), mv: whether it is the MV mode's.
  */
 export function createLiveGame({ document, changed = () => {}, lesson = () => {}, ended = () => {}, onRuntime = () => {}, storage = null, custom = null, seed = () => Math.floor(Math.random() * 1e9) }) {
-  let game = null, id = null, tour = () => false, waiting = false, off = null, lastKey = '', lastDraw = 0;
+  let game = null, id = null, tour = () => false, waiting = false, off = null, lastKey = '', lastDraw = 0, steers = true;
   const draw = force => {
     if (!game) return;
     const view = game.view(), key = JSON.stringify(view), now = performance.now();
@@ -21,7 +21,7 @@ export function createLiveGame({ document, changed = () => {}, lesson = () => {}
   const listen = () => {
     off?.();
     off = document?.addEventListener ? onLiveInput(document, {
-      drag: (dx, width) => game?.drag(dx, width),
+      drag: steers ? (dx, width) => game?.drag(dx, width) : null,
       key: dir => game?.key(dir),
     }) : null;
   };
@@ -30,13 +30,15 @@ export function createLiveGame({ document, changed = () => {}, lesson = () => {}
     start(show, levelId, { tour: walking = () => false, mv = false } = {}) {
       if (!show?.live) { this.stop(); return; }
       if (waiting && game) { waiting = false; game.backFromLesson(); listen(); draw(true); return; }
-      tour = walking; id = levelId;
+      tour = walking; id = levelId; steers = show.live.steers !== false;
       game = show.live.create({ seed: seed(), tour: tour(), mv, storage, custom, changed: () => draw(true), lesson: () => { waiting = true; off?.(); off = null; changed(); lesson(); } });
       onRuntime('game', { phase: 'live-start', code: id });
       listen(); draw(true);
     },
-    stop() { game = null; waiting = false; off?.(); off = null; lastKey = ''; },
+    stop() { game = null; waiting = false; steers = true; off?.(); off = null; lastKey = ''; },
     get on() { return Boolean(game); },
+    /** True only when this live game takes finger drags to steer (e.g. gate-runner); false lets the person turn and zoom the camera freely (e.g. Nightclub / MV). */
+    get steers() { return Boolean(game && steers); },
     /** The yoga lesson of this game is done: after the ending there is no second one. */
     get taught() { return Boolean(game?.taught); },
     /** For the panel: the same shape as level-game.js's view. */
