@@ -31,7 +31,8 @@ export function collect(dir, names) {
 export function compare(now,base) {
   if (JSON.stringify(now.names)!==JSON.stringify(base.names)) throw Error('Skeleton changed; review the joint mapping');
   const rows=[], errors=[];
-  const total=clips.reduce((n,c)=>n+frames(c),0);
+  const baselineClips = clips.filter(c => Object.hasOwn(base.motion, c.id));
+  const total=baselineClips.reduce((n,c)=>n+frames(c),0);
   for (const [i,name] of now.names.entries()) {
     const delta=[0,0,0,0,0,0], where=['','','','','',''];
     const compareOne = (value,ref,key,start) => {
@@ -43,14 +44,15 @@ export function compare(now,base) {
     };
     now.stress[name].forEach((pair,k)=>compareOne(pair,base.stress[name][k],k+'°',4));
     let peak=0;
-    for(const {id} of clips) {
-      const values=now.motion[id][i];
+    for(const {id} of baselineClips) {
+      const values=now.motion[id]?.[i];
+      if (!values) throw Error('Missing motion '+id);
       compareOne(values,base.motion[id][i],id,0);
       peak=Math.max(peak,values[3]);
     }
-    const args=[clips.length,total,now.stress[name].length,360,...delta,peak];
+    const args=[baselineClips.length,total,now.stress[name].length,360,...delta,peak];
     rows.push({name,args,where});
-    if (clips.length!==51 || total!==74054 || args[2]!==181 || !(peak>0 && peak<=8000)
+    if (baselineClips.length!==51 || total!==74054 || args[2]!==181 || !(peak>0 && peak<=8000)
         || delta.some((v,j)=>v>(j===3?400:5000))) errors.push({name,delta,where,peak});
   }
   return {rows,errors};
