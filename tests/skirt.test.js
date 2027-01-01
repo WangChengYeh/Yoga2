@@ -30,3 +30,19 @@ test('issue 3033: the same check finds the fault in a skirt that the thighs hold
   const r = skirt.look(danced({ ...d, feet: { left: { ...left, yaw: left.yaw + 2 }, right: { ...right, yaw: right.yaw + 2 } } })); // her feet left behind in a turn, as they were (dance-hips.test.js)
   assert.ok(r.round > 90 && r.fold < .3 && r.inLeg > 50, JSON.stringify(r));
 });
+
+test('issue 3038: each of the six lace rows follows all 124 anchors, even before the panels are built', async () => {
+  const { stitches } = await skirtOf('public/coaches/da-fei-yu.glb', { own: true });
+  assert.equal(stitches.length, 124);
+  const anchors = new Set();
+  for (const { p, to } of stitches) {
+    assert.ok(to, `missing stitch at ${p.i}`);
+    anchors.add(to);
+    for (const key of ['skinIndex', 'skinWeight']) {
+      const lace = p.mesh.geometry.attributes[key], cloth = to.mesh.geometry.attributes[key];
+      for (let row = 0; row < 6; row++) for (let slot = 0; slot < 4; slot++)
+        assert.equal(lace.getComponent(p.i + row * 124, slot), cloth.getComponent(to.i, slot));
+    }
+  }
+  assert.equal(anchors.size, 124);
+});
