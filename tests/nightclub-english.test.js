@@ -13,7 +13,7 @@ test('issue 2983: an English theme makes an all-English song, a Chinese theme a 
   const asked = buildFallbackPlan('生日快樂電音舞曲', 'diva', '', 'en');
   assert.ok(!CJK.test(asked.title) && asked.lyrics.every(([, , line]) => !CJK.test(line)), 'a Chinese theme asked in English: no Chinese is sung');
   assert.match(asked.musicPrompt, /sung entirely in English/);
-  for (const style of ['diva', 'sweet', 'kpop', 'hiphop', 'waack', 'latin']) {
+  for (const style of ['diva', 'sweet', 'kpop', 'hiphop', 'waack', 'latin', 'club', 'dunhuang']) {
     const en = buildFallbackPlan('a song about yoga in the city', style);
     assert.ok(!CJK.test(en.title) && en.lyrics.every(([, , line]) => !CJK.test(line)), `${style}: no Chinese in the English song`);
     assert.match(en.musicPrompt, /sung entirely in English/); assert.doesNotMatch(en.musicPrompt, /Mandarin|Mandopop|C-pop/, style);

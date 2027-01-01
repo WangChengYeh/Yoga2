@@ -18,7 +18,7 @@ import { loadCharacter } from './helpers/character.js';
 const ROOM = { side: 3.05, front: 3.95 };
 
 test('issue 3040: every song and synthetic dance shot stays inside the clear floor room across turns and ignores lesson zoom (0.25x..4x)', () => {
-  assert.equal(nightclub.songs.length, 8);
+  assert.equal(nightclub.songs.length, 10);
   const where = bone => ({ x: .25, y: bone === 'Head' ? 1.52 : .95, z: .18 });
   const synthSongs = Object.keys(TEMPOS).map(style => ({
     id: `synth:${style}`, bpm: TEMPOS[style].bpm, phase: 0, duration: 24, sections: [{ start: 0, end: 24, style }], lyrics: [],
@@ -124,9 +124,10 @@ test('issue 3040: Party mode, MV mode, and render-dance-mv.mjs share one camera 
   assert.equal(partyFrame.camera.reach, REACH);
   assert.equal(partyFrame.venue.mv, true);
 
-  // Scrubbing/holding past 600 s reaches the 8th song (neon-groove, > 600 s cumulative) without clamping at 10 min
-  const lastSong = nightclub.songs.at(-1);
-  const lastOffset = nightclub.songs.slice(0, -1).reduce((s, x) => s + x.duration, 0);
+  // Scrubbing/holding past 600 s reaches the last song in playback order (> 700 s cumulative) without clamping at 10 min
+  const ordered = [...nightclub.songs.filter(s => s.lang !== 'en'), ...nightclub.songs.filter(s => s.lang === 'en')];
+  const lastSong = ordered.at(-1);
+  const lastOffset = ordered.slice(0, -1).reduce((s, x) => s + x.duration, 0);
   const mvLast = nightclub.live.create({ mv: true });
   player.hold(lastOffset + 50);
   const fLastA = player.frame(lastOffset + 50, .46);

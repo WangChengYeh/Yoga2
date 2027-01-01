@@ -43,6 +43,12 @@ const BANDS = Object.freeze({
   // 拉丁天后舞 (latin): warm Bossa-Reggaeton pop (Am–Dm–G–C), dembow snare, lush conga + 3-2 clave + shaker, syncopated piano & nylon-like pluck melody.
   latin: { chords: [[57, 60, 64], [62, 65, 69], [55, 59, 62], [60, 64, 67]], kick: [0, 1, 2, 3], snare: [.75, 1.5, 2.75, 3.5], shaker: [0, .5, 1, 1.5, 2, 2.5, 3, 3.5], clave: [0, 1.5, 3], conga: [[0, 'open'], [1.5, 'slap'], [2.5, 'low'], [3.5, 'open']], bass: [[0, 0, .6], [1.5, 7, .5], [2.5, 0, .4], [3, 12, .5]], comp: ['piano', [0, 1.5, 2.5, 3.5], .26], lead: 'pluck', up: 12,
     tune: [[[0, 2, .45], [.75, 3, .45], [1.5, 2, .5], [2.5, 1, .45], [3, 0, .7]], [[0, 1, .45], [.75, 2, .45], [1.5, 3, .6], [3, 2, .7]], [[0, 2, .45], [.75, 1, .45], [1.5, 2, .5], [2.5, 3, .45], [3, 2, .7]], [[0, 3, .45], [1, 2, .45], [1.75, 1, .55], [3, 2, .75]]] },
+  // 冷酷 DJ 卡點舞 (club): icy 128 BPM Bass House (Fm–Db–Bbm–C), heavy four-on-the-floor kick, cowbell & 16th hats, rubbery synth bass, dark pad & edgy synth-reed stabs.
+  club: { chords: [[65, 68, 72], [61, 65, 68], [58, 61, 65], [60, 64, 67]], kick: [0, 1, 2, 3], snare: [1, 3], hat: [.5, 1.5, 2.5, 3.5], cowbell: [.75, 2.75], bass: [[0, 0, .4], [.5, 0, .35], [1.5, 12, .35], [2, 0, .4], [2.5, 7, .35], [3.25, 12, .35]], comp: ['pad', [0, 2], 1.6], lead: 'reed', up: 0,
+    tune: [[[0, 0, .35], [.75, 2, .35], [1.5, 1, .35], [2.5, 0, .45], [3, 2, .45]], [[0, 2, .35], [.75, 1, .35], [2, 0, .6], [3, 1, .5]], [[0, 0, .35], [.5, 1, .3], [1.5, 2, .4], [2.5, 3, .4], [3, 2, .5]], [[0, 2, .4], [1, 1, .4], [2, 0, .45], [3, 2, .55]]] },
+  // 敦煌飛天舞 (dunhuang): ethereal D-minor pentatonic Silk Road electro-folk (Dm–Bb–C–Am), deep slow boom kick, temple bells, pipa-like pluck arpeggio, clave & atmospheric pad.
+  dunhuang: { chords: [[62, 65, 69], [58, 62, 65], [60, 64, 67], [57, 60, 64]], kick: [0, 2], snare: [2], shaker: [0, .5, 1, 1.5, 2, 2.5, 3, 3.5], clave: [1, 3], bass: [[0, 0, 1.6], [2, 7, 1.5]], comp: ['pad', [0], 3.8], arp: [0, 1, 2, 3, 2, 1, 0, 1], lead: 'bell', up: 12,
+    tune: [[[0, 2, .9], [1.5, 3, .7], [2.5, 2, 1.2]], [[0, 1, .9], [1.5, 2, .7], [2.5, 3, 1.2]], [[0, 3, .9], [1.5, 2, .7], [2.5, 1, 1.2]], [[0, 2, .9], [1.5, 1, .7], [2.5, 0, 1.3]]] },
 });
 
 /** The notes of a dance's music, as plain data: [{ at, kind, ... }]; at is seconds from the start. */

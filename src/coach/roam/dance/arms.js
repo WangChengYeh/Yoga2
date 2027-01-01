@@ -105,4 +105,18 @@ export const ARMS = Object.freeze({
   latinArch: pose({ u: [.46, .66, .56], f: [-.54, .68, .48], p: FRONT, hand: 'loose' }),
   latinRibbon: pose({ u: [.26, .92, .24], f: [-.36, .88, .22], p: FRONT, hand: 'loose' }),
   latinScoop: pose({ u: [.24, -.78, .58], f: [-.14, -.12, .98], p: [0, .7, .7], hand: 'loose' }),
+  // 冷酷 DJ 卡點舞 (club): sharp diagonal arm chops, crisp brow salute, single-finger beat point, outward-flared geometric elbows, commanding crowd-raise.
+  djChopHi: straight([.44, .88, .22], IN, 'flat'),
+  djChopLo: pose({ u: [.68, -.52, .52], f: [.42, -.78, .46], p: IN, hand: 'flat' }),
+  djSalute: pose({ from: 'head', at: [.36, .16, .4], pole: [1, .05, .2], p: DOWN, d: [-.4, .2, .88], hand: 'flat' }),
+  djPoint: pose({ u: [.48, -.22, .84], f: [.16, .32, .94], p: IN, hand: 'point' }),
+  djFlare: pose({ u: [.96, .18, .22], f: [-.52, .22, .82], p: DOWN, hand: 'fist' }),
+  djRaise: pose({ u: [.44, .88, .22], f: [.16, .96, .22], p: FRONT, hand: 'flat' }),
+  // 敦煌飛天舞 (dunhuang): sculptural bent-wrist fresco lines, overhead lotus arch, chest Buddha palm, sweeping cloud-hand curve.
+  dhLotusUp: pose({ u: [.62, .78, .22], f: [.12, .96, .22], p: UP, d: [.82, .48, .3], hand: 'jazz' }),
+  dhReverse: pose({ u: [.96, .12, .24], f: [.94, -.12, .32], p: FRONT, d: [.15, .96, .22], hand: 'jazz' }),
+  dhMudra: pose({ u: [.68, -.46, .56], f: [.12, .22, .96], p: FRONT, d: [0, .96, .26], hand: 'flat' }),
+  dhFrescoHi: pose({ u: [.9, .42, .22], f: [.28, .94, .18], p: FRONT, d: [.88, .38, .28], hand: 'jazz' }),
+  dhFrescoLo: pose({ u: [.76, -.54, .36], f: [.84, -.44, .32], p: FRONT, d: [.22, .94, .26], hand: 'jazz' }),
+  dhCloud: pose({ u: [.72, -.08, .68], f: [.08, .32, .94], p: UP, d: [.72, .56, .4], hand: 'loose' }),
 });

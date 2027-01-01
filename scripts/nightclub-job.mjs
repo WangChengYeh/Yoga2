@@ -23,6 +23,8 @@ const STYLE_PROFILES = {
   hiphop: { bpm: 99,  label: '酷帥街舞', genre: 'Girl-crush trap-hop dance anthem, heavy sub-bass, crisp snare snaps, confident Mandarin+English female rap-pop vocal', sub: ['hiphop', 'diva', 'hit', 'hiphop', 'hiphop'] },
   waack:  { bpm: 126, label: '復古放克舞', genre: 'Retro 80s nu-disco funk dancefloor hit, slap bass, brass stabs, shimmering strings, soulful upbeat female vocal', sub: ['waack', 'happy', 'diva', 'spin', 'homerun'] },
   latin:  { bpm: 105, label: '拉丁天后舞', genre: 'Bossa-reggaeton tropical Latin pop dance hit, dembow percussion, nylon acoustic guitar, warm sultry female vocal', sub: ['latin', 'spin', 'diva', 'latin', 'latin'] },
+  club:   { bpm: 128, label: '冷酷 DJ 卡點舞', genre: 'Cool commanding Bass House club bounce DJ anthem, four-on-the-floor kick, rubbery wobble bass, sharp metallic stabs, icy confident female vocal', sub: ['club', 'hiphop', 'diva', 'club', 'club'] },
+  dunhuang: { bpm: 85, label: '敦煌飛天舞', genre: 'Ethereal Silk Road Dunhuang classical electro-folk dance anthem, pipa plucks, bamboo flute, temple bells, slow cinematic sub-bass, soaring crystalline female vocal', sub: ['dunhuang', 'kpop', 'arms', 'dunhuang', 'dunhuang'] },
 };
 
 // An all-English song when the app is in English (request lang 'en': the person, 2026-12-31 「要注意語言選擇」) or the theme has
