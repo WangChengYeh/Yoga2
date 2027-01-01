@@ -15,7 +15,8 @@ from glb_edit import Glb, prim, texels, geo_normals
 from luna_edges_3009.build import rewrite
 
 BASE = Path(__file__).resolve().parents[2] / "public/models/luna-v2.glb"
-SOURCE_SHA = "7b394136313f0ca6d356ad434a863bfd94f04ca2c14d2db8413b1bb539557553"
+SOURCE_SHA = "886f5e1f4d6e521ef0d8bf11b42153716f24603e72b7d0e00803176284022d55"
+J4_SHA = "7b394136313f0ca6d356ad434a863bfd94f04ca2c14d2db8413b1bb539557553"
 
 
 def smooth(t):
@@ -444,9 +445,26 @@ def briefs(q, rgb):
 
 
 def build(dst):
+    # Sport 01 already has these positions and normals. Applying shape() again
+    # would fit it twice and exporting only a delta would erase the shape rows.
+    if dst.resolve() != BASE.resolve() and sha256(BASE.read_bytes()).hexdigest() == SOURCE_SHA:
+        folder = BASE.parents[1] / "coaches"
+        g = Glb(BASE)
+        a = prim(g, "Body")["attributes"]
+        rows = np.array(json.loads((folder / "luna-petal.json").read_bytes()))
+        ids = rows[:, 0].astype(int)
+        if len(set(ids)) != 1019 or not np.array_equal(
+            rows[:, 1:].astype(np.float32),
+            np.column_stack([g.acc(a[k])[ids] for k in ("POSITION", "NORMAL")]),
+        ):
+            raise ValueError("Sport 01 surface differs from the Petal fitting")
+        g.views[g.j["images"][0]["bufferView"]] = (folder / "luna-petal.jpg").read_bytes()
+        g.save(dst)
+        print(dst, sha256(dst.read_bytes()).hexdigest())
+        return
     if (
         dst.resolve() == BASE.resolve()
-        or sha256(BASE.read_bytes()).hexdigest() != SOURCE_SHA
+        or sha256(BASE.read_bytes()).hexdigest() != J4_SHA
     ):
         raise ValueError("Use a separate output and verify the Luna source.")
     g = Glb(BASE)
@@ -485,11 +503,17 @@ def export(src, folder):
     P, N = (g.acc(a[k]) for k in ("POSITION", "NORMAL"))
     orig = before.acc(a["POSITION"])
     ids = np.flatnonzero(np.any(P != orig, axis=1))
-    rows = [[int(i), *P[i].tolist(), *N[i].tolist()] for i in ids]
+    if not len(ids) and sha256(BASE.read_bytes()).hexdigest() == SOURCE_SHA:
+        rows_data = (BASE.parents[1] / "coaches/luna-petal.json").read_bytes()
+        if not np.array_equal(N, before.acc(a["NORMAL"])):
+            raise ValueError("Unexpected normal-only change on Sport 01")
+    else:
+        rows = [[int(i), *P[i].tolist(), *N[i].tolist()] for i in ids]
+        rows_data = json.dumps(rows, separators=(",", ":")).encode()
     folder.mkdir(parents=True, exist_ok=True)
     for ext, data in [
         ("jpg", g.views[g.j["images"][0]["bufferView"]]),
-        ("json", json.dumps(rows, separators=(",", ":")).encode()),
+        ("json", rows_data),
     ]:
         name = folder / ("luna-petal." + ext)
         name.write_bytes(data)

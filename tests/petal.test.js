@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { Texture } from 'three';
-import { PETAL } from '../src/coach/model/coaches.js';
+import { CURVE, PETAL } from '../src/coach/model/coaches.js';
 import { createClothes } from '../src/coach/model/clothes.js';
 import { createOutfit, OUTFIT_KEY } from '../src/coach/model/outfit.js';
 import { createWardrobe } from '../src/flow/wardrobe.js';
@@ -34,7 +34,8 @@ async function setup(storage = memory()) {
   const net = { async get(url) {
     state.requests.push(url);
     if (state.fail) throw new Error('offline');
-    const file = [PETAL, PETAL.shape].find(g => url.includes(g.file));
+    const file = [PETAL, PETAL.shape, CURVE, CURVE.shape].find(g => url.includes(g.file));
+    if (state.corrupt && state.corrupt === file?.file) return new TextEncoder().encode('[[-1,0,0,0,0,0,0]]');
     return file ? asset(file) : new Uint8Array();
   } };
   const outfit = createOutfit({ storage, net, room: () => state.room, coach: () => state.current, decode: async () => picture });
@@ -50,7 +51,7 @@ async function setup(storage = memory()) {
 }
 
 test('issue 3092: shipped texture and mesh rows are versioned together, limit changes to the front of the torso and neck', async () => {
-  for (const g of [PETAL, PETAL.shape]) {
+  for (const g of [PETAL, PETAL.shape, CURVE, CURVE.shape]) {
     const data = asset(g);
     assert.equal(data.length, g.bytes);
     assert.ok(createHash('sha256').update(data).digest('hex').startsWith(g.sha));
@@ -195,4 +196,61 @@ test('issue 3092: leaving before a download finishes, offline, and other coaches
   await a.clothes.arrive(a.model, '阿中');
   assert.ok(!a.clothes.all('top').some(g => g.id === PETAL.id));
   assert.equal(await a.clothes.wear('top', PETAL.id), false);
+});
+
+test('issue 3113: 05 is a separate Luna fit, survives a lesson and reload, and swaps cleanly with 01', async () => {
+  const a = await setup();
+  const fit = JSON.parse(asset(CURVE.shape));
+  assert.equal(new Set(fit.map(row => row[0])).size, fit.length);
+  const snapshot = b => ['position', 'normal'].map(k => b.mesh.geometry.attributes[k].array.slice());
+  const plain = snapshot(a);
+  const fold = () => a.pose(48.5, 'y1-child', coachMotionAt('y1-child', 48.5));
+  fold();
+  const folded = snapshot(a);
+  a.stand();
+  assert.equal(await a.clothes.wear('top', CURVE.id), false);
+  a.state.room = true;
+  a.wardrobe.enter();
+  await a.pick('換衣服');
+  assert.ok(await a.pick(PETAL.name));
+  const first = snapshot(a);
+  a.state.corrupt = CURVE.shape.file;
+  assert.equal(await a.pick(CURVE.name), false);
+  assert.deepEqual(snapshot(a), first);
+  assert.equal(a.storage.getItem(OUTFIT_KEY), PETAL.id);
+  a.state.corrupt = null;
+  assert.ok(await a.pick(CURVE.name));
+  assert.equal(a.wardrobe.view.options.find(o => o.text === CURVE.name).lacks, '穿著');
+  const second = snapshot(a);
+  assert.ok(fit.some(([i, , y]) => y < .9 && second[0][i * 3 + 2] !== first[0][i * 3 + 2]));
+  assert.ok(fit.some(([i, , y]) => y > 1.28 && second[0][i * 3] !== first[0][i * 3]));
+  for (const [i, x, y, z, nx, ny, nz] of fit) {
+    const at = i * 3;
+    assert.ok(Math.hypot(second[0][at] - x, second[0][at+1] - y, second[0][at+2] - z) < 1e-6);
+    assert.ok(Math.hypot(second[1][at] - nx, second[1][at+1] - ny, second[1][at+2] - nz) < 1e-6);
+  }
+  a.state.room = false;
+  assert.equal(await a.clothes.wear('top', PETAL.id), false);
+  a.pose(13, 'y1-squat', coachMotionAt('y1-squat', 13));
+  a.stand();
+  const standing = snapshot(a);
+  for (let i = 0; i < 2; i++) assert.ok(standing[i].every((v, k) => Math.abs(v - second[i][k]) < 1e-6));
+  fold();
+  // At full hip flexion the seat returns to the calibrated lesson surface.
+  const child = snapshot(a);
+  const seat = fit.filter(([i, , y]) => y < .84 && Math.abs(second[0][3*i+2] - plain[0][3*i+2]) > .01);
+  assert.ok(seat.length);
+  for (const [i] of seat) assert.ok(Math.abs(child[0][3*i+2] - folded[0][3*i+2]) < 1e-6);
+  const b = await setup(a.storage);
+  assert.equal(b.clothes.worn('top').id, CURVE.id);
+  assert.deepEqual(snapshot(b), second);
+  b.state.room = true;
+  assert.ok(await b.clothes.wear('top', PETAL.id));
+  assert.deepEqual(snapshot(b), first);
+  assert.ok(await b.clothes.wear('top', CURVE.id));
+  assert.ok(await b.clothes.wear('top'));
+  assert.deepEqual(snapshot(b), plain);
+  assert.equal(b.mesh.material.map.image, b.plain);
+  await b.clothes.arrive(b.model, '阿中');
+  assert.equal(await b.clothes.wear('top', CURVE.id), false);
 });

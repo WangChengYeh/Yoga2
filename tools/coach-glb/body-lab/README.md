@@ -1,5 +1,7 @@
 # Luna Body Lab · Pageant + Fitness
 
+[Body Lab 臀腿、背側與肩線修模流程](CURVE_FLOW.md) 包含緊身衣 AI 比對、雙側腋下描線、背面深度圖、實際服裝與動作驗證。
+
 [**Luna 01 前胸局部比對標準流程**](PETAL_FLOW.md) 以已處理的 57°、20° 對照圖為基準，包含 90° 上腹量測和 Lite 驗證。
 
 [緊身衣三視圖與 GLB 修模流程](SUIT_FLOW.md) 含 ImageGen 提示詞、側面疊線、頸部放大及上腹量測。
