@@ -5,8 +5,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { BASIC, basicChecks, filesOf } from '../scripts/basic-checks.mjs';
 import { COACHES } from '../src/coach/model/coaches.js';
 
-// Not made yet, with who makes it. Only ever shorter.
-const COMING = ['scripts/mv-shots.mjs' /* Gemini, #3040 */];
+// All basic checks are implemented (scripts/mv-shots.mjs landed in issue #3040).
+const COMING = [];
 const rules = readFileSync('docs/RULES.md', 'utf8').split('## 基本檢查')[1].split('\n## ')[0];
 
 test('issue 3005: every one of the four has its checks, each is there or known to be coming, and docs/RULES.md names them', () => {

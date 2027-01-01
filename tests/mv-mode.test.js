@@ -16,7 +16,7 @@ const party = options => nightclub.live.create({ mv: true, ...options });
 const songs = () => { const g = party(), out = []; do { out.push(g.song); g.choose(0); } while (g.song !== out[0]); return out; };
 
 test('issue 1389: every song has its shots from its first second to its last, each begun on a part or eight beats on; held still she is gone in to, and the chorus after it goes out', () => {
-  assert.equal(songs().length, 6);
+  assert.equal(songs().length, 8);
   for (const song of songs()) {
     const shots = shotsOf(song), beat = 60 / song.bpm; let at = 0;
     for (const s of shots) { assert.equal(s.from, at, `${song.id}: no gap`); assert.ok(s.to > s.from && SHOTS[s.name]); at = s.to; if (s.name !== 'punch' && s.name !== 'end') assert.ok(s.to - s.from < (BEATS + FEWEST) * beat + 1e-6, `${song.id}: ${s.name} too long`); }
@@ -43,9 +43,9 @@ test('issue 1389: the camera: near enough to see her, no farther than the hall\'
 test('issue 1389: the songs go round and round with no end; 下一首 and 上一首 change them; nothing else can be chosen; a drag lasts as long as its shot', () => {
   const game = party(), seen = new Set(); let at = 0; game.step(0);
   for (; at < 1300; at += .25) { game.step(at); seen.add(game.song.id); assert.equal(game.ended, false); }
-  assert.equal(seen.size, 6); assert.ok(game.track > 12, 'more than twice round, over the party\'s ten minutes');
+  assert.equal(seen.size, 8); assert.ok(game.track > 12, 'more than twice round, over the party\'s ten minutes');
   const [first, second] = songs(), g = party(); assert.deepEqual(g.view().options.map(o => o.text), ['下一首', '上一首']); assert.equal(g.view().mv, 'title'); assert.equal(g.view().ask, first.title);
-  assert.equal(g.choose(0), true); assert.equal(g.song, second); assert.equal(g.choose(1), true); assert.equal(g.song, first); g.choose(1); assert.equal(g.song, songs()[5], 'before the first is the last');
+  assert.equal(g.choose(0), true); assert.equal(g.song, second); assert.equal(g.choose(1), true); assert.equal(g.song, first); g.choose(1); assert.equal(g.song, songs()[7], 'before the first is the last');
   g.key(1); assert.equal(g.song, first); g.key(0); assert.equal(g.song, first, 'no other set of songs'); for (const i of [2, 3, 4]) assert.equal(g.choose(i), false);
   g.drag(40, 400); assert.notEqual(g.orbit, 0); g.forward(); assert.equal(g.orbit, 0);
   const usual = nightclub.live.create({}); assert.equal(usual.mv, false); assert.ok(usual.view().options.length >= 4, 'the party in the level is as it was');
@@ -125,5 +125,6 @@ test('issue 1389: the coloured beams of the hall stay behind her in the MV, wher
   globalThis.document = { createElement: () => ({ width: 1, height: 1, getContext: () => g }) };
   const THREE = await import('three'), hall = await (await import('../src/venues/nightclub.js')).default.build({ THREE, quality: { ratio: 1, width: 1280, shadows: false } }), cones = []; hall.group.traverse(m => { if (m.geometry?.type === 'ConeGeometry' && m.material.transparent) cones.push(m); }); assert.equal(cones.length, 4);
   const front = mv => { let z = -9; for (let t = 0; t < 40; t += .5) { hall.update({ t, mv, has: () => false, meter: () => 0 }); hall.group.updateMatrixWorld(true); for (const c of cones) z = Math.max(z, new THREE.Box3().setFromObject(c, true).max.z); } return z; };
-  const near = front(true), usual = front(false); assert.ok(near < -.6, `the nearest of them: ${near}`); assert.ok(usual > near + 1); hall.dispose(); delete globalThis.document;
+  // Issue #3040: Party and MV mode share the same close mvCamera, so the beams stay behind her in both.
+  const near = front(true), partyZ = front(false); assert.ok(near < -.6, `the nearest of them: ${near}`); assert.ok(partyZ < -.6, `party beams also stay behind her: ${partyZ}`); hall.dispose(); delete globalThis.document;
 });

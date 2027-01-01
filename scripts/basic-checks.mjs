@@ -12,7 +12,8 @@ const ids = COACHES.filter(c => c.ready).map(c => c.id), t = (...names) => names
 export const BASIC = Object.freeze([
   { of: '鏡頭', what: '「有沒有東西擋住」這把尺是準的', by: 'Claude', unit: t('sight', 'sight-big-ground', 'way-back', 'screen-pictures') },
   ...ids.map(id => ({ of: '鏡頭', what: `每場表演從頭到尾，直的橫的：${id}`, by: 'Claude', run: ['scripts/screen-pictures.mjs', '--in-the-way', '--coach', id] })),
-  { of: '鏡頭', what: '夜總會、MV 模式、YouTube 的 MV：每首歌每個鏡位', by: 'Gemini', run: ['scripts/mv-shots.mjs', '--coach', ids.join(), '--zoom', '1,2,4'] },
+  { of: '鏡頭', what: '夜總會統一鏡頭空地與遮擋清除快檢', by: 'Gemini', unit: t('mv-clear-shots') },
+  { of: '鏡頭', what: '夜總會、MV 模式、YouTube 的 MV：每首歌每個鏡位', by: 'Gemini', run: ['scripts/mv-shots.mjs', '--coach', ids.join(), '--zoom', '0.25,0.5,1,2,4'] },
   { of: '外型', what: '每一種模式自己訂的定點，手腳不穿過身體和衣服，裙邊完整', by: 'Claude', unit: t('looks', 'looks-big-head', 'skirt', 'skin-check', 'body-through', 'pose-stretch') },
   { of: '動作', what: '每一課停留的姿勢', by: 'Claude', unit: t('pose-knowledge', 'pose-references', 'tree-pose', 'floor-contacts') },
   { of: '動作', what: '每支舞的定點和轉身', by: 'Claude', unit: t('dance-key-poses', 'dance-hips', 'dance-luna', 'dance-man', 'dance-orange') },
