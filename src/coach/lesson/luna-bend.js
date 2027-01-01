@@ -67,7 +67,7 @@ function measured(geometry) {
     open[k] = Math.max(smooth((Math.abs(x) - .04) / .05) * smooth((y - .54) / .12) * smooth((.945 - y) / .09), smooth((y - .395) / .06) * smooth((.816 - y) / .1) * smooth((.085 - Math.abs(x)) / .05));
     side[k] = x < 0 ? 1 : 0; for (let c = 0; c < 3; c++) { move[k * 6 + c] = (bent.to[k * 6 + c] - p[i + c]) * (c ? 1 : width); move[k * 6 + 3 + c] = bent.to[k * 6 + 3 + c] - n[i + c]; }
   }
-  return geometry.userData.lunaBend = { thighPad, hem, c7: print(geometry.attributes.position) === 'f97d2f33', base, stands, seat, cap, open, side, move };
+  return geometry.userData.lunaBend = { thighPad, hem, c7: print(geometry.attributes.position) === 'f97d2f33', base, stands, standAt: { position: position.at, normal: normal.at }, seat, cap, open, side, move };
 }
 
 function put(array, at, values) { for (let k = 0, j = 0; k < at.length; k++) { const i = at[k] * 3; array[i] = values[j++]; array[i + 1] = values[j++]; array[i + 2] = values[j++]; } }

@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { net as theNet } from '../../devices/net/index.js?v=0.21.31';
 import { versioned } from '../../versioned.js?v=0.21.31';
 import { OUTFITS } from '../../outfits/index.js?v=0.21.31';
-import { PETAL } from './coaches.js?v=0.21.31';
+import { LUNA_LOOKS } from './coaches.js?v=0.21.31';
 import { createWear } from './wear.js?v=0.21.31';
 
 export const CLOTHES_KEY = 'yoga2.clothes.v1', KINDS = Object.freeze(['top', 'bottom']);
@@ -28,34 +28,36 @@ export function createClothes({ outfits = OUTFITS, lunaOutfit = () => null, stor
   // What is seen: the garment chosen, or what her own file brought (a coach in clothes of the person's own, scripts/coach/glb-wear.mjs).
   const put = (kind, g, map) => { maps[kind]?.dispose?.(); maps[kind] = map; on[kind] = g; const seen = g ? { ...g, map } : own[kind]; body?.wear(kind, seen || null); };
   const bytes = text => Uint8Array.from(atob(text), c => c.charCodeAt(0));
-  // Petal already includes its own Body texture. Never pass it to the
+  // These looks include their own Body texture. Never pass them to the
   // generic fabric shader, which would cover it with the old top.
   const special = kind => kind === 'top' && who === 'Luna' ? lunaOutfit() : null;
-  const worn = kind => special(kind)?.petal ? PETAL : on[kind];
+  const worn = kind => special(kind)?.look || on[kind];
   async function change(kind, g) {
     const mine = ++asked[kind];
     try {
-      const map = g && g !== PETAL ? await decode(await net.get(outfitFile(g), { bytes: g.bytes, what: 'Picture' })) : null;
+      const look = LUNA_LOOKS.includes(g) ? g : null;
+      const map = g && !look ? await decode(await net.get(outfitFile(g), { bytes: g.bytes, what: 'Picture' })) : null;
       if (mine !== asked[kind]) { map?.dispose?.(); return false; }
       const outfit = special(kind);
-      if (g === PETAL || outfit?.petal) {
-        if (!await outfit?.setPetal(g === PETAL) || mine !== asked[kind]) { map?.dispose?.(); return false; }
+      if (look || outfit?.look) {
+        if (!await outfit?.setLook(look) || mine !== asked[kind]) { map?.dispose?.(); return false; }
       }
-      put(kind, g === PETAL ? null : g, map);
+      put(kind, look ? null : g, map);
       onRuntime('clothes', { phase: 'changed', code: `${kind}:${g?.id || 'own'}` }); return true;
     }
     catch (error) { onFailure('scene', 'CLOTHES_FAILED', { stage: g?.id || kind, error }); return false; }
   }
+  function available(kind) {
+    const list = outfits.filter(g => g.kind === kind);
+    if (special(kind)?.canChoose) list.push(...LUNA_LOOKS);
+    return list;
+  }
   return {
-    all(kind) {
-      const list = outfits.filter(g => g.kind === kind);
-      if (special(kind)?.canChoose) list.push(PETAL);
-      return list;
-    },
+    all: available,
     worn,
     /** The garment's id, or null for her own. False: it would not come, and she keeps what she has on. */
     async wear(kind, id = null) {
-      const g = id === PETAL.id && special(kind)?.canChoose ? PETAL : id ? find(kind, id) : null;
+      const g = id ? available(kind).find(item => item.id === id) : null;
       if (id && !g) return false;
       if (g === worn(kind)) return true;
       const done = await change(kind, g); if (done) keep(); return done;
