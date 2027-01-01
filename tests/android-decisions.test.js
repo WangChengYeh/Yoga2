@@ -61,7 +61,7 @@ test('issue 1751: MainActivity, SpeechBridge and TtsBridge ask them (the wiring;
   assert.match(main, /PagePermission\.fromApp\(ORIGIN,/); assert.match(main, /PagePermission\.need\(request\.getResources\(\), hasCamera\(\), hasMicrophone\(\), refused\(\)\)/);
   assert.match(main, /PagePermission\.grant\(request\.getResources\(\), hasCamera\(\), hasMicrophone\(\)\)/); assert.match(main, /PagePermission\.refusedIn\(asked, results, refused\)/);
   const sb = java('SpeechBridge');
-  assert.match(sb, /peak = MicSound\.loudest\(buffer, n, peak\)/); assert.match(sb, /MicSound\.readEnough\(taken\)\) return;/);
+  assert.match(sb, /peak = MicSound\.loudest\(buffer, n, peak\)/); assert.match(sb, /if \(MicSound\.readEnough\(taken\)\) \{[^}]*return; \}/);
   const tts = java('TtsBridge');
   assert.match(tts, /VoicePick\.chinese\(/); assert.match(tts, /VoicePick\.others\(all, tts\.getDefaultEngine\(\)\)/); assert.match(tts, /VoicePick\.speakError\(asked,/);
 });

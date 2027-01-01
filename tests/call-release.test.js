@@ -51,14 +51,14 @@ const stubs = {
 };
 
 test('issue 1635: the Android screen made again while she talks and listens: the old one lets go of the phone\'s calls and of 「she is talking」', t => {
-  const said = javaTest(t, 'CallRelease', { source: ['CallAudio', 'CallMode', 'PhoneCall', 'TtsBridge', 'VoicePick'].map(n => `${ANDROID_JAVA}${n}.java`), stubs }); if (said == null) return;
+  const said = javaTest(t, 'CallRelease', { source: ['CallAudio', 'CallMode', 'PhoneCall', 'OtherRecorders', 'TtsBridge', 'VoicePick'].map(n => `${ANDROID_JAVA}${n}.java`), stubs }); if (said == null) return;
   assert.equal(said, 'ok');
 });
 test('issue 1635: SpeechBridge lets its CallAudio go when the screen closes', () => {
   assert.match(readFileSync(`${ANDROID_JAVA}SpeechBridge.java`, 'utf8'), /void release\(\) \{[^\n]*call\.release\(\);/);
 });
 test('issue 2477: another app calls while the app listens (the mode does not change), or was in a call before the app opened: the microphone is theirs, and comes back', t => {
-  const said = javaTest(t, 'CallOther', { source: ['CallAudio', 'CallMode', 'PhoneCall', 'TtsBridge', 'VoicePick'].map(n => `${ANDROID_JAVA}${n}.java`), stubs }); if (said == null) return;
+  const said = javaTest(t, 'CallOther', { source: ['CallAudio', 'CallMode', 'PhoneCall', 'OtherRecorders', 'TtsBridge', 'VoicePick'].map(n => `${ANDROID_JAVA}${n}.java`), stubs }); if (said == null) return;
   assert.equal(said, 'ok');
 });
 test('issue 2477: Yoga never asks the phone for the audio focus, so other apps keep playing; the page can ask for the call and let the microphone go', () => {
@@ -66,4 +66,10 @@ test('issue 2477: Yoga never asks the phone for the audio focus, so other apps k
   assert.doesNotMatch(app, /requestAudioFocus|AudioFocusRequest/);
   assert.match(app, /addJavascriptInterface\(new SoundBridge\(this, speech\), "Yoga2SoundNative"\)/);
   assert.match(app, /"off"\.equals\(cmd\)\) \{ finish\(false, "aborted"\); LocalSpeech\.closeMicrophone\(\); call\.leaveAfterSentence\(\); \}/);
+});
+test('issue 3032: another app listens by voice and is in no call (an AI, a voice note), before Yoga opens or while it listens: the microphone is theirs, its pauses too; the phone\'s own recognition is not taken for it', t => {
+  const said = javaTest(t, 'OtherRecorders', { source: [`${ANDROID_JAVA}OtherRecorders.java`] }); if (said == null) return; assert.equal(said, 'ok');
+  // That the service reads our sound is known from the sound it took, or from words it gave; refused, or stopped for another app, it is found out anew.
+  const speech = readFileSync(`${ANDROID_JAVA}SpeechBridge.java`, 'utf8'); assert.match(speech, /if \(MicSound\.readEnough\(taken\)\) \{ readsOurSound\(\); return; \}/); assert.equal(speech.match(/ownMicRetry\.refused\(\)/g).length, speech.match(/readsOurs = false; ownMicRetry\.refused\(\)/g).length);
+  assert.match(speech, /private void callTook\(\) \{[\s\S]{0,260}readsOurs = false;/); assert.match(speech, /if \(own\) call\.lookSoon\(\)/);
 });
