@@ -9,7 +9,7 @@ import * as THREE from 'three';
 // model it is, so they move as one. Which coach wears one: whose model has bones named Skirt… (docs/DANCE.md 「裙子」). Once per model, at rest; hangSkirt() after each pose.
 export const PANELS = 24;
 const GAP = .02, WIDE = .035; // m: how far the cloth keeps from the leg; how far to each side of its middle a strip meets it
-const SLOPE = .24; // radians: the most one strip stands higher than the next
+const SLOPE = .17; // radians: the most one strip stands higher than the next
 const MOST = 2.1, FADE = .05; // the farthest a strip swings (a knee on her chest); m: how gently it leaves a leg that is out from under it
 const HELD = .22, FOLD = [.4, .62]; // of the skirt's length: from the waist down to here it goes over from the hips to the strip; and here from the strip's upper half to its lower
 const HANGS = .85, DROOPS = .6; // how much of her hips' tip the ring hangs out of; how much of the way down the lower half falls from an upper half that is pushed up
