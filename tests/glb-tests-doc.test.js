@@ -29,5 +29,5 @@ test('issue 2949: scripts/luna-check.mjs: only a whole run with every step passe
   assert.equal(JUDGE.ok({ code: 0, text: "the coach's GLB is OK" }), ''); assert.ok(JUDGE.ok({ code: 1, text: '2 rule(s) not met' }));
   const out = (name, why) => `not ok 3 - ${name}\n  ---\n  failureType: '${why}'\n`, slow = out('tests/pets.test.js', 'testTimeoutFailure');
   assert.deepEqual(late(`${slow}# fail 0\n`), { late: ['tests/pets.test.js'], failed: false }); assert.ok(late(`${slow}${out('issue 1', 'testCodeFailure')}# fail 1\n`).failed); assert.ok(late('check-syntax: a file is broken').failed);
-  const steps = [...of('scripts/luna-check.mjs').matchAll(/^  step\((\d+),/gm)].map((m) => m[1]); assert.deepEqual(rows.filter((r) => r.length === 3 && /^\d+$/.test(r[0])).map((r) => r[0]), steps); assert.equal(steps.length, 14);
+  const steps = [...of('scripts/luna-check.mjs').matchAll(/^  step\((\d+),/gm)].map((m) => m[1]); assert.deepEqual(rows.filter((r) => r.length === 3 && /^\d+$/.test(r[0])).map((r) => r[0]), steps); assert.equal(steps.length, 15);
 });

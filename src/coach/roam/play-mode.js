@@ -3,31 +3,31 @@
 // The course pauses; the practice AI is unchanged. The same tools are on the page as
 // window.__yoga2Tools (list / call), in the MCP tool shape, for any AI that drives the page.
 import * as THREE from 'three';
-import { COACH_TOOLS, LEVEL_TOOLS, checkTool, describeTool } from '../talk/coach-tools.js?v=0.21.13';
-import { createPlayCoach, crouched } from './play-motion.js?v=0.21.13';
-import { CHEERS } from '../../devices/sound-out/index.js?v=0.21.13';
-import { COACHES, coachCalled } from '../model/coaches.js?v=0.21.13';
-import { createPlayWorld } from './play-world.js?v=0.21.13';
-import { createCar, CAR_LOOP } from './play-car.js?v=0.21.13';
+import { COACH_TOOLS, LEVEL_TOOLS, checkTool, describeTool } from '../talk/coach-tools.js?v=0.21.27';
+import { createPlayCoach, crouched } from './play-motion.js?v=0.21.27';
+import { CHEERS } from '../../devices/sound-out/index.js?v=0.21.27';
+import { COACHES, coachCalled } from '../model/coaches.js?v=0.21.27';
+import { createPlayWorld } from './play-world.js?v=0.21.27';
+import { createCar, CAR_LOOP } from './play-car.js?v=0.21.27';
 const TAXIS = 3;
-import { STOPS, ROUND, createTaxiStops } from './taxi-stops.js?v=0.21.13';
-import { onHill, groundAt, offMat, TOWN_EXTENT } from './hill.js?v=0.21.13';
-import { townView, EXIT } from '../../devices/stage-camera/map-view.js?v=0.21.13';
-import { groundOut, inCity, sideOf } from './mountains.js?v=0.21.13';
-import { createWayBack } from '../show/way-back.js?v=0.21.13';
+import { STOPS, ROUND, createTaxiStops } from './taxi-stops.js?v=0.21.27';
+import { onHill, groundAt, offMat, TOWN_EXTENT } from './hill.js?v=0.21.27';
+import { townView, EXIT } from '../../devices/stage-camera/map-view.js?v=0.21.27';
+import { groundOut, inCity, sideOf } from './mountains.js?v=0.21.27';
+import { createWayBack } from '../show/way-back.js?v=0.21.27';
 const TOWN_WIDE = 90; // m round the town's middle the camera's walls are known: the town, the west block and the slopes (beyond: open)
-import { createTaxiRide, RIDE } from './taxi-ride.js?v=0.21.13';
-import { createTownKittens, besideKitten } from './play-kittens.js?v=0.21.13';
-import { createPetFollow, findSeat, SEATS, SHOW_SEATS } from './pet-follow.js?v=0.21.13';
-import { routeTo, walkLength, onWay, HOUSE_EXTENT as HOUSES } from './level-layout.js?v=0.21.13';
-import { ROAD } from './road.js?v=0.21.13';
+import { createTaxiRide, RIDE } from './taxi-ride.js?v=0.21.27';
+import { createTownKittens, besideKitten } from './play-kittens.js?v=0.21.27';
+import { createPetFollow, findSeat, SEATS, SHOW_SEATS } from './pet-follow.js?v=0.21.27';
+import { routeTo, walkLength, onWay, HOUSE_EXTENT as HOUSES } from './level-layout.js?v=0.21.27';
+import { ROAD } from './road.js?v=0.21.27';
 // The town with its car's road, in metres: how far the map's camera goes to fill the screen with it (map-view.js townFit).
 const TOWN_SIZE = TOWN_EXTENT; // the town, its road and the tower's hill (hill.js, issue 1400)
-import { streetShot, EYE_Y, CLOSE_TURNS, nearness, PLAY_FOV, REACH, closeShot, danceShot, rideShot, rowShot, shotForSteps, onShot, createStageCamera, changeTo, seen } from '../../devices/stage-camera/index.js?v=0.21.13';
-import { solids, seesHer } from '../../show-kit/sight.js?v=0.21.13';
-import { rest } from '../../devices/gpu/rest.js?v=0.21.13';
-import { el } from '../../devices/display/dom.js?v=0.21.13';
-import { reducedMotion } from '../../devices/display/motion.js?v=0.21.13';
+import { streetShot, EYE_Y, CLOSE_TURNS, nearness, PLAY_FOV, REACH, closeShot, danceShot, rideShot, rowShot, shotForSteps, onShot, createStageCamera, changeTo, seen } from '../../devices/stage-camera/index.js?v=0.21.27';
+import { solids, seesHer } from '../../show-kit/sight.js?v=0.21.27';
+import { rest } from '../../devices/gpu/rest.js?v=0.21.27';
+import { el } from '../../devices/display/dom.js?v=0.21.27';
+import { reducedMotion } from '../../devices/display/motion.js?v=0.21.27';
 
 // Who dances: each coach has a way of their own (dance/choreo.js); the person's own GLB dances as Luna does.
 const dancerNow = () => COACHES.find(c => c.name === coachCalled())?.id ?? 'luna';
@@ -340,7 +340,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     onRuntime('play-mode', { phase: on ? 'on' : 'off' });
     onChange(on);
     // Said at the hall's door: two metres ahead is the door of the Cosplay 館 across the street, and who tried her own 「往前走兩公尺」 was in there, where none of the rest is taken.
-    return on ? '離開瑜伽館，到外面的小鎮玩。可以說「向左轉九十度」「往前走一公尺」「跳三下」「跳舞」「去第一關」「回瑜伽館」。' : '回到瑜伽館，繼續練習。';
+    return on ? '離開瑜伽館，到外面的小鎮玩。按下面的麥克風，可以說「向左轉九十度」「往前走一公尺」「跳三下」「跳舞」「去第一關」「回瑜伽館」。' : '回到瑜伽館，繼續練習。';
   }
   // The levels' tools (go_level, next_level, back_to_map) go to play-levels.js (setLevelTool).
   // sent(): the person sends her somewhere here in the town that is no level's door (setSent: play-levels.js, the Tour is over then).
@@ -394,7 +394,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     if (cheering != null && d?.id === cheering) dt = Math.max(dt, Math.min(d.seconds - d.t, clock() - cheerStart - d.t));
     for (; dt > .25; dt -= .25) coach.update(.25); // the coach takes at most 0.25 s a step
     const motion = crouched(coach.update(dt), ride.stoop), s = coach.state;
-    cheerFollows(s.dance);
+    if (dt > 0 || !s.dance) cheerFollows(s.dance); // paused: a dance asked for now begins, its music too, when all goes on
     if (danceNext && s.doing === 'dance') { danceNext = false; if (base?.kind === 'street') aim('dance'); }
     const high = ground(); mountains.userData.whole = high > .5 || cars.some(c => c.state.y > .5); mountains.userData.follow?.(camera);
     coachStage.position.set(s.x, high + s.y + (ride.inside || ride.boarding ? 0 : offMat(s.x, s.z)), s.z); coachStage.rotation.set(0, s.heading, 0);

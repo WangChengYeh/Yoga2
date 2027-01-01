@@ -36,8 +36,8 @@ test('issue 2774: the person presses a button and the card comes, each its own; 
   const { p } = await turnedOn(); p.press('camera-toggle'); assert.deepEqual([...devices(p), p.card()], [...SHUT, '打開相機？']); assert.match(p.node('ask-person-words').textContent, /相機畫面（你本人）會給連上的 AI/); p.answer(false); p.media.check(); assert.deepEqual(devices(p), SHUT, '不要');
   p.press('camera-toggle'); p.answer(true); assert.deepEqual(devices(p), [true, false], 'the camera alone was agreed to');
   p.press('mic-toggle'); assert.equal(p.card(), '打開麥克風？'); assert.match(p.node('ask-person-words').textContent, /辨識出來的字會給連上的 AI，不是錄音/); p.answer(true); assert.deepEqual(devices(p), OPEN);
-  p.press('camera-toggle'); assert.deepEqual(devices(p), SHUT, 'the camera off, the microphone too'); p.press('camera-toggle'); assert.deepEqual([...devices(p), p.card()], [...OPEN, null], 'agreed already');
-  const m = (await turnedOn()).p; m.press('mic-toggle'); assert.equal(m.card(), '打開相機？'); assert.match(m.node('ask-person-words').textContent, /嘴巴在動/); m.answer(true); assert.equal(m.card(), '打開麥克風？'); assert.deepEqual(devices(m), [true, false]); m.answer(false); assert.deepEqual(devices(m), [true, false], 'the camera, not the microphone');
+  p.press('camera-toggle'); assert.deepEqual(devices(p), [false, true], 'the camera off, the microphone as it was'); p.press('camera-toggle'); assert.deepEqual([...devices(p), p.card()], [...OPEN, null], 'agreed already');
+  const m = (await turnedOn()).p; m.press('mic-toggle'); assert.equal(m.card(), '打開麥克風？', 'its own, with the camera shut'); m.answer(false); assert.deepEqual(devices(m), SHUT); m.press('mic-toggle'); m.answer(true); assert.deepEqual([...devices(m), m.card()], [false, true, null], 'the microphone, not the camera');
   const a = (await turnedOn()).p; a.node('stage-play').on.click?.({ isTrusted: true }); for (const [name, args, words] of [['ask_camera_on', {}, /按上面的相機圖/], ['set_microphone', { on: true }, /按上面的麥克風圖/]]) { const r = await asks(a)(name, args); assert.match(r.body, /你不能代按/); assert.match(a.told.at(-1), words); assert.deepEqual([...devices(a), a.card()], [...SHUT, null], name); }
   a.press('camera-toggle'); a.answer(true); a.press('mic-toggle'); a.answer(true); await asks(a)('set_microphone', { on: false }); assert.deepEqual(devices(a), [true, false], 'it may shut it'); await asks(a)('set_microphone', { on: true }); assert.deepEqual([...devices(a), a.card()], [true, false, null], 'and not open it again'); await asks(a)('camera_off'); assert.deepEqual(devices(a), SHUT);
 });
@@ -59,13 +59,13 @@ test('issue 2774: the switch off: what is open stays, what is shut stays shut, n
   const next = page({ kept, native, visit: visitOf(new Map()) }); await settle(); assert.deepEqual([...devices(next), next.card()], [...SHUT, null]); next.press('camera-toggle'); assert.deepEqual([...devices(next), next.card()], [true, false, null]); next.press('mic-toggle'); assert.deepEqual(devices(next), OPEN);
   const { p: q, native: n } = await turnedOn(); q.press('camera-toggle'); q.answer(true); n.wifi = false; await q.remote.control.look(); await q.remote.cloud.look(); assert.deepEqual(devices(q), [true, false]);
 });
-test('issue 2774: a button that shows a device as shut means it is: refused or no camera, an open microphone is shut and none is opened; seen again, it hears again', async () => {
+test('issue 2774: a button that shows a device as shut means it is; the camera refused or not there, the microphone is as its own button says', async () => {
   for (const error of ['NotAllowedError', 'NotFoundError']) {
     const p = page({ kept: BOTH(), native: { wifi: false, cloud: false }, visit: visitOf(new Map()) }); await settle(); assert.deepEqual(devices(p), OPEN);
-    Object.assign(p.cam, { open: false, phase: 'error', error }); p.media.check(); assert.equal(p.node('mic-toggle').dataset.look, 'off', error); assert.equal(p.mic.active, false, error); assert.equal(p.gave.at(-1), true, 'at once'); p.media.check(); assert.equal(p.mic.active, false);
+    Object.assign(p.cam, { open: false, phase: 'error', error }); p.media.check(); assert.equal(p.node('mic-toggle').dataset.look, 'on', error); assert.equal(p.mic.active, true, error);
     Object.assign(p.cam, { open: true, phase: 'active', error: null }); p.media.check(); assert.deepEqual(devices(p), OPEN);
   }
-  const p = page({ kept: BOTH(), native: { wifi: false, cloud: false }, visit: visitOf(new Map()) }); await settle(); p.press('mic-toggle'); assert.deepEqual([...devices(p), p.gave.at(-1)], [true, false, true]); p.press('camera-toggle'); assert.deepEqual(devices(p), SHUT);
+  const p = page({ kept: BOTH(), native: { wifi: false, cloud: false }, visit: visitOf(new Map()) }); await settle(); p.press('mic-toggle'); assert.deepEqual([...devices(p), p.gave.at(-1)], [true, false, true]); p.press('camera-toggle'); assert.deepEqual(devices(p), SHUT); p.press('mic-toggle'); assert.deepEqual(devices(p), [false, true], 'without the camera');
   const swift = readFileSync('ios/Yoga2/SpeechBridge.swift', 'utf8'); assert.match(swift, /case "off-now": microphoneOff\(\)/); assert.match(readFileSync('src/devices/platform/sound-session.js', 'utf8'), /now \? `\$\{cmd\}-now` : cmd/); assert.match(readFileSync('src/app.js', 'utf8'), /micOff:now=>soundSession\.microphoneOff\(now\),startsShut:\(\)=>leftOn\(window\)/);
 });
 test('issue 2774: what an AI takes of the camera is said on the screen, the joints too; the table is in REMOTE.md with every row', async () => {

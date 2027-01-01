@@ -4,12 +4,12 @@
 // Ported from WangChengYeh/Avatar demo/beach.js @ fdd5300 (lines 50–52, 109–149, 161–177); the
 // timeline is in beach/timeline.js. Not ported: the swimsuit shader, lighting and close-up passes.
 // During the show the venue sits at its own coordinates (the controller's offset is undone here).
-import { bonesOf } from '../show-kit/bones.js?v=0.21.13';
+import { bonesOf } from '../show-kit/bones.js?v=0.21.27';
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
-import { dressTwin, TWINS } from '../show-kit/twin.js?v=0.21.13';
-import { V3, Q, rad, clamp, smooth, mix, X, Y, Z, axis, simOf, RALLY, CUT, END, POSE, blend, player, seg, es, rootAt, jumpAt, POINTS, CALL, SECONDS, CUTS, cutAt } from './beach/timeline.js?v=0.21.13';
-import { keyPosesOf } from '../show-kit/key-poses.js?v=0.21.13';
+import { dressTwin, TWINS } from '../show-kit/twin.js?v=0.21.27';
+import { V3, Q, rad, clamp, smooth, mix, X, Y, Z, axis, simOf, RALLY, CUT, END, POSE, blend, player, seg, es, rootAt, jumpAt, POINTS, CALL, SECONDS, CUTS, cutAt } from './beach/timeline.js?v=0.21.27';
+import { keyPosesOf } from '../show-kit/key-poses.js?v=0.21.27';
 
 const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }, std = (o) => new THREE.MeshStandardMaterial({ roughness: .9, ...o });
 
@@ -71,11 +71,11 @@ function ballAt(t, o = V3()) {                                           // 比�
   const g = R.at(-1), a = t - g[0], d = g.p.clone().sub(R.at(-2).p).setY(0).normalize(), far = 1.3 * (1 - Math.exp(-a * 1.8)); o.copy(g.p).addScaledVector(d, far); let b = a, hh = .32, T = .5; while (b > T && T > .06) { b -= T; T *= .55; hh *= .3; } o.y = BR + (T > .06 ? hh * 4 * (b / T) * (1 - b / T) : 0); return o;
 }
 
-    // Camera (video time), the demo's 16:9 shots; upright screens widen the view so both players stay in.
+    // Camera (video time), the demo's 16:9 shots, those with the net before her moved to her own side of it (x < 0; issue 3068); upright screens widen the view so both players stay in.
 const at = (P, dx, y, dz, ly, fov, dy = 0) => ({ pos: [P.x + dx, y, P.z + dz], look: [P.x + dy, ly, P.z], fov }), bl = () => ball.position, wide = (s) => ({ pos: [1.2 + .25 * bl().x, 2.3, 7.6], look: [.38 * bl().x, 1.45 + .15 * Math.max(0, bl().y - 2), 0], fov: 44 });
-const SHOTS = [[0, (s) => ({ pos: [-7.5 + .75 * s, 3.4 - .25 * s, 10.5 - .5 * s], look: [-2 - .3 * s, 1.9 - .1 * s, -2], fov: 48 })], [4.0, (s) => at(A, 2.2 - .06 * s, 1.35, 1.5 - .05 * s, 1.13, 40)], [6.4, (s) => at(A, 1.0 - .03 * s, 1.5, .75, 1.46, 28)], [8.0, (s) => ({ pos: [-8.0, 1.9, 1.5], look: [0, 1.75, 0], fov: 44 })], [9.7, wide], [14.1, (s) => ({ pos: [-3.2 + .1 * s, 1.35, 4.1], look: [A.x * .6 - 1.1, 1.5, 0], fov: 44 })], [15.35, () => ({ pos: [1.5, 1.1, 3.0], look: [-.9, 1.85, 0], fov: 46 })], [16.15, wide], [17.0, (s) => at(A, .3, 1.3, 3.3 - .1 * s, 1.22, 40)],
+const SHOTS = [[0, (s) => ({ pos: [-7.5 + .75 * s, 3.4 - .25 * s, 10.5 - .5 * s], look: [-2 - .3 * s, 1.9 - .1 * s, -2], fov: 48 })], [4.0, (s) => at(A, 2.2 - .06 * s, 1.35, 1.5 - .05 * s, 1.13, 40)], [6.4, (s) => at(A, 1.0 - .03 * s, 1.5, .75, 1.46, 28)], [8.0, (s) => ({ pos: [-8.0, 1.9, 1.5], look: [0, 1.75, 0], fov: 44 })], [9.7, wide], [14.1, (s) => ({ pos: [-3.2 + .1 * s, 1.35, 4.1], look: [A.x * .6 - 1.1, 1.5, 0], fov: 44 })], [15.35, () => ({ pos: [-1.7, .8, 2.9], look: [-.8, 1.85, 0], fov: 46 })], [16.15, () => ({ pos: [-2.6, 1.9, 6.4], look: [-.3, 1.5, 0], fov: 44 })], [17.0, (s) => at(A, .3, 1.3, 3.3 - .1 * s, 1.22, 40)],
   [20.2, (s) => ({ pos: [8.0, 1.9, 1.6], look: [0, 1.75, 0], fov: 44 })], [23.0, wide], [24.6, (s) => ({ pos: [-4.0 + .3 * s, 1.1, 3.9], look: [A.x * .7 - .6, 1.5, 0], fov: 44 })], [25.9, () => ({ pos: [1.7, .95, 2.8], look: [-.9, 1.85, 0], fov: 46 })], [26.55, (s) => ({ pos: [2.2, .8, 4.2], look: [3.9, .85 + .5 * s, .4], fov: 44 })], [27.7, wide], [31.2, (s) => ({ pos: [-3.6 + .5 * s, 1.2, 3.7], look: [-1.4, 1.6, 0], fov: 44 })], [32.6, (s) => ({ pos: [2.6, 1.5, 4.2], look: [.4, 1.5, -.2], fov: 46 })], [34.3, (s) => at(A, .4, 1.3, 2.7 - .08 * s, 1.3, 36)],
-  [36.4, (s) => at(A, 1.6, 1.3, 1.9 - .1 * s, 1.2, 42)], [37.6, () => ({ pos: [-8.0, 1.9, 1.5], look: [0, 1.75, 0], fov: 44 })], [39.3, wide], [42.65, (s) => ({ pos: [-2.4, .75, 4.1], look: [-4.2, .9 + .3 * s, .5], fov: 46 })], [44.0, (s) => ({ pos: [-3.5 + .5 * s, 1.1, 3.8], look: [-1.8, 1.6, 0], fov: 46 })], [45.35, (s) => { const a = -1.0 + .30 * s; return { pos: [-1.0 + 2.9 * Math.sin(a), .9 + .12 * s, 2.9 * Math.cos(a)], look: [-.95, 1.72, 0], fov: 46 }; }], [48.35, (s) => ({ pos: [7.4, .5, 2.6], look: [2.5, 1.0, .3], fov: 50 })], [49.4, (s) => at(A, .4, 1.25, 3.2 - .12 * s, 1.25, 40)],
+  [36.4, (s) => at(A, 1.6, 1.3, 1.9 - .1 * s, 1.2, 42)], [37.6, () => ({ pos: [-8.0, 1.9, 1.5], look: [0, 1.75, 0], fov: 44 })], [39.3, wide], [42.65, (s) => ({ pos: [-2.4, .75, 4.1], look: [-4.2, .9 + .3 * s, .5], fov: 46 })], [44.0, (s) => ({ pos: [-3.5 + .5 * s, 1.1, 3.8], look: [-1.8, 1.6, 0], fov: 46 })], [45.35, (s) => { const a = -1.0 + .30 * s; return { pos: [-1.0 + 2.9 * Math.sin(a), .9 + .12 * s, 2.9 * Math.cos(a)], look: [-.95, 1.72, 0], fov: 46 }; }], [48.35, () => ({ pos: [-4.3, 1.1, 2.7], look: [-.3, 1.1, .2], fov: 50 })], [49.4, (s) => at(A, .4, 1.25, 3.2 - .12 * s, 1.25, 40)],
   // The sunset, one shot: it stands till 56.4 and then draws back (another shot there lasted .4 s of the show, and the picture hopped).
   [END + 2.1, (s0, s = Math.max(0, s0 + END + 2.1 - 56.4)) => ({ pos: [-2.2, 1.5 + .12 * s, 9.0 + .5 * s], look: [-2.2, 1.35 + .1 * s, 5.2], fov: 42 })]];
     const camAt = (t) => { let i = 0; while (i < SHOTS.length - 1 && t >= SHOTS[i + 1][0]) i++; return SHOTS[i][1](t - SHOTS[i][0]); };

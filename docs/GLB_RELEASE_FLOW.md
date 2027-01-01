@@ -36,7 +36,7 @@ node --test tests/skin-ease.test.js tests/rig-legs.test.js tests/body-simulator.
 
 **大肥魚、阿中、阿橘等其他內建教練**依 [GLB_CHANGE 第 5 節](GLB_CHANGE.md) 與 issue 逐項驗證。用 `npm run coach -- "$model"` 檢查實際修改的模型，查看六張確認照，記錄專屬檢查結果並跑 `npm run check`。例如大肥魚的對嘴與裙襬可依[重建及驗證步驟](../tools/coach-glb/da-fei-yu-voice/README.md) 重現。
 
-**Luna** 依 [GLB_TESTS](GLB_TESTS.md) 跑全部 14 項。以下命令限只修改第 0 張身體貼圖的情況，其他改動依該文件選用參數。
+**Luna** 依 [GLB_TESTS](GLB_TESTS.md) 跑全部 15 項（需 Lean 4，設定 LEAN 為執行檔路徑或在 PATH 提供 lean）。以下命令限只修改第 0 張身體貼圖的情況，其他改動依該文件選用參數。
 
 ```sh
 node scripts/luna-check.mjs --again /path/to/rebuilt.glb --may 'picture 0'

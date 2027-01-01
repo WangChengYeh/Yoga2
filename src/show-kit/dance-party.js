@@ -1,14 +1,14 @@
 // 10-minute nonstop live DJ dance party (show.live + real danceAt() + vocal MP3 tracks or streaming 24 s cheer.js tracks).
 // Memory-flat by design: vocal tracks stream one decoded song at a time via devices/sound-out/music.js (which caps
 // decoded buffers to 2), and synthetic tracks reuse choreo.js's cached 24 s scores (< 200 KB) + cheer.js's rolling lookahead.
-import { danceAt, moveAt } from '../coach/roam/dance/choreo.js?v=0.21.13';
-import { createSingingMouth } from '../coach/watch/sing-mouth.js?v=0.21.13';
-import { TEMPOS } from '../devices/sound-out/dance-time.js?v=0.21.13';
-import { POSES } from './poses.js?v=0.21.13';
-import { disposeTree } from './dispose.js?v=0.21.13';
-import { mvCamera } from './mv-camera.js?v=0.21.13';
-import { reducedMotion } from '../devices/display/motion.js?v=0.21.13';
-import { english } from '../devices/language/index.js?v=0.21.13';
+import { danceAt, moveAt } from '../coach/roam/dance/choreo.js?v=0.21.27';
+import { createSingingMouth } from '../coach/watch/sing-mouth.js?v=0.21.27';
+import { TEMPOS } from '../devices/sound-out/dance-time.js?v=0.21.27';
+import { POSES } from './poses.js?v=0.21.27';
+import { disposeTree } from './dispose.js?v=0.21.27';
+import { mvCamera } from './mv-camera.js?v=0.21.27';
+import { reducedMotion } from '../devices/display/motion.js?v=0.21.27';
+import { english } from '../devices/language/index.js?v=0.21.27';
 
 export const TRACK_SECONDS = 24;
 const STYLE_LABELS = Object.freeze({
@@ -324,7 +324,7 @@ export function danceParty({ id, venue, name, minutes = 10, sets = DEFAULT_SETS,
             if (i === at) { removing = true; note = '按一下要拿掉的舞曲；只從你的清單拿掉。'; changed(); return true; }
             at++;
           }
-          if (i === at) { listening = 'prompt'; note = '請直接說或打想做的主題，例如：「生日快樂電音舞曲」'; changed(); return true; }
+          if (i === at) { listening = 'prompt'; note = '請按麥克風說，或打想做的主題，例如：「生日快樂電音舞曲」'; changed(); return true; }
           if (i === at + 1) { styleIdx = (styleIdx + 1) % CUSTOM_STYLES.length; note = `已選舞風：${STYLE_LABELS[CUSTOM_STYLES[styleIdx]]}`; changed(); return true; }
           if (i === at + 2) {
             if (!draftPrompt || custom.view.state === 'sent') return false;
@@ -333,7 +333,7 @@ export function danceParty({ id, venue, name, minutes = 10, sets = DEFAULT_SETS,
             void custom.order({ prompt, style }).then(res => { note = res.ok ? '' : (res.why || '點歌失敗。'); changed(); });
             return true;
           }
-          if (i === at + 3) { listening = 'friend'; note = '請說或打朋友給你的字串（16 個英文字母和數字，或一個名字）'; changed(); return true; }
+          if (i === at + 3) { listening = 'friend'; note = '請按麥克風說，或打朋友給你的字串（16 個英文字母和數字，或一個名字）'; changed(); return true; }
           if (i === at + 4) { menu = 'party'; listening = false; removing = false; note = ''; changed(); return true; }
           return false;
         }
@@ -401,9 +401,10 @@ export function danceParty({ id, venue, name, minutes = 10, sets = DEFAULT_SETS,
       };
       const resolveUrl = file => (assetUrl ? assetUrl(file) : `./shows/${id}/${file}`);
       const syncAudio = (song, style, trackT, game) => {
-        if (heldAt != null || game.ended || game.paused) return;
+        if (heldAt != null || game.ended) return;
         const key = song ? `song:${song.id}:${game.track}` : `synth:${style}:${game.track}`;
         if (playingKey === key && (song ? Boolean(activeAudio) : cheer?.playing === style)) return;
+        if (game.paused) { if (playingKey !== key) { cheer?.stop?.(); stopAudio(); playingKey = ''; } return; } // another song chosen while all stands: the one before is over, the new one begins when it goes on
         playingKey = key;
         if (song && sound?.play) {
           cheer?.stop?.();
@@ -424,7 +425,7 @@ export function danceParty({ id, venue, name, minutes = 10, sets = DEFAULT_SETS,
 
       return {
         live: true,
-        pause() { current?.setPaused(true); cheer?.suspend?.(); activeAudio?.pause?.(); },
+        pause() { current?.setPaused(true); cheer?.suspend?.(); activeAudio?.pause?.(); singMouth.reset(); }, // her lips shut, and are her voice's (coach/watch/mouth.js) till the song goes on
         resume() { current?.setPaused(false); cheer?.resume?.(); activeAudio?.play?.(); },
         hold(s) { heldAt = s; swap = null; lastPose = null; if (s != null) { cheer?.stop?.(); stopAudio(); } else playingKey = ''; },
         frame(second, aspect) {
@@ -474,9 +475,9 @@ export function danceParty({ id, venue, name, minutes = 10, sets = DEFAULT_SETS,
           things.update?.(second, { style: activeStyle, track: game.track, trackT, styleIndex: game.styleIndex, move: mv.name, songBeat, mv: true });
           const lyricEntry = song?.lyrics?.find(([a, b]) => trackT >= a && trackT < b) || null;
           const lyric = lyricEntry?.[2] || '';
-          const singing = Boolean(lyricEntry && !game.paused && !game.ended);
+          const singing = Boolean(lyricEntry && !game.ended);
           const smileBeat = .34 + .12 * Math.pow(Math.max(0, Math.cos(Math.PI * (songBeat % 1))), 2);
-          singMouth.update({ t: trackT, speaking: singing, text: lyric, lineStart: lyricEntry?.[0] || 0, lineEnd: lyricEntry?.[1] || 0, smile: game.paused ? 0 : smileBeat });
+          if (!game.paused) singMouth.update({ t: trackT, speaking: singing, text: lyric, lineStart: lyricEntry?.[0] || 0, lineEnd: lyricEntry?.[1] || 0, smile: smileBeat });
           const label = song ? song.title : (STYLE_LABELS[style] || style);
           // One camera for Party, MV mode, and rendered YouTube MVs (issue #3040): mvCamera driven by the song's or synthetic dance's own beats and sections.
           const camSong = song || synthSongOf(style);
@@ -490,14 +491,15 @@ export function danceParty({ id, venue, name, minutes = 10, sets = DEFAULT_SETS,
             where: bone => inShow(rig.where(bone, mvWhere)),
           });
           if (shotNow !== at + shot.shot) { shotNow = at + shot.shot; game.forward(); }
+          const view = { ...shot.camera, shot: shotNow, song: at }; // what the person turned lasts as long as the shot, how near they went as long as the song (coach/show/player.js)
           const venueState = { t: trackT, mv: true, has: () => false, meter: () => 0, mood: 'joy', part: song ? trackT / song.duration : (game.elapsed % TRACK_SECONDS) / TRACK_SECONDS };
           if (game.mv) { // the words alone; the song's name is the panel's (level-panel.js), as it begins
             if (sceneNow !== `${game.track}${game.scene}`) { sceneNow = `${game.track}${game.scene}`; game.redraw(); }
-            return { camera: shot.camera, caption: lyric || (game.scene === 'on' ? `♪ ${label}` : ''), banner: '', venue: venueState };
+            return { camera: view, caption: lyric || (game.scene === 'on' ? `♪ ${label}` : ''), banner: '', venue: venueState };
           }
           const bpm = Math.round(song?.bpm || TEMPOS[style]?.bpm || 120);
           return {
-            camera: shot.camera,
+            camera: view,
             caption: lyric ? `${label} · ${lyric}` : `${label} · ${bpm} BPM · ${clockText(game.elapsed)} / ${clockText(totalSeconds)}`,
             banner: second < 2.8 ? name : '',
             venue: venueState,

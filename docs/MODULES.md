@@ -119,12 +119,12 @@ App 用中文寫。選 English 時，字在**離開 App 的地方**才換成英�
 
 **聲音的三條規則**（人 2026-12-15：「麥克風一直開、看到人開口、才看麥克風輸入、麥克風輸入會停止聲音輸出（避免兩邊同時）」），寫在 `devices/mic/rules.js`，是麥克風和聲音輸出之間唯一的約定：
 
-1. **麥克風一直開。** 表演、音樂、教練自己說話都不會把它關掉。
-   手機本身的例外（issue 609）：iPhone 的麥克風開著時，網頁的音樂出不來。所以在 iPhone 上，表演放音樂的時候程式「不需要」麥克風，直到相機看到人開口（`micNeeded()`）；所以這時嘴巴照樣要讀（`mouthWanted()`：正在聽，或人要聽、只是被表演擋著）；人的意願和圖示不變，嘴巴一動麥克風就開，接著照規則 3 停下音樂。
-2. **看到人開口才看麥克風輸入。** 嘴巴沒動（或鏡頭裡沒有臉、相機關著）時，聽到什麼都不看。
+1. **上瑜伽課時麥克風一直開；其他地方看得到嘴巴就直接說，看不到就點一下開、再點一下關**（人 2027-01-01：「是瑜伽課不能手觸控，不是就用這套」「開攝影機&看得到嘴巴 -> 攝影機偵測，沒開攝影機| 看不到嘴巴 -> 按麥克風按鈕」）。`micNeeded()` 決定要不要開；按鈕的規則在 `tap.js`，畫面在 `devices/bars/talk-button.js`；表在 [VOICE.md](VOICE.md)。嘴巴要讀的時候是 `mouthWanted()`。
+   手機本身的例外（issue 609）：iPhone 的麥克風開著時，網頁的音樂出不來，所以表演放音樂時嘴巴動了才開，接著照規則 3 停下音樂。
+2. **看得到嘴巴，嘴巴決定；上課時看不到，只靠麥克風**（人 2027-01-01：「有兩種：看不到嘴巴，就只靠mic, echo cancel, 看到嘴巴的才是根據嘴巴決定要不要用聲音」）。看得到臉時，嘴巴沒動，聽到什麼都不看。相機關著、臉不在畫面裡、背對、趴著或臉部模型沒載入時，認出字就算；3 秒看不到臉才換成只靠麥克風，臉回來 1.5 秒再換回來（`coach/watch/mouth-activity.js` 的 `seen()`）。
 3. **輸入會停止輸出。** 從第一個字到教練回答完，所有會出聲、會動的東西都停在原處（暫停模組，原因 `hearing`）：教練正在說的話、表演和配樂、加油音樂、瑜伽課。只有教練的回答放行（語音這個部分不受 `hearing` 影響）。回答完全部從原處繼續。
 
-第 2 條之後還留兩個保險，防的是嘴巴被誤判為在動：沒有字的聲音（嗯、啊）不算輸入；教練自己剛說的那句被聽回來（`echo.js`）不算輸入。
+不算人在說話的：沒有字的聲音（嗯、啊）；教練自己剛說的那句被聽回來（`echo.js`）；正在放的歌詞。只靠麥克風時比得更嚴：有一半的字和教練或歌詞一樣就不算，聽不清楚的也不請人再說一次；「暫停」這類短指令照樣算。
 
 | 介面 | 用途 |
 |---|---|
@@ -169,7 +169,7 @@ App 用中文寫。選 English 時，字在**離開 App 的地方**才換成英�
 
 畫面上的手指只有一個入口：`createStageGestures()`（人 2026-12-15：「往上下移，移動多少以上才是移，往左移也是，如果移動太少，就是點擊」）。手指左右、上下都沒超過 `MOVE`（20 像素）就是點擊，後面的鏡頭和手勢完全看不到移動；超過了才從那一刻交給它們。每個手勢都記進回報包（`touch`：點、拖、縮放，移多少、多久、幾根手指）。單一主人：`createStageOwner(who)`。畫面上的手指現在歸誰，和場景鏡頭跟隨的來源是同一個答案（`lesson`、`map`、`show`、`kitten`）；手指只改「人的調整量」，再由現在的來源畫出來，所以一次拖動不會同時動到兩樣東西。個別按鈕的 `click` 屬於顯示它的模組。
 
-另外：`taps.js`（什麼算一下點、什麼算雙擊：一根手指、在 `TAP.px` 和 `TAP.ms` 之內放開；所有數點擊的地方都問這裡，issue 663）；`second-tap.js`（連點兩下的第二下只算在第一下點的時候就在那裡的東西上：按了「跳過」，手指下換成課的「暫停」，或同一顆按鈕換了字，0.4 秒內同一個地方的第二下不算；整頁一條規則，哪一顆按鈕都不用自己擋）。
+另外：`press.js`（中間下方的麥克風：長按也當作點一下）；`taps.js`（什麼算一下點、什麼算雙擊：一根手指、在 `TAP.px` 和 `TAP.ms` 之內放開；所有數點擊的地方都問這裡，issue 663）；`second-tap.js`（連點兩下的第二下只算在第一下點的時候就在那裡的東西上：按了「跳過」，手指下換成課的「暫停」，或同一顆按鈕換了字，0.4 秒內同一個地方的第二下不算；整頁一條規則，哪一顆按鈕都不用自己擋）。
 
 ### 場景鏡頭 `devices/stage-camera`
 
@@ -356,6 +356,7 @@ App 用中文寫。選 English 時，字在**離開 App 的地方**才換成英�
 | `flow/my-buildings.js` | 我的街區：送出蓋樓請求（只有這台裝置知道的 64 位元 ID）、問主機蓋好了沒、取回 zip 存在裝置上（`devices/code/bundle.js`）、啟動時把存著的樓加進小鎮（`flow/town-registry.js`）；`take(id)` 用別人給的 ID 先問主機有這一棟，再跟自己的一樣收下；`browse(字串)` 列出那個字串蓋好的房子，沒給字串就是公開清單；`players()` 列出公開的字串；`look(id)` 拿小圖；啟動時替自己以前蓋的房子向主機認領一次（`claim`）；`remove(id)` 從這台裝置移走（Drive 上還在，用 ID 能加回來）；已收下的有新版本就重新取回，蓋好時在空檔重新開始；主機沒有它的紀錄時，已收下的照樣留在小鎮。 |
 | `flow/town-registry.js` | 小鎮的名單：關卡、章節、場地、表演、外觀。內建的（產生的 `src/levels/index.js` 等）加上玩家自己的（`addOwn`，id 一律 `own-<8 位十六進位>`，放在「我的街區」：小鎮北邊同一張地圖上的街區，最多 16 棟，issue 1070）。要問有哪些樓的都來這裡問。 |
 | `flow/pause.js` | 暫停：誰按住、哪些事要停（issue 578）。 |
+| `flow/her-line.js` | AI 用 `say` 要教練說的話：先停住正在進行的事（在 `pause.js` 按住 `her-line`，只有她的聲音不停），說完一會兒再放開。什麼時候停、等多久、聲音沒出來怎麼辦，只在這裡；哪一句是這種話，由 `coach/talk/lines.js` 的 `stands` 記著（`tests/her-line.test.js`）。 |
 | `flow/pause-parts.js` | 暫停時停哪些事：她的課、表演和音樂、她的聲音（人說話時聲音不停）、歡呼音樂（`tests/app-wiring.test.js` 真的跑）。 |
 | `flow/course-dispatch.js` | 瑜伽課唯一的改變入口：動作經過 reducePlayback，記下是誰做的（最後 30 個，完整測試印出來）、寫進活動紀錄、同步下方列和她的聲音。 |
 | `flow/app-records.js` | app.js 的兩件記帳：每個動作寫進執行紀錄和活動紀錄（相機、AI 的步驟也標在記憶體紀錄），AI 模型在顯示卡帳上的佔用（issue 1189）。 |
@@ -370,7 +371,7 @@ App 用中文寫。選 English 時，字在**離開 App 的地方**才換成英�
 | `flow/way-out.js` | 離開關卡回到地圖：變暗、收場地、教練站回那棟樓門口。還沒走完時（`out`），Tour、Full Class、要去的下一關都等她出來；這時的「回地圖」（按的、說的都走 `play-levels.js` 的 `toMap()`）把要去的下一關取消。 |
 | `flow/early.js` | 網頁第一個跑的程式：App 還在下載時就先要教練的模型。 |
 | `flow/menu.js` | ⋯ 選單：打開時按住暫停；Tour 按鈕（從第 1 關瑜伽館開始，有課的關各走一次）、Full Class 按鈕（瑜伽館每堂課一堂接一堂，issue 1389）、MV 按鈕（夜總會的歌一首接一首）。 |
-| `flow/remote.js`、`remote-commands.js`、`remote-http.js`、`remote-diary.js`、`remote-things.js`、`remote-speech.js`（她正要說什麼、等事情發生）、`remote-guide.js`（給第一次連上的 AI 的玩法）；`devices/platform/ai-consent.js`、`ask-person.js`（AI 請本人按的確認）、`remote-switch.js`、`cloud-switch.js`、`tab-visit.js`（只到這個分頁關掉為止的開關）、`ai-button.js`（AI 圖示） | 讓 AI 操作（issue 2271、2297，[REMOTE.md](REMOTE.md)）：打開前的說明和同意、給 AI 的紀錄和分頁、AI 借用的聲音和本機 AI 用完還原，相機和麥克風一來就關、本人同意才開；接起來、唯一的一份指令、REST 和 MCP 的回答；選單裡的開關和 key。收發在 App 的原生端：iPhone 和 Mac 共用 `ios/Yoga2/RemoteServer.swift`、`RemoteGuard.swift`、`PhoneCertificate.swift`，Mac 自己的位址和 key 在 `mac/Yoga2/RemotePlace.swift`、`RemoteKeys.swift`；Android 是 `RemoteBridge.java`、`RemoteServer.java`；Windows 是 `windows/Yoga2/RemoteBridge.cs`、`RemoteServer.cs`、`RemoteStore.cs`、`RemotePlace.cs`、`RemoteCertificate.cs`。電腦上的字：`devices/platform/index.js` 的 `ofDevice`，和 `index.html` 的 `of-phone`、`of-computer`。 |
+| `flow/remote.js`、`remote-commands.js`、`remote-http.js`、`remote-diary.js`、`remote-things.js`、`remote-speech.js`（她正要說什麼）、`remote-talk.js`（`wait_event`：使用者對著 App 跟 AI 說話）、`remote-log.js`（發生了什麼，一件一行）、`remote-guide.js`（給第一次連上的 AI 的玩法）；`devices/platform/ai-consent.js`、`ask-person.js`（AI 請本人按的確認）、`remote-switch.js`、`cloud-switch.js`、`tab-visit.js`（只到這個分頁關掉為止的開關）、`ai-button.js`（AI 圖示） | 讓 AI 操作（issue 2271、2297，[REMOTE.md](REMOTE.md)）：打開前的說明和同意、給 AI 的紀錄和分頁、AI 借用的聲音和本機 AI 用完還原，相機和麥克風一來就關、本人同意才開；接起來、唯一的一份指令、REST 和 MCP 的回答；選單裡的開關和 key。收發在 App 的原生端：iPhone 和 Mac 共用 `ios/Yoga2/RemoteServer.swift`、`RemoteGuard.swift`、`PhoneCertificate.swift`，Mac 自己的位址和 key 在 `mac/Yoga2/RemotePlace.swift`、`RemoteKeys.swift`；Android 是 `RemoteBridge.java`、`RemoteServer.java`；Windows 是 `windows/Yoga2/RemoteBridge.cs`、`RemoteServer.cs`、`RemoteStore.cs`、`RemotePlace.cs`、`RemoteCertificate.cs`。電腦上的字：`devices/platform/index.js` 的 `ofDevice`，和 `index.html` 的 `of-phone`、`of-computer`。 |
 | `flow/remote-body.js`；`coach/lesson/adjust.js`、`coach/lesson/pose-places.js`（手、腳、腰、頭的常用位置）、`coach/watch/skeleton-now.js`、`courses/pack-write.js` | AI 動教練的關節（[REMOTE.md](REMOTE.md)「專家用說的改姿勢」）：一步一步疊在姿勢上的寫法、讀整副骨架、把課程和姿勢寫回課程包。 |
 | `flow/remote-coach.js` | AI 下載、換上、退回教練的 GLB（[REMOTE.md](REMOTE.md)）。 |
 | `flow/remote-events.js` | 畫面和課程變了，照 MCP 的 Events 標準讓 AI 問得到（[REMOTE.md](REMOTE.md)）。 |

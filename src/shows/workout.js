@@ -6,9 +6,9 @@
 // Poses turn each bone about the room's axes in a T-pose, as the other shows (show-rig.js).
 const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1];
 // The bar and the box are the gym's own (show-kit/gym-spots.js): never a copy of their numbers here (issue 906).
-import { fingers, holder } from '../show-kit/hands.js?v=0.21.13';
-import { BAR, BOX } from '../show-kit/gym-spots.js?v=0.21.13';
-import { keyPosesOf } from '../show-kit/key-poses.js?v=0.21.13';
+import { fingers, holder } from '../show-kit/hands.js?v=0.21.27';
+import { BAR, BOX } from '../show-kit/gym-spots.js?v=0.21.27';
+import { keyPosesOf } from '../show-kit/key-poses.js?v=0.21.27';
 export { BAR, BOX };
 const FRONT = [Math.sin(BOX.turn), Math.cos(BOX.turn)], FROM = [BOX.x + FRONT[0] * 1.05, BOX.z + FRONT[1] * 1.05];
 const BOX_YAW = Math.atan2(-FRONT[0], -FRONT[1]) * 180 / Math.PI, OUT = BOX_YAW + 180, BACK = BOX_YAW + 360; // facing the box, away from it, and the box again
@@ -117,7 +117,8 @@ export default {
     const ball = new THREE.Mesh(new THREE.SphereGeometry(BALL, 28, 20), new THREE.MeshStandardMaterial({ color: 0xc8352e, roughness: .8 }));
     const seam = new THREE.Mesh(new THREE.TorusGeometry(.161, .006, 8, 40), new THREE.MeshStandardMaterial({ color: 0x222222 })); ball.add(seam);
     ball.name = 'Yoga2HeldBall';
-    for (const o of [bell, ball]) { o.traverse(m => { m.castShadow = true; }); o.visible = false; world?.add(o); }
+    for (const o of [bell, ball]) { o.traverse(m => { m.castShadow = true; }); o.visible = false; }
+    const things = new THREE.Group(); things.name = 'Yoga2ShowThings' /* as every show's (show-kit/perform.js): what she holds is not in her way */; things.add(bell, ball); world?.add(things);
     // The height for one key's pose standing on its floor (take-offs and landings of the jumps).
     const at = K => rig.stand(PQ, K.pose, K.pose, 0, K.x, K.z, K.yaw) + (K.on === 'bar' ? 0 : K.on);
     const FLIGHTS = [];
@@ -209,7 +210,7 @@ export default {
           caption: part.caption, banner: t < 2.5 ? '健身房 · 器材挑戰' : '', venue: { t },
         };
       },
-      dispose() { for (const o of [bell, ball]) { world?.remove(o); o.traverse(m => { m.geometry?.dispose(); m.material?.dispose(); }); } },
+      dispose() { world?.remove(things); for (const o of [bell, ball]) { o.traverse(m => { m.geometry?.dispose(); m.material?.dispose(); }); } },
     };
   },
 };

@@ -14,9 +14,9 @@
 //   props  ({ THREE, group, hand, where }) => ({ update(second) {} })   things added to group, freed by themselves.
 //          grip (the app's own shows): palm('left') → { at, facing }, where a small thing lies in her hand; both(at, r, k, cup): her two palms go
 //          to the sides of a round thing there (hands.js).
-import { POSES } from './poses.js?v=0.21.13';
-import { performer, AIR } from './perform.js?v=0.21.13';
-import { keyPosesOf } from './key-poses.js?v=0.21.13';
+import { POSES } from './poses.js?v=0.21.27';
+import { performer, AIR } from './perform.js?v=0.21.27';
+import { keyPosesOf } from './key-poses.js?v=0.21.27';
 
 export const SECONDS = 30;
 export { AIR };

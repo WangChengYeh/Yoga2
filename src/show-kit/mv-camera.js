@@ -51,7 +51,7 @@ const mix = ([a, b], k) => a + (b - a) * k, fast = k => 1 - (1 - k) ** 4;
  * Where the camera is at t seconds of the song. aspect: the picture's width over its height; where(name): where that part of her is ({ x, y, z }, the
  * show's own metres); round(which): radians the person has turned that shot by; still: the phone asks for less motion: each shot stands where its middle is, and
  * nothing goes with the beat; facing: as shotsOf's; room: { side, front }: how far from the hall's middle nothing stands (m; the show says it): the camera stays inside,
- * nearer with a wider lens, so she is as large. → { camera: { pos, look, fov, reach }, shot: which one of the song's, name }.
+ * nearer with a wider lens, so she is as large. → { camera: { pos, look, fov, reach, round: how far round her the finger may take it, the shot's own turn counted in (stageCamera.laid) }, shot: which one of the song's, name }.
  */
 export function mvCamera(song, t, { aspect = 1, where = () => ({ x: 0, y: 1, z: 0 }), round = () => 0, still = false, facing, room = null } = {}) {
   const shots = shotsOf(song, facing), n = Math.max(0, shots.findIndex(s => t < s.to)), at = t >= (shots.at(-1)?.to ?? 0) ? shots.length - 1 : n, { name, from, to } = shots[at], S = SHOTS[name];
@@ -61,5 +61,5 @@ export function mvCamera(song, t, { aspect = 1, where = () => ({ x: 0, y: 1, z: 
   const sin = Math.sin(turn), cos = Math.cos(turn), far = room ? Math.min(wanted, (room.side - Math.sign(sin) * x) / Math.max(1e-6, Math.abs(sin)), (room.front - Math.sign(cos) * z) / Math.max(1e-6, Math.abs(cos))) : wanted;
   const see = S.see * (aspect < 1 ? 1 : SEE_WIDE), fov = far < wanted ? Math.atan(Math.tan(see * Math.PI / 360) * wanted / far) * 360 / Math.PI : see;
   const look = S.at === 'Head' ? her.y * S.near + mix(S.look, k) * (1 - S.near) : mix(S.look, k), high = mix(S.high, k);
-  return { camera: { pos: [x + sin * far, high, z + cos * far], look: [x, look, z], fov, reach: REACH }, shot: at, name };
+  return { camera: { pos: [x + sin * far, high, z + cos * far], look: [x, look, z], fov, reach: REACH, round: ROUND_HER }, shot: at, name };
 }

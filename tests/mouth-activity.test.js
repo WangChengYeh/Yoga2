@@ -39,3 +39,10 @@ test('issue 1842: the camera kept from reading (the AI thinks) says it cannot te
   for (let t = 0; t <= 3000; t += 300) m.add(.05, t); assert.equal(m.unseen(3200), false); assert.equal(m.unseen(4600), true);
   m.add(.05, 15000); assert.equal(m.unseen(15100), true, 'one reading says nothing'); m.add(.05, 15300); assert.equal(m.unseen(15400), false);
 });
+
+test('issue 2477: sound rule 2: a mouth to go by: a face there for 1.5 s; gone for 3 s there is none, and a blink of the detector is not gone', () => {
+  let t = 0; const m = createMouthActivity({ now: () => t }), see = (v, ms, every = 300) => { for (const end = t + ms; t < end;) { t += every; m.add(v, t); } };
+  assert.equal(m.seen(), false, 'no camera yet, or no face model'); see(.1, 1200); assert.equal(m.seen(), false); see(.1, 600); assert.equal(m.seen(), true);
+  see(null, 900); assert.equal(m.seen(), true, 'a blink'); see(.1, 300); assert.equal(m.seen(), true); see(null, 3300); assert.equal(m.seen(), false, 'turned away, lying down'); see(.1, 1800); assert.equal(m.seen(), true);
+  t += 3100; assert.equal(m.seen(), false, 'no reading at all'); m.reset(); assert.equal(m.seen(), false); see(.1, 8000, 2000); assert.equal(m.seen(), true, 'read every 2 s, in a show'); see(null, 4000, 2000); assert.equal(m.seen(), true); see(null, 4000, 2000); assert.equal(m.seen(), false);
+});

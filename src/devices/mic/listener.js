@@ -31,16 +31,21 @@ export function isNoise(text) {
   return false;
 }
 
-import { FINAL_LAG } from './echo.js?v=0.21.13';
-import { english, isChinese } from '../language/index.js?v=0.21.13';
-import { mayHear } from './rules.js?v=0.21.13';
-import { whereToAllow, whereToAllowSpeech } from '../platform/permission-help.js?v=0.21.13';
-import { appOf, onComputer } from '../platform/index.js?v=0.21.13';
+import { FINAL_LAG, isSung } from './echo.js?v=0.21.27';
+import { english, isChinese } from '../language/index.js?v=0.21.27';
+import { mayHear } from './rules.js?v=0.21.27';
+import { whereToAllow, whereToAllowSpeech } from '../platform/permission-help.js?v=0.21.27';
+import { appOf, onComputer } from '../platform/index.js?v=0.21.27';
 
 /** The recogniser is asked again this long after it ended. One that ends within QUICK of its start with nothing heard, several times in a row
  *  (a phone whose browser ends it at once: 71 starts in 10 s, for ever, issue 1972), is asked less and less often, up to SLOWEST. listen()
  *  itself keeps to it (notBefore): each sentence of hers asks for it too, and in a lesson that had it back at every 150 ms. */
 export const AGAIN = 150, QUICK = 1000, SLOWEST = 3000, againAfter = quick => Math.min(SLOWEST, AGAIN * 2 ** Math.max(0, quick - 2));
+
+/** Everywhere but in a lesson: this long with no new word, and the sentence is over. */
+export const SETTLE_MS = 1500;
+/** The button was turned off in the middle of one: this long after that. */
+export const HURRY_MS = 700;
 
 export class Listener {
   /** ports: what it needs from the conversation (voice-session.js), by name, nothing else (issue 657). */
@@ -51,7 +56,11 @@ export class Listener {
     this.inputCounts = { starts: 0, audioStarts: 0, soundStarts: 0, speechStarts: 0, resultEvents: 0, acceptedFinals: 0, echoResults: 0, manualInputs: 0, noMatches: 0, errors: 0, reconnects: 0 };
   }
   /** Rule 2 (rules.js), asked at the first sound and at every result. */
-  mayHear(text=''){return mayHear({mouthMoving:this.p.mouthOpen(),thinking:this.p.thinking,unseen:this.p.mouthUnseen(),stops:Boolean(text)&&this.p.stops(text)});}
+  /** No mouth is to be seen: the microphone alone decides (rules.js, rule 2 B). */
+  get alone(){return !this.pressed&&!this.p.mouthOpen()&&this.p.mouthSeen?.()===false;}
+  /** The person has the button on (rules.js, 1b). */
+  get pressed(){return Boolean(this.settles||this.p.pressed?.());}
+  mayHear(text=''){return this.pressed||mayHear({mouthMoving:this.p.mouthOpen(),seen:!this.alone,thinking:this.p.thinking,unseen:this.p.mouthUnseen(),stops:Boolean(text)&&this.p.stops(text)});}
   inputEvent(type,{native=false,code,final}={}){
     const derived=['echo-result','accepted-final'].includes(type),at=new Date().toISOString(),entry={at,type,origin:derived?'recognition-result':native?'browser-event':'controller',outputKind:this.p.speechKind||null,whileSpeaking:this.p.speaking};
     if(code)entry.code=code;if(typeof final==='boolean')entry.final=final;
@@ -85,6 +94,8 @@ export class Listener {
     this.wanted=false;this.detachRecognition();this.p.cancelInput();this.inputEvent('disabled');
     if(announce)this.p.emit('off','聆聽已關閉；教練仍可發聲。');
   }
+  /** Shut, while what was said is still being answered: the conversation goes on. */
+  rest(){if(!this.wanted)return;this.wanted=false;this.detachRecognition();this.inputEvent('disabled');if(this.p.thinking)this.p.emit('thinking','教練正在想，請等一下。');else if(!this.p.speechKind)this.p.emit('off','聆聽已關閉；教練仍可發聲。');}
   failListening(code,message,native=false){
     this.lastRecognitionError={code,at:new Date().toISOString()};
     this.disableListening(false);this.inputEvent('error',{native,code});try{this.p.onFailure('voice',code,{stage:'recognition',context:{native,microphone:this.microphoneDiagnostics}});}catch{/* diagnostics only */}this.p.onState({phase:'error',message,active:false,inputCode:code});
@@ -113,11 +124,16 @@ export class Listener {
     this.recognition=recognition;this.inputObserved={audioActive:null,soundActive:null,speechActive:null};this.inputCapabilities=Object.fromEntries(['onaudiostart','onaudioend','onsoundstart','onsoundend','onspeechstart','onspeechend','onnomatch','onresult'].map(key=>[key,key in recognition]));
     recognition.lang=english()?'en-US':'zh-TW';recognition.continuous=true;recognition.interimResults=true;recognition.maxAlternatives=1;
     const current=()=>token===this.p.epoch&&this.recognition===recognition&&this.wanted;
+    // One sentence at a time, everywhere but in a lesson: some recognisers end it seconds after the last word, or never. SETTLE_MS with no new word and it is over.
+    let half=null,settling=null;const settle=()=>{if(settling)this.p.cancelTimer(settling);settling=null;const h=half;half=null;if(!h||!current())return false;const results=h.results.slice();results[h.at]=Object.assign([{transcript:h.text,confidence:0}],{isFinal:true});for(let i=h.at+1;i<results.length;i++)finals.add(i);this.settles=true;try{recognition.onresult({resultIndex:h.at,results});}finally{this.settles=false;}
+      if(this.recognition===recognition&&this.p.pressed?.()){this.detachRecognition();this.listen();} // it stays open: the next sentence is not to be the rest of this one
+      return true;};
+    this.hurry=()=>{if(current()&&half?.text){if(settling)this.p.cancelTimer(settling);settling=this.p.timer(settle,HURRY_MS);}};
     const empty=(ended=true)=>{
-      if(!current())return;
+      if(!current()||settle())return;
       if(ended)this.inputEvent('ended',{native:true});this.detachRecognition();
       this.quickEnds=!heard&&this.p.now()-began<QUICK?(this.quickEnds||0)+1:0;const wait=againAfter(this.quickEnds);this.notBefore=wait>AGAIN?this.p.now()+wait:0;
-      if(this.p.utterance||this.p.speechKind==='reply'){this.scheduleListen();return;}
+      if(this.pressed||this.p.utterance||this.p.speechKind==='reply'){this.scheduleListen();return;}
       if(this.p.inputActive&&this.onsetOnly){this.onsetOnly=false;this.emptyOnsets=(this.emptyOnsets||0)+1;}
       if(this.p.inputActive){this.p.speak('我沒有聽清楚，請再說一次。');this.scheduleListen();return;}
       this.emptyTurns++;
@@ -127,7 +143,7 @@ export class Listener {
     // A sound alone pauses the coach so the person can talk; after two sounds in a row that held no words (a fan,
     // music, the coach's own voice coming back), a sound alone does not, until words come: interim words still
     // pause at once (onresult). Each empty one used to pause the lesson and say 「我沒有聽清楚」 (the full test, 2026-12-14).
-    recognition.onspeechstart=()=>{if(!current())return;heard=true;this.inputEvent('speech-start',{native:true});if(!this.mayHear()){this.inputEvent('mouth-still',{native:true});return;}if(this.emptyOnsets>=2){this.inputEvent('onset-ignored',{native:true});return;}if(!this.p.utterance&&!this.p.echo.text&&!this.p.thinking){this.onsetOnly=true;this.p.interruptForInput();}};
+    recognition.onspeechstart=()=>{if(!current())return;heard=true;this.inputEvent('speech-start',{native:true});if(!this.mayHear()){this.inputEvent('mouth-still',{native:true});return;}if(this.emptyOnsets>=2||this.alone||this.pressed||this.p.soundsPause?.()===false){this.inputEvent('onset-ignored',{native:true});return;}if(!this.p.utterance&&!this.p.echo.text&&!this.p.thinking){this.onsetOnly=true;this.p.interruptForInput();}};
     for(const [handler,type] of Object.entries({onaudiostart:'audio-start',onaudioend:'audio-end',onsoundstart:'sound-start',onsoundend:'sound-end',onspeechend:'speech-end',onnomatch:'no-match'}))recognition[handler]=()=>{if(current()){if(type==='sound-start')heard=true;this.inputEvent(type,{native:true});}};
     recognition.onend=()=>empty(true);
     recognition.onerror=(event)=>{
@@ -137,7 +153,8 @@ export class Listener {
     };
     recognition.onresult=(event)=>{
       if(!current())return;heard=true;
-      const results=event.results;this.inputEvent('result',{native:true,final:Array.from(results).slice(event.resultIndex||0).some(result=>result.isFinal)});
+      const results=event.results;if(!this.settles&&(this.pressed||this.p.oneByOne?.()&&this.mayHear())){if(settling)this.p.cancelTimer(settling);const list=Array.from(results),at=list.findIndex((r,i)=>i>=(event.resultIndex||0)&&!r.isFinal&&!finals.has(i));half=at<0?null:{at,results:list,text:list.slice(at).map(r=>String(r[0]?.transcript||'')).join('').trim()};settling=half?.text?this.p.timer(settle,SETTLE_MS):null;}
+      this.inputEvent('result',{native:true,final:Array.from(results).slice(event.resultIndex||0).some(result=>result.isFinal)});
       for(let index=event.resultIndex||0;index<results.length;index++)if(!since.has(index))since.set(index,this.p.now()-(results[index]?.isFinal?FINAL_LAG:0));
       // Only while the camera sees the mouth moving (the person, 2026-12-14: 「camera 看到嘴巴在動，才把聲音分析，其它時候都
       // 忽略麥克風的聲音，聲音讀進來不處理」): otherwise what the microphone heard is dropped, unread.
@@ -154,13 +171,14 @@ export class Listener {
         // The coach's own voice, a cough, a dog: not the person. It does not cut the coach off, and
         // if a half-heard word already did, the practice goes on and the cut sentence is said again.
         // A cry of a few letters is never hers, though she says the same words just now (「頭暈就先停一下」, issue 2641): a lesson stopped for nothing goes on again.
-        const echo=this.p.echo.is(text,{since:since.get(index),final:Boolean(result.isFinal)})&&!(result.isFinal&&text.length<=(english()?24:5)&&this.p.cries(text)),noise=!echo&&isNoise(text);
+        const alone=this.alone,echo=(this.p.echo.is(text,{since:since.get(index),final:Boolean(result.isFinal)})&&!(result.isFinal&&text.length<=(english()?24:5)&&this.p.cries(text)))||(alone||this.pressed)&&!this.p.stops(text)&&this.p.echo.hers(text),noise=!echo&&(isNoise(text)||isSung(text,this.p.sung?.(),alone));
         if(echo||noise){
           this.inputEvent(echo?'echo-result':'noise-result',{native:true,final:Boolean(result.isFinal)});
-          if(result.isFinal){finals.add(index);this.p.resumeAfterNothing();}
+          if(result.isFinal){finals.add(index);if(!this.pressed)this.p.resumeAfterNothing();} // pressed: a cough is not what it was pressed for, it goes on listening
           continue;
         }
-        if(alternative.confidence>0&&alternative.confidence<.55){
+        if(!this.pressed&&alternative.confidence>0&&alternative.confidence<.55){
+          if(result.isFinal&&alone){finals.add(index);this.p.resumeAfterNothing();continue;} // somebody else, the television: she doesn't ask the room to say it again
           if(result.isFinal){finals.add(index);if(!this.p.utterance&&!this.p.speechKind){this.p.interruptForInput();this.p.speak('我沒有聽清楚，請再說一次。');}}
           continue;
         }

@@ -4,7 +4,7 @@
 // key(dir), hurry(), backFromLesson(), phase, taught, ended, endedFor }; the show's own frame()
 // advances it. This file owns where the game is: the fingers (devices/touch), the yoga lesson in
 // the middle and back, the panel's redraws, and the Tour walking on when it is over.
-import { onLiveInput } from '../devices/touch/index.js?v=0.21.13';
+import { onLiveInput } from '../devices/touch/index.js?v=0.21.27';
 
 /**
  * document: the page (for the fingers); changed(): draw the bars again; lesson(): to the mat now,
@@ -43,6 +43,8 @@ export function createLiveGame({ document, changed = () => {}, lesson = () => {}
     get taught() { return Boolean(game?.taught); },
     /** For the panel: the same shape as level-game.js's view. */
     get view() { return game ? game.view() : null; },
+    /** The song that plays and how far it is (the nightclub and the MV), for an AI outside and for the microphone; null: none. */
+    get song() { return game?.song ?? null; }, get trackTime() { return game?.trackTime ?? 0; },
     choose(index) {
       if (!game || waiting) return false;
       const ok = game.choose(index);

@@ -1,10 +1,10 @@
-import { english, tr } from '../../devices/language/index.js?v=0.21.13';
-import { coachBackground } from './coach-background.js?v=0.21.13';
-import { COURSES, COURSE, LESSONS, lessonStart, courseFrame, courseOf, nextOnFloor } from '../lesson/course.js?v=0.21.13';
-import { el, one } from '../../devices/display/dom.js?v=0.21.13';
-import { needsTap } from '../../devices/display/pick-picture.js?v=0.21.13';
-import { inApp } from '../../devices/platform/index.js?v=0.21.13';
-import { classifyUtterance, hurts, notLoaded, unwell } from './voice-intents.js?v=0.21.13';
+import { english, tr } from '../../devices/language/index.js?v=0.21.27';
+import { coachBackground } from './coach-background.js?v=0.21.27';
+import { COURSES, COURSE, LESSONS, lessonStart, courseFrame, courseOf, nextOnFloor } from '../lesson/course.js?v=0.21.27';
+import { el, one } from '../../devices/display/dom.js?v=0.21.27';
+import { needsTap } from '../../devices/display/pick-picture.js?v=0.21.27';
+import { inApp } from '../../devices/platform/index.js?v=0.21.27';
+import { classifyUtterance, hurts, notLoaded, unwell } from './voice-intents.js?v=0.21.27';
 
 // Every control used while practising can be said instead of tapped. Matching
 // is on the whole utterance after polite words are removed, so a sentence that
@@ -159,8 +159,7 @@ export function runControl(command, { document: doc, dispatch, getState, inLevel
     // turned the wish over: 「打開相機」 turned it off.
     if (command.id === 'camera-toggle' && camera && control.dataset?.look) {
       if (control.dataset.look === (command.value ? 'on' : 'off')) return `${command.label}已經是${command.value ? '開啟' : '關閉'}的。`;
-      const heard = !command.value && $('mic-toggle')?.getAttribute('aria-pressed') === 'true';
-      camera(command.value); return heard ? '好，關閉相機，麥克風也一起關了。要再用說的，請按「相機」。' : `好，${command.value ? '開啟' : '關閉'}${command.label}。`; // the microphone goes with the camera (issue 1428)
+      camera(command.value); return `好，${command.value ? '開啟' : '關閉'}${command.label}。`;
     }
     const on = command.kind === 'checkbox' ? control.checked : control.getAttribute('aria-pressed') === 'true';
     // 「取消靜音」「可以說話了」: she is to be heard again, whichever switch had silenced her. 「帶練語音已經是開啟的」 was written while nothing sounded.
