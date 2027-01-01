@@ -15,7 +15,7 @@ export function setupTalkButton({ document, press, onPress: act = () => {}, show
   /** In the middle over the bottom bar. A card of choices is high and would push it up over her: beside the card where there is room (a phone on its side), else at the card's right end, clear of her. */
   function place() {
     const box = button.offsetParent?.getBoundingClientRect?.(), me = button.getBoundingClientRect?.(); if (!box || !me) return at('', '');
-    const cards = CARDS.map(id => el(document, id)).filter(e => e && !e.hidden && e.getClientRects?.().length).map(e => e.getBoundingClientRect()).filter(r => r.width > 0 && r.top > box.top + box.height * .2), half = me.width / 2;
+    const cards = CARDS.map(id => el(document, id)).filter(e => e && !e.hidden && e.getClientRects?.().length).map(e => e.getBoundingClientRect()).filter(r => r.width > 0 && r.top > box.top + box.height * .1 /* on its side a long card begins 72 px down: .2 of a 360 px screen */), half = me.width / 2;
     const meets = (r, x) => r.left < x + half - 4 && r.right > x - half + 4, over = x => { const tops = cards.filter(r => meets(r, x)).map(r => r.top); return tops.length ? Math.round(box.bottom - Math.min(...tops)) : 0; };
     const middle = box.left + box.width / 2; let x = middle, high = over(x);
     if (high > box.height * HIGH) { const tall = cards.filter(r => box.bottom - r.top > box.height * HIGH), left = Math.min(...tall.map(r => r.left)), right = Math.max(...tall.map(r => r.right)); x = left - box.left > box.width * .35 ? left - half : right - half; high = over(x); }
