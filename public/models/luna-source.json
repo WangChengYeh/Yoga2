@@ -6,8 +6,8 @@
   "source_page": "https://github.com/WangChengYeh/Avatar",
   "source_url": "chatgpt_avatar_001_release_1.7_rigged_lit.glb",
   "source_sha256": "99a1069162c8bfc212b820872cf48fceb5d2e346cf358e57b04bcc0dd761fa42",
-  "output_sha256": "e6dd4aa86d502dedd1c9ac5e0d2b8f01583f0b27b30548ab7cc5919c04117a2c",
-  "output_bytes": 13201200,
+  "output_sha256": "d7a2d2b479d24764f5e2b17d08c4336b2a7b87b95ccbe101a30e365bb7474d61",
+  "output_bytes": 13205972,
   "triangles": 190259,
   "base_texture_max_size": 4096,
   "other_texture_max_size": 4096,
@@ -52,7 +52,8 @@
     "2026-12-31 #2949 人說「Luna GLB 直接過，ChatGPT 要負責」。C5S：收順站姿的臀腿側面（ChatGPT 做，工具在 #2961、#2963、#2964），頭和臉沒有動。彎腿時的形狀在 App 裡由 src/coach/lesson/luna-bend.js 套上，不能只換 GLB。已知：小腿下半段比上一版寬，離地 22 到 24 公分處最多約 15 mm。",
     "2026-12-31 ChatGPT「平滑程度有問題！」C9 保留 C7 站姿，左腿投影內外側最大轉角從 C8 的 14.55/13.88 降至 8.33/6.46 度。body-lab/c9/build.sh",
     "2026-12-31 #2980「保留 J3b 完整嘴型」。face-lab/jaw/build.py、sing.py、round_jaw.py 修順下巴並將兩個嘴型擴為七個。C9 到 J3b 由 12,439,560 增為 13,049,744 bytes，保留既有唇片與基礎嘴型。",
-    "2027-01-01 #3009 從 49339a92 只調 Body 貼圖。tools/coach-glb/luna_edges_3009/build.py 在模型表面擬合袖口、下襬與褲頭，保留其他 JPEG 區塊。"
+    "2027-01-01 #3009 從 49339a92 只調 Body 貼圖。tools/coach-glb/luna_edges_3009/build.py 在模型表面擬合袖口、下襬與褲頭，保留其他 JPEG 區塊。",
+    "2027-01-01 #2954 + #3001 從 e6dd4aa8 先跑 face-lab/cheek2954/build.py，再跑 face-lab/lips3001/build.py、light.py。修正下顎折角、眼下法線和圓唇、嘴角、重音，保留七通道及身體貼圖，配套 mouth.js 使用 J4 係數。"
   ],
   "build": "xargs -0 python tools/coach-glb/glb_edit.py avatar_001_rigged_lit.glb luna.glb --lock model_lock.json < avatar_001.args && python tools/coach-glb/mouth_open.py luna.glb luna.glb && python tools/coach-glb/teeth.py luna.glb luna.glb && python tools/coach-glb/mouth_closed.py luna.glb luna.glb && python tools/coach-glb/recolour.py luna.glb luna.glb --top '#c7b6e8' --shorts '#3a3a48' --hair '#3b2a22' && python tools/coach-glb/one_sided.py luna.glb luna.glb && python tools/coach-glb/luna_studio/edit.py luna.glb luna.glb && python tools/coach-glb/seam_paint.py luna.glb luna.glb && python tools/coach-glb/weld_seam.py luna.glb luna.glb && python tools/coach-glb/lip_patch.py luna.glb luna.glb",
   "origin": "The author's own avatar, made in the Avatar project (avatar_001) on a MakeHuman body (CC0), AI-assisted. Parts by others: top by punkduck (CC BY 3.0), hair by Rehman Polanski (CC0). Not the Grab3D model the coach was made from before 2026-12-13.",
