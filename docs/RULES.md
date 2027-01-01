@@ -80,7 +80,7 @@
 3. **只檢查一次，CI 過就自動合併**（人 2026-12-26：「把 GitHub 上的 PR 改成 auto merge」；2027-01-01：「檢查一下文件, 不用這麼多的審查」）：做的人自己檢查、自己看圖（第 19 條），沒有第二個 agent 再審一次，統籌也不審，也不等人點頭。開 PR 的 agent 自己按 `gh pr merge <PR> --auto --squash --delete-branch`，`build` 過了 GitHub 就合進去，不用等誰。`build` 是 `main` 的必過檢查，單元測試、語法、主機測試和打包都過才算過（`.github/workflows/pages.yml`）；沒過就合不進去，不用 `--admin` 跳過。
    - **不按自動合併的**：外人的 PR（第 10 條）；換內建教練模型的，要 ChatGPT 完成該教練的驗收才按（第 21 條）；改到原生程式的，在裝置或模擬器上試過才按（第 2 條）；發版的版號 PR（第 4 條的腳本自己合）；`[主機]` 的 PR（Agent 1 按，第 11 條）。
    - 整個 App 的檢查（whole-app）在合併後的 `main` 上跑，失敗就修。
-4. **排隊的 PR 先全部合完，再一次發版**（人：「先合完再發版」），不是合一個發一次。只等檢查已經在跑的；還沒寫好的不等，下一版再帶。發版只有一種做法（#1780）：Agent 1 把版號放在最後一個 PR 上（`scripts/merge-release.sh <分支> X.Y.Z`，版號和程式一次合併，#1666），CI 過就合，接著發網頁版；沒有改動可帶時才用 `scripts/release.sh X.Y.Z --bump` 另開版號 PR。版號 PR 一樣是 CI 過由 Agent 1 合，不等人。
+4. **排隊的 PR 先全部合完，再一次發版**（人：「先合完再發版」），不是合一個發一次。只等檢查已經在跑的；還沒寫好的不等，下一版再帶。發版只有一種做法（#1780）：Agent 1 把版號放在最後一個 PR 上（`scripts/merge-release.sh <分支> X.Y.Z`，版號和程式一次合併，#1666），CI 過就合，接著發網頁版；沒有改動可帶時才用 `scripts/release.sh X.Y.Z --bump` 另開版號 PR。版號 PR 一樣是 CI 過由 Agent 1 合，不等人。**使用者看得到的網頁修正，一批合完，當天就換新版號發網頁版**，不一直積在同一個號碼底下（人 2027-01-01：「為什麼一直在0.21.10」）：版號不變，網頁不會請人更新，新舊檔案也可能混在一起。
 5. **發版不等完整測試**，網頁和 App 都一樣，不管哪個版號：腳本只跑單元測試，語音 AI 和裝置上的測試在上傳之後才跑。平常只發網頁（`scripts/release.sh X.Y.Z --publish --web`）。**App 版（iPhone 的 TestFlight、Android 的檔案、Mac、Windows）人說要，或那一版要送審才做**（人 2027-01-01：「不用一直testflight」）：網頁版先發，再用那一版的 commit 打包、上傳，做法在 [STORE_IOS.md](STORE_IOS.md)、[STORE_ANDROID.md](STORE_ANDROID.md)。
 6. **完整測試要徹底**：平常就在背後跑，拿最新發出去的那一版（`scripts/release-test.mjs` 手機和桌面大小、Chrome 和 Safari／WebKit、隨機的人、反覆跑）。發現問題開新的 issue，回流程第 1 步。
 7. **開完 PR 直接接下一則**，不等合併。
