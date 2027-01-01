@@ -27,6 +27,65 @@ def over(bg, fg, alpha):
     return bg + (fg - bg) * alpha[:, None]
 
 
+def refine_profile(Q):
+    """Fit the 01 side study in millimetres, with a separate abdominal wall."""
+    x, y, z = Q.astype(float).T * 1000
+    r = abs(x)
+    # Bring the lower supporting ring just above the vertical wall.
+    support = (
+        smooth((y - 1040) / 32)
+        * smooth((1100 - y) / 15)
+        * smooth((z - 49) / 25)
+        * smooth((120 - r) / 28)
+    )
+    Q[:, 1] += (
+        0.001
+        * support
+        * (
+            (3.75 + 0.5 * np.sign(x)) * np.exp(-(((r - 65) / 17) ** 2))
+            + 6.6 * np.exp(-(((r - 26) / 11) ** 2))
+        )
+    )
+    # Fit the side silhouette around the unchanged apex. Move the lower
+    # fold together to avoid collapsing near-coincident seam vertices.
+    # (height, depth correction) in mm, measured from the orthographic
+    # turnaround. Start and end with no displacement.
+    profile = np.array(
+        [
+            (1080, 0),
+            (1092, -4.5),
+            (1100, -7.5),
+            (1107, -5.2),
+            (1116, -3.1),
+            (1121, -2.48),
+            (1125, -1.35),
+            (1134, -0.55),
+            (1141, 0.25),
+            (1152, 0),
+            (1168, 2.45),
+            (1183, 6.3),
+            (1201, 8.3),
+            (1216, 7.1),
+            (1234, 5),
+            (1256, 3),
+            (1280, 0),
+        ]
+    )
+    dz = PchipInterpolator(*profile.T)(np.clip(y, profile[0, 0], profile[-1, 0]))
+    blend = smooth((z - 63) / 36) * smooth((r - 8) / 34) * smooth((132 - r) / 38)
+    # Limit the correction to the front of the rib cage.
+    Q[:, 2] += 0.001 * blend * dz
+
+    # Blend the sternum into the front of the neck. The last control
+    # point is below the chin. No lateral or vertical movement here.
+    rise = PchipInterpolator(
+        [1245, 1261, 1278, 1295, 1305, 1315, 1326, 1340, 1353, 1364],
+        [0, 6.6, 8.2, 17.5, 16.5, 13.5, 12.5, 10.0, 5.2, 0],
+    )(np.clip(y, 1245, 1364))
+    center = smooth((48 - r) / 36) * smooth((z + 12) / 15)
+    Q[:, 2] += 0.001 * rise * center
+
+
 def shape(g):
     p = prim(g, "Body")
     a = p["attributes"]
@@ -181,9 +240,22 @@ def shape(g):
     px, py, pz = Q.astype(float).T * 1000
     Q[:, 2] += 0.007 * np.exp(-(((px - 66) / 6) ** 2) - ((py - 1092) / 3) ** 2) * edge
     Q[:, 2] -= 0.0024 * np.exp(-(((px - 71) / 5) ** 2) - ((py - 1097) / 3) ** 2) * edge
+    refine_profile(Q)
     Q = Q.astype(P.dtype)
     hit = np.any(P != Q, axis=1)
     new = geo_normals(Q, I)
+    # Average over the sparse fold without giving duplicated UV seam
+    # vertices extra weight. Keep normals outside the chest unchanged.
+    x, y, z = Q.astype(float).T * 1000
+    band = smooth((y - 1070) / 40) * smooth((1190 - y) / 52) * smooth((z - 65) / 35)
+    band *= smooth((140 - abs(x)) / 45)
+    ids = np.flatnonzero(hit & (band > 0))
+    unique, first = np.unique(Q[hit], axis=0, return_index=True)
+    gap, near = cKDTree(unique).query(Q[ids], k=16)
+    w = np.exp(-0.5 * (gap / 0.018) ** 2)
+    avg = np.sum(new[hit][first[near]] * w[:, :, None], axis=1) / w.sum(1)[:, None]
+    blended = over(new[ids], avg, 0.85 * band[ids])
+    new[ids] = blended / np.linalg.norm(blended, axis=1, keepdims=True)
     normal = N.copy()
     normal[hit] = new[hit]
     g.set_acc(a["POSITION"], Q)
@@ -216,15 +288,15 @@ def paint(q, rgb):
     front = smooth((z - 28) / 45)
     t = y - 1141 - 0.06 * (x - 57)
     u = x - 56
-    r = np.hypot(u / np.where(u < 0, 61, 75), t / 75)
+    r = np.hypot(u / np.where(u < 0, 61, 75), t / 58)
     low = smooth(-t / 52)
     tone += front * (
         6 * np.exp(-((u / 54) ** 2 + ((t - 21) / 51) ** 2))
         - 13 * np.exp(-((x / 20) ** 2) - (t / 49) ** 2)
         - low
         * (
-            27 * np.exp(-(((r - 0.94) / 0.100) ** 2)) * np.exp(-(((u - 1) / 58) ** 2))
-            + 11 * np.exp(-(((r - 0.88) / 0.31) ** 2))
+            5 * np.exp(-(((r - 0.94) / 0.22) ** 2)) * np.exp(-(((u - 1) / 58) ** 2))
+            + 10 * np.exp(-(((r - 0.88) / 0.39) ** 2))
         )
         - 6 * np.exp(-(((x - 124) / 22) ** 2) - (t / 55) ** 2)
     )

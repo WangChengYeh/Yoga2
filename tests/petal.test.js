@@ -82,6 +82,37 @@ test('issue 3092: shipped texture and mesh rows are versioned together, limit ch
   }
 });
 
+test('issue 3100: 01 has a rounded side profile above a vertical abdominal wall', async () => {
+  const a = await setup();
+  a.state.room = true;
+  assert.ok(await a.outfit.setPetal(true));
+  const { index, attributes: { position } } = a.mesh.geometry;
+  // Intersect triangle edges in the bind pose, independent of texture and lighting.
+  for (const side of [-1, 1]) {
+    const depth = Array(221).fill(-Infinity);
+    for (let i = 0; i < index.count; i++) {
+      const u = index.getX(i), v = index.getX(i % 3 === 2 ? i - 2 : i + 1);
+      // Both halves include the shared centre seam, which sits up to 1 mm off x=0.
+      const x = position.getX(u) * side, endX = position.getX(v) * side;
+      if (Math.max(x, endX) < -.001 || Math.min(x, endX) > .16) continue;
+      const y = position.getY(u) * 1000, end = position.getY(v) * 1000;
+      if (end <= y) continue;
+      for (let h = Math.max(1010, Math.ceil(y)); h <= Math.min(1230, end); h++) {
+        const t = (h - y) / (end - y);
+        if (x + t * (endX - x) < -.001) continue;
+        const z = (1 - t) * position.getZ(u) + t * position.getZ(v);
+        depth[h - 1010] = Math.max(depth[h - 1010], z * 1000);
+      }
+    }
+    const wall = depth.slice(0, 71);
+    assert.ok(Math.max(...wall) - Math.min(...wall) < 1);
+    const at = h => depth[h - 1010];
+    assert.ok(at(1200) > 115 && at(1200) < 122);
+    assert.ok(at(1100) > 112 && at(1100) < 119);
+    assert.ok(at(1152) > 139 && at(1152) < 141);
+  }
+});
+
 test('issue 3092: Luna selects 01 only in Cosplay, keeps trousers, shape and picture through poses, exit and restart, and resets in Cosplay', async () => {
   const a = await setup();
   assert.deepEqual(a.state.requests, []);
