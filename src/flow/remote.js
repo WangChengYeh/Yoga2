@@ -127,6 +127,8 @@ export function setupRemote({ document, window, web = false /* the web page: Web
   // 「MCP 的時候，先關閉，等人點打開」 (ChengYeh, 2026-12-27): the AI opens neither and brings no card; the coach asks the person to press.
   const please = (name, state) => { voice()?.notice?.(`要打開${name}，請按上面的${name}圖，再按「同意」。`); return { ok: true, text: `教練請使用者自己按${name}圖了。他按了、再按「同意」才會開，也可以不開；你不能代按。看 get_state 的 ${state}。` }; };
   const computer = onComputer(window), words = text => (web ? ofWeb(text) : ofDevice(text, window)); document.body?.classList?.toggle('on-web', web); document.body?.classList?.toggle('on-computer', computer); // the menu and the consent say it (src/index.html, of-phone and of-computer)
+  // Its words are on the screen in a show and an MV too, over the show's own line, as long as they take to read (style.css data-ai-line).
+  let unwrite = null; const written = text => { const page = document.documentElement; if (!page) return; page.dataset.aiLine = ''; window.clearTimeout(unwrite); unwrite = window.setTimeout(() => { delete page.dataset.aiLine; }, Math.max(8000, 2000 + text.length * 250)); };
   const commands = createRemoteCommands({ ...(computer || web ? { words } : {}),
     camera: () => { const image = pictureOf(video(), document, 768); if (image) takes('相機'); return image; }, pose: () => { if (pose()?.mediaStatus?.open) takes('姿勢'); return poseNow(); },
     talk: (since = 0) => { takes('說過的話'); return { at: Date.now(), talk: diary.since(since).talk }; },
@@ -176,7 +178,7 @@ return please('麥克風', 'microphone_on');
     cats: { list: () => kittens()?.list ?? [], go: number => Boolean(kittens()?.go(number, window.performance.now() / 1000)), leave: () => Boolean(kittens()?.leave(window.performance.now() / 1000)) },
     question, answer: number => { const q = levels()?.asks(); return q?.options[number - 1] ? levels().answer(q.options[number - 1].index) : false; },
     acted: () => { did = Date.now(); },
-    say: text => { voice().notice(text, { stands: true }); return voice().audible; }, stands,
+    say: text => { voice().notice(text, { stands: true }); written(text); return voice().audible; }, stands,
     picture: () => pictureOf(draw(), document),
     state: () => app.state(),
   });
