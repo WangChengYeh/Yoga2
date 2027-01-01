@@ -313,7 +313,6 @@ export default {
   "舞曲下載失敗。": "The song did not download.",
   "按一下要拿掉的舞曲；只從你的清單拿掉。": "Tap the song to take away; it goes only from your list.",
   "請直接說或打想做的主題，例如：「生日快樂電音舞曲」": "Say or type the theme, for example a happy birthday dance song",
-  "主題會交給 Google 的 AI，請不要寫私事。": "The theme goes to Google’s AI. Keep private things out.",
   "已選舞風：{0}": "Style picked: {0}",
   "點歌失敗。": "The order failed.",
 };

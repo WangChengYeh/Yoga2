@@ -229,7 +229,6 @@ export function danceParty({ id, venue, name, minutes = 10, sets = DEFAULT_SETS,
             ask: removing ? '要拿掉哪一首客製舞曲？' : '客製舞曲：說主題 → 選舞風 → 送出接單（約 1 分鐘）',
             warning: note || custom.view.line || '',
             ...(listening ? { write: listening === 'friend' ? '例如：637502eb60b8d988' : '例如：生日快樂電音舞曲' } : {}),
-            ...(removing || listening === 'friend' ? {} : { told: '主題會交給 Google 的 AI，請不要寫私事。' }), // before it is sent, said or typed (privacy-web.html says the rest)
             options: list.map((o, index) => ({ index, ...o })),
           };
         }

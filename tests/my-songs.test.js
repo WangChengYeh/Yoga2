@@ -156,15 +156,10 @@ test('issue 2983: nightclub UI: web mode exposes 客製舞曲 order flow and pla
 
   // Click ① 說說想做的歌 -> write prompt -> cycle style -> submit ③ 送出接單
   const optIdx = txt => webGame.view().options.findIndex(o => o.text.includes(txt));
-  // The person reads where the theme goes before the words and before 送出接單 (privacy-web.html says the rest); not while a friend's string or a song to take away is asked.
-  const TOLD = '主題會交給 Google 的 AI，請不要寫私事。';
-  assert.equal(webGame.view().told, TOLD);
-  assert.equal(webGame.choose(optIdx('看別人的舞曲')), true); assert.equal(webGame.view().told, undefined);
   assert.equal(webGame.choose(optIdx('說說想做的歌')), true);
-  assert.ok(webGame.view().write, 'opens text input prompt'); assert.equal(webGame.view().told, TOLD);
+  assert.ok(webGame.view().write, 'opens text input prompt');
   assert.match(webGame.heard('夏日海邊電音派對'), /記下來/);
   assert.equal(webGame.choose(optIdx('舞風')), true); // cycles diva -> sweet
-  assert.equal(webGame.view().told, TOLD, 'gone before the order is sent');
   assert.equal(webGame.choose(optIdx('送出接單')), true);
   await new Promise(r => setTimeout(r, 0));
   assert.deepEqual(ordered, [{ prompt: '夏日海邊電音派對', style: 'sweet' }]);
