@@ -69,12 +69,20 @@ final class CallAudio {
     private final AudioManager.AudioRecordingCallback recorders = new AudioManager.AudioRecordingCallback() {
         @Override public void onRecordingConfigChanged(java.util.List<AudioRecordingConfiguration> all) { look(); }
     };
+    /** The page was just allowed the microphone (MainActivity.answer): WebView opens that recorder, and its session is not told. The next new one is it. */
+    static void pageOpens() { pageUntil = clock() + 2000; }
+    private static volatile long pageUntil = Long.MIN_VALUE;
+    private java.util.Set<Integer> seen = new java.util.HashSet<>();
     /** Another app has the microphone: a call, or an AI talked to by voice, however it records. */
     private boolean otherRecords() {
         java.util.List<int[]> all = new java.util.ArrayList<>();
-        for (AudioRecordingConfiguration r : audio.getActiveRecordingConfigurations())
-            if (!OURS.contains(r.getClientAudioSessionId())) all.add(new int[] { r.getClientAudioSource(), r.getClientAudioSessionId() });
-        long now = clock(); boolean theirs = others.look(all, serviceNow(), now);
+        long now = clock(); java.util.Set<Integer> here = new java.util.HashSet<>();
+        for (AudioRecordingConfiguration r : audio.getActiveRecordingConfigurations()) {
+            int session = r.getClientAudioSessionId(); here.add(session);
+            if (now < pageUntil && !OURS.contains(session) && !seen.contains(session)) { OURS.add(session); pageUntil = Long.MIN_VALUE; }
+            if (!OURS.contains(session)) all.add(new int[] { r.getClientAudioSource(), session });
+        }
+        seen = here; boolean theirs = others.look(all, serviceNow(), now);
         long wait = serviceNow() != service ? serviceEndsMs + 50 : others.again(now);
         main.removeCallbacks(lookLater); if (wait > 0) main.postDelayed(lookLater, wait);
         return theirs;
