@@ -6,10 +6,10 @@
 // address and the code it shows (devices/net/own-relay.js). Each has a key of its own, which goes to no other address; switching turns the one before off.     can: false where no relay takes this page; cannot: why, in plain words
 // The relay hears nothing before the person agreed. On: only as long as this tab is open, and only while it is in front. The key is in this browser's storage, where another
 // page of the same address could read it: it opens this line and nothing else, ends after 90 days unused, and 「全部登出、換 key」 or 「刪掉這個連線」 ends it at once.
-import { frontOf } from '../display/front.js?v=0.21.25';
-import { tr } from '../language/index.js?v=0.21.25';
-import { tabSwitch } from '../platform/tab-visit.js?v=0.21.25';
-import { ngrokFree, pairOwn, readOwn } from './own-relay.js?v=0.21.25';
+import { frontOf } from '../display/front.js?v=0.21.26';
+import { tr } from '../language/index.js?v=0.21.26';
+import { tabSwitch } from '../platform/tab-visit.js?v=0.21.26';
+import { ngrokFree, pairOwn, readOwn } from './own-relay.js?v=0.21.26';
 
 const SITE = 'https://wangchengyeh.github.io', RELAY = 'https://relay.yoga3dcity.workers.dev'; // as in CloudLink.swift: the key goes to no address read from a file
 const OWN_KEY = 'yoga2.web-own.key', OWN_AT = 'yoga2.web-own.at' /* the origin it was paired with: the key goes there only */, PICKED = 'yoga2.web-relay.way';
