@@ -491,14 +491,15 @@ export function danceParty({ id, venue, name, minutes = 10, sets = DEFAULT_SETS,
             where: bone => inShow(rig.where(bone, mvWhere)),
           });
           if (shotNow !== at + shot.shot) { shotNow = at + shot.shot; game.forward(); }
+          const view = { ...shot.camera, shot: shotNow, song: at }; // what the person turned lasts as long as the shot, how near they went as long as the song (coach/show/player.js)
           const venueState = { t: trackT, mv: true, has: () => false, meter: () => 0, mood: 'joy', part: song ? trackT / song.duration : (game.elapsed % TRACK_SECONDS) / TRACK_SECONDS };
           if (game.mv) { // the words alone; the song's name is the panel's (level-panel.js), as it begins
             if (sceneNow !== `${game.track}${game.scene}`) { sceneNow = `${game.track}${game.scene}`; game.redraw(); }
-            return { camera: shot.camera, caption: lyric || (game.scene === 'on' ? `♪ ${label}` : ''), banner: '', venue: venueState };
+            return { camera: view, caption: lyric || (game.scene === 'on' ? `♪ ${label}` : ''), banner: '', venue: venueState };
           }
           const bpm = Math.round(song?.bpm || TEMPOS[style]?.bpm || 120);
           return {
-            camera: shot.camera,
+            camera: view,
             caption: lyric ? `${label} · ${lyric}` : `${label} · ${bpm} BPM · ${clockText(game.elapsed)} / ${clockText(totalSeconds)}`,
             banner: second < 2.8 ? name : '',
             venue: venueState,

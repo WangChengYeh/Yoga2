@@ -30,6 +30,10 @@ export function createPersonAdjust() {
     set(change) { held = null; value = { ...value, ...change }; value.turnDeg = turned(value.turnDeg); shownUp = null; edits++; },
     /** The stage camera: how much of upDeg is to be seen, and how near and far (times the place's own distance) it goes here. */
     showed(upDeg, times = REACH_TIMES) { shownUp = upDeg; reach = times; },
+    /** The camera goes no farther round her here than this (laid's round): the value stops there, so that a swipe back answers at once. Not a change of the person's. */
+    stopsAt(turnDeg) { value = { ...value, turnDeg }; },
+    /** The shot they turned is over (a camera that cuts from shot to shot): the next one is its maker's, as near as they went. */
+    endTurn() { value = { ...value, turnDeg: 0, upDeg: 0 }; shownUp = null; },
     /** Put aside for a while (a kitten's own shot, a check's own drag): zero now; the returned function puts it back as it was. */
     aside() { const was = { ...value }, shot = held; held = null; value = { turnDeg: 0, upDeg: 0, zoom: 1 }; shownUp = null; return () => { value = was; held = shot; shownUp = null; }; },
     /** A new scene (stageCamera.scene, the one rule), or a double tap. */

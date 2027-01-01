@@ -387,8 +387,9 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       else {
       stageCamera.copyPosition(P); stageCamera.fov = c.fov; stageCamera.near = Math.min(camera.near, .05); stageCamera.project(); stageCamera.lookAt(look);
       if (!playing.player.live) keepBig(); // a live game's camera is its own (it looks down a track)
+      stageCamera.cut(c.shot, c.song); // a camera that cuts from shot to shot: what the person turned goes with its shot
       // The show's own shot is where its maker placed it; what the person changed stops at a wall, as everywhere (stageCamera.laid).
-      const view = stageCamera.laid({ pos: camera.position.toArray(), target: look.toArray(), placed: true }, eyes, c.reach ? { far: c.reach, setting: 1 } : {}); // reach: a camera that cuts from shot to shot (show-kit/mv-camera.js) goes no farther, and takes no lesson's distance
+      const view = stageCamera.laid({ pos: camera.position.toArray(), target: look.toArray(), placed: true }, eyes, c.reach ? { far: c.reach, setting: 1, round: c.round } : {}); // reach: a camera that cuts from shot to shot (show-kit/mv-camera.js) goes no farther, and takes no lesson's distance
       stageCamera.stand(view); place?.seen?.(camera.position); look.fromArray(view.target);
       }
       if (place?.environment?.texture) scene.environmentIntensity = place.environment.intensity;
