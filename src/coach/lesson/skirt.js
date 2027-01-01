@@ -75,7 +75,7 @@ const skirts = new WeakMap(), M = new THREE.Matrix4(), V0 = V(), D = V(), R = V(
 function stripsOf(model) {
   let skirt = skirts.get(model); if (skirt !== undefined && skirt !== null) return skirt;
   const bones = {}; model.traverse((o) => { if (o.isBone) bones[o.name] ??= o; }); const strips = Array.from({ length: PANELS }, (_, k) => bones[`Skirt${k}Strip`]);
-  skirt = strips.every((b) => b?.userData.strip) ? { strips, hems: strips.map((_, k) => bones[`Skirt${k}Hem`]), hips: strips[0].parent, legs: strips[0].userData.strip.legs.map((l) => l.map((n) => bones[n])), points: [] } : false; skirts.set(model, skirt); return skirt;
+  skirt = strips.every((b) => b?.userData.strip) ? { strips, hems: strips.map((_, k) => bones[`Skirt${k}Hem`]), hips: strips[0].parent, tail: bones.WhaleTail, legs: strips[0].userData.strip.legs.map((l) => l.map((n) => bones[n])), points: [] } : false; skirts.set(model, skirt); return skirt;
 }
 /** No strip more than SLOPE lower than the next. */
 function tented(from, to) { for (let k = 0; k < PANELS; k++) { let s = -Infinity; for (let d = -PANELS / 2; d < PANELS / 2; d++) s = Math.max(s, from[(k + d + PANELS) % PANELS] - SLOPE * Math.abs(d)); to[k] = s; } }
@@ -113,4 +113,10 @@ export function hangSkirt(model) {
   strips.forEach((strip, k) => { const { way, rest, half } = strip.userData.strip, a = rest + upper[k]; faces(way); V0.copy(strip.position).addScaledVector(D, Math.cos(a) * half).addScaledVector(R, Math.sin(a) * half); swings[k] = Math.min(MOST, stands(V0, half, a - Math.max(0, upper[k]) * DROOPS) - rest); });
   tented(swings, lower);
   strips.forEach((strip, k) => { const { way } = strip.userData.strip; axis.set(-Math.cos(way), 0, Math.sin(way)); strip.quaternion.copy(ring).multiply(q.setFromAxisAngle(axis, upper[k])); hems[k].quaternion.copy(q.setFromAxisAngle(axis, lower[k] - upper[k])); strip.updateMatrixWorld(true); });
+  // The whale tail emerges below the bow. Follow the back panel at the
+  // pelvis, keeping the root in place and the arc and both flukes together.
+  if (skirt.tail) {
+    skirt.tail.quaternion.copy(strips[PANELS / 2].quaternion);
+    skirt.tail.updateMatrixWorld(true);
+  }
 }
