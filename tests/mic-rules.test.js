@@ -9,7 +9,7 @@ import { harness } from './helpers/voice-panel.js';
 // The person, 2026-12-15: 「聲音的rule 很簡單：麥克風一直開、看到人開口、才看麥克風輸入、麥克風輸入會停止聲音輸出（避免兩邊同時）」.
 const read = name => readFileSync(new URL(`../src/${name}`, import.meta.url), 'utf8');
 
-test('sound rule 1: the microphone is always on — a show no longer switches it off', () => {
+test('issue 2477: sound rule 1: nothing but the place shuts the microphone (press-to-talk.test.js)', () => {
   const app = read('app.js');
   assert.doesNotMatch(app, /holdMic\(true\)/, 'nothing holds the microphone for a show');
   assert.match(app, /pause: \(\) => \{ voicePanel\?\.quiet\(\{ others: true \}\); return true; \}/);
@@ -24,7 +24,7 @@ test('issue 2477: sound rule 2: a mouth in sight decides; with none the micropho
   for (const [thinking, stops] of [[true, true], [true, false], [false, true]]) assert.equal(mayHear({ mouthMoving: false, thinking, stops }), thinking && stops, 'issue 2366: a word to stop, while the AI thinks');
   const listener = read('devices/mic/listener.js');
   assert.equal((listener.match(/if\(!this\.mayHear\(\)\)/g) || []).length, 2, 'the first sound and every result ask the rule');
-  assert.doesNotMatch(listener, /if\(!this\.(p\.)?mouthOpen\(\)\)/); assert.match(read('app.js'), /mouthSeen:\(\)=>Boolean\(posePanel\?\.mouthSeen\?\.\(\)\)/);
+  assert.doesNotMatch(listener, /if\(!this\.(p\.)?mouthOpen\(\)\)/); assert.match(read('app.js'), /mouthSeen:\(\)=>press\.place\|\|Boolean\(posePanel\?\.mouthSeen\?\.\(\)\)/);
 });
 
 // ChengYeh, 2027-01-01: 「看不到嘴巴，就只靠mic, echo cancel, 看到嘴巴的才是根據嘴巴決定要不要用聲音」. The real listener, in a conversation of the app's.
@@ -62,18 +62,7 @@ test('sound rule 3: the conversation tells the rule when it starts and at every 
   // The parts the pause stops are in flow/pause-parts.js (#1785); tests/app-wiring.test.js runs them: voice is left out of 'hearing'.
   const parts = read('flow/pause-parts.js');
   assert.match(parts, /pause\.register\('voice',[^\n]*\{ except: \['hearing', HER_LINE\] \}\)/); assert.match(parts, /pause\.register\('sound',/); assert.match(app, /registerPauseParts\(pause,/);
-  assert.match(app, /createHearing\(\{hold:r=>pause\.hold\(r\),release:r=>pause\.release\(r\),onChange:on=>tapToListen\.heard\(on\)\}\)/);
-});
-
-// Issue 609 (「表演沒有音樂」, iPhone, v0.17.65): an open microphone silences the page's music on an iPhone. The wish
-// stays on; the program's need for the microphone during a show's music waits for the mouth to move.
-test('issue 609: on an iPhone the microphone waits for the mouth while a show\'s music plays; elsewhere it stays on', async () => {
-  const { micNeeded } = await import('../src/devices/mic/index.js');
-  assert.equal(micNeeded({ silencesMusic: true, musicPlaying: true, mouthMoving: false }), false);
-  assert.equal(micNeeded({ silencesMusic: true, musicPlaying: true, mouthMoving: true }), true, 'the person opens their mouth: the microphone opens');
-  assert.equal(micNeeded({ silencesMusic: true, musicPlaying: false }), true);
-  assert.equal(micNeeded({ silencesMusic: false, musicPlaying: true }), true, 'rule 1 where the phone allows it');
-  assert.equal(micNeeded(), true);
+  assert.match(app, /createHearing\(\{hold:r=>pause\.hold\(r\),release:r=>pause\.release\(r\),onChange:on=>press\.heard\(on\)\}\)/);
 });
 
 test('issue 609: the need reaches the microphone without touching the wish, and at once', async () => {
@@ -82,6 +71,6 @@ test('issue 609: the need reaches the microphone without touching the wish, and 
   assert.deepEqual(mediaActions({ wish: true, need: { camera: true, mic: false }, camera: open, mic: open }), ['mic-stop']);
   assert.deepEqual(mediaActions({ wish: true, need: { camera: true, mic: true }, camera: open, mic: shut }), ['mic-start']);
   const app = read('app.js');
-  assert.match(app, /setupDefaultMedia\(\{tapToListen,askPerson,need:\(\)=>\(\{camera:cameraNeeded\(\{.*\}\),mic:micNeededNow\(\)&&!soundSession\.call\}\)/);
+  assert.match(app, /setupDefaultMedia\(\{press,askPerson,need:\(\)=>\(\{camera:cameraNeeded\(\{.*\}\),mic:micNeededNow\(\)&&!soundSession\.call\}\)/);
   assert.match(app, /if \(need !== micNeed\) \{ micNeed = need;.*defaultMedia\?\.check\(\);/);
 });

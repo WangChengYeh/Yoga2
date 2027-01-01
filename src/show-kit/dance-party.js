@@ -1,14 +1,14 @@
 // 10-minute nonstop live DJ dance party (show.live + real danceAt() + vocal MP3 tracks or streaming 24 s cheer.js tracks).
 // Memory-flat by design: vocal tracks stream one decoded song at a time via devices/sound-out/music.js (which caps
 // decoded buffers to 2), and synthetic tracks reuse choreo.js's cached 24 s scores (< 200 KB) + cheer.js's rolling lookahead.
-import { danceAt, moveAt } from '../coach/roam/dance/choreo.js?v=0.21.19';
-import { createSingingMouth } from '../coach/watch/sing-mouth.js?v=0.21.19';
-import { TEMPOS } from '../devices/sound-out/dance-time.js?v=0.21.19';
-import { POSES } from './poses.js?v=0.21.19';
-import { disposeTree } from './dispose.js?v=0.21.19';
-import { mvCamera } from './mv-camera.js?v=0.21.19';
-import { reducedMotion } from '../devices/display/motion.js?v=0.21.19';
-import { english } from '../devices/language/index.js?v=0.21.19';
+import { danceAt, moveAt } from '../coach/roam/dance/choreo.js?v=0.21.20';
+import { createSingingMouth } from '../coach/watch/sing-mouth.js?v=0.21.20';
+import { TEMPOS } from '../devices/sound-out/dance-time.js?v=0.21.20';
+import { POSES } from './poses.js?v=0.21.20';
+import { disposeTree } from './dispose.js?v=0.21.20';
+import { mvCamera } from './mv-camera.js?v=0.21.20';
+import { reducedMotion } from '../devices/display/motion.js?v=0.21.20';
+import { english } from '../devices/language/index.js?v=0.21.20';
 
 export const TRACK_SECONDS = 24;
 const STYLE_LABELS = Object.freeze({
@@ -324,7 +324,7 @@ export function danceParty({ id, venue, name, minutes = 10, sets = DEFAULT_SETS,
             if (i === at) { removing = true; note = '按一下要拿掉的舞曲；只從你的清單拿掉。'; changed(); return true; }
             at++;
           }
-          if (i === at) { listening = 'prompt'; note = '請直接說或打想做的主題，例如：「生日快樂電音舞曲」'; changed(); return true; }
+          if (i === at) { listening = 'prompt'; note = '請按麥克風說，或打想做的主題，例如：「生日快樂電音舞曲」'; changed(); return true; }
           if (i === at + 1) { styleIdx = (styleIdx + 1) % CUSTOM_STYLES.length; note = `已選舞風：${STYLE_LABELS[CUSTOM_STYLES[styleIdx]]}`; changed(); return true; }
           if (i === at + 2) {
             if (!draftPrompt || custom.view.state === 'sent') return false;
@@ -333,7 +333,7 @@ export function danceParty({ id, venue, name, minutes = 10, sets = DEFAULT_SETS,
             void custom.order({ prompt, style }).then(res => { note = res.ok ? '' : (res.why || '點歌失敗。'); changed(); });
             return true;
           }
-          if (i === at + 3) { listening = 'friend'; note = '請說或打朋友給你的字串（16 個英文字母和數字，或一個名字）'; changed(); return true; }
+          if (i === at + 3) { listening = 'friend'; note = '請按麥克風說，或打朋友給你的字串（16 個英文字母和數字，或一個名字）'; changed(); return true; }
           if (i === at + 4) { menu = 'party'; listening = false; removing = false; note = ''; changed(); return true; }
           return false;
         }

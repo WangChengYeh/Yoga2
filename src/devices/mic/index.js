@@ -3,14 +3,14 @@
 //   Recognition   the recogniser the browser or the app gives (null: this browser cannot listen)
 //   listener.js   starting, restarting and reading the recogniser
 //   echo.js       the coach's own voice, heard back
-//   rules.js      the three rules: always on, the mouth decides where it is seen, input stops output
-//   tap.js        an iPhone with a song on: a tap stops the song and listens
-import { Listener, recognitionMessage, isNoise } from './listener.js?v=0.21.19';
-import { Echo } from './echo.js?v=0.21.19';
-import { createTapToListen } from './tap.js?v=0.21.19';
-import { HEARING, mayHear, createHearing, micNeeded, mouthWanted } from './rules.js?v=0.21.19';
+//   rules.js      the three rules: open in a lesson and by a press elsewhere, the mouth decides where it is seen, input stops output
+//   tap.js        everywhere but in a lesson: one press, one sentence
+import { Listener, recognitionMessage, isNoise } from './listener.js?v=0.21.20';
+import { Echo } from './echo.js?v=0.21.20';
+import { createPressToTalk } from './tap.js?v=0.21.20';
+import { HEARING, mayHear, createHearing, micNeeded, mouthWanted } from './rules.js?v=0.21.20';
 
-export { Listener, Echo, recognitionMessage, isNoise, HEARING, mayHear, createHearing, micNeeded, mouthWanted, createTapToListen };
+export { Listener, Echo, recognitionMessage, isNoise, HEARING, mayHear, createHearing, micNeeded, mouthWanted, createPressToTalk };
 
 export function createMic({ window: w = globalThis.window } = {}) {
   const Recognition = w?.SpeechRecognition || w?.webkitSpeechRecognition || null;

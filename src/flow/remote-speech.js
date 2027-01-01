@@ -1,7 +1,7 @@
 // 流程層・教練說過什麼、正要說什麼 (docs/REMOTE.md, issue 2477). ChengYeh, 2026-12-26: 「你应该要收到露娜讲什么话或预计讲什么话的资讯吧？…不然的话，AI 怎么有办法预判做事情？」
 // What she says is known before she says it: a lesson's cues stand at their seconds, a show's lines at theirs, the taxi comes to its stop in so many
 // seconds, and what waits for its turn waits as text. What an AI can wait for is in remote-talk.js.
-import { guidanceAt } from '../coach/lesson/guidance.js?v=0.21.19';
+import { guidanceAt } from '../coach/lesson/guidance.js?v=0.21.20';
 export const AHEAD = 60, SAID = 5; // seconds looked ahead; how many of her last lines are told
 const round = s => Math.round(s * 10) / 10;
 

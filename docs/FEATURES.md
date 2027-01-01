@@ -121,7 +121,7 @@
 
 | 功能 | 程式 | 平台差異 | 文件 | 測試 |
 |---|---|---|---|---|
-| 聽：麥克風一直開；看得到你的嘴時，在動才算，看不到就只靠麥克風；你一開口，課、表演、音樂都停，她回答完再繼續 | `src/devices/mic/rules.js`、`listener.js` | iPhone（網頁和 App）：表演放音樂時，嘴動了才開麥克風 | VOICE.md | `mic-rules`、`mouth-activity`、`show-hears-mouth`、`voice-session` |
+| 聽：麥克風一直開；看得到你的嘴時，在動才算；看不到時，上課只靠麥克風，其他地方要按按鈕；你一開口，課、表演、音樂都停，她回答完再繼續 | `src/devices/mic/rules.js`、`listener.js` | iPhone（網頁和 App）：表演放音樂時，嘴動了才開麥克風 | VOICE.md | `mic-rules`、`mouth-activity`、`show-hears-mouth`、`voice-session` |
 | 語音變文字；系統關掉語音辨識或聽寫（說到哪裡打開）、沒有網路、沒有麥克風時說原因 | `src/devices/mic/index.js`、App 的 `SpeechBridge`、`LocalSpeech.java` | 網頁：瀏覽器的（不支援就只能打字）。iPhone、Mac：Apple。Windows：系統的。Android：Google 的；沒有就用 App 內建的 | ARCHITECTURE.md、VOICE.md | `app-shims`、`apple-speech`；自測「speech recognition comes from …」 |
 | 不把教練自己的聲音當成你說的 | `src/devices/mic/echo.js` | iPhone、Android App 有回音消除；網頁、Mac、Windows 只比對文字 | VOICE.md | `mic-echo`、`echo-guard`、`call-mode`；自測（Android）「echo cancel」 |
 | 固定的說法先做，其他交給 AI | `src/coach/talk/voice-panel.js` | App：AI 選了就做。網頁：先問「你是要…嗎？」，說「對」才做。網址加 `?voice=ai` 就和 App 一樣 | VOICE.md | `voice-guidance-panel`、`voice-controls`；完整 376；`npm run qa:voice-ai` |
@@ -168,7 +168,7 @@ AI 可以選的指令是 `voice-controls.js` 的 `AI_COMMANDS`（32 個，含十
 | 回報這句：按兩次，把教練最後那句回答公開回報 | `src/flow/report-panel.js` | 一樣 | STORE_ANDROID.md、`privacy.html` | `report-panel`、`report-answer-size` |
 | 教練說話 | `src/devices/sound-out/speaker.js`、`src/coach/talk/lines.js` | 網頁、Mac、Windows：瀏覽器或 WebView 的聲音。iPhone、Android：App 播放。沒有中文語音會說去哪裡下載 | ARCHITECTURE.md | `voice-session`、`lines`、`android-voice`、`tts-shim`；自測「speech output …」 |
 | 聲音按鈕：關掉就全部沒聲音，會記住；AI 只關教練或只關音樂時有「–」的記號，按一下兩個都回來 | `src/devices/sound-out/wish.js` | 一樣 | MODULES.md | `sound-wish`、`sound-out`；完整 219 |
-| 麥克風按鈕：和相機各自開關；iPhone 放歌時點一下，歌先停下來聽，答完再接著放 | `src/flow/default-media.js` | 一樣 | README.md | `default-media`；完整 1428 |
+| 麥克風按鈕：上課時在右上，和相機各自開關；其他地方在中間下方，按一下說一句 | `src/flow/default-media.js` | 一樣 | README.md | `default-media`；完整 1428 |
 | 表演的配樂；她說話時音樂讓開 | `src/devices/sound-out/music.js`、`floor.js` | iPhone 要先點過畫面才有聲音 | MODULES.md、SHOW_CHECKLIST.md | `sound-unlock`、`story-sound`；完整「its sound plays」；`scripts/check-shows.mjs` |
 | 來電或別的 App 通話時不聽，音量放回去；告訴網頁；不要音訊焦點 | `PhoneCall.java`、`CallAudio.java`、`SoundBridge.java` | 只有 Android App | VOICE.md | `phone-call`、`call-release` |
 | 通話後音樂自己接著播，不用點畫面；播放器回不來就換新的，從原來的地方接 | `src/devices/sound-out/floor.js`、`music.js`、`cheer.js` | 一樣；真的電話還沒試過 | VOICE.md | `sound-with-calls` |
