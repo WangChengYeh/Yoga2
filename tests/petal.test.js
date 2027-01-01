@@ -113,6 +113,21 @@ test('issue 3100: 01 has a rounded side profile above a vertical abdominal wall'
   }
 });
 
+test('issue 3105: lower ring of 01 dips in the middle and rises on both flanks', () => {
+  for (const side of [-1, 1]) {
+    // Measure the front vertices in millimetres, excluding the rib cage.
+    const lower = (from, to) => {
+      const band = rows.filter(([, x, y, z]) => x * side * 1000 > from && x * side * 1000 < to && y > 1.05 && z > .096);
+      assert.ok(band.length > 0);
+      return Math.min(...band.map(([, , y]) => y * 1000));
+    };
+    const centre = lower(36, 90);
+    assert.ok(centre > 1080 && centre < 1090);
+    assert.ok(lower(15, 34) - centre > 20);
+    assert.ok(lower(92, 118) - centre > 20);
+  }
+});
+
 test('issue 3092: Luna selects 01 only in Cosplay, keeps trousers, shape and picture through poses, exit and restart, and resets in Cosplay', async () => {
   const a = await setup();
   assert.deepEqual(a.state.requests, []);
