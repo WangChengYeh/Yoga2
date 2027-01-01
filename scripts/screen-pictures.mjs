@@ -8,7 +8,9 @@
 //   npm run test:pictures                       (--levels 4,7  --sizes upright,side,desktop  --coach orange  --url https://…
 //                                               --pet black: a cat goes with her (orange, black, grey, shiba)  --moments 8: of each show, 3 unless said
 //                                               --shows: the shows alone, no lesson and no result  --lang en: the app in English, and every word still Chinese is told
-//                                               --quick: of each lesson its first moment, not a look every 3 s)
+//                                               --quick: of each lesson its first moment, not a look every 3 s
+//                                               --in-the-way: of every show only whether something of the place stands before the coach, looked at every second of it
+//                                               (--every 1), upright and on its side unless --sizes says so; a picture of each fault: docs/RULES.md 「基本檢查」)
 // Writes test-results/pictures/<coach>/ (with -en): <place>-<size>.jpg, result.json. No sound; no report is sent and no AI is downloaded.
 import { closeWithTool } from './close-with-tool.mjs';
 import { createServer } from 'node:http';
@@ -23,12 +25,12 @@ import { LEVELS } from '../src/levels/index.js';
 import { CHAPTERS } from '../src/levels/chapters.js';
 import { levelOrder, isLesson, ROOMS } from '../src/coach/roam/level-layout.js';
 import { MY_PETS_KEY, TOWN_PETS } from '../src/flow/my-pets.js';
-import { inFront, outside } from './screen-pictures/judge.mjs';
+import { inFront, inShot, outside } from './screen-pictures/judge.mjs';
 
 const arg = (name, or = null) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? or : process.argv[i + 1]; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const SIZES = { upright: [390, 844, true], side: [926, 428, true], desktop: [1280, 900, false] };
-const sizes = arg('sizes', 'upright,side,desktop').split(','), only = arg('levels', '').split(',').filter(Boolean).map(Number);
+const inTheWay = process.argv.includes('--in-the-way'), every = Number(arg('every', '1')), sizes = arg('sizes', inTheWay ? 'upright,side' : 'upright,side,desktop').split(','), only = arg('levels', '').split(',').filter(Boolean).map(Number);
 const coach = COACHES.find(c => c.id === arg('coach', 'luna'));
 if (!coach || sizes.some(s => !SIZES[s])) { console.error(`--coach ${COACHES.map(c => c.id).join('|')}, --sizes ${Object.keys(SIZES).join(',')}`); process.exit(2); }
 const pet = arg('pet'), moments = Number(arg('moments', '3')), showsOnly = process.argv.includes('--shows'), quick = process.argv.includes('--quick'), inEnglish = arg('lang') === 'en';
@@ -53,7 +55,7 @@ try {
   const send = (method, params = {}) => new Promise(ok => { waiting.set(++id, ok); ws.send(JSON.stringify({ id, method, params })); });
   const page = async body => { const r = await send('Runtime.evaluate', { expression: `(async()=>{const sleep=ms=>new Promise(r=>setTimeout(r,ms)),until=async(f,ms)=>{const end=Date.now()+ms;while(Date.now()<end){if(await f())return true;await sleep(200);}return false;},L=window.__yoga2Levels;${body}})()`, awaitPromise: true, returnByValue: true, userGesture: true });
     if (r.error || r.result?.exceptionDetails) throw new Error(r.error?.message || r.result.exceptionDetails.exception?.description || r.result.exceptionDetails.text); return r.result.result.value; };
-  const turnTo = async size => { const [width, height, mobile] = SIZES[size]; await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: mobile ? 2 : 1, mobile, screenOrientation: width > height ? { type: 'landscapePrimary', angle: 90 } : { type: 'portraitPrimary', angle: 0 } }); await send('Emulation.setTouchEmulationEnabled', { enabled: mobile, maxTouchPoints: 5 }); };
+  const turnTo = async size => { const [width, height, mobile] = SIZES[size]; await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: inTheWay ? .4 : mobile ? 2 : 1, mobile, screenOrientation: width > height ? { type: 'landscapePrimary', angle: 90 } : { type: 'portraitPrimary', angle: 0 } }); await send('Emulation.setTouchEmulationEnabled', { enabled: mobile, maxTouchPoints: 5 }); };
   for (const d of ['Page', 'Runtime', 'Network']) await send(`${d}.enable`);
   await send('Network.setBlockedURLs', { urls: ['*api.github.com*', '*trycloudflare*', '*ngrok*', '*huggingface*', '*.litertlm*'] });
   await send('Page.addScriptToEvaluateOnNewDocument', { source: SILENT_PAGE }); for (const f of ['./random-person/in-page.js', './screen-pictures/in-page.js']) await send('Page.addScriptToEvaluateOnNewDocument', { source: await readFile(new URL(f, import.meta.url), 'utf8') });
@@ -104,23 +106,41 @@ try {
     await turnTo(sizes[0]); await sleep(500);
   };
 
+  /** The whole show, a look every second of it, in every size: nothing of the place stands before her in any shot. What the show gives her to hold or to play with is hers. */
+  const wholeShow = async (n, seconds) => {
+    let looks = 0; if (!seconds) throw new Error('how long its show is is not known: nothing was looked at');
+    for (const size of sizes) {
+      await turnTo(size); await sleep(1500); const said = new Set();
+      for (let t = .5; t < seconds; t += every) {
+        const look = await page(`let s; for (let i = 0; i < 3 && !s?.her.length; i++) { L.holdShow(${t.toFixed(2)}); s = await window.__pictures.look(); } /* a slow machine may not have drawn it in 5 s */ if (L.state.phase !== 'show') throw new Error('the show was over while looking at ${t.toFixed(1)} s: ' + L.state.phase); return s;`); looks++;
+        const fresh = inShot(look).filter(l => !said.has(l)); if (!fresh.length) continue;
+        const where = `${n}-show-at-${t.toFixed(1)}s-${size}`, data = (await send('Page.captureScreenshot', { format: 'jpeg', quality: 80 })).result?.data; if (data) await writeFile(join(out, `${where}.jpg`), Buffer.from(data, 'base64'));
+        pictures.push({ where, ...look }); for (const l of fresh) { said.add(l); bad(where, l); }
+      }
+    }
+    await turnTo(sizes[0]); console.log(`     ${n}: ${looks} looks`);
+  };
+
   // The yoga hall: the lesson standing, then the menu, a screen at a time.
+  if (!inTheWay) {
   await take('hall', { lesson: true });
   await page(`document.getElementById('practice-settings').open = true; await sleep(500);`); await take('menu-top');
   for (const [i, sel] of ['#coach-card', '#pack-card', '#voice-card'].entries()) if (await page(`const e = document.querySelector(${JSON.stringify(sel)}); if (!e || !e.checkVisibility()) return false; e.scrollIntoView({ block: 'start' }); await sleep(300); return true;`)) await take(`menu-${i + 2}${sel.replace('#', '-')}`);
   await page(`document.getElementById('practice-settings').open = false; await sleep(500);`);
   if (await page(`const b = document.getElementById('stage-course'); if (!b.checkVisibility()) return false; b.click(); await sleep(600); return true;`)) { await take('courses'); await page(`document.getElementById('stage-course').click();`); }
+  }
 
   // The town, then every level: three moments of its show, its lesson with the camera and without, its result.
   await page(`document.getElementById('play-mode').click(); if (!await until(() => L.state.phase === 'map', 30000)) throw new Error('no town'); await sleep(4000);`);
-  await take('town');
-  const wanted = levelOrder(LEVELS, CHAPTERS).filter(l => !only.length || only.includes(l.number)), levels = wanted.filter(isLesson), rooms = wanted.filter(l => ROOMS.includes(l.kind));
+  if (!inTheWay) await take('town');
+  const wanted = levelOrder(LEVELS, CHAPTERS).filter(l => !only.length || only.includes(l.number)), levels = wanted.filter(l => isLesson(l) && !(inTheWay && l.show === 'nightclub')) /* the songs' shots are looked at by their own: docs/DANCE_MV.md */, rooms = inTheWay ? [] : wanted.filter(l => ROOMS.includes(l.kind));
   if (!levels.length && !rooms.length) throw new Error('no levels to look at');
   for (const level of levels) {
     const n = `${String(level.number).padStart(2, '0')}-${level.id}`;
     try {
       const seconds = await page(`if (L.state.phase !== 'map') { L.dispatch({ type: 'map' }); await until(() => L.state.phase === 'map', 15000); await sleep(1500); }
         L.dispatch({ type: 'go', id: ${JSON.stringify(level.id)} }); if (!await until(() => L.state.phase === 'show' && L.showTime > 1, 90000)) throw new Error('its show did not start: ' + L.state.phase); return L.state.showSeconds || 0;`);
+      if (inTheWay) { await wholeShow(n, seconds); await page('L.holdShow(null);'); continue; }
       for (const [i, part] of Array.from({ length: moments }, (_, i) => .15 + (moments > 1 ? .7 * i / (moments - 1) : 0)).entries()) { if (!seconds && i) break; if (seconds) await page(`L.holdShow(${(seconds * part).toFixed(1)}); await sleep(600);`); await take(`${n}-show-${i + 1}`); }
       if (showsOnly) { await page('L.holdShow(null);'); continue; }
       await page(`L.holdShow(null); L.dispatch({ type: 'skip', by: 'pictures' }); if (!await until(() => L.state.phase === 'lesson', 15000)) throw new Error('no lesson: ' + L.state.phase); await sleep(4000);`);

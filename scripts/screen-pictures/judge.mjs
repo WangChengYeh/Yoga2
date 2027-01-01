@@ -11,6 +11,13 @@ export function inFront(look) {
   if (look.mat?.length && mat.length / look.mat.length > MAT_HIDDEN) out.push(`${list(mat.map(p => p.by))} 擋住瑜伽墊的 ${Math.round(mat.length / look.mat.length * 100)}%`);
   return out;
 }
+/** In a show: something of the place between the camera and her: over her head or chest and one part more, or over half of the nine parts looked at. Legs behind a kitchen counter as she shows
+ *  the house are the place being a place. Not what the show itself brings either (Yoga2ShowThings: a bar in her hands, a ball). */
+export function inShot(look) {
+  if (!look.her?.length) return ['量不到教練在哪裡'];
+  const her = look.her.filter(p => p.by && !/Yoga2Show/.test(p.by)), much = her.length > 4 || (her.length > 1 && her.some(p => p.part === 'Head' || p.part === 'Spine2'));
+  return much ? [`${list(her.map(p => p.by))} 擋住教練的${list(her.map(p => HER[p.part] || p.part))}`] : [];
+}
 /** Parts of the coach outside the picture (at: −1 to 1 across it and up it). Nothing seen of the coach at all is a fault too: then nothing was checked. */
 export function outside(look) {
   if (!look.her?.length) return ['量不到教練在哪裡'];

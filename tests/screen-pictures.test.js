@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { inFront, outside } from '../scripts/screen-pictures/judge.mjs';
+import { inFront, inShot, outside } from '../scripts/screen-pictures/judge.mjs';
 
 // The page's own part, run on a scene: a coach of bones on a mat, the camera 6 m before the coach, and one thing between them.
 async function look(thing, { shift = 0 } = {}) {
@@ -34,4 +34,10 @@ test('issue 2060: a small thing at the mat\'s corner is not a fault; a tenth of 
 });
 test('issue 2060: a part of the coach outside the picture is said; no coach found is not a pass', async () => {
   assert.match(outside(await look(null, { shift: 1.2 }))[0], /^教練的.*右手.*在畫面外$/); assert.deepEqual(outside({ her: [], mat: [] }), ['量不到教練在哪裡']);
+});
+test('issue 3005: in a show a thing of the place over her head or chest, or over half of her, is said; what the show gives her to hold is not, nor her legs behind a counter', () => {
+  const her = (...by) => ({ her: ['Head', 'Spine2', 'Hips', 'LeftHand'].map((part, i) => ({ part, by: by[i] || null })) });
+  assert.match(inShot(her('Yoga2Lamp', 'Yoga2Lamp'))[0], /^Yoga2Lamp 擋住教練的/); assert.equal(inShot(her('Rope', 'Lamp')).length, 1); assert.deepEqual(inShot(her('Yoga2Lamp')), []);
+  const legs = n => ({ her: ['Head', 'LeftLeg', 'RightLeg', 'LeftFoot', 'RightFoot', 'Hips'].map((part, i) => ({ part, by: i && i <= n ? 'Yoga2VenueHouse' : null })) }); assert.deepEqual(inShot(legs(4)), []); assert.equal(inShot(legs(5)).length, 1);
+  assert.deepEqual(inShot(her('Bar in Yoga2ShowThings', 'Bar in Yoga2ShowThings')), []); assert.deepEqual(inShot({ her: [], mat: [] }), ['量不到教練在哪裡']);
 });
