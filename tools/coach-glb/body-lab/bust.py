@@ -7,7 +7,7 @@ from weld_seam import Glb, read
 from texture import sample
 
 X = np.arange(-160, 161)
-Y = np.arange(1040, 1281)
+Y = np.arange(980, 1281)
 
 
 def front(model):
@@ -72,14 +72,22 @@ def scan(depth, light):
                 break
         upper = side[j : j + 71]
         chord = np.linspace(peak, upper[-1], len(upper))
-        angle, level = turn(side, Y, y)
+        # Keep the original arc sampling origin for comparable lower turns.
+        angle, level = turn(side[Y >= 1040], Y[Y >= 1040], y)
         # Local colour contrast over a 9 mm strip, sampled below the summit.
         lum = light[j - 75 : j - 39, 160 + sign * x - 4 : 160 + sign * x + 5]
         contrast = None
         if np.isfinite(lum).all():
             line = np.median(lum, axis=1)
             contrast = float(np.max(np.linspace(line[0], line[-1], len(line)) - line))
+        # Fixed levels in Luna's bind pose. The upper end avoids the lower arc.
+        abdomen = side[(Y >= 1010) & (Y <= 1080)]
+        offset = float(abdomen[-1] - abdomen[0])
         result[label] = dict(
+            abdomen_offset=offset,
+            abdomen_angle=float(np.degrees(np.arctan2(offset, 70))),
+            abdomen_span=float(np.ptp(abdomen)),
+            start_y=int(Y[0]),
             x=x,
             y=y,
             z=float(peak),
@@ -114,6 +122,9 @@ def export_bust(model, previous, out):
                 "下緣轉角 °",
                 "轉角高度 mm",
                 "基色明暗差",
+                "上腹前移 mm",
+                "上腹前傾 °",
+                "上腹深度差 mm",
             ]
         )
         for key, m in [("current", model), ("before", previous)]:
@@ -140,6 +151,9 @@ def export_bust(model, previous, out):
                                 "lower_turn",
                                 "lower_y",
                                 "contrast",
+                                "abdomen_offset",
+                                "abdomen_angle",
+                                "abdomen_span",
                             )
                         ],
                     ]
