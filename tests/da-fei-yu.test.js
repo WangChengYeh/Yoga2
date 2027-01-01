@@ -5,7 +5,7 @@ import { loadCharacter } from './helpers/character.js';
 import { prepareStandingCoach } from '../src/coach/lesson/rig.js';
 import { danceAt } from '../src/coach/roam/dance/choreo.js';
 
-test('3038: 大肥魚 stands centred and both hands can open, point and close', async (t) => {
+test('issue 3038: 大肥魚 stands centred and both hands can open, point and close', async (t) => {
   const model = await loadCharacter('public/coaches/da-fei-yu.glb'), pose = prepareStandingCoach(model);
   const at = (name) => model.getObjectByName(name).getWorldPosition(new THREE.Vector3());
   pose(0);

@@ -36,9 +36,16 @@ def comb(m):
         x,y,z=p.T.copy()
         bend=smooth((y-308)/70)
         p[:,2]+=bend*(.83*(abs(x)-180)+19)
+        p[:,0]=x-np.sign(x)*np.maximum(abs(x)-207,0)*(1-.75)
         p[:,1]-=bend*9
         v[:]=world(p)
         normals(a,start,end)
+    # Follow the fin roots with the two bow loops and their knots.
+    for n,start,end in [('front',20589,21069),('front',23033,23513),('sky',0,186)]:
+        v=m.arr[n]['POSITION'][start:end]
+        mask=np.abs(v[:,0])>150/K
+        v[mask,0]-=np.sign(v[mask,0])*13/K
+        v[mask,2]+=19/K
     for n,start,end in [('back',5965,7083),('back',7579,8391),('front',18625,18845),('front',21069,21289)]:
         a=m.arr[n]
         v=a['POSITION'][start:end]
