@@ -5,7 +5,6 @@ import android.content.SharedPreferences;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
 import android.media.AudioRecordingConfiguration;
-import android.media.MediaRecorder;
 import android.os.Handler;
 import android.os.Looper;
 
@@ -51,22 +50,37 @@ final class CallAudio {
         try { audio.addOnModeChangedListener(this.context.getMainExecutor(), watch); } catch (Exception ignored) { }
         try { audio.registerAudioRecordingCallback(recorders, main); } catch (Exception ignored) { }
         // A call that was on before the app was opened: no change of the mode will tell of it.
-        try { call.modeChanged(audio.getMode()); call.otherRecords(otherCallRecords()); } catch (Exception ignored) { }
+        try { call.modeChanged(audio.getMode()); call.otherRecords(otherRecords()); } catch (Exception ignored) { }
     }
 
     /** Our own recorders, by session (never used again by the phone while it is on): OURS.add before each starts. */
     static final java.util.Set<Integer> OURS = java.util.concurrent.ConcurrentHashMap.newKeySet();
-    /** The recognition service has the microphone itself: a recorder that is not ours is then most likely its own. */
-    static volatile boolean serviceRecords;
+    /** The phone's recognition service (OtherRecorders): on, and how it gets its sound. Off, its recorder may stay a moment: it is still taken for the service's so long. */
+    private static final long SERVICE_ENDS_MS = 1500;
+    private static volatile int service = OtherRecorders.NOT_ON, serviceWas = OtherRecorders.NOT_ON;
+    private static volatile long serviceEnded;
+    static void service(int now) { if (now == OtherRecorders.NOT_ON && service != OtherRecorders.NOT_ON) { serviceWas = service; serviceEnded = clock(); } service = now; }
+    /** It is known to read our sound: no recorder is its own, not even one that is still there. */
+    static void serviceReadsOurs() { service = serviceWas = OtherRecorders.NOT_ON; }
+    private static long clock() { return System.nanoTime() / 1_000_000L; }
+    private static int serviceNow() { return service == OtherRecorders.NOT_ON && serviceWas != OtherRecorders.NOT_ON && clock() - serviceEnded < SERVICE_ENDS_MS ? serviceWas : service; }
+    private final OtherRecorders others = new OtherRecorders();
+    private final Runnable lookLater = this::look;
     private final AudioManager.AudioRecordingCallback recorders = new AudioManager.AudioRecordingCallback() {
         @Override public void onRecordingConfigChanged(java.util.List<AudioRecordingConfiguration> all) { look(); }
     };
-    private boolean otherCallRecords() {
-        if (serviceRecords) return false;
+    /** Another app has the microphone: a call, or an AI talked to by voice, however it records. */
+    private boolean otherRecords() {
+        java.util.List<int[]> all = new java.util.ArrayList<>();
         for (AudioRecordingConfiguration r : audio.getActiveRecordingConfigurations())
-            if (r.getClientAudioSource() == MediaRecorder.AudioSource.VOICE_COMMUNICATION && !OURS.contains(r.getClientAudioSessionId())) return true;
-        return false;
+            if (!OURS.contains(r.getClientAudioSessionId())) all.add(new int[] { r.getClientAudioSource(), r.getClientAudioSessionId() });
+        long now = clock(); boolean theirs = others.look(all, serviceNow(), now);
+        long wait = serviceNow() != service ? SERVICE_ENDS_MS + 50 : others.again(now);
+        main.removeCallbacks(lookLater); if (wait > 0) main.postDelayed(lookLater, wait);
+        return theirs;
     }
+    /** The recognition service is off: whose recorder is still there is looked at once its own is surely gone. */
+    void lookSoon() { main.removeCallbacks(lookLater); main.postDelayed(lookLater, SERVICE_ENDS_MS + 50); }
 
     private final Runnable lookAgain = this::look;
     private long letGoAt = System.nanoTime() - 10_000_000_000L;
@@ -75,7 +89,7 @@ final class CallAudio {
         if (released) return;
         main.removeCallbacks(lookAgain);
         try {
-            int change = call.otherRecords(otherCallRecords());
+            int change = call.otherRecords(otherRecords());
             call.apply(change, steps);
             // Another app's call came up under our own call mode: ours is let go, so that the mode left is theirs and says when they end.
             if (change == PhoneCall.TAKEN && call.held() && audio.getMode() == AudioManager.MODE_IN_COMMUNICATION) normalMode();
@@ -96,7 +110,7 @@ final class CallAudio {
     /** The screen is closed: the phone gets its own sound back, and its calls are not followed here any more. */
     void release() {
         leaveNow(); released = true;
-        main.removeCallbacks(lookAgain);
+        main.removeCallbacks(lookAgain); main.removeCallbacks(lookLater);
         try { audio.removeOnModeChangedListener(watch); } catch (Exception ignored) { }
         try { audio.unregisterAudioRecordingCallback(recorders); } catch (Exception ignored) { }
     }

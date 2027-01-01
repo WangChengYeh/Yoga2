@@ -101,6 +101,7 @@ final class SpeechBridge {
     private void callTook() {
         if (finished || heldId == sessionId) return;
         note("a call took the phone's audio (" + call.why() + ")");
+        readsOurs = false;   // found out anew after it: were it the service's own recorder after all, the next round does not stop for it
         LocalSpeech.closeMicrophone();   // #1632: the kept microphone goes to the call at once
         if (!lastText.isEmpty()) { finish(true, null); return; }   // words already heard: given to the page, not lost
         teardown(); hold(sessionId);
@@ -161,9 +162,10 @@ final class SpeechBridge {
                 // #1627: a service that took the app's sound but does not read it heard nothing, every round. The pipe fills
                 // and the pump stops (about 2 s of sound); after 4 s with under 2.5 s taken, listen the old way from then on.
                 if (ownMic) main.postDelayed(() -> {
-                    if (finished || sessionId != id || !ownMic || MicSound.readEnough(taken)) return;
+                    if (finished || sessionId != id || !ownMic) return;
+                    if (MicSound.readEnough(taken)) { readsOurSound(); return; }
                     note("recognizer did not read the app's sound (" + taken + " bytes): the old way");
-                    ownMicRetry.refused(); mode = "recognizer"; teardown(); start(id, lang);
+                    readsOurs = false; ownMicRetry.refused(); mode = "recognizer"; teardown(); start(id, lang);
                 }, 4000);
             }
             public void onBeginningOfSpeech() { if (!heard) { heard = true; emit("speechstart", null); } }
@@ -181,13 +183,13 @@ final class SpeechBridge {
                 }
                 // The recognizer would not read the app's sound: once, listen again the old way.
                 if (ownMic && !ready && !heard && error != SpeechRecognizer.ERROR_NO_MATCH && error != SpeechRecognizer.ERROR_SPEECH_TIMEOUT && error != SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
-                    ownMicRetry.refused(); mode = "recognizer"; main.post(() -> { if (!finished && sessionId == id) start(id, lang); }); return;
+                    readsOurs = false; ownMicRetry.refused(); mode = "recognizer"; main.post(() -> { if (!finished && sessionId == id) start(id, lang); }); return;
                 }
                 boolean silent = error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT;
                 if ((silent || sentence.told()) && !lastText.isEmpty()) finish(true, null);   // #2860: whatever it says to the end of its sound, the words stand
                 else finish(false, silent ? "no-speech" : error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ? "not-allowed" : error == SpeechRecognizer.ERROR_AUDIO ? "audio-capture" : error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED || error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE ? "language-not-supported" : "network");
             }
-            public void onResults(Bundle results) { String text = best(results); if (text != null) lastText = text; if (ownMic && !lastText.isEmpty()) ownMicRetry.worked(); finish(true, null); }
+            public void onResults(Bundle results) { String text = best(results); if (text != null) lastText = text; if (ownMic && !lastText.isEmpty()) ownMicRetry.worked(); readsOurs |= ownMic && !lastText.isEmpty(); finish(true, null); }
             public void onPartialResults(Bundle partial) { String text = best(partial); if (text != null && !text.equals(lastText)) { lastText = text; result(text, false); if (ownMic) { sentence.words(SystemClock.uptimeMillis()); lookAtSentence(); } } }
             public void onEvent(int type, Bundle params) { }
         });
@@ -202,7 +204,7 @@ final class SpeechBridge {
         ready = false;
         headphones = call.headphones();   // #1630: one answer for the round, for the microphone and for EchoGuard
         ownMic = android.os.Build.VERSION.SDK_INT >= 33 && ownMicRetry.tryOwn() && openMicrophone();   // headphones too: a service that opens the microphone itself asks for the audio focus, and other apps' music stops at every round
-        CallAudio.serviceRecords = !ownMic;
+        if (ownMic && readsOurs) CallAudio.serviceReadsOurs(); else CallAudio.service(ownMic ? OtherRecorders.UNSURE : OtherRecorders.ITS_OWN);
         if (ownMic && !headphones && !TestSound.on()) call.enter();   // a test's recording needs no echo cancel, and call mode would let the coach be heard
         if (ownMic) {
             intent.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE, pipe[0]);
@@ -251,6 +253,10 @@ final class SpeechBridge {
         }, "yoga2-mic");
         pump.start();
     }
+
+    /** The recognition service is known to read the sound we record, so a recorder that is not ours is another app's (OtherRecorders). */
+    private boolean readsOurs;
+    private void readsOurSound() { if (readsOurs) return; readsOurs = true; CallAudio.serviceReadsOurs(); call.look(); }
 
     private void note(String text) { String all = note.isEmpty() ? text : note + " | " + text; note = all.length() > 600 ? all.substring(all.length() - 600) : all; Log.i("Yoga2Mic", text); }
     private void note(String text, Exception e) { note(text + ": " + e); }
@@ -317,8 +323,8 @@ final class SpeechBridge {
 
     private void teardown() {
         main.removeCallbacks(sentenceLook); sentence.reset();
-        if (recognizer != null) { recognizer.destroy(); recognizer = null; }
-        CallAudio.serviceRecords = false;
+        boolean own = recognizer != null; if (own) { recognizer.destroy(); recognizer = null; }
+        CallAudio.service(OtherRecorders.NOT_ON); if (own) call.lookSoon();
         closeMicrophone(); ownMic = false;
         if (local != null) { local.stop(); local = null; }
     }
