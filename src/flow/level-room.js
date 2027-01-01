@@ -1,7 +1,7 @@
 // 流程層・進關卡前先騰出位子 (docs/RULES.md 「每一段什麼要在顯示卡上」). ChengYeh, 2026-12-29: 「所以什麼時候要記憶體，什麼時候不要記憶體，都要很清楚」.
 // The town and a level's place are never both whole on the graphics card. At the door the town's part that is not in the picture goes, and only then is the
 // level's place built; once she is inside, the rest of the town goes. Nothing is loaded again for it: what was let go is uploaded from memory when it is next drawn.
-import { OVERLOOKS } from './overlook.js?v=0.21.27';
+import { OVERLOOKS } from './overlook.js?v=0.21.28';
 
 /** playMode: { restUnseen, setWorld }. picture: { glassGone } or null. sound: devices/sound-out/music.js.
     For straightIn: dark(on) fades the screen, inTown() is she outside every level, onto() begins play mode, go(id) sends her in. */
