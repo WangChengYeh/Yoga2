@@ -6,7 +6,7 @@
   "source_page": "https://github.com/WangChengYeh/Avatar",
   "source_url": "chatgpt_avatar_001_release_1.7_rigged_lit.glb",
   "source_sha256": "99a1069162c8bfc212b820872cf48fceb5d2e346cf358e57b04bcc0dd761fa42",
-  "output_sha256": "7b394136313f0ca6d356ad434a863bfd94f04ca2c14d2db8413b1bb539557553",
+  "output_sha256": "886f5e1f4d6e521ef0d8bf11b42153716f24603e72b7d0e00803176284022d55",
   "output_bytes": 13205920,
   "triangles": 190259,
   "base_texture_max_size": 4096,
@@ -53,7 +53,8 @@
     "2026-12-31 ChatGPT「平滑程度有問題！」C9 保留 C7 站姿，左腿投影內外側最大轉角從 C8 的 14.55/13.88 降至 8.33/6.46 度。body-lab/c9/build.sh",
     "2026-12-31 #2980「保留 J3b 完整嘴型」。face-lab/jaw/build.py、sing.py、round_jaw.py 修順下巴並將兩個嘴型擴為七個。C9 到 J3b 由 12,439,560 增為 13,049,744 bytes，保留既有唇片與基礎嘴型。",
     "2027-01-01 #3009 從 49339a92 只調 Body 貼圖。tools/coach-glb/luna_edges_3009/build.py 在模型表面擬合袖口、下襬與褲頭，保留其他 JPEG 區塊。",
-    "2027-01-01 #2954 + #3001 從 e6dd4aa8 先跑 face-lab/cheek2954/build.py，再跑 face-lab/lips3001/build.py、light.py。修正下顎折角、眼下法線和圓唇、嘴角、重音，保留七通道及身體貼圖，配套 mouth.js 使用 J4 係數。"
+    "2027-01-01 #2954 + #3001 從 e6dd4aa8 先跑 face-lab/cheek2954/build.py，再跑 face-lab/lips3001/build.py、light.py。修正下顎折角、眼下法線和圓唇、嘴角、重音，保留七通道及身體貼圖，配套 mouth.js 使用 J4 係數。",
+    "2027-01-02 把Luna 原圖得身材改成跟花瓣一樣。sport01/build.mjs 套用 #3110 的 1019 筆身體位置與法線，90/61/90 → 89.9/62.5/90 cm，保留服裝與頭部。"
   ],
   "build": "xargs -0 python tools/coach-glb/glb_edit.py avatar_001_rigged_lit.glb luna.glb --lock model_lock.json < avatar_001.args && python tools/coach-glb/mouth_open.py luna.glb luna.glb && python tools/coach-glb/teeth.py luna.glb luna.glb && python tools/coach-glb/mouth_closed.py luna.glb luna.glb && python tools/coach-glb/recolour.py luna.glb luna.glb --top '#c7b6e8' --shorts '#3a3a48' --hair '#3b2a22' && python tools/coach-glb/one_sided.py luna.glb luna.glb && python tools/coach-glb/luna_studio/edit.py luna.glb luna.glb && python tools/coach-glb/seam_paint.py luna.glb luna.glb && python tools/coach-glb/weld_seam.py luna.glb luna.glb && python tools/coach-glb/lip_patch.py luna.glb luna.glb",
   "origin": "The author's own avatar, made in the Avatar project (avatar_001) on a MakeHuman body (CC0), AI-assisted. Parts by others: top by punkduck (CC BY 3.0), hair by Rehman Polanski (CC0). Not the Grab3D model the coach was made from before 2026-12-13.",
@@ -305,5 +306,12 @@
     "input_sha256": "9039e9c601471effcdd63e89fc55fca29616bd72aaa4ea357df955377981592d",
     "command": "bash tools/coach-glb/face-lab/jaw/build.sh C9.glb J3b.glb",
     "runtime": "src/coach/watch/sing-mouth.js"
+  },
+  "luna_sport01_finish": {
+    "input_sha256": "7b394136313f0ca6d356ad434a863bfd94f04ca2c14d2db8413b1bb539557553",
+    "command": "node tools/coach-glb/body-lab/sport01/build.mjs Sport01.glb J4.glb",
+    "source": "23613c3c0",
+    "weights": "tools/coach-glb/body-lab/sport01/weights.json",
+    "skin_rows": 604
   }
 }

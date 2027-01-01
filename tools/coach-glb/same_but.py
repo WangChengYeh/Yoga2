@@ -120,6 +120,24 @@ def seam(heads, bodies, states, say):
         f'{len(touch)} points, {len(states)} mouths, gap grew {max(worst, 0):.4f} mm at most')
 
 
+def sport01_weights(before, after):
+    """Only the reviewed J4 -> Sport 01 transition; no general --may for weights."""
+    import hashlib
+    digest = lambda a: hashlib.sha256(a.tobytes()).hexdigest()
+    if (before.shape != (18606, 4) or after.shape != before.shape or
+            digest(before) != '784a4bda81e7ccad61b645b43987526b28ec21a95957691252af146caa148d45' or
+            digest(after) != '69b03dd240194c282824a27ee26af5e2f8a1c8657f5c09673f8d0e38136a1502'):
+        return False
+    rows = json.loads((Path(__file__).parent / 'body-lab/sport01/weights.json').read_text())
+    expected = before.copy()
+    for i, *values in rows:
+        expected[i] = values
+    moved = np.any(before != after, axis=1)
+    return (moved.sum() == len(rows) == 604 and np.array_equal(expected, after)
+            and np.all(after >= 0) and np.all(np.abs(after.sum(axis=1)-1) < 1e-6)
+            and np.max(np.abs(after-before)) < .106)
+
+
 def compare(a, b, say):
     for key in ('nodes', 'skins', 'animations', 'materials', 'textures', 'samplers', 'scenes'):
         same = a.j.get(key) == b.j.get(key)
@@ -157,6 +175,10 @@ def compare(a, b, say):
                 return
             def locked(left, right, what):
                 same = np.array_equal(read(a, left), read(b, right))
+                if (not same and label == 'Body [0/0]' and what == 'WEIGHTS_0'
+                        and sport01_weights(read(a, left), read(b, right))):
+                    say(True, f'{label} {what}', 'Sport 01: 604 verified neck and torso weights')
+                    return
                 say(same, f'{label} {what}', 'the same' if same else 'changed')
 
             locked(p['indices'], q['indices'], 'triangles')

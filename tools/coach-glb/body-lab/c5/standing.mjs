@@ -1,3 +1,5 @@
+import { SPORT_BIND } from '../../../../src/coach/lesson/sport01-bind.js';
+import { print } from '../../../../src/coach/lesson/luna-bend.js';
 import { applyC9 } from '../c9/pose.mjs';
 // Offline adapter. Reuse the reviewed C5 rig, including paired contact targets.
 // The new standing surface fades out across both legs before deep contact.
@@ -11,10 +13,17 @@ export function prepareStandingC5(model, prepare, original, treeSweep) {
   const { position: p, normal: n } = mesh.geometry.attributes;
   const rows = mesh.geometry.userData.lunaC8;
   const base = rows && p.array.slice(), normals = rows && n.array.slice();
+  // Compare against the same upper body in both the standing and bent poses.
+  const sport = print(p) === "a9a4c40f";
+  mesh.geometry.userData.sport01 = sport;
+  const offsets = (key) => new Map(sport ? SPORT_BIND[key].map(([i,...v]) => [i,v]) : []);
+  const positions = offsets("position"), normalsJ4 = offsets("normal");
   const rest = (rows, attr) =>
     rows.flatMap(([i, ...xyz]) => {
       const target = xyz.map(Math.fround);
       const start = [attr.getX(i), attr.getY(i), attr.getZ(i)];
+      const source = (attr === p ? positions : normalsJ4).get(i);
+      if (source) for (let j=0; j<3; ++j) target[j] += start[j] - source[j];
       if (start.every((v, j) => v === target[j])) return [];
       return [{ i, attr, target, start }];
     });

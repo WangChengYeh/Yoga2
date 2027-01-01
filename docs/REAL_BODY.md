@@ -19,11 +19,11 @@ node scripts/real-body.mjs public/models/luna-v2.glb
 「右／左」是 Luna 自己的右邊和左邊。只有一個數字的，是整個身體量一次。
 
 <!-- real-body -->
-量的檔案：`public/models/luna-v2.glb`，SHA-256 `7b394136313f…`。單位：毫米。
+量的檔案：`public/models/luna-v2.glb`，SHA-256 `886f5e1f4d6e…`。單位：毫米。
 
 | 部位 | 量什麼 | 量到（右／左） | 真人建議值 | 放行範圍 | 差多少（右／左） | 判斷 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 脖子 | 最細一圈 | 271 | 316 | 276 到 356 | −45 | 只列出：資料沒寫量在脖子哪個高度 |
+| 脖子 | 最細一圈 | 274 | 316 | 276 到 356 | −42 | 只列出：資料沒寫量在脖子哪個高度 |
 | 肩膀 | 手臂根部比上臂前緣往前鼓多少（站姿） | 5.6／2.2 | 3 | −4 到 10 | +3／−1 | 在範圍內 |
 | 肩膀 | 最前面的皮膚比上臂前緣往前多少（站姿） | 9.3／8.4 | 25 | 2 到 41 | −16／−17 | 在範圍內 |
 | 肩膀 | 前後總厚（站姿） | 144／137 | 136 | 122 到 149 | +8／+1 | 在範圍內 |
@@ -34,7 +34,7 @@ node scripts/real-body.mjs public/models/luna-v2.glb
 | 前臂 | 最粗一圈 | 212／214 | 212 | 178 到 246 | 0／+2 | 在範圍內 |
 | 手腕 | 最細一圈 | 144／153 | 146 | 132 到 160 | −2／+7 | 在範圍內 |
 | 手 | 手腕關節到中指尖 | 164／165 | 165 | 147 到 183 | −1／0 | 在範圍內 |
-| 腰 | 最細一圈 | 610 | 700 | 579 到 821 | −90 | 在範圍內 |
+| 腰 | 最細一圈 | 625 | 700 | 579 到 821 | −75 | 在範圍內 |
 | 臀 | 左右寬 | 323 | 322 | 290 到 354 | +1 | 在範圍內 |
 | 臀 | 前後厚 | 211 | 210 | 177 到 243 | +1 | 在範圍內 |
 | 臀 | 一圈（臀部最翹的高度） | 908 | 914 | 819 到 1009 | −6 | 在範圍內 |
@@ -60,18 +60,18 @@ node scripts/bent-body.mjs public/models/luna-v2.glb
 ```
 
 <!-- bent-body -->
-量的檔案：`public/models/luna-v2.glb`，SHA-256 `7b394136313f…`。
+量的檔案：`public/models/luna-v2.glb`，SHA-256 `886f5e1f4d6e…`。
 
 | 部位 | 量什麼 | 量到（右／左） | 真人（平均） | 最多放行 | 判斷 | 真人照片 |
 | --- | --- | --- | --- | --- | --- | --- |
 | 小腿肚 | 站著，比膝蓋後面到腳踝後面的連線凸出多少 | 20.8／20.7 毫米 | 23（4 張站姿側面照：26、24、24、17） | 30 | 在範圍內 | [照片](https://drive.google.com/file/d/1V-vMtEtmrEpD8vI4Nj0kIPorQtkNgJFY/view)，[來源](https://www.pexels.com/photo/womans-legs-on-white-surface-9486662/) |
 | 膝蓋前面 | 站著，膝蓋骨下緣那一階：高 20 毫米之內往前多少 | 11.2／10.9 毫米 | 8（5 個膝蓋的側面照：10、10、7、7、5） | 12 | 在範圍內 | [照片](https://drive.google.com/file/d/1V-vMtEtmrEpD8vI4Nj0kIPorQtkNgJFY/view)，[來源](https://www.pexels.com/photo/womans-legs-on-white-surface-9486662/) |
 | 膝蓋前面 | 彎著（45 到 120 度），輪廓最尖的地方：8 毫米之內轉幾度 | 22.8／22.3 度 | 18（4 個人、5 個彎著的膝蓋的側面照：21、20、18、17、15） | 24 | 在範圍內 | [照片](https://drive.google.com/file/d/1iSL_fZC9S_rYiojUcM8ODzQncBA5IliQ/view)，[來源](https://www.pexels.com/photo/women-working-out-in-the-room-6516212/) |
-| 臀部 | 髖彎著（60 度以上），從側面看輪廓最尖的地方：8 毫米之內轉幾度 | 17.7 度 | 11（4 張側面照（嬰兒式、站姿前彎、深蹲、下犬式）：17、10、9、7） | 20 | 在範圍內 | [照片](https://drive.google.com/file/d/1f10uJTahV1c8oYrBplyxOnAzsbngyZLa/view)，[來源](https://www.pexels.com/photo/woman-in-a-downward-dog-yoga-pose-17440643/) |
+| 臀部 | 髖彎著（60 度以上），從側面看輪廓最尖的地方：8 毫米之內轉幾度 | 17.6 度 | 11（4 張側面照（嬰兒式、站姿前彎、深蹲、下犬式）：17、10、9、7） | 20 | 在範圍內 | [照片](https://drive.google.com/file/d/1f10uJTahV1c8oYrBplyxOnAzsbngyZLa/view)，[來源](https://www.pexels.com/photo/woman-in-a-downward-dog-yoga-pose-17440643/) |
 | 大腿根 | 兩腿往旁邊打開，從正面看大腿內側比胯下最高點到膝蓋內側的直線凸出多少 | 11.9／6.7 毫米 | 3（2 張正面照、4 條腿（三角式、戰士二式）：8、3、2、0） | 12 | 在範圍內 | [照片](https://drive.google.com/file/d/1a608pA-aWfp2JNl3CjUA28S3eJR7-Ogl/view)，[來源](https://www.pexels.com/photo/woman-doing-yoga-in-triangle-pose-6454064/) |
 | 大腿根外側 | 從正面看，大腿外側在髖旁邊最細的地方，比大腿中段細幾成 | 13.3／12.4 % | 5（3 張正面照、5 條腿（三角式、戰士二式、樹式）：15、8、3、0、0） | 20 | 在範圍內 | [照片](https://drive.google.com/file/d/1b4AcMQis5nwGSPUZRqbiYj9ouHqinvYW/view)，[來源](https://www.pexels.com/photo/woman-exercising-in-a-red-outfit-17440740/) |
-| 大腿根外側 | 從正面看，髖的外側往大腿，每 63 毫米最多縮進去多少（鼓一塊再凹下去） | 25.9／23.8 毫米 | 13（3 張正面照、5 條腿（三角式、戰士二式、樹式）：26、13、13、10、4） | 32 | 在範圍內 | [照片](https://drive.google.com/file/d/1b4AcMQis5nwGSPUZRqbiYj9ouHqinvYW/view)，[來源](https://www.pexels.com/photo/woman-exercising-in-a-red-outfit-17440740/) |
-| 大腿根外側 | 從正面看，髖關節上面 60 毫米到大腿中間，比前後各 44 毫米的連線鼓出多少 | 22.5／22.5 毫米 | 10（3 張正面照、6 條腿（三角式、戰士二式、樹式）：31、8、7、7、5、5） | — | 只列出：真人側彎時腰和髖之間也鼓，只跟現在的 Luna 比 | [照片](https://drive.google.com/file/d/1a608pA-aWfp2JNl3CjUA28S3eJR7-Ogl/view)，[來源](https://www.pexels.com/photo/woman-doing-yoga-in-triangle-pose-6454064/) |
+| 大腿根外側 | 從正面看，髖的外側往大腿，每 63 毫米最多縮進去多少（鼓一塊再凹下去） | 25.5／23.6 毫米 | 13（3 張正面照、5 條腿（三角式、戰士二式、樹式）：26、13、13、10、4） | 32 | 在範圍內 | [照片](https://drive.google.com/file/d/1b4AcMQis5nwGSPUZRqbiYj9ouHqinvYW/view)，[來源](https://www.pexels.com/photo/woman-exercising-in-a-red-outfit-17440740/) |
+| 大腿根外側 | 從正面看，髖關節上面 60 毫米到大腿中間，比前後各 44 毫米的連線鼓出多少 | 22.7／22.5 毫米 | 10（3 張正面照、6 條腿（三角式、戰士二式、樹式）：31、8、7、7、5、5） | — | 只列出：真人側彎時腰和髖之間也鼓，只跟現在的 Luna 比 | [照片](https://drive.google.com/file/d/1a608pA-aWfp2JNl3CjUA28S3eJR7-Ogl/view)，[來源](https://www.pexels.com/photo/woman-doing-yoga-in-triangle-pose-6454064/) |
 | 膝蓋內側 | 腿伸直、從正面看，大腿內側到小腿之間每 63 毫米最多縮進去多少 | 21.1／21.1 毫米 | 13（2 張正面照、3 條伸直的腿：21、14、3） | 25 | 在範圍內 | [照片](https://drive.google.com/file/d/1a608pA-aWfp2JNl3CjUA28S3eJR7-Ogl/view)，[來源](https://www.pexels.com/photo/woman-doing-yoga-in-triangle-pose-6454064/) |
 | 手肘 | 彎著（60 到 110 度），輪廓最尖的地方：8 毫米之內轉幾度 | 31.6／30.6 度 | 36（1 張側面照：36） | — | 只列出：真人照片只有 1 張 | [照片](https://drive.google.com/file/d/1sXl59wXEJiTD1wueF4nvKvDwsHVb9wSR/view)，[來源](https://www.pexels.com/photo/woman-lifting-violet-dumbbell-5714267/) |
 <!-- /bent-body -->
