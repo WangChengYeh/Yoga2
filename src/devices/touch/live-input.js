@@ -21,16 +21,20 @@ export function onLiveInput(document, { drag = () => {}, key = () => {} } = {}) 
     else if (e.key === 'ArrowUp' || e.key === 'w') key(0);
   };
   const opts = { passive: true };
-  document.addEventListener('pointerdown', down, opts);
-  document.addEventListener('pointermove', move, opts);
-  document.addEventListener('pointerup', up, opts);
-  document.addEventListener('pointercancel', up, opts);
+  if (drag) {
+    document.addEventListener('pointerdown', down, opts);
+    document.addEventListener('pointermove', move, opts);
+    document.addEventListener('pointerup', up, opts);
+    document.addEventListener('pointercancel', up, opts);
+  }
   document.addEventListener('keydown', keys);
   return () => {
-    document.removeEventListener('pointerdown', down, opts);
-    document.removeEventListener('pointermove', move, opts);
-    document.removeEventListener('pointerup', up, opts);
-    document.removeEventListener('pointercancel', up, opts);
+    if (drag) {
+      document.removeEventListener('pointerdown', down, opts);
+      document.removeEventListener('pointermove', move, opts);
+      document.removeEventListener('pointerup', up, opts);
+      document.removeEventListener('pointercancel', up, opts);
+    }
     document.removeEventListener('keydown', keys);
   };
 }

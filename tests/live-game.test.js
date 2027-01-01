@@ -77,3 +77,26 @@ test('issue 1751: each frame draws the bars when something changed; the Tour goe
   g.ended = true; g.endedFor = 1; live.step(); assert.equal(calls.ended, 0); g.endedFor = 1.3; live.step(); live.step(); assert.equal(calls.ended, 1);
   live.start(s, 'gates'); s.made[1].ended = true; s.made[1].endedFor = 9; live.step(); assert.equal(calls.ended, 1, 'played by a person: it stays at the ending');
 });
+
+test('issue 3040: a non-steering live show (live.steers === false) keeps pointer drags for the camera while still hearing arrow keys', () => {
+  const { document, live } = make();
+  const steering = show();
+  live.start(steering, 'gates');
+  assert.equal(live.on, true);
+  assert.equal(live.steers, true, 'default live show steers with finger drag');
+  assert.equal(document.listening, 5, '4 pointer listeners + keydown');
+
+  const nonSteering = show();
+  nonSteering.live.steers = false;
+  live.start(nonSteering, 'nightclub', { mv: true });
+  assert.equal(live.on, true);
+  assert.equal(live.steers, false, 'steers: false leaves finger drag to stage camera gestures');
+  assert.equal(document.listening, 1, 'only keydown listens; no pointer listeners steal camera drag');
+  document.fire('pointerdown', { clientX: 10 });
+  document.fire('pointermove', { clientX: 80 });
+  document.fire('keydown', { key: 'ArrowRight' });
+  assert.deepEqual(nonSteering.made[0].did, ['key 1'], 'pointer drag ignored, arrow key still works');
+
+  live.stop();
+  assert.deepEqual([live.on, live.steers, document.listening], [false, false, 0]);
+});
