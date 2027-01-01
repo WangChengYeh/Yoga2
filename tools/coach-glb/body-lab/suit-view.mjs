@@ -5,15 +5,7 @@ export function drawStudy({ THREE, coach, app, cam, renderer, shots, prepareStan
   const pose = prepareStandingCoach(coach);
   pose(0);
   coach.updateMatrixWorld(true);
-  for (const side of ['Left', 'Right']) {
-    const arm = coach.getObjectByName(side + 'Arm'), elbow = coach.getObjectByName(side + 'ForeArm');
-    const inverse = arm.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
-    const from = elbow.getWorldPosition(new THREE.Vector3()).sub(arm.getWorldPosition(new THREE.Vector3())).normalize();
-    const spread = petal ? .22 : .18;
-    const to = new THREE.Vector3(side === 'Left' ? spread : -spread, -1, petal ? -.32 : -.15).normalize();
-    arm.quaternion.premultiply(new THREE.Quaternion().setFromUnitVectors(from.applyQuaternion(inverse), to.applyQuaternion(inverse)));
-    arm.updateMatrixWorld(true);
-  }
+  setArms(THREE, coach, petal ? .22 : .18, petal ? -.32 : -.15);
   if (petal) {
     // Fixed orthographic registration from the approved 1000 x 1152 plate.
     // Render the actual material before any suit-only shader is installed.
@@ -34,6 +26,11 @@ export function drawStudy({ THREE, coach, app, cam, renderer, shots, prepareStan
     }
     return;
   }
+  installSuit(coach);
+  drawPlate({ THREE, app, cam, renderer, shots }, 'suit', [0, 45, 90], 1.18, .64);
+}
+
+function installSuit(coach) {
   let suit;
   coach.traverse(o => { if (o.material?.name === 'Body') suit = o.material; });
   if (!suit) throw new Error('Expected a rigged Luna Body');
@@ -59,26 +56,48 @@ export function drawStudy({ THREE, coach, app, cam, renderer, shots, prepareStan
   };
   suit.customProgramCacheKey = () => 'body-lab-suit';
   suit.needsUpdate = true;
+}
+
+function drawPlate({ THREE, app, cam, renderer, shots }, name, angles, mid, half) {
   const sheet = document.createElement('canvas'), g = sheet.getContext('2d');
   sheet.width = 1680;
   sheet.height = 800;
   app.background = new THREE.Color(0xf1f2f3);
   renderer.setSize(1120, 1600);
-  Object.assign(cam, { left: -.448, right: .448, top: .64, bottom: -.64 });
+  Object.assign(cam, { left: -.7 * half, right: .7 * half, top: half, bottom: -half });
   cam.updateProjectionMatrix();
-  for (const [i, degrees] of [0, 45, 90].entries()) {
-    const a = degrees * Math.PI / 180;
-    cam.position.set(4 * Math.sin(a), 1.18, .015 + 4 * Math.cos(a));
-    cam.lookAt(0, 1.18, .015);
-    renderer.render(app, cam);
-    g.drawImage(renderer.domElement, 560 * i, 0, 560, 800);
+  function renderSheet() {
+    for (const [i, degrees] of angles.entries()) {
+      const a = degrees * Math.PI / 180;
+      cam.position.set(4 * Math.sin(a), mid, .015 + 4 * Math.cos(a));
+      cam.lookAt(0, mid, .015);
+      renderer.render(app, cam);
+      g.drawImage(renderer.domElement, 560 * i, 0, 560, 800);
+    }
   }
-  shots.suit = sheet.toDataURL('image/png');
+  renderSheet();
+  shots[name] = sheet.toDataURL('image/png');
   // Use the projected mesh for the side edge, independent of garment colour.
   app.overrideMaterial = new THREE.MeshBasicMaterial({ color: 0 });
   app.background = new THREE.Color(0xffffff);
-  renderer.render(app, cam);
-  shots["suit-mask"] = renderer.domElement.toDataURL("image/png");
+  if (name === 'suit') {
+    renderer.render(app, cam);
+    shots['suit-mask'] = renderer.domElement.toDataURL('image/png');
+  } else {
+    renderSheet();
+    shots[name + '-mask'] = sheet.toDataURL('image/png');
+  }
   app.overrideMaterial.dispose();
   app.overrideMaterial = null;
+}
+
+function setArms(THREE, coach, spread, forward) {
+  for (const side of ['Left', 'Right']) {
+    const arm = coach.getObjectByName(side + 'Arm'), elbow = coach.getObjectByName(side + 'ForeArm');
+    const inverse = arm.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
+    const from = elbow.getWorldPosition(new THREE.Vector3()).sub(arm.getWorldPosition(new THREE.Vector3())).normalize();
+    const to = new THREE.Vector3(side === 'Left' ? spread : -spread, -1, forward).normalize();
+    arm.quaternion.premultiply(new THREE.Quaternion().setFromUnitVectors(from.applyQuaternion(inverse), to.applyQuaternion(inverse)));
+    arm.updateMatrixWorld(true);
+  }
 }

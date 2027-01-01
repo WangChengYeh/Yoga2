@@ -1,5 +1,7 @@
 # GLB Release Flow
 
+[Body Lab 臀腿、背側與肩線修模流程](../tools/coach-glb/body-lab/CURVE_FLOW.md) 包含緊身衣 AI 比對、雙側腋下描線、背面深度圖、實際服裝與動作驗證。
+
 涉及 Luna 01 的前胸輪廓、胸貼位置或上腹時，依 [Body Lab 前胸局部比對標準流程](../tools/coach-glb/body-lab/PETAL_FLOW.md) 保存基準、渲染、描線、量測與執行 Lite。
 
 **所有內建教練的 GLB 都由 ChatGPT 驗證、開 PR、直接合併及確認上線，不需 Claude 或人工審查。** 包括 Luna 和 `public/coaches/` 下的大肥魚、阿中、阿橘。模型驗收和 GitHub 必要檢查仍須通過。依 [分工規則](RULES.md) 第 20、21 條，issue 保留「球在：ChatGPT」，不轉入複核佇列。Cosplay 主機程式仍依第 11 條辦理。

@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Body Lab · Luna 背側輪廓</title>
+<style>
+*{box-sizing:border-box}
+body{max-width:1180px;margin:auto;padding:clamp(10px,2vw,28px);background:#faf9f6;color:#1d393b;font:16px/1.55 system-ui,sans-serif}
+header,nav{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+h1{font-size:clamp(22px,4vw,30px);margin:0}
+small,p{color:#466563}nav{justify-content:start;border-top:1px solid #a5b9b6;padding:14px 0;margin-top:15px}
+select,button{font:inherit;padding:7px 12px;color:inherit;border:1px solid #9cb9b3;border-radius:7px;background:white;max-width:100%}
+button{background:#105e56;color:white;cursor:pointer}
+canvas{display:block;width:100%}#status{font-size:14px;overflow-wrap:anywhere}
+</style>
+<header><h1>Luna　背側輪廓</h1><small>Body Lab　／　Wang C.Y.</small></header>
+<nav>
+<select id="view" aria-label="部位">
+<option value="curve">臀腿與背部</option><option value="shoulder">肩線與雙側腋下</option>
+<option value="arc">背部到側面</option><option value="wear">實際服裝</option>
+<option value="reach">雙臂上舉</option><option value="open">雙臂打開</option>
+</select>
+<select id="pair" aria-label="對照"><option value="all">AI、修改前、修改後</option><option value="ai">AI 與修改後</option><option value="models">修改前與修改後</option></select>
+<select id="lines" aria-label="描線"><option value="2">雙線疊合</option><option value="1">本圖實線</option><option value="0">無線</option></select>
+<button id="save" disabled>儲存 PNG</button>
+</nav>
+<canvas id="board"></canvas>
+<p id="status" role="status">正在讀取影像…</p>
+<p>模型以黑白投影描線，AI 以淺色背景估算。請先關線檢查構圖與遮擋。看不清的邊界留空。AI 姿勢和光影可能有偏差，圖上的距離只供視覺對照。實際服裝及動作請直接看原始渲染。</p>
+<script type="module">
+const study = CURVE_DATA;
+const $ = id => document.getElementById(id);
+const board = $('board'), g = board.getContext('2d');
+const colors = ['#b4384b','#716373','#006d64'], names = ['AI 參考','修改前','修改後'];
+const images = new Map();
+async function load(i, key) {
+  const k = i + key;
+  if (!images.has(k)) {
+    const im = new Image();
+    im.src = study[i][key];
+    images.set(k, im.decode().then(() => im));
+  }
+  return images.get(k);
+}
+// Work in the fixed 1680 x 800 camera coordinates. Preserve the AI aspect ratio.
+function plate(im) {
+  const c = document.createElement('canvas');
+  c.width = 1680; c.height = 800;
+  const ctx = c.getContext('2d'), w = im.width * 800 / im.height;
+  ctx.fillStyle = 'white'; ctx.fillRect(0,0,1680,800);
+  ctx.drawImage(im,(1680-w)/2,0,w,800);
+  return c;
+}
+function outlines(image, ai) {
+  const pixels = image.getContext('2d').getImageData(0,0,1680,800).data;
+  const outside = (x,y) => pixels[4*(1680*Math.round(y)+Math.round(x))+1] > (ai ? 205 : 127);
+  function edge(x,dir,start,end,limit) {
+    const points = [];
+    for(let y=start;y<=end;y++) {
+      let d=0;
+      while(d<limit && !outside(x+d*dir,y)) d++;
+      points.push(d && d<limit ? [x+(d-.5)*dir,y] : null);
+    }
+    return points;
+  }
+  function shoulder(x,y,dir,from) {
+    const points=[];
+    for(let deg=from;deg<=28;deg++) {
+      const a=deg*Math.PI/180, dx=dir*Math.cos(a), dy=Math.sin(a);
+      let r=0;
+      while(r<140 && !outside(x+dx*r,y+dy*r)) r+=.25;
+      points.push(r && r<140 ? [x+dx*r,y+dy*r] : null);
+    }
+    return points;
+  }
+  function pit(dir) {
+    const points=[];
+    for(let y=302;y<363;y++) {
+      let d=125;
+      while(d>75 && !outside(1400+dir*d,y)) d--;
+      points.push(d>75 && d<125 ? [1400+dir*(d+.5),y] : null);
+    }
+    return points;
+  }
+  return {
+    curve:[[edge(320,1,244,661,120)],[edge(820,1,411,513,180),edge(820,-1,420,661,180)],[-1,1].map(d=>edge(1400+60*d,d,322,661,100))],
+    shoulder:[[shoulder(1303,285,-1,-135),shoulder(1497,285,1,-135)],[pit(-1)],[pit(1)],[shoulder(793,290,-1,-112)]],
+    arc:[[-1,1].map(d=>edge(280,d,296,558,265)),[edge(840,1,389,558,265)],[edge(1400,1,197,558,265)]]
+  };
+}
+function trace(points, color, dash) {
+  g.beginPath();
+  let start=true;
+  for (const [index, pt] of points.entries()) {
+    if(!pt) {start=true;continue;}
+    // Smooth pixel stair steps only within a continuous visible segment.
+    const near=points.slice(index-2,index+3);
+    const xy=near.length===5 && near.every(Boolean)
+      ? [0,1].map(d=>near.reduce((sum,p)=>sum+p[d],0)/5) : pt;
+    if(start) g.moveTo(...xy); else g.lineTo(...xy);
+    start=false;
+  }
+  const scale=g.getTransform().a;
+  g.setLineDash(dash?[10/scale,10/scale]:[]);
+  g.lineJoin='round'; g.lineCap='round';
+  g.lineWidth=6/scale; g.strokeStyle='#ffffffcc'; g.stroke();
+  g.lineWidth=3.5/scale; g.strokeStyle=color; g.stroke();
+}
+const crops={
+  curve:[['側面 90°',65,196,440,496],['斜後方 135°',620,196,440,496],['背面 180°',1180,196,440,496]],
+  shoulder:[['背面肩線',1228,178,344,212],['背面左側腋下',1243,270,116,102],['背面右側腋下',1441,270,116,102],['斜後方肩峰',688,182,214,182]],
+  arc:[['背面 180°',0,75,560,534],['斜後方 135°',560,75,560,534],['側面 90°',1120,75,560,534]]
+};
+let request=0;
+async function draw() {
+  const ticket=++request, mode=$('view').value, real=!crops[mode], ai=!real && mode!=='arc';
+  $('pair').disabled=!ai; $('lines').disabled=real; $('save').disabled=true;
+  const ids=!ai || $('pair').value==='models' ? [1,2] : $('pair').value==='ai' ? [0,2] : [0,1,2];
+  const angles=mode==='wear'?[0,90,135,180]:[0,135,180];
+  const key=mode==='arc'?'curve-arc':'curve';
+  const rows=real ? angles.map(a=>[a+'°',0,0,...(mode==='wear'?[1040,1600]:[1300,1080])]) : crops[mode];
+  const cells={}, lines={};
+  for(const i of ids) {
+    if(real) cells[i]=await Promise.all(angles.map(a=>load(i,mode+'-'+a)));
+    else {
+      const im=plate(await load(i,key));
+      cells[i]=rows.map(()=>im);
+      lines[i]=outlines(i ? plate(await load(i,key+'-mask')) : im, !i)[mode];
+    }
+  }
+  if(ticket!==request) return;
+  const level=real?0:Number($('lines').value), col=560, pad=24;
+  board.width=pad+(col+pad)*ids.length;
+  board.height=110+rows.reduce((s,[,,,w,h])=>s+Math.round(col*h/w)+78,0);
+  g.fillStyle='#faf9f6'; g.fillRect(0,0,board.width,board.height);
+  function text(s,x,y,color='#203d40',size=25) {
+    g.fillStyle=color;g.font='600 '+size+'px system-ui,sans-serif';g.fillText(s,x,y);
+  }
+  text('Luna　／　'+$('view').selectedOptions[0].text,pad,40,'#203d40',32);
+  text(level===2?'實線為本圖　／　虛線為對照輪廓':level?'實線為本圖輪廓':'原始渲染與參考畫面',pad,78,'#4d6867',22);
+  let top=104;
+  for(const [k,[label,x,y,w,h]] of rows.entries()) {
+    const H=Math.round(col*h/w);
+    for(const [j,i] of ids.entries()) {
+      const left=pad+(pad+col)*j;
+      text(names[i]+'　'+label,left,top+30,colors[i]);
+      g.save();g.translate(left,top+46);g.beginPath();g.rect(0,0,col,H);g.clip();
+      g.drawImage(cells[i][k],x,y,w,h,0,0,col,H);
+      g.scale(col/w,H/h);g.translate(-x,-y);
+      if(level) for(const n of level===2?[i,i===ids[0]?2:ids[0]]:[i]) {
+        for(const path of lines[n][k]) trace(path,colors[n],n!==i);
+      }
+      g.restore();
+    }
+    top+=H+78;
+  }
+  $('status').textContent=ids.map(i=>names[i]+' '+study[i].hash.slice(0,12)+(i?'　上腹右／左 '+study[i].angles.join('°／')+'°':'')).join('　·　');
+  $('save').disabled=false;
+}
+function refresh(){draw().catch(e=>{$('status').textContent='無法讀取圖片　'+e.message;});}
+for(const id of ['view','pair','lines']) $(id).onchange=refresh;
+$('save').onclick=()=>{
+  const a=document.createElement('a');
+  a.download='Luna-'+$('view').value+'-'+$('lines').value+'.png';
+  a.href=board.toDataURL('image/png');a.click();
+};
+refresh();
+</script>
+</html>
