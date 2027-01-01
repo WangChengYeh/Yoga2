@@ -4,12 +4,12 @@
 // Ported from WangChengYeh/Avatar demo/beach.js @ fdd5300 (lines 50–52, 109–149, 161–177); the
 // timeline is in beach/timeline.js. Not ported: the swimsuit shader, lighting and close-up passes.
 // During the show the venue sits at its own coordinates (the controller's offset is undone here).
-import { bonesOf } from '../show-kit/bones.js?v=0.21.27';
+import { bonesOf } from '../show-kit/bones.js?v=0.21.28';
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
-import { dressTwin, TWINS } from '../show-kit/twin.js?v=0.21.27';
-import { V3, Q, rad, clamp, smooth, mix, X, Y, Z, axis, simOf, RALLY, CUT, END, POSE, blend, player, seg, es, rootAt, jumpAt, POINTS, CALL, SECONDS, CUTS, cutAt } from './beach/timeline.js?v=0.21.27';
-import { keyPosesOf } from '../show-kit/key-poses.js?v=0.21.27';
+import { dressTwin, TWINS } from '../show-kit/twin.js?v=0.21.28';
+import { V3, Q, rad, clamp, smooth, mix, X, Y, Z, axis, simOf, RALLY, CUT, END, POSE, blend, player, seg, es, rootAt, jumpAt, POINTS, CALL, SECONDS, CUTS, cutAt } from './beach/timeline.js?v=0.21.28';
+import { keyPosesOf } from '../show-kit/key-poses.js?v=0.21.28';
 
 const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }, std = (o) => new THREE.MeshStandardMaterial({ roughness: .9, ...o });
 
