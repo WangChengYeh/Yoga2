@@ -46,17 +46,23 @@ export function mouthAmount(speaking, seconds, text = '', luna = false) {
 
 // The lips are a loop of fixed length, so a mouth that opens higher gets narrower (the person, 2026-12-31: 「你只要守住边长加总守恒就好」).
 // The loop is Luna's inner lip edge, corner to corner along the upper lip and back along the lower: 107.1 mm with her mouth shut.
-// Most of her mouth's morphs make it longer; mouthNarrow, her corners drawn in, takes about 14.5 mm off at 1. LIP_LOOP says how much
-// mouthNarrow brings the loop back to 107.1 mm: a fit to 300 mouths measured on the GLB, off by .25 mm at most. tests/lip-loop.test.js
-// measures the loop on the model itself, so a new model whose mouth moves otherwise fails there until these numbers are fitted again.
-const LIP_LOOP = { mouthOpen: .743, open2: .15, lipsApart: 1.587 /* 1 - mouthClosed */, apart2: .849, openApart: .384, viseme_ee: .615, viseme_oh: -.787, viseme_ou: -.879, mouthSmile: .148 };
-const NARROW_MOST = .96;                 // as far as the model was checked in a mix with the other morphs (tools/coach-glb/face-lab/jaw)
+// J4 fit from tools/coach-glb/face-lab/lips3001/fit.py. The rounded vowels
+// travel forward as well as inward, so their contribution depends on jaw opening.
+const LIP_LOOP = {
+  mouthOpen: .470708, open2: .132393, lipsApart: 1.160266, apart2: .789795, openApart: .363292,
+  viseme_ee: .416926, viseme_oh: -.768532, viseme_ou: -.926654, mouthSmile: .089074,
+  ee2: .040769, oh2: .29278, ou2: .416033, xee: .018185, xoh: .079621, xou: .032372,
+};
+const NARROW_MOST = .96;
 
 /** For these morph weights, the { mouthNarrow, mouthClosed } that keep the lip loop's length. Where the corners can come in no further
  *  (an accent, a wide 咿) the lips part a little less instead: a loop that stays wide cannot open as high. */
 export function lipLoop({ mouthOpen = 0, mouthClosed = 1, viseme_ee = 0, viseme_oh = 0, viseme_ou = 0, mouthSmile = 0 }) {
   const k = LIP_LOOP, apart = 1 - mouthClosed, slope = k.lipsApart + k.openApart * mouthOpen;
-  const others = k.mouthOpen * mouthOpen + k.open2 * mouthOpen * mouthOpen + k.viseme_ee * viseme_ee + k.viseme_oh * viseme_oh + k.viseme_ou * viseme_ou + k.mouthSmile * mouthSmile;
+  const others = k.mouthOpen * mouthOpen + k.open2 * mouthOpen * mouthOpen + k.mouthSmile * mouthSmile
+    + viseme_ee * (k.viseme_ee + k.ee2 * viseme_ee + k.xee * mouthOpen)
+    + viseme_oh * (k.viseme_oh + k.oh2 * viseme_oh + k.xoh * mouthOpen)
+    + viseme_ou * (k.viseme_ou + k.ou2 * viseme_ou + k.xou * mouthOpen);
   const narrow = others + slope * apart + k.apart2 * apart * apart;
   if (narrow <= NARROW_MOST) return { mouthNarrow: Math.max(0, narrow), mouthClosed };
   const room = Math.max(0, NARROW_MOST - others), most = (Math.sqrt(slope * slope + 4 * k.apart2 * room) - slope) / (2 * k.apart2);   // how far apart leaves mouthNarrow at NARROW_MOST
