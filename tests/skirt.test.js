@@ -13,19 +13,19 @@ const wrong = (r) => [...Object.keys(MOST).filter((k) => r[k] > MOST[k]).map((k)
 const danced = (dance) => ({ armAngle: .14, lean: 0, depth: 0, dance });
 
 for (const [name, path, id] of COACHES) {
-  test(`issue 3016: ${name}: in every dance the skirt stays whole round the waist, outside the legs, and the lace stays on its hem`, async () => {
+  test(`issue 3033: ${name}: in every dance the skirt stays whole round the waist, outside the legs, and the lace stays on its hem`, async () => {
     const skirt = await skirtOf(path), bad = []; assert.ok(skirt.hem.length >= 40 && skirt.lace.length > 50, 'her skirt and its lace are found');
     for (const style of Object.keys(TEMPOS)) for (const [seconds, step] of [[24, .4], [100 * 60 / TEMPOS[style].bpm, .5]]) // by itself, and as the songs take it (show-kit/dance-party.js)
       for (let t = 0; t < seconds; t += step) { const w = wrong(skirt.look(danced(danceAt(style, seconds, t, id)))); if (w.length) bad.push(`${style} ${t.toFixed(2)} of ${seconds.toFixed(0)} s: ${w.join(', ')}`); }
     assert.deepEqual(bad.slice(0, 20), []);
   });
-  test(`issue 3016: ${name}: in every hold of the lessons too`, async () => {
+  test(`issue 3033: ${name}: in every hold of the lessons too`, async () => {
     const skirt = await skirtOf(path), bad = [];
     for (const lesson of Object.values(ALL_LESSONS)) for (const [from, to] of lesson.holds || []) { const t = (from + to) / 2, r = skirt.look(coachMotionAt(lesson.id, t), t, lesson.id), w = wrong({ ...r, fold: 1, round: 0, inLeg: r.hemInLeg }); if (w.length) bad.push(`${lesson.id} ${t} s: ${w.join(', ')}`); } // head down it hangs the other way, and where it is round the waist says nothing
     assert.deepEqual(bad, []);
   });
 }
-test('issue 3016: the same check finds the fault in a skirt that the thighs hold', async () => {
+test('issue 3033: the same check finds the fault in a skirt that the thighs hold', async () => {
   const skirt = await skirtOf('public/coaches/da-fei-yu.glb', { own: true }), d = danceAt('diva', 24, 18.5, 'da-fei-yu'), { left, right } = d.feet;
   const r = skirt.look(danced({ ...d, feet: { left: { ...left, yaw: left.yaw + 2 }, right: { ...right, yaw: right.yaw + 2 } } })); // her feet left behind in a turn, as they were (dance-hips.test.js)
   assert.ok(r.round > 90 && r.fold < .3 && r.inLeg > 50, JSON.stringify(r));
