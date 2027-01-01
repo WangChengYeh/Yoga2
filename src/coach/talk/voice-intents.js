@@ -28,8 +28,9 @@ const HURT = new RegExp(PAIN), BETTER = /(?:現在|现在|已經|已经).{0,2}(?
 const NOW = /停|等一?下|等我|休息|慢|[沒没][辦办]法|不能|不行|不想|不要|[練练做]到|怎[麼么][辦办]|繼續|继续|重[來来]|跳過|跳过|[換换]|[還还](?:可以|能)|(?:這樣|这样|這裡|这里).{0,3}[痛疼暈晕]/;
 const ABOUT = /[練练做](?:[什哪]|瑜)|(?:[^好很點点太真超][痛疼]|[時时]候?)(?:要|該|该|應該|应该)?怎[麼么][練练]|什[麼么](?:課|课|動作|动作)|哪[些個个]|適合|适合|幫助|帮助|改善|舒緩|舒缓|預防|预防|避免|的(?:動作|动作|課|课|人)|[痛疼暈晕][嗎吗]$/;
 const FELT = new RegExp(`[好很點点太真超][痛疼暈晕]|不[太大]?舒服|${PAIN}了`), ASKS = /[嗎吗哪]|什麼|什么|為何|为何|可以|能|好不好|會不會|会不会|正常|瑜[伽珈]/;
-/** 瑜伽 is written 瑜珈 as often by whoever writes down what was heard: one of them, once, before anything is compared (issue 2637). */
-export const asWritten = (text) => String(text ?? '').replace(/瑜珈/g, '瑜伽');
+/** 瑜伽 is written 瑜珈 as often by whoever writes down what was heard: one of them, once, before anything is compared (issue 2637).
+ *  A short word said alone may be written as a name that sounds like it: 「暫停」 was 「鄭婷」 on a Pixel 7. Only when it is all that was said: 「鄭婷來了」 is talk. */
+export const asWritten = (text) => String(text ?? '').replace(/瑜珈/g, '瑜伽').replace(/^\s*[鄭郑]婷\s*[。.！!]?\s*$/, '暫停');
 /** Words that sound unwell and are no clear pain, or 「不行」 with nothing else said: the course waits and she asks; it does not go on by itself 13 s later. */
 // The last ones are what people in Taiwan say in the middle of an exercise, heard in eight videos (issue 2612): 「我要裂掉了」「不太好呼吸」「沒辦法繼續了」「手快不行了」.
 const UNWELL = /^(?:我|哦|喔|噢|啊|欸|真的|快|已經|已经|覺得|觉得|感覺|感觉)*(?:不行|[撐撑頂顶熬]不(?:住|下去?|了)|受不了|(?:不要){2,})+(?:了|啦|啊)*$|不對勁|不对劲|(?:我|[頭头腰背膝腳脚腿手脖頸颈肩胸肚]).{0,3}怪怪|反胃|[噁恶惡]心(?!的)|眼前.{0,4}黑|[要快]死|(?:[要快]|快要)吐(?![氣气])|心[臟脏悸]|心跳.{0,2}[快亂乱]|站不[住穩稳]|站不起|爬不起|^(?:我|真的|現在|现在|突然)*起不[來来]|^(?:我|真的|現在|现在|突然)*(?:全身|整[個个]人|身[體体]|[雙双]?[腿腳脚手]|脖子|腰|背)?(?:都|完全)?[動动]不了|扶我|[沒没]力|[發发]抖|冷汗|[發发]黑|[好很太]喘|喘{2,}|喘死|流血|[叫打].{0,2}(?:救[護护]|119|一一九)|[叫找](?:個|个)?[醫医]生|[來来]人(?:啊|呀|哪|喔)*$|[幫帮]{2}我|^(?:快|拜託|拜托|有人|[誰谁]|可以|能)+[來来]?[幫帮]我(?:一下)?(?:啊|啦|吧)*$|需要(?:[幫帮][忙助]|有人[幫帮])|^(?:我|真的|突然|現在|现在|眼睛)*看不(?:[見见到]了|[見见到][東东]西)(?:了|啦|啊)*$|裂掉|用[斷断][了啦掉]|破皮|(?:不能|[沒没]有?[辦办]法)(?:[講讲][話话]|[說说][話话]|[繼继][續续])|不太好呼吸|呼吸.{0,2}不[順顺]|[沒没]有?[辦办]法(?:蹲|[撐撑]|站|[舉举]|做|[維维]持).{0,2}(?:太久|太多|下去)|^(?:老[師师]|教[練练])*我死了|感[覺觉]不到(?:我|自己)?的?(?:手(?![機机])|[腳脚腿])|(?<!有)[沒没]有力|(?:我|手(?![機机])|[腿腳脚腰背]).{0,2}快不行了/;
