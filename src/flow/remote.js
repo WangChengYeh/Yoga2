@@ -179,7 +179,7 @@ return please('麥克風', 'microphone_on');
     cats: { list: () => kittens()?.list ?? [], go: number => Boolean(kittens()?.go(number, window.performance.now() / 1000)), leave: () => Boolean(kittens()?.leave(window.performance.now() / 1000)) },
     question, answer: number => { const q = levels()?.asks(); return q?.options[number - 1] ? levels().answer(q.options[number - 1].index) : false; },
     acted: () => { did = Date.now(); },
-    say: text => { if (!talk.says(text)) voice().notice(text, { stands: true }); written(text); return voice().audible; }, wait: (what, who) => talk.wait(what, who), stands,
+    say: text => { if (!talk.says(text)) voice().notice(text, { stands: true }); written(text); return voice().audible; }, wait: async (what, who) => { const r = await talk.wait(what, who); if (r.ask) takes('說過的話'); return r; }, stands,
     picture: () => pictureOf(draw(), document),
     state: () => app.state(),
   });
