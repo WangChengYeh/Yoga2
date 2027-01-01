@@ -31,8 +31,16 @@ export function collect(dir, names) {
 export function compare(now,base) {
   if (JSON.stringify(now.names)!==JSON.stringify(base.names)) throw Error('Skeleton changed; review the joint mapping');
   const rows=[], errors=[];
-  const baselineClips = clips.filter(c => Object.hasOwn(base.motion, c.id));
-  const total=baselineClips.reduce((n,c)=>n+frames(c),0);
+  const ids = new Set(clips.map(c => c.id));
+  if (ids.size !== clips.length) throw Error('Duplicate motion ID');
+  for (const [label, table] of [['reference', base.motion], ['motion', now.motion]]) {
+    for (const id of ids) {
+      if (!Object.hasOwn(table, id) || table[id]?.length !== now.names.length)
+        throw Error('Missing ' + label + ' ' + id);
+    }
+    for (const id of Object.keys(table)) if (!ids.has(id)) throw Error('Unexpected ' + label + ' ' + id);
+  }
+  const total=clips.reduce((n,c)=>n+frames(c),0);
   for (const [i,name] of now.names.entries()) {
     const delta=[0,0,0,0,0,0], where=['','','','','',''];
     const compareOne = (value,ref,key,start) => {
@@ -44,15 +52,15 @@ export function compare(now,base) {
     };
     now.stress[name].forEach((pair,k)=>compareOne(pair,base.stress[name][k],k+'°',4));
     let peak=0;
-    for(const {id} of baselineClips) {
+    for(const {id} of clips) {
       const values=now.motion[id]?.[i];
       if (!values) throw Error('Missing motion '+id);
       compareOne(values,base.motion[id][i],id,0);
       peak=Math.max(peak,values[3]);
     }
-    const args=[baselineClips.length,total,now.stress[name].length,360,...delta,peak];
+    const args=[clips.length,total,now.stress[name].length,360,...delta,peak];
     rows.push({name,args,where});
-    if (baselineClips.length!==51 || total!==74054 || args[2]!==181 || !(peak>0 && peak<=8000)
+    if (clips.length!==55 || total!==80797 || args[2]!==181 || !(peak>0 && peak<=8000)
         || delta.some((v,j)=>v>(j===3?400:5000))) errors.push({name,delta,where,peak});
   }
   return {rows,errors};
@@ -63,8 +71,10 @@ export function certify(dir,names) {
   const baseline=JSON.parse(readFileSync(new URL('reference.json',import.meta.url),'utf8'));
   const {rows,errors}=compare(now,baseline);
   writeFileSync(join(dir,'summary.json'),JSON.stringify({rows,errors},null,2));
+  const counts = clips.map(c => [c.id, frames(c)]).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
+  const coverage = counts.map(([id, n]) => '(' + JSON.stringify(id) + ', ' + n + ')').join(', ');
   const lean=readFileSync(new URL('Bounds.lean',import.meta.url),'utf8');
-  writeFileSync(join(dir,'Body.lean'),lean+'\n'+rows.map(({name,args})=>
+  writeFileSync(join(dir,'Body.lean'),lean+'\ntheorem checkedClips : expectedClips = ['+coverage+'] := by decide\n'+rows.map(({name,args})=>
     'theorem checked'+name+' : accepts '+args.join(' ')+' = true := by decide').join('\n')+'\n');
   return errors;
 }

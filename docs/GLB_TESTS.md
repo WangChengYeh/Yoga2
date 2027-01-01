@@ -64,7 +64,7 @@ node scripts/luna-check.mjs --again <第二次做的.glb> --may '<打算改的>'
 | 12 | 出圖 | 圖都做出來。好不好看由你看，見下面 |
 | 13 | 單元測試 `npm run check` | 沒有真的失敗，模型會碰到的見第三節。電腦慢，只是超過 5 秒的檔案，程式會單獨重跑 |
 | 14 | 慢的測試 `npm run test:slow` | `fail 0`，跳過最多 1 個（`outfit-reader`） |
-| 15 | 全身關節、瑜伽與舞蹈 | [Body Lab](../tools/coach-glb/body-lab/joints/README.md) 52 個骨架節點、全角度壓力測試、51 段動作、Lean 4 驗算。缺漏或退步均阻擋 |
+| 15 | 全身關節、瑜伽與舞蹈 | [Body Lab](../tools/coach-glb/body-lab/joints/README.md) 52 個骨架節點、全角度壓力測試、55 段動作（80,797 幀）、Lean 4 驗算。缺漏或退步均阻擋 |
 
 **第 12 項出的圖要用眼睛看，每張都跟線上那一版並排。** 美不美由 ChatGPT 決定。沒看的寫「沒看過」：
 
