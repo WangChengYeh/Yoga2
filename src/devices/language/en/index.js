@@ -1,16 +1,16 @@
 // English is on: src/index.html asks for this file before app.js, and only then. Every book of words is learned, then the page is watched.
-import { drawInEnglish, hearWith, learn, watchPage } from '../index.js?v=0.21.22';
-import { understand } from './hear.js?v=0.21.22';
-import page from './page.js?v=0.21.22';
-import devices from './devices.js?v=0.21.22';
-import town from './town.js?v=0.21.22';
-import lessons from './lessons.js?v=0.21.22';
-import coach from './coach.js?v=0.21.22';
-import pieces from './pieces.js?v=0.21.22';
-import talk from './talk.js?v=0.21.22';
-import shells from './shells.js?v=0.21.22';
-import remote from './remote.js?v=0.21.22';
-import packs from './packs.js?v=0.21.22';
+import { drawInEnglish, hearWith, learn, watchPage } from '../index.js?v=0.21.23';
+import { understand } from './hear.js?v=0.21.23';
+import page from './page.js?v=0.21.23';
+import devices from './devices.js?v=0.21.23';
+import town from './town.js?v=0.21.23';
+import lessons from './lessons.js?v=0.21.23';
+import coach from './coach.js?v=0.21.23';
+import pieces from './pieces.js?v=0.21.23';
+import talk from './talk.js?v=0.21.23';
+import shells from './shells.js?v=0.21.23';
+import remote from './remote.js?v=0.21.23';
+import packs from './packs.js?v=0.21.23';
 
 export const BOOKS = [page, devices, town, lessons, coach, pieces, talk, shells, remote, packs];
 learn(...BOOKS); hearWith(understand); drawInEnglish(); watchPage(globalThis.document);

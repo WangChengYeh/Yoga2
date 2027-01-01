@@ -31,11 +31,11 @@ export function isNoise(text) {
   return false;
 }
 
-import { FINAL_LAG, isSung } from './echo.js?v=0.21.22';
-import { english, isChinese } from '../language/index.js?v=0.21.22';
-import { mayHear } from './rules.js?v=0.21.22';
-import { whereToAllow, whereToAllowSpeech } from '../platform/permission-help.js?v=0.21.22';
-import { appOf, onComputer } from '../platform/index.js?v=0.21.22';
+import { FINAL_LAG, isSung } from './echo.js?v=0.21.23';
+import { english, isChinese } from '../language/index.js?v=0.21.23';
+import { mayHear } from './rules.js?v=0.21.23';
+import { whereToAllow, whereToAllowSpeech } from '../platform/permission-help.js?v=0.21.23';
+import { appOf, onComputer } from '../platform/index.js?v=0.21.23';
 
 /** The recogniser is asked again this long after it ended. One that ends within QUICK of its start with nothing heard, several times in a row
  *  (a phone whose browser ends it at once: 71 starts in 10 s, for ever, issue 1972), is asked less and less often, up to SLOWEST. listen()
@@ -44,6 +44,8 @@ export const AGAIN = 150, QUICK = 1000, SLOWEST = 3000, againAfter = quick => Ma
 
 /** After a press: this long with no new word, and the sentence is over. */
 export const SETTLE_MS = 1500;
+/** The button was let go in the middle of one: this long after that. */
+export const HURRY_MS = 700;
 
 export class Listener {
   /** ports: what it needs from the conversation (voice-session.js), by name, nothing else (issue 657). */
@@ -123,7 +125,10 @@ export class Listener {
     recognition.lang=english()?'en-US':'zh-TW';recognition.continuous=true;recognition.interimResults=true;recognition.maxAlternatives=1;
     const current=()=>token===this.p.epoch&&this.recognition===recognition&&this.wanted;
     // One sentence at a time, everywhere but in a lesson: some recognisers end it seconds after the last word, or never. SETTLE_MS with no new word and it is over.
-    let half=null,settling=null;const settle=()=>{if(settling)this.p.cancelTimer(settling);settling=null;const h=half;half=null;if(!h||!current())return false;const results=h.results.slice();results[h.at]=Object.assign([{transcript:h.text,confidence:0}],{isFinal:true});for(let i=h.at+1;i<results.length;i++)finals.add(i);this.settles=true;try{recognition.onresult({resultIndex:h.at,results});}finally{this.settles=false;}return true;};
+    let half=null,settling=null;const settle=()=>{if(settling)this.p.cancelTimer(settling);settling=null;const h=half;half=null;if(!h||!current())return false;const results=h.results.slice();results[h.at]=Object.assign([{transcript:h.text,confidence:0}],{isFinal:true});for(let i=h.at+1;i<results.length;i++)finals.add(i);this.settles=true;try{recognition.onresult({resultIndex:h.at,results});}finally{this.settles=false;}
+      if(this.recognition===recognition&&this.p.pressed?.()){this.detachRecognition();this.listen();} // held: the next sentence is not to be the rest of this one
+      return true;};
+    this.hurry=()=>{if(current()&&half?.text){if(settling)this.p.cancelTimer(settling);settling=this.p.timer(settle,HURRY_MS);}};
     const empty=(ended=true)=>{
       if(!current()||settle())return;
       if(ended)this.inputEvent('ended',{native:true});this.detachRecognition();
@@ -166,7 +171,7 @@ export class Listener {
         // The coach's own voice, a cough, a dog: not the person. It does not cut the coach off, and
         // if a half-heard word already did, the practice goes on and the cut sentence is said again.
         // A cry of a few letters is never hers, though she says the same words just now (「頭暈就先停一下」, issue 2641): a lesson stopped for nothing goes on again.
-        const alone=this.alone,echo=(this.p.echo.is(text,{since:since.get(index),final:Boolean(result.isFinal)})&&!(result.isFinal&&text.length<=(english()?24:5)&&this.p.cries(text)))||alone&&!this.p.stops(text)&&this.p.echo.hers(text),noise=!echo&&(isNoise(text)||isSung(text,this.p.sung?.(),alone));
+        const alone=this.alone,echo=(this.p.echo.is(text,{since:since.get(index),final:Boolean(result.isFinal)})&&!(result.isFinal&&text.length<=(english()?24:5)&&this.p.cries(text)))||(alone||this.p.held?.())&&!this.p.stops(text)&&this.p.echo.hers(text),noise=!echo&&(isNoise(text)||isSung(text,this.p.sung?.(),alone));
         if(echo||noise){
           this.inputEvent(echo?'echo-result':'noise-result',{native:true,final:Boolean(result.isFinal)});
           if(result.isFinal){finals.add(index);if(!this.pressed)this.p.resumeAfterNothing();} // pressed: a cough is not what it was pressed for, it goes on listening
