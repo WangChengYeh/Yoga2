@@ -196,7 +196,7 @@ test('issue 3092: leaving before a download finishes, offline, and other coaches
   assert.equal(await a.clothes.wear('top', PETAL.id), false);
 });
 
-test('3113: 05 is a separate Luna fit, survives a lesson and reload, and swaps cleanly with 01', async () => {
+test('issue 3113: 05 is a separate Luna fit, survives a lesson and reload, and swaps cleanly with 01', async () => {
   const a = await setup();
   const fit = JSON.parse(asset(CURVE.shape));
   assert.equal(new Set(fit.map(row => row[0])).size, fit.length);
