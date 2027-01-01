@@ -134,6 +134,6 @@ export function createTour({ levels, at, go, inTown, toTown, leaving = () => fal
     /** 「暫停」 between two courses or levels: she waits there. → false: nothing to wait between now. 「繼續」: goOn(). */
     wait() { if (!on || !resting) return false; held = true; return true; },
     goOn() { const was = on && (held || resting); held = false; /* resting: the next course is coming by itself, 「開始」 is a yes to it */ return was; },
-    get on() { return on; }, /** The MV mode is on. */ get mv() { return on && kind === 'mv'; }, /** 「第 3／10 堂」 while a Full Class is on; else null. */ get now() { return on ? now : null; },
+    get on() { return on; }, /** Which of the three is on. */ get mode() { return on ? { tour: 'Tour', yoga: 'Full Class', mv: 'MV' }[kind] : ''; }, /** The MV mode is on. */ get mv() { return on && kind === 'mv'; }, /** 「第 3／10 堂」 while a Full Class is on; else null. */ get now() { return on ? now : null; },
   };
 }

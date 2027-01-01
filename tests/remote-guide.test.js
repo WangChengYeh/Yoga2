@@ -11,7 +11,7 @@ test('issue 2477: every level has its own words in the guide, and none that is g
   assert.deepEqual(Object.keys(LEVEL_WORDS).sort(), levels.map(l => l.id).sort()); for (const l of levels) assert.ok(guide.includes(`${l.name}：${LEVEL_WORDS[l.id]}`), l.name);
 });
 test('issue 2477: every command the guide names is one there is; what a person would not think of is in it; it fits in one answer', () => {
-  const names = new Set(REMOTE_TOOLS.map(t => t.name)), fields = new Set(['place', 'question']); for (const [, word] of guide.matchAll(/`([a-z_]+)`/g)) assert.ok(names.has(word) || fields.has(word), word);
+  const names = new Set(REMOTE_TOOLS.map(t => t.name)), fields = new Set(['place', 'question', 'kinds', 'ask', 'events', 'song']); for (const [, word] of guide.matchAll(/`([a-z_]+)`/g)) assert.ok(names.has(word) || fields.has(word), word);
   for (const word of ['hold_pose', 'move_joint', 'save_pose', 'add_course_pack', 'add_coach_file', 'camera_to', 'taxi_cameras', 'look_at_cat', 'dance', 'fill_report', 'ask_camera_on', 'get_map']) assert.ok(guide.includes(`\`${word}\``), word);
   for (const said of [/全身/, /在鏡頭/, /像教練/, /0 分多半是人不在畫面裡/, /鏡子/, /不是醫生/]) assert.match(guide, said); assert.ok(guide.length < 6000, `${guide.length}`);
 });

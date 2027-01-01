@@ -3,17 +3,17 @@
 //   handle({ method, path, headers: { lower-case name: value }, body, relay: true when it came through a relay }) → { status, type, body, base64?, headers? }
 // MCP is Streamable HTTP with plain JSON answers and no sessions: revision 2026-07-28 (every request says its version in _meta and in the
 // headers; server/discover) and the 2025 ones (initialize first), told apart by the request itself.
-import { tr, trAll, trLines } from '../devices/language/index.js?v=0.21.15';
-import { REMOTE_GROUPS } from './remote-commands.js?v=0.21.15';
+import { tr, trAll, trLines } from '../devices/language/index.js?v=0.21.16';
+import { REMOTE_GROUPS } from './remote-commands.js?v=0.21.16';
 
 export const MCP_NOW = '2026-07-28', MCP_BEFORE = Object.freeze(['2025-11-25', '2025-06-18', '2025-03-26']);
 const META = 'io.modelcontextprotocol/', JSON_TYPE = 'application/json; charset=utf-8';
 const NAME = 'yoga-3d-city';
-const INSTRUCTIONS = '這是 Yoga 3D City，手機上的 3D 瑜伽教練，和一座有十幾關的小鎮。第一次連上，先用 how_to_play 讀怎麼玩（只要一次），再用 get_state 看現在在哪。可以上課、看姿勢、帶教練逛小鎮、換教練和衣服；專家可以用說的改教練的姿勢，也可以用說的加一堂課。要連著做好幾件用 do_steps，要去哪裡先看 get_map。你負責聽使用者要什麼、變成指令；你自己不要出聲，要對使用者說的話一律寫成文字，用 say 交給教練說。說話時 App 會自己停住正在進行的事（上課、表演、MV、跳舞、走路），教練說完再從原處接著；不要用 set_sound 關音樂，也不要自己 pause。使用者說痛、暈或不舒服，先 pause，請使用者休息。使用者同意過把 App 的資料給你，包含相機畫面：只在幫忙時拿，不要存。';
+const INSTRUCTIONS = '這是 Yoga 3D City，手機上的 3D 瑜伽教練，和一座有十幾關的小鎮。第一次連上，先用 how_to_play 讀怎麼玩（只要一次），再用 get_state 看現在在哪。可以上課、看姿勢、帶教練逛小鎮、換教練和衣服；專家可以用說的改教練的姿勢，也可以用說的加一堂課。要連著做好幾件用 do_steps，要去哪裡先看 get_map。你負責聽使用者要什麼、變成指令；你自己不要出聲，要對使用者說的話一律寫成文字，用 say 交給教練說。說話時 App 會自己停住正在進行的事（上課、表演、MV、跳舞、走路），教練說完再從原處接著；不要用 set_sound 關音樂，也不要自己 pause。使用者要用說的跟你講話，用 wait_event 停著等：他說了就馬上用 say 回答一句，再叫一次 wait_event。使用者說痛、暈或不舒服，先 pause，請使用者休息。使用者同意過把 App 的資料給你，包含相機畫面：只在幫忙時拿，不要存。';
 
 /** The guide an AI reads first: made from the list, so it cannot say something else than the app does. */
 export function agentGuide({ groups = REMOTE_GROUPS, version = '', computer = false /* the Mac or the Windows app */ } = {}) {
-  const args = s => { const all = Object.entries(s.properties); return all.length ? all.map(([name, p]) => `\`${name}\`${(s.required || []).includes(name) ? '' : tr('（可不寫）')}：${p.enum ? p.enum.join('、') : p.minimum !== undefined ? tr(`${p.minimum} 到 ${p.maximum}`) : p.type === 'boolean' ? tr('true 或 false') : tr('文字')}`).join('；') : '—'; };
+  const args = s => { const all = Object.entries(s.properties); return all.length ? all.map(([name, p]) => `\`${name}\`${(s.required || []).includes(name) ? '' : tr('（可不寫）')}：${(p.enum ?? p.items?.enum) ? (p.enum ?? p.items.enum).join('、') : p.minimum !== undefined ? tr(`${p.minimum} 到 ${p.maximum}`) : p.type === 'boolean' ? tr('true 或 false') : tr('文字')}`).join('；') : '—'; };
   const table = g => `### ${g.name}\n\n| 指令 | 做什麼 | 參數 |\n|---|---|---|\n${g.tools.map(t => `| \`${t.name}\` | ${t.description} | ${args(t.inputSchema)} |`).join('\n')}\n`;
   return `# Yoga 3D City：給 AI 的操作說明${version ? `（${version}）` : ''}
 
@@ -45,7 +45,7 @@ export function agentGuide({ groups = REMOTE_GROUPS, version = '', computer = fa
 - 要連著做好幾件：用 \`do_steps\` 一次送，不用一步一步來回。
 - 使用者要的事你的工具清單裡沒有：App 可能更新過，先看 \`list_commands\`，再用 \`do_steps\` 叫它。
 - 要去小鎮的哪裡：先看 \`get_map\` 的 \`fastest\`。她走得很快，常常走路就比較快；是 taxi，或使用者想坐車，就 \`take_taxi\` 帶 \`to\`，下車後 \`go_level\`。
-- 要接在她說完、到站或畫面換了之後做事：用 \`wait_for\` 等，不要一直問。要先準備：\`get_speech\` 有接下來一分鐘她會說的話。
+- 使用者要跟你說話：用 \`wait_event\` 停著等，他說了就用 \`say\` 簡短回答，再叫一次。要接在她說完、到站或畫面換了之後做事：\`wait_event\` 帶 \`kinds\`。不要一直來問。要先準備：\`get_speech\` 有接下來一分鐘她會說的話。
 - 看現在的畫面：\`describe_screen\` 是文字，\`screenshot\` 是圖。畫面下面有東西要選，就看 \`question\`，用 \`choose\`。
 - 使用者想要一堂新的課，或要改課：\`get_course_pack\` 先看怎麼寫，寫好用 \`add_course_pack\`。
 - 專家要改教練的姿勢：\`hold_pose\` → \`move_joint\`，一次動一點、問對不對 → \`save_pose\`。
@@ -67,6 +67,8 @@ export function onlySetsUp({ method, path = '', body } = {}) {
   if (method !== 'POST' || String(path).split(/[?#]/)[0] !== '/mcp') return false;
   try { return /^(?:initialize|ping|server\/discover|tools\/list|events\/list|notifications\/.*)$/.test(JSON.parse(body).method); } catch { return false; }
 }
+/** Which AI asks: by the name it gives itself, or by its program's. Two that say nothing of it are one. */
+const whoAsks = (headers = {}, meta) => String(meta?.[`${META}clientInfo`]?.name ?? headers['user-agent'] ?? '').slice(0, 80);
 /** events: remote-events.js, or null: then the extension is not offered. words(text): how this device is called (devices/platform ofDevice); computer: the Mac or the Windows app. */
 export function createRemoteHttp({ commands, version = '', events = null, words = text => text, computer = false }) {
   const json = (status, value, headers) => ({ status, type: JSON_TYPE, body: JSON.stringify(value), ...(headers ? { headers } : {}) });
@@ -76,7 +78,7 @@ export function createRemoteHttp({ commands, version = '', events = null, words 
   // A picture alone is the picture; one with more to tell (do_steps: each step's result, and what went wrong) is in the JSON beside it (issue 2657).
   const answer = r => (r.image && r.data !== undefined ? json(200, { ...plain(r), image: { mime: r.image.mime, base64: r.image.base64 } }) : r.image ? { status: 200, type: r.image.mime, body: r.image.base64, base64: true } : json(r.ok ? 200 : STATUS[r.why] || 500, plain(r)));
 
-  async function rest(method, path, body) {
+  async function rest(method, path, body, headers = {}) {
     const read = Object.hasOwn(READS, path) ? READS[path] : null, tool = path.match(/^\/tools\/([\w-]+)$/)?.[1], known = read || tool || ['/', '/agent.md', '/tools'].includes(path);
     if (!known) return json(404, { ok: false, error: tr('沒有這個位置。先讀 GET /agent.md。') });
     if (method !== (tool ? 'POST' : 'GET')) return json(405, { ok: false, error: tr(`這裡只收 ${tool ? 'POST' : 'GET'}。`) }, { Allow: tool ? 'POST' : 'GET' });
@@ -84,7 +86,7 @@ export function createRemoteHttp({ commands, version = '', events = null, words 
     if (path === '/tools') return json(200, { tools: commands.list() });
     if (!tool) return { status: 200, type: 'text/markdown; charset=utf-8', body: words(trLines(agentGuide({ version, computer, ...(commands.groups ? { groups: commands.groups() } : {}) }))) };
     let args = {}; if (body?.trim()) try { args = JSON.parse(body); } catch { return json(400, { ok: false, error: tr('內容不是 JSON。') }); }
-    return answer(await commands.call(tool, args));
+    return answer(await commands.call(tool, args, whoAsks(headers)));
   }
 
   async function mcp(method, headers, body, relay) {
@@ -110,7 +112,7 @@ export function createRemoteHttp({ commands, version = '', events = null, words 
       case 'ping': return good({});
       case 'tools/list': return good({ tools: commands.list() }, true);
       case 'tools/call': {
-        const r = await commands.call(params.name, params.arguments ?? {});
+        const r = await commands.call(params.name, params.arguments ?? {}, whoAsks(headers, meta));
         if (r.why === 'unknown') return bad(now ? 400 : 200, id, -32602, `Unknown tool: ${params.name}`);
         return good({ content: [...(r.image && r.data !== undefined ? [{ type: 'text', text: `${r.text}\n${JSON.stringify(r.data)}` }] : []) /* several steps, one of them a picture */, r.image ? { type: 'image', data: r.image.base64, mimeType: r.image.mime } : { type: 'text', text: r.ok ? [r.text, r.data === undefined ? '' : JSON.stringify(r.data)].filter(Boolean).join('\n') : r.error }], isError: !r.ok });
       }
@@ -124,7 +126,7 @@ export function createRemoteHttp({ commands, version = '', events = null, words 
   return {
     async handle({ method = 'GET', path = '/', headers = {}, body = '', relay = false } = {}) {
       const at = String(path).split(/[?#]/)[0].replace(/(.)\/+$/, '$1');
-      try { return at === '/mcp' ? await mcp(method, headers, body, relay === true) : await rest(method, at, body); }
+      try { return at === '/mcp' ? await mcp(method, headers, body, relay === true) : await rest(method, at, body, headers); }
       catch (error) { return json(500, { ok: false, error: String(error?.message || error).slice(0, 160) }); }
     },
   };

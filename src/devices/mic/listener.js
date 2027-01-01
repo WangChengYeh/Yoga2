@@ -31,11 +31,11 @@ export function isNoise(text) {
   return false;
 }
 
-import { FINAL_LAG } from './echo.js?v=0.21.15';
-import { english, isChinese } from '../language/index.js?v=0.21.15';
-import { mayHear } from './rules.js?v=0.21.15';
-import { whereToAllow, whereToAllowSpeech } from '../platform/permission-help.js?v=0.21.15';
-import { appOf, onComputer } from '../platform/index.js?v=0.21.15';
+import { FINAL_LAG, isSung } from './echo.js?v=0.21.16';
+import { english, isChinese } from '../language/index.js?v=0.21.16';
+import { mayHear } from './rules.js?v=0.21.16';
+import { whereToAllow, whereToAllowSpeech } from '../platform/permission-help.js?v=0.21.16';
+import { appOf, onComputer } from '../platform/index.js?v=0.21.16';
 
 /** The recogniser is asked again this long after it ended. One that ends within QUICK of its start with nothing heard, several times in a row
  *  (a phone whose browser ends it at once: 71 starts in 10 s, for ever, issue 1972), is asked less and less often, up to SLOWEST. listen()
@@ -127,7 +127,7 @@ export class Listener {
     // A sound alone pauses the coach so the person can talk; after two sounds in a row that held no words (a fan,
     // music, the coach's own voice coming back), a sound alone does not, until words come: interim words still
     // pause at once (onresult). Each empty one used to pause the lesson and say 「我沒有聽清楚」 (the full test, 2026-12-14).
-    recognition.onspeechstart=()=>{if(!current())return;heard=true;this.inputEvent('speech-start',{native:true});if(!this.mayHear()){this.inputEvent('mouth-still',{native:true});return;}if(this.emptyOnsets>=2){this.inputEvent('onset-ignored',{native:true});return;}if(!this.p.utterance&&!this.p.echo.text&&!this.p.thinking){this.onsetOnly=true;this.p.interruptForInput();}};
+    recognition.onspeechstart=()=>{if(!current())return;heard=true;this.inputEvent('speech-start',{native:true});if(!this.mayHear()){this.inputEvent('mouth-still',{native:true});return;}if(this.emptyOnsets>=2||this.p.soundsPause?.()===false){this.inputEvent('onset-ignored',{native:true});return;}if(!this.p.utterance&&!this.p.echo.text&&!this.p.thinking){this.onsetOnly=true;this.p.interruptForInput();}};
     for(const [handler,type] of Object.entries({onaudiostart:'audio-start',onaudioend:'audio-end',onsoundstart:'sound-start',onsoundend:'sound-end',onspeechend:'speech-end',onnomatch:'no-match'}))recognition[handler]=()=>{if(current()){if(type==='sound-start')heard=true;this.inputEvent(type,{native:true});}};
     recognition.onend=()=>empty(true);
     recognition.onerror=(event)=>{
@@ -154,7 +154,7 @@ export class Listener {
         // The coach's own voice, a cough, a dog: not the person. It does not cut the coach off, and
         // if a half-heard word already did, the practice goes on and the cut sentence is said again.
         // A cry of a few letters is never hers, though she says the same words just now (「頭暈就先停一下」, issue 2641): a lesson stopped for nothing goes on again.
-        const echo=this.p.echo.is(text,{since:since.get(index),final:Boolean(result.isFinal)})&&!(result.isFinal&&text.length<=(english()?24:5)&&this.p.cries(text)),noise=!echo&&isNoise(text);
+        const echo=this.p.echo.is(text,{since:since.get(index),final:Boolean(result.isFinal)})&&!(result.isFinal&&text.length<=(english()?24:5)&&this.p.cries(text)),noise=!echo&&(isNoise(text)||isSung(text,this.p.sung?.()));
         if(echo||noise){
           this.inputEvent(echo?'echo-result':'noise-result',{native:true,final:Boolean(result.isFinal)});
           if(result.isFinal){finals.add(index);this.p.resumeAfterNothing();}

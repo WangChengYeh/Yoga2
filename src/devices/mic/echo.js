@@ -4,7 +4,7 @@
 // A switch turned the other way (issue 2547): 「停止 Full Class」 right after her 「好，開始 Full Class」 is nearly all her own words, but the word that
 // matters she has not said.
 const TURNS=/^(停止|結束|结束|關閉|关闭|關掉|关掉|取消|不要|打開|打开|開啟|开启|開始|开始)(?=.{2})/;
-import { english, heard, tr } from '../language/index.js?v=0.21.15';
+import { english, heard, tr } from '../language/index.js?v=0.21.16';
 const letters=text=>String(text).replace(/[^\p{L}\p{N}]/gu,'').toLowerCase();
 /** The words a line of hers tells the person to say: 「可以說「去健身房」，或「回瑜伽館」」, 「準備好可以說開始」. */
 export function toldToSay(line){
@@ -23,6 +23,12 @@ export const HER_TAIL=600, FINAL_LAG=1500;
 /** A line of hers is forgotten this long after it ended (ms): the recogniser's final words come 1–2 s after the sound (the full test, 2026-12-14: it was 1.2 s and a
  *  line the coach had finished came back as the person's). Each line by itself, though she talks on: 「開始 Full Class」 was dropped for a line of 7 s before (issue 2547). */
 const KEPT=3000;
+/** A song's own words come back as the coach's do: three letters or more, all of them in the lines just sung, or of six and more nearly all. */
+export function isSung(text,lines){
+  const value=letters(text),song=letters(lines||'');if(value.length<3||!song)return false;if(song.includes(value))return true;if(value.length<6)return false;
+  if(english()){const w=wordsOf(text);return w.length>=4&&shared(w,wordsOf(lines))>=.8;}
+  const own=new Set(song);return [...value].filter(ch=>own.has(ch)).length/value.length>=.8;
+}
 export class Echo {
   /** offered(): the words the person may say now to choose (the buttons on the screen), which she has just read out herself. */
   constructor({ timer, cancelTimer, offered = () => [], now = () => performance.now() }) { this.offered = offered; this.timer = timer; this.cancelTimer = cancelTimer; this.now = now; this.timerId = null; this.forget(); }
