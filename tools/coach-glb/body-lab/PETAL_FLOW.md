@@ -32,7 +32,7 @@ shasum -a 256 "$out/before.glb" "$out"/base-assets/*
 |---|---|---|---|---|
 | 57° 斜側面 | 上緣到峰點、近側最低點、外側回收 | 370 × 488 | 1.153 m、0.637 m | 0.085 m |
 | 20° 斜前方 | 兩側的下緣弧度、最低點與間距 | 558 × 544 | 1.330 m、0.684 m | 0.050 m |
-| 90° 正側面 | 下緣接入肋部的轉折、上腹前緣 | Body Lab 同比例側面 | 保留相同尺度 | 0 |
+| 90° 正側面 | 下緣接入肋部的轉折、上腹前緣 | 560 × 800 | 1.180 m、1.280 m | 0 |
 
 ## 3　逐張描線與回修
 
@@ -50,10 +50,11 @@ build01 "$out/repeat.glb" "$out/repeat"
 cmp "$out/current.glb" "$out/repeat.glb"
 for ext in jpg json; do cmp "$out/assets/luna-petal.$ext" "$out/repeat/luna-petal.$ext" || exit 1; done
 npm run build
-node "$lab/views.cjs" "$out/before.glb" "$out/before"
-node "$lab/views.cjs" "$out/current.glb" "$out"
+node "$lab/views.cjs" "$out/before.glb" "$out/before" --petal
+node "$lab/views.cjs" "$out/current.glb" "$out" --petal
 python3 "$lab/measure.py" "$out/current.glb" "$out" --compare "$out/before.glb"
 python3 "$lab/report.py" "$out"
+node "$lab/petal-report.mjs" "$out"
 node scripts/prepare-loop-qa.mjs
 for version in before current; do
   node scripts/run-loop-qa.mjs --coach "$out/$version.glb" --model lite --out "$out/lite-$version" || exit 1
@@ -64,3 +65,9 @@ npm run coach -- "$out/current.glb"
 Lite 檢查姿勢辨識，記錄停留取樣、漏人幀及動作預覽。它不評定胸型。另看轉身、舉手和前彎。遊戲使用內建 Luna 加上 01 的 JPEG 與網格 JSON，試穿 GLB 留在本機。套用候選資產後同步更新 coaches.js 的長度及指紋，重建並跑 `node --test tests/petal.test.js`。實際進 Cosplay 館選用、離館、重開、回館還原，核對兩個斜角與試穿結果。
 
 交付參考對新版、改前對改後、90° 疊線、量測和 Lite 結果。依發布規則跑相關測試、CI、自動合併、核對 main，再驗證線上的兩份資產 SHA-256。正式教練 GLB 若有改動仍依正式驗收流程執行。網頁部署、商店發版和實機測試分別回報。
+
+### 離線描線工具
+
+開啟輸出資料夾的 `petal.html`。選「參考照」對照核准圖的左欄，在右邊新版上依序點選，從上緣畫到下緣。按「下一筆」再畫另一側。選「修改前」後可在左欄畫舊版，右欄會保留剛才的新線。按「雙線疊合」檢視兩條線的落差。「正側面」可另描上腹前緣。按「儲存圖片」匯出目前視圖的 PNG，重新載入後清空手動畫線。關閉標線會隱藏工具畫的線，核准圖本身的紅線保留。
+
+每個視角都以兩倍解析度渲染。報告會核對兩版的 GLB、渲染紀錄和量測指紋。只要重建模型，重新執行渲染、量測和報告指令。既有 `petal.html` 是離線快照，不會隨 GLB 改動。要一併產生緊身衣預覽可用 `--petal --suit`。
