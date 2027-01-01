@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Luna ｜ AI 與 GLB 緊身衣對照</title>
+<style>
+* { box-sizing:border-box }
+body { background:#faf9f6; color:#17363d; margin:auto; padding:2%; max-width:1100px; font:16px "PingFang TC",sans-serif }
+header,main,nav { display:flex; gap:8px; align-items:center; justify-content:space-between }
+header { flex-wrap:wrap; border-bottom:1px solid #ccd2d1; padding-bottom:12px }
+h1 { font-size:clamp(18px,2.5vw,28px); margin:0 }
+button { font:inherit; background:#edefee; border:0; border-radius:6px; padding:7px 10px; color:#19353a; cursor:pointer }
+button[aria-pressed=true] { background:#155a61; color:white }
+figure { margin:12px 0 0; width:49% }
+figcaption { font-weight:bold; font-size:clamp(14px,2vw,21px); margin-bottom:9px; color:#007674 }
+figure:first-child figcaption { color:#b74242 }
+canvas { width:100%; display:block }
+p { line-height:1.5; font-size:clamp(14px,1.7vw,18px); margin:12px 0 0 }
+nav { flex-wrap:wrap; gap:5px }
+small { display:block; margin-top:5px; color:#52666d }
+img { display:none }
+@media(max-width:600px){ nav {font-size:13px} button {padding:6px} }
+</style>
+<header>
+<h1>Luna　緊身衣三視圖</h1>
+<nav><button>正面</button><button>45°</button><button>90°</button><button>頸部放大</button><button>疊線</button></nav>
+</header>
+<main>
+<figure><figcaption>A　AI 原圖</figcaption><canvas width="1024" height="1040"></canvas></figure>
+<figure><figcaption>B　GLB 渲染</figcaption><canvas width="1024" height="1040"></canvas></figure>
+</main>
+<p>紅線是 AI 參考，綠線是 GLB。實線沿本圖前緣，虛線為另一張的前緣。</p>
+<small>Body Lab 上腹前傾角　ANGLES　／　GLB_HASH　／　AI 影像只供目視對照</small>
+<img src="AI_SHEET" alt=""><img src="GLB_SHEET" alt=""><img src="GLB_MASK" alt="">
+<script>
+const panes = [...document.querySelectorAll('canvas')], buttons = [...document.querySelectorAll('button')];
+let view = 2, lines = true;
+function trace(ctx, threshold) {
+  const pixels = ctx.getImageData(0, 0, 1024, 1040).data;
+  const path = new Path2D();
+  let start = true;
+  for (let y = 42; y < 975; y += 2) {
+    let x = 0;
+    while (x < 1024 && pixels[4 * (y * 1024 + x) + 2] > threshold) x++;
+    if (x === 1024) { start = true; continue; }
+    if (start) path.moveTo(x, y);
+    else path.lineTo(x, y);
+    start = false;
+  }
+  return path;
+}
+function paint() {
+  buttons.forEach((b, i) => b.setAttribute('aria-pressed', i === 4 ? lines : i === view));
+  buttons[4].hidden = view < 2;
+  const overlay = view >= 2 && lines;
+  document.querySelector('p').hidden = !overlay;
+  // One crop and one scale for all layers, including the silhouette mask.
+  const angle = Math.min(view, 2), zoom = [1.38, 1.38, 1.49, 3.2][view];
+  const centre = view === 3 ? 530 : 696;
+  function draw(ctx, image, mask = false) {
+    const scale = image.naturalHeight / 1600;
+    const x = (mask ? 0 : angle * 1120) + 560 - 512 / zoom;
+    ctx.drawImage(image, x * scale, (centre - 520 / zoom) * scale, 1024 * scale / zoom, 1040 * scale / zoom, 0, 0, 1024, 1040);
+  }
+  const contexts = panes.map(c => c.getContext('2d'));
+  if (overlay) draw(contexts[1], document.images[2], true);
+  const model = overlay && trace(contexts[1], 128);
+  contexts.forEach((ctx, i) => draw(ctx, document.images[i]));
+  if (!overlay) return;
+  const paths = [trace(contexts[0], 217), model];
+  contexts.forEach((ctx, i) => {
+    for (const j of [i, 1-i]) {
+      ctx.strokeStyle = j ? '#00726b' : '#b53636';
+      ctx.lineWidth = i === j ? 5 : 3.5;
+      ctx.setLineDash(i === j ? [] : [12, 10]);
+      ctx.stroke(paths[j]);
+    }
+  });
+}
+buttons.forEach((b, i) => b.onclick = () => {
+  if (i === 4) lines = !lines;
+  else view = i;
+  paint();
+});
+window.onload = paint;
+</script>
+</html>

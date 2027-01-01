@@ -1,5 +1,7 @@
 # Luna Body Lab · Pageant + Fitness
 
+[緊身衣三視圖與 GLB 修模流程](SUIT_FLOW.md) 含 ImageGen 提示詞、側面疊線、頸部放大及上腹量測。
+
 先讀 [GLB Release Flow](../../../docs/GLB_RELEASE_FLOW.md)，對照上一次發布的測試紀錄，再驗證本次修改。
 
 ## 貼圖檢查、修補與合併
