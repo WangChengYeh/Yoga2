@@ -20,6 +20,7 @@ const PULSE = Object.freeze({ happy: .04, arms: .02, spin: .015, strikeout: .03,
 const FLOW = Object.freeze({ happy: 1.3, arms: 1.1, spin: 1.35, strikeout: 1, hit: 1.1, homerun: 1.15, diva: 1.05, sweet: 1.25, kpop: 1.15, hiphop: .98, waack: 1.3, latin: 1.3, club: .92, dunhuang: 1.38 });
 // Every number a move can set, and the part of a beat it comes after the count: pelvis -> shoulders -> chest -> head (mocap power-chain overlapping action).
 const PARTS = { hips: { x: 0, z: 0, turn: 0, side: 0, tuck: 0 }, chest: { turn: .07, side: .07, fwd: .07, x: .06, z: .06 }, head: { turn: .12, side: .12, nod: .1 }, shrug: { left: .04, right: .04 }, groove: { down: 0, up: 0, twice: 0 }, level: { y: 0 }, face: { deg: 0 } };
+const LATE = Object.fromEntries(Object.entries(PARTS).flatMap(([p, ns]) => Object.entries(ns).map(([n, l]) => [`${p}.${n}`, l])));
 const SIDEWAYS = new Set(['hips.x', 'hips.turn', 'hips.side', 'chest.turn', 'chest.side', 'chest.x', 'head.turn', 'head.side', 'face.deg']); // the other way round in a mirrored move
 const TURNS = new Set(['hips.turn', 'hips.side', 'hips.tuck', 'chest.turn', 'chest.side', 'chest.fwd', 'head.turn', 'head.side', 'head.nod', 'shrug.left', 'shrug.right', 'face.deg']); // written in degrees
 const ARM_LEAD = -.02, ARM_LAG = .02, ARM_WRIST = .045, other = s => (s === 'left' ? 'right' : 'left'), round = (x, z, deg) => { const a = deg * DEG; return [x * Math.cos(a) + z * Math.sin(a), z * Math.cos(a) - x * Math.sin(a)]; };
@@ -37,20 +38,20 @@ function write(style, time, own) {
   for (const [part, names] of Object.entries(PARTS)) for (const name of Object.keys(names)) keys[`${part}.${name}`] = [];
   for (const part of time.parts) {
     const move = MOVES[style][`${part.name}@${own}`] || MOVES[style][part.name], squeeze = part.name === 'end' ? part.counts / 3 : 1, on = count => from + (count > 1 ? 1 + (count - 1) * squeeze : count) /* a short dance's ending is shorter */, from = part.at - 1, flip = part.mirror, side = s => (flip ? other(s) : s), touched = new Set(), here = facing;
-    const add = (name, count, value, dur, ease) => { const v = (flip && SIDEWAYS.has(name) ? -value : value) * (TURNS.has(name) ? DEG : 1); keys[name].push({ at: on(count), v: name === 'face.deg' ? here + v : v, dur: flow(dur) * (count > 1 ? squeeze : 1), ease }); touched.add(`${name}`); };
+    const add = (name, count, value, dur, ease) => { const v = (flip && SIDEWAYS.has(name) ? -value : value) * (TURNS.has(name) ? DEG : 1); keys[name].push({ at: on(count), v: name === 'face.deg' ? here + v : v, dur: flow(dur) * (count > 1 ? squeeze : 1), ease, easeFn: EASE[ease] }); touched.add(`${name}`); };
     for (const group of Object.keys(PARTS)) for (const [count, values, dur = .5, ease = 'hit'] of move[group] || []) for (const [name, value] of Object.entries(values)) add(group === 'shrug' ? `shrug.${side(name)}` : `${group}.${name}`, count, value, dur, ease);
     // What this move does not use comes back to rest as it begins.
-    for (const name of Object.keys(keys)) if (!touched.has(name) && name !== 'face.deg') keys[name].push({ at: from + 1, v: name === 'groove.down' && !move.groove ? PULSE[style] : 0, dur: .7, ease: 'flow' });
+    for (const name of Object.keys(keys)) if (!touched.has(name) && name !== 'face.deg') keys[name].push({ at: from + 1, v: name === 'groove.down' && !move.groove ? PULSE[style] : 0, dur: .7, ease: 'flow', easeFn: EASE.flow });
     if (move.face) facing = keys['face.deg'].at(-1).v;
     for (const [count, foot, x, z, o = {}] of move.steps || []) {
       const s = foot === 'L' ? 'left' : 'right', f = (o.face || 0), [px, pz] = round(x, z, f), [ox, oz] = o.about || [0, 0], turned = here + (flip ? -1 : 1) * f * DEG;
       const [wx, wz] = round((flip ? -1 : 1) * (px + ox), pz + oz, here / DEG);
       steps.push({ at: on(count), foot: side(s), x: wx, z: wz, face: turned, yaw: turned + (side(s) === 'left' ? 1 : -1) * (o.out ?? 9) * DEG, dur: (o.dur ?? STEP) * (count > 1 ? squeeze : 1), lift: o.lift ?? .055, air: o.air || 0, pitch: (o.pitch ?? (o.touch ? 28 : o.ball ? 16 : o.heel ? -24 : 0)) * DEG, weight: o.air || o.touch || o.heel ? null : o.both ? 'both' : side(s), swivel: Boolean(o.swivel) });
     }
-    for (const [count, l, r, dur = .55, ease = 'hit'] of move.arms || []) for (const [s, name] of [['left', l], ['right', r]]) if (name) arms[side(s)]  .push({ at: on(count), pose: ARMS[name] || unknown(name), dur: (style === 'happy' && name.startsWith('clap') ? dur : flow(dur)) * (count > 1 ? squeeze : 1), ease });
+    for (const [count, l, r, dur = .55, ease = 'hit'] of move.arms || []) for (const [s, name] of [['left', l], ['right', r]]) if (name) arms[side(s)]  .push({ at: on(count), pose: ARMS[name] || unknown(name), dur: (style === 'happy' && name.startsWith('clap') ? dur : flow(dur)) * (count > 1 ? squeeze : 1), ease, easeFn: EASE[ease] });
     for (const [a, b, high] of move.hops || []) hops.push([from + a, from + b, high]);
   }
-  steps.sort((a, b) => a.at - b.at || (a.weight === 'both') - (b.weight === 'both')); for (const list of [...Object.values(keys), arms.left, arms.right]) list.sort((a, b) => a.at - b.at);
+  steps.sort((a, b) => a.at - b.at || (a.weight === 'both') - (b.weight === 'both')); for (const list of [...Object.values(keys), arms.left, arms.right]) { list.sort((a, b) => a.at - b.at); list.maxDur = list.reduce((m, k) => (k.dur > m ? k.dur : m), 0); }
   // Her pelvis: over the foot that has just taken her weight; both: between them.
   const feet = { left: { x: HOME, z: 0 }, right: { x: -HOME, z: 0 } }, body = [];
   let stands = 0; // 1 her left, -1 her right, 0 both
@@ -63,12 +64,24 @@ function write(style, time, own) {
     if (!s.swivel) feet[s.foot] = { x: s.x, z: s.z };
     if (s.weight && !s.swivel) goes(s.at + .1, Math.min(.75, s.dur + .15), s.weight === 'both' ? 0 : mine);
   }
-  body.sort((a, b) => a.at - b.at);
-  return { keys, steps, arms, hops, body };
+  body.sort((a, b) => a.at - b.at); body.maxDur = body.reduce((m, k) => (k.dur > m ? k.dur : m), 0);
+  const stepsBySide = { left: steps.filter(s => s.foot === 'left'), right: steps.filter(s => s.foot === 'right') };
+  stepsBySide.left.maxDur = stepsBySide.left.reduce((m, k) => (k.dur > m ? k.dur : m), 0);
+  stepsBySide.right.maxDur = stepsBySide.right.reduce((m, k) => (k.dur > m ? k.dur : m), 0);
+  return { keys, steps, stepsBySide, arms, hops, body };
 }
 const unknown = name => { throw new Error(`no arm pose ${name}`); };
 const way = (k, b, late = 0) => clamp01((b - (k.at + late - k.dur)) / k.dur);
-function valueAt(list, b, late, start = 0) { let v = start; for (const k of list) { const u = way(k, b, late); if (u <= 0) continue; v += (k.v - v) * EASE[k.ease](u); } return v; }
+function valueAt(list, b, late, start = 0) {
+  let v = start; const stop = b - late + list.maxDur;
+  for (let i = 0, n = list.length; i < n; i++) {
+    const k = list[i]; if (k.at >= stop) break;
+    const from = k.at + late - k.dur; if (b <= from) continue;
+    const u = (b - from) / k.dur;
+    v = u >= 1 ? k.v : v + (k.v - v) * k.easeFn(u);
+  }
+  return v;
+}
 
 // How far (rad) the head is turned back to the front when the body is `far` from it: with it up to the neck's limit, then back to nothing at half a turn.
 // The corner at the limit is rounded off below it (SPOT_ROUND to each side), so the turn has no jerk and the neck never goes past NECK.
@@ -91,17 +104,17 @@ function scoreOf(style, seconds, own) { const key = `${style} ${seconds} ${own}`
 
 /** The dance `style`, `seconds` long, t seconds after its start, as this coach (luna, man, orange) dances it: the pose for rig.js, with hop (m) and yaw (rad) for her stage. */
 export function danceAt(style, seconds, t, coach = 'luna') {
-  const manner = MANNERS[coach] || MANNERS.luna, { time, keys, steps, arms, hops, body } = scoreOf(style, seconds, manner.own), b = Math.max(0, t) / time.beat, of = (name, late = 0) => valueAt(keys[name], b, PARTS[name.split('.')[0]][name.split('.')[1]] + late);
+  const manner = MANNERS[coach] || MANNERS.luna, { time, keys, stepsBySide, arms, hops, body } = scoreOf(style, seconds, manner.own), b = Math.max(0, t) / time.beat, of = (name, late = 0) => valueAt(keys[name], b, LATE[name] + late);
   // Feet: each goes where its step says and is there on the count.
   const feet = {}; for (const side of ['left', 'right']) {
-    const f = { x: side === 'left' ? HOME : -HOME, z: 0, y: 0, face: 0, yaw: 0, pitch: 0 }; let swing = 0;
-    for (const s of steps) { if (s.foot !== side) continue; const u = way(s, b); if (u <= 0) continue; const e = cubic(u);
+    const f = { x: side === 'left' ? HOME : -HOME, z: 0, y: 0, face: 0, yaw: 0, pitch: 0 }, list = stepsBySide[side], stop = b + list.maxDur; let swing = 0;
+    for (let i = 0, n = list.length; i < n; i++) { const s = list[i]; if (s.at >= stop) break; const u = way(s, b); if (u <= 0) continue; const e = cubic(u);
       if (!s.swivel) { f.x += (s.x - f.x) * e; f.z += (s.z - f.z) * e; f.face += (s.face - f.face) * e; }
       f.yaw += (s.yaw - f.yaw) * e; f.y += (s.air - f.y) * e; f.pitch += (s.pitch - f.pitch) * e;
       if (u < 1) { if (s.swivel) f.pitch += 14 * DEG * Math.sin(Math.PI * u); else { swing = s.lift * Math.sin(Math.PI * u); f.pitch += (s.air ? .2 : .42) * Math.sin(Math.PI * Math.min(1, u * 1.25)) * (u < .8 ? 1 : 0) * (1 - u); } } }
     f.y += swing; feet[side] = f; }
   // The body over them.
-  let x = 0, z = 0, on = 0; for (const k of body) { const u = way(k, b); if (u <= 0) continue; const e = smooth(u); x += (k.x - x) * e; z += (k.z - z) * e; on += (k.on - on) * e; }
+  let x = 0, z = 0, on = 0; const bodyStop = b + body.maxDur; for (let i = 0, n = body.length; i < n; i++) { const k = body[i]; if (k.at >= bodyStop) break; const u = way(k, b); if (u <= 0) continue; const e = smooth(u); x += (k.x - x) * e; z += (k.z - z) * e; on += (k.on - on) * e; }
   const phase = b % 1, dip = .5 + .5 * Math.cos(2 * Math.PI * phase), low = dip ** 1.65, bounce = manner.bounce * (of('groove.down') * low + of('groove.up') * (1 - dip) + of('groove.twice') * (.5 + .5 * Math.cos(4 * Math.PI * phase)));
   let hop = 0, spring = 0; for (const [a, c, high] of hops) { if (b > a && b < c) { const u = (b - a) / (c - a); hop = high * 4 * u * (1 - u); } for (const [at, wide] of [[a - .16, .2], [c + .14, .22]]) spring = Math.max(spring, Math.exp(-(((b - at) / wide) ** 2))); }
   const end = time.beats, edge = Math.min(clamp01(b / .7), clamp01((end - b) / .6)), alive = smooth(edge);
@@ -118,13 +131,14 @@ export function danceAt(style, seconds, t, coach = 'luna') {
   const overOf = (k, lag, scale = 1) => { const past = b - k.at - lag; return past > 0 && past < 1 ? SETTLE * scale * (past * 4) ** 2 * Math.exp(2 - 2 * past * 4) * (k.ease === 'hit' ? 1 : .45) : 0; };
   // Overlapping arm chain: upper arm leads slightly (ARM_LEAD), forearm lands on beat (ARM_LAG), wrist/hand trails (ARM_WRIST) with follow-through.
   const armAt = s => {
-    const list = [[ARMS.rest, 1, 1, 1]];
-    for (const k of arms[s]) {
+    const list = [[ARMS.rest, 1, 1, 1]], src = arms[s], stop = b - ARM_LEAD + src.maxDur;
+    for (let i = 0, n = src.length; i < n; i++) {
+      const k = src[i]; if (k.at >= stop) break;
       const exact = Boolean(k.pose?.at);
       const uU = way(k, b, exact ? ARM_LAG : ARM_LEAD), uF = way(k, b, ARM_LAG), uH = way(k, b, exact ? ARM_LAG : ARM_WRIST);
       if (uU <= 0 && uF <= 0 && uH <= 0) continue;
       const oU = overOf(k, exact ? ARM_LAG : ARM_LEAD, exact ? .85 : .75), oF = overOf(k, ARM_LAG, 1), oH = overOf(k, exact ? ARM_LAG : ARM_WRIST, exact ? 1 : 1.15);
-      const eU = EASE[k.ease](uU), eF = EASE[k.ease](uF), eH = EASE[k.ease](uH);
+      const eU = k.easeFn(uU), eF = k.easeFn(uF), eH = k.easeFn(uH);
       if (uU >= 1 && uF >= 1 && uH >= 1 && !oU && !oF && !oH && list.length) list.length = 0;
       list.push([k.pose, eU + oU, eF + oF, eH + oH]);
     }

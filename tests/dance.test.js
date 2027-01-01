@@ -54,8 +54,8 @@ test('issue 227: in a turn the neck keeps to its limit, and the head goes round 
 
 test('issue 227: weight: a foot moves only when her weight is off it, and her pelvis goes over the foot she stands on', () => {
   for (const style of STYLES) for (const who of WHO) { let was = null; const dt = 1 / 60, wrong = [];
-    for (let t = .5; t < 29; t += dt) { const d = danceAt(style, 30, t, who), at = moveAt(style, 30, t); if (was && d.hop < .001 && was.hop < .001) for (const [side, other] of [['left', 'right'], ['right', 'left']]) {
-      const f = d.feet[side], g = d.feet[other], moves = Math.hypot(f.x - was.feet[side].x, f.z - was.feet[side].z) / dt > .5 && f.y > .02 && f.y > was.feet[side].y /* on its way up: coming down it takes her weight already */; if (!moves) continue; const mine = Math.hypot(d.x - f.x, d.z - f.z), its = Math.hypot(d.x - g.x, d.z - g.z); if (mine < its - .12) wrong.push(`${at.name} ${at.count.toFixed(2)} ${side}`); } was = d; }
+    for (let t = .5; t < 29; t += dt) { const d = danceAt(style, 30, t, who); if (was && d.hop < .001 && was.hop < .001) for (const [side, other] of [['left', 'right'], ['right', 'left']]) {
+      const f = d.feet[side], g = d.feet[other], moves = Math.hypot(f.x - was.feet[side].x, f.z - was.feet[side].z) / dt > .5 && f.y > .02 && f.y > was.feet[side].y /* on its way up: coming down it takes her weight already */; if (!moves) continue; const mine = Math.hypot(d.x - f.x, d.z - f.z), its = Math.hypot(d.x - g.x, d.z - g.z); if (mine < its - .12) { const at = moveAt(style, 30, t); wrong.push(`${at.name} ${at.count.toFixed(2)} ${side}`); } } was = d; }
     assert.ok(wrong.length <= 30 * 60 * .02, `${style} ${who}: ${wrong.length} frames: ${wrong.slice(0, 6).join('; ')}`); }
 });
 
