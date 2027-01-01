@@ -26,11 +26,12 @@ test('issue 2477: one press, one sentence; nothing said for 8 s, pressed again, 
 // The real conversation and the real recogniser's reader, with the mouth still in front of an open camera.
 function room({ outside = null, moving = false } = {}) {
   let t = 0; const face = { moving }; const log = [], at = { place: true };
-  const press = createPressToTalk({ place: () => at.place, begin: () => h.panel.listenNow(), nothing: () => h.panel.heardNothing(), now: () => t });
-  const hearing = { on: false, started() { if (this.on) return; this.on = true; log.push('stops'); press.heard(true); }, ended() { if (!this.on) return; this.on = false; log.push('goes on'); press.heard(false); } };
+  const press = createPressToTalk({ place: () => at.place, begin: () => h.panel.listenNow(), nothing: () => h.panel.heardNothing(), release: () => pause(false), hurry: () => h.panel.hurry(), now: () => t });
+  let still = false; const pause = on => { if (still !== on) { still = on; log.push(on ? 'stops' : 'goes on'); } };
+  const hearing = { on: false, started() { if (this.on) return; this.on = true; pause(true); press.heard(true); }, ended() { if (!this.on) return; this.on = false; if (!press.keeps) pause(false); press.heard(false); } };
   const h = harness(null, () => null, () => null, () => {}, { press, hearing, outside: () => outside, mouthOpen: () => face.moving, mouthSeen: () => true });
   const open = () => h.panel.enableListening(), shut = () => h.panel.disableListening(), rec = () => h.recognitions.at(-1), all = [];
-  return { h, log, press, face, open, shut, says(text, final = true, confidence = .9) { const r = Object.assign([{ transcript: text, confidence }], { isFinal: final }); if (all.length && !all.at(-1).isFinal) all.pop(); all.push(r); rec().onresult({ resultIndex: all.length - 1, results: all }); }, over() { const u = h.spoken.at(-1); u?.onstart?.(); u?.onend?.(); } };
+  return { h, log, press, face, later(ms) { t += ms; press.tick({ open: true }); }, open, shut, says(text, final = true, confidence = .9) { if (this.rec !== rec()) { all.length = 0; this.rec = rec(); } const r = Object.assign([{ transcript: text, confidence }], { isFinal: final }); if (all.length && !all.at(-1).isFinal) all.pop(); all.push(r); rec().onresult({ resultIndex: all.length - 1, results: all }); }, over() { const u = h.spoken.at(-1); u?.onstart?.(); u?.onend?.(); } };
 }
 test('issue 2477: pressed, everything stands still at once; the sentence over, the microphone is done with before she answers; after the answer all goes on', () => {
   const r = room(); try { assert.equal(r.press.press(), true); r.open(); assert.deepEqual(r.log, ['stops']); r.says('大樹式怎麼', false); assert.equal(r.press.listening, true); r.says('大樹式怎麼做', true, .2);
@@ -46,6 +47,29 @@ test('issue 2477: a cough is no sentence, a second press lets all go on, and wha
   const r = room(); try { r.h.panel.notice('你看，前面就是海邊。'); const first = r.h.spoken.length; r.h.spoken.at(-1).onstart?.(); r.press.press(); r.open(); r.says('嗯'); assert.equal(r.press.listening, true); assert.deepEqual(r.log, ['stops']);
     r.press.press(); r.shut(); assert.deepEqual(r.log, ['stops', 'goes on']); await new Promise(f => setTimeout(f, 700)); assert.ok(r.h.spoken.length > first, 'again'); assert.match(r.h.spoken.at(-1).text, /海邊/);
   } finally { r.h.close(); }
+});
+const asks = []; const ai = () => { asks.length = 0; return { listens: true, hears: words => new Promise(done => asks.push([words, done])), heard() {} }; }, soon = (ms = 5) => new Promise(f => setTimeout(f, ms));
+test('issue 2477: held down, one sentence after the other is asked and answered with no new press; nothing goes on before the finger is off and the last answer is said', async () => {
+  const r = room({ outside: ai() }); try { assert.equal(r.press.hold(), true); r.open(); assert.equal(r.press.state, 'held'); r.says('這首歌叫什麼名字'); await soon(); assert.equal(r.press.listening, true); assert.equal(asks[0][0], '這首歌叫什麼名字');
+    r.says('那是誰唱的呢'); r.says('你喜歡這首嗎'); await soon(); assert.equal(asks.length, 1, 'she thinks: they wait'); asks[0][1]('這首是霓虹心跳。'); await soon(); r.over(); await soon(); assert.match(asks[1][0], /^那是誰唱的呢.你喜歡這首嗎$/, 'after her answer, in order'); assert.deepEqual(r.log, ['stops']);
+    asks[1][1](null); await soon(); r.over(); await soon(); r.later(60000); assert.deepEqual([r.log.join(), r.press.listening], ['stops', true], 'answered or not, however long it is quiet');
+    r.says('你以前住在哪裡呢'); await soon(); asks[2][1]('從前有一隻橘貓住在海邊的小屋裡。'); await soon(); r.h.spoken.at(-1).onstart?.(); const spoken = r.h.spoken.length; r.says('一隻橘貓住在海邊', true); await soon(); assert.equal(asks.length, 3, 'her own voice'); r.says('牠的名字是什麼呢'); await soon(); assert.equal(asks[3][0], '牠的名字是什麼呢', 'said into her answer'); assert.equal(r.h.spoken.length, spoken);
+    r.press.letGo(); r.later(1100); assert.equal(r.press.listening, false); r.shut(); assert.deepEqual(r.log, ['stops'], 'the last answer first'); asks[3][1]('好，你問。'); await soon(500); r.over(); await soon(); assert.deepEqual(r.log, ['stops', 'goes on']);
+  } finally { r.h.close(); }
+});
+test('issue 2477: let go in the middle of a sentence, it still counts; let go with nothing said, or the page gone, it all goes on', async () => {
+  const r = room({ outside: ai() }); try { r.press.hold(); r.open(); r.says('幫我換下一種', false); r.says('幫我換下一種顏色', false); r.press.letGo(); assert.deepEqual(r.log, ['stops']); await soon(800); assert.equal(asks[0]?.[0], '幫我換下一種顏色'); assert.equal(r.press.listening, false); r.shut(); asks[0][1]('好。'); await soon(); r.over(); await soon(); assert.deepEqual(r.log, ['stops', 'goes on']);
+    r.press.hold(); r.press.letGo(); r.later(500); assert.equal(r.press.listening, true, 'the recogniser is behind the voice'); r.later(600); assert.equal(r.press.listening, false); assert.deepEqual(r.log.slice(2), ['stops', 'goes on']); r.press.hold(); r.press.drop(); assert.deepEqual([r.press.listening, r.press.held, r.log.length], [false, false, 6]);
+  } finally { r.h.close(); }
+});
+test('issue 2477: the finger: down it listens at once, up soon it is a tap, down longer it is held; off the button a little or with no click after it, all the same', () => {
+  const on = {}, timers = []; let ready = true, log = []; const press = { place: true, state: 'off', listening: false, held: false, letGo() { log.push('let go'); this.held = this.listening = false; }, drop() { log.push('drop'); } }, doc = { on: {}, hidden: false, documentElement: { dataset: {} }, addEventListener(t, f) { this.on[t] = f; }, getElementById: () => ({ dataset: {}, style: {}, setAttribute() {}, addEventListener(t, f) { on[t] = f; } }) };
+  setupTalkButton({ document: doc, press, ready: () => ready, onPress: () => { log.push('press'); press.listening = !press.listening; }, onHolding: () => { log.push('hold'); press.held = press.listening = true; }, setTimer: f => { timers.push(f); return timers.length - 1; }, clearTimer: i => { if (i !== null) timers[i] = null; } });
+  const down = () => on.pointerdown({ pointerId: 1, button: 0 }), up = (t = 'pointerup') => on[t]({ pointerId: 1 }), wait = () => { const f = timers.pop(); f?.(); }, did = want => { assert.deepEqual(log, want); log = []; };
+  down(); did(['press']); up(); on.click(); did([]); assert.equal(press.listening, true); down(); up(); on.click(); did(['press']); assert.equal(press.listening, false);
+  down(); wait(); did(['press', 'hold']); on.lostpointercapture({ pointerId: 2 }); did([]); up(); did(['let go']); on.click(); did([]); down(); wait(); up('pointercancel'); did(['press', 'hold', 'let go']); down(); did(['press']); up(); press.listening = false; on.click(); did(['press'], 'refused outside a tap'); press.listening = false;
+  ready = false; down(); up(); on.click(); did(['press'], 'asked for in the tap'); press.listening = false; down(); wait(); did([]); up(); did(['press']); ready = true; down(); wait(); log = []; doc.hidden = true; doc.on.visibilitychange(); did(['drop']);
+  assert.match(readFileSync(new URL('../src/style.css', import.meta.url), 'utf8'), /\.talk-button\{[^}]*touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none/);
 });
 test('issue 2477: the button works with the microphone off, for this once; not agreed to yet it is asked for first; in a lesson the top button is the switch it was', () => {
   const nodes = new Map(), node = id => { if (!nodes.has(id)) nodes.set(id, { dataset: {}, on: {}, setAttribute() {}, addEventListener(type, fn) { this.on[type] = fn; } }); return nodes.get(id); }, store = value => ({ value, decided: true, set(v) { this.value = v; } });

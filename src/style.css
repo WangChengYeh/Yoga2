@@ -474,17 +474,18 @@ html[data-mv] .studio-top :is(.pill,.pose-digits,.studio-actions>:not(#play-mode
 html[data-talk=press] .studio #mic-toggle{display:none!important}
 :root{--talk:80px;--talk-low:max(16px,calc(env(safe-area-inset-bottom) + 8px))}@media(orientation:landscape) and (max-height:480px){:root{--talk:64px;--talk-low:max(12px,env(safe-area-inset-bottom))}}
 /* the picture of it is --talk wide; 10 px around it count as a press too */
-.talk-button{position:absolute;z-index:13;left:50%;bottom:calc(var(--talk-low) - 10px);margin-left:calc(var(--talk)/-2 - 10px);padding:10px;border:0;border-radius:50%;background:none;touch-action:manipulation}.talk-button[hidden]{display:none}
+.talk-button{position:absolute;z-index:13;left:50%;bottom:calc(var(--talk-low) - 10px);margin-left:calc(var(--talk)/-2 - 10px);padding:10px;border:0;border-radius:50%;background:none;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}.talk-button[hidden]{display:none}
 .talk-button i{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11z'/%3E%3C/svg%3E");position:relative;display:block;width:var(--talk);height:var(--talk);box-sizing:border-box;border:3px solid #fff;border-radius:50%;background:#1d5145d9;box-shadow:0 2px 10px #0005}
 .talk-button i::before{content:"";position:absolute;inset:22%;background:#fff;-webkit-mask:var(--icon) center/contain no-repeat;mask:var(--icon) center/contain no-repeat}
 .talk-button:focus-visible{outline:none}.talk-button:focus-visible i{outline:3px solid #ffd166;outline-offset:3px}
 html[data-mv] .talk-button i{background:#0d0824a6;border-color:#ffffffb3}
 .talk-button[data-state=busy] i{opacity:.55}
 .talk-button[data-state=camera] i{border-color:#7fdc9f;box-shadow:0 0 0 4px #7fdc9f80,0 2px 10px #0005}
-html .talk-button[data-state=listening] i{background:#c8402f;border-color:#fff;box-shadow:0 0 0 6px #c8402f66,0 2px 10px #0005;animation:talk-on 1.2s ease-in-out infinite alternate}@keyframes talk-on{to{box-shadow:0 0 0 14px #c8402f33,0 2px 10px #0005}}
+html .talk-button:is([data-state=listening],[data-state=held]) i{background:#c8402f;border-color:#fff;box-shadow:0 0 0 6px #c8402f66,0 2px 10px #0005;animation:talk-on 1.2s ease-in-out infinite alternate}@keyframes talk-on{to{box-shadow:0 0 0 14px #c8402f33,0 2px 10px #0005}}
 @media(prefers-reduced-motion:reduce){html .talk-button i{animation:none}}
-.talk-button:is([data-state=camera],[data-state=listening]) i::after{content:attr(data-say);position:absolute;left:calc(100% + 14px);top:50%;transform:translateY(-50%);padding:3px 10px;border-radius:10px;background:#0d0824b3;color:#fff;font:700 normal 15px/1.4 system-ui,sans-serif;white-space:nowrap}
-.talk-button[data-side=right]:is([data-state=camera],[data-state=listening]) i::after{left:auto;right:calc(100% + 14px)}
+.talk-button:is([data-state=camera],[data-state=listening],[data-state=held]) i::after{content:attr(data-say);position:absolute;left:calc(100% + 14px);top:50%;transform:translateY(-50%);padding:3px 10px;border-radius:10px;background:#0d0824b3;color:#fff;font:700 normal 15px/1.4 system-ui,sans-serif;white-space:nowrap}
+.talk-button[data-state=held] i::after{white-space:normal;width:5.2em;text-align:center}
+.talk-button[data-side=right]:is([data-state=camera],[data-state=listening],[data-state=held]) i::after{left:auto;right:calc(100% + 14px)}
 html[data-mv] .studio #play-mode{width:44px;height:44px;border-color:#ffffff66;background:#0d082480;--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4l5.6 5.6L5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6z'/%3E%3C/svg%3E")}
 html[data-mv] .studio #play-mode::before{inset:9px;background:#fff}
 html[data-mv]:not([data-ai-line]) body.practice-fullscreen .studio .stage-hint,html[data-mv] body.practice-fullscreen .studio :is(.stage-hint:not([data-kind="coach"]),.coach-hello,.gesture-hint,.coach-tag,.studio-watermark){display:none!important}

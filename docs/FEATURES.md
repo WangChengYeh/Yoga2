@@ -168,7 +168,7 @@ AI 可以選的指令是 `voice-controls.js` 的 `AI_COMMANDS`（32 個，含十
 | 回報這句：按兩次，把教練最後那句回答公開回報 | `src/flow/report-panel.js` | 一樣 | STORE_ANDROID.md、`privacy.html` | `report-panel`、`report-answer-size` |
 | 教練說話 | `src/devices/sound-out/speaker.js`、`src/coach/talk/lines.js` | 網頁、Mac、Windows：瀏覽器或 WebView 的聲音。iPhone、Android：App 播放。沒有中文語音會說去哪裡下載 | ARCHITECTURE.md | `voice-session`、`lines`、`android-voice`、`tts-shim`；自測「speech output …」 |
 | 聲音按鈕：關掉就全部沒聲音，會記住；AI 只關教練或只關音樂時有「–」的記號，按一下兩個都回來 | `src/devices/sound-out/wish.js` | 一樣 | MODULES.md | `sound-wish`、`sound-out`；完整 219 |
-| 麥克風按鈕：上課時在右上，和相機各自開關；其他地方在中間下方，按一下說一句 | `src/flow/default-media.js` | 一樣 | README.md | `default-media`；完整 1428 |
+| 麥克風按鈕：上課時在右上，和相機各自開關；其他地方在中間下方，按一下說一句，按著不放一直交談 | `src/flow/default-media.js` | 一樣 | README.md | `default-media`；完整 1428 |
 | 表演的配樂；她說話時音樂讓開 | `src/devices/sound-out/music.js`、`floor.js` | iPhone 要先點過畫面才有聲音 | MODULES.md、SHOW_CHECKLIST.md | `sound-unlock`、`story-sound`；完整「its sound plays」；`scripts/check-shows.mjs` |
 | 來電或別的 App 通話時不聽，音量放回去；告訴網頁；不要音訊焦點 | `PhoneCall.java`、`CallAudio.java`、`SoundBridge.java` | 只有 Android App | VOICE.md | `phone-call`、`call-release` |
 | 通話後音樂自己接著播，不用點畫面；播放器回不來就換新的，從原來的地方接 | `src/devices/sound-out/floor.js`、`music.js`、`cheer.js` | 一樣；真的電話還沒試過 | VOICE.md | `sound-with-calls` |

@@ -3,18 +3,18 @@
 // The person agreed that everything goes to the AI that is connected, the camera's picture too (devices/platform/ai-consent.js). Not here, on purpose:
 // turning the camera on and taking away what is theirs (asked for; the person's own press does it: remote-things.js), the press on 回報問題 (it uploads publicly; fill_report writes its line), anything that deletes or uploads the person's things, keys and
 // passwords, the server's own switch.
-import { tr, trAll, trLines } from '../devices/language/index.js?v=0.21.22';
-import { playGuide } from './remote-guide.js?v=0.21.22';
-import { ENDS, MOST_SECONDS } from './remote-talk.js?v=0.21.22';
-import { THING_KINDS } from './remote-things.js?v=0.21.22';
-import { COACH_TOOLS, LEVEL_TOOLS, describeTool, parseShowPhrase } from '../coach/talk/coach-tools.js?v=0.21.22';
-import { FORGOTTEN, SETTINGS } from './remote-menu.js?v=0.21.22';
-import { PACK_MAX_BYTES } from '../courses/pack.js?v=0.21.22';
-import { PART } from './remote-packs.js?v=0.21.22';
-import { PIECE, PARTS } from './remote-coach.js?v=0.21.22';
-import { ALL_PLACES, PLACED_PARTS } from '../coach/lesson/pose-places.js?v=0.21.22';
-import { JOINTS, TOWARD } from '../coach/lesson/adjust.js?v=0.21.22';
-import { SPEEDS } from '../coach/lesson/course.js?v=0.21.22';
+import { tr, trAll, trLines } from '../devices/language/index.js?v=0.21.23';
+import { playGuide } from './remote-guide.js?v=0.21.23';
+import { ENDS, MOST_SECONDS } from './remote-talk.js?v=0.21.23';
+import { THING_KINDS } from './remote-things.js?v=0.21.23';
+import { COACH_TOOLS, LEVEL_TOOLS, describeTool, parseShowPhrase } from '../coach/talk/coach-tools.js?v=0.21.23';
+import { FORGOTTEN, SETTINGS } from './remote-menu.js?v=0.21.23';
+import { PACK_MAX_BYTES } from '../courses/pack.js?v=0.21.23';
+import { PART } from './remote-packs.js?v=0.21.23';
+import { PIECE, PARTS } from './remote-coach.js?v=0.21.23';
+import { ALL_PLACES, PLACED_PARTS } from '../coach/lesson/pose-places.js?v=0.21.23';
+import { JOINTS, TOWARD } from '../coach/lesson/adjust.js?v=0.21.23';
+import { SPEEDS } from '../coach/lesson/course.js?v=0.21.23';
 
 const none = { type: 'object', properties: {}, additionalProperties: false };
 const takes = (properties, required = Object.keys(properties)) => ({ type: 'object', properties, required, additionalProperties: false });
@@ -52,7 +52,7 @@ const GROUPS = [
   ['聲音、麥克風、相機和 App 自己的 AI', [
     ['set_sound', 'App 的聲音開或關，兩種分開：coach 教練說話，music 音樂和音效；all 兩種一起。關掉教練說話時，say 只寫在畫面上。不要為了讓教練說話去關音樂：say 會自己處理。App 的聲音會和別的 App 一起出來，不會切斷通話。現在開著沒，看 get_state 的 sound。連線結束會還原。', takes({ part: { type: 'string', enum: ['coach', 'music', 'all'] }, on: { type: 'boolean' } })],
     ['restart_sound', '使用者說「沒聲音」「聽不到」「音樂不見了」時，可以主動用：重新啟動音樂和教練的聲音。不動使用者的開關，不切斷通話。回答會說清楚：正在播、現在沒有要放的音樂、使用者自己關了、別的 App 在通話，或要請使用者點一下畫面。', none],
-    ['set_microphone', 'App 的麥克風。使用者讓你進來時，App 的麥克風和相機就關掉了。關（on: false）馬上關；開（on: true）只能請：教練請使用者自己按麥克風圖、再按「同意」，不會跳出視窗，你不能代按；看 get_state 的 microphone_on。相機不用開：看得到使用者的嘴巴時，由嘴巴決定聽不聽；看不到（相機關著、臉不在畫面裡）就只靠麥克風。這是上瑜伽課時的麥克風（一直開著聽）。課以外的地方（小鎮、計程車、表演、夜總會、MV）看得到他的嘴巴就直接說；看不到就關著，他按一下畫面中間下方的麥克風說一句，講完自己關，你開不了那個。別的 App 正在通話時開不了：通話優先。', takes({ on: { type: 'boolean' } })],
+    ['set_microphone', 'App 的麥克風。使用者讓你進來時，App 的麥克風和相機就關掉了。關（on: false）馬上關；開（on: true）只能請：教練請使用者自己按麥克風圖、再按「同意」，不會跳出視窗，你不能代按；看 get_state 的 microphone_on。相機不用開：看得到使用者的嘴巴時，由嘴巴決定聽不聽；看不到（相機關著、臉不在畫面裡）就只靠麥克風。這是上瑜伽課時的麥克風（一直開著聽）。課以外的地方（小鎮、計程車、表演、夜總會、MV）看得到他的嘴巴就直接說；看不到就關著，他按一下畫面中間下方的麥克風說一句，講完自己關，按著不放就一直聽；你開不了那個。別的 App 正在通話時開不了：通話優先。', takes({ on: { type: 'boolean' } })],
     ['set_local_ai', 'App 自己的 AI（在手機上跑的小模型）開或關。你在當教練的助手時可以關掉，讓手機涼一點、只有你回答。連線結束會還原。', takes({ on: { type: 'boolean' } })],
     ['camera_off', '關掉相機。', none],
     ['ask_camera_on', '請使用者打開相機（他讓你進來時就關掉了）：教練請他自己按相機圖、再按「同意」，不會跳出視窗。你不能代按；看 get_state 的 camera_on。', none],

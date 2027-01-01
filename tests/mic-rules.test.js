@@ -62,7 +62,7 @@ test('sound rule 3: the conversation tells the rule when it starts and at every 
   // The parts the pause stops are in flow/pause-parts.js (#1785); tests/app-wiring.test.js runs them: voice is left out of 'hearing'.
   const parts = read('flow/pause-parts.js');
   assert.match(parts, /pause\.register\('voice',[^\n]*\{ except: \['hearing', HER_LINE\] \}\)/); assert.match(parts, /pause\.register\('sound',/); assert.match(app, /registerPauseParts\(pause,/);
-  assert.match(app, /createHearing\(\{hold:r=>pause\.hold\(r\),release:r=>pause\.release\(r\),onChange:on=>press\.heard\(on\)\}\)/);
+  assert.match(app, /createHearing\(\{hold:r=>pause\.hold\(r\),release:r=>\{if\(!press\.keeps\)pause\.release\(r\);\},onChange:on=>press\.heard\(on\)\}\)/);
 });
 
 test('issue 609: the need reaches the microphone without touching the wish, and at once', async () => {
