@@ -8,7 +8,7 @@ import { coachMotionAt } from '../src/coach/lesson/course.js';
 
 // ChengYeh, 2027-01-01, on 大肥魚 in a dance: 「裙子底下白白的裙邊…腳在動的時候那個裙子就不見了」. In a turn on planted feet the front of her skirt went round with a thigh
 // and in behind itself. 腿、腰、裙子、裙邊: every joined pair fits, in every dance and every lesson (docs/DANCE.md; what is measured: helpers/skirt-check.js).
-const COACHES = [['大肥魚', 'public/coaches/da-fei-yu.glb', 'da-fei-yu']], MOST = { inLeg: 6, round: 25 /* it hangs a little to a side as her hips tip */, open: 20, long: 2.2 }, FOLD = .6;
+const COACHES = [['大肥魚', 'public/coaches/da-fei-yu.glb', 'da-fei-yu']], MOST = { inLeg: 6, round: 25 /* it hangs a little to a side as her hips tip */, open: 1, spread: 20, long: 2.2 }, FOLD = .6;
 const wrong = (r) => [...Object.keys(MOST).filter((k) => r[k] > MOST[k]).map((k) => `${k} ${r[k].toFixed(1)}`), ...(r.fold < FOLD ? [`fold ${r.fold.toFixed(2)}`] : [])];
 const danced = (dance) => ({ armAngle: .14, lean: 0, depth: 0, dance });
 
