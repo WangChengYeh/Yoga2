@@ -388,8 +388,8 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       stageCamera.copyPosition(P); stageCamera.fov = c.fov; stageCamera.near = Math.min(camera.near, .05); stageCamera.project(); stageCamera.lookAt(look);
       if (!playing.player.live) keepBig(); // a live game's camera is its own (it looks down a track)
       // The show's own shot is where its maker placed it; what the person changed stops at a wall, as everywhere (stageCamera.laid).
-      const view = stageCamera.laid({ pos: camera.position.toArray(), target: look.toArray(), placed: true }, eyes);
-      stageCamera.stand(view); look.fromArray(view.target);
+      const view = stageCamera.laid({ pos: camera.position.toArray(), target: look.toArray(), placed: true }, eyes, c.reach ? { far: c.reach, setting: 1 } : {}); // reach: a camera that cuts from shot to shot (show-kit/mv-camera.js) goes no farther, and takes no lesson's distance
+      stageCamera.stand(view); place?.seen?.(camera.position); look.fromArray(view.target);
       }
       if (place?.environment?.texture) scene.environmentIntensity = place.environment.intensity;
       // The score line and the move on one bar line: kept apart, so a move is never read as the name before it (report 700).

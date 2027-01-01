@@ -52,18 +52,18 @@ node scripts/mv-shots.mjs --coach luna --zoom 1,2 --turn 0,1.15,-1.15 --step .1 
 
 ### 1. 內建歌單規格（`packs/nightclub.bin`，合計 `9.6 MB`）
 
-中文介面預設播放 **《神曲六連發》**（按「換組曲」可切換 **《英文熱舞》**）；英文介面在夜總會與 MV 模式自動預設優先播放 **`English Hits`（《City Flow》＋《Neon Groove》）**。全部 8 首皆含人工聽審轉錄之逐句真唱歌詞、`lyrics.srt` 與英譯。
+中文與英文介面共用同一份 **8 首原創舞曲（`原創舞曲`）** 歌單：中文介面從 6 首華語主打開始輪播，英文介面從 2 首英文主打（《City Flow》＋《Neon Groove》）開始輪播；派對模式、App MV 模式與 YouTube 1080p MV 全部共用同一份歌單資料（[src/shows/nightclub.js](../src/shows/nightclub.js)）、同一套舞步、同一支對嘴與同一個無遮擋鏡頭（[src/show-kit/mv-camera.js](../src/show-kit/mv-camera.js)）。全部 8 首皆含人工聽審轉錄之逐句真唱歌詞、`lyrics.srt`、原始 Gemini API 輸入 `prompt.txt` 與外型定點 `keyPoses`。
 
-| 語言組曲 | 曲目 | 實測 BPM／相位 | 時長 | 範例資料夾 |
+| 語言順序 | 曲目 | 實測 BPM／相位 | 時長 | Gemini Prompt 與 SRT |
 |---|---|---:|---:|---|
-| 神曲六連發 | 1. **霓虹心跳 (Neon Heartbeat)** | `123.99` / `0.040 s` | `84.3 s` | [examples/neon-heartbeat](examples/neon-heartbeat) |
-| 神曲六連發 | 2. **甜心眨眼 (Sweet Wink)** | `126.00` / `0.020 s` | `80.8 s` | [examples/sugar-wink](examples/sugar-wink) |
-| 神曲六連發 | 3. **花影霓裳 (Moonlight Blossom)** | `120.00` / `0.030 s` | `82.6 s` | [examples/moonlight-blossom](examples/moonlight-blossom) |
-| 神曲六連發 | 4. **街頭女王 (Street Crown)** | `122.00` / `0.020 s` | `82.8 s` | [examples/street-crown](examples/street-crown) |
-| 神曲六連發 | 5. **霓虹迪斯可 (Disco Flash)** | `124.00` / `0.030 s` | `82.0 s` | [examples/disco-flash](examples/disco-flash) |
-| 神曲六連發 | 6. **熱帶搖擺 (Tropic Sway)** | `124.00` / `0.020 s` | `83.8 s` | [examples/tropic-sway](examples/tropic-sway) |
-| English Hits | 7. **City Flow (Yoga in the City)** | `120.20` / `0.030 s` | `80.2 s` | [examples/city-flow](examples/city-flow) |
-| English Hits | 8. **Neon Groove (Disco Funk)** | `124.00` / `0.057 s` | `88.4 s` | [examples/neon-groove](examples/neon-groove) |
+| 華語主打 | 1. **霓虹心跳 (Neon Heartbeat)** | `123.99` / `0.040 s` | `84.29 s` | [examples/neon-heartbeat](examples/neon-heartbeat) |
+| 華語主打 | 2. **甜心眨眼 (Sweet Wink)** | `118.00` / `0.085 s` | `80.26 s` | [examples/sugar-wink](examples/sugar-wink) |
+| 華語主打 | 3. **花影霓裳 (Moonlight Blossom)** | `114.01` / `0.088 s` | `82.25 s` | [examples/moonlight-blossom](examples/moonlight-blossom) |
+| 華語主打 | 4. **街頭女王 (Street Crown)** | `98.98` / `0.101 s` | `82.18 s` | [examples/street-crown](examples/street-crown) |
+| 華語主打 | 5. **霓虹迪斯可 (Disco Flash)** | `126.02` / `0.060 s` | `81.62 s` | [examples/disco-flash](examples/disco-flash) |
+| 華語主打 | 6. **熱帶搖擺 (Tropic Sway)** | `105.00` / `0.071 s` | `83.62 s` | [examples/tropic-sway](examples/tropic-sway) |
+| 英文主打 | 7. **City Flow (Yoga in the City)** | `120.20` / `0.175 s` | `80.23 s` | [examples/city-flow](examples/city-flow) |
+| 英文主打 | 8. **Neon Groove (Disco Funk)** | `124.00` / `0.057 s` | `88.39 s` | [examples/neon-groove](examples/neon-groove) |
 
 ### 2. 已發布 YouTube Shorts 與 Google Drive 1080p MV 索引
 
@@ -156,36 +156,34 @@ gemini-api music \
 
 ---
 
-### 步驟五：算圖 1080×1920 3D MV（支援 Luna／大肥魚／任意 GLB）
+### 步驟五：算圖 1080×1920 3D MV（與 App 派對／MV 模式完全同一套）
 
-`scripts/render-dance-mv.mjs` 啟動 Headless Chrome 載入 `dist/` 的舞台、舞步引擎（含 `#2988` 7 大動捕流暢原則：100 拍長段排程、無手臂翻轉平滑弧線、呼吸微動態定格、零跳格轉身）與 `createSingingMouth`，逐格算圖並以 `ffmpeg` 輸出 1080p MP4：
+`scripts/render-dance-mv.mjs` 直接載入 [src/shows/nightclub.js](../src/shows/nightclub.js) 與 [src/venues/nightclub.js](../src/venues/nightclub.js)，走同一套 `show.build`、`mvCamera`、`sing-mouth.js` 與 `hall.seen(camera.position)` 無遮擋鏡頭規則，逐格算圖並以 `ffmpeg` 輸出 1080p MP4（不需要先 build，也不另存重複的 `choreo.json`）：
 
 ```bash
 # 預設 Luna（官方 J3b 對嘴）
 node scripts/render-dance-mv.mjs \
-  --audio public/shows/nightclub/neon-groove.mp3 \
-  --config docs/examples/neon-groove/choreo.json \
+  --song neon-groove \
   --out /tmp/Neon_Groove_Luna_1080p.mp4 \
   --width 1080 --height 1920 --fps 30 --crf 16
 
-# 指定大肥魚 V4.2 對嘴版（或任意自訂 .glb）
+# 指定大肥魚 V4.2 對嘴版（或任意內建教練：luna / man / orange / da-fei-yu）
 node scripts/render-dance-mv.mjs \
-  --audio public/shows/nightclub/city-flow.mp3 \
-  --config docs/examples/city-flow/choreo.json \
-  --model public/coaches/da-fei-yu.glb \
+  --song city-flow --coach da-fei-yu \
   --out /tmp/DaFeiYu_City_Flow_LipSync_1080p.mp4
 
 # 臉部特寫模式（快速抽檢嘴型與母音同步）
 node scripts/render-dance-mv.mjs \
-  --audio public/shows/nightclub/city-flow.mp3 \
-  --config docs/examples/city-flow/choreo.json \
-  --model public/coaches/da-fei-yu.glb \
+  --song city-flow --coach da-fei-yu \
   --closeup --out /tmp/DaFeiYu_CloseUp.mp4
 ```
 
-**關鍵算圖設定：**
-- **關閉白棚燈還原霓虹對比**：關閉 `createPracticeScene()` 的 `hemisphere`/`fill`/`rim`，僅保留 `key.intensity = 1.05` 與夜總會洋紅／青藍／金霓虹燈。
-- **2× Retina 字幕疊層**：頂部拍點律動歌名膠囊、段落標籤、底部進度條與同步歌詞，不遮擋角色頭腳。
+**關鍵算圖與無遮擋檢查：**
+- **三邊同一套鏡頭**：派對、App MV 模式與 YouTube MV 全部共用 `mv-camera.js`（限制在空地 `room` 內、帶 `reach` 不吃上課「3D 相機遠近」），每幀呼叫 `hall.seen(camera.position)` 將鏡頭側光點縮零、前側光束淡出、彩帶置於角色後方。
+- **鏡頭遮擋自動量測**：
+  ```bash
+  node scripts/mv-shots.mjs --coach luna,man,orange,da-fei-yu --zoom 0.25,0.5,1,2,4 --turn 0,1.15,-1.15
+  ```
 - **必做八格抽幀目視驗收**：算完立刻用 `ffmpeg` 抽 8 張關鍵幀拚圖，檢查嘴型張合、45° 側臉鼻樑、屈膝裙襬、腳底落地與字幕不裁切：
   ```bash
   ffmpeg -y -loglevel error -i output.mp4 \
@@ -199,11 +197,11 @@ node scripts/render-dance-mv.mjs \
 
 新增歌曲進 App 內建夜總會時，照以下清單一次到位：
 
-1. **放進歌曲與範例檔（全部進 Git 版控）**：
+1. **放進歌曲與範例檔（單一來源，不放重複 JSON）**：
    - `public/shows/nightclub/<id>.mp3`（112 kbps）並更新 `public/shows/nightclub/manifest.json`（含精確位元組數與 SHA-256）。
-   - `docs/examples/<id>/` 完整版控 `prompt.txt`（送給 Gemini API `lyria-4` 的原始輸入）、`lyrics.srt`（真唱逐句時間軸）與 `choreo.json`（段落編舞與鏡頭設定）；英文主打另附 `song.json`。
-2. **串接歌單與雙語**：
-   - 更新 [src/shows/nightclub.js](../src/shows/nightclub.js)（中文進 `SONGS`、英文進 `EN_SONGS`）。
+   - `docs/examples/<id>/` 版控 `prompt.txt`（送給 Gemini API `lyria-4` 的原始輸入）與 `lyrics.srt`（真唱逐句時間軸）。
+2. **串接歌單、定點與雙語**：
+   - 更新 [src/shows/nightclub.js](../src/shows/nightclub.js) 的單一 `SONGS` 陣列（英文歌加 `lang: 'en'`），填入 `bpm`、`phase`、`duration`、`sections`、`lyrics` 與 `keyPoses`。
    - 每首歌寫自己的定點 `keyPoses`（見上面「每首歌訂自己的定點」）。
    - 更新 [src/devices/language/en/town.js](../src/devices/language/en/town.js) 補齊所有新增中文顯示字串的英譯（否則 `tests/english.test.js` 會擋下）。
 3. **重打包資源並同步文件大小**：
@@ -213,7 +211,7 @@ node scripts/render-dance-mv.mjs \
    - 新測試名稱必須以 `issue <編號>: ...` 開頭（`tests/test-names.test.js` 檢查）。
    - 跑完本地驗證：
      ```bash
-     node --test tests/sing-mouth.test.js tests/buildings/nightclub.test.js tests/mv-mode.test.js tests/shows.test.js tests/english.test.js tests/level-docs.test.js tests/test-names.test.js
+     node --test tests/mv-clear-shots.test.js tests/sing-mouth.test.js tests/buildings/nightclub.test.js tests/mv-mode.test.js tests/looks.test.js tests/looks-big-head.test.js tests/shows.test.js tests/english.test.js tests/level-docs.test.js tests/test-names.test.js
      ```
    - 開 PR 後直接啟用自動合併（`gh pr merge --auto --squash --delete-branch`），GitHub CI 8/8 綠燈即自動合進 `main`。
 

@@ -1,4 +1,4 @@
-// 夜總會: 6 original Lyria 4 Mandarin vocal dance hits (beat-locked section choreography + live karaoke lyrics)
+// 夜總會: 8 original Lyria 4 vocal dance hits (6 Mandarin + 2 English, beat-locked section choreography, keyPoses & live karaoke lyrics)
 // plus 12 streaming Web Audio dances in a 10-minute nonstop DJ party.
 import { danceParty } from '../show-kit/dance-party.js?v=0.21.11';
 
@@ -6,6 +6,12 @@ const SONGS = Object.freeze([
   {
     id: 'neon-heartbeat', title: '霓虹心跳', file: 'neon-heartbeat.mp3', style: 'diva',
     bpm: 123.99, phase: .040, duration: 84.29,
+    keyPoses: [
+      ['intro-sway', 4.1], ['diva-hip-turn', 14.5], ['stage-pivot', 20.2], ['waack-build', 26.8],
+      ['drop-freeze', 30.8], ['chorus-glide', 36.2], ['disco-whip', 47.4], ['spin-orbit', 56.9],
+      ['arm-circle', 61.9], ['hold-freeze', 63.85], ['jump-climax', 66.3], ['final-chorus', 72.5],
+      ['kpop-sprint', 79.5], ['ending-pose', 83.4],
+    ],
     sections: [
       { start: 0, end: 8.3, style: 'sweet', beatOff: 0 },
       { start: 8.3, end: 23.5, style: 'diva', beatOff: 0 },
@@ -50,6 +56,11 @@ const SONGS = Object.freeze([
   {
     id: 'sugar-wink', title: '甜心眨眼', file: 'sugar-wink.mp3', style: 'sweet',
     bpm: 118.00, phase: .085, duration: 80.26,
+    keyPoses: [
+      ['intro-heart', 4.1], ['sweet-step', 16.2], ['knee-build', 27.6], ['wink-freeze', 31.75],
+      ['chorus-heart', 37.6], ['tiptoe-whip', 46.9], ['heart-arms', 55.2], ['spin-freeze', 60.15],
+      ['jump-open', 63.0], ['final-sweet', 71.5], ['ending-pose', 79.2],
+    ],
     sections: [
       { start: 0, end: 8.2, style: 'sweet', beatOff: 0 },
       { start: 8.2, end: 24.2, style: 'sweet', beatOff: 4 },
@@ -98,6 +109,11 @@ const SONGS = Object.freeze([
   {
     id: 'moonlight-blossom', title: '花影霓裳', file: 'moonlight-blossom.mp3', style: 'kpop',
     bpm: 114.01, phase: .088, duration: 82.25,
+    keyPoses: [
+      ['intro-bloom', 4.2], ['fan-pivot', 16.3], ['starlight-build', 27.1], ['bloom-freeze', 30.85],
+      ['sleeve-arc', 37.4], ['moonlight-turn', 47.6], ['arm-wave', 57.1], ['palm-freeze', 63.25],
+      ['spin-bloom', 65.8], ['final-bloom', 73.6], ['ending-pose', 81.1],
+    ],
     sections: [
       { start: 0, end: 8.5, style: 'arms', beatOff: 0 },
       { start: 8.5, end: 24.2, style: 'kpop', beatOff: 0 },
@@ -144,6 +160,11 @@ const SONGS = Object.freeze([
   {
     id: 'street-crown', title: '街頭女王', file: 'street-crown.mp3', style: 'hiphop',
     bpm: 98.98, phase: .101, duration: 82.18,
+    keyPoses: [
+      ['low-intro', 4.9], ['shoulder-pop', 16.1], ['bass-build', 25.8], ['beat-drop-freeze', 30.4],
+      ['heavy-squat', 36.4], ['crown-turn', 46.1], ['low-bounce', 56.3], ['arm-lock-freeze', 63.5],
+      ['power-hit', 66.7], ['final-stage', 73.9], ['ending-pose', 81.0],
+    ],
     sections: [
       { start: 0, end: 9.8, style: 'hiphop', beatOff: 0 },
       { start: 9.8, end: 22.5, style: 'hiphop', beatOff: 8 },
@@ -191,6 +212,11 @@ const SONGS = Object.freeze([
   {
     id: 'disco-flash', title: '霓虹迪斯可', file: 'disco-flash.mp3', style: 'waack',
     bpm: 126.02, phase: .060, duration: 81.62,
+    keyPoses: [
+      ['point-intro', 4.0], ['retro-bend', 15.9], ['overhead-whip', 26.8], ['flash-freeze', 30.65],
+      ['point-stride', 37.2], ['diva-hip', 48.6], ['disco-spin', 60.2], ['star-freeze', 62.7],
+      ['clap-jump', 64.6], ['final-disco', 72.5], ['ending-pose', 80.5],
+    ],
     sections: [
       { start: 0, end: 8.1, style: 'waack', beatOff: 0 },
       { start: 8.1, end: 23.8, style: 'happy', beatOff: 0 },
@@ -237,6 +263,11 @@ const SONGS = Object.freeze([
   {
     id: 'tropic-sway', title: '熱帶搖擺', file: 'tropic-sway.mp3', style: 'latin',
     bpm: 105.00, phase: .071, duration: 83.62,
+    keyPoses: [
+      ['breeze-intro', 4.2], ['latin-hip', 15.1], ['figure-eight-spin', 24.7], ['latin-freeze', 28.3],
+      ['chorus-sway', 34.8], ['spin-chain', 46.9], ['side-sway', 58.1], ['eight-freeze', 63.9],
+      ['climax-stride', 66.6], ['final-latin', 74.8], ['ending-pose', 82.5],
+    ],
     sections: [
       { start: 0, end: 8.4, style: 'latin', beatOff: 0 },
       { start: 8.4, end: 21.9, style: 'latin', beatOff: 8 },
@@ -281,12 +312,14 @@ const SONGS = Object.freeze([
       [80.2, 82.4, '熱帶搖擺，熱情停不了！'],
     ],
   },
-]);
-
-const EN_SONGS = Object.freeze([
   {
     id: 'city-flow', title: 'City Flow', file: 'city-flow.mp3', lang: 'en', style: 'kpop',
     bpm: 120.2, phase: .175, duration: 80.23,
+    keyPoses: [
+      ['sunrise-intro', 4.0], ['city-stride', 16.0], ['stretch-build', 28.0], ['hands-high-freeze', 33.4],
+      ['chorus-flow', 39.4], ['skyline-bend', 48.0], ['twist-spin', 53.1], ['balance-freeze', 55.1],
+      ['double-jump', 57.5], ['final-flow', 63.6], ['breathe-sprint', 70.6], ['ending-pose', 76.6],
+    ],
     sections: [
       { start: 0, end: 8, style: 'sweet', beatOff: 0 },
       { start: 8, end: 24, style: 'kpop', beatOff: 0 },
@@ -330,6 +363,11 @@ const EN_SONGS = Object.freeze([
   {
     id: 'neon-groove', title: 'Neon Groove', file: 'neon-groove.mp3', lang: 'en', style: 'waack',
     bpm: 124, phase: .057, duration: 88.39,
+    keyPoses: [
+      ['neon-intro', 4.2], ['mirror-step', 16.1], ['hands-up-build', 28.1], ['groove-freeze', 33.6],
+      ['point-whip', 40.7], ['golden-diva', 52.4], ['pose-spin', 59.9], ['clap-freeze', 62.5],
+      ['high-jump', 64.9], ['final-groove', 74.2], ['ending-pose', 85.3],
+    ],
     sections: [
       { start: 0, end: 8.4, style: 'waack', beatOff: 0 },
       { start: 8.4, end: 23.8, style: 'happy', beatOff: 0 },
@@ -377,19 +415,16 @@ export default danceParty({
   name: '夜總會',
   minutes: 10,
   songs: SONGS,
-  enSongs: EN_SONGS,
-  camera: { tallDist: 4.9, dist: 4.0, y: 1.38 },
-  // Glowing stage halo ring under Luna's feet shifting color with each song/dance style, plus twin orbiting neon stars.
+  camera: { room: { side: 3.05, front: 3.95 } }, // room: inside the tables (venues/nightclub.js: their tops begin 3.3 m out)
+  // Glowing stage halo ring under her feet shifting color with each song/dance style (no floating stars that fly in front of her face).
   props({ THREE, group, where }) {
     const colors = [0xff3ba7, 0xff85c0, 0xb85cff, 0x1ce8ff, 0xffcf5c, 0xff6b6b];
     const ringMat = new THREE.MeshStandardMaterial({ color: colors[0], emissive: colors[0], emissiveIntensity: 1.35, roughness: .2 });
     const ring = new THREE.Mesh(new THREE.TorusGeometry(.82, .034, 10, 36), ringMat);
     ring.rotation.x = Math.PI / 2;
     group.add(ring);
-    const starMat = new THREE.MeshStandardMaterial({ color: 0x1ce8ff, emissive: 0x1ce8ff, emissiveIntensity: 1.6 });
-    const stars = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.OctahedronGeometry(.075, 0), starMat); group.add(m); return m; });
     return {
-      update(second, { styleIndex = 0, songBeat = second * 2, mv = false } = {}) {
+      update(second, { styleIndex = 0, songBeat = second * 2 } = {}) {
         const hips = where('Hips');
         const c = colors[((styleIndex % colors.length) + colors.length) % colors.length];
         const pulse = Math.pow(Math.max(0, 1 - (songBeat - Math.floor(songBeat)) * 2.5), 2);
@@ -398,12 +433,6 @@ export default danceParty({
         ringMat.color.setHex(c);
         ringMat.emissive.setHex(c);
         ringMat.emissiveIntensity = 1.2 + pulse * .75;
-        stars.forEach((s, i) => {
-          s.visible = !mv; // the MV's camera comes close: they flew between it and her face
-          const a = second * 2.6 + i * Math.PI;
-          s.position.set(hips.x + Math.cos(a) * .96, 1.52 + Math.sin(second * 3.4 + i) * .35, hips.z + Math.sin(a) * .65);
-          s.rotation.y = second * 4;
-        });
       },
     };
   },

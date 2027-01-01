@@ -34,7 +34,7 @@ export const ARMS = Object.freeze({
   cross: pose({ at: [-.2, -.1, .12], pole: [.75, -.65, .1], p: [-.3, 0, -1], hand: 'fist' }), crossOver: pose({ at: [-.2, -.02, .2], pole: [.75, -.65, .1], p: [-.3, 0, -1], hand: 'fist' }),
   folded: pose({ at: [-.24, -.3, .06], pole: [1, -.55, .2], p: [-.2, 0, -1], d: [-1, .1, .05], hand: 'loose' }), foldedOver: pose({ at: [-.24, -.22, .14], pole: [1, -.55, .2], p: [-.2, -.2, -1], d: [-1, .1, .05], hand: 'loose' }),
   // The arm goes round overhead, or opens like a ballroom dancer's.
-  crown: pose({ u: [.62, .78, .16], f: [-.42, .9, .14], p: [-.3, -1, 0], hand: 'loose' }),
+  crown: pose({ u: [.64, .78, .18], f: [-.26, .95, .18], p: [-.3, -1, 0], hand: 'loose' }),
   open: pose({ u: [.88, -.2, .3], f: [.94, .1, .28], p: [-.2, -1, .2], hand: 'loose' }),
   hold: pose({ u: [.55, -.72, .3], f: [.12, .12, 1], p: IN, hand: 'loose' }), holdIn: pose({ u: [.5, -.8, .1], f: [-.42, .1, .9], p: IN, hand: 'loose' }), holdOut: pose({ u: [.7, -.62, .25], f: [.6, .1, .8], p: IN, hand: 'loose' }),
   // The arm's wave, joint by joint, and waacking's whip.
@@ -71,7 +71,7 @@ export const ARMS = Object.freeze({
   // 甜心舞 (sweet): overhead half-circle halo, cute cheek pose, playful upward finger bounce, wide pop sway.
   haloUp: pose({ u: [.48, .86, .18], f: [-.36, .92, .16], p: DOWN, hand: 'loose' }),
   haloSide: pose({ u: [.78, -.42, .36], f: [.84, .15, .48], p: FRONT, hand: 'jazz' }),
-  cheekPose: pose({ from: 'head', at: [.2, -.04, .26], pole: [.95, -.45, .18], p: IN, d: [-.1, .92, .35], hand: 'flat' }),
+  cheekPose: pose({ from: 'head', at: [.23, .01, .28], pole: [.95, -.45, .18], p: IN, d: [-.1, .92, .35], hand: 'flat' }),
   fingerUp: pose({ u: [.44, -.45, .74], f: [.05, .94, .32], p: FRONT, hand: 'point' }),
   fingerAlt: pose({ u: [.28, -.68, .66], f: [-.35, .72, .58], p: FRONT, hand: 'point' }),
   sweetLow: pose({ u: [.76, -.58, .24], f: [.82, -.45, .34], p: FRONT, hand: 'jazz' }),

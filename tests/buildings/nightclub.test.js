@@ -57,23 +57,25 @@ test('夜總會: plays 6 vocal hits via sound.play with karaoke captions, switch
   for (let s = .25; s <= 35; s += .25) game.step(s, false);
   const fChorus = player.frame(35.2, 9 / 19);
   assert.match(fChorus.caption, /霓虹心跳 · 左一步，右一步，心跳碰碰碰/);
-  assert.match(game.view().ask, /神曲六連發 · 霓虹心跳/);
+  assert.match(game.view().ask, /原創舞曲 · 霓虹心跳/);
 
-  // Advance across all 6 vocal hits via "下一首舞" (option 0)
+  // Advance across all 8 vocal hits via "下一首舞" (option 0)
   const seenFiles = new Set([soundCalls[0].src]);
   let clock = 35.4;
-  for (let k = 0; k < 5; k++) {
+  for (let k = 0; k < 7; k++) {
     assert.equal(game.choose(0), true);
     clock += .2;
     player.frame(clock, 9 / 19);
     seenFiles.add(soundCalls.at(-1).src);
   }
-  assert.equal(seenFiles.size, 6, 'all 6 vocal MP3s played');
+  assert.equal(seenFiles.size, 8, 'all 8 vocal MP3s played');
   assert.ok(seenFiles.has('./shows/nightclub/sugar-wink.mp3'));
   assert.ok(seenFiles.has('./shows/nightclub/moonlight-blossom.mp3'));
   assert.ok(seenFiles.has('./shows/nightclub/street-crown.mp3'));
   assert.ok(seenFiles.has('./shows/nightclub/disco-flash.mp3'));
   assert.ok(seenFiles.has('./shows/nightclub/tropic-sway.mp3'));
+  assert.ok(seenFiles.has('./shows/nightclub/city-flow.mp3'));
+  assert.ok(seenFiles.has('./shows/nightclub/neon-groove.mp3'));
 
   // Switch setlist (option 1) -> synthetic 天后六舞 via cheer.js (stops vocal handle cleanly)
   const lastVocal = soundCalls.at(-1);
@@ -143,7 +145,7 @@ test('issue 2983: English mode starts Nightclub and MV mode with both original E
   assert.equal(g.song.title, 'Neon Groove');
   const second = g.song;
   assert.equal(g.choose(0), true);
-  assert.equal(g.song.id, 'city-flow', 'loops cleanly across English hits in MV mode');
+  assert.equal(g.song.id, 'neon-heartbeat', 'unified 8-song playlist continues into Mandarin hits after English hits');
 
   for (const s of [first, second]) {
     const shots = shotsOf(s);

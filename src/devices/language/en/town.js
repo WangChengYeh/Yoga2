@@ -75,7 +75,7 @@ export default {
   '天后六舞': 'Six Diva Dances', '全部 12 舞': 'All 12 Dances', '經典應援': 'Classic & Cheer', '時間': 'Time', '換組曲：{0}': 'Playlist: {0}',
   '剛才一起嗨了 {0}，跳了 {1} 首舞！接著做瑜伽放鬆吧。': 'We danced for {0} across {1} tracks! Now let’s unwind with yoga.',
   '下一首舞': 'Next Dance', '換組曲：天后六舞': 'Playlist: Six Diva Dances', '換組曲：全部 12 舞': 'Playlist: All 12 Dances', '換組曲：經典應援': 'Playlist: Classic & Cheer', '去上瑜伽課': 'Take Yoga Class', '結束派對': 'End Party', '派對圓滿落幕': 'Party Complete', '分鐘': 'Min', '首數': 'Track',
-  '下一首': 'Next Song', '上一首': 'Previous Song', '♪ {0}': '♪ {0}', '神曲六連發': 'Six Vocal Hits', '英文熱舞': 'English Hits', '換組曲：英文熱舞': 'Playlist: English Hits', '霓虹心跳': 'Neon Heartbeat', '甜心眨眼': 'Sugar Wink', '花影霓裳': 'Moonlight Blossom', '街頭女王': 'Street Crown', '霓虹迪斯可': 'Disco Flash', '熱帶搖擺': 'Tropic Sway',
+  '下一首': 'Next Song', '上一首': 'Previous Song', '♪ {0}': '♪ {0}', '原創舞曲': 'Original Hits', '換組曲：原創舞曲': 'Playlist: Original Hits', '霓虹心跳': 'Neon Heartbeat', '甜心眨眼': 'Sugar Wink', '花影霓裳': 'Moonlight Blossom', '街頭女王': 'Street Crown', '霓虹迪斯可': 'Disco Flash', '熱帶搖擺': 'Tropic Sway',
   '心跳加速，準備好了嗎？': 'Heart racing — are you ready?',
   '夜色剛降落，霓虹開始閃爍': 'Night falls and the neon lights spark',
   '高跟鞋踩碎，所有的煩惱和沉默': 'High heels crush every worry and silence',

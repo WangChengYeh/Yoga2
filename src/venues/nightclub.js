@@ -49,10 +49,10 @@ export default {
     // Floating disco-ball starlight speckles drifting across the club walls (one instanced draw call inside an orbiting group).
     const dotsGroup = new THREE.Group(); p.group.add(dotsGroup);
     const dotMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(.055, 6, 6), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffe8a6, emissiveIntensity: 1.6 }), 32);
-    const dummy = new THREE.Object3D();
+    const dummy = new THREE.Object3D(), dots = [];
     for (let i = 0; i < 32; i++) {
       const a = (i / 32) * Math.PI * 2, r = 4.6 + (i % 3) * .35, y = 1.1 + ((i * 7) % 11) * .32;
-      dummy.position.set(Math.cos(a) * r, y, Math.sin(a) * r - .6); dummy.updateMatrix(); dotMesh.setMatrixAt(i, dummy.matrix);
+      dummy.position.set(Math.cos(a) * r, y, Math.sin(a) * r - .6); dummy.updateMatrix(); dotMesh.setMatrixAt(i, dummy.matrix); dots.push(dummy.position.clone());
     }
     dotsGroup.add(dotMesh);
 
@@ -62,7 +62,7 @@ export default {
       const pivot = new THREE.Group(); pivot.position.set(x, 4.82, -.6); p.group.add(pivot);
       const housing = new THREE.Mesh(new THREE.CylinderGeometry(.11, .14, .26, 12), p.paint(0x1f2230, { metalness: .7, roughness: .3 }));
       const cone = new THREE.Mesh(new THREE.ConeGeometry(1.15, 5.1, 18, 1, true), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .12, side: THREE.DoubleSide, depthWrite: false }));
-      cone.position.y = -2.6; pivot.add(housing, cone); beams.push({ pivot, base: x * -.12 });
+      cone.position.y = -2.6; pivot.add(housing, cone); beams.push({ pivot, cone, base: x * -.12 });
     }
 
     // Hero DJ Booth Altar (z = -4.05): tiered riser, rounded black-and-gold console, twin spinning turntables, mixer panel.
@@ -127,10 +127,20 @@ export default {
       pinkConfetti.burst([1.6, 3.8, -1.2], { count: 48, speed: 2.4, up: 1.6, lifeTime: 1.9, at });
     }
 
-    return p.done({
+    // What flies and shines in the air never comes between the camera and her (issue #3040; the person, 2027-01-01: 「摄影机有的时候拍摄的角度前面会挡到物体」):
+    // told where the camera stands (coach/show/player.js & render-dance-mv.mjs, each frame), the drifting lights on its side of her shrink to nothing,
+    // spotlight beams on its side fade out, and confetti falls strictly on her far side — identically across Party, MV mode, and rendered YouTube MVs.
+    const clear = (x, from, to) => Math.max(0, Math.min(1, (x - from) / (to - from)));
+    const seen = ({ x: cx, z: cz }) => {
+      const far = Math.hypot(cx, cz) || 1, away = (x, z) => -(x * cx + z * cz) / far, turn = dotsGroup.rotation.y, c = Math.cos(turn), s = Math.sin(turn);
+      dots.forEach((d, i) => { dummy.position.copy(d); dummy.scale.setScalar(clear(away(d.x * c + d.z * s, d.z * c - d.x * s), 0, .8)); dummy.updateMatrix(); dotMesh.setMatrixAt(i, dummy.matrix); }); dotMesh.instanceMatrix.needsUpdate = true;
+      for (const { pivot, cone } of beams) { cone.getWorldPosition(dummy.position); cone.material.opacity = .12 * clear(away(pivot.position.x, pivot.position.z) * .5 + away(dummy.position.x, dummy.position.z) * .5, 1.35, 2.2); cone.visible = cone.material.opacity > .002; }
+      for (const { points } of [goldConfetti, pinkConfetti]) { points.rotation.y = Math.atan2(cx, cz); points.scale.set(.45, 1, .3); points.position.set(-cx / far * 2.3, 0, -cz / far * 2.3); }
+    };
+    const hall = p.done({
       sky: 0x120a28,
       fog: [12, 34],
-      update(t, { mv = false } = {}) {
+      update(t) {
         discoGroup.rotation.y = t * .65;
         dotsGroup.rotation.y = -t * .32;
         for (const v of platters) v.rotation.y = t * 3.5;
@@ -141,11 +151,12 @@ export default {
         beams.forEach(({ pivot, base }, i) => {
           pivot.rotation.z = base + Math.sin(t * 1.15 + i * 1.4) * .36;
           pivot.rotation.x = .22 + Math.cos(t * .85 + i) * .16;
-          pivot.position.z = mv ? -2.1 : -.6; // the MV's camera comes close: the beams stay behind her, or they lay on her face like panes of glass
+          pivot.position.z = -2.1; // Party, MV mode, and rendered MVs all use the same close mvCamera: beams always stay behind her
         });
         pinkLamp.intensity = 2.4 + Math.sin(t * 6.2) * .45;
         cyanLamp.intensity = 2.4 + Math.cos(t * 6.2) * .45;
       },
     });
+    return { ...hall, seen };
   },
 };

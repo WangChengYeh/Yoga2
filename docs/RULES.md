@@ -133,7 +133,7 @@
 | 項目 | 什麼叫過 | 測試 | 什麼時候跑 | 誰負責 |
 |---|---|---|---|---|
 | **鏡頭：關卡的表演** | 每場表演從頭到尾，直的和橫的，場地的東西不擋住教練的頭、上半身或半個身體（她手上拿的不算；看房時腳在流理台後面不算） | `scripts/screen-pictures.mjs --in-the-way`；量法 `tests/sight.test.js`、`tests/screen-pictures.test.js` | 量法每個 PR；整場看完要幾分鐘，只在完整測試 | Claude |
-| **鏡頭：夜總會、MV 模式、YouTube 的 MV** | 每首歌每個鏡位，「3D 相機遠近」每一種，教練前面沒有東西（[DANCE_MV.md](DANCE_MV.md)「鏡頭前面不擋東西」） | `mv-shots.mjs`（還沒進 `main`，#3040） | 完整測試 | Gemini |
+| **鏡頭：夜總會、MV 模式、YouTube 的 MV** | 每首歌每個鏡位，「3D 相機遠近」每一種，教練前面沒有東西（[DANCE_MV.md](DANCE_MV.md)） | `tests/mv-clear-shots.test.js`、`scripts/mv-shots.mjs` | 快檢每個 PR；整套畫圖只在完整測試 | Gemini |
 | **外型** | 手腳不穿過身體和衣服，裙邊整圈都在。**查哪幾個動作，由那個模式自己訂**（人 2027-01-01：「外型在哪個動作需要檢查是MV 要MV 訂，是瑜伽需要瑜伽訂，選美需要選美訂」）：歌和表演寫 `keyPoses`，課寫 `checkAt`，放在自己的資料裡，沒寫就不過。檢查程式只有一支，讀全部的清單 | `tests/looks.test.js`、`tests/looks-big-head.test.js`、`tests/skirt.test.js`、`tests/skin-check.test.js`、`tests/body-through.test.js` | 每個 PR | 歌的清單：Gemini；課、選美、其他表演的清單和檢查程式：Claude；修外型：ChatGPT |
 | **動作** | 每一課停留的姿勢、每支舞的定點，手腳在該在的地方；轉身時腳跟著腰 | `tests/pose-knowledge.test.js`、`tests/pose-references.test.js`、`tests/dance-key-poses.test.js`、`tests/dance-hips.test.js` | 每個 PR | Claude |
 | **聲音** | App 不切掉別的 App 的音樂、通話和麥克風 | `tests/sound-with-calls.test.js`、`tests/call-release.test.js`；真的手機上再試一次（第 15 條） | 每個 PR | Claude |

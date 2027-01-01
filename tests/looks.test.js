@@ -6,8 +6,8 @@ import { keyPosesOf } from '../src/show-kit/key-poses.js';
 
 // 外型 (docs/RULES.md 「基本檢查」). ChengYeh, 2027-01-01: 「外型在哪個動作需要檢查是 MV 要 MV 訂，是瑜伽需要瑜伽訂，選美需要選美訂」. Each mode says in which poses, in its own data: a
 // song and a show in `keyPoses`, a lesson in `checkAt`. This one check reads them all and looks at every coach in them: no arm in the head, the skirt whole and outside the legs.
-// Songs that do not say theirs yet. This list only gets shorter (Gemini gives them, docs/RULES.md); a new song without its list does not pass.
-const WITHOUT = ['neon-heartbeat', 'sugar-wink', 'moonlight-blossom', 'street-crown', 'disco-flash', 'tropic-sway', 'city-flow', 'neon-groove'];
+// All built-in songs now declare keyPoses (issue #3040); any new song without keyPoses fails this check.
+const WITHOUT = [];
 
 test('issue 3035: every lesson, show and song says in which poses the looks are checked', () => {
   const listed = (list, seconds) => Array.isArray(list) && list.length > 0 && list.every(([name, t], i) => name && t >= 0 && t <= seconds && (!i || t >= list[i - 1][1]));
