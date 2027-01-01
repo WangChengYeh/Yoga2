@@ -1,13 +1,13 @@
-import { lifeAt } from './life.js?v=0.21.13';
+import { lifeAt } from './life.js?v=0.21.14';
 import * as THREE from 'three';
-import { motionAt } from './course.js?v=0.21.13';
-import { FLOOR_BEND } from '../../courses/kit.js?v=0.21.13';
-import { createDancePose } from './dance-pose.js?v=0.21.13';
-import { easeHips, setEase } from './skin-ease.js?v=0.21.13';
-import { bendSkin, withLunaBend } from './luna-bend.js?v=0.21.13';
-import { bonesOf } from '../../show-kit/bones.js?v=0.21.13';
-import { armsRoundHead, intoHead as intoItsHead } from './round-head.js?v=0.21.13';
-import { hangSkirt, makeSkirt } from './skirt.js?v=0.21.13';
+import { motionAt } from './course.js?v=0.21.14';
+import { FLOOR_BEND } from '../../courses/kit.js?v=0.21.14';
+import { createDancePose } from './dance-pose.js?v=0.21.14';
+import { easeHips, setEase } from './skin-ease.js?v=0.21.14';
+import { bendSkin, withLunaBend } from './luna-bend.js?v=0.21.14';
+import { bonesOf } from '../../show-kit/bones.js?v=0.21.14';
+import { armsRoundHead, intoHead as intoItsHead } from './round-head.js?v=0.21.14';
+import { hangSkirt, makeSkirt } from './skirt.js?v=0.21.14';
 
 // Normalize the actual asset's forward direction before framing it. A camera
 // on +Z must see the face even when an imported GLB uses another forward axis.
@@ -21,8 +21,8 @@ export const TURN_OUT_LUNGE = .8;
 // The hip hinge keeps a straight back up to here (半前彎 is 92°); a deeper fold rounds and hangs (rig, fold).
 export const FOLD_FLAT = THREE.MathUtils.degToRad(100);
 // Her weight (地心引力, #1496): one table, src/coach/body/mass.js.
-export { BODY_MASS } from '../body/mass.js?v=0.21.13';
-import { BODY_MASS, SKIN, SKIN_MARK, skinLow, LIMB_SKIN } from '../body/mass.js?v=0.21.13';
+export { BODY_MASS } from '../body/mass.js?v=0.21.14';
+import { BODY_MASS, SKIN, SKIN_MARK, skinLow, LIMB_SKIN } from '../body/mass.js?v=0.21.14';
 /** easeSkin false: the GLB's own skin at the hips, knees and elbows, as any program would bend it (scripts/bent-body.mjs, to tell what the model does from what this file does).
  *  Luna with the shapes of her bent legs (luna-bend.js); preparePose is without them, for the tools that make them (tools/coach-glb/body-lab/c5/preview-loader.mjs). */
 export function prepareStandingCoach(model, options={}) { return options.easeSkin === false ? preparePose(model, options) : withLunaBend(model, () => preparePose(model, options)); }

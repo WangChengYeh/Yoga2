@@ -1,5 +1,5 @@
 // 夜總會: neon dance club stage — glossy checkerboard dance floor, spinning mirror disco ball, DJ booth with live equalizer bars, velvet VIP lounges, sweeping spotlights, and confetti bursts.
-import { place } from '../show-kit/place.js?v=0.21.13';
+import { place } from '../show-kit/place.js?v=0.21.14';
 
 export default {
   id: 'nightclub', name: '夜總會',
