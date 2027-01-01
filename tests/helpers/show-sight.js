@@ -15,11 +15,12 @@ export const SIZES = { upright: 390 / 844, side: 926 / 428 };
 const pool = new URL('../../public/shows/', import.meta.url);
 /** The places' scanned things are read from the repository; no pictures (nothing here is drawn). */
 async function withPage(what) {
-  const was = { document: globalThis.document, fetch: globalThis.fetch, window: globalThis.window, now: performance.now };
+  const was = { document: globalThis.document, fetch: globalThis.fetch, wait: globalThis.setTimeout, now: performance.now };
   const doc = page(); doc.documentElement.dataset.showsUrl = 'http://here/'; doc.createElementNS = () => { throw new Error('no pictures'); }; doc.getElementById = () => null; doc.addEventListener = doc.removeEventListener = () => {};
   globalThis.document = doc; globalThis.window ??= globalThis;
+  globalThis.setTimeout = (f, ms, ...more) => { const t = was.wait(f, ms, ...more); if (ms >= 1000) t.unref(); return t; }; // the longest the player waits for a show's music: nobody waits for it here
   globalThis.fetch = async (r) => { const url = new URL(r.url || r, 'http://here/'), file = new URL(`.${url.pathname}`, pool); return url.host === 'here' && /\.(gltf|glb|bin)$/.test(url.pathname) && existsSync(file) ? { status: 200, ok: true, headers: new Headers(), arrayBuffer: async () => { const b = readFileSync(file); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); }, json: async () => JSON.parse(readFileSync(file)), text: async () => readFileSync(file, 'utf8') } : new Response(null, { status: 404 }); };
-  try { return await what(); } finally { performance.now = was.now; globalThis.document = was.document; globalThis.fetch = was.fetch; if (!was.document) delete globalThis.document; }
+  try { return await what(); } finally { performance.now = was.now; globalThis.setTimeout = was.wait; globalThis.document = was.document; globalThis.fetch = was.fetch; if (!was.document) delete globalThis.document; }
 }
 /** A card that draws nothing: what a place bakes at its start (its sky's light) is asked of it and not looked at. */
 const card = new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : k === 'then' ? undefined : card), apply: () => card, construct: () => card, set: () => true });
