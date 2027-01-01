@@ -6,15 +6,15 @@
 //   adjust.js     the person's turn, tilt and zoom, kept once (stageCamera.person)
 //   round-eyes.js how it is laid over every source's shot: round her eyes, the one rule (lay() below)
 // Reading (position, target, distances, projecting a point) is free: `camera` and `controls` are given for that.
-export * from './director.js?v=0.21.25';
-import { roundEyes, seen, fromEyes } from './round-eyes.js?v=0.21.25';
-import { PLAY_FOV, REACH } from './director.js?v=0.21.25';
-import { cameraZoom } from './camera-settings.js?v=0.21.25';
-import { createHeldShot, farFor, faceHigh, WHOLE, FAR } from './held-shot.js?v=0.21.25';
-import { createPersonAdjust, REACH_TIMES } from './adjust.js?v=0.21.25';
-export { roundEyes, changeTo, seen, FLOOR } from './round-eyes.js?v=0.21.25';
-export { REACH_TIMES, createPersonAdjust } from './adjust.js?v=0.21.25';
-export { createAutoFraming, createAvatarEnvelope, safeStageInsets, steadyInsets, observeStageInsets, INSET_HOLD_MS, LEAD } from './framing.js?v=0.21.25';
+export * from './director.js?v=0.21.26';
+import { roundEyes, seen, fromEyes } from './round-eyes.js?v=0.21.26';
+import { PLAY_FOV, REACH } from './director.js?v=0.21.26';
+import { cameraZoom } from './camera-settings.js?v=0.21.26';
+import { createHeldShot, farFor, faceHigh, WHOLE, FAR } from './held-shot.js?v=0.21.26';
+import { createPersonAdjust, REACH_TIMES } from './adjust.js?v=0.21.26';
+export { roundEyes, changeTo, seen, FLOOR } from './round-eyes.js?v=0.21.26';
+export { REACH_TIMES, createPersonAdjust } from './adjust.js?v=0.21.26';
+export { createAutoFraming, createAvatarEnvelope, safeStageInsets, steadyInsets, observeStageInsets, INSET_HOLD_MS, LEAD } from './framing.js?v=0.21.26';
 
 // A wall nearer than the shot wants: the lens widens, as far as a field this wide (degrees, up and down; the lesson's 12° lens
 // widened to 0.22 of itself, framing.js had it), whatever the lens is: the town's 35° widens less.
@@ -27,7 +27,7 @@ export function createAim(camera) { const target = camera.position.clone().set(0
 export function createStageCamera({ camera, controls = null }) {
   // Whom the camera follows now: 'lesson' (the practice view and its framing), 'map' (the town's director, a door)
   // 'show' (a show's shots, the glide to the mat) or 'kitten' (a close look at one, coach/roam/kitten-look.js). One function says it (app.js gives it; before that, anyone).
-  let who = null, lent = null, sceneName; const refused = {};
+  let who = null, lent = null, sceneName, cutTo = {}; const refused = {};
   let whom = () => null, under = 0, walls = null, ground = () => 0, reach = REACH.venue, goes = REACH.venue /* how far the shot laid last may go: the open town farther than a venue */, overlooks = () => null; // what the place she is in says (walls below)
   const base = {
     camera, controls,
@@ -90,18 +90,26 @@ export function createStageCamera({ camera, controls = null }) {
      * the scene shown (app.js sceneNow(), asked each frame) is not the one before. A double tap is the person's own (camera-gestures.js).
      */
     scene(name) { if (name === sceneName) return false; const first = sceneName === undefined; sceneName = name; if (!first) this.person.reset(); return !first; },
+    /** The same rule for a show whose camera cuts from shot to shot (the nightclub; any other names none): what the person turned goes with the shot they turned it in, all they changed with the song.
+     *  Never from under their fingers: then it goes at the next cut. */
+    cut(shot, song) {
+      if (shot === cutTo.shot) return; const from = cutTo, held = this.person.touching; cutTo = { shot, song: held && from.shot !== undefined ? from.song : song };
+      if (from.shot === undefined || shot === undefined || held) return; if (from.song !== song) this.person.reset(); else this.person.endTurn();
+    },
     /** The person's change laid over a shot from her own eyes (round-eyes.js fromEyes): { pos, target, lens: times the shot's own
      *  lens (their zoom out is a wider one, in is a narrower one, as far as `times` allows) }. */
     fromEyes(shot, { times = REACH_TIMES } = {}) {
       const change = this.person.value, out = fromEyes(shot, change); this.person.showed(out.upDeg, times);
       return { ...out, lens: 1 / Math.max(times.min, Math.min(times.max, change.zoom)) };
     },
-    laid(shot, eyes, { far = reach, setting = cameraZoom(), origin = null } = {}) {
+    laid(shot, eyes, { far = reach, setting = cameraZoom(), origin = null, round = null } = {}) {
       goes = far;
       const at = origin || [0, 0, 0]; let near = 1;
       // Asked for (hold): that shot instead, at her eyes as they are, through no wider a lens than the town's: a show's 80° so near drew her face like a spoon.
       if (this.person.held) { const e = whom()?.eyes; if (e) eyes = [e.x - at[0], e.y - at[1], e.z - at[2]]; const fov = Math.min(camera.fov, PLAY_FOV); near = half(camera.fov) / half(fov); shot = this.person.held.shot(eyes, fov); setting = 1; }
-      const world = v => v.map((n, i) => n + at[i]), own = seen(shot, eyes).r, change = this.person.value;
+      const world = v => v.map((n, i) => n + at[i]), { r: own, az } = seen(shot, eyes), change = this.person.value;
+      // round: radians from the place's front (+z): the shot's own turn and the person's together go no farther (the nightclub: past her side the DJ's booth stands before her).
+      if (round != null && change.turnDeg && !this.person.held) { const deg = 180 / Math.PI, most = Math.max(round, Math.abs(az)), turn = (Math.max(-most, Math.min(most, az + change.turnDeg / deg)) - az) * deg; if (Math.abs(turn - change.turnDeg) > 1e-6) { change.turnDeg = turn; this.person.stopsAt(turn); } }
       const times = { min: Math.min(REACH.nearest / own / setting, 1), max: Math.max(far / own / setting, 1) };
       change.zoom = setting * Math.max(times.min, Math.min(times.max, change.zoom));
       const below = overlooks(), out = roundEyes(shot, eyes, change, { fov: camera.fov, ground: (x, z) => ground(x + at[0], z + at[2]) - at[1], over: below && below.map((v, i) => v - at[i]) }); out.cut = 1; out.near = near;

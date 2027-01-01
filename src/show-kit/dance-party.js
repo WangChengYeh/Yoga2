@@ -1,14 +1,14 @@
 // 10-minute nonstop live DJ dance party (show.live + real danceAt() + vocal MP3 tracks or streaming 24 s cheer.js tracks).
 // Memory-flat by design: vocal tracks stream one decoded song at a time via devices/sound-out/music.js (which caps
 // decoded buffers to 2), and synthetic tracks reuse choreo.js's cached 24 s scores (< 200 KB) + cheer.js's rolling lookahead.
-import { danceAt, moveAt } from '../coach/roam/dance/choreo.js?v=0.21.25';
-import { createSingingMouth } from '../coach/watch/sing-mouth.js?v=0.21.25';
-import { TEMPOS } from '../devices/sound-out/dance-time.js?v=0.21.25';
-import { POSES } from './poses.js?v=0.21.25';
-import { disposeTree } from './dispose.js?v=0.21.25';
-import { mvCamera } from './mv-camera.js?v=0.21.25';
-import { reducedMotion } from '../devices/display/motion.js?v=0.21.25';
-import { english } from '../devices/language/index.js?v=0.21.25';
+import { danceAt, moveAt } from '../coach/roam/dance/choreo.js?v=0.21.26';
+import { createSingingMouth } from '../coach/watch/sing-mouth.js?v=0.21.26';
+import { TEMPOS } from '../devices/sound-out/dance-time.js?v=0.21.26';
+import { POSES } from './poses.js?v=0.21.26';
+import { disposeTree } from './dispose.js?v=0.21.26';
+import { mvCamera } from './mv-camera.js?v=0.21.26';
+import { reducedMotion } from '../devices/display/motion.js?v=0.21.26';
+import { english } from '../devices/language/index.js?v=0.21.26';
 
 export const TRACK_SECONDS = 24;
 const STYLE_LABELS = Object.freeze({
@@ -491,14 +491,15 @@ export function danceParty({ id, venue, name, minutes = 10, sets = DEFAULT_SETS,
             where: bone => inShow(rig.where(bone, mvWhere)),
           });
           if (shotNow !== at + shot.shot) { shotNow = at + shot.shot; game.forward(); }
+          const view = { ...shot.camera, shot: shotNow, song: at }; // what the person turned lasts as long as the shot, how near they went as long as the song (coach/show/player.js)
           const venueState = { t: trackT, mv: true, has: () => false, meter: () => 0, mood: 'joy', part: song ? trackT / song.duration : (game.elapsed % TRACK_SECONDS) / TRACK_SECONDS };
           if (game.mv) { // the words alone; the song's name is the panel's (level-panel.js), as it begins
             if (sceneNow !== `${game.track}${game.scene}`) { sceneNow = `${game.track}${game.scene}`; game.redraw(); }
-            return { camera: shot.camera, caption: lyric || (game.scene === 'on' ? `♪ ${label}` : ''), banner: '', venue: venueState };
+            return { camera: view, caption: lyric || (game.scene === 'on' ? `♪ ${label}` : ''), banner: '', venue: venueState };
           }
           const bpm = Math.round(song?.bpm || TEMPOS[style]?.bpm || 120);
           return {
-            camera: shot.camera,
+            camera: view,
             caption: lyric ? `${label} · ${lyric}` : `${label} · ${bpm} BPM · ${clockText(game.elapsed)} / ${clockText(totalSeconds)}`,
             banner: second < 2.8 ? name : '',
             venue: venueState,

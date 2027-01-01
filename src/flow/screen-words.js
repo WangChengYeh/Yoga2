@@ -2,7 +2,7 @@
 // the phone is told of the picture. Worked out of what really stands in the 3D picture now: the coach, whoever and whatever has a name there (a sign's words, a kitten,
 // a taxi, a double), each by its place on the screen. Left and right are those of who looks at the screen. What stands behind something else may be named too.
 import * as THREE from 'three';
-import { tr } from '../devices/language/index.js?v=0.21.25';
+import { tr } from '../devices/language/index.js?v=0.21.26';
 
 /** Things known by the name their maker gave them. */
 const NAMES = Object.freeze({ Yoga2ShowDouble: '教練的分身', Yoga2ShowFoe: '對手', Yoga2Pet: '教練的寵物', Yoga2Car: '計程車', Yoga2Kettlebell: '壺鈴', Yoga2Penguin: '企鵝', Yoga2SeaLion: '海獅', Yoga2WhaleShark: '鯨鯊', Yoga2Turtle: '海龜', Yoga2Telescope: '望遠鏡' });

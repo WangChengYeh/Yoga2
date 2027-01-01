@@ -6,10 +6,10 @@
 //   live-input.js        a live game's drag and arrow keys
 //   second-tap.js        the second tap of a double tap never presses what the first one brought under the finger
 // A button's own click stays with whoever shows the button.
-export { setupCameraGestures, TOUCH_FEEL } from './camera-gestures.js?v=0.21.25';
-export { onLiveInput } from './live-input.js?v=0.21.25';
-export { onPress } from './press.js?v=0.21.25';
-export { dropSecondTaps } from './second-tap.js?v=0.21.25';
+export { setupCameraGestures, TOUCH_FEEL } from './camera-gestures.js?v=0.21.26';
+export { onLiveInput } from './live-input.js?v=0.21.26';
+export { onPress } from './press.js?v=0.21.26';
+export { dropSecondTaps } from './second-tap.js?v=0.21.26';
 
 const PAGE = new Set(['click', 'pointerdown', 'keydown', 'touchend']);
 let taps = 0;
@@ -24,8 +24,8 @@ export function onDocument(document, type, handler, options) {
   return () => document.removeEventListener(type, seen, options);
 }
 
-import { TAP } from './taps.js?v=0.21.25';
-export { TAP, createTaps } from './taps.js?v=0.21.25';
+import { TAP } from './taps.js?v=0.21.26';
+export { TAP, createTaps } from './taps.js?v=0.21.26';
 
 /**
  * A tap on the stage: handler(x, y) with −1…1 across and up, as the 3D reads the screen. Returns its removal.
