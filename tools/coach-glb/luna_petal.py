@@ -119,6 +119,34 @@ def round_lower_arc(Q):
     Q[:, 2] += 0.001 * mid * (84 - z)
 
 
+def fit_fold(Q):
+    """Lower the attachment at the ribs while preserving the front abdominal plane."""
+    x, y, z = Q.astype(float).T * 1000
+    r = abs(x)
+    # Shift the lower ring and its two flanks as one continuous surface.
+    lateral = smooth((r - 12) / 33) * smooth((125 - r) / 35)
+    lower = smooth((y - 1035) / 40) * smooth((1130 - y) / 29)
+    support = lower * lateral * smooth((z - 45) / 23)
+    shift = PchipInterpolator(
+        [58, 75, 82, 95, 108, 122, 135], [3, 3.3, 2.6, 2, 2.0, 0.65, 0]
+    )(np.clip(z, 58, 135))
+    flank = smooth((abs(r - 65) - 9) / 31)
+    drop = support * (shift + 3.6 * flank * smooth((125 - z) / 20))
+    Q[:, 1] -= 0.001 * drop
+    # Preserve depth at the upper end of the vertical wall. Ease the
+    # return to the ribs, including the two closely spaced seam rings.
+    dz = PchipInterpolator(
+        [58, 75, 80, 95, 105, 113, 122, 135], [0, -2, -4, -1.2, -1.6, -1.3, -0.5, 0]
+    )(np.clip(z, 58, 135))
+    Q[:, 2] += 0.001 * support * (dz - 2 * flank * smooth((z - 78) / 15))
+    # Maintain a gradual tangent on the short fan just above the fold.
+    bend = PchipInterpolator(
+        [1084, 1092, 1100, 1108, 1116, 1126, 1136],
+        [0, -0.44, 0.27, -0.43, -0.55, -0.50, 0],
+    )(np.clip(y - drop, 1084, 1136))
+    Q[:, 2] += 0.001 * lateral * smooth((z - 80) / 25) * bend
+
+
 def shape(g):
     p = prim(g, "Body")
     a = p["attributes"]
@@ -275,6 +303,7 @@ def shape(g):
     Q[:, 2] -= 0.0024 * np.exp(-(((px - 71) / 5) ** 2) - ((py - 1097) / 3) ** 2) * edge
     refine_profile(Q)
     round_lower_arc(Q)
+    fit_fold(Q)
     Q = Q.astype(P.dtype)
     hit = np.any(P != Q, axis=1)
     new = geo_normals(Q, I)
@@ -311,7 +340,7 @@ def shape(g):
     roll *= smooth((z - 48) / 28) * smooth((132 - abs(x)) / 32) * hit
     wall_normal = np.column_stack((x / 230, np.zeros_like(x), np.ones_like(x)))
     wall_normal /= np.linalg.norm(wall_normal, axis=1, keepdims=True)
-    blend_normals(wall_normal, 0.64 * roll)
+    blend_normals(wall_normal, 0.80 * roll)
     normal = N.copy()
     normal[hit] = new[hit]
     g.set_acc(a["POSITION"], Q)
@@ -344,15 +373,17 @@ def paint(q, rgb):
     front = smooth((z - 28) / 45)
     t = y - 1151 - 0.04 * (x - 62)
     u = x - 62
-    r = np.hypot(u / np.where(u < 0, 54, 61), t / 71)
+    # Soften the contact band where the lower arc blends into the ribs.
+    # Anchor it in rest space so it follows the mesh in motion.
+    r = np.hypot(u / np.where(u < 0, 66, 77), (t - 0.035 * u) / 83)
     low = smooth(-t / 52)
     tone += front * (
         6 * np.exp(-((u / 54) ** 2 + ((t - 21) / 51) ** 2))
         - 13 * np.exp(-((x / 20) ** 2) - (t / 49) ** 2)
         - low
         * (
-            22 * np.exp(-(((r - 0.99) / 0.129) ** 2)) * np.exp(-(((u - 1) / 58) ** 2))
-            + 9 * np.exp(-(((r - 0.96) / 0.32) ** 2))
+            27 * np.exp(-(((r - 0.998) / 0.115) ** 2)) * np.exp(-(((u - 1) / 58) ** 2))
+            + 9 * np.exp(-(((r - 0.97) / 0.28) ** 2))
         )
         - 6 * np.exp(-(((x - 124) / 22) ** 2) - (t / 55) ** 2)
     )
