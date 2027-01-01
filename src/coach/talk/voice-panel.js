@@ -1,24 +1,24 @@
-import { english, heard as heardIn, sourceText, tr } from '../../devices/language/index.js?v=0.21.17';
-import { frontOf } from '../../devices/display/front.js?v=0.21.17';
-import { CALL_WAITS } from '../../devices/platform/sound-session.js?v=0.21.17';
-import { coachIs } from '../model/coaches.js?v=0.21.17';
-import { contextPreference, contextLabel, DEFAULT_CONTEXT_WINDOW } from '../../devices/ai/context-settings.js?v=0.21.17';
-import { APP_VERSION } from '../../release.js?v=0.21.17';
-import { HintSpeechRouter, hintSpeechPreferences } from './hint-speech.js?v=0.21.17';
-import { LocalCoachAI, clearWebFailures } from './local-ai.js?v=0.21.17';
-import { CourseNarrator, freeUntil } from '../lesson/guidance.js?v=0.21.17';
-import { courseFrame, COURSES, LESSONS } from '../lesson/course.js?v=0.21.17';
-import { holdLeft } from '../watch/pose-rules.js?v=0.21.17';
-import { VoiceSession } from './voice-session.js?v=0.21.17';
-import { createLines } from './lines.js?v=0.21.17';
-import { respondToUtterance, classifyUtterance, requestOf, hurts, alarming, carefulSays, wellAgain, backAgain, RESTED, HURT_SAYS, UNWELL_SAYS, DANGER_SAYS, UNWELL_YES, UNWELL_NO, howTheyAre, asWritten } from './voice-intents.js?v=0.21.17';
-import { medical, leavesMedicine, ours, remark, ASK_A_DOCTOR, ONLY_YOGA, NOTED } from './only-yoga.js?v=0.21.17';
-import { classifyControl, runControl, isYes, reportPending, reportWaits, reportsFault, dropReport, phraseOfCommand, aiPickFor, LEVEL_DONE } from './voice-controls.js?v=0.21.17';
-import { parseMovement, parseLevelPhrase, parseShowPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.21.17';
-import { createMouthMotion } from '../watch/mouth.js?v=0.21.17';
-import { el, all } from '../../devices/display/dom.js?v=0.21.17';
-import { copyText } from '../../devices/display/copy-text.js?v=0.21.17';
-import { inApp } from '../../devices/platform/index.js?v=0.21.17';
+import { english, heard as heardIn, sourceText, tr } from '../../devices/language/index.js?v=0.21.18';
+import { frontOf } from '../../devices/display/front.js?v=0.21.18';
+import { CALL_WAITS } from '../../devices/platform/sound-session.js?v=0.21.18';
+import { coachIs } from '../model/coaches.js?v=0.21.18';
+import { contextPreference, contextLabel, DEFAULT_CONTEXT_WINDOW } from '../../devices/ai/context-settings.js?v=0.21.18';
+import { APP_VERSION } from '../../release.js?v=0.21.18';
+import { HintSpeechRouter, hintSpeechPreferences } from './hint-speech.js?v=0.21.18';
+import { LocalCoachAI, clearWebFailures } from './local-ai.js?v=0.21.18';
+import { CourseNarrator, freeUntil } from '../lesson/guidance.js?v=0.21.18';
+import { courseFrame, COURSES, LESSONS } from '../lesson/course.js?v=0.21.18';
+import { holdLeft } from '../watch/pose-rules.js?v=0.21.18';
+import { VoiceSession } from './voice-session.js?v=0.21.18';
+import { createLines } from './lines.js?v=0.21.18';
+import { respondToUtterance, classifyUtterance, requestOf, hurts, alarming, carefulSays, wellAgain, backAgain, RESTED, HURT_SAYS, UNWELL_SAYS, DANGER_SAYS, UNWELL_YES, UNWELL_NO, howTheyAre, asWritten } from './voice-intents.js?v=0.21.18';
+import { medical, leavesMedicine, ours, remark, ASK_A_DOCTOR, ONLY_YOGA, NOTED } from './only-yoga.js?v=0.21.18';
+import { classifyControl, runControl, isYes, reportPending, reportWaits, reportsFault, dropReport, phraseOfCommand, aiPickFor, LEVEL_DONE } from './voice-controls.js?v=0.21.18';
+import { parseMovement, parseLevelPhrase, parseShowPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.21.18';
+import { createMouthMotion } from '../watch/mouth.js?v=0.21.18';
+import { el, all } from '../../devices/display/dom.js?v=0.21.18';
+import { copyText } from '../../devices/display/copy-text.js?v=0.21.18';
+import { inApp } from '../../devices/platform/index.js?v=0.21.18';
 /** Answered by the lesson's own words, with an AI too: going on after a stop, and whom it may hurt (「要注意什麼」, issue 2779; its 「動作要領」 are the AI's to tell). */
 const ownWords = (intent, text) => intent === 'resume' || intent === 'caution' || (intent === 'tips' && /注意/.test(text));
 // The model's own size, as the download it asks for says (#1571: it said 約 2 GB; the files are 0.5, 2.6, 3.2 and 3.5 GB).
@@ -50,7 +50,7 @@ const ofSpeed=text=>!reportPending()&&(classifyControl(text)?.op==='speed'||['sl
 /** Too much said for one command; an English sentence takes more letters. */
 const tooLong=(text,most)=>String(text).length>(english()?most*2.5:most);
 export const AI_TOO_SLOW='我想得太久，沒來得及回答，請再說一次。';
-export function setupVoicePanel({ outside=()=>null /* () → the AI outside that talks with the person through her, or null: { listens, hears(words,waits), heard(words,by) } (flow/remote-talk.js) */, sung=()=>'' /* the words of the song that plays, just now */, onTalk=()=>{} /* (who, words): the person's as heard, hers as she begins them (issue 2297, flow/remote-diary.js) */, onVoiceUnseen=()=>{} /* a voice, and no mouth seen moving */, micLent=()=>false /* the person wants to be heard and a call has the microphone (devices/platform/sound-session.js) */, onListenOff=()=>{} /* said 「停止聆聽」: the person's wish is turned off where the buttons turn it (flow/default-media.js) */, onCamera=null /* 「打開相機」: the person's wish, on or off (flow/default-media.js) */, onMove=()=>{} /* told to move or to go on: the menu, which stops everything, closes (issue 861) */, aiMayLoad=()=>true /* is there room for the browser's model? (app.js asks the graphics card's ledger) */, aiWanted=()=>true /* is it yoga time? (flow/ai-for-yoga.js, issue 1189) */, hearing={started(){},ended(){}} /* rule 3 (devices/mic/rules.js): input stops output */, mic={Recognition:null,supported:false} /* the microphone device (app.js gives it); none given, she cannot hear */, speech={synthesis:null,Utterance:null,supported:false} /* her voice: the sound-out device's (app.js gives it); none given, she is silent */, soundWanted=()=>true, getState, dispatch, getPose, getHint=()=>null,getBudget=()=>({optionalLLM:true,cooldownScale:1}),publishHint=()=>false, getContext=()=>null, scheduler=null, onGPUCompletion=()=>{}, responseDeadlineMs=30000, conversationResumeMs=12000, conversationStuckMs=90000, mouthOpen=()=>true, mouthUnseen=()=>false, onMemoryEvent=()=>{}, failureLog=null, createAI=options=>new LocalCoachAI(options), onMediaState=()=>{},onRuntime=()=>{}, play=null }) {
+export function setupVoicePanel({ outside=()=>null /* () → the AI outside that talks with the person through her, or null: { listens, hears(words,waits), heard(words,by) } (flow/remote-talk.js) */, sung=()=>'' /* the words of the song that plays, just now */, onTalk=()=>{} /* (who, words): the person's as heard, hers as she begins them (issue 2297, flow/remote-diary.js) */, onVoiceUnseen=()=>{} /* a voice, and no mouth seen moving */, micLent=()=>false /* the person wants to be heard and a call has the microphone (devices/platform/sound-session.js) */, onListenOff=()=>{} /* said 「停止聆聽」: the person's wish is turned off where the buttons turn it (flow/default-media.js) */, onCamera=null /* 「打開相機」: the person's wish, on or off (flow/default-media.js) */, onMove=()=>{} /* told to move or to go on: the menu, which stops everything, closes (issue 861) */, aiMayLoad=()=>true /* is there room for the browser's model? (app.js asks the graphics card's ledger) */, aiWanted=()=>true /* is it yoga time? (flow/ai-for-yoga.js, issue 1189) */, hearing={started(){},ended(){}} /* rule 3 (devices/mic/rules.js): input stops output */, mic={Recognition:null,supported:false} /* the microphone device (app.js gives it); none given, she cannot hear */, speech={synthesis:null,Utterance:null,supported:false} /* her voice: the sound-out device's (app.js gives it); none given, she is silent */, soundWanted=()=>true, getState, dispatch, getPose, getHint=()=>null,getBudget=()=>({optionalLLM:true,cooldownScale:1}),publishHint=()=>false, getContext=()=>null, scheduler=null, onGPUCompletion=()=>{}, responseDeadlineMs=30000, conversationResumeMs=12000, conversationStuckMs=90000, mouthOpen=()=>true, mouthSeen=()=>true, mouthUnseen=()=>false, onMemoryEvent=()=>{}, failureLog=null, createAI=options=>new LocalCoachAI(options), onMediaState=()=>{},onRuntime=()=>{}, play=null }) {
   const $=(id)=>el(document, id);
   const preference=contextPreference();for(const option of $('ai-context-window').options||[])if(Number(option.value)===DEFAULT_CONTEXT_WINDOW)option.textContent+=' · 預設';$('ai-context-window').value=String(preference.value);
   $('ai-context-status').textContent=`已選擇 ${contextLabel(preference.value)}，等待載入。`;
@@ -136,13 +136,13 @@ export function setupVoicePanel({ outside=()=>null /* () → the AI outside that
   // In English what somebody says is put in the app's own words, by where she is (devices/language); `person` is what they really said: shown, and told to the AI.
   let person=null;const seen=text=>(english()&&person!=null?person:text);
   const hear=words=>asWritten(heardIn(words,{names:[...(play?.levels?.()||[]).map(l=>l.name).filter(Boolean),...COURSES.map(c=>c.name),...LESSONS.map(l=>l.name)],choices:play?.offered?.()||[],wish:Boolean(play?.wish?.()),pending:reportPending()}));
-  let unwellUntil=0 /* she has asked 「你不舒服嗎？」: what is said till then is the answer */;let statusSaid='',unseen=false,on=false;const showStatus=()=>{const lent=!on&&micLent(),words=lent?CALL_WAITS:unseen&&on&&['listening','waiting','speaking'].includes(voicePhase)?'相機沒開，聽不到你說話；可以按按鈕或打字。':statusSaid;if(words&&$('voice-status').textContent!==words)$('voice-status').textContent=words;$('voice-toggle').textContent=on||lent?'關閉聆聽':'開啟聆聽';$('voice-toggle').setAttribute('aria-pressed',on||lent) /* a press turns the wish over: 「開啟聆聽」 in a call turned it off for good */;}; // heard only while the camera sees the mouth (devices/mic/rules.js)
+  let unwellUntil=0 /* she has asked 「你不舒服嗎？」: what is said till then is the answer */;let statusSaid='',on=false;const showStatus=()=>{const lent=!on&&micLent(),words=lent?CALL_WAITS:statusSaid;if(words&&$('voice-status').textContent!==words)$('voice-status').textContent=words;$('voice-toggle').textContent=on||lent?'關閉聆聽':'開啟聆聽';$('voice-toggle').setAttribute('aria-pressed',on||lent) /* a press turns the wish over: 「開啟聆聽」 in a call turned it off for good */;};
   let deafTo=''; /* why the app's language is not heard here (issue 2871): it is not tried again on this page */
   let micDenied=false; // set by onState below, which may run while the session is made
   const session=new VoiceSession({
     onFailure:(module,code,data)=>failureLog?.record(module,code,data),
     // While the AI answers, only a fixed command (暫停, 慢一點, 下一個動作…) cuts in; other talk waits.
-    mouthOpen,mouthUnseen,offered:()=>play?.offered?.()||[],
+    mouthOpen,mouthSeen,mouthUnseen,offered:()=>play?.offered?.()||[],
     stops:heard=>classifyUtterance(asked(heard))==='pause'||alarming(hear(heard)) /* 「有人倒了」 too, while the AI thinks (issue 2641) */,cries:heard=>hurts(hear(heard)),
     soundsPause:()=>!outside()?.listens /* an AI outside is talked with, in a show and a song too: only words stop everything, no sound alone */,sung,
     holdWhileThinking:heard=>{const text=asked(heard),held=!goes(text)&&!classifyControl(text)&&!alarming(text)&&['unknown','hello'].includes(classifyUtterance(text));if(held)outside()?.heard(seen(text),'held');return held;}, // 「回地圖」「去健身房」 too: whoever leaves does not wait for an answer
@@ -487,7 +487,6 @@ export function setupVoicePanel({ outside=()=>null /* () → the AI outside that
     enableListening(){if(!session.wanted)session.enable();},
     disableListening(){if(session.wanted)session.disableListening();},
     /** Whether the camera cannot be had (flow/default-media.js): then nothing said is heard, and the words say so. */
-    cameraGone(gone){unseen=Boolean(gone);if(statusSaid||micLent())showStatus();},
     get mediaStatus(){return {phase:deafTo?'unsupported':voicePhase,deafTo,active:session.wanted&&voicePhase!=='starting',asking:session.wanted&&!session.micOpened /* on its way, or the system's question is on the screen: nothing was heard through it yet */,wanted:session.wanted,denied:micDenied,outputBlocked:audioBlocked,needsGesture:Boolean(session.audioNeedsGesture),activationWelcome:session.failedSpeech?.kind==='welcome',welcomePending:welcomeEligible()&&Boolean(ai.ready||welcomePreparing||welcomeTextReady),welcoming:session.speechKind==='welcome'&&speaking,welcomePreparing,audioRetry:Boolean(session.failedSpeech)&&session.audioEnabled(session.failedSpeech.kind)&&(!session.inputActive||session.audioNeedsGesture)};},
     playbackChanged(action){
       // Out to the town: the lesson is left, also when a conversation had stopped it and it was to go on after the answer

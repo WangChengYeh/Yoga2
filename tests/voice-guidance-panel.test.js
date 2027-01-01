@@ -631,12 +631,11 @@ test('issue 2150: 「離開瑜伽館」 while the AI thinks: she goes, and the o
   answer?.('聊天回答');for(let i=0;i<3;i++)await new Promise(r=>setTimeout(r,0));assert.ok(!h.spoken.some(s=>s.text==='聊天回答'));
  }finally{h.close();}
 });
-test('issue 2150: the menu says 「仍在聆聽」 only while she can hear: not before the microphone is on, refused, or with the camera gone',()=>{
+test('issue 2150: the menu says 「仍在聆聽」 only while she can hear: not before the microphone is on, or refused',()=>{
  const h=harness();try{
   const status=()=>h.element('voice-status').textContent,wrong=h.element('voice-input-error'),say=()=>{h.panel.primeAudio?.();ask(h,'關鍵要領');const u=h.spoken.at(-1);u.onstart();const during=status();u.onend();return [during,status()];};
   for(const words of say())assert.doesNotMatch(words,/仍在聆聽/,'never turned on'); assert.match(status(),/語音輸入沒開/);
   h.panel.enableListening();assert.match(say()[0],/仍在聆聽/);
-  h.panel.cameraGone(true);for(const words of say())assert.match(words,/相機沒開，聽不到你說話/);h.panel.cameraGone(false);
   h.recognitions.at(-1).onerror({error:'not-allowed'});assert.equal(wrong.hidden,false);for(const words of say())assert.doesNotMatch(words,/仍在聆聽/);
   h.panel.enableListening();assert.equal(wrong.hidden,true);assert.match(say()[1],/仍在聆聽|正在聽/);
  }finally{h.close();}
@@ -649,7 +648,7 @@ test('issue 2150: while another app has a call the menu says why she does not li
   const status=()=>h.element('voice-status').textContent,button=()=>h.element('voice-toggle').textContent;
   h.panel.enableListening();h.recognitions.at(-1).onstart?.();call=true;h.panel.disableListening();
   assert.match(status(),/別的 App 正在通話或播放聲音，先不聽/);assert.equal(button(),'關閉聆聽','a press turns the wish over: it is on');
-  call=false;h.panel.cameraGone(false);assert.doesNotMatch(status(),/別的 App/);h.panel.enableListening();h.recognitions.at(-1).onstart?.();assert.equal(button(),'關閉聆聽');h.panel.disableListening();assert.equal(button(),'開啟聆聽');
+  call=false;h.panel.enableListening();h.recognitions.at(-1).onstart?.();assert.doesNotMatch(status(),/別的 App/);assert.equal(button(),'關閉聆聽');h.panel.disableListening();assert.equal(button(),'開啟聆聽');
   const {readFileSync}=await import('node:fs');assert.match(readFileSync(new URL('../src/app.js',import.meta.url),'utf8'),/hears: \(\) => defaultMedia\?\.hears !== false && !soundSession\.call/);
  }finally{h.close();}
 });

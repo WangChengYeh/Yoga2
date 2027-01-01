@@ -8,22 +8,17 @@
 // - The app opened the first time (nothing saved yet) asks for both at once, with the system's own question (ChengYeh, 2026-12-27, issue 2774: 「第一次打開時就問同不同意，
 //   不同意就關著，顯示禁止，點禁止的時候才在問一次」; from 2026-12-21 till then it waited for the first 「開始帶練」). Said once, it is saved.
 // - Refused, the wish is off: the button is crossed out, and nothing asks again but a press of that button (flow/default-media.js answers).
-// - The camera's wish, and the microphone's under it (issue 1428: 「Camera 開，麥克風開或關，camera 關，麥克風就關」;
-//   issue 219 had them one: by the sound rules the microphone is read only while the camera sees the mouth).
-//   The microphone is wanted when both are on; the camera off closes it, the camera on again brings back what the
-//   microphone's button last said.
+// - The camera's wish and the microphone's are two (ChengYeh, 2027-01-01: 「看不到嘴巴，就只靠mic」): each button turns its own, and what is said
+//   is heard with the camera off too (devices/mic/rules.js, rule 2).
 // Pure: what to do now. `denied`: refused just now, do not ask again until asked to (`retry`).
-export function mediaActions({ wish, micWish = true, visible = true, holdMic = false, need = {}, retry = false, camera = {}, mic = {} }) {
+export function mediaActions({ wish, micWish = wish, visible = true, holdMic = false, need = {}, retry = false, camera = {}, mic = {} }) {
   const out = [], needCamera = need.camera !== false, needMic = need.mic !== false && !holdMic;
-  if (!wish) {
-    if (camera.open || camera.busy) out.push('camera-stop');
-    if (mic.open || mic.busy) out.push('mic-stop');
-    return out;
-  }
+  if (!wish && (camera.open || camera.busy)) out.push('camera-stop');
+  if (!micWish && (mic.open || mic.busy)) out.push('mic-stop');
   if (!visible) return out; // the system's: back in front, the next check opens them
-  if (!needCamera) { if (camera.open) out.push('camera-stop'); }
+  if (!wish) { /* shut */ } else if (!needCamera) { if (camera.open) out.push('camera-stop'); }
   else if (!camera.open && !camera.busy && !camera.unsupported && (!camera.denied || retry)) out.push('camera-start');
-  if (!micWish || need.mic === false) { if (mic.open || (!micWish && mic.busy)) out.push('mic-stop'); }
+  if (!micWish) { /* shut */ } else if (need.mic === false) { if (mic.open) out.push('mic-stop'); }
   else if (needMic && !mic.open && !mic.busy && !mic.unsupported && (!mic.denied || retry)) out.push('mic-start');
   return out;
 }
@@ -50,7 +45,9 @@ export function soundActions({ wish, visible = true, applied = null, cheer = 'no
 }
 
 const KEY = 'yoga2.media.wish.v1';
-export const MIC_KEY = 'yoga2.mic.wish.v1'; // issue 1428: the microphone's own, under the camera's
+export const MIC_KEY = 'yoga2.mic.wish.v1'; // issue 1428: the microphone's own
+/** Written once the microphone's wish is its own: one that was shut only because the camera was off does not open by itself. */
+export const MIC_OWN_KEY = 'yoga2.mic.own.v1';
 export const SOUND_KEY = 'yoga2.sound.wish.v1';
 /** Shut as an AI from outside came in: the person is asked anew before each is opened (flow/default-media.js shutOut). On: to be asked. */
 export const ASK_KEYS = { camera: 'yoga2.media.ask.v1', mic: 'yoga2.mic.ask.v1' };
