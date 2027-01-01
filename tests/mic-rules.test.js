@@ -10,8 +10,8 @@ const read = name => readFileSync(new URL(`../src/${name}`, import.meta.url), 'u
 test('sound rule 1: the microphone is always on — a show no longer switches it off', () => {
   const app = read('app.js');
   assert.doesNotMatch(app, /holdMic\(true\)/, 'nothing holds the microphone for a show');
-  assert.match(app, /pause: \(\) => \{ voicePanel\?\.quiet\(\); return true; \}/);
-  const quiet = /quiet\(\)\{([^}]*)\}/.exec(read('coach/talk/voice-panel.js'))[1];
+  assert.match(app, /pause: \(\) => \{ voicePanel\?\.quiet\(\{ others: true \}\); return true; \}/);
+  const quiet = /quiet\(\{others=false\}=\{\}\)\{([^}]*)\}/.exec(read('coach/talk/voice-panel.js'))[1];
   assert.doesNotMatch(quiet, /session\.stop|disableListening/, 'quiet stops her lesson talk, not the listening');
 });
 
@@ -41,7 +41,7 @@ test('sound rule 3: the conversation tells the rule when it starts and at every 
   const app = read('app.js');
   // The parts the pause stops are in flow/pause-parts.js (#1785); tests/app-wiring.test.js runs them: voice is left out of 'hearing'.
   const parts = read('flow/pause-parts.js');
-  assert.match(parts, /pause\.register\('voice',[^\n]*\{ except: \['hearing'\] \}\)/); assert.match(parts, /pause\.register\('sound',/); assert.match(app, /registerPauseParts\(pause,/);
+  assert.match(parts, /pause\.register\('voice',[^\n]*\{ except: \['hearing', HER_LINE\] \}\)/); assert.match(parts, /pause\.register\('sound',/); assert.match(app, /registerPauseParts\(pause,/);
   assert.match(app, /createHearing\(\{hold:r=>pause\.hold\(r\),release:r=>pause\.release\(r\)\}\)/);
 });
 

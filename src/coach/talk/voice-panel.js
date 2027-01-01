@@ -1,24 +1,24 @@
-import { english, heard as heardIn, sourceText, tr } from '../../devices/language/index.js?v=0.21.14';
-import { frontOf } from '../../devices/display/front.js?v=0.21.14';
-import { CALL_WAITS } from '../../devices/platform/sound-session.js?v=0.21.14';
-import { coachIs } from '../model/coaches.js?v=0.21.14';
-import { contextPreference, contextLabel, DEFAULT_CONTEXT_WINDOW } from '../../devices/ai/context-settings.js?v=0.21.14';
-import { APP_VERSION } from '../../release.js?v=0.21.14';
-import { HintSpeechRouter, hintSpeechPreferences } from './hint-speech.js?v=0.21.14';
-import { LocalCoachAI, clearWebFailures } from './local-ai.js?v=0.21.14';
-import { CourseNarrator, freeUntil } from '../lesson/guidance.js?v=0.21.14';
-import { courseFrame, COURSES, LESSONS } from '../lesson/course.js?v=0.21.14';
-import { holdLeft } from '../watch/pose-rules.js?v=0.21.14';
-import { VoiceSession } from './voice-session.js?v=0.21.14';
-import { createLines } from './lines.js?v=0.21.14';
-import { respondToUtterance, classifyUtterance, requestOf, hurts, alarming, carefulSays, wellAgain, backAgain, RESTED, HURT_SAYS, UNWELL_SAYS, DANGER_SAYS, UNWELL_YES, UNWELL_NO, howTheyAre, asWritten } from './voice-intents.js?v=0.21.14';
-import { medical, leavesMedicine, ours, remark, ASK_A_DOCTOR, ONLY_YOGA, NOTED } from './only-yoga.js?v=0.21.14';
-import { classifyControl, runControl, isYes, reportPending, reportWaits, reportsFault, dropReport, phraseOfCommand, aiPickFor, LEVEL_DONE } from './voice-controls.js?v=0.21.14';
-import { parseMovement, parseLevelPhrase, parseShowPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.21.14';
-import { createMouthMotion } from '../watch/mouth.js?v=0.21.14';
-import { el, all } from '../../devices/display/dom.js?v=0.21.14';
-import { copyText } from '../../devices/display/copy-text.js?v=0.21.14';
-import { inApp } from '../../devices/platform/index.js?v=0.21.14';
+import { english, heard as heardIn, sourceText, tr } from '../../devices/language/index.js?v=0.21.15';
+import { frontOf } from '../../devices/display/front.js?v=0.21.15';
+import { CALL_WAITS } from '../../devices/platform/sound-session.js?v=0.21.15';
+import { coachIs } from '../model/coaches.js?v=0.21.15';
+import { contextPreference, contextLabel, DEFAULT_CONTEXT_WINDOW } from '../../devices/ai/context-settings.js?v=0.21.15';
+import { APP_VERSION } from '../../release.js?v=0.21.15';
+import { HintSpeechRouter, hintSpeechPreferences } from './hint-speech.js?v=0.21.15';
+import { LocalCoachAI, clearWebFailures } from './local-ai.js?v=0.21.15';
+import { CourseNarrator, freeUntil } from '../lesson/guidance.js?v=0.21.15';
+import { courseFrame, COURSES, LESSONS } from '../lesson/course.js?v=0.21.15';
+import { holdLeft } from '../watch/pose-rules.js?v=0.21.15';
+import { VoiceSession } from './voice-session.js?v=0.21.15';
+import { createLines } from './lines.js?v=0.21.15';
+import { respondToUtterance, classifyUtterance, requestOf, hurts, alarming, carefulSays, wellAgain, backAgain, RESTED, HURT_SAYS, UNWELL_SAYS, DANGER_SAYS, UNWELL_YES, UNWELL_NO, howTheyAre, asWritten } from './voice-intents.js?v=0.21.15';
+import { medical, leavesMedicine, ours, remark, ASK_A_DOCTOR, ONLY_YOGA, NOTED } from './only-yoga.js?v=0.21.15';
+import { classifyControl, runControl, isYes, reportPending, reportWaits, reportsFault, dropReport, phraseOfCommand, aiPickFor, LEVEL_DONE } from './voice-controls.js?v=0.21.15';
+import { parseMovement, parseLevelPhrase, parseShowPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.21.15';
+import { createMouthMotion } from '../watch/mouth.js?v=0.21.15';
+import { el, all } from '../../devices/display/dom.js?v=0.21.15';
+import { copyText } from '../../devices/display/copy-text.js?v=0.21.15';
+import { inApp } from '../../devices/platform/index.js?v=0.21.15';
 /** Answered by the lesson's own words, with an AI too: going on after a stop, and whom it may hurt (「要注意什麼」, issue 2779; its 「動作要領」 are the AI's to tell). */
 const ownWords = (intent, text) => intent === 'resume' || intent === 'caution' || (intent === 'tips' && /注意/.test(text));
 // The model's own size, as the download it asks for says (#1571: it said 約 2 GB; the files are 0.5, 2.6, 3.2 and 3.5 GB).
@@ -105,7 +105,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
   let resumeTimer=null,stuckTimer=null,owed=false,lineSaid=''; // lineSaid: the last of her own lines
   // What she says on her own, one line after the other (lines.js).
   let answers=0; // how many answers she has given: the same words twice are two
-  const lines=createLines({speak:text=>{lineSaid=text;$('voice-reply').textContent=text;session.speak(text,{kind:'reply'});},busy:()=>session.speaking?'speaking':Boolean(session.utterance||session.speechKind||session.retrying),current:()=>session.sentence,cut:()=>session.cutSentence,stop:()=>session.cancelSpeech('reply'),hidden:()=>document.hidden});
+  const lines=createLines({comes:()=>play?.lineComes?.(),speak:text=>{lineSaid=text;$('voice-reply').textContent=text;session.speak(text,{kind:'reply'});},busy:()=>session.speaking?'speaking':Boolean(session.utterance||session.speechKind||session.retrying),current:()=>session.sentence,cut:()=>session.cutSentence,stop:()=>session.cancelSpeech('reply'),hidden:()=>document.hidden});
   const clearResume=()=>{clearTimeout(resumeTimer);resumeTimer=null;};
   function resumeLesson(by){owed=false;clearTimeout(stuckTimer);stuckTimer=null;if(!conversation&&!document.hidden&&getState().ready&&!getState().playing)conversationDispatch({type:'play',by});}
   function beginConversation(){
@@ -466,7 +466,7 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
      *  休息一下」 with 「這一節做完了…」 said in the same moment (the sound check on the phone, 2026-12-14). */
     sayAfter(text){lines.say(text,{keep:12000});},
     /** Something the person should know now (the phone is too hot): on the line under her at once, also with her voice off; said when it is its turn. → drop() */
-    notice(text){if(!text)return;$('voice-reply').textContent=text;answers++;const line=lines.say(text,{keep:30000});return {/** No longer true: not said any more, and not shown. */drop(){line.drop();if(sourceText($('voice-reply'))===text)$('voice-reply').textContent='';}};},
+    notice(text,{stands=false /* an AI's: what goes on stands for it */}={}){if(!text)return;$('voice-reply').textContent=text;answers++;const line=lines.say(text,{keep:30000,stands});return {/** No longer true: not said any more, and not shown. */drop(){line.drop();if(sourceText($('voice-reply'))===text)$('voice-reply').textContent='';}};},
     refreshHints(){hintSpeech.tick();},
     setResponseDeadline:ms=>ai.setResponseDeadline?.(ms),
     // Any tap: a line that could not play (iPhone drops speech outside a tap) plays now, inside the tap.
@@ -505,10 +505,11 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
     holdLines(){lines.hold();},
     goLines(){lines.go();},
     /** Whom her lines were for is gone (a show left, skipped or over): nothing of them is said any more, nor stays on the hint line. An answer goes on. */
-    linesOver(){showQuiet=false;lines.clear({stop:true});if(lineSaid&&sourceText($('voice-reply'))===lineSaid)$('voice-reply').textContent='';lineSaid='';},
+    linesOver(){showQuiet=false;lines.clear({stop:true,others:true});if(lines.standing!=='said'&&lineSaid&&sourceText($('voice-reply'))===lineSaid)$('voice-reply').textContent='';lineSaid='';},
     get hushed(){return hushed;},
     // A show begins: her lesson talk (cues, hints, a greeting) stops; she keeps listening (rule 1) and can still be told things.
-    quiet(){showQuiet=false;lines.clear();cancelWelcome();narrator.suspend();hintSpeech?.stop();session.cancelSpeech();},
+    // others: an AI's line is not of what is over or begins; it goes on, and the show stands for it (flow/her-line.js).
+    quiet({others=false}={}){showQuiet=false;lines.clear({others});cancelWelcome();narrator.suspend();hintSpeech?.stop();if(!others||lines.standing!=='said')session.cancelSpeech();},
     unquiet(){hintSpeech?.start();},
     silence(){lines.clear();conversation=null;hearing.ended();cancelWelcome();narrator.suspend();hintSpeech.stop();session.stop(false);clearResume();clearTimeout(stuckTimer);stuckTimer=null;owed=false;onMediaState();},
     requestMemory:()=>ai.requestMemory?.(),
@@ -526,6 +527,8 @@ export function setupVoicePanel({ onTalk=()=>{} /* (who, words): the person's as
     /** Lines of hers that wait to be said; and whether what she says is heard at all (issue 2271: another AI asks before it speaks). */
     /** The same as words, for an AI that is let in: the sentence she is on, those that wait, and whether the lesson's cues are said (flow/remote-speech.js). */
     get speech(){return {saying:speaking?session.utterance?.text??session.sentence??lineSaid??'':null,waiting:[session.queuedText,...lines.texts].filter(Boolean),guiding:Boolean(guidanceToggle.checked)};},
+    /** An AI's line waits its turn, is asked for (no sound yet) or being said: what goes on stands for it (flow/her-line.js). */
+    get lineFor(){return lines.standing;},
     get linesWaiting(){return lines.waiting>0||Boolean(session.queuedKind);},get audible(){return Boolean($('voice-output').checked)&&soundWanted();},
     update(now){mouth?.setSpeech(speaking,now/1000-speechStart,session.utterance?.text,now/1000);}, // speaking: her lips open for the line (#1549)
     get mouth(){return mouth?{supported:mouth.supported,amount:mouth.amount}:null;},
