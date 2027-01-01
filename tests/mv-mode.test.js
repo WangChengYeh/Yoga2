@@ -108,7 +108,7 @@ test('issue 1389: the bars: nothing asked, no name and no buttons, the way out s
   at.showPaused = true; ui.render(); assert.deepEqual([$('level-panel').hidden, ...buttons()], [false, '繼續']); at.showPaused = false;
   Object.assign(at, { phase: 'enter', waiting: true, loadingText: '下載場地中…' }); ui.render(); assert.deepEqual([$('level-panel').hidden, $('level-title').textContent, $('level-status').textContent], [false, 'MV', '下載場地中…']);
   Object.assign(at, { phase: 'show', mv: false, game: nightclub.live.create({}).view() }); ui.render(); assert.equal('mv' in document.documentElement.dataset, false); assert.ok(asked.options.length >= 4); assert.equal($('play-mode').textContent, '回地圖'); delete globalThis.document;
-  const css = readFileSync('src/style.css', 'utf8'); assert.match(css, /html\[data-mv\] \.studio-top [^{]*:not\(#play-mode,#ai-toggle\[aria-pressed="true"\]\)[^{]*\{display:none!important\}/, 'an AI let in from outside is still shown');
+  const css = readFileSync('src/style.css', 'utf8'); assert.match(css, /html\[data-mv\] \.studio-top [^{]*:not\(#play-mode,#mic-toggle:is\(\[data-tap=can\],\[data-tap=listening\]\),#ai-toggle\[aria-pressed="true"\]\)[^{]*\{display:none!important\}/, 'an AI let in from outside is still shown, and on an iPhone the microphone that a tap has listen (issue 2477)');
 });
 
 test('issue 1389: said: MV on and off by the menu\'s own button, one of the three at a time; 跳過 is the next song, not a lesson', async () => {
