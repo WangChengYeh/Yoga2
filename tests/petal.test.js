@@ -128,6 +128,15 @@ test('issue 3105: lower ring of 01 dips in the middle and rises on both flanks',
   }
 });
 
+test('issue 3108: both rib attachments return behind the vertical upper abdomen', () => {
+  for (const side of [-1, 1]) {
+    const rib = rows.filter(([, x, y, z]) => x * side > .060 && x * side < .070 &&
+      y > 1.070 && y <= 1.080 && z > .070);
+    assert.ok(rib.length > 0);
+    for (const [, , , z] of rib) assert.ok(z < .078);
+  }
+});
+
 test('issue 3092: Luna selects 01 only in Cosplay, keeps trousers, shape and picture through poses, exit and restart, and resets in Cosplay', async () => {
   const a = await setup();
   assert.deepEqual(a.state.requests, []);

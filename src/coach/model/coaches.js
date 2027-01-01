@@ -12,7 +12,7 @@ export const COACHES = Object.freeze([
 ]);
 /** Luna's sporty outfit: the picture on her body (outfit.js), in public/coaches/ too. */
 // The Body JPEG and changed mesh rows from Luna-Petal.glb (tools/coach-glb/luna_petal.py).
-export const PETAL = Object.freeze({ id: 'luna-petal', name: '01 花瓣胸貼', kind: 'top', file: 'luna-petal.jpg', sha: '1221a4a7a0e8', bytes: 1563451, shape: Object.freeze({ file: 'luna-petal.json', sha: '57fbac690a94', bytes: 127994 }) });
+export const PETAL = Object.freeze({ id: 'luna-petal', name: '01 花瓣胸貼', kind: 'top', file: 'luna-petal.jpg', sha: '83fe2f446366', bytes: 1563214, shape: Object.freeze({ file: 'luna-petal.json', sha: 'af6af5a2586b', bytes: 127956 }) });
 export const SPORTY = Object.freeze({ id: 'sporty', file: 'luna-sporty.jpg', sha: '739353c90e3d', bytes: 330019 });
 /** Where public/coaches/ is: beside the models, on the website and in the apps. */
 export const coachFile = (file, sha = null, document = globalThis.document) => versioned(new URL(`../coaches/${file}`, new URL(document?.documentElement?.dataset?.modelUrl || './models/luna-v2.glb', globalThis.location?.href || 'http://localhost/')).href, ...(sha ? [`h-${sha}`] : []));
