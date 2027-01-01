@@ -1,11 +1,11 @@
-import { askTheSystem } from '../devices/body-camera/ask.js?v=0.21.20';
-import { frontOf } from '../devices/display/front.js?v=0.21.20';
-import { coachCalled, spaced } from '../coach/model/coaches.js?v=0.21.20';
-import { mediaActions, mediaWishStore, deviceLook, MIC_KEY, MIC_OWN_KEY, ASK_KEYS } from '../devices/platform/media-wish.js?v=0.21.20';
-import { onDocument } from '../devices/touch/index.js?v=0.21.20';
-import { el } from '../devices/display/dom.js?v=0.21.20';
-import { appOf, inApp, isIOS } from '../devices/platform/index.js?v=0.21.20';
-import { canOpenSettings, openSettings, whereToAllow } from '../devices/platform/permission-help.js?v=0.21.20';
+import { askTheSystem } from '../devices/body-camera/ask.js?v=0.21.21';
+import { frontOf } from '../devices/display/front.js?v=0.21.21';
+import { coachCalled, spaced } from '../coach/model/coaches.js?v=0.21.21';
+import { mediaActions, mediaWishStore, deviceLook, MIC_KEY, MIC_OWN_KEY, ASK_KEYS } from '../devices/platform/media-wish.js?v=0.21.21';
+import { onDocument } from '../devices/touch/index.js?v=0.21.21';
+import { el } from '../devices/display/dom.js?v=0.21.21';
+import { appOf, inApp, isIOS } from '../devices/platform/index.js?v=0.21.21';
+import { canOpenSettings, openSettings, whereToAllow } from '../devices/platform/permission-help.js?v=0.21.21';
 // Camera and microphone follow the person's wishes (issue 219, media-wish.js), one for each,
 // saved; checked now, on every return to the front, and every few seconds. The person's camera and microphone buttons turn it over.
 // ChengYeh, 2026-12-27 (issue 2774): 「第一次打開時就問同不同意，不同意就關著，顯示禁止，點禁止的時候才在問一次」. The app opened the first time asks for both, with the
