@@ -298,7 +298,7 @@ App 用中文寫。選 English 時，字在**離開 App 的地方**才換成英�
 
 | 資料夾 | 裡面有什麼 |
 |---|---|
-| `coach/lesson/` | `overlap.js`（關節錯開：各部位依序晚一點）、`life.js`（呼吸、重心、頭的微動，疊在姿勢上；身體晃，站著的腳不離開原位）、`course.js`（課程的時間和規則）、`rig.js`、`dance-pose.js`（把舞的一刻擺到她的骨架上，腳踩在地上不動）、`humanoid-rig.js`、`motion.js`（姿勢）、`guidance.js`（要領）、`panel.js`（課程清單、播放按鈕、時間和口令的畫面）；課程內容在 `courses/` |
+| `coach/lesson/` | `overlap.js`（關節錯開：各部位依序晚一點）、`life.js`（呼吸、重心、頭的微動，疊在姿勢上；身體晃，站著的腳不離開原位）、`course.js`（課程的時間和規則）、`rig.js`、`dance-pose.js`（把舞的一刻擺到她的骨架上，腳踩在地上不動）、`skirt.js`（裙子）、`humanoid-rig.js`、`motion.js`（姿勢）、`guidance.js`（要領）、`panel.js`（課程清單、播放按鈕、時間和口令的畫面）；課程內容在 `courses/` |
 | `coach/show/` | `player.js`（播放一場表演）、`show-rig.js`（表演時接管教練的骨架）、`way-back.js`（鏡頭往後最遠到哪面牆）、`walk-aside.js`（表演中點地上，她走過去再走回來，issue 1298）；表演內容在 `shows/`，共用工具在 `show-kit/` |
 | `coach/roam/` | `play-mode.js`（地圖上的教練）、`town-map.js`（小鎮地圖用資料說給 AI：每個門、三個計程車站、走路和坐車各幾秒）、`pet-follow.js`（她的寵物跟著她走：在她左後方，她走牠走、她停牠坐下看她；issue 1220；關卡裡坐在墊子旁，先選她腳那一邊，不坐在臉旁邊；issue 2147）、`play-motion.js`（走、轉、跳、舞的姿勢）、`dance/`（編舞，[DANCE.md](DANCE.md)：`moves.js` 舞步、`arms.js` 手臂的姿勢、`choreo.js` 這一刻每個部位在哪）、`play-world.js`、`play-decor.js`、`level-layout.js`（小鎮的街道和建築位置）、`tree-look.js`（所有樹、樹叢、山上植物的樹葉和樹皮，issue 1188）、`town-look.js`（小鎮的樣子：草地、影子、樹叢、天空）、`town-garden.js`（櫻花樹和花瓣、彩旗燈串、路口的拼花地磚）、`road.js`（ㄇ 形馬路）、`play-car.js`（計程車）、`car-cameras.js`（九宮格：八個自駕鏡頭和看駕駛的鏡頭）、`taxi-driver.js`（車裡和駕駛）、`taxi-stops.js`（三個站牌）、`taxi-ride.js`（坐計程車：從點站牌到下車，只有它管）、`mountains.js`（山壁）、`hill.js`（鐵塔的山：路怎麼走、多高、山頂在哪）、`hill-road.js`（把那條路畫出來）、`play-kittens.js`（小鎮和瑜伽館的貓）、`kitten-look.js`（點貓，從教練的眼睛看）、`tap-box.js`（手指有沒有點到小鎮裡的東西） |
 | `coach/talk/` | `voice-panel.js`、`voice-session.js`（一段對話）、`voice-controls.js`、`voice-intents.js`（聽到的話是什麼意思）、`only-yoga.js`（只聊瑜伽、App 和小鎮看得到的東西；醫療的請他問醫生：固定的規則，問語言模型之前先擋）、`coach-tools.js`、`local-ai.js`（要問語言模型什麼）、`ai-check.js`（各 App 的自我測試問 AI 的同一份檢查：問只有它答得出來的話，看畫面上的字是不是它說的，記錄在 `devices/ai/watch.js`，#2433；平常不載入）、`coach-context.js`、`coach-background.js`、`hint-manager.js`、`hint-speech.js` |
@@ -310,8 +310,9 @@ App 用中文寫。選 English 時，字在**離開 App 的地方**才換成英�
 
 | 檔案 | 做什麼 |
 |---|---|
+| `key-poses.js` | 定點：一場表演裡哪幾秒要檢查教練的外型（`keyPoses`），從表演自己的動作表算出來；`tests/looks.test.js` 照著查每位教練 |
 | `story.js`、`play.js`、`play-rules.js`、`teller.js`、`perform.js`、`dance-party.js`、`mv-camera.js` | 寫成清單的表演、互動的表演、它的規則、故事一句一句出字、照清單動身體、即時 DJ 舞會（`show.live` 接 `choreo.js` 與串流 24 秒 `cheer.js`）、MV 模式的運鏡（一首歌的哪一秒是哪個鏡位） |
-| `poses.js`、`hands.js`、`bones.js`、`head-up.js`、`twin.js` | 現成姿勢、手指和抓東西（兩手捧圓的東西也在這裡：`holder().both`，故事裡用 `grip`）、骨頭的名字、抬頭看前面、第二位演員 |
+| `poses.js`、`hands.js`、`bones.js`、`head-up.js`、`twin.js` | 現成姿勢、手指和抓東西（兩手捧圓的東西也在這裡：`holder().both`，故事裡用 `grip`；頭比肩膀寬的教練舉不過頭，改抱在胸前：`clearOfHead`）、骨頭的名字、抬頭看前面、第二位演員 |
 | `place.js`、`place-looks.js`（天空、水面、紋路、水花、圓角、彎管：介面 1.9）、`gym-spots.js`、`tower-spots.js`、`ocean-spots.js`、`shapes.js`（圓的形狀拼動物）、`kitten.js`、`sea-life.js`（海洋動物）、`name.js` | 用簡單形狀蓋場地、東西的位置、小貓、教練的名字 |
 | `noise.js` | 天空、海、水的雜訊（GLSL），全部 shader 共用一份；用整數算，手機的 GPU 才不會在格子邊斷開（#2125） |
 | `sight.js` | 有沒有東西擋住；很大的網格分段記外框，只問射線經過的那幾段（#1969） |
@@ -335,9 +336,11 @@ App 用中文寫。選 English 時，字在**離開 App 的地方**才換成英�
 | `devices/platform/developer.js` | 開發者選項：哪些選單項目是開發者的（效能、強制開相機骨架、AI 上下文、原始診斷），只在開關打開時顯示；App 預設關、網頁預設開，記住人的選擇（#1577）。 |
 | `devices/platform/permission-help.js` | 權限被拒之後：每種 App 要到哪裡把相機、麥克風打開（`whereToAllow`），能開的就直接開設定頁（iPhone、Android：`openSettings`）。語音辨識有自己的開關，不是麥克風的（`whereToAllowSpeech`）。相機和麥克風按鈕、相機和語音的訊息都問這裡（#1588）。 |
 | `devices/code/signed.js` | 玩家的房子是誰做的（issue 2080）：打包時簽章（`scripts/building-pack.mjs`、`building-key.mjs`，私鑰只在打包的 Mac 上），網頁內建公鑰，從主機拿到的和裝置上存著的都先驗；沒簽、簽錯、被改過、是另一棟的，都不載入並說明原因 |
-| `devices/platform/sound-session.js` | 和別的 App 一起出聲（[REMOTE.md](REMOTE.md)）：頁面的音樂用可以混音的那一種；App 說別的 App 在通話時（`app-call`），麥克風就讓出去，結束再恢復。原生的那一半：iPhone 是 `ios/Yoga2/SoundSession.swift`，只有它設定手機的聲音。 |
+| `devices/platform/sound-session.js` | 和別的 App 一起出聲（[REMOTE.md](REMOTE.md)）：頁面的聲音用可以混音的那一種，網頁版只在自己的麥克風要用時（`listens`，由 `flow/default-media.js` 說）放開；App 說別的 App 在通話時（`app-call`），麥克風就讓出去，結束再恢復。原生的那一半：iPhone 是 `ios/Yoga2/SoundSession.swift`，只有它設定手機的聲音。 |
 | `devices/platform/heat.js` | 手機多熱（issue 2262）：App 問系統，把級別（normal、fair、serious、critical）交給頁面；網頁讀不到，就是不知道。`devices/gpu/budget.js` 在 serious 馬上把 3D 和動作分析降到一半以下、critical 降到四分之一，不等變慢；涼了一級一級回來。critical 時教練說一次。使用者關掉自動調整時不動。原生：`mac/Yoga2/HeatBridge.swift`（iPhone、Mac）、`HeatBridge.java`（Android） |
 | `coach/lesson/skin-ease.js` | 髖往旁邊打開時的皮膚：一般蒙皮會在胯下旁邊鼓一包、在髖外側凹進去。載入時把每邊的髖彎到幾個角度，把那一圈撫平，存成 morph target；動作時 `rig.js` 的 `setEase()` 照大腿的方向混合。只做衣服和皮膚是同一張網的 Luna（#2949、[REAL_BODY.md](REAL_BODY.md)） |
+| `coach/lesson/round-head.js` | 手臂繞過頭：頭比肩膀寬的教練（阿橘、大肥魚），跳舞和表演時手臂從頭旁邊過，不穿進去；頭多寬照每位教練自己的皮膚量 |
+| `coach/lesson/skirt.js` | 裙子（#3033，[DANCE.md](DANCE.md)「裙子」）：整圈掛在腰上，分 24 片，每片上下兩段，只往外擺、不繞圈；腿在下面推多少就讓多少，彎腰時整圈往下垂，不穿過腿和地板。裙布、圍裙、蕾絲在同一個位置就跟同一片，所以一起動。模型裡有 `Skirt…` 骨頭的教練才有；`rig.js` 每擺一個姿勢就算一次，表演和分身也有 |
 | `coach/lesson/luna-bend.js` | Luna 彎腿時的形狀（#2949）：模型本身是站直的形狀，腿一彎或打開，臀部、膝蓋、大腿內側就照角度換成 ChatGPT 做的形狀；樹式、深蹲、嬰兒式皮膚碰皮膚的地方，和前彎、三角式、眼鏡蛇式的手臂，再多修一點。`rig.js` 每擺一個姿勢就套一次，表演和分身也有；靠指紋認出這個 Luna，別的教練不動。直接改那幾千個點，不用 morph target（樹式就要 22 個，手機記憶體不夠，#2940） |
 | `coach/lesson/luna-bend-data.js` | 上面那些形狀的數字，由 `scripts/luna-bend.mjs` 從 `tools/coach-glb/body-lab/c5` 產生，不要手改 |
 | `coach/lesson/hop.js` | 上課中跳到別的時間（「下一個」「再一次」、點清單裡的動作），她的身體怎麼過去：站著的動作用 `coach/show/arrive.js` 在 0.8 秒內轉過去；從墊子上起來或下去，用 `flow/dissolve.js` 讓前一個畫面淡出。拖時間軸、選單開著、換了教練時不做。 |

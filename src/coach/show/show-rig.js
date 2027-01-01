@@ -6,7 +6,8 @@
 // chatgpt.glb, below), and REST / W are read there. The show moves the coach's stage for where
 // she stands, faces and flips; begin() saves every bone and the stage, end() puts them back.
 import * as THREE from 'three';
-import { bonesOf } from '../../show-kit/bones.js?v=0.21.9';
+import { bonesOf } from '../../show-kit/bones.js?v=0.21.10';
+import { armsRoundHead } from '../lesson/round-head.js?v=0.21.10';
 
 // [bone, child, direction in the root frame] of the Avatar rest pose (chatgpt.glb, measured
 // 2026-12-11 with node; left side; the right side mirrors x). Parents before children.
@@ -118,7 +119,7 @@ export function createShowRig({ model, stage, rest }) {
     }
     x -= ox; z -= oz;
     stage.quaternion.copy(qy.setFromAxisAngle(VY, yaw * rad)).multiply(qp.setFromAxisAngle(VX, p * rad)).multiply(qt.setFromAxisAngle(VY, tw * rad));
-    v1.copy(HIPS0).applyQuaternion(stage.quaternion); stage.position.set(x - v1.x, -v1.y, z - v1.z); stage.updateMatrixWorld(true);
+    v1.copy(HIPS0).applyQuaternion(stage.quaternion); stage.position.set(x - v1.x, -v1.y, z - v1.z); stage.updateMatrixWorld(true); armsRoundHead(BONES);
     let low = Infinity;
     for (const f of FEET) if (BONES[f]) low = Math.min(low, BONES[f].getWorldPosition(v1).y - (f.endsWith('Base') ? .02 : .06));
     for (const [n, r] of Object.entries(TOUCH)) if (BONES[n]) low = Math.min(low, BONES[n].getWorldPosition(v1).y - r);

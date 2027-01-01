@@ -13,7 +13,6 @@
 #   scripts/release.sh 0.12.0 --bump           # branch release/v0.12.0 + PR with the new version
 #   scripts/release.sh 0.12.0 --bump --on fix-x # the new version on the change's own branch fix-x (#1666: one PR, one merge:
 #                                              # GitHub Pages never serves new code under the old ?v=); scripts/merge-release.sh
-#                                              # (X.Y.0 runs the stable release test first)
 #   (Agent 1 merges that PR once CI passes: docs/RULES.md 「工作方式」 4)
 #   scripts/release.sh 0.12.0                  # dry run
 #   scripts/release.sh 0.12.0 --publish        # on the merged main: tag, release now, apps follow
@@ -25,7 +24,7 @@
 #                        team's registered iPhones); without it no iPhone file
 #   --skip-qa            skip the voice-AI model test (it reads .cache/models/, no download)
 #   --web                web only: publish the site and the Release, build no app. Features
-#                        are checked on the web first; the apps catch up at most once a day by
+#                        are checked on the web first; the apps catch up later (docs/RULES.md 5) by
 #                        running --publish again on the newest web release (it finds the
 #                        Release already there and only adds the app files). They must come from
 #                        that release's own commit: when main has moved on, it says what to do.
@@ -100,15 +99,8 @@ if [ -n "$BUMP" ]; then
   # 2026-12-16: 「release check 要加」). Before the pull request: merging it already publishes the site. About a minute.
   step "File versions (v$VERSION)"
   node scripts/check-file-versions.mjs || { echo "A file without this version (above, with the code that asked for it): no version PR."; exit 1; }
-  # A 0.X.0 release (a new minor version) must pass the stable release test first: the whole web
-  # app as a person uses it, every level (scripts/release-test.mjs, about 15 minutes). Patch
-  # releases (0.X.Y, Y > 0) skip it (the person, 2026-12-12: 「0.16.0 這種0.X.0 版本才需要stable
-  # release test」).
-  # A web release is meant to be fast (the person, 2026-12-13): it never runs the release test.
-  [ -n "$WEB" ] || case "$VERSION" in *.*.0)
-    step "Stable release test (v$VERSION is a minor release)"
-    node scripts/release-test.mjs || { echo "Release test failed: no version PR. Pictures and result in test-results/release/."; exit 1; } ;;
-  esac
+  # No version waits for the full test (scripts/release-test.mjs): it runs behind, after the release, and what it finds is the next
+  # version's (the person, 2027-01-01: 「测试跟开发是可以分离的」; docs/RULES.md 「工作方式」 5, 6 and 12).
   git add package.json package-lock.json version.json index.html src ios/Yoga2.xcodeproj/project.pbxproj
   git commit -qm "Version $VERSION"
   trap - EXIT INT TERM HUP
@@ -172,7 +164,7 @@ if [ -n "$PUBLISH" ]; then
     elif [ -z "$AT" ]; then git tag -a "$TAG" -m "$TAG"
     elif [ "$AT" != "$HEAD" ]; then echo "$TAG is a tag here on $(echo "$AT" | cut -c1-9), not this commit, and was never released: git tag -d $TAG, then this command again."; exit 1; fi
     [ -n "$RELEASED" ] || git push -q origin "$TAG" || { echo "GitHub did not take the tag $TAG (above): this command again goes on from here."; exit 1; }
-    if [ -n "$WEB" ]; then printf '\n- App：這一版只更新網頁；App 每天最多跟上一次（用最新的網頁版）。\n' >> "$NOTES"; fi
+    if [ -n "$WEB" ]; then printf '\n- App：這一版只更新網頁；App 之後用最新的網頁版跟上。\n' >> "$NOTES"; fi
     gh release create "$TAG" --title "Yoga 3D City $TAG" --notes-file "$NOTES"
   fi
   echo "Released: $(gh release view "$TAG" --json url -q .url)"

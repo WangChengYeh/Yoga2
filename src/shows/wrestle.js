@@ -7,10 +7,11 @@
 // Not ported: the ring gear (suits, boots), the ambient occlusion pass, the screen flashes.
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
-import { dressTwin, TWINS } from '../show-kit/twin.js?v=0.21.9';
-import { headUp, restInverse } from '../show-kit/head-up.js?v=0.21.9';
-import { createShowRig, captureRest } from '../coach/show/show-rig.js?v=0.21.9';
-import { POSE, KA, KB, E, FALLS, HARD, HOLDS, moment, LAG, CALLS, POST, SECONDS, HERO, FOE, ease } from './wrestle/timeline.js?v=0.21.9';
+import { dressTwin, TWINS } from '../show-kit/twin.js?v=0.21.10';
+import { headUp, restInverse } from '../show-kit/head-up.js?v=0.21.10';
+import { createShowRig, captureRest } from '../coach/show/show-rig.js?v=0.21.10';
+import { POSE, KA, KB, E, FALLS, HARD, HOLDS, moment, LAG, CALLS, POST, SECONDS, HERO, FOE, ease } from './wrestle/timeline.js?v=0.21.10';
+import { keyPosesOf } from '../show-kit/key-poses.js?v=0.21.10';
 
 const V = (...a) => new THREE.Vector3(...a), Q = () => new THREE.Quaternion(), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, u) => a + (b - a) * u, rad = THREE.MathUtils.degToRad;
 const std = (o) => new THREE.MeshStandardMaterial({ roughness: .7, ...o });
@@ -18,6 +19,7 @@ const C = POST - .2;
 
 export default {
   id: 'wrestle', venue: 'ring', name: '女子摔角', seconds: SECONDS,
+  get keyPoses() { return keyPosesOf(KA, SECONDS); },
   assets: Object.freeze({ audio: 'wrestle' }),
   // The ring announcer and the referee's counts, spoken on the device.
   says: Object.freeze([[0.2, '女子摔角冠軍賽'], [E.pin1[0], '一'], [E.pin1[1], '二'], [E.pin2[0], '一'], [E.pin2[1], '二'], [E.pin2[2], '三！'], [E.win + .4, '冠軍，Luna！']]),

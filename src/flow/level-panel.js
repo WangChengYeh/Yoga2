@@ -1,8 +1,8 @@
 // 流程層・關卡 (docs/MODULES.md): what a level shows in the two bars: the bottom bar's title, status and buttons,
 // and the way-out button at the top. It only draws: look() says where the level is, act does what a button means.
-import { sourceText } from '../devices/language/index.js?v=0.21.9';
-import { el } from '../devices/display/dom.js?v=0.21.9';
-import { createSlots } from '../devices/bars/index.js?v=0.21.9';
+import { sourceText } from '../devices/language/index.js?v=0.21.10';
+import { el } from '../devices/display/dom.js?v=0.21.10';
+import { createSlots } from '../devices/bars/index.js?v=0.21.10';
 
 /**
  * look() → { phase, here: the level or null, inLevel, playMode: on?, waiting: at the door for files, loadingText,
@@ -52,7 +52,7 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
     if (at.mv) document.documentElement.dataset.mv = game?.mv || 'on'; else delete document.documentElement.dataset.mv;
     slots.choices?.set(at.mv ? null : at.wardrobe ? at.wardrobe : !game || game.acting ? null : won ? { ask: `成就 ${count}`, meters: [], options: [], list: badges }
       : game.ended ? { ask: `${game.title}：${game.ask}`, note: [game.points == null ? '' : `${game.points} 分`, game.of ? `看過 ${Math.max(1, game.seen || 0) /* the one on the screen too: a lost 數字門 said 0 */} / ${game.of} 種結局` : '' /* a party has one end (issue 2998) */].filter(Boolean).join(' · '), meters: game.meters, options: [] }
-        : { ask: game.ask, warning: game.warning, ...(game.write ? { write: game.write } : {}), note: `${game.step} / ${game.steps}`, meters: game.meters, options: game.options }, i => act.choose(i), text => act.write?.(text));
+        : { ask: game.ask, warning: game.warning, ...(game.write ? { write: game.write } : {}), ...(game.told ? { told: game.told } : {}), note: `${game.step} / ${game.steps}`, meters: game.meters, options: game.options }, i => act.choose(i), text => act.write?.(text));
     const { phase, here } = at, title = $('level-title'), status = $('level-status'), buttons = $('level-buttons');
     // The bottom bar's title: in a level's lesson it is the level, not a card of its own over the stage (the person,
     // 2026-12-15: 「上面一條，下面一條，不要一直長出新介面」).

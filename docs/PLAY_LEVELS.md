@@ -152,6 +152,8 @@ export default {
 
 `coach/show/player.js` 每一格呼叫 `frame()`：把鏡頭交給 `devices/stage-camera`，字幕放在下面一條，場地照 `venue` 更新（觀眾、閃光、門）。用 `show-kit/story.js` 的 `story({…})` 寫清單就會得到這個形狀（[蓋一棟自己的樓](../src/buildings/README.md)）。選用的還有：`photoAt`（第幾秒拍照，瞭望鐵塔）、`interactive` 和 `play`（互動表演）、`live`（即時遊戲）、`dance`（教練跳一段現有的舞，當後備）。
 
+**定點**：每場表演都要有 `keyPoses`（`[[動作名稱, 第幾秒], …]`），說清楚哪幾個動作要檢查教練的外型（人 2027-01-01：「外型在哪個動作需要檢查是 MV 要 MV 訂，是瑜伽需要瑜伽訂」）。`story()` 和 `play()` 寫的自動有；自己寫的用 `show-kit/key-poses.js` 從動作表算。課程用自己的 `checkAt`，歌寫在歌的資料裡。沒有的，`tests/looks.test.js` 不會過。
+
 場地 `src/venues/<id>.js`：`async build({ THREE, renderer, quality, people }) → { group, mat: { x, z, heading }, sky, fog, environment?, update({ t, idle, … }), dispose() }`。場地自己就能當上課的背景。選用的 `overTown`：現在離小鎮的街多高（瞭望鐵塔）。
 
 - **教練的骨架（量過）**：Avatar 的 GLB 靜止時是 T 字，Luna 是 A 字（手臂往下約 70°）。表演開始時 `coach/show/show-rig.js` 先把教練的手臂和脖子瞄成 Avatar 的靜止方向（量出來的一張表，`AVATAR_REST`）；髖、背、腿、腳照每位教練自己站直的樣子（issue 921），再照 Avatar 的公式 `local = REST·W⁻¹·q·W` 擺姿勢；站的位置、面向、翻轉放在教練的舞台上；結束時每根骨頭和舞台都放回去（上課的姿勢不會管脖子、腳）。

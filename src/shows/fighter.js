@@ -9,10 +9,11 @@
 // During the show the street sits at its own coordinates (the controller's offset is undone here).
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
-import { dressTwin, TWINS } from '../show-kit/twin.js?v=0.21.9';
-import { headUp, restInverse } from '../show-kit/head-up.js?v=0.21.9';
-import { createShowRig, captureRest } from '../coach/show/show-rig.js?v=0.21.9';
-import { POSE, KEYS, FOEKEYS, HITS, CALLS, FALLS, timeline, KO, hpA, hp, combo, LAG, moment, calm, DUEL, warp, STOPS, SECONDS, CUTS, HERO, FOE } from './fighter/timeline.js?v=0.21.9';
+import { dressTwin, TWINS } from '../show-kit/twin.js?v=0.21.10';
+import { headUp, restInverse } from '../show-kit/head-up.js?v=0.21.10';
+import { createShowRig, captureRest } from '../coach/show/show-rig.js?v=0.21.10';
+import { POSE, KEYS, FOEKEYS, HITS, CALLS, FALLS, timeline, KO, hpA, hp, combo, LAG, moment, calm, DUEL, warp, STOPS, SECONDS, CUTS, HERO, FOE } from './fighter/timeline.js?v=0.21.10';
+import { keyPosesOf } from '../show-kit/key-poses.js?v=0.21.10';
 
 function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 function tex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
@@ -21,6 +22,7 @@ const q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), v1 = new THREE.V
 
 export default {
   id: 'fighter', venue: 'street', name: '夜市格鬥', seconds: SECONDS, cuts: CUTS,
+  get keyPoses() { return keyPosesOf(KEYS, SECONDS, s => warp(timeline(s))); },
   assets: Object.freeze({ audio: 'fighter' }),
   // The announcer, spoken on the device at the fight's own seconds.
   says: Object.freeze([[3.1, '第一回合'], [3.95, '開打！'], [KO + 1.5, 'K.O.！'], [51.2, 'Luna 獲勝！']]),

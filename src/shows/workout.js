@@ -6,8 +6,9 @@
 // Poses turn each bone about the room's axes in a T-pose, as the other shows (show-rig.js).
 const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1];
 // The bar and the box are the gym's own (show-kit/gym-spots.js): never a copy of their numbers here (issue 906).
-import { fingers, holder } from '../show-kit/hands.js?v=0.21.9';
-import { BAR, BOX } from '../show-kit/gym-spots.js?v=0.21.9';
+import { fingers, holder } from '../show-kit/hands.js?v=0.21.10';
+import { BAR, BOX } from '../show-kit/gym-spots.js?v=0.21.10';
+import { keyPosesOf } from '../show-kit/key-poses.js?v=0.21.10';
 export { BAR, BOX };
 const FRONT = [Math.sin(BOX.turn), Math.cos(BOX.turn)], FROM = [BOX.x + FRONT[0] * 1.05, BOX.z + FRONT[1] * 1.05];
 const BOX_YAW = Math.atan2(-FRONT[0], -FRONT[1]) * 180 / Math.PI, OUT = BOX_YAW + 180, BACK = BOX_YAW + 360; // facing the box, away from it, and the box again
@@ -97,6 +98,7 @@ const clamp = u => Math.min(1, Math.max(0, u));
 
 export default {
   id: 'workout', venue: 'gym', name: '健身房器材', seconds: SECONDS,
+  get keyPoses() { return keyPosesOf(KEYS, SECONDS); },
   // The soundtrack (issue 218: every show has sound): scripts/show-audio-workout.py, a workout beat, a
   // whistle at each exercise, the bar, the kettlebell, the box and the ball at their KEYS.
   assets: Object.freeze({ audio: 'workout' }),
@@ -114,6 +116,7 @@ export default {
     const handle = new THREE.Mesh(new THREE.TorusGeometry(HOLD, HANDLE, 10, 24, Math.PI), iron); handle.position.y = .09; bell.add(handle);
     const ball = new THREE.Mesh(new THREE.SphereGeometry(BALL, 28, 20), new THREE.MeshStandardMaterial({ color: 0xc8352e, roughness: .8 }));
     const seam = new THREE.Mesh(new THREE.TorusGeometry(.161, .006, 8, 40), new THREE.MeshStandardMaterial({ color: 0x222222 })); ball.add(seam);
+    ball.name = 'Yoga2HeldBall';
     for (const o of [bell, ball]) { o.traverse(m => { m.castShadow = true; }); o.visible = false; world?.add(o); }
     // The height for one key's pose standing on its floor (take-offs and landings of the jumps).
     const at = K => rig.stand(PQ, K.pose, K.pose, 0, K.x, K.z, K.yaw) + (K.on === 'bar' ? 0 : K.on);
@@ -187,7 +190,7 @@ export default {
           // before her hands; she squats down to it and lifts it in both hands. It never moves by itself.
           const next = KEYS[KEYS.indexOf(key) + 1] || key, u = clamp((t - key.t) / Math.max(1e-6, next.t - key.t));
           const land = v.set(SLAM[0] - rig.offset().x, BALL, SLAM[1] + LAND - rig.offset().z).clone();
-          grip(a); let k = 0;
+          grip(a); a.copy(hands.clearOfHead(a, BALL)); let k = 0;
           if (key.t >= 27.3 || key.pose === 'slam' && next.pose !== 'scoop') a.copy(land);
           else if (key.pose === 'slam') { a.copy(land); k = ease(u); }                                  // down to it
           else if (key.pose === 'scoop') { a.addScaledVector(down, 1 - ease(u)); k = 1; }              // lifted as she stands up

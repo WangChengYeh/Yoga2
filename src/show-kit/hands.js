@@ -26,6 +26,7 @@ const SKIN = .012; // from a knuckle's bone to the skin of the palm (m)
  *  hold(side, { at, along, palm, elbow, r, k }): at: the point of the bar in her palm; along: the bar's way, towards her thumb;
  *  palm: where the palm faces; elbow: the way the elbow points; r: the bar's radius (the fingers wrap it); k: 0 the pose's own arm … 1 holding.
  *  both({ at, r, k, cup }): both palms on the sides of a round thing whose middle is at `at` (a ball; cup: an egg before her chest).
+ *  clearOfHead(at, r): where a thing held up goes, so that it is not in a wide head.
  *  → how far the hand is from it (m; more than nothing only where the arm is too short), or null: no hand to do it with. */
 export function holder({ THREE, rig }) {
   const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), B = rig.BONES;
@@ -85,5 +86,13 @@ export function holder({ THREE, rig }) {
       hold(name, { at, along: V().crossVectors(faces, toward).multiplyScalar(g), palm: faces, elbow: side.clone().multiplyScalar(cup ? .35 * g : g).add(new THREE.Vector3(0, cup ? -1 : -.4, 0)), r, k });
     }
   }
-  return { hold, wrap, palm, both };
+  // A thing held up where her head is: a coach whose head is wider than the shoulders (阿橘, 大肥魚) has arms too short to hold it over the head,
+  // so it is held before the chest. → where it goes; the same place for every other coach.
+  function clearOfHead(at, r) {
+    if (!B.Head?.userData.round || !B.Spine2) return at; // it comes back to the chest as the pose takes it up past there: no jump
+    const side = world(B.LeftArm).sub(world(B.RightArm)).normalize(), chest = world(B.Spine2), up = world(B.Head).sub(chest), long = up.length(); up.normalize();
+    const w = THREE.MathUtils.smoothstep(at.clone().sub(chest).dot(up) / long, .2, 1.6);
+    return at.clone().lerp(chest.addScaledVector(V().crossVectors(side, up).normalize(), r + .17).addScaledVector(up, -.06), w);
+  }
+  return { hold, wrap, palm, both, clearOfHead };
 }

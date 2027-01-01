@@ -1,8 +1,8 @@
 // 機器人訓練館's show, 30 seconds (issue 845: 「機器人在拿雞蛋從左邊蛋架放到右邊蛋架，有時候會太大力，就會壓爆，有時候就剛好」).
 // The robot takes eggs from the left rack to the right one: too hard, right, too hard again; Luna shows it a soft hand, and then
 // it can do it. Everything that moves is worked out from the second alone.
-import { story, at } from '../show-kit/story.js?v=0.21.9';
-import { POSES, AXES } from '../show-kit/poses.js?v=0.21.9';
+import { story, at } from '../show-kit/story.js?v=0.21.10';
+import { POSES, AXES } from '../show-kit/poses.js?v=0.21.10';
 
 const MID = .36, BACK = -1.28, TABLE = -.78, TOP = .84, LEFT = .03, RIGHT = .7, EGG = .062;
 const slot = (rack, i) => [rack + (i % 3 - 1) * .135, TOP + .045 + EGG * 1.25, TABLE + (i < 3 ? .075 : -.075)];
@@ -110,7 +110,7 @@ export default story({
       fingers.forEach((f, i) => { const s = i ? 1 : -1; f.position.set(H.x + s * gap, H.y - .11, H.z); f.rotation.z = s * .12 * (1 - Math.min(1, now.shut)); });
       const press = now.force + (now.force ? Math.sin(second * 23) * .012 : 0); needle.position.x = tip.position.x = -.47 + .94 * press; tip.material = press > .7 ? RED : press > .35 ? GREEN : EYES;
       eggs.forEach((egg, i) => {
-        if (i === HERS) { egg.position.set(...slot(LEFT, i)); if (second > TAKEN) { const k = ease((second - 17.5) / .45), p = grip.palm('left'), lies = p ? p.at.addScaledVector(p.facing, EGG + .012) : hand('left'); if (!k) { egg.position.lerp(lies, ease((second - TAKEN) / .25)); } else { egg.position.copy(lies.lerp(hand(), k)); grip.both(egg.position, EGG, k, true); } } return; }
+        if (i === HERS) { egg.position.set(...slot(LEFT, i)); if (second > TAKEN) { const k = ease((second - 17.5) / .45), p = grip.palm('left'), lies = p ? p.at.addScaledVector(p.facing, EGG + .012) : hand('left'); if (!k) { egg.position.lerp(lies, ease((second - TAKEN) / .25)); } else { egg.position.copy(grip.clearOfHead(lies.lerp(hand(), k), EGG)); grip.both(egg.position, EGG, k, true); } } return; }
         const { at: where, whole } = eggAt(i, second); egg.position.set(...where); egg.visible = whole;
       });
       for (const { when, from, floor, bits, yolk, white } of broken) {

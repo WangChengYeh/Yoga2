@@ -215,7 +215,7 @@ main releases at once: after the unit tests and the web build it tags and create
 then builds each app and uploads its files to that release as soon as they are ready.
 The Mac self-test, the Android phone test (if a phone is connected) and the voice-AI test
 run after the upload; their results are added to the release notes. Usually only the web is released (`--web`: the site and the Release, no app);
-the apps catch up at most once a day by running `--publish` again on the newest web release,
+the apps catch up (when: [RULES.md](RULES.md) 「工作方式」 5) by running `--publish` again on the newest web release,
 which finds the Release already there and only adds the app files, built from that release's own commit
 (when `main` has moved on it stops and says what to do: [BUILD-TEST.md](BUILD-TEST.md) 「發布」). Every app is built on
 the Mac, Windows too (`windows/package.sh`); GitHub builds nothing for a release. Android files are uploaded

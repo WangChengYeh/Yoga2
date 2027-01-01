@@ -48,6 +48,8 @@ node scripts/store-page.mjs "$WEB/index.html"   # the store's page without what 
 (cd android && ./gradlew -q bundleRelease)
 mkdir -p "$OUT"
 AAB="$OUT/Yoga2-$VERSION-android.aab"; cp android/app/build/outputs/bundle/release/app-release.aab "$AAB"
+# Google Play reads these three numbers out of the AAB and may hold back an app under 25 % (docs/STORE_ANDROID.md 「程式碼最佳化」).
+unzip -p "$AAB" BUNDLE-METADATA/com.android.tools/r8.json 2>/dev/null | node android/r8-scores.mjs
 # Universal APK (all install-time packs merged) for direct install.
 BT=.cache/bundletool.jar
 [ -f "$BT" ] || curl -sL -o "$BT" https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar

@@ -78,10 +78,10 @@ test('issue 2653: what the second privacy check found stays put right: the AI ic
   assert.ok(speech.indexOf('consent.May(MediaConsent.Microphone)') > 0 && speech.indexOf('consent.May(MediaConsent.Microphone)') < speech.indexOf('RecognizeAsync()'));
 });
 test('issue 2782: the web version has a policy of its own: each names only what it has, both languages, and leads to the other; the app leads to the apps\', the page to its own', async () => {
-  const only = { app: ['WebView2', 'ML Kit', '讓 AI 操作', 'Let an AI', 'Gemma', '%LOCALAPPDATA%'], web: ['我的造型', '建築公司', '寵物店', '玩家字串', 'My looks', 'player string', 'Qwen3.5'] };
+  const only = { app: ['WebView2', 'ML Kit', '讓 AI 操作', 'Let an AI', 'Gemma', '%LOCALAPPDATA%'], web: ['我的造型', '建築公司', '寵物店', '客製舞曲', '玩家字串', 'My looks', 'Custom songs', 'player string', 'Qwen3.5'] };
   for (const word of only.app) { assert.ok(privacy.includes(word), word); assert.ok(!web.includes(word), `web: ${word}`); } for (const word of only.web) { assert.ok(web.includes(word), word); assert.ok(!privacy.includes(word), `app: ${word}`); }
   const link = f => `<a href="https://wangchengyeh.github.io/Yoga2/${f}">`; assert.ok(zh.includes(link('privacy-web.html')) && en.includes(link('privacy-web.html#en'))); assert.ok(webZh.includes(link('privacy.html')) && webEn.includes(link('privacy.html#en')));
-  for (const half of [zh, webZh]) assert.match(half, /生效日期：2026 年 12 月 28 日/); for (const f of ['docs/STORE_IOS.md', 'docs/STORE_ANDROID.md']) assert.doesNotMatch(read(f), /privacy-web/);
+  for (const [half, day] of [[zh, '2026 年 12 月 28 日'], [en, '28 December 2026'], [webZh, '2027 年 1 月 1 日'], [webEn, '1 January 2027']]) assert.ok(half.includes(`生效日期：${day}`) || half.includes(`Effective ${day}`), day); for (const f of ['docs/STORE_IOS.md', 'docs/STORE_ANDROID.md']) assert.doesNotMatch(read(f), /privacy-web/);
   const { ownPolicy } = await import('../src/flow/menu.js'), a = { href: 'https://wangchengyeh.github.io/Yoga2/privacy.html' }, doc = { querySelector: q => (q.includes('privacy.html') ? a : null) }; ownPolicy(doc, true); assert.match(a.href, /\/privacy\.html$/); ownPolicy(doc, false); assert.match(a.href, /\/privacy-web\.html$/);
 });
 test('issue 2861: whoever uses the app in English gets the English half of the policy and the support page, and the support page answers the same questions in both', async () => {
@@ -101,4 +101,12 @@ test('issue 2808: the two ways have one name each, in the menu, the consent and 
   const html = read('src/index.html'), menu = html.match(/<section id="cloud-ways".*?<\/section>/s)[0]; assert.match(menu, />雲端中轉站：/); assert.match(menu, />個人中轉站：/);
   for (const words of ['這次經過雲端中轉站。', '這次經過個人中轉站。']) assert.ok(html.includes(words), words); assert.doesNotMatch(html + zh + read('docs/REMOTE.md'), /自己裝的中轉站/);
   assert.match(html, /<a id="cloud-own-download" class="text-button" href="https:\/\/github\.com\/WangChengYeh\/MCPTunnelKit\/releases\/tag\/relay-v0\.4\.0" target="_blank" rel="noopener">下載個人中轉站<\/a>/, 'where the program is');
+});
+test('issue 2983: the Nightclub\'s custom songs (web only): what is sent, to which AI, who can play them, how they go, in both languages and as the host does it', () => {
+  for (const words of ['你說或寫的主題、選的舞風和語言', 'Google 的 AI：Gemini 寫歌名和歌詞，Lyria 作曲和唱', '主題原本的文字，主機做完就刪掉，做不成也一樣', '知道你的玩家字串或名字的人，可以看到並播放你的歌', '<li><b>舞曲</b>：玩家字串和歌名。', '你的造型、房子和舞曲列在它底下', '正在做的那一首的主題（做好就不留）']) assert.ok(webZh.includes(words), words);
+  for (const words of ['the theme you say or write, the dance style and the language', "Google's AI: Gemini writes the title and the lyrics, Lyria makes the music and sings", 'deletes the text of your theme as soon as the song is made, or could not be made', 'Anyone who knows your player string or name can see and play your songs', '<li><b>A song</b>: your player string', 'your outfits, buildings and songs list under it', 'the theme of the one being made (not once it is done)']) assert.ok(webEn.includes(words), words);
+  const page = read('src/flow/my-songs.js'), host = read('report-server/nightclub.py'), job = read('scripts/nightclub-job.mjs');
+  assert.match(page, /JSON\.stringify\(\{ prompt: .+?, style, lang: .+?, \.\.\.\(title \?/); assert.doesNotMatch(page, /keep\(\{ state: '(done|failed)'[^}]*prompt/); assert.match(read('src/show-kit/dance-party.js'), /text: '移除舞曲'/);
+  assert.match(job, /'--model', 'gemini-/); assert.match(job, /'--model', 'lyria-/);
+  assert.match(host, /finally:\s+shutil\.rmtree\(folder/); assert.doesNotMatch(host, /self\.write\([^)]*prompt/); assert.match(host, /hide from owner's list \(files stay on Drive\)/);
 });

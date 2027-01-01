@@ -14,8 +14,9 @@
 //   props  ({ THREE, group, hand, where }) => ({ update(second) {} })   things added to group, freed by themselves.
 //          grip (the app's own shows): palm('left') → { at, facing }, where a small thing lies in her hand; both(at, r, k, cup): her two palms go
 //          to the sides of a round thing there (hands.js).
-import { POSES } from './poses.js?v=0.21.9';
-import { performer, AIR } from './perform.js?v=0.21.9';
+import { POSES } from './poses.js?v=0.21.10';
+import { performer, AIR } from './perform.js?v=0.21.10';
+import { keyPosesOf } from './key-poses.js?v=0.21.10';
 
 export const SECONDS = 30;
 export { AIR };
@@ -36,6 +37,7 @@ export function story({ id, venue, name, keys, parts, poses = {}, props = null, 
   return {
     id, venue, name, seconds: SECONDS, assets: Object.freeze({ audio: id }), music,
     story: Object.freeze({ keys: KEYS, parts: PARTS, poses: POSE }),
+    get keyPoses() { return keyPosesOf(KEYS, SECONDS); },
     says: Object.freeze(PARTS.filter(p => p.say).map(p => [p.from + .2, p.say])),
     async build({ THREE, rig }) {
       const on = performer({ THREE, rig, POSE, props }), frame = on.moves({ KEYS, PARTS, name });

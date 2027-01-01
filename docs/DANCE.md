@@ -17,6 +17,7 @@
 | **八拍** | 音樂四拍一小節，舞者兩小節數一個八拍；拍子中間的「and」也能踩 | `dance-time.js`；舞步的每個動作寫在第幾拍，2.5 就是第 2 拍後的 and | [Steezy：音樂性](https://www.steezy.co/posts/basics-dance-musicality) |
 | **動作在拍點到** | 看得到的「到位」要落在音樂的拍點上；評分的方法也是量動作停下來的時刻離拍點多近 | 每個動作寫的是「第幾拍到」，不是「第幾拍開始」；到了停一下 | [DanceFormer（Beat Consistency Score）](https://arxiv.org/pdf/2103.10206v2) |
 | **重心** | 走一步是把重心移到新的那隻腳上，另一隻腳才空得出來動 | `choreo.js` 的 `goes`：骨盆先移到要站的腳上，另一隻腳才離地；站著的腳不動 | [Wikipedia：Weight transfer](https://en.wikipedia.org/wiki/Weight_transfer_(dancing)) |
+| **轉身** | 站著的腳用前腳掌跟著轉，腳跟離地一點；大腿在胯裡轉不了多遠，腳不跟就會扭到 | `choreo.js` 的 `footYaw`：腳尖和骨盆最多差 60 度（往外）、38 度（往內），超過就跟著轉；歌裡換舞步時也一樣（`dance-party.js` 的 `lerpDance`） | 以前差到 144 度，四位教練都有（#3034） |
 | **胯和肩** | 站哪隻腳，胯就到哪邊；肩膀和胯反方向轉 | `moves.js` 的 `hips`、`chest` | [CSULB：Hips](https://home.csulb.edu/~kwest/wido/articles/hips.pdf) |
 | **好看在軀幹** | 看的人覺得跳得好的，胯擺得大、兩腿動得不一樣、手臂稍微不對稱；脖子和軀幹動得多又有變化 | 每一步都有胯、胸、頭自己的動作；兩隻手多半做不一樣的事 | [McCarty 等 2017](https://pmc.ncbi.nlm.nih.gov/articles/PMC5299992/)、[Neave 等 2011](https://pmc.ncbi.nlm.nih.gov/articles/PMC3061152) |
 | **分開動** | 爵士的基礎：頭、肩、胸、胯各自動，有切分拍 | 每個部位有自己的時間表 | [LibreTexts：Jazz technique](https://human.libretexts.org/Bookshelves/Dance/Dance_Studies%3A_Choreographing_Dance_and_Life_(Worth)/05%3A_American_Jazz_Dance/5.03%3A_Defining_Jazz_Technique) |
@@ -63,12 +64,26 @@
 | `src/coach/lesson/dance-pose.js` | 把那一刻擺到她的骨架上：腳踩在地上不動，膝蓋、骨盆照腳算；手臂照方向，手指照名字 |
 | `src/coach/roam/play-motion.js` | 什麼時候跳、跳多久、中途叫停時 0.35 秒回到站姿 |
 
-教練的 GLB 不用改，三位用同一套舞步。
+教練的 GLB 不用改，每一位用同一套舞步。
+
+## 裙子
+
+身體是一個接一個的：**腿、腰、裙子、裙邊**。不管擺什麼姿勢，相接的兩邊都要對得上（人 2027-01-01：「第一个是这个关系式是要对的嘛，腿跟腰，然后腰跟裙子，然后裙子跟裙边」「一个连一个」「裙子就是在腿的外面啊」）。
+
+- **頭大手短的教練**：手放頭邊、插腰、舉高，照每位教練自己的頭和腰量（`dance-pose.js` 的 `HEAD`、`clearHead`）：上臂先往外讓開，前臂照樣往上；往外張的耳朵和長髮不算頭；手不擋住眼睛；往下放的手不用讓（#3033）。
+- **腰和裙子**：裙子整圈掛在腰上，不跟著哪一條大腿轉。轉身時腳還踩著、大腿轉得比腰多，以前裙子前面就被帶走，白邊缺一塊（#3033）。
+- **腿和裙子**：腿抬起來、跨開，只把裙子往外推，不會穿出來。
+- **裙子和裙邊**：裙布、圍裙、蕾絲在同一個位置就跟同一片，不會分開。
+
+做法在 `src/coach/lesson/skirt.js`。模型裡有名字以 `Skirt` 開頭的骨頭、裙布和蕾絲的點綁在上面，App 就知道那是裙子；之後有裙子的教練照這樣做，就自己有。
 
 ## 怎麼檢查
 
 - `tests/dance.test.js`：任何長度都從站好開始、站好結束；沒有一格跳太遠；腳離地時重心不在那隻腳上；身體在拍點到位；有聲音的那一拍手剛好到；六支都不一樣；直拿的手機上手和腳都在畫面裡。
 - `tests/dance-luna.test.js`、`dance-man.test.js`、`dance-orange.test.js`：真的模型、真的骨架跳完每一步，站著的腳不滑、腳底不穿過地面、拍手時兩手真的合上、關節不翻。
+- `tests/dance-hips.test.js`：每支舞、每位教練，還有歌裡從一支舞換到另一支，腳都跟得上胯，大腿不會扭過頭。
+- `tests/dance-key-poses.test.js`：四位教練、十二支舞的每個定點：插腰的手在腰上、拍手兩手合上、舉高的手真的在上面、托腮的手在臉邊。
+- `tests/skirt.test.js`：有裙子的教練，每支舞和每一課停住的姿勢：裙襬整圈都在、沒有折進去，布不在腿裡面，蕾絲沒有離開裙襬。量法在 `tests/helpers/skirt-check.js`；新的有裙子的教練加進 `COACHES` 那一行。
 - `npm run build && node scripts/dance-sheet.mjs`：每一拍一張圖，六支舞、三位教練；`VIDEO=1` 錄成有音樂的影片。改了舞步，畫出來一張一張看（[RULES.md](RULES.md)「工作方式」第 19 條）。
 
 ## 從本地影片提取 3D 骨架參考

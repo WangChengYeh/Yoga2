@@ -31,7 +31,7 @@
 | [教練的臉型](COACH_FACE.md) | 照參考圖調輪廓 |
 | [Luna 眼球和角膜原型](LUNA_OPAL.md) | 眼瞼取樣、分區反光與三視角檢查 |
 | [真人照片 → GLB（實驗性）](PHOTO_COACH.md) | 本機從一張照片做教練 GLB |
-| [GLB Release Flow](GLB_RELEASE_FLOW.md) | Luna 前版測試重現、修補驗證、直接合併與上線確認 |
+| [GLB Release Flow](GLB_RELEASE_FLOW.md) | 所有內建教練的 GLB 前版測試重現、修補驗證、直接合併與上線確認 |
 | [改 GLB 的流程](GLB_CHANGE.md) | 改教練模型的步驟、檢查、誰合併 |
 | [新的 Luna 要過哪些檢查](GLB_TESTS.md) | 給 ChatGPT：跑哪個指令、每一項的及格數字、怎麼改檢查、過了怎麼合併 |
 | [換教練 GLB](GLB_IMPORT.md) | 自備教練模型的交件與匯入規格 |

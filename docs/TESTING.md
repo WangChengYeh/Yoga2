@@ -1,6 +1,6 @@
 # 測試與驗收
 
-什麼時候跑哪種測試（PR 只等 CI、完整測試放最後）：[RULES.md](RULES.md)「工作方式」。執行紀錄見 [VALIDATION](logs/VALIDATION.md)。
+什麼時候跑哪種測試（PR 只等 CI，完整測試在發版之後背後跑）：[RULES.md](RULES.md)「工作方式」。執行紀錄見 [VALIDATION](logs/VALIDATION.md)。
 
 ## 兩種測試（2026-12-16：「要真的UT, 不能跑太久！」）
 
@@ -33,7 +33,7 @@ whole-app 也用 .NET 編譯、執行 Windows App 不需要 Windows 的那段（
 ## Luna 的姿勢（2026-12-12：「Luna 要擺出各種瑜伽姿勢都要漂亮」）
 
 - `tests/pose-stretch.test.js`（在 `npm test` 裡）：每一課停留的中間，Luna 全身（身體、衣服、臉、頭髮）網格上每一條邊比站好時被拉長多少，超過 6 公分就失敗（破圖）。正常彎曲最多 4.9 公分（側彎）；7.6 公分時上衣側邊會翹出去。
-- `npm run test:pose-sheet`：同樣的姿勢畫成 `test-results/pose-sheet/poses.png`，一個姿勢一列：正面、左前 45°、側面、胸口腋下特寫（往前彎時換成背面）。改了模型（`scripts/build-coach.py`）、骨架（`src/coach/lesson/rig.js`）或動作，Claude 看過圖、把看到的寫進 PR 再合併（RULES.md「工作方式」第 19 條）；這張只有 Luna，阿橘、阿中也要畫、要看。
+- `npm run test:pose-sheet`：同樣的姿勢畫成 `test-results/pose-sheet/poses.png`，一個姿勢一列：正面、左前 45°、側面、胸口腋下特寫（往前彎時換成背面）。改了模型（`scripts/build-coach.py`）、骨架（`src/coach/lesson/rig.js`）或動作，做的人看過圖、把看到的寫進 PR（RULES.md「工作方式」第 19 條）；這張只有 Luna，阿橘、阿中也要畫、要看。
 - `tests/skin-check.test.js`（#2060「GLB file 形變很嚴重」）：三位教練、每個停留，量皮膚有沒有塌。髖部的皮膚保留多少圓度（1 是站著時的樣子，至少 0.75）、小腿在膝蓋裡扭了幾度（最多 50）、腳踝摺了幾度（最多 42）。量法在 `tests/helpers/skin-check.js`，給任何一個教練的 GLB 都能用：`skinCheck(路徑)` 回傳每個停留的 `{ id, t, hip, knee, ankle }`（各分左右），`skinBad(rows)` 回傳超出範圍的，沒有就是空的。
 - `tests/pose-knowledge.test.js`（#2060「知识 pose」）：三位教練的停留照瑜伽教學頁說的做：前彎的手扶在小腿或墊子、站多寬、前大腿多低、膝蓋在腳踝上方、後腳踝折多少、手後背的手在脊椎上而手腕不折、三角式的骨盆和手、深蹲的腳尖。`tests/pose-references.test.js` 的參考檢查三位教練都跑，阿橘做不到的有他自己的數字。
 - `tests/pose-jumps-*.test.js`（#2060）：動起來不跳。三位教練的每堂課，進出停留時每秒 30 格，每根骨頭和前一格比：站著的動作一格不超過 6 公分、22 度；躺下和起身很快，13 公分（阿橘 15.5）、30 度。停著的圖看不出手在一格裡翻半圈。
@@ -42,7 +42,7 @@ whole-app 也用 .NET 編譯、執行 Windows App 不需要 Windows 的那段（
 - `tests/hip-crease.test.js`：放大才看得到的三種毛病，Luna 和阿中都量：樹式胯下皺成一團、抬起的髖前突出一個小角、深蹲時短褲和大腿之間透光。把身體畫成影子再量，量法在 `tests/helpers/skin-outline.js`。
 - `tests/body-through.test.js`：三位教練、每個停留，手臂有沒有穿過頭、三角式的手有沒有陷進小腿，抬起的頭（眼鏡蛇式、牛式）有沒有看前面。量法在 `tests/helpers/body-through.js`。
 - 看圖要放大看髖部、手肘、腳踝，不是只看全身：這三種在全身圖上看不到。
-- 同一個指令也畫各關卡的第二個人（沙灘隊友、NOVA、摔角對手，是 Luna 換顏色的複本），每人一張，姿勢和 Luna 的一樣：`poses-beach.png`、`poses-nova.png`、`poses-foe.png`。還會逐格檢查貼圖的換色，有一項超過門檻就失敗：衣服沒換到（上限 0.5%）、皮膚被染成衣服（0.05%）、短褲和上衣顏色互換（0.05%）、頭髮沒換到（2%）、臉被染成頭髮（0.1%）。衣服和皮膚、頭髮和臉交界 3 格內的混色不算。改了 `src/show-kit/twin.js` 或 Luna 的貼圖，Claude 看過這張圖再合併。
+- 同一個指令也畫各關卡的第二個人（沙灘隊友、NOVA、摔角對手，是 Luna 換顏色的複本），每人一張，姿勢和 Luna 的一樣：`poses-beach.png`、`poses-nova.png`、`poses-foe.png`。還會逐格檢查貼圖的換色，有一項超過門檻就失敗：衣服沒換到（上限 0.5%）、皮膚被染成衣服（0.05%）、短褲和上衣顏色互換（0.05%）、頭髮沒換到（2%）、臉被染成頭髮（0.1%）。衣服和皮膚、頭髮和臉交界 3 格內的混色不算。改了 `src/show-kit/twin.js` 或 Luna 的貼圖，做的人看過這張圖再開 PR。
 - 試新的第二人顏色，不用改程式：`npm run build && npm run twin -- --top '#ff8800' --legs '#222222' --hair '#c8a060' --skin 0.95,0.88,0.82`（`--hair`、`--skin` 可以不給）。只畫這個人（每一個姿勢）到 `test-results/pose-sheet/twin-try.png`，也跑同樣的嚴格檢查。看過可以，再把顏色加進 `src/show-kit/twin.js` 的 `TWINS`，關卡寫 `dressTwin(THREE, twin, TWINS.名字)`。
 
 Windows 版可以在 Mac 上用 `windows/package.sh` 建置；在真的 Windows 上自我測試要手動執行 GitHub Actions `windows.yml`（那台電腦沒有能用的 GPU，AI 用 CPU 跑一句）。
@@ -54,7 +54,7 @@ Windows 版可以在 Mac 上用 `windows/package.sh` 建置；在真的 Windows 
 | `mac/test.sh [--packed] [--ai system\|gemma]` | Mac App 在自己的 WebKit 裡：頁面、macOS 語音辨識、3D、中文語音、本機 AI 跑兩句；有 Apple Intelligence 時跑兩次（Apple 內建 AI 一次、Gemma 4 一次）；WebGPU 只回報 |
 | `node scripts/android-self-test.mjs` | 接上的 Android 手機：語音輸出（TextToSpeech）、麥克風聽到手機自己說的「慢一點」、原生 AI（問只有 AI 答得出來的話，答案要是 AI 自己寫的，#2433） |
 | `npm run qa:voice-ai` | 38 句語音指令經過真的模型（網頁版是 Qwen3.5 0.8B，`.cache/models/` 的模型檔），結果寫到 [voice-ai-results.md](voice-ai-results.md)；加 `-- --models web,system` 也跑這台 Mac 的 Apple Intelligence（用 App 自己的 `SystemLLM.swift`，經 `scripts/system-llm-tool.swift`） |
-| `YOGA2_GPU=1 node scripts/release-test.mjs`（full test；一次只跑一個，不和別的測試搶機器） | 整個網頁照人的走法：瑜伽館帶練、issue 段（每個修好的 issue 一個 case：219 沒有重試聲音按鈕、說「重試聲音」有用、聲音按鈕關開；285 教練骨架肩膀；241 瑜伽館縮放與點兩下復原、小鎮拖曳以 Luna 為中心；250 回報問題的訊息在按鈕下方；227 應援舞有音樂、準時結束；251、266 在這裡做不到，看單元測試）、每一關表演和瑜伽、回瑜伽館，約 15 分鐘；`--issues` 只跑到 issue 段。所有 issue 修完最後跑一次；App 的 0.X.0 版發布前也跑（唯一的例外，見 [RULES.md](RULES.md)「工作方式」第 12 條），網頁版發版不跑 |
+| `YOGA2_GPU=1 node scripts/release-test.mjs`（full test；一次只跑一個，不和別的測試搶機器） | 整個網頁照人的走法：瑜伽館帶練、issue 段（每個修好的 issue 一個 case：219 沒有重試聲音按鈕、說「重試聲音」有用、聲音按鈕關開；285 教練骨架肩膀；241 瑜伽館縮放與點兩下復原、小鎮拖曳以 Luna 為中心；250 回報問題的訊息在按鈕下方；227 應援舞有音樂、準時結束；251、266 在這裡做不到，看單元測試）、每一關表演和瑜伽、回瑜伽館，約 15 分鐘；`--issues` 只跑到 issue 段。發版之後在背後跑，不擋發版；送商店審查的那一版要有結果（[RULES.md](RULES.md)「工作方式」第 6、12 條） |
 | `node scripts/check-file-versions.mjs` | 發版前自動跑（`scripts/release.sh`，約半分鐘）：開網頁走過瑜伽館、小鎮和一個關卡，每個從自己網站抓的檔案都要帶這一版的版本號；沒有就擋下不發，並列出是哪支程式、哪一行要的 |
 | `node scripts/prepare-loop-qa.mjs && YOGA2_GPU=1 node scripts/run-loop-qa.mjs --cases tests/loop-qa/cases.json`（先 `npm run build`） | 教練跑完課程，畫面交給真的 MediaPipe，正式的姿勢判斷讀結果，她自己沒過就以錯誤結束（[LOOP_QA.md](LOOP_QA.md)） |
 | `YOGA2_GPU=1 node scripts/score-check.mjs`（先 `npm run build`） | 「像教練」的分數和實際差幾度對不對得上（issue 903） |
@@ -96,11 +96,11 @@ iPhone、Mac 的 Swift 聲音程式（`ios/Yoga2/`、`mac/Yoga2/` 的錄音、�
 
 人：「要確保 show 都有完整聲音…麥克風應該要開啟，把全部只錄製，就有完整聲音可以比對」。
 
-- `scripts/android-voice-test.mjs`（不出聲，晚上也可以跑；只有開發版收錄音）：把 Mac 錄成檔案的句子當成麥克風的聲音送進手機的辨識，鏡頭前放一張嘴會動的臉，看課程有沒有照做：「慢一點」真的慢一半、嘴沒動和別的句子不會慢、「暫停」「繼續」、一輪聆聽快結束時開口也聽到整句。`--voices "Meijia,Reed (中文（台灣）)"` 換聲音。測不到的：真的麥克風、房間、回音、真人的聲音。
+- `scripts/android-voice-test.mjs`（不出聲，晚上也可以跑；只有開發版收錄音）：把 Mac 錄成檔案的句子當成麥克風的聲音送進手機的辨識，鏡頭前放一張嘴會動的臉，看課程有沒有照做：「慢一點」真的慢一半、嘴沒動和別的句子不會慢、「暫停」「繼續」、一輪聆聽快結束時開口也聽到整句（只在用 App 內建辨識的手機上看；Google 的辨識沒人說話時不會結束一輪）。`--voices "Meijia,Reed (中文（台灣）)"` 換聲音。測不到的：真的麥克風、房間、回音、真人的聲音。
 - `scripts/android-commands-test.mjs`（不出聲，晚上也可以跑；開發版；每支 Android 都可以跑，有 Google 辨識的也可以）：把 9 種台灣電腦聲音說的短口令和平常的話，直接交給 App 內建的辨識，數聽對幾句、有沒有平常的話變成口令（#2110）。改了 `android/speech-commands.mjs` 就要跑。結果見 VOICE.md「App 內建辨識的短口令」。
 - `scripts/android-remote-test.mjs`（不出聲，晚上也可以跑；開發版）：「讓 AI 操作」（[REMOTE.md](REMOTE.md)）。在手機上按開關和同意，再由這台 Mac 當 AI，走 Wi-Fi 連進去：誰會被拒絕、REST、MCP、換頁、切到背景、換 key、重開 App。Mac 和手機要在同一個 Wi-Fi。鏡頭前是一張圖，不拍房間；key 不會印出來；最後把開關關掉。
 - `scripts/android-look.mjs`（不出聲，晚上也可以跑；開發版）：手機自己截每一個畫面的圖，直拿和橫拿：大廳、小鎮、每一關的表演、課程、結果、沒有課程的房間。只截圖，不判斷對錯：每一張都要自己看（RULES 第 19 條）。`--levels beach-1` 只截某幾關，`--at 0.5,0.95` 選表演的哪一刻。要用它，是因為完整測試在 Android 存的圖沒有 3D。橫拿時開發版 App 自己要求轉橫（`Yoga2TestTurn`，商店版沒有），螢幕真的會轉，手機設定不動；用手轉手機還是沒看到。
-- `scripts/android-store-shots.mjs`（不出聲；開發版，1080 寬的手機）：拍 Google Play 的 5 張截圖，1080×1920。`--at 0.2,0.5` 一次拍幾個時刻來挑；用哪一張由人看過決定：上課那張她正在說話，嘴形每次不同，多拍幾個時刻挑閉嘴的。
+- `scripts/android-store-shots.mjs`（不出聲；開發版，1080 寬的手機）：拍 Google Play 的 5 張截圖，1080×1920。`--at 0.2,0.5` 一次拍幾個時刻來挑；用哪一張由拍的人看過決定：上課那張她正在說話，嘴形每次不同，多拍幾個時刻挑閉嘴的。
 - `scripts/android-sound-check.sh`（會出聲：只在台灣時間 9:00–24:00 跑，其他時間不跑、結束碼 3；測開發版；`--levels=3` 只測某幾關）：手機的麥克風錄下
   喇叭真的放出來的聲音，每一關的表演錄一段，在 Mac 上跟 `public/shows/<id>/audio.mp3` 比對。程式：`scripts/sound-check.mjs`。
 - 錄音是原始的：不消除回音、不抑制雜訊、不自動調音量（那些會把手機自己的聲音濾掉）。測試時聆聽關掉，

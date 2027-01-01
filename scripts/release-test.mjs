@@ -1,4 +1,4 @@
-// Release test: the whole web app, end to end: once at the end when every issue is fixed, and before a 0.X.0 store release
+// Release test: the whole web app, end to end
 // (docs/RULES.md 「工作方式」 6 and 12; the person, 2026-12-12:
 // 「create a stable release test, add test to cover full」). The repo root served the way GitHub
 // Pages serves it (packs, public/shows, the stamped index.html), in a fresh headless Chrome sized
@@ -12,8 +12,8 @@
 //   by 回地圖 at the top (out of its door) or by 下一關 (through the map) → 回瑜伽館 walks into the
 //   hall → the levels' own self-test. All along: no exception, no failed request, one pack per
 //   place and no loose pool files, the page's version is the release's.
-// Only for 0.X.0 releases (the person: 「0.16.0 這種0.X.0 版本才需要stable release test」);
-// scripts/release.sh --bump runs it then. About 15 minutes.
+// Runs after a release, behind the work; a version sent to a store needs its result (docs/RULES.md 「工作方式」 6 and 12);
+// no release waits for it. About 15 minutes.
 //
 //   node scripts/release-test.mjs              phone (390 × 844, touch)
 //   node scripts/release-test.mjs --desktop    desktop window (full-size pictures, .bin packs)
@@ -885,8 +885,8 @@ try {
     const mv = await page(`${H} const b=document.getElementById('mv-start'), seen=e=>Boolean(e&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden');
       if(L.state.phase!=='map'){ await T.call('back_to_map',{}); await until(()=>L.state.phase==='map'&&!T.state.doing&&!T.state.busy,60000); }
       const label=b.textContent; b.click(); const inside=await until(()=>L.state.phase==='show'&&document.documentElement.hasAttribute('data-mv'),180000); await new Promise(r=>setTimeout(r,3000));
-      const panel=seen(document.getElementById('level-panel')), caption=seen(document.getElementById('show-caption')), out=document.getElementById('play-mode'), way=seen(out)&&out.textContent.trim(), running=b.textContent;
-      b.click(); const left=await until(()=>L.state.phase==='map'&&!document.documentElement.hasAttribute('data-mv'),180000); return {label,inside,panel,caption,way,running,left};`);
+      const below=seen(document.getElementById('level-panel')) /* not panel: the helpers have that name */, caption=seen(document.getElementById('show-caption')), out=document.getElementById('play-mode'), way=seen(out)&&out.textContent.trim(), running=b.textContent;
+      b.click(); const left=await until(()=>L.state.phase==='map'&&!document.documentElement.hasAttribute('data-mv'),180000); return {label,inside,panel:below,caption,way,running,left};`);
     check('MV mode: songs only, nothing below but the words, one way out', /^MV：/.test(mv.label) && mv.inside && !mv.panel && mv.caption && /離開 MV/.test(mv.way || '') && /停止/.test(mv.running) && mv.left, mv);
     // Issue 2384: one knee fallen in alone, warrior 1 with the feet the other way round, arm circles a second late: a person in each pose is
     // needed, which headless Chrome has not; tests/pose-late-or-one-side.test.js does them with the coach's own model.
