@@ -12,6 +12,6 @@ test('issue 2652: in the real town: she walks 6 metres, turns, jumps: 「arrived
       let got = null; const wait = p.remote.commands.call('wait_event', { kinds: ['arrived'], seconds: 5 }).then(r => { got = r; }); await new Promise(r => setTimeout(r, 150)); assert.equal(got, null, `${name}: on her way still`);
       for (let i = 0; i < 400 && t.play.state.busy; i++) t.run(1); await wait; assert.equal(got.data.happened, 'arrived', name); assert.equal(t.play.state.busy, false);
     }
-    const danced = await p.remote.commands.call('dance', { style: 'happy', seconds: 8 }); assert.equal(danced.ok, true, danced.error); t.run(4); assert.equal(t.play.state.doing, 'dance'); assert.equal((await p.remote.commands.call('wait_for', { what: 'arrived', seconds: 1 })).data.happened, 'arrived', 'by its name of before too');
+    const danced = await p.remote.commands.call('dance', { style: 'happy', seconds: 8 }); assert.equal(danced.ok, true, danced.error); t.run(4); assert.equal(t.play.state.doing, 'dance'); assert.equal((await p.remote.commands.call('wait_for', { what: 'arrived', seconds: 1 }, 'another')).data.happened, 'arrived', 'by its name of before too');
   } finally { globalThis.performance = real; }
 });

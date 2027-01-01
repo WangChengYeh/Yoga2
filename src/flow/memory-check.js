@@ -10,8 +10,8 @@
 //   the lights           the studio's light, made once
 //   shaders              programs, not counted here at all
 // So a first trip may leave something and a second may not. ALLOWED is for what rounds: a small picture that changes its words (a sign, a score).
-import { LEVELS } from '../levels/index.js?v=0.21.16';
-import { OVERLOOKS } from './overlook.js?v=0.21.16';
+import { LEVELS } from '../levels/index.js?v=0.21.17';
+import { OVERLOOKS } from './overlook.js?v=0.21.17';
 export const ALLOWED = 1e6, NONE = 0.3e6, FEW = 2 /* pictures: one that is drawn anew may be there twice for a moment */, LUNA_MORE = 1.25;
 const MB = b => Math.round((b || 0) / 1e5) / 10, all = by => Object.fromEntries(Object.entries(by).map(([who, b]) => [who, MB(b)]));
 
