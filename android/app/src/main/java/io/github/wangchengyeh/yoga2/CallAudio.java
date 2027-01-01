@@ -56,14 +56,14 @@ final class CallAudio {
     /** Our own recorders, by session (never used again by the phone while it is on): OURS.add before each starts. */
     static final java.util.Set<Integer> OURS = java.util.concurrent.ConcurrentHashMap.newKeySet();
     /** The phone's recognition service (OtherRecorders): on, and how it gets its sound. Off, its recorder may stay a moment: it is still taken for the service's so long. */
-    private static final long SERVICE_ENDS_MS = 1500;
+    static long serviceEndsMs = 1500;   // a test makes it shorter, as OtherRecorders.lingerMs
     private static volatile int service = OtherRecorders.NOT_ON, serviceWas = OtherRecorders.NOT_ON;
     private static volatile long serviceEnded;
     static void service(int now) { if (now == OtherRecorders.NOT_ON && service != OtherRecorders.NOT_ON) { serviceWas = service; serviceEnded = clock(); } service = now; }
     /** It is known to read our sound: no recorder is its own, not even one that is still there. */
     static void serviceReadsOurs() { service = serviceWas = OtherRecorders.NOT_ON; }
     private static long clock() { return System.nanoTime() / 1_000_000L; }
-    private static int serviceNow() { return service == OtherRecorders.NOT_ON && serviceWas != OtherRecorders.NOT_ON && clock() - serviceEnded < SERVICE_ENDS_MS ? serviceWas : service; }
+    private static int serviceNow() { return service == OtherRecorders.NOT_ON && serviceWas != OtherRecorders.NOT_ON && clock() - serviceEnded < serviceEndsMs ? serviceWas : service; }
     private final OtherRecorders others = new OtherRecorders();
     private final Runnable lookLater = this::look;
     private final AudioManager.AudioRecordingCallback recorders = new AudioManager.AudioRecordingCallback() {
@@ -75,12 +75,12 @@ final class CallAudio {
         for (AudioRecordingConfiguration r : audio.getActiveRecordingConfigurations())
             if (!OURS.contains(r.getClientAudioSessionId())) all.add(new int[] { r.getClientAudioSource(), r.getClientAudioSessionId() });
         long now = clock(); boolean theirs = others.look(all, serviceNow(), now);
-        long wait = serviceNow() != service ? SERVICE_ENDS_MS + 50 : others.again(now);
+        long wait = serviceNow() != service ? serviceEndsMs + 50 : others.again(now);
         main.removeCallbacks(lookLater); if (wait > 0) main.postDelayed(lookLater, wait);
         return theirs;
     }
     /** The recognition service is off: whose recorder is still there is looked at once its own is surely gone. */
-    void lookSoon() { main.removeCallbacks(lookLater); main.postDelayed(lookLater, SERVICE_ENDS_MS + 50); }
+    void lookSoon() { main.removeCallbacks(lookLater); main.postDelayed(lookLater, serviceEndsMs + 50); }
 
     private final Runnable lookAgain = this::look;
     private long letGoAt = System.nanoTime() - 10_000_000_000L;

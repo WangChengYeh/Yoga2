@@ -18,12 +18,12 @@ public final class CallOtherTest {
         Context phone = new Context(); CallAudio c = on(phone); c.enter(); CallAudio.OURS.add(11); phone.audio.records(CALL, 11, true); Looper.run(); later(c);
         check(told.isEmpty() && !c.callBusy() && c.active(), "our own microphone is not a call");
         // Another app records, in no call (an AI talked to by voice, a voice note): Yoga's recorder would leave it with silence. It is theirs, and its pauses too.
-        OtherRecorders.lingerMs = 80;
+        OtherRecorders.lingerMs = 80; CallAudio.serviceEndsMs = 80;
         for (int source : new int[] { RECOGNITION, MIC }) {
             phone.audio.records(source, 21, true); Looper.run(); check(told.equals("taken ") && c.callBusy() && !c.active() && phone.audio.getMode() == 0, "another app's microphone, " + source + ": ours shut, no call mode");
             phone.audio.records(CALL, 11, false); phone.audio.records(source, 21, false); Looper.run(); check(told.equals("taken ") && c.callBusy(), "it talks now, and listens again in a moment");
             phone.audio.records(source, 23, true); Looper.run(); phone.audio.records(source, 23, false); Looper.run(); check(told.equals("taken "), "once for all its turns");
-            Thread.sleep(100); c.look(); Looper.run(); check(told.equals("taken back ") && !c.callBusy(), "it is over"); later(c);
+            Thread.sleep(100); c.look(); Looper.run(); check(told.equals("taken back ") && !c.callBusy(), "it is over");
             told = ""; c.enter(); phone.audio.records(CALL, 11, true); Looper.run(); check(told.isEmpty() && c.active(), "listening again");
         }
         // LINE is answered: the mode was call mode already, so nothing but its recorder tells.
@@ -56,9 +56,9 @@ public final class CallOtherTest {
         // The phone's recognition service has the microphone itself, or may have: its recorder is no other app's, nor what is left of it as it ends.
         for (int kind : new int[] { OtherRecorders.ITS_OWN, OtherRecorders.UNSURE }) {
             phone = new Context(); c = on(phone); CallAudio.service(kind); phone.audio.records(RECOGNITION, 31, true); Looper.run(); check(told.isEmpty(), "the recognizer's own");
-            CallAudio.service(OtherRecorders.NOT_ON); c.look(); Looper.run(); check(told.isEmpty(), "on its way out"); phone.audio.records(RECOGNITION, 31, false); Looper.run(); Thread.sleep(1550); c.look(); Looper.run(); check(told.isEmpty() && !c.callBusy(), "gone");
+            CallAudio.service(OtherRecorders.NOT_ON); c.look(); Looper.run(); check(told.isEmpty(), "on its way out"); phone.audio.records(RECOGNITION, 31, false); Looper.run(); Thread.sleep(120); c.look(); Looper.run(); check(told.isEmpty() && !c.callBusy(), "gone");
             // One that is still there then is another app's.
-            CallAudio.service(kind); phone.audio.records(RECOGNITION, 32, true); Looper.run(); check(told.isEmpty(), "not known yet"); CallAudio.service(OtherRecorders.NOT_ON); Thread.sleep(1550); c.look(); Looper.run(); check(told.equals("taken "), "still there: another app's"); c.release();
+            CallAudio.service(kind); phone.audio.records(RECOGNITION, 32, true); Looper.run(); check(told.isEmpty(), "not known yet"); CallAudio.service(OtherRecorders.NOT_ON); Thread.sleep(120); c.look(); Looper.run(); check(told.equals("taken "), "still there: another app's"); c.release();
         }
         // It is known to read the sound we record: then the recorder is another app's at once.
         phone = new Context(); c = on(phone); CallAudio.service(OtherRecorders.UNSURE); phone.audio.records(RECOGNITION, 33, true); Looper.run(); check(told.isEmpty(), "not known yet"); CallAudio.serviceReadsOurs(); c.look(); Looper.run(); check(told.equals("taken "), "not the service's"); c.release();
