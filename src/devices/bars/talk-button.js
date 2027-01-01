@@ -1,7 +1,7 @@
 // The one button to talk with (devices/mic/tap.js), at the bottom in the middle, everywhere but in a yoga lesson. It stands over whatever card the
 // bottom bar has open just now, and never on it; in the MV the song's words move up for it (style.css).
-import { tr } from '../language/index.js?v=0.21.21';
-import { el } from '../display/dom.js?v=0.21.21';
+import { tr } from '../language/index.js?v=0.21.22';
+import { el } from '../display/dom.js?v=0.21.22';
 
 const LABEL = { off: '按一下說話', camera: '看得到你的嘴巴，直接說；也可以按一下說話', listening: '正在聽，請說', busy: '教練正在想，請等一下' }, SAYS = { camera: '直接說', listening: '請說' }, CARDS = ['show-choices', 'level-panel', 'stage-hint', 'show-caption'], LOOK_MS = 250;
 

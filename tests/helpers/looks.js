@@ -12,7 +12,7 @@ import { songDanceAt } from '../../src/show-kit/dance-party.js';
 // show, `checkAt` of a lesson); this puts the coach in them and measures. looksOf(path) → { lesson(lesson), song(song), show(show) }: each [{ name, t, head, skirt }]:
 //   head: how deep (cm) an arm lies in the head; skirt: what skirt-check.js measures, null for a coach who wears none.
 /** Canvas pictures of a show (words on a screen, sand) are not what is looked at here: a canvas that draws nothing. */
-const page = () => { const on = { measureText: () => ({ width: 10 }), getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }), createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }), createRadialGradient: () => ({ addColorStop() {} }), createLinearGradient: () => ({ addColorStop() {} }), createPattern: () => null };
+export const page = () => { const on = { measureText: () => ({ width: 10 }), getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }), createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }), createRadialGradient: () => ({ addColorStop() {} }), createLinearGradient: () => ({ addColorStop() {} }), createPattern: () => null };
   const ctx = new Proxy(on, { get: (o, k) => o[k] ?? (() => {}), set: () => true }); return { createElement: () => ({ width: 1, height: 1, style: {}, getContext: () => ctx, addEventListener() {} }), documentElement: { dataset: {}, lang: 'zh-Hant' } }; };
 export async function looksOf(path) {
   const model = await loadCharacter(path), stage = new THREE.Group(), world = new THREE.Group(); stage.add(model); world.add(stage); world.updateMatrixWorld(true);
