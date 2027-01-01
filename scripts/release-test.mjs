@@ -886,8 +886,9 @@ try {
     // ChengYeh, 2026-12-31 「甚至我要一个完全 MV 的」, 「下面的歌曲那边也整个都压掉」: MV mode in the running app: no panel, the words and the way out are there, the next song is another one, and the same button ends it.
     const mv = await page(`${H} const b=document.getElementById('mv-start'), seen=e=>Boolean(e&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden');
       if(L.state.phase!=='map'){ await T.call('back_to_map',{}); await until(()=>L.state.phase==='map'&&!T.state.doing&&!T.state.busy,60000); }
-      const label=b.textContent; b.click(); const inside=await until(()=>L.state.phase==='show'&&document.documentElement.hasAttribute('data-mv'),180000); await new Promise(r=>setTimeout(r,3000));
-      const below=seen(document.getElementById('level-panel')) /* not panel: the helpers have that name */, caption=seen(document.getElementById('show-caption')), out=document.getElementById('play-mode'), way=seen(out)&&out.textContent.trim(), running=b.textContent;
+      const label=b.textContent; b.click(); const inside=await until(()=>L.state.phase==='show'&&document.documentElement.hasAttribute('data-mv'),180000);
+      const card=()=>seen(document.getElementById('level-panel')), words=()=>seen(document.getElementById('show-caption')); await until(()=>!card()&&words(),30000); /* the song's name card is first, the first words come some seconds into the song */
+      const below=card() /* not panel: the helpers have that name */, caption=words(), out=document.getElementById('play-mode'), way=seen(out)&&out.textContent.trim(), running=b.textContent;
       b.click(); const left=await until(()=>L.state.phase==='map'&&!document.documentElement.hasAttribute('data-mv'),180000); return {label,inside,panel:below,caption,way,running,left};`);
     check('MV mode: songs only, nothing below but the words, one way out', /^MV：/.test(mv.label) && mv.inside && !mv.panel && mv.caption && /離開 MV/.test(mv.way || '') && /停止/.test(mv.running) && mv.left, mv);
     // Issue 2384: one knee fallen in alone, warrior 1 with the feet the other way round, arm circles a second late: a person in each pose is
