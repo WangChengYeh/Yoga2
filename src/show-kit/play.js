@@ -30,6 +30,7 @@ import { performer } from './perform.js?v=0.21.10';
 import { POSES } from './poses.js?v=0.21.10';
 import { linesOf, teller } from './teller.js?v=0.21.10';
 import { english, isChinese, tr } from '../devices/language/index.js?v=0.21.10';
+import { keyPosesOf } from './key-poses.js?v=0.21.10';
 
 export { at };
 const SAY = .24, SAY_LETTER = .07, BREATH = .4; // one character said by a phone's voice, a letter of an English line, and after it
@@ -50,7 +51,7 @@ export function play({ id, venue, name, meters = {}, rounds, acts, endings, pose
     /** One act as a show of its own, for the checks that look at a show (tests/helpers/story-check.js). */
     actAsShow(n) {
       const a = ACTS[n], parts = [{ from: 0, caption: a.caption || '…', camera: a.camera }];
-      return { id: n, seconds: a.seconds, story: { keys: a.keys, parts, poses: POSE }, async build({ THREE, rig }) { const on = performer({ THREE, rig, POSE, props, gaze: more.gaze }), frame = on.moves({ KEYS: a.keys, PARTS: parts }), now = { act: n, has: () => false, meter: m => meters[m]?.start ?? 0 }; return { frame: (t, aspect) => frame(t, aspect, [t, { ...now, at: t }]), dispose: on.dispose }; } };
+      return { id: n, seconds: a.seconds, keyPoses: keyPosesOf(a.keys, a.seconds), story: { keys: a.keys, parts, poses: POSE }, async build({ THREE, rig }) { const on = performer({ THREE, rig, POSE, props, gaze: more.gaze }), frame = on.moves({ KEYS: a.keys, PARTS: parts }), now = { act: n, has: () => false, meter: m => meters[m]?.start ?? 0 }; return { frame: (t, aspect) => frame(t, aspect, [t, { ...now, at: t }]), dispose: on.dispose }; } };
     },
     async build({ THREE, rig }) {
       const on = performer({ THREE, rig, POSE, props, gaze: more.gaze }), frames = {};

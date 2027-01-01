@@ -78,6 +78,14 @@ export function spotOf(far) {
   return u <= 0 ? far : u < 2 * SPOT_ROUND ? far - (1 + SPOT_BACK) * u * u / (4 * SPOT_ROUND) : SPOT_BACK * (Math.PI - far);
 }
 
+// How far (rad) a foot may point from where her pelvis faces: out, and in over the other. A hip turns no farther (ChengYeh, 2027-01-01, on the turns, where a
+// standing foot stayed as it was put and the thigh was wrung 144 degrees: 「腿跟腰…这个关系式是要对的」). Past it the foot goes round on its ball with her, the heel a
+// little up, as a dancer's does; up to HIP_EASE before it nothing changes, and from there on it comes along more and more.
+export const HIP_OUT = 60 * DEG, HIP_IN = 38 * DEG; const HIP_EASE = 15 * DEG, PIVOT_UP = 12 * DEG;
+const held = (a, most) => (a <= most - HIP_EASE ? a : most - HIP_EASE * Math.exp(-(a - most + HIP_EASE) / HIP_EASE));
+/** The foot's way (rad, + to her left) as her hip lets it: side 1 her left, -1 her right; facing: where her pelvis faces. */
+export const footYaw = (yaw, facing, side) => { const a = (yaw - facing) * side; return facing + side * (a >= 0 ? held(a, HIP_OUT) : -held(-a, HIP_IN)); };
+
 const SCORES = new Map();
 function scoreOf(style, seconds, own) { const key = `${style} ${seconds} ${own}`; let s = SCORES.get(key); if (!s) { const time = danceTime(style, seconds); if (SCORES.size > 12) SCORES.clear(); SCORES.set(key, s = { time, ...write(style, time, own) }); } return s; }
 
@@ -100,6 +108,8 @@ export function danceAt(style, seconds, t, coach = 'luna') {
   // Mocap moving-hold & breathing layer: keeps subtle continuous organic life on every hold (zero at t=0 and t=seconds via `alive`).
   const breath = Math.sin(t * 3.1) * alive, drift = Math.sin(t * 1.9 + .7) * alive;
   const yaw = of('face.deg'), m = manner, side = of('hips.side') * m.hips + on * 5.2 * DEG * m.hips, sway = of('hips.x') * m.hips, cos = Math.cos(yaw), sin = Math.sin(yaw), hz = of('hips.z');
+  const turn = of('hips.turn') * m.hips + 1.2 * DEG * drift * m.hips; // her pelvis, from her own front
+  for (const [side, one] of [['left', 1], ['right', -1]]) { const f = feet[side], asked = f.yaw; f.yaw = footYaw(asked, yaw + turn, one); if (f.pitch >= 0) f.pitch = Math.max(f.pitch, PIVOT_UP * smooth(clamp01(Math.abs(asked - f.yaw) / (30 * DEG)))); }
   const nod = of('head.nod') + 56 * DEG * low * of('groove.down') + .9 * DEG * breath * m.head, waddle = -(m.waddle || 0) * DEG * on; // leaning over the foot he stands on
   // Contra-body S-curve balance: shoulders counter-tilt gently against single-leg weight shift so the torso never leans rigidly.
   const contraChest = -on * 3.8 * DEG * m.chest * alive, contraHead = on * 2.1 * DEG * m.head * alive;
@@ -122,7 +132,7 @@ export function danceAt(style, seconds, t, coach = 'luna') {
   };
   return {
     on: alive, hop: Math.max(0, hop), yaw, x: x + sway * cos + hz * sin, z: z - sway * sin + hz * cos, y: -(of('level.y') + bounce + .07 * spring + .012 + .004 * breath),
-    pelvis: { turn: of('hips.turn') * m.hips + 1.2 * DEG * drift * m.hips, side, tuck: of('hips.tuck') * m.hips },
+    pelvis: { turn, side, tuck: of('hips.tuck') * m.hips },
     chest: { turn: of('chest.turn') * m.chest - 1.1 * DEG * drift * m.chest, side: of('chest.side') * m.chest + waddle + contraChest + .9 * DEG * drift * m.chest, fwd: of('chest.fwd') + 1.3 * DEG * breath, x: of('chest.x') * m.chest, z: of('chest.z') * m.chest },
     head: { turn: of('head.turn') * m.head + spot, side: of('head.side') * m.head - waddle * .6 + contraHead + 1.1 * DEG * drift * m.head, nod },
     shrug: { left: of('shrug.left') * m.shrug + .8 * DEG * breath * m.shrug, right: of('shrug.right') * m.shrug + .8 * DEG * breath * m.shrug },

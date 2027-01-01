@@ -48,7 +48,8 @@ function lerpDance(a, b, k, refA = a, refB = b) {
   if (k >= 1) return b;
   const s = smoother(k);
   const yawWrap = wrapTurn(refA.yaw, refB.yaw);
-  const footWrap = side => ({ face: wrapTurn(refA.feet[side].face, refB.feet[side].face), yaw: wrapTurn(refA.feet[side].yaw, refB.feet[side].yaw) });
+  // The feet come round with her: each goes the short way as seen from her own front, not from the room's (one foot went left while she went right).
+  const footWrap = side => { const one = key => yawWrap + wrapTurn(refA.feet[side][key] - refA.yaw, refB.feet[side][key] - refB.yaw); return { face: one('face'), yaw: one('yaw') }; };
   return {
     on: lerp(a.on, b.on, s), hop: lerp(a.hop, b.hop, s), yaw: lerp(a.yaw, b.yaw + yawWrap, s),
     x: lerp(a.x, b.x, s), z: lerp(a.z, b.z, s), y: lerp(a.y, b.y, s),
@@ -72,7 +73,7 @@ function aliveFreeze(d, t) {
   const breath = Math.sin(t * 7.5);
   return { ...d, y: d.y + .007 * breath, chest: { ...d.chest, fwd: d.chest.fwd + .018 * breath } };
 }
-function songDanceAt(song, t, dancer) {
+export function songDanceAt(song, t, dancer) {
   const bpm = song.bpm || 124, phase = song.phase || 0, bps = bpm / 60;
   const songBeat = Math.max(0, (t - phase) * bps);
   const sections = song.sections?.length ? song.sections : [{ start: 0, end: song.duration + 1, style: song.style || 'diva', beatOff: 0 }];
@@ -362,7 +363,7 @@ export function danceParty({ id, venue, name, minutes = 10, sets = DEFAULT_SETS,
   const previewTimes = songs?.length ? [6, 33, 64, 92, 174, 258] : [3, 27, 51, 75, 99, 123];
 
   return {
-    id, venue, name, interactive: true, live, seconds: totalSeconds,
+    id, venue, name, interactive: true, live, seconds: totalSeconds, songs: Object.freeze([...(songs || []), ...(enSongs || [])]), // each says in `keyPoses` where the looks are checked (tests/looks.test.js)
     assets: Object.freeze({}), music: false, says: Object.freeze([]),
     previewTimes: Object.freeze(previewTimes),
     async build({ THREE, rig, dance = null, who = () => 'luna', cheer = null, sound = null, assetUrl = null }) {
